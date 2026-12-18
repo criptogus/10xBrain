@@ -1,6 +1,6 @@
 // v0.42 Type Unification (T31) — 3 new onboard checks.
 //
-// Coverage: pack_upgrade_available fires on gbrain-base brain;
+// Coverage: pack_upgrade_available fires on tenxbrain-base brain;
 // type_proliferation pack-aware ratio (D16); dangling_aliases source-scoped
 // JOIN (F12); manual_only RemediationStep flag round-trips through render.
 
@@ -39,7 +39,7 @@ beforeEach(async () => {
   // (test/schema-pack-sync.test.ts) call __setPackLocatorForTests to
   // stub the disk-loader. The mutation persists module-level across
   // files; without this reset, the stubbed locator returns null for
-  // gbrain-base / gbrain-base-v2 and findPackSuccessors silently returns
+  // tenxbrain-base / tenxbrain-base-v2 and findPackSuccessors silently returns
   // []. Repros only when sync.test.ts runs first in the same shard, so
   // local single-file runs pass but CI shard 6 fails.
   _resetPackLocatorForTests();
@@ -57,35 +57,35 @@ async function seedPages(types: string[]) {
 }
 
 describe('checkPackUpgradeAvailable', () => {
-  it('fires on gbrain-base brain with gbrain-base-v2 available', async () => {
-    // Default active pack is gbrain-base; gbrain-base-v2 declares
-    // migration_from: {pack: gbrain-base, version: "1.x"}.
-    // Sandbox GBRAIN_HOME: the check reads file-plane config, so a dev
-    // machine whose real ~/.gbrain/config.json sets schema_pack would
+  it('fires on tenxbrain-base brain with tenxbrain-base-v2 available', async () => {
+    // Default active pack is tenxbrain-base; tenxbrain-base-v2 declares
+    // migration_from: {pack: tenxbrain-base, version: "1.x"}.
+    // Sandbox TENX_HOME: the check reads file-plane config, so a dev
+    // machine whose real ~/.tenxbrain/config.json sets schema_pack would
     // flip this assertion.
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await checkPackUpgradeAvailable(engine);
       expect(result.check.name).toBe('pack_upgrade_available');
       expect(result.check.status).toBe('warn');
-      expect(result.check.message).toContain('gbrain-base-v2');
+      expect(result.check.message).toContain('tenxbrain-base-v2');
       expect(result.remediations.length).toBe(1);
       expect(result.remediations[0].job).toBe('unify-types');
       expect(result.remediations[0].protected).toBe(true);
-      expect(result.remediations[0].params.target_pack).toBe('gbrain-base-v2');
+      expect(result.remediations[0].params.target_pack).toBe('tenxbrain-base-v2');
     });
   });
 
   it('#6196: a managed brain gets an honest info row and no apply remediation it cannot run', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: undefined }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       try {
         const result = await checkPackUpgradeAvailable(engine);
         expect(result.check.status).toBe('ok');
         expect(result.check.severity).toBe('info');
-        expect(result.check.message).toContain('gbrain-base-v2');
+        expect(result.check.message).toContain('tenxbrain-base-v2');
         expect(result.check.message).toContain('managed brain');
         expect(result.remediations).toEqual([]);
-        expect(result.check.fix?.argv).toEqual(['gbrain', 'onboard', '--check', '--explain']);
+        expect(result.check.fix?.argv).toEqual(['tenxbrain', 'onboard', '--check', '--explain']);
       } finally {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       }
@@ -93,26 +93,26 @@ describe('checkPackUpgradeAvailable', () => {
   });
 
   it('honors file-plane schema_pack when DB config is unset', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-pack-upgrade-'));
-    const configDir = join(home, '.gbrain');
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pack-upgrade-'));
+    const configDir = join(home, '.tenxbrain');
     mkdirSync(configDir, { recursive: true });
     writeFileSync(
       join(configDir, 'config.json'),
-      JSON.stringify({ schema_pack: 'gbrain-base-v2' }, null, 2),
+      JSON.stringify({ schema_pack: 'tenxbrain-base-v2' }, null, 2),
     );
 
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
       _resetPackCacheForTests();
       const result = await checkPackUpgradeAvailable(engine);
       expect(result.check.name).toBe('pack_upgrade_available');
       expect(result.check.status).toBe('ok');
-      expect(result.check.message).toContain('gbrain-base-v2');
+      expect(result.check.message).toContain('tenxbrain-base-v2');
       expect(result.remediations).toEqual([]);
     });
   });
 
   it('manual_only routing via render.ts allowlist (D17)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await checkPackUpgradeAvailable(engine);
       const step = result.remediations[0];
       const rec = toOnboardRecommendation(step);
@@ -124,7 +124,7 @@ describe('checkPackUpgradeAvailable', () => {
 describe('checkTypeProliferation (D16 pack-aware ratio)', () => {
   it('returns ok when distinct types under declared+5 threshold', async () => {
     await seedPages(['note', 'meeting', 'slack']);
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await checkTypeProliferation(engine);
       expect(result.check.status).toBe('ok');
     });
@@ -135,7 +135,7 @@ describe('checkTypeProliferation (D16 pack-aware ratio)', () => {
     // the same way checkTypeProliferation does, then seed declared+6 so the
     // test keeps passing when the base pack grows (e.g. #2390 added
     // event + diary and silently moved the fixed threshold).
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: undefined }, async () => {
       const { loadActivePack } = await import('../src/core/schema-pack/load-active.ts');
       const dbConfig = (await engine.getConfig('schema_pack')) ?? undefined;
       const active = await loadActivePack({ cfg: null, remote: false, dbConfig }).catch(() => null);
@@ -158,14 +158,14 @@ describe('checkTypeProliferation per-source packs (#6289)', () => {
       await engine.putPage(`${sourceId}-p${i}`, { title: `${sourceId}-p${i}`, type: type as never, compiled_truth: 'body', timeline: '', frontmatter: {} }, { sourceId });
     }
   }
-  const env = { GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: undefined };
+  const env = { TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: undefined };
 
   it('grades each source against its own pack', async () => {
-    await engine.setConfig('schema_pack', 'gbrain-base-v2');
-    await engine.setConfig('schema_pack.source.side-example', 'gbrain-everything');
+    await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
+    await engine.setConfig('schema_pack.source.side-example', 'tenxbrain-everything');
     await withEnv(env, async () => {
       const { loadActivePack } = await import('../src/core/schema-pack/load-active.ts');
-      const everything = await loadActivePack({ cfg: null, remote: false, dbConfig: 'gbrain-everything' });
+      const everything = await loadActivePack({ cfg: null, remote: false, dbConfig: 'tenxbrain-everything' });
       await seedPages(['note']);
       await seedSource('side-example', everything.manifest.page_types.map(t => t.name));
       const result = await checkTypeProliferation(engine);
@@ -174,15 +174,15 @@ describe('checkTypeProliferation per-source packs (#6289)', () => {
   });
 
   it('a source over its pack threshold warns naming the source, pack and undeclared labels', async () => {
-    await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
     await withEnv(env, async () => {
       const { loadActivePack } = await import('../src/core/schema-pack/load-active.ts');
-      const declared = (await loadActivePack({ cfg: null, remote: false, dbConfig: 'gbrain-base-v2' })).manifest.page_types.length;
+      const declared = (await loadActivePack({ cfg: null, remote: false, dbConfig: 'tenxbrain-base-v2' })).manifest.page_types.length;
       await seedSource('side-example', Array.from({ length: declared + 6 }, (_, i) => `custom-type-${String(i).padStart(2, '0')}`));
       const result = await checkTypeProliferation(engine);
       expect(result.check.status).toBe('warn');
       expect(result.check.message).toContain('source side-example');
-      expect(result.check.message).toContain('pack gbrain-base-v2');
+      expect(result.check.message).toContain('pack tenxbrain-base-v2');
       expect(result.check.message).toContain('undeclared: custom-type-00');
     });
   });

@@ -15,12 +15,12 @@
   "annotation_level": "failure",
   "path": "test/managed-lint.test.ts",
   "title": "",
-  "message": "PostgreSQL arm failed. Reproduce: DATABASE_URL=<pgvector test database> GBRAIN_TEST_ALLOW_DATABASE_URL=1 bun test --timeout=120000 test/managed-lint.test.ts"
+  "message": "PostgreSQL arm failed. Reproduce: DATABASE_URL=<pgvector test database> TENX_TEST_ALLOW_DATABASE_URL=1 bun test --timeout=120000 test/managed-lint.test.ts"
  },
  {
   "annotation_level": "failure",
   "path": "src/commands/lint.ts",
-  "title": "error: ENOENT: no such file or directory, open '/tmp/gbrain-managed-lint-R0xjr9/brain/people/jane-doe.md'",
-  "message": "\n      at runLintCore (/home/runner/work/gbrain/gbrain/src/commands/lint.ts:757:21)\n      at async lintCollecting (/home/runner/work/gbrain/gbrain/test/managed-lint.test.ts:199:24)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/managed-lint.test.ts:284:41)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/managed-lint.test.ts:61:15)\n      at async withEnv (/home/runner/work/gbrain/gbrain/test/helpers/with-env.ts:68:18)\n      at async fixture (/home/runner/work/gbrain/gbrain/test/managed-lint.test.ts:56:13)\n      at async <anonymous> (/home/runner/work/gbrain/gb"
+  "title": "error: ENOENT: no such file or directory, open '/tmp/tenxbrain-managed-lint-R0xjr9/brain/people/jane-doe.md'",
+  "message": "\n      at runLintCore (/home/runner/work/tenxbrain/tenxbrain/src/commands/lint.ts:757:21)\n      at async lintCollecting (/home/runner/work/tenxbrain/tenxbrain/test/managed-lint.test.ts:199:24)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/managed-lint.test.ts:284:41)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/managed-lint.test.ts:61:15)\n      at async withEnv (/home/runner/work/tenxbrain/tenxbrain/test/helpers/with-env.ts:68:18)\n      at async fixture (/home/runner/work/tenxbrain/tenxbrain/test/managed-lint.test.ts:56:13)\n      at async <anonymous> (/home/runner/work/tenxbrain/gb"
  }
 ]

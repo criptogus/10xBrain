@@ -1,27 +1,27 @@
 /**
- * The undo ledger of `gbrain repair private-labels`, kept by the CLI so the
+ * The undo ledger of `tenxbrain repair private-labels`, kept by the CLI so the
  * repair core touches no filesystem (GBRA-248): one JSON line per cleared or
- * restored page at <gbrain home>/repair/private-labels/<brain_id>.jsonl, in a
+ * restored page at <tenxbrain home>/repair/private-labels/<brain_id>.jsonl, in a
  * 0700 directory, the file 0600. The core reads the lines for --class restore
  * and appends through `record`.
  */
 import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { gbrainPath } from '../core/config.ts';
+import { tenxbrainPath } from '../core/config.ts';
 import type { PrivateLabelsLedger } from '../core/repair/private-labels.ts';
 
 export function privateLabelsLedger(brainId: string): PrivateLabelsLedger {
   return repairLedger('private-labels', brainId);
 }
 
-/** A repair kind's undo ledger at <gbrain home>/repair/<kind>/<brain_id>.jsonl (`gbrain repair open-facts` keeps one too). */
+/** A repair kind's undo ledger at <tenxbrain home>/repair/<kind>/<brain_id>.jsonl (`tenxbrain repair open-facts` keeps one too). */
 export function repairLedger<Line>(kind: string, brainId: string): { path: string; lines: unknown[]; unreadable: number; record(line: Line): void } {
-  return ledgerAt<Line>(gbrainPath('repair', kind, `${brainId.replace(/[^A-Za-z0-9._-]/g, '_')}.jsonl`), true);
+  return ledgerAt<Line>(tenxbrainPath('repair', kind, `${brainId.replace(/[^A-Za-z0-9._-]/g, '_')}.jsonl`), true);
 }
 
 /**
  * The JSONL ledger at `path`: its parsed lines, the count it could not parse, and an append that keeps the file 0600.
- * `ownDir`: the directory is gbrain's own, created 0700; a ledger the operator named elsewhere leaves its directory as it is.
+ * `ownDir`: the directory is tenxbrain's own, created 0700; a ledger the operator named elsewhere leaves its directory as it is.
  */
 export function ledgerAt<Line>(path: string, ownDir: boolean): { path: string; lines: unknown[]; unreadable: number; record(line: Line): void } {
   const lines: unknown[] = [];

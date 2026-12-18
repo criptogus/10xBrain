@@ -39,10 +39,10 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
-const FB = '<!--- gbrain:facts:begin -->', FE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |';
 const FS = '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|';
-const T = '<!--- gbrain:takes:begin -->', TE = '<!--- gbrain:takes:end -->';
+const T = '<!--- tenxbrain:takes:begin -->', TE = '<!--- tenxbrain:takes:end -->';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
 // Unique strings that must never leave the page: a claim, a holder and a kind.
 const CLAIM = 'Sentinelclaimzq8 ships quarterly', HOLDER = 'Sentinelholderzq8 Example', KIND = 'sentinelkindzq8';
@@ -52,7 +52,7 @@ const factsRow = (n: number, claim: string) => `| ${n} | ${claim} | fact | 1.0 |
 const DETERMINISTIC = ['## Facts', '', FB, FH, FS, factsRow(1, 'Synthetic fact'), factsRow(2, 'Second synthetic fact'), '', ''].join('\n');
 /** A display-name holder: the resolver tier. */
 const RESOLVER = `${T}\n${TH}\n| 1 | ${CLAIM} | take | ${HOLDER} | 0.7 | 2026-01 | chat |\n${TE}\n`;
-/** A takes kind gbrain never chooses: a manual edit. */
+/** A takes kind tenxbrain never chooses: a manual edit. */
 const MANUAL = `${T}\n${TH}\n| 1 | Synthetic take | ${KIND} | brain | 0.7 | 2026-01 | chat |\n${TE}\n`;
 /** Rows with no header: the model tier. */
 const LLM = ['## Facts', '', FB, factsRow(1, 'Synthetic fact'), factsRow(2, 'Another synthetic fact'), FE, ''].join('\n');

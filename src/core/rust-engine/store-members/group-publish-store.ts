@@ -1,6 +1,6 @@
 /**
  * The grouped-publication statements (BrainEngine groupPublishStore; SQL in engine-sql/group-publish-store.ts), served from the
- * store's request, effect, counter, source and binding records (gbrain-store `persistence::group_publish_store`).
+ * store's request, effect, counter, source and binding records (tenxbrain-store `persistence::group_publish_store`).
  *
  * Each read is one `groupRows({ kind, ... })` call and each write one `groupWrite({ kind, ... })` call, with the answers of the
  * SQL they replace. The row locks the SQL takes become stated guarantees (nothing is locked here): an explicit transaction is

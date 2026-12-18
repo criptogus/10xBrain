@@ -39,7 +39,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-hold-carry-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-hold-carry-'));
   await engine.executeRaw('INSERT INTO sources (id, name, local_path, config) VALUES ($1, $1, $2, $3::text::jsonb)', ['gmail-a', dir, JSON.stringify(config)]);
 }, 60_000);
 

@@ -2,7 +2,7 @@
  * #10669: pre-v0.60.620.0 (#7774) page purges left behind fact_fence / take_fence holds
  * whose pages no longer exist (neither live nor soft-deleted) and whose facts/takes are gone.
  * Doctor generation_held counts them separately (without offering restore-section/retire-rows),
- * and `gbrain repair generations --kind fact_fence|take_fence --mode cleanup --held` previews
+ * and `tenxbrain repair generations --kind fact_fence|take_fence --mode cleanup --held` previews
  * and drops only verified orphaned holds under preview hash + lock.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -74,7 +74,7 @@ for (const kind of backends) {
       expect(orphanOnly.message).not.toContain('restore the section or retire its rows');
       expect(orphanOnly.details?.orphaned_fence_holds).toBe(2);
       expect(orphanOnly.fix?.argv).toEqual([
-        'gbrain', 'repair', 'generations', '--kind', 'fact_fence', '--mode', 'cleanup', '--source', 'default', '--held', '--json',
+        'tenxbrain', 'repair', 'generations', '--kind', 'fact_fence', '--mode', 'cleanup', '--source', 'default', '--held', '--json',
       ]);
 
       await engine.executeRaw("INSERT INTO pages (source_id, slug, type, title, compiled_truth) VALUES ('default', 'notes/live-page', 'note', 'Live', 'Body.')");

@@ -1,5 +1,5 @@
 /**
- * The sources an ordinary `gbrain import` refuses before it reads a file: a guest source (GBRA-504: only its listed
+ * The sources an ordinary `tenxbrain import` refuses before it reads a file: a guest source (GBRA-504: only its listed
  * writers save pages there, through put_page) and a company-brain source outside its approved sync. runImport throws
  * ImportAbortError with the returned reason; the CLI prints nothing more, so the reason and next step print here.
  */
@@ -23,9 +23,9 @@ export async function importSourceRefusal(engine: BrainEngine, sourceId: string 
   return null;
 }
 
-/** GST-3022: an import target inside a reserved `.gbrain-owned/` folder (its source writes it), after printing why; null otherwise. */
+/** GST-3022: an import target inside a reserved `.tenxbrain-owned/` folder (its source writes it), after printing why; null otherwise. */
 export function ownedFolderImportRefusal(dir: string): OperationError | null {
-  try { assertNotOwnedRoot(dir, 'gbrain import refuses'); return null; } catch (e) {
+  try { assertNotOwnedRoot(dir, 'tenxbrain import refuses'); return null; } catch (e) {
     if (!(e instanceof OperationError)) throw e;
     console.error(`Error [${e.code}]: ${e.message}\nFix: ${e.suggestion}`);
     return e;

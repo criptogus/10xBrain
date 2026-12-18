@@ -6,10 +6,10 @@ import { nativeExportPublisher, type NativeExportPublisher } from '../src/core/p
 
 const roots: string[] = [];
 const handles: Array<{ publisher: NativeExportPublisher; handle: object }> = [];
-const incomplete = 'GBRAIN EXPORT INCOMPLETE\n';
-const marker = '.gbrain-export-status';
+const incomplete = 'TENX EXPORT INCOMPLETE\n';
+const marker = '.tenxbrain-export-status';
 function temporary(): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-export-native-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-export-native-')));
   roots.push(root);
   return root;
 }
@@ -130,7 +130,7 @@ describe('native export publication', () => {
     expect(readFileSync(join(root, marker), 'utf8')).toBe(incomplete);
   });
 
-  test.each(['../escape', '/absolute', 'a//b', 'a/./b', 'a/../b', 'a/', 'a\\b', 'a:b', 'trailing.', 'trailing ', 'NUL', 'COM1.txt', 'LPT²', 'bad\0name', '.gbrain-export-status'])('rejects invalid path %j and poisons completion', async path => {
+  test.each(['../escape', '/absolute', 'a//b', 'a/./b', 'a/../b', 'a/', 'a\\b', 'a:b', 'trailing.', 'trailing ', 'NUL', 'COM1.txt', 'LPT²', 'bad\0name', '.tenxbrain-export-status'])('rejects invalid path %j and poisons completion', async path => {
     const root = temporary();
     const { publisher, handle } = await begin(root);
     expect(() => publisher.publishExportFile(handle, path, Buffer.from('no'))).toThrow();

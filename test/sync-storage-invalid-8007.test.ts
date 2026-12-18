@@ -1,16 +1,16 @@
 /**
  * #8007: a managed sync decides whether a page whose file is gone is deleted. A page under a declared storage.db_only dir
- * is kept (#7324), so when gbrain.yml's storage section cannot be read (tiers that overlap), declares db_only in a form
+ * is kept (#7324), so when tenxbrain.yml's storage section cannot be read (tiers that overlap), declares db_only in a form
  * that resolves no directory (a flow list split over lines), or ignores a deprecated supabase_only list next to canonical keys
  * (#8015: then only pages under its directories db_only does not cover), sync cannot tell which pages are database-only. On a real
  * managed brain (PGLite, and Postgres through the E2E wrapper), this protects:
  * - the frozen discovery manifest drops every deletion and names it in storageInvalidKept;
  * - a managed sync, incremental and full, deletes nothing: each missing-file page is held (file_drift, reason
- *   storage_invalid, fix `gbrain storage status`) and stays live, and the retention purge removes none of them;
- * - `gbrain repair file-drift --held --prefer file` previews none of these held pages as a soft delete;
- * - `sync.apply_held_deletions` deletes none of them, even from a hold an older gbrain wrote with no reason;
+ *   storage_invalid, fix `tenxbrain storage status`) and stays live, and the retention purge removes none of them;
+ * - `tenxbrain repair file-drift --held --prefer file` previews none of these held pages as a soft delete;
+ * - `sync.apply_held_deletions` deletes none of them, even from a hold an older tenxbrain wrote with no reason;
  * - the same holds on a strict (canonical: git) source, where Git's verdict would otherwise delete a committed-then-removed file;
- * - once gbrain.yml is valid again (a one-line flow list, which the parser now reads), the next syncs keep the db_only
+ * - once tenxbrain.yml is valid again (a one-line flow list, which the parser now reads), the next syncs keep the db_only
  *   pages, delete the removed page outside db_only, and release the storage_invalid holds.
  */
 import { describe, expect, test } from 'bun:test';
@@ -42,14 +42,14 @@ const setup = ({ root }: { root: string }) => {
   }
   commit(root, 'seed');
 };
-/** gbrain.yml in the given shape, library/ untracked and ignored (card-gone's file removed too), notes/control.md git rm'd. */
+/** tenxbrain.yml in the given shape, library/ untracked and ignored (card-gone's file removed too), notes/control.md git rm'd. */
 function invalidateAndUntrack(root: string, yml: string) {
-  writeFileSync(join(root, 'gbrain.yml'), yml);
+  writeFileSync(join(root, 'tenxbrain.yml'), yml);
   writeFileSync(join(root, '.gitignore'), 'library/\n');
   git(root, 'rm', '-r', '-q', '--cached', 'library');
   git(root, 'rm', '-q', 'notes/control.md');
   rmSync(join(root, 'library/card-gone.md'));
-  commit(root, 'untrack library with gbrain.yml');
+  commit(root, 'untrack library with tenxbrain.yml');
 }
 const live = async (engine: BrainEngine, slug: string) => (await engine.executeRaw<{ live: boolean }>(
   "SELECT deleted_at IS NULL AS live FROM pages WHERE source_id='default' AND slug=$1", [slug]))[0]?.live;
@@ -61,10 +61,10 @@ const INVALID = [
   ['a db_only flow list split over lines (resolves no directory)', 'storage:\n  db_only: [library/,\n    archive/]\n'],
 ] as const;
 
-for (const backend of testBackends()) describe(`[${backend}] #8007: an invalid gbrain.yml never turns a missing file into a deletion`, () => {
+for (const backend of testBackends()) describe(`[${backend}] #8007: an invalid tenxbrain.yml never turns a missing file into a deletion`, () => {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
 
-  for (const strict of [false, true]) for (const [name, yml] of INVALID) test(`${strict ? 'strict (canonical git) source, ' : ''}${name}: discovery and sync hold every missing-file page; the purge removes none; a fixed gbrain.yml settles them`, () => managedBrain(async ({ engine, root }) => {
+  for (const strict of [false, true]) for (const [name, yml] of INVALID) test(`${strict ? 'strict (canonical git) source, ' : ''}${name}: discovery and sync hold every missing-file page; the purge removes none; a fixed tenxbrain.yml settles them`, () => managedBrain(async ({ engine, root }) => {
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
     if (strict) await engine.executeRaw(`UPDATE sources SET config = config || '{"canonical":"git"}'::jsonb WHERE id='default'`);
     invalidateAndUntrack(root, yml);
@@ -91,8 +91,8 @@ for (const backend of testBackends()) describe(`[${backend}] #8007: an invalid g
     for (const slug of [...CARDS, 'notes/control']) expect(purged.slugs).not.toContain(slug);
     for (const slug of [...CARDS, 'notes/control']) expect({ slug, live: await live(engine, slug) }).toEqual({ slug, live: true });
 
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only: [library/]\n');
-    commit(root, 'fix gbrain.yml');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only: [library/]\n');
+    commit(root, 'fix tenxbrain.yml');
     await performManagedSync(engine, OPTS);
     await performManagedSync(engine, { ...OPTS, full: true });
     for (const slug of CARDS) expect({ slug, live: await live(engine, slug) }).toEqual({ slug, live: true });
@@ -112,7 +112,7 @@ for (const backend of testBackends()) describe(`[${backend}] #8007: an invalid g
     for (const slug of CARDS) expect({ slug, live: await live(engine, slug) }).toEqual({ slug, live: true });
     expect(await live(engine, 'notes/control')).toBe(false);
     expect(await storageHolds(engine)).toEqual(['library/card-cached.md', 'library/card-gone.md']);
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only: [archive/, library/]\n  supabase_only:\n    - library/\n');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only: [archive/, library/]\n  supabase_only:\n    - library/\n');
     commit(root, 'cover the deprecated dir');
     await performManagedSync(engine, OPTS);
     await performManagedSync(engine, { ...OPTS, full: true });
@@ -128,12 +128,12 @@ for (const backend of testBackends()) describe(`[${backend}] #8007: an invalid g
     expect(await live(engine, 'library/card-gone')).toBe(true);
   }, { databaseUrl, setup }), 240_000);
 
-  test('sync.apply_held_deletions never deletes a held missing-file page while gbrain.yml is invalid, a hold with no reason included', () => managedBrain(async ({ engine, root }) => {
+  test('sync.apply_held_deletions never deletes a held missing-file page while tenxbrain.yml is invalid, a hold with no reason included', () => managedBrain(async ({ engine, root }) => {
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
     invalidateAndUntrack(root, INVALID[0][1]);
     await performManagedSync(engine, OPTS);
     expect(await storageHolds(engine)).toEqual(REMOVED);
-    // An older gbrain wrote file_gone holds with no reason, and those never re-screen.
+    // An older tenxbrain wrote file_gone holds with no reason, and those never re-screen.
     await engine.executeRaw("UPDATE op_checkpoints SET completed_keys = jsonb_set(completed_keys, '{0,meta}', (completed_keys->0->'meta') - 'reason') WHERE op='sync-hold'");
     await engine.setConfig('sync.apply_held_deletions', 'true');
     await performManagedSync(engine, OPTS);

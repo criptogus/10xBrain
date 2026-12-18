@@ -11,14 +11,14 @@ import { setupDB, teardownDB, hasDatabase } from './helpers.ts';
 import { operationsByName, type OperationContext } from '../../src/core/operations.ts';
 import { __resetHotMemoryCacheForTests } from '../../src/core/facts/meta-hook.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 
 const skip = !hasDatabase();
 const describeIfDB = skip ? describe.skip : describe;
 
 let engine: BrainEngine;
 const noop = { info: () => {}, warn: () => {}, error: () => {} };
-const local = (): OperationContext => ({ engine, config: {} as GBrainConfig, logger: noop, dryRun: false, remote: false, sourceId: 'default' }) as OperationContext;
+const local = (): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: noop, dryRun: false, remote: false, sourceId: 'default' }) as OperationContext;
 
 beforeAll(async () => {
   if (skip) return;

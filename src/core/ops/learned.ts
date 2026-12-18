@@ -19,13 +19,13 @@ async function ledgerScope(ctx: OperationContext, name: string): Promise<string[
   sqlEngineKind(ctx.engine.kind, name);
   if (!await learningTablePresent(ctx.engine)) {
     throw opError('migrations_pending', "This brain has no learning ledger yet: its schema is older than the learned view.",
-      'Run gbrain apply-migrations --yes on the brain host, then let a dream cycle run.');
+      'Run tenxbrain apply-migrations --yes on the brain host, then let a dream cycle run.');
   }
   const scope = sourceScopeOpts(ctx);
   if (ctx.remote !== false && !scope.sourceId && !scope.sourceIds) {
     throw opError('permission_denied', `${name}: remote callers need a resolved source scope`,
       'Pass a source this connection can read (fix lists them).',
-      { fix: readFix('Lists the sources this connection can read.', { argv: ['gbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } }) });
+      { fix: readFix('Lists the sources this connection can read.', { argv: ['tenxbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } }) });
   }
   return scope.sourceIds?.length ? scope.sourceIds : scope.sourceId ? [scope.sourceId] : null;
 }
@@ -37,7 +37,7 @@ const learned: Operation = {
   outputRedaction: 'retrieval',
   description:
     'What the brain learned since you last looked: new facts its extractors saved, facts that disagree (which one is right?), ' +
-    'promises people made to you, people who may be the same person (with the gbrain dedupe confirm and reject commands, run on the brain host), thin pages it filled in, and rows you typed into Facts fences (shown, never counted). ' +
+    'promises people made to you, people who may be the same person (with the tenxbrain dedupe confirm and reject commands, run on the brain host), thin pages it filled in, and rows you typed into Facts fences (shown, never counted). ' +
     'Default: the items you have not been shown yet from the last 7 days; with since, every item since that date. ' +
     'Grouped by kind, questions first, 15 by default; each item carries a stable id and evidence links ' +
     '(the page or loop it came from). Reading stamps the items as shown. With stats: per-night counts (a night ends ' +
@@ -107,7 +107,7 @@ const learned_undo: Operation = {
     'Undo items from the learned note through the operation that owns each change: a new fact is forgotten (withdrawn; history kept), ' +
     'a promise is dropped, a filled-in page is reverted to the version before it was filled (refused when the page was edited since, ' +
     'with the commands to choose a version). For facts that disagree it rejects the newer fact on the brain host; for possible duplicate ' +
-    'people it returns the gbrain dedupe reject command for the brain host. Each result says what happened.',
+    'people it returns the tenxbrain dedupe reject command for the brain host. Each result says what happened.',
   params: {
     ids: { type: 'string', required: true, description: `Item ids from learned, comma separated (e.g. ${IDS_EXAMPLE}).` },
     reason: { type: 'string', description: 'Why it was wrong; recorded on the reversal (forget reason, loop note or revert reason).' },

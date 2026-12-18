@@ -18,7 +18,7 @@ function doctorJson(topStatus: string, checks: number): string {
 }
 
 function runMatrix(doctorOut: string) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-pg-matrix-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-pg-matrix-'));
   try {
     mkdirSync(join(root, 'tests', 'heavy'), { recursive: true });
     mkdirSync(join(root, 'bin'));
@@ -36,8 +36,8 @@ function runMatrix(doctorOut: string) {
       env: {
         PATH: `${join(root, 'bin')}:${process.env.PATH}`,
         HOME: root,
-        GBRAIN_HOME: join(root, 'home'),
-        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5434/gbrain_test',
+        TENX_HOME: join(root, 'home'),
+        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5434/tenxbrain_test',
       },
     });
   } finally {

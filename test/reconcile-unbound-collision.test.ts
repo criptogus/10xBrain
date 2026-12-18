@@ -1,5 +1,5 @@
 /**
- * `gbrain sources reconcile` for a database-only page that collides with a
+ * `tenxbrain sources reconcile` for a database-only page that collides with a
  * canonical file at its slug-derived path (fix wave 3, Lane D; the #5254
  * unbound_source collision after a source is bound). Preview shows both sides
  * and changes neither; apply writes the chosen resolution through the owner
@@ -25,7 +25,7 @@ import { operations } from '../src/core/operations.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-unbound-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-unbound-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
@@ -33,7 +33,7 @@ beforeAll(async () => {
   if (testBackends().includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); if (engine.kind === 'pglite') await engine.disconnect(); }
   });
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
@@ -66,7 +66,7 @@ async function collision(engine: BrainEngine, opts: { file?: string; gitSubdir?:
 }
 
 test('preview accepts a database-only page colliding with a canonical file, changes nothing, and apply resolves it', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       const f = await collision(engine);
       const before = (await engine.readPageSnapshot(f.slug, { sourceId: f.id }))!;
@@ -106,7 +106,7 @@ test('preview accepts a database-only page colliding with a canonical file, chan
 }, 180_000);
 
 test('a page without the durable unbound_source marker is never matched to a slug-derived file', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       const f = await collision(engine, { marked: false });
       await withVerifiedLocalRegistration(engine, f.registration, async () => {
@@ -118,7 +118,7 @@ test('a page without the durable unbound_source marker is never matched to a slu
 }, 180_000);
 
 test('an identical file still becomes the page origin, and a Git subfolder source records the Git-root-relative path', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       for (const opts of [{ file: databaseSide }, { gitSubdir: true, file: databaseSide }]) {
         const f = await collision(engine, opts);
@@ -137,7 +137,7 @@ test('an identical file still becomes the page origin, and a Git subfolder sourc
 }, 180_000);
 
 test('a Git subfolder page never matches a source-relative file whose scanned slug is another page', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -162,7 +162,7 @@ test('a Git subfolder page never matches a source-relative file whose scanned sl
 // #6394: an unmarked page with no recorded origin and a file at its slug path refused every write, and reconcile (the remedy
 // the refusal named) could not adopt it. --adopt-slug-path adopts that file explicitly; the default stays unchanged above.
 test('--adopt-slug-path previews an unmarked null-origin page against its slug file, apply records the origin, and a later write commits', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       const f = await collision(engine, { marked: false });
       await withVerifiedLocalRegistration(engine, f.registration, async () => {
@@ -191,7 +191,7 @@ test('--adopt-slug-path previews an unmarked null-origin page against its slug f
 }, 180_000);
 
 test('--adopt-slug-path refuses a page that is database-only by design (a never-filed derive-phase atom)', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       const f = await collision(engine, { marked: false });
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -210,7 +210,7 @@ test('--adopt-slug-path refuses a page that is database-only by design (a never-
 // #6536: a marked page whose origin was already recorded (sync recorded source_path) reconciles with origin 'recorded';
 // apply must still drop the #5254 marker, or doctor and reconcile-state keep reporting a page that has a canonical file.
 test('reconcile of a marked page with a recorded origin clears the unbound_source marker', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       const f = await collision(engine);
       await engine.executeRaw("UPDATE pages SET source_path='notes/example.md' WHERE source_id=$1 AND slug=$2", [f.id, f.slug]);
@@ -231,7 +231,7 @@ test('reconcile of a marked page with a recorded origin clears the unbound_sourc
 
 // #6670: the canonical file differs from the slug only by case (HEARTBEAT.md is page heartbeat on import).
 test('a marked page adopts a file whose name differs from its slug only by case, and records the on-disk spelling', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       const f = await collision(engine);
       const cased = join(f.file, '..', 'Example.md');
@@ -252,7 +252,7 @@ test('a marked page adopts a file whose name differs from its slug only by case,
 }, 180_000);
 
 test('two case variants and no exact spelling refuse slug_path_ambiguous and change nothing', async () => {
-  await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     for (const engine of engines) {
       const f = await collision(engine);
       renameSync(f.file, join(f.file, '..', 'Example.md'));

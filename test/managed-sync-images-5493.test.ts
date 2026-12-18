@@ -35,14 +35,14 @@ import { __setEmbedTransportForTests, configureGateway, resetGateway } from '../
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'gbrain-5493-'));
+const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'tenxbrain-5493-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const IMAGE = 'test/fixtures/images/tiny.avif';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const HOLD = 'managed_image_sync_unsupported';
 const NOTE = '---\ntitle: Plain\n---\nAn ordinary note.\n';
-const env = { GBRAIN_HOME: home, GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'false' };
+const env = { TENX_HOME: home, TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'false' };
 const origFetch = globalThis.fetch;
 let providerCalls = 0;
 
@@ -114,7 +114,7 @@ beforeEach(() => {
 afterEach(() => { globalThis.fetch = origFetch; __setEmbedTransportForTests(null); resetGateway(); });
 
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); }
   });
   await closePostgres?.();
@@ -163,9 +163,9 @@ describe('managed sync imports images when multimodal embedding is on (#5493 hel
   test('a hold written before this release is re-screened and imported once multimodal embedding is on', async () =>
     withEnv(env, async () => {
       for (const engine of engines) {
-        // The image is committed but synced while multimodal was off (not an entry); an older gbrain then held it.
+        // The image is committed but synced while multimodal was off (not an entry); an older tenxbrain then held it.
         const { sourceId, root, head } = await managedSource(engine, { 'notes/plain.md': NOTE, 'notes/held.png': PNG });
-        await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'false' }, async () => {
+        await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'false' }, async () => {
           expect((await performManagedSync(engine, { sourceId, noPull: true })).status).toBe('first_sync');
         });
         expect(await imagePage(engine, sourceId, 'notes/held.png')).toBeNull();
@@ -187,7 +187,7 @@ describe('managed sync imports images when multimodal embedding is on (#5493 hel
   test('with multimodal embedding off, the image hold names the flag that turns the importer on', () => {
     const hold = managedImageHold({ path: 'notes/photo.png', sourcePath: 'notes/photo.png', working: false, slug: 'notes/photo.png' }, null, null);
     expect(hold.code).toBe(HOLD);
-    expect(hold.message).toContain('GBRAIN_EMBEDDING_MULTIMODAL=true');
+    expect(hold.message).toContain('TENX_EMBEDDING_MULTIMODAL=true');
   });
 
   test('deleting an image deletes its page; renaming one moves it to the new slug', async () =>

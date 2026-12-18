@@ -177,13 +177,13 @@ describe('embed --stale chunkless-page safety net (end-to-end)', () => {
 
   test('healing sanitizes active, withdrawn and private fences before chunking either body column', async () => {
     const slug = 'stub/fenced-history';
-    const fence = (column: string) => `<!--- gbrain:facts:begin -->
+    const fence = (column: string) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | activeworld${column} remains searchable | fact | 1.0 | world | medium | 2026-01-01 | | test | |
 | 2 | withdrawnsentinel${column} retained history | fact | 1.0 | world | medium | 2026-01-01 | | test | |
 | 3 | privatesentinel${column} hidden detail | fact | 1.0 | private | medium | 2026-01-01 | | test | |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
     await engine.putPage(slug, { type: 'note', title: 'Fenced history',
       compiled_truth: `Safe body prose.\n${fence('body')}`, timeline: `Safe timeline prose.\n${fence('timeline')}` });
     for (const column of ['body', 'timeline']) {

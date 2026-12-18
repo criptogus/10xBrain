@@ -2,11 +2,11 @@
  * v0.31.2 (B3 ship-blocker fix) — orchestrator gate test.
  *
  * The v0_31_0 orchestrator's phaseASchema is the precondition check
- * `gbrain post-upgrade` runs. It must:
+ * `tenxbrain post-upgrade` runs. It must:
  *   - Reject brains at schema_version < 45 (facts table not yet created).
  *   - Pass brains at schema_version >= 45 with the facts table present.
  *   - Surface a useful operator-facing message that names the version
- *     and the recovery command (`gbrain apply-migrations --yes`).
+ *     and the recovery command (`tenxbrain apply-migrations --yes`).
  *
  * Pre-fix, the gate had been demoted to `v < 40` with a misleading
  * "+ notability" claim. v40 brains passed the precondition without
@@ -16,7 +16,7 @@
  *
  * Lifecycle: one shared PGLite engine (beforeAll, in-memory) replaces the
  * prior fresh-engine-per-test boot. phaseASchema takes the engine argument
- * directly and never calls loadConfig(), so no GBRAIN_HOME / config.json
+ * directly and never calls loadConfig(), so no TENX_HOME / config.json
  * fixture is required; the engine override stays set as the orchestrator-path
  * backstop. resetPgliteState truncates `config`, wiping the `version` stamp
  * initSchema wrote — the DB-backed describe's beforeEach re-stamps it to

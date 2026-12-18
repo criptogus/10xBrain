@@ -238,8 +238,8 @@ export function undeclaredRecordTypesNotice(types: string[]): Notice {
   return {
     code: 'record_types_undeclared', kind: 'info',
     why: `entity.record_types names ${shown}, which neither this source's schema pack declares nor any page here uses, so no record of that type is listed.`,
-    fix: { argv: ['gbrain', 'config', 'get', 'entity.record_types'], consent: [], actor: 'user', requires_exclusive: false,
-      why: 'Shows the enrolled record types; set it to page types the schema pack declares (gbrain config set entity.record_types <types>).' },
+    fix: { argv: ['tenxbrain', 'config', 'get', 'entity.record_types'], consent: [], actor: 'user', requires_exclusive: false,
+      why: 'Shows the enrolled record types; set it to page types the schema pack declares (tenxbrain config set entity.record_types <types>).' },
   };
 }
 

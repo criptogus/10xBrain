@@ -153,7 +153,7 @@ export async function structuralExactLookup(
       try {
         let page = scope != null
           ? await engine.getPage(q, { sourceId: scope, excludePrivate: opts.excludePrivate })
-          : await engine.getPage(q, { excludePrivate: opts.excludePrivate }); // gbrain-allow-unscoped-getpage — read-only first-match; no paired write
+          : await engine.getPage(q, { excludePrivate: opts.excludePrivate }); // tenxbrain-allow-unscoped-getpage — read-only first-match; no paired write
         const isExcluded = async (candidate: NonNullable<Awaited<ReturnType<BrainEngine['getPage']>>>) =>
           (await isPageHiddenByRederive(engine, candidate)) || !(await pageSatisfiesDateBoundsExact(engine, candidate, opts));
         if (page && await isExcluded(page)) {

@@ -23,7 +23,7 @@ import { validateFenceRepair } from '../src/core/fence-repair/validate.ts';
 import type { FenceCtx, FencePage } from '../src/core/fence-repair/types.ts';
 
 const MARKERS: Record<string, string> = { FACTS_FENCE_BEGIN, FACTS_FENCE_END, TAKES_FENCE_BEGIN, TAKES_FENCE_END };
-const FENCE_TEXT = /gbrain:(facts|takes):/;
+const FENCE_TEXT = /tenxbrain:(facts|takes):/;
 
 function evaluate(node: ts.Node): string | null {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
@@ -159,8 +159,8 @@ const MUTATIONS: Mutation[] = [
     const i = pick(rows, rand);
     return [...lines.slice(0, i + 1), lines[i]!.replace(/(\|\s*)[^|]*/, '$1 copy of a row '), ...lines.slice(i + 1)];
   },
-  (lines, rand) => lines.filter(l => !(l.includes('gbrain:facts:end') || l.includes('gbrain:takes:end')) || rand() < 0.3), // drop end markers
-  lines => lines.map(l => l.replace('<!--- gbrain:takes:', '<!-- gbrain:takes:')), // two-dash takes markers
+  (lines, rand) => lines.filter(l => !(l.includes('tenxbrain:facts:end') || l.includes('tenxbrain:takes:end')) || rand() < 0.3), // drop end markers
+  lines => lines.map(l => l.replace('<!--- tenxbrain:takes:', '<!-- tenxbrain:takes:')), // two-dash takes markers
   (lines, rand) => { // delete a middle cell
     const rows = rowLines(lines);
     if (!rows.length) return lines;

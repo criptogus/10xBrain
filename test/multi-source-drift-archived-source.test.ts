@@ -20,7 +20,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  root = mkdtempSync(join(tmpdir(), 'gbrain-drift-archived-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-drift-archived-'));
   activeDir = join(root, 'active');
   archivedDir = join(root, 'archived');
   mkdirSync(join(activeDir, 'notes'), { recursive: true });

@@ -3,8 +3,8 @@ import { rethrowCapabilityRefusal } from './engine-capability-refusal.ts';
 import { engineKey } from './engine-key.ts';
 import { LATEST_SCHEMA_VERSION } from './schema-migrations/latest.generated.ts';
 
-const SCHEMA_VERSION_SEEN = Symbol('gbrain.schemaVersionSeen');
-const SCHEMA_VERSION_AT_CONNECT = Symbol('gbrain.schemaVersionAtConnect');
+const SCHEMA_VERSION_SEEN = Symbol('tenxbrain.schemaVersionSeen');
+const SCHEMA_VERSION_AT_CONNECT = Symbol('tenxbrain.schemaVersionAtConnect');
 type Recorded = { [SCHEMA_VERSION_SEEN]?: number; [SCHEMA_VERSION_AT_CONNECT]?: number };
 
 /** GST-2687: records config `version` on the engine as it just read or wrote it (the connect gate below, migrations); a transaction or view records on its engine. */
@@ -33,7 +33,7 @@ export function schemaVersionSeen(engine: object): number | undefined {
  * re-exports this). Used by `connectEngine` to gate `initSchema()` so
  * short-lived CLI invocations on already-migrated brains don't pay the
  * full bootstrap-probe + SCHEMA_SQL replay + ledger-check cost on every
- * `gbrain stats` / `gbrain query` / `gbrain doctor`.
+ * `tenxbrain stats` / `tenxbrain query` / `tenxbrain doctor`.
  *
  * Treats ONLY a missing `config` table (SQLSTATE 42P01 on `config` or a
  * codeless missing-config error) as "yes pending". Transient query errors,

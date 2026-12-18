@@ -54,8 +54,8 @@ async function seedWorthProcessingVerdict(
 
 describe('runPhaseSynthesize subagent timeout config', () => {
   test('dream.synthesize.subagent_timeout_ms flows to submitted subagent job', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-timeout-brain-'));
-    const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-timeout-corpus-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-timeout-brain-'));
+    const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-timeout-corpus-'));
 
     try {
       await engine.setConfig('dream.synthesize.enabled', 'true');
@@ -98,8 +98,8 @@ describe('runPhaseSynthesize subagent timeout config', () => {
 
 describe('#4168 sibling — child budgets clamp to the remaining job deadline', () => {
   test('a tight deadlineAtMs clamps the submitted child timeout_ms below the configured default', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-clamp-brain-'));
-    const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-clamp-corpus-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-clamp-brain-'));
+    const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-clamp-corpus-'));
     try {
       await engine.setConfig('dream.synthesize.enabled', 'true');
       await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
@@ -138,8 +138,8 @@ describe('#4168 sibling — child budgets clamp to the remaining job deadline', 
   }, 30_000);
 
   test('an exhausted job budget skips honestly (insufficient_cycle_budget) without submitting a child', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-skip-brain-'));
-    const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-skip-corpus-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-skip-brain-'));
+    const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-skip-corpus-'));
     try {
       await engine.setConfig('dream.synthesize.enabled', 'true');
       await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
@@ -164,9 +164,9 @@ describe('#4168 sibling — child budgets clamp to the remaining job deadline', 
     }
   }, 30_000);
 
-  test('no deadlineAtMs (gbrain dream CLI) keeps the configured defaults untouched', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-nodl-brain-'));
-    const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-nodl-corpus-'));
+  test('no deadlineAtMs (tenxbrain dream CLI) keeps the configured defaults untouched', async () => {
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-nodl-brain-'));
+    const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-nodl-corpus-'));
     try {
       await engine.setConfig('dream.synthesize.enabled', 'true');
       await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);

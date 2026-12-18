@@ -1,5 +1,5 @@
 /**
- * GBRA-133 PR 2a.4: a `gbrain jobs work` worker found a queued sync job only on its next idle poll (5 s,
+ * GBRA-133 PR 2a.4: a `tenxbrain jobs work` worker found a queued sync job only on its next idle poll (5 s,
  * worker.ts), so Phase 1 measured a Postgres single-file commit taking 5.3 to 5.5 s to reach search through a submitted
  * sync job even though the sync itself took about 0.3 s.
  *
@@ -10,7 +10,7 @@
  * Fails when: the job waits out the idle poll (the test sets it to 10 minutes, so it never completes), LISTEN is used
  * behind a transaction pooler, or a wake during a claim is dropped. Asserts on the worker's recorded idle waits, never
  * on elapsed time. PGLite always, Postgres when DATABASE_URL is set (the E2E backend matrix also runs it through
- * PgBouncer: GBRAIN_TEST_BACKEND=pgbouncer).
+ * PgBouncer: TENX_TEST_BACKEND=pgbouncer).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -68,7 +68,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           const ended = worker.idleWaiter.history.filter(w => w.ended === 'wake').map(w => w.reason);
           expect(ended).toContain(backend === 'pglite' ? 'test' : pooled ? 'sync_queue_poll' : 'sync_queue_notify');
           expect(worker.idleWaiter.history.every(w => w.ms === IDLE_POLL_MS)).toBe(true);
-          if (wake.mode !== 'off') expect(lines).toEqual(['[gbrain jobs] sync-queue wake: ' + (wake.mode === 'listen' ? 'listen (direct_session)' : 'poll every 1000 ms (transaction_pooler)')]);
+          if (wake.mode !== 'off') expect(lines).toEqual(['[tenxbrain jobs] sync-queue wake: ' + (wake.mode === 'listen' ? 'listen (direct_session)' : 'poll every 1000 ms (transaction_pooler)')]);
         } finally { await wake.stop(); }
       });
     }, 120_000);
@@ -91,7 +91,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       test('behind a transaction pooler the wake never LISTENs; on a direct session it LISTENs (detection from the connection, not the arm)', async () => {
         const { chooseSyncQueueWake } = await import('../../src/core/minions/sync-queue-wake.ts');
         expect(chooseSyncQueueWake(engine, {}).mode).toBe(pooled ? 'poll' : 'listen');
-        expect(chooseSyncQueueWake(engine, { GBRAIN_WORKER_SYNC_WAKE: '0' })).toEqual({ mode: 'off', reason: 'disabled' });
+        expect(chooseSyncQueueWake(engine, { TENX_WORKER_SYNC_WAKE: '0' })).toEqual({ mode: 'off', reason: 'disabled' });
       }, 60_000);
     }
   });

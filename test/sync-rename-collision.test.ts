@@ -32,8 +32,8 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-rename-collision-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-rename-collision-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const person = (title: string, body: string, aliases: string[] = []) => `---\ntype: person\ntitle: ${title}\n${aliases.length ? `aliases: [${aliases.join(', ')}]\n` : ''}---\n\n${body}\n`;
 
@@ -150,9 +150,9 @@ for (const kind of backends) describe(`sync rename onto an occupied slug (${kind
   }), 120_000);
 
   test('another SQLSTATE on the rename fails the file and leaves the checkpoint where it was', () => fixture(async f => {
-    await engine.executeRaw(`CREATE OR REPLACE FUNCTION gbrain_test_refuse_slug() RETURNS trigger AS $$
+    await engine.executeRaw(`CREATE OR REPLACE FUNCTION tenxbrain_test_refuse_slug() RETURNS trigger AS $$
       BEGIN IF NEW.slug = 'people/boom' THEN RAISE EXCEPTION 'injected rename failure' USING ERRCODE = 'P0001'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
-    await engine.executeRaw('CREATE TRIGGER gbrain_test_refuse_slug BEFORE UPDATE OF slug ON pages FOR EACH ROW EXECUTE FUNCTION gbrain_test_refuse_slug()');
+    await engine.executeRaw('CREATE TRIGGER tenxbrain_test_refuse_slug BEFORE UPDATE OF slug ON pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_test_refuse_slug()');
     try {
       const anchor = (await engine.executeRaw<{ last_commit: string | null }>('SELECT last_commit FROM sources WHERE id=$1', [f.source]))[0].last_commit;
       renameSync(join(f.root, 'people', 'alice.md'), join(f.root, 'people', 'boom.md'));
@@ -164,8 +164,8 @@ for (const kind of backends) describe(`sync rename onto an occupied slug (${kind
       expect(await page(f.source, 'people/boom')).toBeUndefined();
       expect((await engine.executeRaw<{ last_commit: string | null }>('SELECT last_commit FROM sources WHERE id=$1', [f.source]))[0].last_commit).toBe(anchor);
     } finally {
-      await engine.executeRaw('DROP TRIGGER IF EXISTS gbrain_test_refuse_slug ON pages');
-      await engine.executeRaw('DROP FUNCTION IF EXISTS gbrain_test_refuse_slug()');
+      await engine.executeRaw('DROP TRIGGER IF EXISTS tenxbrain_test_refuse_slug ON pages');
+      await engine.executeRaw('DROP FUNCTION IF EXISTS tenxbrain_test_refuse_slug()');
     }
     const result = await f.sync();
     expect(result.status).toBe('synced');

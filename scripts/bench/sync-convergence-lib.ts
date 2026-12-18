@@ -182,7 +182,7 @@ export async function applyDrift(fixture: Fixture, k: number): Promise<{ head: s
  * previous run, so a fresh brain can claim the checkout again.
  */
 export function clearPhysicalRootClaims(fixture: Fixture): void {
-  for (const name of readdirSync(dirname(fixture.repo))) if (name.startsWith('.gbrain-owner-') && name.endsWith('.json')) rmSync(join(dirname(fixture.repo), name), { force: true });
+  for (const name of readdirSync(dirname(fixture.repo))) if (name.startsWith('.tenxbrain-owner-') && name.endsWith('.json')) rmSync(join(dirname(fixture.repo), name), { force: true });
   rmSync(join(fixture.repo, PHYSICAL_ROOT_MARKER), { force: true });
 }
 
@@ -240,7 +240,7 @@ export async function seedSource(engine: BrainEngine, input: { sourceId: string;
       const records: Array<Omit<SyncImportProvenance, 'recorded_at' | 'validated'>> = inserted.map(row => {
         const d = disk.get(row.source_path)!;
         return { source_id: sourceId, incarnation, page_id: Number(row.id), origin: row.source_path, raw_sha256: d.sha, blob_oid: d.oid, working: false,
-          gbrain_version: VERSION, disk_sha256: d.sha, disk_blob_oid: d.oid, revision: d.revision, parser };
+          tenxbrain_version: VERSION, disk_sha256: d.sha, disk_blob_oid: d.oid, revision: d.revision, parser };
       });
       t = performance.now();
       await recordSyncImportProvenances(engine, records);
@@ -283,8 +283,8 @@ async function waitForSql(url: string, what: string): Promise<void> {
   }
 }
 
-export const PG_CONTAINER = 'gbrain-bench-conv-pg';
-export const PGBOUNCER_CONTAINER = 'gbrain-bench-conv-pgbouncer';
+export const PG_CONTAINER = 'tenxbrain-bench-conv-pg';
+export const PGBOUNCER_CONTAINER = 'tenxbrain-bench-conv-pgbouncer';
 const PGBOUNCER_POOL = { POOL_MODE: 'transaction', DEFAULT_POOL_SIZE: '50', MAX_CLIENT_CONN: '2000',
   IGNORE_STARTUP_PARAMETERS: 'extra_float_digits,options,statement_timeout,idle_in_transaction_session_timeout' };
 

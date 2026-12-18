@@ -3,8 +3,8 @@
 // Composes:
 //   1. Resolution chain (registry.resolveActivePackName) — 7 tiers per D13
 //   2. Pack manifest loading from disk:
-//      - Built-in 'gbrain-base' lives at src/core/schema-pack/base/gbrain-base.yaml
-//      - User packs live at ~/.gbrain/schema-packs/<name>/pack.yaml
+//      - Built-in 'tenxbrain-base' lives at src/core/schema-pack/base/tenxbrain-base.yaml
+//      - User packs live at ~/.tenxbrain/schema-packs/<name>/pack.yaml
 //      - Custom paths supported via `__setPackLocatorForTests` (test seam)
 //   3. `extends` chain resolution (registry.resolvePack)
 //
@@ -19,13 +19,13 @@
 //
 // Test seam: `__setPackLocatorForTests` replaces the disk-loader so unit
 // tests can drive the boundary helper with synthetic packs without
-// writing to `~/.gbrain/schema-packs/`.
+// writing to `~/.tenxbrain/schema-packs/`.
 
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { GBrainConfig } from '../config.ts';
-import { gbrainPath } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import type { SchemaPackManifest } from './manifest-v1.ts';
 import { loadPackFromFile } from './loader.ts';
 import {
@@ -46,25 +46,25 @@ import { bundledPackPath } from './bundled-assets.ts';
  * ops pass additional fields.
  */
 export interface LoadActivePackInput {
-  /** Loaded GBrain config (file + env merged). Pass null for default-only resolution. */
-  cfg: GBrainConfig | null;
+  /** Loaded TenxBrain config (file + env merged). Pass null for default-only resolution. */
+  cfg: TenxBrainConfig | null;
   /** Tier-1 trust gate: false for CLI, true for MCP/OAuth callers. */
   remote: boolean;
   /** Tier-1 per-call opt. Honored only when remote=false. */
   perCall?: string;
   /** Tier-3 per-source query target. */
   sourceId?: string;
-  /** Tier-3 per-source DB config map (from `gbrain config get` keyspace). */
+  /** Tier-3 per-source DB config map (from `tenxbrain config get` keyspace). */
   perSourceDb?: ReadonlyMap<string, string>;
-  /** Tier-5 gbrain.yml schema.pack field (already parsed by storage-config). */
-  gbrainYml?: string;
+  /** Tier-5 tenxbrain.yml schema.pack field (already parsed by storage-config). */
+  tenxbrainYml?: string;
   /** Tier-4 brain-wide DB config (overrides tier 6 file-plane). */
   dbConfig?: string;
 }
 
 /**
  * Test seam — a function that maps a pack name to the file path on disk.
- * Production wires this to the built-in + ~/.gbrain/schema-packs lookup.
+ * Production wires this to the built-in + ~/.tenxbrain/schema-packs lookup.
  * Tests inject a Map-backed locator.
  */
 export type PackLocator = (name: string) => string | null;
@@ -73,7 +73,7 @@ let _packLocator: PackLocator = defaultPackLocator;
 
 /**
  * Replace the pack locator. Tests use this to inject synthetic packs
- * without writing to ~/.gbrain. Always pair with `_resetPackLocatorForTests`
+ * without writing to ~/.tenxbrain. Always pair with `_resetPackLocatorForTests`
  * in afterAll to avoid leaking across files.
  */
 export function __setPackLocatorForTests(locator: PackLocator): void {
@@ -87,8 +87,8 @@ export function _resetPackLocatorForTests(): void {
 
 /**
  * Default pack locator: maps a pack name to its filesystem path.
- *   'gbrain-base' → bundled src/core/schema-pack/base/gbrain-base.yaml
- *   other         → ~/.gbrain/schema-packs/<name>/pack.yaml or pack.json
+ *   'tenxbrain-base' → bundled src/core/schema-pack/base/tenxbrain-base.yaml
+ *   other         → ~/.tenxbrain/schema-packs/<name>/pack.yaml or pack.json
  *
  * Returns null when the pack is not found. Callers handle null by
  * throwing UnknownPackError with a paste-ready install hint.
@@ -111,12 +111,12 @@ function defaultPackLocator(name: string): string | null {
     if (existsSync(repoRootFallback)) return repoRootFallback;
     return null;
   }
-  // User-installed pack at ~/.gbrain/schema-packs/<name>/pack.{yaml,json}.
-  // SECURITY: `name` can come from the tier-4/5 DB or gbrain.yml string —
+  // User-installed pack at ~/.tenxbrain/schema-packs/<name>/pack.{yaml,json}.
+  // SECURITY: `name` can come from the tier-4/5 DB or tenxbrain.yml string —
   // gate it (same slug grammar as locateMutablePackFile) BEFORE the join so
   // a path-shaped value can't reach anything outside schema-packs/.
   if (!isValidPackName(name)) return null;
-  const baseDir = gbrainPath('schema-packs', name);
+  const baseDir = tenxbrainPath('schema-packs', name);
   const candidates = ['pack.yaml', 'pack.yml', 'pack.json'];
   for (const c of candidates) {
     const candidate = join(baseDir, c);
@@ -162,7 +162,7 @@ export async function loadActivePack(input: LoadActivePackInput): Promise<Resolv
 
 /**
  * Resolve an already-loaded manifest's extends/borrow chain through the
- * same locator `loadActivePack` uses (bundled assets + ~/.gbrain/schema-packs
+ * same locator `loadActivePack` uses (bundled assets + ~/.tenxbrain/schema-packs
  * + the test seam). Named-pack consumers that already hold a loaded manifest
  * (the MCP schema_lint op's own file lookup) call this so they lint the
  * MERGED manifest, matching validate/use/active (#4373; CLI `schema lint
@@ -179,7 +179,7 @@ export async function resolveLoadedPack(manifest: SchemaPackManifest): Promise<R
 /**
  * Load + resolve a pack BY NAME — extends chain walked, borrow_from
  * resolved, child-wins merge applied — without touching the active-pack
- * resolution chain. `gbrain schema lint <name>` uses this (#4501) so a
+ * resolution chain. `tenxbrain schema lint <name>` uses this (#4501) so a
  * named pack is linted against the same merged manifest it would serve
  * when active; a child that references inherited parent types must not
  * fail raw-manifest lint. Throws the same errors as `loadActivePack`
@@ -195,8 +195,8 @@ export async function loadResolvedPackByName(name: string): Promise<ResolvedPack
 
 /**
  * Return the resolved pack NAME and source tier WITHOUT loading the
- * manifest from disk. Used by `gbrain schema active` to surface
- * provenance ("active pack: garry — source: gbrain.yml") without
+ * manifest from disk. Used by `tenxbrain schema active` to surface
+ * provenance ("active pack: garry — source: tenxbrain.yml") without
  * paying the load cost.
  */
 export function resolveActivePackNameOnly(input: LoadActivePackInput): ResolutionResult {
@@ -207,10 +207,10 @@ export function resolveActivePackNameOnly(input: LoadActivePackInput): Resolutio
  * v0.42 (T4, plan D7): enumerate packs whose `migration_from` declares a
  * version range matching (packName, packVersion). Used by the
  * `checkPackUpgradeAvailable` onboard check to surface "your brain is on
- * gbrain-base@1.x; gbrain-base-v2@1.0.0 is available." Results sorted by
+ * tenxbrain-base@1.x; tenxbrain-base-v2@1.0.0 is available." Results sorted by
  * successor version descending so the highest-available successor wins.
  *
- * Walks BUNDLED_PACK_NAMES + any installed pack under `~/.gbrain/schema-packs/`
+ * Walks BUNDLED_PACK_NAMES + any installed pack under `~/.tenxbrain/schema-packs/`
  * discoverable via the locator. Each candidate is loaded + parsed; load
  * failures are logged-and-skipped per the D4 EMPTY FILTER contract — a
  * corrupt pack on disk doesn't break the upgrade-available check for
@@ -233,9 +233,9 @@ export async function findPackSuccessors(
   for (const name of BUNDLED_PACK_NAMES) {
     if (name !== packName) candidates.push(name);
   }
-  // Walk ~/.gbrain/schema-packs/* via the locator. We can't enumerate
+  // Walk ~/.tenxbrain/schema-packs/* via the locator. We can't enumerate
   // directly without filesystem scan; defer to v0.43+ for installed-pack
-  // enumeration. Bundled packs alone cover v0.42's gbrain-base→v2 path.
+  // enumeration. Bundled packs alone cover v0.42's tenxbrain-base→v2 path.
 
   const successors: ResolvedPack[] = [];
   for (const candidateName of candidates) {
@@ -298,8 +298,8 @@ export function _versionDescCompare(a: string, b: string): number {
 }
 
 function buildResolutionInput(input: LoadActivePackInput): ResolutionInput {
-  const envVar = process.env.GBRAIN_SCHEMA_PACK?.trim() || undefined;
-  // tier-6: ~/.gbrain/config.json schema_pack field
+  const envVar = process.env.TENX_SCHEMA_PACK?.trim() || undefined;
+  // tier-6: ~/.tenxbrain/config.json schema_pack field
   const homeConfig = input.cfg?.schema_pack?.trim() || undefined;
   return {
     perCall: input.perCall,
@@ -308,7 +308,7 @@ function buildResolutionInput(input: LoadActivePackInput): ResolutionInput {
     sourceId: input.sourceId,
     envVar,
     dbConfig: input.dbConfig,
-    gbrainYml: input.gbrainYml,
+    tenxbrainYml: input.tenxbrainYml,
     homeConfig,
   };
 }

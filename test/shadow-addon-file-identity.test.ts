@@ -24,19 +24,19 @@ afterEach(() => {
 
 const sha = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
 /** Runs `fn` with the process override naming `file` too: the cache key reads it, and so did the digest reader before it took the loaded file. */
-const inEnv = (file: string, fn: () => void): Promise<void> => withEnv({ GBRAIN_RUST_ENGINE_ADDON: file }, async () => fn());
+const inEnv = (file: string, fn: () => void): Promise<void> => withEnv({ TENX_RUST_ENGINE_ADDON: file }, async () => fn());
 
 /** The loader refuses an addon whose Brain lacks checkTransaction or that reports an older aborted-transaction revision; the fakes are current. */
 class CurrentBrain { checkTransaction(): Promise<void> { return Promise.resolve(); } }
 
 /** A scratch addon file and loader deps that "load" it without native code: the loader's own env names the file, and dlopen returns a fake addon. */
 function scratchAddon(onDlopen: (path: string) => void = () => {}): { dir: string; file: string; deps: Partial<RustAddonLoaderDeps> } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-addon-identity-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-addon-identity-'));
   dirs.push(dir);
   const file = join(dir, 'addon.node');
   writeFileSync(file, 'addon bytes A');
   const deps: Partial<RustAddonLoaderDeps> = {
-    env: { GBRAIN_RUST_ENGINE_ADDON: file }, target: 't',
+    env: { TENX_RUST_ENGINE_ADDON: file }, target: 't',
     dlopen: (path) => { onDlopen(path); return { engineAbi: RUST_ENGINE_ABI, abortedTransactionRevision: RUST_ABORTED_TRANSACTION_REVISION, target: 't', engineBuild: 'b', catalogVersion: 3, formatVersions: [], Brain: CurrentBrain }; },
   };
   return { dir, file, deps };
@@ -103,7 +103,7 @@ describe('the epoch records the digest of the addon the process loaded (finding 
 
 describe('a process that keeps its load does not keep a digest the file no longer has (finding 6)', () => {
   function seeded(): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-addon-identity-shadow-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-addon-identity-shadow-'));
     dirs.push(dir);
     writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-10-31T00:00:00.000Z', finished_at: '2026-10-31T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
     return dir;
@@ -146,7 +146,7 @@ describe('the loaded file is the file that was checked and the code that runs (p
   const RELEASE_T = 'linux-x64-glibc'; // a published target: the cached path refuses any other
   /** An installed release addon: the cached manifest names `bytes` for a published target, and the loader's dlopen is a fake that runs no native code. */
   function installed(bytes = 'release addon bytes A', build = 'b'.repeat(64)): { rustDir: string; file: string; deps: Partial<RustAddonLoaderDeps>; install: (bytes: string, build: string) => string } {
-    const rustDir = mkdtempSync(join(tmpdir(), 'gbrain-addon-identity-cache-'));
+    const rustDir = mkdtempSync(join(tmpdir(), 'tenxbrain-addon-identity-cache-'));
     dirs.push(rustDir);
     const install = (b: string, eb: string): string => {
       const digest = createHash('sha256').update(b).digest('hex');
@@ -155,7 +155,7 @@ describe('the loaded file is the file that was checked and the code that runs (p
       writeFileSync(file, b);
       const manifestPath = cachedManifestPath(rustDir, '9.9.9.9');
       const stagedManifest = `${manifestPath}.tmp`;
-      writeFileSync(stagedManifest, JSON.stringify({ gbrain_version: '9.9.9.9', engine_abi: RUST_ENGINE_ABI, engine_build: eb, targets: { [RELEASE_T]: { asset: `gbrain-engine-rust-${RELEASE_T}.node`, sha256: digest, bytes: b.length } } }));
+      writeFileSync(stagedManifest, JSON.stringify({ tenxbrain_version: '9.9.9.9', engine_abi: RUST_ENGINE_ABI, engine_build: eb, targets: { [RELEASE_T]: { asset: `tenxbrain-engine-rust-${RELEASE_T}.node`, sha256: digest, bytes: b.length } } }));
       renameSync(stagedManifest, manifestPath);
       return file;
     };
@@ -166,7 +166,7 @@ describe('the loaded file is the file that was checked and the code that runs (p
     };
     return { rustDir, file, deps, install };
   }
-  const noOverride = (fn: () => void): Promise<void> => withEnv({ GBRAIN_RUST_ENGINE_ADDON: undefined }, async () => fn());
+  const noOverride = (fn: () => void): Promise<void> => withEnv({ TENX_RUST_ENGINE_ADDON: undefined }, async () => fn());
 
   test('control: an installed release addon that did not change gives its own digest', async () => {
     const { file, deps } = installed();
@@ -200,7 +200,7 @@ describe('the loaded file is the file that was checked and the code that runs (p
   });
 
   function seededShadow(): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-addon-identity-shadow-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-addon-identity-shadow-'));
     dirs.push(dir);
     writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-10-31T00:00:00.000Z', finished_at: '2026-10-31T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
     return dir;

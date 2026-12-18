@@ -57,10 +57,10 @@ async function seed(
 describe('queue_health — DIVERGENT queue type detection', () => {
   it('flags a type whose intake structurally exceeds drain while a real backlog waits', async () => {
     // Lower the min-waiting knob (default 50) so a small seed triggers.
-    await withEnv({ GBRAIN_QUEUE_DIVERGENCE_MIN_WAITING: '5' }, async () => {
+    await withEnv({ TENX_QUEUE_DIVERGENCE_MIN_WAITING: '5' }, async () => {
       // 6 waiting rows created within 24h: intake=6, completed=0, waiting=6.
       // waiting 6 > minWaiting 5 AND intake 6 > ratio 2 × max(0, 1) → DIVERGENT.
-      // Stays under GBRAIN_QUEUE_WAITING_THRESHOLD (10) so the depth problem
+      // Stays under TENX_QUEUE_WAITING_THRESHOLD (10) so the depth problem
       // can't fire and mask which surface produced the warn.
       for (let i = 0; i < 6; i++) {
         await seed('default', 'ingest-batch', 'waiting', {
@@ -134,29 +134,29 @@ describe('queue_health — unreadable worker registry', () => {
     await seed('default', 'embed-backfill', 'waiting', { createdAtSql: "now() - interval '3 hours'" });
     const { WorkerRegistryUnreadableError } = await import('../src/core/minions/worker-registry.ts');
     const check = await computeQueueHealthCheck(pgLike, {
-      readWorkers: () => { throw new WorkerRegistryUnreadableError('/home/alice-example/.gbrain/workers', 'EACCES', null); },
+      readWorkers: () => { throw new WorkerRegistryUnreadableError('/home/alice-example/.tenxbrain/workers', 'EACCES', null); },
     });
     expect(check.details).toMatchObject({
       worker_alive: null,
       worker_registry_unreadable: true,
       worker_registry_errno: 'EACCES',
-      worker_registry_path: '/home/alice-example/.gbrain/workers',
+      worker_registry_path: '/home/alice-example/.tenxbrain/workers',
     });
-    expect(check.message).toContain('unreadable (EACCES at /home/alice-example/.gbrain/workers)');
+    expect(check.message).toContain('unreadable (EACCES at /home/alice-example/.tenxbrain/workers)');
   });
 
   it('withholds the registry path from a remote caller; the local caller keeps it', async () => {
     await seed('default', 'embed-backfill', 'waiting', { createdAtSql: "now() - interval '3 hours'" });
     const { WorkerRegistryUnreadableError } = await import('../src/core/minions/worker-registry.ts');
-    const readWorkers = () => { throw new WorkerRegistryUnreadableError('/home/alice-example/.gbrain/workers', 'EACCES', null); };
+    const readWorkers = () => { throw new WorkerRegistryUnreadableError('/home/alice-example/.tenxbrain/workers', 'EACCES', null); };
     const remote = await computeQueueHealthCheck(pgLike, { readWorkers, remote: true });
     expect(JSON.stringify(remote)).not.toContain('/home/alice-example');
     expect(remote.details).toMatchObject({ worker_alive: null, worker_registry_unreadable: true, worker_registry_errno: 'EACCES', worker_registry_path_redacted: true });
     expect(remote.details).not.toHaveProperty('worker_registry_path');
     expect(remote.message).toContain('unreadable (EACCES; path withheld from remote callers');
     const local = await computeQueueHealthCheck(pgLike, { readWorkers, remote: false });
-    expect(local.details?.worker_registry_path).toBe('/home/alice-example/.gbrain/workers');
-    expect(local.message).toContain('unreadable (EACCES at /home/alice-example/.gbrain/workers)');
+    expect(local.details?.worker_registry_path).toBe('/home/alice-example/.tenxbrain/workers');
+    expect(local.message).toContain('unreadable (EACCES at /home/alice-example/.tenxbrain/workers)');
   });
 });
 

@@ -60,7 +60,7 @@ describe('plugin membership curation (skills = plugin ∪ exclusions, disjoint)'
 
   it('every RECOMMENDED skill is bundled (recommended-but-unscaffoldable is a broken funnel)', () => {
     // The post-install advisory + verify hand-off tell users to install these
-    // by slug; `gbrain skillpack scaffold <slug>` resolves against the plugin
+    // by slug; `tenxbrain skillpack scaffold <slug>` resolves against the plugin
     // bundle. A recommendation the scaffold can't fulfill is a dead-end CTA —
     // the exact drift that kept cold-start (the day-one "now what?" skill)
     // unreachable for paste-in bootstrap users until v0.45.11.0.
@@ -141,7 +141,7 @@ describe('root OpenClaw plugin manifest', () => {
     expect(manifest.configSchema.properties.workspaceDir.type).toBe('string');
     expect(manifest.uiHints.database_url.sensitive).toBe(true);
     expect(manifest.uiHints.openai_api_key.sensitive).toBe(true);
-    expect(manifest.contracts?.contextEngines).toContain('gbrain-context');
+    expect(manifest.contracts?.contextEngines).toContain('tenxbrain-context');
     expect(manifest.contracts?.contextEngines).toContain(manifest.id);
     expect(manifest.contracts?.tools).toContain('unfold');
     expect(manifest.contracts?.conversationAccess).toContain('read');

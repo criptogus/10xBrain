@@ -1,5 +1,5 @@
 /**
- * #9192: 'gbrain projections drain' rebuilds the pages search does not answer for first, then the pages it still answers
+ * #9192: 'tenxbrain projections drain' rebuilds the pages search does not answer for first, then the pages it still answers
  * for from their pre-upgrade index, and on Postgres rebuilds several pages at once. A refused extra connection lowers
  * the count and the drain finishes; PGLite stays at one page at a time.
  */
@@ -92,7 +92,7 @@ const pgUrl = testBackends().includes('postgres') ? process.env.DATABASE_URL : u
 describe.skipIf(!pgUrl)('a refused connection (Postgres)', () => {
   test('a database that admits only 2 connections lowers the width and the drain finishes', async () => {
     const { engine, close } = await isolatedSharedSkillsEngine(pgUrl);
-    const role = `gbrain_test_cap_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const role = `tenxbrain_test_cap_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const database = new URL((engine as PostgresEngine).connectedDatabaseUrl!).pathname.slice(1);
     const admin = postgres(pgUrl!, { max: 1, prepare: false });
     const capped = new PostgresEngine();

@@ -1,11 +1,11 @@
 /**
- * GST-2519 / GST-2964: which files `gbrain git commit-push --untrack` may remove from Git (#7753), and in a managed
+ * GST-2519 / GST-2964: which files `tenxbrain git commit-push --untrack` may remove from Git (#7753), and in a managed
  * canonical worktree whether untracking a code-extension file under a declared storage.db_only dir would delete a page. Sync
  * keeps a page by its slug, and a code file's slug is flattened (`health-backups-a-json`), so a code file's page (a source
  * whose sync strategy is `code` or `auto` imports one) is not database-only and leaves the brain once its file leaves Git. In a managed
  * canonical worktree every untrack reads the brain (src/commands/git.ts opens it): the source's root, which only the
  * brain records (a source rooted in a folder of its repository is claimed at the repository's top, and sync reads that
- * folder's gbrain.yml), and the code-extension files that are live pages. No migration, one read-only transaction under a
+ * folder's tenxbrain.yml), and the code-extension files that are live pages. No migration, one read-only transaction under a
  * statement timeout, the whole read bounded by `UNTRACK_PAGE_READ_TIMEOUT_MS`; without that answer nothing is untracked.
  */
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
@@ -120,7 +120,7 @@ export function untrackTargets(root: string, rel: string[]): string[] {
 
 /**
  * GST-2519: the files an untrack in a managed canonical worktree would remove, each under a storage.db_only dir that the
- * source's gbrain.yml (in the source root `pages` names, as sync reads it) declares at HEAD and on disk (the database row
+ * source's tenxbrain.yml (in the source root `pages` names, as sync reads it) declares at HEAD and on disk (the database row
  * is canonical there, so sync keeps the page when its file leaves Git) and ignored by .gitignore (so no later commit adds
  * it back). Without the brain's answer (`pages` absent or unreadable) every file refuses. GST-2964: a file is matched by its path under
  * the declared dir, whatever its extension; a file sync may import as a page (Markdown, code) also needs its slug under a
@@ -133,8 +133,8 @@ export function untrackAdmitted(root: string, rel: string[], managed: ManagedFil
   const files = untrackTargets(root, rel);
   const source = pages && !('unreadable' in pages) ? pages : null;
   const prefix = source ? sourcePrefix(root, source.sourceRoot) : '';
-  const ymlPath = join(source?.sourceRoot ?? root, 'gbrain.yml');
-  const yml = git(root, ['show', `HEAD:${prefix}gbrain.yml`]);
+  const ymlPath = join(source?.sourceRoot ?? root, 'tenxbrain.yml');
+  const yml = git(root, ['show', `HEAD:${prefix}tenxbrain.yml`]);
   let disk: string | null = null;
   try { disk = readFileSync(ymlPath, 'utf8'); } catch { disk = null; }
   const config = (text: string | null, label: string): StorageConfig | null => {
@@ -144,7 +144,7 @@ export function untrackAdmitted(root: string, rel: string[], managed: ManagedFil
       return parsed && !unresolvedDbOnlyIn(text, parsed) ? parsed : null;
     } catch { return null; }
   };
-  const committed = config(yml.code === 0 ? yml.stdout : null, `HEAD:${prefix}gbrain.yml`), onDisk = config(disk, ymlPath);
+  const committed = config(yml.code === 0 ? yml.stdout : null, `HEAD:${prefix}tenxbrain.yml`), onDisk = config(disk, ymlPath);
   const declaredDir = (path: string) => committed?.db_only.find(dir => isDeclaredDbOnlySlug(path.toLowerCase(), { ...committed, db_only: [dir] }));
   const declared = (path: string) => isDeclaredDbOnlySlug(path.toLowerCase(), committed) && isDeclaredDbOnlySlug(path.toLowerCase(), onDisk);
   const ignored = new Set(git(root, ['check-ignore', '--no-index', '-z', '--stdin'], { input: files.map(f => `${f}\0`).join('') }).stdout.split('\0').filter(Boolean));
@@ -185,20 +185,20 @@ export function untrackAdmitted(root: string, rel: string[], managed: ManagedFil
   const list = (paths: string[], label = (p: string) => p) => `${paths.slice(0, 10).map(label).join(', ')}${paths.length > 10 ? ', ...' : ''}`;
   const slugDirs = [...new Set([...slugs.values()].map(slug => `${posix.dirname(slug)}/`))];
   const groups: Array<[string[], string, string]> = [
-    [refusals.undeclared, `not under a storage.db_only dir that the source's gbrain.yml declares both at HEAD (HEAD:${prefix}gbrain.yml) and on disk (${ymlPath})`,
-      `Declare the folder first: add it under storage.db_only in ${prefix}gbrain.yml and its <dir>/ line to .gitignore, commit both (gbrain git commit-push -m <msg> -- ${prefix}gbrain.yml .gitignore), then rerun the untrack.`],
+    [refusals.undeclared, `not under a storage.db_only dir that the source's tenxbrain.yml declares both at HEAD (HEAD:${prefix}tenxbrain.yml) and on disk (${ymlPath})`,
+      `Declare the folder first: add it under storage.db_only in ${prefix}tenxbrain.yml and its <dir>/ line to .gitignore, commit both (tenxbrain git commit-push -m <msg> -- ${prefix}tenxbrain.yml .gitignore), then rerun the untrack.`],
     [refusals.unignored, 'under a declared storage.db_only dir that .gitignore does not ignore',
-      'Add the folder\'s <dir>/ line to .gitignore and commit it (gbrain git commit-push -m <msg> -- .gitignore), then rerun the untrack.'],
+      'Add the folder\'s <dir>/ line to .gitignore and commit it (tenxbrain git commit-push -m <msg> -- .gitignore), then rerun the untrack.'],
     [refusals.link, 'symbolic links pointing out of the declared dir, or reached through a symbolic link on disk',
       'Untrack only real files inside the folder: a symbolic link that leaves it, or a folder reached through a symbolic link, is refused; name the other files, or replace the link with the file it points to.'],
     [refusals.slug, 'page files whose page slug, which sync keeps a page by, falls outside the declared dir',
-      `Declare the slug spelling too: add ${slugDirs.join(', ')} under storage.db_only in ${prefix}gbrain.yml and commit it (gbrain git commit-push -m <msg> -- ${prefix}gbrain.yml), then rerun the untrack.`],
+      `Declare the slug spelling too: add ${slugDirs.join(', ')} under storage.db_only in ${prefix}tenxbrain.yml and commit it (tenxbrain git commit-push -m <msg> -- ${prefix}tenxbrain.yml), then rerun the untrack.`],
     [refusals.page, 'code files that are pages on this source, or that its sync imports as pages (its strategy imports code), so untracking them would delete the page at the next sync',
       'These files are pages on this source, or its sync imports them as pages, and untracking them would delete the pages at the next sync: a database-only folder does not make a code file\'s page database-only. Keep them tracked and untrack the folder\'s other files by name.'],
     [refusals.late, `code files the source's sync has not processed at their current version${source?.syncNote ? ` (${source.syncNote})` : ''}, or that reached the branch after the brain was read`,
-      `Sync has not yet decided whether these files are pages, and a sync that imports one after this check would leave a page the next sync deletes, so nothing was untracked. Run gbrain sync --source ${source?.sourceId ?? '<id>'}${source?.syncOff ? ' (automatic sync is off for this source; an explicit sync still runs)' : ''}, then rerun the untrack.`],
+      `Sync has not yet decided whether these files are pages, and a sync that imports one after this check would leave a page the next sync deletes, so nothing was untracked. Run tenxbrain sync --source ${source?.sourceId ?? '<id>'}${source?.syncOff ? ' (automatic sync is off for this source; an explicit sync still runs)' : ''}, then rerun the untrack.`],
     [refusals.unchecked, `files the brain could not be read to check${pages && 'unreadable' in pages ? ` (${pages.unreadable})` : ''}`,
-      'The brain could not be read to check whether these files are pages on this source, so nothing was untracked. If another process holds the brain (on PGLite, a running gbrain serve or a sync), stop it, then rerun the untrack; otherwise retry once the brain is reachable.'],
+      'The brain could not be read to check whether these files are pages on this source, so nothing was untracked. If another process holds the brain (on PGLite, a running tenxbrain serve or a sync), stop it, then rerun the untrack; otherwise retry once the brain is reachable.'],
   ];
   const hit = groups.filter(([paths]) => paths.length);
   throw opError('untrack_not_db_only', `${root} is the managed canonical worktree${managed.sourceId ? ` of source ${managed.sourceId}` : ''}, and ${refused.length} file(s) to untrack cannot leave Git as database-only: ${hit.map(([paths, why]) => `${why}: ${list(paths, p => slugs.has(p) ? `${p} (slug ${slugs.get(p)})` : p)}`).join('; ')}. Nothing was untracked.`,

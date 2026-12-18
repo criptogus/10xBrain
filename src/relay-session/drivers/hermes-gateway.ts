@@ -1,6 +1,6 @@
 /**
  * Zero-dependency Hermes Gateway WebSocket (hermes-gateway-v1) driver for
- * GBrain Agent Relay v2 (Sections 1.1, 5.3, 9.2).
+ * TenxBrain Agent Relay v2 (Sections 1.1, 5.3, 9.2).
  *
  * Contract highlights:
  *   - Routes every outbound WebSocket connect through net-guard-v2 with D1
@@ -35,10 +35,10 @@ import type { DriverApprovalResolution, DriverCapabilities, DriverCheckpointExpo
 export const HERMES_GATEWAY_DRIVER_ID = 'hermes-gateway' as const;
 export const HERMES_GATEWAY_HARNESS_ID = 'hermes' as const;
 export const HERMES_GATEWAY_PROTOCOL_VERSION = 'hermes-gateway-v1' as const;
-export const HERMES_GATEWAY_URL_ENV_VAR = 'GBRAIN_RELAY_V2_HERMES_GATEWAY_URL' as const;
-export const HERMES_GATEWAY_TOKEN_ENV_VAR = 'GBRAIN_RELAY_V2_HERMES_GATEWAY_TOKEN' as const;
-export const HERMES_GATEWAY_TOKEN_PATH_ENV_VAR = 'GBRAIN_RELAY_V2_HERMES_GATEWAY_TOKEN_PATH' as const;
-export const HERMES_ATTACH_BIN_ENV_VAR = 'GBRAIN_RELAY_V2_HERMES_BIN' as const;
+export const HERMES_GATEWAY_URL_ENV_VAR = 'TENX_RELAY_V2_HERMES_GATEWAY_URL' as const;
+export const HERMES_GATEWAY_TOKEN_ENV_VAR = 'TENX_RELAY_V2_HERMES_GATEWAY_TOKEN' as const;
+export const HERMES_GATEWAY_TOKEN_PATH_ENV_VAR = 'TENX_RELAY_V2_HERMES_GATEWAY_TOKEN_PATH' as const;
+export const HERMES_ATTACH_BIN_ENV_VAR = 'TENX_RELAY_V2_HERMES_BIN' as const;
 
 export interface HermesAttachTicket {
   url: string;
@@ -159,7 +159,7 @@ function resolveHermesGatewayToken(opts: { token?: string; tokenFile?: string; d
 
 /**
  * Mint a single-use Hermes Gateway attach ticket via `hermes gateway attach --json`.
- * Spawns through src/core/spawn.ts with buildCleanHarnessEnv (stripping GBRAIN_* secrets).
+ * Spawns through src/core/spawn.ts with buildCleanHarnessEnv (stripping TENX_* secrets).
  */
 export function mintHermesAttachTicket(opts: {
   env?: Record<string, string | undefined>;

@@ -157,7 +157,7 @@ describe('sync receipts', () => {
   const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', ...args],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   function repo(): { dir: string; root: string } {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-6722-sync-')); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6722-sync-')); dirs.push(dir);
     const root = join(dir, 'brain'); mkdirSync(join(root, 'notes'), { recursive: true });
     execFileSync('git', ['init', '-q', '-b', 'main', root]);
     writeFileSync(join(root, 'notes/small.md'), markdown('Small', prose(2_000)));
@@ -169,7 +169,7 @@ describe('sync receipts', () => {
 
   test('a legacy sync lists the large page in size_states on the first (full) and an incremental run, and the output names it', async () => {
     const { dir, root } = repo();
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['legacy-6722', root]);
       const first = await performSync(engine, { repoPath: root, sourceId: 'legacy-6722', noPull: true, noEmbed: true });
       expect(first.status).toBe('first_sync');
@@ -188,7 +188,7 @@ describe('sync receipts', () => {
 
   test('a managed sync carries each committed page size_state into size_states', async () => {
     const { dir, root } = repo();
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['managed-6722', root]);
       await claimWorktree(engine, 'managed-6722', root);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');

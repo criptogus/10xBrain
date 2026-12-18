@@ -19,7 +19,7 @@ const roots: string[] = [];
 afterEach(() => { while (roots.length) rmSync(roots.pop()!, { recursive: true, force: true }); });
 
 function corpus(pages: number): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-backlinks-yield-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-backlinks-yield-'));
   roots.push(root);
   mkdirSync(join(root, 'people'));
   mkdirSync(join(root, 'notes'));

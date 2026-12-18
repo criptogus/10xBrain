@@ -1,6 +1,6 @@
 # Minions Worker Deployment Guide
 
-Keep `gbrain jobs work` running across crashes, reboots, and Postgres
+Keep `10xbrain jobs work` running across crashes, reboots, and Postgres
 connection blips. Written for agents to execute line-by-line.
 
 ## The problem
@@ -17,15 +17,15 @@ most types; types with a waiting-TTL (`subagent` defaults to 48h, see the
 [queue operations runbook](queue-operations-runbook.md)) are eventually
 cancelled with an auditable reason rather than queueing forever. Either
 way the work doesn't happen. The canonical answer is
-`gbrain jobs supervisor` — a first-class CLI that spawns `gbrain jobs work`
+`10xbrain jobs supervisor` — a first-class CLI that spawns `10xbrain jobs work`
 as a child and auto-restarts it on crash.
 
 ## Worker supervision
 
 ### The canonical pattern
 
-`gbrain jobs supervisor` is an auto-restarting wrapper around
-`gbrain jobs work`. It writes a PID file, restarts the worker on crash
+`10xbrain jobs supervisor` is an auto-restarting wrapper around
+`10xbrain jobs work`. It writes a PID file, restarts the worker on crash
 with exponential backoff (1s → 60s cap), emits lifecycle events to an
 audit file, and drains gracefully on SIGTERM (35s worker-drain window
 before SIGKILL). Exit codes are documented so agents can branch on them.
@@ -34,22 +34,22 @@ before SIGKILL). Exit codes are documented so agents can branch on them.
 
 ```bash
 # Start in the foreground (blocks; Ctrl-C to stop).
-gbrain jobs supervisor --concurrency 4
+10xbrain jobs supervisor --concurrency 4
 
 # Start detached — returns {"event":"started","supervisor_pid":…} on stdout.
-gbrain jobs supervisor start --detach --json
+10xbrain jobs supervisor start --detach --json
 
 # Check liveness without reading log files.
-gbrain jobs supervisor status --json
+10xbrain jobs supervisor status --json
 
 # Graceful stop (SIGTERM + drain wait + SIGKILL fallback).
-gbrain jobs supervisor stop
+10xbrain jobs supervisor stop
 
 # Cap worker memory in MB (--max-rss). Without the flag the RSS watchdog is
 # still on, at a RAM-relative auto-sized cap. With --job-isolation process the
 # cap also covers each job child's process tree; size the host for
 # (concurrency + 1) × the cap.
-gbrain jobs supervisor --concurrency 4 --max-rss 4096
+10xbrain jobs supervisor --concurrency 4 --max-rss 4096
 ```
 
 **Exit codes:**
@@ -68,12 +68,12 @@ a human. The supervisor pairs its PID file with a sibling kernel lock file
 (`<pidfile>.lock`) and verifies live process identity before holding or
 signaling it, so stale PID files left after a crash or reboot are cleared
 automatically even if the OS recycled that PID to another process, and
-`gbrain jobs supervisor stop` refuses to signal an unrelated process.
+`10xbrain jobs supervisor stop` refuses to signal an unrelated process.
 
 A local configuration fault does not produce a supervisor exit code. When
 the worker finds that its installation or selected job child cannot run jobs
 safely (for example, a driver without the required cancellation support or an
-incompatible `GBRAIN_JOB_CHILD_CLI`), it exits with code 16. The supervisor then
+incompatible `TENX_JOB_CHILD_CLI`), it exits with code 16. The supervisor then
 stays alive without respawning it, and `status --json` reports
 `processing_state: "configuration_blocked"` with a `reason_code`. Repair the
 installation, then explicitly restart the supervisor; see
@@ -92,17 +92,17 @@ isn't:
 ```bash
 # Full concurrency, low priority. Propagates to the spawned worker and its
 # children (shell jobs, subagents) via OS niceness inheritance.
-gbrain jobs supervisor --concurrency 4 --nice 10
+10xbrain jobs supervisor --concurrency 4 --nice 10
 
 # Equivalent for a bare worker, or set it durably in the environment.
-GBRAIN_NICE=10 gbrain jobs work --concurrency 4
+TENX_NICE=10 10xbrain jobs work --concurrency 4
 ```
 
 `--nice` takes a POSIX value from `-20` (highest priority) to `19`
 (nicest/lowest); positive values need no privilege, negative values need
-root. `GBRAIN_NICE` is the env equivalent (the flag wins). Confirm the
-effective value with `gbrain jobs stats`, `gbrain jobs supervisor status
---json`, or the `supervisor_niceness` check in `gbrain doctor` — the doctor
+root. `TENX_NICE` is the env equivalent (the flag wins). Confirm the
+effective value with `10xbrain jobs stats`, `10xbrain jobs supervisor status
+--json`, or the `supervisor_niceness` check in `10xbrain doctor` — the doctor
 check warns if what you asked for isn't what's actually running (e.g. a
 negative value denied without privilege, or an OS `RLIMIT_NICE` clamp). This
 is distinct from the concurrency / inflight cap and composes with it.
@@ -118,8 +118,8 @@ fewer than one; the other slots take everything else. The long set is
 `connector-sync` and `extract`. A worker at `--concurrency 1` is unaffected.
 
 ```bash
-gbrain config set minions.short_job_reserved_slots 2    # default 1; 0 turns it off
-gbrain config set minions.long_job_names sync,book-mirror   # added to the built-in set (comma list or JSON array)
+10xbrain config set minions.short_job_reserved_slots 2    # default 1; 0 turns it off
+10xbrain config set minions.long_job_names sync,book-mirror   # added to the built-in set (comma list or JSON array)
 ```
 
 The worker reads both keys at start, so restart the supervisor after changing
@@ -141,14 +141,14 @@ and the OS reclaims every leaked resource when the child dies:
 
 ```bash
 # Recommended for long-running LLM-bound handlers (subagent):
-gbrain jobs supervisor --concurrency 4 --job-isolation process
+10xbrain jobs supervisor --concurrency 4 --job-isolation process
 
 # Bare worker, or durably via env:
-GBRAIN_JOB_ISOLATION=process gbrain jobs work --concurrency 4
+TENX_JOB_ISOLATION=process 10xbrain jobs work --concurrency 4
 ```
 
 How it works: the worker keeps claim, lock renewal, and all result
-recording; the child (an internal `run-child` entrypoint of the same gbrain
+recording; the child (an internal `run-child` entrypoint of the same 10xbrain
 binary) re-validates the claim, runs the handler with its own small engine
 pool, and reports one atomic outcome file. Handler-error semantics are
 preserved across the boundary (unrecoverable → dead, rate-lease → no attempt
@@ -165,7 +165,7 @@ poll + grace, not unbounded.
 Sizing notes:
 
 - **Connections:** each child opens its own small pools (read 3 by default,
-  override via `GBRAIN_JOB_CHILD_POOL_SIZE`; direct 1). Worked example at
+  override via `TENX_JOB_CHILD_POOL_SIZE`; direct 1). Worked example at
   concurrency 15: 15×(3+1) + the worker's 10+3 ≈ **73 client connections**
   total — 55 ride the transaction-pooler lane (multiplexed, no extra server
   backends) and 18 are lazy direct session-lane connections, each holding a
@@ -185,8 +185,8 @@ Sizing notes:
   a *fencing* token (split-brain protection), not a secret — same-user env
   already contains the database URL.
 - **Child CLI resolution:** the worker selects the child CLI in this order:
-  the `GBRAIN_JOB_CHILD_CLI` env override (the ops/test escape hatch), then
-  its own compiled executable or source entrypoint, then `gbrain` on PATH.
+  the `TENX_JOB_CHILD_CLI` env override (the ops/test escape hatch), then
+  its own compiled executable or source entrypoint, then `10xbrain` on PATH.
   Before claiming any job it checks that the selected child exists and passes
   a compatibility handshake. A missing, non-executable or incompatible child
   is a configuration fault: the worker exits with code 16 and its supervisor
@@ -204,9 +204,9 @@ usually want both.
 
 | Environment | Recommendation |
 |---|---|
-| **Container (Fly / Railway / Render / Heroku)** | `gbrain jobs supervisor` runs as PID 1. The platform restarts the container on OOM / host loss; supervisor restarts the worker on crash. See [Fly.io](#deployment-flyio) / [Render / Railway / Heroku](#deployment-render--railway--heroku). |
-| **Linux VM with systemd** | Two-layer recommended: systemd supervises `gbrain jobs supervisor`, which in turn supervises `gbrain jobs work`. Buys you automatic restart on reboot (systemd) plus fast crash recovery (supervisor). See [systemd](#deployment-systemd). |
-| **Dev laptop / macOS** | `gbrain jobs supervisor` in a terminal. Ctrl-C stops it. No system-level setup needed. |
+| **Container (Fly / Railway / Render / Heroku)** | `10xbrain jobs supervisor` runs as PID 1. The platform restarts the container on OOM / host loss; supervisor restarts the worker on crash. See [Fly.io](#deployment-flyio) / [Render / Railway / Heroku](#deployment-render--railway--heroku). |
+| **Linux VM with systemd** | Two-layer recommended: systemd supervises `10xbrain jobs supervisor`, which in turn supervises `10xbrain jobs work`. Buys you automatic restart on reboot (systemd) plus fast crash recovery (supervisor). See [systemd](#deployment-systemd). |
+| **Dev laptop / macOS** | `10xbrain jobs supervisor` in a terminal. Ctrl-C stops it. No system-level setup needed. |
 
 ### Variables used in this guide
 
@@ -214,31 +214,31 @@ Substitute these once before copy-pasting any snippet.
 
 | Variable | Meaning | Typical value |
 |---|---|---|
-| `$GBRAIN_BIN` | Absolute path to the `gbrain` binary | `$(command -v gbrain)` — often `/usr/local/bin/gbrain` or `~/.bun/bin/gbrain` |
-| `$GBRAIN_WORKER_USER` | OS user that owns the worker process | the same user that ran `gbrain init`; never `root` |
-| `$GBRAIN_WORKSPACE` | `cwd` for shell jobs submitted by this deployment | absolute path, e.g. `/srv/my-brain` |
-| `$GBRAIN_ENV_FILE` | Secrets file sourced by systemd / shell | `/etc/gbrain.env` (mode 600) |
+| `$TENX_BIN` | Absolute path to the `10xbrain` binary | `$(command -v 10xbrain)` — often `/usr/local/bin/tenxbrain` or `~/.bun/bin/tenxbrain` |
+| `$TENX_WORKER_USER` | OS user that owns the worker process | the same user that ran `10xbrain init`; never `root` |
+| `$TENX_WORKSPACE` | `cwd` for shell jobs submitted by this deployment | absolute path, e.g. `/srv/my-brain` |
+| `$TENX_ENV_FILE` | Secrets file sourced by systemd / shell | `/etc/tenxbrain.env` (mode 600) |
 
 ### Preconditions
 
 Run these before any deployment step.
 
 ```bash
-# 1. gbrain is on PATH and resolves to an absolute location.
-command -v gbrain || { echo "gbrain not on PATH. Install, then retry."; exit 1; }
+# 1. 10xbrain is on PATH and resolves to an absolute location.
+command -v 10xbrain || { echo "10xbrain not on PATH. Install, then retry."; exit 1; }
 
 # 2. DATABASE_URL points at reachable Postgres.
 #    (Supervisor is Postgres-only. PGLite's exclusive file lock blocks the
 #    separate worker process. If `config.engine === 'pglite'` the CLI rejects
 #    with a clear error.)
-gbrain doctor --fast --json | jq '.checks[] | select(.name=="connection")'
+10xbrain doctor --fast --json | jq '.checks[] | select(.name=="connection")'
 
 # 3. Schema is up to date. If version=0 or status=="fail":
-#    gbrain apply-migrations --yes
-gbrain doctor --fast --json | jq '.checks[] | select(.name=="schema_version")'
+#    10xbrain apply-migrations --yes
+10xbrain doctor --fast --json | jq '.checks[] | select(.name=="schema_version")'
 
 # 4. If you plan to submit `shell` jobs, pass --allow-shell-jobs to the
-#    supervisor (or export GBRAIN_ALLOW_SHELL_JOBS=1 before starting).
+#    supervisor (or export TENX_ALLOW_SHELL_JOBS=1 before starting).
 #    Without the flag, the shell handler is disabled at worker startup.
 ```
 
@@ -248,20 +248,20 @@ Three-command pattern an agent can drive without shell archaeology:
 
 ```bash
 # Start (returns PIDs + pid_file on stdout as JSON, then detaches)
-gbrain jobs supervisor start --detach --json
-# → {"event":"started","supervisor_pid":1234,"pid_file":"/Users/you/.gbrain/supervisor-<brain-id>.pid","detached":true}
+10xbrain jobs supervisor start --detach --json
+# → {"event":"started","supervisor_pid":1234,"pid_file":"/Users/you/.tenxbrain/supervisor-<brain-id>.pid","detached":true}
 
 # Check health (machine-parseable JSON, no log scraping)
-gbrain jobs supervisor status --json
+10xbrain jobs supervisor status --json
 # → {"running":true,"processing_ready":true,"processing_state":"ready","supervisor_pid":1234,"last_start":"2026-04-23T15:30:22Z","crashes_24h":0, ...}
 
 # Stop cleanly (SIGTERM + 35s drain + SIGKILL fallback)
-gbrain jobs supervisor stop
+10xbrain jobs supervisor stop
 ```
 
 Every lifecycle event (spawn, crash, backoff, health warning, max-crashes,
-shutdown) is also written to `${GBRAIN_AUDIT_DIR:-~/.gbrain/audit}/supervisor-YYYY-Www.jsonl`
-for historical inspection. `gbrain doctor` reads that file and surfaces
+shutdown) is also written to `${TENX_AUDIT_DIR:-~/.tenxbrain/audit}/supervisor-YYYY-Www.jsonl`
+for historical inspection. `10xbrain doctor` reads that file and surfaces
 a `supervisor` check in its health report.
 
 ### Watching jobs from an agent
@@ -275,20 +275,20 @@ Every `jobs get --json`, `jobs list --json`, `get_job` and `list_jobs` row carri
 
 A fenced remote caller (every remote credential, admin scope included, except an admin credential bound to the brain owner that names no person or audience) sees only the jobs it submitted and another principal only by kind: a foreign submitter, parent, slot holder or lock holder is never named, and another principal's children are left out of its spend and token counts.
 
-`gbrain jobs wait <id> [--timeout 10m] [--json]` blocks until the job ends and prints it. It exits 0 when the job completed, 1 when it failed, died or was cancelled, and 124 when the timeout elapsed and the job is still running (the job is not cancelled). MCP agents call `wait_job {id, timeout_s}`, which answers after at most 55 s with `terminal: true|false`; call it again while `terminal` is false.
+`10xbrain jobs wait <id> [--timeout 10m] [--json]` blocks until the job ends and prints it. It exits 0 when the job completed, 1 when it failed, died or was cancelled, and 124 when the timeout elapsed and the job is still running (the job is not cancelled). MCP agents call `wait_job {id, timeout_s}`, which answers after at most 55 s with `terminal: true|false`; call it again while `terminal` is false.
 
-To learn about every job that finished without polling each one, read the terminal event cursor: `gbrain jobs list --finished-since <ISO time> --json` (MCP: `list_jobs {finished_since}`) returns `{jobs, next_cursor}`, oldest first. Pass `next_cursor` back on the next call. Rows deleted on completion or pruned are not in it, and over MCP it lists only the jobs the caller can see.
+To learn about every job that finished without polling each one, read the terminal event cursor: `10xbrain jobs list --finished-since <ISO time> --json` (MCP: `list_jobs {finished_since}`) returns `{jobs, next_cursor}`, oldest first. Pass `next_cursor` back on the next call. Rows deleted on completion or pruned are not in it, and over MCP it lists only the jobs the caller can see.
 
 #### Terminal hook
 
-A worker can run a command each time a job it ran completes, fails, dies or is cancelled. It is off by default and lives only in the local file-plane config (`~/.gbrain/config.json`), never in the database config, MCP or job data:
+A worker can run a command each time a job it ran completes, fails, dies or is cancelled. It is off by default and lives only in the local file-plane config (`~/.tenxbrain/config.json`), never in the database config, MCP or job data:
 
 ```bash
-gbrain config set minions.terminal_hook '["/usr/local/bin/notify-job", "--quiet"]'
+10xbrain config set minions.terminal_hook '["/usr/local/bin/notify-job", "--quiet"]'
 # or, with a timeout: '{"argv": ["/usr/local/bin/notify-job"], "timeout_ms": 5000}'
 ```
 
-The value is an argv array whose first element is an absolute path; it is spawned without a shell, so nothing from the job is ever interpolated into a command line. The job arrives in `GBRAIN_JOB_ID`, `GBRAIN_JOB_NAME`, `GBRAIN_JOB_QUEUE` and `GBRAIN_JOB_STATUS`, and as one JSON object on stdin (id, name, queue, status, attempts_made, parent_job_id, created_at, started_at, finished_at, error_text; never the job's data or result: run `gbrain jobs get $GBRAIN_JOB_ID --json` for those). The hook runs as the gbrain process user with that process's environment, is killed after `timeout_ms` (default 10 s), and a failure is logged once on the worker's stderr and never retried; it never changes the job. Workers read it at start, so restart the supervisor after setting it. A job that died in another worker's stall sweep or was cancelled while waiting runs no hook; the event cursor above covers every terminal transition.
+The value is an argv array whose first element is an absolute path; it is spawned without a shell, so nothing from the job is ever interpolated into a command line. The job arrives in `TENX_JOB_ID`, `TENX_JOB_NAME`, `TENX_JOB_QUEUE` and `TENX_JOB_STATUS`, and as one JSON object on stdin (id, name, queue, status, attempts_made, parent_job_id, created_at, started_at, finished_at, error_text; never the job's data or result: run `10xbrain jobs get $TENX_JOB_ID --json` for those). The hook runs as the 10xbrain process user with that process's environment, is killed after `timeout_ms` (default 10 s), and a failure is logged once on the worker's stderr and never retried; it never changes the job. Workers read it at start, so restart the supervisor after setting it. A job that died in another worker's stall sweep or was cancelled while waiting runs no hook; the event cursor above covers every terminal transition.
 
 ## Deployment: systemd
 
@@ -296,35 +296,35 @@ For long-running Linux VMs with shell access.
 
 ```bash
 # Create the worker user if it doesn't exist.
-sudo useradd --system --home "$GBRAIN_WORKSPACE" --shell /usr/sbin/nologin gbrain \
+sudo useradd --system --home "$TENX_WORKSPACE" --shell /usr/sbin/nologin 10xbrain \
   2>/dev/null || true
-sudo mkdir -p "$GBRAIN_WORKSPACE" && sudo chown gbrain:gbrain "$GBRAIN_WORKSPACE"
+sudo mkdir -p "$TENX_WORKSPACE" && sudo chown 10xbrain:10xbrain "$TENX_WORKSPACE"
 
 # Install the env file (secrets stay out of the unit file).
-sudo install -m 600 -o gbrain -g gbrain \
-  docs/guides/minions-deployment-snippets/gbrain.env.example /etc/gbrain.env
-sudoedit /etc/gbrain.env
-# Fill in DATABASE_URL, optional GBRAIN_ALLOW_SHELL_JOBS=1.
+sudo install -m 600 -o 10xbrain -g 10xbrain \
+  docs/guides/minions-deployment-snippets/tenxbrain.env.example /etc/tenxbrain.env
+sudoedit /etc/tenxbrain.env
+# Fill in DATABASE_URL, optional TENX_ALLOW_SHELL_JOBS=1.
 
-# Install the unit file, substituting /srv/gbrain → your workspace path.
+# Install the unit file, substituting /srv/10xbrain → your workspace path.
 sudo install -m 644 docs/guides/minions-deployment-snippets/systemd.service \
-  /etc/systemd/system/gbrain-worker.service
-sudo sed -i "s|/srv/gbrain|$GBRAIN_WORKSPACE|g" \
-  /etc/systemd/system/gbrain-worker.service
+  /etc/systemd/system/10xbrain-worker.service
+sudo sed -i "s|/srv/10xbrain|$TENX_WORKSPACE|g" \
+  /etc/systemd/system/10xbrain-worker.service
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now gbrain-worker
-sudo systemctl status gbrain-worker
-journalctl -u gbrain-worker -n 50
+sudo systemctl enable --now 10xbrain-worker
+sudo systemctl status 10xbrain-worker
+journalctl -u 10xbrain-worker -n 50
 ```
 
-The shipped unit file invokes `gbrain jobs supervisor` (not `gbrain jobs work`
+The shipped unit file invokes `10xbrain jobs supervisor` (not `10xbrain jobs work`
 directly) so you get two-layer supervision: systemd restarts the supervisor
 on host reboot, supervisor restarts the worker on in-process crash.
 
 `Restart=always` + `RestartSec=10s` handle the supervisor-level recovery.
-The unit runs as unprivileged `gbrain` with `PrivateTmp`, `ProtectSystem=strict`,
-and `ReadWritePaths=$GBRAIN_WORKSPACE,$HOME/.gbrain` (for the PID file and
+The unit runs as unprivileged `10xbrain` with `PrivateTmp`, `ProtectSystem=strict`,
+and `ReadWritePaths=$TENX_WORKSPACE,$HOME/.tenxbrain` (for the PID file and
 audit log). `LimitNOFILE=65535` covers Bun + Postgres pool + concurrent
 LLM subagent calls without hitting the default 1024 cap.
 
@@ -336,18 +336,18 @@ cat docs/guides/minions-deployment-snippets/fly.toml.partial >> fly.toml
 # Review + edit as needed.
 
 # Set secrets (Fly handles restart on crash).
-fly secrets set DATABASE_URL='postgres://…' GBRAIN_ALLOW_SHELL_JOBS=1
+fly secrets set DATABASE_URL='postgres://…' TENX_ALLOW_SHELL_JOBS=1
 ```
 
-The `[processes]` block runs `gbrain jobs supervisor` as PID 1. Fly
+The `[processes]` block runs `10xbrain jobs supervisor` as PID 1. Fly
 restarts the container on host failure; the supervisor restarts the
 worker on in-process crash.
 
 ## Deployment: Render / Railway / Heroku
 
 Drop [`Procfile`](./minions-deployment-snippets/Procfile) at the repo
-root. The shipped Procfile calls `gbrain jobs supervisor`. Set
-`DATABASE_URL` + optional `GBRAIN_ALLOW_SHELL_JOBS=1` via the platform's
+root. The shipped Procfile calls `10xbrain jobs supervisor`. Set
+`DATABASE_URL` + optional `TENX_ALLOW_SHELL_JOBS=1` via the platform's
 env UI or CLI.
 
 ## Deployment: inline `--follow` (no persistent worker)
@@ -360,14 +360,14 @@ just-submitted job reaches a terminal state (`completed` / `failed` /
 duration for scheduled work.
 
 ```bash
-GBRAIN_ALLOW_SHELL_JOBS=1 gbrain jobs submit shell \
+TENX_ALLOW_SHELL_JOBS=1 10xbrain jobs submit shell \
   --queue nightly-enrich \
-  --params "{\"cmd\":\"$GBRAIN_BIN embed --stale\",\"cwd\":\"$GBRAIN_WORKSPACE\"}" \
+  --params "{\"cmd\":\"$TENX_BIN embed --stale\",\"cwd\":\"$TENX_WORKSPACE\"}" \
   --follow \
   --timeout-ms 600000
 ```
 
-Replace `gbrain embed --stale` with whichever gbrain subcommand you're
+Replace `10xbrain embed --stale` with whichever 10xbrain subcommand you're
 scheduling (`sync`, `extract`, `orphans`, `doctor`, `check-backlinks`,
 `lint`, `autopilot`). For strict single-job semantics on shared queues,
 use a dedicated queue name like `nightly-enrich` above.
@@ -377,7 +377,7 @@ use a dedicated queue name like `nightly-enrich` above.
 ### From `minion-watchdog.sh`
 
 If a cron-driven bash watchdog (`minion-watchdog.sh`) is still keeping
-your worker alive, replace it with `gbrain jobs supervisor`, which covers
+your worker alive, replace it with `10xbrain jobs supervisor`, which covers
 the same job plus atomic PID locking, structured audit events,
 queue-scoped health checks, and graceful drain on SIGTERM.
 
@@ -385,37 +385,37 @@ queue-scoped health checks, and graceful drain on SIGTERM.
 
 ```bash
 # 1. Stop and remove the old watchdog.
-sudo kill $(head -n1 /tmp/gbrain-worker.pid) 2>/dev/null
-sudo rm -f /usr/local/bin/minion-watchdog.sh /tmp/gbrain-worker.pid \
-           /tmp/gbrain-worker.log
+sudo kill $(head -n1 /tmp/10xbrain-worker.pid) 2>/dev/null
+sudo rm -f /usr/local/bin/minion-watchdog.sh /tmp/10xbrain-worker.pid \
+           /tmp/10xbrain-worker.log
 crontab -e   # delete the "*/5 * * * * /usr/local/bin/minion-watchdog.sh" line
 
 # 2. Start the supervisor (systemd users: reinstall the unit from
 #    docs/guides/minions-deployment-snippets/systemd.service, which
-#    calls `gbrain jobs supervisor`).
-gbrain jobs supervisor start --detach --json
-# Or: sudo systemctl restart gbrain-worker
+#    calls `10xbrain jobs supervisor`).
+10xbrain jobs supervisor start --detach --json
+# Or: sudo systemctl restart 10xbrain-worker
 
 # 3. Verify.
-gbrain jobs supervisor status --json
-gbrain doctor --only supervisor   # should report running=true
+10xbrain jobs supervisor status --json
+10xbrain doctor --only supervisor   # should report running=true
 ```
 
 ### Schema / migration hygiene
 
 Regardless of which deployment path you're upgrading from:
 
-1. **Stop the worker before upgrading.** `gbrain jobs supervisor stop`
-   (or `sudo systemctl stop gbrain-worker`). Skipping this risks an
+1. **Stop the worker before upgrading.** `10xbrain jobs supervisor stop`
+   (or `sudo systemctl stop 10xbrain-worker`). Skipping this risks an
    in-flight job landing partial schema.
-2. **Run `gbrain upgrade`**. Then `gbrain apply-migrations --yes` if
-   `gbrain doctor` reports any migration as `partial` or `pending`.
+2. **Run `10xbrain upgrade`**. Then `10xbrain apply-migrations --yes` if
+   `10xbrain doctor` reports any migration as `partial` or `pending`.
 3. **If you run shell jobs:** pass `--allow-shell-jobs` to the
-   supervisor (or keep `GBRAIN_ALLOW_SHELL_JOBS=1` in
-   `/etc/gbrain.env`). Submitters don't need the flag; only the worker
+   supervisor (or keep `TENX_ALLOW_SHELL_JOBS=1` in
+   `/etc/tenxbrain.env`). Submitters don't need the flag; only the worker
    does.
-4. **Verify.** `gbrain doctor` should report zero `pending` or `partial`
-   migrations plus a healthy `supervisor` check. `gbrain jobs stats`
+4. **Verify.** `10xbrain doctor` should report zero `pending` or `partial`
+   migrations plus a healthy `supervisor` check. `10xbrain jobs stats`
    should show no unexplained growth in `dead` between pre- and
    post-upgrade.
 
@@ -447,7 +447,7 @@ up to lease + grace + one sweep interval before requeue, and the stall
 detector still dead-letters after `max_stalled` genuine misses (schema
 column default 5).
 
-**Tune per-job.** `gbrain jobs submit` accepts `--max-stalled N`,
+**Tune per-job.** `10xbrain jobs submit` accepts `--max-stalled N`,
 `--backoff-type fixed|exponential`, `--backoff-delay <ms>`,
 `--timeout-ms N`, `--lock-duration-ms N` (lock lease, clamped to
 [5 s, 1 h]), and `--backoff-jitter 0..1` as first-class flags.
@@ -460,7 +460,7 @@ documented in the [queue operations runbook](queue-operations-runbook.md).
 
 It's a no-op. The stall detector reads the row's `max_stalled` column
 (set at submit time), not the worker opt in `src/core/minions/worker.ts`.
-Use `gbrain jobs submit --max-stalled N` per-job instead.
+Use `10xbrain jobs submit --max-stalled N` per-job instead.
 
 ### Zombie shell children
 
@@ -474,43 +474,43 @@ over relying on hard kills.
 
 ```bash
 # Supervisor alive, and admitting work?
-gbrain jobs supervisor status --json | jq '{running, processing_ready, processing_state, reason_code}'
+10xbrain jobs supervisor status --json | jq '{running, processing_ready, processing_state, reason_code}'
 
 # Aggregate queue health.
-gbrain jobs stats
+10xbrain jobs stats
 
 # Jobs currently stalled (still `active` with expired lock_until, pre-requeue).
-gbrain jobs list --status active --limit 10
+10xbrain jobs list --status active --limit 10
 
 # Dead-lettered jobs.
-gbrain jobs list --status dead --limit 10
+10xbrain jobs list --status dead --limit 10
 
 # Shell jobs enabled on the worker? There is no supervisor-status JSON field
 # for this — the gate is the worker's opt-in (the handler is always registered
 # but guarded). A supervisor started with --allow-shell-jobs (or with
-# GBRAIN_ALLOW_SHELL_JOBS=1 exported) passes `--allow-shell-jobs` on the
+# TENX_ALLOW_SHELL_JOBS=1 exported) passes `--allow-shell-jobs` on the
 # worker's command line AND sets the env var on it. Inspect the worker
 # process directly (args + environment):
-for pid in $(pgrep -f 'gbrain jobs work'); do ps eww -p "$pid"; done \
-  | grep -o -e '--allow-shell-jobs' -e 'GBRAIN_ALLOW_SHELL_JOBS=[^ ]*' | sort -u \
+for pid in $(pgrep -f '10xbrain jobs work'); do ps eww -p "$pid"; done \
+  | grep -o -e '--allow-shell-jobs' -e 'TENX_ALLOW_SHELL_JOBS=[^ ]*' | sort -u \
   || echo "shell jobs not enabled"
 # An unflagged worker that claims a shell job dead-letters it instantly:
-gbrain jobs list --status dead --json | jq '[.[] | select(.name == "shell")][:3]'
+10xbrain jobs list --status dead --json | jq '[.[] | select(.name == "shell")][:3]'
 ```
 
 ## Uninstall
 
-**`gbrain jobs supervisor`** (foreground or `--detach`):
+**`10xbrain jobs supervisor`** (foreground or `--detach`):
 
 ```bash
-gbrain jobs supervisor stop
+10xbrain jobs supervisor stop
 ```
 
 **systemd:**
 
 ```bash
-sudo systemctl disable --now gbrain-worker
-sudo rm /etc/systemd/system/gbrain-worker.service /etc/gbrain.env
+sudo systemctl disable --now 10xbrain-worker
+sudo rm /etc/systemd/system/10xbrain-worker.service /etc/tenxbrain.env
 sudo systemctl daemon-reload
 ```
 

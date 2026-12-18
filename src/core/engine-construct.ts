@@ -25,7 +25,7 @@ export async function constructEngine(config: EngineConfig): Promise<BrainEngine
       const { opError } = await import('./ops/contract.ts');
       const databasePath = config.database_path;
       if (!databasePath || !isAbsolute(databasePath)) {
-        throw opError('config_error', 'A rust brain needs an absolute database_path in its config.', 'Set database_path in ~/.gbrain/config.json to the brain\'s store directory.');
+        throw opError('config_error', 'A rust brain needs an absolute database_path in its config.', 'Set database_path in ~/.tenxbrain/config.json to the brain\'s store directory.');
       }
       const loaded = await loadRustEngineAddon();
       if (!loaded.ok) {

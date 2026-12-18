@@ -26,8 +26,8 @@ const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
 async function brain(): Promise<{ dir: string; dataDir: string }> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-seal-life-'));
-  const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-seal-life-db-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-seal-life-'));
+  const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-seal-life-db-'));
   cleanups.push(() => { rmSync(dir, { recursive: true, force: true }); rmSync(dataDir, { recursive: true, force: true }); });
   writeSeedRecord(dir, SEED);
   writeShadowState(dir, STATE);

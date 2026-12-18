@@ -11,7 +11,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/rafael-maplevale",
-      "content": "---\ntitle: Rafael Maplevale\ntype: person\naliases: [rafael]\n---\n\n# Rafael Maplevale\n\nRafael Maplevale is the founder of Glintworks Co.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Rafael Maplevale is the head of sales of Glintworks Co | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Rafael Maplevale\ntype: person\naliases: [rafael]\n---\n\n# Rafael Maplevale\n\nRafael Maplevale is the founder of Glintworks Co.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Rafael Maplevale is the head of sales of Glintworks Co | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s2",

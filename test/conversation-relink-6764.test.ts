@@ -1,5 +1,5 @@
 /**
- * #6764 (d1b): the free conversation relink, `gbrain facts relink --conversation`.
+ * #6764 (d1b): the free conversation relink, `tenxbrain facts relink --conversation`.
  *
  * Protects: a conversation-extractor fact stored without an entity that names
  * exactly one live entity page is linked for free (write-mode inference, no
@@ -21,7 +21,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { runFactsCommand } from '../src/commands/facts.ts';
 import { runConversationRelink, CONVERSATION_RELINK_INTENT } from '../src/core/facts/conversation-relink.ts';
@@ -42,7 +42,7 @@ const TRANSCRIPT = [
   '**Owner Example** (2026-08-12 10:00 AM): Alice Example signed the lease renewal yesterday.',
   '**Beta Example** (2026-08-12 10:01 AM): Good, the renewal starts in September.',
 ].join('\n');
-const config = { engine: 'pglite', embedding_disabled: true } as unknown as GBrainConfig;
+const config = { engine: 'pglite', embedding_disabled: true } as unknown as TenxBrainConfig;
 
 let engine: PGLiteEngine;
 beforeAll(async () => {
@@ -99,14 +99,14 @@ async function cli(db: BrainEngine, argv: string[]): Promise<{ code: number; out
   try { return { code: await runFactsCommand(db, argv, config, 'default'), out: lines.join('\n') }; } finally { log.mockRestore(); }
 }
 
-describe('#6764 gbrain facts relink --conversation (unmanaged)', () => {
+describe('#6764 tenxbrain facts relink --conversation (unmanaged)', () => {
   beforeEach(async () => { await resetPgliteState(engine); await seed(engine); });
 
   test('the dry run writes nothing and names the paid fallback for the unresolved page', async () => {
     const { code, out } = await cli(engine, ['relink', '--conversation', '--slugs', MEETING, '--dry-run']);
     expect(code).toBe(0);
     expect(out).toContain('DRY RUN: would link 1 conversation fact(s) on 1 page(s) in source default');
-    expect(out).toContain(`gbrain extract-conversation-facts --source-id default --slugs ${MEETING} --force --dry-run`);
+    expect(out).toContain(`tenxbrain extract-conversation-facts --source-id default --slugs ${MEETING} --force --dry-run`);
     expect((await facts(engine)).map(r => r.entity_slug)).toEqual([null, null, null]);
     expect(await engine.executeRaw('SELECT 1 FROM fact_relink_attempts')).toHaveLength(0);
   });
@@ -186,8 +186,8 @@ describe('#6764 doctor: free relink first, paid re-extraction only for rows it t
   test('fixture: render the relink envelope, run its preview, its argv and the verify', async () => {
     const before = unlinkedFactsVerdict(await unlinkedFactsStats(engine, ['default']));
     const fix = before.fix!;
-    expect(fix).toMatchObject({ consent: [], actor: 'agent', verify: { argv: ['gbrain', 'doctor', '--only', 'unlinked_facts', '--json'] } });
-    expect(fix.argv).toEqual(['gbrain', 'facts', 'relink', '--conversation', '--source', 'default', '--slugs', `${MEETING},${OTHER}`]);
+    expect(fix).toMatchObject({ consent: [], actor: 'agent', verify: { argv: ['tenxbrain', 'doctor', '--only', 'unlinked_facts', '--json'] } });
+    expect(fix.argv).toEqual(['tenxbrain', 'facts', 'relink', '--conversation', '--source', 'default', '--slugs', `${MEETING},${OTHER}`]);
     expect(fix.preview_argv).toEqual([...fix.argv!, '--dry-run']);
     expect(renderAction(fix as never, cliRenderContext()).next).toBe('run');
     expect(before.message).toContain(`link them for free: ${fix.argv!.join(' ')} (add --dry-run to preview`);
@@ -197,8 +197,8 @@ describe('#6764 doctor: free relink first, paid re-extraction only for rows it t
     const after = unlinkedFactsVerdict(await unlinkedFactsStats(engine, ['default']));
     expect(after.details).toMatchObject({ window: { conversation: 1 }, conversation: { fix: 'reextract', pages: 1, slugs: [MEETING] } });
     expect(after.fix).toMatchObject({ consent: ['paid', 'egress'], ask_user: true });
-    expect(after.fix!.argv).toEqual(['gbrain', 'extract-conversation-facts', '--source-id', 'default', '--slugs', MEETING, '--force', '--max-cost-usd', '<N>']);
-    expect(after.message).not.toContain('gbrain facts relink --conversation');
+    expect(after.fix!.argv).toEqual(['tenxbrain', 'extract-conversation-facts', '--source-id', 'default', '--slugs', MEETING, '--force', '--max-cost-usd', '<N>']);
+    expect(after.message).not.toContain('tenxbrain facts relink --conversation');
   });
 
   test('memoized unresolved rows are left out of the 25% new-fact rule and named in the paid fallback', async () => {
@@ -219,7 +219,7 @@ describe('#6764 doctor: free relink first, paid re-extraction only for rows it t
   });
 });
 
-describe('#6764 gbrain facts relink --conversation (managed)', () => {
+describe('#6764 tenxbrain facts relink --conversation (managed)', () => {
   test('one receipted coordinator request per page links the row', async () => {
     await managedBrain(async ({ engine: db }) => {
       const report = await runConversationRelink(db, config, { sourceId: 'default', slugs: [MEETING, OTHER] });

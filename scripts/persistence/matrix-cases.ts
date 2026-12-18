@@ -135,7 +135,7 @@ export async function ownershipCases(config: HarnessConfig) {
     // Explicit database-administrator fault injection: ordinary topology writes
     // remain refused, while incarnation checks still fence a privileged recreate.
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true),set_config('gbrain.write_sources',$1,true)", [JSON.stringify([oldSource.id])]);
+      await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true),set_config('tenxbrain.write_sources',$1,true)", [JSON.stringify([oldSource.id])]);
       await tx.executeRaw('DELETE FROM sources WHERE id=$1', [oldSource.id]);
       await tx.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [oldSource.id, oldSource.root]);
     });

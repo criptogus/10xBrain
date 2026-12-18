@@ -3,11 +3,11 @@
  * must never be comparable and the promise that the pilot never changes a primary write (scenarios in
  * test/helpers/shadow-write-compare-scenarios.ts), from a real Postgres primary. Needs DATABASE_URL and the addon
  * `bun run rust:build` writes for the replay scenarios; skips without a database (a missing addon skips only the replay,
- * and GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes it an error).
- * GBRAIN_TEST_REQUIRE_RUST_ADDON=1, set by the Rust engine workflow's shadow-follow-pg lane that runs this file, makes a
+ * and TENX_TEST_RUST_ADDON_REQUIRED=1 makes it an error).
+ * TENX_TEST_REQUIRE_RUST_ADDON=1, set by the Rust engine workflow's shadow-follow-pg lane that runs this file, makes a
  * missing addon or database an error too.
  *
- * The last block runs the real `gbrain serve` over MCP stdio with write sampling on, sends a burst of page writes, then
+ * The last block runs the real `tenxbrain serve` over MCP stdio with write sampling on, sends a burst of page writes, then
  * closes the session the way an MCP client does (stdin ends, SIGTERM 2 s later).
  * 1. Protects: every write sample the serving process owed the shadow child reaches the child before the serving process
  *    exits, so the write tally books none as `uncomparable/pipe_unflushed` or `capability_missing/pipe_unflushed_nonqualifying`.
@@ -54,10 +54,10 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 manifestIsRunningBuild();
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 
 let template: Awaited<ReturnType<typeof persistencePostgresTemplate>>;
@@ -66,22 +66,22 @@ let close: () => Promise<void>;
 let addon: RustAddon | undefined;
 const dirs: string[] = [];
 
-// The Rust engine workflow's shadow-follow-pg lane runs this file with GBRAIN_TEST_REQUIRE_RUST_ADDON=1: a missing addon or database fails the file at load instead of skipping it.
-if (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' && !HAVE_ADDON) {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
+// The Rust engine workflow's shadow-follow-pg lane runs this file with TENX_TEST_REQUIRE_RUST_ADDON=1: a missing addon or database fails the file at load instead of skipping it.
+if (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' && !HAVE_ADDON) {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
-if (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' && !hasDatabase()) {
-  throw new Error('GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but no test database is set; set DATABASE_URL (and GBRAIN_TEST_ALLOW_DATABASE_URL=1)');
+if (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' && !hasDatabase()) {
+  throw new Error('TENX_TEST_REQUIRE_RUST_ADDON=1 but no test database is set; set DATABASE_URL (and TENX_TEST_ALLOW_DATABASE_URL=1)');
 }
 
 (hasDatabase() ? describe : describe.skip)('write comparisons on Postgres', () => {
   beforeAll(async () => {
     template = await persistencePostgresTemplate(process.env.DATABASE_URL!);
-    if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   }, 120_000);
   afterAll(async () => { await template.dispose(); });
-  // Every clone carries the write capture, as `gbrain engine shadow start` installs it (capture-hooks.ts).
-  beforeEach(async () => { ({ engine, close } = await template.clone()); await installCaptureHooks(engine as unknown as BrainEngine, mkdtempSync(join(tmpdir(), 'gbrain-capture-'))); }, 60_000);
+  // Every clone carries the write capture, as `tenxbrain engine shadow start` installs it (capture-hooks.ts).
+  beforeEach(async () => { ({ engine, close } = await template.clone()); await installCaptureHooks(engine as unknown as BrainEngine, mkdtempSync(join(tmpdir(), 'tenxbrain-capture-'))); }, 60_000);
   afterEach(async () => {
     await closeCaptureReaders();
     await close();
@@ -90,12 +90,12 @@ if (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' && !hasDatabase()) {
 
   defineWriteCompareScenarios({
     primary: () => engine, reset: async () => {}, kind: 'postgres',
-    tempDir: () => { const dir = mkdtempSync(join(tmpdir(), 'gbrain-write-compare-pg-')); dirs.push(dir); return dir; },
+    tempDir: () => { const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-write-compare-pg-')); dirs.push(dir); return dir; },
     ...(HAVE_ADDON ? { addon: () => addon!, addonPath: BUILT } : {}),
   });
   defineFenceNegatives({
     primary: () => engine, reset: async () => {}, kind: 'postgres',
-    tempDir: () => { const dir = mkdtempSync(join(tmpdir(), 'gbrain-write-compare-pg-')); dirs.push(dir); return dir; },
+    tempDir: () => { const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-write-compare-pg-')); dirs.push(dir); return dir; },
     ...(HAVE_ADDON ? { addon: () => addon!, addonPath: BUILT } : {}),
   });
 });

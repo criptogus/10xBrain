@@ -1,6 +1,6 @@
 /**
  * End-to-end encryption (e2ee_v1: X25519 + HKDF-SHA256 + AES-256-GCM bound to
- * pinned Ed25519 peer identities and canonical routing AAD) for GBrain Agent
+ * pinned Ed25519 peer identities and canonical routing AAD) for TenxBrain Agent
  * Relay v2 Peer Mailbox.
  *
  * Strictly engine-free; uses ONLY node:crypto and allowlisted timing-safe.ts.
@@ -23,10 +23,10 @@ import type { RelayV2E2eeV1Envelope } from './types.ts';
 
 export const RELAY_V2_E2EE_VERSION = 'e2ee_v1' as const;
 export const RELAY_V2_E2EE_ALG = 'x25519-hkdf-sha256-aes256gcm' as const;
-export const RELAY_V2_E2EE_EPH_DOMAIN = 'gbrain-relay-mailbox-e2ee-v1-eph' as const;
-export const RELAY_V2_E2EE_AAD_DOMAIN = 'gbrain-relay-mailbox-e2ee-v1-aad' as const;
-export const RELAY_V2_E2EE_CEK_INFO = 'gbrain-relay-mailbox-e2ee-v1-cek' as const;
-export const RELAY_V2_E2EE_KEYBIND_DOMAIN = 'gbrain-relay-mailbox-e2ee-v1-keybind' as const;
+export const RELAY_V2_E2EE_EPH_DOMAIN = 'tenxbrain-relay-mailbox-e2ee-v1-eph' as const;
+export const RELAY_V2_E2EE_AAD_DOMAIN = 'tenxbrain-relay-mailbox-e2ee-v1-aad' as const;
+export const RELAY_V2_E2EE_CEK_INFO = 'tenxbrain-relay-mailbox-e2ee-v1-cek' as const;
+export const RELAY_V2_E2EE_KEYBIND_DOMAIN = 'tenxbrain-relay-mailbox-e2ee-v1-keybind' as const;
 
 const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 const X25519_SPKI_PREFIX = Buffer.from('302a300506032b656e032100', 'hex');

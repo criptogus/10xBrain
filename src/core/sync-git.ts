@@ -1,5 +1,5 @@
 /**
- * Git plumbing for `gbrain sync`: invocation building, repo discovery,
+ * Git plumbing for `tenxbrain sync`: invocation building, repo discovery,
  * baseline-commit self-heal, and path-containment guards. Peeled out of
  * src/commands/sync.ts (containment sprint C13-C14) as a pure move.
  */
@@ -77,7 +77,7 @@ function normalizeOriginPath(p: string): string {
 /** One-line operator warning for a refused resolution (#3942). */
 export function refusedRemovedPathMessage(r: RefusedSlugResolution): string {
   if (r.claimants) {
-    return `  [sync] refusing to delete a page for removed path '${r.path}': ${r.claimants.join(', ')} all record it as their origin (preview gbrain repair origin-twins to choose the page that keeps it).`;
+    return `  [sync] refusing to delete a page for removed path '${r.path}': ${r.claimants.join(', ')} all record it as their origin (preview tenxbrain repair origin-twins to choose the page that keeps it).`;
   }
   return (
     `  [sync] refusing to touch '${r.slug}' for removed path '${r.path}': ` +
@@ -270,9 +270,9 @@ export function buildAutoEmbedArgs(slugs: string[], sourceId?: string): string[]
  * Resolve sync's effective no-embed mode from CLI args + config.
  *
  * The deferred-setup sentinel (`embedding_disabled: true`, written by
- * `gbrain init --no-embedding`) is an implicit `--no-embed`: without this,
+ * `tenxbrain init --no-embedding`) is an implicit `--no-embed`: without this,
  * the embed credential preflight demands provider credentials the user
- * deliberately deferred at init, and every `gbrain sync` on a keyless
+ * deliberately deferred at init, and every `tenxbrain sync` on a keyless
  * brain exits 1. See embed-preflight.ts's skip protocol — the sentinel is
  * meant to be honored before the credential check ever runs.
  *
@@ -411,11 +411,11 @@ export async function discoverGitRootAsync(inputPath: string): Promise<string> {
 
 function notAGitRepository(inputPath: string, error: unknown): Error {
   noteGitFailure(inputPath, error);
-  return new Error(`Not inside a git repository: ${inputPath}. GBrain sync requires a git-initialized repo (or a subdirectory of one).`);
+  return new Error(`Not inside a git repository: ${inputPath}. TenxBrain sync requires a git-initialized repo (or a subdirectory of one).`);
 }
 
 /**
- * #2964: snapshot the CURRENT on-disk state of a gbrain-owned brain dir as
+ * #2964: snapshot the CURRENT on-disk state of a tenxbrain-owned brain dir as
  * a baseline commit — used both right after a self-healing `git init` (no
  * `.git` at all) and to recover a repo left with `.git` but zero commits
  * (an interrupted prior self-heal, or a `git init` from some other source
@@ -433,14 +433,14 @@ function notAGitRepository(inputPath: string, error: unknown): Error {
  * db_only exclusion is recomputed directly and passed to `git add` as
  * negative pathspecs, rather than relying solely on `manageGitignore`
  * having written `.gitignore` successfully: that helper is deliberately
- * best-effort (a broken gbrain.yml parse, or an unwritable .gitignore,
+ * best-effort (a broken tenxbrain.yml parse, or an unwritable .gitignore,
  * only warns and returns — the right default for its OTHER callers, where
  * .gitignore management is a side effect that must never kill the sync
  * job). For a commit we are about to create ourselves, "fail open" there
  * would mean silently committing db_only content into git history. Fail
  * closed instead: db_only exclusion doesn't depend on the .gitignore
  * write having succeeded. `loadStorageConfig` throwing (unreadable
- * gbrain.yml, or a semantic overlap) propagates — better to leave this
+ * tenxbrain.yml, or a semantic overlap) propagates — better to leave this
  * self-heal wedged with a clear error than commit unknown content.
  */
 /**
@@ -466,7 +466,7 @@ export function createSyncBaselineCommit(repoPath: string): void {
   // Fail-closed backstop (2026-08-10 auto-init incident). This function's
   // ENTIRE contract is "snapshot an unborn/uninitialized repo as its FIRST
   // commit". It must NEVER run on a repo that already has commits: doing so
-  // stacks a spurious `gbrain: initial commit (auto-init by sync)` commit ON
+  // stacks a spurious `tenxbrain: initial commit (auto-init by sync)` commit ON
   // TOP of real history and, on a case-insensitive filesystem, re-cases the
   // whole tree (`projects` -> `Projects`) as a `git add -A` side effect.
   //
@@ -474,7 +474,7 @@ export function createSyncBaselineCommit(repoPath: string): void {
   // repo, but each infers "unborn" from a FAILURE to observe git state
   // (`discoverGitRoot` threw / `git rev-parse HEAD` threw), and those probes
   // ALSO fail transiently — a 30s timeout on a large brain, or a concurrent
-  // `gbrain-sync` holding a git lock — against a fully-populated repo, which
+  // `tenxbrain-sync` holding a git lock — against a fully-populated repo, which
   // is exactly what corrupted the live brain on 2026-08-10. So we cannot
   // trust "the caller said it's unborn"; verify POSITIVELY here — and, since
   // this very probe is subject to the same transient failures, accept ONLY a
@@ -486,7 +486,7 @@ export function createSyncBaselineCommit(repoPath: string): void {
   //
   // Known non-incident edge (B2, documented not fixed): an orphan branch
   // (`git switch --orphan`) in a repo with history elsewhere probes as unborn
-  // and would still be baselined. A gbrain brain is never in that state; it is
+  // and would still be baselined. A tenxbrain brain is never in that state; it is
   // not the incident (no stacking on real history, no re-case of other
   // branches), so it is left as a limitation rather than complicating the
   // guard with a `rev-list --all` "commits anywhere" probe.
@@ -502,7 +502,7 @@ export function createSyncBaselineCommit(repoPath: string): void {
       `Refusing to create a sync baseline commit in ${repoPath}: HEAD probe is ` +
         `'${headState}', expected a clean unborn HEAD. 'born' = the repo already ` +
         `has commits (real history); 'ambiguous' = the HEAD check failed ` +
-        `transiently (30s timeout, or a concurrent gbrain-sync holding a git ` +
+        `transiently (30s timeout, or a concurrent tenxbrain-sync holding a git ` +
         `lock), which is NOT proof the repo is empty. Committing either way ` +
         `would stack a bogus auto-init commit on real history and re-case the ` +
         `tree on a case-insensitive filesystem.`,
@@ -523,7 +523,7 @@ export function createSyncBaselineCommit(repoPath: string): void {
   //    `.gitignore` untouched here; the existing post-sync flow writes it
   //    once this sync completes, same as it does for every other sync.
   // 2. Fail-closed (rounds 5-6): `manageGitignore`'s "warn and return" on a
-  //    broken gbrain.yml/unwritable .gitignore is the right default for its
+  //    broken tenxbrain.yml/unwritable .gitignore is the right default for its
   //    OTHER callers (a side effect that must never kill the sync job), but
   //    wrong for a commit we are creating ourselves — silently committing
   //    db_only content into git history.
@@ -533,17 +533,17 @@ export function createSyncBaselineCommit(repoPath: string): void {
   // returns an EMPTY config for syntactically-valid-but-unsupported YAML
   // (e.g. a flow list split over lines; the narrow custom parser handles
   // block lists and one-line flow lists), which would silently resolve zero
-  // exclusions from a file that clearly intended some. If gbrain.yml has a
+  // exclusions from a file that clearly intended some. If tenxbrain.yml has a
   // db_only (or deprecated `supabase_only`) key line but nothing resolved
   // from it, refuse rather than guess; `hasUnresolvedDbOnlyDeclaration`
   // owns the key-line rules (an explicit empty `db_only: []` declares none, #8007);
   // silently committing db_only content into permanent git history is high-cost and hard to undo.
   if (hasUnresolvedDbOnlyDeclaration(repoPath, storageConfig)) {
-    const yamlPath = join(repoPath, 'gbrain.yml');
+    const yamlPath = join(repoPath, 'tenxbrain.yml');
     throw new Error(
       `${yamlPath} mentions db_only but no directories resolved from it — refusing to ` +
         `auto-commit (cannot tell "genuinely empty" from "unsupported syntax silently ignored"). ` +
-        `Fix gbrain.yml's storage.db_only syntax, or git-init this directory manually.`,
+        `Fix tenxbrain.yml's storage.db_only syntax, or git-init this directory manually.`,
     );
   }
   // #2964 (round 9, P1): every db_only dir is ALWAYS pathspec-excluded,
@@ -566,7 +566,7 @@ export function createSyncBaselineCommit(repoPath: string): void {
   // Clear the index before staging (round 6, P1): the unborn-HEAD
   // recovery site can reach this function with a repo whose index
   // already has entries staged from some OTHER prior operation (a manual
-  // `git add`, an interrupted workflow) before gbrain ever touched it.
+  // `git add`, an interrupted workflow) before tenxbrain ever touched it.
   // `add -A` only adds/updates — it does not drop an already-staged path
   // that our exclusion pathspecs above now want excluded. `read-tree
   // --empty` resets the index without touching the working tree; a
@@ -594,7 +594,7 @@ export function createSyncBaselineCommit(repoPath: string): void {
     const stderr = err && typeof err === 'object' && 'stderr' in err ? String((err as { stderr: unknown }).stderr) : '';
     if (!stderr.includes('ignored by one of your .gitignore files')) throw err;
   }
-  recordIntent(repoPath, { writer: 'sync_init', head_before: null, message: 'gbrain: initial commit (auto-init by sync)' });
+  recordIntent(repoPath, { writer: 'sync_init', head_before: null, message: 'tenxbrain: initial commit (auto-init by sync)' });
   git(
     repoPath,
     // --no-verify only skips pre-commit/commit-msg — prepare-commit-msg
@@ -612,9 +612,9 @@ export function createSyncBaselineCommit(repoPath: string): void {
     // explicitness on the two hooks it does name.
     [
       'commit', '--quiet', '--allow-empty', '--no-gpg-sign', '--no-verify',
-      '-m', 'gbrain: initial commit (auto-init by sync)',
+      '-m', 'tenxbrain: initial commit (auto-init by sync)',
     ],
-    ['user.name=gbrain', 'user.email=gbrain@localhost', 'core.hooksPath=/dev/null'],
+    ['user.name=tenxbrain', 'user.email=tenxbrain@localhost', 'core.hooksPath=/dev/null'],
   );
   recordCommit(repoPath, { sha: git(repoPath, ['rev-parse', 'HEAD']), writer: 'sync_init' });
 }

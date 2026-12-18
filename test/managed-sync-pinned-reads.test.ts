@@ -35,7 +35,7 @@ import { pinnedBlob } from '../src/core/persistence/sync-screen.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { PAGE_MAX_BYTES } from '../src/core/page-size-policy.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pinned-reads-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pinned-reads-'));
 const SOURCE = 'pinned-reads';
 let template: Awaited<ReturnType<typeof persistencePostgresTemplate>> | undefined;
 const GIT_ENV = { GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z' };
@@ -52,13 +52,13 @@ function write(root: string, files: Record<string, string | null>) {
 }
 
 const pad = (i: number) => String(i).padStart(3, '0');
-const facts = (rows: Array<[number, string]>) => ['<!--- gbrain:facts:begin -->',
+const facts = (rows: Array<[number, string]>) => ['<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
-  ...rows.map(([n, claim]) => `| ${n} | ${claim} | fact | 1.0 | world | high | 2026-01-0${n} |  | remember |  |`), '<!--- gbrain:facts:end -->'].join('\n');
-const takes = (rows: Array<[number, string]>) => ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+  ...rows.map(([n, claim]) => `| ${n} | ${claim} | fact | 1.0 | world | high | 2026-01-0${n} |  | remember |  |`), '<!--- tenxbrain:facts:end -->'].join('\n');
+const takes = (rows: Array<[number, string]>) => ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
   '|---|-------|------|-----|--------|-------|--------|', ...rows.map(([n, claim]) => `| ${n} | ${claim} | take | brain | 0.5 | 2026-07 | notes |`),
-  '<!--- gbrain:takes:end -->'].join('\n');
+  '<!--- tenxbrain:takes:end -->'].join('\n');
 function page(i: number, count: number, v = 0): string {
   const kind = ['note', 'person', 'project'][i % 3]!;
   const front = [`title: ${kind === 'person' ? `Person Example ${i}` : `Item ${i}`}`, `type: ${kind}`];
@@ -213,7 +213,7 @@ async function runArm(backend: string, arm: Arm, open: () => Promise<{ engine: B
   const run = active = { label: `${backend} arm ${arm.name}`, stop: new AbortController(), counter, done: new Promise<void>(resolve => { settle = resolve; }) };
   const signal = run.stop.signal;
   try {
-    return await withEnv({ GBRAIN_HOME: join(dir, 'home'), ...(counter ? { PATH: counter.path } : {}) }, async () => {
+    return await withEnv({ TENX_HOME: join(dir, 'home'), ...(counter ? { PATH: counter.path } : {}) }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,\'{}\')', [SOURCE, sourceRoot]);
       await claimWorktree(engine, SOURCE, sourceRoot);
@@ -317,7 +317,7 @@ for (const [backend, open] of backends) {
     const counter = gitCounter(dir);
     const restore = __setPinnedWindowForTests(null);
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), PATH: counter.path }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), PATH: counter.path }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,\'{}\')', [SOURCE, sourceRoot]);
         await claimWorktree(engine, SOURCE, sourceRoot);

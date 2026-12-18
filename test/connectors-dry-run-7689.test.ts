@@ -54,7 +54,7 @@ function conv(id: string, updateTime: number): FixtureConversation {
 async function dryRun(state: FixtureState) {
   const srv = startFixture(chatgptHandler(state));
   try {
-    return await withEnv({ GBRAIN_HOME: home }, async () => {
+    return await withEnv({ TENX_HOME: home }, async () => {
       saveCredential({ provider: 'chatgpt', strategy: 'browser-session', cookie: 'sessionKey=fixture', savedAt: new Date(0).toISOString() });
       const rewrite: ConnectorFetch = (url, init) => fetch(url.replace(CHATGPT_BASE_URL, srv.baseUrl), init);
       return runConnectorSync(engine, {

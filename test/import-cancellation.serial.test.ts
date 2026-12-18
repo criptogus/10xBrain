@@ -23,16 +23,16 @@ mock.module('../src/core/postgres-engine.ts', () => ({
   },
 }));
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-import-cancel-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-import-cancel-'));
 const root = join(home, 'repo');
-const checkpoint = join(home, '.gbrain', 'import-checkpoint.json');
+const checkpoint = join(home, '.tenxbrain', 'import-checkpoint.json');
 let engine: PGLiteEngine;
 const isolated = (fn: () => Promise<void>) => withEnv({
-  GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_MAX_CONNECTIONS: undefined,
+  TENX_HOME: home, DATABASE_URL: undefined, TENX_MAX_CONNECTIONS: undefined,
 }, fn);
 beforeAll(async () => isolated(async () => {
-  mkdirSync(root); mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://example.invalid/gbrain_test' }));
+  mkdirSync(root); mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://example.invalid/tenxbrain_test' }));
   for (let i = 0; i < 8; i++) writeFileSync(join(root, `page-${i}.md`), `---\ntype: note\ntitle: Page ${i}\n---\n\nA cancellation fixture body ${i}.\n`);
   execFileSync('git', ['init', '-q', root]);
   execFileSync('git', ['-C', root, 'add', '.']);
@@ -93,7 +93,7 @@ for (const unexpectedFailure of [false, true]) {
       await new Promise(resolve => setTimeout(resolve, 20));
       expect(settled).toBe(false);
       expect(disconnects).toBe(0);
-      expect(await engine.executeRaw("SELECT id FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-fs:%'")).toHaveLength(1);
+      expect(await engine.executeRaw("SELECT id FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-fs:%'")).toHaveLength(1);
       for (const item of pending.slice(1)) item.resolve();
       const result = await run;
       if (unexpectedFailure) expect(result).toBe(failure);
@@ -104,7 +104,7 @@ for (const unexpectedFailure of [false, true]) {
       expect(pending).toHaveLength(3); // Never dequeue another file after abort.
       expect(disconnects).toBe(3);
       expect(completedPaths().sort()).toEqual(pending.slice(unexpectedFailure ? 1 : 0).map(item => item.path).sort());
-      expect(await engine.executeRaw("SELECT id FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-fs:%'")).toHaveLength(0);
+      expect(await engine.executeRaw("SELECT id FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-fs:%'")).toHaveLength(0);
     } finally {
       for (const item of pending) item.resolve();
       await run; importSpy.mockRestore();
@@ -126,7 +126,7 @@ for (const mode of ['caller', 'job', 'log-ingest', 'lease', 'caller-and-lease'] 
         if (mode === 'caller-and-lease') controller.abort();
         // The lease is lost after the first import (another holder's token, already expired so the next test can take it);
         // the next renewal sees it.
-        await engine.executeRaw("UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid(), ttl_expires_at=now() - interval '1 hour', last_refreshed_at=now() - interval '1 hour' WHERE id LIKE 'gbrain-fs:%'");
+        await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid(), ttl_expires_at=now() - interval '1 hour', last_refreshed_at=now() - interval '1 hour' WHERE id LIKE 'tenxbrain-fs:%'");
         await new Promise(resolve => setTimeout(resolve, 80));
       } else if (mode !== 'log-ingest') controller.abort();
       return result;
@@ -137,7 +137,7 @@ for (const mode of ['caller', 'job', 'log-ingest', 'lease', 'caller-and-lease'] 
       return result;
     });
     const lockSpy = spyOn(locks, 'withRefreshingLock').mockImplementation((eng, key, fn, opts) =>
-      originalLock(eng, key, fn, key.startsWith('gbrain-fs:') && mode.includes('lease') ? { ...opts, refreshIntervalMs: 5 } : opts));
+      originalLock(eng, key, fn, key.startsWith('tenxbrain-fs:') && mode.includes('lease') ? { ...opts, refreshIntervalMs: 5 } : opts));
     const sync = () => performSync(engine, { repoPath: root, sourceId: 'default', noPull: true, noEmbed: true, noExtract: true, concurrency: 1, signal: controller.signal });
     try {
       if (mode === 'job') {

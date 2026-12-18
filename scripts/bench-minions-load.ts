@@ -30,7 +30,7 @@ const SOURCES = 3;
 const SLOT_MIN = 5;
 const SLOTS = (24 * 60) / SLOT_MIN;
 
-process.env.GBRAIN_HOME = mkdtempSync(join(tmpdir(), 'gbrain-minions-load-'));
+process.env.TENX_HOME = mkdtempSync(join(tmpdir(), 'tenxbrain-minions-load-'));
 const engine = new PGLiteEngine();
 await engine.connect({});
 await engine.initSchema();
@@ -64,7 +64,7 @@ async function drain(): Promise<void> {
 let attempts = 0;
 for (let i = 0; i < SOURCES; i++) {
   const id = `source-${String.fromCharCode(97 + i)}`;
-  const dir = join(process.env.GBRAIN_HOME!, id);
+  const dir = join(process.env.TENX_HOME!, id);
   mkdirSync(dir, { recursive: true });
   execFileSync('git', ['-C', dir, 'init', '-q']);
   await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)', [id, dir, '{}']);
@@ -86,7 +86,7 @@ const retryBurn = { sources: SOURCES, slots: SLOTS, sync_jobs: burn.jobs, handle
 // so the numbers count children that reached the drain vs children cancelled before running.
 const TRANSCRIPTS = 10, BAD_AT = 5;
 await engine.executeRaw('DELETE FROM minion_jobs');
-const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-minions-load-corpus-'));
+const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-minions-load-corpus-'));
 await engine.setConfig('dream.synthesize.enabled', 'true');
 await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
 for (let i = 0; i < TRANSCRIPTS; i++) {
@@ -109,7 +109,7 @@ MinionQueue.prototype.claim = async function () {
 };
 let phase: Awaited<ReturnType<typeof runPhaseSynthesize>>;
 try {
-  phase = await quiet(() => runPhaseSynthesize(engine, { brainDir: mkdtempSync(join(tmpdir(), 'gbrain-minions-load-brain-')), dryRun: false }));
+  phase = await quiet(() => runPhaseSynthesize(engine, { brainDir: mkdtempSync(join(tmpdir(), 'tenxbrain-minions-load-brain-')), dryRun: false }));
 } finally {
   MinionQueue.prototype.add = realAdd;
   MinionQueue.prototype.claim = realClaim;

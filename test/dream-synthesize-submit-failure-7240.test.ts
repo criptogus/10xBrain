@@ -46,9 +46,9 @@ describe('#7240 queue.add stores JSONB-unsafe strings well-formed', () => {
 
 describe('#7240 one transcript that cannot be queued does not cancel the run', () => {
   test('the failing transcript is skipped submit_failed; the others are queued and not reconciled away', async () => {
-    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-7240-brain-'));
-    const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-7240-corpus-'));
-    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-7240-home-'));
+    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-7240-brain-'));
+    const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-7240-corpus-'));
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-7240-home-'));
     await engine.setConfig('dream.synthesize.enabled', 'true');
     await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
     for (const name of ['2026-08-01-a.txt', '2026-08-02-b.txt', '2026-08-03-c.txt']) {
@@ -76,7 +76,7 @@ describe('#7240 one transcript that cannot be queued does not cancel the run', (
       return null;
     };
     try {
-      result = await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: tmpHome }, () =>
+      result = await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: tmpHome }, () =>
         runPhaseSynthesize(engine, { brainDir, dryRun: false }));
     } finally {
       MinionQueue.prototype.add = realAdd;

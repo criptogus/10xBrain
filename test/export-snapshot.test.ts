@@ -24,7 +24,7 @@ async function referenceExportPage(tx: BrainEngine, key: { id: string; source_id
     FROM export_page p WHERE p.source_id=$2 AND p.slug=$3 AND p.deleted_at IS NULL`, [key.id, key.source_id, key.slug]);
   if (!row) throw new Error('Export snapshot unexpectedly lost a selected page.');
   const page = rowToPage(row);
-  if (!isSegmentedPage(page) && (page.compiled_truth.includes('gbrain:facts:') || page.timeline.includes('gbrain:facts:'))) {
+  if (!isSegmentedPage(page) && (page.compiled_truth.includes('tenxbrain:facts:') || page.timeline.includes('tenxbrain:facts:'))) {
     const applicable = withdrawals.filter(w => w.subject === '*' || w.subject === page.slug)
       .map(({ visibility, fact_hash, withdrawn_at, purged }) => ({ visibility, fact_hash, withdrawn_at, ...(purged ? { purged: true } : {}) }));
     Object.assign(page, await overlayCanonicalBodies(tx.executeRaw.bind(tx), page.compiled_truth, page.timeline, applicable));
@@ -49,7 +49,7 @@ for (const backend of testBackends()) describe(`coherent export: ${backend}`, ()
     await engine.executeRaw(`INSERT INTO pages(source_id,slug,type,title,compiled_truth,timeline,frontmatter)
       SELECT CASE WHEN n%2=1 THEN 'default' ELSE 'ledger-other' END,'ledger/p'||n,'note','Synthetic',
       CASE WHEN n<=4 THEN $1 ELSE 'No fact markers' END,'','{}'::jsonb FROM generate_series(1,513) n`, [body]);
-    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',gbrain_fact_fingerprint($1))", ['Shared synthetic claim']);
+    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',tenxbrain_fact_fingerprint($1))", ['Shared synthetic claim']);
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'export-ledger-')));
     const real = engine.executeRaw;
     const reads: string[] = [];
@@ -75,12 +75,12 @@ for (const backend of testBackends()) describe(`coherent export: ${backend}`, ()
   test('export-local marker shortcut preserves canonical malformed and orphan fence handling', async () => {
     await engine.executeRaw('DELETE FROM pages');
     await engine.executeRaw("DELETE FROM fact_withdrawals WHERE source_id='default'");
-    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',gbrain_fact_fingerprint($1))", ['MiXeD\t  synthetic claim']);
+    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',tenxbrain_fact_fingerprint($1))", ['MiXeD\t  synthetic claim']);
     const body = renderFactsTable([{ rowNum: 1, claim: 'MIXED   synthetic claim', kind: 'fact', confidence: 1,
       visibility: 'world', notability: 'medium', active: true, context: '' }]);
-    const variants = ['Plain text without a marker', body, '<!--- gbrain:facts:end -->',
-      'gbrain:facts:begin malformed', body + '\n<!--- gbrain:facts:begin -->',
-      '<!--- gbrain:facts:begin -->\n' + body, '<!--- gbrain:facts:begin -->\nbroken\n<!--- gbrain:facts:end -->'];
+    const variants = ['Plain text without a marker', body, '<!--- tenxbrain:facts:end -->',
+      'tenxbrain:facts:begin malformed', body + '\n<!--- tenxbrain:facts:begin -->',
+      '<!--- tenxbrain:facts:begin -->\n' + body, '<!--- tenxbrain:facts:begin -->\nbroken\n<!--- tenxbrain:facts:end -->'];
     await engine.transaction(async tx => {
       const withdrawals = await readExportWithdrawals(tx, 'default');
       for (let n = 0; n < variants.length; n++) {
@@ -111,11 +111,11 @@ for (const backend of testBackends()) describe(`coherent export: ${backend}`, ()
     const fence = (...claims: string[]) => renderFactsTable(claims.map((claim, i) => ({ rowNum: i + 1, claim, kind: 'fact', confidence: 1,
       visibility: 'world', notability: 'medium', active: true, context: '' })));
     const withdraw = (claim: string, subject = '*') => engine.executeRaw(
-      "INSERT INTO fact_withdrawals(source_id,visibility,fact_hash,subject) VALUES ('default','world',gbrain_fact_fingerprint($1),$2)", [claim, subject]);
+      "INSERT INTO fact_withdrawals(source_id,visibility,fact_hash,subject) VALUES ('default','world',tenxbrain_fact_fingerprint($1),$2)", [claim, subject]);
     await withdraw('Withdrawn everywhere claim');
     await withdraw('Withdrawn here claim', 'shapes/fence-subject');
     await withdraw('MiXeD\t  synthetic claim');
-    await engine.executeRaw("INSERT INTO fact_purges(source_id,visibility,fact_hash,subject) VALUES ('default','world',gbrain_fact_fingerprint($1),'shapes/fence-purged')", ['Purged claim']);
+    await engine.executeRaw("INSERT INTO fact_purges(source_id,visibility,fact_hash,subject) VALUES ('default','world',tenxbrain_fact_fingerprint($1),'shapes/fence-purged')", ['Purged claim']);
     const shapes: Array<[string, string, string, Record<string, unknown>]> = [
       ['shapes/plain', 'A plain body.', '', {}],
       ['shapes/empty', '', '', {}],
@@ -128,10 +128,10 @@ for (const backend of testBackends()) describe(`coherent export: ${backend}`, ()
       ['shapes/fence-kept', fence('A kept claim'), '', {}],
       ['shapes/fence-mixed-case', fence('MIXED   synthetic claim'), '', {}],
       ['shapes/fence-timeline-only', 'No fence in the body.', fence('Withdrawn everywhere claim'), {}],
-      ['shapes/marker-mention', 'Mentions gbrain:facts: without a fence.', '', {}],
-      ['shapes/fence-end-only', '<!--- gbrain:facts:end -->', '', {}],
-      ['shapes/fence-unclosed', fence('Withdrawn everywhere claim') + '\n<!--- gbrain:facts:begin -->', '', {}],
-      ['shapes/fence-broken', '<!--- gbrain:facts:begin -->\nbroken\n<!--- gbrain:facts:end -->', '', {}],
+      ['shapes/marker-mention', 'Mentions tenxbrain:facts: without a fence.', '', {}],
+      ['shapes/fence-end-only', '<!--- tenxbrain:facts:end -->', '', {}],
+      ['shapes/fence-unclosed', fence('Withdrawn everywhere claim') + '\n<!--- tenxbrain:facts:begin -->', '', {}],
+      ['shapes/fence-broken', '<!--- tenxbrain:facts:begin -->\nbroken\n<!--- tenxbrain:facts:end -->', '', {}],
       ['shapes/frontmatter', 'Body.', '', { aliases: ['alpha-example', 'beta-example'], nested: { key: 'value', list: [1, 2, { deep: true }] },
         empty: '', nothing: null, date: '2026-01-01', unicode: 'ünïcödé — ✓', colon: 'a: b', quote: "it's \"quoted\"", multiline: 'one\ntwo' }],
       ['shapes/slug-in-frontmatter', 'Body.', '', { slug: 'shapes/another-slug', title: 'A frontmatter title' }],
@@ -257,14 +257,14 @@ for (const backend of testBackends()) describe(`coherent export: ${backend}`, ()
       { rowNum: 2, claim: 'Later synthetic claim', kind: 'fact', confidence: 1, visibility: 'world', notability: 'medium', active: true, context: '' },
     ]);
     await engine.putPage('claims', { type: 'note', title: 'Claims', compiled_truth: body, timeline: '' }, { sourceId: 'default' });
-    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',gbrain_fact_fingerprint($1))", ['Earlier synthetic claim']);
+    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',tenxbrain_fact_fingerprint($1))", ['Earlier synthetic claim']);
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'export-withdrawal-')));
     const real = engine.executeRaw;
     let writer: Promise<unknown> | undefined;
     engine.executeRaw = async function (query, params, options) {
       const result = await real.call(this, query, params, options);
       if (!query.includes('AS export_tags')) return result as never;
-      writer = engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',gbrain_fact_fingerprint($1))", ['Later synthetic claim']);
+      writer = engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',tenxbrain_fact_fingerprint($1))", ['Later synthetic claim']);
       if (backend === 'postgres') await writer;
       return result as never;
     };

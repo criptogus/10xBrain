@@ -1,5 +1,5 @@
 /**
- * HTTP transport for `gbrain serve --http` (legacy bearer-auth path).
+ * HTTP transport for `tenxbrain serve --http` (legacy bearer-auth path).
  *
  * Engine-aware via SqlQuery (works on both Postgres and PGLite as of the
  * v0.31 wave). The access_tokens and mcp_request_log tables exist on both
@@ -8,15 +8,15 @@
  * Security model:
  *   - Every request must include `Authorization: Bearer <token>` (except /health)
  *   - Tokens are validated against SHA-256 hashes in the access_tokens table
- *   - Create/manage tokens with auth.ts (gbrain auth create/list/revoke)
+ *   - Create/manage tokens with auth.ts (tenxbrain auth create/list/revoke)
  *   - No open OAuth, no client_credentials, no self-service tokens
  *
  * Hardening:
- *   - CORS default-deny: allowlist via GBRAIN_HTTP_CORS_ORIGIN (comma-separated)
+ *   - CORS default-deny: allowlist via TENX_HTTP_CORS_ORIGIN (comma-separated)
  *   - Rate limit: per-IP pre-auth (protects DB from brute-force load) + per-token-id post-auth
  *     (limits runaway clients). Default 30 req/min per IP, 60 req/min per token. Bounded LRU
  *     so attacker-controlled keys can't grow memory unbounded.
- *   - Body cap: 1 MiB default (GBRAIN_HTTP_MAX_BODY_BYTES). Stream-counted, not buffered —
+ *   - Body cap: 1 MiB default (TENX_HTTP_MAX_BODY_BYTES). Stream-counted, not buffered —
  *     chunked transfers without Content-Length are still capped.
  *   - last_used_at debounce: only one UPDATE per token per 60s (SQL-level WHERE clause).
  *   - mcp_request_log: one row per request with token_name + operation + status + latency.
@@ -50,7 +50,7 @@ import { isCallable, publishGatesFromDisabled } from '../core/ops/callable.ts';
 import type { AuthInfo } from '../core/operations.ts';
 import { VERSION } from '../version.ts';
 import { audienceRefusal, dispatchToolCall, hotMemoryOffIn, hotMemoryOnIn, includeMetaIn, requestLogStatusForResult, errorResult } from './dispatch.ts';
-import { GBRAIN_CLIENT_HEADER, clientShapeHints, resolveResultRowsMode, resultRowsForRequest } from './result-rows.ts';
+import { TENX_CLIENT_HEADER, clientShapeHints, resolveResultRowsMode, resultRowsForRequest } from './result-rows.ts';
 import { parseStrictParamsMode } from './validate-params.ts';
 import { filterOpsForSurface, clampSurface, advertisedOps, resolveAdvertisedSurface, type McpSurface } from './surface.ts';
 import { disabledOpsForPublishGates } from './publish-gates.ts';
@@ -72,7 +72,7 @@ const DEFAULT_BODY_CAP = 1024 * 1024; // 1 MiB
 
 /** #6007: what an agent does after a 413: nothing was processed; a batch goes smaller, a big page goes by file. */
 function oversizeSuggestion(bodyCap: number): string {
-  return `Nothing was processed: this transport reads at most ${bodyCap} bytes per request (GBRAIN_HTTP_MAX_BODY_BYTES on the brain host). Send put_pages as smaller batches, a new request_id per call. Do not split a page: one page over this limit goes by file instead, so ask the user to write it into the brain repository and run gbrain sync, or to run gbrain import <file> or gbrain put <slug> < file on the brain host.`;
+  return `Nothing was processed: this transport reads at most ${bodyCap} bytes per request (TENX_HTTP_MAX_BODY_BYTES on the brain host). Send put_pages as smaller batches, a new request_id per call. Do not split a page: one page over this limit goes by file instead, so ask the user to write it into the brain repository and run tenxbrain sync, or to run tenxbrain import <file> or tenxbrain put <slug> < file on the brain host.`;
 }
 
 function hashToken(token: string): string {
@@ -87,7 +87,7 @@ function envInt(name: string, fallback: number): number {
 }
 
 function parseCorsAllowlist(): Set<string> | null {
-  const v = process.env.GBRAIN_HTTP_CORS_ORIGIN;
+  const v = process.env.TENX_HTTP_CORS_ORIGIN;
   if (!v) return null;
   return new Set(v.split(',').map(s => s.trim()).filter(Boolean));
 }
@@ -103,7 +103,7 @@ interface HttpTransportOptions {
    * exactly the seven protocol verbs; 'starter' (WP4) = the STARTER_OPS
    * daily-driver set; 'full' (default) = everything. Legacy bearer tokens
    * have no oauth_clients row, so there is no per-client surface here — the
-   * transport surface (clamped by GBRAIN_MCP_FORCE_SURFACE, narrow-only)
+   * transport surface (clamped by TENX_MCP_FORCE_SURFACE, narrow-only)
    * applies to every caller.
    */
   surface?: McpSurface;
@@ -121,7 +121,7 @@ interface AuthResult {
    * v0.34.1 (#861, D13): source-isolation scope for the auth'd request.
    * Legacy bearer tokens here default to 'default' to match the v0.33
    * effective behavior (the now-removed serve-http.ts fallback chain).
-   * Operators migrate to the full OAuth transport (gbrain serve --http)
+   * Operators migrate to the full OAuth transport (tenxbrain serve --http)
    * for narrower scoping.
    */
   sourceId?: string;
@@ -177,9 +177,9 @@ async function readBodyWithCap(req: Request, cap: number): Promise<string | null
   return new TextDecoder().decode(merged);
 }
 
-/** Resolve client IP. Honors X-Forwarded-For only when GBRAIN_HTTP_TRUST_PROXY=1. */
+/** Resolve client IP. Honors X-Forwarded-For only when TENX_HTTP_TRUST_PROXY=1. */
 function resolveClientIp(req: Request, server: { requestIP: (r: Request) => { address: string } | null }): string {
-  if (process.env.GBRAIN_HTTP_TRUST_PROXY === '1') {
+  if (process.env.TENX_HTTP_TRUST_PROXY === '1') {
     const xff = req.headers.get('x-forwarded-for');
     if (xff) {
       const first = xff.split(',')[0]?.trim();
@@ -195,8 +195,8 @@ function resolveClientIp(req: Request, server: { requestIP: (r: Request) => { ad
 /** The 401 body for a refused bearer token; GBRA-218 names a member binding that cannot read. */
 function authFailureBody(code: AuthResult['code']): Record<string, string> {
   return code === 'access_member_disabled'
-    ? { error: 'invalid_token', code, message: 'This token is bound to a member who is disabled, removed or missing. Ask the brain operator to enable the member or rebind the token (gbrain auth rescope --token <name> --member <id>|none).' }
-    : { error: 'invalid_token', message: 'Bearer token required. Create one: gbrain auth create <name>' };
+    ? { error: 'invalid_token', code, message: 'This token is bound to a member who is disabled, removed or missing. Ask the brain operator to enable the member or rebind the token (tenxbrain auth rescope --token <name> --member <id>|none).' }
+    : { error: 'invalid_token', message: 'Bearer token required. Create one: tenxbrain auth create <name>' };
 }
 
 /**
@@ -233,11 +233,11 @@ export async function startHttpTransport(opts: HttpTransportOptions) {
   };
 
   const limiters = opts.limiters || buildDefaultLimiters();
-  const bodyCap = envInt('GBRAIN_HTTP_MAX_BODY_BYTES', DEFAULT_BODY_CAP);
+  const bodyCap = envInt('TENX_HTTP_MAX_BODY_BYTES', DEFAULT_BODY_CAP);
   const corsAllowlist = parseCorsAllowlist();
   // MEMORY_VERBS v1 [c1]: surface filter applies to THIS transport too —
   // the advertised list AND dispatch (allowedOps), fail-closed. WP4: the
-  // GBRAIN_MCP_FORCE_SURFACE kill switch min()s in (narrow-only, FOV-6a);
+  // TENX_MCP_FORCE_SURFACE kill switch min()s in (narrow-only, FOV-6a);
   // resolved once at startup — this transport builds its tool list once.
   const surface = clampSurface(opts.surface ?? 'full');
   // WP1/D7: this is a network transport — localOnly ops (operator-filesystem
@@ -284,7 +284,7 @@ export async function startHttpTransport(opts: HttpTransportOptions) {
       headers['Vary'] = 'Origin';
       if (preflight) {
         headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
-        headers['Access-Control-Allow-Headers'] = `Content-Type, Authorization, Accept, ${AGENT_LABEL_HEADER}, ${GBRAIN_CLIENT_HEADER}`;
+        headers['Access-Control-Allow-Headers'] = `Content-Type, Authorization, Accept, ${AGENT_LABEL_HEADER}, ${TENX_CLIENT_HEADER}`;
       }
     }
     return headers;
@@ -474,7 +474,7 @@ export async function startHttpTransport(opts: HttpTransportOptions) {
           {
             result: {
               protocolVersion: '2025-03-26',
-              serverInfo: { name: 'gbrain', version: VERSION, description: MCP_SERVER_DESCRIPTION },
+              serverInfo: { name: 'tenxbrain', version: VERSION, description: MCP_SERVER_DESCRIPTION },
               capabilities: { tools: {}, resources: {} },
               // #4748: contract (+ opt-in writeback section) + deployment identity.
               instructions: resolveMcpInstructions(fileConfig, process.env, {
@@ -500,7 +500,7 @@ export async function startHttpTransport(opts: HttpTransportOptions) {
           auth: auth.auth!, sourceId: auth.sourceId ?? 'default', allowedOps: surfaceAllowedOps, surface, config: operationConfig }));
         try {
           const result = method === 'resources/list'
-            ? { resources: [{ uri: CAPABILITIES_URI, name: 'GBrain capabilities', mimeType: 'application/json' }, ...await resources.list()] }
+            ? { resources: [{ uri: CAPABILITIES_URI, name: 'TenxBrain capabilities', mimeType: 'application/json' }, ...await resources.list()] }
             : params?.uri === CAPABILITIES_URI
               ? { contents: [{ uri: CAPABILITIES_URI, mimeType: 'application/json', text: JSON.stringify(await resolveAuthCapabilities(auth.auth!, engine, fileConfig ?? { engine: engine.kind }, { surfaceCeiling: surface })) }] }
               : await resources.read(params?.uri);
@@ -517,7 +517,7 @@ export async function startHttpTransport(opts: HttpTransportOptions) {
         // WP1/E5 truthful catalog on THIS transport too: publish-gated ops
         // (`Operation.publishGateKey`) are hidden while their gate resolves
         // off. Read per request (dual-plane, DB > file > false) so a
-        // `gbrain config set mcp.publish_skills true` takes effect on the
+        // `tenxbrain config set mcp.publish_skills true` takes effect on the
         // next list with no restart — matching the OAuth transport. The
         // resolver never throws (read failure = hidden, the fail-closed
         // consent posture); the in-handler gates stay as the call-time
@@ -583,8 +583,8 @@ export async function startHttpTransport(opts: HttpTransportOptions) {
           // WP4 (D2): this transport has no per-client rows, so its surface
           // IS the ceiling request_tools bounds catalog + persist by.
           surfaceCeiling: surface,
-          resultRows: resultRowsForRequest(req.headers.get(GBRAIN_CLIENT_HEADER), await resolveResultRowsMode(engine, fileConfig)), // C1; row shape only, never authority
-          ...clientShapeHints(req.headers.get(GBRAIN_CLIENT_HEADER)), // shape hints only (thinClient + legacyBridgeCatalog), never authority
+          resultRows: resultRowsForRequest(req.headers.get(TENX_CLIENT_HEADER), await resolveResultRowsMode(engine, fileConfig)), // C1; row shape only, never authority
+          ...clientShapeHints(req.headers.get(TENX_CLIENT_HEADER)), // shape hints only (thinClient + legacyBridgeCatalog), never authority
         });
         // Same status taxonomy as the OAuth transport (denied_after_list /
         // success_with_warnings feed the amendment-33 metric + E4 usage).
@@ -604,18 +604,18 @@ export async function startHttpTransport(opts: HttpTransportOptions) {
     },
   });
 
-  console.error(`GBrain HTTP MCP server running on port ${port}`);
+  console.error(`TenxBrain HTTP MCP server running on port ${port}`);
   console.error(`  Health: http://localhost:${port}/health`);
   console.error(`  MCP:    http://localhost:${port}/mcp`);
-  console.error(`  Auth:   Bearer token required (create with: gbrain auth create <name>)`);
+  console.error(`  Auth:   Bearer token required (create with: tenxbrain auth create <name>)`);
   if (!corsAllowlist) {
-    console.error('  CORS:   default-deny. Set GBRAIN_HTTP_CORS_ORIGIN=https://your.app to allow browser clients.');
+    console.error('  CORS:   default-deny. Set TENX_HTTP_CORS_ORIGIN=https://your.app to allow browser clients.');
   } else {
     console.error(`  CORS:   allowlist = ${[...corsAllowlist].join(', ')}`);
   }
   console.error('');
   console.error('⚠️  Do NOT use open OAuth registration for remote MCP access.');
-  console.error('   Tokens are managed via: gbrain auth create/list/revoke');
+  console.error('   Tokens are managed via: tenxbrain auth create/list/revoke');
 
   return server;
 }

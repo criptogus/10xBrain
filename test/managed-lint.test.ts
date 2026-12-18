@@ -32,7 +32,7 @@ const PAGE = `---\ntitle: Jane Doe\ntype: person\n---\n${PREAMBLE}${BODY}`;
 const FIXABLE_ON_INDEXED_PAGE = 1;
 
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-managed-lint-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-lint-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -50,11 +50,11 @@ afterAll(async () => {
 
 async function fixture(run: (engine: BrainEngine, sourceId: string, root: string) => Promise<void>, owner = true) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-lint-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-lint-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `lint-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
@@ -170,7 +170,7 @@ test('the cycle lint phase fails without an active canonical owner and never tou
 
 test('unmanaged lint keeps the legacy filesystem write path', async () => {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-legacy-lint-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-legacy-lint-'));
     try {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       mkdirSync(join(dir, 'people'));
@@ -179,7 +179,7 @@ test('unmanaged lint keeps the legacy filesystem write path', async () => {
       const result = await runLintCore({ target: dir, fix: true, engine });
       expect(result).toMatchObject({ total_fixed: 1, fix_pending: 0, write_path: 'filesystem' });
       expect(readFileSync(file, 'utf8')).not.toContain('Of course');
-      expect(existsSync(join(dir, '.gbrain-owner.json'))).toBe(false);
+      expect(existsSync(join(dir, '.tenxbrain-owner.json'))).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -273,7 +273,7 @@ test('probe A: an unsynced hand edit leaves its page pending with the coordinato
     const { result, pending } = await lintCollecting(engine, sourceId, root);
     expect(result).toMatchObject({ pages_scanned: 2, total_fixed: FIXABLE_ON_INDEXED_PAGE, fix_pending: 1, write_path: 'coordinator' });
     const issue = expectPendingContract(pending(`${JANE}.md`), 'file_database_drift');
-    expect(issue.fix).toMatchObject({ argv: ['gbrain', 'sources', 'reconcile', sourceId, JANE, '--brain', 'host', '--preview'], next: 'run' });
+    expect(issue.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'reconcile', sourceId, JANE, '--brain', 'host', '--preview'], next: 'run' });
     expect(result.pending_issues).toEqual([issue]);
     // Neither copy of the diverged page changed, and no request was journaled for it.
     expect(readFileSync(file, 'utf8')).toBe(edited);
@@ -298,7 +298,7 @@ test('probe B: a file older than the database stays pending and the newer databa
     const { result, pending } = await lintCollecting(engine, sourceId, root);
     expect(result).toMatchObject({ total_fixed: 0, fix_pending: 1 });
     const issue = expectPendingContract(pending(`${JANE}.md`), 'file_database_drift');
-    expect(issue.fix?.argv).toEqual(['gbrain', 'sources', 'reconcile', sourceId, JANE, '--brain', 'host', '--preview']);
+    expect(issue.fix?.argv).toEqual(['tenxbrain', 'sources', 'reconcile', sourceId, JANE, '--brain', 'host', '--preview']);
     expect(await body(engine, sourceId, JANE)).toContain('A newer database line.');
     expect(readFileSync(file, 'utf8')).toBe(older);
   });
@@ -320,7 +320,7 @@ test('a file sync holds keeps the hold repair as its fix', async () => {
     const { result, pending } = await lintCollecting(engine, sourceId, root);
     expect(result.fix_pending).toBe(1);
     const issue = expectPendingContract(pending(`${JANE}.md`), 'held_file');
-    expect(issue.fix?.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', sourceId, '--include-ambiguous']);
+    expect(issue.fix?.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', sourceId, '--include-ambiguous']);
   });
 }, 60_000);
 
@@ -358,7 +358,7 @@ test('a listed canonical file removed before its scan read: managed --fix report
       } else {
         expect(result.fix_pending).toBe(0);
         expect(byFile.get(`${JANE}.md`)).toEqual([expect.objectContaining({ rule: 'file-removed-during-scan', code: 'file_removed_during_scan', fixable: false,
-          fix: expect.objectContaining({ argv: ['gbrain', 'lint', root] }) })]);
+          fix: expect.objectContaining({ argv: ['tenxbrain', 'lint', root] }) })]);
       }
     });
   }
@@ -415,7 +415,7 @@ test('a publication between the revision read and the submission is refused as r
       const { result, pending } = await lintCollecting(engine, sourceId, root);
       expect(result.fix_pending).toBe(1);
       const issue = expectPendingContract(pending(`${JANE}.md`), 'revision_changed');
-      expect(issue.fix?.argv).toEqual(['gbrain', 'get', '--source', sourceId, '--', JANE]);
+      expect(issue.fix?.argv).toEqual(['tenxbrain', 'get', '--source', sourceId, '--', JANE]);
     } finally { restore(); }
     const stored = await body(engine, sourceId, JANE);
     expect(stored).toContain('A concurrent publication.');

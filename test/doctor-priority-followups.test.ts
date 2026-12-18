@@ -6,7 +6,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { DOCTOR_CHECK_REGISTRY, runDoctorRegistry } from '../src/commands/doctor/registry.ts';
 import { checkPriority, priorityLine } from '../src/commands/doctor/priority.ts';
@@ -271,7 +271,7 @@ describe('3. readHonorAliases does not mask config read errors', () => {
 describe('4. thin-client handoff suggests the requested flag instead of --tier ops', () => {
   let out = '';
   const restore: Array<() => void> = [];
-  const config = (): GBrainConfig =>
+  const config = (): TenxBrainConfig =>
     ({
       engine: 'postgres',
       remote_mcp: {
@@ -280,7 +280,7 @@ describe('4. thin-client handoff suggests the requested flag instead of --tier o
         oauth_client_id: 'client-example',
         oauth_client_secret: 'secret-example',
       },
-    }) as GBrainConfig;
+    }) as TenxBrainConfig;
 
   beforeEach(() => {
     out = '';
@@ -300,14 +300,14 @@ describe('4. thin-client handoff suggests the requested flag instead of --tier o
     _resetCliExitVerdictForTests();
   });
 
-  test('--priority p0 handoff suggests gbrain doctor --priority p0 --json (not --tier ops)', async () => {
+  test('--priority p0 handoff suggests tenxbrain doctor --priority p0 --json (not --tier ops)', async () => {
     await runScopedRemoteDoctor(config(), { priority: 'p0', only: null, json: true, label: '--priority p0' });
     expect(currentExitCode()).not.toBe(0);
     const parsed = JSON.parse(out);
     expect(parsed.code).toBe('doctor_tier_unavailable');
-    expect(parsed.suggestion).toContain('gbrain doctor --priority p0 --json');
+    expect(parsed.suggestion).toContain('tenxbrain doctor --priority p0 --json');
     expect(parsed.suggestion).not.toContain('--tier ops');
-    expect(parsed.fix?.argv).toEqual(['gbrain', 'doctor', '--priority', 'p0', '--json']);
+    expect(parsed.fix?.argv).toEqual(['tenxbrain', 'doctor', '--priority', 'p0', '--json']);
   });
 
   test('--tier quick --priority hygiene handoff carries both flags (not --tier ops)', async () => {
@@ -323,16 +323,16 @@ describe('4. thin-client handoff suggests the requested flag instead of --tier o
     expect(parsed.suggestion).toContain('--priority hygiene');
     expect(parsed.suggestion).toContain('--tier quick');
     expect(parsed.suggestion).not.toContain('--tier ops');
-    expect(parsed.fix?.argv).toEqual(['gbrain', 'doctor', '--priority', 'hygiene', '--tier', 'quick', '--json']);
+    expect(parsed.fix?.argv).toEqual(['tenxbrain', 'doctor', '--priority', 'hygiene', '--tier', 'quick', '--json']);
   });
 
   test('--tier deep handoff suggests --tier deep (not --tier ops)', async () => {
     await runScopedRemoteDoctor(config(), { tier: 'deep', only: null, json: true, label: '--tier deep' });
     const parsed = JSON.parse(out);
     expect(parsed.code).toBe('doctor_tier_unavailable');
-    expect(parsed.suggestion).toContain('gbrain doctor --tier deep --json');
+    expect(parsed.suggestion).toContain('tenxbrain doctor --tier deep --json');
     expect(parsed.suggestion).not.toContain('--tier ops');
-    expect(parsed.fix?.argv).toEqual(['gbrain', 'doctor', '--tier', 'deep', '--json']);
+    expect(parsed.fix?.argv).toEqual(['tenxbrain', 'doctor', '--tier', 'deep', '--json']);
   });
 
   test('unknown --tier with shell metacharacters is refused with invalid_params and --only values are shell-quoted in suggestion', async () => {
@@ -657,7 +657,7 @@ describe('7. large brains (>scanCap or >CLASSIFY_ROWS) resolve to real pass/warn
     expect(check.details?.scan_cap).toBe(10);
     expect(check.details?.health).toBeUndefined();
     expect(check.message).toContain('access: "topsecret"');
-    expect((check.fix as { argv: string[] } | undefined)?.argv).toEqual(['gbrain', 'list', '--where', 'access=topsecret', '--json']);
+    expect((check.fix as { argv: string[] } | undefined)?.argv).toEqual(['tenxbrain', 'list', '--where', 'access=topsecret', '--json']);
   });
 
   test('past CLASSIFY_ROWS distinct non-private values with no private stems resolves to ok/info', async () => {

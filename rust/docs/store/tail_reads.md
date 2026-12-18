@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 Three reads that ran as raw SQL before they were members: the two live re-reads of the scoped contradiction reader
 (`src/core/eval-contradictions/scoped-read.ts`, SQL in `src/core/engine-sql/contradictions-cycle.ts`) and the page read of
 the version history (`get_versions` in `src/core/ops/admin.ts`, SQL in `src/core/engine-sql/admin-reads.ts`). The module
-(`gbrain-store/src/tail_reads.rs`) keeps no records: it reads through the page, chunk and take families' readers.
+(`10xbrain-store/src/tail_reads.rs`) keeps no records: it reads through the page, chunk and take families' readers.
 
 None of these statements names an order; rows come in id order. Each id matches once, as `= ANY` does, and an unknown
 or negative id names no row.

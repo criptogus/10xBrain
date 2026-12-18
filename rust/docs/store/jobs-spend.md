@@ -6,7 +6,7 @@ Two tables of the minion queue live here. `mcp_spend_reservations` holds the hol
 it settled at; `minion_lease_pressure_log` holds one row per rate-lease bounce. The SQL for both engines is in
 `src/core/engine-sql/jobs-spend.ts`; the store serves the same members. The call sites are `describeJobs`
 (`src/core/minions/job-insight.ts`), `budget-meter.ts`, `spend-authorization.ts`, `delegated-spend.ts`,
-`lease-pressure-audit.ts`, `gbrain jobs stats` and the `subagent_health` doctor check.
+`lease-pressure-audit.ts`, `10xbrain jobs stats` and the `subagent_health` doctor check.
 
 | Member | Returns |
 | --- | --- |

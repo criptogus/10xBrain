@@ -1,5 +1,5 @@
 /**
- * #6650 (L3): `gbrain sync status` summarizes the source's terminal write receipts.
+ * #6650 (L3): `tenxbrain sync status` summarizes the source's terminal write receipts.
  *
  * Protects: the status carries `terminal_failures` (active blockers apart from the unresolved pile and the historical
  * rows, with the drill-down command); a receipt still holding a recovery record is an active blocker and becomes
@@ -49,7 +49,7 @@ async function human(sourceId: string): Promise<string> {
   const log = console.log;
   console.log = (...args: unknown[]) => { lines.push(args.join(' ')); };
   // #6712 PR 2 (L5): the terminal summary is a heavy read a plain status skips; these assertions read it with --detail.
-  try { await withEnv({ GBRAIN_SOURCE: undefined }, () => runSyncStatus(engine, ['--source', sourceId, '--detail'])); } finally { console.log = log; }
+  try { await withEnv({ TENX_SOURCE: undefined }, () => runSyncStatus(engine, ['--source', sourceId, '--detail'])); } finally { console.log = log; }
   return lines.join('\n');
 }
 
@@ -77,16 +77,16 @@ describe('sync status terminal_failures', () => {
     expect(t.active_blockers).toEqual([{ kind: 'recovery', request_id: held, slug: 'notes/held', category: 'recovery_pending' }]);
     expect(t.unresolved).toMatchObject({ rows: 2, distinct_slugs: 2 });
     expect(t.defects).toBe(2);
-    expect(t.drill_down).toEqual(['gbrain', 'sources', 'writer', 'failures', SOURCE, '--group-by', 'category', '--json']);
+    expect(t.drill_down).toEqual(['tenxbrain', 'sources', 'writer', 'failures', SOURCE, '--group-by', 'category', '--json']);
     expect(status.next).not.toBeNull();
-    expect(status.next!.argv).toEqual(['gbrain', 'sync', '--source', SOURCE, '--no-pull', '--json']);
+    expect(status.next!.argv).toEqual(['tenxbrain', 'sync', '--source', SOURCE, '--no-pull', '--json']);
     expect(status.next!.why).toContain('publication recovery record');
 
     const out = await human(SOURCE);
     expect(out).toContain('1 active blocker(s), 2 unresolved (2 page(s)');
-    expect(out).toContain('2 gbrain-defect row(s)');
+    expect(out).toContain('2 tenxbrain-defect row(s)');
     expect(out).toContain(`BLOCKING recovery: request ${held} (notes/held) [recovery_pending]`);
-    expect(out).toContain(`drill down: gbrain sources writer failures ${SOURCE} --group-by category --json`);
+    expect(out).toContain(`drill down: tenxbrain sources writer failures ${SOURCE} --group-by category --json`);
     expect(out).not.toContain('notes/elsewhere');
   });
 });
@@ -94,9 +94,9 @@ describe('sync status terminal_failures', () => {
 describe('a cursor waiting at its checkpoint step', () => {
   const MANAGED = 'status-managed';
   test('its blocking receipt is an active checkpoint blocker in the aggregate, doctor and sync status', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-6650-checkpoint-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6650-checkpoint-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
         const root = join(home, MANAGED);
         mkdirSync(root);
         execFileSync('git', ['-C', root, 'init', '-q']);

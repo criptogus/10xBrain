@@ -16,7 +16,7 @@ import { connectionCapFailure, transientDatabaseFailure } from '../src/core/pers
 import { classifyPgAccessError } from '../src/core/pg-access-classify.ts';
 import { PostgresEngine } from '../src/core/postgres-engine.ts';
 import { isRetryableConnError } from '../src/core/retry-matcher.ts';
-import { GBrainError } from '../src/core/types.ts';
+import { TenxBrainError } from '../src/core/types.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const SUPAVISOR_EMAXCONN = '(EMAXCONN) max client connections reached, limit: 200';
@@ -63,9 +63,9 @@ describe('pooler client cap: transaction-mode EMAXCONN matching and classificati
     expect(isRetryableConnError(new Error('notes/EMAXCONN.md failed to parse'))).toBe(false);
   });
 
-  test('wrapped pool-exhausted GBrainError citing docs/ENGINES.md stays retryable across both matchers', () => {
+  test('wrapped pool-exhausted TenxBrainError citing docs/ENGINES.md stays retryable across both matchers', () => {
     const diagnosis = classifyPgAccessError(pgFailure('XX000', SUPAVISOR_EMAXCONN));
-    const wrapped = new GBrainError('Cannot connect to database (pool exhausted)', SUPAVISOR_EMAXCONN, diagnosis.remediation);
+    const wrapped = new TenxBrainError('Cannot connect to database (pool exhausted)', SUPAVISOR_EMAXCONN, diagnosis.remediation);
     expect(isRetryableConnError(wrapped)).toBe(true);
     expect(isRetryableDbConnectError(wrapped)).toBe(true);
   });
@@ -74,20 +74,20 @@ describe('pooler client cap: transaction-mode EMAXCONN matching and classificati
     const d = classifyPgAccessError(pgFailure('XX000', SUPAVISOR_EMAXCONN));
     expect(d.reason).toBe('pool_exhausted');
     expect(d.transient).toBe(true);
-    expect(d.remediation).toContain('GBRAIN_POOL_SIZE');
-    expect(d.remediation).toContain('GBRAIN_DIRECT_POOL_SIZE');
+    expect(d.remediation).toContain('TENX_POOL_SIZE');
+    expect(d.remediation).toContain('TENX_DIRECT_POOL_SIZE');
   });
 
   test('toAgentError maps wrapped EMAXCONN connect errors to database_error/unavailable pool_exhausted, never config_error', () => {
     const diagnosis = classifyPgAccessError(pgFailure('XX000', SUPAVISOR_EMAXCONN));
-    const wrapped = new GBrainError('Cannot connect to database (pool exhausted)', SUPAVISOR_EMAXCONN, diagnosis.remediation);
+    const wrapped = new TenxBrainError('Cannot connect to database (pool exhausted)', SUPAVISOR_EMAXCONN, diagnosis.remediation);
     const render = { transport: 'stdio' as const, surface: 'full' as const, isCallable: () => true, preapproved: () => false };
     const mcpEnv = toAgentError(wrapped, { transport: 'stdio', op: 'query', render });
     expect(mcpEnv.code).toBe('database_error');
     expect(mcpEnv.code).not.toBe('config_error');
     expect(mcpEnv.reason).toBe('pool_exhausted');
-    expect(mcpEnv.suggestion).toContain('GBRAIN_POOL_SIZE');
-    expect(mcpEnv.suggestion).toContain('GBRAIN_DIRECT_POOL_SIZE');
+    expect(mcpEnv.suggestion).toContain('TENX_POOL_SIZE');
+    expect(mcpEnv.suggestion).toContain('TENX_DIRECT_POOL_SIZE');
 
     const verbEnv = toAgentError(wrapped, { transport: 'stdio', op: 'recall', render: { ...render, surface: 'verbs' as const } });
     expect(verbEnv.code).toBe('unavailable');
@@ -104,7 +104,7 @@ describe('pooler client cap: transaction-mode EMAXCONN matching and classificati
       expect(classifyPgAccessError(fsErr).reason).toBe('unknown');
       expect(connectionCapFailure(fsErr)).toBe(false);
 
-      await withEnv({ GBRAIN_NO_RETRY_CONNECT: undefined }, async () => {
+      await withEnv({ TENX_NO_RETRY_CONNECT: undefined }, async () => {
         const { engine, calls } = scriptedEngine([fsErr, undefined]);
         await expect(connectWithRetry(engine, CFG, { baseDelayMs: 1, log: () => {}, random: () => 0 })).rejects.toBe(fsErr);
         expect(calls.n).toBe(1);
@@ -128,7 +128,7 @@ describe('pooler client cap: transaction-mode EMAXCONN matching and classificati
   });
 
   test('missing bare sslrootcert=EMAXCONN.pem through real db.connect() fails in 1 attempt and maps to config_error, never pool_exhausted', async () => {
-    const missingCertUrl = 'postgresql://gbrain@127.0.0.1:5432/postgres?sslmode=verify-full&sslrootcert=EMAXCONN.pem';
+    const missingCertUrl = 'postgresql://tenxbrain@127.0.0.1:5432/postgres?sslmode=verify-full&sslrootcert=EMAXCONN.pem';
     let attempts = 0;
     const engine = {
       async connect(cfg: { database_url?: string }) {
@@ -138,7 +138,7 @@ describe('pooler client cap: transaction-mode EMAXCONN matching and classificati
     } as unknown as BrainEngine;
 
     let caught: unknown;
-    await withEnv({ GBRAIN_NO_RETRY_CONNECT: undefined }, async () => {
+    await withEnv({ TENX_NO_RETRY_CONNECT: undefined }, async () => {
       try {
         await connectWithRetry(engine, { database_url: missingCertUrl }, { attempts: 3, baseDelayMs: 1, log: () => {}, random: () => 0 });
       } catch (e) {
@@ -147,7 +147,7 @@ describe('pooler client cap: transaction-mode EMAXCONN matching and classificati
     });
 
     expect(attempts).toBe(1);
-    expect(caught).toBeInstanceOf(GBrainError);
+    expect(caught).toBeInstanceOf(TenxBrainError);
     expect((caught as { code?: string }).code).toBe('ENOENT');
     expect(isRetryableConnError(caught)).toBe(false);
     expect(classifyPgAccessError(caught).reason).toBe('unknown');
@@ -173,7 +173,7 @@ function scriptedEngine(script: Array<Error | undefined>) {
 const CFG = { database_url: 'postgresql://pooler.example.invalid:6543/postgres', poolSize: 2 };
 
 describe('connectWithRetry: bounded jittered backoff on EMAXCONN', () => {
-  const retryOn = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_NO_RETRY_CONNECT: undefined }, fn);
+  const retryOn = <T>(fn: () => Promise<T>) => withEnv({ TENX_NO_RETRY_CONNECT: undefined }, fn);
 
   test('retries two EMAXCONN refusals and succeeds on the third attempt', () => retryOn(async () => {
     const log: string[] = [];
@@ -343,11 +343,11 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
   });
 
   test('module connect retries 3 times, names pool exhaustion and both env vars, and never reports config_error', () =>
-    withEnv({ GBRAIN_NO_RETRY_CONNECT: undefined }, async () => {
+    withEnv({ TENX_NO_RETRY_CONNECT: undefined }, async () => {
       const pooler = await refusingPooler();
       closers.push(pooler.close);
       const engine = new PostgresEngine();
-      const config = { database_url: `postgresql://gbrain@127.0.0.1:${pooler.port}/postgres?sslmode=disable` };
+      const config = { database_url: `postgresql://tenxbrain@127.0.0.1:${pooler.port}/postgres?sslmode=disable` };
       let caught: unknown;
       try {
         await connectWithRetry(engine, config, { baseDelayMs: 1, log: () => {}, random: () => 0 });
@@ -360,8 +360,8 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
       const message = String((caught as Error)?.message);
       expect(message).toContain('pool exhausted');
       expect(message).toContain('EMAXCONN');
-      expect(message).toContain('GBRAIN_POOL_SIZE');
-      expect(message).toContain('GBRAIN_DIRECT_POOL_SIZE');
+      expect(message).toContain('TENX_POOL_SIZE');
+      expect(message).toContain('TENX_DIRECT_POOL_SIZE');
       expect(message).not.toContain('Check the database URL');
 
       const envelope = toAgentError(caught, { transport: 'stdio', op: 'query', render: { transport: 'stdio', surface: 'full', isCallable: () => true, preapproved: () => false } });
@@ -370,11 +370,11 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
     }), 30_000);
 
   test('failed module connect immediately closes sockets opened by the failed pool (no 20s idle leak)', () =>
-    withEnv({ GBRAIN_NO_RETRY_CONNECT: '1' }, async () => {
+    withEnv({ TENX_NO_RETRY_CONNECT: '1' }, async () => {
       const pooler = await probeRefusingPooler();
       closers.push(pooler.close);
       markOneShotCommand(true);
-      const url = `postgresql://gbrain@127.0.0.1:${pooler.port}/postgres?sslmode=disable`;
+      const url = `postgresql://tenxbrain@127.0.0.1:${pooler.port}/postgres?sslmode=disable`;
 
       let caught: unknown;
       try {
@@ -389,11 +389,11 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
     }), 15_000);
 
   test('failed instance-pool connect (poolSize) immediately closes opened sockets and does not leak across retries', () =>
-    withEnv({ GBRAIN_NO_RETRY_CONNECT: undefined }, async () => {
+    withEnv({ TENX_NO_RETRY_CONNECT: undefined }, async () => {
       const pooler = await probeRefusingPooler();
       closers.push(pooler.close);
       const engine = new PostgresEngine();
-      const url = `postgresql://gbrain@127.0.0.1:${pooler.port}/postgres?sslmode=disable`;
+      const url = `postgresql://tenxbrain@127.0.0.1:${pooler.port}/postgres?sslmode=disable`;
 
       let caught: unknown;
       try {
@@ -478,7 +478,7 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
     closers.push(serverB.close);
 
     // Start connect A and pause while its health probe is in flight.
-    const connectA = db.connect({ database_url: `postgresql://gbrain@127.0.0.1:${serverA.port}/postgres?sslmode=disable`, pool_max: 2 }).catch(e => e);
+    const connectA = db.connect({ database_url: `postgresql://tenxbrain@127.0.0.1:${serverA.port}/postgres?sslmode=disable`, pool_max: 2 }).catch(e => e);
     await probeAPromise;
 
     // Detach A via disconnect(), wait until the singleton slot is cleared, then connect replacement B.
@@ -488,7 +488,7 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
       try { db.getConnection(); } catch { break; }
       await new Promise(r => setImmediate(r));
     }
-    await db.connect({ database_url: `postgresql://gbrain@127.0.0.1:${serverB.port}/postgres?sslmode=disable`, pool_max: 2 });
+    await db.connect({ database_url: `postgresql://tenxbrain@127.0.0.1:${serverB.port}/postgres?sslmode=disable`, pool_max: 2 });
     const liveB = db.getConnection();
 
     // Fail A's probe now that B is published.
@@ -515,7 +515,7 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
 
     const engine = new PostgresEngine();
     const pendingConnect = engine.connect({
-      database_url: `postgresql://gbrain@127.0.0.1:${server.port}/postgres?sslmode=disable`,
+      database_url: `postgresql://tenxbrain@127.0.0.1:${server.port}/postgres?sslmode=disable`,
       poolSize: 2,
     }).then(() => null, e => e);
 
@@ -548,7 +548,7 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
     const port = (server.address() as AddressInfo).port;
     let caught: unknown;
     try {
-      await db.connect({ database_url: `postgresql://gbrain@127.0.0.1:${port}/postgres?sslmode=disable` });
+      await db.connect({ database_url: `postgresql://tenxbrain@127.0.0.1:${port}/postgres?sslmode=disable` });
     } catch (e) {
       caught = e;
     }
@@ -584,7 +584,7 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
 
     const engine = new PostgresEngine();
     await engine.connect({
-      database_url: `postgresql://gbrain@127.0.0.1:${server.port}/postgres?sslmode=disable`,
+      database_url: `postgresql://tenxbrain@127.0.0.1:${server.port}/postgres?sslmode=disable`,
       poolSize: 2,
     });
 
@@ -623,7 +623,7 @@ describe('real PostgresEngine against a pooler at its client cap', () => {
     closers.push(server.close);
 
     const cfg = {
-      database_url: `postgresql://gbrain@127.0.0.1:${server.port}/postgres?sslmode=disable`,
+      database_url: `postgresql://tenxbrain@127.0.0.1:${server.port}/postgres?sslmode=disable`,
       poolSize: 2,
     };
     const engine = new PostgresEngine();

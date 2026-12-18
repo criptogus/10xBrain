@@ -4,8 +4,8 @@
  * The fixture is a managed brain whose host owns `sources` sources: `source-a` (a Git checkout of `pages` small pages
  * and one segmented page, so the brain has segment storage and the resident segment sweep runs) and `sources - 1` other
  * claimed checkouts. The measured sync imports two changed files of `source-a` and starts its own persistence
- * consumer, as every CLI `gbrain sync` process does; the caller counts until that consumer is disposed (PGLite:
- * `countPgliteStatements`; Postgres: the `GBRAIN_SQL_TRACE` file).
+ * consumer, as every CLI `tenxbrain sync` process does; the caller counts until that consumer is disposed (PGLite:
+ * `countPgliteStatements`; Postgres: the `TENX_SQL_TRACE` file).
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';

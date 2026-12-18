@@ -12,9 +12,9 @@ const worker = join(import.meta.dir, 'fixtures/persistence-skill-worker.ts');
 
 test('independent SIGKILL bundle publication and repeated restoration preserve receipts and quotas', async () => {
   for (const kind of backends) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-bundle-crash-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-bundle-crash-'));
     const configPath = join(home, 'worker.json');
-    const database = `gbrain_test_bundle_${randomUUID().replaceAll('-', '')}`;
+    const database = `tenxbrain_test_bundle_${randomUUID().replaceAll('-', '')}`;
     let admin: ReturnType<typeof postgres> | undefined;
     let databaseUrl: string | undefined;
     if (kind === 'postgres') {
@@ -25,9 +25,9 @@ test('independent SIGKILL bundle publication and repeated restoration preserve r
     }
     const config = { engine: kind, database_path: join(home, 'db'), database_url: databaseUrl, root: join(home, 'root'), sourceId: 'crash-example' };
     writeFileSync(configPath, JSON.stringify(config));
-    mkdirSync(join(home, '.gbrain')); writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify(config));
-    const env = { ...process.env, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SWEEP: '0' };
+    mkdirSync(join(home, '.tenxbrain')); writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify(config));
+    const env = { ...process.env, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_BACKUP_CHECK: '0', TENX_SWEEP: '0' };
     const run = async (mode: string, name = '', boundary = '') => {
       const child = Bun.spawn([process.execPath, worker, mode, configPath, name, boundary], { cwd: home, env, stdout: 'pipe', stderr: 'pipe' });
       const errors = new Response(child.stderr).text();

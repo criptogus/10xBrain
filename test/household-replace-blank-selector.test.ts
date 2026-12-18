@@ -1,5 +1,5 @@
 /**
- * Regression suite for garrytan/gbrain#11780 (GST-6859):
+ * Regression suite for garrytan/tenxbrain#11780 (GST-6859):
  * `household replace` (and sibling household selectors) must fail closed with typed
  * `invalid_params` and zero DB mutations when an explicitly supplied selector or
  * scoping flag normalizes empty/blank or malformed (e.g. `--about '   '`, `--about ""`,
@@ -22,7 +22,7 @@ import type { AuthInfo, OperationContext } from '../src/core/ops/contract.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { addGroup, addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -58,7 +58,7 @@ interface SeededBrain {
 }
 
 async function createSeededBrain(backend: TestBackend, pglite?: PGLiteEngine): Promise<SeededBrain> {
-  const home = mkdtempSync(join(tmpdir(), `gbrain-household-replace-blank-${backend}-`));
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-household-replace-blank-${backend}-`));
   let close: (() => Promise<void>) | undefined;
   let pg: BrainEngine | undefined;
   let ownerToken = '';
@@ -72,10 +72,10 @@ async function createSeededBrain(backend: TestBackend, pglite?: PGLiteEngine): P
       env: {
         PATH: process.env.PATH,
         HOME: home,
-        GBRAIN_HOME: home,
-        GBRAIN_DISABLE_UPDATE_CHECK: '1',
-        GBRAIN_NO_BANNER: '1',
-        GBRAIN_BACKUP_CHECK: '0',
+        TENX_HOME: home,
+        TENX_DISABLE_UPDATE_CHECK: '1',
+        TENX_NO_BANNER: '1',
+        TENX_BACKUP_CHECK: '0',
       },
     });
     const [stdout, stderr, code] = await Promise.all([
@@ -87,9 +87,9 @@ async function createSeededBrain(backend: TestBackend, pglite?: PGLiteEngine): P
   }
 
   async function withEngine<T>(fn: (engine: BrainEngine) => Promise<T>): Promise<T> {
-    return withEnv({ GBRAIN_HOME: home }, async () => {
+    return withEnv({ TENX_HOME: home }, async () => {
       if (pg) return fn(pg);
-      const { database_path } = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+      const { database_path } = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
       await pglite!.connect({ database_path });
       try {
         return await fn(pglite!);
@@ -123,7 +123,7 @@ async function createSeededBrain(backend: TestBackend, pglite?: PGLiteEngine): P
 
   async function remoteCall(op: string, params: Record<string, unknown>) {
     return withEngine(async (engine) => {
-      const provider = new GBrainOAuthProvider({
+      const provider = new TenxBrainOAuthProvider({
         sql: sqlQueryForEngine(engine),
         transaction: (fn) => engine.transaction((tx) => fn(sqlQueryForEngine(tx))),
       });
@@ -314,7 +314,7 @@ for (const backend of testBackends()) {
         expect(await replaceHouseholdRecords(ctx, 'default', ['   '])).toEqual({ checked: 0, replaced: [] });
       });
 
-      // gbrain call CLI surface also rejects blank/empty about, role, and source_id selectors with zero mutations.
+      // tenxbrain call CLI surface also rejects blank/empty about, role, and source_id selectors with zero mutations.
       for (const payload of [
         '{"about":[]}',
         '{"about":["   "]}',

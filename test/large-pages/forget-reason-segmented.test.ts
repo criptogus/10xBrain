@@ -30,19 +30,19 @@ import { TEST_WRITE_ATTRIBUTION } from '../helpers/write-attribution.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const REASON = 'asked to drop it on the call';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-forget-reason-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-forget-reason-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
-const fence = (claim: string) => `<!--- gbrain:facts:begin -->
+const fence = (claim: string) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${claim} | preference | 1.0 | world | medium | 2026-01-01 |  | chat | said at lunch |
 | 2 | Walks to work | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const filler = (sections: number) => Array.from({ length: sections }, (_, i) => `## Part ${i}\n\n${'Notes on hiring and the budget review. '.repeat(30)}\n\n`).join('');
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
   for (const engine of engines) { await registerLocalWriter(engine, 'cli'); await engine.setConfig('pages.segmented_storage', 'on'); }
@@ -50,7 +50,7 @@ beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
 afterAll(async () => { for (const engine of engines) await engine.disconnect(); await closePostgres?.(); rmSync(home, { recursive: true, force: true }); });
 
 describe('forget reason on a segmented page', () => {
-  test('the fence path stores the caller\'s reason in the segmented row, as in the inline row', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the fence path stores the caller\'s reason in the segmented row, as in the inline row', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const [index, engine] of engines.entries()) {
       const root = mkdtempSync(join(home, `brain-${index}-`));
       mkdirSync(join(root, 'notes'));

@@ -4,7 +4,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 
 These are the page reads the entity resolver (`src/core/entities/resolve.ts`) ran through `executeRaw`. PGLite and
 Postgres run the SQL in `src/core/engine-sql/entity-reads.ts`, with the text the resolver sent. The store answers from
-its page records (`crates/gbrain-store/src/cli_reads/resolve_reads.rs`) and has no keys of its own.
+its page records (`crates/10xbrain-store/src/cli_reads/resolve_reads.rs`) and has no keys of its own.
 
 | JS | Resolves | Mirrors |
 | --- | --- | --- |

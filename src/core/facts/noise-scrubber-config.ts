@@ -4,29 +4,29 @@
  *
  * Keys:
  *   - `facts.agent_noise_scrubber`: strictly `on | off | shadow` (default `on` under C1).
- *     Unrecognized values fail loudly on `gbrain config set` and fall back safely to `on`
+ *     Unrecognized values fail loudly on `tenxbrain config set` and fall back safely to `on`
  *     on read (never naive boolean truthiness; #1475).
  *   - `facts.extract_cron_jobs`: strictly `none | all | <slug-job,...>` (default `none` under B1).
  *
  * Dual-plane contract (follows memory.auto_writeback):
  *   - DB plane (`config` table) is AUTHORITATIVE for DB-backed lanes (backfill,
  *     incremental extraction, sweep, harvest, extract.ts).
- *   - Host file plane (`~/.gbrain/config.json` -> `facts`) mirrors writes for the
+ *   - Host file plane (`~/.tenxbrain/config.json` -> `facts`) mirrors writes for the
  *     selected host brain only (never mutated when a mounted brain is selected) so
  *     engine-free lanes (Stop-hook writeback gate, OpenClaw plugin) honor the
  *     brain-wide off/shadow switch without opening PGLite.
- *   - Process-local emergency override: `GBRAIN_AGENT_NOISE_SCRUBBER=off` (or
+ *   - Process-local emergency override: `TENX_AGENT_NOISE_SCRUBBER=off` (or
  *     `on`/`shadow`, strictly validated) overrides both planes in the current process.
  */
 
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { rethrowCapabilityRefusal } from '../engine-capability-refusal.ts';
 import type { AgentNoiseScrubberMode } from '../transcripts/agent-noise-scrubber.ts';
 
 export const AGENT_NOISE_SCRUBBER_KEY = 'facts.agent_noise_scrubber';
 export const EXTRACT_CRON_JOBS_KEY = 'facts.extract_cron_jobs';
-export const AGENT_NOISE_SCRUBBER_ENV = 'GBRAIN_AGENT_NOISE_SCRUBBER';
+export const AGENT_NOISE_SCRUBBER_ENV = 'TENX_AGENT_NOISE_SCRUBBER';
 
 export const AGENT_NOISE_SCRUBBER_MODES = ['on', 'off', 'shadow'] as const;
 export const NOISE_SCRUBBER_DUAL_PLANE_KEYS: ReadonlySet<string> = new Set([
@@ -129,7 +129,7 @@ function defaultEnv(env?: Record<string, string | undefined>): Record<string, st
 
 /** Engine-free resolver for Stop hooks and OpenClaw live lanes (file mirror + process env). */
 export function resolveNoiseScrubberConfigFromFile(
-  fileCfg?: GBrainConfig | null,
+  fileCfg?: TenxBrainConfig | null,
   env?: Record<string, string | undefined>,
 ): ResolvedNoiseScrubberConfig {
   const m = resolveMode(fileCfg?.facts?.agent_noise_scrubber, defaultEnv(env));

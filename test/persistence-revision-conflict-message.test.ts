@@ -17,7 +17,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  await engine.setConfig('schema_pack', 'gbrain-base');
+  await engine.setConfig('schema_pack', 'tenxbrain-base');
 });
 afterAll(async () => { await engine.disconnect(); });
 

@@ -15,7 +15,7 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { runSetPath } from '../src/commands/sources-set-path.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { withEnv } from './helpers/with-env.ts';
-import { flagRejection, gbrainInvocations, liveCliVerbs } from './helpers/cli-command-surface.ts';
+import { flagRejection, tenxbrainInvocations, liveCliVerbs } from './helpers/cli-command-surface.ts';
 
 let engine: PGLiteEngine;
 let schemaVersion: string;
@@ -26,9 +26,9 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
 
-/** O-DX-2: each `gbrain …` command the prose hint names resolves and parses with the real CLI's flags. */
+/** O-DX-2: each `tenxbrain …` command the prose hint names resolves and parses with the real CLI's flags. */
 function expectRunnableFix(fix: string) {
-  const invocations = [...fix.matchAll(/gbrain [^,;]+/g)].flatMap(m => gbrainInvocations(m[0].replace(/\.$/, '')));
+  const invocations = [...fix.matchAll(/tenxbrain [^,;]+/g)].flatMap(m => tenxbrainInvocations(m[0].replace(/\.$/, '')));
   expect(invocations.length).toBeGreaterThan(1);
   for (const inv of invocations) {
     expect(liveCliVerbs().has(inv.verb)).toBe(true);
@@ -37,10 +37,10 @@ function expectRunnableFix(fix: string) {
 }
 
 async function fixture(run: (home: string, live: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-activation-missing-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-activation-missing-'));
   const live = join(home, 'live'); mkdirSync(live);
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await disposePersistenceConsumer(engine); await resetPgliteState(engine); await engine.setConfig('version', schemaVersion);
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['live-example', live]);
       await claimWorktree(engine, 'live-example', live);
@@ -57,8 +57,8 @@ test('an unclaimed source whose recorded directory vanished blocks activation by
     expect(error).toMatchObject({ code: 'source_changed', detail: 'source_path_missing', docs: 'docs/guides/write-refusals.md#activation_source_path_missing' });
     expect(error.message).toContain(`Source 'stale-example' records the local path ${gone}`);
     expect(error.message).not.toContain('ENOENT');
-    expect(error.suggestion).toContain('gbrain sources set-path stale-example <directory>');
-    expect(error.suggestion).toContain('gbrain sources remove stale-example --confirm-destructive');
+    expect(error.suggestion).toContain('tenxbrain sources set-path stale-example <directory>');
+    expect(error.suggestion).toContain('tenxbrain sources remove stale-example --confirm-destructive');
     expectRunnableFix(error.suggestion);
   }
   expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -74,7 +74,7 @@ test('a claimed source whose recorded local_path vanished names its claimed chec
     const error = await activatePersistence(engine, { confirmQuiesced: true, dryRun }).catch(e => e);
     expect(error).toMatchObject({ code: 'source_changed', detail: 'source_path_missing' });
     expect(error.message).toContain(`Source 'default-example' records the local path ${gone}`);
-    expect(error.suggestion).toContain(`gbrain sources set-path default-example ${JSON.stringify(claimed)}`);
+    expect(error.suggestion).toContain(`tenxbrain sources set-path default-example ${JSON.stringify(claimed)}`);
     expectRunnableFix(error.suggestion);
   }
   const log = console.log; console.log = () => {};
@@ -96,7 +96,7 @@ test('#7630: a claimed source whose recorded local_path is relative names the re
     const error = await activatePersistence(engine, { confirmQuiesced: true, dryRun }).catch(e => e);
     expect(error).toMatchObject({ code: 'source_changed', detail: 'source_path_missing' });
     expect(error.message).toContain("Source 'default-example' records the relative local path .");
-    expect(error.suggestion).toContain(`gbrain sources set-path default-example ${JSON.stringify(claimed)}`);
+    expect(error.suggestion).toContain(`tenxbrain sources set-path default-example ${JSON.stringify(claimed)}`);
   }
   expect(await managedPersistenceEnabled(engine)).toBe(false);
 }), 60_000);

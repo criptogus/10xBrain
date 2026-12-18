@@ -9,13 +9,13 @@
  *   overlap is reported, not bounded. Short-lived rows (`put`, `cli`) and
  *   rows younger than 30 s are listed only.
  * - `consumers_without_heartbeat` (T1c): owners stamped on this host's live
- *   running claims that have no heartbeat row: an older gbrain build, which
+ *   running claims that have no heartbeat row: an older tenxbrain build, which
  *   never writes one, or a consumer whose renewals fail.
  * - `host_identity_mismatch` (I1): a worktree this filesystem holds whose
  *   binding belongs to another `host.json` identity (same machine id, or the
  *   managed worktree at the binding's path plus a `host.json` minted later
- *   under a different `HOME`/`GBRAIN_HOME`). Names both files and the one-line
- *   `GBRAIN_HOME` fix; never re-identifies anything.
+ *   under a different `HOME`/`TENX_HOME`). Names both files and the one-line
+ *   `TENX_HOME` fix; never re-identifies anything.
  *
  * #6696 C6: `serve_build_drift` (its own entry, one read) compares the live
  * resident consumers' heartbeat `version` with this binary's VERSION and warns
@@ -38,7 +38,7 @@ import { connectedEngine, type DoctorContext, type DoctorEntry } from '../contex
 const DOCS = 'docs/guides/troubleshooting.md#two-consumers-on-host';
 const IDENTITY_DOCS = 'docs/guides/troubleshooting.md#host-identity-mismatch';
 const DRIFT_DOCS = 'docs/guides/troubleshooting.md#serve-build-drift';
-const STATUS_ARGV = ['gbrain', 'sources', 'writer', 'status', '--json'];
+const STATUS_ARGV = ['tenxbrain', 'sources', 'writer', 'status', '--json'];
 
 export async function twoConsumersOnHostCheck(engine: BrainEngine, hostId: string): Promise<Check> {
   if (engine.kind === 'pglite') return { name: 'two_consumers_on_host', status: 'ok', message: 'PGLite admits one process; no consumer heartbeat rows are kept.', details: { count: 0, consumers: [], docs: DOCS } };
@@ -71,8 +71,8 @@ export async function consumersWithoutHeartbeatCheck(engine: BrainEngine, hostId
     return { name: 'consumers_without_heartbeat', status: 'warn', details,
       message: `consumers_without_heartbeat: ${owners.length} process(es) hold live claims on this host without a consumer heartbeat row `
         + `(${owners.map(owner => `${owner.kind ?? 'unknown'} pid ${owner.pid}${owner.version ? ` v${owner.version}` : ''}: ${owner.requests} claim(s) on ${owner.sources.join(', ')}`).join('; ')}). `
-        + 'A gbrain older than this release writes no heartbeat, so the consumer election cannot see it and a new process beside it starts a second full consumer. '
-        + 'Restart that process on this gbrain version.',
+        + 'A tenxbrain older than this release writes no heartbeat, so the consumer election cannot see it and a new process beside it starts a second full consumer. '
+        + 'Restart that process on this tenxbrain version.',
       fix: agentFix(STATUS_ARGV, 'Read-only: shows each running claim\'s owner (kind, pid, build) next to host.consumers.', 'consumers_without_heartbeat', { docs: DOCS }) };
   } catch (error) {
     return checkError('consumers_without_heartbeat', 'compare running claims with the consumer heartbeat rows', error, { details: { count: 'unknown', health: 'unknown', docs: DOCS } });
@@ -89,7 +89,7 @@ export async function hostIdentityMismatchCheck(engine: BrainEngine): Promise<Ch
     // The owners whose identity file is known (a heartbeat row) come first: they carry the one-line fix.
     const ordered = [...mismatches].sort((a, b) => Number(b.fix_env !== null) - Number(a.fix_env !== null) || Number(b.reason === 'same_machine_id') - Number(a.reason === 'same_machine_id'));
     const minted = (value: Record<string, unknown> | 'unknown' | null) => value && value !== 'unknown'
-      ? `HOME=${String(value.home ?? '')} GBRAIN_HOME=${value.gbrain_home == null ? '(unset)' : String(value.gbrain_home)}` : 'minted_under: unknown';
+      ? `HOME=${String(value.home ?? '')} TENX_HOME=${value.tenxbrain_home == null ? '(unset)' : String(value.tenxbrain_home)}` : 'minted_under: unknown';
     const fix = ordered.find(m => m.fix_env)?.fix_env;
     return { name: 'host_identity_mismatch', status: 'warn', details: { ...details, minted_under: me.minted_under ?? 'unknown' },
       message: `host_identity_mismatch: ${mismatches.length} managed worktree(s) on this filesystem belong to another host identity. `
@@ -98,7 +98,7 @@ export async function hostIdentityMismatchCheck(engine: BrainEngine): Promise<Ch
           + `${m.reason === 'same_machine_id' ? ', minted on this same machine' : ', and this process\'s identity was minted after that binding under a different home'}.`).join(' ')
         + `${mismatches.length > 3 ? ` (first 3 of ${mismatches.length} shown.)` : ''} `
         + 'Every write from this process on those sources reports owner_unavailable (host_mismatch) and their maintenance never runs. '
-        + `Fix on the supervisor of this process: ${fix ?? 'set GBRAIN_HOME to the owner\'s home (the parent of its .gbrain directory)'}, then restart it; never delete or regenerate either host.json.`,
+        + `Fix on the supervisor of this process: ${fix ?? 'set TENX_HOME to the owner\'s home (the parent of its .tenxbrain directory)'}, then restart it; never delete or regenerate either host.json.`,
       fix: agentFix(STATUS_ARGV, 'Read-only: shows local_host_id, each binding\'s owner_host_id and host.consumers with the owner\'s identity file path.', 'host_identity_mismatch', { docs: IDENTITY_DOCS }) };
   } catch (error) {
     return checkError('host_identity_mismatch', 'compare the host identity with the binding owners', error, { details: { count: 'unknown', health: 'unknown', docs: IDENTITY_DOCS } });
@@ -124,7 +124,7 @@ export async function serveBuildDriftCheck(engine: BrainEngine, hostId: string,
     const details = { count: older.length, this_version: VERSION, owner: owner ? { kind: owner.kind, pid: owner.pid, mode: owner.mode, version: owner.version } : null,
       older: older.map(row => ({ kind: row.kind, pid: row.pid, mode: row.mode, version: row.version })), newer: newer.map(row => ({ kind: row.kind, pid: row.pid, version: row.version })), docs: DRIFT_DOCS };
     if (!live.length) return { name: 'serve_build_drift', status: 'ok', details,
-      message: 'No live gbrain consumer on this host writes a heartbeat row. A serve that predates heartbeats writes none; consumers_without_heartbeat names it when it holds claims.' };
+      message: 'No live tenxbrain consumer on this host writes a heartbeat row. A serve that predates heartbeats writes none; consumers_without_heartbeat names it when it holds claims.' };
     if (!older.length) return { name: 'serve_build_drift', status: 'ok', details,
       message: newer.length ? `This checkout (v${VERSION}) is older than the running ${newer.map(label).join('; ')}; upgrade this checkout before running one-shot commands from it.`
         : `Every live consumer on this host runs this build (v${VERSION}).` };

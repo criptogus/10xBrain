@@ -1,5 +1,5 @@
 /**
- * #5532 -- `gbrain migrate` must copy every live page. The copy used one
+ * #5532 -- `tenxbrain migrate` must copy every live page. The copy used one
  * `listPages({ limit: 100000 })` read, so the engine's LIMIT silently dropped
  * every page past it. Here the source engine caps each listPages read at 2
  * rows (standing in for that LIMIT without inserting 100k rows); the
@@ -7,7 +7,7 @@
  * included. A page soft-deleted after the listing is skipped without
  * failing the run and without costing any live page.
  *
- * Serial: mutates GBRAIN_HOME / DATABASE_URL for the migration's config reads.
+ * Serial: mutates TENX_HOME / DATABASE_URL for the migration's config reads.
  */
 
 import { describe, test, expect, afterEach } from 'bun:test';
@@ -35,12 +35,12 @@ const PAGES = [
  * comes first.
  */
 async function migrate(afterListing?: (source: PGLiteEngine) => Promise<void>) {
-  const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-home-'));
-  const targetDbPath = join(mkdtempSync(join(tmpdir(), 'gbrain-migrate-target-')), 'brain.pglite');
+  const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-home-'));
+  const targetDbPath = join(mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-target-')), 'brain.pglite');
   const prev = {
-    home: process.env.GBRAIN_HOME,
+    home: process.env.TENX_HOME,
     url: process.env.DATABASE_URL,
-    gbrainUrl: process.env.GBRAIN_DATABASE_URL,
+    tenxbrainUrl: process.env.TENX_DATABASE_URL,
     exitCode: process.exitCode,
     log: console.log,
   };
@@ -48,8 +48,8 @@ async function migrate(afterListing?: (source: PGLiteEngine) => Promise<void>) {
   let target: PGLiteEngine | null = null;
   try {
     delete process.env.DATABASE_URL;
-    delete process.env.GBRAIN_DATABASE_URL;
-    process.env.GBRAIN_HOME = gbrainHome;
+    delete process.env.TENX_DATABASE_URL;
+    process.env.TENX_HOME = tenxbrainHome;
     saveConfig({ engine: 'postgres', database_url: 'postgresql://unused/guard-only' });
 
     source = new PGLiteEngine();
@@ -107,10 +107,10 @@ async function migrate(afterListing?: (source: PGLiteEngine) => Promise<void>) {
     if (target) await target.disconnect();
     _resetCliExitVerdictForTests();
     process.exitCode = prev.exitCode ?? 0;
-    if (prev.home !== undefined) process.env.GBRAIN_HOME = prev.home; else delete process.env.GBRAIN_HOME;
+    if (prev.home !== undefined) process.env.TENX_HOME = prev.home; else delete process.env.TENX_HOME;
     if (prev.url !== undefined) process.env.DATABASE_URL = prev.url;
-    if (prev.gbrainUrl !== undefined) process.env.GBRAIN_DATABASE_URL = prev.gbrainUrl;
-    rmSync(gbrainHome, { recursive: true, force: true });
+    if (prev.tenxbrainUrl !== undefined) process.env.TENX_DATABASE_URL = prev.tenxbrainUrl;
+    rmSync(tenxbrainHome, { recursive: true, force: true });
     rmSync(join(targetDbPath, '..'), { recursive: true, force: true });
   }
 }

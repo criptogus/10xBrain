@@ -33,7 +33,7 @@ const deleteOp = operations.find(o => o.name === 'delete_page')!;
 const marker = (request: string) => REDACTION_MARKER(request);
 
 async function fp(b: BeliefBrain, claim: string): Promise<string> {
-  return (await b.engine.executeRaw<{ fp: string }>('SELECT gbrain_fact_fingerprint($1) AS fp', [claim]))[0]!.fp;
+  return (await b.engine.executeRaw<{ fp: string }>('SELECT tenxbrain_fact_fingerprint($1) AS fp', [claim]))[0]!.fp;
 }
 
 async function purgeFact(b: BeliefBrain, claim: string): Promise<Record<string, any>> {

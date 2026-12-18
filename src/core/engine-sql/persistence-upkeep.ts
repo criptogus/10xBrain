@@ -1,7 +1,7 @@
 /**
  * The managed write journal's upkeep statements that ran through `executeRaw`, as one typed engine member,
  * `persistenceUpkeepStore()`: SQL once for both SQL engines, served by the Rust store from its request, effect and
- * counter records (rust/crates/gbrain-store/src/persistence/upkeep.rs, rust/docs/store/persistence.md "Upkeep").
+ * counter records (rust/crates/tenxbrain-store/src/persistence/upkeep.rs, rust/docs/store/persistence.md "Upkeep").
  *
  * - Receipt compaction (persistence/journal.ts `compactReceipt`, `newestSyncReceipt`): the transaction-local waits, the
  *   locked receipt with its open-cursor and open-pass checks, the unfinished-effect probe, the newest sync receipt of a
@@ -43,13 +43,13 @@ export const PERSISTENCE_UPKEEP_SQL = {
     AND EXISTS (SELECT 1 FROM persistence_effects m WHERE m.request_id=e.request_id AND m.kind='withdrawal-mirror' AND m.state='committed')
     ORDER BY e.id FOR UPDATE OF e SKIP LOCKED`,
   rearmEffect: `UPDATE persistence_effects SET state='queued',data=$2::text::jsonb,error_code=NULL,claim_expires_at=NULL,claim_owner=NULL,
-      next_attempt_at=now(),updated_at=now() WHERE id=$1 AND execution_token IS NULL AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2'`,
+      next_attempt_at=now(),updated_at=now() WHERE id=$1 AND execution_token IS NULL AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2'`,
   renewHeldClaim: `UPDATE persistence_effects SET claim_expires_at=now()+interval '2 minutes',updated_at=now()
-      WHERE id=$1 AND execution_token=$2::uuid AND state='running' AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING id`,
+      WHERE id=$1 AND execution_token=$2::uuid AND state='running' AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING id`,
   floorPreparationAttempts: `UPDATE persistence_requests SET preparation_attempts=GREATEST(preparation_attempts,$2::integer),updated_at=now()
-    WHERE id=$1::uuid AND state IN ('queued','running') AND set_config('gbrain.persistence_protocol','2',true)='2'`,
+    WHERE id=$1::uuid AND state IN ('queued','running') AND set_config('tenxbrain.persistence_protocol','2',true)='2'`,
   chargePreparationAttempt: `UPDATE persistence_requests SET preparation_attempts=preparation_attempts+1,updated_at=now()
-    WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running' AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING preparation_attempts`,
+    WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running' AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING preparation_attempts`,
   healthFacts: `
     WITH roots AS (SELECT unnest($1::text[]) AS root)
     SELECT roots.root,head.sequence::text,head.started_sequence::text,head.started_unlaned::text,COALESCE(head.inspect_owner,false) AS inspect_owner,

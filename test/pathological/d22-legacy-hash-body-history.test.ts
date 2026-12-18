@@ -31,9 +31,9 @@ const raw = (truth = 'Original synthetic body.', timeline = 'Original synthetic 
   `---\ntitle: Example\ntype: note\ntags: [example]\n---\n\n${truth}\n\n<!-- timeline -->\n\n${timeline}\n`;
 
 async function withBrain(databaseUrl: string | undefined, run: (engine: BrainEngine, path: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d22-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d22-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         const root = join(home, 'brain');

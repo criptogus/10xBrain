@@ -1,7 +1,7 @@
 /**
  * The keyless claim-conflict lane (GBRA-216 PR B): the detector
  * (facts/claim-conflicts.ts), the claim_conflicts dream phase on a source with
- * no local path, gbrain decide sweep --claims, the trust review contradiction
+ * no local path, tenxbrain decide sweep --claims, the trust review contradiction
  * kind with every advertised command executed, and recall's contested label
  * under the caller's read policy.
  *
@@ -24,7 +24,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import * as cliForceExit from '../src/core/cli-force-exit.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
 import { AUDIT_ROW_SOURCES } from '../src/core/facts/audit-sources.ts';
 import { claimBucket, claimBucketSql, parseClaimParams, sameClaimSlot } from '../src/core/facts/typed-claim.ts';
@@ -127,9 +127,9 @@ for (const kind of testBackends()) {
   describe('claim-conflict lane (' + kind + ')', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-claim-conflicts-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-claim-conflicts-'));
     const ctxOf = (remote: boolean, eng: BrainEngine = engine): OperationContext => ({
-      engine: eng, config: { engine: engine.kind, embedding_disabled: true } as unknown as GBrainConfig, logger: quiet, dryRun: false, remote,
+      engine: eng, config: { engine: engine.kind, embedding_disabled: true } as unknown as TenxBrainConfig, logger: quiet, dryRun: false, remote,
       transport: remote ? 'http' : 'stdio', sourceId: 'default',
     } as OperationContext);
 
@@ -321,7 +321,7 @@ for (const kind of testBackends()) {
       const text = await capture(() => runSweepCommand(engine, ['--claims', '--source', src]));
       expect(text.result).toBe(0);
       expect(text.out).toContain(': complete (1 pair(s) found, 1 proposal(s) written');
-      expect(text.out).toContain('Review: gbrain trust review --kind contradiction');
+      expect(text.out).toContain('Review: tenxbrain trust review --kind contradiction');
       expect(await proposals(src)).toHaveLength(1);
       const json = await capture(() => runSweepCommand(engine, ['--claims', '--source', src, '--json']));
       expect(JSON.parse(lastJson(json.out))).toMatchObject({ status: 'complete', pairs_found: 0 });
@@ -339,7 +339,7 @@ for (const kind of testBackends()) {
       expect((await engine.executeRaw<{ n: number | string }>('SELECT COUNT(*) AS n FROM decide_proposals'))[0]!.n).toEqual(before);
     });
 
-    test('trust review lists each pending pair as a contradiction, and every advertised command runs as printed', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('trust review lists each pending pair as a contradiction, and every advertised command runs as printed', async () => withEnv({ TENX_HOME: home }, async () => {
       const src = await source();
       const pair = async (entity: string, day: number) => {
         const old = await fact(src, { entity, value: 100, at: '2026-09-' + String(day).padStart(2, '0') + 'T08:00:00Z', tier: 'agent_written' });
@@ -359,9 +359,9 @@ for (const kind of testBackends()) {
       expect(it).toMatchObject({ kind: 'contradiction', detail: 'claim_conflict', source_id: src, page: null });
       expect(it.summary).toContain('(mrr USD monthly: 120 vs 100)');
       expect(it.command_meta!.forget).toMatchObject({ consent: 'ask_user', durable: true });
-      expect(it.command_meta!.supersede!.undo).toEqual(['gbrain', 'decide', 'proposals', 'undo', it.ref.slice(2)]);
+      expect(it.command_meta!.supersede!.undo).toEqual(['tenxbrain', 'decide', 'proposals', 'undo', it.ref.slice(2)]);
       const run = async (argv: string[]) => {
-        expect(argv[0]).toBe('gbrain');
+        expect(argv[0]).toBe('tenxbrain');
         if (argv[1] === 'decide') return capture(() => runProposalsCommand(engine, argv.slice(3)));
         if (argv[1] === 'forget') return capture(() => runForget(engine, argv.slice(2)));
         if (argv[1] === 'trust') return capture(() => runTrustOwnerCommand(localTrustBackend(engine), argv[2]!, argv.slice(3)));
@@ -383,7 +383,7 @@ for (const kind of testBackends()) {
       const token = (await previewOwnerAction(engine, { action: 'confirm', ref })).token;
       const input = new PassThrough(); const output = new PassThrough();
       output.on('data', chunk => { if (String(chunk).includes('to confirm')) input.write(token + '\n'); });
-      __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { GBRAIN_INTERACTIVE: '1' } }, input, output, timeoutMs: 3000 });
+      __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { TENX_INTERACTIVE: '1' } }, input, output, timeoutMs: 3000 });
       await run(confirmItem.commands.confirm!);
       __setConfirmationIoForTests(null);
       expect((await factState(confirm.neu)).trust_tier).toBe('user_confirmed');
@@ -395,10 +395,10 @@ for (const kind of testBackends()) {
       const all = await capture(() => runTrustOwnerCommand(localTrustBackend(engine), 'review', ['--accept-all', '--from', src, '--kind', 'contradiction', '--json']));
       const allJson = JSON.parse(lastJson(all.out));
       expect(allJson.accepted).toEqual([]);
-      expect(allJson.skipped).toEqual([{ ref: after.items[0]!.ref, reason: 'contradiction', next: 'Decide it with one of its commands: gbrain trust review --kind contradiction' }]);
+      expect(allJson.skipped).toEqual([{ ref: after.items[0]!.ref, reason: 'contradiction', next: 'Decide it with one of its commands: tenxbrain trust review --kind contradiction' }]);
     }));
 
-    test('a paid-sweep conflict proposal lists as kind conflict; its forget withdraws the proposed fact and its confirm raises it, old fact untouched', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('a paid-sweep conflict proposal lists as kind conflict; its forget withdraws the proposed fact and its confirm raises it, old fact untouched', async () => withEnv({ TENX_HOME: home }, async () => {
       const src = await source();
       const insert = async (entity: string) => {
         const older = await fact(src, { entity, value: 100, at: '2026-09-10T08:00:00Z', tier: 'agent_written' });
@@ -424,7 +424,7 @@ for (const kind of testBackends()) {
       const token = (await previewOwnerAction(engine, { action: 'confirm', ref })).token;
       const input = new PassThrough(); const output = new PassThrough();
       output.on('data', chunk => { if (String(chunk).includes('to confirm')) input.write(token + '\n'); });
-      __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { GBRAIN_INTERACTIVE: '1' } }, input, output, timeoutMs: 3000 });
+      __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { TENX_INTERACTIVE: '1' } }, input, output, timeoutMs: 3000 });
       await capture(() => runTrustOwnerCommand(localTrustBackend(engine), confirmItem.commands.confirm![2]!, confirmItem.commands.confirm!.slice(3)));
       __setConfirmationIoForTests(null);
       expect((await factState(confirm.proposed)).trust_tier).toBe('user_confirmed');

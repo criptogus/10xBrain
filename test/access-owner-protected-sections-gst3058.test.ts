@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { buildOperationContext, dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -58,7 +58,7 @@ for (const kind of testBackends()) {
   describe('GST-3058 owner-bound remote callers read protected page parts (' + kind + ')', () => {
     let engine: BrainEngine; let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     async function call(who: Caller, op: string, params: Record<string, unknown>): Promise<string> {
       __resetPrivateVisibilityCacheForTests();
       let out;

@@ -1,17 +1,17 @@
 /**
- * gbrain sources demo github — offline demo of the github source kind.
+ * tenxbrain sources demo github — offline demo of the github source kind.
  *
- *   gbrain sources demo github [--dir <path>] [--limit <n>]
+ *   tenxbrain sources demo github [--dir <path>] [--limit <n>]
  *
  * Renders a privacy-clean fixture dataset (alice-example placeholders)
  * through the exact same pure render functions the live sync uses
  * (renderItemPage / renderRepoCard / itemPagePath / repoCardPath), writing
  * pages to a directory. No network, no token, no brain required.
  *
- *   $ gbrain sources demo github
- *   wrote 5 pages to ./gbrain-demo (3 items, 2 repo cards)
+ *   $ tenxbrain sources demo github
+ *   wrote 5 pages to ./tenxbrain-demo (3 items, 2 repo cards)
  *   open gh/alice-example/sample-app/12.md to see a live-style page
- *   real sync:  gbrain sources add gh --kind github --scope auto
+ *   real sync:  tenxbrain sources add gh --kind github --scope auto
  *   guide:      docs/guides/github-source.md
  */
 
@@ -31,31 +31,31 @@ export async function runSourcesDemo(
   _engine: BrainEngine,
   args: string[],
 ): Promise<void> {
-  let dir = 'gbrain-demo';
+  let dir = 'tenxbrain-demo';
   let limit = DEMO_ITEMS.length;
   if (args[0] === '--help' || args[0] === '-h') {
     console.log(
-      'Usage: gbrain sources demo github [--dir <path>] [--limit <n>]\n' +
+      'Usage: tenxbrain sources demo github [--dir <path>] [--limit <n>]\n' +
         '\n' +
         'Render the offline github-source demo dataset into <dir>.\n' +
         'No network, no token, no brain: the same render functions a\n' +
         'real sync uses, on generic alice-example fixtures.\n' +
         '\n' +
         'Options:\n' +
-        '  --dir <path>    output directory (default: ./gbrain-demo)\n' +
+        '  --dir <path>    output directory (default: ./tenxbrain-demo)\n' +
         '  --limit <n>     render only the first n items (default: all)',
     );
     return;
   }
   if (args[0] !== 'github') {
-    console.error('Usage: gbrain sources demo github [--dir <path>] [--limit <n>]');
+    console.error('Usage: tenxbrain sources demo github [--dir <path>] [--limit <n>]');
     process.exit(2);
   }
   for (let i = 1; i < args.length; i++) {
     if (args[i] === '--dir') {
       dir = args[++i];
       if (!dir) {
-        console.error('Usage: gbrain sources demo github [--dir <path>] [--limit <n>]');
+        console.error('Usage: tenxbrain sources demo github [--dir <path>] [--limit <n>]');
         process.exit(2);
       }
     } else if (args[i] === '--limit') {
@@ -92,6 +92,6 @@ export async function runSourcesDemo(
 
   console.log(`wrote ${items.length} item pages + ${repoNames.size} repo cards to ${dir}`);
   console.log('no network, no token, no brain required');
-  console.log('real sync:  gbrain sources add gh --kind github --scope auto');
+  console.log('real sync:  tenxbrain sources add gh --kind github --scope auto');
   console.log('guide:      docs/guides/github-source.md');
 }

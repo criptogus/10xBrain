@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dir, '..');
-const SCHEMA = readFileSync(join(ROOT, 'docs', 'GBRAIN_RECOMMENDED_SCHEMA.md'), 'utf8');
+const SCHEMA = readFileSync(join(ROOT, 'docs', 'TENX_RECOMMENDED_SCHEMA.md'), 'utf8');
 const ENRICH = readFileSync(join(ROOT, 'skills', 'enrich', 'SKILL.md'), 'utf8');
 
 /** Ordered `## ` headings of the first fenced markdown template after `heading`. */
@@ -21,7 +21,7 @@ function templateSections(doc: string, heading: RegExp): string[] {
   return [...fence![1].matchAll(/^## (.+)$/gm)].map(m => m[1].trim());
 }
 
-describe('enrich templates match docs/GBRAIN_RECOMMENDED_SCHEMA.md', () => {
+describe('enrich templates match docs/TENX_RECOMMENDED_SCHEMA.md', () => {
   it('Person template sections', () => {
     const schema = templateSections(SCHEMA, /^### Person$/m);
     expect(schema).toContain('Communication Style');

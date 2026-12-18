@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "companion": "_brain-filing-rules.md",
-  "description": "Canonical (machine-readable) brain filing rules. The .md companion is the human explainer; this JSON is what `gbrain check-resolvable` audits against. Keep both in sync.",
+  "description": "Canonical (machine-readable) brain filing rules. The .md companion is the human explainer; this JSON is what `tenxbrain check-resolvable` audits against. Keep both in sync.",
   "rules": [
     {
       "kind": "person",
@@ -85,7 +85,7 @@
       "kind": "idea",
       "directory": "ideas/",
       "examples": ["product ideas", "essay seeds", "back-of-envelope concepts"],
-      "description": "Generative ideas the user might build, write, or expand later. Stub-shaped pages that mature over time. voice-note-ingest, archive-crawler, and similar capture-flavored skills file here when content is something to potentially act on. On gbrain-base-v2, write type: concept and subtype: idea explicitly."
+      "description": "Generative ideas the user might build, write, or expand later. Stub-shaped pages that mature over time. voice-note-ingest, archive-crawler, and similar capture-flavored skills file here when content is something to potentially act on. On tenxbrain-base-v2, write type: concept and subtype: idea explicitly."
     },
     {
       "kind": "research",
@@ -97,7 +97,7 @@
       "kind": "original",
       "directory": "originals/",
       "examples": ["the user's own theses", "frameworks the user generated", "novel observations the user expressed"],
-      "description": "Pages where the user is the primary author of the idea — original thinking, not summarizations of someone else's work. voice-note-ingest, archive-crawler, signal-detector route content here when the user is the originator. On gbrain-base-v2, write type: concept and subtype: original explicitly."
+      "description": "Pages where the user is the primary author of the idea — original thinking, not summarizations of someone else's work. voice-note-ingest, archive-crawler, signal-detector route content here when the user is the originator. On tenxbrain-base-v2, write type: concept and subtype: original explicitly."
     },
     {
       "kind": "voice-note",
@@ -139,7 +139,7 @@
       "kind": "inbox",
       "directory": "inbox/",
       "examples": ["captured thoughts", "pasted snippets awaiting filing"],
-      "description": "Raw captured content awaiting filing; `gbrain capture` writes here. Move a page to its primary-subject directory once it is understood."
+      "description": "Raw captured content awaiting filing; `tenxbrain capture` writes here. Move a page to its primary-subject directory once it is understood."
     },
     {
       "kind": "conversation",

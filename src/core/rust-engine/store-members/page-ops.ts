@@ -240,7 +240,7 @@ function pageIds(member: string, ids: number[]): number[] {
   return ids;
 }
 
-/** Records now as each page's retrieval time, 5-minute throttled (gbrain-store `page_ops/retrievals.rs`). */
+/** Records now as each page's retrieval time, 5-minute throttled (tenxbrain-store `page_ops/retrievals.rs`). */
 export const bumpPageRetrievals: StoreMember<[pageIds: number[]], void> = async (brain, ids) => {
   if (!ids.length) return;
   await storeCall({ member: 'bumpPageRetrievals' }, () => brain.bumpPageRetrievals(pageIds('bumpPageRetrievals', ids)));

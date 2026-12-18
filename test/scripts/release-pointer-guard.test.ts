@@ -42,8 +42,8 @@ interface WorkflowDoc {
 
 const WF = load(WORKFLOW_RAW) as WorkflowDoc;
 
-const SYNTH_REPO = 'synthetic-org/gbrain-synthetic';
-const SYNTH_TEMPLATE_REPO = 'synthetic-org/gbrain-agent-template-synthetic';
+const SYNTH_REPO = 'synthetic-org/tenxbrain-synthetic';
+const SYNTH_TEMPLATE_REPO = 'synthetic-org/tenxbrain-agent-template-synthetic';
 const SHA_C = 'c'.repeat(40); // v0.60.900.0 (current stable)
 const SHA_A = 'a'.repeat(40); // v0.60.901.0 (older incomplete or never-published release)
 const SHA_B = 'b'.repeat(40); // v0.60.902.0 (newer published release; current moving pointers)
@@ -57,15 +57,15 @@ const VER_B = '0.60.902.0';
 const VER_D = '0.60.903.0';
 
 const EXPECTED_ASSETS = [
-  'gbrain-darwin-arm64',
-  'gbrain-darwin-arm64.tar.xz',
-  'gbrain-engine-rust-darwin-arm64.node',
-  'gbrain-engine-rust-linux-x64-glibc.node',
-  'gbrain-engine-rust.sha256.json',
-  'gbrain-linux-x64',
-  'gbrain-linux-x64.tar.xz',
-  'gbrain-skill-resolver.mjs',
-  'gbrain-skill-resolver.mjs.sha256',
+  'tenxbrain-darwin-arm64',
+  'tenxbrain-darwin-arm64.tar.xz',
+  'tenxbrain-engine-rust-darwin-arm64.node',
+  'tenxbrain-engine-rust-linux-x64-glibc.node',
+  'tenxbrain-engine-rust.sha256.json',
+  'tenxbrain-linux-x64',
+  'tenxbrain-linux-x64.tar.xz',
+  'tenxbrain-skill-resolver.mjs',
+  'tenxbrain-skill-resolver.mjs.sha256',
 ];
 
 const REAL_GIT = existsSync('/usr/bin/git') ? '/usr/bin/git' : execFileSync('which', ['git'], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin:/usr/local/bin' } }).trim();
@@ -103,7 +103,7 @@ function buildCompleteReleaseFixture(tag: string, fixtureDir: string) {
 }
 
 function buildIncompleteReleaseFixture(tag: string) {
-  const present = EXPECTED_ASSETS.filter(n => n !== 'gbrain-linux-x64.tar.xz');
+  const present = EXPECTED_ASSETS.filter(n => n !== 'tenxbrain-linux-x64.tar.xz');
   return {
     assets: present.map(name => {
       const content = Buffer.from('synthetic-partial:' + tag + ':' + name + '\n');
@@ -241,7 +241,7 @@ function buildGhStub(): string {
     "    const filePath = destFileMatch[2]!;",
     "    const sha = destFileMatch[3]!;",
     "    if (repoName === '" + SYNTH_TEMPLATE_REPO + "' && filePath === 'README.md' && state.remoteRefs.templateMain && sha === (state.remoteRefs.templateMain.rawOid ?? '7777777777777777777777777777777777777777')) {",
-    "      const body = '# template\\n<!-- gbrain-template-stamp: ' + state.remoteRefs.templateMain.version + ' -->\\n';",
+    "      const body = '# template\\n<!-- tenxbrain-template-stamp: ' + state.remoteRefs.templateMain.version + ' -->\\n';",
     "      process.stdout.write(JSON.stringify({ encoding: 'base64', content: Buffer.from(body).toString('base64') }) + '\\n');",
     "      process.exit(0);",
     "    }",
@@ -384,12 +384,12 @@ function buildGitStub(): string {
     "    if (after) state.remoteRefs.latestStable = { sha: pushedSha, version: after, annotated: false };",
     "  } else if (marker === 'template-repo:main') {",
     "    before = state.remoteRefs.templateMain?.version ?? null;",
-    "    const m = /gbrain v([0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?) template/.exec(commitMessage ?? '');",
+    "    const m = /tenxbrain v([0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?) template/.exec(commitMessage ?? '');",
     "    after = m?.[1] ?? null;",
     "    if (after) state.remoteRefs.templateMain = { version: after, commitMessage: commitMessage ?? '', rawOid: '7777777777777777777777777777777777777777' };",
     "  } else if (marker === 'codex-plugin') {",
     "    before = state.remoteRefs.codexPlugin?.version ?? null;",
-    "    const m = /gbrain v([0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?) codex\\/claude plugin/.exec(commitMessage ?? '');",
+    "    const m = /tenxbrain v([0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?) codex\\/claude plugin/.exec(commitMessage ?? '');",
     "    after = m?.[1] ?? null;",
     "    if (after) state.remoteRefs.codexPlugin = { version: after, commitMessage: commitMessage ?? '', rawOid: '8888888888888888888888888888888888888888' };",
     "  }",
@@ -458,7 +458,7 @@ interface ScenarioConfig {
 }
 
 function runOfflineScenario(cfg: ScenarioConfig) {
-  const tmp = mkdtempSync(join(tmpdir(), 'gbrain-l3-' + cfg.id + '-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-l3-' + cfg.id + '-'));
   const workRepo = join(tmp, 'checkout');
   const binDir = join(tmp, 'bin');
   const fixtureDir = join(tmp, 'fixtures');
@@ -512,8 +512,8 @@ function runOfflineScenario(cfg: ScenarioConfig) {
     const defaultRefs: FakeState['remoteRefs'] = {
       stable: { sha: SHA_C, version: VER_C, annotated: true },
       latestStable: { sha: SHA_B, version: VER_B, annotated: false },
-      templateMain: { version: VER_B, commitMessage: 'gbrain v' + VER_B + ' template (tree bbbb)' },
-      codexPlugin: { version: VER_B, commitMessage: 'gbrain v' + VER_B + ' codex/claude plugin dist' },
+      templateMain: { version: VER_B, commitMessage: 'tenxbrain v' + VER_B + ' template (tree bbbb)' },
+      codexPlugin: { version: VER_B, commitMessage: 'tenxbrain v' + VER_B + ' codex/claude plugin dist' },
     };
 
     const state: FakeState = {
@@ -553,7 +553,7 @@ function runOfflineScenario(cfg: ScenarioConfig) {
       GITHUB_SHA: cfg.sha,
       GITHUB_EVENT_NAME: cfg.event,
       GITHUB_RUN_ID: '999001',
-      GBRAIN_REQUIRE_MLDSA65_SIGNING: 'false',
+      TENX_REQUIRE_MLDSA65_SIGNING: 'false',
       L3_STATE_FILE: stateFile,
       L3_GH_LOG: ghLog,
       L3_GIT_LOG: gitLog,
@@ -816,7 +816,7 @@ describe('release.yml L3 offline control matrix (GST-6566)', () => {
       if (s.endsWith('/releases/tags/v' + observedLatest)) {
         return new Response(JSON.stringify({
           tag_name: 'v' + observedLatest,
-          assets: [{ name: 'gbrain-linux-x64.tar.xz', browser_download_url: 'https://synthetic.invalid/b.tar.xz' }],
+          assets: [{ name: 'tenxbrain-linux-x64.tar.xz', browser_download_url: 'https://synthetic.invalid/b.tar.xz' }],
         }), { status: 200 });
       }
       return new Response('not found', { status: 404 });
@@ -1049,8 +1049,8 @@ describe('release.yml L3 offline control matrix (GST-6566)', () => {
       initialRefs: {
         stable: { sha: SHA_C, version: VER_C, annotated: true },
         latestStable: null,
-        templateMain: { version: VER_B, commitMessage: 'gbrain v' + VER_B + ' template (tree deadbeef)' },
-        codexPlugin: { version: VER_B, commitMessage: 'gbrain v' + VER_B + ' codex/claude plugin dist (history-less; source: the release commit)' },
+        templateMain: { version: VER_B, commitMessage: 'tenxbrain v' + VER_B + ' template (tree deadbeef)' },
+        codexPlugin: { version: VER_B, commitMessage: 'tenxbrain v' + VER_B + ' codex/claude plugin dist (history-less; source: the release commit)' },
       },
     });
     expect(res.createReleaseGuardPassed).toBe(true);
@@ -1076,8 +1076,8 @@ describe('release.yml L3 offline control matrix (GST-6566)', () => {
       initialRefs: {
         stable: { sha: SHA_C, version: VER_C, annotated: true },
         latestStable: { sha: SHA_C, version: VER_C, annotated: false },
-        templateMain: { version: VER_B, commitMessage: 'gbrain v' + VER_B + ' template (tree deadbeef)' },
-        codexPlugin: { version: VER_B, commitMessage: 'gbrain v' + VER_B + ' codex/claude plugin dist (history-less; source: the release commit)' },
+        templateMain: { version: VER_B, commitMessage: 'tenxbrain v' + VER_B + ' template (tree deadbeef)' },
+        codexPlugin: { version: VER_B, commitMessage: 'tenxbrain v' + VER_B + ' codex/claude plugin dist (history-less; source: the release commit)' },
       },
     });
     expect(res.createReleaseGuardPassed).toBe(true);
@@ -1121,7 +1121,7 @@ describe('release.yml L3 offline control matrix (GST-6566)', () => {
       releaseState: 'missing',
       ciConclusion: 'success',
       midFlightMutate: {
-        'template-repo:main': { version: VER_D, commitMessage: 'gbrain v' + VER_D + ' template (tree manual)', rawOid: '6666666666666666666666666666666666666666' },
+        'template-repo:main': { version: VER_D, commitMessage: 'tenxbrain v' + VER_D + ' template (tree manual)', rawOid: '6666666666666666666666666666666666666666' },
       },
     });
     expect(res.latestStableExit).toBe(0);
@@ -1142,7 +1142,7 @@ describe('release.yml L3 offline control matrix (GST-6566)', () => {
       releaseState: 'missing',
       ciConclusion: 'success',
       midFlightMutate: {
-        'codex-plugin': { version: VER_D, commitMessage: 'gbrain v' + VER_D + ' codex/claude plugin dist (manual)', rawOid: '5555555555555555555555555555555555555555' },
+        'codex-plugin': { version: VER_D, commitMessage: 'tenxbrain v' + VER_D + ' codex/claude plugin dist (manual)', rawOid: '5555555555555555555555555555555555555555' },
       },
     });
     expect(res.latestStableExit).toBe(0);
@@ -1155,7 +1155,7 @@ describe('release.yml L3 offline control matrix (GST-6566)', () => {
   });
 
   test('S13d: real local bare-repo git --force-with-lease enforces raw OID, annotated tag OID, and must-be-absent bootstrap on all 3 refs', () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-l3-realgit-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-l3-realgit-'));
     const gitEnv = { PATH: '/usr/bin:/bin', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
     const runGit = (cwd: string, args: string[]) => spawnSync(REAL_GIT, args, { cwd, encoding: 'utf8', env: gitEnv });
     try {
@@ -1403,12 +1403,12 @@ describe('scripts/release-pointer-guard.ts unit & contract tests (GST-6566)', ()
 
     // Destination branch: commit message, fallback plugin.json/README stamp, 404/empty-repo 409 bootstrap, and unparseable fail-closed
     const DEST_SHA = '7'.repeat(40);
-    expect(parseDestinationCommitVersion('gbrain v0.60.902.0 template (tree abc)\n\nbody')).toBe('0.60.902.0');
+    expect(parseDestinationCommitVersion('tenxbrain v0.60.902.0 template (tree abc)\n\nbody')).toBe('0.60.902.0');
     expect(parseDestinationCommitVersion('manual commit')).toBeNull();
     const destFromCommit = apiDeps(client({}), {
       client: client({
         'repos/{repo}/git/ref/heads/codex-plugin': { ref: 'refs/heads/codex-plugin', object: { type: 'commit', sha: DEST_SHA } },
-        ['repos/{repo}/git/commits/' + DEST_SHA]: { message: 'gbrain v' + VER_B + ' codex/claude plugin dist' },
+        ['repos/{repo}/git/commits/' + DEST_SHA]: { message: 'tenxbrain v' + VER_B + ' codex/claude plugin dist' },
       }),
       branch: 'codex-plugin',
       label: 'codex-plugin',
@@ -1430,7 +1430,7 @@ describe('scripts/release-pointer-guard.ts unit & contract tests (GST-6566)', ()
       client: client({
         'repos/{repo}/git/ref/heads/main': { ref: 'refs/heads/main', object: { type: 'commit', sha: DEST_SHA } },
         ['repos/{repo}/git/commits/' + DEST_SHA]: { message: 'manual template sync' },
-        ['repos/{repo}/contents/README.md?ref=' + DEST_SHA]: { encoding: 'base64', content: Buffer.from('# tpl\n<!-- gbrain-template-stamp: ' + VER_B + ' -->\n').toString('base64') },
+        ['repos/{repo}/contents/README.md?ref=' + DEST_SHA]: { encoding: 'base64', content: Buffer.from('# tpl\n<!-- tenxbrain-template-stamp: ' + VER_B + ' -->\n').toString('base64') },
       }),
       branch: 'main',
       label: SYNTH_TEMPLATE_REPO + ':main',
@@ -1457,13 +1457,13 @@ describe('scripts/release-pointer-guard.ts unit & contract tests (GST-6566)', ()
       branch: 'main',
       label: SYNTH_TEMPLATE_REPO + ':main',
     });
-    await expect(destUnparseable.resolveDestinationVersion!()).rejects.toThrow('Cannot read published gbrain version');
+    await expect(destUnparseable.resolveDestinationVersion!()).rejects.toThrow('Cannot read published tenxbrain version');
 
     // Conflicting commit subject vs published manifest/stamp fails closed for BOTH destinations
     const destConflictPlugin = apiDeps(client({}), {
       client: client({
         'repos/{repo}/git/ref/heads/codex-plugin': { ref: 'refs/heads/codex-plugin', object: { type: 'commit', sha: DEST_SHA } },
-        ['repos/{repo}/git/commits/' + DEST_SHA]: { message: 'gbrain v' + VER_C + ' codex/claude plugin dist' },
+        ['repos/{repo}/git/commits/' + DEST_SHA]: { message: 'tenxbrain v' + VER_C + ' codex/claude plugin dist' },
         ['repos/{repo}/contents/.codex-plugin/plugin.json?ref=' + DEST_SHA]: { encoding: 'base64', content: Buffer.from(JSON.stringify({ version: VER_B })).toString('base64') },
       }),
       branch: 'codex-plugin',
@@ -1474,8 +1474,8 @@ describe('scripts/release-pointer-guard.ts unit & contract tests (GST-6566)', ()
     const destConflictTemplate = apiDeps(client({}), {
       client: client({
         'repos/{repo}/git/ref/heads/main': { ref: 'refs/heads/main', object: { type: 'commit', sha: DEST_SHA } },
-        ['repos/{repo}/git/commits/' + DEST_SHA]: { message: 'gbrain v' + VER_C + ' template (tree deadbeef)' },
-        ['repos/{repo}/contents/README.md?ref=' + DEST_SHA]: { encoding: 'base64', content: Buffer.from('# tpl\n<!-- gbrain-template-stamp: ' + VER_B + ' -->\n').toString('base64') },
+        ['repos/{repo}/git/commits/' + DEST_SHA]: { message: 'tenxbrain v' + VER_C + ' template (tree deadbeef)' },
+        ['repos/{repo}/contents/README.md?ref=' + DEST_SHA]: { encoding: 'base64', content: Buffer.from('# tpl\n<!-- tenxbrain-template-stamp: ' + VER_B + ' -->\n').toString('base64') },
       }),
       branch: 'main',
       label: SYNTH_TEMPLATE_REPO + ':main',
@@ -1516,7 +1516,7 @@ describe('scripts/release-pointer-guard.ts unit & contract tests (GST-6566)', ()
     expect(bad.status).toBe(2);
     expect(bad.stdout).toContain('Usage: bun scripts/release-pointer-guard.ts');
 
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-l3-cli-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-l3-cli-'));
     try {
       const binDir = join(tmp, 'bin');
       const stateFile = join(tmp, 'state.json');

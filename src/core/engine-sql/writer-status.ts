@@ -1,5 +1,5 @@
 /**
- * The reads of `gbrain sources writer status` (persistence/administration.ts, persistence/diagnostics.ts) and the
+ * The reads of `tenxbrain sources writer status` (persistence/administration.ts, persistence/diagnostics.ts) and the
  * helpers it shares with other writer commands: the writer diagnostics row sets, the status bindings and stopped
  * retire requests, the onboarding preflight's sources (persistence/onboarding.ts), the blocking effects
  * (persistence/blocking-effects.ts) and the active worktree refreshes (persistence/worktree-refresh.ts).

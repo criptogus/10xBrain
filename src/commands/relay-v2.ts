@@ -1,10 +1,10 @@
 /**
- * Standalone CLI subcommands for GBrain Agent Relay v2:
- *   - `gbrain relay grant <create|list|revoke>`
- *   - `gbrain relay canary --v2`
+ * Standalone CLI subcommands for TenxBrain Agent Relay v2:
+ *   - `tenxbrain relay grant <create|list|revoke>`
+ *   - `tenxbrain relay canary --v2`
  *
  * Strictly pre-connect and engine-free: operates ONLY on the isolated
- * mode-0600 RelayV2Store (`<GBRAIN_HOME>/relay/relay-v2.sqlite`). Never imports
+ * mode-0600 RelayV2Store (`<TENX_HOME>/relay/relay-v2.sqlite`). Never imports
  * src/relay/ or BrainEngine.
  */
 import { Database } from 'bun:sqlite';
@@ -144,7 +144,7 @@ export function assertNotRelayV2StorePath(
   const defaultV2Abs = resolve(resolveDefaultRelayV2DbPath(env));
   if (candidateAbs === defaultV2Abs) {
     throw new RelayV2StoreSecurityError(
-      `Refusing to open Agent Relay v2 store (${candidateAbs}) with a Relay v1 CLI command; use gbrain relay grant or gbrain relay canary --v2.`,
+      `Refusing to open Agent Relay v2 store (${candidateAbs}) with a Relay v1 CLI command; use tenxbrain relay grant or tenxbrain relay canary --v2.`,
     );
   }
   if (!existsSync(candidateAbs)) return;
@@ -193,7 +193,7 @@ export function assertNotRelayV2StorePath(
       })();
       if (marker?.name) {
         throw new RelayV2StoreSecurityError(
-          `Refusing to open Agent Relay v2 database (${candidateAbs}, table ${marker.name}) with a Relay v1 CLI command; use gbrain relay grant or gbrain relay canary --v2.`,
+          `Refusing to open Agent Relay v2 database (${candidateAbs}, table ${marker.name}) with a Relay v1 CLI command; use tenxbrain relay grant or tenxbrain relay canary --v2.`,
         );
       }
     } finally {
@@ -248,12 +248,12 @@ function openV2StoreFromArgs(args: string[]) {
 }
 
 async function printGrantHelp(): Promise<void> {
-  await writeStdoutFinal(`Usage: gbrain relay grant <create|list|revoke> [options]
+  await writeStdoutFinal(`Usage: tenxbrain relay grant <create|list|revoke> [options]
 
 Manage cryptographic grants in the isolated Agent Relay v2 store (relay-v2.sqlite).
 
 Subcommands:
-  create   Mint a new gbrain_rs_ Bearer and/or Ed25519 grant
+  create   Mint a new tenxbrain_rs_ Bearer and/or Ed25519 grant
            --principal <id>                Principal identifier (required)
            --role <controller|observer|worker|admin|peer>  Grant role (required)
            --label <text>                  Human label
@@ -338,7 +338,7 @@ export async function runRelayV2Grant(args: string[]): Promise<void> {
         const hasEq = arg.includes('=');
         const flagName = hasEq ? arg.slice(0, arg.indexOf('=')) : arg;
         if (!ALLOWED_CREATE_FLAGS.has(flagName)) {
-          throw new Error(`Unsupported flag ${flagName} for 'gbrain relay grant create'`);
+          throw new Error(`Unsupported flag ${flagName} for 'tenxbrain relay grant create'`);
         }
         if (!hasEq && flagName !== '--json') i++;
       }
@@ -346,7 +346,7 @@ export async function runRelayV2Grant(args: string[]): Promise<void> {
       const roleRaw = readFlagValue(rest, '--role');
       if (!principalId || !roleRaw) {
         throw new Error(
-          'gbrain relay grant create requires --principal <id> and --role <controller|observer|worker|admin|peer>',
+          'tenxbrain relay grant create requires --principal <id> and --role <controller|observer|worker|admin|peer>',
         );
       }
       if (!RELAY_V2_VALID_ROLES.includes(roleRaw as RelayV2Role)) {
@@ -501,7 +501,7 @@ export async function runRelayV2Grant(args: string[]): Promise<void> {
 
       if (principalId && grantId) {
         throw new Error(
-          'gbrain relay grant revoke accepts either <grant_id>/--grant-id OR --principal, not both',
+          'tenxbrain relay grant revoke accepts either <grant_id>/--grant-id OR --principal, not both',
         );
       }
       if (principalId && stopSessions) {
@@ -520,7 +520,7 @@ export async function runRelayV2Grant(args: string[]): Promise<void> {
       }
 
       if (!grantId) {
-        throw new Error('gbrain relay grant revoke requires <grant_id>, --grant-id <id>, or --principal <id>');
+        throw new Error('tenxbrain relay grant revoke requires <grant_id>, --grant-id <id>, or --principal <id>');
       }
       const res = store.revokeGrant(grantId, { stopSessions });
       await emitV2Output(
@@ -534,7 +534,7 @@ export async function runRelayV2Grant(args: string[]): Promise<void> {
       return;
     }
 
-    throw new Error('Usage: gbrain relay grant <create|list|revoke> [options]');
+    throw new Error('Usage: tenxbrain relay grant <create|list|revoke> [options]');
   } finally {
     store.close();
   }
@@ -767,7 +767,7 @@ export async function prepareRelayV2ForCombinedServe(opts: {
       udsWorkerServer = new RelayV2WorkerServer({
         store,
         listenerRouteClass: 'loopback',
-        expectedAudience: () => 'unix://gbrain-relay-v2',
+        expectedAudience: () => 'unix://tenxbrain-relay-v2',
         pubsub: handler.pubsub,
         quarantine: handler.quarantine,
         ephemeralInjectedTokens: handler.ephemeralInjectedTokens,
@@ -954,7 +954,7 @@ export async function runRelayV2Serve(args: string[]): Promise<void> {
       ...(advisoryNotice ? { notice: advisoryNotice } : {}),
     };
     const human =
-      'gbrain relay v2 listening on ' +
+      'tenxbrain relay v2 listening on ' +
       server.mcpUrl +
       (advisoryNotice ? ' [' + advisoryNotice + ']' : '');
     await emitV2Output(jsonMode, info, human);
@@ -991,9 +991,9 @@ export async function runRelayV2Serve(args: string[]): Promise<void> {
 
 async function printSessionHelp(): Promise<void> {
   await writeStdoutFinal([
-    'Usage: gbrain relay session <subcommand> [options]',
+    'Usage: tenxbrain relay session <subcommand> [options]',
     '',
-    'Control live coding harness sessions on a GBrain Agent Relay v2 Core host.',
+    'Control live coding harness sessions on a TenxBrain Agent Relay v2 Core host.',
     '',
     'Subcommands:',
     '  capabilities               Inspect caller scopes and online execution targets',
@@ -1008,8 +1008,8 @@ async function printSessionHelp(): Promise<void> {
     '  artifact <session_id>      Read a verified artifact part (--artifact-ref <ref> [--part N])',
     '',
     'Common flags:',
-    '  --core <url>               Relay v2 Core base URL (default: GBRAIN_RELAY_V2_CORE_URL or http://127.0.0.1:8720)',
-    '  --token-file <path>        Mode-0600 bearer token file (default: GBRAIN_RELAY_V2_TOKEN_FILE or loopback operator token)',
+    '  --core <url>               Relay v2 Core base URL (default: TENX_RELAY_V2_CORE_URL or http://127.0.0.1:8720)',
+    '  --token-file <path>        Mode-0600 bearer token file (default: TENX_RELAY_V2_TOKEN_FILE or loopback operator token)',
     '  --idempotency-key <key>    Explicit idempotency key (auto-minted when omitted)',
     '  --json                     Emit machine-readable JSON',
   ].join('\n') + '\n');
@@ -1026,7 +1026,7 @@ function buildSessionToolRequest(action: string, rest: string[]): { toolName: Re
   ]);
   const sessionIdArg = () => {
     const sid = readFlagValue(rest, '--session-id') ?? readFirstPositional(rest, commonValueFlags);
-    if (!sid) throw new Error('gbrain relay session ' + action + ' requires <session_id> or --session-id <id>');
+    if (!sid) throw new Error('tenxbrain relay session ' + action + ' requires <session_id> or --session-id <id>');
     return sid;
   };
   const idem = () => readFlagValue(rest, '--idempotency-key') ?? mintRandomIdempotencyKey();
@@ -1037,7 +1037,7 @@ function buildSessionToolRequest(action: string, rest: string[]): { toolName: Re
     case 'start': {
       const harness = readFlagValue(rest, '--harness');
       const prompt = readFlagValue(rest, '--prompt');
-      if (!harness || !prompt) throw new Error('gbrain relay session start requires --harness <id> and --prompt <text>');
+      if (!harness || !prompt) throw new Error('tenxbrain relay session start requires --harness <id> and --prompt <text>');
       const repoHandle = readFlagValue(rest, '--repo-handle');
       const branch = readFlagValue(rest, '--branch');
       const relSubdir = readFlagValue(rest, '--rel-subdir');
@@ -1096,7 +1096,7 @@ function buildSessionToolRequest(action: string, rest: string[]): { toolName: Re
     }
     case 'steer': {
       const text = readFlagValue(rest, '--text');
-      if (!text) throw new Error('gbrain relay session steer requires --text <message>');
+      if (!text) throw new Error('tenxbrain relay session steer requires --text <message>');
       const expectedEpoch = parseOptionalInt(readFlagValue(rest, '--expected-epoch'), '--expected-epoch');
       const ttlSeconds = parseOptionalInt(readFlagValue(rest, '--ttl-seconds'), '--ttl-seconds');
       return {
@@ -1117,7 +1117,7 @@ function buildSessionToolRequest(action: string, rest: string[]): { toolName: Re
       const decision = readFlagValue(rest, '--decision');
       const expectedSha = readFlagValue(rest, '--expected-sha256');
       if (!approvalId || !decision || !expectedSha) {
-        throw new Error('gbrain relay session approve requires --approval-id, --decision <approve|deny>, and --expected-sha256 <hex>');
+        throw new Error('tenxbrain relay session approve requires --approval-id, --decision <approve|deny>, and --expected-sha256 <hex>');
       }
       return {
         toolName: 'session_approve',
@@ -1135,7 +1135,7 @@ function buildSessionToolRequest(action: string, rest: string[]): { toolName: Re
       const expectedEpoch = parseOptionalInt(readFlagValue(rest, '--expected-epoch'), '--expected-epoch');
       const stopMode = readFlagValue(rest, '--mode');
       if (stopMode !== undefined && stopMode !== 'stop_session' && stopMode !== 'interrupt_turn') {
-        throw new Error('gbrain relay session stop --mode must be stop_session or interrupt_turn');
+        throw new Error('tenxbrain relay session stop --mode must be stop_session or interrupt_turn');
       }
       return {
         toolName: 'session_stop',
@@ -1153,7 +1153,7 @@ function buildSessionToolRequest(action: string, rest: string[]): { toolName: Re
       const toTarget = readFlagValue(rest, '--to') ?? readFlagValue(rest, '--target');
       const expectedEpoch = parseOptionalInt(readFlagValue(rest, '--expected-epoch'), '--expected-epoch');
       if (!toTarget || expectedEpoch === undefined) {
-        throw new Error('gbrain relay session handoff requires --to <target_id> and --expected-epoch <n>');
+        throw new Error('tenxbrain relay session handoff requires --to <target_id> and --expected-epoch <n>');
       }
       return {
         toolName: 'session_handoff',
@@ -1173,7 +1173,7 @@ function buildSessionToolRequest(action: string, rest: string[]): { toolName: Re
     }
     case 'artifact': {
       const artifactRef = readFlagValue(rest, '--artifact-ref');
-      if (!artifactRef) throw new Error('gbrain relay session artifact requires --artifact-ref <ref>');
+      if (!artifactRef) throw new Error('tenxbrain relay session artifact requires --artifact-ref <ref>');
       const part = parseOptionalInt(readFlagValue(rest, '--part'), '--part');
       return {
         toolName: 'session_artifact',
@@ -1181,7 +1181,7 @@ function buildSessionToolRequest(action: string, rest: string[]): { toolName: Re
       };
     }
     default:
-      throw new Error('Unknown relay session subcommand: ' + action + '. Run gbrain relay session --help.');
+      throw new Error('Unknown relay session subcommand: ' + action + '. Run tenxbrain relay session --help.');
   }
 }
 
@@ -1211,13 +1211,13 @@ export async function runRelayV2Session(args: string[]): Promise<void> {
 export async function runRelayV2Attach(args: string[]): Promise<void> {
   if (args.length === 0 || hasFlag(args, '--help') || hasFlag(args, '-h')) {
     await writeStdoutFinal(
-      'Usage: gbrain relay attach <session_id> [--after-seq N] [--view events|compact] [--from latest|min_retained] [--kinds csv] [--core URL] [--token-file PATH] [--until-terminal] [--json]\n',
+      'Usage: tenxbrain relay attach <session_id> [--after-seq N] [--view events|compact] [--from latest|min_retained] [--kinds csv] [--core URL] [--token-file PATH] [--until-terminal] [--json]\n',
     );
     return;
   }
   const valueFlags = new Set(['--session-id', '--after-seq', '--view', '--from', '--kinds', '--core', '--token-file']);
   const sessionId = readFlagValue(args, '--session-id') ?? readFirstPositional(args, valueFlags);
-  if (!sessionId) throw new Error('gbrain relay attach requires <session_id>');
+  if (!sessionId) throw new Error('tenxbrain relay attach requires <session_id>');
   const jsonMode = hasFlag(args, '--json');
   const untilTerminal = hasFlag(args, '--until-terminal') || hasFlag(args, '--once');
   const afterSeq = parseOptionalInt(readFlagValue(args, '--after-seq'), '--after-seq') ?? 0;

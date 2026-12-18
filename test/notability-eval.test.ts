@@ -13,9 +13,9 @@
  *      precision@HIGH < 0.75; fail PR if < 0.50.
  *
  * The harness runs against the public-anonymized fixture (40 cases) by
- * default. Operators with a private fixture (`~/.gbrain/eval/
- * notability-real.jsonl`, mined + hand-confirmed via `gbrain notability-
- * eval`) can opt into the larger run by setting GBRAIN_NOTABILITY_EVAL_REAL=1.
+ * default. Operators with a private fixture (`~/.tenxbrain/eval/
+ * notability-real.jsonl`, mined + hand-confirmed via `tenxbrain notability-
+ * eval`) can opt into the larger run by setting TENX_NOTABILITY_EVAL_REAL=1.
  *
  * Sample size justification: the public fixture has 14 HIGH cases.
  * For precision@HIGH = 0.75 with a 95% CI ±10pp, n=14 gives roughly
@@ -181,13 +181,13 @@ describe('JSONL utilities', () => {
     expect(out[1]?.valid).toBe(2);
   });
 
-  test('default paths resolve under ~/.gbrain/eval/', () => {
+  test('default paths resolve under ~/.tenxbrain/eval/', () => {
     // Both defaults are join()-built, so the substring must carry native
-    // separators too ('\.gbrain\eval\…' on win32).
+    // separators too ('\.tenxbrain\eval\…' on win32).
     expect(defaultMiningOutPath()).toContain(
-      join('.gbrain', 'eval', 'notability-mining-candidates.jsonl'),
+      join('.tenxbrain', 'eval', 'notability-mining-candidates.jsonl'),
     );
-    expect(defaultReviewOutPath()).toContain(join('.gbrain', 'eval', 'notability-real.jsonl'));
+    expect(defaultReviewOutPath()).toContain(join('.tenxbrain', 'eval', 'notability-real.jsonl'));
   });
 });
 

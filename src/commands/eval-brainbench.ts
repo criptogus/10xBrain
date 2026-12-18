@@ -1,5 +1,5 @@
 /**
- * `gbrain eval brainbench` — the cross-harness memory conformance suite
+ * `tenxbrain eval brainbench` — the cross-harness memory conformance suite
  * (Cathedral 2; docs/eval/BRAINBENCH.md).
  *
  * Brings its own in-memory PGLite (longmemeval pattern) — the cli.ts
@@ -23,7 +23,7 @@ import { cliOptsToProgressOptions, getCliOptions } from '../core/cli-options.ts'
 import { createProgress } from '../core/progress.ts';
 import { buildMetricGlossaryMeta } from '../core/eval/metric-glossary.ts';
 import { isAvailable } from '../core/ai/gateway.ts';
-import { findGbrainRoot } from '../core/skillpack/bundle.ts';
+import { findtenxbrainRoot } from '../core/skillpack/bundle.ts';
 import { FixtureValidationError, loadCorpus } from '../eval/brainbench/fixtures.ts';
 import { runBrainBench } from '../eval/brainbench/harness.ts';
 import { type BenchmarkEngineKind, parseBenchmarkEngineKind } from '../eval/longmemeval/harness.ts';
@@ -54,10 +54,10 @@ const DEFAULT_FIXTURES_RELATIVE = 'evals/brainbench/fixtures';
 const DEFAULT_GOLD_RELATIVE = 'evals/brainbench/gold';
 const DEFAULT_BASELINE_RELATIVE = 'evals/brainbench/baselines/main.json';
 
-const GBRAIN_ROOT = findGbrainRoot();
+const TENX_ROOT = findtenxbrainRoot();
 
 function resolveBundledPath(relativePath: string): string {
-  return GBRAIN_ROOT ? join(GBRAIN_ROOT, relativePath) : relativePath;
+  return TENX_ROOT ? join(TENX_ROOT, relativePath) : relativePath;
 }
 
 export const DEFAULT_FIXTURES_DIR = resolveBundledPath(DEFAULT_FIXTURES_RELATIVE);
@@ -67,7 +67,7 @@ const DEFAULT_LLM_BUDGET_USD = 5;
 
 function usage(): void {
   process.stderr.write(
-    `Usage: gbrain eval brainbench [options]\n\n` +
+    `Usage: tenxbrain eval brainbench [options]\n\n` +
       `Cross-harness memory conformance suite. Hermetic by default: in-memory\n` +
       `PGLite, no API keys, no LLM calls. See docs/eval/BRAINBENCH.md.\n\n` +
       `Options:\n` +
@@ -242,7 +242,7 @@ function parseArgs(argv: string[]): Args | { usageError: string } {
 function gitHeadSha(): string {
   try {
     return execSync('git rev-parse HEAD', {
-      cwd: GBRAIN_ROOT ?? undefined,
+      cwd: TENX_ROOT ?? undefined,
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
@@ -288,7 +288,7 @@ export async function runEvalBrainBench(argv: string[]): Promise<never> {
   const args = parsed;
   let decideRun: DecideEvalRun | null;
   try {
-    decideRun = prepareDecideEval(args.decide, { command: 'gbrain eval brainbench', throwaway: true });
+    decideRun = prepareDecideEval(args.decide, { command: 'tenxbrain eval brainbench', throwaway: true });
   } catch (err) {
     process.stderr.write(`eval brainbench: ${(err as Error).message}\n`);
     return exitWith(err instanceof DecideEvalRefusal ? 1 : 2);
@@ -318,7 +318,7 @@ export async function runEvalBrainBench(argv: string[]): Promise<never> {
   // --llm needs a configured chat touchpoint BEFORE we spend a run on it.
   if (args.llm && !isAvailable('chat')) {
     process.stderr.write(
-      'eval brainbench: --llm requires a configured chat model (set ANTHROPIC_API_KEY or run `gbrain models`). ' +
+      'eval brainbench: --llm requires a configured chat model (set ANTHROPIC_API_KEY or run `tenxbrain models`). ' +
         'Drop --llm for the deterministic hermetic mode.\n',
     );
     return exitWith(2);
@@ -449,7 +449,7 @@ export async function runEvalBrainBench(argv: string[]): Promise<never> {
 }
 
 /**
- * In-process entry for `gbrain eval run-all` (decision 16): full hermetic run
+ * In-process entry for `tenxbrain eval run-all` (decision 16): full hermetic run
  * over the default corpus, NO process.exit, returns the per-cell metrics for
  * the EvalRunRecord. BrainBench is search-mode-independent, so run-all calls
  * this once per sweep and records it under mode 'n/a'.

@@ -85,7 +85,7 @@ export async function singleTargetParksAndRetries(databaseUrl?: string) {
     expect(doctor).toMatchObject({ status: 'warn', details: { parked_effects: 1, exact: true, truncated: false,
       parked_groups: [{ source_id: 'default', code: 'git_target_unsafe', effects: 1, targets: 1 }] } });
     expect(doctor.message).toContain('default git_target_unsafe: 1 target(s) in 1 Git effect(s)');
-    expect(doctor.message).toContain('gbrain sources writer retry-effects default --parked-code git_target_unsafe --dry-run');
+    expect(doctor.message).toContain('tenxbrain sources writer retry-effects default --parked-code git_target_unsafe --dry-run');
 
     restore();
     expect(await retryParkedEffects(engine, 'default', effect.request_id, true)).toMatchObject({ dry_run: true,
@@ -120,7 +120,7 @@ export async function ignoredTargetParksAtOnce(databaseUrl?: string) {
 
     const doctor = await checkParkedEffects(engine);
     expect(doctor.details).toMatchObject({ parked_effects: 1, parked_groups: [{ source_id: 'default', code: 'git_target_ignored', effects: 1, targets: 1,
-      rule: '.gitignore:1: aa/', command: ['gbrain', 'sources', 'writer', 'retry-effects', 'default', '--parked-code', 'git_target_ignored', '--dry-run'] }] });
+      rule: '.gitignore:1: aa/', command: ['tenxbrain', 'sources', 'writer', 'retry-effects', 'default', '--parked-code', 'git_target_ignored', '--dry-run'] }] });
     expect(doctor.message).toContain('Git ignores these files (.gitignore:1: aa/), so a retry parks them again while the rule stands');
     expect(doctor.message).not.toContain('--request-id');
 
@@ -227,7 +227,7 @@ export async function capacityWarnsAndRefusalNamesTheKey(databaseUrl?: string) {
     expect(details.resources[0]).toMatchObject({ resource: 'lifetime_ids', used: 8, limit: 10 });
     expect(details.resources[0].scope).toStartWith('principal:');
     expect(details.commands).toHaveLength(1);
-    const value = Number(details.commands[0].match(/^gbrain config set persistence\.limits\.principal_lifetime_ids (\d+)$/)![1]);
+    const value = Number(details.commands[0].match(/^tenxbrain config set persistence\.limits\.principal_lifetime_ids (\d+)$/)![1]);
     expect(value).toBeGreaterThanOrEqual(20);
     expect(warning.message).toContain(details.commands[0]);
 
@@ -241,11 +241,11 @@ export async function capacityWarnsAndRefusalNamesTheKey(databaseUrl?: string) {
     const refusal = await put(interactive, 'notes/cap-10', 'Cap 10.').then(() => null, error => error);
     // #6696 (A6): the cumulative wall has its own host-only code, and the fix is the reversible raise, verified by the capacity check.
     expect(refusal).toMatchObject({ code: 'write_quota_exhausted', reason: 'lifetime_ids', detail: 'principal_lifetime_ids',
-      fix: { argv: ['gbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', expect.stringMatching(/^\d+$/)], actor: 'host_admin',
-        verify: { argv: ['gbrain', 'doctor', '--only', 'persistence_capacity', '--json'] } } });
+      fix: { argv: ['tenxbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', expect.stringMatching(/^\d+$/)], actor: 'host_admin',
+        verify: { argv: ['tenxbrain', 'doctor', '--only', 'persistence_capacity', '--json'] } } });
     expect(CODES[refusal.code as keyof typeof CODES]).toMatchObject({ class: 'host_only', retryable: false });
     expect(refusal.message).toContain('10 used of 10');
-    expect(refusal.suggestion).toMatch(/gbrain config set persistence\.limits\.principal_lifetime_ids \d+/);
+    expect(refusal.suggestion).toMatch(/tenxbrain config set persistence\.limits\.principal_lifetime_ids \d+/);
   }, { databaseUrl });
 }
 
@@ -334,7 +334,7 @@ export async function staleExtractionWithheldWhenItCannotRun(databaseUrl?: strin
     expect(await staleExtractionBlocked(engine)).toContain('active schema pack is unavailable for source default');
     expect(await recommended(engine)).toBe(false);
     await engine.setConfig('schema_pack', 'missing-pack-example');
-    await engine.setConfig('schema_pack.source.default', 'gbrain-base');
+    await engine.setConfig('schema_pack.source.default', 'tenxbrain-base');
     expect(await staleExtractionBlocked(engine)).toBeUndefined();
     expect(await recommended(engine)).toBe(true);
   }, { databaseUrl });

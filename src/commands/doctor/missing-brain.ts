@@ -2,14 +2,14 @@
  * Doctor's pre-connect refusal for a configured PGLite brain that is not there
  * (unmounted drive, moved folder). Doctor must never create the thing it
  * checks: connecting to a missing PGLite path builds a new empty brain, which
- * a plain run then migrates and reports healthy. This reuses `gbrain serve`'s
+ * a plain run then migrates and reports healthy. This reuses `tenxbrain serve`'s
  * status-only probe (`probeStatus`, src/mcp/status-mode.ts), file reads only,
  * so doctor and serve agree on what "missing" means.
  */
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { getMountsPath, loadMounts } from '../../core/brain-registry.ts';
-import { configPath, gbrainPath, loadConfig } from '../../core/config.ts';
+import { configPath, tenxbrainPath, loadConfig } from '../../core/config.ts';
 import { opError, OperationError } from '../../core/ops/contract.ts';
 import { installPgliteCreateGuard } from '../../core/pglite-create-guard.ts';
 import { pgliteLockDirFor } from '../../core/pglite-lock.ts';
@@ -51,7 +51,7 @@ function selectedDatastore(brainId: string): MissingState | null {
   // take that lock and build an empty brain in a folder with no PG_VERSION.
   if (state && state.reason !== 'missing_brain' && state.reason !== 'lock_held') return null;
   const cfg = loadConfig();
-  const dir = cfg && localFolder(cfg.engine, cfg.database_path, gbrainPath('brain.pglite'));
+  const dir = cfg && localFolder(cfg.engine, cfg.database_path, tenxbrainPath('brain.pglite'));
   return dir ? { config_path: configPath(), brain_path: dir } : null;
 }
 
@@ -85,7 +85,7 @@ export function guardMissingBrainAtLock(brainId = 'host'): () => void {
   // pgliteLockDirFor names a datastore the way acquireLock does (canonical path + the lock folder), so the two spellings compare equal.
   const ours = pgliteLockDirFor(target.brain_path);
   return installPgliteCreateGuard((lockedDir) => {
-    if (join(lockedDir, '.gbrain-lock') === ours && connectWouldCreate(lockedDir)) throw refusalFor(target);
+    if (join(lockedDir, '.tenxbrain-lock') === ours && connectWouldCreate(lockedDir)) throw refusalFor(target);
   });
 }
 
@@ -93,10 +93,10 @@ function refusalFor(found: MissingState): OperationError {
   const state = { reason: 'missing_brain' as const, config_path: found.config_path, brain_path: found.brain_path, checked_at: Date.now() };
   const where = state.brain_path ?? 'its configured path';
   const { fix } = statusFix({ ...state, recovered: false }, 'http');
-  // `gbrain init` rewrites the HOST config, so it is only offered for the host brain, never as the way to recreate a mount.
+  // `tenxbrain init` rewrites the HOST config, so it is only offered for the host brain, never as the way to recreate a mount.
   const recreate = found.mount
-    ? `Creating a new empty datastore for mount \`${found.mount}\` is your decision (the old notes would not be in it); \`gbrain init\` is not the way, it rewrites the host brain's config.`
-    : `Creating a new empty brain is \`gbrain init --pglite --no-embedding --path ${where}\`, which is your decision (the old notes would not be in it).`;
+    ? `Creating a new empty datastore for mount \`${found.mount}\` is your decision (the old notes would not be in it); \`tenxbrain init\` is not the way, it rewrites the host brain's config.`
+    : `Creating a new empty brain is \`tenxbrain init --pglite --no-embedding --path ${where}\`, which is your decision (the old notes would not be in it).`;
   const subject = found.mount ? `The datastore of mount \`${found.mount}\`` : 'The brain';
   return opError('brain_missing',
     `${subject} configured in ${state.config_path} is not at ${where} (an unmounted drive or a moved folder?), so doctor did not check it. Nothing was created there.`,

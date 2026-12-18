@@ -4,9 +4,9 @@
  *
  * Pre-fix: the local CLI always emitted a scalar `{sourceId}` scope (required
  * field, auto-filled 'default'), so a source registered with
- * `gbrain sources add --federated` was invisible to an unqualified
- * `gbrain search "X"` — contradicting docs/guides/multi-source-brains.md
- * ("Source participates in unqualified `gbrain search` results").
+ * `tenxbrain sources add --federated` was invisible to an unqualified
+ * `tenxbrain search "X"` — contradicting docs/guides/multi-source-brains.md
+ * ("Source participates in unqualified `tenxbrain search` results").
  *
  * Fix: the CLI context builder computes `ctx.localFederatedSourceIds`
  * (resolved source + every other federated source) whenever the source
@@ -18,7 +18,7 @@
  * `resolve_slugs` (pages ingested into a `federated: true` source were
  * invisible to normal reads while the unscoped resolve_slugs leaked them),
  * and to transports whose caller carries NO explicit source scope (stdio
- * without GBRAIN_SOURCE; legacy HTTP tokens without a `permissions.source_id`
+ * without TENX_SOURCE; legacy HTTP tokens without a `permissions.source_id`
  * grant) — those transports now populate `localFederatedSourceIds` themselves,
  * so the widening gate is field-presence (transport-decided, never
  * param-controlled), not `ctx.remote`.
@@ -137,7 +137,7 @@ describe('federatedSearchScope — trust + explicitness matrix', () => {
 
   test('#3242: remote caller widens when its transport populated the field (no-grant floor)', () => {
     // The field is set only by server-side transports (stdio without
-    // GBRAIN_SOURCE / legacy HTTP token without a source grant) — never from
+    // TENX_SOURCE / legacy HTTP token without a source grant) — never from
     // caller params — so presence of the field IS the trust decision.
     const ctx = ctxOf({ remote: true, localFederatedSourceIds: ['default', 'wiki'] });
     expect(federatedSearchScope(ctx)).toEqual({ sourceIds: ['default', 'wiki'] });

@@ -45,8 +45,8 @@ async function runOwnerOnlyMarksTriggers(ctx: DoctorContext): Promise<Check[]> {
     const closedDetails = lineageSql.length ? { closed_logins: state.closedLogins.map(l => l.login), lineage_sql: lineageSql } : {};
     const denied = grants.length ? ` This brain has held owner-only data, and ${state.deniedLogins.length} database login(s) that read sources cannot read and add owner_only_marks (${state.deniedLogins.map(l => l.login).join(', ')}): they read owner-only lineage closed (every derived row and synthesized concept counts as owner-only) and their permanent deletes are refused (owner_only_marks_unwritable). Fix, as the table owner: ${grants.join(' ')}` : '';
     if (state.unflagged) {
-      checks.push({ name: 'owner_only_marks_triggers', status: 'fail', message: `owner_only_marks holds marks but the held flag (a comment on the table) is unset, as after engine graduation or a data-only restore, so the owner-only guard does not read them and rows derived from a removed owner-only source may read as open to other members. Fix: run gbrain apply-migrations --force-schema as the owner of owner_only_marks; every migration run sets the flag. See ${DOCS}.`,
-        fix: agentFix(['gbrain', 'apply-migrations', '--force-schema'], 'Every migration run sets the held flag when marks exist without it.', 'owner_only_marks_triggers', { requires_exclusive: true, docs: DOCS }),
+      checks.push({ name: 'owner_only_marks_triggers', status: 'fail', message: `owner_only_marks holds marks but the held flag (a comment on the table) is unset, as after engine graduation or a data-only restore, so the owner-only guard does not read them and rows derived from a removed owner-only source may read as open to other members. Fix: run tenxbrain apply-migrations --force-schema as the owner of owner_only_marks; every migration run sets the flag. See ${DOCS}.`,
+        fix: agentFix(['tenxbrain', 'apply-migrations', '--force-schema'], 'Every migration run sets the held flag when marks exist without it.', 'owner_only_marks_triggers', { requires_exclusive: true, docs: DOCS }),
         details: { unflagged: true, closed: state.closed, docs: DOCS } });
       return checks;
     }
@@ -80,13 +80,13 @@ async function runOwnerOnlyMarksTriggers(ctx: DoctorContext): Promise<Check[]> {
     const risk = `${state.missing.length} owner-only delete trigger(s) are missing or disabled (${named}), so removing an owner-only source or deleting one of its rows would leave the rows derived from it unmarked.${closed}${denied}${rowSecurity}${closedReads}`;
     const details = { missing: state.missing.map(m => m.table), owners: state.missing.map(m => m.owner), closed: state.closed, row_security: state.rowSecurity, docs: DOCS };
     if (state.missing.every(m => m.owned)) {
-      checks.push({ name: 'owner_only_marks_triggers', status: 'fail', message: `${risk} Fix: run gbrain apply-migrations --force-schema; every migration run creates the triggers on tables its role owns.`,
-        fix: agentFix(['gbrain', 'apply-migrations', '--force-schema'], 'Every migration run creates the owner-only delete triggers on tables its role owns.', 'owner_only_marks_triggers', { requires_exclusive: true, docs: DOCS }),
+      checks.push({ name: 'owner_only_marks_triggers', status: 'fail', message: `${risk} Fix: run tenxbrain apply-migrations --force-schema; every migration run creates the triggers on tables its role owns.`,
+        fix: agentFix(['tenxbrain', 'apply-migrations', '--force-schema'], 'Every migration run creates the owner-only delete triggers on tables its role owns.', 'owner_only_marks_triggers', { requires_exclusive: true, docs: DOCS }),
         details });
       return checks;
     }
     const sql = state.missing.map(m => `ALTER TABLE public.${m.table} OWNER TO ${state.role};`);
-    checks.push({ name: 'owner_only_marks_triggers', status: 'fail', message: `${risk} CREATE TRIGGER needs the table's owner. Fix: connected as ${[...new Set(state.missing.map(m => m.owner))].join(' or ')}, run gbrain apply-migrations --force-schema, or run ${sql.join(' ')} and then gbrain apply-migrations --force-schema as this role. See ${DOCS}.`,
+    checks.push({ name: 'owner_only_marks_triggers', status: 'fail', message: `${risk} CREATE TRIGGER needs the table's owner. Fix: connected as ${[...new Set(state.missing.map(m => m.owner))].join(' or ')}, run tenxbrain apply-migrations --force-schema, or run ${sql.join(' ')} and then tenxbrain apply-migrations --force-schema as this role. See ${DOCS}.`,
       fix_unavailable_reason: 'no_safe_automatic_fix', details: { ...details, sql } });
   } catch (e) {
     checks.push(checkError('owner_only_marks_triggers', 'check the owner-only delete triggers', e));

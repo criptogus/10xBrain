@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 /**
- * Time the statement a `gbrain repair private-labels` preview (and every `--apply --expect`) runs to find the pages a
+ * Time the statement a `tenxbrain repair private-labels` preview (and every `--apply --expect`) runs to find the pages a
  * window's clears expose (windowDependents), on a synthetic Postgres brain. Opt-in, never run in CI.
  *
  *   bun scripts/bench/private-labels-dependents.ts [--pages 300000] [--other-pages 100000] [--links-per-page 8]
- *     [--lineage] [--window 1000] [--class alias|alias-and-visibility] [--checkout <gbrain checkout>]
+ *     [--lineage] [--window 1000] [--class alias|alias-and-visibility] [--checkout <tenxbrain checkout>]
  *     [--database-url <admin url>] [--keep] [--reuse-db <name>] [--label <name>] [--out <file.json>]
  *
  * Creates a scratch database (default admin URL: the CI compose Postgres on 127.0.0.1:5434) holding a source of --pages
@@ -49,7 +49,7 @@ const OUT = resolve(flag('out', join(REPO, '.context', 'bench', 'private-labels-
 const SOURCE = 'bench';
 const log = (msg: string) => console.error('[private-labels-dependents ' + new Date().toISOString().slice(11, 19) + '] ' + msg);
 
-const db = REUSE || 'gbrain_pldeps_' + randomBytes(4).toString('hex');
+const db = REUSE || 'tenxbrain_pldeps_' + randomBytes(4).toString('hex');
 const admin = postgres(ADMIN_URL, { max: 1, onnotice: () => {} });
 if (!REUSE) await admin.unsafe('CREATE DATABASE ' + db);
 const url = Object.assign(new URL(ADMIN_URL), { pathname: '/' + db }).toString();

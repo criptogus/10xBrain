@@ -1,5 +1,5 @@
 /**
- * Render engine for `gbrain bootstrap render` (library module — the dispatcher
+ * Render engine for `tenxbrain bootstrap render` (library module — the dispatcher
  * in src/commands/bootstrap/ calls `renderWorkspace`).
  *
  * One rendering code path, two consumers [D4]: the normal bootstrap render
@@ -25,7 +25,7 @@
  *    in memory first).
  *  - Render never clobbers: an existing dest without `force` is skipped;
  *    with `force` the old content is backed up to
- *    `<ws>/.gbrain-bootstrap-backups/<ts>/<dest>` before the write.
+ *    `<ws>/.tenxbrain-bootstrap-backups/<ts>/<dest>` before the write.
  *  - Minimal mode [D4/CX2-14]: ignores interview state AND `opts.derived`
  *    entirely; keys with bank defaults render their defaults; the six
  *    required keys (no defaults) stay as literal `{{TOKEN}}` placeholders
@@ -71,7 +71,7 @@ export class UnresolvedTokenError extends BootstrapRenderError {
     super(
       'unresolved_tokens',
       `render refused — unresolved template tokens (nothing was written): ${tokens.join(', ')}. ` +
-        `Answer the missing interview questions (gbrain bootstrap interview --status) and re-run.`
+        `Answer the missing interview questions (tenxbrain bootstrap interview --status) and re-run.`
     );
     this.name = 'UnresolvedTokenError';
     this.tokens = tokens;
@@ -96,7 +96,7 @@ export interface RenderOptions {
    * Ignored in minimal mode (determinism). Missing entries use canonical
    * fallbacks. */
   derived?: Record<string, string>;
-  /** Recorded as agent.json `created_by` (the dispatcher passes the gbrain
+  /** Recorded as agent.json `created_by` (the dispatcher passes the tenxbrain
    * version). */
   createdBy?: string;
   /** Recorded as agent.json `source_id`. When unset, an existing initialized
@@ -319,7 +319,7 @@ export function renderWorkspace(workspaceDir: string, opts: RenderOptions = {}):
   let backupStamp: string | null = null;
   const claimBackupStamp = (): string => {
     if (backupStamp) return backupStamp;
-    const root = join(workspaceDir, '.gbrain-bootstrap-backups');
+    const root = join(workspaceDir, '.tenxbrain-bootstrap-backups');
     mkdirSync(root, { recursive: true });
     const base = new Date().toISOString().replace(/[:.]/g, '-');
     for (let n = 0; ; n++) {
@@ -348,10 +348,10 @@ export function renderWorkspace(workspaceDir: string, opts: RenderOptions = {}):
         continue;
       }
       const stamp = claimBackupStamp();
-      const backupAbs = join(workspaceDir, '.gbrain-bootstrap-backups', stamp, dest);
+      const backupAbs = join(workspaceDir, '.tenxbrain-bootstrap-backups', stamp, dest);
       mkdirSync(dirname(backupAbs), { recursive: true });
       writeFileSync(backupAbs, readFileSync(abs), { flag: 'wx' });
-      result.backups.push(join('.gbrain-bootstrap-backups', stamp, dest));
+      result.backups.push(join('.tenxbrain-bootstrap-backups', stamp, dest));
     }
     mkdirSync(dirname(abs), { recursive: true });
     const tmp = `${abs}.tmp-${process.pid}`;
@@ -387,7 +387,7 @@ export function renderWorkspace(workspaceDir: string, opts: RenderOptions = {}):
         format_version: FORMAT_VERSION,
         initialized: true,
         agent_name: agentName,
-        created_by: opts.createdBy ?? 'gbrain',
+        created_by: opts.createdBy ?? 'tenxbrain',
         created_at: priorCreatedAt ?? new Date().toISOString(),
         source_id: opts.sourceId ?? priorSourceId ?? 'workspace',
       };

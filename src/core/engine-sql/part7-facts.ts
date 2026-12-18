@@ -23,7 +23,7 @@ export async function maxConversationRowNum(exec: SqlExecutor, sourceId: string,
 export async function narrowConversationExpiredCopies(exec: SqlExecutor, sourceId: string, slug: string, facts: readonly string[]): Promise<void> {
   await exec.executeRaw(`UPDATE facts SET visibility='private' WHERE source_id=$1 AND source_markdown_slug=$2
     AND source LIKE 'cli:extract-conversation-facts%' AND visibility <> 'private'
-    AND gbrain_fact_fingerprint(fact) IN (SELECT gbrain_fact_fingerprint(n) FROM unnest($3::text[]) AS n)`, [sourceId, slug, [...facts]]);
+    AND tenxbrain_fact_fingerprint(fact) IN (SELECT tenxbrain_fact_fingerprint(n) FROM unnest($3::text[]) AS n)`, [sourceId, slug, [...facts]]);
 }
 export async function clearConversationPageFacts(exec: SqlExecutor, sourceId: string, slug: string, windows?: ClearConversationWindows): Promise<number> {
   if (windows) {

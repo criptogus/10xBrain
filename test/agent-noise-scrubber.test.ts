@@ -290,24 +290,24 @@ describe('Layer 4 — multi-signal agent meta-talk & post-extract isJunkFact', (
   test('requires >= 2 orthogonal pattern groups; catches session tool-registry self-talk and preserves real tool notes', () => {
     // >= 2 groups -> caught
     expect(isAgentMetaTalk(
-      'In this session, the gbrain_query tool is not exposed in my live callable tool registry.',
+      'In this session, the tenxbrain_query tool is not exposed in my live callable tool registry.',
     )).toBe(true);
     expect(isAgentMetaTalk(
-      'The gbrain-context plugin does not expose memory_search tool in this session.',
+      'The tenxbrain-context plugin does not expose memory_search tool in this session.',
     )).toBe(true);
     expect(isAgentMetaTalk(
       'The tools I currently have access to do not include workspace memory files or memory wiki capabilities.',
     )).toBe(true);
 
     // 0 or 1 group -> preserved (zero false positives on real user preferences / bug reports!)
-    expect(isAgentMetaTalk('User prefers the gbrain_query tool over raw grep.')).toBe(false);
+    expect(isAgentMetaTalk('User prefers the tenxbrain_query tool over raw grep.')).toBe(false);
     expect(isAgentMetaTalk('Bug: openclaw-skill plugin does not expose refresh on Windows.')).toBe(false);
     expect(isAgentMetaTalk('Alice decided to disable workspace memory files for staging.')).toBe(false);
     expect(isAgentMetaTalk('In this session I will fix the openclaw-skill plugin bug.')).toBe(false);
   });
 
   test('Layer 4 pre-extract drops pure assistant meta-talk but retains mixed turns and user turns', () => {
-    const pureMeta = 'In this session, I do not currently see gbrain_query tools exposed in my live callable tool registry.';
+    const pureMeta = 'In this session, I do not currently see tenxbrain_query tools exposed in my live callable tool registry.';
     expect(classifyNoiseTurn(pureMeta, { trustedAssistant: true })).toMatchObject({
       noise: true,
       reason: 'assistant_meta_talk',
@@ -322,9 +322,9 @@ describe('Layer 4 — multi-signal agent meta-talk & post-extract isJunkFact', (
 
   test('isJunkFact integrates Layer 4 under facts.extraction_junk_filter while keeping JUNK_FACT_PATTERNS.length <= 6 and commitment exemption', () => {
     expect(JUNK_FACT_PATTERNS.length).toBeLessThanOrEqual(6);
-    expect(isJunkFact('In this session, gbrain_query tool is not exposed in my live callable tool registry.', 'fact')).toBe(true);
-    expect(isJunkFact('In this session, gbrain_query tool is not exposed in my live callable tool registry.', 'commitment')).toBe(false);
-    expect(isJunkFact('User prefers gbrain_query over raw grep.', 'preference')).toBe(false);
+    expect(isJunkFact('In this session, tenxbrain_query tool is not exposed in my live callable tool registry.', 'fact')).toBe(true);
+    expect(isJunkFact('In this session, tenxbrain_query tool is not exposed in my live callable tool registry.', 'commitment')).toBe(false);
+    expect(isJunkFact('User prefers tenxbrain_query over raw grep.', 'preference')).toBe(false);
   });
 });
 
@@ -382,7 +382,7 @@ describe('Corpus windows .progress coordinate preservation', () => {
     expect(delivered).toContain('I moved to Lisbon in March.');
 
     // End-to-end runCorpusWindows: empty projected window advances .progress with 0 LLM calls & 0 attempted!
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-noise-corpus-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-noise-corpus-'));
     dirs.push(dir);
     const full = join(dir, 'sess-1.txt');
     writeFileSync(full, raw);
@@ -480,7 +480,7 @@ describe('Config parsers & KNOWN_CONFIG_KEYS registration', () => {
     expect(parseExtractCronJobs('bad job name')).toBeNull();
   });
 
-  test('file-plane resolver defaults on/none, respects mirrored file value, and honors GBRAIN_AGENT_NOISE_SCRUBBER=off', () => {
+  test('file-plane resolver defaults on/none, respects mirrored file value, and honors TENX_AGENT_NOISE_SCRUBBER=off', () => {
     expect(resolveNoiseScrubberConfigFromFile(null, {})).toMatchObject({ mode: 'on', extractCronJobs: { kind: 'none' } });
     expect(resolveNoiseScrubberConfigFromFile({ engine: 'pglite', facts: { agent_noise_scrubber: 'off', extract_cron_jobs: 'daily-digest' } }, {}))
       .toMatchObject({ mode: 'off', extractCronJobs: { kind: 'allowlist', jobs: ['daily-digest'] } });
@@ -518,7 +518,7 @@ describe('Config parsers & KNOWN_CONFIG_KEYS registration', () => {
     expect(strippedGroup).toContain('I moved to Tokyo.');
 
     // Specialist #2 + Astra #11 + Astra #12 + Opus Adv #6: third-person ops facts & short concrete decisions survive
-    expect(isJunkFact('The gbrain_query tool is not available on the staging server since the 1.2 deploy.')).toBe(false);
+    expect(isJunkFact('The tenxbrain_query tool is not available on the staging server since the 1.2 deploy.')).toBe(false);
     expect(isJunkFact('MCP tools are available on the audit cluster.')).toBe(false);
     expect(classifyNoiseTurn('The MCP tools are unavailable in this session. Ship May 5.', { trustedAssistant: true }).noise).toBe(false);
     expect(classifyNoiseTurn('The MCP tools are not available in this session. I wired the rent to Alice yesterday.', { trustedAssistant: true }).noise).toBe(false);
@@ -616,17 +616,17 @@ describe('Config parsers & KNOWN_CONFIG_KEYS registration', () => {
     ).toBe(false);
     expect(
       classifyNoiseTurn(
-        'I do not see gbrain_query in this session, so we decided to ship the v2 rollout on Tuesday.',
+        'I do not see tenxbrain_query in this session, so we decided to ship the v2 rollout on Tuesday.',
         { trustedAssistant: true },
       ).noise,
     ).toBe(false);
     expect(
       classifyNoiseTurn(
-        'I do not see gbrain_query in this session. We agreed Alex owns pricing.',
+        'I do not see tenxbrain_query in this session. We agreed Alex owns pricing.',
         { trustedAssistant: true },
       ).noise,
     ).toBe(false);
-    expect(isJunkFact('In this session, the gbrain_query tool is not exposed in my live callable tool registry.', 'fact', { metaTalk: false })).toBe(false);
+    expect(isJunkFact('In this session, the tenxbrain_query tool is not exposed in my live callable tool registry.', 'fact', { metaTalk: false })).toBe(false);
     // Astra #4: post-extract isJunkFact preserves mixed meta + substantive decision facts
     expect(isJunkFact('My MCP tools are not exposed in this session; the board review moved to Tuesday.', 'fact')).toBe(false);
     // Astra #2: 24-char truncated legacy slug without cron_job frontmatter resolves to unidentified (jobName: null)
@@ -708,7 +708,7 @@ describe('Config parsers & KNOWN_CONFIG_KEYS registration', () => {
     expect(shouldReopenNoiseOutcome('noise_skipped_windows=2;nsv=999', 'on')).toBe(true);
 
     // Astra #11: runCorpusWindows surfaces shadowWouldSkip & shadowStrippedBytes under shadow mode
-    const shadowDir = mkdtempSync(join(tmpdir(), 'gbrain-corpus-shadow-'));
+    const shadowDir = mkdtempSync(join(tmpdir(), 'tenxbrain-corpus-shadow-'));
     try {
       const shadowFile = join(shadowDir, 'session-shadow.txt');
       writeFileSync(shadowFile, toCorpusText([{ role: 'user', text: 'HEARTBEAT_OK' }]), 'utf8');

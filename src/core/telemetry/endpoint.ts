@@ -1,23 +1,23 @@
 /**
  * Where opt-in telemetry goes (docs/guides/telemetry.md).
  *
- * The default address is gbrain's shared Supabase project (`frugpmstpnojnhfyimgv`,
- * `supabase/gbrain-telemetry/`), using its public publishable key. For gbrain,
+ * The default address is tenxbrain's shared Supabase project (`frugpmstpnojnhfyimgv`,
+ * `supabase/tenxbrain-telemetry/`), using its public publishable key. For tenxbrain,
  * that key can reach only the two validated telemetry edge functions
- * (`gbrain-telemetry-ingest` and `gbrain-telemetry-pulse`) and has zero
- * privileges on gbrain's telemetry tables, view, or RPCs. Usage telemetry stays
+ * (`tenxbrain-telemetry-ingest` and `tenxbrain-telemetry-pulse`) and has zero
+ * privileges on tenxbrain's telemetry tables, view, or RPCs. Usage telemetry stays
  * off until the user explicitly chooses `anonymous` or `community`.
  *
  * Overrides and test isolation:
- *   - `GBRAIN_TELEMETRY_URL` (with optional `GBRAIN_TELEMETRY_KEY`): points the
+ *   - `TENX_TELEMETRY_URL` (with optional `TENX_TELEMETRY_KEY`): points the
  *     client at an alternate base URL (used by tests and deploy verification).
- *     An explicit empty value (`GBRAIN_TELEMETRY_URL=""`) disables the endpoint
+ *     An explicit empty value (`TENX_TELEMETRY_URL=""`) disables the endpoint
  *     without falling back to the default.
- *   - `GBRAIN_TEST_BLOCK_LIVE_TELEMETRY=1` (set by `test/helpers/telemetry-block-preload.ts`)
+ *   - `TENX_TEST_BLOCK_LIVE_TELEMETRY=1` (set by `test/helpers/telemetry-block-preload.ts`)
  *     or `NODE_ENV=test` blocks the live production telemetry origin during test
  *     runs (both implicit default and explicit overrides targeting it) so tests
  *     never reach production unless they run outside test mode; local stand-ins
- *     on other origins still work via `GBRAIN_TELEMETRY_URL`.
+ *     on other origins still work via `TENX_TELEMETRY_URL`.
  */
 export interface TelemetryEndpoint { url: string; key: string; isDefault: boolean }
 
@@ -53,14 +53,14 @@ export function canonicalEndpointKey(url: string): string | null {
 
 export function telemetryEndpoint(): TelemetryEndpoint | null {
   const env = process.env;
-  const blockLive = env.GBRAIN_TEST_BLOCK_LIVE_TELEMETRY === '1' || env.NODE_ENV === 'test';
-  if ('GBRAIN_TELEMETRY_URL' in env && env.GBRAIN_TELEMETRY_URL !== undefined) {
-    const override = env.GBRAIN_TELEMETRY_URL.trim();
+  const blockLive = env.TENX_TEST_BLOCK_LIVE_TELEMETRY === '1' || env.NODE_ENV === 'test';
+  if ('TENX_TELEMETRY_URL' in env && env.TENX_TELEMETRY_URL !== undefined) {
+    const override = env.TENX_TELEMETRY_URL.trim();
     if (!override) return null;
     if (!canonicalEndpointKey(override)) return null;
     const normalized = override.replace(/\/+$/, '');
     if (blockLive && isDefaultTelemetryHost(normalized)) return null;
-    return { url: normalized, key: env.GBRAIN_TELEMETRY_KEY ?? '', isDefault: false };
+    return { url: normalized, key: env.TENX_TELEMETRY_KEY ?? '', isDefault: false };
   }
   if (blockLive) return null;
   return { url: DEFAULT_TELEMETRY_URL, key: DEFAULT_TELEMETRY_KEY, isDefault: true };

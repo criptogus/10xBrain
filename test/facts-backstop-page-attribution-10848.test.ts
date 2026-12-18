@@ -96,7 +96,7 @@ describe('page-write facts backstop attribution (#10848)', () => {
   });
 
   test('page write fence path omits user attribution in both DB and markdown fence', async () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-backstop-fence-10848-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-backstop-fence-10848-'));
     try {
       mkdirSync(join(repo, 'companies'), { recursive: true });
       const pagePath = join(repo, 'companies', 'acme-example.md');
@@ -197,9 +197,9 @@ describe('page-write facts backstop attribution (#10848)', () => {
   });
 
   test('managed-brain page write publishes attributed_to: null rather than user', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-backstop-10848-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-backstop-10848-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await engine.putPage('notes/managed-report-example', {
           type: 'note',
           title: 'Managed Report Example',

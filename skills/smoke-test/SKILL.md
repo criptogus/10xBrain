@@ -1,11 +1,11 @@
 ---
 name: smoke-test
 description: |
-  Health smoke tests + auto-fix for gbrain installs (and OpenClaw services
+  Health smoke tests + auto-fix for 10xbrain installs (and OpenClaw services
   when present). Run after machine/container restarts or whenever something
   seems broken. Tests critical services, auto-fixes bounded local issues,
   and reports worker topology without starting daemons. Extensible via
-  user-defined test scripts in ~/.gbrain/smoke-tests.d/*.sh.
+  user-defined test scripts in ~/.tenxbrain/smoke-tests.d/*.sh.
 triggers:
   - "smoke test"
   - "run smoke tests"
@@ -21,18 +21,18 @@ mutating: true
 
 # Smoke Test Skillpack
 
-> Run `gbrain smoke-test` after any machine or container restart, or whenever
+> Run `10xbrain smoke-test` after any machine or container restart, or whenever
 > something seems broken.
 
 ## Contract
 
 This skill guarantees:
-- 8 core tests verify gbrain health after restart (plus OpenClaw services when
+- 8 core tests verify 10xbrain health after restart (plus OpenClaw services when
   present; skipped otherwise)
 - Bounded local failures are auto-fixed before reporting; worker repair is
   explicit because process topology and shell-job policy are operator choices
-- User-extensible via `~/.gbrain/smoke-tests.d/*.sh` drop-in scripts
-- Results logged to `/tmp/gbrain-smoke-test.log`
+- User-extensible via `~/.tenxbrain/smoke-tests.d/*.sh` drop-in scripts
+- Results logged to `/tmp/10xbrain-smoke-test.log`
 - Exit code = number of unfixed failures (0 = all pass)
 
 ## Built-in Tests
@@ -40,9 +40,9 @@ This skill guarantees:
 | # | Test | Auto-Fix |
 |---|------|----------|
 | 1 | Bun runtime | Install from bun.sh |
-| 2 | GBrain CLI loads | Reinstall deps |
-| 3 | GBrain database (engine identity via `gbrain engine status --json`, then `doctor --json`'s `connection` check) | `gbrain db-repair --yes`, re-test |
-| 4 | GBrain worker process | — (native supervisor status + duplicate detection) |
+| 2 | 10xBrain CLI loads | Reinstall deps |
+| 3 | 10xBrain database (engine identity via `10xbrain engine status --json`, then `doctor --json`'s `connection` check) | `10xbrain db-repair --yes`, re-test |
+| 4 | 10xBrain worker process | — (native supervisor status + duplicate detection) |
 | 5 | OpenClaw Codex plugin (Zod CJS); skips if OpenClaw absent | `npm install zod@4 --force` |
 | 6 | OpenClaw gateway; skips if OpenClaw absent | — (may not be started yet) |
 | 7 | Embedding API key | — (check .env) |
@@ -52,7 +52,7 @@ This skill guarantees:
 
 ### CLI
 ```bash
-gbrain smoke-test
+10xbrain smoke-test
 ```
 
 This is the invocation for all installs; it resolves the test script from the
@@ -60,29 +60,29 @@ installed package.
 
 ### From any startup script or login hook
 ```bash
-gbrain smoke-test >> /tmp/bootstrap.log 2>&1
+10xbrain smoke-test >> /tmp/bootstrap.log 2>&1
 ```
 
 ### From OpenClaw bootstrap (OpenClaw deployments only)
 Add to your `ensure-services.sh` or equivalent:
 ```bash
-bash /path/to/gbrain/scripts/smoke-test.sh >> /tmp/bootstrap.log 2>&1
+bash /path/to/10xbrain/scripts/smoke-test.sh >> /tmp/bootstrap.log 2>&1
 ```
 
 ### From an agent
 ```
-exec: gbrain smoke-test
+exec: 10xbrain smoke-test
 ```
 
-Contributor note: inside a gbrain repo checkout you can also run the script
+Contributor note: inside a 10xbrain repo checkout you can also run the script
 directly with `bash scripts/smoke-test.sh`.
 
 ## Adding Custom Tests
 
-Create executable scripts in `~/.gbrain/smoke-tests.d/`:
+Create executable scripts in `~/.tenxbrain/smoke-tests.d/`:
 
 ```bash
-# ~/.gbrain/smoke-tests.d/check-redis.sh
+# ~/.tenxbrain/smoke-tests.d/check-redis.sh
 #!/bin/bash
 redis-cli ping | grep -q PONG
 ```
@@ -93,11 +93,11 @@ Rules:
 - Keep tests fast (< 10s each)
 - Tests run in alphabetical order
 
-## Adding Built-in Tests (gbrain contributors)
+## Adding Built-in Tests (10xbrain contributors)
 
-This section is for contributors working in the gbrain source repo. Plugin
+This section is for contributors working in the 10xbrain source repo. Plugin
 installs ship the script read-only and upgrades overwrite it; if you just want
-extra checks, use the `~/.gbrain/smoke-tests.d/` drop-in scripts above.
+extra checks, use the `~/.tenxbrain/smoke-tests.d/` drop-in scripts above.
 
 Edit `scripts/smoke-test.sh`. Follow this pattern:
 
@@ -129,13 +129,13 @@ fi
 
 | Var | Default | Description |
 |-----|---------|-------------|
-| `GBRAIN_SMOKE_LOG` | `/tmp/gbrain-smoke-test.log` | Log file path |
-| `GBRAIN_DIR_OVERRIDE` | (auto-detect) | Force gbrain install path |
-| `GBRAIN_BUN_PATH` | (auto-detect) | Force Bun binary path |
-| `GBRAIN_DATABASE_URL` | (from .env) | Database connection URL |
-| `GBRAIN_SMOKE_WORKER_PID_FILE` | `/tmp/gbrain-worker.pid` | Legacy bare-worker PID path |
+| `TENX_SMOKE_LOG` | `/tmp/10xbrain-smoke-test.log` | Log file path |
+| `TENX_DIR_OVERRIDE` | (auto-detect) | Force 10xbrain install path |
+| `TENX_BUN_PATH` | (auto-detect) | Force Bun binary path |
+| `TENX_DATABASE_URL` | (from .env) | Database connection URL |
+| `TENX_SMOKE_WORKER_PID_FILE` | `/tmp/10xbrain-worker.pid` | Legacy bare-worker PID path |
 | `OPENCLAW_GATEWAY_PORT` | `18789` | Gateway port to test |
-| `GBRAIN_BRAIN_PATH` | (deployment-specific) | Brain repo path. Container deployments default to `/data/brain`; set it to your brain repo path otherwise. Test 8 skips (not fails) when unset. |
+| `TENX_BRAIN_PATH` | (deployment-specific) | Brain repo path. Container deployments default to `/data/brain`; set it to your brain repo path otherwise. Test 8 skips (not fails) when unset. |
 
 ## Known Issues & Their Auto-Fixes
 
@@ -148,17 +148,17 @@ not the OpenAI Codex CLI.)
 - **Persistence:** Does NOT survive container restart (gateway reinstalls deps)
 - This is why smoke tests must run on every restart
 
-### GBrain Worker Auth Failure
+### 10xBrain Worker Auth Failure
 - **Symptom:** Worker can't connect to DB
-- **Cause:** `GBRAIN_DATABASE_URL` not propagated to worker subprocess
-- **Auto-fix:** Script explicitly passes both `DATABASE_URL` and `GBRAIN_DATABASE_URL`
+- **Cause:** `TENX_DATABASE_URL` not propagated to worker subprocess
+- **Auto-fix:** Script explicitly passes both `DATABASE_URL` and `TENX_DATABASE_URL`
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
 
 - Exit code = number of unfixed failures: report each by name and the attempted fix; never report all-green when a test was skipped.
-- The database test fails with a `GBRAIN_DB_ACCESS` marker: run `gbrain db-repair` and re-test; the rewrite tier needs the user's agreement.
+- The database test fails with a `TENX_DB_ACCESS` marker: run `10xbrain db-repair` and re-test; the rewrite tier needs the user's agreement.
 - The embedding API key check fails: there is no auto-fix. Tell the user which key is missing and that search runs keyword-only until it is set.
 
 ## Anti-Patterns
@@ -174,14 +174,14 @@ Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) 
   no brain repo configured) are skips, not failures. Exit code = count of
   real failures, not skipped checks.
 - ❌ Hardcoding paths in a user drop-in. Read env vars
-  (`GBRAIN_DATABASE_URL`, `HOME`, etc.) so the script travels across
+  (`TENX_DATABASE_URL`, `HOME`, etc.) so the script travels across
   container rebuilds.
 
 ## Output Format
 
 The script writes a one-line status per check to stdout (✅/❌/🔧/⏭️) plus a
 final summary line: `Results: N/M passed, F auto-fixed, S skipped`. A
-structured timestamped log appends to `$GBRAIN_SMOKE_LOG`
-(default `/tmp/gbrain-smoke-test.log`) for post-run forensics. Exit code
+structured timestamped log appends to `$TENX_SMOKE_LOG`
+(default `/tmp/10xbrain-smoke-test.log`) for post-run forensics. Exit code
 equals the count of unfixed failures (0 = all pass, positive integer =
 count of remaining failures).

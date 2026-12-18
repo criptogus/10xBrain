@@ -17,13 +17,13 @@ let env: NodeJS.ProcessEnv;
 
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'skill-targets-'));
-  env = { HOME: home, GBRAIN_HOME: home };
+  env = { HOME: home, TENX_HOME: home };
 });
 
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
 test('disabling local follow without a host catalog still works offline', async () => {
-  const state = join(home, '.gbrain');
+  const state = join(home, '.tenxbrain');
   writeSkillFollowConfig(state, { enabled: true, source: 'my-tools' });
   expect(await disablePersonalSource({ config: null, env })).toEqual({
     enabled: false, source_id: 'my-tools', host_policy_revoked: false,
@@ -32,7 +32,7 @@ test('disabling local follow without a host catalog still works offline', async 
 });
 
 test('personal revoke leaves the team catalog and local follow setting alone, but accepts the configured personal catalog', async () => {
-  const state = join(home, '.gbrain');
+  const state = join(home, '.tenxbrain');
   writeSkillFollowConfig(state, { enabled: true, source: 'my-tools' });
   const engine = {
     async executeRaw(sql: string, [id]: string[]) {
@@ -117,7 +117,7 @@ test('PGLite: personal revoke refuses an active team catalog without modifying i
       ownerOnly: false,
       env,
     });
-    const state = join(home, '.gbrain');
+    const state = join(home, '.tenxbrain');
     expect(readSkillFollowConfig(state).enabled).toBe(true);
 
     await expect(

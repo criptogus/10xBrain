@@ -45,7 +45,7 @@ let tmp: string;
 let auditPath: string;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-expand-budget-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-expand-budget-'));
   auditPath = join(tmp, 'budget.jsonl');
   _resetBudgetTrackerWarningsForTest();
 });

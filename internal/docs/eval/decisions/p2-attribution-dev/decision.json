@@ -6,13 +6,13 @@
   "verdict_type": "quality",
   "stage": "dev",
   "candidate": {
-    "gbrain": "/workspace/gbrain@5d5375d438da490ad4d865fa93e3218a57e6bbdd",
+    "tenxbrain": "/workspace/tenxbrain@5d5375d438da490ad4d865fa93e3218a57e6bbdd",
     "config": {
       "facts.attribution": "true"
     }
   },
   "baseline": {
-    "gbrain": "/workspace/gbrain@5d5375d438da490ad4d865fa93e3218a57e6bbdd",
+    "tenxbrain": "/workspace/tenxbrain@5d5375d438da490ad4d865fa93e3218a57e6bbdd",
     "config": {}
   },
   "sources": [

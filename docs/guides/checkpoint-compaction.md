@@ -1,7 +1,7 @@
 # Checkpoint compaction + compiled views
 
 Compaction is the worst moment in a long-lived agent's life: the harness
-summarizes the window and the un-extracted detail dies with it. gbrain
+summarizes the window and the un-extracted detail dies with it. 10xbrain
 makes the brain the durable side of that boundary, in two halves:
 
 1. **Checkpoint compaction** — at the compaction boundary the raw
@@ -9,7 +9,7 @@ makes the brain the durable side of that boundary, in two halves:
    content-addressed), facts are harvested from it *promptly and
    asynchronously* inside serve, and the post-compaction context carries
    `brain://slug` links the agent re-pulls on demand.
-2. **Compiled views** — `gbrain compile-context` regenerates warm-file
+2. **Compiled views** — `10xbrain compile-context` regenerates warm-file
    fragments (CLAUDE.md @import fragment, AGENTS.md managed block, OpenClaw
    workspace file) from brain pages: deterministic, token-budgeted,
    sensitivity-scanned, byte-stable under an unchanged brain.
@@ -19,7 +19,7 @@ makes the brain the durable side of that boundary, in two halves:
 The boundary guarantee is **bytes durable at the boundary; facts moments
 after; links at the next boundary**:
 
-- `gbrain hook compact` (PreCompact, bootstrap-installed) writes the
+- `10xbrain hook compact` (PreCompact, bootstrap-installed) writes the
   since-last-boundary window to `<corpus>/<session>.seg-<hash24>.txt` INSIDE
   its 3s deadline — before any IPC. The window is read from the newest 2 MiB
   of the transcript, and a too-tight deadline degrades to a typed skip
@@ -55,7 +55,7 @@ happy path exactly-once and every failure path at-least-once (never loss):
 |---|---|---|
 | Checkpoint harvest | PreCompact IPC flush (serve FIFO, cap 8, 60s abort) | the boundary segment |
 | Session-end corpus + sweep pass 3 | SessionEnd hook + serve sweep | the post-last-boundary REMAINDER when segment coverage holds; the FULL transcript otherwise |
-| `gbrain transcripts ingest --facts` | manual | whatever the operator points it at (operator's explicit choice) |
+| `10xbrain transcripts ingest --facts` | manual | whatever the operator points it at (operator's explicit choice) |
 
 The checkpoint harvest and the session-end lane run while
 `memory.auto_writeback` is unset (installing the harness hooks opted into
@@ -64,7 +64,7 @@ retired, never extracted, and a capture made under `off` stays retired after
 writeback is turned back on. Read errors, plane drift and invalid values hold
 them untouched. The full truth table is in
 [ambient writeback](ambient-writeback.md#capture-lanes-and-the-off-switch).
-`gbrain transcripts ingest --facts` is an explicit choice and is never gated.
+`10xbrain transcripts ingest --facts` is an explicit choice and is never gated.
 
 Coverage is decided by **exact-set hashes**, not counts: session-end
 recomputes every boundary window's redacted hash from its own full parse and
@@ -74,14 +74,14 @@ to the full-transcript write (bounded by the 10 MiB transcript parse budget —
 beyond it only the newest tail is read); fact-level dedup absorbs the
 overlap. A session where the harness never fires SessionEnd (e.g. `/exit`)
 keeps its banked segments; the post-last-boundary remainder waits for the
-next boundary or a manual `gbrain transcripts ingest`. Degraded
+next boundary or a manual `10xbrain transcripts ingest`. Degraded
 configs with a chat key but no embedding provider may insert duplicate fence
 rows on that fallback (the 0.95 dedup arm needs embeddings) — segmentation
 makes this the exception path.
 
 ## Harness wirings
 
-- **Claude Code** — zero setup beyond `gbrain bootstrap` (the PreCompact +
+- **Claude Code** — zero setup beyond `10xbrain bootstrap` (the PreCompact +
   SessionStart hooks are already installed; existing installs pick the
   checkpoint behavior up on upgrade with no re-install). Prompt link
   delivery needs PGLite + a live serve (the IPC flush lane); on a Postgres
@@ -92,13 +92,13 @@ makes this the exception path.
   Postgres) and `assemble()` injects the checkpoint block from the banked
   manifest. No hooks, no recipe.
 - **Codex / opencode** — not wired. The pull protocol
-  (`gbrain context-pack` after compaction, per `docs/guides/ambient-recall.md`)
-  is the supported path; codex has a native SessionEnd capture lane (trust-gated hooks.json entry, `gbrain bootstrap hooks --harness codex`) — per-turn/compaction context on codex stays the pull protocol.
+  (`10xbrain context-pack` after compaction, per `docs/guides/ambient-recall.md`)
+  is the supported path; codex has a native SessionEnd capture lane (trust-gated hooks.json entry, `10xbrain bootstrap hooks --harness codex`) — per-turn/compaction context on codex stays the pull protocol.
 
 ## Operational runbook — reason vocabulary
 
 Hook + harvest telemetry rides the hooks heartbeat JSONL
-(`<gbrain home>/integrations/hooks/heartbeat.jsonl`; read it with
+(`<10xbrain home>/integrations/hooks/heartbeat.jsonl`; read it with
 `readHeartbeatTail` — doctor's hooks check reports only the aggregate
 hard-error rate and deliberately ignores typed degrades). Counts and codes
 only — never content.
@@ -138,10 +138,10 @@ trusted-local lane (CLI, hooks, IPC) sees the full fence.
 ## Compiled views
 
 ```bash
-gbrain compile-context --target claude-code --budget 3000   # .claude/gbrain-context.md
-gbrain compile-context --target codex                        # AGENTS.md managed block (also serves opencode)
-gbrain compile-context --target openclaw                     # .gbrain/compiled-context.md
-gbrain compile-context --target claude-code --check          # exit 1 when the committed file is stale
+10xbrain compile-context --target claude-code --budget 3000   # .claude/10xbrain-context.md
+10xbrain compile-context --target codex                        # AGENTS.md managed block (also serves opencode)
+10xbrain compile-context --target openclaw                     # .tenxbrain/compiled-context.md
+10xbrain compile-context --target claude-code --check          # exit 1 when the committed file is stale
 ```
 
 Selection is three deterministic arms over ONE source (the command compiles
@@ -160,23 +160,23 @@ budget caps the WHOLE file, header included (a budget below the fixed header
 floor emits just the header plus an honest no-fit comment). Content that
 trips the sensitivity scan (secrets, PII shapes, operator blocklist/pattern
 file) drops that page's entry, and entries past the budget are dropped by
-the packer — both always reported, never silent — and `.gbrain-scan-allow`
+the packer — both always reported, never silent — and `.tenxbrain-scan-allow`
 fingerprints un-drop reviewed false positives uniformly across every
 detector family. Engine read errors abort the run without writing. The
 openclaw target writes the file only — nothing auto-loads
-`.gbrain/compiled-context.md` yet; reference it from a workspace file your
+`.tenxbrain/compiled-context.md` yet; reference it from a workspace file your
 engine already loads.
 
 ### Withdrawal and purge tracking
 
-Every file written by `gbrain compile-context` (core or non-core) is recorded
-in an owner-local `0600` ledger at `~/.gbrain/compiled-core.json` (schema v2)
+Every file written by `10xbrain compile-context` (core or non-core) is recorded
+in an owner-local `0600` ledger at `~/.tenxbrain/compiled-core.json` (schema v2)
 with the brain identifier (`brain_ref`), a canonical withdrawal/purge digest
 (`withdrawal_fp`), the rendered page list (`rendered_refs`), and the exact
 refresh arguments (`refresh_argv`). Compiled file headers stay byte-identical
 for `--check`, and `--stdout` / `--check` never mutate the ledger or git
 exclude files.
 
-- **Immediate local warnings:** after a local `gbrain forget` or `gbrain forget --purge` commits a world withdrawal or purge, the CLI prints a capped warning on stderr naming up to 3 affected summary files and their exact refresh command (JSON output carries `stale_compiled_views`). Files are never overwritten automatically, and remote MCP callers never see local paths or counts.
-- **Check mode reason:** `gbrain compile-context --check --json` adds `stale_reason: "withdrawal"` when a withdrawal or purge touched rendered pages, or `"content"` for ordinary edits.
-- **Doctor verification:** `gbrain doctor` runs a two-stage check with zero DB queries when the ledger is empty. Confirmed exposure of a withdrawn or purged world claim still on disk fails P0 check `compiled_context_withdrawal_stale` (without echoing the claim text, with a read-only `--check` fix). Legacy pre-upgrade records, unconfirmed drift, corrupt ledgers, symlinks, oversized files, damaged markers, and unsupported engines warn on hygiene check `compiled_context_withdrawal_hygiene`.
+- **Immediate local warnings:** after a local `10xbrain forget` or `10xbrain forget --purge` commits a world withdrawal or purge, the CLI prints a capped warning on stderr naming up to 3 affected summary files and their exact refresh command (JSON output carries `stale_compiled_views`). Files are never overwritten automatically, and remote MCP callers never see local paths or counts.
+- **Check mode reason:** `10xbrain compile-context --check --json` adds `stale_reason: "withdrawal"` when a withdrawal or purge touched rendered pages, or `"content"` for ordinary edits.
+- **Doctor verification:** `10xbrain doctor` runs a two-stage check with zero DB queries when the ledger is empty. Confirmed exposure of a withdrawn or purged world claim still on disk fails P0 check `compiled_context_withdrawal_stale` (without echoing the claim text, with a read-only `--check` fix). Legacy pre-upgrade records, unconfirmed drift, corrupt ledgers, symlinks, oversized files, damaged markers, and unsupported engines warn on hygiene check `compiled_context_withdrawal_hygiene`.

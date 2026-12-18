@@ -18,7 +18,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { gbrainPath } from '../src/core/config.ts';
+import { tenxbrainPath } from '../src/core/config.ts';
 import {
   assessDestructiveImpact,
   checkDestructiveConfirmation,
@@ -41,12 +41,12 @@ import {
 // every later engine in the shard (check:test-env-opt-ins pins this shape).
 let savedSnapshot: string | undefined;
 beforeAll(() => {
-  savedSnapshot = process.env.GBRAIN_PGLITE_SNAPSHOT;
-  delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+  savedSnapshot = process.env.TENX_PGLITE_SNAPSHOT;
+  delete process.env.TENX_PGLITE_SNAPSHOT;
 });
 afterAll(() => {
-  if (savedSnapshot === undefined) delete process.env.GBRAIN_PGLITE_SNAPSHOT;
-  else process.env.GBRAIN_PGLITE_SNAPSHOT = savedSnapshot;
+  if (savedSnapshot === undefined) delete process.env.TENX_PGLITE_SNAPSHOT;
+  else process.env.TENX_PGLITE_SNAPSHOT = savedSnapshot;
 });
 
 async function setupBrain(): Promise<PGLiteEngine> {
@@ -405,7 +405,7 @@ describe('soft-delete + restore lifecycle (column-based v0.26.5)', () => {
     expect(remainingPages[0].n).toBe(0);
   });
 
-  test('gbrain#5452 — epoch or missing archive timestamps are never purge-eligible and are reported', async () => {
+  test('tenxbrain#5452 — epoch or missing archive timestamps are never purge-eligible and are reported', async () => {
     const epochId = 'pe-epoch';
     const nullId = 'pe-null-expiry';
     await seedSource(engine, epochId, { withPages: 1 });
@@ -435,7 +435,7 @@ describe('soft-delete + restore lifecycle (column-based v0.26.5)', () => {
     await engine.executeRaw(`DELETE FROM sources WHERE id IN ($1, $2)`, [epochId, nullId]);
   });
 
-  test('gbrain#5452 — a missing/epoch archived_at refuses purge even with a normal past expiry', async () => {
+  test('tenxbrain#5452 — a missing/epoch archived_at refuses purge even with a normal past expiry', async () => {
     const epochArchId = 'pe-epoch-arch';
     const nullArchId = 'pe-null-arch';
     await seedSource(engine, epochArchId, { withPages: 1 });
@@ -464,7 +464,7 @@ describe('soft-delete + restore lifecycle (column-based v0.26.5)', () => {
     await engine.executeRaw(`DELETE FROM sources WHERE id IN ($1, $2)`, [epochArchId, nullArchId]);
   });
 
-  test('gbrain#5452 — timestamps flipped to epoch/missing after candidate selection are refused at delete time', async () => {
+  test('tenxbrain#5452 — timestamps flipped to epoch/missing after candidate selection are refused at delete time', async () => {
     const flipExpiryId = 'pe-flip-expiry';
     const flipArchId = 'pe-flip-arch';
     await seedSource(engine, flipExpiryId, { withPages: 1 });
@@ -509,7 +509,7 @@ describe('soft-delete + restore lifecycle (column-based v0.26.5)', () => {
     await engine.executeRaw(`DELETE FROM sources WHERE id IN ($1, $2)`, [flipExpiryId, flipArchId]);
   });
 
-  test('gbrain#4115 — an FK-blocked source is reported and skipped; the deletable one still purges', async () => {
+  test('tenxbrain#4115 — an FK-blocked source is reported and skipped; the deletable one still purges', async () => {
     const blockedId = 'pe-fk-blocked';
     const deletableId = 'pe-fk-deletable';
     await seedSource(engine, blockedId, { withPages: 1 });
@@ -569,16 +569,16 @@ describe('soft-delete + restore lifecycle (column-based v0.26.5)', () => {
     readManagedModeRows: async () => [{ enabled: false }], // the typed guard read: the same unmanaged row
   }) as never;
 
-  test('gbrain#4115 — a NON-FK error re-raises instead of reading as blocked (review gap G8)', async () => {
+  test('tenxbrain#4115 — a NON-FK error re-raises instead of reading as blocked (review gap G8)', async () => {
     await expect(purgeExpiredSources(nonFkStub('08006', 'Connection terminated unexpectedly'))).rejects.toThrow('Connection terminated');
     const { purged, blocked } = await purgeExpiredSources(nonFkStub('57014', 'canceling statement due to statement timeout'));
     expect(purged).toEqual([]);
-    expect(blocked.map(b => [b.id, b.code, b.fix?.next, b.fix?.command])).toEqual([['boom', 'statement_timeout', 'tell_user_to_run', 'gbrain sources purge boom --confirm-destructive']]);
+    expect(blocked.map(b => [b.id, b.code, b.fix?.next, b.fix?.command])).toEqual([['boom', 'statement_timeout', 'tell_user_to_run', 'tenxbrain sources purge boom --confirm-destructive']]);
     expect(blocked[0]!.reason).toContain('statement timeout');
     expect(blocked[0]!.reason).not.toContain('foreign key');
   });
 
-  test('gbrain#4115 — a source restored between SELECT and DELETE is neither purged nor blocked (review gap G8)', async () => {
+  test('tenxbrain#4115 — a source restored between SELECT and DELETE is neither purged nor blocked (review gap G8)', async () => {
     const stub = {
       async executeRaw(sql: string): Promise<Array<{ id: string }>> {
         if (sql.includes('archive_expires_at IS NULL')) return []; // #5452 unverified-archive listing: none here
@@ -660,7 +660,7 @@ describe('FK-RESTRICT lifecycle (clientsReferencingSource + purge skip)', () => 
     expect(block).toContain('Cannot delete source "fk-soft-only"');
     expect(block).toContain('Revoked-but-retained rows still block the FK');
     expect(block).toContain('hard-deletes them');
-    expect(block).toContain('gbrain auth revoke-client "cl-soft-only"');
+    expect(block).toContain('tenxbrain auth revoke-client "cl-soft-only"');
     // No live rows → no live-revoke section.
     expect(block).not.toContain('Revoke each live client first');
   });
@@ -744,10 +744,10 @@ describe('FK-RESTRICT lifecycle (clientsReferencingSource + purge skip)', () => 
     expect(block).toContain('Agent Two (client-2)  [revoked, retained]');
     // Live rows get the hard-delete revoke guidance...
     expect(block).toContain('Revoke each live client first');
-    expect(block).toContain('gbrain auth revoke-client "client-1"');
+    expect(block).toContain('tenxbrain auth revoke-client "client-1"');
     // ...soft-deleted rows get the retained-rows-still-block guidance.
     expect(block).toContain('Revoked-but-retained rows still block the FK');
-    expect(block).toContain('gbrain auth revoke-client "client-2"');
+    expect(block).toContain('tenxbrain auth revoke-client "client-2"');
   });
 
   test('degrade ladder: missing oauth_clients table → [], missing deleted_at → all referents, other errors propagate', async () => {
@@ -899,11 +899,11 @@ describe('purgeExpiredSources — clone cleanup containment', () => {
   }
 
   test('a corrupt row whose local_path IS the clone root never deletes sibling mirrors; the pinned shape still cleans up', async () => {
-    const prevHome = process.env.GBRAIN_HOME;
+    const prevHome = process.env.TENX_HOME;
     const homeParent = mkdtempSync(join(tmpdir(), 'gb-purge-guard-'));
-    process.env.GBRAIN_HOME = homeParent;
+    process.env.TENX_HOME = homeParent;
     try {
-      const cloneRoot = gbrainPath('clones');
+      const cloneRoot = tenxbrainPath('clones');
       const sibling = join(cloneRoot, 'sibling-mirror-github');
       mkdirSync(sibling, { recursive: true });
       writeFileSync(join(sibling, 'page.md'), 'survives');
@@ -928,8 +928,8 @@ describe('purgeExpiredSources — clone cleanup containment', () => {
       expect(existsSync(owned)).toBe(false);
       expect(existsSync(cloneRoot)).toBe(true);
     } finally {
-      if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prevHome;
+      if (prevHome === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prevHome;
       rmSync(homeParent, { recursive: true, force: true });
     }
   });

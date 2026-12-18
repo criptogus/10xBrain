@@ -1,6 +1,6 @@
 /**
  * skillpack/state.ts — machine-owned install-state file at
- * `~/.gbrain/skillpack-state.json`.
+ * `~/.tenxbrain/skillpack-state.json`.
  *
  * Codex outside-voice G1 fix: the original spec put TOFU SHA, pinned
  * commits, source URLs, rename maps, and per-source receipts inside
@@ -12,9 +12,9 @@
  * from where, with what verified hash."
  *
  * v2 adds `roots`: per skills root (a workspace's `skills/` dir or a
- * harness skills dir, absolute) and skill, the sha256 of each file as gbrain
+ * harness skills dir, absolute) and skill, the sha256 of each file as tenxbrain
  * installed it (the install's base) and whether the skill is pinned.
- * `gbrain skillpack reference --update-untouched` updates a skill only when
+ * `tenxbrain skillpack reference --update-untouched` updates a skill only when
  * every file still matches its base. A v1 file loads as v2 with no roots.
  *
  * Atomic update via a unique temp file + `rename()`. Schema-versioned.
@@ -29,11 +29,11 @@ import { dirname } from 'path';
 
 import { acquireFileLock } from './file-lock.ts';
 
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 
 /** Schema version stamped on every state file. */
-export const SKILLPACK_STATE_SCHEMA_VERSION = 'gbrain-skillpack-state-v2' as const;
-const SKILLPACK_STATE_SCHEMA_V1 = 'gbrain-skillpack-state-v1';
+export const SKILLPACK_STATE_SCHEMA_VERSION = 'tenxbrain-skillpack-state-v2' as const;
+const SKILLPACK_STATE_SCHEMA_V1 = 'tenxbrain-skillpack-state-v1';
 
 /** Per-pack scaffold record. */
 export interface SkillpackStateEntry {
@@ -63,7 +63,7 @@ export interface SkillpackStateEntry {
 
 /** One installed skill's base under a skills root. */
 export interface InstalledSkillRecord {
-  /** Path relative to the skills root (posix) → sha256 of the bytes gbrain wrote. */
+  /** Path relative to the skills root (posix) → sha256 of the bytes tenxbrain wrote. */
   files: Record<string, string>;
   /** Pinned skills are never updated by --update-untouched. */
   pinned?: boolean;
@@ -97,7 +97,7 @@ export class SkillpackStateError extends Error {
 
 /** Default state file path. Override via `opts.statePath` in calling code. */
 export function defaultStatePath(): string {
-  return gbrainPath('skillpack-state.json');
+  return tenxbrainPath('skillpack-state.json');
 }
 
 /**
@@ -154,8 +154,8 @@ export function loadState(opts: { statePath?: string } = {}): SkillpackState {
 
 /**
  * Persist state via atomic .tmp + rename. Caller is responsible for ensuring
- * the directory exists (gbrainPath returns paths under ~/.gbrain which
- * setup-gbrain ensures, but we mkdir defensively).
+ * the directory exists (tenxbrainPath returns paths under ~/.tenxbrain which
+ * setup-tenxbrain ensures, but we mkdir defensively).
  */
 export function saveState(state: SkillpackState, opts: { statePath?: string } = {}): void {
   const path = opts.statePath ?? defaultStatePath();

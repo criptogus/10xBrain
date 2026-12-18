@@ -1,5 +1,5 @@
 {
- "schema": "gbrain-ci-manifest/v1",
+ "schema": "tenxbrain-ci-manifest/v1",
  "workflow": "",
  "event": "",
  "sha": "67c4ff27bd0a5a8a02ccb66cd663d3aa1daf9969",

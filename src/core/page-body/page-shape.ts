@@ -59,7 +59,7 @@ export function pageBodySegmentedError(page: { slug?: string; source_id?: string
   return opError('page_body_segmented',
     `${site}: page ${slug} (source ${sourceId}) stores its body in segments, and this path reads or writes the whole body as one string. Nothing was read or changed.`,
     "This path cannot process a page stored in segments yet; retrying refuses the same way. Read the page in pieces: get_page body: 'auto' returns its outline and first window, and body: 'window' reads any lines or bytes.",
-    { fix: { argv: ['gbrain', 'get', '--source', sourceId, '--body', 'auto', '--', slug],
+    { fix: { argv: ['tenxbrain', 'get', '--source', sourceId, '--body', 'auto', '--', slug],
       mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, body: 'auto' } },
       consent: [], actor: 'agent', requires_exclusive: false, why: "Returns the page's outline and its first window, with next_cursor to read on." } });
 }
@@ -74,7 +74,7 @@ export function pageBodyOverCeilingError(page: { slug?: string; source_id?: stri
   return opError('page_body_segmented',
     `${site}: page ${slug} (source ${sourceId}) stores its ${Number(page.body_bytes ?? 0)}-byte body in segments, over the 24 MiB (${PAGE_MAX_BYTES}-byte) limit up to which this write reads the body whole. Nothing was read or changed.`,
     "This write edits a page stored in segments by reading its body whole, which works up to 24 MiB; this page is larger, so retrying refuses the same way. Read the page in pieces: get_page body: 'auto' returns its outline and first window, and body: 'window' reads any lines or bytes.",
-    { fix: { argv: ['gbrain', 'get', '--source', sourceId, '--body', 'auto', '--', slug],
+    { fix: { argv: ['tenxbrain', 'get', '--source', sourceId, '--body', 'auto', '--', slug],
       mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, body: 'auto' } },
       consent: [], actor: 'agent', requires_exclusive: false, why: "Returns the page's outline and its first window, with next_cursor to read on." } });
 }
@@ -119,7 +119,7 @@ export function pageBodyBytes(
 }
 
 // Each throwing body getter carries the `site` it was made for under this key, so a codec can send a guard as data instead of calling it.
-const GUARD_SITE = Symbol('gbrain.pageBodyGuardSite');
+const GUARD_SITE = Symbol('tenxbrain.pageBodyGuardSite');
 
 /** The `site` a body getter was made with by guardSegmentedBody, or undefined when `getter` is not one of its guards. */
 export function guardedBodySite(getter: unknown): string | undefined {

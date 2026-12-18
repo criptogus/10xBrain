@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://gbrain.io/schemas/agent-relay-v2.schema.json",
-  "title": "GBrain Agent Relay v2 Session Control Wire Contract",
+  "$id": "https://tenxbrain.io/schemas/agent-relay-v2.schema.json",
+  "title": "TenxBrain Agent Relay v2 Session Control Wire Contract",
   "description": "Frozen JSON Schema for the 10 Agent Relay v2 MCP session control tools, lossless compact message.in_progress upsert events, SSE envelopes, and RFC 8785 JCS canonical approval actions.",
   "type": "object",
   "$defs": {
@@ -193,7 +193,7 @@
       ],
       "properties": {
         "domain": {
-          "const": "gbrain-relay-v2-approval"
+          "const": "tenxbrain-relay-v2-approval"
         },
         "v": {
           "const": 1

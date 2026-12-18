@@ -4,7 +4,7 @@
  * names no page and no file (the content-repair lane's deterministic `absent_page` rule), nothing is ambiguous: the
  * path is the only identity. So right after a managed sync of a source finishes and releases its drain lease, this
  * removes that one line from each such held file through the lane's managed repair publication (hash-bound bytes,
- * import under the path slug, hold clear and a `gbrain: repair frontmatter slug in <path>` commit in one coordinated
+ * import under the path slug, hold clear and a `tenxbrain: repair frontmatter slug in <path>` commit in one coordinated
  * write) and records the declared slug as an alias of the page, so links written against it keep resolving.
  *
  * Scope and guards:
@@ -46,7 +46,7 @@ export const SLUG_HEAL_MAX_FILES = 200;
 const FALSE = /^(false|0|off|no)$/i;
 const TRUE = /^(true|1|on|yes)$/i;
 
-/** `gbrain config set` refusal text for a value that is not a boolean; null when it is one. */
+/** `tenxbrain config set` refusal text for a value that is not a boolean; null when it is one. */
 export function slugAutoRemoveValueRefusal(value: string): string | null {
   return TRUE.test(value.trim()) || FALSE.test(value.trim()) ? null : `${SLUG_AUTO_REMOVE_KEY} must be true or false (got "${value}"). Nothing was written.`;
 }
@@ -79,11 +79,11 @@ function noticeOf(sourceId: string, r: Omit<SlugHealReport, 'notice' | 'preview_
       : r.skipped === 'remote_authority' ? 'this sync runs under a remote job or agent, which may import but not rewrite files'
       : r.skipped === 'sync_unfinished' ? 'the source still has an unfinished sync' : 'this host may not write the source checkout';
     return `[sync] ${r.pending} held file(s) of source ${sourceId} have a stray frontmatter slug: line; sync left them held because ${why}. `
-      + `Preview the repair with gbrain repair content --source ${sourceId} --no-llm (read-only); the maintenance run applies it when the lane is on.`;
+      + `Preview the repair with tenxbrain repair content --source ${sourceId} --no-llm (read-only); the maintenance run applies it when the lane is on.`;
   }
-  return `[sync] removed the stray frontmatter slug: line of ${r.removed} file(s) in source ${sourceId} that named no page; each is indexed under its path and committed by gbrain`
-    + `${r.pending ? `; ${r.pending} more wait for the next sync` : ''}${r.failed ? `; ${r.failed} failed (gbrain repair content --source ${sourceId} shows why)` : ''}`
-    + `${left ? `; ${left} held file(s) need more than that and stay for the content-repair lane` : ''}. Opt out: gbrain config set ${SLUG_AUTO_REMOVE_KEY} false.`;
+  return `[sync] removed the stray frontmatter slug: line of ${r.removed} file(s) in source ${sourceId} that named no page; each is indexed under its path and committed by tenxbrain`
+    + `${r.pending ? `; ${r.pending} more wait for the next sync` : ''}${r.failed ? `; ${r.failed} failed (tenxbrain repair content --source ${sourceId} shows why)` : ''}`
+    + `${left ? `; ${left} held file(s) need more than that and stay for the content-repair lane` : ''}. Opt out: tenxbrain config set ${SLUG_AUTO_REMOVE_KEY} false.`;
 }
 
 /**
@@ -148,7 +148,7 @@ export async function healAfterManagedSync(engine: BrainEngine, outer: SyncOpts,
 function withReport(result: SyncResult, sourceId: string, report: Omit<SlugHealReport, 'notice' | 'preview_argv' | 'opt_out_argv'>, healed: string[]): SyncResult {
   const notice = noticeOf(sourceId, report);
   if (report.removed || report.failed || report.skipped === 'lane_paused' || report.skipped === 'remote_authority') serr(notice);
-  const full: SlugHealReport = { ...report, notice, preview_argv: ['gbrain', 'repair', 'content', '--source', sourceId, '--no-llm'], opt_out_argv: ['gbrain', 'config', 'set', SLUG_AUTO_REMOVE_KEY, 'false'] };
+  const full: SlugHealReport = { ...report, notice, preview_argv: ['tenxbrain', 'repair', 'content', '--source', sourceId, '--no-llm'], opt_out_argv: ['tenxbrain', 'config', 'set', SLUG_AUTO_REMOVE_KEY, 'false'] };
   const gone = new Set(healed);
   const held = result.held?.filter(item => !gone.has(item.path));
   const runHealed = (result.held?.length ?? 0) - (held?.length ?? 0);

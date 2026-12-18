@@ -18,7 +18,7 @@ import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../../src/core/engine.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { dispatchToolCall } from '../../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../../src/core/search/private-visibility.ts';
@@ -44,7 +44,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let bearer = '';
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function propose(actor: string, summary: string): Promise<string> {
       const auth = await provider().verifyAccessToken(bearer) as unknown as AuthInfo;

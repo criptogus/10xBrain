@@ -28,18 +28,18 @@ afterEach(() => { rmSync(ws, { recursive: true, force: true }); });
 
 test('untracked markers and the bootstrap lock pass with a note; an indexed marker fails with git rm --cached', () => {
   mkdirSync(join(ws, 'brain'));
-  writeFileSync(join(ws, 'brain', '.gbrain-owner.json'), '{"version":1}\n');
-  writeFileSync(join(ws, `.gbrain-owner-${'0'.repeat(64)}.json`), '{"version":1}\n');
-  mkdirSync(join(ws, '.gbrain-bootstrap.lock'));
-  writeFileSync(join(ws, '.gbrain-bootstrap.lock', 'meta.json'), '{"pid":1}\n');
+  writeFileSync(join(ws, 'brain', '.tenxbrain-owner.json'), '{"version":1}\n');
+  writeFileSync(join(ws, `.tenxbrain-owner-${'0'.repeat(64)}.json`), '{"version":1}\n');
+  mkdirSync(join(ws, '.tenxbrain-bootstrap.lock'));
+  writeFileSync(join(ws, '.tenxbrain-bootstrap.lock', 'meta.json'), '{"pid":1}\n');
   const quiet = checkDenyGlobs(ws);
   expect(quiet.ok).toBe(true);
   expect(quiet.detail).toContain('3 untracked ownership marker/lock file(s)');
 
-  git('add', '-f', 'brain/.gbrain-owner.json');
+  git('add', '-f', 'brain/.tenxbrain-owner.json');
   const tracked = checkDenyGlobs(ws);
   expect(tracked.ok).toBe(false);
-  expect(tracked.detail).toContain('brain/.gbrain-owner.json');
+  expect(tracked.detail).toContain('brain/.tenxbrain-owner.json');
   expect(tracked.detail).toContain('git rm --cached');
   expect(tracked.detail).not.toContain('meta.json');
 });

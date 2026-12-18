@@ -830,7 +830,7 @@ describe('#11255 — retired meeting pages skipped across attendee links, timeli
       ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, GEMINI_API_KEY: undefined,
       GOOGLE_API_KEY: undefined, OPENROUTER_API_KEY: undefined, XAI_API_KEY: undefined,
       GROQ_API_KEY: undefined, DEEPSEEK_API_KEY: undefined, MISTRAL_API_KEY: undefined,
-      TOGETHER_API_KEY: undefined, FIREWORKS_API_KEY: undefined, GBRAIN_CHAT_MODEL: undefined,
+      TOGETHER_API_KEY: undefined, FIREWORKS_API_KEY: undefined, TENX_CHAT_MODEL: undefined,
     }, async () => {
       const res = await runPhaseChronicle(engine, { dryRun: false });
       expect(res.status).toBe('ok');
@@ -970,7 +970,7 @@ describe('#11255 — retired meeting pages skipped across attendee links, timeli
           quarantined = true;
           delete (managed as any).readPageSnapshot;
           await managed.transaction(async tx => {
-            await tx.executeRaw(`SELECT set_config('gbrain.write_sources','["default"]',true),set_config('gbrain.persistence_protocol','2',true)`);
+            await tx.executeRaw(`SELECT set_config('tenxbrain.write_sources','["default"]',true),set_config('tenxbrain.persistence_protocol','2',true)`);
             await tx.executeRaw(
               `UPDATE pages SET frontmatter = frontmatter || '{"quarantine":{"reason":"junk_pattern","detail":"managed-toctou","assessed_at":"2026-06-08T00:00:00.000Z"}}'::jsonb WHERE source_id = 'default' AND slug = 'meetings/hash-race'`,
             );
@@ -1312,7 +1312,7 @@ describe('#11255 — retired meeting pages skipped across attendee links, timeli
     await managedBrain(async ({ engine: managed }) => {
       const [medgeRow] = await managed.executeRaw<{ id: number; content_hash: string | null }>("SELECT id, content_hash FROM pages WHERE slug = 'meetings/medge-only'");
       await managed.transaction(async tx => {
-        await tx.executeRaw(`SELECT set_config('gbrain.write_sources','["default"]',true),set_config('gbrain.persistence_protocol','2',true)`);
+        await tx.executeRaw(`SELECT set_config('tenxbrain.write_sources','["default"]',true),set_config('tenxbrain.persistence_protocol','2',true)`);
         await tx.executeRaw("UPDATE pages SET type = 'note' WHERE slug = 'people/retype-target'");
       });
       const auth = (await maintenancePreflight(managed, 'default'))!;

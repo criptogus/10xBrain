@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * Writes rust/crates/gbrain-store/tests/fixtures/graph-parity.json: link, graph and timeline
- * scenarios with the results PGLite gives for every step. `cargo test -p gbrain-store --test
+ * Writes rust/crates/tenxbrain-store/tests/fixtures/graph-parity.json: link, graph and timeline
+ * scenarios with the results PGLite gives for every step. `cargo test -p tenxbrain-store --test
  * graph_parity` replays the same steps against the Rust store and compares.
  *
  *   bun rust/scripts/graph-parity-golden.ts            # rewrite the fixture
@@ -389,7 +389,7 @@ async function runCase(c: Case) {
   return { name: c.name, steps: c.steps, results };
 }
 
-const out = resolve(import.meta.dir, '../crates/gbrain-store/tests/fixtures/graph-parity.json');
+const out = resolve(import.meta.dir, '../crates/tenxbrain-store/tests/fixtures/graph-parity.json');
 const fixture = { generated_by: 'rust/scripts/graph-parity-golden.ts', engine: 'pglite', cases: [] as unknown[] };
 for (const c of CASES) fixture.cases.push(await runCase(c));
 const text = `${JSON.stringify(fixture, null, 1)}\n`;

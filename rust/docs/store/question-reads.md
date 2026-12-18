@@ -1,8 +1,8 @@
 # Pinned-question reads (`question_reads.rs`)
 
-`gbrain questions` keeps standing answers to pinned questions (src/core/questions/). Its reads are typed engine members
+`10xbrain questions` keeps standing answers to pinned questions (src/core/questions/). Its reads are typed engine members
 with one SQL implementation for PGLite and Postgres (src/core/engine-sql/question-reads.ts). The Rust store serves the
-two that read no `pages.generation` and no pin record, from `rust/crates/gbrain-store/src/question_reads.rs`; it keeps
+two that read no `pages.generation` and no pin record, from `rust/crates/10xbrain-store/src/question_reads.rs`; it keeps
 no record of its own. The newest pages under a pin's slug prefix come from `readPrefixAnchoredPages`
 (`cli_reads/entities.rs`, `page_ops.md`), which the store serves too.
 

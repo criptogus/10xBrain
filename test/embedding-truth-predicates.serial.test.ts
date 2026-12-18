@@ -20,7 +20,7 @@ import { installFixtureChunks } from './helpers/page-projection.ts';
  *      the includeNullSignature widening counts it stale.
  *
  * Named `.serial.test.ts`: installs a fake embed transport + temp
- * GBRAIN_HOME for its whole lifecycle.
+ * TENX_HOME for its whole lifecycle.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
@@ -70,14 +70,14 @@ function installTransport(): void {
 }
 
 beforeAll(async () => {
-  for (const k of ['GBRAIN_HOME', 'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS', 'DATABASE_URL']) {
+  for (const k of ['TENX_HOME', 'TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS', 'DATABASE_URL']) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-truth-pred-'));
-  process.env.GBRAIN_HOME = tmpHome;
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-truth-pred-'));
+  process.env.TENX_HOME = tmpHome;
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite',
     embedding_model: 'voyage:voyage-4',
     embedding_dimensions: DIMS,

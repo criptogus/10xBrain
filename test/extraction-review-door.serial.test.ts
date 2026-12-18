@@ -4,7 +4,7 @@
  * the source's publication guard. Postgres runs the same scenarios in
  * test/e2e/extraction-review-door-postgres.test.ts.
  *
- * .serial: real git subprocesses against tmp repos and a GBRAIN_HOME swap.
+ * .serial: real git subprocesses against tmp repos and a TENX_HOME swap.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -36,14 +36,14 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); }, 60_000);
 beforeEach(async () => {
   await resetPgliteState(engine);
-  home = mkdtempSync(join(tmpdir(), 'gbrain-review-door-home-'));
-  priorHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = home;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-review-door-home-'));
+  priorHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = home;
 });
 afterEach(async () => {
   await disposePersistenceConsumer(engine);
   fx?.cleanup(); fx = null;
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = priorHome;
+  if (priorHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = priorHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -92,7 +92,7 @@ describe('publication guard', () => {
       const err = await withPublicationGuard(engine, 'default', async () => { ran = true; }, 250).then(() => null, (e: unknown) => e);
       expect(err).toBeInstanceOf(OperationError);
       expect((err as OperationError).code).toBe('lock_busy');
-      expect((err as OperationError).fix?.argv).toEqual(['gbrain', 'status', '--section', 'locks', '--json']);
+      expect((err as OperationError).fix?.argv).toEqual(['tenxbrain', 'status', '--section', 'locks', '--json']);
       expect(ran).toBe(false);
     } finally { await held.release(); }
   });
@@ -110,8 +110,8 @@ describe('extraction_review batches', () => {
     fx = await reviewDoorFixture(engine, 'database');
     const [first, broken, last] = ['people/batch-first-example', 'people/batch-broken-example', 'people/batch-last-example'];
     for (const slug of [first, broken, last]) await seedStub(engine, slug, 'Batch Example');
-    const malformed = 'Batch Example came up in a call.\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
-      + '|---|---|---|---|---|---|---|---|---|---|\n| 1 | Batchrowzq4 likes tea | fact | 1.0 | world | medium | 2026-01-02 |\n<!--- gbrain:facts:end -->\n';
+    const malformed = 'Batch Example came up in a call.\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
+      + '|---|---|---|---|---|---|---|---|---|---|\n| 1 | Batchrowzq4 likes tea | fact | 1.0 | world | medium | 2026-01-02 |\n<!--- tenxbrain:facts:end -->\n';
     await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => tx.executeRaw(
       'UPDATE pages SET compiled_truth=$2 WHERE source_id=\'default\' AND slug=$1', [broken, malformed]), TEST_WRITE_ATTRIBUTION));
     const out = await operationsByName.extraction_review!.handler(reviewCtx(engine), { action: 'promote', slugs: [first, broken, last] })
@@ -135,13 +135,13 @@ describe('extraction_review distinct refusals', () => {
     expect(err.code).toBe('permission_denied');
     expect(err.fix?.actor).not.toBe('agent');
     expect(err.fix?.user_message).toBeTruthy();
-    expect(err.fix?.argv).toEqual(['gbrain', 'extraction-review', 'distinct', '--slugs', 'companies/acmi-example', '--of', 'companies/acme-example']);
+    expect(err.fix?.argv).toEqual(['tenxbrain', 'extraction-review', 'distinct', '--slugs', 'companies/acmi-example', '--of', 'companies/acme-example']);
   });
 
   test('distinct without of is invalid_params and writes nothing', async () => {
     const err = await operationsByName.extraction_review!.handler(reviewCtx(engine), { action: 'distinct', slugs: ['companies/acmi-example'] })
       .then(() => null, (e: unknown) => e) as OperationError;
     expect(err.code).toBe('invalid_params');
-    expect(err.fix?.argv).toEqual(['gbrain', 'extraction-pending', '--include', 'possible_duplicates']);
+    expect(err.fix?.argv).toEqual(['tenxbrain', 'extraction-pending', '--include', 'possible_duplicates']);
   });
 });

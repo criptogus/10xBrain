@@ -7,7 +7,7 @@ import { runPhaseSynthesizeConcepts } from '../../src/core/cycle/synthesize-conc
 import { submitPageMutation } from '../../src/core/persistence/page-mutations.ts';
 import { purgeDeletedPagesCoordinated } from '../../src/core/persistence/purge-deleted.ts';
 import { disposePersistenceConsumer } from '../../src/core/persistence/service.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { mintLegacyToken } from '../../src/core/token-mint.ts';
 import { dispatchToolCall } from '../../src/mcp/dispatch.ts';
@@ -64,7 +64,7 @@ export async function remoteRead(engine: BrainEngine): Promise<string> {
     return token.token;
   });
   __resetPrivateVisibilityCacheForTests();
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const auth = await provider.verifyAccessToken(minted) as unknown as AuthInfo;
   const out = await dispatchToolCall(engine, 'get_page', { slug: CONCEPT }, { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'] });
   return out.content.map(c => c.text).join('\n');

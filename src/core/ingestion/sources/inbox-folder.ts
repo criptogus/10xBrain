@@ -2,7 +2,7 @@ import { assertManagedFilesystemWrite } from '../../persistence/filesystem-guard
 /**
  * InboxFolderSource — drop-in capture target for Shortcuts / AirDrop / Drafts.
  *
- * Watches `~/.gbrain/inbox/` by default. Incoming regular files are acquired
+ * Watches `~/.tenxbrain/inbox/` by default. Incoming regular files are acquired
  * via root-anchored component checks (zero symlinks anywhere below inboxDir)
  * and a single O_NOFOLLOW file descriptor:
  *
@@ -70,7 +70,7 @@ const CONVERTIBLE_SNAPSHOT_MIMES: ReadonlySet<IngestionContentType> = new Set([
 export interface InboxFolderSourceOpts {
   /** Source instance id. Defaults to 'inbox-folder'. */
   id?: string;
-  /** Inbox directory to watch. Required. Typical: ~/.gbrain/inbox/. */
+  /** Inbox directory to watch. Required. Typical: ~/.tenxbrain/inbox/. */
   inboxDir: string;
   /** Archive subdir name (relative to inbox). Default '.archived'. */
   archiveSubdir?: string;
@@ -706,7 +706,7 @@ async function handleInboxFileAdd(
 
 export function createInboxFolderSource(opts: InboxFolderSourceOpts): IngestionSource {
   if (!opts.inboxDir || typeof opts.inboxDir !== 'string') {
-    throw new Error('InboxFolderSource: inboxDir is required (typical: ~/.gbrain/inbox)');
+    throw new Error('InboxFolderSource: inboxDir is required (typical: ~/.tenxbrain/inbox)');
   }
   const id = opts.id ?? 'inbox-folder';
   const kind = 'inbox-folder';

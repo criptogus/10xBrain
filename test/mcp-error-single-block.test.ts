@@ -8,8 +8,8 @@
  *
  * Servers (all production code, real HTTP on an ephemeral loopback port, an
  * in-memory keyless PGLite brain):
- *   - shared dispatch (`dispatchToolCall`, the stdio and `gbrain call` path);
- *   - `gbrain serve --http` (`buildServeHttpApp`): unknown-op, insufficient
+ *   - shared dispatch (`dispatchToolCall`, the stdio and `tenxbrain call` path);
+ *   - `tenxbrain serve --http` (`buildServeHttpApp`): unknown-op, insufficient
  *     scope, the dispatch-throw catch, and handler errors;
  *   - the legacy bearer transport (`startHttpTransport`): scope, unknown tool
  *     and handler errors.
@@ -31,11 +31,11 @@
  * Brain age is pinned, not inherited. The one-time `behavior_changes` safety
  * notice rides the first result per brain (stdio) and per authenticated client
  * (HTTP), errors included, when the brain predates the running release: its
- * oldest `sources.created_at` is more than an hour old, or the GBRAIN_HOME
+ * oldest `sources.created_at` is more than an hour old, or the TENX_HOME
  * baseline / upgrade log says so. A snapshot-restored brain keeps the
  * snapshot's build time (hours old on a branch whose cached snapshot is
- * stale), and the shard's shared GBRAIN_HOME keeps whatever baseline an earlier
- * file recorded. So every row runs in this file's own GBRAIN_HOME against a
+ * stale), and the shard's shared TENX_HOME keeps whatever baseline an earlier
+ * file recorded. So every row runs in this file's own TENX_HOME against a
  * brain created now (no disclosure due), and the last block ages the brain two
  * hours in a second fresh home to pin the upgraded-brain shape.
  */
@@ -63,15 +63,15 @@ let legacy: LiveLegacyHttp;
 let readToken: string;
 let writeToken: string;
 let oauth: { clientId: string; clientSecret: string };
-const home = mkdtempSync(join(tmpdir(), 'gbrain-error-single-block-'));
-const agedHome = mkdtempSync(join(tmpdir(), 'gbrain-error-single-block-aged-'));
-/** Run a test body in this file's own GBRAIN_HOME (behavior_changes baseline and markers live there). */
-const inHome = (fn: () => Promise<void>) => () => withEnv({ GBRAIN_HOME: home }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-error-single-block-'));
+const agedHome = mkdtempSync(join(tmpdir(), 'tenxbrain-error-single-block-aged-'));
+/** Run a test body in this file's own TENX_HOME (behavior_changes baseline and markers live there). */
+const inHome = (fn: () => Promise<void>) => () => withEnv({ TENX_HOME: home }, fn);
 
 /** Set the brain's creation time to `agoMs` before now (sources is topology-guarded; the test owns this brain). */
 async function setBrainCreated(agoMs: number): Promise<void> {
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw('UPDATE sources SET created_at = $1::timestamptz', [new Date(Date.now() - agoMs).toISOString()]);
   });
 }
@@ -120,7 +120,7 @@ const receiptError = () => {
 function assertSingleBlock(result: ToolResultWire): Record<string, any> {
   expect(result.isError).toBe(true);
   expect(result.content).toHaveLength(1);
-  expect(result.content[0]!.text).not.toContain('[gbrain notice ');
+  expect(result.content[0]!.text).not.toContain('[tenxbrain notice ');
   const env = envelopeOf(result);
   expect(typeof env.error).toBe('string');
   expect(typeof env.code).toBe('string');
@@ -159,7 +159,7 @@ describe('shared dispatch (stdio path)', () => {
       const env = assertSingleBlock(r);
       expect(env.notices?.map((n: { code: string }) => n.code)).toEqual(['degraded_recall']);
       expect(env.notices[0]).toMatchObject({ kind: 'degraded', contract_version: 1 });
-      expect(r._meta?.gbrain_notices).toBeUndefined();
+      expect(r._meta?.tenxbrain_notices).toBeUndefined();
       assertOldClientReads(r, env);
     }
   }));
@@ -175,7 +175,7 @@ describe('shared dispatch (stdio path)', () => {
   }));
 });
 
-describe('gbrain serve --http (serve-http-mcp)', () => {
+describe('tenxbrain serve --http (serve-http-mcp)', () => {
   test('unknown op keeps the frozen pair (error unknown_operation, code unknown_tool): one block', inHome(async () => {
     const r = await callTool(serve.base, readToken, 'no_such_tool_x');
     const env = assertSingleBlock(r);
@@ -265,7 +265,7 @@ describe('success results with notice blocks', () => {
     ]) {
       expect(r.isError).toBeFalsy();
       expect(r.content.length).toBeGreaterThan(1);
-      expect(r.content.slice(1).some(b => b.text.startsWith('[gbrain notice '))).toBe(true);
+      expect(r.content.slice(1).some(b => b.text.startsWith('[tenxbrain notice '))).toBe(true);
       expect(oldUnpack(r)).toEqual([]);
       expect(unpackToolResult<unknown[]>(r)).toEqual([]);
       expect(extractNotices(r).map(n => n.code)).toContain('empty_retrieval');
@@ -300,9 +300,9 @@ describe('the current thin client (callRemoteTool) against the live serve-http',
 
 describe('an upgraded brain (created two hours ago): the one-time behavior_changes disclosure', () => {
   const codes = (env: Record<string, any>) => env.notices?.map((n: { code: string }) => n.code);
-  const isBehaviorBlock = (b: { text: string }) => b.text.startsWith('[gbrain notice behavior_changes kind=safety]');
+  const isBehaviorBlock = (b: { text: string }) => b.text.startsWith('[tenxbrain notice behavior_changes kind=safety]');
 
-  test('rides the first result per brain (stdio) and per client (HTTP) in the envelope; errors stay one block', () => withEnv({ GBRAIN_HOME: agedHome }, async () => {
+  test('rides the first result per brain (stdio) and per client (HTTP) in the envelope; errors stay one block', () => withEnv({ TENX_HOME: agedHome }, async () => {
     await setBrainCreated(2 * 60 * 60 * 1000);
     __resetBehaviorNoticeForTests();
     const storageError = () => new OperationError('storage_error', 'disk full', 'Free space on the brain host.');
@@ -335,7 +335,7 @@ describe('an upgraded brain (created two hours ago): the one-time behavior_chang
     expect(e?.detail?.notices?.map(n => n.code)).toEqual(['behavior_changes', 'degraded_recall']);
   }));
 
-  test('on a success result it is an extra block after content[0], which both clients still parse alone', () => withEnv({ GBRAIN_HOME: agedHome }, async () => {
+  test('on a success result it is an extra block after content[0], which both clients still parse alone', () => withEnv({ TENX_HOME: agedHome }, async () => {
     const token = await legacyToken(engine, ['read']);
     const r = await callTool(serve.base, token, 'query', { query: 'nothing matches this phrase' });
     expect(r.isError).toBeFalsy();

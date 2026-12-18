@@ -1,10 +1,10 @@
 /**
- * `gbrain eval longmemeval --via-operation query|search`: run each question
+ * `tenxbrain eval longmemeval --via-operation query|search`: run each question
  * through the real `query` or `search` operation with the context an agent's
  * stdio MCP call gets (remote, stdio transport, the owner source id), instead
  * of calling hybridSearch from the core library. Each operation runs at its own
  * default limit and resolves the brain's search mode itself, so a receipt
- * reproduces from a tagged gbrain. `--op-expand on|off` passes `expand` to
+ * reproduces from a tagged tenxbrain. `--op-expand on|off` passes `expand` to
  * `query`; without it the mode decides.
  *
  * Every row records the operation context, the `expand` sent, the expansion
@@ -19,7 +19,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../core/engine.ts';
-import type { GBrainConfig } from '../../core/config.ts';
+import type { TenxBrainConfig } from '../../core/config.ts';
 import type { HybridSearchMeta, SearchResult } from '../../core/types.ts';
 import type { ModelTouchpoint } from '../../core/budget/models-used.ts';
 import { BudgetTracker } from '../../core/budget/budget-tracker.ts';
@@ -121,12 +121,12 @@ export async function runViaOperation(
   const meta: Record<string, unknown> = {};
   const ctx = buildOperationContext(engine, {}, {
     remote: VIA_OPERATION_CONTEXT.remote, transport: VIA_OPERATION_CONTEXT.transport, sourceId: VIA_OPERATION_CONTEXT.source_id,
-    config: { engine: 'pglite' } as GBrainConfig,
+    config: { engine: 'pglite' } as TenxBrainConfig,
   });
   ctx.emitResponseMeta = (key, value) => { meta[key] = value; };
   const params: Record<string, unknown> = { query: question, ...(v.op === 'query' && v.expand !== undefined ? { expand: v.expand } : {}) };
 
-  auditDir ??= mkdtempSync(join(tmpdir(), 'gbrain-lme-via-op-'));
+  auditDir ??= mkdtempSync(join(tmpdir(), 'tenxbrain-lme-via-op-'));
   const tracker = new BudgetTracker({ label: 'longmemeval.via_operation', auditPath: join(auditDir, 'budget.jsonl') });
   const started = performance.now();
   const results = await withBudgetTracker(tracker, () => operationsByName[v.op].handler(ctx, params)) as SearchResult[];
@@ -174,8 +174,8 @@ export function rerankCalled(row: ViaOperationRow): boolean {
   return (row.model_calls.rerank ?? 0) > 0;
 }
 
-/** The gbrain checkout this module runs from, not the caller's cwd (a driver may run the harness from another repository). */
-export function gbrainBuild(): { tree: string; commit: string; dirty: boolean } {
+/** The tenxbrain checkout this module runs from, not the caller's cwd (a driver may run the harness from another repository). */
+export function tenxbrainBuild(): { tree: string; commit: string; dirty: boolean } {
   const git = (argv: string[], fallback: string) => {
     try { return execFileSync('git', argv, { cwd: join(import.meta.dir, '..', '..', '..'), encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || fallback; } catch { return fallback; }
   };

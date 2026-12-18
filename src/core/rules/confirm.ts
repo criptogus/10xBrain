@@ -1,7 +1,7 @@
 /**
  * Owner confirmation of standing rules (C2), on the L1 owner-authority model (src/core/policy/authority.ts). A rule
  * is rendered into the standing-rules section only when the owner confirmed its exact words (the digest) at its
- * exact page revision: at a terminal in a process with no agent marker (gbrain correct or gbrain rules approve
+ * exact page revision: at a terminal in a process with no agent marker (tenxbrain correct or tenxbrain rules approve
  * <id>@<revision>). The record lives in config under the reserved prefix rules.confirmed., which every config
  * writer refuses outside withOwnerProof, so neither an agent nor a remote caller can confirm a rule.
  */

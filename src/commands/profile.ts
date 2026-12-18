@@ -1,5 +1,5 @@
 /**
- * `gbrain profile`: the caller's own portable profile (lane 3 P1), read through context_pack {profile: true}. On a
+ * `tenxbrain profile`: the caller's own portable profile (lane 3 P1), read through context_pack {profile: true}. On a
  * thin client it calls the remote brain's context_pack; locally it runs the same operation as the trusted CLI.
  */
 import type { BrainEngine } from '../core/engine.ts';
@@ -8,9 +8,9 @@ import type { ProfileBlock, ProfileFact } from '../core/profile/read.ts';
 
 interface Flags { json: boolean; budget?: number }
 
-const HELP = `Usage: gbrain profile [--json] [--budget-tokens <n>]
-       gbrain profile import <file|-> [--from chatgpt|grok|claude|muse] [--yes --preview <hash>]   (gbrain profile import --help)
-       gbrain profile export --for chatgpt|grok|claude|muse [--preview]   (gbrain profile export --help)
+const HELP = `Usage: tenxbrain profile [--json] [--budget-tokens <n>]
+       tenxbrain profile import <file|-> [--from chatgpt|grok|claude|muse] [--yes --preview <hash>]   (tenxbrain profile import --help)
+       tenxbrain profile export --for chatgpt|grok|claude|muse [--preview]   (tenxbrain profile export --help)
 
 Your own profile: the facts remember saved with a facet (diet, allergy, size.<item>, brand, style, constraint,
 schedule, household, instruction, other), relationships from your page's links, and unfaceted preferences. The brain owner reads
@@ -21,8 +21,8 @@ Options:
   --budget-tokens <n>  Pack the profile into this many tokens; the rest is counted as withheld.
 
 Examples:
-  gbrain profile
-  gbrain profile --json --budget-tokens 400
+  tenxbrain profile
+  tenxbrain profile --json --budget-tokens 400
 
 Guide: docs/guides/profile.md`;
 
@@ -52,7 +52,7 @@ export function renderProfile(block: ProfileBlock): string {
   section('Facets:', block.facets.map(f => line(f, f.facet!)));
   section('Preferences:', block.preferences.map(f => line(f, 'preference')));
   section('Relationships:', block.relationships.map(r => `  - ${r.type} ${r.direction === 'out' ? '→' : '←'} ${r.slug}${r.context ? ` — ${r.context.replace(/\s+/g, ' ')}` : ''}`));
-  if (out.length === 1) out.push('', 'No profile facts yet. Save one with: gbrain remember "<fact>" --facet diet --provenance "<where, with the date>"');
+  if (out.length === 1) out.push('', 'No profile facts yet. Save one with: tenxbrain remember "<fact>" --facet diet --provenance "<where, with the date>"');
   if (block.withheld) out.push('', `${block.withheld} more left out by --budget-tokens, or private and not readable by this credential.`);
   if (block.partial) out.push('', 'This profile may be incomplete: some of it could not be read (too many facts on your page, or a failed read).');
   return out.join('\n');
@@ -80,7 +80,7 @@ export async function runProfile(engine: BrainEngine | null, args: string[], mak
   const source = importFlags && !('error' in importFlags) ? importFlags.source : undefined;
   if (isThinClient(cfg) && (brain || source)) {
     const { opError } = await import('../core/ops/contract.ts');
-    throw brain ? opError('invalid_params', THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`gbrain mounts list`).')
+    throw brain ? opError('invalid_params', THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`tenxbrain mounts list`).')
       : opError('invalid_params', 'profile import does not accept --source on a thin-client install: the server writes to the source your credential is granted.', 'Remove --source.');
   }
   let call: (tool: string, params: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -117,12 +117,12 @@ export async function runProfile(engine: BrainEngine | null, args: string[], mak
   const flags = parseProfileArgs(args);
   if ('error' in flags) {
     const { opError } = await import('../core/ops/contract.ts');
-    throw opError('invalid_params', flags.error, 'Run gbrain profile [--json] [--budget-tokens <n>]; gbrain profile --help lists the flags.');
+    throw opError('invalid_params', flags.error, 'Run tenxbrain profile [--json] [--budget-tokens <n>]; tenxbrain profile --help lists the flags.');
   }
   const params: Record<string, unknown> = { profile: true, ...(flags.budget !== undefined ? { budget_tokens: flags.budget } : {}) };
   const result = await call('context_pack', params) as { profile?: ProfileBlock };
   const block = result.profile;
-  if (!block) { console.error('The brain did not return a profile: it may predate context_pack {profile: true}; upgrade it with gbrain upgrade.'); process.exit(1); }
+  if (!block) { console.error('The brain did not return a profile: it may predate context_pack {profile: true}; upgrade it with tenxbrain upgrade.'); process.exit(1); }
   if (!flags.json) { console.log(renderProfile(block)); return; }
   const { writeJsonDocument } = await import('../core/cli-force-exit.ts');
   await writeJsonDocument(JSON.stringify(block, null, 2));

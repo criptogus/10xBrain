@@ -2,14 +2,14 @@
  * Upgrade matrix (GBRA-224 W2): the GitHub an old release's updater sees.
  *
  * An installed release reaches GitHub four ways: Bun fetches the package
- * tarball from the API (GITHUB_API_URL, else https://api.github.com), gbrain
+ * tarball from the API (GITHUB_API_URL, else https://api.github.com), tenxbrain
  * reads files from raw.githubusercontent.com (VERSION, the target's
  * package.json for the Bun floor, CHANGELOG), git ls-remote lists release
- * tags on https://github.com/garrytan/gbrain, and the binary updater reads
+ * tags on https://github.com/garrytan/tenxbrain, and the binary updater reads
  * release metadata from the API. Every one of them is interposed here, so the
  * updater can only see the refs this fixture names:
  *
- * - git: url.<bare mirror>.insteadOf https://github.com/garrytan/gbrain in
+ * - git: url.<bare mirror>.insteadOf https://github.com/garrytan/tenxbrain in
  *   the cell's own global git config; the mirror holds exactly the fixture's
  *   refs (refs/heads/master, refs/tags/<name>).
  * - HTTP(S): an HTTPS_PROXY that tunnels the GitHub hosts to a local TLS
@@ -18,20 +18,20 @@
  *   registry) to the internet, and refuses every other host. Bun's tarball
  *   API is also pointed at the plain-HTTP side with GITHUB_API_URL.
  *
- * - External pinned GitHub release dependency tarballs (non-garrytan/gbrain,
+ * - External pinned GitHub release dependency tarballs (non-garrytan/tenxbrain,
  *   e.g. @gskills/core): discovered from active refs' package.json / bun.lock,
  *   fetched once server-side (following redirects strictly across GitHub
  *   release-asset hosts), verified against bun.lock SHA-512 when present,
  *   cached in memory and archiveDir/external-tarballs, and served as 200 over
  *   the local TLS proxy. Every unlisted github.com path and every
- *   garrytan/gbrain path on github.com still returns 404.
+ *   garrytan/tenxbrain path on github.com still returns 404.
  *
  * - Embedding providers: a host in FORWARDABLE_HOSTS that a cell maps in
  *   `forward` is terminated by the same TLS server and relayed to a local
  *   fake provider, so a keyed brain keeps the provider's real URL and nothing
  *   is billed. Unmapped, it is refused like any other host.
  *
- * Every garrytan/gbrain request is logged with the commit it was answered from,
+ * Every garrytan/tenxbrain request is logged with the commit it was answered from,
  * and external dependency tarball requests are logged distinctly with
  * `external_dep`, so a cell can assert the upgrade saw no commit other than
  * the candidate.
@@ -43,7 +43,7 @@ import { createServer, connect, type Server, type Socket } from 'node:net';
 import { join } from 'node:path';
 import { parse as parseJsonc, type ParseError } from 'jsonc-parser';
 
-export const REPO = 'garrytan/gbrain';
+export const REPO = 'garrytan/tenxbrain';
 export const GITHUB_HOSTS = ['api.github.com', 'codeload.github.com', 'raw.githubusercontent.com', 'github.com', 'objects.githubusercontent.com'] as const;
 export const EXTERNAL_TARBALL_REDIRECT_HOSTS = [
   'github.com',
@@ -119,7 +119,7 @@ export function createCertificates(dir: string): { ca: string; cert: string; key
   const ssl = (args: string[]) => execFileSync('openssl', args, { stdio: ['ignore', 'pipe', 'pipe'] });
   const validForADay = (pem: string) => { try { ssl(['x509', '-checkend', '86400', '-noout', '-in', pem]); return true; } catch { return false; } };
   if (existsSync(cert) && existsSync(ca) && validForADay(cert) && validForADay(ca)) return { ca, cert, key };
-  ssl(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', caKey, '-out', ca, '-days', '2', '-subj', '/CN=gbrain upgrade matrix fixture CA',
+  ssl(['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', caKey, '-out', ca, '-days', '2', '-subj', '/CN=tenxbrain upgrade matrix fixture CA',
     '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign']);
   ssl(['req', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', csr, '-subj', '/CN=github fixture']);
   writeFileSync(ext, 'basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=' + [...GITHUB_HOSTS, ...FORWARDABLE_HOSTS].map(h => 'DNS:' + h).join(',') + '\n');
@@ -153,7 +153,7 @@ export function parseFixturePath(host: string, path: string): { kind: 'tarball' 
 
 /**
  * Normalize and validate a pinned external GitHub release tarball URL.
- * Rejects garrytan/gbrain, floating latest URLs, non-tarballs, query/hash
+ * Rejects garrytan/tenxbrain, floating latest URLs, non-tarballs, query/hash
  * parameters, non-HTTPS schemes, and traversal segments.
  */
 export function parseExternalReleaseTarballUrl(raw: string): string | null {
@@ -222,7 +222,7 @@ function recordExternalDep(
 }
 
 /**
- * Discover non-garrytan/gbrain pinned GitHub release tarball URLs and optional
+ * Discover non-garrytan/tenxbrain pinned GitHub release tarball URLs and optional
  * SHA-512 integrity hashes from a commit's package.json and bun.lock.
  */
 export function extractExternalReleaseTarballs(
@@ -308,7 +308,7 @@ async function readBoundedBytes(res: Response, maxBytes: number): Promise<Uint8A
 /**
  * Fetch an allowlisted external GitHub release tarball server-side, following
  * redirects strictly across GitHub release-asset hosts over HTTPS and never
- * into garrytan/gbrain.
+ * into garrytan/tenxbrain.
  */
 export type ExternalTarballFetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
@@ -333,7 +333,7 @@ export async function fetchExternalGitHubReleaseTarball(
           method: 'GET',
           redirect: 'manual',
           signal,
-          headers: { 'user-agent': 'gbrain-upgrade-matrix', accept: 'application/octet-stream, */*' },
+          headers: { 'user-agent': 'tenxbrain-upgrade-matrix', accept: 'application/octet-stream, */*' },
         });
         if (res.status === 301 || res.status === 302 || res.status === 303 || res.status === 307 || res.status === 308) {
           await res.body?.cancel().catch(() => {});
@@ -499,7 +499,7 @@ export async function startGithubFixture(opts: FixtureOptions): Promise<FixtureH
     const file = join(archives, sha + '.tar.gz');
     if (!existsSync(file)) {
       const tmp = file + '.' + process.pid + '.tmp';
-      execFileSync('git', ['-C', mirror, 'archive', '--format=tar.gz', '--prefix=garrytan-gbrain-' + sha.slice(0, 7) + '/', '-o', tmp, sha]);
+      execFileSync('git', ['-C', mirror, 'archive', '--format=tar.gz', '--prefix=garrytan-tenxbrain-' + sha.slice(0, 7) + '/', '-o', tmp, sha]);
       renameSync(tmp, file);
     }
     return file;

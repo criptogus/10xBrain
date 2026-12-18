@@ -1,5 +1,5 @@
 /**
- * `gbrain ledger`: post-connect dispatch (the action ledger, L2). The record lives in
+ * `tenxbrain ledger`: post-connect dispatch (the action ledger, L2). The record lives in
  * src/cli/command-table.ts.
  */
 import type { BrainEngine } from '../../core/engine.ts';

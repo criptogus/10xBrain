@@ -17,17 +17,17 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function run(files: Record<string, string>) {
-  const tree = mkdtempSync(join(tmpdir(), 'gbrain-postgres-lanes-'));
+  const tree = mkdtempSync(join(tmpdir(), 'tenxbrain-postgres-lanes-'));
   dirs.push(tree);
   for (const [rel, body] of Object.entries({ ...ALLOWLISTED, ...files })) {
     mkdirSync(join(tree, rel, '..'), { recursive: true });
     writeFileSync(join(tree, rel), body);
   }
-  const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: tree } });
+  const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: tree } });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 const workflow = (env: string, files: string[]) => `name: lane\non: workflow_dispatch\njobs:\n  pg:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Postgres arms\n${env}        run: bun test ${files.join(' ')}\n`;
-const PG_ENV = '        env:\n          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test\n';
+const PG_ENV = '        env:\n          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test\n';
 
 describe('check-postgres-lane-coverage.ts', () => {
   test.each([
@@ -93,7 +93,7 @@ describe('check-postgres-lane-coverage.ts', () => {
   test('save-and-restore reads, assertions and a self-supplied DATABASE_URL are not arms', () => {
     const r = run({
       'test/restore.test.ts': readFileSync(join(FIXTURES, 'good', 'test', 'restore.test.fixture.ts'), 'utf8'),
-      'test/own-url.test.ts': "test('helper', () => withEnv({ DATABASE_URL: 'postgresql://localhost/gbrain_test' }, () => { expect(testBackends()).toEqual(['pglite', 'postgres']); }));\n",
+      'test/own-url.test.ts': "test('helper', () => withEnv({ DATABASE_URL: 'postgresql://localhost/tenxbrain_test' }, () => { expect(testBackends()).toEqual(['pglite', 'postgres']); }));\n",
       'test/strings.test.ts': "const fixture = `await engine.connect({ database_url: process.env.DATABASE_URL });`;\n",
     });
     expect(r.code, r.out).toBe(0);
@@ -108,7 +108,7 @@ describe('check-postgres-lane-coverage.ts', () => {
 
   test('every DATABASE_URL-gated arm in this repository runs in a Postgres lane or is allowlisted', () => {
     const env = { ...process.env };
-    delete env.GBRAIN_GUARD_ROOT;
+    delete env.TENX_GUARD_ROOT;
     const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', cwd: REPO, env });
     expect(r.status, `${r.stdout}\n${r.stderr}`).toBe(0);
   });

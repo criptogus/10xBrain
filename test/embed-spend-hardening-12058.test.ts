@@ -132,7 +132,7 @@ for (const kind of testBackends()) {
     let dims: number;
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), 'gbrain-upkeep-12058-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-upkeep-12058-'));
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema(); close = () => engine.disconnect(); }
       const [col] = await engine.executeRaw<{ dims: number }>(
@@ -152,7 +152,7 @@ for (const kind of testBackends()) {
       __setEmbedTransportForTests(null);
       resetGateway();
       await engine.executeRaw("DELETE FROM config WHERE key LIKE 'maintenance.%' OR key = 'autopilot.last_global_at'");
-      await engine.executeRaw("DELETE FROM gbrain_cycle_locks WHERE id = $1", [MAINTENANCE_EMBED_LOCK_ID]);
+      await engine.executeRaw("DELETE FROM tenxbrain_cycle_locks WHERE id = $1", [MAINTENANCE_EMBED_LOCK_ID]);
       await engine.setConfig('transcripts.archive.enabled', 'false');
       await engine.setConfig('embedding_model', 'openai:text-embedding-3-small');
       await engine.setConfig('embedding_dimensions', String(dims));
@@ -162,7 +162,7 @@ for (const kind of testBackends()) {
     });
 
     const upkeep = (e: BrainEngine, opts: Parameters<typeof runUnattendedMaintenance>[1]) =>
-      withEnv({ GBRAIN_HOME: home }, () => runUnattendedMaintenance(e, opts));
+      withEnv({ TENX_HOME: home }, () => runUnattendedMaintenance(e, opts));
 
     /** Freezes maintenance config writes once `killed = true` (simulating SIGKILL mid-call with no post-call settlement). */
     function withKillSwitch(target: BrainEngine) {
@@ -225,7 +225,7 @@ for (const kind of testBackends()) {
       expect(afterCrash).toBeLessThan(1);
 
       // Reclaim dead process's embed lock (as tryAcquireDbLock does for a dead PID / expired TTL).
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id = $1', [MAINTENANCE_EMBED_LOCK_ID]);
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [MAINTENANCE_EMBED_LOCK_ID]);
 
       // Run 2 on the SAME UTC day must NOT be locked out with daily_cap_reached!
       let run2Calls = 0;
@@ -276,7 +276,7 @@ for (const kind of testBackends()) {
       expect(spentAfterCrash1).toBeGreaterThan(0.000009);
       expect(spentAfterCrash1).toBeLessThan(0.000018);
 
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id = $1', [MAINTENANCE_EMBED_LOCK_ID]);
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [MAINTENANCE_EMBED_LOCK_ID]);
 
       // Run 2 on the same UTC day: remaining cap (< $0.000009) cannot fit the batch (~$0.00001), so it must stop with daily_cap_reached and make 0 provider calls!
       let callsRun2 = 0;
@@ -346,7 +346,7 @@ for (const kind of testBackends()) {
         releaseHang = () => reject(new Error('late provider error'));
       })) as never);
 
-      await withEnv({ GBRAIN_EMBED_STALL_ABORT_SECONDS: '0.5' }, () =>
+      await withEnv({ TENX_EMBED_STALL_ABORT_SECONDS: '0.5' }, () =>
         upkeep(engine, { runner: 'cli', providers: KEYED, cycle: quick, now: () => now }),
       );
       expect(releaseHang).toBeDefined();

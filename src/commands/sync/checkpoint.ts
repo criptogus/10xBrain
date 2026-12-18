@@ -39,7 +39,7 @@ const SYNC_CHECKPOINT_SECONDS_DEFAULT = 10;
 const SYNC_MAX_CHECKPOINT_FAILURES_DEFAULT = 3;
 
 export function resolveSyncCheckpointEvery(): number {
-  const raw = process.env.GBRAIN_SYNC_CHECKPOINT_EVERY;
+  const raw = process.env.TENX_SYNC_CHECKPOINT_EVERY;
   if (!raw) return SYNC_CHECKPOINT_EVERY_DEFAULT;
   const n = Number(raw);
   return Number.isInteger(n) && n > 0 ? n : SYNC_CHECKPOINT_EVERY_DEFAULT;
@@ -51,7 +51,7 @@ export function resolveSyncCheckpointEvery(): number {
  * import work even when `checkpointEvery` files haven't accumulated yet.
  */
 export function resolveSyncCheckpointSeconds(): number {
-  const raw = process.env.GBRAIN_SYNC_CHECKPOINT_SECONDS;
+  const raw = process.env.TENX_SYNC_CHECKPOINT_SECONDS;
   if (!raw) return SYNC_CHECKPOINT_SECONDS_DEFAULT;
   const n = Number(raw);
   return Number.isInteger(n) && n > 0 ? n : SYNC_CHECKPOINT_SECONDS_DEFAULT;
@@ -63,7 +63,7 @@ export function resolveSyncCheckpointSeconds(): number {
  * sync aborts rather than burning CPU importing work it can never bank.
  */
 export function resolveSyncMaxCheckpointFailures(): number {
-  const raw = process.env.GBRAIN_SYNC_MAX_CHECKPOINT_FAILURES;
+  const raw = process.env.TENX_SYNC_MAX_CHECKPOINT_FAILURES;
   if (!raw) return SYNC_MAX_CHECKPOINT_FAILURES_DEFAULT;
   const n = Number(raw);
   return Number.isInteger(n) && n > 0 ? n : SYNC_MAX_CHECKPOINT_FAILURES_DEFAULT;
@@ -79,7 +79,7 @@ const SYNC_YIELD_EVERY_DEFAULT = 64;
  * lock (the #1794 thrash). A `setImmediate` every N files lets the timer fire.
  */
 export function resolveSyncYieldEvery(): number {
-  const raw = process.env.GBRAIN_SYNC_YIELD_EVERY;
+  const raw = process.env.TENX_SYNC_YIELD_EVERY;
   if (!raw) return SYNC_YIELD_EVERY_DEFAULT;
   const n = Number(raw);
   return Number.isInteger(n) && n > 0 ? n : SYNC_YIELD_EVERY_DEFAULT;

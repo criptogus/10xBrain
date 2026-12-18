@@ -14,7 +14,7 @@
  * `disabled` (auto_link or mentions.auto_link is off);
  * `type_not_linkable` (cards only: nothing links to this page type by
  * mention); `failed` (the last pass could not build the index). Any state but
- * `complete` carries `degraded: true` and a `[gbrain notice mention_index]`.
+ * `complete` carries `degraded: true` and a `[tenxbrain notice mention_index]`.
  */
 
 import type { BrainEngine } from '../engine.ts';
@@ -117,7 +117,7 @@ const WHY: Record<Exclude<CoverageState, 'complete'>, (c: MentionCoverage) => st
     'a short or empty list is not proof that nothing else mentions this entity.',
   disabled: () => 'Mention linking is off (auto_link or mentions.auto_link is false), so only explicit links are listed, not pages that name this entity.',
   type_not_linkable: () => 'This page type is not a linkable entity type, so pages that only name it are not listed; explicit links are. ' +
-    'Add the type with `gbrain config set mentions.entity_types +<type>` to link it.',
+    'Add the type with `tenxbrain config set mentions.entity_types +<type>` to link it.',
   failed: () => 'The last mention pass could not build the name index, so references may be missing or stale.',
 };
 
@@ -130,18 +130,18 @@ export function mentionCoverageNotice(coverage: MentionCoverage, entityType?: st
   if (coverage.state === 'complete') return null;
   const why = WHY[coverage.state](coverage);
   if (coverage.state === 'disabled') {
-    return { code: 'mention_index', kind: 'degraded', why, fix: { argv: ['gbrain', 'config', 'set', 'mentions.auto_link', 'true'], consent: [],
-      actor: 'user', requires_exclusive: false, why: 'Turns mention linking back on; the next `gbrain extract --stale` links every page.',
-      verify: { argv: ['gbrain', 'config', 'get', 'mentions.auto_link'] } } };
+    return { code: 'mention_index', kind: 'degraded', why, fix: { argv: ['tenxbrain', 'config', 'set', 'mentions.auto_link', 'true'], consent: [],
+      actor: 'user', requires_exclusive: false, why: 'Turns mention linking back on; the next `tenxbrain extract --stale` links every page.',
+      verify: { argv: ['tenxbrain', 'config', 'get', 'mentions.auto_link'] } } };
   }
   if (coverage.state === 'type_not_linkable') {
-    return { code: 'mention_index', kind: 'degraded', why, fix: { argv: ['gbrain', 'config', 'set', 'mentions.entity_types', `+${entityType ?? '<type>'}`],
-      consent: [], actor: 'user', requires_exclusive: false, why: 'Makes this page type linkable; the next `gbrain extract --stale` links pages that name it.',
-      verify: { argv: ['gbrain', 'config', 'get', 'mentions.entity_types'] } } };
+    return { code: 'mention_index', kind: 'degraded', why, fix: { argv: ['tenxbrain', 'config', 'set', 'mentions.entity_types', `+${entityType ?? '<type>'}`],
+      consent: [], actor: 'user', requires_exclusive: false, why: 'Makes this page type linkable; the next `tenxbrain extract --stale` links pages that name it.',
+      verify: { argv: ['tenxbrain', 'config', 'get', 'mentions.entity_types'] } } };
   }
   const MAX_CHAINED_SOURCES = 8;
   const sources = [...new Set((coverage.pending_sources ?? []).filter((id): id is string => typeof id === 'string' && id.length > 0))];
-  const catchUp = (id?: string): string[] => ['gbrain', 'extract', '--stale', '--catch-up', ...(id ? ['--source-id', id] : [])];
+  const catchUp = (id?: string): string[] => ['tenxbrain', 'extract', '--stale', '--catch-up', ...(id ? ['--source-id', id] : [])];
   const fixBase = {
     consent: [] as Action['consent'],
     actor: 'agent' as const,
@@ -168,7 +168,7 @@ export function mentionCoverageNotice(coverage: MentionCoverage, entityType?: st
     fix: {
       ...fixBase,
       ...chain(argvs),
-      verify: { argv: ['gbrain', 'doctor', '--only', 'links_extraction_lag', '--json'] },
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'links_extraction_lag', '--json'] },
     },
   };
 }

@@ -115,7 +115,7 @@ describe('search arm warnings print the failure class only (PGLite)', () => {
   });
 
   test('query embed failure (salvage off) names provider_error, not the driver message or code', async () => {
-    await withEnv({ GBRAIN_SEARCH_SALVAGE: 'off' }, async () => { await search({ queryEmbedFn: embedBroken }); });
+    await withEnv({ TENX_SEARCH_SALVAGE: 'off' }, async () => { await search({ queryEmbedFn: embedBroken }); });
     expectClassOnly(lineFor('embed/vector fan-out failed'), 'provider_error');
   });
 

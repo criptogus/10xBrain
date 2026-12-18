@@ -2,7 +2,7 @@
  * Typed OIDC mapped-client grant projection (GST-6451, PR 1).
  *
  * Maps a cryptographically verified external OIDC identity onto an existing
- * GBrain OAuth client grant via typed BrainEngine reads ONLY (+0 raw SQL),
+ * TenxBrain OAuth client grant via typed BrainEngine reads ONLY (+0 raw SQL),
  * enforcing strict template eligibility (read/write scopes only; no member,
  * impersonation, attestation, or DCR bindings), explicit non-undefined AuthInfo
  * security fields, and a single absolute expiry deadline.
@@ -173,7 +173,7 @@ export function inspectOidcClientStartupWarnings(
   if (opts.servesSeveral && row.reads_unscoped == null) {
     warnings.push(
       'OIDC mapped client "' + row.client_id + '" is not marked --reads-unscoped on a multi-member brain; '
-        + 'reads will fail requester_scope_required until you run: gbrain auth rescope-client '
+        + 'reads will fail requester_scope_required until you run: tenxbrain auth rescope-client '
         + row.client_id + ' --reads-unscoped --yes',
     );
   }
@@ -250,7 +250,7 @@ export interface VerifyMappedClientOptions {
 }
 
 /**
- * Project a verified external OIDC identity onto its mapped GBrain OAuth client
+ * Project a verified external OIDC identity onto its mapped TenxBrain OAuth client
  * grant. Never falls back to another group on an ineligible or revoked client.
  */
 export async function verifyMappedClient(opts: VerifyMappedClientOptions): Promise<OidcProjectedAuth> {

@@ -1,6 +1,6 @@
 /**
  * The belief-ledger half of a purge (src/core/engine-sql/belief-purge-ledger.ts), served from
- * rust/crates/gbrain-store/src/trust/belief_purge_ledger.rs: the derived rows' streams, the preimage check, the
+ * rust/crates/tenxbrain-store/src/trust/belief_purge_ledger.rs: the derived rows' streams, the preimage check, the
  * purged-key and carrying-field redactions, the live and version carriers, the page purge's lifetimes and claim
  * inventory, and the derived-hidden keys. The statements read an event by id and events by lifetime alone; the store
  * reads within the source the caller names. A purged claim's pre-v353 Postgres fingerprint (`legacyClaims`) matches

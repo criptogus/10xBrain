@@ -141,7 +141,7 @@ describe('shouldExclude', () => {
   test('does NOT exclude a normal content page', () => {
     expect(shouldExclude('companies/acme')).toBe(false);
     expect(shouldExclude('people/jane-doe')).toBe(false);
-    expect(shouldExclude('projects/gbrain')).toBe(false);
+    expect(shouldExclude('projects/tenxbrain')).toBe(false);
     expect(shouldExclude('agents/arya/qa-reports/launch-review')).toBe(false);
   });
 
@@ -160,7 +160,7 @@ describe('deriveDomain', () => {
 
   test('falls back to first slug segment', () => {
     expect(deriveDomain(null, 'people/jane-doe')).toBe('people');
-    expect(deriveDomain(undefined, 'projects/gbrain')).toBe('projects');
+    expect(deriveDomain(undefined, 'projects/tenxbrain')).toBe('projects');
   });
 
   test('returns root for single-segment slugs with no frontmatter', () => {

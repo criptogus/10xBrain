@@ -113,7 +113,7 @@ describe('resumePoint', () => {
 
 describe('runCorpusWindows', () => {
   function tmpFile(name: string, raw: string): { full: string; stat: ReturnType<typeof corpusFileStat> } {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-corpus-windows-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-corpus-windows-'));
     dirs.push(dir);
     const full = join(dir, name);
     writeFileSync(full, raw);
@@ -196,18 +196,18 @@ describe('runCorpusWindows', () => {
   });
 });
 
-describe('resolveCorpusWindowsPerSweepTotal (GBRAIN_CORPUS_WINDOWS_PER_SWEEP)', () => {
+describe('resolveCorpusWindowsPerSweepTotal (TENX_CORPUS_WINDOWS_PER_SWEEP)', () => {
   test('a positive integer overrides; invalid values fall back with one warning', () => {
     __resetCorpusWindowsWarningForTests();
     const warnings: string[] = [];
     const warn = (m: string) => warnings.push(m);
     expect(resolveCorpusWindowsPerSweepTotal({}, warn)).toBe(CORPUS_WINDOWS_PER_SWEEP_TOTAL);
-    expect(resolveCorpusWindowsPerSweepTotal({ GBRAIN_CORPUS_WINDOWS_PER_SWEEP: '2' }, warn)).toBe(2);
-    expect(resolveCorpusWindowsPerSweepTotal({ GBRAIN_CORPUS_WINDOWS_PER_SWEEP: '0' }, warn)).toBe(32);
-    expect(resolveCorpusWindowsPerSweepTotal({ GBRAIN_CORPUS_WINDOWS_PER_SWEEP: 'lots' }, warn)).toBe(32);
-    expect(resolveCorpusWindowsPerSweepTotal({ GBRAIN_CORPUS_WINDOWS_PER_SWEEP: '1.5' }, warn)).toBe(32);
+    expect(resolveCorpusWindowsPerSweepTotal({ TENX_CORPUS_WINDOWS_PER_SWEEP: '2' }, warn)).toBe(2);
+    expect(resolveCorpusWindowsPerSweepTotal({ TENX_CORPUS_WINDOWS_PER_SWEEP: '0' }, warn)).toBe(32);
+    expect(resolveCorpusWindowsPerSweepTotal({ TENX_CORPUS_WINDOWS_PER_SWEEP: 'lots' }, warn)).toBe(32);
+    expect(resolveCorpusWindowsPerSweepTotal({ TENX_CORPUS_WINDOWS_PER_SWEEP: '1.5' }, warn)).toBe(32);
     expect(warnings.length).toBe(1);
-    expect(warnings[0]).toContain('GBRAIN_CORPUS_WINDOWS_PER_SWEEP');
+    expect(warnings[0]).toContain('TENX_CORPUS_WINDOWS_PER_SWEEP');
   });
 });
 

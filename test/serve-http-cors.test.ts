@@ -6,7 +6,7 @@
  * /register, /revoke) used bare `cors()` which defaults to
  * Access-Control-Allow-Origin: * — any web origin could complete a token
  * exchange from a logged-in operator's browser. The fix gates every OAuth
- * surface behind GBRAIN_HTTP_CORS_ORIGIN with default-deny.
+ * surface behind TENX_HTTP_CORS_ORIGIN with default-deny.
  *
  * Two pure functions, no Express integration needed for the unit shape.
  * The end-to-end Express-router behavior (cors middleware + browser
@@ -22,25 +22,25 @@ import { withEnv } from './helpers/with-env.ts';
 
 describe('parseCorsAllowlistOAuth', () => {
   test('unset → null (default-deny posture)', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: undefined }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: undefined }, async () => {
       expect(parseCorsAllowlistOAuth()).toBeNull();
     });
   });
 
   test('empty string → null', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: '' }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: '' }, async () => {
       expect(parseCorsAllowlistOAuth()).toBeNull();
     });
   });
 
   test('whitespace-only → null (no usable origins)', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: '  ,   ,' }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: '  ,   ,' }, async () => {
       expect(parseCorsAllowlistOAuth()).toBeNull();
     });
   });
 
   test('single origin → Set of one', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: 'https://claude.ai' }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: 'https://claude.ai' }, async () => {
       const set = parseCorsAllowlistOAuth();
       expect(set).not.toBeNull();
       expect(set!.size).toBe(1);
@@ -49,7 +49,7 @@ describe('parseCorsAllowlistOAuth', () => {
   });
 
   test('comma-separated origins → Set of N', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: 'https://claude.ai,https://chatgpt.com,https://my.app' }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: 'https://claude.ai,https://chatgpt.com,https://my.app' }, async () => {
       const set = parseCorsAllowlistOAuth();
       expect(set!.size).toBe(3);
       expect(set!.has('https://claude.ai')).toBe(true);
@@ -59,7 +59,7 @@ describe('parseCorsAllowlistOAuth', () => {
   });
 
   test('whitespace around values is trimmed', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: ' https://a.app , https://b.app ' }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: ' https://a.app , https://b.app ' }, async () => {
       const set = parseCorsAllowlistOAuth();
       expect(set!.has('https://a.app')).toBe(true);
       expect(set!.has('https://b.app')).toBe(true);
@@ -67,7 +67,7 @@ describe('parseCorsAllowlistOAuth', () => {
   });
 
   test('case-sensitive match (Origin headers are case-sensitive per RFC 6454)', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: 'https://Claude.AI' }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: 'https://Claude.AI' }, async () => {
       const set = parseCorsAllowlistOAuth();
       expect(set!.has('https://Claude.AI')).toBe(true);
       expect(set!.has('https://claude.ai')).toBe(false);
@@ -124,7 +124,7 @@ describe('resolveCorsOrigin', () => {
  * Integration coverage for #3845.
  *
  * The MCP SDK's mcpAuthRouter mounts a bare `cors()` (origin `*`) as the first
- * middleware on /token, /revoke, and /register. gbrain's own gate runs first,
+ * middleware on /token, /revoke, and /register. tenxbrain's own gate runs first,
  * but with a denied/default-deny origin cors@2.8.x neither sets a header nor
  * short-circuits — it calls next() — so the SDK's `*` answered the preflight,
  * leaking the endpoint surface to any web origin.
@@ -143,7 +143,7 @@ describe('mountOAuthCorsGate — OAuth preflight is default-deny (#3845)', () =>
       allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     };
     const app = express();
-    // gbrain gate (runs first) — mirrors serve-http.ts.
+    // tenxbrain gate (runs first) — mirrors serve-http.ts.
     app.use('/token', mountOAuthCorsGate(oauthOptions));
     app.use('/revoke', mountOAuthCorsGate(oauthOptions));
     // Downstream SDK-style router: bare cors() then the POST handler.
@@ -179,7 +179,7 @@ describe('mountOAuthCorsGate — OAuth preflight is default-deny (#3845)', () =>
   }
 
   test('allowlist unset → OPTIONS /token carries no Allow-Origin (was: *)', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: undefined }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: undefined }, async () => {
       await withServer(null, async base => {
         const res = await preflight(base, '/token', 'https://evil.example');
         expect(res.headers.get('access-control-allow-origin')).toBeNull();

@@ -250,7 +250,7 @@ describe('resolveHardExcludes', () => {
     expect(r).toContain('attachments/');
   });
 
-  test('env GBRAIN_SEARCH_EXCLUDE adds to the union', () => {
+  test('env TENX_SEARCH_EXCLUDE adds to the union', () => {
     const r = resolveHardExcludes(undefined, undefined, 'envdir/');
     expect(r).toContain('envdir/');
   });

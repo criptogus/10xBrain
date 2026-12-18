@@ -1,6 +1,6 @@
 /**
  * Tests for Ed25519-signed YouTube UULF catalog refresh helper and the
- * release-SHA isolation canary (`gbrain relay canary`).
+ * release-SHA isolation canary (`tenxbrain relay canary`).
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -33,7 +33,7 @@ let workDir: string;
 let store: SqliteRelayStore;
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-cat-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-cat-'));
   chmodSync(workDir, 0o700);
   store = openSqliteRelayStore(join(workDir, 'relay.sqlite'));
 });
@@ -343,7 +343,7 @@ describe('release-SHA isolation canary', () => {
       requireMadeForKids: true,
       fetchImpl: spyFetch,
       store,
-    })).rejects.toThrow(/GBRAIN_RELAY_YOUTUBE_API_KEY/);
+    })).rejects.toThrow(/TENX_RELAY_YOUTUBE_API_KEY/);
     expect(fetchCalled).toBe(false);
     expect(store.getCatalogForChild('leo')).toBeNull();
 
@@ -356,7 +356,7 @@ describe('release-SHA isolation canary', () => {
       minDurationSeconds: 120,
       fetchImpl: spyFetch,
       store,
-    })).rejects.toThrow(/GBRAIN_RELAY_YOUTUBE_API_KEY/);
+    })).rejects.toThrow(/TENX_RELAY_YOUTUBE_API_KEY/);
     expect(fetchCalled).toBe(false);
   });
 
@@ -433,13 +433,13 @@ describe('release-SHA isolation canary', () => {
     expect(store.getCatalogForChild('maya')).toBeNull();
 
     // Canary restores process.env even if a probeHook throws mid-run
-    const prevHome = process.env.GBRAIN_HOME;
+    const prevHome = process.env.TENX_HOME;
     await expect(runRelayIsolationCanary({
       isolateProcessEnv: true,
       probeHook: () => {
         throw new Error('simulated canary boom');
       },
     })).rejects.toThrow(/simulated canary boom/);
-    expect(process.env.GBRAIN_HOME).toBe(prevHome);
+    expect(process.env.TENX_HOME).toBe(prevHome);
   });
 });

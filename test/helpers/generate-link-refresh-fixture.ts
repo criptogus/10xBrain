@@ -16,5 +16,5 @@ for(const semantics of ['state','event'] as const) for(const assertions of [[],[
  cases.push({semantics,keys:[key],evidence,expected:buildRelationshipStateWrite([key],evidence,now)});
 }
 setPackRelationSemantics(new Map());
-await Bun.write(join(import.meta.dir,'../../rust/crates/gbrain-store/tests/fixtures/link_refresh.json'),'[\n'+cases.map(row => JSON.stringify(row)).join(',\n')+'\n]\n');
+await Bun.write(join(import.meta.dir,'../../rust/crates/tenxbrain-store/tests/fixtures/link_refresh.json'),'[\n'+cases.map(row => JSON.stringify(row)).join(',\n')+'\n]\n');
 setSystemTime();

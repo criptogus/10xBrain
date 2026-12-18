@@ -22,7 +22,7 @@ const SAMPLE_PATHS = 5;
  * host-only, so paths never reach a remote caller), and each source's next
  * step from the hold router (D6: the frontmatter repair preview, the fence
  * repair preview, or both); fails once a source carries more holds than
- * `GBRAIN_SYNC_HOLD_ESCALATE_COUNT`, the same count rule that escalates a sync result.
+ * `TENX_SYNC_HOLD_ESCALATE_COUNT`, the same count rule that escalates a sync result.
  * Unsupported-image holds (#5493) are listed but never escalate. With fence
  * holds, details carry `fences` and `auto_repair` (whether the maintenance run
  * repairs them by itself), which the post-upgrade banner reads.
@@ -45,7 +45,7 @@ export async function gitHeldFilesCheck(engine: BrainEngine, sourceIds?: string[
       mismatch: Object.entries(row.value.obligations.mismatch ?? {}).filter(([, entry]) => entry.streak >= SETTLE_MISMATCH_STREAK - 1).map(([path, entry]) => ({ path, streak: entry.streak })).slice(0, SAMPLE_PATHS) }));
     const passLines = passes.map(pass => `${pass.source_id}: every pass since ${pass.since} stopped ${pass.reason}${pass.stop_reason ? ` (${pass.stop_reason})` : ''}`
       + (pass.mismatch.length ? `, settle keeps mismatching on ${pass.mismatch.map(entry => entry.path).join(', ')}` : ''));
-    const passNote = passes.length ? ` Managed sync passes that keep stopping: ${passLines.join('; ')}; inspect with ${passes.map(pass => `gbrain sync status --source ${pass.source_id} --json`).join('; ')}.` : '';
+    const passNote = passes.length ? ` Managed sync passes that keep stopping: ${passLines.join('; ')}; inspect with ${passes.map(pass => `tenxbrain sync status --source ${pass.source_id} --json`).join('; ')}.` : '';
     const [coverage, policy] = await Promise.all([readHeldCoverage(engine, sourceIds ? { sourceIds } : {}), readSyncHoldPolicy(engine)]);
     const listing = new Map((await readGitHoldListing(engine, coverage.map(source => source.source_id), SAMPLE_PATHS)).map(entry => [entry.sourceId, entry.holds]));
     const images = await readGitImageHoldCounts(engine, coverage.map(source => source.source_id));
@@ -58,7 +58,7 @@ export async function gitHeldFilesCheck(engine: BrainEngine, sourceIds?: string[
         ...(route.stalled ? { stalled: route.stalled } : {}), ...(route.dirty ? { dirty: route.dirty } : {}), ...(route.drift ? { drift: route.drift } : {}),
         first: (listing.get(source.source_id) ?? []).map(hold => ({ path: hold.path, code: hold.code, ...(hold.meta.reason ? { reason: hold.meta.reason } : {}), why: gitHoldFix(hold, auto).why })),
         escalated: source.missing + source.stale - (images.get(source.source_id) ?? 0) - (route.drift ?? 0) > policy.escalateCount,
-        status: `gbrain sources status ${source.source_id}`, repair: steps.commands.join('; '),
+        status: `tenxbrain sources status ${source.source_id}`, repair: steps.commands.join('; '),
         argv: steps.argv, next: steps.text };
     });
     const held = sources.reduce((sum, source) => sum + source.held, 0);
@@ -74,18 +74,18 @@ export async function gitHeldFilesCheck(engine: BrainEngine, sourceIds?: string[
       ...(readers.held || readers.stored ? { readers_noncanonical: { held: readers.held, stored: readers.stored } } : {}), docs: 'docs/guides/repair.md#held-files' };
     if (!held && passes.length) return { name: 'git_held_files', status: 'warn', details,
       message: `No Git source files are held, but managed sync does not converge.${passNote}${storedNote}${readersNote}`,
-      fix: agentFix(['gbrain', 'sync', 'status', '--source', passes[0]!.source_id, '--json'],
+      fix: agentFix(['tenxbrain', 'sync', 'status', '--source', passes[0]!.source_id, '--json'],
         'Read-only: the convergence of the source, the reason its passes stop and the next step (a hold to reconcile, a blocked step, or the resume command).', 'git_held_files', { docs: 'docs/guides/repair.md#held-files' }) };
     if (!held && !noncanonical.stored && readers.stored) {
       const first = readers.first[0]!;
       return { name: 'git_held_files', status: 'warn', details, message: `No Git source files are held.${readersNote}`,
-        fix: agentFix(['gbrain', 'get', '--source', first.source_id, '--', first.slug], `Read-only: shows page ${first.slug} with its revision; rewrite its frontmatter with the key readable_by (lowercase, with an underscore) and its readers listed. ${READERS_FIX_EFFECT}`,
+        fix: agentFix(['tenxbrain', 'get', '--source', first.source_id, '--', first.slug], `Read-only: shows page ${first.slug} with its revision; rewrite its frontmatter with the key readable_by (lowercase, with an underscore) and its readers listed. ${READERS_FIX_EFFECT}`,
           'git_held_files', { docs: 'docs/guides/write-refusals.md#readers_noncanonical' }) };
     }
     if (!held && noncanonical.stored) {
       const first = noncanonical.first[0]!;
       return { name: 'git_held_files', status: 'warn', details, message: `No Git source files are held.${storedNote}${readersNote}`,
-        fix: agentFix(['gbrain', 'get', '--source', first.source_id, '--', first.slug], `Read-only: shows page ${first.slug} with its revision; rewrite its frontmatter with visibility: private on its own line, lowercase.`,
+        fix: agentFix(['tenxbrain', 'get', '--source', first.source_id, '--', first.slug], `Read-only: shows page ${first.slug} with its revision; rewrite its frontmatter with visibility: private on its own line, lowercase.`,
           'git_held_files', { docs: 'docs/guides/write-refusals.md#visibility_noncanonical' }) };
     }
     if (!held) return { name: 'git_held_files', status: 'ok', message: 'No Git source files are held.', details };
@@ -100,7 +100,7 @@ export async function gitHeldFilesCheck(engine: BrainEngine, sourceIds?: string[
     return {
       name: 'git_held_files', status: escalated.length ? 'fail' : 'warn', details,
       message: `${held} file(s) in Git sources are held and not imported; the rest of each sync continues. ${lines.join('; ')}. `
-        + (escalated.length ? `Escalated: ${escalated.map(source => source.source_id).join(', ')} hold more than ${policy.escalateCount} files (GBRAIN_SYNC_HOLD_ESCALATE_COUNT), so ${stalled * 2 > held
+        + (escalated.length ? `Escalated: ${escalated.map(source => source.source_id).join(', ')} hold more than ${policy.escalateCount} files (TENX_SYNC_HOLD_ESCALATE_COUNT), so ${stalled * 2 > held
           ? 'the write owner (not the files) is the likely cause; inspect it with writer status' : 'a generator or an upgrade is likely writing or reading them wrong; fix the cause'} first. ` : '')
         + 'A page whose newer file is held is read-only for put_page until the file is repaired, so do not retry a refused write. '
         + `Inspect with ${sources.map(source => source.status).join('; ')}; `
@@ -111,11 +111,11 @@ export async function gitHeldFilesCheck(engine: BrainEngine, sourceIds?: string[
           : stalledOnly ? `Shows what the write owner of ${single.source_id} was stuck on (read-only); the held files are fine. ${single.next}.`
             : 'Previews the minimal line fix for each held file (or names the line to fix by hand) and prints the hash-bound apply command; it writes nothing.',
         'git_held_files', { docs: fenceOnly ? 'docs/guides/repair.md#fences' : stalledOnly ? 'docs/guides/write-refusals.md#preparation_stalled' : 'docs/guides/repair.md#held-files' })
-        : agentFix(fenceOnly ? ['gbrain', 'repair', 'fences'] : stalledOnly ? ['gbrain', 'sources', 'writer', 'status', '--json'] : ['gbrain', 'repair', 'frontmatter'],
+        : agentFix(fenceOnly ? ['tenxbrain', 'repair', 'fences'] : stalledOnly ? ['tenxbrain', 'sources', 'writer', 'status', '--json'] : ['tenxbrain', 'repair', 'frontmatter'],
           fenceOnly ? `Previews the fence repair of every held file (read-only, no model call) with each one's planned repair or exact edit, and prints the apply command with --expect <hash>. ${fenceAutoSentence(auto)}`
-            : stalledOnly ? 'Shows every source\'s write owner and what it was stuck on (read-only); the held files are fine. Fix what it names or upgrade gbrain, then gbrain sources retry-held <id> and the same sync per source.'
+            : stalledOnly ? 'Shows every source\'s write owner and what it was stuck on (read-only); the held files are fine. Fix what it names or upgrade tenxbrain, then tenxbrain sources retry-held <id> and the same sync per source.'
               : 'Previews the minimal line fix for each held file (or names the line to fix by hand) and prints the hash-bound apply command; it writes nothing. '
-              + `Fence holds are previewed by gbrain repair fences instead${stalled ? ', and preparation-stalled holds need no file repair (see each source\'s next step)' : ''}. ${fenceAutoSentence(auto)}`,
+              + `Fence holds are previewed by tenxbrain repair fences instead${stalled ? ', and preparation-stalled holds need no file repair (see each source\'s next step)' : ''}. ${fenceAutoSentence(auto)}`,
           'git_held_files', { docs: fenceOnly ? 'docs/guides/repair.md#fences' : stalledOnly ? 'docs/guides/write-refusals.md#preparation_stalled' : 'docs/guides/repair.md#held-files' }),
     };
   } catch (error) {
@@ -165,7 +165,7 @@ function fenceAutoSentence(auto: FenceAutoRepair | undefined): string {
 /**
  * Sources stopped on a failed content refusal: a company (or not yet retired) cursor pending on it, or a non-company source whose
  * newest pass ended blocked on it. The next sync fixes either (the file is held and the rest imports).
- * `fence` marks a source whose refusal is a facts or takes fence (#6188); it is held and repaired by `gbrain repair fences`, not by frontmatter repair.
+ * `fence` marks a source whose refusal is a facts or takes fence (#6188); it is held and repaired by `tenxbrain repair fences`, not by frontmatter repair.
  */
 export async function contentBlockedSources(engine: BrainEngine): Promise<Array<{ source_id: string; fence: boolean }>> {
   type Receipt = { source_id: string; error_code: string | null; error_message: string | null; error_detail: unknown };
@@ -192,7 +192,7 @@ export async function contentBlockedSources(engine: BrainEngine): Promise<Array<
 }
 
 /**
- * #5988 `gbrain post-upgrade` line: a source blocked by one file recovers on
+ * #5988 `tenxbrain post-upgrade` line: a source blocked by one file recovers on
  * its next sync (scheduled or manual) without ledger surgery. The line names
  * the command that does it now and the repair preview for the backlog, plus
  * the hook refresh when an older hook is installed (held files already appear
@@ -204,18 +204,18 @@ export async function frontmatterHoldsBannerNote(engine: BrainEngine): Promise<s
   const parts: string[] = [];
   const ids = blocked.filter(source => !source.fence).map(source => source.source_id);
   if (ids.length) {
-    parts.push(`${ids.length} source(s) are blocked by a file gbrain could not import (${ids.join(', ')}). The next scheduled or manual sync recovers a blocked source `
-      + `automatically; to do it now run ${ids.map(id => `gbrain sync --source ${id} --no-pull`).join('; ')}. The file is then held and the rest of the source imports; `
-      + `inspect it with ${ids.map(id => `gbrain sources status ${id}`).join('; ')} and preview the backlog fix with ${ids.map(id => `gbrain repair frontmatter --source ${id}`).join('; ')} (writes nothing; ask the user before applying)`);
+    parts.push(`${ids.length} source(s) are blocked by a file tenxbrain could not import (${ids.join(', ')}). The next scheduled or manual sync recovers a blocked source `
+      + `automatically; to do it now run ${ids.map(id => `tenxbrain sync --source ${id} --no-pull`).join('; ')}. The file is then held and the rest of the source imports; `
+      + `inspect it with ${ids.map(id => `tenxbrain sources status ${id}`).join('; ')} and preview the backlog fix with ${ids.map(id => `tenxbrain repair frontmatter --source ${id}`).join('; ')} (writes nothing; ask the user before applying)`);
   }
   if (hooks.length) parts.push(`an older frontmatter pre-commit hook is installed; refresh it with ${hooks.map(hook => hook.fix.join(' ')).join('; ')}`);
   return parts.length ? `frontmatter_holds: ${parts.join('. ')}. Recipe: docs/guides/repair.md#held-files` : null;
 }
 
 /**
- * #6188 (D7) `gbrain post-upgrade` line, separate from the frontmatter one: a
+ * #6188 (D7) `tenxbrain post-upgrade` line, separate from the frontmatter one: a
  * source blocked by a malformed facts or takes fence (a typed receipt or the
- * message an older gbrain stored) recovers on its next sync with no command
+ * message an older tenxbrain stored) recovers on its next sync with no command
  * (the file is held and the rest of the source imports), the malformed fences
  * the stored census knows and whether the next maintenance run repairs them,
  * the read-only preview and the pause setting. Never an applying command.
@@ -228,8 +228,8 @@ export async function fenceHoldsBannerNote(engine: BrainEngine): Promise<string 
   const malformed = census.reduce((sum, source) => sum + source.total, 0);
   const repair = auto.active ? 'the next maintenance run repairs them automatically (the manual ones are listed with the exact edit)'
     : `nothing repairs them by itself until a maintenance run is active${auto.enabled ? '' : ' and fences.repair.enabled is true again'}, so preview them and apply the plan the preview prints once the user agrees`;
-  return `fence_holds: ${ids.length} source(s) are blocked by a file whose facts or takes fence gbrain could not import (${ids.join(', ')}). The next scheduled or manual sync `
-    + `recovers each with no command; to do it now run ${ids.map(id => `gbrain sync --source ${id} --no-pull`).join('; ')}. The file is then held and the rest of the source imports. `
-    + `${malformed} malformed fence(s) are known so far (gbrain doctor --only fence_integrity counts them by tier); ${repair}. `
-    + 'Preview (read-only, no model call): gbrain repair fences. Pause automatic fence repair first with: gbrain config set fences.repair.enabled false. Recipe: docs/guides/repair.md#fences';
+  return `fence_holds: ${ids.length} source(s) are blocked by a file whose facts or takes fence tenxbrain could not import (${ids.join(', ')}). The next scheduled or manual sync `
+    + `recovers each with no command; to do it now run ${ids.map(id => `tenxbrain sync --source ${id} --no-pull`).join('; ')}. The file is then held and the rest of the source imports. `
+    + `${malformed} malformed fence(s) are known so far (tenxbrain doctor --only fence_integrity counts them by tier); ${repair}. `
+    + 'Preview (read-only, no model call): tenxbrain repair fences. Pause automatic fence repair first with: tenxbrain config set fences.repair.enabled false. Recipe: docs/guides/repair.md#fences';
 }

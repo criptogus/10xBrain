@@ -33,8 +33,8 @@ const thrown = (fn: () => unknown): Record<string, any> => {
 
 describe('routes, identity and redaction', () => {
   test('--url-env reads the URL from the named variable; displays never carry the password', () => {
-    const routes = resolveTargetRoutes({ urlEnv: 'GBRAIN_TARGET_URL', env: { GBRAIN_TARGET_URL: `postgresql://alice:${SECRET}@db.example.com:6432/brain?sslmode=require&password=${SECRET}` } });
-    expect(routes).toMatchObject({ main: 'postgres://alice@db.example.com:6432/brain', ddl: 'postgres://alice@db.example.com:6432/brain', urlEnv: 'GBRAIN_TARGET_URL' });
+    const routes = resolveTargetRoutes({ urlEnv: 'TENX_TARGET_URL', env: { TENX_TARGET_URL: `postgresql://alice:${SECRET}@db.example.com:6432/brain?sslmode=require&password=${SECRET}` } });
+    expect(routes).toMatchObject({ main: 'postgres://alice@db.example.com:6432/brain', ddl: 'postgres://alice@db.example.com:6432/brain', urlEnv: 'TENX_TARGET_URL' });
     expect(routes.ddlUrl).toBe(routes.mainUrl);
     expect(JSON.stringify({ main: routes.main, ddl: routes.ddl })).not.toContain(SECRET);
   });
@@ -44,7 +44,7 @@ describe('routes, identity and redaction', () => {
     const derived = resolveTargetRoutes({ url, env: {} });
     expect(derived.ddl).toBe('postgres://postgres@db.abcdefghijklmnop.supabase.co:5432/postgres');
     const session = `postgresql://postgres.abcdefghijklmnop:${SECRET}@aws-0-us-east-1.pooler.supabase.com:5432/postgres`;
-    const explicit = resolveTargetRoutes({ url, env: { GBRAIN_DIRECT_DATABASE_URL: session } });
+    const explicit = resolveTargetRoutes({ url, env: { TENX_DIRECT_DATABASE_URL: session } });
     expect(explicit.ddlUrl).toBe(session);
     expect(explicit.ddl).not.toContain(SECRET);
   });
@@ -52,7 +52,7 @@ describe('routes, identity and redaction', () => {
   test('missing, doubled and non-Postgres targets refuse with --url-env commands', () => {
     const missing = thrown(() => resolveTargetRoutes({ urlEnv: 'MY_TARGET', env: {} }));
     expect(missing).toMatchObject({ code: 'graduation_target_unsupported' });
-    expect(missing.fix.argv).toEqual(['gbrain', 'migrate', '--to', 'postgres', '--url-env', 'MY_TARGET', '--plan', '--json']);
+    expect(missing.fix.argv).toEqual(['tenxbrain', 'migrate', '--to', 'postgres', '--url-env', 'MY_TARGET', '--plan', '--json']);
     expect(thrown(() => resolveTargetRoutes({ url: 'postgres://a@h/d', urlEnv: 'X', env: { X: 'postgres://a@h/d' } })).code).toBe('graduation_target_unsupported');
     const mysql = thrown(() => resolveTargetRoutes({ url: `mysql://root:${SECRET}@h/d`, env: {} }));
     expect(JSON.stringify(mysql)).not.toContain(SECRET);
@@ -74,12 +74,12 @@ describe('routes, identity and redaction', () => {
 const baseProbe: TargetProbe = {
   reachable: true, auth: true, ddl: { reachable: true, auth: true }, serverVersion: '16.4', serverVersionNum: 160004,
   vector: { installed: null, available: '0.8.0', halfvec: true }, createPrivilege: { database: true, schema: true },
-  replicaRole: true, ownsTables: true, triggerBypass: 'session_replication_role', gbrainSchema: false, empty: true, nonEmptyTables: [],
+  replicaRole: true, ownsTables: true, triggerBypass: 'session_replication_role', tenxbrainSchema: false, empty: true, nonEmptyTables: [],
   embeddingColumns: [], otherSessions: 0,
 };
 
 describe('plan blockers from a probe', () => {
-  const routes = { main: 'postgres://alice@h:5432/d', ddl: 'postgres://alice@h:5432/d', urlEnv: 'GBRAIN_TARGET_URL' };
+  const routes = { main: 'postgres://alice@h:5432/d', ddl: 'postgres://alice@h:5432/d', urlEnv: 'TENX_TARGET_URL' };
   test('a ready target has none', () => { expect(targetProbeBlockers(baseProbe, routes)).toEqual([]); });
 
   test('each unmet prerequisite names itself', () => {
@@ -93,13 +93,13 @@ describe('plan blockers from a probe', () => {
 
   test('a non-superuser role gets the exact SQL a DBA runs for vector, BYPASSRLS and the auto-RLS event trigger', () => {
     const probe: TargetProbe = { ...baseProbe, vector: { installed: null, available: '0.8.0', halfvec: true },
-      role: { name: 'gbrain_app', superuser: false, bypassRls: false }, autoRls: { eventTrigger: false, functionOwner: null } };
+      role: { name: 'tenxbrain_app', superuser: false, bypassRls: false }, autoRls: { eventTrigger: false, functionOwner: null } };
     const blockers = targetProbeBlockers(probe, routes);
     expect(blockers.map(b => b.id)).toEqual(['vector_extension', 'bypassrls', 'auto_rls_event_trigger']);
     expect(blockers[0]!.detail).toContain('CREATE EXTENSION IF NOT EXISTS vector;');
-    expect(blockers[1]!.detail).toContain('ALTER ROLE "gbrain_app" BYPASSRLS;');
-    expect(blockers[2]!.detail).toContain('ALTER FUNCTION public.auto_enable_rls() OWNER TO "gbrain_app";');
-    const owned = targetProbeBlockers({ ...probe, vector: { installed: '0.8.0', available: '0.8.0', halfvec: true }, role: { name: 'gbrain_app', superuser: false, bypassRls: true },
+    expect(blockers[1]!.detail).toContain('ALTER ROLE "tenxbrain_app" BYPASSRLS;');
+    expect(blockers[2]!.detail).toContain('ALTER FUNCTION public.auto_enable_rls() OWNER TO "tenxbrain_app";');
+    const owned = targetProbeBlockers({ ...probe, vector: { installed: '0.8.0', available: '0.8.0', halfvec: true }, role: { name: 'tenxbrain_app', superuser: false, bypassRls: true },
       autoRls: { eventTrigger: true, functionOwner: 'postgres' } }, routes);
     expect(owned.map(b => b.id)).toEqual(['auto_rls_owner']);
     expect(targetProbeBlockers({ ...probe, role: { name: 'postgres', superuser: true, bypassRls: true } }, routes)).toEqual([]);
@@ -111,7 +111,7 @@ describe('plan blockers from a probe', () => {
     expect(auth.fix.argv).toContain('--url-env');
     const ddl = thrown(() => assertTargetReachable({ ...baseProbe, ddl: { reachable: false, auth: false, error: { code: 'ENETUNREACH', message: 'x' } } }, routes));
     expect(ddl).toMatchObject({ code: 'graduation_target_ddl_unreachable' });
-    expect(ddl.suggestion).toContain('GBRAIN_DIRECT_DATABASE_URL');
+    expect(ddl.suggestion).toContain('TENX_DIRECT_DATABASE_URL');
     expect(chooseTriggerBypass({ replicaRole: false, triggerBypass: 'disable_trigger' }, 'session_replication_role')).toBeNull();
     expect(chooseTriggerBypass({ replicaRole: true, triggerBypass: 'session_replication_role' }, 'disable_trigger')).toBe('disable_trigger');
   });
@@ -128,7 +128,7 @@ describe.skipIf(!databaseUrl)('Postgres probes and the route cross-check', () =>
     return url.toString();
   };
   const freshDatabase = async (owner?: string) => {
-    const name = `gbrain_test_graduation_target_${randomUUID().replace(/-/g, '')}`;
+    const name = `tenxbrain_test_graduation_target_${randomUUID().replace(/-/g, '')}`;
     await admin!.unsafe(`CREATE DATABASE ${name}${owner ? ` OWNER ${owner}` : ''}`);
     created.push(name);
     return name;
@@ -143,7 +143,7 @@ describe.skipIf(!databaseUrl)('Postgres probes and the route cross-check', () =>
     const name = await freshDatabase();
     const routes = resolveTargetRoutes({ url: urlFor(name), env: {} });
     const empty = await probeTarget(routes);
-    expect(empty).toMatchObject({ reachable: true, auth: true, empty: true, gbrainSchema: false, replicaRole: true, triggerBypass: 'session_replication_role',
+    expect(empty).toMatchObject({ reachable: true, auth: true, empty: true, tenxbrainSchema: false, replicaRole: true, triggerBypass: 'session_replication_role',
       createPrivilege: { database: true, schema: true }, ddl: { reachable: true, auth: true } });
     expect(empty.serverVersionNum).toBeGreaterThanOrEqual(140000);
     expect(empty.vector.halfvec).toBe(true);
@@ -158,7 +158,7 @@ describe.skipIf(!databaseUrl)('Postgres probes and the route cross-check', () =>
     try {
       await engine.initSchema();
       const seeded = await probeTarget(routes);
-      expect(seeded).toMatchObject({ empty: true, gbrainSchema: true, nonEmptyTables: [] });
+      expect(seeded).toMatchObject({ empty: true, tenxbrainSchema: true, nonEmptyTables: [] });
       expect(seeded.embeddingColumns.map(c => `${c.relation}.${c.column}`)).toEqual(expect.arrayContaining(['content_chunks.embedding', 'facts.embedding']));
       // #7142: a doctor run's last known results and its queued refresh are not brain data.
       await engine.executeRaw(`INSERT INTO op_checkpoints (op, fingerprint, completed_keys) VALUES ($1, 'queue_health', '[{}]'::jsonb), ($1, 'schema_version', '[{}]'::jsonb)`, [LAST_KNOWN_OP]);
@@ -183,8 +183,8 @@ describe.skipIf(!databaseUrl)('Postgres probes and the route cross-check', () =>
   }, 60_000);
 
   test('a non-superuser owner cannot use replica mode but owns its tables; a non-owner has no bypass', async () => {
-    const owner = `gbrain_grad_owner_${randomUUID().slice(0, 8)}`;
-    const other = `gbrain_grad_other_${randomUUID().slice(0, 8)}`;
+    const owner = `tenxbrain_grad_owner_${randomUUID().slice(0, 8)}`;
+    const other = `tenxbrain_grad_other_${randomUUID().slice(0, 8)}`;
     await admin!.unsafe(`CREATE ROLE ${owner} LOGIN PASSWORD 'pw'`); roles.push(owner);
     await admin!.unsafe(`CREATE ROLE ${other} LOGIN PASSWORD 'pw'`); roles.push(other);
     const name = await freshDatabase(owner);
@@ -204,11 +204,11 @@ describe.skipIf(!databaseUrl)('Postgres probes and the route cross-check', () =>
   test('the nonce cross-check passes for one database and refuses a DDL route to another', async () => {
     const a = await freshDatabase();
     const b = await freshDatabase();
-    const pair = await connectTargetEngines(resolveTargetRoutes({ url: urlFor(a), env: { GBRAIN_DIRECT_DATABASE_URL: urlFor(a) } }));
+    const pair = await connectTargetEngines(resolveTargetRoutes({ url: urlFor(a), env: { TENX_DIRECT_DATABASE_URL: urlFor(a) } }));
     try {
       await crossCheckRoutes(pair.main, pair.ddl, 'run-same');
     } finally { await pair.close(); }
-    const wrong = await connectTargetEngines(resolveTargetRoutes({ url: urlFor(a), env: { GBRAIN_DIRECT_DATABASE_URL: urlFor(b) } }));
+    const wrong = await connectTargetEngines(resolveTargetRoutes({ url: urlFor(a), env: { TENX_DIRECT_DATABASE_URL: urlFor(b) } }));
     try {
       let error: unknown;
       try { await crossCheckRoutes(wrong.main, wrong.ddl, 'run-wrong'); } catch (e) { error = e; }
@@ -216,6 +216,6 @@ describe.skipIf(!databaseUrl)('Postgres probes and the route cross-check', () =>
       expect(json.code).toBe('graduation_target_ddl_unreachable');
       expect(json.why).toContain('run-wrong');
     } finally { await wrong.close(); }
-    expect(process.env.GBRAIN_DIRECT_DATABASE_URL).toBeUndefined();
+    expect(process.env.TENX_DIRECT_DATABASE_URL).toBeUndefined();
   }, 60_000);
 });

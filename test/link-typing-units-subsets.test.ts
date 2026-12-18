@@ -3,8 +3,8 @@
  * (test/helpers/typing-unit-examples.ts). With no unit, extraction types the world-v1 corpus byte-identically to master
  * (digest of master b5f12b12); with the shipped package it types it as the confirmed package afcec1ad did, plus master's
  * #6191 target-role rule (the only difference; docs/eval/decisions/q2-parser-gaps/dev-units.md, Landing merge)
- * (scripts/q2-typing-dev.ts world-v1). Those checks need a gbrain-evals checkout (GBRAIN_TEST_TYPING_EVALS_DIR, else
- * ../gbrain-evals) and are skipped without one.
+ * (scripts/q2-typing-dev.ts world-v1). Those checks need a tenxbrain-evals checkout (TENX_TEST_TYPING_EVALS_DIR, else
+ * ../tenxbrain-evals) and are skipped without one.
  */
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
@@ -30,10 +30,10 @@ describe(`typing units: all ${subsets.length} subsets pass the frozen examples`,
   }
 });
 
-const evalsDir = resolve(process.env.GBRAIN_TEST_TYPING_EVALS_DIR ?? join(import.meta.dir, '../../gbrain-evals'));
+const evalsDir = resolve(process.env.TENX_TEST_TYPING_EVALS_DIR ?? join(import.meta.dir, '../../tenxbrain-evals'));
 const worldDir = join(evalsDir, 'eval/data/world-v1');
 const haveWorld = existsSync(worldDir);
-if (!haveWorld) console.warn(`[link-typing-units-subsets] world-v1 identity skipped: no ${worldDir}. Set GBRAIN_TEST_TYPING_EVALS_DIR to a gbrain-evals checkout to run it.`);
+if (!haveWorld) console.warn(`[link-typing-units-subsets] world-v1 identity skipped: no ${worldDir}. Set TENX_TEST_TYPING_EVALS_DIR to a tenxbrain-evals checkout to run it.`);
 
 test.skipIf(!haveWorld)('no unit: world-v1 typing is byte-identical to master', async () => {
   const master = readFileSync(join(import.meta.dir, 'fixtures/q2-typing-units/world-v1-master.sha256'), 'utf8').trim();

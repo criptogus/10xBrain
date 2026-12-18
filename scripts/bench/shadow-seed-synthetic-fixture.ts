@@ -180,7 +180,7 @@ export interface BuildLog { (line: string): void }
 
 /**
  * Loads `p` into the already-initialized database at `dbUrl` (needs a superuser: replica role disables triggers).
- * `initSchema` must already have run with GBRAIN_EMBEDDING_DIMENSIONS=1536.
+ * `initSchema` must already have run with TENX_EMBEDDING_DIMENSIONS=1536.
  */
 export async function loadFixture(dbUrl: string, p: Profile, seed: number, log: BuildLog): Promise<FixtureMeta> {
   const main = postgres(dbUrl, { max: 1, onnotice: () => undefined, prepare: false });
@@ -271,7 +271,7 @@ export async function readFixtureMeta(dbUrl: string): Promise<FixtureMeta | null
 export async function withFixtureBuildLock<T>(adminUrl: string, name: string, fn: () => Promise<T>): Promise<T> {
   const admin = postgres(adminUrl, { max: 1, onnotice: () => undefined, prepare: false });
   try {
-    const rows = await admin.unsafe(`SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS got`, [`gbrain-seedbench-fixture:${name}`]) as unknown as Array<{ got: boolean }>;
+    const rows = await admin.unsafe(`SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS got`, [`tenxbrain-seedbench-fixture:${name}`]) as unknown as Array<{ got: boolean }>;
     if (!rows[0]?.got) throw Object.assign(new Error('fixture_build_in_progress'), { code: 'fixture_build_in_progress' });
     return await fn();
   } finally { await admin.end().catch(() => undefined); }
@@ -279,7 +279,7 @@ export async function withFixtureBuildLock<T>(adminUrl: string, name: string, fn
 
 /** A stable name for a fixture database. */
 export function fixtureDbName(profile: string, seed: number): string {
-  return `gbrain_seedbench_${profile}_s${seed}_${createHash('sha1').update(`v${FIXTURE_VERSION}`).digest('hex').slice(0, 4)}`;
+  return `tenxbrain_seedbench_${profile}_s${seed}_${createHash('sha1').update(`v${FIXTURE_VERSION}`).digest('hex').slice(0, 4)}`;
 }
 
 /** The URL of database `name` on the server `adminUrl` points at. */

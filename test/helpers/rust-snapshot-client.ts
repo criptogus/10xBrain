@@ -8,7 +8,7 @@ import { openRustEngine } from '../../src/core/rust-engine.ts';
 import { forwardWholeOperation } from '../../src/core/rust-engine/owner-ipc/whole-op.ts';
 
 const [addonPath, dir, target, opId, delay, bytes] = process.argv.slice(2) as [string, string, string, string, string, string];
-const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: addonPath } });
+const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: addonPath } });
 const engine = openRustEngine({ addon, databasePath: dir });
 await engine.connect({ engine: 'pglite', database_path: dir } as never);
 const sent = forwardWholeOperation(engine, 'snapshotStore', [target, { opId, batchDelayMs: Number(delay), batchBytes: Number(bytes) }]);

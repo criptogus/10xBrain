@@ -58,8 +58,8 @@ afterAll(async () => { await engine?.disconnect(); });
 
 /** Every text block an agent sees, never `_meta`. */
 const visible = (res: ToolResult) => res.content.map(c => c.text);
-const countLine = (res: ToolResult) => visible(res).find(t => t.startsWith('[gbrain search] ')) ?? '';
-const mcp = (args: Record<string, unknown>) => withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', args, REMOTE));
+const countLine = (res: ToolResult) => visible(res).find(t => t.startsWith('[tenxbrain search] ')) ?? '';
+const mcp = (args: Record<string, unknown>) => withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', args, REMOTE));
 /** The `next` object exactly as the model reads it from the count line. */
 const nextFromLine = (line: string) => {
   const at = line.indexOf('next = ');
@@ -189,8 +189,8 @@ describe('MCP: model-visible counts and paging (content blocks only, no _meta)',
     const res = await mcp({ query: TERM, limit: 3 });
     expect(JSON.parse(res.content[0].text).length).toBeGreaterThan(0);
     const line = countLine(res);
-    expect(line).toBe(`[gbrain search] Rows are a ranked top-K, not proof of coverage. Keyword matches: ${matching.length} pages (pages matching the query's keywords, not a count of these rows). List every keyword match with match: "keyword".`);
-    expect(visible(res).filter(t => t.startsWith('[gbrain search] ')).length).toBe(1);
+    expect(line).toBe(`[tenxbrain search] Rows are a ranked top-K, not proof of coverage. Keyword matches: ${matching.length} pages (pages matching the query's keywords, not a count of these rows). List every keyword match with match: "keyword".`);
+    expect(visible(res).filter(t => t.startsWith('[tenxbrain search] ')).length).toBe(1);
     expect(visible(res).indexOf(line)).toBe(1);
   });
 
@@ -200,7 +200,7 @@ describe('MCP: model-visible counts and paging (content blocks only, no _meta)',
     expect(countLine(hybrid)).toContain('Keyword matches: 0 pages');
     const keyword = await mcp({ query: 'nonexistentterm', match: 'keyword' });
     expect(JSON.parse(keyword.content[0].text)).toEqual([]);
-    expect(countLine(keyword)).toBe('[gbrain search] Keyword matches: 0 pages; none on this page. No more keyword matches.');
+    expect(countLine(keyword)).toBe('[tenxbrain search] Keyword matches: 0 pages; none on this page. No more keyword matches.');
   });
 
   test('a keyword walk driven only by the visible next recovers every page', async () => {
@@ -214,7 +214,7 @@ describe('MCP: model-visible counts and paging (content blocks only, no _meta)',
       first ||= countLine(res);
       args = nextFromLine(countLine(res));
     }
-    expect(first).toStartWith(`[gbrain search] Keyword matches: ${matching.length} pages; showing 1-4, keyword-score order. More: call search with next = {`);
+    expect(first).toStartWith(`[tenxbrain search] Keyword matches: ${matching.length} pages; showing 1-4, keyword-score order. More: call search with next = {`);
     expect([...seen].sort()).toEqual([...matching].sort());
   });
 
@@ -299,7 +299,7 @@ describe('MCP: model-visible counts and paging (content blocks only, no _meta)',
     expect(hybridOffset.isError).toBeUndefined();
   });
 
-  test('every new code is in the gbrain errors catalogue', () => {
+  test('every new code is in the tenxbrain errors catalogue', () => {
     for (const code of ['search_cursor_requires_keyword', 'search_mode_local_only', 'search_offset_over_cap']) {
       expect(errorCodeRow(code)?.class).toBe('caller');
     }
@@ -377,11 +377,11 @@ describe('count unavailable: a degraded stage, never a number', () => {
 
   test('over MCP: the line says unavailable, the stage is recorded, keyword paging still works', async () => {
     const e = stalled(engine, 'timeout');
-    const hybrid = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: TERM }, REMOTE));
+    const hybrid = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: TERM }, REMOTE));
     expect(countLine(hybrid)).toContain('Keyword match count unavailable (timed out; not a count of zero)');
     expect((hybrid._meta as { retrieval: { degraded: unknown[] } }).retrieval.degraded).toContainEqual({ stage: 'keyword_count_unavailable', reason: 'timeout' });
-    const keyword = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: TERM, match: 'keyword', limit: 3 }, REMOTE));
-    expect(countLine(keyword)).toStartWith('[gbrain search] Keyword match count unavailable (timed out; not a count of zero); showing 1-3');
+    const keyword = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: TERM, match: 'keyword', limit: 3 }, REMOTE));
+    expect(countLine(keyword)).toStartWith('[tenxbrain search] Keyword match count unavailable (timed out; not a count of zero); showing 1-3');
     expect(nextFromLine(countLine(keyword))).toBeDefined();
   });
 
@@ -416,7 +416,7 @@ describe('count unavailable: a degraded stage, never a number', () => {
 
 describe('visibility: untrusted callers never count private text', () => {
   test('private takes/facts fence text and private pages are not counted', async () => {
-    const fenced = 'Public body.\n<!--- gbrain:takes:begin -->\nThe marmoset deal is risky.\n<!--- gbrain:takes:end -->';
+    const fenced = 'Public body.\n<!--- tenxbrain:takes:begin -->\nThe marmoset deal is risky.\n<!--- tenxbrain:takes:end -->';
     await seedPage(engine, 'notes/fenced', fenced);
     await seedPage(engine, 'notes/private-marmoset', 'The marmoset memo.', { frontmatter: { visibility: 'private' } });
     try {
@@ -440,7 +440,7 @@ describe('filtered keyword paging, cursor binding, and restart advice (GST-6558)
   const encodeRawCursor = (obj: Record<string, unknown>) => Buffer.from(JSON.stringify(obj)).toString('base64url');
   const searchOp = operations.find(o => o.name === 'search')!;
   const mcpWith = (args: Record<string, unknown>, opts = federatedMcpOpts()) =>
-    withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', args, opts));
+    withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', args, opts));
 
   beforeAll(async () => {
     await seedFilteredKeywordCorpus(engine);
@@ -466,10 +466,10 @@ describe('filtered keyword paging, cursor binding, and restart advice (GST-6558)
     ];
     for (const c of cases) {
       const opts = federatedMcpOpts({ surface: c.surface });
-      const oneShot = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(engine, { ...c.params, limit: 50 }, () => opts));
+      const oneShot = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(engine, { ...c.params, limit: 50 }, () => opts));
       expect(oneShot.results.every(r => !r.isError), `${c.label}: one-shot errored`).toBe(true);
       expect(oneShot.keys.length, `${c.label}: one-shot count`).toBe(c.expectedCount);
-      const walked = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(engine, { ...c.params, limit: 1 }, () => opts));
+      const walked = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(engine, { ...c.params, limit: 1 }, () => opts));
       expect(walked.results.every(r => !r.isError), `${c.label}: walk errored`).toBe(true);
       expect(walked.keys, `${c.label}: limit=1 walk must match one-shot`).toEqual(oneShot.keys);
       expect(walked.totals.every(t => t === c.expectedCount), `${c.label}: total drifted across pages: ${JSON.stringify(walked.totals)}`).toBe(true);
@@ -648,7 +648,7 @@ describe('filtered keyword paging, cursor binding, and restart advice (GST-6558)
     expect(cliRendered.exitCode).toBe(2);
     const cliEnv = JSON.parse(cliRendered.stdout!) as { code: string; fix?: { argv?: string[]; command?: string } };
     expect(cliEnv.code).toBe('invalid_params');
-    expect(cliEnv.fix?.argv?.slice(0, 2)).toEqual(['gbrain', 'search']);
+    expect(cliEnv.fix?.argv?.slice(0, 2)).toEqual(['tenxbrain', 'search']);
     const pinnedRemote = pinRouting(cliEnv.fix!.argv!, { source: 'default' }, { remote: true });
     expect(pinnedRemote).not.toContain('--source');
     expect(pinnedRemote).toContain('--source-id');
@@ -726,7 +726,7 @@ describe('filtered keyword paging, cursor binding, and restart advice (GST-6558)
 
   test('normal grant re-evaluation mid-walk: narrowed source grant and raised token minTrust enforce immediately', async () => {
     // 1. Source grant narrowed mid-walk with explicit source_ids -> page 2 refused permission_denied.
-    const narrowedExplicit = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
+    const narrowedExplicit = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
       engine,
       { query: FILTER_TERM, source_ids: ['other', 'default'], limit: 1 },
       page => federatedMcpOpts({ surface: 'starter', allowedSources: page === 0 ? ['default', 'other'] : ['default'] }),
@@ -736,7 +736,7 @@ describe('filtered keyword paging, cursor binding, and restart advice (GST-6558)
     expect(JSON.parse(narrowedExplicit.results[1]!.content[0]!.text).code).toBe('permission_denied');
 
     // 2. Source grant narrowed mid-walk on unscoped federated walk -> page 2+ returns only granted source.
-    const narrowedUnscoped = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
+    const narrowedUnscoped = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
       engine,
       { query: FILTER_TERM, limit: 1 },
       page => federatedMcpOpts({ surface: 'starter', allowedSources: page === 0 ? ['default', 'other'] : ['default'] }),
@@ -745,7 +745,7 @@ describe('filtered keyword paging, cursor binding, and restart advice (GST-6558)
     expect(narrowedUnscoped.keys.slice(1).every(k => k.startsWith('default:'))).toBe(true);
 
     // 3. Token minTrust floor raised mid-walk -> page 2+ enforces stricter floor even though next carries agent_written.
-    const raisedFloor = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
+    const raisedFloor = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
       engine,
       { query: FILTER_TERM, min_trust: 'agent_written', limit: 1 },
       page => federatedMcpOpts({ surface: 'full', allowedSources: ['default', 'other'], ...(page > 0 ? { minTrust: 'operator_curated' } : {}) }),

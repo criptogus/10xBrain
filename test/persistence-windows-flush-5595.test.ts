@@ -37,8 +37,8 @@ const fixtures: Fixture[] = [];
 const posixNonRoot = process.platform !== 'win32' && process.getuid?.() !== 0;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-5595-'));
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-5595-'));
+  await withEnv({ TENX_HOME: home }, async () => {
     hostId = localHostId();
     engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
     for (let i = 0; i < 4; i++) {
@@ -81,7 +81,7 @@ async function interruptedPublication(f: Fixture, mode: number) {
 }
 const stages = (f: Fixture) => readdirSync(f.root).filter(name => name.includes('.tmp.'));
 
-test('#5595: recovery restores a moded page when read-only-handle file flushes fail (Windows semantics)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('#5595: recovery restores a moded page when read-only-handle file flushes fail (Windows semantics)', async () => withEnv({ TENX_HOME: home }, async () => {
   const f = fixtures[0];
   const row = await interruptedPublication(f, 0o600);
   const simulation = simulateReadOnlyFsyncEperm();
@@ -96,7 +96,7 @@ test('#5595: recovery restores a moded page when read-only-handle file flushes f
   await engine.transaction(tx => completeWrite(tx, recovered, 'cancelled', {}));
 }));
 
-test('#5595: recovery restores a moded page natively on this platform', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('#5595: recovery restores a moded page natively on this platform', async () => withEnv({ TENX_HOME: home }, async () => {
   const f = fixtures[1];
   const row = await interruptedPublication(f, 0o644);
   const recovered = await recoverPublication(engine, row.id, hostId);
@@ -108,7 +108,7 @@ test('#5595: recovery restores a moded page natively on this platform', async ()
   await engine.transaction(tx => completeWrite(tx, recovered, 'cancelled', {}));
 }));
 
-test.skipIf(!posixNonRoot)('a preserved 0444 page publishes and recovers with exact bytes and mode', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test.skipIf(!posixNonRoot)('a preserved 0444 page publishes and recovers with exact bytes and mode', async () => withEnv({ TENX_HOME: home }, async () => {
   const f = fixtures[2];
   chmodSync(f.path, 0o444);
   const { row, observedRevision } = await accepted(f);

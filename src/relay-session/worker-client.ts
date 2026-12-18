@@ -2,7 +2,7 @@
  * Worker daemon client, mode-0600 worker-v2.config.json repo/profile manager,
  * local UDS + remote HTTPS/Tailnet RPC transport, wall-clock self-fence monitor
  * (5s heartbeat / 20s self-fence < 30s lease TTL), and ACP command executor for
- * GBrain Agent Relay v2 (Sections 5.1, 5.4, 7.1–7.3, 9.2).
+ * TenxBrain Agent Relay v2 (Sections 5.1, 5.4, 7.1–7.3, 9.2).
  *
  * Strictly engine-free; zero imports from src/relay/** or external npm deps.
  */

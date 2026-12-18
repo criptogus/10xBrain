@@ -315,7 +315,7 @@ describe('scale gates under --enforce', () => {
     const verdict = evaluateScaleGates(small, ENFORCE);
     expect(verdict.failures.map(f => f.gate)).toEqual(['planner_stats']);
     expect(verdict.failures[0]!.message).toContain(`no pg_stats rows after get_health for takes (${PLANNER_STATS_MIN_ROWS + 1} rows)`);
-    expect(verdict.failures[0]!.message).toContain('gbrain repair planner-stats --apply');
+    expect(verdict.failures[0]!.message).toContain('tenxbrain repair planner-stats --apply');
   });
 
   test('missing pg_stats rows on Postgres are report-only: autovacuum owns its statistics', () => {
@@ -346,6 +346,6 @@ test('f4d_sync_deadline reads both watchdog extension notices as extended', asyn
   const { deadlineExtended } = await import('../../scripts/scale/f4d.ts');
   expect(deadlineExtended('[sync-watchdog] deadline reached (1s) but the run is still progressing (last progress 0s ago) — extending; it stops after 300s without progress')).toBe(true);
   expect(deadlineExtended('[sync-watchdog] deadline reached (1s) before the run committed anything; it stops as a stall unless it commits within 300s of its start')).toBe(true);
-  expect(deadlineExtended('[sync-watchdog] hard deadline armed: 1s + 30s grace (env:GBRAIN_SYNC_MAX_RUNTIME_SECONDS)')).toBe(false);
+  expect(deadlineExtended('[sync-watchdog] hard deadline armed: 1s + 30s grace (env:TENX_SYNC_MAX_RUNTIME_SECONDS)')).toBe(false);
   expect(deadlineExtended('[sync-watchdog] deadline reached (1s) and no progress for 300s — sending SIGTERM for graceful shutdown')).toBe(false);
 });

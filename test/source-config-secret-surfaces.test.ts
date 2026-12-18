@@ -5,7 +5,7 @@
  *
  * Each test stores a secret-bearing config (`webhook_secret`, the only
  * secret-valued key in SECRET_KEYS) and drives the real surface: the
- * `gbrain sources` CLI, `gbrain call`, MCP source operations for remote
+ * `tenxbrain sources` CLI, `tenxbrain call`, MCP source operations for remote
  * callers, `doctor --json`, managed source administration and its retained
  * receipts, and parse warnings. The secret must never appear in their
  * output. The two intentional reveals, `sources webhook set` and
@@ -57,14 +57,14 @@ beforeEach(async () => {
 });
 
 function freshHome(): string {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-source-secret-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-source-secret-'));
   return home;
 }
 
 async function inHome<T>(fn: () => Promise<T>): Promise<T> {
   const dir = freshHome();
   try {
-    return await withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined }, fn);
+    return await withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined }, fn);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -127,7 +127,7 @@ function filesUnder(dir: string): string[] {
 
 function remoteCtx(allowedSources: string[], scopes = ['read', 'admin']): OperationContext {
   const auth: AuthInfo = {
-    token: 'gbrain_at_fixture', clientId: 'gbrain_cl_fixture', clientName: 'fixture-client',
+    token: 'tenxbrain_at_fixture', clientId: 'tenxbrain_cl_fixture', clientName: 'fixture-client',
     scopes, expiresAt: Math.floor(Date.now() / 1000) + 3600, allowedSources,
   };
   return {
@@ -200,7 +200,7 @@ describe('intentional one-time reveals', () => {
 });
 
 describe('operation surfaces never return a stored webhook secret', () => {
-  test('gbrain call sources_add attaching a path to a secret-bearing source', () => inHome(async () => {
+  test('tenxbrain call sources_add attaching a path to a secret-bearing source', () => inHome(async () => {
     const dir = gitRepo(join(home, 'attach'));
     await insertSource(HOOKED, null, hookedConfig());
     let printed = '';
@@ -247,9 +247,9 @@ describe('managed source administration never returns or retains a stored webhoo
     await insertSource('owned', owned, {});
     await claimWorktree(engine, 'owned', owned);
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
-    await engine.executeRaw("SELECT set_config('gbrain.topology_change','on',false)");
+    await engine.executeRaw("SELECT set_config('tenxbrain.topology_change','on',false)");
     await insertSource(HOOKED, null, hookedConfig());
-    await engine.executeRaw("SELECT set_config('gbrain.topology_change','off',false)");
+    await engine.executeRaw("SELECT set_config('tenxbrain.topology_change','off',false)");
     const dir = join(home, 'attach');
     mkdirSync(dir);
     writeFileSync(join(dir, 'note.md'), '# Note\n');

@@ -32,7 +32,7 @@ export function throwQueryOperatorRefusal(
   if (refusal.kind === 'path_operator_unsupported') {
     const pattern = refusal.firstPattern;
     const findArgs: Record<string, unknown> = { pattern, ...(sourceId ? { source_id: sourceId } : {}) };
-    const findArgv = ['gbrain', 'find', pattern, ...(sourceId ? ['--source-id', sourceId] : [])];
+    const findArgv = ['tenxbrain', 'find', pattern, ...(sourceId ? ['--source-id', sourceId] : [])];
     err = opError('invalid_params', `${tool}: ${refusal.message}`, refusal.suggestion, {
       reason: refusal.kind,
       fix: readFix(`List pages matching "${pattern}" with find_pages.`, {
@@ -43,7 +43,7 @@ export function throwQueryOperatorRefusal(
   } else if (refusal.kind === 'operator_only' && refusal.firstPathPattern) {
     const pattern = refusal.firstPathPattern;
     const findArgs: Record<string, unknown> = { pattern, ...(sourceId ? { source_id: sourceId } : {}) };
-    const findArgv = ['gbrain', 'find', pattern, ...(sourceId ? ['--source-id', sourceId] : [])];
+    const findArgv = ['tenxbrain', 'find', pattern, ...(sourceId ? ['--source-id', sourceId] : [])];
     err = opError('invalid_params', `${tool}: ${refusal.message}`, refusal.suggestion, {
       reason: refusal.kind,
       fix: readFix(`List pages matching "${pattern}" with find_pages.`, {
@@ -85,7 +85,7 @@ export function refuseCjkKeywordExclusions(
     if (k === 'match' || k === 'cursor' || k.startsWith('_') || v === undefined) continue;
     retryArgs[k] = v;
   }
-  const argv = ['gbrain', 'search', String(p.query ?? '')];
+  const argv = ['tenxbrain', 'search', String(p.query ?? '')];
   if (p.source_id === '__all__' || p.all_sources === true) argv.push('--all-sources');
   else if (typeof p.source_id === 'string' && p.source_id.length > 0) argv.push('--source-id', p.source_id);
   if (typeof p.type === 'string' && p.type.length > 0) argv.push('--type', p.type);

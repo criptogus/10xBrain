@@ -90,7 +90,7 @@ const RESCREEN_PAGE = 500;
  * GBRA-542: whether a pass committed work: a sync write it admitted committed, or it held a path it had not held before. Read
  * from durable rows, never from the pass row's heartbeat, so a pass that only reported progress is not counted.
  * GST-2843: or it re-screened a held path and the rewrite settled it: the hold is no longer due for a re-screen (an older
- * gbrain's hold now carries this screen's versions) and a drift hold names the page's current revision. A re-screen that
+ * tenxbrain's hold now carries this screen's versions) and a drift hold names the page's current revision. A re-screen that
  * leaves the hold due (a code every pass re-screens) is not progress, so passes that only re-hold those still build the streak.
  * Nor is a rewrite marked `basis_moved`: the pass re-checked the path because its page or file moved again, so passes that
  * only re-hold a page that keeps moving build the streak too.
@@ -166,9 +166,9 @@ export function passStatusState(row: PassRow, withheld: DeletesWithheld | null, 
 
 /** #7130: deleting pages is the user's decision, never an agent's: next is ask_user whatever the actor. */
 export function deletesWithheldNext(sourceId: string): Action {
-  return { ask_user: true, argv: ['gbrain', 'sync', '--source', sourceId, '--dry-run', '--json'], consent: [], actor: 'user', requires_exclusive: false,
-    verify: { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'] },
-    user_message: `Sync of ${sourceId} withheld a bulk delete (over half of its file-backed pages, or over sync.max_deletes / sync.max_delete_ratio); nothing was deleted. Review the withheld set in the dry run. If the checkout is the wrong one or incomplete, restore it and sync again; if the deletion is intended, run GBRAIN_ALLOW_MASS_RECONCILE=1 gbrain sync --source ${sourceId} on the brain host.`,
+  return { ask_user: true, argv: ['tenxbrain', 'sync', '--source', sourceId, '--dry-run', '--json'], consent: [], actor: 'user', requires_exclusive: false,
+    verify: { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'] },
+    user_message: `Sync of ${sourceId} withheld a bulk delete (over half of its file-backed pages, or over sync.max_deletes / sync.max_delete_ratio); nothing was deleted. Review the withheld set in the dry run. If the checkout is the wrong one or incomplete, restore it and sync again; if the deletion is intended, run TENX_ALLOW_MASS_RECONCILE=1 tenxbrain sync --source ${sourceId} on the brain host.`,
     why: 'The dry run lists the withheld set and its hash (read-only); everything else of the source is synced.' };
 }
 
@@ -187,30 +187,30 @@ export function syncDeletesWithheld(record: DeletesWithheld, priorSetHash: strin
 
 /** The next step for a pass reason (`resume`: the plain sync's arguments). */
 export function passStatusNext(sourceId: string, reason: PassStatusReason, row: PassRow, resume: string[], writebackFailed: string | null = null, interrupted?: boolean, banked?: boolean): Action {
-  const verify = { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'] };
-  const sync: Action = { argv: ['gbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify, why: '' };
+  const verify = { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'] };
+  const sync: Action = { argv: ['tenxbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify, why: '' };
   const step = row.value.telemetry.outcome === 'open' ? row.value.telemetry.step : undefined;
   const seen = step && ` last seen at ${step.at} ${step.name === 'level_read' ? 'reading the files and pages of the source (the level read)'
     : `reading the Git history of held pages it re-checks (${step.done} of ${step.total} paths of its batch), before that batch commits`}.`;
   switch (reason) {
     case 'not_converged':
       return (row.value.obligations.not_converged_streak ?? 0) >= NOT_CONVERGED_REPORT_STREAK
-        ? { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
-          why: `The last ${row.value.obligations.not_converged_streak} passes of ${sourceId} ended not converged; another sync will not change that. Report what doctor shows with the gbrain version (read-only).` }
+        ? { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+          why: `The last ${row.value.obligations.not_converged_streak} passes of ${sourceId} ended not converged; another sync will not change that. Report what doctor shows with the tenxbrain version (read-only).` }
         : { ...sync, why: 'The last pass ran out of rounds before every path settled; the same sync continues from the current level.' };
     case 'deletes_withheld':
       return deletesWithheldNext(sourceId);
     case 'admission_paused':
-      return { argv: ['gbrain', 'config', 'set', 'sync.admission', 'normal'], consent: [], actor: 'user', requires_exclusive: false, verify,
-        user_message: `sync.admission pauses what sync admits for ${sourceId}; restore it with gbrain config set sync.admission normal when the pause is over.`,
+      return { argv: ['tenxbrain', 'config', 'set', 'sync.admission', 'normal'], consent: [], actor: 'user', requires_exclusive: false, verify,
+        user_message: `sync.admission pauses what sync admits for ${sourceId}; restore it with tenxbrain config set sync.admission normal when the pause is over.`,
         why: 'The pause is the owner\'s setting; it is never lifted automatically.' };
     case 'writeback_failed':
-      return { argv: ['gbrain', 'sources', 'writer', 'retry-effects', sourceId, '--request-id', writebackFailed ?? '<id>', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+      return { argv: ['tenxbrain', 'sources', 'writer', 'retry-effects', sourceId, '--request-id', writebackFailed ?? '<id>', '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false, verify,
         user_message: `The Git effect of a file sync rewrote in ${sourceId} (request ${writebackFailed}) failed and is parked, so the checkout does not hold what the brain holds. Fix the cause doctor's parked_effects names, then retry it with the same command without --dry-run.`,
         why: 'The preview names the parked effect and what a retry runs (read-only); until it commits, the source is never idle.' };
     case 'pass_abandoned':
-      return { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
-        why: `The last ${abandonedPasses(row, passReadClock(row), interrupted, banked)} sync passes of ${sourceId} stopped before they ended (the drain abandoned them for making no progress, their process was killed, or a termination signal stopped them) or on a transient stop that recurs (a statement timeout, a lost connection), so another plain sync is likely to stop the same way. Report what doctor shows, with the gbrain version and the newest sync run's drain.stall (read-only).${seen ? ` The newest pass was${seen}` : ''}` };
+      return { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+        why: `The last ${abandonedPasses(row, passReadClock(row), interrupted, banked)} sync passes of ${sourceId} stopped before they ended (the drain abandoned them for making no progress, their process was killed, or a termination signal stopped them) or on a transient stop that recurs (a statement timeout, a lost connection), so another plain sync is likely to stop the same way. Report what doctor shows, with the tenxbrain version and the newest sync run's drain.stall (read-only).${seen ? ` The newest pass was${seen}` : ''}` };
     case 'pass_terminated':
       return { ...sync, why: `The newest pass of ${sourceId} was stopped by a termination signal (SIGTERM or SIGHUP: an outer timeout, a supervisor stop or a closed terminal) and recorded its stop at ${row.updated_at}. The plain sync continues it from the current level.` };
     case 'pass_interrupted':

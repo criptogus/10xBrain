@@ -1,14 +1,14 @@
 /**
- * gbrain correct (agent platform C2): the CLI form of the correct op.
+ * tenxbrain correct (agent platform C2): the CLI form of the correct op.
  *
- *   gbrain correct "<rule>" [--fact-id N] [--corrected-fact "<text>"] [--entity <slug>] [--scope me|team]
+ *   tenxbrain correct "<rule>" [--fact-id N] [--corrected-fact "<text>"] [--entity <slug>] [--scope me|team]
  *                  [--question "<q>" --expect a,b --reject c] [--source <id>] [--request-id <id>] [--json]
- *   gbrain correct status <receipt>
- *   gbrain correct resume <receipt>
+ *   tenxbrain correct status <receipt>
+ *   tenxbrain correct resume <receipt>
  *
  * Trusted local op dispatch (handleToolCall). Run by the owner at a terminal with no agent marker, it asks for a
  * short code and the rule joins the standing-rules section at once; otherwise the rule is saved active and the
- * receipt names the gbrain rules approve command.
+ * receipt names the tenxbrain rules approve command.
  */
 import type { BrainEngine } from '../core/engine.ts';
 import { handleToolCall } from '../mcp/server.ts';
@@ -19,7 +19,7 @@ export { CORRECT_SUBCOMMANDS as SUBCOMMANDS } from '../cli/subcommands.ts';
 
 export function printUsage(): void {
   process.stdout.write([
-    'gbrain correct — save the user\'s correction as a standing rule and fix the fact it corrects',
+    'tenxbrain correct — save the user\'s correction as a standing rule and fix the fact it corrects',
     '  correct "<rule>" [--fact-id N] [--corrected-fact "<text>"] [--entity <slug>] [--scope me|team]',
     '                   [--question "<q>" --expect a,b --reject c] [--source <id>] [--request-id <id>] [--json]',
     '      writes the rule (proposed), supersedes fact N with --corrected-fact or withdraws it (never purges),',
@@ -43,9 +43,9 @@ function parse(args: string[]): { values: Record<string, string>; words: string[
     const a = args[i]!;
     if (!a.startsWith('--')) { words.push(a); continue; }
     const name = FLAGS[a];
-    if (!name) throw usageError(`Unknown flag for gbrain correct: ${a}.`, `Use one of: ${Object.keys(FLAGS).join(', ')}, --json.`, { code: 'unknown_flag' });
+    if (!name) throw usageError(`Unknown flag for tenxbrain correct: ${a}.`, `Use one of: ${Object.keys(FLAGS).join(', ')}, --json.`, { code: 'unknown_flag' });
     const v = args[i + 1];
-    if (v === undefined || v.startsWith('--')) throw usageError(`${a} needs a value.`, 'Example: gbrain correct "Alice-example is VP Engineering; never call her the CTO." --fact-id 42 --corrected-fact "Alice-example is VP Engineering."');
+    if (v === undefined || v.startsWith('--')) throw usageError(`${a} needs a value.`, 'Example: tenxbrain correct "Alice-example is VP Engineering; never call her the CTO." --fact-id 42 --corrected-fact "Alice-example is VP Engineering."');
     values[name] = v; i++;
   }
   return { values, words };
@@ -65,11 +65,11 @@ export async function runCorrectCli(engine: BrainEngine, args: string[]): Promis
     const { values, words } = parse(args.filter(a => a !== '--json'));
     let params: Record<string, unknown>;
     if (words[0] === 'status' || words[0] === 'resume') {
-      if (!words[1]) throw usageError(`gbrain correct ${words[0]} needs a receipt id.`, `Usage: gbrain correct ${words[0]} <receipt>`);
+      if (!words[1]) throw usageError(`tenxbrain correct ${words[0]} needs a receipt id.`, `Usage: tenxbrain correct ${words[0]} <receipt>`);
       params = { receipt_id: words[1], ...(words[0] === 'resume' ? { resume: true } : {}) };
     } else {
       const rule = words.join(' ').trim();
-      if (!rule) throw usageError('gbrain correct needs the rule text.', 'Example: gbrain correct "Never call alice-example the CTO." --fact-id 42');
+      if (!rule) throw usageError('tenxbrain correct needs the rule text.', 'Example: tenxbrain correct "Never call alice-example the CTO." --fact-id 42');
       const { question, expect, reject, ...rest } = values;
       const list = (s?: string) => (s ?? '').split(',').map(x => x.trim()).filter(Boolean);
       params = { rule, ...rest, ...(question ? { checks: [{ question, expect: list(expect), reject: list(reject) }] } : {}) };

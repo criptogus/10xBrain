@@ -7,7 +7,7 @@
  * corpus avgdl/IDF and regresses calibrated routing gates.
  *
  * Pins:
- * 1. All 20 locked GBrain-origin skills touched by #11257 keep their exact
+ * 1. All 20 locked TenxBrain-origin skills touched by #11257 keep their exact
  *    v0.60.781.0 BM25F frontmatter fields and first-4 KB boundBody prefix
  *    byte-for-byte, while preserving non-BM25F trust-posture metadata
  *    (audience: owner, writes_pages/writes_to).

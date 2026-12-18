@@ -23,7 +23,7 @@ const OLDER_READ_MS = 3_000;
  * plus the concept synthesis skips recorded in `dream.concepts.drift_skips`.
  * It measures the drift itself, not conflict-row growth: producers back off
  * before admission, so a drifted page stops adding receipts. Names the
- * read-only audit and the explicit-only `gbrain repair file-drift` preview.
+ * read-only audit and the explicit-only `tenxbrain repair file-drift` preview.
  * #6696 C7: on the owner host it also echoes each source's effective
  * `storage.keep_db` policy (`keep_db_policy`, present only when one is
  * declared): its prefixes, how many of the drifted pages checked here it
@@ -101,12 +101,12 @@ export async function maintenanceWriteDriftCheck(engine: BrainEngine, sourceIds?
         message: `${suppressed.length} maintenance write(s) are held back after repeated identical refusals (#6696), so they stop adding receipts: `
           + `${suppressed.slice(0, 5).map(row => `${row.source_id}:${row.slug} ${row.error_code} x${row.refusals}${row.cause ? ` (${row.cause})` : ''} -> ${row.exit}`).join('; ')}. `
           + `Each is tried again once its page, planner or write changes, or after a day.${boundNote}`,
-        fix: agentFix(['gbrain', 'write-request', '--', suppressed[0]!.last_request_id], 'Read-only: the last refused attempt and what it names.', 'maintenance_write_drift', { docs }) };
+        fix: agentFix(['tenxbrain', 'write-request', '--', suppressed[0]!.last_request_id], 'Read-only: the last refused attempt and what it names.', 'maintenance_write_drift', { docs }) };
     }
     if (!count && !skipCount && bounded) {
       return { name: 'maintenance_write_drift', status: 'warn', details: { ...details, ...boundUnknownDetails(unchecked ? 'rows' : 'time'), limit: unchecked ? LIVE_LIMIT : OLDER_READ_MS },
         message: `Maintenance write drift unknown: no page checked has a canonical file that differs from the database, but the check stopped at its bound.${boundNote}`,
-        fix: agentFix(['gbrain', 'sources', 'reconcile', auditSource!, '--brain', 'host', '--audit', '--conflicts', '--window', '1000000', '--json'],
+        fix: agentFix(['tenxbrain', 'sources', 'reconcile', auditSource!, '--brain', 'host', '--audit', '--conflicts', '--window', '1000000', '--json'],
           'Read-only: pages through the conflict receipts grouped by slug, with whether each file still differs.', 'maintenance_write_drift', { docs }) };
     }
     const unknown = rows.reduce((sum, row) => sum + row.unknown, 0);
@@ -123,7 +123,7 @@ export async function maintenanceWriteDriftCheck(engine: BrainEngine, sourceIds?
       message: `${bounded ? 'At least ' : ''}${count} page(s) have a canonical file that differs from the database, so every coordinated write to them refuses source_changed `
         + `(${rows.filter(row => row.drifted || row.concept_skips).map(row => `${row.source_id}: ${row.drifted} drifted, ${row.concept_skips} concept skip(s)`).join('; ')}). `
         + `Maintenance now skips them before spending or admitting anything. List them: ${auditConflictsCommand(first)}; preview the resolution: ${fileDriftRepairCommand(first)} (or --prefer database); its apply needs the user's consent (it asks; add --yes only after they agree).${policyNote}${boundNote}`,
-      fix: agentFix(['gbrain', 'sources', 'reconcile', first, '--brain', 'host', '--audit', '--conflicts', '--json'],
+      fix: agentFix(['tenxbrain', 'sources', 'reconcile', first, '--brain', 'host', '--audit', '--conflicts', '--json'],
         'Read-only: lists the conflict receipts grouped by slug, whether each file still differs, its drift class and producer.', 'maintenance_write_drift', { docs }) };
   } catch (error) {
     return checkError('maintenance_write_drift', 'check file/database drift behind conflict receipts', error, { details: { count: 'unknown', docs } });

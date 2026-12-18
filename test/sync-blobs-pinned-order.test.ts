@@ -14,7 +14,7 @@ import { delimiter, join } from 'node:path';
 import { __setPinnedWindowForTests, readPinnedBlob, readPinnedContent, seedPinnedWindow } from '../src/core/persistence/sync-blobs.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pinned-order-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pinned-order-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8',
   env: { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com' } }).trim();

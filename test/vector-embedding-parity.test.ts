@@ -68,7 +68,7 @@
  * updateTakeEmbeddings) belong to the takes group; the 100-row limit cap
  * needs a larger corpus (test/vector-ef-search covers it).
  *
- * Rust arm (GBRAIN_TEST_RUST_ARM=1, test/engine-parity/rust-arm.ts): the same
+ * Rust arm (TENX_TEST_RUST_ARM=1, test/engine-parity/rust-arm.ts): the same
  * fixture through engine methods (the Rust engine has no SQL), and the same
  * expected rows. One difference, asserted below: a refusal carries the
  * store's `invalid_argument` code with PGLite's message. Every member a hybrid

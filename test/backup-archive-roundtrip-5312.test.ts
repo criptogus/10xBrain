@@ -20,7 +20,7 @@ import { extractPgliteDump, readBackupArchive, writeBackupArchive } from '../src
 
 let temporary: string;
 // realpath: on macOS tmpdir() sits under /var, a symlink the archive root refuses.
-beforeAll(() => { temporary = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-5312-'))); });
+beforeAll(() => { temporary = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-5312-'))); });
 afterAll(() => { rmSync(temporary, { recursive: true, force: true }); });
 
 /** One ustar entry the way PGLite's dumpDataDir writes them: /-prefixed, typeflag 0 or 5. */
@@ -50,14 +50,14 @@ test('writeBackupArchive publishes next to its parent flush and readBackupArchiv
   writeFileSync(join(source, 'memory', 'nested', 'note.md'), '# nested\n\nbody\n');
   writeFileSync(join(source, 'memory', 'bytes.bin'), bytes);
   writeFileSync(join(source, 'empty.txt'), '');
-  const output = join(temporary, 'out', 'brain.gbrain-backup'); mkdirSync(join(temporary, 'out'));
+  const output = join(temporary, 'out', 'brain.tenxbrain-backup'); mkdirSync(join(temporary, 'out'));
   const manifest = await writeBackupArchive(output, { kind: 'test' }, [
     { path: 'files/memory/nested/note.md', file: join(source, 'memory', 'nested', 'note.md') },
     { path: 'files/memory/bytes.bin', file: join(source, 'memory', 'bytes.bin') },
     { path: 'files/empty.txt', file: join(source, 'empty.txt') },
   ]);
   expect(manifest.entries.map(e => e.path)).toEqual(['files/memory/nested/note.md', 'files/memory/bytes.bin', 'files/empty.txt']);
-  expect(readdirSync(join(temporary, 'out'))).toEqual(['brain.gbrain-backup']);
+  expect(readdirSync(join(temporary, 'out'))).toEqual(['brain.tenxbrain-backup']);
   expect(statSync(output).size).toBeGreaterThan(0);
 
   const restored = join(temporary, 'restored'); mkdirSync(restored);

@@ -130,7 +130,7 @@ export async function pruneHoldingPageVersions(tx: BrainEngine, pageId: number):
 }
 
 /**
- * #9737: the owner's `gbrain pages prune-history` removes exactly the inline saved versions its approved plan named, under
+ * #9737: the owner's `tenxbrain pages prune-history` removes exactly the inline saved versions its approved plan named, under
  * the caller's page lock, and records the gap like every other prune. Segmented versions keep their own retention, and an
  * agent_policy page or a soft-deleted page keeps every version, and so does a page no longer at the source and slug the
  * plan named (renamed or moved since the preview) or no longer of the type a --type plan selected. Returns the versions deleted.

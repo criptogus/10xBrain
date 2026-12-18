@@ -3,7 +3,7 @@ import { rlsScopeBindingEnabled } from '../postgres-engine/rls-scope-binding.ts'
 
 /**
  * Run a raw read query while honoring opt-in Postgres RLS source-scope binding
- * (`GBRAIN_RLS_SCOPE_BINDING=1|true`), matching `PostgresEngine.withScopedReadTransaction`.
+ * (`TENX_RLS_SCOPE_BINDING=1|true`), matching `PostgresEngine.withScopedReadTransaction`.
  * When the flag is off, runs `engine.executeRaw` directly with zero transaction overhead.
  */
 export async function scopedRawRead<T>(

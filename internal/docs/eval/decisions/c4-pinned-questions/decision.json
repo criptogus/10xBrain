@@ -6,7 +6,7 @@
   "verdict_type": "cost_quality",
   "stage": "dev",
   "candidate": {
-    "gbrain": "garrytan/gbrain@1384a0db",
+    "tenxbrain": "garrytan/tenxbrain@1384a0db",
     "arm": "pinned",
     "config": {
       "models.standing_questions": "anthropic:claude-opus-4-7",
@@ -19,17 +19,17 @@
   },
   "baselines": [
     {
-      "gbrain": "garrytan/gbrain@1384a0db",
+      "tenxbrain": "garrytan/tenxbrain@1384a0db",
       "arm": "anchored_reader",
       "note": "run 3 control: the exact evidence pinned refresh retrieves (retrieveEvidence: entity page, then pages linking to or naming it, newest first, then hybrid hits, facts, timeline, takes) handed to the same reader at the pinned answer delivered-token budget (floor 200); no maintained answer. Sensitivity arms anchored_reader_full and query_reader_full get every item / top 16 hits."
     },
     {
-      "gbrain": "garrytan/gbrain@1384a0db",
+      "tenxbrain": "garrytan/tenxbrain@1384a0db",
       "arm": "query_reader",
       "note": "hybrid query (keyword-only: no embedding key in the harness brain) at the pinned answer's delivered-token budget, then one reader call"
     },
     {
-      "gbrain": "garrytan/gbrain@1384a0db",
+      "tenxbrain": "garrytan/tenxbrain@1384a0db",
       "arm": "think",
       "note": "on-demand think per read with the default deep model"
     }
@@ -38,9 +38,9 @@
     "answer_and_refresh": "anthropic:claude-opus-4-7",
     "think": "anthropic:claude-opus-4-7",
     "reader": "anthropic:claude-sonnet-5-5",
-    "selection": "answer/refresh and think: gbrain's default for questions (models.standing_questions -> deep tier); reader: the B-suite fixed reader",
+    "selection": "answer/refresh and think: tenxbrain's default for questions (models.standing_questions -> deep tier); reader: the B-suite fixed reader",
     "refresh_cost_lever": "anthropic:claude-sonnet-5-5",
-    "embedding": "voyage:voyage-4 (1024d, gbrain default; run 3 only)"
+    "embedding": "voyage:voyage-4 (1024d, tenxbrain default; run 3 only)"
   },
   "sources": [
     {

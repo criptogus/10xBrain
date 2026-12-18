@@ -17,7 +17,7 @@ import {
 } from '../src/core/usage-ledger/index.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 
-const ROOT = mkdtempSync(join(tmpdir(), 'gbrain-usage-cc-'));
+const ROOT = mkdtempSync(join(tmpdir(), 'tenxbrain-usage-cc-'));
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 function makeDir(name: string): string {
@@ -184,18 +184,18 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     writeFileSync(otelFile, JSON.stringify(otelPayload, null, 2), 'utf8');
 
     // Step 1: Import JSONL transcript
-    const impJsonl = importClaudeCodeUsage(projectsDir, { gbrainHome: home, format: 'jsonl' });
+    const impJsonl = importClaudeCodeUsage(projectsDir, { tenxbrainHome: home, format: 'jsonl' });
     expect(impJsonl.import.usage_events.inserted).toBe(2);
     expect(impJsonl.import.tool_events.inserted).toBe(2);
     expect(impJsonl.import.agent_runs.upserted).toBe(1);
 
     // Step 2: Re-import same JSONL transcript -> idempotent no-op
-    const impJsonlAgain = importClaudeCodeUsage(projectsDir, { gbrainHome: home, format: 'jsonl' });
+    const impJsonlAgain = importClaudeCodeUsage(projectsDir, { tenxbrainHome: home, format: 'jsonl' });
     expect(impJsonlAgain.import.usage_events.inserted).toBe(0);
     expect(impJsonlAgain.import.usage_events.deduplicated).toBe(2);
 
     // Step 3: Import overlapping OTel export -> req-cc-001 deduped, req-cc-003 inserted!
-    const impOtel = importClaudeCodeUsage(otelFile, { gbrainHome: home, format: 'otel' });
+    const impOtel = importClaudeCodeUsage(otelFile, { tenxbrainHome: home, format: 'otel' });
     expect(impOtel.import.usage_events.inserted).toBe(1);
     expect(impOtel.import.usage_events.deduplicated).toBe(1);
     expect(impOtel.import.tool_events.inserted).toBe(1);
@@ -204,7 +204,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     const fromMs = Date.parse('2026-12-08T00:00:00.000Z');
     const toMs = Date.parse('2026-12-08T00:05:00.000Z');
     const recon = reconcileClaudeCodeWindow({
-      gbrainHome: home,
+      tenxbrainHome: home,
       fromMs,
       toMs,
       expected: {
@@ -223,23 +223,23 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     expect(Math.abs(recon.cost_drift_usd)).toBeLessThan(1e-9);
 
     // Verify runs + session detail + zero prompt text stored
-    const runs = queryRuns({ gbrainHome: home, harness: 'claude_code' });
+    const runs = queryRuns({ tenxbrainHome: home, harness: 'claude_code' });
     expect(runs.runs).toHaveLength(1);
     expect(runs.runs[0].run_key).toBe('claude_code:cc-sess-100');
     expect(JSON.stringify(runs)).not.toContain('Inspect acme-example module layout');
 
-    const detail = querySessionDetail('claude_code:session:cc-sess-100', { gbrainHome: home, harness: 'claude_code' });
+    const detail = querySessionDetail('claude_code:session:cc-sess-100', { tenxbrainHome: home, harness: 'claude_code' });
     expect(detail.session).not.toBeNull();
     expect(detail.session!.toolUsage).toHaveLength(3);
     const bashTool = detail.session!.toolUsage.find(t => t.toolName === 'Bash');
     expect(bashTool?.errorCount).toBe(1);
 
-    const summary = querySummary({ gbrainHome: home, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: toMs });
+    const summary = querySummary({ tenxbrainHome: home, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: toMs });
     expect(summary.summary.totals.turnCount).toBe(3);
     expect(Math.abs((summary.summary.totals.costUsd as number) - 0.2015)).toBeLessThan(1e-9);
   });
 
-  test('CLI gbrain usage import-claude-code works end-to-end', async () => {
+  test('CLI tenxbrain usage import-claude-code works end-to-end', async () => {
     const home = makeDir('cc-cli-home');
     const dir = makeDir('cc-cli-src');
     const ts = new Date().toISOString();
@@ -292,7 +292,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     ];
     writeFileSync(transcriptFile, partialLines.join('\n') + '\n', 'utf8');
 
-    const first = importClaudeCodeUsage(transcriptFile, { gbrainHome: home, format: 'jsonl' });
+    const first = importClaudeCodeUsage(transcriptFile, { tenxbrainHome: home, format: 'jsonl' });
     expect(first.import.usage_events.inserted).toBe(1);
     expect(first.import.tool_events.inserted).toBe(0);
 
@@ -325,16 +325,16 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     ];
     writeFileSync(transcriptFile, completedLines.join('\n') + '\n', 'utf8');
 
-    const second = importClaudeCodeUsage(transcriptFile, { gbrainHome: home, format: 'jsonl' });
+    const second = importClaudeCodeUsage(transcriptFile, { tenxbrainHome: home, format: 'jsonl' });
     expect(second.import.usage_events.inserted).toBe(0);
     expect(second.import.usage_events.deduplicated).toBe(1);
     expect(second.import.tool_events.inserted).toBe(1);
 
-    const summary = querySummary({ gbrainHome: home, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: Date.parse('2026-12-08T00:05:00.000Z') });
+    const summary = querySummary({ tenxbrainHome: home, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: Date.parse('2026-12-08T00:05:00.000Z') });
     expect(summary.summary.totals.outputTokens).toBe(3000);
     expect(Math.abs((summary.summary.totals.costUsd as number) - 0.05)).toBeLessThan(1e-9);
 
-    const detail = querySessionDetail('claude_code:session:sess-active', { gbrainHome: home, harness: 'claude_code' });
+    const detail = querySessionDetail('claude_code:session:sess-active', { tenxbrainHome: home, harness: 'claude_code' });
     expect(detail.session?.toolUsage).toHaveLength(1);
     expect(detail.session?.toolUsage[0].errorCount).toBe(1);
   });
@@ -384,10 +384,10 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     const ndjsonOtelPath = join(dir, 'batches.jsonl');
     writeFileSync(ndjsonOtelPath, [JSON.stringify(batch1), JSON.stringify(batch2)].join('\n') + '\n', 'utf8');
 
-    const imp = importClaudeCodeUsage(ndjsonOtelPath, { gbrainHome: home, format: 'otel' });
+    const imp = importClaudeCodeUsage(ndjsonOtelPath, { tenxbrainHome: home, format: 'otel' });
     expect(imp.import.usage_events.inserted).toBe(2);
 
-    const ch = queryCacheHealth({ gbrainHome: home, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: Date.parse('2026-12-08T00:05:00.000Z') });
+    const ch = queryCacheHealth({ tenxbrainHome: home, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: Date.parse('2026-12-08T00:05:00.000Z') });
     expect(ch.cache_health.measured_events).toBe(1);
     expect(ch.cache_health.unavailable_events).toBe(1);
     expect(Math.abs((ch.cache_health.measured_cache_hit_rate as number) - 0.5)).toBeLessThan(1e-9);
@@ -406,7 +406,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       }) + '\n',
       'utf8',
     );
-    importClaudeCodeUsage(transcriptNdjsonPath, { gbrainHome: home, format: 'jsonl' });
+    importClaudeCodeUsage(transcriptNdjsonPath, { tenxbrainHome: home, format: 'jsonl' });
 
     const idlessOtelPath = join(dir, 'idless.jsonl');
     writeFileSync(
@@ -421,7 +421,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       }) + '\n',
       'utf8',
     );
-    const idlessImp = importClaudeCodeUsage(idlessOtelPath, { gbrainHome: home, format: 'otel' });
+    const idlessImp = importClaudeCodeUsage(idlessOtelPath, { tenxbrainHome: home, format: 'otel' });
     expect(idlessImp.import.usage_events.inserted).toBe(0);
     expect(idlessImp.import.uncorrelated_otel_skipped).toBe(1);
   });
@@ -455,14 +455,14 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     );
 
     const imp1 = importClaudeCodeUsage(frag1, {
-      gbrainHome: home,
+      tenxbrainHome: home,
       format: 'jsonl',
       sinceMs: Date.parse('2026-12-08T00:01:00.000Z'),
       untilMs: Date.parse('2026-12-08T00:03:00.000Z'),
     });
     expect(imp1.import.usage_events.inserted).toBe(1);
     expect(imp1.import.agent_runs.upserted).toBe(1);
-    const runs1 = queryRuns({ gbrainHome: home, harness: 'claude_code' });
+    const runs1 = queryRuns({ tenxbrainHome: home, harness: 'claude_code' });
     expect(runs1.runs).toHaveLength(1);
     expect(runs1.runs[0].input_tokens).toBe(2000);
     expect(runs1.runs[0].output_tokens).toBe(200);
@@ -480,9 +480,9 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       }) + '\n',
       'utf8',
     );
-    const imp2 = importClaudeCodeUsage(frag2, { gbrainHome: home, format: 'jsonl' });
+    const imp2 = importClaudeCodeUsage(frag2, { tenxbrainHome: home, format: 'jsonl' });
     expect(imp2.import.usage_events.inserted).toBe(1);
-    const runs2 = queryRuns({ gbrainHome: home, harness: 'claude_code' });
+    const runs2 = queryRuns({ tenxbrainHome: home, harness: 'claude_code' });
     expect(runs2.runs[0].input_tokens).toBe(5000);
     expect(runs2.runs[0].output_tokens).toBe(500);
   });
@@ -502,12 +502,12 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       ].join('\n') + '\n',
       'utf8',
     );
-    const r1 = importClaudeCodeUsage(otelOnly, { gbrainHome: home, format: 'otel' });
+    const r1 = importClaudeCodeUsage(otelOnly, { tenxbrainHome: home, format: 'otel' });
     expect(r1.import.usage_events.inserted).toBe(3);
     expect(r1.import.uncorrelated_otel_skipped).toBe(0);
 
     // Re-importing the exact same OTel file is 100% idempotent
-    const r1Again = importClaudeCodeUsage(otelOnly, { gbrainHome: home, format: 'otel' });
+    const r1Again = importClaudeCodeUsage(otelOnly, { tenxbrainHome: home, format: 'otel' });
     expect(r1Again.import.usage_events.inserted).toBe(0);
     expect(r1Again.import.usage_events.deduplicated).toBe(3);
 
@@ -518,7 +518,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       JSON.stringify({ event_name: 'claude_code.api_request', timestamp: '2026-12-08T00:02:02.000Z', session_id: 'sess-order', model: 'claude-sonnet-5-5', input_tokens: 5000, output_tokens: 500 }) + '\n',
       'utf8',
     );
-    expect(importClaudeCodeUsage(otelFirstFile, { gbrainHome: home, format: 'otel' }).import.usage_events.inserted).toBe(1);
+    expect(importClaudeCodeUsage(otelFirstFile, { tenxbrainHome: home, format: 'otel' }).import.usage_events.inserted).toBe(1);
 
     const splitDir = makeDir('cc-p2-split');
     writeFileSync(
@@ -540,12 +540,12 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       }) + '\n',
       'utf8',
     );
-    const impSplit = importClaudeCodeUsage(splitDir, { gbrainHome: home, format: 'jsonl' });
+    const impSplit = importClaudeCodeUsage(splitDir, { tenxbrainHome: home, format: 'jsonl' });
     expect(impSplit.import.usage_events.inserted).toBe(1);
     expect(impSplit.import.tool_events.inserted).toBe(1);
 
     // OTel row was superseded -> sess-order has exactly 1 turn (5000 in, 500 out, 1000 cache_read) and 8000ms run duration!
-    const runs = queryRuns({ gbrainHome: home, harness: 'claude_code' });
+    const runs = queryRuns({ tenxbrainHome: home, harness: 'claude_code' });
     const orderRun = runs.runs.find(r => r.run_key === 'claude_code:sess-order');
     expect(orderRun).toBeDefined();
     expect(orderRun!.input_tokens).toBe(5000);
@@ -559,9 +559,9 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       JSON.stringify({ event_name: 'claude_code.api_request', timestamp: '2026-12-08T00:02:03.000Z', session_id: 'sess-order', request_id: 'req-order-1', model: 'claude-sonnet-5-5', input_tokens: 5000, output_tokens: 700 }) + '\n',
       'utf8',
     );
-    importClaudeCodeUsage(otelNoCache, { gbrainHome: home, format: 'otel' });
+    importClaudeCodeUsage(otelNoCache, { tenxbrainHome: home, format: 'otel' });
     const reconGood = reconcileClaudeCodeWindow({
-      gbrainHome: home,
+      tenxbrainHome: home,
       fromMs: Date.parse('2026-12-08T00:02:00.000Z'),
       toMs: Date.parse('2026-12-08T00:03:00.000Z'),
       expected: { turn_count: 1, input_tokens: 5000, output_tokens: 700, cache_read_tokens: 1000, cache_write_tokens: 0, total_tokens: 6700, known_cost_usd: 0.0171 },
@@ -570,7 +570,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
 
     // 4. Offsetting component bucket error (same total_tokens) must fail reconciliation!
     const reconBadBuckets = reconcileClaudeCodeWindow({
-      gbrainHome: home,
+      tenxbrainHome: home,
       fromMs: Date.parse('2026-12-08T00:02:00.000Z'),
       toMs: Date.parse('2026-12-08T00:03:00.000Z'),
       expected: { turn_count: 1, input_tokens: 4900, output_tokens: 800, cache_read_tokens: 1000, cache_write_tokens: 0, total_tokens: 6700, known_cost_usd: 0.0171 },
@@ -592,7 +592,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       ].join('\n') + '\n',
       'utf8',
     );
-    expect(importClaudeCodeUsage(otelWindowFile, { gbrainHome: home, format: 'otel' }).import.usage_events.inserted).toBe(2);
+    expect(importClaudeCodeUsage(otelWindowFile, { tenxbrainHome: home, format: 'otel' }).import.usage_events.inserted).toBe(2);
 
     const jsonlWinFile = join(dir, 'sess-win-otel.jsonl');
     writeFileSync(
@@ -610,7 +610,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     );
 
     const impWin = importClaudeCodeUsage(jsonlWinFile, {
-      gbrainHome: home,
+      tenxbrainHome: home,
       format: 'auto',
       sinceMs: Date.parse('2026-12-08T00:01:00.000Z'),
       untilMs: Date.parse('2026-12-08T00:03:00.000Z'),
@@ -619,14 +619,14 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     expect(impWin.import.usage_events.inserted).toBe(1);
 
     // Out-of-window Dec 7 OTel row (50k in, 5k out) MUST still be present alongside Dec 8 JSONL row (2k in, 200 out, 8k cache_read)!
-    const summary = querySummary({ gbrainHome: home, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: Date.parse('2026-12-08T00:05:00.000Z') });
+    const summary = querySummary({ tenxbrainHome: home, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: Date.parse('2026-12-08T00:05:00.000Z') });
     expect(summary.summary.totals.turnCount).toBe(2);
     expect(summary.summary.totals.inputTokens).toBe(52000);
     expect(summary.summary.totals.outputTokens).toBe(5200);
     expect(summary.summary.totals.cacheReadTokens).toBe(8000);
 
     // Run end time must NOT be inflated to Dec 10 by timestamp-less last-prompt metadata!
-    const runs = queryRuns({ gbrainHome: home, harness: 'claude_code' });
+    const runs = queryRuns({ tenxbrainHome: home, harness: 'claude_code' });
     const winRun = runs.runs.find((r) => r.run_key === 'claude_code:sess-win-otel');
     expect(winRun?.ended_at_ms).toBe(Date.parse('2026-12-08T00:02:02.000Z'));
 
@@ -646,7 +646,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       }),
       'utf8',
     );
-    expect(importClaudeCodeUsage(sharedSpanOtel, { gbrainHome: home, format: 'auto' }).import.usage_events.inserted).toBe(2);
+    expect(importClaudeCodeUsage(sharedSpanOtel, { tenxbrainHome: home, format: 'auto' }).import.usage_events.inserted).toBe(2);
 
     // Bug #4d: Tool-result-only AND dotted "event.name" flat OTel NDJSON auto-detect as otel
     const toolOnlyOtel = join(dir, 'tool-only.jsonl');
@@ -655,7 +655,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       JSON.stringify({ event_name: 'claude_code.tool_result', timestamp_ms: Date.parse('2026-12-08T00:03:10.000Z'), session_id: 'sess-span', tool_call_id: 'tc-flat-1', tool_name: 'Read', success: true, duration_ms: 12 }) + '\n',
       'utf8',
     );
-    expect(importClaudeCodeUsage(toolOnlyOtel, { gbrainHome: home, format: 'auto' }).import.tool_events.inserted).toBe(1);
+    expect(importClaudeCodeUsage(toolOnlyOtel, { tenxbrainHome: home, format: 'auto' }).import.tool_events.inserted).toBe(1);
 
     const dottedEventOtel = join(dir, 'dotted-event-name.jsonl');
     writeFileSync(
@@ -663,7 +663,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       JSON.stringify({ 'event.name': 'claude_code.api_request', timestamp_ms: Date.parse('2026-12-08T00:03:12.000Z'), session_id: 'sess-dotted', model: 'claude-sonnet-5-5', input_tokens: 400, output_tokens: 40 }) + '\n',
       'utf8',
     );
-    expect(importClaudeCodeUsage(dottedEventOtel, { gbrainHome: home, format: 'auto' }).import.usage_events.inserted).toBe(1);
+    expect(importClaudeCodeUsage(dottedEventOtel, { tenxbrainHome: home, format: 'auto' }).import.usage_events.inserted).toBe(1);
 
     // Distinct spanIds across separate single-record exports at the same millisecond must NOT collapse
     const spanFile1 = join(dir, 'distinct-span-1.json');
@@ -690,10 +690,10 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
     writeFileSync(spanFile1, makeSpanPayload('span-alpha'), 'utf8');
     writeFileSync(spanFile2, makeSpanPayload('span-beta'), 'utf8');
     const spanHome = makeDir('cc-distinct-span-home');
-    expect(importClaudeCodeUsage(spanFile1, { gbrainHome: spanHome, format: 'auto' }).import.usage_events.inserted).toBe(1);
-    expect(importClaudeCodeUsage(spanFile2, { gbrainHome: spanHome, format: 'auto' }).import.usage_events.inserted).toBe(1);
-    expect(importClaudeCodeUsage(spanFile2, { gbrainHome: spanHome, format: 'auto' }).import.usage_events.inserted).toBe(0);
-    const spanSummary = querySummary({ gbrainHome: spanHome, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: Date.parse('2026-12-08T00:05:00.000Z') });
+    expect(importClaudeCodeUsage(spanFile1, { tenxbrainHome: spanHome, format: 'auto' }).import.usage_events.inserted).toBe(1);
+    expect(importClaudeCodeUsage(spanFile2, { tenxbrainHome: spanHome, format: 'auto' }).import.usage_events.inserted).toBe(1);
+    expect(importClaudeCodeUsage(spanFile2, { tenxbrainHome: spanHome, format: 'auto' }).import.usage_events.inserted).toBe(0);
+    const spanSummary = querySummary({ tenxbrainHome: spanHome, harness: 'claude_code', days: 30, timeZone: 'UTC', nowMs: Date.parse('2026-12-08T00:05:00.000Z') });
     expect(spanSummary.summary.totals.turnCount).toBe(2);
     expect(spanSummary.summary.totals.inputTokens).toBe(20);
 
@@ -707,7 +707,7 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       'utf8',
     );
     const cliCfg = await runCli(['usage', 'import-claude-code', '--json', '--contract', 'v1'], {
-      home: makeDir('cc-cfg-gbrain-home'),
+      home: makeDir('cc-cfg-tenxbrain-home'),
       env: { CLAUDE_CONFIG_DIR: customConfig },
     });
     expect(cliCfg.exitCode).toBe(0);
@@ -747,11 +747,11 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       }) + '\n',
       'utf8',
     );
-    const rf1 = importClaudeCodeUsage(resultFrag, { gbrainHome: rfHome, format: 'jsonl' });
+    const rf1 = importClaudeCodeUsage(resultFrag, { tenxbrainHome: rfHome, format: 'jsonl' });
     expect(rf1.import.tool_events.inserted).toBe(0);
-    const rf2 = importClaudeCodeUsage(useFrag, { gbrainHome: rfHome, format: 'jsonl' });
+    const rf2 = importClaudeCodeUsage(useFrag, { tenxbrainHome: rfHome, format: 'jsonl' });
     expect(rf2.import.tool_events.inserted).toBe(1);
-    const rfDetail = querySessionDetail('claude_code:session:sess-rf', { gbrainHome: rfHome, harness: 'claude_code' });
+    const rfDetail = querySessionDetail('claude_code:session:sess-rf', { tenxbrainHome: rfHome, harness: 'claude_code' });
     expect(rfDetail.session?.toolUsage).toHaveLength(1);
     expect(rfDetail.session?.toolUsage[0]).toMatchObject({
       toolName: 'Bash',
@@ -760,6 +760,6 @@ describe('Wave 1B local Claude Code ingestor & closed-window reconciliation', ()
       avgDurationMs: 4000,
     });
     // Re-importing the use fragment stays idempotent
-    expect(importClaudeCodeUsage(useFrag, { gbrainHome: rfHome, format: 'jsonl' }).import.tool_events.inserted).toBe(0);
+    expect(importClaudeCodeUsage(useFrag, { tenxbrainHome: rfHome, format: 'jsonl' }).import.tool_events.inserted).toBe(0);
   });
 });

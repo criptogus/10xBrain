@@ -6,7 +6,7 @@
  * 'default') — the same `null` as a missing endpoint, so multi-source graphs
  * went sparse with dead_links stuck at 0 and nothing in the summary. A
  * maintainer repro on current master (hermetic PGLite driving real
- * `gbrain extract links --source db`) re-severitied the issue p3 → P1.
+ * `tenxbrain extract links --source db`) re-severitied the issue p3 → P1.
  *
  * Post-fix contract, pinned here:
  *  - cross-source-only targets return the distinguishable
@@ -212,23 +212,23 @@ describe('#2589 isCrossSourceLinksEnabled — #972 resolution ladder', () => {
   }
 
   test('default false (no env, no config)', async () => {
-    await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined }, async () => {
       expect(await isCrossSourceLinksEnabled(engineWith(null))).toBe(false);
     });
   });
 
   test('DB config enables', async () => {
-    await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined }, async () => {
       expect(await isCrossSourceLinksEnabled(engineWith('true'))).toBe(true);
       expect(await isCrossSourceLinksEnabled(engineWith('off'))).toBe(false);
     });
   });
 
   test('env overrides DB config in BOTH directions (operator escape hatch)', async () => {
-    await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' }, async () => {
+    await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' }, async () => {
       expect(await isCrossSourceLinksEnabled(engineWith(null))).toBe(true);
     });
-    await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '0' }, async () => {
+    await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: '0' }, async () => {
       expect(await isCrossSourceLinksEnabled(engineWith('true'))).toBe(false);
     });
   });

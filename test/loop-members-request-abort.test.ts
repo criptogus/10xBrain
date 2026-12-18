@@ -11,7 +11,7 @@
  * the loop rows are read back afterwards. A control call under a live signal shows the wrapper does count.
  *
  * Engines: PGLite always; Postgres too when DATABASE_URL is set (listed in test/postgres-unit-arms.txt); the Rust engine
- * with GBRAIN_TEST_RUST_ARM=1.
+ * with TENX_TEST_RUST_ARM=1.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';

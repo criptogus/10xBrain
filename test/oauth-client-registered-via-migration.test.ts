@@ -10,7 +10,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { MIGRATIONS, runMigrations } from '../src/core/migrate.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { TEST_PKCE_CHALLENGE } from './helpers/oauth.ts';
@@ -19,13 +19,13 @@ const REDIRECT = 'https://dcr-client.example.com/callback';
 const migration = MIGRATIONS.find(m => m.name === 'oauth_client_registered_via')!;
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  provider = new GBrainOAuthProvider({
+  provider = new TenxBrainOAuthProvider({
     sql: sqlQueryForEngine(engine),
     transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
   });

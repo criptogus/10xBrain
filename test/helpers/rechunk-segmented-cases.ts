@@ -1,5 +1,5 @@
 /**
- * The re-chunk of segmented pages sealed at an older segmented chunker (`gbrain reindex --segmented`,
+ * The re-chunk of segmented pages sealed at an older segmented chunker (`tenxbrain reindex --segmented`,
  * core/page-body/rechunk.ts), shared by the PGLite arm (test/large-pages/rechunk-segmented.test.ts) and the Postgres arm
  * (test/e2e/rechunk-segmented-postgres.test.ts). The page is N14's 24 MiB needle layout reduced to a 1.3 MB chat whose
  * first day is the reduction test/large-pages/needle-sentence-chunk.test.ts pins: under the old cuts its needle
@@ -120,7 +120,7 @@ export function defineRechunkSegmentedCases(opts: { getEngine: () => BrainEngine
       expect(listed.chunks).toBe(before.length);
       expect(listed.segments_changed).toBeGreaterThan(0);
       expect(listed.new_chunk_texts).toBeGreaterThan(0);
-      expect(preview.commands.apply).toEqual(['gbrain', 'reindex', '--segmented', '--apply']);
+      expect(preview.commands.apply).toEqual(['tenxbrain', 'reindex', '--segmented', '--apply']);
       expect(await chunkRows(engine, id)).toEqual(before);
       expect(await pageState(engine, id)).toEqual(stateBefore);
 
@@ -140,7 +140,7 @@ export function defineRechunkSegmentedCases(opts: { getEngine: () => BrainEngine
       const staged = rechunkWork.staged - work.staged;
       expect(rechunkWork.flips - work.flips).toBe(1);
       expect(page.vectors_reused).toBe(staged - fresh);
-      expect(applied.commands.embed).toEqual(['gbrain', 'embed', '--stale']);
+      expect(applied.commands.embed).toEqual(['tenxbrain', 'embed', '--stale']);
 
       expect(split(after)).toEqual([]);
       expect(after.some(r => r.chunk_text.includes(NEEDLE))).toBe(true);

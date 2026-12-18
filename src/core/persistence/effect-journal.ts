@@ -42,7 +42,7 @@ export async function queuePublicationEffects(tx: BrainEngine, row: EffectReques
     const ownerPath = await (await tx.publicationJournalStore()).ownerPath(row.worktree_id);
     if (!ownerPath) throw opError('owner_unavailable', 'Cannot record the canonical Git target without its owner binding.',
       `Worktree ${row.worktree_id} of source ${row.source_id} has no host binding for its owner, so request ${row.id} could not record its Git target. Read the request's receipt; the owner host's binding is restored by its claim or transfer.`,
-      row.principal_kind === 'local_cli' ? { fix: readFix(`Reads request ${row.id}'s durable receipt, read-only.`, { argv: ['gbrain', 'write-request', '--', row.id] }) } : {});
+      row.principal_kind === 'local_cli' ? { fix: readFix(`Reads request ${row.id}'s durable receipt, read-only.`, { argv: ['tenxbrain', 'write-request', '--', row.id] }) } : {});
     const byPath = new Map<string, string | null>();
     for (const file of prepared.files) {
       byPath.set(relative(ownerPath, file.path).split(sep).join('/'), file.content === null ? null : fileContentHash(file.content));
@@ -98,7 +98,7 @@ export async function queuePublicationEffects(tx: BrainEngine, row: EffectReques
     const ownerPath = await (await tx.publicationJournalStore()).ownerPath(row.worktree_id);
     if (!ownerPath) throw opError('owner_unavailable', 'Cannot record the canonical Git target without its owner binding.',
       `Worktree ${row.worktree_id} of source ${row.source_id} has no host binding for its owner, so request ${row.id} could not record its Git target. Read the request's receipt; the owner host's binding is restored by its claim or transfer.`,
-      row.principal_kind === 'local_cli' ? { fix: readFix(`Reads request ${row.id}'s durable receipt, read-only.`, { argv: ['gbrain', 'write-request', '--', row.id] }) } : {});
+      row.principal_kind === 'local_cli' ? { fix: readFix(`Reads request ${row.id}'s durable receipt, read-only.`, { argv: ['tenxbrain', 'write-request', '--', row.id] }) } : {});
     const commit = prepared.file.commit;
     const headPin = prepared.file.expectedHeadPin;
     queue('git', { relative_path: relative(ownerPath, prepared.file.path).split(sep).join('/'),
@@ -373,7 +373,7 @@ export function effectClaimKeeper(engine: BrainEngine, effect: PersistenceEffect
     if (rows.length !== 1) throw opError('write_claim_lost', 'The effect claim changed.',
       `Another worker took over this ${effect.kind} effect of source ${effect.source_id} (its claim expired or was reassigned), so this attempt stopped; the current holder finishes it. Inspect the owner's effects rather than retrying by hand.`,
       { fix: readFix(`Shows source ${effect.source_id}'s canonical owner with its blocking, retrying and parked effects, read-only.`,
-        { argv: ['gbrain', 'sources', 'writer', 'status', '--source', effect.source_id, '--json'] }) });
+        { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', effect.source_id, '--json'] }) });
   };
 }
 

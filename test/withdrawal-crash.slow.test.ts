@@ -7,13 +7,13 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 for (const backend of testBackends()) for (const boundary of ['after_mirror_file', 'before_mirror_commit']) {
   test(`${backend}: SIGKILL at ${boundary} recovers forward with exact unrelated state`, async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-withdrawal-crash-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-withdrawal-crash-'));
     const files = join(root, 'files'); mkdirSync(files);
     const pg = backend === 'postgres' ? await isolatedPersistencePostgres(process.env.DATABASE_URL!) : null;
     const database = pg?.databaseUrl ?? join(root, 'pglite');
     if (pg) await pg.engine.disconnect();
     const launch = (mode: string) => Bun.spawn([process.execPath, join(import.meta.dir, 'helpers/withdrawal-effect-process.ts'), mode, backend, files, database, boundary], {
-      env: { ...process.env, GBRAIN_HOME: join(root, 'home'), OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '' }, stdout: 'pipe', stderr: 'pipe',
+      env: { ...process.env, TENX_HOME: join(root, 'home'), OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '' }, stdout: 'pipe', stderr: 'pipe',
     });
     try {
       const seed = launch('seed'); const seeded = await new Response(seed.stderr).text();

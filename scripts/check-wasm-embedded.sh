@@ -23,7 +23,7 @@ cd "$REPO_ROOT"
 # bind-mounted input to /run/host_virtiofs but keeps /app as the output path;
 # its final atomic rename then fails with ENOENT even though both names refer
 # to the same mount. Keeping inputs and output under /tmp avoids that alias.
-BUILD_DIR="$(mktemp -d /tmp/gbrain-wasm-check.XXXXXX)"
+BUILD_DIR="$(mktemp -d /tmp/tenxbrain-wasm-check.XXXXXX)"
 OUT_BIN="$BUILD_DIR/chunker-smoketest"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 mkdir -p "$BUILD_DIR/scripts"
@@ -34,7 +34,7 @@ cp "$REPO_ROOT/scripts/chunker-smoketest.ts" "$BUILD_DIR/scripts/chunker-smokete
 ln -s "$REPO_ROOT/node_modules" "$BUILD_DIR/node_modules"
 
 # Build a minimal smoketest binary that imports the chunker. We compile this
-# instead of the full gbrain CLI so the failure mode is laser-focused on
+# instead of the full tenxbrain CLI so the failure mode is laser-focused on
 # chunker + WASM path resolution, not unrelated CLI wiring.
 if ! (cd "$BUILD_DIR" && bun build --compile --no-compile-autoload-bunfig --outfile "$OUT_BIN" scripts/chunker-smoketest.ts >/dev/null); then
   echo "[check-wasm-embedded] FAIL: bun could not compile the smoketest binary." >&2

@@ -19,7 +19,7 @@
  * persisted value outside markdown|code|auto is IGNORED (classifySync in
  * core/sync.ts then falls back to 'markdown'), never honored.
  *
- * HONEST LIMIT: drift() derives both sides from gbrain's own enumerator and
+ * HONEST LIMIT: drift() derives both sides from tenxbrain's own enumerator and
  * slug function, so it pins the sync WIRING, not the enumerator itself. The
  * literal slug list in S1 is the only assertion here that does not derive
  * from the code under test; keep it.
@@ -51,9 +51,9 @@ const STRATEGY = 'auto' as const;
 // make the guard blind to the strategy-resolution patch.
 const OPTS = { noEmbed: true, noExtract: true, noPull: true, sourceId: SID } as const;
 
-// GBRAIN_HOME at module top level, before any src/ import can read config.
+// TENX_HOME at module top level, before any src/ import can read config.
 const home = mkdtempSync(join(tmpdir(), 'gb-tw-home-'));
-process.env.GBRAIN_HOME = home;
+process.env.TENX_HOME = home;
 
 let engine: PGLiteEngine | null = null;
 let repo = '';

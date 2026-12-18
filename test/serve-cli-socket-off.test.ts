@@ -39,10 +39,10 @@ process.exit(0);
 `;
 
 async function boot(args: string[], published = false): Promise<Boot> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-serve-socket-off-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-socket-off-'));
   try {
     const out = join(home, 'boot.json');
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home, GBRAIN_SWEEP: '0', BOOT_SPEC: JSON.stringify({ args, published, out }) };
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home, TENX_SWEEP: '0', BOOT_SPEC: JSON.stringify({ args, published, out }) };
     const proc = Bun.spawn(['bun', '--no-env-file', '-e', CHILD], { cwd: process.cwd(), env, stdout: 'pipe', stderr: 'pipe' });
     const [stderr, exitCode] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
     expect({ exitCode, stderr: exitCode === 0 ? '' : stderr }).toEqual({ exitCode: 0, stderr: '' });

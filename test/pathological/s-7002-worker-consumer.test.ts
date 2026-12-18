@@ -1,5 +1,5 @@
 /**
- * #7002 (GBRA-133 PR 2a.4): an idle `gbrain jobs work` never started a persistence consumer (jobs/work.ts), so
+ * #7002 (GBRA-133 PR 2a.4): an idle `tenxbrain jobs work` never started a persistence consumer (jobs/work.ts), so
  * when the serve on a host stopped, queued persistence effects waited for some later process to start one, although
  * the 0.60.117.0 notice says a jobs worker "promotes itself when that owner lapses". Phase 1 reproduced it on
  * Postgres (a request queued 30 s beside an idle worker).
@@ -8,7 +8,7 @@
  * the full consumer; beside a live owner it waits (waiter_only) and promotes when that owner stops. Its row goes away
  * when it exits. persistence.single_consumer is unchanged. PGLite keeps draining in the foreground and starts nothing.
  * Fails when: an idle worker has no consumer row, a second worker does not take over after the first stops, or a
- * stopped worker leaves its row. Real `gbrain jobs work` processes; asserts on the consumer rows (states), never on
+ * stopped worker leaves its row. Real `tenxbrain jobs work` processes; asserts on the consumer rows (states), never on
  * elapsed time. PGLite always, Postgres when DATABASE_URL is set.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -24,15 +24,15 @@ const CLI = resolve(import.meta.dir, '../../src/cli.ts');
 interface ConsumerRow { pid: number; kind: string; mode: string }
 
 function brainHome(config: Record<string, unknown>): string {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-7002-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ embedding_disabled: true, ...config }));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7002-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ embedding_disabled: true, ...config }));
   return home;
 }
 
 function spawnWorker(home: string, extraEnv: Record<string, string> = {}): { child: Subprocess<'ignore', 'pipe', 'pipe'>; output: () => Promise<string> } {
-  const env: Record<string, string | undefined> = { ...process.env, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1', ...extraEnv };
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_JOB_CHILD_CLI', 'GBRAIN_SUPERVISED']) delete env[key];
+  const env: Record<string, string | undefined> = { ...process.env, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1', ...extraEnv };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_JOB_CHILD_CLI', 'TENX_SUPERVISED']) delete env[key];
   const child = Bun.spawn({ cmd: [process.execPath, '--no-env-file', CLI, 'jobs', 'work', '--max-rss', '0', '--health-interval', '0'],
     env: env as Record<string, string>, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
   let text = '';
@@ -55,8 +55,8 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       let run: { code: number | null; text: string; rows: ConsumerRow[] } | null = null;
       beforeAll(async () => {
         home = brainHome({ engine: 'pglite', database_path: '' });
-        const path = join(home, '.gbrain', 'brain.pglite');
-        writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: path, embedding_disabled: true }));
+        const path = join(home, '.tenxbrain', 'brain.pglite');
+        writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: path, embedding_disabled: true }));
         const engine = new PGLiteEngine();
         await engine.connect({ database_path: path });
         await engine.initSchema();
@@ -104,7 +104,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
     test('with persistence.single_consumer on, a second idle worker waits beside the first and takes over when it stops', async () => {
       await withPostgresHome(async ({ rows, home, waitFor }) => {
-        const env = { GBRAIN_SINGLE_CONSUMER: '1' };
+        const env = { TENX_SINGLE_CONSUMER: '1' };
         const a = spawnWorker(home, env);
         let b: ReturnType<typeof spawnWorker> | null = null;
         try {

@@ -9,9 +9,9 @@
  * managed path).
  *
  * Orchestrators apply by ledger alone: a version with no row in
- * ~/.gbrain/migrations/completed.jsonl is pending. A brain whose ledger never
- * recorded v0.13.1 (created by `gbrain init` before init stamped
- * fresh-install migrations, or reached from a new GBRAIN_HOME) therefore ran
+ * ~/.tenxbrain/migrations/completed.jsonl is pending. A brain whose ledger never
+ * recorded v0.13.1 (created by `tenxbrain init` before init stamped
+ * fresh-install migrations, or reached from a new TENX_HOME) therefore ran
  * the grandfather on upgrade against pages written long after v0.13.1, and
  * the upgrade rewrote the user's frontmatter.
  *
@@ -24,7 +24,7 @@
  * (src/core/persistence/grandfather.ts).
  *
  * Pages an older release stamped keep the stamp. Their pre-stamp
- * frontmatter is in ~/.gbrain/migrations/v0_13_1-rollback.jsonl on the
+ * frontmatter is in ~/.tenxbrain/migrations/v0_13_1-rollback.jsonl on the
  * machine that ran it.
  */
 

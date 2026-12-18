@@ -2,7 +2,7 @@
  * Serve-side execution of one warm CLI request. Shared ops run through the
  * operation's own handler with the trusted local CLI context (remote: false),
  * built the way src/cli/main.ts makeContext builds it but with the CLI's cwd
- * and GBRAIN_SOURCE instead of the serve's. The result goes back as data and
+ * and TENX_SOURCE instead of the serve's. The result goes back as data and
  * the CLI renders it with the cold path's renderer, so the printed bytes come
  * from the same code. `recall` runs its op-backed forms the same way.
  */
@@ -10,7 +10,7 @@ import type { Notice } from '../agent-output.ts';
 import { takeChatFallbackHopNotices } from '../ai/fallback-hop-queue.ts';
 import { recallInteropNotices } from '../interop-notices.ts';
 import { DEFAULT_CLI_OPTIONS } from '../cli-options.ts';
-import { loadConfig, loadConfigWithEngine, type GBrainConfig } from '../config.ts';
+import { loadConfig, loadConfigWithEngine, type TenxBrainConfig } from '../config.ts';
 import { withRequestConfigSnapshot } from '../config-snapshot.ts';
 import type { BrainEngine } from '../engine.ts';
 import { operationsByName } from '../operations.ts';
@@ -25,14 +25,14 @@ import { withResponseDeferral } from '../background-work.ts';
 import { DEFAULT_READ_WALLCLOCK_MS, MAX_ROUND_TRIP_MS, serializeOperationError, warmRoundTripTimeout, type CliSocketRequest, type ResultFrame } from './protocol.ts';
 
 /** File config merged with the DB plane, read fresh for every request (inside its config snapshot), as a cold CLI reads it at connect. */
-export async function mergedRequestConfig(engine: BrainEngine): Promise<GBrainConfig> {
+export async function mergedRequestConfig(engine: BrainEngine): Promise<TenxBrainConfig> {
   const fileConfig = loadConfig() || { engine: 'postgres' as const };
   try {
     return (await loadConfigWithEngine(engine, fileConfig)) ?? fileConfig;
   } catch (err) {
     console.warn(
       `[config] DB-plane merge failed; using file/env config only. ` +
-      `Values set via \`gbrain config set\` will not apply to this command: ` +
+      `Values set via \`tenxbrain config set\` will not apply to this command: ` +
       `${(err as Error).message}`,
     );
     return fileConfig;
@@ -41,7 +41,7 @@ export async function mergedRequestConfig(engine: BrainEngine): Promise<GBrainCo
 
 /** The CLI's OperationContext for one request: makeContext's fields, with the caller's routing. */
 export async function cliRequestContext(engine: BrainEngine, params: Record<string, unknown>, op: Pick<Operation, 'params'>,
-  request: Pick<CliSocketRequest, 'routing' | 'cli'>, config: GBrainConfig | Promise<GBrainConfig>,
+  request: Pick<CliSocketRequest, 'routing' | 'cli'>, config: TenxBrainConfig | Promise<TenxBrainConfig>,
   sinks: { emitResponseMeta: (key: string, value: unknown) => void; emitNotice: (notice: Notice) => void }): Promise<OperationContext> {
   const merged = Promise.resolve(config);
   merged.catch(() => {});
@@ -114,11 +114,11 @@ async function runOp(engine: BrainEngine, request: Extract<CliSocketRequest, { k
     emitResponseMeta: (key: string, value: unknown) => { if (key === 'retrieval' && value !== null && typeof value === 'object') meta = value as Record<string, unknown>; },
     emitNotice: (notice: Notice) => { notices.push(notice); },
   };
-  let stage = `gbrain ${request.command}: context`;
+  let stage = `tenxbrain ${request.command}: context`;
   try {
     // GBRA-156: the merged config and the source resolution read the request's snapshot together (one round trip).
     const ctx = await withTimeout(track(work, cliRequestContext(engine, params, op, request, mergedRequestConfig(engine), sinks)), wallclockMs, stage);
-    stage = `gbrain ${request.command}`;
+    stage = `tenxbrain ${request.command}`;
     const raw = await withTimeout(track(work, op.handler(ctx, params)), wallclockMs, stage);
     // src/cli/main.ts runSharedOperation: captureRetrievalNotices after the handler, before the JSON round trip.
     const retrieval = op.name === 'search' || op.name === 'query'
@@ -137,7 +137,7 @@ async function runRecall(engine: BrainEngine, request: Extract<CliSocketRequest,
   const { recallVerbForCaller } = await import('../../commands/recall.ts');
   const wallclockMs = wallclock(request);
   try {
-    const raw = await withTimeout(track(work, recallVerbForCaller(engine, request.args, { cwd: request.routing.cwd, env: request.routing.source_env ?? undefined })), wallclockMs, `gbrain ${request.command}`);
+    const raw = await withTimeout(track(work, recallVerbForCaller(engine, request.args, { cwd: request.routing.cwd, env: request.routing.source_env ?? undefined })), wallclockMs, `tenxbrain ${request.command}`);
     if (raw === null) return { v: 1, kind: 'fallback', reason: 'not_a_recall_verb' };
     const result = JSON.parse(JSON.stringify(raw, bigintToStringReplacer) ?? 'null');
     // A cold recall prints the first chat-fallback hop at teardown (src/core/cli-force-exit.ts); the CLI does the same with these.

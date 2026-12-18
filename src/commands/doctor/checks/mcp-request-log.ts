@@ -52,7 +52,7 @@ export async function mcpRequestLogRetentionResult(
 
   if (days === null) {
     const enable: Action = {
-      argv: ['gbrain', 'config', 'set', MCP_LOG_RETENTION_KEY, String(SUGGESTED_DAYS)], consent: ['destructive'], actor: 'agent', ask_user: true,
+      argv: ['tenxbrain', 'config', 'set', MCP_LOG_RETENTION_KEY, String(SUGGESTED_DAYS)], consent: ['destructive'], actor: 'agent', ask_user: true,
       requires_exclusive: false, docs: DOCS, verify: doctorVerify('mcp_request_log_retention'),
       why: `Turns on the request-log prune: the next cycle purge phase (or, on a PGLite brain, a live serve within the hour) deletes request rows older than ${SUGGESTED_DAYS} days. Per-client lifetime totals and the audit rows (surface, memory-setting and access changes) are kept.`,
       user_message: `Your MCP request log holds ${rowsText} and nothing prunes it. Turn on ${SUGGESTED_DAYS}-day retention? Request details older than ${SUGGESTED_DAYS} days (operation, status, parameters, errors) will be deleted and cannot be restored; per-client totals and audit rows are kept.`,
@@ -75,8 +75,8 @@ export async function mcpRequestLogRetentionResult(
   if (stale) {
     return { status: 'warn', details,
       message: `Request-log retention is ${days} days, but no prune has run in the last 48 hours (last run: ${last?.at ?? 'never'}), so the log keeps growing. ` +
-        'The prune runs in the cycle purge phase (autopilot or gbrain dream) and, on a PGLite brain, hourly inside a live gbrain serve.',
-      fix: { argv: ['gbrain', 'dream', '--phase', 'purge'], consent: ['destructive'], actor: 'agent', ask_user: true, requires_exclusive: false, docs: DOCS,
+        'The prune runs in the cycle purge phase (autopilot or tenxbrain dream) and, on a PGLite brain, hourly inside a live tenxbrain serve.',
+      fix: { argv: ['tenxbrain', 'dream', '--phase', 'purge'], consent: ['destructive'], actor: 'agent', ask_user: true, requires_exclusive: false, docs: DOCS,
         verify: doctorVerify('mcp_request_log_retention'),
         why: 'Runs the cycle purge phase now, which applies the configured request-log retention.',
         user_message: `The MCP request log has not been pruned for over 48 hours. Run the maintenance purge now? It deletes request detail older than ${days} days and also removes pages deleted more than the restore window ago, as the nightly cycle does.` } };

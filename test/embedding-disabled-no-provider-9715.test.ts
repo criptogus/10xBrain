@@ -45,21 +45,21 @@ Body.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded a widget company | fact | 1.0 | world | high | 2017-01-01 |  | notes |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 type Plane = 'off' | 'database' | 'file';
 
 async function world(databaseUrl: string | undefined, plane: Plane, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-9715-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-9715-'));
   try {
-    mkdirSync(join(home, '.gbrain'));
-    if (plane === 'file') writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: databaseUrl ? 'postgres' : 'pglite', embedding_disabled: true }));
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    mkdirSync(join(home, '.tenxbrain'));
+    if (plane === 'file') writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: databaseUrl ? 'postgres' : 'pglite', embedding_disabled: true }));
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         if (plane === 'database') await engine.setConfig('embedding_disabled', 'true');

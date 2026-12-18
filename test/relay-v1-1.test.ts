@@ -223,7 +223,7 @@ function validKarmaPayload(over: Record<string, unknown> = {}): Record<string, u
 }
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-v11-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-v11-'));
   chmodSync(workDir, 0o700);
   relayDir = join(workDir, 'relay');
   ghomeDir = join(workDir, 'ghome');
@@ -1082,7 +1082,7 @@ describe('Intent 4: bobochang.karma.sync.v1 — conscientious citizen karma, bed
 });
 
 describe('CLI v1.1 subcommands & release-SHA isolation canary', () => {
-  test('gbrain relay homework-push and digest-list work engine-free in JSON mode', async () => {
+  test('tenxbrain relay homework-push and digest-list work engine-free in JSON mode', async () => {
     const dbPath = join(relayDir, 'cli-v11.sqlite');
     const hwFile = join(workDir, 'homework.json');
     writeFileSync(hwFile, JSON.stringify(validHomeworkEnvelope('child-a')), { mode: 0o600 });
@@ -1090,7 +1090,7 @@ describe('CLI v1.1 subcommands & release-SHA isolation canary', () => {
     const runCli = (args: string[]) =>
       spawnSync(process.execPath, ['--no-env-file', 'src/cli.ts', ...args], {
         cwd: REPO,
-        env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' },
         encoding: 'utf8',
         timeout: 30_000,
       });
@@ -1277,7 +1277,7 @@ describe('Pass-1 review hardening: rollback safety, state-machine cells, bounded
   let childA: RelayTokenPrincipal;
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-relay-v11-p1-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-v11-p1-'));
     chmodSync(root, 0o700);
     dbPath = join(root, 'relay.sqlite');
     ghomeDir = join(root, 'ghome');
@@ -2604,7 +2604,7 @@ describe('Pass-1 review hardening: rollback safety, state-machine cells, bounded
     const runCli = (args: string[]) =>
       spawnSync(process.execPath, ['--no-env-file', 'src/cli.ts', ...args], {
         cwd: REPO,
-        env: { ...process.env, GBRAIN_HOME: root, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, TENX_HOME: root, TENX_SKIP_STARTUP_HOOKS: '1' },
         encoding: 'utf8',
         timeout: 30_000,
       });

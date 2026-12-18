@@ -4,12 +4,12 @@
  *
  *   GH_TOKEN=<token> bun run scripts/eval-gates-pin.ts --out <dir> [--github-output]
  *
- * For each of the last 100 releases of gbrain (the FINAL eval file lands about two days after a tag, and releases come
- * several a day, so a window of 10 let a delayed file's release fall out before its file arrived) it lists `eval/results/engine-bench/eval-gates/<tag>/` on gbrain-evals main
+ * For each of the last 100 releases of tenxbrain (the FINAL eval file lands about two days after a tag, and releases come
+ * several a day, so a window of 10 let a delayed file's release fall out before its file arrived) it lists `eval/results/engine-bench/eval-gates/<tag>/` on tenxbrain-evals main
  * and reads each file at `evals_ref`, the squash commit on main that landed it (the file is never rewritten, so that
  * commit never changes and the pin of an old release comes out byte for byte the same on every run). It takes the
- * first FINAL file that is for THAT release (its own `gbrain_tag`, never today's VERSION) and whose tag resolves to the file's `gbrain_commit`,
- * and writes `<out>/<tag>/gbrain-eval-gates.pin.json` for the workflow to attach to that release. A release that has
+ * first FINAL file that is for THAT release (its own `tenxbrain_tag`, never today's VERSION) and whose tag resolves to the file's `tenxbrain_commit`,
+ * and writes `<out>/<tag>/tenxbrain-eval-gates.pin.json` for the workflow to attach to that release. A release that has
  * the pin already is checked, not rewritten: an identical pin is a no-op, a different one fails the run and names the
  * tag, because replacing a pin must be an explicit repair.
  *
@@ -29,7 +29,7 @@ export interface ReleaseInfo { tag: string; assets: Array<{ name: string; url: s
 /** What the publisher reads from GitHub; tests replace it. A missing thing is `null`, a failure throws. */
 export interface PinSource {
   releases(): Promise<ReleaseInfo[]>;
-  /** File names under the tag's eval-gates directory on gbrain-evals main; [] when the directory does not exist. */
+  /** File names under the tag's eval-gates directory on tenxbrain-evals main; [] when the directory does not exist. */
   evalFiles(tag: string): Promise<string[]>;
   /** The commit on main that added the file at `path` (the oldest commit that touched it), or null when none did. */
   landingCommit(path: string): Promise<string | null>;
@@ -48,11 +48,11 @@ export interface PinPlan {
 
 export function buildPin(tag: string, text: string, name: string, ref: string, tagCommit: string | null): EvalGatesPin | null {
   const file = parseEvalGatesFile(text);
-  if (!file || file.status !== 'FINAL' || file.gbrain_tag !== tag || !FINAL_TAG.test(tag)) return null;
-  if (name !== `${file.evals_commit}.json` || tagCommit === null || tagCommit !== file.gbrain_commit) return null;
+  if (!file || file.status !== 'FINAL' || file.tenxbrain_tag !== tag || !FINAL_TAG.test(tag)) return null;
+  if (name !== `${file.evals_commit}.json` || tagCommit === null || tagCommit !== file.tenxbrain_commit) return null;
   const path = evalGatesPath(file.evals_commit, tag);
   return {
-    schema_version: 1, gbrain_tag: tag, gbrain_commit: file.gbrain_commit, evals_commit: file.evals_commit, evals_ref: ref, path,
+    schema_version: 1, tenxbrain_tag: tag, tenxbrain_commit: file.tenxbrain_commit, evals_commit: file.evals_commit, evals_ref: ref, path,
     url: evalGatesUrl(ref, path), sha256: createHash('sha256').update(text).digest('hex'), target: file.target,
   };
 }
@@ -115,23 +115,23 @@ export function githubSource(token: string, doFetch: typeof fetch = fetch): PinS
   };
   return {
     releases: async () => {
-      const list = await json<Array<{ tag_name: string; draft: boolean; assets: Array<{ name: string; url: string }> }>>(`${API}/repos/garrytan/gbrain/releases?per_page=${RELEASES_LOOKED_AT}`);
+      const list = await json<Array<{ tag_name: string; draft: boolean; assets: Array<{ name: string; url: string }> }>>(`${API}/repos/garrytan/tenxbrain/releases?per_page=${RELEASES_LOOKED_AT}`);
       return (list ?? []).filter(r => !r.draft).map(r => ({ tag: r.tag_name, assets: r.assets.map(a => ({ name: a.name, url: a.url })) }));
     },
     evalFiles: async tag => {
-      const list = await json<Array<{ name: string; type: string }>>(`${API}/repos/garrytan/gbrain-evals/contents/eval/results/engine-bench/eval-gates/${tag}?ref=main`);
+      const list = await json<Array<{ name: string; type: string }>>(`${API}/repos/garrytan/tenxbrain-evals/contents/eval/results/engine-bench/eval-gates/${tag}?ref=main`);
       return (list ?? []).filter(f => f.type === 'file').map(f => f.name);
     },
     landingCommit: async path => {
-      const list = await json<Array<{ sha: string }>>(`${API}/repos/garrytan/gbrain-evals/commits?sha=main&path=${encodeURIComponent(path)}&per_page=100`);
+      const list = await json<Array<{ sha: string }>>(`${API}/repos/garrytan/tenxbrain-evals/commits?sha=main&path=${encodeURIComponent(path)}&per_page=100`);
       return list?.length ? list[list.length - 1]!.sha : null;
     },
-    evalFileText: (path, ref) => text(`${API}/repos/garrytan/gbrain-evals/contents/${path}?ref=${ref}`, 'application/vnd.github.raw+json'),
+    evalFileText: (path, ref) => text(`${API}/repos/garrytan/tenxbrain-evals/contents/${path}?ref=${ref}`, 'application/vnd.github.raw+json'),
     tagCommit: async tag => {
-      const ref = await json<{ object: { type: string; sha: string } }>(`${API}/repos/garrytan/gbrain/git/ref/tags/${tag}`);
+      const ref = await json<{ object: { type: string; sha: string } }>(`${API}/repos/garrytan/tenxbrain/git/ref/tags/${tag}`);
       if (!ref) return null;
       if (ref.object.type === 'commit') return ref.object.sha;
-      const annotated = await json<{ object: { type: string; sha: string } }>(`${API}/repos/garrytan/gbrain/git/tags/${ref.object.sha}`);
+      const annotated = await json<{ object: { type: string; sha: string } }>(`${API}/repos/garrytan/tenxbrain/git/tags/${ref.object.sha}`);
       return annotated?.object.type === 'commit' ? annotated.object.sha : null;
     },
     assetText: url => text(url, 'application/octet-stream'),

@@ -87,7 +87,7 @@ function install(reply: (mode: Mode, n: number) => string): void {
 }
 
 async function run(over: Partial<SkillOptOpts> = {}) {
-  return withEnv({ GBRAIN_AUDIT_DIR: skillsDir }, () => runSkillOpt({
+  return withEnv({ TENX_AUDIT_DIR: skillsDir }, () => runSkillOpt({
     engine, skillName: SKILL, skillsDir,
     tasks: { train: TRAIN, sel: SEL },
     epochs: 1, batchSize: 2, lr: 4, lrSchedule: 'constant',
@@ -151,7 +151,7 @@ describe('SIM opt-memory.jsonl', () => {
     const parsed = JSON.parse(raw[0]!);
     expect(Object.keys(parsed)).toEqual(['schema_version', 'ts', 'source', 'skill', 'root_cause', 'edit', 'rationale', 'predicted_outcome', 'observed_outcome', 'model', 'benchmark', 'base_commit', 'outcome_status']);
     expect(validateOptMemoryRecord(parsed).ok).toBe(true);
-    expect(parsed).toMatchObject({ schema_version: 1, source: 'gbrain-skill-optimizer', skill: SKILL, model: OPTIMIZER_A, outcome_status: 'improved', rationale: 'a dedicated section makes the agent cite' });
+    expect(parsed).toMatchObject({ schema_version: 1, source: 'tenxbrain-skill-optimizer', skill: SKILL, model: OPTIMIZER_A, outcome_status: 'improved', rationale: 'a dedicated section makes the agent cite' });
     expect(parsed.ts).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     expect(parsed.root_cause).toContain('answers lacked a citations section');
     expect(parsed.observed_outcome).toContain('sel 0.200 -> 1.000');

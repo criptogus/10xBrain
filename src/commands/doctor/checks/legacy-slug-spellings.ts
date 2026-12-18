@@ -2,7 +2,7 @@
  * `legacy_slug_spellings`: pages stored under an older spelling of their name (capitals, or a decomposed Unicode name).
  * They still open and take small edits, but a put by that spelling is refused and an import of their file is held until
  * the page moves to its normal slug. The finding counts them per source and names the read-only preview,
- * `gbrain repair slug-spelling --source <id>`; applying it needs the preview's hash and the owner's consent. On a managed
+ * `tenxbrain repair slug-spelling --source <id>`; applying it needs the preview's hash and the owner's consent. On a managed
  * brain the repair is unavailable, so the finding says a person has to decide and names no command that would refuse.
  * With none left the check is ok; a scan that stopped at its candidate limit without finding one, or a role that row-level
  * security applies to on pages (its count can come back short), is a warning (unknown), never ok.
@@ -25,7 +25,7 @@ async function runLegacySlugSpellings(ctx: DoctorContext): Promise<Check[]> {
     // A count read through row security can come back short (a USING (false) policy shows nothing), so it is unknown, never ok.
     if ((await rowSecurityTables(engine, ['pages'])).length) {
       checks.push({ name: 'legacy_slug_spellings', status: 'warn', details: { count: 'unknown', row_security: ['pages'], docs: DOCS },
-        message: 'This database role reads pages through row-level security, so pages stored under an older spelling may be hidden from it and whether any remain is unknown. Run gbrain doctor as the table owner or a role with BYPASSRLS to count them.' });
+        message: 'This database role reads pages through row-level security, so pages stored under an older spelling may be hidden from it and whether any remain is unknown. Run tenxbrain doctor as the table owner or a role with BYPASSRLS to count them.' });
       return checks;
     }
     const { by_source, truncated } = await countSlugSpellings(engine);
@@ -38,7 +38,7 @@ async function runLegacySlugSpellings(ctx: DoctorContext): Promise<Check[]> {
     if (!count) {
       // The scan stops after SLUG_SPELLING_SCAN_LIMIT candidates; pages past them were never read, so this is unknown, not ok.
       checks.push({ name: 'legacy_slug_spellings', status: 'warn', details: { ...details, count: 'unknown' },
-        message: `The scan for pages stored under an older spelling stopped after ${SLUG_SPELLING_SCAN_LIMIT} candidate pages without finding one; pages past them were not checked, so whether any remain is unknown. Preview a source with gbrain repair slug-spelling --source <id> to check it fully.` });
+        message: `The scan for pages stored under an older spelling stopped after ${SLUG_SPELLING_SCAN_LIMIT} candidate pages without finding one; pages past them were not checked, so whether any remain is unknown. Preview a source with tenxbrain repair slug-spelling --source <id> to check it fully.` });
       return checks;
     }
     const perSource = by_source.map(entry => `${entry.source_id}: ${entry.count}`).join(', ');

@@ -1,5 +1,5 @@
 /**
- * GST-4182 A5b/A5c: a fresh `gbrain init` finishes the setup migrations a new
+ * GST-4182 A5b/A5c: a fresh `tenxbrain init` finishes the setup migrations a new
  * brain starts with (setup's fresh-brain policy, src/commands/setup-migrations.ts)
  * and checks memory on a throwaway brain it then deletes, so the user's brain
  * gets no test fact (src/commands/init-first-value.ts).
@@ -29,9 +29,9 @@ import { memoryCheck } from '../src/commands/init-first-value.ts';
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
-/** A temp HOME = GBRAIN_HOME and a private TMPDIR, so the check brain's temp home is visible to the test. */
+/** A temp HOME = TENX_HOME and a private TMPDIR, so the check brain's temp home is visible to the test. */
 function box() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-first-value-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-first-value-'));
   roots.push(root);
   const home = join(root, 'home');
   const tmp = join(root, 'tmp');
@@ -40,7 +40,7 @@ function box() {
   return { root, home, tmp };
 }
 /** The step under test runs: the preload's skip is unset, keys are scrubbed. */
-const envFor = (b: { tmp: string }) => ({ GBRAIN_INIT_SKIP_FIRST_RUN: undefined, TMPDIR: b.tmp, ...Object.fromEntries(PROVIDER_ENV_KEYS.map(k => [k, undefined])) });
+const envFor = (b: { tmp: string }) => ({ TENX_INIT_SKIP_FIRST_RUN: undefined, TMPDIR: b.tmp, ...Object.fromEntries(PROVIDER_ENV_KEYS.map(k => [k, undefined])) });
 const init = (b: ReturnType<typeof box>, args: string[]) => runCli(['init', '--pglite', '--no-embedding', ...args], { home: b.home, cwd: b.home, env: envFor(b), timeoutMs: 180_000 });
 const cli = (b: ReturnType<typeof box>, args: string[]) => runCli(args, { home: b.home, cwd: b.home, env: envFor(b), timeoutMs: 120_000 });
 
@@ -49,11 +49,11 @@ async function pendingSetupMigrations(b: ReturnType<typeof box>): Promise<string
   return JSON.parse(r.stdout).plan.pending_fresh_install;
 }
 function ledger(b: ReturnType<typeof box>): Array<{ version: string; status: string; fresh_install?: boolean; phases?: Array<{ name: string }> }> {
-  return readFileSync(join(b.home, '.gbrain', 'migrations', 'completed.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  return readFileSync(join(b.home, '.tenxbrain', 'migrations', 'completed.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
 }
 const SETUP_LINE = /\[init\] Migrations: \d+ recorded as not needed on a new brain; (\d+) setup migration\(s\) applied by init without installing services \(([^)]+)\); none pending\./;
 
-describe('gbrain init on a new brain: setup migrations and the first-run memory check', () => {
+describe('tenxbrain init on a new brain: setup migrations and the first-run memory check', () => {
   test('repo-less PGLite: none pending with their effects, the readout, no check fact and no check brain left', async () => {
     const b = box();
     const r = await init(b, []);
@@ -63,24 +63,24 @@ describe('gbrain init on a new brain: setup migrations and the first-run memory 
     expect(r.stdout + r.stderr).not.toContain('setup migration(s) pending');
     expect(await pendingSetupMigrations(b)).toEqual([]);
 
-    expect(JSON.parse(readFileSync(join(b.home, '.gbrain', 'preferences.json'), 'utf8')).minion_mode).toBe('pain_triggered');
-    expect(existsSync(join(b.home, '.gbrain', 'migrations', 'v0.22.4-audit.json'))).toBe(true);
+    expect(JSON.parse(readFileSync(join(b.home, '.tenxbrain', 'preferences.json'), 'utf8')).minion_mode).toBe('pain_triggered');
+    expect(existsSync(join(b.home, '.tenxbrain', 'migrations', 'v0.22.4-audit.json'))).toBe(true);
     const finished = ledger(b).filter(e => applied![2]!.split(', ').includes(e.version) && !e.fresh_install);
     expect(new Set(finished.map(e => e.version)).size).toBe(Number(applied![1]));
     expect(finished.every(e => e.status === 'complete')).toBe(true);
     expect(finished.find(e => e.version === '0.53.0')?.phases?.[0]?.name).toBe('content-checkpoints');
 
-    expect(r.stdout).toContain(`  Engine: PGLite (local Postgres), brain at ${join(b.home, '.gbrain', 'brain.pglite')}`);
+    expect(r.stdout).toContain(`  Engine: PGLite (local Postgres), brain at ${join(b.home, '.tenxbrain', 'brain.pglite')}`);
     expect(r.stdout).toContain('  Keys: none (keyless: keyword search, and nothing leaves this machine)');
     expect(r.stdout).toContain('  Setup migrations: ' + applied![1] + ' applied; none pending.');
     expect(r.stdout).toMatch(/ {2}Memory check: passed: a throwaway check brain saved a note and recalled it \([\d.]+ s\), then was deleted; your brain holds no test fact\./);
     expect((r.stdout + r.stderr).match(/\[hosted_option\]|Hosted option:/g)).toHaveLength(2);
-    expect((r.stdout + r.stderr).match(/gbrain\.io\/\?ref=/g)).toEqual(['gbrain.io/?ref=']);
-    expect(r.stdout).toContain('https://gbrain.io/?ref=cli-init');
+    expect((r.stdout + r.stderr).match(/tenxbrain\.io\/\?ref=/g)).toEqual(['tenxbrain.io/?ref=']);
+    expect(r.stdout).toContain('https://tenxbrain.io/?ref=cli-init');
     expect(r.stdout.indexOf('Memory check:')).toBeLessThan(r.stdout.indexOf('→ Do this next'));
-    expect(r.stdout).not.toContain('gbrain remember "gbrain install check"');
+    expect(r.stdout).not.toContain('tenxbrain remember "tenxbrain install check"');
 
-    expect(readdirSync(b.tmp).filter(n => n.startsWith('gbrain-first-run-check-'))).toEqual([]);
+    expect(readdirSync(b.tmp).filter(n => n.startsWith('tenxbrain-first-run-check-'))).toEqual([]);
     const recall = await cli(b, ['recall', '--query', 'first-run memory check', '--json']);
     expect(JSON.parse(recall.stdout)).toMatchObject({ facts: [], total: 0 });
   }, 300_000);
@@ -95,7 +95,7 @@ describe('gbrain init on a new brain: setup migrations and the first-run memory 
     expect(doc.first_value.setup_migrations.applied.length).toBeGreaterThan(0);
     expect(r.stderr).toMatch(SETUP_LINE);
     expect(await pendingSetupMigrations(b)).toEqual([]);
-    expect(readdirSync(b.tmp).filter(n => n.startsWith('gbrain-first-run-check-'))).toEqual([]);
+    expect(readdirSync(b.tmp).filter(n => n.startsWith('tenxbrain-first-run-check-'))).toEqual([]);
   }, 300_000);
 
   test('a host AGENTS.md v0.11.0 would edit keeps v0.11.0 pending with the hand-off; the file is untouched', async () => {
@@ -104,7 +104,7 @@ describe('gbrain init on a new brain: setup migrations and the first-run memory 
     writeFileSync(join(b.home, '.claude', 'AGENTS.md'), '# my agent\n');
     const r = await init(b, ['--json']);
     expect(r.exitCode, r.stderr).toBe(0);
-    expect(r.stderr).toContain(`0.11.0 left pending because it edits ${join(b.home, '.claude', 'AGENTS.md')}, which init does not own. Finish it: gbrain apply-migrations --yes --no-autopilot-install`);
+    expect(r.stderr).toContain(`0.11.0 left pending because it edits ${join(b.home, '.claude', 'AGENTS.md')}, which init does not own. Finish it: tenxbrain apply-migrations --yes --no-autopilot-install`);
     expect(readFileSync(join(b.home, '.claude', 'AGENTS.md'), 'utf8')).toBe('# my agent\n');
     expect(await pendingSetupMigrations(b)).toEqual(['0.11.0']);
     expect(JSON.parse(r.stdout).first_value.setup_migrations.pending).toEqual(['0.11.0']);
@@ -112,7 +112,7 @@ describe('gbrain init on a new brain: setup migrations and the first-run memory 
 
   test('an exported DATABASE_URL does not redirect the migrations: they run on the PGLite brain init created', async () => {
     const b = box();
-    const r = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home: b.home, cwd: b.home, env: { ...envFor(b), DATABASE_URL: 'postgresql://gbrain:gbrain@127.0.0.1:1/not_this_brain' }, timeoutMs: 180_000 });
+    const r = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home: b.home, cwd: b.home, env: { ...envFor(b), DATABASE_URL: 'postgresql://tenxbrain:tenxbrain@127.0.0.1:1/not_this_brain' }, timeoutMs: 180_000 });
     expect(r.exitCode, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout).first_value.setup_migrations).toMatchObject({ pending: [] });
     expect(r.stderr).toMatch(SETUP_LINE);
@@ -120,8 +120,8 @@ describe('gbrain init on a new brain: setup migrations and the first-run memory 
 
   test('a database URL in the brain home .env does not redirect the migrations either', async () => {
     const b = box();
-    mkdirSync(join(b.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(b.home, '.gbrain', '.env'), 'GBRAIN_DATABASE_URL=postgresql://gbrain:gbrain@127.0.0.1:1/not_this_brain\nGBRAIN_JOB_CHILD_CLI=' + join(b.root, 'not-gbrain') + '\n');
+    mkdirSync(join(b.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(b.home, '.tenxbrain', '.env'), 'TENX_DATABASE_URL=postgresql://tenxbrain:tenxbrain@127.0.0.1:1/not_this_brain\nTENX_JOB_CHILD_CLI=' + join(b.root, 'not-tenxbrain') + '\n');
     const r = await init(b, ['--json']);
     expect(r.exitCode, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout).first_value.setup_migrations).toMatchObject({ pending: [] });
@@ -133,30 +133,30 @@ describe('gbrain init on a new brain: setup migrations and the first-run memory 
     expect(r.exitCode, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout).first_value.setup_migrations).toMatchObject({ pending: [] });
     expect(r.stderr).toMatch(SETUP_LINE);
-    expect(existsSync(join(b.home, '.gbrain', 'my-brain.pglite'))).toBe(false);
+    expect(existsSync(join(b.home, '.tenxbrain', 'my-brain.pglite'))).toBe(false);
   }, 300_000);
 
   test('a worker child-CLI override or an inherited brain pin redirects neither the memory check nor the migrations', async () => {
     const b = box();
-    const r = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home: b.home, cwd: b.home, env: { ...envFor(b), GBRAIN_JOB_CHILD_CLI: join(b.root, 'not-gbrain'), GBRAIN_BRAIN_ID: 'not-this-brain' }, timeoutMs: 180_000 });
+    const r = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home: b.home, cwd: b.home, env: { ...envFor(b), TENX_JOB_CHILD_CLI: join(b.root, 'not-tenxbrain'), TENX_BRAIN_ID: 'not-this-brain' }, timeoutMs: 180_000 });
     expect(r.exitCode, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout).first_value).toMatchObject({ setup_migrations: { pending: [] }, memory_check: { status: 'passed', check_brain_deleted: true } });
   }, 300_000);
 
-  test('GBRAIN_INIT_SKIP_FIRST_RUN=1 keeps the output from before: pending with the finishing command, no check, no first_value', async () => {
+  test('TENX_INIT_SKIP_FIRST_RUN=1 keeps the output from before: pending with the finishing command, no check, no first_value', async () => {
     const b = box();
-    const r = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home: b.home, cwd: b.home, env: { ...envFor(b), GBRAIN_INIT_SKIP_FIRST_RUN: '1' }, timeoutMs: 180_000 });
+    const r = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home: b.home, cwd: b.home, env: { ...envFor(b), TENX_INIT_SKIP_FIRST_RUN: '1' }, timeoutMs: 180_000 });
     expect(r.exitCode, r.stderr).toBe(0);
-    expect(r.stderr).toMatch(/\[init\] Migrations: \d+ recorded as not needed on a new brain; \d+ setup migration\(s\) pending \([^)]+\)\. Finish setup: gbrain apply-migrations --yes --no-autopilot-install/);
+    expect(r.stderr).toMatch(/\[init\] Migrations: \d+ recorded as not needed on a new brain; \d+ setup migration\(s\) pending \([^)]+\)\. Finish setup: tenxbrain apply-migrations --yes --no-autopilot-install/);
     expect(JSON.parse(r.stdout).first_value).toBeUndefined();
     expect((await pendingSetupMigrations(b)).length).toBeGreaterThan(0);
   }, 300_000);
 });
 
-describe('gbrain init when a setup migration fails', () => {
+describe('tenxbrain init when a setup migration fails', () => {
   test('fresh init exits 1 after reporting the failure in JSON and stderr', async () => {
     const b = box();
-    mkdirSync(join(b.home, '.gbrain', 'migrations', 'pending-host-work.jsonl'), { recursive: true });
+    mkdirSync(join(b.home, '.tenxbrain', 'migrations', 'pending-host-work.jsonl'), { recursive: true });
     const r = await init(b, ['--db-only', '--non-interactive', '--json']);
     const { setup_migrations } = JSON.parse(r.stdout).first_value;
     expect(setup_migrations.failed).toBe('migration_failed');
@@ -169,7 +169,7 @@ describe('gbrain init when a setup migration fails', () => {
 describe('memoryCheck', () => {
   /** A stand-in CLI: init and remember succeed; recall prints RECALL; FAIL=<verb> makes that verb exit 1. */
   function fakeCli(root: string): string {
-    const bin = join(root, 'fake-gbrain');
+    const bin = join(root, 'fake-tenxbrain');
     writeFileSync(bin, [
       '#!/bin/sh',
       'verb="$1"; [ "$1" = "--brain" ] && verb="$3"',

@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path';
 import { gitPathState } from '../src/core/facts/fence-write.ts';
 import { canonicalDeletionState } from '../src/core/persistence/reconcile-state.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-path-state-dotdot-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-path-state-dotdot-')));
 afterAll(() => { rmSync(dir, { recursive: true, force: true }); });
 const git = (cwd: string, args: string[]) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 const write = (root: string, rel: string, body: string) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), body); };

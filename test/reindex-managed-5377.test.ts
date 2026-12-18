@@ -16,7 +16,7 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-reindex-managed-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reindex-managed-'));
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -24,7 +24,7 @@ beforeAll(async () => {
   await engine.initSchema();
 });
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+  await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
   await engine.disconnect();
   rmSync(home, { recursive: true, force: true });
 });
@@ -37,7 +37,7 @@ async function quiet<T>(fn: () => Promise<T>): Promise<{ result: T; stdout: stri
   try { return { result: await fn(), stdout, stderr }; } finally { process.stdout.write = out; process.stderr.write = err; }
 }
 
-test('managed reindex --markdown re-seals drifted pages without a page write (#5377)', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('managed reindex --markdown re-seals drifted pages without a page write (#5377)', () => withEnv({ TENX_HOME: home }, async () => {
   _resetCliExitVerdictForTests();
   await importFromContent(engine, 'notes/a', '---\ntitle: A\ntype: note\n---\n\nAlpha body text for the reindex fixture.\n', { noEmbed: true, sourceId: 'default' });
   await engine.executeRaw("UPDATE pages SET chunker_version=1 WHERE slug='notes/a'");

@@ -1,9 +1,9 @@
 /**
  * test/resolve-ipc-binding.test.ts — #4474.
  *
- * `gbrain serve --http` never bound the resolve-IPC unix socket (the
+ * `tenxbrain serve --http` never bound the resolve-IPC unix socket (the
  * listener lived inline in the stdio MCP path only), so on the exact
- * posture `gbrain bootstrap harness` targets, every wired lifecycle hook
+ * posture `tenxbrain bootstrap harness` targets, every wired lifecycle hook
  * degraded to `no_serve` forever — with no local recovery on PGLite (the
  * http serve owns the single-writer lock). The wiring now lives in the
  * shared `bindResolveIpcForServe` helper and BOTH transports call it.
@@ -38,9 +38,9 @@ describe('bindResolveIpcForServe (#4474)', () => {
   it('binds the dedicated persistence listener through the same lifecycle', async () => {
     const dataDir = join(tmp, 'db');
     mkdirSync(dataDir, { recursive: true });
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dataDir }));
-    await withEnv({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dataDir }));
+    await withEnv({ TENX_HOME: tmp, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
       const binding = await bindResolveIpcForServe({} as BrainEngine, 'owner-source', {
         brainId: '10000000-0000-4000-8000-000000000001', dispatch: async () => ({}),
       });
@@ -61,12 +61,12 @@ describe('bindResolveIpcForServe (#4474)', () => {
   it('binds a PGLite listener and close permits safe rebinding', async () => {
     const dataDir = join(tmp, 'db');
     mkdirSync(dataDir, { recursive: true });
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(tmp, '.gbrain', 'config.json'),
+      join(tmp, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', database_path: dataDir }),
     );
-    await withEnv({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmp, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
       // Bind-time never touches the engine (handlers close over it lazily),
       // so a stub is enough to prove the listener itself comes up.
       const binding = await bindResolveIpcForServe({} as unknown as BrainEngine, 'default');
@@ -100,9 +100,9 @@ describe('bindResolveIpcForServe (#4474)', () => {
   it('#7599: a read-only bind registers no delegated sync or sweep kind; a read-write bind does', async () => {
     const dataDir = join(tmp, 'db');
     mkdirSync(dataDir, { recursive: true });
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dataDir }));
-    await withEnv({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined, GBRAIN_SERVE_SYNC_IPC: undefined }, async () => {
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dataDir }));
+    await withEnv({ TENX_HOME: tmp, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined, TENX_SERVE_SYNC_IPC: undefined }, async () => {
       for (const lean of [true, false]) {
         const binding = await bindResolveIpcForServe({} as unknown as BrainEngine, 'default', undefined, { lean });
         try {
@@ -126,9 +126,9 @@ describe('bindResolveIpcForServe (#4474)', () => {
   });
 
   it('returns a null binding (not a throw) when the config has no keying material', async () => {
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
-    await withEnv({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+    await withEnv({ TENX_HOME: tmp, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
       const binding = await bindResolveIpcForServe({} as unknown as BrainEngine, 'default');
       expect(binding.server).toBeNull();
       expect(binding.socketPath).toBeNull();
@@ -192,7 +192,7 @@ describe('both serve transports bind through the shared helper (#4474)', () => {
   });
 
   it('socketHasLiveListener: a leftover file at the socket path is not a live provider; a bound listener is', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ipc-live-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ipc-live-'));
     const sock = join(dir, 'ipc.sock');
     try {
       writeFileSync(sock, '');

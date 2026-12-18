@@ -17,11 +17,11 @@ import type { Recipe } from '../types.ts';
  * documents.
  *
  * Auth: `auth_env.required: []` because the CLI handles auth itself. The
- * `claude` binary on PATH (or `GBRAIN_CLAUDE_CLI_BIN`) IS the auth surface;
+ * `claude` binary on PATH (or `TENX_CLAUDE_CLI_BIN`) IS the auth surface;
  * there is nothing for the gateway to forward.
  *
  * Setup expectation: `claude` CLI installed and logged in (Claude Code
- * onboarding does this), or `GBRAIN_CLAUDE_CLI_BIN` pointing at the binary.
+ * onboarding does this), or `TENX_CLAUDE_CLI_BIN` pointing at the binary.
  */
 export const claudeCli: Recipe = {
   id: 'claude-cli',
@@ -43,7 +43,7 @@ export const claudeCli: Recipe = {
     // `isAvailable('expansion')` in gateway.ts returns false for every
     // claude-cli model, so `expandQuery()` in src/core/search/expansion.ts
     // returns [query] before any model call — query expansion silently
-    // disappears with no error and no log line, and `gbrain models doctor`
+    // disappears with no error and no log line, and `tenxbrain models doctor`
     // still reports the touchpoint green because its probe calls `chat()`
     // with an explicit `model:` override and never consults the recipe.
     // A brain whose tier.utility points at claude-cli therefore lost the
@@ -119,7 +119,7 @@ export const claudeCli: Recipe = {
       price_last_verified: '2026-06-17',
       // The gateway dispatches via a `claude -p (print mode)` subprocess (CLI cold
       // start + user-level CLAUDE.md load), which routinely takes 5-6s even
-      // when the CLI and subscription are perfectly healthy. `gbrain models
+      // when the CLI and subscription are perfectly healthy. `tenxbrain models
       // doctor`'s chat probe used to hardcode a flat 5000ms abort, so this
       // recipe always false-failed the doctor check ('unknown — claude-cli
       // adapter aborted') despite `chat()` succeeding fine at normal call
@@ -140,5 +140,5 @@ export const claudeCli: Recipe = {
   },
   setup_hint:
     'Install Claude Code (`claude` CLI) and run `claude` once to log in. ' +
-    'Set GBRAIN_CLAUDE_CLI_BIN if the binary is not on PATH.',
+    'Set TENX_CLAUDE_CLI_BIN if the binary is not on PATH.',
 };

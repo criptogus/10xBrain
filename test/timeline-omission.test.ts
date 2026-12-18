@@ -33,7 +33,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-timeline-omission-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-timeline-omission-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const logger = { info() {}, warn() {}, error() {} };
 
@@ -82,7 +82,7 @@ async function fixture(run: (f: Fixture) => Promise<void>, opts: { managed?: boo
       put: (ctx, content, extra = {}) => submitPageMutation(ctx, { operation: 'put_page', params: { slug, content, request_id: randomUUID(), ...extra } }),
     };
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await claimWorktree(engine, sourceId, root);
         if (opts.managed) {

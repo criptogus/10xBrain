@@ -147,7 +147,7 @@ export async function runRobotPhase(o: RobotOptions) {
   async function fresh(name: string): Promise<{ root: string; dataDir: string; databaseUrl?: string; directUrl?: string; database?: string }> {
     const root = join(o.scratch, `robot-${name}-${randomUUID().slice(0, 8)}`); mkdirSync(root, { recursive: true });
     if (!o.admin) return { root, dataDir: join(root, 'data') };
-    const database = `gbrain_persistence_test_${randomUUID().replaceAll('-', '')}`;
+    const database = `tenxbrain_persistence_test_${randomUUID().replaceAll('-', '')}`;
     await o.admin.unsafe(`CREATE DATABASE ${database}`); o.databases.push(database);
     const direct = new URL(o.databaseUrl!); direct.pathname = `/${database}`;
     const pooled = o.pooledUrl ? new URL(o.pooledUrl) : null; if (pooled) pooled.pathname = `/${database}`;
@@ -163,7 +163,7 @@ export async function runRobotPhase(o: RobotOptions) {
     await o.admin.unsafe(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
     const index = o.databases.indexOf(database); if (index >= 0) o.databases.splice(index, 1);
   }
-  const environment: Record<string, string> = o.pooledUrl ? { GBRAIN_PREPARE: 'false' } : {};
+  const environment: Record<string, string> = o.pooledUrl ? { TENX_PREPARE: 'false' } : {};
   async function execute(schedule: Schedule, role: 'count' | 'run', extra: Partial<RobotConfig> = {}, planned: Pick<RobotRun, 'counted' | 'retargeted'> = {}): Promise<RobotRun & { counts?: Record<string, number> }> {
     const at = performance.now();
     const { database, ...place } = await fresh(`${schedule.label}-${role}`);

@@ -45,8 +45,8 @@ const note = (body: string) => `---\ntitle: Example\n---\n${body}\n`;
 for (const backend of testBackends()) describe(`[${backend}] #6517 managed sync with a duplicate-origin twin`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-6517-e2e-${backend}-`));
-  const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-6517-e2e-${backend}-`));
+  const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
   const sync = (opts: Record<string, unknown>) => withEnv(env, () => performManagedSync(engine, opts as Parameters<typeof performManagedSync>[1]));
   const page = async (sourceId: string, slug: string) => (await engine.executeRaw<{ id: number; deleted_at: string | null; compiled_truth: string; source_path: string | null }>(
     'SELECT id,deleted_at,compiled_truth,source_path FROM pages WHERE source_id=$1 AND slug=$2', [sourceId, slug]))[0] ?? null;

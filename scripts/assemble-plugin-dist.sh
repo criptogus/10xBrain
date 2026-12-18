@@ -27,7 +27,7 @@ cp "$src/LICENSE" "$out/LICENSE" 2>/dev/null || cp "$src/LICENSE.md" "$out/LICEN
 test -f "$out/LICENSE"
 # The launcher's exec bit is load-bearing (cp -R preserves it; assert it).
 # Persona variants are self-contained plugin roots, so each carries its own.
-test -x "$out/.agents/gbrain-launcher"
+test -x "$out/.agents/tenxbrain-launcher"
 for v in "$out"/plugin-variants/*/; do
-  test -x "$v/.agents/gbrain-launcher"
+  test -x "$v/.agents/tenxbrain-launcher"
 done

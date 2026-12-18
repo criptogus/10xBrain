@@ -4,11 +4,11 @@
  * effect, topology, source and cycle-lock records.
  *
  * - `writerReleaseStore` returns the same narrow store the SQL engines return. Each read is one
- *   `writerReleaseRows({ kind, ... })` call (gbrain-store `persistence::ReleaseRead`) with the rows of the SQL it
+ *   `writerReleaseRows({ kind, ... })` call (tenxbrain-store `persistence::ReleaseRead`) with the rows of the SQL it
  *   replaces. `begin`, `shareBrain`, `lockWorktreesAndSources`, `lockCycleLocks` and `shareWorktree` change nothing:
  *   the store commits durably and runs one write transaction at a time. `writerProtocolCount` is 0: no writer protocol
  *   registration exists on this engine. `ownerHostBinding` is the claim's host-binding read.
- * - `setBrainEnabled` moves the stored brain mode (gbrain-store `persistence::worktrees::release`), which
+ * - `setBrainEnabled` moves the stored brain mode (tenxbrain-store `persistence::worktrees::release`), which
  *   `readWriterAdminState`, `readManagedModeRows`, `readLedgerSource` and `readSyncDispatchRow` report.
  * - `auditPages` reads the page records; slugs sort by byte, the store keeps no `database_only_reason` (always null),
  *   and the frontmatter size counts its compact JSON text (only the audit's 5 MB skip reads it).

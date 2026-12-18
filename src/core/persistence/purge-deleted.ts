@@ -113,8 +113,8 @@ export interface DeletedPagePurge {
 
 /**
  * D6 (#6114): the one consent request for a manual hard purge, used by
- * `gbrain pages purge-deleted` and by the `purge_deleted_pages` op (reached
- * through `gbrain call`), so no manual entry point purges without it. The
+ * `tenxbrain pages purge-deleted` and by the `purge_deleted_pages` op (reached
+ * through `tenxbrain call`), so no manual entry point purges without it. The
  * approved command is always the gated `pages purge-deleted --yes`. The
  * autopilot purge phase calls `purgeDeletedPagesCoordinated` directly, with `automatic` (#7130).
  */
@@ -126,15 +126,15 @@ export function purgeConsentRequest(count: number, olderThanHours: number, json:
     command: 'pages purge-deleted', effects: ['destructive'], actor: 'agent',
     what: `Permanently purge ${count} soft-deleted page(s)${retried}${sync}`,
     why: 'A hard purge removes soft-deleted pages, their chunks and links, from every source of this brain.',
-    risk: 'Purged pages cannot be restored with `gbrain restore`; they can only come back from a backup.',
+    risk: 'Purged pages cannot be restored with `tenxbrain restore`; they can only come back from a backup.',
     user_message: `Permanently delete ${count} page(s) soft-deleted more than ${olderThanHours}h ago${retried}, across every source in this brain${sync}? They cannot be restored afterwards; only a backup brings them back.`,
-    argv: ['gbrain', 'pages', 'purge-deleted', '--older-than', `${olderThanHours}h`, ...retry, ...(json ? ['--json'] : []), ...approvalArgv, '--yes'],
-    preview_argv: ['gbrain', 'pages', 'purge-deleted', '--older-than', `${olderThanHours}h`, ...retry, '--dry-run', '--json'],
+    argv: ['tenxbrain', 'pages', 'purge-deleted', '--older-than', `${olderThanHours}h`, ...retry, ...(json ? ['--json'] : []), ...approvalArgv, '--yes'],
+    preview_argv: ['tenxbrain', 'pages', 'purge-deleted', '--older-than', `${olderThanHours}h`, ...retry, '--dry-run', '--json'],
     args,
   };
 }
 
-/** The `purge_deleted_pages` op (`gbrain call`): the D6 consent first (`yes` is `--yes`); an empty purge set needs none. */
+/** The `purge_deleted_pages` op (`tenxbrain call`): the D6 consent first (`yes` is `--yes`); an empty purge set needs none. */
 export async function consentedPurgeDeletedPages(engine: BrainEngine, olderThanHours: number, yes: boolean, guard?: { ctx: OperationContext; params: Record<string, unknown> }) {
   const forecast = await (await import('../repair/origin-carry.ts')).forecastCarry(engine, olderThanHours);
   const preview = await selectPurgeCandidates(engine, olderThanHours, { forecast });
@@ -201,10 +201,10 @@ export async function guardPurgeSet(ctx: OperationContext, params: Record<string
 }
 
 /**
- * GST-4183: a purge job queued from an agent session (gbrain jobs submit purge, or the submit_job op) whose cutoff is
- * inside the restore window asks the enforced policy like gbrain pages purge-deleted, with the page set at submit; the
+ * GST-4183: a purge job queued from an agent session (tenxbrain jobs submit purge, or the submit_job op) whose cutoff is
+ * inside the restore window asks the enforced policy like tenxbrain pages purge-deleted, with the page set at submit; the
  * job then purges only the approved pages (purge_targets, rechecked by approvedPurgeFilter when it runs). purge_targets
- * is gbrain's to write: a submitter's own value is dropped, and so is approval_id. An approved job is queued as
+ * is tenxbrain's to write: a submitter's own value is dropped, and so is approval_id. An approved job is queued as
  * APPROVED_PURGE_JOB, which a worker from before purge_targets existed never claims, so none purges past the approval.
  */
 export async function guardPurgeJob(engine: BrainEngine, data: Record<string, unknown>): Promise<{ name: string; data: Record<string, unknown>; release?: () => Promise<boolean> }> {
@@ -241,7 +241,7 @@ export async function guardPurgeReplay(engine: BrainEngine, job: { name: string;
   if (!changed && !unapproved) return;
   const { opError } = await import('../ops/contract.ts');
   throw opError('permission_denied', `In enforced mode an agent session can't replay a ${job.name} job ${changed ? 'with new data' : 'whose cutoff is inside the 72-hour restore window'}, so it was not queued.`,
-    'Submit the purge again with gbrain jobs submit purge (or the submit_job op), which asks the owner to approve the pages it would purge.');
+    'Submit the purge again with tenxbrain jobs submit purge (or the submit_job op), which asks the owner to approve the pages it would purge.');
 }
 
 /** The engine preview's pages carry their soft-delete time to the millisecond; an approval binds the microsecond the row stores. */
@@ -290,7 +290,7 @@ async function recordedTombstones(engine: BrainEngine, hours: string, released: 
 }
 
 const parkedReason = (park: PurgePark) =>
-  `Parked after ${park.failures} failed purges (last: ${park.code ?? 'error'}: ${park.reason}); retry once with gbrain pages purge-deleted --retry-parked.`;
+  `Parked after ${park.failures} failed purges (last: ${park.code ?? 'error'}: ${park.reason}); retry once with tenxbrain pages purge-deleted --retry-parked.`;
 
 interface RecordedExpiry { slugs: string[]; exclude: number[]; blocked: DeletedPagePurge['blocked']; failed: number; parked: number; reparked: DerivedOriginPark[] }
 
@@ -408,7 +408,7 @@ async function expireRecordedTombstones(engine: BrainEngine, olderThanHours: num
       out.exclude.push(row.id);
       out.blocked.push({ source_id: row.source_id, slug: row.slug, code: failure.code,
         reason: `${failure.message}; ${failure.class === 'content'
-          ? `parked after ${PURGE_PARK_LIMIT} failed purges (gbrain doctor: purge_parked_pages), then retried once with gbrain pages purge-deleted --retry-parked`
+          ? `parked after ${PURGE_PARK_LIMIT} failed purges (tenxbrain doctor: purge_parked_pages), then retried once with tenxbrain pages purge-deleted --retry-parked`
           : 'retried on the next run'}` });
     }
   }
@@ -521,7 +521,7 @@ export async function selectPurgeCandidates(engine: BrainEngine, olderThanHours:
     if (!active) {
       selection.inactive++;
       selection.blocked.push({ source_id: row.source_id, slug: row.slug, code: 'writer_not_active', binding_state: writer!.state,
-        reason: `Source ${row.source_id}'s writer is ${writer!.state}${writer!.physical_error ? ` (${writer!.physical_error})` : ''}, so the purge submitted nothing; it resumes once gbrain sources writer status --source ${row.source_id} shows the writer ready.` });
+        reason: `Source ${row.source_id}'s writer is ${writer!.state}${writer!.physical_error ? ` (${writer!.physical_error})` : ''}, so the purge submitted nothing; it resumes once tenxbrain sources writer status --source ${row.source_id} shows the writer ready.` });
       continue;
     }
     if (rederive.has(Number(id))) continue;
@@ -561,12 +561,12 @@ export function purgePhaseStatus(result: DeletedPagePurge): 'ok' | 'warn' | 'fai
 /** The purge phase summary's note on the pages it did not submit (empty when there are none). */
 export function purgePhaseNote(result: DeletedPagePurge): string {
   const parts = [result.inactive ? `${result.inactive} waiting on a writer in recovery` : '', !result.error && result.failed ? `${result.failed} failed (see details)` : '',
-    result.parked ? `${result.parked} parked (gbrain doctor: purge_parked_pages)` : '',
+    result.parked ? `${result.parked} parked (tenxbrain doctor: purge_parked_pages)` : '',
     result.capacity_deferred ? `${result.capacity_deferred} deferred to the next run (write capacity in use)` : '',
-    result.held ? `${result.held} deleted by a managed sync held for review (gbrain pages purge-deleted --dry-run; purge with --yes or restore each)` : '',
-    result.write_deferred ? `${result.write_deferred} deferred: an accepted purge is still publishing (gbrain doctor: dream_write_deferred)` : '',
-    result.origin_parked ? `${result.origin_parked} kept: a page derived from each could not be labelled private (gbrain doctor: derived_origin_parked)` : '',
-    result.bulk_purge_aborted ? 'aborted by >50% bulk-purge safety breaker (preview with gbrain pages purge-deleted --dry-run)' : ''].filter(Boolean);
+    result.held ? `${result.held} deleted by a managed sync held for review (tenxbrain pages purge-deleted --dry-run; purge with --yes or restore each)` : '',
+    result.write_deferred ? `${result.write_deferred} deferred: an accepted purge is still publishing (tenxbrain doctor: dream_write_deferred)` : '',
+    result.origin_parked ? `${result.origin_parked} kept: a page derived from each could not be labelled private (tenxbrain doctor: derived_origin_parked)` : '',
+    result.bulk_purge_aborted ? 'aborted by >50% bulk-purge safety breaker (preview with tenxbrain pages purge-deleted --dry-run)' : ''].filter(Boolean);
   return parts.length ? ` (${parts.join(', ')})` : '';
 }
 
@@ -581,7 +581,7 @@ export function purgePhaseNote(result: DeletedPagePurge): string {
  * #6741 C: each attempt is a new permanent request id, so the selection
  * (selectPurgeCandidates) submits nothing for a source whose writer needs
  * recovery and skips a tombstone that failed PURGE_PARK_LIMIT times (parked,
- * purge-parks.ts); `retryParked` (`gbrain pages purge-deleted --retry-parked`)
+ * purge-parks.ts); `retryParked` (`tenxbrain pages purge-deleted --retry-parked`)
  * gives each parked tombstone the cutoff selects one more attempt.
  *
  * #6884: the run submits only while the writer has outstanding-request room
@@ -598,7 +598,7 @@ export function purgePhaseNote(result: DeletedPagePurge): string {
  */
 /** A page a purge filter sees; deleted_at or deleted_us is its current soft-delete time, where the path has it. */
 export interface PurgePage { source_id: string; slug: string; deleted_at?: Date | string | null; deleted_us?: string }
-/** Limits a purge to pages the caller already showed the person (`gbrain maintain --purge --expect`), or the owner approved. */
+/** Limits a purge to pages the caller already showed the person (`tenxbrain maintain --purge --expect`), or the owner approved. */
 export type PurgeFilter = (page: PurgePage) => boolean;
 
 export async function purgeDeletedPagesCoordinated(engine: BrainEngine, olderThanHours: number, opts: { retryParked?: boolean; automatic?: boolean; only?: PurgeFilter; release?: readonly number[]; allowBulkPurge?: boolean } = {}): Promise<DeletedPagePurge> {
@@ -627,7 +627,7 @@ export async function purgeDeletedPagesCoordinated(engine: BrainEngine, olderTha
         storeName: 'pages',
         deleteCount,
         totalCount,
-        command: purge.automatic ? 'gbrain maintain --purge' : 'gbrain pages purge-deleted',
+        command: purge.automatic ? 'tenxbrain maintain --purge' : 'tenxbrain pages purge-deleted',
         allowBulkPurge,
       });
     }
@@ -678,7 +678,7 @@ export async function purgeDeletedPagesForCycle(engine: BrainEngine, olderThanHo
 function originParked(parks: DerivedOriginPark[]): DeletedPagePurge['blocked'] {
   return parks.map(park => ({ source_id: park.source_id, slug: park.slug, code: DERIVED_ORIGIN_PARKED_CODE,
     reason: `Kept: ${park.blocking_slug ?? 'a page derived from it'} is private only through this page and could not be labelled private (${park.code ?? 'error'}: ${park.reason}); `
-      + 'the next purge tries again once the cause is fixed (gbrain doctor: derived_origin_parked).' }));
+      + 'the next purge tries again once the cause is fixed (tenxbrain doctor: derived_origin_parked).' }));
 }
 
 /**

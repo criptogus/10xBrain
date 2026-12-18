@@ -6,12 +6,12 @@
 
 ## Question
 
-Agents that use gbrain sometimes invent an answer when the history holds none, because gbrain still returns its closest matches. Should gbrain tell the reader "no evidence found" when nothing relevant turns up?
+Agents that use 10xbrain sometimes invent an answer when the history holds none, because 10xbrain still returns its closest matches. Should 10xbrain tell the reader "no evidence found" when nothing relevant turns up?
 
 ## What was tried
 
-- A preregistered counted run in gbrain-evals on gbrain v0.60.743.0, the newest release at launch, from 2026-11-19 to 2026-11-20, with five dated amendments.
-- An oracle stub, not a real signal: the test, which knows the answer key, added one line, "gbrain found no evidence for this question", to gbrain's recorded retrieval. Arm B got the retrieval as delivered; arm O got B's exact context plus the line on the 22 unanswerable questions; arm F got it plus the line on the 198 answerable ones, to price a false alarm.
+- A preregistered counted run in 10xbrain-evals on 10xbrain v0.60.743.0, the newest release at launch, from 2026-11-19 to 2026-11-20, with five dated amendments.
+- An oracle stub, not a real signal: the test, which knows the answer key, added one line, "10xbrain found no evidence for this question", to 10xbrain's recorded retrieval. Arm B got the retrieval as delivered; arm O got B's exact context plus the line on the 22 unanswerable questions; arm F got it plus the line on the 198 answerable ones, to price a false alarm.
 - Readers: claude-opus-5-5, gpt-6.2-sol and particle-1, on BEAM-500K's 11 public dev conversations. BEAM's rubric judge graded answers, and a judge from another model family labelled each answer declined, hedged or committed.
 - Bars set in advance: a material cut is at least 13 points. The build condition needs a relative cut of at least 8/18 with an interval excluding 0, and anything under 25% relative means no build.
 
@@ -26,7 +26,7 @@ Agents that use gbrain sometimes invent an answer when the history holds none, b
 
 Per reader, made up B → O: claude-opus-5-5 16.7% → 13.6%, gpt-6.2-sol 30.3% → 22.7%, particle-1 21.2% → 25.8%. The run could detect a cut of about 13 points, not smaller ones.
 
-Source: the results page [2026-11-20-beam500k-no-evidence-line-results.md](https://github.com/garrytan/gbrain-evals/blob/main/docs/benchmarks/2026-11-20-beam500k-no-evidence-line-results.md), merged in gbrain-evals [#530](https://github.com/garrytan/gbrain-evals/pull/530) (merge commit `838102af`), with its preregistration and analysis files beside it.
+Source: the results page [2026-11-20-beam500k-no-evidence-line-results.md](https://github.com/garrytan/tenxbrain-evals/blob/main/docs/benchmarks/2026-11-20-beam500k-no-evidence-line-results.md), merged in 10xbrain-evals [#530](https://github.com/garrytan/tenxbrain-evals/pull/530) (merge commit `838102af`), with its preregistration and analysis files beside it.
 
 ## Decision and why
 
@@ -34,7 +34,7 @@ No build. The preregistered verdict is "not material", and the build condition g
 
 ## Cost
 
-The results page doesn't state the paid cost; it is in the run's ledger in gbrain-evals.
+The results page doesn't state the paid cost; it is in the run's ledger in 10xbrain-evals.
 
 ## What would reopen it
 

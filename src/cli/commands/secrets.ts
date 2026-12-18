@@ -1,5 +1,5 @@
 /**
- * `gbrain secrets`: post-connect dispatch; the behavior lives in src/commands/secrets.ts.
+ * `tenxbrain secrets`: post-connect dispatch; the behavior lives in src/commands/secrets.ts.
  */
 import type { BrainEngine } from '../../core/engine.ts';
 

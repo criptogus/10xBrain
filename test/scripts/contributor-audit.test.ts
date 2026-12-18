@@ -120,17 +120,17 @@ describe('untrusted code runs in a scrubbed environment', () => {
 
       const r = audit(repo, ['HEAD~1..HEAD', '--json', '--skip-security', '--skip-lanes'], {
         DATABASE_URL: 'postgres://u:p@prod.example.invalid/brain',
-        GBRAIN_DATABASE_URL: 'postgres://u:p@prod.example.invalid/brain',
+        TENX_DATABASE_URL: 'postgres://u:p@prod.example.invalid/brain',
         OPENAI_API_KEY: 'sk-fake-ambient', ANTHROPIC_API_KEY: 'sk-ant-fake', GH_TOKEN: 'ghp_fake', SSH_AUTH_SOCK: '/tmp/agent.sock',
       });
       expect(r.code, r.stderr).toBe(0);
       const seen = JSON.parse(readFileSync(probe, 'utf8')) as { env: Record<string, string>; home: string[] };
       expect(seen.env.DATABASE_URL ?? '').toBe('');
-      expect(seen.env.GBRAIN_DATABASE_URL ?? '').toBe('');
+      expect(seen.env.TENX_DATABASE_URL ?? '').toBe('');
       for (const key of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GH_TOKEN', 'SSH_AUTH_SOCK']) expect(seen.env[key]).toBeUndefined();
       expect(seen.env.HOME).not.toBe(homedir());
-      expect(seen.env.GBRAIN_HOME.startsWith(seen.env.HOME)).toBe(true);
-      for (const cred of ['.netrc', '.npmrc', '.git-credentials', '.ssh', '.gbrain', '.config']) expect(seen.home).not.toContain(cred);
+      expect(seen.env.TENX_HOME.startsWith(seen.env.HOME)).toBe(true);
+      for (const cred of ['.netrc', '.npmrc', '.git-credentials', '.ssh', '.tenxbrain', '.config']) expect(seen.home).not.toContain(cred);
       const allowed = new Set(Object.keys(sandboxEnv({ home: '/h', bunPath: process.execPath, cacheDir: '/c' })));
       const unexpected = Object.keys(seen.env).filter(k => !allowed.has(k) && !k.startsWith('BUN_') && !['_', 'SHLVL', 'PWD', 'OLDPWD', 'NODE_ENV'].includes(k));
       expect(unexpected).toEqual([]);
@@ -138,10 +138,10 @@ describe('untrusted code runs in a scrubbed environment', () => {
   });
 
   test('--postgres is the only way a database URL reaches the tests, and it must be test-shaped', () => {
-    const env = sandboxEnv({ home: '/h', bunPath: '/x/bun', cacheDir: '/c', postgresUrl: 'postgres://postgres:postgres@localhost:5435/gbrain_test' });
-    expect(env.DATABASE_URL).toBe('postgres://postgres:postgres@localhost:5435/gbrain_test');
-    expect(env.GBRAIN_DATABASE_URL).toBe('');
-    expect(env.GBRAIN_TEST_ALLOW_DATABASE_URL).toBe('1');
+    const env = sandboxEnv({ home: '/h', bunPath: '/x/bun', cacheDir: '/c', postgresUrl: 'postgres://postgres:postgres@localhost:5435/tenxbrain_test' });
+    expect(env.DATABASE_URL).toBe('postgres://postgres:postgres@localhost:5435/tenxbrain_test');
+    expect(env.TENX_DATABASE_URL).toBe('');
+    expect(env.TENX_TEST_ALLOW_DATABASE_URL).toBe('1');
     expect(() => parseArgs(['a..b', '--postgres', 'postgres://u:p@db.example.invalid/brain'])).toThrow(/test-shaped/);
   });
 });

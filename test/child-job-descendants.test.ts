@@ -143,8 +143,8 @@ test.skipIf(process.platform !== 'linux')('oversized output cannot erase unconfi
   let stopped = false;
   try {
     writeFileSync(script, `import {writeFileSync,truncateSync} from 'node:fs';
-      writeFileSync(process.env.GBRAIN_JOB_RESULT_PATH,'');
-      truncateSync(process.env.GBRAIN_JOB_RESULT_PATH,33*1024*1024);
+      writeFileSync(process.env.TENX_JOB_RESULT_PATH,'');
+      truncateSync(process.env.TENX_JOB_RESULT_PATH,33*1024*1024);
       writeFileSync(${JSON.stringify(pidFile)},String(process.pid)); setInterval(()=>{},1000);`);
     const shutdown = new AbortController();
     const result = runJobInChild({
@@ -171,7 +171,7 @@ test('normally exited oversized output retains its unrecoverable classification'
   const script = join(dir, 'child.mjs');
   try {
     writeFileSync(script, `import {writeFileSync,truncateSync} from 'node:fs';
-      writeFileSync(process.env.GBRAIN_JOB_RESULT_PATH,''); truncateSync(process.env.GBRAIN_JOB_RESULT_PATH,33*1024*1024);`);
+      writeFileSync(process.env.TENX_JOB_RESULT_PATH,''); truncateSync(process.env.TENX_JOB_RESULT_PATH,33*1024*1024);`);
     await expect(runJobInChild({
       jobId: 4, jobName: 'fixture', lockToken: 'fixture',
       invocation: { cmd: process.execPath, argsPrefix: [script] }, tiniPath: '',
@@ -193,8 +193,8 @@ for (const typedOutcome of [false, true]) {
         ? { outcome: 'error', errorKind: 'local_configuration', protocolVersion: 1, reasonCode: 'postgres_cancellation_unavailable', message: 'fixture' }
         : { outcome: 'error', errorKind: 'generic', message: 'fixture' };
       writeFileSync(script, `import {writeFileSync,chmodSync} from 'node:fs'; import {dirname} from 'node:path';
-        const dir=dirname(process.env.GBRAIN_JOB_RESULT_PATH);
-        writeFileSync(process.env.GBRAIN_JOB_RESULT_PATH,${JSON.stringify(JSON.stringify(outcome))});
+        const dir=dirname(process.env.TENX_JOB_RESULT_PATH);
+        writeFileSync(process.env.TENX_JOB_RESULT_PATH,${JSON.stringify(JSON.stringify(outcome))});
         chmodSync(dir,0o500); writeFileSync(${JSON.stringify(ready)},JSON.stringify({pid:process.pid,dir})); setInterval(()=>{},1000);`);
       const shutdown = new AbortController();
       const result = runJobInChild({
@@ -228,7 +228,7 @@ test.skipIf(process.platform !== 'linux')('an unobserved wrapper child group nev
   let stopped = false;
   try {
     writeFileSync(wrapper, `#!${process.execPath}\nimport {writeFileSync} from 'node:fs';
-      writeFileSync(process.env.GBRAIN_JOB_RESULT_PATH,JSON.stringify({outcome:'error',errorKind:'local_configuration',protocolVersion:1,reasonCode:'postgres_cancellation_unavailable',message:'fixture'}));`);
+      writeFileSync(process.env.TENX_JOB_RESULT_PATH,JSON.stringify({outcome:'error',errorKind:'local_configuration',protocolVersion:1,reasonCode:'postgres_cancellation_unavailable',message:'fixture'}));`);
     chmodSync(wrapper, 0o700);
     const error = await runJobInChild({
       jobId: 6, jobName: 'fixture', lockToken: 'fixture',
@@ -254,7 +254,7 @@ for (const liveGrandchild of [false, true]) {
           const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});
           child.unref(); writeFileSync(${JSON.stringify(pidFile)},String(child.pid));
         }
-        writeFileSync(process.env.GBRAIN_JOB_RESULT_PATH,JSON.stringify({outcome:'success',result:{ok:true}})); process.exit(0);`);
+        writeFileSync(process.env.TENX_JOB_RESULT_PATH,JSON.stringify({outcome:'success',result:{ok:true}})); process.exit(0);`);
       const result = await runJobInChild({
         jobId: 7, jobName: 'fixture', lockToken: 'fixture',
         invocation: { cmd: process.execPath, argsPrefix: [script] }, tiniPath: '',

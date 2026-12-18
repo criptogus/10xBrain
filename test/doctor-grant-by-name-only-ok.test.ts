@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { resolveGrantProfile } from '../src/core/grants/service.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
@@ -22,7 +22,7 @@ type Finding = { name: string; argv: string[] | null; by_name_operations: string
 test('a grant missing only by-name operations is ok with those operations and their command; one missing others still warns', async () => {
   const profile = resolveGrantProfile({ profile: 'memory-writer', sourceId: 'default' });
   const scopes = ['read', 'write', 'skills_member_self'];
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   await provider.registerClientManual('member-example', ['client_credentials'], scopes.join(' '), [], 'default', undefined, undefined, undefined,
     { ...profile, scopes, allowedOperations: profile.allowedOperations });
 

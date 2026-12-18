@@ -119,7 +119,7 @@ describe('the new-skill-folder guard', () => {
   test('does nothing while the destination is null, even with an unlisted folder', () => {
     const r = run(tree(registry({ destination: null }), ['query', 'briefing', 'new-content-skill']));
     expect(r.code).toBe(0);
-    expect(r.out).toContain('GBRAIN_CHECK_SKIPPED');
+    expect(r.out).toContain('TENX_CHECK_SKIPPED');
     expect(unlistedSkillFolders(['new-content-skill'], registry({ destination: null }))).toEqual([]);
   });
 
@@ -222,9 +222,9 @@ describe('check-resolvable and doctor: a resolver row naming a moved skill', () 
     expect(report.ok).toBe(true);
   });
 
-  test('a catalog built from gbrain\'s own bundled skills does not make the row present', async () => {
+  test('a catalog built from tenxbrain\'s own bundled skills does not make the row present', async () => {
     const home = tmp('moved-home-');
-    await buildSkillIndex({ catalog: 'gbrain-bundled', bundled: true }, { home });
+    await buildSkillIndex({ catalog: 'tenxbrain-bundled', bundled: true }, { home });
     expect(about(checkResolvable(workspace(), { resolverHome: home }), 'briefing').map(i => i.type)).toEqual(['missing_file']);
   });
 
@@ -309,8 +309,8 @@ describe('check-resolvable and doctor: a resolver row naming a moved skill', () 
 
 describe('skillpack reference --update-untouched: a moved skill', () => {
   const skill = (name: string, body: string) => `---\nname: ${name}\ntriggers:\n  - run the ${name} flow\n---\n# ${name}\n\n${body}\n`;
-  function release(gbrainRoot: string, version: string): void {
-    const skillsDir = join(gbrainRoot, 'skills');
+  function release(tenxbrainRoot: string, version: string): void {
+    const skillsDir = join(tenxbrainRoot, 'skills');
     write(skillsDir, { 'demo/SKILL.md': skill('demo', version), 'other/SKILL.md': skill('other', version) });
     const historyPath = join(skillsDir, SKILLS_LOCK_HISTORY_FILENAME);
     const previous = existsSync(historyPath) ? JSON.parse(readFileSync(historyPath, 'utf-8')) : null;
@@ -318,15 +318,15 @@ describe('skillpack reference --update-untouched: a moved skill', () => {
     writeFileSync(join(skillsDir, SKILLS_MANIFEST_FILENAME), renderSkillsManifest(skillsDir));
   }
   async function installedThenReleased() {
-    const gbrainRoot = tmp('moved-update-gbrain-');
-    write(gbrainRoot, { 'src/cli.ts': '// stub\n', 'openclaw.plugin.json': JSON.stringify({ name: 'gbrain-test', version: '0.0.1', skills: ['skills/demo', 'skills/other'] }) });
-    release(gbrainRoot, 'v1');
+    const tenxbrainRoot = tmp('moved-update-tenxbrain-');
+    write(tenxbrainRoot, { 'src/cli.ts': '// stub\n', 'openclaw.plugin.json': JSON.stringify({ name: 'tenxbrain-test', version: '0.0.1', skills: ['skills/demo', 'skills/other'] }) });
+    release(tenxbrainRoot, 'v1');
     const ws = tmp('moved-update-ws-');
     const state = join(tmp('moved-update-home-'), 'state.json');
-    const result = runScaffold({ gbrainRoot, targetWorkspace: ws, skillSlug: null });
+    const result = runScaffold({ tenxbrainRoot, targetWorkspace: ws, skillSlug: null });
     await recordScaffoldBases(join(ws, 'skills'), result.files, { statePath: state });
-    release(gbrainRoot, 'v2');
-    return () => runSkillpackUpdate({ gbrainRoot, skillsRoot: skillsRootKey(join(ws, 'skills')), slugs: null, statePath: state, backups: join(dirname(state), 'backups'), dryRun: true, validate: () => [] });
+    release(tenxbrainRoot, 'v2');
+    return () => runSkillpackUpdate({ tenxbrainRoot, skillsRoot: skillsRootKey(join(ws, 'skills')), slugs: null, statePath: state, backups: join(dirname(state), 'backups'), dryRun: true, validate: () => [] });
   }
 
   test('with the destination set it is skipped as moved and says where it went; other skills still update', async () => {

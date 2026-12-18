@@ -29,7 +29,7 @@ function registryFailureDetails(failure: RegistryFailure, remote: boolean): Reco
 }
 
 function registryFailureLabel(failure: RegistryFailure, remote: boolean): string {
-  if (remote) return `${failure.errno}; path withheld from remote callers, run \`gbrain doctor\` on the brain host`;
+  if (remote) return `${failure.errno}; path withheld from remote callers, run \`tenxbrain doctor\` on the brain host`;
   return `${failure.errno}${failure.path ? ` at ${failure.path}` : ''}`;
 }
 
@@ -38,7 +38,7 @@ function registryFailureLabel(failure: RegistryFailure, remote: boolean): string
  *
  * Surfaces sustained Supavisor circuit-breaker incidents from the
  * engine-level batch retry wrap. Reads the last 24h of audit events from
- * `~/.gbrain/audit/batch-retry-YYYY-Www.jsonl`.
+ * `~/.tenxbrain/audit/batch-retry-YYYY-Www.jsonl`.
  *
  * Threshold ladder (codex H-9 — avoid permanent noise from one historical blip):
  *   ok    — zero exhausted events in 24h, OR <3 exhausted from a single site
@@ -50,7 +50,7 @@ function registryFailureLabel(failure: RegistryFailure, remote: boolean): string
  *   - files_unreadable count for permission errors (NOT ENOENT which is normal)
  *
  * Also surfaces (codex M-10): runs resolveBulkRetryOpts(process.env) at
- * startup so bad GBRAIN_BULK_* config fails at doctor time, not first-retry.
+ * startup so bad TENX_BULK_* config fails at doctor time, not first-retry.
  */
 /**
  * queue_health: Minion queue diagnostics (PGLite: waiting rows with no worker, see computePgliteQueueHealth).
@@ -59,7 +59,7 @@ function registryFailureLabel(failure: RegistryFailure, remote: boolean): string
  * no-worker signal: old `embed-backfill` jobs waiting on a queue with no live
  * registered worker for that queue. That catches the default deployment shape
  * where `sync` enqueues deferred embedding work but the operator never started
- * `gbrain jobs work` or a supervisor.
+ * `tenxbrain jobs work` or a supervisor.
  */
 export async function computeQueueHealthCheck(
   engine: BrainEngine,
@@ -78,9 +78,9 @@ export async function computeQueueHealthCheck(
     // the five listed), deep waiting queues, RSS-watchdog kills, prompt_too_long deaths by dream phase and
     // embed-backfill rows waiting past the no-worker warn window.
     const threshold = opts.waitingDepthThreshold
-      ?? _resolveEnvNumber('GBRAIN_QUEUE_WAITING_THRESHOLD', 10);
+      ?? _resolveEnvNumber('TENX_QUEUE_WAITING_THRESHOLD', 10);
     const oldWaitingHours = opts.oldWaitingHours
-      ?? _resolveEnvNumber('GBRAIN_QUEUE_NO_WORKER_WARN_HOURS', 1);
+      ?? _resolveEnvNumber('TENX_QUEUE_NO_WORKER_WARN_HOURS', 1);
     const signals = await engine.readQueueHealthSignals({
       waitingThreshold: threshold, oldWaitingHours, windowHours: 24, stalledAfterHours: 1,
     });
@@ -131,7 +131,7 @@ export async function computeQueueHealthCheck(
         .join(', ');
       problems.push(
         `${Number(stalledRows[0]!.total)} stalled-forever job(s)${Number(stalledRows[0]!.total) > stalledRows.length ? ` (oldest ${stalledRows.length} listed)` : ''}: ${sample}. ` +
-        `Fix: gbrain jobs get <id> to inspect; gbrain jobs cancel <id> to force-kill.`
+        `Fix: tenxbrain jobs get <id> to inspect; tenxbrain jobs cancel <id> to force-kill.`
       );
     }
     if (depthRows.length > 0) {
@@ -140,7 +140,7 @@ export async function computeQueueHealthCheck(
         .join(', ');
       problems.push(
         `waiting-queue depth exceeds ${threshold} for: ${sample}. ` +
-        `Fix: set maxWaiting on the submitter (or raise GBRAIN_QUEUE_WAITING_THRESHOLD).`
+        `Fix: set maxWaiting on the submitter (or raise TENX_QUEUE_WAITING_THRESHOLD).`
       );
     }
     // #7145: queues with a live worker are dropped before the five-queue cap, so they cannot hide one without.
@@ -150,21 +150,21 @@ export async function computeQueueHealthCheck(
         problems.push(
           `${row.depth} ${row.name} job(s) have waited on queue '${row.queue}' for up to ${hours}h; ` +
           `the worker registry is unreadable (${registryFailureLabel(registryFailure, opts.remote === true)}), ` +
-          `so worker liveness is unknown. Check that directory's permissions, then run \`gbrain jobs supervisor status\`.`
+          `so worker liveness is unknown. Check that directory's permissions, then run \`tenxbrain jobs supervisor status\`.`
         );
         continue;
       }
       problems.push(
         `${row.depth} ${row.name} job(s) have waited on queue '${row.queue}' for up to ${hours}h ` +
         `and no live worker is registered for that queue. ` +
-        `Start one with \`gbrain jobs work --queue ${row.queue}\` or ` +
-        `\`gbrain jobs supervisor start --queue ${row.queue}\`.`
+        `Start one with \`tenxbrain jobs work --queue ${row.queue}\` or ` +
+        `\`tenxbrain jobs supervisor start --queue ${row.queue}\`.`
       );
     }
     if (rssKillCount > 0) {
       problems.push(
         `${rssKillCount} job(s) dead-lettered for RSS-watchdog memory-limit kills in last 24h. ` +
-        `Fix: raise the limit (e.g. \`gbrain jobs work --max-rss 4096\`) or opt out (\`--max-rss 0\`). ` +
+        `Fix: raise the limit (e.g. \`tenxbrain jobs work --max-rss 4096\`) or opt out (\`--max-rss 0\`). ` +
         `→ see worker_oom_loop for the cap + fix (the authoritative OOM-loop signal).`
       );
     }
@@ -176,8 +176,8 @@ export async function computeQueueHealthCheck(
     try {
       const { TTL_REASON_PREFIX, safeConfigSegment } = await import('../../../core/minions/admission.ts');
       const { sanitizeTypeForDisplay } = await import('../../../core/schema-pack/type-usage.ts');
-      const divergenceRatio = resolveEnvNumber('GBRAIN_QUEUE_DIVERGENCE_RATIO', 2);
-      const divergenceMinWaiting = resolveEnvNumber('GBRAIN_QUEUE_DIVERGENCE_MIN_WAITING', 50);
+      const divergenceRatio = resolveEnvNumber('TENX_QUEUE_DIVERGENCE_RATIO', 2);
+      const divergenceMinWaiting = resolveEnvNumber('TENX_QUEUE_DIVERGENCE_MIN_WAITING', 50);
       // Intake and completions over the same 24h window (the member's `windowHours`), per name with work waiting.
       const { divergence: divRows, ttl_cancelled: ttlRows } = await engine.readQueueDivergence({ windowHours: 24, ttlReasonPrefix: TTL_REASON_PREFIX });
       for (const r of divRows) {
@@ -189,7 +189,7 @@ export async function computeQueueHealthCheck(
           problems.push(
             `DIVERGENT queue type '${sanitizeTypeForDisplay(r.name)}': intake ${intake}/24h vs ${completed} completed/24h, ` +
             `${waiting} waiting — the backlog grows structurally. Reduce intake, raise drain, or cap ` +
-            `admission: \`gbrain config set minions.quota_max_waiting.${safeConfigSegment(r.name) ?? '<job-name>'} <n>\`. See \`gbrain jobs stats\`.`
+            `admission: \`tenxbrain config set minions.quota_max_waiting.${safeConfigSegment(r.name) ?? '<job-name>'} <n>\`. See \`tenxbrain jobs stats\`.`
           );
         }
       }
@@ -198,7 +198,7 @@ export async function computeQueueHealthCheck(
       for (const r of ttlRows) {
         problems.push(
           `waiting-TTL cancelled ${r.count} '${sanitizeTypeForDisplay(r.name)}' job(s) in the last 24h (queued work expired ` +
-          `unclaimed — intake still exceeds drain). Tune: \`gbrain config set ` +
+          `unclaimed — intake still exceeds drain). Tune: \`tenxbrain config set ` +
           `minions.ttl_waiting_hours.${safeConfigSegment(r.name) ?? '<job-name>'} <hours|0>\`.`
         );
       }
@@ -214,7 +214,7 @@ export async function computeQueueHealthCheck(
       problems.push(
         `${promptTooLong.synthesize} dream synthesize subagent job(s) dead-lettered with prompt_too_long in last 24h. ` +
         `Dream/synthesize transcripts exceeded the model's input context. ` +
-        `Fix: \`gbrain dream --phase synthesize --dry-run --json\` to identify fat transcripts; ` +
+        `Fix: \`tenxbrain dream --phase synthesize --dry-run --json\` to identify fat transcripts; ` +
         `set \`dream.synthesize.max_prompt_tokens\` to bound the per-chunk budget, or use a ` +
         `larger-context model (Opus 4.7 = 1M tokens vs Sonnet 4.6 = 200K).`
       );
@@ -254,7 +254,7 @@ export async function computeQueueHealthCheck(
 /**
  * queue_health on PGLite (agent-first operator wave E5): there is no
  * background worker, so every waiting row (outside parent-owned dream-inline
- * queues) waits until a foreground `gbrain jobs work` drain runs it. Counted
+ * queues) waits until a foreground `tenxbrain jobs work` drain runs it. Counted
  * and reported as `no_worker` with that drain as the fix (it needs the brain
  * exclusively). A live drain registered for the queue reads as ok.
  */
@@ -273,7 +273,7 @@ async function computePgliteQueueHealth(engine: BrainEngine, readWorkers?: () =>
     const hours = Math.floor(Number(top.oldest_age_seconds ?? 0) / 3600);
     return {
       name: 'queue_health', status: 'warn', details,
-      message: `no_worker: ${depth} job(s) are waiting (${waiting.map(r => `${r.queue}=${Number(r.depth)}`).join(', ')}; oldest ${hours}h) and PGLite has no background worker, so they run only when a \`gbrain jobs work\` drain does.`,
+      message: `no_worker: ${depth} job(s) are waiting (${waiting.map(r => `${r.queue}=${Number(r.depth)}`).join(', ')}; oldest ${hours}h) and PGLite has no background worker, so they run only when a \`tenxbrain jobs work\` drain does.`,
       fix: { ...runWaitingJobsFix('pglite', top.queue), verify: doctorVerify('queue_health') },
     };
   } catch (e) {
@@ -297,7 +297,7 @@ async function computePgliteQueueHealth(engine: BrainEngine, readWorkers?: () =>
  * to avoid crying wolf on a freshly-submitted queue with no worker yet.
  *
  * Exported so `test/doctor.test.ts` drives it directly. Reads
- * GBRAIN_WEDGED_QUEUE_WARN_MINUTES (default 15).
+ * TENX_WEDGED_QUEUE_WARN_MINUTES (default 15).
  */
 export async function computeWedgedQueueCheck(
   engine: BrainEngine,
@@ -306,7 +306,7 @@ export async function computeWedgedQueueCheck(
   if (engine.kind !== 'postgres') {
     return { name: 'wedged_queue', status: 'ok', message: 'PGLite — no queue to check' };
   }
-  const thresholdMin = _resolveEnvNumber('GBRAIN_WEDGED_QUEUE_WARN_MINUTES', 15);
+  const thresholdMin = _resolveEnvNumber('TENX_WEDGED_QUEUE_WARN_MINUTES', 15);
   try {
     const rows = await engine.listQueueWedgeCounts();
     const wedged: { queue: string; label: string }[] = [];
@@ -328,9 +328,9 @@ export async function computeWedgedQueueCheck(
     }
     // The verify-step doctor of an engine graduation runs on the fenced target before any worker may
     // start, so waiting jobs carried from the quiesced source cannot have progressed yet.
-    if (process.env.GBRAIN_GRADUATION_RUN) {
+    if (process.env.TENX_GRADUATION_RUN) {
       return { name: 'wedged_queue', status: 'warn', message: `Graduation exemption: ${wedged.map(w => w.label).join(', ')} carried from the quiesced source; workers start after cutover.`,
-        details: { graduation_exempt: true, run_id: process.env.GBRAIN_GRADUATION_RUN, queues: wedged.map(w => w.queue) } };
+        details: { graduation_exempt: true, run_id: process.env.TENX_GRADUATION_RUN, queues: wedged.map(w => w.queue) } };
     }
     // #7966: an autopilot pause stops every worker's claims, so the backlog is the hold, not a wedge: report it
     // without restart advice (a restart claims nothing while the marker stays).
@@ -341,7 +341,7 @@ export async function computeWedgedQueueCheck(
         status: 'warn',
         message: `Held by ${operator ? 'the operator\'s autopilot pause' : 'the migration pause marker'} (${autopilotPauseReason()}): ${wedged.map(w => w.label).join('; ')}. ` +
           'Workers claim no jobs while it is present, so a restart does not help; ' +
-          (operator ? '`gbrain autopilot resume` releases the hold.' : 'it clears when the migration that set it finishes.'),
+          (operator ? '`tenxbrain autopilot resume` releases the hold.' : 'it clears when the migration that set it finishes.'),
         details: { wedged_queues: wedged.length, paused: operator ? 'operator' : 'cooperative', threshold_minutes: thresholdMin },
       };
     }
@@ -371,8 +371,8 @@ export async function computeWedgedQueueCheck(
           `Wedged queue(s) — worker registry unreadable (${registryFailureLabel(registryFailure, opts.remote === true)}), worker liveness unknown: ` +
           `${wedged.map((w) => w.label).join('; ')}. ` +
           `If a worker is running for the queue, restart it: ` +
-          '`gbrain jobs supervisor stop && gbrain jobs supervisor start [--queue <name>]`; ' +
-          'if none is, start one: `gbrain jobs supervisor start --queue <name> --detach`.',
+          '`tenxbrain jobs supervisor stop && tenxbrain jobs supervisor start [--queue <name>]`; ' +
+          'if none is, start one: `tenxbrain jobs supervisor start --queue <name> --detach`.',
         details: {
           wedged_queues: wedged.length,
           ...registryFailureDetails(registryFailure, opts.remote === true),
@@ -397,22 +397,22 @@ export async function computeWedgedQueueCheck(
       const nonDefault = stuckQueueNames.filter((q) => q !== 'default');
       const hints: string[] = [];
       if (nonDefault.length < stuckQueueNames.length || nonDefault.length === 0) {
-        hints.push('`gbrain jobs supervisor stop && gbrain jobs supervisor start`');
+        hints.push('`tenxbrain jobs supervisor stop && tenxbrain jobs supervisor start`');
       }
       for (const q of nonDefault) {
-        hints.push(`\`gbrain jobs supervisor stop && gbrain jobs supervisor start --queue ${shellQuote(q)}\``);
+        hints.push(`\`tenxbrain jobs supervisor stop && tenxbrain jobs supervisor start --queue ${shellQuote(q)}\``);
       }
       messageParts.push(
         `Wedged queue(s) — worker alive but not claiming work: ${stuck.map((w) => w.label).join('; ')}. ` +
           `Restart the worker so it rebuilds a fresh DB pool: ${hints.join(', ')}, ` +
-          `then \`gbrain jobs retry <id>\` on any dead-lettered jobs.`,
+          `then \`tenxbrain jobs retry <id>\` on any dead-lettered jobs.`,
       );
     }
     if (noWorker.length > 0) {
       messageParts.push(
         `No worker subscribed to queue(s): ${noWorker.map((w) => w.label).join('; ')}. ` +
-          `Start one: \`gbrain jobs supervisor start --queue <name> --detach\` ` +
-          `or \`gbrain jobs work --queue <name>\`.`,
+          `Start one: \`tenxbrain jobs supervisor start --queue <name> --detach\` ` +
+          `or \`tenxbrain jobs work --queue <name>\`.`,
       );
     }
     return {
@@ -443,7 +443,7 @@ export async function computeWedgedQueueCheck(
  * its advertised repair agree):
  *   - Live cycle locks are the REAL running-cycle signal (queue age alone
  *     false-positives on a live parent between child claims). Bare
- *     `gbrain-cycle` is the legacy global lock; `gbrain-cycle:<source>` is
+ *     `tenxbrain-cycle` is the legacy global lock; `tenxbrain-cycle:<source>` is
  *     per-source.
  *   - Lock existence is NOT queue ownership: a queue whose birth (the
  *     `dream-inline-<ms>-<uuid8>` name timestamp, else min(created_at) as a
@@ -460,7 +460,7 @@ export async function computeOrphanedPrivateQueueCheck(engine: BrainEngine): Pro
   // grouped SQL below is plain Postgres that PGLite executes unchanged. The
   // old PGLite short-circuit hid exactly the brains with the fewest recovery
   // lanes.
-  const thresholdMin = _resolveEnvNumber('GBRAIN_ORPHANED_PRIVATE_QUEUE_MINUTES', 60);
+  const thresholdMin = _resolveEnvNumber('TENX_ORPHANED_PRIVATE_QUEUE_MINUTES', 60);
   try {
     const { dreamInlineQueueAgeMs } = await import('../../../core/cycle/synthesize.ts');
     const { resolveStealGraceSeconds } = await import('../../../core/db-lock.ts');
@@ -474,18 +474,18 @@ export async function computeOrphanedPrivateQueueCheck(engine: BrainEngine): Pro
     const stealGraceSecs = resolveStealGraceSeconds(LOCK_TTL_MINUTES);
     const locks = await engine.executeRaw<{ id: string; acquired_epoch_ms: string | number }>(
       `SELECT id, EXTRACT(EPOCH FROM acquired_at) * 1000 AS acquired_epoch_ms
-         FROM gbrain_cycle_locks
+         FROM tenxbrain_cycle_locks
         WHERE (ttl_expires_at > NOW()
                OR last_refreshed_at > NOW() - make_interval(secs => ${Number(stealGraceSecs)}))
-          AND id LIKE 'gbrain-cycle%'`,
+          AND id LIKE 'tenxbrain-cycle%'`,
     );
     const globalLockAcquiredMs = locks
-      .filter(l => l.id === 'gbrain-cycle')
+      .filter(l => l.id === 'tenxbrain-cycle')
       .map(l => Number(l.acquired_epoch_ms))[0];
     const sourceLockAcquiredMs = new Map<string, number>(
       locks
-        .filter(l => l.id.startsWith('gbrain-cycle:'))
-        .map(l => [l.id.slice('gbrain-cycle:'.length), Number(l.acquired_epoch_ms)]),
+        .filter(l => l.id.startsWith('tenxbrain-cycle:'))
+        .map(l => [l.id.slice('tenxbrain-cycle:'.length), Number(l.acquired_epoch_ms)]),
     );
     const nowMs = Date.now();
     const orphaned: string[] = [];
@@ -600,19 +600,19 @@ export async function computeOrphanedPrivateQueueCheck(engine: BrainEngine): Pro
       remediation.push(
         `Auto-recovery cancels the metadata-backed queue(s) at the next worker spawn or dream-cycle start` +
         (engine.kind === 'postgres'
-          ? ` (trigger now: \`gbrain jobs supervisor start\`)`
-          : ` (trigger now: \`gbrain dream\`)`) + `.`,
+          ? ` (trigger now: \`tenxbrain jobs supervisor start\`)`
+          : ` (trigger now: \`tenxbrain dream\`)`) + `.`,
       );
     }
     if (legacyUnowned.length > 0) {
       remediation.push(
-        `Legacy unowned queue(s) need manual retriage: preview with \`gbrain dream retriage --help\` ` +
+        `Legacy unowned queue(s) need manual retriage: preview with \`tenxbrain dream retriage --help\` ` +
         `and apply cancellation only after reviewing that dry run.`,
       );
     }
     if (ownerPending.length > 0) {
       remediation.push(
-        `Owner-pending queue(s) have a NON-terminal owner job — inspect it with \`gbrain jobs get <owner id>\` before cancelling anything.`,
+        `Owner-pending queue(s) have a NON-terminal owner job — inspect it with \`tenxbrain jobs get <owner id>\` before cancelling anything.`,
       );
     }
     return {
@@ -673,7 +673,7 @@ export async function computeAutopilotFanoutConcurrencyCheck(engine: BrainEngine
         message:
           `autopilot fan-out (${fanoutMax}/tick) exceeds worker concurrency (${concurrency}). ` +
           `Surplus cycles queue behind the worker and race the stalled-sweeper. ` +
-          `Lower fan-out: \`gbrain config set autopilot.fanout_max_per_tick ${effectiveSlots}\`, ` +
+          `Lower fan-out: \`tenxbrain config set autopilot.fanout_max_per_tick ${effectiveSlots}\`, ` +
           `or raise the supervisor's \`--concurrency\` to ${fanoutMax + 1}. ` +
           `(The clamp in autopilot does this automatically unless disabled.)`,
         details: { fanout_max: fanoutMax, concurrency, effective_slots: effectiveSlots },
@@ -702,7 +702,7 @@ export async function checkBatchRetryHealth(_engine: BrainEngine): Promise<Check
       return {
         name: 'batch_retry_health',
         status: 'warn',
-        message: `GBRAIN_BULK_* env override invalid: ${e instanceof Error ? e.message : String(e)}`,
+        message: `TENX_BULK_* env override invalid: ${e instanceof Error ? e.message : String(e)}`,
       };
     }
 
@@ -714,7 +714,7 @@ export async function checkBatchRetryHealth(_engine: BrainEngine): Promise<Check
       return {
         name: 'batch_retry_health',
         status: 'warn',
-        message: `${result.files_unreadable} audit file(s) unreadable (permission / IO). Fix: check ~/.gbrain/audit/ (or $GBRAIN_AUDIT_DIR if set).`,
+        message: `${result.files_unreadable} audit file(s) unreadable (permission / IO). Fix: check ~/.tenxbrain/audit/ (or $TENX_AUDIT_DIR if set).`,
       };
     }
 
@@ -727,7 +727,7 @@ export async function checkBatchRetryHealth(_engine: BrainEngine): Promise<Check
     // Disconnect events are informational — every CLI command legitimately
     // disconnects at end-of-life. The value is the most_recent_caller
     // frame: when the v0.41.25 retry reconnect callback fires, the
-    // operator runs `gbrain doctor` and the stack trace tells them which
+    // operator runs `tenxbrain doctor` and the stack trace tells them which
     // code path triggered the mid-process disconnect. v0.41.26 fixes
     // that specific ownership boundary.
     let disconnectNote = '';
@@ -767,7 +767,7 @@ export async function checkBatchRetryHealth(_engine: BrainEngine): Promise<Check
       return {
         name: 'batch_retry_health',
         status: 'fail',
-        message: `${exhausted.length} exhausted batch retries in last 24h (worst: ${worstSite[0]} = ${worstSite[1]}). Sustained circuit-breaker incident. Fix: check pooler status; consider raising GBRAIN_BULK_MAX_RETRIES or moving to direct-connection.${disconnectNote}`,
+        message: `${exhausted.length} exhausted batch retries in last 24h (worst: ${worstSite[0]} = ${worstSite[1]}). Sustained circuit-breaker incident. Fix: check pooler status; consider raising TENX_BULK_MAX_RETRIES or moving to direct-connection.${disconnectNote}`,
       };
     }
 
@@ -776,7 +776,7 @@ export async function checkBatchRetryHealth(_engine: BrainEngine): Promise<Check
       return {
         name: 'batch_retry_health',
         status: 'warn',
-        message: `${exhausted.length} exhausted batch retries in last 24h (worst: ${worstSite[0]} = ${worstSite[1]}). Tune via GBRAIN_BULK_MAX_RETRIES / GBRAIN_BULK_RETRY_MAX_MS.${disconnectNote}`,
+        message: `${exhausted.length} exhausted batch retries in last 24h (worst: ${worstSite[0]} = ${worstSite[1]}). Tune via TENX_BULK_MAX_RETRIES / TENX_BULK_RETRY_MAX_MS.${disconnectNote}`,
       };
     }
 

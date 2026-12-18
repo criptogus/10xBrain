@@ -5,24 +5,24 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 PGLite's trust triggers, write attribution triggers and the fence guard's reads take the writer's trust and actor
 from ten transaction-local settings, which `src/core/persistence/context.ts` sets with
 `set_config(name, value, true)` and reads with `current_setting(name, true)`. The managed writer trigger reads three
-more (`gbrain.write_sources`, `gbrain.git_protocol`, `gbrain.topology_change`). The store has no SQL session, so
-`gbrain_store::write_trust` holds the same thirteen settings on the open store. It writes no records and has no keys.
+more (`10xbrain.write_sources`, `10xbrain.git_protocol`, `10xbrain.topology_change`). The store has no SQL session, so
+`10xbrain_store::write_trust` holds the same thirteen settings on the open store. It writes no records and has no keys.
 
 | Setting | Read as | Reader |
 | --- | --- | --- |
-| `gbrain.write_trust_tier` | the writer's declared tier | the fence reads (`FenceContext::writer`), `trust::stamp` |
-| `gbrain.write_origin` | the write origin JSON | `trust::stamp` |
-| `gbrain.write_trust_promotion` | the owner-confirmed raise ceiling | `trust::stamp` |
-| `gbrain.write_trust_backfill` | `on` turns the backfill rule on | `trust::stamp` |
-| `gbrain.write_trust_keep` | the tables whose content changes keep the tier | `trust::stamp` |
-| `gbrain.write_open_facts` | the fact ids `gbrain repair open-facts` opens | the fence reads (`FenceContext::opened`) |
-| `gbrain.write_request` | the persistence request the write runs for (a UUID) | the timeline write receipt (`WriteAttribution::request_id`); the page, version, fact and take writers check it is a UUID |
-| `gbrain.write_principal_kind` | the kind of the writing principal | the timeline write receipt (`WriteAttribution::principal_kind`) |
-| `gbrain.write_principal_id` | the id of the writing principal | the timeline write receipt (`WriteAttribution::principal_id`) |
-| `gbrain.guest_note` | the write request a guest note's publication names (guests/admission.ts) | the guest-source page rule (`WriteTrust::guest_note_is_request`, guest_sources.rs `guard_page`) |
-| `gbrain.write_sources` | the JSON list (or object) of sources the writer may write on a managed brain | the managed writer guard (`write_scope.rs`) |
-| `gbrain.git_protocol` | `1` when the writer follows the git protocol a git-canonical source needs | the managed writer guard |
-| `gbrain.topology_change` | `on` while writer administration changes the source topology | the managed writer guard |
+| `10xbrain.write_trust_tier` | the writer's declared tier | the fence reads (`FenceContext::writer`), `trust::stamp` |
+| `10xbrain.write_origin` | the write origin JSON | `trust::stamp` |
+| `10xbrain.write_trust_promotion` | the owner-confirmed raise ceiling | `trust::stamp` |
+| `10xbrain.write_trust_backfill` | `on` turns the backfill rule on | `trust::stamp` |
+| `10xbrain.write_trust_keep` | the tables whose content changes keep the tier | `trust::stamp` |
+| `10xbrain.write_open_facts` | the fact ids `10xbrain repair open-facts` opens | the fence reads (`FenceContext::opened`) |
+| `10xbrain.write_request` | the persistence request the write runs for (a UUID) | the timeline write receipt (`WriteAttribution::request_id`); the page, version, fact and take writers check it is a UUID |
+| `10xbrain.write_principal_kind` | the kind of the writing principal | the timeline write receipt (`WriteAttribution::principal_kind`) |
+| `10xbrain.write_principal_id` | the id of the writing principal | the timeline write receipt (`WriteAttribution::principal_id`) |
+| `10xbrain.guest_note` | the write request a guest note's publication names (guests/admission.ts) | the guest-source page rule (`WriteTrust::guest_note_is_request`, guest_sources.rs `guard_page`) |
+| `10xbrain.write_sources` | the JSON list (or object) of sources the writer may write on a managed brain | the managed writer guard (`write_scope.rs`) |
+| `10xbrain.git_protocol` | `1` when the writer follows the git protocol a git-canonical source needs | the managed writer guard |
+| `10xbrain.topology_change` | `on` while writer administration changes the source topology | the managed writer guard |
 
 The context also keeps the drain lease fences the transaction passed, which the managed writer guard reads
 (`write_scope.rs`); a savepoint rollback drops the fences passed inside it, and `clear_write_trust()` drops them all.
@@ -77,7 +77,7 @@ PGLite's settings end with the transaction. Each store has its own context. A st
 transactions never share one. The engine's `applyTransactionSettings` and `readTransactionSettings` route nine of these
 names to the transaction's handle (the six trust settings and the three attribution settings;
 `src/core/rust-engine/store-members/transactions.ts`). The scope and protocol settings stay on the transaction in
-TypeScript, and `gbrain.guest_note` and `gbrain.topology_change` refuse there, though the store itself accepts all
+TypeScript, and `10xbrain.guest_note` and `10xbrain.topology_change` refuse there, though the store itself accepts all
 thirteen. The transaction clears the context when it ends, at commit and at rollback, and a savepoint rollback sets
 the names it holds back to what they were when the savepoint opened. Both members check the transaction first, in the same store call:
 a rollback-only transaction refuses `invalid_state` (as the SQL engines refuse with 25P02) and an ended one
@@ -95,7 +95,7 @@ a rollback-only transaction refuses `invalid_state` (as the SQL engines refuse w
   TypeScript sets none of these.
 - A `write_sources` that is not JSON is kept as set, as `set_config` keeps it. A guarded write on a managed brain
   then reads it as no source and refuses `managed_writer_guard` (`allowed: []`) and writes nothing, where PGLite's
-  trigger raises `22P02` at its `::jsonb` cast (`write_scope.rs`). No gbrain caller sets such text.
+  trigger raises `22P02` at its `::jsonb` cast (`write_scope.rs`). No 10xbrain caller sets such text.
 - A `write_request` that is not a UUID is kept as set, as `set_config` keeps it. A page, page version, fact, take or
   timeline write then refuses with `invalid_argument` and writes nothing, as PGLite's attribution triggers raise at
   their `::uuid` cast on those tables (`WriteAttribution::refuse_request_not_uuid`).

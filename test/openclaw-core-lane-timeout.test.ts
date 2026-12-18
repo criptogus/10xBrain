@@ -1,5 +1,5 @@
 /**
- * Regression tests for garrytan/gbrain#12048:
+ * Regression tests for garrytan/tenxbrain#12048:
  * OpenClaw core memory lane silently timed out at 600ms over Postgres/Supabase
  * transaction poolers because it reused CHECKPOINT_POLL_TIMEOUT_MS, awaited
  * independent DB reads sequentially, and dropped core memory with zero warning.
@@ -259,18 +259,18 @@ describe('OpenClaw core lane timeout and parallel fetch (#12048)', () => {
   });
 
   test('plugin register(api) wires api.logger.warn and dedicated >=2000ms ceiling end-to-end on stalling IPC', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-oc-core-timeout-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-oc-core-timeout-'));
     const wsDir = join(root, 'workspace');
     const dataDir = join(root, 'pglite-data');
-    const homeDir = join(root, 'gbrain-home');
+    const homeDir = join(root, 'tenxbrain-home');
     mkdirSync(wsDir, { recursive: true });
     mkdirSync(dataDir, { recursive: true });
-    mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
+    mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
 
     const sockPath = resolveSocketPath(dataDir);
     writeFileSync(ipcSecretPath(dataDir), 'synthetic-test-ipc-secret', { mode: 0o600 });
     writeFileSync(
-      join(homeDir, '.gbrain', 'config.json'),
+      join(homeDir, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', database_path: dataDir, retrieval_reflex: false }),
     );
 
@@ -285,13 +285,13 @@ describe('OpenClaw core lane timeout and parallel fetch (#12048)', () => {
     });
 
     try {
-      await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+      await withEnv({ TENX_HOME: homeDir }, async () => {
         const warnings: string[] = [];
         let factory: ((ctx?: { workspaceDir?: string }) => ContextEngine) | null = null;
 
         openclawPlugin.register({
           registerContextEngine(id, fn) {
-            if (id === 'gbrain-context-engine') factory = fn;
+            if (id === 'tenxbrain-context-engine') factory = fn;
           },
           pluginConfig: { workspaceDir: wsDir, promptCacheMode: 'legacy' },
           logger: { warn: (msg: string) => warnings.push(msg) },
@@ -325,18 +325,18 @@ describe('OpenClaw core lane timeout and parallel fetch (#12048)', () => {
   }, 15_000);
 
   test('server_budget IPC degradation from serve also surfaces rate-limited timeout warning', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-oc-core-budget-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-oc-core-budget-'));
     const wsDir = join(root, 'workspace');
     const dataDir = join(root, 'pglite-data');
-    const homeDir = join(root, 'gbrain-home');
+    const homeDir = join(root, 'tenxbrain-home');
     mkdirSync(wsDir, { recursive: true });
     mkdirSync(dataDir, { recursive: true });
-    mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
+    mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
 
     const sockPath = resolveSocketPath(dataDir);
     writeFileSync(ipcSecretPath(dataDir), 'synthetic-test-ipc-secret', { mode: 0o600 });
     writeFileSync(
-      join(homeDir, '.gbrain', 'config.json'),
+      join(homeDir, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', database_path: dataDir, retrieval_reflex: false }),
     );
 
@@ -351,7 +351,7 @@ describe('OpenClaw core lane timeout and parallel fetch (#12048)', () => {
     });
 
     try {
-      await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+      await withEnv({ TENX_HOME: homeDir }, async () => {
         const warnings: string[] = [];
         const lane = openclawCore.createOpenClawCoreLane({
           workspaceDir: wsDir,

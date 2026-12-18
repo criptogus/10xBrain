@@ -7,12 +7,12 @@
  *  1. A cleanly bounded absolute link (it ends at whitespace, a quote, `<`, `>`, a closing bracket, `|`, `,` or the end
  *     of the text, with trailing `.`, `,`, `;`, `:` and `!` left outside it) that is signed becomes the object's stable
  *     reference: `supabase://<bucket>/<path>`, `s3://<bucket>/<key>` or `gs://<bucket>/<key>` (the form
- *     `gbrain files upload` records), otherwise the link without its query; a `versionId`, `generation` or `snapshot`
+ *     `tenxbrain files upload` records), otherwise the link without its query; a `versionId`, `generation` or `snapshot`
  *     pin is kept.
  *  2. Everywhere else, the value of each credential parameter becomes `REDACTED` and every other character stays as it
  *     was: literal, `&amp;`, `\u0026`, percent-encoded and Markdown-escaped forms alike. This needs no link boundary.
  *
- * Both layers are single forward scans with fixed patterns. `gbrain files signed-url <path>` makes a fresh link.
+ * Both layers are single forward scans with fixed patterns. `tenxbrain files signed-url <path>` makes a fresh link.
  */
 
 export const REDACTED = 'REDACTED';

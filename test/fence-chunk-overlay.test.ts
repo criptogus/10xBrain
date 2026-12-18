@@ -214,7 +214,7 @@ for (const name of testBackends()) {
       const slug = 'people/carol-example';
       const rows = [row(1, 'Carol Example joined acme-example'), row(2, 'Carol Example secret plan larkspindle')];
       await importPage(engine, slug, pageWith(rows));
-      await engine.executeRaw("INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, gbrain_fact_fingerprint($3))",
+      await engine.executeRaw("INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, tenxbrain_fact_fingerprint($3))",
         [SOURCE, slug, rows[1]!.claim]);
       const page = { compiled_truth: truthWith(rows), timeline: '' };
       const purged = await loadFenceChunkOverlay(engine, { sourceId: SOURCE, slug, ...page });

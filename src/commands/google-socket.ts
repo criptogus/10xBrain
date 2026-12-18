@@ -1,6 +1,6 @@
 /**
- * `gbrain google mint serve|status`, `gbrain google approvals [answer]` and
- * `gbrain google exec`: the local Google token socket (docs/guides/google-socket.md).
+ * `tenxbrain google mint serve|status`, `tenxbrain google approvals [answer]` and
+ * `tenxbrain google exec`: the local Google token socket (docs/guides/google-socket.md).
  */
 import { directiveBlock } from '../core/agent-markers.ts';
 import { isHumanStderr } from '../core/interaction.ts';
@@ -21,7 +21,7 @@ export function socketRequest(path: string, request: Record<string, unknown>, ti
   return new Promise((resolve, reject) => {
     const closed = () => (request.op === 'call'
       ? Object.assign(new Error('outcome_unknown: the Google socket closed the connection before answering this call, which may have been sent; read op status with the same idempotency_key before acting again'), { code: 'outcome_unknown' })
-      : Object.assign(new Error('peer_refused: the Google socket closed the connection without answering; this uid may not be in google.socket_peers (gbrain google mint status)'), { code: 'peer_refused' }));
+      : Object.assign(new Error('peer_refused: the Google socket closed the connection without answering; this uid may not be in google.socket_peers (tenxbrain google mint status)'), { code: 'peer_refused' }));
     const socket = net.createConnection(path);
     let buf = '';
     const timer = setTimeout(() => { socket.destroy(); reject(new Error('the Google socket did not answer in time')); }, timeoutMs);
@@ -38,7 +38,7 @@ export function socketRequest(path: string, request: Record<string, unknown>, ti
     socket.once('error', (error: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       reject(error.code === 'ENOENT' || error.code === 'ECONNREFUSED'
-        ? Object.assign(new Error(`mint_socket_down: nothing serves ${path}; start it with gbrain google mint serve (or gbrain serve --http with google.mint_socket true)`), { code: 'mint_socket_down' })
+        ? Object.assign(new Error(`mint_socket_down: nothing serves ${path}; start it with tenxbrain google mint serve (or tenxbrain serve --http with google.mint_socket true)`), { code: 'mint_socket_down' })
         : error.code === 'EACCES'
           ? Object.assign(new Error(`peer_refused: this uid cannot open ${path}; the socket is 0600 and this release serves only its owner and root`), { code: 'peer_refused' })
           : error.code === 'EPIPE' || error.code === 'ECONNRESET' ? closed() : error);
@@ -48,7 +48,7 @@ export function socketRequest(path: string, request: Record<string, unknown>, ti
 }
 
 async function mintServe(): Promise<void> {
-  const started = await startGoogleSocket({ log: line => console.error(`[gbrain] ${line}`), config: readGoogleSocketConfig });
+  const started = await startGoogleSocket({ log: line => console.error(`[tenxbrain] ${line}`), config: readGoogleSocketConfig });
   if (!started.ok) process.exit(1);
   const stop = () => { started.binding.close(); process.exit(0); };
   process.once('SIGINT', stop);
@@ -66,7 +66,7 @@ function mintStatus(json: boolean): void {
     broker: { call: gate.ok ? 'on' : 'off', root_gateway_opt_in: gate.rootGateway, unmet: gate.unmet } };
   if (json) { console.log(JSON.stringify(out, null, 2)); return; }
   console.log(`Google socket: ${out.path} (protocol v${out.protocol})`);
-  console.log(`  started by gbrain serve --http: ${out.mint_socket_in_serve ? 'yes' : 'no (gbrain google mint serve, or google.mint_socket true)'}`);
+  console.log(`  started by tenxbrain serve --http: ${out.mint_socket_in_serve ? 'yes' : 'no (tenxbrain google mint serve, or google.mint_socket true)'}`);
   console.log(`  peers: owner uid ${uid}${out.peers.length ? ` + ${out.peers.join(', ')}` : ''}`);
   if (unreachable.length) console.log(`    note: uid ${unreachable.join(', ')} cannot open this 0600 socket; this release serves the owner and root only (a group socket for non-root agent uids comes later)`);
   console.log(`  write broker (call): ${out.broker.call}${gate.rootGateway ? ' (root-gateway opt-in)' : ''}`);
@@ -77,7 +77,7 @@ export async function runGoogleMint(args: string[]): Promise<void> {
   const [sub] = args;
   if (sub === 'serve') return mintServe();
   if (sub === 'status') return mintStatus(args.includes('--json'));
-  console.error('Usage: gbrain google mint serve | gbrain google mint status [--json]');
+  console.error('Usage: tenxbrain google mint serve | tenxbrain google mint status [--json]');
   process.exit(2);
 }
 
@@ -86,10 +86,10 @@ export async function runGoogleApprovals(args: string[]): Promise<void> {
   const path = googleSocketPath();
   if (args[0] === 'answer') {
     const [, requestId, choice] = args;
-    if (!requestId || !choice) { console.error('Usage: gbrain google approvals answer <request_id> <choice>'); process.exit(2); }
+    if (!requestId || !choice) { console.error('Usage: tenxbrain google approvals answer <request_id> <choice>'); process.exit(2); }
     if (!process.stdin.isTTY) {
-      console.error('[gbrain] approvals are answered only by the account owner at a terminal; nothing was sent.');
-      process.stderr.write(directiveBlock({ ask: 'the account owner answers the held prompt', actor: 'user', next: 'gbrain google approvals' }, { showUser: 'Run gbrain google approvals in a terminal and answer the held prompt there.', human: isHumanStderr() }));
+      console.error('[tenxbrain] approvals are answered only by the account owner at a terminal; nothing was sent.');
+      process.stderr.write(directiveBlock({ ask: 'the account owner answers the held prompt', actor: 'user', next: 'tenxbrain google approvals' }, { showUser: 'Run tenxbrain google approvals in a terminal and answer the held prompt there.', human: isHumanStderr() }));
       setCliExitVerdict(2);
       return;
     }
@@ -104,7 +104,7 @@ export async function runGoogleApprovals(args: string[]): Promise<void> {
   const pending = reply.pending as Array<Record<string, unknown>>;
   if (pending.length === 0) { console.log('Nothing is waiting for an answer.'); return; }
   for (const p of pending) console.log(formatPending(p).join('\n'));
-  console.log('Answer one: gbrain google approvals answer <request_id> <choice>');
+  console.log('Answer one: tenxbrain google approvals answer <request_id> <choice>');
 }
 
 const ARGS_SHOWN = 600;
@@ -144,11 +144,11 @@ export async function runGoogleExec(args: string[]): Promise<void> {
   const child = dash >= 0 ? args.slice(dash + 1) : [];
   const ai = head.indexOf('--account');
   const account = ai >= 0 ? head[ai + 1]?.toLowerCase() : undefined;
-  const refuse = (msg: string): never => { console.error(`[gbrain] google exec: ${msg}; nothing was run.`); process.exit(2); };
-  if (!account || child.length === 0) refuse('usage: gbrain google exec --account <email> -- gwscli <args...>');
+  const refuse = (msg: string): never => { console.error(`[tenxbrain] google exec: ${msg}; nothing was run.`); process.exit(2); };
+  if (!account || child.length === 0) refuse('usage: tenxbrain google exec --account <email> -- gwscli <args...>');
   if (child[0] !== 'gwscli') refuse('only gwscli, by its bare name on PATH, is run with a minted token');
   const bad = child.slice(1).find(a => DEBUG_FLAG.test(a) || /^--?oauth[-_]token/i.test(a));
-  if (bad) refuse(`${bad} is refused (debug output can print the token; the token is supplied by gbrain)`);
+  if (bad) refuse(`${bad} is refused (debug output can print the token; the token is supplied by tenxbrain)`);
   let token: string;
   try {
     token = (await new SocketTokens(openVault()).mintIngest(account!)).access_token;
@@ -156,7 +156,7 @@ export async function runGoogleExec(args: string[]): Promise<void> {
   } catch (error) {
     const e = error as SocketError;
     appendAuditLine(googleAuditPath(), ['gwscli-exec', account!, 'ingest', e.code ?? 'internal']);
-    console.error(`[gbrain] google exec: ${e.code ?? 'internal'}: ${e.message}`);
+    console.error(`[tenxbrain] google exec: ${e.code ?? 'internal'}: ${e.message}`);
     process.exit(1);
   }
   const redact = { out: new TokenRedactor(token), err: new TokenRedactor(token) };
@@ -169,7 +169,7 @@ export async function runGoogleExec(args: string[]): Promise<void> {
   proc.stdout.on('data', (c: string) => process.stdout.write(redact.out.push(c)));
   proc.stderr.on('data', (c: string) => process.stderr.write(redact.err.push(c)));
   const code = await new Promise<number>(resolve => {
-    proc.once('error', error => { process.stderr.write(`[gbrain] google exec: ${error.message.split(token).join(REDACTED)}\n`); resolve(127); });
+    proc.once('error', error => { process.stderr.write(`[tenxbrain] google exec: ${error.message.split(token).join(REDACTED)}\n`); resolve(127); });
     proc.once('close', status => resolve(status ?? 1));
   });
   process.stdout.write(redact.out.flush());

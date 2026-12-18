@@ -83,8 +83,8 @@ export interface LegacyClaimFingerprintRow { claim: string; fingerprint: string 
 export async function readLegacyClaimFingerprints(exec: LegacyUnscopedRead, sourceId: string, claims: readonly string[]): Promise<LegacyClaimFingerprintRow[]> {
   if (!claims.length) return [];
   const rows = (await exec.run<{ c: string; v2: string }>(sqlFragment`SELECT x.c, x.v2
-    FROM (SELECT c, gbrain_fact_fingerprint(c) AS fp, ${trustedSql(factFingerprintV2Sql('c'))} AS v2 FROM unnest(${[...claims]}::text[]) AS c) x
+    FROM (SELECT c, tenxbrain_fact_fingerprint(c) AS fp, ${trustedSql(factFingerprintV2Sql('c'))} AS v2 FROM unnest(${[...claims]}::text[]) AS c) x
     WHERE x.v2 <> x.fp AND EXISTS (SELECT 1 FROM belief_events e WHERE e.source_id = ${sourceId} AND e.claim_fp = x.v2 AND e.value IS NOT NULL
-      AND gbrain_fact_fingerprint(COALESCE(e.value->>'fact', e.value->>'claim')) = x.fp)`)).rows;
+      AND tenxbrain_fact_fingerprint(COALESCE(e.value->>'fact', e.value->>'claim')) = x.fp)`)).rows;
   return rows.map(r => ({ claim: r.c, fingerprint: r.v2 }));
 }

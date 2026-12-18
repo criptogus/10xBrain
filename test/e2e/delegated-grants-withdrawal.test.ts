@@ -71,11 +71,11 @@ d('Postgres delegated admission and durable withdrawal', () => {
     const fact = await engine.insertFact({ fact: 'Uses a dark editor', source: 'fixture', visibility: 'world' }, { source_id: 'default' });
     await forgetFactInFence(engine, fact.id);
     await engine.executeRaw('DELETE FROM facts WHERE id=$1', [fact.id]);
-    const body = `---\ntitle: Example\ntype: person\n---\n## Facts\n<!--- gbrain:facts:begin -->
+    const body = `---\ntitle: Example\ntype: person\n---\n## Facts\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Uses a dark editor | fact | 1 | world | medium | 2026-01-01 | | fixture | |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
     await importFromContent(engine, 'people/renamed-fixture', body, { noEmbed: true, sourceId: 'default' });
     await runExtractFacts(engine, { slugs: ['people/renamed-fixture'] });
     const rows = await engine.executeRaw<{ expired_at: unknown }>("SELECT expired_at FROM facts WHERE source_markdown_slug='people/renamed-fixture'");
@@ -91,7 +91,7 @@ d('Postgres delegated admission and durable withdrawal', () => {
     const withdraw = engine.transaction(async tx => {
       await tx.executeRaw("SELECT id FROM sources WHERE id='default' FOR UPDATE");
       await tx.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,fact_hash)
-        VALUES ('default','world',gbrain_fact_fingerprint('Concurrent fixture claim'))`);
+        VALUES ('default','world',tenxbrain_fact_fingerprint('Concurrent fixture claim'))`);
       ready(); await committed;
     });
     await started;

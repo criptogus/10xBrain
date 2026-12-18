@@ -202,13 +202,13 @@ for (const backend of testBackends()) {
       expect(derivedRows[0]!.needs_rederive).toBe(true);
 
       const tombstones = await engine.executeRaw<{ subject: string }>(
-        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = gbrain_fact_fingerprint($2) ORDER BY subject',
+        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = tenxbrain_fact_fingerprint($2) ORDER BY subject',
         ['default', DERIVED_CLAIM],
       );
       expect(tombstones.map(t => t.subject)).toContain(TARGET_B);
 
       const unrelatedTombstones = await engine.executeRaw<{ subject: string }>(
-        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash IN (gbrain_fact_fingerprint($2), gbrain_fact_fingerprint($3))',
+        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash IN (tenxbrain_fact_fingerprint($2), tenxbrain_fact_fingerprint($3))',
         ['default', UNRELATED_CLAIM, DIRECT_CLAIM],
       );
       expect(unrelatedTombstones).toHaveLength(0);
@@ -249,7 +249,7 @@ for (const backend of testBackends()) {
       expect(Number(unpurged.fact_tombstones_cleared)).toBeGreaterThanOrEqual(1);
       expect(Number(unpurged.rederive_marks_cleared)).toBeGreaterThanOrEqual(1);
       const tombstonesAfter = await engine.executeRaw<{ subject: string }>(
-        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = gbrain_fact_fingerprint($2)',
+        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = tenxbrain_fact_fingerprint($2)',
         ['default', DERIVED_CLAIM],
       );
       expect(tombstonesAfter).toHaveLength(0);
@@ -289,7 +289,7 @@ for (const backend of testBackends()) {
       expect(snapB!.page.compiled_truth).toContain(DIRECT_CLAIM);
 
       const tombstones = await engine.executeRaw<{ subject: string }>(
-        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = gbrain_fact_fingerprint($2)',
+        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = tenxbrain_fact_fingerprint($2)',
         ['default', DERIVED_CLAIM],
       );
       expect(tombstones.map(t => t.subject)).toContain(TARGET_B);
@@ -348,7 +348,7 @@ for (const backend of testBackends()) {
         expect(pageB!.compiled_truth).toContain(DIRECT_CLAIM);
 
         const tombstones = await engine.executeRaw<{ subject: string }>(
-          'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = gbrain_fact_fingerprint($2)',
+          'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = tenxbrain_fact_fingerprint($2)',
           ['default', DERIVED_CLAIM],
         );
         expect(tombstones.map(t => t.subject)).toContain(TARGET_B);
@@ -415,7 +415,7 @@ for (const backend of testBackends()) {
           [String(f1!.id), String(f2!.id)],
         );
         await engine.executeRaw(
-          "INSERT INTO fact_purges(source_id, visibility, subject, fact_hash, actor, reason) VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2), 'local_cli:test', 'page purge')",
+          "INSERT INTO fact_purges(source_id, visibility, subject, fact_hash, actor, reason) VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2), 'local_cli:test', 'page purge')",
           [TARGET_B, TOMBSTONED_STALE],
         );
 
@@ -475,7 +475,7 @@ for (const backend of testBackends()) {
       expect(snapB!.page.compiled_truth).toContain(`| 3 | ${DUPLICATE_SHARED_CLAIM}`);
 
       const forbiddenTombstones = await engine.executeRaw<{ fact_hash: string }>(
-        'SELECT fact_hash FROM fact_purges WHERE source_id = $1 AND fact_hash IN (gbrain_fact_fingerprint($2), gbrain_fact_fingerprint($3))',
+        'SELECT fact_hash FROM fact_purges WHERE source_id = $1 AND fact_hash IN (tenxbrain_fact_fingerprint($2), tenxbrain_fact_fingerprint($3))',
         ['default', MULTI_INPUT_CLAIM, DUPLICATE_SHARED_CLAIM],
       );
       expect(forbiddenTombstones).toHaveLength(0);
@@ -613,7 +613,7 @@ for (const backend of testBackends()) {
       expect(snapB!.page.compiled_truth).toContain(DIRECT_CLAIM);
 
       const tombstones = await b.engine.executeRaw<{ subject: string }>(
-        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = gbrain_fact_fingerprint($2)',
+        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = tenxbrain_fact_fingerprint($2)',
         [b.sourceId, DERIVED_CLAIM],
       );
       expect(tombstones.map(t => t.subject)).toContain(TARGET_B);
@@ -742,7 +742,7 @@ for (const backend of testBackends()) {
           [String(fWorldNarrow!.id)],
         );
         await engine.executeRaw(
-          "INSERT INTO fact_purges(source_id, visibility, subject, fact_hash, actor, reason) VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2), 'local_cli:test', 'page purge')",
+          "INSERT INTO fact_purges(source_id, visibility, subject, fact_hash, actor, reason) VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2), 'local_cli:test', 'page purge')",
           [TARGET_B, WORLD_NARROWED_CLAIM],
         );
 
@@ -1016,7 +1016,7 @@ for (const backend of testBackends()) {
 
       // Confirm belief_events holds an unredacted fact event for DERIVED_CLAIM before purge.
       const beforeEvents = await b.engine.executeRaw<{ id: number; event_type: string; purged: boolean; value_hash: string | null }>(
-        "SELECT id, event_type, purged, value_hash FROM belief_events WHERE source_id = $1 AND subject_kind = 'fact' AND claim_fp = gbrain_fact_fingerprint($2) ORDER BY id",
+        "SELECT id, event_type, purged, value_hash FROM belief_events WHERE source_id = $1 AND subject_kind = 'fact' AND claim_fp = tenxbrain_fact_fingerprint($2) ORDER BY id",
         [b.sourceId, DERIVED_CLAIM],
       );
       expect(beforeEvents.length).toBeGreaterThan(0);
@@ -1032,7 +1032,7 @@ for (const backend of testBackends()) {
       // Every belief_events entry for DERIVED_CLAIM is redacted (purged=true, value=null, value_hash=null),
       // ZERO fact.retracted events were emitted for it, and fact.purged was appended!
       const afterEvents = await b.engine.executeRaw<{ id: number; event_type: string; purged: boolean; value: unknown; value_hash: string | null }>(
-        "SELECT id, event_type, purged, value, value_hash FROM belief_events WHERE source_id = $1 AND subject_kind = 'fact' AND claim_fp = gbrain_fact_fingerprint($2) ORDER BY id",
+        "SELECT id, event_type, purged, value, value_hash FROM belief_events WHERE source_id = $1 AND subject_kind = 'fact' AND claim_fp = tenxbrain_fact_fingerprint($2) ORDER BY id",
         [b.sourceId, DERIVED_CLAIM],
       );
       expect(afterEvents.length).toBeGreaterThan(0);
@@ -1083,7 +1083,7 @@ for (const backend of testBackends()) {
       expect(res.status).toBe('purged');
 
       const tombstones = await engine.executeRaw<{ subject: string }>(
-        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = gbrain_fact_fingerprint($2)',
+        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = tenxbrain_fact_fingerprint($2)',
         ['default', DERIVED_CLAIM],
       );
       expect(tombstones.map(t => t.subject)).toContain(TARGET_B);
@@ -1093,7 +1093,7 @@ for (const backend of testBackends()) {
 
     test('classic repo-backed unmanaged retention purge mirrors scrubbed page B Markdown to disk', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(dbOpts.databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-12022-classic-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-12022-classic-'));
       try {
         mkdirSync(join(repoDir, 'companies'), { recursive: true });
         await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [repoDir]);
@@ -1144,7 +1144,7 @@ for (const backend of testBackends()) {
 
     const tombstonesFor = async (engine: BrainEngine, claim: string) =>
       engine.executeRaw<{ subject: string }>(
-        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = gbrain_fact_fingerprint($2) ORDER BY subject',
+        'SELECT subject FROM fact_purges WHERE source_id = $1 AND fact_hash = tenxbrain_fact_fingerprint($2) ORDER BY subject',
         ['default', claim],
       );
 
@@ -1656,7 +1656,7 @@ for (const backend of testBackends()) {
         expect(purged.slugs).toContain(P1);
         expect(purged.slugs).toContain(P2);
         const tombstones = await engine.executeRaw<{ n: number }>(
-          `SELECT count(*)::int AS n FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1)`,
+          `SELECT count(*)::int AS n FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1)`,
           [COPURGE_CLAIM],
         );
         expect(Number(tombstones[0]!.n)).toBeGreaterThanOrEqual(1);
@@ -1693,7 +1693,7 @@ for (const backend of testBackends()) {
       );
       await engine.executeRaw(
         `INSERT INTO write_gate_holds(kind, source_id, slug, fingerprint, detector_version, tier, payload)
-         VALUES ('fact', 'default', $1, gbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
+         VALUES ('fact', 'default', $1, tenxbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
         [TARGET_B, SEC_CLAIM, JSON.stringify({ fact: SEC_CLAIM })],
       );
       await engine.executeRaw(
@@ -1840,7 +1840,7 @@ for (const backend of testBackends()) {
 
     test('Review R1: unmanaged segmented disk-mirror via expectedFileHash scrubs matching file, skips mismatched CAS, and preserves drifted file', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(backend === 'postgres' ? process.env.DATABASE_URL : undefined);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-unmanaged-seg-12022-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-unmanaged-seg-12022-'));
       try {
         await engine.executeRaw(`UPDATE sources SET local_path = $1 WHERE id = 'default'`, [repoDir]);
         const SEG_TARGET = 'companies/unmanaged-seg-example';
@@ -2273,7 +2273,7 @@ for (const backend of testBackends()) {
       expect(purged.slugs).toContain(SOURCE_A);
 
       const tombstones = await engine.executeRaw<{ subject: string }>(
-        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND visibility = 'private' AND fact_hash = gbrain_fact_fingerprint($1)`,
+        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND visibility = 'private' AND fact_hash = tenxbrain_fact_fingerprint($1)`,
         [DERIVED_CLAIM],
       );
       expect(tombstones.map(t => t.subject)).toContain(TARGET_B);
@@ -2468,7 +2468,7 @@ for (const backend of testBackends()) {
                   injected = true;
                   await target.executeRaw(
                     `INSERT INTO fact_purges(source_id, visibility, subject, fact_hash, request_id, actor, reason)
-                     VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2), $3::uuid, 'test', 'concurrent_world_purge')
+                     VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2), $3::uuid, 'test', 'concurrent_world_purge')
                      ON CONFLICT DO NOTHING`,
                     [TARGET_B, DERIVED_CLAIM, randomUUID()],
                   );
@@ -2568,11 +2568,11 @@ for (const backend of testBackends()) {
     }, 120_000);
 
     test('Review R4: database-only delete_page --purge (connector_database/unbound_source) never overwrites files in an unowned checkout', () => managedBrain(async ({ engine, ctx }) => {
-      const unownedRoot = mkdtempSync(join(tmpdir(), 'gbrain-12022-unowned-'));
+      const unownedRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-12022-unowned-'));
       try {
         const UNBOUND_SRC = 'unbound-db-12022';
         await engine.transaction(async tx => {
-          await tx.executeRaw("SELECT set_config('gbrain.topology_change', 'on', true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.topology_change', 'on', true)");
           await tx.executeRaw(
             `INSERT INTO sources(id, name, local_path, config) VALUES ($1, $1, NULL, '{"kind":"slack"}'::jsonb)`,
             [UNBOUND_SRC],
@@ -2689,13 +2689,13 @@ for (const backend of testBackends()) {
       // Shared claim with surviving C support must NOT have a fact_purges tombstone,
       // while the A-exclusive claim MUST be tombstoned.
       const purgesForShared = await engine.executeRaw<{ fact_hash: string }>(
-        `SELECT fact_hash FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1)`,
+        `SELECT fact_hash FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1)`,
         [DERIVED_CLAIM],
       );
       expect(purgesForShared.length).toBe(0);
 
       const purgesForExclusive = await engine.executeRaw<{ fact_hash: string }>(
-        `SELECT fact_hash FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1)`,
+        `SELECT fact_hash FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1)`,
         [EXCLUSIVE_A_CLAIM],
       );
       expect(purgesForExclusive.length).toBeGreaterThan(0);
@@ -2793,7 +2793,7 @@ for (const backend of testBackends()) {
       });
 
       const purgesForShared = await engine.executeRaw<{ subject: string }>(
-        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1) ORDER BY subject`,
+        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1) ORDER BY subject`,
         [DERIVED_CLAIM],
       );
       // TARGET_B (no surviving support) stays tombstoned while MEMBER_PAGE (surviving C support) is NOT tombstoned.
@@ -2883,7 +2883,7 @@ for (const backend of testBackends()) {
         expect(purged.slugs).toContain(P2);
 
         const purgesForShared = await engine.executeRaw<{ fact_hash: string }>(
-          `SELECT fact_hash FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1)`,
+          `SELECT fact_hash FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1)`,
           [DERIVED_CLAIM],
         );
         expect(purgesForShared.length).toBe(0);
@@ -2976,7 +2976,7 @@ for (const backend of testBackends()) {
       // Seed a live write_gate_hold referencing HOLD_CLAIM's fingerprint.
       await engine.executeRaw(
         `INSERT INTO write_gate_holds(kind, source_id, slug, fingerprint, detector_version, tier, payload)
-         VALUES ('fact', 'default', $1, gbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
+         VALUES ('fact', 'default', $1, tenxbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
         [MEMBER_PAGE, HOLD_CLAIM, JSON.stringify({ fact: HOLD_CLAIM })],
       );
 
@@ -2988,7 +2988,7 @@ for (const backend of testBackends()) {
 
       // (a) Surviving write_gate_hold for HOLD_CLAIM MUST remain intact (not wiped by unscoped source-wide redaction).
       const remainingHolds = await engine.executeRaw<{ id: number }>(
-        `SELECT id FROM write_gate_holds WHERE source_id = 'default' AND slug = $1 AND fingerprint = gbrain_fact_fingerprint($2)`,
+        `SELECT id FROM write_gate_holds WHERE source_id = 'default' AND slug = $1 AND fingerprint = tenxbrain_fact_fingerprint($2)`,
         [MEMBER_PAGE, HOLD_CLAIM],
       );
       expect(remainingHolds.length).toBe(1);
@@ -2996,7 +2996,7 @@ for (const backend of testBackends()) {
       // (b) TARGET_B's page_versions MUST be redacted for ASYM_CLAIM (source_markdown_slug tombstoned while entity_slug suppressed),
       //     while MEMBER_PAGE keeps zero fact_purges for ASYM_CLAIM.
       const asymPurges = await engine.executeRaw<{ subject: string }>(
-        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1) ORDER BY subject`,
+        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1) ORDER BY subject`,
         [ASYM_CLAIM],
       );
       expect(asymPurges.map(r => r.subject)).toEqual([TARGET_B]);
@@ -3055,7 +3055,7 @@ for (const backend of testBackends()) {
       // Seed a live write_gate_hold on MEMBER_PAGE and an open live staging pinning DISJOINT_CLAIM in page_segment_texts.
       await engine.executeRaw(
         `INSERT INTO write_gate_holds(kind, source_id, slug, fingerprint, detector_version, tier, payload)
-         VALUES ('fact', 'default', $1, gbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
+         VALUES ('fact', 'default', $1, tenxbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
         [MEMBER_PAGE, DISJOINT_CLAIM, JSON.stringify({ fact: DISJOINT_CLAIM })],
       );
       const stagingId = randomUUID();
@@ -3088,13 +3088,13 @@ for (const backend of testBackends()) {
 
       // TARGET_B is tombstoned & redacted, while MEMBER_PAGE's live write_gate_hold and live staging text survive.
       const purges = await engine.executeRaw<{ subject: string }>(
-        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1) ORDER BY subject`,
+        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1) ORDER BY subject`,
         [DISJOINT_CLAIM],
       );
       expect(purges.map(r => r.subject)).toEqual([TARGET_B]);
 
       const holds = await engine.executeRaw<{ id: number }>(
-        `SELECT id FROM write_gate_holds WHERE source_id = 'default' AND slug = $1 AND fingerprint = gbrain_fact_fingerprint($2)`,
+        `SELECT id FROM write_gate_holds WHERE source_id = 'default' AND slug = $1 AND fingerprint = tenxbrain_fact_fingerprint($2)`,
         [MEMBER_PAGE, DISJOINT_CLAIM],
       );
       expect(holds.length).toBe(1);
@@ -3126,7 +3126,7 @@ for (const backend of testBackends()) {
           const res = await purgeDeletedPagesCoordinated(engine, 72);
           expect(res.count).toBe(1);
           const ownPurges = await engine.executeRaw<{ subject: string }>(
-            `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1)`,
+            `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1)`,
             [OWN_CLAIM],
           );
           expect(ownPurges.length).toBe(0);
@@ -3269,7 +3269,7 @@ for (const backend of testBackends()) {
         );
         await engine.executeRaw(
           `INSERT INTO write_gate_holds(kind, source_id, slug, fingerprint, detector_version, tier, payload)
-           VALUES ('fact', 'default', $1, gbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
+           VALUES ('fact', 'default', $1, tenxbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
           [MARKED_PAGE, FULL_CLAIM, JSON.stringify({ fact: FULL_CLAIM })],
         );
 
@@ -3329,7 +3329,7 @@ for (const backend of testBackends()) {
         });
 
         const fullHolds = await engine.executeRaw<{ id: number }>(
-          `SELECT id FROM write_gate_holds WHERE source_id = 'default' AND fingerprint = gbrain_fact_fingerprint($1)`,
+          `SELECT id FROM write_gate_holds WHERE source_id = 'default' AND fingerprint = tenxbrain_fact_fingerprint($1)`,
           [FULL_CLAIM],
         );
         expect(fullHolds.length).toBe(0);
@@ -3490,7 +3490,7 @@ for (const backend of testBackends()) {
       const liveUnfenced = await engine.executeRaw<{ id: number }>(`SELECT id FROM facts WHERE id = $1 AND expired_at IS NULL`, [unfencedId]);
       expect(liveUnfenced.length).toBe(0);
       const unfencedPurges = await engine.executeRaw<{ subject: string }>(
-        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1)`,
+        `SELECT subject FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1)`,
         [UNFENCED_ABOUT_CLAIM],
       );
       expect(unfencedPurges.length).toBeGreaterThan(0);
@@ -3519,8 +3519,8 @@ for (const backend of testBackends()) {
       const pageIntent = dbLines.find(l => l.kind === 'intent' && l.scope === 'page' && l.slug === SOURCE_A);
       expect(pageIntent && pageIntent.kind === 'intent').toBe(true);
       if (pageIntent && pageIntent.kind === 'intent') {
-        const [dupHashRow] = await engine.executeRaw<{ h: string }>(`SELECT gbrain_fact_fingerprint($1) AS h`, [SURVIVING_DUP_CLAIM]);
-        const [strippedHashRow] = await engine.executeRaw<{ h: string }>(`SELECT gbrain_fact_fingerprint($1) AS h`, [STRIPPED_CLAIM]);
+        const [dupHashRow] = await engine.executeRaw<{ h: string }>(`SELECT tenxbrain_fact_fingerprint($1) AS h`, [SURVIVING_DUP_CLAIM]);
+        const [strippedHashRow] = await engine.executeRaw<{ h: string }>(`SELECT tenxbrain_fact_fingerprint($1) AS h`, [STRIPPED_CLAIM]);
         const dupEntries = pageIntent.facts.filter(f => f.fact_hash === dupHashRow!.h);
         const strippedEntries = pageIntent.facts.filter(f => f.fact_hash === strippedHashRow!.h);
         expect(dupEntries.length).toBeGreaterThan(0);
@@ -3625,7 +3625,7 @@ for (const backend of testBackends()) {
         }, TEST_WRITE_ATTRIBUTION));
         await engine.executeRaw(
           `INSERT INTO write_gate_holds(kind, source_id, slug, fingerprint, detector_version, tier, payload)
-           VALUES ('fact', 'default', $1, gbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
+           VALUES ('fact', 'default', $1, tenxbrain_fact_fingerprint($2), 1, 'untrusted', $3::text::jsonb)`,
           ['companies/other-r13-example', MANUAL_UNFENCED, JSON.stringify({ fact: MANUAL_UNFENCED })],
         );
 
@@ -3639,7 +3639,7 @@ for (const backend of testBackends()) {
 
         // Surviving unfenced manual fact about SOURCE_A kept its write_gate_hold intact (not source-wide redacted).
         const manualHolds = await engine.executeRaw<{ id: number }>(
-          `SELECT id FROM write_gate_holds WHERE source_id = 'default' AND fingerprint = gbrain_fact_fingerprint($1)`,
+          `SELECT id FROM write_gate_holds WHERE source_id = 'default' AND fingerprint = tenxbrain_fact_fingerprint($1)`,
           [MANUAL_UNFENCED],
         );
         expect(manualHolds.length).toBe(1);
@@ -3654,7 +3654,7 @@ for (const backend of testBackends()) {
         expect(managedRetRes.count).toBe(1);
 
         const retPurges = await engine.executeRaw<{ request_id: string | null }>(
-          `SELECT request_id::text AS request_id FROM fact_purges WHERE source_id = 'default' AND fact_hash = gbrain_fact_fingerprint($1)`,
+          `SELECT request_id::text AS request_id FROM fact_purges WHERE source_id = 'default' AND fact_hash = tenxbrain_fact_fingerprint($1)`,
           [RETENTION_DERIVED],
         );
         expect(retPurges.length).toBeGreaterThan(0);
@@ -3666,7 +3666,7 @@ for (const backend of testBackends()) {
         const pageIntent = dbLines.find(l => l.kind === 'intent' && l.scope === 'page' && l.slug === SOURCE_A);
         expect(pageIntent && pageIntent.kind === 'intent').toBe(true);
         if (pageIntent && pageIntent.kind === 'intent') {
-          const [softHash] = await engine.executeRaw<{ h: string }>(`SELECT gbrain_fact_fingerprint($1) AS h`, [SOFTDEL_DUP]);
+          const [softHash] = await engine.executeRaw<{ h: string }>(`SELECT tenxbrain_fact_fingerprint($1) AS h`, [SOFTDEL_DUP]);
           const softEntries = pageIntent.facts.filter(f => f.fact_hash === softHash!.h);
           expect(softEntries.length).toBeGreaterThan(0);
           expect(softEntries.every(f => !f.partial)).toBe(true);
@@ -3874,7 +3874,7 @@ describe('#12022 restore replay of page purge scrubs derived target page B (pgli
         await linkFactToPages(b.engine, Number(fDerived!.id), [srcId], b.sourceId);
       });
 
-      const archive = join(fb.home, 'pre-purge.gbrain-backup');
+      const archive = join(fb.home, 'pre-purge.tenxbrain-backup');
       await createPgliteBackup({ root: fb.home, output: archive });
 
       await fb.open(async b => {
@@ -3889,7 +3889,7 @@ describe('#12022 restore replay of page purge scrubs derived target page B (pgli
       const restored = await restorePgliteBackup({ archive, into });
       expect(restored.purge_replay.state).toBe('complete');
 
-      const { brain: restoredBrain, close } = await openFileBeliefBrain(join(into, '.gbrain', 'brain.pglite'), restoreSource, fb.home);
+      const { brain: restoredBrain, close } = await openFileBeliefBrain(join(into, '.tenxbrain', 'brain.pglite'), restoreSource, fb.home);
       try {
         const pageB = await restoredBrain.engine.readPageSnapshot(TARGET_B, { sourceId: restoreSource });
         expect(pageB!.page.compiled_truth).not.toContain(DERIVED_CLAIM);
@@ -3901,7 +3901,7 @@ describe('#12022 restore replay of page purge scrubs derived target page B (pgli
         expect(restoredChunks.length).toBeGreaterThan(0);
         expect(restoredChunks.map(c => c.chunk_text).join('\n')).toContain(DIRECT_CLAIM);
         const unredactedOwnBelief = await restoredBrain.engine.executeRaw<{ id: number }>(
-          `SELECT id FROM belief_events WHERE source_id = $1 AND claim_fp = gbrain_fact_fingerprint($2) AND (purged = FALSE OR value IS NOT NULL)`,
+          `SELECT id FROM belief_events WHERE source_id = $1 AND claim_fp = tenxbrain_fact_fingerprint($2) AND (purged = FALSE OR value IS NOT NULL)`,
           [restoreSource, CROSS_ENTITY_OWN_CLAIM],
         );
         expect(unredactedOwnBelief.length).toBe(0);

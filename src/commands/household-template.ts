@@ -1,9 +1,9 @@
 /**
- * Agent platform plan, H2: `gbrain household template`, the brain side of `gbrain setup <harness> --shape household`.
+ * Agent platform plan, H2: `tenxbrain household template`, the brain side of `tenxbrain setup <harness> --shape household`.
  *
- *   gbrain household template [--household-members role:id,...|none] [--owner <id>] [--source <id>] [--harness <h>] [--yes] [--json]
- *   gbrain household template --status [--receipt <id>] [--source <id>] [--harness <h>] [--json]
- *   gbrain household template --resume <receipt id> [--source <id>] [--harness <h>] --yes [--json]
+ *   tenxbrain household template [--household-members role:id,...|none] [--owner <id>] [--source <id>] [--harness <h>] [--yes] [--json]
+ *   tenxbrain household template --status [--receipt <id>] [--source <id>] [--harness <h>] [--json]
+ *   tenxbrain household template --resume <receipt id> [--source <id>] [--harness <h>] --yes [--json]
  *
  * Preview first; --yes applies, in this order, every step idempotent:
  *   owner         the brain owner (a configured owner is kept; otherwise --owner, added as a member when missing)
@@ -11,14 +11,14 @@
  *   labelled_only helpers and family chats read only the pages labelled for them
  *   groups        household-adults (the owner and the adults), household-helpers, household-chats (template-namespaced)
  *   rules         one folder rule per placement-table folder (placementFolderRules), each naming the owner, written to
- *                 .gbrain/access.yml on a checkout source or the database on a repo-less one; a hand rule on the same
+ *                 .tenxbrain/access.yml on a checkout source or the database on a repo-less one; a hand rule on the same
  *                 folder is never overwritten (BLOCKED, with the command that changes it)
  *   config        access.serves = several, once anyone besides the owner is in the roster
- *   replace       gbrain household replace: every record's readers recomputed from the table
+ *   replace       tenxbrain household replace: every record's readers recomputed from the table
  *   keys          last, once the rest is in place: one key per member besides the owner, granted this source only
  *                 (adults read and write, helpers and chats read), written to a 0600 file under <config>/member-keys/
  *                 and never printed
- * Children get no member and no key: a child is a subject page with household_role: child (gbrain household add --child).
+ * Children get no member and no key: a child is a subject page with household_role: child (tenxbrain household add --child).
  * The run's receipt (setup-template-receipt.ts) keeps issuance apart from delivery: a key issued but never written
  * to its file refuses on resume instead of being issued twice. --status reads the receipt and proves each member's key:
  * the household records it reads directly (get_page) and through household_due, against the set the table expects.
@@ -67,7 +67,7 @@ export function parseHouseholdMembers(spec: string | undefined, owner: string): 
     const [role, id, extra] = part.split(':');
     if (role === 'child') {
       throw usageError(`--household-members names ${part}, and a child gets no member and no key.`,
-        'Leave children out of --household-members; mark a child\'s page instead: gbrain household add <kind> --title <t> --about <slug> --child.');
+        'Leave children out of --household-members; mark a child\'s page instead: tenxbrain household add <kind> --title <t> --about <slug> --child.');
     }
     if (extra !== undefined || !id || !['adult', 'helper', 'chat'].includes(role!)) {
       throw usageError(`--household-members takes role:id pairs (adult, helper or chat), or none; "${part}" is not one.`,
@@ -130,7 +130,7 @@ async function plan(engine: BrainEngine, opts: TemplateOpts & { source: string }
   const gitRoot = gitRootAbove(keyDir);
   if (gitRoot) {
     throw opError('access_serves_key_dir_in_git', `Member keys go to ${keyDir}, which is inside the git work tree at ${gitRoot}; a key there could be committed, so nothing was written.`,
-      'Point GBRAIN_HOME at a directory outside any git checkout (the default is your home directory), then run the command again.');
+      'Point TENX_HOME at a directory outside any git checkout (the default is your home directory), then run the command again.');
   }
   const source = opts.source;
   const view = await ownerView(engine);
@@ -139,31 +139,31 @@ async function plan(engine: BrainEngine, opts: TemplateOpts & { source: string }
   const step = (id: StepId, actions: TemplateAction[]) => steps.push({ id, state: actions.some(a => a.action === 'blocked') ? 'blocked' : 'planned', actions });
   const base = { template: TEMPLATE, applied: false, receipt_id: receipt?.id ?? null, harness: opts.harness ?? receipt?.harness ?? null, source_id: source, key_dir: keyDir } as const;
   if (!ownerId) {
-    const detail = view.inactive ? `the configured owner ${view.inactive.value} is not usable (${view.inactive.reason}); name an enabled member with gbrain access owner set <member>` : 'no owner is set; name one with --owner <member id>';
-    return { ...base, owner: null, roster: [], steps: [{ id: 'owner', state: 'blocked', actions: [{ what: 'owner', action: 'blocked', command: 'gbrain access owner set <member>', detail }] }], keys: [], unbound: [] };
+    const detail = view.inactive ? `the configured owner ${view.inactive.value} is not usable (${view.inactive.reason}); name an enabled member with tenxbrain access owner set <member>` : 'no owner is set; name one with --owner <member id>';
+    return { ...base, owner: null, roster: [], steps: [{ id: 'owner', state: 'blocked', actions: [{ what: 'owner', action: 'blocked', command: 'tenxbrain access owner set <member>', detail }] }], keys: [], unbound: [] };
   }
   const members = roster ?? parseHouseholdMembers(opts.members, ownerId);
   if (members[0]!.id !== ownerId) members.splice(0, 1, { id: ownerId, role: 'owner', kind: 'person', labelled_only: false });
 
   const ownerMember = await getMember(engine, ownerId);
-  step('owner', view.owner ? [{ what: ownerId, action: 'keep', command: `gbrain access owner set ${ownerId}` }]
-    : !ownerMember ? [{ what: ownerId, action: 'add', command: `gbrain access member add ${ownerId} && gbrain access owner set ${ownerId}` }]
-    : ownerMember.status !== 'enabled' ? [{ what: ownerId, action: 'blocked', command: `gbrain access member enable ${ownerId}`, detail: `${ownerId} is ${ownerMember.status}; enable it or name another owner with --owner` }]
-    : ownerMember.labelled_only ? [{ what: ownerId, action: 'blocked', command: `gbrain access member labelled-only ${ownerId} off`, detail: `${ownerId} is labelled-only, and the owner reads the whole household` }]
-    : [{ what: ownerId, action: 'set', command: `gbrain access owner set ${ownerId}` }]);
+  step('owner', view.owner ? [{ what: ownerId, action: 'keep', command: `tenxbrain access owner set ${ownerId}` }]
+    : !ownerMember ? [{ what: ownerId, action: 'add', command: `tenxbrain access member add ${ownerId} && tenxbrain access owner set ${ownerId}` }]
+    : ownerMember.status !== 'enabled' ? [{ what: ownerId, action: 'blocked', command: `tenxbrain access member enable ${ownerId}`, detail: `${ownerId} is ${ownerMember.status}; enable it or name another owner with --owner` }]
+    : ownerMember.labelled_only ? [{ what: ownerId, action: 'blocked', command: `tenxbrain access member labelled-only ${ownerId} off`, detail: `${ownerId} is labelled-only, and the owner reads the whole household` }]
+    : [{ what: ownerId, action: 'set', command: `tenxbrain access owner set ${ownerId}` }]);
 
   const others = members.slice(1);
   const records = new Map(await Promise.all(others.map(async m => [m.id, await getMember(engine, m.id)] as const)));
   step('members', others.map((m): TemplateAction => {
     const rec = records.get(m.id);
-    const command = `gbrain access member add ${m.id}${m.kind === 'audience' ? ' --kind audience' : ''}`;
+    const command = `tenxbrain access member add ${m.id}${m.kind === 'audience' ? ' --kind audience' : ''}`;
     if (!rec) return { what: m.id, action: 'add', command };
-    if (rec.status !== 'enabled') return { what: m.id, action: 'blocked', command: `gbrain access member enable ${m.id}`, detail: rec.status === 'disabled' ? 'member is disabled' : 'member id was removed and can never be reused; name another id in --household-members' };
-    if (rec.kind !== m.kind) return { what: m.id, action: 'blocked', command: `gbrain access member kind ${m.id} ${m.kind}`, detail: `${m.id} is a ${rec.kind} member and the template makes a ${m.role} a${m.kind === 'audience' ? 'n audience' : ' person'}; change it, or name another id in --household-members` };
+    if (rec.status !== 'enabled') return { what: m.id, action: 'blocked', command: `tenxbrain access member enable ${m.id}`, detail: rec.status === 'disabled' ? 'member is disabled' : 'member id was removed and can never be reused; name another id in --household-members' };
+    if (rec.kind !== m.kind) return { what: m.id, action: 'blocked', command: `tenxbrain access member kind ${m.id} ${m.kind}`, detail: `${m.id} is a ${rec.kind} member and the template makes a ${m.role} a${m.kind === 'audience' ? 'n audience' : ' person'}; change it, or name another id in --household-members` };
     return { what: m.id, action: 'keep', command };
   }));
   step('labelled_only', others.filter(m => m.labelled_only || records.get(m.id)?.labelled_only).map(m => ({
-    what: m.id, action: records.get(m.id)?.labelled_only ? 'keep' : 'set', command: `gbrain access member labelled-only ${m.id} on`,
+    what: m.id, action: records.get(m.id)?.labelled_only ? 'keep' : 'set', command: `tenxbrain access member labelled-only ${m.id} on`,
     ...(!m.labelled_only ? { detail: 'already labelled-only; the template leaves it so' } : {}) })));
 
   const groups = new Map((await listGroups(engine)).map(g => [g.id, g.members]));
@@ -172,18 +172,18 @@ async function plan(engine: BrainEngine, opts: TemplateOpts & { source: string }
     const held = groups.get(g);
     const adds = want.filter(id => !held?.includes(id));
     const extra = (held ?? []).filter(id => !want.includes(id));
-    const command = `gbrain access group add ${g}${want.length ? ` --members ${want.join(',')}` : ''}`;
-    if (extra.length) return { what: g, action: 'blocked', command: `gbrain access group rm ${g} --members ${extra.join(',')}`,
+    const command = `tenxbrain access group add ${g}${want.length ? ` --members ${want.join(',')}` : ''}`;
+    if (extra.length) return { what: g, action: 'blocked', command: `tenxbrain access group rm ${g} --members ${extra.join(',')}`,
       detail: `also holds ${extra.join(', ')}, who ${extra.length === 1 ? 'is' : 'are'} not ${g === HOUSEHOLD_GROUPS.adults ? 'an adult' : `a ${g.replace(/^household-/, '').replace(/s$/, '')}`} in this roster and would keep reading its records; the template never removes a group member, so remove them (or add them to --household-members with that role), then run this again` };
     return { what: g, action: !held || adds.length ? 'add' : 'keep', command };
   }));
 
   const current = await currentFolderRules(engine, source);
   step('rules', templateRules(ownerId).map((rule): TemplateAction => {
-    const command = `gbrain access rule add --id ${rule.id} --prefix ${rule.prefix} --readers ${readerArg(rule.readable_by)} ${srcFlag(source)} --yes`;
+    const command = `tenxbrain access rule add --id ${rule.id} --prefix ${rule.prefix} --readers ${readerArg(rule.readable_by)} ${srcFlag(source)} --yes`;
     const same = current.find(c => c.prefix === rule.prefix);
     if (same && sameSet(same.readable_by, rule.readable_by)) return { what: rule.prefix, action: 'keep', command };
-    if (same) return { what: rule.prefix, action: 'blocked', command: `gbrain access rule add --id ${same.id} --prefix ${rule.prefix} --readers ${readerArg(rule.readable_by)} ${srcFlag(source)}`,
+    if (same) return { what: rule.prefix, action: 'blocked', command: `tenxbrain access rule add --id ${same.id} --prefix ${rule.prefix} --readers ${readerArg(rule.readable_by)} ${srcFlag(source)}`,
       detail: `rule "${same.id}" already covers ${rule.prefix}, readable by ${readerArg(same.readable_by)}; the template never overwrites a rule, so change it to the table's readers (preview first) or remove it, then run this again` };
     const clash = current.find(c => c.id === rule.id);
     if (clash) return { what: rule.prefix, action: 'blocked', command, detail: `rule id ${rule.id} is taken by a rule on ${clash.prefix}; give that rule another id, then run this again` };
@@ -191,9 +191,9 @@ async function plan(engine: BrainEngine, opts: TemplateOpts & { source: string }
   }));
 
   const serves = await brainServes(engine);
-  step('config', others.length ? [{ what: SERVES_KEY, action: (await engine.getConfig(SERVES_KEY))?.trim() === 'several' ? 'keep' : 'set', command: `gbrain config set ${SERVES_KEY} several`,
+  step('config', others.length ? [{ what: SERVES_KEY, action: (await engine.getConfig(SERVES_KEY))?.trim() === 'several' ? 'keep' : 'set', command: `tenxbrain config set ${SERVES_KEY} several`,
     ...(serves.serves === 'several' ? {} : { detail: 'household records then name their readers (the owner and the household groups)' }) }] : []);
-  step('replace', [{ what: 'household records', action: 'run', command: `gbrain household replace ${srcFlag(source)}`, detail: 'recomputes every household record\'s readers from the placement table' }]);
+  step('replace', [{ what: 'household records', action: 'run', command: `tenxbrain household replace ${srcFlag(source)}`, detail: 'recomputes every household record\'s readers from the placement table' }]);
 
   const keys: TemplateKey[] = [];
   for (const m of others) {
@@ -208,25 +208,25 @@ async function plan(engine: BrainEngine, opts: TemplateOpts & { source: string }
     if (rec && rec.status !== 'enabled') keys.push(k('blocked', 'the member is not enabled'));
     else if (!token && existsSync(path)) keys.push(k('blocked', `a key file is already at ${path} but no live key is named ${name} (another brain's key, or one revoked by hand); move or delete the file, then run this again`));
     else if (!token) keys.push(k('mint'));
-    else if (token.member_id !== m.id) keys.push(k('blocked', `a token named ${name} exists but is not bound to ${m.id}; revoke it (gbrain auth revoke ${name}) or bind it (gbrain auth rescope --token ${name} --member ${m.id})`));
+    else if (token.member_id !== m.id) keys.push(k('blocked', `a token named ${name} exists but is not bound to ${m.id}; revoke it (tenxbrain auth revoke ${name}) or bind it (tenxbrain auth rescope --token ${name} --member ${m.id})`));
     else if (!existsSync(path)) {
       keys.push(k('blocked', r?.issued && !r.delivered
-        ? `the key ${name} was issued at ${r.issued.at} but never written to ${path}, and a key is shown only once, so setup does not issue a second one on its own: revoke it (gbrain auth revoke ${name}), then run this again`
-        : `the key ${name} exists but its file is gone and a key is shown only once; revoke it (gbrain auth revoke ${name}) and run this again to issue a new one`));
+        ? `the key ${name} was issued at ${r.issued.at} but never written to ${path}, and a key is shown only once, so setup does not issue a second one on its own: revoke it (tenxbrain auth revoke ${name}), then run this again`
+        : `the key ${name} exists but its file is gone and a key is shown only once; revoke it (tenxbrain auth revoke ${name}) and run this again to issue a new one`));
     } else if (hashToken(readFileSync(path, 'utf8').trim()) !== token.token_hash) {
-      keys.push(k('blocked', `the file does not hold the live key ${name}; revoke it (gbrain auth revoke ${name}), delete ${path} and run this again`));
+      keys.push(k('blocked', `the file does not hold the live key ${name}; revoke it (tenxbrain auth revoke ${name}), delete ${path} and run this again`));
     } else if (token.source_grant !== 'scalar' || token.source_id !== source || token.read_shared_revision != null || !token.scopes || !sameSet(token.scopes, scopes)) {
-      keys.push(k('blocked', `the key ${name} grants ${token.scopes?.join('+') ?? 'every scope'} on ${token.source_grant === 'scalar' ? `source ${token.source_id}${token.read_shared_revision != null ? ' and every shared source' : ''}` : `a ${token.source_grant ?? 'legacy'} grant`}, not ${scopes.join('+')} on source ${source} only; revoke it (gbrain auth revoke ${name}), delete ${path} and run this again to issue one`));
+      keys.push(k('blocked', `the key ${name} grants ${token.scopes?.join('+') ?? 'every scope'} on ${token.source_grant === 'scalar' ? `source ${token.source_id}${token.read_shared_revision != null ? ' and every shared source' : ''}` : `a ${token.source_grant ?? 'legacy'} grant`}, not ${scopes.join('+')} on source ${source} only; revoke it (tenxbrain auth revoke ${name}), delete ${path} and run this again to issue one`));
     } else keys.push(k('keep'));
   }
-  step('keys', keys.map(k => ({ what: k.member, action: k.action === 'mint' ? 'mint' : k.action, command: `gbrain auth create ${k.token_name} --member ${k.member} --scopes ${k.scopes.join(',')} --sources ${source}`, ...(k.detail ? { detail: k.detail } : {}) })));
+  step('keys', keys.map(k => ({ what: k.member, action: k.action === 'mint' ? 'mint' : k.action, command: `tenxbrain auth create ${k.token_name} --member ${k.member} --scopes ${k.scopes.join(',')} --sources ${source}`, ...(k.detail ? { detail: k.detail } : {}) })));
   return { ...base, owner: ownerId, roster: members, steps, keys, unbound: await unboundCredentials(engine, ownerId) };
 }
 
 const isBlocked = (r: TemplateResult) => r.steps.some(s => s.state === 'blocked');
 
 function abortAfter(step: string): void {
-  if (process.env.GBRAIN_SETUP_ABORT_AFTER === step) throw new Error(`GBRAIN_SETUP_ABORT_AFTER=${step}: stopped on purpose after ${step}.`);
+  if (process.env.TENX_SETUP_ABORT_AFTER === step) throw new Error(`TENX_SETUP_ABORT_AFTER=${step}: stopped on purpose after ${step}.`);
 }
 
 /** Plans, and with `apply` writes, the household template; a failure is reported in the result and the receipt, never thrown. */
@@ -344,15 +344,15 @@ export async function householdTemplateStatus(engine: BrainEngine, opts: { recei
   const receipt = opts.receipt ? loadReceipt(opts.receipt, TEMPLATE, dir) : latestReceipt(TEMPLATE, { source_id: opts.source, harness: opts.harness ?? null }, dir);
   if (!receipt) {
     throw opError('setup_receipt_not_found', `No household setup receipt for this brain${opts.source ? ` and source ${opts.source}` : ''} is on this machine.`,
-      'Preview the household template with gbrain household template, then apply it with --yes.');
+      'Preview the household template with tenxbrain household template, then apply it with --yes.');
   }
   assertReceiptTarget(receipt, { source_id: opts.source, harness: opts.harness ?? null });
   const roster = receipt.params.roster as RosterEntry[];
   const expected = await expectedReaders(engine, receipt.source_id, roster);
   const { dispatchToolCall } = await import('../mcp/dispatch.ts');
-  const { GBrainOAuthProvider } = await import('../core/oauth-provider.ts');
+  const { TenxBrainOAuthProvider } = await import('../core/oauth-provider.ts');
   const { sqlQueryForEngine } = await import('../core/sql-query.ts');
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const proof: RoleProof[] = [];
   for (const m of roster.slice(1)) {
     const want = [...expected].filter(([, who]) => who.has(m.id)).map(([slug]) => slug).sort();
@@ -405,7 +405,7 @@ export function templateLines(r: TemplateResult): string[] {
   if (r.replaced) lines.push(`  replace: ${r.replaced.checked} record(s) checked, ${r.replaced.replaced} re-placed`);
   for (const u of r.unbound) lines.push(`  unbound ${u.kind} ${u.name}: bound to no member, so it no longer reads the household folders; if it is the owner's, bind it with ${u.command}`);
   lines.push('  Children get no member and no key. Moving a key off this machine is your own step, to a private place you choose; setup never sends one.');
-  if (r.error) lines.push(`Stopped: ${r.error.message}`, `  Every step is idempotent: run gbrain setup ${r.harness ?? '<harness>'} --shape household --resume ${r.receipt_id} --yes to finish.`);
+  if (r.error) lines.push(`Stopped: ${r.error.message}`, `  Every step is idempotent: run tenxbrain setup ${r.harness ?? '<harness>'} --shape household --resume ${r.receipt_id} --yes to finish.`);
   else if (!r.applied) lines.push(isBlocked(r) ? 'Nothing written: fix each BLOCKED line, then run this again.' : 'Nothing written. Add --yes to apply.');
   return lines;
 }
@@ -417,7 +417,7 @@ export function statusLines(s: TemplateStatus): string[] {
     ...r.steps.map(x => `  ${x.id.padEnd(14)} ${x.state}${x.at ? ` ${x.at}` : ''}${x.detail ? `  (${x.detail})` : ''}`),
     ...r.keys.map(k => `  key ${k.member.padEnd(10)} issued ${k.issued?.at ?? 'no'}; delivered ${k.delivered ? `${k.delivered.at} to ${k.path}` : 'NO'}`),
     ...s.proof.map(p => `  proof ${p.member} (${p.role}): ${p.key !== 'delivered' ? `key ${p.key}` : `reads ${p.read} of the ${p.expected} household record(s) the table expects${p.missing.length ? `; missing ${p.missing.join(', ')}` : ''}${p.extra.length ? `; EXTRA ${p.extra.join(', ')}` : ''}${p.due_extra.length ? `; household_due EXTRA ${p.due_extra.join(', ')}` : ''}${p.due_truncated.length ? `; household_due returned only its first 100 ${p.due_truncated.join(', ')} item(s), so the rest were not compared` : ''}${p.due_failed.length ? `; household_due gave no answer for ${p.due_failed.join(', ')}` : ''}`} ${p.ok ? 'ok' : 'NOT ok'}`),
-    ...(r.error ? [`  stopped: ${r.error.message}; finish with gbrain setup ${r.harness ?? '<harness>'} --shape household --resume ${r.id} --yes`] : []),
+    ...(r.error ? [`  stopped: ${r.error.message}; finish with tenxbrain setup ${r.harness ?? '<harness>'} --shape household --resume ${r.id} --yes`] : []),
   ];
 }
 

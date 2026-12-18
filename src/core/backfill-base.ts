@@ -23,7 +23,7 @@ import { isStatementTimeoutError, isRetryableConnError } from './retry-matcher.t
 // halving control flow stays intact (orthogonal to withRetry's per-call retry
 // shape) — the unification is at the sleep primitive only, per codex H-6.
 import { abortableSleep } from './retry.ts';
-import { GBrainError } from './types.ts';
+import { TenxBrainError } from './types.ts';
 import { redactConnectionInfo } from './audit/redact-connection-info.ts';
 import { classifyItemFailure, ItemRun } from './item-failure.ts';
 import { OperationError } from './ops/contract.ts';
@@ -42,13 +42,13 @@ function brief(err: unknown): string {
  * the driver discards the connection when it is released. Nothing from the
  * batch was committed and the checkpoint was not advanced.
  */
-export class BackfillRollbackError extends GBrainError {
+export class BackfillRollbackError extends TenxBrainError {
   readonly code = 'backfill_rollback_failed';
   constructor(name: string, batchError: unknown, rollbackError: unknown) {
     super(
       `Backfill ${name} stopped: ROLLBACK of a failed batch also failed`,
       `batch error: ${brief(batchError)}; rollback error: ${brief(rollbackError)}`,
-      `gbrain backfill ${name} --resume`,
+      `tenxbrain backfill ${name} --resume`,
       'docs/ENGINES.md#backfill-rollback-failed',
     );
     this.name = 'BackfillRollbackError';
@@ -62,13 +62,13 @@ export class BackfillRollbackError extends GBrainError {
  * undecided batch, and the checkpoint stays before it. A resumed run re-selects
  * the batch; rows that did commit no longer match and are not redone.
  */
-export class BackfillCommitIndeterminateError extends GBrainError {
+export class BackfillCommitIndeterminateError extends TenxBrainError {
   readonly code = 'backfill_commit_indeterminate';
   constructor(name: string, commitError: unknown) {
     super(
       `Backfill ${name} stopped: a batch COMMIT was sent but its outcome is unknown`,
       `commit error: ${brief(commitError)}; the checkpoint stays before the batch`,
-      `gbrain backfill ${name} --resume`,
+      `tenxbrain backfill ${name} --resume`,
       'docs/ENGINES.md#backfill-commit-indeterminate',
     );
     this.name = 'BackfillCommitIndeterminateError';
@@ -367,7 +367,7 @@ export async function runBackfill<TRow = Record<string, unknown>>(
 
   try {
     // Rows recorded by earlier runs that still need the backfill are retried one at a time first;
-    // a held row is retried only once it or the gbrain version changed. Records of rows that landed or went away are dropped.
+    // a held row is retried only once it or the tenxbrain version changed. Records of rows that landed or went away are dropped.
     const recorded = opts.dryRun ? [] : Object.keys(ledger.items).map(Number).filter(id => id <= lastId);
     for (let i = 0; i < recorded.length; i += 500) {
       const ids = recorded.slice(i, i + 500);

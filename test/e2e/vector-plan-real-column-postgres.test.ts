@@ -47,9 +47,9 @@ const column = { name: 'embedding', type: 'vector' as const, dimensions: DIM, em
 const query = new Float32Array(DIM).map((_, i) => Math.sin(i * 1.7) * 0.5);
 type PoolMeta = Parameters<NonNullable<SearchOpts['onVectorPoolMeta']>>[0];
 
-const adminUrl = process.env.GBRAIN_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL ?? '';
-const dbName = `gbrain_test_vector_plan_${randomUUID().replaceAll('-', '')}`;
-const role = `gbrain_vector_plan_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+const adminUrl = process.env.TENX_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL ?? '';
+const dbName = `tenxbrain_test_vector_plan_${randomUUID().replaceAll('-', '')}`;
+const role = `tenxbrain_vector_plan_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
 let admin: ReturnType<typeof postgres> | undefined;
 let seedEngine: PostgresEngine;
 let engine: PostgresEngine;
@@ -256,8 +256,8 @@ function axis(d: number): Float32Array {
     const open = (await seedEngine.executeRaw<{ t: string }>(
       `SELECT tablename AS t FROM pg_tables WHERE schemaname = current_schema() AND rowsecurity AND tablename <> 'pages'`)).map(row => row.t);
     for (const table of open) await seedEngine.executeRaw(`CREATE POLICY ${role}_open ON ${table} FOR SELECT TO ${role} USING (true)`);
-    const saved = process.env.GBRAIN_RLS_SCOPE_BINDING;
-    process.env.GBRAIN_RLS_SCOPE_BINDING = '1';
+    const saved = process.env.TENX_RLS_SCOPE_BINDING;
+    process.env.TENX_RLS_SCOPE_BINDING = '1';
     try {
       const plan = await engine.transaction(async tx => {
         await tx.executeRaw(`SET LOCAL ROLE ${role}`);
@@ -271,8 +271,8 @@ function axis(d: number): Float32Array {
       expect(hits).toHaveLength(20);
       expect(hits.every(hit => hit.source_id === 'side')).toBe(true);
     } finally {
-      if (saved === undefined) delete process.env.GBRAIN_RLS_SCOPE_BINDING;
-      else process.env.GBRAIN_RLS_SCOPE_BINDING = saved;
+      if (saved === undefined) delete process.env.TENX_RLS_SCOPE_BINDING;
+      else process.env.TENX_RLS_SCOPE_BINDING = saved;
       await seedEngine.executeRaw('ALTER TABLE pages DISABLE ROW LEVEL SECURITY');
     }
   }, 60_000);
@@ -304,7 +304,7 @@ function axis(d: number): Float32Array {
       await seedEngine.executeRaw(`UPDATE pg_index SET indisvalid = true WHERE indexrelid = 'idx_chunks_embedding'::regclass`);
     }
 
-    const viaEnv = await vectorPlanCheck(engine, { column, env: { GBRAIN_VECTOR_LEGACY_GUARD: '1' } });
+    const viaEnv = await vectorPlanCheck(engine, { column, env: { TENX_VECTOR_LEGACY_GUARD: '1' } });
     expect(viaEnv).toMatchObject({ status: 'warn', details: { outcome: 'legacy_guard', legacy_guard: { enabled: true, via: 'env' } } });
     expect(viaEnv.message).toContain('active after restarting the owning service');
     expect(viaEnv.message).toContain('Legacy guard active; remove after upgrade');

@@ -1,8 +1,8 @@
 {
  "main": {
   "product": {
-   "package": "gbrain",
-   "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+   "package": "tenxbrain",
+   "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
    "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
    "version": "0.60.53.0",
    "package_sha256": "f9ea5abe120986dffa9b8065b823c4c194931c848ea3af170ba72938824be109",
@@ -243,8 +243,8 @@
  },
  "rival-remove": {
   "product": {
-   "package": "gbrain",
-   "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+   "package": "tenxbrain",
+   "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
    "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
    "version": "0.60.53.0",
    "package_sha256": "a6899e032ec282c1b1fa688b30efb309e4ce0cd526b1358c6124d002f3da56c5",
@@ -325,8 +325,8 @@
  },
  "rival-cap": {
   "product": {
-   "package": "gbrain",
-   "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+   "package": "tenxbrain",
+   "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
    "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
    "version": "0.60.53.0",
    "package_sha256": "b28806e00b0f6be28a17a6c2f29432604675b45478bf69b90ad41e678394456f",

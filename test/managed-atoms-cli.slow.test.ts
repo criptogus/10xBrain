@@ -20,7 +20,7 @@ async function run(command: string[], env: Record<string, string>, home: string,
 }
 
 test('disk PGLite CLI atom retry requires a safely stopped owner and persists across owner restart', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atoms-cli-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atoms-cli-'));
   let malformed = true;
   let providerCalls = 0;
   const routes: string[] = [];
@@ -35,11 +35,11 @@ test('disk PGLite CLI atom retry requires a safely stopped owner and persists ac
       stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10 } });
   } });
   const env = keylessBrainEnv({ PATH: process.env.PATH, TZ: 'UTC' }, home, {
-    NODE_ENV: 'test', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0', GBRAIN_SOURCE: 'default', GBRAIN_BRAIN_ID: 'host',
-    GBRAIN_AUDIT_DIR: join(home, 'audit'), ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.port}`,
+    NODE_ENV: 'test', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0', TENX_SOURCE: 'default', TENX_BRAIN_ID: 'host',
+    TENX_AUDIT_DIR: join(home, 'audit'), ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.port}`,
   });
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'db'),
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'db'),
     embedding_disabled: true, embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536,
     provider_base_urls: { anthropic: `http://127.0.0.1:${server.port}` } }));
   type Owner = ReturnType<typeof Bun.spawn>;
@@ -79,7 +79,7 @@ test('disk PGLite CLI atom retry requires a safely stopped owner and persists ac
     const refused = await run(args, env, home, 45_000);
     expect(refused.timedOut).toBe(false);
     expect(refused.exitCode).not.toBe(0);
-    expect(refused.stderr).toMatch(/lock|already open|another gbrain/i);
+    expect(refused.stderr).toMatch(/lock|already open|another tenxbrain/i);
     expect(owner?.exitCode).toBeNull();
     expect(providerCalls).toBe(0);
     await stopOwner();

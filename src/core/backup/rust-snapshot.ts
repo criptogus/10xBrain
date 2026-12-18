@@ -1,5 +1,5 @@
 /**
- * `gbrain backup create` and `backup restore` of a Rust brain (PR 21b). The PGLite bodies stay in snapshot.ts; this file
+ * `tenxbrain backup create` and `backup restore` of a Rust brain (PR 21b). The PGLite bodies stay in snapshot.ts; this file
  * is the Rust half and the two entry points that choose between them (`createBackup`, `restoreBackup`).
  *
  * create: output checks -> `rustBackupPreflight` (layout, 8 GiB cap) -> bootstrap lock -> engine as owner or client of the
@@ -15,7 +15,7 @@ import { chmodSync, constants, copyFileSync, existsSync, lstatSync, mkdirSync, m
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { VERSION } from '../../version.ts';
 import { acquireBootstrapLock } from '../bootstrap/lock.ts';
-import { configDir, type GBrainConfig } from '../config.ts';
+import { configDir, type TenxBrainConfig } from '../config.ts';
 import { LATEST_VERSION } from '../migrate.ts';
 import { AgentInstallError, checkedManagedPaths, checkedRoot, confinedPath, privateWrite, readFileConfigState, readInstallReceipt, syncDirectory, type AgentInstallReceipt } from '../agent-install/state.ts';
 import { openRustEngine, type RustEngine } from '../rust-engine.ts';
@@ -40,9 +40,9 @@ const STORE_ENTRIES = ['store/records.redb', 'store/FORMAT', 'store/SNAPSHOT.jso
 
 interface RustSourceInventory { id: string; incarnation: string; local_path: string | null; managed_relative_path: string | null }
 interface RustBackupMetadata {
-  kind: 'gbrain-rust';
+  kind: 'tenxbrain-rust';
   created_at: string;
-  gbrain_version: string;
+  tenxbrain_version: string;
   schema_version: number;
   original_root: string;
   classification: 'sensitive-full-database-state';
@@ -57,7 +57,7 @@ interface RustBackupMetadata {
 
 export interface RustBackupOptions {
   output: string; root?: string;
-  /** The addon to use instead of the one gbrain's loader finds (tests). */
+  /** The addon to use instead of the one tenxbrain's loader finds (tests). */
   addon?: RustAddon;
   /**
    * Seams for the unfinished-work retake: attempts, the wait between them, and the whole budget (milliseconds); `onWait`
@@ -69,7 +69,7 @@ export interface RustBackupResult { archive: string; manifest: ArchiveManifest; 
 
 /** Adds the versions and the restore id to a refusal's `detail`, so a report of it can be matched to a build and a staging folder. */
 function withRuntime<E extends { detail?: string }>(error: E, addon: RustAddon, restoreId?: string): E {
-  error.detail = `${error.detail ?? ''} gbrain=${VERSION} addon_build=${addon.engineBuild}${restoreId ? ` diagnostic=${restoreId}` : ''}`.trim();
+  error.detail = `${error.detail ?? ''} tenxbrain=${VERSION} addon_build=${addon.engineBuild}${restoreId ? ` diagnostic=${restoreId}` : ''}`.trim();
   return error;
 }
 
@@ -112,26 +112,26 @@ export async function createRustBackup(options: RustBackupOptions): Promise<Rust
   const output = resolve(options.output);
   if (existsSync(output)) throw new AgentInstallError('backup_exists', 'Backup destination already exists; select a new filename.');
   if (!existsSync(dirname(output))) throw new AgentInstallError('output_parent_missing', 'Create a private backup destination directory first.');
-  const state = readFileConfigState(join(root, '.gbrain', 'config.json'));
+  const state = readFileConfigState(join(root, '.tenxbrain', 'config.json'));
   if (state.kind !== 'present' || !isRustConfig(state.config) || state.config.remote_mcp || state.config.database_url) {
     throw new AgentInstallError('rust_required', 'A Rust backup needs an existing file-configured Rust brain.');
   }
   const dbPath = state.config.database_path;
-  if (typeof dbPath !== 'string' || !existsSync(dbPath)) throw new AgentInstallError('unmanaged_database_path', 'This recovery format requires .gbrain/brain.rust within the selected root.');
+  if (typeof dbPath !== 'string' || !existsSync(dbPath)) throw new AgentInstallError('unmanaged_database_path', 'This recovery format requires .tenxbrain/brain.rust within the selected root.');
   const managedFiles = (): string[] => checkedManagedPaths(root, readInstallReceipt(root, 'brain.rust')?.managed_paths ?? []).flatMap(path => walkFiles(root, path));
   const refusal = rustBackupPreflight(root, dbPath, () => managedFiles().reduce((sum, path) => sum + lstatSync(confinedPath(root, path)).size, 0));
   if (refusal) throw refusal;
-  confinedPath(root, '.gbrain/brain.rust');
+  confinedPath(root, '.tenxbrain/brain.rust');
   const addon = options.addon ?? await loadRustAddon();
   const proto = (addon as { Brain?: { prototype?: Record<string, unknown> } }).Brain?.prototype;
   if (typeof proto?.snapshotTo !== 'function' || typeof proto?.restoreCensus !== 'function') {
-    throw new AgentInstallError('backup_addon_too_old', 'This gbrain\'s Rust addon is older than the snapshot step, so it cannot back up a Rust brain. Install the current gbrain and its Rust addon, then run the backup again.');
+    throw new AgentInstallError('backup_addon_too_old', 'This tenxbrain\'s Rust addon is older than the snapshot step, so it cannot back up a Rust brain. Install the current tenxbrain and its Rust addon, then run the backup again.');
   }
   const lock = await acquireBootstrapLock(root);
   let work: string | undefined;
   const engine = openRustEngine({ addon, databasePath: dbPath });
   try {
-    work = mkdtempSync(join(dirname(output), '.gbrain-backup-')); chmodSync(work, 0o700);
+    work = mkdtempSync(join(dirname(output), '.tenxbrain-backup-')); chmodSync(work, 0o700);
     await protectNewBackupPath(work, 'directory');
     const receipt = readInstallReceipt(root, 'brain.rust');
     // As owner the engine holds the brain's lock until publication completes; as a client it asks the owner for the copy.
@@ -164,7 +164,7 @@ export async function createRustBackup(options: RustBackupOptions): Promise<Rust
       if (attempt < attempts) { if (Date.now() + waitMs > deadline) break; await options.retake?.onWait?.(attempt, [...stillPending]); await sleep(waitMs); }
     }
     if (stillPending.length || !manifest || !census) {
-      throw new AgentInstallError('writers_active', `The brain kept unfinished write work (${stillPending.join(', ')}) in every snapshot taken over ${Math.round((options.retake?.budgetMs ?? SNAPSHOT_BUDGET_MS) / 1000)} s, and a restore would refuse such an archive. Pause writers (gbrain serve, jobs and autopilot, agent sessions) and retry.`);
+      throw new AgentInstallError('writers_active', `The brain kept unfinished write work (${stillPending.join(', ')}) in every snapshot taken over ${Math.round((options.retake?.budgetMs ?? SNAPSHOT_BUDGET_MS) / 1000)} s, and a restore would refuse such an archive. Pause writers (tenxbrain serve, jobs and autopilot, agent sessions) and retry.`);
     }
     // The inventory comes from the snapshot that is archived. A source without an incarnation would let the purge check skip every purge of it, so it refuses the backup.
     const sources: RustSourceInventory[] = rows.map(row => {
@@ -182,19 +182,19 @@ export async function createRustBackup(options: RustBackupOptions): Promise<Rust
       ...inventoryBefore.map(entry => ({ path: `files/${entry.path}`, file: confinedPath(root, entry.path), expected: entry })),
     ];
     const inventoryAfter = [...new Set(managedPaths.flatMap(path => walkFiles(root, path)))].sort().map(path => ({ path, ...hashFile(confinedPath(root, path)) }));
-    if (JSON.stringify(inventoryBefore) !== JSON.stringify(inventoryAfter) || JSON.stringify(readFileConfigState(join(root, '.gbrain', 'config.json'))) !== JSON.stringify(state)) {
+    if (JSON.stringify(inventoryBefore) !== JSON.stringify(inventoryAfter) || JSON.stringify(readFileConfigState(join(root, '.tenxbrain', 'config.json'))) !== JSON.stringify(state)) {
       throw new AgentInstallError('writers_active', 'Managed files or configuration changed during backup. Pause writers and retry.');
     }
     const metadata: RustBackupMetadata = {
-      kind: 'gbrain-rust', created_at: new Date().toISOString(), gbrain_version: VERSION, schema_version: manifest.schema_version,
+      kind: 'tenxbrain-rust', created_at: new Date().toISOString(), tenxbrain_version: VERSION, schema_version: manifest.schema_version,
       original_root: root, classification: 'sensitive-full-database-state',
       store: { engine_format_version: manifest.engine_format_version, generation: manifest.generation, brain_id: manifest.brain_id,
         schema_version: manifest.schema_version, snapshot_manifest_sha256: sha256Of(readFileSync(snapshotJson)) },
       sources, managed_paths: managedPaths, installation: receipt, credential_references: credentialReferences,
       omitted: [
-        'Runtime packages and Bun; reinstall with gbrain-setup.',
+        'Runtime packages and Bun; reinstall with tenxbrain-setup.',
         'Known standalone credential/environment filenames and cache/browser/backup directories are excluded from managed trees; their paths are inventoried. Other memory files may contain secrets.',
-        'Unmanaged files, including .gbrain/credential-deliveries, browser sessions, git metadata, caches and prior backups outside managed data paths, are not included.',
+        'Unmanaged files, including .tenxbrain/credential-deliveries, browser sessions, git metadata, caches and prior backups outside managed data paths, are not included.',
         'The owner socket and lock file of the brain directory are never archived.',
         ...excludedPaths, ...externalPaths,
         ...(state.config.storage && (state.config.storage as { backend?: string }).backend !== 'local' ? ['Remote object storage content is not included; reconnect and verify the configured storage backend.'] : []),
@@ -215,13 +215,13 @@ export async function createRustBackup(options: RustBackupOptions): Promise<Rust
 function rustMetadataOf(manifest: ArchiveManifest): RustBackupMetadata {
   const value = manifest as unknown as RustBackupMetadata;
   const bad = (what: string): never => { throw new AgentInstallError('invalid_backup', `Invalid Rust backup metadata: ${what}.`); };
-  if (value.kind !== 'gbrain-rust' || value.classification !== 'sensitive-full-database-state' || typeof value.original_root !== 'string') bad('kind');
+  if (value.kind !== 'tenxbrain-rust' || value.classification !== 'sensitive-full-database-state' || typeof value.original_root !== 'string') bad('kind');
   if (!Number.isInteger(value.schema_version) || value.schema_version < 1 || !Array.isArray(value.sources) || !Array.isArray(value.managed_paths) || !Array.isArray(value.credential_references) || !Array.isArray(value.omitted)) bad('shape');
   const store = value.store;
   if (!store || !Number.isInteger(store.engine_format_version) || !Number.isInteger(store.generation) || typeof store.brain_id !== 'string' || !Number.isInteger(store.schema_version) || !/^[a-f0-9]{64}$/.test(store.snapshot_manifest_sha256)) bad('store identity');
   if (store.schema_version !== value.schema_version) bad('schema version');
   if (relativeBackupPath(value.original_root, value.original_root) !== '') bad('archived root');
-  if (value.schema_version > LATEST_VERSION) throw new AgentInstallError('newer_backup_schema', 'Upgrade GBrain before restoring this newer database schema.');
+  if (value.schema_version > LATEST_VERSION) throw new AgentInstallError('newer_backup_schema', 'Upgrade TenxBrain before restoring this newer database schema.');
   checkedManagedPaths(null, value.managed_paths);
   if ([...value.credential_references, ...value.omitted].some(v => typeof v !== 'string')) bad('reconnect inventory');
   for (const source of value.sources) {
@@ -273,10 +273,10 @@ function purgesToCheck(lines: PurgeMirrorLine[], sources: RustSourceInventory[])
 const record = (intent: PurgeMirrorIntent, outcome: ReplayRecord['outcome']): ReplayRecord => ({ request: intent.request, request_id: intent.request_id, scope: intent.scope, outcome });
 
 /** The restore keeps the installation's receipt (a later backup reads its managed paths) but not its launcher: setup-in-agent.sh reads a PGLite install only, so a Rust root is never sent to it. */
-const launcherNotRestored = (root: string): string => `The agent launcher and runtime are not recreated for a Rust brain, and setup-in-agent.sh does not support one yet, so do not run it on this root. The restored store and memory files are in place: run gbrain with GBRAIN_HOME=${root} to use them, and reattach the agent harness by hand.`;
+const launcherNotRestored = (root: string): string => `The agent launcher and runtime are not recreated for a Rust brain, and setup-in-agent.sh does not support one yet, so do not run it on this root. The restored store and memory files are in place: run tenxbrain with TENX_HOME=${root} to use them, and reattach the agent harness by hand.`;
 
 /** A restore that publishes holds no OAuth client or local writer (an archive that has one is refused, `archived_authority`), so access is set up again on the restored brain. */
-const REISSUE_ACCESS = 'Set up access again on the restored brain: run gbrain auth register-client <name> for each OAuth client and gbrain auth create <name> for each token, and have MCP users sign in again.';
+const REISSUE_ACCESS = 'Set up access again on the restored brain: run tenxbrain auth register-client <name> for each OAuth client and tenxbrain auth create <name> for each token, and have MCP users sign in again.';
 
 export interface RustRestoreResult {
   root: string; quarantined_jobs: number; reconnect_required: string[]; shared_skills: null; purge_replay: PurgeReplayResult;
@@ -335,7 +335,7 @@ export async function restoreRustBackup(options: { archive: string; into: string
       if (expected[key] !== metadata.store[key]) throw new AgentInstallError('invalid_backup', `The archived store ${key.replace(/_/g, ' ')} does not match the backup inventory. Preserve the archive and use a verified backup.`);
     }
     const restored = join(stage, 'restored'); mkdirSync(restored, { mode: 0o700 });
-    const home = join(restored, '.gbrain'); mkdirSync(home, { mode: 0o700 });
+    const home = join(restored, '.tenxbrain'); mkdirSync(home, { mode: 0o700 });
     const dbPath = join(home, 'brain.rust'); mkdirSync(dbPath, { mode: 0o700 });
     for (const name of RUST_STORE_FILES) renameSync(join(payload, 'store', name), join(dbPath, name));
     renameSync(join(payload, 'store', 'SNAPSHOT.json'), join(home, 'restore-snapshot.json'));
@@ -345,7 +345,7 @@ export async function restoreRustBackup(options: { archive: string; into: string
     if (phase1.verdict !== 'ok') throw new AgentInstallError('restore_verify_failed', `The restored store does not equal the archived snapshot (${phase1.verdict}: ${phase1.mismatches.join(', ') || phase1.integrity || 'no detail'}). Preserve the archive and use a verified backup.`);
 
     // Purges, by request id: a committed purge the snapshot lacks would come back (F2).
-    const mirror = readMirrorForRestore(options.purgeMirror ?? join(metadata.original_root, '.gbrain', PURGE_MIRROR_FILE));
+    const mirror = readMirrorForRestore(options.purgeMirror ?? join(metadata.original_root, '.tenxbrain', PURGE_MIRROR_FILE));
     // Phase 2: one writable open for the census and the quarantine; the generation moves once, by the quarantine.
     const store = await openRustStore(addon, dbPath);
     let census: RestoreCensus, quarantine, unverified: PurgeMirrorIntent[] = [];
@@ -376,7 +376,7 @@ export async function restoreRustBackup(options: { archive: string; into: string
     if (phase2.verdict !== 'ok' || quarantine.previous_brain_id !== metadata.store.brain_id || quarantine.brain_id === quarantine.previous_brain_id || phase2.brain_id !== quarantine.brain_id) throw new AgentInstallError('restore_close_incomplete', 'The restored store did not verify after the restore. Staging is preserved; no usable root was published.');
 
     const detachedConfig: string[] = [];
-    const config = { ...rebaseManagedConfig(state.config, metadata.original_root, root, metadata.managed_paths, detachedConfig), engine: 'rust', database_path: join(root, '.gbrain', 'brain.rust') } as unknown as GBrainConfig;
+    const config = { ...rebaseManagedConfig(state.config, metadata.original_root, root, metadata.managed_paths, detachedConfig), engine: 'rust', database_path: join(root, '.tenxbrain', 'brain.rust') } as unknown as TenxBrainConfig;
     delete config.database_url;
     privateWrite(join(home, 'config.json'), JSON.stringify(config, null, 2) + '\n');
     privateWrite(join(home, 'restore-detached.json'), JSON.stringify({ restore_id: restoreId, ...quarantine, generation: { snapshot: phase1.generation, restored: phase2.generation } }, null, 2) + '\n');
@@ -396,14 +396,14 @@ export async function restoreRustBackup(options: { archive: string; into: string
         initialized: true, adopted: old.adopted, managed_paths: metadata.managed_paths,
         created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
         owned_files: Object.fromEntries(Object.entries(old.owned_files ?? {}).filter(([path]) => metadata.managed_paths.some(p => path === p || path.startsWith(p + '/')))),
-        native: { skill_id: `gbrain-${restoreId}`, routine_id: `gbrain-maintenance-${restoreId}`, verification: 'unverified' },
+        native: { skill_id: `tenxbrain-${restoreId}`, routine_id: `tenxbrain-maintenance-${restoreId}`, verification: 'unverified' },
         search_mode_confirmation_required: old.search_mode_confirmation_required,
       };
       privateWrite(join(home, 'agent-install', 'receipt.json'), JSON.stringify(next, null, 2) + '\n');
     }
     syncRestoredTree(restored);
-    // `.gbrain` (the config and the store) moves last, in one rename: an interruption before it leaves no brain at the target.
-    for (const name of readdirSync(restored).sort((a, b) => Number(a === '.gbrain') - Number(b === '.gbrain'))) {
+    // `.tenxbrain` (the config and the store) moves last, in one rename: an interruption before it leaves no brain at the target.
+    for (const name of readdirSync(restored).sort((a, b) => Number(a === '.tenxbrain') - Number(b === '.tenxbrain'))) {
       if (existsSync(join(root, name))) throw new AgentInstallError('restore_collision', 'New content appeared in the reserved restore root.');
       renameSync(join(restored, name), join(root, name));
     }
@@ -413,11 +413,11 @@ export async function restoreRustBackup(options: { archive: string; into: string
     const replays = unverified.map(i => record(i, 'unverified'));
     const purgeReplay: PurgeReplayResult = { state: mirror.state === 'unavailable' ? 'unavailable' : replayState(replays), replays };
     const replayWarning = purgeReplay.state === 'unavailable'
-      ? [`Purges made after the archive (${metadata.created_at}) could not be checked: no purge mirror could be read under ${metadata.original_root}. Restore again into a new root with the original brain's .gbrain/${PURGE_MIRROR_FILE} in place, or name a copy of it with gbrain backup restore --purge-mirror <absolute path>; otherwise purge the content again.`]
+      ? [`Purges made after the archive (${metadata.created_at}) could not be checked: no purge mirror could be read under ${metadata.original_root}. Restore again into a new root with the original brain's .tenxbrain/${PURGE_MIRROR_FILE} in place, or name a copy of it with tenxbrain backup restore --purge-mirror <absolute path>; otherwise purge the content again.`]
       : unverified.length ? [`Purge(s) ${unverified.map(i => i.request).join(', ')} were recorded but never confirmed committed, and the snapshot does not hold them: review them and run those purges again if the content is still present.`] : [];
     const reconnect = [...new Set([...metadata.credential_references.map(key => `Configure credential: ${key}`), ...metadata.omitted, ...detachedConfig, ...quarantine.reconnect,
       `Brain id changed by this restore: ${quarantine.previous_brain_id} (the original) -> ${quarantine.brain_id} (this restored brain). Anything that names the old id (a shared-skills member, a receipt) does not reach this brain.`,
-      ...(metadata.installation ? [launcherNotRestored(root)] : []), REISSUE_ACCESS, ...replayWarning, 'Autopilot is paused; review .gbrain/restore-detached.json before explicitly resuming automation.'])];
+      ...(metadata.installation ? [launcherNotRestored(root)] : []), REISSUE_ACCESS, ...replayWarning, 'Autopilot is paused; review .tenxbrain/restore-detached.json before explicitly resuming automation.'])];
     const result: RustRestoreResult = { root, quarantined_jobs: quarantine.jobs_cancelled, reconnect_required: reconnect, shared_skills: null, purge_replay: purgeReplay,
       brain_id: { archived: quarantine.previous_brain_id, restored: quarantine.brain_id } };
     try {
@@ -443,23 +443,23 @@ export async function restoreRustBackup(options: { archive: string; into: string
   }
 }
 
-/** `gbrain backup create`: a Rust brain takes the Rust path, any other brain the unchanged PGLite one (which also owns the Postgres refusal). */
+/** `tenxbrain backup create`: a Rust brain takes the Rust path, any other brain the unchanged PGLite one (which also owns the Postgres refusal). */
 export async function createBackup(options: { output: string; root?: string } & Partial<Pick<RustBackupOptions, 'addon' | 'retake'>>): Promise<RustBackupResult | Awaited<ReturnType<typeof createPgliteBackup>>> {
   const root = checkedRoot(options.root ?? dirname(configDir()));
-  const state = readFileConfigState(join(root, '.gbrain', 'config.json'));
+  const state = readFileConfigState(join(root, '.tenxbrain', 'config.json'));
   return state.kind === 'present' && isRustConfig(state.config) ? createRustBackup({ ...options, root }) : createPgliteBackup({ output: options.output, root: options.root });
 }
 
-/** `gbrain backup restore`: the archive's own `kind` chooses; an archive that cannot be read goes to the PGLite path, which reports it as before. */
+/** `tenxbrain backup restore`: the archive's own `kind` chooses; an archive that cannot be read goes to the PGLite path, which reports it as before. */
 export async function restoreBackup(options: Parameters<typeof restorePgliteBackup>[0] & { addon?: RustAddon }): Promise<Awaited<ReturnType<typeof restorePgliteBackup>> | RustRestoreResult> {
   let kind: unknown;
   try { kind = readBackupManifest(resolve(options.archive)).kind; }
   // silent-read-ok: an archive that cannot be read goes to the PGLite path, which reports it exactly as before; capability-refusal-ok: a file read has no engine capability to refuse
   catch { kind = undefined; }
-  return kind === 'gbrain-rust' ? restoreRustBackup(options) : restorePgliteBackup(options);
+  return kind === 'tenxbrain-rust' ? restoreRustBackup(options) : restorePgliteBackup(options);
 }
 
-/** What `gbrain backup verify-store` reads: the report of a copied brain directory, which nothing opens. */
+/** What `tenxbrain backup verify-store` reads: the report of a copied brain directory, which nothing opens. */
 export async function verifyRustStoreDir(dir: string, addon?: RustAddon): Promise<StoreVerifyReport> {
   if (!isAbsolute(dir)) throw new AgentInstallError('absolute_path_required', 'verify-store takes the absolute path of the copied brain directory.');
   if (!existsSync(dir) || !lstatSync(dir).isDirectory()) throw new AgentInstallError('verify_target_missing', `${dir} is not a directory.`);

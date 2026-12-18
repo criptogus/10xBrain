@@ -50,7 +50,7 @@ function edgeClaims(count: number): string[] {
 
 for (const engineCase of testBackends().map(beliefEngineCase)) {
   describe(`belief ledger write overhead (${engineCase.name})`, () => {
-    test('the fingerprint cache returns exactly gbrain_fact_fingerprint for edge-case claims (forced probe: a poisoned entry is caught)', async () => {
+    test('the fingerprint cache returns exactly tenxbrain_fact_fingerprint for edge-case claims (forced probe: a poisoned entry is caught)', async () => {
       await beliefBrain(async b => {
         await b.put(SLUG, beliefPage({ prose: 'Edge cases.' }));
         const [{ id: pageId }] = await b.engine.executeRaw<{ id: number }>('SELECT id FROM pages WHERE source_id = $1 AND slug = $2', [b.sourceId, SLUG]);
@@ -59,7 +59,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
           SELECT $1, $2, c, 'fact', 'probe', 'world', 1 FROM unnest($3::text[]) AS c`, [b.sourceId, SLUG, claims]);
         await b.engine.executeRaw(`INSERT INTO takes (page_id, row_num, claim, kind, holder, weight)
           SELECT $1, n::int, c, 'take', 'brain', 0.5 FROM unnest($2::text[]) WITH ORDINALITY AS t(c, n)`, [pageId, claims.slice(0, 60)]);
-        const truth = new Map((await b.engine.executeRaw<{ fact: string; fp: string; th: string }>(`SELECT c AS fact, gbrain_fact_fingerprint(c) AS fp,
+        const truth = new Map((await b.engine.executeRaw<{ fact: string; fp: string; th: string }>(`SELECT c AS fact, tenxbrain_fact_fingerprint(c) AS fp,
             encode(sha256(convert_to(c, 'UTF8')), 'hex') AS th FROM unnest($1::text[]) AS c`, [claims])).map(r => [r.fact, r]));
         for (const claim of claims) expect(truth.get(claim)!.th).toBe(createHash('sha256').update(claim, 'utf8').digest('hex'));
         const mismatches = (state: RawState) => [...state.facts.map(f => [f.fact, f.fp] as const), ...state.takes.map(k => [k.claim, k.claim_fp] as const)]

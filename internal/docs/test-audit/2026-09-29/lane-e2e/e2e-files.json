@@ -1335,7 +1335,7 @@
   "pg": true,
   "pglite": true,
   "keys": [
-   "GBRAIN_REAL_GROK_E",
+   "TENX_REAL_GROK_E",
    "XAI_API_KEY"
   ],
   "spawn": true,
@@ -1349,7 +1349,7 @@
   "pg": true,
   "pglite": true,
   "keys": [
-   "GBRAIN_REAL_HERMES_E"
+   "TENX_REAL_HERMES_E"
   ],
   "spawn": true,
   "cls": "no-pg",
@@ -1363,8 +1363,8 @@
   "pglite": true,
   "keys": [
    "ANTHROPIC_API_KEY",
-   "GBRAIN_REAL_OPENCODE_E",
-   "GBRAIN_REAL_OPENCODE_PAID_E"
+   "TENX_REAL_OPENCODE_E",
+   "TENX_REAL_OPENCODE_PAID_E"
   ],
   "spawn": true,
   "cls": "no-pg",

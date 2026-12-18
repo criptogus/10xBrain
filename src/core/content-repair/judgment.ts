@@ -149,7 +149,7 @@ export function buildJudgmentPrompt(input: JudgmentInput): ChatMessage[] {
   const heldSlug = input.held.slug;
   const namedSlug = input.named?.slug ?? null;
   const system = [
-    'You decide what a gbrain brain should do about one Markdown file whose frontmatter slug: line names a page other than the one its path names. You judge identity only; you never rewrite text.',
+    'You decide what a tenxbrain brain should do about one Markdown file whose frontmatter slug: line names a page other than the one its path names. You judge identity only; you never rewrite text.',
     '',
     'Return exactly one JSON object and nothing else: no prose, no explanation, no code fence.',
     'Allowed answers:',

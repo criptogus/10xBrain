@@ -91,8 +91,8 @@ export type DockerRunner = (args: string[]) => Promise<string>;
  * pooler): the call stops with `pgbouncer_name_in_use` and leaves it alone.
  */
 export async function startPgbouncer(runId: string, upstream: { host: string; port: number; user: string }, run: DockerRunner = docker): Promise<Pgbouncer> {
-  const container = `gbrain-seedbench-pgb-${runId}`;
-  const owner = `gbrain-seedbench-owner=${randomUUID()}`;
+  const container = `tenxbrain-seedbench-pgb-${runId}`;
+  const owner = `tenxbrain-seedbench-owner=${randomUUID()}`;
   const mine = (): Promise<string> => run(['ps', '-aq', '--filter', `label=${owner}`]);
   const stop = async (): Promise<{ removed: boolean }> => {
     try {

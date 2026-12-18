@@ -35,8 +35,8 @@ let tmpHome: string;
 function humanEnv(extra: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
   return {
     NODE_ENV: 'test',
-    GBRAIN_FORCE_WEEK1_DISCOVERY: '1',
-    GBRAIN_HOME: tmpHome,
+    TENX_FORCE_WEEK1_DISCOVERY: '1',
+    TENX_HOME: tmpHome,
     PATH: process.env.PATH,
     HOME: tmpHome,
     ...extra,
@@ -50,15 +50,15 @@ function seedUnusedFeatures(now = BASE_NOW, ids = ['zero-links', 'zero-timeline'
   );
 }
 
-const inTmpHome = <T>(fn: () => T | Promise<T>) => withEnv({ GBRAIN_HOME: tmpHome }, fn);
+const inTmpHome = <T>(fn: () => T | Promise<T>) => withEnv({ TENX_HOME: tmpHome }, fn);
 
 beforeEach(() => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-week1-test-'));
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-week1-test-'));
 });
 
 afterEach(() => {
   try {
-    chmodSync(join(tmpHome, '.gbrain', 'notices', 'week1-discovery'), 0o700);
+    chmodSync(join(tmpHome, '.tenxbrain', 'notices', 'week1-discovery'), 0o700);
   } catch { /* ignore */ }
   rmSync(tmpHome, { recursive: true, force: true });
 });
@@ -100,14 +100,14 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
     })).toBe(true);
     expect(chunks).toHaveLength(1);
     const out = chunks[0]!;
-    expect(out).toContain("You've been using GBrain for a week — 3 unused features that fit your setup:");
-    expect(out).toContain('gbrain extract links');
-    expect(out).toContain('https://github.com/garrytan/gbrain/blob/master/docs/guides/graph-ranking.md');
-    expect(out).toContain('gbrain extract timeline');
-    expect(out).toContain('gbrain sources add <id> --path <path> && gbrain sync --source <id>');
-    expect(out).toContain('gbrain notices week1 dismiss');
-    expect(out).toContain('gbrain notices week1 later');
-    expect(out).toContain('gbrain notices mute week1_discovery');
+    expect(out).toContain("You've been using TenxBrain for a week — 3 unused features that fit your setup:");
+    expect(out).toContain('tenxbrain extract links');
+    expect(out).toContain('https://github.com/garrytan/tenxbrain/blob/master/docs/guides/graph-ranking.md');
+    expect(out).toContain('tenxbrain extract timeline');
+    expect(out).toContain('tenxbrain sources add <id> --path <path> && tenxbrain sync --source <id>');
+    expect(out).toContain('tenxbrain notices week1 dismiss');
+    expect(out).toContain('tenxbrain notices week1 later');
+    expect(out).toContain('tenxbrain notices mute week1_discovery');
 
     expect(maybeEmitWeek1Discovery('query', ['query', 'test'], {
       now: day7 + 60_000,
@@ -143,8 +143,8 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
       cfg: null,
       write: c => chunks.push(c),
     })).toBe(true);
-    expect(chunks[0]).toContain('3 unused GBrain features that fit your setup:');
-    expect(chunks[0]).not.toContain("You've been using GBrain for a week");
+    expect(chunks[0]).toContain('3 unused TenxBrain features that fit your setup:');
+    expect(chunks[0]).not.toContain("You've been using TenxBrain for a week");
   }));
 
   test('feature cache: 14d freshness window, feature-offers decline filter, MCP cache fallback, and cold 1-line fallback (F2/H1)', () => inTmpHome(() => {
@@ -161,14 +161,14 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
       cfg: null,
       write: c => coldChunks.push(c),
     })).toBe(true);
-    expect(coldChunks[0]).toContain("You've been using GBrain for a week — run `gbrain features`");
+    expect(coldChunks[0]).toContain("You've been using TenxBrain for a week — run `tenxbrain features`");
 
     seedUnusedFeatures(BASE_NOW - 10 * DAY_MS, ['zero-links', 'zero-timeline', 'no-sync']);
     expect(readWeek1CachedFeatureIds('host', BASE_NOW)).toEqual(['zero-links', 'zero-timeline', 'no-sync']);
 
-    mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
+    mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(tmpHome, '.gbrain', 'feature-offers.json'),
+      join(tmpHome, '.tenxbrain', 'feature-offers.json'),
       JSON.stringify({ lastVersion: '1.0', lastScan: '', declined: { 'no-sync': { at: '2026-12-10', version: '1.0' } }, accepted: {} }),
     );
     expect(readWeek1CachedFeatureIds('host', BASE_NOW)).toEqual(['zero-links', 'zero-timeline']);
@@ -177,7 +177,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
 
     // MCP cache fallback (onboard-counts-host.json) when no fresh dedicated snapshot exists.
     writeFileSync(
-      join(tmpHome, '.gbrain', 'onboard-counts-host.json'),
+      join(tmpHome, '.tenxbrain', 'onboard-counts-host.json'),
       JSON.stringify({ at: BASE_NOW + 5 * DAY_MS, features: [{ id: 'zero-links' }, { id: 'no-sync' }, { id: 'low-coverage' }] }),
     );
     expect(readWeek1CachedFeatureIds('host', BASE_NOW + 5 * DAY_MS)).toEqual(['zero-links', 'low-coverage']);
@@ -218,7 +218,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
       expect(snooze2.code).toBe('week1_snooze_exhausted');
       expect(snooze2.exitCode).toBe(2);
       expect(snooze2.side_effect).toBe('none');
-      expect(snooze2.fix_command).toBe('gbrain notices week1 dismiss');
+      expect(snooze2.fix_command).toBe('tenxbrain notices week1 dismiss');
     }
 
     expect(maybeEmitWeek1Discovery('query', ['query', 'x'], {
@@ -269,7 +269,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
     saveBackupStatus({
       schema_version: BACKUP_STATUS_SCHEMA_VERSION,
       checked_at: new Date(BASE_NOW).toISOString(),
-      gbrain_version: '0.60.0.0',
+      tenxbrain_version: '0.60.0.0',
       interval_days: 30,
       computed_by: 'cli',
       overall: 'ok',
@@ -315,10 +315,10 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
       ['query', ['query', 'a'], { env: humanEnv({ CI: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
       ['query', ['query', 'a'], { env: humanEnv({ CLAUDECODE: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
       ['query', ['query', 'a'], { env: humanEnv({ CODEX_SANDBOX: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
-      ['query', ['query', 'a'], { env: humanEnv({ GBRAIN_NO_ONBOARD_NUDGE: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
-      ['query', ['query', 'a'], { env: humanEnv({ GBRAIN_NO_BANNER: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
-      ['query', ['query', 'a'], { env: humanEnv({ GBRAIN_SKIP_STARTUP_HOOKS: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
-      ['query', ['query', 'a'], { env: humanEnv({ GBRAIN_FORCE_WEEK1_DISCOVERY: undefined }), stderrIsTTY: true, stdoutIsTTY: true }],
+      ['query', ['query', 'a'], { env: humanEnv({ TENX_NO_ONBOARD_NUDGE: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
+      ['query', ['query', 'a'], { env: humanEnv({ TENX_NO_BANNER: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
+      ['query', ['query', 'a'], { env: humanEnv({ TENX_SKIP_STARTUP_HOOKS: '1' }), stderrIsTTY: true, stdoutIsTTY: true }],
+      ['query', ['query', 'a'], { env: humanEnv({ TENX_FORCE_WEEK1_DISCOVERY: undefined }), stderrIsTTY: true, stdoutIsTTY: true }],
       ['query', ['query', 'a'], { env: humanEnv(), quiet: true, stderrIsTTY: true, stdoutIsTTY: true }],
       ['query', ['query', 'a'], { env: humanEnv(), progressJson: true, stderrIsTTY: true, stdoutIsTTY: true }],
       ['query', ['query', 'a'], { env: humanEnv(), backupNagEmitted: true, stderrIsTTY: true, stdoutIsTTY: true }],
@@ -342,7 +342,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
   test('unwritable notice directory fails silent on emit and reports config_error on dismiss/later (F4)', () => inTmpHome(() => {
     syncWeek1ReceiptMetadata({ installCreatedAt: new Date(BASE_NOW - 10 * DAY_MS).toISOString(), brainId: 'host', cfg: null });
     seedUnusedFeatures(BASE_NOW);
-    const dir = join(tmpHome, '.gbrain', 'notices', 'week1-discovery');
+    const dir = join(tmpHome, '.tenxbrain', 'notices', 'week1-discovery');
     chmodSync(dir, 0o500);
     let wrote = false;
     expect(maybeEmitWeek1Discovery('query', ['query', 'x'], {
@@ -366,16 +366,16 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
     syncWeek1ReceiptMetadata({ installCreatedAt: new Date(BASE_NOW - 10 * DAY_MS).toISOString(), brainId: 'host', cfg: null });
     seedUnusedFeatures(BASE_NOW, ['zero-links', 'no-sync']);
     const chunks: string[] = [];
-    withEnv({ LLMS_REPO_BASE: 'https://example.com/fork/gbrain/blob/custom' }, () => {
+    withEnv({ LLMS_REPO_BASE: 'https://example.com/fork/tenxbrain/blob/custom' }, () => {
       expect(maybeEmitWeek1Discovery('query', ['query', 'hi'], {
         now: BASE_NOW, env: humanEnv(), stderrIsTTY: true, stdoutIsTTY: true, brainId: 'host', cfg: null, write: c => chunks.push(c),
       })).toBe(true);
     });
-    expect(chunks[0]).toContain('https://example.com/fork/gbrain/blob/custom/docs/guides/graph-ranking.md');
-    expect(chunks[0]).toContain('https://example.com/fork/gbrain/blob/custom/docs/guides/live-sync.md');
+    expect(chunks[0]).toContain('https://example.com/fork/tenxbrain/blob/custom/docs/guides/graph-ranking.md');
+    expect(chunks[0]).toContain('https://example.com/fork/tenxbrain/blob/custom/docs/guides/live-sync.md');
   }));
 
-  test('shared brain via config.json brain.audience=shared and GBRAIN_ENFORCED_MEMBER stay silent and write no claim', () => inTmpHome(() => {
+  test('shared brain via config.json brain.audience=shared and TENX_ENFORCED_MEMBER stay silent and write no claim', () => inTmpHome(() => {
     const sharedCfg = { brain: { audience: 'shared' } } as any;
     syncWeek1ReceiptMetadata({ installCreatedAt: new Date(BASE_NOW - 10 * DAY_MS).toISOString(), brainId: 'host', cfg: sharedCfg });
     seedUnusedFeatures(BASE_NOW);
@@ -386,7 +386,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
 
     // Enforced-member shell must never emit or burn owner's .shown-1 claim.
     syncWeek1ReceiptMetadata({ installCreatedAt: new Date(BASE_NOW - 10 * DAY_MS).toISOString(), brainId: 'host', cfg: null });
-    const enforcedEnv = humanEnv({ GBRAIN_ENFORCED_MEMBER: 'member-1' });
+    const enforcedEnv = humanEnv({ TENX_ENFORCED_MEMBER: 'member-1' });
     expect(week1DiscoveryStatus({ now: BASE_NOW, brainId: 'host', cfg: null, env: enforcedEnv }).reason).toBe('enforced_member');
     expect(maybeEmitWeek1Discovery('query', ['query', 'x'], {
       now: BASE_NOW, env: enforcedEnv, stderrIsTTY: true, stdoutIsTTY: true, brainId: 'host', cfg: null,
@@ -402,7 +402,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
     expect(week1DiscoveryStatus({ now: BASE_NOW, brainId: 'host', cfg: personalCfg }).reason).not.toBe('shared_brain');
 
     // Env kill-switches reflected in week1DiscoveryStatus and --as / --jsonl / --porcelain suppressed.
-    expect(week1DiscoveryStatus({ now: BASE_NOW, brainId: 'host', cfg: null, env: humanEnv({ GBRAIN_NO_ONBOARD_NUDGE: '1' }) }).reason).toBe('env_muted');
+    expect(week1DiscoveryStatus({ now: BASE_NOW, brainId: 'host', cfg: null, env: humanEnv({ TENX_NO_ONBOARD_NUDGE: '1' }) }).reason).toBe('env_muted');
     expect(hasMachineOutputFlag(['storage', 'export', '--jsonl'])).toBe(true);
     expect(hasMachineOutputFlag(['dedupe', '--porcelain'])).toBe(true);
     expect(maybeEmitWeek1Discovery('query', ['query', 'x'], {
@@ -410,11 +410,11 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
     })).toBe(false);
 
     // Unconfigured machine (no config.json, no opts.cfg) never seeds first_seen_at.
-    const emptyHome = mkdtempSync(join(tmpdir(), 'gbrain-week1-empty-'));
+    const emptyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-week1-empty-'));
     try {
-      withEnv({ GBRAIN_HOME: emptyHome, HOME: emptyHome, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, () => {
+      withEnv({ TENX_HOME: emptyHome, HOME: emptyHome, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, () => {
         expect(maybeEmitWeek1Discovery('query', ['query', 'x'], {
-          now: BASE_NOW, env: humanEnv({ GBRAIN_HOME: emptyHome, HOME: emptyHome }), stderrIsTTY: true, stdoutIsTTY: true, brainId: 'host',
+          now: BASE_NOW, env: humanEnv({ TENX_HOME: emptyHome, HOME: emptyHome }), stderrIsTTY: true, stdoutIsTTY: true, brainId: 'host',
         })).toBe(false);
         expect(week1DiscoveryStatus({ now: BASE_NOW, brainId: 'host' }).age_source).toBeNull();
       });
@@ -422,7 +422,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
       rmSync(emptyHome, { recursive: true, force: true });
     }
 
-    // Env-overridden GBRAIN_DATABASE_URL never inherits host backup-status maturity or host feature cache.
+    // Env-overridden TENX_DATABASE_URL never inherits host backup-status maturity or host feature cache.
     saveBackupStatus({
       schema_version: BACKUP_STATUS_SCHEMA_VERSION,
       updated_at: new Date(BASE_NOW).toISOString(),
@@ -431,7 +431,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
       checks: [],
     } as any);
     seedUnusedFeatures(BASE_NOW, ['zero-links', 'no-sync']);
-    const envOverride = humanEnv({ GBRAIN_DATABASE_URL: 'postgres://localhost/other-brain' });
+    const envOverride = humanEnv({ TENX_DATABASE_URL: 'postgres://localhost/other-brain' });
     expect(week1DiscoveryStatus({ now: BASE_NOW, brainId: 'host', cfg: null, env: envOverride }).age_source).toBeNull();
     expect(readWeek1CachedFeatureIds('host', BASE_NOW, envOverride)).toBeNull();
   }));
@@ -448,7 +448,7 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
     });
 
     test('mirrors pre-existing onboarding stop and shared audience into week1 metadata', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome, HOME: tmpHome }, async () => {
+      await withEnv({ TENX_HOME: tmpHome, HOME: tmpHome }, async () => {
         const createdAt = new Date(BASE_NOW - 10 * DAY_MS).toISOString();
         await engine.setConfig(INSTALL_RECEIPT_KEY, JSON.stringify({
           version: 1, install_id: 'inst-1', created_at: createdAt, created_by: 'setup', harness: 'claude-code', eligible: true, stages: {},
@@ -463,9 +463,9 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
 
         await engine.executeRaw('DELETE FROM config WHERE key = $1', [FIRST_SESSION_KEY]);
         await engine.setConfig('brain.audience', 'shared');
-        const tmp2 = mkdtempSync(join(tmpdir(), 'gbrain-week1-shared-'));
+        const tmp2 = mkdtempSync(join(tmpdir(), 'tenxbrain-week1-shared-'));
         try {
-          await withEnv({ GBRAIN_HOME: tmp2, HOME: tmp2 }, async () => {
+          await withEnv({ TENX_HOME: tmp2, HOME: tmp2 }, async () => {
             // Remote HTTP onboarding_status on an armed personal brain returns state:'armed' without mutating host week1 metadata.
             await engine.setConfig('brain.audience', 'personal');
             const sArmedRemote = await firstSessionStatus(engine, { now: new Date(BASE_NOW), local: false });
@@ -519,14 +519,14 @@ describe('WEEK1-282641 contextual discovery after a week', () => {
   });
 
   test('CLI subprocess: engine-free notices week1 controls & mute succeed even with unusable DB path, and --json stdout stays clean (F1/F3/F5)', () => inTmpHome(() => {
-    mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: '/nonexistent/locked/pglite-dir' }));
+    mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: '/nonexistent/locked/pglite-dir' }));
     syncWeek1ReceiptMetadata({ installCreatedAt: new Date(BASE_NOW - 10 * DAY_MS).toISOString(), brainId: 'host', cfg: { engine: 'pglite', database_path: '/nonexistent/locked/pglite-dir' } as any });
     seedUnusedFeatures(BASE_NOW);
 
     const runCli = (args: string[]) => spawnSync('bun', ['run', 'src/cli.ts', ...args], {
       cwd: REPO_ROOT,
-      env: { ...process.env, GBRAIN_HOME: tmpHome, HOME: tmpHome, NODE_ENV: 'production' },
+      env: { ...process.env, TENX_HOME: tmpHome, HOME: tmpHome, NODE_ENV: 'production' },
       encoding: 'utf8',
     });
 

@@ -35,7 +35,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const RUN_ID = randomUUID();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-graduation-verify-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-graduation-verify-'));
 let source: PGLiteEngine;
 let liteTarget: PGLiteEngine;
 let fixture: HistoryFixture;
@@ -53,20 +53,20 @@ async function withProtocol(engine: BrainEngine, fn: (tx: BrainEngine) => Promis
 /** Writes on the fenced target: the run's GUC, the persistence protocol and user triggers bypassed. */
 async function targetWrite(target: BrainEngine, sql: string, params: unknown[] = []): Promise<void> {
   await target.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.graduation_run',$1,true), set_config('session_replication_role','replica',true), set_config('gbrain.persistence_protocol','2',true)", [RUN_ID]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.graduation_run',$1,true), set_config('session_replication_role','replica',true), set_config('tenxbrain.persistence_protocol','2',true)", [RUN_ID]);
     await tx.executeRaw(sql, params);
   });
 }
 
 async function installFence(target: BrainEngine): Promise<void> {
-  await target.executeRaw(`CREATE OR REPLACE FUNCTION gbrain_graduation_fence_probe() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
-    IF current_setting('gbrain.graduation_run', true) IS DISTINCT FROM '${RUN_ID}' THEN RAISE EXCEPTION 'graduation_in_progress: fenced'; END IF;
+  await target.executeRaw(`CREATE OR REPLACE FUNCTION tenxbrain_graduation_fence_probe() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+    IF current_setting('tenxbrain.graduation_run', true) IS DISTINCT FROM '${RUN_ID}' THEN RAISE EXCEPTION 'graduation_in_progress: fenced'; END IF;
     RETURN NULL; END $$`);
   for (const entry of await copyOrder(target)) await fenceTable(target, entry.relation);
 }
 async function fenceTable(target: BrainEngine, relation: string): Promise<void> {
   await target.executeRaw(`CREATE TRIGGER ${GRADUATION_FENCE_TRIGGER} BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${quoteIdent(relation)}
-    FOR EACH STATEMENT EXECUTE FUNCTION gbrain_graduation_fence_probe()`);
+    FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_graduation_fence_probe()`);
   await target.executeRaw(`ALTER TABLE ${quoteIdent(relation)} ENABLE ALWAYS TRIGGER ${GRADUATION_FENCE_TRIGGER}`);
 }
 
@@ -85,7 +85,7 @@ async function testCopy(target: BrainEngine): Promise<void> {
     return out;
   });
   await target.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.graduation_run',$1,true), set_config('session_replication_role','replica',true)", [RUN_ID]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.graduation_run',$1,true), set_config('session_replication_role','replica',true)", [RUN_ID]);
     for (const { entry } of [...plans].reverse()) await tx.executeRaw(`DELETE FROM ${quoteIdent(entry.relation)}${entry.rowFilter ? ` WHERE ${entry.rowFilter}` : ''}`);
     for (const { entry, columns } of plans) {
       const insert = `INSERT INTO ${quoteIdent(entry.relation)} (${columns.map(c => quoteIdent(c.name)).join(', ')})
@@ -114,7 +114,7 @@ beforeAll(async () => {
   await liteTarget.connect({});
   await liteTarget.initSchema();
   const databaseUrl = process.env.DATABASE_URL;
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     fixture = await buildHistoryFixture(source, { pages: 12, seed: 5, sources: 2, worktrees: 1, root: join(home, 'checkouts') });
   });
   const [queued] = await source.executeRaw<{ intent: unknown }>('SELECT intent FROM persistence_requests WHERE request_id=$1::uuid', [fixture.queuedRequestId]);

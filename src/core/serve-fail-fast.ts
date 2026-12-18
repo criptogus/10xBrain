@@ -1,5 +1,5 @@
 /**
- * `gbrain serve --fail-fast` / `GBRAIN_SERVE_FAIL_FAST=1` (agent operator
+ * `tenxbrain serve --fail-fast` / `TENX_SERVE_FAIL_FAST=1` (agent operator
  * wave C10): for process supervisors. When serve cannot start (the brain is
  * missing, its lock is held by another serve, the database is unreachable),
  * it exits non-zero with the classified error envelope on stderr instead of
@@ -12,7 +12,7 @@ const truthy = (v: string | undefined) => v !== undefined && v !== '' && v !== '
 
 export function serveFailFastRequested(args: readonly string[], env: NodeJS.ProcessEnv = process.env): boolean {
   const end = args.indexOf('--');
-  return (end >= 0 ? args.slice(0, end) : args).includes('--fail-fast') || truthy(env.GBRAIN_SERVE_FAIL_FAST);
+  return (end >= 0 ? args.slice(0, end) : args).includes('--fail-fast') || truthy(env.TENX_SERVE_FAIL_FAST);
 }
 
 /** Write the classified envelope (JSON, one document) to stderr; returns the exit code (never 0). */

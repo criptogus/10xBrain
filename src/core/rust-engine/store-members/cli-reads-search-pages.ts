@@ -1,6 +1,6 @@
 /**
  * The page reads of hybrid search's ranking stage (BrainEngine slugsEndingIn, generatedPagesIn, livePageIdsAt) and the
- * twin reads of search collapse and get_page (readPageTwinCandidates, readPageTwinMeta), served by gbrain-store
+ * twin reads of search collapse and get_page (readPageTwinCandidates, readPageTwinMeta), served by tenxbrain-store
  * `cli_reads::search_reads_pages`. Order, soft-delete and source rules of each member:
  * rust/docs/store/cli-reads-search-pages.md.
  */

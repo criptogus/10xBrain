@@ -34,7 +34,7 @@ async function purgedFenceRows(engine: BrainEngine, sourceId: string, facts: rea
   }
   for (const batch of withdrawalMatchBatches(facts.map(f => ({ row_num: f.rowNum, claim: f.claim, visibility: f.visibility })))) {
     const rows = await engine.executeRaw<{ row_num: number }>(`WITH incoming AS MATERIALIZED (
-      SELECT i.row_num, i.visibility, gbrain_fact_fingerprint(i.claim) AS fp
+      SELECT i.row_num, i.visibility, tenxbrain_fact_fingerprint(i.claim) AS fp
       FROM jsonb_to_recordset($2::text::jsonb) AS i(row_num integer, claim text, visibility text))
     SELECT DISTINCT incoming.row_num FROM incoming JOIN fact_purges p ON p.source_id=$1
       AND p.visibility=incoming.visibility AND p.fact_hash=incoming.fp
@@ -47,7 +47,7 @@ async function purgedFenceRows(engine: BrainEngine, sourceId: string, facts: rea
 
 /** Drop every fence row naming a purged claim. `subject` is the page slug; without it every subject's tombstone applies. */
 export async function dropPurgedFenceRows(engine: BrainEngine, sourceId: string, body: string, subject?: string): Promise<string> {
-  const hasFacts = body.includes('gbrain:facts:begin'), hasTakes = body.includes(TAKES_FENCE_BEGIN);
+  const hasFacts = body.includes('tenxbrain:facts:begin'), hasTakes = body.includes(TAKES_FENCE_BEGIN);
   if (!hasFacts && !hasTakes) return body;
   const purges = await sourceHasPurges(engine, sourceId);
   if (hasFacts && purges.facts) {
@@ -73,7 +73,7 @@ export async function dropPurgedFenceRows(engine: BrainEngine, sourceId: string,
 
 /** Pure: drop fact fence rows by row number in every complete fence block (used by purge on stored bodies). */
 export function dropFactFenceRowsByNumber(body: string, keep: (row: { rowNum: number; claim: string; visibility: string }) => boolean): string {
-  if (!body.includes('gbrain:facts:begin')) return body;
+  if (!body.includes('tenxbrain:facts:begin')) return body;
   for (const block of withdrawalFenceBlocks(body).reverse()) {
     if (block.parsed.warnings.length) continue;
     const kept = block.parsed.facts.filter(f => keep({ rowNum: f.rowNum, claim: f.claim, visibility: f.visibility }));

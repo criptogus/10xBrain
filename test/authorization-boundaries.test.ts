@@ -51,7 +51,7 @@ describe('operation authorization boundaries', () => {
         await expect(op.handler(caller(), { id: fact.id, request_id: requestId })).rejects.toMatchObject({ code: 'fact_not_found' });
         expect(await engine.executeRaw('SELECT expired_at FROM facts WHERE id=$1', [fact.id])).toEqual([{ expired_at: null }]);
         expect(await engine.executeRaw(`SELECT fact_hash FROM fact_withdrawals
-          WHERE source_id=$1 AND visibility=$2 AND fact_hash=gbrain_fact_fingerprint($3)`,
+          WHERE source_id=$1 AND visibility=$2 AND fact_hash=tenxbrain_fact_fingerprint($3)`,
           [sourceId, visibility, claim])).toEqual([]);
         expect(await engine.executeRaw('SELECT id FROM persistence_requests WHERE request_id=$1::uuid', [requestId])).toEqual([]);
       });

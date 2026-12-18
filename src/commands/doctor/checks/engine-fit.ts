@@ -1,7 +1,7 @@
 /**
  * Engine-fit check cluster — the doctor half of the db-availability loop.
  *
- *   - pglite_scale: makes `gbrain init`'s one-shot 1000-file Supabase
+ *   - pglite_scale: makes `tenxbrain init`'s one-shot 1000-file Supabase
  *     suggestion re-evaluable for the LIFE of the brain (init counts .md
  *     files in a pre-init directory; a live brain is measured in pages).
  *   - db_repair_recurrence: reads the db-repair receipts JSONL. ENGINE-FREE
@@ -13,9 +13,9 @@
  * pglite_scale also warns, at any page count, when the chunk vector (HNSW) index nears or passes what PGLite can
  * build (GST-4084): the ceiling is counted in chunks, and pages hold very different numbers of them.
  *
- * pglite_scale's fix is the read-only graduation plan (`gbrain migrate --to
+ * pglite_scale's fix is the read-only graduation plan (`tenxbrain migrate --to
  * postgres --plan --json`, which proposes a target when none is given) and
- * names the stay-on-PGLite alternative, `gbrain mcp expose`.
+ * names the stay-on-PGLite alternative, `tenxbrain mcp expose`.
  */
 
 import type { BrainEngine } from '../../../core/engine.ts';
@@ -27,7 +27,7 @@ import { hnswBuildNeed, PGLITE_HNSW_GRAPH_BUDGET_BYTES, PGLITE_HNSW_WARN_FRACTIO
 export const PGLITE_SCALE_PAGE_THRESHOLD = 1000;
 
 /** The read-only graduation plan pglite_scale points at. */
-export const PGLITE_SCALE_PLAN_ARGV = ['gbrain', 'migrate', '--to', 'postgres', '--plan', '--json'];
+export const PGLITE_SCALE_PLAN_ARGV = ['tenxbrain', 'migrate', '--to', 'postgres', '--plan', '--json'];
 
 export async function pgliteScaleCheck(engine: BrainEngine): Promise<Check | null> {
   if (engine.kind !== 'pglite') return null;
@@ -43,12 +43,12 @@ export async function pgliteScaleCheck(engine: BrainEngine): Promise<Check | nul
       return {
         name: 'pglite_scale',
         status: 'warn',
-        message: `PGLite brain has ${index.rows} embedded chunks (${stats.page_count} pages): its chunk vector index ${state}. Postgres + pgvector builds it without this limit. Preview the move (read-only): gbrain migrate --to postgres --plan --json.`,
+        message: `PGLite brain has ${index.rows} embedded chunks (${stats.page_count} pages): its chunk vector index ${state}. Postgres + pgvector builds it without this limit. Preview the move (read-only): tenxbrain migrate --to postgres --plan --json.`,
         details: { embedded_chunks: index.rows, dimensions: index.dims, hnsw_build_mb: index.mb, hnsw_budget_mb: budgetMb, over_budget: over },
         fix: {
           argv: PGLITE_SCALE_PLAN_ARGV, consent: [], actor: 'agent', requires_exclusive: false,
-          verify: { argv: ['gbrain', 'doctor', '--only', 'pglite_scale', '--json'] }, docs: 'docs/ENGINES.md#pglite-vector-index-ceiling',
-          why: `PGLite runs Postgres inside WebAssembly with a 2 GiB memory ceiling, and pgvector keeps the whole HNSW graph in memory while it builds. The plan is read-only: it lists what moves, what stays, the blockers and the exact run command. Sharing the brain with \`gbrain mcp expose\` does not lift this limit.`,
+          verify: { argv: ['tenxbrain', 'doctor', '--only', 'pglite_scale', '--json'] }, docs: 'docs/ENGINES.md#pglite-vector-index-ceiling',
+          why: `PGLite runs Postgres inside WebAssembly with a 2 GiB memory ceiling, and pgvector keeps the whole HNSW graph in memory while it builds. The plan is read-only: it lists what moves, what stays, the blockers and the exact run command. Sharing the brain with \`tenxbrain mcp expose\` does not lift this limit.`,
           user_message: over
             ? `Your brain has ${index.rows} embedded chunks, more than PGLite can build a vector index for, so search runs slower without one. Should I preview a move to Postgres? Nothing changes yet.`
             : `Your brain has ${index.rows} embedded chunks, close to the most PGLite can build a vector index for. Should I preview a move to Postgres before it gets there? Nothing changes yet.`,
@@ -62,12 +62,12 @@ export async function pgliteScaleCheck(engine: BrainEngine): Promise<Check | nul
         message:
           `PGLite brain has ${stats.page_count} pages (threshold ${PGLITE_SCALE_PAGE_THRESHOLD}). ` +
           `Postgres gives faster search and concurrent access at this size. ` +
-          `Preview the move (read-only): gbrain migrate --to postgres --plan --json; or stay on PGLite and share it with other machines: gbrain mcp expose.`,
+          `Preview the move (read-only): tenxbrain migrate --to postgres --plan --json; or stay on PGLite and share it with other machines: tenxbrain mcp expose.`,
         fix: {
           argv: PGLITE_SCALE_PLAN_ARGV, consent: [], actor: 'agent', requires_exclusive: false,
-          verify: { argv: ['gbrain', 'doctor', '--only', 'pglite_scale', '--json'] }, docs: 'docs/guides/move-to-postgres.md',
-          why: `At ${stats.page_count} pages Postgres searches faster and serves several machines at once. The plan is read-only: it lists what moves, what stays, the blockers and the exact run command (export the user's Postgres URL as GBRAIN_TARGET_URL and add --url-env GBRAIN_TARGET_URL; without one it proposes a target). Staying on PGLite is fine too: \`gbrain mcp expose\` shares this brain without moving it.`,
-          user_message: `Your brain has ${stats.page_count} pages, the size where Postgres gets faster and lets several machines share it. Should I preview a move to Postgres (nothing changes yet), or keep it on this computer and share it over MCP with gbrain mcp expose?`,
+          verify: { argv: ['tenxbrain', 'doctor', '--only', 'pglite_scale', '--json'] }, docs: 'docs/guides/move-to-postgres.md',
+          why: `At ${stats.page_count} pages Postgres searches faster and serves several machines at once. The plan is read-only: it lists what moves, what stays, the blockers and the exact run command (export the user's Postgres URL as TENX_TARGET_URL and add --url-env TENX_TARGET_URL; without one it proposes a target). Staying on PGLite is fine too: \`tenxbrain mcp expose\` shares this brain without moving it.`,
+          user_message: `Your brain has ${stats.page_count} pages, the size where Postgres gets faster and lets several machines share it. Should I preview a move to Postgres (nothing changes yet), or keep it on this computer and share it over MCP with tenxbrain mcp expose?`,
         },
       };
     }

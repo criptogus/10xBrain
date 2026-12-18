@@ -33,7 +33,7 @@ export interface NormalizeResult<T extends FencePage> {
 
 /** The section mentions a facts or takes marker (cheap pre-check; no fence work without it). */
 export function hasFenceText(text: string | null | undefined): boolean {
-  return !!text && (text.includes('gbrain:facts:') || text.includes('gbrain:takes:'));
+  return !!text && (text.includes('tenxbrain:facts:') || text.includes('tenxbrain:takes:'));
 }
 
 export function normalizeFences<T extends FencePage>(page: T, ctx: FenceCtx): NormalizeResult<T> {
@@ -74,7 +74,7 @@ function failedIssues(page: FencePage): FenceIssue[] {
   try {
     for (const [section, text] of sectionsOf(page)) {
       for (const fence of ['facts', 'takes'] as const) {
-        if (text.includes(`gbrain:${fence}:`)) issues.push({ fence, section, row: null, column: null, line: null, reason: 'normalizer_failed' });
+        if (text.includes(`tenxbrain:${fence}:`)) issues.push({ fence, section, row: null, column: null, line: null, reason: 'normalizer_failed' });
       }
     }
   } catch {

@@ -1,6 +1,6 @@
 # TLA+ specs
 
-TLA+ models of gbrain's concurrency protocols, checked exhaustively at small bounds by TLC, the TLA+ model checker. Each
+TLA+ models of 10xbrain's concurrency protocols, checked exhaustively at small bounds by TLC, the TLA+ model checker. Each
 guard a model relies on is a mutant: removing it from the model must break a named property, and removing it from the
 code must fail a named test. The crash robot (`scripts/persistence/`) samples real schedules; these models cover every
 interleaving of the modelled actions inside their bounds. The approach follows Parcha's agentrun `spec/receipts`
@@ -17,9 +17,9 @@ bun scripts/spec/mutants.ts --spec-only            # model mutants only (no Bun 
 ```
 
 Needs Java 11 or later (CI uses temurin 21), GNU `timeout` (`brew install coreutils` on macOS) and Bun.
-`scripts/spec/tla-jar.sh` downloads tla2tools.jar once into `~/.cache/gbrain/tla` and checks it against the sha256 in
+`scripts/spec/tla-jar.sh` downloads tla2tools.jar once into `~/.cache/10xbrain/tla` and checks it against the sha256 in
 `scripts/spec/tla-tools.env`; set `TLA2TOOLS` to use a jar you already have (it is checked too). The code mutants
-that need Postgres run when `DATABASE_URL` points at a test database (with `GBRAIN_TEST_ALLOW_DATABASE_URL=1`);
+that need Postgres run when `DATABASE_URL` points at a test database (with `TENX_TEST_ALLOW_DATABASE_URL=1`);
 otherwise they print `skip`, and CI passes `--require-postgres`. Logs and counterexample traces land in
 `.context/tlc/` (`TLC_OUT`), and CI uploads them as the `tla-spec-logs-<spec>` artifact (`tla-spec-logs-refresh-barrier`, for example).
 
@@ -45,12 +45,12 @@ copy of the tree there. A failed or interrupted run leaves only partial logs in 
 | `MUTANT_SURVIVED` | No property caught a model mutant, or the named test passed with the guard removed from the code. | A property or a test stopped pinning the guard. Restore it; never delete the mutant to go green. |
 | `MUTANT_WRONG_PROPERTY` | A different property caught it, or a survivor became load-bearing. | Read the trace; update `expect`, and give a new load-bearing guard a code edit and a test. |
 | `MUTANT_INCOMPLETE` | TLC did not finish or did not start; a named test failed without the edit or matched no test; or with the edit the test did not end in a clean assertion failure (a signal, a timeout, a load error, an error between tests). | Read the log the message names. Fix the test or filter first; a run that did not fail on the test's own assertion proves nothing. A named test asserts with plain `expect()`: a custom message makes Bun report the failure as an `Error`, not an `AssertionError`. An interrupted run may be rerun once with the printed command. |
-| `MUTANT_NOTHING_CHECKED` | Every check the selection asked for was skipped (a Postgres test without `DATABASE_URL`). | Point `DATABASE_URL` at a test database (`GBRAIN_TEST_ALLOW_DATABASE_URL=1`). |
+| `MUTANT_NOTHING_CHECKED` | Every check the selection asked for was skipped (a Postgres test without `DATABASE_URL`). | Point `DATABASE_URL` at a test database (`TENX_TEST_ALLOW_DATABASE_URL=1`). |
 
 ## drain-lease: the managed-sync drain lease
 
 One drainer per source at a time (`src/core/persistence/sync-lease.ts` over `src/core/db-lock.ts`). The lease is one
-`gbrain_cycle_locks` row; its `acquisition_token` is the fencing token. Every transaction that admits sync work or
+`10xbrain_cycle_locks` row; its `acquisition_token` is the fencing token. Every transaction that admits sync work or
 swaps the cursor runs `assertDrainLease`, which reads the row by token `FOR KEY SHARE` (`fenceLockRow`, #7442). The pass
 stamp takes the same lock with the token stamped on its request: a folded stamp's proof (`provenStamp`) and the checkpoint request
 (`applyPassCheckpoint`), both run by the write coordinator, possibly in another process.
@@ -136,7 +136,7 @@ Postgres only: PGLite is one connection and serializes everything. Also left out
 `test/minions-lease-beacon-sweeps-7261.test.ts`); a follower's wait and `drain_stalled` (`test/persistence-sync-lease.test.ts`);
 reentrant passes under one lease; older binaries that take no lock; side effects outside the database; how the
 local monotonic clock behaves across a machine suspend; and table
-locks on `gbrain_cycle_locks` (writer activation, admin intents, skill activation), which hold every renewal for the
+locks on `10xbrain_cycle_locks` (writer activation, admin intents, skill activation), which hold every renewal for the
 length of their transaction, so they count against the renewal timeout like a long fenced transaction.
 
 ### Known gaps
@@ -175,7 +175,7 @@ config gets in CI, so `tlc.sh` runs it only when named; it passed on master ecc7
 
 Every config kills the refreshing process once (`MaxCrashes = 1`), at any step, after which `recoverOne` resumes the
 refresh row it left. A refresh that finds HEAD moved at the merge aborts and the tick retries, as `fenceAndMerge` does,
-unless every commit in old_head..HEAD is gbrain's own: then HEAD becomes old_head and the merge goes on (#8828). So `recovery_required` is reached only through recovery; a refused merge aborts too (GST-1674). `RefreshBarrier.cfg` also lets
+unless every commit in old_head..HEAD is 10xbrain's own: then HEAD becomes old_head and the merge goes on (#8828). So `recovery_required` is reached only through recovery; a refused merge aborts too (GST-1674). `RefreshBarrier.cfg` also lets
 someone reset the checkout to old_head after the merge (`MayReset`).
 
 `test/spec-refresh-barrier.test.ts` keeps the default config on #8682 alone, every safety config on every invariant,
@@ -216,7 +216,7 @@ every config killing the refresh at least once, and the workflow's path filter c
 | `ExpRefBegin`, `ExpRefCommit` | `expireDeferredWrites`: the protocol, the refresh row re-read `released_at IS NULL FOR NO KEY UPDATE`, `completeWrite` |
 | `ExpImpBegin`, `ExpImpRecheck`, `ExpImpCommit` | #8705's import expiry in `expireDeferredWrites` |
 | `SyncBegin` … `SyncStamp` | a managed sync pass, whose rows go through the claim like writes: no write passes the queued row importing its page or a running sync row, and a sync row waits behind earlier writes and is never claimed while a write runs; the page row, then its checkpoint row's `UPDATE sources SET last_commit` (sync-prepare.ts) |
-| `RefMerge` | the HEAD check under the commit lock in `fenceAndMerge`: HEAD at old_head goes on; #8828 `replanOnOwnCommits` takes a HEAD moved only by gbrain's ledgered commits as old_head (`OwnSince`, the code's `ownCommits`); any other move aborts |
+| `RefMerge` | the HEAD check under the commit lock in `fenceAndMerge`: HEAD at old_head goes on; #8828 `replanOnOwnCommits` takes a HEAD moved only by 10xbrain's ledgered commits as old_head (`OwnSince`, the code's `ownCommits`); any other move aborts |
 | `OwedSyncBegin` | GST-1853 `syncAfterUnfinishedRefresh` (worktree-refresh.ts): while the worktree's newest refresh is aborted and a member's `last_commit` is not HEAD, a refresh run ends by running that member's managed `--no-pull` sync |
 | `Foreign`, `LocalEdit`, `Age`, `Revoke`, `Restore` | the environment: another agent's plain-git commit, an uncommitted edit, the wait limit passing, a revoked token, `quarantineSharedSkillRestore` (PGLite-only, one transaction, no worker) |
 
@@ -243,11 +243,11 @@ every config killing the refresh at least once, and the workflow's path filter c
 | `hold-beside-held-off` | guard | `CommitsInAdmissionOrder` (Import) | compareFileTarget's held-first read; the later write that must not pass a held one (import-write-barrier.test.ts) |
 | `import-expiry-locks-source-first` | guard | `NoDeadlock` (Import) | the import expiry's lock order; a Postgres expiry overlapping a fence (import-write-barrier.test.ts) |
 | `import-expiry-skips-source-lock` | guard | `ExpiryOnlyWhileWaiting` (Import) | the import expiry's `FOR SHARE OF s`; a Postgres import landing while the expiry waits (import-write-barrier.test.ts) |
-| `resume-marks-unmerged-recovery` | guard | `RecoveryOnlyByPolicy` | `movedBeforeMerge` (the finding below): the code edit aborts only a HEAD moved by gbrain's own commits; the refresh killed at fenced after a foreign commit, aborted by the owner scan |
+| `resume-marks-unmerged-recovery` | guard | `RecoveryOnlyByPolicy` | `movedBeforeMerge` (the finding below): the code edit aborts only a HEAD moved by 10xbrain's own commits; the refresh killed at fenced after a foreign commit, aborted by the owner scan |
 | `resume-marks-refused-merge-recovery` | guard | `RecoveryOnlyByPolicy` | `refusedBeforeAbort` (GST-1674): a refresh killed after git refused its fast-forward, before the abort, is marked `recovery_required`; the refresh SIGKILLed right after the refused merge (persistence-worktree-refresh-restart.test.ts), aborted by the owner scan |
 | `resume-needs-exact-target` | guard | `RecoveryOnlyByPolicy` | `recoverOne`'s bookkeeping branch: with HEAD only exactly at the target, a commit between the merge and bookkeeping strands the row; the refresh killed after its merge |
 | `abort-skips-owed-sync` | guard | `DeferredLeaves` (AbortLiveness) | `syncAfterUnfinishedRefresh`: no refresh run syncs the members an aborted refresh left behind HEAD; the three GST-1853 tests (aborted then diverged, killed at fenced then `--resume`, owner-scan abort then a diverged tick) |
-| `replan-over-foreign-commit` | guard | `ReplanOnlyOwnCommits` | `replanOnOwnCommits`'s ledger check (`ownCommits`): the refresh takes a HEAD with another agent's commit in it as its start; the #8828 test with one foreign commit among gbrain's own published commits |
+| `replan-over-foreign-commit` | guard | `ReplanOnlyOwnCommits` | `replanOnOwnCommits`'s ledger check (`ownCommits`): the refresh takes a HEAD with another agent's commit in it as its start; the #8828 test with one foreign commit among 10xbrain's own published commits |
 
 #8708's local-edit adoption has no guard mutant of its own: `RefreshBarrierAdopt.cfg` checks it against every safety property.
 
@@ -308,6 +308,6 @@ refresh aborted runs the members' managed `--no-pull` sync on its way out (`Owed
 ### Not modelled
 
 The removed deferred-write cap (`persistence.refresh_barrier_max_deferred`, no longer read since GST-1582), consumers without the capability, repo-less
-sources, `gbrain upgrade --check-downgrade`, edit_page and forget replays, and source lifecycle changes, each covered
+sources, `10xbrain upgrade --check-downgrade`, edit_page and forget replays, and source lifecycle changes, each covered
 by test/refresh-write-barrier.test.ts; more than one worktree, page or refresh at a time; older binaries' claims
 (the v292 guard trigger, pinned by its test); effects other than page writes; side effects outside the database.

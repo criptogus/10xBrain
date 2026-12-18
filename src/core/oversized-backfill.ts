@@ -1,6 +1,6 @@
 /**
- * The Wave A oversized-page backfill (`gbrain reindex --oversized`, and a
- * time-boxed pass in `gbrain post-upgrade`).
+ * The Wave A oversized-page backfill (`tenxbrain reindex --oversized`, and a
+ * time-boxed pass in `tenxbrain post-upgrade`).
  *
  * Before the 24 MiB page ceiling, the import gate stored any page over
  * `content_sanity.bytes_block` (500 KB) with a gate-written
@@ -9,18 +9,18 @@
  * help: import returns early on an unchanged content hash, so the page would
  * stay chunkless. This backfill rewrites each such page through the normal
  * write path (the canonical owner on a managed brain, exactly like
- * `gbrain quarantine clear`) with the marker and its `content_flag: oversized`
+ * `tenxbrain quarantine clear`) with the marker and its `content_flag: oversized`
  * removed and a forced re-chunk. That is CPU-only and runs with embeddings
  * disabled: chunks land with NULL vectors and become keyword-searchable at
  * once; the embedding sweep fills vectors later.
  *
  * Limits are preserved: a page still above the effective `bytes_block`
- * (env `GBRAIN_PAGE_BLOCK_BYTES`, file or DB `content_sanity.bytes_block`)
+ * (env `TENX_PAGE_BLOCK_BYTES`, file or DB `content_sanity.bytes_block`)
  * keeps its marker and gets no vectors, and only the gate-written marker shape
  * (`reason: oversized`) is touched. A chunkless one is still re-chunked with
  * the marker kept (#6722), so every page up to the ceiling is keyword-searchable. A large page (over `pages.inline_max_bytes`) is held in
  * `page_embedding_budget` before its rewrite, so no paid embedding starts
- * until the user approves the previewed cost (`gbrain embed --held --source S --max-usd N`).
+ * until the user approves the previewed cost (`tenxbrain embed --held --source S --max-usd N`).
  *
  * Idempotent and resumable: the work list is recomputed from the markers on
  * every run, so a page done is never redone and an interrupted run continues.
@@ -157,8 +157,8 @@ export async function runOversizedBackfill(engine: BrainEngine, opts: {
   const receipt: OversizedBackfillReceipt = {
     dry_run: opts.dryRun === true, block_bytes: block, candidates: before.candidates, reindexed: 0, held_for_approval: 0, failed: [],
     remaining: before.candidates, over_block: before.over, rechunked_over_block: 0, chunks_pending_embedding: 0, estimated_usd: null, embedding_enabled: embeddingEnabled,
-    commands: { finish: ['gbrain', 'reindex', '--oversized', ...scope], approve: null,
-      preview: ['gbrain', 'embed', '--held', ...scope, '--dry-run'] }, approvals: [],
+    commands: { finish: ['tenxbrain', 'reindex', '--oversized', ...scope], approve: null,
+      preview: ['tenxbrain', 'embed', '--held', ...scope, '--dry-run'] }, approvals: [],
   };
   const managed = !receipt.dry_run && await managedPersistenceEnabled(engine);
   const touched: number[] = [];
@@ -209,7 +209,7 @@ export async function runOversizedBackfill(engine: BrainEngine, opts: {
   return receipt;
 }
 
-/** Human lines for a receipt (stdout of `gbrain reindex --oversized` and post-upgrade). */
+/** Human lines for a receipt (stdout of `tenxbrain reindex --oversized` and post-upgrade). */
 export function formatOversizedBackfillReceipt(r: OversizedBackfillReceipt): string[] {
   const lines = [`[reindex --oversized] ${r.dry_run ? 'Would re-index' : 'Re-indexed'} ${r.dry_run ? r.candidates : r.reindexed} size-skipped page(s)`
     + `${r.dry_run ? '' : `; ${r.chunks_pending_embedding} chunk(s) are keyword-searchable now and wait for embedding`}.`];
@@ -228,7 +228,7 @@ export function formatOversizedBackfillReceipt(r: OversizedBackfillReceipt): str
 }
 
 /**
- * `gbrain post-upgrade`: a two-minute backfill pass, then the receipt. When
+ * `tenxbrain post-upgrade`: a two-minute backfill pass, then the receipt. When
  * large pages wait for paid embedding, an [AGENT] block asks the user with the
  * previewed cost before anything is spent. Best-effort: never blocks upgrade.
  */
@@ -242,22 +242,22 @@ export async function printOversizedBackfillUpgradeNotice(engine: BrainEngine): 
       const [{ directiveBlock }, { isHumanStdout }] = await Promise.all([import('./agent-markers.ts'), import('./interaction.ts')]);
       lines.push(...directiveBlock({
         ask: `Embed the ${receipt.held_for_approval} large page(s) that are searchable by keyword now?`,
-        why: 'Pages an older gbrain skipped for size are re-indexed and keyword-searchable. Embedding them adds semantic search and calls the paid embedding provider.',
+        why: 'Pages an older tenxbrain skipped for size are re-indexed and keyword-searchable. Embedding them adds semantic search and calls the paid embedding provider.',
         risk: `About $${(receipt.estimated_usd ?? 0).toFixed(2)} in total; each page is capped by embed.max_usd_per_page and the run by --max-usd (the lowest cap wins).`,
         consent: 'paid, egress',
         actor: 'user',
         next: 'ask_user',
         if_yes: `Preview: ${receipt.commands.preview.join(' ')}. Then, one source at a time, run ${receipt.approvals.join('; ') || 'the approve command the preview prints'}.`,
         if_no: 'Nothing to do: the pages stay keyword-searchable and doctor lists them under partial_embedding.',
-        verify: 'gbrain doctor --only partial_embedding --json',
+        verify: 'tenxbrain doctor --only partial_embedding --json',
       }, {
-        showUser: `${receipt.held_for_approval} large page(s) that older gbrain skipped are searchable by keyword now. `
+        showUser: `${receipt.held_for_approval} large page(s) that older tenxbrain skipped are searchable by keyword now. `
           + `Embedding them for semantic search costs about $${(receipt.estimated_usd ?? 0).toFixed(2)}. Embed them?`,
         human: isHumanStdout(),
       }).trimEnd().split('\n'));
     }
     for (const line of lines) console.log(line);
   } catch (error) {
-    console.error(`[gbrain] The oversized-page backfill did not finish (${error instanceof Error ? error.message.split('\n')[0] : String(error)}); run gbrain reindex --oversized.`);
+    console.error(`[tenxbrain] The oversized-page backfill did not finish (${error instanceof Error ? error.message.split('\n')[0] : String(error)}); run tenxbrain reindex --oversized.`);
   }
 }

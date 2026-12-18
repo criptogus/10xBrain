@@ -1,7 +1,7 @@
 /**
  * #6132 idea: filtered vector search runs pgvector's iterative scan in
  * relaxed_order by default (strict_order drops a closer candidate found
- * late); `search.hnsw_iterative_scan` / GBRAIN_HNSW_ITERATIVE_SCAN restore
+ * late); `search.hnsw_iterative_scan` / TENX_HNSW_ITERATIVE_SCAN restore
  * strict_order or off without a release. ef_search sizing is unchanged.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -48,7 +48,7 @@ describe('hnsw.iterative_scan mode', () => {
 
   test('env wins over config; config over the default; an invalid value falls back to the default', () => {
     expect(readHnswIterativeScan({ search: { hnsw_iterative_scan: 'strict_order' } }, {})).toEqual({ mode: 'strict_order', via: 'config' });
-    expect(readHnswIterativeScan({ search: { hnsw_iterative_scan: 'strict_order' } }, { GBRAIN_HNSW_ITERATIVE_SCAN: 'off' })).toEqual({ mode: 'off', via: 'env' });
+    expect(readHnswIterativeScan({ search: { hnsw_iterative_scan: 'strict_order' } }, { TENX_HNSW_ITERATIVE_SCAN: 'off' })).toEqual({ mode: 'off', via: 'env' });
     expect(readHnswIterativeScan({ search: { hnsw_iterative_scan: 'sideways' } }, {})).toEqual({ mode: 'relaxed_order', via: null });
     expect(readHnswIterativeScan(null, {})).toEqual({ mode: 'relaxed_order', via: null });
   });

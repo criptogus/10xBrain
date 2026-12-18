@@ -39,11 +39,11 @@ Also [[people/secret-example]], [[people/ghost-example]] and [[${sourceId}-other
 `;
 
 export async function exerciseRemoteLinks(engine: BrainEngine, scenario: RemoteLinksCase, opts: { managed?: boolean } = {}): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-remote-links-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-remote-links-'));
   const sourceId = `links-${scenario.replaceAll('_', '-')}${opts.managed ? '-managed' : ''}`;
   const clientId = `client-${sourceId}`;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1),($2,$2)', [sourceId, `${sourceId}-other`]);
       const page = (slug: string, frontmatter: Record<string, unknown> = {}, source = sourceId) => engine.putPage(slug,
@@ -126,9 +126,9 @@ export async function exerciseRemoteLinks(engine: BrainEngine, scenario: RemoteL
       if (scenario === 'other_producers') {
         await write(MENTIONS(sourceId));
         await runLinks();
-        await engine.addLink('notes/example', 'people/alice-example', 'hand-made', 'works_at', 'manual', undefined, undefined, // gbrain-allow-direct-insert: fixture edge owned by another producer
+        await engine.addLink('notes/example', 'people/alice-example', 'hand-made', 'works_at', 'manual', undefined, undefined, // tenxbrain-allow-direct-insert: fixture edge owned by another producer
           { fromSourceId: sourceId, toSourceId: sourceId, originSourceId: sourceId });
-        await engine.addLinksBatch([{ from_slug: 'notes/example', to_slug: 'companies/acme-example', from_source_id: sourceId, to_source_id: sourceId, // gbrain-allow-direct-insert: fixture edge owned by the markdown producer
+        await engine.addLinksBatch([{ from_slug: 'notes/example', to_slug: 'companies/acme-example', from_source_id: sourceId, to_source_id: sourceId, // tenxbrain-allow-direct-insert: fixture edge owned by the markdown producer
           link_type: 'mentions', link_source: 'markdown', context: 'local' }]);
         const second = await write('---\ntype: note\ntitle: Remote example\n---\n\nOnly [[companies/acme-example]] now.\n');
         await runLinks();

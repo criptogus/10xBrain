@@ -12,15 +12,15 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pglite-yield-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-yield-'));
 let engine: PGLiteEngine;
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 
-test('a PGLite managed pass gives the event loop a turn between pages it holds without a write, so timers and signal handlers are not held until the pass ends', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a PGLite managed pass gives the event loop a turn between pages it holds without a write, so timers and signal handlers are not held until the pass ends', async () => withEnv({ TENX_HOME: home }, async () => {
   const id = `yield-${randomUUID().replace(/-/g, '').slice(0, 20)}`, root = join(home, id), pages = 12;
   const git = (...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', ...args], { stdio: 'ignore' });
   const write = (suffix: string) => { for (let i = 0; i < pages; i++) writeFileSync(join(root, 'notes', `n${i}.md`), `---\ntitle: Note ${i}\n---\nAn observation number ${i}${suffix}.\n`); };

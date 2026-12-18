@@ -1,5 +1,5 @@
 /**
- * Doctor check priority (GST-4426): every check `gbrain doctor` can emit is either `p0` or `hygiene`.
+ * Doctor check priority (GST-4426): every check `tenxbrain doctor` can emit is either `p0` or `hygiene`.
  *
  * The rule that keeps p0 tight: a check is p0 when a non-ok result means one of
  *   - security: a secret or credential is exposed, or an access or database guard is missing;
@@ -18,7 +18,7 @@
  * time an unclassified name counts as p0 (checkPriority in src/commands/doctor/priority.ts warns once), so it
  * is never hidden from paging.
  *
- * `gbrain doctor --priority p0|hygiene|all` (default all) selects by priority (src/commands/doctor/priority.ts).
+ * `tenxbrain doctor --priority p0|hygiene|all` (default all) selects by priority (src/commands/doctor/priority.ts).
  */
 
 export type CheckPriority = 'p0' | 'hygiene';
@@ -66,7 +66,7 @@ export const HYGIENE_CHECK_NAMES: ReadonlySet<string> = new Set([
   'content_sanity_audit_recent', 'contextual_retrieval_coverage', 'contradictions',
   'conversation_detection_ambiguous', 'conversation_facts_backlog', 'conversation_format_coverage',
   'conversation_label_facts', 'conversation_outcomes_stale', 'conversation_parser_probe_health',
-  'compiled_context_withdrawal_hygiene', 'coordination_lock_location', 'core_memory', 'credential_projection_pending', 'cron_gbrain_home',
+  'compiled_context_withdrawal_hygiene', 'coordination_lock_location', 'core_memory', 'credential_projection_pending', 'cron_tenxbrain_home',
   'cross_modal_modality_backfill', 'cycle_freshness', 'cycle_phase_scope', 'dangling_aliases', 'database_encoding',
   'db_only_collector_collision', 'db_repair_recurrence', 'decide_health', 'dedupe_auto_links',
   'default_source_local_path', 'derivation_unpriced_model', 'derived_origin_parked', 'dirty_age',

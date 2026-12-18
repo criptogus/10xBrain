@@ -2,10 +2,10 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the `op_checkpoints` and `ingest_log` statements that `gbrain doctor` checks ran through `executeRaw`. PGLite and
+These are the `op_checkpoints` and `ingest_log` statements that `10xbrain doctor` checks ran through `executeRaw`. PGLite and
 Postgres run the same SQL as before (`src/core/engine-sql/doctor-checkpoints.ts`; the three statements that splice a shared
 predicate are pinned by `test/doctor-checkpoints-sql.test.ts`). The TypeScript side is
-`src/core/rust-engine/store-members/doctor-checkpoints.ts`; the store side is `crates/gbrain-store/src/cli_reads/doctor_checkpoints.rs`.
+`src/core/rust-engine/store-members/doctor-checkpoints.ts`; the store side is `crates/10xbrain-store/src/cli_reads/doctor_checkpoints.rs`.
 
 ## Members the store serves
 
@@ -44,11 +44,11 @@ member returns null. They are listed here so a later writer knows which reads it
 `listUnfinishedManagedSyncCursors`, `listManagedSyncPassStops`, `listManagedSyncBacklogHeaders`, `readManagedSyncPassRow`,
 `listLiveManagedSyncPassRows`, `listCheckpointBlockedSources`, `listOpenIdentityDowngrades`, `listHeldManagedAtomRows`, `listCredentialResealHoldRows`.
 
-`crates/gbrain-store/tests/cli_reads_doctor_checkpoints.rs` covers the three served stores. `test/engine-parity/doctor-checkpoints.test.ts`
+`crates/10xbrain-store/tests/cli_reads_doctor_checkpoints.rs` covers the three served stores. `test/engine-parity/doctor-checkpoints.test.ts`
 runs every member on PGLite, Postgres and Rust and compares them.
 
 `readSoakCounterRows` is served from the store now: it reads the day rows the typed `addSoakCounterEvent` writes after a
-`gbrain repair --apply`, `sync unblock --apply`, `sources retry-held`, a recovery-flag sync and the needs-human sweep
+`10xbrain repair --apply`, `sync unblock --apply`, `sources retry-held`, a recovery-flag sync and the needs-human sweep
 (`readOpCheckpointRecords`, `completed_keys->0` of each found day; `test/engine-parity/soak-counter-writes.test.ts`).
 
 `listFenceCandidateRecords` is served from the store now: the fence census writes its candidate rows (see [cli-reads-doctor-fence.md](cli-reads-doctor-fence.md)).

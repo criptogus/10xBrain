@@ -1,9 +1,9 @@
 /**
- * Dedicated live-tail SSE + long-poll endpoint for GBrain Agent Relay v2:
+ * Dedicated live-tail SSE + long-poll endpoint for TenxBrain Agent Relay v2:
  *   GET /relay/v2/sessions/:session_id/events
  *
  * Implements Section 4.3:
- *   - Mandatory Bearer gbrain_rs_ or Ed25519 auth (empty-body GET signs SHA-256 of "")
+ *   - Mandatory Bearer tenxbrain_rs_ or Ed25519 auth (empty-body GET signs SHA-256 of "")
  *   - Enforces bound_session_id & principal ownership (indistinguishable 404)
  *   - Last-Event-ID takes precedence over ?after_seq=; every frame carries id: <seq>
  *   - Calls server.timeout(req, 0); enforces maxSsePerGrant (8) & maxSseGlobal (256)

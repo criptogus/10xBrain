@@ -59,8 +59,8 @@ describe('contextual synopsis model resolution', () => {
 
   test('prefers the canonical synopsis RPM setting over the Haiku alias', () => {
     expect(resolveContextualSynopsisLeaseSettings('openai:gpt-5.2', {
-      GBRAIN_CONTEXTUAL_SYNOPSIS_RPM: '17',
-      GBRAIN_CONTEXTUAL_HAIKU_RPM: '9',
+      TENX_CONTEXTUAL_SYNOPSIS_RPM: '17',
+      TENX_CONTEXTUAL_HAIKU_RPM: '9',
     })).toEqual({
       key: 'contextual-synopsis:openai:gpt-5.2',
       maxConcurrent: 17,
@@ -69,7 +69,7 @@ describe('contextual synopsis model resolution', () => {
 
   test('retains the Haiku RPM alias and the existing default', () => {
     expect(resolveContextualSynopsisLeaseSettings('anthropic:claude-haiku-4-5', {
-      GBRAIN_CONTEXTUAL_HAIKU_RPM: '9',
+      TENX_CONTEXTUAL_HAIKU_RPM: '9',
     })).toEqual({
       key: 'contextual-synopsis:anthropic:claude-haiku-4-5',
       maxConcurrent: 9,
@@ -88,7 +88,7 @@ describe('contextual synopsis model resolution', () => {
     engine.set('models.default', 'codex-proxy:global-default');
     engine.set('models.tier.utility', 'codex-proxy:utility-tier');
 
-    await withEnv({ GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL: 'codex-proxy:env-model' }, async () => {
+    await withEnv({ TENX_CONTEXTUAL_SYNOPSIS_MODEL: 'codex-proxy:env-model' }, async () => {
       expect(await resolveContextualSynopsisModel(engine as never, 'codex-proxy:explicit')).toBe(
         'codex-proxy:explicit',
       );
@@ -123,14 +123,14 @@ describe('contextual synopsis model resolution', () => {
       await resolveModel(engine as never, {
         configKey: 'models.contextual_synopsis',
         deprecatedConfigKey: 'contextual_retrieval.haiku_model',
-        envVar: 'GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL',
+        envVar: 'TENX_CONTEXTUAL_SYNOPSIS_MODEL',
         tier: 'utility',
         fallback: 'codex-proxy:caller-fallback-must-not-win',
       }),
     ).toBe(TIER_DEFAULTS.utility);
   });
 
-  test('reports the contextual synopsis route in gbrain models JSON', async () => {
+  test('reports the contextual synopsis route in tenxbrain models JSON', async () => {
     const engine = new StubConfigEngine();
     engine.set('models.contextual_synopsis', 'codex-proxy:gpt-5.6-luna');
 
@@ -169,8 +169,8 @@ describe('contextual synopsis model resolution', () => {
     engine.set('contextual_retrieval.haiku_model', 'codex-proxy:deprecated-report');
 
     await withEnv({
-      GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL: 'codex-proxy:dedicated-env',
-      GBRAIN_MODEL: 'codex-proxy:wrong-generic-env',
+      TENX_CONTEXTUAL_SYNOPSIS_MODEL: 'codex-proxy:dedicated-env',
+      TENX_MODEL: 'codex-proxy:wrong-generic-env',
     }, async () => {
       const deprecatedReport = await captureModelsReport(engine);
       expect(deprecatedReport.per_task.find((entry) =>
@@ -186,7 +186,7 @@ describe('contextual synopsis model resolution', () => {
         entry.key === 'models.contextual_synopsis'
       )).toMatchObject({
         resolved: 'codex-proxy:dedicated-env',
-        source: 'env: GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL',
+        source: 'env: TENX_CONTEXTUAL_SYNOPSIS_MODEL',
       });
     });
   });
@@ -272,8 +272,8 @@ async function expectHandlerRegistersNativeSynopsisRoute(opts: {
   await withEnv(
     {
       OPENAI_API_KEY: 'test-openai-key',
-      GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL: opts.envModel,
-      GBRAIN_MODEL: 'openai:gpt-5.2',
+      TENX_CONTEXTUAL_SYNOPSIS_MODEL: opts.envModel,
+      TENX_MODEL: 'openai:gpt-5.2',
     },
     async () => {
       configureGateway({

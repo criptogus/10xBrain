@@ -7,7 +7,7 @@
  * on a cold cache. Committing weight JSON into scripts/ caused recurring bot
  * churn in git history and merge conflicts across branches.
  *
- * Seam: GBRAIN_GUARD_ROOT overrides the scanned root (for guard-self-test.sh).
+ * Seam: TENX_GUARD_ROOT overrides the scanned root (for guard-self-test.sh).
  */
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -39,7 +39,7 @@ export function findCommittedShardWeights(root: string): string[] {
 }
 
 if (import.meta.main) {
-  const root = process.env.GBRAIN_GUARD_ROOT ? resolve(process.env.GBRAIN_GUARD_ROOT) : DEFAULT_ROOT;
+  const root = process.env.TENX_GUARD_ROOT ? resolve(process.env.TENX_GUARD_ROOT) : DEFAULT_ROOT;
   const hits = findCommittedShardWeights(root);
   if (hits.length > 0) {
     console.error("FAIL: generated CI shard-weight JSON files must not be committed under scripts/:");

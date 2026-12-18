@@ -1,5 +1,5 @@
 /**
- * DX-10 `gbrain trust explain` data API: why a memory is (or is not) used.
+ * DX-10 `tenxbrain trust explain` data API: why a memory is (or is not) used.
  * For one typed ref it returns the stored tier and origin, the write-gate
  * verdict and receipts, and the activation decision on every registered
  * proactive surface plus explicit reads. Deterministic, read-only, zero
@@ -105,7 +105,7 @@ export async function explainTrust(engine: Exec, ref: string): Promise<TrustExpl
     return { ref, found: true, table: 'write_gate_holds', id: hold.id, trust_tier: tier, label: trustLabel(tier), origin: trustFields(tier, hold.write_origin).origin,
       write_origin: hold.write_origin as Record<string, unknown> | null, verdict: 'quarantine', receipts: await receiptsFor(engine, 'write_gate_holds', hold.id),
       unconfirmed: false, quarantined_page: false, needs_rederive: false, config, activation: decisions(held ? 'held' : 'not_live', held ? 'held' : 'not_live'),
-      ...(hold.status === 'held' ? { next: ['gbrain', 'trust', 'review'] } : {}) };
+      ...(hold.status === 'held' ? { next: ['tenxbrain', 'trust', 'review'] } : {}) };
   }
 
   let table: EligibilityTable;
@@ -138,7 +138,7 @@ export async function explainTrust(engine: Exec, ref: string): Promise<TrustExpl
     write_origin: typeof row.write_origin === 'string' ? JSON.parse(row.write_origin) : row.write_origin as Record<string, unknown> | null,
     verdict: receipts[0]?.verdict ?? 'allow', receipts, unconfirmed, quarantined_page: row.quarantined === true, needs_rederive: needsRederive, config,
     activation: decisions(proactive, gone ?? 'eligible'),
-    ...(unconfirmed ? { next: ['gbrain', 'trust', 'review'] } : {}),
+    ...(unconfirmed ? { next: ['tenxbrain', 'trust', 'review'] } : {}),
   };
 }
 

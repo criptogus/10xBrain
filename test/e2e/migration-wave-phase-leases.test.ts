@@ -25,14 +25,14 @@ for (const kind of ['pglite', 'postgres'] as const) {
     let home: string;
     beforeAll(async () => {
       fixture = await migrationWaveFixture(kind); engine = fixture.engine;
-      home = mkdtempSync(join(tmpdir(), 'migration-wave-lease-home-')); mkdirSync(join(home, '.gbrain'));
+      home = mkdtempSync(join(tmpdir(), 'migration-wave-lease-home-')); mkdirSync(join(home, '.tenxbrain'));
     }, 60_000);
     beforeEach(async () => {
-      await engine.executeRaw('TRUNCATE pages,facts,fact_withdrawals,page_projection_jobs,gbrain_cycle_locks CASCADE');
+      await engine.executeRaw('TRUNCATE pages,facts,fact_withdrawals,page_projection_jobs,tenxbrain_cycle_locks CASCADE');
       await engine.executeRaw("DELETE FROM config WHERE key LIKE 'embedding_migration.%'");
       await runSchemaTransition(engine, 8);
       await engine.setConfig('embedding_model', model); await engine.setConfig('embedding_dimensions', '8');
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: 8, openai_api_key: 'synthetic-only' }));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: 8, openai_api_key: 'synthetic-only' }));
     });
     afterAll(async () => { __setEmbedTransportForTests(null); resetGateway(); await fixture?.close(); rmSync(home, { recursive: true, force: true }); });
     for (const [phase, marker] of Object.entries(boundaries)) {
@@ -58,12 +58,12 @@ for (const kind of ['pglite', 'postgres'] as const) {
         const observed = observeMigrationEngine(engine, async () => {}, async (_tx, method, args) => {
           if (injected || method !== 'transaction' || !String(args[0]).includes(marker)) return;
           injected = true;
-          const changed = await engine.executeRaw("UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='gbrain-embed-backfill:default' RETURNING id");
+          const changed = await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='tenxbrain-embed-backfill:default' RETURNING id");
           expect(changed).toHaveLength(1);
           callsAtLoss = calls;
           atLoss = await snapshot();
         });
-        const result = await withEnv({ GBRAIN_HOME: home, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, async () => {
+        const result = await withEnv({ TENX_HOME: home, TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, async () => {
           const opts = { to: model, dim, reranker: 'off', maxCostUsd: 1, quiet: true };
           return executeMigrationFlow(observed, await planMigrationFlow(observed, opts), opts);
         });

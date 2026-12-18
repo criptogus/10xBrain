@@ -1,7 +1,7 @@
 /**
  * #9430: a `.git` directory above a root that is not a repository (an empty
  * `$HOME/.git` another tool left behind) was kept as the root's checkout:
- * `git rev-parse` exits 128 there, and only exit 1 meant "not tracked". gbrain
+ * `git rev-parse` exits 128 there, and only exit 1 meant "not tracked". tenxbrain
  * then wrote its managed-root marker into that directory, and every path under
  * `$HOME` (connector clones included) refused `writer_coordinator_required`.
  * An enclosing `.git` that is not a repository is no checkout: the root is
@@ -24,11 +24,11 @@ import { withEnv } from './helpers/with-env.ts';
 const bases: string[] = [];
 afterAll(() => { for (const base of bases) rmSync(base, { recursive: true, force: true }); });
 
-/** A home whose `.git` is `kind`, with a connector clone directory under `.gbrain/clones`. */
+/** A home whose `.git` is `kind`, with a connector clone directory under `.tenxbrain/clones`. */
 function home(kind: 'empty-dir' | 'dangling-gitdir-file') {
-  const base = mkdtempSync(join(tmpdir(), 'gbrain-9430-'));
+  const base = mkdtempSync(join(tmpdir(), 'tenxbrain-9430-'));
   bases.push(base);
-  const dir = join(base, 'user-home'), connector = join(dir, '.gbrain', 'clones', 'source-a-google');
+  const dir = join(base, 'user-home'), connector = join(dir, '.tenxbrain', 'clones', 'source-a-google');
   mkdirSync(connector, { recursive: true });
   if (kind === 'empty-dir') mkdirSync(join(dir, '.git'));
   else writeFileSync(join(dir, '.git'), `gitdir: ${join(base, 'missing', '.git')}\n`);
@@ -39,11 +39,11 @@ for (const kind of ['empty-dir', 'dangling-gitdir-file'] as const) {
   test(`an enclosing .git that is not a repository (${kind}) is not the root's checkout`, async () => {
     const h = home(kind);
     expect(checkoutGitMetadata(h.connector)).toBeNull();
-    await withEnv({ GBRAIN_HOME: join(h.base, 'gbrain-home') }, () => {
+    await withEnv({ TENX_HOME: join(h.base, 'tenxbrain-home') }, () => {
       recordManagedRoots(randomUUID(), [{ local_path: h.connector, source_id: 'source-a' }]);
     });
-    expect(existsSync(join(h.dir, '.git', 'gbrain-managed.json'))).toBe(false);
-    expect(existsSync(join(h.connector, '.gbrain-managed'))).toBe(true);
+    expect(existsSync(join(h.dir, '.git', 'tenxbrain-managed.json'))).toBe(false);
+    expect(existsSync(join(h.connector, '.tenxbrain-managed'))).toBe(true);
     expect(managedRootMarkerFor(join(h.dir, 'notes', 'todo.md'))).toBeNull();
     expect(managedRootMarkerFor(join(h.connector, 'mail.md'))?.root).toBe(h.connector);
   });
@@ -51,23 +51,23 @@ for (const kind of ['empty-dir', 'dangling-gitdir-file'] as const) {
 
 for (const kind of ['empty-dir', 'dangling-gitdir-file'] as const) {
   test(`a root's own .git that is not a repository (${kind}) is not its checkout`, async () => {
-    const base = mkdtempSync(join(tmpdir(), 'gbrain-9430-own-'));
+    const base = mkdtempSync(join(tmpdir(), 'tenxbrain-9430-own-'));
     bases.push(base);
     const root = join(base, 'source-a');
     mkdirSync(root);
     if (kind === 'empty-dir') mkdirSync(join(root, '.git'));
     else writeFileSync(join(root, '.git'), `gitdir: ${join(base, 'missing', '.git')}\n`);
     expect(checkoutGitMetadata(root)).toBeNull();
-    await withEnv({ GBRAIN_HOME: join(base, 'gbrain-home') }, () => {
+    await withEnv({ TENX_HOME: join(base, 'tenxbrain-home') }, () => {
       recordManagedRoots(randomUUID(), [{ local_path: root, source_id: 'source-a' }]);
     });
-    expect(existsSync(join(root, '.gbrain-managed'))).toBe(true);
+    expect(existsSync(join(root, '.tenxbrain-managed'))).toBe(true);
     expect(managedRootMarkerFor(join(root, 'mail.md'))?.root).toBe(root);
   });
 }
 
 test('control: a tracked directory holding a stray empty .git still belongs to the repository that tracks it', () => {
-  const base = mkdtempSync(join(tmpdir(), 'gbrain-9430-stray-'));
+  const base = mkdtempSync(join(tmpdir(), 'tenxbrain-9430-stray-'));
   bases.push(base);
   const wiki = join(base, 'repo', 'wiki');
   mkdirSync(wiki, { recursive: true });
@@ -80,7 +80,7 @@ test('control: a tracked directory holding a stray empty .git still belongs to t
 });
 
 test('an untracked folder whose own .git file points nowhere does not take the real repository around it', async () => {
-  const base = mkdtempSync(join(tmpdir(), 'gbrain-9430-dangling-in-repo-'));
+  const base = mkdtempSync(join(tmpdir(), 'tenxbrain-9430-dangling-in-repo-'));
   bases.push(base);
   const repo = join(base, 'repo'), root = join(repo, 'clones', 'source-a');
   mkdirSync(root, { recursive: true });
@@ -90,19 +90,19 @@ test('an untracked folder whose own .git file points nowhere does not take the r
   git('-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'notes');
   writeFileSync(join(root, '.git'), `gitdir: ${join(base, 'missing', '.git')}\n`);
   expect(checkoutGitMetadata(root)).toBeNull();
-  await withEnv({ GBRAIN_HOME: join(base, 'gbrain-home') }, () => {
+  await withEnv({ TENX_HOME: join(base, 'tenxbrain-home') }, () => {
     recordManagedRoots(randomUUID(), [{ local_path: root, source_id: 'source-a' }]);
   });
-  expect(existsSync(join(repo, '.git', 'gbrain-managed.json'))).toBe(false);
+  expect(existsSync(join(repo, '.git', 'tenxbrain-managed.json'))).toBe(false);
   expect(managedRootMarkerFor(join(repo, 'notes', 'todo.md'))).toBeNull();
   expect(managedRootMarkerFor(join(root, 'mail.md'))?.root).toBe(root);
 });
 
 test('a marker an older release wrote into an invalid enclosing .git reads as a stale enclosing marker', async () => {
   const h = home('empty-dir');
-  const marker = join(h.dir, '.git', 'gbrain-managed.json');
+  const marker = join(h.dir, '.git', 'tenxbrain-managed.json');
   writeFileSync(marker, JSON.stringify({ version: 1, managed: true, brain_id: randomUUID() }));
-  await withEnv({ GBRAIN_HOME: join(h.base, 'gbrain-home') }, () => {
+  await withEnv({ TENX_HOME: join(h.base, 'tenxbrain-home') }, () => {
     recordManagedRoots(randomUUID(), [{ local_path: h.connector, source_id: 'source-a' }]);
     expect(managedRootMarkerFor(join(h.dir, 'notes', 'todo.md'))).toEqual({ root: h.dir, marker });
     expect(staleEnclosingMarker({ root: h.dir, evidence: marker })).toBe(true);
@@ -110,7 +110,7 @@ test('a marker an older release wrote into an invalid enclosing .git reads as a 
 });
 
 test('control: a real repository that tracks the root stays its checkout', () => {
-  const base = mkdtempSync(join(tmpdir(), 'gbrain-9430-repo-'));
+  const base = mkdtempSync(join(tmpdir(), 'tenxbrain-9430-repo-'));
   bases.push(base);
   const wiki = join(base, 'repo', 'wiki');
   mkdirSync(wiki, { recursive: true });
@@ -123,7 +123,7 @@ test('control: a real repository that tracks the root stays its checkout', () =>
 
 for (const tracked of [false, true]) {
   test(`a root whose own .git is an empty file is no checkout, even inside a repository (${tracked ? 'tracked' : 'untracked'} directory)`, () => {
-    const base = mkdtempSync(join(tmpdir(), 'gbrain-9430-empty-file-'));
+    const base = mkdtempSync(join(tmpdir(), 'tenxbrain-9430-empty-file-'));
     bases.push(base);
     const repo = join(base, 'repo'), root = join(repo, 'source-a');
     mkdirSync(root, { recursive: true });

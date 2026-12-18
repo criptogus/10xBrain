@@ -1,11 +1,11 @@
 /**
- * bootstrap lifecycle e2e [A7]: temp workspace + sandboxed GBRAIN_HOME +
+ * bootstrap lifecycle e2e [A7]: temp workspace + sandboxed TENX_HOME +
  * PATH-shimmed fake gh/claude (argv recorders) driving the REAL dispatcher:
  *
  *   status (subprocess CLI smoke) → interview (scripted answers, read-back
  *   hash, dispatcher render gate) → render → hooks (consents from answers)
  *   → repo (fake gh, privacy verified) → verify (real PGLite engine,
- *   keyless) → idempotent re-runs → GBRAIN_BOOTSTRAP_ABORT_AFTER kill-mid-
+ *   keyless) → idempotent re-runs → TENX_BOOTSTRAP_ABORT_AFTER kill-mid-
  *   phase → status resumes → lock collision refusal.
  *
  * Serial: PGLite cold starts + a bun subprocess spawn would starve parallel
@@ -36,7 +36,7 @@ import { addSource } from '../../src/core/sources-ops.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
 
-let tmpParent: string; // GBRAIN_HOME parent (short prefix — unix socket path budget)
+let tmpParent: string; // TENX_HOME parent (short prefix — unix socket path budget)
 let home: string;
 let dbDir: string;
 let ws: string;
@@ -45,8 +45,8 @@ let recordFile: string;
 
 const SAVED_ENV: Record<string, string | undefined> = {};
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'PATH', 'GB_FAKE_RECORD', 'GBRAIN_DATABASE_URL', 'DATABASE_URL',
-  'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_BOOTSTRAP_ABORT_AFTER',
+  'TENX_HOME', 'PATH', 'GB_FAKE_RECORD', 'TENX_DATABASE_URL', 'DATABASE_URL',
+  'TENX_BRAIN_ID', 'TENX_SOURCE', 'TENX_HOOKS', 'TENX_BOOTSTRAP_ABORT_AFTER',
   'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_HOME', 'CODEX_SANDBOX', 'CODEX_CI',
 ];
 
@@ -110,14 +110,14 @@ async function captureStdout<T>(fn: () => Promise<T>): Promise<{ result: T; out:
 
 beforeAll(() => {
   for (const k of ENV_KEYS) SAVED_ENV[k] = process.env[k];
-  // Ambient-state strip (the install-gbrain.mjs guard, plan resolved D2):
+  // Ambient-state strip (the install-tenxbrain.mjs guard, plan resolved D2):
   // a dev/CI DATABASE_URL must not flip the sandboxed brain to Postgres.
-  delete process.env.GBRAIN_DATABASE_URL;
+  delete process.env.TENX_DATABASE_URL;
   delete process.env.DATABASE_URL;
-  delete process.env.GBRAIN_BRAIN_ID;
-  delete process.env.GBRAIN_SOURCE;
-  delete process.env.GBRAIN_HOOKS;
-  delete process.env.GBRAIN_BOOTSTRAP_ABORT_AFTER;
+  delete process.env.TENX_BRAIN_ID;
+  delete process.env.TENX_SOURCE;
+  delete process.env.TENX_HOOKS;
+  delete process.env.TENX_BOOTSTRAP_ABORT_AFTER;
   delete process.env.CLAUDECODE;
   delete process.env.CLAUDE_CODE_ENTRYPOINT;
   delete process.env.CODEX_HOME;
@@ -127,17 +127,17 @@ beforeAll(() => {
   // Short prefix: the IPC socket lives under database_path and unix socket
   // paths cap out around 104 bytes on macOS.
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-e2e-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   dbDir = join(tmpParent, 'db');
-  process.env.GBRAIN_HOME = tmpParent;
+  process.env.TENX_HOME = tmpParent;
   // CODEX_HOME must be SET (not just deleted): the codex hooks lane writes
   // hooks.json + a config.toml trust block, and the homedir fallback would
   // land them in the operator's REAL ~/.codex on a dev machine.
   process.env.CODEX_HOME = join(tmpParent, 'codex-home');
   mkdirSync(process.env.CODEX_HOME, { recursive: true });
 
-  // Engine phase artifact: the config `gbrain init --pglite` would write.
+  // Engine phase artifact: the config `tenxbrain init --pglite` would write.
   writeFileSync(join(home, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbDir }, null, 2));
 
   // Workspace: a fresh git repo (the cwd the human pasted in).
@@ -198,7 +198,7 @@ exit 0
 echo "claude $*" >> "$GB_FAKE_RECORD"
 case "$1 $2" in
   "mcp add") exit 0 ;;
-  "mcp list") echo "gbrain: stdio serve"; exit 0 ;;
+  "mcp list") echo "tenxbrain: stdio serve"; exit 0 ;;
   "mcp remove") exit 0 ;;
 esac
 exit 0
@@ -209,7 +209,7 @@ exit 0
   // STATEFUL codex shim: `mcp add` records the exact command+env line, `mcp
   // get` echoes it back, `mcp list`/`remove` reflect real state. This is what
   // lets verifyMcpTargetsWorkspace ([FIX7]) actually pass/fail — an inert shim
-  // that always printed "gbrain" made the mismatch detector unfalsifiable.
+  // that always printed "tenxbrain" made the mismatch detector unfalsifiable.
   // State lives next to the argv record so it's cleaned up with shimDir.
   writeFileSync(
     join(shimDir, 'codex'),
@@ -221,7 +221,7 @@ case "$1 $2" in
   "mcp get")
     [ -f "$STATE" ] || { echo "no such MCP server: $3" >&2; exit 1; }
     cat "$STATE"; exit 0 ;;
-  "mcp list") [ -f "$STATE" ] && echo "gbrain: stdio serve"; exit 0 ;;
+  "mcp list") [ -f "$STATE" ] && echo "tenxbrain: stdio serve"; exit 0 ;;
   "mcp remove") rm -f "$STATE"; exit 0 ;;
 esac
 exit 0
@@ -229,10 +229,10 @@ exit 0
   );
   chmodSync(join(shimDir, 'codex'), 0o755);
 
-  // A dummy absolute gbrain binary for registrations/hook command strings
+  // A dummy absolute tenxbrain binary for registrations/hook command strings
   // (never executed by this test — hooks fire in-process).
-  writeFileSync(join(shimDir, 'gbrain'), '#!/bin/sh\nexit 0\n');
-  chmodSync(join(shimDir, 'gbrain'), 0o755);
+  writeFileSync(join(shimDir, 'tenxbrain'), '#!/bin/sh\nexit 0\n');
+  chmodSync(join(shimDir, 'tenxbrain'), 0o755);
 
   // git shim: intercept `push` (recorded, succeeds — the fake origin is an
   // https URL no real push could reach) and `ls-remote` (reports the branch
@@ -279,7 +279,7 @@ afterAll(() => {
 });
 
 describe('bootstrap lifecycle (serial e2e)', () => {
-  test('CLI wiring smoke: `gbrain bootstrap status --json` reaches the dispatcher as a subprocess', () => {
+  test('CLI wiring smoke: `tenxbrain bootstrap status --json` reaches the dispatcher as a subprocess', () => {
     const res = spawnSync('bun', ['run', join(REPO_ROOT, 'src', 'cli.ts'), 'bootstrap', 'status', '--json'], {
       cwd: ws,
       env: { ...process.env },
@@ -333,16 +333,16 @@ describe('bootstrap lifecycle (serial e2e)', () => {
     expect(soulBefore).toContain('Lifeboat');
   }, 60_000);
 
-  test('hooks: MCP argv recorded with GBRAIN_SOURCE binding [G1], hooks written under consent, receipt updated', async () => {
-    const gbrainBin = join(shimDir, 'gbrain');
+  test('hooks: MCP argv recorded with TENX_SOURCE binding [G1], hooks written under consent, receipt updated', async () => {
+    const tenxbrainBin = join(shimDir, 'tenxbrain');
     expect(
-      await runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', gbrainBin], {
+      await runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', tenxbrainBin], {
         runner: testRunner,
       }),
     ).toBe(0);
 
     const rec = record();
-    expect(rec).toContain('claude mcp add gbrain --scope project -e GBRAIN_SOURCE=workspace');
+    expect(rec).toContain('claude mcp add tenxbrain --scope project -e TENX_SOURCE=workspace');
     expect(rec).toContain('claude mcp list');
 
     const settingsPath = join(ws, '.claude', 'settings.local.json');
@@ -351,7 +351,7 @@ describe('bootstrap lifecycle (serial e2e)', () => {
     expect(Object.keys(settings.hooks)).toEqual(
       expect.arrayContaining(['SessionStart', 'UserPromptSubmit', 'Stop', 'SessionEnd']),
     );
-    expect(readFileSync(settingsPath, 'utf8')).toContain('"_gbrain"');
+    expect(readFileSync(settingsPath, 'utf8')).toContain('"_tenxbrain"');
 
     const receipt = readReceipt(home);
     expect(receipt?.registrations).toEqual([
@@ -382,7 +382,7 @@ describe('bootstrap lifecycle (serial e2e)', () => {
   }, 60_000);
 
   test('verify: real PGLite engine, keyless — exit 0 with magic moment + committed brain/ write-through', async () => {
-    // Pre-init the brain the way `gbrain init --pglite` + `sources add` would.
+    // Pre-init the brain the way `tenxbrain init --pglite` + `sources add` would.
     const engineConfig = { engine: 'pglite' as const, database_path: dbDir };
     const engine = await createEngine(engineConfig);
     await engine.connect(engineConfig);
@@ -410,7 +410,7 @@ describe('bootstrap lifecycle (serial e2e)', () => {
     expect(existsSync(join(ws, 'brain', 'wiki', 'bootstrap-verify-probe.md'))).toBe(false);
 
     // Verify snapshot persisted → status flips the verify phase to done [B2].
-    const report = await statusReport(ws, { gbrainHomeDir: home });
+    const report = await statusReport(ws, { tenxbrainHomeDir: home });
     const verifyPhase = report.phases.find((p) => p.id === 'verify')!;
     expect(verifyPhase.state).toBe('done');
     // Only skills stays pending (this e2e never scaffolds the skillpack) —
@@ -420,7 +420,7 @@ describe('bootstrap lifecycle (serial e2e)', () => {
     expect(report.next).toBe(notDone[0].resume_hint);
   }, 300_000);
 
-  test('kill-mid-phase [A7]: GBRAIN_BOOTSTRAP_ABORT_AFTER=render aborts after artifacts; status resumes; re-run no-ops', async () => {
+  test('kill-mid-phase [A7]: TENX_BOOTSTRAP_ABORT_AFTER=render aborts after artifacts; status resumes; re-run no-ops', async () => {
     const ws2 = mkdtempSync(join(tmpdir(), 'gb-e2e-ws2-'));
     try {
       expect(initState(ws2).ok).toBe(true);
@@ -432,10 +432,10 @@ describe('bootstrap lifecycle (serial e2e)', () => {
       if (!h.ok) throw new Error(h.message);
       expect(confirm(ws2, h.hash).ok).toBe(true);
 
-      process.env.GBRAIN_BOOTSTRAP_ABORT_AFTER = 'render';
+      process.env.TENX_BOOTSTRAP_ABORT_AFTER = 'render';
       const code = await runBootstrap(['render', '--workspace', ws2]);
       expect(code).toBe(130);
-      delete process.env.GBRAIN_BOOTSTRAP_ABORT_AFTER;
+      delete process.env.TENX_BOOTSTRAP_ABORT_AFTER;
 
       // Artifacts exist (the abort fired AFTER the phase's mutation)…
       expect(readManifest(ws2).state).toBe('initialized');
@@ -444,7 +444,7 @@ describe('bootstrap lifecycle (serial e2e)', () => {
       expect(entries[entries.length - 1]?.outcome).toBe('aborted');
 
       // status resumes: render detected done from artifacts, next points onward.
-      const report = await statusReport(ws2, { gbrainHomeDir: home });
+      const report = await statusReport(ws2, { tenxbrainHomeDir: home });
       const byId = new Map(report.phases.map((p) => [p.id, p]));
       expect(byId.get('render')!.state).toBe('done');
       expect(report.next).not.toBe(byId.get('render')!.resume_hint);
@@ -457,14 +457,14 @@ describe('bootstrap lifecycle (serial e2e)', () => {
       // SessionEnd hook pair (hooks.json + config.toml trust block) lands in
       // CODEX_HOME too, so the receipt reads mcp+hooks. Per-turn context
       // stays the pull protocol (codex hooks are SessionEnd-only).
-      const gbrainBin = join(shimDir, 'gbrain');
+      const tenxbrainBin = join(shimDir, 'tenxbrain');
       const { result: hooksCode, out: hooksOut } = await captureStdout(() =>
-        runBootstrap(['hooks', '--workspace', ws2, '--harness', 'codex', '--gbrain-bin', gbrainBin], {
+        runBootstrap(['hooks', '--workspace', ws2, '--harness', 'codex', '--tenxbrain-bin', tenxbrainBin], {
           runner: testRunner,
         }),
       );
       expect(hooksCode).toBe(0);
-      expect(record()).toContain('codex mcp add gbrain --env GBRAIN_SOURCE=workspace');
+      expect(record()).toContain('codex mcp add tenxbrain --env TENX_SOURCE=workspace');
       // [FIX7] the stateful shim echoes the recorded reg on `mcp get`, so the
       // registration smoke VERIFIES it targets THIS workspace (binary + source)
       // rather than falling back to the substring probe. A regressed
@@ -476,9 +476,9 @@ describe('bootstrap lifecycle (serial e2e)', () => {
       expect(receipt?.registrations).toEqual([{ host: 'codex', scope: 'user', detail: 'mcp+hooks' }]);
       // The hook pair landed in the ISOLATED CODEX_HOME, never the real one.
       expect(existsSync(join(process.env.CODEX_HOME!, 'hooks.json'))).toBe(true);
-      expect(readFileSync(join(process.env.CODEX_HOME!, 'config.toml'), 'utf8')).toContain('gbrain:codex-hooks-trust');
+      expect(readFileSync(join(process.env.CODEX_HOME!, 'config.toml'), 'utf8')).toContain('tenxbrain:codex-hooks-trust');
     } finally {
-      delete process.env.GBRAIN_BOOTSTRAP_ABORT_AFTER;
+      delete process.env.TENX_BOOTSTRAP_ABORT_AFTER;
       rmSync(ws2, { recursive: true, force: true });
     }
   }, 120_000);

@@ -2,7 +2,7 @@
 // Source: src/schema.sql
 
 export const SCHEMA_SQL = `
--- GBrain Postgres + pgvector schema
+-- TenxBrain Postgres + pgvector schema
 
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
@@ -17,7 +17,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 --
 -- id:         immutable citation key. [a-z0-9-]{1,32} enforced at app layer.
 --             Used in [source:slug] citations, --source flag, wikilink syntax.
--- name:       mutable display label. Rename via \`gbrain sources rename\`.
+-- name:       mutable display label. Rename via \`tenxbrain sources rename\`.
 -- local_path: optional git checkout root for filesystem-backed sources.
 -- config:     forward-compat JSONB. Currently used for federation + ACL slot.
 --             { "federated": bool, "access_policy": {...} }
@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS sources (
 -- (Postgres 15+) guard for casting a double-encoded config or payload string;
 -- IS JSON and pg_input_is_valid() are Postgres 16+. Migration v263 installs it
 -- on existing brains.
-CREATE OR REPLACE FUNCTION gbrain_try_jsonb(input text) RETURNS jsonb
+CREATE OR REPLACE FUNCTION tenxbrain_try_jsonb(input text) RETURNS jsonb
   LANGUAGE plpgsql IMMUTABLE STRICT SET search_path = pg_catalog, public, pg_temp AS \$fn\$
 BEGIN
   RETURN input::jsonb;
@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS git_canonical_brain (
   singleton INTEGER PRIMARY KEY DEFAULT 1 CHECK (singleton = 1),
   strict_sources INTEGER NOT NULL DEFAULT 0 CHECK (strict_sources >= 0)
 );
-CREATE OR REPLACE FUNCTION gbrain_count_git_canonical_sources() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
+CREATE OR REPLACE FUNCTION tenxbrain_count_git_canonical_sources() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
 BEGIN
   -- #7636: a count over the rows row-level security lets this role see would undercount and could switch G7a off.
   IF row_security_active('sources') THEN
@@ -114,11 +114,11 @@ BEGIN
   RETURN NULL;
 END \$fn\$;
 CREATE OR REPLACE TRIGGER git_canonical_sources_count_insert AFTER INSERT ON sources
-  FOR EACH ROW WHEN (NEW.config->>'canonical' = 'git') EXECUTE FUNCTION gbrain_count_git_canonical_sources();
+  FOR EACH ROW WHEN (NEW.config->>'canonical' = 'git') EXECUTE FUNCTION tenxbrain_count_git_canonical_sources();
 CREATE OR REPLACE TRIGGER git_canonical_sources_count_update AFTER UPDATE ON sources
-  FOR EACH ROW WHEN (OLD.config->>'canonical' IS DISTINCT FROM NEW.config->>'canonical') EXECUTE FUNCTION gbrain_count_git_canonical_sources();
+  FOR EACH ROW WHEN (OLD.config->>'canonical' IS DISTINCT FROM NEW.config->>'canonical') EXECUTE FUNCTION tenxbrain_count_git_canonical_sources();
 CREATE OR REPLACE TRIGGER git_canonical_sources_count_delete AFTER DELETE ON sources
-  FOR EACH ROW WHEN (OLD.config->>'canonical' = 'git') EXECUTE FUNCTION gbrain_count_git_canonical_sources();
+  FOR EACH ROW WHEN (OLD.config->>'canonical' = 'git') EXECUTE FUNCTION tenxbrain_count_git_canonical_sources();
 INSERT INTO git_canonical_brain(singleton, strict_sources)
   VALUES (1, (SELECT count(*) FROM sources WHERE config->>'canonical' = 'git'))
   ON CONFLICT (singleton) DO UPDATE SET strict_sources = EXCLUDED.strict_sources;
@@ -175,7 +175,7 @@ CREATE TABLE IF NOT EXISTS pages (
   effective_date_source TEXT,
   import_filename       TEXT,
   salience_touched_at   TIMESTAMPTZ,
-  -- v0.37.0 (migration v79): real stale-page signal for \`gbrain lsd\`. Bumped
+  -- v0.37.0 (migration v79): real stale-page signal for \`tenxbrain lsd\`. Bumped
   -- by op-layer write-back inside \`search\`/\`query\`/\`get_page\` op handlers
   -- (NOT inside engine methods — internal callers must not pollute the
   -- signal). NULL = never retrieved (LSD prioritizes these first).
@@ -185,7 +185,7 @@ CREATE TABLE IF NOT EXISTS pages (
   -- --source db\`, or \`extract --stale\`). A page is stale for extraction when
   -- this is NULL, older than LINK_EXTRACTOR_VERSION_TS, or older than
   -- updated_at (edited-since-extract — the MCP put_page / sync --no-extract
-  -- path). Powers \`gbrain extract --stale\` + the \`links_extraction_lag\` doctor
+  -- path). Powers \`tenxbrain extract --stale\` + the \`links_extraction_lag\` doctor
   -- check. NULL = never extracted.
   links_extracted_at    TIMESTAMPTZ,
   -- #5761: links_attendance_blocked_revision / _at (the attendance marker) are
@@ -353,10 +353,10 @@ CREATE TABLE IF NOT EXISTS page_retrievals (
   last_retrieved_at TIMESTAMPTZ NOT NULL
 );
 -- BEGIN GENERATED from src/core/derived-state-maintainers.ts (PAGE_RETRIEVALS_FORGET_FUNCTION_SQL). Edit that file, then run: bun run build:schema
-CREATE OR REPLACE FUNCTION gbrain_forget_page_retrievals() RETURNS trigger
+CREATE OR REPLACE FUNCTION tenxbrain_forget_page_retrievals() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
 BEGIN
-  IF EXISTS (SELECT 1 FROM gbrain_deleted_pages) THEN
+  IF EXISTS (SELECT 1 FROM tenxbrain_deleted_pages) THEN
     IF pg_catalog.row_security_active('page_retrievals') THEN
       IF EXISTS (SELECT 1 FROM pg_catalog.unnest(ARRAY['r','d']) AS needed(cmd) WHERE NOT EXISTS (
           SELECT 1 FROM pg_catalog.pg_policy p WHERE p.polrelid = 'page_retrievals'::regclass::oid AND p.polpermissive AND p.polcmd::text IN ('*', needed.cmd)
@@ -366,17 +366,17 @@ BEGIN
           DETAIL=pg_catalog.jsonb_build_object('op',TG_OP,'relationship','unreadable_state','state','page_retrievals')::text;
       END IF;
     END IF;
-    DELETE FROM page_retrievals r USING gbrain_deleted_pages d WHERE r.page_id = d.id;
+    DELETE FROM page_retrievals r USING tenxbrain_deleted_pages d WHERE r.page_id = d.id;
   END IF;
   RETURN NULL;
 END \$\$;
 -- END GENERATED from src/core/derived-state-maintainers.ts (PAGE_RETRIEVALS_FORGET_FUNCTION_SQL)
 CREATE OR REPLACE TRIGGER pages_forget_retrievals AFTER DELETE ON pages
-  REFERENCING OLD TABLE AS gbrain_deleted_pages
-  FOR EACH STATEMENT EXECUTE FUNCTION gbrain_forget_page_retrievals();
+  REFERENCING OLD TABLE AS tenxbrain_deleted_pages
+  FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_forget_page_retrievals();
 -- v0.42.7 (migration v112): composite B-tree backing \`extract --stale\` and the
 -- \`links_extraction_lag\` doctor check. source_id leads so source-scoped staleness
--- scans (\`extract --stale --source X\`, \`gbrain doctor --source X\`) are indexed;
+-- scans (\`extract --stale --source X\`, \`tenxbrain doctor --source X\`) are indexed;
 -- the brain-wide COUNT still uses it via the leading column. NOT partial-NULL —
 -- the staleness predicate has a NULL arm AND a \`< \$versionTs\` arm (B-tree sorts
 -- NULLs to one end, covering both). The \`updated_at > links_extracted_at\` arm is
@@ -460,7 +460,7 @@ CREATE INDEX IF NOT EXISTS idx_chunks_embedding_image
 CREATE INDEX IF NOT EXISTS idx_chunks_search_vector ON content_chunks USING GIN(search_vector);
 CREATE INDEX IF NOT EXISTS idx_chunks_symbol_qualified
   ON content_chunks(symbol_name_qualified) WHERE symbol_name_qualified IS NOT NULL;
--- v0.41.18.0 (codex finding #9): partial index for \`gbrain embed --stale\`
+-- v0.41.18.0 (codex finding #9): partial index for \`tenxbrain embed --stale\`
 -- + \`--priority recent\`. content_chunks has no updated_at column (chunks
 -- are re-INSERTed on page change, not UPDATEd), so the "recent-first"
 -- ORDER BY happens at the JOIN site: outer ORDER BY p.updated_at DESC
@@ -468,10 +468,10 @@ CREATE INDEX IF NOT EXISTS idx_chunks_symbol_qualified
 CREATE INDEX IF NOT EXISTS content_chunks_stale_idx
   ON content_chunks(page_id, chunk_index) WHERE embedding IS NULL;
 
--- #6370: indexing and the title query read text through gbrain_fts_input(),
+-- #6370: indexing and the title query read text through tenxbrain_fts_input(),
 -- which splits CJK/ASCII-alnum boundaries (a no-op on text without CJK).
 -- BEGIN GENERATED from src/core/fts-language.ts (FTS_INPUT_FUNCTION_SQL). Edit that file, then run: bun run build:schema
-CREATE OR REPLACE FUNCTION gbrain_fts_input(t text) RETURNS text
+CREATE OR REPLACE FUNCTION tenxbrain_fts_input(t text) RETURNS text
   LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE SET search_path = pg_catalog, pg_temp
 AS \$fn\$
   SELECT regexp_replace(regexp_replace(t, '([一-鿿぀-ゟ゠-ヿ가-힯])([A-Za-z0-9])', '\\1 \\2', 'g'), '([A-Za-z0-9])([一-鿿぀-ゟ゠-ヿ가-힯])', '\\1 \\2', 'g')
@@ -486,9 +486,9 @@ AS \$fn\$
 CREATE OR REPLACE FUNCTION update_chunk_search_vector() RETURNS TRIGGER SET search_path = pg_catalog, public, pg_temp AS \$fn\$
 BEGIN
   NEW.search_vector :=
-    setweight(to_tsvector('english', gbrain_fts_input(COALESCE(NEW.doc_comment, ''))), 'A') ||
-    setweight(to_tsvector('english', gbrain_fts_input(COALESCE(NEW.symbol_name_qualified, ''))), 'A') ||
-    setweight(to_tsvector('english', gbrain_fts_input(COALESCE(NEW.chunk_text, ''))), 'B');
+    setweight(to_tsvector('english', tenxbrain_fts_input(COALESCE(NEW.doc_comment, ''))), 'A') ||
+    setweight(to_tsvector('english', tenxbrain_fts_input(COALESCE(NEW.symbol_name_qualified, ''))), 'A') ||
+    setweight(to_tsvector('english', tenxbrain_fts_input(COALESCE(NEW.chunk_text, ''))), 'B');
   RETURN NEW;
 END;
 \$fn\$ LANGUAGE plpgsql;
@@ -594,7 +594,7 @@ CREATE TABLE IF NOT EXISTS links (
   link_type      TEXT    NOT NULL DEFAULT '',
   context        TEXT    NOT NULL DEFAULT '',
   -- v0.41.18.0: 'mentions' added for auto-linked body-text mentions
-  -- (gbrain extract links --by-mention). Filtered OUT of backlink-count
+  -- (tenxbrain extract links --by-mention). Filtered OUT of backlink-count
   -- for search ranking; only counts toward orphan-ratio + graph traversal.
   -- v0.40.8.2 (#972): 'wikilink-resolved' added for opt-in global-basename
   -- wikilink resolution (bare [[name]] resolved by slug tail).
@@ -949,7 +949,7 @@ CREATE TABLE IF NOT EXISTS op_checkpoint_paths (
 );
 
 -- #2095 push-based context: feedback-loop log of volunteered pages
--- (volunteer_context op / retrieval-reflex pointers / gbrain watch).
+-- (volunteer_context op / retrieval-reflex pointers / tenxbrain watch).
 -- "Used" derives from pages.last_retrieved_at > volunteered_at; rationale is
 -- a deterministic template string, never raw conversation text. 90-day prune
 -- in the dream cycle's purge phase. Mirrors migration v117.
@@ -1056,7 +1056,7 @@ CREATE INDEX IF NOT EXISTS session_context_state_updated_idx
 -- Why its own table. raw_data is page-scoped (page_id NOT NULL REFERENCES
 -- pages(id)) and transcripts aren't pages, exactly as dream_verdicts' own
 -- comment notes. And NOT columns on dream_verdicts: that cache is documented
--- rebuildable via \`gbrain dream retriage --force\`, which clears it wholesale,
+-- rebuildable via \`tenxbrain dream retriage --force\`, which clears it wholesale,
 -- so extraction state stored there would be swept away as collateral.
 --
 -- Why source_id is in the key, unlike dream_verdicts. That table caches a
@@ -1212,7 +1212,7 @@ CREATE INDEX IF NOT EXISTS open_loops_counterparty_idx
 CREATE INDEX IF NOT EXISTS open_loops_thread_idx
   ON open_loops (source_id, thread_id) WHERE status = 'open';
 
--- loop_suppressions (migration v144): \`gbrain loops mute <sender|thread>\` —
+-- loop_suppressions (migration v144): \`tenxbrain loops mute <sender|thread>\` —
 -- the detector's user feedback loop. Suppressed senders/threads never open
 -- new loops (existing loops keep their state).
 CREATE TABLE IF NOT EXISTS loop_suppressions (
@@ -1331,9 +1331,9 @@ BEGIN
   END IF;
 
   NEW.search_vector :=
-    setweight(to_tsvector('english', gbrain_fts_input(coalesce(NEW.title, ''))), 'A') ||
-    setweight(to_tsvector('english', gbrain_fts_input(left(coalesce(NEW.timeline, timeline_lead_text, ''), 65536))), 'C') ||
-    setweight(to_tsvector('english', gbrain_fts_input(left(coalesce(timeline_text, ''), 32768))), 'C');
+    setweight(to_tsvector('english', tenxbrain_fts_input(coalesce(NEW.title, ''))), 'A') ||
+    setweight(to_tsvector('english', tenxbrain_fts_input(left(coalesce(NEW.timeline, timeline_lead_text, ''), 65536))), 'C') ||
+    setweight(to_tsvector('english', tenxbrain_fts_input(left(coalesce(timeline_text, ''), 32768))), 'C');
 
   RETURN NEW;
 END;
@@ -1472,9 +1472,9 @@ END \$do\$;
 -- ============================================================
 -- migration_impact_log: before/after metric stats per onboard remediation
 -- ============================================================
--- v0.41.18.0 (gbrain onboard wave). Every completion captured by the
+-- v0.41.18.0 (tenxbrain onboard wave). Every completion captured by the
 -- onboard remediation pipeline records before/after metric stats so
--- \`gbrain onboard --history --json\` can show "you reduced orphans 47%".
+-- \`tenxbrain onboard --history --json\` can show "you reduced orphans 47%".
 -- delta computed at read time (NOT a stored GENERATED column —
 -- zero PGLite parity risk per eng-review D2).
 --
@@ -1566,14 +1566,14 @@ CREATE TABLE IF NOT EXISTS subagent_tool_executions (
   error               TEXT,
   schema_version      INTEGER     NOT NULL DEFAULT 1,
   provider_id         TEXT,
-  -- v0.38 D11: gbrain-owned stable IDs (ordinal assigned at first
-  -- observation of a tool call; gbrain_tool_use_id is uuid v7). Reconciliation
+  -- v0.38 D11: tenxbrain-owned stable IDs (ordinal assigned at first
+  -- observation of a tool call; tenxbrain_tool_use_id is uuid v7). Reconciliation
   -- on crash-replay uses (job_id, message_idx, ordinal) as the unique key.
-  -- Legacy rows (pre-v82) have ordinal=NULL + gbrain_tool_use_id=NULL and
+  -- Legacy rows (pre-v82) have ordinal=NULL + tenxbrain_tool_use_id=NULL and
   -- are resolved by the read-time D5 shim that recomputes the key from
   -- (job_id, message_idx, content_blocks index, tool_name).
   ordinal             INTEGER,
-  gbrain_tool_use_id  UUID,
+  tenxbrain_tool_use_id  UUID,
   started_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
   ended_at            TIMESTAMPTZ,
   CONSTRAINT subagent_tool_executions_stable_id UNIQUE (job_id, message_idx, ordinal),
@@ -1627,28 +1627,28 @@ CREATE INDEX IF NOT EXISTS dream_verdicts_expires_idx ON dream_verdicts (expires
 -- Cycle coordination lock — v0.17 runCycle primitive
 -- ============================================================
 -- One row per active cycle. Any caller (autopilot daemon, Minions
--- autopilot-cycle handler, gbrain dream CLI) tries to acquire this
+-- autopilot-cycle handler, tenxbrain dream CLI) tries to acquire this
 -- row before running a DB-write phase. Holders refresh ttl_expires_at
 -- between phases; crashed holders auto-release once TTL expires.
 -- Works through PgBouncer transaction pooling, unlike session-scoped
 -- pg_try_advisory_lock.
-CREATE TABLE IF NOT EXISTS gbrain_cycle_locks (
+CREATE TABLE IF NOT EXISTS tenxbrain_cycle_locks (
   id                 TEXT        PRIMARY KEY,
   holder_pid         INT         NOT NULL,
   holder_host        TEXT,
   acquired_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   ttl_expires_at     TIMESTAMPTZ NOT NULL,
   -- v0.41.13.0 (migration v97 + D-V3-4): bumped on every withRefreshingLock
-  -- refresh tick. Used by \`gbrain sync --break-lock --max-age <s>\` to
+  -- refresh tick. Used by \`tenxbrain sync --break-lock --max-age <s>\` to
   -- identify wedged-but-alive holders without stealing healthy long-running
   -- holders that are actively refreshing.
   last_refreshed_at  TIMESTAMPTZ
 );
-CREATE INDEX IF NOT EXISTS idx_cycle_locks_ttl ON gbrain_cycle_locks(ttl_expires_at);
+CREATE INDEX IF NOT EXISTS idx_cycle_locks_ttl ON tenxbrain_cycle_locks(ttl_expires_at);
 -- BEGIN GENERATED from src/core/lease-schema.ts (LEASE_TOKEN_SCHEMA_SQL). Edit that file, then run: bun run build:schema
 DO \$do\$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'gbrain_cycle_locks'::regclass AND attname = 'acquisition_token' AND NOT attisdropped) THEN
-    ALTER TABLE gbrain_cycle_locks ADD COLUMN IF NOT EXISTS acquisition_token UUID NOT NULL DEFAULT gen_random_uuid();
+  IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'tenxbrain_cycle_locks'::regclass AND attname = 'acquisition_token' AND NOT attisdropped) THEN
+    ALTER TABLE tenxbrain_cycle_locks ADD COLUMN IF NOT EXISTS acquisition_token UUID NOT NULL DEFAULT gen_random_uuid();
   END IF;
 END \$do\$;
 -- END GENERATED from src/core/lease-schema.ts (LEASE_TOKEN_SCHEMA_SQL)
@@ -1660,7 +1660,7 @@ END \$do\$;
 -- in src/core/operations.ts. PII is scrubbed before insert by
 -- src/core/eval-capture-scrub.ts. query is CHECK-capped at 50KB.
 -- eval_capture_failures: cross-process audit of insert failures, surfaced
--- by \`gbrain doctor\` (in-process counters can't bridge MCP server + doctor
+-- by \`tenxbrain doctor\` (in-process counters can't bridge MCP server + doctor
 -- CLI process boundaries).
 CREATE TABLE IF NOT EXISTS eval_candidates (
   id                    SERIAL PRIMARY KEY,
@@ -1689,7 +1689,7 @@ CREATE TABLE IF NOT EXISTS eval_candidates (
   salience_source       TEXT,
   recency_source        TEXT,
   -- v0.36.3.0 (D16 / CDX-10) — embedding column resolved at capture time so
-  -- \`gbrain eval replay\` reproduces the same column the capture ran against.
+  -- \`tenxbrain eval replay\` reproduces the same column the capture ran against.
   -- Nullable; pre-v0.36 rows have NULL and replay falls back to current
   -- default. Migration v68 (src/core/migrate.ts) adds the same column on
   -- upgrade brains.
@@ -1947,7 +1947,7 @@ CREATE OR REPLACE TRIGGER minion_job_notify AFTER INSERT OR UPDATE OF status ON 
 -- ============================================================
 -- Row Level Security: block anon access, postgres role bypasses
 -- ============================================================
--- The postgres role (used by gbrain via pooler) has BYPASSRLS.
+-- The postgres role (used by tenxbrain via pooler) has BYPASSRLS.
 -- Enabling RLS with no policies means the anon key can't read anything.
 -- Only enable if the current role actually has BYPASSRLS privilege,
 -- otherwise we'd lock ourselves out.
@@ -1967,7 +1967,7 @@ BEGIN
       'pages','content_chunks','links','wanted_links','tags','raw_data','timeline_entries',
       'page_versions','ingest_log','config','files','minion_jobs','sources','file_migration_ledger',
       'access_tokens','mcp_request_log','minion_inbox','minion_attachments','subagent_messages',
-      'subagent_tool_executions','subagent_rate_leases','gbrain_cycle_locks','dream_verdicts',
+      'subagent_tool_executions','subagent_rate_leases','tenxbrain_cycle_locks','dream_verdicts',
       'eval_candidates','eval_capture_failures','eval_takes_quality_runs','eval_contradictions_cache',
       'eval_contradictions_runs','calibration_profiles','take_proposals','take_grade_cache',
       'take_nudge_log','oauth_clients','oauth_tokens','oauth_codes'] LOOP
@@ -2039,7 +2039,7 @@ CREATE TABLE IF NOT EXISTS page_write_guards (
     slug TEXT NOT NULL,
     PRIMARY KEY (source_incarnation, slug)
   );
-CREATE OR REPLACE FUNCTION gbrain_advance_page_revision() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
+CREATE OR REPLACE FUNCTION tenxbrain_advance_page_revision() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
     DECLARE body_moved boolean := false;
     BEGIN
       IF OLD.knowledge_revision IS NULL THEN
@@ -2056,7 +2056,7 @@ CREATE OR REPLACE FUNCTION gbrain_advance_page_revision() RETURNS trigger LANGUA
          (OLD.source_id, OLD.slug, OLD.type, OLD.page_kind, OLD.title, OLD.compiled_truth,
           OLD.timeline, OLD.frontmatter, OLD.deleted_at) OR body_moved THEN
         IF NEW.knowledge_revision = OLD.knowledge_revision AND NOT (
-          COALESCE(current_setting('gbrain.materializing_revision', true), '') = OLD.knowledge_revision::text
+          COALESCE(current_setting('tenxbrain.materializing_revision', true), '') = OLD.knowledge_revision::text
           AND (NEW.source_id, NEW.slug, NEW.type, NEW.page_kind, NEW.title, NEW.frontmatter, NEW.deleted_at)
             IS NOT DISTINCT FROM
             (OLD.source_id, OLD.slug, OLD.type, OLD.page_kind, OLD.title, OLD.frontmatter, OLD.deleted_at)
@@ -2070,8 +2070,8 @@ CREATE OR REPLACE FUNCTION gbrain_advance_page_revision() RETURNS trigger LANGUA
       RETURN NEW;
     END \$fn\$;
 CREATE OR REPLACE TRIGGER pages_knowledge_revision BEFORE UPDATE ON pages
-    FOR EACH ROW EXECUTE FUNCTION gbrain_advance_page_revision();
-CREATE OR REPLACE FUNCTION gbrain_advance_tag_revision() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_advance_page_revision();
+CREATE OR REPLACE FUNCTION tenxbrain_advance_tag_revision() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
     BEGIN
       IF TG_OP = 'UPDATE' AND (NEW.page_id, NEW.tag) IS NOT DISTINCT FROM (OLD.page_id, OLD.tag) THEN
         RETURN NULL;
@@ -2094,7 +2094,7 @@ CREATE OR REPLACE FUNCTION gbrain_advance_tag_revision() RETURNS trigger LANGUAG
       RETURN NULL;
     END \$fn\$;
 CREATE OR REPLACE TRIGGER tags_knowledge_revision AFTER INSERT OR DELETE OR UPDATE ON tags
-    FOR EACH ROW EXECUTE FUNCTION gbrain_advance_tag_revision();
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_advance_tag_revision();
 -- END GENERATED from src/core/page-state/schema.ts (PAGE_STATE_SCHEMA_SQL)
 -- #5393 (migration v182): the page's recorded canonical file when a version
 -- was taken, so a revert is judged on the version it writes. After the
@@ -2437,7 +2437,7 @@ CREATE TABLE IF NOT EXISTS page_segment_derivation_purge_pages (
   page_id    INTEGER NOT NULL,
   PRIMARY KEY (request_id, page_id)
 );
-CREATE OR REPLACE FUNCTION gbrain_mark_derivation_scope_entry() RETURNS trigger SET search_path = pg_catalog, public, pg_temp AS \$func\$
+CREATE OR REPLACE FUNCTION tenxbrain_mark_derivation_scope_entry() RETURNS trigger SET search_path = pg_catalog, public, pg_temp AS \$func\$
 DECLARE
   src TEXT;
   page INTEGER;
@@ -2469,19 +2469,19 @@ BEGIN
     src := OLD.source_id;
     page := OLD.page_id;
   END IF;
-  PERFORM pg_advisory_xact_lock_shared(hashtextextended('gbrain:derivation-scope:' || src, 0));
+  PERFORM pg_advisory_xact_lock_shared(hashtextextended('tenxbrain:derivation-scope:' || src, 0));
   INSERT INTO page_segment_derivation_purge_pages (request_id, page_id)
     SELECT x.request_id, page FROM page_segment_derivation_purges x WHERE x.source_id = src ON CONFLICT DO NOTHING;
   RETURN NULL;
 END
 \$func\$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER page_body_manifest_derivation_scope_retire AFTER UPDATE OF gen_to ON page_body_manifest
-  FOR EACH ROW WHEN (OLD.gen_to IS NULL AND NEW.gen_to IS NOT NULL AND OLD.staging_id IS NULL) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
+  FOR EACH ROW WHEN (OLD.gen_to IS NULL AND NEW.gen_to IS NOT NULL AND OLD.staging_id IS NULL) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
 CREATE OR REPLACE TRIGGER page_body_manifest_derivation_scope_delete AFTER DELETE ON page_body_manifest
-  FOR EACH ROW WHEN (OLD.gen_to IS NULL AND OLD.staging_id IS NULL) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
+  FOR EACH ROW WHEN (OLD.gen_to IS NULL AND OLD.staging_id IS NULL) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
 CREATE OR REPLACE TRIGGER pages_derivation_scope_delete AFTER UPDATE OF deleted_at ON pages
-  FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
-CREATE OR REPLACE FUNCTION gbrain_refuse_purging_derivation() RETURNS trigger SET search_path = pg_catalog, public, pg_temp AS \$func\$
+  FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
+CREATE OR REPLACE FUNCTION tenxbrain_refuse_purging_derivation() RETURNS trigger SET search_path = pg_catalog, public, pg_temp AS \$func\$
 BEGIN
   IF pg_catalog.row_security_active('page_segment_derivation_purges') THEN
     IF EXISTS (SELECT 1 FROM pg_catalog.unnest(ARRAY['r']) AS needed(cmd) WHERE NOT EXISTS (
@@ -2510,14 +2510,14 @@ BEGIN
     LATERAL (SELECT jsonb_path_query(doc.j, 'strict \$.** ? (@.type() == "string")') #>> '{}' AS t
       UNION ALL SELECT jsonb_path_query(doc.j, 'strict \$.** ? (@.type() == "object").keyvalue().key') #>> '{}') s
     WHERE CASE WHEN replace(translate(lower(s.t), 'ς', 'σ'), 'i̇', 'i') LIKE ANY (x.patterns::text[]) THEN EXISTS (SELECT 1 FROM unnest(x.needles::text[]) k(n)
-      WHERE strpos(' ' || replace(translate(gbrain_fact_normalize(s.t), 'ς', 'σ'), 'i̇', 'i') || ' ', k.n) > 0) ELSE false END) ELSE false END) THEN
+      WHERE strpos(' ' || replace(translate(tenxbrain_fact_normalize(s.t), 'ς', 'σ'), 'i̇', 'i') || ' ', k.n) > 0) ELSE false END) ELSE false END) THEN
     RETURN NULL;
   END IF;
   RETURN NEW;
 END
 \$func\$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER page_segment_derivations_refuse_purging BEFORE INSERT OR UPDATE OF output, receipt ON page_segment_derivations
-  FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purging_derivation();
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purging_derivation();
 -- END GENERATED from src/core/page-body/schema.ts (PAGE_SEGMENT_DERIVATIONS_SQL)
 
 -- BEGIN GENERATED from src/core/page-body/schema.ts (PAGE_BODY_RLS_SQL). Edit that file, then run: bun run build:schema
@@ -2656,7 +2656,7 @@ CREATE TABLE IF NOT EXISTS persistence_consumers (
     PRIMARY KEY(host_id,pid,nonce)
   );
 
-CREATE OR REPLACE FUNCTION gbrain_require_managed_writer() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
+CREATE OR REPLACE FUNCTION tenxbrain_require_managed_writer() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
 DECLARE managed boolean; strict_count integer; seen integer; git boolean; unreadable text; target_source text; old_source text; row_data jsonb; old_data jsonb; allowed jsonb;
 BEGIN
   -- #7636: init always writes the singleton, so a missing row means this role cannot read it (RLS), never "unmanaged".
@@ -2690,7 +2690,7 @@ BEGIN
       IS NOT DISTINCT FROM (OLD.id,OLD.incarnation,OLD.local_path,OLD.archived) THEN
       IF (NEW.last_commit,NEW.last_sync_at,NEW.newest_content_at)
         IS NOT DISTINCT FROM (OLD.last_commit,OLD.last_sync_at,OLD.newest_content_at) THEN RETURN NEW; END IF;
-      allowed := COALESCE(NULLIF(current_setting('gbrain.write_sources',true),''),'[]')::jsonb;
+      allowed := COALESCE(NULLIF(current_setting('tenxbrain.write_sources',true),''),'[]')::jsonb;
       IF NOT (allowed ? NEW.id) THEN
         RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='writer_coordinator_required: source checkpoints require canonical owner publication',
           TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='managed_writer_guard:checkpoint',
@@ -2698,7 +2698,7 @@ BEGIN
       END IF;
       RETURN NEW;
     END IF;
-    IF COALESCE(current_setting('gbrain.topology_change',true),'') <> 'on' THEN
+    IF COALESCE(current_setting('tenxbrain.topology_change',true),'') <> 'on' THEN
       RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='writer_coordinator_required: source topology must be drained and changed through writer administration',
         TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='managed_writer_guard:topology',
         DETAIL=jsonb_build_object('op',TG_OP,'relationship','topology_outside_administration','target_source',row_data->>'id','old_source',old_data->>'id')::text;
@@ -2732,7 +2732,7 @@ BEGIN
   END IF;
   -- Cascaded projection removal after the already-guarded parent deletion.
   IF target_source IS NULL AND TG_OP='DELETE' THEN RETURN OLD; END IF;
-  allowed := COALESCE(NULLIF(current_setting('gbrain.write_sources',true),''),'[]')::jsonb;
+  allowed := COALESCE(NULLIF(current_setting('tenxbrain.write_sources',true),''),'[]')::jsonb;
   IF target_source IS NULL OR NOT (allowed ? target_source) OR (old_source IS NOT NULL AND NOT (allowed ? old_source)) THEN
     RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='writer_coordinator_required: canonical writer must use the persistence coordinator',
       TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='managed_writer_guard:allowlist',
@@ -2741,7 +2741,7 @@ BEGIN
         'target_source',target_source,'old_source',old_source,'allowed',allowed)::text;
   END IF;
   -- G7a (git-canonical-schema.ts): a git-canonical source takes rows only from a writer that declares the git protocol.
-  IF COALESCE(current_setting('gbrain.git_protocol',true),'') <> '1' THEN
+  IF COALESCE(current_setting('tenxbrain.git_protocol',true),'') <> '1' THEN
     SELECT strict_sources INTO strict_count FROM git_canonical_brain WHERE singleton=1;
     IF NOT FOUND THEN unreadable := 'git_canonical_brain';
     ELSIF strict_count>0 THEN
@@ -2768,7 +2768,7 @@ DECLARE target text;
 BEGIN
   FOREACH target IN ARRAY ARRAY['sources','pages','tags','slug_aliases','page_aliases','facts','takes','timeline_entries','page_segment_texts','page_body_manifest'] LOOP
     IF to_regclass(target) IS NOT NULL THEN
-      EXECUTE format('CREATE OR REPLACE TRIGGER managed_writer_guard BEFORE INSERT OR UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer()',target);
+      EXECUTE format('CREATE OR REPLACE TRIGGER managed_writer_guard BEFORE INSERT OR UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer()',target);
     END IF;
   END LOOP;
 END \$body\$;
@@ -2789,7 +2789,7 @@ CREATE TABLE IF NOT EXISTS page_projection_jobs (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY(source_incarnation,slug)
   );
-CREATE OR REPLACE FUNCTION gbrain_queue_page_projection() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
+CREATE OR REPLACE FUNCTION tenxbrain_queue_page_projection() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$fn\$
     DECLARE incarnation UUID;
     BEGIN
       IF pg_catalog.row_security_active('sources') THEN
@@ -2857,7 +2857,7 @@ CREATE OR REPLACE FUNCTION gbrain_queue_page_projection() RETURNS trigger LANGUA
       RETURN NULL;
     END \$fn\$;
 CREATE OR REPLACE TRIGGER pages_projection_queue AFTER INSERT OR UPDATE OR DELETE ON pages
-    FOR EACH ROW EXECUTE FUNCTION gbrain_queue_page_projection();
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_queue_page_projection();
 -- END GENERATED from src/core/page-state/projection-schema.ts (PAGE_PROJECTION_SCHEMA_SQL)
 
 
@@ -3060,20 +3060,20 @@ CREATE TABLE IF NOT EXISTS persistence_writer_protocols (
     registered_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY(worktree_id,host_id)
   );
-CREATE OR REPLACE FUNCTION gbrain_require_persistence_protocol(required integer) RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
+CREATE OR REPLACE FUNCTION tenxbrain_require_persistence_protocol(required integer) RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
   BEGIN
-    IF required >= 2 AND COALESCE(current_setting('gbrain.persistence_protocol',true),'') <> '2' THEN
+    IF required >= 2 AND COALESCE(current_setting('tenxbrain.persistence_protocol',true),'') <> '2' THEN
       RAISE EXCEPTION 'writer_upgrade_required: this mutation requires persistence protocol 2' USING ERRCODE='42501';
     END IF;
   END \$\$;
-CREATE OR REPLACE FUNCTION gbrain_guard_request_protocol() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
+CREATE OR REPLACE FUNCTION tenxbrain_guard_request_protocol() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
   DECLARE target text; version integer; floor integer; active boolean; record jsonb;
   BEGIN
     IF TG_OP='DELETE' THEN target:=OLD.target_kind; version:=OLD.protocol_version;
     ELSE target:=NEW.target_kind; version:=NEW.protocol_version; END IF;
     SELECT writer_protocol_floor,skill_bundles_enabled INTO floor,active FROM persistence_brain WHERE singleton=1 FOR SHARE;
     IF NOT FOUND THEN RAISE EXCEPTION 'writer_coordinator_required: writer state is unreadable to this database role' USING ERRCODE='42501'; END IF;
-    PERFORM gbrain_require_persistence_protocol(GREATEST(floor,version,CASE WHEN target='skill_bundle' THEN 2 ELSE 1 END));
+    PERFORM tenxbrain_require_persistence_protocol(GREATEST(floor,version,CASE WHEN target='skill_bundle' THEN 2 ELSE 1 END));
     IF TG_OP='DELETE' THEN RETURN OLD; END IF;
     IF TG_OP='UPDATE' AND (NEW.target_kind<>OLD.target_kind OR NEW.protocol_version<>OLD.protocol_version) THEN
       RAISE EXCEPTION 'unsupported_mutation_protocol: a request target is immutable' USING ERRCODE='42501';
@@ -3105,31 +3105,31 @@ CREATE OR REPLACE FUNCTION gbrain_guard_request_protocol() RETURNS trigger LANGU
     END IF;
     RETURN NEW;
   END \$\$;
-CREATE OR REPLACE TRIGGER gbrain_request_protocol BEFORE INSERT OR UPDATE OR DELETE ON persistence_requests
-    FOR EACH ROW EXECUTE FUNCTION gbrain_guard_request_protocol();
-CREATE OR REPLACE FUNCTION gbrain_guard_effect_protocol() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
+CREATE OR REPLACE TRIGGER tenxbrain_request_protocol BEFORE INSERT OR UPDATE OR DELETE ON persistence_requests
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_request_protocol();
+CREATE OR REPLACE FUNCTION tenxbrain_guard_effect_protocol() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
   DECLARE floor integer;
   BEGIN
     SELECT writer_protocol_floor INTO floor FROM persistence_brain WHERE singleton=1 FOR SHARE;
     IF NOT FOUND THEN RAISE EXCEPTION 'writer_coordinator_required: writer state is unreadable to this database role' USING ERRCODE='42501'; END IF;
-    PERFORM gbrain_require_persistence_protocol(floor);
+    PERFORM tenxbrain_require_persistence_protocol(floor);
     IF TG_OP='DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
   END \$\$;
-CREATE OR REPLACE TRIGGER gbrain_effect_protocol BEFORE INSERT OR UPDATE OR DELETE ON persistence_effects
-    FOR EACH ROW EXECUTE FUNCTION gbrain_guard_effect_protocol();
-CREATE OR REPLACE FUNCTION gbrain_guard_protocol_activation() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
+CREATE OR REPLACE TRIGGER tenxbrain_effect_protocol BEFORE INSERT OR UPDATE OR DELETE ON persistence_effects
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_effect_protocol();
+CREATE OR REPLACE FUNCTION tenxbrain_guard_protocol_activation() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
   BEGIN
     IF NEW.writer_protocol_floor<OLD.writer_protocol_floor THEN
       RAISE EXCEPTION 'writer_upgrade_required: the protocol floor cannot be lowered' USING ERRCODE='42501';
     END IF;
     IF NEW.writer_protocol_floor>OLD.writer_protocol_floor OR (NEW.skill_bundles_enabled AND NOT OLD.skill_bundles_enabled) THEN
-      PERFORM gbrain_require_persistence_protocol(2);
+      PERFORM tenxbrain_require_persistence_protocol(2);
       IF row_security_active('persistence_requests') OR row_security_active('persistence_effects') OR row_security_active('persistence_worktrees')
         OR row_security_active('persistence_source_bindings') OR row_security_active('sources') THEN
         RAISE EXCEPTION 'writer_coordinator_required: writer state is unreadable to this database role' USING ERRCODE='42501';
       END IF;
-      IF COALESCE(current_setting('gbrain.writer_quiesced',true),'')<>'true' OR NOT NEW.enabled OR NEW.writer_protocol_floor<>2
+      IF COALESCE(current_setting('tenxbrain.writer_quiesced',true),'')<>'true' OR NOT NEW.enabled OR NEW.writer_protocol_floor<>2
         OR EXISTS (SELECT 1 FROM persistence_requests WHERE state IN ('queued','deferred','running','recovering') OR recovery IS NOT NULL)
         OR EXISTS (SELECT 1 FROM persistence_effects WHERE state='running' OR recovery IS NOT NULL)
         OR EXISTS (SELECT 1 FROM persistence_worktrees w WHERE EXISTS
@@ -3142,16 +3142,16 @@ CREATE OR REPLACE FUNCTION gbrain_guard_protocol_activation() RETURNS trigger LA
     END IF;
     RETURN NEW;
   END \$\$;
-CREATE OR REPLACE TRIGGER gbrain_protocol_activation BEFORE UPDATE ON persistence_brain
-    FOR EACH ROW EXECUTE FUNCTION gbrain_guard_protocol_activation();
-CREATE OR REPLACE FUNCTION gbrain_guard_skill_publication() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
+CREATE OR REPLACE TRIGGER tenxbrain_protocol_activation BEFORE UPDATE ON persistence_brain
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_protocol_activation();
+CREATE OR REPLACE FUNCTION tenxbrain_guard_skill_publication() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
   DECLARE permitted jsonb;
   BEGIN
-    PERFORM gbrain_require_persistence_protocol(2);
+    PERFORM tenxbrain_require_persistence_protocol(2);
     IF NOT EXISTS (SELECT 1 FROM persistence_brain WHERE singleton=1 AND enabled AND skill_bundles_enabled AND writer_protocol_floor=2) THEN
       RAISE EXCEPTION 'writer_not_quiesced: shared publication is disabled' USING ERRCODE='42501';
     END IF;
-    BEGIN permitted:=COALESCE(NULLIF(current_setting('gbrain.write_sources',true),''),'[]')::jsonb;
+    BEGIN permitted:=COALESCE(NULLIF(current_setting('tenxbrain.write_sources',true),''),'[]')::jsonb;
     EXCEPTION WHEN OTHERS THEN permitted:='[]'::jsonb; END;
     IF jsonb_typeof(permitted)<>'array'
       OR (TG_OP<>'INSERT' AND NOT permitted @> jsonb_build_array(OLD.source_id))
@@ -3161,13 +3161,13 @@ CREATE OR REPLACE FUNCTION gbrain_guard_skill_publication() RETURNS trigger LANG
     IF TG_OP='DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
   END \$\$;
-CREATE OR REPLACE TRIGGER gbrain_skill_publication BEFORE INSERT OR UPDATE OR DELETE ON shared_skill_packs
-      FOR EACH ROW EXECUTE FUNCTION gbrain_guard_skill_publication();
-CREATE OR REPLACE TRIGGER gbrain_skill_publication BEFORE INSERT OR UPDATE OR DELETE ON shared_skill_heads
-      FOR EACH ROW EXECUTE FUNCTION gbrain_guard_skill_publication();
-CREATE OR REPLACE TRIGGER gbrain_skill_publication BEFORE INSERT OR UPDATE OR DELETE ON shared_skill_revisions
-      FOR EACH ROW EXECUTE FUNCTION gbrain_guard_skill_publication();
-CREATE OR REPLACE FUNCTION gbrain_lease_shared_skill_delivery() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
+CREATE OR REPLACE TRIGGER tenxbrain_skill_publication BEFORE INSERT OR UPDATE OR DELETE ON shared_skill_packs
+      FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_skill_publication();
+CREATE OR REPLACE TRIGGER tenxbrain_skill_publication BEFORE INSERT OR UPDATE OR DELETE ON shared_skill_heads
+      FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_skill_publication();
+CREATE OR REPLACE TRIGGER tenxbrain_skill_publication BEFORE INSERT OR UPDATE OR DELETE ON shared_skill_revisions
+      FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_skill_publication();
+CREATE OR REPLACE FUNCTION tenxbrain_lease_shared_skill_delivery() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS \$\$
   DECLARE item text; found_revision shared_skill_revisions%ROWTYPE; brain text;
   BEGIN
     SELECT brain_id::text INTO brain FROM persistence_brain WHERE singleton=1;
@@ -3186,7 +3186,7 @@ CREATE OR REPLACE FUNCTION gbrain_lease_shared_skill_delivery() RETURNS trigger 
     RETURN NEW;
   END \$\$;
 CREATE OR REPLACE TRIGGER shared_skill_delivery_lease AFTER INSERT OR UPDATE OF revisions ON shared_skill_delivery_batches
-    FOR EACH ROW EXECUTE FUNCTION gbrain_lease_shared_skill_delivery();
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_lease_shared_skill_delivery();
 DO \$\$
 DECLARE has_bypass boolean; target text;
 BEGIN
@@ -3408,7 +3408,7 @@ DO \$rls\$ BEGIN
 END \$rls\$;
 -- END GENERATED from src/core/ai/decide/schema.ts (DECIDE_SCHEMA_SQL)
 
--- gbrain facts relink attempts and journal (#5836).
+-- tenxbrain facts relink attempts and journal (#5836).
 -- BEGIN GENERATED from src/core/facts/relink-schema.ts (FACT_RELINK_SCHEMA_SQL). Edit that file, then run: bun run build:schema
 CREATE TABLE IF NOT EXISTS fact_relink_attempts (
   source_id       TEXT NOT NULL,
@@ -3983,7 +3983,7 @@ DO \$rls\$ BEGIN
   END IF;
 END \$rls\$;
 
--- Last statement: pg_temp ends every gbrain function's pinned search_path (#7632), after any CREATE OR REPLACE above reset it.
+-- Last statement: pg_temp ends every tenxbrain function's pinned search_path (#7632), after any CREATE OR REPLACE above reset it.
 -- BEGIN GENERATED from src/core/function-search-path.ts (FUNCTION_SEARCH_PATH_HARDENING_SQL). Edit that file, then run: bun run build:schema
 DO \$harden\$
 DECLARE f RECORD;
@@ -3991,7 +3991,7 @@ BEGIN
   FOR f IN SELECT p.oid::regprocedure AS sig, substr(c.setting, 13) AS path
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace CROSS JOIN LATERAL unnest(p.proconfig) AS c(setting)
     WHERE n.nspname = 'public' AND p.prokind = 'f' AND c.setting IN ('search_path=pg_catalog, public', 'search_path=pg_catalog')
-      AND p.proname IN ('auto_enable_rls', 'bump_page_generation_clock_fn', 'bump_page_generation_fn', 'enforce_minion_queue_protocol', 'gbrain_access_derive_page_readers', 'gbrain_access_folder_rules', 'gbrain_access_lineage_rules', 'gbrain_access_mark_restricted', 'gbrain_access_norm_readers', 'gbrain_access_origin_closed_for', 'gbrain_access_origin_hidden_for', 'gbrain_access_origin_labelled_for', 'gbrain_access_origin_restricted', 'gbrain_access_pending_covers', 'gbrain_access_readers', 'gbrain_access_refresh_serves', 'gbrain_access_refresh_serves_trigger', 'gbrain_access_stamp_folder_rules', 'gbrain_access_state_unreadable', 'gbrain_advance_page_revision', 'gbrain_advance_tag_revision', 'gbrain_bump_trust_generation', 'gbrain_chunk_fts_sync_chunk', 'gbrain_chunk_fts_sync_page_routing', 'gbrain_clear_atom_page_state', 'gbrain_concept_inputs_private', 'gbrain_count_git_canonical_sources', 'gbrain_count_modifications', 'gbrain_forget_page_retrievals', 'gbrain_fts_input', 'gbrain_graduation_fence', 'gbrain_guard_content_author', 'gbrain_guard_deferred_request', 'gbrain_guard_effect_protocol', 'gbrain_guard_guest_records', 'gbrain_guard_inserted_facts', 'gbrain_guard_protocol_activation', 'gbrain_guard_request_protocol', 'gbrain_guard_skill_publication', 'gbrain_lease_shared_skill_delivery', 'gbrain_mark_derivation_scope_entry', 'gbrain_note_writer', 'gbrain_owner_only_held', 'gbrain_owner_only_hold', 'gbrain_owner_only_lineage', 'gbrain_owner_only_lineage_strict', 'gbrain_owner_only_mark_derived', 'gbrain_owner_only_marks_denied', 'gbrain_owner_only_read_mode', 'gbrain_owner_only_reads_complete', 'gbrain_owner_only_row_deleted', 'gbrain_owner_only_source_changed', 'gbrain_preserve_fact_withdrawal', 'gbrain_queue_page_projection', 'gbrain_refuse_purged_fact', 'gbrain_refuse_purged_page', 'gbrain_refuse_purged_take', 'gbrain_refuse_purging_derivation', 'gbrain_release_refresh_barrier', 'gbrain_require_managed_writer', 'gbrain_require_persistence_protocol', 'gbrain_snapshot_version_trust', 'gbrain_stamp_revision_attribution', 'gbrain_stamp_trust_tier', 'gbrain_stamp_version_attribution', 'gbrain_stamp_write_attribution', 'gbrain_try_jsonb', 'notify_minion_job_change', 'update_chunk_search_vector', 'update_page_search_vector')
+      AND p.proname IN ('auto_enable_rls', 'bump_page_generation_clock_fn', 'bump_page_generation_fn', 'enforce_minion_queue_protocol', 'tenxbrain_access_derive_page_readers', 'tenxbrain_access_folder_rules', 'tenxbrain_access_lineage_rules', 'tenxbrain_access_mark_restricted', 'tenxbrain_access_norm_readers', 'tenxbrain_access_origin_closed_for', 'tenxbrain_access_origin_hidden_for', 'tenxbrain_access_origin_labelled_for', 'tenxbrain_access_origin_restricted', 'tenxbrain_access_pending_covers', 'tenxbrain_access_readers', 'tenxbrain_access_refresh_serves', 'tenxbrain_access_refresh_serves_trigger', 'tenxbrain_access_stamp_folder_rules', 'tenxbrain_access_state_unreadable', 'tenxbrain_advance_page_revision', 'tenxbrain_advance_tag_revision', 'tenxbrain_bump_trust_generation', 'tenxbrain_chunk_fts_sync_chunk', 'tenxbrain_chunk_fts_sync_page_routing', 'tenxbrain_clear_atom_page_state', 'tenxbrain_concept_inputs_private', 'tenxbrain_count_git_canonical_sources', 'tenxbrain_count_modifications', 'tenxbrain_forget_page_retrievals', 'tenxbrain_fts_input', 'tenxbrain_graduation_fence', 'tenxbrain_guard_content_author', 'tenxbrain_guard_deferred_request', 'tenxbrain_guard_effect_protocol', 'tenxbrain_guard_guest_records', 'tenxbrain_guard_inserted_facts', 'tenxbrain_guard_protocol_activation', 'tenxbrain_guard_request_protocol', 'tenxbrain_guard_skill_publication', 'tenxbrain_lease_shared_skill_delivery', 'tenxbrain_mark_derivation_scope_entry', 'tenxbrain_note_writer', 'tenxbrain_owner_only_held', 'tenxbrain_owner_only_hold', 'tenxbrain_owner_only_lineage', 'tenxbrain_owner_only_lineage_strict', 'tenxbrain_owner_only_mark_derived', 'tenxbrain_owner_only_marks_denied', 'tenxbrain_owner_only_read_mode', 'tenxbrain_owner_only_reads_complete', 'tenxbrain_owner_only_row_deleted', 'tenxbrain_owner_only_source_changed', 'tenxbrain_preserve_fact_withdrawal', 'tenxbrain_queue_page_projection', 'tenxbrain_refuse_purged_fact', 'tenxbrain_refuse_purged_page', 'tenxbrain_refuse_purged_take', 'tenxbrain_refuse_purging_derivation', 'tenxbrain_release_refresh_barrier', 'tenxbrain_require_managed_writer', 'tenxbrain_require_persistence_protocol', 'tenxbrain_snapshot_version_trust', 'tenxbrain_stamp_revision_attribution', 'tenxbrain_stamp_trust_tier', 'tenxbrain_stamp_version_attribution', 'tenxbrain_stamp_write_attribution', 'tenxbrain_try_jsonb', 'notify_minion_job_change', 'update_chunk_search_vector', 'update_page_search_vector')
       AND pg_has_role(current_user, p.proowner, 'USAGE')
     ORDER BY 1
   LOOP

@@ -1,5 +1,5 @@
 /**
- * GBRA-159: gbrain repair visibility on a large brain. The preview plans one
+ * GBRA-159: tenxbrain repair visibility on a large brain. The preview plans one
  * class at a time, remotely readable facts first; facts, chronicle events and
  * alias-only pages never read concept-provenance links; it lists one bounded
  * window whose --apply --expect <hash> applies exactly that window (resumable);
@@ -23,7 +23,7 @@ import { testBackends } from './helpers/test-backends.ts';
 const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-visibility-scale-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-visibility-scale-'));
 
 beforeAll(async () => {
   if (backends.includes('pglite')) {
@@ -100,9 +100,9 @@ function recording(engine: BrainEngine, fail?: (sql: string) => boolean) {
 const SMALL = { origins: 50, atoms: 120, concepts: 6, events: 30, aliased: 10, facts: 40, filler: 0 };
 const privateFacts = (engine: BrainEngine) => engine.executeRaw<{ id: number }>("SELECT id FROM facts WHERE visibility='private' ORDER BY id");
 const preview = (engine: BrainEngine, opts: { driftClass?: string; limit?: number } = {}) =>
-  withEnv({ GBRAIN_HOME: home }, async () => runRepair(ctx(engine), visibilityRepair, await resolveRepairScope(engine), { apply: false, ...opts }));
+  withEnv({ TENX_HOME: home }, async () => runRepair(ctx(engine), visibilityRepair, await resolveRepairScope(engine), { apply: false, ...opts }));
 const apply = (engine: BrainEngine, expect: string, opts: { driftClass?: string; limit?: number } = {}) =>
-  withEnv({ GBRAIN_HOME: home }, async () => runRepair(ctx(engine), visibilityRepair, await resolveRepairScope(engine), { apply: true, expect, ...opts }));
+  withEnv({ TENX_HOME: home }, async () => runRepair(ctx(engine), visibilityRepair, await resolveRepairScope(engine), { apply: true, expect, ...opts }));
 
 describe('GBRA-159 visibility repair plans by class, facts first, without links for facts and events', () => {
   test('facts, events and aliases never read links; the default window fills from remotely readable facts first', async () => {
@@ -122,7 +122,7 @@ describe('GBRA-159 visibility repair plans by class, facts first, without links 
       expect(window.affected).toBe(5);
       expect(window.listing!.every(entry => entry.class === 'facts' && entry.detail!.endsWith('(remotely readable now)'))).toBe(true);
       expect(window.details).toMatchObject({ window: { size: 5, listed: 5, not_read: ['events', 'aliases', 'lineage'] } });
-      expect(window.warnings!.join(' ')).toContain('Apply this window (or decide not to), then preview again for the next one: gbrain repair visibility');
+      expect(window.warnings!.join(' ')).toContain('Apply this window (or decide not to), then preview again for the next one: tenxbrain repair visibility');
       const lineage = await preview(engine, { driftClass: 'lineage' });
       expect(lineage.listing!.every(entry => entry.class === 'lineage')).toBe(true);
       expect(lineage.affected).toBeGreaterThan(0);
@@ -172,8 +172,8 @@ describe('GBRA-159 visibility repair plans by class, facts first, without links 
 });
 
 describe('GBRA-159 scale: tens of thousands of derived rows', () => {
-  // GBRAIN_VISIBILITY_SCALE_FILLER adds plain pages for the full large-brain shape (e.g. 540000 for about 600k pages).
-  const filler = Number(process.env.GBRAIN_VISIBILITY_SCALE_FILLER ?? 0);
+  // TENX_VISIBILITY_SCALE_FILLER adds plain pages for the full large-brain shape (e.g. 540000 for about 600k pages).
+  const filler = Number(process.env.TENX_VISIBILITY_SCALE_FILLER ?? 0);
   test('the default preview, a lineage preview and doctor each finish in under 10 s', async () => {
     for (const engine of engines) {
       await reset(engine);

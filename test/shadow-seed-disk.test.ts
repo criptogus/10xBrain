@@ -18,9 +18,9 @@ import {
   freeBytesFor, gbString, requiredBytes, type DiskCheck, type FreeBytesResult, type SeedEstimate,
 } from '../src/shadow/seed-disk.ts';
 
-const HOME = '/home/secretuser/.gbrain';
+const HOME = '/home/secretuser/.tenxbrain';
 const SENTINEL = 'SENTINEL-DRIVER-TEXT-9f3a';
-const errno = (code: string) => Object.assign(new Error(`${code}: ${SENTINEL} /home/secretuser/.gbrain/shadow/x`), { code });
+const errno = (code: string) => Object.assign(new Error(`${code}: ${SENTINEL} /home/secretuser/.tenxbrain/shadow/x`), { code });
 const vol = (free: number): FreeBytesResult => ({ ok: true, bytes: free, usedAncestor: false });
 const est = (rows: Record<string, number>, over: { dims?: number | null } = {}): SeedEstimate =>
   estimateSeedBytes({ embeddingDimensions: over.dims === undefined ? 0 : over.dims, relations: Object.entries(rows).map(([relation, reltuples]) => ({ relation, reltuples })) });
@@ -265,10 +265,10 @@ describe('drillNoteBytes', () => {
 });
 
 describe('displayPath', () => {
-  test('under GBRAIN_HOME it shows $GBRAIN_HOME/...', () => {
-    expect(displayPath(join(HOME, 'shadow', 'abc', 'store'), HOME)).toBe('$GBRAIN_HOME/shadow/abc/store');
-    expect(displayPath(`${HOME}/`, `${HOME}/`)).toBe('$GBRAIN_HOME');
-    expect(displayPath(`${HOME}/../.gbrain/shadow/x`, HOME)).toBe('$GBRAIN_HOME/shadow/x');
+  test('under TENX_HOME it shows $TENX_HOME/...', () => {
+    expect(displayPath(join(HOME, 'shadow', 'abc', 'store'), HOME)).toBe('$TENX_HOME/shadow/abc/store');
+    expect(displayPath(`${HOME}/`, `${HOME}/`)).toBe('$TENX_HOME');
+    expect(displayPath(`${HOME}/../.tenxbrain/shadow/x`, HOME)).toBe('$TENX_HOME/shadow/x');
   });
 
   test('outside it, an opaque store id: stable, short, and never the path', () => {
@@ -281,21 +281,21 @@ describe('displayPath', () => {
   });
 
   test('a sibling that only shares a name prefix with the home is outside it', () => {
-    expect(displayPath('/home/secretuser/.gbrain-other/store', HOME)).toMatch(/^store-/);
-    expect(displayPath('/home/secretuser/..gbrain/store', HOME)).toMatch(/^store-/);
+    expect(displayPath('/home/secretuser/.tenxbrain-other/store', HOME)).toMatch(/^store-/);
+    expect(displayPath('/home/secretuser/..tenxbrain/store', HOME)).toMatch(/^store-/);
   });
 });
 
 describe('refusal text and JSON failure value', () => {
   const estimate = est({ pages: 100_000 });
   const secretPath = join(HOME, 'shadow', 'brain', 'store');
-  const ctx = { path: secretPath, gbrainHome: HOME, estimate };
-  const outsideCtx = { path: '/srv/customer-data/store', gbrainHome: HOME, estimate };
+  const ctx = { path: secretPath, tenxbrainHome: HOME, estimate };
+  const outsideCtx = { path: '/srv/customer-data/store', tenxbrainHome: HOME, estimate };
   const short = checkSeedDisk({ estimate, free: vol(1_500_000_001) });
 
   test('short: the first line frees or adds the shortfall, the second names the override, the facts follow', () => {
     const lines = diskRefusalLines(short, ctx);
-    expect(lines[0]).toBe(`Free or add 0.60 GB (${(short as { shortfall: number }).shortfall} bytes) on the volume that holds $GBRAIN_HOME/shadow/brain/store, then run the same command again.`);
+    expect(lines[0]).toBe(`Free or add 0.60 GB (${(short as { shortfall: number }).shortfall} bytes) on the volume that holds $TENX_HOME/shadow/brain/store, then run the same command again.`);
     expect(lines[1]).toContain('--skip-disk-check');
     expect(lines[1]).toContain('informed override');
     expect(lines[2]).toContain('needs 2.10 GB');
@@ -308,7 +308,7 @@ describe('refusal text and JSON failure value', () => {
     const o = diskFailureObject(short, ctx)!;
     expect(o).toMatchObject({
       code: 'seed_disk_short', reason: 'insufficient_free_space', required_bytes: 2_090_241_824, free_bytes: 1_500_000_001,
-      shortfall_bytes: 2_090_241_824 - 1_500_000_001, path: '$GBRAIN_HOME/shadow/brain/store', phase: 'admission', skip_flag: '--skip-disk-check',
+      shortfall_bytes: 2_090_241_824 - 1_500_000_001, path: '$TENX_HOME/shadow/brain/store', phase: 'admission', skip_flag: '--skip-disk-check',
       estimate_source: 'reltuples', embedding_dimensions: 0, reserve_bytes: GIB,
     });
     expect(diskFailureObject({ status: 'ok', phase: 'admission', skipped: false, required: 1, free: 2 }, ctx)).toBeNull();

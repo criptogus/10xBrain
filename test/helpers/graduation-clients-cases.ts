@@ -7,7 +7,7 @@
 import { expect } from 'bun:test';
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gbrain, REPO, TARGET_ENV, type GbrainResult } from './graduation-e2e.ts';
+import { tenxbrain, REPO, TARGET_ENV, type tenxbrainResult } from './graduation-e2e.ts';
 import { legacyCase, scratchRoot, type Case } from './graduation-scenarios.ts';
 
 const cases: Case[] = [];
@@ -23,20 +23,20 @@ export async function fresh(name: string): Promise<Case> {
   return c;
 }
 
-/** A second GBRAIN_HOME whose copied config still routes to the PGLite path (a stale client on this machine). */
+/** A second TENX_HOME whose copied config still routes to the PGLite path (a stale client on this machine). */
 export function staleHome(c: Case): string {
   const home = join(c.fx.dir, 'stale-home');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: c.fx.dataDir, embedding_disabled: true }, null, 2), { mode: 0o600 });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: c.fx.dataDir, embedding_disabled: true }, null, 2), { mode: 0o600 });
   return home;
 }
 
-/** `gbrain` on PATH for running a refusal's shell `fix.command` exactly as an agent would. */
+/** `tenxbrain` on PATH for running a refusal's shell `fix.command` exactly as an agent would. */
 export function shimPath(c: Case): string {
   const bin = join(c.fx.dir, 'shim-bin');
   mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nexec "${process.execPath}" --no-env-file "${join(REPO, 'src', 'cli.ts')}" "$@"\n`);
-  chmodSync(join(bin, 'gbrain'), 0o755);
+  writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nexec "${process.execPath}" --no-env-file "${join(REPO, 'src', 'cli.ts')}" "$@"\n`);
+  chmodSync(join(bin, 'tenxbrain'), 0o755);
   return `${bin}:${process.env.PATH}`;
 }
 
@@ -51,13 +51,13 @@ export function findFix(value: unknown): Record<string, any> | null {
   return null;
 }
 
-export async function runFix(fix: Record<string, any>, home: string, c: Case): Promise<GbrainResult> {
+export async function runFix(fix: Record<string, any>, home: string, c: Case): Promise<tenxbrainResult> {
   const env = { [TARGET_ENV]: c.target.url, PATH: shimPath(c) };
   // An agent fills `<name>` argv placeholders from fix.inputs (the user supplies the target URL).
   const filled = Array.isArray(fix.argv) ? (fix.argv as string[]).map(a => a === '<target_url>' ? c.target.url : a) : null;
-  if (filled && filled[0] === 'gbrain') return gbrain(filled.slice(1), { home, env });
+  if (filled && filled[0] === 'tenxbrain') return tenxbrain(filled.slice(1), { home, env });
   expect(typeof fix.command).toBe('string');
-  const child = Bun.spawn(['sh', '-c', fix.command], { env: { ...process.env, ...env, HOME: home, GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe' });
+  const child = Bun.spawn(['sh', '-c', fix.command], { env: { ...process.env, ...env, HOME: home, TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
   await child.exited;
   return { code: child.exitCode ?? -1, signal: null, stdout, stderr, json: null, ms: 0 };

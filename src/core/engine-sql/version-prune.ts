@@ -2,7 +2,7 @@
  * Holding-page version retention (GST-2497): the statements the fence fact append ran through `executeRaw` to cap a
  * holding page's saved versions after the version its append saved, and the history marks every prune leaves
  * (`markPrunedHistory`, shared with page-state/versions.ts pruneSegmentedVersions). SQL once for both engines, so a store
- * that is not SQL serves the same member (rust/crates/gbrain-store/src/version_prune.rs).
+ * that is not SQL serves the same member (rust/crates/tenxbrain-store/src/version_prune.rs).
  */
 import type { BrainEngine } from '../engine.ts';
 import { LARGE_PAGE_VERSIONS_KEPT } from '../page-body/limits.ts';

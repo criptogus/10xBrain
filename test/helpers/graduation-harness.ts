@@ -1,6 +1,6 @@
 /**
  * Engine graduation custody harness: a real disk-backed PGLite source brain
- * in a temp GBRAIN_HOME and a real target engine (an in-memory PGLite, or
+ * in a temp TENX_HOME and a real target engine (an in-memory PGLite, or
  * Postgres when the caller passes a guarded test DATABASE_URL), with the
  * copy/verify/drain/target lanes replaced by thin, honest stand-ins over one
  * carried probe table. Custody, schema, fence, manifest, marker, tombstone,
@@ -80,13 +80,13 @@ export interface Harness {
   root: string;
   home: string;
   /** configDir() under this harness: config.json and the graduation manifest live here. */
-  gbrainDir: string;
+  tenxbrainDir: string;
   dataDir: string;
   mountsPath: string;
   target: BrainEngine;
   deps: Partial<GraduationDeps>;
   calls: Record<string, number>;
-  /** Run fn with GBRAIN_HOME pointing at this harness. */
+  /** Run fn with TENX_HOME pointing at this harness. */
   inHome<T>(fn: () => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
@@ -107,7 +107,7 @@ async function freshTarget(opts: HarnessOptions): Promise<{ engine: BrainEngine;
   }
   assertSafeE2eDatabaseUrl(opts.postgresUrl);
   const { PostgresEngine } = await import('../../src/core/postgres-engine.ts');
-  const database = `gbrain_test_graduation_${randomUUID().replace(/-/g, '')}`;
+  const database = `tenxbrain_test_graduation_${randomUUID().replace(/-/g, '')}`;
   const admin = postgres(opts.postgresUrl, { max: 1, prepare: false, onnotice: () => {} });
   await admin.unsafe(`CREATE DATABASE ${database}`);
   const url = new URL(opts.postgresUrl);
@@ -133,7 +133,7 @@ let sourceTemplate: Promise<string> | undefined;
  */
 function seededSourceTemplate(): Promise<string> {
   sourceTemplate ??= (async () => {
-    const dir = join(mkdtempSync(join(tmpdir(), 'gbrain-graduation-template-')), 'brain.pglite');
+    const dir = join(mkdtempSync(join(tmpdir(), 'tenxbrain-graduation-template-')), 'brain.pglite');
     const source = await openPglite(dir);
     try {
       await source.initSchema();
@@ -154,16 +154,16 @@ function seededSourceTemplate(): Promise<string> {
  * harnesses share a brain id or shared-skill secret.
  */
 export async function makeHarness(opts: HarnessOptions = {}): Promise<Harness> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-graduation-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-graduation-'));
   const home = join(root, 'home');
-  const gbrainDir = join(home, '.gbrain');
-  mkdirSync(gbrainDir, { recursive: true });
+  const tenxbrainDir = join(home, '.tenxbrain');
+  mkdirSync(tenxbrainDir, { recursive: true });
   const dataDir = join(root, 'brain.pglite');
   const mountsPath = join(root, 'mounts.json');
-  writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dataDir }), { mode: 0o600 });
+  writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dataDir }), { mode: 0o600 });
   writeFileSync(mountsPath, JSON.stringify({ version: 1, mounts: [{ id: 'team-example', path: root, engine: 'pglite', database_path: dataDir }] }), { mode: 0o600 });
   cpSync(await seededSourceTemplate(), dataDir, { recursive: true });
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const source = await openPglite(dataDir);
     try {
       await source.executeRaw(`UPDATE persistence_brain SET brain_id = gen_random_uuid() WHERE singleton = 1`);
@@ -199,7 +199,7 @@ export async function makeHarness(opts: HarnessOptions = {}): Promise<Harness> {
       reachable: true, auth: true, ddl: { reachable: true, auth: true }, serverVersion: '16.0', serverVersionNum: 160000,
       vector: { installed: '0.8.0', available: '0.8.0', halfvec: true }, createPrivilege: { database: true, schema: true },
       replicaRole: true, ownsTables: true, triggerBypass: 'session_replication_role',
-      gbrainSchema: (await target.executeRaw<{ ok: boolean }>(`SELECT to_regclass('config') IS NOT NULL AS ok`))[0]?.ok === true,
+      tenxbrainSchema: (await target.executeRaw<{ ok: boolean }>(`SELECT to_regclass('config') IS NOT NULL AS ok`))[0]?.ok === true,
       empty: (await probeRows(target)).length === 0, nonEmptyTables: [], embeddingColumns: [], otherSessions: 0,
     }),
     crossCheckRoutes: async () => {},
@@ -230,8 +230,8 @@ export async function makeHarness(opts: HarnessOptions = {}): Promise<Harness> {
     mountsPath: () => mountsPath,
   };
   return {
-    root, home, gbrainDir, dataDir, mountsPath, target, deps, calls,
-    inHome: fn => withEnv({ GBRAIN_HOME: home }, fn),
+    root, home, tenxbrainDir, dataDir, mountsPath, target, deps, calls,
+    inHome: fn => withEnv({ TENX_HOME: home }, fn),
     close: async () => { await target.disconnect(); await dropTarget(); },
   };
 }

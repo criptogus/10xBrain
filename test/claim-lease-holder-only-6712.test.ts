@@ -58,7 +58,7 @@ async function syncRow(engine: BrainEngine): Promise<string> {
   await engine.executeRaw(`UPDATE persistence_requests SET intent=jsonb_set(intent,'{kind}','"managed_sync_page"') WHERE id=$1::uuid`, [row.id]);
   return row.id;
 }
-const lease = (engine: BrainEngine, pid: number, ttl: string) => engine.executeRaw(`INSERT INTO gbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at)
+const lease = (engine: BrainEngine, pid: number, ttl: string) => engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at)
   VALUES($1,$2,$3,now(),now()+$4::interval,now()) ON CONFLICT(id) DO UPDATE SET holder_pid=EXCLUDED.holder_pid,ttl_expires_at=EXCLUDED.ttl_expires_at`, [syncLockId(sourceId), pid, hostname(), ttl]);
 const as = (kind: string) => setClaimOwnerForTest({ ...claimOwner(), kind });
 async function claimed(engine: BrainEngine): Promise<WriteRequest | null> {
@@ -97,7 +97,7 @@ test('a short-lived consumer never claims a sync row while another live process 
     } finally {
       holder.kill('SIGKILL'); await holder.exited;
       setClaimOwnerForTest(undefined);
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [syncLockId(sourceId)]);
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [syncLockId(sourceId)]);
       await engine.executeRaw('DELETE FROM persistence_requests WHERE source_id=$1', [sourceId]);
     }
   }

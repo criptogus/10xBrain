@@ -1,7 +1,7 @@
 /**
- * GBRA-377 PR B: the skill-resolver hook lane (`GBRAIN_HOOK_LANE=skill-resolver`,
+ * GBRA-377 PR B: the skill-resolver hook lane (`TENX_HOOK_LANE=skill-resolver`,
  * src/core/skills/resolver/hook-lane.ts) as the harness runs it: each test
- * wires the lane with `gbrain setup <claude-code|codex> --skill-loading
+ * wires the lane with `tenxbrain setup <claude-code|codex> --skill-loading
  * resolve` against a temp HOME, then runs the exact command setup wrote.
  *
  * Protects: the block names each skill with the harness's own load line
@@ -46,7 +46,7 @@ const HOOK_FIELD_CAP = MESSAGE_CAP_BYTES;
 const readJsonFields = async (stream: AsyncIterable<Buffer | Uint8Array | string>, paths: string[], cap = HOOK_FIELD_CAP) =>
   (await readHookFields(stream, { strings: paths }, cap))?.strings ?? null;
 const sessionKey = (scope: 'on' | 'shadow', harness: string | undefined, sessionId: string) =>
-  createHash('sha256').update(JSON.stringify(['gbrain-skill-resolver-session', 1, scope, harness ?? '', sessionId])).digest('hex');
+  createHash('sha256').update(JSON.stringify(['tenxbrain-skill-resolver-session', 1, scope, harness ?? '', sessionId])).digest('hex');
 import { RANKER_VERSION } from '../src/core/skills/resolver/index-format.ts';
 import { dailyLogFile, LANE_LOG } from '../src/core/skills/resolver/daily-log.ts';
 import { renderPinnedBlock } from '../src/core/skills/resolver/pinned-block.ts';
@@ -60,19 +60,19 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 
 interface Box { root: string; home: string; project: string; bin: string; env: Record<string, string | undefined> }
 function box(): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-skill-lane-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-lane-'));
   roots.push(root);
   const home = join(root, 'home'), project = join(root, 'project');
   mkdirSync(home, { recursive: true });
   mkdirSync(project, { recursive: true });
   mkdirSync(join(root, 'bin'));
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   return { root, home, project, bin, env: {
-    HOME: home, GBRAIN_HOME: home, PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
-    CLAUDE_PROJECT_DIR: undefined, GBRAIN_HOOKS: undefined, GBRAIN_HOOK_LANE: undefined, GBRAIN_SKILLS_NO_AUTOREBUILD: undefined,
-    GBRAIN_TEST_SKILL_LANE_STALL: undefined, GBRAIN_TEST_SKILL_LANE_DEADLINE_MS: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+    HOME: home, TENX_HOME: home, PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
+    CLAUDE_PROJECT_DIR: undefined, TENX_HOOKS: undefined, TENX_HOOK_LANE: undefined, TENX_SKILLS_NO_AUTOREBUILD: undefined,
+    TENX_TEST_SKILL_LANE_STALL: undefined, TENX_TEST_SKILL_LANE_DEADLINE_MS: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
   } };
 }
 
@@ -89,7 +89,7 @@ function seedSkills(dir: string): void {
 }
 
 async function setup(b: Box, harness: string, extra: string[] = []) {
-  const r = await runCli(['setup', harness, '--instructions-only', '--skill-loading', 'resolve', '--gbrain-bin', b.bin, ...extra], { env: b.env, cwd: b.project });
+  const r = await runCli(['setup', harness, '--instructions-only', '--skill-loading', 'resolve', '--tenxbrain-bin', b.bin, ...extra], { env: b.env, cwd: b.project });
   expect(r.exitCode, r.stderr + r.stdout).toBe(0);
   return r;
 }
@@ -97,7 +97,7 @@ const readJson = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 /** The lane command setup wrote for this harness and event. */
 function wired(b: Box, harness: 'claude-code' | 'codex', event: 'UserPromptSubmit' | 'SessionStart' = 'UserPromptSubmit'): string {
   const doc = readJson(harness === 'codex' ? join(b.home, '.codex', 'hooks.json') : join(b.home, '.claude', 'settings.json'));
-  const cmds = (doc.hooks?.[event] ?? []).flatMap((g: any) => g.hooks).map((h: any) => h.command as string).filter((c: string) => c.includes('GBRAIN_HOOK_LANE=skill-resolver'));
+  const cmds = (doc.hooks?.[event] ?? []).flatMap((g: any) => g.hooks).map((h: any) => h.command as string).filter((c: string) => c.includes('TENX_HOOK_LANE=skill-resolver'));
   expect(cmds).toHaveLength(1);
   return cmds[0];
 }
@@ -106,7 +106,7 @@ interface Run { stdout: string; stderr: string; exitCode: number; wallMs: number
 /** Run a hook command the way the harness does: sh -c, the event JSON on stdin. Wall time is measured outside the process. */
 function hookEnv(b: Box, env: Record<string, string | undefined>): Record<string, string> {
   const merged: Record<string, string> = {};
-  for (const [k, v] of Object.entries({ ...process.env, ...b.env, GBRAIN_SKIP_STARTUP_HOOKS: '1', ...env })) if (v !== undefined) merged[k] = v;
+  for (const [k, v] of Object.entries({ ...process.env, ...b.env, TENX_SKIP_STARTUP_HOOKS: '1', ...env })) if (v !== undefined) merged[k] = v;
   return merged;
 }
 async function hook(b: Box, command: string, payload: Record<string, unknown> | string, env: Record<string, string | undefined> = {}, cwd = b.project): Promise<Run> {
@@ -131,12 +131,12 @@ async function hookHeld(b: Box, command: string, payload: Record<string, unknown
   const [stdout, stderr, exitCode] = await out;
   return { stdout, stderr, exitCode, wallMs: performance.now() - t0 };
 }
-const WIDE = { GBRAIN_TEST_SKILL_LANE_DEADLINE_MS: '10000' };
+const WIDE = { TENX_TEST_SKILL_LANE_DEADLINE_MS: '10000' };
 const laneLog = (b: Box): any[] => [Date.now() - 86_400_000, Date.now()].flatMap((ms) => {
-  const p = join(b.home, '.gbrain', 'skill-index', 'logs', dailyLogFile(LANE_LOG, ms));
+  const p = join(b.home, '.tenxbrain', 'skill-index', 'logs', dailyLogFile(LANE_LOG, ms));
   return existsSync(p) ? readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
 });
-const sessions = (b: Box) => { const d = join(b.home, '.gbrain', 'skill-index', 'sessions'); return existsSync(d) ? readdirSync(d) : []; };
+const sessions = (b: Box) => { const d = join(b.home, '.tenxbrain', 'skill-index', 'sessions'); return existsSync(d) ? readdirSync(d) : []; };
 const contextOf = (r: Run) => JSON.parse(r.stdout).hookSpecificOutput.additionalContext as string;
 
 describe('skill-resolver lane: delivery per harness', () => {
@@ -160,7 +160,7 @@ describe('skill-resolver lane: delivery per harness', () => {
     expect(laneLog(b).map((l) => l.outcome)).toEqual(['delivered', 'empty']);
   });
 
-  test('a delivered turn records the skills it surfaced by name and day only, which gbrain skills candidates reads', async () => {
+  test('a delivered turn records the skills it surfaced by name and day only, which tenxbrain skills candidates reads', async () => {
     const b = box();
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
@@ -168,7 +168,7 @@ describe('skill-resolver lane: delivery per harness', () => {
     const first = await hook(b, wired(b, 'claude-code'), { prompt: 'please deploy the widget to staging', session_id: 'sess-s' }, WIDE);
     const after = new Date().toISOString().slice(0, 10);
     expect(contextOf(first)).toContain('id: "deploy-widget"');
-    const rec = readJson(join(b.home, '.gbrain', 'skill-surfaced.json'));
+    const rec = readJson(join(b.home, '.tenxbrain', 'skill-surfaced.json'));
     expect(rec.skill_surfaced).toBe(1);
     expect([before, after]).toContain(rec.skills['deploy-widget'].last);
     expect(rec.skills['deploy-widget'].days).toBe(1);
@@ -237,7 +237,7 @@ describe('skill-resolver lane: deadline, measured outside the process', () => {
       await setup(b, 'claude-code');
       const cmd = wired(b, 'claude-code');
       const baseline = await hook(b, cmd, { prompt: 'hello there', session_id: 'warm' }, WIDE);
-      const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-t' }, { GBRAIN_TEST_SKILL_LANE_STALL: stall });
+      const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-t' }, { TENX_TEST_SKILL_LANE_STALL: stall });
       expect(r.exitCode).toBe(0);
       expect(r.stdout).toBe('');
       const last = laneLog(b).at(-1);
@@ -247,7 +247,7 @@ describe('skill-resolver lane: deadline, measured outside the process', () => {
       // A blocking worker would hold the process 10 s and a hung one forever; the
       // process ends within the deadline plus the same startup cost as a normal turn.
       expect(r.wallMs).toBeLessThan(baseline.wallMs + 1500);
-      expect(sessions(b).some((s) => readFileSync(join(b.home, '.gbrain', 'skill-index', 'sessions', s), 'utf8').includes('deploy-widget'))).toBe(false);
+      expect(sessions(b).some((s) => readFileSync(join(b.home, '.tenxbrain', 'skill-index', 'sessions', s), 'utf8').includes('deploy-widget'))).toBe(false);
     });
   }
 
@@ -265,13 +265,13 @@ describe('skill-resolver lane: deadline, measured outside the process', () => {
     await setup(b, 'claude-code');
     const cmd = wired(b, 'claude-code');
     await hook(b, cmd, { prompt: 'hello there', session_id: 'warm' }, WIDE);
-    const small = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-small' }, { GBRAIN_TEST_SKILL_LANE_STALL: 'hang' });
+    const small = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-small' }, { TENX_TEST_SKILL_LANE_STALL: 'hang' });
     expect(small.stdout).toBe('');
     expect(laneLog(b).at(-1)).toMatchObject({ outcome: 'timeout', code: 'skill_resolve_timeout', deadline_ms: WARM_DEADLINE_MS });
-    const receipt = join(b.home, '.gbrain', 'skill-index', 'claude-code-user', 'receipt.json');
+    const receipt = join(b.home, '.tenxbrain', 'skill-index', 'claude-code-user', 'receipt.json');
     const doc = readJson(receipt);
     writeFileSync(receipt, JSON.stringify({ ...doc, catalog: { ...doc.catalog, skill_count: LARGE_CATALOG_SKILLS + 1 } }));
-    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-large' }, { GBRAIN_TEST_SKILL_LANE_STALL: 'hang' });
+    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-large' }, { TENX_TEST_SKILL_LANE_STALL: 'hang' });
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toBe('');
     const last = laneLog(b).at(-1);
@@ -279,7 +279,7 @@ describe('skill-resolver lane: deadline, measured outside the process', () => {
     // gstack-timing-ok: the turn ending at the 100 ms deadline, not before and not long after, is the contract under test
     expect(last.ms).toBeGreaterThanOrEqual(LARGE_CATALOG_DEADLINE_MS - 1);
     expect(last.ms).toBeLessThan(LARGE_CATALOG_DEADLINE_MS + 250); // gstack-timing-ok: same contract
-    expect(sessions(b).some((s) => readFileSync(join(b.home, '.gbrain', 'skill-index', 'sessions', s), 'utf8').includes('deploy-widget'))).toBe(false);
+    expect(sessions(b).some((s) => readFileSync(join(b.home, '.tenxbrain', 'skill-index', 'sessions', s), 'utf8').includes('deploy-widget'))).toBe(false);
   });
 
   test('slow-start: a worker that starts slower than the turn deadline still delivers; the deadline counts the turn, not the start', async () => {
@@ -287,7 +287,7 @@ describe('skill-resolver lane: deadline, measured outside the process', () => {
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
     const cmd = wired(b, 'claude-code');
-    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-slow' }, { GBRAIN_TEST_SKILL_LANE_STALL: 'slow-start', GBRAIN_TEST_SKILL_LANE_DEADLINE_MS: '1000', GBRAIN_TEST_SKILL_LANE_START_MS: '10000' });
+    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-slow' }, { TENX_TEST_SKILL_LANE_STALL: 'slow-start', TENX_TEST_SKILL_LANE_DEADLINE_MS: '1000', TENX_TEST_SKILL_LANE_START_MS: '10000' });
     expect(r.exitCode).toBe(0);
     expect(contextOf(r)).toContain('id: "deploy-widget"');
     const last = laneLog(b).at(-1);
@@ -300,7 +300,7 @@ describe('skill-resolver lane: deadline, measured outside the process', () => {
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
     const cmd = wired(b, 'claude-code');
-    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-sh' }, { GBRAIN_TEST_SKILL_LANE_STALL: 'start-hang' });
+    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-sh' }, { TENX_TEST_SKILL_LANE_STALL: 'start-hang' });
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toBe('');
     const last = laneLog(b).at(-1);
@@ -315,10 +315,10 @@ describe('skill-resolver lane: deadline, measured outside the process', () => {
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
     const cmd = wired(b, 'claude-code');
-    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-race' }, { GBRAIN_TEST_SKILL_LANE_STALL: 'start-race', GBRAIN_TEST_SKILL_LANE_DEADLINE_MS: '10000', GBRAIN_TEST_SKILL_LANE_START_MS: '100' });
+    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-race' }, { TENX_TEST_SKILL_LANE_STALL: 'start-race', TENX_TEST_SKILL_LANE_DEADLINE_MS: '10000', TENX_TEST_SKILL_LANE_START_MS: '100' });
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toBe('');
-    expect(sessions(b).some((s) => readFileSync(join(b.home, '.gbrain', 'skill-index', 'sessions', s), 'utf8').includes('deploy-widget'))).toBe(false);
+    expect(sessions(b).some((s) => readFileSync(join(b.home, '.tenxbrain', 'skill-index', 'sessions', s), 'utf8').includes('deploy-widget'))).toBe(false);
   });
 
   for (const stall of ['load-error', 'exit'] as const) {
@@ -327,7 +327,7 @@ describe('skill-resolver lane: deadline, measured outside the process', () => {
       seedSkills(claudeSkills(b));
       await setup(b, 'claude-code');
       const cmd = wired(b, 'claude-code');
-      const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-l' }, { ...WIDE, GBRAIN_TEST_SKILL_LANE_STALL: stall });
+      const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-l' }, { ...WIDE, TENX_TEST_SKILL_LANE_STALL: stall });
       expect(r.exitCode).toBe(0);
       expect(r.stdout).toBe('');
       expect(laneLog(b).at(-1)).toMatchObject({ outcome: 'error', code: 'skill_resolver_internal' });
@@ -373,10 +373,10 @@ describe('skill-resolver lane: turn settings from config', () => {
     expect(inherited.exitCode).not.toBe(0);
     expect(inherited.stderr).toContain('names no harness');
     expect((await config(b, 'set', 'skills.resolver.top_k', '9')).exitCode).not.toBe(0);
-    const cfg = JSON.parse(readFileSync(join(b.home, '.gbrain', 'config.json'), 'utf8')).skills.resolver;
+    const cfg = JSON.parse(readFileSync(join(b.home, '.tenxbrain', 'config.json'), 'utf8')).skills.resolver;
     expect([cfg.top_k, cfg.min_match, cfg.pinned, cfg.per_harness]).toEqual([1, 'named', ['deploy-widget'], { codex: { top_k: 2 } }]);
     cfg.top_k = 99;
-    writeFileSync(join(b.home, '.gbrain', 'config.json'), JSON.stringify({ skills: { resolver: cfg } }));
+    writeFileSync(join(b.home, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { resolver: cfg } }));
     const invalid = await ask(claude, 'd5');
     expect([invalid.exitCode, invalid.stdout]).toEqual([0, '']);
     expect(laneLog(b).at(-1)).toMatchObject({ outcome: 'error', code: 'skill_resolver_config_invalid' });
@@ -391,7 +391,7 @@ describe('skill-resolver lane: the model picker', () => {
     seedSkills(codexSkills(b));
     await setup(b, 'claude-code');
     await setup(b, 'codex');
-    const cfgPath = join(b.home, '.gbrain', 'config.json');
+    const cfgPath = join(b.home, '.tenxbrain', 'config.json');
     const cfg = readJson(cfgPath);
     cfg.skills.resolver.router = true;
     writeFileSync(cfgPath, JSON.stringify(cfg));
@@ -410,8 +410,8 @@ describe('skill-resolver lane: the model picker', () => {
     const dir = join(b.home, '.hermes', 'skills');
     seedSkills(dir);
     await buildCatalog(b, 'hermes-user', dir, 'hermes');
-    writeFileSync(join(b.home, '.gbrain', 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['hermes'], router: true } } }));
-    const cmd = `env GBRAIN_HOOK_LANE=skill-resolver GBRAIN_HOME='${b.home}' '${b.bin}' hook user-prompt --harness hermes`;
+    writeFileSync(join(b.home, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['hermes'], router: true } } }));
+    const cmd = `env TENX_HOOK_LANE=skill-resolver TENX_HOME='${b.home}' '${b.bin}' hook user-prompt --harness hermes`;
     const r = await hook(b, cmd, { session_id: 'h1', extra: { user_message: 'please deploy the widget to staging', conversation_history: [] } }, { ...WIDE, ...NO_KEYS });
     expect(JSON.parse(r.stdout).context).toContain('id: "deploy-widget"');
     expect(laneLog(b).at(-1)).toMatchObject({ harness: 'hermes', outcome: 'delivered' });
@@ -439,7 +439,7 @@ describe('skill-resolver lane: top_gate from config', () => {
       expect(r.stderr).toContain('must be a number from 0 to 100');
     }
     expect((await config('set', 'skills.resolver.top_gate', '-1')).exitCode).not.toBe(0);
-    expect(JSON.parse(readFileSync(join(b.home, '.gbrain', 'config.json'), 'utf8')).skills.resolver).toMatchObject({ top_gate: 100, per_harness: { 'claude-code': { top_gate: 0 } } });
+    expect(JSON.parse(readFileSync(join(b.home, '.tenxbrain', 'config.json'), 'utf8')).skills.resolver).toMatchObject({ top_gate: 100, per_harness: { 'claude-code': { top_gate: 0 } } });
   });
 });
 
@@ -449,7 +449,7 @@ describe('skill-resolver lane: session GC before the process exits', () => {
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
     const cmd = wired(b, 'claude-code');
-    const dir = join(b.home, '.gbrain', 'skill-index', 'sessions');
+    const dir = join(b.home, '.tenxbrain', 'skill-index', 'sessions');
     mkdirSync(dir, { recursive: true });
     const old = (Date.now() - 8 * 86_400_000) / 1000;
     const plant = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => { const p = join(dir, `${prefix}${String(i).padStart(63, '0')}.json`); writeFileSync(p, '{}'); utimesSync(p, old, old); return p; });
@@ -457,7 +457,7 @@ describe('skill-resolver lane: session GC before the process exits', () => {
     const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'gc-a' }, WIDE);
     expect(contextOf(r)).toContain('deploy-widget');
     expect(idle.filter((p) => existsSync(p))).toEqual([]);
-    expect(existsSync(join(b.home, '.gbrain', 'skill-index', 'logs', 'session-gc.stamp'))).toBe(true);
+    expect(existsSync(join(b.home, '.tenxbrain', 'skill-index', 'logs', 'session-gc.stamp'))).toBe(true);
     const later = plant('b', 3);
     await hook(b, cmd, { prompt: 'write a changelog entry for the release', session_id: 'gc-b' }, WIDE);
     expect(later.filter((p) => existsSync(p))).toHaveLength(3);
@@ -470,7 +470,7 @@ describe('skill-resolver lane: a deadline during the session GC pass', () => {
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
     const cmd = wired(b, 'claude-code');
-    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-gc-stall' }, { GBRAIN_TEST_SKILL_LANE_STALL: 'gc', GBRAIN_TEST_SKILL_LANE_DEADLINE_MS: '3000' });
+    const r = await hook(b, cmd, { prompt: 'please deploy the widget to staging', session_id: 'sess-gc-stall' }, { TENX_TEST_SKILL_LANE_STALL: 'gc', TENX_TEST_SKILL_LANE_DEADLINE_MS: '3000' });
     expect(r.exitCode).toBe(0);
     expect(contextOf(r)).toContain('id: "deploy-widget"');
     expect(laneLog(b).at(-1)).toMatchObject({ outcome: 'delivered' });
@@ -486,7 +486,7 @@ describe('skill-resolver lane: a deadline during the dedupe commit', () => {
       await setup(b, 'claude-code');
       const cmd = wired(b, 'claude-code');
       const turn = { prompt: 'please deploy the widget to staging', session_id: 'sess-l' };
-      const r = await hook(b, cmd, turn, { GBRAIN_TEST_SKILL_LANE_STALL: stall, GBRAIN_TEST_SKILL_LANE_DEADLINE_MS: '3000' });
+      const r = await hook(b, cmd, turn, { TENX_TEST_SKILL_LANE_STALL: stall, TENX_TEST_SKILL_LANE_DEADLINE_MS: '3000' });
       expect(r.exitCode).toBe(0);
       expect(contextOf(r)).toContain('id: "deploy-widget"');
       expect(laneLog(b).at(-1)).toMatchObject({ outcome: 'timeout', code: 'skill_resolve_timeout' });
@@ -500,22 +500,22 @@ describe('skill-resolver lane: a deadline during the dedupe commit', () => {
 });
 
 describe('skill-resolver lane: the CLI fast path keeps the hook contract', () => {
-  test('GBRAIN_HOOKS=0 silences the lane, whether exported or set in the env file the CLI preflight loads', async () => {
+  test('TENX_HOOKS=0 silences the lane, whether exported or set in the env file the CLI preflight loads', async () => {
     const b = box();
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
     const cmd = wired(b, 'claude-code');
     const turn = { prompt: 'please deploy the widget to staging', session_id: 'sess-off' };
-    const exported = await hook(b, cmd, turn, { ...WIDE, GBRAIN_HOOKS: '0' });
+    const exported = await hook(b, cmd, turn, { ...WIDE, TENX_HOOKS: '0' });
     expect(exported.exitCode).toBe(0);
     expect(exported.stdout).toBe('');
-    writeFileSync(join(b.home, '.gbrain', '.env'), 'GBRAIN_HOOKS=0\n');
+    writeFileSync(join(b.home, '.tenxbrain', '.env'), 'TENX_HOOKS=0\n');
     const fromFile = await hook(b, cmd, turn, WIDE);
     expect(fromFile.exitCode).toBe(0);
     expect(fromFile.stdout).toBe('');
     expect(laneLog(b)).toEqual([]);
     expect(sessions(b)).toEqual([]);
-    rmSync(join(b.home, '.gbrain', '.env'));
+    rmSync(join(b.home, '.tenxbrain', '.env'));
     const on = await hook(b, cmd, turn, WIDE);
     expect(contextOf(on)).toContain('id: "deploy-widget"');
   });
@@ -524,18 +524,18 @@ describe('skill-resolver lane: the CLI fast path keeps the hook contract', () =>
 describe('skill-resolver lane: fail open', () => {
   test('lane off (no config): prints nothing and writes nothing', async () => {
     const b = box();
-    const cmd = `env GBRAIN_HOOK_LANE=skill-resolver '${b.bin}' hook user-prompt`;
+    const cmd = `env TENX_HOOK_LANE=skill-resolver '${b.bin}' hook user-prompt`;
     const r = await hook(b, cmd, { prompt: 'deploy the widget', session_id: 's' });
     expect(r).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
-    expect(existsSync(join(b.home, '.gbrain'))).toBe(false);
+    expect(existsSync(join(b.home, '.tenxbrain'))).toBe(false);
   });
 
   test('a brainless install stays brainless and the lane needs no brain or serve', async () => {
     const b = box();
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
-    expect(Object.keys(readJson(join(b.home, '.gbrain', 'config.json')))).toEqual(['skills']);
-    expect(readdirSync(join(b.home, '.gbrain')).filter((n) => /pglite|brain/.test(n))).toEqual([]);
+    expect(Object.keys(readJson(join(b.home, '.tenxbrain', 'config.json')))).toEqual(['skills']);
+    expect(readdirSync(join(b.home, '.tenxbrain')).filter((n) => /pglite|brain/.test(n))).toEqual([]);
     const r = await hook(b, wired(b, 'claude-code'), { prompt: 'deploy the widget', session_id: 's' }, WIDE);
     expect(contextOf(r)).toContain('deploy-widget');
   });
@@ -544,7 +544,7 @@ describe('skill-resolver lane: fail open', () => {
     const b = box();
     seedSkills(claudeSkills(b));
     await setup(b, 'claude-code');
-    writeFileSync(join(b.home, '.gbrain', 'config.json'), '{ not json');
+    writeFileSync(join(b.home, '.tenxbrain', 'config.json'), '{ not json');
     const r = await hook(b, wired(b, 'claude-code'), { prompt: 'deploy the widget', session_id: 's' }, WIDE);
     expect(r).toMatchObject({ exitCode: 0, stdout: '' });
     expect(laneLog(b).at(-1)).toMatchObject({ outcome: 'error', code: 'skill_resolver_config_unreadable' });
@@ -572,21 +572,21 @@ describe('skill-resolver lane: fail open', () => {
     const user = wired(b, 'claude-code');
     // A second home with the lane on, wired in the workspace's settings.local.json (earlier in carrier order).
     const other = join(b.root, 'other-home');
-    mkdirSync(join(other, '.gbrain'), { recursive: true });
-    writeFileSync(join(other, '.gbrain', 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['claude-code'] } } }));
-    const build = await runCli(['skills', 'index', 'build', '--catalog', 'claude-code-user', '--dir', claudeSkills(b), '--harness', 'claude-code'], { env: { ...b.env, GBRAIN_HOME: other }, cwd: b.project });
+    mkdirSync(join(other, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(other, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['claude-code'] } } }));
+    const build = await runCli(['skills', 'index', 'build', '--catalog', 'claude-code-user', '--dir', claudeSkills(b), '--harness', 'claude-code'], { env: { ...b.env, TENX_HOME: other }, cwd: b.project });
     expect(build.exitCode, build.stderr).toBe(0);
-    const workspace = user.replace(`GBRAIN_HOME=${b.home}`, `GBRAIN_HOME=${other}`);
+    const workspace = user.replace(`TENX_HOME=${b.home}`, `TENX_HOME=${other}`);
     expect(workspace).not.toBe(user);
     mkdirSync(join(b.project, '.claude'), { recursive: true });
-    writeFileSync(join(b.project, '.claude', 'settings.local.json'), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: workspace, _gbrain: 'skill-resolver-v1' }] }] } }));
-    const plugin = `env GBRAIN_HOOK_LANE=plugin GBRAIN_HOME=${b.home} '${b.bin}' hook user-prompt`;
+    writeFileSync(join(b.project, '.claude', 'settings.local.json'), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: workspace, _tenxbrain: 'skill-resolver-v1' }] }] } }));
+    const plugin = `env TENX_HOOK_LANE=plugin TENX_HOME=${b.home} '${b.bin}' hook user-prompt`;
     const turn = { prompt: 'please deploy the widget to staging', session_id: 'sess-o' };
     const runs = await Promise.all([user, workspace, plugin].map((c) => hook(b, c, turn, WIDE)));
     expect(runs.map((r) => r.exitCode)).toEqual([0, 0, 0]);
     expect(runs.filter((r) => r.stdout.includes('<relevant_skills>')).length).toBe(1);
     expect(runs[1]!.stdout).toContain('<relevant_skills>');
-    const commits = [b.home, other].flatMap((h) => { const d = join(h, '.gbrain', 'skill-index', 'sessions'); return existsSync(d) ? readdirSync(d) : []; });
+    const commits = [b.home, other].flatMap((h) => { const d = join(h, '.tenxbrain', 'skill-index', 'sessions'); return existsSync(d) ? readdirSync(d) : []; });
     expect(commits).toHaveLength(1);
     expect(laneLog(b)).toEqual([]);
   });
@@ -597,7 +597,7 @@ describe('skill-resolver lane: fail open', () => {
     await setup(b, 'claude-code');
     const cmd = wired(b, 'claude-code');
     mkdirSync(join(b.project, '.claude'), { recursive: true });
-    writeFileSync(join(b.project, '.claude', 'settings.local.json'), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: cmd.replace(`GBRAIN_HOME=${b.home}`, `GBRAIN_HOME=${join(b.root, 'off-home')}`), _gbrain: 'skill-resolver-v1' }] }] } }));
+    writeFileSync(join(b.project, '.claude', 'settings.local.json'), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: cmd.replace(`TENX_HOME=${b.home}`, `TENX_HOME=${join(b.root, 'off-home')}`), _tenxbrain: 'skill-resolver-v1' }] }] } }));
     expect(contextOf(await hook(b, cmd, { prompt: 'deploy the widget', session_id: 's' }, WIDE))).toContain('deploy-widget');
   });
 });
@@ -626,7 +626,7 @@ describe('skill-resolver lane: project catalog', () => {
     const turn = { prompt: 'rotate the fixture files', session_id: 'sess-p' };
     const first = await hook(b, cmd, turn, WIDE);
     expect(first.exitCode).toBe(0);
-    const root = join(b.home, '.gbrain', 'skill-index');
+    const root = join(b.home, '.tenxbrain', 'skill-index');
     let built: string | undefined;
     for (let i = 0; i < 100 && !built; i++) {
       built = readdirSync(root).find((n) => n.startsWith(projectCatalogPrefix('claude-code')) && existsSync(join(root, n, 'receipt.json')));
@@ -640,14 +640,14 @@ describe('skill-resolver lane: project catalog', () => {
     expect(laneLog(b).at(-1).catalogs).toEqual(['claude-code-user', built]);
   });
 
-  test('GBRAIN_SKILLS_NO_AUTOREBUILD=1 never starts a build', async () => {
+  test('TENX_SKILLS_NO_AUTOREBUILD=1 never starts a build', async () => {
     const b = box();
     seedSkills(claudeSkills(b));
     skill(join(b.project, '.claude', 'skills'), 'rotate-fixtures', 'Rotate the fixture files.');
     await setup(b, 'claude-code');
-    await hook(b, wired(b, 'claude-code'), { prompt: 'rotate the fixture files', session_id: 's' }, { ...WIDE, GBRAIN_SKILLS_NO_AUTOREBUILD: '1' });
+    await hook(b, wired(b, 'claude-code'), { prompt: 'rotate the fixture files', session_id: 's' }, { ...WIDE, TENX_SKILLS_NO_AUTOREBUILD: '1' });
     await Bun.sleep(1500);
-    expect(readdirSync(join(b.home, '.gbrain', 'skill-index')).filter((n) => n.startsWith('claude-code-project-'))).toEqual([]);
+    expect(readdirSync(join(b.home, '.tenxbrain', 'skill-index')).filter((n) => n.startsWith('claude-code-project-'))).toEqual([]);
   });
 
   test('skill_index_incompatible without stale.stamp rebuilds only the incompatible v1 catalog and leaves a healthy v2 sibling untouched', async () => {
@@ -685,7 +685,7 @@ describe('skill-resolver lane: project catalog', () => {
   });
 });
 
-const catalogRoot = (b: Box) => join(b.home, '.gbrain', 'skill-index');
+const catalogRoot = (b: Box) => join(b.home, '.tenxbrain', 'skill-index');
 async function waitForCatalog(b: Box, prefix: string): Promise<string | undefined> {
   for (let i = 0; i < 100; i++) {
     const built = readdirSync(catalogRoot(b)).find((n) => n.startsWith(prefix) && existsSync(join(catalogRoot(b), n, 'receipt.json')));
@@ -783,13 +783,13 @@ describe('skill-resolver lane: built catalogs only', () => {
 
 describe('skill-resolver lane: hermes', () => {
   const HERMES_LOAD = 'To use one, load it with skill_view(name) using its id before acting.';
-  const hermesCmd = (b: Box) => `env GBRAIN_HOOK_LANE=skill-resolver GBRAIN_HOME='${b.home}' '${b.bin}' hook user-prompt --harness hermes`;
+  const hermesCmd = (b: Box) => `env TENX_HOOK_LANE=skill-resolver TENX_HOME='${b.home}' '${b.bin}' hook user-prompt --harness hermes`;
   async function hermesBox(extra: Record<string, unknown> = {}): Promise<Box> {
     const b = box();
     const dir = join(b.home, '.hermes', 'skills');
     seedSkills(dir);
     await buildCatalog(b, 'hermes-user', dir, 'hermes');
-    writeFileSync(join(b.home, '.gbrain', 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['hermes'], ...extra } } }));
+    writeFileSync(join(b.home, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['hermes'], ...extra } } }));
     return b;
   }
   const history = (bytes: number) => {
@@ -802,7 +802,7 @@ describe('skill-resolver lane: hermes', () => {
 
   test('without --harness the turn is never routed to hermes, even with a stray hermes argument', async () => {
     const b = await hermesBox();
-    const cmd = `env GBRAIN_HOOK_LANE=skill-resolver GBRAIN_HOME='${b.home}' '${b.bin}' hook user-prompt hermes`;
+    const cmd = `env TENX_HOOK_LANE=skill-resolver TENX_HOME='${b.home}' '${b.bin}' hook user-prompt hermes`;
     const r = await hook(b, cmd, { session_id: 'h0', extra: { user_message: 'please deploy the widget to staging' } }, WIDE);
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toBe('');
@@ -853,7 +853,7 @@ describe('skill-resolver lane: hermes', () => {
     const b = await hermesBox();
     const turn = { session_id: 'h-slow-pipe', extra: { conversation_history: history(256 * 1024), user_message: 'please deploy the widget to staging' } };
     // The last byte lands 1.5 s after spawn, long after the worker loaded; the 300 ms turn clock runs from the read, inside a 10 s start bound.
-    const r = await hookHeld(b, hermesCmd(b), turn, 1500, { GBRAIN_TEST_SKILL_LANE_DEADLINE_MS: '300', GBRAIN_TEST_SKILL_LANE_START_MS: '10000' });
+    const r = await hookHeld(b, hermesCmd(b), turn, 1500, { TENX_TEST_SKILL_LANE_DEADLINE_MS: '300', TENX_TEST_SKILL_LANE_START_MS: '10000' });
     expect(r.exitCode).toBe(0);
     expect(laneLog(b).at(-1)).toMatchObject({ harness: 'hermes', outcome: 'delivered' });
     expect(JSON.parse(r.stdout).context).toContain('id: "deploy-widget"');
@@ -862,7 +862,7 @@ describe('skill-resolver lane: hermes', () => {
   test('stdin that never finishes still ends at the start bound: exit 0, no output, logged as a timeout', async () => {
     const b = await hermesBox();
     const turn = { session_id: 'h-stuck-pipe', extra: { user_message: 'please deploy the widget to staging', conversation_history: [] } };
-    const r = await hookHeld(b, hermesCmd(b), turn, 30_000, { GBRAIN_TEST_SKILL_LANE_START_MS: '300' });
+    const r = await hookHeld(b, hermesCmd(b), turn, 30_000, { TENX_TEST_SKILL_LANE_START_MS: '300' });
     expect(r).toMatchObject({ exitCode: 0, stdout: '' });
     expect(r.wallMs).toBeLessThan(10_000);
     expect(laneLog(b).at(-1)).toMatchObject({ harness: 'hermes', outcome: 'timeout', code: 'skill_resolve_timeout' });
@@ -911,8 +911,8 @@ describe('skill-resolver lane: hermes', () => {
   test('a stored session from before the history field, or a turn with no history, never resets', async () => {
     const b = await hermesBox();
     const key = sessionKey('on', 'hermes', 'h8');
-    const sessFile = join(b.home, '.gbrain', 'skill-index', 'sessions', key + '.json');
-    mkdirSync(join(b.home, '.gbrain', 'skill-index', 'sessions'), { recursive: true });
+    const sessFile = join(b.home, '.tenxbrain', 'skill-index', 'sessions', key + '.json');
+    mkdirSync(join(b.home, '.tenxbrain', 'skill-index', 'sessions'), { recursive: true });
     writeFileSync(sessFile, JSON.stringify({ v: 1, turn: 3, spent: 10, last: { 'deploy-widget': 3 }, again: {} }));
     // Pre-history session with 0-item history or missing history stays deduped (does not reset)
     expect((await hook(b, hermesCmd(b), { session_id: 'h8', extra: { user_message: 'please deploy the widget to staging', conversation_history: [] } }, WIDE)).stdout).toBe('');
@@ -927,42 +927,42 @@ describe('skill-resolver lane: hermes', () => {
     expect(JSON.parse(shrank.stdout).context).toContain('id: "deploy-widget"');
   });
 
-  test('invalid relative GBRAIN_HOME fails open returning 0, and Codex owner election ignores untrusted standalone hooks in config.toml (GST-5215)', async () => {
-    expect(await runSkillResolverLane('user-prompt', 'codex', { env: { GBRAIN_HOME: 'relative/path' } })).toBe(0);
+  test('invalid relative TENX_HOME fails open returning 0, and Codex owner election ignores untrusted standalone hooks in config.toml (GST-5215)', async () => {
+    expect(await runSkillResolverLane('user-prompt', 'codex', { env: { TENX_HOME: 'relative/path' } })).toBe(0);
 
     // Codex owner election must check config.toml trust approvals so an untrusted earlier standalone hook does not steal ownership
     const root = mkdtempSync(join(tmpdir(), 'codex-elect-'));
     roots.push(root);
     const codexHome = join(root, '.codex');
     const gskillsHome = join(root, 'gskills-home');
-    const gbrainHome = join(root, 'gbrain-home');
+    const tenxbrainHome = join(root, 'tenxbrain-home');
     mkdirSync(codexHome, { recursive: true });
     mkdirSync(gskillsHome, { recursive: true });
-    mkdirSync(join(gbrainHome, '.gbrain'), { recursive: true });
+    mkdirSync(join(tenxbrainHome, '.tenxbrain'), { recursive: true });
     writeFileSync(join(gskillsHome, 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['codex'] } } }));
-    writeFileSync(join(gbrainHome, '.gbrain', 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['codex'] } } }));
+    writeFileSync(join(tenxbrainHome, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { resolver: { enabled: true, harnesses: ['codex'] } } }));
 
     const hooksFile = join(codexHome, 'hooks.json');
     const configFile = join(codexHome, 'config.toml');
-    const gbrainCmd = `env GBRAIN_HOOK_LANE=skill-resolver GSKILLS_CORE_ROUTER=1 GBRAIN_HOME=${gbrainHome} /usr/local/bin/gbrain hook user-prompt --harness codex`;
+    const tenxbrainCmd = `env TENX_HOOK_LANE=skill-resolver GSKILLS_CORE_ROUTER=1 TENX_HOME=${tenxbrainHome} /usr/local/bin/tenxbrain hook user-prompt --harness codex`;
     const untrustedStandaloneCmd = `env GSKILLS_HOOK_LANE=skill-resolver GSKILLS_HOME=${gskillsHome} /usr/local/bin/gskills hook user-prompt --harness codex`;
     const { codexSetupTrustEntry } = await import('../src/core/bootstrap/codex-hooks.ts');
-    const gbrainGroup = { hooks: [{ type: 'command' as const, command: gbrainCmd, timeout: 5 }] };
+    const tenxbrainGroup = { hooks: [{ type: 'command' as const, command: tenxbrainCmd, timeout: 5 }] };
     writeFileSync(hooksFile, JSON.stringify({
       hooks: {
         UserPromptSubmit: [
           { hooks: [{ type: 'command', command: untrustedStandaloneCmd, timeout: 5 }] },
-          gbrainGroup,
+          tenxbrainGroup,
         ],
       },
     }));
-    // Approve ONLY index 1 (gbrain) in config.toml; index 0 (standalone) is NOT trusted
-    const trust = codexSetupTrustEntry(hooksFile, 'UserPromptSubmit', 1, gbrainGroup);
+    // Approve ONLY index 1 (tenxbrain) in config.toml; index 0 (standalone) is NOT trusted
+    const trust = codexSetupTrustEntry(hooksFile, 'UserPromptSubmit', 1, tenxbrainGroup);
     writeFileSync(configFile, `[features]\ncodex_hooks = true\n\n[hooks.state."${trust.key}"]\ntrusted_hash = "${trust.trusted_hash}"\n`);
 
-    await withEnv({ CODEX_HOME: codexHome, GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ CODEX_HOME: codexHome, TENX_HOME: tenxbrainHome }, async () => {
       const owner = await skillResolverOwner('codex', 'user-prompt', root);
-      expect(owner).toBe(join(gbrainHome, '.gbrain'));
+      expect(owner).toBe(join(tenxbrainHome, '.tenxbrain'));
     });
   });
 
@@ -1032,7 +1032,7 @@ describe('readHookFields: counts and flags in the same streaming pass', () => {
 describe('skill-resolver lane: pins and session_start at SessionStart', () => {
   const cli = (b: Box, args: string[]) => runCli(args, { env: b.env, cwd: b.project });
   const RULE = 'Team rule: run the tests before you push.';
-  const configFile = (b: Box) => join(b.home, '.gbrain', 'config.json');
+  const configFile = (b: Box) => join(b.home, '.tenxbrain', 'config.json');
   const editConfig = (b: Box, edit: (resolver: any) => void) => { const doc = readJson(configFile(b)); edit(doc.skills.resolver); writeFileSync(configFile(b), JSON.stringify(doc)); };
   const startContext = (r: Run) => { const out = JSON.parse(r.stdout).hookSpecificOutput; expect(out.hookEventName).toBe('SessionStart'); return out.additionalContext as string; };
 
@@ -1125,7 +1125,7 @@ describe('skill-resolver lane: pins and session_start at SessionStart', () => {
     const pin = await cli(b, ['skills', 'pin', 'add', 'deploy-widget', '--catalog', 'claude-code-user']);
     expect(pin.exitCode, pin.stderr).toBe(0);
     expect(pin.stdout).not.toContain('gets these pins at its next session start (');
-    expect(pin.stdout).toContain('gbrain setup claude-code --skill-loading resolve');
+    expect(pin.stdout).toContain('tenxbrain setup claude-code --skill-loading resolve');
   });
 
   test('session_start alone (no pins) is printed by itself', async () => {
@@ -1201,14 +1201,14 @@ describe('skill-resolver lane: pins and session_start at SessionStart', () => {
     const rp = join(catDir, 'receipt.json');
     const rec = readJson(rp);
     rec.ranker.version = 1;
-    rec.ranker.tokenizer = 'gbrain-skill-lex-v1';
+    rec.ranker.tokenizer = 'tenxbrain-skill-lex-v1';
     writeFileSync(rp, JSON.stringify(rec));
     const ip = join(catDir, 'index.bin');
     const bytes = Buffer.from(readFileSync(ip));
     const hLen = bytes.readUInt32LE(8);
     const hdr = JSON.parse(bytes.subarray(44, 44 + hLen).toString('utf8')) as { ranker: { version: number }; tokenizer: string };
     hdr.ranker.version = 1;
-    hdr.tokenizer = 'gbrain-skill-lex-v1';
+    hdr.tokenizer = 'tenxbrain-skill-lex-v1';
     const v1Hdr = Buffer.from(JSON.stringify(hdr), 'utf8');
     expect(v1Hdr.length).toBe(hLen);
     v1Hdr.copy(bytes, 44);
@@ -1236,7 +1236,7 @@ describe('skill-resolver lane: pins and session_start at SessionStart', () => {
     const rp = join(plugCat, 'receipt.json');
     const rec = readJson(rp);
     rec.ranker.version = 1;
-    rec.ranker.tokenizer = 'gbrain-skill-lex-v1';
+    rec.ranker.tokenizer = 'tenxbrain-skill-lex-v1';
     rec.extra_pad = 'p'.repeat(1_150_000);
     writeFileSync(rp, JSON.stringify(rec));
     const ip = join(plugCat, 'index.bin');
@@ -1244,7 +1244,7 @@ describe('skill-resolver lane: pins and session_start at SessionStart', () => {
     const hLen = bytes.readUInt32LE(8);
     const hdr = JSON.parse(bytes.subarray(44, 44 + hLen).toString('utf8')) as { ranker: { version: number }; tokenizer: string };
     hdr.ranker.version = 1;
-    hdr.tokenizer = 'gbrain-skill-lex-v1';
+    hdr.tokenizer = 'tenxbrain-skill-lex-v1';
     const v1Hdr = Buffer.from(JSON.stringify(hdr), 'utf8');
     expect(v1Hdr.length).toBe(hLen);
     v1Hdr.copy(bytes, 44);
@@ -1320,10 +1320,10 @@ describe('skill-resolver lane: skill vectors', () => {
   async function withVectors(b: Box, harness: 'claude-code' | 'codex', port: number) {
     b.env.OPENAI_BASE_URL = `http://127.0.0.1:${port}/v1`;
     b.env.OPENAI_API_KEY = 'test-key';
-    const cfgPath = join(b.home, '.gbrain', 'config.json');
+    const cfgPath = join(b.home, '.tenxbrain', 'config.json');
     writeFileSync(cfgPath, JSON.stringify({ ...readJson(cfgPath), embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 4 }));
     await buildCatalog(b, `${harness}-user`, harness === 'codex' ? codexSkills(b) : claudeSkills(b), harness);
-    expect(readJson(join(b.home, '.gbrain', 'skill-index', `${harness}-user`, 'receipt.json')).vectors).toEqual({ model: 'openai:text-embedding-3-small', dims: 4, count: 3 });
+    expect(readJson(join(b.home, '.tenxbrain', 'skill-index', `${harness}-user`, 'receipt.json')).vectors).toEqual({ model: 'openai:text-embedding-3-small', dims: 4, count: 3 });
   }
 
   test('claude-code: a message that shares no word with any skill is delivered by meaning, inside the real deadline, which waits for the embedding', async () => {

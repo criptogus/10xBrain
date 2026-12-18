@@ -1,4 +1,4 @@
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import { loadMounts } from '../core/brain-registry.ts';
 import { resolveBrainId } from '../core/brain-resolver.ts';
 import { getCliOptions } from '../core/cli-options.ts';
@@ -10,12 +10,12 @@ import { reportPersistenceCliError } from './persistence-delegate.ts';
 import { parseRefreshArgs, printRefreshOutcome } from './sources-refresh.ts';
 
 /**
- * A live owner (`gbrain serve` on a PGLite or Rust brain) holds the database and its writer
- * lock; `gbrain sources refresh` runs inside that owner over the local
+ * A live owner (`tenxbrain serve` on a PGLite or Rust brain) holds the database and its writer
+ * lock; `tenxbrain sources refresh` runs inside that owner over the local
  * persistence socket instead of waiting on or failing at the lock. Output and
  * refusals print exactly as a local refresh's do.
  */
-export async function maybeDelegateSourcesRefresh(hostConfig: GBrainConfig | null, args: string[]): Promise<boolean> {
+export async function maybeDelegateSourcesRefresh(hostConfig: TenxBrainConfig | null, args: string[]): Promise<boolean> {
   const brainId = resolveBrainId(getCliOptions().brain, process.cwd());
   const config = persistenceConfigForBrain(hostConfig, brainId, brainId === 'host' ? [] : loadMounts());
   if (!config || !(await persistenceResidentOwner(config))) return false;
@@ -28,7 +28,7 @@ export async function maybeDelegateSourcesRefresh(hostConfig: GBrainConfig | nul
       ...(options.fetchTimeoutMs !== undefined ? { fetch_timeout_ms: options.fetchTimeoutMs } : {}),
     }, config, { timeoutMs: 86_400_000 });
     if (!delegated.handled) throw new OperationError('owner_unavailable', 'The registered owner stopped before the refresh started.',
-      'Run the same gbrain sources refresh command again; nothing was fetched or merged.');
+      'Run the same tenxbrain sources refresh command again; nothing was fetched or merged.');
     printRefreshOutcome({ result: delegated.result as WorktreeRefreshResult }, json);
     return true;
   } catch (error) {

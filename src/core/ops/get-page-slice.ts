@@ -68,7 +68,7 @@ export function parseSliceRequest(ctx: Pick<OperationContext, 'remote' | 'transp
   const bad = (param: string, message: string, example: { slug: string } & Record<string, string | number>) => invalidParam(ctx, 'get_page', param, message, {
     def: GET_PAGE_SLICE_PARAMS[param],
     call: opTransport(ctx) === 'cli'
-      ? `gbrain get ${example.slug} ${Object.entries(example).filter(([k]) => k !== 'slug').map(([k, v]) => paramUse(ctx, k, v)).join(' ')}`
+      ? `tenxbrain get ${example.slug} ${Object.entries(example).filter(([k]) => k !== 'slug').map(([k, v]) => paramUse(ctx, k, v)).join(' ')}`
       : `get_page ${JSON.stringify(example)}`,
   });
   if (p.section === undefined && p.grep === undefined) {
@@ -202,7 +202,7 @@ export async function readSectionWithSpan(
       headings ? 'Pass section as one of the listed headings (case-insensitive), or read the outline for every heading and its lines.' : 'Search it with grep, or read it in windows from its outline.',
       { detail: JSON.stringify({ headings: listed, total_headings: headings }),
         fix: readFix("Returns the page's outline: every heading with its line range.",
-          { argv: ['gbrain', 'get', '--source', page.source_id, '--body', 'outline', '--', page.slug], mcp: { tool: 'get_page', arguments: { slug: page.slug, source_id: page.source_id, body: 'outline' } } }) });
+          { argv: ['tenxbrain', 'get', '--source', page.source_id, '--body', 'outline', '--', page.slug], mcp: { tool: 'get_page', arguments: { slug: page.slug, source_id: page.source_id, body: 'outline' } } }) });
   }
   const text = wrap(kept.join(''));
   const lineEnd = Math.max(lastText, hit.lineStart);

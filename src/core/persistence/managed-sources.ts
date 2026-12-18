@@ -70,7 +70,7 @@ export function managedSourceAddInput(opts:AddSourceOpts):SourceLifecycleInput{
   if(opts.publishedWorks){
     if(countInitialFeedFlags(opts.publishedWorks)>0&&(!opts.publishedWorks.feeds||opts.publishedWorks.feeds.length===0)){
       throw new OperationError('invalid_params','Published-works feed flags require preflight feed resolution before source creation.',
-        'Run gbrain sources add with --kind published-works so feeds are resolved and validated before persistence.');
+        'Run tenxbrain sources add with --kind published-works so feeds are resolved and validated before persistence.');
     }
     const choice=chooseMeetingsRecord(opts.id,opts.publishedWorks.record,opts.publishedWorks.dir,'published-works');
     path=choice.dir??undefined;

@@ -1,5 +1,5 @@
 /**
- * `gbrain engine`: pre-connect dispatch (engine-free), run by
+ * `tenxbrain engine`: pre-connect dispatch (engine-free), run by
  * handleCliOnly before the connectEngine() terminator. Moved verbatim from
  * src/cli.ts (refactor wave 1, W4 cli); the record lives in src/cli/command-table.ts.
  */
@@ -22,7 +22,7 @@ export async function run(args: string[]): Promise<void> {
   }
   if (args[0] === 'swap') {
     // The read-only swap plan opens the brain itself (no migration) and writes nothing (S5a).
-    // The swap reads the same status document `gbrain engine shadow status --json` prints (one builder).
+    // The swap reads the same status document `tenxbrain engine shadow status --json` prints (one builder).
     const { runEngineSwap } = await import('../../commands/engine-swap.ts');
     const { readConfiguredEpochId, readConfiguredShadowStatus } = await import('../../shadow/status-document.ts');
     const { loadConfig } = await import('../../core/config.ts');

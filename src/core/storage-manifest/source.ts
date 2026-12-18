@@ -5,7 +5,7 @@
  *
  * Repo-less brain: a database-only source, created by the first `storage_register`; the database is the record.
  * Repo brain (any active source with a directory): git stays the parent, so the shelf is a hosted git-canonical
- * repository (`hostRepo`), created only by `gbrain storage init` after its preview, which needs managed persistence.
+ * repository (`hostRepo`), created only by `tenxbrain storage init` after its preview, which needs managed persistence.
  */
 import type { BrainEngine } from '../engine.ts';
 import { opError } from '../ops/contract.ts';
@@ -28,7 +28,7 @@ export interface StorageSourceState { exists: boolean; archived: boolean; repoBr
 
 /**
  * A repo brain is one with any active source that has a directory (or the legacy sync.repo_path of default); mixed
- * brains count. The gbrain-owned content directory `gbrain init` creates holds no Git checkout, so it does not count.
+ * brains count. The tenxbrain-owned content directory `tenxbrain init` creates holds no Git checkout, so it does not count.
  */
 export async function isRepoBrain(engine: BrainEngine): Promise<boolean> {
   const rows = await engine.executeRaw<{ id: string; local_path: string }>('SELECT id, local_path FROM sources WHERE archived IS NOT TRUE AND local_path IS NOT NULL AND id <> $1', [STORAGE_SOURCE_ID]);
@@ -50,16 +50,16 @@ const unfinished = (state: StorageSourceState) => state.exists && !state.role &&
 
 function notOurs() {
   return opError('storage_manifest_missing', `Source ${STORAGE_SOURCE_ID} exists but is not a storage manifest; nothing was written.`,
-    `The storage shelf needs the source ID ${STORAGE_SOURCE_ID}. Ask the user what that source holds before anything else; gbrain sources list shows it. Its pages stay where they are.`);
+    `The storage shelf needs the source ID ${STORAGE_SOURCE_ID}. Ask the user what that source holds before anything else; tenxbrain sources list shows it. Its pages stay where they are.`);
 }
 
 function archivedShelf() {
   return opError('storage_manifest_missing', `Source ${STORAGE_SOURCE_ID} is archived; nothing was written.`,
-    `Ask the user whether to bring it back with gbrain sources restore ${STORAGE_SOURCE_ID} (gbrain sources archived shows when it would be purged).`);
+    `Ask the user whether to bring it back with tenxbrain sources restore ${STORAGE_SOURCE_ID} (tenxbrain sources archived shows when it would be purged).`);
 }
 
 function initFix() {
-  return readFix('Previews creating the storage shelf on this brain; changes nothing.', { argv: ['gbrain', 'storage', 'init', '--dry-run'] });
+  return readFix('Previews creating the storage shelf on this brain; changes nothing.', { argv: ['tenxbrain', 'storage', 'init', '--dry-run'] });
 }
 
 async function markRole(engine: BrainEngine): Promise<void> {
@@ -73,7 +73,7 @@ async function markRole(engine: BrainEngine): Promise<void> {
 /**
  * Whether a storage write can land: throws the refusal it would get, and says whether the first write creates the
  * database-only shelf (a repo-less brain) or finishes one a crash or a concurrent first write left without its role.
- * A repo brain must run `gbrain storage init` first; any other `storage` source without the role is someone else's,
+ * A repo brain must run `tenxbrain storage init` first; any other `storage` source without the role is someone else's,
  * refused. Writes nothing.
  */
 export async function shelfWritable(engine: BrainEngine): Promise<{ creates: boolean; exists: boolean }> {
@@ -82,8 +82,8 @@ export async function shelfWritable(engine: BrainEngine): Promise<{ creates: boo
   if (state.exists && state.role) return { creates: false, exists: true };
   if (unfinished(state)) return { creates: true, exists: true };
   if (state.exists) throw notOurs();
-  if (state.repoBrain) throw opError('storage_manifest_missing', 'This brain keeps its pages in Git, so the storage shelf is a hosted Git repository that gbrain storage init creates; nothing was written.',
-    'Preview it with gbrain storage init --dir <absolute path> --dry-run, and apply the command it prints after the user agrees. It needs managed persistence (gbrain sources writer activate).',
+  if (state.repoBrain) throw opError('storage_manifest_missing', 'This brain keeps its pages in Git, so the storage shelf is a hosted Git repository that tenxbrain storage init creates; nothing was written.',
+    'Preview it with tenxbrain storage init --dir <absolute path> --dry-run, and apply the command it prints after the user agrees. It needs managed persistence (tenxbrain sources writer activate).',
     { fix: initFix() });
   return { creates: true, exists: false };
 }
@@ -103,7 +103,7 @@ export async function ensureStorageSource(engine: BrainEngine): Promise<void> {
 
 export interface StorageInitResult { action: 'none' | 'create_database_source' | 'host_repo'; dry_run: boolean; repo_brain: boolean; summary: string[]; apply?: string[]; plan?: HostRepoPlan }
 
-/** `gbrain storage init`: preview, then apply. Repo-less: a database-only source. Repo brain: hostRepo, then the role. */
+/** `tenxbrain storage init`: preview, then apply. Repo-less: a database-only source. Repo brain: hostRepo, then the role. */
 export async function initStorageSource(engine: BrainEngine, opts: { dir?: string; pushRemote?: string; dryRun: boolean; expect?: string }): Promise<StorageInitResult> {
   const state = await storageSourceState(engine);
   if (state.archived) throw archivedShelf();
@@ -113,12 +113,12 @@ export async function initStorageSource(engine: BrainEngine, opts: { dir?: strin
   if (unfinished(state)) {
     const summary = [`Marks source ${STORAGE_SOURCE_ID}, which an earlier storage init or first register created, as the storage shelf (not federated).`];
     if (!opts.dryRun) await markRole(engine);
-    return { action: 'none', dry_run: opts.dryRun, repo_brain: state.repoBrain, summary, ...(opts.dryRun ? { apply: ['gbrain', 'storage', 'init'] } : {}) };
+    return { action: 'none', dry_run: opts.dryRun, repo_brain: state.repoBrain, summary, ...(opts.dryRun ? { apply: ['tenxbrain', 'storage', 'init'] } : {}) };
   }
   if (state.exists && !state.role) throw notOurs();
   if (!state.repoBrain) {
     const summary = [`Creates source ${STORAGE_SOURCE_ID}, database-only and not federated, as the storage shelf. This brain has no Git checkout, so the database is the record.`];
-    if (opts.dryRun) return { action: 'create_database_source', dry_run: true, repo_brain: false, summary, apply: ['gbrain', 'storage', 'init'] };
+    if (opts.dryRun) return { action: 'create_database_source', dry_run: true, repo_brain: false, summary, apply: ['tenxbrain', 'storage', 'init'] };
     await ensureStorageSource(engine);
     return { action: 'create_database_source', dry_run: false, repo_brain: false, summary };
   }
@@ -126,9 +126,9 @@ export async function initStorageSource(engine: BrainEngine, opts: { dir?: strin
     'Pass --dir <absolute path outside every checkout>; nothing was changed.', { fix: initFix() });
   if (!await managedPersistenceEnabled(engine)) throw opError('strict_requires_managed',
     'The storage shelf on a brain with a Git checkout is a git-canonical hosted repository, which needs managed persistence; nothing was created.',
-    'Ask the user whether to turn on managed persistence for this brain (gbrain sources writer activate), then preview gbrain storage init again.');
+    'Ask the user whether to turn on managed persistence for this brain (tenxbrain sources writer activate), then preview tenxbrain storage init again.');
   const plan = await hostRepo(engine, { sourceId: STORAGE_SOURCE_ID, dir: opts.dir, dryRun: opts.dryRun, ...(opts.pushRemote ? { pushRemote: opts.pushRemote } : {}), ...(opts.expect ? { expect: opts.expect } : {}) });
-  const apply = plan.apply ? ['gbrain', 'storage', 'init', '--dir', opts.dir, ...(opts.pushRemote ? ['--push-remote', opts.pushRemote] : []), '--expect', plan.plan_hash] : undefined;
+  const apply = plan.apply ? ['tenxbrain', 'storage', 'init', '--dir', opts.dir, ...(opts.pushRemote ? ['--push-remote', opts.pushRemote] : []), '--expect', plan.plan_hash] : undefined;
   if (!plan.dry_run) await markRole(engine);
   return { action: 'host_repo', dry_run: plan.dry_run, repo_brain: true, summary: [...plan.summary, 'The source is not federated and only the storage verbs write it.'], ...(apply ? { apply } : {}), plan };
 }

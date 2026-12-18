@@ -136,7 +136,7 @@ describe('#1569 --no-schema-pack + heartbeat wiring (structural)', () => {
     expect(SYNC).toContain('if (opts.noSchemaPack)');
   });
 
-  test('begin heartbeat fires before importFile (GBRAIN_SYNC_TRACE)', () => {
+  test('begin heartbeat fires before importFile (TENX_SYNC_TRACE)', () => {
     const beginIdx = SYNC_IMPORTS.indexOf('begin import:');
     const importIdx = SYNC_IMPORTS.indexOf('importFile(eng, filePath, path');
     expect(beginIdx).toBeGreaterThan(0);

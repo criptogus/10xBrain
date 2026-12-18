@@ -1,15 +1,15 @@
 /**
- * C-2 (GBRA-130, #6946): gbrain never writes into a `gbrain sources add --url`
+ * C-2 (GBRA-130, #6946): tenxbrain never writes into a `tenxbrain sources add --url`
  * clone it pulls with `git pull --ff-only`, and a clone an older release
  * dirtied has an exit.
  *
- * Protects: on an unmanaged brain, a fact about a page of a gbrain-owned clone
+ * Protects: on an unmanaged brain, a fact about a page of a tenxbrain-owned clone
  * stays database-only (recallable, `row_num` NULL) instead of landing in a
  * `## Facts` fence in the clone, and a page write-through skips the clone, so
  * the next upstream change to that file still fast-forwards. A clone an older
  * release already dirtied makes sync print the typed refusal
  * `pull_blocked_local_changes` (ask_user, naming the preview-first repair), and
- * `gbrain repair url-clone-fences` proves per file that the diff against HEAD
+ * `tenxbrain repair url-clone-fences` proves per file that the diff against HEAD
  * is only appended fence rows, backs the file up, moves those rows
  * database-only (the database side commits first), restores the file from
  * HEAD and leaves a file with any other edit untouched and named. A run-scoped
@@ -21,7 +21,7 @@
  * Seams: `sources add --url` accepts https:// only, so the clone is a plain
  * `git clone` of a local upstream registered with the row `addSource` writes
  * (`managed_clone: true`, `remote_url` = the clone's origin) and pulled under
- * GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1. The pre-fix dirty state comes from the
+ * TENX_GIT_ALLOW_FILE_TRANSPORT=1. The pre-fix dirty state comes from the
  * real fence writer while the row's ownership marker is lifted, then restored.
  * Run-scoped errors come from an engine wrapper. PGLite always, Postgres when
  * DATABASE_URL is set.
@@ -32,7 +32,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import { gbrainPath, type GBrainConfig } from '../../src/core/config.ts';
+import { tenxbrainPath, type TenxBrainConfig } from '../../src/core/config.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { writeSingleFact } from '../../src/core/facts/write-single.ts';
 import { FACTS_FENCE_BEGIN } from '../../src/core/facts-fence.ts';
@@ -71,9 +71,9 @@ interface Clone {
 }
 
 async function withClone(databaseUrl: string | undefined, run: (c: Clone) => Promise<void>): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-c2-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-c2-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), TENX_GIT_ALLOW_FILE_TRANSPORT: '1', DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const upstream = join(dir, 'upstream');
       mkdirSync(join(upstream, 'people'), { recursive: true });
@@ -157,7 +157,7 @@ function failingTransactions(engine: BrainEngine, error: () => unknown, armed: (
 }
 
 for (const { backend, databaseUrl } of pathologicalArms()) {
-  describe(`C-2 gbrain-owned --url clones (${backend})`, () => {
+  describe(`C-2 tenxbrain-owned --url clones (${backend})`, () => {
     test('C-2 guard: a fact about a clone page stays database-only and recallable, write-through skips the clone, and the next upstream change pulls', async () => {
       await withClone(databaseUrl, async c => {
         const before = await snapshotItems(c.engine, SOURCE);
@@ -174,7 +174,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect((await c.facts(ALICE)).map(f => [f.id, f.row_num, f.expired])).toEqual([[written.id, null, false]]);
         expectOthersUnchanged(before, await snapshotItems(c.engine, SOURCE), { expectProgress: [ALICE] });
         const putPage = operations.find(o => o.name === 'put_page')!;
-        const ctx = { engine: c.engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: SOURCE } as unknown as OperationContext;
+        const ctx = { engine: c.engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: SOURCE } as unknown as OperationContext;
         const put = await putPage.handler(ctx, { slug: 'notes/agent-example', content: '---\ntype: note\ntitle: Agent Example\n---\n\n# Agent Example\n\nAGENT-EDIT.\n' })
           .then(() => 'database_only', (e: { code?: string }) => e.code);
         expect({ status: git(c.root, ['status', '--porcelain']).trim(), put })
@@ -190,12 +190,12 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         c.push(`${ALICE}.md`, personMd('Alice Example', 'Alice Example works at Acme Example. UPSTREAM-EDIT-2.'));
         const blocked = await c.sync();
         expect({ status: blocked.result.status, reason: blocked.result.reason }).toEqual({ status: 'partial', reason: 'pull_failed' });
-        expect({ code: blocked.stderr.includes('pull_blocked_local_changes'), fix: blocked.stderr.includes(`gbrain repair url-clone-fences --source ${SOURCE}`) })
+        expect({ code: blocked.stderr.includes('pull_blocked_local_changes'), fix: blocked.stderr.includes(`tenxbrain repair url-clone-fences --source ${SOURCE}`) })
           .toEqual({ code: true, fix: true });
         const { urlClonePullBlock } = await import('../../src/core/url-clone.ts');
         const block = await urlClonePullBlock(c.engine, SOURCE);
         expect(block).toMatchObject({ code: 'pull_blocked_local_changes', source_id: SOURCE, paths: [`${ALICE}.md`] });
-        expect({ ask_user: block!.fix.ask_user, preview: block!.fix.preview_argv }).toEqual({ ask_user: true, preview: ['gbrain', 'repair', 'url-clone-fences', '--source', SOURCE] });
+        expect({ ask_user: block!.fix.ask_user, preview: block!.fix.preview_argv }).toEqual({ ask_user: true, preview: ['tenxbrain', 'repair', 'url-clone-fences', '--source', SOURCE] });
         const again = await c.sync();
         expect({ status: again.result.status, reason: again.result.reason }).toEqual({ status: 'partial', reason: 'pull_failed' });
       });
@@ -217,10 +217,10 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         const preview = await expectUnitNotAborted(() => repair(c.engine, { apply: false }));
         expect(preview.listing).toEqual([
           { item: `${SOURCE}:${ALICE}.md`, class: 'fence_rows_only', detail: expect.stringContaining('1 fence row') },
-          { item: `${SOURCE}:${BOB}.md`, class: 'non_fence_edit', detail: expect.stringContaining(`gbrain repair ${KIND} --source ${SOURCE}`) },
+          { item: `${SOURCE}:${BOB}.md`, class: 'non_fence_edit', detail: expect.stringContaining(`tenxbrain repair ${KIND} --source ${SOURCE}`) },
         ]);
         expectItemFailure({ key: preview.listing![1]!.item, code: preview.listing![1]!.class, fix: preview.listing![1]!.detail },
-          { key: `${SOURCE}:${BOB}.md`, code: 'non_fence_edit', fix: /gbrain repair url-clone-fences --source acme-docs/ });
+          { key: `${SOURCE}:${BOB}.md`, code: 'non_fence_edit', fix: /tenxbrain repair url-clone-fences --source acme-docs/ });
         expect(preview.apply_command).toContain(`--expect ${preview.preview_hash}`);
         expect(preview.apply_command).toContain('--yes');
         expect({ dirty: c.dirty(), alice: (await c.facts(ALICE))[0]!.row_num }).toEqual({ dirty: `M ${ALICE}.md\n M ${BOB}.md`, alice: aliceRow!.row_num });
@@ -355,7 +355,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           const rows = await c.facts(ALICE);
           const preview = await repair(c.engine, { apply: false });
           const before = await snapshotItems(c.engine, SOURCE);
-          const failing = failingTransactions(c.engine, error, () => existsSync(gbrainPath('backups', 'url-clone-fences')));
+          const failing = failingTransactions(c.engine, error, () => existsSync(tenxbrainPath('backups', 'url-clone-fences')));
           const run = await repair(failing, { apply: true, expect: preview.preview_hash })
             .then(result => ({ stopped: result.stopped?.reason ?? null, applied: result.applied }), (e: unknown) => ({ stopped: e instanceof Error ? 'thrown' : String(e), applied: 0 }));
           expect({ stopped: run.stopped !== null, applied: run.applied }).toEqual({ stopped: true, applied: 0 });

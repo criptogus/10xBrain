@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { operations } from '../src/core/operations.ts';
 import type { AuthInfo } from '../src/core/operations.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { readClientGrant, rescopeClientGrant, resolveGrantProfile } from '../src/core/grants/service.ts';
 import { filterOpsForSurface, minSurface, type McpSurface } from '../src/mcp/surface.ts';
@@ -21,20 +21,20 @@ import { NOTICE_CODES } from '../src/core/error-registry.ts';
 import { ERROR_CATALOGUE } from '../src/core/error-catalogue.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   await engine.putPage('notes/grant-example', { title: 'Grant example', type: 'note', compiled_truth: 'A page.\n' });
 }, 60_000);
 afterAll(async () => { await engine?.disconnect(); }, 15_000);
 
 type Rendered = { code: string; why: string; fix?: { argv?: string[]; mcp?: unknown; next: string; then?: { argv?: string[] }; verify?: { argv?: string[] } } };
 const noticesOf = (r: { _meta?: Record<string, unknown>; content: Array<{ text: string }>; isError?: boolean }): Rendered[] =>
-  r.isError ? JSON.parse(r.content[0].text).notices ?? [] : (r._meta?.gbrain_notices as Rendered[] | undefined) ?? [];
+  r.isError ? JSON.parse(r.content[0].text).notices ?? [] : (r._meta?.tenxbrain_notices as Rendered[] | undefined) ?? [];
 const grantNotice = (r: Parameters<typeof noticesOf>[0]) => noticesOf(r).filter(n => n.code === 'grant_blocked_operations');
 
 async function client(name: string, profile: 'memory-writer' | 'memory-reader', patch: Record<string, unknown> = {}) {
@@ -84,9 +84,9 @@ describe('grant_blocked_operations', () => {
     expect(n.why).not.toContain('operation snapshot');
     expect(n.fix!.next).toBe('tell_user_to_run');
     expect(n.fix!.mcp).toBeUndefined();
-    expect(n.fix!.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', created.clientId, '--surface', 'full', '--dry-run']);
-    expect(n.fix!.then!.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', created.clientId, '--surface', 'full']);
-    expect(n.fix!.verify!.argv).toEqual(['gbrain', 'doctor', '--only', 'grant_new_ops_available', '--json']);
+    expect(n.fix!.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', created.clientId, '--surface', 'full', '--dry-run']);
+    expect(n.fix!.then!.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', created.clientId, '--surface', 'full']);
+    expect(n.fix!.verify!.argv).toEqual(['tenxbrain', 'doctor', '--only', 'grant_new_ops_available', '--json']);
     const after = await readClientGrant(engine, created.clientId);
     expect(after.surface).toBe('starter');
     expect(after.surfaceSetBy).toBe('operator');
@@ -99,7 +99,7 @@ describe('grant_blocked_operations', () => {
     const [n] = grantNotice(r);
     expect(n.why).toContain('its operation snapshot (1)');
     expect(n.why).toContain('its stored starter tool surface');
-    expect(n.fix!.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', created.clientId, '--operations', '<OPERATIONS>', '--surface', 'full', '--dry-run']);
+    expect(n.fix!.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', created.clientId, '--operations', '<OPERATIONS>', '--surface', 'full', '--dry-run']);
     expect(JSON.stringify(noticesOf(r))).not.toContain('put_pages');
   });
 
@@ -192,7 +192,7 @@ describe('grant_blocked_operations', () => {
     const [n] = grantNotice(r);
     expect(n.why).toContain("the server's starter tool surface");
     expect(n.fix!.next).toBe('tell_user_to_run');
-    expect(n.fix!.argv!.slice(0, 5)).toEqual(['gbrain', 'doctor', '--only', 'grant_new_ops_available', '--json']);
+    expect(n.fix!.argv!.slice(0, 5)).toEqual(['tenxbrain', 'doctor', '--only', 'grant_new_ops_available', '--json']);
     expect(n.fix!.then).toBeUndefined();
   });
 

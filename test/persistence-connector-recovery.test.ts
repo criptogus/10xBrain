@@ -110,7 +110,7 @@ test('an already authenticated connector session drains later retained recovery 
   }
 }), 120_000);
 
-test('a blocked retained recovery waits the configured write wait, not a fixed five seconds', async () => withEnv({ ...env, GBRAIN_WRITE_WAIT_MS: '250' }, async () => {
+test('a blocked retained recovery waits the configured write wait, not a fixed five seconds', async () => withEnv({ ...env, TENX_WRITE_WAIT_MS: '250' }, async () => {
   for (const engine of engines) {
     const f = await boundSource(engine, githubConfig);
     const config = parseGitHubSourceConfig(githubConfig, f.dir);

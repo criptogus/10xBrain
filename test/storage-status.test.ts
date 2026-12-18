@@ -38,7 +38,7 @@ describe('formatStorageStatusJson', () => {
     expect(parsed.config.db_tracked).toEqual(['people/', 'companies/']);
   });
 
-  test('handles null config (no gbrain.yml present)', () => {
+  test('handles null config (no tenxbrain.yml present)', () => {
     const out = formatStorageStatusJson({ ...baseResult, config: null, totalPages: 5 });
     const parsed = JSON.parse(out);
     expect(parsed.config).toBeNull();
@@ -66,7 +66,7 @@ describe('formatStorageStatusHuman', () => {
 
   test('shows fallback message when config is null', () => {
     const out = formatStorageStatusHuman({ ...baseResult, config: null });
-    expect(out).toContain('No gbrain.yml configuration found.');
+    expect(out).toContain('No tenxbrain.yml configuration found.');
     expect(out).toContain('All pages are stored in git by default.');
   });
 
@@ -81,18 +81,18 @@ describe('formatStorageStatusHuman', () => {
     expect(out).toContain('media/x/tweet-9'); // 10th
     expect(out).not.toContain('media/x/tweet-10'); // 11th truncated
     expect(out).toContain('and 15 more');
-    expect(out).toContain('gbrain export --restore-only --repo /data/brain');
+    expect(out).toContain('tenxbrain export --restore-only --repo /data/brain');
   });
 
   test.each([
     { name: 'names the restore source', restore: { restoreSource: 'connector-a' },
-      has: 'Use: gbrain export --restore-only --source connector-a --repo /data/brain', lacks: 'Cannot suggest' },
+      has: 'Use: tenxbrain export --restore-only --source connector-a --repo /data/brain', lacks: 'Cannot suggest' },
     // Pasting the hint must not run anything the repo path spells.
     { name: 'shell-quotes a repo path with quotes and substitutions',
       restore: { restoreSource: 'default', repoPath: "/data/b\"r$(touch x)`id`'s brain" },
-      has: "Use: gbrain export --restore-only --source default --repo '/data/b\"r$(touch x)`id`'\\''s brain'", lacks: 'Cannot suggest' },
+      has: "Use: tenxbrain export --restore-only --source default --repo '/data/b\"r$(touch x)`id`'\\''s brain'", lacks: 'Cannot suggest' },
     { name: 'prints a refused restore target instead of a command', restore: { restoreRefusal: 'Pass --source <id>.' },
-      has: 'Cannot suggest a restore command: Pass --source <id>.', lacks: 'Use: gbrain export' },
+      has: 'Cannot suggest a restore command: Pass --source <id>.', lacks: 'Use: tenxbrain export' },
   ])('restore hint: $name', ({ restore, has, lacks }) => {
     const missingFiles = [{ slug: 'media/x/clip', expectedPath: '/data/brain/media/x/clip.md' }];
     const out = formatStorageStatusHuman({ ...baseResult, ...restore, missingFiles });

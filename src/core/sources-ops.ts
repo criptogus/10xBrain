@@ -1,7 +1,7 @@
 import { assertUnmanagedCanonicalWriter } from './persistence/maintenance.ts';
 import { managedPersistenceEnabled } from './persistence/ownership.ts';
 /**
- * gbrain sources-ops — pure async functions for source-management operations
+ * tenxbrain sources-ops — pure async functions for source-management operations
  * (v0.28). Extracted from src/commands/sources.ts so the CLI handlers and the
  * MCP ops (sources_add / list / remove / status) share one implementation.
  *
@@ -16,7 +16,7 @@ import { managedPersistenceEnabled } from './persistence/ownership.ts';
  *                  pre-flight SELECT id ─── id taken? ──► error (Q4)
  *                              │
  *                              ▼  (id free)
- *                  mkdir $GBRAIN_HOME/clones/.tmp/<id>-<rand>/
+ *                  mkdir $TENX_HOME/clones/.tmp/<id>-<rand>/
  *                              │
  *                              ▼
  *                  cloneRepo(url, tmp/) ─── fail ──► rm -rf tmp/, throw
@@ -34,7 +34,7 @@ import { managedPersistenceEnabled } from './persistence/ownership.ts';
  *
  * Symlink-safe clone-cleanup for removeSource: realpath + lstat confinement
  * mirroring src/core/operations.ts:61 validateUploadPath. String startsWith
- * is symlink-unsafe and would let $GBRAIN_HOME/clones/<id> → /etc resolve
+ * is symlink-unsafe and would let $TENX_HOME/clones/<id> → /etc resolve
  * out of the confine.
  */
 
@@ -54,7 +54,7 @@ import {
   GitOperationError,
   type RepoState,
 } from './git-remote.ts';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { isValidSourceId } from './source-id.ts';
 import { googleTuningConfig } from './google/source-config.ts';
 import { isSyncStrategy, type SyncStrategy } from './sync.ts';
@@ -77,7 +77,7 @@ export type SourceOpErrorCode =
   | 'rename_failed'
   | 'not_found'
   | 'protected_id'
-  | 'clone_dir_outside_gbrain'
+  | 'clone_dir_outside_tenxbrain'
   | 'symlink_escape'
   | 'unmanaged_path'
   | 'not_a_git_repo';
@@ -105,7 +105,7 @@ export interface SourceRow {
   created_at: Date;
   /**
    * v0.40.3.0: per-source CR mode override. NULL falls through to global
-   * mode bundle. Written only by `gbrain sources set-cr-mode <id> <mode>`
+   * mode bundle. Written only by `tenxbrain sources set-cr-mode <id> <mode>`
    * (CLI-write-only per D15 security gate); MCP / OAuth callers cannot
    * mutate this field.
    */
@@ -113,7 +113,7 @@ export interface SourceRow {
   /**
    * v0.40.3.0: per-source mount-frontmatter trust gate (D15). FALSE for
    * mounted sources by default. Flipped via
-   * `gbrain mounts trust-frontmatter <id>`. Host source (id='default') is
+   * `tenxbrain mounts trust-frontmatter <id>`. Host source (id='default') is
    * always trusted in the resolver regardless of this column value.
    */
   trust_frontmatter_overrides?: boolean;
@@ -125,7 +125,7 @@ export interface SourceListEntry {
   local_path: string | null;
   remote_url: string | null;
   federated: boolean;
-  /** Persisted `config.strategy` (`gbrain sources set-strategy`); null means sync falls back to 'markdown'. */
+  /** Persisted `config.strategy` (`tenxbrain sources set-strategy`); null means sync falls back to 'markdown'. */
   strategy: SyncStrategy | null;
   page_count: number;
   last_sync_at: string | null;
@@ -160,7 +160,7 @@ export interface AddSourceOpts {
   addedByRemoteCaller?: boolean;
   federated?: boolean | null;
   /**
-   * Override clone destination. Defaults to $GBRAIN_HOME/clones/<id>/.
+   * Override clone destination. Defaults to $TENX_HOME/clones/<id>/.
    * Only honored when remoteUrl is set.
    */
   cloneDir?: string;
@@ -193,7 +193,7 @@ export interface AddSourceOpts {
   /**
    * v0.47: register a google-kind source (Gmail/Calendar/Contacts sync).
    * API-backed like github; credentials come from the vault
-   * (`gbrain google connect`), and `account` is only a pointer into it —
+   * (`tenxbrain google connect`), and `account` is only a pointer into it —
    * no secret ever lands in sources.config. See src/core/google/google-source.ts.
    */
   google?: {
@@ -213,12 +213,12 @@ export interface AddSourceOpts {
     loopsExcludeLabels?: string[];
     /** Managed dir where pages are materialized. */
     dir: string;
-    /** Token acquisition: gbrain vault (default), a token-printing command, an env var, or mail read through gbrain.io. */
-    access?: 'vault' | 'command' | 'env' | 'gbrainio';
+    /** Token acquisition: tenxbrain vault (default), a token-printing command, an env var, or mail read through tenxbrain.io. */
+    access?: 'vault' | 'command' | 'env' | 'tenxbrainio';
     tokenCommand?: string;
     tokenEnv?: string;
-    /** The gbrainio command line for access 'gbrainio' (`g_gbrainio_command`). */
-    gbrainioCommand?: string;
+    /** The tenxbrainio command line for access 'tenxbrainio' (`g_tenxbrainio_command`). */
+    tenxbrainioCommand?: string;
     /** One address or @domain per line; their threads become owner-only pages (`g_private_senders_file`). */
     privateSendersFile?: string;
     /** #10571: Gmail ingest tiers (`g_ingest_tiers`) on or off; omitted keeps the access mode's default. */
@@ -236,9 +236,9 @@ export interface AddSourceOpts {
    * `tokenEnv`; no secret lands in sources.config. See src/core/slack/.
    */
   slack?: import('./slack/source-add.ts').AddSourceSlackOpts;
-  /** Register an imessage-kind source (the GBrain Helper on this Mac); always database-recorded and owner-only. See src/core/imessage/. */
+  /** Register an imessage-kind source (the TenxBrain Helper on this Mac); always database-recorded and owner-only. See src/core/imessage/. */
   imessage?: import('./imessage/source-add.ts').AddSourceIMessageOpts;
-  /** Register an apple-contacts source (GBrain Helper's Contacts route over the network); owner-only. See src/core/apple-contacts/. */
+  /** Register an apple-contacts source (TenxBrain Helper's Contacts route over the network); owner-only. See src/core/apple-contacts/. */
   appleContacts?: import('./apple-contacts/source-add.ts').AddSourceAppleContactsOpts;
   /** Register a published-works catalog source (deterministic zero-AI public catalog). See src/core/published-works/. */
   publishedWorks?: import('./published-works/source-add.ts').AddSourcePublishedWorksOpts;
@@ -272,7 +272,7 @@ function shellQuote(arg: string): string {
 
 /**
  * Validate via the canonical regex from `source-id.ts` but rethrow as the
- * sources-ops-tagged error so `gbrain sources add` keeps its user-facing
+ * sources-ops-tagged error so `tenxbrain sources add` keeps its user-facing
  * SourceOpError shape. The regex itself is in one place; only the error
  * envelope differs per caller.
  */
@@ -341,10 +341,10 @@ async function countVisiblePages(engine: BrainEngine, id: string): Promise<numbe
   return rows[0]?.n ?? 0;
 }
 
-/** Temp clone dir under $GBRAIN_HOME/clones/.tmp/<id>-<rand>/ */
+/** Temp clone dir under $TENX_HOME/clones/.tmp/<id>-<rand>/ */
 function makeTempCloneDir(id: string): string {
   const rand = randomBytes(6).toString('hex');
-  return gbrainPath('clones', '.tmp', `${id}-${rand}`);
+  return tenxbrainPath('clones', '.tmp', `${id}-${rand}`);
 }
 
 // `isPathContained` moved to `src/core/path-confine.ts` (shared with the
@@ -371,16 +371,16 @@ export function unownedHint(
   if (state === 'healthy') {
     return (
       `Source "${src.id}" has config.remote_url set but local_path ${path} is not a ` +
-      `clone gbrain created. gbrain syncs it read-only and will never re-clone or delete ` +
-      `it. To silence this, drop config.remote_url, or re-register with --url so gbrain ` +
+      `clone tenxbrain created. tenxbrain syncs it read-only and will never re-clone or delete ` +
+      `it. To silence this, drop config.remote_url, or re-register with --url so tenxbrain ` +
       `owns the clone.`
     );
   }
   return (
     `Source "${src.id}" has config.remote_url set but local_path ${path} is not a clone ` +
-    `gbrain created and is not a usable git repo (state: ${state}). gbrain will NOT ` +
-    `re-clone over it (it is your working tree, not a gbrain-managed mirror). Restore the ` +
-    `directory yourself, or remove + re-add the source with --url to let gbrain manage the ` +
+    `tenxbrain created and is not a usable git repo (state: ${state}). tenxbrain will NOT ` +
+    `re-clone over it (it is your working tree, not a tenxbrain-managed mirror). Restore the ` +
+    `directory yourself, or remove + re-add the source with --url to let tenxbrain manage the ` +
     `clone.`
   );
 }
@@ -420,7 +420,7 @@ export async function assertNoOverlappingPath(
   const realPath = real(path);
   for (const other of others) {
     const b = other.local_path;
-    // #7630: a relative local_path names whatever directory gbrain runs from, never a tree, so it overlaps nothing.
+    // #7630: a relative local_path names whatever directory tenxbrain runs from, never a tree, so it overlaps nothing.
     if (!isAbsolute(b)) continue;
     if (overlaps(path, b) || overlaps(realPath, real(b))) {
       throw new SourceOpError(
@@ -434,13 +434,13 @@ export async function assertNoOverlappingPath(
 
 /**
  * #2707: `--path` registration used to accept any existing directory with
- * zero git validation, deferring the failure to the first `gbrain sync`
+ * zero git validation, deferring the failure to the first `tenxbrain sync`
  * ("Not inside a git repository: ..."). By the time that surfaces the
  * source has already been silently stale for however long nobody read the
  * sync logs. This is registration-time, fail-fast validation ONLY — it
  * never auto-`git init`s the directory (that would cross the consent
  * boundary #2967 established for sync-time self-heal: a `--path` source is
- * the user's own external directory, and gbrain must not mutate it without
+ * the user's own external directory, and tenxbrain must not mutate it without
  * explicit ask). Callers who want to register before git-init exists opt in
  * via `force: true` (CLI: `--force`).
  */
@@ -516,7 +516,7 @@ export async function addSource(
   await assertUnmanagedCanonicalWriter(engine, 'sources add');
   validateSourceId(opts.id);
 
-  // gbrain#2955: normalize a Git Bash / MSYS drive path (`/c/Users/x`,
+  // tenxbrain#2955: normalize a Git Bash / MSYS drive path (`/c/Users/x`,
   // `/cygdrive/c/x`) to native Windows form BEFORE the overlap check and the
   // INSERT — otherwise the recorded local_path later join-resolves to a
   // phantom `C:\c\Users\x` and sync/write-through silently miss the real
@@ -560,8 +560,8 @@ export async function addSource(
     `SELECT id, local_path FROM sources WHERE id = $1`,
     [opts.id],
   );
-  // #3903: attach, don't collide. `gbrain sync --source X` on a path-less
-  // source prints "Run: gbrain sources add X --path <path>" — so when the
+  // #3903: attach, don't collide. `tenxbrain sync --source X` on a path-less
+  // source prints "Run: tenxbrain sources add X --path <path>" — so when the
   // existing row has NO local_path and the caller supplies exactly a --path
   // (no --url, no --kind github), treat this as attaching a working tree to
   // the existing row (non-destructive UPDATE) instead of demanding
@@ -580,7 +580,7 @@ export async function addSource(
     throw new SourceOpError(
       'source_id_taken',
       `Source id "${opts.id}" is already registered${pathNote}. ` +
-        `To replace it, run 'gbrain sources remove ${opts.id} --confirm-destructive' ` +
+        `To replace it, run 'tenxbrain sources remove ${opts.id} --confirm-destructive' ` +
         `first, then re-add — WARNING: remove permanently deletes every page ` +
         `imported for this source.`,
     );
@@ -624,7 +624,7 @@ export async function addSource(
     }
 
     // managed_clone:true is the ownership marker (#1881). It authorizes
-    // recloneIfMissing to rm+replace this clone — gbrain created it, here or at
+    // recloneIfMissing to rm+replace this clone — tenxbrain created it, here or at
     // a --clone-dir path. A user-tree row (created by an external INSERT, no
     // --url) never carries this, so it can never be deleted by reclone.
     const config: Record<string, unknown> = { remote_url: parsedUrl.url, managed_clone: true };
@@ -650,9 +650,9 @@ export async function addSource(
     }
 
     // Final step: rename temp dir to final clone path. EXDEV (cross-device
-    // rename) is rare on a single-host brain but possible if $GBRAIN_HOME
+    // rename) is rare on a single-host brain but possible if $TENX_HOME
     // and the temp dir are on different mounts. We don't fall back to
-    // recursive copy because the temp dir is in $GBRAIN_HOME by design.
+    // recursive copy because the temp dir is in $TENX_HOME by design.
     try {
       mkdirSync(dirname(finalPath!), { recursive: true });
       // Refuse to rename over an existing path. If finalPath exists at this
@@ -688,7 +688,7 @@ export async function addSource(
       gh_scope: opts.github.scope,
       gh_repos: opts.github.repos.join(','),
       gh_involvement: opts.github.involvement,
-      // Ownership marker: the dir is gbrain-managed only when it is the
+      // Ownership marker: the dir is tenxbrain-managed only when it is the
       // default clone location. A custom --dir points at user-owned
       // storage and must never be deleted by purge.
       gh_managed: finalPath === defaultCloneDir(`${opts.id}-github`),
@@ -777,7 +777,7 @@ export async function addSource(
       throw new SourceOpError(
         'not_a_git_repo',
         `"${opts.localPath}" is not a git repository with committed, tracked files ` +
-          `(or a subdirectory of one). GBrain sync requires every --path source to ` +
+          `(or a subdirectory of one). TenxBrain sync requires every --path source to ` +
           `be git-initialized, with the files actually committed — an empty commit ` +
           `is not enough (the walker reads through git objects, so untracked files ` +
           `stay invisible). Fix: \`git -C ${q} init && git -C ${q} add -A && ` +
@@ -860,7 +860,7 @@ export async function resolveDefaultSource(engine: BrainEngine): Promise<string>
   const sources = await listSources(engine);
   if (sources.length === 0) {
     throw new SourceResolutionError(
-      'no sources registered; run `gbrain sources add` first',
+      'no sources registered; run `tenxbrain sources add` first',
       'no_sources',
       [],
     );
@@ -890,7 +890,7 @@ export interface ScopedSourceResolution {
  *
  * Runs the FULL 7-tier resolution chain via `resolveSourceWithTier`
  * (flag → env → dotfile → local_path → brain_default → sole_non_default →
- * seed_default), so a `.gbrain-source` pin (or any real signal) selects the
+ * seed_default), so a `.tenxbrain-source` pin (or any real signal) selects the
  * source. The multi-source ambiguity guard (`resolveDefaultSource`) is
  * applied ONLY when the chain matched nothing real (tier `seed_default`):
  * 1 source → returns it, 0 → `no_sources` throw, 2+ → `multiple_sources_ambiguous`.
@@ -979,9 +979,9 @@ export interface RemoveResult {
   pages_deleted: number;
   clone_removed: boolean;
   clone_path: string | null;
-  /** #7646: why a gbrain-managed clone was left on disk (`relative_path`: its stored path names no fixed directory). */
+  /** #7646: why a tenxbrain-managed clone was left on disk (`relative_path`: its stored path names no fixed directory). */
   clone_skipped_reason?: 'relative_path';
-  /** GST-3022: chat-day files under .gbrain-owned/<id>/ the removal takes out in one commit (or keeps, with keepStorage). */
+  /** GST-3022: chat-day files under .tenxbrain-owned/<id>/ the removal takes out in one commit (or keeps, with keepStorage). */
   owned_files?: number;
   dryRun: boolean;
 }
@@ -990,7 +990,7 @@ export interface RemoveResult {
  * Hard-remove a source row + cascade. v0.28 additions:
  *  - protected-id guard for "default"
  *  - clone-cleanup: delete the on-disk clone IFF its resolved path is
- *    confined under $GBRAIN_HOME/clones/. realpath+lstat (not startsWith)
+ *    confined under $TENX_HOME/clones/. realpath+lstat (not startsWith)
  *    to defeat symlink escape attacks.
  *
  * Soft-delete (archive / restore) lives in destructive-guard.ts and is the
@@ -1054,24 +1054,24 @@ export async function removeSource(
   const remoteUrl = getRemoteUrl(src.config);
   const ghCfg = (typeof src.config === 'string' ? JSON.parse(src.config) : (src.config ?? {})) as Record<string, unknown>;
   // v0.46: github-kind mirrors at the default clone location are owned by
-  // gbrain (gh_managed marker) and get the same cleanup as --url clones.
+  // tenxbrain (gh_managed marker) and get the same cleanup as --url clones.
   const ghManaged = ghCfg.kind === 'github' && ghCfg.gh_managed === true;
   // v0.47: google-kind mirrors mark g_managed the same way.
   const gManaged = ghCfg.kind === 'google' && ghCfg.g_managed === true;
-  const cloneRoot = gbrainPath('clones');
+  const cloneRoot = tenxbrainPath('clones');
   let cloneRemoved = false;
   let cloneSkippedReason: RemoveResult['clone_skipped_reason'];
   if (!opts.keepStorage && src.local_path && (remoteUrl || ghManaged || gManaged) && !isHostAbsolutePath(src.local_path)) {
     cloneSkippedReason = 'relative_path';
     const cloneDir = defaultCloneDir(opts.id);
     console.error(
-      `[gbrain] WARN: clone cleanup skipped for "${opts.id}": its stored local_path "${src.local_path}" is not absolute on this host, so it would name the current directory. ` +
-      (existsSync(cloneDir) ? `gbrain's clone directory for this source is ${cloneDir}; delete it by hand if you still want it gone (a later sources add ${opts.id} --url refuses while it holds files).` : 'Delete the clone by hand if you still want it gone.'),
+      `[tenxbrain] WARN: clone cleanup skipped for "${opts.id}": its stored local_path "${src.local_path}" is not absolute on this host, so it would name the current directory. ` +
+      (existsSync(cloneDir) ? `tenxbrain's clone directory for this source is ${cloneDir}; delete it by hand if you still want it gone (a later sources add ${opts.id} --url refuses while it holds files).` : 'Delete the clone by hand if you still want it gone.'),
     );
   } else if (
     !opts.keepStorage &&
     src.local_path &&
-    (remoteUrl || ghManaged || gManaged) && // only auto-clean when gbrain managed the dir
+    (remoteUrl || ghManaged || gManaged) && // only auto-clean when tenxbrain managed the dir
     isPathContained(src.local_path, cloneRoot)
   ) {
     try {
@@ -1092,7 +1092,7 @@ export async function removeSource(
       // Don't fail the whole remove if rmSync had a permission hiccup — log
       // and continue. The DB row deletion is the user-facing operation.
       console.error(
-        `[gbrain] WARN: clone cleanup at ${src.local_path} failed: ${(e as Error).message}`,
+        `[tenxbrain] WARN: clone cleanup at ${src.local_path} failed: ${(e as Error).message}`,
       );
     }
   }
@@ -1166,8 +1166,8 @@ export function lfsDownloadsOff(config: unknown): boolean {
 
 /**
  * Re-clone a source's remote_url into its local_path if the clone is
- * missing on disk. Used by `gbrain sources restore` after an operator
- * autopurged $GBRAIN_HOME/clones/. Idempotent: returns false (didn't clone)
+ * missing on disk. Used by `tenxbrain sources restore` after an operator
+ * autopurged $TENX_HOME/clones/. Idempotent: returns false (didn't clone)
  * if the clone is already there.
  *
  * Throws SourceOpError on clone failure. Does NOT touch the DB row.
@@ -1196,14 +1196,14 @@ export async function recloneIfMissing(
   if (!remoteUrl || !src.local_path) return false;
   if (!isHostAbsolutePath(src.local_path)) {
     throw new SourceOpError('unmanaged_path',
-      `Refusing to re-clone "${id}": its stored local_path "${src.local_path}" is relative, so it would name the current directory. Run gbrain sources set-path ${id} <absolute-directory>, then retry.`);
+      `Refusing to re-clone "${id}": its stored local_path "${src.local_path}" is relative, so it would name the current directory. Run tenxbrain sources set-path ${id} <absolute-directory>, then retry.`);
   }
 
   const state = validateRepoState(src.local_path, remoteUrl);
   if (state === 'healthy') return false;
 
   // #1881 ownership guard — abort BEFORE any filesystem op. recloneIfMissing
-  // deletes local_path; gbrain may only do that to a clone it created, never a
+  // deletes local_path; tenxbrain may only do that to a clone it created, never a
   // user working tree. A row with remote_url + an unowned local_path (the
   // gstack-orchestrator federated shape) is refused here, loudly, untouched.
   if (!isOwnedClone(src)) {
@@ -1217,7 +1217,7 @@ export async function recloneIfMissing(
   const parent = dirname(src.local_path);
   mkdirSync(parent, { recursive: true });
   const rand = randomBytes(6).toString('hex');
-  const tempDir = join(parent, `.gbrain-reclone-${basename(src.local_path)}-${rand}`);
+  const tempDir = join(parent, `.tenxbrain-reclone-${basename(src.local_path)}-${rand}`);
   try {
     cloneRepo(remoteUrl, tempDir, { skipLfs: lfsDownloadsOff(src.config) });
   } catch (e) {
@@ -1241,9 +1241,9 @@ export async function recloneIfMissing(
       // Symlink leaf guard: never rename/rm *through* a symlinked leaf — that's
       // the TOCTOU swap-in vector (an attacker plants a symlink at local_path
       // between the entry ownership check and this rename). An owned clone's leaf
-      // is a real dir gbrain created; a symlink here means tamper, so fail closed.
+      // is a real dir tenxbrain created; a symlink here means tamper, so fail closed.
       // (Symlinked ANCESTORS are intentionally NOT rejected here: for an owned
-      // clone gbrain created the dir at this path — cloneRepo refuses a non-empty
+      // clone tenxbrain created the dir at this path — cloneRepo refuses a non-empty
       // dest, so a pre-existing user tree can never become an owned clone — and a
       // realpath-chain check false-positives on ubiquitous system symlinks like
       // macOS /var -> /private/var. The residual DB-trust risk, a forged

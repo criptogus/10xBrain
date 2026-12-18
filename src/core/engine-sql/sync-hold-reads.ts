@@ -7,7 +7,7 @@
  */
 import { GIT_HOLD_OP, GIT_HOLD_SUMMARY_OP } from './persistence-journal.ts';
 
-/** The op_checkpoints op of a `gbrain sources retry-held` request: the held paths the next sync re-screens. */
+/** The op_checkpoints op of a `tenxbrain sources retry-held` request: the held paths the next sync re-screens. */
 export const GIT_HOLD_RETRY_OP = 'sync-hold-retry';
 
 /** The engine's own executeRaw, so a statement fault a test injects on the engine reaches the hold read. */

@@ -41,7 +41,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-forecast-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-forecast-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -50,7 +50,7 @@ for (const kind of testBackends()) {
     });
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => fn(engine));
+      await withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => fn(engine));
     }, 120_000);
 
     check('76% used at a 10/day burn warns with days to exhaustion and the one-year command', async engine => {
@@ -63,8 +63,8 @@ for (const kind of testBackends()) {
       const doctor = await checkPersistenceCapacity(engine);
       expect(doctor.status).toBe('warn');
       expect(doctor.message).toContain('about 24 day(s) left at the 7-day rate');
-      expect((doctor.details as { commands: string[] }).commands).toEqual([`gbrain config set persistence.limits.principal_lifetime_ids ${760 + 10 * 365}`]);
-      expect(doctor.fix).toMatchObject({ argv: ['gbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', String(760 + 10 * 365)], actor: 'host_admin' });
+      expect((doctor.details as { commands: string[] }).commands).toEqual([`tenxbrain config set persistence.limits.principal_lifetime_ids ${760 + 10 * 365}`]);
+      expect(doctor.fix).toMatchObject({ argv: ['tenxbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', String(760 + 10 * 365)], actor: 'host_admin' });
     });
 
     check('a burst followed by idle days still counts toward the rate and is flagged as a spike', async engine => {

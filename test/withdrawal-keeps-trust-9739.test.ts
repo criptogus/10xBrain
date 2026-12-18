@@ -1,6 +1,6 @@
 /**
  * #9739: two withdrawal writes author nothing, so they keep the trust tier of the rows they rewrite. The withdrawal
- * mirror's materialization strikes the withdrawn row in the page body (a gbrain-managed fence edit), and a local
+ * mirror's materialization strikes the withdrawn row in the page body (a tenxbrain-managed fence edit), and a local
  * `forget_fact` with a reason appends `forgotten: <reason>` to the fact's context; both used to lower the row to unknown.
  *
  * PGLite, and Postgres when DATABASE_URL is set. Synthetic data only.
@@ -19,8 +19,8 @@ import { testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const HEADER = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n';
-const page = (claim: string) => '---\ntitle: Acme Example\ntype: company\n---\n# Acme Example\n\nA company.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n\n' + HEADER
-  + `| 1 | ${claim} | fact | 1.0 | world | medium | 2026-10-01T00:00:00Z |  | test |  |\n` + '<!--- gbrain:facts:end -->\n';
+const page = (claim: string) => '---\ntitle: Acme Example\ntype: company\n---\n# Acme Example\n\nA company.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n\n' + HEADER
+  + `| 1 | ${claim} | fact | 1.0 | world | medium | 2026-10-01T00:00:00Z |  | test |  |\n` + '<!--- tenxbrain:facts:end -->\n';
 
 for (const kind of testBackends()) {
   describe(`#9739 withdrawal writes keep the trust tier (${kind})`, () => {

@@ -8,7 +8,7 @@
  * refuses it), the file and database disagree after accept or undo, or a
  * stale pair is superseded. Seeds through ordinary coordinated page writes
  * while unmanaged, then enables managed mode (managed-facts-writers pattern).
- * Serial: mutates GBRAIN_HOME and the persistence consumer.
+ * Serial: mutates TENX_HOME and the persistence consumer.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -22,7 +22,7 @@ import { submitPageMutation } from '../../src/core/persistence/page-mutations.ts
 import { disposePersistenceConsumer } from '../../src/core/persistence/service.ts';
 import { insertProposal } from '../../src/core/ai/decide/proposals-store.ts';
 import { applyProposalAction } from '../../src/core/facts/proposal-supersede.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { parseFactsFence } from '../../src/core/facts-fence.ts';
 import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts';
 import { withEnv } from '../helpers/with-env.ts';
@@ -30,7 +30,7 @@ import { testBackends } from '../helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-conflict-managed-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-conflict-managed-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -50,13 +50,13 @@ afterAll(async () => {
 
 const PAGE = `---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\n## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Alice leads research | fact | 1.0 | private | medium | 2026-01-01 |  | chat |  |
 | 2 | Alice leads design | fact | 1.0 | private | medium | 2026-09-01 |  | chat |  |
 | 3 | Alice likes tea | fact | 1.0 | private | medium | 2026-09-01 |  | chat |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 async function rows(engine: BrainEngine, sourceId: string) {
@@ -67,12 +67,12 @@ async function rows(engine: BrainEngine, sourceId: string) {
 
 test('managed accept and undo publish the fence row, facts row and proposal status through the coordinator', async () => {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-conflict-managed-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-conflict-managed-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `conflict-${randomUUID().slice(0, 8)}`;
-    const config = { engine: engine.kind, embedding_disabled: true } as GBrainConfig;
+    const config = { engine: engine.kind, embedding_disabled: true } as TenxBrainConfig;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');

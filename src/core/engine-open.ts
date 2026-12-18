@@ -1,5 +1,5 @@
 /**
- * Experimental: open an engine from a settings value (`gbrain/engine-open`). Off by default; see
+ * Experimental: open an engine from a settings value (`tenxbrain/engine-open`). Off by default; see
  * docs/ENGINES.md "Opening an engine from settings".
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -129,7 +129,7 @@ function checkSettings(settings: EngineSettings): void {
  * directory and no working directory for its database, pool, direct URL, host identity, writer, embedding identity or
  * AI gateway: its embed, chat and rerank calls reach only `settings.ai` (ai/engine-gateway.ts).
  * A Postgres engine always gets its own pool (never the module singleton in db.ts), and its direct pool is only
- * `database.directUrl` (or the one a known pooler URL derives); `GBRAIN_DIRECT_DATABASE_URL` is never consulted.
+ * `database.directUrl` (or the one a known pooler URL derives); `TENX_DIRECT_DATABASE_URL` is never consulted.
  *
  * A connect is not a migration: the host runs `initSchema()` (or the migrations) itself. On an existing database
  * `initSchema()` refuses `engine_embedding_mismatch` when `settings.embedding` names another model or width.
@@ -139,7 +139,7 @@ function checkSettings(settings: EngineSettings): void {
 export async function openEngine(settings: EngineSettings): Promise<BrainEngine> {
   if (settings?.embedded_core !== true) {
     throw opError('embedded_core_required', 'openEngine requires embedded_core: true.',
-      'Opening an engine from settings is an experimental embedding surface and is off by default, so nothing was opened. Pass embedded_core: true in the settings to opt in; the CLI, gbrain serve and mounts open brains through their own connect path.');
+      'Opening an engine from settings is an experimental embedding surface and is off by default, so nothing was opened. Pass embedded_core: true in the settings to opt in; the CLI, tenxbrain serve and mounts open brains through their own connect path.');
   }
   checkSettings(settings);
   const held: EngineSettings = {

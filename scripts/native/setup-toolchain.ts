@@ -19,8 +19,8 @@
  * - Extraction and the `zig version` check run under their own timeouts.
  * Each phase prints how long it took.
  *
- * GBRAIN_ZIG_SOURCES (comma-separated base URLs, replacing the mirrors and
- * ziglang.org) and GBRAIN_ZIG_DOWNLOAD_BUDGET_S exist for a local mirror and
+ * TENX_ZIG_SOURCES (comma-separated base URLs, replacing the mirrors and
+ * ziglang.org) and TENX_ZIG_DOWNLOAD_BUDGET_S exist for a local mirror and
  * for tests.
  */
 import { createHash } from 'node:crypto';
@@ -31,7 +31,7 @@ import toolchain from './toolchain.json';
 
 const MIRRORS = ['https://pkg.hexops.org/zig', 'https://zig.linus.dev/zig', 'https://zig.squirl.dev', 'https://zigmirror.com', 'https://pkg.earth/zig'];
 const STALL_MS = 30_000;
-const DOWNLOAD_BUDGET_MS = Number(process.env.GBRAIN_ZIG_DOWNLOAD_BUDGET_S ?? 300) * 1000;
+const DOWNLOAD_BUDGET_MS = Number(process.env.TENX_ZIG_DOWNLOAD_BUDGET_S ?? 300) * 1000;
 /** A source's rate is judged over this window, starting once it has run this long. */
 const RATE_WINDOW_MS = Math.min(15_000, DOWNLOAD_BUDGET_MS / 10);
 const EXTRACT_MS = 90_000;
@@ -118,9 +118,9 @@ if (import.meta.main) {
   if (existsSync(archive)) {
     console.error(`zig archive: reusing ${archive}`);
   } else {
-    const sources = process.env.GBRAIN_ZIG_SOURCES
-      ? process.env.GBRAIN_ZIG_SOURCES.split(',').map(base => `${base.replace(/\/$/, '')}/${name}`)
-      : [...MIRRORS.map(m => `${m}/${name}?source=gbrain-ci`), archiveInfo.tarball];
+    const sources = process.env.TENX_ZIG_SOURCES
+      ? process.env.TENX_ZIG_SOURCES.split(',').map(base => `${base.replace(/\/$/, '')}/${name}`)
+      : [...MIRRORS.map(m => `${m}/${name}?source=tenxbrain-ci`), archiveInfo.tarball];
     const deadline = Date.now() + DOWNLOAD_BUDGET_MS;
     const failures: string[] = [];
     for (const url of sources) {

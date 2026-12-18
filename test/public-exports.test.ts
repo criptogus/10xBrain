@@ -2,17 +2,17 @@
  * Public exports contract test (v0.21.0 — Lane 2 / R2).
  *
  * Reads package.json "exports" at runtime, imports each subpath via the
- * package name ("gbrain/<subpath>") so it actually exercises the
+ * package name ("tenxbrain/<subpath>") so it actually exercises the
  * resolver — then asserts each resolves AND has at least one canary
  * symbol. Importing from relative paths (e.g. "../src/core/engine.ts")
  * would bypass the exports map and miss resolver/wiring breakage.
  *
  * The canary symbols are concrete values each module re-exports today.
  * If a refactor renames or removes one, this test fails in CI so the
- * downstream consumer (gbrain-evals) doesn't silently break first.
+ * downstream consumer (tenxbrain-evals) doesn't silently break first.
  *
  * To add a new public export: extend `EXPECTED_EXPORTS` below. To
- * REMOVE one: bump gbrain's minor (breaking-interface per CLAUDE.md
+ * REMOVE one: bump tenxbrain's minor (breaking-interface per CLAUDE.md
  * "Removing any of these is a breaking change going forward").
  */
 
@@ -33,40 +33,40 @@ interface ExpectedExport {
  * are intentional breaking changes to the public exports surface.
  */
 const EXPECTED_EXPORTS: ExpectedExport[] = [
-  { subpath: 'gbrain', canary: [] }, // root "." export; no single canary — just require import success
-  { subpath: 'gbrain/engine', canary: ['clampSearchLimit', 'MAX_SEARCH_LIMIT'] },
-  { subpath: 'gbrain/types', canary: ['GBrainError'] },
-  { subpath: 'gbrain/operations', canary: ['operations', 'OperationError'] },
-  { subpath: 'gbrain/minions', canary: [] }, // barrel module; re-exports many names
-  { subpath: 'gbrain/engine-factory', canary: [] }, // factory exports a default creator
-  { subpath: 'gbrain/engine-open', canary: ['openEngine', 'DEFAULT_EMBEDDED_POOL_MAX'] },
-  { subpath: 'gbrain/pglite-engine', canary: ['PGLiteEngine'] },
-  { subpath: 'gbrain/link-extraction', canary: ['extractEntityRefs', 'extractPageLinks'] },
-  { subpath: 'gbrain/import-file', canary: ['importFromContent'] },
-  { subpath: 'gbrain/transcription', canary: [] },
-  { subpath: 'gbrain/embedding', canary: ['embed'] },
-  { subpath: 'gbrain/config', canary: ['loadConfig'] },
-  { subpath: 'gbrain/markdown', canary: ['splitBody', 'parseMarkdown', 'serializeMarkdown'] },
-  { subpath: 'gbrain/backoff', canary: [] },
-  { subpath: 'gbrain/search/hybrid', canary: ['hybridSearch', 'rrfFusion'] },
-  { subpath: 'gbrain/search/expansion', canary: ['expandQuery'] },
-  { subpath: 'gbrain/search/evidence-delivery', canary: ['assembleEvidenceForHits', 'evidenceFingerprint', 'deliverEvidence'] },
-  { subpath: 'gbrain/eval/longmemeval/reader', canary: ['resolveReaderConfig', 'buildReaderRequest', 'readerConfigHash'] },
-  { subpath: 'gbrain/think', canary: ['runThink', 'stripGapsSection'] },
-  { subpath: 'gbrain/ai/gateway', canary: ['configureGateway', 'embed'] },
-  { subpath: 'gbrain/ai/invocation-guard', canary: ['withAIInvocationGuard', 'invokeAI', 'sdkInvocationUsage'] },
-  { subpath: 'gbrain/core/model-pricing', canary: ['canonicalLookup', 'CANONICAL_PRICING'] },
-  { subpath: 'gbrain/extract', canary: [] },
-  { subpath: 'gbrain/ingestion', canary: ['INGESTION_SOURCE_API_VERSION', 'validateIngestionEvent', 'computeContentHash'] },
-  { subpath: 'gbrain/ingestion/test-harness', canary: ['IngestionTestHarness', 'expectEvent'] },
-  { subpath: 'gbrain/core/guardrails', canary: ['registerGuardrailProvider', 'runGuardrails', 'loadGuardrailProvidersFromEnv'] },
-  // 2026-08 fix wave (audit skillopt-cats-11): the surface gbrain-evals
+  { subpath: 'tenxbrain', canary: [] }, // root "." export; no single canary — just require import success
+  { subpath: 'tenxbrain/engine', canary: ['clampSearchLimit', 'MAX_SEARCH_LIMIT'] },
+  { subpath: 'tenxbrain/types', canary: ['TenxBrainError'] },
+  { subpath: 'tenxbrain/operations', canary: ['operations', 'OperationError'] },
+  { subpath: 'tenxbrain/minions', canary: [] }, // barrel module; re-exports many names
+  { subpath: 'tenxbrain/engine-factory', canary: [] }, // factory exports a default creator
+  { subpath: 'tenxbrain/engine-open', canary: ['openEngine', 'DEFAULT_EMBEDDED_POOL_MAX'] },
+  { subpath: 'tenxbrain/pglite-engine', canary: ['PGLiteEngine'] },
+  { subpath: 'tenxbrain/link-extraction', canary: ['extractEntityRefs', 'extractPageLinks'] },
+  { subpath: 'tenxbrain/import-file', canary: ['importFromContent'] },
+  { subpath: 'tenxbrain/transcription', canary: [] },
+  { subpath: 'tenxbrain/embedding', canary: ['embed'] },
+  { subpath: 'tenxbrain/config', canary: ['loadConfig'] },
+  { subpath: 'tenxbrain/markdown', canary: ['splitBody', 'parseMarkdown', 'serializeMarkdown'] },
+  { subpath: 'tenxbrain/backoff', canary: [] },
+  { subpath: 'tenxbrain/search/hybrid', canary: ['hybridSearch', 'rrfFusion'] },
+  { subpath: 'tenxbrain/search/expansion', canary: ['expandQuery'] },
+  { subpath: 'tenxbrain/search/evidence-delivery', canary: ['assembleEvidenceForHits', 'evidenceFingerprint', 'deliverEvidence'] },
+  { subpath: 'tenxbrain/eval/longmemeval/reader', canary: ['resolveReaderConfig', 'buildReaderRequest', 'readerConfigHash'] },
+  { subpath: 'tenxbrain/think', canary: ['runThink', 'stripGapsSection'] },
+  { subpath: 'tenxbrain/ai/gateway', canary: ['configureGateway', 'embed'] },
+  { subpath: 'tenxbrain/ai/invocation-guard', canary: ['withAIInvocationGuard', 'invokeAI', 'sdkInvocationUsage'] },
+  { subpath: 'tenxbrain/core/model-pricing', canary: ['canonicalLookup', 'CANONICAL_PRICING'] },
+  { subpath: 'tenxbrain/extract', canary: [] },
+  { subpath: 'tenxbrain/ingestion', canary: ['INGESTION_SOURCE_API_VERSION', 'validateIngestionEvent', 'computeContentHash'] },
+  { subpath: 'tenxbrain/ingestion/test-harness', canary: ['IngestionTestHarness', 'expectEvent'] },
+  { subpath: 'tenxbrain/core/guardrails', canary: ['registerGuardrailProvider', 'runGuardrails', 'loadGuardrailProvidersFromEnv'] },
+  // 2026-08 fix wave (audit skillopt-cats-11): the surface tenxbrain-evals
   // cat30–33 consume, replacing physical node_modules deep imports.
-  { subpath: 'gbrain/core/skillopt', canary: ['runSkillOpt', 'scoreSkillOnTasks', 'loadHeldOut'] },
+  { subpath: 'tenxbrain/core/skillopt', canary: ['runSkillOpt', 'scoreSkillOnTasks', 'loadHeldOut'] },
   // GBRA-377: the engine-free skill resolver library (docs/guides/skill-resolver.md#library).
-  { subpath: 'gbrain/skill-resolver', canary: ['resolveSkills', 'buildSkillIndex', 'ResolverError'] },
-  { subpath: 'gbrain/pglite-lock', canary: ['peekLock'] },
-  { subpath: 'gbrain/version', canary: ['VERSION'] },
+  { subpath: 'tenxbrain/skill-resolver', canary: ['resolveSkills', 'buildSkillIndex', 'ResolverError'] },
+  { subpath: 'tenxbrain/pglite-lock', canary: ['peekLock'] },
+  { subpath: 'tenxbrain/version', canary: ['VERSION'] },
 ];
 
 function readPackageExports(): Record<string, string> {
@@ -83,7 +83,7 @@ describe('public exports — package.json exports map', () => {
     // Removing exports: see CLAUDE.md "Removing any of these is a
     // breaking change going forward" — bump minor and update this count.
     // 23→24 (2026-08 fix wave): ./core/skillopt (audit skillopt-cats-11).
-    // 28→29: ./version (gbrain-evals reads the installed version directly).
+    // 28→29: ./version (tenxbrain-evals reads the installed version directly).
     // 29→30: ./engine-open (experimental openEngine(settings), GBRA-283 Wave B1).
     // 30→31: ./skill-resolver (the engine-free skill resolver, GBRA-377).
     expect(count).toBe(31);
@@ -91,7 +91,7 @@ describe('public exports — package.json exports map', () => {
 
   test('EXPECTED_EXPORTS list matches the exports map exactly (no drift)', () => {
     const exports = readPackageExports();
-    const exportedSubpaths = Object.keys(exports).map(k => (k === '.' ? 'gbrain' : `gbrain${k.slice(1)}`)).sort();
+    const exportedSubpaths = Object.keys(exports).map(k => (k === '.' ? 'tenxbrain' : `tenxbrain${k.slice(1)}`)).sort();
     const expectedSubpaths = EXPECTED_EXPORTS.map(e => e.subpath).sort();
     expect(expectedSubpaths).toEqual(exportedSubpaths);
   });
@@ -122,12 +122,12 @@ describe('public exports — every subpath resolves via package name', () => {
   }
 });
 
-describe('public exports — gbrain/version', () => {
+describe('public exports — tenxbrain/version', () => {
   test('VERSION is the package version and importing it boots nothing', async () => {
     const repoRoot = resolve(import.meta.dir, '..');
     const pkgVersion = (await import('../package.json')).default.version;
     const proc = Bun.spawnSync(
-      [process.execPath, '-e', "const m = await import('gbrain/version'); process.stdout.write(JSON.stringify(Object.keys(m)) + ' ' + m.VERSION);"],
+      [process.execPath, '-e', "const m = await import('tenxbrain/version'); process.stdout.write(JSON.stringify(Object.keys(m)) + ' ' + m.VERSION);"],
       { cwd: repoRoot, env: { PATH: process.env.PATH ?? '/usr/bin:/bin' }, stdout: 'pipe', stderr: 'pipe' },
     );
     expect(proc.stderr.toString()).toBe('');

@@ -52,9 +52,9 @@ for (const flavor of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) 
   afterAll(async () => { if (!engine) return; await disposePersistenceConsumer(engine); if (closePostgres) await closePostgres(); else await engine.disconnect(); });
 
   async function brain(run: (home: string) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-url-origin-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-url-origin-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         await resetPgliteState(engine as PGLiteEngine);
         await run(home);
       });
@@ -89,7 +89,7 @@ for (const flavor of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) 
     expect(found.status).toBe('warn');
     expect((found.details as { sources: Array<{ id: string }> }).sources.map(source => source.id)).toEqual(['source-a']);
     expect(found.message).toContain('cannot tell whether a remote caller or the local operator added');
-    expect(found.fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'sources', 'record-origin', 'source-a', '--remote'], verify: { argv: ['gbrain', 'doctor', '--only', 'url_source_origin', '--json'] } });
+    expect(found.fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'sources', 'record-origin', 'source-a', '--remote'], verify: { argv: ['tenxbrain', 'doctor', '--only', 'url_source_origin', '--json'] } });
   }), 60_000);
 
   test('record-origin previews, then records; the next managed reclone clones with the remote-add settings and matches the manifest', () => brain(async home => {
@@ -193,13 +193,13 @@ for (const flavor of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) 
     try {
       for (const args of [['source-a', '--remote', '--local'], ['source-a'], ['--remote'], ['source-a', '--remote', '--force']])
         await expect(runRecordOrigin(engine, args)).rejects.toThrow('EXIT 2');
-      expect(errors.mock.calls.flat().join('\n')).toContain('Usage: gbrain sources record-origin');
+      expect(errors.mock.calls.flat().join('\n')).toContain('Usage: tenxbrain sources record-origin');
       expect(await config('source-a')).toEqual(URL_CONFIG);
 
       _resetCliExitVerdictForTests();
       await runRecordOrigin(engine, ['source-a', '--local']);
       expect(currentExitCode()).toBe(0);
-      expect(logs.mock.calls.flat().join('\n')).toContain('Apply with: gbrain sources record-origin source-a --local --apply');
+      expect(logs.mock.calls.flat().join('\n')).toContain('Apply with: tenxbrain sources record-origin source-a --local --apply');
       await runRecordOrigin(engine, ['source-a', 'nope', '--local', '--apply']);
       expect(currentExitCode()).toBe(1);
       expect(await config('source-a')).toEqual({ ...URL_CONFIG, added_by_remote_caller: false });

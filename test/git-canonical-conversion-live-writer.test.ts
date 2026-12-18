@@ -1,5 +1,5 @@
 /**
- * A live writer during a conversion: door commits (`gbrain git commit-push` in a managed checkout, file-first and under the
+ * A live writer during a conversion: door commits (`tenxbrain git commit-push` in a managed checkout, file-first and under the
  * checkout's commit lock) that land after strict_pass_2 read its level used to leave the closing plan with Git ahead of the
  * database and the apply incomplete (`git_conversion_incomplete`), however fast it ran. The apply now runs bounded closing
  * strict passes that import them, and refuses with the operator contract only when Git is still ahead after the last one.
@@ -93,7 +93,7 @@ for (const backend of testBackends()) describe(`[${backend}] a conversion with a
     } finally { console.log = log; process.stderr.write = write; installFaultHook(undefined); _resetCliExitVerdictForTests(); process.exitCode = priorExitCode ?? 0; }
     const out = JSON.parse(lines.at(-1)!);
     expect(out).toMatchObject({ status: 'incomplete', code: 'git_conversion_incomplete', result: { status: 'incomplete', closing_passes: CLOSING_PASSES, after: { strict: true } },
-      fix: { argv: ['gbrain', 'sources', 'canonical', 'default', '--to', 'git', '--dry-run', '--json'] } });
+      fix: { argv: ['tenxbrain', 'sources', 'canonical', 'default', '--to', 'git', '--dry-run', '--json'] } });
     expect(out.result.after.remaining).toBe(out.result.after.git_wins.count);
     expect(out.message).toContain(`${CLOSING_PASSES} closing pass(es), with Git still ahead`);
     expect(commits).toBe(1 + CLOSING_PASSES);

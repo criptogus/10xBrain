@@ -3,7 +3,7 @@
 # engine parity work (docs/research/rust-engine/dev-environment.md).
 #
 # Installs, on Ubuntu, without prompts:
-#   1. the Bun version gbrain pins (package.json engines.bun),
+#   1. the Bun version tenxbrain pins (package.json engines.bun),
 #   2. Postgres 16 + pgvector (pg_trgm and pgcrypto ship with the server),
 #      started, with a superuser role and a test database for the e2e tests,
 #   3. the Rust stable toolchain (rustfmt, clippy) and the napi-rs CLI,
@@ -14,19 +14,19 @@
 # Postgres if the machine restarted. Needs root or passwordless sudo.
 #
 # Knobs (all optional):
-#   GBRAIN_DEV_BUN_VERSION   Bun version (default: read from package.json)
-#   GBRAIN_DEV_PG_PORT       Postgres port when the script creates the cluster (default 5432)
-#   GBRAIN_DEV_PG_USER / GBRAIN_DEV_PG_PASSWORD / GBRAIN_DEV_PG_DB
-#                            role, password and database (default gbrain / gbrain / gbrain_test;
+#   TENX_DEV_BUN_VERSION   Bun version (default: read from package.json)
+#   TENX_DEV_PG_PORT       Postgres port when the script creates the cluster (default 5432)
+#   TENX_DEV_PG_USER / TENX_DEV_PG_PASSWORD / TENX_DEV_PG_DB
+#                            role, password and database (default tenxbrain / tenxbrain / tenxbrain_test;
 #                            letters, digits and _ only)
-#   GBRAIN_DEV_ENV_FILE      env file to write (default ~/.gbrain-rust-dev.env)
-#   GBRAIN_DEV_LINK_BINS=0   do not link bun, cargo, rustc and napi into /usr/local/bin
-#   GBRAIN_DEV_SKIP_RUST=1   skip the Rust toolchain and napi-rs CLI
-#   GBRAIN_DEV_BIN           where the napi wrapper goes (default ~/.gbrain-rust-dev/bin)
-#   GBRAIN_DEV_LOG_DIR       parent of the per-run log folders (default ~/.gbrain-rust-dev/logs)
+#   TENX_DEV_ENV_FILE      env file to write (default ~/.tenxbrain-rust-dev.env)
+#   TENX_DEV_LINK_BINS=0   do not link bun, cargo, rustc and napi into /usr/local/bin
+#   TENX_DEV_SKIP_RUST=1   skip the Rust toolchain and napi-rs CLI
+#   TENX_DEV_BIN           where the napi wrapper goes (default ~/.tenxbrain-rust-dev/bin)
+#   TENX_DEV_LOG_DIR       parent of the per-run log folders (default ~/.tenxbrain-rust-dev/logs)
 #
 # Each run writes its step logs to a new private folder, run-<time>-XXXXXX,
-# under GBRAIN_DEV_LOG_DIR. The script unsets PGHOST, PGHOSTADDR and PGSERVICE
+# under TENX_DEV_LOG_DIR. The script unsets PGHOST, PGHOSTADDR and PGSERVICE
 # for itself, so every Postgres call reaches the local 16/main cluster. It
 # creates the database role only when it is missing and never changes an
 # existing role; when an existing role cannot be used, it stops and says why.
@@ -38,19 +38,19 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-LOG_ROOT="${GBRAIN_DEV_LOG_DIR:-$HOME/.gbrain-rust-dev/logs}"
-ENV_FILE="${GBRAIN_DEV_ENV_FILE:-$HOME/.gbrain-rust-dev.env}"
+LOG_ROOT="${TENX_DEV_LOG_DIR:-$HOME/.tenxbrain-rust-dev/logs}"
+ENV_FILE="${TENX_DEV_ENV_FILE:-$HOME/.tenxbrain-rust-dev.env}"
 PG_MAJOR=16
-PG_USER="${GBRAIN_DEV_PG_USER:-gbrain}"
-PG_PASSWORD="${GBRAIN_DEV_PG_PASSWORD:-gbrain}"
-PG_DB="${GBRAIN_DEV_PG_DB:-gbrain_test}"
-PG_PORT="${GBRAIN_DEV_PG_PORT:-5432}"
-LINK_BINS="${GBRAIN_DEV_LINK_BINS:-1}"
-SKIP_RUST="${GBRAIN_DEV_SKIP_RUST:-0}"
+PG_USER="${TENX_DEV_PG_USER:-tenxbrain}"
+PG_PASSWORD="${TENX_DEV_PG_PASSWORD:-tenxbrain}"
+PG_DB="${TENX_DEV_PG_DB:-tenxbrain_test}"
+PG_PORT="${TENX_DEV_PG_PORT:-5432}"
+LINK_BINS="${TENX_DEV_LINK_BINS:-1}"
+SKIP_RUST="${TENX_DEV_SKIP_RUST:-0}"
 export BUN_INSTALL="${BUN_INSTALL:-$HOME/.bun}"
 export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
 export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
-DEV_BIN="${GBRAIN_DEV_BIN:-$HOME/.gbrain-rust-dev/bin}"
+DEV_BIN="${TENX_DEV_BIN:-$HOME/.tenxbrain-rust-dev/bin}"
 export PATH="$DEV_BIN:$BUN_INSTALL/bin:$CARGO_HOME/bin:$PATH"
 export DEBIAN_FRONTEND=noninteractive
 # These would send psql, createdb and pg_isready to another server than the
@@ -72,10 +72,10 @@ LOG_DIR="$(mktemp -d "$LOG_ROOT/run-$(date +%Y%m%dT%H%M%S)-XXXXXX")" ||
 # them to characters that need no quoting anywhere.
 for _v in PG_USER PG_PASSWORD PG_DB; do
   case "${!_v}" in
-    ''|*[!A-Za-z0-9_]*) echo "GBRAIN_DEV_${_v}: use letters, digits and _ only" >&2; exit 1 ;;
+    ''|*[!A-Za-z0-9_]*) echo "TENX_DEV_${_v}: use letters, digits and _ only" >&2; exit 1 ;;
   esac
 done
-case "$PG_PORT" in ''|*[!0-9]*) echo "GBRAIN_DEV_PG_PORT must be a number" >&2; exit 1 ;; esac
+case "$PG_PORT" in ''|*[!0-9]*) echo "TENX_DEV_PG_PORT must be a number" >&2; exit 1 ;; esac
 T0=$SECONDS
 SUMMARY=()
 FAILED=0
@@ -156,8 +156,8 @@ preflight() {
 
 # ---------------------------------------------------------------------- bun
 pinned_bun_version() {
-  if [ -n "${GBRAIN_DEV_BUN_VERSION:-}" ]; then
-    echo "$GBRAIN_DEV_BUN_VERSION"
+  if [ -n "${TENX_DEV_BUN_VERSION:-}" ]; then
+    echo "$TENX_DEV_BUN_VERSION"
     return
   fi
   # package.json: "engines": { "bun": ">=1.4.4" } — the floor CI also pins.
@@ -254,7 +254,7 @@ SQL
   flags="$(cd / && as_postgres psql -p "$PG_PORT" -tAq -d postgres -c "SELECT rolcanlogin::text || ' ' || rolsuper::text FROM pg_roles WHERE rolname = '$PG_USER'")" || return 1
   if [ "$flags" != "true true" ]; then
     echo "Role $PG_USER already exists and is not a login superuser; the script does not change existing roles."
-    echo "Set GBRAIN_DEV_PG_USER to an unused role name and run the script again."
+    echo "Set TENX_DEV_PG_USER to an unused role name and run the script again."
     return 1
   fi
   if ! (cd / && as_postgres psql -p "$PG_PORT" -tAq -d postgres -c "SELECT 1 FROM pg_database WHERE datname = '$PG_DB'") | grep -q 1; then
@@ -265,8 +265,8 @@ SQL
   local conn="postgresql://$PG_USER@127.0.0.1:$PG_PORT/$PG_DB"
   if ! PGPASSWORD="$PG_PASSWORD" psql "$conn" -tAq -c 'SELECT 1' >/dev/null; then
     echo "Cannot log in as $PG_USER with the configured password. The role existed before and the"
-    echo "script keeps its password. Set GBRAIN_DEV_PG_PASSWORD to that role's password, or set"
-    echo "GBRAIN_DEV_PG_USER to an unused role name, and run the script again."
+    echo "script keeps its password. Set TENX_DEV_PG_PASSWORD to that role's password, or set"
+    echo "TENX_DEV_PG_USER to an unused role name, and run the script again."
     return 1
   fi
   PGPASSWORD="$PG_PASSWORD" psql "$conn" -v ON_ERROR_STOP=1 -q \
@@ -333,7 +333,7 @@ write_env_file() {
   local dir tmp d
   dir="$(dirname "$ENV_FILE")"
   mkdir -p "$dir" || return 1
-  tmp="$(mktemp "$dir/.gbrain-rust-dev.env.XXXXXX")" || return 1
+  tmp="$(mktemp "$dir/.tenxbrain-rust-dev.env.XXXXXX")" || return 1
   {
     echo "# Written by scripts/dev/rust-engine-bootstrap.sh. Source it: . $ENV_FILE"
     printf 'export BUN_INSTALL=%q\n' "$BUN_INSTALL"
@@ -369,7 +369,7 @@ if [ "$FAILED" -eq 0 ]; then
     SUMMARY+=("SKIP  pg-start     (postgres failed)" "SKIP  pg-database  (postgres failed)")
   fi
   if [ "$SKIP_RUST" = "1" ]; then
-    SUMMARY+=("SKIP  rust         (GBRAIN_DEV_SKIP_RUST=1)")
+    SUMMARY+=("SKIP  rust         (TENX_DEV_SKIP_RUST=1)")
   else
     run_step rust install_rust
     run_step napi-cli install_napi_cli

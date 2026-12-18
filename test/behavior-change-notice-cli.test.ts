@@ -1,11 +1,11 @@
 /**
  * The `behavior_changes` notice on the real CLI (fix wave lane B3, W-A3).
  *
- * Protects: `gbrain init` stamps the database it creates as a fresh install,
+ * Protects: `tenxbrain init` stamps the database it creates as a fresh install,
  * so later commands stay silent; a brain with no recorded baseline that was
  * created before the grace window (a `bun install -g` upgrade with no
  * upgrade-state.json) gets the disclosure on stderr once, on the first
- * command (an [AGENT] block off a TTY), and never again; `gbrain doctor`
+ * command (an [AGENT] block off a TTY), and never again; `tenxbrain doctor`
  * shows it without consuming it.
  * Fails when: init stops stamping, the CLI startup hook stops delivering or
  * marking, or doctor writes the marker.
@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { runCli } from './helpers/cli-spawn.ts';
 
 const BLOCK = 'why: [behavior_changes]';
-const env = { GBRAIN_CHAT_FALLBACK_CHAIN: undefined, GBRAIN_NO_ONBOARD_NUDGE: '1' };
+const env = { TENX_CHAT_FALLBACK_CHAIN: undefined, TENX_NO_ONBOARD_NUDGE: '1' };
 
 /** Backdate the brain's creation in a child process, between CLI commands (the CLI holds the PGLite lock while it runs). */
 async function ageBrain(home: string, dataDir: string): Promise<void> {
@@ -38,15 +38,15 @@ async function ageBrain(home: string, dataDir: string): Promise<void> {
 
 describe('behavior_changes on the CLI', () => {
   test('init marks a fresh install; an older unrecorded brain gets the notice once; doctor only reads it', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-behavior-cli-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-behavior-cli-'));
     const opts = { home, cwd: home, timeoutMs: 120_000, env };
     const init = await runCli(['init', '--pglite', '--no-embedding', '--json'], opts);
     expect(init.exitCode).toBe(0);
-    const dir = join(home, '.gbrain', 'notices', 'behavior-changes');
+    const dir = join(home, '.tenxbrain', 'notices', 'behavior-changes');
     const baselines = readdirSync(dir).filter(f => f.endsWith('.baseline'));
     expect(baselines).toHaveLength(1);
 
-    const dataDir = join(home, '.gbrain', 'brain.pglite');
+    const dataDir = join(home, '.tenxbrain', 'brain.pglite');
     expect(existsSync(dataDir)).toBe(true);
     await ageBrain(home, dataDir);
     const fresh = await runCli(['list', '--limit', '1'], opts);

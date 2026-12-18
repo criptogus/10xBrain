@@ -2,13 +2,13 @@
  * v0.18.1 migration orchestrator — RLS hardening.
  *
  * v0.18.1 ships one new schema migration: v24 `rls_backfill_missing_tables`.
- * It enables Row Level Security on 10 gbrain-managed public tables that
+ * It enables Row Level Security on 10 tenxbrain-managed public tables that
  * shipped without it: access_tokens, mcp_request_log, minion_inbox,
  * minion_attachments, subagent_messages, subagent_tool_executions,
- * subagent_rate_leases, gbrain_cycle_locks, budget_ledger, budget_reservations.
+ * subagent_rate_leases, tenxbrain_cycle_locks, budget_ledger, budget_reservations.
  *
  * Phase structure mirrors v0.18.0:
- *   A. Schema — `gbrain init --migrate-only` runs the migration chain,
+ *   A. Schema — `tenxbrain init --migrate-only` runs the migration chain,
  *      picking up v24 on brains currently at v23 (post-v0.18.0) or earlier.
  *
  * Without this orchestrator, the `apply-migrations` registry stops at
@@ -57,13 +57,13 @@ export const v0_18_1: Migration = {
   featurePitch: {
     headline: 'Row Level Security hardened on all public tables + escape hatch.',
     description:
-      'v0.18.1 fixes a latent security gap: 10 gbrain-managed public tables ' +
+      'v0.18.1 fixes a latent security gap: 10 tenxbrain-managed public tables ' +
       'shipped without RLS. On Supabase, they were reachable by the anon key. ' +
       'Migration v24 backfills RLS on existing brains automatically when ' +
-      '`gbrain apply-migrations` runs. `gbrain doctor` now scans every ' +
+      '`tenxbrain apply-migrations` runs. `tenxbrain doctor` now scans every ' +
       'public table (no hardcoded allowlist) and exits 1 on gaps. For tables ' +
       'that should stay anon-readable on purpose, operators set a ' +
-      '`GBRAIN:RLS_EXEMPT reason=<why>` comment via psql. See ' +
+      '`TENX:RLS_EXEMPT reason=<why>` comment via psql. See ' +
       'docs/guides/rls-and-you.md.',
   },
   orchestrator,

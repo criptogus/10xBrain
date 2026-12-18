@@ -1,4 +1,4 @@
-// #4373 — `gbrain schema lint <child>` and the MCP schema_lint op's
+// #4373 — `tenxbrain schema lint <child>` and the MCP schema_lint op's
 // named-pack branch must lint the MERGED manifest: page types inherited
 // through `extends` count as declared, matching validate/use/active (which
 // all consume loadActivePack → resolvePack → mergeInheritedManifest).
@@ -18,11 +18,11 @@ import { withEnv } from './helpers/with-env.ts';
 
 const REPO_ROOT = join(import.meta.dir, '..');
 
-const PARENT_YAML = `api_version: gbrain-schema-pack-v1
+const PARENT_YAML = `api_version: tenxbrain-schema-pack-v1
 name: lint-parent
 version: 1.0.0
 description: ""
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: null
 borrow_from: []
 page_types:
@@ -46,11 +46,11 @@ filing_rules: []
 
 // Child declares NO page_types of its own; both references resolve only
 // through the parent's 'experience' type.
-const CHILD_YAML = `api_version: gbrain-schema-pack-v1
+const CHILD_YAML = `api_version: tenxbrain-schema-pack-v1
 name: lint-child
 version: 1.0.0
 description: ""
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: lint-parent
 borrow_from: []
 page_types: []
@@ -73,11 +73,11 @@ filing_rules: []
 
 // Control fixture: 'ghost' is declared NOWHERE in the chain, so the
 // undeclared error must still fire on the merged manifest (fail-closed).
-const CHILD_BAD_YAML = `api_version: gbrain-schema-pack-v1
+const CHILD_BAD_YAML = `api_version: tenxbrain-schema-pack-v1
 name: lint-child-bad
 version: 1.0.0
 description: ""
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: lint-parent
 borrow_from: []
 page_types: []
@@ -98,14 +98,14 @@ filing_rules: []
 let tmpHome: string;
 
 function seedPack(name: string, yaml: string): void {
-  const dir = join(tmpHome, '.gbrain', 'schema-packs', name);
+  const dir = join(tmpHome, '.tenxbrain', 'schema-packs', name);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'pack.yaml'), yaml, 'utf-8');
 }
 
 beforeEach(() => {
   _resetPackCacheForTests();
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-lint-extends-'));
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-lint-extends-'));
   seedPack('lint-parent', PARENT_YAML);
   seedPack('lint-child', CHILD_YAML);
 });
@@ -131,7 +131,7 @@ type LintReport = { ok: boolean; errors: Array<{ rule: string }> };
 
 describe('schema_lint op — named pack with extends (#4373)', () => {
   it('treats extends-inherited page types as declared', async () => {
-    await withEnv({ GBRAIN_HOME: tmpHome }, async () => {
+    await withEnv({ TENX_HOME: tmpHome }, async () => {
       const result = await operationsByName.schema_lint!.handler(ctxOf(), { pack: 'lint-child' }) as LintReport;
       const rules = (result.errors ?? []).map((e) => e.rule);
       expect(rules).not.toContain('link_types_undeclared_page_type');
@@ -141,7 +141,7 @@ describe('schema_lint op — named pack with extends (#4373)', () => {
   });
 
   it('still fires undeclared errors for types missing from the whole chain', async () => {
-    await withEnv({ GBRAIN_HOME: tmpHome }, async () => {
+    await withEnv({ TENX_HOME: tmpHome }, async () => {
       seedPack('lint-child-bad', CHILD_BAD_YAML);
       const result = await operationsByName.schema_lint!.handler(ctxOf(), { pack: 'lint-child-bad' }) as LintReport;
       const rules = (result.errors ?? []).map((e) => e.rule);
@@ -151,15 +151,15 @@ describe('schema_lint op — named pack with extends (#4373)', () => {
   });
 });
 
-describe('gbrain schema lint <pack> CLI — extends (#4373)', () => {
+describe('tenxbrain schema lint <pack> CLI — extends (#4373)', () => {
   it('lints the merged manifest: exit 0, no inherited-type errors', () => {
     // bun's spawnSync does NOT inherit process.env mutations, so pass env
     // explicitly (same isolation pattern as test/schema-cli.test.ts).
     const env = {
       ...process.env,
-      GBRAIN_DATABASE_URL: '',
+      TENX_DATABASE_URL: '',
       DATABASE_URL: '',
-      GBRAIN_HOME: tmpHome,
+      TENX_HOME: tmpHome,
     };
     const result = spawnSync('bun', ['run', 'src/cli.ts', 'schema', 'lint', 'lint-child', '--json'], {
       cwd: REPO_ROOT,

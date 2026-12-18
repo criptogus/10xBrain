@@ -32,7 +32,7 @@ const googleOpts = (id: string, dir: string): AddSourceOpts => ({
 
 describe('managed google source add keeps the tuning config (#6717)', () => {
   test('managedSourceAddInput writes every googleTuningConfig key', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-6717-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6717-'));
     const { config } = managedSourceAddInput(googleOpts('g-managed', dir));
     expect(googleTuningConfig(tuning)).toEqual({ g_calendar_id: 'team@example.invalid', g_contacts_dir: 'contacts', g_future_days: 30, g_loops_exclude_labels: 'a,b' });
     expect(config).toEqual({
@@ -43,7 +43,7 @@ describe('managed google source add keeps the tuning config (#6717)', () => {
   });
 
   test('the managed intent config equals what the legacy add path stores', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-6717-legacy-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6717-legacy-'));
     await addSource(engine, googleOpts('g-legacy', dir));
     const [row] = await engine.executeRaw<{ config: unknown }>(`SELECT config FROM sources WHERE id = 'g-legacy'`);
     const stored = typeof row!.config === 'string' ? JSON.parse(row!.config) : row!.config;

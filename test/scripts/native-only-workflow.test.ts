@@ -120,7 +120,7 @@ describe('native-only CI remains separate from full validation', () => {
   });
 
   test.each(['success', 'failure', 'cancelled', 'skipped'])('%s produces an honest native-only scope artifact and result', result => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-native-scope-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-native-scope-'));
     try {
       const steps = workflow.jobs['native-only-status'].steps!;
       const record = steps.find(step => step.name === 'Record validation scope')!.run!;

@@ -2,14 +2,14 @@
  * IRON RULE regression test (per D1 from /plan-eng-review for v0.42.0.0).
  *
  * Pins byte-identical output between:
- *   - `gbrain orphans --json` (CLI orchestrator `runOrphans`)
+ *   - `tenxbrain orphans --json` (CLI orchestrator `runOrphans`)
  *   - `findOrphans(engine, opts)` (canonical pure data fn)
  *   - `getOrphansData(engine, opts)` (v0.42.0.0 alias for findOrphans)
  *
  * If a future refactor lets the CLI filter results differently after
  * `findOrphans` returns, this test catches the drift. Doctor's
  * `orphan_ratio` check imports `getOrphansData`; this test guarantees
- * the doctor count cannot disagree with `gbrain orphans --count`.
+ * the doctor count cannot disagree with `tenxbrain orphans --count`.
  *
  * Hermetic via PGLite. No DATABASE_URL needed.
  */
@@ -226,7 +226,7 @@ describe('shouldExclude — orphan filter regression (preserve curation)', () =>
     expect(shouldExclude('catalog/movies')).toBe(true);
     expect(shouldExclude('entities/anonymous')).toBe(true);
     expect(shouldExclude('atoms/fact-123')).toBe(true);
-    expect(shouldExclude('skills/gbrain-operations')).toBe(true);
+    expect(shouldExclude('skills/tenxbrain-operations')).toBe(true);
     expect(shouldExclude('dreaming/light/2026-07-20')).toBe(true);
     expect(shouldExclude('daily/2026-07-20')).toBe(true);
     expect(shouldExclude('agent-openclaw/daily/2026-07-20')).toBe(true);

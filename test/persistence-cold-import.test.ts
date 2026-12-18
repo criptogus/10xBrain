@@ -8,7 +8,7 @@ const moduleUrl = (entry: string) => new URL(`../src/core/${entry}`, import.meta
 
 for (const entry of ['persistence/params.ts', 'persistence/purge-params.ts', 'ops/contract.ts', 'ops/facts.ts', 'verbs.ts']) {
   test(`cold ${entry} import preserves mutation schemas and purge errors`, () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-persistence-import-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-persistence-import-'));
     try {
       // Each entry must work without a previously initialized operation registry.
       const script = `
@@ -31,7 +31,7 @@ for (const entry of ['persistence/params.ts', 'persistence/purge-params.ts', 'op
       `;
       const child = Bun.spawnSync([process.execPath, '--no-env-file', '-e', script], {
         cwd: home,
-        env: keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }),
+        env: keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }),
         stdout: 'pipe', stderr: 'pipe', timeout: 20_000,
       });
       expect(child.exitCode, child.stderr.toString()).toBe(0);

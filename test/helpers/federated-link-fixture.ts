@@ -59,7 +59,7 @@ export async function seedFederatedLinkFixture(engine: BrainEngine): Promise<voi
       `INSERT INTO sources (id, name, local_path, config, archived)
        VALUES ($1, $1, $2, $3::text::jsonb, $4)
        ON CONFLICT (id) DO UPDATE SET config = EXCLUDED.config, archived = EXCLUDED.archived`,
-      [s.id, `/tmp/gbrain-5827-${s.id}`, s.config, s.archived],
+      [s.id, `/tmp/tenxbrain-5827-${s.id}`, s.config, s.archived],
     );
   }
   await engine.executeRaw(`UPDATE sources SET config = '{"federated": true}'::jsonb WHERE id = 'default'`);

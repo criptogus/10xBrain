@@ -65,7 +65,7 @@ async function seedReflections(): Promise<void> {
 
 describe('runPhasePatterns child-outcome status (#2782)', () => {
   test('child dead with zero writes → status fail (was silent ok)', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-outcome-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-outcome-'));
     try {
       await seedReflections();
 
@@ -84,7 +84,7 @@ describe('runPhasePatterns child-outcome status (#2782)', () => {
   }, 60_000);
 
   test('dream.patterns.subagent_timeout_ms flows to the submitted job', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-timeout-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-timeout-'));
     try {
       await seedReflections();
       await engine.setConfig('dream.patterns.subagent_timeout_ms', '600000');

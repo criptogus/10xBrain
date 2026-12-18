@@ -1,7 +1,7 @@
 /**
  * #10886: reuse unchanged input_sha256 atom extraction on managed sources (PGLite + Postgres).
  *
- * 1. Accepting takes (gbrain takes propose --accept) on a managed source changes content_hash
+ * 1. Accepting takes (tenxbrain takes propose --accept) on a managed source changes content_hash
  *    without changing the prose the model sees (input_sha256): extract_atoms reuses the prior
  *    completion with 0 model calls, 0 retired/replaced atoms, backlog = 0, and records a
  *    completion checkpoint for the new content_hash so subsequent runs hit the exact-hash fast path.
@@ -198,7 +198,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
   beforeAll(async () => {
     configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
     for (const backend of testBackends()) {
-      const home = mkdtempSync(join(tmpdir(), `gbrain-10886-${backend}-`));
+      const home = mkdtempSync(join(tmpdir(), `tenxbrain-10886-${backend}-`));
       if (backend === 'pglite') {
         const engine = new PGLiteEngine();
         await engine.connect({});
@@ -239,7 +239,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
 
   const withdraw = (engine: BrainEngine, sourceId: string, claim: string, subject = SLUG) =>
     engine.executeRaw(
-      'INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,gbrain_fact_fingerprint($4))',
+      'INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,tenxbrain_fact_fingerprint($4))',
       [sourceId, 'world', subject, claim],
     );
 
@@ -248,7 +248,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
       const sourceId = `reuse10886-${entry.backend}-${++seq}`;
       await unmanaged(entry.engine, () => entry.engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [sourceId]));
       try {
-        await withEnv({ GBRAIN_HOME: entry.home }, () => body(entry.engine, sourceId, entry.backend));
+        await withEnv({ TENX_HOME: entry.home }, () => body(entry.engine, sourceId, entry.backend));
       } finally {
         await disposePersistenceConsumer(entry.engine);
       }
@@ -483,7 +483,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
       await run(engine, sourceId, first.chat);
       expect(first.prompts.length, backend).toBe(1);
 
-      const withFenceUnderHeading = `${WORLD_PAGE_BODY}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | Acme-example added EU billing. | take | brain | 0.7 | 2026-02 | test |\n<!--- gbrain:takes:end -->`;
+      const withFenceUnderHeading = `${WORLD_PAGE_BODY}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | Acme-example added EU billing. | take | brain | 0.7 | 2026-02 | test |\n<!--- tenxbrain:takes:end -->`;
       await putPage(engine, sourceId, withFenceUnderHeading);
       const second = copyingChat();
       await run(engine, sourceId, second.chat);
@@ -515,7 +515,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
     for (const backend of testBackends()) {
       await managedBrain(async ({ engine }) => {
         const sourceId = 'conn-claim-10886';
-        const claimDir = mkdtempSync(join(tmpdir(), `gbrain-10886-claim-${backend}-`));
+        const claimDir = mkdtempSync(join(tmpdir(), `tenxbrain-10886-claim-${backend}-`));
         try {
           await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
           try {
@@ -567,8 +567,8 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
 
   test('sanitizeAtomPageBody stays linear on long blank-line runs with many takes fences (headed and headingless)', () => {
     const blanks = '\n'.repeat(20_000);
-    const headedFences = Array.from({ length: 50 }, (_, i) => `\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| ${i + 1} | Take ${i + 1} | take | brain | 0.7 | 2026-02 | test |\n<!--- gbrain:takes:end -->`).join('');
-    const headinglessFences = Array.from({ length: 200 }, (_, i) => `\n\n<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| ${i + 1} | Take ${i + 1} | take | brain | 0.7 | 2026-02 | test |\n<!--- gbrain:takes:end -->`).join('');
+    const headedFences = Array.from({ length: 50 }, (_, i) => `\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| ${i + 1} | Take ${i + 1} | take | brain | 0.7 | 2026-02 | test |\n<!--- tenxbrain:takes:end -->`).join('');
+    const headinglessFences = Array.from({ length: 200 }, (_, i) => `\n\n<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| ${i + 1} | Take ${i + 1} | take | brain | 0.7 | 2026-02 | test |\n<!--- tenxbrain:takes:end -->`).join('');
     const baseline = extractAtomsInput({ kind: 'page', slug: SLUG, content: WORLD_PAGE_BODY, contentHash: 'b'.repeat(64) }, 50_000);
     const t0 = performance.now();
     const r1 = extractAtomsInput({ kind: 'page', slug: SLUG, content: `${WORLD_PAGE_BODY}${blanks}${headedFences}`, contentHash: 'a'.repeat(64) }, 50_000);
@@ -593,7 +593,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
           WHERE op='managed-atoms' AND completed_keys->0->>'sourceId'=$1`,
         [sourceId, legacyAtomInputDigest(sanitizeRemoteBody(proseOnly))],
       );
-      const withFirstTake = `${proseOnly}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | Acme-example expands EU support. | take | brain | 0.7 | 2026-02 | test |\n<!--- gbrain:takes:end -->`;
+      const withFirstTake = `${proseOnly}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | Acme-example expands EU support. | take | brain | 0.7 | 2026-02 | test |\n<!--- tenxbrain:takes:end -->`;
       await putPage(engine, sourceId, withFirstTake);
       const upgraded = copyingChat();
       expect((await run(engine, sourceId, upgraded.chat)).status, backend).toBe('ok');
@@ -624,7 +624,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
 
   test('pre-upgrade large-page watermark keeps reading appended tail instead of skipping it after upgrade', () => {
     const cap = 1000;
-    const prefix = `${PROSE('canaryalpha10886')}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |\n<!--- gbrain:takes:end -->\n\n${'Additional context paragraph for launch review. '.repeat(25)}`;
+    const prefix = `${PROSE('canaryalpha10886')}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |\n<!--- tenxbrain:takes:end -->\n\n${'Additional context paragraph for launch review. '.repeat(25)}`;
     const preUpgradeBody = sanitizeRemoteBody(prefix);
     expect(preUpgradeBody.length).toBeGreaterThan(cap);
     const oldPlan = planExtraction(preUpgradeBody, null, { cap, pipeline: 'extract_atoms', emptyTail: 'head' });
@@ -637,7 +637,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
   });
 
   test('## Takes heading followed by hidden fence and visible prose keeps its heading in model input and digest', () => {
-    const withHeadingAndProse = `${PROSE('canaryalpha10886')}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |\n<!--- gbrain:takes:end -->\n\nManual opinion paragraph kept outside the fence.`;
+    const withHeadingAndProse = `${PROSE('canaryalpha10886')}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |\n<!--- tenxbrain:takes:end -->\n\nManual opinion paragraph kept outside the fence.`;
     const withSecondTake = withExtraTake(withHeadingAndProse, 2);
     const withoutHeading = `${PROSE('canaryalpha10886')}\n\nManual opinion paragraph kept outside the fence.`;
 
@@ -652,7 +652,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
   });
 
   test('sanitizeAtomPageBody stays strictly linear across internal blank lines, long lines with empty fences, and 4k/8k headed fences', () => {
-    const emptyTakesFence = `<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |\n<!--- gbrain:takes:end -->`;
+    const emptyTakesFence = `<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |\n<!--- tenxbrain:takes:end -->`;
     // 1. Internal run of blank lines before trailing prose (catches unanchored /[\r\n]+$/ backtracking).
     const internalBlanks = `# Heading\n${'\n'.repeat(120_000)}Trailing prose after blank lines.`;
     const tBlanks0 = performance.now();
@@ -700,7 +700,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
       const atomsAfter2 = await liveAtoms(engine, sourceId);
       expect(atomsAfter2.length, backend).toBe(1);
 
-      const withTake = `${prose2}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | Acme-example keeps clear exit criteria. | take | brain | 0.7 | 2026-02 | test |\n<!--- gbrain:takes:end -->`;
+      const withTake = `${prose2}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | Acme-example keeps clear exit criteria. | take | brain | 0.7 | 2026-02 | test |\n<!--- tenxbrain:takes:end -->`;
       await putPage(engine, sourceId, withTake);
       const afterTake = copyingChat();
       await run(engine, sourceId, afterTake.chat);
@@ -717,7 +717,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
       origin3.inputSha256 = input3.inputSha256;
       await publishManagedAtoms(engine, session, origin3, [], undefined, undefined, undefined, { kind: 'atom', sourceId, ownerKey: `source_slug:${SLUG}` });
 
-      const withTake3 = `${prose3}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | Acme-example expands retained coverage. | take | brain | 0.7 | 2026-02 | test |\n<!--- gbrain:takes:end -->`;
+      const withTake3 = `${prose3}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | Acme-example expands retained coverage. | take | brain | 0.7 | 2026-02 | test |\n<!--- tenxbrain:takes:end -->`;
       await putPage(engine, sourceId, withTake3);
       const afterRetainedTake = copyingChat();
       await run(engine, sourceId, afterRetainedTake.chat);
@@ -736,7 +736,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
     const engine2 = new PostgresEngine();
     await engine2.connect({ database_url: databaseUrl, poolSize: 1 });
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await putPage(engine, sourceId, WORLD_PAGE_BODY);
         await run(engine, sourceId, copyingChat().chat);
         const [atomRow] = await liveAtoms(engine, sourceId);
@@ -792,7 +792,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
   }, 120_000);
 
   test('tab-indented lines inside ## Takes are treated as visible code, never as ATX headings', () => {
-    const emptyTakesFence = `<!--- gbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |\n<!--- gbrain:takes:end -->`;
+    const emptyTakesFence = `<!--- tenxbrain:takes:begin -->\n| # | Take | Kind | Scope | Confidence | Date | Source |\n|---|---|---|---|---|---|---|\n| 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |\n<!--- tenxbrain:takes:end -->`;
     // (a) \t# literal code is indented code (column 4), not a section-ending ATX heading.
     const withTabCodeUnderTakes = `${PROSE('canaryalpha10886')}\n\n## Takes\n\n${emptyTakesFence}\n\n\t# literal code\n\nFollow-up prose.`;
     const withoutTakesHeading = `${PROSE('canaryalpha10886')}\n\n\t# literal code\n\nFollow-up prose.`;
@@ -812,7 +812,7 @@ describe('#10886 managed extract_atoms reuse invariants (PGLite + Postgres)', ()
     for (const backend of testBackends()) {
       await managedBrain(async ({ engine }) => {
         const sourceId = `conn-race-10886-${backend}`;
-        const claimDir = mkdtempSync(join(tmpdir(), `gbrain-10886-claim-race-${backend}-`));
+        const claimDir = mkdtempSync(join(tmpdir(), `tenxbrain-10886-claim-race-${backend}-`));
         try {
           await unmanaged(engine, async () => {
             await engine.executeRaw(

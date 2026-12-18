@@ -11,10 +11,10 @@ describe('deep research CLI search/fetch round-trip', () => {
   let home: string;
   let engine: PGLiteEngine;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-deep-research-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-deep-research-'));
     const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
     engine = new PGLiteEngine();
     await engine.connect(config);
     await engine.initSchema();
@@ -43,7 +43,7 @@ describe('deep research CLI search/fetch round-trip', () => {
     expect(page.id).toBe(hits[0].id);
     expect(page.metadata.source_id).toBe('beta');
     expect(page.text).toContain('Zirconiumneedle beta evidence.');
-    expect(page.url).toBe('gbrain://page/beta/notes/shared-example');
+    expect(page.url).toBe('tenxbrain://page/beta/notes/shared-example');
   }, 60_000);
 
   test('actual CLI refuses an ambiguous legacy slug', async () => {

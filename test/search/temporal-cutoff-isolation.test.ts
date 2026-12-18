@@ -1864,7 +1864,7 @@ for (const kind of testBackends()) {
           activeDates: { since: '2025-01-01', until: '2025-12-31' },
         });
         expect(hint?.code).toBe('search_filter_hint');
-        expect(hint?.fix?.argv).toEqual(['gbrain', 'query', 'meeting hintpreservetoken', '--types', 'meeting', '--since', '2025-01-01', '--until', '2025-12-31']);
+        expect(hint?.fix?.argv).toEqual(['tenxbrain', 'query', 'meeting hintpreservetoken', '--types', 'meeting', '--since', '2025-01-01', '--until', '2025-12-31']);
         expect(hint?.fix?.mcp?.arguments).toEqual({ query: 'meeting hintpreservetoken', types: ['meeting'], since: '2025-01-01', until: '2025-12-31' });
 
         const notice = await searchFilterHint(
@@ -3165,27 +3165,27 @@ describe('date-bounds & Rust store-member temporal fail-closed contracts', () =>
 });
 
 for (const kind of testBackends()) {
-  describe(`CLI subprocess parity (${kind}): gbrain query --until and gbrain search --until`, () => {
+  describe(`CLI subprocess parity (${kind}): tenxbrain query --until and tenxbrain search --until`, () => {
     let homeDir: string;
     let closePg: (() => Promise<void>) | undefined;
     let pgUrl: string | undefined;
 
     beforeAll(async () => {
       homeDir = mkdtempSync(join(tmpdir(), `gb-until-cli-${kind}-`));
-      mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
+      mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
       if (kind === 'postgres') {
         const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
         pgUrl = pg.databaseUrl;
         closePg = pg.close;
         await seedTemporalCorpus(pg.engine);
-        writeFileSync(join(homeDir, '.gbrain', 'config.json'), JSON.stringify({
+        writeFileSync(join(homeDir, '.tenxbrain', 'config.json'), JSON.stringify({
           engine: 'postgres',
           database_url: pg.databaseUrl,
           embedding_dimensions: 1536,
         }));
       } else {
         const dbPath = join(homeDir, 'brain.pglite');
-        writeFileSync(join(homeDir, '.gbrain', 'config.json'), JSON.stringify({
+        writeFileSync(join(homeDir, '.tenxbrain', 'config.json'), JSON.stringify({
           engine: 'pglite',
           database_path: dbPath,
           embedding_dimensions: 1536,
@@ -3203,7 +3203,7 @@ for (const kind of testBackends()) {
       if (homeDir) rmSync(homeDir, { recursive: true, force: true });
     }, 60_000);
 
-    test('gbrain query --until, gbrain search --until, and gbrain search --match keyword --until all enforce cutoff with zero leakage', async () => {
+    test('tenxbrain query --until, tenxbrain search --until, and tenxbrain search --match keyword --until all enforce cutoff with zero leakage', async () => {
       const cliEnv = pgUrl ? { DATABASE_URL: pgUrl } : undefined;
       const commands: Array<{ label: string; argv: string[]; checkSupersede: boolean }> = [
         { label: `${kind} cli query --until`, argv: ['query', TOKEN, '--until', CUTOFF, '--json'], checkSupersede: true },

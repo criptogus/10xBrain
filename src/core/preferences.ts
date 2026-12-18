@@ -1,33 +1,33 @@
 /**
- * ~/.gbrain/preferences.json — user-facing agent-behavior flags (minion_mode, etc.).
+ * ~/.tenxbrain/preferences.json — user-facing agent-behavior flags (minion_mode, etc.).
  *
  * Separate from src/core/config.ts (engine config), written to its own file so
  * engine config and agent preferences can evolve independently. Atomic writes
  * via mktemp + rename; 0o600 perms; forward-compatible (preserves unknown keys).
  *
- * Also houses ~/.gbrain/migrations/completed.jsonl append helper.
+ * Also houses ~/.tenxbrain/migrations/completed.jsonl append helper.
  */
 
 import { readFileSync, writeFileSync, renameSync, chmodSync, mkdtempSync, rmSync, existsSync, mkdirSync, appendFileSync, copyFileSync, linkSync } from 'fs';
 import { join, dirname } from 'path';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 
 /**
- * GBRAIN_HOME-aware resolution of the .gbrain directory — delegates to
- * `src/core/config.ts:gbrainPath()` so preferences + the migration ledger
- * follow the SAME convention as config resolution: GBRAIN_HOME is a PARENT
- * dir and '.gbrain' is always appended (`GBRAIN_HOME=/tmp/x` →
- * `/tmp/x/.gbrain`). The previous local implementation returned GBRAIN_HOME
- * directly — while its own doc comment claimed to match gbrainPath — so
- * with GBRAIN_HOME set, config lived at `$GBRAIN_HOME/.gbrain/config.json`
- * but the migration ledger at `$GBRAIN_HOME/migrations/completed.jsonl`,
+ * TENX_HOME-aware resolution of the .tenxbrain directory — delegates to
+ * `src/core/config.ts:tenxbrainPath()` so preferences + the migration ledger
+ * follow the SAME convention as config resolution: TENX_HOME is a PARENT
+ * dir and '.tenxbrain' is always appended (`TENX_HOME=/tmp/x` →
+ * `/tmp/x/.tenxbrain`). The previous local implementation returned TENX_HOME
+ * directly — while its own doc comment claimed to match tenxbrainPath — so
+ * with TENX_HOME set, config lived at `$TENX_HOME/.tenxbrain/config.json`
+ * but the migration ledger at `$TENX_HOME/migrations/completed.jsonl`,
  * splitting one logical home across two roots.
  *
- * When unset, gbrainPath falls back to `<home>/.gbrain` so legacy callers
+ * When unset, tenxbrainPath falls back to `<home>/.tenxbrain` so legacy callers
  * and doctor's filesystem-only checks keep working.
  */
-function gbrainDir(): string {
-  return gbrainPath();
+function tenxbrainDir(): string {
+  return tenxbrainPath();
 }
 
 export type MinionMode = 'always' | 'pain_triggered' | 'off';
@@ -64,23 +64,23 @@ export interface CompletedMigrationEntry {
 
 const VALID_MODES: ReadonlyArray<MinionMode> = ['always', 'pain_triggered', 'off'];
 
-// Route preferences + migration ledger paths through gbrainDir() so they
-// honor GBRAIN_HOME for hermetic test isolation. Pre-v0.30.3 these used
-// `$HOME/.gbrain` directly, which leaked the developer's local migration
-// ledger into E2E tests and CI runs even when GBRAIN_HOME was set.
-function prefsDir(): string { return gbrainDir(); }
+// Route preferences + migration ledger paths through tenxbrainDir() so they
+// honor TENX_HOME for hermetic test isolation. Pre-v0.30.3 these used
+// `$HOME/.tenxbrain` directly, which leaked the developer's local migration
+// ledger into E2E tests and CI runs even when TENX_HOME was set.
+function prefsDir(): string { return tenxbrainDir(); }
 function prefsPath(): string { return join(prefsDir(), 'preferences.json'); }
-function migrationsDir(): string { return join(gbrainDir(), 'migrations'); }
+function migrationsDir(): string { return join(tenxbrainDir(), 'migrations'); }
 function completedJsonlPath(): string { return join(migrationsDir(), 'completed.jsonl'); }
 
 /**
- * One-time copy-forward from the pre-unification layout. Before gbrainDir()
- * delegated to gbrainPath(), an install running with GBRAIN_HOME set kept
- * these files at $GBRAIN_HOME/<relPath> directly (no '.gbrain' segment).
+ * One-time copy-forward from the pre-unification layout. Before tenxbrainDir()
+ * delegated to tenxbrainPath(), an install running with TENX_HOME set kept
+ * these files at $TENX_HOME/<relPath> directly (no '.tenxbrain' segment).
  * Losing them on upgrade would silently re-run completed migrations and —
  * worse — drop an explicit `minion_mode: off` opt-out back to the default.
  * COPY (not move) so a binary rollback still finds the legacy file. Only
- * fires when GBRAIN_HOME is set, the new path is absent, and the legacy
+ * fires when TENX_HOME is set, the new path is absent, and the legacy
  * file exists. Returns the path the caller should READ: the canonical path
  * normally; the legacy path in place when a valid legacy file exists but
  * could not be copied (read-only home, ENOSPC) — so a transient failure
@@ -90,7 +90,7 @@ function completedJsonlPath(): string { return join(migrationsDir(), 'completed.
  * Known limitation (accepted): the copy is one-shot. During a mixed-version
  * window (old binary still writing the legacy path after a new binary
  * snapshot), post-snapshot legacy writes are not merged — the canonical
- * path wins from then on. The exposed population (GBRAIN_HOME production
+ * path wins from then on. The exposed population (TENX_HOME production
  * installs × concurrent mixed-version writers) is tiny, and a merge engine
  * here would cost more risk than the window it closes.
  */
@@ -103,7 +103,7 @@ function copyForwardLegacyFile(
   relPath: string,
   opts?: { validateJson?: boolean },
 ): string {
-  const override = process.env.GBRAIN_HOME?.trim();
+  const override = process.env.TENX_HOME?.trim();
   if (!override || existsSync(newPath)) return newPath;
   const legacyPath = join(override, relPath);
   if (legacyPath === newPath || !existsSync(legacyPath)) return newPath;
@@ -127,14 +127,14 @@ function copyForwardLegacyFile(
     try { chmodSync(tmpFile, 0o600); } catch { /* best-effort on exotic FS */ }
     try {
       linkSync(tmpFile, newPath);
-      console.error(`[preferences] migrated ${relPath} from legacy $GBRAIN_HOME layout (${legacyPath} → ${newPath}); legacy copy kept for rollback`);
+      console.error(`[preferences] migrated ${relPath} from legacy $TENX_HOME layout (${legacyPath} → ${newPath}); legacy copy kept for rollback`);
     } catch (linkErr) {
       if ((linkErr as NodeJS.ErrnoException).code !== 'EEXIST') throw linkErr;
       // Another process won the migration race — its copy stands.
     }
     return newPath;
   } catch (err) {
-    // Copy failed (read-only $GBRAIN_HOME, ENOSPC, foreign JSON). Never
+    // Copy failed (read-only $TENX_HOME, ENOSPC, foreign JSON). Never
     // silent, but warn once per process — and for a VALID-but-uncopyable
     // legacy file, hand the caller the legacy path to READ IN PLACE so a
     // transient failure can't silently drop an opt-out or migration
@@ -200,7 +200,7 @@ export function savePreferences(prefs: Preferences): void {
 }
 
 /**
- * Append one line to ~/.gbrain/migrations/completed.jsonl. Creates the
+ * Append one line to ~/.tenxbrain/migrations/completed.jsonl. Creates the
  * directory if missing. Does not read existing lines (append is cheap and
  * the reader tolerates malformed lines by skipping them).
  *

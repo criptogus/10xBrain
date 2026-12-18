@@ -21,12 +21,12 @@ export interface PurgeTrailerPlan { sourceRoot: string | null; head: string | nu
 
 const scanFailed = (sourceId: string, rawId: string, detail: string, sourcePathMissing = false) => sourcePathMissing ? opError('reason_purge_scan_failed',
   `The recorded checkout for source ${sourceId} is missing or is not a directory, so nothing was purged.`,
-  `Waiting cannot restore a missing checkout. On the brain host, restore the recorded directory or have the operator run gbrain sources set-path ${sourceId} with the verified checkout directory, then run the purge preview again. Do not clear the source path to bypass the history scan.`,
+  `Waiting cannot restore a missing checkout. On the brain host, restore the recorded directory or have the operator run tenxbrain sources set-path ${sourceId} with the verified checkout directory, then run the purge preview again. Do not clear the source path to bypass the history scan.`,
   { docs: PURGE_REASON_DOCS, retryable: false, fix: readFix('Inspect the source and its recorded checkout before repairing its path.',
-    { argv: ['gbrain', 'sources', 'status', sourceId, '--json'] }) }) : opError('reason_purge_scan_failed',
+    { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'] }) }) : opError('reason_purge_scan_failed',
   `Reading the change reasons in the Git history of source ${sourceId} failed (${detail}), so nothing was purged.`,
-  'Purge reads every gbrain-reason trailer that quotes the claim before it deletes anything, so the reason can be blocked from coming back; nothing changed and retrying is safe. Wait, then run the same purge again.',
-  { docs: PURGE_REASON_DOCS, retryable: true, fix: { argv: ['gbrain', 'forget', rawId, '--purge', '--dry-run', '--json'], consent: [], actor: 'provider', requires_exclusive: false,
+  'Purge reads every tenxbrain-reason trailer that quotes the claim before it deletes anything, so the reason can be blocked from coming back; nothing changed and retrying is safe. Wait, then run the same purge again.',
+  { docs: PURGE_REASON_DOCS, retryable: true, fix: { argv: ['tenxbrain', 'forget', rawId, '--purge', '--dry-run', '--json'], consent: [], actor: 'provider', requires_exclusive: false,
     why: 'Nothing was changed; once Git can be read again, the dry run confirms the plan and the same purge can be retried.' } });
 
 /**
@@ -46,7 +46,7 @@ export async function scanPurgeTrailers(engine: BrainEngine, input: { sourceId: 
   if (scan.status === 'capped') {
     throw opError('reason_purge_scan_capped', `Source ${input.sourceId} has more than ${scan.cap} commits to check for change reasons that quote this claim, so nothing was purged.`,
       'Ask the user: purge now and check only the newest commits (pass --reason-scan-limit with the number they choose; older commits are not checked, so a reason there could be mirrored again by a later re-import), or stop.',
-      { docs: PURGE_REASON_DOCS, fix: { ask_user: true, argv: ['gbrain', 'forget', input.rawId, '--purge', '--reason-scan-limit', String(scan.cap)], consent: ['destructive'], actor: 'agent', requires_exclusive: false,
+      { docs: PURGE_REASON_DOCS, fix: { ask_user: true, argv: ['tenxbrain', 'forget', input.rawId, '--purge', '--reason-scan-limit', String(scan.cap)], consent: ['destructive'], actor: 'agent', requires_exclusive: false,
         why: `Purges and tombstones the reasons found in the newest ${scan.cap} commits; older commits are not read.`,
         user_message: `This brain's Git history is longer than ${scan.cap} commits. Purge now and check only the newest commits for change reasons quoting this claim (choose how many), or stop?` } });
   }
@@ -71,7 +71,7 @@ export async function recordReasonTombstones(tx: BrainEngine, input: { sourceId:
 /** A Git effect a worker is running may have its commit message in flight: the purge waits for it. */
 const gitCommitRunning = (requestId: string) => opError('purge_blocked_pending_recovery', 'A Git commit that carries this content is being written, so nothing was purged.',
   `Request ${requestId} has a Git effect running whose commit message quotes the purged content. Wait for it to finish, then retry the purge with the same request id.`,
-  { fix: { argv: ['gbrain', 'write-request', '--', requestId], consent: [], actor: 'agent', requires_exclusive: false,
+  { fix: { argv: ['tenxbrain', 'write-request', '--', requestId], consent: [], actor: 'agent', requires_exclusive: false,
     why: 'Shows the blocking write\'s state, read-only; retry the purge once it is final.' } });
 
 /**

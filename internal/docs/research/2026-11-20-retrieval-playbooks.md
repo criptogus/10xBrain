@@ -1,22 +1,22 @@
 # Retrieval playbooks: a search recipe served on the turn (cut candidate, 2026-11-20)
 
 - **We learned that a short search recipe changes how an agent searches, but not by enough to build.** Handed a three-to-five-line recipe for "list or count everything that matches" questions, agents used about a quarter less tool text and ran out of turns less often. They got 3 more of 14 questions right, one short of the bar set in advance.
-- **We learned that gbrain's own served instructions decide an agent's first call.** The MCP server tells agents to call `context_pack` at session start ([src/mcp/instructions.ts](../../src/mcp/instructions.ts)). GPT-6.2 Sol made `context_pack` its first call in 14 of 14 recipe cells, whatever the recipe said. You should check the served instructions before designing any prompt-side fix.
+- **We learned that 10xbrain's own served instructions decide an agent's first call.** The MCP server tells agents to call `context_pack` at session start ([src/mcp/instructions.ts](../../src/mcp/instructions.ts)). GPT-6.2 Sol made `context_pack` its first call in 14 of 14 recipe cells, whatever the recipe said. You should check the served instructions before designing any prompt-side fix.
 - Nothing was built and nothing shipped.
 
 ## Question
 
-Agents on Cat 40 Hard (a synthetic company in gbrain-evals) never fetched 435 pieces of evidence they needed, and 433 of those were in one question family: "list or count everything that matches". Would serving a matching search recipe on the turn, before the agent plans, recover those answers? The idea came from the "playbooks" feature of a commercial agent-context product: a stored procedure handed to the agent when a matching request arrives.
+Agents on Cat 40 Hard (a synthetic company in 10xbrain-evals) never fetched 435 pieces of evidence they needed, and 433 of those were in one question family: "list or count everything that matches". Would serving a matching search recipe on the turn, before the agent plans, recover those answers? The idea came from the "playbooks" feature of a commercial agent-context product: a stored procedure handed to the agent when a matching request arrives.
 
 ## What was tried
 
-- **Plan.** A gstack /autoplan run (one reviewer, Claude Opus 5.5) and an approved plain-language plan: six built-in recipes, matched by words with no model call, served once per conversation through the per-turn "check gbrain first" hook. The plan required a cheap test before any build.
+- **Plan.** A gstack /autoplan run (one reviewer, Claude Opus 5.5) and an approved plain-language plan: six built-in recipes, matched by words with no model call, served once per conversation through the per-turn "check 10xbrain first" hook. The plan required a cheap test before any build.
 - **Quick look (E1).** Build v0.60.751.0. The same 14 list-or-count items on Cat 40 world M, Claude Opus 5.5 and GPT-6.2 Sol, plain against one frozen recipe (sha256 `320572723370b96c…`) put before the question, at Cat 40's 16-turn cap. Bars set in advance: the recipe arm gets at least 4 more items right than plain (bar 1), and the agent's next call follows the recipe's first step in at least half the cells, checked by tool name with no judge (bar 2).
 - **One retest at a 32-turn cap.** E1's misses were mostly turn-cap stops, so one paired retest ran on the same items, models, build and recipe, with the same +4 bar and a $150 paid cap. The rule, written before the retest ran: a fail closes the plan as a cut candidate, with no further retest.
 
 ## Results
 
-Reported by the gbrain-evals team; we could not open their run records, so these are their numbers, not re-derived.
+Reported by the 10xbrain-evals team; we could not open their run records, so these are their numbers, not re-derived.
 
 | Run | Plain | Recipe | Bar 1 (+4 items) | Bar 2 (follows) |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ Reported by the gbrain-evals team; we could not open their run records, so these
 - With one run per question (k = 1), a difference of one item is within noise: same-build runs disagree on about 17% of rows.
 - A side finding from the plan's review, read in the code and not run: `get_page` with `known_as_of` returns only world-visible history to an owner's own remote token, which is narrower than what the owner can read. It is tracked as its own bug.
 
-Sources: the eval runner change was gbrain-evals [#550](https://github.com/garrytan/gbrain-evals/pull/550) (closed, not merged); plan, review record and results in internal reports (refs GST-3248, GBRA-669, GBEV-114).
+Sources: the eval runner change was 10xbrain-evals [#550](https://github.com/garrytan/tenxbrain-evals/pull/550) (closed, not merged); plan, review record and results in internal reports (refs GST-3248, GBRA-669, GBEV-114).
 
 ## Decision and why
 

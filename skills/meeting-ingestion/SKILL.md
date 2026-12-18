@@ -199,7 +199,7 @@ Report:
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
 
 - **`write_pending` (exit 10):** record `request_id` in the local journal and await `get_write_request` before dependent writes.
 - **Ambiguous attendee resolution:** stop and disambiguate before creating new `people/` stubs or propagating entity facts.

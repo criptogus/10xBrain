@@ -1,9 +1,9 @@
 /**
  * #8017: launchd's spawn helper opens the job's Program and its StandardOut/StandardError paths before the job runs.
- * When those sit on a volume other than the user's home (a brain on an external GBRAIN_HOME), launchd ends the job
+ * When those sit on a volume other than the user's home (a brain on an external TENX_HOME), launchd ends the job
  * with EX_CONFIG (78) and no pid, while the same wrapper runs fine by hand. The launchd-facing paths now stay on the
- * home volume (/bin/bash starts the wrapper; logs under ~/Library/Logs/gbrain) while the wrapper and the brain stay
- * under GBRAIN_HOME. A brain on the home volume keeps the plist it always had.
+ * home volume (/bin/bash starts the wrapper; logs under ~/Library/Logs/tenxbrain) while the wrapper and the brain stay
+ * under TENX_HOME. A brain on the home volume keeps the plist it always had.
  */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
@@ -11,17 +11,17 @@ import { generateLaunchdPlist, plistWrapperPath } from '../src/commands/autopilo
 import { autopilotLaunchdHostPaths, type AutopilotJob } from '../src/core/autopilot-paths.ts';
 
 const HOST = '/Users/alice-example';
-const EXTERNAL = '/Volumes/brain-disk/gbrain/.gbrain';
-const LOCAL = `${HOST}/.gbrain`;
-const LABEL = 'com.gbrain.autopilot.0a1b2c3d';
+const EXTERNAL = '/Volumes/brain-disk/tenxbrain/.tenxbrain';
+const LOCAL = `${HOST}/.tenxbrain`;
+const LABEL = 'com.tenxbrain.autopilot.0a1b2c3d';
 const devOf = (p: string) => (p.startsWith('/Volumes/') ? 2 : 1);
 
 describe('autopilotLaunchdHostPaths (#8017)', () => {
   test('a brain on another volume gets launchd paths on the home volume', () => {
     expect(autopilotLaunchdHostPaths(EXTERNAL, LABEL, HOST, devOf)).toEqual({
       viaBash: true,
-      logPath: join(HOST, 'Library', 'Logs', 'gbrain', `${LABEL}.log`),
-      errPath: join(HOST, 'Library', 'Logs', 'gbrain', `${LABEL}.err`),
+      logPath: join(HOST, 'Library', 'Logs', 'tenxbrain', `${LABEL}.log`),
+      errPath: join(HOST, 'Library', 'Logs', 'tenxbrain', `${LABEL}.err`),
     });
   });
 
@@ -41,8 +41,8 @@ describe('generateLaunchdPlist for an external brain (#8017)', () => {
   const job = (home: string): AutopilotJob => {
     const host = autopilotLaunchdHostPaths(home, LABEL, HOST, devOf);
     return {
-      kind: 'suffixed', suffix: '0a1b2c3d', launchdLabel: LABEL, systemdUnit: 'gbrain-autopilot-0a1b2c3d.service',
-      startScriptPath: join(home, 'start-autopilot-0a1b2c3d.sh'), cronMarker: '# gbrain-autopilot:0a1b2c3d',
+      kind: 'suffixed', suffix: '0a1b2c3d', launchdLabel: LABEL, systemdUnit: 'tenxbrain-autopilot-0a1b2c3d.service',
+      startScriptPath: join(home, 'start-autopilot-0a1b2c3d.sh'), cronMarker: '# tenxbrain-autopilot:0a1b2c3d',
       wrapperPath: join(home, 'autopilot-run.sh'), logPath: host.logPath, errPath: host.errPath,
       launchdViaBash: host.viaBash, installIdPath: join(home, 'autopilot-install-id'), homeDir: home,
     };
@@ -50,10 +50,10 @@ describe('generateLaunchdPlist for an external brain (#8017)', () => {
 
   test('launchd starts /bin/bash with the wrapper, and logs on the home volume', () => {
     const plist = generateLaunchdPlist(join(EXTERNAL, 'autopilot-run.sh'), HOST, job(EXTERNAL));
-    expect(plist).toMatch(/<key>ProgramArguments<\/key><array>\s*<string>\/bin\/bash<\/string>\s*<string>\/Volumes\/brain-disk\/gbrain\/\.gbrain\/autopilot-run\.sh<\/string>\s*<\/array>/);
-    expect(plist).toContain(`<key>StandardOutPath</key><string>${HOST}/Library/Logs/gbrain/${LABEL}.log</string>`);
-    expect(plist).toContain(`<key>StandardErrorPath</key><string>${HOST}/Library/Logs/gbrain/${LABEL}.err</string>`);
-    expect(plist).not.toContain('<string>/Volumes/brain-disk/gbrain/.gbrain/autopilot.log</string>');
+    expect(plist).toMatch(/<key>ProgramArguments<\/key><array>\s*<string>\/bin\/bash<\/string>\s*<string>\/Volumes\/brain-disk\/tenxbrain\/\.tenxbrain\/autopilot-run\.sh<\/string>\s*<\/array>/);
+    expect(plist).toContain(`<key>StandardOutPath</key><string>${HOST}/Library/Logs/tenxbrain/${LABEL}.log</string>`);
+    expect(plist).toContain(`<key>StandardErrorPath</key><string>${HOST}/Library/Logs/tenxbrain/${LABEL}.err</string>`);
+    expect(plist).not.toContain('<string>/Volumes/brain-disk/tenxbrain/.tenxbrain/autopilot.log</string>');
   });
 
   test('the wrapper it runs is still read back as this brain\'s, so status and uninstall keep working', () => {

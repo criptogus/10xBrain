@@ -18,7 +18,7 @@ test.each([
   const d = classifyPgAccessError(xx000(message));
   expect(d.reason).toBe('storage_corrupt');
   expect(d.transient).toBe(false);
-  expect(d.fix).toEqual({ kind: 'run_command', argv: ['gbrain', 'repair', 'orphan-children'] });
+  expect(d.fix).toEqual({ kind: 'run_command', argv: ['tenxbrain', 'repair', 'orphan-children'] });
   expect(d.remediation).toContain('docs/guides/repair.md#orphan-children');
   expect(REPAIR_KINDS).toContain('orphan-children');
 });

@@ -9,7 +9,7 @@ async function main() {
   await engine.connect({ database_url: process.env.DATABASE_URL!, poolSize: 2 });
   const hostId = localHostId();
   try {
-    writeFileSync(join(process.env.GBRAIN_HOME!, 'ready'), 'ready');
+    writeFileSync(join(process.env.TENX_HOME!, 'ready'), 'ready');
     await Bun.stdin.text();
     try {
       const binding = await claimWorktree(engine, process.argv[2], process.argv[3], hostId);

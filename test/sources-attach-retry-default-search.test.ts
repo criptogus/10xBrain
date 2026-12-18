@@ -19,7 +19,7 @@ test('an identical attach retry with the same request id succeeds', async () => 
   await managedBrain(async ({ engine }) => {
     await addSource(engine, { id: 'att', requestId: randomUUID() });
     await engine.executeRaw("UPDATE sources SET config = config - 'federated' WHERE id = 'att'");
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-attach-retry-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-attach-retry-'));
     try {
       const rid = randomUUID();
       await addSource(engine, { id: 'att', localPath: dir, force: true, requestId: rid });

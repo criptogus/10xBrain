@@ -20,11 +20,11 @@ export class RelayStoreSecurityError extends Error {
 }
 
 export function resolveDefaultRelayDir(env: Record<string, string | undefined> = process.env): string {
-  return join(env.GBRAIN_HOME || join(homedir(), '.gbrain'), 'relay');
+  return join(env.TENX_HOME || join(homedir(), '.tenxbrain'), 'relay');
 }
 
 export function resolveDefaultRelayDbPath(env: Record<string, string | undefined> = process.env): string {
-  return env.GBRAIN_RELAY_DB_PATH || join(resolveDefaultRelayDir(env), 'relay.sqlite');
+  return env.TENX_RELAY_DB_PATH || join(resolveDefaultRelayDir(env), 'relay.sqlite');
 }
 
 function lstatOrNull(path: string): Stats | null {
@@ -344,7 +344,7 @@ function applySchema(db: Database): void {
     if (!row) {
       db.prepare('INSERT INTO relay_meta (key, value) VALUES (?, ?)').run('schema_version', String(RELAY_SQLITE_SCHEMA_VERSION));
     } else if (Number(row.value) > RELAY_SQLITE_SCHEMA_VERSION) {
-      throw new RelayStoreSecurityError(`Relay database schema ${row.value} is newer than this gbrain supports (${RELAY_SQLITE_SCHEMA_VERSION})`);
+      throw new RelayStoreSecurityError(`Relay database schema ${row.value} is newer than this tenxbrain supports (${RELAY_SQLITE_SCHEMA_VERSION})`);
     }
     db.prepare(
       'INSERT INTO relay_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',

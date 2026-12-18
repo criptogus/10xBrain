@@ -8,7 +8,7 @@
  * Regression it catches: a PG17 piece that does not set `transaction_timeout`, or sets it above the cap, so only the client
  * deadline stands between a hung read and a long-lived transaction.
  *
- * Needs GBRAIN_TEST_SEED_PG17_URL (a Postgres 17+ server, e.g. postgresql://postgres@127.0.0.1:5546/gbrain_test; the test
+ * Needs TENX_TEST_SEED_PG17_URL (a Postgres 17+ server, e.g. postgresql://postgres@127.0.0.1:5546/tenxbrain_test; the test
  * creates and drops databases of its own on it) and the addon. In the evidence lane a missing prerequisite FAILS the case.
  * The case takes about a minute: it waits out the 58 s server bound.
  */
@@ -29,12 +29,12 @@ import { Sampler } from '../helpers/seed-pg-probe.ts';
 import { fillSeedFixture } from '../helpers/shadow-seed-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' || process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1')) {
-  throw new Error(`the Rust addon is required here (GBRAIN_TEST_RUST_ADDON_REQUIRED or GBRAIN_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && (process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' || process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1')) {
+  throw new Error(`the Rust addon is required here (TENX_TEST_RUST_ADDON_REQUIRED or TENX_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
 }
-const PG17_URL = process.env.GBRAIN_TEST_SEED_PG17_URL;
+const PG17_URL = process.env.TENX_TEST_SEED_PG17_URL;
 
 let template: Awaited<ReturnType<typeof persistencePostgresTemplate>>;
 let engine: PostgresEngine;
@@ -44,11 +44,11 @@ let sampler: Sampler | null = null;
 const dirs: string[] = [];
 
 evidenceSuite('shadow seed piece cap on Postgres 17 (transaction_timeout, client timer disabled)', [
-  [!!PG17_URL, 'GBRAIN_TEST_SEED_PG17_URL (a Postgres 17+ server)'], [HAVE_ADDON, 'the Rust addon (bun run rust:build)'],
+  [!!PG17_URL, 'TENX_TEST_SEED_PG17_URL (a Postgres 17+ server)'], [HAVE_ADDON, 'the Rust addon (bun run rust:build)'],
 ], () => {
   beforeAll(async () => {
     template = await persistencePostgresTemplate(PG17_URL!);
-    addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   }, 120_000);
   afterAll(async () => { await template.dispose(); });
   beforeEach(async () => { ({ engine, close } = await template.clone()); }, 60_000);
@@ -66,7 +66,7 @@ evidenceSuite('shadow seed piece cap on Postgres 17 (transaction_timeout, client
     await fillSeedFixture(engine);
     for (let i = 0; i < 10; i++) await engine.putPage(`notes/note-${i}`, { type: 'note', title: `Note ${i}`, compiled_truth: `Body ${i}`, timeline: '' });
 
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-seed-pg17-')); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-pg17-')); dirs.push(dir);
     const store = await openRustStore(addon, join(dir, 'store')) as unknown as PieceTarget & { close(): Promise<void> };
     const events: PieceEvent[] = [];
     const shown: string[] = [];

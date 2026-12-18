@@ -4,7 +4,7 @@
  * code-callers, code-callees, code-def and code-refs read the flag with a bare parseInt, so `--limit abc` sent NaN
  * and `--limit -5` a negative number to the SQL LIMIT. The database refused it and the caller got exit 1 with code
  * `unknown` and a raw driver message, which tells an agent to report a server bug; `5abc` silently read as 5 and
- * `0` returned an empty list. Each must exit 2 with `invalid_params` naming the value, as `gbrain list` does, and
+ * `0` returned an empty list. Each must exit 2 with `invalid_params` naming the value, as `tenxbrain list` does, and
  * a valid limit must still cap the rows. Runs the real commands against an in-memory PGLite.
  */
 

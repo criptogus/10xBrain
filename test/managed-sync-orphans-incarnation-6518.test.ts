@@ -45,8 +45,8 @@ import { loadSyncFailures, mirrorManagedSyncFailure, recordFailures } from '../s
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-6518-'));
-const env = { GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host' };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6518-'));
+const env = { TENX_SYNC_FAILURES_DIR: home, TENX_HOME: home, TENX_BRAIN_ID: 'host' };
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const ctx = (engine: BrainEngine) => ({ engine, config: { engine: engine.kind }, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false } as unknown as OperationContext);
@@ -103,7 +103,7 @@ test('an old-incarnation cursor and failure are incarnation_retired; doctor reac
   const local = await checkSyncFailures(engine, { remote: false, sourceIds: [f.id] });
   expect(local?.status).toBe('warn');
   expect(local!.message).toContain('incarnation_retired');
-  expect(local!.message).toContain(`gbrain repair managed-sync-orphans --source ${f.id}`);
+  expect(local!.message).toContain(`tenxbrain repair managed-sync-orphans --source ${f.id}`);
   expect(local!.message).toContain('says nothing about whether the current source\'s files are imported');
   expect((local!.details as { orphans: unknown[] }).orphans).toHaveLength(2);
   const remote = await checkSyncFailures(engine, { remote: true, sourceIds: [f.id] });
@@ -117,7 +117,7 @@ test('an old-incarnation cursor and failure are incarnation_retired; doctor reac
   expect(status.cursor).toBeNull();
   expect(status.run_id).toBeNull();
   expect(status.last_error).toMatchObject({ code: 'cursor_incarnation_retired', needs_human: false, safe_actions: ['repair'] });
-  expect(status.next?.argv).toEqual(['gbrain', 'repair', 'managed-sync-orphans', '--source', f.id]);
+  expect(status.next?.argv).toEqual(['tenxbrain', 'repair', 'managed-sync-orphans', '--source', f.id]);
   expect(JSON.stringify(status)).not.toContain('deadbeef');
   // An old-only cursor beside a current one: the current cursor is the one shown.
   await f.cursor(`${f.prefix}current`, f.current, { runId: `${f.prefix}run-current`, index: 0, total: 3 });
@@ -192,7 +192,7 @@ test('doctor --fast (no engine) warns on mirror rows it cannot verify and keeps 
   const mirrorOnly = await checkSyncFailures(null, { remote: false, sourceIds: [id] });
   expect(mirrorOnly?.status).toBe('warn');
   expect(mirrorOnly!.message).toContain('could not be verified without a database connection');
-  expect(mirrorOnly!.message).toContain('gbrain doctor --only sync_failures');
+  expect(mirrorOnly!.message).toContain('tenxbrain doctor --only sync_failures');
   expect(mirrorOnly!.message).toMatch(/less certainty/);
   expect(mirrorOnly!.remediation).toBeUndefined();
   // A genuinely old unmanaged failure in the same ledger keeps its authoritative severity.

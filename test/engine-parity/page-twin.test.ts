@@ -39,7 +39,7 @@ import { chunk, seedPage } from './chunk-fixtures.ts';
 
 const { parityTest } = parityArms(testBackends());
 
-const SYNC_ROOT = '/var/tmp/gbrain-page-twin-notes';
+const SYNC_ROOT = '/var/tmp/tenxbrain-page-twin-notes';
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function ctx(engine: BrainEngine, remote = false): OperationContext {
@@ -147,7 +147,7 @@ describe('engine parity: page twin reads', () => {
     { methods: ['putPage', 'softDeletePage', 'markSourceSynced', 'readPageTwinCandidates', 'readPageTwinMeta'] },
     async (engine, backend) => {
       await syncedNotes(engine, backend);
-      await createSource(engine, backend, 'old', { federated: true }, '/var/tmp/gbrain-page-twin-old');
+      await createSource(engine, backend, 'old', { federated: true }, '/var/tmp/tenxbrain-page-twin-old');
       await createSource(engine, backend, 'plain');
       await importedTwin(engine, 'people/alice', 'people/alice.md', 'Alice, the earlier text.', 'Alice, the later text.');
       await engine.putPage('people/alice', note('Alice', 'Alice in the old source.'), { sourceId: 'old' });

@@ -7,7 +7,7 @@ import { disposePersistenceConsumer } from '../../src/core/persistence/service.t
 import type { WriteRequest } from '../../src/core/persistence/model.ts';
 import { assertSafeE2eDatabaseUrl } from './db-guard.ts';
 
-const input = JSON.parse(process.env.GBRAIN_TEST_GMAIL_RESTART!);
+const input = JSON.parse(process.env.TENX_TEST_GMAIL_RESTART!);
 if (input.database.database_url) assertSafeE2eDatabaseUrl(input.database.database_url);
 const engine: BrainEngine = input.database.engine === 'postgres' ? new PostgresEngine() : new PGLiteEngine();
 await engine.connect(input.database);

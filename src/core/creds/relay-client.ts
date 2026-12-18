@@ -1,8 +1,8 @@
 /**
- * creds/relay-client — typed client for the gbrain.io OAuth consent relay.
+ * creds/relay-client — typed client for the tenxbrain.io OAuth consent relay.
  *
  * The relay lets a user connect Google WITHOUT creating their own OAuth
- * client: gbrain.io operates one verified (confidential) Google client, the
+ * client: tenxbrain.io operates one verified (confidential) Google client, the
  * relay brokers consent + token exchange server-side, and the CLI claims the
  * tokens exactly once. Zero retention: the relay deletes tokens on first
  * successful claim (or at the 10-minute session TTL).
@@ -12,7 +12,7 @@
  * test suite (test/creds-relay-client.test.ts) — a server that round-trips
  * those fixtures is compatible.
  *
- * Feature gate: everything here is inert unless GBRAIN_OAUTH_RELAY_URL is
+ * Feature gate: everything here is inert unless TENX_OAUTH_RELAY_URL is
  * set (unset = the BYO flow, which always works). No CLI imports.
  */
 
@@ -24,7 +24,7 @@ export type FetchImpl = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** The relay base URL, or null when the fast path is off. */
 export function relayUrl(env: NodeJS.ProcessEnv = process.env): string | null {
-  const v = env.GBRAIN_OAUTH_RELAY_URL?.trim();
+  const v = env.TENX_OAUTH_RELAY_URL?.trim();
   if (!v) return null;
   return v.replace(/\/+$/, '');
 }

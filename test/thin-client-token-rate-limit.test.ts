@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { callRemoteTool, _clearMcpClientTokenCache } from '../src/core/mcp-client.ts';
 import { mintClientCredentialsToken } from '../src/core/remote-mcp-probe.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let server: ReturnType<typeof Bun.serve>;
 let base: string;
@@ -48,7 +48,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-function config(): GBrainConfig {
+function config(): TenxBrainConfig {
   return { engine: 'pglite', remote_mcp: {
     issuer_url: base, mcp_url: `${base}/mcp`, oauth_client_id: 'fixture', oauth_client_secret: 'fixture',
   } };
@@ -104,12 +104,12 @@ describe('callRemoteTool when /token fails after discovery succeeded', () => {
 });
 
 async function runCli(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-token-429-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-token-429-'));
   roots.push(root);
-  mkdirSync(join(root, '.gbrain'));
-  writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify(config()));
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: root, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' };
-  for (const name of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_REMOTE_CLIENT_SECRET']) delete env[name];
+  mkdirSync(join(root, '.tenxbrain'));
+  writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify(config()));
+  const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: root, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' };
+  for (const name of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_REMOTE_CLIENT_SECRET']) delete env[name];
   const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], {
     cwd: root, env, stdout: 'pipe', stderr: 'pipe',
   });
@@ -127,7 +127,7 @@ describe('thin-client CLI rendering', () => {
     expect(r.code).toBe(1);
     expect(r.stdout).toBe('');
     expect(r.stderr).toContain('OAuth /token is rate-limited by the server (HTTP 429); retry in 900s.');
-    expect(r.stderr).toContain('GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX');
+    expect(r.stderr).toContain('TENX_OAUTH_TOKEN_RATE_LIMIT_MAX');
     expect(r.stderr).not.toContain('OAuth discovery failed');
   }, 30_000);
 

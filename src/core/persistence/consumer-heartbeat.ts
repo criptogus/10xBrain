@@ -5,7 +5,7 @@
  * One row per process in `persistence_consumers` (migration v222), keyed by
  * `(host_id, pid, nonce)`: the nonce is random per process and `pid_ns` is the
  * pid-namespace inode, so a reused pid after a container restart, or the same
- * pid in two namespaces sharing one `GBRAIN_HOME`, is never mistaken for the
+ * pid in two namespaces sharing one `TENX_HOME`, is never mistaken for the
  * same consumer. `renewed_at` is the liveness signal: live within
  * `CONSUMER_LIVE_MS`, lapsed at `CONSUMER_LAPSED_MS`, and each renewal deletes
  * this host's rows lapsed longer than `CONSUMER_PURGE_MS` in the same statement
@@ -51,7 +51,7 @@ export const CONSUMER_DEADLINE_MS = 5_000;
 
 export type ConsumerRowMode = 'probing' | 'full' | 'waiter_only' | 'promoted';
 /**
- * Process identity: `{ pid, nonce, pid_ns }`; `kind` names the gbrain command. #6650: `boot_id` (the kernel's
+ * Process identity: `{ pid, nonce, pid_ns }`; `kind` names the tenxbrain command. #6650: `boot_id` (the kernel's
  * boot id) and `start` (the process's kernel start time, `/proc/<pid>/stat` field 22) let another process on the
  * same machine prove this one is dead; null where /proc is unreadable, and `start` is null where /proc does not number
  * processes as this pid namespace does.
@@ -252,7 +252,7 @@ export function startConsumerHeartbeat(engine: DirectEngine, hostId: string, opt
     if (streak++ > 0) return;
     const message = error instanceof Error ? error.message.replace(/\s+/g, ' ').slice(0, 200) : String(error);
     process.stderr.write(`[persistence] phase=consumer_heartbeat reason=renewal_failed message="${message}"; this process keeps consuming; `
-      + 'other consumers on this host may stop deferring to it after 60 s; fix: gbrain sources writer status --json; docs: docs/ENGINES.md#persistence-consumer-log\n');
+      + 'other consumers on this host may stop deferring to it after 60 s; fix: tenxbrain sources writer status --json; docs: docs/ENGINES.md#persistence-consumer-log\n');
   };
   // The deadline settles the await itself (a round-trip a pooler never completes must not park the heartbeat); a late result is dropped.
   const bounded = <T>(work: Promise<T>, cancel: AbortController, ms: number): Promise<T> => new Promise<T>((resolve, reject) => {

@@ -1,5 +1,5 @@
 /**
- * #8707: `gbrain repair failed-writes` previews stay bounded on a large request table, with the same classes as before.
+ * #8707: `tenxbrain repair failed-writes` previews stay bounded on a large request table, with the same classes as before.
  *
  * The preview used to read the request table once per refused write, several times over (replay attempts by request id,
  * the later requests of the page, a correlated fact-recovery check the planner ran for every candidate), so on a large
@@ -132,13 +132,13 @@ for (const backend of testBackends()) describe(`[${backend}] #8707 the failed-wr
     };
     if (backend === 'postgres') {
       // A real server timeout: another session holds the request table, and the preview's connection has a 1 s statement timeout.
-      const timed = await withEnv({ GBRAIN_STATEMENT_TIMEOUT: '1s' }, async () => { const e = new PostgresEngine(); await e.connect({ database_url: databaseUrl!, poolSize: 1 }); return e; });
+      const timed = await withEnv({ TENX_STATEMENT_TIMEOUT: '1s' }, async () => { const e = new PostgresEngine(); await e.connect({ database_url: databaseUrl!, poolSize: 1 }); return e; });
       try {
         const refusal = await engine.transaction(async tx => {
           await tx.executeRaw('LOCK TABLE persistence_requests IN ACCESS EXCLUSIVE MODE');
           return refused(timed);
         });
-        expect(refusal.fix).toMatchObject({ actor: 'host_admin', argv: ['gbrain', 'repair', 'failed-writes', '--source', sourceId, '--json'] });
+        expect(refusal.fix).toMatchObject({ actor: 'host_admin', argv: ['tenxbrain', 'repair', 'failed-writes', '--source', sourceId, '--json'] });
       } finally { await timed.disconnect(); }
     } else {
       const timeout = new Proxy(engine, { get(target, key) {
@@ -148,11 +148,11 @@ for (const backend of testBackends()) describe(`[${backend}] #8707 the failed-wr
           ? Promise.reject(Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' }))
           : (value as Function).call(target, sql, ...rest);
       } }) as BrainEngine;
-      expect((await refused(timeout)).fix).toMatchObject({ actor: 'host_admin', argv: ['gbrain', 'repair', 'failed-writes', '--source', sourceId, '--json'] });
+      expect((await refused(timeout)).fix).toMatchObject({ actor: 'host_admin', argv: ['tenxbrain', 'repair', 'failed-writes', '--source', sourceId, '--json'] });
       await engine.executeRaw(`DROP INDEX ${PERSISTENCE_REQUEST_REPLAY_ID_INDEX.name}`);
       try {
         const refusal = await refused(timeout);
-        expect(refusal.fix).toMatchObject({ actor: 'agent', argv: ['gbrain', 'repair', 'request-indexes', '--json'] });
+        expect(refusal.fix).toMatchObject({ actor: 'agent', argv: ['tenxbrain', 'repair', 'request-indexes', '--json'] });
         expect(refusal.suggestion).toContain(`${PERSISTENCE_REQUEST_REPLAY_ID_INDEX.name} (missing)`);
         expect(refusal.suggestion).not.toContain(PERSISTENCE_REQUEST_SLUG_SEQUENCE_INDEX.name);
         // The caller's own deadline ends the read: the index states are still read, outside that expired deadline.
@@ -167,7 +167,7 @@ for (const backend of testBackends()) describe(`[${backend}] #8707 the failed-wr
           };
         } }) as BrainEngine;
         const deadlined = await withStatementDeadline(scope, () => refused(expiring));
-        expect(deadlined.fix).toMatchObject({ actor: 'agent', argv: ['gbrain', 'repair', 'request-indexes', '--json'] });
+        expect(deadlined.fix).toMatchObject({ actor: 'agent', argv: ['tenxbrain', 'repair', 'request-indexes', '--json'] });
         expect(deadlined.suggestion).toContain(`${PERSISTENCE_REQUEST_REPLAY_ID_INDEX.name} (missing)`);
       } finally { await engine.executeRaw(PERSISTENCE_REQUEST_REPLAY_ID_INDEX.sql); }
     }
@@ -184,7 +184,7 @@ for (const backend of testBackends()) describe(`[${backend}] #8707 the failed-wr
     await insert('conflict', 500, 'refused-');
     await insert('committed', 20_000, 'later-');
     await engine.executeRaw('ANALYZE persistence_requests');
-    const timed = await withEnv({ GBRAIN_STATEMENT_TIMEOUT: '1s' }, async () => { const e = new PostgresEngine(); await e.connect({ database_url: databaseUrl!, poolSize: 1 }); return e; });
+    const timed = await withEnv({ TENX_STATEMENT_TIMEOUT: '1s' }, async () => { const e = new PostgresEngine(); await e.connect({ database_url: databaseUrl!, poolSize: 1 }); return e; });
     try {
       const result = await preview(timed, sourceId);
       expect(result.residuals).toMatchObject({ superseded: 500 });

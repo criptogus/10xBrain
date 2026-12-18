@@ -1,6 +1,6 @@
 /**
  * v0.38 — E2E HTTP contract tests for POST /ingest, the webhook ingestion
- * source registered inside `gbrain serve --http` per the plan-eng-review E1
+ * source registered inside `tenxbrain serve --http` per the plan-eng-review E1
  * decision (webhook source lives IN serve --http, NOT in the ingestion
  * daemon; uses Minion queue as the cross-process sync primitive).
  *
@@ -9,7 +9,7 @@
  * in-process simulation; what it explicitly does NOT cover is "the real
  * HTTP route with real OAuth." This file fills that gap.
  *
- * Spawns a real `gbrain serve --http` against real Postgres, mints OAuth
+ * Spawns a real `tenxbrain serve --http` against real Postgres, mints OAuth
  * tokens with various scopes, and exercises every documented
  * status-code branch of the route:
  *
@@ -19,7 +19,7 @@
  *   3. Content-type allowlist: image/png → 415 with paste-ready
  *      processor-skillpack hint
  *   4. Happy path: text/markdown → 200/202 with job_id in response
- *   5. Header overrides: X-Gbrain-Slug is forwarded; X-Gbrain-Source-Id
+ *   5. Header overrides: X-tenxbrain-Slug is forwarded; X-tenxbrain-Source-Id
  *      cannot override the OAuth client's trusted write source
  *   6. Idempotency: same content + same client → job_id returned twice
  *      should match (queue dedup on (client_id, write_source_id, slug, content_hash))
@@ -27,7 +27,7 @@
  * Mirrors the spawn + mint pattern from test/e2e/serve-http-oauth.test.ts
  * exactly so future maintainers see one pattern, not two.
  *
- * Run: GBRAIN_DATABASE_URL=... bun test test/e2e/serve-http-ingest-webhook.test.ts
+ * Run: TENX_DATABASE_URL=... bun test test/e2e/serve-http-ingest-webhook.test.ts
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -67,8 +67,8 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
       `bun run src/cli.ts auth register-client "${name}" --grant-types client_credentials --scopes "read write" --reads-unscoped --yes${sourceArg}`,
       { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env } },
     );
-    const idMatch = regOutput.match(/Client ID:\s+(gbrain_cl_\S+)/);
-    const secretMatch = regOutput.match(/Client Secret:\s+(gbrain_cs_\S+)/);
+    const idMatch = regOutput.match(/Client ID:\s+(tenxbrain_cl_\S+)/);
+    const secretMatch = regOutput.match(/Client Secret:\s+(tenxbrain_cs_\S+)/);
     if (!idMatch || !secretMatch) {
       throw new Error('Failed to register webhook test client:\n' + regOutput);
     }
@@ -406,14 +406,14 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
     expect([200, 202]).toContain(res.status);
   });
 
-  test('X-Gbrain-Content-Type header overrides request Content-Type', async () => {
+  test('X-tenxbrain-Content-Type header overrides request Content-Type', async () => {
     const token = await mintToken('read write');
     // Send as application/octet-stream (would 415) but override to text/markdown.
     const res = await postIngest(
       token,
       'application/octet-stream',
       '# override via header',
-      { 'X-Gbrain-Content-Type': 'text/markdown' },
+      { 'X-tenxbrain-Content-Type': 'text/markdown' },
     );
     // With override: route should accept as markdown.
     expect([200, 202]).toContain(res.status);
@@ -423,14 +423,14 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
   // Header overrides
   // =========================================================================
 
-  test('X-Gbrain-Slug header is accepted (job receives the slug hint)', async () => {
+  test('X-tenxbrain-Slug header is accepted (job receives the slug hint)', async () => {
     const token = await mintToken('read write');
     const slug = `webhook/test/header-${Date.now()}`;
     const res = await postIngest(
       token,
       'text/markdown',
       '# slug header test',
-      { 'X-Gbrain-Slug': slug },
+      { 'X-tenxbrain-Slug': slug },
     );
     expect([200, 202]).toContain(res.status);
     // The route should accept the header without rejecting — actual slug
@@ -438,7 +438,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
     // test/ingestion/ingest-capture.test.ts).
   });
 
-  test('X-Gbrain-Source-Id header is accepted but non-authoritative', async () => {
+  test('X-tenxbrain-Source-Id header is accepted but non-authoritative', async () => {
     const token = await mintToken('read write', scopedClient);
     const slug = `webhook/test/header-source-${Date.now()}`;
     const res = await postIngest(
@@ -446,21 +446,21 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
       'text/markdown',
       '# source-id header test',
       {
-        'X-Gbrain-Slug': slug,
-        'X-Gbrain-Source-Id': 'other',
+        'X-tenxbrain-Slug': slug,
+        'X-tenxbrain-Source-Id': 'other',
       },
     );
     expect([200, 202]).toContain(res.status);
     expect((await waitForPage(slug)).source_id).toBe(liveSourceId);
   });
 
-  test('X-Gbrain-Source-Uri header is accepted', async () => {
+  test('X-tenxbrain-Source-Uri header is accepted', async () => {
     const token = await mintToken('read write');
     const res = await postIngest(
       token,
       'text/markdown',
       '# source-uri header test',
-      { 'X-Gbrain-Source-Uri': 'https://example.com/issue/123' },
+      { 'X-tenxbrain-Source-Uri': 'https://example.com/issue/123' },
     );
     expect([200, 202]).toContain(res.status);
   });
@@ -478,8 +478,8 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
       'text/markdown',
       '# scoped OAuth source',
       {
-        'X-Gbrain-Slug': slug,
-        'X-Gbrain-Source-Uri': sourceUri,
+        'X-tenxbrain-Slug': slug,
+        'X-tenxbrain-Source-Uri': sourceUri,
       },
     );
     expect([200, 202]).toContain(res.status);
@@ -490,7 +490,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
     // new routing contract or the old field's meaning.
     const body = (await res.json()) as { source_id: string; write_source_id: string };
     expect(body.write_source_id).toBe(liveSourceId);
-    expect(body.source_id).toMatch(/^webhook-gbrain_cl_/);
+    expect(body.source_id).toMatch(/^webhook-tenxbrain_cl_/);
 
     const page = await waitForPage(slug);
     expect(page.source_id).toBe(liveSourceId);
@@ -506,7 +506,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
       token,
       'text/markdown',
       '# unscoped OAuth source',
-      { 'X-Gbrain-Slug': slug },
+      { 'X-tenxbrain-Slug': slug },
     );
     expect([200, 202]).toContain(res.status);
     expect(((await res.json()) as { write_source_id: string }).write_source_id).toBe('default');
@@ -521,7 +521,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
       token,
       'text/markdown',
       '# archived OAuth source',
-      { 'X-Gbrain-Slug': slug },
+      { 'X-tenxbrain-Slug': slug },
     );
     expect(res.status).toBe(403);
     expect(((await res.json()) as { job_id?: unknown }).job_id).toBeUndefined();
@@ -529,7 +529,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
     expect(await queryEngine!.executeRaw('SELECT source_id FROM pages WHERE slug = $1', [slug])).toHaveLength(0);
   });
 
-  test('an unscoped client cannot opt into a real source via X-Gbrain-Source-Id', async () => {
+  test('an unscoped client cannot opt into a real source via X-tenxbrain-Source-Id', async () => {
     // Sharper than the header test above: the header names a genuinely
     // REGISTERED, LIVE source the caller was never granted. If the header ever
     // regains routing power, this is the privilege escalation it buys.
@@ -539,7 +539,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
       token,
       'text/markdown',
       '# header escalation attempt',
-      { 'X-Gbrain-Slug': slug, 'X-Gbrain-Source-Id': liveSourceId },
+      { 'X-tenxbrain-Slug': slug, 'X-tenxbrain-Source-Id': liveSourceId },
     );
     expect([200, 202]).toContain(res.status);
     expect(((await res.json()) as { write_source_id: string }).write_source_id).toBe('default');
@@ -558,7 +558,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
       await mintToken('read write', rescoped),
       'text/markdown',
       content,
-      { 'X-Gbrain-Slug': slugA },
+      { 'X-tenxbrain-Slug': slugA },
     );
     expect([200, 202]).toContain(first.status);
     const firstBody = (await first.json()) as { job_id: number | string; write_source_id: string };
@@ -575,7 +575,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
       await mintToken('read write', rescoped),
       'text/markdown',
       content,
-      { 'X-Gbrain-Slug': slugB },
+      { 'X-tenxbrain-Slug': slugB },
     );
     expect([200, 202]).toContain(second.status);
     const secondBody = (await second.json()) as { job_id: number | string; write_source_id: string };
@@ -669,7 +669,7 @@ describeE2E('serve-http POST /ingest webhook (v0.38)', () => {
         "POST /ingest is unavailable: this brain's oauth_clients projection is missing bound_slug_prefixes",
       );
       expect(body.message).toContain('client write bindings cannot be evaluated');
-      expect(body.message).toContain('Run `gbrain apply-migrations --yes` on the brain host.');
+      expect(body.message).toContain('Run `tenxbrain apply-migrations --yes` on the brain host.');
       // Fail-closed means no job was enqueued for this request.
       expect(body.job_id).toBeUndefined();
     } finally {

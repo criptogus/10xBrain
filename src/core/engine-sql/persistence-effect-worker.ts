@@ -10,18 +10,18 @@ export interface EffectClaimRef { id: EffectId; token: string | null }
 
 /** `renewEffectClaim`: $1 id, $2 token. The text `renewPersistenceEffectClaim` has always sent. */
 export const RENEW_EFFECT_CLAIM_SQL = `UPDATE persistence_effects SET claim_expires_at=now()+interval '2 minutes',updated_at=now()
-    WHERE id=$1 AND execution_token=$2::uuid AND state='running' AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING id`;
+    WHERE id=$1 AND execution_token=$2::uuid AND state='running' AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING id`;
 
 /** `completeEffectRow`: $1 id, $2 token, $3 the outcome. The text `completeEffect` has always sent. */
 export const COMPLETE_EFFECT_SQL = `UPDATE persistence_effects SET
     state=CASE WHEN jsonb_array_length(COALESCE(data->'parked','[]'::jsonb))>0 THEN 'failed' ELSE 'committed' END,
     error_code=CASE WHEN jsonb_array_length(COALESCE(data->'parked','[]'::jsonb))>0 THEN 'targets_parked' END,
     data=data-'retry_slugs'-'target_failures'-'failing_target'-'busy_retries'-'busy_since'-'busy_at',execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,
-    outcome=$3::text::jsonb,updated_at=now() WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2'`;
+    outcome=$3::text::jsonb,updated_at=now() WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2'`;
 
 /** `failEffectRow`: $1 id, $2 token, $3 the reason. The text `failEffect` has always sent. */
 export const FAIL_EFFECT_SQL = `UPDATE persistence_effects SET state='failed',execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,error_code=$3,updated_at=now()
-    WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2'`;
+    WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2'`;
 
 /** `lockEffectGuard`: share-locks the brain row before the source row (the #6007 lock order). The text `guardEffectSource` has always sent. */
 export const EFFECT_GUARD_BRAIN_SQL = 'SELECT singleton FROM persistence_brain WHERE singleton=1 FOR SHARE';
@@ -76,26 +76,26 @@ export async function stampEffectClaim<R = Record<string, unknown>>(exec: Effect
 export const ADVANCE_EFFECT_SQL = `UPDATE persistence_effects SET state='queued',data=jsonb_set(
     CASE WHEN kind='embedding' THEN jsonb_set(data,'{embedding_attempt_base}',to_jsonb(attempts)) ELSE data-'target_failures'-'failing_target' END,'{after_slug}',to_jsonb($3::text)),\n    execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,next_attempt_at=now(),error_code=NULL,
     updated_at=now()
-    WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2'`;
+    WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2'`;
 
 /** `retryEffectRow`: $1 id, $2 token, $3 the reason, $4 the delay in ms. The text `retryEffect` has always sent. */
 export const RETRY_EFFECT_SQL = `UPDATE persistence_effects SET state='queued',execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,error_code=$3,
     next_attempt_at=now()+($4::double precision*interval '1 millisecond'),updated_at=now()
-    WHERE id=$1 AND execution_token=$2::uuid AND set_config('gbrain.persistence_protocol','2',true)='2'`;
+    WHERE id=$1 AND execution_token=$2::uuid AND set_config('tenxbrain.persistence_protocol','2',true)='2'`;
 
 /** `retryBusyEffectRow`: $1 id, $2 token, $3 the busy streak patch, $4 the delay in ms. The text `retryBusyEffect` has always sent. */
 export const RETRY_BUSY_EFFECT_SQL = `UPDATE persistence_effects SET state='queued',execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,error_code='writer_busy',
     data=data||$3::text::jsonb,next_attempt_at=now()+($4::double precision*interval '1 millisecond'),updated_at=now()
-    WHERE id=$1 AND execution_token=$2::uuid AND set_config('gbrain.persistence_protocol','2',true)='2'`;
+    WHERE id=$1 AND execution_token=$2::uuid AND set_config('tenxbrain.persistence_protocol','2',true)='2'`;
 
 /** `requeueEffectRow`: $1 id, $2 token, $3 the data, $4 the reason, $5 the delay in ms. The text `requeueEffect` has always sent. */
 export const REQUEUE_EFFECT_SQL = `UPDATE persistence_effects SET state='queued',data=$3::text::jsonb,execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,error_code=$4,
     next_attempt_at=now()+($5::double precision*interval '1 millisecond'),updated_at=now()
-    WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2'`;
+    WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2'`;
 
 /** `parkEffectRow`: $1 id, $2 token, $3 the data. The text `parkEffect` has always sent. */
 export const PARK_EFFECT_SQL = `UPDATE persistence_effects SET state='failed',data=$3::text::jsonb,execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,
-    error_code='targets_parked',updated_at=now() WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2'`;
+    error_code='targets_parked',updated_at=now() WHERE id=$1 AND execution_token=$2::uuid AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2'`;
 
 /** `readMirrorGateRows`: $1 the request ids. The text `mirrorGates` has always sent. */
 export const MIRROR_GATE_ROWS_SQL = `SELECT request_id::text AS request_id,state,data FROM persistence_effects WHERE kind='withdrawal-mirror' AND (state<>'committed' OR data ? 'published')

@@ -1,7 +1,7 @@
 /**
  * openai-latest — latest-model discovery: id grammar, priced-only ranking,
  * cache round-trip, TTL throttle, fail-open refresh. Serial: mutates
- * GBRAIN_HOME + process env + module memo state.
+ * TENX_HOME + process env + module memo state.
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { createHash } from 'node:crypto';
@@ -27,15 +27,15 @@ import {
 import { resolveTierDefault, openaiStaticTierFallback } from '../src/core/model-config.ts';
 import { configDir } from '../src/core/config.ts';
 
-const PINNED = ['GBRAIN_HOME', 'GBRAIN_MODEL_DISCOVERY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'CLAUDE_CONFIG_DIR'] as const;
+const PINNED = ['TENX_HOME', 'TENX_MODEL_DISCOVERY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'CLAUDE_CONFIG_DIR'] as const;
 let saved: Record<string, string | undefined>;
 let tmpHome: string;
 
 beforeEach(() => {
   saved = {};
   for (const k of PINNED) { saved[k] = process.env[k]; delete process.env[k]; }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-latest-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-latest-'));
+  process.env.TENX_HOME = tmpHome;
   _resetOpenAILatestForTests();
 });
 
@@ -203,12 +203,12 @@ describe('refresh + cache + resolution overlay', () => {
     expect(calls).toBe(2);
   });
 
-  test('a provider-use decline recorded by gbrain setup stops discovery, even forced; acceptance does not', async () => {
+  test('a provider-use decline recorded by tenxbrain setup stops discovery, even forced; acceptance does not', async () => {
     process.env.CLAUDE_CONFIG_DIR = tmpHome;
-    const receipt = join(tmpHome, '.gbrain-connection-claude-code-gbrain.json');
+    const receipt = join(tmpHome, '.tenxbrain-connection-claude-code-tenxbrain.json');
     const write = (providers: string) => writeFileSync(receipt, JSON.stringify({
-      harness: 'claude-code', connection: 'local-stdio', setup_receipt_version: 1, status: 'installed', name: 'gbrain',
-      gbrain_home: configDir(), scope: 'user', consent: { providers: { value: providers, source: 'flag' } },
+      harness: 'claude-code', connection: 'local-stdio', setup_receipt_version: 1, status: 'installed', name: 'tenxbrain',
+      tenxbrain_home: configDir(), scope: 'user', consent: { providers: { value: providers, source: 'flag' } },
     }));
     let calls = 0;
     const counting = (async () => {
@@ -261,7 +261,7 @@ describe('refresh + cache + resolution overlay', () => {
     await Promise.all([refreshA, refreshB]);
 
     expect(callsB).toBe(1);
-    const raw = JSON.parse(readFileSync(join(tmpHome, '.gbrain', 'model-cache.json'), 'utf8'));
+    const raw = JSON.parse(readFileSync(join(tmpHome, '.tenxbrain', 'model-cache.json'), 'utf8'));
     const fingerprintB = createHash('sha256')
       .update('https://api.openai.com/v1|sk-account-b').digest('hex').slice(0, 16);
     expect(raw.openai.fingerprint).toBe(fingerprintB);
@@ -270,16 +270,16 @@ describe('refresh + cache + resolution overlay', () => {
   test('fail-open: keyless, disabled, HTTP error, and throwing fetch never write or throw', async () => {
     const boom = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
     await refreshLatestOpenAIModels({ env: {}, fetchImpl: boom, force: true }); // keyless → no-op
-    process.env.GBRAIN_MODEL_DISCOVERY = 'off';
+    process.env.TENX_MODEL_DISCOVERY = 'off';
     await refreshLatestOpenAIModels({ env: { OPENAI_API_KEY: 'k' }, fetchImpl: boom, force: true });
-    delete process.env.GBRAIN_MODEL_DISCOVERY;
+    delete process.env.TENX_MODEL_DISCOVERY;
     await refreshLatestOpenAIModels({ env: { OPENAI_API_KEY: 'k' }, fetchImpl: boom, force: true }); // throws inside → absorbed
     const err401 = (async () => new Response('{}', { status: 401 })) as unknown as typeof fetch;
     await refreshLatestOpenAIModels({ env: { OPENAI_API_KEY: 'k' }, fetchImpl: err401, force: true });
     // Failures persist ONLY the attempt stamp (durable backoff) — never
     // tiers. The overlay must still see nothing.
     expect(latestOpenAITiers()).toBeNull();
-    const raw = JSON.parse(readFileSync(join(tmpHome, '.gbrain', 'model-cache.json'), 'utf8'));
+    const raw = JSON.parse(readFileSync(join(tmpHome, '.tenxbrain', 'model-cache.json'), 'utf8'));
     expect(raw.openai).toBeUndefined();
     expect(typeof raw.last_attempt_at).toBe('string');
   });
@@ -386,7 +386,7 @@ describe('coverage-gap additions (ship review)', () => {
       fetchImpl: fetchReturning(['gpt-5.6']),
       force: true,
     });
-    const path = join(tmpHome, '.gbrain', 'model-cache.json');
+    const path = join(tmpHome, '.tenxbrain', 'model-cache.json');
     // Pin BOTH files to an integer-second timestamp before priming the memo.
     // Reusing `before.mtime` through utimesSync is not portable: Linux can
     // round the source stat's fractional nanoseconds differently from macOS.

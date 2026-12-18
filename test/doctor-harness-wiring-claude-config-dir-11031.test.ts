@@ -18,9 +18,9 @@ function makeBox(opts: { homeJson?: unknown; configDirJson?: unknown; bootstrapU
   roots.push(root);
   const home = join(root, 'home');
   const cdir = join(root, 'claude');
-  const gbrainHome = join(root, 'gbrain-home');
+  const tenxbrainHome = join(root, 'tenxbrain-home');
   const ws = join(root, 'workspace');
-  for (const d of [home, cdir, gbrainHome, ws]) mkdirSync(d, { recursive: true });
+  for (const d of [home, cdir, tenxbrainHome, ws]) mkdirSync(d, { recursive: true });
   if (opts.homeJson !== undefined) {
     writeFileSync(join(home, '.claude.json'), JSON.stringify(opts.homeJson));
   }
@@ -28,8 +28,8 @@ function makeBox(opts: { homeJson?: unknown; configDirJson?: unknown; bootstrapU
     writeFileSync(join(cdir, '.claude.json'), JSON.stringify(opts.configDirJson));
   }
   if (opts.bootstrapUserMcp) {
-    mkdirSync(join(gbrainHome, '.gbrain', 'bootstrap'), { recursive: true });
-    writeFileSync(join(gbrainHome, '.gbrain', 'bootstrap', 'receipt.json'), JSON.stringify({
+    mkdirSync(join(tenxbrainHome, '.tenxbrain', 'bootstrap'), { recursive: true });
+    writeFileSync(join(tenxbrainHome, '.tenxbrain', 'bootstrap', 'receipt.json'), JSON.stringify({
       receipt_version: 1,
       workspace_dir: ws,
       source_id: 'source-a',
@@ -43,12 +43,12 @@ function makeBox(opts: { homeJson?: unknown; configDirJson?: unknown; bootstrapU
   }
   const env = {
     HOME: home,
-    GBRAIN_HOME: gbrainHome,
+    TENX_HOME: tenxbrainHome,
     CLAUDE_CONFIG_DIR: cdir,
     CODEX_HOME: join(root, 'codex'),
     XDG_CONFIG_HOME: join(root, 'xdg'),
     DATABASE_URL: undefined,
-    GBRAIN_DATABASE_URL: undefined,
+    TENX_DATABASE_URL: undefined,
     CODEX_SANDBOX: undefined,
     CODEX_CI: undefined,
     CLAUDECODE: '1',
@@ -60,34 +60,34 @@ function makeBox(opts: { homeJson?: unknown; configDirJson?: unknown; bootstrapU
 }
 
 describe('#11031 harness_wiring honors CLAUDE_CONFIG_DIR', () => {
-  test('gbrain server only in $CLAUDE_CONFIG_DIR/.claude.json counts as registered', async () => {
+  test('tenxbrain server only in $CLAUDE_CONFIG_DIR/.claude.json counts as registered', async () => {
     const b = makeBox({
       homeJson: { mcpServers: {} },
-      configDirJson: { mcpServers: { gbrain: { command: '/opt/example/bin/gbrain', args: ['serve'] } } },
+      configDirJson: { mcpServers: { tenxbrain: { command: '/opt/example/bin/tenxbrain', args: ['serve'] } } },
     });
     const c = await b.run();
-    expect(c.message).not.toContain('has no gbrain MCP registration');
-    expect(c.message).toContain('/opt/example/bin/gbrain serve');
+    expect(c.message).not.toContain('has no tenxbrain MCP registration');
+    expect(c.message).toContain('/opt/example/bin/tenxbrain serve');
   });
 
-  test('when $CLAUDE_CONFIG_DIR/.claude.json exists without gbrain, ~/.claude.json is not used as a false registration', async () => {
+  test('when $CLAUDE_CONFIG_DIR/.claude.json exists without tenxbrain, ~/.claude.json is not used as a false registration', async () => {
     const b = makeBox({
-      homeJson: { mcpServers: { gbrain: { command: '/opt/example/bin/gbrain', args: ['serve'] } } },
+      homeJson: { mcpServers: { tenxbrain: { command: '/opt/example/bin/tenxbrain', args: ['serve'] } } },
       configDirJson: { mcpServers: {} },
     });
     const c = await b.run();
     expect(c.status).toBe('warn');
-    expect(c.message).toContain('has no gbrain MCP registration');
+    expect(c.message).toContain('has no tenxbrain MCP registration');
   });
 
-  test('readable $CLAUDE_CONFIG_DIR/.claude.json missing gbrain warns even with bootstrap receipt', async () => {
+  test('readable $CLAUDE_CONFIG_DIR/.claude.json missing tenxbrain warns even with bootstrap receipt', async () => {
     const b = makeBox({
       configDirJson: { mcpServers: { other: { command: '/opt/example/bin/other', args: [] } } },
       bootstrapUserMcp: true,
     });
     const c = await b.run();
     expect(c.status).toBe('warn');
-    expect(c.message).toContain('has no gbrain MCP registration');
+    expect(c.message).toContain('has no tenxbrain MCP registration');
   });
 
   test('unreadable user config reports $CLAUDE_CONFIG_DIR/.claude.json in recorded registration details', async () => {
@@ -101,20 +101,20 @@ describe('#11031 harness_wiring honors CLAUDE_CONFIG_DIR', () => {
 
   test('when CLAUDE_CONFIG_DIR is set and has no .claude.json yet, ~/.claude.json does not leak into the profile', async () => {
     const b = makeBox({
-      homeJson: { mcpServers: { gbrain: { command: '/opt/example/bin/gbrain', args: ['serve'] } } },
+      homeJson: { mcpServers: { tenxbrain: { command: '/opt/example/bin/tenxbrain', args: ['serve'] } } },
     });
     const c = await b.run();
     expect(c.status).toBe('warn');
-    expect(c.message).toContain('has no gbrain MCP registration');
+    expect(c.message).toContain('has no tenxbrain MCP registration');
   });
 
   test('when CLAUDE_CONFIG_DIR points to an uncreated directory, ~/.claude.json still does not leak into the profile', async () => {
     const b = makeBox({
-      homeJson: { mcpServers: { gbrain: { command: '/opt/example/bin/gbrain', args: ['serve'] } } },
+      homeJson: { mcpServers: { tenxbrain: { command: '/opt/example/bin/tenxbrain', args: ['serve'] } } },
     });
     rmSync(b.cdir, { recursive: true, force: true });
     const c = await b.run();
     expect(c.status).toBe('warn');
-    expect(c.message).toContain('has no gbrain MCP registration');
+    expect(c.message).toContain('has no tenxbrain MCP registration');
   });
 });

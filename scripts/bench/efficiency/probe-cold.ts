@@ -5,9 +5,9 @@
  *   bun scripts/bench/efficiency/probe-cold.ts [--label synth-full] [--engine postgres] [--n 20]
  *
  * Splits a fresh-process CLI call into: bun start (`bun -e 1`), module graph
- * (`import('src/cli.ts')` timed in-process), `gbrain --version`, and real reads,
+ * (`import('src/cli.ts')` timed in-process), `tenxbrain --version`, and real reads,
  * each with stdout piped (what an agent shelling out sees) and with
- * GBRAIN_FLUSH_GRACE_MS=0 (the exit-flush grace that cli-force-exit.ts holds when
+ * TENX_FLUSH_GRACE_MS=0 (the exit-flush grace that cli-force-exit.ts holds when
  * stdout is not a TTY). Prints a markdown table; with --label it also runs
  * `list` and `call get_page` against engines/<engine>-<label>.
  */
@@ -23,7 +23,7 @@ if (home && !existsSync(home)) throw new Error(`no brain at ${home}`);
 
 async function time(argv: string[], env: Record<string, string> = {}): Promise<number> {
   const t = performance.now();
-  const p = Bun.spawn(argv, { cwd: REPO, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...(home ? { GBRAIN_HOME: home } : {}), ...env } });
+  const p = Bun.spawn(argv, { cwd: REPO, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...(home ? { TENX_HOME: home } : {}), ...env } });
   await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
   await p.exited;
   return performance.now() - t;
@@ -42,11 +42,11 @@ console.log(`machine: ${machine()}  engine: ${home ? engine : 'none'}  brain: ${
 console.log('| step | N | p50 ms | p95 ms |\n|---|---|---|---|');
 await row('bun -e 1', [bun, '-e', '1']);
 await row('import src/core/operations.ts (module graph only)', [bun, '-e', importProbe]);
-await row('gbrain --version', [bun, CLI, '--version']);
-await row('gbrain --version, GBRAIN_FLUSH_GRACE_MS=0', [bun, CLI, '--version'], { GBRAIN_FLUSH_GRACE_MS: '0' });
+await row('tenxbrain --version', [bun, CLI, '--version']);
+await row('tenxbrain --version, TENX_FLUSH_GRACE_MS=0', [bun, CLI, '--version'], { TENX_FLUSH_GRACE_MS: '0' });
 if (home) {
-  await row('gbrain list --limit 5', [bun, CLI, 'list', '--limit', '5']);
-  await row('gbrain list --limit 5, GBRAIN_FLUSH_GRACE_MS=0', [bun, CLI, 'list', '--limit', '5'], { GBRAIN_FLUSH_GRACE_MS: '0' });
-  await row('gbrain call get_page (missing slug)', [bun, CLI, 'call', 'get_page', '{"slug":"bench/missing"}']);
-  await row('gbrain call get_page, GBRAIN_FLUSH_GRACE_MS=0', [bun, CLI, 'call', 'get_page', '{"slug":"bench/missing"}'], { GBRAIN_FLUSH_GRACE_MS: '0' });
+  await row('tenxbrain list --limit 5', [bun, CLI, 'list', '--limit', '5']);
+  await row('tenxbrain list --limit 5, TENX_FLUSH_GRACE_MS=0', [bun, CLI, 'list', '--limit', '5'], { TENX_FLUSH_GRACE_MS: '0' });
+  await row('tenxbrain call get_page (missing slug)', [bun, CLI, 'call', 'get_page', '{"slug":"bench/missing"}']);
+  await row('tenxbrain call get_page, TENX_FLUSH_GRACE_MS=0', [bun, CLI, 'call', 'get_page', '{"slug":"bench/missing"}'], { TENX_FLUSH_GRACE_MS: '0' });
 }

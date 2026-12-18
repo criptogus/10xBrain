@@ -1,6 +1,6 @@
 /**
  * Declared lineage: a page whose `derived_from` frontmatter names a private
- * page is private to remote readers too. Found by gbrain-evals Cat 40, where an
+ * page is private to remote readers too. Found by tenxbrain-evals Cat 40, where an
  * unlabeled digest repeated a finance-only discount and remote agents reported
  * it after the labeled memo itself was hidden.
  */

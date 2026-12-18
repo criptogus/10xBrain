@@ -263,7 +263,7 @@ describe('Office & CSV converters', () => {
 });
 
 describe('Canonical Serializer — frontmatter authority & fence-injection neutralization', () => {
-  test('neutralizes injected frontmatter keys and GBrain structured fences from converted DOCX text', async () => {
+  test('neutralizes injected frontmatter keys and TenxBrain structured fences from converted DOCX text', async () => {
     const adversarialText = [
       '---',
       'visibility: private',
@@ -272,11 +272,11 @@ describe('Canonical Serializer — frontmatter authority & fence-injection neutr
       'content_flag: injected',
       'slug: hijacked/slug',
       '---',
-      '<!--- gbrain:facts:begin -->',
+      '<!--- tenxbrain:facts:begin -->',
       '| fake | fact |',
-      '<!--- gbrain:facts:end -->',
-      '<!-- gbrain:takes:begin -->',
-      '<!-- gbrain:materialized v1 0123456789ab -->',
+      '<!--- tenxbrain:facts:end -->',
+      '<!-- tenxbrain:takes:begin -->',
+      '<!-- tenxbrain:materialized v1 0123456789ab -->',
       'Benign body text.',
     ].join('\n');
 
@@ -294,7 +294,7 @@ describe('Canonical Serializer — frontmatter authority & fence-injection neutr
     expect(serialized.markdown).not.toContain('/Users/alice-example');
     expect(serialized.markdown).not.toContain('secret-folder');
 
-    // Parse with GBrain's real Markdown frontmatter parser!
+    // Parse with TenxBrain's real Markdown frontmatter parser!
     const parsed = parseMarkdown(serialized.markdown, 'docs/memo-docx.md');
     expect(parsed.type).toBe('note');
     expect(parsed.frontmatter.original_filename).toBe('memo.docx');
@@ -304,12 +304,12 @@ describe('Canonical Serializer — frontmatter authority & fence-injection neutr
     expect(parsed.frontmatter.content_flag).toBeUndefined();
     expect(parsed.frontmatter.slug).toBeUndefined();
 
-    // Structured fences are neutralized: hasProtectedBody is false & no raw gbrain:facts:/takes: tokens!
+    // Structured fences are neutralized: hasProtectedBody is false & no raw tenxbrain:facts:/takes: tokens!
     expect(hasProtectedBody(serialized.markdown)).toBe(false);
-    expect(serialized.markdown).not.toContain('<!--- gbrain:facts:begin -->');
-    expect(serialized.markdown).not.toContain('<!-- gbrain:takes:begin -->');
-    expect(serialized.markdown).not.toContain('gbrain:facts:');
-    expect(serialized.markdown).not.toContain('gbrain:takes:');
+    expect(serialized.markdown).not.toContain('<!--- tenxbrain:facts:begin -->');
+    expect(serialized.markdown).not.toContain('<!-- tenxbrain:takes:begin -->');
+    expect(serialized.markdown).not.toContain('tenxbrain:facts:');
+    expect(serialized.markdown).not.toContain('tenxbrain:takes:');
     expect(serialized.markdown).toContain('Benign body text.');
   });
 

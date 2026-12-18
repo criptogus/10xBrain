@@ -41,7 +41,7 @@ test('the check reads pages once, through index probes only, and gets every live
   const raw = engine.executeRaw.bind(engine);
   engine.executeRaw = ((sql: string, params?: unknown[]) => { statements.push(sql); return raw(sql, params); }) as typeof engine.executeRaw;
   try {
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: undefined }, () => checkTypeProliferation(engine));
+    await withEnv({ TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: undefined }, () => checkTypeProliferation(engine));
   } finally { engine.executeRaw = raw; }
 
   const pageReads = statements.filter(sql => /\bpages\b/i.test(sql) && /^\s*(WITH|SELECT)/i.test(sql));

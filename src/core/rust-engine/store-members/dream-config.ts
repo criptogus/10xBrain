@@ -1,6 +1,6 @@
 /**
  * The config rows of the dream breaker and the write deferrals (src/core/engine-sql/dream-cycle.ts), run on
- * gbrain-store `dream_config` (rust/crates/gbrain-store/src/dream_config.rs), and the retriage job status re-check.
+ * tenxbrain-store `dream_config` (rust/crates/tenxbrain-store/src/dream_config.rs), and the retriage job status re-check.
  *
  * `lockDreamMapConfigRow` takes no row lock: the store admits one write transaction at a time, as `lockSourceRow` notes.
  *

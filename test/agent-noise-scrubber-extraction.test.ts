@@ -615,7 +615,7 @@ for (const backend of testBackends()) {
           facts: [
             { fact: 'Tail fact past 8k raw offset survived', kind: 'fact', notability: 'high' },
             { fact: 'User writes [redacted] security test cases', kind: 'fact', notability: 'high' },
-            { fact: 'In this session, gbrain_query tool is not exposed in my live callable tool registry.', kind: 'fact', notability: 'high' },
+            { fact: 'In this session, tenxbrain_query tool is not exposed in my live callable tool registry.', kind: 'fact', notability: 'high' },
           ],
         });
         return {
@@ -1010,7 +1010,7 @@ for (const backend of testBackends()) {
     test('Pass 2 sweep & extract.ts regressions: sweep retires writeback-off under scrubber read error; extract.ts fails closed and honors scrubber=off on Layer 4', async () => {
       // 9. Astra #2 (CRITICAL revocation): sweep MUST retire banked .wb- files under memory.auto_writeback=off
       // even when facts.agent_noise_scrubber DB lookup fails!
-      const sweepDir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-revoke-'));
+      const sweepDir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-revoke-'));
       try {
         mkdirSync(sweepDir, { recursive: true });
         const banked = await bankWritebackTurn(sweepDir, 'sess-revoke-1', 'Alice prefers Postgres for production workloads.', 'abc1234567890abcdef12345');
@@ -1076,7 +1076,7 @@ for (const backend of testBackends()) {
       __setChatTransportForTests(async (): Promise<ChatResult> => ({
         text: JSON.stringify({
           facts: [
-            { fact: 'In this session, the gbrain_query tool is not exposed in my live callable tool registry.', kind: 'fact', entity_slug: null, confidence: 0.9, notability: 'medium' },
+            { fact: 'In this session, the tenxbrain_query tool is not exposed in my live callable tool registry.', kind: 'fact', entity_slug: null, confidence: 0.9, notability: 'medium' },
           ],
         }),
         blocks: [{ type: 'text', text: '' }],
@@ -1221,7 +1221,7 @@ describe('C1 dual-plane config propagation via real CLI (host mirror + DB plane)
   let home: string;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-noise-cfg-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-noise-cfg-'));
     const init = await cli(['init', '--pglite', '--no-embedding']);
     expect(init.code).toBe(0);
   }, 120_000);
@@ -1231,16 +1231,16 @@ describe('C1 dual-plane config propagation via real CLI (host mirror + DB plane)
   async function cli(args: string[]) {
     const env: Record<string, string | undefined> = {
       ...process.env,
-      GBRAIN_HOME: home,
-      GBRAIN_NO_BANNER: '1',
-      GBRAIN_BACKUP_CHECK: '0',
-      GBRAIN_SKIP_UPGRADE_CHECK: '1',
-      GBRAIN_SOURCE: undefined,
-      GBRAIN_BRAIN_ID: undefined,
-      GBRAIN_SCHEMA_PACK: undefined,
-      GBRAIN_AGENT_NOISE_SCRUBBER: undefined,
+      TENX_HOME: home,
+      TENX_NO_BANNER: '1',
+      TENX_BACKUP_CHECK: '0',
+      TENX_SKIP_UPGRADE_CHECK: '1',
+      TENX_SOURCE: undefined,
+      TENX_BRAIN_ID: undefined,
+      TENX_SCHEMA_PACK: undefined,
+      TENX_AGENT_NOISE_SCRUBBER: undefined,
       DATABASE_URL: undefined,
-      GBRAIN_DATABASE_URL: undefined,
+      TENX_DATABASE_URL: undefined,
       OPENAI_API_KEY: undefined,
       VOYAGE_API_KEY: undefined,
       GEMINI_API_KEY: undefined,
@@ -1255,7 +1255,7 @@ describe('C1 dual-plane config propagation via real CLI (host mirror + DB plane)
     return { stdout: stdout.trim(), stderr, code };
   }
 
-  const fileConfig = () => JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')) as {
+  const fileConfig = () => JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')) as {
     facts?: { agent_noise_scrubber?: string; extract_cron_jobs?: string };
   };
 
@@ -1306,7 +1306,7 @@ describe('C1 dual-plane config propagation via real CLI (host mirror + DB plane)
     expect(fileConfig().facts?.extract_cron_jobs).toBeUndefined();
 
     // Astra #8: malformed host config.json fails loudly and is NEVER clobbered with { engine: 'pglite' }
-    const cfgPath = join(home, '.gbrain', 'config.json');
+    const cfgPath = join(home, '.tenxbrain', 'config.json');
     const backup = readFileSync(cfgPath, 'utf8');
     try {
       writeFileSync(cfgPath, '{not valid json', 'utf8');
@@ -1322,7 +1322,7 @@ describe('C1 dual-plane config propagation via real CLI (host mirror + DB plane)
     expect(fileConfig().facts?.agent_noise_scrubber).toBe('off');
 
     // Fix #6: held OS kernel lock (acquireNativeLock) blocks concurrent writer without TTL takeover and unblocks on release
-    const lockPath = resolve(home, '.gbrain', '.config-mirror.lock');
+    const lockPath = resolve(home, '.tenxbrain', '.config-mirror.lock');
     const heldLock = await acquireNativeLock(lockPath, { timeoutMs: 1_000 });
     expect(heldLock).not.toBeNull();
     try {

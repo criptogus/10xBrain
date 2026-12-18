@@ -1,5 +1,5 @@
 /**
- * #10993: `gbrain extract --stale --limit N` must bound total pages processed
+ * #10993: `tenxbrain extract --stale --limit N` must bound total pages processed
  * across link/timeline and mention subpasses (both unmanaged and managed brains),
  * reflect the selected cohort in --dry-run preview, and reject invalid values.
  */
@@ -128,7 +128,7 @@ describe('extract --stale --limit (#10993)', () => {
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     const tmpHome = mkdtempSync(join(tmpdir(), 'gb-extract-admin-10993-'));
     try {
-      await withEnv({ GBRAIN_HOME: tmpHome }, async () => {
+      await withEnv({ TENX_HOME: tmpHome }, async () => {
         const reg = await registerLocalWriter(engine, 'cli');
         await withVerifiedLocalRegistration(engine, reg, async () => {
           for (const bad of [0, -2, 1.5, '2']) {

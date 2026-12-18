@@ -3,7 +3,7 @@
 // Seeds a synthetic brain with all 9 clusters from issue #1479 (~30 pages
 // covering tweets / articles / companies / atoms / media / analysis /
 // concept-redirect / one-offs / symlinks), runs the full unify-types
-// pipeline against gbrain-base-v2, and asserts:
+// pipeline against tenxbrain-base-v2, and asserts:
 //   - distinct types drops from ~25 to ≤16 (15 canonical + residual)
 //   - alias rows created for concept-redirect pages
 //   - canonical pages survive
@@ -25,10 +25,10 @@ import { withEnv, emptyHome } from '../helpers/with-env.ts';
 
 let engine: PGLiteEngine;
 
-// GBRAIN_HOME isolation (in-process; configDir() reads process.env at call
+// TENX_HOME isolation (in-process; configDir() reads process.env at call
 // time). Two leaks without it, both through the file-plane config:
 //   1. checkPackUpgradeAvailable() reads loadConfigFileOnly() — an ambient
-//      ~/.gbrain/config.json carrying `schema_pack: gbrain-base-v2` (any
+//      ~/.tenxbrain/config.json carrying `schema_pack: tenxbrain-base-v2` (any
 //      machine whose brain already unified) makes the pre-unify check return
 //      'ok' instead of 'warn' and the first test fails.
 //   2. runUnifyTypes({apply: true}) WRITES the flip via saveConfig() — under
@@ -38,12 +38,12 @@ let engine: PGLiteEngine;
 //      every later loadActivePack caller in the same invocation.
 // Same in-process pattern as test/preferences.test.ts.
 let tmpHome: string;
-let origGbrainHome: string | undefined;
+let origtenxbrainHome: string | undefined;
 
 beforeAll(async () => {
-  origGbrainHome = process.env.GBRAIN_HOME;
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-type-uni-e2e-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  origtenxbrainHome = process.env.TENX_HOME;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-type-uni-e2e-'));
+  process.env.TENX_HOME = tmpHome;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -51,8 +51,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await engine.disconnect();
-  if (origGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = origGbrainHome;
+  if (origtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = origtenxbrainHome;
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* best-effort */ }
 });
 
@@ -61,7 +61,7 @@ beforeEach(async () => {
   _resetPackCacheForTests();
   // The first test's apply flips schema_pack in the isolated file-plane
   // config; wipe it so every test starts pre-unify (order-independence).
-  try { rmSync(join(tmpHome, '.gbrain'), { recursive: true, force: true }); } catch { /* best-effort */ }
+  try { rmSync(join(tmpHome, '.tenxbrain'), { recursive: true, force: true }); } catch { /* best-effort */ }
 });
 
 function ctxOf() {
@@ -145,10 +145,10 @@ describe('v0.42 type-unification E2E (IRON RULE)', () => {
 
     // Onboard surfaces pack_upgrade_available. checkPackUpgradeAvailable
     // honors tier-6 file-plane config (v0.42.66.0, #3396), so hide the dev
-    // machine's real ~/.gbrain/config.json schema_pack for this assertion —
+    // machine's real ~/.tenxbrain/config.json schema_pack for this assertion —
     // otherwise the check reports 'ok' locally while 'warn' in CI.
     const checks = await withEnv(
-      { GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: undefined },
+      { TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: undefined },
       () => runAllOnboardChecks(engine),
     );
     const packUpgrade = checks.find(c => c.check.name === 'pack_upgrade_available');
@@ -157,7 +157,7 @@ describe('v0.42 type-unification E2E (IRON RULE)', () => {
 
     // Dry-run
     const dryResult = await runUnifyTypes(ctxOf(), {
-      target_pack: 'gbrain-base-v2',
+      target_pack: 'tenxbrain-base-v2',
       apply: false,
     });
     expect(dryResult.apply).toBe(false);
@@ -165,12 +165,12 @@ describe('v0.42 type-unification E2E (IRON RULE)', () => {
 
     // Apply
     const applyResult = await runUnifyTypes(ctxOf(), {
-      target_pack: 'gbrain-base-v2',
+      target_pack: 'tenxbrain-base-v2',
       apply: true,
     });
     expect(applyResult.apply).toBe(true);
     expect(applyResult.active_pack_flipped).toBe(true);
-    expect(applyResult.pack_identity_after).toContain('gbrain-base-v2');
+    expect(applyResult.pack_identity_after).toContain('tenxbrain-base-v2');
 
     // Post-state: ≤16 distinct types (15 canonical + maybe residual)
     const postTypes = await engine.executeRaw<{ cnt: string }>(
@@ -217,7 +217,7 @@ describe('v0.42 type-unification E2E (IRON RULE)', () => {
 
     // Idempotency: re-running is no-op
     const idempResult = await runUnifyTypes(ctxOf(), {
-      target_pack: 'gbrain-base-v2',
+      target_pack: 'tenxbrain-base-v2',
       apply: true,
     });
     expect(idempResult.per_phase.retype_explicit.applied).toBe(0);
@@ -229,7 +229,7 @@ describe('v0.42 type-unification E2E (IRON RULE)', () => {
     // After unify, key reference pages keep their canonical types.
     await seedAll9Clusters();
     await runUnifyTypes(ctxOf(), {
-      target_pack: 'gbrain-base-v2',
+      target_pack: 'tenxbrain-base-v2',
       apply: true,
     });
     const ppl = await engine.executeRaw<{ type: string }>(
@@ -249,7 +249,7 @@ describe('v0.42 type-unification E2E (IRON RULE)', () => {
   it('legacy_type frontmatter enables per-page rollback (D8)', async () => {
     await seedAll9Clusters();
     await runUnifyTypes(ctxOf(), {
-      target_pack: 'gbrain-base-v2',
+      target_pack: 'tenxbrain-base-v2',
       apply: true,
     });
     // Pick one retyped page and verify legacy_type

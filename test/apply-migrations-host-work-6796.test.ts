@@ -22,7 +22,7 @@ import { collect, makeHome, spawnDriver } from './helpers/apply-migrations-lock-
 import { parseDocument, writeSchemaDriver } from './helpers/apply-migrations-schema-driver.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const INSPECT = ['gbrain', 'apply-migrations', '--migration', '0.53.0', '--dry-run', '--json'];
+const INSPECT = ['tenxbrain', 'apply-migrations', '--migration', '0.53.0', '--dry-run', '--json'];
 const REPORT_KEY = 'shared_skills.migration.v1';
 const stage = (name: string, status: string) => ({ stage: name, status, reason: 'fixture' });
 const report = (stages: object[], pendingActions: string[] = []) => JSON.stringify({ version: 1, status: 'action_required', pending_actions: pendingActions,
@@ -30,7 +30,7 @@ const report = (stages: object[], pendingActions: string[] = []) => JSON.stringi
 const UNENROLLED = report([stage('inventory', 'complete'), stage('ownership', 'complete'), stage('projection', 'complete'), stage('policy', 'complete'), stage('members', 'action_required')]);
 const WRITER_NOT_QUIESCED = report([stage('inventory', 'complete'), stage('ownership', 'action_required')]);
 const OPTED_OUT = report([stage('projection', 'action_required')]);
-const work = mkdtempSync(join(tmpdir(), 'gbrain-host-work-6796-'));
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-host-work-6796-'));
 const TEMPLATE = join(work, 'template.pglite');
 const homes: string[] = [];
 
@@ -97,11 +97,11 @@ describe('#6796 doctor minions_migration', () => {
   async function hostWorkChecks(stored: string): Promise<Check[]> {
     await engine.setConfig(REPORT_KEY, stored);
     const home = mkdtempSync(join(work, 'doctor-'));
-    const ledgerDir = join(home, '.gbrain', 'migrations');
+    const ledgerDir = join(home, '.tenxbrain', 'migrations');
     mkdirSync(ledgerDir, { recursive: true });
     writeFileSync(join(ledgerDir, 'completed.jsonl'), JSON.stringify({ version: '0.53.0', status: 'complete', apply_migrations_pending: true }) + '\n');
     const ctx = { engine, progress: { heartbeat() {}, finish() {} }, args: [] } as unknown as DoctorContext;
-    return withEnv({ GBRAIN_HOME: home }, async () => (await minionsMigrationEntry.run(ctx) as Check[])
+    return withEnv({ TENX_HOME: home }, async () => (await minionsMigrationEntry.run(ctx) as Check[])
       .filter(c => (c.details as { code?: string } | undefined)?.code === 'migration_host_work_pending'));
   }
 

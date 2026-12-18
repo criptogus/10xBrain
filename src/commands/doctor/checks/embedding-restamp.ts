@@ -23,5 +23,5 @@ export async function embeddingRestampStalledCheck(engine: BrainEngine): Promise
     message: `The free embedding signature restamp failed ${escalation.attempt} maintenance runs in a row (bound ${EMBEDDING_RESTAMP_FAILURE_BOUND}); last error: ${escalation.detail ?? 'unknown'}. `
       + `Pages whose vectors already match ${escalation.subject} keep reading as another model's space until it runs clean. Fix the error, then run the embed phase once; `
       + `${EMBEDDING_RESTAMP_ENABLED_KEY}=false turns the restamp off.`,
-    details, fix: agentFix(['gbrain', 'dream', '--phase', 'embed', '--json'], 'Runs the embed phase, which restamps first; free for the restamp itself, and embeds any stale chunks with the configured provider.', 'embedding_restamp_stalled') };
+    details, fix: agentFix(['tenxbrain', 'dream', '--phase', 'embed', '--json'], 'Runs the embed phase, which restamps first; free for the restamp itself, and embeds any stale chunks with the configured provider.', 'embedding_restamp_stalled') };
 }

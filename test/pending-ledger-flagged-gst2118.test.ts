@@ -1,5 +1,5 @@
 /**
- * GST-2118: gbrain's own write-through commit (`commitPathsLocked`) and `gbrain git commit-push --pending` read
+ * GST-2118: tenxbrain's own write-through commit (`commitPathsLocked`) and `tenxbrain git commit-push --pending` read
  * "is this file still uncommitted?" from `git status`, which is blind to an entry flagged assume-unchanged. A
  * write-through file with that flag was not committed, yet the pending ledger dropped it (so doctor `dirty_age`
  * never saw it and nothing retried it), and `--pending` answered nothing_to_commit with exit 0. A flagged file whose
@@ -17,7 +17,7 @@ import { commitPathsLocked, notePending, pendingWriteThroughStillDirty, readPend
 import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-pending-flagged-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-pending-flagged-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
@@ -41,7 +41,7 @@ function fixture(name: string, remote = false): string {
   if (remote) git(brain, 'push', '-q', '-u', 'origin', 'main');
   return brain;
 }
-/** gbrain writes the page, but the entry is flagged assume-unchanged (an editor or indexer left it), so git add skips it. */
+/** tenxbrain writes the page, but the entry is flagged assume-unchanged (an editor or indexer left it), so git add skips it. */
 const writeFlagged = (brain: string, path: string) => {
   git(brain, 'update-index', '--assume-unchanged', '--', path);
   writeFileSync(join(brain, path), page('Hidden', 'A write-through edit git add does not see.'));
@@ -53,7 +53,7 @@ test('a flagged write-through file is not committed and stays in the pending led
   const brain = fixture('locked-flagged');
   writeFlagged(brain, 'people/alice-example.md');
   const thrown = await withEnv(identity, async () => {
-    try { commitPathsLocked(brain, [join(brain, 'people', 'alice-example.md')], 'gbrain: write-through people/alice-example', { lockWaitMs: 1000 }); } catch (e) { return e as { code?: string; detail?: string }; }
+    try { commitPathsLocked(brain, [join(brain, 'people', 'alice-example.md')], 'tenxbrain: write-through people/alice-example', { lockWaitMs: 1000 }); } catch (e) { return e as { code?: string; detail?: string }; }
     return null;
   });
   expect(thrown?.code).toBe('commit_paths_skipped');
@@ -68,7 +68,7 @@ test('a later write-through commits an older flagged ledger entry beside its own
   writeFlagged(brain, 'people/alice-example.md');
   notePending(brain, ['people/alice-example.md']);
   writeFileSync(join(brain, 'people', 'bob-example.md'), page('Bob', 'Second version.'));
-  const sha = await withEnv(identity, async () => commitPathsLocked(brain, [join(brain, 'people', 'bob-example.md')], 'gbrain: write-through people/bob-example', { lockWaitMs: 1000 }));
+  const sha = await withEnv(identity, async () => commitPathsLocked(brain, [join(brain, 'people', 'bob-example.md')], 'tenxbrain: write-through people/bob-example', { lockWaitMs: 1000 }));
   expect(sha).not.toBeNull();
   expect(headBlob(brain, 'people/bob-example.md')).toContain('Second version.');
   expect(headBlob(brain, 'people/alice-example.md')).toContain('A write-through edit git add does not see.');
@@ -83,7 +83,7 @@ test('a flagged ledger entry git cannot hash is kept, and a later write-through 
   writeFileSync(join(brain, 'people', 'alice-example.md', 'note.md'), page('Note', 'A directory where a page was.'));
   notePending(brain, ['people/alice-example.md']);
   writeFileSync(join(brain, 'people', 'bob-example.md'), page('Bob', 'Second version.'));
-  const sha = await withEnv(identity, async () => commitPathsLocked(brain, [join(brain, 'people', 'bob-example.md')], 'gbrain: write-through people/bob-example', { lockWaitMs: 1000 }));
+  const sha = await withEnv(identity, async () => commitPathsLocked(brain, [join(brain, 'people', 'bob-example.md')], 'tenxbrain: write-through people/bob-example', { lockWaitMs: 1000 }));
   expect(sha).not.toBeNull();
   expect(headBlob(brain, 'people/bob-example.md')).toContain('Second version.');
   expect(ledger(brain)).toEqual(['people/alice-example.md']);
@@ -96,7 +96,7 @@ test('a write-through to a skip-worktree file git add refuses stays in the ledge
   writeFileSync(join(brain, 'people', 'alice-example.md'), page('Hidden', 'A write-through edit git add refuses.'));
   writeFileSync(join(brain, 'people', 'bob-example.md'), page('Bob', 'Second version.'));
   const thrown = await withEnv(identity, async () => {
-    try { commitPathsLocked(brain, [join(brain, 'people', 'alice-example.md'), join(brain, 'people', 'bob-example.md')], 'gbrain: write-through', { lockWaitMs: 1000 }); } catch (e) { return e as { code?: string; detail?: string }; }
+    try { commitPathsLocked(brain, [join(brain, 'people', 'alice-example.md'), join(brain, 'people', 'bob-example.md')], 'tenxbrain: write-through', { lockWaitMs: 1000 }); } catch (e) { return e as { code?: string; detail?: string }; }
     return null;
   });
   expect(thrown?.code).toBe('commit_paths_skipped');

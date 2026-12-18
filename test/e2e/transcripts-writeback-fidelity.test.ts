@@ -12,7 +12,7 @@
  * sessions coexist in one source, queryable together.
  *
  * The full BrainBench raw-fixture schema (sidecar type + loader + corpus-hash
- * coverage + baseline re-cut) lives in the sibling gbrain-evals repo and is a
+ * coverage + baseline re-cut) lives in the sibling tenxbrain-evals repo and is a
  * filed follow-up; this test is the in-repo fidelity pin.
  *
  * R3/R4: engine in beforeAll, disconnect in afterAll.

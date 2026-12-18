@@ -1,6 +1,6 @@
 /**
- * gskills G5: the save folder (gbrain skills save-dir), the local save log
- * (gbrain skills saved / saves), skills.save_dir and skillify scaffold in a
+ * gskills G5: the save folder (tenxbrain skills save-dir), the local save log
+ * (tenxbrain skills saved / saves), skills.save_dir and skillify scaffold in a
  * harness folder.
  *
  * 1. Protects: the save-dir precedence and its JSON contract, created/updated/
@@ -11,7 +11,7 @@
  *    The JSON documents validate against docs/schemas/skill-save-dir.v1.json and
  *    docs/schemas/skill-saves.v1.json.
  * 2. Fails when: any of those drift.
- * 3. Every run uses scratch HOME and GBRAIN_HOME folders with no brain
+ * 3. Every run uses scratch HOME and TENX_HOME folders with no brain
  *    (repo-less and brainless); nothing reads the real home.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -32,12 +32,12 @@ afterAll(() => { for (const d of dirs) { try { chmodSync(d, 0o700); } catch { /*
 const TMP = realpathSync(tmpdir()).startsWith(ROOT + '/') ? '/tmp' : tmpdir();
 const tmp = () => { const d = realpathSync(mkdtempSync(join(TMP, 'skill-saves-'))); dirs.push(d); return d; };
 
-/** A sandbox: HOME, GBRAIN_HOME and a working folder, all scratch. */
+/** A sandbox: HOME, TENX_HOME and a working folder, all scratch. */
 function box() {
   const root = tmp();
   const home = join(root, 'home'), gh = join(root, 'gh'), cwd = join(root, 'work');
   for (const d of [home, gh, cwd]) mkdirSync(d, { recursive: true });
-  const env: NodeJS.ProcessEnv = { HOME: home, GBRAIN_HOME: gh, PATH: process.env.PATH };
+  const env: NodeJS.ProcessEnv = { HOME: home, TENX_HOME: gh, PATH: process.env.PATH };
   return { root, home, gh, cwd, env };
 }
 const skill = (dir: string, name = 'demo', body = 'Do the thing.') => {
@@ -62,11 +62,11 @@ describe('save-dir precedence', () => {
     expect(a).toMatchObject({ schema_version: 1, dir: real, source: 'flag', scope: 'explicit', harness: 'claude-code', agent: null, loaded_by: [] });
   });
 
-  test('GBRAIN_SKILLS_DIR with an index file, then OPENCLAW_WORKSPACE', async () => {
+  test('TENX_SKILLS_DIR with an index file, then OPENCLAW_WORKSPACE', async () => {
     const b = box();
     const g = join(b.root, 'g'); mkdirSync(g); writeFileSync(join(g, 'RESOLVER.md'), '# r\n');
     const ws = join(b.root, 'ws'); mkdirSync(join(ws, 'skills'), { recursive: true }); writeFileSync(join(ws, 'AGENTS.md'), '# a\n');
-    expect(await resolveSkillSaveDir({ cwd: b.cwd, env: { ...b.env, GBRAIN_SKILLS_DIR: g, OPENCLAW_WORKSPACE: ws } })).toMatchObject({ dir: g, scope: 'explicit', source: 'env_explicit' });
+    expect(await resolveSkillSaveDir({ cwd: b.cwd, env: { ...b.env, TENX_SKILLS_DIR: g, OPENCLAW_WORKSPACE: ws } })).toMatchObject({ dir: g, scope: 'explicit', source: 'env_explicit' });
     expect(await resolveSkillSaveDir({ cwd: b.cwd, env: { ...b.env, OPENCLAW_WORKSPACE: ws } })).toMatchObject({ dir: join(ws, 'skills'), scope: 'openclaw_workspace', loaded_by: ['openclaw'] });
   });
 
@@ -94,19 +94,19 @@ describe('save-dir precedence', () => {
   test('skills.save_dir replaces only the harness default and never wins over a tier above it', async () => {
     const b = box();
     const chosen = join(b.root, 'chosen');
-    mkdirSync(join(b.gh, '.gbrain'), { recursive: true });
-    writeFileSync(join(b.gh, '.gbrain', 'config.json'), JSON.stringify({ skills: { save_dir: chosen } }));
+    mkdirSync(join(b.gh, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(b.gh, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { save_dir: chosen } }));
     const env = { ...b.env, CLAUDE_CONFIG_DIR: join(b.root, 'cc') };
     expect(await resolveSkillSaveDir({ cwd: b.cwd, env })).toMatchObject({ dir: chosen, scope: 'configured', source: 'config' });
     const proj = join(b.cwd, 'p'); mkdirSync(join(proj, 'skills'), { recursive: true }); writeFileSync(join(proj, 'skills', 'AGENTS.md'), '# a\n');
     expect((await resolveSkillSaveDir({ cwd: proj, env })).scope).toBe('project');
-    writeFileSync(join(b.gh, '.gbrain', 'config.json'), JSON.stringify({ skills: { save_dir: 'relative/dir' } }));
+    writeFileSync(join(b.gh, '.tenxbrain', 'config.json'), JSON.stringify({ skills: { save_dir: 'relative/dir' } }));
     expect(await resolveSkillSaveDir({ cwd: b.cwd, env }).catch((e) => e.code)).toBe('skill_save_dir_invalid');
-    rmSync(join(b.gh, '.gbrain', 'config.json'));
+    rmSync(join(b.gh, '.tenxbrain', 'config.json'));
     expect(await resolveSkillSaveDir({ cwd: b.cwd, env: { ...env, CLAUDECODE: '1' } })).toMatchObject({ dir: join(b.root, 'cc', 'skills'), loaded_by: ['claude-code'] });
   });
 
-  test('the gbrain repo tier never follows a skills/ symlink out of the checkout', async () => {
+  test('the tenxbrain repo tier never follows a skills/ symlink out of the checkout', async () => {
     const b = box();
     const repo = join(b.root, 'repo'), outside = join(b.root, 'outside');
     mkdirSync(join(repo, 'src'), { recursive: true }); writeFileSync(join(repo, 'src', 'cli.ts'), '');
@@ -286,7 +286,7 @@ describe('save log', () => {
   }, 60_000);
 });
 
-describe('gbrain skills save-dir|saved|saves (CLI)', () => {
+describe('tenxbrain skills save-dir|saved|saves (CLI)', () => {
   test('routing: every non-flag verb but list goes to the resolver command', () => {
     for (const v of ['save-dir', 'saved', 'saves', 'frobnicate']) expect(routeCommand('skills', [v]).command).toBe('skill-resolver');
     expect(routeCommand('skills', ['list']).command).toBe('skills');
@@ -312,7 +312,7 @@ describe('gbrain skills save-dir|saved|saves (CLI)', () => {
     const none = cli(b.env, b.cwd, ['skills', 'save-dir', '--json']);
     expect(none.code).toBe(1);
     expect(JSON.parse(none.out)).toMatchObject({ code: 'skill_save_dir_unresolved', schema_version: 1, dir: null, harness: null });
-    expect(existsSync(join(b.gh, '.gbrain', 'skill-saves'))).toBe(false);
+    expect(existsSync(join(b.gh, '.tenxbrain', 'skill-saves'))).toBe(false);
   });
 
   test('save-dir --agent picks that OpenClaw agent\'s workspace and refuses an unknown one', () => {
@@ -370,17 +370,17 @@ describe('gbrain skills save-dir|saved|saves (CLI)', () => {
     const target = join(b.root, 'saves-here', 'skills');
     const ok = cli(b.env, b.cwd, ['config', 'set', 'skills.save_dir', target]);
     expect(ok.code).toBe(0);
-    expect(JSON.parse(readFileSync(join(b.gh, '.gbrain', 'config.json'), 'utf8')).skills.save_dir).toBe(target);
+    expect(JSON.parse(readFileSync(join(b.gh, '.tenxbrain', 'config.json'), 'utf8')).skills.save_dir).toBe(target);
     expect(cli(b.env, b.cwd, ['config', 'get', 'skills.save_dir']).out.trim()).toBe(target);
     expect(cli(b.env, b.cwd, ['skills', 'save-dir']).out.trim()).toBe(target);
-    writeFileSync(join(b.gh, '.gbrain', 'config.json'), '{ not json');
+    writeFileSync(join(b.gh, '.tenxbrain', 'config.json'), '{ not json');
     expect(cli(b.env, b.cwd, ['config', 'set', 'skills.save_dir', target]).code).toBe(1);
-    expect(readFileSync(join(b.gh, '.gbrain', 'config.json'), 'utf8')).toBe('{ not json');
+    expect(readFileSync(join(b.gh, '.tenxbrain', 'config.json'), 'utf8')).toBe('{ not json');
   });
 
   test('config unset skills.save_dir removes the key and deletes config.json only when nothing is left', () => {
     const b = box();
-    const cfg = join(b.gh, '.gbrain', 'config.json');
+    const cfg = join(b.gh, '.tenxbrain', 'config.json');
     const target = join(b.root, 'saves-here');
     expect(cli(b.env, b.cwd, ['config', 'set', 'skills.save_dir', target]).code).toBe(0);
     expect(cli(b.env, b.cwd, ['config', 'unset', 'skills.save_dir']).code).toBe(0);
@@ -423,8 +423,8 @@ describe('skillify scaffold in a harness folder', () => {
   test('a log it cannot write still exits 0 with skill_save_unrecorded', () => {
     const b = box();
     const env = { ...b.env, CLAUDECODE: '1' };
-    mkdirSync(join(b.gh, '.gbrain', 'skill-saves'), { recursive: true, mode: 0o755 });
-    chmodSync(join(b.gh, '.gbrain', 'skill-saves'), 0o755);
+    mkdirSync(join(b.gh, '.tenxbrain', 'skill-saves'), { recursive: true, mode: 0o755 });
+    chmodSync(join(b.gh, '.tenxbrain', 'skill-saves'), 0o755);
     const r = cli(env, b.cwd, [...args, '--json']);
     expect(r.code).toBe(0);
     expect(JSON.parse(r.out)).toMatchObject({ ok: true, recorded: false });
@@ -445,7 +445,7 @@ describe('skillify scaffold in a harness folder', () => {
     expect(cli(b.env, b.cwd, args).code).toBe(2);
     expect(existsSync(join(b.home, '.claude'))).toBe(false);
     expect(existsSync(join(b.home, '.agents'))).toBe(false);
-    expect(existsSync(join(b.gh, '.gbrain', 'skill-saves'))).toBe(false);
+    expect(existsSync(join(b.gh, '.tenxbrain', 'skill-saves'))).toBe(false);
   });
 
   test('an explicit --skills-dir with no index file that no harness loads fails with no_resolver', () => {
@@ -485,7 +485,7 @@ describe('skillify scaffold in a harness folder', () => {
   });
 
   test('skillify passes the save-dir folder to scaffold, which writes there even beside a repo-level AGENTS.md', () => {
-    expect(readFileSync(join(ROOT, 'skills', 'skillify', 'SKILL.md'), 'utf8')).toContain('gbrain skillify scaffold <slug> --skills-dir <folder>');
+    expect(readFileSync(join(ROOT, 'skills', 'skillify', 'SKILL.md'), 'utf8')).toContain('tenxbrain skillify scaffold <slug> --skills-dir <folder>');
     const b = box();
     const repo = join(b.root, 'proj'); mkdirSync(join(repo, 'skills'), { recursive: true }); writeFileSync(join(repo, 'AGENTS.md'), '# agents\n');
     const env = { ...b.env, CLAUDECODE: '1' };

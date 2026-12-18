@@ -5,7 +5,7 @@
  * (and `projection_pending` in `_meta.retrieval.degraded`);
  * one that can match prints with its count. A repeat of the same state is
  * suppressed per session (stdio/HTTP session ledger) and, for one-shot CLI calls,
- * per GBRAIN_HOME window; a worsening or a new source prints again at once.
+ * per TENX_HOME window; a worsening or a new source prints again at once.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -29,8 +29,8 @@ const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 let engine: BrainEngine;
 const search = operations.find(op => op.name === 'search')!;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-coverage-notices-'));
-const env = { GBRAIN_HOME: home, GBRAIN_PROJECTION_READINESS_CACHE: '0' };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-coverage-notices-'));
+const env = { TENX_HOME: home, TENX_PROJECTION_READINESS_CACHE: '0' };
 const QUERY = 'acme-example renewal';
 /** The documented window: a shown coverage state stays shown for 30 minutes. */
 const WINDOW_MS = 30 * 60 * 1000;
@@ -222,7 +222,7 @@ describe('pages held from embedding are named in coverage and the held_files lin
     const notice = c.notices.find(n => n.code === 'held_files')!;
     expect(notice.why).toContain('2 page(s) in this scope are held from embedding');
     expect(notice.why).toContain('1 of them could match this query');
-    expect(notice.fix).toMatchObject({ argv: ['gbrain', 'embed', '--held', '--dry-run'], actor: 'agent' });
+    expect(notice.fix).toMatchObject({ argv: ['tenxbrain', 'embed', '--held', '--dry-run'], actor: 'agent' });
   }));
 
   test('an embed_skip page with an applying budget row is not counted: no embedding path releases it', eachEngine(async () => {
@@ -306,13 +306,13 @@ describe('MCP dispatch: one stdio session', () => {
     const opts = { remote: true, transport: 'stdio' as const, sourceId: 'held-a', noticeLedger: new NoticeLedger() };
     const first = await dispatchToolCall(engine, 'search', { query: QUERY }, opts) as any;
     const second = await dispatchToolCall(engine, 'search', { query: QUERY }, opts) as any;
-    expect(blocks(first)).toContain('[gbrain notice held_files');
+    expect(blocks(first)).toContain('[tenxbrain notice held_files');
     expect(blocks(first)).toContain('1 of them could match this query');
-    expect(blocks(second)).not.toContain('[gbrain notice held_files');
+    expect(blocks(second)).not.toContain('[tenxbrain notice held_files');
     for (const r of [first, second]) expect(r._meta.retrieval.coverage).toEqual({ held_files: 2, could_affect: { held_files: 1 } });
     await hold('held-a', 'notes/acme-example-renewal-v2.md');
     const worse = await dispatchToolCall(engine, 'search', { query: QUERY }, opts) as any;
-    expect(blocks(worse)).toContain('[gbrain notice held_files');
+    expect(blocks(worse)).toContain('[tenxbrain notice held_files');
     expect(worse._meta.retrieval.coverage).toEqual({ held_files: 3, could_affect: { held_files: 2 } });
   }));
 
@@ -320,27 +320,27 @@ describe('MCP dispatch: one stdio session', () => {
     const r = await dispatchToolCall(engine, 'search', { query: QUERY }, { remote: true, transport: 'stdio' as const, sourceId: 'default', noticeLedger: new NoticeLedger() }) as any;
     expect(r._meta.retrieval.degraded).toContainEqual({ stage: 'projection_pending' });
     expect(r._meta.retrieval.coverage).toEqual({ pending_projection: 1, could_affect: { pending_projection: 0 } });
-    expect(blocks(r)).not.toContain('[gbrain notice degraded_recall');
+    expect(blocks(r)).not.toContain('[tenxbrain notice degraded_recall');
   }));
 
   test('a projection_pending degraded_recall names the count and shows once per session', eachEngine(async () => {
     const opts = { remote: true, transport: 'stdio' as const, sourceId: 'default', noticeLedger: new NoticeLedger() };
     const first = await dispatchToolCall(engine, 'search', { query: 'zzqv-absent-term' }, opts) as any;
     const second = await dispatchToolCall(engine, 'search', { query: 'zzqv-absent-term' }, opts) as any;
-    expect(blocks(first)).toContain('[gbrain notice degraded_recall');
+    expect(blocks(first)).toContain('[tenxbrain notice degraded_recall');
     expect(blocks(first)).toContain('recently written pages are being indexed and are not in the search index yet (1 of 1 pending page(s) could match this query)');
-    expect(blocks(second)).not.toContain('[gbrain notice degraded_recall');
+    expect(blocks(second)).not.toContain('[tenxbrain notice degraded_recall');
     expect(second._meta.retrieval.degraded).toContainEqual({ stage: 'projection_pending' });
     expect(second._meta.retrieval.coverage).toEqual({ pending_projection: 1, could_affect: { pending_projection: 1 } });
   }));
 });
 
-describe('CLI: one-shot calls share a GBRAIN_HOME window', () => {
-  const cliHome = () => mkdtempSync(join(tmpdir(), 'gbrain-coverage-cli-'));
+describe('CLI: one-shot calls share a TENX_HOME window', () => {
+  const cliHome = () => mkdtempSync(join(tmpdir(), 'tenxbrain-coverage-cli-'));
   const meta = (total: number, could: number) => ({ degraded: [{ stage: 'projection_pending' }], coverage: { pending_projection: total, could_affect: { pending_projection: could } } });
   const row = [{ slug: 'notes/synthetic', score: 1, chunk_text: 'Synthetic note' }];
 
-  test('the Retrieval incomplete line names the count, is suppressed on repeat and prints again when it worsens', () => withEnv({ GBRAIN_HOME: cliHome() }, async () => {
+  test('the Retrieval incomplete line names the count, is suppressed on repeat and prints again when it worsens', () => withEnv({ TENX_HOME: cliHome() }, async () => {
     try {
       captureRetrievalMeta('retrieval', meta(5, 2));
       expect(formatResult('query', row, {})).toContain('Retrieval incomplete: projection_pending. 2 of 5 pending page(s) could match this query.');
@@ -351,7 +351,7 @@ describe('CLI: one-shot calls share a GBRAIN_HOME window', () => {
     } finally { resetRetrievalMetaForTests(); }
   }));
 
-  test('--json keeps the bare array and writes the scoped line to stderr once', () => withEnv({ GBRAIN_HOME: cliHome() }, async () => {
+  test('--json keeps the bare array and writes the scoped line to stderr once', () => withEnv({ TENX_HOME: cliHome() }, async () => {
     const write = spyOn(process.stderr, 'write').mockReturnValue(true);
     try {
       captureRetrievalMeta('retrieval', meta(4, 4));
@@ -363,7 +363,7 @@ describe('CLI: one-shot calls share a GBRAIN_HOME window', () => {
     } finally { write.mockRestore(); resetRetrievalMetaForTests(); }
   }));
 
-  test('an escalating op notice is suppressed in the next CLI process and shown again when it worsens', () => withEnv({ GBRAIN_HOME: cliHome() }, async () => {
+  test('an escalating op notice is suppressed in the next CLI process and shown again when it worsens', () => withEnv({ TENX_HOME: cliHome() }, async () => {
     const held = (level: number): Notice => ({ code: 'held_files', kind: 'degraded', why: 'Coverage is partial: sync holds ' + level + ' file(s)', escalation: { key: 'source-a', level } } as Notice);
     const run = (level: number) => {
       __resetProcessNoticeLedgerForTests();

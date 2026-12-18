@@ -53,7 +53,7 @@ function ctxOf(overrides: Partial<OperationContext> = {}): OperationContext {
 }
 
 async function inBrain<T>(run: () => Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
     try { return await run(); }
     finally { await disposePersistenceConsumer(engine); }
   });
@@ -122,10 +122,10 @@ async function mcp(operation: string, params: Record<string, unknown>, sourceId 
 
 beforeAll(async () => {
   if (!RUN) return;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-takes-postgres-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-postgres-'));
   repoDir = join(home, 'canonical');
   mkdirSync(repoDir);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     for (const [source, root] of [[FILE_SOURCE, repoDir], [DB_SOURCE, null],
       [UNCLAIMED_SOURCE, join(home, 'missing')]] as const) {
@@ -157,7 +157,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!RUN) return;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       if (engine) await disposePersistenceConsumer(engine);
       if (close) await close();
     });

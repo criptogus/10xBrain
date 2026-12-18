@@ -8,7 +8,7 @@
  *    list without reading a segment, the list, core usage and the session block still answer, doctor core_memory counts
  *    it (`skipped_segmented: 1`; the page within 24 MiB is not counted), and nothing stored changes.
  * 2. Fails when: a segmented core page lists as its title alone (its NULL compiled_truth column), a withdrawn one
- *    throws page_body_segmented out of listCorePages (session-start core, context_pack, gbrain core status and the core
+ *    throws page_body_segmented out of listCorePages (session-start core, context_pack, tenxbrain core status and the core
  *    budget check then fail for every page), or a page over 24 MiB is read whole.
  * 3. PGLite always; PostgreSQL when DATABASE_URL is set (test/postgres-unit-arms.txt). Cost assertions are segment read
  *    counts, never time.
@@ -35,20 +35,20 @@ const SEGMENTED = 'notes/sei-core';
 const HUGE = 'notes/hugo-core';
 const HUGE_SOURCE = 'huge-core';
 
-const fence = `<!--- gbrain:facts:begin -->
+const fence = `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Withdrawn world claim | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
 | 2 | Kept world claim | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const line = (i: number) => '- ' + String(i).padStart(8, '0') + ' acme-example journal line with enough text to fill a segment quickly\n';
 const body = (bytes: number) => Array.from({ length: Math.ceil(bytes / line(0).length) }, (_, i) => line(i)).join('');
 /** A core page; the one over 24 MiB carries no facts fence (importing a fence needs the whole body as one string). */
 const corePage = (bytes: number, withFence: boolean) => '---\ntype: note\ntitle: Core Twin\nalways_load: true\n---\n\n# Core Twin\n\n'
   + (withFence ? '## Facts\n\n' + fence + '\n\n' : '') + body(bytes);
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-core-list-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-core-list-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 
 for (const kind of testBackends()) {
   describe(kind + ': core memory lists a core page stored in segments', () => {
@@ -64,7 +64,7 @@ for (const kind of testBackends()) {
         .toMatchObject({ status: 'imported' });
     };
     const withdraw = (sourceId: string, slug: string) => engine.executeRaw(
-      "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, gbrain_fact_fingerprint('Withdrawn world claim'))", [sourceId, slug]);
+      "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, tenxbrain_fact_fingerprint('Withdrawn world claim'))", [sourceId, slug]);
     const sha = (text: string) => createHash('sha256').update(text).digest('hex');
     /** Everything listCorePages gives a page (the texts as their head and digest), with the slug made neutral so twins compare equal. */
     const listed = async () => Object.fromEntries((await listCorePages(engine, { sourceIds: ['default'] })).map(p => {

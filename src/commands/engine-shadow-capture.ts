@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow capture on|off|status|delete` (docs/guides/shadow-capture.md). Capture records every engine
+ * `tenxbrain engine shadow capture on|off|status|delete` (docs/guides/shadow-capture.md). Capture records every engine
  * call into owner-only files; this release has no replay yet, so a recording only grows (bounded) until it is deleted
  * or a purge removes it.
  */
@@ -54,20 +54,20 @@ export async function runShadowCaptureCommand(rest: string[], io: ShadowCaptureI
     if (!wasOn || readEpoch(cap)?.state !== 'recording') startEpoch(cap, undefined, io.now());
     if (!wasOn) writePrivateJson(join(cap, 'state.json'), { version: CAPTURE_STATE_VERSION, enabled: true, turned_on_at: io.now().toISOString() });
     rmSync(captureOffMarker(cap), { force: true });
-    io.out(captureKilledByEnv() ? 'Capture is on, but GBRAIN_SHADOW_CAPTURE=off in this environment keeps it off for processes started with it.' : 'Capture is on. Recording starts with the next gbrain process that opens this brain.');
+    io.out(captureKilledByEnv() ? 'Capture is on, but TENX_SHADOW_CAPTURE=off in this environment keeps it off for processes started with it.' : 'Capture is on. Recording starts with the next tenxbrain process that opens this brain.');
     return 0;
   }
   if (action === 'off') {
     const prev = readCaptureState(cap);
     writePrivateJson(join(cap, 'state.json'), { version: CAPTURE_STATE_VERSION, enabled: false, turned_on_at: prev?.turned_on_at ?? io.now().toISOString(), turned_off_at: io.now().toISOString() });
     writeFileSync(captureOffMarker(cap), `${io.now().toISOString()}\n`, { mode: 0o600 });
-    io.out(`Capture is off. Every recording process stops at its next flush. Nothing was deleted; recordings stay in ${cap}. To delete them: gbrain engine shadow capture delete --yes`);
+    io.out(`Capture is off. Every recording process stops at its next flush. Nothing was deleted; recordings stay in ${cap}. To delete them: tenxbrain engine shadow capture delete --yes`);
     return 0;
   }
   if (action === 'status') {
     const s = captureStatus(cap);
     if (flags.includes('--json')) io.out(JSON.stringify(s, null, 2));
-    else io.out(`capture: ${s.on ? 'on' : 'off'}${s.killed_by_env ? ' (GBRAIN_SHADOW_CAPTURE=off)' : ''}\nepoch: ${s.epoch ? `${s.epoch.id} ${s.epoch.state}` : 'none'}\nrecording processes: ${s.recording_processes}\nrecorded bytes: ${s.segment_bytes}\ndirectory: ${s.directory}`);
+    else io.out(`capture: ${s.on ? 'on' : 'off'}${s.killed_by_env ? ' (TENX_SHADOW_CAPTURE=off)' : ''}\nepoch: ${s.epoch ? `${s.epoch.id} ${s.epoch.state}` : 'none'}\nrecording processes: ${s.recording_processes}\nrecorded bytes: ${s.segment_bytes}\ndirectory: ${s.directory}`);
     return 0;
   }
   if (action === 'delete') {

@@ -1,8 +1,8 @@
 /**
- * The brain reference a running `gbrain serve` leaves for `gbrain engine status --probe` (src/core/brain-ref.ts).
+ * The brain reference a running `tenxbrain serve` leaves for `tenxbrain engine status --probe` (src/core/brain-ref.ts).
  *
  * A serve holds a PGLite brain's single-writer lock for as long as it runs, so the status probe cannot open the brain
- * to read its identity. At start the serve writes `<data dir>.gbrain-brain-ref.json` (0600, replaced atomically): the
+ * to read its identity. At start the serve writes `<data dir>.tenxbrain-brain-ref.json` (0600, replaced atomically): the
  * `brain_ref` and a digest of the owner token its lock recorded. The identity itself is never written. The status
  * probe trusts the file only while the lock's live holder recorded that same token, so a file an earlier serve left,
  * or one written for a data directory that was replaced since, is never read as current.
@@ -18,13 +18,13 @@ import { getPgliteKernelLockPath, heldLockFor, liveHolderToken } from '../core/p
 
 const BRAIN_REF = /^[0-9a-f]{16}$/;
 
-/** `<canonical data dir>.gbrain-brain-ref.json`, a sibling of the kernel lock file. */
+/** `<canonical data dir>.tenxbrain-brain-ref.json`, a sibling of the kernel lock file. */
 export function brainRefSidecarPath(dataDir: string): string {
-  return getPgliteKernelLockPath(dataDir)!.replace(/\.gbrain-owner\.lock$/, '.gbrain-brain-ref.json');
+  return getPgliteKernelLockPath(dataDir)!.replace(/\.tenxbrain-owner\.lock$/, '.tenxbrain-brain-ref.json');
 }
 
 function holderDigest(token: string): string {
-  return createHash('sha256').update(`gbrain-brain-ref-holder-v1\0${token}`).digest('hex').slice(0, 16);
+  return createHash('sha256').update(`tenxbrain-brain-ref-holder-v1\0${token}`).digest('hex').slice(0, 16);
 }
 
 /**
@@ -81,7 +81,7 @@ export function readServeBrainRef(dataDir: string): ServeBrainRef {
 }
 
 /**
- * `gbrain serve` start: records the sidecar for the PGLite datastore the served engine itself opened (a mounted brain's
+ * `tenxbrain serve` start: records the sidecar for the PGLite datastore the served engine itself opened (a mounted brain's
  * own data dir, never the host config's), and records it again after every reopen of that engine, since a reconnect
  * takes a fresh lock token. Any other engine opened no PGLite datastore, so nothing is written.
  *
@@ -100,7 +100,7 @@ export async function recordServeBrainRefAtStart(
     try {
       await step();
     } catch (error) {
-      log(`[gbrain serve] brain_ref not recorded for engine status (${(error as NodeJS.ErrnoException).code ?? 'error'})`);
+      log(`[tenxbrain serve] brain_ref not recorded for engine status (${(error as NodeJS.ErrnoException).code ?? 'error'})`);
     }
   };
   registerPgliteReopen(engine, sameDatastore => {

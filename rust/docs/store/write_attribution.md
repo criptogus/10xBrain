@@ -5,19 +5,19 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 These are the reads of `get_write_attribution` (`src/core/ops/attribution.ts`), which ran eight `executeRaw` statements.
 PGLite and Postgres run the same SQL as before, now in `src/core/engine-sql/write-attribution.ts`. The store answers
 them from the write receipts its page, version, fact, take and timeline writes stamp
-(`crates/gbrain-store/src/write_receipt.rs`) and from its journal records (`crates/gbrain-store/src/write_attribution.rs`).
+(`crates/10xbrain-store/src/write_receipt.rs`) and from its journal records (`crates/10xbrain-store/src/write_attribution.rs`).
 The TypeScript members are in `src/core/rust-engine/store-members/write-attribution.ts`.
 
 ## Receipts the store stamps
 
-Every write in a context that names a principal (`gbrain.write_request`, `gbrain.write_principal_kind`,
-`gbrain.write_principal_id`) stamps what PGLite's attribution triggers stamp:
+Every write in a context that names a principal (`10xbrain.write_request`, `10xbrain.write_principal_kind`,
+`10xbrain.write_principal_id`) stamps what PGLite's attribution triggers stamp:
 
 | Row | Stamped | Mirrors |
 | --- | --- | --- |
-| page | the request and principal of the live revision, kept when a write leaves the revision unchanged | `gbrain_stamp_revision_attribution` |
-| version | the receipt of the snapshotted revision (`write_*`) and the actor that archived it (`archived_*`) | `gbrain_stamp_version_attribution` |
-| fact, take, timeline entry | the first writer (`write_*`) and the last content writer (`last_write_*`, `last_written_at`) | `gbrain_stamp_write_attribution` |
+| page | the request and principal of the live revision, kept when a write leaves the revision unchanged | `10xbrain_stamp_revision_attribution` |
+| version | the receipt of the snapshotted revision (`write_*`) and the actor that archived it (`archived_*`) | `10xbrain_stamp_version_attribution` |
+| fact, take, timeline entry | the first writer (`write_*`) and the last content writer (`last_write_*`, `last_written_at`) | `10xbrain_stamp_write_attribution` |
 
 A request id that is not a UUID refuses the write with `invalid_argument`, as the trigger's `::uuid` cast does.
 
@@ -58,6 +58,6 @@ version snapshot copies from a page with no tier.
 
 ## Known gaps
 
-- PGLite's attribution trigger exempts a withdrawal stamp (`gbrain.fact_withdrawal_stamp`) from the content check.
+- PGLite's attribution trigger exempts a withdrawal stamp (`10xbrain.fact_withdrawal_stamp`) from the content check.
   The store keeps no withdrawal ledger, so it does not model that exemption. It stamps `last_write_*` when the fact's
   content columns change (`WRITE_ATTRIBUTION_CONTENT_COLUMNS.facts`), and no parity case covers a withdrawal.

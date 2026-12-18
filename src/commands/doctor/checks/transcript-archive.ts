@@ -5,12 +5,12 @@
  * readers this machine has, the archive ledger and what the last run read; no reader runs, so no session is read and
  * no Gateway is called) and the maintenance record (transcripts.archive.last_maintenance), and warns when:
  *   - a harness's newest archived day is more than transcripts.archive.stale_days (default 2) behind the newest
- *     session day the last run read: fix gbrain transcripts archive run, or backfill --from <first missing day> when
+ *     session day the last run read: fix tenxbrain transcripts archive run, or backfill --from <first missing day> when
  *     that day is older than one run's window;
  *   - no run has read a reader successfully in stale_days (a maintenance pass that keeps stopping at its deadline
- *     before that reader): fix gbrain transcripts archive run;
+ *     before that reader): fix tenxbrain transcripts archive run;
  *   - no maintenance pass has run the archive in stale_days (or ever, on a brain older than that): fix
- *     gbrain autopilot --install (persistent, so ask the user first);
+ *     tenxbrain autopilot --install (persistent, so ask the user first);
  *   - days are held (listed with their codes), a reader failed, or the last pass recorded an error.
  * A harness with no readable sessions, or one no run has read yet, is informational.
  */
@@ -58,7 +58,7 @@ export async function checkTranscriptArchiveFreshness(
     for (const h of status.harnesses) {
       if (h.read_at && nowMs - Date.parse(h.read_at) > staleDays * DAY_MS) {
         problems.push(h.harness + ': no archive run has read ' + h.reader + ' successfully since ' + h.read_at);
-        fix ??= agentFix(['gbrain', 'transcripts', 'archive', 'run'], 'Archives the last ' + (runWindow + 1) + ' local days from every readable harness now.', name);
+        fix ??= agentFix(['tenxbrain', 'transcripts', 'archive', 'run'], 'Archives the last ' + (runWindow + 1) + ' local days from every readable harness now.', name);
       }
       if (h.info) continue;
       if (!h.newest_session_day) continue;
@@ -69,9 +69,9 @@ export async function checkTranscriptArchiveFreshness(
       const firstMissing = h.newest_archived_day ? addDays(h.newest_archived_day, 1) : addDays(h.newest_session_day, -30);
       if (!fix) {
         fix = firstMissing < addDays(today, -runWindow)
-          ? agentFix(['gbrain', 'transcripts', 'archive', 'backfill', '--from', firstMissing],
-            'Archives the missing days from ' + firstMissing + ', newest first, one capped run at a time (transcripts.archive.backfill_days_per_run); their embedding is held until the owner approves its cost (gbrain embed --held --dry-run).', name)
-          : agentFix(['gbrain', 'transcripts', 'archive', 'run'], 'Archives the last ' + (runWindow + 1) + ' local days from every readable harness now.', name);
+          ? agentFix(['tenxbrain', 'transcripts', 'archive', 'backfill', '--from', firstMissing],
+            'Archives the missing days from ' + firstMissing + ', newest first, one capped run at a time (transcripts.archive.backfill_days_per_run); their embedding is held until the owner approves its cost (tenxbrain embed --held --dry-run).', name)
+          : agentFix(['tenxbrain', 'transcripts', 'archive', 'run'], 'Archives the last ' + (runWindow + 1) + ' local days from every readable harness now.', name);
       }
     }
     if (status.rescope) problems.push(status.rescope.message.replace(/\.$/, ''));
@@ -88,8 +88,8 @@ export async function checkTranscriptArchiveFreshness(
     const passStale = staleSince !== null && nowMs - staleSince > staleDays * DAY_MS;
     if (passStale) {
       problems.push('no maintenance pass has run the archive in ' + staleDays + ' day(s)' + (record ? ' (last ' + record.at + ', ' + record.runner + ')' : ''));
-      fix ??= agentFix(['gbrain', 'autopilot', '--install'],
-        'Installs the background maintenance daemon, which runs the conversation archive with the rest of upkeep; a persistent install, so ask the user first. Without it the archive runs while an agent\'s gbrain serve is idle.',
+      fix ??= agentFix(['tenxbrain', 'autopilot', '--install'],
+        'Installs the background maintenance daemon, which runs the conversation archive with the rest of upkeep; a persistent install, so ask the user first. Without it the archive runs while an agent\'s tenxbrain serve is idle.',
         name, { consent: ['persistent_install'] });
     }
     const details = {
@@ -102,7 +102,7 @@ export async function checkTranscriptArchiveFreshness(
     const idle = [...new Set(status.harnesses.filter(h => h.info).map(h => h.harness))];
     const unread = [...new Set(status.harnesses.filter(h => !h.info && !h.read_at && !h.newest_session_day).map(h => h.harness))];
     const idleNote = [
-      ...(idle.length ? ['no readable sessions for ' + idle.join(', ') + ' (gbrain transcripts archive status names each reader)'] : []),
+      ...(idle.length ? ['no readable sessions for ' + idle.join(', ') + ' (tenxbrain transcripts archive status names each reader)'] : []),
       ...(unread.length ? ['not read by an archive run yet: ' + unread.join(', ')] : []),
     ].join('; ');
     const onWhy = enablement.serves_several ? ' (' + enablement.reason + ')' : '';

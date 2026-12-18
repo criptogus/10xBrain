@@ -49,7 +49,7 @@ beforeEach(async () => {
 });
 
 async function call(op: 'search' | 'query', query: string) {
-  return withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, op, { query }, { remote: true, transport: 'stdio', sourceId: 'default' }));
+  return withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, op, { query }, { remote: true, transport: 'stdio', sourceId: 'default' }));
 }
 
 function visible(res: { content: Array<{ type: string; text?: string }> }): string {
@@ -101,7 +101,7 @@ describe('retrieval_feedback_health: many answers, zero ratings (#6192)', () => 
     const check = await doctorCheck();
     expect(check.status).toBe('warn');
     expect(check.message).toContain('none was rated');
-    expect((check.fix as { argv: string[] }).argv).toEqual(['gbrain', 'feedback', 'status', '--json']);
+    expect((check.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'feedback', 'status', '--json']);
   });
 
   test('below the threshold it stays ok', async () => {

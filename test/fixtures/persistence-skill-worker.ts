@@ -12,11 +12,11 @@ import { admitWrite, claimNextWrite, getWriteRequestById, type WriteAdmission } 
 import { claimWorktree, getWorktreeBinding } from '../../src/core/persistence/ownership.ts';
 import { activateSharedSkillPersistence } from '../../src/core/persistence/skill-activation.ts';
 import { SHARED_SKILLS_PERSISTENCE_SCHEMA_STATEMENTS } from '../../src/core/shared-skills/persistence-schema.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 
 const [mode, configPath, name, boundary = ''] = process.argv.slice(2);
-const config: GBrainConfig & { root: string; sourceId: string } = JSON.parse(readFileSync(configPath, 'utf8'));
+const config: TenxBrainConfig & { root: string; sourceId: string } = JSON.parse(readFileSync(configPath, 'utf8'));
 if (config.engine === 'postgres') assertSafeE2eDatabaseUrl(config.database_url!);
 const engine = config.engine === 'postgres' ? new PostgresEngine() : new PGLiteEngine();
 await engine.connect(config);
@@ -78,9 +78,9 @@ try {
       }
     } else if (mode === 'preactivation-fixture') {
       await engine.transaction(async tx => {
-        await tx.executeRaw('ALTER TABLE persistence_brain DISABLE TRIGGER gbrain_protocol_activation');
+        await tx.executeRaw('ALTER TABLE persistence_brain DISABLE TRIGGER tenxbrain_protocol_activation');
         await tx.executeRaw('UPDATE persistence_brain SET writer_protocol_floor=1,skill_bundles_enabled=false WHERE singleton=1');
-        await tx.executeRaw('ALTER TABLE persistence_brain ENABLE TRIGGER gbrain_protocol_activation');
+        await tx.executeRaw('ALTER TABLE persistence_brain ENABLE TRIGGER tenxbrain_protocol_activation');
       });
       emit({ protocol_floor: 1 });
     } else if (mode === 'inspect') {

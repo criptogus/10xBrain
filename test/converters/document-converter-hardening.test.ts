@@ -84,7 +84,7 @@ async function waitFor(pred: () => boolean, timeoutMs = 3000): Promise<void> {
 describe('document converter & ingestion hardening regressions (GST-5463)', () => {
   // #1: --convert-documents honors .gitignore and --include-gitignored
   test('#1 mergeConvertibleDocuments excludes .gitignore files unless includeGitignored is true', () => {
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-doc-gitignore-'));
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-doc-gitignore-'));
     try {
       execFileSync('git', ['init', '-q'], { cwd: repo });
       fs.writeFileSync(path.join(repo, '.gitignore'), 'private/\n*.secret.csv\n');
@@ -113,7 +113,7 @@ describe('document converter & ingestion hardening regressions (GST-5463)', () =
 
   // #3: .pending/ key validation & filename binding
   test('#3 pending drop store rejects traversal keys and ignores filename-mismatched JSON keys', async () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-pending-key-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-pending-key-'));
     try {
       const pendingDir = path.join(tmp, '.pending');
       fs.mkdirSync(pendingDir, { recursive: true, mode: 0o700 });
@@ -144,7 +144,7 @@ describe('document converter & ingestion hardening regressions (GST-5463)', () =
 
   // #4: readAnchoredRegularFile returns fd identity and rejects escaped/symlinked ancestors
   test('#4 readAnchoredRegularFile rejects symlinked ancestors and exposes fd dev/ino identity', async () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-anchor-fd-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-anchor-fd-'));
     try {
       const inbox = path.join(tmp, 'inbox');
       const outside = path.join(tmp, 'outside');
@@ -263,7 +263,7 @@ describe('document converter & ingestion hardening regressions (GST-5463)', () =
 
   // #9: Pending recovery replays immutable snapshot even when original inbox file vanished
   test('#9 InboxFolderSource startup recovery replays immutable snapshot when original vanished', async () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-inbox-replay-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-inbox-replay-'));
     try {
       const inboxDir = path.join(tmp, 'inbox');
       fs.mkdirSync(inboxDir, { recursive: true });
@@ -394,7 +394,7 @@ describe('document converter & ingestion hardening regressions (GST-5463)', () =
 
   // #11: Post-ack archive race does not archive a replacement file written mid-dispatch
   test('#11 InboxFolderSource does not archive a replacement written while dispatch ack is pending', async () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-inbox-race-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-inbox-race-'));
     try {
       const inboxDir = path.join(tmp, 'inbox');
       fs.mkdirSync(inboxDir, { recursive: true });
@@ -484,8 +484,8 @@ describe('document converter & ingestion hardening regressions (GST-5463)', () =
     expect(Date.now() - t0).toBeLessThan(3000);
 
     // Real bun --compile binary test: prove compiled binary ($bunfs) spawns itself with
-    // GBRAIN_INTERNAL_IMAGE_DECODE=1, decodes tiny.heic, AND enforces timeoutMs via SIGKILL!
-    const compileTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-compiled-img-'));
+    // TENX_INTERNAL_IMAGE_DECODE=1, decodes tiny.heic, AND enforces timeoutMs via SIGKILL!
+    const compileTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-compiled-img-'));
     try {
       const entryTs = path.join(compileTmp, 'entry.ts');
       const outBin = path.join(compileTmp, 'img-bin');
@@ -496,7 +496,7 @@ describe('document converter & ingestion hardening regressions (GST-5463)', () =
           "import { readFileSync } from 'node:fs';",
           `import { runImageDecodeSubprocess } from ${JSON.stringify(path.join(repoRoot, 'src/core/converters/guards/image-decode-worker.ts'))};`,
           `import { decodeGuardedIsobmffImage } from ${JSON.stringify(path.join(repoRoot, 'src/core/converters/guards/image-guard.ts'))};`,
-          "if (process.env.GBRAIN_INTERNAL_IMAGE_DECODE === '1') {",
+          "if (process.env.TENX_INTERNAL_IMAGE_DECODE === '1') {",
           '  const keep = setInterval(() => {}, 60_000);',
           '  await runImageDecodeSubprocess();',
           '  clearInterval(keep);',
@@ -536,7 +536,7 @@ describe('database-backed hardening regressions (#2, #5, #6, #8, #13)', () => {
   let tmpRoot: string;
 
   beforeAll(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-doc-hardening-db-'));
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-doc-hardening-db-'));
     engine = new PGLiteEngine();
     await engine.connect({ database_path: path.join(tmpRoot, 'pglite') });
     await engine.initSchema();
@@ -690,7 +690,7 @@ describe('database-backed hardening regressions (#2, #5, #6, #8, #13)', () => {
     console.log = (...a: unknown[]) => { capturedOut += a.join(' ') + '\n'; };
     console.error = (...a: unknown[]) => { capturedOut += a.join(' ') + '\n'; };
     try {
-      await withEnv({ GBRAIN_HOME: fakeHome }, async () => {
+      await withEnv({ TENX_HOME: fakeHome }, async () => {
         await runCapture(null, ['--file', docxPath, '--json'], {
           getEngine: async () => engine,
         });
@@ -700,9 +700,9 @@ describe('database-backed hardening regressions (#2, #5, #6, #8, #13)', () => {
       // Also verify thin-client config NEVER invokes getEngine during capture conversion.
       let thinGetEngineCalled = false;
       const thinHome = path.join(tmpRoot, 'thin-home');
-      fs.mkdirSync(path.join(thinHome, '.gbrain'), { recursive: true });
+      fs.mkdirSync(path.join(thinHome, '.tenxbrain'), { recursive: true });
       fs.writeFileSync(
-        path.join(thinHome, '.gbrain', 'config.json'),
+        path.join(thinHome, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'pglite',
           remote_mcp: {
@@ -714,7 +714,7 @@ describe('database-backed hardening regressions (#2, #5, #6, #8, #13)', () => {
       );
       const smallCsv = path.join(tmpRoot, 'thin.csv');
       fs.writeFileSync(smallCsv, 'a,b\n1,2\n');
-      await withEnv({ GBRAIN_HOME: thinHome }, async () => {
+      await withEnv({ TENX_HOME: thinHome }, async () => {
         try {
           await runCapture(null, ['--file', smallCsv, '--json'], {
             getEngine: async () => {
@@ -1349,7 +1349,7 @@ describe('managed document admission noEmbed isolation (#2)', () => {
   let mDir: string;
 
   beforeAll(async () => {
-    mDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-managed-noembed-'));
+    mDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-managed-noembed-'));
     mEngine = new PGLiteEngine();
     await mEngine.connect({ database_path: path.join(mDir, 'pglite') });
     await mEngine.initSchema();
@@ -1361,7 +1361,7 @@ describe('managed document admission noEmbed isolation (#2)', () => {
   }, 30_000);
 
   test('#2 managed admitConvertedDocumentFile honors noEmbed without queueing embedding effect, and remote put_page refuses defer_embedding', async () => {
-    await withEnv({ GBRAIN_HOME: path.join(mDir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: path.join(mDir, 'home') }, async () => {
       await mEngine.setConfig('sync.write_through', 'false');
       await activatePersistence(mEngine, { confirmQuiesced: true });
 

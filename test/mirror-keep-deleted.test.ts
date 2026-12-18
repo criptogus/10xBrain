@@ -1,6 +1,6 @@
 /**
- * Keep it deleted on a read-only mirror: gbrain repair file-drift --held --side deleted --state tombstone_edited --prefer database
- * records the decision on the hold (meta.keep_deleted) instead of removing a file gbrain never writes. The hold stays,
+ * Keep it deleted on a read-only mirror: tenxbrain repair file-drift --held --side deleted --state tombstone_edited --prefer database
+ * records the decision on the hold (meta.keep_deleted) instead of removing a file tenxbrain never writes. The hold stays,
  * reads as carried (mirror_keep_deleted) and needs nobody; it is carried across a re-check of the same bytes, voided by a
  * new upstream edit or a restore, and rebound to the deletion marker when the tombstone is purged. A pass whose only work is
  * re-checking such a hold is not saved work. The mirror's checkout is never written.
@@ -149,12 +149,12 @@ describe.each(testBackends())('keep it deleted on a read-only mirror (%s)', back
     expect(status.carried ?? []).toEqual([]);
     expect(status.holds).toEqual([expect.objectContaining({ path: PATH, needs_human: true })]);
     const asked = gitHoldItem((await readGitSourceHolds(engine, { sourceIds: ['default'] }))[0]!.holds.find(held => held.path === PATH)!);
-    expect(asked.fix.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', 'default', '--held', '--side', 'deleted', '--state', 'tombstone_edited', '--only', PATH, '--prefer', 'database']);
+    expect(asked.fix.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', 'default', '--held', '--side', 'deleted', '--state', 'tombstone_edited', '--only', PATH, '--prefer', 'database']);
     expect(asked.fix.why).toContain('records it on the hold (mirror_keep_deleted; no file is removed');
     expect((await repair(engine, { prefer: 'database' })).details.pages).toEqual([expect.objectContaining({ action: 'keep_deleted' })]);
   }, { databaseUrl, setup }), 600_000);
 
-  test('7b: gbrain restore voids the decision', () => managedBrain(async ({ engine, ctx, root }) => {
+  test('7b: tenxbrain restore voids the decision', () => managedBrain(async ({ engine, ctx, root }) => {
     await tombstoneEdited(engine, ctx, root);
     await keepDeleted(engine, root);
     await submitPageMutation(ctx, { operation: 'restore_page', params: { slug: SLUG, request_id: randomUUID(), expected_revision: (await snapshot(engine))!.revision } });
@@ -236,7 +236,7 @@ describe.each(testBackends())('keep it deleted on a read-only mirror (%s)', back
       expect((await holdOf(engine))!.run_id).toBe(telemetry.pass_id);
       return passBanked(engine, 'default', inc, telemetry);
     };
-    // Control: the same re-check of an undecided hold settles an older gbrain's hold, which is saved work.
+    // Control: the same re-check of an undecided hold settles an older tenxbrain's hold, which is saved work.
     expect(await recheck()).toBe(true);
     await keepDeleted(engine, root);
     expect(await recheck()).toBe(false);
@@ -245,9 +245,9 @@ describe.each(testBackends())('keep it deleted on a read-only mirror (%s)', back
 
 describe('11: a repo-less brain', () => {
   test('the keep-the-deletion preview finds no held pages and does not refuse', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-keep-deleted-repoless-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-keep-deleted-repoless-'));
     try {
-      const env = { ...process.env, GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '' };
+      const env = { ...process.env, TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '' };
       const cli = (...args: string[]) => execFileSync('bun', ['run', join(import.meta.dir, '..', 'src', 'cli.ts'), ...args], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       cli('init', '--pglite', '--no-embedding');
       const out = JSON.parse(cli('repair', 'file-drift', '--source', 'default', '--held', '--side', 'deleted', '--state', 'tombstone_edited', '--prefer', 'database', '--json'));

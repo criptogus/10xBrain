@@ -174,7 +174,7 @@ as written, as a whole token: "Call with JOF" links, "jof" does not.
 - `mentions.multiword_aliases` (default on) limits captures to one token.
 - The grammar change bumps `ALIAS_DERIVATION_VERSION` and
   `MENTION_EXTRACTOR_VERSION`, so every brain re-derives once on its next
-  `gbrain extract --stale`.
+  `10xbrain extract --stale`.
 
 ## Out of scope
 
@@ -199,7 +199,7 @@ as written, as a whole token: "Call with JOF" links, "jof" does not.
 - 2026-10-08: short codes (2-3 characters) the page declares for itself with an
   alias label or an `also called` / `a.k.a.` / `known as` / `short for` cue, with
   a stoplist of common capitals and acronyms. Origin: the Program Primary Hard
-  root cause (gbrain-evals#109), where a company page said "Also called JOF in
+  root cause (10xbrain-evals#109), where a company page said "Also called JOF in
   my notes" and mails naming "JOF" never linked to the company. The Cat 40 Hard
   development world has no codes under 4 characters, so its derived aliases are
   unchanged (5,690 on its account pages, all correct; 5,770 declared over all

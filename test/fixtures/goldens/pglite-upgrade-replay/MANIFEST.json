@@ -1,5 +1,5 @@
 {
-  "gbrain_version": "0.60.11.0",
+  "tenxbrain_version": "0.60.11.0",
   "schema_version": 178,
   "latest_migration_version": 178,
   "pglite_version": "0.4.3",

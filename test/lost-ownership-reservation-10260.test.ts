@@ -1,6 +1,6 @@
 /**
- * #10260: a managed source whose ownership reservation beside the checkout (`.gbrain-owner-<hash>.json` in the parent
- * folder) was deleted by something outside gbrain, while the stamp inside the checkout (`.gbrain-owner.json`) survived,
+ * #10260: a managed source whose ownership reservation beside the checkout (`.tenxbrain-owner-<hash>.json` in the parent
+ * folder) was deleted by something outside tenxbrain, while the stamp inside the checkout (`.tenxbrain-owner.json`) survived,
  * was refused `recovery_required` by every write, repair and shared-skill activation with a generic message and no exit;
  * the documented relocated-root self-transfer refused it too.
  *
@@ -43,18 +43,18 @@ const note = (title: string) => `---\ntitle: ${title}\ntype: note\n---\nA synthe
 type Refusal = Record<string, any>;
 
 for (const kind of testBackends()) describe(`#10260 lost ownership reservation (${kind})`, () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-reservation-10260-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-reservation-10260-')));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }
   }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine));
     if (close) await close(); else await engine.disconnect();
     rmSync(directory, { recursive: true, force: true });
   });
-  const env = () => ({ GBRAIN_HOME: directory, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined });
+  const env = () => ({ TENX_HOME: directory, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined });
 
   /** A managed source claimed on this host under `parent`; `gitRepo: false` leaves the folder without Git, as on a repo-less brain. */
   async function managedSource(gitRepo = true, parent = directory) {
@@ -89,9 +89,9 @@ for (const kind of testBackends()) describe(`#10260 lost ownership reservation (
     // Writes and repairs: the worktree lock every coordinated writer takes.
     const refusal = await refused(acquireWorktree(s.binding, 0, undefined, engine));
     expect(refusal).toMatchObject({ code: 'recovery_required', detail: 'ownership_reservation_missing', docs: 'docs/guides/write-refusals.md#ownership_reservation_missing' });
-    expect(refusal!.fix).toMatchObject({ actor: 'host_admin', argv: ['gbrain', 'sources', 'writer', 'transfer', 'prepare', s.id, '--self-transfer',
-      '--admin-intent', 'writer_transfer_prepare', '--expected-state', '<admin_state>'], preview_argv: ['gbrain', 'sources', 'writer', 'transfer', 'prepare', s.id, '--self-transfer', '--dry-run'] });
-    expect(refusal!.fix.then.argv).toEqual(expect.arrayContaining(['gbrain', 'sources', 'writer', 'transfer', 'accept', s.id, '--path', s.root, '--self-transfer']));
+    expect(refusal!.fix).toMatchObject({ actor: 'host_admin', argv: ['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', s.id, '--self-transfer',
+      '--admin-intent', 'writer_transfer_prepare', '--expected-state', '<admin_state>'], preview_argv: ['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', s.id, '--self-transfer', '--dry-run'] });
+    expect(refusal!.fix.then.argv).toEqual(expect.arrayContaining(['tenxbrain', 'sources', 'writer', 'transfer', 'accept', s.id, '--path', s.root, '--self-transfer']));
     expect([...refusal!.fix.argv, ...refusal!.fix.then.argv]).not.toContain('--confirm-relocated-root');
     // A receipt that kept only the origin replays the same exit.
     expect(storedCheckoutRefusal('ownership_reservation_missing', s.id, 'notes/a')).toMatchObject({ code: 'recovery_required', detail: 'ownership_reservation_missing',

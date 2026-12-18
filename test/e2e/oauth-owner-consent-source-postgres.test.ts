@@ -8,7 +8,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { TEST_PKCE_CHALLENGE } from '../helpers/oauth.ts';
 import { hasDatabase, setupDB, teardownDB } from './helpers.ts';
@@ -18,13 +18,13 @@ const REDIRECT = 'https://dcr-client.example.com/callback';
 
 describePg('first-consent source choice on Postgres (#6202)', () => {
   let engine: BrainEngine;
-  let provider: GBrainOAuthProvider;
+  let provider: TenxBrainOAuthProvider;
 
   beforeAll(async () => {
     engine = await setupDB();
     await engine.executeRaw(`DELETE FROM oauth_clients WHERE client_name = 'pg-consent-example'`);
     await engine.executeRaw(`INSERT INTO sources (id, name) VALUES ('wiki-6202', 'wiki-6202'), ('gone-6202', 'gone-6202') ON CONFLICT (id) DO UPDATE SET archived = false`);
-    provider = new GBrainOAuthProvider({
+    provider = new TenxBrainOAuthProvider({
       sql: sqlQueryForEngine(engine),
       transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
     });

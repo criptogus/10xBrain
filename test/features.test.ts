@@ -124,7 +124,7 @@ describe('CLI routing', () => {
   });
 });
 
-// Behavioral coverage for `gbrain features --json`: every supported feature
+// Behavioral coverage for `tenxbrain features --json`: every supported feature
 // check fires in a fixture brain that has the gap and stays silent in one that
 // does not. `dead-links` is not exercised: links.to_page_id cascades on page
 // delete, so neither engine can report a dangling link (tracked in TODOS.md).
@@ -132,7 +132,7 @@ describe('runFeatures behavior', () => {
   let engine: PGLiteEngine;
   let root: string;
   let home: string;
-  let gbrainHome: string;
+  let tenxbrainHome: string;
   const dims = 1536;
   const secretEnv = Object.fromEntries(
     [...new Set(RECIPE_META.flatMap(r => r.secrets))].map(name => [name, undefined]),
@@ -153,11 +153,11 @@ describe('runFeatures behavior', () => {
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    root = mkdtempSync(join(tmpdir(), 'gbrain-features-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-features-'));
     home = join(root, 'home');
-    gbrainHome = join(root, 'gbrain-home');
+    tenxbrainHome = join(root, 'tenxbrain-home');
     mkdirSync(home, { recursive: true });
-    mkdirSync(gbrainHome, { recursive: true });
+    mkdirSync(tenxbrainHome, { recursive: true });
   });
 
   afterEach(() => {
@@ -192,18 +192,18 @@ describe('runFeatures behavior', () => {
   }
 
   function writeHeartbeat(recipeId: string) {
-    const dir = join(gbrainHome, '.gbrain', 'integrations', recipeId);
+    const dir = join(tenxbrainHome, '.tenxbrain', 'integrations', recipeId);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'heartbeat.jsonl'), JSON.stringify({ ts: new Date().toISOString(), event: 'setup_complete' }) + '\n');
   }
 
-  const offersFile = () => join(gbrainHome, '.gbrain', 'feature-offers.json');
+  const offersFile = () => join(tenxbrainHome, '.tenxbrain', 'feature-offers.json');
 
   async function features(env: Record<string, string | undefined> = {}) {
     const lines: string[] = [];
     const spy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => { lines.push(args.map(String).join(' ')); });
     try {
-      await withEnv({ ...secretEnv, HOME: home, GBRAIN_HOME: gbrainHome, ...env }, () => runFeatures(engine, ['--json']));
+      await withEnv({ ...secretEnv, HOME: home, TENX_HOME: tenxbrainHome, ...env }, () => runFeatures(engine, ['--json']));
     } finally {
       spy.mockRestore();
     }
@@ -229,7 +229,7 @@ describe('runFeatures behavior', () => {
 
     const saved = JSON.parse(readFileSync(offersFile(), 'utf-8'));
     expect(saved.lastVersion).toBe(VERSION);
-    expect(existsSync(join(home, '.gbrain', 'feature-offers.json'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'feature-offers.json'))).toBe(false);
   });
 
   it('a healthy, fully configured brain recommends nothing and writes no offers file', async () => {
@@ -266,7 +266,7 @@ describe('runFeatures behavior', () => {
 
   it('a heartbeat without setup_complete does not count as configured', async () => {
     await seedHealthyBrain();
-    const dir = join(gbrainHome, '.gbrain', 'integrations', 'x-to-brain');
+    const dir = join(tenxbrainHome, '.tenxbrain', 'integrations', 'x-to-brain');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'heartbeat.jsonl'), JSON.stringify({ ts: new Date().toISOString(), event: 'health_check' }) + '\n');
 
@@ -278,7 +278,7 @@ describe('runFeatures behavior', () => {
   it('a declined priority-2 offer is suppressed for the current version; priority-1 offers are always pitched', async () => {
     await seedPages(6);
     await seedChunks('notes/feature-0', [false]);
-    mkdirSync(join(gbrainHome, '.gbrain'), { recursive: true });
+    mkdirSync(join(tenxbrainHome, '.tenxbrain'), { recursive: true });
     const declinedAt = { at: '2026-01-01', version: VERSION };
     writeFileSync(offersFile(), JSON.stringify({
       lastVersion: VERSION, lastScan: '', accepted: {},
@@ -297,7 +297,7 @@ describe('runFeatures behavior', () => {
     expect(await featuresTeaserForDoctor(engine)).toBeNull();
 
     await seedChunks('notes/feature-0', [true, false]);
-    expect(await featuresTeaserForDoctor(engine)).toBe("Tip: 1 missing embeddings. Run 'gbrain features' to fix.");
+    expect(await featuresTeaserForDoctor(engine)).toBe("Tip: 1 missing embeddings. Run 'tenxbrain features' to fix.");
   });
 
   it('brains under three pages skip the priority-2 checks', async () => {

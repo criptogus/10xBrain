@@ -74,26 +74,26 @@ export interface GoogleSourceConfig {
   dir: string;
   /**
    * How the sweep obtains a Google access token (default 'vault'):
-   *  - 'vault'   — gbrain's credential vault (BYO OAuth / hosted relay).
+   *  - 'vault'   — tenxbrain's credential vault (BYO OAuth / hosted relay).
    *  - 'command' — run `tokenCommand`, expect a token on stdout (gog,
    *                gcloud, a credential gateway's mint command).
    *  - 'env'     — read a live token from the env var named `tokenEnv`
-   *                (refreshed by something outside gbrain).
-   *  - 'gbrainio' — read mail through a gbrain.io terminal by running
-   *                `gbrainioCommand` (gbrainio-gmail.ts); Gmail only, by date
-   *                window, with no Google token held by gbrain.
+   *                (refreshed by something outside tenxbrain).
+   *  - 'tenxbrainio' — read mail through a tenxbrain.io terminal by running
+   *                `tenxbrainioCommand` (tenxbrainio-gmail.ts); Gmail only, by date
+   *                window, with no Google token held by tenxbrain.
    */
-  access: 'vault' | 'command' | 'env' | 'gbrainio';
+  access: 'vault' | 'command' | 'env' | 'tenxbrainio';
   tokenCommand?: string;
   tokenEnv?: string;
-  /** The gbrainio command line for `access: 'gbrainio'` (`g_gbrainio_command`, default `gbrainio`). */
-  gbrainioCommand?: string;
+  /** The tenxbrainio command line for `access: 'tenxbrainio'` (`g_tenxbrainio_command`, default `tenxbrainio`). */
+  tenxbrainioCommand?: string;
   /**
    * One address or @domain per line (`g_private_senders_file`): threads with
    * one of them become owner-only pages no model reads (ingest-tiers.ts).
    */
   privateSendersFile?: string;
-  /** Sort threads into full / record / none tiers (`g_ingest_tiers`; on by default for gbrainio sources). */
+  /** Sort threads into full / record / none tiers (`g_ingest_tiers`; on by default for tenxbrainio sources). */
   ingestTiers?: boolean;
 }
 
@@ -132,7 +132,7 @@ export interface GoogleSourceState {
   /** Bookmark for the history-expired fallback: newest internalDate imported. */
   gmail_newest_ms: number | null;
   /**
-   * Window mode (a reader with no change feed, such as gbrain.io): each thread
+   * Window mode (a reader with no change feed, such as tenxbrain.io): each thread
    * landed in the last three days and the newest message id it had, so a
    * re-listed window skips threads that did not change.
    */
@@ -166,7 +166,7 @@ export interface GoogleSourceState {
   /**
    * #5012: the record of reply-owed loops the detector withheld, per sender
    * (src/core/google/loop-catchup.ts, capped). A sender leaves it when a later
-   * thread of theirs opens a loop. `gbrain waiting` counts the open loops
+   * thread of theirs opens a loop. `tenxbrain waiting` counts the open loops
    * from these senders that the rule would not have opened.
    */
   loop_withheld_senders?: Record<string, LoopWithheldSender>;
@@ -175,13 +175,13 @@ export interface GoogleSourceState {
   /**
    * #5012 item 9: set when `events.list` on the configured calendar returned
    * 403 or 404 (the account cannot read it), cleared by the next successful
-   * list. `gbrain doctor` and `gbrain google status --no-probe` read it.
+   * list. `tenxbrain doctor` and `tenxbrain google status --no-probe` read it.
    */
   calendar_unreadable?: CalendarUnreadable | null;
   /**
    * #7073: services the last sweep could not reach (API disabled, scope not
    * granted). A service leaves it when its sweep reaches the API again.
-   * `gbrain doctor` (google_api_access) reads it with no network call.
+   * `tenxbrain doctor` (google_api_access) reads it with no network call.
    */
   api_access?: { problems: GoogleApiProblem[]; at: string } | null;
   calendar_sync_token: string | null;
@@ -238,7 +238,7 @@ export interface GoogleSourceState {
 
 /**
  * Derive the suggested/created source id for a connected account. Shared by
- * `gbrain google setup` (which creates it) and connect's next-step hint
+ * `tenxbrain google setup` (which creates it) and connect's next-step hint
  * (which prints it) so the two can never diverge — SOURCE_ID_RE rejects
  * dots, so a dotted Gmail local part must be sanitized identically in both.
  */

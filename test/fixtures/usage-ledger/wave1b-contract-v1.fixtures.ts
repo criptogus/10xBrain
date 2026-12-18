@@ -443,7 +443,7 @@ export const WAVE1B_FIXTURES = {
       contract_version: 'v1',
       pricing_version: '2026-12-11.v1',
       schema_version: 1,
-      db_path: '$GBRAIN_HOME/.gbrain/usage.sqlite',
+      db_path: '$TENX_HOME/.tenxbrain/usage.sqlite',
       harnesses: {
         openclaw: {
           usage_events: 4,
@@ -468,7 +468,7 @@ export const WAVE1B_FIXTURES = {
       contract_version: 'v1',
       degraded: true,
       code: 'usage_ledger_unavailable',
-      error: 'GBrain usage ledger CLI is unavailable',
+      error: 'TenxBrain usage ledger CLI is unavailable',
       retryable: true,
     },
   },

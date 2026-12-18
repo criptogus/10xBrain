@@ -88,12 +88,12 @@ import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { installTripwire, type Tripwire } from './helpers/ai-tripwire.ts';
 import { diffCatalogSnapshots, snapshotCatalog } from './helpers/schema-diff.ts';
-import { makeDoctorHome, runGbrain } from './helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain } from './helpers/doctor-json-golden.ts';
 import { LEGACY_EMBEDDING_CONFIG } from './helpers/legacy-embedding-config.ts';
 import { assertSafeE2eDatabaseUrl } from './helpers/db-guard.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const SKIP_SUBPROCESS = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP_SUBPROCESS = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 
 /** Build a throwing-store wrapper that records and throws on any disallowed mutation. */
 function makeThrowingStore(engine: BrainEngine, reason = 'test:throwing-store') {
@@ -317,7 +317,7 @@ describe('shared read-only engine member & SQL classification', () => {
       'EXECUTE stmt',
       'LOCK TABLE pages IN EXCLUSIVE MODE',
       'ANALYZE pages',
-      "NOTIFY gbrain_ch, 'x'",
+      "NOTIFY tenxbrain_ch, 'x'",
       'SET default_transaction_read_only = off',
       'SET TRANSACTION READ WRITE',
       'SET TRANSACTION READ ONLY, READ WRITE',
@@ -340,7 +340,7 @@ describe('shared read-only engine member & SQL classification', () => {
       "SELECT nextval('pages_id_seq')",
       "SELECT setval('pages_id_seq', 1)",
       "SELECT set_config('default_transaction_read_only', 'off', false)",
-      "SELECT set_config('gbrain.topology_change', 'on', true)",
+      "SELECT set_config('tenxbrain.topology_change', 'on', true)",
       "SELECT set_config('statement_timeout', '5s', false)",
       "SELECT set_config('statement_timeout', '5s', $1)",
       'SELECT lo_create(0)',
@@ -361,7 +361,7 @@ describe('shared read-only engine member & SQL classification', () => {
       'SELECT set_config(name, value, true) FROM unnest($1::text[], $2::text[]) AS settings(name, value)',
       'executeRaw',
       'unit',
-      [['gbrain.topology_change'], ['on']],
+      [['tenxbrain.topology_change'], ['on']],
     )).toThrow(ReadOnlyEngineViolationError);
     expect(() => assertReadOnlySql(
       'SELECT set_config(name, value, true) FROM arbitrary_table',
@@ -777,7 +777,7 @@ for (const kind of testBackends()) {
       expect(allowsPreviewApprovalWrite(escalated)).toBe(false);
       const escHash = 'c'.repeat(64);
       await saveApprovedSet(escalated, { command: 'stale-atoms', hash: escHash }, [{ slug: 'z' }]);
-      await expect(loadApprovedSet(engine, { command: 'stale-atoms', hash: escHash, previewCommand: 'gbrain repair stale-atoms' })).rejects.toThrow(/preview changed/i);
+      await expect(loadApprovedSet(engine, { command: 'stale-atoms', hash: escHash, previewCommand: 'tenxbrain repair stale-atoms' })).rejects.toThrow(/preview changed/i);
 
       // beginSnapshotRead on a read-only engine must force readOnly: true even when passed { readOnly: false }
       const snapRo = await guarded.transaction(async tx => {
@@ -829,7 +829,7 @@ for (const kind of testBackends()) {
       await engine.putPage(malformedSlug, {
         type: 'note',
         title: 'Broken Fence Probe',
-        compiled_truth: ['## Facts', '', '<!--- gbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |', '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', '| 1 | Synthetic fact | fact | 1.0 | private | medium | 2026-01-01 |  | call |  |', '', ''].join('\n'),
+        compiled_truth: ['## Facts', '', '<!--- tenxbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |', '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', '| 1 | Synthetic fact | fact | 1.0 | private | medium | 2026-01-01 |  | call |  |', '', ''].join('\n'),
         timeline: '',
       });
       const ckptBefore = await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM op_checkpoints');
@@ -883,14 +883,14 @@ for (const kind of testBackends()) {
       const strictHash = 'a'.repeat(64);
       await saveApprovedSet(guarded, { command: 'stale-atoms', hash: strictHash }, [{ slug: 'x' }]);
       expect(wasPreviewApprovalSuppressed(guarded)).toBe(true);
-      await expect(loadApprovedSet(engine, { command: 'stale-atoms', hash: strictHash, previewCommand: 'gbrain repair stale-atoms' })).rejects.toThrow(/preview changed/i);
+      await expect(loadApprovedSet(engine, { command: 'stale-atoms', hash: strictHash, previewCommand: 'tenxbrain repair stale-atoms' })).rejects.toThrow(/preview changed/i);
       const repairPreviewRo = createReadOnlyEngine(engine, kind + ':repair-preview', { allowPreviewApprovalWrite: true });
       expect(isReadOnlyEngine(repairPreviewRo)).toBe(true);
       expect(allowsPreviewApprovalWrite(repairPreviewRo)).toBe(true);
       expect(() => repairPreviewRo.putPage('notes/blocked-in-repair-preview', { type: 'note', title: 'X', compiled_truth: 'x', timeline: '' })).toThrow(ReadOnlyEngineViolationError);
       const previewHashOk = 'b'.repeat(64);
       await saveApprovedSet(repairPreviewRo, { command: 'stale-atoms', hash: previewHashOk }, [{ slug: 'y' }]);
-      const loaded = await loadApprovedSet(engine, { command: 'stale-atoms', hash: previewHashOk, previewCommand: 'gbrain repair stale-atoms' });
+      const loaded = await loadApprovedSet(engine, { command: 'stale-atoms', hash: previewHashOk, previewCommand: 'tenxbrain repair stale-atoms' });
       expect(loaded.items).toEqual([{ slug: 'y' }]);
       await engine.executeRaw("DELETE FROM op_checkpoints WHERE op = 'repair-approval' AND fingerprint = $1", ['stale-atoms:' + previewHashOk]);
       await engine.executeRaw('DELETE FROM pages WHERE slug = $1', [malformedSlug]);
@@ -987,7 +987,7 @@ for (const kind of testBackends()) {
       // deadlineBoundEngine on a recovered read-only degraded engine never stack-overflows
       const roLive = createReadOnlyEngine({ kind: 'postgres', executeRaw: async () => [], disconnect: async () => {} } as unknown as BrainEngine, 'test:degraded-ro');
       const degradedRo = createDegradedEngine({ initialError: new Error('down'), reconnect: async () => roLive, minIntervalMs: 0 });
-      await expect(degradedRo.executeRaw('SELECT 1')).rejects.toMatchObject({ code: 'GBRAIN_RECOVERED_RETRY' });
+      await expect(degradedRo.executeRaw('SELECT 1')).rejects.toMatchObject({ code: 'TENX_RECOVERED_RETRY' });
       expect(isReadOnlyEngine(degradedRo)).toBe(true);
       const boundedDegraded = deadlineBoundEngine(degradedRo);
       expect(isReadOnlyEngine(boundedDegraded)).toBe(true);
@@ -1010,7 +1010,7 @@ for (const kind of testBackends()) {
       await captureEvalCandidate(guarded, { query: 'seed', mode: 'keyword', results: [] } as never);
 
       // File shared capacity cache never writes or invalidates on disk for a read-only engine
-      const capTmp = mkdtempSync(join(tmpdir(), 'gbrain-cap-ro-'));
+      const capTmp = mkdtempSync(join(tmpdir(), 'tenxbrain-cap-ro-'));
       try {
         const capPath = join(capTmp, 'capacity-snapshot.json');
         const capCache = createFileSharedCapacityCache({ path: capPath, ttlMs: 60_000 });
@@ -1092,7 +1092,7 @@ for (const kind of testBackends()) {
 
       // BrainRegistry.getBrain({ readOnly: true }) returns a fail-closed read-only engine without registering a chat-usage sink
       if (kind === 'pglite') {
-        const mountTmp = mkdtempSync(join(tmpdir(), 'gbrain-ro-mount-'));
+        const mountTmp = mkdtempSync(join(tmpdir(), 'tenxbrain-ro-mount-'));
         const reg = new BrainRegistry([{ id: 'ro-mount', path: mountTmp, engine: 'pglite', database_path: join(mountTmp, 'db'), enabled: true }]);
         try {
           const handle = await reg.getBrain('ro-mount', { readOnly: true });
@@ -1278,25 +1278,25 @@ describe.skipIf(SKIP_SUBPROCESS)('CLI behind-schema preview / dry-run no-migrati
 
   beforeAll(async () => {
     home = makeDoctorHome('shared-nowrite-cli');
-    dataDir = join(home.home, '.gbrain', 'brain.pglite');
+    dataDir = join(home.home, '.tenxbrain', 'brain.pglite');
     notesDir = join(home.home, 'notes');
     mkdirSync(dirname(dataDir), { recursive: true });
     mkdirSync(notesDir, { recursive: true });
     writeFileSync(join(notesDir, 'seed.md'), '---\ntitle: Seed Note\n---\n\n# Seed Note\n\nSynthetic note body.\n');
     writeFileSync(
-      join(home.home, '.gbrain', 'config.json'),
+      join(home.home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', database_path: dataDir, embedding_disabled: true, ...LEGACY_EMBEDDING_CONFIG }),
       { mode: 0o600 },
     );
     env = {
-      GBRAIN_NON_INTERACTIVE: '1',
-      GBRAIN_BRAIN_ID: 'host',
+      TENX_NON_INTERACTIVE: '1',
+      TENX_BRAIN_ID: 'host',
       DATABASE_URL: undefined,
-      GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_DIRECT_DATABASE_URL: undefined,
+      TENX_DATABASE_URL: undefined,
+      TENX_DIRECT_DATABASE_URL: undefined,
     };
 
-    await withEnv({ HOME: home.home, GBRAIN_HOME: home.home, ...env }, async () => {
+    await withEnv({ HOME: home.home, TENX_HOME: home.home, ...env }, async () => {
       const e = new PGLiteEngine();
       try {
         await e.connect({ database_path: dataDir });
@@ -1324,7 +1324,7 @@ describe.skipIf(SKIP_SUBPROCESS)('CLI behind-schema preview / dry-run no-migrati
     execFileSync('git', ['init', '-q'], { cwd: notesDir, env: gitEnv });
     execFileSync('git', ['add', 'seed.md'], { cwd: notesDir, env: gitEnv });
     execFileSync('git', ['commit', '-q', '-m', 'seed'], { cwd: notesDir, env: gitEnv });
-    const markerPath = join(notesDir, '.gbrain-managed-root');
+    const markerPath = join(notesDir, '.tenxbrain-managed-root');
     writeFileSync(markerPath, 'retired-marker-probe\n');
     const gitHeadBefore = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: notesDir, encoding: 'utf8' }).trim();
     const gitStatusBefore = execFileSync('git', ['status', '--porcelain'], { cwd: notesDir, encoding: 'utf8' });
@@ -1334,7 +1334,7 @@ describe.skipIf(SKIP_SUBPROCESS)('CLI behind-schema preview / dry-run no-migrati
     const before = await readRawState();
     expect(before.version).toBe(PENDING);
 
-    const persistenceDir = join(home.home, '.gbrain', 'persistence');
+    const persistenceDir = join(home.home, '.tenxbrain', 'persistence');
     const invocations: Array<{ label: string; args: string[]; allowedExits: number[] }> = [
       { label: 'dream --dry-run', args: ['dream', '--dry-run', '--json'], allowedExits: [0] },
       { label: 'sync --dry-run', args: ['sync', '--dry-run', '--json'], allowedExits: [0, 1] },
@@ -1349,7 +1349,7 @@ describe.skipIf(SKIP_SUBPROCESS)('CLI behind-schema preview / dry-run no-migrati
     ];
 
     for (const item of invocations) {
-      const run = await runGbrain(home, item.args, env);
+      const run = await runtenxbrain(home, item.args, env);
       expect({ label: item.label, ok: item.allowedExits.includes(run.exitCode), exitCode: run.exitCode, stderr: run.stderr.slice(0, 300) }).toEqual({
         label: item.label,
         ok: true,
@@ -1420,9 +1420,9 @@ describe.skipIf(SKIP_SUBPROCESS)('CLI behind-schema preview / dry-run no-migrati
 
     // 4-9. Isolated PGLite home so this test never mutates the behind-schema test's DB (order-independent).
     const isoHome = makeDoctorHome('shared-nowrite-cli-enforced');
-    const isoDataDir = join(isoHome.home, '.gbrain', 'pglite');
+    const isoDataDir = join(isoHome.home, '.tenxbrain', 'pglite');
     mkdirSync(dirname(isoDataDir), { recursive: true });
-    writeFileSync(join(isoHome.home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: isoDataDir, embedding_disabled: true, ...LEGACY_EMBEDDING_CONFIG }), { mode: 0o600 });
+    writeFileSync(join(isoHome.home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: isoDataDir, embedding_disabled: true, ...LEGACY_EMBEDDING_CONFIG }), { mode: 0o600 });
     const { createEngine } = await import('../src/core/engine-factory.ts');
     const { addMember } = await import('../src/core/access/members.ts');
     const { setOwner } = await import('../src/core/access/owner.ts');
@@ -1435,7 +1435,7 @@ describe.skipIf(SKIP_SUBPROCESS)('CLI behind-schema preview / dry-run no-migrati
     const { drainConcurrency } = await import('../src/core/page-state/rebuild-estimate.ts');
     const { readProjectionSnapshot } = await import('../src/core/page-state/projections.ts');
     const { settleEmbeddingEffect } = await import('../src/core/persistence/embedding-settlement.ts');
-    const withDb = <T>(fn: (e: BrainEngine) => Promise<T>) => withEnv({ HOME: isoHome.home, GBRAIN_HOME: isoHome.home, ...env }, async () => {
+    const withDb = <T>(fn: (e: BrainEngine) => Promise<T>) => withEnv({ HOME: isoHome.home, TENX_HOME: isoHome.home, ...env }, async () => {
       const e = await createEngine({ engine: 'pglite', database_path: isoDataDir });
       try { await e.connect({ database_path: isoDataDir }); return await fn(e); } finally { await e.disconnect(); }
     });
@@ -1448,13 +1448,13 @@ describe.skipIf(SKIP_SUBPROCESS)('CLI behind-schema preview / dry-run no-migrati
         await setOwner(e, 'owner-example');
         return Number((await e.executeRaw<{ n: string }>('SELECT COUNT(*)::text AS n FROM access_read_log'))[0]?.n ?? 0);
       });
-      const enforcedRun = await runGbrain(isoHome, ['get', 'notes/seed', '--dry-run', '--json'], { ...env, GBRAIN_ENFORCED_MEMBER: 'alice-example' });
+      const enforcedRun = await runtenxbrain(isoHome, ['get', 'notes/seed', '--dry-run', '--json'], { ...env, TENX_ENFORCED_MEMBER: 'alice-example' });
       expect({ exitCode: enforcedRun.exitCode, stderr: enforcedRun.stderr.slice(0, 300) }).toEqual({ exitCode: 0, stderr: enforcedRun.stderr.slice(0, 300) });
       const auditAfter = await withDb(async e => Number((await e.executeRaw<{ n: string }>('SELECT COUNT(*)::text AS n FROM access_read_log'))[0]?.n ?? 0));
       expect(auditAfter).toBeGreaterThan(auditBefore);
 
       // Literal '--preview' value in a mutating shared op is not misclassified as read-only.
-      const literalRun = await runGbrain(isoHome, ['put', 'notes/literal-preview-flag', '--content', '--preview', '--json'], env);
+      const literalRun = await runtenxbrain(isoHome, ['put', 'notes/literal-preview-flag', '--content', '--preview', '--json'], env);
       expect({ exitCode: literalRun.exitCode, stderr: literalRun.stderr.slice(0, 300) }).toEqual({ exitCode: 0, stderr: literalRun.stderr.slice(0, 300) });
       expect((await withDb(e => e.getPage('notes/literal-preview-flag')))?.compiled_truth).toContain('--preview');
 

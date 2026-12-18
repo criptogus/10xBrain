@@ -1,7 +1,7 @@
 /**
  * #9683: page frontmatter `contextual_retrieval: per_chunk_synopsis` on the host source (or a source that trusts
  * frontmatter overrides) puts the page on the synopsis tier, but the sweep counted the tier as configured only from
- * the global tier or a source row, so `gbrain reindex --synopsis` said "Nothing to do" and never swept those pages.
+ * the global tier or a source row, so `tenxbrain reindex --synopsis` said "Nothing to do" and never swept those pages.
  * Reported by @Masashi-Ono0611. Repo-less brain on PGLite, and on Postgres through the e2e wrapper; the plan spends
  * and queues nothing.
  */

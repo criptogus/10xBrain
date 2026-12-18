@@ -1,10 +1,10 @@
 /**
  * comm-feat-1211 Pick D1 (#11372, @Rowan-Zardoz):
- *  - Solo gbrain init, solo gbrain setup, and single-principal gbrain bootstrap
+ *  - Solo tenxbrain init, solo tenxbrain setup, and single-principal tenxbrain bootstrap
  *    explicitly declare brain.audience=personal (set-if-unset; never clobber shared
  *    or multi-user setup), so keyless default-on archiving survives >=3 MCP tokens.
  *  - Undeclared brains still fail closed under GST-3180 when >=3 unbound clients exist.
- *  - gbrain doctor emits a hygiene warning ('brain_audience') whenever brain.audience
+ *  - tenxbrain doctor emits a hygiene warning ('brain_audience') whenever brain.audience
  *    is undeclared, even when ambient writeback is off.
  *  - archiveStatus.archived_days counts distinct local days (not ledger entries),
  *    and exposes archived_entries alongside it.
@@ -23,7 +23,7 @@ import { applyDeclaredAudienceFromInterview } from '../src/commands/bootstrap.ts
 import { initState, setAnswer } from '../src/core/bootstrap/interview.ts';
 import { HYGIENE_CHECK_NAMES } from '../src/core/doctor-priority.ts';
 import { ensureSoloSetupAudience, isMultiUserSetup } from '../src/commands/setup-serves.ts';
-import { makeDoctorHome, runGbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const tempDirs: string[] = [];
@@ -40,7 +40,7 @@ function tmpDir(prefix: string): string {
   return dir;
 }
 
-describe('D1 (#11372): solo gbrain init declares brain.audience=personal', () => {
+describe('D1 (#11372): solo tenxbrain init declares brain.audience=personal', () => {
   let soloHome: DoctorHome;
   let soloCfg: { database_path: string; brain?: { audience?: string } };
   let soloEngine: PGLiteEngine;
@@ -48,9 +48,9 @@ describe('D1 (#11372): solo gbrain init declares brain.audience=personal', () =>
   beforeAll(async () => {
     soloHome = makeDoctorHome('d1-solo-init-');
     homes.push(soloHome);
-    const init = await runGbrain(soloHome, ['init', '--pglite', '--no-embedding']);
+    const init = await runtenxbrain(soloHome, ['init', '--pglite', '--no-embedding']);
     expect(init.exitCode).toBe(0);
-    soloCfg = JSON.parse(readFileSync(join(soloHome.home, '.gbrain', 'config.json'), 'utf8')) as { database_path: string; brain?: { audience?: string } };
+    soloCfg = JSON.parse(readFileSync(join(soloHome.home, '.tenxbrain', 'config.json'), 'utf8')) as { database_path: string; brain?: { audience?: string } };
     soloEngine = new PGLiteEngine();
     await soloEngine.connect({ engine: 'pglite', database_path: soloCfg.database_path });
   }, 120_000);
@@ -59,7 +59,7 @@ describe('D1 (#11372): solo gbrain init declares brain.audience=personal', () =>
     await soloEngine?.disconnect();
   }, 60_000);
 
-  test('solo gbrain init writes brain.audience=personal to DB and config.json so >=3 unbound MCP tokens keep archive ON', async () => {
+  test('solo tenxbrain init writes brain.audience=personal to DB and config.json so >=3 unbound MCP tokens keep archive ON', async () => {
     expect(soloCfg.brain?.audience).toBe('personal');
     expect(await soloEngine.getConfig(BRAIN_AUDIENCE_KEY)).toBe('personal');
 
@@ -101,33 +101,33 @@ describe('D1 (#11372): solo gbrain init declares brain.audience=personal', () =>
     expect(await soloEngine.getConfig(BRAIN_AUDIENCE_ORIGIN_KEY)).toBeNull();
   }, 120_000);
 
-  test('gbrain init --force preserves an existing brain.audience=shared declaration', async () => {
+  test('tenxbrain init --force preserves an existing brain.audience=shared declaration', async () => {
     const h = makeDoctorHome('d1-init-preserve-shared-');
     homes.push(h);
-    expect((await runGbrain(h, ['init', '--pglite', '--no-embedding'])).exitCode).toBe(0);
-    expect((await runGbrain(h, ['config', 'set', 'brain.audience', 'shared'])).exitCode).toBe(0);
-    expect((await runGbrain(h, ['init', '--pglite', '--no-embedding', '--force'])).exitCode).toBe(0);
+    expect((await runtenxbrain(h, ['init', '--pglite', '--no-embedding'])).exitCode).toBe(0);
+    expect((await runtenxbrain(h, ['config', 'set', 'brain.audience', 'shared'])).exitCode).toBe(0);
+    expect((await runtenxbrain(h, ['init', '--pglite', '--no-embedding', '--force'])).exitCode).toBe(0);
 
-    const cfg = JSON.parse(readFileSync(join(h.home, '.gbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string } };
+    const cfg = JSON.parse(readFileSync(join(h.home, '.tenxbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string } };
     expect(cfg.brain?.audience).toBe('shared');
-    const getAud = await runGbrain(h, ['config', 'get', 'brain.audience']);
+    const getAud = await runtenxbrain(h, ['config', 'get', 'brain.audience']);
     expect(getAud.exitCode).toBe(0);
     expect(getAud.stdout.trim()).toBe('shared');
   }, 120_000);
 
-  test('single-principal gbrain bootstrap declares brain.audience=personal only on explicit answer and never overwrites unreadable config.json', async () => {
+  test('single-principal tenxbrain bootstrap declares brain.audience=personal only on explicit answer and never overwrites unreadable config.json', async () => {
     const parent = tmpDir('d1-bootstrap-aud-');
     const ws = join(parent, 'ws');
     mkdirSync(join(ws, 'state'), { recursive: true });
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       initState(ws);
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       // Unanswered SURFACE_MULTIUSER must NOT write an explicit personal declaration
       applyDeclaredAudienceFromInterview(ws);
       expect(existsSync(cfgPath)).toBe(false);
 
       // Existing malformed config.json must NEVER be overwritten with an empty pglite config
-      mkdirSync(join(parent, '.gbrain'), { recursive: true });
+      mkdirSync(join(parent, '.tenxbrain'), { recursive: true });
       const malformed = '{ "engine": "postgres", broken';
       writeFileSync(cfgPath, malformed);
       setAnswer(ws, 'SURFACE_MULTIUSER', 'single-principal');
@@ -159,48 +159,48 @@ describe('D1 (#11372): solo gbrain init declares brain.audience=personal', () =>
 
   test('ensureSoloSetupAudience stamps auto-origin personal on undeclared personal brain, yields to bootstrap shared, and clears auto-stamp on multi-user conversion while keeping explicit personal', async () => {
     const launcherDir = tmpDir('d1-launcher-');
-    const launcher = join(launcherDir, 'gbrain-launcher.sh');
+    const launcher = join(launcherDir, 'tenxbrain-launcher.sh');
     writeFileSync(launcher, `#!/bin/sh\nexec "${process.execPath}" "${join(import.meta.dir, '..', 'src', 'cli.ts')}" "$@"\n`);
     chmodSync(launcher, 0o755);
 
     const h = makeDoctorHome('d1-setup-existing-');
     homes.push(h);
-    expect((await runGbrain(h, ['init', '--pglite', '--no-embedding'])).exitCode).toBe(0);
-    expect((await runGbrain(h, ['config', 'unset', 'brain.audience'])).exitCode).toBe(0);
+    expect((await runtenxbrain(h, ['init', '--pglite', '--no-embedding'])).exitCode).toBe(0);
+    expect((await runtenxbrain(h, ['config', 'unset', 'brain.audience'])).exitCode).toBe(0);
 
-    const stamped = await withEnv({ GBRAIN_HOME: h.home }, () =>
+    const stamped = await withEnv({ TENX_HOME: h.home }, () =>
       ensureSoloSetupAudience(launcher, { dryRun: false, multiUser: false, servesStatus: null, liveServe: false }),
     );
     expect(stamped).toBe(true);
-    const cfgAfterStamp = JSON.parse(readFileSync(join(h.home, '.gbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string; audience_auto?: boolean } };
+    const cfgAfterStamp = JSON.parse(readFileSync(join(h.home, '.tenxbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string; audience_auto?: boolean } };
     expect(cfgAfterStamp.brain).toEqual({ audience: 'personal', audience_auto: true });
 
     // Multi-user conversion clears the automatic stamp
-    const cleared = await withEnv({ GBRAIN_HOME: h.home }, () =>
+    const cleared = await withEnv({ TENX_HOME: h.home }, () =>
       ensureSoloSetupAudience(launcher, { dryRun: false, multiUser: true, servesStatus: null, liveServe: false }),
     );
     expect(cleared).toBe(true);
-    expect((await runGbrain(h, ['config', 'get', 'brain.audience'])).exitCode).toBe(1);
+    expect((await runtenxbrain(h, ['config', 'get', 'brain.audience'])).exitCode).toBe(1);
 
     // Explicit operator declaration is preserved on multi-user conversion
-    expect((await runGbrain(h, ['config', 'set', 'brain.audience', 'personal'])).exitCode).toBe(0);
-    const notCleared = await withEnv({ GBRAIN_HOME: h.home }, () =>
+    expect((await runtenxbrain(h, ['config', 'set', 'brain.audience', 'personal'])).exitCode).toBe(0);
+    const notCleared = await withEnv({ TENX_HOME: h.home }, () =>
       ensureSoloSetupAudience(launcher, { dryRun: false, multiUser: true, servesStatus: null, liveServe: false }),
     );
     expect(notCleared).toBe(false);
-    expect((await runGbrain(h, ['config', 'get', 'brain.audience'])).stdout.trim()).toBe('personal');
+    expect((await runtenxbrain(h, ['config', 'get', 'brain.audience'])).stdout.trim()).toBe('personal');
   }, 180_000);
 
   test('auto-stamped personal from init yields to explicit bootstrap SURFACE_MULTIUSER=shared across both planes', async () => {
     const parent = tmpDir('d1-auto-yield-');
     const ws = join(parent, 'ws');
     mkdirSync(join(ws, 'state'), { recursive: true });
-    const gbrainDir = join(parent, '.gbrain');
-    mkdirSync(gbrainDir, { recursive: true });
-    const cfgPath = join(gbrainDir, 'config.json');
+    const tenxbrainDir = join(parent, '.tenxbrain');
+    mkdirSync(tenxbrainDir, { recursive: true });
+    const cfgPath = join(tenxbrainDir, 'config.json');
     writeFileSync(cfgPath, JSON.stringify({ engine: 'pglite', brain: { audience: 'personal', audience_auto: true } }));
 
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       initState(ws);
       setAnswer(ws, 'SURFACE_MULTIUSER', 'shared');
       applyDeclaredAudienceFromInterview(ws);
@@ -227,7 +227,7 @@ describe('D1 (#11372): solo gbrain init declares brain.audience=personal', () =>
       };
       expect(await readDeclaredBrainAudience(failingOriginEngine, updatedCfg as never)).toEqual({ value: null, source: null, unreadable: true });
 
-      // Auto-stamped personal yields automatically when access.serves='several' (e.g. gbrain access serves several / team), while explicit personal stays
+      // Auto-stamped personal yields automatically when access.serves='several' (e.g. tenxbrain access serves several / team), while explicit personal stays
       const servesSeveralAutoEngine = {
         getConfig: async (k: string) => {
           if (k === BRAIN_AUDIENCE_KEY) return 'personal';
@@ -254,23 +254,23 @@ describe('D1 (#11372): brain_audience doctor hygiene warning', () => {
     expect(HYGIENE_CHECK_NAMES.has('brain_audience')).toBe(true);
   });
 
-  test('gbrain doctor warns on an undeclared brain even when ambient writeback is off, and passes once declared', async () => {
+  test('tenxbrain doctor warns on an undeclared brain even when ambient writeback is off, and passes once declared', async () => {
     const h = makeDoctorHome('d1-doctor-aud-');
     homes.push(h);
-    expect((await runGbrain(h, ['init', '--pglite', '--no-embedding'])).exitCode).toBe(0);
-    expect((await runGbrain(h, ['config', 'unset', 'brain.audience'])).exitCode).toBe(0);
+    expect((await runtenxbrain(h, ['init', '--pglite', '--no-embedding'])).exitCode).toBe(0);
+    expect((await runtenxbrain(h, ['config', 'unset', 'brain.audience'])).exitCode).toBe(0);
 
-    const warnRun = await runGbrain(h, ['doctor', '--only', 'brain_audience', '--json', '--skills-dir', h.skillsDir]);
+    const warnRun = await runtenxbrain(h, ['doctor', '--only', 'brain_audience', '--json', '--skills-dir', h.skillsDir]);
     expect(warnRun.json).not.toBeNull();
     const checks1 = (warnRun.json as { checks: Array<{ name: string; status: string; message: string; priority?: string }> }).checks;
     const c1 = checks1.find((c) => c.name === 'brain_audience');
     expect(c1).toBeDefined();
     expect(c1!.status).toBe('warn');
     expect(c1!.priority).toBe('hygiene');
-    expect(c1!.message).toContain('gbrain config set brain.audience personal|shared');
+    expect(c1!.message).toContain('tenxbrain config set brain.audience personal|shared');
 
-    expect((await runGbrain(h, ['config', 'set', 'brain.audience', 'personal'])).exitCode).toBe(0);
-    const okRun = await runGbrain(h, ['doctor', '--only', 'brain_audience', '--json', '--skills-dir', h.skillsDir]);
+    expect((await runtenxbrain(h, ['config', 'set', 'brain.audience', 'personal'])).exitCode).toBe(0);
+    const okRun = await runtenxbrain(h, ['doctor', '--only', 'brain_audience', '--json', '--skills-dir', h.skillsDir]);
     const checks2 = (okRun.json as { checks: Array<{ name: string; status: string; message: string }> }).checks;
     const c2 = checks2.find((c) => c.name === 'brain_audience');
     expect(c2).toBeDefined();

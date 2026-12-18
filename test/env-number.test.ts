@@ -16,7 +16,7 @@ import {
   _resetEnvNumberWarnedForTests,
 } from '../src/core/env-number.ts';
 
-const VAR = 'GBRAIN_ENV_NUMBER_TEST_VAR';
+const VAR = 'TENX_ENV_NUMBER_TEST_VAR';
 
 function captureWarns(fn: () => void): string[] {
   const warns: string[] = [];
@@ -99,8 +99,8 @@ describe('warnOnceForEnv', () => {
 
   test('fires its message once for a var resolveEnvNumber never touched', () => {
     const warns = captureWarns(() => {
-      warnOnceForEnv('GBRAIN_ENV_NUMBER_OTHER_VAR', 'custom disabled-unless-set warning');
-      warnOnceForEnv('GBRAIN_ENV_NUMBER_OTHER_VAR', 'custom disabled-unless-set warning');
+      warnOnceForEnv('TENX_ENV_NUMBER_OTHER_VAR', 'custom disabled-unless-set warning');
+      warnOnceForEnv('TENX_ENV_NUMBER_OTHER_VAR', 'custom disabled-unless-set warning');
     });
     expect(warns).toEqual(['custom disabled-unless-set warning']);
   });

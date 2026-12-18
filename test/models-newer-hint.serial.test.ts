@@ -1,7 +1,7 @@
 /**
- * `gbrain models` — advisory newer-available hint and source attribution
+ * `tenxbrain models` — advisory newer-available hint and source attribution
  * derived from resolveModelDetailed (models.tier.* attributed before
- * models.default). Serial: captures process.stdout and clears GBRAIN_MODEL.
+ * models.default). Serial: captures process.stdout and clears TENX_MODEL.
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { runModels } from '../src/commands/models.ts';
@@ -47,15 +47,15 @@ const reportOf = async (engine: StubConfigEngine): Promise<Report> => JSON.parse
 
 let savedModelEnv: string | undefined;
 beforeEach(() => {
-  savedModelEnv = process.env.GBRAIN_MODEL;
-  delete process.env.GBRAIN_MODEL;
+  savedModelEnv = process.env.TENX_MODEL;
+  delete process.env.TENX_MODEL;
 });
 afterEach(() => {
-  if (savedModelEnv === undefined) delete process.env.GBRAIN_MODEL;
-  else process.env.GBRAIN_MODEL = savedModelEnv;
+  if (savedModelEnv === undefined) delete process.env.TENX_MODEL;
+  else process.env.TENX_MODEL = savedModelEnv;
 });
 
-describe('gbrain models — newer-available hint', () => {
+describe('tenxbrain models — newer-available hint', () => {
   test('an older configured sonnet prints the hint and the config command', async () => {
     const engine = new StubConfigEngine();
     engine.set('models.tier.reasoning', 'anthropic:claude-sonnet-4-6');
@@ -64,13 +64,13 @@ describe('gbrain models — newer-available hint', () => {
     expect(report.tiers.reasoning.newer_available).toEqual({
       family: 'sonnet',
       model: 'claude-sonnet-5-5',
-      command: 'gbrain config set models.tier.reasoning anthropic:claude-sonnet-5-5',
+      command: 'tenxbrain config set models.tier.reasoning anthropic:claude-sonnet-5-5',
     });
 
     const text = await capture(engine, []);
     const row = text.split('\n').find((l) => l.includes('tier.reasoning'))!;
     expect(row).toContain('[newer sonnet available: claude-sonnet-5-5]');
-    expect(row).toContain('gbrain config set models.tier.reasoning anthropic:claude-sonnet-5-5');
+    expect(row).toContain('tenxbrain config set models.tier.reasoning anthropic:claude-sonnet-5-5');
   });
 
   test('current, newer-than-recipe, dated/undated-equal and non-Anthropic models get no hint', async () => {
@@ -94,7 +94,7 @@ describe('gbrain models — newer-available hint', () => {
 
     const report = await reportOf(engine);
     const drift = report.per_task.find((r) => r.key === 'models.drift')!;
-    expect(drift.newer_available?.command).toBe('gbrain config set models.drift anthropic:claude-sonnet-5-5');
+    expect(drift.newer_available?.command).toBe('tenxbrain config set models.drift anthropic:claude-sonnet-5-5');
     const think = report.per_task.find((r) => r.key === 'models.think')!;
     expect(think.resolved).toBe('anthropic:claude-opus-4-7');
     expect(think.newer_available).toBeUndefined();
@@ -102,7 +102,7 @@ describe('gbrain models — newer-available hint', () => {
   });
 });
 
-describe('gbrain models — source attribution', () => {
+describe('tenxbrain models — source attribution', () => {
   test('models.tier.* is attributed before models.default on tier and per-task rows', async () => {
     const engine = new StubConfigEngine();
     engine.set('models.default', 'anthropic:claude-sonnet-5');

@@ -11,7 +11,7 @@
  *   which writer. Immutable (UPDATE refused); a row leaves only with its page.
  * - guest_promotions: an owner kept a guest page as an owner page.
  *
- * A guest source is database-only: gbrain_guard_guest_records refuses a
+ * A guest source is database-only: tenxbrain_guard_guest_records refuses a
  * local_path on it, and refuses listing a source that has one.
  */
 import { requireMaintainerPoliciesSql } from '../derived-state-maintainers.ts';
@@ -23,7 +23,7 @@ export const GUEST_RECORD_TABLES = ['guest_sources', 'guest_marks', 'guest_promo
  * `failClosed` (follow-up 3 of #9354; the guest-notes migration installed the body without it) refuses a path change on
  * a source by a role that row-level security keeps from reading guest_sources, instead of reading it empty.
  */
-const guardFunction = (failClosed: boolean) => `CREATE OR REPLACE FUNCTION gbrain_guard_guest_records() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+const guardFunction = (failClosed: boolean) => `CREATE OR REPLACE FUNCTION tenxbrain_guard_guest_records() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 BEGIN
   IF TG_TABLE_NAME = 'guest_marks' THEN
     RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='guest_mark_immutable: a guest mark is never changed; it leaves only with its page',
@@ -80,11 +80,11 @@ CREATE TABLE IF NOT EXISTS guest_promotions (
 CREATE INDEX IF NOT EXISTS guest_promotions_guest_page_idx ON guest_promotions (guest_page_id);
 ${guardFunction(false)};
 DROP TRIGGER IF EXISTS guest_marks_immutable ON guest_marks;
-CREATE TRIGGER guest_marks_immutable BEFORE UPDATE ON guest_marks FOR EACH ROW EXECUTE FUNCTION gbrain_guard_guest_records();
+CREATE TRIGGER guest_marks_immutable BEFORE UPDATE ON guest_marks FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_guest_records();
 DROP TRIGGER IF EXISTS guest_source_database_only ON sources;
-CREATE TRIGGER guest_source_database_only BEFORE UPDATE OF local_path ON sources FOR EACH ROW EXECUTE FUNCTION gbrain_guard_guest_records();
+CREATE TRIGGER guest_source_database_only BEFORE UPDATE OF local_path ON sources FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_guest_records();
 DROP TRIGGER IF EXISTS guest_source_database_only ON guest_sources;
-CREATE TRIGGER guest_source_database_only BEFORE INSERT OR UPDATE OF source_id ON guest_sources FOR EACH ROW EXECUTE FUNCTION gbrain_guard_guest_records();
+CREATE TRIGGER guest_source_database_only BEFORE INSERT OR UPDATE OF source_id ON guest_sources FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_guest_records();
 DO $rls$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles pr WHERE pg_has_role(current_user, pr.oid, 'USAGE') AND (pr.rolbypassrls OR pr.rolsuper)) THEN
     ${GUEST_RECORD_TABLES.map(table => `ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;`).join('\n    ')}

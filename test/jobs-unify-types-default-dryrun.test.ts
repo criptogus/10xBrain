@@ -2,7 +2,7 @@
  * #1575 — the unify-types WORKER registration defaulted `apply` to true,
  * while the handler interface documents "Default false (dry-run)". The
  * canonical operator invocation —
- *   gbrain jobs submit unify-types --params '{"target_pack":"X"}'
+ *   tenxbrain jobs submit unify-types --params '{"target_pack":"X"}'
  * — therefore applied a one-shot destructive taxonomy migration on first
  * invocation, with no dry-run checkpoint.
  *
@@ -50,7 +50,7 @@ describe('unify-types worker default (#1575)', () => {
 
     const result = (await handler({
       id: 1,
-      data: { target_pack: 'gbrain-base-v2' },  // no `apply` — the #1575 trap
+      data: { target_pack: 'tenxbrain-base-v2' },  // no `apply` — the #1575 trap
       updateProgress: async () => {},
     })) as { apply: boolean; active_pack_flipped: boolean };
 

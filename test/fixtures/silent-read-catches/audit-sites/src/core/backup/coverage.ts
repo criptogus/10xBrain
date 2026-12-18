@@ -70,7 +70,7 @@ export async function computeBackupCoverage(engine: any) {
   // ...
   // verbatim src/core/backup/coverage.ts:158-192
   try {
-    const home = resolveGbrainHome();
+    const home = resolvetenxbrainHome();
     const receipt = readReceipt(home);
     if (receipt) {
       // Normalized for the source-root dedup compare below — git prints a
@@ -84,10 +84,10 @@ export async function computeBackupCoverage(engine: any) {
           id: receipt.workspace_dir,
           state: 'no_remote',
           detail:
-            'bootstrap workspace has no private repo yet — run `gbrain bootstrap repo` to create one ' +
+            'bootstrap workspace has no private repo yet — run `tenxbrain bootstrap repo` to create one ' +
             '(this is the right command for a truly empty/unconfigured origin). If this workspace was ' +
             'already pushed to an existing repo out-of-band, `bootstrap repo` will refuse — run ' +
-            '`gbrain bootstrap attach` instead to reconcile the receipt.',
+            '`tenxbrain bootstrap attach` instead to reconcile the receipt.',
           // No single command is correct here without a git subprocess (coverage.ts is deliberately
           // file-plane only): an empty/unconfigured origin needs `bootstrap repo`, an already-pushed
           // one needs `bootstrap attach`, and this check can't tell which case it's in. Leave fix_argv

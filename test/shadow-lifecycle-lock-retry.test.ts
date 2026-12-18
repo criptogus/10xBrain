@@ -17,7 +17,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function brainDir(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-lifecycle-retry-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-lifecycle-retry-'));
   dirs.push(d);
   return join(d, 'brain');
 }

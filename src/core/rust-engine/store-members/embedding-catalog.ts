@@ -1,6 +1,6 @@
 /**
- * The vector catalog reads that `gbrain init`, doctor and the embedding commands make (src/core/engine-sql/embedding-catalog.ts),
- * served from the store's per-vector records (rust/crates/gbrain-store/src/embedding_catalog.rs).
+ * The vector catalog reads that `tenxbrain init`, doctor and the embedding commands make (src/core/engine-sql/embedding-catalog.ts),
+ * served from the store's per-vector records (rust/crates/tenxbrain-store/src/embedding_catalog.rs).
  *
  * The store has no column types. The width of the vector column is the width of the first stored chunk vector, else
  * the config `embedding_dimensions`; with neither the column reads as absent, as on a PGLite brain with no schema yet, and

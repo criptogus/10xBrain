@@ -41,9 +41,9 @@ async function run(argv: string[], env: Record<string, string>, cwd: string, std
 }
 
 export async function captureResolverOff(cli: string): Promise<Record<string, unknown>> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-off-pin-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-off-pin-'));
   try {
-    const home = join(root, 'home'), project = join(root, 'project'), bin = join(root, 'bin', 'gbrain');
+    const home = join(root, 'home'), project = join(root, 'project'), bin = join(root, 'bin', 'tenxbrain');
     for (const d of [home, project, join(root, 'bin')]) mkdirSync(d, { recursive: true });
     writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${cli}' "$@"\n`);
     chmodSync(bin, 0o755);
@@ -51,10 +51,10 @@ export async function captureResolverOff(cli: string): Promise<Record<string, un
       mkdirSync(join(dir, 'deploy-widget'), { recursive: true });
       writeFileSync(join(dir, 'deploy-widget', 'SKILL.md'), '---\nname: deploy-widget\ndescription: Deploy the widget service to staging or production.\n---\nSteps.\n');
     }
-    const env: Record<string, string> = { HOME: home, GBRAIN_HOME: home, PATH: '/usr/bin:/bin', GBRAIN_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1' };
+    const env: Record<string, string> = { HOME: home, TENX_HOME: home, PATH: '/usr/bin:/bin', TENX_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1' };
     const out: Record<string, unknown> = {};
     for (const harness of ['claude-code', 'codex']) {
-      const r = await run([process.execPath, '--no-env-file', cli, 'setup', harness, '--instructions-only', '--gbrain-bin', bin], env, project);
+      const r = await run([process.execPath, '--no-env-file', cli, 'setup', harness, '--instructions-only', '--tenxbrain-bin', bin], env, project);
       out[`setup:${harness}:exit`] = r.exitCode;
     }
     out.files = tree(home, home, root, {});

@@ -1,5 +1,5 @@
 /**
- * #7897: `gbrain sources reconcile` publishes the merge of a canonical file and its stored page through
+ * #7897: `tenxbrain sources reconcile` publishes the merge of a canonical file and its stored page through
  * `importFromContent` (reconcile-prepare.ts), whose screen did not hold a private request page privacy does not read.
  * Only the lowercase `visibility` key is protected from the file side, so a file that adds `Visibility: private` merged
  * in as an ordinary field (an additive one under `--auto-additive`) and the page was published world-readable while its
@@ -30,7 +30,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-7897-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-7897-'));
 const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -39,7 +39,7 @@ beforeAll(async () => {
   if (backends.includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); if (engine.kind === 'pglite') await engine.disconnect(); }
     await closePostgres?.();
   });
@@ -79,7 +79,7 @@ const apply = async (engine: BrainEngine, id: string) =>
 for (const backend of backends) for (const repo of [false, true]) describe(`[${backend}] sources reconcile, ${repo ? 'Git checkout' : 'plain directory'} (#7897)`, () => {
   const engine = () => engines[backends.indexOf(backend)]!;
 
-  test('a file adding Visibility: private refuses visibility_not_applied and publishes nothing', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a file adding Visibility: private refuses visibility_not_applied and publishes nothing', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await drifted(engine(), repo, '', { Visibility: 'private' });
     const refused = await withVerifiedLocalRegistration(engine(), f.registration, () => apply(engine(), f.id))
       .then(() => null, (error: { code?: string; message?: string }) => ({ code: error.code, message: error.message }));
@@ -89,14 +89,14 @@ for (const backend of backends) for (const repo of [false, true]) describe(`[${b
       .toEqual({ revision: f.before.revision, body: f.before.page.compiled_truth, frontmatter: f.before.page.frontmatter });
   }), 120_000);
 
-  test('a page stored visibility: private reconciles and stays private', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a page stored visibility: private reconciles and stays private', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await drifted(engine(), repo, 'visibility: private\n', {});
     expect((await withVerifiedLocalRegistration(engine(), f.registration, () => apply(engine(), f.id))).state).toBe('committed');
     const after = (await engine().readPageSnapshot(SLUG, { sourceId: f.id }))!;
     expect({ body: after.page.compiled_truth.includes('Also advises beta-example.'), private: isPrivatePage(after.page) }).toEqual({ body: true, private: true });
   }), 120_000);
 
-  test('a merge that asks for nothing private still reconciles', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a merge that asks for nothing private still reconciles', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await drifted(engine(), repo, '', { phone: '555-0100' });
     expect((await withVerifiedLocalRegistration(engine(), f.registration, () => apply(engine(), f.id))).state).toBe('committed');
     const after = (await engine().readPageSnapshot(SLUG, { sourceId: f.id }))!;

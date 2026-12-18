@@ -4,7 +4,7 @@
  * applies both insert-time guards once per statement instead of once per row
  * (the withdrawal stamp only for inserts that defer it, see below):
  *
- * - Purge refusal (purge-schema.ts `gbrain_refuse_purged_fact`): an inserted
+ * - Purge refusal (purge-schema.ts `tenxbrain_refuse_purged_fact`): an inserted
  *   row whose fingerprint has a fact_purges tombstone for its source,
  *   visibility and subject ('*' or its entity_slug; any subject for a row on an
  *   unbacked name key, GBRA-574 withdrawal-schema.ts unbackedEntitySql) aborts the statement with
@@ -12,11 +12,11 @@
  *   whatever its expired_at. When several rows match, the detail names the
  *   first one in insertion order, as the per-row trigger did.
  * - Withdrawal preservation (withdrawal-schema.ts
- *   `gbrain_preserve_fact_withdrawal`): an inserted active row matching a
+ *   `tenxbrain_preserve_fact_withdrawal`): an inserted active row matching a
  *   fact_withdrawals row (v2 or v1 fingerprint) is stamped expired_at =
  *   min(withdrawn_at) and valid_until = LEAST(valid_until, withdrawn_at).
  *   GST-2346: a row on a member page (memory/members/<id>) is stamped only
- *   by that page's own withdrawals, as in gbrain_preserve_fact_withdrawal
+ *   by that page's own withdrawals, as in tenxbrain_preserve_fact_withdrawal
  *   (withdrawal-schema.ts); GBRA-574: a row on an unbacked name key by a
  *   withdrawal of its claim under any subject; any other row as withdrawalCoversRowSql says, the scope page's
  *   own withdrawals included (scope_page_withdrawal_guards).
@@ -55,8 +55,8 @@ import { unbackedEntitySql, withdrawalCoversRowSql } from './withdrawal-schema.t
 
 export const FACT_INSERT_GUARD_TRIGGER = 'facts_guard_inserted';
 /** Transaction-local; 'on' defers the withdrawal stamp of the following inserts to facts_guard_inserted. */
-export const FACT_WITHDRAWAL_STAMP_DEFERRED_SETTING = 'gbrain.fact_withdrawal_stamp_deferred';
-export const FACT_INSERT_GUARD_FUNCTION = 'gbrain_guard_inserted_facts';
+export const FACT_WITHDRAWAL_STAMP_DEFERRED_SETTING = 'tenxbrain.fact_withdrawal_stamp_deferred';
+export const FACT_INSERT_GUARD_FUNCTION = 'tenxbrain_guard_inserted_facts';
 
 /**
  * #7778: `outcomeMarkerSql('i')` from facts/audit-sources.ts, spelled out so this schema fragment imports no module
@@ -67,7 +67,7 @@ export const GUARD_OUTCOME_MARKER_SQL = "(i.source IN ('cli:extract-conversation
 /** The WITH clause naming, as m, the active inserted facts a withdrawal matches and its earliest withdrawn_at. */
 const WITHDRAWN_INSERTS_SQL = `WITH n AS MATERIALIZED (
         SELECT i.id, i.source_id, i.visibility, i.entity_slug, i.source_markdown_slug, ${unbackedEntitySql('i')} AS unbacked,
-          gbrain_fact_fingerprint(i.fact) AS fact_hash, gbrain_fact_fingerprint_v1(i.fact) AS fact_hash_v1
+          tenxbrain_fact_fingerprint(i.fact) AS fact_hash, tenxbrain_fact_fingerprint_v1(i.fact) AS fact_hash_v1
         FROM inserted_facts i WHERE i.expired_at IS NULL),
       m AS (
         SELECT n.id, min(w.withdrawn_at) AS withdrawn_at FROM n JOIN fact_withdrawals w
@@ -81,7 +81,7 @@ const WITHDRAWN_INSERTS_SQL = `WITH n AS MATERIALIZED (
  * tombstone on its fingerprint, which a page purge wrote before #7778, kept every page of the source from completing.
  */
 export const FACT_INSERT_GUARD_FUNCTION_SQL = `
-CREATE OR REPLACE FUNCTION gbrain_guard_inserted_facts() RETURNS trigger
+CREATE OR REPLACE FUNCTION tenxbrain_guard_inserted_facts() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
   DECLARE purged TEXT; stamp_setting TEXT;
   BEGIN
@@ -89,7 +89,7 @@ CREATE OR REPLACE FUNCTION gbrain_guard_inserted_facts() RETURNS trigger
     PERFORM s.id FROM sources s WHERE s.id IN (SELECT i.source_id FROM inserted_facts i) ORDER BY s.id FOR SHARE OF s;
     IF EXISTS (SELECT 1 FROM fact_purges p WHERE p.source_id IN (SELECT i.source_id FROM inserted_facts i)) THEN
       WITH n AS MATERIALIZED (
-        SELECT row_number() OVER () AS ord, i.source_id, i.visibility, i.entity_slug, gbrain_fact_fingerprint(i.fact) AS fact_hash
+        SELECT row_number() OVER () AS ord, i.source_id, i.visibility, i.entity_slug, tenxbrain_fact_fingerprint(i.fact) AS fact_hash
         FROM inserted_facts i WHERE NOT ${GUARD_OUTCOME_MARKER_SQL})
       SELECT n.fact_hash INTO purged FROM n
         WHERE EXISTS (SELECT 1 FROM fact_purges p WHERE p.source_id = n.source_id AND p.visibility = n.visibility
@@ -123,15 +123,15 @@ CREATE OR REPLACE FUNCTION gbrain_guard_inserted_facts() RETURNS trigger
 export const FACT_INSERT_GUARD_SQL = `${FACT_INSERT_GUARD_FUNCTION_SQL}
 DROP TRIGGER IF EXISTS facts_guard_inserted ON facts;
 CREATE TRIGGER facts_guard_inserted AFTER INSERT ON facts REFERENCING NEW TABLE AS inserted_facts
-  FOR EACH STATEMENT EXECUTE FUNCTION gbrain_guard_inserted_facts();
+  FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_guard_inserted_facts();
 DROP TRIGGER IF EXISTS facts_refuse_purged ON facts;
 CREATE TRIGGER facts_refuse_purged BEFORE UPDATE OF fact, source_id, visibility, entity_slug ON facts
-  FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purged_fact();
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purged_fact();
 DROP TRIGGER IF EXISTS facts_preserve_withdrawal ON facts;
 CREATE TRIGGER facts_preserve_withdrawal BEFORE UPDATE OF fact, source_id, visibility, entity_slug, expired_at ON facts
-  FOR EACH ROW EXECUTE FUNCTION gbrain_preserve_fact_withdrawal();
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_preserve_fact_withdrawal();
 DROP TRIGGER IF EXISTS facts_preserve_withdrawal_insert ON facts;
 CREATE TRIGGER facts_preserve_withdrawal_insert BEFORE INSERT ON facts FOR EACH ROW
   WHEN (NEW.expired_at IS NULL AND COALESCE(current_setting('${FACT_WITHDRAWAL_STAMP_DEFERRED_SETTING}', true), '') <> 'on')
-  EXECUTE FUNCTION gbrain_preserve_fact_withdrawal();
+  EXECUTE FUNCTION tenxbrain_preserve_fact_withdrawal();
 `;

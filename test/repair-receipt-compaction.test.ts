@@ -1,5 +1,5 @@
 /**
- * #6696 (A9): `gbrain repair receipt-compaction` compacts terminal receipts on
+ * #6696 (A9): `tenxbrain repair receipt-compaction` compacts terminal receipts on
  * demand. `--older-than` is floored at the configured retention unless
  * `--force` (retention 90 days: a 30-day request is refused, and the refusal's
  * fix is the preview at the floor); failures stay unless
@@ -26,7 +26,7 @@ const databaseUrl = process.env.DATABASE_URL;
 test('flags parse with the purge-deleted duration grammar and belong to receipt-compaction only', () => {
   expect(parseRepairArgs(['receipt-compaction', '--older-than', '90d', '--include-failures', '--force'])).toMatchObject({ kind: 'receipt-compaction', olderThan: '90d', includeFailures: true, force: true });
   expect(() => parseRepairArgs(['receipt-compaction', '--older-than', '3w'])).toThrow(/hours \(72 or 72h\) or days \(30d\)/);
-  expect(() => parseRepairArgs(['timeline', '--older-than', '30d'])).toThrow(/applies only to gbrain repair receipt-compaction/);
+  expect(() => parseRepairArgs(['timeline', '--older-than', '30d'])).toThrow(/applies only to tenxbrain repair receipt-compaction/);
   expect([parseOlderThanHours('72'), parseOlderThanHours('72h'), parseOlderThanHours('30d'), parseOlderThanHours('x')]).toEqual([72, 72, 720, null]);
   expect(repairSpec('receipt-compaction')).toMatchObject({ explicit_only: true, preview_bound: true, consent: 'destructive' });
   expect(repairSpec('receipt-compaction').handler.publication).toBe('projection');
@@ -37,7 +37,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-receipt-compaction-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-receipt-compaction-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -45,7 +45,7 @@ for (const kind of testBackends()) {
       if (scratch) rmSync(scratch, { recursive: true, force: true });
     });
 
-    test('refusal -> preview -> apply -> verify; failures and open sync runs kept; an interrupted apply resumes', () => withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    test('refusal -> preview -> apply -> verify; failures and open sync runs kept; an interrupted apply resumes', () => withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const engine: BrainEngine = await factory.fresh();
       const requests = await requestFixture(engine);
       const terminal = async (slug: string, state: 'committed' | 'failed', days: number, intent?: Record<string, unknown>) => {
@@ -71,7 +71,7 @@ for (const kind of testBackends()) {
 
       // 30 days inside a 90-day retention: refused, and the fix is the preview at the floor.
       const refusal = await run(false, { olderThan: '30d' }).then(() => null, error => error);
-      expect(refusal).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'repair', 'receipt-compaction', '--older-than', '90d', '--json'] } });
+      expect(refusal).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'repair', 'receipt-compaction', '--older-than', '90d', '--json'] } });
       const floor = await run(false, { olderThan: refusal.fix.argv[4] });
       expect(floor).toMatchObject({ affected: 1, residuals: { failures_kept: 1 }, cost: { lifetime_ids: 0, receipt_bytes: 0 } });
       expect(floor.sample).toEqual([`${requests.sourceId}:receipt:${(await row(old)).request_id}`]);
@@ -80,7 +80,7 @@ for (const kind of testBackends()) {
       // --force reaches inside the window; the apply is bound to the preview and resumes after an interruption.
       const preview = await run(false, { olderThan: '30d', force: true });
       expect(preview.affected).toBe(2);
-      expect(preview.apply_command).toBe(`gbrain repair receipt-compaction --older-than 30d --force --apply --expect ${preview.preview_hash} --yes`);
+      expect(preview.apply_command).toBe(`tenxbrain repair receipt-compaction --older-than 30d --force --apply --expect ${preview.preview_hash} --yes`);
       const before = await bytes();
       const reserved = Number((await row(old)).terminal_reservation) + Number((await row(month)).terminal_reservation);
       const first = await run(true, { olderThan: '30d', force: true, expect: preview.preview_hash, limit: 1 });
@@ -101,7 +101,7 @@ for (const kind of testBackends()) {
       expect((await run(false, { olderThan: '90d' })).affected).toBe(1);
     }), 120_000);
 
-    test('an admission racing the apply waits under a second', () => withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    test('an admission racing the apply waits under a second', () => withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const engine: BrainEngine = await factory.fresh();
       const requests = await requestFixture(engine);
       for (let i = 0; i < 40; i++) {

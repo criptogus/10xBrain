@@ -29,7 +29,7 @@ export const collectStalledJobs: AdvisorCollector = {
           // 'jobs stats' is the real subcommand — 'jobs status' never existed
           // (the dead fix-command shipped unnoticed because nothing executes
           // advisor fixes automatically).
-          fix: { command_argv: ['gbrain', 'jobs', 'stats'] },
+          fix: { command_argv: ['tenxbrain', 'jobs', 'stats'] },
           collector: 'stalled-jobs',
           ask_user: true,
         });
@@ -54,7 +54,7 @@ export const collectStalledJobs: AdvisorCollector = {
           severity: 'info',
           title: `Source "${r.id}" hasn't synced in over a week.`,
           detail: 'Re-sync to pull in new content the brain has not indexed yet.',
-          fix: { command_argv: ['gbrain', 'sync', '--source', r.id] },
+          fix: { command_argv: ['tenxbrain', 'sync', '--source', r.id] },
           collector: 'stalled-jobs',
           ask_user: true,
         });

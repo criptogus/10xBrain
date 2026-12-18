@@ -53,7 +53,7 @@ import type { ChunkInput } from '../src/core/types.ts';
 
 __setEmbedTransportForTests(async () => ({ embeddings: [], usage: { tokens: 0 } } as never));
 
-/** No recipe declaration and no GBRAIN_MAX_CHUNK_TOKENS: the case this fix exists for. */
+/** No recipe declaration and no TENX_MAX_CHUNK_TOKENS: the case this fix exists for. */
 const UNDECLARED_MODEL = 'ollama:nomic-embed-text';
 const EXPECTED_CAP = Math.floor(HIDDEN_LIMIT * 0.6); // 300
 const SIBLING_TEXT = 'short sibling that already has a vector';
@@ -62,10 +62,10 @@ const OVERSIZED =
   'and the product roadmap for the next two quarters in considerable detail. '.repeat(60);
 
 let engine: InstanceType<typeof PGLiteEngine>;
-const priorChunkTokens = process.env.GBRAIN_MAX_CHUNK_TOKENS;
+const priorChunkTokens = process.env.TENX_MAX_CHUNK_TOKENS;
 
 beforeAll(async () => {
-  delete process.env.GBRAIN_MAX_CHUNK_TOKENS;
+  delete process.env.TENX_MAX_CHUNK_TOKENS;
   resetGateway();
   configureGateway({ embedding_model: UNDECLARED_MODEL, embedding_dimensions: 768, env: {} });
   expect(resolveMaxChunkTokens()).toBe(DEFAULT_MAX_CHUNK_TOKENS);
@@ -78,8 +78,8 @@ beforeAll(async () => {
 }, 30000);
 
 afterAll(async () => {
-  if (priorChunkTokens === undefined) delete process.env.GBRAIN_MAX_CHUNK_TOKENS;
-  else process.env.GBRAIN_MAX_CHUNK_TOKENS = priorChunkTokens;
+  if (priorChunkTokens === undefined) delete process.env.TENX_MAX_CHUNK_TOKENS;
+  else process.env.TENX_MAX_CHUNK_TOKENS = priorChunkTokens;
   __setEmbedTransportForTests(null);
   _resetLearnedChunkCapsForTest();
   _resetOverLengthHealForTest();
@@ -95,7 +95,7 @@ beforeEach(async () => {
   _resetLearnedChunkCapsForTest();
   _resetOverLengthHealForTest();
   _resetEmbedQuarantineForTest();
-  process.env.GBRAIN_EMBED_CONCURRENCY = '1';
+  process.env.TENX_EMBED_CONCURRENCY = '1';
 });
 
 async function seedPage(slug: string): Promise<void> {

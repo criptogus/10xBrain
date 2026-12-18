@@ -1,13 +1,13 @@
 /**
  * GST-5665 / GST-5620 Track 2 PR 1:
- *  - Hardened gbrain creds set (fail-closed input rules, XOR --from-env/--stdin,
+ *  - Hardened tenxbrain creds set (fail-closed input rules, XOR --from-env/--stdin,
  *    positional secret refusal, TTY refusal, unset/empty/whitespace/multi-line exit 2,
  *    --replace overwrite & commitGrant() CAS, redacted creds_internal error traces)
- *  - Secret-free gbrain creds status [--provider | --ids] [--json]
+ *  - Secret-free tenxbrain creds status [--provider | --ids] [--json]
  *    (ok, authoritative, checked_at, readiness: ready|expired|missing, zero secret leakage)
  *
  * Parallel-safe: never mutates global process.env. Every test uses a fresh
- * mkdtempSync GBRAIN_HOME and isolated env/vault seams.
+ * mkdtempSync TENX_HOME and isolated env/vault seams.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
@@ -29,8 +29,8 @@ let home = '';
 let vaultPath = '';
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-creds-set-status-'));
-  vaultPath = join(home, '.gbrain', 'credentials.json');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-creds-set-status-'));
+  vaultPath = join(home, '.tenxbrain', 'credentials.json');
 });
 
 afterEach(() => {
@@ -57,7 +57,7 @@ async function runInProcess(args: string[], overrides: Partial<CredsRuntimeDeps>
     stdinIsTTY: false,
     readStdin: async () => ({ ok: true, text: '', raw: Buffer.alloc(0) }),
     now: () => new Date(FIXED_NOW_MS),
-    logDir: join(home, '.gbrain', 'creds', 'logs'),
+    logDir: join(home, '.tenxbrain', 'creds', 'logs'),
     stdout: (chunk: string) => { stdout += chunk; },
     stderr: (chunk: string) => { stderr += chunk; },
     ...overrides,
@@ -71,15 +71,15 @@ async function runCliSubprocess(
   opts: { env?: Record<string, string>; stdin?: string | 'devnull' } = {},
 ): Promise<InProcessResult> {
   const baseEnv = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !k.startsWith('GBRAIN_')),
+    Object.entries(process.env).filter(([k]) => !k.startsWith('TENX_')),
   ) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', REPO + '/src/cli.ts', 'creds', ...args], {
     cwd: home,
     env: {
       ...baseEnv,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       HOME: home,
-      GBRAIN_NON_INTERACTIVE: '1',
+      TENX_NON_INTERACTIVE: '1',
       ...(opts.env ?? {}),
     },
     stdin: opts.stdin === 'devnull' || opts.stdin === undefined ? Bun.file('/dev/null') : 'pipe',
@@ -100,7 +100,7 @@ async function runCliSubprocess(
   return { exitCode, stdout, stderr };
 }
 
-describe('gbrain creds set — fail-closed input rules', () => {
+describe('tenxbrain creds set — fail-closed input rules', () => {
   it('requires exact XOR of --from-env or --stdin (neither -> exit 2, nothing stored)', async () => {
     const res = await runInProcess(['set', 'exa', '--json']);
     expect(res.exitCode).toBe(2);
@@ -233,7 +233,7 @@ describe('gbrain creds set — fail-closed input rules', () => {
     expect(res.exitCode).toBe(2);
     const body = JSON.parse(res.stdout);
     expect(body.code).toBe('creds_input_invalid');
-    expect(body.error.problem).toContain('gbrain google connect');
+    expect(body.error.problem).toContain('tenxbrain google connect');
     expect(res.stdout).not.toContain(val);
     expect(existsSync(vaultPath)).toBe(false);
   });
@@ -302,7 +302,7 @@ describe('gbrain creds set — fail-closed input rules', () => {
   });
 });
 
-describe('gbrain creds set — storage, overwrite --replace guard, CAS conflict & redacted traces', () => {
+describe('tenxbrain creds set — storage, overwrite --replace guard, CAS conflict & redacted traces', () => {
   it('stores credential with metadata via --from-env and strips one trailing newline on --stdin', async () => {
     const val1 = synthVal('store-one');
     const res1 = await runInProcess([
@@ -477,7 +477,7 @@ describe('gbrain creds set — storage, overwrite --replace guard, CAS conflict 
   });
 });
 
-describe('gbrain creds status — secret-free authoritative readiness snapshot', () => {
+describe('tenxbrain creds status — secret-free authoritative readiness snapshot', () => {
   it('returns ok, authoritative, checked_at, readiness ready|expired|missing, omits tier3_allowlist, and leaks zero secrets', async () => {
     const vault = new FileVaultBackend(vaultPath);
     const exaVal = synthVal('status-exa');
@@ -623,7 +623,7 @@ describe('gbrain creds status — secret-free authoritative readiness snapshot',
   });
 });
 
-describe('gbrain creds CLI subprocess end-to-end', () => {
+describe('tenxbrain creds CLI subprocess end-to-end', () => {
   it('runs creds set (--from-env & --stdin) and creds status --json cleanly through src/cli.ts', async () => {
     const envVal = synthVal('cli-e2e-env');
     const stdinVal = synthVal('cli-e2e-stdin');
@@ -772,7 +772,7 @@ describe('gbrain creds CLI subprocess end-to-end', () => {
     // End-to-end through src/cli.ts (where CLI_FLAG_REGISTRY allows --account on creds)
     const proc = Bun.spawnSync({
       cmd: [process.execPath, join(REPO, 'src/cli.ts'), 'creds', 'export', '--out', outFile, '--account', 'staging', '--json'],
-      env: { PATH: process.env.PATH ?? '', HOME: home, GBRAIN_HOME: join(home, '.gbrain') },
+      env: { PATH: process.env.PATH ?? '', HOME: home, TENX_HOME: join(home, '.tenxbrain') },
     });
     expect(proc.exitCode).toBe(2);
     expect(existsSync(outFile)).toBe(false);
@@ -790,7 +790,7 @@ describe('gbrain creds CLI subprocess end-to-end', () => {
 
   it('never leaks unquoted tokens from a corrupt credentials.json in stderr, JSON, or trace files', async () => {
     const otherSecret = ['OTHER', 'VAULT', 'TOKEN', '999'].join('');
-    mkdirSync(join(home, '.gbrain'), { recursive: true, mode: 0o700 });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true, mode: 0o700 });
     writeFileSync(vaultPath, `{ "version": 1, "credentials": { "other:default": ${otherSecret} } }`, { mode: 0o600 });
 
     const statusRes = await runInProcess(['status', '--json']);

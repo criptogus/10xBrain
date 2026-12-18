@@ -18,7 +18,7 @@ import { staleFrontmatterKeysCheck } from '../src/commands/doctor/checks/frontma
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-6543-d2-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6543-d2-'));
 let engine: PGLiteEngine;
 
 beforeAll(async () => {
@@ -72,5 +72,5 @@ test('with several sources affected the doctor fix previews every source and the
   expect(check.message).toContain('v0.60.177.0');
   expect(check.message).not.toContain('v0.60.176.0');
   for (const id of ids) expect(check.message).toContain(`${id}: 1`);
-  expect(check.fix?.argv).toEqual(['gbrain', 'repair', 'frontmatter-keys']);
+  expect(check.fix?.argv).toEqual(['tenxbrain', 'repair', 'frontmatter-keys']);
 });

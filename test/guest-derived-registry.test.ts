@@ -65,7 +65,7 @@ describe('guest pages feed no derived rows (pglite, repo-less)', () => {
     const request = randomUUID();
     const asWriter = <T>(fn: (tx: PGLiteEngine) => Promise<T>) => engine.transaction(tx => withWriteAttribution(tx, { requestId: request, principal: writer,
       trust: { tier: 'external_untrusted', origin: { channel: 'test' } } }, async () => {
-      await tx.executeRaw("SELECT set_config('gbrain.guest_note', $1, true)", [request]);
+      await tx.executeRaw("SELECT set_config('tenxbrain.guest_note', $1, true)", [request]);
       return fn(tx as PGLiteEngine);
     }));
     await asWriter(tx => importFromContent(tx, 'people/carol-example', '---\ntype: note\ntitle: Carol\n---\n# Carol\n\nA guest page.', { sourceId: 'guests', noEmbed: true } as never));

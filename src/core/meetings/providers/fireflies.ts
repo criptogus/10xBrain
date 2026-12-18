@@ -15,15 +15,15 @@ export const FIREFLIES_PAGE_LIMIT = 50;
 /** A meeting with no summary this long after it started is published without one. */
 export const SUMMARY_WAIT_MS = 48 * 3600_000;
 
-const USER_QUERY = 'query GbrainUser { user { user_id email name } }';
-const LIST_QUERY = `query GbrainTranscripts($fromDate: DateTime, $toDate: DateTime, $limit: Int, $skip: Int) {
+const USER_QUERY = 'query tenxbrainUser { user { user_id email name } }';
+const LIST_QUERY = `query tenxbrainTranscripts($fromDate: DateTime, $toDate: DateTime, $limit: Int, $skip: Int) {
   transcripts(fromDate: $fromDate, toDate: $toDate, limit: $limit, skip: $skip) { id title date }
 }`;
 const MEETING_FIELDS = `id title date duration transcript_url organizer_email participants
     meeting_attendees { displayName email name }
     summary { overview action_items keywords }`;
-const MEETING_QUERY = `query GbrainTranscript($id: String!) { transcript(id: $id) { ${MEETING_FIELDS} } }`;
-const MEETING_WITH_SENTENCES_QUERY = `query GbrainTranscript($id: String!) { transcript(id: $id) { ${MEETING_FIELDS}
+const MEETING_QUERY = `query tenxbrainTranscript($id: String!) { transcript(id: $id) { ${MEETING_FIELDS} } }`;
+const MEETING_WITH_SENTENCES_QUERY = `query tenxbrainTranscript($id: String!) { transcript(id: $id) { ${MEETING_FIELDS}
     sentences { speaker_name text start_time } } }`;
 
 interface GraphQLError { message?: unknown; code?: unknown; extensions?: { code?: unknown; status?: unknown; metadata?: { retryAfter?: unknown } } }

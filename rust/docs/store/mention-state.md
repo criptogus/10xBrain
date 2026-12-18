@@ -4,12 +4,12 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 
 These are the statements of the mention pass (`src/core/mentions/pass.ts`), the entity gazetteer
 (`src/core/by-mention.ts` buildGazetteer), the full extract walk's watermark snapshot and the by-mention rebuild
-(`src/commands/extract.ts`), `gbrain extract mentions --explain` (`src/commands/extract-mentions-explain.ts`), the
+(`src/commands/extract.ts`), `10xbrain extract mentions --explain` (`src/commands/extract-mentions-explain.ts`), the
 segmented page projection check (`src/core/persistence/searchable.ts`) and the derive pass's conditional store
 (`src/core/page-body/segment-derive.ts` storeRuns). PGLite and Postgres run the same SQL as before
 (`src/core/engine-sql/mention-pass.ts`, `mention-reads.ts`, `segment-derive-store.ts`; the text is pinned byte for byte
 by `test/engine-sql-caller-raw-sql-pins.test.ts`). The TypeScript side is
-`src/core/rust-engine/store-members/mention-pass.ts`; the store side is `crates/gbrain-store/src/mention_state.rs`,
+`src/core/rust-engine/store-members/mention-pass.ts`; the store side is `crates/10xbrain-store/src/mention_state.rs`,
 `cli_reads/mention_reads.rs` and `page_body.rs` (`store_segment_derivations_if_live`).
 
 ## Records
@@ -49,7 +49,7 @@ them. A purge verification probe of `mention_gazetteer_entries` searches the sav
   count and the write, or in a transaction that began within the margin before the count, is still added. A due page
   written inside the margin that the count already holds is counted twice, an over-count the next scan of the page
   ends; a write older than the margin is added by the next pass's full count (no `updated_at` filter), not by coverage
-  (`crates/gbrain-store/tests/mention_count_gap.rs`).
+  (`crates/10xbrain-store/tests/mention_count_gap.rs`).
 - The two advisory locks (`lockMentionSources`, `lockMentionEntries`) take nothing: a store write transaction holds the
   store's one writer. `FOR SHARE` reads are plain reads for the same reason.
 - `listMentionCandidatePages` joins the title, body and timeline with two newlines (`E'\n\n'`) and matches the
@@ -61,4 +61,4 @@ them. A purge verification probe of `mention_gazetteer_entries` searches the sav
 - `readSegmentedPageSealed` answers `text_projection_revision = knowledge_revision`, null while the page has no
   projection revision.
 
-Store tests: `crates/gbrain-store/tests/mention_state.rs`.
+Store tests: `crates/10xbrain-store/tests/mention_state.rs`.

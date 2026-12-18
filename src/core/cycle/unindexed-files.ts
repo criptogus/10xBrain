@@ -3,7 +3,7 @@
  * detector (src/core/persistence/unindexed-files.ts) over every managed Git
  * source this host owns, in the global maintenance lane right after
  * `content_repair`. It finds committed files with no page, no hold and no
- * scheduled re-screen (typically files an older gbrain refused before
+ * scheduled re-screen (typically files an older tenxbrain refused before
  * refusals became holds), stores the result where doctor `unindexed_files`
  * reads it, and schedules the found paths for a re-screen on the next sync
  * (at most `UNINDEXED_SCHEDULE_CAP` per run), so each is imported or recorded
@@ -31,7 +31,7 @@ import { isUncontainedPhaseError } from './phase-containment.ts';
 export interface UnindexedFilesPhaseOpts {
   dryRun: boolean;
   signal?: AbortSignal;
-  /** The enclosing maintenance job's absolute deadline (epoch ms); null or unset for a direct `gbrain dream`. */
+  /** The enclosing maintenance job's absolute deadline (epoch ms); null or unset for a direct `tenxbrain dream`. */
   deadlineAtMs?: number | null;
   now?: () => number;
 }
@@ -103,7 +103,7 @@ export async function runUnindexedFilesPhase(engine: BrainEngine | null, opts: U
   const notes = [
     incomplete ? `${incomplete} source(s) stopped at their time budget; the next maintenance run continues where they stopped.` : '',
     skipped.length ? `${skipped.length} source(s) skipped (${[...new Set(skipped.map(s => s.reason))].join(', ')}).` : '',
-    errors.length ? `${errors.length} source(s) could not be checked (${[...new Set(errors.map(e => e.code))].join(', ')}); gbrain doctor --only unindexed_files --json shows each source's state.` : '',
+    errors.length ? `${errors.length} source(s) could not be checked (${[...new Set(errors.map(e => e.code))].join(', ')}); tenxbrain doctor --only unindexed_files --json shows each source's state.` : '',
   ].filter(Boolean);
   return {
     ...base,
@@ -113,7 +113,7 @@ export async function runUnindexedFilesPhase(engine: BrainEngine | null, opts: U
       mode: opts.dryRun ? 'dry_run' : 'apply', sources: sources.map(({ by_code: _codes, ...source }) => source), scanned: total('scanned'), unindexed: total('unindexed'),
       slug_taken: total('slug_taken'), scheduled_now: total('scheduled_now'), already_scheduled: total('already_scheduled'), metafile_skipped: total('metafile_skipped'), by_code: byCode,
       complete: incomplete === 0 && errors.length === 0, time_budget_ms: timeBudgetMs, skipped, errors,
-      ...(errors.length ? { fix: { argv: ['gbrain', 'doctor', '--only', 'unindexed_files', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      ...(errors.length ? { fix: { argv: ['tenxbrain', 'doctor', '--only', 'unindexed_files', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Shows each managed Git source\'s unindexed-file state and the next step; read-only.' } } : {}),
     },
   };

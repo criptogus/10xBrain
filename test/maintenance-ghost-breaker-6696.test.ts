@@ -33,17 +33,17 @@ const logger = { info() {}, warn() {}, error() {} };
 
 describe('#6696 A12 ghost refusal and refusal breaker', () => {
   let engine: BrainEngine;
-  const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-6696-a12-db-'));
+  const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-6696-a12-db-'));
   beforeAll(async () => { const pglite = new PGLiteEngine(); await pglite.connect({ database_path: dataDir }); await pglite.initSchema(); engine = pglite; }, 120_000);
   afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(dataDir, { recursive: true, force: true }); });
 
   async function fixture(run: (input: { root: string; sourceId: string; ctx: OperationContext }) => Promise<void>): Promise<void> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-6696-a12-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6696-a12-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     execFileSync('git', ['init', '-q'], { cwd: root });
     const sourceId = `a12-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
         await claimWorktree(engine, sourceId, root);
@@ -73,7 +73,7 @@ describe('#6696 A12 ghost refusal and refusal breaker', () => {
       const snapshot = (await engine.readPageSnapshot(slug, { sourceId }))!;
       const refused = await publishMaintenancePage(engine, authority, slug, `---\ntype: note\ntitle: Ghost\n---\nCycle ${cycle} text.\n`, { expectedRevision: snapshot.revision })
         .then(() => null, (error: { code?: string; detail?: string; fix?: { argv?: string[] } }) => error);
-      expect(refused).toMatchObject({ code: 'source_changed', detail: 'canonical_file_missing', fix: { argv: ['gbrain', 'sources', 'reconcile', sourceId, slug, '--brain', 'host', '--preview', '--json'] } });
+      expect(refused).toMatchObject({ code: 'source_changed', detail: 'canonical_file_missing', fix: { argv: ['tenxbrain', 'sources', 'reconcile', sourceId, slug, '--brain', 'host', '--preview', '--json'] } });
     }
     expect(await requests(sourceId, slug)).toBe(before);
     const snapshot = (await engine.readPageSnapshot(slug, { sourceId }))!;

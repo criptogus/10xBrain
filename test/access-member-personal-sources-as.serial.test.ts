@@ -4,7 +4,7 @@
  * 1. Protects: naming another member's personal source under --as is refused with permission_denied, --as on a write keeps
  *    refusing --source __all__, --as moves off a brain default that is another member's personal source, a fetch of a
  *    page --as cannot read (another member's, or a folder rule's) answers exactly like a missing page so the hint names no
- *    source, the plain local CLI still reads every source, and `gbrain access check --token` reports what each key reads.
+ *    source, the plain local CLI still reads every source, and `tenxbrain access check --token` reports what each key reads.
  * 2. Fails when: --as names a hidden page or source, writes across sources, or access check disagrees with what the key reads.
  * 3. Existing coverage: test/access-member-personal-sources.test.ts (in-process dispatch, PGLite and Postgres),
  *    test/access-as.serial.test.ts (--as readers and privacy). The three access-member-personal-sources*.serial files

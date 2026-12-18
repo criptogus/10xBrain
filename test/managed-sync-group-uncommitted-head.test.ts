@@ -27,10 +27,10 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-group-head-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-group-head-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const BULK = { enabled: true, reason: null, size: 4, maxTxnMs: 15_000 };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation.\n`;

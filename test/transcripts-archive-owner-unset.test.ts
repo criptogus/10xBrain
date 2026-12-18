@@ -44,7 +44,7 @@ describe('shared brain without an owner member (pglite)', () => {
     expect(result.written).toBe(0);
     expect(result.held).toBe(3);
     expect(result.days.every(d => d.status === 'held' && d.code === 'archive_owner_unset')).toBe(true);
-    expect(result.fix?.argv?.slice(0, 4)).toEqual(['gbrain', 'access', 'owner', 'set']);
+    expect(result.fix?.argv?.slice(0, 4)).toEqual(['tenxbrain', 'access', 'owner', 'set']);
     expect(await archivedPages(engine)).toEqual([]);
     expect((await engine.executeRaw('SELECT 1 FROM pages')).length).toBe(0);
     const ledger = await readArchiveLedger(engine, 'conversations');

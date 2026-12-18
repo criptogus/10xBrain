@@ -1,17 +1,17 @@
 /**
  * Where an agent saves a new skill (gskills G5): one answer for skill-creator,
- * skillify and `gbrain skills save-dir`. Engine-free: reads the environment,
+ * skillify and `tenxbrain skills save-dir`. Engine-free: reads the environment,
  * the file-plane config and the disk, never a brain. Lookup never creates a
- * directory. Order: --skills-dir; GBRAIN_SKILLS_DIR; an OpenClaw agent's
+ * directory. Order: --skills-dir; TENX_SKILLS_DIR; an OpenClaw agent's
  * workspace (--agent) or OPENCLAW_WORKSPACE; the nearest project skills/ folder
  * with an index file; ~/.openclaw/workspace (skipped when another harness runs);
- * the gbrain repo; `skills.save_dir`; the running harness's user folder.
+ * the tenxbrain repo; `skills.save_dir`; the running harness's user folder.
  */
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { opError, OperationError } from '../core/ops/contract.ts';
-import { findRepoRoot, isGbrainRepoRoot, resolveWorkspaceSkillsDir } from '../core/repo-root.ts';
+import { findRepoRoot, istenxbrainRepoRoot, resolveWorkspaceSkillsDir } from '../core/repo-root.ts';
 import { findResolverFile } from '../core/resolver-filenames.ts';
 import { isPathContained } from '../core/path-confine.ts';
 import { hookSessionCwd } from '../core/session-cwd.ts';
@@ -21,7 +21,7 @@ import { resolverHome } from '../core/skills/resolver/paths.ts';
 
 export const SAVE_HARNESSES = ['claude-code', 'codex', 'openclaw'] as const;
 export type SaveHarness = (typeof SAVE_HARNESSES)[number];
-export type SaveScope = 'explicit' | 'openclaw_workspace' | 'project' | 'gbrain_repo' | 'configured' | 'harness_user';
+export type SaveScope = 'explicit' | 'openclaw_workspace' | 'project' | 'tenxbrain_repo' | 'configured' | 'harness_user';
 
 export interface SaveDirAnswer {
   schema_version: 1;
@@ -96,7 +96,7 @@ function configuredSaveDir(env: NodeJS.ProcessEnv): string | null {
   if (typeof v !== 'string' || !v.trim()) return null;
   if (!isAbsolute(v.trim())) {
     throw opError('skill_save_dir_invalid', `skills.save_dir in ${read.path} is "${v.trim()}", which is not an absolute path; nothing was chosen.`,
-      'Set it to an absolute folder with gbrain config set skills.save_dir <absolute folder>.');
+      'Set it to an absolute folder with tenxbrain config set skills.save_dir <absolute folder>.');
   }
   return v.trim();
 }
@@ -168,14 +168,14 @@ export async function resolveSkillSaveDir(input: SaveDirInput = {}): Promise<Sav
       throw e;
     }
     const homes = harnessHomes(env);
-    const project = !homes.includes(dir) && !homes.includes(dirname(dir)) && (scope === 'project' || scope === 'gbrain_repo' || scope === 'openclaw_workspace'
+    const project = !homes.includes(dir) && !homes.includes(dirname(dir)) && (scope === 'project' || scope === 'tenxbrain_repo' || scope === 'openclaw_workspace'
       || (scope === 'explicit' && (!!findResolverFile(dir) || !!findResolverFile(dirname(dir))) && loadedBy(dir, scope, env).length === 0));
     return { schema_version: 1, dir, source, scope, harness, agent, loaded_by: loadedBy(dir, scope, env), project_layout: project };
   };
 
   if (input.skillsDir) return answer(isAbsolute(input.skillsDir) ? input.skillsDir : resolve(cwd, input.skillsDir), 'flag', 'explicit');
-  if (env.GBRAIN_SKILLS_DIR) {
-    const explicit = isAbsolute(env.GBRAIN_SKILLS_DIR) ? env.GBRAIN_SKILLS_DIR : resolve(cwd, env.GBRAIN_SKILLS_DIR);
+  if (env.TENX_SKILLS_DIR) {
+    const explicit = isAbsolute(env.TENX_SKILLS_DIR) ? env.TENX_SKILLS_DIR : resolve(cwd, env.TENX_SKILLS_DIR);
     if (findResolverFile(explicit)) return answer(explicit, 'env_explicit', 'explicit');
   }
   if (agent !== null) {
@@ -188,24 +188,24 @@ export async function resolveSkillSaveDir(input: SaveDirInput = {}): Promise<Sav
     if (hit?.dir) return answer(hit.dir, hit.source!, 'openclaw_workspace');
   }
   const project = projectSkillsDir(cwd, input.scaffold === true);
-  if (project) return answer(project, 'cwd_walk_up', isGbrainRepoRoot(dirname(project)) ? 'gbrain_repo' : 'project');
+  if (project) return answer(project, 'cwd_walk_up', istenxbrainRepoRoot(dirname(project)) ? 'tenxbrain_repo' : 'project');
   const otherHarness = !!harness && harness !== 'openclaw';
   if (!otherHarness && env.HOME) {
     const hit = resolveWorkspaceSkillsDir(join(env.HOME, '.openclaw', 'workspace'), 'openclaw_workspace_home', 'openclaw_workspace_home_root');
     if (hit?.dir) return answer(hit.dir, hit.source!, 'openclaw_workspace');
   }
   const repo = findRepoRoot(cwd);
-  if (repo && isGbrainRepoRoot(repo) && isPathContained(join(repo, 'skills'), repo)) return answer(join(repo, 'skills'), 'repo_root', 'gbrain_repo');
+  if (repo && istenxbrainRepoRoot(repo) && isPathContained(join(repo, 'skills'), repo)) return answer(join(repo, 'skills'), 'repo_root', 'tenxbrain_repo');
   const configured = configuredSaveDir(env);
   if (configured) return answer(configured, 'config', 'configured');
   const user = harness ? harnessUserDir(harness, env) : null;
   if (user) return answer(user, 'harness_user', 'harness_user');
 
-  const checked = ['--skills-dir', 'GBRAIN_SKILLS_DIR', 'OPENCLAW_WORKSPACE', 'project skills/ with an index file',
-    ...(otherHarness ? [] : ['~/.openclaw/workspace']), 'gbrain repo', 'skills.save_dir',
+  const checked = ['--skills-dir', 'TENX_SKILLS_DIR', 'OPENCLAW_WORKSPACE', 'project skills/ with an index file',
+    ...(otherHarness ? [] : ['~/.openclaw/workspace']), 'tenxbrain repo', 'skills.save_dir',
     harness ? `${harness} user skills folder` : 'harness user skills folder (no harness detected)'];
   const e = opError('skill_save_dir_unresolved', `No folder to save a skill in (${harness ? `harness ${harness}` : 'no harness detected'}); checked ${checked.join(', ')}.`,
-    'Name the folder with --skills-dir <folder>, or set one for every save with gbrain config set skills.save_dir <absolute folder>.',
-    { fix: fixAction(['gbrain', 'skills', 'save-dir', '--skills-dir', '<folder>'], 'Names the folder for this save.') });
+    'Name the folder with --skills-dir <folder>, or set one for every save with tenxbrain config set skills.save_dir <absolute folder>.',
+    { fix: fixAction(['tenxbrain', 'skills', 'save-dir', '--skills-dir', '<folder>'], 'Names the folder for this save.') });
   throw new SaveDirUnresolved(e, harness, checked);
 }

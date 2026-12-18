@@ -2,7 +2,7 @@
  * Checkpoint corpus-directory resolution and deferred-sweep poll policy for
  * `src/core/context-engine.ts`.
  */
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { getDirectPostgresEngine, isPostgres } from './reflex.ts';
 
 /** Manifest polls per checkpoint before rendering whatever exists. */
@@ -24,7 +24,7 @@ export interface CheckpointMemo {
   expectSeg: string | null;
   /** True once polling settled (hash matched, polls exhausted, or rehydrated). */
   settled: boolean;
-  /** True when extraction was deferred to gbrain sweep (eligible for bounded time-based re-poll). */
+  /** True when extraction was deferred to tenxbrain sweep (eligible for bounded time-based re-poll). */
   deferred?: boolean;
   /** Epoch ms of last manifest poll (gates deferred re-poll interval). */
   lastPollAt?: number;
@@ -55,7 +55,7 @@ export function resolveCorpusDirValue(
 }
 
 export async function readDbCorpusDirBounded(
-  cfg: GBrainConfig | null,
+  cfg: TenxBrainConfig | null,
   cacheRef: { current: DbCorpusDirCacheEntry | null },
   nowMs: number = Date.now(),
 ): Promise<string | null> {

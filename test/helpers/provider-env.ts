@@ -33,7 +33,7 @@ export function keylessBrainEnv(parent: Env, home: string, overrides: Env = {}):
   }
   for (const key of PROVIDER_ENV_KEYS) delete env[key];
   env.HOME = home;
-  env.GBRAIN_HOME = home;
+  env.TENX_HOME = home;
   for (const [key, value] of Object.entries(overrides)) {
     if (value === undefined) delete env[key];
     else env[key] = value;

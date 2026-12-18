@@ -3,11 +3,11 @@
  *
  *   ## Links
  *
- *   <!--- gbrain:links:begin -->
+ *   <!--- tenxbrain:links:begin -->
  *   | to | type | source | valid_from | valid_until | context |
  *   |---|---|---|---|---|---|
  *   | companies/acme-example | works_at | manual | 2025-03-01 |  | met at a conference |
- *   <!--- gbrain:links:end -->
+ *   <!--- tenxbrain:links:end -->
  *
  * Each row is one edge from the page that holds the fence, keyed by
  * (to, type, source); `source` defaults to `manual`. The `links` rows are
@@ -23,8 +23,8 @@
 import { escapeFenceCell, isSeparatorRow, parseRowCells } from './fence-shared.ts';
 import { locateOutsideCode, unclosedCodeFenceStart } from './fence-scan.ts';
 
-export const LINKS_FENCE_BEGIN = '<!--- gbrain:links:begin -->';
-export const LINKS_FENCE_END = '<!--- gbrain:links:end -->';
+export const LINKS_FENCE_BEGIN = '<!--- tenxbrain:links:begin -->';
+export const LINKS_FENCE_END = '<!--- tenxbrain:links:end -->';
 /** links.origin_field of an edge projected from a page's links fence. */
 export const LINKS_FENCE_ORIGIN_FIELD = 'links_fence';
 
@@ -79,13 +79,13 @@ export function linksFenceRowProblem(row: LinksFenceRow): string | null {
 }
 
 // A cell quoting this fence's own marker would close or reopen it. The fence-shared encoding, applied to links
-// markers (`gbrain:links:begin` -> `gbrain&#58;links:begin`, each further level adds `amp;`), keeps it text.
-const BARE_OR_ENCODED_MARKER_RE = /gbrain(:|&(?:amp;)*#58;)links:(begin|end)/g;
-const ENCODED_MARKER_RE = /gbrain&((?:amp;)*)#58;links:(begin|end)/g;
+// markers (`tenxbrain:links:begin` -> `tenxbrain&#58;links:begin`, each further level adds `amp;`), keeps it text.
+const BARE_OR_ENCODED_MARKER_RE = /tenxbrain(:|&(?:amp;)*#58;)links:(begin|end)/g;
+const ENCODED_MARKER_RE = /tenxbrain&((?:amp;)*)#58;links:(begin|end)/g;
 const encodeCell = (value: string) => escapeFenceCell(value.replace(BARE_OR_ENCODED_MARKER_RE, (_m, mid: string, edge: string) =>
-  mid === ':' ? `gbrain&#58;links:${edge}` : `gbrain&amp;${mid.slice(1)}links:${edge}`));
+  mid === ':' ? `tenxbrain&#58;links:${edge}` : `tenxbrain&amp;${mid.slice(1)}links:${edge}`));
 const decodeCell = (value: string) => value.replace(ENCODED_MARKER_RE, (_m, amps: string, edge: string) =>
-  amps === '' ? `gbrain:links:${edge}` : `gbrain&${amps.slice('amp;'.length)}#58;links:${edge}`);
+  amps === '' ? `tenxbrain:links:${edge}` : `tenxbrain&${amps.slice('amp;'.length)}#58;links:${edge}`);
 
 /** Offsets of the fence (begin marker start, end marker end) outside code, or null when it has no balanced pair. */
 export function locateLinksFence(body: string): { start: number; end: number } | null {

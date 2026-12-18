@@ -9,7 +9,7 @@
  *    searchable, but no model reads it: 'facts_backstop: false' and
  *    'extract_atoms: false' in its frontmatter, and no open-loop extraction.
  *  - none: the owner never wrote and every other message is bulk (a bulk
- *    category, mail gbrain.io calls automated, a noise sender, or a message
+ *    category, mail tenxbrain.io calls automated, a noise sender, or a message
  *    to more than five people from a sender with no person page). No page.
  *  - private: a participant is on the source's private-senders list. The
  *    page is 'visibility: private' (owner-only), is embedded like other

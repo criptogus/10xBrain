@@ -3,7 +3,7 @@
  *
  * Before the fix a compaction segment or session-end file carried no source,
  * so the sweep filed its facts under whatever source the PASS ran for. Here a
- * session pinned to `client-a` (GBRAIN_SOURCE) writes its corpus through the
+ * session pinned to `client-a` (TENX_SOURCE) writes its corpus through the
  * real hook entry points, the sweep runs for `default`, and the facts must
  * land in `client-a`. The rest pins the R14 contract: stamped files live in
  * the spool subdirectory an old sweeper never reads, the session source is
@@ -60,11 +60,11 @@ afterAll(async () => {
   for (const d of tmpDirs) rmSync(d, { recursive: true, force: true });
 });
 
-const corpus = () => join(home, '.gbrain', 'transcripts', 'corpus');
+const corpus = () => join(home, '.tenxbrain', 'transcripts', 'corpus');
 
 beforeEach(async () => {
   await engine.executeRaw('DELETE FROM facts').catch(() => {});
-  home = mkdtempSync(join(tmpdir(), 'gbrain-corpus-src-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-corpus-src-'));
   tmpDirs.push(home);
   mkdirSync(join(home, 'ws'), { recursive: true });
   mkdirSync(corpus(), { recursive: true });
@@ -117,7 +117,7 @@ describe('#6268 corpus files carry the session source', () => {
       userLine('And the board deck goes out on Mondays.'),
       assistantLine('Got it.'),
     ]);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: 'client-a', GBRAIN_HOOKS: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: 'client-a', TENX_HOOKS: undefined }, async () => {
       await hook('compact', 'sess-client-a', transcript);
       await hook('session-end', 'sess-client-a', transcript);
     });
@@ -140,7 +140,7 @@ async function addSource(id: string, localPath?: string) {
 describe('#6268 R14: stamps, spool, frozen session source', () => {
   test('explicit default stamp: a default session names default in every file, all inside the spool', async () => {
     const transcript = seedTranscript('d.jsonl', [userLine('We ship the quarterly report on Fridays.'), assistantLine('ok'), boundaryLine(), userLine('more'), assistantLine('ok')]);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: 'default', GBRAIN_HOOKS: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: 'default', TENX_HOOKS: undefined }, async () => {
       await hook('compact', 'sess-default', transcript);
       await hook('session-end', 'sess-default', transcript);
     });
@@ -154,7 +154,7 @@ describe('#6268 R14: stamps, spool, frozen session source', () => {
 
   test('new writer, old sweeper: no stamped file lands where a pre-stamp sweeper reads (the top-level .txt listing)', async () => {
     const transcript = seedTranscript('o.jsonl', [userLine('A fact about the Friday report.'), assistantLine('ok')]);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: 'client-a', GBRAIN_HOOKS: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: 'client-a', TENX_HOOKS: undefined }, async () => {
       await hook('session-end', 'sess-old-sweeper', transcript);
     });
     // A pre-stamp sweeper lists `readdir(corpusDir)` `.txt` and files every non-wb one under its pass source.
@@ -204,11 +204,11 @@ describe('#6268 R14: stamps, spool, frozen session source', () => {
     expect(await factSources()).toEqual(['client-a']);
   });
 
-  test('session source frozen at session start: a later capture with another GBRAIN_SOURCE keeps the first', async () => {
-    await withEnv({ GBRAIN_SOURCE: 'client-a' }, async () => {
+  test('session source frozen at session start: a later capture with another TENX_SOURCE keeps the first', async () => {
+    await withEnv({ TENX_SOURCE: 'client-a' }, async () => {
       expect((await openSessionSource(corpus(), 'sess-frozen', { cwd: join(home, 'ws'), harness: 'test' })).stamp).toBe('client-a');
     });
-    await withEnv({ GBRAIN_SOURCE: 'default' }, async () => {
+    await withEnv({ TENX_SOURCE: 'default' }, async () => {
       expect((await openSessionSource(corpus(), 'sess-frozen', { cwd: join(home, 'ws'), harness: 'test' })).stamp).toBe('client-a');
     });
   });
@@ -230,7 +230,7 @@ describe('#6268 R14: stamps, spool, frozen session source', () => {
     mkdirSync(ws, { recursive: true });
     await addSource('client-b', ws);
     const transcript = seedTranscript('u.jsonl', [userLine('Alice ships the quarterly report on Fridays.'), assistantLine('ok')]);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_HOOKS: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined, TENX_HOOKS: undefined }, async () => {
       expect(await runHook(['session-end'], {
         stdin: JSON.stringify({ session_id: 'sess-unpinned', transcript_path: transcript, cwd: ws }),
         transcriptRoot: join(home, 'projects'), disableTelemetry: true,

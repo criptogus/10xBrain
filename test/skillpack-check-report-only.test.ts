@@ -18,7 +18,7 @@ test('the action display snippet prints hostile commands without executing or sp
   const section = skill.split('### Action needed')[1]!.split('### Determine failure')[0]!;
   const snippet = section.match(/```bash\n([\s\S]*?)\n```/)?.[1];
   expect(snippet).toBeDefined();
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-health-report-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-health-report-'));
   const sentinel = join(home, 'must-not-exist');
   const actions = ['touch${IFS}${SENTINEL}', 'proposed repair with spaces; $(printf data)'];
   try {

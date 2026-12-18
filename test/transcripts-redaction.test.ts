@@ -33,7 +33,7 @@ const fakeEngine = {
 } as unknown as Parameters<typeof listRecentTranscripts>[0];
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-transcripts-redaction-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-transcripts-redaction-'));
 });
 
 afterAll(() => {
@@ -43,7 +43,7 @@ afterAll(() => {
 /** Write one transcript into a fresh corpus dir and read it back. */
 async function transcript(name: string, content: string, summary: boolean) {
   rmSync(dir, { recursive: true, force: true });
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-transcripts-redaction-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-transcripts-redaction-'));
   writeFileSync(join(dir, name), content);
   const [t] = await listRecentTranscripts(fakeEngine, { days: 3650, summary });
   expect(t!.path).toBe(name);

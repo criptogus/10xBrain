@@ -43,10 +43,10 @@ beforeAll(async () => {
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
 async function isolated<T>(run: (home: string) => Promise<T>): Promise<T> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-parked-push-')); roots.push(home);
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-parked-push-')); roots.push(home);
   try {
-    return await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => { await registerLocalWriter(engine, 'cli'); return run(home); });
+    return await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => { await registerLocalWriter(engine, 'cli'); return run(home); });
   } finally { await disposePersistenceConsumer(engine); }
 }
 
@@ -243,7 +243,7 @@ describe('#6697 revoked writer: parked Git effect', () => {
     expect(byRequest[await publicId(healthy)].exit).toBeUndefined();
     expect(check.status).toBe('warn');
     expect(check.message).toContain(`doctor-revoked (git_push_unavailable); the original writer is revoked`);
-    expect(check.message).toContain(`doctor-healthy (git_push_unavailable); gbrain sources writer retry-effects ${sourceId} --request-id ${await publicId(healthy)} --dry-run`);
+    expect(check.message).toContain(`doctor-healthy (git_push_unavailable); tenxbrain sources writer retry-effects ${sourceId} --request-id ${await publicId(healthy)} --dry-run`);
   }), 120_000);
 });
 
@@ -259,7 +259,7 @@ describe('#7110 a remote writer that can no longer see its page', () => {
     const healthy = await parked(root, sourceId, 'healthy7110');
     const before = await gitOutcome(hidden);
     const refusal = { source_id: sourceId, request_id: await publicId(hidden), code: 'page_not_found',
-      message: expect.stringContaining('hidden7110'), fix: expect.objectContaining({ argv: ['gbrain', 'write-request', '--', await publicId(hidden)] }) };
+      message: expect.stringContaining('hidden7110'), fix: expect.objectContaining({ argv: ['tenxbrain', 'write-request', '--', await publicId(hidden)] }) };
     const preview = await runPersistenceAdministration(engine, 'writer_retry_effects', { source_id: sourceId, parked_pushes: true, dry_run: true });
     expect(preview).toMatchObject({ status: 'partial', requests: 2, queued: 1, unchanged: 0 });
     expect(preview.refused).toEqual([expect.objectContaining(refusal)]);

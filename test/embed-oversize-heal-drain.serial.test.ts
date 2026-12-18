@@ -17,7 +17,7 @@ import { installFixtureChunks } from './helpers/page-projection.ts';
  *   4. the untouched sibling's stored vector SURVIVES the heal upsert
  *      (upsertChunks COALESCE on unchanged (chunk_index, chunk_text)).
  *
- * Serial: sets GBRAIN_MAX_CHUNK_TOKENS and uses mock.module (module-registry
+ * Serial: sets TENX_MAX_CHUNK_TOKENS and uses mock.module (module-registry
  * quarantine per docs/TESTING.md).
  */
 
@@ -64,7 +64,7 @@ const SIBLING_TEXT = 'short sibling that already has a vector';
 let engine: InstanceType<typeof PGLiteEngine>;
 
 beforeAll(async () => {
-  process.env.GBRAIN_MAX_CHUNK_TOKENS = String(CAP);
+  process.env.TENX_MAX_CHUNK_TOKENS = String(CAP);
   // Sanity: the env knob is live and the seeded text really is oversized.
   expect(resolveMaxChunkTokens()).toBe(CAP);
   expect(estimateEmbedTokens(OVERSIZED)).toBeGreaterThan(CAP);
@@ -74,7 +74,7 @@ beforeAll(async () => {
 }, 30000);
 
 afterAll(async () => {
-  delete process.env.GBRAIN_MAX_CHUNK_TOKENS;
+  delete process.env.TENX_MAX_CHUNK_TOKENS;
   __setEmbedTransportForTests(null);
   await engine.disconnect();
 });

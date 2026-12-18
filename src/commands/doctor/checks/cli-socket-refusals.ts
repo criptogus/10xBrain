@@ -28,7 +28,7 @@ async function runCliSocketRefusals(_ctx: DoctorContext): Promise<Check[]> {
     message: `The warm CLI socket refused ${total} CLI call(s) since ${recent.map(([, p]) => p.first_at).sort()[0]}, so each ran on the slower cold path: `
       + recent.map(([name, part]) => `${name} differs from the serve's (${part.count}, last ${part.last_at})`).join('; ')
       + '. Run the caller with the same value as the serve (or restart the serve with the caller\'s), then the calls are answered warm. Values are never recorded.',
-    fix: { argv: ['gbrain', 'doctor', '--only', 'cli_socket_refusals', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS,
+    fix: { argv: ['tenxbrain', 'doctor', '--only', 'cli_socket_refusals', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS,
       why: 'Read-only: names each identity part that differed and how often; align that part between the caller and the serve.' } });
   return checks;
 }

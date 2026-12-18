@@ -1,5 +1,5 @@
 /**
- * `gbrain repair origin-twins --source <id>` (#6948): resolve live pages that record the same origin (`source_path`).
+ * `tenxbrain repair origin-twins --source <id>` (#6948): resolve live pages that record the same origin (`source_path`).
  *
  * Explicit-only, preview-bound, trusted local CLI on the source's owner host. The preview lists every twin group of the
  * source (the stored spelling, and the legacy `<scope>/<origin>` spelling of a scoped source-root source), each with
@@ -16,14 +16,14 @@
  *
  * Re-checked under both page keys (ids, slugs, revisions, both still claimants, a merge's verdict still `resolve`);
  * a moved pair is skipped `changed_since_preview`. Refused off the owner host, and when the planned twins are over
- * half of the source's file-backed pages (`GBRAIN_ALLOW_MASS_RECONCILE=1` overrides). Once no group is left in the
+ * half of the source's file-backed pages (`TENX_ALLOW_MASS_RECONCILE=1` overrides). Once no group is left in the
  * brain, the apply builds `pages_live_origin_key` (persistence/origin-index.ts).
  */
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { realpathSync } from 'node:fs';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
@@ -64,13 +64,13 @@ interface ApprovedPair extends OriginTwinPair { owner: GhostOwner; selection: st
 interface PairItem extends RepairItem { pair: OriginTwinPair; owner: GhostOwner; hash: string; last: boolean }
 type OwnerContext = { ok: true; root: string; gitRoot: string; scope: SyncOriginScope; owner: GhostOwner; commit: string | null } | { ok: false; reason: 'not_applicable' | 'not_owner_host' };
 
-const previewFix = (sourceId: string) => readFix('Previews the duplicate-origin groups of the source again; writes nothing.', { argv: ['gbrain', 'repair', 'origin-twins', '--source', sourceId, '--json'] });
+const previewFix = (sourceId: string) => readFix('Previews the duplicate-origin groups of the source again; writes nothing.', { argv: ['tenxbrain', 'repair', 'origin-twins', '--source', sourceId, '--json'] });
 
 /** The consent payload of `--apply --expect <hash>` (registry `consentText`). */
 export const ORIGIN_TWINS_CONSENT_TEXT = {
   what: 'Resolve each previewed duplicate-origin group: the canonical page keeps the file; each other page gives it up',
   why: 'Several live pages record the same file, which held that file out of every sync; the preview listed each group with its pages, revisions and verdict.',
-  risk: `A merged twin's inbound links, aliases, tags and facts others assert move to the surviving page, its slug becomes an alias, and it is soft-deleted (the file stays) and purged ${ORIGIN_TWINS_PURGE_FUSE_HOURS} h later; gbrain restore brings back its text as a database-only page, and moved references stay on the survivor. A detached page only forgets the file and stays live.`,
+  risk: `A merged twin's inbound links, aliases, tags and facts others assert move to the surviving page, its slug becomes an alias, and it is soft-deleted (the file stays) and purged ${ORIGIN_TWINS_PURGE_FUSE_HOURS} h later; tenxbrain restore brings back its text as a database-only page, and moved references stay on the survivor. A detached page only forgets the file and stays live.`,
   user_message: `Resolve the previewed duplicate-origin groups? Merged twins are soft-deleted (the file stays) and purged after ${ORIGIN_TWINS_PURGE_FUSE_HOURS} h`,
 };
 
@@ -101,7 +101,7 @@ function ownerRefusal(sourceId: string, reason: 'not_applicable' | 'not_owner_ho
   return opError('not_owner_host', `Duplicate-origin groups of source ${sourceId} can only be checked and resolved on its canonical owner host.`,
     reason === 'not_applicable' ? `Source ${sourceId} has no canonical checkout bound, so its files cannot be read; nothing was listed or changed.`
       : `This host does not own source ${sourceId}'s active canonical worktree; nothing was listed or changed. Run ${originTwinsRepairCommand(sourceId)} on the owner host (writer status names it).`,
-    { reason, fix: readFix('Shows the source\'s canonical binding and owner host, read-only.', { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }), docs: DOCS });
+    { reason, fix: readFix('Shows the source\'s canonical binding and owner host, read-only.', { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }), docs: DOCS });
 }
 
 /** The file's explicit frontmatter id at the last synced commit (the bytes sync screened), else the working tree; undefined when unreadable. */
@@ -183,7 +183,7 @@ export function groupPairs(group: OriginTwinGroup, keep?: string): OriginTwinPai
 }
 
 function decisionCommands(group: OriginTwinGroup): string[] {
-  return [...group.claimants.map(page => `gbrain get --source ${group.source_id} -- '${page.slug}'`),
+  return [...group.claimants.map(page => `tenxbrain get --source ${group.source_id} -- '${page.slug}'`),
     `Pick the page that is ${group.source_path}'s, then: ${originTwinsRepairCommand(group.source_id)} --slug '<kept-slug>' (the others forget the file and stay live; nothing is deleted)`];
 }
 
@@ -203,16 +203,16 @@ export const originTwinsRepair: RepairHandler = {
   kind: 'origin-twins',
   embeds: false,
   async plan(engine, scope, after, opts): Promise<RepairPlan> {
-    if (opts?.remote === true) throw trustedCliRequired('gbrain repair origin-twins runs only from the trusted local CLI on the brain host.');
+    if (opts?.remote === true) throw trustedCliRequired('tenxbrain repair origin-twins runs only from the trusted local CLI on the brain host.');
     if (scope.source_ids.length !== 1) {
-      throw opError('invalid_params', 'gbrain repair origin-twins needs --source <id>.',
-        'Duplicate-origin groups are checked on each source\'s own canonical owner host; name one source, e.g. gbrain repair origin-twins --source default.',
-        { fix: readFix('Lists the registered sources.', { argv: ['gbrain', 'sources', 'list', '--json'] }), docs: DOCS });
+      throw opError('invalid_params', 'tenxbrain repair origin-twins needs --source <id>.',
+        'Duplicate-origin groups are checked on each source\'s own canonical owner host; name one source, e.g. tenxbrain repair origin-twins --source default.',
+        { fix: readFix('Lists the registered sources.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }), docs: DOCS });
     }
     const sourceId = scope.source_ids[0]!;
     const command = originTwinsRepairCommand(sourceId);
     const keep = opts?.slugs?.length ? opts.slugs : undefined;
-    if (keep && keep.length !== 1) throw opError('invalid_params', 'gbrain repair origin-twins --slug names the one page that keeps a file.', `Name one slug per run: ${command} --slug '<kept-slug>'.`, { fix: previewFix(sourceId), docs: DOCS });
+    if (keep && keep.length !== 1) throw opError('invalid_params', 'tenxbrain repair origin-twins --slug names the one page that keeps a file.', `Name one slug per run: ${command} --slug '<kept-slug>'.`, { fix: previewFix(sourceId), docs: DOCS });
     const context = await originOwnerContext(engine, sourceId);
     if (!context.ok) {
       // Off the owner host (or with no checkout bound) a source that holds no twin has nothing to resolve; the index needs no checkout.
@@ -234,7 +234,7 @@ export const originTwinsRepair: RepairHandler = {
       const decisions = scan.groups.filter(group => group.reason && !keep);
       const warnings = [
         ...(keep && !chosen.length ? [`No duplicate-origin group of source ${sourceId} has a page ${keep[0]}.`] : []),
-        ...(mass ? [`${pairs.length} twin(s) against ${scan.file_backed} file-backed page(s) (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%): the apply refuses unless GBRAIN_ALLOW_MASS_RECONCILE=1; check the source first.`] : []),
+        ...(mass ? [`${pairs.length} twin(s) against ${scan.file_backed} file-backed page(s) (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%): the apply refuses unless TENX_ALLOW_MASS_RECONCILE=1; check the source first.`] : []),
         ...(scan.truncated ? [`More groups may exist past the first ${ORIGIN_TWINS_LIMIT} listed; apply this set, then preview again.`] : []),
         ...(decisions.length ? [`${decisions.length} group(s) need a person's decision and are never resolved by this apply; each lists the commands to decide it.`] : []),
         ...(pairs.some(pair => pair.mode === 'merge') ? [ORIGIN_TWINS_CONSENT_TEXT.risk] : []),
@@ -248,7 +248,7 @@ export const originTwinsRepair: RepairHandler = {
         details: { decisions: decisions.map(group => ({ ...group, commands: decisionCommands(group) })), mass_merge: mass, truncated: scan.truncated, purge_fuse_hours: ORIGIN_TWINS_PURGE_FUSE_HOURS, docs: DOCS } };
     }
     if (!opts.expect) {
-      throw opError('invalid_params', 'gbrain repair origin-twins --apply resolves only the set a preview printed.',
+      throw opError('invalid_params', 'tenxbrain repair origin-twins --apply resolves only the set a preview printed.',
         `Preview first: ${command} — then, after the user agrees, run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`, { fix: previewFix(sourceId), docs: DOCS });
     }
     const approved = await loadApprovedSet<ApprovedPair>(engine, { command: 'origin-twins', hash: opts.expect, previewCommand: command,
@@ -256,7 +256,7 @@ export const originTwinsRepair: RepairHandler = {
     if (approved.items.some(pair => JSON.stringify(pair.selection) !== JSON.stringify(scope.source_ids) || !sameOwner(scan.owner, pair.owner))) throw previewChangedError(opts.expect, command);
     if (massTwins(approved.items.filter(pair => pair.mode === 'merge').length, scan.file_backed) && !massReconcileAllowed()) {
       throw opError('origin_twin_mass_merge_refused', `Refusing to merge ${approved.items.length} duplicate-origin twin(s) of source ${sourceId}: that soft-deletes more than ${Math.round(MASS_RECONCILE_RATIO * 100)}% of its ${scan.file_backed} file-backed page(s).`,
-        'That many twins at once almost always means a re-import under another slug or the wrong checkout, not a backlog; nothing was changed. If it is genuinely intended, ask the user, then rerun the same apply command with GBRAIN_ALLOW_MASS_RECONCILE=1.',
+        'That many twins at once almost always means a re-import under another slug or the wrong checkout, not a backlog; nothing was changed. If it is genuinely intended, ask the user, then rerun the same apply command with TENX_ALLOW_MASS_RECONCILE=1.',
         { fix: previewFix(sourceId), docs: DOCS });
     }
     if (!approved.items.length) {
@@ -353,7 +353,7 @@ async function droppedFrontmatter(tx: BrainEngine, pair: OriginTwinPair): Promis
 
 /** The write itself, inside the caller's transaction with both page keys held. */
 async function applyOriginTwin(tx: BrainEngine, pair: OriginTwinPair, incarnation: string): Promise<Record<string, unknown>> {
-  const restore = ['gbrain', 'restore', pair.twin.slug, '--source-id', pair.source_id];
+  const restore = ['tenxbrain', 'restore', pair.twin.slug, '--source-id', pair.source_id];
   const base = { source_id: pair.source_id, source_path: pair.source_path, survivor_slug: pair.survivor.slug, twin_slug: pair.twin.slug };
   if (pair.mode === 'detach') {
     await tx.executeRaw('UPDATE pages SET source_path=NULL, source_uri=NULL, database_only_reason=$2 WHERE id=$1', [pair.twin.page_id, ORIGIN_TWIN_REASON]);
@@ -372,7 +372,7 @@ async function applyOriginTwin(tx: BrainEngine, pair: OriginTwinPair, incarnatio
  * Preparer for `managed_maintenance_resolve_origin_twin`, a request on the twin that also holds the survivor's key:
  * re-checks the pair, publishes no file (the file stays the survivor's), and re-checks both pages under the locks.
  */
-export async function prepareOriginTwinResolve(engine: BrainEngine, row: WriteRequest, _config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareOriginTwinResolve(engine: BrainEngine, row: WriteRequest, _config: TenxBrainConfig): Promise<PreparedMutation> {
   const pair = row.intent!.pair as OriginTwinPair | undefined;
   const owner = (row.intent!.owner as GhostOwner | null | undefined) ?? null;
   if (!pair || pair.twin.slug !== row.slug || pair.source_id !== row.source_id || pair.twin.page_id !== Number(row.page_id) || !['merge', 'detach'].includes(pair.mode)) {

@@ -11,7 +11,7 @@ describe('bulk import collects planner statistics after empty initialization', (
   let directory: string;
 
   beforeAll(async () => {
-    directory = mkdtempSync(join(tmpdir(), 'gbrain-planner-import-'));
+    directory = mkdtempSync(join(tmpdir(), 'tenxbrain-planner-import-'));
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();

@@ -40,7 +40,7 @@ function turns(n: number, text: string): string {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-decide-datasets-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-datasets-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();

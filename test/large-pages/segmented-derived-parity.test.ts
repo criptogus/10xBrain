@@ -199,7 +199,7 @@ describe('derived passes over a segmented page (full-pass mode)', () => {
       `Intro.\n\n\`\`\`md\n${TAKES_FENCE_BEGIN}\n\`\`\`\n\nMore.\n\n${TAKES_FENCE_BEGIN}\n${table}${TAKES_FENCE_END}\n\nTail.\n`,
       `Intro.\n\n${TAKES_FENCE_BEGIN}\n${table}\nNo end here.\n`,
       `Intro, long enough that the end marker sits past the begin marker's length.\n\nStray end:\n\n${TAKES_FENCE_END}\n`,
-      `Intro.\n\n<!--- gbrain:takes:begin -->\n${table}`,
+      `Intro.\n\n<!--- tenxbrain:takes:begin -->\n${table}`,
     ];
     for (const body of bodies) {
       const lines = body.split(/(?<=\n)/);

@@ -1,5 +1,5 @@
 /**
- * Transactional Session Control store operations for GBrain Agent Relay v2:
+ * Transactional Session Control store operations for TenxBrain Agent Relay v2:
  *   - Cursor-paginated session listing and derived effective_status
  *   - RFC 8785 JCS canonical approval schema, deterministic risk_tier, and once-only CAS resolution
  *   - Authoritative Status x Command transitions (steer, approve, stop, handoff, artifact)

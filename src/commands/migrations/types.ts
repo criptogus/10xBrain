@@ -88,7 +88,7 @@ export interface Migration {
    */
   effects?: readonly Effect[];
   /**
-   * True only when the orchestrator changes nothing on a brain `gbrain init`
+   * True only when the orchestrator changes nothing on a brain `tenxbrain init`
    * just created: schema already current, no data to backfill, no files,
    * preferences or services to write. Init records these as complete
    * (`fresh_install: true` ledger entries, `./fresh-install.ts`); every other
@@ -98,7 +98,7 @@ export interface Migration {
   fresh_install_noop?: true;
   /**
    * The orchestrator opens the brain only through `connectMigrationEngine`
-   * (`./run-engine.ts`) and calls `releaseRunEngine` before any `gbrain` child
+   * (`./run-engine.ts`) and calls `releaseRunEngine` before any `tenxbrain` child
    * that needs the brain, so consecutive flagged migrations of one run share
    * one PGLite open.
    */

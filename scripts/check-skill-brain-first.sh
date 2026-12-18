@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CI guard for the v0.36.x skill_brain_first doctor check.
 #
-# Runs `gbrain doctor --json` against this repo's own skills/ and parses
+# Runs `tenxbrain doctor --json` against this repo's own skills/ and parses
 # the JSON to assert `checks[name=skill_brain_first].status !== "warn"`.
 # Doctor's exit code only flags `fail`, not `warn`, so explicit JSON-
 # parsing is required to gate `bun run verify` on this warning-class check
@@ -21,14 +21,14 @@ set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
-# Seam: GBRAIN_GUARD_ROOT points the scan at a fixture tree's skills/; the
+# Seam: TENX_GUARD_ROOT points the scan at a fixture tree's skills/; the
 # doctor that runs it is always this checkout's CLI.
-SKILLS_ROOT="${GBRAIN_GUARD_ROOT:-$ROOT}"
+SKILLS_ROOT="${TENX_GUARD_ROOT:-$ROOT}"
 
 # Run doctor with this repo's own skills as the explicit target.
 #
 # --fast is REQUIRED here. Without it, doctor calls connectEngine() which
-# exits 1 when no ~/.gbrain/config.json exists (the CI runner's case — no
+# exits 1 when no ~/.tenxbrain/config.json exists (the CI runner's case — no
 # brain init), producing zero stdout and tripping the parser's
 # `parse_error` fallback. --fast routes through runDoctor(null, ...) which
 # runs filesystem-only checks (resolver_health, skill_conformance,
@@ -38,11 +38,11 @@ SKILLS_ROOT="${GBRAIN_GUARD_ROOT:-$ROOT}"
 #
 # Capturing JSON output; redirect stderr to keep progress noise out of the
 # parse.
-TMPOUT="$(mktemp -t gbrain-doctor-XXXXXXXX)"
+TMPOUT="$(mktemp -t tenxbrain-doctor-XXXXXXXX)"
 # shellcheck disable=SC2064
 trap "rm -f \"$TMPOUT\"" EXIT
 
-GBRAIN_SKILLS_DIR="$SKILLS_ROOT/skills" bun src/cli.ts doctor --fast --json >"$TMPOUT" 2>/dev/null || true
+TENX_SKILLS_DIR="$SKILLS_ROOT/skills" bun src/cli.ts doctor --fast --json >"$TMPOUT" 2>/dev/null || true
 
 # Extract the skill_brain_first check status. Use python3 (already a
 # repo-wide dependency via image-decoders + admin tooling) so we don't
@@ -77,12 +77,12 @@ case "$STATUS" in
     echo "ERROR: skill_brain_first check found violations in this repo's skills/."
     echo
     echo "Re-run for details:"
-    echo "  GBRAIN_SKILLS_DIR=\"\$(pwd)/skills\" bun run src/cli.ts doctor"
+    echo "  TENX_SKILLS_DIR=\"\$(pwd)/skills\" bun run src/cli.ts doctor"
     echo
     echo "Fix options per skill:"
     echo "  1. Add 'brain_first: exempt' to frontmatter (declarative opt-out)"
     echo "  2. Add a > **Convention:** see [conventions/brain-first.md] callout"
-    echo "  3. Run 'gbrain doctor --fix' to auto-add the canonical callout"
+    echo "  3. Run 'tenxbrain doctor --fix' to auto-add the canonical callout"
     exit 1
     ;;
   fail)

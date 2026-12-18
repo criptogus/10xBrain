@@ -354,11 +354,11 @@ describe('import isolation', () => {
 });
 
 describe('relay store file hardening', () => {
-  test('default paths live under the gbrain home', () => {
-    expect(resolveDefaultRelayDir({ GBRAIN_HOME: '/tmp/gbrain-home-fixture' })).toBe('/tmp/gbrain-home-fixture/relay');
-    expect(resolveDefaultRelayDir({})).toBe(join(homedir(), '.gbrain', 'relay'));
-    expect(resolveDefaultRelayDbPath({ GBRAIN_HOME: '/tmp/gbrain-home-fixture' })).toBe('/tmp/gbrain-home-fixture/relay/relay.sqlite');
-    expect(resolveDefaultRelayDbPath({ GBRAIN_RELAY_DB_PATH: '/tmp/elsewhere/relay.sqlite' })).toBe('/tmp/elsewhere/relay.sqlite');
+  test('default paths live under the tenxbrain home', () => {
+    expect(resolveDefaultRelayDir({ TENX_HOME: '/tmp/tenxbrain-home-fixture' })).toBe('/tmp/tenxbrain-home-fixture/relay');
+    expect(resolveDefaultRelayDir({})).toBe(join(homedir(), '.tenxbrain', 'relay'));
+    expect(resolveDefaultRelayDbPath({ TENX_HOME: '/tmp/tenxbrain-home-fixture' })).toBe('/tmp/tenxbrain-home-fixture/relay/relay.sqlite');
+    expect(resolveDefaultRelayDbPath({ TENX_RELAY_DB_PATH: '/tmp/elsewhere/relay.sqlite' })).toBe('/tmp/elsewhere/relay.sqlite');
   });
 
   test('a fresh database is created 0600 in a 0700 directory even under umask 0000, in WAL mode', () => {
@@ -444,11 +444,11 @@ describe('relay tokens', () => {
   });
   afterAll(() => fx.store.close());
 
-  test('a token is gbrain_rl_ plus 64 hex and only its SHA-256 digest is stored', () => {
-    expect(fx.leoToken).toMatch(/^gbrain_rl_[0-9a-f]{64}$/);
+  test('a token is tenxbrain_rl_ plus 64 hex and only its SHA-256 digest is stored', () => {
+    expect(fx.leoToken).toMatch(/^tenxbrain_rl_[0-9a-f]{64}$/);
     const onDisk = Buffer.concat(readdirSync(join(fx.dbPath, '..')).map((name) => readFileSync(join(fx.dbPath, '..', name))));
     expect(onDisk.includes(fx.leoToken)).toBe(false);
-    expect(onDisk.includes(fx.leoToken.slice('gbrain_rl_'.length))).toBe(false);
+    expect(onDisk.includes(fx.leoToken.slice('tenxbrain_rl_'.length))).toBe(false);
     expect(onDisk.includes(createHash('sha256').update(fx.leoToken).digest('hex'))).toBe(true);
   });
 
@@ -463,7 +463,7 @@ describe('relay tokens', () => {
 
   test('malformed, unknown and near-miss tokens do not authenticate', () => {
     const flipped = fx.leoToken.slice(0, -1) + (fx.leoToken.endsWith('0') ? '1' : '0');
-    for (const bad of ['', 'gbrain_rl_', fx.leoToken.toUpperCase(), `${fx.leoToken}0`, fx.leoToken.slice(0, -1), ` ${fx.leoToken}`, flipped, `gbrain_rl_${'0'.repeat(64)}`, fx.leoToken.replace('gbrain_rl_', 'gbrain_xx_')]) {
+    for (const bad of ['', 'tenxbrain_rl_', fx.leoToken.toUpperCase(), `${fx.leoToken}0`, fx.leoToken.slice(0, -1), ` ${fx.leoToken}`, flipped, `tenxbrain_rl_${'0'.repeat(64)}`, fx.leoToken.replace('tenxbrain_rl_', 'tenxbrain_xx_')]) {
       expect(fx.store.authenticateToken(bad)).toBeNull();
     }
   });
@@ -666,7 +666,7 @@ describe('fail-closed secret and path masking', () => {
   });
 
   test('provider keys, labeled credentials, bearer tokens and relay tokens are blocked both ways', () => {
-    const relayToken = `gbrain_rl_${randomBytes(32).toString('hex')}`;
+    const relayToken = `tenxbrain_rl_${randomBytes(32).toString('hex')}`;
     const digitlessKey = `API_KEY=${'AbCdEfGh_IjKlMnOp-QrStUvWxYzAbCd'}`;
     for (const leak of [`my key is ${FAKE_PROVIDER_KEY}`, `password: ${'hunter'.repeat(2)}2`, `Authorization: Bearer ${b64url(30)}`, relayToken, `API_KEY=${b64url(24)}`, digitlessKey]) {
       for (const direction of ['inbound', 'outbound'] as const) {
@@ -1419,7 +1419,7 @@ describe('HTTP fencing on the relay listener', () => {
     const expired = h.fx.store.mintToken({ device_id: 'ipad-brief', child_id: 'leo', role: 'kid_agent', ttl_seconds: 1 });
     await Bun.sleep(1_100);
     const attempts: PostOptions[] = [
-      { token: null }, { token: `gbrain_rl_${'0'.repeat(64)}` }, { token: revoked.token }, { token: expired.token }, { token: 'gbrain_abc' }, { token: h.fx.leoToken.toUpperCase() },
+      { token: null }, { token: `tenxbrain_rl_${'0'.repeat(64)}` }, { token: revoked.token }, { token: expired.token }, { token: 'tenxbrain_abc' }, { token: h.fx.leoToken.toUpperCase() },
       { headers: { authorization: `Basic ${Buffer.from('leo:leo').toString('base64')}` } }, { headers: { authorization: `bearer ${h.fx.leoToken}` } }, { headers: { authorization: `Bearer  ${h.fx.leoToken}` } },
       { headers: { authorization: `Bearer ${h.fx.leoToken} extra` } },
     ];
@@ -1528,7 +1528,7 @@ describe('HTTP fencing on the relay listener', () => {
       result: {
         protocolVersion: '2025-03-26',
         capabilities: { tools: {} },
-        serverInfo: { name: 'gbrain-relay', version: '1' },
+        serverInfo: { name: 'tenxbrain-relay', version: '1' },
         instructions: 'Message relay. Six tools: relay_capabilities, relay_send, relay_poll, relay_history, relay_result, relay_cancel.',
       },
     });
@@ -1554,7 +1554,7 @@ describe('HTTP fencing on the relay listener', () => {
       'roots/list', 'elicitation/create', 'tools/call2', 'tools/', 'TOOLS/LIST', 'initialize ', 'relay_send', 'whoami', sentinel, '', 'rpc.discover',
     ];
     for (const method of methods) {
-      const reply = await post(h, rpc(method, { uri: `gbrain://${sentinel}`, name: sentinel }, 99));
+      const reply = await post(h, rpc(method, { uri: `tenxbrain://${sentinel}`, name: sentinel }, 99));
       expect([method, reply.status]).toEqual([method, 200]);
       expect(reply.json).toEqual({ jsonrpc: '2.0', id: 99, error: { code: -32601, message: 'Method not found' } });
       expect(reply.text).not.toContain(sentinel);
@@ -1633,7 +1633,7 @@ describe('HTTP rate limits', () => {
     const h = startHarness({ limits: { ...GENEROUS, failedAuthPerMinute: 3 } });
     try {
       expect((await post(h, PING)).status).toBe(200);
-      for (let i = 0; i < 4; i++) expect((await post(h, PING, { token: `gbrain_rl_${randomBytes(32).toString('hex')}` })).status).toBe(401);
+      for (let i = 0; i < 4; i++) expect((await post(h, PING, { token: `tenxbrain_rl_${randomBytes(32).toString('hex')}` })).status).toBe(401);
       const locked = await post(h, PING);
       expect(locked.status).toBe(429);
       expect(Number(locked.headers.get('retry-after'))).toBeGreaterThanOrEqual(1);

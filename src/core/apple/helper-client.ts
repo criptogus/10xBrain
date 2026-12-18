@@ -1,5 +1,5 @@
 /**
- * The GBrain Helper's iMessage routes, read over 127.0.0.1 only: `GET /v1/imessage/threads` (recent chats) and
+ * The TenxBrain Helper's iMessage routes, read over 127.0.0.1 only: `GET /v1/imessage/threads` (recent chats) and
  * `GET /v1/imessage/thread` (one chat's messages after a cursor). The token travels as a bearer header, never in a
  * query string. Failures map to the helper's own codes: nothing listening (`apple_helper_not_running`), a token the
  * helper refuses (`apple_helper_unauthorized`), Full Disk Access off (`apple_full_disk_access_pending`) and a Messages
@@ -21,7 +21,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 export class IMessageShapeDriftError extends Error {
   readonly code = 'connector_shape_drift';
   constructor(what: string) {
-    super(`imessage: the helper response is missing ${what}; the helper and gbrain may be out of step`);
+    super(`imessage: the helper response is missing ${what}; the helper and tenxbrain may be out of step`);
     this.name = 'IMessageShapeDriftError';
   }
 }
@@ -32,25 +32,25 @@ export function helperNotRunning(sourceId: string, port: number | null, detail: 
   return new OperationError('apple_helper_not_running',
     port === null ? `iMessage source ${sourceId} has no helper port configured (${detail}). Nothing was imported.`
       : `Nothing answered on 127.0.0.1:${port} for iMessage source ${sourceId} (${detail}). The helper is stopped or the Mac is asleep. Nothing was imported.`,
-    `Start GBrain Helper on this Mac and check that gbrain config get apple.helper.port names its port, then run: gbrain sync --source ${sourceId}`,
+    `Start TenxBrain Helper on this Mac and check that tenxbrain config get apple.helper.port names its port, then run: tenxbrain sync --source ${sourceId}`,
     `${DOCS}#apple_helper_not_running`);
 }
 
 function helperUnauthorized(sourceId: string): OperationError {
-  return new OperationError('apple_helper_unauthorized', `GBrain Helper refused the token for iMessage source ${sourceId}. Nothing was imported.`,
-    `Save the helper's current token for gbrain (the 0600 file ~/.gbrain/connectors/imessage.json, or the source's token variable), then run: gbrain sync --source ${sourceId}`,
+  return new OperationError('apple_helper_unauthorized', `TenxBrain Helper refused the token for iMessage source ${sourceId}. Nothing was imported.`,
+    `Save the helper's current token for tenxbrain (the 0600 file ~/.tenxbrain/connectors/imessage.json, or the source's token variable), then run: tenxbrain sync --source ${sourceId}`,
     `${DOCS}#apple_helper_unauthorized`);
 }
 
 function fullDiskAccessPending(sourceId: string): OperationError {
-  return new OperationError('apple_full_disk_access_pending', `GBrain Helper cannot read Messages for iMessage source ${sourceId}: Full Disk Access is off. Nothing was imported.`,
-    `Ask the user to open System Settings > Privacy & Security > Full Disk Access and switch on GBrain Helper, then run: gbrain sync --source ${sourceId}`,
+  return new OperationError('apple_full_disk_access_pending', `TenxBrain Helper cannot read Messages for iMessage source ${sourceId}: Full Disk Access is off. Nothing was imported.`,
+    `Ask the user to open System Settings > Privacy & Security > Full Disk Access and switch on TenxBrain Helper, then run: tenxbrain sync --source ${sourceId}`,
     `${DOCS}#apple_full_disk_access_pending`);
 }
 
 function schemaMismatch(sourceId: string): OperationError {
-  return new OperationError('apple_schema_mismatch', `GBrain Helper does not recognise the Messages database for iMessage source ${sourceId}; macOS may have changed it. Nothing was imported.`,
-    `Update GBrain and the GBrain Helper to their newest versions, then run: gbrain sync --source ${sourceId}`,
+  return new OperationError('apple_schema_mismatch', `TenxBrain Helper does not recognise the Messages database for iMessage source ${sourceId}; macOS may have changed it. Nothing was imported.`,
+    `Update TenxBrain and the TenxBrain Helper to their newest versions, then run: tenxbrain sync --source ${sourceId}`,
     `${DOCS}#apple_schema_mismatch`);
 }
 

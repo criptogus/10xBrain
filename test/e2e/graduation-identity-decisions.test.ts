@@ -8,7 +8,7 @@
  * Run: DATABASE_URL=... bun test test/e2e/graduation-identity-decisions.test.ts
  */
 import { describe, expect } from 'bun:test';
-import { DATABASE_URL, gbrain, graduationTest } from '../helpers/graduation-e2e.ts';
+import { DATABASE_URL, tenxbrain, graduationTest } from '../helpers/graduation-e2e.ts';
 import { useGraduationCases } from '../helpers/graduation-cli-cases.ts';
 import { planAndRun, withSource, withTarget } from '../helpers/graduation-scenarios.ts';
 import { decisionId } from '../../src/core/entities/identity-decisions.ts';
@@ -38,7 +38,7 @@ describe.skipIf(!DATABASE_URL)('graduation carries duplicate decisions', () => {
     const c = await fresh('identity-decisions');
     const before = await withSource(c.fx, async engine => {
       await engine.initSchema();
-      await engine.executeRaw(`SELECT set_config('gbrain.topology_change', 'on', false), set_config('gbrain.write_sources', '["source-g","default"]', false)`);
+      await engine.executeRaw(`SELECT set_config('tenxbrain.topology_change', 'on', false), set_config('tenxbrain.write_sources', '["source-g","default"]', false)`);
       await engine.executeRaw(`INSERT INTO sources (id, name) VALUES ('source-g', 'source-g')`);
       const insert = async (slug: string, src: string, type: string) => Number((await engine.executeRaw<{ id: number }>(
         `INSERT INTO pages (source_id, slug, type, title, compiled_truth) VALUES ($1, $2, $3, $2, 'Made-up page.') RETURNING id`, [src, slug, type]))[0]!.id);
@@ -60,7 +60,7 @@ describe.skipIf(!DATABASE_URL)('graduation carries duplicate decisions', () => {
     expect(before.decisions).toHaveLength(2);
     expect(before.identities.map(r => [r.source_id, r.established_by, r.canonical])).toEqual([['default', 'dedupe:confirm', true], ['source-g', 'dedupe:confirm', false]]);
     const { argv, env } = await planAndRun(c);
-    const run = await gbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
+    const run = await tenxbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
     expect({ code: run.code, stderr: run.code === 0 ? '' : run.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
     const after = await withTarget(c.target.url, async engine => ({ ...(await decisions(engine)), rank: await rank(engine) }));
     expect({ decisions: after.decisions, identities: after.identities }).toEqual(before);

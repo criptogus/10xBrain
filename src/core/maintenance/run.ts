@@ -1,16 +1,16 @@
 /**
  * Unattended upkeep (GBRA-438): the free, never-purging maintenance a brain
- * runs with nobody watching, and the runner core `gbrain maintain --safe`
+ * runs with nobody watching, and the runner core `tenxbrain maintain --safe`
  * shares its step list with.
  *
  * One run is a list of work items: one global item (the brain-wide free
- * phases, once per window, under the shared `gbrain-cycle` lease) and one
+ * phases, once per window, under the shared `tenxbrain-cycle` lease) and one
  * item per source (its source-scoped free phases, under that source's lease),
  * then the embedding catch-up step on a brain with an embedding key, under a
  * daily dollar cap (`maintenance.embed_daily_usd`, default $1, 0 turns it
  * off). Nothing here purges a page or calls a chat model; the page purge
- * stays preview-first (`gbrain maintain --purge`), and every other paid phase
- * stays with `gbrain dream` or an installed autopilot.
+ * stays preview-first (`tenxbrain maintain --purge`), and every other paid phase
+ * stays with `tenxbrain dream` or an installed autopilot.
  *
  * Cycles run with `stamp: 'none'`, so upkeep never writes
  * `last_full_cycle_at` or `last_source_cycle_at`. Its own record is
@@ -51,19 +51,19 @@ export const UPKEEP_BACKOFF_FAILURES = 3;
 export const UPKEEP_BACKOFF_MS = 7 * 24 * 60 * 60 * 1000;
 /**
  * A budgeted (serve) run parks an item that its budget stopped this many times in one round: the round settles without
- * it and budgeted runs skip it until the next round, an unbudgeted run (`gbrain maintain --unattended`, the schedule) or
+ * it and budgeted runs skip it until the next round, an unbudgeted run (`tenxbrain maintain --unattended`, the schedule) or
  * a serve's first idle run (`retryParked`) runs it again. A foreground request's abort never counts as a slice.
  */
 export const UPKEEP_PARK_AFTER_SLICES = 30;
 /** One runner embeds at a time, so two serves finishing a round together never both spend the day's cap. */
-export const MAINTENANCE_EMBED_LOCK_ID = 'gbrain-maintenance-embed';
+export const MAINTENANCE_EMBED_LOCK_ID = 'tenxbrain-maintenance-embed';
 /** An autopilot whose global pass is younger than this owns upkeep. */
 export const AUTOPILOT_OWNS_WITHIN_MS = 48 * 60 * 60 * 1000;
 
 /**
  * The cycle phases `--safe` may run: free, and never hard-deleting. The page
- * purge and every phase that calls a model stay with `gbrain dream` and
- * `gbrain pages purge-deleted`.
+ * purge and every phase that calls a model stay with `tenxbrain dream` and
+ * `tenxbrain pages purge-deleted`.
  */
 export const MAINTAIN_SAFE_PHASES: readonly CyclePhase[] = [
   'lint', 'backlinks', 'sync', 'fence_repair', 'content_repair', 'unindexed_files',
@@ -131,7 +131,7 @@ export function unattendedPlan(providers: SafePhaseProviders): UpkeepPlan {
   };
 }
 
-/** Paid-tier phases: what upkeep leaves for the person (`gbrain dream`, autopilot). */
+/** Paid-tier phases: what upkeep leaves for the person (`tenxbrain dream`, autopilot). */
 export const PAID_PHASES: readonly CyclePhase[] = ALL_PHASES.filter((phase) => MANAGED_PHASE_TABLE[phase].tier === 'paid');
 
 export type UpkeepStepStatus = 'ok' | 'warn' | 'fail' | 'skipped';
@@ -241,7 +241,7 @@ async function defaultCapacityPaused(engine: BrainEngine): Promise<{ command: st
   return row ? { command: row.command, config_key: row.config_key } : null;
 }
 
-const STATUS_VERIFY = { argv: ['gbrain', 'maintain', '--status', '--json'] };
+const STATUS_VERIFY = { argv: ['tenxbrain', 'maintain', '--status', '--json'] };
 
 function skip(code: string, message: string, fix?: Action): UpkeepOutcome {
   return { status: 'skipped', exit: 0, code, message, ...(fix ? { fix } : {}) };
@@ -254,7 +254,7 @@ async function preflight(engine: BrainEngine, opts: UpkeepOpts, now: Date): Prom
   }
   if (isEngineDegraded(engine)) {
     return skip('engine_degraded', 'The brain database is unreachable right now (degraded engine), so upkeep skipped this run.',
-      { consent: [], actor: 'agent', requires_exclusive: false, why: 'Upkeep waits for the database to come back; doctor names the connection problem.', verify: { argv: ['gbrain', 'doctor', '--json'] } });
+      { consent: [], actor: 'agent', requires_exclusive: false, why: 'Upkeep waits for the database to come back; doctor names the connection problem.', verify: { argv: ['tenxbrain', 'doctor', '--json'] } });
   }
   let migrationsPending = false;
   try {
@@ -262,11 +262,11 @@ async function preflight(engine: BrainEngine, opts: UpkeepOpts, now: Date): Prom
   } catch (err) {
     rethrowCapabilityRefusal(err);
     return skip('engine_degraded', 'The brain database could not be probed for schema version right now, so upkeep skipped this run.',
-      { consent: [], actor: 'agent', requires_exclusive: false, why: 'Upkeep waits for the database to answer cleanly; doctor names the connection problem.', verify: { argv: ['gbrain', 'doctor', '--json'] } });
+      { consent: [], actor: 'agent', requires_exclusive: false, why: 'Upkeep waits for the database to answer cleanly; doctor names the connection problem.', verify: { argv: ['tenxbrain', 'doctor', '--json'] } });
   }
   if (migrationsPending) {
     return skip('migrations_pending', 'Schema migrations are pending on this brain, so upkeep skipped this run.',
-      { argv: ['gbrain', 'apply-migrations', '--yes'], consent: [], actor: 'agent', requires_exclusive: true,
+      { argv: ['tenxbrain', 'apply-migrations', '--yes'], consent: [], actor: 'agent', requires_exclusive: true,
         why: 'Applies the pending schema migrations (the same ones every command applies on connect); upkeep runs on its next turn.', verify: STATUS_VERIFY });
   }
   const owner = await autopilotOwnsUpkeep(engine, now);
@@ -277,7 +277,7 @@ async function preflight(engine: BrainEngine, opts: UpkeepOpts, now: Date): Prom
   if (paused) {
     return skip('write_capacity_backpressure', `A cumulative write cap (${paused.config_key}) passed the background pause line, so upkeep skipped this run.`,
       { argv: paused.command.split(' '), consent: [], actor: 'host_admin', requires_exclusive: false,
-        why: 'Raises the write cap on the brain host; background producers, upkeep included, resume below the pause line.', verify: { argv: ['gbrain', 'doctor', '--only', 'persistence_capacity', '--json'] } });
+        why: 'Raises the write cap on the brain host; background producers, upkeep included, resume below the pause line.', verify: { argv: ['tenxbrain', 'doctor', '--only', 'persistence_capacity', '--json'] } });
   }
   return null;
 }

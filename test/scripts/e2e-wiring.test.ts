@@ -87,7 +87,7 @@ describe('selected-e2e job wiring', () => {
   });
 
   test('selector emits separate lines so workflow exclusions retain other selected files', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-selector-wiring-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-selector-wiring-'));
     try {
       const git = (args: string[]) => {
         const result = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
@@ -125,7 +125,7 @@ describe('prepare-e2e changed-file classification', () => {
   const all = readdirSync(join(repoRoot, 'test/e2e')).filter(f => f.endsWith('.test.ts')).map(f => `test/e2e/${f}`).sort();
 
   function select(env: Record<string, string>, ghFiles: string, ghExit = 0): string[] {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-prepare-e2e-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-prepare-e2e-'));
     try {
       const bin = join(dir, 'bin');
       mkdirSync(bin);
@@ -188,7 +188,7 @@ describe('e2e file ownership', () => {
   test('backend-matrix files are owned by the tier1-backend-matrix job, which e2e-status requires', () => {
     for (const file of BACKEND_MATRIX_OWNED) expect(owner(file, E2E_EXCLUSIONS), file).not.toBeNull();
     const matrix = jobBlock('tier1-backend-matrix');
-    expect(matrix).toContain('GBRAIN_CI_REQUIRE_PGBOUNCER');
+    expect(matrix).toContain('TENX_CI_REQUIRE_PGBOUNCER');
     expect(matrix).toContain('pgbouncer:');
     expect(jobBlock('e2e-status')).toContain('needs.tier1-backend-matrix.result');
   });
@@ -204,8 +204,8 @@ describe('tier1-graduation job (GBRA-135 L2)', () => {
     expect(run.trim().replace('run: bash scripts/run-e2e.sh ', '').split(' ').sort()).toEqual([...GRADUATION].sort());
     expect(job).toContain('shard: [1, 2, 3]');
     expect(job).toContain('SHARD: ${{ matrix.shard }}/3');
-    expect(job).toContain('GBRAIN_PGBOUNCER_URL: postgresql://postgres:postgres@localhost:55433/gbrain_test?prepare=false');
-    expect(job).toContain('GBRAIN_TEST_RECEIPT_LANE: tier1');
+    expect(job).toContain('TENX_PGBOUNCER_URL: postgresql://postgres:postgres@localhost:55433/tenxbrain_test?prepare=false');
+    expect(job).toContain('TENX_TEST_RECEIPT_LANE: tier1');
     expect(job).toContain('name: receipts-tier1-graduation-${{ matrix.shard }}');
     for (const file of GRADUATION) expect(jobBlock('tier1')).not.toContain(file);
   });

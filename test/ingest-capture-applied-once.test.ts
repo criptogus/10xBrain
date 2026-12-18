@@ -4,7 +4,7 @@
  *
  * A worker that died or lost its lock after the page write committed, but before completion was recorded, handed the job
  * to another attempt (the stall sweep), and that attempt wrote the captured body over any edit made in between. A client
- * replaying a POST /ingest after `gbrain jobs prune` removed the completed job row got a fresh job that did the same.
+ * replaying a POST /ingest after `tenxbrain jobs prune` removed the completed job row got a fresh job that did the same.
  * Protects: a re-run of the key writes nothing and returns the first run's result (unmanaged, and managed through the
  * door's journal when the record row is missing); a replay after the job row is deleted leaves the newer edit; two
  * captures with different content to one slug both land in order, and re-running the first afterwards keeps the second.
@@ -20,7 +20,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { mountWebhooks } from '../src/commands/serve-http-webhooks.ts';
 import type { ServeHttpContext } from '../src/commands/serve-http.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { computeContentHash } from '../src/core/ingestion/types.ts';
@@ -42,7 +42,7 @@ const brains = new Map<string, Brain>();
 async function openBrain(engine: BrainEngine, closeEngine: () => Promise<void>): Promise<Brain> {
   await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING', [SRC]);
   const token = (await mintLegacyToken(engine, { name: 'applied-once-writer', scopes: ['read', 'write'], takesHolders: ['world'], sourceGrant: [SRC] })).token;
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const app = express();
   const pass: express.RequestHandler = (_req, _res, next) => next();
   mountWebhooks(app, {
@@ -78,7 +78,7 @@ const jobCtx = (id: number, data: Record<string, unknown>, key: string | null, a
   updateProgress: async () => {}, updateTokens: async () => {}, log: async () => {}, isActive: async () => true, readInbox: async () => [] });
 /** Runs `sql` as a protocol-2 writer, which the writer fence requires of direct writes to journal and page rows. */
 const asWriter = (engine: BrainEngine, sql: string, params: unknown[]) => engine.transaction(async tx => {
-  await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol', '2', true)");
+  await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol', '2', true)");
   await tx.executeRaw(sql, params);
 });
 type CaptureResult = Awaited<ReturnType<ReturnType<typeof makeIngestCaptureHandler>>>;
@@ -105,7 +105,7 @@ for (const backend of backends) {
     const brain = () => brains.get(backend)!;
     const post = (body: string, slug: string) => fetch(`${brain().base}/ingest`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${brain().token}`, 'content-type': 'text/markdown', 'x-gbrain-slug': slug },
+      headers: { authorization: `Bearer ${brain().token}`, 'content-type': 'text/markdown', 'x-tenxbrain-slug': slug },
       body,
     });
     const ingest = async (body: string, slug: string) => {
@@ -305,7 +305,7 @@ for (const backend of backends) {
       await submitPageMutation(ctx, { operation: 'put_page', params: { slug, content: note('Managed retried', 'Page before the capture.') } });
       const stale = await engine.readPageSnapshot(slug, { sourceId: 'default' });
       await submitPageMutation(ctx, { operation: 'put_page', params: { slug, content: note('Managed retried', 'Edit before the capture.'), expected_revision: stale!.revision } });
-      // Attempt 0 reached the door for the revision before that edit and was refused; `gbrain jobs retry` reset attempts_made to 0.
+      // Attempt 0 reached the door for the revision before that edit and was refused; `tenxbrain jobs retry` reset attempts_made to 0.
       await expect(submitPageMutation(ctx, { operation: 'put_page', params: { slug, content: data.event.content, content_origin: 'tool_output',
         expected_revision: stale!.revision, request_id: `${appliedCaptureRequestPrefix(key)}0` } })).rejects.toThrow();
 
@@ -331,7 +331,7 @@ for (const backend of backends) {
       } finally { await lock.release(); }
       expect(await pageText()).toBe('');
 
-      // `gbrain jobs retry` reset attempts_made to 0, so the run sends the same request again.
+      // `tenxbrain jobs retry` reset attempts_made to 0, so the run sends the same request again.
       const result = await makeIngestCaptureHandler(engine)(jobCtx(6, data, key));
       expect(result.status).toBe('imported');
       expect(await pageText()).toContain('Managed body after a failed write.');

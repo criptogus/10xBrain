@@ -108,13 +108,13 @@ type: person
 ---
 # Alice Example
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded acme-example | fact | 1.0 | world | high | 2017-01-01 | 2032-01-01 | test |  |
 | 2 | Joined acme-example | fact | 1.0 | world | high | 2030-01-01 |  | test |  |
 | 3 | Left acme-example | fact | 1.0 | world | high | 2031-01-01 |  | test |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 const winner = { supersededBy: { rowNum: 2, validUntil: new Date('2030-01-01') } };
 const loser = { supersededBy: { rowNum: 3, validUntil: new Date('2031-01-01') } };
@@ -167,7 +167,7 @@ for (const backend of testBackends()) {
   async function actors(run: (db: BrainEngine, peer: BrainEngine, root: string, reopen: () => Promise<void>) => Promise<void>) {
     const root = mkdtempSync(join(tmpdir(), 'concurrent-facts-'));
     try {
-      await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const database_path = join(root, 'db');
         const pg = databaseUrl ? await isolatedPersistencePostgres(databaseUrl) : null;
         const store = pg ?? await isolatedSharedSkillsEngine(undefined, database_path);
@@ -389,7 +389,7 @@ for (const backend of testBackends()) {
       const auth = await putMeetings(brain, PAGE);
       const prior = 'Bob Example reviews the project plan';
       await submitConversationPages(db, auth, [await freezeClaim(db, auth, { scope: 'full', attempt: 0, privateClaim: false, claims: [prior] })]);
-      await db.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', gbrain_fact_fingerprint($1))`, [CLAIM]);
+      await db.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', tenxbrain_fact_fingerprint($1))`, [CLAIM]);
       const narrowing = await freezeClaim(db, auth, { scope: 'partial', attempt: 1, privateClaim: true });
       const stale = await freezeClaim(db, auth, { scope: 'full', attempt: 2, privateClaim: false, claims: [prior, CLAIM] });
       expect(stale.generation).toBe(narrowing.generation);
@@ -770,7 +770,7 @@ for (const backend of testBackends()) {
         'SELECT expired_at IS NOT NULL AS expired FROM facts WHERE id=$1', [id]))[0]?.expired === true;
       // forget takes the source filesystem lease just before it waits for the page lock.
       const leased = async (engine: BrainEngine) => (await engine.executeRaw(
-        `SELECT 1 FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-fs:%' AND ttl_expires_at > now()`)).length > 0;
+        `SELECT 1 FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-fs:%' AND ttl_expires_at > now()`)).length > 0;
       const held = await acquirePageLock(PERSON, { timeoutMs: 5_000 });
       expect(held).not.toBeNull();
       let pending!: Promise<ForgetFactResult>;

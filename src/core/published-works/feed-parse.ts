@@ -50,7 +50,7 @@ function safeCodePoint(n: number): string {
  * 1. Safe XML predefined entity + decimal/hex char-ref decode
  * 2. htmlToText
  * 3. Residual HTML tag strip
- * 4. neutralizeOutsideText (gbrain markers, timeline sentinels, transcript anchors, NULs)
+ * 4. neutralizeOutsideText (tenxbrain markers, timeline sentinels, transcript anchors, NULs)
  * 5. Neutralize wikilinks [[...]] and local markdown entity links [Name](dir/slug)
  */
 export function sanitizeExternalText(raw: string): string {

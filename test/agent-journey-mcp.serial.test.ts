@@ -2,7 +2,7 @@
  * Lane H1a (Tier 1): the keyless MCP journey over stdio (split from test/agent-journey.serial.test.ts, GST-3002).
  *
  *   serve --surface verbs   remember/recall with no degraded notice (keyless on purpose); a brain missing the key it is
- *                           configured to use gets the degraded notice as a separate prefixed block + _meta.gbrain_notices;
+ *                           configured to use gets the degraded notice as a separate prefixed block + _meta.tenxbrain_notices;
  *                           a caller mistake → one-block envelope whose fix runs; a second serve on the locked brain
  *                           completes the handshake in status-only mode naming the owner
  *   serve --surface full    search with no degraded notice (with one on the missing-key brain), list_pages caller
@@ -32,12 +32,12 @@ describe('H1a keyless MCP journey (stdio)', () => {
   const open: McpSession[] = [];
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-journey-mcp-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-journey-mcp-'));
     const init = await gb(home, ['init', '--pglite', '--no-embedding', '--json'], { timeoutMs: 120_000 });
     expect(init.exitCode).toBe(0);
     timings.init_ms = init.ms;
     expect((await gb(home, ['import', writeNotes(home), '--no-embed', '--json'], { timeoutMs: 120_000 })).exitCode).toBe(0);
-    missingKeyHome = mkdtempSync(join(tmpdir(), 'gbrain-journey-mcp-missing-key-'));
+    missingKeyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-journey-mcp-missing-key-'));
     expect((await gb(missingKeyHome, MISSING_KEY_INIT, { timeoutMs: 120_000 })).exitCode).toBe(0);
     expect((await gb(missingKeyHome, ['import', writeNotes(missingKeyHome), '--no-embed', '--json'], { timeoutMs: 120_000 })).exitCode).toBe(0);
   }, 300_000);
@@ -80,7 +80,7 @@ describe('H1a keyless MCP journey (stdio)', () => {
     // Keyless on purpose: keyword-only is how this brain was set up, not a degraded result, so no degraded notice.
     // A recall that passes only `query` ranks its facts by that query (#10225), so it carries no notice at all.
     expect(noticeBlocks(recalled)).toEqual([]);
-    expect(recalled._meta?.gbrain_notices).toBeUndefined();
+    expect(recalled._meta?.tenxbrain_notices).toBeUndefined();
     expect(result.facts_order).toBe('relevance');
 
     // A brain missing the key it is configured to use still gets the degraded notice: its own prefixed block
@@ -92,9 +92,9 @@ describe('H1a keyless MCP journey (stdio)', () => {
     expect(degraded.content[0].text.startsWith(NOTICE_PREFIX)).toBe(false);
     expect(JSON.stringify(body(degraded))).toContain(MARKER);
     const blocks = noticeBlocks(degraded);
-    expect(blocks.map(b => b.split('\n')[0])).toEqual(['[gbrain notice degraded_recall kind=degraded]']);
+    expect(blocks.map(b => b.split('\n')[0])).toEqual(['[tenxbrain notice degraded_recall kind=degraded]']);
     expect(blocks[0]).toContain('never as "the brain has nothing on this"');
-    expect(degraded._meta?.gbrain_notices?.map((n: { code: string }) => n.code)).toEqual(['degraded_recall']);
+    expect(degraded._meta?.tenxbrain_notices?.map((n: { code: string }) => n.code)).toEqual(['degraded_recall']);
     journeyGolden('recall-degraded.json', degraded, { home: missingKeyHome });
     await missingKey.close();
 
@@ -110,12 +110,12 @@ describe('H1a keyless MCP journey (stdio)', () => {
     expect(fixed.isError).toBeFalsy();
     expect(JSON.stringify(body(fixed))).toContain(MARKER);
 
-    // F4: a second serve on the locked brain completes the handshake with gbrain_status naming the owner.
+    // F4: a second serve on the locked brain completes the handshake with tenxbrain_status naming the owner.
     const second = await mcp(home, []);
     open.push(second);
     expect(second.client.getInstructions()).toContain('STATUS-ONLY MODE');
-    expect((await second.client.listTools()).tools.map(t => t.name)).toEqual(['gbrain_status']);
-    const statusResult = await call(second, 'gbrain_status');
+    expect((await second.client.listTools()).tools.map(t => t.name)).toEqual(['tenxbrain_status']);
+    const statusResult = await call(second, 'tenxbrain_status');
     const status = body(statusResult);
     expect(status).toMatchObject({ status: 'unavailable', reason: 'lock_held' });
     expect(status.lock_owner).toMatchObject({ pid: verbs.pid, transport: 'stdio' });
@@ -139,15 +139,15 @@ describe('H1a keyless MCP journey (stdio)', () => {
     expect(Array.isArray(body(found))).toBe(true);
     expect(JSON.stringify(body(found))).toContain(MARKER);
     expect(noticeBlocks(found).map(b => b.split('\n')[0])).toEqual([]);
-    expect((found._meta?.gbrain_notices ?? []).map((n: { code: string }) => n.code)).not.toContain('degraded_recall');
+    expect((found._meta?.tenxbrain_notices ?? []).map((n: { code: string }) => n.code)).not.toContain('degraded_recall');
 
     const missingKey = await mcp(missingKeyHome, ['--surface', 'full'], { env: QUIET_ONBOARDING });
     open.push(missingKey);
     const degraded = await call(missingKey, 'search', { query: MARKER });
     expect(degraded.isError).toBeFalsy();
     expect(JSON.stringify(body(degraded))).toContain(MARKER);
-    expect(noticeBlocks(degraded).map(b => b.split('\n')[0])).toEqual(['[gbrain notice degraded_recall kind=degraded]']);
-    expect(degraded._meta?.gbrain_notices?.[0]?.code).toBe('degraded_recall');
+    expect(noticeBlocks(degraded).map(b => b.split('\n')[0])).toEqual(['[tenxbrain notice degraded_recall kind=degraded]']);
+    expect(degraded._meta?.tenxbrain_notices?.[0]?.code).toBe('degraded_recall');
     await missingKey.close();
 
     const mistake = await call(full, 'list_pages', { sort: 'bogus', limit: 2 });

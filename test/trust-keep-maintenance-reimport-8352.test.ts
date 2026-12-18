@@ -1,5 +1,5 @@
 /**
- * #8352: a gbrain maintenance re-import that rewrites only gbrain-owned frontmatter (the oversized backfill's
+ * #8352: a tenxbrain maintenance re-import that rewrites only tenxbrain-owned frontmatter (the oversized backfill's
  * size-gate marker, a quarantine clear) keeps an owner note's trust tier (`operator_curated`), so remote readers do not
  * get it quoted (GST-687): the trust trigger leaves those markers out of its content comparison
  * (TRUST_EPHEMERAL_FRONTMATTER_KEYS). An undeclared content write still lowers the tier. PostgreSQL arm:
@@ -41,7 +41,7 @@ for (const backend of testBackends()) {
   async function withHome<T>(fn: () => Promise<T>): Promise<T> {
     const home = mkdtempSync(join(tmpdir(), 'trust-keep-8352-'));
     try {
-      return await withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_AUDIT_DIR: home }, fn);
+      return await withEnv({ TENX_HOME: home, HOME: home, TENX_AUDIT_DIR: home }, fn);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

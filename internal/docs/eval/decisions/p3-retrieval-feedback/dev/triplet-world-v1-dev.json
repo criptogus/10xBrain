@@ -1,6 +1,6 @@
 {
   "benchmark": "world-v1 relational dev half (template + paraphrase)",
-  "gbrain": "70ad30e4e9d384df66acad1e9aff7d49eec35c43",
+  "tenxbrain": "70ad30e4e9d384df66acad1e9aff7d49eec35c43",
   "penalties": [
     1,
     3,

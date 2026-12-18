@@ -1,7 +1,7 @@
 /**
  * #7174 / #7184 / #7185: a size-skipped page whose backfill rewrite fails.
  *
- * The shape seen on a large brain: an older gbrain stored a large page with the
+ * The shape seen on a large brain: an older tenxbrain stored a large page with the
  * gate's `embed_skip: oversized` marker and no chunks; `reindex --oversized`
  * held it for embedding approval and then failed to rewrite it (in the field, a
  * repeated facts fence the managed owner refuses; here, an uncoordinated local
@@ -36,7 +36,7 @@ import { __setEmbedTransportForTests, configureGateway, resetGateway } from '../
 
 const DIMS = 1536;
 const NEEDLE = 'zebracornflowerneedle';
-const F = '<!--- gbrain:facts:begin -->', FE = '<!--- gbrain:facts:end -->';
+const F = '<!--- tenxbrain:facts:begin -->', FE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const fact = (n: number) => `| ${n} | acme-example ships quarterly | fact | 1.0 | private | medium | 2026-01-01 |  | chat |  |`;
 const facts = (n: number) => `${F}\n${FH}\n${fact(n)}\n${FE}`;
@@ -53,7 +53,7 @@ function body(bytes: number): string {
   return `${half}The secret word is ${NEEDLE}.\n${half}`;
 }
 
-/** An older gbrain's size skip: the gate's markers and no chunk rows; the body repeats a facts fence, so a rewrite today is refused. */
+/** An older tenxbrain's size skip: the gate's markers and no chunk rows; the body repeats a facts fence, so a rewrite today is refused. */
 async function seedFencedSizeSkipped(slug: string, bytes: number): Promise<number> {
   await engine.putPage(slug, { type: 'note', title: 'Long conversation', compiled_truth: `${facts(1)}\n\n${facts(2)}\n\n${body(bytes)}`, timeline: '',
     frontmatter: { [EMBED_SKIP_KEY]: buildEmbedSkipMarker(bytes), content_flag: { reason: 'oversized' } } });
@@ -79,7 +79,7 @@ beforeAll(async () => {
 afterAll(async () => { __setEmbedTransportForTests(null); resetGateway(); await engine.disconnect(); });
 beforeEach(async () => { await resetPgliteState(engine); providerCalls = 0; home = mkdtempSync(join(tmpdir(), 'backfill-7185-')); });
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_AUDIT_DIR: home }, fn).finally(() => rmSync(home, { recursive: true, force: true }));
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, HOME: home, TENX_AUDIT_DIR: home }, fn).finally(() => rmSync(home, { recursive: true, force: true }));
 
 describe('a size-skipped page whose backfill rewrite fails', () => {
   test('a managed rewrite the owner refuses leaves no hold behind; an existing row is restored', () => managedBrain(async ({ engine: brain, root }) => {

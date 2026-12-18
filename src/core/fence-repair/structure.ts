@@ -158,7 +158,7 @@ function planClose(step: Step, text: string, fence: RawFence, ctx: StructuralCtx
     keep(step, text, fence, [closeEdit(text, after, MARKERS[fence.kind].end)], 'close_fence', 'unclosed_trailing_content');
     return;
   }
-  if (tail.some(line => line.includes('gbrain:'))) {
+  if (tail.some(line => line.includes('tenxbrain:'))) {
     step.residual.push(fenceIssue(fence, 'unclosed_ambiguous_tail', fence.begin.line));
     return;
   }

@@ -22,12 +22,12 @@ import { reviewedWriterIntent } from './helpers/writer-admin-intent.ts';
 let memoryEngine: PGLiteEngine;
 let diskEngine: PGLiteEngine;
 let schemaVersion: string;
-const diskHome = mkdtempSync(join(tmpdir(), 'gbrain-activation-disk-'));
+const diskHome = mkdtempSync(join(tmpdir(), 'tenxbrain-activation-disk-'));
 beforeAll(async () => {
   memoryEngine = new PGLiteEngine();
   await memoryEngine.connect({}); await memoryEngine.initSchema();
   schemaVersion = (await memoryEngine.getConfig('version'))!;
-  await withEnv({ GBRAIN_HOME: diskHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: diskHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     diskEngine = new PGLiteEngine();
     await diskEngine.connect({ database_path: join(diskHome, 'db') }); await diskEngine.initSchema();
   });
@@ -38,11 +38,11 @@ afterAll(async () => {
   rmSync(diskHome, { recursive: true, force: true });
 });
 async function fixture(run: (engine: PGLiteEngine, root: string, home: string, sourceId: string) => Promise<void>, disk = false) {
-  const home = disk ? diskHome : mkdtempSync(join(tmpdir(), 'gbrain-activation-'));
+  const home = disk ? diskHome : mkdtempSync(join(tmpdir(), 'tenxbrain-activation-'));
   const root = join(home, 'canonical'); mkdirSync(root);
   const engine = disk ? diskEngine : memoryEngine;
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await disposePersistenceConsumer(engine); await resetPgliteState(engine); await engine.setConfig('version', schemaVersion);
       const sourceId = `activate-${randomUUID().slice(0, 12)}`;
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
@@ -67,7 +67,7 @@ test('activation refuses busy native roots and even expired legacy leases', () =
   const lock = (await acquireWorktree(binding))!;
   try { await expect(activatePersistence(engine, { confirmQuiesced: true })).rejects.toMatchObject({ code: 'writer_not_quiesced' }); }
   finally { await lock.release(); }
-  await engine.executeRaw(`INSERT INTO gbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at,acquisition_token)
+  await engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at,acquisition_token)
     VALUES('legacy-sync',999999,'other-host',now()-interval '1 hour',now()-interval '30 minutes',now()-interval '1 hour',$1::uuid)`, [randomUUID()]);
   await expect(activatePersistence(engine, { confirmQuiesced: true })).rejects.toMatchObject({ code: 'writer_not_quiesced' });
   expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -82,14 +82,14 @@ test('activation fsyncs source and selected datastore refusal records before bec
   expect(await runPersistenceAdministration(engine, 'writer_activate', { confirm_quiesced: true, ...await reviewedWriterIntent(engine, 'writer_activate') })).toMatchObject({ enabled: true, activated: true });
   expect(registeredManagedRoots()).toContain(root);
   expect(registeredManagedRoots()).toContain(selected);
-  expect(JSON.parse(readFileSync(join(root, '.gbrain-managed'), 'utf8'))).toMatchObject({ managed: true, version: 1 });
+  expect(JSON.parse(readFileSync(join(root, '.tenxbrain-managed'), 'utf8'))).toMatchObject({ managed: true, version: 1 });
   expect(await managedPersistenceEnabled(engine)).toBe(true);
   await expect(engine.putPage('legacy', { type: 'note', title: 'Example', compiled_truth: 'Unsupported legacy write', timeline: '', frontmatter: {} }, { sourceId })).rejects.toThrow('writer_coordinator_required');
   // #5514: a second activation says why it changed nothing and where the missing owner process is.
   const again = await activatePersistence(engine, { confirmQuiesced: true });
   expect(again).toMatchObject({ enabled: true, activated: false, reason: 'already_enabled' });
-  expect(again.why).toContain('gbrain serve');
-  expect(again.fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--probe', '--json']);
+  expect(again.why).toContain('tenxbrain serve');
+  expect(again.fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--probe', '--json']);
   expect(await activatePersistence(engine, { confirmQuiesced: true, expectedState: (await reviewedWriterIntent(engine, "writer_activate")).expected_state })).toMatchObject({ enabled: true, activated: false, reason: "already_enabled" });
   const later = join(home, 'later-canonical'); mkdirSync(later);
   await claimWorktree(engine, `${sourceId}-later`, later);
@@ -102,7 +102,7 @@ test('activation fsyncs source and selected datastore refusal records before bec
 
 test('a refusal-registry write failure rolls back activation and releases native roots', () => fixture(async (engine, root, home, sourceId) => {
   const binding = await claimWorktree(engine, sourceId, root);
-  const directory = join(home, '.gbrain', 'persistence'); mkdirSync(directory, { recursive: true });
+  const directory = join(home, '.tenxbrain', 'persistence'); mkdirSync(directory, { recursive: true });
   writeFileSync(join(directory, 'managed-roots'), 'cannot create a registry directory here');
   await expect(activatePersistence(engine, { confirmQuiesced: true })).rejects.toThrow();
   expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -122,16 +122,16 @@ test('activation is a private administration command and rejects ambiguous inten
 test('actual CLI activation delegates through the verified owner while disk PGLite remains open', () => fixture(async (engine, root, home, sourceId) => {
   await claimWorktree(engine, sourceId, root);
   const config = { engine: 'pglite' as const, database_path: join(home, 'db'), embedding_disabled: true };
-  const metadata = join(config.database_path, '.gbrain-lock', 'lock');
+  const metadata = join(config.database_path, '.tenxbrain-lock', 'lock');
   writeFileSync(metadata, JSON.stringify({ ...JSON.parse(readFileSync(metadata, 'utf8')), subcommand: 'serve' }));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
   const provider = await createPersistenceIpcProvider(engine, config);
   const ipc = (await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, provider))!;
   try {
     const intent = await reviewedWriterIntent(engine, 'writer_activate');
     const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), 'sources', 'writer', 'activate', '--confirm-quiesced', '--admin-intent', intent.admin_intent, '--expected-state', String(intent.expected_state), '--json'], {
-      cwd: home, env: { ...process.env, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe',
+      cwd: home, env: { ...process.env, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe',
     });
     const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     expect({ code, stderr }).toMatchObject({ code: 0 });

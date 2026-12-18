@@ -64,7 +64,7 @@ async function writeScript(engine: BrainEngine): Promise<Record<string, unknown>
   const imported = await importFromContent(engine, `ipc/imported-${worker}`,
     `---\ntitle: Imported by worker ${worker}\ntype: note\n---\nThis page came in through the owner socket as one whole import.\n`,
     { noEmbed: true });
-  const fileDir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-file-'));
+  const fileDir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-file-'));
   try {
     const file = join(fileDir, `file-${worker}.md`);
     writeFileSync(file, `---\ntitle: File from worker ${worker}\ntype: note\n---\nA file import sent whole to the owner.\n`);

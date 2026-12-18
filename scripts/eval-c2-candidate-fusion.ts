@@ -248,7 +248,7 @@ async function replay(engineDims: number, model: string, emb: (t: string) => Flo
   const keyOf = new Map<number, string>();
   const established = new Map<string, Set<string>>();
   const insert = async (c: Company, row: Row, supersedeId?: number) => {
-    const res = await engine.insertFact({ fact: row.fact, kind: 'fact', entity_slug: c.slug, visibility: row.visibility, source: SOURCE, embedding: emb(row.fact), embedding_model: model }, // gbrain-allow-direct-insert: offline eval seeds a throwaway in-memory PGLite brain
+    const res = await engine.insertFact({ fact: row.fact, kind: 'fact', entity_slug: c.slug, visibility: row.visibility, source: SOURCE, embedding: emb(row.fact), embedding_model: model }, // tenxbrain-allow-direct-insert: offline eval seeds a throwaway in-memory PGLite brain
       { source_id: 'default', ...(supersedeId ? { supersedeId } : {}) });
     keyOf.set(res.id, row.key);
     if (!established.has(c.slug)) established.set(c.slug, new Set());
@@ -264,7 +264,7 @@ async function replay(engineDims: number, model: string, emb: (t: string) => Flo
         `SELECT id FROM facts WHERE source_id='default' AND entity_slug=$1 AND visibility=$2 AND expired_at IS NULL`, [c.slug, p.visibility]);
       const twins = new Set(active.map(a => Number(a.id)).filter(id => keyOf.get(id) === p.key));
       const [exact] = await engine.executeRaw<{ id: number }>(`SELECT id FROM facts WHERE source_id='default' AND entity_slug=$1 AND visibility=$2
-        AND expired_at IS NULL AND gbrain_fact_fingerprint(fact)=gbrain_fact_fingerprint($3) ORDER BY id LIMIT 1`, [c.slug, p.visibility, p.fact]);
+        AND expired_at IS NULL AND tenxbrain_fact_fingerprint(fact)=tenxbrain_fact_fingerprint($3) ORDER BY id LIMIT 1`, [c.slug, p.visibility, p.fact]);
       const candidates = await listSupersessionCandidates(engine, 'default', c.slug, p.fact, e, model, mode);
       const cosineIds = new Set((await listSupersessionCandidates(engine, 'default', c.slug, p.fact, e, model, 'rrf_free')).map(x => x.id));
       let bestId: number | null = null;
@@ -413,8 +413,8 @@ async function run(embeddingsPath: string, outDir: string | null, taus: number[]
     seed: FIXTURE_SEED, companies: companies.length, seeded_rows: companies.reduce((n, c) => n + c.seeds.length, 0),
     probes: companies.reduce((n, c) => n + c.probes.length, 0), texts: texts.length, texts_sha256: sha256(JSON.stringify(texts)),
     embedding_model: store.model, embedding_dims: store.dims, embeddings_sha256: store.sha256, candidate_k: SUPERSESSION_CANDIDATE_K,
-    gbrain_git_head: Bun.spawnSync(['git', 'rev-parse', 'HEAD']).stdout.toString().trim() || null,
-    gbrain_tree_dirty: Bun.spawnSync(['git', 'status', '--porcelain', '--', 'src']).stdout.toString().trim() !== '',
+    tenxbrain_git_head: Bun.spawnSync(['git', 'rev-parse', 'HEAD']).stdout.toString().trim() || null,
+    tenxbrain_tree_dirty: Bun.spawnSync(['git', 'status', '--porcelain', '--', 'src']).stdout.toString().trim() !== '',
   };
   // Preregistered pick (rrf_free, the default arm): the lowest correction miss
   // rate whose false supersession stays at or under 1% of probes and whose
@@ -474,7 +474,7 @@ function pickThreshold(rows: SweepRow[]) {
 }
 
 /**
- * One-shot calibration for `gbrain doctor`'s supersession_calibration fix:
+ * One-shot calibration for `tenxbrain doctor`'s supersession_calibration fix:
  * embed the fixture with the brain's model (paid, about a cent), sweep the
  * default arm over 0.80-0.97, print the key, the rows and the guarded pick.
  */
@@ -488,7 +488,7 @@ async function calibrate(model: string, dims: number, outPath: string): Promise<
   for (const tau of thresholdRange('0.80:0.97:0.01')) rows.push(sweepRow(await replay(dims, model, t => store.get(t), companies, 'rrf_free', tau), tau, 'rrf_free'));
   const pick = pickThreshold(rows);
   console.log(JSON.stringify({ key: calibrationKey(model, dims), threshold_pick: pick, threshold_sweep: rows,
-    register: pick.guarded === null ? null : `gbrain config set ${SUPERSESSION_THRESHOLDS_KEY} '{"${calibrationKey(model, dims)}": ${pick.guarded}}'` }, null, 2));
+    register: pick.guarded === null ? null : `tenxbrain config set ${SUPERSESSION_THRESHOLDS_KEY} '{"${calibrationKey(model, dims)}": ${pick.guarded}}'` }, null, 2));
 }
 
 /** `0.80:0.97:0.01` (inclusive range) or `0.85,0.9,0.95`. */

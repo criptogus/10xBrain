@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { OperationContext } from '../src/core/ops/contract.ts';
 import { runPersistenceAdministration } from '../src/core/persistence/administration.ts';
@@ -29,11 +29,11 @@ for (const kind of testBackends()) {
   describe(`effect retry ${kind}`, () => {
     let engine: BrainEngine;
     let scratch: string;
-    let config: GBrainConfig;
+    let config: TenxBrainConfig;
     let close: (() => Promise<void>) | undefined;
     let reopen: () => Promise<void>;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-effect-retry-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-effect-retry-'));
       config = { engine: kind, embedding_model: model, embedding_dimensions: 1536 };
       reopen = async () => { engine = new PGLiteEngine(); await engine.connect(config); };
       if (kind === 'postgres') {
@@ -44,17 +44,17 @@ for (const kind of testBackends()) {
         config.database_path = join(scratch, 'brain');
         engine = new PGLiteEngine(); await engine.connect(config); await engine.initSchema();
       }
-      mkdirSync(join(scratch, '.gbrain'));
-      writeFileSync(join(scratch, '.gbrain', 'config.json'), JSON.stringify(config));
+      mkdirSync(join(scratch, '.tenxbrain'));
+      writeFileSync(join(scratch, '.tenxbrain', 'config.json'), JSON.stringify(config));
     }, 120_000);
     afterAll(async () => {
       await disposePersistenceConsumer(engine);
       await engine?.disconnect(); if (close) await close();
       if (scratch) rmSync(scratch, { recursive: true, force: true });
     });
-    const check = (name: string, fn: () => Promise<void>) => test(name, () => withEnv({ GBRAIN_HOME: scratch, GBRAIN_BRAIN_ID: 'host',
-      GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_EMBEDDING_MODEL: undefined,
-      GBRAIN_EMBEDDING_DIMENSIONS: undefined, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' }, fn), 120_000);
+    const check = (name: string, fn: () => Promise<void>) => test(name, () => withEnv({ TENX_HOME: scratch, TENX_BRAIN_ID: 'host',
+      TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_EMBEDDING_MODEL: undefined,
+      TENX_EMBEDDING_DIMENSIONS: undefined, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' }, fn), 120_000);
     async function fixture(failed = true) {
       await registerLocalWriter(engine, 'cli');
       const sourceId = `retry-${randomUUID().slice(0, 16)}`;
@@ -149,9 +149,9 @@ for (const kind of testBackends()) {
 
     check('disabled embeddings and revoked original grants cannot authorize paid retry', async () => {
       const f = await fixture();
-      writeFileSync(join(scratch, '.gbrain', 'config.json'), JSON.stringify({ ...config, embedding_disabled: true }));
+      writeFileSync(join(scratch, '.tenxbrain', 'config.json'), JSON.stringify({ ...config, embedding_disabled: true }));
       try { expect(await retry(f)).toMatchObject({ action: 'blocked', reason: 'embedding_disabled', state: 'failed' }); }
-      finally { writeFileSync(join(scratch, '.gbrain', 'config.json'), JSON.stringify(config)); }
+      finally { writeFileSync(join(scratch, '.tenxbrain', 'config.json'), JSON.stringify(config)); }
       expect(await runPersistenceAdministration(engine, 'writer_retry_effects', { source_id: f.sourceId, request_id: f.row.request_id },
         { ...config, embedding_disabled: true })).toMatchObject({ action: 'blocked', reason: 'embedding_disabled' });
       expect(await runPersistenceAdministration(engine, 'writer_retry_effects', { source_id: f.sourceId, request_id: f.row.request_id },
@@ -248,14 +248,14 @@ for (const kind of testBackends()) {
       const prepared = (await readProjectionSnapshot(engine, 'page', complete.sourceId))!;
       await installPageEmbeddings(engine, prepared, [{ chunk_index: 0, chunk_source: 'compiled_truth', chunk_text: 'Current',
         embedding: new Float32Array(1536).fill(0.25), model }], signature);
-      const mountsPath = join(scratch, '.gbrain', 'mounts.json');
+      const mountsPath = join(scratch, '.tenxbrain', 'mounts.json');
       writeFileSync(mountsPath, JSON.stringify({ version: 1, mounts: [{ id: 'selected', alias: 'selected-alias', path: scratch,
         engine: kind, database_url: config.database_url, database_path: config.database_path }] }));
-      writeFileSync(join(scratch, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(scratch, 'unopened-host'),
+      writeFileSync(join(scratch, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(scratch, 'unopened-host'),
         embedding_model: 'host:must-not-be-used', embedding_dimensions: 19, embedding_disabled: true }));
       const mounted = async (f: Awaited<ReturnType<typeof fixture>>, flags: string[] = [], expectedCode = 0) => {
         if (kind === 'pglite') await engine.disconnect();
-        try { return await withEnv({ GBRAIN_MOUNTS_PATH: mountsPath }, () => cli(f, ['--brain', 'selected-alias', ...flags], expectedCode)); }
+        try { return await withEnv({ TENX_MOUNTS_PATH: mountsPath }, () => cli(f, ['--brain', 'selected-alias', ...flags], expectedCode)); }
         finally { if (kind === 'pglite') await reopen(); }
       };
       try {
@@ -307,7 +307,7 @@ for (const kind of testBackends()) {
           embedding: new Float32Array(1536).fill(0.25), model }], signature);
         expect(await mounted(activeColumn)).toMatchObject({ action: 'reconciled', attempts: 5 });
       } finally {
-        writeFileSync(join(scratch, '.gbrain', 'config.json'), JSON.stringify(config));
+        writeFileSync(join(scratch, '.tenxbrain', 'config.json'), JSON.stringify(config));
         await engine.executeRaw("DELETE FROM config WHERE key IN ('embedding_model','embedding_dimensions','embedding_disabled','embedding_columns','search_embedding_column')");
         await engine.executeRaw('ALTER TABLE content_chunks DROP COLUMN IF EXISTS embedding_retry_test');
         await engine.executeRaw('UPDATE persistence_requests SET authority=$2::text::jsonb WHERE id=$1::uuid', [pending.row.id, JSON.stringify(pending.row.authority)]);
@@ -321,7 +321,7 @@ for (const kind of testBackends()) {
       await installPageEmbeddings(engine, prepared, [{ chunk_index: 0, chunk_source: 'compiled_truth', chunk_text: 'Current',
         embedding: new Float32Array(1536).fill(0.25), model }], signature);
       if (kind === 'pglite') {
-        const metadata = join(config.database_path!, '.gbrain-lock', 'lock');
+        const metadata = join(config.database_path!, '.tenxbrain-lock', 'lock');
         writeFileSync(metadata, JSON.stringify({ ...JSON.parse(readFileSync(metadata, 'utf8')), subcommand: 'serve' }));
       }
       const provider = await createPersistenceIpcProvider(engine, { ...config, embedding_disabled: true });

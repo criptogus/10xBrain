@@ -34,7 +34,7 @@ import { getRecipe } from '../ai/recipes/index.ts';
 import { engineRerankerModel } from '../ai/engine-gateway.ts';
 // #3657 seam: the runtime/mode-bundle reranker default has ONE code home
 // (ai/defaults.ts — a leaf module, no SDK loads). The three bundles below
-// resolve through DEFAULT_RERANKER_MODEL (voyage:rerank-3-lite, gbrain-evals #148).
+// resolve through DEFAULT_RERANKER_MODEL (voyage:rerank-3-lite, tenxbrain-evals #148).
 import { DEFAULT_RERANKER_MODEL } from '../ai/defaults.ts';
 import { normalizeExpansionVariantBudget } from './fusion-lists.ts';
 import { DEFAULT_SUBQUERY_FUSION, normalizeSubqueryFusion, type SubqueryFusionMode } from './subquery-rrf.ts';
@@ -119,7 +119,7 @@ export interface ModeBundle {
   /**
    * LLM multi-query expansion (one chat call per expanded search). The
    * `query` op's default when a call leaves `expand` unset; `search` and the
-   * memory verbs never expand. Off in every bundle (gbrain-evals GBRA-94).
+   * memory verbs never expand. Off in every bundle (tenxbrain-evals GBRA-94).
    * Override: per-call `expand` → `search.expansion` → bundle.
    */
   expansion: boolean;
@@ -138,7 +138,7 @@ export interface ModeBundle {
    * Arithmetic: two variants agreeing on a distractor at rank 0 tie
    * the original's rank-0 vote exactly at `b = 1.0`; legacy with two variants
    * is ≈ `b = 2.0`; `b = 0.5` subordinates them. Receipt (LongMemEval-S strict
-   * recall_all@5, recorded expansions, reranker off, gbrain-evals 2026-10-04):
+   * recall_all@5, recorded expansions, reranker off, tenxbrain-evals 2026-10-04):
    * legacy-weight expansion 436/470 vs plain hybrid 434/470 (+6/−4, p = 0.75)
    * — no measured gain. No-op when `expansion` is off.
    * Override: per-call → `search.expansion_variant_budget` config → bundle.
@@ -164,7 +164,7 @@ export interface ModeBundle {
    * overridable via `search.reranker.model`. Slots between dedup and token-budget
    * enforcement in hybrid.ts; fail-open on any RerankError (audit-logged).
    * Cost anchor: ~$0.0006/query at tokenmax topNIn=50 with rerank-3-lite
-   * (gbrain-evals #148; rounding error vs Opus, meaningful vs Haiku).
+   * (tenxbrain-evals #148; rounding error vs Opus, meaningful vs Haiku).
    */
   reranker_enabled: boolean;
 
@@ -264,7 +264,7 @@ export interface ModeBundle {
   /**
    * D8 Phase 3 flag: route ALL queries through the multimodal query embed
    * + `embedding_multimodal` column. Default false. Operator opt-in after
-   * `gbrain reindex --multimodal` populates the unified column.
+   * `tenxbrain reindex --multimodal` populates the unified column.
    */
   unified_multimodal: boolean;
   /**
@@ -467,19 +467,19 @@ export interface ModeBundle {
    * the only voter they are skipped and the vector order stands. Untouched
    * either way: supersede downrank, exact-match boost, title-phrase boost,
    * compiled-truth boost, cosine re-score, dedup, reranker, autocut.
-   * Receipt (Cat 13 E1 localization, tuning split): gbrain's own vector arm
+   * Receipt (Cat 13 E1 localization, tuning split): tenxbrain's own vector arm
    * nDCG@5 60.3 vs live hybrid 50.6; 73/105 gap probes had BOTH lexical arms
    * empty while hub pages carried backlink / graph-adjacency / recency boosts
    * of 1.035–1.124x that the gold concept page never carried (0/96); the gate
    * fixes 73/105 with 0 collateral (tuning 57.3). Every bundle is `lexical`:
-   * the pre-registered Phase E3 held-out receipt passed (gbrain 57.8 nDCG@5 vs
+   * the pre-registered Phase E3 held-out receipt passed (tenxbrain 57.8 nDCG@5 vs
    * 53.0 before; NamedThingBench, BrainBench and the LongMemEval dev slice
    * byte-identical). `always` restores the pre-wave pipeline.
    * Parse contract in ONE place: `normalizeMetadataBoostGate`. Override: per-call
    * HybridSearchOpts.metadataBoostGate → `search.metadata_boost_gate` config → bundle. knobsHash part `mbg=`.
    */
   metadata_boost_gate: MetadataBoostGate;
-  /** GST-6937/XMEMORY-283180: opt-in Arm 3 supersession promotion, veto-guarded echo collapse & keyless relaxed-title split (default false). Override: `search.supersession_promote` or `GBRAIN_SEARCH_SUPERSESSION_PROMOTE`. */
+  /** GST-6937/XMEMORY-283180: opt-in Arm 3 supersession promotion, veto-guarded echo collapse & keyless relaxed-title split (default false). Override: `search.supersession_promote` or `TENX_SEARCH_SUPERSESSION_PROMOTE`. */
   supersession_promote: boolean;
 }
 
@@ -601,7 +601,7 @@ export const MODE_BUNDLES: Readonly<Record<SearchMode, Readonly<ModeBundle>>> = 
     // diversification stops same-session weak chunks from competing
     // with strong hits for token budget. Conservative magnitudes
     // (1.05/1.10/0.95) with floor-gate inheritance keep regression risk
-    // bounded. Opt out with `gbrain config set search.graph_signals false`.
+    // bounded. Opt out with `tenxbrain config set search.graph_signals false`.
     graph_signals: true,
     // v0.40.3.0 contextual retrieval — title-only for balanced (free at
     // runtime; pure string concat, no Haiku). Default mode for most users
@@ -988,9 +988,9 @@ export function resolveSearchMode(input: ResolveSearchModeInput): ResolvedSearch
 }
 
 /**
- * Per-knob source attribution for `gbrain search modes` dashboard.
+ * Per-knob source attribution for `tenxbrain search modes` dashboard.
  * Tells the user where each resolved value came from so override drift
- * is legible. Mirrors `gbrain models` (v0.31.12) attribution shape.
+ * is legible. Mirrors `tenxbrain models` (v0.31.12) attribution shape.
  */
 export type KnobSource = 'per-call' | 'override' | 'mode' | 'fallback';
 
@@ -1012,7 +1012,7 @@ export function attributeKnob<K extends keyof ModeBundle>(
   if (pc[knob] !== undefined) {
     return { knob, value: resolved[knob], source: 'per-call', source_detail: 'SearchOpts' };
   }
-  if (knob === 'supersession_promote' && readSupersessionPromoteEnv() !== undefined) return { knob, value: resolved[knob], source: 'override', source_detail: 'env: GBRAIN_SEARCH_SUPERSESSION_PROMOTE' };
+  if (knob === 'supersession_promote' && readSupersessionPromoteEnv() !== undefined) return { knob, value: resolved[knob], source: 'override', source_detail: 'env: TENX_SEARCH_SUPERSESSION_PROMOTE' };
   if (ov[knob] !== undefined) {
     return { knob, value: resolved[knob], source: 'override', source_detail: `config: ${KNOB_CONFIG_KEY[knob]}` };
   }
@@ -1070,7 +1070,7 @@ export interface KnobsHashContext {
   /**
    * v=12 (#2825): the RESOLVED effective hard-exclude prefix list — the same
    * value resolveHardExcludes() produces at query-build time (defaults ∪
-   * GBRAIN_SEARCH_EXCLUDE ∪ per-call exclude_slug_prefixes, minus
+   * TENX_SEARCH_EXCLUDE ∪ per-call exclude_slug_prefixes, minus
    * include_slug_prefixes). Folded (sorted, so input order is irrelevant)
    * into the hash so a cache row written under one exclude policy can never
    * be served to a lookup under another. Undefined falls back to the literal
@@ -1229,7 +1229,7 @@ export function knobsHash(
     `reld=${knobs.relational_retrieval_depth ?? 2}`,
     // v=12 addition (#2825, append-only): resolved hard-exclude prefixes.
     // Before this, resolveHardExcludes() only ran at DB-query build time
-    // (cache miss), so cached rows leaked GBRAIN_SEARCH_EXCLUDE'd slugs
+    // (cache miss), so cached rows leaked TENX_SEARCH_EXCLUDE'd slugs
     // across processes. Sorted copy so ['a/','b/'] and ['b/','a/'] hash
     // identically; undefined falls back to 'none' for legacy callers.
     `hx=${ctx?.hardExcludes ? [...ctx.hardExcludes].sort().join(',') : 'none'}`,
@@ -1702,7 +1702,7 @@ export const KNOB_CONFIG_KEY: Readonly<Record<keyof ModeBundle, string>> = Objec
   supersession_promote: 'search.supersession_promote',
 });
 
-/** The full list of config keys this module reads. Used by `gbrain search modes --reset`. */
+/** The full list of config keys this module reads. Used by `tenxbrain search modes --reset`. */
 export const SEARCH_MODE_CONFIG_KEYS: ReadonlyArray<string> = Object.freeze(Object.values(KNOB_CONFIG_KEY));
 
 /**
@@ -1774,7 +1774,7 @@ export async function loadSearchModeConfig(
   };
 }
 
-const readSupersessionPromoteEnv = (): boolean | undefined => parseBoolKnob(process.env.GBRAIN_SEARCH_SUPERSESSION_PROMOTE);
+const readSupersessionPromoteEnv = (): boolean | undefined => parseBoolKnob(process.env.TENX_SEARCH_SUPERSESSION_PROMOTE);
 export function parseBoolKnob(v: string | undefined): boolean | undefined {
   if (v === undefined) return undefined;
   const l = v.trim().toLowerCase();

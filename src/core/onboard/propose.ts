@@ -16,11 +16,11 @@
  * Nothing here calls a model or any provider. The sentences carry counts only, never page text, names or subjects.
  * Each job carries an estimate (propose-estimate.ts): units counted here times a stated minutes-per-unit assumption,
  * with dollars only from the owner's own hourly rate; jobs are ranked by it and never summed.
- * The skill that does a job is, first, an installed skill that declares the job in its `gbrain_jobs` front matter and
+ * The skill that does a job is, first, an installed skill that declares the job in its `tenxbrain_jobs` front matter and
  * whose requirements (mail, calendar, archived conversations) the brain meets, read from the built skill index; else
  * the skill resolver's existing word match on a fixed label per signal, never the job's own text, with skill vectors
  * and the model picker off whatever the settings say (d14). A declared minutes value is the skill's estimate, shown
- * beside gbrain's own and never ranked on. Every job keeps its core command as the fallback. Accept and decline answers live in the first-session record
+ * beside tenxbrain's own and never ranked on. Every job keeps its core command as the fallback. Accept and decline answers live in the first-session record
  * (onboarding.first_session, first-session.ts), and the top undecided job rides that section (a mail or calendar job
  * once a Google source has synced). Repo-less and git-backed brains behave the same: every read is database rows.
  */
@@ -72,13 +72,13 @@ export const SIGNAL_LABEL: Record<ProposeSignal, string> = {
 
 /** The core command that does each job when no installed skill matches. */
 export const CORE_COMMAND: Record<ProposeSignal, string> = {
-  waiting_on_you: 'gbrain waiting',
-  owe_reply: 'gbrain loops list --type unanswered_inbound',
-  meeting_prep: 'gbrain query "what do I need before <meeting title>"',
-  repeat_question: 'gbrain remember "<the answer>" --provenance "<where it was answered>"',
-  bulk_senders: 'gbrain loops mute sender <email> --dry-run',
-  repeat_task: 'gbrain skillify scaffold <name> --description "<what the task does>" --dry-run',
-  repasted_context: 'gbrain get <a page from the brief>',
+  waiting_on_you: 'tenxbrain waiting',
+  owe_reply: 'tenxbrain loops list --type unanswered_inbound',
+  meeting_prep: 'tenxbrain query "what do I need before <meeting title>"',
+  repeat_question: 'tenxbrain remember "<the answer>" --provenance "<where it was answered>"',
+  bulk_senders: 'tenxbrain loops mute sender <email> --dry-run',
+  repeat_task: 'tenxbrain skillify scaffold <name> --description "<what the task does>" --dry-run',
+  repasted_context: 'tenxbrain get <a page from the brief>',
 };
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -97,7 +97,7 @@ function sentenceFor(signal: ProposeSignal, n: number, days: number, read = 0): 
 export interface Cite { source_id: string; slug: string }
 /** A page an accepted job stores; for loop jobs, with the ids of its open loops the job counted. */
 export interface JobItem extends Cite { loop_ids?: number[] }
-/** What an installed skill declared for the job (`gbrain_jobs`): its requirements, its own job line, and its minutes per unit (an estimate). */
+/** What an installed skill declared for the job (`tenxbrain_jobs`): its requirements, its own job line, and its minutes per unit (an estimate). */
 export interface DeclaredBy { requires: SkillJobRequirement[]; job: string; est_minutes_per_unit?: number }
 export type HandledBy = { kind: 'skill'; id: string; name: string; catalog: string; declared?: DeclaredBy } | { kind: 'command'; command: string };
 export interface ProposedJob {
@@ -133,7 +133,7 @@ export interface ProposeResult {
   quiet: ProposeSignal[];
   /** Quiet signals whose read stopped at a row or byte ceiling, so nothing found there may be incomplete. */
   quiet_capped: ProposeSignal[];
-  /** Jobs installed skills declared for signals this gbrain does not know; each was ignored. */
+  /** Jobs installed skills declared for signals this tenxbrain does not know; each was ignored. */
   skill_jobs_ignored: Array<{ skill: string; catalog: string; signal: string }>;
   resolver: { label: 'fixed'; providers: 'off'; error?: string };
   /** Set when no job was found: what to run next, for the owner (local) or to tell the owner (remote). */
@@ -544,7 +544,7 @@ export function clampDays(days: unknown): number {
 export interface ResolverOpts { home?: string; env?: NodeJS.ProcessEnv }
 
 /**
- * The skill an installed catalog declares for one signal (`gbrain_jobs`) whose requirements the brain meets, first in
+ * The skill an installed catalog declares for one signal (`tenxbrain_jobs`) whose requirements the brain meets, first in
  * catalog and index order, or null. `met` answers each requirement once per run.
  */
 async function declaredSkillFor(signal: ProposeSignal, declared: readonly DeclaredJob[], met: (r: SkillJobRequirement) => Promise<boolean>): Promise<HandledBy & { kind: 'skill' } | null> {
@@ -639,7 +639,7 @@ export async function proposeJobs(engine: BrainEngine, opts: { days?: number; no
   }
   if (opts.examples && !opts.forCaller) await attachExamples(engine, jobs);
   const more = all.slice(cap).map(j => ({ signal: j.signal, count: j.count, rank: j.rank }));
-  const wider = days < 30 ? ['gbrain', 'propose', '--days', '30'] : ['gbrain', 'google', 'setup'];
+  const wider = days < 30 ? ['tenxbrain', 'propose', '--days', '30'] : ['tenxbrain', 'google', 'setup'];
   return {
     version: 2, days, as_of: now.toISOString(), jobs, more, quiet, quiet_capped: quietCapped, off: settings.signalsOff, settings_ignored: settings.ignored,
     skill_jobs_ignored: unknownSignalJobs(declared.jobs),
@@ -648,7 +648,7 @@ export async function proposeJobs(engine: BrainEngine, opts: { days?: number; no
   };
 }
 
-/** Declared jobs naming a signal this gbrain does not know, once per skill and signal. */
+/** Declared jobs naming a signal this tenxbrain does not know, once per skill and signal. */
 function unknownSignalJobs(declared: readonly DeclaredJob[]): ProposeResult['skill_jobs_ignored'] {
   const out: ProposeResult['skill_jobs_ignored'] = [];
   for (const d of declared) if (!isProposeSignal(d.signal) && !out.some(o => o.skill === d.id && o.catalog === d.catalog && o.signal === d.signal)) out.push({ skill: d.id, catalog: d.catalog, signal: d.signal });
@@ -699,7 +699,7 @@ export const PROPOSAL_CACHE_MAX_AGE_MS = 3 * 86_400_000;
 /**
  * Recompute the first-session section's jobs and cache them in the first-session record: every job found (over every
  * source, the default window) with no answer from the owner yet, in proposeJobs' ranked order. Runs only
- * while the suggestion is armed, off the session-start path: after a Google sync, and on `gbrain propose`, which
+ * while the suggestion is armed, off the session-start path: after a Google sync, and on `tenxbrain propose`, which
  * passes the whole ranking its one detector pass already found (proposeJobs' `ranking`, past the display cap too). Only
  * the signal and its count-only sentence are stored.
  */
@@ -707,7 +707,7 @@ export async function refreshProposalCache(engine: BrainEngine, opts: { now?: Da
   const now = opts.now ?? new Date();
   if ((await firstSessionStatus(engine, { now })).state !== 'armed') return 'not_armed';
   const decisions = await proposalDecisions(engine);
-  // The same ranking as gbrain propose, undecided jobs picked before any cap.
+  // The same ranking as tenxbrain propose, undecided jobs picked before any cap.
   let ranked = opts.ranking;
   if (!ranked) { const all: Array<{ signal: ProposeSignal; sentence: string }> = []; await proposeJobs(engine, { now, ranking: all }); ranked = all; }
   const jobs = ranked.filter(j => !decisions[j.signal]).map(j => ({ signal: j.signal, sentence: j.sentence }));

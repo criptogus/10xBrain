@@ -1,9 +1,9 @@
 # marked (browser build)
 
 `marked.umd.js` is the unmodified `lib/marked.umd.js` from the installed `marked` package (MIT, license header kept in
-the file). `gbrain publish` inlines it into every HTML page it writes, so a shared page renders with no CDN.
+the file). `10xbrain publish` inlines it into every HTML page it writes, so a shared page renders with no CDN.
 
-It is checked in because a compiled `gbrain` binary has no `node_modules` (#10019), and `marked`'s package exports do
+It is checked in because a compiled `10xbrain` binary has no `node_modules` (#10019), and `marked`'s package exports do
 not expose the UMD file to an import. `marked-source.ts` holds the same file as a string, which `src/commands/publish.ts`
 imports, so it is embedded at build time and also loads under Playwright and Node, which ignore
 `import ... with { type: 'text' }`. Each `--` in that string is written `-\u002d`, so the CLI flag scanner reads no

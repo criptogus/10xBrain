@@ -1,7 +1,7 @@
 /**
- * Ghost pages whose file moved (data loss): `gbrain repair ghost-pages` approved a page whose file a commit deleted for
+ * Ghost pages whose file moved (data loss): `tenxbrain repair ghost-pages` approved a page whose file a commit deleted for
  * soft-delete even when Git shows the file moved to another live page, so the old page's links, facts and timeline were
- * purged 72 h later instead of carried to the moved page. And `gbrain repair moved-pages` folded only a move that kept
+ * purged 72 h later instead of carried to the moved page. And `tenxbrain repair moved-pages` folded only a move that kept
  * the file byte for byte, so a file renamed and edited in one commit was never folded. Now:
  *   - ghost-pages lists a ghost a proven move pairs with a live page apart (`moved_to`), names the moved-pages fold
  *     (preview first, `--apply --expect <hash> --yes`) and never approves it; a ghost Git renamed or copied without a
@@ -111,7 +111,7 @@ for (const backend of testBackends()) {
     const entry = listed(preview, 'notes/alpha')!;
     expect(entry.class).toBe('moved_to');
     expect(entry.detail).toContain('moved to archive/alpha');
-    expect(entry.detail).toContain('gbrain repair moved-pages --source default --slug notes/alpha');
+    expect(entry.detail).toContain('tenxbrain repair moved-pages --source default --slug notes/alpha');
     expect(preview.warnings!.some(line => line.includes('(moved_to)'))).toBe(true);
     expect((await runner(engine, 'ghost-pages', { expect: preview.preview_hash, yes: true })).outcomes ?? {}).not.toHaveProperty('soft_deleted');
     expect(await live(engine, 'notes/alpha')).toBe(true);
@@ -142,7 +142,7 @@ for (const backend of testBackends()) {
     const entry = listed(preview, 'notes/alpha')!;
     expect(entry.class).toBe('database_ahead_of_file');
     expect(entry.detail).toContain('Move evidence: matched');
-    expect(entry.detail).toContain('gbrain repair moved-pages --source default --slug notes/alpha');
+    expect(entry.detail).toContain('tenxbrain repair moved-pages --source default --slug notes/alpha');
   }, opts(backend)));
 
   test(`${backend}: a database_ahead_of_file ghost whose database edit the moved page lacks carries move evidence unmatched`, () => managedBrain(async ({ engine, root }) => {

@@ -25,12 +25,12 @@ import { admission, fixtures, initializeFixtures, selectFixtureHost, type Harnes
 import { LEGACY_EMBEDDING_CONFIG } from './helpers/legacy-embedding-config.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-remember-slow-embed-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-remember-slow-embed-'));
 const config: HarnessConfig = {
   kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
   seed: 8135, schedules: 0, operations: 0, sourceIds: ['source-a'], principalIds: [randomUUID()],
 };
-const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
 const BUDGET_MS = 1_500;
 let engine: PGLiteEngine;
 let embedCalls = 0;

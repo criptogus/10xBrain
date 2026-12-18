@@ -26,7 +26,7 @@ let dataDir: string;
 let home: string;
 beforeAll(async () => {
   __setMaintenanceWriteWaitForTests(5_000);
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-rotation-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-rotation-db-'));
   home = join(dataDir, 'brain-default');
   mkdirSync(home);
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -47,14 +47,14 @@ const usage = { input_tokens: 100, output_tokens: 100, cache_read_tokens: 0, cac
 interface Fixture { home: string; other: string; spool: string; meetings: string; calls: () => number }
 
 async function fixture(run: (f: Fixture) => Promise<void>) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-synth-rotation-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-rotation-'));
   const corpus = join(dir, 'corpus');
   const other = `source-b-${randomUUID().slice(0, 8)}`;
   const meetings = join(dir, 'meetings');
   for (const d of [corpus, meetings, join(dir, 'brain-b')]) mkdirSync(d);
   let calls = 0;
   try {
-    await withEnv({ GBRAIN_HOME: join(dataDir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synth-rotation', GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dataDir, 'home'), ANTHROPIC_API_KEY: 'sk-test-synth-rotation', TENX_SOURCE: undefined }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [home]);
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [other, join(dir, 'brain-b')]);
@@ -161,7 +161,7 @@ describe('the synthesize turn moves forward through every owning source (#8669)'
   const routing = (others: string[]) => ({ source_routing: { corpus_source_other: Object.fromEntries(others.map(id => [id, 1])), held: {} } });
 
   async function withSources(run: (alpha: string, beta: string) => Promise<void>) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-synth-turn-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-turn-'));
     const suffix = randomUUID().slice(0, 8);
     const [alpha, beta] = [`alpha-${suffix}`, `beta-${suffix}`];
     try {

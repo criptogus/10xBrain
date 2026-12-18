@@ -1,8 +1,8 @@
 # P5 dev results (development data; not eligible to set a default)
 
-Baseline gbrain master 6622a119e; candidate branch `capy/p5-line-grammar-wanted-pages`, pinned at 21befeb5b in
+Baseline 10xbrain master 6622a119e; candidate branch `capy/p5-line-grammar-wanted-pages`, pinned at 21befeb5b in
 `decision.json`. H1, H2, H4 and H5a are dev diagnostics run from scripts against the two builds (the kit has no runners
-for them yet); the LME-S guardrail and the N4 resolver comparison run through `eval:decide` (gbrain-evals
+for them yet); the LME-S guardrail and the N4 resolver comparison run through `eval:decide` (10xbrain-evals
 `p0-heldout-harness` 847ef5c), with the kit's output in `verdict.json`.
 
 ## H1 — link typing on world-v1 (240 pages, 280 gold edges)
@@ -78,8 +78,8 @@ resolver's state on master, outside P5. The LME-S arms cost $4.53 in embeddings.
 
 ## Harness gaps (requirements on the eval harness)
 
-1. `eval/runner/type-accuracy.ts` ignores `--gbrain` and `--output`, so the kit now refuses it as a source; H1 needs
-   overlay import (`importGbrain`) and a receipt at `--output` with `data.rows` before it can run under `eval:decide`.
+1. `eval/runner/type-accuracy.ts` ignores `--10xbrain` and `--output`, so the kit now refuses it as a source; H1 needs
+   overlay import (`import10xbrain`) and a receipt at `--output` with `data.rows` before it can run under `eval:decide`.
 2. Category runners take only `search.*` pins, so `candidate.config` (the P5 flags) does not reach
    `n4-entity-resolution`; it measures the candidate's defaults, which have every P5 flag on. A flags-off arm on the
    candidate build needs config pins for category runners.

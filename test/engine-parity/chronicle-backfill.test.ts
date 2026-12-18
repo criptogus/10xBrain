@@ -7,7 +7,7 @@
  *  - Contract: chronicle_backfill --dry-run over seeded calendar, rescue-slug, note and old pages reports the same
  *    counts, skips and estimate on every engine and queues nothing; the source-list, one-source,
  *    unscoped and `since` scans agree; a `since` in the future scans nothing. A real queue (--yes) is
- *    test/engine-parity/chronicle-backfill-done.test.ts. Every engine arm answers the same (PGLite always; Postgres with DATABASE_URL; the Rust arm with GBRAIN_TEST_RUST_ARM=1).
+ *    test/engine-parity/chronicle-backfill-done.test.ts. Every engine arm answers the same (PGLite always; Postgres with DATABASE_URL; the Rust arm with TENX_TEST_RUST_ARM=1).
  *  - Regression: the batch was raw SQL, so on a Rust brain chronicle_backfill refused before it scanned a page, even
  *    as a dry run.
  *  - Why existing coverage misses it: test/chronicle-*.test.ts run on PGLite and Postgres only.

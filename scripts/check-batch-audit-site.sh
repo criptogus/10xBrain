@@ -2,7 +2,7 @@
 # v0.41.18.0 — CI guard against batch-audit-site typo drift (codex H-7).
 #
 # auditSite labels flow from call sites into the batch-retry audit JSONL
-# and from there into `gbrain doctor`'s batch_retry_health check. A typo
+# and from there into `tenxbrain doctor`'s batch_retry_health check. A typo
 # like `'extract.lnks_inc'` doesn't break compilation (TypeScript narrows
 # string literals only via the BatchAuditSite type, but external string
 # values escape this — e.g. config, environment, dynamic dispatch).
@@ -14,11 +14,11 @@
 # Usage: scripts/check-batch-audit-site.sh
 # Exit:  0 when every literal matches the enum, 1 otherwise.
 
-# Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+# Seam: TENX_GUARD_ROOT (fixture tree root).
 
 set -euo pipefail
 
-ROOT="${GBRAIN_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+ROOT="${TENX_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$ROOT"
 
 RETRY_FILE="src/core/retry.ts"

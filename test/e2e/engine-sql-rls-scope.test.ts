@@ -4,7 +4,7 @@
  *
  * The one W1-core read that was RLS-scoped on master is the CJK keyword
  * fallback, now `engine-sql/cjk-search.ts` taking a `ScopedRead`. With
- * GBRAIN_RLS_SCOPE_BINDING=1 the Postgres engine binds `app.scopes` inside the
+ * TENX_RLS_SCOPE_BINDING=1 the Postgres engine binds `app.scopes` inside the
  * read's scoped transaction. A test policy on `pages` admits only the bound
  * scopes; every read runs inside `engine.transaction()` after
  * `SET LOCAL ROLE <role>` (so it works through transaction-mode PgBouncer
@@ -27,9 +27,9 @@ import { importFromContent } from '../../src/core/import-file.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { hasDatabase, setupDB, teardownDB } from './helpers.ts';
 
-const backend = process.env.GBRAIN_TEST_BACKEND ?? 'postgres-direct';
+const backend = process.env.TENX_TEST_BACKEND ?? 'postgres-direct';
 const QUERY = '検証';
-const role = `gbrain_engine_sql_rls_${randomUUID().replaceAll('-', '')}`;
+const role = `tenxbrain_engine_sql_rls_${randomUUID().replaceAll('-', '')}`;
 const POLICY = `${role}_pages`;
 
 async function asRole<T>(engine: BrainEngine, fn: (tx: BrainEngine) => Promise<T>, scopes?: string): Promise<T> {
@@ -75,13 +75,13 @@ async function sourcesSeen(tx: BrainEngine, sourceId?: string): Promise<string[]
     openTables = (await engine.executeRaw<{ t: string }>(
       `SELECT tablename AS t FROM pg_tables WHERE schemaname = current_schema() AND rowsecurity AND tablename <> 'pages'`)).map((r) => r.t);
     for (const t of openTables) await engine.executeRaw(`CREATE POLICY ${role}_open ON ${t} FOR SELECT TO ${role} USING (true)`);
-    savedFlag = process.env.GBRAIN_RLS_SCOPE_BINDING;
-    process.env.GBRAIN_RLS_SCOPE_BINDING = '1';
+    savedFlag = process.env.TENX_RLS_SCOPE_BINDING;
+    process.env.TENX_RLS_SCOPE_BINDING = '1';
   }, 120_000);
 
   afterAll(async () => {
-    if (savedFlag === undefined) delete process.env.GBRAIN_RLS_SCOPE_BINDING;
-    else process.env.GBRAIN_RLS_SCOPE_BINDING = savedFlag;
+    if (savedFlag === undefined) delete process.env.TENX_RLS_SCOPE_BINDING;
+    else process.env.TENX_RLS_SCOPE_BINDING = savedFlag;
     if (engine) {
       await engine.executeRaw(`DROP POLICY IF EXISTS ${POLICY} ON pages`);
       for (const t of openTables) await engine.executeRaw(`DROP POLICY IF EXISTS ${role}_open ON ${t}`);
@@ -103,11 +103,11 @@ async function sourcesSeen(tx: BrainEngine, sourceId?: string): Promise<string[]
     expect(await asRole(engine, (tx) => sourcesSeen(tx, 'src-a'))).toEqual(['src-a']);
     expect(await asRole(engine, (tx) => sourcesSeen(tx, 'src-b'))).toEqual(['src-b']);
     expect(await asRole(engine, (tx) => sourcesSeen(tx))).toEqual(['src-a', 'src-b']);
-    process.env.GBRAIN_RLS_SCOPE_BINDING = '0';
+    process.env.TENX_RLS_SCOPE_BINDING = '0';
     try {
       expect(await asRole(engine, (tx) => sourcesSeen(tx, 'src-a'), '')).toEqual([]);
     } finally {
-      process.env.GBRAIN_RLS_SCOPE_BINDING = '1';
+      process.env.TENX_RLS_SCOPE_BINDING = '1';
     }
   });
 

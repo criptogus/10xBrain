@@ -1,7 +1,7 @@
 /**
  * #6858 ask 1: a managed sync import whose publication recovery parked on `unexpected_file_bytes` (a marker stamped into
  * its canonical file while the publication was in flight, then the connection dropped, so the recovery recorded no
- * failure), resolved the documented way (`gbrain repair stuck-recovery --keep disk`). The request then ends
+ * failure), resolved the documented way (`tenxbrain repair stuck-recovery --keep disk`). The request then ends
  * `conflict` / `source_changed` with the abandonment message, which no classifier knew: the run parked
  * `blocked_by_failures` and every later plain sync returned the same parked run. The abandoned page is a changed-file
  * page fault now: it is retried after the manifest end in the same pass, imported when the disk bytes are HEAD's
@@ -31,7 +31,7 @@ import { installFaultHook } from '../src/core/persistence/fault-points.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { stuckRecoveryFixture } from './helpers/stuck-recovery-fixture.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-keep-disk-6858-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-keep-disk-6858-'));
 const engines: BrainEngine[] = [];
 const roots: string[] = [];
 const sources: string[] = [];
@@ -40,7 +40,7 @@ function git(root: string, ...args: string[]): string { return execFileSync('git
 function commit(root: string, message = 'synthetic content'): string { git(root, 'add', '.'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); }
 const note = (body: string) => `---\ntitle: Example\n---\n${body}\n`;
 // A pinned import whose canonical correction (a fixable facts fence: `partnership` maps to `fact`) rewrites the file, so its publication carries a recovery record.
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const fixable = (body: string, marker = '') => `---\ntitle: Fixable\n${marker}---\n${body}\n\n${FB}\n${FH}\n| 1 | Sentinelzq8 partners with an example vendor | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n${FBE}\n`;
 const STAMP = 'embed_skip:\n  reason: oversized\n  assessed_at: 2026-10-15T21:27:12.000Z\n';
@@ -87,7 +87,7 @@ async function abandonedMidRun(engine: BrainEngine, stamped: (root: string) => v
   const applied = await fx.repair(f.id, { apply: true, expect: preview.preview_hash, keep: 'disk' });
   expect(applied.outcomes).toEqual({ resolved: 1 });
   // The follow-up names the plain sync that finishes the abandoned import, not a reconcile first.
-  expect(String(applied.outcome_items![0]!.detail!.next)).toContain(`Next: gbrain sync --source ${f.id} --no-pull.`);
+  expect(String(applied.outcome_items![0]!.detail!.next)).toContain(`Next: tenxbrain sync --source ${f.id} --no-pull.`);
   const [abandoned] = await engine.executeRaw<Pick<WriteRequest, 'state' | 'error_code' | 'error_message'>>(
     "SELECT state,error_code,error_message FROM persistence_requests WHERE source_id=$1 AND slug='b' ORDER BY created_at DESC LIMIT 1", [f.id]);
   expect(abandoned).toMatchObject({ state: 'conflict', error_code: 'source_changed' });
@@ -111,7 +111,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => {
   installFaultHook(undefined);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]); await engine.disconnect(); }
   });
@@ -119,7 +119,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('#6858: a page abandoned by repair stuck-recovery --keep disk with uncommitted disk bytes is held worktree_dirty and the rest of the run drains', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6858: a page abandoned by repair stuck-recovery --keep disk with uncommitted disk bytes is held worktree_dirty and the rest of the run drains', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) {
     const { f, pin } = await abandonedMidRun(engine, () => {});
     const resumed = await settle(engine, f.opts);
@@ -132,7 +132,7 @@ test('#6858: a page abandoned by repair stuck-recovery --keep disk with uncommit
   }
 }), 240_000);
 
-test('#6858: when the kept disk bytes are HEAD (the lossless --keep disk case) the re-freeze imports them in the same pass', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6858: when the kept disk bytes are HEAD (the lossless --keep disk case) the re-freeze imports them in the same pass', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) {
     const { f, pin } = await abandonedMidRun(engine, root => { commit(root, 'the stamped bytes are committed'); });
     await settleManagedGitEffects(engine, f.id);
@@ -145,7 +145,7 @@ test('#6858: when the kept disk bytes are HEAD (the lossless --keep disk case) t
     const pinned = String(resumed.toCommit);
     if (pinned !== head) {
       expect(git(f.root, 'rev-parse', pinned + '^')).toBe(head);
-      expect(git(f.root, 'log', '-1', '--format=%s', pinned)).toStartWith('gbrain: ');
+      expect(git(f.root, 'log', '-1', '--format=%s', pinned)).toStartWith('tenxbrain: ');
     }
     expect(resumed.held ?? []).toEqual([]);
     expect(resumed.failedFiles ?? 0).toBe(0);

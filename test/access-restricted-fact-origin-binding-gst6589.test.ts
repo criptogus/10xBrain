@@ -31,7 +31,7 @@ import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { configureGateway, resetGateway, __setChatTransportForTests, __setEmbedTransportForTests, type ChatResult } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -133,7 +133,7 @@ function pageMd(title: string, type: string, fm: string[], body: string): string
 }
 
 function makeRepo(root: string): void {
-  for (const dir of ['restricted', 'notes', 'people', '.gbrain']) mkdirSync(join(root, dir), { recursive: true });
+  for (const dir of ['restricted', 'notes', 'people', '.tenxbrain']) mkdirSync(join(root, dir), { recursive: true });
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'config', 'user.email', 'test@example.com');
   git(root, 'config', 'user.name', 'Test User');
@@ -170,7 +170,7 @@ async function seedMembersAndTokens(engine: BrainEngine, sourceId: string): Prom
 
 async function remoteReadRaw(engine: BrainEngine, sourceId: string, token: string, op: string, params: Record<string, unknown>): Promise<{ text: string; isError: boolean }> {
   __resetPrivateVisibilityCacheForTests();
-  const provider = new GBrainOAuthProvider({
+  const provider = new TenxBrainOAuthProvider({
     sql: sqlQueryForEngine(engine),
     transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
   });
@@ -350,9 +350,9 @@ async function originFixture(engine: BrainEngine, dir: string, mode: 'managed' |
   const active = async () => (await engine.executeRaw<{ fact: string }>(
     'SELECT fact FROM facts WHERE source_id=$1 AND expired_at IS NULL ORDER BY id', [sourceId])).map(r => r.fact);
   const withdraw = () => engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash)
-    VALUES($1,'private',$2,gbrain_fact_fingerprint($3)) ON CONFLICT DO NOTHING`, [sourceId, TARGET, FORGOTTEN]);
+    VALUES($1,'private',$2,tenxbrain_fact_fingerprint($3)) ON CONFLICT DO NOTHING`, [sourceId, TARGET, FORGOTTEN]);
   const purge = () => engine.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash,actor,reason)
-    VALUES($1,'private',$2,gbrain_fact_fingerprint($3),'fixture','regression') ON CONFLICT DO NOTHING`, [sourceId, TARGET, FORGOTTEN]);
+    VALUES($1,'private',$2,tenxbrain_fact_fingerprint($3),'fixture','regression') ON CONFLICT DO NOTHING`, [sourceId, TARGET, FORGOTTEN]);
   const calls = stubFacts(claims.map(fact => ({ fact, kind: 'fact', entity: TARGET, confidence: 1, notability: 'high', valid_from: '2026-05-01' })));
   if (mode === 'managed') await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
   const extract = () => runFactsPipeline('Synthetic restricted harbor record.', {
@@ -363,9 +363,9 @@ async function originFixture(engine: BrainEngine, dir: string, mode: 'managed' |
 
 async function withOrigin(engine: BrainEngine, mode: 'managed' | 'db' | 'git', claims: string[],
   run: (fixture: Awaited<ReturnType<typeof originFixture>>) => Promise<void>) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-origin-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-origin-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => run(await originFixture(engine, dir, mode, claims)));
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => run(await originFixture(engine, dir, mode, claims)));
   } finally {
     installFaultHook(undefined);
     await disposePersistenceConsumer(engine);
@@ -411,12 +411,12 @@ for (const kind of testBackends()) {
     });
 
     test('writable git: restricted cross-entity and unattributed facts stay bound to origin page and never touch open target file', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst6589-writable-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6589-writable-'));
       const sourceId = `w-${kind}`;
       try {
         const repoDir = join(dir, 'repo');
         makeRepo(repoDir);
-        await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+        await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
           await engine.executeRaw("INSERT INTO sources (id, name, local_path, config) VALUES ($1, $1, $2, '{}')", [sourceId, repoDir]);
           await performSync(engine, { sourceId, repoPath: repoDir, noPull: true, noEmbed: true, noExtract: true, full: true, concurrency: 1 });
           await applyGitRules(engine, sourceId, repoDir);
@@ -496,12 +496,12 @@ for (const kind of testBackends()) {
     }, 120_000);
 
     test('mirror-readonly / DB-only: restricted facts stay bound to origin entity_slug with untouched mirror checkout', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst6589-mirror-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6589-mirror-'));
       const sourceId = `m-${kind}`;
       try {
         const repoDir = join(dir, 'repo');
         makeRepo(repoDir);
-        await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+        await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
           await engine.executeRaw("INSERT INTO sources (id, name, local_path, config) VALUES ($1, $1, $2, '{}')", [sourceId, repoDir]);
           await performSync(engine, { sourceId, repoPath: repoDir, noPull: true, noEmbed: true, noExtract: true, full: true, concurrency: 1 });
           await applyGitRules(engine, sourceId, repoDir);
@@ -537,10 +537,10 @@ for (const kind of testBackends()) {
     }, 120_000);
 
     test('managed mode: restricted facts publish onto the restricted origin page rather than open target or memory/unattributed', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst6589-managed-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6589-managed-'));
       const sourceId = `mg-${kind}`;
       try {
-        await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+        await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
           await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
           await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1)', [sourceId]);
           const restrictedBody = 'Harbor restricted ops brief body over eighty characters for managed backstop. '.repeat(3);
@@ -719,13 +719,13 @@ for (const kind of testBackends()) {
     }
 
     test('segmented page: runSegmentedPipeline binds restricted cross-entity and unattributed facts to the restricted origin', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst6589-segmented-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6589-segmented-'));
       const sourceId = `seg-${kind}`;
       const segSlug = 'notes/segmented-alice';
       const segCross = 'canary6589segcross';
       const segUnattr = 'canary6589segunattr';
       try {
-        await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+        await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
           await engine.setConfig('pages.segmented_storage', 'on');
           await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1)', [sourceId]);
           await engine.putPage(TARGET, { type: 'person', title: 'Target Example', compiled_truth: 'Target profile.', timeline: '', frontmatter: {} }, { sourceId });
@@ -1130,7 +1130,7 @@ for (const kind of testBackends()) {
       await withOrigin(engine, 'managed', [CLAIM], async s => {
         await coordinated(engine, s.sourceId, tx => tx.insertFact({ fact: CLAIM, entity_slug: TARGET, kind: 'fact', visibility: 'private', source: 'fixture' }, { source_id: s.sourceId }));
         await engine.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash,actor,reason)
-          VALUES($1,'private',$2,gbrain_fact_fingerprint($3),'fixture','precedence') ON CONFLICT DO NOTHING`, [s.sourceId, TARGET, CLAIM]);
+          VALUES($1,'private',$2,tenxbrain_fact_fingerprint($3),'fixture','precedence') ON CONFLICT DO NOTHING`, [s.sourceId, TARGET, CLAIM]);
         await expect(s.extract()).rejects.toMatchObject({ code: 'purged_content' });
       });
 

@@ -1,5 +1,5 @@
 /**
- * GST-2638: the first `gbrain access rule import` on a source with a git checkout and no policy revision yet.
+ * GST-2638: the first `tenxbrain access rule import` on a source with a git checkout and no policy revision yet.
  *
  * 1. Protects: a shallow checkout refuses the import up front (preview and --yes) with the fix and writes nothing, so the
  *    source stays readable; a first import on a source with no policy history never marks the whole source invalid; an
@@ -9,7 +9,7 @@
  * 2. Fails when: any of those regresses to the v0.60.688.0 behaviour (a whole-source mark that a shallow checkout never
  *    clears, exit 0 on state invalid, a stranded git store, no commit-free route to the database store, a silent preview).
  * 3. Existing coverage: access-folder-rules-git (the git store and rebuilds), access-folder-rules (the database store).
- * 4. Real seams: real git repositories and hooks, gbrain git commit-push through the CLI module, PGLite and Postgres.
+ * 4. Real seams: real git repositories and hooks, tenxbrain git commit-push through the CLI module, PGLite and Postgres.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -51,7 +51,7 @@ for (const kind of testBackends()) {
       for (const d of dirs) rmSync(d, { recursive: true, force: true });
     });
 
-    const tmp = (tag: string) => { const d = mkdtempSync(join(tmpdir(), `gbrain-gst2638-${tag}-`)); dirs.push(d); return d; };
+    const tmp = (tag: string) => { const d = mkdtempSync(join(tmpdir(), `tenxbrain-gst2638-${tag}-`)); dirs.push(d); return d; };
 
     function repo(): string {
       const root = tmp('repo');
@@ -99,7 +99,7 @@ for (const kind of testBackends()) {
         await expect(cli(['rule', 'import', '--file', file, '--source', id, ...extra])).rejects.toMatchObject({ code: 'access_policy_history_unreadable' });
       }
       await expect(cli(['rule', 'import', '--file', file, '--source', id])).rejects.toMatchObject({ suggestion: expect.stringContaining('fetch --unshallow'), fix: { argv: ['git', '-C', shallow, 'fetch', '--unshallow'] } });
-      expect({ invalid: await invalid(id), store: await readAccessStore(engine, id), head: git(shallow, 'rev-parse', 'HEAD'), file: existsSync(join(shallow, '.gbrain/access.yml')) })
+      expect({ invalid: await invalid(id), store: await readAccessStore(engine, id), head: git(shallow, 'rev-parse', 'HEAD'), file: existsSync(join(shallow, '.tenxbrain/access.yml')) })
         .toEqual({ invalid: [], store: null, head, file: false });
     }, 120_000);
 
@@ -118,7 +118,7 @@ for (const kind of testBackends()) {
     test('an import whose result state is invalid exits non-zero', async () => {
       const root = repo();
       const hook = join(root, '.git/hooks/post-commit');
-      writeFileSync(hook, '#!/bin/sh\n[ -f .git/gst2638-done ] && exit 0\ntouch .git/gst2638-done\nprintf "version: 1\\nrules: [broken\\n" > .gbrain/access.yml\ngit add .gbrain/access.yml\ngit commit -q --no-verify -m "a later commit breaks the file"\n');
+      writeFileSync(hook, '#!/bin/sh\n[ -f .git/gst2638-done ] && exit 0\ntouch .git/gst2638-done\nprintf "version: 1\\nrules: [broken\\n" > .tenxbrain/access.yml\ngit add .tenxbrain/access.yml\ngit commit -q --no-verify -m "a later commit breaks the file"\n');
       chmodSync(hook, 0o755);
       const id = await source(root);
       _resetCliExitVerdictForTests();
@@ -135,7 +135,7 @@ for (const kind of testBackends()) {
       chmodSync(hook, 0o755);
       const id = await source(root);
       await expect(cli(['rule', 'import', '--file', policyFile(), '--source', id, '--yes'])).rejects.toThrow();
-      expect({ store: await readAccessStore(engine, id), invalid: await invalid(id), file: existsSync(join(root, '.gbrain/access.yml')) }).toEqual({ store: null, invalid: [], file: false });
+      expect({ store: await readAccessStore(engine, id), invalid: await invalid(id), file: existsSync(join(root, '.tenxbrain/access.yml')) }).toEqual({ store: null, invalid: [], file: false });
     }, 120_000);
 
     test('access rule migrate --to database sets the database store from unset with a preview, no commit and no file', async () => {
@@ -148,7 +148,7 @@ for (const kind of testBackends()) {
       const r = await cli(['rule', 'migrate', '--to', 'database', '--source', id, '--yes']);
       expect({ from: r.from, to: r.to, phase: r.phase }).toEqual({ from: null, to: 'database', phase: 'switched' });
       const journal = await engine.executeRaw<{ direction: string; phase: string }>('SELECT direction, phase FROM access_policy_migrations WHERE source_id = $1', [id]);
-      expect({ store: await readAccessStore(engine, id), journal, head: git(root, 'rev-parse', 'HEAD'), dir: existsSync(join(root, '.gbrain')) })
+      expect({ store: await readAccessStore(engine, id), journal, head: git(root, 'rev-parse', 'HEAD'), dir: existsSync(join(root, '.tenxbrain')) })
         .toEqual({ store: 'database', journal: [{ direction: 'to_database', phase: 'switched' }], head, dir: false });
       const edit = await cli(['rule', 'import', '--file', policyFile(), '--source', id, '--yes']);
       expect({ store: edit.store, state: edit.state, head: git(root, 'rev-parse', 'HEAD') }).toEqual({ store: 'database', state: 'applied', head });
@@ -159,22 +159,22 @@ for (const kind of testBackends()) {
       const id = await source(root);
       await cli(['rule', 'migrate', '--to', 'database', '--source', id, '--yes']);
       await cli(['rule', 'import', '--file', policyFile(), '--source', id, '--yes']);
-      writeFileSync(join(root, '.gitignore'), '/.gbrain/access.yml\n');
+      writeFileSync(join(root, '.gitignore'), '/.tenxbrain/access.yml\n');
       const head = git(root, 'rev-parse', 'HEAD');
       for (const flags of [[], ['--yes']]) {
         await expect(cli(['rule', 'migrate', '--to', 'git', '--source', id, ...flags])).rejects.toMatchObject({ code: 'commit_paths_invalid' });
         expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
-        expect(existsSync(join(root, '.gbrain/access.approved'))).toBe(false);
+        expect(existsSync(join(root, '.tenxbrain/access.approved'))).toBe(false);
         expect(await readAccessStore(engine, id)).toBe('database');
         expect(await engine.executeRaw('SELECT direction, phase FROM access_policy_migrations WHERE source_id = $1', [id]))
           .toEqual([{ direction: 'to_database', phase: 'switched' }]);
       }
-      writeFileSync(join(root, '.gitignore'), '/.gbrain/*\n!/.gbrain/access.yml\n!/.gbrain/access.approved\n');
+      writeFileSync(join(root, '.gitignore'), '/.tenxbrain/*\n!/.tenxbrain/access.yml\n!/.tenxbrain/access.approved\n');
       const result = await cli(['rule', 'migrate', '--to', 'git', '--source', id, '--yes']);
       expect(result.phase).toBe('switched');
-      expect(git(root, 'ls-files', '--', '.gbrain/access.yml', '.gbrain/access.approved').split('\n')).toEqual(['.gbrain/access.approved', '.gbrain/access.yml']);
+      expect(git(root, 'ls-files', '--', '.tenxbrain/access.yml', '.tenxbrain/access.approved').split('\n')).toEqual(['.tenxbrain/access.approved', '.tenxbrain/access.yml']);
       await cli(['rule', 'migrate', '--to', 'database', '--source', id, '--yes']);
-      writeFileSync(join(root, '.gitignore'), '/.gbrain/\n');
+      writeFileSync(join(root, '.gitignore'), '/.tenxbrain/\n');
       expect((await cli(['rule', 'migrate', '--to', 'git', '--source', id, '--yes'])).phase).toBe('switched');
     }, 120_000);
 
@@ -205,7 +205,7 @@ for (const kind of testBackends()) {
       expect((mismatch2.details?.sources ?? []).map(s => s.source)).toContain(gainedGitId);
 
       const legacyRoot = repo();
-      writeFileSync(join(legacyRoot, '.gitignore'), '/.gbrain/\n');
+      writeFileSync(join(legacyRoot, '.gitignore'), '/.tenxbrain/\n');
       const legacyId = await source(legacyRoot);
       await cli(['rule', 'migrate', '--to', 'database', '--source', legacyId, '--yes']);
       await cli(['rule', 'import', '--file', policyFile(), '--source', legacyId, '--yes']);

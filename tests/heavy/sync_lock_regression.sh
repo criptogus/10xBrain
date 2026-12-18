@@ -9,8 +9,8 @@ if [ -z "${DATABASE_URL:-}" ]; then
   exit 0
 fi
 
-export GBRAIN_TEST_ALLOW_DATABASE_URL=1
-LOG_DIR="${GBRAIN_HEAVY_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/gbrain-sync-lock-logs.XXXXXX")}"
+export TENX_TEST_ALLOW_DATABASE_URL=1
+LOG_DIR="${TENX_HEAVY_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-sync-lock-logs.XXXXXX")}"
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/heavy-sync_lock_regression-$(date -u +%Y%m%d-%H%M%SZ).log"
 echo "[sync_lock_regression] log=$LOG"

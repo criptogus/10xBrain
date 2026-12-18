@@ -11,7 +11,7 @@
  * 2. Fails when: a build without an embedder writes vectors or a vectors key
  *    other than skipped, a fallback changes the word matcher's answer, or an
  *    OpenClaw, Pi or project catalog gets vectors.
- * 3. Scratch GBRAIN_HOME with no brain; the embedding call is the test
+ * 3. Scratch TENX_HOME with no brain; the embedding call is the test
  *    transport, so nothing leaves the machine.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';

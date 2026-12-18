@@ -17,24 +17,24 @@
  * op stays uncallable even if a client guesses its name (tool-list filtering
  * alone leaves dispatch resolving the global catalog — codex c2).
  *
- * Resolution: stdio GBRAIN_SURFACE > --surface flag > config `mcp_surface` >
- * 'full' (resolveStdioSurface); `serve --http` ignores GBRAIN_SURFACE. Why
+ * Resolution: stdio TENX_SURFACE > --surface flag > config `mcp_surface` >
+ * 'full' (resolveStdioSurface); `serve --http` ignores TENX_SURFACE. Why
  * default full: a bare `serve` keeps existing advanced tooling, and the
- * registrations gbrain writes pin their harness's `registrationProfile`
+ * registrations tenxbrain writes pin their harness's `registrationProfile`
  * (src/core/mcp-registration.ts) unless the user passes `--surface`.
  *
  * WP4 (D2 CEILING): on the OAuth HTTP transport the server-resolved surface is
  * a CEILING, not the final answer — each request resolves
  * `min(ceiling, client row surface ?? DCR/config default)` via
  * `effectiveSurfaceForClient`, recomputed per request (amendment 20).
- * `GBRAIN_MCP_FORCE_SURFACE` is the incident kill switch: it min()s in on top
+ * `TENX_MCP_FORCE_SURFACE` is the incident kill switch: it min()s in on top
  * and can NEVER widen past the configured ceiling (FOV-6a) — widening requires
  * an explicit `--surface` restart.
  */
 
 import type { OperationMeta, ParamDef } from '../core/ops/contract.ts';
 import type { Notice } from '../core/agent-output.ts';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import { VERB_NAMES } from '../core/verbs.ts';
 import { isMcpSurface, type McpSurface } from '../core/mcp-surface-names.ts';
@@ -173,7 +173,7 @@ export function parseSurfaceFlag(args: string[]): McpSurface | null {
 
 /**
  * `--advertise`: the surface tools/list shows, narrower than what is callable.
- * Registrations gbrain writes on the starter profile pass `--advertise verbs` (STARTER_PROFILE);
+ * Registrations tenxbrain writes on the starter profile pass `--advertise verbs` (STARTER_PROFILE);
  * absent, `mcp.advertised_surface` decides.
  */
 export function parseAdvertiseFlag(args: string[]): McpSurface | null {
@@ -182,8 +182,8 @@ export function parseAdvertiseFlag(args: string[]): McpSurface | null {
   if (inline === undefined && idx < 0) return null;
   const raw = inline !== undefined ? inline.slice('--advertise='.length) : args[idx + 1];
   if (raw === undefined || raw.startsWith('--') || !isMcpSurface(raw)) {
-    throw opError('invalid_params', `gbrain serve --advertise takes verbs, core, starter or full${raw === undefined || raw.startsWith('--') ? '' : ` (got "${raw}")`}`,
-      'Run gbrain serve --advertise verbs (list the 7 memory verbs, correct and request_tools), gbrain serve --advertise core, gbrain serve --advertise starter or gbrain serve --advertise full. Every tool the surface allows stays callable.');
+    throw opError('invalid_params', `tenxbrain serve --advertise takes verbs, core, starter or full${raw === undefined || raw.startsWith('--') ? '' : ` (got "${raw}")`}`,
+      'Run tenxbrain serve --advertise verbs (list the 7 memory verbs, correct and request_tools), tenxbrain serve --advertise core, tenxbrain serve --advertise starter or tenxbrain serve --advertise full. Every tool the surface allows stays callable.');
   }
   return raw;
 }
@@ -218,37 +218,37 @@ export type SurfaceSource = 'env' | 'flag' | 'config' | 'default';
 
 /** How `serve` prints and `whoami` reports a surface source. */
 export const SURFACE_SOURCE_LABEL: Record<SurfaceSource, string> = {
-  env: 'env GBRAIN_SURFACE', flag: '--surface', config: 'config', default: 'default',
+  env: 'env TENX_SURFACE', flag: '--surface', config: 'config', default: 'default',
 };
 
 /** --surface flag > config `mcp_surface` > 'full', with where the answer came from. */
 export function resolveSurfaceWithSource(
   flag: McpSurface | null,
-  config: Pick<GBrainConfig, 'mcp_surface'> | null | undefined,
+  config: Pick<TenxBrainConfig, 'mcp_surface'> | null | undefined,
 ): { surface: McpSurface; source: SurfaceSource; invalidEnv?: string } {
   if (flag) return { surface: flag, source: 'flag' };
   if (config && isMcpSurface(config.mcp_surface)) return { surface: config.mcp_surface, source: 'config' };
   return { surface: 'full', source: 'default' };
 }
 
-/** Flag > config `mcp_surface` > 'full' (`serve --http`; stdio adds GBRAIN_SURFACE via resolveStdioSurface). */
+/** Flag > config `mcp_surface` > 'full' (`serve --http`; stdio adds TENX_SURFACE via resolveStdioSurface). */
 export function resolveSurface(
   flag: McpSurface | null,
-  config: Pick<GBrainConfig, 'mcp_surface'> | null | undefined,
+  config: Pick<TenxBrainConfig, 'mcp_surface'> | null | undefined,
 ): McpSurface {
   return resolveSurfaceWithSource(flag, config).surface;
 }
 
 /**
- * Stdio `serve`: GBRAIN_SURFACE > --surface > config `mcp_surface` > 'full',
+ * Stdio `serve`: TENX_SURFACE > --surface > config `mcp_surface` > 'full',
  * the plugin launcher's substitute-or-append semantics. An invalid env value
  * never stops the server (that would end it before the handshake, where no
  * agent sees it): it is ignored and returned as `invalidEnv`.
  */
 export function resolveStdioSurface(
   flag: McpSurface | null,
-  config: Pick<GBrainConfig, 'mcp_surface'> | null | undefined,
-  env: string | undefined = process.env.GBRAIN_SURFACE,
+  config: Pick<TenxBrainConfig, 'mcp_surface'> | null | undefined,
+  env: string | undefined = process.env.TENX_SURFACE,
 ): { surface: McpSurface; source: SurfaceSource; invalidEnv?: string } {
   if (env === undefined || env === '') return resolveSurfaceWithSource(flag, config);
   if (isMcpSurface(env)) return { surface: env, source: 'env' };
@@ -268,7 +268,7 @@ const EMPTY_OP_SET: ReadonlySet<string> = new Set();
 /**
  * Former-starter pack operations kept callable on `starter` for explicit HTTP
  * grants behind a `full` server ceiling (never past a narrower ceiling or
- * `GBRAIN_MCP_FORCE_SURFACE`, and never exposing previously `full`-only ops):
+ * `TENX_MCP_FORCE_SURFACE`, and never exposing previously `full`-only ops):
  * - `skills_member_self` grants keep their explicitly permitted former-starter
  *   `skills`-pack ops (9 ops; `get_skill_policy`/`set_skill_policy` stay full-only).
  * - Operator-pinned `starter` delegating-agent grants keep their explicitly
@@ -372,17 +372,17 @@ function starterParams<T extends OperationMeta>(op: T): T {
   return changed ? { ...op, params: out } : op;
 }
 
-const WINDOW = 'A window or part of the same page body that get_page already returns whole; gbrain\'s own large-page reads, next calls and refusals name it.';
+const WINDOW = 'A window or part of the same page body that get_page already returns whole; tenxbrain\'s own large-page reads, next calls and refusals name it.';
 const NARROW = 'Only narrows the read to sources the grant already reads, as search\'s listed source_ids does.';
 const LIST_FILTER = 'The starter list_pages description names it; it only filters pages the caller can already list.';
 const FULL_ROWS = 'The starter tool description and the lean-row contract name fields: "full" to restore every row field.';
-const THIN_SOURCE = 'gbrain\'s thin client maps GBRAIN_SOURCE, .gbrain-source or --source onto it; a source outside the grant is refused.';
+const THIN_SOURCE = 'tenxbrain\'s thin client maps TENX_SOURCE, .tenxbrain-source or --source onto it; a source outside the grant is refused.';
 const REFUSE_LOWERING = 'Opt-in safety guard refusing writes that would lower a page\'s trust tier; narrows writes without widening access or starter schema bytes.';
 
 /**
  * #9669: parameters a starter caller may still pass although its tool schema leaves them out (to stay inside the starter
  * list's size budget). Every other hidden parameter is refused at dispatch (param_not_on_surface). Each entry is sent
- * by gbrain's own clients or named in its own fixes and reads nothing the starter schema cannot already reach.
+ * by tenxbrain's own clients or named in its own fixes and reads nothing the starter schema cannot already reach.
  */
 export const STARTER_CALLABLE_PARAMS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   get_page: {
@@ -399,11 +399,11 @@ export const STARTER_CALLABLE_PARAMS: Readonly<Record<string, Readonly<Record<st
     valid_from: 'Already accepted per item in items; it only dates the fact being written, to the same source under the same grant, and reads nothing.',
     facet: 'The brain-ops skill and docs/guides/profile.md name it; it only labels a fact for the caller\'s own profile, and the profile checks refuse any other page.',
     replaces: 'correct\'s refusal for a fact fix with no rule names remember {fact, replaces}; per call and per items[] entry, the target must be a world fact (or one on the caller\'s own member page) on the same entity and page, and a lower-tier write is held contested, so it changes only what forget plus remember could.',
-    content_origin: 'gbrain profile import labels each imported fact inferred; a starter caller may pass only inferred or tool_output (STARTER_PARAM_VALUES), which only lower a write\'s trust tier, and an inferred write never supersedes a user_said fact.',
+    content_origin: 'tenxbrain profile import labels each imported fact inferred; a starter caller may pass only inferred or tool_output (STARTER_PARAM_VALUES), which only lower a write\'s trust tier, and an inferred write never supersedes a user_said fact.',
   },
   recall: {
-    grep: 'A substring filter that only narrows the facts returned; gbrain\'s connection check passes it.',
-    limit: 'Caps rows per arm at 100; gbrain\'s connection check passes it.',
+    grep: 'A substring filter that only narrows the facts returned; tenxbrain\'s connection check passes it.',
+    limit: 'Caps rows per arm at 100; tenxbrain\'s connection check passes it.',
     source_ids: NARROW,
     max_chars: 'Only cuts the reply to whole facts and results within the cap, so a client with a response size limit can bound it; it reads nothing more.',
   },
@@ -418,7 +418,7 @@ export const STARTER_CALLABLE_PARAMS: Readonly<Record<string, Readonly<Record<st
   },
   query: { fields: FULL_ROWS },
   submit_agent: {
-    max_turns: 'May only lower the job\'s turns below the default a call without it gets (STARTER_PARAM_CEILINGS); gbrain\'s connection check passes max_turns: 1.',
+    max_turns: 'May only lower the job\'s turns below the default a call without it gets (STARTER_PARAM_CEILINGS); tenxbrain\'s connection check passes max_turns: 1.',
     queue: 'Only routes the job to the worker that claims that queue (a delegating client runs its own); the grant\'s concurrency and budget still apply.',
     model: 'Must name a supported agent tool-loop model or the call is invalid_params; spend stays in the client\'s daily budget, and a finite budget refuses a model with no known price before any call.',
     allowed_slug_prefixes: 'Only narrows the grant\'s delegated write fence: a prefix outside delegated_slug_prefixes, or any override of a job namespace, is refused.',
@@ -428,7 +428,7 @@ export const STARTER_CALLABLE_PARAMS: Readonly<Record<string, Readonly<Record<st
   entity_timeline: { source_id: THIN_SOURCE, limit: 'Caps events returned at 200; it only narrows the view the caller can already read.' },
   context_pack: {
     source_id: THIN_SOURCE, prefer_source_id: THIN_SOURCE,
-    profile: 'The brain-ops skill names it and gbrain profile on a thin client sends it; it adds only the caller\'s own profile, read at the caller\'s scope.',
+    profile: 'The brain-ops skill names it and tenxbrain profile on a thin client sends it; it adds only the caller\'s own profile, read at the caller\'s scope.',
   },
   request_tools: {
     area: 'The request_tools {} catalog note names {area: "name"} to drill into one area; it only narrows the caller-visible catalog.',
@@ -583,7 +583,7 @@ export function allowedOpNames(
 let warnedBadForceValue = false;
 
 /**
- * `GBRAIN_MCP_FORCE_SURFACE` — incident kill switch (amendment 21,
+ * `TENX_MCP_FORCE_SURFACE` — incident kill switch (amendment 21,
  * env-above-config per the pace-mode precedent). NARROW-ONLY (FOV-6a):
  * consumers min() it into the resolved surface, so it can clamp a
  * misbehaving deployment down but can never widen past the configured
@@ -593,12 +593,12 @@ let warnedBadForceValue = false;
 export function readForceSurfaceEnv(
   warn: (msg: string) => void = (msg) => process.stderr.write(`${msg}\n`),
 ): McpSurface | null {
-  const raw = process.env.GBRAIN_MCP_FORCE_SURFACE;
+  const raw = process.env.TENX_MCP_FORCE_SURFACE;
   if (raw === undefined || raw === '') return null;
   if (isMcpSurface(raw)) return raw;
   if (!warnedBadForceValue) {
     warnedBadForceValue = true;
-    warn(`[mcp] ignoring unknown GBRAIN_MCP_FORCE_SURFACE="${raw}" (use verbs | core | starter | full); surface stays as configured`);
+    warn(`[mcp] ignoring unknown TENX_MCP_FORCE_SURFACE="${raw}" (use verbs | core | starter | full); surface stays as configured`);
   }
   return null;
 }
@@ -640,7 +640,7 @@ export function resolveClientRowSurface(
   if (!warnedUnknownRowSurface.has(clientId)) {
     if (warnedUnknownRowSurface.size >= WARNED_CLIENTS_CAP) warnedUnknownRowSurface.clear();
     warnedUnknownRowSurface.add(clientId);
-    warn(`[mcp] client ${clientId} carries unrecognized oauth_clients.surface value; ignoring it and falling back to the server/config surface (rescope with: gbrain auth rescope-client ${clientId} --surface verbs|core|starter|full|clear)`);
+    warn(`[mcp] client ${clientId} carries unrecognized oauth_clients.surface value; ignoring it and falling back to the server/config surface (rescope with: tenxbrain auth rescope-client ${clientId} --surface verbs|core|starter|full|clear)`);
   }
   return null;
 }
@@ -649,7 +649,7 @@ export function resolveClientRowSurface(
  * Dual-plane resolution for `mcp.default_surface_dcr` — the surface applied
  * to clients whose row surface is NULL (oauth_clients carries no DCR-origin
  * marker, so the default applies to ALL null-surface OAuth clients; operators
- * pre-seed important clients with `gbrain auth rescope-client <id> --surface
+ * pre-seed important clients with `tenxbrain auth rescope-client <id> --surface
  * full`). Legacy bearer tokens have no client row and keep the server ceiling
  * (#9266). DB plane wins, file plane falls back, absent/unparseable on both =
  * null (caller falls back to the server ceiling — pre-WP4 behavior). A
@@ -658,7 +658,7 @@ export function resolveClientRowSurface(
  */
 export async function resolveDefaultClientSurface(
   engine: BrainEngine,
-  config: GBrainConfig | null | undefined,
+  config: TenxBrainConfig | null | undefined,
 ): Promise<McpSurface | null> {
   try {
     const dbVal = await engine.getConfig('mcp.default_surface_dcr');
@@ -680,7 +680,7 @@ export async function resolveDefaultClientSurface(
  * the advertised list is a context-cost choice. DB plane wins, file plane
  * falls back; unset or unrecognized = advertise the whole callable set.
  */
-export async function resolveAdvertisedSurface(engine: BrainEngine | null, config: GBrainConfig | null | undefined, flag: McpSurface | null = null): Promise<McpSurface | null> {
+export async function resolveAdvertisedSurface(engine: BrainEngine | null, config: TenxBrainConfig | null | undefined, flag: McpSurface | null = null): Promise<McpSurface | null> {
   if (flag) return flag;
   if (engine) {
     try {
@@ -695,7 +695,7 @@ export async function resolveAdvertisedSurface(engine: BrainEngine | null, confi
 
 /**
  * `oauth_clients.surface_set_by` for a surface an install default wrote (the
- * `gbrain agent register` presets and the harness grant profiles), not an
+ * `tenxbrain agent register` presets and the harness grant profiles), not an
  * operator: the client calls that surface but lists only the memory verbs and
  * `request_tools`, like a stdio registration with `--advertise verbs`.
  */
@@ -709,7 +709,7 @@ export const INSTALL_SURFACE_SET_BY = 'install';
  */
 export async function clientAdvertisedSurface(
   auth: { surface?: unknown; surfaceSetBy?: string | null },
-  engine: BrainEngine | null, config: GBrainConfig | null | undefined, flag: McpSurface | null = null,
+  engine: BrainEngine | null, config: TenxBrainConfig | null | undefined, flag: McpSurface | null = null,
 ): Promise<McpSurface | null> {
   if (auth.surface) return auth.surfaceSetBy === INSTALL_SURFACE_SET_BY ? 'verbs' : null;
   return resolveAdvertisedSurface(engine, config, flag);
@@ -782,7 +782,7 @@ export function stdioToolListing(advertised: () => Promise<McpSurface | null>, s
  *
  *     effective = clamp(min(server ceiling, client row surface ?? default ?? ceiling))
  *
- * where `clamp` folds in the GBRAIN_MCP_FORCE_SURFACE kill switch
+ * where `clamp` folds in the TENX_MCP_FORCE_SURFACE kill switch
  * (narrow-only, FOV-6a). A verbs-pinned server with a `full` client row
  * still serves verbs (pinned by test); a client can request a narrower
  * surface than the ceiling and get it.
@@ -879,7 +879,7 @@ export function createStdioSurfaceState(
 }
 
 /** `mcp.allow_session_widen` (default true): DB plane, then the file plane (file only when `engine` is null). */
-export async function sessionWidenAllowed(engine: BrainEngine | null, config: GBrainConfig | null | undefined): Promise<boolean> {
+export async function sessionWidenAllowed(engine: BrainEngine | null, config: TenxBrainConfig | null | undefined): Promise<boolean> {
   try {
     const dbVal = engine ? await engine.getConfig('mcp.allow_session_widen') : null;
     if (dbVal != null) return !sessionWidenOff(dbVal);
@@ -887,26 +887,26 @@ export async function sessionWidenAllowed(engine: BrainEngine | null, config: GB
   return !sessionWidenOff(config?.mcp?.allow_session_widen);
 }
 
-/** The once-per-process `surface_env_invalid` info notice for an ignored GBRAIN_SURFACE value. */
+/** The once-per-process `surface_env_invalid` info notice for an ignored TENX_SURFACE value. */
 export function surfaceEnvInvalidNotice(raw: string, served: McpSurface, source: SurfaceSource): Notice {
   return {
     code: 'surface_env_invalid', kind: 'info',
-    why: `GBRAIN_SURFACE="${raw}" is not a tool surface (use verbs, core, starter or full), so this server ignored it and serves '${served}' (source: ${SURFACE_SOURCE_LABEL[source]}).`,
-    user_message: `The gbrain MCP server's GBRAIN_SURFACE setting ("${raw}") is not valid; it takes verbs, core, starter or full. Can you fix it in the env of your agent app's MCP server entry for gbrain?`,
+    why: `TENX_SURFACE="${raw}" is not a tool surface (use verbs, core, starter or full), so this server ignored it and serves '${served}' (source: ${SURFACE_SOURCE_LABEL[source]}).`,
+    user_message: `The tenxbrain MCP server's TENX_SURFACE setting ("${raw}") is not valid; it takes verbs, core, starter or full. Can you fix it in the env of your agent app's MCP server entry for tenxbrain?`,
   };
 }
 
 /**
- * Stderr warning printed when `gbrain serve` runs without `--surface`,
- * `GBRAIN_SURFACE` (stdio), or `config mcp_surface` and therefore falls back
+ * Stderr warning printed when `tenxbrain serve` runs without `--surface`,
+ * `TENX_SURFACE` (stdio), or `config mcp_surface` and therefore falls back
  * to the ~200-tool `full` surface (~40K+ tokens per tools/list).
  */
 export function defaultFullSurfaceWarning(opts: { isHttp?: boolean; advertise?: McpSurface | null } = {}): string {
   if (opts.isHttp) {
-    return `[gbrain serve] WARNING: no --surface or config mcp_surface given; defaulting HTTP ceiling to full (all operations). Pass --surface core|starter|full (or set \`gbrain config set mcp_surface core\`) to silence this warning.`;
+    return `[tenxbrain serve] WARNING: no --surface or config mcp_surface given; defaulting HTTP ceiling to full (all operations). Pass --surface core|starter|full (or set \`tenxbrain config set mcp_surface core\`) to silence this warning.`;
   }
   if (opts.advertise) {
-    return `[gbrain serve] WARNING: no --surface, GBRAIN_SURFACE, or config mcp_surface given; defaulting callable surface to full (all operations, advertising ${opts.advertise}). Pass --surface core|starter|full (or set \`gbrain config set mcp_surface core\`) to silence this warning.`;
+    return `[tenxbrain serve] WARNING: no --surface, TENX_SURFACE, or config mcp_surface given; defaulting callable surface to full (all operations, advertising ${opts.advertise}). Pass --surface core|starter|full (or set \`tenxbrain config set mcp_surface core\`) to silence this warning.`;
   }
-  return `[gbrain serve] WARNING: no --surface, GBRAIN_SURFACE, or config mcp_surface given; defaulting to full (~200 tools, ~40K+ tokens per tools/list). Pass --surface core (${CORE_OPS.size} memory tools, <5K tokens), --surface starter, or --surface full (or set \`gbrain config set mcp_surface core\`) to silence this warning.`;
+  return `[tenxbrain serve] WARNING: no --surface, TENX_SURFACE, or config mcp_surface given; defaulting to full (~200 tools, ~40K+ tokens per tools/list). Pass --surface core (${CORE_OPS.size} memory tools, <5K tokens), --surface starter, or --surface full (or set \`tenxbrain config set mcp_surface core\`) to silence this warning.`;
 }

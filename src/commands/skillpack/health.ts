@@ -1,40 +1,40 @@
 /**
- * `gbrain skillpack health [<skill>] [--skills-dir PATH] [--json] [--strict]`:
+ * `tenxbrain skillpack health [<skill>] [--skills-dir PATH] [--json] [--strict]`:
  * read-only skill health (size, growth since the last diet, description,
- * triggers, drift against this gbrain) for the active skills folder: the
+ * triggers, drift against this tenxbrain) for the active skills folder: the
  * harness or workspace skills dir, else the bundled skills. Also the loader the
- * `skill_health` doctor check and `gbrain maintain` use.
+ * `skill_health` doctor check and `tenxbrain maintain` use.
  */
 
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 import { autoDetectSkillsDirReadOnly } from '../../core/repo-root.ts';
-import { bundledSkillSlugs, findGbrainRoot, loadBundleManifest } from '../../core/skillpack/bundle.ts';
+import { bundledSkillSlugs, findtenxbrainRoot, loadBundleManifest } from '../../core/skillpack/bundle.ts';
 import { computeSkillHealth, parseSkillBudgets, registeredSkillSurface, skillHealthSummary, type SkillHealthReport } from '../../core/skill-health.ts';
 import { resolveAbs } from './shared.ts';
 
-const HELP = `gbrain skillpack health [<skill>] [--skills-dir PATH] [--json] [--strict]
+const HELP = `tenxbrain skillpack health [<skill>] [--skills-dir PATH] [--json] [--strict]
 
 Read-only skill health for the active skills folder (the harness or workspace
-skills dir, else gbrain's bundled skills): bytes against the skill's budget,
+skills dir, else tenxbrain's bundled skills): bytes against the skill's budget,
 growth past 10% over its last diet, description size, frontmatter triggers,
-and every gbrain command, flag or tool the skill shows that this gbrain does
+and every tenxbrain command, flag or tool the skill shows that this tenxbrain does
 not have. Each finding names the edit or command that fixes it and a verify
 command. A folder without a skills manifest or skills.lock.json is checked
-only for copies of gbrain's bundled skills.
+only for copies of tenxbrain's bundled skills.
 
 Exit 0 (findings included), 1 with --strict when there are findings, 2 when
 no skills folder is found.`;
 
 /** Health for one skills folder, with the bundle's budgets and slugs when a bundle is found. */
 export function skillHealthFor(skillsDir: string, only?: string): SkillHealthReport {
-  const gbrainRoot = findGbrainRoot();
-  const budgetsPath = gbrainRoot ? join(gbrainRoot, 'skills', 'skill-budgets.tsv') : null;
+  const tenxbrainRoot = findtenxbrainRoot();
+  const budgetsPath = tenxbrainRoot ? join(tenxbrainRoot, 'skills', 'skill-budgets.tsv') : null;
   const budgets = budgetsPath && existsSync(budgetsPath) ? parseSkillBudgets(readFileSync(budgetsPath, 'utf8')).rows : new Map();
   let bundled = new Set<string>();
   try {
-    if (gbrainRoot) bundled = new Set(bundledSkillSlugs(loadBundleManifest(gbrainRoot)));
+    if (tenxbrainRoot) bundled = new Set(bundledSkillSlugs(loadBundleManifest(tenxbrainRoot)));
   } catch {
     // A broken bundle manifest leaves only managed folders checkable.
   }
@@ -57,12 +57,12 @@ export async function cmdHealth(args: string[]): Promise<void> {
   }
   const dir = skillsDir ? resolveAbs(skillsDir) : autoDetectSkillsDirReadOnly().dir;
   if (!dir || !existsSync(dir)) {
-    console.error('skillpack health: no skills folder found. Pass --skills-dir <path> or set $GBRAIN_SKILLS_DIR.');
+    console.error('skillpack health: no skills folder found. Pass --skills-dir <path> or set $TENX_SKILLS_DIR.');
     process.exit(2);
   }
   const report = skillHealthFor(dir, only);
   if (only && report.skills.length === 0) {
-    console.error(`skillpack health: no gbrain skill named '${only}' in ${dir}.`);
+    console.error(`skillpack health: no tenxbrain skill named '${only}' in ${dir}.`);
     process.exit(2);
   }
   if (json) {

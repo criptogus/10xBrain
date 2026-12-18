@@ -1,6 +1,6 @@
 /**
  * The shadow restore drill (swap criterion 10, first half; plan c-ts, docs/designs/RUST_ENGINE.md "Eval gates" and the
- * recovery drills). `gbrain engine shadow drill` copies the SHADOW's Rust store at one committed generation through the
+ * recovery drills). `tenxbrain engine shadow drill` copies the SHADOW's Rust store at one committed generation through the
  * brain's owner (`snapshotStore`, src/core/rust-engine/store-snapshot.ts), checks the copy without opening it normally
  * (`verifyStoreDir`), opens the copy once, deletes the scratch space and records the result in
  * `<shadow dir>/drills/backup.json`. It never pauses the shadow: the owner keeps following while the copy runs.
@@ -289,7 +289,7 @@ function removePendingIf(dir: string, opId: string): void {
 
 /** SHA-256 of the addon file the loader opened, as the shadow child records it in the epoch (child.ts `addonFileSha256`; the same `loadedAddonPath`). */
 export function addonFileSha256(addon: object): string | null {
-  const path = loadedAddonPath(addon, process.env.GBRAIN_RUST_ENGINE_ADDON);
+  const path = loadedAddonPath(addon, process.env.TENX_RUST_ENGINE_ADDON);
   if (!path) return null;
   try { return createHash('sha256').update(readFileSync(path)).digest('hex'); } catch { return null; } // silent-read-ok: null is the typed marker; the drill refuses on it
 }

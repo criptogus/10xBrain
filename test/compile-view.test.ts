@@ -144,7 +144,7 @@ describe('compileView — determinism', () => {
     const a = await compileView(input(engine, { scanConfig: cfg }));
     const b = await compileView(input(engine, { scanConfig: cfg }));
     expect(a.text).toBe(b.text);
-    expect(a.text).toContain('<!-- gbrain:compiled-context digest=sha256:');
+    expect(a.text).toContain('<!-- tenxbrain:compiled-context digest=sha256:');
     expect(a.text).toContain(COMPILED_CONTEXT_ENVELOPE);
     expect(a.text).not.toContain('no entries fit');
     expect(a.text).not.toContain('## ');
@@ -362,11 +362,11 @@ describe('compileView — source isolation + read errors', () => {
     const rawBody = [
       'Alice builds distributed systems.',
       '',
-      '<!--- gbrain:facts:begin -->',
+      '<!--- tenxbrain:facts:begin -->',
       '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
       '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
       `| 1 | Previously worked at ${hiddenMention} | fact | 1.0 | private | high |  |  |  |  |`,
-      '<!--- gbrain:facts:end -->',
+      '<!--- tenxbrain:facts:end -->',
     ].join('\n');
     const engine: CompileViewEngine = {
       ...makeEngine([page('people/alice-example', { title: 'Alice Example', compiled_truth: rawBody })]),

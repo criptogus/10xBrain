@@ -259,7 +259,7 @@ describe('GST-6693 Surface A1 — cross-modal batch unpriced paid vs local $0 vs
       expect(exitOverride).toBe(0);
       expect(fetchLog.length).toBe(4);
 
-      // 2b. Lazy pricingOverridesLoader (CLI path reading saved gbrain pricing set rates from brain)
+      // 2b. Lazy pricingOverridesLoader (CLI path reading saved tenxbrain pricing set rates from brain)
       let disconnected = false;
       setFakeFetch([openaiResponsesOk(VALID_CM_JSON, 100, 50, 'gpt-unpriced-2099'), openaiResponsesOk(VALID_CM_JSON, 100, 50, 'gpt-unpriced-2099'), openaiResponsesOk(VALID_CM_JSON, 100, 50, 'gpt-unpriced-2099')]);
       const exitLoader = await cmCmdMod.runEvalCrossModal([
@@ -480,7 +480,7 @@ describe('GST-6693 Surface C2 — failure usage survival across all 4 daily-ledg
     // 2. callTailClassifier (runTier3 tail branch)
     const tailReq = {
       kind: 'facts', section: 'body', pageVisibility: 'private',
-      begin: '<!-- gbrain:facts:begin -->', header: '| # | Claim |',
+      begin: '<!-- tenxbrain:facts:begin -->', header: '| # | Claim |',
       rows: ['| 1 | alpha |'], tail: ['trailing | prose'], lastRowLine: 3,
     } as any;
     const tailBudget = frTailMod.tailTokenBudget(tailReq, 'openai:gpt-6.3-astra');
@@ -723,7 +723,7 @@ describe('GST-6693 Surface C2 — people/synthesize, claude-cli alias, and runTi
     // 2. runTier3 tail branch -> 1 HTTP dispatch
     const tailReq = {
       kind: 'facts', section: 'body', pageVisibility: 'private',
-      begin: '<!-- gbrain:facts:begin -->', header: '| # | Claim |',
+      begin: '<!-- tenxbrain:facts:begin -->', header: '| # | Claim |',
       rows: ['| 1 | alpha |'], tail: ['trailing | prose'], lastRowLine: 3,
     } as any;
     setFakeFetch([httpErr(503), httpErr(503), anthropicOk('{"tail":"prose"}', 150, 20)]);

@@ -37,7 +37,7 @@ const HOUR = 3600_000;
  * dir + its HEAD sha so tests can seed `sources.last_commit` to match.
  */
 function makeGitRepo(commitDate: Date, registry: string[]): { dir: string; head: string } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-srchealth-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-srchealth-'));
   registry.push(dir);
   const iso = commitDate.toISOString();
   const env = {
@@ -140,7 +140,7 @@ describe('newestCommitMs', () => {
 
   test('null for null / non-git / missing paths', () => {
     expect(newestCommitMs(null)).toBeNull();
-    expect(newestCommitMs('/tmp/gbrain-does-not-exist-' + Date.now())).toBeNull();
+    expect(newestCommitMs('/tmp/tenxbrain-does-not-exist-' + Date.now())).toBeNull();
   });
 
   test('returns the HEAD committer time in ms', () => {
@@ -196,9 +196,9 @@ describe('lagFromContentMs (pure remote/column comparator)', () => {
   test('content after last sync → wall-clock since sync', () => {
     expect(lagFromContentMs(now - 10 * HOUR, now - 100 * HOUR, now)).toBe(360_000);
   });
-  test('GBRAIN_STALENESS_CEILING_HOURS overrides GBRAIN_SYNC_FRESHNESS_FAIL_HOURS', async () => {
+  test('TENX_STALENESS_CEILING_HOURS overrides TENX_SYNC_FRESHNESS_FAIL_HOURS', async () => {
     await withEnv(
-      { GBRAIN_SYNC_FRESHNESS_FAIL_HOURS: '72', GBRAIN_STALENESS_CEILING_HOURS: '10' },
+      { TENX_SYNC_FRESHNESS_FAIL_HOURS: '72', TENX_STALENESS_CEILING_HOURS: '10' },
       async () => {
         // Override wins: 20h wall-clock against a 10h ceiling → 10h of lag.
         expect(resolveStalenessCeilingSeconds()).toBe(10 * 3600);
@@ -206,7 +206,7 @@ describe('lagFromContentMs (pure remote/column comparator)', () => {
       },
     );
     await withEnv(
-      { GBRAIN_SYNC_FRESHNESS_FAIL_HOURS: '72', GBRAIN_STALENESS_CEILING_HOURS: undefined },
+      { TENX_SYNC_FRESHNESS_FAIL_HOURS: '72', TENX_STALENESS_CEILING_HOURS: undefined },
       async () => {
         // Without the override it tracks the fail threshold.
         expect(resolveStalenessCeilingSeconds()).toBe(72 * 3600);

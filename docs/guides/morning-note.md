@@ -11,9 +11,9 @@ Your agent sees one line when a session starts after a night that learned someth
 `learned` tool. From a terminal:
 
 ```bash
-gbrain learned              # what you haven't seen yet from the last 7 days, 15 at most
-gbrain learned --since 2026-11-20   # everything since a date, seen or not
-gbrain learned --stats      # per-night counts: shown, kept, undone, expired
+10xbrain learned              # what you haven't seen yet from the last 7 days, 15 at most
+10xbrain learned --since 2026-11-20   # everything since a date, seen or not
+10xbrain learned --stats      # per-night counts: shown, kept, undone, expired
 ```
 
 Each item has a stable id (`[item 12]`) and a link to the page, fact or loop it came from.
@@ -21,9 +21,9 @@ Each item has a stable id (`[item 12]`) and a link to the page, fact or loop it 
 ## Keeping and undoing
 
 ```bash
-gbrain learned-keep 12,15       # these are right
-gbrain learned-keep all         # every pending change from the last 7 days is right
-gbrain learned-undo 13 --reason "wrong person"
+10xbrain learned-keep 12,15       # these are right
+10xbrain learned-keep all         # every pending change from the last 7 days is right
+10xbrain learned-undo 13 --reason "wrong person"
 ```
 
 Keeping writes nothing to your pages; it only records your answer. Undoing reverses the change through the command
@@ -35,7 +35,7 @@ that owns it, with the same checks as running that command yourself:
 | Promise made to you | Drops the open loop |
 | Thin page filled in | Puts the page back to the version before it was filled in. If the page was edited since, undo refuses and prints the commands to look at its history and pick a version, so your edit is never overwritten. |
 | Facts that disagree | Rejects the newer fact, so the older one stays (on the brain host; a remote agent gets the command instead) |
-| Same person? | Prints `gbrain dedupe reject <group>` to run on the brain host; `gbrain dedupe confirm <group>` says they are the same |
+| Same person? | Prints `10xbrain dedupe reject <group>` to run on the brain host; `10xbrain dedupe confirm <group>` says they are the same |
 
 A fact you typed into a page's Facts table is shown as "you wrote" and is never undone here: edit the page.
 
@@ -47,19 +47,19 @@ An item you never saw expires after 7 days. An item you saw and didn't undo coun
 ## Turning the session-start line off
 
 ```bash
-gbrain config set learning.note.push false
+10xbrain config set learning.note.push false
 ```
 
-The note itself stays available with `gbrain learned`.
+The note itself stays available with `10xbrain learned`.
 
 ## What runs by default
 
 Facts that disagree are found without any setup. Each dream cycle compares typed facts (a metric with a value, unit and
 period) and files a "which one is right?" question when two disagree. It needs no key and changes no fact until you
-answer. Turn it off with `gbrain config set dream.claim_conflicts.mode off`. A value you already set is kept.
+answer. Turn it off with `10xbrain config set dream.claim_conflicts.mode off`. A value you already set is kept.
 
-Filling in thin pages stays off until you turn it on with `gbrain config set cycle.enrich_thin.enabled true` (it needs
+Filling in thin pages stays off until you turn it on with `10xbrain config set cycle.enrich_thin.enabled true` (it needs
 a chat model key). Each cycle run then fills up to 3 thin person and company pages per source, at about $0.01 a page,
-and stops at $0.50 per run. `gbrain config set cycle.enrich_thin.max_daily_cost_usd <usd>` caps a whole day.
+and stops at $0.50 per run. `10xbrain config set cycle.enrich_thin.max_daily_cost_usd <usd>` caps a whole day.
 
-`gbrain doctor` reports the newest run and how much of the note you kept or undid (`learning_note`).
+`10xbrain doctor` reports the newest run and how much of the note you kept or undid (`learning_note`).

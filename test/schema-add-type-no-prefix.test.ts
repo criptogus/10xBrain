@@ -25,11 +25,11 @@ let lockDir: string;
 let packPath: string;
 
 function seedPack(): string {
-  const dir = join(home, '.gbrain', 'schema-packs', 'my-pack');
+  const dir = join(home, '.tenxbrain', 'schema-packs', 'my-pack');
   mkdirSync(dir, { recursive: true });
   const manifest = {
-    api_version: 'gbrain-schema-pack-v1', name: 'my-pack', version: '1.0.0', description: '',
-    gbrain_min_version: '0.38.0', extends: null, borrow_from: [],
+    api_version: 'tenxbrain-schema-pack-v1', name: 'my-pack', version: '1.0.0', description: '',
+    tenxbrain_min_version: '0.38.0', extends: null, borrow_from: [],
     page_types: [{ name: 'person', primitive: 'entity', path_prefixes: ['people/'], aliases: [], extractable: false, expert_routing: false }],
     link_types: [], frontmatter_links: [], takes_kinds: ['fact', 'take', 'bet', 'hunch'], enrichable_types: [], filing_rules: [],
   } as unknown as SchemaPackManifest;
@@ -42,9 +42,9 @@ const typeNamed = (name: string) => loadPackFromFile(packPath).page_types.find(t
 
 beforeEach(() => {
   _resetPackCacheForTests();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-add-type-no-prefix-'));
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-add-type-audit-'));
-  lockDir = mkdtempSync(join(tmpdir(), 'gbrain-add-type-locks-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-add-type-no-prefix-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-add-type-audit-'));
+  lockDir = mkdtempSync(join(tmpdir(), 'tenxbrain-add-type-locks-'));
   packPath = seedPack();
 });
 
@@ -53,7 +53,7 @@ afterEach(() => {
   for (const d of [home, auditDir, lockDir]) rmSync(d, { recursive: true, force: true });
 });
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: auditDir }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: auditDir }, fn);
 
 describe('#6135 addTypeToPack noPrefix (core)', () => {
   test('writes path_prefixes: [], validates and records an audit row', async () => {
@@ -87,7 +87,7 @@ describe('#6135 addTypeToPack noPrefix (core)', () => {
 
 describe('#6135 schema add-type CLI', () => {
   const cli = (args: string[]) => runCli(['schema', 'add-type', ...args, '--pack', 'my-pack'],
-    { home, cwd: home, env: { GBRAIN_AUDIT_DIR: auditDir }, timeoutMs: 60_000 });
+    { home, cwd: home, env: { TENX_AUDIT_DIR: auditDir }, timeoutMs: 60_000 });
 
   test('--no-prefix adds a frontmatter-only type and says so', async () => {
     const r = await cli(['archive', '--primitive', 'concept', '--no-prefix', '--json']);
@@ -143,7 +143,7 @@ describe('#6135 add-type refusal fixes are runnable commands', () => {
       try { parseAddTypeArgs(args); } catch (e) { err = e as OperationError; }
       expect(err?.code).toBe('invalid_params');
       const argv = err!.fix!.argv!;
-      expect(argv.slice(0, 3)).toEqual(['gbrain', 'schema', 'add-type']);
+      expect(argv.slice(0, 3)).toEqual(['tenxbrain', 'schema', 'add-type']);
       for (const input of err!.fix!.inputs ?? []) expect(argv).toContain(`<${input.name}>`);
       expect(() => parseAddTypeArgs(argv.slice(3).map(a => fill[a] ?? a))).not.toThrow();
     });

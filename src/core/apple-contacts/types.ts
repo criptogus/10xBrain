@@ -1,6 +1,6 @@
 /**
  * apple-contacts source kind (`sources.config.kind = 'apple-contacts'`): one owner-only contact page per Apple contact,
- * read from GBrain Helper on the owner's Mac over the network (`GET /v1/contacts/changes`, apple/contacts-client.ts).
+ * read from TenxBrain Helper on the owner's Mac over the network (`GET /v1/contacts/changes`, apple/contacts-client.ts).
  * Pages live only under the source's own contacts directory (default `contacts/apple`), each owned by its contact id
  * (`apple_contact_id`). A contact is tied to an existing person page only by an identity link, matched by exact email or
  * phone (apple-contacts/identity-match.ts); no person page is ever written.

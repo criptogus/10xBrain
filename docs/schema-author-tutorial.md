@@ -1,6 +1,6 @@
 # Tutorial: Build your first schema pack
 
-You'll fork the bundled `gbrain-base` pack, add a custom `researcher` page type, import a handful of placeholder researcher pages, backfill their `page.type` column with one command, then prove the wiring works by running `gbrain whoknows` and seeing your new type surface in results. End state: a forked-and-active pack on disk, ~5 pages typed as `researcher`, and a query that proves the pack-aware routing fires end-to-end.
+You'll fork the bundled `10xbrain-base` pack, add a custom `researcher` page type, import a handful of placeholder researcher pages, backfill their `page.type` column with one command, then prove the wiring works by running `10xbrain whoknows` and seeing your new type surface in results. End state: a forked-and-active pack on disk, ~5 pages typed as `researcher`, and a query that proves the pack-aware routing fires end-to-end.
 
 **Want the WHY before the HOW?** Read [`what-schemas-unlock.md`](what-schemas-unlock.md) first — 7 concrete use cases (4000 invisible meetings, the founder ops brain, the research brain, the legal brain, the team brain, agent-as-co-curator) plus the structural argument for why types matter at query time. Then come back here for the 5-minute walkthrough.
 
@@ -8,8 +8,8 @@ The whole walkthrough takes about 5 minutes. You'll see something working by ste
 
 ## What you'll need
 
-- gbrain installed (`gbrain --version` to check)
-- A brain that's been initialized (`gbrain init` already run; either PGLite or Postgres is fine)
+- 10xbrain installed (`10xbrain --version` to check)
+- A brain that's been initialized (`10xbrain init` already run; either PGLite or Postgres is fine)
 - A terminal you can paste commands into
 
 That's it. No API keys required for this tutorial — every step works against the bundled pack and local-only commands.
@@ -17,13 +17,13 @@ That's it. No API keys required for this tutorial — every step works against t
 ## Step 1: See what pack is active today
 
 ```bash
-gbrain schema active
+10xbrain schema active
 ```
 
 You'll see something like:
 
 ```text
-Active pack: gbrain-base v1.0.0
+Active pack: 10xbrain-base v1.0.0
 Source: default
 Pack identity: ...
 Page types: 22
@@ -38,29 +38,29 @@ Takes kinds: hot, warm, cold
 ## Step 2: Fork the bundled pack
 
 ```bash
-gbrain schema fork gbrain-base mine
+10xbrain schema fork 10xbrain-base mine
 ```
 
-Output: `Forked 'gbrain-base' → 'mine' at ~/.gbrain/schema-packs/mine/pack.json`.
+Output: `Forked '10xbrain-base' → 'mine' at ~/.tenxbrain/schema-packs/mine/pack.json`.
 
-The fork is a byte-for-byte copy of `gbrain-base` living at `~/.gbrain/schema-packs/mine/pack.json`. Now you have a writable pack you can mutate.
+The fork is a byte-for-byte copy of `10xbrain-base` living at `~/.tenxbrain/schema-packs/mine/pack.json`. Now you have a writable pack you can mutate.
 
 ## Step 3: Activate the fork
 
 ```bash
-gbrain schema use mine
+10xbrain schema use mine
 ```
 
 Output: `Pack: mine (json) ... Active.`
 
-Run `gbrain schema active` again to confirm `Active pack:` now says `mine` and `Source:` is `home-config` (read from `~/.gbrain/config.json`).
+Run `10xbrain schema active` again to confirm `Active pack:` now says `mine` and `Source:` is `home-config` (read from `~/.tenxbrain/config.json`).
 
 **You've already accomplished something visible** — the active pack changed, and any future query will route through your fork. The next four steps add a custom type and prove it works.
 
 ## Step 4: Add a researcher type
 
 ```bash
-gbrain schema add-type researcher \
+10xbrain schema add-type researcher \
   --primitive entity \
   --prefix people/researchers/ \
   --extractable \
@@ -72,12 +72,12 @@ Output: `Pack: mine (json)` + `Sha8: <prev> → <new>`.
 What just happened:
 - The mutation went through `withMutation`'s 8-step skeleton: bundled-guard → per-pack lock → read → mutate → file-plane lint validation → atomic write → audit log → cache invalidation.
 - The pack now declares `researcher` as an entity primitive bound to `people/researchers/`, marked `extractable: true` (eligible for facts extraction) and `expert_routing: true` (surfaces in `whoknows` queries).
-- An audit row landed in `~/.gbrain/audit/schema-mutations-YYYY-Www.jsonl` with your type name SHA-8-redacted and the prefix's first segment only (`people`) for privacy.
+- An audit row landed in `~/.tenxbrain/audit/schema-mutations-YYYY-Www.jsonl` with your type name SHA-8-redacted and the prefix's first segment only (`people`) for privacy.
 
 Verify the type is in the pack:
 
 ```bash
-gbrain schema explain researcher
+10xbrain schema explain researcher
 ```
 
 You'll see the resolved settings printed back.
@@ -112,7 +112,7 @@ title: Charlie Example
 RL researcher at Acme Research. Focus on inverse reinforcement learning.
 EOF
 
-gbrain sync
+10xbrain sync
 ```
 
 The sync imports the new files. They'll be stored in the database but their `type` column will still be empty — the new type was added to the pack AFTER these pages already existed (the typical real-world scenario for an agent walking into an existing brain).
@@ -120,7 +120,7 @@ The sync imports the new files. They'll be stored in the database but their `typ
 ## Step 6: See the gap with `stats`
 
 ```bash
-gbrain schema stats --json | jq '.aggregate, .dead_prefixes'
+10xbrain schema stats --json | jq '.aggregate, .dead_prefixes'
 ```
 
 You'll see `untyped_pages: 3` (or however many you just imported) and `dead_prefixes: []` — your new prefix has 3 matching pages, so it's not dead.
@@ -132,7 +132,7 @@ The 3 researcher pages are "orphaned" by type even though they live in the right
 First dry-run to see what would happen:
 
 ```bash
-gbrain schema sync --json
+10xbrain schema sync --json
 ```
 
 You'll see something like:
@@ -158,7 +158,7 @@ You'll see something like:
 `would_apply: 3` is what you'd touch. `sample_slugs` is the agent's drilldown signal — if those slugs look wrong, abort. They look right, so apply:
 
 ```bash
-gbrain schema sync --apply
+10xbrain schema sync --apply
 ```
 
 You'll see per-batch progress lines on stderr and a final `total_applied: 3`. The UPDATE ran in chunks of 1000 (yours fit in one chunk) and never wedged any concurrent writer.
@@ -166,7 +166,7 @@ You'll see per-batch progress lines on stderr and a final `total_applied: 3`. Th
 ## Step 8: Prove the wiring works
 
 ```bash
-gbrain whoknows "machine learning"
+10xbrain whoknows "machine learning"
 ```
 
 If your researcher pages contain ML-related content, they'll surface in the ranked results — even though they're typed `researcher`, not `person` or `company`.
@@ -176,10 +176,10 @@ If your researcher pages contain ML-related content, they'll surface in the rank
 ## What you built
 
 You now have:
-- A fork of `gbrain-base` named `mine` at `~/.gbrain/schema-packs/mine/pack.json`, active in your brain via `~/.gbrain/config.json`.
+- A fork of `10xbrain-base` named `mine` at `~/.tenxbrain/schema-packs/mine/pack.json`, active in your brain via `~/.tenxbrain/config.json`.
 - A `researcher` page type registered in the pack with `entity` primitive, `people/researchers/` prefix, `extractable: true`, `expert_routing: true`.
-- 3 pages typed as `researcher` (backfilled from disk via `gbrain schema sync --apply`).
-- A query path that routes through the new type: `gbrain whoknows` reads the pack and includes `researcher` in its type filter.
+- 3 pages typed as `researcher` (backfilled from disk via `10xbrain schema sync --apply`).
+- A query path that routes through the new type: `10xbrain whoknows` reads the pack and includes `researcher` in its type filter.
 
 You also exercised the full mutation skeleton: bundled-pack guard, per-pack lock, validation gate, atomic write, audit log, cache invalidation. Every step was idempotent — re-running any of them is a no-op.
 
@@ -188,7 +188,7 @@ You also exercised the full mutation skeleton: bundled-pack guard, per-pack lock
 **Add a type set by frontmatter only.** Some types don't live in one directory: an `archive` page can sit anywhere and is typed by its frontmatter `type: archive`. Declare it with `--no-prefix` instead of `--prefix`:
 
 ```bash
-gbrain schema add-type archive --primitive concept --no-prefix
+10xbrain schema add-type archive --primitive concept --no-prefix
 ```
 
 The pack records `path_prefixes: []`, so pages get this type only from frontmatter. Leaving out both `--prefix` and `--no-prefix` is refused (exit 2, `invalid_params`), and `--no-prefix` can't be combined with `--extractable` or `--expert` (lint rules `extractable_empty_corpus`, `expert_routing_without_prefix`).
@@ -196,17 +196,17 @@ The pack records `path_prefixes: []`, so pages get this type only from frontmatt
 **Add a link verb.** A `researcher` can `author` a `paper`. To model that:
 
 ```bash
-gbrain schema add-type paper --primitive annotation --prefix research/papers/ --extractable
-gbrain schema add-link-type authored --page-type researcher --target-type paper
-gbrain schema graph
+10xbrain schema add-type paper --primitive annotation --prefix research/papers/ --extractable
+10xbrain schema add-link-type authored --page-type researcher --target-type paper
+10xbrain schema graph
 ```
 
 The graph now shows `researcher --(authored)--> paper`.
 
-**Add aliases for query closure.** If you want `gbrain query researcher` to also surface `person` rows (because researchers ARE people):
+**Add aliases for query closure.** If you want `10xbrain query researcher` to also surface `person` rows (because researchers ARE people):
 
 ```bash
-gbrain schema add-alias researcher person
+10xbrain schema add-alias researcher person
 ```
 
 Read [`skills/conventions/schema-evolution.md`](../skills/conventions/schema-evolution.md) for the decision tree on when to add types vs aliases vs prefixes. The short version: <20 pages → don't pack-codify; 20-100 → alias on existing type; 100+ → first-class type.
@@ -214,17 +214,17 @@ Read [`skills/conventions/schema-evolution.md`](../skills/conventions/schema-evo
 **Lint your pack before shipping.** The 14-rule lint surface (with the optional `--with-db` flag for DB-aware checks, including the stored-type alias/undeclared rules) catches dangling references, prefix collisions, and dead-corpus warnings:
 
 ```bash
-gbrain schema lint --with-db
+10xbrain schema lint --with-db
 ```
 
-**Commit your pack to source control.** If `~/.gbrain/schema-packs/mine/` is a git repo, commit `pack.json` and push. Your pack survives across machines, and the `mutation_count_anomaly` lint rule will nudge you when you hit >50 mutations in a week (the "you should be committing this" signal).
+**Commit your pack to source control.** If `~/.tenxbrain/schema-packs/mine/` is a git repo, commit `pack.json` and push. Your pack survives across machines, and the `mutation_count_anomaly` lint rule will nudge you when you hit >50 mutations in a week (the "you should be committing this" signal).
 
 **For agents (MCP):** the same operations are reachable over HTTPS MCP as schema ops. Register an admin-scope OAuth client and `schema_apply_mutations` lets a remote agent compose multi-step refactors as one atomic batch. The batched MCP op + per-pack lock + audit log are the load-bearing primitives that make remote schema authoring safe. See [`skills/schema-author/SKILL.md`](../skills/schema-author/SKILL.md) for the agent dispatcher.
 
-**Undo a mistake.** Every mutation primitive has an inverse (`remove-type`, `remove-alias`, `remove-prefix`, `remove-link-type`, `set-extractable false`, etc.). If you fork twice and want to revert, `gbrain schema downgrade --to <pack>` re-activates the pack you name (e.g. `--to gbrain-base`). The bare history-based form depends on `~/.gbrain/schema-pack-history.jsonl`, which nothing writes today — always pass `--to`.
+**Undo a mistake.** Every mutation primitive has an inverse (`remove-type`, `remove-alias`, `remove-prefix`, `remove-link-type`, `set-extractable false`, etc.). If you fork twice and want to revert, `10xbrain schema downgrade --to <pack>` re-activates the pack you name (e.g. `--to 10xbrain-base`). The bare history-based form depends on `~/.tenxbrain/schema-pack-history.jsonl`, which nothing writes today — always pass `--to`.
 
 ## Related docs
 
-- **Reference:** `gbrain schema --help` for the full CLI surface (30+ subcommands); the "Schema packs: mutation surface" section of `docs/architecture/KEY_FILES.md` for the module-by-module architecture.
+- **Reference:** `10xbrain schema --help` for the full CLI surface (30+ subcommands); the "Schema packs: mutation surface" section of `docs/architecture/KEY_FILES.md` for the module-by-module architecture.
 - **How-to:** [`skills/schema-author/SKILL.md`](../skills/schema-author/SKILL.md) — the agent dispatcher with the 7-phase workflow (brain → assess → propose → apply → sync → verify → commit).
 - **Explanation:** [`skills/conventions/schema-evolution.md`](../skills/conventions/schema-evolution.md) — when to add a type vs alias vs prefix.

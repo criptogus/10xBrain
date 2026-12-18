@@ -24,12 +24,12 @@ const git = (repo: string, ...args: string[]) =>
   execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 async function seedRepo(hardened: boolean): Promise<string> {
-  const repo = mkdtempSync(join(tmpdir(), 'gbrain-takes-commit-'));
+  const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-commit-'));
   dirs.push(repo);
   const fixture = await makeGitFixture(repo);
   if (hardened) {
     mkdirSync(join(repo, '.git', 'hooks'), { recursive: true });
-    writeFileSync(join(repo, '.git', 'hooks', 'post-commit'), '#!/usr/bin/env bash\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
+    writeFileSync(join(repo, '.git', 'hooks', 'post-commit'), '#!/usr/bin/env bash\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
     chmodSync(join(repo, '.git', 'hooks', 'post-commit'), 0o755);
   }
   await engine.putPage(slug, { type: 'note', title: 'Takes commit example', compiled_truth: 'About the example.' });
@@ -60,7 +60,7 @@ test('on a hardened repo each fence mutation commits only the page file', async 
 
   const added = await addTakeToPage(target, { claim: 'This take reaches git', kind: 'take', holder: 'world' });
   expect(git(repo, 'rev-list', '--count', `${head}..HEAD`)).toBe('1');
-  expect(git(repo, 'log', '-1', '--format=%s')).toBe(`gbrain: write-through ${slug}`);
+  expect(git(repo, 'log', '-1', '--format=%s')).toBe(`tenxbrain: write-through ${slug}`);
   expect(git(repo, 'show', '--name-only', '--format=', 'HEAD')).toBe(`${slug}.md`);
   expect(git(repo, 'show', `HEAD:${slug}.md`)).toContain('This take reaches git');
 

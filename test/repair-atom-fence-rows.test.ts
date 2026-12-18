@@ -1,5 +1,5 @@
 /**
- * `gbrain repair atom-fence-rows` and doctor's `atom_fence_rows`, on PGLite and Postgres.
+ * `tenxbrain repair atom-fence-rows` and doctor's `atom_fence_rows`, on PGLite and Postgres.
  *
  * World atoms an earlier extraction produced from the whole page can carry the claim of a facts row whose visibility
  * is not world, or of a takes row held by someone other than world, and a remote read of the atom returns it. Doctor
@@ -42,11 +42,11 @@ test('atom_fence_rows is a host-only wave check that names the atom-fence-rows r
 });
 
 for (const kind of testBackends()) {
-  describe(`gbrain repair atom-fence-rows (${kind})`, () => {
+  describe(`tenxbrain repair atom-fence-rows (${kind})`, () => {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
     let sourceId: string;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-atom-fence-rows-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-atom-fence-rows-'));
 
     const putAtom = (slug: string, body: string, frontmatter: Record<string, unknown>) =>
       engine.putPage(slug, { type: 'atom', title: slug.split('/').at(-1)!, compiled_truth: body,
@@ -77,7 +77,7 @@ for (const kind of testBackends()) {
       const lines: string[] = [];
       const original = console.log;
       console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
-      try { await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, ['atom-fence-rows', '--source', sourceId, ...args, '--json'])); } finally { console.log = original; }
+      try { await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, ['atom-fence-rows', '--source', sourceId, ...args, '--json'])); } finally { console.log = original; }
       return JSON.parse(lines.join('\n')) as RepairJson;
     };
     const atoms = () => engine.executeRaw<{ slug: string; visibility: string; revision: string }>(
@@ -95,7 +95,7 @@ for (const kind of testBackends()) {
       const finding = await atomFenceRowsCheck(engine, [sourceId]);
       expect(finding.status).toBe('warn');
       expect(finding.details).toMatchObject({ count: 2, repair: 'atom-fence-rows' });
-      expect(finding.message).toContain(`gbrain repair atom-fence-rows --source ${sourceId} --json`);
+      expect(finding.message).toContain(`tenxbrain repair atom-fence-rows --source ${sourceId} --json`);
       expect(JSON.stringify(finding)).not.toContain(PRIVATE_ROW);
       expect(JSON.stringify(finding)).not.toContain(CARRIES_FACT);
 
@@ -110,7 +110,7 @@ for (const kind of testBackends()) {
       expect(JSON.stringify(preview)).not.toContain(HIDDEN_TAKE_ROW);
       expect(await atoms()).toEqual(before);
 
-      const unbound = await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, ['atom-fence-rows', '--source', sourceId, '--apply', '--json']))
+      const unbound = await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, ['atom-fence-rows', '--source', sourceId, '--apply', '--json']))
         .then(() => null, (error: unknown) => error);
       expect(unbound).toBeInstanceOf(OperationError);
       expect(await atoms()).toEqual(before);

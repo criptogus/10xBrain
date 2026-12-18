@@ -1,5 +1,5 @@
 /**
- * `gbrain repair extractor-facts` (#5731, CEO-A9, ENG-O8, DX-O4, DX-T1), on
+ * `tenxbrain repair extractor-facts` (#5731, CEO-A9, ENG-O8, DX-O4, DX-T1), on
  * PGLite and, with a safe DATABASE_URL, Postgres
  * (test/e2e/repair-extractor-facts-postgres.test.ts).
  *
@@ -60,13 +60,13 @@ async function refusal(run: () => Promise<unknown>): Promise<OperationError> {
   throw new Error('expected a refusal');
 }
 
-/** `home` only outside a managed brain, whose helper already set GBRAIN_HOME (the owner's host identity). */
+/** `home` only outside a managed brain, whose helper already set TENX_HOME (the owner's host identity). */
 async function repair(engine: BrainEngine, home: string | null, args: string[]): Promise<RepairJson> {
   const lines: string[] = [];
   const original = console.log;
   console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
   const run = () => runRepairCommand(engine, ['extractor-facts', ...args, '--json']);
-  try { await (home ? withEnv({ GBRAIN_HOME: home }, run) : run()); } finally { console.log = original; }
+  try { await (home ? withEnv({ TENX_HOME: home }, run) : run()); } finally { console.log = original; }
   return JSON.parse(lines.join('\n')) as RepairJson;
 }
 const hashOf = (json: RepairJson) => json.results[0].apply_command.match(/--expect ([0-9a-f]+)/)![1];
@@ -103,7 +103,7 @@ describe('extractor-facts is CLI-only (ENG-O13)', () => {
 
 for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-extractor-facts-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-extractor-facts-'));
   afterAll(() => rmSync(home, { recursive: true, force: true }));
 
   /** A real managed write of the page, then the pre-fix projection's effect on its extractor facts. */
@@ -130,7 +130,7 @@ for (const backend of testBackends()) {
     return row.id;
   }
 
-  describe(`gbrain repair extractor-facts, managed (${backend})`, () => {
+  describe(`tenxbrain repair extractor-facts, managed (${backend})`, () => {
     test('the fix holds: a managed write to a conversation page leaves its extractor facts active', async () => {
       let ids: number[] = [];
       await managedBrain(async ({ engine, ctx }) => {
@@ -149,7 +149,7 @@ for (const backend of testBackends()) {
         await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], async () => {
           await tx.executeRaw(`INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, source, row_num, source_markdown_slug)
             VALUES ('default', $1, 'Alice sends the deck on Friday', 'commitment', 'private', $2, 9, 'conversations/retained')`, [ENTITY, EXTRACTOR]);
-          await tx.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', gbrain_fact_fingerprint('Alice withdrew this claim'))");
+          await tx.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', tenxbrain_fact_fingerprint('Alice withdrew this claim'))");
         }, TEST_WRITE_ATTRIBUTION));
         await prefixExpire(engine, ctx, 'conversations/retained', { ids: [retainedA, retainedB, superseded, withdrawn, duplicated] });
         await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () =>
@@ -184,16 +184,16 @@ for (const backend of testBackends()) {
         expect(preview.results[0].residuals).toEqual({ evidenced: 3, ambiguous: 3, excluded: 3 });
         expect(preview.results[0].affected).toBe(2);
         const hash = hashOf(preview);
-        expect(preview.results[0].apply_command).toBe(`gbrain repair extractor-facts --apply --expect ${hash}`);
+        expect(preview.results[0].apply_command).toBe(`tenxbrain repair extractor-facts --apply --expect ${hash}`);
         const everything = Object.values(seeded).flat();
         const activeBefore = await activeIds(engine, everything);
 
         const unbound = await refusal(() => repair(engine, null, ['--apply']));
         expect(unbound.toJSON()).toMatchObject({ error: 'invalid_params', docs: 'docs/guides/repair.md#explicit-only-repair-kinds',
-          suggestion: 'Preview first: gbrain repair extractor-facts — then run the apply command it prints: gbrain repair extractor-facts --apply --expect <preview-hash>' });
+          suggestion: 'Preview first: tenxbrain repair extractor-facts — then run the apply command it prints: tenxbrain repair extractor-facts --apply --expect <preview-hash>' });
         const stale = await refusal(() => repair(engine, null, ['--apply', '--expect', 'f'.repeat(64)]));
         expect(stale.toJSON()).toMatchObject({ error: 'preview_changed', docs: 'docs/guides/repair.md#preview-changed',
-          message: `The preview changed since ${'f'.repeat(64)}; re-run gbrain repair extractor-facts and use the new hash.` });
+          message: `The preview changed since ${'f'.repeat(64)}; re-run tenxbrain repair extractor-facts and use the new hash.` });
         expect(await activeIds(engine, everything)).toEqual(activeBefore);
 
         const applied = await repair(engine, null, ['--apply', '--expect', hash]);
@@ -228,7 +228,7 @@ for (const backend of testBackends()) {
         const wide = await repair(engine, null, ['--include-ambiguous']);
         expect(wide.results[0].residuals).toEqual({ evidenced: 0, ambiguous: 3, excluded: 3 });
         const wideHash = hashOf(wide);
-        expect(wide.results[0].apply_command).toBe(`gbrain repair extractor-facts --include-ambiguous --apply --expect ${wideHash}`);
+        expect(wide.results[0].apply_command).toBe(`tenxbrain repair extractor-facts --include-ambiguous --apply --expect ${wideHash}`);
         expect((await refusal(() => repair(engine, null, ['--apply', '--expect', wideHash]))).code).toBe('preview_changed');
         const wideApplied = await repair(engine, null, ['--include-ambiguous', '--apply', '--expect', wideHash]);
         expect(wideApplied.results[0].outcomes).toEqual({ restored: 3 });
@@ -362,7 +362,7 @@ for (const backend of testBackends()) {
         await prefixExpire(engine, ctx, 'conversations/journey');
         const before = await extractorFactsCheck(engine);
         expect(before).toMatchObject({ name: 'extractor_facts_expired', status: 'warn', details: { evidenced: 3, ambiguous: 0 } });
-        const printed = before.message.match(/gbrain repair extractor-facts(?= )/)![0];
+        const printed = before.message.match(/tenxbrain repair extractor-facts(?= )/)![0];
         const preview = await repair(engine, null, printed.split(' ').slice(3));
         const applied = await repair(engine, null, preview.results[0].apply_command.split(' ').slice(3));
         expect(applied.results[0].outcomes).toEqual({ restored: 1 });
@@ -466,7 +466,7 @@ for (const backend of testBackends()) {
     }, 180_000);
   });
 
-  describe(`gbrain repair extractor-facts, unmanaged (${backend})`, () => {
+  describe(`tenxbrain repair extractor-facts, unmanaged (${backend})`, () => {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
     beforeAll(async () => {

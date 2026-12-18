@@ -94,7 +94,7 @@ describe('putPage empty-overwrite guard — import-path caller audit', () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    tmp = mkdtempSync(join(tmpdir(), 'gbrain-empty-overwrite-'));
+    tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-empty-overwrite-'));
   });
 
   afterAll(async () => {

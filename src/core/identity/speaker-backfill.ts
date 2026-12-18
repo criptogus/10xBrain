@@ -3,7 +3,7 @@ import { isUtf8 } from 'node:buffer';
 import { join } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
 import { fenceLockRow, syncLockId, tryAcquireDbLock } from '../db-lock.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { contentHash } from '../utils.ts';
 import { opError, OperationError } from '../ops/contract.ts';
 import { readFix, trustedCliRequired } from '../ops/op-fix.ts';
@@ -45,7 +45,7 @@ export const IDENTITY_BACKFILL_INTENT = 'managed_maintenance_identity_backfill';
 const command = 'identity-backfill';
 type Kind = 'imessage' | 'google';
 type StoredPage = ProofPage & { id: number; revision: string; timeline: string; tags: string[] };
-const gbrainCmd = (brainFlag?: string) => brainFlag ? ['gbrain', '--brain', brainFlag] : ['gbrain'];
+const tenxbrainCmd = (brainFlag?: string) => brainFlag ? ['tenxbrain', '--brain', brainFlag] : ['tenxbrain'];
 
 interface BackfillOptions { sourceId: string; slugs?: string[]; limit?: number; brainId?: string; brainFlag?: string; retryDelayMs?: number }
 interface Source { id: string; kind: Kind; incarnation: string; account: string | null; local_path: string | null; config: Record<string, unknown> }
@@ -60,7 +60,7 @@ export interface IdentityBackfillPreview {
   sample: string[]; has_more: boolean; items: Item[]; apply_argv: string[];
 }
 function baseArgv(opts: BackfillOptions) {
-  return [...gbrainCmd(opts.brainFlag ?? opts.brainId), 'identity', 'backfill', '--source', opts.sourceId,
+  return [...tenxbrainCmd(opts.brainFlag ?? opts.brainId), 'identity', 'backfill', '--source', opts.sourceId,
     ...(opts.slugs?.length ? ['--slugs', opts.slugs.join(',')] : []), ...(opts.limit !== undefined ? ['--limit', String(opts.limit)] : [])];
 }
 function previewArgv(opts: BackfillOptions) { return [...baseArgv(opts), '--json']; }
@@ -71,7 +71,7 @@ async function sourceFor(engine: BrainEngine, id: string, brainFlag?: string): P
   const [source] = await engine.executeRaw<Source>(`SELECT id, incarnation, local_path, config, config->>'kind' AS kind, config->>'g_account' AS account
     FROM sources WHERE id=$1 AND NOT archived`, [id]);
   if (source?.kind !== 'imessage' && source?.kind !== 'google') throw refusal('invalid_params', 'Choose an active Google or iMessage source.',
-    'List active sources with gbrain sources list --json, then pass a Google or iMessage source id.', [...gbrainCmd(brainFlag), 'sources', 'list', '--json']);
+    'List active sources with tenxbrain sources list --json, then pass a Google or iMessage source id.', [...tenxbrainCmd(brainFlag), 'sources', 'list', '--json']);
   return source;
 }
 async function isMemberRebound(engine: BrainEngine, source: Source, member: string | null): Promise<boolean> {
@@ -86,7 +86,7 @@ const storedSelect = `SELECT p.id,p.slug,p.type,p.title,p.compiled_truth,p.timel
   p.knowledge_revision AS revision,p.content_hash,p.content_author,p.content_author_hash,ARRAY(SELECT t.tag FROM tags t WHERE t.page_id=p.id) AS tags
   FROM pages p WHERE p.source_id=$1 AND p.deleted_at IS NULL`;
 const drift = (sourceId: string, slug: string, brainFlag?: string) => refusal('file_database_drift', 'The reviewed file and database page no longer match: ' + slug,
-  `Preview ${slug} again with gbrain identity backfill --source ${sourceId} --slugs ${slug} --json after syncing the file and database.`, previewArgv({ sourceId, slugs: [slug], brainFlag }));
+  `Preview ${slug} again with tenxbrain identity backfill --source ${sourceId} --slugs ${slug} --json after syncing the file and database.`, previewArgv({ sourceId, slugs: [slug], brainFlag }));
 
 function readReviewedFile(path: string, sourceId: string, slug: string, brainFlag?: string): string {
   const bytes = readFileSync(path);
@@ -163,15 +163,15 @@ function manifestHash(m: Omit<IdentityBackfillPreview, 'preview_hash' | 'apply_a
 export async function previewIdentityBackfill(engine: BrainEngine, opts: BackfillOptions): Promise<IdentityBackfillPreview> {
   const source = await sourceFor(engine, opts.sourceId, opts.brainFlag ?? opts.brainId);
   const stamp = await sourceSpeakerOwnerStamp(engine, source.id);
-  const idFix = [...gbrainCmd(opts.brainFlag ?? opts.brainId), 'identity', '--json'];
+  const idFix = [...tenxbrainCmd(opts.brainFlag ?? opts.brainId), 'identity', '--json'];
   if (!stamp) throw refusal('shared_source_unowned', 'This source does not belong to one person. No owner speaker can be proven.',
-    'Inspect owner and source bindings with gbrain identity --json, or bind the source to one member.', idFix);
+    'Inspect owner and source bindings with tenxbrain identity --json, or bind the source to one member.', idFix);
   if (await isMemberRebound(engine, source, stamp.member)) throw refusal('shared_source_unowned',
     'This iMessage source previously recorded owner facts for another member on the same incarnation, so historical "Me" turns cannot be reassigned safely.',
-    'Inspect owner and source bindings with gbrain identity --json before backfilling.', idFix);
+    'Inspect owner and source bindings with tenxbrain identity --json before backfilling.', idFix);
   const limit = Math.min(1000, opts.limit ?? 200);
   if (!positive(limit)) throw refusal('invalid_params', 'Use a positive whole number for --limit.',
-    `Pass --limit between 1 and 1000, then run gbrain identity backfill --source ${opts.sourceId} --json.`, previewArgv({ sourceId: opts.sourceId, brainFlag: opts.brainFlag ?? opts.brainId }));
+    `Pass --limit between 1 and 1000, then run tenxbrain identity backfill --source ${opts.sourceId} --json.`, previewArgv({ sourceId: opts.sourceId, brainFlag: opts.brainFlag ?? opts.brainId }));
   const slugs = opts.slugs ? [...new Set(opts.slugs)].sort() : null;
   const bound = await engine.executeRaw<{ member_id: string }>('SELECT member_id FROM access_member_sources WHERE source_id=$1 ORDER BY member_id', [source.id]);
   const items: Item[] = [];
@@ -243,10 +243,10 @@ async function applySpeakerOwnerPatchInTx(tx: BrainEngine, manifest: Manifest, i
     AND content_author=$8 AND content_author_hash=content_hash RETURNING id`,
   [source.id,item.slug,JSON.stringify(item.marker),item.new_content_hash,item.page_id,item.revision,item.old_content_hash,item.content_author]);
   if (!patched.length) throw new OperationError('revision_conflict', 'The reviewed page changed before its marker was written.',
-    `Preview the source again with gbrain identity backfill --source ${source.id} --json.`);
+    `Preview the source again with tenxbrain identity backfill --source ${source.id} --json.`);
   const next = await readProjectionSnapshot(tx, item.slug, source.id, { allowUnsealed: true });
   if (!next) throw new OperationError('revision_conflict', 'The marked page could not be sealed.',
-    `Preview the source again with gbrain identity backfill --source ${source.id} --json.`);
+    `Preview the source again with tenxbrain identity backfill --source ${source.id} --json.`);
   await installPageProjection(tx, next, chunks.chunks, { seal: true, preserveEmbeddings: true, code: chunks.code });
   const oldToken = regularPageVersionToken(current.snapshot.page);
   const newToken = regularPageVersionToken(next.snapshot.page);
@@ -275,16 +275,16 @@ export async function prepareIdentityBackfill(engine: BrainEngine, row: WriteReq
   const item = m?.items.find(i => i.slug === row.slug);
   if (!m || manifestHash(m) !== hash || m.source_id !== row.source_id || m.source_incarnation !== row.source_incarnation || !item
       || item.page_id !== Number(row.page_id) || item.revision !== row.intent.expected_revision) throw new OperationError('revision_conflict', 'The admitted page does not match its approved revision.',
-    `Preview the source again with gbrain identity backfill --source ${row.source_id} --json.`);
+    `Preview the source again with tenxbrain identity backfill --source ${row.source_id} --json.`);
   const check = await checkItem(engine, m, item);
   if (check === 'file_drift') throw drift(m.source_id, item.slug);
   if (typeof check === 'string') throw new OperationError('revision_conflict', 'The page or its owner changed before publication.',
-    `Preview the source again with gbrain identity backfill --source ${row.source_id} --json.`);
+    `Preview the source again with tenxbrain identity backfill --source ${row.source_id} --json.`);
   let file: PreparedMutation['file'];
   if (row.worktree_id && check.source.kind !== 'imessage' && !isPrivacyPrivatePage(check.page)) {
     const snapshot = await engine.readPageSnapshot(item.slug, { sourceId: m.source_id });
     if (!snapshot || snapshot.revision !== item.revision) throw new OperationError('revision_conflict', 'The reviewed page changed.',
-      `Preview the source again with gbrain identity backfill --source ${m.source_id} --json.`);
+      `Preview the source again with tenxbrain identity backfill --source ${m.source_id} --json.`);
     const target = await prepareFileTarget(engine, row, snapshot, null);
     if (target) {
       if (item.file_mode !== 'managed' || !item.expected_file_sha || target.expectedBeforeHash !== item.expected_file_sha) throw drift(m.source_id, item.slug);
@@ -302,13 +302,13 @@ export async function prepareIdentityBackfill(engine: BrainEngine, row: WriteReq
     const live = await checkItem(tx, m, item, undefined, true);
     if (live === 'file_drift') throw drift(m.source_id, item.slug);
     if (typeof live === 'string') throw new OperationError('revision_conflict', 'The page or its owner changed before publication.',
-      `Preview the source again with gbrain identity backfill --source ${m.source_id} --json.`);
+      `Preview the source again with tenxbrain identity backfill --source ${m.source_id} --json.`);
   };
   return { file, observedRevision: item.revision, deferEmbedding: true, validate, apply: tx => withTrustKeep(tx, ['pages','facts'], async () => {
     const status = await applySpeakerOwnerPatchInTx(tx, m, item, undefined, item.file_mode === 'database');
     if (status === 'file_drift') throw drift(m.source_id, item.slug);
     if (status !== 'applied') throw new OperationError('revision_conflict', 'The page or its owner changed before publication.',
-      `Preview the source again with gbrain identity backfill --source ${m.source_id} --json.`);
+      `Preview the source again with tenxbrain identity backfill --source ${m.source_id} --json.`);
     return { status };
   }) };
 }
@@ -345,7 +345,7 @@ async function writeUnmanagedFile(tx: BrainEngine, source: Source, page: StoredP
   if ((loc?.mode ?? 'database') !== item.file_mode) throw drift(source.id, item.slug, brainFlag);
   if (!loc) return;
   if (loc.mode === 'managed') throw new OperationError('writer_coordinator_required', 'The source is now managed.',
-    `Inspect the registered writer with gbrain sources writer status --source ${source.id} --json, then resume through its writer.`);
+    `Inspect the registered writer with tenxbrain sources writer status --source ${source.id} --json, then resume through its writer.`);
   await assertLegacyFilesystemWriter(tx, loc.path);
   if (!isWriteTargetContained(loc.path, loc.root) || !existsSync(loc.path)) throw drift(source.id, item.slug, brainFlag);
   const message = 'Record the verified owner speaker for ' + item.slug;
@@ -396,16 +396,16 @@ async function nextBackfillSlot(engine: BrainEngine, principal: Parameters<typeo
 }
 
 async function applyOneBackfillItem(
-  engine: BrainEngine, config: GBrainConfig, auth: Awaited<ReturnType<typeof maintenancePreflight>>,
+  engine: BrainEngine, config: TenxBrainConfig, auth: Awaited<ReturnType<typeof maintenancePreflight>>,
   m: IdentityBackfillPreview, hash: string, item: Item, pendingRequests: { slug: string; request_id: string }[],
   brainFlag?: string, retryDelayMs?: number,
 ): Promise<Outcome> {
-  const cmd = gbrainCmd(brainFlag);
+  const cmd = tenxbrainCmd(brainFlag);
   try {
     if (!auth) {
       const lock = item.file_mode === 'database' ? null : await tryAcquireDbLock(engine, syncLockId(m.source_id));
       const busy = () => refusal('lock_busy', 'The connector is syncing. Wait for its writer, then resume the approved backfill.',
-        `Check connector sync status with gbrain sync status --source ${m.source_id} --json, then resume the approved apply.`,
+        `Check connector sync status with tenxbrain sync status --source ${m.source_id} --json, then resume the approved apply.`,
         [...cmd, 'sync', 'status', '--source', m.source_id, '--json']);
       if (item.file_mode !== 'database' && !lock) throw busy();
       try {
@@ -413,7 +413,7 @@ async function applyOneBackfillItem(
           if (lock && !(await fenceLockRow(tx, lock.id, lock.acquisitionToken)).length) throw busy();
           await tx.lockPageKeys([{ sourceId: m.source_id, slug: item.slug }]);
           if (await managedPersistenceEnabled(tx)) throw new OperationError('writer_coordinator_required', 'The source is now managed. Resume through its writer.',
-            `Inspect the registered writer with gbrain sources writer status --source ${m.source_id} --json, then resume through its writer.`);
+            `Inspect the registered writer with tenxbrain sources writer status --source ${m.source_id} --json, then resume through its writer.`);
           return withTrustKeep(tx, ['pages','facts'], () => applySpeakerOwnerPatchInTx(tx, m, item,
             (source, page) => writeUnmanagedFile(tx, source, page, item, m.apply_argv, brainFlag, retryDelayMs)));
         });
@@ -448,7 +448,7 @@ async function applyOneBackfillItem(
   }
 }
 
-export async function applyIdentityBackfill(engine: BrainEngine, config: GBrainConfig, opts: BackfillOptions & { expect?: string }) {
+export async function applyIdentityBackfill(engine: BrainEngine, config: TenxBrainConfig, opts: BackfillOptions & { expect?: string }) {
   const brainFlag = opts.brainFlag ?? opts.brainId;
   const argv = previewArgv(opts), previewCommand = argv.join(' ');
   if (!opts.expect) throw refusal('invalid_params', 'Preview the pages first, then pass --apply --expect with the preview hash.',
@@ -473,7 +473,7 @@ export async function applyIdentityBackfill(engine: BrainEngine, config: GBrainC
   if (!m.items.length) return result;
   const auth = await maintenancePreflight(engine, m.source_id).catch(error => {
     if (error instanceof OperationError && error.code === 'writer_coordinator_required') {
-      error.fix ??= readFix('Inspect the registered writer before resuming.', { argv: [...gbrainCmd(brainFlag), 'sources', 'writer', 'status', '--source', m.source_id, '--json'] });
+      error.fix ??= readFix('Inspect the registered writer before resuming.', { argv: [...tenxbrainCmd(brainFlag), 'sources', 'writer', 'status', '--source', m.source_id, '--json'] });
     }
     throw error;
   });

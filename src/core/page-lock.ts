@@ -1,10 +1,10 @@
 /**
  * v0.28: per-page file lock for atomic markdown read-modify-write.
  *
- * Scoped per page so two parallel `gbrain takes add` calls + a refresh-mode
+ * Scoped per page so two parallel `tenxbrain takes add` calls + a refresh-mode
  * `takes seed` running in autopilot can't race on the same `<slug>.md` file.
  *
- * Lock file path: `~/.gbrain/page-locks/<sha256-of-slug>.lock`. SHA-256
+ * Lock file path: `~/.tenxbrain/page-locks/<sha256-of-slug>.lock`. SHA-256
  * keeps filenames safe regardless of slug content (slashes, unicode, etc.).
  *
  * File contents: `{pid}\n{iso-timestamp}\n{ownership-token}`. The pid line
@@ -12,11 +12,11 @@
  * i.e. heartbeat/lease recency, nothing else (#2840). PID liveness
  * (`process.kill(pid, 0)`) is deliberately NOT consulted: a PID is only
  * meaningful inside the namespace that produced it, so in containerized
- * deploys sharing `GBRAIN_HOME` across PID namespaces (e.g. `gbrain serve`
- * + `gbrain jobs work` as sibling containers) a LIVE holder resolves to
+ * deploys sharing `TENX_HOME` across PID namespaces (e.g. `tenxbrain serve`
+ * + `tenxbrain jobs work` as sibling containers) a LIVE holder resolves to
  * ESRCH and would be stolen milliseconds after it heartbeated — silent
  * last-writer-wins on facts/takes. Same family as the sync lock's
- * refresh-recency rule (GBRAIN_LOCK_STEAL_GRACE): a holder that heartbeated
+ * refresh-recency rule (TENX_LOCK_STEAL_GRACE): a holder that heartbeated
  * recently is never stolen; dead holders stop refreshing and age past the
  * TTL. Cost: a crashed holder blocks the page for up to the TTL (bounded
  * wait) instead of being reaped instantly on the same host.
@@ -51,7 +51,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 
 export interface PageLockFs {
   openSync: typeof openSync;
@@ -139,7 +139,7 @@ export interface AcquirePageLockOpts {
 
 function lockPathFor(slug: string, lockRoot?: string): string {
   const sha = createHash('sha256').update(slug).digest('hex');
-  const dir = lockRoot ?? gbrainPath('page-locks');
+  const dir = lockRoot ?? tenxbrainPath('page-locks');
   return join(dir, `${sha}.lock`);
 }
 

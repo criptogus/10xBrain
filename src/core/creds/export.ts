@@ -1,11 +1,11 @@
 /**
  * creds/export — encrypted credential bundles for hosted-upgrade transfer.
  *
- * `gbrain creds export` produces a passphrase-encrypted JSON bundle carrying
+ * `tenxbrain creds export` produces a passphrase-encrypted JSON bundle carrying
  * selected vault entries PLUS the provider client records they depend on
  * (Google refresh tokens are bound to the client that minted them — moving
- * one without the other produces dead tokens). `gbrain creds import` is the
- * inverse; hosted gbrain.io's /api/creds/import accepts the same format.
+ * one without the other produces dead tokens). `tenxbrain creds import` is the
+ * inverse; hosted tenxbrain.io's /api/creds/import accepts the same format.
  *
  * Crypto: scrypt (N=2^15, r=8, p=1) key derivation → AES-256-GCM. The format
  * is versioned and frozen here; the hosted receive endpoint conforms to it.
@@ -23,7 +23,7 @@ import { hasMultipleWideClients, type CredentialEntry, type ProviderClientRecord
 export const BUNDLE_VERSION = 1;
 export const MULTI_ISSUER_BUNDLE_VERSION = 2;
 export type BundleVersion = typeof BUNDLE_VERSION | typeof MULTI_ISSUER_BUNDLE_VERSION;
-export const BUNDLE_KIND = 'gbrain-credential-bundle';
+export const BUNDLE_KIND = 'tenxbrain-credential-bundle';
 
 const SCRYPT_N = 2 ** 15;
 const SCRYPT_R = 8;
@@ -91,7 +91,7 @@ export function exportBundle(
 export function importBundle(bundle: EncryptedBundle, passphrase: string): BundlePayload {
   const supportedVersion = bundle.version === BUNDLE_VERSION || bundle.version === MULTI_ISSUER_BUNDLE_VERSION;
   if (bundle.kind !== BUNDLE_KIND || !supportedVersion || bundle.kdf !== 'scrypt') {
-    throw new Error('Not a gbrain credential bundle (or an unsupported version).');
+    throw new Error('Not a tenxbrain credential bundle (or an unsupported version).');
   }
   const salt = Buffer.from(bundle.salt, 'base64');
   const key = scryptSync(passphrase, salt, KEY_LEN, {
@@ -107,7 +107,7 @@ export function importBundle(bundle: EncryptedBundle, passphrase: string): Bundl
   // message honest (a truncated tag is tampering, not a wrong passphrase).
   const tag = Buffer.from(bundle.tag, 'base64');
   if (tag.length !== 16) {
-    throw new Error('Not a gbrain credential bundle (or an unsupported version).');
+    throw new Error('Not a tenxbrain credential bundle (or an unsupported version).');
   }
   const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(bundle.iv, 'base64'), {
     authTagLength: 16,

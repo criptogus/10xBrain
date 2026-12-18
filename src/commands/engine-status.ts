@@ -1,5 +1,5 @@
 /**
- * `gbrain engine status` — the ENGINE-FREE detection primitive of the
+ * `tenxbrain engine status` — the ENGINE-FREE detection primitive of the
  * db-availability loop. Answers "which engine is this brain on, where does
  * its URL come from, and (with --probe) can we reach it?" without requiring
  * a working database — the exact situation the bundled skills call it in.
@@ -13,7 +13,7 @@
  * (bounded by the pool's own connect timer: `connect_timeout` from
  * `database_url`, else 10s; never a custom race) + SELECT 1; failures come
  * back as a classified PgAccessDiagnosis,
- * not a raw error. On PGLite the probe is LOCK-AWARE: a live `gbrain serve`
+ * not a raw error. On PGLite the probe is LOCK-AWARE: a live `tenxbrain serve`
  * holding the single-writer lock reports `locked_by_serve` (healthy-with-
  * note) instead of hanging ~30s on the lock and misreporting a broken brain.
  */
@@ -29,12 +29,12 @@ import type { RustAddonStatus } from '../core/rust-engine/addon-install.ts';
 import {
   envShadowDetected,
   getDbUrlSource,
-  gbrainPath,
+  tenxbrainPath,
   isThinClient,
   loadConfig,
   loadConfigFileOnly,
   toEngineConfig,
-  type GBrainConfig,
+  type TenxBrainConfig,
 } from '../core/config.ts';
 import { HOST_BRAIN_ID, loadMounts, type MountEntry } from '../core/brain-registry.ts';
 import { resolveBrainId } from '../core/brain-resolver.ts';
@@ -84,20 +84,20 @@ function parseArgs(args: string[]): EngineStatusOpts {
 }
 
 function printHelp(): void {
-  console.log(`gbrain engine status — report the active engine + DB config, engine-free
+  console.log(`tenxbrain engine status — report the active engine + DB config, engine-free
 
 Usage:
-  gbrain engine status [--json] [--probe] [--brain <id>]
+  tenxbrain engine status [--json] [--probe] [--brain <id>]
 
 Flags:
   --json         machine output (schema_version 1)
   --probe        attempt ONE bounded connect + SELECT 1 (classified on failure);
                  also prints brain_ref, a one-way reference to the brain (never its id)
-  --brain <id>   resolve a specific brain (default: --brain/GBRAIN_BRAIN_ID/.gbrain-mount chain)
+  --brain <id>   resolve a specific brain (default: --brain/TENX_BRAIN_ID/.tenxbrain-mount chain)
 
 Works with the database down — that is the point. Pair with:
-  gbrain db-repair          diagnose + fix Postgres access
-  gbrain init --prefer-postgres   set up an engine, Postgres-first`);
+  tenxbrain db-repair          diagnose + fix Postgres access
+  tenxbrain init --prefer-postgres   set up an engine, Postgres-first`);
 }
 
 interface ProbeResult {
@@ -144,7 +144,7 @@ interface EngineStatusReport {
   thin_client: boolean;
   env: {
     shadowed: boolean;
-    gbrain_database_url: string | null; // redacted
+    tenxbrain_database_url: string | null; // redacted
     database_url: string | null; // redacted
     note?: string;
   };
@@ -195,7 +195,7 @@ function graduationBlock(dataDir: string | null): GraduationStatusBlock | null {
   };
 }
 
-function fileEngine(fileCfg: GBrainConfig | null): 'postgres' | 'pglite' | 'rust' | null {
+function fileEngine(fileCfg: TenxBrainConfig | null): 'postgres' | 'pglite' | 'rust' | null {
   if (!fileCfg) return null;
   if (fileCfg.engine) return fileCfg.engine;
   if (fileCfg.database_url) return 'postgres';
@@ -320,14 +320,14 @@ export async function runEngineStatus(args: string[]): Promise<number> {
       database_url: mount?.database_url ? redactPgUrl(mount.database_url) : null,
       database_path: mount?.database_path ?? null,
       thin_client: false,
-      env: { shadowed: false, gbrain_database_url: null, database_url: null },
+      env: { shadowed: false, tenxbrain_database_url: null, database_url: null },
     };
     if (!mount) {
       report.config_diagnosis = {
         reason: 'no_url',
         transient: false,
         message: `Brain '${brainId}' is not a registered mount.`,
-        remediation: `Unknown brain '${brainId}'. List mounts: gbrain mounts list. Add one: gbrain mounts add.`,
+        remediation: `Unknown brain '${brainId}'. List mounts: tenxbrain mounts list. Add one: tenxbrain mounts add.`,
         brainId,
       };
     } else if (opts.probe && mount.engine) {
@@ -343,7 +343,7 @@ export async function runEngineStatus(args: string[]): Promise<number> {
     const source = getDbUrlSource() as PgDbUrlSource;
     const thin = isThinClient(cfg);
     const url = cfg?.database_url ?? null;
-    const dataDir = cfg?.database_path ?? (cfg?.engine === 'pglite' ? gbrainPath('brain.pglite') : null);
+    const dataDir = cfg?.database_path ?? (cfg?.engine === 'pglite' ? tenxbrainPath('brain.pglite') : null);
 
     report = {
       schema_version: 1,
@@ -356,11 +356,11 @@ export async function runEngineStatus(args: string[]): Promise<number> {
       thin_client: thin,
       env: {
         shadowed,
-        gbrain_database_url: process.env.GBRAIN_DATABASE_URL ? redactPgUrl(process.env.GBRAIN_DATABASE_URL) : null,
+        tenxbrain_database_url: process.env.TENX_DATABASE_URL ? redactPgUrl(process.env.TENX_DATABASE_URL) : null,
         database_url: process.env.DATABASE_URL ? redactPgUrl(process.env.DATABASE_URL) : null,
         note:
-          process.env.GBRAIN_DATABASE_URL && process.env.DATABASE_URL
-            ? 'both env URLs set — GBRAIN_DATABASE_URL wins'
+          process.env.TENX_DATABASE_URL && process.env.DATABASE_URL
+            ? 'both env URLs set — TENX_DATABASE_URL wins'
             : shadowed
               ? 'DATABASE_URL excluded by the cwd-.env guard (#427)'
               : undefined,
@@ -373,9 +373,9 @@ export async function runEngineStatus(args: string[]): Promise<number> {
         prepare: resolvePrepare(url),
         direct_url_derivable: deriveDirectUrl(url) !== null,
         session_pooler_derivable: deriveSessionPoolerUrl(url) !== null,
-        direct_pool_disabled: process.env.GBRAIN_DISABLE_DIRECT_POOL === '1' || process.env.GBRAIN_DISABLE_DIRECT_POOL === 'true',
+        direct_pool_disabled: process.env.TENX_DISABLE_DIRECT_POOL === '1' || process.env.TENX_DISABLE_DIRECT_POOL === 'true',
         pool_size: resolvePoolSize(),
-        direct_pool_size: process.env.GBRAIN_DIRECT_POOL_SIZE ? Number(process.env.GBRAIN_DIRECT_POOL_SIZE) : null,
+        direct_pool_size: process.env.TENX_DIRECT_POOL_SIZE ? Number(process.env.TENX_DIRECT_POOL_SIZE) : null,
       };
     }
     if (cfg?.engine === 'pglite') {
@@ -455,7 +455,7 @@ function printHuman(r: EngineStatusReport): void {
   }
   if (r.rust_addon) {
     const a = r.rust_addon;
-    lines.push(`Addon:   ${a.override ? 'GBRAIN_RUST_ENGINE_ADDON override' : a.installed ? `installed ${a.path} (${a.target})` : `not installed for ${a.target ?? 'this platform'}${a.preview_target ? ' (run gbrain engine install rust)' : ' (no release addon for this platform)'}`}`);
+    lines.push(`Addon:   ${a.override ? 'TENX_RUST_ENGINE_ADDON override' : a.installed ? `installed ${a.path} (${a.target})` : `not installed for ${a.target ?? 'this platform'}${a.preview_target ? ' (run tenxbrain engine install rust)' : ' (no release addon for this platform)'}`}`);
   }
   if (r.config_diagnosis) {
     lines.push(`Status:  ${r.config_diagnosis.reason} — ${r.config_diagnosis.remediation}`);

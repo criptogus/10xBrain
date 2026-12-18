@@ -3,7 +3,7 @@
 > **Status:** Hypothesis / proposed test — **NOT a shipped feature or measured result** · **Date:** 2026-12-15
 
 - **Current hypothesis:** Ranked retrieval finds candidates; answering "every X" or returning an exact count requires a defined authorized snapshot, stable entity identity, complete coverage, four-valued evidence predicates, and per-item proof. Unknown is not zero.
-- **What already ships vs what remains unsolved:** Merged PRs [#6271](https://github.com/garrytan/gbrain/pull/6271), [#6738](https://github.com/garrytan/gbrain/pull/6738), and [#7230](https://github.com/garrytan/gbrain/pull/7230) shipped honest keyword counts, anchored alias discovery, opt-in per-entity record lists, and single-phrase exhaustive literal scans, but none of them provides a generic multi-predicate cross-record join with a completeness guarantee.
+- **What already ships vs what remains unsolved:** Merged PRs [#6271](https://github.com/garrytan/10xbrain/pull/6271), [#6738](https://github.com/garrytan/10xbrain/pull/6738), and [#7230](https://github.com/garrytan/10xbrain/pull/7230) shipped honest keyword counts, anchored alias discovery, opt-in per-entity record lists, and single-phrase exhaustive literal scans, but none of them provides a generic multi-predicate cross-record join with a completeness guarantee.
 - **You should not treat top-K search results, capped referrer lists, or missing fields as proof of an exact count.** Until a schema-agnostic cross-record contract is built and beats strong cheap controls across unrelated domains, keep this design as a hypothesis and proposed test.
 
 ## Question
@@ -17,14 +17,14 @@ What guarantees does an agent memory system need to answer exhaustive set and co
 
 ## What would disprove it
 
-1. Ordinary GBrain tools (`search`, `search --exact`, `list_pages`, `entity`, `get_backlinks`) or simple existing relational/keyword queries matching a dedicated cross-record primitive on exact membership, aggregate count, and cost across fresh, unrelated schemas.
+1. Ordinary 10xBrain tools (`search`, `search --exact`, `list_pages`, `entity`, `get_backlinks`) or simple existing relational/keyword queries matching a dedicated cross-record primitive on exact membership, aggregate count, and cost across fresh, unrelated schemas.
 2. A schema-agnostic cross-record primitive improving only synthetic company-CRM worlds while failing to transfer to independent prose or unrelated domains (engineering incidents, personal notes/projects).
 
 ## Tested revision, method, and strongest baseline
 
-- **Tested revision:** Code audit anchored to `v0.60.851.0` (inspecting merged [#6271](https://github.com/garrytan/gbrain/pull/6271) from `v0.60.174.0`, [#6738](https://github.com/garrytan/gbrain/pull/6738) from `v0.60.243.0`, and [#7230](https://github.com/garrytan/gbrain/pull/7230) from `v0.60.354.0`). No new cross-record enumeration primitive is implemented or measured in this entry.
+- **Tested revision:** Code audit anchored to `v0.60.851.0` (inspecting merged [#6271](https://github.com/garrytan/10xbrain/pull/6271) from `v0.60.174.0`, [#6738](https://github.com/garrytan/10xbrain/pull/6738) from `v0.60.243.0`, and [#7230](https://github.com/garrytan/10xbrain/pull/7230) from `v0.60.354.0`). No new cross-record enumeration primitive is implemented or measured in this entry.
 - **Strongest baseline:**
-  1. Shipped GBrain ordinary tools (`search` with `keyword_total` and `match: "keyword"` paging, `search_exact` / `gbrain search --exact`, `list_pages`, `entity`, `get_backlinks`, and opt-in `entity.record_types`).
+  1. Shipped 10xBrain ordinary tools (`search` with `keyword_total` and `match: "keyword"` paging, `search_exact` / `10xbrain search --exact`, `list_pages`, `entity`, `get_backlinks`, and opt-in `entity.record_types`).
   2. Plain Markdown file agent (`list_dir`, `grep`, `read_file`).
   3. Simple SQL joins over the same authorized tables where structured fields already exist.
 - **Method and controls (proposed test — not yet run):**
@@ -43,16 +43,16 @@ What guarantees does an agent memory system need to answer exhaustive set and co
 
 - **Proposed cross-record enumeration primitive:** *Not yet measured — hypothesis and proposed test only (not a shipped feature).*
 - **Verified public baseline measurements (why this question is open):**
-  - On two fresh 55,000-document Cat 40 Hard worlds (`v0.60.742.0`, [2026-11-19 Cat 40 Hard newest](https://github.com/garrytan/gbrain-evals/blob/main/docs/benchmarks/2026-11-19-cat40-hard-newest.md)), GBrain beat the plain-files agent on H1 many-record set/count tasks (**32/80 vs 19/80**, `+16.25 pp`, 95% CI `[+7.5, +25.0]`), yet frontier readers still answered only **40.0%** correctly (and `particle-1` scored **0/40**). On the 40-task H1 slice of [2026-11-24 H4 fix confirmation](https://github.com/garrytan/gbrain-evals/blob/main/docs/benchmarks/2026-11-24-cat40-h4-fix-confirmation.md) (`v0.60.775.0`), Opus 5.5 scored **42.5%** on both arms and GPT-6.2 Sol scored **42.5%** (section on) vs **40.0%** (defaults off) on H1.
+  - On two fresh 55,000-document Cat 40 Hard worlds (`v0.60.742.0`, [2026-11-19 Cat 40 Hard newest](https://github.com/garrytan/tenxbrain-evals/blob/main/docs/benchmarks/2026-11-19-cat40-hard-newest.md)), 10xBrain beat the plain-files agent on H1 many-record set/count tasks (**32/80 vs 19/80**, `+16.25 pp`, 95% CI `[+7.5, +25.0]`), yet frontier readers still answered only **40.0%** correctly (and `particle-1` scored **0/40**). On the 40-task H1 slice of [2026-11-24 H4 fix confirmation](https://github.com/garrytan/tenxbrain-evals/blob/main/docs/benchmarks/2026-11-24-cat40-h4-fix-confirmation.md) (`v0.60.775.0`), Opus 5.5 scored **42.5%** on both arms and GPT-6.2 Sol scored **42.5%** (section on) vs **40.0%** (defaults off) on H1.
 - **Verified audit of merged repo PRs and what remains unsolved:**
-  - **[#6271](https://github.com/garrytan/gbrain/pull/6271) (`v0.60.174.0`, Cat 40 Hard fix wave):** Verified in [src/core/mentions/aliases.ts](../../src/core/mentions/aliases.ts), [src/core/verbs/entity-card-identity.ts](../../src/core/verbs/entity-card-identity.ts), and [src/core/search/keyword-paging.ts](../../src/core/search/keyword-paging.ts).
+  - **[#6271](https://github.com/garrytan/10xbrain/pull/6271) (`v0.60.174.0`, Cat 40 Hard fix wave):** Verified in [src/core/mentions/aliases.ts](../../src/core/mentions/aliases.ts), [src/core/verbs/entity-card-identity.ts](../../src/core/verbs/entity-card-identity.ts), and [src/core/search/keyword-paging.ts](../../src/core/search/keyword-paging.ts).
     - *Solved:* Anchored entity alias extraction (`aka_sources`, `identity_excerpt`, `identity_siblings`, `alias_guidance`), keyword fanout over up to 4 aliases, honest `keyword_total` / `keyword_truncated` (capped at 10,000 under a 2 s deadline, reporting `keyword_count_unavailable` instead of a bogus number on timeout), and `match: "keyword"` keyset-paged enumeration.
     - *Still unsolved:* `keyword_total` counts distinct pages matching a single keyword query, not deduplicated entities joined across multiple predicates, typed relationships, or expiry windows; bounded alias fanout does not prove exhaustive identity coverage.
-  - **[#6738](https://github.com/garrytan/gbrain/pull/6738) (`v0.60.243.0`, Cat 40 next wave Part 1):** Verified in [src/core/verbs/entity-references.ts](../../src/core/verbs/entity-references.ts), [src/core/verbs/entity-names.ts](../../src/core/verbs/entity-names.ts), and [src/mcp/instructions.ts](../../src/mcp/instructions.ts).
+  - **[#6738](https://github.com/garrytan/10xbrain/pull/6738) (`v0.60.243.0`, Cat 40 next wave Part 1):** Verified in [src/core/verbs/entity-references.ts](../../src/core/verbs/entity-references.ts), [src/core/verbs/entity-names.ts](../../src/core/verbs/entity-names.ts), and [src/mcp/instructions.ts](../../src/mcp/instructions.ts).
     - *Solved:* Opt-in `entity.record_types` (empty/off by default) listing referring pages as `records` on `entity names` rows, full entity cards, and `context_pack` (bounded to 5 per page and 24 per call with exact-remainder `next` continuations to `get_backlinks`); explicit `references_unavailable` degraded state on timeout or read failure instead of returning an empty list; frontmatter `page_status` (max 40 chars, never inferred); non-ranking `amends` links; and the `in_effect` governing-record instruction.
     - *Still unsolved:* Opt-in per-entity `records` with capped continuations do not guarantee exhaustive cross-record joins over an account universe. Callers must still discover every candidate account, chase pagination per entity, resolve `as-of` corrections and four-valued predicates manually, and deduplicate ticket fanout without a unified completeness receipt.
-  - **[#7230](https://github.com/garrytan/gbrain/pull/7230) (`v0.60.354.0`, `search_exact`):** Verified in [src/core/search/exact-scan.ts](../../src/core/search/exact-scan.ts).
-    - *Solved:* Exhaustive literal scan (`gbrain search --exact`) for a single phrase with an explicit `complete: boolean` field.
+  - **[#7230](https://github.com/garrytan/10xbrain/pull/7230) (`v0.60.354.0`, `search_exact`):** Verified in [src/core/search/exact-scan.ts](../../src/core/search/exact-scan.ts).
+    - *Solved:* Exhaustive literal scan (`10xbrain search --exact`) for a single phrase with an explicit `complete: boolean` field.
     - *Still unsolved:* Covers single-phrase literal matches only, not cross-record joins, fanout deduplication, or four-valued negation vs missing evidence.
 
 ## Limitations
@@ -65,12 +65,12 @@ What guarantees does an agent memory system need to answer exhaustive set and co
 
 ## Resulting product decision
 
-Hold exhaustive cross-record enumeration as an **unshipped research hypothesis**. Do not add CRM-specific or benchmark-shaped tools to GBrain. Keep the shipped truthfulness primitives from [#6271](https://github.com/garrytan/gbrain/pull/6271), [#6738](https://github.com/garrytan/gbrain/pull/6738), and [#7230](https://github.com/garrytan/gbrain/pull/7230) as the current contract until a schema-agnostic design clears offline contract tests and cross-domain baselines.
+Hold exhaustive cross-record enumeration as an **unshipped research hypothesis**. Do not add CRM-specific or benchmark-shaped tools to 10xBrain. Keep the shipped truthfulness primitives from [#6271](https://github.com/garrytan/10xbrain/pull/6271), [#6738](https://github.com/garrytan/10xbrain/pull/6738), and [#7230](https://github.com/garrytan/10xbrain/pull/7230) as the current contract until a schema-agnostic design clears offline contract tests and cross-domain baselines.
 
 ## Evidence that would reverse that decision
 
-- **To build and ship a generic primitive:** Offline keyless parity across all five absence/negation cases and boundary fixtures, followed by a preregistered evaluation showing clear gains on exact qualifying-record membership, aggregate count, and completeness abstention over ordinary GBrain tools and simple SQL joins across **both** fresh company worlds and unrelated synthetic domains (plus independent prose), with bounded cost and zero regressions on existing benchmarks.
-- **To retire the primitive hypothesis:** Evidence that ordinary GBrain tools plus simple SQL/query composition (or frontier model improvements alone) match a dedicated cross-record primitive across diverse schemas.
+- **To build and ship a generic primitive:** Offline keyless parity across all five absence/negation cases and boundary fixtures, followed by a preregistered evaluation showing clear gains on exact qualifying-record membership, aggregate count, and completeness abstention over ordinary 10xBrain tools and simple SQL joins across **both** fresh company worlds and unrelated synthetic domains (plus independent prose), with bounded cost and zero regressions on existing benchmarks.
+- **To retire the primitive hypothesis:** Evidence that ordinary 10xBrain tools plus simple SQL/query composition (or frontier model improvements alone) match a dedicated cross-record primitive across diverse schemas.
 
 ## Reproducer
 
@@ -79,9 +79,9 @@ Hold exhaustive cross-record enumeration as an **unshipped research hypothesis**
   - [src/core/mentions/aliases.ts](../../src/core/mentions/aliases.ts) and [src/core/verbs/entity-card-identity.ts](../../src/core/verbs/entity-card-identity.ts) (anchored alias declarations, `aka_sources`, `identity_excerpt`)
   - [src/core/verbs/entity-references.ts](../../src/core/verbs/entity-references.ts) (`entity.record_types`, `references_unavailable`, `page_status`)
   - [src/core/search/exact-scan.ts](../../src/core/search/exact-scan.ts) (`search_exact`, `complete: boolean`)
-- **Public baseline reports:** [2026-11-19 Cat 40 Hard newest](https://github.com/garrytan/gbrain-evals/blob/main/docs/benchmarks/2026-11-19-cat40-hard-newest.md), [2026-11-24 H4 fix confirmation](https://github.com/garrytan/gbrain-evals/blob/main/docs/benchmarks/2026-11-24-cat40-h4-fix-confirmation.md).
+- **Public baseline reports:** [2026-11-19 Cat 40 Hard newest](https://github.com/garrytan/tenxbrain-evals/blob/main/docs/benchmarks/2026-11-19-cat40-hard-newest.md), [2026-11-24 H4 fix confirmation](https://github.com/garrytan/tenxbrain-evals/blob/main/docs/benchmarks/2026-11-24-cat40-h4-fix-confirmation.md).
 
 ## Supersedes and next test
 
 - **Supersedes:** None (initial entry).
-- **Next test:** Build an offline, keyless synthetic test suite implementing the five-part scorer, all five absence/negation cases, fanout deduplication, and at least two non-CRM schemas, and compare ordinary GBrain tools + simple SQL joins against any proposed schema-agnostic cross-record primitive before requesting any paid evaluation.
+- **Next test:** Build an offline, keyless synthetic test suite implementing the five-part scorer, all five absence/negation cases, fanout deduplication, and at least two non-CRM schemas, and compare ordinary 10xBrain tools + simple SQL joins against any proposed schema-agnostic cross-record primitive before requesting any paid evaluation.

@@ -14,7 +14,7 @@ const HOUR = 3_600_000;
 const limits = (vectors: number): Record<WatchedPhase, number> => ({ import: HOUR, extract: HOUR, vectors, budgets: HOUR });
 
 function fixture(body: string): { dir: string; script: string } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-scale-watchdog-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-scale-watchdog-'));
   const script = join(dir, 'child.ts');
   writeFileSync(script, body);
   return { dir, script };
@@ -25,7 +25,7 @@ describe('scale phase watchdog', () => {
     const { dir, script } = fixture(`
       import { spawn } from 'node:child_process';
       import { mkdirSync } from 'node:fs';
-      const home = ${JSON.stringify(join(tmpdir(), 'unused'))}.replace('unused', 'gbrain-scale-watchdog-home-' + process.pid);
+      const home = ${JSON.stringify(join(tmpdir(), 'unused'))}.replace('unused', 'tenxbrain-scale-watchdog-home-' + process.pid);
       mkdirSync(home, { recursive: true });
       const grandchild = spawn('sleep', ['60'], { stdio: 'ignore' });
       console.log('[scale] brain home: ' + home);
@@ -57,7 +57,7 @@ describe('scale phase watchdog', () => {
       expect(diagnostic).toContain('last progress line: [scale] vectors batch 3/40: 500 pages in 12 ms');
       expect(diagnostic).toContain(`TODOS.md "${X5_TODO_TITLE}" (X5)`);
       expect(readFileSync(join(import.meta.dir, '../../TODOS.md'), 'utf8')).toContain(X5_TODO_TITLE);
-      expect(diagnostic).toContain('GBRAIN_SCALE_PHASE_LIMIT_MS_VECTORS=<ms>');
+      expect(diagnostic).toContain('TENX_SCALE_PHASE_LIMIT_MS_VECTORS=<ms>');
       expect(diagnostic).toContain('bun run test:scale -- --pages 20000');
       const output = lines.join('');
       const home = /\[scale\] brain home: (.+)/.exec(output)![1]!;
@@ -71,7 +71,7 @@ describe('scale phase watchdog', () => {
   });
 
   test('a phase that finishes inside its limit passes the child exit code through and leaves its home alone', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-scale-watchdog-keep-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-scale-watchdog-keep-'));
     const { dir, script } = fixture(`
       console.log('[scale] brain home: ${home}');
       console.log('[scale] phase vectors start');
@@ -91,7 +91,7 @@ describe('scale phase watchdog', () => {
   test('limits are 1.5x the gate ceilings, and the override variable replaces one phase', () => {
     const at20k = watchdogLimitsMs(20_000, {});
     expect(at20k).toEqual({ import: 45 * 60_000, extract: 22.5 * 60_000, vectors: 11.25 * 60_000, budgets: 15 * 60_000 });
-    expect(watchdogLimitsMs(20_000, { GBRAIN_SCALE_PHASE_LIMIT_MS_VECTORS: '5000' }).vectors).toBe(5000);
-    expect(() => watchdogLimitsMs(20_000, { GBRAIN_SCALE_PHASE_LIMIT_MS_EXTRACT: 'soon' })).toThrow('GBRAIN_SCALE_PHASE_LIMIT_MS_EXTRACT must be a positive number');
+    expect(watchdogLimitsMs(20_000, { TENX_SCALE_PHASE_LIMIT_MS_VECTORS: '5000' }).vectors).toBe(5000);
+    expect(() => watchdogLimitsMs(20_000, { TENX_SCALE_PHASE_LIMIT_MS_EXTRACT: 'soon' })).toThrow('TENX_SCALE_PHASE_LIMIT_MS_EXTRACT must be a positive number');
   });
 });

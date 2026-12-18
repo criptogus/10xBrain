@@ -1,5 +1,5 @@
 /**
- * #4418 — durable stderr sink + spawn helper for `gbrain jobs supervisor
+ * #4418 — durable stderr sink + spawn helper for `tenxbrain jobs supervisor
  * start --detach`.
  *
  * The detach path used to re-exec the supervisor with
@@ -13,7 +13,7 @@
  * producers kept enqueueing.
  *
  * Fix: give the detached supervisor a durable sink — an append-mode log in
- * the audit dir (`${GBRAIN_AUDIT_DIR:-~/.gbrain/audit}/supervisor-stderr.log`,
+ * the audit dir (`${TENX_AUDIT_DIR:-~/.tenxbrain/audit}/supervisor-stderr.log`,
  * next to the JSONL lifecycle audit), falling back to the null device, then
  * to 'ignore'. The worker inherits the supervisor's fd, so ONE durable
  * descriptor covers both processes — not a per-call EPIPE swallow.

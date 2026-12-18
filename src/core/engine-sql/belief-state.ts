@@ -29,7 +29,7 @@ export interface BeliefStateRowsInput {
 /**
  * The read's rows. A part a reuse skipped (`facts`, `takes`, `links`, `transitions`) is null; `entity_pages` (slug, id
  * pairs for `knownEntitySlugs`) is set only when the facts part is skipped. `counts` is null when `track_counts` is off.
- * `writer_tier` is `current_setting('gbrain.write_trust_tier', true)`.
+ * `writer_tier` is `current_setting('tenxbrain.write_trust_tier', true)`.
  */
 export interface BeliefStateRows {
   pages: Row[]; counts: string[] | null; facts: Row[] | null; entity_pages: Array<[string, number]> | null;
@@ -92,7 +92,7 @@ ${rows}) q) END`;
       AND ${counts}::text[] IS NOT NULL AND ARRAY(SELECT p.id || ':' || p.slug FROM pages p
         WHERE ${inBatch} ORDER BY 1) = ARRAY(SELECT unnest(${[...input.knownPages]}::text[]) ORDER BY 1) AS ok),
     known_fp AS (SELECT ${JSON.stringify(input.knownFp)}::text::jsonb AS m)
-  SELECT set_config('plan_cache_mode', ${planModePrev}, true) AS restored, current_setting('gbrain.write_trust_tier', true) AS writer_tier,
+  SELECT set_config('plan_cache_mode', ${planModePrev}, true) AS restored, current_setting('tenxbrain.write_trust_tier', true) AS writer_tier,
     (SELECT COALESCE(json_agg(q), '[]'::json) FROM (
 SELECT p.id, p.slug, p.deleted_at IS NOT NULL AS deleted, p.knowledge_revision::text AS revision,
       p.content_hash, p.trust_tier, (${trustedSql(privatePagesFilterFragment('p'))}) AS visible, s.incarnation::text AS incarnation,
@@ -103,14 +103,14 @@ SELECT p.id, p.slug, p.deleted_at IS NOT NULL AS deleted, p.knowledge_revision::
     CASE WHEN current_setting('track_counts') = 'on' THEN json_build_array((${trustedSql(WRITES[0])})::text, (${trustedSql(WRITES[1])})::text,
       (${trustedSql(WRITES[2])})::text, (${trustedSql(WRITES[3])})::text) END AS counts,
     ${part(0, sqlFragment`SELECT f.id, f.entity_slug, f.source_markdown_slug AS sms, pe.id AS entity_page_id, f.fact, h.th,
-        COALESCE((SELECT m FROM known_fp) ->> h.th, gbrain_fact_fingerprint(f.fact)) AS fp, ${trustedSql(FACT_COLUMNS)}
+        COALESCE((SELECT m FROM known_fp) ->> h.th, tenxbrain_fact_fingerprint(f.fact)) AS fp, ${trustedSql(FACT_COLUMNS)}
       FROM (SELECT * FROM facts WHERE source_id = ${src} AND expired_at IS NULL AND source_markdown_slug = ANY(${streamSlugs})
         UNION ALL SELECT * FROM facts WHERE source_id = ${src} AND expired_at IS NULL AND source_markdown_slug IS NULL AND entity_slug = ANY(${streamSlugs})) f
         CROSS JOIN LATERAL (SELECT ${trustedSql(FACT_TEXT_HASH)} AS th) h
         LEFT JOIN pages pe ON pe.source_id = f.source_id AND pe.slug = f.entity_slug`)} AS facts,
     CASE WHEN ${unwritten(0)} THEN (SELECT COALESCE(json_agg(json_build_array(p.slug, p.id)), '[]'::json) FROM pages p
       WHERE p.source_id = ${src} AND p.slug = ANY(${[...input.knownEntitySlugs]}::text[])) END AS entity_pages,
-    ${part(1, sqlFragment`SELECT k.id, k.page_id, k.row_num, k.claim, h.th, COALESCE((SELECT m FROM known_fp) ->> h.th, gbrain_fact_fingerprint(k.claim)) AS claim_fp,
+    ${part(1, sqlFragment`SELECT k.id, k.page_id, k.row_num, k.claim, h.th, COALESCE((SELECT m FROM known_fp) ->> h.th, tenxbrain_fact_fingerprint(k.claim)) AS claim_fp,
         k.kind, k.holder, k.weight::text AS weight, k.since_date, k.until_date, k.source, k.active, k.resolved_at, k.resolved_outcome,
         k.resolved_value::text AS resolved_value, k.resolved_unit, k.resolved_source, k.resolved_by, k.resolved_quality, k.trust_tier,
         EXISTS (SELECT 1 FROM needs_rederive nr WHERE nr.derived_table = 'takes' AND nr.derived_id = k.id::text) AS needs_rederive
@@ -137,6 +137,6 @@ SELECT p.id, p.slug, p.source_id, s.incarnation::text AS incarnation FROM pages 
 export async function readBeliefFactsById(exec: LegacyUnscopedRead, ids: readonly number[]): Promise<Row[]> {
   if (!ids.length) return [];
   return (await exec.run<Row>(sqlFragment`SELECT f.id, f.entity_slug, f.source_markdown_slug AS sms, pe.id AS entity_page_id, f.fact,
-      gbrain_fact_fingerprint(f.fact) AS fp, ${trustedSql(FACT_TEXT_HASH)} AS th, ${trustedSql(FACT_COLUMNS)}
+      tenxbrain_fact_fingerprint(f.fact) AS fp, ${trustedSql(FACT_TEXT_HASH)} AS th, ${trustedSql(FACT_COLUMNS)}
     FROM facts f LEFT JOIN pages pe ON pe.source_id = f.source_id AND pe.slug = f.entity_slug WHERE f.id = ANY(${[...ids]}::bigint[])`)).rows;
 }

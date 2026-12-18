@@ -42,7 +42,7 @@ const SECTIONS: readonly FenceSection[] = ['body', 'timeline'];
 /** The `ContentRefusal` the coordinated screen returns. */
 export interface FenceRefusal { code: 'invalid_fence'; reason: FenceReason; message: string; fence: FenceMessageLocation }
 
-/** A location read back from a stored receipt: an older gbrain's message never named the fence or section. */
+/** A location read back from a stored receipt: an older tenxbrain's message never named the fence or section. */
 export type ReceiptFenceLocation = Omit<FenceMessageLocation, 'fence' | 'section'> & { fence?: FenceKind; section?: FenceSection };
 
 function quotesMarker(body: string, code: MarkdownCodeMap): boolean {
@@ -146,7 +146,7 @@ export function scanCanonicalFences(page: { compiled_truth: string; timeline?: s
   const fields: Array<[FenceSection, string]> = [['body', page.compiled_truth ?? ''], ['timeline', page.timeline ?? '']];
   const empty: CanonicalFenceScan = { defects: [], facts: [], takes: [], quoting: false, sections: { facts: new Map(), takes: new Map() } };
   // No marker text at all: nothing to parse or refuse (the parsers return nothing either).
-  if (!fields.some(([, field]) => field.includes('gbrain:facts:') || field.includes('gbrain:takes:'))) return empty;
+  if (!fields.some(([, field]) => field.includes('tenxbrain:facts:') || field.includes('tenxbrain:takes:'))) return empty;
   const raws = new Map<FenceSection, RawSection>();
   const rawOf = (section: FenceSection, field: string) => raws.get(section) ?? raws.set(section, extractRawRows(field, section)).get(section)!;
   const defects: FenceMessageLocation[] = [];
@@ -214,7 +214,7 @@ export function parseFenceMessage(message: string | null | undefined): FenceMess
     line: match[6] ? Number(match[6]) : null };
 }
 
-/** The exact messages older gbrain versions stored for the same fence refusals; they named no section. */
+/** The exact messages older tenxbrain versions stored for the same fence refusals; they named no section. */
 const LEGACY_MESSAGES: ReadonlyArray<readonly [code: string, pattern: RegExp, reason: FenceReason, fence?: FenceKind]> = [
   ['invalid_params', /^Each canonical body section must contain at most one facts fence and one takes fence\.$/, 'repeated_marker'],
   ['invalid_params', /^A canonical facts or takes fence cannot be parsed losslessly\.$/, 'unparseable'],
@@ -287,14 +287,14 @@ export function fenceReceiptLocation(row: { error_code?: string | null; error_me
 }
 
 /**
- * A receipt location completed from the bytes it refused: an older gbrain's
+ * A receipt location completed from the bytes it refused: an older tenxbrain's
  * message named no section (and for some reasons no fence), so take the first
  * section that holds a fence of that kind, else the body.
  */
 export function completeFenceLocation(location: ReceiptFenceLocation, page: { compiled_truth: string; timeline?: string | null }): FenceMessageLocation {
   if (location.fence && location.section) return location as FenceMessageLocation;
   const fields: Array<[FenceSection, string]> = [['body', page.compiled_truth ?? ''], ['timeline', page.timeline ?? '']];
-  const has = (kind: FenceKind, field: string) => field.includes(kind === 'facts' ? 'gbrain:facts:' : 'gbrain:takes:');
+  const has = (kind: FenceKind, field: string) => field.includes(kind === 'facts' ? 'tenxbrain:facts:' : 'tenxbrain:takes:');
   const fence = location.fence ?? KINDS.find(kind => fields.some(([, field]) => has(kind, field))) ?? 'facts';
   const section = location.section ?? fields.find(([, field]) => has(fence, field))?.[0] ?? 'body';
   return { ...location, fence, section };
@@ -309,7 +309,7 @@ export function fenceOperationError(location: FenceMessageLocation, slug: string
   const error = opError('invalid_fence', fenceMessage(location),
     `${slug ? `Page ${slug}` : 'The page'} in source ${sourceId} was not written. Fix the fence the message names in the page body, then write the page again with a new request_id.`,
     { legacy_error: opts.legacy_error ?? 'invalid_params', reason: location.reason,
-      ...(slug ? { fix: readFix(`Shows page ${slug} with its fences, read-only.`, { argv: ['gbrain', 'get', '--source', sourceId, '--', slug] }) } : {}) });
+      ...(slug ? { fix: readFix(`Shows page ${slug} with its fences, read-only.`, { argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug] }) } : {}) });
   error.fence = { ...location };
   return error;
 }

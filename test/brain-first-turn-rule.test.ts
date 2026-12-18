@@ -22,19 +22,19 @@ const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
 function home(entries: Array<{ harness: string; status: 'installed' | 'declined'; access?: BrainFirstAccess }> | null): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-turn-rule-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-turn-rule-'));
   roots.push(root);
   if (entries) {
-    mkdirSync(join(root, '.gbrain'), { recursive: true });
-    writeFileSync(join(root, '.gbrain', 'agent-instructions.json'), JSON.stringify({ version: 1, entries: entries.map((e, i) => ({
-      path: join(root, `file-${i}.md`), block_version: 2, access: { kind: 'mcp', server: 'gbrain' }, writer: 'test', created_file: false,
+    mkdirSync(join(root, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(root, '.tenxbrain', 'agent-instructions.json'), JSON.stringify({ version: 1, entries: entries.map((e, i) => ({
+      path: join(root, `file-${i}.md`), block_version: 2, access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'test', created_file: false,
       updated_at: new Date(Date.UTC(2026, 9, 25, 0, i)).toISOString(), ...e,
     })) }));
   }
   return root;
 }
 
-const env = (root: string, extra: Record<string, string | undefined> = {}) => ({ GBRAIN_HOME: root, GBRAIN_AGENT_INSTRUCTIONS: undefined, GBRAIN_HOOKS: undefined, ...extra });
+const env = (root: string, extra: Record<string, string | undefined> = {}) => ({ TENX_HOME: root, TENX_AGENT_INSTRUCTIONS: undefined, TENX_HOOKS: undefined, ...extra });
 
 async function userPrompt(root: string, harness?: string, extra: Record<string, string | undefined> = {}): Promise<string> {
   let out = '';
@@ -50,9 +50,9 @@ async function userPrompt(root: string, harness?: string, extra: Record<string, 
 
 describe('per-turn rule: text and decision', () => {
   test('names the tools of the recorded access', () => {
-    expect(renderBrainFirstTurnRule({ kind: 'mcp', server: 'gbrain' })).toContain('before answering this turn, check GBrain first (`search` or `query` on the `gbrain` MCP server)');
+    expect(renderBrainFirstTurnRule({ kind: 'mcp', server: 'tenxbrain' })).toContain('before answering this turn, check TenxBrain first (`search` or `query` on the `tenxbrain` MCP server)');
     expect(renderBrainFirstTurnRule({ kind: 'mcp', server: 'brain', surface: 'verbs' })).toContain('`recall` or `entity` on the `brain` MCP server');
-    expect(renderBrainFirstTurnRule({ kind: 'cli', launcher: '/opt/gbrain' })).toContain('`/opt/gbrain search "<names>"`');
+    expect(renderBrainFirstTurnRule({ kind: 'cli', launcher: '/opt/tenxbrain' })).toContain('`/opt/tenxbrain search "<names>"`');
   });
 
   test('a recorded install turns it on with its access; no record, a decline or the opt-out turns it off', async () => {
@@ -66,7 +66,7 @@ describe('per-turn rule: text and decision', () => {
     await withEnv(env(home([{ harness: 'openclaw', status: 'declined' }])), async () => {
       expect(brainFirstTurnRule('openclaw')).toBeNull();
     });
-    await withEnv(env(home([{ harness: 'claude-code', status: 'installed' }]), { GBRAIN_AGENT_INSTRUCTIONS: '0' }), async () => {
+    await withEnv(env(home([{ harness: 'claude-code', status: 'installed' }]), { TENX_AGENT_INSTRUCTIONS: '0' }), async () => {
       expect(brainFirstTurnRule('claude-code')).toBeNull();
     });
   });
@@ -76,20 +76,20 @@ describe('per-turn rule: Claude Code and Codex user-prompt hook', () => {
   test('with a block installed, every turn carries the rule even when serve has no context to add', async () => {
     const out = await userPrompt(home([{ harness: 'claude-code', status: 'installed' }]));
     const doc = JSON.parse(out.trim());
-    expect(doc.hookSpecificOutput).toEqual({ hookEventName: 'UserPromptSubmit', additionalContext: renderBrainFirstTurnRule({ kind: 'mcp', server: 'gbrain' }) });
+    expect(doc.hookSpecificOutput).toEqual({ hookEventName: 'UserPromptSubmit', additionalContext: renderBrainFirstTurnRule({ kind: 'mcp', server: 'tenxbrain' }) });
     expect(doc.systemMessage).toBeUndefined();
   });
 
   test('codex reads its own ledger entry', async () => {
     const root = home([{ harness: 'codex', status: 'installed' }]);
-    expect(await userPrompt(root, 'codex')).toContain('check GBrain first');
+    expect(await userPrompt(root, 'codex')).toContain('check TenxBrain first');
     expect(await userPrompt(root)).toBe('');
   });
 
-  test('no block, a declined block, GBRAIN_AGENT_INSTRUCTIONS=0 or the null seam: stdout stays empty', async () => {
+  test('no block, a declined block, TENX_AGENT_INSTRUCTIONS=0 or the null seam: stdout stays empty', async () => {
     expect(await userPrompt(home(null))).toBe('');
     expect(await userPrompt(home([{ harness: 'claude-code', status: 'declined' }]))).toBe('');
-    expect(await userPrompt(home([{ harness: 'claude-code', status: 'installed' }]), undefined, { GBRAIN_AGENT_INSTRUCTIONS: '0' })).toBe('');
+    expect(await userPrompt(home([{ harness: 'claude-code', status: 'installed' }]), undefined, { TENX_AGENT_INSTRUCTIONS: '0' })).toBe('');
     let out = '';
     await withEnv(env(home([{ harness: 'claude-code', status: 'installed' }])), async () => {
       await runHook(['user-prompt'], { stdin: JSON.stringify({ prompt: 'hi' }), write: (s) => { out += s; }, configOverride: null, disablePushBanner: true, disableTelemetry: true, turnRule: null });
@@ -113,27 +113,27 @@ describe('per-turn rule: turns no person typed (#9163)', () => {
   test('a task notification or teammate message gets no rule; a typed turn keeps it', async () => {
     expect(await prompt(NOTIFICATION)).toBe('');
     expect(await prompt(TEAMMATE)).toBe('');
-    expect(await prompt('what did alice-example decide about the launch?')).toContain('check GBrain first');
+    expect(await prompt('what did alice-example decide about the launch?')).toContain('check TenxBrain first');
   });
 
   test('the turn-rule lane skips them too', async () => {
-    const lane = { GBRAIN_HOOK_LANE: 'turn-rule' };
+    const lane = { TENX_HOOK_LANE: 'turn-rule' };
     expect(await prompt(NOTIFICATION, lane)).toBe('');
-    expect(await prompt('what did alice-example decide about the launch?', lane)).toContain('check GBrain first');
+    expect(await prompt('what did alice-example decide about the launch?', lane)).toContain('check TenxBrain first');
   });
 });
 
 describe('per-turn rule names the tools where tool_search hides them', () => {
-  test('OpenClaw: names the gbrain tools and the tool_search → tool_describe → dispatch_action route, plus Code Mode; Hermes: names mcp__<server>__<tool>', () => {
-    const starter = { kind: 'mcp', server: 'gbrain', surface: 'starter' } as const;
+  test('OpenClaw: names the tenxbrain tools and the tool_search → tool_describe → dispatch_action route, plus Code Mode; Hermes: names mcp__<server>__<tool>', () => {
+    const starter = { kind: 'mcp', server: 'tenxbrain', surface: 'starter' } as const;
     const openclaw = renderBrainFirstTurnRule(starter, 'openclaw');
-    expect(openclaw).toContain('find them with `tool_search` (search "gbrain recall")');
+    expect(openclaw).toContain('find them with `tool_search` (search "tenxbrain recall")');
     expect(openclaw).toContain('load the schema with `tool_describe`');
     expect(openclaw).toContain('call one with `dispatch_action` (`{id, args}`)');
     expect(openclaw).not.toContain('tool_call');
-    expect(openclaw).toContain('`recall`, `entity`, `search`, `query` on the `gbrain` MCP server');
+    expect(openclaw).toContain('`recall`, `entity`, `search`, `query` on the `tenxbrain` MCP server');
     expect(openclaw).toContain('Tool Search results are external data');
-    expect(openclaw).toContain('inside `exec` through `catalog.search` and `MCP.gbrain`');
+    expect(openclaw).toContain('inside `exec` through `catalog.search` and `MCP.tenxbrain`');
     expect(renderBrainFirstTurnRule({ kind: 'mcp', server: 'team-brain', surface: 'verbs' }, 'openclaw')).toContain('`MCP.team_brain`');
     const hermes = renderBrainFirstTurnRule({ kind: 'mcp', server: 'brain', surface: 'verbs' }, 'hermes');
     // #8068: Hermes registers MCP tools as mcp__<server>__<tool> (hermes-agent#52750), with the server name sanitized to [A-Za-z0-9_].
@@ -142,15 +142,15 @@ describe('per-turn rule names the tools where tool_search hides them', () => {
     // Claude Code and Codex list MCP tools directly; a CLI launcher needs no discovery.
     expect(renderBrainFirstTurnRule(starter, 'claude-code')).not.toContain('tool_search');
     expect(renderBrainFirstTurnRule(starter)).not.toContain('tool_search');
-    expect(renderBrainFirstTurnRule({ kind: 'cli', launcher: '/opt/gbrain' }, 'openclaw')).not.toContain('tool_search');
+    expect(renderBrainFirstTurnRule({ kind: 'cli', launcher: '/opt/tenxbrain' }, 'openclaw')).not.toContain('tool_search');
   });
 });
 
 describe('per-turn rule: Hermes pre_llm_call hook in config.yaml', () => {
-  const access: BrainFirstAccess = { kind: 'mcp', server: 'gbrain' };
+  const access: BrainFirstAccess = { kind: 'mcp', server: 'tenxbrain' };
   const cmd = hermesTurnHookCommand(access);
   function hermes(config?: string, approvals: unknown[] = []): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-hermes-home-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-hermes-home-'));
     roots.push(dir);
     if (config !== undefined) writeFileSync(join(dir, 'config.yaml'), config);
     if (approvals.length) writeFileSync(join(dir, 'shell-hooks-allowlist.json'), JSON.stringify({ approvals }));
@@ -159,8 +159,8 @@ describe('per-turn rule: Hermes pre_llm_call hook in config.yaml', () => {
   const cfg = (d: string) => readFileSync(join(d, 'config.yaml'), 'utf8');
   const approvals = (d: string) => JSON.parse(readFileSync(join(d, 'shell-hooks-allowlist.json'), 'utf8')).approvals as Array<Record<string, unknown>>;
 
-  test('the command echoes Hermes\'s {"context": ...} wire shape on its own: no shell, no gbrain process', () => {
-    const quoted: BrainFirstAccess = { kind: 'cli', launcher: "/opt/it's/gbrain" };
+  test('the command echoes Hermes\'s {"context": ...} wire shape on its own: no shell, no tenxbrain process', () => {
+    const quoted: BrainFirstAccess = { kind: 'cli', launcher: "/opt/it's/tenxbrain" };
     const c = hermesTurnHookCommand(quoted);
     expect(c.startsWith("/bin/echo '")).toBe(true);
     expect(c.endsWith("'")).toBe(true);
@@ -170,7 +170,7 @@ describe('per-turn rule: Hermes pre_llm_call hook in config.yaml', () => {
     expect(JSON.parse(cmd.slice("/bin/echo '".length, -1))).toEqual({ context: renderBrainFirstTurnRule(access, 'hermes') });
   });
 
-  test('a flow-style config.yaml, or an allowlist gbrain cannot read, gets the entry printed and both files left as they are', () => {
+  test('a flow-style config.yaml, or an allowlist tenxbrain cannot read, gets the entry printed and both files left as they are', () => {
     const flow = '{model: alice-example-model, agent: {max_turns: 4}}\n';
     const d = hermes(flow);
     expect(syncHermesTurnHook({ hermesHome: d, access, dryRun: false }).action).toBe('print');
@@ -268,10 +268,10 @@ describe('per-turn rule: Hermes pre_llm_call hook in config.yaml', () => {
     expect(o.snippet).toContain(`- command: ${JSON.stringify(cmd)}`);
     expect(cfg(d)).toBe(theirs);
     expect(existsSync(join(d, 'shell-hooks-allowlist.json'))).toBe(false);
-    expect(syncHermesTurnHook({ hermesHome: join(tmpdir(), 'gbrain-no-such-hermes-home'), access, dryRun: false }).action).toBe('print');
-    const damaged = hermes('# gbrain:turn-rule:begin\nmodel: x\n');
+    expect(syncHermesTurnHook({ hermesHome: join(tmpdir(), 'tenxbrain-no-such-hermes-home'), access, dryRun: false }).action).toBe('print');
+    const damaged = hermes('# tenxbrain:turn-rule:begin\nmodel: x\n');
     expect(syncHermesTurnHook({ hermesHome: damaged, access, dryRun: false }).action).toBe('print');
-    expect(cfg(damaged)).toBe('# gbrain:turn-rule:begin\nmodel: x\n');
+    expect(cfg(damaged)).toBe('# tenxbrain:turn-rule:begin\nmodel: x\n');
   });
 
   test('doctor sees the printed entry once it is pasted into the user\'s hooks: section, and only that exact command', async () => {
@@ -282,10 +282,10 @@ describe('per-turn rule: Hermes pre_llm_call hook in config.yaml', () => {
     expect(load(pasted)).toEqual({ hooks: { pre_tool_call: [{ command: '/usr/bin/true' }], pre_llm_call: [{ command: cmd, timeout: 10 }] } });
     writeFileSync(join(d, 'config.yaml'), pasted);
     const root = home([{ harness: 'hermes', status: 'installed', access }]);
-    const ledger = join(root, '.gbrain', 'agent-instructions.json');
+    const ledger = join(root, '.tenxbrain', 'agent-instructions.json');
     const entries = JSON.parse(readFileSync(ledger, 'utf8')).entries;
     writeFileSync(ledger, JSON.stringify({ version: 1, entries: entries.map((e: Record<string, unknown>) => ({ ...e, path: join(d, 'SOUL.md') })) }));
-    await withEnv({ GBRAIN_HOME: root, HERMES_HOME: d }, async () => {
+    await withEnv({ TENX_HOME: root, HERMES_HOME: d }, async () => {
       expect(inspectTurnHook('hermes')).toMatchObject({ state: 'untrusted', via: 'native' });
       writeFileSync(join(d, 'shell-hooks-allowlist.json'), JSON.stringify({ approvals: [{ event: 'pre_llm_call', command: cmd }] }));
       expect(inspectTurnHook('hermes')).toMatchObject({ state: 'wired', via: 'native' });
@@ -303,9 +303,9 @@ describe('per-turn rule: Hermes pre_llm_call hook in config.yaml', () => {
 });
 
 describe('per-turn rule: OpenClaw before_prompt_build plugin', () => {
-  const access: BrainFirstAccess = { kind: 'mcp', server: 'gbrain' };
+  const access: BrainFirstAccess = { kind: 'mcp', server: 'tenxbrain' };
   function state(): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-openclaw-state-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-openclaw-state-'));
     roots.push(dir);
     return dir;
   }
@@ -318,7 +318,7 @@ describe('per-turn rule: OpenClaw before_prompt_build plugin', () => {
     const st = state();
     await withEnv({ OPENCLAW_STATE_DIR: st, OPENCLAW_PROFILE: undefined }, async () => {
       const dir = openclawTurnPluginDir();
-      expect(dir).toBe(join(st, 'gbrain', OPENCLAW_TURN_PLUGIN_ID));
+      expect(dir).toBe(join(st, 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID));
       const rec = recorder();
       const o = syncOpenclawTurnPlugin({ access, dryRun: false, openclawBin: '/bin/openclaw', run: rec.run });
       expect(o.action).toBe('write');
@@ -408,7 +408,7 @@ describe('per-turn rule: OpenClaw before_prompt_build plugin', () => {
       const gone = recorder();
       expect(removeOpenclawTurnPlugin({ dryRun: false, openclawBin: '/bin/openclaw', run: gone.run }).action).toBe('remove');
       expect(gone.calls).toEqual([['/bin/openclaw', 'plugins', 'uninstall', OPENCLAW_TURN_PLUGIN_ID, '--force']]);
-      expect(existsSync(join(st, 'gbrain'))).toBe(false);
+      expect(existsSync(join(st, 'tenxbrain'))).toBe(false);
     });
   });
 
@@ -417,10 +417,10 @@ describe('per-turn rule: OpenClaw before_prompt_build plugin', () => {
       syncOpenclawTurnPlugin({ access, dryRun: false, openclawBin: '/bin/openclaw', run: recorder().run });
       const index = readFileSync(join(openclawTurnPluginDir(), 'index.js'), 'utf8');
       const rec = recorder();
-      const other = syncOpenclawTurnPlugin({ access: { kind: 'mcp', server: 'gbrain-a' }, workspace: '/ws/a', dryRun: false, openclawBin: '/bin/openclaw', run: rec.run });
+      const other = syncOpenclawTurnPlugin({ access: { kind: 'mcp', server: 'tenxbrain-a' }, workspace: '/ws/a', dryRun: false, openclawBin: '/bin/openclaw', run: rec.run });
       expect(other.action).toBe('print');
-      expect(other.detail).toContain('names the `gbrain` MCP server');
-      expect(other.commands).toEqual(['gbrain setup openclaw --remove --workspace /ws/a']);
+      expect(other.detail).toContain('names the `tenxbrain` MCP server');
+      expect(other.commands).toEqual(['tenxbrain setup openclaw --remove --workspace /ws/a']);
       expect(readFileSync(join(openclawTurnPluginDir(), 'index.js'), 'utf8')).toBe(index);
       expect(rec.calls).toEqual([]);
       expect(syncOpenclawTurnPlugin({ access, workspace: '/ws/a', dryRun: false, openclawBin: '/bin/openclaw', run: recorder().run }).action).toBe('keep');
@@ -431,7 +431,7 @@ describe('per-turn rule: OpenClaw before_prompt_build plugin', () => {
     });
   });
 
-  test('a plugin an older gbrain wrote (no recorded access): a same-server --workspace run rewrites it; another server or an unreadable rule is left', async () => {
+  test('a plugin an older tenxbrain wrote (no recorded access): a same-server --workspace run rewrites it; another server or an unreadable rule is left', async () => {
     const legacy = (rule: string) => {
       const dir = openclawTurnPluginDir();
       mkdirSync(dir, { recursive: true });
@@ -442,26 +442,26 @@ describe('per-turn rule: OpenClaw before_prompt_build plugin', () => {
     await withEnv({ OPENCLAW_STATE_DIR: state(), OPENCLAW_PROFILE: undefined }, async () => {
       const dir = legacy(renderBrainFirstTurnRule(access, 'openclaw'));
       expect(syncOpenclawTurnPlugin({ access, workspace: '/ws/a', dryRun: false, openclawBin: '/bin/openclaw', run: recorder().run }).action).toBe('write');
-      expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).gbrain).toEqual({ access });
+      expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).tenxbrain).toEqual({ access });
       const mod = await import(join(dir, 'index.js'));
       const handlers: Record<string, (event?: unknown, ctx?: unknown) => unknown> = {};
       mod.default.register({ on: (event: string, fn: (event?: unknown, ctx?: unknown) => unknown) => { handlers[event] = fn; } });
       expect(handlers.before_prompt_build({}, { inputProvenance: { kind: 'internal_system' } })).toEqual({ prependContext: renderBrainFirstTurnRule(access, 'openclaw', { reply: false }) });
     });
     await withEnv({ OPENCLAW_STATE_DIR: state(), OPENCLAW_PROFILE: undefined }, async () => {
-      const dir = legacy(renderBrainFirstTurnRule({ kind: 'mcp', server: 'gbrain-b' }, 'openclaw'));
+      const dir = legacy(renderBrainFirstTurnRule({ kind: 'mcp', server: 'tenxbrain-b' }, 'openclaw'));
       const index = readFileSync(join(dir, 'index.js'), 'utf8');
       const other = syncOpenclawTurnPlugin({ access, workspace: '/ws/a', dryRun: false, openclawBin: '/bin/openclaw', run: recorder().run });
       expect(other.action).toBe('print');
-      expect(other.detail).toContain('names the `gbrain-b` MCP server');
+      expect(other.detail).toContain('names the `tenxbrain-b` MCP server');
       expect(readFileSync(join(dir, 'index.js'), 'utf8')).toBe(index);
     });
     await withEnv({ OPENCLAW_STATE_DIR: state(), OPENCLAW_PROFILE: undefined }, async () => {
-      const dir = legacy('not a gbrain rule');
+      const dir = legacy('not a tenxbrain rule');
       const unreadable = syncOpenclawTurnPlugin({ access, workspace: '/ws/a', dryRun: false, openclawBin: '/bin/openclaw', run: recorder().run });
       expect(unreadable.action).toBe('print');
-      expect(unreadable.detail).toContain('gbrain cannot read');
-      expect(readFileSync(join(dir, 'index.js'), 'utf8')).toContain('not a gbrain rule');
+      expect(unreadable.detail).toContain('tenxbrain cannot read');
+      expect(readFileSync(join(dir, 'index.js'), 'utf8')).toContain('not a tenxbrain rule');
     });
   });
 

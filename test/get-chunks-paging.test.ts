@@ -170,8 +170,8 @@ describe('get_chunks paging', () => {
     __resetFactsDrainNoticesForTests();
     await engine.executeRaw('UPDATE sources SET created_at = now()');
     __resetBehaviorNoticeForTests();
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-get-chunks-notice-'));
-    await withEnv({ GBRAIN_BACKUP_CHECK: 'off', GBRAIN_NO_ONBOARD_NUDGE: '1', GBRAIN_HOME: home }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-get-chunks-notice-'));
+    await withEnv({ TENX_BACKUP_CHECK: 'off', TENX_NO_ONBOARD_NUDGE: '1', TENX_HOME: home }, async () => {
       const res = await dispatchToolCall(engine as never, 'get_chunks', { slug: BIG, limit: 100 }, { remote: true, transport: 'stdio', sourceId: 'default' });
       expect(res.isError).toBeUndefined();
       const body = JSON.parse(res.content[0].text);
@@ -179,7 +179,7 @@ describe('get_chunks paging', () => {
       expect(body).toHaveLength(100);
       expect(body[99]).toMatchObject({ chunk_index: 99, truncated: true, next_from_index: 100 });
       expect(res._meta?.pagination).toEqual({ from_index: 0, limit: 100, returned: 100, total_chunks: BIG_CHUNKS, next_from_index: 100 });
-      const notice = res.content.slice(1).map(b => b.text).find(t => t.startsWith('[gbrain notice listing_truncated'));
+      const notice = res.content.slice(1).map(b => b.text).find(t => t.startsWith('[tenxbrain notice listing_truncated'));
       expect(notice).toContain(`fix: get_chunks {"slug":"${BIG}","from_index":100,"limit":100}`);
     });
   }, 30_000);

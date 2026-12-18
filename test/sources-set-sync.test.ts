@@ -1,5 +1,5 @@
 /**
- * `gbrain sources set-sync <id> <on|off>` (GBRA-108): sets config.syncEnabled preview-first, with --expect binding the
+ * `tenxbrain sources set-sync <id> <on|off>` (GBRA-108): sets config.syncEnabled preview-first, with --expect binding the
  * apply to the previewed state, by a single-key merge; automatic sync reads it through sync-policy.ts.
  */
 import { afterAll, beforeAll, expect, spyOn, test } from 'bun:test';
@@ -30,7 +30,7 @@ test('set-sync previews, applies under --expect, keeps the other config keys and
   const id = `sync-${randomUUID().slice(0, 8)}`;
   await engine.executeRaw(`INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,'/tmp/${id}','{"strategy":"code"}')`, [id]);
   const preview = await cli(['set-sync', id, 'off', '--dry-run', '--json']);
-  expect(JSON.parse(preview.out)).toEqual({ source_id: id, dry_run: true, current: 'on', target: 'off', changed: true, apply: ['gbrain', 'sources', 'set-sync', id, 'off', '--expect', 'on'] });
+  expect(JSON.parse(preview.out)).toEqual({ source_id: id, dry_run: true, current: 'on', target: 'off', changed: true, apply: ['tenxbrain', 'sources', 'set-sync', id, 'off', '--expect', 'on'] });
   expect(await config(id)).toEqual({ strategy: 'code' });
   const applied = await cli(['set-sync', id, 'off', '--expect', 'on', '--json']);
   expect(JSON.parse(applied.out)).toEqual({ source_id: id, dry_run: false, current: 'on', target: 'off', changed: true });
@@ -47,7 +47,7 @@ test('an apply whose --expect no longer holds refuses preview_changed and change
   await engine.executeRaw(`INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,'/tmp/${id}','{"syncEnabled":false}')`, [id]);
   const stale = await cli(['set-sync', id, 'on', '--expect', 'on', '--json']);
   expect(stale.verdict).toBe(1);
-  expect(JSON.parse(stale.out)).toMatchObject({ error: 'preview_changed', fix: { argv: ['gbrain', 'sources', 'set-sync', id, 'on', '--dry-run', '--json'] } });
+  expect(JSON.parse(stale.out)).toMatchObject({ error: 'preview_changed', fix: { argv: ['tenxbrain', 'sources', 'set-sync', id, 'on', '--dry-run', '--json'] } });
   expect(await config(id)).toEqual({ syncEnabled: false });
   expect((await cli(['set-sync', id, 'maybe', '--json'])).verdict).toBe(2);
   expect((await cli(['set-sync', id, 'on', '--expect', 'yes'])).verdict).toBe(2);

@@ -36,7 +36,7 @@ const queries = {
 
 async function databaseState(at: string) {
   const engine = new PGLiteEngine();
-  await engine.connectForRestore({ engine: 'pglite', database_path: join(at, '.gbrain', 'brain.pglite') });
+  await engine.connectForRestore({ engine: 'pglite', database_path: join(at, '.tenxbrain', 'brain.pglite') });
   try {
     const state: Record<keyof typeof queries, Record<string, unknown>[]> = {} as never;
     for (const [key, sql] of Object.entries(queries)) state[key as keyof typeof queries] = await engine.executeRaw(sql);
@@ -45,7 +45,7 @@ async function databaseState(at: string) {
 }
 
 function protectedFiles(): string[] {
-  return ['.gbrain/config.json', '.gbrain/agent-install/receipt.json', 'memory/nested/note.md', 'memory/attachments/nested/bytes.bin']
+  return ['.tenxbrain/config.json', '.tenxbrain/agent-install/receipt.json', 'memory/nested/note.md', 'memory/attachments/nested/bytes.bin']
     .map(path => sha256(fs.readFileSync(join(root, path))));
 }
 
@@ -60,7 +60,7 @@ function collectChild(executable: string, args: string[], options: childProcess.
       if (settled) return;
       settled = true;
       clearTimeout(deadline); clearTimeout(cleanup);
-      if (watchdog) error = Object.assign(new Error('asynchronous completion deadline'), { code: 'GBRAIN_TEST_COMPLETION_TIMEOUT' });
+      if (watchdog) error = Object.assign(new Error('asynchronous completion deadline'), { code: 'TENX_TEST_COMPLETION_TIMEOUT' });
       if (error) {
         if (child?.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
         child?.stdin?.destroy(); child?.stdout?.destroy(); child?.stderr?.destroy();
@@ -74,7 +74,7 @@ function collectChild(executable: string, args: string[], options: childProcess.
       cleanup = setTimeout(() => finish(new Error('asynchronous termination not confirmed')), 1_000);
       child!.kill('SIGKILL');
     }, 15_000);
-    const inputFailure = () => finish(Object.assign(new Error('asynchronous input unavailable'), { code: 'GBRAIN_TEST_INPUT_FAILURE' }));
+    const inputFailure = () => finish(Object.assign(new Error('asynchronous input unavailable'), { code: 'TENX_TEST_INPUT_FAILURE' }));
     if (!child.stdin) { inputFailure(); return; }
     child.stdin.on('error', inputFailure);
     try { child.stdin.end(); }
@@ -91,7 +91,7 @@ async function expectPrivate(path: string, directory: boolean, protectedAcl = fa
   try {
     const result = JSON.parse(await collectChild(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
       ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
-        env: { ...process.env, GBRAIN_TEST_ACL_PATH: path }, encoding: 'utf8', timeout: 15_000, maxBuffer: 64 * 1024, windowsHide: true,
+        env: { ...process.env, TENX_TEST_ACL_PATH: path }, encoding: 'utf8', timeout: 15_000, maxBuffer: 64 * 1024, windowsHide: true,
       }));
     expect(typeof result.user === 'string' && /^S-\d+(?:-\d+)+$/.test(result.user)).toBe(true);
     expect(Array.isArray(result.rules)).toBe(true);
@@ -118,7 +118,7 @@ async function expectOriginal() {
 
 async function expectIncomplete(into: string) {
   expect(JSON.parse(fs.readFileSync(join(into, 'restore-receipt.json'), 'utf8'))).toMatchObject({ state: 'failed', original_preserved: true });
-  expect(fs.existsSync(join(into, 'bin', 'gbrain'))).toBe(false);
+  expect(fs.existsSync(join(into, 'bin', 'tenxbrain'))).toBe(false);
   const stages = fs.readdirSync(into).filter(name => name.startsWith('.restore-'));
   expect(stages).toHaveLength(1);
   await expectPrivate(into, true, true);
@@ -130,25 +130,25 @@ async function expectIncomplete(into: string) {
 function rawArchive(file: string, paths: string[]) {
   const manifest = Buffer.from(JSON.stringify({ format_version: 1, entries: paths.map(path => ({ path, size: 0, sha256: sha256('') })) }));
   const length = Buffer.alloc(4); length.writeUInt32BE(manifest.length);
-  fs.writeFileSync(file, Buffer.concat([Buffer.from('GBRAIN-BACKUP-1\n'), length, manifest]));
+  fs.writeFileSync(file, Buffer.concat([Buffer.from('TENX-BACKUP-1\n'), length, manifest]));
 }
 
 beforeAll(async () => {
-  temporary = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'gbrain-native-backup-')));
-  root = join(temporary, 'original'); archive = join(temporary, 'snapshot.gbrain-backup');
-  fs.mkdirSync(join(root, '.gbrain'), { recursive: true, mode: 0o700 });
+  temporary = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'tenxbrain-native-backup-')));
+  root = join(temporary, 'original'); archive = join(temporary, 'snapshot.tenxbrain-backup');
+  fs.mkdirSync(join(root, '.tenxbrain'), { recursive: true, mode: 0o700 });
   for (const path of ['memory/nested', 'memory/attachments/nested', 'instructions/nested']) fs.mkdirSync(join(root, path), { recursive: true });
-  const config = { engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite'), embedding_disabled: true,
+  const config = { engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite'), embedding_disabled: true,
     storage: { backend: 'local', localPath: join(root, 'memory', 'attachments', 'nested') },
     mcp: { skills_dir: join(root, 'instructions', 'nested') }, autopilot: { auto_drain: { enabled: true } } };
-  privateWrite(join(root, '.gbrain', 'config.json'), JSON.stringify(config));
+  privateWrite(join(root, '.tenxbrain', 'config.json'), JSON.stringify(config));
   const receipt: AgentInstallReceipt = {
     format_version: 1, installation_id: crypto.randomUUID(), root, harness: 'grok-bot', source_id: 'default',
     database_path: config.database_path, state: 'ready', initialized: true, adopted: false,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(), managed_paths: ['memory', 'instructions'], owned_files: {},
     native: { skill_id: 'fixture-skill', routine_id: 'fixture-routine', verification: 'unverified' }, search_mode_confirmation_required: true,
   };
-  privateWrite(join(root, '.gbrain', 'agent-install', 'receipt.json'), JSON.stringify(receipt));
+  privateWrite(join(root, '.tenxbrain', 'agent-install', 'receipt.json'), JSON.stringify(receipt));
   fs.writeFileSync(join(root, 'memory', 'nested', 'note.md'), `# Fixture\nRemembered text includes ${root}; it must not change.\n`);
   fs.writeFileSync(join(root, 'memory', 'attachments', 'nested', 'bytes.bin'), attachment);
   fs.writeFileSync(join(root, 'instructions', 'nested', 'skill.md'), '# Inactive fixture skill\n');
@@ -157,7 +157,7 @@ beforeAll(async () => {
   try {
     await engine.initSchema();
     await engine.transaction(tx => withCoordinatedWrite(tx, ['default', 'nested', 'external'], async () => {
-      await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
       await tx.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [join(root, 'memory')]);
       await tx.executeRaw("INSERT INTO sources (id,name,local_path) VALUES ('nested','Nested fixture',$1),('external','External fixture',$2)", [join(root, 'memory', 'nested'), join(temporary, 'external')]);
       const origins = [join(root, 'memory', 'nested', 'note.md'), 'relative.md', join(temporary, 'outside', 'legacy.md'), 'Z:\\legacy-fixture\\note.md'];
@@ -202,7 +202,7 @@ async function powershellReady(): Promise<number> {
   return Math.round(performance.now() - started);
 }
 
-test.skipIf(process.platform !== 'win32' || process.env.GBRAIN_TEST_BACKUP_CONSOLE_PROBE !== '1')('private ACL setup compares hidden and visible PowerShell windows', async () => {
+test.skipIf(process.platform !== 'win32' || process.env.TENX_TEST_BACKUP_CONSOLE_PROBE !== '1')('private ACL setup compares hidden and visible PowerShell windows', async () => {
   const readyMs = await powershellReady();
   const observations = [];
   for (const mode of ['hidden', 'visible', 'visible', 'hidden'] as const) {
@@ -220,8 +220,8 @@ test.skipIf(process.platform !== 'win32' || process.env.GBRAIN_TEST_BACKUP_CONSO
     const inspect = spyOn(childProcess, 'execFile').mockImplementation(new Proxy(execute, {
       apply(target, thisArg, args) {
         const options = args[2] as childProcess.ExecFileOptionsWithStringEncoding;
-        const protection = options?.env?.GBRAIN_BACKUP_PRIVATE_PATH === path;
-        const inspection = options?.env?.GBRAIN_TEST_ACL_PATH === path;
+        const protection = options?.env?.TENX_BACKUP_PRIVATE_PATH === path;
+        const inspection = options?.env?.TENX_TEST_ACL_PATH === path;
         if (!protection && !inspection) return Reflect.apply(target, thisArg, args);
         if (protection) {
           launches++;
@@ -277,7 +277,7 @@ test.skipIf(process.platform !== 'win32' || process.env.GBRAIN_TEST_BACKUP_CONSO
   }
 }, 120_000);
 
-for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform !== 'win32' || process.env.GBRAIN_TEST_BACKUP_DOTNET_PROBE !== '1')(`private ${kind} ACL setup compares cmdlet and direct dotnet calls`, async () => {
+for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform !== 'win32' || process.env.TENX_TEST_BACKUP_DOTNET_PROBE !== '1')(`private ${kind} ACL setup compares cmdlet and direct dotnet calls`, async () => {
   const legacyProgram = fs.readFileSync(join(import.meta.dir, 'fixtures/windows-backup-cmdlet-protect.ps1'), 'utf8').replace(/\r\n/g, '\n');
   const inspectProgram = fs.readFileSync(join(import.meta.dir, 'fixtures/windows-backup-dotnet-inspect.ps1'), 'utf8');
   const observations = [];
@@ -300,8 +300,8 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
     const inspect = spyOn(childProcess, 'execFile').mockImplementation(new Proxy(execute, {
       apply(target, thisArg, args) {
         const options = args[2] as childProcess.ExecFileOptionsWithStringEncoding;
-        const protection = options?.env?.GBRAIN_BACKUP_PRIVATE_PATH === path;
-        const inspection = options?.env?.GBRAIN_TEST_ACL_PATH === path;
+        const protection = options?.env?.TENX_BACKUP_PRIVATE_PATH === path;
+        const inspection = options?.env?.TENX_TEST_ACL_PATH === path;
         if (!protection && !inspection) return Reflect.apply(target, thisArg, args);
         const command = args[1] as string[];
         if (protection) {
@@ -345,7 +345,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
           if (!protectionOptions) throw new Error('Missing original launch options');
           const actual = JSON.parse(await collectChild(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
             ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(inspectProgram, 'utf16le').toString('base64')],
-            { ...protectionOptions, env: { ...process.env, GBRAIN_TEST_ACL_PATH: path } }));
+            { ...protectionOptions, env: { ...process.env, TENX_TEST_ACL_PATH: path } }));
           privateAcl = typeof actual.user === 'string' && /^S-\d+(?:-\d+)+$/.test(actual.user)
             && actual.owner === actual.user && actual.protected === true && Array.isArray(actual.rules)
             && JSON.stringify(actual.rules.map((rule: { sid: string }) => rule.sid).sort()) === JSON.stringify([...new Set([actual.user, 'S-1-5-18'])].sort())
@@ -400,8 +400,8 @@ test.skipIf(process.platform !== 'win32')('private ACL setup isolates built-in W
     const inspect = spyOn(childProcess, 'execFile').mockImplementation(new Proxy(execute, {
       apply(target, thisArg, args) {
         const options = args[2] as childProcess.ExecFileOptionsWithStringEncoding;
-        const protection = options?.env?.GBRAIN_BACKUP_PRIVATE_PATH === path;
-        const inspection = options?.env?.GBRAIN_TEST_ACL_PATH === path;
+        const protection = options?.env?.TENX_BACKUP_PRIVATE_PATH === path;
+        const inspection = options?.env?.TENX_TEST_ACL_PATH === path;
         if (!protection && !inspection) return Reflect.apply(target, thisArg, args);
         if (protection) {
           launches++;
@@ -472,7 +472,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
   const capture = spyOn(childProcess, 'execFile').mockImplementation(new Proxy(captureExecute, {
     apply(target, thisArg, args) {
       const child = Reflect.apply(target, thisArg, args);
-      if (args[2]?.env?.GBRAIN_BACKUP_PRIVATE_PATH === capturePath) {
+      if (args[2]?.env?.TENX_BACKUP_PRIVATE_PATH === capturePath) {
         expect(launch).toBeUndefined();
         launch = { executable: args[0], args: [...args[1]], options: { ...args[2] }, child };
       }
@@ -502,7 +502,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
     const inspect = spyOn(childProcess, 'execFile').mockImplementation(new Proxy(execute, {
       apply(target, thisArg, args) {
         const options = args[2] as childProcess.ExecFileOptionsWithStringEncoding | undefined;
-        if (options?.env?.GBRAIN_BACKUP_PRIVATE_PATH !== path) return Reflect.apply(target, thisArg, args);
+        if (options?.env?.TENX_BACKUP_PRIVATE_PATH !== path) return Reflect.apply(target, thisArg, args);
         launches++;
         bounded = options.timeout === 15_000 && options.maxBuffer === 64 * 1024 && options.shell === undefined;
         const callback = args[3];
@@ -519,7 +519,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
       if (mode === 'baseline') {
         launches++;
         protectedPath = execFileSync(captured.executable, captured.args, { ...captured.options,
-          env: { ...captured.options.env, GBRAIN_BACKUP_PRIVATE_PATH: path }, input: undefined, stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...captured.options.env, TENX_BACKUP_PRIVATE_PATH: path }, input: undefined, stdio: ['ignore', 'pipe', 'pipe'],
         }) === 'private';
       } else {
         await privacy.protectNewBackupPath(path, kind);
@@ -566,7 +566,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
   const capture = spyOn(childProcess, 'execFile').mockImplementation(new Proxy(captureExecute, {
     apply(target, thisArg, args) {
       const options = args[2] as childProcess.ExecFileOptionsWithStringEncoding;
-      if (options.env?.GBRAIN_BACKUP_PRIVATE_PATH !== capturePath) return Reflect.apply(target, thisArg, args);
+      if (options.env?.TENX_BACKUP_PRIVATE_PATH !== capturePath) return Reflect.apply(target, thisArg, args);
       capturedCalls++;
       launch = { executable: args[0], args: [...args[1]], options: { ...options } };
       const callback = args[3];
@@ -596,7 +596,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
   const classify = (error: unknown) => {
     const code = (error as NodeJS.ErrnoException).code;
     return code === 'ETIMEDOUT' ? 'ETIMEDOUT' : code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' ? 'MAXBUFFER'
-      : code === 'GBRAIN_TEST_COMPLETION_TIMEOUT' ? 'WATCHDOG' : code === 'GBRAIN_TEST_INPUT_FAILURE' ? 'INPUT' : 'other';
+      : code === 'TENX_TEST_COMPLETION_TIMEOUT' ? 'WATCHDOG' : code === 'TENX_TEST_INPUT_FAILURE' ? 'INPUT' : 'other';
   };
   const collect = (args: string[], env: NodeJS.ProcessEnv) => collectChild(captured.executable, args, { ...captured.options, env });
   const observations = [];
@@ -605,7 +605,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
     if (kind === 'directory') fs.mkdirSync(path);
     else fs.writeFileSync(path, '');
     const before = fs.lstatSync(path, { bigint: true });
-    const env = { ...captured.options.env, GBRAIN_BACKUP_PRIVATE_PATH: path };
+    const env = { ...captured.options.env, TENX_BACKUP_PRIVATE_PATH: path };
     let completed = false;
     let nativeError: string | null = null;
     let killed = false;
@@ -631,7 +631,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
     const script = fs.readFileSync(join(import.meta.dir, 'fixtures/windows-backup-dotnet-inspect.ps1'), 'utf8');
     try {
       const actual = JSON.parse(await collect(['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
-        { ...captured.options.env, GBRAIN_TEST_ACL_PATH: observation.path }));
+        { ...captured.options.env, TENX_TEST_ACL_PATH: observation.path }));
       observation.privateAcl = typeof actual.user === 'string' && /^S-\d+(?:-\d+)+$/.test(actual.user)
         && actual.owner === actual.user && actual.protected === true && Array.isArray(actual.rules)
         && JSON.stringify(actual.rules.map((rule: { sid: string }) => rule.sid).sort()) === JSON.stringify([...new Set([actual.user, 'S-1-5-18'])].sort())
@@ -645,7 +645,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
   else fs.writeFileSync(stagedPath, '');
   const stagedBefore = fs.lstatSync(stagedPath, { bigint: true });
   fs.writeFileSync(tracePath, '', { flag: 'wx', mode: 0o600 });
-  const trace = (stage: string) => `[IO.File]::AppendAllText($env:GBRAIN_TEST_ACL_STAGE, '${stage}' + [Environment]::NewLine)`;
+  const trace = (stage: string) => `[IO.File]::AppendAllText($env:TENX_TEST_ACL_STAGE, '${stage}' + [Environment]::NewLine)`;
   const checkpoints = [
     ["$ErrorActionPreference = 'Stop'", 'entry'],
     ['$user = [System.Security.Principal.WindowsIdentity]::GetCurrent().User', 'identity'],
@@ -668,7 +668,7 @@ for (const kind of ['directory', 'file'] as const) test.skipIf(process.platform 
   try {
     stagedCompleted = execute(captured.executable, [...captured.args.slice(0, -1), Buffer.from(stagedProgram, 'utf16le').toString('base64')],
       { ...captured.options, input: Buffer.alloc(0), stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...captured.options.env, GBRAIN_BACKUP_PRIVATE_PATH: stagedPath, GBRAIN_TEST_ACL_STAGE: tracePath } }) === 'private';
+        env: { ...captured.options.env, TENX_BACKUP_PRIVATE_PATH: stagedPath, TENX_TEST_ACL_STAGE: tracePath } }) === 'private';
   } catch (error) { stagedError = classify(error); }
   const stagedElapsedMs = Math.round(performance.now() - stagedStarted);
   const stagedAfter = fs.lstatSync(stagedPath, { bigint: true });
@@ -782,13 +782,13 @@ test('native create, verify, absent-root restore and fresh-process reopen preser
   const into = join(temporary, 'restored'); expect(fs.existsSync(into)).toBe(false);
   const result = await restorePgliteBackup({ archive, into });
   await expectPrivate(into, true, true);
-  await expectPrivate(join(into, '.gbrain', 'brain.pglite', 'PG_VERSION'), false);
+  await expectPrivate(join(into, '.tenxbrain', 'brain.pglite', 'PG_VERSION'), false);
   expect(result.quarantined_jobs).toBe(1);
   expect(result.reconnect_required.some(line => line.includes('2 legacy absolute page origins were preserved unchanged'))).toBe(true);
   const program = `import {PGLiteEngine} from ${JSON.stringify(pathToFileURL(resolve(import.meta.dir, '../src/core/pglite-engine.ts')).href)};
-const engine = new PGLiteEngine(); await engine.connectForRestore({engine:'pglite',database_path:${JSON.stringify(join(into, '.gbrain', 'brain.pglite'))}});
+const engine = new PGLiteEngine(); await engine.connectForRestore({engine:'pglite',database_path:${JSON.stringify(join(into, '.tenxbrain', 'brain.pglite'))}});
 try { const state = {}; for (const [key, sql] of Object.entries(${JSON.stringify(queries)})) state[key] = await engine.executeRaw(sql); console.log(JSON.stringify(state)); } finally { await engine.disconnect(); }`;
-  const child = Bun.spawn([process.execPath, '--no-env-file', '--eval', program], { cwd: temporary, env: { ...process.env, GBRAIN_HOME: into }, stdout: 'pipe', stderr: 'pipe' });
+  const child = Bun.spawn([process.execPath, '--no-env-file', '--eval', program], { cwd: temporary, env: { ...process.env, TENX_HOME: into }, stdout: 'pipe', stderr: 'pipe' });
   const timer = setTimeout(() => child.kill(), 45_000);
   let reopened: typeof original;
   try {
@@ -807,17 +807,17 @@ try { const state = {}; for (const [key, sql] of Object.entries(${JSON.stringify
   expect(reopened.jobs[0]).toMatchObject({ status: 'cancelled', lock_token: null, lock_until: null, data: { __restore_previous_status: 'waiting' } });
   expect(reopened.jobs[1]).toEqual(original.jobs[1]);
   expect(reopened.settings).toEqual([{ key: 'connectors.chatgpt.auto_sync', value: 'false' }, { key: 'mcp.skills_dir', value: join(into, 'instructions', 'nested') }, { key: 'sync.repo_path', value: join(into, 'memory', 'nested') }]);
-  const config = JSON.parse(fs.readFileSync(join(into, '.gbrain', 'config.json'), 'utf8'));
+  const config = JSON.parse(fs.readFileSync(join(into, '.tenxbrain', 'config.json'), 'utf8'));
   expect(config.storage.localPath).toBe(join(into, 'memory', 'attachments', 'nested'));
   expect(config.mcp.skills_dir).toBe(join(into, 'instructions', 'nested'));
   expect(config.autopilot.auto_drain.enabled).toBe(false);
   expect(fs.readFileSync(join(config.storage.localPath, 'bytes.bin'))).toEqual(attachment);
   await expectPrivate(join(config.storage.localPath, 'bytes.bin'), false);
   expect(fs.readFileSync(join(into, 'memory', 'nested', 'note.md'))).toEqual(fs.readFileSync(join(root, 'memory', 'nested', 'note.md')));
-  for (const directory of emptyDirectories) expect(fs.readdirSync(join(into, '.gbrain', 'brain.pglite', directory))).toEqual([]);
+  for (const directory of emptyDirectories) expect(fs.readdirSync(join(into, '.tenxbrain', 'brain.pglite', directory))).toEqual([]);
   expect(readInstallReceipt(into)).toMatchObject({ state: 'installing', native: { verification: 'unverified' } });
-  expect(fs.existsSync(join(into, '.gbrain', 'autopilot-paused'))).toBe(true);
-  expect(fs.existsSync(join(into, 'bin', 'gbrain'))).toBe(false);
+  expect(fs.existsSync(join(into, '.tenxbrain', 'autopilot-paused'))).toBe(true);
+  expect(fs.existsSync(join(into, 'bin', 'tenxbrain'))).toBe(false);
   expect(JSON.parse(fs.readFileSync(join(into, 'restore-receipt.json'), 'utf8'))).toMatchObject({ state: 'ready', launcher_ready: false, setup_required: true, native_automation_started: false });
   await expectOriginal();
 }, 120_000);
@@ -847,7 +847,7 @@ test('portable manifests reject traversal, absolute names and Windows aliases be
     expect(fs.existsSync(join(temporary, 'bad-output'))).toBe(false);
   }
   expect(() => checkedManagedPaths(null, ['Memory', 'memory/nested'])).toThrow();
-  expect(() => checkedManagedPaths(null, ['.GBRAIN/private'])).toThrow();
+  expect(() => checkedManagedPaths(null, ['.TENX/private'])).toThrow();
 });
 
 test('duplicate, case, normalization and file-directory collisions fail before extraction', () => {
@@ -860,26 +860,26 @@ test('duplicate, case, normalization and file-directory collisions fail before e
 });
 
 test('a colliding restore inventory preserves its archive and never publishes ready', async () => {
-  const bad = join(temporary, 'duplicate.gbrain-backup'); rawArchive(bad, ['memory/a', 'Memory/b']);
+  const bad = join(temporary, 'duplicate.tenxbrain-backup'); rawArchive(bad, ['memory/a', 'Memory/b']);
   const hash = sha256(fs.readFileSync(bad));
   const into = join(temporary, 'duplicate-restore');
   await expect(restorePgliteBackup({ archive: bad, into })).rejects.toThrow('conflicting');
   await expectIncomplete(into);
   expect(sha256(fs.readFileSync(bad))).toBe(hash);
-  expect(fs.existsSync(join(into, '.gbrain'))).toBe(false);
+  expect(fs.existsSync(join(into, '.tenxbrain'))).toBe(false);
   await expectOriginal();
 });
 
 for (const kind of ['corrupt', 'truncated'] as const) test(`${kind} archive preserves originals and never publishes ready`, async () => {
   const bytes = fs.readFileSync(archive);
-  const bad = join(temporary, kind + '.gbrain-backup');
+  const bad = join(temporary, kind + '.tenxbrain-backup');
   if (kind === 'corrupt') bytes[bytes.length - 1] ^= 1;
   fs.writeFileSync(bad, kind === 'corrupt' ? bytes : bytes.subarray(0, bytes.length - 1));
   const hash = sha256(fs.readFileSync(bad));
   const into = join(temporary, kind + '-restore');
   await expect(restorePgliteBackup({ archive: bad, into })).rejects.toThrow(kind === 'corrupt' ? 'checksum' : 'length');
   await expectIncomplete(into);
-  expect(fs.existsSync(join(into, '.gbrain'))).toBe(false);
+  expect(fs.existsSync(join(into, '.tenxbrain'))).toBe(false);
   expect(sha256(fs.readFileSync(bad))).toBe(hash);
   await expectOriginal();
 });
@@ -890,7 +890,7 @@ test('an existing restore destination is never overwritten', async () => {
 });
 
 test('a live locked store refuses backup without removing its lease', async () => {
-  const lock = await acquireLock(join(root, '.gbrain', 'brain.pglite'));
+  const lock = await acquireLock(join(root, '.tenxbrain', 'brain.pglite'));
   const lockPath = join(lock.lockDir!, 'lock');
   const lease = { ...JSON.parse(fs.readFileSync(lockPath, 'utf8')), subcommand: 'serve' };
   fs.writeFileSync(lockPath, JSON.stringify(lease));
@@ -969,7 +969,7 @@ for (const boundary of ['backup-directory', 'restore-root', 'archive-file'] as c
   } finally { fault.mockRestore(); }
   expect(refused).toBe(true);
   expect(fs.existsSync(output)).toBe(false);
-  expect(fs.readdirSync(temporary).some(name => name.includes('.partial-') || name.startsWith('.gbrain-backup-'))).toBe(false);
+  expect(fs.readdirSync(temporary).some(name => name.includes('.partial-') || name.startsWith('.tenxbrain-backup-'))).toBe(false);
   if (boundary === 'restore-root') expect(fs.readdirSync(into)).toEqual([]);
   await expectOriginal();
 });
@@ -1013,7 +1013,7 @@ for (const boundary of ['backup-directory', 'restore-root'] as const) for (const
     expect(fs.readdirSync(privatePath)).toEqual([]);
     expect(fs.existsSync(output)).toBe(false);
     expect(fs.existsSync(join(into, 'restore-receipt.json'))).toBe(false);
-    expect(fs.existsSync(join(into, '.gbrain'))).toBe(false);
+    expect(fs.existsSync(join(into, '.tenxbrain'))).toBe(false);
     expect(protectedFiles()).toEqual(originalFiles);
     expect(sha256(fs.readFileSync(archive))).toBe(archiveHash);
     release(permitted);
@@ -1050,19 +1050,19 @@ test('backup paths exclude inherited public access without changing the existing
   const parent = join(temporary, 'public-parent'); fs.mkdirSync(parent);
   const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const inspectParent = async () => process.platform === 'win32'
-    ? (await collectChild(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '[IO.Directory]::GetAccessControl($env:GBRAIN_TEST_ACL_PATH).GetSecurityDescriptorSddlForm([Security.AccessControl.AccessControlSections]::All)'], {
-      env: { ...process.env, GBRAIN_TEST_ACL_PATH: parent }, encoding: 'utf8', timeout: 15_000, maxBuffer: 64 * 1024, windowsHide: true,
+    ? (await collectChild(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '[IO.Directory]::GetAccessControl($env:TENX_TEST_ACL_PATH).GetSecurityDescriptorSddlForm([Security.AccessControl.AccessControlSections]::All)'], {
+      env: { ...process.env, TENX_TEST_ACL_PATH: parent }, encoding: 'utf8', timeout: 15_000, maxBuffer: 64 * 1024, windowsHide: true,
     })).trim() : fs.statSync(parent).mode;
   if (process.platform === 'win32') {
-    const script = `$ErrorActionPreference='Stop'; $a=[IO.Directory]::GetAccessControl($env:GBRAIN_TEST_ACL_PATH);
+    const script = `$ErrorActionPreference='Stop'; $a=[IO.Directory]::GetAccessControl($env:TENX_TEST_ACL_PATH);
 $r=[Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]::new('S-1-1-0'),[Security.AccessControl.FileSystemRights]::FullControl,[Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit',[Security.AccessControl.PropagationFlags]::None,[Security.AccessControl.AccessControlType]::Allow);
-$a.AddAccessRule($r); [IO.Directory]::SetAccessControl($env:GBRAIN_TEST_ACL_PATH, $a)`;
+$a.AddAccessRule($r); [IO.Directory]::SetAccessControl($env:TENX_TEST_ACL_PATH, $a)`;
     await collectChild(powershell, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], {
-      env: { ...process.env, GBRAIN_TEST_ACL_PATH: parent }, encoding: 'utf8', timeout: 15_000, maxBuffer: 64 * 1024, windowsHide: true,
+      env: { ...process.env, TENX_TEST_ACL_PATH: parent }, encoding: 'utf8', timeout: 15_000, maxBuffer: 64 * 1024, windowsHide: true,
     });
   } else fs.chmodSync(parent, 0o777);
   const before = await inspectParent();
-  const output = join(parent, 'snapshot.gbrain-backup');
+  const output = join(parent, 'snapshot.tenxbrain-backup');
   const protect = privacy.protectNewBackupPath;
   const inspected = spyOn(privacy, 'protectNewBackupPath').mockImplementation(async (path, kind) => {
     await protect(path, kind); await expectPrivate(path, kind === 'directory', true);
@@ -1075,7 +1075,7 @@ $a.AddAccessRule($r); [IO.Directory]::SetAccessControl($env:GBRAIN_TEST_ACL_PATH
   let interrupted = false;
   const fault = spyOn(fs, 'renameSync').mockImplementation((from, to) => {
     rename(from, to);
-    if (String(to) === join(into, '.gbrain')) {
+    if (String(to) === join(into, '.tenxbrain')) {
       interrupted = true;
       throw new Error('injected public-parent restore interruption');
     }
@@ -1084,8 +1084,8 @@ $a.AddAccessRule($r); [IO.Directory]::SetAccessControl($env:GBRAIN_TEST_ACL_PATH
   finally { fault.mockRestore(); }
   expect(interrupted).toBe(true);
   await expectIncomplete(into);
-  await expectPrivate(join(into, '.gbrain', 'brain.pglite', 'PG_VERSION'), false);
-  expect(fs.readFileSync(join(into, '.gbrain', 'brain.pglite', 'PG_VERSION'), 'utf8').trim()).toBe('17');
+  await expectPrivate(join(into, '.tenxbrain', 'brain.pglite', 'PG_VERSION'), false);
+  expect(fs.readFileSync(join(into, '.tenxbrain', 'brain.pglite', 'PG_VERSION'), 'utf8').trim()).toBe('17');
   const [stage] = fs.readdirSync(into).filter(name => name.startsWith('.restore-'));
   await expectPrivate(join(into, stage, 'payload', 'database.tar'), false);
   expect(fs.statSync(join(into, stage, 'payload', 'database.tar')).size).toBeGreaterThan(0);
@@ -1106,7 +1106,7 @@ for (const failureCode of [null, 'EPERM', 'EIO'] as const) test(failureCode
   const flushError = failureCode ? Object.assign(new Error('injected restored writable-file flush failure'), { code: failureCode }) : null;
   const opened = spyOn(fs, 'openSync').mockImplementation((path, flags, mode) => {
     const fd = open(path, flags, mode);
-    if (String(path).startsWith(join(into, '.restore-')) && String(path).endsWith(join('restored', '.gbrain', 'brain.pglite', 'PG_VERSION')) && (flags === 'r' || flags === 'r+')) {
+    if (String(path).startsWith(join(into, '.restore-')) && String(path).endsWith(join('restored', '.tenxbrain', 'brain.pglite', 'PG_VERSION')) && (flags === 'r' || flags === 'r+')) {
       versionPath = String(path);
       handles.set(fd, flags);
       flagsSeen.push(flags);
@@ -1134,7 +1134,7 @@ for (const failureCode of [null, 'EPERM', 'EIO'] as const) test(failureCode
   expect(closes).toBe(1);
   if (flushError) {
     await expectIncomplete(into);
-    expect(fs.existsSync(join(into, '.gbrain'))).toBe(false);
+    expect(fs.existsSync(join(into, '.tenxbrain'))).toBe(false);
     await expectPrivate(versionPath, false);
     expect(fs.readFileSync(versionPath, 'utf8').trim()).toBe('17');
     const [stage] = fs.readdirSync(into).filter(name => name.startsWith('.restore-'));
@@ -1142,8 +1142,8 @@ for (const failureCode of [null, 'EPERM', 'EIO'] as const) test(failureCode
     expect(fs.statSync(join(into, stage, 'payload', 'database.tar')).size).toBeGreaterThan(0);
   } else {
     expect(JSON.parse(fs.readFileSync(join(into, 'restore-receipt.json'), 'utf8')).state).toBe('ready');
-    await expectPrivate(join(into, '.gbrain', 'brain.pglite', 'PG_VERSION'), false);
-    expect(fs.readFileSync(join(into, '.gbrain', 'brain.pglite', 'PG_VERSION'), 'utf8').trim()).toBe('17');
+    await expectPrivate(join(into, '.tenxbrain', 'brain.pglite', 'PG_VERSION'), false);
+    expect(fs.readFileSync(join(into, '.tenxbrain', 'brain.pglite', 'PG_VERSION'), 'utf8').trim()).toBe('17');
     expect(fs.readFileSync(join(into, 'memory', 'nested', 'note.md'))).toEqual(fs.readFileSync(join(root, 'memory', 'nested', 'note.md')));
     expect(fs.readFileSync(join(into, 'memory', 'attachments', 'nested', 'bytes.bin'))).toEqual(attachment);
     expect((await databaseState(into)).facts).toEqual(original.facts);
@@ -1159,7 +1159,7 @@ test('restore flushes every restored cluster file in the tree sync before the re
   const handles = new Map<number, { path: string; flags: string }>();
   const extracted: string[] = [];
   const treeSynced = new Set<string>();
-  const cluster = join('restored', '.gbrain', 'brain.pglite') + sep;
+  const cluster = join('restored', '.tenxbrain', 'brain.pglite') + sep;
   const opened = spyOn(fs, 'openSync').mockImplementation((path, flags, mode) => {
     const fd = open(path, flags, mode);
     const at = String(path).indexOf(cluster);
@@ -1178,7 +1178,7 @@ test('restore flushes every restored cluster file in the tree sync before the re
   const published = (function walk(dir: string, prefix: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory()
       ? walk(join(dir, entry.name), prefix + entry.name + sep) : [prefix + entry.name]);
-  })(join(into, '.gbrain', 'brain.pglite'), '');
+  })(join(into, '.tenxbrain', 'brain.pglite'), '');
   expect(published.length).toBeGreaterThan(100);
   expect(extracted).toEqual([]);
   expect(published.filter(path => !treeSynced.has(path))).toEqual([]);

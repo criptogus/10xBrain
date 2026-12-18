@@ -42,8 +42,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.setConfig('version', schemaVersion);
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-5145-brain-'));
-  corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-5145-corpus-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-5145-brain-'));
+  corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-5145-corpus-'));
   await engine.setConfig('dream.synthesize.enabled', 'true');
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
   await engine.setConfig('models.dream.triage', 'no-such-provider:judge');

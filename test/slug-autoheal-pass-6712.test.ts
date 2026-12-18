@@ -34,7 +34,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-slug-autoheal-pass-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-slug-autoheal-pass-'));
   root = join(home, 'content');
   await inHome(async () => {
     mkdirSync(root);
@@ -43,7 +43,7 @@ beforeAll(async () => {
     mkdirSync(join(root, 'investors'));
     writeFileSync(join(root, STRAY), STRAY_BYTES);
     git('add', STRAY); git('commit', '-qm', 'fixture');
-    writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+    writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
     chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
     await claimWorktree(engine, 'default', root);
     await activateSharedSkillPersistence(engine, { confirmQuiesced: true });
@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 function inHome<T>(run: () => Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, run);
+  return withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, run);
 }
 function git(...args: string[]): string {
   return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();

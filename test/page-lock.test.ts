@@ -57,7 +57,7 @@ describe('acquirePageLock', () => {
   });
 
   // #2840: PID liveness is namespace-local. A holder running in another
-  // container (shared GBRAIN_HOME volume, separate PID namespace) presents
+  // container (shared TENX_HOME volume, separate PID namespace) presents
   // exactly like this: a PID that resolves to ESRCH locally, but a FRESH
   // heartbeat (mtime). Staleness must key on heartbeat recency only —
   // kill(pid, 0) must never justify stealing a recently-refreshed lock.

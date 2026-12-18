@@ -1,5 +1,5 @@
 /**
- * #7243 (GBRA-133 PR 3a lane S): `gbrain sync status` told an agent less than the truth on a large managed source. Each
+ * #7243 (GBRA-133 PR 3a lane S): `tenxbrain sync status` told an agent less than the truth on a large managed source. Each
  * case is red on master, on PGLite and on Postgres (test/postgres-unit-arms.txt):
  * - plain --json printed every hold inline (thousands of rows); it now prints counts by code and state over every
  *   hold and the first PLAIN_STATUS_HOLDS rows, and --detail pages through the rest with a cursor;
@@ -31,10 +31,10 @@ import { PLAIN_STATUS_HOLDS, runSyncStatus } from '../src/commands/sync/operator
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-status-7243-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-status-7243-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 beforeAll(async () => {
@@ -94,7 +94,7 @@ test('plain status --json bounds the holds: counts over every hold plus the firs
     expect(plain.holds_summary!.by_code.counts).toEqual({ concurrent_write: 50, preparation_stalled: 50, managed_image_sync_unsupported: 50 });
     expect(Object.values(plain.holds_summary!.by_state.counts).reduce((a, b) => a + b, 0)).toBe(150);
     expect(plain.holds_page).toMatchObject({ returned: PLAIN_STATUS_HOLDS, complete: false, next_cursor: expect.any(String) });
-    expect(plain.holds_page!.next_command).toEqual(['gbrain', 'sync', 'status', '--source', big.id, '--json', '--cursor', plain.holds_page!.next_cursor!]);
+    expect(plain.holds_page!.next_command).toEqual(['tenxbrain', 'sync', 'status', '--source', big.id, '--json', '--cursor', plain.holds_page!.next_cursor!]);
     // Needs-human holds come first, so the bounded page never hides the ones a person must decide.
     if (plain.holds_summary!.by_state.counts.needs_human) expect(plain.holds[0]!.needs_human).toBe(true);
     // The rows come last, after the summary and the page fields.

@@ -15,7 +15,7 @@ import { ruleOwnerOnly } from '../rules/admission.ts';
 import { isRuleSlug } from '../rules/record.ts';
 import { existsSync } from 'node:fs';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PageSnapshot, PageWithdrawal } from '../page-state/types.ts';
 import { verbError } from '../ops/contract.ts';
 import { overlayCanonicalBodies } from '../page-state/snapshot.ts';
@@ -57,7 +57,7 @@ export async function refuseForgetReachingOtherCopies(tx: BrainEngine, sourceId:
     const linked = await tx.executeRaw<{ id: number; entity_slug: string }>(`SELECT l.id,l.entity_slug FROM facts u
       JOIN facts l ON l.source_id=u.source_id AND l.visibility=u.visibility AND l.entity_slug IS NOT NULL AND l.entity_slug IS DISTINCT FROM u.entity_slug AND l.id<>u.id
         AND l.expired_at IS NULL AND (l.valid_until IS NULL OR l.valid_until > now())
-        AND gbrain_fact_fingerprint(l.fact)=gbrain_fact_fingerprint(u.fact)
+        AND tenxbrain_fact_fingerprint(l.fact)=tenxbrain_fact_fingerprint(u.fact)
       WHERE u.id=$1 AND u.source_id=$2 AND ($3::boolean=false OR l.visibility='world')${excludePrivate ? ` AND ${remoteProvenanceFloorSql('l')}` : ''}
       ORDER BY l.id LIMIT 5`, [id, sourceId, remote]);
     if (linked.length) {
@@ -72,7 +72,7 @@ export async function refuseForgetReachingOtherCopies(tx: BrainEngine, sourceId:
     JOIN facts l ON l.source_id=u.source_id AND l.visibility=u.visibility AND l.id<>u.id
       AND (u.entity_slug IS NULL OR ${unbackedEntitySql('u')} OR l.entity_slug=u.entity_slug)
       AND l.expired_at IS NULL AND (l.valid_until IS NULL OR l.valid_until > now())
-      AND gbrain_fact_fingerprint(l.fact)=gbrain_fact_fingerprint(u.fact)
+      AND tenxbrain_fact_fingerprint(l.fact)=tenxbrain_fact_fingerprint(u.fact)
     WHERE u.id=$1 AND u.source_id=$2 AND NOT (${remoteProvenanceFloorSql('l')}) LIMIT 1`, [id, sourceId]);
   if (!hidden.length) return;
   throw verbError('invalid_params',
@@ -116,7 +116,7 @@ export async function readForgetTarget(engine: BrainEngine, id: number, sourceId
   return fact ?? null;
 }
 
-export async function prepareForgetMutation(engine: BrainEngine, row: WriteRequest, _config: GBrainConfig, signal?: AbortSignal): Promise<PreparedMutation> {
+export async function prepareForgetMutation(engine: BrainEngine, row: WriteRequest, _config: TenxBrainConfig, signal?: AbortSignal): Promise<PreparedMutation> {
   signal?.throwIfAborted();
   const p = row.intent ?? {};
   const id = Number(p.id);

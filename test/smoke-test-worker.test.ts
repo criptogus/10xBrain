@@ -9,7 +9,7 @@ const SCRIPT = join(REPO, 'scripts', 'smoke-test.sh');
 const tempDirs: string[] = [];
 
 function runSmoke(opts: { supervisorRunning: boolean; legacyPid?: number; configUrlOnly?: boolean; embeddingStatus?: string; path?: string }) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-smoke-worker-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-smoke-worker-'));
   tempDirs.push(dir);
   const fakeBun = join(dir, 'bun');
   const calls = join(dir, 'bun-calls.log');
@@ -26,7 +26,7 @@ case " $* " in
   *" doctor --json "*)
     printf '%s\\n' "{\\"checks\\":[{\\"name\\":\\"connection\\",\\"status\\":\\"ok\\"}$SMOKE_EMBEDDING_CHECK],\\"health_score\\":97}"
     exit 0 ;;
-  *" doctor "*) printf '%s\\n' 'GBrain Health Check' 'Health score: 97'; exit 0 ;;
+  *" doctor "*) printf '%s\\n' 'TenxBrain Health Check' 'Health score: 97'; exit 0 ;;
   *" jobs supervisor status --json "*)
     if [ "$SMOKE_SUPERVISOR_RUNNING" = 1 ]; then
       printf '%s\\n' '{"running":true,"detected_via":"pidfile"}'
@@ -47,15 +47,15 @@ exit 0
     env: {
       ...process.env,
       HOME: dir,
-      GBRAIN_BUN_PATH: fakeBun,
-      GBRAIN_DIR_OVERRIDE: REPO,
-      GBRAIN_DATABASE_URL: opts.configUrlOnly ? '' : 'postgres://smoke.invalid/brain',
+      TENX_BUN_PATH: fakeBun,
+      TENX_DIR_OVERRIDE: REPO,
+      TENX_DATABASE_URL: opts.configUrlOnly ? '' : 'postgres://smoke.invalid/brain',
       DATABASE_URL: '',
-      SMOKE_DB_URL_SOURCE: opts.configUrlOnly ? 'config-file' : 'env:GBRAIN_DATABASE_URL',
+      SMOKE_DB_URL_SOURCE: opts.configUrlOnly ? 'config-file' : 'env:TENX_DATABASE_URL',
       SMOKE_EMBEDDING_CHECK: opts.embeddingStatus ? `,{"name":"embedding_provider","status":"${opts.embeddingStatus}"}` : '',
-      GBRAIN_SMOKE_LOG: join(dir, 'smoke.log'),
-      GBRAIN_SMOKE_WORKER_PID_FILE: workerPid,
-      GBRAIN_BRAIN_PATH: dir,
+      TENX_SMOKE_LOG: join(dir, 'smoke.log'),
+      TENX_SMOKE_WORKER_PID_FILE: workerPid,
+      TENX_BRAIN_PATH: dir,
       OPENAI_API_KEY: opts.embeddingStatus ? '' : 'test-only-placeholder',
       VOYAGE_API_KEY: '',
       SMOKE_BUN_CALLS: calls,
@@ -78,7 +78,7 @@ describe('smoke-test worker health (#4175)', () => {
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
     expect(result.stdout).toContain('health score: 97/100');
     expect(result.stderr).not.toContain('invalid option');
-    expect(result.stdout).toContain('GBrain worker (supervisor-managed)');
+    expect(result.stdout).toContain('TenxBrain worker (supervisor-managed)');
     expect(readFileSync(result.calls, 'utf8')).toContain('jobs supervisor status --json');
     expect(existsSync(result.workerStarted)).toBe(false);
     expect(existsSync(result.workerPid)).toBe(false);
@@ -87,7 +87,7 @@ describe('smoke-test worker health (#4175)', () => {
   test('a missing worker fails with an explicit native repair and never starts one', () => {
     const result = runSmoke({ supervisorRunning: false });
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain('gbrain jobs supervisor start --detach');
+    expect(result.stdout).toContain('tenxbrain jobs supervisor start --detach');
     expect(existsSync(result.workerStarted)).toBe(false);
     expect(existsSync(result.workerPid)).toBe(false);
   }, 30_000);
@@ -123,7 +123,7 @@ const NO_TIMEOUT_TOOLS = ['timeout', 'gtimeout'];
  * is swapped for a mirror of symlinks to everything else in it.
  */
 function pathHiding(hidden: string[], extraFront: string[] = []): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-smoke-path-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-smoke-path-'));
   tempDirs.push(root);
   const dirs = (process.env.PATH ?? '').split(':').filter(Boolean).map((dir, index) => {
     if (!existsSync(dir)) return dir;
@@ -141,7 +141,7 @@ function pathHiding(hidden: string[], extraFront: string[] = []): string {
 function withDeadlineShell(snippet: string, path: string) {
   const fn = readFileSync(SCRIPT, 'utf8').match(/^with_deadline\(\) \{\n[\s\S]*?\n\}\n/m);
   expect(fn, 'scripts/smoke-test.sh defines with_deadline').not.toBeNull();
-  const cwd = mkdtempSync(join(tmpdir(), 'gbrain-smoke-deadline-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'tenxbrain-smoke-deadline-'));
   tempDirs.push(cwd);
   const begin = performance.now();
   const out = spawnSync('bash', ['-c', `${fn![0]}\n${snippet}`], { cwd, encoding: 'utf8', timeout: 25_000, env: { ...process.env, PATH: path } });
@@ -160,7 +160,7 @@ describe('smoke-test checks stay bounded without a timeout binary (#5248)', () =
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
     expect(`${result.stdout}${result.stderr}`).not.toContain('not found');
     expect(result.stdout).toContain('health score: 97/100');
-    expect(result.stdout).toContain('GBrain worker (supervisor-managed)');
+    expect(result.stdout).toContain('TenxBrain worker (supervisor-managed)');
     const calls = readFileSync(result.calls, 'utf8');
     for (const bounded of ['--help', 'engine status --json', 'doctor --json', 'jobs supervisor status --json']) {
       expect(calls).toContain(bounded);
@@ -198,7 +198,7 @@ describe('smoke-test checks stay bounded without a timeout binary (#5248)', () =
   }, 30_000);
 
   test('an installed timeout or gtimeout does the bounding instead of the fallback', () => {
-    const fakes = mkdtempSync(join(tmpdir(), 'gbrain-smoke-fake-timeout-'));
+    const fakes = mkdtempSync(join(tmpdir(), 'tenxbrain-smoke-fake-timeout-'));
     tempDirs.push(fakes);
     for (const tool of NO_TIMEOUT_TOOLS) {
       mkdirSync(join(fakes, tool));

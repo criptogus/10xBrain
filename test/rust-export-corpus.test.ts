@@ -31,7 +31,7 @@ import { join } from 'node:path';
 import { createEngine } from '../src/core/engine-factory.ts';
 import { flipInput, manifestRow, pageMeta, segmentText, stagingInput } from './helpers/page-body-fixtures.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-export-corpus-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-export-corpus-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const script = join(import.meta.dir, '..', 'rust', 'scripts', 'export-corpus.ts');
 

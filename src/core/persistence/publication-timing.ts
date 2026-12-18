@@ -2,7 +2,7 @@
  * #6712 L6: how long a publication transaction spends in each member's
  * `apply` (the page and its projections) and in queueing its effects, the two
  * steps a large page's publish time goes to. Totals are process-local and cost
- * no statement; with `GBRAIN_SYNC_TRACE` set (the sync's opt-in hang-triage
+ * no statement; with `TENX_SYNC_TRACE` set (the sync's opt-in hang-triage
  * trace) each step also prints one stderr line naming the page, so nothing is
  * logged by default.
  */
@@ -16,7 +16,7 @@ export async function timePublicationStep<T>(step: PublicationStep, slug: string
     const ms = performance.now() - started;
     totals[step].ms += ms;
     totals[step].count++;
-    if (process.env.GBRAIN_SYNC_TRACE) process.stderr.write(`[sync] publish ${step} ${slug}: ${Math.round(ms)}ms\n`);
+    if (process.env.TENX_SYNC_TRACE) process.stderr.write(`[sync] publish ${step} ${slug}: ${Math.round(ms)}ms\n`);
   }
 }
 

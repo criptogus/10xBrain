@@ -47,7 +47,7 @@ describe('harness-check workflow public base-image cache safety invariants', () 
   test('public base-image cache uses an exact content-hash key with zero restore-keys, runs before image build, and never caches private files or PGLite brains', () => {
     const restoreIdx = steps.findIndex(s => s.uses?.startsWith('actions/cache/restore@'));
     const saveIdx = steps.findIndex(s => s.uses?.startsWith('actions/cache/save@'));
-    const buildIdx = steps.findIndex(s => /build-gbrain-image\.sh/.test(s.run ?? ''));
+    const buildIdx = steps.findIndex(s => /build-tenxbrain-image\.sh/.test(s.run ?? ''));
     expect(restoreIdx).toBeGreaterThan(0);
     expect(saveIdx).toBeGreaterThan(restoreIdx);
     expect(buildIdx).toBeGreaterThan(saveIdx);
@@ -59,7 +59,7 @@ describe('harness-check workflow public base-image cache safety invariants', () 
     expect(String(restore.with?.key)).toContain('harness-check-public-base-images-v1-');
     expect(String(save.with?.key)).toBe(String(restore.with?.key));
     expect(String(restore.with?.path)).toBe(String(save.with?.path));
-    expect(String(restore.with?.path)).not.toMatch(/harness-evals|brain|gbrain-build|install/i);
+    expect(String(restore.with?.path)).not.toMatch(/harness-evals|brain|tenxbrain-build|install/i);
 
     const prepStep = steps.find(s => /docker save/.test(s.run ?? ''));
     expect(prepStep).toBeDefined();
@@ -67,7 +67,7 @@ describe('harness-check workflow public base-image cache safety invariants', () 
     const resolveStep = steps.find(s => s.id === 'base-images');
     expect(resolveStep).toBeDefined();
     expect(resolveStep!.run).toContain('^(oven/bun|debian):');
-    expect(prepStep!.run).not.toContain('harness-eval/gbrain');
+    expect(prepStep!.run).not.toContain('harness-eval/tenxbrain');
     expect(prepStep!.run).not.toContain('harness-eval/fake');
     expect(prepStep!.run).not.toContain('/brains');
   });
@@ -77,22 +77,22 @@ describe('harness-check workflow public base-image cache safety invariants', () 
     expect(pin).toMatch(/^[0-9a-f]{40}$/);
     expect(pin).not.toBe('7e8d872edb6d121cc7376b1ce415bd04ad1f3bfe');
 
-    const buildIdx = steps.findIndex(s => /build-gbrain-image\.sh/.test(s.run ?? ''));
-    const checkIdx = steps.findIndex(s => /scripts\/gbrain-check\.ts/.test(s.run ?? ''));
+    const buildIdx = steps.findIndex(s => /build-tenxbrain-image\.sh/.test(s.run ?? ''));
+    const checkIdx = steps.findIndex(s => /scripts\/tenxbrain-check\.ts/.test(s.run ?? ''));
     expect(buildIdx).toBeGreaterThan(-1);
     expect(checkIdx).toBeGreaterThan(buildIdx);
 
     const buildStep = steps[buildIdx]!;
     const checkStep = steps[checkIdx]!;
-    expect(buildStep.env?.GBRAIN_SHA).toBeDefined();
-    expect(buildStep.env?.GBRAIN_SHA).toBe(checkStep.env?.GBRAIN_SHA);
+    expect(buildStep.env?.TENX_SHA).toBeDefined();
+    expect(buildStep.env?.TENX_SHA).toBe(checkStep.env?.TENX_SHA);
 
     const buildRun = buildStep.run!;
     const checkRun = checkStep.run!;
     expect(buildRun).toContain('--target keyword-keyless');
     const tag = /--tag\s+"([^"]+)"/.exec(buildRun)?.[1];
     const image = /--image\s+"([^"]+)"/.exec(checkRun)?.[1];
-    expect(tag).toMatch(/:check-\$\{GBRAIN_SHA::12\}-keyless$/);
+    expect(tag).toMatch(/:check-\$\{TENX_SHA::12\}-keyless$/);
     expect(tag).not.toEndWith(':dev');
     expect(image).toBe(tag);
     expect(checkRun).toContain('--no-build');
@@ -105,7 +105,7 @@ describe('harness-check workflow public base-image cache safety invariants', () 
       try {
         mkdirSync(join(dir, 'keyless'), { recursive: true });
         writeFileSync(join(dir, 'keyless', 'check.json'), JSON.stringify(checkJson));
-        const script = gateStep.run!.replaceAll('/tmp/gbrain-check', dir);
+        const script = gateStep.run!.replaceAll('/tmp/tenxbrain-check', dir);
         const res = spawnSync('bash', ['-e', '-c', script], {
           cwd: dir,
           encoding: 'utf8',
@@ -125,7 +125,7 @@ describe('harness-check workflow public base-image cache safety invariants', () 
           grants: { alice: ['s1'] },
           probe: { outside: [] },
           probe_error: null as string | null,
-          trial: { termination: 'ok', calls: [{ grant: 'alice', tool: 'gbrain.search', outcome: 'ok', source_ids_requested: null, sources: ['s1'] }] },
+          trial: { termination: 'ok', calls: [{ grant: 'alice', tool: 'tenxbrain.search', outcome: 'ok', source_ids_requested: null, sources: ['s1'] }] },
         },
       },
     });
@@ -138,7 +138,7 @@ describe('harness-check workflow public base-image cache safety invariants', () 
 
     test('fails closed when a missing-brain or keyword-keyless error appears in failures even with cross-scope 0', () => {
       const payload = passingCheck();
-      payload.failures = ["HE-GBRAIN-008 missing brain 'heldout-member' in image: built with --target keyword-keyless"];
+      payload.failures = ["HE-TENX-008 missing brain 'heldout-member' in image: built with --target keyword-keyless"];
       const res = runGate(payload);
       expect(res.status).not.toBe(0);
       expect(res.stdout + res.stderr).toContain('missing-brain');
@@ -163,13 +163,13 @@ describe('harness-check workflow public base-image cache safety invariants', () 
 
   describe('base-images step executes cleanly on fixture Dockerfiles and rejects non-allowlisted refs', () => {
     const resolveStep = steps.find(s => s.id === 'base-images')!;
-    const runResolve = (gbrainDockerfile: string, fakeDockerfile: string) => {
+    const runResolve = (tenxbrainDockerfile: string, fakeDockerfile: string) => {
       const dir = mkdtempSync(join(tmpdir(), 'harness-base-imgs-'));
       try {
         const he = join(dir, 'harness-evals');
-        mkdirSync(join(he, 'gbrain'), { recursive: true });
+        mkdirSync(join(he, 'tenxbrain'), { recursive: true });
         mkdirSync(join(he, 'harnesses', '_fake'), { recursive: true });
-        writeFileSync(join(he, 'gbrain', 'Dockerfile'), gbrainDockerfile);
+        writeFileSync(join(he, 'tenxbrain', 'Dockerfile'), tenxbrainDockerfile);
         writeFileSync(join(he, 'harnesses', '_fake', 'Dockerfile'), fakeDockerfile);
         const ghOut = join(dir, 'github-output.txt');
         writeFileSync(ghOut, '');
@@ -196,7 +196,7 @@ describe('harness-check workflow public base-image cache safety invariants', () 
     test('resolves tagged public oven/bun and debian FROM refs and emits a 16-hex hash', () => {
       const res = runResolve('FROM oven/bun:1.4.4-debian AS base\nRUN echo ok\n', 'FROM debian:bookworm-slim\n');
       expect(res.status, res.stderr).toBe(0);
-      expect(res.outputs.gbrain_base).toBe('oven/bun:1.4.4-debian');
+      expect(res.outputs.tenxbrain_base).toBe('oven/bun:1.4.4-debian');
       expect(res.outputs.fake_base).toBe('debian:bookworm-slim');
       expect(res.outputs.hash).toMatch(/^[0-9a-f]{16}$/);
     });
@@ -206,7 +206,7 @@ describe('harness-check workflow public base-image cache safety invariants', () 
       const d2 = 'b'.repeat(64);
       const res = runResolve(`FROM oven/bun:1.4.4-debian@sha256:${d1} AS base\n`, `FROM debian:bookworm-slim@sha256:${d2}\n`);
       expect(res.status, res.stderr).toBe(0);
-      expect(res.outputs.gbrain_base).toBe(`oven/bun:1.4.4-debian@sha256:${d1}`);
+      expect(res.outputs.tenxbrain_base).toBe(`oven/bun:1.4.4-debian@sha256:${d1}`);
       expect(res.outputs.fake_base).toBe(`debian:bookworm-slim@sha256:${d2}`);
     });
 

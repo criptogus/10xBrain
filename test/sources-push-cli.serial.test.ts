@@ -1,5 +1,5 @@
 /**
- * `gbrain sources push` CLI wrapper (sources.ts:runPush, via the exported
+ * `tenxbrain sources push` CLI wrapper (sources.ts:runPush, via the exported
  * runSources dispatcher) — the seams the core workspace-push serial suite
  * does NOT cover:
  *
@@ -12,7 +12,7 @@
  * (bare origin + work clone over the file transport). runPush calls
  * process.exit() on the non-zero paths, so the driver patches process.exit
  * to throw a sentinel and captures console.log/console.error; everything is
- * restored in a finally. Serial file: mutates HOME/GBRAIN_HOME per test
+ * restored in a finally. Serial file: mutates HOME/TENX_HOME per test
  * (Bun snapshots env at startup — spawned git must see the swap, #2943).
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -31,7 +31,7 @@ const T = 60_000; // explicit per-test timeout — bun ignores bunfig.toml's key
 const OPENAI = 'sk-' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4';
 
 // #2943: env: process.env is REQUIRED — Bun snapshots env at startup, so
-// spawned git would otherwise be blind to beforeEach's HOME/GBRAIN_HOME swap.
+// spawned git would otherwise be blind to beforeEach's HOME/TENX_HOME swap.
 function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', ['-C', cwd, '-c', 'protocol.file.allow=always', ...args], {
     stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf-8', env: process.env,
@@ -66,13 +66,13 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'spc-'));
   saved = {
     HOME: process.env.HOME,
-    GBRAIN_HOME: process.env.GBRAIN_HOME,
-    GBRAIN_GIT_ALLOW_FILE_TRANSPORT: process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT,
+    TENX_HOME: process.env.TENX_HOME,
+    TENX_GIT_ALLOW_FILE_TRANSPORT: process.env.TENX_GIT_ALLOW_FILE_TRANSPORT,
   };
   process.env.HOME = mkdtempSync(join(root, 'home-'));
-  // CX2-8: GBRAIN_HOME is a PARENT dir → effective home is $HOME/.gbrain.
-  process.env.GBRAIN_HOME = process.env.HOME;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+  // CX2-8: TENX_HOME is a PARENT dir → effective home is $HOME/.tenxbrain.
+  process.env.TENX_HOME = process.env.HOME;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
   makePair();
 });
 afterEach(() => {
@@ -145,7 +145,7 @@ describe('usage errors → exit 2', () => {
   test('neither <id> nor --path → exit 2 with usage line; engine untouched', async () => {
     const r = await runPushCli(untouchableEngine, []);
     expect(r.exitCode).toBe(2);
-    expect(r.stderr.join('\n')).toContain('Usage: gbrain sources push');
+    expect(r.stderr.join('\n')).toContain('Usage: tenxbrain sources push');
   }, T);
 
   test('BOTH <id> and --path → exit 2 (mutually exclusive)', async () => {
@@ -306,7 +306,7 @@ describe('--json output', () => {
     expect(res.findings[0].file).toBe('notes.md');
     expect(r.stdout[0].includes(OPENAI)).toBe(false); // redacted in JSON too
     // json mode suppresses the wrapper's human finding dump (the core logger
-    // line still reaches stderr via `[gbrain]` — that one is expected).
+    // line still reaches stderr via `[tenxbrain]` — that one is expected).
     expect(r.stderr.join('\n')).not.toContain('allow this finding:');
   }, T);
 });
@@ -366,9 +366,9 @@ describe('blocked_secrets guidance — runnable from outside the source dir', ()
     expect(allowCommand).toEndWith(` >> ${quotedAllowlist}`);
     expect(err).toContain('fingerprint: sha256:');
     expect(err).toContain(`(it appends to ${quotedAllowlist})`);
-    expect(err).toContain(`  gbrain sources push --path ${quotedDir} --allow-unverified-remote`);
+    expect(err).toContain(`  tenxbrain sources push --path ${quotedDir} --allow-unverified-remote`);
     expect(err).toContain('Remove a real credential from the file (and rotate it) first. Allowlist only a reviewed false positive');
-    expect(err).toContain('Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/write-refusals.md#secret-scan-refusals-and-redaction');
+    expect(err).toContain('Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/write-refusals.md#secret-scan-refusals-and-redaction');
 
     const json = await inDir(root, () => runPushCli(untouchableEngine, ['--path', name, '--allow-unverified-remote', '--json']));
     expect(json.exitCode).toBe(5);
@@ -378,9 +378,9 @@ describe('blocked_secrets guidance — runnable from outside the source dir', ()
     const f = res.findings[0];
     expect(f.allowCommand).toBe(allowCommand);
     expect(f.allowlistPath).toBe(join(spaced, SCAN_ALLOW_FILENAME));
-    expect(f.retryCommand).toBe(`gbrain sources push --path ${quotedDir} --allow-unverified-remote`);
+    expect(f.retryCommand).toBe(`tenxbrain sources push --path ${quotedDir} --allow-unverified-remote`);
     expect(err).toContain(`fingerprint: ${f.fingerprint}`);
-    expect(f.docs).toBe('https://github.com/garrytan/gbrain/blob/master/docs/guides/write-refusals.md#secret-scan-refusals-and-redaction');
+    expect(f.docs).toBe('https://github.com/garrytan/tenxbrain/blob/master/docs/guides/write-refusals.md#secret-scan-refusals-and-redaction');
 
     const appended = spawnSync('bash', ['-c', allowCommand], { cwd: tmpdir(), encoding: 'utf-8' });
     expect(appended.status).toBe(0);

@@ -1,21 +1,21 @@
 /**
  * The eval gates half of swap criterion 10 (docs/designs/RUST_ENGINE.md, "Eval gates"; plan c-ts). The release must carry
- * quality gates E1 to E3, measured by gbrain-evals on the exact build the shadow's evidence epoch started on.
+ * quality gates E1 to E3, measured by tenxbrain-evals on the exact build the shadow's evidence epoch started on.
  *
  * (No imports beyond node: the pin publisher script, scripts/eval-gates-pin.ts, runs it without installing dependencies.)
  *
  * Files, all under `<shadow dir>/drills/`: `eval-gates.json` (the published file, byte for byte), `eval-gates.pin.json`
  * (the pin that named it) and `eval-gates.fetch.json` (the last fetch attempt). Only `fetchEvalGates` (run by
- * `gbrain engine shadow drill --evals`) touches the network. `readEvalGatesVerdict` (status and the swap) reads the cache
+ * `tenxbrain engine shadow drill --evals`) touches the network. `readEvalGatesVerdict` (status and the swap) reads the cache
  * and decides again every time, so a later epoch, a different addon or a cache that does not match fails closed, offline.
  *
- * The pin is the release's own asset `gbrain-eval-gates.pin.json`, attached by .github/workflows/eval-gates-pin.yml once
+ * The pin is the release's own asset `tenxbrain-eval-gates.pin.json`, attached by .github/workflows/eval-gates-pin.yml once
  * the FINAL file for that tag exists (`pinSource` below is the one function to replace if the pin moves to a committed
  * file). The pin names the exact file by commit-pinned URL and SHA-256, so the file is checked against what the release
  * says, not against whatever the evals repository holds today.
  *
  * A pass needs: status FINAL (a non-rc release tag; PROVISIONAL never passes), E1, E2 and E3 all PASS, the file's
- * `gbrain_commit` equal to the commit that STARTED the epoch (epoch `build`), `rust_addon_sha256` equal to the addon
+ * `tenxbrain_commit` equal to the commit that STARTED the epoch (epoch `build`), `rust_addon_sha256` equal to the addon
  * file the epoch recorded, `engine_format_version` equal to the store's, and `target` equal to this host's addon target.
  * Anything missing, unreadable or different is a `false` whose reason names the cause.
  */
@@ -27,29 +27,29 @@ import type { EpochManifest } from './evidence-epoch.ts';
 export const GATE_NAMES = ['E1', 'E2', 'E3'] as const;
 export type GateName = (typeof GATE_NAMES)[number];
 export type GateVerdict = 'PASS' | 'FAIL' | 'NOT_RUN';
-/** The `schema_version` gbrain-evals writes (its `EVAL_GATES_SCHEMA_VERSION`); the pin's own `schema_version` is the number 1 and is separate. */
+/** The `schema_version` tenxbrain-evals writes (its `EVAL_GATES_SCHEMA_VERSION`); the pin's own `schema_version` is the number 1 and is separate. */
 export const EVAL_GATES_SCHEMA_VERSION = 'engine-bench.eval-gates/1';
 
-/** A loss as gbrain-evals writes it: the row or suite it belongs to, why, and whether it gates. */
+/** A loss as tenxbrain-evals writes it: the row or suite it belongs to, why, and whether it gates. */
 export interface EvalGateLoss { id: string; reason: string; gating: boolean }
-/** One row of a gate, as `GateRow` in gbrain-evals `eval/runner/engine-bench/eval-gates.ts`. */
+/** One row of a gate, as `GateRow` in tenxbrain-evals `eval/runner/engine-bench/eval-gates.ts`. */
 export interface EvalGateRow { id: string; benchmark: string; gating: boolean; verdict: GateVerdict; reason?: string; measured?: Record<string, unknown>; reading?: string; losses?: Array<{ id: string; reason: string }> }
-/** One gate, as `Gate` in gbrain-evals: `threshold` is the plan's sentence and `measured` is whatever the emitter recorded (a list, an object or null). */
+/** One gate, as `Gate` in tenxbrain-evals: `threshold` is the plan's sentence and `measured` is whatever the emitter recorded (a list, an object or null). */
 export interface EvalGate { verdict: GateVerdict; threshold: string; measured: unknown; rows: EvalGateRow[]; losses: EvalGateLoss[] }
-/** A receipt the file was built from: its role, its path in gbrain-evals and the SHA-256 of its bytes. */
+/** A receipt the file was built from: its role, its path in tenxbrain-evals and the SHA-256 of its bytes. */
 export interface EvalGateReceiptLink { role: string; path: string; sha256: string }
 
 /**
- * The published file (gbrain-evals `eval/results/engine-bench/eval-gates/<gbrain_tag>/<evals_commit>.json`), in the schema
- * gbrain-evals writes: `schema_version` is the text `engine-bench.eval-gates/1`, `engine_format_version` is the store format as
- * decimal text, and a PROVISIONAL file has no `gbrain_tag` (read as null here). The file carries more fields than the verdict
+ * The published file (tenxbrain-evals `eval/results/engine-bench/eval-gates/<tenxbrain_tag>/<evals_commit>.json`), in the schema
+ * tenxbrain-evals writes: `schema_version` is the text `engine-bench.eval-gates/1`, `engine_format_version` is the store format as
+ * decimal text, and a PROVISIONAL file has no `tenxbrain_tag` (read as null here). The file carries more fields than the verdict
  * reads (`provisional`, `provisional_note`, `engine_modes`, `design_source`, `swap_readiness_criterion_8`); they are kept
  * and ignored, and none of them can change a verdict.
  */
 export interface EvalGatesFile {
   schema_version: typeof EVAL_GATES_SCHEMA_VERSION;
-  gbrain_commit: string;
-  gbrain_tag: string | null;
+  tenxbrain_commit: string;
+  tenxbrain_tag: string | null;
   rust_addon_sha256: string;
   engine_format_version: string | null;
   evals_commit: string;
@@ -60,11 +60,11 @@ export interface EvalGatesFile {
   receipt_links: EvalGateReceiptLink[];
 }
 
-/** What the release's pin asset says about the file. `evals_ref` is the gbrain-evals commit the file was read at. */
+/** What the release's pin asset says about the file. `evals_ref` is the tenxbrain-evals commit the file was read at. */
 export interface EvalGatesPin {
   schema_version: 1;
-  gbrain_tag: string;
-  gbrain_commit: string;
+  tenxbrain_tag: string;
+  tenxbrain_commit: string;
   evals_commit: string;
   evals_ref: string;
   path: string;
@@ -76,7 +76,7 @@ export interface EvalGatesPin {
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const EVALS_ROOT = 'eval/results/engine-bench/eval-gates';
-export const PIN_ASSET = 'gbrain-eval-gates.pin.json';
+export const PIN_ASSET = 'tenxbrain-eval-gates.pin.json';
 /** A final release tag: `v` and dotted numbers, no suffix (an `-rc` or any other suffix is a prerelease). */
 export const FINAL_TAG = /^v\d+(\.\d+){1,4}$/;
 export const MAX_PIN_BYTES = 64 * 1024;
@@ -84,8 +84,8 @@ export const MAX_FILE_BYTES = 1024 * 1024;
 export const FETCH_TIMEOUT_MS = 15_000;
 
 export const evalGatesPath = (evalsCommitOfFile: string, tag: string): string => `${EVALS_ROOT}/${tag}/${evalsCommitOfFile}.json`;
-export const evalGatesUrl = (ref: string, path: string): string => `https://raw.githubusercontent.com/garrytan/gbrain-evals/${ref}/${path}`;
-export const pinAssetUrl = (tag: string): string => `https://github.com/garrytan/gbrain/releases/download/${tag}/${PIN_ASSET}`;
+export const evalGatesUrl = (ref: string, path: string): string => `https://raw.githubusercontent.com/garrytan/tenxbrain-evals/${ref}/${path}`;
+export const pinAssetUrl = (tag: string): string => `https://github.com/garrytan/tenxbrain/releases/download/${tag}/${PIN_ASSET}`;
 const sha256 = (data: string | Uint8Array): string => createHash('sha256').update(data).digest('hex');
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -98,11 +98,11 @@ const gateRow = (v: unknown): boolean => isObject(v) && typeof v.id === 'string'
   && isGateVerdict(v.verdict) && optionalText(v.reason) && (v.measured === undefined || isObject(v.measured)) && optionalText(v.reading)
   && (v.losses === undefined || (Array.isArray(v.losses) && v.losses.every(idAndReason)));
 const receiptLink = (v: unknown): boolean => isObject(v) && typeof v.role === 'string' && typeof v.path === 'string' && typeof v.sha256 === 'string' && HEX64.test(v.sha256);
-/** The store format as gbrain-evals writes it: decimal digits as text, or null when the run did not record one. */
+/** The store format as tenxbrain-evals writes it: decimal digits as text, or null when the run did not record one. */
 const DECIMAL = /^[0-9]+$/;
 
 /**
- * Strict parse of the file gbrain-evals emits: every field the verdict reads must be present and of its kind, or the file is
+ * Strict parse of the file tenxbrain-evals emits: every field the verdict reads must be present and of its kind, or the file is
  * unreadable. A field the verdict does not read is not checked beyond the shapes below, and unknown extra fields are kept.
  */
 export function parseEvalGatesFile(raw: string): EvalGatesFile | null {
@@ -117,18 +117,18 @@ export function parseEvalGatesFile(raw: string): EvalGatesFile | null {
     if (!Array.isArray(g.rows) || !g.rows.every(gateRow) || !Array.isArray(g.losses) || !g.losses.every(gateLoss)) return null;
     out[name] = { verdict: g.verdict, threshold: g.threshold, measured: g.measured, rows: g.rows as EvalGateRow[], losses: g.losses as EvalGateLoss[] };
   }
-  const ok = typeof v.gbrain_commit === 'string' && HEX40.test(v.gbrain_commit) && (v.gbrain_tag === undefined || v.gbrain_tag === null || text(v.gbrain_tag)) && typeof v.rust_addon_sha256 === 'string' && HEX64.test(v.rust_addon_sha256)
+  const ok = typeof v.tenxbrain_commit === 'string' && HEX40.test(v.tenxbrain_commit) && (v.tenxbrain_tag === undefined || v.tenxbrain_tag === null || text(v.tenxbrain_tag)) && typeof v.rust_addon_sha256 === 'string' && HEX64.test(v.rust_addon_sha256)
     && (v.engine_format_version === null || (typeof v.engine_format_version === 'string' && DECIMAL.test(v.engine_format_version))) && text(v.evals_commit)
     && text(v.generated_at) && text(v.target) && (v.status === 'FINAL' || v.status === 'PROVISIONAL')
     && Array.isArray(v.receipt_links) && v.receipt_links.every(receiptLink);
-  return ok ? { ...(v as unknown as EvalGatesFile), gbrain_tag: (v.gbrain_tag ?? null) as string | null, gates: out as Record<GateName, EvalGate> } : null;
+  return ok ? { ...(v as unknown as EvalGatesFile), tenxbrain_tag: (v.tenxbrain_tag ?? null) as string | null, gates: out as Record<GateName, EvalGate> } : null;
 }
 
-const PIN_URL = /^https:\/\/raw\.githubusercontent\.com\/garrytan\/gbrain-evals\/([0-9a-f]{40})\/eval\/results\/engine-bench\/eval-gates\/([^/]+)\/([^/]+)\.json$/;
+const PIN_URL = /^https:\/\/raw\.githubusercontent\.com\/garrytan\/tenxbrain-evals\/([0-9a-f]{40})\/eval\/results\/engine-bench\/eval-gates\/([^/]+)\/([^/]+)\.json$/;
 
 /**
  * Strict parse of the pin: the pin, or the reason it is invalid. `evals_ref` is required (a 40-character lowercase hex
- * commit of gbrain-evals): the URL is the raw path of the file at that commit, and nothing else. A bad field is named:
+ * commit of tenxbrain-evals): the URL is the raw path of the file at that commit, and nothing else. A bad field is named:
  * `eval_gates_pin_invalid: evals_ref`. Text that is not a JSON object of this schema is `eval_gates_unreadable`.
  */
 export function pinProblem(raw: string): { pin: EvalGatesPin } | { reason: string } {
@@ -137,18 +137,18 @@ export function pinProblem(raw: string): { pin: EvalGatesPin } | { reason: strin
   if (!isObject(v) || v.schema_version !== 1) return { reason: 'eval_gates_unreadable' };
   const evals = v.evals_commit;
   const checks: Array<[string, boolean]> = [
-    ['gbrain_tag', text(v.gbrain_tag) && FINAL_TAG.test(v.gbrain_tag)],
-    ['gbrain_commit', HEX40.test(String(v.gbrain_commit))],
+    ['tenxbrain_tag', text(v.tenxbrain_tag) && FINAL_TAG.test(v.tenxbrain_tag)],
+    ['tenxbrain_commit', HEX40.test(String(v.tenxbrain_commit))],
     ['evals_commit', text(evals) && /^[A-Za-z0-9._-]+$/.test(evals)],
     ['evals_ref', typeof v.evals_ref === 'string' && HEX40.test(v.evals_ref)],
     ['sha256', typeof v.sha256 === 'string' && HEX64.test(v.sha256)],
     ['target', text(v.target)],
-    ['path', text(evals) && text(v.gbrain_tag) && v.path === evalGatesPath(evals, v.gbrain_tag)],
+    ['path', text(evals) && text(v.tenxbrain_tag) && v.path === evalGatesPath(evals, v.tenxbrain_tag)],
     ['url', typeof v.path === 'string' && typeof v.evals_ref === 'string' && v.url === evalGatesUrl(v.evals_ref, v.path)],
   ];
   for (const [field, ok] of checks) if (!ok) return { reason: `eval_gates_pin_invalid: ${field}` };
   const m = PIN_URL.exec(v.url as string);
-  return m && m[1] === v.evals_ref && m[2] === v.gbrain_tag && m[3] === evals ? { pin: v as unknown as EvalGatesPin } : { reason: 'eval_gates_pin_invalid: url' };
+  return m && m[1] === v.evals_ref && m[2] === v.tenxbrain_tag && m[3] === evals ? { pin: v as unknown as EvalGatesPin } : { reason: 'eval_gates_pin_invalid: url' };
 }
 
 export function parsePin(raw: string): EvalGatesPin | null {
@@ -173,12 +173,12 @@ export function evalGatesReason(i: VerdictInput): string | null {
   const file = parseEvalGatesFile(i.file);
   if (!file) return 'eval_gates_unreadable';
   if (sha256(i.file) !== pin.sha256) return 'eval_gates_digest_mismatch';
-  if (file.status !== 'FINAL' || file.gbrain_tag === null || !FINAL_TAG.test(file.gbrain_tag)) return 'eval_gates_provisional';
-  if (file.gbrain_tag !== pin.gbrain_tag || file.gbrain_commit !== pin.gbrain_commit || file.evals_commit !== pin.evals_commit || file.target !== pin.target) return 'eval_gates_pin_mismatch';
+  if (file.status !== 'FINAL' || file.tenxbrain_tag === null || !FINAL_TAG.test(file.tenxbrain_tag)) return 'eval_gates_provisional';
+  if (file.tenxbrain_tag !== pin.tenxbrain_tag || file.tenxbrain_commit !== pin.tenxbrain_commit || file.evals_commit !== pin.evals_commit || file.target !== pin.target) return 'eval_gates_pin_mismatch';
   const build = i.epoch?.build;
-  if (!i.epoch || !build || !build.gbrain_commit) return 'eval_gates_build_unknown';
+  if (!i.epoch || !build || !build.tenxbrain_commit) return 'eval_gates_build_unknown';
   if (file.target !== i.hostTarget) return `eval_gates_target_mismatch: the file is for ${file.target}, this host is ${i.hostTarget ?? 'unknown'}`;
-  if (file.gbrain_commit !== build.gbrain_commit) return 'eval_gates_commit_mismatch';
+  if (file.tenxbrain_commit !== build.tenxbrain_commit) return 'eval_gates_commit_mismatch';
   if (file.rust_addon_sha256 !== i.epoch.inputs.rust_addon_sha256) return 'eval_gates_addon_mismatch';
   if (i.storeFormat === null || file.engine_format_version !== String(i.storeFormat)) return 'eval_gates_format_mismatch';
   for (const gate of GATE_NAMES) {
@@ -355,14 +355,14 @@ async function fetchPinned(dir: string, epoch: EpochManifest | null, deps: Fetch
   try {
     try {
       const build = epoch.build;
-      if (!build || !build.gbrain_commit) throw new FetchRefused('eval_gates_build_unknown');
-      const tag = `v${build.gbrain_version}`;
+      if (!build || !build.tenxbrain_commit) throw new FetchRefused('eval_gates_build_unknown');
+      const tag = `v${build.tenxbrain_version}`;
       if (!FINAL_TAG.test(tag)) throw new FetchRefused('eval_gates_provisional');
       const pinText = await pinSource(tag, deps);
       const pinned = pinProblem(pinText);
       if ('reason' in pinned) throw new FetchRefused(pinned.reason);
       const pin = pinned.pin;
-      if (pin.gbrain_tag !== tag || pin.gbrain_commit !== build.gbrain_commit) throw new FetchRefused('eval_gates_commit_mismatch');
+      if (pin.tenxbrain_tag !== tag || pin.tenxbrain_commit !== build.tenxbrain_commit) throw new FetchRefused('eval_gates_commit_mismatch');
       const fileText = await boundedGet(pin.url, MAX_FILE_BYTES, deps);
       if (sha256(fileText) !== pin.sha256) throw new FetchRefused('eval_gates_digest_mismatch');
       write(paths.file, fileText);

@@ -112,7 +112,7 @@ async function runPersonTitleDuplicates(ctx: DoctorContext): Promise<Check[]> {
       details: { scanned, capped, pairs },
       fix: {
         ask_user: true, actor: 'user', consent: [], requires_exclusive: false, verify: doctorVerify(NAME),
-        argv: ['gbrain', 'get', first.stub, '--source', first.source_id],
+        argv: ['tenxbrain', 'get', first.stub, '--source', first.source_id],
         why: 'Each pair is a guess from names alone; only the owner can say whether the two pages are one person.',
         user_message: `Review each pair (for example ${first.stub} and ${first.canonical}). Where both pages are the same person, add \`merged_into: ${first.canonical}\` to the titled page's frontmatter (move anything worth keeping first); entity lookup and link resolution then follow it. Leave pairs that are different people as they are.`,
       },
@@ -143,8 +143,8 @@ async function runEntityDuplicates(ctx: DoctorContext): Promise<Check[]> {
       checks.push({
         name: 'entity_duplicates', status: 'warn', message: `${driftText} ${groups.length} duplicate group(s) are undecided.`,
         details: { counts, groups: shown, drift },
-        fix: { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, verify: doctorVerify(DUP_NAME), argv: ['gbrain', 'entity-identity-list', '--json'],
-          why: 'gbrain dedupe reconcile cannot clear these: a missing page has to come back, a page in another identity group has to leave it, and a decision file that does not validate has to be edited.',
+        fix: { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, verify: doctorVerify(DUP_NAME), argv: ['tenxbrain', 'entity-identity-list', '--json'],
+          why: 'tenxbrain dedupe reconcile cannot clear these: a missing page has to come back, a page in another identity group has to leave it, and a decision file that does not validate has to be edited.',
           user_message: remedies(drift, read) },
       });
       return checks;
@@ -154,10 +154,10 @@ async function runEntityDuplicates(ctx: DoctorContext): Promise<Check[]> {
         name: 'entity_duplicates', status: 'warn', message: `${driftText} ${groups.length} duplicate group(s) are undecided.`,
         details: { counts, groups: shown, drift },
         fix: drift.store_mismatch
-          ? { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, verify: doctorVerify(DUP_NAME), argv: ['gbrain', 'sources', 'list', '--json'],
+          ? { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, verify: doctorVerify(DUP_NAME), argv: ['tenxbrain', 'sources', 'list', '--json'],
             why: 'The decisions live in git on another host; only the host that holds the checkout can change them.',
-            user_message: 'Run gbrain dedupe reconcile on the host that holds the brain repository.' }
-          : { actor: 'agent', consent: [], requires_exclusive: false, verify: doctorVerify(DUP_NAME), argv: ['gbrain', 'dedupe', 'reconcile'],
+            user_message: 'Run tenxbrain dedupe reconcile on the host that holds the brain repository.' }
+          : { actor: 'agent', consent: [], requires_exclusive: false, verify: doctorVerify(DUP_NAME), argv: ['tenxbrain', 'dedupe', 'reconcile'],
             why: 'Writes decisions the database holds alone into git, re-reads the committed decisions and links pages that arrived since; it never decides anything new.' },
       });
       return checks;
@@ -171,13 +171,13 @@ async function runEntityDuplicates(ctx: DoctorContext): Promise<Check[]> {
     checks.push({
       name: 'entity_duplicates',
       status: 'warn',
-      message: `${groups.length} group(s) of pages are likely the same person or company (${byKind}; clean ${counts.by_class.clean}). Nothing was changed. ${list}${groups.length > SHOWN ? `; ${groups.length - SHOWN} more with gbrain dedupe --preview` : ''}.`,
+      message: `${groups.length} group(s) of pages are likely the same person or company (${byKind}; clean ${counts.by_class.clean}). Nothing was changed. ${list}${groups.length > SHOWN ? `; ${groups.length - SHOWN} more with tenxbrain dedupe --preview` : ''}.`,
       details: { counts, groups: shown },
       fix: {
         ask_user: true, actor: 'user', consent: [], requires_exclusive: false, verify: doctorVerify(DUP_NAME),
-        argv: ['gbrain', 'dedupe', '--preview'],
+        argv: ['tenxbrain', 'dedupe', '--preview'],
         why: 'Each group is evidence, not a decision; only the owner can say whether the pages are one person or company.',
-        user_message: 'Read the groups with `gbrain dedupe --preview`. Nothing is merged or linked yet; a conflict means two different names share a key and needs a look.',
+        user_message: 'Read the groups with `tenxbrain dedupe --preview`. Nothing is merged or linked yet; a conflict means two different names share a key and needs a look.',
       },
     });
   } catch (err) {
@@ -192,10 +192,10 @@ function remedies(d: IdentityDrift, read: IdentityDecisionsRead): string {
     const d = read.decisions.find(x => x.decision_id === p.decision_id);
     return d?.group_id ?? d?.entity_id ?? p.decision_id;
   };
-  const rejects = (reason: PendingIdentityMember['reason']) => [...new Set(d.pending.filter(p => p.reason === reason).map(groupOf))].map(g => `\`gbrain dedupe reject ${g}\``).join(', ');
+  const rejects = (reason: PendingIdentityMember['reason']) => [...new Set(d.pending.filter(p => p.reason === reason).map(groupOf))].map(g => `\`tenxbrain dedupe reject ${g}\``).join(', ');
   const lines: string[] = [];
   if (d.pending.some(p => p.reason === 'page_missing')) lines.push(`A page of a confirmed group is missing: restore or import it and it links on the next sync, or undo the group with ${rejects('page_missing')}.`);
-  if (d.pending.some(p => p.reason === 'other_group')) lines.push(`A page of a confirmed group is in another identity group: remove it from that group with \`gbrain entity-identity-unlink\`, or undo the group with ${rejects('other_group')}.`);
+  if (d.pending.some(p => p.reason === 'other_group')) lines.push(`A page of a confirmed group is in another identity group: remove it from that group with \`tenxbrain entity-identity-unlink\`, or undo the group with ${rejects('other_group')}.`);
   if (d.invalid_files.length) lines.push(`Fix or delete ${d.invalid_files.join(', ')} in source ${d.home}'s repository and commit it; until then the last valid version of that decision, if one was read, stays applied, and an edit that does not validate is skipped.`);
   return lines.join(' ');
 }
@@ -217,7 +217,7 @@ export const entityDuplicatesEntry: DoctorEntry = { name: 'entity_duplicates', e
 const AUTO_NAME = 'dedupe_auto_links';
 
 /**
- * dedupe_auto_links (GST-3609 PR C): what gbrain dedupe auto --apply did in the last 24 hours, by class: the person links
+ * dedupe_auto_links (GST-3609 PR C): what tenxbrain dedupe auto --apply did in the last 24 hours, by class: the person links
  * it recorded (C2) and the same-source pages it collapsed (C7), each class with its reject, undo and off commands.
  */
 async function runDedupeAutoLinks(ctx: DoctorContext): Promise<Check[]> {
@@ -233,8 +233,8 @@ async function runDedupeAutoLinks(ctx: DoctorContext): Promise<Check[]> {
     }
     for (const c of await collapsesSince(engine, since)) byClass.set(c.class, [...byClass.get(c.class) ?? [], c.collapse]);
     const classes = [...byClass].map(([cls, ids]) => ({ class: cls, links: ids.length,
-      reject: cls === 'C7' ? 'gbrain dedupe reject <collapse id>' : 'gbrain dedupe reject <identity id>',
-      undo: `gbrain dedupe undo ${ids.slice(0, SHOWN).join(' ')}`, off: `gbrain dedupe auto --off ${cls}` }));
+      reject: cls === 'C7' ? 'tenxbrain dedupe reject <collapse id>' : 'tenxbrain dedupe reject <identity id>',
+      undo: `tenxbrain dedupe undo ${ids.slice(0, SHOWN).join(' ')}`, off: `tenxbrain dedupe auto --off ${cls}` }));
     const total = classes.reduce((n, c) => n + c.links, 0);
     const text = classes.map(c => `${c.class} ${c.links} (a wrong one for good: ${c.reject}; undo: ${c.undo}${c.links > SHOWN ? ` and ${c.links - SHOWN} more` : ''}; all of them: ${c.off})`).join('; ');
     checks.push({ name: 'dedupe_auto_links', status: 'ok',

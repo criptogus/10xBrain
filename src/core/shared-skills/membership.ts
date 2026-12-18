@@ -48,9 +48,9 @@ const digest = (value: unknown) => createHash('sha256').update(stableJson(value)
 const revisionKey = (skill: SkillDeliveryEntry) => `${sharedSkillKey(skill)}@${skill.revision}`;
 const fail = (code: RegistryCode, message: string, suggestion: string, opts: OpErrorOpts = {}): never => { throw opError(code, message, suggestion, opts); };
 const catalogFix = readFix('Lists the shared skills this connection can see now, read-only.',
-  { argv: ['gbrain', 'skills', '--schema-version', '2', '--json'], mcp: { tool: 'list_skills', arguments: { schema_version: 2 } } });
+  { argv: ['tenxbrain', 'skills', '--schema-version', '2', '--json'], mcp: { tool: 'list_skills', arguments: { schema_version: 2 } } });
 const syncFix = (installationId: string, epoch: number) => readFix('Reads a fresh complete view and batch for this enrollment; no acknowledgment is recorded.',
-  { argv: ['gbrain', 'sync-brain-skills', '--installation-id', installationId, '--enrollment-epoch', String(epoch), '--json'],
+  { argv: ['tenxbrain', 'sync-brain-skills', '--installation-id', installationId, '--enrollment-epoch', String(epoch), '--json'],
     mcp: { tool: 'sync_brain_skills', arguments: { installation_id: installationId, enrollment_epoch: epoch } } });
 
 async function catalog(ctx: OperationContext): Promise<{ brain_id: string; view_token: string; skills: SkillDeliveryEntry[] }> {
@@ -83,7 +83,7 @@ async function catalog(ctx: OperationContext): Promise<{ brain_id: string; view_
 function normalizePolicy(policy: FollowPolicy, adapter: string): string[] | null {
   if (policy?.approved !== true) fail('follow_approval_required', 'Approve following this brain’s published skills or continue with memory only.',
     'Ask the user whether this installation should follow the brain\'s published skills (their instructions get installed in the harness). Only after they agree, join with follow_policy {"approved": true}; otherwise keep using memory only.',
-    { fix: { argv: ['gbrain', 'join-brain', '--adapter', adapter, '--follow-policy', '{"approved":true}', '--json'],
+    { fix: { argv: ['tenxbrain', 'join-brain', '--adapter', adapter, '--follow-policy', '{"approved":true}', '--json'],
       mcp: { tool: 'join_brain', arguments: { adapter, follow_policy: { approved: true } } }, consent: ['persistent_install'], actor: 'agent', requires_exclusive: false,
       why: 'Enrolls this installation to follow approved shared skills; the user decides whether instructions are installed.' } });
   if (policy.source_ids === undefined) return null;
@@ -210,7 +210,7 @@ export async function joinBrain(ctx: OperationContext, params: { adapter: string
     const [brain] = await engine.executeRaw<{ brain_id: string }>('SELECT brain_id FROM persistence_brain WHERE singleton=1 FOR UPDATE');
     if (!brain) fail('catalog_unavailable', 'Persistent brain identity is unavailable.',
       'The brain host has not initialized its persistent identity, so nobody can enroll yet. The brain host\'s operator checks it with doctor.',
-      { fix: hostFix(ctx, ['gbrain', 'doctor', '--json'], 'Reports the brain\'s persistence identity and what initializes it.') });
+      { fix: hostFix(ctx, ['tenxbrain', 'doctor', '--json'], 'Reports the brain\'s persistence identity and what initializes it.') });
     const snapshot = await catalog(authority.ctx);
     const [existing] = await engine.executeRaw<Member>('SELECT * FROM shared_skill_members WHERE principal_kind=$1 AND principal_id=$2 AND adapter=$3 FOR UPDATE', [authority.principal.kind, authority.principal.id, adapter]);
     let member = existing;
@@ -251,7 +251,7 @@ export async function syncBrain(ctx: OperationContext, params: { installation_id
     const authority = await memberAuthority(tx, 'sync_brain_skills');
     const member = await ownMember(tx, params.installation_id, authority.principal);
     if (!member.active || Number(member.epoch) !== params.enrollment_epoch) fail('membership_inactive', 'Membership was left or superseded; delayed delivery cannot reactivate it.',
-      member.active ? `Installation ${member.installation_id} is at enrollment epoch ${member.epoch}, not ${params.enrollment_epoch}. Re-join under the recorded follow policy so the receipt and router adopt the current epoch; for bootstrap-managed wiring that is gbrain bootstrap harness --refresh-skills on the harness host.`
+      member.active ? `Installation ${member.installation_id} is at enrollment epoch ${member.epoch}, not ${params.enrollment_epoch}. Re-join under the recorded follow policy so the receipt and router adopt the current epoch; for bootstrap-managed wiring that is tenxbrain bootstrap harness --refresh-skills on the harness host.`
         : `Installation ${member.installation_id} left this brain. Following again needs the user's follow approval and a new join; keep cached skills unused.`,
       { docs: 'docs/guides/shared-brain-skills.md#membership-inactive-after-a-re-enrollment' });
     const snapshot = await catalog(authority.ctx);

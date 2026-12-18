@@ -3,14 +3,14 @@
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
 Search telemetry (`search_telemetry`): the per-day counters the search telemetry flush
-(`src/core/search/telemetry.ts`) adds to, read by `gbrain search stats` and the search tune advisor. The MCP
+(`src/core/search/telemetry.ts`) adds to, read by `10xbrain search stats` and the search tune advisor. The MCP
 request log (`mcp_request_log`): one row per MCP request, tools/list, webhook, surface change, access admin action
-and memory setting change, read by `gbrain auth` usage and doctor. Its tally (`mcp_request_log_rollup`): the
+and memory setting change, read by `10xbrain auth` usage and doctor. Its tally (`mcp_request_log_rollup`): the
 per-token count of the rows the retention prune (`src/core/mcp-request-log-retention.ts`) removed. The chat
 usage ledger (`chat_usage_log`): one row per chat call the gateway sink (`src/core/ai/chat-usage.ts`) records,
 read by `get_usage`. The TypeScript statements are in `src/core/engine-sql/telemetry.ts` and
-`src/core/engine-sql/chat-usage.ts`; the store modules are `rust/crates/gbrain-store/src/telemetry.rs` and
-`rust/crates/gbrain-store/src/chat_usage.rs`.
+`src/core/engine-sql/chat-usage.ts`; the store modules are `rust/crates/10xbrain-store/src/telemetry.rs` and
+`rust/crates/10xbrain-store/src/chat_usage.rs`.
 
 Keys: every record starts with the family tag `a` (`keys::TELEMETRY`) and the table's sub-tag.
 
@@ -100,7 +100,7 @@ log row through `logMcpRequest`, and `lifetimeUsage` (`src/core/mcp-request-log-
 ## Access read log
 
 `access_read_log` (GST-2476 gap 1) holds one row per read a non-owner member or audience made. The read-log writer
-(`src/core/access/read-log.ts`) appends rows in batches and prunes them; `gbrain access log` and `gbrain access who-read`
+(`src/core/access/read-log.ts`) appends rows in batches and prunes them; `10xbrain access log` and `10xbrain access who-read`
 (`src/commands/access-read-log.ts`) read them. The SQL is in `src/core/engine-sql/access-read-log.ts`; the store keeps the
 rows in `access_read_log.rs`, under `a 0x11 <id BE8>` with ids from `next_access_read_log_id`.
 

@@ -1,14 +1,14 @@
 /**
- * BrainEngine parity — the duplicate-import reads behind `gbrain sources add`, `--force` and the first-sync advisory.
+ * BrainEngine parity — the duplicate-import reads behind `tenxbrain sources add`, `--force` and the first-sync advisory.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: for a directory a brain already imported, `findPriorDirectoryImport` names the same prior source, count and
  *    sample slugs, and `duplicateImportRefusal` the same refusal text, on every engine arm (PGLite always; Postgres with
- *    DATABASE_URL; Rust with GBRAIN_TEST_RUST_ARM=1). A folder never imported matches nothing. The post-sync overlap advisory
+ *    DATABASE_URL; Rust with TENX_TEST_RUST_ARM=1). A folder never imported matches nothing. The post-sync overlap advisory
  *    (`findDuplicateSourceOverlap`) and the first-sync notice (`maybeDuplicateImportNotice`) print the same warning lines,
  *    including the legacy-default `content_hash` fallback (an unsynced `default` source holding pages with no origin).
  *  - Regression: a Rust brain refused these reads with `engine_capability_missing` (raw_sql), because they ran through
- *    `executeRaw`; `gbrain sync --source <id>` on a Rust brain then failed on that source's first sync. An engine that
+ *    `executeRaw`; `tenxbrain sync --source <id>` on a Rust brain then failed on that source's first sync. An engine that
  *    answers one of the reads differently (an archived source counted, a deleted page counted, a sibling directory
  *    `/x/notes-2` matched by prefix, a backslash directory split wrongly, the sample not capped at five with the full total)
  *    changes whether `sources add` is refused and what the warning says.
@@ -56,7 +56,7 @@ async function importPage(engine: BrainEngine, backend: Parameters<typeof create
   if (uri !== null) await setPageOrigin(engine, backend, slug, { sourceId, sourcePath: `${slug}.md`, sourceUri: uri });
 }
 
-/** The brain `gbrain import <DIR>` leaves behind in source `old`, plus the pages that must not count. */
+/** The brain `tenxbrain import <DIR>` leaves behind in source `old`, plus the pages that must not count. */
 async function seedImportedDirectory(engine: BrainEngine, backend: Parameters<typeof createSource>[1]): Promise<void> {
   await createSource(engine, backend, 'old', {}, DIR);
   for (let i = 1; i <= 6; i++) await importPage(engine, backend, 'old', `notes/n${i}`, `file://${DIR}/n${i}.md`);
@@ -137,7 +137,7 @@ describe('engine parity: duplicate-import reads', () => {
       await importPage(engine, backend, 'fresh', 'legacy/withorigin', null, other(8));
 
       const before = await served(() => findDuplicateSourceOverlap(engine, 'fresh'));
-      const text = formatDuplicateImportWarning('fresh', before, '[gbrain sync]');
+      const text = formatDuplicateImportWarning('fresh', before, '[tenxbrain sync]');
       expect(before.map((m) => [m.source_id, m.live_page_count, m.sample_slugs.length])).toEqual([['default', 7, 5], ['old', 9, 5]]);
       expect(before[0]!.sample_slugs).toEqual(['legacy/p1', 'legacy/p2', 'legacy/p3', 'legacy/p4', 'legacy/p5']);
 
@@ -186,12 +186,12 @@ describe('engine parity: duplicate-import reads', () => {
       const defaultFirst = await lines('default', 'first_sync');
 
       expect(originFirst).toHaveLength(1);
-      expect(originFirst[0]).toContain("[gbrain sync] Warning: 2 page(s) from this directory already exist in source 'old' (notes/a, notes/b)");
+      expect(originFirst[0]).toContain("[tenxbrain sync] Warning: 2 page(s) from this directory already exist in source 'old' (notes/a, notes/b)");
       expect(originSyncedFirst).toEqual(originFirst);
       expect(originRepeat).toEqual([]);
       expect(originUpToDate).toEqual([]);
       expect(legacyFirst).toHaveLength(1);
-      expect(legacyFirst[0]).toContain("[gbrain sync] Warning: 2 page(s) from this directory already exist in source 'default' (legacy/x, legacy/y)");
+      expect(legacyFirst[0]).toContain("[tenxbrain sync] Warning: 2 page(s) from this directory already exist in source 'default' (legacy/x, legacy/y)");
       expect(quietFirst).toEqual([]);
       expect(defaultFirst).toEqual([]);
       return { originFirst, originSyncedFirst, originRepeat, originUpToDate, legacyFirst, quietFirst, defaultFirst };

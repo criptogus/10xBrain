@@ -2,7 +2,7 @@
  * GST-4426 audit of the privacy_label_ignored doctor check (red-first):
  * - a negated or unrelated value ("unrestricted", "non-confidential", "not private", "secretary") is information, not a
  *   private-sounding warning, and a plainly private word the old list missed ("sensitive", "classified", "PII") warns;
- * - with visibility.honor_aliases off gbrain reads no alias, so a page labelled only `access: private` is readable by
+ * - with visibility.honor_aliases off tenxbrain reads no alias, so a page labelled only `access: private` is readable by
  *   remote callers: the check reports it instead of staying ok;
  * - on a repo-less brain the message does not claim the label fails to keep pages out of git.
  * Label values are invented; slugs are placeholders.

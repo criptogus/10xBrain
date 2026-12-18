@@ -60,8 +60,8 @@ def source_locations(binary, names, root):
 
 def main():
     binary, *args = sys.argv[1:]
-    root = Path(os.environ["GBRAIN_RUST_EVIDENCE_ROOT"]).resolve()
-    out = Path(os.environ["GBRAIN_RUST_RECEIPT_DIR"])
+    root = Path(os.environ["TENX_RUST_EVIDENCE_ROOT"]).resolve()
+    out = Path(os.environ["TENX_RUST_RECEIPT_DIR"])
     out.mkdir(parents=True, exist_ok=True)
     started = int(time.time())
     # The caller pins libtest's stable pretty format and disables ANSI output.

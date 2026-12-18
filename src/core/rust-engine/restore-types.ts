@@ -1,5 +1,5 @@
 /**
- * The shapes `restoreCensus` and `restoreQuarantine` pass across the addon (rust/crates/gbrain-store/src/restore.rs).
+ * The shapes `restoreCensus` and `restoreQuarantine` pass across the addon (rust/crates/tenxbrain-store/src/restore.rs).
  * `engine_format_version` is the store's record format (`FORMAT`); the archive container's own `format_version` is a
  * different number and never appears here.
  */

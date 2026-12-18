@@ -82,16 +82,16 @@ async function tableCounts(engine: BrainEngine): Promise<FixtureCounts> {
 }
 
 describePg('migrate-engine whole-brain PGLite to Postgres (D2)', () => {
-  const tmpBase = mkdtempSync(join(tmpdir(), 'gbrain-d2-'));
-  const gbrainDir = join(tmpBase, '.gbrain');
-  const configFile = join(gbrainDir, 'config.json');
-  const manifestFile = join(gbrainDir, 'migrate-manifest.json');
-  const pgliteDir = join(gbrainDir, 'brain.pglite');
+  const tmpBase = mkdtempSync(join(tmpdir(), 'tenxbrain-d2-'));
+  const tenxbrainDir = join(tmpBase, '.tenxbrain');
+  const configFile = join(tenxbrainDir, 'config.json');
+  const manifestFile = join(tenxbrainDir, 'migrate-manifest.json');
+  const pgliteDir = join(tenxbrainDir, 'brain.pglite');
 
   const origEnv = {
     DATABASE_URL: process.env.DATABASE_URL,
-    GBRAIN_DATABASE_URL: process.env.GBRAIN_DATABASE_URL,
-    GBRAIN_HOME: process.env.GBRAIN_HOME,
+    TENX_DATABASE_URL: process.env.TENX_DATABASE_URL,
+    TENX_HOME: process.env.TENX_HOME,
   };
 
   let source: PGLiteEngine | null = null;
@@ -114,18 +114,18 @@ describePg('migrate-engine whole-brain PGLite to Postgres (D2)', () => {
     const [{ name }] = await targetFixture.engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
     const url = new URL(DB_URL); url.pathname = `/${name}`; targetUrl = url.toString();
 
-    // Isolated gbrain home with a real pglite file config — the SOURCE brain.
-    mkdirSync(gbrainDir, { recursive: true });
+    // Isolated tenxbrain home with a real pglite file config — the SOURCE brain.
+    mkdirSync(tenxbrainDir, { recursive: true });
     writeFileSync(configFile, JSON.stringify({
       engine: 'pglite',
       database_path: pgliteDir,
       ...LEGACY_EMBEDDING_CONFIG,
     }, null, 2));
-    process.env.GBRAIN_HOME = tmpBase;
+    process.env.TENX_HOME = tmpBase;
     // See header: an exported DATABASE_URL makes loadConfig() infer postgres,
     // which would hit runMigrateEngine's "Already using postgres" exit(1).
     delete process.env.DATABASE_URL;
-    delete process.env.GBRAIN_DATABASE_URL;
+    delete process.env.TENX_DATABASE_URL;
 
     // ---- Seed the PGLite source brain ----
     source = new PGLiteEngine();
@@ -241,14 +241,14 @@ describePg('migrate-engine whole-brain PGLite to Postgres (D2)', () => {
   });
 
   test('failure arm (child process): invalid target URL exits non-zero, config stays pglite, no manifest', async () => {
-    const badUrl = 'postgresql://postgres@localhost:5432/gbrain_d2_no_such_db';
+    const badUrl = 'postgresql://postgres@localhost:5432/tenxbrain_d2_no_such_db';
     const childEnv: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) {
       if (v !== undefined) childEnv[k] = v;
     }
     delete childEnv.DATABASE_URL; // see header — would flip loadConfig to postgres
-    delete childEnv.GBRAIN_DATABASE_URL;
-    childEnv.GBRAIN_HOME = tmpBase;
+    delete childEnv.TENX_DATABASE_URL;
+    childEnv.TENX_HOME = tmpBase;
 
     const proc = Bun.spawn({
       cmd: [process.execPath, 'src/cli.ts', 'migrate', '--to', 'supabase', '--url', badUrl],
@@ -280,7 +280,7 @@ describePg('migrate-engine whole-brain PGLite to Postgres (D2)', () => {
     await source.connect({ engine: 'pglite', database_path: pgliteDir });
     expect(await tableCounts(source)).toEqual(seeded);
 
-    // Real argv contract: `gbrain migrate --to supabase --url <url>`.
+    // Real argv contract: `tenxbrain migrate --to supabase --url <url>`.
     await runMigrateEngine(source, ['--to', 'supabase', '--url', targetUrl]);
     await source.disconnect();
     source = null;

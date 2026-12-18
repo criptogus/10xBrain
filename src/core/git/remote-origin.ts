@@ -30,7 +30,7 @@ const SCHEME_RE = /^([a-z][a-z0-9+.-]*):\/\//i;
 const SCP_AFTER_AT_RE = /^([^@/\s:]+):([^@?\s#]+)$/;
 const SCP_NO_AT_RE = /^([^@/\s:]+):(?!\/\/|:)([^@?\s#]+)$/;
 const SAFE_HOST_RE = /^(?:\[[0-9a-f:]+\]|[a-z0-9.-]+)(?::\d+)?$/i;
-const BRAIN_CONFIG_RE = '^gbrain\\.(sourceroot|clipath)$';
+const BRAIN_CONFIG_RE = '^tenxbrain\\.(sourceroot|clipath)$';
 
 const within = (root: string, path: string): boolean => {
   const rel = relative(root, path);
@@ -132,7 +132,7 @@ function safeGitAsync(root: string, args: string[], timeoutMs = ASYNC_PROBE_TIME
   return gitAsync(root, args, { timeoutMs });
 }
 
-/** True when `canonicalRoot` or `candidateTop` has local Git config `gbrain.sourceRoot` or `gbrain.cliPath`. */
+/** True when `canonicalRoot` or `candidateTop` has local Git config `tenxbrain.sourceRoot` or `tenxbrain.cliPath`. */
 export function hasBrainGitConfig(canonicalRoot: string, candidateTop: string): boolean {
   return Boolean(
     safeGit(canonicalRoot, ['config', '--local', '--get-regexp', BRAIN_CONFIG_RE])?.trim()
@@ -258,7 +258,7 @@ export function findCanonicalDuplicateOrigin(
   return null;
 }
 
-/** Async non-blocking duplicate-origin check for resident server event loops (`gbrain serve`). */
+/** Async non-blocking duplicate-origin check for resident server event loops (`tenxbrain serve`). */
 export async function findCanonicalDuplicateOriginAsync(
   candidateRoot: string,
   registered: ReadonlyArray<CanonicalRootCandidate>,

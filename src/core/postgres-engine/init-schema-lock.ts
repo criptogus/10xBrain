@@ -7,7 +7,7 @@
  * pooler strip session lock state across checkouts — the same reason the
  * cycle lock moved to a TTL table, see migrate.ts `cycle_locks_table`): a
  * pooled backend that acquired the lock for a client that vanished holds it
- * indefinitely, and every subsequent `gbrain` invocation hangs at connect
+ * indefinitely, and every subsequent `tenxbrain` invocation hangs at connect
  * with no output.
  *
  * This helper polls `pg_try_advisory_lock(42)` with:
@@ -15,7 +15,7 @@
  *     the operator can SEE the wait instead of a silent hang, and
  *   - a hard deadline (default 10 min — long enough for a legitimate
  *     concurrent migration run on the direct pool; tunable via
- *     `GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS`), after which it throws a
+ *     `TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS`), after which it throws a
  *     structured error naming the holder pid with
  *     `SELECT pg_terminate_backend(<pid>)` recovery guidance.
  *
@@ -29,14 +29,14 @@
 export const INIT_SCHEMA_LOCK_KEY = 42;
 
 /** The `application_name` of the transaction holding the schema migration lock, so diagnostics name it as a running migration and idle-blocker reports skip it. */
-export const SCHEMA_MIGRATION_LOCK_APPLICATION_NAME = 'gbrain-schema-migration-lock';
+export const SCHEMA_MIGRATION_LOCK_APPLICATION_NAME = 'tenxbrain-schema-migration-lock';
 
 const DEFAULT_TIMEOUT_MS = 10 * 60_000;
 const DEFAULT_POLL_MS = 500;
 const DEFAULT_HEARTBEAT_MS = 5_000;
 
 export interface InitSchemaLockOpts {
-  /** Hard deadline in ms. Default: GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS or 600s. */
+  /** Hard deadline in ms. Default: TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS or 600s. */
   timeoutMs?: number;
   /** Poll interval in ms (default 500). */
   pollMs?: number;
@@ -55,7 +55,7 @@ export function resolveInitSchemaLockTimeoutMs(
   env: NodeJS.ProcessEnv = process.env,
 ): number {
   if (opts.timeoutMs !== undefined) return opts.timeoutMs;
-  const raw = env.GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS;
+  const raw = env.TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS;
   if (raw !== undefined && raw !== '') {
     const n = Number(raw);
     if (Number.isFinite(n) && n > 0) return n * 1000;
@@ -127,15 +127,15 @@ async function waitForSchemaLock(
       if (migrating) {
         throw new Error(
           `initSchema: timed out after ${Math.round(elapsed / 1000)}s waiting for the schema advisory lock ` +
-          `(pg_advisory_lock(${INIT_SCHEMA_LOCK_KEY})). ${holderNote} Another gbrain process is running schema migrations; ` +
+          `(pg_advisory_lock(${INIT_SCHEMA_LOCK_KEY})). ${holderNote} Another tenxbrain process is running schema migrations; ` +
           `do not terminate it. Retry once it finishes (it releases the lock when it ends). ` +
-          `Tune the wait with GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS.`,
+          `Tune the wait with TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS.`,
         );
       }
       throw new Error(
         `initSchema: timed out after ${Math.round(elapsed / 1000)}s waiting for the schema advisory lock ` +
         `(pg_advisory_lock(${INIT_SCHEMA_LOCK_KEY})). ${holderNote} ` +
-        `Another gbrain process may be mid-migration — retry once it finishes. ` +
+        `Another tenxbrain process may be mid-migration — retry once it finishes. ` +
         `If the holder is a LEAKED session (transaction-mode poolers like PgBouncer/Supabase ` +
         `strip session advisory-lock state across checkouts, so a backend can hold the lock for a ` +
         `client that is long gone), terminate it and retry:\n` +
@@ -143,7 +143,7 @@ async function waitForSchemaLock(
           ? `  SELECT pg_terminate_backend(${holder});\n`
           : `  SELECT pid FROM pg_locks WHERE locktype = 'advisory' AND objid = ${INIT_SCHEMA_LOCK_KEY} AND granted;\n` +
             `  SELECT pg_terminate_backend(<pid>);\n`) +
-        `Tune the wait with GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS.`,
+        `Tune the wait with TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS.`,
       );
     }
 
@@ -170,8 +170,8 @@ async function assertSchemaLockHeld(query: Query): Promise<void> {
        AND pid = pg_backend_pid() AND granted) AS held`,
   ).catch(() => []);
   if (rows[0]?.held === true) return;
-  throw new Error('The schema migration lock was lost (the connection holding it closed), so another gbrain process may now run '
-    + 'schema migrations; stopped before the next migration. Run `gbrain apply-migrations --yes` again: it resumes where this run stopped.');
+  throw new Error('The schema migration lock was lost (the connection holding it closed), so another tenxbrain process may now run '
+    + 'schema migrations; stopped before the next migration. Run `tenxbrain apply-migrations --yes` again: it resumes where this run stopped.');
 }
 
 /**
@@ -217,11 +217,11 @@ export async function holdSchemaMigrationTransactionLock<T>(
 }
 
 /**
- * The same lock as a session lock, the fallback when every pool has one connection (GBRAIN_POOL_SIZE=1): `fn` runs
+ * The same lock as a session lock, the fallback when every pool has one connection (TENX_POOL_SIZE=1): `fn` runs
  * its work on that connection, so nothing can hold a transaction open beside it. This keeps the pre-GBRA-467
  * guarantee and no more: the lock holds on a real session, not through a transaction-mode pooler, so there is no
  * held-lock check (through such a pooler it would read another server connection). Both forms use key 42, so they
- * exclude each other and an older gbrain's session lock.
+ * exclude each other and an older tenxbrain's session lock.
  */
 // engine-sql-ok: Postgres session advisory-lock unlock; no storage-domain SQL
 export async function holdSchemaMigrationSessionLock<T>(

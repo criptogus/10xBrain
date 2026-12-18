@@ -16,7 +16,7 @@
  * 2. Fails on: a handler that runs outside the mark its context names; a mark that a nested local context clears; a
  *    local path whose context or code reads as remote, so its own writes are refused on a Rust brain.
  *    (e) a local caller's own writes still reach the owner: the CLI's operation context, the cycle a local job runs
- *    and `gbrain dream`'s cycle all write through the owner as local callers. (f) `gbrain bootstrap verify` and the
+ *    and `tenxbrain dream`'s cycle all write through the owner as local callers. (f) `tenxbrain bootstrap verify` and the
  *    Apple Contacts person-fact sync, which build their own operation context, call the owner as local callers too;
  *    their journaled writes stop at write admission on the `transactions` refusal (admission opens a transaction,
  *    which does not cross the owner socket), never on the remote-caller refusal.
@@ -54,7 +54,7 @@ import { makeAutopilotCycleHandler } from '../src/core/minions/handlers/autopilo
 import { verifyWorkspace } from '../src/core/bootstrap/verify.ts';
 import { syncPersonFacts } from '../src/core/apple-contacts/person-facts.ts';
 
-const sandbox = mkdtempSync(join(tmpdir(), 'gbrain-owner-remote-mark-'));
+const sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-remote-mark-'));
 const brainHome = join(sandbox, 'home');
 let engine: PGLiteEngine;
 let owner: OwnerEngineServer;
@@ -67,7 +67,7 @@ const reached: string[] = [];
 const asked: Array<{ member: string; remote: boolean; outcome: Promise<string> }> = [];
 
 const isolated = <T>(fn: () => T | Promise<T>): Promise<T> =>
-  withEnv({ GBRAIN_HOME: brainHome, DATABASE_URL: undefined, GBRAIN_CONTRIBUTOR_MODE: '1' }, fn);
+  withEnv({ TENX_HOME: brainHome, DATABASE_URL: undefined, TENX_CONTRIBUTOR_MODE: '1' }, fn);
 
 const outcomeOf = (error: unknown) => error instanceof OperationError ? error.code : `unexpected:${String(error)}`;
 
@@ -285,7 +285,7 @@ describe('a local caller\'s own writes on a Rust brain still reach the owner', (
     await expectLocalWritesSent();
   }), 60_000);
 
-  // Value: protects=the cycle `gbrain dream` runs on a Rust brain writes through the owner; fails_when=runCycle runs its engine calls under a remote mark; why_new=no test ran the cycle on an owner client; seam=the real runCycle on an owner-client stand-in, real PGLite owner; no_claim=phases that need a checkout or a transaction
+  // Value: protects=the cycle `tenxbrain dream` runs on a Rust brain writes through the owner; fails_when=runCycle runs its engine calls under a remote mark; why_new=no test ran the cycle on an owner client; seam=the real runCycle on an owner-client stand-in, real PGLite owner; no_claim=phases that need a checkout or a transaction
   test('the cycle: runCycle writes through the owner as a local caller', () => isolated(async () => {
     const report = await runCycle(client, { brainDir: null, phases: ['orphans'] });
     expect(report.status).toBe('clean');
@@ -303,11 +303,11 @@ describe('a local caller\'s own writes on a Rust brain still reach the owner', (
   /** The refusal a journaled write meets on a client today: write admission opens a transaction, which does not cross the socket. */
   const admissionRefusal = { member: 'transaction', remote: false, outcome: 'engine_capability_missing' };
 
-  // Value: protects=`gbrain bootstrap verify` on a Rust brain's second process calls the owner as a local caller (its localCtx says remote: false), so every check runs and the roundtrip fails only on the transactions refusal; fails_when=localCtx stops naming remote: false, or the mark reads an explicit local context as remote; why_new=the review of the remote mark named verify.ts as a caller that builds its own context and was not checked; seam=the real verifyWorkspace on an owner-client stand-in, real PGLite owner on a real socket; no_claim=a passing roundtrip, which needs journaled writes to reach the owner
+  // Value: protects=`tenxbrain bootstrap verify` on a Rust brain's second process calls the owner as a local caller (its localCtx says remote: false), so every check runs and the roundtrip fails only on the transactions refusal; fails_when=localCtx stops naming remote: false, or the mark reads an explicit local context as remote; why_new=the review of the remote mark named verify.ts as a caller that builds its own context and was not checked; seam=the real verifyWorkspace on an owner-client stand-in, real PGLite owner on a real socket; no_claim=a passing roundtrip, which needs journaled writes to reach the owner
   test('bootstrap verify: every check calls the owner as a local caller; the roundtrip stops on the transactions refusal, not the remote one', () => isolated(async () => {
     const ws = join(sandbox, 'verify-ws');
     mkdirSync(join(ws, 'brain'), { recursive: true });
-    const report = await verifyWorkspace(client, ws, { sourceId: 'default', skipHooksSmoke: true, gbrainHomeDir: brainHome, sweepBudgetMs: 2_000 });
+    const report = await verifyWorkspace(client, ws, { sourceId: 'default', skipHooksSmoke: true, tenxbrainHomeDir: brainHome, sweepBudgetMs: 2_000 });
     expect(report.checks.find(c => c.id === 'doctor_green')).toMatchObject({ ok: true });
     const roundtrip = report.checks.find(c => c.id === 'roundtrip');
     expect(roundtrip?.ok).toBe(false);

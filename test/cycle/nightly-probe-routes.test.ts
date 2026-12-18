@@ -44,8 +44,8 @@ function stubBrain(rows: Record<string, string>, opts: { throwOn?: (key: string)
   };
 }
 
-/** No GBRAIN_MODEL and no provider key, so only the brain rows decide. */
-const KEYLESS = { GBRAIN_MODEL: undefined, ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined };
+/** No TENX_MODEL and no provider key, so only the brain rows decide. */
+const KEYLESS = { TENX_MODEL: undefined, ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined };
 
 afterEach(() => {
   resetGateway();
@@ -128,7 +128,7 @@ describe('resolveNightlyProbeModelRoutesForDaemon (autopilot step dep)', () => {
   test('a gateway-refresh failure becomes an error audit row naming the routes; LongMemEval never starts', async () => {
     const auditDir = mkdtempSync(join(tmpdir(), 'probe-routes-audit-'));
     try {
-      await withEnv({ ...KEYLESS, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+      await withEnv({ ...KEYLESS, TENX_AUDIT_DIR: auditDir }, async () => {
         configureGateway({ chat_model: 'anthropic:claude-sonnet-4-6', env: {} });
         // models.chat is read only by the gateway refresh, never by the route read.
         const brain = stubBrain(REPORTED_TIERS, { throwOn: key => key === 'models.chat' });

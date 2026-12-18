@@ -24,7 +24,7 @@ beforeAll(async () => {
   await engine.initSchema();
   await resetPgliteState(engine);
   await engine.setConfig('sync.write_through', 'false');
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-google-7880-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-google-7880-'));
 }, 120_000);
 afterAll(async () => {
   await engine.disconnect();

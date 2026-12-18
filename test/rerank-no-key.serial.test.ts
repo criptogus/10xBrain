@@ -59,9 +59,9 @@ function installCountingTransport(status = 200): { count: () => number } {
 }
 
 async function withFreshAuditDir(body: (dir: string) => void | Promise<void>): Promise<void> {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-no-key-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-no-key-'));
   try {
-    await withEnv({ GBRAIN_AUDIT_DIR: tmpDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: tmpDir }, async () => {
       await body(tmpDir);
     });
   } finally {

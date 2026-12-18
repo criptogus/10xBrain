@@ -1,5 +1,5 @@
 /**
- * REAL-binary door test — the gbrain CLAUDE CODE PLUGIN (the codex door's
+ * REAL-binary door test — the tenxbrain CLAUDE CODE PLUGIN (the codex door's
  * sibling; see codex-plugin-install-real.serial.test.ts for the full contract
  * map). Stages the slim plugin tree a release publishes (the `codex-plugin`
  * branch): a CLEAN `git archive HEAD` run through
@@ -9,13 +9,13 @@
  *
  *   1. VALIDATE + INSTALL (no auth turn): `claude plugin validate . --strict`,
  *      `claude plugin marketplace add <stage>`, `claude plugin install
- *      gbrain@gbrain` — asserts the enable entry lands in the hermetic
+ *      tenxbrain@tenxbrain` — asserts the enable entry lands in the hermetic
  *      CLAUDE_CONFIG_DIR settings (the exact shape claudePluginProvidesName
  *      scans) and uninstall clears it.
  *
- *   2. SMOKE (live `claude -p` turn): the session's gbrain MCP server comes
+ *   2. SMOKE (live `claude -p` turn): the session's tenxbrain MCP server comes
  *      from the PLUGIN (inline mcpServers via ${CLAUDE_PLUGIN_ROOT} launcher);
- *      GBRAIN_* rides the parent env into the launcher. Asserts a gbrain MCP
+ *      TENX_* rides the parent env into the launcher. Asserts a tenxbrain MCP
  *      tool call in the stream AND the seeded fact in the final text.
  *
  * Hermetic per test; self-skips without a plugin-capable claude binary; the
@@ -34,7 +34,7 @@ import {
   claudeHeadlessTurn,
   seedBrainForAgent,
   hermeticChildEnv,
-  ensureCompiledGbrain,
+  ensureCompiledtenxbrain,
 } from '../helpers/agent-harness.ts';
 import { claudePluginProvidesName } from '../../src/core/bootstrap/harness.ts';
 
@@ -55,10 +55,10 @@ function stageCleanTree(): string {
   return stage;
 }
 
-function gbrainBinForTests(dir: string): string {
-  const compiled = ensureCompiledGbrain(REPO_ROOT);
+function tenxbrainBinForTests(dir: string): string {
+  const compiled = ensureCompiledtenxbrain(REPO_ROOT);
   if (compiled.binPath) return compiled.binPath;
-  const shim = join(dir, 'gbrain-shim');
+  const shim = join(dir, 'tenxbrain-shim');
   writeFileSync(shim, `#!/bin/sh\nexec bun run '${CLI}' "$@"\n`);
   chmodSync(shim, 0o755);
   return shim;
@@ -94,16 +94,16 @@ describe.skipIf(!PLUGIN_CAPABLE)('claude plugin door — VALIDATE + INSTALL (no 
 
       // (c) install — enable entry lands in the hermetic settings, in the
       // exact shape the coexistence detector scans.
-      const install = run([CLAUDE_BIN!, 'plugin', 'install', 'gbrain@gbrain']);
+      const install = run([CLAUDE_BIN!, 'plugin', 'install', 'tenxbrain@tenxbrain']);
       expect(install.code, install.stderr).toBe(0);
       const settingsPath = join(configDir, 'settings.json');
       expect(existsSync(settingsPath)).toBe(true);
-      expect(claudePluginProvidesName(settingsPath, 'gbrain')).toBe('gbrain@gbrain');
+      expect(claudePluginProvidesName(settingsPath, 'tenxbrain')).toBe('tenxbrain@tenxbrain');
 
       // (d) uninstall clears the enable entry.
-      const un = run([CLAUDE_BIN!, 'plugin', 'uninstall', 'gbrain@gbrain']);
+      const un = run([CLAUDE_BIN!, 'plugin', 'uninstall', 'tenxbrain@tenxbrain']);
       expect(un.code, un.stderr).toBe(0);
-      expect(claudePluginProvidesName(settingsPath, 'gbrain')).toBeNull();
+      expect(claudePluginProvidesName(settingsPath, 'tenxbrain')).toBeNull();
     } finally {
       for (const d of [home, stage]) {
         try { rmSync(d, { recursive: true, force: true }); } catch { /* best-effort */ }
@@ -112,9 +112,9 @@ describe.skipIf(!PLUGIN_CAPABLE)('claude plugin door — VALIDATE + INSTALL (no 
   }, 300_000);
 
   // Persona variant (cathedral-7, prove-before-publish [CX11]): the
-  // marketplace's gbrain-coding entry installs from its self-contained
+  // marketplace's tenxbrain-coding entry installs from its self-contained
   // variant root BEFORE the entries ship to real users.
-  test('persona variant gbrain-coding installs from the same marketplace', async () => {
+  test('persona variant tenxbrain-coding installs from the same marketplace', async () => {
     const home = mkdtempSync(join(tmpdir(), 'gb-cplugin-variant-'));
     const configDir = join(home, '.claude');
     mkdirSync(configDir, { recursive: true });
@@ -124,14 +124,14 @@ describe.skipIf(!PLUGIN_CAPABLE)('claude plugin door — VALIDATE + INSTALL (no 
       const addMkt = run([CLAUDE_BIN!, 'plugin', 'marketplace', 'add', stage]);
       expect(addMkt.code, addMkt.stderr).toBe(0);
 
-      const install = run([CLAUDE_BIN!, 'plugin', 'install', 'gbrain-coding@gbrain']);
+      const install = run([CLAUDE_BIN!, 'plugin', 'install', 'tenxbrain-coding@tenxbrain']);
       expect(install.code, install.stderr).toBe(0);
       const settingsPath = join(configDir, 'settings.json');
-      expect(claudePluginProvidesName(settingsPath, 'gbrain-coding')).toBe('gbrain-coding@gbrain');
+      expect(claudePluginProvidesName(settingsPath, 'tenxbrain-coding')).toBe('tenxbrain-coding@tenxbrain');
 
-      const un = run([CLAUDE_BIN!, 'plugin', 'uninstall', 'gbrain-coding@gbrain']);
+      const un = run([CLAUDE_BIN!, 'plugin', 'uninstall', 'tenxbrain-coding@tenxbrain']);
       expect(un.code, un.stderr).toBe(0);
-      expect(claudePluginProvidesName(settingsPath, 'gbrain-coding')).toBeNull();
+      expect(claudePluginProvidesName(settingsPath, 'tenxbrain-coding')).toBeNull();
     } finally {
       for (const d of [home, stage]) {
         try { rmSync(d, { recursive: true, force: true }); } catch { /* best-effort */ }
@@ -156,13 +156,13 @@ describe.skipIf(!PLUGIN_CAPABLE || !hasClaudeAuth())('claude plugin door — SMO
 
       const run = makeClaudeRunner(home, configDir);
       expect(run([CLAUDE_BIN!, 'plugin', 'marketplace', 'add', stage]).code).toBe(0);
-      expect(run([CLAUDE_BIN!, 'plugin', 'install', 'gbrain@gbrain']).code).toBe(0);
+      expect(run([CLAUDE_BIN!, 'plugin', 'install', 'tenxbrain@tenxbrain']).code).toBe(0);
 
       const binDir = mkdtempSync(join(tmpdir(), 'gb-cplugin-bin-'));
-      const gbrainBin = gbrainBinForTests(binDir);
+      const tenxbrainBin = tenxbrainBinForTests(binDir);
 
       const prompt =
-        `You have a gbrain MCP tool connected to a knowledge brain (provided by the gbrain plugin). ` +
+        `You have a tenxbrain MCP tool connected to a knowledge brain (provided by the tenxbrain plugin). ` +
         `Using ONLY that brain (do not guess, do not use general knowledge), answer: ` +
         `${seeded.query} Report exactly what the brain says.`;
 
@@ -178,12 +178,12 @@ describe.skipIf(!PLUGIN_CAPABLE || !hasClaudeAuth())('claude plugin door — SMO
           home,
           claudeConfigDir: configDir,
           timeoutMs: 230_000,
-          extraEnv: { GBRAIN_BIN: gbrainBin, GBRAIN_HOME: home, GBRAIN_SOURCE: sourceId },
+          extraEnv: { TENX_BIN: tenxbrainBin, TENX_HOME: home, TENX_SOURCE: sourceId },
         });
         // Plugin-provided servers are plugin-namespaced (observed live:
-        // `mcp__plugin_gbrain_gbrain__search`); a bootstrap-lane server would
-        // be `mcp__gbrain__…`. Match both shapes.
-        const usedMcp = turn.toolCalls.some((c) => /^mcp__.*gbrain.*__/.test(c));
+        // `mcp__plugin_tenxbrain_tenxbrain__search`); a bootstrap-lane server would
+        // be `mcp__tenxbrain__…`. Match both shapes.
+        const usedMcp = turn.toolCalls.some((c) => /^mcp__.*tenxbrain.*__/.test(c));
         const gotFact = turn.finalText.toLowerCase().includes(fact);
         lastEvidence =
           `[claude plugin smoke attempt ${attempt}/${maxAttempts}] exit=${turn.exitCode} ` +

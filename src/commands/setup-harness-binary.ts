@@ -1,6 +1,6 @@
 /**
  * Detect whether a harness CLI binary (`claude` or `codex`) is installed on
- * this machine, so `gbrain setup` reports truthfully when only the brain and
+ * this machine, so `tenxbrain setup` reports truthfully when only the brain and
  * config files were written.
  *
  * Lookup order:
@@ -11,11 +11,11 @@
  *   3. Process-scoped in-harness env markers (`CLAUDECODE` /
  *      `CLAUDE_CODE_ENTRYPOINT` for Claude Code; `CODEX_SANDBOX` / `CODEX_CI`
  *      for Codex — never `CODEX_HOME`, matching `src/core/interaction.ts`),
- *      so running `gbrain setup` from inside a GUI harness whose PATH was
+ *      so running `tenxbrain setup` from inside a GUI harness whose PATH was
  *      stripped still recognizes the active harness.
  *
  * A `~/.claude` or `~/.codex` config directory alone is never treated as an
- * installed binary because `gbrain setup` itself creates those directories.
+ * installed binary because `tenxbrain setup` itself creates those directories.
  */
 import { accessSync, constants, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -136,7 +136,7 @@ export function harnessUnchangedLine(harness: BinaryHarnessId, check: HarnessBin
   return `Nothing changed: ${HARNESS_DISPLAY_NAME[harness]} config files are already written (no \`${check.binary}\` binary was found on PATH or in standard user install locations).`;
 }
 
-/** Human-readable Harness status + Next lines for `gbrain setup` finish(). */
+/** Human-readable Harness status + Next lines for `tenxbrain setup` finish(). */
 export function harnessFinishLines(
   harness: BinaryHarnessId,
   check: HarnessBinaryCheck | undefined,
@@ -144,7 +144,7 @@ export function harnessFinishLines(
 ): string[] {
   if (opts.remove) return [];
   const missing = check !== undefined && !check.found;
-  const mcpName = opts.name?.trim() || 'gbrain';
+  const mcpName = opts.name?.trim() || 'tenxbrain';
   const lines: string[] = [];
   if (missing) {
     const label = HARNESS_DISPLAY_NAME[harness];
@@ -174,7 +174,7 @@ export function missingHarnessFirstRunLead(harnessLabel: string, binary: string)
   return {
     why: `The brain is ready and ${harnessLabel} config files were written, but no \`${binary}\` binary was found on PATH or in standard user install locations. `
       + `Do not tell the user ${harnessLabel} is wired or that memory works in ${harnessLabel} now; tell them the brain and config files are ready, and to install ${harnessLabel} (or add \`${binary}\` to PATH if it is already installed elsewhere) first.`,
-    userLead: `gbrain is set up and ${harnessLabel} config files were written, but no \`${binary}\` binary was found on PATH or in standard user install locations. Install ${harnessLabel} (or add \`${binary}\` to PATH if it is already installed elsewhere), then ${openVerb} a new ${harnessLabel} session so it picks up gbrain.`,
+    userLead: `tenxbrain is set up and ${harnessLabel} config files were written, but no \`${binary}\` binary was found on PATH or in standard user install locations. Install ${harnessLabel} (or add \`${binary}\` to PATH if it is already installed elsewhere), then ${openVerb} a new ${harnessLabel} session so it picks up tenxbrain.`,
   };
 }
 
@@ -203,10 +203,10 @@ export function rewriteMissingHarnessNotices(
       ? writtenLead
       : {
           why: `The brain is ready, but no \`${check.binary}\` binary was found on PATH or in standard user install locations and ${label} wiring did not complete. Tell the user to install ${label} (or add \`${check.binary}\` to PATH if it is already installed elsewhere) and resolve the wiring error above.`,
-          userLead: `gbrain created the brain, but no \`${check.binary}\` binary was found on PATH or in standard user install locations and ${label} wiring did not complete. Install ${label} (or add \`${check.binary}\` to PATH if it is already installed elsewhere), then fix the wiring error above.`,
+          userLead: `tenxbrain created the brain, but no \`${check.binary}\` binary was found on PATH or in standard user install locations and ${label} wiring did not complete. Install ${label} (or add \`${check.binary}\` to PATH if it is already installed elsewhere), then fix the wiring error above.`,
         };
   const whyPrefixes = dryRun || !wired ? ['Setup is complete and memory works now.', writtenLead.why] : ['Setup is complete and memory works now.'];
-  const msgPrefixes = dryRun || !wired ? ['gbrain is set up, so memory works now.', writtenLead.userLead] : ['gbrain is set up, so memory works now.'];
+  const msgPrefixes = dryRun || !wired ? ['tenxbrain is set up, so memory works now.', writtenLead.userLead] : ['tenxbrain is set up, so memory works now.'];
   return notices.map((n) => {
     if (n.code !== 'first_run_decisions') return n;
     let changed = false;

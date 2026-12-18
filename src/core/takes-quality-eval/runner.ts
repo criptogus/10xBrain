@@ -102,7 +102,7 @@ export function judgeCallCostUsd(modelId: string, overrides?: PricingOverrides, 
   return estimateCost(modelId, inputTokens, resolveTakesJudgeCallOptions(modelId).budgetedOutputTokens, overrides);
 }
 
-// Matches gbrain eval cross-modal's 3-provider frontier panel (Google,
+// Matches tenxbrain eval cross-modal's 3-provider frontier panel (Google,
 // Anthropic, DeepSeek) so replacing openai:gpt-6.2-sol with
 // google:gemini-4-neon keeps three distinct provider families.
 export const DEFAULT_MODEL_PANEL = [
@@ -317,7 +317,7 @@ export async function runEval(engine: BrainEngine, opts: RunOpts = {}): Promise<
   // Sample the corpus.
   const { takesText, nTakes } = await sampleTakesAsText(engine, { limit, slugPrefix: opts.slugPrefix ?? null });
   if (nTakes === 0) {
-    throw new Error('no takes to evaluate (empty corpus). Run `gbrain extract takes` first or check --slug-prefix.');
+    throw new Error('no takes to evaluate (empty corpus). Run `tenxbrain extract takes` first or check --slug-prefix.');
   }
 
   const corpus_sha8 = corpusSha8(takesText);

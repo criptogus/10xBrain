@@ -81,9 +81,9 @@ describe('NoticeLedger', () => {
 
 describe('mute store', () => {
   test('owner mutes are global; client mutes are per principal', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-mute-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-mute-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => {
+      await withEnv({ TENX_HOME: home }, () => {
         setNoticeMuted('backup_coverage', true);
         setNoticeMuted('unknown_param', true, 'client-a');
         expect([...mutedNoticeCodes()]).toEqual(['backup_coverage']);
@@ -103,9 +103,9 @@ describe('mute_notice op', () => {
     const { noticesOperations } = await import('../src/core/ops/notices.ts');
     const op = noticesOperations.find(o => o.name === 'mute_notice')!;
     expect([op.mutating, op.idempotent, op.scope]).toEqual([true, true, 'write']);
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-mute-op-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-mute-op-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const ctx = { remote: true, auth: { clientId: 'client-a' } } as never;
         expect(await op.handler(ctx, { code: 'backup_coverage' })).toMatchObject({ muted: true, scope: 'client', muted_codes: ['backup_coverage'] });
         expect([...mutedNoticeCodes()]).toEqual([]);

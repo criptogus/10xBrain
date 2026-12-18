@@ -9,19 +9,19 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { getWorktreeBinding } from '../src/core/persistence/ownership.ts';
 
 test('agent fixture inside a Git-initialized home publishes to a separate canonical worktree and reopens', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-agent-seed-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-seed-'));
   const sourceId = 'workspace';
   const slug = 'notes/seed-example';
   const fact = 'The synthetic fixture uses the sample storage room.';
   try {
     execFileSync('git', ['init', '-q', home]);
-    await withEnv({ GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await seedBrainForAgent(home, sourceId, { slug, entity: 'Fixture Example', fact });
       // A second distinct seed exercises the existing-source path without
       // swallowing admission, ownership or storage failures.
       await seedBrainForAgent(home, sourceId, { slug: 'notes/second-example', entity: 'Second Fixture', fact });
       const engine = new PGLiteEngine();
-      await engine.connect({ engine: 'pglite', database_path: join(home, '.gbrain/brain.pglite') });
+      await engine.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain/brain.pglite') });
       try {
         const page = await engine.getPage(slug, { sourceId });
         expect(page?.compiled_truth).toContain(fact);

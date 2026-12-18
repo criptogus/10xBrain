@@ -141,7 +141,7 @@ for (const backend of testBackends()) describe(`git-gap direction evidence (d4):
     const stopped = await censusGitGap(engine, 'default', { sample: 0, deadlineAt: Date.now() - 1 });
     expect(stopped).toMatchObject({ complete: false, pages: 0, live_pages: 7 });
     expect(describeGitGap(stopped)).toContain('PARTIAL, 0 of 7 live page(s) read');
-    const [late] = await withEnv({ GBRAIN_DOCTOR_GIT_GAP_TIMEOUT_MS: '1' }, () =>
+    const [late] = await withEnv({ TENX_DOCTOR_GIT_GAP_TIMEOUT_MS: '1' }, () =>
       dbAheadOfGitEntry.run({ engine, progress: { heartbeat: () => {} }, entryDeadlineAt: Date.now() + 1 } as never)) as Array<{ message: string; details: any }>;
     const source = late!.details.sources.find((s: { source_id: string }) => s.source_id === 'default');
     if (source) {

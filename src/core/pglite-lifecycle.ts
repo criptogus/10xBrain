@@ -1,10 +1,10 @@
 import { ENGINE_ROOT } from './engine-root.ts';
 
-const PRE_OPEN_LOCKS_SYM: unique symbol = Symbol.for('gbrain.pglite-pre-open-locks');
-const ACTIVE_LOCKS_SYM: unique symbol = Symbol.for('gbrain.pglite-active-lock-tokens');
-const RECONNECT_STATE_SYM: unique symbol = Symbol.for('gbrain.pglite-reconnect-state');
-const MARK_CLOSING_SYM: unique symbol = Symbol.for('gbrain.pglite-mark-closing');
-const CLOSING_WAIT_CAP_SYM: unique symbol = Symbol.for('gbrain.pglite-closing-wait-cap-ms');
+const PRE_OPEN_LOCKS_SYM: unique symbol = Symbol.for('tenxbrain.pglite-pre-open-locks');
+const ACTIVE_LOCKS_SYM: unique symbol = Symbol.for('tenxbrain.pglite-active-lock-tokens');
+const RECONNECT_STATE_SYM: unique symbol = Symbol.for('tenxbrain.pglite-reconnect-state');
+const MARK_CLOSING_SYM: unique symbol = Symbol.for('tenxbrain.pglite-mark-closing');
+const CLOSING_WAIT_CAP_SYM: unique symbol = Symbol.for('tenxbrain.pglite-closing-wait-cap-ms');
 const openedDatastores = new WeakMap<object, string | undefined>();
 const reopenListeners = new WeakMap<object, Set<(sameDatastore: boolean) => void>>();
 
@@ -229,23 +229,23 @@ export function isActiveProcessDbLockToken(engine: object, token: string | null 
 /**
  * Sync, filesystem, and cycle lock namespaces eligible for immediate pre-open
  * reclamation on persistent PGLite datastores. Matches `reapDeadHolderLocks`'s
- * blast-radius boundary plus `gbrain-fs:*` (taken by `performSync` around the
- * source worktree) and legacy bare `gbrain-sync`. Other lock families (such as
- * `company-brain:*` and `gbrain-embedding-migration`) keep their explicit
+ * blast-radius boundary plus `tenxbrain-fs:*` (taken by `performSync` around the
+ * source worktree) and legacy bare `tenxbrain-sync`. Other lock families (such as
+ * `company-brain:*` and `tenxbrain-embedding-migration`) keep their explicit
  * grace/TTL/manual-recovery contracts.
  */
 function isPgliteReclaimableLockId(lockId: string): boolean {
   return (
-    lockId === 'gbrain-sync' ||
-    lockId.startsWith('gbrain-sync:') ||
-    lockId.startsWith('gbrain-fs:') ||
-    lockId === 'gbrain-cycle' ||
-    lockId.startsWith('gbrain-cycle:')
+    lockId === 'tenxbrain-sync' ||
+    lockId.startsWith('tenxbrain-sync:') ||
+    lockId.startsWith('tenxbrain-fs:') ||
+    lockId === 'tenxbrain-cycle' ||
+    lockId.startsWith('tenxbrain-cycle:')
   );
 }
 
 /**
- * Snapshot reclaimable `gbrain_cycle_locks` rows already present when a
+ * Snapshot reclaimable `tenxbrain_cycle_locks` rows already present when a
  * persistent PGLite datastore opens under its exclusive OS kernel lock. Because
  * no other OS process can open the datastore concurrently, pre-existing sync,
  * filesystem, and cycle rows not held by an active lease on this engine belong
@@ -270,7 +270,7 @@ export async function snapshotPglitePreOpenLocks(
       .filter(row => isPgliteReclaimableLockId(row.id) && !isActiveProcessDbLockToken(host, row.acquisition_token));
     if (rows.length === 0) delete host[PRE_OPEN_LOCKS_SYM];
     else host[PRE_OPEN_LOCKS_SYM] = new Map(rows.map(row => [row.id, row.acquisition_token ?? null]));
-  } catch { // silent-read-ok: a brand-new or pre-v98 datastore may lack gbrain_cycle_locks or its newer columns
+  } catch { // silent-read-ok: a brand-new or pre-v98 datastore may lack tenxbrain_cycle_locks or its newer columns
     delete host[PRE_OPEN_LOCKS_SYM];
   }
 }

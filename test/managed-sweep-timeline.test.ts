@@ -9,7 +9,7 @@
  * 2. Fails when: the sweep writes `timeline_entries` with a raw batch insert,
  *    which the armed managed writer guard refuses
  *    (`writer_coordinator_required`) and which stopped the whole pass.
- * 3. extract-timeline-db covers `gbrain extract timeline --source db`; this
+ * 3. extract-timeline-db covers `tenxbrain extract timeline --source db`; this
  *    covers the sweep that remote writes rely on.
  * 4. No production seam.
  *
@@ -31,7 +31,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-managed-sweep-timeline-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-sweep-timeline-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -51,11 +51,11 @@ afterAll(async () => {
 
 test('managed: the sweep publishes missing timeline rows through the coordinator', async () => {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-sweep-timeline-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-sweep-timeline-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `timeline-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.putPage('people/alice-example', { type: 'person', title: 'Alice Example', compiled_truth: 'Alice Example.',
@@ -63,7 +63,7 @@ test('managed: the sweep publishes missing timeline rows through the coordinator
         expect(await engine.executeRaw('SELECT 1 FROM timeline_entries t JOIN pages p ON p.id=t.page_id WHERE p.source_id=$1', [sourceId])).toEqual([]);
         await claimWorktree(engine, sourceId, root);
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
-        await expect(engine.addTimelineEntriesBatch([{ slug: 'people/alice-example', date: '2024-03-01', source: 'note', summary: 'raw', detail: '', source_id: sourceId }])) // gbrain-allow-direct-insert: proves the guard is armed
+        await expect(engine.addTimelineEntriesBatch([{ slug: 'people/alice-example', date: '2024-03-01', source: 'note', summary: 'raw', detail: '', source_id: sourceId }])) // tenxbrain-allow-direct-insert: proves the guard is armed
           .rejects.toThrow(/writer_coordinator_required/);
 
         const report = await runMaintenanceSweep(engine, { sourceId, budgetMs: 120_000 });

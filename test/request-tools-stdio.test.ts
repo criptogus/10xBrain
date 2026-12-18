@@ -1,5 +1,5 @@
 /**
- * Runtime widening on the owner's stdio pipe, and GBRAIN_SURFACE on stdio
+ * Runtime widening on the owner's stdio pipe, and TENX_SURFACE on stdio
  * `serve`, over real MCP stdio sessions on a hermetic PGLite brain.
  *
  * Protects: `request_tools {surface}` widens this session's one allow-set
@@ -8,9 +8,9 @@
  * by name, writes a `surface_widened` audit line, and persists nothing (a new
  * session starts at the registered surface); `--access read-only` still caps
  * it; `mcp.allow_session_widen=false` refuses with the persistent route;
- * stdio resolves GBRAIN_SURFACE > --surface, an invalid value is ignored
+ * stdio resolves TENX_SURFACE > --surface, an invalid value is ignored
  * with a stderr line and one `surface_env_invalid` notice, and whoami /
- * gbrain://capabilities report the surface and its source. HTTP keeps its
+ * tenxbrain://capabilities report the surface and its source. HTTP keeps its
  * per-client branch (test/request-tools.test.ts). GBRA-449: {tools, surface}
  * together widens the session and returns the requested schemas. GST-3791:
  * Codex and OpenClaw (by initialize clientInfo.name) never take a tool
@@ -38,7 +38,7 @@ function cli(args: string[]) {
 
 interface Session { client: Client; stderr: () => string; listChanged: () => number; close: () => Promise<void> }
 
-async function session(args: string[], extraEnv: Record<string, string> = {}, clientName = 'gbrain-request-tools-stdio-test'): Promise<Session> {
+async function session(args: string[], extraEnv: Record<string, string> = {}, clientName = 'tenxbrain-request-tools-stdio-test'): Promise<Session> {
   const transport = new StdioClientTransport({
     command: 'bun', args: ['--no-env-file', 'run', 'src/cli.ts', 'serve', ...args], cwd: process.cwd(), env: { ...env, ...extraEnv }, stderr: 'pipe',
   });
@@ -56,9 +56,9 @@ const parsed = (r: unknown) => JSON.parse(((r as { content: Array<{ text: string
 const isError = (r: unknown) => (r as { isError?: boolean }).isError === true;
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-request-tools-stdio-'));
-  env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_SURFACE: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined, GBRAIN_NO_ONBOARD_NUDGE: '1' });
-  delete env.GBRAIN_SOURCE;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-request-tools-stdio-'));
+  env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined, TENX_SURFACE: undefined, TENX_MCP_FORCE_SURFACE: undefined, TENX_NO_ONBOARD_NUDGE: '1' });
+  delete env.TENX_SOURCE;
   expect(cli(['init', '--pglite', '--no-embedding', '--non-interactive']).status).toBe(0);
 }, 120_000);
 
@@ -80,7 +80,7 @@ describe('request_tools {surface} on stdio', () => {
       };
       expect(widened).toMatchObject({ persisted: false, scope: 'session', surface: 'full', previous: 'starter' });
       expect(widened.tools.map(t => t.name)).toContain('get_health');
-      expect(widened.note).toContain('GBRAIN_SURFACE=full');
+      expect(widened.note).toContain('TENX_SURFACE=full');
 
       // A client that ignores list_changed calls the new tool by name.
       expect(isError(await s.client.callTool({ name: 'get_health', arguments: {} }))).toBe(false);
@@ -126,7 +126,7 @@ describe('request_tools {surface} on stdio', () => {
       expect(widened.surface).toBe('full');
       expect(widened.tools.map(t => t.name)).toContain('get_health');
       expect(widened.note).toContain('Codex does not reload its tool list after tools/list_changed');
-      expect(widened.note).toContain('gbrain setup codex --surface full');
+      expect(widened.note).toContain('tenxbrain setup codex --surface full');
       expect(widened.note).not.toContain('Call the new tools by name now');
       await waitFor(() => s.listChanged() > 0, { timeoutMs: 10_000 });
       const described = parsed(await s.client.callTool({ name: 'request_tools', arguments: { tools: ['get_health', 'search'] } })) as { note: string };
@@ -190,7 +190,7 @@ describe('request_tools {surface} on stdio', () => {
     try {
       const widened = parsed(await widenedSession.client.callTool({ name: 'request_tools', arguments: { surface: 'full' } })) as { surface: string; note: string };
       expect(widened.surface).toBe('full');
-      expect(widened.note).toContain('A client that opens a new session for every call, or never re-reads tools/list, gets these tools only when gbrain is registered with them: --surface full --advertise full (a narrower --advertise or mcp.advertised_surface still hides them from tools/list).');
+      expect(widened.note).toContain('A client that opens a new session for every call, or never re-reads tools/list, gets these tools only when tenxbrain is registered with them: --surface full --advertise full (a narrower --advertise or mcp.advertised_surface still hides them from tools/list).');
       const again = parsed(await widenedSession.client.callTool({ name: 'request_tools', arguments: { surface: 'full' } })) as { widened: boolean; note: string };
       expect(again.widened).toBe(false);
       expect(again.note).toContain("a new session starts at the registered surface ('starter') again");
@@ -238,12 +238,12 @@ describe('request_tools {surface} on stdio', () => {
       const hint = parsed(await s.client.callTool({ name: 'get_health', arguments: {} })) as { suggestion: string; fix?: { mcp?: unknown; next?: string; user_message?: string } };
       expect(hint.fix?.mcp).toBeUndefined();
       expect(hint.fix?.next).toBe('tell_user_to_run');
-      expect(hint.suggestion).toContain('GBRAIN_SURFACE=full');
+      expect(hint.suggestion).toContain('TENX_SURFACE=full');
       const refused = await s.client.callTool({ name: 'request_tools', arguments: { surface: 'full' } });
       expect(isError(refused)).toBe(true);
       const env = parsed(refused) as { code: string; suggestion: string };
       expect(env.code).toBe('permission_denied');
-      expect(env.suggestion).toContain('GBRAIN_SURFACE=full');
+      expect(env.suggestion).toContain('TENX_SURFACE=full');
       expect(await names(s)).not.toContain('get_health');
     } finally {
       await s.close();
@@ -252,12 +252,12 @@ describe('request_tools {surface} on stdio', () => {
   }, 60_000);
 });
 
-describe('GBRAIN_SURFACE on stdio serve', () => {
+describe('TENX_SURFACE on stdio serve', () => {
   test('the env wins over --surface, and whoami and capabilities report it', async () => {
-    const s = await session(['--surface', 'full'], { GBRAIN_SURFACE: 'verbs' });
+    const s = await session(['--surface', 'full'], { TENX_SURFACE: 'verbs' });
     try {
       expect((await names(s)).length).toBe(7);
-      expect(s.stderr()).toContain('surface=verbs (source: env GBRAIN_SURFACE)');
+      expect(s.stderr()).toContain('surface=verbs (source: env TENX_SURFACE)');
       const caps = JSON.parse(((await s.client.readResource({ uri: CAPABILITIES_URI })).contents[0] as { text: string }).text) as { surface: string; surface_source: string };
       expect(caps).toMatchObject({ surface: 'verbs', surface_source: 'env' });
     } finally {
@@ -266,16 +266,16 @@ describe('GBRAIN_SURFACE on stdio serve', () => {
   }, 60_000);
 
   test('an invalid value is ignored with a stderr line and one surface_env_invalid notice naming the served surface', async () => {
-    const s = await session(['--surface', 'starter'], { GBRAIN_SURFACE: 'everything' });
+    const s = await session(['--surface', 'starter'], { TENX_SURFACE: 'everything' });
     try {
       expect(await names(s)).toContain('put_page');
-      expect(s.stderr()).toContain('ignoring GBRAIN_SURFACE="everything"');
-      const first = await s.client.callTool({ name: 'whoami', arguments: {} }) as { content: Array<{ text: string }>; _meta?: { gbrain_notices?: Array<{ code: string; why: string }> } };
-      const notice = first._meta?.gbrain_notices?.find(n => n.code === 'surface_env_invalid');
+      expect(s.stderr()).toContain('ignoring TENX_SURFACE="everything"');
+      const first = await s.client.callTool({ name: 'whoami', arguments: {} }) as { content: Array<{ text: string }>; _meta?: { tenxbrain_notices?: Array<{ code: string; why: string }> } };
+      const notice = first._meta?.tenxbrain_notices?.find(n => n.code === 'surface_env_invalid');
       expect(notice?.why).toContain("serves 'starter' (source: --surface)");
-      expect(first.content.some(c => c.text.startsWith('[gbrain notice surface_env_invalid kind=info]'))).toBe(true);
-      const second = await s.client.callTool({ name: 'whoami', arguments: {} }) as { _meta?: { gbrain_notices?: Array<{ code: string }> } };
-      expect(second._meta?.gbrain_notices?.some(n => n.code === 'surface_env_invalid') ?? false).toBe(false);
+      expect(first.content.some(c => c.text.startsWith('[tenxbrain notice surface_env_invalid kind=info]'))).toBe(true);
+      const second = await s.client.callTool({ name: 'whoami', arguments: {} }) as { _meta?: { tenxbrain_notices?: Array<{ code: string }> } };
+      expect(second._meta?.tenxbrain_notices?.some(n => n.code === 'surface_env_invalid') ?? false).toBe(false);
     } finally {
       await s.close();
     }

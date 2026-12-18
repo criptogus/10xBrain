@@ -4,7 +4,7 @@
  * events WITHOUT importing the command module. ENGINE-FREE, pure fs.
  *
  * Contract [S3#7, B3] (unchanged from the hook.ts original): append-JSONL at
- * `<gbrain home>/integrations/hooks/heartbeat.jsonl` — counters, durations,
+ * `<tenxbrain home>/integrations/hooks/heartbeat.jsonl` — counters, durations,
  * and error/status CODES only, NEVER prompt/fact/slug text. Dir 0700, file
  * capped at HEARTBEAT_MAX_LINES (tail-rewrite). `readHeartbeatTail` is the
  * doctor/status read surface. Fields are copied EXPLICITLY — the schema
@@ -17,7 +17,7 @@ import { accessSync, appendFileSync, chmodSync, closeSync, constants, existsSync
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import type { ToolCallRecord } from '../transcripts/claude-code-jsonl.ts';
-import { ensureGbrainHome, resolveGbrainHome } from '../gbrain-home.ts';
+import { ensuretenxbrainHome, resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { seatReasonHint } from './seat.ts';
 
 /** #6316: the OpenClaw context engine's per-compaction checkpoint event. */
@@ -105,12 +105,12 @@ export function relayRefusalHeartbeat(hit: { pattern: string; fingerprint: strin
   };
 }
 
-/** Gbrain home resolver: the S3#10 choke point (create-or-resolve, fail-open). */
+/** tenxbrain home resolver: the S3#10 choke point (create-or-resolve, fail-open). */
 async function resolveHome(): Promise<string> {
   try {
-    return ensureGbrainHome();
+    return ensuretenxbrainHome();
   } catch {
-    return resolveGbrainHome();
+    return resolvetenxbrainHome();
   }
 }
 
@@ -292,13 +292,13 @@ export async function sessionReceiptsPath(): Promise<string> {
  *
  * The relay is spawned detached with stdio ignored, which is deliberate — a
  * session-end hook must never block on, or fail because of, an external tool.
- * But the consequence was that gbrain only ever verified the binary EXISTS. A
+ * But the consequence was that tenxbrain only ever verified the binary EXISTS. A
  * `memorable record` that exited non-zero — refused consent, failed
  * extraction, API down, malformed receipt — was indistinguishable from
- * success, so `gbrain doctor` could report a healthy relay indefinitely while
+ * success, so `tenxbrain doctor` could report a healthy relay indefinitely while
  * nothing had been recorded for weeks.
  *
- * The child writes its own outcome here instead. gbrain reads the PREVIOUS
+ * The child writes its own outcome here instead. tenxbrain reads the PREVIOUS
  * run's line at the next session end, so nothing is ever waited on and the
  * fire-and-forget contract is untouched — a failure simply becomes visible one
  * session later rather than never.
@@ -343,7 +343,7 @@ export function clampRelayCause(reason: unknown): string {
  * in this module (`lastReceiptMatches`, `lastRelayResult`,
  * `readSessionReceiptsTail`). Receipts carry tool_calls_json and the files are
  * allowed to reach tens of MB; a full readFileSync on every session end (or
- * every `gbrain doctor` run) is exactly the cost the byte ceilings exist to
+ * every `tenxbrain doctor` run) is exactly the cost the byte ceilings exist to
  * avoid. A tail read can slice its first line in half; that fragment is
  * dropped here rather than trusted. Never throws — missing/unreadable = [].
  */
@@ -393,7 +393,7 @@ export async function lastRelayResult(): Promise<RelayResult | null> {
   return null;
 }
 
-// ── Relay-results trim (gbrain-owned bound on a foreign-appended file) ──────
+// ── Relay-results trim (tenxbrain-owned bound on a foreign-appended file) ──────
 //
 // The memorable child appends one outcome line per relay run and never trims;
 // unbounded growth here is the same defect class the receipts file had. Trim
@@ -559,22 +559,22 @@ export async function readSessionReceiptsTail(n: number): Promise<SessionReceipt
   return out;
 }
 
-// ── Consent stamp (gbrain-authored disclosure evidence) ─────────────────────
+// ── Consent stamp (tenxbrain-authored disclosure evidence) ─────────────────────
 //
 // The relay gate requires TWO things: the config boolean AND this stamp. The
-// stamp deliberately does NOT live in ~/.gbrain/config.json — the external
+// stamp deliberately does NOT live in ~/.tenxbrain/config.json — the external
 // memorable CLI full-file-rewrites that file on `memorable enable|disable|
 // setup` (verified against the 0.3.4 decompile), which would allow stamp
 // forgery-by-habit, loss to a lockless rewrite race, and resurrection after
 // revocation (a stale CLI snapshot restoring cleared keys). It lives here, in
-// a gbrain-private 0600 file the CLI has never written; forging it would
+// a tenxbrain-private 0600 file the CLI has never written; forging it would
 // require the CLI to start writing a file it has never touched — a visible
 // escalation, not an existing habit.
 //
 // Scope-binding: the stamp records WHICH disclosure text was accepted (hash)
 // and WHICH capture lanes existed at acceptance. A release that widens the
 // egress surface (a new harness lane) changes MEMORABLE_CAPTURE_HARNESSES,
-// the stamp stops validating, the relay turns off, and `gbrain doctor` names
+// the stamp stops validating, the relay turns off, and `tenxbrain doctor` names
 // the re-disclosure command — consent never silently stretches over egress
 // the user was never shown.
 
@@ -584,30 +584,30 @@ export async function readSessionReceiptsTail(n: number): Promise<SessionReceipt
 export const MEMORABLE_CAPTURE_HARNESSES: readonly string[] = ['claude-code', 'openclaw', 'codex'];
 
 /** Canonical enable-time disclosure — the one text the user consents to.
- * Rendered by `gbrain config set integrations.memorable.enabled true` and
+ * Rendered by `tenxbrain config set integrations.memorable.enabled true` and
  * hashed into the consent stamp; editing it invalidates existing stamps. */
 export const MEMORABLE_DISCLOSURE_TEXT = `═══════════════════════════════════════════════════════════════
-[gbrain] Enable the Memorable session-end relay?
-[gbrain]
-[gbrain] What this does, mechanically:
-[gbrain]  - At the end of a captured session (${MEMORABLE_CAPTURE_HARNESSES.join(', ')}),
-[gbrain]    gbrain writes a local receipt and spawns the locally-installed
-[gbrain]    third-party \`memorable\` CLI (closed source, published on npm by
-[gbrain]    Memorable — not by gbrain, not auditable by gbrain).
-[gbrain]  - That CLI sends the session's REDACTED tool calls (commands, file
-[gbrain]    paths, URLs, queries + success/failure booleans) and a <=200-char
-[gbrain]    task line to Memorable's extraction API. Redaction runs first
-[gbrain]    (vendor-key + high-entropy secret scan), but redaction is
-[gbrain]    best-effort, not a guarantee.
-[gbrain]  - In gbrain-backend mode the CLI has FULL access to your brain
-[gbrain]    database (it stores procedures via direct DB access). Prefer its
-[gbrain]    standalone mode for sensitive brains.
-[gbrain]  - Memorable's own consent (\`memorable enable\`) is separate and also
-[gbrain]    required; that CLI can flip gbrain's enable flag, but it can never
-[gbrain]    write this consent stamp — only this command can.
-[gbrain]
-[gbrain] Off switches: gbrain config set integrations.memorable.enabled false
-[gbrain]               GBRAIN_MEMORABLE=0 (env kill switch)
+[tenxbrain] Enable the Memorable session-end relay?
+[tenxbrain]
+[tenxbrain] What this does, mechanically:
+[tenxbrain]  - At the end of a captured session (${MEMORABLE_CAPTURE_HARNESSES.join(', ')}),
+[tenxbrain]    tenxbrain writes a local receipt and spawns the locally-installed
+[tenxbrain]    third-party \`memorable\` CLI (closed source, published on npm by
+[tenxbrain]    Memorable — not by tenxbrain, not auditable by tenxbrain).
+[tenxbrain]  - That CLI sends the session's REDACTED tool calls (commands, file
+[tenxbrain]    paths, URLs, queries + success/failure booleans) and a <=200-char
+[tenxbrain]    task line to Memorable's extraction API. Redaction runs first
+[tenxbrain]    (vendor-key + high-entropy secret scan), but redaction is
+[tenxbrain]    best-effort, not a guarantee.
+[tenxbrain]  - In tenxbrain-backend mode the CLI has FULL access to your brain
+[tenxbrain]    database (it stores procedures via direct DB access). Prefer its
+[tenxbrain]    standalone mode for sensitive brains.
+[tenxbrain]  - Memorable's own consent (\`memorable enable\`) is separate and also
+[tenxbrain]    required; that CLI can flip tenxbrain's enable flag, but it can never
+[tenxbrain]    write this consent stamp — only this command can.
+[tenxbrain]
+[tenxbrain] Off switches: tenxbrain config set integrations.memorable.enabled false
+[tenxbrain]               TENX_MEMORABLE=0 (env kill switch)
 ═══════════════════════════════════════════════════════════════`;
 
 export function memorableDisclosureSha256(): string {
@@ -673,24 +673,24 @@ export interface MemorableGate {
  * ONE gate for the whole Memorable integration, checked before any of it does
  * anything: the receipt is not written, tool calls are not collected, and
  * nothing is spawned unless the operator has explicitly opted in. Off (the
- * default) means gbrain behaves exactly as it does today. Any of 0/false/off/no
- * in GBRAIN_MEMORABLE kills the relay; the env can only ever DISABLE — there is
+ * default) means tenxbrain behaves exactly as it does today. Any of 0/false/off/no
+ * in TENX_MEMORABLE kills the relay; the env can only ever DISABLE — there is
  * no env value that bypasses the config gate or the consent stamp.
  *
- * `disclosure_missing`: the config boolean is on but the gbrain-authored
+ * `disclosure_missing`: the config boolean is on but the tenxbrain-authored
  * consent stamp is absent or stale — the state `memorable enable`'s
  * out-of-band config write produces. The relay stays off until the user runs
- * `gbrain config set integrations.memorable.enabled true` and accepts the
+ * `tenxbrain config set integrations.memorable.enabled true` and accepts the
  * disclosure (surfaced as a doctor FAIL with exactly that command).
  *
- * Structural param (not GBrainConfig) so this module never imports config.ts —
+ * Structural param (not TenxBrainConfig) so this module never imports config.ts —
  * the hook lane, the openclaw context-engine lane, and doctor all pass whatever
  * config object they already hold.
  */
 export async function memorableGateAllowed(cfg?: { integrations?: { memorable?: { enabled?: boolean } } } | null): Promise<MemorableGate> {
   // Trimmed + a wide negative net: an emergency kill switch must not fail
   // open on near-miss spellings ('n', 'disabled', a trailing space).
-  if (/^(0|false|off|no|n|disable|disabled|none)$/i.test((process.env.GBRAIN_MEMORABLE ?? '').trim())) {
+  if (/^(0|false|off|no|n|disable|disabled|none)$/i.test((process.env.TENX_MEMORABLE ?? '').trim())) {
     return { allowed: false, reason: 'kill_switch' };
   }
   if (cfg?.integrations?.memorable?.enabled !== true) return { allowed: false, reason: 'disabled' };
@@ -702,11 +702,11 @@ export async function memorableGateAllowed(cfg?: { integrations?: { memorable?: 
 //
 // SPEC TARGET (provisional, dated): ~/.memorable/config.json as written by
 // memorable-cli 0.3.4 (decompile-verified 2026-08-25). Fields this check
-// reads: `backend` ('local' | 'gbrain') and, for the local backend, `consent`
-// ('read-write' | 'read-only' | 'deny'; absent = unset = deny). In gbrain-
+// reads: `backend` ('local' | 'tenxbrain') and, for the local backend, `consent`
+// ('read-write' | 'read-only' | 'deny'; absent = unset = deny). In tenxbrain-
 // backend mode the CLI stores consent on the brain's source row (unreadable
-// from this engine-free lane) and mirrors enable/disable into gbrain's config
-// gate — so there the gbrain-authored consent stamp above is the required
+// from this engine-free lane) and mirrors enable/disable into tenxbrain's config
+// gate — so there the tenxbrain-authored consent stamp above is the required
 // evidence instead. Unknown shape = no evidence = skip the spawn, fail-closed
 // and doctor-visible (never a guessed yes).
 
@@ -714,18 +714,18 @@ export type MemorableConsentEvidence =
   | { ok: true }
   | { ok: false; reason: 'memorable_not_initialized' | 'memorable_consent_off' };
 
-/** TEST SEAM: GBRAIN_MEMORABLE_CONFIG overrides the directory holding the
+/** TEST SEAM: TENX_MEMORABLE_CONFIG overrides the directory holding the
  * CLI's config.json (never settable to widen anything — it only tells the
  * evidence check where to LOOK, and a wrong path fails closed). */
 function memorableCliConfigPath(): string {
-  const dir = process.env.GBRAIN_MEMORABLE_CONFIG || join(homedir(), '.memorable');
+  const dir = process.env.TENX_MEMORABLE_CONFIG || join(homedir(), '.memorable');
   return join(dir, 'config.json');
 }
 
 export function memorableConsentEvidence(): MemorableConsentEvidence {
   try {
     const raw = JSON.parse(readFileSync(memorableCliConfigPath(), 'utf8')) as { backend?: unknown; consent?: unknown };
-    if (raw?.backend === 'gbrain') return { ok: true };
+    if (raw?.backend === 'tenxbrain') return { ok: true };
     if (raw?.backend === 'local') {
       return raw?.consent === 'read-write' ? { ok: true } : { ok: false, reason: 'memorable_consent_off' };
     }
@@ -804,7 +804,7 @@ export async function recordAndRelayReceipt(
     if (opts.trimRelayFile) await maybeTrimRelayResults();
     const recorded = await appendSessionReceipt(entry, { skipCompaction: opts.skipReceiptsCompaction });
     if (!recorded) return { recorded: false, degradeReasons };
-    // gbrain verified the binary existed, never that it WORKED — surface the
+    // tenxbrain verified the binary existed, never that it WORKED — surface the
     // PREVIOUS run's self-reported outcome (see relayResultsPath). Collected
     // here, appended LAST: a stale prior-run failure must never mask a
     // current-session reason under the heartbeat's first-degrade-wins rule.
@@ -844,7 +844,7 @@ export async function recordAndRelayReceipt(
  * after this hook has already written its heartbeat and exited — so an
  * enabled-but-not-installed integration looks exactly like a working one that
  * had nothing to do. Checking first is what makes that state visible in
- * `gbrain doctor` (heartbeat reason `memorable_cli_missing`) instead of
+ * `tenxbrain doctor` (heartbeat reason `memorable_cli_missing`) instead of
  * silently doing nothing. Honors MEMORABLE_BIN for installs outside PATH.
  */
 export function resolveMemorableBin(): string | null {

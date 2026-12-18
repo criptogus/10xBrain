@@ -21,7 +21,7 @@
  * hold the upgrade could not tie to one page (the slug names a page created
  * after the hold, or its rename history names another, or two pages qualify): it
  * stays unbound, is held for every candidate page and for the page now at its
- * slug, and `gbrain doctor` lists it. Never set by a writer.
+ * slug, and `tenxbrain doctor` lists it. Never set by a writer.
  *
  * Deduped per kind of hold, so the keys are disjoint: a bound hold on
  * (source_id, page_id, fingerprint, detector_version), an unbound one on

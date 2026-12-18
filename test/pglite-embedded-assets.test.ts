@@ -72,7 +72,7 @@ describe('extension files load on first use (GBRA-92)', () => {
   });
 
   test('a bundle entry that is neither a file nor a directory is refused, not dropped', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ext-bundle-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ext-bundle-'));
     try {
       writeFileSync(join(dir, 'real.so'), 'x');
       symlinkSync('real.so', join(dir, 'alias.so'));

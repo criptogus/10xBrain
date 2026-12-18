@@ -54,7 +54,7 @@ describe('buildWorkerArgs', () => {
 
 describe('buildWorkerArgs — --allow-shell-jobs pass-through', () => {
   // The shell-handler opt-in travels as a FLAG, not only as env: the worker's
-  // cwd-.env quarantine drops GBRAIN_ALLOW_SHELL_JOBS whenever a .env in the
+  // cwd-.env quarantine drops TENX_ALLOW_SHELL_JOBS whenever a .env in the
   // worker's cwd assigns it, so an env-only handoff could silently disable
   // shell jobs on a supervised worker.
   test('appends --allow-shell-jobs when allowShellJobs is true', () => {

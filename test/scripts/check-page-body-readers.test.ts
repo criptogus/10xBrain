@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 function tree(files: Record<string, string>, baseline: string[] = []): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-page-body-readers-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-page-body-readers-'));
   dirs.push(root);
   for (const [rel, body] of Object.entries({ [BASELINE]: ['# baseline', ...baseline, ''].join('\n'), ...files })) {
     mkdirSync(join(root, rel, '..'), { recursive: true });
@@ -30,7 +30,7 @@ function tree(files: Record<string, string>, baseline: string[] = []): string {
 }
 
 function run(root: string, args: string[] = []) {
-  const r = spawnSync('bun', [GUARD, ...args], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: root } });
+  const r = spawnSync('bun', [GUARD, ...args], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: root } });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 
@@ -126,7 +126,7 @@ describe('check-page-body-readers.ts: baseline rules', () => {
   });
 
   test('the repository tree passes against the committed baseline', () => {
-    const r = spawnSync('bun', [GUARD], { encoding: 'utf8', cwd: REPO, env: { ...process.env, GBRAIN_GUARD_ROOT: REPO } });
+    const r = spawnSync('bun', [GUARD], { encoding: 'utf8', cwd: REPO, env: { ...process.env, TENX_GUARD_ROOT: REPO } });
     expect(`${r.stdout}${r.stderr}`).toContain('check-page-body-readers: ok');
     expect(r.status).toBe(0);
   });

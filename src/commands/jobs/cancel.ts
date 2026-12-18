@@ -1,4 +1,4 @@
-/** `gbrain jobs cancel` (dispatched by runJobs in src/commands/jobs.ts). */
+/** `tenxbrain jobs cancel` (dispatched by runJobs in src/commands/jobs.ts). */
 import { paidJobNames, parseFlag, reportJobsError, selectionSummaryLines, type JobsCommandContext } from './shared.ts';
 import { applyLegacyCancel, previewLegacyCancel } from '../../core/minions/legacy-cancel.ts';
 import { parseLegacyJobSelection } from '../../core/minions/legacy-selection.ts';
@@ -68,8 +68,8 @@ async function cancelSpendGroup({ args, engine, queue }: JobsCommandContext, gro
   }
   const json = args.includes('--json');
   if (!jobs.length) {
-    if (json) return reportJobsError(opError('not_found', `No jobs in spend group ${groupId}.`, `Check the id with: gbrain jobs list --group ${groupId} --json`), true);
-    console.error(`No jobs in spend group ${groupId}; check the id with: gbrain jobs list --group ${groupId} --json`);
+    if (json) return reportJobsError(opError('not_found', `No jobs in spend group ${groupId}.`, `Check the id with: tenxbrain jobs list --group ${groupId} --json`), true);
+    console.error(`No jobs in spend group ${groupId}; check the id with: tenxbrain jobs list --group ${groupId} --json`);
     process.exit(1);
   }
   if (json) { console.log(JSON.stringify({ group_id: groupId, cancelled_ids: cancelled, jobs: jobs.length }, null, 2)); return; }

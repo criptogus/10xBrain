@@ -2,10 +2,10 @@
  * Engine graduation custody state in the database: the `persistence_graduation`
  * singleton (each engine's own row: the source records `quiesced` -> `cutover`,
  * the target records `copying` -> ... -> `authoritative`) and the
- * `gbrain_graduation_fence` statement triggers that refuse every write on the
+ * `tenxbrain_graduation_fence` statement triggers that refuse every write on the
  * target except from transactions that carry the run's identity
- * (`SET LOCAL gbrain.graduation_run = '<run_id>'`, PgBouncer transaction-mode
- * safe). The GUC and `GBRAIN_GRADUATION_RUN` are safety interlocks, not
+ * (`SET LOCAL tenxbrain.graduation_run = '<run_id>'`, PgBouncer transaction-mode
+ * safe). The GUC and `TENX_GRADUATION_RUN` are safety interlocks, not
  * security boundaries.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -15,8 +15,8 @@ import {
   type ReplayProbeResult, type SourceRowState, type TableReceipt, type TargetRowState, type TriggerBypass,
 } from './engine-graduation.types.ts';
 
-export const GRADUATION_FENCE_TRIGGER = 'gbrain_graduation_fence';
-export const GRADUATION_RUN_SETTING = 'gbrain.graduation_run';
+export const GRADUATION_FENCE_TRIGGER = 'tenxbrain_graduation_fence';
+export const GRADUATION_RUN_SETTING = 'tenxbrain.graduation_run';
 
 const ROW_STATES = [...new Set<string>([...SOURCE_ROW_STATES, ...TARGET_ROW_STATES])];
 
@@ -40,13 +40,13 @@ CREATE TABLE IF NOT EXISTS persistence_graduation (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE OR REPLACE FUNCTION gbrain_graduation_fence() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fence$
+CREATE OR REPLACE FUNCTION tenxbrain_graduation_fence() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fence$
 DECLARE fence_run text;
 BEGIN
   SELECT run_id::text INTO fence_run FROM persistence_graduation WHERE singleton = 1;
   IF fence_run IS NULL OR fence_run IS DISTINCT FROM NULLIF(current_setting('${GRADUATION_RUN_SETTING}', true), '') THEN
-    RAISE EXCEPTION 'graduation_in_progress: this database is fenced by gbrain engine graduation run %; writes are refused until the run grants it authority', COALESCE(fence_run, 'unknown')
-      USING ERRCODE = '55000', HINT = 'Run: gbrain migrate --status --json';
+    RAISE EXCEPTION 'graduation_in_progress: this database is fenced by tenxbrain engine graduation run %; writes are refused until the run grants it authority', COALESCE(fence_run, 'unknown')
+      USING ERRCODE = '55000', HINT = 'Run: tenxbrain migrate --status --json';
   END IF;
   RETURN NULL;
 END
@@ -244,7 +244,7 @@ const FENCED_TABLES_SQL = `SELECT c.oid AS relid, c.relname FROM pg_class c JOIN
   WHERE n.nspname = current_schema() AND c.relkind IN ('r','p') AND NOT c.relispartition`;
 
 /**
- * Install `gbrain_graduation_fence` (statement-level BEFORE INSERT OR UPDATE
+ * Install `tenxbrain_graduation_fence` (statement-level BEFORE INSERT OR UPDATE
  * OR DELETE OR TRUNCATE, `ENABLE ALWAYS` so it also fires under
  * `session_replication_role = replica`) on every table of the target schema.
  * Idempotent: repairs missing triggers and ones not set to ALWAYS.
@@ -257,7 +257,7 @@ export async function installGraduationFence(target: BrainEngine, runId: string)
   await target.executeRaw(`DO $install$ DECLARE r record; BEGIN
     FOR r IN ${FENCED_TABLES_SQL} LOOP
       IF NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = r.relid AND t.tgname = '${GRADUATION_FENCE_TRIGGER}') THEN
-        EXECUTE format('CREATE TRIGGER ${GRADUATION_FENCE_TRIGGER} BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I FOR EACH STATEMENT EXECUTE FUNCTION gbrain_graduation_fence()', r.relname);
+        EXECUTE format('CREATE TRIGGER ${GRADUATION_FENCE_TRIGGER} BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_graduation_fence()', r.relname);
       END IF;
       EXECUTE format('ALTER TABLE %I ENABLE ALWAYS TRIGGER ${GRADUATION_FENCE_TRIGGER}', r.relname);
     END LOOP; END $install$`);

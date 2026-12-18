@@ -25,7 +25,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
 });
 afterAll(async () => {
   await engine.disconnect();
@@ -48,8 +48,8 @@ test('a meeting page written from the skill template yields canonical attendance
   const parsed = parseMarkdown(page, `${meeting}.md`);
   expect(parsed.frontmatter.attendees).toEqual(people);
   const body = `${parsed.compiled_truth}\n${parsed.timeline}`;
-  // Auto-link always runs with a pack; gbrain-base-v2 is the one `gbrain init` sets.
-  const pack = (await loadResolvedPackByName('gbrain-base-v2')).manifest;
+  // Auto-link always runs with a pack; tenxbrain-base-v2 is the one `tenxbrain init` sets.
+  const pack = (await loadResolvedPackByName('tenxbrain-base-v2')).manifest;
 
   const db = await extractPageLinks(meeting, body, parsed.frontmatter, 'meeting', resolver, { targetType: slug => pageTypes.get(slug), pack });
   expect(db.attendanceComplete).toBe(true);

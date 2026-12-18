@@ -78,7 +78,7 @@ describe('sources status and retry-held on Git sources', () => {
 
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-hold-surfaces-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-hold-surfaces-'));
     for (const id of ['notes-git', 'other-git']) {
       mkdirSync(join(home, id));
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [id, join(home, id)]);
@@ -98,12 +98,12 @@ describe('sources status and retry-held on Git sources', () => {
     const doc = JSON.parse(await captured(() => runSources(engine, ['status', 'notes-git', '--json'])));
     expect(doc.sources.map((s: { source_id: string }) => s.source_id)).toEqual(['notes-git']);
     const holds = doc.sources[0].git_holds;
-    expect(holds).toMatchObject({ count: 2, sync_argv: ['gbrain', 'sync', '--source', 'notes-git'] });
+    expect(holds).toMatchObject({ count: 2, sync_argv: ['tenxbrain', 'sync', '--source', 'notes-git'] });
     expect(holds.truncated).toBeUndefined();
     const byPath = Object.fromEntries(holds.items.map((item: { path: string }) => [item.path, item]));
     expect(byPath['notes/stale.md']).toMatchObject({ code: 'invalid_frontmatter', reason: 'needs_interpretation', key: 'title', line: 2, stale: true,
       docs: 'docs/guides/write-refusals.md#invalid_frontmatter-needs_interpretation',
-      fix: { argv: ['gbrain', 'repair', 'frontmatter', '--source', 'notes-git', '--include-ambiguous'] } });
+      fix: { argv: ['tenxbrain', 'repair', 'frontmatter', '--source', 'notes-git', '--include-ambiguous'] } });
     expect(typeof byPath['notes/stale.md'].held_since).toBe('string');
     expect(byPath['notes/huge.md']).toMatchObject({ code: 'file_too_large', stale: false, docs: 'docs/guides/write-refusals.md#file_too_large' });
     expect(byPath['notes/huge.md'].fix.why).toContain('size limit is fixed');
@@ -117,19 +117,19 @@ describe('sources status and retry-held on Git sources', () => {
     const text = await captured(() => runSources(engine, ['status', 'notes-git']));
     expect(text).toContain('notes-git: 2 held file(s): not imported, and they do not block sync.');
     expect(text).toContain('read-only for put_page until the file is repaired');
-    expect(text).toMatch(/Held notes\/stale\.md: invalid_frontmatter \(needs_interpretation\) at line 2, key "title"; .* Next: gbrain repair frontmatter --source notes-git --include-ambiguous/);
-    expect(text).toMatch(/Held notes\/huge\.md: file_too_large; its page is missing until the file imports\. Next: gbrain config get sync\.exclude/);
+    expect(text).toMatch(/Held notes\/stale\.md: invalid_frontmatter \(needs_interpretation\) at line 2, key "title"; .* Next: tenxbrain repair frontmatter --source notes-git --include-ambiguous/);
+    expect(text).toMatch(/Held notes\/huge\.md: file_too_large; its page is missing until the file imports\. Next: tenxbrain config get sync\.exclude/);
     expect(text).toContain('Most holds re-screen on the next sync by themselves');
-    expect(text).toContain('gbrain sync --source notes-git');
-    expect(text).toContain('gbrain sources retry-held notes-git');
+    expect(text).toContain('tenxbrain sync --source notes-git');
+    expect(text).toContain('tenxbrain sources retry-held notes-git');
     expect(text).not.toContain('other-git');
   });
 
-  test('sources status lists at most GBRAIN_SYNC_HOLD_CAP holds per source, limited in SQL, with the outstanding count from the summary row', async () => {
+  test('sources status lists at most TENX_SYNC_HOLD_CAP holds per source, limited in SQL, with the outstanding count from the summary row', async () => {
     const listing = await readGitHoldListing(engine, ['notes-git', 'other-git', 'default'], 1);
     expect(listing.map(source => [source.sourceId, source.count, source.holds.map(record => record.path)])).toEqual([
       ['notes-git', 2, ['notes/huge.md']], ['other-git', 1, ['other/a.md']]]);
-    await withEnv({ GBRAIN_SYNC_HOLD_CAP: '1' }, async () => {
+    await withEnv({ TENX_SYNC_HOLD_CAP: '1' }, async () => {
       const doc = JSON.parse(await captured(() => runSources(engine, ['status', 'notes-git', '--json'])));
       expect(doc.sources[0].git_holds).toMatchObject({ count: 2, truncated: true });
       expect(doc.sources[0].git_holds.items.map((item: { path: string }) => item.path)).toEqual(['notes/huge.md']);
@@ -142,7 +142,7 @@ describe('sources status and retry-held on Git sources', () => {
     const first = JSON.parse(await captured(() => runSources(engine, ['status', 'notes-git', '--json', '--limit', '1']))).sources[0].git_holds;
     expect(first).toMatchObject({ count: 2, returned: 1, limit: 1, complete: false });
     expect(first.by_code.map((group: { code: string }) => group.code).sort()).toEqual(['file_too_large', 'invalid_frontmatter']);
-    expect(first.next_command).toEqual(['gbrain', 'sources', 'status', 'notes-git', '--json', '--limit', '1', '--cursor', first.next_cursor]);
+    expect(first.next_command).toEqual(['tenxbrain', 'sources', 'status', 'notes-git', '--json', '--limit', '1', '--cursor', first.next_cursor]);
     const second = JSON.parse(await captured(() => runSources(engine, ['status', 'notes-git', '--json', '--limit', '1', '--cursor', first.next_cursor]))).sources[0].git_holds;
     expect(second).toMatchObject({ returned: 1, complete: true, next_cursor: null });
     expect([...first.items, ...second.items].map((item: { path: string }) => item.path)).toEqual(['notes/huge.md', 'notes/stale.md']);
@@ -153,12 +153,12 @@ describe('sources status and retry-held on Git sources', () => {
 
   test('sources status <unknown id> refuses with not_found and the list command', async () => {
     await expect(runSources(engine, ['status', 'missing-src'])).rejects.toMatchObject({ code: 'not_found',
-      fix: { argv: ['gbrain', 'sources', 'list', '--json'] } });
+      fix: { argv: ['tenxbrain', 'sources', 'list', '--json'] } });
   });
 
   test('retry-held on a Git source: --dry-run changes nothing; the real run records a re-screen of every held path', async () => {
     const dry = await retryHeld(engine, 'notes-git', { dryRun: true });
-    expect(dry).toMatchObject({ kind: 'git', dry_run: true, scheduled: 0, fix: { argv: ['gbrain', 'sources', 'retry-held', 'notes-git'] } });
+    expect(dry).toMatchObject({ kind: 'git', dry_run: true, scheduled: 0, fix: { argv: ['tenxbrain', 'sources', 'retry-held', 'notes-git'] } });
     expect(dry.items.map(item => [item.key, item.action])).toEqual([['notes/huge.md', 'would_retry'], ['notes/stale.md', 'would_retry']]);
     expect(await readGitHoldRetryPaths(engine, 'notes-git', await incarnationOf(engine, 'notes-git'))).toEqual([]);
 
@@ -166,28 +166,28 @@ describe('sources status and retry-held on Git sources', () => {
     expect(text).toContain('notes/stale.md (invalid_frontmatter, needs_interpretation): retry_scheduled');
     expect(text).toContain('2 held file(s) scheduled for a re-screen; none has run yet.');
     expect(text).toContain('Most holds re-screen on the next sync by themselves');
-    expect(text).toContain('Run it now with: gbrain sync --source notes-git,');
-    expect(text).toContain('gbrain repair frontmatter --source notes-git');
+    expect(text).toContain('Run it now with: tenxbrain sync --source notes-git,');
+    expect(text).toContain('tenxbrain repair frontmatter --source notes-git');
     expect((await readGitHoldRetryPaths(engine, 'notes-git', await incarnationOf(engine, 'notes-git'))).sort()).toEqual(['notes/huge.md', 'notes/stale.md']);
 
     const json = JSON.parse(await captured(() => runRetryHeld(engine, ['notes-git', '--json'])));
-    expect(json).toMatchObject({ source_id: 'notes-git', kind: 'git', scheduled: 2, fix: { argv: ['gbrain', 'sync', '--source', 'notes-git'] } });
+    expect(json).toMatchObject({ source_id: 'notes-git', kind: 'git', scheduled: 2, fix: { argv: ['tenxbrain', 'sync', '--source', 'notes-git'] } });
     expect((await retryHeld(engine, 'notes-git', { dryRun: true })).items.every(item => item.action === 'retry_scheduled')).toBe(true);
     expect((await retryHeld(engine, 'default')).next_action).toBe('No held files for default.');
   });
 });
 
-describe('gbrain sync --retry-held', () => {
+describe('tenxbrain sync --retry-held', () => {
   test('is refused with a typed error pointing at sources retry-held', () => {
     expect(CLI_FLAG_REGISTRY.sync).toContain('--retry-held');
     let error: any;
     try { parseSyncFlags(['--retry-held', '--source', 'notes-git']); } catch (e) { error = e; }
-    expect(error).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'sources', 'retry-held', 'notes-git'],
-      verify: { argv: ['gbrain', 'sources', 'status', 'notes-git', '--json'] } } });
+    expect(error).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'sources', 'retry-held', 'notes-git'],
+      verify: { argv: ['tenxbrain', 'sources', 'status', 'notes-git', '--json'] } } });
     expect(error.message).toContain('no --retry-held flag');
-    expect(error.suggestion).toContain('gbrain sources retry-held notes-git');
+    expect(error.suggestion).toContain('tenxbrain sources retry-held notes-git');
     try { parseSyncFlags(['--retry-held']); } catch (e) { error = e; }
-    expect(error.fix.argv).toEqual(['gbrain', 'sources', 'retry-held', '<source-id>']);
+    expect(error.fix.argv).toEqual(['tenxbrain', 'sources', 'retry-held', '<source-id>']);
     expect(error.fix.inputs).toEqual([expect.objectContaining({ name: 'source-id' })]);
   });
 });
@@ -201,7 +201,7 @@ describe('a page whose file is held refuses put_page naming the hold', () => {
 
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-held-drift-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-held-drift-'));
     root = join(home, 'source'); mkdirSync(root);
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
     worktreeId = (await claimWorktree(engine, sourceId, root)).worktree_id;
@@ -222,12 +222,12 @@ describe('a page whose file is held refuses put_page naming the hold', () => {
     const { snapshot, file, row } = await seed('notes/held');
     writeFileSync(file, readFileSync(file, 'utf8').replace(/^title:.*$/m, 'title: Broken\n  continued tweet text'));
     await expect(prepareFileTarget(engine, row, snapshot, 'Replacement')).rejects.toMatchObject({ detail: 'file_database_drift',
-      suggestion: expect.stringContaining('gbrain sources reconcile') });
+      suggestion: expect.stringContaining('tenxbrain sources reconcile') });
     await writeGitHold(engine, hold(sourceId, await incarnationOf(engine, sourceId), 'notes/held.md', { page_id: Number(snapshot.page.id) }));
     let error: any;
     try { await prepareFileTarget(engine, row, snapshot, 'Replacement'); } catch (e) { error = e; }
     expect(error).toMatchObject({ code: 'source_changed', detail: 'file_database_drift', message: heldFileMessage('drift', 'invalid_frontmatter', { sourceId, incarnation: await incarnationOf(engine, sourceId) }),
-      fix: { argv: ['gbrain', 'repair', 'frontmatter', '--source', sourceId, '--include-ambiguous'] } });
+      fix: { argv: ['tenxbrain', 'repair', 'frontmatter', '--source', sourceId, '--include-ambiguous'] } });
     expect(error.suggestion).toContain('Sync holds notes/held.md in source held-drift (invalid_frontmatter, needs_interpretation at line 2, key "title")');
     expect(error.suggestion).toContain('read-only for put_page until the file is repaired');
     expect(error.suggestion).not.toContain('sources reconcile');
@@ -241,7 +241,7 @@ describe('a page whose file is held refuses put_page naming the hold', () => {
     let error: any;
     try { await prepareFileTarget(engine, row, snapshot, 'Replacement', undefined, { remote: true }); } catch (e) { error = e; }
     expect(error).toMatchObject({ code: 'source_changed', detail: 'file_database_drift', message: heldFileMessage('drift', 'invalid_frontmatter', { sourceId, incarnation: await incarnationOf(engine, sourceId) }),
-      fix: { actor: 'host_admin', argv: ['gbrain', 'repair', 'frontmatter', '--source', sourceId] } });
+      fix: { actor: 'host_admin', argv: ['tenxbrain', 'repair', 'frontmatter', '--source', sourceId] } });
     const text = JSON.stringify({ message: error.message, suggestion: error.suggestion, fix: error.fix });
     expect(text).toContain('read-only for put_page until the brain host operator repairs the file');
     for (const hidden of ['held-remote.md', '"title"', root, 'continued tweet text']) expect(text).not.toContain(hidden);
@@ -260,11 +260,11 @@ describe('a page whose file is held refuses put_page naming the hold', () => {
 
   test('receipts keep only the location-free message; the diagnostic maps it to the same reasons with the repair command', () => {
     expect(writeFailureDiagnostic('source_changed', heldFileMessage('drift', 'invalid_frontmatter'))).toMatchObject({ reason: 'file_database_drift',
-      message: heldFileMessage('drift', 'invalid_frontmatter'), suggestion: expect.stringContaining('gbrain repair frontmatter --source <source>') });
+      message: heldFileMessage('drift', 'invalid_frontmatter'), suggestion: expect.stringContaining('tenxbrain repair frontmatter --source <source>') });
     const occupied = writeFailureDiagnostic('source_changed', heldFileMessage('occupied', 'file_too_large'));
     expect(occupied.reason).toBe('canonical_path_occupied');
     expect(occupied.suggestion).toContain('refuses put_page until the file is repaired');
-    expect(writeFailureDiagnostic('source_changed', 'The canonical file contains an uncoordinated local edit.').suggestion).toContain('gbrain sources reconcile');
+    expect(writeFailureDiagnostic('source_changed', 'The canonical file contains an uncoordinated local edit.').suggestion).toContain('tenxbrain sources reconcile');
   });
 });
 
@@ -279,8 +279,8 @@ describe('Git holds and writer mode changes (X14)', () => {
     expect(before).toMatchObject({ path: 'notes/held.md', code: 'invalid_frontmatter' });
 
     // A managed brain re-screens with --no-pull.
-    expect((await retryHeld(engine, 'default', { dryRun: true })).fix?.argv).toEqual(['gbrain', 'sources', 'retry-held', 'default']);
-    expect((await retryHeld(engine, 'default')).fix?.argv).toEqual(['gbrain', 'sync', '--source', 'default', '--no-pull']);
+    expect((await retryHeld(engine, 'default', { dryRun: true })).fix?.argv).toEqual(['tenxbrain', 'sources', 'retry-held', 'default']);
+    expect((await retryHeld(engine, 'default')).fix?.argv).toEqual(['tenxbrain', 'sync', '--source', 'default', '--no-pull']);
 
     // A held page refuses put_page through the coordinated write path with the hold named.
     await put(ctx, 'notes/held', 'Last good body.');
@@ -290,7 +290,7 @@ describe('Git holds and writer mode changes (X14)', () => {
       content: '---\ntype: note\ntitle: notes/held\n---\n\nAgent edit.\n' } }).then(() => null, (e: unknown) => e as Record<string, any>);
     expect(refused).not.toBeNull();
     const suggestion = String(refused!.suggestion);
-    expect(suggestion).toContain('gbrain repair frontmatter --source default');
+    expect(suggestion).toContain('tenxbrain repair frontmatter --source default');
     expect(suggestion).toContain('retrying this write refuses the same way');
     expect(refused).toMatchObject({ code: 'source_changed', detail: 'file_database_drift', message: heldFileMessage('drift', 'invalid_frontmatter', { sourceId: 'default', incarnation }) });
     expect(JSON.stringify(refused)).not.toContain('sources reconcile');
@@ -314,7 +314,7 @@ describe('Git holds and writer mode changes (X14)', () => {
     expect(await readGitHold(engine, 'default', incarnation, 'notes/held.md')).toEqual(before);
     expect((await readGitHoldRetryPaths(engine, 'default', incarnation))).toEqual(['notes/held.md']);
     // Classic mode re-screens with plain sync.
-    expect((await retryHeld(engine, 'default')).fix?.argv).toEqual(['gbrain', 'sync', '--source', 'default']);
+    expect((await retryHeld(engine, 'default')).fix?.argv).toEqual(['tenxbrain', 'sync', '--source', 'default']);
   }, { setup: async ({ engine }) => {
     await engine.executeRaw('INSERT INTO sources (id, name, config) VALUES ($1, $1, $2::text::jsonb)', ['gmail-x', JSON.stringify(gmailConfig)]);
     await writeGitHold(engine, hold('default', await incarnationOf(engine, 'default'), 'notes/held.md', { run_id: randomUUID() }));
@@ -341,7 +341,7 @@ describe('#6188 fence holds on every DB-backed surface: the router and the fix b
 
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-fence-surfaces-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-fence-surfaces-'));
     for (const id of ['fences-only', 'frontmatter-only', 'mixed-holds']) {
       mkdirSync(join(home, id));
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [id, join(home, id)]);
@@ -360,8 +360,8 @@ describe('#6188 fence holds on every DB-backed surface: the router and the fix b
 
   const expectRoute = (text: string, kind: 'fences' | 'frontmatter' | 'mixed', sourceId: string) => {
     // #6377: the source-level route for fence (and slug-conflict) holds is the content lane; a fence hold's own fix still names `repair fences --only`.
-    if (kind !== 'frontmatter') expect(text).toContain(`gbrain repair content --source ${sourceId}`);
-    if (kind !== 'fences') expect(text).toContain(`gbrain repair frontmatter --source ${sourceId}`);
+    if (kind !== 'frontmatter') expect(text).toContain(`tenxbrain repair content --source ${sourceId}`);
+    if (kind !== 'fences') expect(text).toContain(`tenxbrain repair frontmatter --source ${sourceId}`);
     if (kind === 'fences') expect(text).not.toContain('repair frontmatter');
     if (kind === 'frontmatter') expect(text).not.toContain('repair content');
     for (const secret of SECRETS) expect(text).not.toContain(secret);
@@ -372,16 +372,16 @@ describe('#6188 fence holds on every DB-backed surface: the router and the fix b
     for (const [sourceId, kind] of SOURCES) {
       const status = JSON.parse(await captured(() => runSources(engine, ['status', sourceId, '--json']))).sources[0].git_holds;
       for (const item of status.items) {
-        if (item.code === 'invalid_fence') expect(item.fix.argv).toEqual(['gbrain', 'repair', 'fences', '--source', sourceId, '--only', item.path]);
-        else expect(item.fix.argv.slice(0, 3)).toEqual(['gbrain', 'repair', 'frontmatter']);
+        if (item.code === 'invalid_fence') expect(item.fix.argv).toEqual(['tenxbrain', 'repair', 'fences', '--source', sourceId, '--only', item.path]);
+        else expect(item.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'repair', 'frontmatter']);
       }
       const text = await captured(() => runSources(engine, ['status', sourceId]));
-      if (kind !== 'frontmatter') expect(text).toContain(`gbrain repair fences --source ${sourceId} --only`);
+      if (kind !== 'frontmatter') expect(text).toContain(`tenxbrain repair fences --source ${sourceId} --only`);
       if (kind === 'fences') expect(text).not.toContain('repair frontmatter');
       expectRoute((await retryHeld(engine, sourceId, { dryRun: false })).next_action, kind, sourceId);
       const doctor = await gitHeldFilesCheck(engine, [sourceId]);
       expectRoute(doctor.message, kind, sourceId);
-      expect(doctor.fix!.argv).toEqual(kind === 'fences' ? ['gbrain', 'repair', 'content', '--source', sourceId] : ['gbrain', 'repair', 'frontmatter', '--source', sourceId]);
+      expect(doctor.fix!.argv).toEqual(kind === 'fences' ? ['tenxbrain', 'repair', 'content', '--source', sourceId] : ['tenxbrain', 'repair', 'frontmatter', '--source', sourceId]);
       const banner = bannerFindingLine({ spec: WAVE_CHECKS.find(spec => spec.id === 'git_held_files')!, check: doctor, state: 'finding' });
       expectRoute(banner, kind, sourceId);
       const report = await buildHoldReport(engine, { sourceId, incarnation: await incarnationOf(engine, sourceId), runId: 'none', remote: false,
@@ -396,7 +396,7 @@ describe('#6188 fence holds on every DB-backed surface: the router and the fix b
       expectRoute(`${notice.argv!.join(' ')} ${notice.why}`, kind, sourceId);
       expectRoute(heldFilesNotice(coverage, true)!.fix!.user_message!, kind, sourceId);
     }
-    expect(heldFileDiagnostic(heldFileMessage('drift', 'invalid_fence'), 'fences-only')!.suggestion).toContain('gbrain repair fences --source fences-only');
+    expect(heldFileDiagnostic(heldFileMessage('drift', 'invalid_fence'), 'fences-only')!.suggestion).toContain('tenxbrain repair fences --source fences-only');
   });
 
   test('a fence hold\'s rendered next follows its state on CLI and HTTP, with the maintenance run inactive and active (D17, E35)', async () => {
@@ -406,10 +406,10 @@ describe('#6188 fence holds on every DB-backed surface: the router and the fix b
     };
     const inactive = await items();
     // Inactive: the auto-retry hold is the preview, then the apply; the manual one is the preview, then the sync. Never "no action needed".
-    expect(renderAction(inactive['people/held-a.md']!.fix, cli)).toMatchObject({ next: 'run', then: { argv: ['gbrain', 'repair', 'fences', '--source', 'fences-only', '--only', 'people/held-a.md', '--apply'] } });
+    expect(renderAction(inactive['people/held-a.md']!.fix, cli)).toMatchObject({ next: 'run', then: { argv: ['tenxbrain', 'repair', 'fences', '--source', 'fences-only', '--only', 'people/held-a.md', '--apply'] } });
     expect(inactive['people/held-a.md']!.fix.why).not.toContain('No action is needed');
     expect(inactive['people/held-a.md']!.fence).toMatchObject({ tier: 'resolver', auto_retry: false, classes: ['holder_unresolved'] });
-    expect(renderAction(inactive['people/held-b.md']!.fix, cli)).toMatchObject({ next: 'run', then: { argv: ['gbrain', 'sync', '--source', 'fences-only', '--no-pull'] } });
+    expect(renderAction(inactive['people/held-b.md']!.fix, cli)).toMatchObject({ next: 'run', then: { argv: ['tenxbrain', 'sync', '--source', 'fences-only', '--no-pull'] } });
     for (const item of Object.values(inactive)) expect(renderAction(item.fix, http).next).toBe('tell_user_to_run');
 
     // A completed brain-wide maintenance job is the evidence that the maintenance run is active.
@@ -421,17 +421,17 @@ describe('#6188 fence holds on every DB-backed surface: the router and the fix b
       expect(active['people/held-a.md']!.fix.then).toBeUndefined();
       expect(active['people/held-a.md']!.fence).toMatchObject({ auto_retry: true });
       expect(renderAction(active['people/held-a.md']!.fix, cli).next).toBe('run');
-      expect(active['people/held-b.md']!.fix.why).toContain('gbrain will not guess this repair');
+      expect(active['people/held-b.md']!.fix.why).toContain('tenxbrain will not guess this repair');
       // Model repair off: a Tier 3 hold waits on a paid setting, which the CLI renders as ask_user.
       await engine.setConfig('fences.repair.llm', 'false');
       await writeGitHold(engine, fenceHold('fences-only', await incarnationOf(engine, 'fences-only'), 'people/held-d.md', null, {
         reason: 'short_row', fence: { reason: 'short_row', fence: 'facts', section: 'body', rows: [4], columns: [], line: 9 } }));
       const paid = (await items())['people/held-d.md']!;
-      expect(renderAction(paid.fix, cli)).toMatchObject({ next: 'ask_user', consent: ['paid'], argv: ['gbrain', 'config', 'set', 'fences.repair.llm', 'true'] });
+      expect(renderAction(paid.fix, cli)).toMatchObject({ next: 'ask_user', consent: ['paid'], argv: ['tenxbrain', 'config', 'set', 'fences.repair.llm', 'true'] });
       expect(renderAction(paid.fix, http).next).toBe('tell_user_to_run');
       const text = await captured(() => runSources(engine, ['status', 'fences-only']));
       expect(text).toContain('No action needed: the next maintenance run repairs it.');
-      expect(text).toContain('Ask the user first, then: gbrain config set fences.repair.llm true');
+      expect(text).toContain('Ask the user first, then: tenxbrain config set fences.repair.llm true');
     } finally {
       await engine.executeRaw("DELETE FROM minion_jobs WHERE name='autopilot-global-maintenance'");
       await engine.unsetConfig('fences.repair.llm');
@@ -443,11 +443,11 @@ describe('#6188 fence holds on every DB-backed surface: the router and the fix b
     const local = await getPage.handler(ctx('fences-only', false), { slug: 'people/held-a' }) as Record<string, any>;
     expect(local.file_held).toMatchObject({ code: 'invalid_fence', path: 'people/held-a.md', line: 12,
       fence: { fence: 'takes', section: 'body', rows: [3], columns: ['who'], classes: ['holder_unresolved'] },
-      fix: { argv: ['gbrain', 'repair', 'fences', '--source', 'fences-only', '--only', 'people/held-a.md'] } });
+      fix: { argv: ['tenxbrain', 'repair', 'fences', '--source', 'fences-only', '--only', 'people/held-a.md'] } });
     const remote = await getPage.handler(ctx('fences-only', true), { slug: 'people/held-a' }) as Record<string, any>;
     expect(remote.file_held.path).toBeUndefined();
     expect(remote.file_held.fence.rows).toEqual([]);
-    expect(remote.file_held.fix).toMatchObject({ actor: 'host_admin', argv: ['gbrain', 'repair', 'fences', '--source', 'fences-only'] });
+    expect(remote.file_held.fix).toMatchObject({ actor: 'host_admin', argv: ['tenxbrain', 'repair', 'fences', '--source', 'fences-only'] });
     expect(renderAction(remote.file_held.fix, http).next).toBe('tell_user_to_run');
     expect(remote.file_held.fix.user_message).toContain('It does not clear by itself because no maintenance run is active on the brain host');
     await engine.setConfig('autopilot.last_global_at', new Date().toISOString());

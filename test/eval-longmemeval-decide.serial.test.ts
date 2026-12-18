@@ -1,5 +1,5 @@
 /**
- * `gbrain eval longmemeval --decide ...` (System One arms) on the real
+ * `tenxbrain eval longmemeval --decide ...` (System One arms) on the real
  * hybridSearch path with fixture embed and decide transports (no provider is
  * called).
  *
@@ -15,7 +15,7 @@
  * routing (it reads question_type labels); `--capture-pool` rows report
  * pool_recall at fused depths 30/50/100/300; `--eval-pool-depth` folds into
  * the hash and pins top_n_in.
- * Serial: mutates the process-global gateway, transports and GBRAIN_DECIDE_SLOTS.
+ * Serial: mutates the process-global gateway, transports and TENX_DECIDE_SLOTS.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -35,7 +35,7 @@ import type { PGLiteEngine } from '../src/core/pglite-engine.ts';
 const FIXTURE = join(import.meta.dir, 'fixtures', 'longmemeval-mini.jsonl');
 const DIMS = 1536;
 const tmp = mkdtempSync(join(tmpdir(), 'lme-decide-'));
-const prevEnv = process.env.GBRAIN_DECIDE_SLOTS;
+const prevEnv = process.env.TENX_DECIDE_SLOTS;
 const QIDS = readFileSync(FIXTURE, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l).question_id as string);
 const embedTransport = (async (p: { values: string[] }) => ({
   embeddings: p.values.map((v) => Array.from({ length: DIMS }, (_, j) => (j === v.length % DIMS ? 1 : 0.01))), values: p.values, warnings: [], usage: { tokens: p.values.length },
@@ -93,8 +93,8 @@ beforeAll(() => {
 });
 
 afterEach(() => {
-  if (prevEnv === undefined) delete process.env.GBRAIN_DECIDE_SLOTS;
-  else process.env.GBRAIN_DECIDE_SLOTS = prevEnv;
+  if (prevEnv === undefined) delete process.env.TENX_DECIDE_SLOTS;
+  else process.env.TENX_DECIDE_SLOTS = prevEnv;
   enableDecideEvalOverride(false);
   setEvalPoolDepth(null);
   __setDecideTransportForTests(null);
@@ -126,7 +126,7 @@ describe('eval longmemeval --decide', () => {
     expect(ev.input_tokens).toBeGreaterThan(0);
     expect(typeof ev.cost_usd).toBe('number');
     expect(typeof ev.latency_ms).toBe('number');
-    expect(arm.summary.run_config.decide).toMatchObject({ slots: { evidence: 'on' }, gbrain_decide_slots: 'evidence=on', provider: 'typesafe:jev-1.13.0', force_on: ['evidence'], thresholds: { evidence: 0.5 } });
+    expect(arm.summary.run_config.decide).toMatchObject({ slots: { evidence: 'on' }, tenxbrain_decide_slots: 'evidence=on', provider: 'typesafe:jev-1.13.0', force_on: ['evidence'], thresholds: { evidence: 0.5 } });
     expect(arm.summary.run_config.decide_summary.evidence.rows).toBe(arm.rows.length);
     expect(arm.rows[0].retrieval_config_hash).not.toBe(base.rows[0].retrieval_config_hash);
     expect(arm.err).toContain('force_on evidence');

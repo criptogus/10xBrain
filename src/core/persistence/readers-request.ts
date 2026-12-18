@@ -114,14 +114,14 @@ function named(keys: readonly string[], showKeys: boolean): string {
 
 /**
  * What fixing the key does, for every fix text: the renamed key restricts the page to the readers it lists, so the owner's member must be in the
- * list for the owner's member-bound keys to keep reading it, and `gbrain access check` shows who can read it.
+ * list for the owner's member-bound keys to keep reading it, and `tenxbrain access check` shows who can read it.
  */
 export const READERS_FIX_EFFECT = "Renaming the key restricts the page to the members it lists, so list the owner's member too if the owner's member-bound keys must still read it, "
-  + 'then check who can read it with gbrain access check --token <name> --as <member>.';
+  + 'then check who can read it with tenxbrain access check --token <name> --as <member>.';
 
 /** The next step for a source whose holds are all `readers_noncanonical`: no repair rewrites who may read a page, so read the status, edit each file and sync. */
 export function readersHoldSteps(sourceId: string): { argv: string[]; commands: string[]; text: string } {
-  const status = ['gbrain', 'sources', 'status', sourceId, '--json'], sync = `gbrain sync --source ${sourceId} --no-pull`;
+  const status = ['tenxbrain', 'sources', 'status', sourceId, '--json'], sync = `tenxbrain sync --source ${sourceId} --no-pull`;
   return { argv: status, commands: [status.join(' '), sync],
     text: `the readers_noncanonical hold(s) are files whose readers key page access does not read, which no repair rewrites: ${status.join(' ')} names each file; edit it so the key is readable_by, commit, then run ${sync}. ${READERS_FIX_EFFECT}` };
 }

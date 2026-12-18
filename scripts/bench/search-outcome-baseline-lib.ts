@@ -326,7 +326,7 @@ export function parsePgTimeoutLog(logText: string): PgCancellationCounts {
     const line = lines[i]!;
     if (!line.includes('canceling statement due to statement timeout')) continue;
     const { pid, app } = parsePrefix(line);
-    if (app === 'gbrain_bench_worker') continue;
+    if (app === 'tenxbrain_bench_worker') continue;
     let stmtBuf = '';
     let seenStatement = false;
     let continuationLines = 0;

@@ -45,7 +45,7 @@ export interface PurgeTargetRow {
 
 /** verifyFactPurge: the rows of the claim's fingerprint the purge's scope leaves, outcome markers apart. */
 export async function countFactFingerprintLeftovers(raw: EngineRawRead, sourceId: string, factHash: string, visibility: string, subject: string): Promise<number> {
-  const { text, params } = renderFragment(sqlFragment`SELECT count(*)::int AS n FROM facts WHERE source_id=${sourceId} AND gbrain_fact_fingerprint(fact)=${factHash}
+  const { text, params } = renderFragment(sqlFragment`SELECT count(*)::int AS n FROM facts WHERE source_id=${sourceId} AND tenxbrain_fact_fingerprint(fact)=${factHash}
     AND NOT (visibility=${visibility} AND (${subject}::text='*' OR entity_slug=${subject}::text)) AND NOT ${trustedSql(outcomeMarkerSql('facts'))}`);
   const [other] = await raw<{ n: number }>(text, params);
   return Number(other?.n ?? 0);
@@ -54,7 +54,7 @@ export async function countFactFingerprintLeftovers(raw: EngineRawRead, sourceId
 /** purge_fact: the live fact row `id` of the source (a checkpoint row is not a fact), with its fingerprint and stored vector text. */
 export async function loadPurgeTarget(raw: EngineRawRead, id: number, sourceId: string): Promise<PurgeTargetRow | null> {
   const { text, params } = renderFragment(sqlFragment`SELECT id,source_id,visibility,fact,entity_slug,source_markdown_slug,
-      gbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model
+      tenxbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model
     FROM facts WHERE id=${id} AND source_id=${sourceId} AND NOT ${trustedSql(outcomeMarkerSql('facts'))}`);
   const [row] = await raw<PurgeTargetRow>(text, params);
   return row ? { ...row, id: Number(row.id) } : null;
@@ -63,7 +63,7 @@ export async function loadPurgeTarget(raw: EngineRawRead, id: number, sourceId: 
 /** planFactPurge: the ids a purge of the fingerprint removes, in id order; `subject` '*' is every subject, an unbacked name key always matches. */
 export async function planFactPurgeIds(raw: EngineRawRead, sourceId: string, visibility: string, factHash: string, subject: string): Promise<Array<{ id: number }>> {
   const { text, params } = renderFragment(sqlFragment`SELECT id FROM facts WHERE source_id=${sourceId} AND visibility=${visibility}
-    AND gbrain_fact_fingerprint(fact)=${factHash} AND (${subject}::text='*' OR entity_slug=${subject}::text OR ${trustedSql(unbackedEntitySql('facts'))})
+    AND tenxbrain_fact_fingerprint(fact)=${factHash} AND (${subject}::text='*' OR entity_slug=${subject}::text OR ${trustedSql(unbackedEntitySql('facts'))})
     AND NOT ${trustedSql(outcomeMarkerSql('facts'))} ORDER BY id`);
   return (await raw<{ id: number | string | bigint }>(text, params)).map(r => ({ id: Number(r.id) }));
 }
@@ -215,7 +215,7 @@ export async function findActiveSingleFact(raw: EngineRawRead, opts: { sourceId:
     : sqlFragment`(${opts.pageSlug}::text IS NULL AND NOT ${trustedSql(onOwnedMemoryPageSql('facts'))})`;
   const { text, params } = renderFragment(sqlFragment`SELECT * FROM facts WHERE source_id=${opts.sourceId}
     AND entity_slug IS NOT DISTINCT FROM ${opts.entitySlug}::text AND visibility=${opts.visibility} AND expired_at IS NULL
-    AND (valid_until IS NULL OR valid_until>now()) AND gbrain_fact_fingerprint(fact)=gbrain_fact_fingerprint(${opts.fact})
+    AND (valid_until IS NULL OR valid_until>now()) AND tenxbrain_fact_fingerprint(fact)=tenxbrain_fact_fingerprint(${opts.fact})
     AND (${opts.attributedTo}::text IS NULL OR attributed_to IS NULL OR attributed_to=${opts.attributedTo}::text)${floor}
     AND ${page}
     ORDER BY id${trustedSql(opts.newest ? ' DESC' : '')} LIMIT 1`);
@@ -284,7 +284,7 @@ export async function listHeldFenceFactRows(raw: EngineRawRead, sourceId: string
 /** planFactWithdrawal: the page keys (the fence page, else the entity) of the live facts a withdrawal of the claim under `subject` expires; no order. */
 export async function listWithdrawalSlugs(raw: EngineRawRead, sourceId: string, visibility: string, factHash: string, subject: string): Promise<Array<{ slug: string }>> {
   const { text, params } = renderFragment(sqlFragment`SELECT DISTINCT COALESCE(source_markdown_slug, entity_slug) AS slug FROM facts CROSS JOIN ${subjectOf(subject)}
-    WHERE source_id=${sourceId} AND visibility=${visibility} AND gbrain_fact_fingerprint(fact)=${factHash} AND (q.subject='*' OR entity_slug=q.subject OR (${trustedSql(unbackedEntitySql('facts'))} AND NOT ${trustedSql(ownedMemorySubjectSql('q.subject'))}) OR (${trustedSql(onOwnedMemoryPageSql('facts'))} AND source_markdown_slug=q.subject)) AND expired_at IS NULL
+    WHERE source_id=${sourceId} AND visibility=${visibility} AND tenxbrain_fact_fingerprint(fact)=${factHash} AND (q.subject='*' OR entity_slug=q.subject OR (${trustedSql(unbackedEntitySql('facts'))} AND NOT ${trustedSql(ownedMemorySubjectSql('q.subject'))}) OR (${trustedSql(onOwnedMemoryPageSql('facts'))} AND source_markdown_slug=q.subject)) AND expired_at IS NULL
       AND COALESCE(source_markdown_slug, entity_slug) IS NOT NULL`);
   return raw<{ slug: string }>(text, params);
 }
@@ -336,14 +336,14 @@ export async function insertTakePurge(raw: EngineRawRead, row: TakePurgeInsert):
     ? await raw<{ inserted: number }>(`INSERT INTO take_purges(source_id,subject,claim_hash,request_id) VALUES ($1,$2,$3,$4::uuid) ON CONFLICT DO NOTHING RETURNING 1 AS inserted`,
       [row.sourceId, row.subject, row.claimHash, row.requestId])
     : await raw<{ inserted: number }>(`INSERT INTO take_purges(source_id,subject,claim_hash,request_id)
-      SELECT DISTINCT $1,$2,gbrain_fact_fingerprint(claim),$4::uuid FROM takes WHERE page_id=$3 ON CONFLICT DO NOTHING RETURNING 1 AS inserted`,
+      SELECT DISTINCT $1,$2,tenxbrain_fact_fingerprint(claim),$4::uuid FROM takes WHERE page_id=$3 ON CONFLICT DO NOTHING RETURNING 1 AS inserted`,
     [row.sourceId, row.subject, row.pageId, row.requestId]);
   return rows.length > 0;
 }
 
 export async function expireFactsByWithdrawal(raw: EngineRawRead, sourceId: string, visibility: string, fact: string, subject: string): Promise<Array<{ id: number }>> {
   const { text, params } = renderFragment(sqlFragment`UPDATE facts SET expired_at=now(),valid_until=LEAST(COALESCE(valid_until,now()),now()) FROM ${subjectOf(subject)}
-    WHERE facts.source_id=${sourceId} AND facts.visibility=${visibility} AND gbrain_fact_fingerprint(facts.fact)=gbrain_fact_fingerprint(${fact})
+    WHERE facts.source_id=${sourceId} AND facts.visibility=${visibility} AND tenxbrain_fact_fingerprint(facts.fact)=tenxbrain_fact_fingerprint(${fact})
       AND (q.subject='*' OR facts.entity_slug=q.subject OR (${trustedSql(unbackedEntitySql('facts'))} AND NOT ${trustedSql(ownedMemorySubjectSql('q.subject'))}) OR (${trustedSql(onOwnedMemoryPageSql('facts'))} AND facts.source_markdown_slug=q.subject)) AND facts.expired_at IS NULL RETURNING facts.id`);
   return raw<{ id: number }>(text, params);
 }
@@ -458,10 +458,10 @@ export interface HeldAccessState { unreadable: boolean; page_rule: boolean; rest
 /** holdingPageFor: whether the access state is readable, an exact page rule covers the entity, and a folder rule restricts it. */
 export async function readHeldAccessState(raw: EngineRawRead, sourceId: string, entity: string): Promise<HeldAccessState[]> {
   return raw<HeldAccessState>(
-    `SELECT gbrain_access_state_unreadable() AS unreadable,
+    `SELECT tenxbrain_access_state_unreadable() AS unreadable,
        (EXISTS (SELECT 1 FROM access_rules r WHERE r.source_id=$1 AND r.prefix=$2)
          OR EXISTS (SELECT 1 FROM access_pending_coverage c WHERE c.source_id=$1 AND c.prefix=$2)) AS page_rule,
-       (gbrain_access_folder_rules($1, $2) IS NOT NULL OR gbrain_access_pending_covers($1, $2)) AS restricted`, [sourceId, entity]);
+       (tenxbrain_access_folder_rules($1, $2) IS NOT NULL OR tenxbrain_access_pending_covers($1, $2)) AS restricted`, [sourceId, entity]);
 }
 
 /** heldFactTarget: whether a live page holds the slug. */
@@ -498,8 +498,8 @@ export async function heldMoveDue(raw: EngineRawRead, sourceId: string): Promise
   const { text } = renderFragment(sqlFragment`SELECT EXISTS (SELECT 1 FROM facts f WHERE f.source_id = ${trustedSql(P.p1)}
       AND f.source_markdown_slug IN (SELECT hp.slug FROM pages hp WHERE hp.source_id = ${trustedSql(P.p1)} AND ${trustedSql(holdingSlugSql('hp.slug'))})
       AND f.row_num IS NOT NULL AND f.dimension IS NULL AND f.entity_slug IS NOT NULL AND NOT ${trustedSql(holdingSlugSql('f.entity_slug'))}
-      AND (NOT COALESCE(gbrain_access_folder_rules(f.source_id, f.entity_slug), '{}') <@ COALESCE(gbrain_access_folder_rules(f.source_id, f.source_markdown_slug), '{}')
-        OR (gbrain_access_pending_covers(f.source_id, f.entity_slug) AND NOT gbrain_access_pending_covers(f.source_id, f.source_markdown_slug)))) AS due`);
+      AND (NOT COALESCE(tenxbrain_access_folder_rules(f.source_id, f.entity_slug), '{}') <@ COALESCE(tenxbrain_access_folder_rules(f.source_id, f.source_markdown_slug), '{}')
+        OR (tenxbrain_access_pending_covers(f.source_id, f.entity_slug) AND NOT tenxbrain_access_pending_covers(f.source_id, f.source_markdown_slug)))) AS due`);
   const [row] = await raw<{ due: boolean }>(text, [sourceId]);
   return Boolean(row?.due);
 }
@@ -597,7 +597,7 @@ export async function listPageSourcePathsForPurge(raw: EngineRawRead, pageIds: n
 export async function listNearestFactsForPurge(raw: EngineRawRead, embedding: string, sourceId: string, model: string, fact: string): Promise<Array<{ id: number; similarity: number; contains_claim: boolean }>> {
   return raw<{ id: number; similarity: number; contains_claim: boolean }>(`SELECT id, similarity, contains_claim FROM (
         SELECT id,(1-(embedding <=> $1::halfvec))::float8 AS similarity, embedding <=> $1::halfvec AS distance,
-          strpos(gbrain_fact_normalize(fact),gbrain_fact_normalize($4))>0 AS contains_claim
+          strpos(tenxbrain_fact_normalize(fact),tenxbrain_fact_normalize($4))>0 AS contains_claim
         FROM facts WHERE source_id=$2 AND embedding_model=$3 AND embedding IS NOT NULL
         ORDER BY embedding <=> $1::halfvec LIMIT 5) nearest
       ORDER BY distance, id`, [embedding, sourceId, model, fact]);
@@ -669,8 +669,8 @@ export async function listPurgeEffects(raw: EngineRawRead, requestId: string): P
 /** purgeCompletion: the facts and takes that still carry the purged claim's fingerprint under `subject` ('*' for any), outcome markers apart. */
 export async function countPurgeFingerprintResidue(raw: EngineRawRead, sourceId: string, factHash: string, subject: string): Promise<{ facts: number; takes: number }> {
   const { text } = renderFragment(sqlFragment`SELECT
-      (SELECT count(*)::int FROM facts WHERE source_id=${trustedSql(P.p1)} AND gbrain_fact_fingerprint(fact)=${trustedSql(P.p2)} AND (${trustedSql(P.p3)}='*' OR entity_slug=${trustedSql(P.p3)}) AND NOT ${trustedSql(outcomeMarkerSql('facts'))}) AS facts,
-      (SELECT count(*)::int FROM takes k JOIN pages p ON p.id=k.page_id WHERE p.source_id=${trustedSql(P.p1)} AND gbrain_fact_fingerprint(k.claim)=${trustedSql(P.p2)} AND (${trustedSql(P.p3)}='*' OR p.slug=${trustedSql(P.p3)})) AS takes`);
+      (SELECT count(*)::int FROM facts WHERE source_id=${trustedSql(P.p1)} AND tenxbrain_fact_fingerprint(fact)=${trustedSql(P.p2)} AND (${trustedSql(P.p3)}='*' OR entity_slug=${trustedSql(P.p3)}) AND NOT ${trustedSql(outcomeMarkerSql('facts'))}) AS facts,
+      (SELECT count(*)::int FROM takes k JOIN pages p ON p.id=k.page_id WHERE p.source_id=${trustedSql(P.p1)} AND tenxbrain_fact_fingerprint(k.claim)=${trustedSql(P.p2)} AND (${trustedSql(P.p3)}='*' OR p.slug=${trustedSql(P.p3)})) AS takes`);
   const [probe] = await raw<{ facts: number; takes: number }>(text, [sourceId, factHash, subject]);
   return { facts: Number(probe?.facts ?? 0), takes: Number(probe?.takes ?? 0) };
 }
@@ -879,7 +879,7 @@ export async function deletePurgeOpenLoops(raw: EngineRawRead, sourceId: string,
 /** submitPurgeFactMutation: Deletes the source's held writes whose fact or claim text has the fingerprint; the ids deleted. Writes write_gate_holds; run it in the purge transaction. */
 export async function deletePurgeWriteGateHolds(raw: EngineRawRead, sourceId: string, factHash: string): Promise<string[]> {
   return (await raw<{ id: string }>(`DELETE FROM write_gate_holds WHERE source_id=$1
-          AND gbrain_fact_fingerprint(COALESCE(payload->>'fact', payload->>'claim', ''))=$2 RETURNING id::text AS id`, [sourceId, factHash])).map(r => r.id);
+          AND tenxbrain_fact_fingerprint(COALESCE(payload->>'fact', payload->>'claim', ''))=$2 RETURNING id::text AS id`, [sourceId, factHash])).map(r => r.id);
 }
 
 /** submitPurgeFactMutation: Deletes the gate receipts that name one of the facts, takes or held writes (ids as text); how many. Writes write_gate_receipts; run it in the purge transaction. */
@@ -890,7 +890,7 @@ export async function deletePurgeWriteGateReceipts(raw: EngineRawRead, factIds: 
 
 /** submitPurgeFactMutation: Deletes the source's take proposals whose claim text has the fingerprint; how many. Writes take_proposals; run it in the purge transaction. */
 export async function deletePurgeTakeProposals(raw: EngineRawRead, sourceId: string, factHash: string): Promise<number> {
-  return (await raw(`DELETE FROM take_proposals WHERE source_id=$1 AND gbrain_fact_fingerprint(claim_text)=$2 RETURNING 1`, [sourceId, factHash])).length;
+  return (await raw(`DELETE FROM take_proposals WHERE source_id=$1 AND tenxbrain_fact_fingerprint(claim_text)=$2 RETURNING 1`, [sourceId, factHash])).length;
 }
 
 /** submitPurgeFactMutation: Blanks the base text of the source's core edit notices that quote the lowered fact; how many. Writes core_edit_notices; run it in the purge transaction. */

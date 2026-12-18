@@ -4,7 +4,7 @@
  *
  * Authoring gate (docs/TESTING.md):
  * 1. Protects: the release manifest names every release target with the SHA-256 and size of the file published beside
- *    it, passes the parser `gbrain engine install rust` uses, and refuses a mixed or incomplete set; a release with an
+ *    it, passes the parser `tenxbrain engine install rust` uses, and refuses a mixed or incomplete set; a release with an
  *    unchanged engine_build republishes the previous release's verified bytes, and any doubt about them publishes the
  *    new build.
  * 2. Credible regressions: a manifest whose digest is not the published file's; publishing one target only; mixing two
@@ -25,7 +25,7 @@ const sha256 = (bytes: Uint8Array | string) => createHash('sha256').update(bytes
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 function tmp(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-release-addon-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-release-addon-'));
   dirs.push(d);
   return d;
 }
@@ -36,10 +36,10 @@ function built(build: string, label: string, abi = RUST_ENGINE_ABI): string {
   for (const target of RELEASE_ADDON_TARGETS) {
     const asset = rustAddonAssetName(target);
     const bytes = `${label} ${target}`;
-    mkdirSync(join(dir, `gbrain-engine-rust-${target}`), { recursive: true });
-    writeFileSync(join(dir, `gbrain-engine-rust-${target}`, asset), bytes);
+    mkdirSync(join(dir, `tenxbrain-engine-rust-${target}`), { recursive: true });
+    writeFileSync(join(dir, `tenxbrain-engine-rust-${target}`, asset), bytes);
     const meta: AddonMeta = { target, asset, engine_abi: abi, engine_build: build, sha256: sha256(bytes), bytes: bytes.length };
-    writeFileSync(join(dir, `gbrain-engine-rust-${target}`, `${asset}.meta.json`), JSON.stringify(meta));
+    writeFileSync(join(dir, `tenxbrain-engine-rust-${target}`, `${asset}.meta.json`), JSON.stringify(meta));
   }
   return dir;
 }
@@ -63,7 +63,7 @@ describe('packageRelease', () => {
     expect(carried).toBe(false);
     const written = parseRustAddonManifest(readFileSync(join(out, RUST_ADDON_MANIFEST_ASSET), 'utf8'));
     expect(written).toEqual(manifest);
-    expect(written?.gbrain_version).toBe('1.0.0.1');
+    expect(written?.tenxbrain_version).toBe('1.0.0.1');
     for (const target of RELEASE_ADDON_TARGETS) {
       const bytes = readFileSync(join(out, rustAddonAssetName(target)));
       expect(written?.targets[target]).toEqual({ asset: rustAddonAssetName(target), sha256: sha256(bytes), bytes: bytes.length });
@@ -78,7 +78,7 @@ describe('packageRelease', () => {
     const same = tmp();
     const carried = packageRelease(built('b1', 'new'), '1.0.0.1', same, previous);
     expect(carried.carried).toBe(true);
-    expect(carried.manifest.gbrain_version).toBe('1.0.0.1');
+    expect(carried.manifest.tenxbrain_version).toBe('1.0.0.1');
     expect(readFileSync(join(same, rustAddonAssetName('darwin-arm64'))).toString()).toBe('old darwin-arm64');
 
     const changed = tmp();

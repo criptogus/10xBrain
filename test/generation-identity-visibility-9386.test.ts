@@ -17,7 +17,7 @@ import { pageIdentityHash } from '../src/core/generations/adapters/page.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-9386-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-9386-'));
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
@@ -34,7 +34,7 @@ describe('#9386 atoms stamped by repair visibility stay adoptable', () => {
     const extractor = { source_slug: 'notes/private-origin', extracted_by: 'extract_atoms-v0.41.2.1' };
     await seed('atoms/legacy-insight', 'atom', extractor, 'An insight distilled from the planning record.');
     await engine.createVersion('atoms/legacy-insight', { sourceId: 'default' });
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await runRepair({ engine, config: { engine: 'pglite', embedding_disabled: true }, logger: { info() {}, warn() {}, error() {} },
         dryRun: false, remote: false, sourceId: 'default' } as never, visibilityRepair, await resolveRepairScope(engine), { apply: true });
     });

@@ -1,19 +1,19 @@
 /**
- * gbrain frontmatter CLI (src/commands/frontmatter.ts) — validate + generate
+ * tenxbrain frontmatter CLI (src/commands/frontmatter.ts) — validate + generate
  * on real tmp-dir fixtures, no DB.
  *
  * runFrontmatter is driven IN-PROCESS for the pure-filesystem paths:
  * frontmatter.ts writes through console.log/console.error (never
  * process.stdout.write), so the harness swaps the console methods and reads
- * exit codes through currentExitCode() — the gbrain-owned verdict channel the
+ * exit codes through currentExitCode() — the tenxbrain-owned verdict channel the
  * real CLI exit seam reads (same harness family as test/loops-cli.test.ts;
- * console capture per test/cache-cli.test.ts). GBRAIN_HOME is resolved lazily
+ * console capture per test/cache-cli.test.ts). TENX_HOME is resolved lazily
  * per call (configDir()), so withEnv scopes the backup root per test.
  *
  * Two invocations stay REAL spawns as CLI wiring smokes so
  * `bun src/cli.ts frontmatter ...` exit codes stay pinned end-to-end:
  * one validate (exit 1 on errors) and one --fix (exit 0 + centralized backup
- * under GBRAIN_HOME).
+ * under TENX_HOME).
  */
 
 import { describe, expect, test, beforeEach, afterEach } from 'bun:test';
@@ -42,12 +42,12 @@ const fence = '---';
 interface Captured {
   out: string;
   err: string;
-  /** gbrain's owned exit verdict after the run (0 when none was set). */
+  /** tenxbrain's owned exit verdict after the run (0 when none was set). */
   verdict: number;
 }
 
 /**
- * Drive `gbrain frontmatter <args>` in-process. Frontmatter output goes
+ * Drive `tenxbrain frontmatter <args>` in-process. Frontmatter output goes
  * exclusively through console.log/console.error; the verdict channel is reset
  * before the run and read (then cleared, mirror included) after so no verdict
  * leaks into other tests in the shard.
@@ -90,7 +90,7 @@ function findFilesNamed(dir: string, name: string): string[] {
   return hits;
 }
 
-describe('gbrain frontmatter CLI (B4)', () => {
+describe('tenxbrain frontmatter CLI (B4)', () => {
   let tmp: string;
 
   beforeEach(() => {
@@ -150,20 +150,20 @@ describe('gbrain frontmatter CLI (B4)', () => {
   });
 
   // CLI wiring smoke #2 (kept as a real spawn): --fix through the real CLI,
-  // pinning exit 0 + the GBRAIN_HOME-routed centralized backup end-to-end.
+  // pinning exit 0 + the TENX_HOME-routed centralized backup end-to-end.
   test('validate --fix writes centralized backup and rewrites in place', async () => {
     const f = join(tmp, 'broken.md');
-    const gbrainHome = join(tmp, 'home');
+    const tenxbrainHome = join(tmp, 'home');
     const original = `${fence}\ntype: concept\ntitle: "P "I" L"\n${fence}\n\nbody`;
     writeFileSync(f, original);
     const { stdout, exitCode } = await runCli(
       ['frontmatter', 'validate', f, '--fix'],
-      { env: { GBRAIN_HOME: gbrainHome } },
+      { env: { TENX_HOME: tenxbrainHome } },
     );
     expect(exitCode).toBe(0);
     expect(existsSync(f + '.bak')).toBe(false);
     expect(stdout).toContain('centralized backups');
-    const backupDir = join(gbrainHome, '.gbrain', 'backups', 'frontmatter');
+    const backupDir = join(tenxbrainHome, '.tenxbrain', 'backups', 'frontmatter');
     const backupPath = findFilesNamed(backupDir, 'broken.md.bak')[0];
     expect(backupPath).toBeTruthy();
     expect(readFileSync(backupPath, 'utf8')).toBe(original);
@@ -176,26 +176,26 @@ describe('gbrain frontmatter CLI (B4)', () => {
     const f = join(tmp, 'folded.md');
     const original = `${fence}\ntype: concept\ntitle: Interview notes\nclaim: >-\n  The founder said\n  Reply: "Ship it", then "measure it" twice\n${fence}\n\nbody`;
     writeFileSync(f, original);
-    await withEnv({ GBRAIN_HOME: join(tmp, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(tmp, 'home') }, async () => {
       const { out, verdict } = await runFm(['validate', f, '--fix']);
       expect(verdict).toBe(0);
       expect(out).not.toContain('NESTED_QUOTES');
     });
     expect(readFileSync(f, 'utf8')).toBe(original);
-    expect(existsSync(join(tmp, 'home', '.gbrain', 'backups', 'frontmatter'))).toBe(false);
+    expect(existsSync(join(tmp, 'home', '.tenxbrain', 'backups', 'frontmatter'))).toBe(false);
   });
 
   test('validate --fix succeeds on a non-git path (no dirty-tree guard)', async () => {
     // tmp is not a git repo; --fix must still work.
     const f = join(tmp, 'broken.md');
-    const gbrainHome = join(tmp, 'home');
+    const tenxbrainHome = join(tmp, 'home');
     writeFileSync(f, `${fence}\ntype: concept\ntitle: "A "B" C"\n${fence}\n\nbody`);
-    const { verdict } = await withEnv({ GBRAIN_HOME: gbrainHome }, () =>
+    const { verdict } = await withEnv({ TENX_HOME: tenxbrainHome }, () =>
       runFm(['validate', f, '--fix']),
     );
     expect(verdict).toBe(0);
     expect(existsSync(f + '.bak')).toBe(false);
-    expect(existsSync(join(gbrainHome, '.gbrain', 'backups', 'frontmatter'))).toBe(true);
+    expect(existsSync(join(tenxbrainHome, '.tenxbrain', 'backups', 'frontmatter'))).toBe(true);
   });
 
   test('validate scans a directory recursively, skips non-.md files', async () => {
@@ -211,11 +211,11 @@ describe('gbrain frontmatter CLI (B4)', () => {
   });
 
   test('generate --fix skips catch-all note writes unless explicitly included', async () => {
-    const gbrainHome = join(tmp, 'home');
+    const tenxbrainHome = join(tmp, 'home');
     writeFileSync(join(tmp, 'random.md'), '# Random\n\nbody');
     writeFileSync(join(tmp, 'notes.md'), '# Also Random\n\nbody');
 
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       const skipped = await runFm(['generate', tmp, '--fix', '--json']);
       expect(skipped.verdict).toBe(0);
       const skippedEnv = JSON.parse(skipped.out);
@@ -228,7 +228,7 @@ describe('gbrain frontmatter CLI (B4)', () => {
       const includedEnv = JSON.parse(included.out);
       expect(includedEnv.generated).toBe(2);
       expect(readFileSync(join(tmp, 'random.md'), 'utf8')).toContain('type: note');
-      expect(existsSync(join(gbrainHome, '.gbrain', 'backups', 'frontmatter'))).toBe(true);
+      expect(existsSync(join(tenxbrainHome, '.tenxbrain', 'backups', 'frontmatter'))).toBe(true);
       expect(existsSync(join(tmp, 'random.md.bak'))).toBe(false);
     });
   });
@@ -237,13 +237,13 @@ describe('gbrain frontmatter CLI (B4)', () => {
     // Under `docs/guides/` the rule's titleStrategy is `heading`, so the title
     // comes from `# …`. A leading U+FEFF used to defeat the `^#` match (title
     // fell back to the filename) and then get written back INSIDE the body,
-    // diverging from what `gbrain sync` / `import` produce.
+    // diverging from what `tenxbrain sync` / `import` produce.
     const dir = join(tmp, 'docs', 'guides');
     mkdirSync(dir, { recursive: true });
     const f = join(dir, 'bom-example.md');
     writeFileSync(f, '\uFEFF# Title From Heading\n\nbody');
 
-    await withEnv({ GBRAIN_HOME: join(tmp, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(tmp, 'home') }, async () => {
       const { out, verdict } = await runFm(['generate', tmp, '--fix', '--json']);
       expect(verdict).toBe(0);
       const env = JSON.parse(out);

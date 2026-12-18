@@ -39,7 +39,7 @@ async function runSkillFollowHealth(): Promise<Check[]> {
       checks.push({
         name: 'skill_follow_health',
         status: 'warn',
-        message: `Personal skill follow for source "${state.source_id}" was revoked (${state.revoked.code}); followed skills were removed fail-closed. Run: gbrain skills follow-dir --json`,
+        message: `Personal skill follow for source "${state.source_id}" was revoked (${state.revoked.code}); followed skills were removed fail-closed. Run: tenxbrain skills follow-dir --json`,
         details,
       });
       return checks;
@@ -53,7 +53,7 @@ async function runSkillFollowHealth(): Promise<Check[]> {
       checks.push({
         name: 'skill_follow_health',
         status: 'warn',
-        message: `${quarantined.length} followed skill revision(s) quarantined (not installed into ${state.dir}). Run: gbrain skills follow-dir --json`,
+        message: `${quarantined.length} followed skill revision(s) quarantined (not installed into ${state.dir}). Run: tenxbrain skills follow-dir --json`,
         issues,
         details,
       });

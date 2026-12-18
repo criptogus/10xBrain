@@ -4,7 +4,7 @@
  * Verifies:
  *   1. `isHumanTerminal` classification across stream TTY state, agent process
  *      markers, delegated serve markers, `CI`, human shell vars, and explicit
- *      `GBRAIN_AGENT_OUTPUT` / `GBRAIN_INTERACTIVE` / `GBRAIN_NON_INTERACTIVE`.
+ *      `TENX_AGENT_OUTPUT` / `TENX_INTERACTIVE` / `TENX_NON_INTERACTIVE`.
  *   2. Lossless human rendering (`humanBlock`, `directiveBlock`,
  *      `renderConsentRefusal`, `agentBannerLines`, `upgradeBannerLines`,
  *      `bannerFindingLine`, `renderAdvisorReport`, `renderRecommendedSkills`,
@@ -13,8 +13,8 @@
  *      `ACTION FOR THE AGENT:` while preserving every command, question, risk,
  *      and `inertText` neutralization.
  *   3. Real PTY vs non-TTY piped vs agent-in-PTY (`CLAUDECODE=1`,
- *      `GBRAIN_AGENT_OUTPUT=1`) vs `stdout=TTY, stdin=/dev/null` end-to-end
- *      behavior for `gbrain init --pglite --no-embedding` and `gbrain post-upgrade`.
+ *      `TENX_AGENT_OUTPUT=1`) vs `stdout=TTY, stdin=/dev/null` end-to-end
+ *      behavior for `tenxbrain init --pglite --no-embedding` and `tenxbrain post-upgrade`.
  */
 import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ const AGENT_MARKER_RE = /\[AGENT\]|\[\/AGENT\]|\[SHOW USER\]|\[\/SHOW USER\]|ACT
 describe('isHumanTerminal classification', () => {
   test('false whenever target stream is not a TTY', () => {
     expect(isHumanTerminal({ streamIsTTY: false, env: {} })).toBe(false);
-    expect(isHumanTerminal({ streamIsTTY: false, env: { GBRAIN_INTERACTIVE: '1' } })).toBe(false);
+    expect(isHumanTerminal({ streamIsTTY: false, env: { TENX_INTERACTIVE: '1' } })).toBe(false);
   });
 
   test('true on a clean human TTY, including with human shell vars', () => {
@@ -62,25 +62,25 @@ describe('isHumanTerminal classification', () => {
       ['OPENCLAW_SESSION', 'sess_1'],
       ['OPENCODE', '1'],
       ['OPENCODE_PID', '42'],
-      ['GBRAIN_JOB_CHILD', '1'],
-      ['GBRAIN_JOB_CHILD_CLI', '/usr/local/bin/gbrain'],
-      ['GBRAIN_IN_AGENT_SETUP', '1'],
-      ['GBRAIN_SESSION_AGENT', '1'],
-      ['GBRAIN_AGENT_OUTPUT', '1'],
-      ['GBRAIN_NON_INTERACTIVE', '1'],
+      ['TENX_JOB_CHILD', '1'],
+      ['TENX_JOB_CHILD_CLI', '/usr/local/bin/tenxbrain'],
+      ['TENX_IN_AGENT_SETUP', '1'],
+      ['TENX_SESSION_AGENT', '1'],
+      ['TENX_AGENT_OUTPUT', '1'],
+      ['TENX_NON_INTERACTIVE', '1'],
     ] as const) {
       expect(isHumanTerminal({ streamIsTTY: true, env: { [k]: v } }), k).toBe(false);
     }
   });
 
-  test('GBRAIN_AGENT_OUTPUT=1 wins over GBRAIN_INTERACTIVE=1; GBRAIN_INTERACTIVE=1 overrides CI and agent marker', () => {
-    expect(isHumanTerminal({ streamIsTTY: true, env: { GBRAIN_INTERACTIVE: '1', GBRAIN_AGENT_OUTPUT: '1' } })).toBe(false);
-    expect(isHumanTerminal({ streamIsTTY: true, env: { CLAUDECODE: '1', GBRAIN_INTERACTIVE: '1' } })).toBe(true);
-    expect(isHumanTerminal({ streamIsTTY: true, env: { CI: '1', GBRAIN_INTERACTIVE: '1' } })).toBe(true);
+  test('TENX_AGENT_OUTPUT=1 wins over TENX_INTERACTIVE=1; TENX_INTERACTIVE=1 overrides CI and agent marker', () => {
+    expect(isHumanTerminal({ streamIsTTY: true, env: { TENX_INTERACTIVE: '1', TENX_AGENT_OUTPUT: '1' } })).toBe(false);
+    expect(isHumanTerminal({ streamIsTTY: true, env: { CLAUDECODE: '1', TENX_INTERACTIVE: '1' } })).toBe(true);
+    expect(isHumanTerminal({ streamIsTTY: true, env: { CI: '1', TENX_INTERACTIVE: '1' } })).toBe(true);
   });
 
   test('delegated serve agent marker forces non-human terminal when env is ambient', async () => {
-    await withEnv({ GBRAIN_AGENT_OUTPUT: undefined, GBRAIN_INTERACTIVE: undefined, GBRAIN_NON_INTERACTIVE: undefined }, () => {
+    await withEnv({ TENX_AGENT_OUTPUT: undefined, TENX_INTERACTIVE: undefined, TENX_NON_INTERACTIVE: undefined }, () => {
       const inside = withDelegatedAgentMarker('CLAUDECODE', () => isHumanTerminal({ streamIsTTY: true }));
       expect(inside).toBe(false);
     });
@@ -96,10 +96,10 @@ describe('lossless human renderers', () => {
       risk: 'About $0.12 total',
       consent: 'paid, egress',
       actor: 'user',
-      next: 'ask_user: gbrain embed --yes',
-      if_yes: 'gbrain embed --yes',
+      next: 'ask_user: tenxbrain embed --yes',
+      if_yes: 'tenxbrain embed --yes',
       if_no: 'Pages stay keyword-searchable.',
-      verify: 'gbrain doctor --json',
+      verify: 'tenxbrain doctor --json',
     }, {
       showUser: 'Embed 5 large pages?',
       decisions: [{
@@ -107,7 +107,7 @@ describe('lossless human renderers', () => {
         question: 'Pick a mode',
         default: 'balanced',
         default_reason: 'default choice',
-        options: [{ id: 'balanced', label: 'Balanced', argv: ['gbrain', 'config', 'set', 'search.mode', 'balanced'] }],
+        options: [{ id: 'balanced', label: 'Balanced', argv: ['tenxbrain', 'config', 'set', 'search.mode', 'balanced'] }],
       }],
     });
     expect(out).not.toMatch(AGENT_MARKER_RE);
@@ -115,10 +115,10 @@ describe('lossless human renderers', () => {
     expect(out).toContain('Why: Cost check for');
     expect(out).toContain('Risk: About $0.12 total');
     expect(out).toContain('Requires approval: paid, egress');
-    expect(out).toContain('Next: gbrain embed --yes');
-    expect(out).toContain('To proceed: gbrain embed --yes');
+    expect(out).toContain('Next: tenxbrain embed --yes');
+    expect(out).toContain('To proceed: tenxbrain embed --yes');
     expect(out).toContain('If declined: Pages stay keyword-searchable.');
-    expect(out).toContain('Verify: gbrain doctor --json');
+    expect(out).toContain('Verify: tenxbrain doctor --json');
     expect(out).toContain('1. Pick a mode');
     expect(out).not.toContain('\nnext: run');
   });
@@ -141,7 +141,7 @@ describe('lossless human renderers', () => {
     expect(unattendedPaid).toContain('Cost/effects: paid');
     expect(unattendedPaid).not.toContain('Requires approval:');
 
-    const runCmdPaid = humanBlock({ why: 'Running under cap', consent: 'paid', next: 'run: gbrain embed' });
+    const runCmdPaid = humanBlock({ why: 'Running under cap', consent: 'paid', next: 'run: tenxbrain embed' });
     expect(runCmdPaid).toContain('Cost/effects: paid');
     expect(runCmdPaid).not.toContain('Requires approval:');
   });
@@ -155,9 +155,9 @@ describe('lossless human renderers', () => {
       why: 'Calls embedding provider.',
       risk: 'Up to $1.00.',
       user_message: 'Spend up to $1.00 to embed pending pages?',
-      argv: ['gbrain', 'doctor', '--remediate'],
+      argv: ['tenxbrain', 'doctor', '--remediate'],
       args: [],
-      preview_argv: ['gbrain', 'doctor', '--remediation-plan'],
+      preview_argv: ['tenxbrain', 'doctor', '--remediation-plan'],
     }, cliRenderContext());
 
     const agentOut = renderConsentRefusal(payload, { json: false });
@@ -170,20 +170,20 @@ describe('lossless human renderers', () => {
     expect(humanOut.stderr).toContain('Error [confirmation_required]');
     expect(humanOut.stdout).not.toMatch(AGENT_MARKER_RE);
     expect(humanOut.stdout).toContain('Spend up to $1.00 to embed pending pages?');
-    expect(humanOut.stdout).toContain('gbrain doctor --remediate --yes');
-    expect(humanOut.stdout).toContain('gbrain doctor --remediation-plan');
+    expect(humanOut.stdout).toContain('tenxbrain doctor --remediate --yes');
+    expect(humanOut.stdout).toContain('tenxbrain doctor --remediation-plan');
   });
 
   test('banners and advisories suppress agent framing when human=true while keeping agent default', () => {
     expect(agentBannerLines('conservative', 'Keyless', { human: false }).join('\n')).toContain('[AGENT]');
     const humanInitBanner = agentBannerLines('conservative', 'Keyless', { human: true }).join('\n');
     expect(humanInitBanner).not.toMatch(AGENT_MARKER_RE);
-    expect(humanInitBanner).toContain('gbrain config set search.mode');
+    expect(humanInitBanner).toContain('tenxbrain config set search.mode');
 
     expect(upgradeBannerLines().join('\n')).toContain('[AGENT]');
     const humanUpBanner = upgradeBannerLines({ human: true }).join('\n');
     expect(humanUpBanner).not.toMatch(AGENT_MARKER_RE);
-    expect(humanUpBanner).toContain('gbrain search modes');
+    expect(humanUpBanner).toContain('tenxbrain search modes');
 
     const spec = WAVE_CHECKS.find(entry => entry.id === 'timeline_history')!;
     const finding = { spec, check: { name: spec.id, status: 'warn' as const, message: '', details: { count: 2 } }, state: 'finding' as const };
@@ -194,11 +194,11 @@ describe('lossless human renderers', () => {
       version: '0.1.0',
       context: 'upgrade',
       skills: [{ slug: 'example-skill', description: 'Helpful skill' }],
-      scaffoldAllCommand: 'gbrain skillpack scaffold example-skill',
+      scaffoldAllCommand: 'tenxbrain skillpack scaffold example-skill',
       human: true,
     });
     expect(recHuman).not.toMatch(AGENT_MARKER_RE);
-    expect(recHuman).toContain('gbrain skillpack scaffold example-skill');
+    expect(recHuman).toContain('tenxbrain skillpack scaffold example-skill');
 
     const advHuman = renderAdvisorReport({
       version: '0.1.0',
@@ -208,11 +208,11 @@ describe('lossless human renderers', () => {
         severity: 'warn',
         title: 'Pending migration',
         detail: 'One migration waits.',
-        fix: { command_argv: ['gbrain', 'apply-migrations'], dispatch_id: 'apply_migrations' },
+        fix: { command_argv: ['tenxbrain', 'apply-migrations'], dispatch_id: 'apply_migrations' },
       }],
     } as never, { human: true });
     expect(advHuman).not.toMatch(AGENT_MARKER_RE);
-    expect(advHuman).toContain('gbrain advisor --apply <id>');
+    expect(advHuman).toContain('tenxbrain advisor --apply <id>');
 
     const personalHuman = personalSetupBlock('alice@example.com', { human: true });
     expect(personalHuman).not.toMatch(AGENT_MARKER_RE);
@@ -221,10 +221,10 @@ describe('lossless human renderers', () => {
     const credHuman = headlessCredentialBlock('chatgpt', { sessionInstructions: () => 'Copy cookie from DevTools.' }, { human: true });
     expect(credHuman).not.toMatch(AGENT_MARKER_RE);
     expect(credHuman).toContain('Copy cookie from DevTools.');
-    expect(credHuman).toContain('gbrain connectors auth chatgpt --cookie -');
+    expect(credHuman).toContain('tenxbrain connectors auth chatgpt --cookie -');
     expect(credHuman).not.toContain('printf');
     const credAgent = headlessCredentialBlock('chatgpt', { sessionInstructions: () => 'Copy cookie from DevTools.' });
-    expect(credAgent).toContain("if_yes: printf '%s' \"<cookie>\" | gbrain connectors auth chatgpt --cookie -");
+    expect(credAgent).toContain("if_yes: printf '%s' \"<cookie>\" | tenxbrain connectors auth chatgpt --cookie -");
 
     const cloneHuman = formatUrlClonePullBlock({
       code: 'pull_blocked_local_changes',
@@ -232,17 +232,17 @@ describe('lossless human renderers', () => {
       source_id: 'notes',
       paths: ['a.md'],
       fix: {
-        argv: ['gbrain', 'repair', 'url-clone', '--source', 'notes'],
+        argv: ['tenxbrain', 'repair', 'url-clone', '--source', 'notes'],
         consent: ['destructive'],
         actor: 'user',
         why: 'Restore tracked files.',
         user_message: 'Restore tracked files?',
         requires_exclusive: false,
-        verify: { argv: ['gbrain', 'sources', 'status', 'notes'] },
+        verify: { argv: ['tenxbrain', 'sources', 'status', 'notes'] },
       },
     }, { human: true });
     expect(cloneHuman).not.toMatch(AGENT_MARKER_RE);
-    expect(cloneHuman).toContain('gbrain repair url-clone --source notes');
+    expect(cloneHuman).toContain('tenxbrain repair url-clone --source notes');
   });
 
   test('projectionUpgradeNotice preserves preview-before-draining consent without markers in human mode', async () => {
@@ -288,14 +288,14 @@ describe('lossless human renderers', () => {
     await withEnv({
       CLAUDE_CONFIG_DIR: '/tmp/ambient-claude',
       DATABASE_URL: 'postgres://invalid.invalid/ambient',
-      GBRAIN_DATABASE_URL: 'postgres://invalid.invalid/ambient',
+      TENX_DATABASE_URL: 'postgres://invalid.invalid/ambient',
     }, () => {
       const env = buildPipedChildEnv('/tmp/fixture-home');
       expect(env.HOME).toBe('/tmp/fixture-home');
-      expect(env.GBRAIN_HOME).toBe('/tmp/fixture-home');
+      expect(env.TENX_HOME).toBe('/tmp/fixture-home');
       expect(env.CLAUDE_CONFIG_DIR).toBeUndefined();
       expect(env.DATABASE_URL).toBeUndefined();
-      expect(env.GBRAIN_DATABASE_URL).toBeUndefined();
+      expect(env.TENX_DATABASE_URL).toBeUndefined();
     });
   });
 });
@@ -307,10 +307,10 @@ const normalizeLineEndings = (text: string) => text.replace(/\r/g, '');
 function buildPipedChildEnv(home: string, extraEnv: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
   const env = hermeticChildEnv({
     HOME: home,
-    GBRAIN_HOME: home,
-    GBRAIN_INIT_SKIP_FIRST_RUN: '1',
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
-    GBRAIN_NO_AUTOPILOT_INSTALL: '1',
+    TENX_HOME: home,
+    TENX_INIT_SKIP_FIRST_RUN: '1',
+    TENX_SKIP_STARTUP_HOOKS: '1',
+    TENX_NO_AUTOPILOT_INSTALL: '1',
     ...extraEnv,
   });
   for (const [k, v] of Object.entries(extraEnv)) {
@@ -332,7 +332,7 @@ async function runPiped(args: string[], home: string, extraEnv: Record<string, s
 
 describePty('real PTY vs non-TTY [AGENT] suppression', () => {
   test('human PTY post-upgrade and stdout=TTY/stdin=/dev/null init emit zero [AGENT] blocks, while non-TTY and agent-PTY preserve them', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-tty-agent-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-tty-agent-'));
     const homeHuman = join(root, 'human');
     const homePiped = join(root, 'piped');
     const homeAgentPty = join(root, 'agent-pty');
@@ -345,12 +345,12 @@ describePty('real PTY vs non-TTY [AGENT] suppression', () => {
         cwd: homeHuman,
         env: {
           HOME: homeHuman,
-          GBRAIN_HOME: homeHuman,
-          GBRAIN_INIT_SKIP_FIRST_RUN: '1',
-          GBRAIN_SKIP_STARTUP_HOOKS: '1',
-          GBRAIN_NO_AUTOPILOT_INSTALL: '1',
+          TENX_HOME: homeHuman,
+          TENX_INIT_SKIP_FIRST_RUN: '1',
+          TENX_SKIP_STARTUP_HOOKS: '1',
+          TENX_NO_AUTOPILOT_INSTALL: '1',
         },
-        dropEnv: ['CI', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'OPENCODE', 'OPENCODE_PID', 'GBRAIN_AGENT_OUTPUT', 'GBRAIN_NON_INTERACTIVE'],
+        dropEnv: ['CI', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'OPENCODE', 'OPENCODE_PID', 'TENX_AGENT_OUTPUT', 'TENX_NON_INTERACTIVE'],
         timeoutMs: 120_000,
       });
       try {
@@ -367,11 +367,11 @@ describePty('real PTY vs non-TTY [AGENT] suppression', () => {
         cwd: homeHuman,
         env: {
           HOME: homeHuman,
-          GBRAIN_HOME: homeHuman,
-          GBRAIN_SKIP_STARTUP_HOOKS: '1',
-          GBRAIN_NO_AUTOPILOT_INSTALL: '1',
+          TENX_HOME: homeHuman,
+          TENX_SKIP_STARTUP_HOOKS: '1',
+          TENX_NO_AUTOPILOT_INSTALL: '1',
         },
-        dropEnv: ['CI', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'OPENCODE', 'OPENCODE_PID', 'GBRAIN_AGENT_OUTPUT', 'GBRAIN_NON_INTERACTIVE'],
+        dropEnv: ['CI', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'OPENCODE', 'OPENCODE_PID', 'TENX_AGENT_OUTPUT', 'TENX_NON_INTERACTIVE'],
         timeoutMs: 120_000,
       });
       try {
@@ -389,7 +389,7 @@ describePty('real PTY vs non-TTY [AGENT] suppression', () => {
       expect(pipedInit.out).toContain('[AGENT]');
       expect(pipedInit.out).toContain('[/AGENT]');
 
-      const cfgPath = join(homePiped, '.gbrain', 'config.json');
+      const cfgPath = join(homePiped, '.tenxbrain', 'config.json');
       const pipedCfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
       if (pipedCfg.mcp) delete pipedCfg.mcp.publish_skills;
       writeFileSync(cfgPath, JSON.stringify(pipedCfg, null, 2));
@@ -399,7 +399,7 @@ describePty('real PTY vs non-TTY [AGENT] suppression', () => {
       expect(pipedUp.out).toContain('[AGENT]');
       expect(pipedUp.out).toContain('[/AGENT]');
       expect(pipedUp.out).toContain('next: ask_user');
-      expect(pipedUp.out).toContain('if_yes: gbrain config set mcp.publish_skills true');
+      expect(pipedUp.out).toContain('if_yes: tenxbrain config set mcp.publish_skills true');
 
       // 4. Agent running inside a PTY (CLAUDECODE=1): post-upgrade MUST preserve [AGENT] blocks
       const prepAgent = await runPiped(['init', '--pglite', '--no-embedding'], homeAgentPty);
@@ -408,10 +408,10 @@ describePty('real PTY vs non-TTY [AGENT] suppression', () => {
         cwd: homeAgentPty,
         env: {
           HOME: homeAgentPty,
-          GBRAIN_HOME: homeAgentPty,
+          TENX_HOME: homeAgentPty,
           CLAUDECODE: '1',
-          GBRAIN_SKIP_STARTUP_HOOKS: '1',
-          GBRAIN_NO_AUTOPILOT_INSTALL: '1',
+          TENX_SKIP_STARTUP_HOOKS: '1',
+          TENX_NO_AUTOPILOT_INSTALL: '1',
         },
         timeoutMs: 120_000,
       });
@@ -425,17 +425,17 @@ describePty('real PTY vs non-TTY [AGENT] suppression', () => {
         await upAgentPty.close();
       }
 
-      // 5. Explicit override GBRAIN_AGENT_OUTPUT=1 on a clean human PTY MUST preserve [AGENT] blocks
+      // 5. Explicit override TENX_AGENT_OUTPUT=1 on a clean human PTY MUST preserve [AGENT] blocks
       const prepOverride = await runPiped(['init', '--pglite', '--no-embedding'], homeOverride);
       expect(prepOverride.code).toBe(0);
       const upOverride = launchTty(['bun', 'run', CLI_TS, 'post-upgrade', '--no-autopilot-install'], {
         cwd: homeOverride,
         env: {
           HOME: homeOverride,
-          GBRAIN_HOME: homeOverride,
-          GBRAIN_AGENT_OUTPUT: '1',
-          GBRAIN_SKIP_STARTUP_HOOKS: '1',
-          GBRAIN_NO_AUTOPILOT_INSTALL: '1',
+          TENX_HOME: homeOverride,
+          TENX_AGENT_OUTPUT: '1',
+          TENX_SKIP_STARTUP_HOOKS: '1',
+          TENX_NO_AUTOPILOT_INSTALL: '1',
         },
         dropEnv: ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'OPENCODE', 'OPENCODE_PID'],
         timeoutMs: 120_000,

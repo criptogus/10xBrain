@@ -1,7 +1,7 @@
 /**
  * A3 (test-gap wave 1) — caller-controlled `pack` path traversal in
  * schema_apply_mutations. Pre-fix, `locateMutablePackFile` joined the raw
- * pack name into $GBRAIN_HOME/schema-packs/<name> with no traversal/charset
+ * pack name into $TENX_HOME/schema-packs/<name> with no traversal/charset
  * guard; the op is admin-scope but NOT localOnly, so a remote MCP caller
  * could aim the join outside the packs dir. The bundled-name gate
  * (PACK_READONLY) existed; INVALID_PACK_NAME is the new guard.
@@ -21,12 +21,12 @@ import { operations, type OperationContext } from '../src/core/operations.ts';
 
 const schema_apply_mutations = operations.find(o => o.name === 'schema_apply_mutations')!;
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pack-confine-'));
-const packsDir = join(home, '.gbrain', 'schema-packs');
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pack-confine-'));
+const packsDir = join(home, '.tenxbrain', 'schema-packs');
 // Sentinel one level ABOVE the packs dir — exactly where `pack: '..'` would
-// have aimed the join (baseDir = schema-packs/.. = .gbrain, candidate
-// .gbrain/pack.json). Must stay byte-identical through every attack below.
-const sentinelPath = join(home, '.gbrain', 'pack.json');
+// have aimed the join (baseDir = schema-packs/.. = .tenxbrain, candidate
+// .tenxbrain/pack.json). Must stay byte-identical through every attack below.
+const sentinelPath = join(home, '.tenxbrain', 'pack.json');
 const SENTINEL_BYTES = '{"sentinel":"do-not-touch"}\n';
 
 let engine: PGLiteEngine;
@@ -65,11 +65,11 @@ afterAll(async () => {
 // '.hidden' pins the leading-alnum rule: dots are legal INSIDE a name
 // ('notes.v2' is accepted below) but a leading dot ('.', '..', dotfiles)
 // stays INVALID_PACK_NAME.
-const BAD_NAMES = ['../evil', '..', '.hidden', 'a/b', '/etc/gbrain', '', 'x\0y', 'A-Upper', 'a'.repeat(129)];
+const BAD_NAMES = ['../evil', '..', '.hidden', 'a/b', '/etc/tenxbrain', '', 'x\0y', 'A-Upper', 'a'.repeat(129)];
 
 describe('locateMutablePackFile name guard (unit half)', () => {
   test('traversal/charset/NUL/oversize names throw INVALID_PACK_NAME, no path echo', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       for (const bad of BAD_NAMES) {
         let thrown: unknown;
         try { locateMutablePackFile(bad); } catch (e) { thrown = e; }
@@ -85,8 +85,8 @@ describe('locateMutablePackFile name guard (unit half)', () => {
   });
 
   test('bundled names keep the existing PACK_READONLY contract (never INVALID_PACK_NAME)', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
-      for (const bundled of ['gbrain-base', 'gbrain-recommended']) {
+    await withEnv({ TENX_HOME: home }, async () => {
+      for (const bundled of ['tenxbrain-base', 'tenxbrain-recommended']) {
         let thrown: unknown;
         try { locateMutablePackFile(bundled); } catch (e) { thrown = e; }
         expect((thrown as SchemaPackMutationError).code).toBe('PACK_READONLY');
@@ -95,7 +95,7 @@ describe('locateMutablePackFile name guard (unit half)', () => {
   });
 
   test('positive-accept: legit non-bundled names resolve — including dot/underscore shapes the manifest schema blesses', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       // 'my_pack' / 'notes.v2' were INVALID_PACK_NAME under the initial
       // kebab-only guard — a compat break for legally-created packs. The
       // widened guard (^[a-z0-9][a-z0-9._-]*$) accepts them.
@@ -112,8 +112,8 @@ describe('schema_apply_mutations op envelope (op half)', () => {
   const mutation = [{ op: 'add_alias', alias: 'probe', target: 'note' }];
 
   test('traversal pack names return code INVALID_PACK_NAME; sentinel stays byte-identical', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
-      for (const bad of ['../evil', '..', 'a/b', '/etc/gbrain']) {
+    await withEnv({ TENX_HOME: home }, async () => {
+      for (const bad of ['../evil', '..', 'a/b', '/etc/tenxbrain']) {
         const res = await schema_apply_mutations.handler(ctxOf(), { pack: bad, mutations: mutation }) as Record<string, unknown>;
         expect(res.error).toBe('mutation_failed');
         expect(res.code).toBe('INVALID_PACK_NAME');
@@ -124,15 +124,15 @@ describe('schema_apply_mutations op envelope (op half)', () => {
   });
 
   test('bundled pack name returns code PACK_READONLY through the envelope', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
-      const res = await schema_apply_mutations.handler(ctxOf(), { pack: 'gbrain-base', mutations: mutation }) as Record<string, unknown>;
+    await withEnv({ TENX_HOME: home }, async () => {
+      const res = await schema_apply_mutations.handler(ctxOf(), { pack: 'tenxbrain-base', mutations: mutation }) as Record<string, unknown>;
       expect(res.error).toBe('mutation_failed');
       expect(res.code).toBe('PACK_READONLY');
     });
   });
 
   test('positive-accept: a legit fork name passes the guard and proceeds to the manifest read', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       // The fixture manifest is deliberately invalid: reaching PACK_CORRUPT
       // proves the name cleared INVALID_PACK_NAME and the op read the file —
       // the guard cannot brick legit forks.

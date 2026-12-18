@@ -41,7 +41,7 @@ export function factsAbsorbShouldRetry(
  * drain aborts it, so backstop.ts submits this job instead and the
  * long-lived worker does the LLM work here. Inline mode: errors throw, so
  * minion retry/backoff handles transient failures and real ones stay visible
- * in `gbrain jobs list --status failed`. In the gateway-refresh set (model
+ * in `tenxbrain jobs list --status failed`. In the gateway-refresh set (model
  * config re-stamped per job). #4310: wrapped in the provider-halt cooldown
  * (llm-halt-cooldown.ts) — a globally-broken provider defers the queue.
  */
@@ -62,7 +62,7 @@ export function makeFactsAbsorbHandler(engine: BrainEngine): MinionHandler {
     const refuse = async (err: unknown): Promise<never> => {
       const { writeFactsAbsorbFailure, writeRefusalCode, DETERMINISTIC_WRITE_REFUSALS } = await import('../../facts/absorb-log.ts');
       await writeFactsAbsorbFailure(engine, slug, err, sourceId);
-      const attr = err instanceof Error ? (err as unknown as Record<symbol, unknown>)[Symbol.for('gbrain.factsRefusalAttribution')] as {
+      const attr = err instanceof Error ? (err as unknown as Record<symbol, unknown>)[Symbol.for('tenxbrain.factsRefusalAttribution')] as {
         target_slug?: string;
         target_request_id?: string;
         original_request_id?: string | null;
@@ -81,7 +81,7 @@ export function makeFactsAbsorbHandler(engine: BrainEngine): MinionHandler {
       if (refusal && DETERMINISTIC_WRITE_REFUSALS.includes(refusal)) {
         const baseMsg = (err as Error).message;
         const msg = `facts_absorb_write_refused (${refusal}): ${baseMsg} Not retried. ` +
-          `Fix the cause (gbrain sources writer status ${sourceId}), then gbrain jobs retry ${job.id}. See ${ERROR_CATALOGUE.facts_absorb_write_refused.docs}` +
+          `Fix the cause (tenxbrain sources writer status ${sourceId}), then tenxbrain jobs retry ${job.id}. See ${ERROR_CATALOGUE.facts_absorb_write_refused.docs}` +
           (attrSuffix && !baseMsg.includes(`target=${attr!.target_slug}`) ? attrSuffix : '');
         const structured = attr?.target_slug ? jobRefusal(err) : null;
         if (structured) throw new JobRefusedError({ ...structured, message: msg });

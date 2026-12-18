@@ -56,11 +56,11 @@ function pad(text: string, bytes: number): string {
 
 beforeAll(async () => {
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-verify-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(join(home, 'bootstrap'), { recursive: true });
   ws = mkdtempSync(join(tmpdir(), 'gb-verify-ws-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmpParent;
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmpParent;
 
   // Workspace shape: initialized manifest + interview answers (6 required,
   // confirmed) + identity files above the 6-answer byte floors + brain/.
@@ -115,8 +115,8 @@ afterAll(async () => {
   } catch {
     /* noop */
   }
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(tmpParent, { recursive: true, force: true });
   rmSync(ws, { recursive: true, force: true });
 });
@@ -139,7 +139,7 @@ describe('verifyWorkspace — keyless pass', () => {
 
     const res = await verifyWorkspace(engine, ws, {
       sourceId: 'workspace',
-      gbrainHomeDir: home,
+      tenxbrainHomeDir: home,
       capabilities: KEYLESS,
     });
 
@@ -176,7 +176,7 @@ describe('verifyWorkspace — keyless pass', () => {
     // ws has no origin remote → the local-only variant with the repo upgrade
     // path) and the ONE next action (the cold-start skill via ClawVisor).
     expect(res.report).toContain('What you own');
-    expect(res.report).toContain('gbrain bootstrap repo');
+    expect(res.report).toContain('tenxbrain bootstrap repo');
     expect(res.report).toContain('cold-start');
     expect(res.report).toContain('ClawVisor');
     expect(res.handoff.length).toBeGreaterThan(0);
@@ -221,7 +221,7 @@ describe('verifyWorkspace — keyless pass', () => {
 
     const res = await verifyWorkspace(engine, ws, {
       sourceId: 'workspace',
-      gbrainHomeDir: home,
+      tenxbrainHomeDir: home,
       capabilities: KEYLESS,
     });
     expect(res.ok).toBe(true);
@@ -259,7 +259,7 @@ describe('verifyWorkspace — keyless pass', () => {
 
       const res = await verifyWorkspace(engine, ws, {
         sourceId: 'workspace',
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
       });
 
@@ -275,7 +275,7 @@ describe('verifyWorkspace — keyless pass', () => {
       const scan = check(res.checks, 'secret_scan')[0];
       expect(scan.ok).toBe(false);
       expect(scan.detail).toContain('openai');
-      expect(scan.detail).toContain(`allowlist only a reviewed false positive by appending its fingerprint to ${join(ws, '.gbrain-scan-allow')}`);
+      expect(scan.detail).toContain(`allowlist only a reviewed false positive by appending its fingerprint to ${join(ws, '.tenxbrain-scan-allow')}`);
       expect(scan.detail).toContain('write-refusals.md#secret-scan-refusals-and-redaction');
       // Redaction discipline: the finding detail NEVER carries the secret value.
       expect(scan.detail).not.toContain('sk-AAAAAAAAAAAAAAAAAAAAAAAA');
@@ -311,7 +311,7 @@ describe('verifyWorkspace — write-through disabled by config', () => {
     try {
       const res = await verifyWorkspace(engine, ws, {
         sourceId: 'workspace',
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
       });
       const wtWarn = check(res.checks, 'roundtrip').find((c) => c.detail.includes('sync.write_through'));
@@ -342,7 +342,7 @@ describe('verifyWorkspace — pending corpus transcripts (#6786)', () => {
     await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
     try {
       // verify's engine never configures the gateway, so no extraction model is servable.
-      const res = await verifyWorkspace(engine, ws, { sourceId: 'workspace', gbrainHomeDir: home, capabilities: KEYED });
+      const res = await verifyWorkspace(engine, ws, { sourceId: 'workspace', tenxbrainHomeDir: home, capabilities: KEYED });
       expect(check(res.checks, 'graph_floor')[0].ok).toBe(true);
       expect(existsSync(`${transcript}.ingested`)).toBe(false);
       expect(existsSync(`${transcript}.progress`)).toBe(false);
@@ -361,7 +361,7 @@ describe('verifyWorkspace — probe cleanup on an early roundtrip exit (#6001)',
     const inTheWay = join(ws, 'brain', `${VERIFY_PROBE_SLUG}.md`);
     mkdirSync(inTheWay, { recursive: true });
     try {
-      const res = await verifyWorkspace(engine, ws, { sourceId: 'workspace', gbrainHomeDir: home, capabilities: KEYLESS, skipHooksSmoke: true });
+      const res = await verifyWorkspace(engine, ws, { sourceId: 'workspace', tenxbrainHomeDir: home, capabilities: KEYLESS, skipHooksSmoke: true });
       const rt = check(res.checks, 'roundtrip');
       expect(rt.some((c) => !c.ok && c.detail.includes('put_page failed'))).toBe(true);
       expect(res.checks.filter((c) => c.id === 'graph_floor')).toEqual([]);
@@ -390,7 +390,7 @@ describe('verifyWorkspace — engine-plane side effects', () => {
 
       const res = await verifyWorkspace(e2, ws2, {
         sourceId: 'workspace',
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
         skipHooksSmoke: true,
         sweepBudgetMs: 5_000,
@@ -402,7 +402,7 @@ describe('verifyWorkspace — engine-plane side effects', () => {
       expect(check.ok).toBe(true);
       expect(check.detail).toContain('world');
       expect(check.detail).toContain('facts.default_visibility');
-      expect(check.detail).toContain('gbrain config set');
+      expect(check.detail).toContain('tenxbrain config set');
       // The key governs extraction-path writes only; `remember` hard-defaults
       // to 'world' — the message must disclose that carve-out (#5605).
       expect(check.detail).toContain('`remember`');
@@ -412,7 +412,7 @@ describe('verifyWorkspace — engine-plane side effects', () => {
       await e2.setConfig('facts.default_visibility', 'private');
       const res2 = await verifyWorkspace(e2, ws2, {
         sourceId: 'workspace',
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
         skipHooksSmoke: true,
         sweepBudgetMs: 5_000,
@@ -434,7 +434,7 @@ describe('verifyWorkspace — engine-plane side effects', () => {
     try {
       const res = await verifyWorkspace(engine, ws, {
         sourceId: 'workspace',
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
         skipHooksSmoke: true,
       });
@@ -453,7 +453,7 @@ describe('verifyWorkspace — source_id collision resolution', () => {
   test('single workspace: id registered to THIS checkout stays unchanged (no collision check emitted)', async () => {
     const res = await verifyWorkspace(engine, ws, {
       sourceId: 'workspace',
-      gbrainHomeDir: home,
+      tenxbrainHomeDir: home,
       capabilities: KEYLESS,
       skipHooksSmoke: true,
     });
@@ -484,7 +484,7 @@ describe('verifyWorkspace — source_id collision resolution', () => {
 
       const res = await verifyWorkspace(e2, ws2, {
         sourceId: 'workspace',
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
         skipHooksSmoke: true,
         sweepBudgetMs: 5_000,
@@ -497,13 +497,13 @@ describe('verifyWorkspace — source_id collision resolution', () => {
       const check = res.checks.find((c) => c.id === 'source_id')!;
       expect(check.warn).toBe(true);
       expect(check.detail).toContain(derived);
-      expect(check.detail).toContain(`gbrain sources add ${derived}`);
+      expect(check.detail).toContain(`tenxbrain sources add ${derived}`);
       expect(check.detail).toContain('hooks --repair');
 
       // Re-run is stable: the derived id is not itself in collision.
       const res2 = await verifyWorkspace(e2, ws2, {
         sourceId: derived,
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
         skipHooksSmoke: true,
         sweepBudgetMs: 5_000,
@@ -543,13 +543,13 @@ describe('verifyWorkspace — workspace source registration (#4328)', () => {
       // put_page fail its sources FK on any brain that never registered it.
       const resolved = await resolveVerifySourceId(e2, ws2);
       expect(resolved).toBe('default');
-      // The shape `gbrain sources add` leaves behind: the resolved source's
+      // The shape `tenxbrain sources add` leaves behind: the resolved source's
       // local_path is the workspace brain/ so write-through materializes.
       // (Direct UPDATE — 'default' is seeded by migration, so add would collide.)
       await e2.executeRaw(`UPDATE sources SET local_path = $1 WHERE id = 'default'`, [join(ws2, 'brain')]);
       const res = await verifyWorkspace(e2, ws2, {
         sourceId: resolved,
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
         skipHooksSmoke: true,
         sweepBudgetMs: 5_000,
@@ -579,11 +579,11 @@ describe('verifyWorkspace — workspace source registration (#4328)', () => {
         source_id: 'workspace',
       });
       // Initialized manifest wins resolution — but 'workspace' was never
-      // `gbrain sources add`-ed on this brain.
+      // `tenxbrain sources add`-ed on this brain.
       expect(await resolveVerifySourceId(e2, ws2)).toBe('workspace');
       const res = await verifyWorkspace(e2, ws2, {
         sourceId: 'workspace',
-        gbrainHomeDir: home,
+        tenxbrainHomeDir: home,
         capabilities: KEYLESS,
         sweepBudgetMs: 5_000,
       });
@@ -591,7 +591,7 @@ describe('verifyWorkspace — workspace source registration (#4328)', () => {
       const rt = check(res.checks, 'roundtrip');
       expect(rt.length).toBe(1);
       expect(rt[0].ok).toBe(false);
-      expect(rt[0].detail).toContain(`gbrain sources add workspace --path ${join(ws2, 'brain')}`);
+      expect(rt[0].detail).toContain(`tenxbrain sources add workspace --path ${join(ws2, 'brain')}`);
       // The named FAIL replaces the raw FK violation the put used to surface.
       for (const c of res.checks) expect(c.detail).not.toContain('foreign key');
       // put_page was SKIPPED (not attempted-and-failed): zero probe rows.
@@ -634,7 +634,7 @@ describe('verifyWorkspace — real corpus graph floor + qrels recall', () => {
     // graph_floor / roundtrip checks pass alongside the real corpus graph.
     const res = await verifyWorkspace(engine, ws, {
       sourceId: 'workspace',
-      gbrainHomeDir: home,
+      tenxbrainHomeDir: home,
       capabilities: KEYLESS,
       skipHooksSmoke: true,
     });
@@ -672,7 +672,7 @@ describe('verifyWorkspace — managed brain (#5280)', () => {
     await claimWorktree(engine, 'workspace', join(ws, 'brain'));
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     try {
-      const res = await verifyWorkspace(engine, ws, { sourceId: 'workspace', gbrainHomeDir: home, capabilities: KEYLESS, skipHooksSmoke: true });
+      const res = await verifyWorkspace(engine, ws, { sourceId: 'workspace', tenxbrainHomeDir: home, capabilities: KEYLESS, skipHooksSmoke: true });
       for (const c of check(res.checks, 'roundtrip')) expect(c.ok).toBe(true);
       expect(res.checks.filter((c) => c.id === 'probe_cleanup')).toEqual([]);
       const probeRows = await engine.executeRaw<{ n: string }>(
@@ -710,7 +710,7 @@ describe('verifyWorkspace — managed brain, repeated runs (#6634)', () => {
         [[VERIFY_PROBE_SLUG, VERIFY_PROBE_ENTITY_SLUG]]))[0]!.n,
     });
     try {
-      const opts = { sourceId: 'workspace', gbrainHomeDir: home, capabilities: KEYLESS, skipHooksSmoke: true };
+      const opts = { sourceId: 'workspace', tenxbrainHomeDir: home, capabilities: KEYLESS, skipHooksSmoke: true };
       const first = await verifyWorkspace(engine, ws, opts);
       expect(check(first.checks, 'roundtrip').filter((c) => !c.ok)).toEqual([]);
       expect(await probeTombstones()).toEqual({ pages: 0, facts: 0 });
@@ -738,7 +738,7 @@ describe('verifyWorkspace — managed brain, repeated runs (#6634)', () => {
       BEGIN INSERT INTO w6634_kept SELECT OLD.*; RETURN OLD; END $$`);
     await engine.executeRaw(`CREATE TRIGGER w6634_keep BEFORE DELETE ON page_purges FOR EACH ROW EXECUTE FUNCTION w6634_keep()`);
     try {
-      const opts = { sourceId: 'workspace', gbrainHomeDir: home, capabilities: KEYLESS, skipHooksSmoke: true };
+      const opts = { sourceId: 'workspace', tenxbrainHomeDir: home, capabilities: KEYLESS, skipHooksSmoke: true };
       expect(check((await verifyWorkspace(engine, ws, opts)).checks, 'roundtrip').filter((c) => !c.ok)).toEqual([]);
       await engine.executeRaw(`DROP TRIGGER w6634_keep ON page_purges`);
       await engine.executeRaw(`INSERT INTO page_purges SELECT * FROM w6634_kept`);
@@ -758,18 +758,18 @@ describe('verifyWorkspace — managed brain, repeated runs (#6634)', () => {
 });
 
 describe('bootstrap verify write wait (#6356)', () => {
-  test('the probe ctx waits as long as a CLI write: 30 s by default, GBRAIN_WRITE_WAIT_MS when set', async () => {
+  test('the probe ctx waits as long as a CLI write: 30 s by default, TENX_WRITE_WAIT_MS when set', async () => {
     const verify = await import('../src/core/bootstrap/verify.ts') as Record<string, unknown>;
     const localCtx = verify.localCtx as (engine: unknown, sourceId: string) => OperationContext;
     expect(typeof localCtx).toBe('function');
-    const saved = process.env.GBRAIN_WRITE_WAIT_MS;
+    const saved = process.env.TENX_WRITE_WAIT_MS;
     try {
-      delete process.env.GBRAIN_WRITE_WAIT_MS;
+      delete process.env.TENX_WRITE_WAIT_MS;
       expect(localCtx({}, 'default').writeWaitMs).toBe(30_000);
-      process.env.GBRAIN_WRITE_WAIT_MS = '45000';
+      process.env.TENX_WRITE_WAIT_MS = '45000';
       expect(localCtx({}, 'default').writeWaitMs).toBe(45_000);
     } finally {
-      if (saved === undefined) delete process.env.GBRAIN_WRITE_WAIT_MS; else process.env.GBRAIN_WRITE_WAIT_MS = saved;
+      if (saved === undefined) delete process.env.TENX_WRITE_WAIT_MS; else process.env.TENX_WRITE_WAIT_MS = saved;
     }
   });
 
@@ -781,8 +781,8 @@ describe('bootstrap verify write wait (#6356)', () => {
     const text = detail(pending, 30_000);
     expect(text).toContain('still pending after 30s');
     expect(text).toContain('0b6f6f0e-2c1a-4d8e-9f3a-5e2b7c9d1a44');
-    expect(text).toContain('gbrain write-request -- 0b6f6f0e-2c1a-4d8e-9f3a-5e2b7c9d1a44');
-    expect(text).toContain('GBRAIN_WRITE_WAIT_MS');
+    expect(text).toContain('tenxbrain write-request -- 0b6f6f0e-2c1a-4d8e-9f3a-5e2b7c9d1a44');
+    expect(text).toContain('TENX_WRITE_WAIT_MS');
     expect(detail(new Error('boom'), 30_000)).toBe('put_page failed: boom');
   });
 });

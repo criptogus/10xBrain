@@ -8,7 +8,7 @@ import { vector } from '@electric-sql/pglite/vector';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { runCompileContext } from '../src/commands/compile-context.ts';
 import { BrainRegistry } from '../src/core/brain-registry.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { compiledCoreRevision } from '../src/core/context/compiled-core.ts';
 import { IPC_UNAVAILABLE, resolveViaIpc } from '../src/core/context/resolve-ipc.ts';
 import { loadCoreBlock } from '../src/core/core-memory.ts';
@@ -109,9 +109,9 @@ for (const backend of testBackends()) {
       try {
         const ipcDataDir = join(ipcHome, 'db');
         mkdirSync(ipcDataDir, { recursive: true });
-        mkdirSync(join(ipcHome, '.gbrain'), { recursive: true });
-        writeFileSync(join(ipcHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: ipcDataDir }));
-        await withEnv({ GBRAIN_HOME: ipcHome, HOME: ipcHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        mkdirSync(join(ipcHome, '.tenxbrain'), { recursive: true });
+        writeFileSync(join(ipcHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: ipcDataDir }));
+        await withEnv({ TENX_HOME: ipcHome, HOME: ipcHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const binding = await withLocalScope(() => bindResolveIpcForServe(engine, 'default', undefined, { lean: true }));
           try {
             expect(binding.socketPath).toBeTruthy();
@@ -164,7 +164,7 @@ for (const backend of testBackends()) {
     test('isolates owner-only forms without poisoning or fail-closed bypass', async () => {
       const metaCtx: OperationContext = {
         engine,
-        config: {} as GBrainConfig,
+        config: {} as TenxBrainConfig,
         logger: { info() {}, warn() {}, error() {} },
         dryRun: false,
         remote: true,
@@ -247,13 +247,13 @@ for (const backend of testBackends()) {
     test('records known schema version on probeOnly and mount connects without migrating uninitialized DBs', async () => {
       const home = mkdtempSync(join(tmpdir(), 'gb-scope-probe-'));
       try {
-        mkdirSync(join(home, '.gbrain'), { recursive: true });
+        mkdirSync(join(home, '.tenxbrain'), { recursive: true });
         const cfg = backend === 'postgres'
           ? { engine: 'postgres', database_url: databaseUrl }
           : { engine: 'pglite', database_path: dataDir };
-        writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(cfg));
+        writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 
-        await withEnv({ GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           let startupCalled = false;
           const probed = await connectEngineForServe(
             { SELECTED_CONFIG_BY_ENGINE: new WeakMap(), completeStartup: async () => { startupCalled = true; } },
@@ -293,12 +293,12 @@ for (const backend of testBackends()) {
         if (backend === 'pglite') {
           const rawHome = mkdtempSync(join(tmpdir(), 'gb-scope-raw-'));
           try {
-            const rawDataDir = join(rawHome, '.gbrain', 'raw.pglite');
-            mkdirSync(join(rawHome, '.gbrain'), { recursive: true });
+            const rawDataDir = join(rawHome, '.tenxbrain', 'raw.pglite');
+            mkdirSync(join(rawHome, '.tenxbrain'), { recursive: true });
             const raw = await PGlite.create({ dataDir: rawDataDir, extensions: { vector, pg_trgm } });
             await raw.close();
-            writeFileSync(join(rawHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: rawDataDir }));
-            await withEnv({ GBRAIN_HOME: rawHome, HOME: rawHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+            writeFileSync(join(rawHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: rawDataDir }));
+            await withEnv({ TENX_HOME: rawHome, HOME: rawHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
               const uninit = await connectEngineForServe(
                 { SELECTED_CONFIG_BY_ENGINE: new WeakMap(), completeStartup: async () => { throw new Error('must not run'); } },
                 { probeOnly: true },
@@ -386,7 +386,7 @@ for (const backend of testBackends()) {
       const recordedVersion = schemaVersionSeen(engine);
       expect(recordedVersion).toBeGreaterThanOrEqual(328);
       await engine.executeRaw(`DELETE FROM sources WHERE id = 'vault'`);
-      const [heldRow] = await engine.executeRaw<{ held: boolean }>('SELECT gbrain_owner_only_held() AS held');
+      const [heldRow] = await engine.executeRaw<{ held: boolean }>('SELECT tenxbrain_owner_only_held() AS held');
       expect(heldRow?.held).toBe(true);
 
       const compiled = await compileSource(engine, 'default');

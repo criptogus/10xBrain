@@ -36,7 +36,7 @@ async function put(engine: BrainEngine, slug: string, sourceId = 'default', type
 
 export async function seedLinkPagingFixture(engine: BrainEngine): Promise<void> {
   await engine.executeRaw(
-    `INSERT INTO sources (id, name, local_path, config) VALUES ('second', 'second', '/tmp/gbrain-6876-second', '{"federated": true}'::jsonb)
+    `INSERT INTO sources (id, name, local_path, config) VALUES ('second', 'second', '/tmp/tenxbrain-6876-second', '{"federated": true}'::jsonb)
      ON CONFLICT (id) DO UPDATE SET config = EXCLUDED.config`);
   await engine.executeRaw(`UPDATE sources SET config = '{"federated": true}'::jsonb WHERE id = 'default'`);
   for (const slug of [...TARGETS, 'hubs/at-cap', 'hubs/over-cap', 'hubs/many', 'hubs/typed', 'hubs/wide', 'hubs/backlinked',

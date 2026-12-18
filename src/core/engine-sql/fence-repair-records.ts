@@ -1,5 +1,5 @@
 /**
- * The bookkeeping statements of `gbrain repair fences` and `gbrain repair slug-conflicts` and their helpers, as typed
+ * The bookkeeping statements of `tenxbrain repair fences` and `tenxbrain repair slug-conflicts` and their helpers, as typed
  * members: the fence repair attempt store's compare-and-swap (fence-repair/attempts.ts), the per-source checkpoint
  * listing of uncommitted repairs (fence-repair/uncommitted.ts), the oldest hold each kind's verification reports
  * (repair/fences.ts, repair/slug-conflicts.ts) and the last finished maintenance job (fence-repair/hold-fix.ts). Both SQL

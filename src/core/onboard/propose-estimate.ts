@@ -6,7 +6,7 @@
  * propose.minutes_per_unit.<signal>. Units have a kind: backlog (things waiting now, cleared once), weekly (an observed
  * rate per complete week) or upcoming (occurrences in the next 7 days). Ranking compares minutes in the next 7 days
  * only, and nothing is summed across jobs, because jobs overlap. Dollars appear only when the owner gave a rate
- * (value.hourly_usd or --hourly-usd); gbrain never assumes one. Nothing here reads a page or calls a provider.
+ * (value.hourly_usd or --hourly-usd); tenxbrain never assumes one. Nothing here reads a page or calls a provider.
  */
 import type { BrainEngine } from '../engine.ts';
 import type { ProposeSignal } from './propose-signals.ts';

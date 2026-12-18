@@ -2,7 +2,7 @@
  * Dedupe v2 PR C (GST-3609, GST-3642): what the labelled sample changed, on a repo-less PGLite brain with placeholder
  * people. Candidates: a mirror copy (one page kept under its slug in two sources) is no pair, an id that a page with
  * another name also holds proves nothing, a page that is not a person and a page of the owner's own family never link,
- * and a family office or a school parent is not the owner's family. gbrain dedupe auto: preview, apply, undo, reject,
+ * and a family office or a school parent is not the owner's family. tenxbrain dedupe auto: preview, apply, undo, reject,
  * --off and --on, the weekly sample of recorded links, the doctor line, and the pairs it holds back (two full names that
  * disagree, a restricted page, a contact matching two pages under one slug that are not copies of each other).
  */
@@ -26,7 +26,7 @@ import { recordDecisions } from '../src/core/entities/identity-decisions.ts';
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-dedupe-auto-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-dedupe-auto-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   for (const s of ['people-b', 'people-c']) await engine.executeRaw(`INSERT INTO sources(id,name) VALUES('${s}','${s}') ON CONFLICT DO NOTHING`);
@@ -129,7 +129,7 @@ describe('candidates after the labelled sample', () => {
   });
 });
 
-describe('gbrain dedupe auto', () => {
+describe('tenxbrain dedupe auto', () => {
   let linked = '';
   test('preview links C2 pairs only and changes nothing; a family page and a page in two pairs are left out', async () => {
     await person('people/hal-example', 'Hal Example', { phone: '+1 555-555-0201' });
@@ -155,7 +155,7 @@ describe('gbrain dedupe auto', () => {
     expect(decisions).toHaveLength(1);
     linked = decisions[0]!.decision_id;
     expect(decisions[0]).toMatchObject({ verdict: 'same', decided_by: 'dedupe:auto:C2', entity_id: `person-${linked}` });
-    expect(text).toContain(`undo: gbrain dedupe undo ${linked}`);
+    expect(text).toContain(`undo: tenxbrain dedupe undo ${linked}`);
     expect((await identities()).filter(r => r.entity_id === `person-${linked}`).map(r => r.slug).sort()).toEqual(['contacts/hal-card', 'people/hal-example']);
     expect(JSON.parse(await dedupe(['auto', '--json'])).links).toEqual([]);
   });
@@ -163,8 +163,8 @@ describe('gbrain dedupe auto', () => {
   test('the doctor line and the weekly sample read the recorded links', async () => {
     const line = await doctorLine();
     expect(line).toMatchObject({ name: 'dedupe_auto_links', status: 'ok', details: { links: 1 } });
-    expect(line.message).toContain(`C2 1 (a wrong one for good: gbrain dedupe reject <identity id>; undo: gbrain dedupe undo ${linked}; all of them: gbrain dedupe auto --off C2)`);
-    expect(await dedupe(['sample', '--class', 'C2', '--since', '7d'])).toContain(`keep it apart for good: gbrain dedupe reject person-${linked}`);
+    expect(line.message).toContain(`C2 1 (a wrong one for good: tenxbrain dedupe reject <identity id>; undo: tenxbrain dedupe undo ${linked}; all of them: tenxbrain dedupe auto --off C2)`);
+    expect(await dedupe(['sample', '--class', 'C2', '--since', '7d'])).toContain(`keep it apart for good: tenxbrain dedupe reject person-${linked}`);
     const sample = JSON.parse(await dedupe(['sample', '--class', 'C2', '--since', '7d', '--json']));
     expect(sample).toMatchObject({ class: 'C2', total: 1, n: 20 });
     expect(sample.links[0].decision).toBe(linked);
@@ -322,7 +322,7 @@ describe('person dedupe auto integrity (GST-4595)', () => {
   let isoHome: string;
   let isoEngine: BrainEngine;
   beforeAll(async () => {
-    isoHome = mkdtempSync(join(tmpdir(), 'gbrain-dedupe-gst4595-'));
+    isoHome = mkdtempSync(join(tmpdir(), 'tenxbrain-dedupe-gst4595-'));
     isoEngine = await connectTemplateBrain(join(isoHome, 'database'));
     await isoEngine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const s of ['work', 'home']) await isoEngine.executeRaw(`INSERT INTO sources(id,name) VALUES('${s}','${s}') ON CONFLICT DO NOTHING`);

@@ -1,9 +1,9 @@
 /**
- * v0.29.1 — `gbrain reindex-frontmatter`.
+ * v0.29.1 — `tenxbrain reindex-frontmatter`.
  *
  * Recovery / explicit-rebuild path for `pages.effective_date`. Useful when:
  *   - The user edited frontmatter dates after import and wants the effective_date
- *     column refreshed without a full `gbrain sync`.
+ *     column refreshed without a full `tenxbrain sync`.
  *   - The post-upgrade backfill orchestrator finished but the user wants to
  *     re-walk a subset (e.g. just `meetings/`) after fixing some frontmatter.
  *   - The precedence rules change between releases and the user wants to
@@ -41,7 +41,7 @@ export interface ReindexFrontmatterOpts {
   force?: boolean;
   /**
    * v0.41.15.0 (T12, D9): accepted for API consistency with the other
-   * `gbrain reindex --workers N` surfaces but currently INFORMATIONAL
+   * `tenxbrain reindex --workers N` surfaces but currently INFORMATIONAL
    * ONLY. reindex-frontmatter delegates to `backfillEffectiveDate`
    * which has its own internal batching and doesn't expose a worker
    * count. The work is pure CPU (date precedence resolution per row,
@@ -130,8 +130,8 @@ export async function runReindexFrontmatter(
     risk: `Overwrites the stored effective_date and effective_date_source of ${n} page(s); the previous values are not kept, `
       + 'and date-ordered recall and timelines change accordingly. Pages, chunks and frontmatter are not touched.',
     user_message: `Recompute the effective date of ${n} page(s)${where}? Their current stored dates are replaced.`,
-    argv: ['gbrain', 'reindex-frontmatter', ...scopeArgv(opts), ...(opts.json ? ['--json'] : [])],
-    preview_argv: ['gbrain', 'reindex-frontmatter', ...scopeArgv(opts), '--dry-run', '--json'],
+    argv: ['tenxbrain', 'reindex-frontmatter', ...scopeArgv(opts), ...(opts.json ? ['--json'] : [])],
+    preview_argv: ['tenxbrain', 'reindex-frontmatter', ...scopeArgv(opts), '--dry-run', '--json'],
     plan_hash: preview.plan_hash,
     selection: preview.selection,
     args,

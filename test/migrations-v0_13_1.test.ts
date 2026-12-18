@@ -2,8 +2,8 @@
  * v0.13.1 migration (#7814): the retired `validate: false` grandfather.
  *
  * An upgrade runs v0.13.1 on any brain whose ledger never recorded it (a brain
- * `gbrain init` created before fresh-install stamps, or one opened from a new
- * GBRAIN_HOME). It used to stamp `validate: false` into every page and move
+ * `tenxbrain init` created before fresh-install stamps, or one opened from a new
+ * TENX_HOME). It used to stamp `validate: false` into every page and move
  * every content_hash. It must now record completion and change no page.
  * The whole upgrade runner is covered by test/upgrade-preserves-pages-7814.slow.test.ts.
  */
@@ -35,9 +35,9 @@ describe('v0_13_1 orchestrator writes no page (#7814)', () => {
   test('a brain with pages and no ledger keeps every page, content_hash and frontmatter unchanged', async () => {
     const home = mkdtempSync(join(tmpdir(), 'v0_13_1-'));
     try {
-      const databasePath = join(home, '.gbrain', 'brain.pglite');
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath, embedding_disabled: true }) + '\n');
+      const databasePath = join(home, '.tenxbrain', 'brain.pglite');
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath, embedding_disabled: true }) + '\n');
       const state = async () => {
         const engine = new PGLiteEngine();
         await engine.connect({ database_path: databasePath });
@@ -45,7 +45,7 @@ describe('v0_13_1 orchestrator writes no page (#7814)', () => {
           return await engine.executeRaw('SELECT source_id, slug, content_hash, frontmatter::text AS frontmatter, knowledge_revision::text AS revision FROM pages ORDER BY slug');
         } finally { await engine.disconnect(); }
       };
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const engine = new PGLiteEngine();
         await engine.connect({ database_path: databasePath });
         try {
@@ -65,7 +65,7 @@ describe('v0_13_1 orchestrator writes no page (#7814)', () => {
         const after = await state();
         expect(after).toEqual(before);
         expect(after.map(row => String(row.frontmatter))).not.toContainEqual(expect.stringContaining('validate'));
-        expect(existsSync(join(home, '.gbrain', 'migrations', 'v0_13_1-rollback.jsonl'))).toBe(false);
+        expect(existsSync(join(home, '.tenxbrain', 'migrations', 'v0_13_1-rollback.jsonl'))).toBe(false);
       });
     } finally {
       rmSync(home, { recursive: true, force: true });

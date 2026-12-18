@@ -1,7 +1,7 @@
 /**
- * GST-1555: `gbrain repair file-drift --prefer file` on a page stored in segments whose database copy keeps protected parts.
+ * GST-1555: `tenxbrain repair file-drift --prefer file` on a page stored in segments whose database copy keeps protected parts.
  *
- * 1. Protects: a held `file_drift` page (side unknown: an older gbrain forgot its import record) whose body is stored in
+ * 1. Protects: a held `file_drift` page (side unknown: an older tenxbrain forgot its import record) whose body is stored in
  *    segments (`pages.segmented_storage`), with a protected frontmatter key and a timeline row only the database has. Its
  *    preview listed both exceptions (`protected_metadata`, `protected_takes_or_private_facts`) and an apply command, and that
  *    apply refused every time with `invalid_params` "Unsupported or missing reconciliation fields." and no fix: the preview's
@@ -71,7 +71,7 @@ async function protectedParts(engine: BrainEngine, root: string): Promise<void> 
 async function assertImported(engine: BrainEngine, root: string, before: string): Promise<void> {
   const after = readFileSync(join(root, `${SLUG}.md`), 'utf8');
   // The file keeps its own bytes; only the protected key (before the closing ---) and the database-only row (at the end) are added.
-  let kept = after.replace(/\nembed_skip: true\n---\n/, '\n---\n').replace(/<!-- gbrain:materialized v1 [0-9a-f]+ -->\n- \*\*2026-02-01\*\* \| example — A database-only event\.\n$/, '');
+  let kept = after.replace(/\nembed_skip: true\n---\n/, '\n---\n').replace(/<!-- tenxbrain:materialized v1 [0-9a-f]+ -->\n- \*\*2026-02-01\*\* \| example — A database-only event\.\n$/, '');
   if (!before.includes('<!-- timeline -->')) kept = kept.replace('<!-- timeline -->\n\n', '');
   expect(kept).toBe(before);
   expect(after).not.toBe(before);
@@ -126,14 +126,14 @@ for (const backend of testBackends()) describe(`GST-1555 file wins on a segmente
     const [row] = preview.listing as Listing;
     expect(row).toMatchObject({ item: 'default:notes/alpha', class: 'refused' });
     expect(row!.detail).toStartWith('revision_backfill_pending: ');
-    expect(row!.fix?.argv).toEqual(['gbrain', 'apply-migrations', '--force-schema']);
+    expect(row!.fix?.argv).toEqual(['tenxbrain', 'apply-migrations', '--force-schema']);
     expect(preview.details!.pages).toEqual([]);
     // A row the backfill gave up on (every attempt used) is not resumed by that command: the fix previews the torn-body repair.
     const [{ id }] = await engine.executeRaw<{ id: number }>("SELECT id FROM pages WHERE source_id='default' AND slug=$1", [SLUG]);
     await engine.setConfig(REVISION_BACKFILL_STATE_KEY, JSON.stringify({ cursor: Number(id), backfilled: 0, failed: [{ id: Number(id), attempts: REVISION_BACKFILL_MAX_ATTEMPTS, error: 'example' }] }));
     const exhausted = ((await fileDrift(engine, { slugs: [SLUG] })).listing as Listing)[0]!;
     expect(exhausted.detail).toStartWith('revision_backfill_pending: ');
-    expect(exhausted.fix?.argv).toEqual(['gbrain', 'repair', 'orphan-children']);
+    expect(exhausted.fix?.argv).toEqual(['tenxbrain', 'repair', 'orphan-children']);
     expect(readFileSync(join(root, `${SLUG}.md`), 'utf8')).toBe(before);
   }, { databaseUrl, setup: repo }), 240_000);
 
@@ -152,7 +152,7 @@ for (const backend of testBackends()) describe(`GST-1555 file wins on a segmente
     const changed = await fileDrift(engine, { slugs: [SLUG], expect: preview.preview_hash });
     const [item] = changed.outcome_items as Outcome;
     expect(item).toMatchObject({ item: 'default:notes/alpha', outcome: 'changed_since_preview' });
-    expect(item!.detail?.fix?.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', 'default', '--slug', SLUG, '--prefer', 'file']);
+    expect(item!.detail?.fix?.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', 'default', '--slug', SLUG, '--prefer', 'file']);
 
     writeFileSync(join(root, `${SLUG}.md`), before);
     const again = await fileDrift(engine, { slugs: [SLUG] });
@@ -174,7 +174,7 @@ for (const backend of testBackends()) describe(`GST-1555 file wins on a segmente
     expect(row).toMatchObject({ item: 'default:notes/wide', class: 'refused' });
     expect(row!.detail).toStartWith('request_too_large: ');
     expect(row!.fix).toBeDefined();
-    expect(row!.fix!.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(row!.fix!.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     expect(preview.details!.pages).toEqual([]);
     expect(preview.affected).toBe(0);
   }, { databaseUrl }), 240_000);
@@ -189,14 +189,14 @@ describe('GST-1555 reconcile field refusals name the fields', () => {
   test('the text output prints each row\'s fix with its consent, and never the fix as a detail value', () => {
     const text = renderRepairResult({ kind: 'file-drift', mode: 'apply', affected: 1, sample: [], residuals: {}, scope: { kind: 'all' },
       cost: { lifetime_ids: 0, receipt_bytes: 0, embedding_pages: 0, embedding_usd: null }, capacity: [], resumed_from: null, applied: 0, skipped: 0, failed: [],
-      complete: true, apply_command: 'gbrain repair file-drift --source default --slug notes/alpha --apply',
-      listing: [{ item: 'default:notes/alpha', class: 'refused', detail: 'invalid_params: example', fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', why: 'example', requires_exclusive: false } }],
+      complete: true, apply_command: 'tenxbrain repair file-drift --source default --slug notes/alpha --apply',
+      listing: [{ item: 'default:notes/alpha', class: 'refused', detail: 'invalid_params: example', fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', why: 'example', requires_exclusive: false } }],
       outcomes: { changed_since_preview: 1 },
       outcome_items: [{ item: 'default:notes/alpha', outcome: 'changed_since_preview', detail: { request_id: 'example',
-        fix: { argv: ['gbrain', 'repair', 'file-drift', '--source', 'default', '--slug', 'notes/alpha', '--prefer', 'file'], consent: ['destructive'], actor: 'agent', why: 'example', requires_exclusive: false } } }],
+        fix: { argv: ['tenxbrain', 'repair', 'file-drift', '--source', 'default', '--slug', 'notes/alpha', '--prefer', 'file'], consent: ['destructive'], actor: 'agent', why: 'example', requires_exclusive: false } } }],
     } as unknown as RepairResult);
-    expect(text).toContain('    fix: gbrain doctor --json\n');
-    expect(text).toContain('    fix: gbrain repair file-drift --source default --slug notes/alpha --prefer file (asks the user first: destructive)');
+    expect(text).toContain('    fix: tenxbrain doctor --json\n');
+    expect(text).toContain('    fix: tenxbrain repair file-drift --source default --slug notes/alpha --prefer file (asks the user first: destructive)');
     expect(text).not.toContain('fix=');
   });
 });

@@ -1,5 +1,5 @@
 /**
- * GST-3155 items 1-4: false alarms in `gbrain check-resolvable`.
+ * GST-3155 items 1-4: false alarms in `tenxbrain check-resolvable`.
  *
  *   1. A bolded prose bullet in a workspace AGENTS.md is not a resolver row.
  *   2. orphan_trigger matches a skill by its manifest path, not only its name.

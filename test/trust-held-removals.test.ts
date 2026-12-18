@@ -41,12 +41,12 @@ import { withEnv } from './helpers/with-env.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 
 const engines: BrainEngine[] = [];
-const home = mkdtempSync(join(tmpdir(), 'gbrain-held-removals-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-held-removals-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 const owner = { confirmation: { via: 'tty' as const } };
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
@@ -102,7 +102,7 @@ const proposalsFor = async (b: Brain, table: string, id: number) => (await listT
   .filter(p => p.target_table === table && p.target_id === id);
 
 describe('held removals (W1 #6783 §12 (a))', () => {
-  test('an agent put_page that drops or rewrites a confirmed take keeps it with a forget proposal; the owner accept applies the page', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an agent put_page that drops or rewrites a confirmed take keeps it with a forget proposal; the owner accept applies the page', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const slug = 'people/gina-example';
@@ -139,7 +139,7 @@ describe('held removals (W1 #6783 §12 (a))', () => {
     }
   }), 120_000);
 
-  test('a remote put_page that drops a confirmed timeline row keeps it with a forget proposal; the owner accept deletes it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a remote put_page that drops a confirmed timeline row keeps it with a forget proposal; the owner accept deletes it', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const slug = 'people/hana-example';
@@ -161,7 +161,7 @@ describe('held removals (W1 #6783 §12 (a))', () => {
     }
   }), 120_000);
 
-  test('a remote takes_remove of a confirmed take is forget_requires_owner with one proposal; the owner accept removes it from the fence and index', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a remote takes_remove of a confirmed take is forget_requires_owner with one proposal; the owner accept removes it from the fence and index', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const slug = 'people/ivan-example';
@@ -184,7 +184,7 @@ describe('held removals (W1 #6783 §12 (a))', () => {
     }
   }), 120_000);
 
-  test('the owner accept of a held strike-through (or kind change) applies it to the take; it does not remove the take', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the owner accept of a held strike-through (or kind change) applies it to the take; it does not remove the take', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const slug = 'people/lena-example';
@@ -215,7 +215,7 @@ describe('held removals (W1 #6783 §12 (a))', () => {
     }
   }), 120_000);
 
-  test('on a segmented page, the owner accept of held take and timeline changes applies them; the page and its rows agree', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('on a segmented page, the owner accept of held take and timeline changes applies them; the page and its rows agree', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       await engine.setConfig('pages.segmented_storage', 'on');
@@ -267,7 +267,7 @@ describe('held removals (W1 #6783 §12 (a))', () => {
     }
   }), 240_000);
 
-  test('the takes reconcile never prunes or overwrites a held take', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the takes reconcile never prunes or overwrites a held take', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const slug = 'people/jun-example';
@@ -303,8 +303,8 @@ async function repairCli(b: Brain, args: string[]): Promise<Record<string, any>>
   return JSON.parse(printed).results[0];
 }
 
-describe('gbrain repair accepted-takes (the v0.60.253.0 accept bug)', () => {
-  test('a take the v0.60.253.0 accept removed stays gone through a republish and reconcile; the repair restores exactly the accepted row from the records (managed and unmanaged)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+describe('tenxbrain repair accepted-takes (the v0.60.253.0 accept bug)', () => {
+  test('a take the v0.60.253.0 accept removed stays gone through a republish and reconcile; the repair restores exactly the accepted row from the records (managed and unmanaged)', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const [engine, managed] of engines.flatMap(e => [[e, true], [e, false]] as const)) {
       const b = await brain(engine);
       if (!managed) await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -360,7 +360,7 @@ describe('gbrain repair accepted-takes (the v0.60.253.0 accept bug)', () => {
 });
 
 describe('derived-tier propagation (W1 #6783 §12 (b))', () => {
-  test('an agent edit that lowers a page lowers the fact derived from it; an owner raise never promotes it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an agent edit that lowers a page lowers the fact derived from it; an owner raise never promotes it', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const slug = 'notes/kiko-example';

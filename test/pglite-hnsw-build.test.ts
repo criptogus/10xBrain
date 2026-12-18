@@ -68,7 +68,7 @@ test('a graph past the heap budget is refused before the build with a read-only 
   expect(error).toBeInstanceOf(OperationError);
   const envelope = toAgentError(error, { transport: 'cli', command: 'reindex', render: cliRenderContext() });
   expect(envelope.code).toBe('pglite_vector_index_too_large');
-  expect(envelope.fix?.argv).toEqual(['gbrain', 'migrate', '--to', 'postgres', '--plan', '--json']);
+  expect(envelope.fix?.argv).toEqual(['tenxbrain', 'migrate', '--to', 'postgres', '--plan', '--json']);
   expect(envelope.fix?.next).toBe('run');
   expect(envelope.fix?.verify).toBeDefined();
 });

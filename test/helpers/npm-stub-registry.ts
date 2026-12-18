@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const STUB_PACKAGE = 'gbrain-openclaw-probe';
+export const STUB_PACKAGE = 'tenxbrain-openclaw-probe';
 export const STUB_VERSION = '1.0.0';
 
 export interface StubRegistryOptions { dir: string; race?: { kind: 'ETARGET' | 'E404'; times: number }; platform?: 'unsupported'; nodeTooOld?: true }
@@ -39,7 +39,7 @@ export async function startStubRegistry(options: StubRegistryOptions) {
         if (racing && options.race!.kind === 'E404') return Response.json({ error: 'Not found' }, { status: 404 });
         const version = racing ? '0.9.0' : STUB_VERSION;
         return Response.json({ name: STUB_PACKAGE, 'dist-tags': { latest: version }, versions: { [version]: {
-          name: STUB_PACKAGE, version, bin: { [STUB_PACKAGE]: 'bin.js' }, ...(options.platform ? { os: ['gbrain-nowhere'] } : {}), ...(options.nodeTooOld ? { hasInstallScript: true } : {}),
+          name: STUB_PACKAGE, version, bin: { [STUB_PACKAGE]: 'bin.js' }, ...(options.platform ? { os: ['tenxbrain-nowhere'] } : {}), ...(options.nodeTooOld ? { hasInstallScript: true } : {}),
           dist: { tarball: `http://127.0.0.1:${server.port}/${STUB_PACKAGE}/-/${STUB_PACKAGE}-${version}.tgz`, integrity } } } });
       }
       if (path.endsWith('.tgz')) { tarballRequests++; return new Response(tarball, { headers: { 'content-type': 'application/octet-stream' } }); }

@@ -43,8 +43,8 @@ async function snapshot(): Promise<string> {
       (SELECT string_agg(a.attrelid::regclass::text || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull::text || ' ' || coalesce(pg_get_expr(d.adbin, d.adrelid), ''), ',' ORDER BY a.attrelid::regclass::text, a.attnum)
         FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
         WHERE a.attrelid::regclass::text LIKE 'engine_writer%' AND a.attnum > 0 AND NOT a.attisdropped),
-      (SELECT string_agg(p.oid::text || ':' || md5(pg_get_functiondef(p.oid)), ',') FROM pg_proc p WHERE p.proname = 'gbrain_note_writer'),
-      (SELECT count(*)::text FROM pg_trigger WHERE tgname = 'gbrain_writer_note'),
+      (SELECT string_agg(p.oid::text || ':' || md5(pg_get_functiondef(p.oid)), ',') FROM pg_proc p WHERE p.proname = 'tenxbrain_note_writer'),
+      (SELECT count(*)::text FROM pg_trigger WHERE tgname = 'tenxbrain_writer_note'),
       (SELECT count(*)::text FROM pages), (SELECT count(*)::text FROM config)) AS s`);
   return rows[0]!.s;
 }
@@ -90,7 +90,7 @@ d('migration v332 on a populated Postgres brain', () => {
 
   test('first run, on a brain that lacks the objects: relation locks only on the new objects, no backfill, no trigger', async () => {
     for (const t of ['engine_writer_observations', 'engine_writer_sessions', 'engine_writer_coverage_gaps']) await engine.executeRaw(`DROP TABLE ${t}`);
-    await engine.executeRaw('DROP FUNCTION gbrain_note_writer()');
+    await engine.executeRaw('DROP FUNCTION tenxbrain_note_writer()');
     const [pagesBefore] = await engine.executeRaw<{ xmin: string; n: number }>(`SELECT max(xmin::text)::text AS xmin, count(*)::int AS n FROM pages`);
     const locks = await runInTransaction(connection());
     expect(locks.filter(n => !NEW_RELATIONS.includes(n))).toEqual([]);
@@ -100,7 +100,7 @@ d('migration v332 on a populated Postgres brain', () => {
     for (const t of ['engine_writer_observations', 'engine_writer_sessions', 'engine_writer_coverage_gaps']) {
       expect((await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM ${t}`))[0]!.n).toBe(0);
     }
-    expect((await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'gbrain_writer_note'`))[0]!.n).toBe(0);
+    expect((await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'tenxbrain_writer_note'`))[0]!.n).toBe(0);
     // And a second run after the first changes nothing.
     const after = await snapshot();
     await runInTransaction(connection());

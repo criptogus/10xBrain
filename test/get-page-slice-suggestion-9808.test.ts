@@ -31,10 +31,10 @@ describe('get_page slice refusal suggestions are valid calls (#9808)', () => {
     });
   }
 
-  test('CLI: every example is a gbrain get command with the slug and plain flags', () => {
+  test('CLI: every example is a tenxbrain get command with the slug and plain flags', () => {
     for (const params of REFUSED) {
       const suggestion = suggestionFor({ remote: false }, params);
-      expect({ params, ok: /Example: gbrain get notes\/acme-example-log --(section Goals|grep widget --context 2)\.$/.test(suggestion) })
+      expect({ params, ok: /Example: tenxbrain get notes\/acme-example-log --(section Goals|grep widget --context 2)\.$/.test(suggestion) })
         .toEqual({ params, ok: true });
     }
   });

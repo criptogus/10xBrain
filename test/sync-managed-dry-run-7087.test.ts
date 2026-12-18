@@ -1,5 +1,5 @@
 /**
- * #7087: a managed `gbrain sync --dry-run` returned the cursor's committed counts (zero before a run) and printed
+ * #7087: a managed `tenxbrain sync --dry-run` returned the cursor's committed counts (zero before a run) and printed
  * nothing, so the preview said nothing would change while files differed. Its counts are now the changes the run
  * would publish (an idle preview after a run used to repeat that run's counts), and the CLI prints them.
  */
@@ -17,7 +17,7 @@ import { printSyncResult } from '../src/commands/sync/report.ts';
 import type { SyncResult } from '../src/commands/sync.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'gbrain-7087-'));
+const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'tenxbrain-7087-'));
 let engine: PGLiteEngine;
 function git(root: string, ...args: string[]): string {
   return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -35,7 +35,7 @@ function printed(result: SyncResult): string {
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+  await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
   await engine.disconnect();
   rmSync(home, { recursive: true, force: true });
 });
@@ -46,7 +46,7 @@ afterAll(async () => {
 // no_claim=per-path listing (counts only); a --full dry run counts every existing file under modify (the full run re-reads
 // each); the classic unmanaged dry run, which already lists paths.
 test('a managed dry run counts what the run would publish and writes nothing', async () =>
-  withEnv({ GBRAIN_HOME: home }, async () => {
+  withEnv({ TENX_HOME: home }, async () => {
     const sourceId = `d${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const root = join(home, sourceId);
     mkdirSync(join(root, 'notes'), { recursive: true });

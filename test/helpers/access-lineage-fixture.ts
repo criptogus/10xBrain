@@ -2,7 +2,7 @@
  * Shared fixture for the GBRA-108 access-design tests (raw-only rules, audience members, members-read-lineage): one
  * brain with origins, their derived pages (an atom, a derived_from page, a synthesized concept, a Life Chronicle event)
  * and a world fact per origin (on an open entity page, provenance on the origin), read through MCP dispatch with real
- * tokens over every read path. Rules live in the database (repo-less) or in a committed .gbrain/access.yml (git).
+ * tokens over every read path. Rules live in the database (repo-less) or in a committed .tenxbrain/access.yml (git).
  * Every origin and derived page has an older version, and links to an open hub page.
  */
 import { execFileSync } from 'node:child_process';
@@ -13,7 +13,7 @@ import type { BrainEngine } from '../../src/core/engine.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { mintLegacyToken } from '../../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../../src/core/grants/legacy-token.ts';
@@ -125,7 +125,7 @@ export async function buildLineageBrain(spec: LineageSpec): Promise<LineageBrain
   }
   let root = '';
   if (store === 'git') {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-lineage-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-lineage-'));
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'config', 'user.email', 't@t.co');
     git(root, 'config', 'user.name', 't');
@@ -135,7 +135,7 @@ export async function buildLineageBrain(spec: LineageSpec): Promise<LineageBrain
         mkdirSync(join(root, s.slug, '..'), { recursive: true });
         writeFileSync(join(root, s.slug + '.md'), doc(o + ' origin', o, s.fm, 'note', old) + '\n');
       }
-      mkdirSync(join(root, '.gbrain'), { recursive: true });
+      mkdirSync(join(root, '.tenxbrain'), { recursive: true });
       writeFileSync(join(root, POLICY_FILE), serializePolicyYaml(spec.rules));
       git(root, 'add', '-A');
       git(root, 'commit', '-q', '-m', old ? 'pages and policy' : 'pages again');
@@ -178,7 +178,7 @@ export async function buildLineageBrain(spec: LineageSpec): Promise<LineageBrain
     if (!c.member && !c.audience?.length) await readsUnscopedOnPurpose(engine, minted.id);
   }
   if (spec.owner) await setOwner(engine, spec.owner);
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
   async function call(who: string, op: string, params: Record<string, unknown>): Promise<string> {
     const c = callers.get(who);

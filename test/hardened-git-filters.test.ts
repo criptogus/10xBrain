@@ -1,5 +1,5 @@
 /**
- * Wave 12 W4.3: Git run in a checkout gbrain does not trust must never execute
+ * Wave 12 W4.3: Git run in a checkout tenxbrain does not trust must never execute
  * the checkout's own `filter.<driver>.clean|process` config. `git status` runs
  * a clean filter whenever it re-hashes a stat-dirty file, so the reconcile
  * preview's "is the canonical file changed in Git" check uses filter-free
@@ -25,7 +25,7 @@ function git(root: string, ...args: string[]): string {
 
 /** A committed checkout holding `note.md` (and whatever `extra` writes before the commit). */
 function repo(extra?: (root: string) => void): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-hardened-git-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-hardened-git-'));
   dirs.push(root);
   git(root, 'init', '-q');
   git(root, 'config', 'user.email', 'writer@example.invalid');
@@ -104,7 +104,7 @@ describe('W4.3: hardenedPathDirty matches git status without running it', () => 
   });
 
   test('an unborn HEAD makes an indexed file dirty (it is a staged add)', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-hardened-git-unborn-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-hardened-git-unborn-'));
     dirs.push(root);
     git(root, 'init', '-q');
     writeFileSync(join(root, 'note.md'), 'hello\n');
@@ -129,7 +129,7 @@ describe('W4.3: hardenedPathDirty matches git status without running it', () => 
   });
 
   test('a directory that is not a Git checkout is unknown', () => {
-    const plain = mkdtempSync(join(tmpdir(), 'gbrain-hardened-git-plain-'));
+    const plain = mkdtempSync(join(tmpdir(), 'tenxbrain-hardened-git-plain-'));
     dirs.push(plain);
     mkdirSync(join(plain, 'sub'));
     writeFileSync(join(plain, 'sub', 'note.md'), 'x\n');

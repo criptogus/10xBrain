@@ -4,7 +4,7 @@
  *
  * Stub engine: `getConfig` from a Map (loadSearchModeConfig reads per key);
  * env via withEnv (the check folds `loadConfig()` + process.env). Audit rows
- * land in a fresh GBRAIN_AUDIT_DIR per test.
+ * land in a fresh TENX_AUDIT_DIR per test.
  */
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import * as fs from 'fs';
@@ -25,9 +25,9 @@ function engineWith(rows: Record<string, string>): any {
 }
 
 async function inFreshAudit(env: Record<string, string | undefined>, body: () => Promise<void>): Promise<void> {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-doctor-rr-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-doctor-rr-'));
   try {
-    await withEnv({ GBRAIN_AUDIT_DIR: tmpDir, ...env }, body);
+    await withEnv({ TENX_AUDIT_DIR: tmpDir, ...env }, body);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -44,7 +44,7 @@ afterAll(() => resetGateway());
 
 describe('reranker_health (v0.48.2 readiness-aware)', () => {
   test('balanced default (no rows), VOYAGE_API_KEY absent → warn naming the key and the disable command', async () => {
-    await inFreshAudit({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await inFreshAudit({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       gw({});
       const c = await checkRerankerHealth(engineWith({}));
       expect(c.name).toBe('reranker_health');
@@ -52,7 +52,7 @@ describe('reranker_health (v0.48.2 readiness-aware)', () => {
       expect(c.message).toContain(DEFAULT_RERANKER_MODEL);
       expect(c.message).toContain('not running');
       expect(c.message).toContain('VOYAGE_API_KEY');
-      expect(c.message).toContain('gbrain config set search.reranker.enabled false');
+      expect(c.message).toContain('tenxbrain config set search.reranker.enabled false');
     });
   });
 
@@ -74,9 +74,9 @@ describe('reranker_health (v0.48.2 readiness-aware)', () => {
       const c = await checkRerankerHealth(engineWith({ 'search.reranker.enabled': 'false' }));
       expect(c.status).toBe('ok');
       expect(c.message).toContain('Reranker disabled');
-      expect(c.message).toContain('gbrain config set search.reranker.enabled true');
+      expect(c.message).toContain('tenxbrain config set search.reranker.enabled true');
     });
-    await inFreshAudit({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await inFreshAudit({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       gw({});
       const c = await checkRerankerHealth(engineWith({ 'search.reranker.enabled': 'false' }));
       expect(c.status).toBe('ok');
@@ -86,7 +86,7 @@ describe('reranker_health (v0.48.2 readiness-aware)', () => {
   });
 
   test('conservative mode (bundle reranker off) → ok "disabled" even with no rows', async () => {
-    await inFreshAudit({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await inFreshAudit({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       gw({});
       const c = await checkRerankerHealth(engineWith({ 'search.mode': 'conservative' }));
       expect(c.status).toBe('ok');
@@ -117,7 +117,7 @@ describe('reranker_health (v0.48.2 readiness-aware)', () => {
   test('a VOYAGE key the CLI folded from the DB config plane into the gateway counts as present', async () => {
     // The CLI merges DB-plane provider keys into the gateway env before doctor
     // runs (loadConfigWithEngine → buildGatewayConfig); process.env has no key.
-    await inFreshAudit({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await inFreshAudit({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       gw({ VOYAGE_API_KEY: 'pa-db-plane' });
       const c = await checkRerankerHealth(engineWith({ voyage_api_key: 'pa-db-plane' }));
       expect(c.status).toBe('ok');
@@ -126,7 +126,7 @@ describe('reranker_health (v0.48.2 readiness-aware)', () => {
   });
 
   test('with NO gateway configured, readiness falls back to env > file > DB-plane keys', async () => {
-    await inFreshAudit({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await inFreshAudit({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       const { rerankerReadinessForEngine } = await import('../src/core/ai/reranker-readiness-engine.ts');
       const { _clearGatewayForTests } = await import('../src/core/ai/gateway.ts');
       _clearGatewayForTests();
@@ -166,7 +166,7 @@ describe('reranker_health (v0.48.2 readiness-aware)', () => {
   });
 
   test('when the gateway is configured, readiness follows the GATEWAY plane (what rerank() uses)', async () => {
-    await inFreshAudit({ VOYAGE_API_KEY: 'pa-in-process-env-only', GBRAIN_HOME: emptyHome() }, async () => {
+    await inFreshAudit({ VOYAGE_API_KEY: 'pa-in-process-env-only', TENX_HOME: emptyHome() }, async () => {
       configureGateway({ embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'sk-test' } });
       const c = await checkRerankerHealth(engineWith({}));
       expect(c.status).toBe('warn');
@@ -175,7 +175,7 @@ describe('reranker_health (v0.48.2 readiness-aware)', () => {
   });
 
   test('a brain with NO embedding provider never reaches the reranker → ok, nothing to fix', async () => {
-    await inFreshAudit({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await inFreshAudit({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       configureGateway({ env: {} });
       const c = await checkRerankerHealth(engineWith({}));
       expect(c.status).toBe('ok');
@@ -196,7 +196,7 @@ describe('reranker_health (v0.48.2 readiness-aware)', () => {
   });
 
   test('disabled reranker returns ok before reading the audit (historical rows never warn)', async () => {
-    await inFreshAudit({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await inFreshAudit({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       gw({});
       logRerankFailure({ model: DEFAULT_RERANKER_MODEL, reason: 'auth', query_hash: 'x1', doc_count: 1, error_summary: 'rerank HTTP 401' });
       const c = await checkRerankerHealth(engineWith({ 'search.reranker.enabled': 'false' }));

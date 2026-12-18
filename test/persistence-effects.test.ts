@@ -33,7 +33,7 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
 async function fixture(body = 'Before', slug = 'page') {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-effects-')); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-effects-')); roots.push(root);
   const sourceId = `effects-${randomUUID()}`;
   await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
   const binding = await claimWorktree(engine, sourceId, root, hostId);
@@ -153,9 +153,9 @@ test('missing withdrawal files materialize and advance mirror and Git scans with
 
 test('withdrawal redacts a present db_only cache file and keeps it out of a durable Git worktree', async () => {
   const f = await fixture(body(), 'conversations/page');
-  writeFileSync(join(f.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - conversations/\n');
+  writeFileSync(join(f.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - conversations/\n');
   writeFileSync(join(f.root, '.gitignore'), 'conversations/\n');
-  durableGitRepo(f.root, ['.gitignore', 'gbrain.yml']);
+  durableGitRepo(f.root, ['.gitignore', 'tenxbrain.yml']);
   const row = await withdraw(f); await onlyEffects(row.id);
   await runPersistenceEffects(engine, config, { hostId, limit: 10 });
   expect(parseFactsFence(readFileSync(f.file, 'utf8')).facts.filter(fact => fact.active)).toHaveLength(0);
@@ -223,7 +223,7 @@ test('a divergent RESOLVER.md page and a locally edited page no longer block the
   await engine.executeRaw("UPDATE pages SET source_path='RESOLVER.md' WHERE source_id=$1 AND slug='resolver'", [f.sourceId]);
   const resolver = (await engine.readPageSnapshot('resolver', { sourceId: f.sourceId }))!;
   const resolverFile = join(f.root, 'RESOLVER.md');
-  const durable = `${serializePageToMarkdown(resolver.page, resolver.tags)}\n<!-- BEGIN gbrain-brain-durability (managed; do not edit between markers) -->\nCommit every page.\n<!-- END gbrain-brain-durability -->\n`;
+  const durable = `${serializePageToMarkdown(resolver.page, resolver.tags)}\n<!-- BEGIN tenxbrain-brain-durability (managed; do not edit between markers) -->\nCommit every page.\n<!-- END tenxbrain-brain-durability -->\n`;
   writeFileSync(resolverFile, durable);
   await engine.putPage('notes/drifted', page(body()), { sourceId: f.sourceId });
   const drifted = (await engine.readPageSnapshot('notes/drifted', { sourceId: f.sourceId }))!;
@@ -283,12 +283,12 @@ function git(root: string, args: string[]) {
   return result.stdout.toString().trim();
 }
 test('Git retry disables legacy hooks, preserves unrelated staging and never rebases', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-effects-git-')); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-effects-git-')); roots.push(root);
   git(root, ['init']); git(root, ['config', 'user.name', 'Example Writer']); git(root, ['config', 'user.email', 'writer@example.invalid']);
   writeFileSync(join(root, 'page.md'), 'Before'); git(root, ['add', 'page.md']); git(root, ['commit', '-m', 'Initial']);
   mkdirSync(join(root, '.git', 'hooks'), { recursive: true });
   const hook = join(root, '.git', 'hooks', 'post-commit');
-  writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\ntouch forbidden-hook-ran\n'); chmodSync(hook, 0o755);
+  writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\ntouch forbidden-hook-ran\n'); chmodSync(hook, 0o755);
   writeFileSync(join(root, 'unrelated.md'), 'Unrelated'); git(root, ['add', 'unrelated.md']);
   writeFileSync(join(root, 'page.md'), 'After');
   expect(await publishGitEffect(root, 'page.md')).toMatchObject({ git: 'committed', push: 'skipped', reason: 'no_tracking_remote' });

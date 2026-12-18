@@ -40,11 +40,11 @@ setDefaultTimeout(30_000);
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedGbrainHome = process.env.GBRAIN_HOME;
+const savedtenxbrainHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-private-cache-fold-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-private-cache-fold-'));
+  process.env.TENX_HOME = tmpHome;
 
   resetGateway();
   configureGateway({
@@ -71,8 +71,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
   try { await engine.disconnect(); } catch { /* ignore */ }
   resetGateway();
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }

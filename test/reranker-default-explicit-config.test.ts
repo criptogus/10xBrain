@@ -1,5 +1,5 @@
 /**
- * The shipped reranker default is voyage:rerank-3-lite (gbrain-evals #148,
+ * The shipped reranker default is voyage:rerank-3-lite (tenxbrain-evals #148,
  * v0.10.93). It reaches only brains that never set `search.reranker.model`;
  * a brain with an explicit model keeps it. Each case runs a real PGLite
  * brain's config through loadSearchModeConfig → resolveSearchMode →

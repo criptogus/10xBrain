@@ -1,6 +1,6 @@
 /**
  * The English stopword list of the Rust engine's keyword search: `ENGLISH_STOPWORDS` in
- * rust/crates/gbrain-store/src/keyword/stem.rs (`english.stop` from PostgreSQL 18). The engine drops these words before
+ * rust/crates/tenxbrain-store/src/keyword/stem.rs (`english.stop` from PostgreSQL 18). The engine drops these words before
  * indexing and before searching, so a search for one never hits. The addon does not export the list (a new export would
  * change the addon and restart the swap evidence epoch), so it is copied here, in the same order;
  * test/shadow-drill.test.ts reads stem.rs and fails when the two differ.

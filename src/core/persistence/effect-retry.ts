@@ -1,6 +1,6 @@
 import type { BrainEngine } from '../engine.ts';
 import { trueUpRequests } from './receipt-true-up.ts';
-import { loadConfigWithEngine, type GBrainConfig } from '../config.ts';
+import { loadConfigWithEngine, type TenxBrainConfig } from '../config.ts';
 import { MAX_RATE_LIMIT_RETRIES } from '../embed-retry.ts';
 import { EmbeddingDisabledError, readContentChunksColumnDim } from '../embedding-dim-check.ts';
 import { resolveWriteColumnFromConfigRows } from '../search/embedding-column.ts';
@@ -20,14 +20,14 @@ import { getWorktreeBinding } from './ownership.ts';
 import { isReadOnlyEngine } from '../read-only-state.ts';
 
 const ownerStatusFix = (sourceId: string): Action => readFix(`Shows source ${sourceId}'s canonical owner with its blocking, retrying and parked effects, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 const previewFix = (sourceId: string, requestId: string): Action => readFix(
   `Previews request ${requestId}'s parked and failed effects in source ${sourceId} and what retry-effects would do, without queuing anything.`,
-  { argv: ['gbrain', 'sources', 'writer', 'retry-effects', '--source', sourceId, '--request-id', requestId, '--dry-run', '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'retry-effects', '--source', sourceId, '--request-id', requestId, '--dry-run', '--json'] });
 const receiptFix = (requestId: string): Action => readFix(`Reads request ${requestId}'s receipt: its source, state and effect outcomes, read-only.`,
-  { argv: ['gbrain', 'write-request', '--', requestId] });
+  { argv: ['tenxbrain', 'write-request', '--', requestId] });
 const unregisteredHost = (sourceId: string, requestId: string) => opError('permission_denied', 'Retry requires the registered local CLI host.',
-  `This machine has no registered gbrain host identity, so it cannot authorize another attempt for request ${requestId} in source ${sourceId}; nothing was queued. Run retry-effects on the brain host that owns ${sourceId}; the owner status names it.`,
+  `This machine has no registered tenxbrain host identity, so it cannot authorize another attempt for request ${requestId} in source ${sourceId}; nothing was queued. Run retry-effects on the brain host that owns ${sourceId}; the owner status names it.`,
   { fix: ownerStatusFix(sourceId) });
 
 async function mountedEmbeddingSignature(engine: BrainEngine, lock = true): Promise<string> {
@@ -92,14 +92,14 @@ export async function storedAuthorityRefusal(tx: BrainEngine, request: WriteRequ
 async function ownerRevokedError(tx: BrainEngine, sourceId: string, request: WriteRequest, refusal: OperationError, gitParked: boolean): Promise<OperationError> {
   const why = `Request ${request.request_id}'s original writer is no longer authorized (${refusal.message}), so its parked effect cannot retry under that writer and the Git backup of ${request.slug} is incomplete.`;
   const fix: Action = gitParked
-    ? { ask_user: true, argv: ['gbrain', 'sources', 'writer', 'retry-effects', '--source', sourceId, '--request-id', request.request_id,
+    ? { ask_user: true, argv: ['tenxbrain', 'sources', 'writer', 'retry-effects', '--source', sourceId, '--request-id', request.request_id,
       '--admin-intent', 'writer_retry_effects', '--expected-state', await writerAdminState(tx)], consent: [], actor: 'agent', requires_exclusive: false,
     why: 'Retries the parked Git effect once under this brain owner\'s authority on the owner host; the effect records retried_under: owner_host.',
     user_message: `${why} Approve one more Git attempt for ${request.slug} under this brain owner's authority? It mirrors content the database already committed.`,
-    verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] } }
+    verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] } }
     : { ask_user: true, consent: [], actor: 'user', requires_exclusive: false, why: 'A withdrawal effect runs only under its original writer\'s authority.',
       user_message: `${why} A withdrawal is never retried under another authority, so this parked withdrawal has no supported retry; decide with the brain owner how to withdraw ${request.slug}.`,
-      verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] } };
+      verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] } };
   return opError('permission_denied', why, gitParked
     ? 'Ask the user before retrying under the brain owner\'s authority: run the command in fix on the owner host after they agree.'
     : 'Relay fix.user_message; nothing can retry this withdrawal under another authority.', { fix });
@@ -117,7 +117,7 @@ async function guardRetriedEffect(tx: BrainEngine, effect: PersistenceEffect, ho
     throw opError('source_changed', error.message,
       `Request ${request.request_id}'s ${effect.kind} effect was recorded under worktree ${effect.worktree_id ?? '(none)'} of source incarnation ${effect.source_incarnation}; source ${effect.source_id} is now bound to ${current ? `worktree ${current.worktree_id} of incarnation ${current.source_incarnation}` : 'no worktree'}. Retry cannot run it, and the bulk retry previews (--parked-code, --parked-pushes) select only the current binding's effects, so their zero does not cover it. Preview settling it on proof: the fix command settles it or names what blocks it. Do not claim or transfer the source to force it through.`,
       { fix: readFix(`Previews settling request ${request.request_id}'s effects of a former binding of source ${effect.source_id} on proof, read-only.`,
-        { argv: ['gbrain', 'sources', 'writer', 'settle-effects', effect.source_id, '--request-id', request.request_id, '--dry-run', '--json'] }) });
+        { argv: ['tenxbrain', 'sources', 'writer', 'settle-effects', effect.source_id, '--request-id', request.request_id, '--dry-run', '--json'] }) });
   }
 }
 
@@ -197,7 +197,7 @@ export async function retryParkedEffects(engine: BrainEngine, sourceId: string, 
       ...(denied ? { authority: { ok: false, code: refusal!.code, message: refusal!.message } } : {}),
       ...(revoked ? { action: 'owner_revoked', refusal: refusalEnvelope(denied!), fix: denied!.fix } : {}),
       next_action: revoked && !queued ? denied!.suggestion
-        : settled ? `This request's parked effects are settled; gbrain sources writer settle-effects ${sourceId} --request-id ${request.request_id} --unsettle --dry-run previews reversing it.`
+        : settled ? `This request's parked effects are settled; tenxbrain sources writer settle-effects ${sourceId} --request-id ${request.request_id} --unsettle --dry-run previews reversing it.`
           : dryRun ? 'Fix the recorded cause, then run the same command without --dry-run to authorize one more attempt per parked target or failed effect.'
             : queued ? 'The resident owner makes one more attempt per parked target or failed effect. Rerun this command with --dry-run to read the terminal state; a target that fails again parks again.'
               : 'No parked target remains for this request.' };
@@ -237,7 +237,7 @@ export async function retryIndexLockParks(engine: BrainEngine, worktreeId: strin
  * wins; otherwise the embedding obligation is handled, with any settled parked
  * history reported alongside (or alone when the request has no retryable embedding).
  */
-export async function retryRequestEffects(engine: BrainEngine, sourceId: string, requestId: string, dryRun: boolean, baseConfig?: GBrainConfig,
+export async function retryRequestEffects(engine: BrainEngine, sourceId: string, requestId: string, dryRun: boolean, baseConfig?: TenxBrainConfig,
   policy: 'owner' | 'mounted_database' = 'owner', ownerHost = false): Promise<Record<string, unknown>> {
   const parked = await retryParkedEffects(engine, sourceId, requestId, dryRun, { ownerHost });
   if (parked && (parked.effects as Array<{ state: string }>).some(effect => effect.state !== 'committed')) return parked;
@@ -250,7 +250,7 @@ export async function retryRequestEffects(engine: BrainEngine, sourceId: string,
   }
 }
 
-export async function retryEmbeddingEffect(engine: BrainEngine, sourceId: string, requestId: string, dryRun: boolean, baseConfig?: GBrainConfig,
+export async function retryEmbeddingEffect(engine: BrainEngine, sourceId: string, requestId: string, dryRun: boolean, baseConfig?: TenxBrainConfig,
   policy: 'owner' | 'mounted_database' = 'owner'): Promise<Record<string, unknown>> {
   const requests = await engine.executeRaw<WriteRequest>(`SELECT r.* FROM persistence_requests r WHERE source_id=$1 AND request_id=$2::uuid
     AND EXISTS (SELECT 1 FROM persistence_effects e WHERE e.request_id=r.id AND e.kind='embedding') LIMIT 2`, [sourceId, requestId]);
@@ -294,9 +294,9 @@ export async function retryEmbeddingEffect(engine: BrainEngine, sourceId: string
     if (!scanComplete && (!snapshot || !scanning &&
       (snapshot.page.deleted_at || snapshot.revision !== effect.revision || snapshot.page.id !== effect.data.page_id))) {
       throw opError('revision_conflict', 'The original embedding obligation is superseded; inspect the current page instead.',
-        `Page ${request.slug} changed or was deleted after request ${requestId}, so its old embedding obligation is moot and nothing was queued; the newer write carries its own. Read the page as it is now; if its embeddings are missing, preview gbrain repair embedding-effects --source ${sourceId}.`,
+        `Page ${request.slug} changed or was deleted after request ${requestId}, so its old embedding obligation is moot and nothing was queued; the newer write carries its own. Read the page as it is now; if its embeddings are missing, preview tenxbrain repair embedding-effects --source ${sourceId}.`,
         { fix: readFix(`Shows page ${request.slug} in source ${sourceId} as it is now, with its revision.`,
-          { argv: ['gbrain', 'get', '--source', sourceId, '--', request.slug] }) });
+          { argv: ['tenxbrain', 'get', '--source', sourceId, '--', request.slug] }) });
     }
     if (snapshot) {
       await authorizeWrite(tx, request.authority, request.operation, snapshot.page.slug, !dryRun);
@@ -328,7 +328,7 @@ export async function retryEmbeddingEffect(engine: BrainEngine, sourceId: string
           next_action: 'Embedding remains disabled; explicitly configure it before retrying.' };
       }
       if (effect.data.embedding_retry_base !== undefined) return { ...receipt, state: 'failed', action: 'blocked', reason: 'embedding_retry_exhausted',
-        next_action: `The explicit retry allowance is already consumed. Inspect the provider, then preview one new bounded retry cycle with gbrain repair embedding-effects --source ${sourceId} and apply it with --apply.` };
+        next_action: `The explicit retry allowance is already consumed. Inspect the provider, then preview one new bounded retry cycle with tenxbrain repair embedding-effects --source ${sourceId} and apply it with --apply.` };
     }
     if (dryRun) return { ...receipt, state: 'failed', action: complete ? 'would_reconcile' : 'would_retry',
       pending_chunks: pending.length, next_action: 'Run the same command without --dry-run to approve this bounded action.' };

@@ -16,12 +16,12 @@ import { guardInheritedInstructionLedger } from './helpers/inherited-ledger-guar
 guardInheritedInstructionLedger();
 
 const roots: string[] = [];
-const temp = () => { const root = mkdtempSync(join(tmpdir(), 'gbrain-native-router-')); roots.push(root); return root; };
+const temp = () => { const root = mkdtempSync(join(tmpdir(), 'tenxbrain-native-router-')); roots.push(root); return root; };
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 let ledgerHome = '';
 beforeEach(() => { ledgerHome = temp(); });
-const install: typeof installHarnessConnection = (c, opts) => withEnv({ GBRAIN_HOME: ledgerHome }, () => installHarnessConnection(c, opts));
-const body = '---\nname: gbrain-shared-router\ndescription: Discover relevant authorized shared-brain skills.\n---\nUse only the named connection. Native use remains unverified.\n';
+const install: typeof installHarnessConnection = (c, opts) => withEnv({ TENX_HOME: ledgerHome }, () => installHarnessConnection(c, opts));
+const body = '---\nname: tenxbrain-shared-router\ndescription: Discover relevant authorized shared-brain skills.\n---\nUse only the named connection. Native use remains unverified.\n';
 
 function fixture() {
   const brain = randomUUID(), installation = randomUUID();
@@ -49,7 +49,7 @@ for (const harness of ['claude-code', 'codex', 'opencode']) test(`${harness} con
     mkdirSync(join(expected, 'unrelated'), { recursive: true });
     writeFileSync(join(expected, 'unrelated', 'SKILL.md'), 'User-owned skill');
     f.setAckCheck(() => {
-      const names = readdirSync(expected).filter(p => p.startsWith('gbrain-shared-'));
+      const names = readdirSync(expected).filter(p => p.startsWith('tenxbrain-shared-'));
       expect(names.length).toBe(1);
       expect(existsSync(join(expected, names[0], 'SKILL.md'))).toBe(true);
     });
@@ -57,13 +57,13 @@ for (const harness of ['claude-code', 'codex', 'opencode']) test(`${harness} con
     const shared = installed.shared_skills as any;
     expect(shared.status).toBe('restart_required'); expect(shared.native_registration).toBe('installed'); expect(shared.native).toBe('unverified');
     const path = shared.native_router_path as string;
-    expect(path.startsWith(`${expected}/gbrain-shared-`)).toBe(true);
+    expect(path.startsWith(`${expected}/tenxbrain-shared-`)).toBe(true);
     const content = readFileSync(path, 'utf8'); const name = path.split('/').at(-2)!;
     expect(content).toContain(`name: ${name}\n`); expect(content).toContain('enrollment_epoch 1');
     expect(installed.native_harness_verified).toBe(false);
     const again = await install(f.credentials, { harness, toolCaller: f.call });
     expect((again.shared_skills as any).native_router_path).toBe(path); expect(readFileSync(path, 'utf8')).toBe(content);
-    expect(readdirSync(expected).filter(p => p.startsWith('gbrain-shared-')).length).toBe(1);
+    expect(readdirSync(expected).filter(p => p.startsWith('tenxbrain-shared-')).length).toBe(1);
     const removed = await install(f.credentials, { harness, toolCaller: f.call, remove: true });
     expect(removed.shared_skills?.status).toBe('left'); expect(existsSync(path)).toBe(false);
     expect(readFileSync(join(expected, 'unrelated', 'SKILL.md'), 'utf8')).toBe('User-owned skill');
@@ -76,7 +76,7 @@ test('native edits block reinstall before active-reference changes and survive l
   const first = await install(f.credentials, opts);
   const shared = first.shared_skills as any;
   writeFileSync(shared.native_router_path, '# User edited native router');
-  const refPath = join(root, '.gbrain-codex-gbrain', 'shared-skills', 'active.json');
+  const refPath = join(root, '.tenxbrain-codex-tenxbrain', 'shared-skills', 'active.json');
   const before = readFileSync(refPath, 'utf8');
   const next = await install(f.credentials, opts);
   expect((next.shared_skills as any).reason).toBe('local_conflict');

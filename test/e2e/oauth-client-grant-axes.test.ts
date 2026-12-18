@@ -8,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { getEngine, hasDatabase, setupDB, teardownDB } from './helpers.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { parseClientRescopeArgs } from '../../src/core/grants/cli.ts';
 import { readClientGrant, rescopeClientGrant } from '../../src/core/grants/service.ts';
@@ -19,7 +19,7 @@ const d = hasDatabase() ? describe : describe.skip;
 beforeAll(async () => { if (hasDatabase()) await setupDB(); });
 afterAll(async () => { if (hasDatabase()) await teardownDB(); });
 
-const provider = () => { const engine = getEngine(); return new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }); };
+const provider = () => { const engine = getEngine(); return new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }); };
 const rescope = async (clientId: string, ...args: string[]) => rescopeClientGrant(getEngine(), clientId, parseClientRescopeArgs(clientId, args).patch,
   { actor: 'e2e', expectedRevision: (await readClientGrant(getEngine(), clientId)).revision });
 

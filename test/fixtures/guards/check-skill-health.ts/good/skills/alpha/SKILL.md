@@ -10,12 +10,12 @@ triggers:
 
 # alpha
 
-Run `gbrain pages purge-deleted --dry-run --json`, then:
+Run `10xbrain pages purge-deleted --dry-run --json`, then:
 
 ```bash
-gbrain config get <key>
-gbrain search "<query>" --limit 5 | head
+10xbrain config get <key>
+10xbrain search "<query>" --limit 5 | head
 ```
 
 <!-- skill-drift-ok: shows a wrong invocation on purpose -->
-Not `gbrain pages purgedeleted`.
+Not `10xbrain pages purgedeleted`.

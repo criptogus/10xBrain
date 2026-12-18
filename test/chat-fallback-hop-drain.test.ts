@@ -18,9 +18,9 @@ import { queueFirstFallbackHop, takeChatFallbackHopNotices, __resetChatFallbackH
 import { chatFallbackHopNotice } from '../src/core/ai/chat-fallback.ts';
 import { applyCliOpNotices } from '../src/cli/op-notices.ts';
 import { withEnv } from './helpers/with-env.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
-const HOP = '[gbrain notice chat_fallback_hop kind=safety]';
+const HOP = '[tenxbrain notice chat_fallback_hop kind=safety]';
 const queueHop = () => queueFirstFallbackHop(() => chatFallbackHopNotice('claude-cli:claude-sonnet-4-6', 'openai:gpt-5.6-luna', 'upstream 503', false));
 
 let engine: PGLiteEngine;
@@ -29,15 +29,15 @@ afterAll(async () => { await engine.disconnect(); });
 // Another file in the same bun process can leave CLI op notices queued (markCliResult captures room notices);
 // drain them first so the exact-list assertion below sees only this file's notices.
 beforeEach(async () => {
-  await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-hop-drain-')) }, async () => { applyCliOpNotices({}, true); });
+  await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-hop-drain-')) }, async () => { applyCliOpNotices({}, true); });
   __resetChatFallbackHopNoticeForTests(); __resetProcessNoticeLedgerForTests();
 });
 
-const cfg = { engine: 'pglite', database_path: join(tmpdir(), 'hop-drain-brain') } as GBrainConfig;
+const cfg = { engine: 'pglite', database_path: join(tmpdir(), 'hop-drain-brain') } as TenxBrainConfig;
 
 describe('chat_fallback_hop drain sites', () => {
   test('the first stdio tool result after a hop carries it once', async () => {
-    await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-hop-')) }, async () => {
+    await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-hop-')) }, async () => {
       expect(queueHop()).toBe(true);
       expect(queueHop()).toBe(false);
       const opts = { remote: true, transport: 'stdio' as const, sourceId: 'default', config: cfg };
@@ -51,7 +51,7 @@ describe('chat_fallback_hop drain sites', () => {
   }, 60_000);
 
   test('HTTP never drains it', async () => {
-    await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-hop-')) }, async () => {
+    await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-hop-')) }, async () => {
       queueHop();
       const res = await dispatchToolCall(engine as never, 'list_pages', {}, {
         remote: true, transport: 'http', sourceId: 'default', config: cfg, noticeLedger: new NoticeLedger(),

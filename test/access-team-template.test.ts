@@ -1,6 +1,6 @@
 /**
  * O1 v1 (GST-3989): the team template sets up a brand-new brain for a team and refuses every other brain before it
- * writes anything. PGLite, repo-less (database rule store) and repo-backed (rules committed to .gbrain/access.yml);
+ * writes anything. PGLite, repo-less (database rule store) and repo-backed (rules committed to .tenxbrain/access.yml);
  * reads go over the remote HTTP dispatch path with each member's own key. Invented names only.
  */
 import { describe, expect, test, beforeAll, afterAll, beforeEach, afterEach, spyOn } from 'bun:test';
@@ -14,7 +14,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { handleToolCall } from '../src/mcp/server.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import { addGroup, addMember, getMember, listGroups, listMembers } from '../src/core/access/members.ts';
@@ -36,7 +36,7 @@ let keyDir: string;
 const run = (extra: Record<string, unknown> = {}) => teamTemplate(engine, { owner: OWNER, members: `${ALICE},${BOB}`, groups: `eng:${ALICE}`, apply: true, keyDir, ...extra });
 const liveTokens = async () => (await engine.executeRaw<{ name: string }>('SELECT name FROM access_tokens WHERE revoked_at IS NULL ORDER BY name')).map(r => r.name);
 const local = (op: string, params: Record<string, unknown>) => handleToolCall(engine, op, params) as Promise<any>;
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 const page = (title: string) => `---\ntitle: ${title}\n---\n# ${title}\n\nA line about ${title}.\n`;
 
 async function remote(token: string, op: string, params: Record<string, unknown>) {
@@ -68,7 +68,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  keyDir = mkdtempSync(join(tmpdir(), 'gbrain-team-keys-'));
+  keyDir = mkdtempSync(join(tmpdir(), 'tenxbrain-team-keys-'));
 });
 
 afterEach(() => {
@@ -204,7 +204,7 @@ describe('team template refuses a brain that is not fresh, before any write', ()
     await mintToken(engine, 'old-agent', { scopes: ['read'] });
     const r = await run();
     expect(r.fresh.problems.map(p => p.what).sort()).toEqual(['member carol-example', 'rule default:mine', 'token old-agent']);
-    expect(r.fresh.problems.find(p => p.what === 'token old-agent')!.remedy).toContain(`gbrain auth rescope --token old-agent --member ${OWNER}`);
+    expect(r.fresh.problems.find(p => p.what === 'token old-agent')!.remedy).toContain(`tenxbrain auth rescope --token old-agent --member ${OWNER}`);
     await expectNothingWritten(['carol-example'], ['old-agent']);
   });
 
@@ -327,7 +327,7 @@ describe('team template on a repo-backed brain', () => {
   let root: string;
   const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   beforeEach(async () => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-team-repo-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-team-repo-'));
     git('init', '-q', '-b', 'main');
     git('config', 'user.email', 't@example.com');
     git('config', 'user.name', 't');
@@ -336,13 +336,13 @@ describe('team template on a repo-backed brain', () => {
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-  test('rules are committed to .gbrain/access.yml and the same isolation holds after a sync', async () => {
+  test('rules are committed to .tenxbrain/access.yml and the same isolation holds after a sync', async () => {
     const r = await run();
     expect(r.store).toBe('git');
     const tokens = await seedAfterApply(r);
-    const policy = readFileSync(join(root, '.gbrain/access.yml'), 'utf8');
+    const policy = readFileSync(join(root, '.tenxbrain/access.yml'), 'utf8');
     for (const rule of teamRules(parseTeamRoster(`${ALICE},${BOB}`, `eng:${ALICE}`, OWNER))) expect(policy).toContain(rule.prefix);
-    expect(git('status', '--porcelain', '.gbrain')).toBe('');
+    expect(git('status', '--porcelain', '.tenxbrain')).toBe('');
     for (const [k, slug] of Object.entries(SLUGS)) {
       mkdirSync(join(root, slug, '..'), { recursive: true });
       writeFileSync(join(root, `${slug}.md`), page(k));
@@ -359,7 +359,7 @@ describe('team template on a repo-backed brain', () => {
     expect(r.fresh.problems.map(p => p.what)).toEqual(['source default']);
     expect(r.fresh.problems[0]!.detail).toContain('old-note.md');
     await expectNothingWritten();
-    expect(existsSync(join(root, '.gbrain'))).toBe(false);
+    expect(existsSync(join(root, '.tenxbrain'))).toBe(false);
   });
 
   test('a nested index.md that sync imports as a page, a missing folder, or a remote source is refused', async () => {
@@ -378,19 +378,19 @@ describe('team template on a repo-backed brain', () => {
     const note = page('team plan');
     mkdirSync(join(root, 'team'), { recursive: true });
     writeFileSync(join(root, 'team', 'plan.md'), note);
-    writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ name: 'gbrain-memory', provenance: { source: 'src/core/shared-skills/setup-bundle.ts', sha256: { 'team/plan.md': createHash('sha256').update(note).digest('hex') } } }));
+    writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ name: 'tenxbrain-memory', provenance: { source: 'src/core/shared-skills/setup-bundle.ts', sha256: { 'team/plan.md': createHash('sha256').update(note).digest('hex') } } }));
     const r = await run({ apply: false });
     expect(r.fresh.problems.map(p => p.what)).toEqual(['source default']);
     rmSync(join(root, 'skillpack.json'));
     expect((await run({ apply: false })).fresh.problems[0]!.detail).toContain('plan.md');
     rmSync(join(root, 'team'), { recursive: true, force: true });
-    writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ name: 'gbrain-memory', notes: 'a private line' }));
+    writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ name: 'tenxbrain-memory', notes: 'a private line' }));
     expect((await run({ apply: false })).fresh.problems[0]!.detail).toContain('skillpack.json');
     await expectNothingWritten();
   });
 
-  test('with sync.include_hidden on .gbrain/ the template still finishes past the rules file it commits', async () => {
-    await engine.setConfig('sync.include_hidden', '.gbrain/');
+  test('with sync.include_hidden on .tenxbrain/ the template still finishes past the rules file it commits', async () => {
+    await engine.setConfig('sync.include_hidden', '.tenxbrain/');
     const r = await run();
     expect(r.error).toBeUndefined();
     expect(r.store).toBe('git');
@@ -438,7 +438,7 @@ describe('team template inputs', () => {
   });
 
   test.each(['--guests', '--transcripts', '--shape', '--open-history', '--labelled-only'])('%s is refused, and nothing is written', async (flag) => {
-    await withEnv({ GBRAIN_HOME: keyDir }, async () => {
+    await withEnv({ TENX_HOME: keyDir }, async () => {
       await expect(runTeamTemplate(engine, ['--members', ALICE, '--owner', OWNER, flag, 'x', '--yes'], true, (a, n) => { const i = a.indexOf(n); return i < 0 ? undefined : a[i + 1]; })).rejects.toThrow(/not part of the team template/);
     });
     await expectNothingWritten();

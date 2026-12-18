@@ -29,7 +29,7 @@ export async function setMemberLabelledOnly(engine: BrainEngine, rawId: unknown,
   if (ctx.remote !== false) {
     throw hostOnlyError({ remote: true, transport: 'http' }, 'permission_denied',
       'Only the brain operator on the brain host sets or clears a labelled-only grant, so nothing was changed.',
-      ['gbrain', 'access', 'member', 'labelled-only', id, on ? 'on' : 'off'],
+      ['tenxbrain', 'access', 'member', 'labelled-only', id, on ? 'on' : 'off'],
       'Decides which pages every credential of that member reads. Who reads what is the brain operator\'s decision, never an agent\'s.');
   }
   const member = await existingMember(engine, id, 'changed');

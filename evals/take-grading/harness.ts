@@ -99,7 +99,7 @@ const selected = loadFixtures().filter(f => f.split === split && (!only || only.
 const sha = (s: string | Buffer) => createHash('sha256').update(s).digest('hex');
 const meta = {
   model, split, started_at: new Date().toISOString(),
-  gbrain_commit: Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: here }).stdout.toString().trim(),
+  tenxbrain_commit: Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: here }).stdout.toString().trim(),
   preregistration, bun: Bun.version, prompt_version: GRADE_TAKES_PROMPT_VERSION, prompt_sha256: sha(GRADE_TAKE_PROMPT),
   threshold: GRADE_TAKES_AUTO_RESOLVE_THRESHOLD, fixtures_sha256: sha(readFileSync(FIXTURES_PATH)),
   harness_sha256: sha(['harness.ts', 'check.ts', 'score.ts', 'cases.ts'].map(f => readFileSync(join(here, f), 'utf8')).join('\u0000')),

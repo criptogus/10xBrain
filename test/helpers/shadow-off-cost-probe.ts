@@ -1,7 +1,7 @@
 /**
  * Child process for test/shadow-off-cost.test.ts and test/e2e/shadow-off-cost.test.ts. Run as
  *   bun test/helpers/shadow-off-cost-probe.ts <factory|direct> <pglite|postgres>
- * with GBRAIN_HOME and (postgres) DATABASE_URL / (pglite) PROBE_DB_PATH set by the parent. It prints one JSON line.
+ * with TENX_HOME and (postgres) DATABASE_URL / (pglite) PROBE_DB_PATH set by the parent. It prints one JSON line.
  *
  *   factory  the engine createEngine() (src/core/engine-factory.ts) returns for the brain the env names
  *   direct   `new PGLiteEngine()` / `new PostgresEngine()`, connected the same way, with no factory
@@ -117,10 +117,10 @@ Date.now = realNow;
 
 /**
  * The postgres driver names each prepared statement with a random prefix, and PGLite's statement cache numbers its
- * statements per process (gbrain_s1, gbrain_s2 ...) and closes a retired one at the next prepare. Rename every name a
+ * statements per process (tenxbrain_s1, tenxbrain_s2 ...) and closes a retired one at the next prepare. Rename every name a
  * Parse (P:) or a Close (C:S) carries to stmt#1, stmt#2 ... in order of first use, so two runs of the same writes compare
  * equal even when load changed which earlier statements the cache had retired. Longer names are replaced first, so
- * gbrain_s3 never rewrites part of gbrain_s34. Nothing else is rewritten.
+ * tenxbrain_s3 never rewrites part of tenxbrain_s34. Nothing else is rewritten.
  */
 function canonicalStatementNames(entries: Wire[]): Wire[] {
   const names: string[] = [];

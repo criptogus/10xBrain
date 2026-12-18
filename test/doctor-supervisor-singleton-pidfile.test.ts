@@ -1,5 +1,5 @@
 /**
- * Regression test: `gbrain doctor`'s `supervisor_singleton` check should read
+ * Regression test: `tenxbrain doctor`'s `supervisor_singleton` check should read
  * the pid-file path that was used at supervisor start (recorded on the
  * 'started' audit event as `pid_file` — `this.opts.pidFile` in
  * `MinionSupervisor.start()`), not blindly re-derive `DEFAULT_PID_FILE`
@@ -46,7 +46,7 @@ let pidFileDir: string;
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  await engine.executeRaw(`DELETE FROM gbrain_cycle_locks`);
+  await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks`);
   auditDir = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-supervisor-singleton-audit-'));
   pidFileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'doctor-supervisor-singleton-pidfile-'));
 });
@@ -64,7 +64,7 @@ function writeStartedEvent(fields: Record<string, unknown>): void {
 
 async function holdLiveLock(queue: string, holderPid: number, holderHost: string): Promise<void> {
   await engine.executeRaw(
-    `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+    `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
      VALUES ($1, $2, $3, now(), now() + interval '30 minutes', now())`,
     [supervisorLockId(queue), holderPid, holderHost],
   );
@@ -77,7 +77,7 @@ async function findSingletonCheck() {
 
 describe('doctor supervisor_singleton — honors the recorded pid_file (custom --pid-file)', () => {
   test('custom --pid-file matching the live DB lock holder → single, not mismatch', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
       // A pid-file at a path OTHER than DEFAULT_PID_FILE, holding the pid of
       // this very test process (guaranteed alive via process.kill(pid, 0)).
       const customPidFile = path.join(pidFileDir, 'custom-supervisor.pid');
@@ -102,7 +102,7 @@ describe('doctor supervisor_singleton — honors the recorded pid_file (custom -
   });
 
   test('pid_file that does not resolve to the lock holder → mismatch (an absent/wrong local pidfile still warns)', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
       // pid_file recorded, but nothing is written at that path — readSupervisorPid
       // resolves to pid=null, so the DB lock holder can't be locally confirmed.
       const customPidFile = path.join(pidFileDir, 'never-written-supervisor.pid');

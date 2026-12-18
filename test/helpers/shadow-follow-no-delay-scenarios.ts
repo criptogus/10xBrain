@@ -31,7 +31,7 @@ export interface NoDelayContext {
   primary: () => BrainEngine;
   /** A second fresh primary, for the follow-off run a comparison needs. */
   twin: () => Promise<BrainEngine>;
-  /** The real addon, or null when it is not built: the copy check is then a named skip (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes it an error). */
+  /** The real addon, or null when it is not built: the copy check is then a named skip (TENX_TEST_RUST_ADDON_REQUIRED=1 makes it an error). */
   addon: (() => RustAddon) | null;
   kind: 'pglite' | 'postgres';
   /**

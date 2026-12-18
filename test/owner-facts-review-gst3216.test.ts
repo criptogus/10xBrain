@@ -9,7 +9,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { ExtractedFact } from '../src/core/facts/extract.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
@@ -66,7 +66,7 @@ test('an iMessage contact whose name the parser reads as "Me": no marker', () =>
 for (const backend of testBackends()) describe(`[${backend}] owner guard review findings (repo-less)`, () => {
   let engine: BrainEngine;
   let close: () => Promise<void>;
-  const config = { engine: backend, embedding_disabled: true } as unknown as GBrainConfig;
+  const config = { engine: backend, embedding_disabled: true } as unknown as TenxBrainConfig;
   beforeAll(async () => {
     if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { const pg = new PGLiteEngine(); await pg.connect({ engine: 'pglite' } as never); await pg.initSchema(); engine = pg; close = () => pg.disconnect(); }
@@ -105,7 +105,7 @@ for (const backend of testBackends()) describe(`[${backend}] owner guard review 
   test('a claim forgotten under the owner stays forgotten when the guard moves it off the owner', async () => {
     await importFromContent(engine, MEETING, meeting, { noEmbed: true, sourceId: 'default' });
     for (const visibility of ['world', 'private']) await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash)
-      VALUES ('default', $1, $2, gbrain_fact_fingerprint('The owner moved to Lisbon'))`, [visibility, OWNER]);
+      VALUES ('default', $1, $2, tenxbrain_fact_fingerprint('The owner moved to Lisbon'))`, [visibility, OWNER]);
     const rows = await extract('default', [{ fact: 'The owner moved to Lisbon', entity_slug: OWNER, attributed_to: 'user' },
       { fact: 'Bob Example likes tea', entity_slug: null, attributed_to: 'other' }]);
     expect(rows.map(r => r.fact)).toEqual(['Bob Example likes tea']);

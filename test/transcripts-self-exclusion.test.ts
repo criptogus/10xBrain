@@ -1,11 +1,11 @@
 /**
- * #4472 — transcript discovery must not re-ingest gbrain's own claude-cli
+ * #4472 — transcript discovery must not re-ingest tenxbrain's own claude-cli
  * subprocess sessions.
  *
  * The claude-cli provider spawns `claude --print` with
- * cwd = <tmpdir>/gbrain-claude-cli-cwd-<pid>; Claude Code records each call
+ * cwd = <tmpdir>/tenxbrain-claude-cli-cwd-<pid>; Claude Code records each call
  * as a session under ~/.claude/projects/<slugified-cwd>/. Discovery picked
- * those up like any other project — a self-ingestion feedback loop (gbrain's
+ * those up like any other project — a self-ingestion feedback loop (tenxbrain's
  * prompt scaffolding + page content re-entering the brain as
  * "conversations"). Pins:
  *
@@ -46,8 +46,8 @@ beforeAll(() => {
   const userProject = join(projectsRoot, '-Users-alice-code-myapp');
   mkdirSync(userProject, { recursive: true });
   writeFileSync(join(userProject, 'session-user.jsonl'), '{"type":"user"}\n', 'utf-8');
-  // gbrain's own claude-cli scratch-cwd session (slugified per Claude Code:
-  // /private/tmp/gbrain-claude-cli-cwd-12345 → -private-tmp-gbrain-claude-cli-cwd-12345).
+  // tenxbrain's own claude-cli scratch-cwd session (slugified per Claude Code:
+  // /private/tmp/tenxbrain-claude-cli-cwd-12345 → -private-tmp-tenxbrain-claude-cli-cwd-12345).
   const selfProject = join(projectsRoot, `-private-tmp-${CLAUDE_CLI_CWD_PREFIX}12345`);
   mkdirSync(selfProject, { recursive: true });
   writeFileSync(join(selfProject, 'session-self.jsonl'), '{"type":"user"}\n', 'utf-8');
@@ -72,7 +72,7 @@ afterAll(() => {
 });
 
 describe('transcript discovery — claude-cli self-session exclusion (#4472)', () => {
-  test('default discovery skips gbrain-claude-cli-cwd sessions', () => {
+  test('default discovery skips tenxbrain-claude-cli-cwd sessions', () => {
     const found = discoverTranscriptFiles(roots);
     const names = found.map((f) => basename(f.path));
     expect(names).toContain('session-user.jsonl');

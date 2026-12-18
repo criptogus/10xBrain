@@ -1,10 +1,10 @@
 /**
- * Tier 2 e2e: gbrain's skill-resolver plugin (gbrain-skill-resolver) inside a
+ * Tier 2 e2e: tenxbrain's skill-resolver plugin (tenxbrain-skill-resolver) inside a
  * REAL OpenClaw gateway. Setup, the gateway, every user turn and the CLI calls
  * are real; only the model is a loopback fake that records each request, so
  * the test reads exactly what OpenClaw sent the model (no key, no paid call).
  *
- * Protects, on the OpenClaw version in GBRAIN_TEST_OPENCLAW_SKILL_BIN (or
+ * Protects, on the OpenClaw version in TENX_TEST_OPENCLAW_SKILL_BIN (or
  * `openclaw` on PATH):
  *  - setup installs the plugin and OpenClaw loads it with before_prompt_build;
  *  - a live turn's request carries the suggestions block for that turn's own
@@ -43,7 +43,7 @@
  *    "listing off, resolver live", and tools.fs.workspaceOnly makes the
  *    block lead with skills_read for it.
  *
- * Skips only when no OpenClaw CLI is found; with GBRAIN_TEST_REQUIRE_OPENCLAW=1
+ * Skips only when no OpenClaw CLI is found; with TENX_TEST_REQUIRE_OPENCLAW=1
  * (CI) a missing CLI fails instead.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -53,8 +53,8 @@ import { join } from 'node:path';
 import { RealOpenclaw, blockIds, openclawBin, promptText, systemText, type ModelRequest, type TelegramMessage, type TelegramUser } from '../helpers/openclaw-real-gateway.ts';
 
 const BIN = openclawBin();
-if (!BIN && process.env.GBRAIN_TEST_REQUIRE_OPENCLAW === '1') throw new Error('GBRAIN_TEST_REQUIRE_OPENCLAW=1 but no OpenClaw CLI was found (set GBRAIN_TEST_OPENCLAW_SKILL_BIN)');
-const PLUGIN = 'gbrain-skill-resolver';
+if (!BIN && process.env.TENX_TEST_REQUIRE_OPENCLAW === '1') throw new Error('TENX_TEST_REQUIRE_OPENCLAW=1 but no OpenClaw CLI was found (set TENX_TEST_OPENCLAW_SKILL_BIN)');
+const PLUGIN = 'tenxbrain-skill-resolver';
 const TURN_MS = 60_000;
 
 const suggested = (t: { request: ModelRequest; message: string }) => blockIds(promptText(t.request, t.message), 'relevant_skills');
@@ -69,7 +69,7 @@ async function expectTurn(oc: RealOpenclaw, session: string, message: string): P
   return { request: t.requests[0]!, message };
 }
 
-describe.skipIf(!BIN)('gbrain-skill-resolver in a real OpenClaw gateway', () => {
+describe.skipIf(!BIN)('tenxbrain-skill-resolver in a real OpenClaw gateway', () => {
   let oc: RealOpenclaw;
   let version = '';
 
@@ -80,16 +80,16 @@ describe.skipIf(!BIN)('gbrain-skill-resolver in a real OpenClaw gateway', () => 
     oc.skill('translate-example', 'Translate a document between English and Spanish keeping its formatting');
     await oc.start();
     version = (await oc.openclaw(['--version'])).stdout.trim().split('\n').at(-1) ?? '';
-    const want = process.env.GBRAIN_TEST_OPENCLAW_EXPECT_VERSION;
+    const want = process.env.TENX_TEST_OPENCLAW_EXPECT_VERSION;
     if (want && !version.includes(want)) throw new Error('expected OpenClaw ' + want + ', found ' + version);
     console.log('[openclaw-skill-resolver-real] ' + version);
-    expect((await oc.gbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
+    expect((await oc.tenxbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
   }, 300_000);
 
   afterAll(async () => { await oc?.close(); }, 60_000);
 
   test('setup installs the plugin for real and OpenClaw loads it with before_prompt_build', async () => {
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json']);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
     expect({ code: r.code, stderr: r.code === 0 ? '' : r.stderr.slice(-3000), stdout: r.code === 0 ? '' : r.stdout.slice(-3000) }).toEqual({ code: 0, stderr: '', stdout: '' });
     const resolver = JSON.parse(r.stdout).skill_resolver;
     expect(resolver.error).toBeUndefined();
@@ -118,7 +118,7 @@ describe.skipIf(!BIN)('gbrain-skill-resolver in a real OpenClaw gateway', () => 
 
   test('a pin reaches the system prompt on the next turn and is never also suggested', async () => {
     const calls = oc.callLines().length;
-    expect((await oc.gbrain(['skills', 'pin', 'add', 'translate-example', '--catalog', 'openclaw-main', '--class', 'owner,conversation'])).code).toBe(0);
+    expect((await oc.tenxbrain(['skills', 'pin', 'add', 'translate-example', '--catalog', 'openclaw-main', '--class', 'owner,conversation'])).code).toBe(0);
     const req = await expectTurn(oc, 'pin-1', 'Translate this document into Spanish and keep the formatting');
     expect(pinned(req)).toEqual(['translate-example']);
     expect(suggested(req) ?? []).not.toContain('translate-example');
@@ -169,7 +169,7 @@ describe.skipIf(!BIN)('gbrain-skill-resolver in a real OpenClaw gateway', () => 
     const config = readFileSync(oc.env.OPENCLAW_CONFIG_PATH!, 'utf8');
     const logAt = oc.gatewayLog.length;
     const flip = async (args: string[]) => {
-      const r = await oc.gbrain(['setup', 'openclaw', ...args, '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json']);
+      const r = await oc.tenxbrain(['setup', 'openclaw', ...args, '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
       expect(r.code).toBe(0);
       expect(JSON.parse(r.stdout).skill_resolver.steps.find((s: { step: string }) => s.step === 'install')).toMatchObject({ action: 'skip' });
     };
@@ -200,7 +200,7 @@ describe.skipIf(!BIN)('gbrain-skill-resolver in a real OpenClaw gateway', () => 
   }, 300_000);
 
   test('doctor reads the plugin healthy', async () => {
-    const r = await oc.gbrain(['doctor', '--only', 'skill_resolver', '--json']);
+    const r = await oc.tenxbrain(['doctor', '--only', 'skill_resolver', '--json']);
     const check = JSON.parse(r.stdout).checks.find((c: { name: string }) => c.name === 'skill_resolver');
     const exposed = check.details.openclaw.agents.find((a: { id: string }) => a.id === 'main')?.owner_unverified;
     expect({ status: check.status, code: check.details.code }).toEqual(exposed ? { status: 'warn', code: 'skill_resolver_owner_unverified' } : { status: 'ok', code: undefined });
@@ -213,7 +213,7 @@ describe.skipIf(!BIN)('gbrain-skill-resolver in a real OpenClaw gateway', () => 
 
   test('fail-open: a corrupted library never fails a turn, injects nothing and logs the refusal', async () => {
     const state = JSON.parse(readFileSync(oc.statePath, 'utf8'));
-    const lib = join(oc.gbrainHome, 'lib', state.library_sha256 + '.mjs');
+    const lib = join(oc.tenxbrainHome, 'lib', state.library_sha256 + '.mjs');
     const good = readFileSync(lib);
     writeFileSync(lib, 'export const broken = ;\n');
     try {
@@ -233,9 +233,9 @@ describe.skipIf(!BIN)('gbrain-skill-resolver in a real OpenClaw gateway', () => 
 
   test('fail-open: a stuck worker never stalls a turn; each miss is logged and the worker is restarted after three', async () => {
     const state = JSON.parse(readFileSync(oc.statePath, 'utf8'));
-    const stuck = 'export const GBRAIN_VERSION = "0.0.0";\nexport async function resolveSkills() { for (;;) {} }\nexport async function buildSkillIndex() {}\nexport async function commitSessionAsync() {}\n';
+    const stuck = 'export const TENX_VERSION = "0.0.0";\nexport async function resolveSkills() { for (;;) {} }\nexport async function buildSkillIndex() {}\nexport async function commitSessionAsync() {}\n';
     const sha = createHash('sha256').update(stuck).digest('hex');
-    const path = join(oc.gbrainHome, 'lib', sha + '.mjs');
+    const path = join(oc.tenxbrainHome, 'lib', sha + '.mjs');
     writeFileSync(path, stuck);
     chmodSync(path, 0o644);
     writeFileSync(oc.statePath, JSON.stringify({ ...state, library_sha256: sha }, null, 2));
@@ -255,13 +255,13 @@ describe.skipIf(!BIN)('gbrain-skill-resolver in a real OpenClaw gateway', () => 
   }, 300_000);
 
   test('off removes the plugin from OpenClaw and keeps the pins', async () => {
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'off', '--gbrain-bin', oc.gbrainBin, '--json']);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'off', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
     expect(r.code).toBe(0);
     const inspect = await oc.openclaw(['plugins', 'inspect', PLUGIN, '--json']);
     expect(inspect.code === 0 && inspect.stdout.includes('"status": "loaded"')).toBe(false);
     const list = await oc.openclaw(['plugins', 'list', '--json']);
     expect(list.stdout).not.toContain(PLUGIN);
-    const cfg = JSON.parse(readFileSync(join(oc.gbrainHome, 'config.json'), 'utf8'));
+    const cfg = JSON.parse(readFileSync(join(oc.tenxbrainHome, 'config.json'), 'utf8'));
     expect(JSON.stringify(cfg)).toContain('translate-example');
   }, 180_000);
 });
@@ -283,7 +283,7 @@ describe.skipIf(!BIN)('a 750-skill directory in a real OpenClaw', () => {
       oc.skill(name, description);
     }
     await oc.start();
-    expect((await oc.gbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
+    expect((await oc.tenxbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
   }, 300_000);
 
   afterAll(async () => { await oc?.close(); }, 60_000);
@@ -299,7 +299,7 @@ describe.skipIf(!BIN)('a 750-skill directory in a real OpenClaw', () => {
     expect(list.stderr).toMatch(/truncating discovery.*childDirCount=750.*maxSkillsLoadedPerSource=200/);
     expect(list.stdout).not.toContain('truncating');
 
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json']);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
     expect(r.code).toBe(0);
     const resolver = JSON.parse(r.stdout).skill_resolver;
     expect(resolver.agents).toEqual([expect.objectContaining({ id: 'main', sources: expect.objectContaining({ 'openclaw-workspace': 200 }) })]);
@@ -308,7 +308,7 @@ describe.skipIf(!BIN)('a 750-skill directory in a real OpenClaw', () => {
     expect(state.agents.main.exclude_ids.filter((id: string) => /^skill-\d{4}-/.test(id))).toHaveLength(550);
     expect(state.agents.main.exclude_ids).toEqual(expect.arrayContaining([targets[250], targets[350]]));
 
-    const doctor = await oc.gbrain(['doctor', '--only', 'skill_resolver', '--json']);
+    const doctor = await oc.tenxbrain(['doctor', '--only', 'skill_resolver', '--json']);
     expect(doctor.stdout).not.toContain('skill_resolver_host_load_cut');
 
     await oc.startGateway();
@@ -327,7 +327,7 @@ describe.skipIf(!BIN)('a 750-skill directory in a real OpenClaw', () => {
     expect((await oc.openclaw(['config', 'set', 'skills.limits.maxSkillsLoadedPerSource', '1000'])).code).toBe(0);
     const both = await oc.openclaw(['skills', 'list', '--json', '--agent', 'main']);
     expect(count(both.stdout)).toBe(750);
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json']);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout).skill_resolver.notes.join('\n')).not.toContain('skill_resolver_host_load_cut');
     expect(JSON.parse(readFileSync(oc.statePath, 'utf8')).agents.main.exclude_ids.filter((id: string) => /^skill-\d{4}-/.test(id))).toEqual([]);
@@ -347,7 +347,7 @@ describe.skipIf(!BIN)('listing off with a skill outside the workspace in a real 
     writeFileSync(oc.env.OPENCLAW_CONFIG_PATH!, JSON.stringify(cfg, null, 2));
   };
   const setup = async (extra: string[] = []) => {
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json', ...extra]);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json', ...extra]);
     expect({ code: r.code, stderr: r.code === 0 ? '' : r.stderr.slice(-3000), stdout: r.code === 0 ? '' : r.stdout.slice(-3000) }).toEqual({ code: 0, stderr: '', stdout: '' });
     return JSON.parse(r.stdout).skill_resolver;
   };
@@ -368,12 +368,12 @@ describe.skipIf(!BIN)('listing off with a skill outside the workspace in a real 
       cfg.agents.entries = { main: { skillsLimits: { maxSkillsPromptChars: 0 } } };
       cfg.tools = { toolSearch: { enabled: true, mode: 'tools' } };
     });
-    expect((await oc.gbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
+    expect((await oc.tenxbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
   }, 300_000);
 
   afterAll(async () => { await oc?.close(); }, 60_000);
 
-  test("setup reads the running gateway's skills.status: the extra dir is indexed, the workspace copy of a clash wins, and the state names the roots, the paths and the gbrain home", async () => {
+  test("setup reads the running gateway's skills.status: the extra dir is indexed, the workspace copy of a clash wins, and the state names the roots, the paths and the tenxbrain home", async () => {
     await oc.startGateway();
     const resolver = await setup();
     expect(resolver.agents).toEqual([expect.objectContaining({ id: 'main', mode: 'live', sources: expect.objectContaining({ 'openclaw-workspace': 2, 'openclaw-extra': 1 }) })]);
@@ -381,7 +381,7 @@ describe.skipIf(!BIN)('listing off with a skill outside the workspace in a real 
     expect(calls).toContain('gateway call skills.status --params {"agentId":"main"} --json');
     expect(calls.some((l) => l.startsWith('skills info'))).toBe(false);
     const state = JSON.parse(readFileSync(oc.statePath, 'utf8'));
-    expect(state.gbrain_home).toBe(oc.gbrainHome);
+    expect(state.tenxbrain_home).toBe(oc.tenxbrainHome);
     const a = state.agents.main;
     expect(a.skill_roots.map((r: { source: string }) => r.source)).toEqual(expect.arrayContaining(['openclaw-workspace', 'openclaw-extra']));
     expect(a.skill_files['invoice-example']).toBe(invoicePath);
@@ -430,13 +430,13 @@ describe.skipIf(!BIN)('listing off with a skill outside the workspace in a real 
     expect(reads().slice(before)).toEqual([expect.objectContaining({ skill: 'invoice-example', tool: 'skills_read', via: 'dispatch', source: 'openclaw-extra', suggested: true })]);
   }, 180_000);
 
-  test('doctor reads "listing off, resolver live", names the gbrain home and splits recent counts by source and session class', async () => {
-    const r = await oc.gbrain(['doctor', '--only', 'skill_resolver', '--json']);
+  test('doctor reads "listing off, resolver live", names the tenxbrain home and splits recent counts by source and session class', async () => {
+    const r = await oc.tenxbrain(['doctor', '--only', 'skill_resolver', '--json']);
     const check = JSON.parse(r.stdout.slice(r.stdout.indexOf('{'))).checks.find((c: { name: string }) => c.name === 'skill_resolver');
     const exposed = check.details.openclaw.agents.find((a: { id: string }) => a.id === 'main')?.owner_unverified;
     expect({ status: check.status, code: check.details.code, message: check.message }).toEqual({ status: exposed ? 'warn' : 'ok', code: exposed ? 'skill_resolver_owner_unverified' : undefined, message: expect.stringContaining('listing off, resolver live') });
     const d = check.details.openclaw;
-    expect(d.gbrain_home).toBe(oc.gbrainHome);
+    expect(d.tenxbrain_home).toBe(oc.tenxbrainHome);
     expect(d.agents[0]).toMatchObject({ id: 'main', listing: 'off', path_reads: 'any', verdict: 'listing off, resolver live' });
     expect(d.recent.by_source['openclaw-extra']).toMatchObject({ suggested: 2, reads: 2, reads_of_suggested: 2 });
     console.log('[openclaw-skill-resolver-real] session classes on openclaw agent turns: ' + JSON.stringify(d.recent.by_session_class));
@@ -494,10 +494,10 @@ describe.skipIf(!BIN)('channel turns, internal turns and retries in a real OpenC
     oc.skill('album-example', 'Archive old photos into a compressed album folder by year');
     await oc.start();
     await oc.startTelegram({ allowFrom: [String(OWNER.id)], groupAllowFrom: [String(OWNER.id), String(MEMBER.id)], groups: [String(GROUP.id)] });
-    expect((await oc.gbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json']);
+    expect((await oc.tenxbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
     expect({ code: r.code, stderr: r.code === 0 ? '' : r.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
-    expect((await oc.gbrain(['skills', 'pin', 'add', 'translate-example', '--catalog', 'openclaw-main', '--class', 'owner,conversation'])).code).toBe(0);
+    expect((await oc.tenxbrain(['skills', 'pin', 'add', 'translate-example', '--catalog', 'openclaw-main', '--class', 'owner,conversation'])).code).toBe(0);
     await oc.startGateway();
   }, 300_000);
 
@@ -523,7 +523,7 @@ describe.skipIf(!BIN)('channel turns, internal turns and retries in a real OpenC
   }, 180_000);
 
   test('--owner-sender: the owner gets suggestions in the group, another member gets the pins only', async () => {
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--owner-sender', String(OWNER.id), '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json']);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--owner-sender', String(OWNER.id), '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
     expect(r.code).toBe(0);
     const owner = await channelTurn({ chat: GROUP, from: OWNER, text: 'Archive my old photos into a compressed album folder by year' });
     expect(suggested(owner)).toEqual(['album-example']);
@@ -567,10 +567,10 @@ describe.skipIf(!BIN)('session classes and the session-start brief in a real Ope
     mkdirSync(join(oc.workspace, 'skills', 'ledger-example'), { recursive: true });
     writeFileSync(join(oc.workspace, 'skills', 'ledger-example', 'SKILL.md'), '---\nname: ledger-example\ndescription: "Review the private household ledger and its monthly balances"\naudience: owner\n---\n# ledger-example\n');
     await oc.start();
-    expect((await oc.gbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--pins-route', 'first_turn', '--agent', 'main', '--gbrain-bin', oc.gbrainBin, '--json']);
+    expect((await oc.tenxbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--pins-route', 'first_turn', '--agent', 'main', '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
     expect({ code: r.code, stderr: r.code === 0 ? '' : r.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
-    expect((await oc.gbrain(['skills', 'pin', 'add', 'translate-example', '--catalog', 'openclaw-main'])).code).toBe(0);
+    expect((await oc.tenxbrain(['skills', 'pin', 'add', 'translate-example', '--catalog', 'openclaw-main'])).code).toBe(0);
     await oc.startGateway();
   }, 300_000);
 
@@ -603,7 +603,7 @@ describe.skipIf(!BIN)('session classes and the session-start brief in a real Ope
     expect(suggested({ request: after.request, message: 'Please deploy the web service to production with a rolling restart' })).toEqual(['deploy-example']);
     await oc.waitForLog(4);
     expect(oc.logLines().filter((l) => l.brief === true).length).toBe(1);
-    const ledger = readFileSync(join(oc.gbrainHome, 'openclaw-session-briefs.jsonl'), 'utf8').trim().split('\n');
+    const ledger = readFileSync(join(oc.tenxbrainHome, 'openclaw-session-briefs.jsonl'), 'utf8').trim().split('\n');
     expect(ledger.length).toBe(1);
   }, 300_000);
 
@@ -619,7 +619,7 @@ describe.skipIf(!BIN)('session classes and the session-start brief in a real Ope
     expect(briefs.length).toBeGreaterThanOrEqual(1);
     expect(briefs.every((n) => n === 1)).toBe(true);
     expect(oc.logLines().filter((l) => l.brief === true).length).toBe(2);
-    const ledger = readFileSync(join(oc.gbrainHome, 'openclaw-session-briefs.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { k: string; drop?: boolean });
+    const ledger = readFileSync(join(oc.tenxbrainHome, 'openclaw-session-briefs.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { k: string; drop?: boolean });
     expect(ledger.map((l) => !!l.drop)).toEqual([false, true, false]);
     expect(new Set(ledger.map((l) => l.k)).size).toBe(1);
   }, 300_000);
@@ -652,10 +652,10 @@ describe.skipIf(!BIN)('a shared main session in a real OpenClaw gateway (session
     oc.skill('translate-example', 'Translate a document between English and Spanish keeping its formatting');
     await oc.start();
     await oc.startTelegram({ allowFrom: [String(OWNER.id), String(GUEST.id)], groupAllowFrom: [], groups: [] });
-    expect((await oc.gbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
-    const r = await oc.gbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--owner-sender', String(OWNER.id), '--operator-rule', RULE, '--gbrain-bin', oc.gbrainBin, '--json']);
+    expect((await oc.tenxbrain(['init', '--pglite', '--no-embedding'])).code).toBe(0);
+    const r = await oc.tenxbrain(['setup', 'openclaw', '--skill-loading', 'resolve', '--agent', 'main', '--owner-sender', String(OWNER.id), '--operator-rule', RULE, '--tenxbrain-bin', oc.tenxbrainBin, '--json']);
     expect({ code: r.code, stderr: r.code === 0 ? '' : r.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
-    expect((await oc.gbrain(['skills', 'pin', 'add', 'translate-example', '--catalog', 'openclaw-main'])).code).toBe(0);
+    expect((await oc.tenxbrain(['skills', 'pin', 'add', 'translate-example', '--catalog', 'openclaw-main'])).code).toBe(0);
     await oc.startGateway();
   }, 300_000);
 

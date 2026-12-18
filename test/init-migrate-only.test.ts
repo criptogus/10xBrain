@@ -1,18 +1,18 @@
 /**
- * Tests for `gbrain init --migrate-only` — the schema-only primitive used by
+ * Tests for `tenxbrain init --migrate-only` — the schema-only primitive used by
  * apply-migrations, the stopgap script, and the postinstall hook.
  *
  * The key contract: migrate-only MUST NOT call saveConfig. Running it on an
  * existing Postgres install must not flip it to PGLite. Running it against a
- * missing config must fail loudly with a clear "run gbrain init first" error.
+ * missing config must fail loudly with a clear "run tenxbrain init first" error.
  *
  * Uses subprocess invocations (not in-proc) because runInit calls
  * process.exit(1) on error paths, which breaks test isolation. Spawns route
  * through test/helpers/cli-spawn.ts (async Bun.spawn; DATABASE_URL /
- * GBRAIN_DATABASE_URL always stripped — the "no config" error paths need
+ * TENX_DATABASE_URL always stripped — the "no config" error paths need
  * loadConfig() to return null, which any env-var fallback would defeat, see
- * src/core/config.ts:30; opts.home pins BOTH HOME and GBRAIN_HOME so the
- * child never reads the operator's real ~/.gbrain). The four error paths are
+ * src/core/config.ts:30; opts.home pins BOTH HOME and TENX_HOME so the
+ * child never reads the operator's real ~/.tenxbrain). The four error paths are
  * flag/config validation that exits before any write, so they share one
  * empty home and run once through runCliBatch (width 2 — the machine-wide
  * cap, see cli-spawn.ts) in the describe's beforeAll; each test asserts on
@@ -28,7 +28,7 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 import { runCli, runCliBatch, type CliResult } from './helpers/cli-spawn.ts';
 
-describe('gbrain init --migrate-only — error paths', () => {
+describe('tenxbrain init --migrate-only — error paths', () => {
   // Every argv here is a validation-failure path verified to exit before any
   // migrate-only side effects (no config write, no DB touch), so all four
   // share one empty home. That makes the config.json absence checks below
@@ -46,7 +46,7 @@ describe('gbrain init --migrate-only — error paths', () => {
   const batched = new Map<string, CliResult>();
 
   beforeAll(async () => {
-    errHome = mkdtempSync(join(tmpdir(), 'gbrain-init-migrate-only-test-'));
+    errHome = mkdtempSync(join(tmpdir(), 'tenxbrain-init-migrate-only-test-'));
     const results = await runCliBatch(ERROR_ARGVS, { home: errHome });
     ERROR_ARGVS.forEach((argv, i) => batched.set(argv.join(' '), results[i]));
   }, 60_000);
@@ -57,7 +57,7 @@ describe('gbrain init --migrate-only — error paths', () => {
 
   function cached(...argv: string[]): CliResult {
     const r = batched.get(argv.join(' '));
-    if (!r) throw new Error(`not in ERROR_ARGVS batch: gbrain ${argv.join(' ')}`);
+    if (!r) throw new Error(`not in ERROR_ARGVS batch: tenxbrain ${argv.join(' ')}`);
     return r;
   }
 
@@ -67,7 +67,7 @@ describe('gbrain init --migrate-only — error paths', () => {
     expect(result.stderr).toContain('unknown flag --dry-run');
     // Unknown safety flags must not fall through to the migration path.
     expect(result.stderr).not.toContain('No brain configured');
-    expect(existsSync(join(errHome, '.gbrain', 'config.json'))).toBe(false);
+    expect(existsSync(join(errHome, '.tenxbrain', 'config.json'))).toBe(false);
   });
 
   test('unknown flags respect --json output', () => {
@@ -85,7 +85,7 @@ describe('gbrain init --migrate-only — error paths', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain('No brain configured');
     // Config file must not have been created (no saveConfig silently)
-    expect(existsSync(join(errHome, '.gbrain', 'config.json'))).toBe(false);
+    expect(existsSync(join(errHome, '.tenxbrain', 'config.json'))).toBe(false);
   });
 
   test('JSON output flag emits a structured error', () => {
@@ -100,7 +100,7 @@ describe('gbrain init --migrate-only — error paths', () => {
   });
 });
 
-describe('gbrain init --migrate-only — happy path with PGLite config', () => {
+describe('tenxbrain init --migrate-only — happy path with PGLite config', () => {
   // One home for both tests: the config-preservation test builds the brain,
   // the idempotence test reruns against it. Declaration order IS execution
   // order within a bun test file, so the reuse never observes an unbuilt
@@ -109,7 +109,7 @@ describe('gbrain init --migrate-only — happy path with PGLite config', () => {
   let firstRun: CliResult | null = null;
 
   beforeAll(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-init-migrate-only-test-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-init-migrate-only-test-'));
   });
 
   afterAll(() => {
@@ -118,10 +118,10 @@ describe('gbrain init --migrate-only — happy path with PGLite config', () => {
 
   test('applies schema against existing PGLite config; does NOT modify config.json', async () => {
     // Seed an existing PGLite config + brain file.
-    const gbrainDir = join(home, '.gbrain');
-    mkdirSync(gbrainDir, { recursive: true });
-    const dbPath = join(gbrainDir, 'brain.pglite');
-    const configPath = join(gbrainDir, 'config.json');
+    const tenxbrainDir = join(home, '.tenxbrain');
+    mkdirSync(tenxbrainDir, { recursive: true });
+    const dbPath = join(tenxbrainDir, 'brain.pglite');
+    const configPath = join(tenxbrainDir, 'config.json');
     const cfg = { engine: 'pglite', database_path: dbPath };
     writeFileSync(configPath, JSON.stringify(cfg, null, 2) + '\n');
 
@@ -157,10 +157,10 @@ describe('gbrain init --migrate-only — happy path with PGLite config', () => {
     // here (the original two-spawn shape).
     let first = firstRun;
     if (first === null) {
-      const gbrainDir = join(home, '.gbrain');
-      mkdirSync(gbrainDir, { recursive: true });
-      const dbPath = join(gbrainDir, 'brain.pglite');
-      writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath }) + '\n');
+      const tenxbrainDir = join(home, '.tenxbrain');
+      mkdirSync(tenxbrainDir, { recursive: true });
+      const dbPath = join(tenxbrainDir, 'brain.pglite');
+      writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath }) + '\n');
       first = await runCli(['init', '--migrate-only', '--json'], { home });
     }
     expect(first.exitCode).toBe(0);

@@ -1,5 +1,5 @@
 /**
- * `gbrain bootstrap repo` — private-repo creation with a hard privacy gate
+ * `tenxbrain bootstrap repo` — private-repo creation with a hard privacy gate
  * [G8, CX2-1, plan D6]. Library module: the CLI dispatcher wires it later.
  *
  * Invariants (G8):
@@ -88,7 +88,7 @@ export interface RepoReceipt extends InstallReceipt {
 /** The one copy of the cloud repo-adoption instruction (two error sites). */
 export const CLOUD_ATTACH_FLOW_HINT =
   'Create the private repo from a normal machine (or github.com), open a cloud session ON that repo, ' +
-  'then run `gbrain bootstrap attach`.';
+  'then run `tenxbrain bootstrap attach`.';
 
 /** GitHub repo-name slug: lowercase, alnum runs joined by '-'. */
 export function slugifyRepoName(name: string): string {
@@ -118,19 +118,19 @@ function requireInitializedManifest(workspaceDir: string): { state: ManifestStat
     case 'template':
       throw new BootstrapError(
         'TEMPLATE_UNINITIALIZED',
-        'this is an uninitialized template — run `gbrain bootstrap render` first',
+        'this is an uninitialized template — run `tenxbrain bootstrap render` first',
       );
     case 'absent':
       throw new BootstrapError(
         'NOT_A_WORKSPACE',
-        `not an agent workspace (no agent.json in ${workspaceDir}) — run \`gbrain bootstrap render\` first`,
+        `not an agent workspace (no agent.json in ${workspaceDir}) — run \`tenxbrain bootstrap render\` first`,
       );
     case 'invalid':
       throw new BootstrapError('MANIFEST_INVALID', `agent.json is invalid: ${state.reason}`);
     case 'newer_format':
       throw new BootstrapError(
         'NEWER_FORMAT',
-        `agent.json format_version ${state.manifest.format_version} is newer than this gbrain understands — upgrade gbrain first`,
+        `agent.json format_version ${state.manifest.format_version} is newer than this tenxbrain understands — upgrade tenxbrain first`,
       );
   }
 }
@@ -216,7 +216,7 @@ async function setRepoLocalIdentity(
   if (failed) {
     throw new BootstrapError(
       'REPO_CREATE_FAILED',
-      `could not set the repo-local git identity (git config failed: ${failed.stderr.trim() || `exit ${failed.code}`}) — commits would fail; fix the git state and re-run \`gbrain bootstrap repo\``,
+      `could not set the repo-local git identity (git config failed: ${failed.stderr.trim() || `exit ${failed.code}`}) — commits would fail; fix the git state and re-run \`tenxbrain bootstrap repo\``,
     );
   }
 }
@@ -246,7 +246,7 @@ async function assertAdoptableOrigin(
   if (ls.code !== 0) {
     throw new BootstrapError(
       'REMOTE_CHECK_FAILED',
-      `could not list ${owner}/${name} to confirm it is safe to adopt (git ls-remote failed: ${ls.stderr.trim() || `exit ${ls.code}`}) — nothing was pushed; re-run \`gbrain bootstrap repo\``,
+      `could not list ${owner}/${name} to confirm it is safe to adopt (git ls-remote failed: ${ls.stderr.trim() || `exit ${ls.code}`}) — nothing was pushed; re-run \`tenxbrain bootstrap repo\``,
       { details: { owner, name } },
     );
   }
@@ -256,9 +256,9 @@ async function assertAdoptableOrigin(
   throw new BootstrapError(
     'ORIGIN_NOT_EMPTY',
     `${owner}/${name} already has content that bootstrap did not put there. ` +
-      '`gbrain bootstrap repo` adopts only an EMPTY repo you just created. ' +
+      '`tenxbrain bootstrap repo` adopts only an EMPTY repo you just created. ' +
       'Create a new EMPTY private repo (no README/.gitignore/license) under your own account and point this workspace at it, ' +
-      'or run `gbrain bootstrap attach` if this is an existing agent workspace.',
+      'or run `tenxbrain bootstrap attach` if this is an existing agent workspace.',
     { details: { owner, name } },
   );
 }
@@ -276,7 +276,7 @@ async function verifyRepoPrivate(runner: ExecRunner, owner: string, name: string
   if (login === null) {
     throw new BootstrapError(
       'VERIFY_UNAVAILABLE',
-      `could not read the authenticated GitHub user to verify ownership of ${owner}/${name} — check \`gh auth status\` and re-run \`gbrain bootstrap repo\`.`,
+      `could not read the authenticated GitHub user to verify ownership of ${owner}/${name} — check \`gh auth status\` and re-run \`tenxbrain bootstrap repo\`.`,
       { details: { owner, name } },
     );
   }
@@ -285,7 +285,7 @@ async function verifyRepoPrivate(runner: ExecRunner, owner: string, name: string
       'ORIGIN_EXISTS',
       `${owner}/${name} is owned by ${owner}, not the authenticated GitHub user (${login}) — ` +
         'bootstrap only blesses repos it created under your own account. ' +
-        'If this is a clone of an existing agent workspace, run `gbrain bootstrap attach` instead.',
+        'If this is a clone of an existing agent workspace, run `tenxbrain bootstrap attach` instead.',
       { details: { owner, name, login } },
     );
   }
@@ -300,7 +300,7 @@ async function verifyRepoPrivate(runner: ExecRunner, owner: string, name: string
       : isRateLimitOr5xx(res.stderr)
         ? 'GitHub API rate limit / server error'
         : `gh api failed: ${res.stderr.trim() || `exit ${res.code}`}`;
-    const nextStep = proxyBlocked ? CLOUD_ATTACH_FLOW_HINT : 'The repo may be fine — re-run `gbrain bootstrap repo` to verify.';
+    const nextStep = proxyBlocked ? CLOUD_ATTACH_FLOW_HINT : 'The repo may be fine — re-run `tenxbrain bootstrap repo` to verify.';
     throw new BootstrapError(
       'VERIFY_UNAVAILABLE',
       `could not verify that ${owner}/${name} is private (${reason}). ` +
@@ -312,7 +312,7 @@ async function verifyRepoPrivate(runner: ExecRunner, owner: string, name: string
     throw new BootstrapError(
       'REPO_NOT_PRIVATE',
       `${owner}/${name} is NOT private (API said: ${res.stdout.trim() || 'empty'}). ` +
-        'Make it private in the GitHub settings (or delete it) before re-running `gbrain bootstrap repo`.',
+        'Make it private in the GitHub settings (or delete it) before re-running `tenxbrain bootstrap repo`.',
       { details: { owner, name, answer: res.stdout.trim() } },
     );
   }
@@ -332,8 +332,8 @@ function updateGithubMd(workspaceDir: string, url: string): void {
 /** Load-or-synthesize the machine-local receipt (minimal one when render's is
  * missing — crash between render and receipt write), with the bootstrap/ subdir
  * ensured and the overwrite guard run. Shared by the record helpers. */
-function loadReceiptForWrite(gbrainHomeDir: string, workspaceDir: string, manifest: AgentManifest): RepoReceipt {
-  const existing = readReceipt(gbrainHomeDir) as RepoReceipt | null;
+function loadReceiptForWrite(tenxbrainHomeDir: string, workspaceDir: string, manifest: AgentManifest): RepoReceipt {
+  const existing = readReceipt(tenxbrainHomeDir) as RepoReceipt | null;
   const receipt: RepoReceipt = existing ?? {
     receipt_version: 1,
     workspace_dir: realpathOrResolve(workspaceDir),
@@ -347,8 +347,8 @@ function loadReceiptForWrite(gbrainHomeDir: string, workspaceDir: string, manife
   };
   // writeReceipt assumes the bootstrap/ subdir exists (render creates it);
   // repo may run first after a crash, so create it defensively.
-  mkdirSync(join(gbrainHomeDir, 'bootstrap'), { recursive: true });
-  const guard = guardReceiptOverwrite(gbrainHomeDir); // throws on newer-format receipts
+  mkdirSync(join(tenxbrainHomeDir, 'bootstrap'), { recursive: true });
+  const guard = guardReceiptOverwrite(tenxbrainHomeDir); // throws on newer-format receipts
   if (guard.brokenBackupPath) {
     console.error(`WARNING: the install receipt was unreadable; backed it up to ${guard.brokenBackupPath} and wrote a fresh one.`);
   }
@@ -357,19 +357,19 @@ function loadReceiptForWrite(gbrainHomeDir: string, workspaceDir: string, manife
 
 /** Proof-of-intent: record `pending_repo_url` BEFORE the first push, so a
  * post-push/pre-record crash is recognized as OURS on re-run (see Gate 4). */
-function recordPendingRepo(gbrainHomeDir: string, workspaceDir: string, manifest: AgentManifest, url: string): void {
-  const receipt = loadReceiptForWrite(gbrainHomeDir, workspaceDir, manifest);
+function recordPendingRepo(tenxbrainHomeDir: string, workspaceDir: string, manifest: AgentManifest, url: string): void {
+  const receipt = loadReceiptForWrite(tenxbrainHomeDir, workspaceDir, manifest);
   receipt.pending_repo_url = url;
-  writeReceipt(gbrainHomeDir, receipt);
+  writeReceipt(tenxbrainHomeDir, receipt);
 }
 
 /** Record the created/adopted repo URL AFTER a successful push, clearing the
  * pending marker (the durable idempotency key). */
-function recordRepoInReceipt(gbrainHomeDir: string, workspaceDir: string, manifest: AgentManifest, url: string): void {
-  const receipt = loadReceiptForWrite(gbrainHomeDir, workspaceDir, manifest);
+function recordRepoInReceipt(tenxbrainHomeDir: string, workspaceDir: string, manifest: AgentManifest, url: string): void {
+  const receipt = loadReceiptForWrite(tenxbrainHomeDir, workspaceDir, manifest);
   receipt.repo_url = url;
   delete receipt.pending_repo_url;
-  writeReceipt(gbrainHomeDir, receipt);
+  writeReceipt(tenxbrainHomeDir, receipt);
   // Fix-path invalidation: the workspace just gained a verified remote — the
   // backup-coverage cache must stop warning NOW, not at the next 30-day
   // recompute (backup/status-file.ts). Best-effort by construction.
@@ -391,7 +391,7 @@ async function stagedAndUntrackedFiles(runner: ExecRunner, workspaceDir: string)
   if (res.code !== 0) {
     throw new BootstrapError(
       'REPO_CREATE_FAILED',
-      `could not enumerate files for the pre-push secret scan (git ls-files failed: ${res.stderr.trim() || `exit ${res.code}`}) — nothing was committed or pushed; fix the git state and re-run \`gbrain bootstrap repo\``,
+      `could not enumerate files for the pre-push secret scan (git ls-files failed: ${res.stderr.trim() || `exit ${res.code}`}) — nothing was committed or pushed; fix the git state and re-run \`tenxbrain bootstrap repo\``,
     );
   }
   return res.stdout.split('\0').filter((s) => s.length > 0);
@@ -404,7 +404,7 @@ async function trackedFiles(runner: ExecRunner, workspaceDir: string): Promise<s
   if (res.code !== 0) {
     throw new BootstrapError(
       'REPO_CREATE_FAILED',
-      `could not enumerate tracked files for the pre-push secret scan (git ls-files failed: ${res.stderr.trim() || `exit ${res.code}`}) — nothing was pushed; fix the git state and re-run \`gbrain bootstrap repo\``,
+      `could not enumerate tracked files for the pre-push secret scan (git ls-files failed: ${res.stderr.trim() || `exit ${res.code}`}) — nothing was pushed; fix the git state and re-run \`tenxbrain bootstrap repo\``,
     );
   }
   return res.stdout.split('\0').filter((s) => s.length > 0);
@@ -422,14 +422,14 @@ function secretScanOrThrow(workspaceDir: string, relFiles: string[]): void {
   if (findings.length > 0) {
     const sample = findings.slice(0, 5).map((f) => {
       const { since } = f as SecretFinding & { since?: string };
-      return `${f.file}:${f.line} [${f.pattern}${since ? ` since gbrain v${since.replace(/^v/, '')}` : ''}] ${f.fingerprint}`;
+      return `${f.file}:${f.line} [${f.pattern}${since ? ` since tenxbrain v${since.replace(/^v/, '')}` : ''}] ${f.fingerprint}`;
     }).join('; ');
     throw new BootstrapError(
       'SECRET_SCAN_BLOCKED',
       `secret scan found ${findings.length} finding(s) before the first push: ${sample}` +
         `${findings.length > 5 ? '; …' : ''} — nothing was committed or pushed. ` +
         'Remove a real credential first; allowlist only a reviewed false positive by appending its fingerprint to ' +
-        `${shellQuote(resolve(workspaceDir, SCAN_ALLOW_FILENAME))} (${SECRET_SCAN_REFUSAL_DOCS}), then re-run \`gbrain bootstrap repo\`.` +
+        `${shellQuote(resolve(workspaceDir, SCAN_ALLOW_FILENAME))} (${SECRET_SCAN_REFUSAL_DOCS}), then re-run \`tenxbrain bootstrap repo\`.` +
         scanAllowProblems(allowlist).map((p) => ` ${SCAN_ALLOW_FILENAME} line ${p.entry}: ${p.problem}.`).join(''),
       { details: { findings: findings.length } },
     );
@@ -478,12 +478,12 @@ export async function ensureWorkspaceCommit(runner: ExecRunner, workspaceDir: st
     if (hasCommit) return; // clean commit already exists; nothing new to add
     throw new BootstrapError(
       'REPO_CREATE_FAILED',
-      'the workspace has no files to commit — render identity files first (`gbrain bootstrap render`), then re-run `gbrain bootstrap repo`',
+      'the workspace has no files to commit — render identity files first (`tenxbrain bootstrap render`), then re-run `tenxbrain bootstrap repo`',
     );
   }
 
-  await recordIntentAsync(workspaceDir, { writer: 'bootstrap', head_before: hasCommit ? head.stdout.trim() || null : null, message: 'gbrain: bootstrap workspace' });
-  const commit = await runner(['git', '-C', workspaceDir, 'commit', '-m', 'gbrain: bootstrap workspace']);
+  await recordIntentAsync(workspaceDir, { writer: 'bootstrap', head_before: hasCommit ? head.stdout.trim() || null : null, message: 'tenxbrain: bootstrap workspace' });
+  const commit = await runner(['git', '-C', workspaceDir, 'commit', '-m', 'tenxbrain: bootstrap workspace']);
   if (commit.code !== 0 && !hasCommit) {
     throw new BootstrapError(
       'REPO_CREATE_FAILED',
@@ -528,7 +528,7 @@ async function assertOriginMatches(
       'ORIGIN_EXISTS',
       `origin now resolves to ${fetchUrl || '(unset)'}, not the verified-private ${owner}/${name} — refusing to push. ` +
         'The remote changed after the privacy verification; restore it (git remote set-url origin <the created repo>) ' +
-        'and re-run `gbrain bootstrap repo`.',
+        'and re-run `tenxbrain bootstrap repo`.',
       { details: { which: 'fetch', expected: `${owner}/${name}`, actual: fetchUrl } },
     );
   }
@@ -545,7 +545,7 @@ async function assertOriginMatches(
         'ORIGIN_EXISTS',
         `origin push URL resolves to ${pushUrl}, not the verified-private ${owner}/${name} — refusing to push. ` +
           'A separate push URL (remote.origin.pushurl) points elsewhere; clear that config key ' +
-          'and re-run `gbrain bootstrap repo`.',
+          'and re-run `tenxbrain bootstrap repo`.',
         { details: { which: 'push', expected: `${owner}/${name}`, actual: pushUrl } },
       );
     }
@@ -580,7 +580,7 @@ async function ensureRemoteHasWorkspace(
     throw new BootstrapError(
       'REPO_CREATE_FAILED',
       `completing the deferred first push to ${owner}/${name} failed: ${push.stderr.trim() || `exit ${push.code}`} — ` +
-        'the repo exists and is private; commit your work and re-run `gbrain bootstrap repo`',
+        'the repo exists and is private; commit your work and re-run `tenxbrain bootstrap repo`',
       { details: { branch: pushBranch, stderr: push.stderr } },
     );
   }
@@ -592,8 +592,8 @@ async function ensureRemoteHasWorkspace(
 
 export interface CreatePrivateRepoOptions {
   runner?: ExecRunner;
-  /** The gbrain home holding the install receipt (default: configDir()). */
-  gbrainHomeDir?: string;
+  /** The tenxbrain home holding the install receipt (default: configDir()). */
+  tenxbrainHomeDir?: string;
   /** The refusal for publishing `target` and its whole history (default: the range secret scan; a seam for runner fakes). */
   scanHistory?: HistoryScan;
   /** The whole-history scan's time budget (`--scan-timeout`; default 300 s). */
@@ -602,7 +602,7 @@ export interface CreatePrivateRepoOptions {
 
 type HistoryScan = (workspaceDir: string, target: string) => OperationError | null;
 const scanWholeHistory = (timeoutMs?: number): HistoryScan => (workspaceDir, target) => stagedScanPublishRefusal(workspaceDir, '', target,
-  { timeoutMs, progress: line => process.stderr.write(`[gbrain] ${line}\n`), retryArgv: ['gbrain', 'bootstrap', 'repo'] });
+  { timeoutMs, progress: line => process.stderr.write(`[tenxbrain] ${line}\n`), retryArgv: ['tenxbrain', 'bootstrap', 'repo'] });
 
 /**
  * #8902: a first push publishes the branch's whole history, including commits a script made with plain `git commit`
@@ -621,7 +621,7 @@ async function assertHistoryPublishable(runner: ExecRunner, workspaceDir: string
   const refusal = scan(workspaceDir, scanned);
   if (refusal) throw refusal;
   if (await tip() !== scanned) {
-    throw new BootstrapError('REPO_CREATE_FAILED', `branch ${branch} moved while its history was scanned — nothing was pushed; re-run \`gbrain bootstrap repo\``);
+    throw new BootstrapError('REPO_CREATE_FAILED', `branch ${branch} moved while its history was scanned — nothing was pushed; re-run \`tenxbrain bootstrap repo\``);
   }
 }
 
@@ -654,7 +654,7 @@ export async function createPrivateRepo(
   opts: CreatePrivateRepoOptions = {},
 ): Promise<CreatePrivateRepoResult> {
   const runner = opts.runner ?? defaultRunner;
-  const gbrainHomeDir = opts.gbrainHomeDir ?? configDir();
+  const tenxbrainHomeDir = opts.tenxbrainHomeDir ?? configDir();
   const scan = opts.scanHistory ?? scanWholeHistory(opts.scanTimeoutMs);
 
   // Gate 1: gh on PATH. Exit-code-2 semantics — the human installs gh.
@@ -662,7 +662,7 @@ export async function createPrivateRepo(
   if (ghVersion.code !== 0) {
     throw new BootstrapError(
       'GH_MISSING',
-      '`gh` (GitHub CLI) is not available on PATH — install it (https://cli.github.com), then re-run `gbrain bootstrap repo`',
+      '`gh` (GitHub CLI) is not available on PATH — install it (https://cli.github.com), then re-run `tenxbrain bootstrap repo`',
       { exitCode: 2 },
     );
   }
@@ -687,7 +687,7 @@ export async function createPrivateRepo(
   if (ghAuth.code !== 0) {
     throw new BootstrapError(
       'GH_AUTH',
-      'GitHub CLI is not authenticated — run `gh auth login`, then re-run `gbrain bootstrap repo`',
+      'GitHub CLI is not authenticated — run `gh auth login`, then re-run `tenxbrain bootstrap repo`',
       { exitCode: 2, details: { stderr: ghAuth.stderr } },
     );
   }
@@ -706,7 +706,7 @@ export async function createPrivateRepo(
   const originRes = await runner(['git', '-C', workspaceDir, 'remote', 'get-url', 'origin']);
   if (originRes.code === 0 && originRes.stdout.trim()) {
     const originUrl = originRes.stdout.trim();
-    const receipt = readReceipt(gbrainHomeDir) as RepoReceipt | null;
+    const receipt = readReceipt(tenxbrainHomeDir) as RepoReceipt | null;
     const sameWorkspace =
       receipt !== null && realpathOrResolve(receipt.workspace_dir) === realpathOrResolve(workspaceDir);
     const viaUrlMatch = sameWorkspace && receipt.repo_url === originUrl;
@@ -726,8 +726,8 @@ export async function createPrivateRepo(
       throw new BootstrapError(
         'ORIGIN_EXISTS',
         `this workspace already has an \`origin\` remote (${originUrl}) that bootstrap can neither adopt nor claim. ` +
-          '`gbrain bootstrap repo` creates a dedicated private repo, OR adopts an EMPTY private repo you created under your own account. ' +
-          'If this is a clone of an existing agent workspace, run `gbrain bootstrap attach` instead.',
+          '`tenxbrain bootstrap repo` creates a dedicated private repo, OR adopts an EMPTY private repo you created under your own account. ' +
+          'If this is a clone of an existing agent workspace, run `tenxbrain bootstrap attach` instead.',
         { details: { origin: originUrl } },
       );
     }
@@ -756,7 +756,7 @@ export async function createPrivateRepo(
     updateGithubMd(workspaceDir, originUrl);
     // Proof-of-intent BEFORE the push so a post-push/pre-record crash is
     // recognized as ours on re-run (see the `pending_repo_url` bypass above).
-    recordPendingRepo(gbrainHomeDir, workspaceDir, manifest, originUrl);
+    recordPendingRepo(tenxbrainHomeDir, workspaceDir, manifest, originUrl);
     // [FIX3] Don't report success on an empty remote — a prior run may have set
     // origin but failed to push. Verify the remote has our branch; complete the
     // (scan-gated) push if it doesn't.
@@ -764,7 +764,7 @@ export async function createPrivateRepo(
     // Record repo_url AFTER a successful push (clears pending): recording before
     // push let a push failure look "done" to `bootstrap status` (repo_url
     // present), so a re-run skipped the repo phase and never pushed the workspace.
-    recordRepoInReceipt(gbrainHomeDir, workspaceDir, manifest, originUrl);
+    recordRepoInReceipt(tenxbrainHomeDir, workspaceDir, manifest, originUrl);
     return { url: originUrl, name: parsed.name, disposition: viaUrlMatch ? 'reused' : 'adopted', reused: true };
   }
 
@@ -846,7 +846,7 @@ export async function createPrivateRepo(
 
   // Proof-of-intent before the push: if we crash after pushing but before
   // recording repo_url, a re-run recognizes the (now non-empty) repo as ours.
-  recordPendingRepo(gbrainHomeDir, workspaceDir, manifest, url);
+  recordPendingRepo(tenxbrainHomeDir, workspaceDir, manifest, url);
 
   const branch = await currentBranch(runner, workspaceDir);
   // [FIX4] Bind the verified privacy result to the actual push target.
@@ -856,12 +856,12 @@ export async function createPrivateRepo(
   if (push.code !== 0) {
     throw new BootstrapError(
       'REPO_CREATE_FAILED',
-      `git push to the verified-private repo failed: ${push.stderr.trim() || `exit ${push.code}`} — the repo exists and is private; commit your work and re-run \`gbrain bootstrap repo\``,
+      `git push to the verified-private repo failed: ${push.stderr.trim() || `exit ${push.code}`} — the repo exists and is private; commit your work and re-run \`tenxbrain bootstrap repo\``,
       { details: { name, branch, stderr: push.stderr } },
     );
   }
 
   updateGithubMd(workspaceDir, url);
-  recordRepoInReceipt(gbrainHomeDir, workspaceDir, manifest, url);
+  recordRepoInReceipt(tenxbrainHomeDir, workspaceDir, manifest, url);
   return { url, name, disposition: 'created', reused: false };
 }

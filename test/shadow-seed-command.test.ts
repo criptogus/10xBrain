@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow seed` command edges, run in process against a real PGLite primary and the real Rust store.
+ * `tenxbrain engine shadow seed` command edges, run in process against a real PGLite primary and the real Rust store.
  *
  * Protects: the PGLite large-brain warning (first stderr line and JSON `warnings`); the disk refusal that creates nothing
  * and its `--skip-disk-check` override; the lifecycle lock refusing seed, stop and `start --yes` with `seed_busy`; the
@@ -34,10 +34,10 @@ import { fillSeedFixture } from './helpers/shadow-seed-fixture.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' || process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1')) {
-  throw new Error(`the Rust addon is required here (GBRAIN_TEST_RUST_ADDON_REQUIRED or GBRAIN_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && (process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' || process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1')) {
+  throw new Error(`the Rust addon is required here (TENX_TEST_RUST_ADDON_REQUIRED or TENX_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 const SENTINEL = 'SENTINEL-c0ffee-9f3a';
@@ -77,11 +77,11 @@ function view(engine: BrainEngine, rewrite?: (sql: string) => unknown[] | Error 
 }
 
 async function inHome<T>(fn: (dir: string, run: (args: string[], extra?: Partial<EngineShadowDeps>) => Promise<Run>) => Promise<T>, engine: () => BrainEngine = () => view(primary)): Promise<T> {
-  addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   const loaded = addon;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-seed-cmd-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-cmd-'));
   dirs.push(home);
-  return withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, () => {
+  return withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, () => {
     const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
     const dir = shadowDirFor(shadowBrainKey(config)!);
     const run = async (args: string[], extra: Partial<EngineShadowDeps> = {}): Promise<Run> => {
@@ -219,7 +219,7 @@ describe('status and start on a partial seed', () => {
         const human = await run(['status']);
         expect(human.code).toBe(0);
         expect(human.out).toContain(state === 'partial' ? '  seed: partial (' : `  seed: ${state.replace('_', ' ')} (`);
-        expect(human.out).toContain(`next: gbrain engine shadow seed${state === 'damaged_final' ? ' --reseed' : ''}`);
+        expect(human.out).toContain(`next: tenxbrain engine shadow seed${state === 'damaged_final' ? ' --reseed' : ''}`);
         const json = await run(['status', '--json']);
         expect(JSON.parse(json.out).seed.partial.state).toBe(state);
         for (const args of [['start', '--plan'], ['start', '--yes', '--expect', '0123456789abcdef']]) {
@@ -276,7 +276,7 @@ describe('stops', () => {
       expect(r.code).toBe(130);
       expect(r.err).toContain('stopping at the next checkpoint');
       expect(r.err).toContain('seed_interrupted');
-      expect(r.errLines.at(-1)).toBe('Fix: Nothing is lost: run gbrain engine shadow seed again: it resumes from the last checkpoint.');
+      expect(r.errLines.at(-1)).toBe('Fix: Nothing is lost: run tenxbrain engine shadow seed again: it resumes from the last checkpoint.');
       expect(exits).toEqual([]);
       expect(readSeedRecord(dir)).toBeNull();
       const again = await run(['seed']);
@@ -336,7 +336,7 @@ describe('stops', () => {
   }
 
   // The known loss the PR names: an empty store an older build created before it wrote any seed progress is refused (the
-  // seed's open keeps the format number and never upgrades), and the refusal's fix, `gbrain engine shadow seed --restart`,
+  // seed's open keeps the format number and never upgrades), and the refusal's fix, `tenxbrain engine shadow seed --restart`,
   // clears it. This runs that exact command and shows the seed it starts then finishes.
   withAddon('an empty store an older build created before any seed progress is refused, and seed --restart clears it and the seed then finishes', async () => {
     await inHome(async (dir, run) => {
@@ -349,7 +349,7 @@ describe('stops', () => {
       const refused = await run(['seed', '--json']);
       expect(JSON.parse(refused.out).error).toMatchObject({ code: 'seed_progress_mismatch', reason: 'incompatible_build' });
       expect(JSON.parse(refused.out).seed).toMatchObject({ store_format: 20, build_format: 25 });
-      expect(refused.errLines.at(-1)).toContain('gbrain engine shadow seed --restart');
+      expect(refused.errLines.at(-1)).toContain('tenxbrain engine shadow seed --restart');
       expect(readFileSync(join(store, 'records.redb')).equals(records)).toBe(true);
       const restarted = await run(['seed', '--restart']);
       expect(restarted.code).toBe(0);
@@ -420,7 +420,7 @@ describe('the budget covers sizing', () => {
 
 describe('the printed cleanup command', () => {
   withAddon('quotes a retired path that holds a space, so it names one directory', async () => {
-    const spaced = mkdtempSync(join(tmpdir(), 'gbrain spaced home '));
+    const spaced = mkdtempSync(join(tmpdir(), 'tenxbrain spaced home '));
     dirs.push(spaced);
     await withEnv({ TMPDIR: spaced }, () => inHome(async (_dir, run) => {
       expect((await run(['seed'])).code).toBe(0);
@@ -428,7 +428,7 @@ describe('the printed cleanup command', () => {
       expect(r.code).toBe(0);
       const line = r.errLines.find(l => l.includes('To free that space later:'))!;
       const cmd = line.slice(line.indexOf('To free that space later: ') + 'To free that space later: '.length);
-      expect(cmd).toMatch(/^rm -r '.*gbrain spaced home .*\/retired\/[^']+'$/);
+      expect(cmd).toMatch(/^rm -r '.*tenxbrain spaced home .*\/retired\/[^']+'$/);
     }));
   });
 });

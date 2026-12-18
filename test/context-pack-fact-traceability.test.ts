@@ -14,7 +14,7 @@ import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetHotMemoryCacheForTests } from '../src/core/facts/meta-hook.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { asOwner } from './helpers/owner-tier.ts';
 
 const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -23,7 +23,7 @@ const KEY = ['sk', rand(40)].join('-');
 
 let engine: PGLiteEngine;
 const noop = { info: () => {}, warn: () => {}, error: () => {} };
-const local = (): OperationContext => ({ engine, config: {} as GBrainConfig, logger: noop, dryRun: false, remote: false, sourceId: 'default' }) as OperationContext;
+const local = (): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: noop, dryRun: false, remote: false, sourceId: 'default' }) as OperationContext;
 
 type Fact = { fact: string; entity_slug: string | null; fact_id?: string; provenance?: string | null; id?: number };
 type Body = { facts: Fact[]; text: string };

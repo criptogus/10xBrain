@@ -13,16 +13,16 @@
  * - ALL edits go through jsonc-parser `modify`/`applyEdits` — text splicing
  *   that preserves comments, formatting, and EOLs byte-for-byte outside the
  *   edited range. opencode's own `mcp add` preserves comments (observed);
- *   gbrain matches that bar. JSON.parse is never used on config text.
+ *   tenxbrain matches that bar. JSON.parse is never used on config text.
  * - Ownership is a STRUCTURAL FINGERPRINT, not a marker key (unknown keys
  *   are tolerated by opencode 1.18.18, but a future strict-schema flip must
  *   not brick the user's opencode): a local entry is ours when command[0] is
- *   gbrain-shaped AND environment.GBRAIN_SOURCE exists; source EQUALITY
+ *   tenxbrain-shaped AND environment.TENX_SOURCE exists; source EQUALITY
  *   (not mere presence) splits `ours-same-source` from `ours-other-source`
  *   ([FIX7] parity with verifyMcpTargetsWorkspace) — callers warn before
  *   overwriting another workspace's registration. A remote entry is ours
  *   when its url matches the caller's receipt, or when its Authorization
- *   header carries the `{env:GBRAIN_REMOTE_TOKEN}` interpolation (only the
+ *   header carries the `{env:TENX_REMOTE_TOKEN}` interpolation (only the
  *   connect lane writes that). Anything else under our name is FOREIGN —
  *   refuse, never guess.
  * - Read-failure classes are distinct: ENOENT → fresh file; empty/whitespace
@@ -51,15 +51,15 @@ import { applyEdits, modify, parse as parseJsonc, printParseErrorCode, type Pars
 import { atomicWriteTextFile } from './atomic-write.ts';
 import { opencodeGlobalSiblingPath } from './host-specs.ts';
 
-export const GBRAIN_REMOTE_TOKEN_ENV = 'GBRAIN_REMOTE_TOKEN';
-const ENV_INTERPOLATION = `{env:${GBRAIN_REMOTE_TOKEN_ENV}}`;
+export const TENX_REMOTE_TOKEN_ENV = 'TENX_REMOTE_TOKEN';
+const ENV_INTERPOLATION = `{env:${TENX_REMOTE_TOKEN_ENV}}`;
 
 // ── Entry shapes ────────────────────────────────────────────────────────────
 
 export interface OpencodeLocalEntry {
   kind: 'local';
   name: string;
-  /** argv — command[0] is PATH-resolved "gbrain" (project scope, committed-
+  /** argv — command[0] is PATH-resolved "tenxbrain" (project scope, committed-
    * file candidate) or an absolute binary path (user scope). */
   command: string[];
   environment: Record<string, string>;
@@ -71,7 +71,7 @@ export interface OpencodeRemoteEntry {
   url: string;
   /** 'inline' writes `Bearer <token>` (harness lane — framework-spawned
    * opencode inherits no shell profile; file forced 0600). 'env' writes the
-   * `{env:GBRAIN_REMOTE_TOKEN}` interpolation (connect lane — token never
+   * `{env:TENX_REMOTE_TOKEN}` interpolation (connect lane — token never
    * enters the file). */
   tokenMode: 'inline' | 'env';
   bearerToken?: string;
@@ -86,7 +86,7 @@ export type OpencodeEntryKind =
   | 'foreign';
 
 export interface OpencodeEntryExpectation {
-  /** GBRAIN_SOURCE the caller is registering (local entries). */
+  /** TENX_SOURCE the caller is registering (local entries). */
   sourceId?: string;
   /** Serve url from the caller's receipt (remote entries). */
   url?: string;
@@ -94,7 +94,7 @@ export interface OpencodeEntryExpectation {
 
 export interface WriteOpencodeEntryResult {
   configPath: string;
-  /** True when a prior gbrain-owned entry was replaced (idempotent re-run). */
+  /** True when a prior tenxbrain-owned entry was replaced (idempotent re-run). */
   replacedPrior: boolean;
   /** Kind of the pre-existing entry (what was there before this write). */
   priorKind: OpencodeEntryKind;
@@ -161,26 +161,26 @@ export function parseOpencodeConfig(text: string, configPath: string, snippet?: 
 
 // ── Ownership fingerprint ───────────────────────────────────────────────────
 
-function isGbrainShapedCommand(command: unknown): boolean {
+function istenxbrainShapedCommand(command: unknown): boolean {
   if (!Array.isArray(command) || command.length === 0) return false;
   const head = command[0];
   if (typeof head !== 'string') return false;
-  if (isHookLauncherPath(head)) return isGbrainShapedCommand(command.slice(1)); // user scope through the hook launcher (#8435)
-  if (head === 'gbrain') return true; // PATH-resolved (project scope)
-  if (/[\\/]gbrain$/.test(head)) return true; // absolute binary path
-  // bun-run wrapper shim lane: `bun run <...>/gbrain/src/cli.ts` etc. The
+  if (isHookLauncherPath(head)) return istenxbrainShapedCommand(command.slice(1)); // user scope through the hook launcher (#8435)
+  if (head === 'tenxbrain') return true; // PATH-resolved (project scope)
+  if (/[\\/]tenxbrain$/.test(head)) return true; // absolute binary path
+  // bun-run wrapper shim lane: `bun run <...>/tenxbrain/src/cli.ts` etc. The
   // arg match is ANCHORED like the head-path lane: some arg must carry an
-  // exact `gbrain` path segment (or a hyphen-suffixed `gbrain-*` one) — a
-  // loose substring scan classified `bun run /opt/gbrainy-fork/src/cli.ts`
-  // as ours (both the `gbrain` substring and a bare `src/cli.ts$` matched).
-  // A gbrain-less `bun run /repo/src/cli.ts` is now NOT ours (fail-closed:
-  // gbrain refuses to touch what it cannot prove it owns).
+  // exact `tenxbrain` path segment (or a hyphen-suffixed `tenxbrain-*` one) — a
+  // loose substring scan classified `bun run /opt/tenxbrainy-fork/src/cli.ts`
+  // as ours (both the `tenxbrain` substring and a bare `src/cli.ts$` matched).
+  // A tenxbrain-less `bun run /repo/src/cli.ts` is now NOT ours (fail-closed:
+  // tenxbrain refuses to touch what it cannot prove it owns).
   if (head === 'bun' || head.endsWith('/bun')) {
-    return command.some((a) => typeof a === 'string' && /(?:^|[\\/])gbrain(?:[\\/-]|$)/.test(a));
+    return command.some((a) => typeof a === 'string' && /(?:^|[\\/])tenxbrain(?:[\\/-]|$)/.test(a));
   }
-  // staged shim named gbrain-<suffix> (e.g. gbrain-shim from stageBinDir) —
-  // hyphen-anchored so a foreign /opt/bin/gbrainy is NOT ours.
-  return /[\\/]gbrain-[^\\/]*$/.test(head);
+  // staged shim named tenxbrain-<suffix> (e.g. tenxbrain-shim from stageBinDir) —
+  // hyphen-anchored so a foreign /opt/bin/tenxbrainy is NOT ours.
+  return /[\\/]tenxbrain-[^\\/]*$/.test(head);
 }
 
 /**
@@ -200,15 +200,15 @@ export function opencodeEntryKind(
   const e = entry as Record<string, unknown>;
 
   if (e.type === 'local') {
-    if (!isGbrainShapedCommand(e.command)) return 'foreign';
+    if (!istenxbrainShapedCommand(e.command)) return 'foreign';
     const env = e.environment;
     const src =
       typeof env === 'object' && env !== null
-        ? (env as Record<string, unknown>).GBRAIN_SOURCE
+        ? (env as Record<string, unknown>).TENX_SOURCE
         : undefined;
     if (typeof src !== 'string' || src === '') return 'foreign';
     // Kind mismatch (red-team): a caller expecting a REMOTE entry (harness /
-    // connect lanes pass expect.url) that finds a LOCAL gbrain entry is
+    // connect lanes pass expect.url) that finds a LOCAL tenxbrain entry is
     // looking at ANOTHER lane's registration (the workspace stdio lane's) —
     // never `ours-same-source`, or a silent replace (and a later --remove)
     // would eat it. `ours-other-source` fires the refuse/confirm machinery.
@@ -225,7 +225,7 @@ export function opencodeEntryKind(
         ? (headers as Record<string, unknown>).Authorization
         : undefined;
     if (typeof auth === 'string' && auth.includes(ENV_INTERPOLATION)) {
-      // Only the gbrain connect lane writes the {env:GBRAIN_REMOTE_TOKEN}
+      // Only the tenxbrain connect lane writes the {env:TENX_REMOTE_TOKEN}
       // interpolation — unambiguously ours even without a receipt url. But a
       // url mismatch (another serve) OR a LOCAL expectation (expect.sourceId
       // — the workspace stdio lane; the kind-mismatch mirror of the local
@@ -342,28 +342,28 @@ export function writeOpencodeMcpEntry(
   const priorKind = opencodeEntryKind(parsed, entry.name, opts.expect);
   if (priorKind === 'foreign') {
     throw new Error(
-      `mcp.${entry.name} in ${configPath} is not a gbrain-managed entry — refusing to overwrite it. ` +
+      `mcp.${entry.name} in ${configPath} is not a tenxbrain-managed entry — refusing to overwrite it. ` +
         `Remove it (or pick another --name) and re-run.`,
     );
   }
   if (priorKind === 'ours-other-source' && !opts.allowReplaceOtherSource) {
     // Caller-appropriate refusal text: on the REMOTE path (expect.url — the
-    // harness/connect lanes) no GBRAIN_SOURCE is involved, and connect's
-    // documented escape hatch is --force; the GBRAIN_SOURCE wording belongs
+    // harness/connect lanes) no TENX_SOURCE is involved, and connect's
+    // documented escape hatch is --force; the TENX_SOURCE wording belongs
     // to the local/workspace lane only.
     throw new Error(
       opts.expect?.url !== undefined
-        ? `mcp.${entry.name} in ${configPath} is a gbrain registration that does not match this endpoint ` +
+        ? `mcp.${entry.name} in ${configPath} is a tenxbrain registration that does not match this endpoint ` +
             `(${opts.expect.url}) — another install or lane owns it; pass --force to replace it, or pick another --name.`
-        : `mcp.${entry.name} in ${configPath} belongs to a DIFFERENT gbrain workspace ` +
-            `(GBRAIN_SOURCE mismatch) — re-run with the overwrite confirmation to reroute it, or pick another --name.`,
+        : `mcp.${entry.name} in ${configPath} belongs to a DIFFERENT tenxbrain workspace ` +
+            `(TENX_SOURCE mismatch) — re-run with the overwrite confirmation to reroute it, or pick another --name.`,
     );
   }
   if (priorKind === 'ours-other-source') {
     notes.push(
       opts.expect?.url !== undefined
-        ? `replaced a gbrain registration that did not match this endpoint (url/lane mismatch).`
-        : `replaced a gbrain registration that pointed at a different workspace (source mismatch).`,
+        ? `replaced a tenxbrain registration that did not match this endpoint (url/lane mismatch).`
+        : `replaced a tenxbrain registration that pointed at a different workspace (source mismatch).`,
     );
   }
 
@@ -428,9 +428,9 @@ export function writeOpencodeMcpEntry(
 /**
  * Remove the managed entry (fingerprint-keyed; everything else survives
  * byte-for-byte). Absent file / absent entry are calm no-ops. Foreign
- * entries refuse — removal never deletes what gbrain does not own.
+ * entries refuse — removal never deletes what tenxbrain does not own.
  * `skipOtherSource` turns an `ours-other-source` match into a calm skip-with-
- * note instead of a removal (the uninstall sweep passes it: a gbrain entry
+ * note instead of a removal (the uninstall sweep passes it: a tenxbrain entry
  * from a DIFFERENT workspace is not this uninstall's to delete).
  */
 export function removeOpencodeMcpEntry(
@@ -449,11 +449,11 @@ export function removeOpencodeMcpEntry(
 
   const kind = opencodeEntryKind(parsed, name, expect);
   if (kind === 'absent') {
-    return { configPath, removed: false, backupPath: null, notes: ['no gbrain-managed entry — nothing to remove'] };
+    return { configPath, removed: false, backupPath: null, notes: ['no tenxbrain-managed entry — nothing to remove'] };
   }
   if (kind === 'foreign') {
     throw new Error(
-      `mcp.${name} in ${configPath} is not a gbrain-managed entry — refusing to remove it.`,
+      `mcp.${name} in ${configPath} is not a tenxbrain-managed entry — refusing to remove it.`,
     );
   }
   if (kind === 'ours-other-source' && opts.skipOtherSource) {
@@ -462,12 +462,12 @@ export function removeOpencodeMcpEntry(
       removed: false,
       backupPath: null,
       notes: [
-        `mcp.${name} in ${configPath} belongs to a DIFFERENT gbrain workspace (source mismatch) — left in place.`,
+        `mcp.${name} in ${configPath} belongs to a DIFFERENT tenxbrain workspace (source mismatch) — left in place.`,
       ],
     };
   }
   if (kind === 'ours-other-source') {
-    notes.push('removed a gbrain registration that pointed at a different workspace (source mismatch).');
+    notes.push('removed a tenxbrain registration that pointed at a different workspace (source mismatch).');
   }
 
   const edits = modify(text, ['mcp', name], undefined, FORMATTING);
@@ -510,14 +510,14 @@ export function reconcileOpencodeSiblingGlobal(
   if (kind === 'absent') return { siblingPath, removed: false, notes: [] };
   if (kind === 'foreign') {
     throw new Error(
-      `mcp.${name} in ${siblingPath} is not a gbrain-managed entry — opencode merges ${siblingPath} AND ` +
+      `mcp.${name} in ${siblingPath} is not a tenxbrain-managed entry — opencode merges ${siblingPath} AND ` +
         `${configPath} when both exist, so writing mcp.${name} into ${configPath} would fight it with an ` +
         `ambiguous merge winner. Remove it (or pick another --name) and re-run.`,
     );
   }
   const r = removeOpencodeMcpEntry(siblingPath, name, expect);
   const notes = [
-    `removed the gbrain mcp.${name} entry from ${siblingPath} — opencode merges both global filenames, and the ` +
+    `removed the tenxbrain mcp.${name} entry from ${siblingPath} — opencode merges both global filenames, and the ` +
       `registration being written lands in ${configPath} (one owner per name).`,
     ...r.notes,
   ];

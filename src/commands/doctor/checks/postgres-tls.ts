@@ -22,7 +22,7 @@ export interface SessionTls { ssl: boolean; version: string | null }
 
 const TLS_FIX: Action = {
   ask_user: true,
-  argv: ['gbrain', 'engine', 'status', '--probe', '--json'],
+  argv: ['tenxbrain', 'engine', 'status', '--probe', '--json'],
   consent: [], actor: 'agent', requires_exclusive: false,
   why: 'Read-only: shows where the database URL comes from (an environment variable or the config file), which is where the sslmode setting goes.',
   user_message: 'This brain talks to a database server that is not on this machine without encryption, so the password and page contents cross the network in plaintext. Turn TLS on at the server and use sslmode=require (or sslmode=verify-full with the server CA, which also verifies the certificate) in the database URL; keep sslmode=disable only on a network you trust.',
@@ -84,10 +84,10 @@ export function postgresTlsCheck(
     warnings.push('Minimum TLS version is lowered to TLSv1.2; upgrade the database or pooler to TLS 1.3 and remove ssl_min_protocol_version=TLSv1.2.');
   }
   if (allowMd5Auth) {
-    warnings.push('Legacy MD5 password authentication opt-in is enabled; migrate the database role to scram-sha-256 and remove allow_md5_auth / GBRAIN_PG_ALLOW_MD5_AUTH.');
+    warnings.push('Legacy MD5 password authentication opt-in is enabled; migrate the database role to scram-sha-256 and remove allow_md5_auth / TENX_PG_ALLOW_MD5_AUTH.');
   }
   if (bundledExpiring) {
-    warnings.push('The bundled Supabase Root 2021 CA expires on ' + SUPABASE_ROOT_2021_CA_NOT_AFTER.slice(0, 10) + '; upgrade gbrain or configure sslrootcert with the rotated root certificate.');
+    warnings.push('The bundled Supabase Root 2021 CA expires on ' + SUPABASE_ROOT_2021_CA_NOT_AFTER.slice(0, 10) + '; upgrade tenxbrain or configure sslrootcert with the rotated root certificate.');
   }
   const poolerNote = !prefer && session && !session.ssl
     ? 'The server reports this session unencrypted: behind a pooler that is the pooler\'s own hop to the database, which cannot be checked from this machine.'

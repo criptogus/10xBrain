@@ -163,7 +163,7 @@ async function flipRetireCells(engine: BrainEngine) {
 
 /** Child mode: import `--file` in a fresh process (the parent generated it) and report its peak RSS from the open engine on. */
 async function child(file: string, kind: string): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-bench-large-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-large-'));
   const engine = await openEngine(kind, dir);
   try {
     await engine.setConfig('pages.segmented_storage', 'on');
@@ -191,7 +191,7 @@ async function main(): Promise<void> {
   const kind = arg('--engine', 'pglite');
   if (process.argv.includes('--child')) return child(arg('--child', ''), kind);
   if (process.argv.includes('--flip-only')) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-bench-large-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-large-'));
     const engine = await openEngine(kind, dir);
     try {
       process.stdout.write(JSON.stringify({ engine: kind, flip_retire: await flipRetireCells(engine) }) + '\n');
@@ -203,7 +203,7 @@ async function main(): Promise<void> {
   }
   if (size <= PAGE_MAX_BYTES) throw new Error(`--size ${size} is not above PAGE_MAX_BYTES (${PAGE_MAX_BYTES}); smaller files take the single-string import.`);
 
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-bench-large-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-large-'));
   const engine = await openEngine(kind, dir);
   try {
     await engine.setConfig('pages.segmented_storage', 'on');

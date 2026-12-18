@@ -1,7 +1,7 @@
 /**
- * GST-3329: a source excluded from automatic sync (`config.syncEnabled=false`, set by `gbrain sources set-sync <id> off`)
- * is skipped by autopilot's per-source cycle, the freshness loop and `gbrain sync --all` without a log line, so its status
- * read as converged or resumable with nothing saying that only an explicit sync runs it. `gbrain sync status` now names it
+ * GST-3329: a source excluded from automatic sync (`config.syncEnabled=false`, set by `tenxbrain sources set-sync <id> off`)
+ * is skipped by autopilot's per-source cycle, the freshness loop and `tenxbrain sync --all` without a log line, so its status
+ * read as converged or resumable with nothing saying that only an explicit sync runs it. `tenxbrain sync status` now names it
  * in `automatic_sync`, with the read-only preview that turns it back on. Red on master: there is no `automatic_sync` field.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -17,7 +17,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-auto-sync-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-auto-sync-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -30,7 +30,7 @@ afterAll(async () => {
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
 
-const each = (run: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) await run(engine); });
+const each = (run: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) await run(engine); });
 
 async function source(engine: BrainEngine, config: Record<string, unknown>): Promise<string> {
   const id = `source-a-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
@@ -42,7 +42,7 @@ test('sync status names a source excluded from automatic sync and the preview th
   const id = await source(engine, { syncEnabled: false });
   const status = await readSyncStatus(engine, id, { detail: false });
   expect(status.automatic_sync.enabled).toBe(false);
-  expect(status.automatic_sync.fix?.argv).toEqual(['gbrain', 'sources', 'set-sync', id, 'on', '--dry-run']);
+  expect(status.automatic_sync.fix?.argv).toEqual(['tenxbrain', 'sources', 'set-sync', id, 'on', '--dry-run']);
   expect(status.automatic_sync.fix?.actor).toBe('user');
   expect(status.automatic_sync.why).toContain('config.syncEnabled is false');
 }), 60_000);

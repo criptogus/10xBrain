@@ -18,7 +18,7 @@
  */
 import type { Action } from '../../../core/agent-output.ts';
 import type { BrainEngine } from '../../../core/engine.ts';
-import { loadConfig, type GBrainConfig } from '../../../core/config.ts';
+import { loadConfig, type TenxBrainConfig } from '../../../core/config.ts';
 import { grantFromRow, grantFromTokenRow } from '../../../core/grants/model.ts';
 import { readClientCatalogProvenance } from '../../../core/grants/service.ts';
 import { ALL_OPERATIONS_CHOICE, grantAge, grantBlockers, grantOperationGaps, grantRescopeArgvs, type GrantGaps, type RescopeTarget } from '../../../core/harness/capabilities.ts';
@@ -95,7 +95,7 @@ function isDeliberatelyNarrowed(f: GrantFinding): boolean {
     && f.excluded_operations.client_pin.length === 0;
 }
 
-export async function checkGrantNewOps(engine: BrainEngine, opts: { cfg?: GBrainConfig | null } = {}): Promise<Check> {
+export async function checkGrantNewOps(engine: BrainEngine, opts: { cfg?: TenxBrainConfig | null } = {}): Promise<Check> {
   try {
     let cfg = opts.cfg;
     if (cfg === undefined) { try { cfg = loadConfig(); } catch { cfg = null; } }
@@ -138,7 +138,7 @@ export async function checkGrantNewOps(engine: BrainEngine, opts: { cfg?: GBrain
     }
 
     const ceilingNote = surfaceWiderThan('full', ceiling)
-      ? ` The configured server surface is ${ceiling} (config mcp_surface or GBRAIN_MCP_FORCE_SURFACE); a rescope cannot lift it.` : '';
+      ? ` The configured server surface is ${ceiling} (config mcp_surface or TENX_MCP_FORCE_SURFACE); a rescope cannot lift it.` : '';
     if (!findings.length) {
       return { name: 'grant_new_ops_available', status: 'ok', message: `Every active client and token can call the operations its scopes allow.${ceilingNote}`,
         details: { grants: [], server_surface: ceiling, docs: DOCS } };

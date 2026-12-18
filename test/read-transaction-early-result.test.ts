@@ -132,7 +132,7 @@ afterEach(async () => {
   teardown = [];
 });
 
-const ENV = { GBRAIN_DISABLE_DIRECT_POOL: '1', GBRAIN_RLS_SCOPE_BINDING: undefined, GBRAIN_SQL_TRACE: undefined, GBRAIN_PREPARE: undefined, PGMAX_PIPELINE: undefined };
+const ENV = { TENX_DISABLE_DIRECT_POOL: '1', TENX_RLS_SCOPE_BINDING: undefined, TENX_SQL_TRACE: undefined, TENX_PREPARE: undefined, PGMAX_PIPELINE: undefined };
 
 /** An engine whose pool has one connection (one server connection, as a pool at its cap) on a scripted server. */
 async function fixture() {

@@ -4,13 +4,13 @@
  *
  * Readiness state is stored directly on each engine instance via a private
  * Symbol slot (zero process-global collections), keyed by RLS scope so
- * `GBRAIN_RLS_SCOPE_BINDING=1` never shares one scope's `has_source_chunks`
+ * `TENX_RLS_SCOPE_BINDING=1` never shares one scope's `has_source_chunks`
  * probe across scopes, and overlaid with the active AsyncLocalStorage
  * `requestConfigValue` / `peekRequestConfigValue` snapshot so
  * `search.use_chunk_fts = 'off'` takes effect in <1 ms across all request paths.
  *
  * Probes use zero bound parameters (preserving pg-types cache silence on
- * read-only commands like `gbrain graduate --plan`), guard in-transaction
+ * read-only commands like `tenxbrain graduate --plan`), guard in-transaction
  * queries with `SAVEPOINT` so catalog/privilege fallbacks never leave the
  * enclosing transaction aborted (`25P02`), and always rethrow `57014`
  * (statement_timeout / cancel) and `55P03` (lock_timeout) so bounded callers
@@ -183,7 +183,7 @@ export function makeBoundedChunkFtsExecutor(
 export interface ResolveChunkFtsOpts {
   /** True when `db` is inside an open Postgres transaction (guards probes with SAVEPOINT). */
   inTransaction?: boolean;
-  /** RLS scope key (e.g. active `app.scopes` value when `GBRAIN_RLS_SCOPE_BINDING=1`). */
+  /** RLS scope key (e.g. active `app.scopes` value when `TENX_RLS_SCOPE_BINDING=1`). */
   scopeKey?: string;
   /** When true, never trigger an unbounded `getAllConfig()` read; peek active snapshot synchronously and read config inline in the bounded probe when cold. */
   peekConfigOnly?: boolean;
@@ -218,16 +218,16 @@ async function runProbeWithSavepoint<T>(
       sp => runProbeSql<T>(sp, sql),
     );
   }
-  await runProbeSql(db, 'SAVEPOINT gbrain_cf_probe');
+  await runProbeSql(db, 'SAVEPOINT tenxbrain_cf_probe');
   try {
     const rows = await runProbeSql<T>(db, sql);
-    await runProbeSql(db, 'RELEASE SAVEPOINT gbrain_cf_probe');
+    await runProbeSql(db, 'RELEASE SAVEPOINT tenxbrain_cf_probe');
     return rows;
   } catch (error) {
     if (isAbortOrTimeoutError(error)) throw error;
     // silent-read-ok: restore savepoint so fallback query on content_chunks never hits 25P02
-    await runProbeSql(db, 'ROLLBACK TO SAVEPOINT gbrain_cf_probe').catch(() => {});
-    await runProbeSql(db, 'RELEASE SAVEPOINT gbrain_cf_probe').catch(() => {});
+    await runProbeSql(db, 'ROLLBACK TO SAVEPOINT tenxbrain_cf_probe').catch(() => {});
+    await runProbeSql(db, 'RELEASE SAVEPOINT tenxbrain_cf_probe').catch(() => {});
     throw error;
   }
 }
@@ -256,10 +256,10 @@ interface CachedProbe {
 
 const READINESS_CACHE_TTL_MS = 15_000;
 const MAX_SCOPE_CACHE_ENTRIES = 32;
-const CHUNK_FTS_READINESS_SYM = Symbol('gbrain.chunkFtsReadiness');
-const CHUNK_FTS_INVALIDATED_SYM = Symbol('gbrain.chunkFtsInvalidated');
-const CHUNK_FTS_ADOPTED_POOL_SYM = Symbol('gbrain.chunkFtsAdoptedPool');
-const POOL_STARTUP_SEED_SYM = Symbol('gbrain.chunkFtsPoolSeed');
+const CHUNK_FTS_READINESS_SYM = Symbol('tenxbrain.chunkFtsReadiness');
+const CHUNK_FTS_INVALIDATED_SYM = Symbol('tenxbrain.chunkFtsInvalidated');
+const CHUNK_FTS_ADOPTED_POOL_SYM = Symbol('tenxbrain.chunkFtsAdoptedPool');
+const POOL_STARTUP_SEED_SYM = Symbol('tenxbrain.chunkFtsPoolSeed');
 
 type PoolWithStartupSeed = object & {
   [POOL_STARTUP_SEED_SYM]?: CachedProbe;

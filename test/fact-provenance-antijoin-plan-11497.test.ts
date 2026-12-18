@@ -924,7 +924,7 @@ if (testBackends().includes('postgres')) {
         `INSERT INTO needs_rederive (derived_table, derived_id, source_id, reason) VALUES ('pages', '99999', 'default', 'poison-11497') ON CONFLICT DO NOTHING`,
       );
       const [before] = await pg.executeRaw<{ held: boolean; marks: number; rederive_marks: number }>(
-        `SELECT gbrain_owner_only_held() AS held,
+        `SELECT tenxbrain_owner_only_held() AS held,
                 (SELECT count(*)::int FROM owner_only_marks) AS marks,
                 (SELECT count(*)::int FROM needs_rederive) AS rederive_marks`,
       );
@@ -935,7 +935,7 @@ if (testBackends().includes('postgres')) {
       await setupDB();
       const clean = getEngine();
       const [after] = await clean.executeRaw<{ held: boolean; comment: string | null; marks: number; rederive_marks: number; extra_sources: number }>(
-        `SELECT gbrain_owner_only_held() AS held,
+        `SELECT tenxbrain_owner_only_held() AS held,
                 pg_catalog.obj_description(pg_catalog.to_regclass('public.owner_only_marks'), 'pg_class') AS comment,
                 (SELECT count(*)::int FROM owner_only_marks) AS marks,
                 (SELECT count(*)::int FROM needs_rederive) AS rederive_marks,

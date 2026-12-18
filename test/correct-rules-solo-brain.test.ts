@@ -16,7 +16,7 @@ import { __resetBackupNoticeForTests, dispatchToolCall } from '../src/mcp/dispat
 import { __resetBackupRefreshForTests } from '../src/core/backup/coverage.ts';
 import { __resetFactsDrainNoticesForTests } from '../src/core/facts/drain.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember } from '../src/core/access/members.ts';
 import { approveRule } from '../src/core/rules/correct.ts';
@@ -39,13 +39,13 @@ const parse = (out: { content: Array<{ text: string }>; isError?: boolean }) => 
   return { isError: out.isError === true, json };
 };
 const stdio = (params: Record<string, unknown>) =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_BACKUP_CHECK: '0' }, () =>
+  withEnv({ TENX_HOME: home, TENX_BACKUP_CHECK: '0' }, () =>
     dispatchToolCall(engine, 'correct', params, { remote: true, transport: 'stdio', sourceId: 'default' } as never),
   ).then(parse);
 async function viaToken(params: Record<string, unknown>) {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;
-  return parse(await withEnv({ GBRAIN_HOME: home, GBRAIN_BACKUP_CHECK: '0' }, () =>
+  return parse(await withEnv({ TENX_HOME: home, TENX_BACKUP_CHECK: '0' }, () =>
     dispatchToolCall(engine, 'correct', params, { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'], inboundFrameBytes: 4 * 1024 * 1024 } as never),
   ));
 }
@@ -63,7 +63,7 @@ const resetNoticeState = () => {
 };
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-correct-solo-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-correct-solo-'));
   tripwire = installTripwire();
   engine = new PGLiteEngine();
   await engine.connect({});

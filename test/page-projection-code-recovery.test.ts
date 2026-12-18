@@ -16,7 +16,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-code-recovery-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-code-recovery-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const sourceId = 'code-recovery-example';
@@ -195,7 +195,7 @@ test('a newer code revision wins a delayed rebuild and interrupted projection wo
   }
 });
 
-test('managed reindex uses a durable guarded receipt without canonical writes or paid effects', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('managed reindex uses a durable guarded receipt without canonical writes or paid effects', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const slug = await seed(engine, 'managed');
     const before = (await engine.readPageSnapshot(slug, { sourceId }))!;
@@ -283,7 +283,7 @@ test('unmanaged reindex-code reports page_projection_conflict once the bounded r
       const result = await runReindexCode(engine, { sourceId, noEmbed: true, force: true });
       const failure = result.failures?.find(f => f.slug === slug);
       expect(failure?.error).toStartWith(`[page_projection_conflict] The search projection of ${slug} (source ${sourceId}) changed during preparation`);
-      expect(failure?.error).toContain('Re-run gbrain reindex-code; it re-reads the current projection.');
+      expect(failure?.error).toContain('Re-run tenxbrain reindex-code; it re-reads the current projection.');
     } finally { restore(); }
   }
 });

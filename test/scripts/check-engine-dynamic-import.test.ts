@@ -14,7 +14,7 @@ const tempDirs: string[] = [];
 setDefaultTimeout(30_000);
 
 function fixture(name: string, content: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-engine-import-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-import-'));
   tempDirs.push(dir);
   const path = join(dir, name);
   writeFileSync(path, content, 'utf8');
@@ -265,7 +265,7 @@ describe('check-engine-dynamic-import.sh', () => {
 
   it('reports readable-file violations alongside missing inputs', () => {
     const path = fixture('mixed-violator.ts', "const helper = import('./helper.ts');\n");
-    const missing = join(tmpdir(), `gbrain-engine-import-missing-${process.pid}.ts`);
+    const missing = join(tmpdir(), `tenxbrain-engine-import-missing-${process.pid}.ts`);
     const result = runGuard([path, missing]);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(`${basename(path)}:1:`);
@@ -274,7 +274,7 @@ describe('check-engine-dynamic-import.sh', () => {
   });
 
   it('fails when an explicit input file is missing', () => {
-    const missing = join(tmpdir(), `gbrain-engine-import-missing-${process.pid}.ts`);
+    const missing = join(tmpdir(), `tenxbrain-engine-import-missing-${process.pid}.ts`);
     const result = runGuard([missing]);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain('cannot read input file');
@@ -282,7 +282,7 @@ describe('check-engine-dynamic-import.sh', () => {
   });
 
   it('resolves default inputs from the guard repository', () => {
-    const foreign = mkdtempSync(join(tmpdir(), 'gbrain-engine-import-foreign-'));
+    const foreign = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-import-foreign-'));
     tempDirs.push(foreign);
     const foreignCore = join(foreign, 'src', 'core');
     mkdirSync(foreignCore, { recursive: true });

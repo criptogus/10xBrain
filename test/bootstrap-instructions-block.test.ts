@@ -26,7 +26,7 @@ const URL = 'http://127.0.0.1:3131/mcp';
 
 describe('installAmbientWritebackBlockAt (#10096)', () => {
   function linkedTarget(): { root: string; ro: string; target: string; link: string; current: string } {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-instr-block-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-instr-block-'));
     const ro = join(root, 'dotfiles');
     mkdirSync(ro);
     const target = join(ro, 'CLAUDE.md');
@@ -62,7 +62,7 @@ describe('installAmbientWritebackBlockAt (#10096)', () => {
   });
 
   test('damaged markers still throw even when no write would be needed', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-instr-block-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-instr-block-'));
     try {
       const path = join(root, 'CLAUDE.md');
       const damaged = `${AMBIENT_WRITEBACK_BLOCK_BEGIN}\norphan\n`;
@@ -133,7 +133,7 @@ describe('spliceAmbientWritebackBlock', () => {
     const outOfOrder = `${AMBIENT_WRITEBACK_BLOCK_END}\nx\n${AMBIENT_WRITEBACK_BLOCK_BEGIN}\n`;
     expect(() => spliceAmbientWritebackBlock(outOfOrder, BODY)).toThrow(/out of order/);
     // Actionable: names the fix and the re-run.
-    expect(() => spliceAmbientWritebackBlock(dupBegin, BODY)).toThrow(/gbrain bootstrap harness/);
+    expect(() => spliceAmbientWritebackBlock(dupBegin, BODY)).toThrow(/tenxbrain bootstrap harness/);
   });
 
   test('marker-equal lines INSIDE the body are neutralized (leading space) and a re-splice still works', () => {
@@ -209,7 +209,7 @@ describe('renderAmbientInstructionBlock', () => {
       serveUrl: URL,
     });
     const header = block.split('\n')[0];
-    expect(header).toContain('managed by `gbrain bootstrap harness`');
+    expect(header).toContain('managed by `tenxbrain bootstrap harness`');
     expect(header).toContain('mode: salient');
     expect(header).toContain(`serve: ${URL}`);
     expect(header).toContain('do not hand-edit inside markers');

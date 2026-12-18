@@ -9,7 +9,7 @@
  *   3. Old-key config (deprecated dream.synthesize.model, dream.patterns.model)
  *      — read with stderr deprecation warning, one-per-process
  *   4. Global default (models.default)
- *   5. Env var (process.env[envVar] or GBRAIN_MODEL)
+ *   5. Env var (process.env[envVar] or TENX_MODEL)
  *   6. Hardcoded fallback (caller-supplied)
  *
  * Aliases (`opus`, `sonnet`, `haiku`, `gemini`, `gpt`) resolve at the end so any
@@ -23,7 +23,7 @@
 import type { ConfigReader } from './config-snapshot.ts';
 import { openrouterModelSupportsSubagentLoop } from './ai/openrouter-families.ts';
 import { splitProviderModelId } from './model-id.ts';
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 import { loadConfig } from './config.ts';
 import { embeddedSettingsRecord, isEmbeddedEngine } from './embedded-engine.ts';
 import { embeddedEngineInScope, unscopedInEmbeddedProcess } from './engine-scope.ts';
@@ -41,7 +41,7 @@ export interface ResolveModelOpts {
   configKey?: string;
   /** Deprecated old-key config name (e.g. 'dream.synthesize.model'). */
   deprecatedConfigKey?: string;
-  /** Env var to consult after global default. Defaults to `GBRAIN_MODEL`. */
+  /** Env var to consult after global default. Defaults to `TENX_MODEL`. */
   envVar?: string;
   /**
    * Tier classification (v0.31.12). Looked up after the per-feature config
@@ -90,7 +90,7 @@ export const DEFAULT_ALIASES: Record<string, string> = {
  * Sonnet (default workhorse); deep gets Opus (expensive reasoning);
  * utility gets Haiku (fast classification).
  *
- * Users override via `gbrain config set models.tier.<tier> <model>`.
+ * Users override via `tenxbrain config set models.tier.<tier> <model>`.
  */
 export const TIER_DEFAULTS: Record<ModelTier, string> = {
   utility:   'anthropic:claude-haiku-5-5',
@@ -167,7 +167,7 @@ export const PROVIDER_TIER_DEFAULTS: ReadonlyArray<{
 ];
 
 /** loadConfig, throw-safe (the hasAnthropicKey pattern): unreadable config = env-only. */
-function throwSafeLoadConfig(): GBrainConfig | null {
+function throwSafeLoadConfig(): TenxBrainConfig | null {
   try {
     return loadConfig();
   } catch {
@@ -193,7 +193,7 @@ const PIN_KEY_BY_TIER: Record<ModelTier, 'expansion_model' | 'chat_model'> = {
 
 function mergedKeyEnv(
   env?: Record<string, string | undefined>,
-): { fileCfg: GBrainConfig | null; merged: Record<string, string> } {
+): { fileCfg: TenxBrainConfig | null; merged: Record<string, string> } {
   const fileCfg = env ? null : throwSafeLoadConfig();
   return { fileCfg, merged: env ? realEnv(env) : mergedProviderEnv(fileCfg, process.env) };
 }
@@ -265,7 +265,7 @@ export function providerKeyReady(model: string, env: Record<string, string>): bo
  * True when `model`'s chat provider is allowed and has every required auth env
  * var present (non-blank). Respects an explicit `env` override (hermetic tests)
  * first, then an embedded engine's scoped `settings.ai.providers` (never leaking
- * host `process.env` or `~/.gbrain/config.json` into an embedded engine), and
+ * host `process.env` or `~/.tenxbrain/config.json` into an embedded engine), and
  * otherwise the merged file-plane config + process env.
  */
 export function isChatProviderKeyReady(
@@ -300,7 +300,7 @@ export type EffectiveModelSource = 'env_model' | 'file_pin' | 'tier_default';
  *
  * Reads the RAW file-plane config — never gateway state, which stamps
  * defaults at boot and makes an explicit pin indistinguishable from a
- * fabricated one. Precedence: GBRAIN_MODEL env > servable file pin (its
+ * fabricated one. Precedence: TENX_MODEL env > servable file pin (its
  * provider's keys are present) > key-aware tier default. An unservable pin
  * (init-era pin whose key is gone, or a provider switch) falls through with
  * one stderr warn per (pin, process) — availability-aware, never a hard fail.
@@ -308,14 +308,14 @@ export type EffectiveModelSource = 'env_model' | 'file_pin' | 'tier_default';
 function resolveEffectiveModelForTier(
   tier: ModelTier,
   pin: string | undefined,
-  fileCfg: GBrainConfig | null,
+  fileCfg: TenxBrainConfig | null,
   env: Record<string, string | undefined>,
 ): { model: string; source: EffectiveModelSource } {
   const merged = mergedProviderEnv(fileCfg, env);
-  const envModel = merged.GBRAIN_MODEL?.trim();
+  const envModel = merged.TENX_MODEL?.trim();
   if (envModel) {
     // Same `gpt` discovery routing as the pin branch below and
-    // resolveAlias — GBRAIN_MODEL=gpt must not resolve differently
+    // resolveAlias — TENX_MODEL=gpt must not resolve differently
     // depending on which resolver ran.
     const model = envModel === 'gpt'
       ? discoveredOrStaticOpenAITier('deep')
@@ -343,7 +343,7 @@ function resolveEffectiveModelForTier(
         : `has no usable provider key — set the provider's API key, update the pin`;
       process.stderr.write(
         `[models] configured ${PIN_KEY_BY_TIER[tier]} "${fullPin}" ${diagnosis}, ` +
-        `or remove it from ~/.gbrain/config.json. Falling back to the key-aware default.\n`,
+        `or remove it from ~/.tenxbrain/config.json. Falling back to the key-aware default.\n`,
       );
     }
   }
@@ -352,7 +352,7 @@ function resolveEffectiveModelForTier(
 
 /** Effective chat model (reasoning tier) from raw file config + env. */
 export function resolveEffectiveChatModel(
-  fileCfg: GBrainConfig | null,
+  fileCfg: TenxBrainConfig | null,
   env: Record<string, string | undefined> = process.env,
 ): { model: string; source: EffectiveModelSource } {
   return resolveEffectiveModelForTier('reasoning', fileCfg?.chat_model, fileCfg, env);
@@ -360,7 +360,7 @@ export function resolveEffectiveChatModel(
 
 /** Effective expansion model (utility tier) from raw file config + env. */
 export function resolveEffectiveExpansionModel(
-  fileCfg: GBrainConfig | null,
+  fileCfg: TenxBrainConfig | null,
   env: Record<string, string | undefined> = process.env,
 ): { model: string; source: EffectiveModelSource } {
   return resolveEffectiveModelForTier('utility', fileCfg?.expansion_model, fileCfg, env);
@@ -485,7 +485,7 @@ export type SubagentSubstitutionReason = 'no_tools' | 'no_subagent_loop' | 'unkn
 /**
  * Human-facing origin of a resolution step: the flag, config key or env var
  * that supplied the model (`models.tier.deep`, `models.default`,
- * `GBRAIN_MODEL`), or `built-in default`. Key names only, never values.
+ * `TENX_MODEL`), or `built-in default`. Key names only, never values.
  */
 export function describeResolveOrigin(
   source: ResolveSource,
@@ -497,7 +497,7 @@ export function describeResolveOrigin(
     case 'deprecated_key': return opts.deprecatedConfigKey ?? 'config';
     case 'tier_config': return `models.tier.${opts.tier}`;
     case 'models_default': return 'models.default';
-    case 'env': return opts.envVar ?? 'GBRAIN_MODEL';
+    case 'env': return opts.envVar ?? 'TENX_MODEL';
     case 'tier_default':
     case 'fallback': return 'built-in default';
   }
@@ -516,7 +516,7 @@ export async function resolveModelDetailed(
   engine: ConfigReader | null,
   opts: ResolveModelOpts,
 ): Promise<ResolvedModel> {
-  const envVar = opts.envVar ?? 'GBRAIN_MODEL';
+  const envVar = opts.envVar ?? 'TENX_MODEL';
 
   // 1. CLI flag wins
   if (opts.cliFlag && opts.cliFlag.trim()) {
@@ -683,7 +683,7 @@ function subagentGate(
       process.stderr.write(
         `[models] tier.subagent resolved to "${resolved}" via "${source}", which ${prose}. ` +
         `The subagent tool loop cannot run on this model — falling back to ${TIER_DEFAULTS.subagent}. ` +
-        `Fix: gbrain config set models.tier.subagent <provider>:<model> ` +
+        `Fix: tenxbrain config set models.tier.subagent <provider>:<model> ` +
         `(the provider's recipe must declare supports_subagent_loop: true)\n`,
       );
     }

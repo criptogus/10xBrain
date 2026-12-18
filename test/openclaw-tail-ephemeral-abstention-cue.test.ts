@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createGBrainContextEngine } from '../src/core/context-engine.ts';
+import { createTenxBrainContextEngine } from '../src/core/context-engine.ts';
 import { assembleTurn } from '../src/core/context/assemble-turn.ts';
 
 import { injectDynamicTailIntoModelRequest, TURN_TAIL_OPEN_TAG } from '../src/core/context/model-request-tail.ts';
@@ -33,7 +33,7 @@ import { asOwner } from './helpers/owner-tier.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 function makeWorkspace(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst6154-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6154-'));
   mkdirSync(join(dir, 'memory'), { recursive: true });
   mkdirSync(join(dir, 'ops'), { recursive: true });
   writeFileSync(
@@ -96,9 +96,9 @@ describe('GST-6154: OpenClaw tail_ephemeral delivery + #11374 prefix stability',
     const dir = makeWorkspace();
     const foldStoreDir = join(dir, 'folds');
     try {
-      await withEnv({ GBRAIN_BACKUP_CHECK: 'off' }, async () => {
+      await withEnv({ TENX_BACKUP_CHECK: 'off' }, async () => {
         const coordinator = new TurnTailCoordinator({ initialMode: 'model_request' });
-        const engine = createGBrainContextEngine({
+        const engine = createTenxBrainContextEngine({
           workspaceDir: dir,
           promptCacheMode: 'tail_ephemeral',
           tailCoordinator: coordinator,
@@ -196,9 +196,9 @@ describe('GST-6154: OpenClaw tail_ephemeral delivery + #11374 prefix stability',
   test('does not duplicate the verification cue when reflex text already includes it', async () => {
     const dir = makeWorkspace();
     try {
-      await withEnv({ GBRAIN_BACKUP_CHECK: 'off' }, async () => {
+      await withEnv({ TENX_BACKUP_CHECK: 'off' }, async () => {
         const coordinator = new TurnTailCoordinator({ initialMode: 'model_request' });
-        const engine = createGBrainContextEngine({
+        const engine = createTenxBrainContextEngine({
           workspaceDir: dir,
           promptCacheMode: 'tail_ephemeral',
           tailCoordinator: coordinator,
@@ -287,11 +287,11 @@ describe('GST-6154: OpenClaw tail_ephemeral delivery + #11374 prefix stability',
       expect(noticeTail).toContain('Backup reminder');
       expect(noticeTail).not.toContain(PROACTIVE_CONTEXT_VERIFICATION_CUE);
 
-      // Production createGBrainContextEngine always emits Live Context; when reflex recalls nothing,
+      // Production createTenxBrainContextEngine always emits Live Context; when reflex recalls nothing,
       // the abstention cue must NOT fire on every empty-recall turn.
-      await withEnv({ GBRAIN_BACKUP_CHECK: 'off' }, async () => {
+      await withEnv({ TENX_BACKUP_CHECK: 'off' }, async () => {
         const liveOnlyCoord = new TurnTailCoordinator({ initialMode: 'model_request' });
-        const liveOnlyEngine = createGBrainContextEngine({
+        const liveOnlyEngine = createTenxBrainContextEngine({
           workspaceDir: dir,
           promptCacheMode: 'tail_ephemeral',
           tailCoordinator: liveOnlyCoord,

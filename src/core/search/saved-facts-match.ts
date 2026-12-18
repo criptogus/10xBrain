@@ -89,7 +89,7 @@ async function savedFactsSupersedeEnabled(engine: { getConfig(key: string): Prom
 
 /**
  * Facts saved with `remember` live in the facts table, not in page chunks, so
- * page search never returns them (gbrain-evals Cat 40: agents saved a
+ * page search never returns them (tenxbrain-evals Cat 40: agents saved a
  * correction with remember and the next session's search missed it). This
  * finds active facts that contain at least three quarters of the query's words
  * (both words of a two-word query, and never more than four: a question asked in

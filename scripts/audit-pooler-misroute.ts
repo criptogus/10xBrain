@@ -13,11 +13,11 @@
  *
  * Self-contained, so it runs beside any install (a v0.60.180.0 global install
  * included) with no checkout: copy this one file anywhere and run it with bun.
- * It imports nothing from gbrain's src/, only the postgres driver, from the
- * first of: $GBRAIN_AUDIT_POSTGRES_DRIVER (a path to postgres's src/index.js),
+ * It imports nothing from tenxbrain's src/, only the postgres driver, from the
+ * first of: $TENX_AUDIT_POSTGRES_DRIVER (a path to postgres's src/index.js),
  * ../vendor/postgres/src/index.js next to this file (a checkout),
- * ~/.bun/install/global/node_modules/gbrain/vendor/postgres/src/index.js (a
- * `bun install -g` gbrain), or a `postgres` package node_modules resolves.
+ * ~/.bun/install/global/node_modules/tenxbrain/vendor/postgres/src/index.js (a
+ * `bun install -g` tenxbrain), or a `postgres` package node_modules resolves.
  *
  * Connection: one connection to the URL given with --url (never read from the
  * environment). A direct URL or the session pooler (Supabase :5432) is
@@ -97,14 +97,14 @@ export function refuseTransactionPoolerUrl(url: string): string | null {
 
 async function loadPostgres(): Promise<PostgresFactory> {
   const candidates = [
-    process.env.GBRAIN_AUDIT_POSTGRES_DRIVER,
+    process.env.TENX_AUDIT_POSTGRES_DRIVER,
     fileURLToPath(new URL('../vendor/postgres/src/index.js', import.meta.url)),
-    join(homedir(), '.bun/install/global/node_modules/gbrain/vendor/postgres/src/index.js'),
+    join(homedir(), '.bun/install/global/node_modules/tenxbrain/vendor/postgres/src/index.js'),
   ].filter((path): path is string => !!path && existsSync(path));
   for (const specifier of [...candidates, 'postgres']) {
     try { return ((await import(specifier)) as { default: PostgresFactory }).default; } catch { /* next candidate */ }
   }
-  throw new Error('no postgres driver found: set GBRAIN_AUDIT_POSTGRES_DRIVER to the path of a postgres src/index.js (a gbrain install has one under vendor/postgres)');
+  throw new Error('no postgres driver found: set TENX_AUDIT_POSTGRES_DRIVER to the path of a postgres src/index.js (a tenxbrain install has one under vendor/postgres)');
 }
 
 const REQUESTS_SQL = `SELECT r.sequence::text AS seq, r.id::text AS id, r.request_id::text AS request_id, r.source_id, r.source_incarnation::text AS source_incarnation,
@@ -213,7 +213,7 @@ export async function auditPoolerMisroute(sql: Sql, opts: AuditOptions): Promise
  */
 export function auditConnectionOptions(): Record<string, unknown> {
   return { max: 1, idle_timeout: 5, connect_timeout: 15, onnotice: () => {},
-    connection: { application_name: 'gbrain-audit-pooler-misroute', default_transaction_read_only: 'on' } };
+    connection: { application_name: 'tenxbrain-audit-pooler-misroute', default_transaction_read_only: 'on' } };
 }
 
 function parseArgs(argv: string[]): { url: string; since: Date; until: Date; json: boolean; batchSize: number; batchTimeoutMs: number } | string {

@@ -1,20 +1,20 @@
 /**
- * session-cwd.ts — the session directory for a gbrain process the hook
+ * session-cwd.ts — the session directory for a tenxbrain process the hook
  * launcher started (#8424, #8426). The launcher
  * (src/core/setup/hook-launcher.ts) records the harness session's directory
- * in GBRAIN_HOOK_CWD and starts gbrain from its own directory, so Bun never
- * reads the session's bunfig.toml or .env. `gbrain hook` and `gbrain serve`
+ * in TENX_HOOK_CWD and starts tenxbrain from its own directory, so Bun never
+ * reads the session's bunfig.toml or .env. `tenxbrain hook` and `tenxbrain serve`
  * capture it at start; every read that means "the user's working directory"
- * (.gbrain-source, .gbrain-mount, the upload root, the skills dir) defaults
+ * (.tenxbrain-source, .tenxbrain-mount, the upload root, the skills dir) defaults
  * to sessionCwd(), which is process.cwd() for every other command. Nothing
- * here changes the process's working directory: a gbrain child started from
+ * here changes the process's working directory: a tenxbrain child started from
  * the session directory would load its bunfig.toml again.
  */
 import { realpathSync } from 'node:fs';
 import { posix, win32 } from 'node:path';
 import { msysToNativePath } from './path-confine.ts';
 
-export const HOOK_CWD_ENV = 'GBRAIN_HOOK_CWD';
+export const HOOK_CWD_ENV = 'TENX_HOOK_CWD';
 
 let capturedSessionCwd: string | null = null;
 

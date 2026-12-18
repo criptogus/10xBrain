@@ -11,7 +11,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/halcyon-quillfeather",
-      "content": "---\ntitle: Halcyon Quillfeather\ntype: person\naliases: [halcyon]\n---\n\n# Halcyon Quillfeather\n\nHalcyon Quillfeather is the founder of Quartzbloom Systems.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Halcyon Quillfeather founded Quartzbloom Systems | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Halcyon Quillfeather\ntype: person\naliases: [halcyon]\n---\n\n# Halcyon Quillfeather\n\nHalcyon Quillfeather is the founder of Quartzbloom Systems.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Halcyon Quillfeather founded Quartzbloom Systems | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s2",

@@ -1,5 +1,5 @@
 /**
- * `gbrain repair embedding-effects` settlement (#5629, #5734). A committed
+ * `tenxbrain repair embedding-effects` settlement (#5629, #5734). A committed
  * write can keep an embedding effect that never finishes: queued with no owner
  * run for over an hour, or failed after its retry allowance. Either one blocks
  * receipt compaction and activation (`writer_not_quiesced`). Each candidate
@@ -32,13 +32,13 @@
  * Every state change is a compare-and-set on state, attempts, execution token
  * and recovery. A candidate that changed since planning is `changed_since_preview`.
  * Two failed effects are not candidates (GBRA-130 A-15): one with parked targets
- * (`targets_parked`; `gbrain sources writer retry-effects` retries those) and a
+ * (`targets_parked`; `tenxbrain sources writer retry-effects` retries those) and a
  * zero-norm refusal, which a retry repeats by design.
  */
 import { trueUpRequests } from './receipt-true-up.ts';
 import { EMBEDDING_ZERO_NORM } from '../ai/embedding-guard.ts';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { opError, OperationError } from '../ops/contract.ts';
 import { EmbeddingDisabledError } from '../embedding-dim-check.ts';
 import { MAX_RATE_LIMIT_RETRIES } from '../embed-retry.ts';
@@ -85,7 +85,7 @@ export async function listEmbeddingCandidates(engine: Pick<BrainEngine, 'execute
   return rows.map(row => ({ ...row, attempts: Number(row.attempts), chars: Number(row.chars) }));
 }
 
-function configuredSignature(config: GBrainConfig | null): string | null {
+function configuredSignature(config: TenxBrainConfig | null): string | null {
   return config?.embedding_model && config.embedding_dimensions ? `${config.embedding_model}:${config.embedding_dimensions}` : null;
 }
 
@@ -99,7 +99,7 @@ export function embeddingGrantId(runId: string, effectId: string | number): stri
  * binds an exhausted-retry grant to the repair run that authorized it.
  */
 export async function settleEmbeddingEffect(engine: BrainEngine, candidate: Pick<EmbeddingCandidate, 'effect_id' | 'state' | 'attempts'>,
-  opts: { dryRun: boolean; config: GBrainConfig | null; hostId: string; runId?: string }): Promise<EmbeddingSettlement> {
+  opts: { dryRun: boolean; config: TenxBrainConfig | null; hostId: string; runId?: string }): Promise<EmbeddingSettlement> {
   let requestId: string | undefined;
   const settlement = await settleInTransaction(engine, candidate, opts, id => { requestId = id; });
   // #6696 (A1): the request's reservation shrinks once this commit settled its last effect, outside the settling transaction.
@@ -108,7 +108,7 @@ export async function settleEmbeddingEffect(engine: BrainEngine, candidate: Pick
 }
 
 async function settleInTransaction(engine: BrainEngine, candidate: Pick<EmbeddingCandidate, 'effect_id' | 'state' | 'attempts'>,
-  opts: { dryRun: boolean; config: GBrainConfig | null; hostId: string; runId?: string }, settled: (requestId: string) => void): Promise<EmbeddingSettlement> {
+  opts: { dryRun: boolean; config: TenxBrainConfig | null; hostId: string; runId?: string }, settled: (requestId: string) => void): Promise<EmbeddingSettlement> {
   const readOnly = opts.dryRun || isReadOnlyEngine(engine);
   const runEngine = opts.dryRun && !isReadOnlyEngine(engine)
     ? (await import('../read-only-engine.ts')).createReadOnlyEngine(engine, 'repair:embedding-effects:dry-run')
@@ -226,7 +226,7 @@ async function queueRetry(tx: BrainEngine, effect: PersistenceEffect, opts: { dr
   if (opts.dryRun) return { ...base, paid, ...(exhausted ? { reason: 'grant_new_retry_cycle' } : {}) };
   if (paid && !grantId) {
     throw opError('invalid_params', 'An embedding retry grant needs a repair run id.',
-      'Paid embedding retries run only through gbrain repair embedding-effects, which supplies the run id. Preview it with gbrain repair embedding-effects --json and apply it after the user approves the cost.');
+      'Paid embedding retries run only through tenxbrain repair embedding-effects, which supplies the run id. Preview it with tenxbrain repair embedding-effects --json and apply it after the user approves the cost.');
   }
   const now = new Date().toISOString();
   const data = { ...effect.data, repair_requeued_at: now,

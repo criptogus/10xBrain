@@ -3,7 +3,7 @@
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
 The `calibration_profiles` table: one row per generated calibration profile of a holder in a source. The
-`calibration_profile` cycle phase writes it, `gbrain calibration` and the MCP `get_calibration_profile` op read the
+`calibration_profile` cycle phase writes it, `10xbrain calibration` and the MCP `get_calibration_profile` op read the
 newest row, the brainstorm and doctor checks read its bias tags and freshness, and `undo-wave` deletes a wave's rows.
 This landing adds the native store and its N-API binding only. The shared SQL module
 (`src/core/engine-sql/calibration-profiles.ts`) and the TypeScript members that would route a Rust brain here arrive in a

@@ -34,7 +34,7 @@ const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root
 
 /** A repository whose `notes/a.md` held each of `bodies` in turn (one commit each), plus `others` files committed first. */
 function repo(bodies: string[], others = 0): { root: string; head: string; blobs: string[] } {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-history-read-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-history-read-'));
   dirs.push(root);
   git(root, 'init', '-q');
   execFileSync('mkdir', ['-p', join(root, 'notes')]);
@@ -137,7 +137,7 @@ for (const backend of testBackends()) {
 
   test(`[${backend}] a held note whose history read was cut short is screened again by the next sync, with no retry-held`, () => managedBrain(async ({ engine, root }) => {
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
-    // An older gbrain imported the page: no import record and a revision no sync request wrote, still holding the first commit's body.
+    // An older tenxbrain imported the page: no import record and a revision no sync request wrote, still holding the first commit's body.
     await coordinated(engine, "DELETE FROM op_checkpoints WHERE op='sync-import-provenance'");
     await coordinated(engine, `UPDATE pages SET knowledge_revision = $1::uuid, revision_write_request_id = NULL, updated_at = now() - interval '1 hour'
       WHERE source_id='default' AND slug='notes/a'`, [randomUUID()]);

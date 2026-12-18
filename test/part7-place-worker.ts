@@ -7,7 +7,7 @@ const e = new PGLiteEngine(); const calls: unknown[][] = [];
 try {
   await e.connect({}); await e.initSchema();
   const slug = 'people/place-caller';
-  const p = await e.putPage(slug, { type: 'person', title: 'Place Caller', compiled_truth: '## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n<!--- gbrain:facts:end -->', timeline: '', frontmatter: {} });
+  const p = await e.putPage(slug, { type: 'person', title: 'Place Caller', compiled_truth: '## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n<!--- tenxbrain:facts:end -->', timeline: '', frontmatter: {} });
   const fact = await e.insertFact({ fact: 'Place this synthetic fact', entity_slug: null, source: 'caller', kind: 'fact', visibility: 'private', context: 'synthetic context' }, { source_id: 'default' });
   const [snapshot] = await readFacts(e as never, 'default', [fact.id]);
   const pageRevision = (await e.readPageSnapshot(slug, { sourceId: 'default' }))!.revision;

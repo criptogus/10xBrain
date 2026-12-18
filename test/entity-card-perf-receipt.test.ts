@@ -78,11 +78,11 @@ function sampleReceipt(): EntityCardPerfReceipt {
 }
 
 describe('entity-card-perf JSON receipt emission', () => {
-  test('writes entity-card-perf-p99.json atomically when GBRAIN_TEST_RECEIPT_DIR is set', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-perf-receipt-'));
+  test('writes entity-card-perf-p99.json atomically when TENX_TEST_RECEIPT_DIR is set', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-perf-receipt-'));
     try {
       const receipt = sampleReceipt();
-      const outPath = writeEntityCardPerfReceipt(receipt, { GBRAIN_TEST_RECEIPT_DIR: dir });
+      const outPath = writeEntityCardPerfReceipt(receipt, { TENX_TEST_RECEIPT_DIR: dir });
       expect(outPath).toBe(join(dir, ENTITY_CARD_PERF_RECEIPT_FILENAME));
       expect(existsSync(outPath!)).toBe(true);
       expect(readdirSync(dir)).toEqual([ENTITY_CARD_PERF_RECEIPT_FILENAME]);
@@ -137,17 +137,17 @@ describe('entity-card-perf JSON receipt emission', () => {
       wall_p99_ms: 0,
     });
 
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-perf-overwrite-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-perf-overwrite-'));
     try {
       const first = sampleReceipt();
       delete first.gates.context_pack;
-      writeEntityCardPerfReceipt(first, { GBRAIN_TEST_RECEIPT_DIR: dir });
+      writeEntityCardPerfReceipt(first, { TENX_TEST_RECEIPT_DIR: dir });
       expect(Object.keys(JSON.parse(readFileSync(join(dir, ENTITY_CARD_PERF_RECEIPT_FILENAME), 'utf8')).gates)).toEqual([
         'entity_recall_ordinary',
       ]);
 
       const second = sampleReceipt();
-      writeEntityCardPerfReceipt(second, { GBRAIN_TEST_RECEIPT_DIR: dir });
+      writeEntityCardPerfReceipt(second, { TENX_TEST_RECEIPT_DIR: dir });
       expect(readdirSync(dir)).toEqual([ENTITY_CARD_PERF_RECEIPT_FILENAME]);
       expect(
         Object.keys(JSON.parse(readFileSync(join(dir, ENTITY_CARD_PERF_RECEIPT_FILENAME), 'utf8')).gates).sort(),
@@ -159,12 +159,12 @@ describe('entity-card-perf JSON receipt emission', () => {
 
   test('skips cleanly and writes nothing when receipt env vars are unset', () => {
     expect(resolvePerfReceiptDir({})).toBeNull();
-    expect(resolvePerfReceiptDir({ GBRAIN_TEST_RECEIPT_DIR: '   ' })).toBeNull();
+    expect(resolvePerfReceiptDir({ TENX_TEST_RECEIPT_DIR: '   ' })).toBeNull();
     expect(writeEntityCardPerfReceipt(sampleReceipt(), {})).toBeNull();
   });
 
-  test('run-with-receipt.sh forwards perf receipt dir without leaking GBRAIN_TEST_RECEIPT_DIR, and loadReceiptDir ignores .json', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-perf-wrapper-'));
+  test('run-with-receipt.sh forwards perf receipt dir without leaking TENX_TEST_RECEIPT_DIR, and loadReceiptDir ignores .json', () => {
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-perf-wrapper-'));
     try {
       mkdirSync(join(root, 'scripts/lib'), { recursive: true });
       mkdirSync(join(root, 'test/helpers'), { recursive: true });
@@ -176,9 +176,9 @@ describe('entity-card-perf JSON receipt emission', () => {
         `import { expect, test } from 'bun:test';
 import { computeAttemptMetrics, writeEntityCardPerfReceipt } from './helpers/perf-receipt.ts';
 
-test('writes perf json receipt while keeping GBRAIN_TEST_RECEIPT_DIR hidden', () => {
-  expect(process.env.GBRAIN_TEST_RECEIPT_DIR).toBeUndefined();
-  expect(process.env.GBRAIN_TEST_RECEIPT_LANE).toBeUndefined();
+test('writes perf json receipt while keeping TENX_TEST_RECEIPT_DIR hidden', () => {
+  expect(process.env.TENX_TEST_RECEIPT_DIR).toBeUndefined();
+  expect(process.env.TENX_TEST_RECEIPT_LANE).toBeUndefined();
   const written = writeEntityCardPerfReceipt({
     schema_version: 1,
     file: 'test/entity-card-perf.slow.test.ts',
@@ -215,7 +215,7 @@ test('writes perf json receipt while keeping GBRAIN_TEST_RECEIPT_DIR hidden', ()
       const r = spawnSync(
         'bash',
         ['scripts/run-with-receipt.sh', 'slow', 'entity-card-perf', '--', 'bun', 'test', '--timeout=60000', 'test/perf-probe.test.ts'],
-        { cwd: root, encoding: 'utf8', env: { ...process.env, GBRAIN_NO_SNAPSHOT: '1', GBRAIN_TEST_RECEIPT_DIR: receipts } },
+        { cwd: root, encoding: 'utf8', env: { ...process.env, TENX_NO_SNAPSHOT: '1', TENX_TEST_RECEIPT_DIR: receipts } },
       );
       expect(r.status, r.stdout + r.stderr).toBe(0);
       expect(readdirSync(receipts).sort()).toEqual([
@@ -229,18 +229,18 @@ test('writes perf json receipt while keeping GBRAIN_TEST_RECEIPT_DIR hidden', ()
       expect(side.issues).toEqual([]);
       expect([...side.identities.values()].map(i => [i.file, i.status])).toEqual([['test/perf-probe.test.ts', 'pass']]);
 
-      // Nested invocation without GBRAIN_TEST_RECEIPT_DIR must clear any inherited GBRAIN_TEST_PERF_RECEIPT_DIR.
+      // Nested invocation without TENX_TEST_RECEIPT_DIR must clear any inherited TENX_TEST_PERF_RECEIPT_DIR.
       const nestedReceipts = join(root, 'nested-should-not-exist');
       writeFileSync(
         join(root, 'test/nested-probe.test.ts'),
         `import { expect, test } from 'bun:test';
 test('nested wrapper clears inherited perf receipt dir', () => {
-  expect(process.env.GBRAIN_TEST_RECEIPT_DIR).toBeUndefined();
-  expect(process.env.GBRAIN_TEST_PERF_RECEIPT_DIR).toBeUndefined();
+  expect(process.env.TENX_TEST_RECEIPT_DIR).toBeUndefined();
+  expect(process.env.TENX_TEST_PERF_RECEIPT_DIR).toBeUndefined();
 });`,
       );
-      const nestedEnv: NodeJS.ProcessEnv = { ...process.env, GBRAIN_NO_SNAPSHOT: '1', GBRAIN_TEST_PERF_RECEIPT_DIR: nestedReceipts };
-      delete nestedEnv.GBRAIN_TEST_RECEIPT_DIR;
+      const nestedEnv: NodeJS.ProcessEnv = { ...process.env, TENX_NO_SNAPSHOT: '1', TENX_TEST_PERF_RECEIPT_DIR: nestedReceipts };
+      delete nestedEnv.TENX_TEST_RECEIPT_DIR;
       const nested = spawnSync(
         'bash',
         ['scripts/run-with-receipt.sh', 'slow', 'nested', '--', 'bun', 'test', '--timeout=60000', 'test/nested-probe.test.ts'],
@@ -253,8 +253,8 @@ test('nested wrapper clears inherited perf receipt dir', () => {
     }
   });
 
-  test('run-slow-tests.sh forwards perf receipt dir without leaking GBRAIN_TEST_RECEIPT_DIR', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-slow-wrapper-'));
+  test('run-slow-tests.sh forwards perf receipt dir without leaking TENX_TEST_RECEIPT_DIR', () => {
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-slow-wrapper-'));
     try {
       mkdirSync(join(root, 'scripts/lib'), { recursive: true });
       mkdirSync(join(root, 'test'), { recursive: true });
@@ -267,8 +267,8 @@ test('nested wrapper clears inherited perf receipt dir', () => {
         `import { expect, test } from 'bun:test';
 import { writeEntityCardPerfReceipt } from ${JSON.stringify(helperPath)};
 test('slow wrapper perf receipt probe', () => {
-  expect(process.env.GBRAIN_TEST_RECEIPT_DIR).toBeUndefined();
-  expect(process.env.GBRAIN_TEST_PERF_RECEIPT_DIR).toBeTruthy();
+  expect(process.env.TENX_TEST_RECEIPT_DIR).toBeUndefined();
+  expect(process.env.TENX_TEST_PERF_RECEIPT_DIR).toBeTruthy();
   const written = writeEntityCardPerfReceipt(${JSON.stringify(sampleReceipt())});
   expect(written).toBeTruthy();
 });`,
@@ -278,7 +278,7 @@ test('slow wrapper perf receipt probe', () => {
       const run = spawnSync(
         'bash',
         ['scripts/run-slow-tests.sh', 'test/slow-probe.test.ts'],
-        { cwd: root, encoding: 'utf8', env: { ...process.env, GBRAIN_NO_SNAPSHOT: '1', GBRAIN_TEST_RECEIPT_DIR: receipts } },
+        { cwd: root, encoding: 'utf8', env: { ...process.env, TENX_NO_SNAPSHOT: '1', TENX_TEST_RECEIPT_DIR: receipts } },
       );
       expect(run.status, run.stdout + run.stderr).toBe(0);
       const perfPath = join(receipts, ENTITY_CARD_PERF_RECEIPT_FILENAME);
@@ -293,12 +293,12 @@ test('slow wrapper perf receipt probe', () => {
         join(root, 'test/nested-slow-probe.test.ts'),
         `import { expect, test } from 'bun:test';
 test('nested slow wrapper clears inherited perf receipt dir', () => {
-  expect(process.env.GBRAIN_TEST_RECEIPT_DIR).toBeUndefined();
-  expect(process.env.GBRAIN_TEST_PERF_RECEIPT_DIR).toBeUndefined();
+  expect(process.env.TENX_TEST_RECEIPT_DIR).toBeUndefined();
+  expect(process.env.TENX_TEST_PERF_RECEIPT_DIR).toBeUndefined();
 });`,
       );
-      const nestedEnv: NodeJS.ProcessEnv = { ...process.env, GBRAIN_NO_SNAPSHOT: '1', GBRAIN_TEST_PERF_RECEIPT_DIR: nestedReceipts };
-      delete nestedEnv.GBRAIN_TEST_RECEIPT_DIR;
+      const nestedEnv: NodeJS.ProcessEnv = { ...process.env, TENX_NO_SNAPSHOT: '1', TENX_TEST_PERF_RECEIPT_DIR: nestedReceipts };
+      delete nestedEnv.TENX_TEST_RECEIPT_DIR;
       const nested = spawnSync(
         'bash',
         ['scripts/run-slow-tests.sh', 'test/nested-slow-probe.test.ts'],

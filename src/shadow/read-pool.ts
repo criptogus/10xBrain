@@ -76,7 +76,7 @@ export function openReadSource(primary: BrainEngine, opts: { pauseMs?: number } 
     async read(fn, opts) {
       const own = await engine();
       // Row-level security is planned from the current catalog, not the snapshot: without a lock on the marks, a policy
-      // committed after the snapshot filters the marks the read sees while `gbrain_owner_only_marks_denied` still reads
+      // committed after the snapshot filters the marks the read sees while `tenxbrain_owner_only_marks_denied` still reads
       // the old policy, and marks the primary keeps read as gone. A policy change takes ACCESS EXCLUSIVE, so with the
       // lock (ACCESS SHARE, allowed in a read-only transaction, and a utility statement that takes no snapshot) it waits
       // for the read or committed before the snapshot. The marks are probed in their own statement before the

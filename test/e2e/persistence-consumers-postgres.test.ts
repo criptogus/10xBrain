@@ -10,7 +10,7 @@
  * `serve` without warning and warns for two resident rows alive over 30 s;
  * `consumers_without_heartbeat` names a running claim's owner that has no
  * row (an older build); `host_identity_mismatch` names both identity files
- * when two `GBRAIN_HOME`s mint two `host.json` files on one machine against
+ * when two `TENX_HOME`s mint two `host.json` files on one machine against
  * one brain, and flags the container shape (no machine id, worktree at the
  * binding's path, identity minted later under another home); `writer status
  * --json` carries `host.consumers`; the v222 table has PGLite/Postgres parity.
@@ -41,7 +41,7 @@ import { hasDatabase } from './helpers.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { waitFor } from '../helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-consumers-e2e-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-consumers-e2e-'));
 let engine: BrainEngine;
 let close: (() => Promise<void>) | undefined;
 let hostId: string;
@@ -55,7 +55,7 @@ async function seedRow(id: ConsumerProcessIdentity, over: { kind?: string; mode?
     VALUES($1::uuid,$2,$3,$4,$5,$6,now()-($7::integer*interval '1 second'),now()-($8::integer*interval '1 second'),$9,$10,$11,$12,'0.60.100.0')
     ON CONFLICT (host_id,pid,nonce) DO UPDATE SET renewed_at=EXCLUDED.renewed_at,started_at=EXCLUDED.started_at,mode=EXCLUDED.mode,restart_required=EXCLUDED.restart_required,root_barrier_age_ms=EXCLUDED.root_barrier_age_ms`,
     [over.host ?? hostId, id.pid, id.nonce, id.pid_ns, over.kind ?? 'serve', over.mode ?? 'full', over.ageS ?? 600, over.renewedAgoS ?? 1, over.restart_required ?? false, over.root_barrier_age_ms ?? null,
-      `/other/${id.pid}/.gbrain/persistence/host.json`, `/other/${id.pid}/.gbrain/persistence`]);
+      `/other/${id.pid}/.tenxbrain/persistence/host.json`, `/other/${id.pid}/.tenxbrain/persistence`]);
 }
 const clear = () => engine.executeRaw('DELETE FROM persistence_consumers');
 
@@ -63,7 +63,7 @@ beforeAll(async () => {
   if (!hasDatabase()) return;
   const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!, 'instance', 6);
   engine = pg.engine; close = pg.close;
-  await withEnv({ GBRAIN_HOME: home }, () => { hostId = localHostIdentity().id; });
+  await withEnv({ TENX_HOME: home }, () => { hostId = localHostIdentity().id; });
 }, 120_000);
 afterAll(async () => {
   resetConsumerIdentityForTest(original);
@@ -72,7 +72,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () => {
-  test('a full consumer writes its row at once with its identity and wedge report, renews it, and removes it on stop()', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a full consumer writes its row at once with its identity and wedge report, renews it, and removes it on stop()', async () => withEnv({ TENX_HOME: home }, async () => {
     await clear();
     let restartRequired = false;
     const heartbeat = startConsumerHeartbeat(engine, hostId, { kind: 'serve', mode: 'full', everyMs: 100, report: () => ({ restart_required: restartRequired, root_barrier_age_ms: restartRequired ? 650_000 : null, pool: { checked_out: 2, max: 6, waiters: 0 } }) });
@@ -81,7 +81,7 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
     const me = localHostIdentity();
     expect(row).toMatchObject({ host_id: hostId, pid: process.pid, nonce: original.nonce, pid_ns: original.pid_ns, kind: 'serve', mode: 'full', restart_required: false, root_barrier_age_ms: null,
       pool: { checked_out: 2, max: 6, waiters: 0 }, host_json_path: me.path, persistence_home: me.persistence_home, liveness: 'live', self: true });
-    expect(row!.minted_under).toMatchObject({ home: process.env.HOME ?? null, gbrain_home: home });
+    expect(row!.minted_under).toMatchObject({ home: process.env.HOME ?? null, tenxbrain_home: home });
     expect(readFileSync(me.path, 'utf8')).toContain('"minted_under"');
     const first = row!.renewed_at;
     restartRequired = true;
@@ -92,7 +92,7 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
     expect(await rows()).toEqual([]);
   }), 30_000);
 
-  test('a renewal purges rows lapsed over 90 s on this host and leaves stale, live and other-host rows', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a renewal purges rows lapsed over 90 s on this host and leaves stale, live and other-host rows', async () => withEnv({ TENX_HOME: home }, async () => {
     await clear();
     const otherHost = randomUUID();
     await seedRow(identity(101), { renewedAgoS: CONSUMER_PURGE_MS / 1000 + 1 });
@@ -110,7 +110,7 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
     await engine.executeRaw('DELETE FROM persistence_consumers WHERE host_id=$1::uuid', [otherHost]);
   }), 30_000);
 
-  test('the probe finds the first live full resident row that is not this process and ignores put rows, lapsed, wedged and restart_required owners', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the probe finds the first live full resident row that is not this process and ignores put rows, lapsed, wedged and restart_required owners', async () => withEnv({ TENX_HOME: home }, async () => {
     await clear();
     const self = consumerIdentity();
     expect(await probeLiveFullConsumer(engine, hostId, self)).toBeNull();
@@ -130,7 +130,7 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
     expect((await probeLiveFullConsumer(engine, hostId, self))?.nonce).toBe('reused-pid-other-process');
   }), 30_000);
 
-  test('doctor two_consumers_on_host: a put row 10 s old beside a serve is listed, not warned; two resident rows alive over 30 s warn; a young second row does not', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('doctor two_consumers_on_host: a put row 10 s old beside a serve is listed, not warned; two resident rows alive over 30 s warn; a young second row does not', async () => withEnv({ TENX_HOME: home }, async () => {
     await clear();
     await seedRow(identity(301), { kind: 'serve', ageS: 600 });
     await seedRow(identity(302), { kind: 'put', ageS: 10 });
@@ -147,14 +147,14 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
     expect(check.message).toContain('serve pid 301');
     expect(check.message).toContain('sync pid 303');
     expect(check.details).toMatchObject({ count: 2 });
-    expect(check.fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--json']);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--json']);
     expect(consumerOverlap(await rows()).map(row => row.pid)).toEqual([301, 303]);
     // A lapsed second resident row is no overlap.
     await seedRow(identity(303), { kind: 'sync', ageS: 60, renewedAgoS: CONSUMER_LIVE_MS / 1000 + 1 });
     expect((await twoConsumersOnHostCheck(engine, hostId)).status).toBe('ok');
   }), 30_000);
 
-  test('doctor consumers_without_heartbeat names the owner of a live running claim that wrote no row (an older build) and clears once its row exists', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home }, async () => {
+  test('doctor consumers_without_heartbeat names the owner of a live running claim that wrote no row (an older build) and clears once its row exists', async () => withEnv({ TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home }, async () => {
     await clear();
     const sourceId = `hb-${randomUUID().slice(0, 8)}`;
     const root = join(home, sourceId); mkdirSync(root, { recursive: true });
@@ -184,7 +184,7 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
     await engine.executeRaw("UPDATE persistence_requests SET state='cancelled',execution_token=NULL,claim_expires_at=NULL WHERE id=$1::uuid", [row.id]);
   }), 60_000);
 
-  test('#6696 C6: doctor serve_build_drift warns for a live serve heartbeat on an older build and reads ok once it runs this build', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#6696 C6: doctor serve_build_drift warns for a live serve heartbeat on an older build and reads ok once it runs this build', async () => withEnv({ TENX_HOME: home }, async () => {
     await clear();
     await seedRow(identity(6696), { kind: 'serve' });
     const older = await serveBuildDriftCheck(engine, hostId);
@@ -197,15 +197,15 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
     await clear();
   }), 60_000);
 
-  test('T3: two GBRAIN_HOMEs against one brain mint two identities; doctor host_identity_mismatch names both files and the GBRAIN_HOME fix', async () => {
+  test('T3: two TENX_HOMEs against one brain mint two identities; doctor host_identity_mismatch names both files and the TENX_HOME fix', async () => {
     await clear();
-    const ownerHome = mkdtempSync(join(tmpdir(), 'gbrain-owner-home-'));
-    const workerHome = mkdtempSync(join(tmpdir(), 'gbrain-worker-home-'));
+    const ownerHome = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-home-'));
+    const workerHome = mkdtempSync(join(tmpdir(), 'tenxbrain-worker-home-'));
     const sourceId = `id-${randomUUID().slice(0, 8)}`;
     const root = join(ownerHome, 'content'); mkdirSync(root, { recursive: true });
     try {
-      // The owner (a serve under its own GBRAIN_HOME) claims the source and leaves a heartbeat row carrying its identity file.
-      await withEnv({ GBRAIN_HOME: ownerHome, GBRAIN_PERSISTENCE_FIXTURE_HOME: ownerHome }, async () => {
+      // The owner (a serve under its own TENX_HOME) claims the source and leaves a heartbeat row carrying its identity file.
+      await withEnv({ TENX_HOME: ownerHome, TENX_PERSISTENCE_FIXTURE_HOME: ownerHome }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw("INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,'{}')", [sourceId, root]);
         await claimWorktree(engine, sourceId, root);
@@ -217,28 +217,28 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
         expect((await listHostConsumers(engine, owner.id)).map(row => row.host_json_path)).toEqual([owner.path]);
         resetConsumerIdentityForTest(original);
       });
-      // A worker started with another GBRAIN_HOME on the same machine mints a second host.json.
-      await withEnv({ GBRAIN_HOME: workerHome, GBRAIN_PERSISTENCE_FIXTURE_HOME: workerHome }, async () => {
+      // A worker started with another TENX_HOME on the same machine mints a second host.json.
+      await withEnv({ TENX_HOME: workerHome, TENX_PERSISTENCE_FIXTURE_HOME: workerHome }, async () => {
         const me = localHostIdentity();
-        const ownerPath = join(ownerHome, '.gbrain', 'persistence', 'host.json');
-        expect(me.path).toBe(join(workerHome, '.gbrain', 'persistence', 'host.json'));
+        const ownerPath = join(ownerHome, '.tenxbrain', 'persistence', 'host.json');
+        expect(me.path).toBe(join(workerHome, '.tenxbrain', 'persistence', 'host.json'));
         expect(me.id).not.toBe(JSON.parse(readFileSync(ownerPath, 'utf8')).id);
         // Earlier tests' worktrees under the test home are other-host bindings on this filesystem too; this case is about the owner's.
         const found = (await hostIdentityMismatches(engine, me)).filter(m => m.source_ids.includes(sourceId));
         expect(found).toHaveLength(1);
         expect(found[0]).toMatchObject({ source_ids: [sourceId], local_path: root, reason: readMachineId() ? 'same_machine_id' : 'worktree_on_this_filesystem',
-          this_host: { host_id: me.id, host_json_path: me.path }, owner_host: { host_json_path: ownerPath, persistence_home: join(ownerHome, '.gbrain', 'persistence') }, fix_env: `GBRAIN_HOME=${ownerHome}` });
+          this_host: { host_id: me.id, host_json_path: me.path }, owner_host: { host_json_path: ownerPath, persistence_home: join(ownerHome, '.tenxbrain', 'persistence') }, fix_env: `TENX_HOME=${ownerHome}` });
         const check = await hostIdentityMismatchCheck(engine);
         expect(check.status).toBe('warn');
         expect(check.message).toContain(me.path);
         expect(check.message).toContain(ownerPath);
-        expect(check.message).toContain(`GBRAIN_HOME=${ownerHome}`);
+        expect(check.message).toContain(`TENX_HOME=${ownerHome}`);
         expect(check.message).toContain('never delete or regenerate either host.json');
         expect((check.details as { count: number }).count).toBeGreaterThanOrEqual(1);
-        expect(check.fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--json']);
+        expect(check.fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--json']);
       });
       // The owner itself does not see its own binding as a mismatch.
-      await withEnv({ GBRAIN_HOME: ownerHome }, async () => {
+      await withEnv({ TENX_HOME: ownerHome }, async () => {
         expect((await hostIdentityMismatches(engine, localHostIdentity())).filter(m => m.source_ids.includes(sourceId))).toEqual([]);
       });
     } finally {
@@ -249,20 +249,20 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
 
   test('T3 container shape: no machine id, the managed worktree at the binding path, an identity minted after the binding under another home', async () => {
     await clear();
-    const ownerHome = mkdtempSync(join(tmpdir(), 'gbrain-owner-home-'));
-    const workerHome = mkdtempSync(join(tmpdir(), 'gbrain-worker-home-'));
+    const ownerHome = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-home-'));
+    const workerHome = mkdtempSync(join(tmpdir(), 'tenxbrain-worker-home-'));
     const sourceId = `ct-${randomUUID().slice(0, 8)}`;
     const root = join(ownerHome, 'content'); mkdirSync(root, { recursive: true });
     try {
-      await withEnv({ GBRAIN_HOME: ownerHome, GBRAIN_PERSISTENCE_FIXTURE_HOME: ownerHome }, async () => {
+      await withEnv({ TENX_HOME: ownerHome, TENX_PERSISTENCE_FIXTURE_HOME: ownerHome }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw("INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,'{}')", [sourceId, root]);
         await claimWorktree(engine, sourceId, root);
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       });
       // No heartbeat row from the owner (an older serve) and no machine id on either side: only the filesystem evidence remains.
-      await withEnv({ GBRAIN_HOME: workerHome, GBRAIN_PERSISTENCE_FIXTURE_HOME: workerHome }, async () => {
-        const me = { ...localHostIdentity(), minted_under: { home: '/root', gbrain_home: null, hostname: 'container', machine_id: null } };
+      await withEnv({ TENX_HOME: workerHome, TENX_PERSISTENCE_FIXTURE_HOME: workerHome }, async () => {
+        const me = { ...localHostIdentity(), minted_under: { home: '/root', tenxbrain_home: null, hostname: 'container', machine_id: null } };
         const mine = (found: Awaited<ReturnType<typeof hostIdentityMismatches>>) => found.filter(m => m.source_ids.includes(sourceId));
         const found = mine(await hostIdentityMismatches(engine, me, { marked: () => true, hostJsonMintedAt: Date.now() + 60_000 }));
         expect(found).toHaveLength(1);
@@ -275,7 +275,7 @@ describe.skipIf(!hasDatabase())('consumer heartbeat rows (Postgres, #6317)', () 
     } finally { rmSync(ownerHome, { recursive: true, force: true }); rmSync(workerHome, { recursive: true, force: true }); }
   }, 60_000);
 
-  test('writer status --json carries host.consumers from the rows', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('writer status --json carries host.consumers from the rows', async () => withEnv({ TENX_HOME: home }, async () => {
     await clear();
     await seedRow(identity(401), { kind: 'serve' });
     const status = await runPersistenceAdministration(engine, 'writer_status', {}) as { host: { host_id: string; consumers: Array<{ pid: number; kind: string; mode: string }>; overlap: unknown[]; lapsed_after_ms: number } };

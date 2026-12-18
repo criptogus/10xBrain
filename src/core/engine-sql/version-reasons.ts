@@ -14,7 +14,7 @@ export async function stampVersionChangeReason(tx: Raw, spec: { pageId: number; 
 
 /**
  * Sets `replacement` on each named version of `sourceId`'s pages only while it holds the reason it is named with;
- * answers the ids that took it, by id (gbrain repair purged-change-reasons, rust/crates/gbrain-store/src/repair_versions.rs).
+ * answers the ids that took it, by id (tenxbrain repair purged-change-reasons, rust/crates/tenxbrain-store/src/repair_versions.rs).
  */
 export async function replaceVersionChangeReasons(raw: EngineRawRead, sourceId: string, rows: ReadonlyArray<{ id: number; reason: string }>, replacement: string): Promise<number[]> {
   if (!rows.length) return [];

@@ -1,33 +1,33 @@
 # Job proposals
 
-`gbrain propose` looks at what is already in your brain and lists up to five jobs your agent could take on for you,
+`10xbrain propose` looks at what is already in your brain and lists up to five jobs your agent could take on for you,
 ranked by how many minutes each could save you in the next 7 days. Each job says how many things it found, which pages
-it found them on, an estimate with its arithmetic, and which installed skill (or which gbrain command) does the job.
+it found them on, an estimate with its arithmetic, and which installed skill (or which 10xbrain command) does the job.
 Nothing is sent anywhere: no model, embedding provider or other service is called, and no key is needed.
 
 ```text
-$ gbrain propose
+$ 10xbrain propose
 Jobs your agent could take on (last 7 days, ranked by estimated minutes saved in the next 7 days):
 1. You owe a reply on 9 email threads.
    about 25 min, one-time (9 threads × 3 min; estimate)
    Pages: email/intro-acme-example, email/hiring-loop, email/offsite-dates ...
-   Do it with: skill reply-drafter (claude-code-user); or: gbrain loops list --type unanswered_inbound
-   Take it: gbrain propose accept 1 --expect owe_reply@1a2b3c4d
+   Do it with: skill reply-drafter (claude-code-user); or: 10xbrain loops list --type unanswered_inbound
+   Take it: 10xbrain propose accept 1 --expect owe_reply@1a2b3c4d
 2. 2 people are waiting on you for something you promised or a decision you owe.
    about 8 min, one-time (2 people × 4 min; estimate)
    Pages: email/launch-follow-up, email/contract-question
-   Do it with: gbrain waiting
-   Take it: gbrain propose accept 2 --expect waiting_on_you@1a2b3c4d
+   Do it with: 10xbrain waiting
+   Take it: 10xbrain propose accept 2 --expect waiting_on_you@1a2b3c4d
 Nothing found for: meeting_prep, repeat_question, bulk_senders, repeat_task, repasted_context.
 Estimates are assumptions, not measurements, and jobs overlap, so there is no total. Change one with
-gbrain config set propose.minutes_per_unit.<signal> <minutes>; see dollars with gbrain config set value.hourly_usd <rate>.
+10xbrain config set propose.minutes_per_unit.<signal> <minutes>; see dollars with 10xbrain config set value.hourly_usd <rate>.
 ```
 
 ## What it looks for
 
 | Signal | What it finds | Reads |
 |---|---|---|
-| `waiting_on_you` | People waiting on something you promised, or a decision you owe | open loops (`gbrain waiting`) |
+| `waiting_on_you` | People waiting on something you promised, or a decision you owe | open loops (`10xbrain waiting`) |
 | `owe_reply` | Email threads you owe a reply on (a thread that also holds a promise counts under `waiting_on_you`) | open loops of type `unanswered_inbound` |
 | `meeting_prep` | Meetings with the same title at least twice in the window, at least once in the next 7 days, and no prep page (no note whose title contains it, and no non-meeting page linking to it) | calendar pages |
 | `repeat_question` | A question you asked in two different agents (for example Claude Code and Codex) | the [conversation archive](conversation-archive.md) |
@@ -37,14 +37,14 @@ gbrain config set propose.minutes_per_unit.<signal> <minutes>; see dollars with 
 
 The three conversation signals share one bounded read of the archive (at most 8 MiB of page text leaves the database)
 and count conversations, not day pages: a conversation that runs over several days counts once, and so does one
-archived into two sources. They read only pages whose speaker marker the archive wrote for you and gbrain trusts, so a
+archived into two sources. They read only pages whose speaker marker the archive wrote for you and 10xbrain trusts, so a
 headless or scripted session the importer could not tie to you is read as nobody's. On those pages they read only your
 messages, skip slash commands and the harness's own bookkeeping, and treat pasted text as paste even when the archive
 split a long message across blocks or pages. Pages are read in part order (part 10 after part 9), and a paste carries
 from one page to the next only between consecutive parts of one day; a paste split across pages counts the same as
 the same paste read whole. A paste cut off before its closing tag never counts as a repeat, and
 nothing is saved. When the read stopped at its size limit and a conversation signal found nothing, the listing says
-so (`quiet_capped` in `--json`). `repeat_task` suggests `gbrain skillify scaffold <name> --description "<what the task does>"
+so (`quiet_capped` in `--json`). `repeat_task` suggests `10xbrain skillify scaffold <name> --description "<what the task does>"
 --dry-run`, a preview that writes nothing; outside an agent, where no skills folder is known, it lists the files under
 `<skills folder>` and says how to name one. Accepting
 `repasted_context` returns pages to read, not a command that saves the paste. A page saved from it must have readers no
@@ -76,10 +76,10 @@ printed with every job so you can check and change them:
 Jobs are ranked by minutes in the next 7 days (a one-time backlog counts once, a weekly rate one week). Minutes are
 rounded down (under 5, to the minute; from 5 up, to a multiple of 5). Jobs overlap, so nothing adds them up.
 
-- Change a figure: `gbrain config set propose.minutes_per_unit.<signal> <minutes>` (more than 0, at most 120).
-- See dollars: `gbrain config set value.hourly_usd <rate>` (more than 0, at most 10000), or `--hourly-usd <rate>` for one
-  run. gbrain never assumes a rate, so with none set there are no dollars. `--no-usd` hides them for one run.
-- Skip a job: `gbrain config set propose.signals.off bulk_senders,meeting_prep` (a comma-separated list of signals).
+- Change a figure: `10xbrain config set propose.minutes_per_unit.<signal> <minutes>` (more than 0, at most 120).
+- See dollars: `10xbrain config set value.hourly_usd <rate>` (more than 0, at most 10000), or `--hourly-usd <rate>` for one
+  run. 10xbrain never assumes a rate, so with none set there are no dollars. `--no-usd` hides them for one run.
+- Skip a job: `10xbrain config set propose.signals.off bulk_senders,meeting_prep` (a comma-separated list of signals).
 
 A stored value out of range is ignored, the default stands, and the run prints a `propose_config_ignored` notice naming
 the key.
@@ -89,7 +89,7 @@ the key.
 An installed skill can say which jobs it does, in its SKILL.md front matter (gskills' registry uses the same shape):
 
 ```yaml
-gbrain_jobs:
+10xbrain_jobs:
   - signal: owe_reply                 # one of the signals above
     job: Draft replies to threads you owe   # one line, at most 80 characters
     requires: [gmail]                 # any of gmail, calendar, transcripts
@@ -100,39 +100,39 @@ gbrain_jobs:
 The field is optional. A skill that declares a job, and whose `requires` this brain meets (a synced Google source that
 reads mail or calendar, or one of your archived conversations), does that job ahead of the word match below; when several
 qualify, the first in catalog order wins. Its job line shows beside the skill, and its `est_minutes_per_unit` as "the
-skill's own figure: about N minutes each, estimated" under gbrain's own estimate. gbrain never ranks on that figure and
-never shows `install`. gbrain reads only skills already in a built skill index: rebuild the
-index after adding the field, for Claude Code with `gbrain skills index build --catalog claude-user --dir ~/.claude/skills
+skill's own figure: about N minutes each, estimated" under 10xbrain's own estimate. 10xbrain never ranks on that figure and
+never shows `install`. 10xbrain reads only skills already in a built skill index: rebuild the
+index after adding the field, for Claude Code with `10xbrain skills index build --catalog claude-user --dir ~/.claude/skills
 --harness claude-code` (each harness's command is in the [skill resolver guide](skill-resolver.md#build-a-catalog-per-harness)). It never reads a deprecated, ineligible or hidden skill, and never one from a
-catalog that shows names only (a cloned repository's skills), whose author it does not trust to claim one of your jobs. An entry naming a signal this gbrain does not know is ignored with a `propose_skill_jobs_ignored` notice;
-`gbrain skills check <skill folder>` lists it, and any entry it had to leave out, as a row.
+catalog that shows names only (a cloned repository's skills), whose author it does not trust to claim one of your jobs. An entry naming a signal this 10xbrain does not know is ignored with a `propose_skill_jobs_ignored` notice;
+`10xbrain skills check <skill folder>` lists it, and any entry it had to leave out, as a row.
 
-Otherwise, for each job, gbrain asks the [skill resolver](skill-resolver.md) which installed skill fits, using the same word match
-as `gbrain skills resolve --text`. It sends a fixed description of the job (for example "reply to email threads I
+Otherwise, for each job, 10xbrain asks the [skill resolver](skill-resolver.md) which installed skill fits, using the same word match
+as `10xbrain skills resolve --text`. It sends a fixed description of the job (for example "reply to email threads I
 owe an answer"), never the job's own text, and it runs with skill vectors and the model picker off, whatever your
-resolver settings say. When no skill matches, or no skill index is built, the job names the gbrain command that does
+resolver settings say. When no skill matches, or no skill index is built, the job names the 10xbrain command that does
 it. Every job keeps that command as `fallback_command` in `--json`.
 
 ## Answering a job
 
-`gbrain propose accept <rank> --expect <signal>@<list id>` takes the job at that rank in the exact list you just read;
-every listing prints this line with its own list id. The rank resolves against the last list `gbrain propose` printed for a person on this brain
+`10xbrain propose accept <rank> --expect <signal>@<list id>` takes the job at that rank in the exact list you just read;
+every listing prints this line with its own list id. The rank resolves against the last list `10xbrain propose` printed for a person on this brain
 (a `--json` run stores its list too and prints it as `list_id`; MCP `propose_jobs` stores nothing, so an agent's listing
 never moves your ranks), for 3 days:
 
 - `propose_list_changed`: a newer listing replaced the one you read (even with the same job at that rank, its window,
   rate or estimate can differ), or the job changed since the listing: its count (new mail, a closed loop, a meeting that
   passed), or its pages with the same count (one reply closed and another arrived), so the estimate would no longer fit
-  the pages kept with it. `gbrain propose accept <signal> --expect <signal>@<list id>` is refused the same way when
+  the pages kept with it. `10xbrain propose accept <signal> --expect <signal>@<list id>` is refused the same way when
   that list does not include the signal. A job turned off with `propose.signals.off` after the listing says so instead. Nothing was
-  recorded; run `gbrain propose` and choose again. `--expect <signal>` without the list id checks only the job at that
+  recorded; run `10xbrain propose` and choose again. `--expect <signal>` without the list id checks only the job at that
   rank; anything after the list id is refused.
 
-When the listing could not store its list, it prints `gbrain propose accept <signal>` instead of a rank.
-- `propose_list_stale`: there is no list from the last 3 days. Nothing was recorded; run `gbrain propose` first.
+When the listing could not store its list, it prints `10xbrain propose accept <signal>` instead of a rank.
+- `propose_list_stale`: there is no list from the last 3 days. Nothing was recorded; run `10xbrain propose` first.
 
-`gbrain propose accept <signal>` takes the job as found now (today's count, the default 7-day window and your stored
-rate), and `gbrain propose decline <rank|signal>` works too. Agents call `propose_decide`
+`10xbrain propose accept <signal>` takes the job as found now (today's count, the default 7-day window and your stored
+rate), and `10xbrain propose decline <rank|signal>` works too. Agents call `propose_decide`
 with `{"signal": "...", "decision": "accepted"|"declined"}`, plus `days` when they listed with `propose_jobs` over a
 window other than 7 days, and `offer`, the job's offer id from `propose_jobs` (a hash of its window, count, minutes,
 rate and pages under that connection's sources). With `offer`, an accept whose job changed since the listing is refused
@@ -145,7 +145,7 @@ only the acceptance is saved and no work has started. When the listing named an 
 brief names it too (`brief.skill` in `--json` and `propose_decide`):
 
 ```text
-$ gbrain propose accept 1 --expect owe_reply@1a2b3c4d
+$ 10xbrain propose accept 1 --expect owe_reply@1a2b3c4d
 owe_reply (rank 1): accepted (verified in the stored state).
 Estimate kept: about 25 min, one-time (9 threads × 3 min; estimate).
 First unit (a preview: only your acceptance was saved; no work has started):
@@ -154,8 +154,8 @@ First unit (a preview: only your acceptance was saved; no work has started):
   - email/hiring-loop (source mail)
   - email/intro-acme-example (source mail)
   Do it with: skill reply-drafter (claude-code-user)
-  Command: gbrain loops list --type unanswered_inbound
-Track it: gbrain propose status
+  Command: 10xbrain loops list --type unanswered_inbound
+Track it: 10xbrain propose status
 ```
 
 `propose_decide` returns the same brief as `brief` (page refs only, never titles or text); a connection with a trust
@@ -163,11 +163,11 @@ floor gets it without page refs or estimate (`items_withheld` and `estimate_with
 caller sees the estimate under its own sources. The answer is stored in the
 first-session record (`onboarding.first_session` in the database config, on a brain with or without a git repository)
 and read back before it is reported: `verified: true` means the store holds it. When the read-back does not match,
-the CLI exits 1 and MCP returns `propose_answer_unverified`; run `gbrain propose --json` to see what is stored.
+the CLI exits 1 and MCP returns `propose_answer_unverified`; run `10xbrain propose --json` to see what is stored.
 
 ## Status
 
-`gbrain propose status` shows each accepted job three ways:
+`10xbrain propose status` shows each accepted job three ways:
 
 - **Estimate**: the estimate kept at accept.
 - **Measured**: progress on the job's own pages since you accepted. For `owe_reply` and `waiting_on_you`, a page counts
@@ -183,25 +183,25 @@ There is no total.
 
 ## Starting from a new brain
 
-A new brain has nothing to look at yet. `gbrain onboard --propose` brings your recent mail, calendar and coding-agent
+A new brain has nothing to look at yet. `10xbrain onboard --propose` brings your recent mail, calendar and coding-agent
 sessions in first, then lists the jobs from what landed. It runs three stages and reports each one, so one that fails
 or is skipped never hides the others:
 
 1. **Mail and calendar.** Every Google source you already connected syncs once, without embedding, inside the run's
    time budget (`--budget-ms`, default 2 minutes). A sync that runs out of time is reported `partial` and picks up where
-   it stopped next time. With no Google source the stage is skipped and names `gbrain google setup`; the run never
+   it stopped next time. With no Google source the stage is skipped and names `10xbrain google setup`; the run never
    connects an account for you. Coverage shows how far back mail goes, whether the calendar is readable, and how many
    threads were active in the window. If you turned on open-loop extraction before, the sync queues it as usual, under
    its own daily cap (`loops.extraction_max_usd_per_day`).
 2. **Coding-agent sessions.** The run looks for Claude Code, Codex and OpenClaw sessions from the window (`--days`,
    1 to 30, default 7) on this machine and shows what it found. Nothing is imported until you say yes: at a terminal it
    asks once; elsewhere it stores a decision that expires in 24 hours and prints the command that accepts it
-   (`gbrain onboard --propose --history-decision <id>`). `--import-history` is the yes up front. Sessions are never
+   (`10xbrain onboard --propose --history-decision <id>`). `--import-history` is the yes up front. Sessions are never
    imported into a shared, team or member-bound brain, or with the conversation archive off.
-3. **Jobs.** The ranked list, the same as `gbrain propose`, with the same `accept` commands.
+3. **Jobs.** The ranked list, the same as `10xbrain propose`, with the same `accept` commands.
 
 ```text
-$ gbrain onboard --propose --import-history
+$ 10xbrain onboard --propose --import-history
 Mail and calendar: done.
   mail: mail complete back to 2026-10-21; calendar complete; 42 thread(s) active in the last 7 days
 Agent sessions: done, 12 session(s) imported.
@@ -215,30 +215,30 @@ No model is called and no key is needed. `--no-google` skips the sync, `--no-ing
 `--yes` never prompts (it offers the import instead of running it). For an agent, the whole run in one call is:
 
 ```text
-gbrain onboard --propose --import-history --yes --json
+10xbrain onboard --propose --import-history --yes --json
 ```
 
-The JSON (`schema: gbrain.onboard_propose`) lists `stages` (each `done`, `partial`, `pending`, `offered`, `skipped` or
+The JSON (`schema: 10xbrain.onboard_propose`) lists `stages` (each `done`, `partial`, `pending`, `offered`, `skipped` or
 `failed`, with a `reason` and the `next` command where there is one), `coverage`, `degraded` and `proposals` (the
 `propose_jobs` result). It exits 10 while an imported day is still being written (run it again in a minute), 1 with
 `onboard_propose_ingest_failed` when every stage it tried failed and there is still no job, and 0 otherwise.
-After `gbrain setup` imports your sessions, it prints the top job and points here.
+After `10xbrain setup` imports your sessions, it prints the top job and points here.
 
 ## Nothing found
 
 An empty list means no detector found a job in the window, not that the brain is empty. `--json` (and `propose_jobs`)
-carries `empty.code: propose_nothing_found` with the next step: look further back (`gbrain propose --days 30`), then
-connect mail and calendar (`gbrain google setup`). A remote caller gets it as `tell_user_to_run` for the brain host.
+carries `empty.code: propose_nothing_found` with the next step: look further back (`10xbrain propose --days 30`), then
+connect mail and calendar (`10xbrain google setup`). A remote caller gets it as `tell_user_to_run` for the brain host.
 
 ## At the start of a session
 
 On a new personal brain, the [first-session suggestion](first-session-suggestion.md) carries the top-ranked job you
 have not answered yet. A mail or calendar job waits until a Google source has finished its first sync; a job from the
 conversation archive does not. It is one line in that section, worded with counts only, and it names
-`gbrain propose` for the pages. It follows the section's own rules: the first 3 sessions within 14 days of setup, and
-`gbrain onboarding off` (or `onboarding_off`) turns it off with the rest of the section. A job you declined or
+`10xbrain propose` for the pages. It follows the section's own rules: the first 3 sessions within 14 days of setup, and
+`10xbrain onboarding off` (or `onboarding_off`) turns it off with the rest of the section. A job you declined or
 accepted is not offered again. Session start runs no detector: the ranked jobs are worked out after each Google sync
-and each `gbrain propose` run while the suggestion is on, stored with the first-session record, and offered only
+and each `10xbrain propose` run while the suggestion is on, stored with the first-session record, and offered only
 while they are at most 3 days old.
 
 ## Who can see them

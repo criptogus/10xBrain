@@ -48,7 +48,7 @@ export async function getFile(exec: LegacyUnscopedRead, sourceId: string, storag
   }
 
 /**
- * The files `gbrain files list` prints: one slug's by filename, or every file by page slug (no slug last) then
+ * The files `tenxbrain files list` prints: one slug's by filename, or every file by page slug (no slug last) then
  * filename. The id tie-break keeps a page of equal names in one fixed order.
  */
 export async function listFiles(exec: LegacyUnscopedRead, opts: ListFilesOptions): Promise<FileRow[]> {

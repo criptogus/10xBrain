@@ -19,9 +19,9 @@ import { managedBrain } from './helpers/managed-brain.ts';
 const CLAIM = 'Keeps a rooftop beehive skillguard';
 const OTHER = 'Moved the hives indoors skillguard';
 const SKILL_PAGE = 'skills/alpha/notes';
-const fence = (rows: string[]) => ['<!--- gbrain:facts:begin -->',
+const fence = (rows: string[]) => ['<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
-  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- gbrain:facts:end -->'].join('\n');
+  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- tenxbrain:facts:end -->'].join('\n');
 /** CLAIM superseded by OTHER: no active entity-linked copy, so forgetting the unlinked copy reaches this page. */
 const SUPERSEDED = [`| 1 | ~~${CLAIM}~~ | fact | 1.0 | world | medium | 2026-01-01 | 2026-02-01 | test | superseded by #2 |`,
   `| 2 | ${OTHER} | fact | 1.0 | world | medium | 2026-02-01 |  | test |  |`];
@@ -30,9 +30,9 @@ const call = (ctx: OperationContext, name: string, params: Record<string, unknow
   operationsByName[name]!.handler(ctx, { request_id: randomUUID(), wait_ms: 30_000, ...params }) as Promise<Record<string, any>>;
 const setup = ({ root }: { root: string }) => {
   writeFileSync(join(root, '.gitignore'), '\n');
-  writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ api_version: 'gbrain-skillpack-v1', name: 'example-pack', version: '1.0.0',
+  writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ api_version: 'tenxbrain-skillpack-v1', name: 'example-pack', version: '1.0.0',
     description: 'Synthetic fixture', author: 'Example Maintainer', license: 'MIT', homepage: 'https://example.com/skills',
-    gbrain_min_version: '0.51.0', brain_resident: true, skills: ['skills/alpha'] }));
+    tenxbrain_min_version: '0.51.0', brain_resident: true, skills: ['skills/alpha'] }));
   durableGitRepo(root, ['.gitignore', 'skillpack.json']);
 };
 
@@ -59,6 +59,6 @@ describe('forget companions and the shared skillpack', () => {
     await expect(call(ctx, 'forget', { id: String(fact!.id) })).rejects.toMatchObject({ detail: 'skill_bundle_required' });
     expect(readFileSync(skillFile, 'utf8')).toBe(before);
     expect(await catalog()).toEqual(heads);
-    expect(await engine.executeRaw("SELECT 1 FROM fact_withdrawals WHERE source_id='default' AND fact_hash=gbrain_fact_fingerprint($1)", [CLAIM])).toHaveLength(0);
+    expect(await engine.executeRaw("SELECT 1 FROM fact_withdrawals WHERE source_id='default' AND fact_hash=tenxbrain_fact_fingerprint($1)", [CLAIM])).toHaveLength(0);
   }, { setup }), 180_000);
 });

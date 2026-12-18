@@ -66,8 +66,8 @@ const INSERT_HELD_SQL = `INSERT INTO derived_generations (source_id, kind, owner
 
 /**
  * Refuses JSON text that holds a number past the double range (such as `1e400`) on every engine, before anything is
- * written. Postgres stores it as `numeric`, but every gbrain reader parses it to `Infinity`, which `JSON.stringify`
- * writes back as `null`; the Rust store cannot parse it. gbrain's own writers build this text with `JSON.stringify`,
+ * written. Postgres stores it as `numeric`, but every tenxbrain reader parses it to `Infinity`, which `JSON.stringify`
+ * writes back as `null`; the Rust store cannot parse it. tenxbrain's own writers build this text with `JSON.stringify`,
  * which never writes such a number. Text that is not JSON is left to the engine's own refusal.
  */
 export function checkGenerationJsonNumbers(op: string, column: string, text: string | null): void {

@@ -8,7 +8,7 @@
  * failure ledger row and prints no partial result; every other per-file failure still ends the run "partial" with its
  * failures listed and its ledger rows, and an import on an engine that serves every member is unchanged.
  * Fails when the per-file catch records a capability refusal as a file failure.
- * Hermetic PGLite in-memory behind the Rust-engine stand-in (test/helpers/rust-stand-in.ts); GBRAIN_HOME is a temp directory.
+ * Hermetic PGLite in-memory behind the Rust-engine stand-in (test/helpers/rust-stand-in.ts); TENX_HOME is a temp directory.
  */
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ beforeEach(async () => { await resetPgliteState(engine); });
 
 let serial = 0;
 function folder(files = 3): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-refusal-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-refusal-'));
   mkdirSync(join(dir, 'notes'));
   for (let i = 0; i < files; i++) writeFileSync(join(dir, 'notes', `page-${i}.md`), `---\ntype: note\ntitle: Page ${i}\n---\n# Page ${i}\n\nBody ${++serial}.\n`);
   return dir;
@@ -48,8 +48,8 @@ async function runCaptured(view: BrainEngine) {
   let error: unknown = null;
   let result: unknown = null;
   try {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-home-'));
-    result = await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-home-'));
+    result = await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
       const out = await runImport(view, [folder(), '--no-embed', '--json']).then((r) => ({ r }), (e: unknown) => ({ e }));
       return { out, ledger: loadSyncFailures().length };
     });

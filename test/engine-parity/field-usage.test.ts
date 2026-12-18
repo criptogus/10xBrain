@@ -1,5 +1,5 @@
 /**
- * BrainEngine parity: the field usage sample read of engine-sql/field-usage.ts, which `gbrain schema detect --fields`
+ * BrainEngine parity: the field usage sample read of engine-sql/field-usage.ts, which `tenxbrain schema detect --fields`
  * (schema-pack/field-usage.ts runFieldUsage) used to run through `engine.executeRaw`.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):

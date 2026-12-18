@@ -1,5 +1,5 @@
 /**
- * #6712 PR 0: `gbrain sync status --json` always carries `checkpoint_blockers` as an array, so the convergence
+ * #6712 PR 0: `tenxbrain sync status --json` always carries `checkpoint_blockers` as an array, so the convergence
  * gate's status oracle (and an operator agent) can read it without guessing whether its absence means "nothing
  * blocks" or "not computed".
  *
@@ -35,12 +35,12 @@ let worktreeId: string;
 let incarnation: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-status-shape-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-status-shape-'));
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
   const root = join(home, 'repo');
   mkdirSync(root);
   execFileSync('git', ['-C', root, 'init', '-q']);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,\'{}\')', [SOURCE, root]);
     await claimWorktree(engine, SOURCE, root);
@@ -60,12 +60,12 @@ beforeEach(async () => {
   await engine.executeRaw('DELETE FROM persistence_requests');
 });
 
-/** The JSON document `gbrain sync status --source <id> --json` prints. */
+/** The JSON document `tenxbrain sync status --source <id> --json` prints. */
 async function statusJson(...extra: string[]): Promise<Record<string, unknown>> {
   const lines: string[] = [];
   const log = console.log;
   console.log = (...args: unknown[]) => { lines.push(args.join(' ')); };
-  try { await withEnv({ GBRAIN_SOURCE: undefined, GBRAIN_HOME: home }, () => runSyncStatus(engine, ['--source', SOURCE, '--json', ...extra])); } finally { console.log = log; }
+  try { await withEnv({ TENX_SOURCE: undefined, TENX_HOME: home }, () => runSyncStatus(engine, ['--source', SOURCE, '--json', ...extra])); } finally { console.log = log; }
   return JSON.parse(lines.join('\n')) as Record<string, unknown>;
 }
 async function cursor(header: Record<string, unknown>): Promise<string> {
@@ -115,7 +115,7 @@ describe('sync status --json checkpoint_blockers is always an array', () => {
       pending: { requestId: randomUUID(), intent: { kind: 'managed_sync_checkpoint' } } }])]);
     const plain = await statusJson();
     expect(plain.checkpoint_blockers).toEqual([]);
-    expect(plain.checkpoint_blockers_read).toMatchObject({ status: 'not_read', fix: { next: 'run', argv: ['gbrain', 'sync', 'status', '--source', SOURCE, '--detail', '--json'] } });
+    expect(plain.checkpoint_blockers_read).toMatchObject({ status: 'not_read', fix: { next: 'run', argv: ['tenxbrain', 'sync', 'status', '--source', SOURCE, '--detail', '--json'] } });
     const status = await statusJson('--detail');
     expect(status.cursor).toMatchObject({ index: 3, total: 3, done: false });
     expect(status.checkpoint_blockers).toEqual([expect.objectContaining({ request_id: blocker, slug: 'notes/two', recovery: true, knock_on: false })]);

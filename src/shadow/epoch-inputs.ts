@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { policyHash, READINESS_POLICY } from '../core/engine-swap/policy.ts';
-import { gbrainPath } from '../core/config.ts';
+import { tenxbrainPath } from '../core/config.ts';
 import { addonFileIdentity, loadRustEngineAddonSync, type LoadedAddonFile, type RustAddon, type RustAddonLoaderDeps } from '../core/rust-engine/addon-loader.ts';
 import { RUST_ENGINE_ABI } from '../core/rust-engine/addon-manifest.ts';
 import { servedCapabilities } from '../core/rust-engine/store-capabilities.ts';
@@ -75,12 +75,12 @@ let loaded: Loaded | null = null;
 
 /**
  * The addon this process would load and the digest of its file, loaded once per process (keyed by what picks the file: the override and the
- * gbrain home). The digest is kept only while the file is the one loaded: once it is replaced or removed, the digest is null for the rest of
+ * tenxbrain home). The digest is kept only while the file is the one loaded: once it is replaced or removed, the digest is null for the rest of
  * the process, because the code it runs is no longer the file a new process would load. A release manifest that changed or was removed
  * since the load is loaded again, so the inputs are those of the file (or the refusal) a new process would get.
  */
 function loadedOnce(overrides: Partial<RustAddonLoaderDeps> = {}): Loaded {
-  const key = `${process.env.GBRAIN_RUST_ENGINE_ADDON ?? ''}\0${gbrainPath('engines', 'rust')}`;
+  const key = `${process.env.TENX_RUST_ENGINE_ADDON ?? ''}\0${tenxbrainPath('engines', 'rust')}`;
   const now = Date.now();
   const selection = loaded?.load.ok ? loaded.load.file?.selection : undefined; // a release manifest changed or removed since the load chooses another file (or none): load again
   if (loaded && loaded.key === key && (loaded.load.ok || now - loaded.at < REFUSAL_REMEMBERED_MS) && (!selection || addonFileIdentity(selection.path) === selection.identity)) {

@@ -1,28 +1,28 @@
 /**
- * setup/skills-block.ts — the managed `gbrain:skills` block: the always-loaded
+ * setup/skills-block.ts — the managed `tenxbrain:skills` block: the always-loaded
  * half of the spring-loaded skill resolver, written beside the brain-first
  * block (brain-first.ts) in the same harness instruction file.
  *
- * Selectable: `--skill-loading spring` (or GBRAIN_SKILL_LOADING=spring) writes
+ * Selectable: `--skill-loading spring` (or TENX_SKILL_LOADING=spring) writes
  * it; `off`, the default, writes nothing and strips a block an earlier run
  * wrote. `--no-instructions` strips it with the brain-first block. The block
- * is a compact index of gbrain's bundled skills plus one sentence on loading a
+ * is a compact index of tenxbrain's bundled skills plus one sentence on loading a
  * skill on demand with `<launcher> bundled-skill <name>` (spring-index.ts);
  * the skill bodies stay out of the context until a task matches. The launcher
- * is the same absolute gbrain the install registered, so the index and the
+ * is the same absolute tenxbrain the install registered, so the index and the
  * text it loads come from one binary, whatever MCP server or brain the
  * harness is connected to.
  *
- * Ownership is by markers (managed-block.ts): the interior is gbrain's, text
+ * Ownership is by markers (managed-block.ts): the interior is tenxbrain's, text
  * outside the markers is never touched. Decisions live in their own ledger,
  * <configDir>/skill-loading.json, keyed on (harness, path), so brain-first's
- * ledger stays as it is. created_file is true when gbrain created the file,
+ * ledger stays as it is. created_file is true when tenxbrain created the file,
  * through either block, so whichever block is removed last deletes a file
  * nothing else was written into.
  */
 import { accessSync, constants as fsConstants, existsSync, lstatSync, readFileSync, unlinkSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
-import { resolveGbrainBin } from '../gbrain-bin.ts';
+import { resolvetenxbrainBin } from '../tenxbrain-bin.ts';
 import { addPermissionsAllowEntry, removePermissionsAllowEntry } from '../bootstrap/hooks.ts';
 import { claudeUserSettingsPath } from '../bootstrap/host-specs.ts';
 import { spawnSync } from '../spawn.ts';
@@ -37,10 +37,10 @@ import { SKILLS_BLOCK_BEGIN, SKILLS_BLOCK_END } from '../skills/index-block.ts';
 import { BRAIN_FIRST_END, brainFirstTargetAt, CURSOR_HEAD, direntExists, latestLedgerMatch, readBrainFirstLedger, sameLedgerPath, underInstructionLedgerLock, writeUnlessChanged, type BrainFirstHarness, type BrainFirstTarget } from './brain-first.ts';
 
 export { SKILLS_BLOCK_BEGIN, SKILLS_BLOCK_END };
-export const SKILL_LOADING_ENV = 'GBRAIN_SKILL_LOADING';
+export const SKILL_LOADING_ENV = 'TENX_SKILL_LOADING';
 export const SKILL_LOADING_MODES = ['off', 'spring'] as const;
 export type SkillLoading = (typeof SKILL_LOADING_MODES)[number];
-const MARKERS: BlockMarkers = { begin: SKILLS_BLOCK_BEGIN, end: SKILLS_BLOCK_END, label: 'skills', rerun: 'gbrain setup <harness> --skills-index-only' };
+const MARKERS: BlockMarkers = { begin: SKILLS_BLOCK_BEGIN, end: SKILLS_BLOCK_END, label: 'skills', rerun: 'tenxbrain setup <harness> --skills-index-only' };
 const LEDGER_FILE = 'skill-loading.json';
 
 export function isSkillLoading(v: unknown): v is SkillLoading {
@@ -53,20 +53,20 @@ export function isSkillLoading(v: unknown): v is SkillLoading {
  * recorded launcher and audience, and never touches brain-first.
  */
 export function skillsRefreshCommand(harness: string): string {
-  return `gbrain setup ${harness} --skills-index-only`;
+  return `tenxbrain setup ${harness} --skills-index-only`;
 }
 
-/** The absolute gbrain an index should name when no --gbrain-bin is given: this compiled binary, else the one on PATH. */
+/** The absolute tenxbrain an index should name when no --tenxbrain-bin is given: this compiled binary, else the one on PATH. */
 export function indexLauncher(): string | null {
-  if (basename(process.execPath).startsWith('gbrain')) return process.execPath;
-  return resolveGbrainBin();
+  if (basename(process.execPath).startsWith('tenxbrain')) return process.execPath;
+  return resolvetenxbrainBin();
 }
 
 /**
  * The catalog identity the launcher actually serves (`<launcher> bundled-skill
- * --json`), so an index is never written naming a gbrain whose skills differ
+ * --json`), so an index is never written naming a tenxbrain whose skills differ
  * from the ones indexed (another install earlier on PATH, a stale
- * --gbrain-bin). Engine-free and read-only on the launcher's side.
+ * --tenxbrain-bin). Engine-free and read-only on the launcher's side.
  */
 const servedCatalogs = new Map<string, { catalog: string; names: string[] } | { error: string }>();
 
@@ -84,7 +84,7 @@ function askLauncher(launcher: string): { catalog: string; names: string[] } | {
   if (r.status !== 0) return { error: `${launcher} bundled-skill --json failed: ${(r.error?.message ?? r.stderr ?? '').trim().split('\n')[0] || `exit ${r.status}`}` };
   try {
     const { catalog, skills } = JSON.parse(r.stdout ?? '') as { catalog?: unknown; skills?: unknown };
-    if (typeof catalog !== 'string') return { error: `${launcher} reported no skill catalog (a gbrain without bundled-skill)` };
+    if (typeof catalog !== 'string') return { error: `${launcher} reported no skill catalog (a tenxbrain without bundled-skill)` };
     return { catalog, names: Array.isArray(skills) ? skills.map((s) => (s as { name?: unknown })?.name).filter((n): n is string => typeof n === 'string') : [] };
   } catch {
     return { error: `${launcher} bundled-skill --json printed no JSON` };
@@ -94,14 +94,14 @@ function askLauncher(launcher: string): { catalog: string; names: string[] } | {
 /**
  * The block interior for a harness. `owner` (an install on the brain host)
  * indexes every bundled skill; `downstream` (a thin client) leaves out the
- * host-only ones, as `gbrain bundled-skill` does there. Throws
+ * host-only ones, as `tenxbrain bundled-skill` does there. Throws
  * SkillIndexTooLarge rather than return a block over budget.
  */
 export function renderSkillsBlock(harness: string, launcher: string, audience: SkillAudience = 'owner', how?: { refresh: string; optOut: string }): string {
   return renderSkillIndexBlock(bundledSkills(audience), launcher, how ?? { refresh: skillsRefreshCommand(harness), optOut: `${skillsRefreshCommand(harness)} --skill-loading off` });
 }
 
-/** The block with its markers, for a file gbrain writes whole (the thin-client GBRAIN-INSTRUCTIONS.md). */
+/** The block with its markers, for a file tenxbrain writes whole (the thin-client TENX-INSTRUCTIONS.md). */
 export function renderSkillsSnippet(harness: string, launcher: string, audience: SkillAudience, how: { refresh: string; optOut: string }): string {
   return `${SKILLS_BLOCK_BEGIN}\n${renderSkillsBlock(harness, launcher, audience, how)}\n${SKILLS_BLOCK_END}\n`;
 }
@@ -117,11 +117,11 @@ export interface SkillLoadingLedgerEntry {
   catalog?: string;
   launcher?: string;
   audience?: SkillAudience;
-  /** Claude Code: the permissions.allow rule that lets sessions run the loader, the settings file it is in, and whether gbrain added it. */
+  /** Claude Code: the permissions.allow rule that lets sessions run the loader, the settings file it is in, and whether tenxbrain added it. */
   allow_rule?: string;
   allow_settings?: string;
   allow_owned?: boolean;
-  /** The user removed the rule gbrain added; it is not added again until an explicit --skill-loading spring. */
+  /** The user removed the rule tenxbrain added; it is not added again until an explicit --skill-loading spring. */
   allow_declined?: boolean;
   writer: string;
   created_file: boolean;
@@ -130,15 +130,15 @@ export interface SkillLoadingLedgerEntry {
 
 export function skillLoadingLedgerPath(): string { return join(configDir(), LEDGER_FILE); }
 
-/** A ledger gbrain cannot read: ownership is unknown, so nothing that depends on it is changed. */
+/** A ledger tenxbrain cannot read: ownership is unknown, so nothing that depends on it is changed. */
 export class SkillLedgerUnreadable extends Error {
   constructor(readonly path: string, why: string, raw = '') {
     const newer = /"version"\s*:\s*(\d+)/.exec(raw);
     const rules = [...new Set([...raw.matchAll(/"allow_rule"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]!.replace(/\\(.)/g, '$1')))];
     const rulesNote = rules.length ? ` and the Claude Code permission rule${rules.length > 1 ? 's' : ''} it names (${rules.join(', ')}, normally in ${claudeUserSettingsPath()})` : '';
     super(newer && Number(newer[1]) > 1
-      ? `${path} was written by a newer gbrain (ledger version ${newer[1]}); upgrade gbrain, then re-run`
-      : `${path} is unreadable (${why}); ownership is unknown, so no skills index or permission rule was changed. Restore a valid copy or fix that entry, then re-run once. Starting over without it would leave whatever it recorded behind: if you must, first remove the gbrain:skills blocks${rulesNote} by hand`);
+      ? `${path} was written by a newer tenxbrain (ledger version ${newer[1]}); upgrade tenxbrain, then re-run`
+      : `${path} is unreadable (${why}); ownership is unknown, so no skills index or permission rule was changed. Restore a valid copy or fix that entry, then re-run once. Starting over without it would leave whatever it recorded behind: if you must, first remove the tenxbrain:skills blocks${rulesNote} by hand`);
   }
 }
 
@@ -208,8 +208,8 @@ export function priorSkillLoading(harness: string, path: string): SkillLoadingLe
  * runs deny it, so a spring index on Claude Code comes with one narrow rule
  * in the user settings: the recorded launcher's `bundled-skill` subcommand
  * only, written exactly as the index writes the command. Ownership lives in
- * the ledger (allow_owned): every index that uses a rule gbrain added shares
- * that ownership, and gbrain removes the rule only when the last of them goes.
+ * the ledger (allow_owned): every index that uses a rule tenxbrain added shares
+ * that ownership, and tenxbrain removes the rule only when the last of them goes.
  */
 export function loaderAllowRule(launcher: string): string {
   return `Bash(${shellQuote(launcher)} bundled-skill:*)`;
@@ -241,7 +241,7 @@ function userRemovedRule(prior: SkillLoadingLedgerEntry | undefined, rule: strin
 /**
  * Add the rule after the block is in place; returns the ownership to record,
  * whether this call added it, and whether it stayed out because the user
- * removed the rule gbrain added (only an explicit --skill-loading spring adds
+ * removed the rule tenxbrain added (only an explicit --skill-loading spring adds
  * it back). Throws when settings cannot be updated.
  */
 function grantLoader(harness: string, launcher: string, settings: string, prior: SkillLoadingLedgerEntry | undefined, regrant: boolean): { grant: Grant; added: boolean; declined: boolean } {
@@ -270,7 +270,7 @@ function plannedPermission(change: 'would_add' | 'would_remove', target: { rule:
 }
 
 /**
- * Remove a rule gbrain owns once no other recorded index uses it. Never
+ * Remove a rule tenxbrain owns once no other recorded index uses it. Never
  * throws: `problem` says why the rule is still there, `removed` names the
  * rule when this call took it out of the settings.
  */
@@ -278,7 +278,7 @@ function revokeLoader(entry: SkillLoadingLedgerEntry | undefined, keep?: { rule?
   if (!entry?.allow_rule || entry.allow_owned !== true) return {};
   const rule = entry.allow_rule;
   const settings = ruleSettings(entry);
-  const stuck = (why: string) => ({ problem: `the Claude Code permission rule ${rule} that gbrain added is still in ${settings}: ${why}` });
+  const stuck = (why: string) => ({ problem: `the Claude Code permission rule ${rule} that tenxbrain added is still in ${settings}: ${why}` });
   try {
     if (!revocableRule(entry, keep)) return {};
     const r = removePermissionsAllowEntry(settings, rule);
@@ -292,18 +292,18 @@ function revokeLoader(entry: SkillLoadingLedgerEntry | undefined, keep?: { rule?
 
 // ── Decision, inspection, sync, removal ───────────────────────────────────
 
-/** unresolved: the choice could not be read (an unreadable ledger, an invalid GBRAIN_SKILL_LOADING). */
+/** unresolved: the choice could not be read (an unreadable ledger, an invalid TENX_SKILL_LOADING). */
 export type SkillLoadingSource = 'flag' | 'env' | 'prior' | 'default' | 'instructions_off' | 'unresolved';
 export interface SkillLoadingDecision { value: SkillLoading; source: SkillLoadingSource }
 
-/** GBRAIN_SKILL_LOADING holds something other than off or spring. */
+/** TENX_SKILL_LOADING holds something other than off or spring. */
 export class InvalidSkillLoadingEnv extends Error {
   constructor(readonly value: string) {
     super(`${SKILL_LOADING_ENV}='${value}' is not a skill-loading mode; set it to off or spring, or unset it`);
   }
 }
 
-/** --skill-loading wins, then GBRAIN_SKILL_LOADING, then the recorded choice, then off. An invalid env value throws. */
+/** --skill-loading wins, then TENX_SKILL_LOADING, then the recorded choice, then off. An invalid env value throws. */
 export function resolveSkillLoading(flag: SkillLoading | undefined, prior: Pick<SkillLoadingLedgerEntry, 'mode'> | undefined): SkillLoadingDecision {
   if (flag !== undefined) return { value: flag, source: 'flag' };
   const env = process.env[SKILL_LOADING_ENV]?.trim();
@@ -320,7 +320,7 @@ export type SkillsBlockState = 'no_file' | 'absent' | 'current' | 'stale' | 'dam
 /**
  * The block's state. With `expected` (the interior this run would write),
  * current means identical; without it, current means the block indexes this
- * gbrain's catalog (same index version and catalog identity).
+ * tenxbrain's catalog (same index version and catalog identity).
  */
 export function inspectSkillsBlock(path: string, expected?: string): { state: SkillsBlockState; version?: number; catalog?: string } {
   if (!existsSync(path)) return { state: 'no_file' };
@@ -333,7 +333,7 @@ export function inspectSkillsBlock(path: string, expected?: string): { state: Sk
   const probe = probeBlock(MARKERS, text);
   if (probe.state !== 'present') return { state: probe.state };
   const interior = probe.interior ?? '';
-  const version = Number(/gbrain skills v(\d+)/.exec(interior)?.[1] ?? 0);
+  const version = Number(/tenxbrain skills v(\d+)/.exec(interior)?.[1] ?? 0);
   const catalog = skillIndexCatalog(interior);
   const current = expected !== undefined ? interior === expected : version === SKILL_INDEX_VERSION && catalog === bundledCatalogId();
   return { state: current ? 'current' : 'stale', version, ...(catalog ? { catalog } : {}) };
@@ -428,7 +428,7 @@ function recordedSkillLoading(target: BrainFirstTarget, decision: SkillLoadingDe
  * #8485: Codex loads its global AGENTS.override.md when it is non-empty, else
  * AGENTS.md, so the file setup resolves moves when the override appears or
  * empties. An opt-out (flag, env, or brain-first instructions declined now
- * or on record) in one of the two also reaches a spring index gbrain recorded in the other one in the
+ * or on record) in one of the two also reaches a spring index tenxbrain recorded in the other one in the
  * same CODEX_HOME, so the index cannot come back when the override goes.
  * No other file is touched.
  */
@@ -477,14 +477,14 @@ function syncSkillsBlockLocked(opts: { target: BrainFirstTarget; launcher: strin
   }
   if (decision.value === 'off') {
     if (decision.source === 'default' && !prior && (before.state === 'current' || before.state === 'stale')) {
-      return out('skip', `the skills index in ${target.path} is not in this gbrain's record (${skillLoadingLedgerPath()}); another gbrain home or install probably wrote it, so it is left as it is. Pass --skill-loading off to remove it from here`);
+      return out('skip', `the skills index in ${target.path} is not in this tenxbrain's record (${skillLoadingLedgerPath()}); another tenxbrain home or install probably wrote it, so it is left as it is. Pass --skill-loading off to remove it from here`);
     }
     const revocation = opts.dryRun ? {} : revokeLoader(prior);
     if (revocation.problem) return out('preserve', `${revocation.problem}; fix that, then re-run. ${target.path} was left as it was`, { reason: 'permission_update_failed' });
     const revoked: Partial<SkillsBlockOutcome> = revocation.removed ? { permission: { ...revocation.removed, change: 'removed' } }
       : opts.dryRun ? plannedPermission('would_remove', revocableRule(prior)) : {};
     // The ledger still records the rule until the opt-out is recorded, so a failure puts it back and a re-run finishes cleanly.
-    const putBack = () => (revocation.removed && undoUnrecorded({ path: target.path, settings, restore: revocation.removed }).length ? `; gbrain also could not put back ${revocation.removed.rule} in ${revocation.removed.settings}, so add it back by hand before re-running` : '');
+    const putBack = () => (revocation.removed && undoUnrecorded({ path: target.path, settings, restore: revocation.removed }).length ? `; tenxbrain also could not put back ${revocation.removed.rule} in ${revocation.removed.settings}, so add it back by hand before re-running` : '');
     if (before.state === 'no_file' || before.state === 'absent') {
       try { record('off', false); } catch (e) { return out('preserve', `recording the opt-out failed: ${message(e)}${putBack()}`, { reason: 'write_failed' }); }
       return out('skip', `skill loading off: no skills index in ${target.path}`, revoked);
@@ -507,13 +507,13 @@ function syncSkillsBlockLocked(opts: { target: BrainFirstTarget; launcher: strin
 
   if (body === undefined) return out('preserve', `${tooLarge!.message}; ${target.path} was left as it was`, { reason: 'index_too_large' });
   const served = launcherCatalog(launcher);
-  if ('error' in served) return out('preserve', `${served.error}; ${target.path} was left as it was. Pass --gbrain-bin <absolute path of this gbrain>`, { reason: 'launcher_unusable' });
+  if ('error' in served) return out('preserve', `${served.error}; ${target.path} was left as it was. Pass --tenxbrain-bin <absolute path of this tenxbrain>`, { reason: 'launcher_unusable' });
   if (served.catalog !== bundledCatalogId()) {
-    return out('preserve', `${launcher} serves skill catalog ${served.catalog}, not this gbrain's ${bundledCatalogId()}, so the index would load other text than it lists; ${target.path} was left as it was. Pass --gbrain-bin <absolute path of this gbrain>, or upgrade that install`, { reason: 'launcher_catalog_mismatch' });
+    return out('preserve', `${launcher} serves skill catalog ${served.catalog}, not this tenxbrain's ${bundledCatalogId()}, so the index would load other text than it lists; ${target.path} was left as it was. Pass --tenxbrain-bin <absolute path of this tenxbrain>, or upgrade that install`, { reason: 'launcher_catalog_mismatch' });
   }
   const unserved = bundledSkills(audience).filter((s) => !served.names.includes(s.name)).map((s) => s.name);
   if (unserved.length) {
-    return out('preserve', `${launcher} does not serve ${unserved.length} skill(s) the index would list (${unserved.slice(0, 5).join(', ')}${unserved.length > 5 ? ', …' : ''}), probably because it runs as a thin client; ${target.path} was left as it was. Pass --gbrain-bin <absolute path of the gbrain this agent uses>`, { reason: 'launcher_catalog_mismatch' });
+    return out('preserve', `${launcher} does not serve ${unserved.length} skill(s) the index would list (${unserved.slice(0, 5).join(', ')}${unserved.length > 5 ? ', …' : ''}), probably because it runs as a thin client; ${target.path} was left as it was. Pass --tenxbrain-bin <absolute path of the tenxbrain this agent uses>`, { reason: 'launcher_catalog_mismatch' });
   }
   if (target.harness === 'hermes' && (before.state === 'no_file' || (() => { try { return readFileSync(target.path, 'utf8').trim() === ''; } catch { return true; } })())) {
     return out('skip', `${target.path} is missing or empty, and Hermes uses a non-empty SOUL.md instead of its default identity; start Hermes once (it seeds SOUL.md) or write your identity there, then re-run`, { reason: 'hermes_soul_missing' });
@@ -568,7 +568,7 @@ function syncSkillsBlockLocked(opts: { target: BrainFirstTarget; launcher: strin
   } catch (e) {
     const left = undoUnrecorded({ path: target.path, written, rule: added ? grant.allow_rule : undefined, settings, restore: replaced.removed });
     if (left.length === 0) return out('preserve', `recording the skills index in ${skillLoadingLedgerPath()} failed (${message(e)}), so this run's changes were undone and nothing changed; fix that, then re-run`, { reason: 'write_failed' });
-    return out('preserve', `recording the skills index in ${skillLoadingLedgerPath()} failed (${message(e)}), and gbrain could not undo ${left.join(' and ')}; remove ${left.length > 1 ? 'them' : 'it'} by hand before re-running, because a re-run would take ${left.length > 1 ? 'them' : 'it'} for yours`, { reason: 'recorded_partially' });
+    return out('preserve', `recording the skills index in ${skillLoadingLedgerPath()} failed (${message(e)}), and tenxbrain could not undo ${left.join(' and ')}; remove ${left.length > 1 ? 'them' : 'it'} by hand before re-running, because a re-run would take ${left.length > 1 ? 'them' : 'it'} for yours`, { reason: 'recorded_partially' });
   }
   if (replaced.removed) done.replaced_permission = { ...replaced.removed, change: 'removed' };
   if (permissionProblem) return { ...done, action: 'preserve', detail: `${done.detail} (the index is in place; the permission step did not finish): ${permissionProblem}`, reason: 'permission_update_failed' };
@@ -578,7 +578,7 @@ function syncSkillsBlockLocked(opts: { target: BrainFirstTarget; launcher: strin
 
 /**
  * A run whose ledger write failed takes back what it changed, so no rule or
- * file is left that the ledger does not know gbrain wrote. Returns what could
+ * file is left that the ledger does not know tenxbrain wrote. Returns what could
  * not be undone.
  */
 function undoUnrecorded(opts: { path: string; written?: { before: string | null; after: string }; rule?: string; settings: string; restore?: { rule: string; settings: string } }): string[] {
@@ -612,7 +612,7 @@ function undoUnrecorded(opts: { path: string; written?: { before: string | null;
   return left;
 }
 
-/** The uninstall path: strip the block, delete the file only when gbrain created it and nothing else is left, forget the record. */
+/** The uninstall path: strip the block, delete the file only when tenxbrain created it and nothing else is left, forget the record. */
 export function removeSkillsBlock(opts: { harness: string; path: string; dryRun: boolean }): SkillsBlockOutcome {
   return underInstructionLedgerLock(opts.dryRun, () => removeSkillsBlockLocked(opts), (why) => ({
     harness: opts.harness, path: opts.path, decision: { value: 'off', source: 'flag' }, action: 'preserve',
@@ -649,7 +649,7 @@ function removeSkillsBlockLocked(opts: { harness: string; path: string; dryRun: 
       else writeUnlessChanged(opts.path, existing, false, stripped);
     } catch (e) {
       const left = revocation.removed ? undoUnrecorded({ path: opts.path, settings: revocation.removed.settings, restore: revocation.removed }) : [];
-      return out('preserve', `${opts.path} could not be updated (${message(e)}); the skills index is still there${left.length ? `, and gbrain could not put back ${revocation.removed!.rule} in ${revocation.removed!.settings}; add it back by hand` : ''}`, { reason: 'write_failed' });
+      return out('preserve', `${opts.path} could not be updated (${message(e)}); the skills index is still there${left.length ? `, and tenxbrain could not put back ${revocation.removed!.rule} in ${revocation.removed!.settings}; add it back by hand` : ''}`, { reason: 'write_failed' });
     }
   }
   try { dropLedger(opts.harness, opts.path); } catch (e) {
@@ -657,7 +657,7 @@ function removeSkillsBlockLocked(opts: { harness: string; path: string; dryRun: 
   }
   return before.state === 'no_file' || before.state === 'absent'
     ? out('skip', `no skills index in ${opts.path}`, permission)
-    : out('remove', `skills index from ${opts.path}${deleteFile ? ' (file removed: gbrain created it and nothing else was in it)' : ''}`, permission);
+    : out('remove', `skills index from ${opts.path}${deleteFile ? ' (file removed: tenxbrain created it and nothing else was in it)' : ''}`, permission);
 }
 
 export function skillsOutcomeShown(o: SkillsBlockOutcome): boolean {
@@ -675,9 +675,9 @@ export function describeSkillsBlockOutcome(o: SkillsBlockOutcome, dryRun: boolea
 }
 
 /**
- * The installer lanes (`gbrain connect --install`, `gbrain connect --harness`,
- * `gbrain bootstrap harness`): the same decision as setup (flag, then
- * GBRAIN_SKILL_LOADING, then the recorded choice, then off), with the
+ * The installer lanes (`tenxbrain connect --install`, `tenxbrain connect --harness`,
+ * `tenxbrain bootstrap harness`): the same decision as setup (flag, then
+ * TENX_SKILL_LOADING, then the recorded choice, then off), with the
  * brain-first outcome deciding `--no-instructions`. Never throws.
  */
 export function installerSkillsBlock(opts: {
@@ -715,7 +715,7 @@ export function removeSkillsBlocksBy(writer: string, opts: { dryRun?: boolean; k
   return readSkillLoadingLedger().filter((e) => e.writer === writer && e.mode === 'spring' && !opts.keep?.(e)).map((e) => removeSkillsBlock({ harness: e.harness, path: e.path, dryRun }));
 }
 
-/** launcher_missing: the block is in place but the gbrain it names is gone, so every load fails. ledger_unreadable: gbrain cannot tell which indexes it wrote. */
+/** launcher_missing: the block is in place but the tenxbrain it names is gone, so every load fails. ledger_unreadable: tenxbrain cannot tell which indexes it wrote. */
 export type SkillsIndexState = SkillsBlockState | 'launcher_missing' | 'ledger_unreadable';
 export interface SkillsIndexView { harness: string; path: string; state: SkillsIndexState; refresh: string }
 
@@ -740,15 +740,15 @@ export function skillsIndexViews(): SkillsIndexView[] {
   return [...readSkillLoadingLedger().filter((e) => e.mode === 'spring').map((e): SkillsIndexView => {
     const state = inspectSkillsBlock(e.path).state;
     if ((state === 'current' || state === 'stale') && e.launcher && isAbsolute(e.launcher) && !launcherRuns(e.launcher)) {
-      return { harness: e.harness, path: e.path, state: 'launcher_missing', refresh: `${skillsRefreshCommand(e.harness)} --gbrain-bin <absolute path of gbrain>` };
+      return { harness: e.harness, path: e.path, state: 'launcher_missing', refresh: `${skillsRefreshCommand(e.harness)} --tenxbrain-bin <absolute path of tenxbrain>` };
     }
     return { harness: e.harness, path: e.path, state, refresh: skillsRefreshCommand(e.harness) };
   }), ...thinClientIndexView()];
 }
 
 /**
- * A thin-client install (`gbrain connect --harness … --root`) writes its index
- * into GBRAIN-INSTRUCTIONS.md, a file the connection owns whole, so it is
+ * A thin-client install (`tenxbrain connect --harness … --root`) writes its index
+ * into TENX-INSTRUCTIONS.md, a file the connection owns whole, so it is
  * recorded in the connection receipt rather than the ledger, and refreshed by
  * re-running that install.
  */
@@ -763,17 +763,17 @@ function thinClientIndexView(): SkillsIndexView[] {
   }
   if (receipt.status !== 'installed' || receipt.skill_loading !== 'spring' || typeof receipt.root !== 'string') return [];
   const harness = typeof receipt.harness === 'string' ? receipt.harness : 'generic';
-  const path = join(receipt.root, 'GBRAIN-INSTRUCTIONS.md');
-  const rerun = `gbrain connect ${shellQuote(String(receipt.mcp_url ?? '<mcp-url>'))} --harness ${shellQuote(harness)} --credentials-file <private-handoff-file> --root ${shellQuote(receipt.root)} --install`;
+  const path = join(receipt.root, 'TENX-INSTRUCTIONS.md');
+  const rerun = `tenxbrain connect ${shellQuote(String(receipt.mcp_url ?? '<mcp-url>'))} --harness ${shellQuote(harness)} --credentials-file <private-handoff-file> --root ${shellQuote(receipt.root)} --install`;
   return [{ harness, path, state: inspectSkillsBlock(path).state, refresh: rerun }];
 }
 
 
 /**
- * `gbrain setup <harness> --skills-index-only` (the refresh the block header
+ * `tenxbrain setup <harness> --skills-index-only` (the refresh the block header
  * and doctor name): re-render every index the ledger records for the
  * harness, in its recorded file, with its recorded launcher (or
- * --gbrain-bin), audience and writer. Brain-first and every other file are
+ * --tenxbrain-bin), audience and writer. Brain-first and every other file are
  * left alone. `off` strips them all and records the opt-out; an explicit
  * `spring` is a flag-sourced choice, so it adds back a loader rule the user
  * removed, which a plain refresh does not.
@@ -786,7 +786,7 @@ export function refreshSkillsIndexes(harness: BrainFirstHarness, opts: { mode?: 
   const batch = ledger.filter((e) => e.harness === harness && (off || e.mode === 'spring'));
   const outcomes = batch.map((e) => syncSkillsBlock({
     target: brainFirstTargetAt(harness, e.path),
-    launcher: opts.launcher ?? e.launcher ?? indexLauncher() ?? 'gbrain',
+    launcher: opts.launcher ?? e.launcher ?? indexLauncher() ?? 'tenxbrain',
     audience: e.audience ?? 'owner',
     decision: off ? { value: 'off', source: 'flag' } : { value: 'spring', source: opts.mode === 'spring' ? 'flag' : 'prior' },
     writer: e.writer,

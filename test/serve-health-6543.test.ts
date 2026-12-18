@@ -11,7 +11,7 @@
  * reason, the startup statement_timeout, `session_timeouts_not_applied` with
  * the doctor probe's ALTER ROLE fix whenever a configured timeout reads 0
  * (whatever the env URL says), and a Supavisor application_name;
- * `GBRAIN_SERVE_RESTART_REQUIRED_EXIT_SECONDS` refuses values under 120, is off when
+ * `TENX_SERVE_RESTART_REQUIRED_EXIT_SECONDS` refuses values under 120, is off when
  * unset, exits 69 only after restart_required has held continuously for the
  * window (the hold restarts when the flag clears, as it does when the stuck
  * work settles), never exits on a statement past the in-flight budget, and
@@ -47,7 +47,7 @@ function fakeEngine(state: FakeState = {}) {
       probes.push(sql);
       if (state.executeRaw) return state.executeRaw();
       if (sql === 'SHOW statement_timeout') return Promise.resolve([{ statement_timeout: state.applied ?? '5min' }]);
-      if (sql === 'SHOW application_name') return Promise.resolve([{ application_name: state.appName ?? 'gbrain' }]);
+      if (sql === 'SHOW application_name') return Promise.resolve([{ application_name: state.appName ?? 'tenxbrain' }]);
       return Promise.resolve([{ '?column?': 1 }]);
     },
     disconnect: state.disconnect ?? (() => Promise.resolve()),
@@ -59,18 +59,18 @@ function fakeEngine(state: FakeState = {}) {
   return { engine, probes };
 }
 const healthy = () => ({ restart_required: false });
-const ledgerDir = mkdtempSync(join(tmpdir(), 'gbrain-serve-self-exit-'));
+const ledgerDir = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-self-exit-'));
 const ledger = (name: string) => join(ledgerDir, `${name}-${randomUUID().slice(0, 8)}.json`);
 afterAll(() => rmSync(ledgerDir, { recursive: true, force: true }));
-const ENV = { GBRAIN_STATEMENT_TIMEOUT: undefined, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined, PGMAX_PIPELINE: undefined, GBRAIN_PREPARE: undefined };
+const ENV = { TENX_STATEMENT_TIMEOUT: undefined, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined, PGMAX_PIPELINE: undefined, TENX_PREPARE: undefined };
 
 describe('a real consumer at restart_required', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-serve-health-6543-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-health-6543-'));
   const config: HarnessConfig = {
     kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
     seed: 6543, schedules: 0, operations: 0, sourceIds: ['serve-health'], principalIds: [randomUUID()],
   };
-  const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+  const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
   let engine: PGLiteEngine;
   beforeAll(async () => withEnv(env, async () => {
     engine = new PGLiteEngine();
@@ -96,7 +96,7 @@ describe('a real consumer at restart_required', () => {
       const result = await probeDeepHealth(served, 'postgres', '1.2.3', 100, 330_000, status);
       if (result.ok) throw new Error('expected 503');
       expect(result.body).toMatchObject({ code: 'persistence_restart_required', docs: 'docs/ENGINES.md#serve-deep-health' });
-      expect(result.body.fix).toContain('GBRAIN_SERVE_RESTART_REQUIRED_EXIT_SECONDS');
+      expect(result.body.fix).toContain('TENX_SERVE_RESTART_REQUIRED_EXIT_SECONDS');
       expect(probes).toEqual([]);
       expect(JSON.stringify(result.body)).not.toContain(stuck.request_id);
       expect(JSON.stringify(result.body)).not.toContain(stuck.id);
@@ -135,7 +135,7 @@ describe('/health?deep=1 codes', () => {
     const result = await probeDeepHealth(fakeEngine({ oldest: 400_000 }).engine, 'postgres', '1.2.3', 100, 330_000, healthy);
     if (result.ok) throw new Error('expected 503');
     expect(result.body.code).toBe('pool_inflight_over_budget');
-    expect(result.body.fix).toContain('Restart this gbrain serve');
+    expect(result.body.fix).toContain('Restart this tenxbrain serve');
     expect(result.body.fix).toContain('PGMAX_PIPELINE=0');
     expect(result.body.fix).toContain('transport');
   });
@@ -170,12 +170,12 @@ describe('transport block', () => {
   test('a configured timeout that reads 0: session_timeouts_not_applied with the ALTER ROLE fix, the live pool options and their reason, Supavisor named', async () => withEnv(ENV, async () => {
     const { engine } = fakeEngine({ applied: '0', prepare: false, maxPipeline: 0, appName: 'Supavisor', url: 'postgresql://u:p@db.example.invalid:6543/d' });
     expect(await readServeTransport(engine)).toEqual({ pooler_mode: 'transaction', prepare: false, max_pipeline: 0, max_pipeline_reason: 'transaction_pooler_port',
-      statement_timeout: '0', session_timeouts_not_applied: true, fix: "ALTER ROLE <gbrain role> SET statement_timeout = '5min'", application_name: 'Supavisor' });
+      statement_timeout: '0', session_timeouts_not_applied: true, fix: "ALTER ROLE <tenxbrain role> SET statement_timeout = '5min'", application_name: 'Supavisor' });
     const lines: string[] = [];
     await recordServeTransport(engine, line => lines.push(line));
     expect(lines).toEqual([formatServeTransportLine(serveTransport(engine)!)]);
     expect(lines[0]).toContain('transport pooler_mode=transaction prepare=false max_pipeline=0 max_pipeline_reason=transaction_pooler_port statement_timeout=0 application_name=Supavisor session_timeouts_not_applied=true');
-    expect(lines[0]).toContain("ALTER ROLE <gbrain role> SET statement_timeout = '5min'");
+    expect(lines[0]).toContain("ALTER ROLE <tenxbrain role> SET statement_timeout = '5min'");
     const result = await probeDeepHealth(engine, 'postgres', '1.2.3', 100, 330_000, healthy);
     if (!result.ok) throw new Error('expected 200');
     expect(result.body.transport).toMatchObject({ max_pipeline: 0, session_timeouts_not_applied: true });
@@ -189,11 +189,11 @@ describe('transport block', () => {
   test('a direct server that applies the timeout reports it and no flag', async () => withEnv(ENV, async () => {
     const transport = await readServeTransport(fakeEngine({ applied: '5min', url: 'postgresql://u:p@db.example.invalid:5432/d' }).engine);
     expect(transport).toEqual({ pooler_mode: 'session_or_direct', prepare: true, max_pipeline: 100, max_pipeline_reason: 'default', statement_timeout: '5min', session_timeouts_not_applied: false });
-    expect(formatServeTransportLine(transport)).toBe('[gbrain serve] transport pooler_mode=session_or_direct prepare=true max_pipeline=100 max_pipeline_reason=default statement_timeout=5min');
+    expect(formatServeTransportLine(transport)).toBe('[tenxbrain serve] transport pooler_mode=session_or_direct prepare=true max_pipeline=100 max_pipeline_reason=default statement_timeout=5min');
   }));
 });
 
-describe('GBRAIN_SERVE_RESTART_REQUIRED_EXIT_SECONDS', () => {
+describe('TENX_SERVE_RESTART_REQUIRED_EXIT_SECONDS', () => {
   test('unset, empty or 0 is off; 120 and up is accepted; anything else is refused with invalid_params', () => {
     expect(resolveRestartRequiredExitSeconds(undefined)).toBeNull();
     expect(resolveRestartRequiredExitSeconds('')).toBeNull();

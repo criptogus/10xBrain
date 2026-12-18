@@ -9,14 +9,14 @@
  * <dir> holds one subdirectory per source (`default/`, `notes-main/`, ...). It is
  * copied into the brain home first, because `sources add` writes ownership markers.
  * Creates a fresh, isolated brain at $BENCH_WORK/engines/<engine>-<label>
- * (GBRAIN_HOME), so ~/.gbrain is never touched. Postgres gets a fresh
+ * (TENX_HOME), so ~/.tenxbrain is never touched. Postgres gets a fresh
  * database `bench_<label>` on the --pg-url server.
  *
- * Phases, each a fresh `gbrain` process with preload-instrument.ts:
- *   init                 gbrain init (schema + migrations)
- *   import <source>      gbrain import <dir> --no-embed --source-id <id> (parse + chunk + write)
- *   extract              gbrain extract all --source db (links + timeline)
- *   embed                gbrain embed --stale --max-usd N (provider calls; tokens + USD from usage)
+ * Phases, each a fresh `tenxbrain` process with preload-instrument.ts:
+ *   init                 tenxbrain init (schema + migrations)
+ *   import <source>      tenxbrain import <dir> --no-embed --source-id <id> (parse + chunk + write)
+ *   extract              tenxbrain extract all --source db (links + timeline)
+ *   embed                tenxbrain embed --stale --max-usd N (provider calls; tokens + USD from usage)
  * Per phase: wall ms, CPU ms, engine method time (outermost calls) and
  * outbound HTTP time. A separate in-process probe times parseMarkdown and
  * chunking alone over the same files, so CPU-side parse/chunk cost is
@@ -39,7 +39,7 @@ if (!srcData || !label) throw new Error('--data and --label are required');
 const home = join(WORK, 'engines', `${engine}-${label}`);
 const data = join(home, 'data');
 const runDir = ensureDir(join(home, 'bench-run'));
-const env: Record<string, string> = { GBRAIN_HOME: home, GBRAIN_ALLOW_DEFAULT_WRITE: '1' };
+const env: Record<string, string> = { TENX_HOME: home, TENX_ALLOW_DEFAULT_WRITE: '1' };
 const M = machine();
 
 function walk(dir: string): string[] {
@@ -53,7 +53,7 @@ function walk(dir: string): string[] {
 }
 
 async function pgExec(sql: string) {
-  const p = Bun.spawn(['docker', 'exec', process.env.BENCH_PG_CONTAINER ?? 'gbrain-bench-pg', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', sql], { stdout: 'pipe', stderr: 'pipe' });
+  const p = Bun.spawn(['docker', 'exec', process.env.BENCH_PG_CONTAINER ?? 'tenxbrain-bench-pg', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', sql], { stdout: 'pipe', stderr: 'pipe' });
   const code = await p.exited;
   if (code !== 0) throw new Error(`psql failed: ${await new Response(p.stderr).text()}`);
 }
@@ -145,7 +145,7 @@ async function main() {
   const rows: Row[] = [];
   const base = { suite: 'import' as const, machine: M, engine, brain: label, pages, chunks, mode: 'once' as const, n: 1 };
   for (const p of phases) {
-    rows.push({ ...base, command: `gbrain ${p.phase}`, p50_ms: p.wall_ms, p95_ms: p.wall_ms, errors: p.code === 0 ? 0 : 1, extra: { cpu_user_ms: p.cpu_user_ms, engine_ms: p.engine_ms, http_ms: p.http_ms, http_calls: p.http_calls, usd: p.usage?.usd, usage: p.usage?.byModel, engine_top: p.engine_top } });
+    rows.push({ ...base, command: `tenxbrain ${p.phase}`, p50_ms: p.wall_ms, p95_ms: p.wall_ms, errors: p.code === 0 ? 0 : 1, extra: { cpu_user_ms: p.cpu_user_ms, engine_ms: p.engine_ms, http_ms: p.http_ms, http_calls: p.http_calls, usd: p.usage?.usd, usage: p.usage?.byModel, engine_top: p.engine_top } });
   }
   const totalImport = sum(importPhases, 'wall_ms');
   rows.push({

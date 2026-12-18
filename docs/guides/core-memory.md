@@ -16,8 +16,8 @@ model and hurt another on instruction following, so it is not on by default
 To use it:
 
 ```bash
-gbrain config set memory.core.enabled true
-gbrain core init                 # or: gbrain core add <slug>
+10xbrain config set memory.core.enabled true
+10xbrain core init                 # or: 10xbrain core add <slug>
 ```
 
 The save-before-compaction notice ([below](#saving-before-compaction)) is a
@@ -48,13 +48,13 @@ the rendered text.
 The easiest way to manage the set is the CLI:
 
 ```bash
-gbrain core list                 # core pages, priority order, rendered size
-gbrain core status --json        # usage against the budget, largest pages
-gbrain core add people/alice-example --priority 10
-gbrain core remove people/alice-example
-gbrain core show                 # the exact block a session receives
-gbrain core suggest              # read-only candidates; --apply marks them
-gbrain core init                 # creates a starter profile page and marks it core
+10xbrain core list                 # core pages, priority order, rendered size
+10xbrain core status --json        # usage against the budget, largest pages
+10xbrain core add people/alice-example --priority 10
+10xbrain core remove people/alice-example
+10xbrain core show                 # the exact block a session receives
+10xbrain core suggest              # read-only candidates; --apply marks them
+10xbrain core init                 # creates a starter profile page and marks it core
 ```
 
 ## Budget
@@ -71,11 +71,11 @@ always pass, so an over-budget brain can always be brought back under.
 
 What to do when a write is refused: move the detail into a linked non-core
 page and keep a one-line pointer in the core page, or ask the user to raise
-the budget (`gbrain config set memory.core.max_chars 6000`). `gbrain core
+the budget (`10xbrain config set memory.core.max_chars 6000`). `10xbrain core
 status --json` shows where the characters go.
 
 The owner's own git edits are never blocked: a sync that pushes core over
-budget still succeeds, and `gbrain doctor` reports the overage until it is
+budget still succeeds, and `10xbrain doctor` reports the overage until it is
 fixed. Every other write, including local CLI writes, is held to the budget.
 
 ## Owner only
@@ -90,7 +90,7 @@ which pages are core:
 - A remote caller cannot delete a core page (`core_delete_owner_only`).
 
 Both refusals mean the user has to act. Relay the command the message names
-(for example `gbrain core add --source default notes/x` or `gbrain core remove
+(for example `10xbrain core add --source default notes/x` or `10xbrain core remove
 people/alice-example`) and let the user run it.
 
 ## Remote edits
@@ -100,7 +100,7 @@ callers follow `memory.core.remote_edit`:
 
 | Value | Behavior |
 |---|---|
-| `notify` (default) | The edit is saved, and the next sessions show a short notice naming the page and revision until the owner runs `gbrain core ack <slug> --revision <token>`. `gbrain core diff <slug>` shows what changed. |
+| `notify` (default) | The edit is saved, and the next sessions show a short notice naming the page and revision until the owner runs `10xbrain core ack <slug> --revision <token>`. `10xbrain core diff <slug>` shows what changed. |
 | `allow` | The edit is saved with no notice. |
 | `refuse` | The edit is refused with `core_remote_edit_refused`. Make the edit on the brain host, or ask the user to switch the setting. |
 
@@ -108,10 +108,10 @@ callers follow `memory.core.remote_edit`:
 
 | Harness | How core arrives |
 |---|---|
-| Claude Code & Codex | The session-start hook fits core first under the harness cap (10,000 chars on Claude Code, 10,000 UTF-8 bytes on Codex), trimming whole core pages or emitting an omit notice with `core_omitted: true` if core alone exceeds the cap so active outage alerts still arrive. The heartbeat records `core_chars` and `core_revision` when delivered. `GBRAIN_CORE=0` suppresses core for one session. |
+| Claude Code & Codex | The session-start hook fits core first under the harness cap (10,000 chars on Claude Code, 10,000 UTF-8 bytes on Codex), trimming whole core pages or emitting an omit notice with `core_omitted: true` if core alone exceeds the cap so active outage alerts still arrive. The heartbeat records `core_chars` and `core_revision` when delivered. `TENX_CORE=0` suppresses core for one session. |
 | OpenClaw | The context engine adds the core block on every turn from a read-only fetch, refreshed at most once a minute and invalidated immediately on trust transitions or world fact withdrawals/purges. |
 | Any MCP client | `context_pack` returns a `core` field and prepends the block to `text`; call it with no `entities` to get core alone. Core counts inside `budget_tokens`. |
-| Static instruction files | `gbrain compile-context --include-core` writes core into the compiled file. Targets include `codex-global` (`$CODEX_HOME/AGENTS.md`) and `hermes` (`.hermes.md`, kept out of git). Core is never written into a git-tracked file; `--remove-core` recompiles without it. |
+| Static instruction files | `10xbrain compile-context --include-core` writes core into the compiled file. Targets include `codex-global` (`$CODEX_HOME/AGENTS.md`) and `hermes` (`.hermes.md`, kept out of git). Core is never written into a git-tracked file; `--remove-core` recompiles without it. |
 
 ## Saving before compaction
 
@@ -131,7 +131,7 @@ Two pieces cover that:
   compaction point), the next prompt carries one notice telling the agent to
   save what matters now with `remember` and `items`. It fires once per compaction segment, only when `remember` is
   callable, and follows the capture policy (TTL, visibility, exclusions).
-  Turn it off with `gbrain config set memory.pressure.enabled false`.
+  Turn it off with `10xbrain config set memory.pressure.enabled false`.
 
 ## Configuration
 
@@ -146,7 +146,7 @@ Two pieces cover that:
 
 ## Troubleshooting
 
-`gbrain doctor` runs `core_memory` (core over budget, out-of-range settings,
+`10xbrain doctor` runs `core_memory` (core over budget, out-of-range settings,
 core pages that are deleted or withheld, session-start hooks that omitted core
 over the harness hook cap, compiled files carrying an old core revision, and
 writers that predate the core guard) alongside

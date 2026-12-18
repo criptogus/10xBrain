@@ -1,5 +1,5 @@
 /**
- * `gbrain setup codex` forwards provider key names to serve (GST-2732).
+ * `tenxbrain setup codex` forwards provider key names to serve (GST-2732).
  * Codex starts stdio MCP servers with a scrubbed environment, so a key the
  * user exported reached the CLI but never the MCP child, and Codex sessions
  * stayed keyword-only. The entry lists names only (env_vars), never values.
@@ -11,7 +11,7 @@ import { join } from 'path';
 import { CODEX_FORWARDED_PROVIDER_ENV, desiredCodexMcpEntry } from '../src/core/setup/codex.ts';
 
 const ROOT = join(import.meta.dir, '..');
-const plan = { launcher: '/usr/local/bin/gbrain', brainHome: '/tmp/gbrain-home-example', surface: 'starter', advertise: 'verbs', gbrainHomeEnv: '/tmp/gbrain-home-example', sourceId: null, stdioMember: null } as const;
+const plan = { launcher: '/usr/local/bin/tenxbrain', brainHome: '/tmp/tenxbrain-home-example', surface: 'starter', advertise: 'verbs', tenxbrainHomeEnv: '/tmp/tenxbrain-home-example', sourceId: null, stdioMember: null } as const;
 
 describe('setup codex env_vars', () => {
   test('the MCP entry forwards every provider key and endpoint name, sorted', () => {
@@ -31,7 +31,7 @@ describe('setup codex env_vars', () => {
 
   test('the list equals the provider subset of the Codex plugin lane\'s env_vars', () => {
     const plugin = JSON.parse(readFileSync(join(ROOT, '.codex-plugin/mcp.json'), 'utf8'));
-    const pluginProviders = (plugin.mcpServers.gbrain.env_vars as string[]).filter(n => /_(API_KEY|BASE_URL)$/.test(n));
+    const pluginProviders = (plugin.mcpServers.tenxbrain.env_vars as string[]).filter(n => /_(API_KEY|BASE_URL)$/.test(n));
     expect([...CODEX_FORWARDED_PROVIDER_ENV]).toEqual(pluginProviders);
   });
 });

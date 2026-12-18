@@ -30,7 +30,7 @@ let tmp: string;
 let auditPath: string;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-ocr-budget-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-ocr-budget-'));
   auditPath = join(tmp, 'budget.jsonl');
   _resetBudgetTrackerWarningsForTest();
   configureGateway({

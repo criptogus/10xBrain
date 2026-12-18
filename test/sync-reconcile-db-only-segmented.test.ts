@@ -3,7 +3,7 @@
  *
  * 1. Protects: a stale page whose file Git never committed, stored in segments (`pages.segmented_storage`), is re-exported
  *    to the working tree by streaming its body through the staging writer the withdrawal mirror and restore_page use:
- *    the file holds the bytes `gbrain export` writes for the page, at 2 MiB and above the 24 MiB single-string ceiling,
+ *    the file holds the bytes `tenxbrain export` writes for the page, at 2 MiB and above the 24 MiB single-string ceiling,
  *    is left uncommitted for Git's own door, and leaves no staging file behind. A page whose re-export fails is listed
  *    (`reexport_failures`) and the run still completes and advances. A plain directory (repo-less) source re-exports
  *    nothing and keeps the page.
@@ -74,7 +74,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.setConfig('pages.segmented_storage', 'on');
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-dbonly-seg-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-dbonly-seg-'));
   repoPath = join(dir, 'repo');
   mkdirSync(join(repoPath, 'topics'), { recursive: true });
   gitExec('git init -q', repoPath);
@@ -128,7 +128,7 @@ describe('GBRA-287: full-sync re-export of a DB-only page stored in segments', (
     expect(result.status).toBe('first_sync');
     expect(readFileSync(join(repoPath, 'memories/good.md')).equals(await exportedBytes('memories/good'))).toBe(true);
     expect(result.reexport_failures).toEqual([expect.objectContaining({ slug: 'memories/bad', path: 'memories/bad.md' })]);
-    expect(result.reexport_failures![0]!.fix).toContain('gbrain');
+    expect(result.reexport_failures![0]!.fix).toContain('tenxbrain');
     const head = gitExec('git rev-parse HEAD', repoPath).trim();
     const [source] = await engine.executeRaw<{ last_commit: string }>("SELECT last_commit FROM sources WHERE id='default'");
     expect(source!.last_commit).toBe(head);

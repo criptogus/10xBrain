@@ -16,7 +16,7 @@
  * #6020): the page's filename/slug date,
  * frontmatter `date`, `published` or a created key, in effective-date
  * precedence with `event_date` removed. An event date is when something
- * happened, not when the note was written, and row timestamps are when GBrain
+ * happened, not when the note was written, and row timestamps are when TenxBrain
  * stored it, so neither is ever shown as observed. A fact's `observed` is the
  * observation date of the page it was taken from (`source_markdown_slug`),
  * read under the caller's page read policy (GBRA-574 A1); `unknown` when that

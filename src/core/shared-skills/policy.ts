@@ -16,18 +16,18 @@ import { stringList } from './manifest.ts';
 import type { SharedSkillPolicy, SkillFileClass, StoredSkillFile } from './model.ts';
 
 const SOURCES_FIX = readFix('Lists the registered sources and whether each is archived.', {
-  argv: ['gbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} },
+  argv: ['tenxbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} },
 });
 /** The host-side grant listing for a principal kind: the local writer registrations, or the OAuth clients and tokens. */
 function grantFix(kind: string | undefined, why: string): Action {
   const local = kind === 'local_stdio' || kind === 'local_cli';
-  const argv = local ? ['gbrain', 'auth', 'local-writer', 'list', '--json'] : ['gbrain', 'auth', 'clients', '--json'];
+  const argv = local ? ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] : ['tenxbrain', 'auth', 'clients', '--json'];
   if (kind === 'local_cli') return readFix(why, { argv });
   return {
     argv, consent: [], actor: local ? 'user' : 'host_admin', why, requires_exclusive: false,
     user_message: local
-      ? 'This gbrain connection is missing access it needs. Please review its registration by running the command shown in a terminal on this machine.'
-      : 'This gbrain connection is missing access it needs. Please ask whoever runs the gbrain server to review its grant with the command shown.',
+      ? 'This tenxbrain connection is missing access it needs. Please review its registration by running the command shown in a terminal on this machine.'
+      : 'This tenxbrain connection is missing access it needs. Please ask whoever runs the tenxbrain server to review its grant with the command shown.',
   };
 }
 
@@ -36,7 +36,7 @@ export function skillPrincipal(ctx: OperationContext): string {
   if (p) return `${p.kind}:${p.id}`;
   if (ctx.remote === false) return 'local_cli';
   throw opError('permission_denied', 'A verified principal is required for shared skills.',
-    'Connect through an authenticated MCP client (OAuth client or access token), or use the gbrain CLI on the brain host; shared skills apply per-principal grants, so anonymous connections are refused.');
+    'Connect through an authenticated MCP client (OAuth client or access token), or use the tenxbrain CLI on the brain host; shared skills apply per-principal grants, so anonymous connections are refused.');
 }
 function intersect(original: string[], live: string[]): string[] { return original.filter(v => live.includes(v)); }
 
@@ -145,7 +145,7 @@ export async function authorizeSkillRead(ctx: OperationContext, operation: strin
     }
     if (tokenGrant.permissionsMalformed) {
       throw opError('permission_denied', 'Invalid reader projection.',
-        'This access token\'s stored permissions are malformed, so gbrain will not guess which sources it may read. Ask the brain host\'s operator to reissue the token.',
+        'This access token\'s stored permissions are malformed, so tenxbrain will not guess which sources it may read. Ask the brain host\'s operator to reissue the token.',
         { fix: grantFix('legacy_token', 'Shows the active tokens and clients so the operator can reissue this one.') });
     }
     callerMemberId = typeof row?.member_id === 'string' ? row.member_id : null;

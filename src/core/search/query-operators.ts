@@ -114,7 +114,7 @@ export interface ParseQueryOperatorsOpts {
 const OP_QUOTE_CHARS = new Set(['"', '\u201C', '\u201D', '\uFF02']);
 const OP_DASH_CHARS = new Set(['-', '\uFF0D']);
 const OP_COLON_CHARS = new Set([':', '\uFF1A']);
-const LITERAL_QUERY_SYM = Symbol.for('gbrain.search.literalQueryOperators');
+const LITERAL_QUERY_SYM = Symbol.for('tenxbrain.search.literalQueryOperators');
 
 /**
  * Spreadable symbol-keyed marker for internal free-text hybridSearch callers
@@ -592,7 +592,7 @@ export function parseQueryOperators(raw: string, opts?: ParseQueryOperatorsOpts)
       excludePaths,
       firstPattern,
       message: `Inline path:/-path: folder filters are not yet supported in search/query/recall (found ${[...includePaths.map(p => `path:${p}`), ...excludePaths.map(p => `-path:${p}`)].join(', ')}).`,
-      suggestion: `Use find_pages (CLI: gbrain find "${firstPattern}") to list pages by path or folder, or remove path: from the query.`,
+      suggestion: `Use find_pages (CLI: tenxbrain find "${firstPattern}") to list pages by path or folder, or remove path: from the query.`,
     };
   }
 
@@ -601,7 +601,7 @@ export function parseQueryOperators(raw: string, opts?: ParseQueryOperatorsOpts)
       kind: 'operator_only',
       message: 'Query contains only operators with no positive search terms.',
       suggestion: includePaths.length > 0
-        ? `Use find_pages (CLI: gbrain find "${includePaths[0]}") to list pages by path, or add a positive search term.`
+        ? `Use find_pages (CLI: tenxbrain find "${includePaths[0]}") to list pages by path, or add a positive search term.`
         : 'Add at least one positive search term before exclusions (e.g. "auth -oauth").',
       ...(includePaths[0] ? { firstPathPattern: includePaths[0] } : {}),
     };

@@ -28,9 +28,9 @@ import { requirePostgresTestDatabase, testBackends } from './helpers/test-backen
 const CLAIM = 'Keeps a rooftop beehive g4claim';
 const OTHER = 'Moved the hives indoors g4other';
 const today = new Date().toISOString().slice(0, 10);
-const fence = (rows: string[]) => ['<!--- gbrain:facts:begin -->',
+const fence = (rows: string[]) => ['<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
-  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- gbrain:facts:end -->'].join('\n');
+  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- tenxbrain:facts:end -->'].join('\n');
 const note = (title: string, rows: string[], type = 'note') => `---\ntype: ${type}\ntitle: ${title}\n---\n\nNotes.\n\n## Facts\n\n${fence(rows)}\n`;
 /** notes/a holds CLAIM as a row superseded by OTHER: no active entity-linked copy, so forgetting the unlinked copy is allowed. */
 const SUPERSEDED = [`| 1 | ~~${CLAIM}~~ | fact | 1.0 | world | medium | 2026-01-01 | 2026-02-01 | test | superseded by #2 |`,
@@ -42,7 +42,7 @@ const call = (ctx: OperationContext, name: string, params: Record<string, unknow
 const interruption = (code: string) => Object.assign(new Error(`database interruption ${code}`), { code });
 const commitsTouching = (root: string, rel: string) => git(root, 'log', '--format=%H', '--', rel).split('\n').filter(Boolean);
 const ledger = async (engine: BrainEngine, claim: string) => (await engine.executeRaw<{ subject: string }>(
-  `SELECT subject FROM fact_withdrawals WHERE source_id='default' AND fact_hash=gbrain_fact_fingerprint($1) ORDER BY subject`, [claim])).map(row => row.subject);
+  `SELECT subject FROM fact_withdrawals WHERE source_id='default' AND fact_hash=tenxbrain_fact_fingerprint($1) ORDER BY subject`, [claim])).map(row => row.subject);
 /** The source loses its canonical owner: no binding, and on PGLite activation listed it database-only (no automatic claim). */
 const unbind = async (engine: BrainEngine) => {
   await engine.executeRaw(`DELETE FROM persistence_source_bindings WHERE source_id='default'`);
@@ -160,7 +160,7 @@ for (const backend of testBackends()) describe(`[${backend}] G4: forget is a fen
   }, { databaseUrl, setup }), 180_000);
 
   test('a brain rebuilt from Git records no withdrawal: the markers stay in the files and no ledger row is derived', async () => {
-    const copy = mkdtempSync(join(tmpdir(), 'gbrain-g4-rebuild-'));
+    const copy = mkdtempSync(join(tmpdir(), 'tenxbrain-g4-rebuild-'));
     try {
       await managedBrain(async ({ engine, ctx, root }) => {
         const id = await twoPagesCarryingTheClaim(ctx, engine);
@@ -205,10 +205,10 @@ for (const backend of testBackends()) describe(`[${backend}] G4: forget is a fen
     const before = readFileSync(join(root, 'notes/a.md'), 'utf8');
     const refused = await call(ctx, 'forget', { id: String(id) }).catch((error: { code?: string; detail?: string; message?: string; suggestion?: string; fix?: Record<string, unknown> }) => error);
     expect({ code: refused.code, detail: refused.detail }).toEqual({ code: 'unavailable', detail: 'read_only_mirror' });
-    expect(refused.message).toBe(`Source 'default' is a read-only mirror with no canonical owner, so forget cannot withdraw fact ${id}: a page file in the mirror carries it, and gbrain never writes the mirror's checkout.`);
+    expect(refused.message).toBe(`Source 'default' is a read-only mirror with no canonical owner, so forget cannot withdraw fact ${id}: a page file in the mirror carries it, and tenxbrain never writes the mirror's checkout.`);
     expect(refused.suggestion).toContain('Nothing was withdrawn. Remove the claim at the authoritative source');
-    expect(refused.suggestion).toContain('gbrain sync --source default');
-    expect(refused.suggestion).toContain('gbrain sources mirror-writable default --dry-run');
+    expect(refused.suggestion).toContain('tenxbrain sync --source default');
+    expect(refused.suggestion).toContain('tenxbrain sources mirror-writable default --dry-run');
     expect(refused.fix).toMatchObject({ ask_user: true, actor: 'user' });
     expect(readFileSync(join(root, 'notes/a.md'), 'utf8')).toBe(before);
     expect(await ledger(engine, CLAIM)).toEqual([]);
@@ -281,7 +281,7 @@ for (const backend of testBackends()) describe(`[${backend}] G4: forget is a fen
   }, { databaseUrl, setup }), 180_000);
 
   test('a remote page write of a struck forgotten: row records nothing, blocks no remember, and stays inert after a rebuild from Git', async () => {
-    const copy = mkdtempSync(join(tmpdir(), 'gbrain-g4-remote-'));
+    const copy = mkdtempSync(join(tmpdir(), 'tenxbrain-g4-remote-'));
     const REMOTE = 'Remote marker claim g4remote';
     try {
       await managedBrain(async ({ engine, ctx, root }) => {

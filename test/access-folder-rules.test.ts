@@ -6,7 +6,7 @@
  *    (nested member and group rules both pass); unbound credentials, other
  *    members, granted_sources bots and both escape hatches read nothing there.
  *    Narrowing applies at once; widening (a rule removed, readers added) is
- *    held until a previewed, hash-bound gbrain access apply. Pages under a
+ *    held until a previewed, hash-bound tenxbrain access apply. Pages under a
  *    narrowing still being stamped read as nobody.
  * 2. Fails when: a folder-ruled page leaks to an unlisted caller on a read
  *    path or under a hatch; a widening applies without approval; an
@@ -26,7 +26,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../src/core/grants/legacy-token.ts';
@@ -112,7 +112,7 @@ for (const kind of testBackends()) {
     let other: PGLiteEngine;
     const tokens: Record<string, string> = {};
 
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(who: string, op: string, params: Record<string, unknown>): Promise<{ isError: boolean; text: string }> {
       const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
@@ -229,7 +229,7 @@ for (const kind of testBackends()) {
 
     test('no escape hatch or granted_sources opens a folder rule', async () => {
       const arms: Array<[string, (fn: () => Promise<void>) => Promise<void>]> = [
-        ['GBRAIN_REMOTE_PRIVATE_PAGES=1', fn => withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, fn)],
+        ['TENX_REMOTE_PRIVATE_PAGES=1', fn => withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, fn)],
         ['search.remote_private_pages=visible', async fn => {
           await engine.setConfig('search.remote_private_pages', 'visible'); __resetPrivateVisibilityCacheForTests();
           try { await fn(); } finally { await engine.setConfig('search.remote_private_pages', 'hidden'); __resetPrivateVisibilityCacheForTests(); }
@@ -401,17 +401,17 @@ for (const kind of testBackends()) {
       expect((await policyStatus(engine, SRC)).rules.some(r => r.id === 'hr')).toBe(false);
     }, 240_000);
 
-    test('a remote write under .gbrain/ is refused and writes nothing', async () => {
-      for (const slug of ['.gbrain/access', '.gbrain/access.yml']) {
+    test('a remote write under .tenxbrain/ is refused and writes nothing', async () => {
+      for (const slug of ['.tenxbrain/access', '.tenxbrain/access.yml']) {
         const out = await call('alice', 'put_page', { slug, content: '---\ntitle: x\n---\nversion: 1\n', request_id: crypto.randomUUID() });
         expect({ slug, isError: out.isError }).toEqual({ slug, isError: true });
       }
-      expect(await engine.executeRaw("SELECT 1 FROM pages WHERE slug LIKE '.gbrain%'")).toEqual([]);
+      expect(await engine.executeRaw("SELECT 1 FROM pages WHERE slug LIKE '.tenxbrain%'")).toEqual([]);
     }, 60_000);
 
     test('export carries the rules and import loads them into another repo-less brain, narrowing at once', async () => {
       const yml = await cli(['rule', 'export', '--source', SRC]) as string;
-      const file = join(mkdtempSync(join(tmpdir(), 'gbrain-fr-')), 'access.yml');
+      const file = join(mkdtempSync(join(tmpdir(), 'tenxbrain-fr-')), 'access.yml');
       writeFileSync(file, yml);
       {
         await other.executeRaw("INSERT INTO sources (id, name) VALUES ('imported', 'imported')");

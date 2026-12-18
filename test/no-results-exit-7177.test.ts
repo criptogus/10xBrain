@@ -2,7 +2,7 @@
  * #7177: recall and entity misses exited 0 with nothing to tell them from a
  * hit, so an agent that piped them through grep could not tell. A lookup
  * that matches nothing now says `status: "no_results"` under --json, and
- * with GBRAIN_FAIL_ON_EMPTY=1 exits NO_RESULTS_EXIT_CODE (12) with one stderr
+ * with TENX_FAIL_ON_EMPTY=1 exits NO_RESULTS_EXIT_CODE (12) with one stderr
  * line; a feed read with nothing new, and every hit, never do. The default
  * exit stays 0. PGLite only.
  */
@@ -15,7 +15,7 @@ import { NO_RESULTS_EXIT_CODE } from '../src/core/exit-codes.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const failOnEmpty = <T>(fn: () => T | Promise<T>) => withEnv({ GBRAIN_FAIL_ON_EMPTY: '1' }, fn);
+const failOnEmpty = <T>(fn: () => T | Promise<T>) => withEnv({ TENX_FAIL_ON_EMPTY: '1' }, fn);
 
 let engine: PGLiteEngine;
 const origOut = process.stdout.write.bind(process.stdout);
@@ -75,7 +75,7 @@ describe('recall, default', () => {
   });
 });
 
-describe('recall, GBRAIN_FAIL_ON_EMPTY=1', () => {
+describe('recall, TENX_FAIL_ON_EMPTY=1', () => {
   test('a hit exits 0', () => failOnEmpty(async () => {
     expect(await recall(['people/alice-example'])).toBe(0);
     expect(await recall(['--grep', 'morning'])).toBe(0);
@@ -84,7 +84,7 @@ describe('recall, GBRAIN_FAIL_ON_EMPTY=1', () => {
   test('an entity, text or --grep lookup that matches nothing exits 12 with one stderr line', () => failOnEmpty(async () => {
     for (const args of [['people/carol-example'], ['zebra'], ['--grep', 'zebra'], ['people/alice-example', '--grep', 'zebra']]) {
       expect(await recall(args)).toBe(NO_RESULTS_EXIT_CODE);
-      expect(err).toContain('[recall] exit 12 (no_results): nothing matched (GBRAIN_FAIL_ON_EMPTY=1).');
+      expect(err).toContain('[recall] exit 12 (no_results): nothing matched (TENX_FAIL_ON_EMPTY=1).');
     }
   }));
 
@@ -106,7 +106,7 @@ describe('entity', () => {
     expect(currentExitCode()).toBe(0);
   });
 
-  test('with GBRAIN_FAIL_ON_EMPTY=1 a miss exits 12; the miss line is plain, timing and coverage on their own lines', () => failOnEmpty(() => {
+  test('with TENX_FAIL_ON_EMPTY=1 a miss exits 12; the miss line is plain, timing and coverage on their own lines', () => failOnEmpty(() => {
     _resetCliExitVerdictForTests();
     silenced(() => markEntityMiss('entity', miss));
     expect(currentExitCode()).toBe(NO_RESULTS_EXIT_CODE);
@@ -114,7 +114,7 @@ describe('entity', () => {
     expect(formatEntityResult(miss).split('\n')).toEqual(['No entity found.', '  mention coverage: pending, 40 page(s) pending', '  (2613ms)', '']);
   }));
 
-  test('a miss whose lookup read failed is not "nothing matched": exit 0 even with GBRAIN_FAIL_ON_EMPTY=1', () => failOnEmpty(() => {
+  test('a miss whose lookup read failed is not "nothing matched": exit 0 even with TENX_FAIL_ON_EMPTY=1', () => failOnEmpty(() => {
     _resetCliExitVerdictForTests();
     silenced(() => markEntityMiss('entity', miss, { degraded: [{ stage: 'entity_lookup_failed' }] }));
     expect(currentExitCode()).toBe(0);

@@ -14,7 +14,7 @@
  *     lowercase prefilter anchor.
  *
  * Usage: bun scripts/check-write-gate-regex.ts   (exit 0 clean, 1 on violations)
- * Self-test seam: with GBRAIN_GUARD_ROOT set, the guard checks the patterns
+ * Self-test seam: with TENX_GUARD_ROOT set, the guard checks the patterns
  * listed in <root>/patterns.json ({ name, source, flags, anchors, preceded? }
  * objects) instead of the real table (scripts/guard-self-test.sh fixtures).
  */
@@ -52,7 +52,7 @@ function fixturePatterns(root: string): WriteGatePattern[] {
 }
 
 if (import.meta.main) {
-  const root = process.env.GBRAIN_GUARD_ROOT;
+  const root = process.env.TENX_GUARD_ROOT;
   const problems = checkWriteGatePatterns(root ? fixturePatterns(root) : WRITE_GATE_PATTERNS);
   if (problems.length) {
     console.error(`write-gate regex safety: ${problems.length} violation(s)`);

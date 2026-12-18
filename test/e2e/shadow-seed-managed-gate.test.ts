@@ -1,5 +1,5 @@
 /**
- * Postgres twin of test/shadow-seed-managed-gate.test.ts: `gbrain engine shadow seed` on a managed-storage Postgres brain.
+ * Postgres twin of test/shadow-seed-managed-gate.test.ts: `tenxbrain engine shadow seed` on a managed-storage Postgres brain.
  *
  * Protects: a Postgres brain with persistence_brain.enabled = true is seeded by `seed` and `seed --json` (exit 0) through
  * capped read-only pieces, prints "this brain cannot swap while it uses managed storage" and records
@@ -7,8 +7,8 @@
  * records `null` with a reason code and does not block the seed. The seed leaves the primary untouched: every
  * `persistence_*` row and the content root are byte-identical before and after. Nothing emits `engine_swap_refused`.
  * Regression it catches: a seed that refuses over the storage mode only on Postgres, or that writes to the primary.
- * Needs DATABASE_URL (GBRAIN_TEST_ALLOW_DATABASE_URL=1); the tests that seed also need the addon `bun run rust:build` writes
- * and skip without it (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). The test that a seed without the
+ * Needs DATABASE_URL (TENX_TEST_ALLOW_DATABASE_URL=1); the tests that seed also need the addon `bun run rust:build` writes
+ * and skip without it (TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). The test that a seed without the
  * addon fails with the addon's named error and writes nothing needs no addon, so this file always runs against the database.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -30,10 +30,10 @@ import { hasDatabase } from './helpers.ts';
 import { describeWithDatabase } from '../helpers/seed-evidence.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const d = describeWithDatabase(hasDatabase());
 const withAddon = test.skipIf(!HAVE_ADDON);
@@ -49,12 +49,12 @@ let contentRoot: string;
 const homes: string[] = [];
 
 async function seedCommand(args: string[], open?: () => Promise<BrainEngine>, load?: () => ReturnType<typeof loadRustEngineAddon>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-gate-pg-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-gate-pg-'));
   homes.push(home);
   const config = { engine: 'postgres' as const, database_url: 'postgresql://example.invalid/brain' };
   const r = { code: -1, out: [] as string[], err: [] as string[], dir: '' };
   const watched = Object.create(engine, { disconnect: { value: async () => undefined } }) as BrainEngine;
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     r.dir = shadowDirFor(shadowBrainKey(config)!);
     r.code = await runEngineShadow(args, {
       config: () => config, out: l => r.out.push(l), err: l => r.err.push(l), now: () => NOW,
@@ -67,12 +67,12 @@ async function seedCommand(args: string[], open?: () => Promise<BrainEngine>, lo
 d('engine shadow seed on a Postgres brain', () => {
   beforeAll(async () => {
     template = await persistencePostgresTemplate(process.env.DATABASE_URL!);
-    if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   }, 120_000);
   afterAll(async () => { await template.dispose(); });
   beforeEach(async () => {
     ({ engine, close } = await template.clone());
-    contentRoot = mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-content-pg-'));
+    contentRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-content-pg-'));
     homes.push(contentRoot);
     mkdirSync(join(contentRoot, 'people'), { recursive: true });
     writeFileSync(join(contentRoot, 'people', 'a.md'), '# a\n');
@@ -85,7 +85,7 @@ d('engine shadow seed on a Postgres brain', () => {
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     const before = { tables: await snapshotPersistence(engine), files: snapshotTree(contentRoot) };
     const missing = join(contentRoot, 'no-such-addon.node');
-    const r = await seedCommand(['seed'], undefined, () => loadRustEngineAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: missing } }));
+    const r = await seedCommand(['seed'], undefined, () => loadRustEngineAddon({ env: { TENX_RUST_ENGINE_ADDON: missing } }));
     expect(r.code, r.text).toBe(1);
     expect(r.err[0]).toMatch(/^engine shadow: rust_engine_addon_(missing|mismatch) \(/);
     expect(r.text).not.toContain('engine_swap_refused');

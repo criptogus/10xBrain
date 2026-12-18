@@ -49,9 +49,9 @@ interface Brain {
 }
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d9-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d9-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -102,7 +102,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         const edited = b.file().replace('**Pages written:** 1.', `**Pages written:** 1.\n\n${FILE_EDIT}`);
         writeFileSync(b.path, edited);
         const held = await expectUnitNotAborted(() => b.run(SECOND));
-        expect({ drift: drift(held), fix: held?.includes('gbrain sync --source default') }).toEqual({ drift: true, fix: true });
+        expect({ drift: drift(held), fix: held?.includes('tenxbrain sync --source default') }).toEqual({ drift: true, fix: true });
         expect({ file: b.file() === edited, body: (await b.body()).includes('acme-example-second') }).toEqual({ file: true, body: true });
         expect(await b.versionsHolding('**Pages written:** 1.')).toBeGreaterThan(0);
       });

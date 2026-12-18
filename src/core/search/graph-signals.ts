@@ -138,7 +138,7 @@ interface GraphSignalsFailureEvent {
 
 const failureWriter = createAuditWriter<GraphSignalsFailureEvent>({
   featureName: 'graph-signals-failures',
-  errorLabel: 'gbrain',
+  errorLabel: 'tenxbrain',
   errorTrailer: '; search continues',
 });
 
@@ -149,8 +149,8 @@ function truncateErrorSummary(msg: string, max = 200): string {
 
 /**
  * Read recent graph-signals fail-open events. Consumed by
- * `gbrain doctor`'s graph_signals_coverage check and by
- * `gbrain search stats`'s error-rate rollup.
+ * `tenxbrain doctor`'s graph_signals_coverage check and by
+ * `tenxbrain search stats`'s error-rate rollup.
  */
 export function readRecentGraphSignalsFailures(
   days = 7,

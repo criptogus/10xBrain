@@ -75,7 +75,7 @@ export function tailRequest(page: FencePage, issue: Pick<FenceIssue, 'fence' | '
 /** The system and first user message: the fence region and its tail; no other page text. */
 export function buildTailPrompt(req: TailRequest): { system: string; user: string } {
   const system = [
-    `You read one gbrain ${req.kind} fence whose end marker is missing. After its last table row come more lines. Decide whether those trailing lines are part of the table or ordinary page text.`,
+    `You read one tenxbrain ${req.kind} fence whose end marker is missing. After its last table row come more lines. Decide whether those trailing lines are part of the table or ordinary page text.`,
     '',
     'Return exactly one JSON object and nothing else (no prose, no explanation, no code fence):',
     '{"tail": "prose"} when every trailing line is ordinary page text (a paragraph, a list item, a heading, a link) and none of them is a table row, even a broken one.',

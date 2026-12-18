@@ -5,7 +5,7 @@ import { extractPageLinks, inferLinkType } from '../src/core/link-extraction.ts'
 import { extractLinksFromFile, resolveCandidateSources } from '../src/commands/extract.ts';
 
 const pack = parseSchemaPackManifest({
-  api_version: 'gbrain-schema-pack-v1', name: 'synthetic-graph', version: '1.0.0', extends: null,
+  api_version: 'tenxbrain-schema-pack-v1', name: 'synthetic-graph', version: '1.0.0', extends: null,
   page_types: [
     { name: 'competitor', primitive: 'entity', path_prefixes: ['rivals/'] },
     { name: 'company', primitive: 'entity', path_prefixes: ['organizations/'] },

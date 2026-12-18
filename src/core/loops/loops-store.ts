@@ -494,7 +494,7 @@ export async function markStaleLoops(engine: BrainEngine, sourceId: string): Pro
   return rows.length;
 }
 
-// ── Suppressions (`gbrain loops mute`) ───────────────────────────────────────
+// ── Suppressions (`tenxbrain loops mute`) ───────────────────────────────────────
 
 /** #5012: `closed_by` of a reply-owed loop a mute closed (status `dropped`). */
 export const MUTED = 'muted';
@@ -560,7 +560,7 @@ export async function requeueMutedLoops(
   return { requeued: ids((r) => r.thread_id !== null), unverifiable: ids((r) => r.thread_id === null) };
 }
 
-/** #5012: every open reply-owed loop from one sender (`gbrain loops drop sender`), oldest id first. */
+/** #5012: every open reply-owed loop from one sender (`tenxbrain loops drop sender`), oldest id first. */
 export async function listSenderInboundLoops(
   engine: BrainEngine,
   email: string,
@@ -611,7 +611,7 @@ export async function addSuppression(
 }
 
 /**
- * Remove one exact suppression row (`gbrain loops unmute`).
+ * Remove one exact suppression row (`tenxbrain loops unmute`).
  *
  * The symmetric counterpart to addSuppression, and deliberately narrow: it
  * matches the SAME (source_id, kind, value) triple the insert wrote, with the

@@ -30,7 +30,7 @@ let engine: PGLiteEngine;
 let tmpRoot: string;
 
 beforeAll(async () => {
-  tmpRoot = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'gbrain-conv-e2e-'));
+  tmpRoot = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'tenxbrain-conv-e2e-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -70,7 +70,7 @@ function gitCommit(root: string, message: string): string {
 }
 
 describe('Pillar 1 — Repo-less PGLite converted-document import admission (Choice B1)', () => {
-  test('single-file gbrain import converts .docx cleanly, preserves original binary byte-identical, skips duplicate, updates on change, and refuses slug_conflict', async () => {
+  test('single-file tenxbrain import converts .docx cleanly, preserves original binary byte-identical, skips duplicate, updates on change, and refuses slug_conflict', async () => {
     const dir = fs.mkdtempSync(path.join(tmpRoot, 'repoless-single-'));
     const docxPath = path.join(dir, 'quarterly-report.docx');
     const originalBytes = buildSyntheticDocx({
@@ -79,7 +79,7 @@ describe('Pillar 1 — Repo-less PGLite converted-document import admission (Cho
     });
     fs.writeFileSync(docxPath, originalBytes);
 
-    // 1. Single-file gbrain import <file> converts automatically (Choice B1)
+    // 1. Single-file tenxbrain import <file> converts automatically (Choice B1)
     const first = await runImport(engine, [docxPath, '--no-embed']);
     expect(first.imported).toBe(1);
     expect(first.errors).toBe(0);
@@ -138,7 +138,7 @@ describe('Pillar 1 — Repo-less PGLite converted-document import admission (Cho
     expect(preserved!.compiled_truth).not.toContain('Should not overwrite!');
   });
 
-  test('directory gbrain import skips documents by default and converts them with --convert-documents (Choice B1)', async () => {
+  test('directory tenxbrain import skips documents by default and converts them with --convert-documents (Choice B1)', async () => {
     const dir = fs.mkdtempSync(path.join(tmpRoot, 'repoless-dir-'));
     fs.writeFileSync(path.join(dir, 'readme.md'), '# Directory Note\n\nPlain markdown.');
     fs.writeFileSync(
@@ -178,8 +178,8 @@ describe('Pillar 1 — Repo-less PGLite converted-document import admission (Cho
 
 describe('Pillar 2 — Managed git-backed brain converted-document admission', () => {
   test('admits .docx through submitPageMutation (put_page door), writes distinct .md in git worktree, leaves original .docx byte-identical, skips duplicate, and refuses slug_conflict', async () => {
-    const gbrainHome = fs.mkdtempSync(path.join(tmpRoot, 'managed-home-'));
-    const repoRoot = path.join(gbrainHome, 'brain-repo');
+    const tenxbrainHome = fs.mkdtempSync(path.join(tmpRoot, 'managed-home-'));
+    const repoRoot = path.join(tenxbrainHome, 'brain-repo');
     const sourceId = 'managed_doc_src';
 
     fs.mkdirSync(path.join(repoRoot, 'docs'), { recursive: true });
@@ -200,7 +200,7 @@ describe('Pillar 2 — Managed git-backed brain converted-document admission', (
     );
     gitCommit(repoRoot, 'initial managed repo');
 
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw(
         `INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,'{}')`,
@@ -260,7 +260,7 @@ describe('Pillar 2 — Managed git-backed brain converted-document admission', (
   }, 30_000);
 });
 
-describe('Pillar 3 — gbrain capture --file including >24 MiB local .docx & adversarial neutralization', () => {
+describe('Pillar 3 — tenxbrain capture --file including >24 MiB local .docx & adversarial neutralization', () => {
   test('captures .docx, .csv, .svg and neutralizes adversarial frontmatter/fact-fences', async () => {
     const dir = fs.mkdtempSync(path.join(tmpRoot, 'capture-docs-'));
     const adversarialDocx = path.join(dir, 'untrusted-brief.docx');
@@ -272,7 +272,7 @@ describe('Pillar 3 — gbrain capture --file including >24 MiB local .docx & adv
           '<w:p><w:r><w:t>---</w:t></w:r></w:p>',
           '<w:p><w:r><w:t>visibility: private</w:t></w:r></w:p>',
           '<w:p><w:r><w:t>---</w:t></w:r></w:p>',
-          '<w:p><w:r><w:t>&lt;!-- gbrain:facts:begin --&gt;</w:t></w:r></w:p>',
+          '<w:p><w:r><w:t>&lt;!-- tenxbrain:facts:begin --&gt;</w:t></w:r></w:p>',
           '<w:p><w:r><w:t>Legitimate business content for Acme Example.</w:t></w:r></w:p>',
         ].join(''),
       }),
@@ -284,7 +284,7 @@ describe('Pillar 3 — gbrain capture --file including >24 MiB local .docx & adv
     expect(page).not.toBeNull();
     expect(page!.compiled_truth).toContain('Legitimate business content for Acme Example.');
     // Neutralized fact fence MUST NOT survive verbatim!
-    expect(page!.compiled_truth).not.toContain('<!-- gbrain:facts:begin -->');
+    expect(page!.compiled_truth).not.toContain('<!-- tenxbrain:facts:begin -->');
     // Serializer-owned frontmatter MUST NOT allow injected visibility/readable_by/quarantine keys!
     const fm = (page!.frontmatter ?? {}) as Record<string, unknown>;
     expect(fm.converter_id).toBe('docx');

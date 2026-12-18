@@ -12,7 +12,7 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createGBrainContextEngine } from '../src/core/context-engine.ts';
+import { createTenxBrainContextEngine } from '../src/core/context-engine.ts';
 import { openclawSkillLoaderJs } from '../src/core/setup/openclaw-skill-plugin-code.ts';
 import pluginEntry from '../src/openclaw-context-engine.ts';
 import { createOpenClawCoreLane } from '../src/core/context/openclaw-core.ts';
@@ -37,7 +37,7 @@ function extractMsgText(content: unknown): string {
 }
 
 function makePrivateOwnerWorkspace(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-scope-privacy-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-scope-privacy-'));
   mkdirSync(join(dir, 'memory'), { recursive: true });
   mkdirSync(join(dir, 'ops'), { recursive: true });
   writeFileSync(
@@ -414,7 +414,7 @@ describe('P0 fail-closed session/room scope classifier', () => {
     // End-to-end ContextEngine.assemble() + compact() deny orphan subagent under strictOwnerScope + wildcard pattern
     const ws = makePrivateOwnerWorkspace();
     try {
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir: ws,
         contextFolding: false,
         sessionScopePolicy: strictWithWildcard,
@@ -431,7 +431,7 @@ describe('P0 fail-closed session/room scope classifier', () => {
         sessionKey: orphanSubagent,
         sessionFile: join(ws, 'missing.jsonl'),
       });
-      expect(orphanCompact.result?.gbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
+      expect(orphanCompact.result?.tenxbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
 
       const attestedRes = await engine.assemble({
         sessionId: 'sub-valid',
@@ -583,11 +583,11 @@ describe('P0 fail-closed session/room scope classifier', () => {
 describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(), and plugin hooks', () => {
   test('shared-group, channel, and relay sessions receive ZERO owner brain memory or compaction spooling while per-session Context Folding + unfold(id) stay active', async () => {
     const ws = makePrivateOwnerWorkspace();
-    const foldDir = mkdtempSync(join(tmpdir(), 'gbrain-scope-fold-'));
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-scope-home-'));
+    const foldDir = mkdtempSync(join(tmpdir(), 'tenxbrain-scope-fold-'));
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-scope-home-'));
 
     try {
-      await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+      await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       const foldStore = new ContextFoldStore({ storeDir: foldDir });
       let reflexCalls = 0;
       let coreFetchCalls = 0;
@@ -611,7 +611,7 @@ describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(
       });
 
       const coord = new TurnTailCoordinator({ initialMode: 'model_request', hasPromptBuildHook: true });
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir: ws,
         foldStore,
         contextFolding: { enabled: true, keepRecentSteps: 1, minChars: 600, targetRatio: 0.5 },
@@ -750,7 +750,7 @@ describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(
           tokenBudget: 100_000,
           prompt: 'Follow up',
         });
-        const transcriptPath = join(gbrainHome, `${nonOwnerKey.replace(/[^a-z0-9]/gi, '_')}.jsonl`);
+        const transcriptPath = join(tenxbrainHome, `${nonOwnerKey.replace(/[^a-z0-9]/gi, '_')}.jsonl`);
         writeFileSync(
           transcriptPath,
           JSON.stringify({ type: 'message', message: { role: 'user', content: 'Group chatter about Alice Example' } }) + '\n',
@@ -764,33 +764,33 @@ describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(
         });
         expect(compacted.ok).toBe(true);
         expect(compacted.compacted).toBe(true);
-        expect(compacted.result?.gbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
-        expect((compacted.result?.gbrain_fold as { path?: string })?.path).toBe('fold');
+        expect(compacted.result?.tenxbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
+        expect((compacted.result?.tenxbrain_fold as { path?: string })?.path).toBe('fold');
       }
 
       // Confirm ZERO corpus segments were spooled for any non-owner session!
-      const corpusDir = join(gbrainHome, 'transcripts', 'corpus');
+      const corpusDir = join(tenxbrainHome, 'transcripts', 'corpus');
       const spooled = existsSync(corpusDir) ? readdirSync(corpusDir, { recursive: true }).map(String).filter((f) => f.endsWith('.txt')) : [];
       expect(spooled).toEqual([]);
       });
     } finally {
       rmSync(ws, { recursive: true, force: true });
       rmSync(foldDir, { recursive: true, force: true });
-      rmSync(gbrainHome, { recursive: true, force: true });
+      rmSync(tenxbrainHome, { recursive: true, force: true });
     }
   });
 
   test('plugin hooks (before_model_request & before_prompt_build) also fail closed when hook ctx reveals non-owner sender/audience', async () => {
     const ws = makePrivateOwnerWorkspace();
     const hooks: Record<string, (event: any, ctx?: any) => unknown> = {};
-    let engineFactory!: (ctx?: Record<string, unknown>) => ReturnType<typeof createGBrainContextEngine>;
+    let engineFactory!: (ctx?: Record<string, unknown>) => ReturnType<typeof createTenxBrainContextEngine>;
 
     pluginEntry.register({
       pluginConfig: { workspaceDir: ws, promptCacheMode: 'tail_ephemeral', contextFolding: false },
       config: {
         plugins: {
           entries: {
-            'gbrain-context-engine': {
+            'tenxbrain-context-engine': {
               enabled: true,
               hooks: { allowModelRequest: true, allowConversationAccess: true, allowPromptModification: true },
             },
@@ -798,7 +798,7 @@ describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(
         },
       },
       registerContextEngine: (id, factory) => {
-        if (id === 'gbrain-context-engine') engineFactory = factory;
+        if (id === 'tenxbrain-context-engine') engineFactory = factory;
       },
       on: (name, handler) => {
         hooks[name] = handler;
@@ -852,7 +852,7 @@ describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(
         runtimeContext: { senderIsOwner: false },
       } as never);
       expect(compactBlocked.ok).toBe(true);
-      expect(compactBlocked.result?.gbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
+      expect(compactBlocked.result?.tenxbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
 
       const subagentFromGroup = 'agent:main:subagent:abc';
       const compactSubagentFromGroup = await engine.compact({
@@ -862,7 +862,7 @@ describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(
         runtimeContext: { spawnedBy: 'agent:main:telegram:group:-100123456' },
       } as never);
       expect(compactSubagentFromGroup.ok).toBe(true);
-      expect(compactSubagentFromGroup.result?.gbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
+      expect(compactSubagentFromGroup.result?.tenxbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
 
       // assemble() ALSO enforces top-level spawnedBy/senderIsOwner outside runtimeContext (matching compact())
       const assembleTopLevelBlocked = await engine.assemble({
@@ -881,7 +881,7 @@ describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(
         sessionKey: ownerMain,
         sessionTarget: { sessionId: 's-target-conflict', sessionKey: groupTargetKey },
       } as never);
-      expect(compactTargetConflict.result?.gbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
+      expect(compactTargetConflict.result?.tenxbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
 
       // Factory carrying non-owner agentId/sessionKey MUST NOT degrade into legacy_unscoped_session on keyless assemble()!
       const supportFactorySession = 'agent:support:main';
@@ -893,14 +893,14 @@ describe('P0 privacy enforcement in ContextEngine.assemble(), compact(), unfold(
       const keylessAssembled = await nonOwnerFactoryEngine.assemble({ sessionId: 's-keyless', messages: [], prompt: 'Hi' });
       expect(keylessAssembled.systemPromptAddition).toBeUndefined();
       const keylessCompacted = await nonOwnerFactoryEngine.compact({ sessionId: 's-keyless', sessionFile: join(ws, 'missing.jsonl') });
-      expect(keylessCompacted.result?.gbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
+      expect(keylessCompacted.result?.tenxbrain_checkpoint).toEqual({ status: 'skipped', reason: 'non_owner_session' });
     } finally {
       rmSync(ws, { recursive: true, force: true });
     }
   });
 });
 
-describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain-context-disabled)', () => {
+describe('Gateway-wide tenxbrain-context-engine opt-out (excludedAgentIds + .tenxbrain-context-disabled)', () => {
   test('openclaw.plugin.json declares excludedAgentIds in configSchema.properties', () => {
     const manifest = JSON.parse(readFileSync(join(import.meta.dir, '..', 'openclaw.plugin.json'), 'utf8')) as {
       configSchema?: { properties?: Record<string, { type?: string; items?: { type?: string } }> };
@@ -916,7 +916,7 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
     const isolatedFoldDir = join(ws, 'fold-store-must-not-be-created');
     const registeredTools: Array<(ctx?: Record<string, unknown>) => unknown> = [];
     const hooks: Record<string, (event: any, ctx?: any) => unknown> = {};
-    let engineFactory!: (ctx?: Record<string, unknown>) => ReturnType<typeof createGBrainContextEngine>;
+    let engineFactory!: (ctx?: Record<string, unknown>) => ReturnType<typeof createTenxBrainContextEngine>;
     let resolverCalls = 0;
 
     pluginEntry.register({
@@ -929,7 +929,7 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
       config: {
         plugins: {
           entries: {
-            'gbrain-context-engine': {
+            'tenxbrain-context-engine': {
               enabled: true,
               hooks: { allowModelRequest: true, allowConversationAccess: true, allowPromptModification: true },
             },
@@ -937,7 +937,7 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
         },
       },
       registerContextEngine: (id, factory) => {
-        if (id === 'gbrain-context-engine') engineFactory = factory;
+        if (id === 'tenxbrain-context-engine') engineFactory = factory;
       },
       registerTool: (toolOrFactory) => {
         registeredTools.push(typeof toolOrFactory === 'function' ? toolOrFactory : () => toolOrFactory);
@@ -985,7 +985,7 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
         sessionKey: kidMainKey,
         sessionFile: join(ws, 'missing-transcript.jsonl'),
       });
-      expect(compacted).toEqual({ ok: true, compacted: false, reason: 'gbrain_context_disabled' });
+      expect(compacted).toEqual({ ok: true, compacted: false, reason: 'tenxbrain_context_disabled' });
 
       // Excluded agent even without workspaceDir gets clean pass-through (no workspace warning)
       const noWsExcluded = engineFactory({ agentId: 'ISOLATED-KID-AGENT' });
@@ -1014,19 +1014,19 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
 
       // Fold store directory was NEVER created on disk for excluded agent
       expect(existsSync(isolatedFoldDir)).toBe(false);
-      expect(existsSync(join(ws, '.gbrain'))).toBe(false);
+      expect(existsSync(join(ws, '.tenxbrain'))).toBe(false);
     } finally {
       rmSync(ws, { recursive: true, force: true });
     }
   });
 
-  test('.gbrain-context-disabled sentinel in workspaceDir returns a zero-IPC pass-through ContextEngine and skips unfold while other workspaces stay active', async () => {
+  test('.tenxbrain-context-disabled sentinel in workspaceDir returns a zero-IPC pass-through ContextEngine and skips unfold while other workspaces stay active', async () => {
     const disabledWs = makePrivateOwnerWorkspace();
     const activeWs = makePrivateOwnerWorkspace();
-    writeFileSync(join(disabledWs, '.gbrain-context-disabled'), '');
+    writeFileSync(join(disabledWs, '.tenxbrain-context-disabled'), '');
     const isolatedFoldDir = join(disabledWs, 'sentinel-fold-store-untouched');
     const registeredTools: Array<(ctx?: Record<string, unknown>) => unknown> = [];
-    let engineFactory!: (ctx?: Record<string, unknown>) => ReturnType<typeof createGBrainContextEngine>;
+    let engineFactory!: (ctx?: Record<string, unknown>) => ReturnType<typeof createTenxBrainContextEngine>;
     let resolverCalls = 0;
 
     pluginEntry.register({
@@ -1035,7 +1035,7 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
         contextFoldingDir: isolatedFoldDir,
       },
       registerContextEngine: (id, factory) => {
-        if (id === 'gbrain-context-engine') engineFactory = factory;
+        if (id === 'tenxbrain-context-engine') engineFactory = factory;
       },
       registerTool: (toolOrFactory) => {
         registeredTools.push(typeof toolOrFactory === 'function' ? toolOrFactory : () => toolOrFactory);
@@ -1072,7 +1072,7 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
         sessionKey: ownerKey,
         sessionFile: join(disabledWs, 'missing.jsonl'),
       });
-      expect(compacted).toEqual({ ok: true, compacted: false, reason: 'gbrain_context_disabled' });
+      expect(compacted).toEqual({ ok: true, compacted: false, reason: 'tenxbrain_context_disabled' });
 
       // unfold skipped both when workspaceDir has sentinel and when remembered by agentId
       expect(registeredTools[0]!({ workspaceDir: disabledWs, sessionId: 'sentinel-s1' })).toBeNull();
@@ -1081,10 +1081,10 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
 
       // Zero-arg factory with configured workspaceDir + late-bound excludedAgentId MUST NOT touch fold store!
       const lateFoldDir = join(activeWs, 'late-excluded-fold-dir');
-      let lateFactory!: (ctx?: Record<string, unknown>) => ReturnType<typeof createGBrainContextEngine>;
+      let lateFactory!: (ctx?: Record<string, unknown>) => ReturnType<typeof createTenxBrainContextEngine>;
       pluginEntry.register({
         pluginConfig: { workspaceDir: activeWs, excludedAgentIds: ['isolated-kid-agent'], contextFolding: true, contextFoldingDir: lateFoldDir },
-        registerContextEngine: (id, fn) => { if (id === 'gbrain-context-engine') lateFactory = fn; },
+        registerContextEngine: (id, fn) => { if (id === 'tenxbrain-context-engine') lateFactory = fn; },
         registerTool: () => {},
       });
       const lateEngine = lateFactory();
@@ -1098,7 +1098,7 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
       expect(lateOut.messages).toEqual(lateMsgs);
       expect(lateOut.systemPromptAddition).toBeUndefined();
       const lateCompact = await lateEngine.compact({ sessionId: 'late-s1', sessionKey: kidLateKey });
-      expect(lateCompact).toEqual({ ok: true, compacted: false, reason: 'gbrain_context_disabled' });
+      expect(lateCompact).toEqual({ ok: true, compacted: false, reason: 'tenxbrain_context_disabled' });
       expect(existsSync(lateFoldDir)).toBe(false);
 
       // Non-disabled workspace on the same gateway registration still works normally!
@@ -1117,11 +1117,11 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
     }
   });
 
-  test('openclaw-skill-plugin-code skips hooks for excludedAgentIds and .gbrain-context-disabled workspaces', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-skill-optout-'));
+  test('openclaw-skill-plugin-code skips hooks for excludedAgentIds and .tenxbrain-context-disabled workspaces', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-optout-'));
     const disabledWs = join(tmp, 'ws-disabled');
     mkdirSync(disabledWs, { recursive: true });
-    writeFileSync(join(disabledWs, '.gbrain-context-disabled'), '');
+    writeFileSync(join(disabledWs, '.tenxbrain-context-disabled'), '');
     const loaderPath = join(tmp, 'index.mjs');
     writeFileSync(
       loaderPath,
@@ -1130,8 +1130,8 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
         libDir: join(tmp, 'lib'),
         statePath: join(tmp, 'state.json'),
         logDir: join(tmp, 'logs'),
-        gbrainBin: '/nonexistent/gbrain',
-        gbrainHomeEnv: null,
+        tenxbrainBin: '/nonexistent/tenxbrain',
+        tenxbrainHomeEnv: null,
       }),
     );
     try {
@@ -1139,11 +1139,11 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
       const handlers: Record<string, (ev: unknown, ctx?: unknown) => unknown> = {};
       mod.default.register({
         registrationMode: 'discovery',
-        // Configured once under gbrain-context-engine — shared automatically with gbrain-skill-resolver!
+        // Configured once under tenxbrain-context-engine — shared automatically with tenxbrain-skill-resolver!
         config: {
           plugins: {
             entries: {
-              'gbrain-context-engine': {
+              'tenxbrain-context-engine': {
                 config: { excludedAgentIds: ['isolated-kid-agent'] },
               },
             },
@@ -1170,7 +1170,7 @@ describe('Gateway-wide gbrain-context-engine opt-out (excludedAgentIds + .gbrain
       );
       expect(resByAgent).toMatchObject({ block: true });
 
-      // Workspace-writable .gbrain-context-disabled skips before_prompt_build context/skills
+      // Workspace-writable .tenxbrain-context-disabled skips before_prompt_build context/skills
       // while KEEPING before_tool_call (policyGuard/sendGuard) strictly enforced!
       const promptSkipped = await handlers.before_prompt_build(
         { prompt: 'help me with skills' },

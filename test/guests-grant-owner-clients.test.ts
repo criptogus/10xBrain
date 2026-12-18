@@ -1,5 +1,5 @@
 /**
- * gbrain guests grant-owner-clients (GBRA-504 slice 4, F10).
+ * tenxbrain guests grant-owner-clients (GBRA-504 slice 4, F10).
  *
  * Protects: the preview lists every credential bound to the brain owner that cannot read the guest source, with its
  * read list before and after, and writes nothing; --yes adds the guest source to each one's read list with a
@@ -10,7 +10,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
@@ -28,7 +28,7 @@ const OWNER = 'alice-example';
 let engine: PGLiteEngine;
 let out: string[] = [];
 let spies: Array<{ mockRestore: () => void }> = [];
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 const client = async (name: string, source: string, reads: string[]) => (await provider().registerClientManual(name, ['client_credentials'], 'read write', [], source, reads)).clientId;
 const grantOf = async (id: string) => (await engine.executeRaw<{ federated_read: string[]; grant_revision: number }>(
   'SELECT federated_read, grant_revision FROM oauth_clients WHERE client_id = $1', [id]))[0]!;
@@ -60,7 +60,7 @@ async function brain() {
   return { narrow, reading, member, token: token.id, before };
 }
 
-describe('gbrain guests grant-owner-clients', () => {
+describe('tenxbrain guests grant-owner-clients', () => {
   beforeEach(async () => {
     await resetPgliteState(engine);
     spies = [spyOn(console, 'log').mockImplementation((...a: unknown[]) => { out.push(a.join(' ')); })];

@@ -7,7 +7,7 @@
  * sources.
  * Fails when: the read filters `pages` by slug alone, so with statistics the
  * planner drives from pages and scans all of `pages_source_slug_key` (no index
- * leads with slug): gbrain-evals' Cat 7 get_timeline at 1,000 pages doubled.
+ * leads with slug): tenxbrain-evals' Cat 7 get_timeline at 1,000 pages doubled.
  * Seams: none; in-memory PGLite (the SQL is shared with Postgres, whose plan
  * is pinned in test/e2e/engine-parity.test.ts).
  */

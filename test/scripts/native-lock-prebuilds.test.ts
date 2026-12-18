@@ -48,7 +48,7 @@ describe('native lock distribution integrity', () => {
   });
 
   test.each(['binary', 'source'])('verification rejects changed %s bytes', (changed) => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-native-manifest-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-native-manifest-'));
     try {
       cpSync(join(repo, 'native/locks'), join(root, 'native/locks'), { recursive: true });
       cpSync(join(repo, 'scripts/native'), join(root, 'scripts/native'), { recursive: true });

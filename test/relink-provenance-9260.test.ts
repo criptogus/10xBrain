@@ -1,5 +1,5 @@
 /**
- * #9260: `gbrain facts relink` attaches an unlinked fact to its entity page. That is placement, not authorship, so the
+ * #9260: `tenxbrain facts relink` attaches an unlinked fact to its entity page. That is placement, not authorship, so the
  * fact keeps the write origin and trust tier it was written with, and its validity instants exactly as stored. Before
  * the fix the relink's own channel replaced the origin, and the fence cell it wrote rounded valid_from / valid_until
  * down to whole seconds, which the page projection then wrote back to the row.
@@ -9,7 +9,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { persistencePostgresTemplate } from './helpers/persistence-postgres.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
@@ -20,7 +20,7 @@ import { runFactsRelink } from '../src/core/facts/relink.ts';
 import { parseFactsFence } from '../src/core/facts-fence.ts';
 
 const SLUG = 'people/alice-example';
-const config = { engine: 'pglite', embedding_disabled: true } as unknown as GBrainConfig;
+const config = { engine: 'pglite', embedding_disabled: true } as unknown as TenxBrainConfig;
 let engine: BrainEngine;
 
 async function seed(fact: string, validFrom: string, validUntil: string | null): Promise<number> {

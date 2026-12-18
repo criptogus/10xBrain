@@ -45,6 +45,6 @@ Where this engine differs from PGLite:
   that is not a UUID and a negative `batchSize` or `limit`. Postgres casts more timestamp
   spellings than this engine reads.
 
-`crates/gbrain-store/tests/extraction.rs` covers what the parity cases in
+`crates/10xbrain-store/tests/extraction.rs` covers what the parity cases in
 `test/engine-parity/extraction.test.ts` cannot show: state across a reopen, the hard-delete
 cascade, guest sources (in the stale predicate and the lag counts) and the refused inputs.

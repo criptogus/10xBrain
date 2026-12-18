@@ -1,5 +1,5 @@
 /**
- * #7167: `gbrain sync --dry-run` on a large managed source sat for five minutes and then failed `partial` / `writer_pending`
+ * #7167: `tenxbrain sync --dry-run` on a large managed source sat for five minutes and then failed `partial` / `writer_pending`
  * with `drain_stalled` (`no_progress`). The CLI runs a sync as a drain, and the drain's governor stops a pass that commits
  * nothing for five minutes; a dry run commits nothing by design, so a long read of a big source was abandoned as a writer
  * stall. A dry run now previews once, outside the drain, and reports the writer's open requests as a field instead of
@@ -43,6 +43,6 @@ for (const backend of testBackends()) test(`[${backend}] a dry run on the drain 
   expect(result.status).toBe('dry_run');
   expect(result.reason).toBeUndefined();
   expect(result.drain).toBeUndefined();
-  expect(result.writer).toEqual({ open_requests: 0, oldest_open_age_seconds: null, next: ['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'] });
+  expect(result.writer).toEqual({ open_requests: 0, oldest_open_age_seconds: null, next: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'] });
   expect(Number((await engine.executeRaw<{ n: number | string }>("SELECT count(*) AS n FROM pages WHERE source_id='default'"))[0]!.n)).toBe(0);
 }, { setup, ...(backend === 'postgres' ? { databaseUrl: process.env.DATABASE_URL } : {}) }), 240_000);

@@ -1,5 +1,5 @@
 /**
- * setup-hermes-mcp.ts — `gbrain setup hermes` registers gbrain's stdio MCP server
+ * setup-hermes-mcp.ts — `tenxbrain setup hermes` registers tenxbrain's stdio MCP server
  * through Hermes's own CLI, `hermes mcp add`. That is the path Hermes names
  * when its write guard refuses an agent's edit of config.yaml ("use 'hermes
  * config' instead"): Hermes validates the entry, runs a real handshake and
@@ -8,16 +8,16 @@
  * `hermes mcp add` asks on stdin (overwrite an existing entry, enable all
  * tools) and exits 0 even when it saved nothing, so setup answers yes, then
  * reads config.yaml back and runs `hermes mcp test`. Hermes rewrites
- * config.yaml as plain YAML, which drops comments, so gbrain's marked hook
+ * config.yaml as plain YAML, which drops comments, so tenxbrain's marked hook
  * block is set aside around each call and put back unchanged. An
- * `mcp_servers.<name>` entry gbrain did not write is left alone. Without a
+ * `mcp_servers.<name>` entry tenxbrain did not write is left alone. Without a
  * hermes command, setup prints the one command to run. An update keeps the
  * entry's member binding and connect timeout; an entry with settings setup
- * cannot carry through `hermes mcp add` (environment beyond GBRAIN_HOME,
+ * cannot carry through `hermes mcp add` (environment beyond TENX_HOME,
  * which would otherwise travel on a command line, among them) is left for the
  * user. When an update
- * fails, the entry gbrain had before is put back with `hermes config set`, and
- * a run without GBRAIN_HOME keeps the brain the entry already points at.
+ * fails, the entry tenxbrain had before is put back with `hermes config set`, and
+ * a run without TENX_HOME keeps the brain the entry already points at.
  */
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -38,14 +38,14 @@ export interface HermesMcpOutcome { action: 'write' | 'keep' | 'print' | 'remove
 export interface HermesMcpOptions {
   hermesHome: string;
   name: string;
-  /** The command Hermes starts: the hook launcher, which execs gbrain from a directory that holds only itself. */
+  /** The command Hermes starts: the hook launcher, which execs tenxbrain from a directory that holds only itself. */
   command: string;
-  /** The absolute gbrain binary the launcher execs. */
-  gbrainBin: string;
+  /** The absolute tenxbrain binary the launcher execs. */
+  tenxbrainBin: string;
   surface: McpSurface | null;
   advertise: McpSurface | null;
   /** The brain Hermes serves; null keeps the existing entry's, else HOME. */
-  gbrainHome: string | null;
+  tenxbrainHome: string | null;
   dryRun: boolean;
   bin?: string | null;
   run?: HermesRun;
@@ -77,21 +77,21 @@ function readEntry(path: string, name: string): Record<string, unknown> | null {
   return entry && typeof entry === 'object' ? entry as Record<string, unknown> : null;
 }
 
-/** An entry gbrain wrote: its command is gbrain or gbrain's launcher. A URL or another command is the user's. */
+/** An entry tenxbrain wrote: its command is tenxbrain or tenxbrain's launcher. A URL or another command is the user's. */
 function ours(entry: Record<string, unknown>): boolean {
-  return typeof entry.command === 'string' && (basename(entry.command) === 'gbrain' || basename(entry.command) === HOOK_LAUNCHER_NAME);
+  return typeof entry.command === 'string' && (basename(entry.command) === 'tenxbrain' || basename(entry.command) === HOOK_LAUNCHER_NAME);
 }
 
 const MANAGED_KEYS = new Set(['command', 'args', 'env', 'enabled', 'connect_timeout']);
 const SERVE_FLAGS = new Set(['--surface', '--advertise', STDIO_MEMBER_FLAG]);
 const canon = (v: unknown) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x));
 
-/** What gbrain's entry holds that setup does not carry over: keys beyond command/args/env, env beyond GBRAIN_HOME, and serve flags setup does not write. */
+/** What tenxbrain's entry holds that setup does not carry over: keys beyond command/args/env, env beyond TENX_HOME, and serve flags setup does not write. */
 function unmanaged(entry: Record<string, unknown>): string[] {
   const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
   const rest = args.slice(args.indexOf('serve') + 1);
   const flags = rest.filter((a, i) => !SERVE_FLAGS.has(a) && !SERVE_FLAGS.has(rest[i - 1] ?? ''));
-  const env = entry.env && typeof entry.env === 'object' ? Object.keys(entry.env).filter((k) => k !== 'GBRAIN_HOME').map((k) => `env ${k}`) : [];
+  const env = entry.env && typeof entry.env === 'object' ? Object.keys(entry.env).filter((k) => k !== 'TENX_HOME').map((k) => `env ${k}`) : [];
   return [...Object.keys(entry).filter((k) => !MANAGED_KEYS.has(k)), ...env, ...flags, ...(SERVE_FLAGS.has(rest.at(-1) ?? '') ? [rest.at(-1)!] : [])];
 }
 
@@ -101,7 +101,7 @@ const parseConnectTimeout = (v: unknown): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-/** Register (or update) gbrain's entry with `hermes mcp add`. Never throws. */
+/** Register (or update) tenxbrain's entry with `hermes mcp add`. Never throws. */
 export function syncHermesMcp(o: HermesMcpOptions): HermesMcpOutcome {
   const path = join(o.hermesHome, 'config.yaml');
   const bin = o.bin !== undefined ? o.bin : findHermesBin(o.hermesHome);
@@ -109,25 +109,25 @@ export function syncHermesMcp(o: HermesMcpOptions): HermesMcpOutcome {
   try {
     const entry = readEntry(path, o.name);
     if (entry && !ours(entry)) {
-      return { action: 'skip', path, detail: `mcp_servers.${o.name} in ${path} is not gbrain's (${String(entry.url ?? entry.command)}), so setup left it; pass --name <other> to register gbrain beside it` };
+      return { action: 'skip', path, detail: `mcp_servers.${o.name} in ${path} is not tenxbrain's (${String(entry.url ?? entry.command)}), so setup left it; pass --name <other> to register tenxbrain beside it` };
     }
     const prior = entry?.env && typeof entry.env === 'object' ? entry.env as Record<string, unknown> : {};
-    const gbrainHome = o.gbrainHome ?? (typeof prior.GBRAIN_HOME === 'string' ? prior.GBRAIN_HOME : process.env.HOME?.trim() || homedir());
-    const env = { GBRAIN_HOME: gbrainHome };
+    const tenxbrainHome = o.tenxbrainHome ?? (typeof prior.TENX_HOME === 'string' ? prior.TENX_HOME : process.env.HOME?.trim() || homedir());
+    const env = { TENX_HOME: tenxbrainHome };
     const timeout = String(parseConnectTimeout(entry?.connect_timeout) ?? 60);
     const priorArgs = Array.isArray(entry?.args) ? (entry.args as unknown[]).map(String) : [];
     const member = priorArgs.includes(STDIO_MEMBER_FLAG) ? priorArgs[priorArgs.indexOf(STDIO_MEMBER_FLAG) + 1] : undefined;
-    const wanted = { command: o.command, args: stdioServeArgv(o.gbrainBin, o.surface, o.advertise, member), env };
+    const wanted = { command: o.command, args: stdioServeArgv(o.tenxbrainBin, o.surface, o.advertise, member), env };
     const matches = (e: Record<string, unknown> | null) => !!e && e.enabled !== false && e.command === wanted.command && canon(e.args) === canon(wanted.args) && canon(e.env) === canon(env);
     const addArgv = (withTimeout: boolean) => [
-      bin ?? 'hermes', 'mcp', 'add', o.name, '--env', `GBRAIN_HOME=${gbrainHome}`,
+      bin ?? 'hermes', 'mcp', 'add', o.name, '--env', `TENX_HOME=${tenxbrainHome}`,
       ...(withTimeout ? ['--connect-timeout', timeout] : []), '--command', o.command, '--args', ...wanted.args,
     ];
     const argv = addArgv(true);
     command = `printf 'y\\ny\\n' | ${argv.map(quote).join(' ')}`;
     if (matches(entry)) return { action: 'keep', path, detail: `MCP server ${o.name} in ${path}` };
     const extra = entry ? unmanaged(entry) : [];
-    if (extra.length) return { action: 'skip', path, detail: `gbrain's MCP server ${o.name} in ${path} has settings setup would drop (${extra.join(', ')}), so setup left it; edit it with hermes mcp, or remove it and run setup again` };
+    if (extra.length) return { action: 'skip', path, detail: `tenxbrain's MCP server ${o.name} in ${path} has settings setup would drop (${extra.join(', ')}), so setup left it; edit it with hermes mcp, or remove it and run setup again` };
     if (!bin) return { action: 'print', path, detail: `no hermes command found, so the MCP server was not registered; run this where Hermes is installed`, command };
     if (o.dryRun) return { action: 'write', path, detail: `would register MCP server ${o.name} with Hermes's own CLI: ${command}`, command };
     const run = o.run ?? defaultRun;
@@ -171,15 +171,15 @@ export function syncHermesMcp(o: HermesMcpOptions): HermesMcpOutcome {
 }
 
 /**
- * The MCP step of `gbrain setup hermes`: a surface the user chose is listed in full, else gbrain's existing entry
+ * The MCP step of `tenxbrain setup hermes`: a surface the user chose is listed in full, else tenxbrain's existing entry
  * keeps its own surface and listing, else Hermes gets its default profile (registrationProfile('hermes'): starter
- * listing the memory verbs). Hermes starts the server through the hook launcher, as Codex does, so a script-mode gbrain never starts Bun
+ * listing the memory verbs). Hermes starts the server through the hook launcher, as Codex does, so a script-mode tenxbrain never starts Bun
  * next to a cloned repository's bunfig.toml.
  */
-export function hermesMcpStep(o: { hermesHome: string; name: string; surface?: McpSurface; defaults: RegistrationProfile; gbrainBin: string | null; remove: boolean; dryRun: boolean }): HermesMcpOutcome {
+export function hermesMcpStep(o: { hermesHome: string; name: string; surface?: McpSurface; defaults: RegistrationProfile; tenxbrainBin: string | null; remove: boolean; dryRun: boolean }): HermesMcpOutcome {
   if (o.remove) return removeHermesMcp(o);
   const path = join(o.hermesHome, 'config.yaml');
-  if (!o.gbrainBin?.startsWith('/')) return { action: 'print', path, detail: 'cannot resolve an absolute gbrain path for the MCP server, so it was not registered; run setup by its full path (~/.local/bin/gbrain setup hermes) or pass --gbrain-bin <absolute path>' };
+  if (!o.tenxbrainBin?.startsWith('/')) return { action: 'print', path, detail: 'cannot resolve an absolute tenxbrain path for the MCP server, so it was not registered; run setup by its full path (~/.local/bin/tenxbrain setup hermes) or pass --tenxbrain-bin <absolute path>' };
   let command: string;
   try { command = o.dryRun ? hookLauncherPath() : ensureHookLauncher(hookLauncherPath()); } catch (e) {
     return { action: 'error', path, detail: `the MCP server was not registered (${(e as Error).message})` };
@@ -193,17 +193,17 @@ export function hermesMcpStep(o: { hermesHome: string; name: string; surface?: M
       if (surface) profile = { surface, advertise: registeredAdvertise(text) };
     } catch { /* silent-read-ok: syncHermesMcp reads the same file inside its own handler and reports the error */ }
   }
-  const outcome = syncHermesMcp({ hermesHome: o.hermesHome, name: o.name, command, gbrainBin: o.gbrainBin, surface: profile.surface,
-    advertise: profile.advertise, gbrainHome: process.env.GBRAIN_HOME?.trim() || null, dryRun: o.dryRun });
+  const outcome = syncHermesMcp({ hermesHome: o.hermesHome, name: o.name, command, tenxbrainBin: o.tenxbrainBin, surface: profile.surface,
+    advertise: profile.advertise, tenxbrainHome: process.env.TENX_HOME?.trim() || null, dryRun: o.dryRun });
   return outcome.action === 'write' || outcome.action === 'keep' ? { ...outcome, surface: profile.surface } : outcome;
 }
 
-/** Remove gbrain's entry with `hermes mcp remove`. Never throws. */
+/** Remove tenxbrain's entry with `hermes mcp remove`. Never throws. */
 export function removeHermesMcp(o: Pick<HermesMcpOptions, 'hermesHome' | 'name' | 'dryRun' | 'bin' | 'run'>): HermesMcpOutcome {
   const path = join(o.hermesHome, 'config.yaml');
   try {
     const entry = readEntry(path, o.name);
-    if (!entry || !ours(entry)) return { action: 'skip', path, detail: `no gbrain MCP server ${o.name} in ${path}` };
+    if (!entry || !ours(entry)) return { action: 'skip', path, detail: `no tenxbrain MCP server ${o.name} in ${path}` };
     const bin = o.bin !== undefined ? o.bin : findHermesBin(o.hermesHome);
     const command = `${quote(bin ?? 'hermes')} mcp remove ${quote(o.name)}`;
     if (!bin) return { action: 'print', path, detail: 'no hermes command found, so the MCP server was left; remove it where Hermes is installed', command };

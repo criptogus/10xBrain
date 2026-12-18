@@ -6,7 +6,7 @@
  *    non-owner NOBYPASSRLS role with table SELECT and no policy reads none of their rows, as it reads no page. The
  *    operator recipe in docs/ENGINES.md (applied here verbatim) scopes them by source: a role scoped to src-a searches
  *    and reads its segmented page through every arm that probes the manifest, and never sees src-b's segment text,
- *    manifest rows or digests, with or without the GBRAIN_RLS_SCOPE_BINDING per-read binding. A role holding only the
+ *    manifest rows or digests, with or without the TENX_RLS_SCOPE_BINDING per-read binding. A role holding only the
  *    pre-Wave-B grant set (no page_body_manifest) fails title search with permission_denied, the behavior change the
  *    BEHAVIOR_CHANGES row names.
  * 2. Fails when: the schema replay stops re-enabling RLS on a segment table, the docs recipe is removed or stops
@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { materializeSegmentedBody } from '../../src/core/page-body/ingest.ts';
 import { PAGE_BODY_RLS_TABLES as SCHEMA_PAGE_BODY_RLS_TABLES } from '../../src/core/page-body/schema.ts';
@@ -29,13 +29,13 @@ import { withEnv } from '../helpers/with-env.ts';
 import { hasDatabase, setupDB, teardownDB } from './helpers.ts';
 
 const tag = randomUUID().replaceAll('-', '').slice(0, 12);
-const OPEN = `gbrain_seg_rls_open_${tag}`;
-const READER = `gbrain_seg_rls_reader_${tag}`;
-const LEGACY = `gbrain_seg_rls_legacy_${tag}`;
-const WRITER = `gbrain_seg_rls_writer_${tag}`;
-const KEYWORD = `gbrain_seg_rls_keyword_${tag}`;
-const NO_NR_GRANT = `gbrain_seg_rls_no_nr_grant_${tag}`;
-const NO_NR_POLICY = `gbrain_seg_rls_no_nr_policy_${tag}`;
+const OPEN = `tenxbrain_seg_rls_open_${tag}`;
+const READER = `tenxbrain_seg_rls_reader_${tag}`;
+const LEGACY = `tenxbrain_seg_rls_legacy_${tag}`;
+const WRITER = `tenxbrain_seg_rls_writer_${tag}`;
+const KEYWORD = `tenxbrain_seg_rls_keyword_${tag}`;
+const NO_NR_GRANT = `tenxbrain_seg_rls_no_nr_grant_${tag}`;
+const NO_NR_POLICY = `tenxbrain_seg_rls_no_nr_policy_${tag}`;
 const SOURCES = { 'src-a': 'alphaneedle', 'src-b': 'bravoneedle' } as const;
 const slugOf = (id: string) => `notes/ledger-${id}`;
 const PAGE_BODY_RLS_TABLES = ['page_body_manifest', 'page_body_staging_parts', 'page_body_staging_texts', 'page_body_stagings', 'page_derivation_spend',
@@ -46,7 +46,7 @@ const SEARCH_SIDE_TABLES = ['config', 'timeline_entries'];
 /** The SQL between the recipe markers in docs/ENGINES.md, for `role`. */
 function docsRecipe(role: string): string {
   const doc = readFileSync(join(import.meta.dir, '../../docs/reference/engines-internals.md'), 'utf8');
-  const block = /<!-- gbrain:segmented-rls-recipe:begin[^>]*-->\s*\`\`\`sql\n([\s\S]*?)\`\`\`\s*<!-- gbrain:segmented-rls-recipe:end -->/.exec(doc);
+  const block = /<!-- tenxbrain:segmented-rls-recipe:begin[^>]*-->\s*\`\`\`sql\n([\s\S]*?)\`\`\`\s*<!-- tenxbrain:segmented-rls-recipe:end -->/.exec(doc);
   if (!block) throw new Error('docs/ENGINES.md has no segmented-rls-recipe block');
   return block[1]!.replaceAll('<reader-role>', role);
 }
@@ -78,7 +78,7 @@ const sourcesOf = (hits: Array<{ source_id?: unknown }>) => [...new Set(hits.map
       expect(row!.body_storage).toBe('segmented');
       pageIds[id] = row!.id;
       // A trusted read caches the page's read-view line count in page_view_digests.
-      const ctx = { engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: id } as unknown as OperationContext;
+      const ctx = { engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: id } as unknown as OperationContext;
       await operations.find(o => o.name === 'get_page')!.handler(ctx, { slug: slugOf(id), source_id: id, body: 'none' });
     }
     expect(Number((await engine.executeRaw<{ n: number }>('SELECT count(DISTINCT page_id)::int AS n FROM page_view_digests'))[0]!.n)).toBe(2);
@@ -172,7 +172,7 @@ const sourcesOf = (hits: Array<{ source_id?: unknown }>) => [...new Set(hits.map
     }, 120_000);
 
     test('B2: a role scoped to src-a searches and reads its segmented page and never sees src-b segment text', async () => {
-      await withEnv({ GBRAIN_RLS_SCOPE_BINDING: undefined }, async () => {
+      await withEnv({ TENX_RLS_SCOPE_BINDING: undefined }, async () => {
         const seen = await asRole(engine, READER, async tx => ({
           alpha: sourcesOf(await tx.searchKeyword(SOURCES['src-a'])),
           bravo: sourcesOf(await tx.searchKeyword(SOURCES['src-b'])),
@@ -200,7 +200,7 @@ const sourcesOf = (hits: Array<{ source_id?: unknown }>) => [...new Set(hits.map
     }, 120_000);
 
     test('B2: with the per-read binding, each request sees only the source it names', async () => {
-      await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+      await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
         const seen = await asRole(engine, READER, async tx => ({
           alphaAsA: sourcesOf(await tx.searchKeyword(SOURCES['src-a'], { sourceId: 'src-a' })),
           bravoAsA: sourcesOf(await tx.searchKeyword(SOURCES['src-b'], { sourceId: 'src-a' })),
@@ -228,7 +228,7 @@ const sourcesOf = (hits: Array<{ source_id?: unknown }>) => [...new Set(hits.map
         [String(pageIds['src-a'])],
       );
       try {
-        await withEnv({ GBRAIN_RLS_SCOPE_BINDING: undefined }, async () => {
+        await withEnv({ TENX_RLS_SCOPE_BINDING: undefined }, async () => {
           const hidden = await asRole(engine, READER, async tx => ({
             alpha: sourcesOf(await tx.searchKeyword(SOURCES['src-a'])),
             bravo: sourcesOf(await tx.searchKeyword(SOURCES['src-b'])),
@@ -261,7 +261,7 @@ const sourcesOf = (hits: Array<{ source_id?: unknown }>) => [...new Set(hits.map
         `INSERT INTO timeline_entries (page_id, date, summary, created_at) VALUES ($1, CURRENT_DATE, 'newer entry', now() + interval '1 day') RETURNING id`,
         [pageIds['src-a']]);
       try {
-        await withEnv({ GBRAIN_RLS_SCOPE_BINDING: undefined }, async () => {
+        await withEnv({ TENX_RLS_SCOPE_BINDING: undefined }, async () => {
           const seen = await asRole(engine, KEYWORD, async tx => {
             const pages = await tx.searchKeyword(SOURCES['src-a']);
             const chunks = await tx.searchKeywordChunks(SOURCES['src-a']);

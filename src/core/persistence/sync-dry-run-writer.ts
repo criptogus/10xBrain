@@ -10,5 +10,5 @@ export async function readDryRunWriterState(engine: Pick<BrainEngine, 'executeRa
   const [open] = await engine.executeRaw<{ n: number | string; age: number | string | null }>(`SELECT count(*) AS n, EXTRACT(EPOCH FROM now() - min(created_at)) AS age
     FROM persistence_requests WHERE source_id=$1 AND state IN ('queued','running','recovering')`, [sourceId]);
   return { open_requests: Number(open?.n ?? 0), oldest_open_age_seconds: open?.age == null ? null : Math.round(Number(open.age)),
-    next: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] };
+    next: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] };
 }

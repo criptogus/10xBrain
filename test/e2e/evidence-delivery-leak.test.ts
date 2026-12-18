@@ -35,7 +35,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { SearchResult } from '../../src/core/types.ts';
 import { configureGateway, resetGateway } from '../../src/core/ai/gateway.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
@@ -140,10 +140,10 @@ for (const backend of backends) describe(`evidence delivery leak canaries (${bac
   let home: string;
   let env: Record<string, string>;
   let engine: BrainEngine;
-  let config: GBrainConfig;
+  let config: TenxBrainConfig;
   let cleanupPostgres: (() => Promise<void>) | undefined;
   let provider: ReturnType<typeof Bun.serve>;
-  const token = `gbrain_${randomBytes(32).toString('hex')}`;
+  const token = `tenxbrain_${randomBytes(32).toString('hex')}`;
 
   async function mutate<T>(run: () => Promise<T>): Promise<T> {
     await engine.connect(config);
@@ -151,7 +151,7 @@ for (const backend of backends) describe(`evidence delivery leak canaries (${bac
   }
 
   async function importPage(slug: string, source: string, body: string) {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await importFromContent(engine, slug, body, {
         sourceId: source, noEmbed: false,
         prepare: async prepared => {
@@ -172,7 +172,7 @@ for (const backend of backends) describe(`evidence delivery leak canaries (${bac
   async function withStdio(run: (client: Client) => Promise<void>) {
     const transport = new StdioClientTransport({
       command: 'bun', args: ['--no-env-file', 'run', 'src/cli.ts', 'serve'],
-      cwd: process.cwd(), env: { ...env, GBRAIN_SOURCE: BOUND }, stderr: 'pipe',
+      cwd: process.cwd(), env: { ...env, TENX_SOURCE: BOUND }, stderr: 'pipe',
     });
     let stderr = '';
     transport.stderr?.on('data', data => { stderr = (stderr + String(data)).slice(-6000); });
@@ -220,7 +220,7 @@ for (const backend of backends) describe(`evidence delivery leak canaries (${bac
   }
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-evidence-leak-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-evidence-leak-'));
     provider = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
       if (request.method === 'GET') return Response.json({ data: [{ id: 'text-embedding-3-small' }] });
       const body = await request.json() as { input: string | string[] };
@@ -232,9 +232,9 @@ for (const backend of backends) describe(`evidence delivery leak canaries (${bac
       }), usage: { prompt_tokens: 1, total_tokens: 1 } });
     } });
     env = keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_ENGINE: undefined,
-      GBRAIN_SCHEMA_PACK: 'gbrain-base-v2', GBRAIN_SWEEP: '0',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_RETRY_CONNECT: '1',
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_ENGINE: undefined,
+      TENX_SCHEMA_PACK: 'tenxbrain-base-v2', TENX_SWEEP: '0',
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_RETRY_CONNECT: '1',
       OPENAI_API_KEY: 'synthetic-fixture', OPENAI_BASE_URL: `http://127.0.0.1:${provider.port}/v1`,
     });
     configureGateway({ embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536, env });
@@ -250,8 +250,8 @@ for (const backend of backends) describe(`evidence delivery leak canaries (${bac
       await engine.initSchema();
     }
     config = { ...config, embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536 };
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify(config));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify(config));
     await createManagedFixtureSource(engine, BOUND, { federated: false });
     await createManagedFixtureSource(engine, FOREIGN, { federated: false });
     for (const [slug, source, body] of FIXTURES) await importPage(slug, source, body);

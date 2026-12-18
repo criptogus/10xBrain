@@ -24,7 +24,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
       fixture = await migrationWaveFixture(kind); engine = fixture.engine;
       await runSchemaTransition(engine, dimensions);
       home = mkdtempSync(join(tmpdir(), 'migration-wave-provider-home-'));
-      mkdirSync(join(home, '.gbrain'));
+      mkdirSync(join(home, '.tenxbrain'));
     }, 60_000);
     beforeEach(async () => {
       await engine.executeRaw('TRUNCATE pages,facts,fact_withdrawals,page_projection_jobs CASCADE');
@@ -33,11 +33,11 @@ for (const kind of ['pglite', 'postgres'] as const) {
       await engine.setConfig('embedding_dimensions', String(dimensions));
       resetGateway();
       configureGateway({ embedding_model: model, embedding_dimensions: dimensions, env: { OPENAI_API_KEY: 'synthetic-only' } });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: dimensions, openai_api_key: 'synthetic-only' }));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: dimensions, openai_api_key: 'synthetic-only' }));
     });
     afterAll(async () => { __setEmbedTransportForTests(null); resetGateway(); await fixture?.close(); rmSync(home, { recursive: true, force: true }); });
     async function flow() {
-      return withEnv({ GBRAIN_HOME: home, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, async () => {
+      return withEnv({ TENX_HOME: home, TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, async () => {
         const opts = { to: model, dim: dimensions, reranker: 'off', maxCostUsd: 1, quiet: true };
         return executeMigrationFlow(engine, await planMigrationFlow(engine, opts), opts);
       });

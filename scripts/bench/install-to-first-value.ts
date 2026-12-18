@@ -6,7 +6,7 @@
  *     [--harness claude-code|none] [--concurrency 8] [--out <file.json>] [--keep]
  *
  * Each run starts from an empty HOME and times what a new user does: the one-line installer
- * (scripts/install.sh --unattended --json, provenance checked against the real GitHub attestation API), gbrain setup
+ * (scripts/install.sh --unattended --json, provenance checked against the real GitHub attestation API), tenxbrain setup
  * for the harness, a remembered fact written through the MCP server exactly as the harness registration launches it,
  * then a fresh session of that registration recalling the fact. The brain, the registration and the fact all live in
  * the disposable HOME and are deleted afterwards; nothing touches the caller's brain. A run passes only when the
@@ -80,8 +80,8 @@ type Registration = { command: string; args: string[]; env: Record<string, strin
 function registrationFor(home: string, bin: string): Registration {
   if (harness === 'none') return { command: bin, args: ['serve'], env: {} };
   const config = JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8'));
-  const entry = config?.mcpServers?.gbrain;
-  if (!entry?.command) throw new Error('setup claude-code wrote no gbrain entry to ~/.claude.json');
+  const entry = config?.mcpServers?.tenxbrain;
+  if (!entry?.command) throw new Error('setup claude-code wrote no tenxbrain entry to ~/.claude.json');
   return { command: entry.command, args: entry.args ?? [], env: entry.env ?? {} };
 }
 
@@ -104,7 +104,7 @@ async function sh(argv: string[], env: Record<string, string>) {
   return { stdout, stderr, code };
 }
 
-const stableVersion = version ? null : (await (await fetch('https://raw.githubusercontent.com/garrytan/gbrain/stable/VERSION')).text()).trim();
+const stableVersion = version ? null : (await (await fetch('https://raw.githubusercontent.com/garrytan/tenxbrain/stable/VERSION')).text()).trim();
 const tag = version ?? (stableVersion ? `v${stableVersion}` : undefined);
 if (!tag) throw new Error('could not read the stable release version; pass --version');
 const server = mirror ? startMirror(resolve(mirror), tag) : null;
@@ -112,12 +112,12 @@ const results: Array<Record<string, unknown>> = [];
 let last: { home: string; reg: Registration } | null = null;
 
 for (let i = 0; i < runs; i++) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-ttfv-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ttfv-'));
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? '/usr/bin:/bin',
     HOME: home,
     ...(process.env.GH_TOKEN ? { GH_TOKEN: process.env.GH_TOKEN } : {}),
-    ...(server ? { GBRAIN_INSTALL_RELEASES_URL: `http://127.0.0.1:${server.port}/releases` } : {}),
+    ...(server ? { TENX_INSTALL_RELEASES_URL: `http://127.0.0.1:${server.port}/releases` } : {}),
   };
   const nonce = `ttfv-${randomBytes(6).toString('hex')}`;
   const t0 = performance.now();

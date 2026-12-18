@@ -74,6 +74,6 @@ test('with the grammar off, put_page reports nothing and get_page says the gramm
 test('a failed settings read is reported as diagnostics_failed, never as an ungated parse', async () => {
   const broken = { getConfig: async () => { throw new Error('connection reset'); } } as unknown as BrainEngine;
   const report = await lineGrammarReport(broken, { slug: 'people/x', sourceId: 'default', body: BODY });
-  expect(report).toMatchObject({ state: 'diagnostics_failed', fix: { argv: ['gbrain', 'doctor', '--json'] } });
+  expect(report).toMatchObject({ state: 'diagnostics_failed', fix: { argv: ['tenxbrain', 'doctor', '--json'] } });
   expect((report as { message: string }).message).toContain('connection reset');
 });

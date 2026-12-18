@@ -60,7 +60,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-6803-capacity-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-6803-capacity-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -70,7 +70,7 @@ for (const kind of testBackends()) {
     beforeEach(() => __resetCapacityNoticesForTests());
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => fn(engine));
+      await withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => fn(engine));
     }, 120_000);
 
     check('a read that waits past its deadline is unknown for that call only; /metrics gets the snapshot and the cache stays good', async engine => {

@@ -2,7 +2,7 @@
  * One-time owner approvals of one action (decision D, R2-T). When enforcement refuses an action with
  * policy_approval_required, it records a pending request bound to the brain, the exact operation, the execution
  * principal (actor and credential), the typed effect (verb, amount, merchant, recipient), a digest of the call's
- * parameters and the call's request_id. Only the owner approves it: gbrain policy approve <id> at a terminal with no
+ * parameters and the call's request_id. Only the owner approves it: tenxbrain policy approve <id> at a terminal with no
  * agent marker (the owner types a code taken from the binding's digest), or the owner session. The approval is valid
  * for APPROVAL_VALID_MS and single-use: dispatch claims it under the ledger's reservation lock before the action runs,
  * and a claim whose binding differs in anything but the request_id (the CLI gives each run a fresh one), or that comes
@@ -13,7 +13,7 @@
  * Records live in reserved config (`policy.approval.<id>`), so they work on every engine and on repo-less brains, and
  * no plain config writer can create, approve or reset one. Beside each, `policy.approval.by.<binding digest>` names the
  * newest request for that exact call, so a refusal reads one record instead of every one ever made (GST-4340), and
- * gbrain serve prunes records settled more than APPROVAL_RETENTION_MS ago (pruneApprovalRecords); each claimed one is
+ * tenxbrain serve prunes records settled more than APPROVAL_RETENTION_MS ago (pruneApprovalRecords); each claimed one is
  * already recorded in the action ledger by the op it approved.
  */
 import { createHash, randomUUID } from 'node:crypto';
@@ -116,7 +116,7 @@ export async function findApprovedRequest(engine: BrainEngine, binding: Approval
 }
 
 /**
- * gbrain serve, on its publisher tick: delete requests whose last moment (claimed, approval window or pending window)
+ * tenxbrain serve, on its publisher tick: delete requests whose last moment (claimed, approval window or pending window)
  * is more than APPROVAL_RETENTION_MS old, reading at most `max` records a run, and their index entries. Never throws.
  */
 export async function pruneApprovalRecords(engine: BrainEngine, now = new Date(), max = 500): Promise<number> {
@@ -151,7 +151,7 @@ export function approvalInvalid(id: string, reason: ApprovalProblem, detail = ''
     mismatch: `it was approved for a different call${detail ? ` (${detail} differs)` : ''}`,
   };
   return opError('policy_approval_invalid', `Approval ${id} was not used, because ${why[reason]}; nothing ran.`,
-    reason === 'not_approved' ? `Ask the owner to run gbrain policy approve ${id} in their own terminal, then retry the same call with approval_id ${id}.`
+    reason === 'not_approved' ? `Ask the owner to run tenxbrain policy approve ${id} in their own terminal, then retry the same call with approval_id ${id}.`
       : 'Retry the same call without approval_id to get a new approval request, and ask the owner to approve that one.',
     { reason });
 }
@@ -202,7 +202,7 @@ export function describeEffect(e: PolicyQuery): string {
   return [e.verb, e.amount ? `${e.amount.amount} ${e.amount.currency}` : '', e.merchant ? `at ${e.merchant}` : '', e.to ? `to ${e.to}` : ''].filter(Boolean).join(' ');
 }
 
-/** gbrain policy approve: the owner confirms at the terminal (a code from the binding's digest), or `proof` comes from the owner session. */
+/** tenxbrain policy approve: the owner confirms at the terminal (a code from the binding's digest), or `proof` comes from the owner session. */
 export async function approveAction(engine: BrainEngine, id: string, opts: { proof?: (digest: string) => OwnerProof; probe?: TerminalProbe; now?: Date } = {}): Promise<ApprovalRecord> {
   const record = await readApprovalRequest(engine, id);
   const now = opts.now ?? new Date();
@@ -211,7 +211,7 @@ export async function approveAction(engine: BrainEngine, id: string, opts: { pro
   if (record.state === 'approved' && !passed(record.valid_until, now)) return record;
   if (passed(record.expires_at, now)) throw approvalInvalid(id, 'expired');
   const digest = bindingDigest(record);
-  const argv = ['gbrain', 'policy', 'approve', id];
+  const argv = ['tenxbrain', 'policy', 'approve', id];
   const proof = opts.proof ? opts.proof(digest)
     : await confirmOnTerminal({ argv, digest, probe: opts.probe, subject: 'one action', route: OWNER_SESSION_APPROVE_ROUTE,
       summary: [`Action: ${record.op} (${describeEffect(record.effect)})`, ...(record.targets ? [targetsLine(record.targets)] : []), `Asked by: ${record.principal}`, `Requested: ${record.created_at}`,

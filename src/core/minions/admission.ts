@@ -29,7 +29,7 @@
  *                                     names in WAITING_TTL_DEFAULT_HOURS)
  *   minions.quota_max_waiting.<name> (number; no defaults)
  *
- * Env kill-switch: GBRAIN_MINIONS_ADMISSION=0 disables all three wholesale
+ * Env kill-switch: TENX_MINIONS_ADMISSION=0 disables all three wholesale
  * (incident escape hatch — no DB needed).
  *
  * All lookups fail OPEN to the defaults tables: an unreadable config must
@@ -93,7 +93,7 @@ export const TTL_NOTICE_SHOWN_KEY = 'minions.ttl_notice_shown';
 export const TTL_NOTICE_GRACE_MS_DEFAULT = 60 * 60 * 1000;
 
 export function ttlNoticeGraceMs(): number {
-  const v = Number(process.env.GBRAIN_MINIONS_TTL_NOTICE_GRACE_MS);
+  const v = Number(process.env.TENX_MINIONS_TTL_NOTICE_GRACE_MS);
   return Number.isFinite(v) && v >= 0 ? v : TTL_NOTICE_GRACE_MS_DEFAULT;
 }
 
@@ -108,12 +108,12 @@ export class QueueQuotaExceededError extends Error {
     // The message travels to REMOTE MCP clients via submit_agent — it names
     // the quota (the caller's admission contract) but NOT the live global
     // waiting count, which would leak cross-tenant queue depth. Operators get
-    // exact counts locally from 'gbrain jobs stats'; the count stays on the
+    // exact counts locally from 'tenxbrain jobs stats'; the count stays on the
     // error object for local consumers/tests.
     super(
       `queue admission: '${jobName}' is at its waiting quota (${quota}, all queues). ` +
-      `Drain or cancel backlog first — see 'gbrain jobs stats'. ` +
-      `Tune: gbrain config set minions.quota_max_waiting.${jobName} <n> (raise) or remove the key (disable).`,
+      `Drain or cancel backlog first — see 'tenxbrain jobs stats'. ` +
+      `Tune: tenxbrain config set minions.quota_max_waiting.${jobName} <n> (raise) or remove the key (disable).`,
     );
     this.name = 'QueueQuotaExceededError';
   }
@@ -168,7 +168,7 @@ export interface AdmissionPolicy {
 }
 
 export function admissionKilled(): boolean {
-  return process.env.GBRAIN_MINIONS_ADMISSION === '0';
+  return process.env.TENX_MINIONS_ADMISSION === '0';
 }
 
 function isOffValue(v: string): boolean {
@@ -181,7 +181,7 @@ function isOffValue(v: string): boolean {
 
 /**
  * Gate for embedding a job name into a COPY-PASTEABLE command hint
- * (`gbrain config set minions.…<name> …`). Display sanitization strips
+ * (`tenxbrain config set minions.…<name> …`). Display sanitization strips
  * control bytes but keeps shell metacharacters; a name like `x$(cmd)` must
  * never ride into a hint an operator will paste into a shell. Returns the
  * name when it is a safe config-key segment, else null (caller renders a
@@ -331,7 +331,7 @@ export interface WaitingTtlSweeper {
 
 export interface WaitingTtlTickResult {
   /**
-   * killed  — GBRAIN_MINIONS_ADMISSION=0, nothing done.
+   * killed  — TENX_MINIONS_ADMISSION=0, nothing done.
    * notice  — first tick: counted affected jobs, persisted the notice
    *           timestamp; caller prints the warning. NOTHING cancelled.
    * grace   — notice shown but the grace window hasn't elapsed; no sweep.
@@ -356,7 +356,7 @@ export interface WaitingTtlTickResult {
  *   flag = 'true' (legacy / pre-grace releases) → sweep immediately
  *
  * The upgrade banner stamps the SAME key with the same ISO form, so an
- * interactive `gbrain upgrade` starts the clock too — whichever channel
+ * interactive `tenxbrain upgrade` starts the clock too — whichever channel
  * shows the notice first, the operator gets a full grace window to set
  * `minions.ttl_waiting_hours.<name> 0` before anything is cancelled.
  */

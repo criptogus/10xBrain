@@ -370,7 +370,7 @@ describe('contextual-retrieval wrapping on re-embed (#3507)', () => {
 // ────────────────────────────────────────────────────────────────
 // #4283 — a backfill must NEVER NULL more embeddings than it can write.
 // The incident shape: a worker with a misresolved embedding config (temp
-// GBRAIN_HOME → compile-time default model, no API key) saw every page's
+// TENX_HOME → compile-time default model, no API key) saw every page's
 // signature as drifted, NULLed 60k embeddings, embedded 0, and reported
 // success — 12 runs in a row.
 // ────────────────────────────────────────────────────────────────

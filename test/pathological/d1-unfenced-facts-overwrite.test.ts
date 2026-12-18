@@ -56,9 +56,9 @@ interface Brain {
 const personBody = (title: string) => `# ${title}\n\n${title} works at Acme Example.`;
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d1-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d1-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -183,7 +183,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect({ body: (await b.body(ALICE)) === bodyBefore, file: b.file(ALICE) === fileBefore }).toEqual({ body: true, file: true });
         expect(await b.rows(ALICE)).toEqual([{ fact: 'Alice Example moved to Lisbon', row_num: null }]);
         const held = phase.warnings.filter(w => w.includes(`FACTS_FENCE_FAILED: ${ALICE} (file_database_drift`));
-        expect({ held: held.length, fix: held.some(w => w.includes('gbrain sync --source default')) }).toEqual({ held: 1, fix: true });
+        expect({ held: held.length, fix: held.some(w => w.includes('tenxbrain sync --source default')) }).toEqual({ held: 1, fix: true });
         expect(await b.rows(BOB)).toEqual([{ fact: 'Bob Example moved to Porto', row_num: 1 }]);
         expect(fenceClaims(b.file(BOB))).toEqual(['Bob Example moved to Porto']);
         expectOthersUnchanged(before, await snapshotItems(b.engine, 'default'), { expectProgress: [BOB], progressFields: ['updated_at'] });
@@ -267,7 +267,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
     test('D-20 a declared storage.db_only page with no file, write-through on: its rows are fenced into the database body and no file is created', async () => {
       await withBrain(databaseUrl, async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - meetings/\n');
         const slug = 'meetings/2026-04-03-acme-example';
         await b.engine.putPage(slug, { type: 'meeting', title: 'Acme example sync', compiled_truth: '# Acme example sync\n\nNotes.' });
         await b.unfenced(slug, 'Acme example agreed to weekly reviews');

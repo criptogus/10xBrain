@@ -29,15 +29,15 @@ export async function withVerifiedLocalRegistration<T>(engine: LocalWriterEngine
   return verifiedLocalWriter.run(writer, () => run(writer));
 }
 const registrationsFix = () => readFix('Lists this brain\'s local writer registrations with lane, grant and revocation state, read-only.',
-  { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] });
-const doctorFix = (why: string) => readFix(why, { argv: ['gbrain', 'doctor', '--json'] });
+  { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] });
+const doctorFix = (why: string) => readFix(why, { argv: ['tenxbrain', 'doctor', '--json'] });
 function invalidIdentityFile(message: string, path: string, what: string): OperationError {
   return opError('writer_identity_invalid', message,
-    `${path} is not a valid ${what} document, so gbrain cannot use it; nothing was changed. Do not delete or regenerate it to force progress: a new identity orphans the ownership and pending writes recorded for the old one. Show the user the path; restoring it from a backup is their decision.`,
+    `${path} is not a valid ${what} document, so tenxbrain cannot use it; nothing was changed. Do not delete or regenerate it to force progress: a new identity orphans the ownership and pending writes recorded for the old one. Show the user the path; restoring it from a backup is their decision.`,
     { fix: doctorFix('Checks this installation\'s persistence identity and owner state without changing anything.') });
 }
 const credentialMismatch = (path: string, id: string, lane: string) => opError('permission_denied', 'Local writer credential does not match this registration.',
-  `The private credential in ${path} does not match registration ${id} in this brain's database (the file was copied from another brain or host, or the database was restored), so nothing was registered. Do not overwrite either side: show the user the path; moving the file aside and running gbrain auth local-writer register ${lane} for a new principal is their decision.`,
+  `The private credential in ${path} does not match registration ${id} in this brain's database (the file was copied from another brain or host, or the database was restored), so nothing was registered. Do not overwrite either side: show the user the path; moving the file aside and running tenxbrain auth local-writer register ${lane} for a new principal is their decision.`,
   { fix: registrationsFix() });
 const defaultGrant = (): LocalGrant => ({ sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: null });
 export function persistenceHome(): string { return join(configDir(), 'persistence'); }
@@ -60,12 +60,12 @@ function privateJson<T>(path: string, create: () => T): T {
 }
 /**
  * #6317 (I1): where a `host.json` was minted, recorded at mint time only so
- * doctor `host_identity_mismatch` can say which `HOME`/`GBRAIN_HOME` each of
+ * doctor `host_identity_mismatch` can say which `HOME`/`TENX_HOME` each of
  * two identities came from. Optional on the version-1 document (both readers
  * reject any other version, so the version never changes); a file minted
  * before this release reads as `minted_under: null`, reported as unknown.
  */
-export interface HostIdentityMintedUnder extends Record<string, unknown> { home: string | null; gbrain_home: string | null; hostname: string; machine_id: string | null }
+export interface HostIdentityMintedUnder extends Record<string, unknown> { home: string | null; tenxbrain_home: string | null; hostname: string; machine_id: string | null }
 export interface HostIdentityFile { version: number; id: string; minted_under?: HostIdentityMintedUnder }
 export interface LocalHostIdentity { id: string; path: string; persistence_home: string; minted_under: HostIdentityMintedUnder | null }
 const MACHINE_ID_FILES = ['/etc/machine-id', '/var/lib/dbus/machine-id'];
@@ -77,7 +77,7 @@ export function readMachineId(): string | null {
   return null;
 }
 function mintedUnderNow(): HostIdentityMintedUnder {
-  return { home: process.env.HOME ?? null, gbrain_home: process.env.GBRAIN_HOME ?? null, hostname: hostname(), machine_id: readMachineId() };
+  return { home: process.env.HOME ?? null, tenxbrain_home: process.env.TENX_HOME ?? null, hostname: hostname(), machine_id: readMachineId() };
 }
 /**
  * The file identity `readHostIdentity` caches a validated document under: path, device, inode, mtime, ctime and
@@ -115,7 +115,7 @@ export function localHostIdentity(): LocalHostIdentity {
   const value = readHostIdentity(path, true)!;
   const minted = value.minted_under;
   return { id: value.id, path, persistence_home: home,
-    minted_under: minted && typeof minted === 'object' ? { home: minted.home ?? null, gbrain_home: minted.gbrain_home ?? null, hostname: String(minted.hostname ?? ''), machine_id: minted.machine_id ?? null } : null };
+    minted_under: minted && typeof minted === 'object' ? { home: minted.home ?? null, tenxbrain_home: minted.tenxbrain_home ?? null, hostname: String(minted.hostname ?? ''), machine_id: minted.machine_id ?? null } : null };
 }
 export function existingLocalHostId(): string | null {
   return readHostIdentity(join(persistenceHome(), 'host.json'), false)?.id ?? null;
@@ -206,14 +206,14 @@ function brainIdentity(engine: LocalWriterEngine): Promise<string> {
 async function readBrainIdentity(engine: LocalWriterEngine): Promise<string> {
   const brainId = await engine.readPersistenceBrainId();
   if (brainId === null) throw opError('writer_not_initialized', 'Persistence metadata has not been initialized.',
-    'This brain\'s database has no persistence metadata row, which the schema migrations create, so no local writer can be registered or verified; nothing changed. Run gbrain doctor --json on the brain host; if it reports pending migrations, bring the schema current with gbrain apply-migrations, then run the command again.',
+    'This brain\'s database has no persistence metadata row, which the schema migrations create, so no local writer can be registered or verified; nothing changed. Run tenxbrain doctor --json on the brain host; if it reports pending migrations, bring the schema current with tenxbrain apply-migrations, then run the command again.',
     { fix: doctorFix('Reports the schema version and any pending migrations of this brain, read-only.') });
   return brainId;
 }
 export async function registerLocalWriter(engine: BrainEngine, lane: 'cli' | 'stdio', grant = defaultGrant(), replace = false): Promise<LocalRegistration> {
   if (isEmbeddedEngine(engine)) {
     if (replace) throw new OperationError('writer_registration_required', 'A writer given at open is not replaced here.',
-      'This engine was opened from settings, so its local writer is the value its host passed (settings.writer); gbrain never mints or rotates a credential file for it. Revoke the registration and reopen the engine with a new writer id and credential.');
+      'This engine was opened from settings, so its local writer is the value its host passed (settings.writer); tenxbrain never mints or rotates a credential file for it. Revoke the registration and reopen the engine with a new writer id and credential.');
     const local = embeddedLocalWriter(engine, lane);
     await registerLocalWriterValue(engine, local, grant);
     return local;
@@ -378,7 +378,7 @@ function verifiedFromRow(local: LocalRegistration, row: LocalWriterRow | undefin
   const expected = Buffer.from(row?.credential_hash ?? '');
   if (!row || row.revoked_at != null || row.lane !== local.lane || actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     throw opError('permission_denied', 'Local writer registration is unavailable or revoked.',
-      `Local ${local.lane} writer registration ${local.id} is missing from this brain's database, revoked, or holds a different credential, so this caller is not authorized and nothing ran. Review it with the command in fix; replacing a revoked registration (gbrain auth local-writer register ${local.lane} --replace with the complete intended grant) is the user's decision.`,
+      `Local ${local.lane} writer registration ${local.id} is missing from this brain's database, revoked, or holds a different credential, so this caller is not authorized and nothing ran. Review it with the command in fix; replacing a revoked registration (tenxbrain auth local-writer register ${local.lane} --replace with the complete intended grant) is the user's decision.`,
       { fix: registrationsFix() });
   }
   return { principal: { kind: row.lane === 'cli' ? 'local_cli' : 'local_stdio', id: local.id }, grant: row.grant_ceiling, remote: row.lane !== 'cli' };

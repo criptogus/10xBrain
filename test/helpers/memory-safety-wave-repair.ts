@@ -7,7 +7,7 @@ import { disposePersistenceConsumer } from '../../src/core/persistence/service.t
 import type { WriteRequest } from '../../src/core/persistence/model.ts';
 import { assertSafeE2eDatabaseUrl } from './db-guard.ts';
 
-const input = JSON.parse(process.env.GBRAIN_TEST_MEMORY_WAVE_REPAIR!);
+const input = JSON.parse(process.env.TENX_TEST_MEMORY_WAVE_REPAIR!);
 if (input.database.database_url) assertSafeE2eDatabaseUrl(input.database.database_url);
 let outboundCalls = 0;
 globalThis.fetch = Object.assign(async () => {

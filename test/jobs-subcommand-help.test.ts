@@ -1,5 +1,5 @@
 /**
- * `gbrain jobs [--help]` + `gbrain jobs <subcommand> --help` guard.
+ * `tenxbrain jobs [--help]` + `tenxbrain jobs <subcommand> --help` guard.
  *
  * Regression test for two defects:
  *  1. `jobs` was in CLI_ONLY but not CLI_ONLY_SELF_HELP, so `jobs --help`
@@ -12,7 +12,7 @@
  *     subcommand-help guard fixed). The guard in runJobs intercepts before
  *     the thin-client refusal and the switch.
  *
- * Each case spawns the actual CLI with an empty GBRAIN_HOME and no database
+ * Each case spawns the actual CLI with an empty TENX_HOME and no database
  * env (the cli-help-without-brain env hygiene), so a pass proves the whole
  * dispatch path answers engine-free AND exits — a started daemon would hang
  * the spawn until the test timeout.
@@ -26,15 +26,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
-const STUB_MARKER = 'run gbrain --help for the full command list';
+const STUB_MARKER = 'run tenxbrain --help for the full command list';
 
 async function runJobsHelp(args: string[]): Promise<{ code: number; out: string }> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-jobshelp-'));
-  // Empty GBRAIN_HOME is not enough: loadConfig also honours
-  // GBRAIN_DATABASE_URL / DATABASE_URL, and bun auto-loads .env from cwd —
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-jobshelp-'));
+  // Empty TENX_HOME is not enough: loadConfig also honours
+  // TENX_DATABASE_URL / DATABASE_URL, and bun auto-loads .env from cwd —
   // both would let the CLI connect an engine and mask a broken guard.
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home };
-  delete env.GBRAIN_DATABASE_URL;
+  const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home };
+  delete env.TENX_DATABASE_URL;
   delete env.DATABASE_URL;
   const proc = Bun.spawn(['bun', '--no-env-file', 'run', 'src/cli.ts', 'jobs', ...args], {
     cwd: REPO,
@@ -74,10 +74,10 @@ describe('jobs --help and jobs <subcommand> --help print real help, never the st
     expect(code).toBe(0);
     expect(out).toContain('--max-rss');
     expect(out).toContain('--health-interval');
-    expect(out).toContain('GBRAIN_WORKER_CONCURRENCY');
+    expect(out).toContain('TENX_WORKER_CONCURRENCY');
     // issue #5 process isolation: flag + env fallback documented.
     expect(out).toContain('--job-isolation');
-    expect(out).toContain('GBRAIN_JOB_ISOLATION');
+    expect(out).toContain('TENX_JOB_ISOLATION');
     expect(out).not.toContain(STUB_MARKER);
     // A real `jobs work` on this fixture would refuse (thin-client/engine
     // path) or start a daemon; either output would differ from the help.

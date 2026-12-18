@@ -69,10 +69,10 @@ const list_schema_packs: Operation = {
   handler: async (_ctx) => {
     const { existsSync, readdirSync } = await import('node:fs');
     const { join } = await import('node:path');
-    const { gbrainPath } = await import('../config.ts');
+    const { tenxbrainPath } = await import('../config.ts');
     const { BUNDLED_PACK_NAMES } = await import('../schema-pack/bundled.ts');
     const bundled = [...BUNDLED_PACK_NAMES];
-    const installedDir = gbrainPath('schema-packs');
+    const installedDir = tenxbrainPath('schema-packs');
     const installed: string[] = [];
     if (existsSync(installedDir)) {
       for (const entry of readdirSync(installedDir)) {
@@ -118,7 +118,7 @@ const schema_lint: Operation = {
   handler: async (ctx, p) => {
     const { runAllLintRules } = await import('../schema-pack/lint-rules.ts');
     const { resolveLoadedPack } = await import('../schema-pack/load-active.ts');
-    const { gbrainPath } = await import('../config.ts');
+    const { tenxbrainPath } = await import('../config.ts');
     const { existsSync } = await import('node:fs');
     const { join } = await import('node:path');
     let manifest;
@@ -128,7 +128,7 @@ const schema_lint: Operation = {
       const packName = p.pack as string;
       // SECURITY: `pack` is caller-supplied on a remote-reachable read op and
       // is joined into a filesystem path below — an unguarded '../'-shaped
-      // name escapes $GBRAIN_HOME/schema-packs/ (existence oracle + arbitrary
+      // name escapes $TENX_HOME/schema-packs/ (existence oracle + arbitrary
       // pack.yaml parse). Reuse the SAME name guard the mutate path uses
       // (isValidPackName in schema-pack/mutate.ts) BEFORE any join.
       // Anti-enumeration: invalid names answer EXACTLY like missing packs
@@ -138,7 +138,7 @@ const schema_lint: Operation = {
       const candidates = ['pack.yaml', 'pack.yml', 'pack.json'];
       let path: string | null = null;
       for (const c of candidates) {
-        const candidate = join(gbrainPath('schema-packs', packName), c);
+        const candidate = join(tenxbrainPath('schema-packs', packName), c);
         if (existsSync(candidate)) { path = candidate; break; }
       }
       if (!path) return { error: 'pack_not_found', pack: packName };

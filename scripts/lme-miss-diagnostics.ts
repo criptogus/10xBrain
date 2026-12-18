@@ -9,7 +9,7 @@
  * at limit 50 under the same pins), classified (i)-(iv), and probed for the
  * H1 signature, the counterfactual clause sub-queries, and the H3a/H3b split.
  * The core lives in src/eval/longmemeval/diagnostics.ts; this file owns argv,
- * gateway bootstrap, file I/O and printing. Not a `gbrain` subcommand — its
+ * gateway bootstrap, file I/O and printing. Not a `tenxbrain` subcommand — its
  * flags are outside the CLI flag registry by design.
  *
  * Usage:
@@ -51,7 +51,7 @@ import { withBenchmarkBrain } from '../src/eval/longmemeval/harness.ts';
 import { loadQuestionIds } from '../src/eval/longmemeval/run-config.ts';
 import { configureEvalGateway } from '../src/eval/shared/gateway-bootstrap.ts';
 
-const DEFAULT_EMBED_CACHE_PATH = join(homedir(), '.cache', 'gbrain-eval', 'longmemeval-embed.sqlite');
+const DEFAULT_EMBED_CACHE_PATH = join(homedir(), '.cache', 'tenxbrain-eval', 'longmemeval-embed.sqlite');
 
 function usage(code: number): never {
   process.stderr.write(
@@ -162,7 +162,7 @@ async function main(): Promise<void> {
 
   configureEvalGateway();
   if (!isAvailable('embedding')) {
-    process.stderr.write('Error: no embedding provider is configured (set OPENAI_API_KEY + GBRAIN_EMBEDDING_MODEL / GBRAIN_EMBEDDING_DIMENSIONS, or a ~/.gbrain/config.json).\n');
+    process.stderr.write('Error: no embedding provider is configured (set OPENAI_API_KEY + TENX_EMBEDDING_MODEL / TENX_EMBEDDING_DIMENSIONS, or a ~/.tenxbrain/config.json).\n');
     process.exit(2);
   }
 

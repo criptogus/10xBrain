@@ -10,11 +10,11 @@
  * links ALONGSIDE the old ones.
  *
  * READ-ONLY by design; the write-side repair is the opt-in
- * `gbrain extract links --by-mention --rebuild` sweep (same issue). No
+ * `tenxbrain extract links --by-mention --rebuild` sweep (same issue). No
  * RemediationStep here — a destructive write doesn't belong on a doctor
  * check's back.
  *
- * Never 'fail': the data is wrong but a per-pair `gbrain unlink` workaround
+ * Never 'fail': the data is wrong but a per-pair `tenxbrain unlink` workaround
  * (or the --rebuild sweep) exists, which is the p2 bar.
  *
  * Lives in the doctor module dir per the peeled-façade rule — new code goes
@@ -53,7 +53,7 @@ export async function staleMentionsCheck(engine: BrainEngine): Promise<Check> {
       .map(([k, n]) => `${n} ${k}`)
       .join(', ');
     const unlink = res.examples.map(e => {
-      const argv = ['gbrain', 'unlink', '--link-type', e.link_type, '--link-source', 'mentions', '--', e.from, e.to];
+      const argv = ['tenxbrain', 'unlink', '--link-type', e.link_type, '--link-source', 'mentions', '--', e.from, e.to];
       return { argv, command: shellQuote(argv) };
     });
     const eg = unlink.map((u, i) => `${res.examples[i]!.from} -> ${res.examples[i]!.to}: ${u.command}`).join('; ');

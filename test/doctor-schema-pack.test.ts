@@ -7,7 +7,7 @@
  * it, with the runbook that names the manual fix. Regression: the check
  * stays `ok` on a bloated pack. Existing coverage checks pack resolution,
  * not its size. No production seam: the warn bound is the documented
- * GBRAIN_SCHEMA_PACK_WARN_BYTES override.
+ * TENX_SCHEMA_PACK_WARN_BYTES override.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ let tmpHome: string;
 
 beforeEach(() => {
   _resetPackCacheForTests();
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-doctor-pack-size-'));
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-pack-size-'));
 });
 
 afterEach(() => {
@@ -33,9 +33,9 @@ afterEach(() => {
 const engine = { getConfig: async (key: string) => (key === 'schema_pack' ? 'mine' : null) } as unknown as BrainEngine;
 
 function seedPack(padding: number): void {
-  const dir = join(tmpHome, '.gbrain', 'schema-packs', 'mine');
+  const dir = join(tmpHome, '.tenxbrain', 'schema-packs', 'mine');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'pack.yaml'), `api_version: gbrain-schema-pack-v1
+  writeFileSync(join(dir, 'pack.yaml'), `api_version: tenxbrain-schema-pack-v1
 name: mine
 version: 1.0.0
 description: a pack
@@ -55,7 +55,7 @@ ${'# '.padEnd(padding, 'x')}
 describe('schema_pack_active size warning', () => {
   test('a normal-sized mutable pack is ok', async () => {
     seedPack(10);
-    await withEnv({ GBRAIN_HOME: tmpHome, GBRAIN_SCHEMA_PACK: undefined, GBRAIN_SCHEMA_PACK_WARN_BYTES: '4096' }, async () => {
+    await withEnv({ TENX_HOME: tmpHome, TENX_SCHEMA_PACK: undefined, TENX_SCHEMA_PACK_WARN_BYTES: '4096' }, async () => {
       const check = await checkSchemaPackActive(engine);
       expect(check.status).toBe('ok');
       expect(check.message).toContain('mine');
@@ -64,7 +64,7 @@ describe('schema_pack_active size warning', () => {
 
   test('an oversized mutable pack warns with the runbook pointer and the size', async () => {
     seedPack(6000);
-    await withEnv({ GBRAIN_HOME: tmpHome, GBRAIN_SCHEMA_PACK: undefined, GBRAIN_SCHEMA_PACK_WARN_BYTES: '4096' }, async () => {
+    await withEnv({ TENX_HOME: tmpHome, TENX_SCHEMA_PACK: undefined, TENX_SCHEMA_PACK_WARN_BYTES: '4096' }, async () => {
       const check = await checkSchemaPackActive(engine);
       expect(check.status).toBe('warn');
       expect(check.message).toContain('mine');

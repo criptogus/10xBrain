@@ -3,7 +3,7 @@ import { installRestartRequiredExit, recordServeTransport, resolveRestartRequire
 import { SERVE_UNHEALTHY_EXIT_CODE } from '../core/exit-codes.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import type { IdleUpkeep } from '../core/maintenance/idle.ts';
-// C10: `--fail-fast` / GBRAIN_SERVE_FAIL_FAST=1 — exit with the classified envelope instead of status-only/degraded mode (decided in src/cli.ts's connect path; F4's status mode consults it too).
+// C10: `--fail-fast` / TENX_SERVE_FAIL_FAST=1 — exit with the classified envelope instead of status-only/degraded mode (decided in src/cli.ts's connect path; F4's status mode consults it too).
 export { serveFailFastRequested, writeServeFailFastEnvelope } from '../core/serve-fail-fast.ts';
 import { isEngineDegraded as isEngineDegradedForServe } from '../core/degraded-marker.ts';
 import { startMcpServer, stdioRpcsInFlightCount, resolveMcpStdioSourceScope, type StdioMcpLifecycle } from '../mcp/server.ts';
@@ -38,7 +38,7 @@ import {
 // static import put its 370-line module (plus dependency graph) on EVERY serve
 // boot — heavy enough for a one-shot client's stdin EOF to win the race against
 // the first tool-call response on the plugin path — and it defeated the
-// GBRAIN_SERVE_SYNC_IPC=0 kill switch (mcp/server.ts guards only ITS dynamic
+// TENX_SERVE_SYNC_IPC=0 kill switch (mcp/server.ts guards only ITS dynamic
 // import). The three consumers below (shutdown chain, idle sweep) load it
 // lazily; a never-loaded runner trivially has no delegated sync running.
 // Guarded by test/serve-stdin-eof-drain.test.ts's source-text check.
@@ -61,7 +61,7 @@ const CLEANUP_DEADLINE_MS = 5_000;
 // note) for this window, we release the engine (dropping the lock) and
 // exit non-zero so a supervisor can restart with backoff. A slow boot that
 // keeps advancing is never killed: a large brain legitimately boots past
-// one window. Env-tunable via GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS; 0 disables.
+// one window. Env-tunable via TENX_SERVE_BOOT_TIMEOUT_SECONDS; 0 disables.
 const DEFAULT_BOOT_TIMEOUT_SECONDS = 60;
 
 // Idle maintenance sweep [ENG-5]: cadence of the stdin-inactivity check.
@@ -71,9 +71,9 @@ const DEFAULT_BOOT_TIMEOUT_SECONDS = 60;
 // sweep fires after 10–20 min of true inactivity — the armIdle re-arm
 // semantics expressed through the injectable deps.setInterval seam.
 const IDLE_SWEEP_INTERVAL_MS = 10 * 60_000;
-/** GBRA-156: GBRAIN_SWEEP_IDLE_INTERVAL_MS shortens the cadence for benchmarks that force a sweep beside searches (scripts/bench/production-soak/socket-probe.ts); at least 1 s. */
+/** GBRA-156: TENX_SWEEP_IDLE_INTERVAL_MS shortens the cadence for benchmarks that force a sweep beside searches (scripts/bench/production-soak/socket-probe.ts); at least 1 s. */
 function idleSweepIntervalMs(): number {
-  const n = Number(process.env.GBRAIN_SWEEP_IDLE_INTERVAL_MS);
+  const n = Number(process.env.TENX_SWEEP_IDLE_INTERVAL_MS);
   return Number.isFinite(n) && n >= 1_000 ? Math.floor(n) : IDLE_SWEEP_INTERVAL_MS;
 }
 
@@ -119,8 +119,8 @@ function idleUpkeepSlot(upkeep: IdleUpkeep): { run(engine: BrainEngine): Promise
 /** GBRA-156: each idle sweep names its start and its duration on stderr, so slow requests can be lined up with it. */
 async function loggedIdleSweep(log: (line: string) => void, run: () => Promise<unknown>): Promise<void> {
   const startedAt = Date.now();
-  log('[gbrain serve] idle sweep: started');
-  try { await run(); } finally { log(`[gbrain serve] idle sweep: finished in ${Date.now() - startedAt} ms`); }
+  log('[tenxbrain serve] idle sweep: started');
+  try { await run(); } finally { log(`[tenxbrain serve] idle sweep: finished in ${Date.now() - startedAt} ms`); }
 }
 
 // Small per-run budget for idle sweeps: the serve must snap back to
@@ -185,7 +185,7 @@ export interface ServeOptions {
   // Defaults to `process.env.MCP_STDIO === '1'` when omitted.
   mcpStdio?: boolean;
   // Test seam for the boot-readiness deadline (#3273). Milliseconds.
-  // Defaults to GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS (seconds; 60 when
+  // Defaults to TENX_SERVE_BOOT_TIMEOUT_SECONDS (seconds; 60 when
   // unset, 0 disables) when omitted.
   bootTimeoutMs?: number;
   // Test seam for the boot-readiness deadline's clock and timers, so tests
@@ -202,7 +202,7 @@ export interface ServeOptions {
   // 'serve' (on and due only, small budget, never at boot); retryParked is true on the process's first run.
   upkeep?: IdleUpkeep;
   // Kill switch seam for the idle sweep. Defaults to
-  // `process.env.GBRAIN_SWEEP !== '0'` when omitted.
+  // `process.env.TENX_SWEEP !== '0'` when omitted.
   sweepEnabled?: boolean;
   // Test seam for the --http lane (#4281): replaces the dynamically imported
   // runServeHttp so the stall-watchdog arm/dispose ordering can be asserted
@@ -216,14 +216,14 @@ export interface ServeOptions {
   // Test seam (#4281): replaces installLoopStallWatchdog.
   installStallWatchdog?: (o: LoopStallWatchdogOpts) => WatchdogHandle;
   // Test seam (#4281) for the loop-stall threshold in ms; 0 = off. Defaults
-  // to resolveServeStallWatchdogMs(GBRAIN_SERVE_STALL_WATCHDOG_MS) — opt-in,
+  // to resolveServeStallWatchdogMs(TENX_SERVE_STALL_WATCHDOG_MS) — opt-in,
   // 15s floor, garbage values warn and stay off.
   stallWatchdogMs?: number;
   // Test seam (#4409): live in-flight stdio RPC count consulted by the
   // stdin-EOF drain. Defaults to mcp/server.ts's stdioRpcsInFlightCount.
   pendingRpcs?: () => number;
   // Test seam (#4409): stdin-EOF drain bound in ms; 0 = immediate shutdown
-  // (pre-#4409 behavior). Defaults to GBRAIN_SERVE_EOF_DRAIN_MS (30s when
+  // (pre-#4409 behavior). Defaults to TENX_SERVE_EOF_DRAIN_MS (30s when
   // unset; lenient parse).
   eofDrainMs?: number;
   // Test seam for the automatic facts drain (src/core/facts/drain-scheduler.ts):
@@ -269,7 +269,7 @@ export async function finishHttpServe(
   };
 
   const deadline = setTimeout(() => {
-    log(`GBrain MCP server: cleanup deadline (${deadlineMs}ms) exceeded — forcing exit`);
+    log(`TenxBrain MCP server: cleanup deadline (${deadlineMs}ms) exceeded — forcing exit`);
     exitOnce(0);
   }, deadlineMs);
   deadline.unref?.();
@@ -277,7 +277,7 @@ export async function finishHttpServe(
   try {
     await engine.disconnect();
   } catch (err: unknown) {
-    log(`GBrain MCP server: cleanup error: ${err instanceof Error ? err.message : String(err)}`);
+    log(`TenxBrain MCP server: cleanup error: ${err instanceof Error ? err.message : String(err)}`);
   }
   clearTimeout(deadline);
   // `process.exit` never returns, so the guard is inert in production. It
@@ -286,7 +286,7 @@ export async function finishHttpServe(
   exitOnce(0);
 }
 
-/** gbrain serve (stdio and --http) runs in a local scope, so its own AI calls use the process gateway (engine-scope.ts). */
+/** tenxbrain serve (stdio and --http) runs in a local scope, so its own AI calls use the process gateway (engine-scope.ts). */
 export function runServe(engine: BrainEngine, args: string[] = [], opts: ServeOptions = {}) {
   return withLocalScope(() => serveBrain(engine, args, opts));
 }
@@ -301,15 +301,15 @@ async function serveBrain(
   // middleware. Master's simpler startHttpTransport from v0.22.7 is superseded
   // — the OAuth provider in serve-http.ts handles bearer auth via
   // verifyAccessToken with legacy access_tokens fallback (so v0.22.7 callers
-  // that used `gbrain auth create` keep working unchanged).
+  // that used `tenxbrain auth create` keep working unchanged).
   const isHttp = args.includes('--http');
   // Wakeshift (docs/guides/wakeshift.md): the 5 s wake drainer for stdio and HTTP alike; a no-op tick while reporting back is off.
   const wakeDrain = (await import('../core/wakeshift/drain.ts')).startWakeDrain(engine);
   // #7082: a keyword statement that timed out is re-run in the background so its skip ends once the cache is warm.
   (await import('../core/postgres-engine/keyword-timeout-cache.ts')).setKeywordTimeoutReruns(true);
 
-  // MEMORY_VERBS v1: tool-surface mode. stdio: GBRAIN_SURFACE > --surface >
-  // config `mcp_surface` > 'full'; --http ignores GBRAIN_SURFACE (an HTTP
+  // MEMORY_VERBS v1: tool-surface mode. stdio: TENX_SURFACE > --surface >
+  // config `mcp_surface` > 'full'; --http ignores TENX_SURFACE (an HTTP
   // ceiling never widens without an explicit --surface restart).
   // 'verbs' exposes exactly the seven protocol verbs (the quickstart surface);
   // 'starter' the ~20-op daily-driver set; 'full' keeps every operation.
@@ -319,18 +319,18 @@ async function serveBrain(
   const advertise = parseAdvertiseFlag(args);
   const resolved = isHttp ? resolveSurfaceWithSource(surfaceFlag, loadConfig()) : resolveStdioSurface(surfaceFlag, loadConfig());
   const surface = resolved.surface;
-  if (isHttp && process.env.GBRAIN_SURFACE) {
-    console.error('[gbrain serve] GBRAIN_SURFACE is ignored with --http: the HTTP surface ceiling is set by --surface (or config mcp_surface); GBRAIN_MCP_FORCE_SURFACE narrows it.');
+  if (isHttp && process.env.TENX_SURFACE) {
+    console.error('[tenxbrain serve] TENX_SURFACE is ignored with --http: the HTTP surface ceiling is set by --surface (or config mcp_surface); TENX_MCP_FORCE_SURFACE narrows it.');
   }
   if (resolved.invalidEnv !== undefined) {
-    console.error(`[gbrain serve] ignoring GBRAIN_SURFACE="${resolved.invalidEnv}" (use verbs | core | starter | full)`);
+    console.error(`[tenxbrain serve] ignoring TENX_SURFACE="${resolved.invalidEnv}" (use verbs | core | starter | full)`);
   }
-  console.error(`[gbrain serve] surface=${surface} (source: ${SURFACE_SOURCE_LABEL[resolved.source]})${advertise ? ` advertise=${advertise}` : ''}`);
+  console.error(`[tenxbrain serve] surface=${surface} (source: ${SURFACE_SOURCE_LABEL[resolved.source]})${advertise ? ` advertise=${advertise}` : ''}`);
   if (resolved.source === 'default' && surface === 'full') {
     console.error(defaultFullSurfaceWarning({ isHttp, advertise }));
   }
   void (await import('../core/serve-behavior-notice.ts')).logServeBehaviorNotice(engine, loadConfig());
-  // brain_ref for `gbrain engine status --probe`, which cannot open a PGLite brain this serve holds (serve-brain-ref.ts).
+  // brain_ref for `tenxbrain engine status --probe`, which cannot open a PGLite brain this serve holds (serve-brain-ref.ts).
   void import('./serve-brain-ref.ts').then(m => m.recordServeBrainRefAtStart(engine)).catch(() => undefined);
   // #6543 (A6): serve's stuck, desync and recovery events go to the pool-recovery audit `doctor --only pool_reap_health` reads.
   if (engine.kind === 'postgres') {
@@ -344,24 +344,24 @@ async function serveBrain(
   const restartRequiredExitSeconds = resolveRestartRequiredExitSeconds(process.env[SERVE_RESTART_REQUIRED_EXIT_ENV]);
   if (restartRequiredExitSeconds !== null) {
     installRestartRequiredExit(engine, restartRequiredExitSeconds, { log: (line) => console.error(line), exit: opts.exit ?? ((code: number) => { process.exit(code); }) });
-    console.error(`[gbrain serve] ${SERVE_RESTART_REQUIRED_EXIT_ENV}=${restartRequiredExitSeconds}: exits ${SERVE_UNHEALTHY_EXIT_CODE} after persistence_restart_required holds that long (at most 3 self-exits per hour)`);
+    console.error(`[tenxbrain serve] ${SERVE_RESTART_REQUIRED_EXIT_ENV}=${restartRequiredExitSeconds}: exits ${SERVE_UNHEALTHY_EXIT_CODE} after persistence_restart_required holds that long (at most 3 self-exits per hour)`);
   }
   // #4768: stdio read-only access ceiling. HTTP refuses it: per-token grants
   // (auth rescope-token --operations / rescope-client) are its operation control.
   const access = parseAccessFlag(args);
   if (access === 'read-only' && isHttp) {
     throw new Error('--access read-only applies to stdio serve only; for HTTP narrow each token with ' +
-      'gbrain auth rescope-token <name> --operations <op,...> (see docs/mcp/ADMIN.md#read-only-stdio-serve)');
+      'tenxbrain auth rescope-token <name> --operations <op,...> (see docs/mcp/ADMIN.md#read-only-stdio-serve)');
   }
   // GST-363: --stdio-member binds this one stdio server (the harness entry that starts it) to one member.
   const stdioMember = parseStdioMemberFlag(args);
   if (stdioMember !== undefined && isHttp) {
     throw new Error('--stdio-member binds a stdio serve only; over HTTP bind each key to its person with ' +
-      'gbrain auth create <name> --member <id> (or gbrain auth rescope --token <name> --member <id>)');
+      'tenxbrain auth create <name> --member <id> (or tenxbrain auth rescope --token <name> --member <id>)');
   }
   const sharedHarness = stdioMember !== undefined ? (await import('./setup-serves.ts')).sharedStdioHarness() : null;
   if (sharedHarness) {
-    throw new Error(`--stdio-member refused: ${sharedHarness} is installed on this host, and its sessions serve several people, so serve does not start a stdio server bound to one member here; remove the flag from this harness entry (gbrain setup claude-code|codex --no-stdio-member) and give each person their own key over HTTP (gbrain serve --http with gbrain auth create <name> --member <id>)`);
+    throw new Error(`--stdio-member refused: ${sharedHarness} is installed on this host, and its sessions serve several people, so serve does not start a stdio server bound to one member here; remove the flag from this harness entry (tenxbrain setup claude-code|codex --no-stdio-member) and give each person their own key over HTTP (tenxbrain serve --http with tenxbrain auth create <name> --member <id>)`);
   }
 
   // --source-guard (plugin lanes, EV1): fail-closed write routing for
@@ -384,7 +384,7 @@ async function serveBrain(
     // operator who passed the flag believing fail-closed routing is active
     // must not discover otherwise silently.
     console.error(
-      '[gbrain serve] WARNING: --source-guard applies to the stdio lane only and is IGNORED with --http — ' +
+      '[tenxbrain serve] WARNING: --source-guard applies to the stdio lane only and is IGNORED with --http — ' +
         'HTTP writes are scoped by per-token grants (access_tokens.permissions), not the tier guard.',
     );
   }
@@ -408,7 +408,7 @@ async function serveBrain(
 
     // F8 escape hatch: --log-full-params writes raw payloads to mcp_request_log
     // and the admin SSE feed instead of redacted summaries. Off by default
-    // (privacy-first); operators running gbrain on their own laptop can flip
+    // (privacy-first); operators running tenxbrain on their own laptop can flip
     // it on for debug visibility. Loud startup warning fires in serve-http.ts
     // when set so the posture change is visible in stderr.
     const logFullParams = args.includes('--log-full-params');
@@ -424,7 +424,7 @@ async function serveBrain(
     const bind = bindIdx >= 0 ? args[bindIdx + 1] : undefined;
 
     // v0.36.x #1024: suppress the printed admin bootstrap token. Pair with
-    // GBRAIN_ADMIN_BOOTSTRAP_TOKEN for production deployments that don't
+    // TENX_ADMIN_BOOTSTRAP_TOKEN for production deployments that don't
     // want the value leaking into log aggregators on every supervisor
     // restart.
     const suppressBootstrapToken = args.includes('--suppress-bootstrap-token');
@@ -437,7 +437,7 @@ async function serveBrain(
     // `??` short-circuits, so the real module only loads when no seam is injected.
     const runHttp = opts.runServeHttp ?? (await import('./serve-http.ts')).runServeHttp;
 
-    // Loop-stall watchdog (#4281): opt-in via GBRAIN_SERVE_STALL_WATCHDOG_MS.
+    // Loop-stall watchdog (#4281): opt-in via TENX_SERVE_STALL_WATCHDOG_MS.
     // A serve wedged in a synchronous spin can't answer requests OR run its
     // own SIGTERM cleanup (process-cleanup.ts needs a live loop), so it holds
     // the PGLite write lock hostage — the serve-shaped twin of the #1633 sync
@@ -464,10 +464,10 @@ async function serveBrain(
     // `--http` never did, so refused harvests and session-end corpus files
     // waited for a hand-run sweep and then for retention GC.
     const { armCorpusDrain } = await import('../core/sweep.ts');
-    const corpusDrain = (opts.armCorpusDrain ?? armCorpusDrain)(engine, { sourceId: process.env.GBRAIN_SOURCE || undefined });
+    const corpusDrain = (opts.armCorpusDrain ?? armCorpusDrain)(engine, { sourceId: process.env.TENX_SOURCE || undefined });
     // GBRA-438: the HTTP serve's idle tick (it had none): free upkeep when due, keyed on /mcp request activity.
-    // Same kill switch as the stdio serve's idle tick (GBRAIN_SWEEP=0); HTTP refuses --access read-only, so it is never lean.
-    const idleUpkeep = (opts.sweepEnabled ?? (process.env.GBRAIN_SWEEP !== '0')) ? (await import('../core/maintenance/idle.ts')).armIdleUpkeep(engine, {
+    // Same kill switch as the stdio serve's idle tick (TENX_SWEEP=0); HTTP refuses --access read-only, so it is never lean.
+    const idleUpkeep = (opts.sweepEnabled ?? (process.env.TENX_SWEEP !== '0')) ? (await import('../core/maintenance/idle.ts')).armIdleUpkeep(engine, {
       intervalMs: idleSweepIntervalMs(),
       setInterval: opts.setInterval ?? ((fn, ms) => setInterval(fn, ms)),
       clearInterval: opts.clearInterval ?? ((h) => clearInterval(h as ReturnType<typeof setInterval>)),
@@ -502,10 +502,10 @@ async function serveBrain(
     surface === 'verbs'
       // v0.45.7: count derives from VERB_NAMES (7 with context_pack + delta)
       // so the banner can't drift from the frozen set again.
-      ? `Starting GBrain MCP server (stdio) — serving ${VERB_NAMES.length} memory verbs (MEMORY_VERBS v1)...`
+      ? `Starting TenxBrain MCP server (stdio) — serving ${VERB_NAMES.length} memory verbs (MEMORY_VERBS v1)...`
       : surface === 'core'
-        ? `Starting GBrain MCP server (stdio${access === 'read-only' ? ', read-only' : ''}) — serving ${CORE_OPS.size} core memory tools...`
-        : `Starting GBrain MCP server (stdio${access === 'read-only' ? ', read-only' : ''})...`,
+        ? `Starting TenxBrain MCP server (stdio${access === 'read-only' ? ', read-only' : ''}) — serving ${CORE_OPS.size} core memory tools...`
+        : `Starting TenxBrain MCP server (stdio${access === 'read-only' ? ', read-only' : ''})...`,
   );
 
   // stdout is reserved for JSON-RPC frames from here on. Ops that run
@@ -546,7 +546,7 @@ async function serveBrain(
         .then(() => engine.disconnect())
         .catch((err: unknown) => {
           const msg = err instanceof Error ? err.message : String(err);
-          log(`GBrain MCP server: boot-deadline cleanup error: ${msg}`);
+          log(`TenxBrain MCP server: boot-deadline cleanup error: ${msg}`);
         })
         .finally(() => {
           clearTimeout(cleanup);
@@ -605,9 +605,9 @@ function formatBootTimeout(timeoutMs: number, phase: string, engine: BrainEngine
   const starved = max !== null && (max < RESIDENT_POOL_FLOOR || inFlight >= max);
   const poolText = max === null ? '' : ` pool=${inFlight}/${max} tracked checkouts${max < RESIDENT_POOL_FLOOR ? ` (below the resident floor of ${RESIDENT_POOL_FLOOR})` : ''}`;
   const fix = starved
-    ? `export GBRAIN_POOL_SIZE=${RESIDENT_POOL_FLOOR} (and size the pooler for every resident process)`
-    : 'check configured provider endpoints, or export GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS=<seconds> (0 disables)';
-  return `GBrain MCP server: boot did not complete — no boot progress for ${timeoutMs}ms (${Math.round(elapsedMs / 1000)}s since boot started); releasing DB lock and exiting so other consumers unblock. `
+    ? `export TENX_POOL_SIZE=${RESIDENT_POOL_FLOOR} (and size the pooler for every resident process)`
+    : 'check configured provider endpoints, or export TENX_SERVE_BOOT_TIMEOUT_SECONDS=<seconds> (0 disables)';
+  return `TenxBrain MCP server: boot did not complete — no boot progress for ${timeoutMs}ms (${Math.round(elapsedMs / 1000)}s since boot started); releasing DB lock and exiting so other consumers unblock. `
     + `code=serve_boot_timeout phase=${phase}${poolText}; cause: ${starved ? 'the connection pool is too small or saturated for a resident serve' : `boot stalled in ${phase}`}; `
     + `fix: ${fix}; docs: docs/ENGINES.md#serve-boot-timeout`;
 }
@@ -616,12 +616,12 @@ function formatBootTimeout(timeoutMs: number, phase: string, engine: BrainEngine
 // than throw: this is an incident-time escape hatch, and a typo'd env var
 // must not turn a boot-safety net into a boot failure of its own.
 function resolveBootTimeoutMs(): number {
-  const raw = process.env.GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS;
+  const raw = process.env.TENX_SERVE_BOOT_TIMEOUT_SECONDS;
   if (raw === undefined || raw.trim() === '') return DEFAULT_BOOT_TIMEOUT_SECONDS * 1000;
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0) {
     console.error(
-      `[gbrain serve] ignoring invalid GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS=${JSON.stringify(raw)} — using default ${DEFAULT_BOOT_TIMEOUT_SECONDS}s`,
+      `[tenxbrain serve] ignoring invalid TENX_SERVE_BOOT_TIMEOUT_SECONDS=${JSON.stringify(raw)} — using default ${DEFAULT_BOOT_TIMEOUT_SECONDS}s`,
     );
     return DEFAULT_BOOT_TIMEOUT_SECONDS * 1000;
   }
@@ -648,7 +648,7 @@ function installGraduationHandoff(engine: BrainEngine, opts: ServeOptions): Serv
     const request = graduationHandoffRequested();
     if (!request) return;
     clearInterval(timer);
-    log('GBrain MCP server: an engine graduation run asked for this brain; handing it over.');
+    log('TenxBrain MCP server: an engine graduation run asked for this brain; handing it over.');
     handoffExit = writeServeGraduationEnvelope(request, (s) => log(s.trimEnd()));
     shutdown('graduation-handoff');
   }, GRADUATION_HANDOFF_POLL_MS);
@@ -667,10 +667,10 @@ function installGraduationHandoff(engine: BrainEngine, opts: ServeOptions): Serv
  * bounded per run and per day. Activity is read from stdin 'data' chunks
  * through a listener attached on the first tick (same reason as the idle
  * sweep: never before the SDK transport attaches). Opt out with
- * `gbrain config set facts.extraction_enabled false` or `GBRAIN_SWEEP=0`.
+ * `tenxbrain config set facts.extraction_enabled false` or `TENX_SWEEP=0`.
  */
 function installFactsDrain(engine: BrainEngine, opts: ServeOptions, deps: StdioLifecycleDeps, shuttingDown: () => boolean): FactsDrainScheduler | null {
-  if (opts.factsDrain === false || engine.kind !== 'pglite' || process.env.GBRAIN_SWEEP === '0') return null;
+  if (opts.factsDrain === false || engine.kind !== 'pglite' || process.env.TENX_SWEEP === '0') return null;
   let lastStdinDataAt = 0;
   let listenerAttached = false;
   return startFactsDrainScheduler(engine, {
@@ -690,7 +690,7 @@ function installFactsDrain(engine: BrainEngine, opts: ServeOptions, deps: StdioL
 }
 
 /**
- * #6317 (B4): the facts drain plus the movement watch (one `[gbrain notice]`
+ * #6317 (B4): the facts drain plus the movement watch (one `[tenxbrain notice]`
  * when a managed source's sync data stops moving; reader in
  * persistence/sync-movement.ts), stopped together at shutdown. #6858 ask 6:
  * the on-commit HEAD watcher (`sync.on_commit`, core/serve-head-watcher.ts)
@@ -797,7 +797,7 @@ function installStdioLifecycle(
     stdioCliSocket?.close();
     stdioCliSocket = null;
 
-    deps.log(`GBrain MCP server: graceful exit (${reason})`);
+    deps.log(`TenxBrain MCP server: graceful exit (${reason})`);
 
     // Race the cleanup against a deadline. engine.disconnect() does a
     // PGLite WASM close + lock release; if the deadline expires we force-exit
@@ -810,7 +810,7 @@ function installStdioLifecycle(
     const armDeadline = (ms: number): void => {
       deadline = setTimeout(() => {
         deps.log(
-          `GBrain MCP server: cleanup deadline (${ms}ms) exceeded — forcing exit`,
+          `TenxBrain MCP server: cleanup deadline (${ms}ms) exceeded — forcing exit`,
         );
         runForceExit(0);
       }, ms);
@@ -855,7 +855,7 @@ function installStdioLifecycle(
       })
       .catch((err: unknown) => {
         const msg = err instanceof Error ? err.message : String(err);
-        deps.log(`GBrain MCP server: cleanup error: ${msg}`);
+        deps.log(`TenxBrain MCP server: cleanup error: ${msg}`);
       })
       .finally(() => {
         if (deadline) clearTimeout(deadline);
@@ -894,10 +894,10 @@ function installStdioLifecycle(
   // budget). SEPARATE timer from the parent watchdog, through the same
   // injectable deps.setInterval seam, unref'd per the serve convention so
   // it can never hold the process open. Cleared in beginShutdown. Kill
-  // switch: GBRAIN_SWEEP=0 (seam: opts.sweepEnabled). Chunk-level stdin 'data' granularity is sufficient (see armIdle).
+  // switch: TENX_SWEEP=0 (seam: opts.sweepEnabled). Chunk-level stdin 'data' granularity is sufficient (see armIdle).
   const isClosing = (): boolean => shuttingDown || triggers.alreadyClosing;
   const lean = readOnlyServeSkipsResidentDuties(isReadOnlyServeArgs(args), engine.kind); // #7599: a read-only Postgres serve
-  const sweepEnabled = !isClosing() && !lean && (opts.sweepEnabled ?? (process.env.GBRAIN_SWEEP !== '0')); // runs no sweep
+  const sweepEnabled = !isClosing() && !lean && (opts.sweepEnabled ?? (process.env.TENX_SWEEP !== '0')); // runs no sweep
   if (sweepEnabled) {
     const runIdleSweep = opts.sweep ?? (async (e: BrainEngine) => {
       // #4409: the runner loads lazily here too — the sweep fires after
@@ -909,8 +909,8 @@ function installStdioLifecycle(
       // Lazy import keeps the sweep core off the serve boot path.
       const { runMaintenanceSweep } = await import('../core/sweep.ts');
       // #4679: same source ladder as stdio dispatch and the startup sweep
-      // (GBRAIN_SOURCE > .gbrain-source dotfile > local_path > sources.default
-      // > …). Pre-fix `GBRAIN_SOURCE || 'default'` swept the wrong source on
+      // (TENX_SOURCE > .tenxbrain-source dotfile > local_path > sources.default
+      // > …). Pre-fix `TENX_SOURCE || 'default'` swept the wrong source on
       // dotfile/local_path-scoped serves, so in-session MCP writes never got
       // their links reconciled until a restart. Never throws (falls back to
       // 'default'); degraded engines short-circuit without a DB touch.
@@ -1024,7 +1024,7 @@ function installStdioIdleTimeoutWatch(
     timer.unref?.();
   };
   armIdle();
-  deps.log(`GBrain MCP server: stdio idle timeout = ${idleTimeoutSec}s`);
+  deps.log(`TenxBrain MCP server: stdio idle timeout = ${idleTimeoutSec}s`);
   return {
     activate: () => {
       if (activityListenerAttached || isShuttingDown()) return;

@@ -34,12 +34,12 @@ import { withEnv } from './helpers/with-env.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 
 const engines: BrainEngine[] = [];
-const home = mkdtempSync(join(tmpdir(), 'gbrain-trust-segmented-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-trust-segmented-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 const SLUG = 'people/alice-example';
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL);
@@ -79,7 +79,7 @@ const owner = { confirmation: { via: 'tty' as const } };
 const filler = Array.from({ length: 26_000 }, (_, i) => 'Alice Example kept notes on item ' + i + ' of the archive.').join('\n');
 
 describe('#8060 supersede_fact accept on a segmented entity page', () => {
-  test('the owner accept supersedes, confirms and strikes the fence row; undo restores', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the owner accept supersedes, confirms and strikes the fence row; undo restores', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       await run(b.local, 'put_page', { slug: SLUG, content: '---\ntype: person\ntitle: Alice Example\n---\n# Alice Example\n\n' + filler + '\n' });

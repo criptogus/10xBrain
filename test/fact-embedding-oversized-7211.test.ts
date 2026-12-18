@@ -8,7 +8,7 @@
  * refusal (run summary, doctor fact_take_vectors, embed --held), stays stale
  * with its text unchanged, and embeds once an edit makes it fit. Every other
  * fact progresses, and skipped facts do not use up --max-facts.
- * The cap is pinned low (GBRAIN_MAX_CHUNK_TOKENS=64) so short synthetic facts
+ * The cap is pinned low (TENX_MAX_CHUNK_TOKENS=64) so short synthetic facts
  * cross it; the astral fact is under 64 characters but over 64 tokens.
  * Reported by @dyana1lyons-ai.
  */
@@ -37,7 +37,7 @@ let DIMS = 0;
 const doctor = async (engine: BrainEngine) =>
   (await factTakeVectorsEntry.run({ engine, orphanRatioSourceId: SOURCE, progress: { heartbeat() {} } } as unknown as DoctorContext) as Check[])[0];
 const approved = { sourceId: SOURCE, yes: true, maxCostUsd: 1 };
-const capped = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_MAX_CHUNK_TOKENS: String(CAP) }, fn);
+const capped = <T>(fn: () => Promise<T>) => withEnv({ TENX_MAX_CHUNK_TOKENS: String(CAP) }, fn);
 
 for (const backend of testBackends()) describe('oversized facts never wedge the fact backfill (' + backend + ')', () => {
   let engine: BrainEngine;
@@ -96,7 +96,7 @@ for (const backend of testBackends()) describe('oversized facts never wedge the 
     expect(first).toMatchObject({ embedded: 3, attempted: 3, failures: 0, failure_samples: [], refused_oversized: 2, remaining: 0, stopped: 'complete' });
     expect(first.refused_samples.join('\n')).toContain('fact ' + longId);
     expect(first.refused_samples.join('\n')).toContain('fact ' + astralId);
-    expect(first.refused_fix).toContain('gbrain forget');
+    expect(first.refused_fix).toContain('tenxbrain forget');
     expect(calls.flat()).not.toContain(LONG);
     expect(calls.flat()).not.toContain(ASTRAL);
     expect(await texts()).toEqual([['Alice example joined Acme example.', true], [LONG, false], ['Bob example leads Fund A.', true], [ASTRAL, false], ['Carol example moved to Oslo.', true]]);
@@ -136,7 +136,7 @@ for (const backend of testBackends()) describe('oversized facts never wedge the 
     const check = await capped(() => doctor(engine));
     expect(check).toMatchObject({ status: 'warn', details: { facts: { stale: 1, oversized: 1 } } });
     expect(check.message).toContain('longer than the embedding input limit');
-    expect(check.message).toContain('gbrain forget');
+    expect(check.message).toContain('tenxbrain forget');
     const said: string[] = [];
     const held = await capped(() => heldEmbedArgv(engine, ['--held', '--dry-run'], null, line => said.push(line)));
     expect(held).toMatchObject({ dryRun: true, oversized_facts: [{ id: longId, source_id: SOURCE }] });

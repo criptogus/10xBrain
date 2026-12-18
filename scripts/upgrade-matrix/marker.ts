@@ -6,9 +6,9 @@
  * security or data-loss fix pass an open break when it is green on every other from-version.
  * No imports: stable-daily.yml installs no dependencies.
  */
-export const ISSUE_MARKER = '<!-- gbrain-upgrade-matrix:nightly -->';
+export const ISSUE_MARKER = '<!-- tenxbrain-upgrade-matrix:nightly -->';
 export const ISSUE_LABEL = 'upgrade-break';
-const RED_FROM_PREFIX = '<!-- gbrain-upgrade-matrix:red-from ';
+const RED_FROM_PREFIX = '<!-- tenxbrain-upgrade-matrix:red-from ';
 
 /** A run summary's shape as far as the failing from-versions go (scripts/upgrade-matrix.ts buildSummary). */
 export interface RunSummaryCells {

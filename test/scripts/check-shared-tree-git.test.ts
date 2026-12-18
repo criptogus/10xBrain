@@ -14,7 +14,7 @@
  * exempt contributor doc starts failing, the failure loses its FAIL / Why /
  * Fix / See lines or the file:line, or the script stops parsing under
  * /bin/bash (3.2 on macOS).
- * Seam: GBRAIN_GUARD_ROOT pointed at temp trees and the committed fixtures.
+ * Seam: TENX_GUARD_ROOT pointed at temp trees and the committed fixtures.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -41,7 +41,7 @@ function write(rel: string, content: string): void {
 }
 
 function run(guardRoot = root, args: string[] = [], shell = 'bash') {
-  return spawnSync(shell, [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: guardRoot } });
+  return spawnSync(shell, [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: guardRoot } });
 }
 
 const fence = (body: string) => `# Skill\n\n\`\`\`bash\n${body}\n\`\`\`\n`;
@@ -71,8 +71,8 @@ const FLAGGED: Array<[string, string]> = [
 ];
 
 const ALLOWED = [
-  'gbrain git commit-push -m "x" -- people/alice-example.md',
-  'gbrain git commit-push --push-only',
+  'tenxbrain git commit-push -m "x" -- people/alice-example.md',
+  'tenxbrain git commit-push --push-only',
   'scripts/brain-commit-push.sh --pull',
   'git stash store -m "rescued" "$(cat "$f")"',
   'git stash list',
@@ -127,18 +127,18 @@ describe('check-shared-tree-git.sh', () => {
   it('passes the three allow-marker forms, each with a reason', () => {
     write('skills/s/SKILL.md', [
       '```bash',
-      'git push --force origin main  # gbrain-allow-shared-tree-git: confirmed purge of a private clone',
+      'git push --force origin main  # tenxbrain-allow-shared-tree-git: confirmed purge of a private clone',
       '```',
       '',
-      '<!-- gbrain-allow-shared-tree-git: names what never to run -->',
+      '<!-- tenxbrain-allow-shared-tree-git: names what never to run -->',
       'Never run `git pull --rebase` here.',
       '',
-      '<!-- gbrain-allow-shared-tree-git-begin: the forbidden list -->',
+      '<!-- tenxbrain-allow-shared-tree-git-begin: the forbidden list -->',
       '- `git stash`',
       '- `git reset --hard`',
-      '<!-- gbrain-allow-shared-tree-git-end -->',
+      '<!-- tenxbrain-allow-shared-tree-git-end -->',
       '',
-      'A same-line prose note: `git push -u origin main` <!-- gbrain-allow-shared-tree-git: first push of a new branch -->',
+      'A same-line prose note: `git push -u origin main` <!-- tenxbrain-allow-shared-tree-git: first push of a new branch -->',
       '',
     ].join('\n'));
     const r = run();
@@ -147,7 +147,7 @@ describe('check-shared-tree-git.sh', () => {
   });
 
   it('a prose marker covers only the next line', () => {
-    write('docs/a.md', '<!-- gbrain-allow-shared-tree-git: one line -->\nRun `git stash` once.\nThen `git stash` again.\n');
+    write('docs/a.md', '<!-- tenxbrain-allow-shared-tree-git: one line -->\nRun `git stash` once.\nThen `git stash` again.\n');
     const r = run();
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('FAIL: docs/a.md:3 stash ');
@@ -155,8 +155,8 @@ describe('check-shared-tree-git.sh', () => {
   });
 
   it('fails a marker without a reason and an unclosed allow region', () => {
-    write('recipes/a.md', fence('git reset --hard  # gbrain-allow-shared-tree-git:'));
-    write('docs/b.md', '<!-- gbrain-allow-shared-tree-git-begin: never closed -->\n- `git stash`\n');
+    write('recipes/a.md', fence('git reset --hard  # tenxbrain-allow-shared-tree-git:'));
+    write('docs/b.md', '<!-- tenxbrain-allow-shared-tree-git-begin: never closed -->\n- `git stash`\n');
     const r = run();
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('FAIL: recipes/a.md:4 allow-marker-without-reason ');
@@ -172,7 +172,7 @@ describe('check-shared-tree-git.sh', () => {
     for (const rel of scanned) expect(r.stderr).toContain(`FAIL: ${rel}:1 stash `);
   });
 
-  it('exempts generated error codes, contributor docs about the gbrain repo and historical records', () => {
+  it('exempts generated error codes, contributor docs about the tenxbrain repo and historical records', () => {
     for (const rel of ['docs/guides/error-codes.md', 'docs/reference/error-codes-catalog.md', 'docs/RELEASING.md', 'docs/TESTING.md', 'docs/contributing/v.md',
       'docs/designs/d.md', 'docs/plans/p.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'TODOS.md', 'test/x.md', 'src/x.md']) {
       write(rel, 'Run `git push --force` now.\n');
@@ -184,8 +184,8 @@ describe('check-shared-tree-git.sh', () => {
 
   it('requires the Multi-agent rules block to be identical in every agent doc', () => {
     const block = (body: string) => `# Doc\n\n<!-- BEGIN multi-agent-rules -->\n${body}\n<!-- END multi-agent-rules -->\n`;
-    write('AGENTS.md', block('Use `gbrain git commit-push`.'));
-    write('INSTALL_FOR_AGENTS.md', block('Use `gbrain git commit-push`.'));
+    write('AGENTS.md', block('Use `tenxbrain git commit-push`.'));
+    write('INSTALL_FOR_AGENTS.md', block('Use `tenxbrain git commit-push`.'));
     expect(run().status).toBe(0);
     write('BOOTSTRAP_FOR_AGENTS.md', block('Use the helper.'));
     let r = run();

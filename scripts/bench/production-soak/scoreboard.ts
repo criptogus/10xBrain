@@ -85,15 +85,15 @@ export function buildScoreboard(events: Ev[]) {
   const skewChecks = doctors.flatMap(d => [...(d.red ?? []).map((r: { name: string }) => r.name), ...(d.warn ?? [])]).filter((n: string) => /skew|build_drift|version/.test(n));
   const maint = of('maintenance');
   const board = {
-    schema: 'gbrain-production-soak-scoreboard/1',
-    label: start?.config?.label || null, gbrain_rev: start?.gbrain_rev ?? null, gbrain_version: start?.version ?? null, rtt_ms: start?.config?.rtt_ms ?? null,
+    schema: 'tenxbrain-production-soak-scoreboard/1',
+    label: start?.config?.label || null, tenxbrain_rev: start?.tenxbrain_rev ?? null, tenxbrain_version: start?.version ?? null, rtt_ms: start?.config?.rtt_ms ?? null,
     hours: start?.config?.hours ?? null, elapsed_s: end?.elapsed_s ?? null, config: start?.config ?? null, brain: start?.ready ?? null,
     freshness: {
       commits: commits.length, resolved: fresh.length, unresolved: unresolved.length, unresolved_max_age_s: unresolved.length ? Math.round(Math.max(...unresolved.map(u => u.age_ms)) / 1000) : 0,
       lag_p50_s: r1(pct(lags, 50)), lag_p95_s: r1(pct(lags, 95)), lag_max_s: r1(lags.length ? Math.max(...lags) : null), first_hit_p50_s: r1(pct(fresh.map(e => e.first_ms / 1000), 50)),
       writer_errors: of('writer_error').length, watermark_stall_max_s: stall, holds_during_stall: maxStallHolds, frozen_by_hold: frozen,
       after_first_hold_commit: firstProblem ? { commits: afterProblem.length, resolved: resolvedAfter } : null,
-      gbrain_reported: status.length ? { c2s_p50_s: status[status.length - 1]!.gbrain_c2s_p50_s, c2s_p95_s: status[status.length - 1]!.gbrain_c2s_p95_s, behind_commits_end: status[status.length - 1]!.behind_commits } : null,
+      tenxbrain_reported: status.length ? { c2s_p50_s: status[status.length - 1]!.tenxbrain_c2s_p50_s, c2s_p95_s: status[status.length - 1]!.tenxbrain_c2s_p95_s, behind_commits_end: status[status.length - 1]!.behind_commits } : null,
     },
     reads: { ...readsBy, error_rate: reads.length ? Math.round((reads.filter(r => !r.ok).length / reads.length) * 10_000) / 10_000 : null, errors_top: topErrors(reads) },
     writes: { ...writesBy, pending: writes.filter(w => w.outcome === 'pending').length, error_rate: writes.length ? Math.round((writes.filter(w => w.outcome === 'error' || (w.outcome === undefined && !w.ok)).length / writes.length) * 10_000) / 10_000 : null, errors_top: topErrors(writes) },
@@ -124,7 +124,7 @@ function topErrors(rows: Ev[]): Array<{ err: string; n: number }> {
 export function renderScoreboard(b: ReturnType<typeof buildScoreboard>): string {
   const f = b.freshness, cell = (x: unknown) => x === null || x === undefined ? '-' : typeof x === 'object' ? JSON.stringify(x) : String(x);
   const lines = ['# Production soak scoreboard' + (b.label ? ' (' + b.label + ')' : ''), '',
-    cell(b.gbrain_version) + ' at ' + cell(b.gbrain_rev).slice(0, 12) + ', ' + cell(b.rtt_ms) + ' ms RTT, ' + cell(b.elapsed_s) + ' s, ' + cell((b.brain as any)?.counts?.pages) + ' pages / ' + cell((b.brain as any)?.counts?.chunks) + ' chunks, ' + cell((b.brain as any)?.backlog_commits) + ' backlog commits at start.', '',
+    cell(b.tenxbrain_version) + ' at ' + cell(b.tenxbrain_rev).slice(0, 12) + ', ' + cell(b.rtt_ms) + ' ms RTT, ' + cell(b.elapsed_s) + ' s, ' + cell((b.brain as any)?.counts?.pages) + ' pages / ' + cell((b.brain as any)?.counts?.chunks) + ' chunks, ' + cell((b.brain as any)?.backlog_commits) + ' backlog commits at start.', '',
     '| gate | value | threshold | result (record only) |', '|---|---|---|---|',
     ...b.gates.map(g => '| ' + g.id + ' | ' + cell(g.value) + ' | ' + g.op + ' ' + cell(g.threshold) + ' | ' + (g.pass === null ? 'no data' : g.pass ? 'pass' : 'FAIL') + ' |'), '',
     '**Freshness** (commit -> keyword-searchable): ' + f.resolved + '/' + f.commits + ' resolved, p50 ' + cell(f.lag_p50_s) + ' s, p95 ' + cell(f.lag_p95_s) + ' s, max ' + cell(f.lag_max_s) + ' s; ' + f.unresolved + ' unresolved (oldest ' + f.unresolved_max_age_s + ' s); longest watermark stall ' + f.watermark_stall_max_s + ' s with ' + f.holds_during_stall + ' holds.', '',
@@ -152,7 +152,7 @@ export function combineScoreboards(dir: string): { schema: string; cells: Array<
     const file = join(dir, sub, rel);
     if (existsSync(file)) { cells.push(JSON.parse(readFileSync(file, 'utf8'))); break; }
   }
-  return { schema: 'gbrain-production-soak-scoreboards/1', cells };
+  return { schema: 'tenxbrain-production-soak-scoreboards/1', cells };
 }
 
 if (import.meta.main) {

@@ -24,7 +24,7 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const RACY_WAIT_MS = 2_100;
 
 function repo(files: Record<string, string | Buffer>, attributes?: string): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-working-level-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-working-level-'));
   dirs.push(root);
   git(root, 'init', '-q');
   git(root, 'config', 'user.email', 'writer@example.invalid');

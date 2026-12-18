@@ -1,6 +1,6 @@
 /**
- * Persistent user service for `gbrain serve --http` — installed by
- * `gbrain mcp expose`, torn down by `--remove`.
+ * Persistent user service for `tenxbrain serve --http` — installed by
+ * `tenxbrain mcp expose`, torn down by `--remove`.
  *
  * Mirrors the hardening of the autopilot installer (src/commands/autopilot.ts)
  * without importing it: single-quote-escaped paths in the wrapper, plist
@@ -11,7 +11,7 @@
  * the old job is retried with a pause) / enable + restart (systemd) so a
  * reinstall relaunches the
  * job, the running bun's directory prepended to PATH (rc files bail early
- * under a supervisor), `~/.gbrain/env`
+ * under a supervisor), `~/.tenxbrain/env`
  * sourced with `set -a`, and the admin token read from its 0600 file at RUN
  * time — the secret never lands in the plist, unit, or wrapper.
  *
@@ -19,7 +19,7 @@
  * `CommandRunner`, so tests run in a tmpdir with a fake runner and never touch
  * `process.env`.
  *
- * Every file this module writes or reads under `~/.gbrain/serve` (token,
+ * Every file this module writes or reads under `~/.tenxbrain/serve` (token,
  * wrapper, receipt) refuses a symlink at the target path: a planted link could
  * otherwise redirect a 0600 secret or a 0755 executable somewhere else.
  */
@@ -27,23 +27,23 @@ import { chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readF
 import { dirname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { shellQuote } from './mcp-registration.ts';
 import type { ExecutionEnvironment } from './execution-env.ts';
 import type { CommandResult, CommandRunner } from './tailscale.ts';
 
-export const SERVE_LAUNCHD_LABEL = 'com.gbrain.serve';
-export const SERVE_SYSTEMD_UNIT = 'gbrain-serve.service';
+export const SERVE_LAUNCHD_LABEL = 'com.tenxbrain.serve';
+export const SERVE_SYSTEMD_UNIT = 'tenxbrain-serve.service';
 
 export type ServiceTarget = 'macos' | 'linux-systemd' | 'none';
 
 // ---------------------------------------------------------------------------
-// Paths (all under gbrainPath('serve') so GBRAIN_HOME is honored)
+// Paths (all under tenxbrainPath('serve') so TENX_HOME is honored)
 // ---------------------------------------------------------------------------
 
-export function serveDir(): string { return gbrainPath('serve'); }
+export function serveDir(): string { return tenxbrainPath('serve'); }
 export function adminTokenPath(dir: string = serveDir()): string { return join(dir, 'admin-token'); }
-export function wrapperPath(dir: string = serveDir()): string { return join(dir, 'gbrain-serve.sh'); }
+export function wrapperPath(dir: string = serveDir()): string { return join(dir, 'tenxbrain-serve.sh'); }
 export function receiptPath(dir: string = serveDir()): string { return join(dir, 'expose.json'); }
 export function serveLogPath(dir: string = serveDir()): string { return join(dir, 'serve.log'); }
 export function serveErrPath(dir: string = serveDir()): string { return join(dir, 'serve.err'); }
@@ -60,7 +60,7 @@ export function serveServiceRestartArgv(service: { platform: string; home: strin
 /**
  * True when the installed serve service starts `wrapper` (this brain's `wrapperPath()` by default). The launchd
  * label and the systemd unit are one per OS user, so on a host with several brains the service may start another
- * GBRAIN_HOME's wrapper; false then, and for a missing or unreadable service file.
+ * TENX_HOME's wrapper; false then, and for a missing or unreadable service file.
  */
 export function serveServiceRunsWrapper(platform: string, home: string, wrapper: string = wrapperPath()): boolean {
   try {
@@ -114,10 +114,10 @@ export function refuseSymlink(path: string, what: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// gbrain CLI resolution for the wrapper
+// tenxbrain CLI resolution for the wrapper
 // ---------------------------------------------------------------------------
 
-export interface ResolveGbrainCommandDeps {
+export interface ResolvetenxbrainCommandDeps {
   which?: (name: string) => string | null;
   execPath?: string;
   argv1?: string;
@@ -126,23 +126,23 @@ export interface ResolveGbrainCommandDeps {
   fileExists?: (path: string) => boolean;
 }
 
-/** Bun's own runtime binary (`bun`, `bun-profile`, `bun.exe`), as opposed to a compiled gbrain. */
+/** Bun's own runtime binary (`bun`, `bun-profile`, `bun.exe`), as opposed to a compiled tenxbrain. */
 const BUN_RUNTIME_RE = /(^|[\\/])bun(-[a-z0-9-]+)?(\.exe)?$/i;
 /** A compiled binary's embedded entrypoint: `/$bunfs/root/...` (POSIX) or `B:\~BUN\...` (Windows). */
 const VIRTUAL_ENTRY_RE = /\$bunfs|~BUN/;
 
 /**
- * argv prefix baked into the wrapper: `[<gbrain shim>]`, or `[<execPath>]`
- * when the running binary is a compiled gbrain (whatever its basename — a
+ * argv prefix baked into the wrapper: `[<tenxbrain shim>]`, or `[<execPath>]`
+ * when the running binary is a compiled tenxbrain (whatever its basename — a
  * compiled Bun binary reports its embedded sources under `/$bunfs/` and has
  * no real script in `argv[1]`), else `[<bun>, <abs cli.ts>]` when that
  * `cli.ts` exists on disk; without it, `[<execPath>]` again rather than a
- * path that cannot run. The wrapper falls back to `type -P gbrain` at run
+ * path that cannot run. The wrapper falls back to `type -P tenxbrain` at run
  * time when argv[0] is gone.
  */
-export function resolveServeGbrainCommand(deps: ResolveGbrainCommandDeps = {}): string[] {
+export function resolveServetenxbrainCommand(deps: ResolvetenxbrainCommandDeps = {}): string[] {
   const which = deps.which ?? ((name: string) => { try { return Bun.which(name, { PATH: process.env.PATH ?? '' }); } catch { return null; } });
-  const onPath = which('gbrain');
+  const onPath = which('tenxbrain');
   if (onPath) return [onPath];
   const exec = deps.execPath ?? process.execPath ?? '';
   const arg1 = deps.argv1 ?? process.argv[1] ?? '';
@@ -150,8 +150,8 @@ export function resolveServeGbrainCommand(deps: ResolveGbrainCommandDeps = {}): 
   const fileExists = deps.fileExists ?? ((p: string) => { try { return existsSync(p); } catch { return false; } });
   const compiled = VIRTUAL_ENTRY_RE.test(metaUrl) || (!!exec && !BUN_RUNTIME_RE.test(exec) && (!arg1 || VIRTUAL_ENTRY_RE.test(arg1)));
   if (compiled && exec) return [exec];
-  if (exec.endsWith('/gbrain') || exec.endsWith('\\gbrain.exe')) return [exec];
-  if (arg1.endsWith('/gbrain') || arg1.endsWith('\\gbrain.exe')) return [arg1];
+  if (exec.endsWith('/tenxbrain') || exec.endsWith('\\tenxbrain.exe')) return [exec];
+  if (arg1.endsWith('/tenxbrain') || arg1.endsWith('\\tenxbrain.exe')) return [arg1];
   let cliTs: string | null = null;
   try { cliTs = resolvePath(dirname(fileURLToPath(metaUrl)), '..', 'cli.ts'); } catch { cliTs = null; }
   if (cliTs && fileExists(cliTs)) return [exec || 'bun', cliTs];
@@ -181,13 +181,13 @@ export function serveCommandArgv(p: ServeCommandParams): string[] {
 }
 
 export interface WrapperParams extends ServeCommandParams {
-  /** From resolveServeGbrainCommand: `[gbrain]` or `[bun, cli.ts]`. */
-  gbrainCommand: string[];
+  /** From resolveServetenxbrainCommand: `[tenxbrain]` or `[bun, cli.ts]`. */
+  tenxbrainCommand: string[];
   adminTokenPath: string;
-  /** `~/.gbrain/env` (absolute). */
-  gbrainEnvFile: string;
-  /** Installer's GBRAIN_HOME, baked when present (the supervisor passes no env). */
-  gbrainHome?: string;
+  /** `~/.tenxbrain/env` (absolute). */
+  tenxbrainEnvFile: string;
+  /** Installer's TENX_HOME, baked when present (the supervisor passes no env). */
+  tenxbrainHome?: string;
   /** Directory of the running bun (dirname(process.execPath)); '' skips the prefix. */
   runtimeDir?: string;
 }
@@ -196,45 +196,45 @@ const sq = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
 
 export function renderServeWrapper(p: WrapperParams): string {
   const serveArgs = serveCommandArgv(p).map(shellQuote).join(' ');
-  const [program, ...programArgs] = p.gbrainCommand;
+  const [program, ...programArgs] = p.tenxbrainCommand;
   const programTail = programArgs.map(sq).join(' ');
   const runtimeDir = p.runtimeDir ?? '';
   const runtimePrefix = runtimeDir && runtimeDir !== '.' ? `${sq(runtimeDir)}:` : '';
-  const homeLine = p.gbrainHome
-    ? `# Baked at install: the supervisor does not pass the installer's env.\nexport GBRAIN_HOME=${sq(p.gbrainHome)}\n`
+  const homeLine = p.tenxbrainHome
+    ? `# Baked at install: the supervisor does not pass the installer's env.\nexport TENX_HOME=${sq(p.tenxbrainHome)}\n`
     : '';
   return `#!/bin/bash
-# Auto-generated by \`gbrain mcp expose\` — runs the gbrain MCP server under the
-# user service. Re-run \`gbrain mcp expose\` to regenerate; \`--remove\` deletes it.
+# Auto-generated by \`tenxbrain mcp expose\` — runs the tenxbrain MCP server under the
+# user service. Re-run \`tenxbrain mcp expose\` to regenerate; \`--remove\` deletes it.
 # Shell profiles are sourced best-effort for API keys (zshenv first: it is the
 # only zsh file non-interactive shells read).
 [ -f ~/.zshenv ] && source ~/.zshenv 2>/dev/null
 [ -f ~/.zshrc ] && source ~/.zshrc 2>/dev/null
 [ -f ~/.bashrc ] && source ~/.bashrc 2>/dev/null
-# gbrain-owned env file (KEY=value lines, auto-exported), sourced last so it wins.
-[ -f ${sq(p.gbrainEnvFile)} ] && { set -a; source ${sq(p.gbrainEnvFile)} 2>/dev/null; set +a; }
+# tenxbrain-owned env file (KEY=value lines, auto-exported), sourced last so it wins.
+[ -f ${sq(p.tenxbrainEnvFile)} ] && { set -a; source ${sq(p.tenxbrainEnvFile)} 2>/dev/null; set +a; }
 # rc files bail early under a supervisor, so put the running bun on PATH ourselves.
 export PATH=${runtimePrefix}"$HOME/.bun/bin:$PATH"
 ${homeLine}# The admin token is read from its 0600 file at RUN time; it never lands in
 # this wrapper, the plist, or the unit.
 if [ ! -r ${sq(p.adminTokenPath)} ]; then
-  echo "$(date -u +%FT%TZ) [gbrain-serve] admin token file missing or unreadable:" ${sq(p.adminTokenPath)} "- re-run: gbrain mcp expose" >&2
+  echo "$(date -u +%FT%TZ) [tenxbrain-serve] admin token file missing or unreadable:" ${sq(p.adminTokenPath)} "- re-run: tenxbrain mcp expose" >&2
   exit 1
 fi
-GBRAIN_ADMIN_BOOTSTRAP_TOKEN="$(cat ${sq(p.adminTokenPath)})"
-export GBRAIN_ADMIN_BOOTSTRAP_TOKEN
+TENX_ADMIN_BOOTSTRAP_TOKEN="$(cat ${sq(p.adminTokenPath)})"
+export TENX_ADMIN_BOOTSTRAP_TOKEN
 cd "$HOME"
-_gbrain=${sq(program)}
-if [ ! -x "$_gbrain" ]; then
-  _resolved=$(type -P gbrain 2>/dev/null)
+_tenxbrain=${sq(program)}
+if [ ! -x "$_tenxbrain" ]; then
+  _resolved=$(type -P tenxbrain 2>/dev/null)
   if [ -n "$_resolved" ]; then
-    echo "$(date -u +%FT%TZ) [gbrain-serve] baked CLI path is gone:" ${sq(program)} "- using $_resolved"
+    echo "$(date -u +%FT%TZ) [tenxbrain-serve] baked CLI path is gone:" ${sq(program)} "- using $_resolved"
     exec "$_resolved" ${serveArgs}
   fi
-  echo "$(date -u +%FT%TZ) [gbrain-serve] gbrain CLI not found at" ${sq(program)} "nor on PATH; re-run: gbrain mcp expose" >&2
+  echo "$(date -u +%FT%TZ) [tenxbrain-serve] tenxbrain CLI not found at" ${sq(program)} "nor on PATH; re-run: tenxbrain mcp expose" >&2
   exit 1
 fi
-exec "$_gbrain"${programTail ? ` ${programTail}` : ''} ${serveArgs}
+exec "$_tenxbrain"${programTail ? ` ${programTail}` : ''} ${serveArgs}
 `;
 }
 
@@ -282,7 +282,7 @@ export function systemdArg(s: string): string {
 
 export function renderServeSystemdUnit(p: SystemdParams): string {
   return `[Unit]
-Description=GBrain MCP server (gbrain serve --http)
+Description=TenxBrain MCP server (tenxbrain serve --http)
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=300

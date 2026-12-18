@@ -11,7 +11,7 @@ import { STAMP_ROW_FUNCTION } from '../persistence/attribution-schema.ts';
 // facts_refuse_purged and facts_preserve_withdrawal triggers keep their
 // functions and now fire on UPDATE only. The write-attribution function is
 // re-created so the guard's withdrawal stamp (an UPDATE under
-// gbrain.fact_withdrawal_stamp) keeps the row's last_write_* values.
+// tenxbrain.fact_withdrawal_stamp) keeps the row's last_write_* values.
 // Function and trigger DDL only: no row changes.
 export const v264: Migration = {
   version: 264,

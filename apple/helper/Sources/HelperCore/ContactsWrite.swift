@@ -259,7 +259,7 @@ public final class ContactsWriter {
     public static let bodyLimit = 256 * 1024
     public static let keep: TimeInterval = 7 * 86400
     public static let backupCap = 2 * 1024 * 1024 * 1024
-    public static let addedGroup = "Added by GBrain"
+    public static let addedGroup = "Added by TenxBrain"
     static let enrichOps: Set<String> = ["create", "fill", "add_value", "group_add"]
     static let ownerOps: Set<String> = enrichOps.union(["set", "remove_value", "group_remove", "delete", "merge"])
 
@@ -287,7 +287,7 @@ public final class ContactsWriter {
 
     static let writeOff = problem("contacts_write_off", 403, "Contacts writes are off",
                                   "Contacts writes are switched off on this Mac, so nothing was changed.",
-                                  fix: "On the Mac, run: \"$HOME/Applications/GBrain Helper.app/Contents/MacOS/gbrain-apple-helper\" contacts-write on")
+                                  fix: "On the Mac, run: \"$HOME/Applications/TenxBrain Helper.app/Contents/MacOS/tenxbrain-apple-helper\" contacts-write on")
 
     public func handle(_ request: HTTPRequest, grants: [TokenGrant]) -> SendReply {
         let policy = policy()
@@ -358,8 +358,8 @@ public final class ContactsWriter {
 
     static func nextStep(_ stop: String, batch: String) -> String {
         switch stop {
-        case "quota": return "The daily limit on this Mac was reached; the rest of the batch waits until tomorrow (UTC). Raise it only on the Mac: gbrain-apple-helper contacts-write limits set <name>=<n>"
-        case "readback_mismatch", "save_failed": return "Read the card again (gbrain apple-contacts status --json), and undo this batch if needed on the Mac: gbrain-apple-helper contacts-restore --batch \(batch) --dry-run"
+        case "quota": return "The daily limit on this Mac was reached; the rest of the batch waits until tomorrow (UTC). Raise it only on the Mac: tenxbrain-apple-helper contacts-write limits set <name>=<n>"
+        case "readback_mismatch", "save_failed": return "Read the card again (tenxbrain apple-contacts status --json), and undo this batch if needed on the Mac: tenxbrain-apple-helper contacts-restore --batch \(batch) --dry-run"
         default: return "Fix the cause, then send the remaining changes again; finished keys are answered from the journal."
         }
     }

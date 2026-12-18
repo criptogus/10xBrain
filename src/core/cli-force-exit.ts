@@ -21,7 +21,7 @@
  *           │  + 2 × pool-end bound + slack, floor 10s). The backstop fires
  *           │  ONLY if a component violated its own bound; on fire it prints
  *           │  a truthful banner and *flushThenExit(currentExitCode()).
- *           │  GBRAIN_TEARDOWN_DEADLINE_MS overrides (incident escape hatch).
+ *           │  TENX_TEARDOWN_DEADLINE_MS overrides (incident escape hatch).
  *           ▼
  *     drain background sinks (bounded per-sink; CLI-exit-only contract)
  *           ▼
@@ -77,7 +77,7 @@ export function shouldForceExitAfterMain(
   // Resolve the command the same way main() does — parseGlobalFlags strips
   // global flags INCLUDING space-separated values (`--timeout 30s`), so the
   // command here always matches the dispatched one. The old first-non-dash
-  // heuristic saw `30s` as the command for `gbrain --timeout 30s serve` and
+  // heuristic saw `30s` as the command for `tenxbrain --timeout 30s serve` and
   // (post-#2084, where this gates an unconditional process.exit) would have
   // killed the daemon ~250ms after boot. Cross-model adversarial finding.
   let rest: string[];
@@ -128,15 +128,15 @@ const FLUSH_GUARD_MS = 2_000;
 const FLUSH_GRACE_PIPE_MS = 250;
 
 /**
- * Resolve the non-TTY aliveness grace: `GBRAIN_FLUSH_GRACE_MS` env override
+ * Resolve the non-TTY aliveness grace: `TENX_FLUSH_GRACE_MS` env override
  * (incident/batch escape hatch, same env-only pattern as
- * GBRAIN_TEARDOWN_DEADLINE_MS) over the 250ms default. Consumers piping LARGE
+ * TENX_TEARDOWN_DEADLINE_MS) over the 250ms default. Consumers piping LARGE
  * payloads into slow readers (a reader that attaches later than the grace
  * loses the tail — Bun gives no delivery signal to wait on) can raise it;
  * high-frequency agent loops capturing to files can lower it.
  */
 function resolveFlushGraceMs(): number {
-  const env = Number(process.env.GBRAIN_FLUSH_GRACE_MS);
+  const env = Number(process.env.TENX_FLUSH_GRACE_MS);
   if (Number.isFinite(env) && env >= 0) return env;
   return FLUSH_GRACE_PIPE_MS;
 }
@@ -150,15 +150,15 @@ function resolveFlushGraceMs(): number {
 const STDOUT_DRAIN_DEADLINE_MS = 120_000;
 
 /**
- * Resolve the stdout tail-drain cap: `GBRAIN_STDOUT_DRAIN_DEADLINE_MS` env
- * override (same env-only pattern as GBRAIN_TEARDOWN_DEADLINE_MS) over the
+ * Resolve the stdout tail-drain cap: `TENX_STDOUT_DRAIN_DEADLINE_MS` env
+ * override (same env-only pattern as TENX_TEARDOWN_DEADLINE_MS) over the
  * 120s default. `0` disables the cap entirely (pre-cap unbounded behavior).
  * On expiry the exit seam prints a one-line stderr note and proceeds to the
  * fence + grace — bounded truncation with a visible message beats an
  * invisible hang.
  */
 export function resolveStdoutDrainDeadlineMs(): number {
-  const env = Number(process.env.GBRAIN_STDOUT_DRAIN_DEADLINE_MS);
+  const env = Number(process.env.TENX_STDOUT_DRAIN_DEADLINE_MS);
   if (Number.isFinite(env) && env >= 0) return env;
   return STDOUT_DRAIN_DEADLINE_MS;
 }
@@ -167,9 +167,9 @@ export function resolveStdoutDrainDeadlineMs(): number {
 const DEFAULT_DRAIN_TIMEOUT_MS = 2_000;
 
 /**
- * Resolve the per-sink drain budget: `GBRAIN_DRAIN_TIMEOUT_MS` env override
+ * Resolve the per-sink drain budget: `TENX_DRAIN_TIMEOUT_MS` env override
  * (slow-provider escape hatch, same env-only pattern as
- * GBRAIN_TEARDOWN_DEADLINE_MS) over the 2000ms default. An explicit
+ * TENX_TEARDOWN_DEADLINE_MS) over the 2000ms default. An explicit
  * `drainTimeoutMs` from a call site still wins — the env replaces only the
  * DEFAULT. The 2s default assumes a sub-second cloud chat provider; a
  * self-hosted model (e.g. ollama at 10-20s per completion) can never finish a
@@ -181,7 +181,7 @@ const DEFAULT_DRAIN_TIMEOUT_MS = 2_000;
  * from the resolved value, so the deadline widens with it.
  */
 export function resolveDrainTimeoutMs(): number {
-  const env = Number(process.env.GBRAIN_DRAIN_TIMEOUT_MS);
+  const env = Number(process.env.TENX_DRAIN_TIMEOUT_MS);
   if (Number.isFinite(env) && env > 0) return env;
   return DEFAULT_DRAIN_TIMEOUT_MS;
 }
@@ -191,14 +191,14 @@ export function resolveDrainTimeoutMs(): number {
  * it guards so it fires only when a component violated its own bound (#2084
  * eng-review D9 — a static 10s fired on healthy-but-slow bounded teardown:
  * 4 sinks × 2s + facts grace + 2 × ~2.5s pool ends ≈ 13s).
- * `GBRAIN_TEARDOWN_DEADLINE_MS` overrides the formula (incident escape hatch,
- * same env-only pattern as the GBRAIN_SYNC_* knobs).
+ * `TENX_TEARDOWN_DEADLINE_MS` overrides the formula (incident escape hatch,
+ * same env-only pattern as the TENX_SYNC_* knobs).
  */
 export function computeTeardownDeadlineMs(opts: {
   sinkCount: number;
   drainTimeoutMs: number;
 }): number {
-  const env = Number(process.env.GBRAIN_TEARDOWN_DEADLINE_MS);
+  const env = Number(process.env.TENX_TEARDOWN_DEADLINE_MS);
   if (Number.isFinite(env) && env > 0) return env;
   // +500 mirrors endPoolBounded's slack over the postgres.js hint (db.ts);
   // ×2 budgets the worst case of two sequential pool ends (direct + read).
@@ -211,7 +211,7 @@ export function computeTeardownDeadlineMs(opts: {
   // false-backstop class this formula exists to kill). #4284: the close
   // bound is env-tunable (its own warn text tells operators to raise it),
   // so budget the RESOLVED bound, never a hardcoded copy of its default —
-  // a 60s GBRAIN_PGLITE_CLOSE_TIMEOUT_MS must widen this backstop too.
+  // a 60s TENX_PGLITE_CLOSE_TIMEOUT_MS must widen this backstop too.
   const disconnectDrainBoundMs = opts.sinkCount * SINK_DRAIN_TIMEOUT_MS;
   const pgliteCloseBoundMs = pgliteCloseTimeoutMs();
   const computed =
@@ -234,7 +234,7 @@ export interface MinimalWritable {
 }
 
 /**
- * #2084 — the CLI's exit verdict lives in a gbrain-OWNED variable, never read
+ * #2084 — the CLI's exit verdict lives in a tenxbrain-OWNED variable, never read
  * back from `process.exitCode`. PGLite's Emscripten runtime writes its own
  * status into `process.exitCode` at arbitrary points DURING a run (99 at
  * create; in-memory brains run initdb whose exit status, e.g. 100, lands on a
@@ -398,7 +398,7 @@ export function flushThenExit(code: number, opts: FlushThenExitOpts = {}): void 
       deadline = setTimeout(() => {
         try {
           (opts.stderr ?? process.stderr).write(
-            `[cli] stdout tail drain exceeded ${drainDeadlineMs}ms (GBRAIN_STDOUT_DRAIN_DEADLINE_MS) — exiting; piped output may be truncated\n`,
+            `[cli] stdout tail drain exceeded ${drainDeadlineMs}ms (TENX_STDOUT_DRAIN_DEADLINE_MS) — exiting; piped output may be truncated\n`,
           );
         } catch {
           // stderr gone — still proceed to exit
@@ -714,7 +714,7 @@ export function drainStdoutQueueSync(deadlineMs: number = resolveStdoutDrainDead
     if (deadlineMs > 0 && Date.now() - startedAt >= deadlineMs) {
       try {
         process.stderr.write(
-          `[cli] stdout tail drain exceeded ${deadlineMs}ms (GBRAIN_STDOUT_DRAIN_DEADLINE_MS) — exiting; piped output may be truncated\n`,
+          `[cli] stdout tail drain exceeded ${deadlineMs}ms (TENX_STDOUT_DRAIN_DEADLINE_MS) — exiting; piped output may be truncated\n`,
         );
       } catch {
         // stderr gone — still proceed to exit
@@ -914,7 +914,7 @@ function writeJsonFallbackIfMissing(exitCode: number): void {
     message: signalled ? `The command was interrupted by a signal (exit ${exitCode}) before it wrote its JSON result. Nothing was read, so this is not an empty result.`
       : `The command exited with status ${exitCode} without writing its JSON result.`,
     suggestion: signalled ? 'Re-run the same command with a longer timeout; large brains can take minutes.'
-      : 'Re-run without --json to read the error on stderr, or run `gbrain doctor --json`.',
+      : 'Re-run without --json to read the error on stderr, or run `tenxbrain doctor --json`.',
     exit_code: exitCode,
     contract_version: 1,
   };
@@ -1037,7 +1037,7 @@ export interface FinishCliTeardownOpts {
   /** Engine to disconnect. A disconnect throw is warned + swallowed (D3). */
   engine: { disconnect(): Promise<void> };
   /**
-   * Per-sink drain budget. Default: `GBRAIN_DRAIN_TIMEOUT_MS` env override,
+   * Per-sink drain budget. Default: `TENX_DRAIN_TIMEOUT_MS` env override,
    * else 2000 (the registry default).
    */
   drainTimeoutMs?: number;
@@ -1072,7 +1072,7 @@ export async function finishCliTeardown(opts: FinishCliTeardownOpts): Promise<vo
     warn(
       `[cli] teardown (background-work drain + engine.disconnect()) did not return within ${deadlineMs}ms — force-exiting`,
     );
-    // currentExitCode() reads the gbrain-owned verdict channel — an errored
+    // currentExitCode() reads the tenxbrain-owned verdict channel — an errored
     // op's setCliExitVerdict(1) is honored even when PGLite has scribbled over
     // process.exitCode; a bare exit(0) would mask the failure.
     flushThenExit(currentExitCode(), opts);

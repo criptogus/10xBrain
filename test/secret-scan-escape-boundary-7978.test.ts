@@ -38,7 +38,7 @@ const KEYS: ReadonlyArray<{ pattern: string; make(): string }> = [
   { pattern: 'huggingface', make: () => j('_', 'hf', alnum(34)) },
   { pattern: 'digitalocean', make: () => j('_', 'dop', 'v1', hex(64)) },
   ...PROVIDER_KEY_SHAPES.map((s) => ({ pattern: s.pattern, make: s.make })),
-  { pattern: 'gbrain_token', make: () => j('_', 'gbrain', 'at', hex(64)) },
+  { pattern: 'tenxbrain_token', make: () => j('_', 'tenxbrain', 'at', hex(64)) },
   { pattern: 'jwt', make: () => j('.', 'eyJ' + SEG(), SEG(), SEG()) },
 ];
 

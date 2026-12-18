@@ -40,10 +40,10 @@ describe('hidden-tool hint', () => {
     expect(fix.mcp).toEqual({ tool: 'request_tools', arguments: { surface: 'full' } });
     expect(fix.next).toBe('run');
     expect(fix.consent).toEqual([]);
-    expect(fix.argv?.slice(0, 3)).toEqual(['gbrain', 'doctor', '--json']);
-    expect(hint.fix.why).toContain('GBRAIN_SURFACE=full');
-    expect(hint.fix.why).toContain('An inherited GBRAIN_SURFACE overrides a pinned --surface');
-    expect(hint.fix.why).toContain('claude mcp add gbrain -e GBRAIN_SURFACE=full');
+    expect(fix.argv?.slice(0, 3)).toEqual(['tenxbrain', 'doctor', '--json']);
+    expect(hint.fix.why).toContain('TENX_SURFACE=full');
+    expect(hint.fix.why).toContain('An inherited TENX_SURFACE overrides a pinned --surface');
+    expect(hint.fix.why).toContain('claude mcp add tenxbrain -e TENX_SURFACE=full');
   });
 
   test('verbs (request_tools absent) or widening off: the persistent route, relayed to the user', () => {
@@ -51,7 +51,7 @@ describe('hidden-tool hint', () => {
       const { hint, fix } = rendered(opts, canWiden);
       expect(fix.mcp).toBeUndefined();
       expect(fix.next).toBe('tell_user_to_run');
-      expect(fix.user_message).toContain('GBRAIN_SURFACE=full');
+      expect(fix.user_message).toContain('TENX_SURFACE=full');
       expect(hint.suggestion).toContain('cannot widen it');
     }
   });
@@ -70,8 +70,8 @@ describe('hidden-tool hint', () => {
     expect(hint.fix.why).toContain('this connection stays read-only');
   });
 
-  test('GBRAIN_MCP_FORCE_SURFACE=starter: no widen past the clamp', async () => {
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'starter' }, () => {
+  test('TENX_MCP_FORCE_SURFACE=starter: no widen past the clamp', async () => {
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'starter' }, () => {
       const { hint, fix } = rendered(stdio(starter, 'starter'), true);
       expect(fix.mcp).toBeUndefined();
       expect(hint.suggestion).toContain('cannot widen it');
@@ -109,10 +109,10 @@ describe('D2 hidden-takes scenario, installed configurations', () => {
 
   type Notices = Array<{ code: string; why: string; fix?: { mcp?: { tool: string; arguments: Record<string, unknown> }; next: string; argv?: string[]; then?: unknown } }>;
   const noticesOf = (r: { _meta?: Record<string, unknown>; content: Array<{ text: string }>; isError?: boolean }): Notices =>
-    r.isError ? JSON.parse(r.content[0].text).notices ?? [] : (r._meta?.gbrain_notices as Notices | undefined) ?? [];
+    r.isError ? JSON.parse(r.content[0].text).notices ?? [] : (r._meta?.tenxbrain_notices as Notices | undefined) ?? [];
   const hiddenNotice = (r: Parameters<typeof noticesOf>[0]) => noticesOf(r).find(n => n.code === 'hidden_tool_content');
 
-  /** A stdio server as `gbrain serve` builds it: one session surface, a listing over the advertised surface, a reveal hook. */
+  /** A stdio server as `tenxbrain serve` builds it: one session surface, a listing over the advertised surface, a reveal hook. */
   function stdioConnection(opts: { surface: McpSurface; advertised?: McpSurface | null; readOnly?: boolean; widenAllowed?: boolean }) {
     const reveals: string[][] = [];
     const listChanged = { count: 0 };
@@ -230,7 +230,7 @@ describe('D2 hidden-takes scenario, installed configurations', () => {
     const n = hiddenNotice(await dispatchToolCall(engine, 'get_page', { slug: SLUG }, c.dispatchOpts()))!;
     expect(n.fix!.mcp).toBeUndefined();
     expect(n.fix!.next).toBe('tell_user_to_run');
-    expect(n.fix!.argv!.slice(0, 4)).toEqual(['gbrain', 'takes-list', '--page-slug', SLUG]);
+    expect(n.fix!.argv!.slice(0, 4)).toEqual(['tenxbrain', 'takes-list', '--page-slug', SLUG]);
     const full = stdioConnection({ surface: 'full', readOnly: true });
     expect(hiddenNotice(await dispatchToolCall(engine, 'get_page', { slug: SLUG }, full.dispatchOpts()))).toBeUndefined();
     expect(await takesVisibleBy(full.dispatchOpts)).toEqual([fenceTranscriptText('Renewal ARR forecast 1.2M', SLUG)]); // #8377: a stdio reader gets a claim below the owner's tier quoted
@@ -249,8 +249,8 @@ describe('D2 hidden-takes scenario, installed configurations', () => {
     const snapshot = auth.allowedOperations ?? null;
     const surface = (auth.surface && ['verbs', 'starter', 'full'].includes(auth.surface) ? auth.surface : ceiling) as McpSurface;
     const callable = filterOpsForSurface(operations.filter(o => !o.localOnly), surface).filter(o => !snapshot || snapshot.includes(o.name));
-    const full: AuthInfo = { token: 't', clientId: 'gbrain_cl_hidden_example', clientName: 'hidden-example', scopes: ['read'], expiresAt: 1,
-      principal: { kind: 'oauth_client', id: 'gbrain_cl_hidden_example' }, sourceId: 'default', allowedSources: ['default'], grantRevision: 3,
+    const full: AuthInfo = { token: 't', clientId: 'tenxbrain_cl_hidden_example', clientName: 'hidden-example', scopes: ['read'], expiresAt: 1,
+      principal: { kind: 'oauth_client', id: 'tenxbrain_cl_hidden_example' }, sourceId: 'default', allowedSources: ['default'], grantRevision: 3,
       effectiveSurface: surface, ...auth } as AuthInfo;
     return () => ({ remote: true, transport: 'http', sourceId: 'default', takesHoldersAllowList: ['world'], auth: full, surface, surfaceCeiling: ceiling,
       allowedOps: new Set(callable.map(o => o.name)), noticeLedger: ledger, config: { engine: 'pglite' } as any });
@@ -264,7 +264,7 @@ describe('D2 hidden-takes scenario, installed configurations', () => {
     const n = hiddenNotice(r)!;
     expect(n.fix!.mcp).toBeUndefined();
     expect(n.fix!.next).toBe('tell_user_to_run');
-    expect(n.fix!.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', 'gbrain_cl_hidden_example', '--surface', 'full', '--dry-run']);
+    expect(n.fix!.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', 'tenxbrain_cl_hidden_example', '--surface', 'full', '--dry-run']);
     const grant = noticesOf(r).find(x => x.code === 'grant_blocked_operations')!;
     expect(grant.why).toContain('which the brain owner pinned');
     expect(grant.fix!.next).toBe('tell_user_to_run');

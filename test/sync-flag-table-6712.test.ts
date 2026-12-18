@@ -1,5 +1,5 @@
 /**
- * #6712 PR 2 (L3): every `gbrain sync` flag is classified once, in `SYNC_FLAGS` (src/core/sync-flags.ts). The serve
+ * #6712 PR 2 (L3): every `tenxbrain sync` flag is classified once, in `SYNC_FLAGS` (src/core/sync-flags.ts). The serve
  * ladder, its wire validator and the PGLite owner lane derive their allowlists from it.
  *
  * Protects:
@@ -35,7 +35,7 @@ const flags = SYNC_FLAGS as Record<string, SyncFlagSpec>;
 const retired = Object.values(WIRE_SKEW_WINDOWS).map(window => window.field);
 let engine: PGLiteEngine;
 const servers: net.Server[] = [];
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-flags-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-flags-'));
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => {
   for (const server of servers) server.close();
@@ -105,7 +105,7 @@ test('a retired wire field is never in the table and is accepted, dropped and na
     const started = await startDelegatedSync(engine, { sourceId: 'missing-source', dryRun: true, explicitProcessing: ['noEmbed'], timeoutSeconds: 5 }, randomUUID());
     expect(started.ok).toBe(true);
   } finally { process.stderr.write = write; }
-  const notices = lines.filter(line => line.includes('[gbrain notice]'));
+  const notices = lines.filter(line => line.includes('[tenxbrain notice]'));
   expect(notices).toHaveLength(1);
   expect(notices[0]).toContain('`explicitProcessing`');
   expect(notices[0]).toContain(WIRE_SKEW_WINDOWS.explicitProcessing.accept_until);
@@ -131,7 +131,7 @@ test('a newer CLI never sends a retired field to the serve, whatever its options
   const write = process.stderr.write.bind(process.stderr); process.stderr.write = (() => true) as typeof process.stderr.write;
   let outcome: unknown;
   try {
-    outcome = await withEnv({ GBRAIN_HOME: home }, () => maybeDelegateManagedSyncToServe(engine, ['--source', 'notes', '--no-pull', '--no-embed'],
+    outcome = await withEnv({ TENX_HOME: home }, () => maybeDelegateManagedSyncToServe(engine, ['--source', 'notes', '--no-pull', '--no-embed'],
       { sourceId: 'notes', noPull: true, noEmbed: true, explicitProcessing: ['noEmbed'] } as unknown as SyncOpts,
       { config: { engine: 'postgres', database_url: 'postgresql://example.invalid/brain' }, probe: async () => serve, socket: async () => ({ sock, secret }), env: {} }));
   } finally { console.error = err; process.stderr.write = write; }

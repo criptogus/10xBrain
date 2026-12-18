@@ -102,7 +102,7 @@ describe('engine parity: raw_sql', () => {
   // for a timeout or a permission error). The Rust engine serves no raw SQL, so there the real lookup read refuses and the
   // card ends on the typed `raw_sql` refusal (before: it swallowed the refusal and answered found:false on every Rust
   // brain). Known stop: the Rust store owns a typed page-row lookup (exact title / slug / slug-suffix with the card's
-  // columns) in its pages store member family (rust/crates/gbrain-store, store-members/pages.ts); until it lands the
+  // columns) in its pages store member family (rust/crates/tenxbrain-store, store-members/pages.ts); until it lands the
   // card cannot run there.
   parityTest(
     'entity: a failed page lookup read is marked degraded, never found:false alone (Rust: typed raw_sql refusal)',

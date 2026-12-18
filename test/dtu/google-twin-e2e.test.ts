@@ -3,7 +3,7 @@
  * Bun.serve Google API Digital Twin (ZERO fetchImpl mocks, ZERO mock.module).
  *
  * Drives real GoogleTokenProvider + FileVaultBackend on disk + real HTTP fetch()
- * via GBRAIN_GOOGLE_API_BASE_URL + real PGLiteEngine + real runGoogleSync and
+ * via TENX_GOOGLE_API_BASE_URL + real PGLiteEngine + real runGoogleSync and
  * real headless CLI subprocess (bun run src/cli.ts sync).
  */
 
@@ -120,7 +120,7 @@ async function seedBackfilledSource(
       syncDir,
     );
 
-    const res = await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: twin.origin }, () =>
+    const res = await withEnv({ TENX_GOOGLE_API_BASE_URL: twin.origin }, () =>
       runGoogleSync(engine, sourceId, cfg, { sourceId, noEmbed: true, noExtract: true }, undefined, vault),
     );
     expect(['first_sync', 'synced']).toContain(res.status);
@@ -139,7 +139,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
   const outcomes: DtuScenarioOutcome[] = [];
 
   beforeAll(async () => {
-    rootDir = mkdtempSync(join(tmpdir(), 'gbrain-dtu-google-'));
+    rootDir = mkdtempSync(join(tmpdir(), 'tenxbrain-dtu-google-'));
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -152,7 +152,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
     rmSync(rootDir, { recursive: true, force: true });
   });
 
-  test('0. Security guard: GBRAIN_GOOGLE_API_BASE_URL enforces strict IP-literal http loopback origin confinement', async () => {
+  test('0. Security guard: TENX_GOOGLE_API_BASE_URL enforces strict IP-literal http loopback origin confinement', async () => {
     await runDtuScenario(outcomes, 'loopback-base-url-confinement', () => {
       const rejectedCases = [
         'https://evil.example',
@@ -175,7 +175,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
         'not-a-valid-url',
       ];
       for (const bad of rejectedCases) {
-        withEnv({ GBRAIN_GOOGLE_API_BASE_URL: bad }, () => {
+        withEnv({ TENX_GOOGLE_API_BASE_URL: bad }, () => {
           expect(() => resolveGoogleTwinOrigin()).toThrow();
           try {
             resolveGoogleTwinOrigin();
@@ -187,7 +187,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
         });
       }
 
-      withEnv({ GBRAIN_GOOGLE_API_BASE_URL: undefined }, () => {
+      withEnv({ TENX_GOOGLE_API_BASE_URL: undefined }, () => {
         expect(resolveGoogleTwinOrigin()).toBeNull();
         expect(gmailBaseUrl()).toBe('https://gmail.googleapis.com/gmail/v1');
         expect(calendarBaseUrl()).toBe('https://www.googleapis.com/calendar/v3');
@@ -203,7 +203,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
         ['http://127.0.0.1:19876/', 'http://127.0.0.1:19876'],
         ['http://[::1]:19876', 'http://[::1]:19876'],
       ] as const) {
-        withEnv({ GBRAIN_GOOGLE_API_BASE_URL: input }, () => {
+        withEnv({ TENX_GOOGLE_API_BASE_URL: input }, () => {
           expect(resolveGoogleTwinOrigin()).toBe(expected);
         });
       }
@@ -248,7 +248,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
         'google-redirect-rejection',
         async () => {
         const origin = `http://127.0.0.1:${redirector.port}`;
-        await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: origin }, async () => {
+        await withEnv({ TENX_GOOGLE_API_BASE_URL: origin }, async () => {
           await expect(
             exchangeCode({
               clientId: 'twin-client',
@@ -324,7 +324,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
             syncDir,
           );
 
-          const result = await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: fullTwin.origin }, () =>
+          const result = await withEnv({ TENX_GOOGLE_API_BASE_URL: fullTwin.origin }, () =>
             runGoogleSync(engine, 'gtwin-full', cfg, { sourceId: 'gtwin-full', noEmbed: true, noExtract: true }, undefined, vault),
           );
 
@@ -367,7 +367,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
 
           // Verify real-shape Gmail text/calendar part (bare mimeType + Content-Type header method=REQUEST) over real HTTP
           const tokensForCheck = new GoogleTokenProvider(vault, `google:${fullTwin.state.accountEmail}`);
-          const inviteThread = await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: fullTwin.origin }, () =>
+          const inviteThread = await withEnv({ TENX_GOOGLE_API_BASE_URL: fullTwin.origin }, () =>
             new GmailClient(tokensForCheck, undefined, () => {}, fullTwin.state.clientId).getThread('t-002', fullTwin.state.accountEmail),
           );
           expect(inviteThread?.messages[0]?.calendarMethod).toBe('REQUEST');
@@ -428,7 +428,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
             syncDir,
           );
 
-          const res = await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: rlTwin.origin }, () =>
+          const res = await withEnv({ TENX_GOOGLE_API_BASE_URL: rlTwin.origin }, () =>
             runGoogleSync(engine, 'gtwin-rl', cfg, { sourceId: 'gtwin-rl', noEmbed: true, noExtract: true }, undefined, vault),
           );
           expect(['first_sync', 'synced']).toContain(res.status);
@@ -509,7 +509,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
             organization: 'Gamma Example Corp',
           });
 
-          const res = await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: incTwin.origin }, () =>
+          const res = await withEnv({ TENX_GOOGLE_API_BASE_URL: incTwin.origin }, () =>
             runGoogleSync(engine, 'gtwin-inc', cfg, { sourceId: 'gtwin-inc', noEmbed: true, noExtract: true }, undefined, vault),
           );
           expect(res.status).toBe('synced');
@@ -562,7 +562,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
           expTwin.state.profileHistoryId = '2000';
           expTwin.state.calendarSyncToken = 'cal-sync-reanchored';
 
-          const res = await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: expTwin.origin }, () =>
+          const res = await withEnv({ TENX_GOOGLE_API_BASE_URL: expTwin.origin }, () =>
             runGoogleSync(engine, 'gtwin-exp', cfg, { sourceId: 'gtwin-exp', noEmbed: true, noExtract: true }, undefined, vault),
           );
           expect(['synced', 'up_to_date']).toContain(res.status);
@@ -600,7 +600,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
 
           errTwin.state.disabledApis.add('gmail');
           let disabledErr: unknown;
-          await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: errTwin.origin }, async () => {
+          await withEnv({ TENX_GOOGLE_API_BASE_URL: errTwin.origin }, async () => {
             try {
               await gmail.getProfile();
             } catch (e) {
@@ -614,7 +614,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
           errTwin.state.disabledApis.delete('gmail');
           errTwin.state.scopeMissingApis.add('gmail');
           let scopeErr: unknown;
-          await withEnv({ GBRAIN_GOOGLE_API_BASE_URL: errTwin.origin }, async () => {
+          await withEnv({ TENX_GOOGLE_API_BASE_URL: errTwin.origin }, async () => {
             try {
               await gmail.getProfile();
             } catch (e) {
@@ -637,9 +637,9 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
     }
   });
 
-  test('6. True headless CLI subprocess (gbrain sync --source) drives full Google twin end-to-end', async () => {
+  test('6. True headless CLI subprocess (tenxbrain sync --source) drives full Google twin end-to-end', async () => {
     const cliTwin = startGoogleTwin(createDefaultGoogleTwinState());
-    const cliHome = mkdtempSync(join(tmpdir(), 'gbrain-dtu-cli-home-'));
+    const cliHome = mkdtempSync(join(tmpdir(), 'tenxbrain-dtu-cli-home-'));
     let firstSyncCalls = 0;
     try {
       await runDtuScenario(
@@ -653,9 +653,9 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
           });
           expect(initRes.exitCode).toBe(0);
 
-          const gbrainDir = existsSync(join(cliHome, 'config.json')) ? cliHome : join(cliHome, '.gbrain');
-          mkdirSync(gbrainDir, { recursive: true });
-          await seedDiskVault(join(gbrainDir, 'credentials.json'), cliTwin, 'ya29.twin-initial-expired');
+          const tenxbrainDir = existsSync(join(cliHome, 'config.json')) ? cliHome : join(cliHome, '.tenxbrain');
+          mkdirSync(tenxbrainDir, { recursive: true });
+          await seedDiskVault(join(tenxbrainDir, 'credentials.json'), cliTwin, 'ya29.twin-initial-expired');
 
           const syncDir = join(cliHome, 'google-sync');
           mkdirSync(syncDir, { recursive: true });
@@ -671,7 +671,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
             {
               home: cliHome,
               env: {
-                GBRAIN_GOOGLE_API_BASE_URL: cliTwin.origin,
+                TENX_GOOGLE_API_BASE_URL: cliTwin.origin,
                 OPENAI_API_KEY: undefined,
                 ANTHROPIC_API_KEY: undefined,
                 GEMINI_API_KEY: undefined,
@@ -687,7 +687,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
           const syncRes = await runCli(['sync', '--source', 'google-cli-twin', '--no-embed'], {
             home: cliHome,
             env: {
-              GBRAIN_GOOGLE_API_BASE_URL: cliTwin.origin,
+              TENX_GOOGLE_API_BASE_URL: cliTwin.origin,
               OPENAI_API_KEY: undefined,
               ANTHROPIC_API_KEY: undefined,
               GEMINI_API_KEY: undefined,
@@ -712,7 +712,7 @@ describe('Surface 1: Google connector headless E2E against loopback HTTP digital
           cliTwin.resetLogs();
           const sync2Res = await runCli(['sync', '--source', 'google-cli-twin', '--no-embed'], {
             home: cliHome,
-            env: { GBRAIN_GOOGLE_API_BASE_URL: cliTwin.origin, OPENAI_API_KEY: undefined },
+            env: { TENX_GOOGLE_API_BASE_URL: cliTwin.origin, OPENAI_API_KEY: undefined },
             timeoutMs: 60_000,
           });
           expect(sync2Res.exitCode).toBe(0);

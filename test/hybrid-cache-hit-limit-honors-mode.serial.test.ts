@@ -38,15 +38,15 @@ const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedGbrainHome = process.env.GBRAIN_HOME;
+const savedtenxbrainHome = process.env.TENX_HOME;
 
 const PAGE_TYPES = ['note', 'company', 'person', 'decision', 'concept', 'idea'];
 const PAGE_COUNT = 60; // > tokenmax searchLimit (50), so every mode's cap — not the pool — drives the count.
-const KEYWORD = 'gbrain4356widget';
+const KEYWORD = 'tenxbrain4356widget';
 
 beforeAll(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-cache-hit-limit-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cache-hit-limit-'));
+  process.env.TENX_HOME = tmpHome;
 
   resetGateway();
   configureGateway({
@@ -71,8 +71,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
   try { await engine.disconnect(); } catch { /* ignore */ }
   resetGateway();
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }

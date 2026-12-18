@@ -9,7 +9,7 @@
  * by its record, to another source is skipped and extracts only when the phase
  * runs for that source; an unresolved session and legacy unstamped files (one
  * the sweep already ingested) are held with the resolver's reason, and
- * `gbrain sweep --assign-corpus <source> --apply` releases every one of them.
+ * `tenxbrain sweep --assign-corpus <source> --apply` releases every one of them.
  * Meeting transcripts stay default's. Before the fix every corpus transcript
  * was extracted into default and no other source discovered any. Runs on PGLite
  * and, with DATABASE_URL, Postgres.
@@ -25,7 +25,7 @@ import { runPhaseExtractAtoms } from '../src/core/cycle/extract-atoms.ts';
 import { runSweep } from '../src/commands/sweep.ts';
 import { CORPUS_UNRESOLVED_STAMP, ensureCorpusSpoolDir, sessionCorpusFileName } from '../src/core/context/corpus-segments.ts';
 import { freezeSessionSource } from '../src/core/context/corpus-source.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { ChatOpts, ChatResult } from '../src/core/ai/gateway.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
@@ -37,7 +37,7 @@ const engines: BrainEngine[] = [];
 let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-atoms-source-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-atoms-source-db-'));
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
     await engine.connect({ database_path: dataDir });
@@ -67,7 +67,7 @@ interface Run { result: Awaited<ReturnType<typeof runPhaseExtractAtoms>>; read: 
 describe('extract_atoms honors the session\'s frozen source (#7846)', () => {
   test('each session is extracted only into its own source; held files are released by --assign-corpus', async () => {
     for (const engine of engines) {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-atoms-source-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-atoms-source-'));
       const corpus = join(dir, 'corpus');
       const meetings = join(dir, 'meetings');
       const brainDir = join(dir, 'brain');
@@ -77,7 +77,7 @@ describe('extract_atoms honors the session\'s frozen source (#7846)', () => {
       const b = `source-b-${tag}`;
       const cleanup: string[] = [a, b];
       try {
-        await withEnv({ GBRAIN_HOME: join(dir, 'home'), CLAUDE_CONFIG_DIR: join(dir, 'claude'), GBRAIN_SOURCE: undefined }, async () => {
+        await withEnv({ TENX_HOME: join(dir, 'home'), CLAUDE_CONFIG_DIR: join(dir, 'claude'), TENX_SOURCE: undefined }, async () => {
           await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
           for (const id of [a, b]) await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [id]);
           await engine.setConfig('dream.synthesize.session_corpus_dir', corpus);
@@ -101,7 +101,7 @@ describe('extract_atoms honors the session\'s frozen source (#7846)', () => {
             const read: string[] = [];
             const result = await runPhaseExtractAtoms(engine, {
               sourceId, brainDir, _pages: [],
-              _loadConfig: () => ({ dream: { synthesize: { session_corpus_dir: corpus, meeting_transcripts_dir: meetings } } }) as unknown as GBrainConfig,
+              _loadConfig: () => ({ dream: { synthesize: { session_corpus_dir: corpus, meeting_transcripts_dir: meetings } } }) as unknown as TenxBrainConfig,
               _chat: async (opts: ChatOpts): Promise<ChatResult> => {
                 const file = basename(/^Source: (.*)$/m.exec(String(opts.messages[0]?.content ?? ''))?.[1] ?? '');
                 read.push(file);
@@ -129,7 +129,7 @@ describe('extract_atoms honors the session\'s frozen source (#7846)', () => {
             source_id: 'default',
             corpus_source_other: { [b]: 2 },
             held: { corpus_legacy_unstamped: 2, corpus_source_unresolved: 1 },
-            fix: [`gbrain dream --source ${b} --phase extract_atoms`, 'gbrain sweep --assign-corpus <source>'],
+            fix: [`tenxbrain dream --source ${b} --phase extract_atoms`, 'tenxbrain sweep --assign-corpus <source>'],
           });
           expect(first.result.summary).toContain(`2 corpus file(s) belong to other sources (${b}: 2)`);
           expect(first.result.summary).toContain('3 held with no frozen session source');
@@ -140,7 +140,7 @@ describe('extract_atoms honors the session\'s frozen source (#7846)', () => {
             source_id: b,
             corpus_source_other: { default: 1 },
             held: { corpus_legacy_unstamped: 2, corpus_source_unresolved: 1 },
-            fix: ['gbrain dream --source default --phase extract_atoms', 'gbrain sweep --assign-corpus <source>'],
+            fix: ['tenxbrain dream --source default --phase extract_atoms', 'tenxbrain sweep --assign-corpus <source>'],
           });
 
           const log = spyOn(console, 'log').mockImplementation(() => {});
@@ -154,7 +154,7 @@ describe('extract_atoms honors the session\'s frozen source (#7846)', () => {
           expect(third.read).toEqual(['sess-ingested.txt', 'sess-legacy.txt', unresolved].sort());
           expect(third.result.details.source_routing).toEqual({
             source_id: a, corpus_source_other: { default: 1, [b]: 2 }, held: {},
-            fix: ['gbrain dream --source default --phase extract_atoms', `gbrain dream --source ${b} --phase extract_atoms`],
+            fix: ['tenxbrain dream --source default --phase extract_atoms', `tenxbrain dream --source ${b} --phase extract_atoms`],
           });
 
           expect(await atomSources()).toEqual({

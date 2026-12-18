@@ -23,7 +23,7 @@
  * a raise edits the row in the same PR with a note saying why;
  * `--prune` lowers stale rows, `--print` prints the current counts.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root; baseline read from
+ * Seam: TENX_GUARD_ROOT (fixture tree root; baseline read from
  * <root>/scripts/engine-kind-branches-baseline.tsv).
  */
 import { readFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ import ts from 'typescript';
 import { isEngineFile } from './check-engine-raw-sql-ratchet.ts';
 import { runCountRatchet, tsFiles } from './lib/count-ratchet.ts';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 export const METRICS = ['kind_compare', 'kind_case'] as const;
 export type Metric = (typeof METRICS)[number];
 

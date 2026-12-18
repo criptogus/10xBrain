@@ -1,6 +1,6 @@
 /**
  * Unattended enrichment of the owner's Apple Contacts from their own brain (plan GST-3278, PR 2, decisions D2, D3, D5).
- * After a pull that finished cleanly, one batch goes to GBrain Helper's write route with the enrichment token
+ * After a pull that finished cleanly, one batch goes to TenxBrain Helper's write route with the enrichment token
  * (`requested_by: "enrich"`, which the helper limits to create, fill, add_value and group_add):
  *
  *   - an empty company or job title on a card linked to exactly one person page is filled from that page: its
@@ -12,13 +12,13 @@
  *     stated themselves (`content_origin user_said`); never a value another card holds;
  *   - only with `apple_contacts.enrich.create_cards` = true (default false: the owner is shrinking the address book),
  *     a new card, at most 10 a run (the helper allows 50 a day), for a Google Contacts entry no card shares a value with
- *     whose email or phone matches exactly one person page; the helper files it in "Added by GBrain".
+ *     whose email or phone matches exactly one person page; the helper files it in "Added by TenxBrain".
  *
  * Nothing here changes or removes a value already on a card; the helper refuses a fill on a field that is not empty.
  * Values come from the brain only, never an outside service. `apple_contacts.enrich` = dry_run records what would be
  * sent and sends nothing; on also needs `apple_contacts.write` = on and the 0600 token file in
  * `apple_contacts.write_token_file`. Each run's outcome is one op_checkpoints row, read by
- * `gbrain apple-contacts enrich status`; it holds card ids, fields and source pages, and no email or phone.
+ * `tenxbrain apple-contacts enrich status`; it holds card ids, fields and source pages, and no email or phone.
  */
 import { createHash } from 'node:crypto';
 import type { BrainEngine } from '../engine.ts';

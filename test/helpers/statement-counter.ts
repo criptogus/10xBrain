@@ -1,7 +1,7 @@
 /**
  * #6712 PR 3 (L6): the statement counter both engines' budget tests read.
  *
- * Postgres: the env-gated wire trace (`GBRAIN_SQL_TRACE`, src/core/sql-trace.ts)
+ * Postgres: the env-gated wire trace (`TENX_SQL_TRACE`, src/core/sql-trace.ts)
  * records every round trip at the socket; `readSqlTrace` loads it. PGLite has
  * no socket, so `countPgliteStatements` wraps the datastore's
  * `execProtocolRaw` (every PGLite query, named or unnamed, every simple query
@@ -17,7 +17,7 @@ import type { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 
 export interface StatementRecord { t: number; conn: number; kind: string; sql: string; ms?: number }
 
-/** Statement records of a `GBRAIN_SQL_TRACE` file (round trips: `execute`, `simple`, `describe`, `connect`). */
+/** Statement records of a `TENX_SQL_TRACE` file (round trips: `execute`, `simple`, `describe`, `connect`). */
 export function readSqlTrace(file: string): StatementRecord[] {
   let text = '';
   try { text = readFileSync(file, 'utf8'); } catch { return []; }

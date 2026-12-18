@@ -1,7 +1,7 @@
 /**
- * `gbrain repair captured-facts`: expire facts that the capture lanes
+ * `tenxbrain repair captured-facts`: expire facts that the capture lanes
  * (`hook:writeback`, `hook:compact`, `sweep:corpus`) extracted, before
- * v0.60.30.0, from gbrain's own claude-cli sessions (#5413, #5820) or from
+ * v0.60.30.0, from tenxbrain's own claude-cli sessions (#5413, #5820) or from
  * pasted text (#5812). Those releases stopped new extraction; this kind
  * cleans up the facts already stored.
  *
@@ -9,7 +9,7 @@
  * classified from its session (`source_session`; corpus rows carry
  * `sweep:corpus:<file>`, resolved with `corpusFileSessionId`):
  *   - evidenced (self-capture): the session id names a harness transcript
- *     under a gbrain claude-cli scratch project, or its corpus file sits in
+ *     under a tenxbrain claude-cli scratch project, or its corpus file sits in
  *     doctor's `<corpus>.quarantine/` directory.
  *   - ambiguous (paste candidate): a still-retained corpus file of the session
  *     holds a paste block, and at least 60% of the fact's content words occur
@@ -172,10 +172,10 @@ const targetSlug = (row: Pick<FactRow, 'row_num' | 'source_markdown_slug' | 'ent
 export async function classifyCapturedFacts(db: BrainEngine, sourceIds: string[], opts: ClassifyOptions = {}): Promise<CapturedFactsClassification> {
   const rows = await db.executeRaw<FactRow>(`
     SELECT f.id, f.source_id, f.source, f.source_session, f.fact, f.visibility, f.entity_slug, f.row_num, f.source_markdown_slug,
-           gbrain_fact_fingerprint(f.fact) AS fingerprint,
+           tenxbrain_fact_fingerprint(f.fact) AS fingerprint,
            EXISTS (SELECT 1 FROM facts a WHERE a.source_id=f.source_id AND a.id<>f.id AND a.expired_at IS NULL
              AND a.visibility=f.visibility AND a.entity_slug IS NOT DISTINCT FROM f.entity_slug
-             AND gbrain_fact_fingerprint(a.fact)=gbrain_fact_fingerprint(f.fact)
+             AND tenxbrain_fact_fingerprint(a.fact)=tenxbrain_fact_fingerprint(f.fact)
              AND COALESCE(a.source,'') <> ALL($2::text[])) AS legit_twin
       FROM facts f
      WHERE f.source_id=ANY($1::text[]) AND f.source=ANY($2::text[]) AND f.expired_at IS NULL AND f.superseded_by IS NULL
@@ -243,7 +243,7 @@ export async function classifyCapturedFacts(db: BrainEngine, sourceIds: string[]
 
 function previewCommand(scope: RepairScope, all: string[], includeAmbiguous: boolean): string {
   const source = scope.source_ids.length === 1 && all.length > 1 ? ` --source ${scope.source_ids[0]}` : '';
-  return `gbrain repair captured-facts${source}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
+  return `tenxbrain repair captured-facts${source}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
 }
 
 async function activeSources(engine: BrainEngine): Promise<string[]> {
@@ -286,7 +286,7 @@ export const capturedFactsRepair: RepairHandler = {
           ...(unreadable_corpus_files.length ? { unreadable_corpus_files: unreadable_corpus_files.length } : {}) } };
     }
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair captured-facts --apply expires only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair captured-facts --apply expires only the set a preview printed.',
         `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash>`,
         'docs/guides/repair.md#explicit-only-repair-kinds');
     }
@@ -352,7 +352,7 @@ export async function prepareCapturedFactsExpiry(engine: BrainEngine, row: Write
   if (!Array.isArray(ids) || !ids.every(id => Number.isSafeInteger(id))) {
     throw opError('invalid_params', 'The captured facts expiry intent does not name its facts.',
       `Request ${row.request_id} in source ${row.source_id} does not name the facts to expire, so nothing changed. Preview the repair again and apply the new preview after the user approves.`,
-      { fix: readFix('Previews the captured-facts repair without changing anything.', { argv: ['gbrain', 'repair', 'captured-facts', '--source', row.source_id, '--json'] }) });
+      { fix: readFix('Previews the captured-facts repair without changing anything.', { argv: ['tenxbrain', 'repair', 'captured-facts', '--source', row.source_id, '--json'] }) });
   }
   const snapshot = await engine.readPageSnapshot(row.slug, { sourceId: row.source_id });
   await authorizeWrite(engine, row.authority, 'submit_job', row.slug);

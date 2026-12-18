@@ -89,8 +89,8 @@ describe('search op — source_id param (#4398)', () => {
     const ctx = ctxOf({
       remote: true,
       auth: {
-        token: 'gbrain_at_test',
-        clientId: 'gbrain_cl_test',
+        token: 'tenxbrain_at_test',
+        clientId: 'tenxbrain_cl_test',
         scopes: ['read'],
         allowedSources: ['default'],
       } as OperationContext['auth'],

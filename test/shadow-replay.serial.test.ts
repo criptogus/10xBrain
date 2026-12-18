@@ -1,13 +1,13 @@
 /**
- * Shadow replay end to end: a real PGLite brain under a temporary GBRAIN_HOME, capture through the engine factory,
+ * Shadow replay end to end: a real PGLite brain under a temporary TENX_HOME, capture through the engine factory,
  * the nightly command seeding real PGLite and Rust copies, and the real `__replay-child` process.
  *
  * Protects: the replay child never reads the parent's working directory (`.env`, `.env.local`, `bunfig.toml` and its
  * preloads), so a provider key there never reaches it (real processes, no Rust addon needed); the first night only seeds; the second seals the recording (the recorder that wrote it has retired) and
  * replays it, and writes a report and a summary that hold no input string; the child never writes the live brain
  * files or config; two replays of the same epoch write byte-identical reports; a purge deletes the recording at once.
- * Serial because it sets GBRAIN_HOME. The Rust arm needs `bun run rust:build`; without it the file skips
- * (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes that an error).
+ * Serial because it sets TENX_HOME. The Rust arm needs `bun run rust:build`; without it the file skips
+ * (TENX_TEST_RUST_ADDON_REQUIRED=1 makes that an error).
  */
 import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
@@ -32,9 +32,9 @@ import { hmacKey } from '../src/shadow/replay.ts';
 import { shadowBrainKey, shadowDirFor } from '../src/shadow/state.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 const CLI = [process.execPath, join(import.meta.dir, '..', 'src', 'cli.ts')];
 const SECRET = { slug: 'people/zelda-secretname', title: 'Zelda Secretname', body: 'quarterly plan for project nightjar' };
 
@@ -44,7 +44,7 @@ function tree(root: string): Record<string, string> {
   const walk = (d: string) => {
     for (const f of readdirSync(d)) {
       const p = join(d, f);
-      if (relative(root, p).startsWith(join('.gbrain', 'shadow'))) continue;
+      if (relative(root, p).startsWith(join('.tenxbrain', 'shadow'))) continue;
       if (statSync(p).isDirectory()) walk(p);
       else out[relative(root, p)] = createHash('sha256').update(readFileSync(p)).digest('hex');
     }
@@ -55,7 +55,7 @@ function tree(root: string): Record<string, string> {
 
 describe('shadow replay end to end', () => {
   test('the replay child never loads .env, .env.local or bunfig.toml from the parent\'s working directory', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-replay-cwd-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-cwd-'));
     try {
       const parentDir = join(root, 'parent');
       const runDir = join(root, 'run');
@@ -64,11 +64,11 @@ describe('shadow replay end to end', () => {
       // Invented values only: a provider key in each env file, and a preload that marks the process.
       writeFileSync(join(parentDir, '.env'), 'OPENAI_API_KEY=sk-example-not-a-real-key-env\n');
       writeFileSync(join(parentDir, '.env.local'), 'ANTHROPIC_API_KEY=sk-example-not-a-real-key-local\n');
-      writeFileSync(join(parentDir, 'preload-marker.ts'), 'process.env.GBRAIN_TEST_PRELOAD_RAN = "1";\n');
+      writeFileSync(join(parentDir, 'preload-marker.ts'), 'process.env.TENX_TEST_PRELOAD_RAN = "1";\n');
       writeFileSync(join(parentDir, 'bunfig.toml'), 'preload = ["./preload-marker.ts"]\n');
       const probe = join(root, 'probe.ts');
       writeFileSync(probe, `import { writeFileSync } from 'node:fs';
-writeFileSync(process.argv[2]!, JSON.stringify({ env: process.env.OPENAI_API_KEY ?? null, local: process.env.ANTHROPIC_API_KEY ?? null, preload: process.env.GBRAIN_TEST_PRELOAD_RAN ?? null, cwd: process.cwd() }));\n`);
+writeFileSync(process.argv[2]!, JSON.stringify({ env: process.env.OPENAI_API_KEY ?? null, local: process.env.ANTHROPIC_API_KEY ?? null, preload: process.env.TENX_TEST_PRELOAD_RAN ?? null, cwd: process.cwd() }));\n`);
       const out = join(runDir, 'probe.json');
       // The parent runs in the planted directory, as a nightly job started from a project folder would.
       const parent = join(root, 'parent.ts');
@@ -89,9 +89,9 @@ process.exit(await child.exited);\n`);
   }, 60_000);
 
   test.skipIf(!HAVE_ADDON)('off by default; first night seeds; second night replays on PGLite and Rust without touching the brain', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-replay-e2e-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-e2e-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_RUST_ENGINE_ADDON: BUILT, GBRAIN_SHADOW_CHILD: undefined, GBRAIN_SHADOW_CAPTURE: undefined, GBRAIN_SHADOW_REPLAY_POSTGRES_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_RUST_ENGINE_ADDON: BUILT, TENX_SHADOW_CHILD: undefined, TENX_SHADOW_CAPTURE: undefined, TENX_SHADOW_REPLAY_POSTGRES_URL: undefined }, async () => {
         const config = { engine: 'pglite', database_path: join(home, 'brain.pglite') } as EngineConfig;
         const { saveConfig } = await import('../src/core/config.ts');
         saveConfig(config as never);
@@ -172,7 +172,7 @@ process.exit(await child.exited);\n`);
         const liveEpoch = readEpoch(cap)!.id;
         expect(existsSync(epochDir(cap, liveEpoch))).toBe(true);
         expect(await runEngineShadow(['capture', 'off'], io)).toBe(0);
-        await withEnv({ GBRAIN_SHADOW_CAPTURE: 'off' }, async () => {
+        await withEnv({ TENX_SHADOW_CAPTURE: 'off' }, async () => {
           const purger = await createEngine(config);
           await purger.connect(config);
           appendPurgeIntent({ request: 'r1', request_id: 'q1', source_id: 'default', source_incarnation: 'i', scope: 'page', purge_epoch: 1, facts: [], takes: [], lifetimes: [] });
@@ -188,9 +188,9 @@ process.exit(await child.exited);\n`);
 
 
   test.skipIf(!HAVE_ADDON)('copies get the brain\'s own embedding layout, not this process\'s default', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-replay-dims-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-dims-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_RUST_ENGINE_ADDON: BUILT, GBRAIN_SHADOW_CHILD: undefined, GBRAIN_SHADOW_CAPTURE: undefined, GBRAIN_SHADOW_REPLAY_POSTGRES_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_RUST_ENGINE_ADDON: BUILT, TENX_SHADOW_CHILD: undefined, TENX_SHADOW_CAPTURE: undefined, TENX_SHADOW_REPLAY_POSTGRES_URL: undefined }, async () => {
         const config = { engine: 'pglite', database_path: join(home, 'brain.pglite') } as EngineConfig;
         const { saveConfig } = await import('../src/core/config.ts');
         saveConfig(config as never);

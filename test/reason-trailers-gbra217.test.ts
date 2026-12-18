@@ -2,7 +2,7 @@
  * GBRA-217 lane A2: page change reasons mirrored from Git trailers by sync (A6), and purge's reach into them (A7).
  *
  * 1. Protects: a sync stamps each archived snapshot with the reason its newest first-parent commit gives for the file
- *    (`gbrain-reason: <path>: <text>`), never an older reason on newer text and never a side-branch commit's; a failed or
+ *    (`tenxbrain-reason: <path>: <text>`), never an older reason on newer text and never a side-branch commit's; a failed or
  *    capped trailer scan still imports content, stores NULL, marks the gap and says so; a purge redacts a quoted claim in
  *    every reason copy (snapshots, queued and retained Git effects) and tombstones the pushed commit so no re-import
  *    brings it back, refusing before it deletes anything when it cannot read the history. A repo-less brain (the default
@@ -42,7 +42,7 @@ import { verifyFactPurge } from '../src/core/facts/purge-verify.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-reason-trailers-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reason-trailers-'));
 const engines: BrainEngine[] = [];
 let otherBrain: PGLiteEngine;
 let closePostgres: (() => Promise<void>) | undefined;
@@ -61,7 +61,7 @@ function write(root: string, files: Record<string, string>): void {
 function commit(root: string, message: string, reasons: string[] = []): string {
   git(root, 'add', '-A');
   git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', message,
-    ...reasons.flatMap(reason => ['--trailer', `gbrain-reason: ${reason}`]));
+    ...reasons.flatMap(reason => ['--trailer', `tenxbrain-reason: ${reason}`]));
   return git(root, 'rev-parse', 'HEAD');
 }
 function newRepo(files: Record<string, string>): string {
@@ -103,11 +103,11 @@ const opNamed = (name: string) => operations.find(o => o.name === name)!;
 const run = (engine: BrainEngine, sourceId: string, name: string, params: Record<string, unknown>) =>
   opNamed(name).handler(ctx(engine, sourceId), params) as Promise<Record<string, any>>;
 
-const factFence = (claim: string) => `<!--- gbrain:facts:begin -->
+const factFence = (claim: string) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 /** A database-only page holding the claim as a fact, so purge_fact has a target in the source. */
 async function seedFact(engine: BrainEngine, sourceId: string, slug: string, claim: string): Promise<number> {
   await importFromContent(engine, slug, `---\ntitle: Holder\ntype: person\n---\n# Holder\n\nProse.\n\n## Facts\n\n${factFence(claim)}\n`, { noEmbed: true, sourceId });
@@ -141,7 +141,7 @@ async function refusal(p: Promise<unknown>): Promise<Record<string, any>> {
   throw new Error('expected a refusal');
 }
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 
 beforeAll(async () => inHome(async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
@@ -161,13 +161,13 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-describe('A6: sync mirrors gbrain-reason trailers', () => {
+describe('A6: sync mirrors tenxbrain-reason trailers', () => {
   test('an outside commit\'s reason lands on the archived snapshot; malformed and secret trailers store nothing', async () => inHome(async () => {
     for (const engine of engines) {
       const s = await classicSource(engine, { 'notes/a.md': page('Edition one.'), 'notes/b.md': page('B one.'), 'notes/c.md': page('C one.') });
       expect((await sync(engine, s)).status).toBe('first_sync');
       write(s.root, { 'notes/a.md': page('Edition two.'), 'notes/b.md': page('B two.'), 'notes/c.md': page('C two.') });
-      const head = commit(s.root, 'edit from outside gbrain', ['notes/a.md: Client asked for the 30-day window.',
+      const head = commit(s.root, 'edit from outside tenxbrain', ['notes/a.md: Client asked for the 30-day window.',
         'notes/missing.md: Names a file this commit never touched.', `notes/b.md: rotated token ${SECRET}`]);
       const result = await sync(engine, s);
 
@@ -217,7 +217,7 @@ describe('A6: sync mirrors gbrain-reason trailers', () => {
       git(s.root, 'checkout', '--ours', 'notes/d.md');
       git(s.root, 'checkout', '--theirs', 'notes/n.md');
       git(s.root, 'add', '-A');
-      git(s.root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', 'merge side', '-m', 'gbrain-reason: notes/m.md: Merged both drafts.');
+      git(s.root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', 'merge side', '-m', 'tenxbrain-reason: notes/m.md: Merged both drafts.');
       expect(git(s.root, 'rev-list', '--parents', '-n', '1', 'HEAD').split(' ')).toHaveLength(3);
       await sync(engine, s);
 
@@ -282,7 +282,7 @@ describe('A6: sync mirrors gbrain-reason trailers', () => {
     const older = commit(root, 'older', ['notes/a.md: Older reason.']);
     write(root, { 'notes/big.md': page('Big.') });
     const message = join(home, `message-${++serial}.txt`);
-    writeFileSync(message, `huge\n\ngbrain-reason: notes/big.md: ${'x'.repeat(4 * 1024 * 1024)}\n`);
+    writeFileSync(message, `huge\n\ntenxbrain-reason: notes/big.md: ${'x'.repeat(4 * 1024 * 1024)}\n`);
     git(root, 'add', '-A');
     git(root, 'commit', '-q', '-F', message);
     const huge = git(root, 'rev-parse', 'HEAD');
@@ -327,8 +327,8 @@ describe('A7: purge reaches change reasons', () => {
       expect((await reasonsOf(engine, s.id, 'notes/a')).reasons).toEqual([`Updated after the call where ${claim} was confirmed.`]);
       const id = await seedFact(engine, s.id, 'people/holder-example', claim);
 
-      const keep = 'gbrain-reason: notes/b.md: Routine tidy-up.';
-      const carrying = `gbrain-reason: notes/a.md: Updated after the call where ${claim} was confirmed.`;
+      const keep = 'tenxbrain-reason: notes/b.md: Routine tidy-up.';
+      const carrying = `tenxbrain-reason: notes/a.md: Updated after the call where ${claim} was confirmed.`;
       const effectData = { version: 2, commit_line: `reason ${claim}`, commit_trailers: [carrying, keep], commit_trailer: carrying };
       const queued = await gitEffect(engine, s.id, 'queued', effectData);
       const retained = await gitEffect(engine, s.id, 'committed', effectData);
@@ -544,11 +544,11 @@ describe('A7: a claim whose spacing a stored reason folded', () => {
       expect((await reasonsOf(engine, s.id, 'notes/a')).reasons).toEqual([`Changed after ${folded} leaked.`]);
       const [row] = await engine.executeRaw<PurgeTarget>(`INSERT INTO facts(source_id,fact,entity_slug,visibility,source,source_markdown_slug,row_num)
         VALUES ($1,$2,NULL,'world','test',NULL,1) RETURNING id,source_id,visibility,fact,entity_slug,source_markdown_slug,
-        gbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model`, [s.id, claim]);
+        tenxbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model`, [s.id, claim]);
       const target = { ...row!, id: Number(row!.id) };
       expect(target.fact).toBe(claim);
       const effect = await gitEffect(engine, s.id, 'queued', { version: 2, commit_line: `notes/a.md: Changed after ${folded} leaked.`,
-        commit_trailers: [`gbrain-reason: notes/a.md: Changed after ${folded} leaked.`] });
+        commit_trailers: [`tenxbrain-reason: notes/a.md: Changed after ${folded} leaked.`] });
 
       const plan = await planFactPurge(engine, target, false);
       expect(plan.versions).toBe(1);
@@ -572,7 +572,7 @@ describe('A7: a claim whose spacing a stored reason folded', () => {
       expect((second.outcome ?? second).reason_recorded).toMatchObject({ reason: `Board asked because ${folded} leaked.`, git: 'no_repository' });
       const [held] = await engine.executeRaw<PurgeTarget>(`INSERT INTO facts(source_id,fact,entity_slug,visibility,source,source_markdown_slug,row_num)
         VALUES ('default',$1,NULL,'world','test',NULL,1) RETURNING id,source_id,visibility,fact,entity_slug,source_markdown_slug,
-        gbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model`, [claim]);
+        tenxbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model`, [claim]);
       const heldTarget = { ...held!, id: Number(held!.id) };
       const heldPlan = await planFactPurge(engine, heldTarget, false);
       expect(heldPlan.requests).toHaveLength(1);

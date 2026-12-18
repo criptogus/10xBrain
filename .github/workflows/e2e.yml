@@ -61,7 +61,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -108,15 +108,15 @@ jobs:
           ensure_pglite_snapshot jsonb-parity
           # Export absolute (CLI children spawn with varying cwd); keep an
           # already-absolute inherited path as-is; export nothing on build failure.
-          if [ -n "${GBRAIN_PGLITE_SNAPSHOT:-}" ]; then
-            case "$GBRAIN_PGLITE_SNAPSHOT" in
-              /*) echo "GBRAIN_PGLITE_SNAPSHOT=$GBRAIN_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
-              *)  echo "GBRAIN_PGLITE_SNAPSHOT=$PWD/$GBRAIN_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
+          if [ -n "${TENX_PGLITE_SNAPSHOT:-}" ]; then
+            case "$TENX_PGLITE_SNAPSHOT" in
+              /*) echo "TENX_PGLITE_SNAPSHOT=$TENX_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
+              *)  echo "TENX_PGLITE_SNAPSHOT=$PWD/$TENX_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
             esac
           fi
       - name: Require DATABASE_URL (no silent skip)
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
         run: |
           if [ -z "$DATABASE_URL" ]; then
             echo "::error::DATABASE_URL must be set for the jsonb-parity job — the #2339 guard would silently skip (the exact failure PGLite hides). Failing the job." >&2
@@ -124,10 +124,10 @@ jobs:
           fi
       - name: Run JSONB double-encode parity tests on real Postgres
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
           # #3485 preload guard: this job intentionally tests against a DB.
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
         # --timeout also raises bun's 5s default hook budget (beforeAll/afterAll
         # do NOT inherit a test's third-arg timeout; verified on bun 1.3.x).
         # Every runner script in scripts/ passes it; bare invocations must too.
@@ -235,7 +235,7 @@ jobs:
         id: select
         shell: bash
         env:
-          GBRAIN_SHARD_WEIGHTS_DIR: .context/shard-weights
+          TENX_SHARD_WEIGHTS_DIR: .context/shard-weights
           FULL_CORPUS: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus) }}
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
@@ -289,7 +289,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -330,10 +330,10 @@ jobs:
       - name: Run frozen E2E partition
         shell: bash
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
           E2E_MATRIX_ROW: ${{ toJSON(matrix) }}
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
         run: bun scripts/capture-test-log.ts --job 'Selected E2E (diff-relevant) ${{ matrix.shard }}' --out "$RUNNER_TEMP/e2e.log" -- bun scripts/e2e-matrix.ts run
       # An empty (doc-only) selection launches nothing; record that the lane
       # was declared empty so the identity ledger does not read it as missing.
@@ -379,7 +379,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -438,10 +438,10 @@ jobs:
           ensure_pglite_snapshot tier1
           # Export absolute (CLI children spawn with varying cwd); keep an
           # already-absolute inherited path as-is; export nothing on build failure.
-          if [ -n "${GBRAIN_PGLITE_SNAPSHOT:-}" ]; then
-            case "$GBRAIN_PGLITE_SNAPSHOT" in
-              /*) echo "GBRAIN_PGLITE_SNAPSHOT=$GBRAIN_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
-              *)  echo "GBRAIN_PGLITE_SNAPSHOT=$PWD/$GBRAIN_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
+          if [ -n "${TENX_PGLITE_SNAPSHOT:-}" ]; then
+            case "$TENX_PGLITE_SNAPSHOT" in
+              /*) echo "TENX_PGLITE_SNAPSHOT=$TENX_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
+              *)  echo "TENX_PGLITE_SNAPSHOT=$PWD/$TENX_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
             esac
           fi
       - name: Run Tier 1 E2E tests
@@ -457,10 +457,10 @@ jobs:
         # touching sync.ts doesn't run it a second time there.
         run: bash scripts/run-with-receipt.sh tier1 mechanical -- bun test --timeout=60000 test/e2e/mechanical.test.ts test/e2e/job-isolation.test.ts test/e2e/sync-reconcile-postgres.test.ts
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
           # #3485 preload guard: this job intentionally tests against a DB.
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       - name: Run engine parity suite
         # The behavioral parity pin for the two engines (containment-sprint
         # engine peels lean on it). Own invocation line: this suite has only
@@ -468,28 +468,28 @@ jobs:
         # the shared-process tier1 line above.
         run: bash scripts/run-with-receipt.sh tier1 engine-parity -- bun test --timeout=60000 test/e2e/engine-parity.test.ts
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       - name: Run multi-agent serve suite
         # cathedral-6 (T7): multi-agent continuity + isolation over a real
-        # `gbrain serve --http`. Own invocation line (engine-parity
+        # `tenxbrain serve --http`. Own invocation line (engine-parity
         # precedent): the file spawns two serves on fixed ports
         # (19133/19134) and SIGKILLs one mid-hammer — never fold it into the
         # shared-process tier1 line above. Named files only, no glob.
         run: bash scripts/run-with-receipt.sh tier1 serve-http-multi-agent -- bun test --timeout=60000 test/e2e/serve-http-multi-agent.test.ts
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       - name: Create isolated database for the bootstrap suite
         # The bootstrap suite rewinds the schema ledger and replays every
         # migration; replayed constraint-adds (e.g. facts_source_id_fkey)
         # break on rows earlier tier1 suites legitimately leave in
-        # gbrain_test (the suite's own TRUNCATE list predates facts). The
+        # tenxbrain_test (the suite's own TRUNCATE list predates facts). The
         # nightly lane masks this via preceding files' TRUNCATE CASCADE —
         # here it gets a database of its own instead.
-        run: PGPASSWORD=postgres psql -h localhost -U postgres -d gbrain_test -c 'CREATE DATABASE gbrain_bootstrap_test'
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d tenxbrain_test -c 'CREATE DATABASE tenxbrain_bootstrap_test'
       - name: Run Postgres bootstrap suite
         # Forward-reference bootstrap on REAL Postgres (#366/#375/#378, the
         # v121/#2626 wedge class, v0.46.26 private-queue lifecycle incl. the
@@ -499,21 +499,21 @@ jobs:
         # and its OWN database (see the step above). Named files only, no glob.
         run: bash scripts/run-with-receipt.sh tier1 postgres-bootstrap -- bun test --timeout=60000 test/e2e/postgres-bootstrap.test.ts
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_bootstrap_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_bootstrap_test
           # #3485 preload guard: this job intentionally tests against a DB.
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       - name: Run serve-delegated sync suite
-        # Serve-delegated sync (PGLite): a real `gbrain serve` owns the
-        # single-writer lock while real `gbrain sync` subprocesses delegate
+        # Serve-delegated sync (PGLite): a real `tenxbrain serve` owns the
+        # single-writer lock while real `tenxbrain sync` subprocesses delegate
         # through its IPC socket, get SIGKILLed mid-run, and resume. Own
         # invocation line, and deliberately NO DATABASE_URL — the suite is
-        # PGLite-only (env DATABASE_URL is a live gbrain config source and
+        # PGLite-only (env DATABASE_URL is a live tenxbrain config source and
         # would flip the sandboxed brain to Postgres; the file also
         # self-strips). Named files only, no glob.
         run: bash scripts/run-with-receipt.sh tier1 sync-delegation -- bun test --timeout=240000 test/e2e/sync-delegation-under-serve.serial.test.ts
         env:
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       - name: Run PGLite inline subagent drain suite
         # dream-synthesize-pglite pins the inline drain's per-child lease
         # keepalive (v0.46.26 private-queue lifecycle) — previously nightly-
@@ -521,7 +521,7 @@ jobs:
         # DATABASE_URL: the suite is PGLite-only. Named files only, no glob.
         run: bash scripts/run-with-receipt.sh tier1 dream-synthesize -- bun test --timeout=120000 test/e2e/dream-synthesize-pglite.test.ts
         env:
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       - name: Upload receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -555,7 +555,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -610,14 +610,14 @@ jobs:
         shell: bash
         run: bash scripts/run-e2e.sh test/e2e/graduation-cli.test.ts test/e2e/graduation-cli-topologies.test.ts test/e2e/graduation-cli-history.test.ts test/e2e/graduation-cli-zero-mutation-1.test.ts test/e2e/graduation-cli-zero-mutation-2.test.ts test/e2e/graduation-cli-zero-mutation-3.test.ts test/e2e/graduation-clients.test.ts test/e2e/graduation-clients-serve.test.ts test/e2e/graduation-crash-run-1.test.ts test/e2e/graduation-crash-run-2.test.ts test/e2e/graduation-crash-run-3.test.ts test/e2e/graduation-crash-rollback-1.test.ts test/e2e/graduation-crash-rollback-2.test.ts test/e2e/graduation-faults.test.ts test/e2e/graduation-legacy-copy.test.ts
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_PGBOUNCER_URL: postgresql://postgres:postgres@localhost:55433/gbrain_test?prepare=false
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_DB: '1'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_PGBOUNCER_URL: postgresql://postgres:postgres@localhost:55433/tenxbrain_test?prepare=false
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_DB: '1'
           E2E_FILE_TIMEOUT_SECS: '900'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_TEST_RECEIPT_LANE: tier1
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_LANE: tier1
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
           SHARD: ${{ matrix.shard }}/3
       # #8003: the graduation files skip without DATABASE_URL and run-e2e.sh
       # exits 0 on an all-skip run, so a shard with a broken database env
@@ -658,7 +658,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -725,19 +725,19 @@ jobs:
         # executed-test counts differ between the two backends.
         shell: bash
         run: |
-          export DATABASE_URL="postgresql://postgres:${PGPASSWORD}@localhost:5432/gbrain_test"
-          export GBRAIN_PGBOUNCER_E2E_URL="postgresql://postgres:${PGPASSWORD}@localhost:55433/gbrain_test?prepare=false"
-          export GBRAIN_PGBOUNCER_DIRECT_URL="$DATABASE_URL"
+          export DATABASE_URL="postgresql://postgres:${PGPASSWORD}@localhost:5432/tenxbrain_test"
+          export TENX_PGBOUNCER_E2E_URL="postgresql://postgres:${PGPASSWORD}@localhost:55433/tenxbrain_test?prepare=false"
+          export TENX_PGBOUNCER_DIRECT_URL="$DATABASE_URL"
           mapfile -t files < <(grep -v -e '^#' -e '^!' -e '^$' scripts/e2e-backend-matrix.txt | cut -f1)
           bash scripts/run-e2e.sh "${files[@]}"
         env:
           PGPASSWORD: postgres
-          GBRAIN_CI_REQUIRE_PGBOUNCER: '1'
-          GBRAIN_TEST_DB: '1'
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_TEST_RECEIPT_LANE: backend-matrix
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_CI_REQUIRE_PGBOUNCER: '1'
+          TENX_TEST_DB: '1'
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_LANE: backend-matrix
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
           SHARD: ${{ matrix.shard }}/2
       - name: Upload receipts
         if: always()
@@ -750,7 +750,7 @@ jobs:
           overwrite: true
 
   postgres15-compat:
-    # #7112: gbrain supports Postgres 15, but PGLite runs 17 and every other
+    # #7112: tenxbrain supports Postgres 15, but PGLite runs 17 and every other
     # Postgres lane 16, so SQL only 16+ parses (IS JSON) shipped green and
     # wedged managed sync on 15. Runs the targeted write, sync, jobs and
     # migration files of scripts/e2e-postgres15.txt on a pg15 server wherever
@@ -766,7 +766,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -805,21 +805,21 @@ jobs:
         run: bun scripts/ci-bun-install.ts --frozen-lockfile
       - name: Require a Postgres 15 server
         run: |
-          version=$(psql "postgresql://postgres:postgres@localhost:5432/gbrain_test" -Atc "SELECT current_setting('server_version_num')::int / 10000")
+          version=$(psql "postgresql://postgres:postgres@localhost:5432/tenxbrain_test" -Atc "SELECT current_setting('server_version_num')::int / 10000")
           echo "server major version: $version"
           if [ "$version" != 15 ]; then echo "::error::postgres15-compat must run on Postgres 15 (got $version)"; exit 1; fi
       - name: Run the Postgres 15 list
         shell: bash
         run: |
-          export DATABASE_URL="postgresql://postgres:${PGPASSWORD}@localhost:5432/gbrain_test"
+          export DATABASE_URL="postgresql://postgres:${PGPASSWORD}@localhost:5432/tenxbrain_test"
           mapfile -t files < <(grep -v -e '^#' -e '^$' scripts/e2e-postgres15.txt)
           bash scripts/run-e2e.sh "${files[@]}"
         env:
           PGPASSWORD: postgres
-          GBRAIN_TEST_DB: '1'
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_TEST_RECEIPT_LANE: postgres15-compat
+          TENX_TEST_DB: '1'
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_LANE: postgres15-compat
       - name: Upload receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -840,7 +840,7 @@ jobs:
     # postgres service). The jsonb-parity gate (~40s) stays in front as the
     # broken-build SPEND gate: this job burns real OpenAI/Anthropic tokens
     # and must not fire when the build can't even pass the cheapest DB guard.
-    # #5903: the repository variable GBRAIN_PAID_LANES='0' switches every
+    # #5903: the repository variable TENX_PAID_LANES='0' switches every
     # paid lane off (this job, the hermes door's paid leg and the OpenCode
     # credentialed lane in heavy-tests.yml) for forks and spend freezes.
     # Unset or any other value keeps them on. e2e-status accepts this job as
@@ -850,7 +850,7 @@ jobs:
     # GitHub's `!=` coerces null and '0' both to the number 0, which would skip
     # this job on every repository that never set the variable.
     needs: jsonb-parity
-    if: format('{0}', vars.GBRAIN_PAID_LANES) != '0' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus))
+    if: format('{0}', vars.TENX_PAID_LANES) != '0' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus))
     runs-on: ubicloud-standard-4-ubuntu-2404
     timeout-minutes: 30
     services:
@@ -859,7 +859,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -904,10 +904,10 @@ jobs:
           ensure_pglite_snapshot tier2
           # Export absolute (CLI children spawn with varying cwd); keep an
           # already-absolute inherited path as-is; export nothing on build failure.
-          if [ -n "${GBRAIN_PGLITE_SNAPSHOT:-}" ]; then
-            case "$GBRAIN_PGLITE_SNAPSHOT" in
-              /*) echo "GBRAIN_PGLITE_SNAPSHOT=$GBRAIN_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
-              *)  echo "GBRAIN_PGLITE_SNAPSHOT=$PWD/$GBRAIN_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
+          if [ -n "${TENX_PGLITE_SNAPSHOT:-}" ]; then
+            case "$TENX_PGLITE_SNAPSHOT" in
+              /*) echo "TENX_PGLITE_SNAPSHOT=$TENX_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
+              *)  echo "TENX_PGLITE_SNAPSHOT=$PWD/$TENX_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
             esac
           fi
       - name: Install OpenClaw
@@ -921,28 +921,28 @@ jobs:
         timeout-minutes: 8
         run: scripts/ci-install-openclaw.sh
       # #8002: OpenClaw reads MCP servers from mcp.servers in
-      # ~/.openclaw/openclaw.json; the script saves gbrain there with
+      # ~/.openclaw/openclaw.json; the script saves tenxbrain there with
       # `openclaw mcp set`, fails unless `openclaw mcp show` reads it back,
       # and puts scripts/ci-mcp-tap.sh in front of the server so the test step
-      # can require a gbrain tool call.
+      # can require a tenxbrain tool call.
       - name: Configure OpenClaw MCP
         run: bash scripts/ci-openclaw-mcp.sh
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_TEST_TIER2_MCP_TAP_LOG: ${{ runner.temp }}/gbrain-mcp-tap.jsonl
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_TEST_TIER2_MCP_TAP_LOG: ${{ runner.temp }}/tenxbrain-mcp-tap.jsonl
       - name: Run Tier 2 skill tests
         run: bash scripts/run-with-receipt.sh tier2 skills -- bun test --timeout=60000 test/e2e/skills.test.ts
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
           # #3485 preload guard: this job intentionally tests against a DB.
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # Keyed by decision (GBRA-108: Tier 2 keyed nightly, about $2 a week).
-          GBRAIN_TEST_KEEP_PROVIDER_KEYS: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          # Each test requires a gbrain tool call in this log (#8002).
-          GBRAIN_TEST_TIER2_MCP_TAP_LOG: ${{ runner.temp }}/gbrain-mcp-tap.jsonl
+          TENX_TEST_KEEP_PROVIDER_KEYS: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          # Each test requires a tenxbrain tool call in this log (#8002).
+          TENX_TEST_TIER2_MCP_TAP_LOG: ${{ runner.temp }}/tenxbrain-mcp-tap.jsonl
       # bun test exits 0 when every test skips (an empty secret, a missing
       # openclaw agent), so a keyless or all-skip run fails here instead.
       - name: Require every Tier 2 test to run
@@ -956,19 +956,19 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
           overwrite: true
-      # The test step passes the keys (GBRAIN_TEST_KEEP_PROVIDER_KEYS=1); this
+      # The test step passes the keys (TENX_TEST_KEEP_PROVIDER_KEYS=1); this
       # notice names an empty secret when there is one.
       - name: Provider-key coverage notice
         if: ${{ !cancelled() }}
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GBRAIN_TEST_KEEP_PROVIDER_KEYS: '1'
+          TENX_TEST_KEEP_PROVIDER_KEYS: '1'
         run: bash scripts/e2e-provider-key-notice.sh
 
   openclaw-skill-resolver:
     name: OpenClaw skill resolver (real gateway, ${{ matrix.openclaw }})
-    # Keyless: gbrain's skill-resolver plugin inside a real OpenClaw gateway
+    # Keyless: tenxbrain's skill-resolver plugin inside a real OpenClaw gateway
     # (test/e2e/openclaw-skill-resolver-real.test.ts), with a loopback fake
     # model and a fake Telegram Bot API, so no key and no paid call. Runs on
     # the full-corpus profile (nightly, or a full_corpus dispatch) at the
@@ -976,7 +976,7 @@ jobs:
     # extended-stable. Tier 2 keeps its own pin (2026.4.9), where setup asks
     # for capability consent (exit 3) and `openclaw agent` has no
     # --session-key, so this test cannot run there. Bump a cell by editing it.
-    # GBRAIN_TEST_REQUIRE_OPENCLAW=1 makes a missing CLI fail, and the receipt
+    # TENX_TEST_REQUIRE_OPENCLAW=1 makes a missing CLI fail, and the receipt
     # check fails an all-skip run. Each cell's receipts carry the arm
     # openclaw-<version>, so the manifest keeps one entry per cell and a later
     # passing cell never hides an earlier failing one.
@@ -1017,10 +1017,10 @@ jobs:
       - name: Run the real-gateway skill-resolver tests
         run: bash scripts/run-with-receipt.sh openclaw-skill-resolver real-gateway -- bun test --timeout=900000 test/e2e/openclaw-skill-resolver-real.test.ts
         env:
-          GBRAIN_TEST_REQUIRE_OPENCLAW: '1'
-          GBRAIN_TEST_OPENCLAW_EXPECT_VERSION: ${{ matrix.openclaw }}
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_TEST_RECEIPT_ARM: openclaw-${{ matrix.openclaw }}
+          TENX_TEST_REQUIRE_OPENCLAW: '1'
+          TENX_TEST_OPENCLAW_EXPECT_VERSION: ${{ matrix.openclaw }}
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_ARM: openclaw-${{ matrix.openclaw }}
       - name: Require every test to run
         run: bun scripts/require-executed-tests.ts "$RUNNER_TEMP/receipts" openclaw-skill-resolver
       - name: Upload receipts
@@ -1079,9 +1079,9 @@ jobs:
         run: scripts/test-shard.sh ${{ matrix.shard }} 64
         env:
           COVERAGE_DIR: ${{ runner.temp }}/coverage
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_TEST_RECEIPT_LANE: full-unit
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_LANE: full-unit
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
       - name: Upload receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -1119,7 +1119,7 @@ jobs:
         image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -1159,10 +1159,10 @@ jobs:
         continue-on-error: true
         shell: bash
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1'
-          GBRAIN_MODEL_DISCOVERY: 'off'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_CI_DISABLE_TEST_ENV_FILE: '1'
+          TENX_MODEL_DISCOVERY: 'off'
         run: |
           mapfile -t files < "$RUNNER_TEMP/order.txt"
           bash scripts/run-e2e.sh "${files[@]}" 2>&1 | tee "$RUNNER_TEMP/order-hunt.log"
@@ -1170,10 +1170,10 @@ jobs:
         if: steps.run.outcome == 'failure'
         shell: bash
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1'
-          GBRAIN_MODEL_DISCOVERY: 'off'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_CI_DISABLE_TEST_ENV_FILE: '1'
+          TENX_MODEL_DISCOVERY: 'off'
         run: bun scripts/order-hunt.ts classify --order "$RUNNER_TEMP/order.txt" --log "$RUNNER_TEMP/order-hunt.log"
 
   coverage-full-serial:
@@ -1205,9 +1205,9 @@ jobs:
       - run: bun run test:serial
         env:
           COVERAGE_DIR: ${{ runner.temp }}/coverage
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_TEST_RECEIPT_LANE: full-serial
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_LANE: full-serial
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
       - name: Upload receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -1256,7 +1256,7 @@ jobs:
       # test.yml and persistence-validation.yml on every push.
       - run: bun test test/export-scale.slow.test.ts --timeout=900000 --coverage --coverage-reporter=lcov --coverage-dir=${{ runner.temp }}/coverage/slow-e
         env:
-          GBRAIN_TEST_EXPORT_SCALE_PAGES: '10001'
+          TENX_TEST_EXPORT_SCALE_PAGES: '10001'
       - run: bun test test/reconcile-crash-*.slow.test.ts --timeout=180000 --coverage --coverage-reporter=lcov --coverage-dir=${{ runner.temp }}/coverage/slow-f
       - name: Write coverage lane manifest
         run: |
@@ -1288,7 +1288,7 @@ jobs:
         image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -1324,17 +1324,17 @@ jobs:
         run: |
           bootstrap_home=$(mktemp -d "$RUNNER_TEMP/e2e-bootstrap.XXXXXX")
           trap 'rm -rf "$bootstrap_home"' EXIT
-          unset GBRAIN_DATABASE_URL GBRAIN_E2E_ALLOW_DB
-          HOME="$bootstrap_home" GBRAIN_HOME="$bootstrap_home" \
-            GBRAIN_TEST_KEEP_AMBIENT_ENV=0 GBRAIN_TEST_KEEP_PROVIDER_KEYS=0 \
+          unset TENX_DATABASE_URL TENX_E2E_ALLOW_DB
+          HOME="$bootstrap_home" TENX_HOME="$bootstrap_home" \
+            TENX_TEST_KEEP_AMBIENT_ENV=0 TENX_TEST_KEEP_PROVIDER_KEYS=0 \
             bun --no-env-file \
               --preload ./test/helpers/operator-env-preload.ts \
               --preload ./test/helpers/provider-keys-preload.ts \
               -e 'import { setupLegacyEmbeddingDB, teardownDB } from "./test/e2e/helpers.ts"; try { await setupLegacyEmbeddingDB(); } finally { await teardownDB(); }'
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1'
-          GBRAIN_MODEL_DISCOVERY: 'off'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_CI_DISABLE_TEST_ENV_FILE: '1'
+          TENX_MODEL_DISCOVERY: 'off'
       - name: Download frozen shard weights
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
@@ -1342,22 +1342,22 @@ jobs:
           path: ${{ runner.temp }}/shard-weights
       - name: Full e2e shard ${{ matrix.shard }}/4 with coverage
         # run-e2e.sh redirects HOME, so COVERAGE_DIR must be absolute; its
-        # env scrub keeps non-GBRAIN vars, so COVERAGE_DIR and
+        # env scrub keeps non-TENX vars, so COVERAGE_DIR and
         # E2E_FILE_TIMEOUT_SECS survive. 300s/file absorbs instrumentation
         # overhead on the slowest files (the default cap is 180s).
         run: bash scripts/run-e2e.sh
         env:
           SHARD: ${{ matrix.shard }}/4
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
           COVERAGE_DIR: ${{ runner.temp }}/coverage
           E2E_FILE_TIMEOUT_SECS: '300'
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_TEST_RECEIPT_LANE: full-e2e
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
-          GBRAIN_E2E_TIMINGS_OUT: ${{ runner.temp }}/timings/e2e-timings.json
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_LANE: full-e2e
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_E2E_TIMINGS_OUT: ${{ runner.temp }}/timings/e2e-timings.json
       - name: Upload full E2E timings
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
@@ -1382,7 +1382,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # scripts/run-e2e.sh passes the keys to its tests (it exports this).
-          GBRAIN_TEST_KEEP_PROVIDER_KEYS: '1'
+          TENX_TEST_KEEP_PROVIDER_KEYS: '1'
         run: bash scripts/e2e-provider-key-notice.sh
       - name: Upload coverage
         if: always()
@@ -1462,7 +1462,7 @@ jobs:
         if: steps.shards.outputs.state == 'complete'
         env:
           COVERAGE_CORPUS: fullCorpus
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
         run: |
           bun scripts/verify-nightly-e2e.ts "$RUNNER_TEMP/coverage-artifacts" 4 "$GITHUB_SHA"
           bun scripts/merge-lcov.ts \
@@ -1587,16 +1587,16 @@ jobs:
           OPENCLAW_SKILL_RESOLVER: ${{ needs.openclaw-skill-resolver.result }}
           EVENT: ${{ github.event_name }}
           # #5903: the one value that authorizes a skipped tier2.
-          GBRAIN_PAID_LANES: ${{ vars.GBRAIN_PAID_LANES }}
+          TENX_PAID_LANES: ${{ vars.TENX_PAID_LANES }}
         run: |
           echo "event=$EVENT"
           echo "jsonb-parity=$JSONB  tier1=$TIER1  tier1-graduation=$GRADUATION  tier1-backend-matrix=$BACKEND_MATRIX  postgres15-compat=$POSTGRES15  tier2=$TIER2  prepare-e2e=$PREPARE  selected-e2e=$SELECTED"
-          if [ "$TIER2" = "skipped" ] && [ "$GBRAIN_PAID_LANES" = "0" ]; then
-            echo "tier2 skipped: paid lanes disabled by the repository variable GBRAIN_PAID_LANES='0' (not green coverage of Tier 2)"
-            echo "::notice::Tier 2 (LLM Skills) skipped: paid lanes disabled by GBRAIN_PAID_LANES='0'"
+          if [ "$TIER2" = "skipped" ] && [ "$TENX_PAID_LANES" = "0" ]; then
+            echo "tier2 skipped: paid lanes disabled by the repository variable TENX_PAID_LANES='0' (not green coverage of Tier 2)"
+            echo "::notice::Tier 2 (LLM Skills) skipped: paid lanes disabled by TENX_PAID_LANES='0'"
             {
               echo "## Tier 2 (LLM Skills): skipped, paid lanes disabled"
-              echo "The repository variable \`GBRAIN_PAID_LANES\` is \`0\`, so no paid lane ran. This is not green coverage of Tier 2; unset the variable (or set it to \`1\`) to run it."
+              echo "The repository variable \`TENX_PAID_LANES\` is \`0\`, so no paid lane ran. This is not green coverage of Tier 2; unset the variable (or set it to \`1\`) to run it."
             } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
             TIER2="success"
           fi
@@ -1653,7 +1653,7 @@ jobs:
       - name: Verify complete nightly execution
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus)
         env:
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
         run: bun scripts/verify-nightly-e2e.ts "$RUNNER_TEMP/e2e-execution" 4 "$GITHUB_SHA"
 
   # Full CI on pull requests (docs/ci-event-parity.md#full-ci-on-pull-requests): the E2E

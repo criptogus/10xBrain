@@ -1,5 +1,5 @@
 /**
- * #9906: the fact moves of `gbrain people promote` and `undo`, one transaction per batch. A promote moves exactly the
+ * #9906: the fact moves of `tenxbrain people promote` and `undo`, one transaction per batch. A promote moves exactly the
  * previewed rows onto the new or merged person page (entity_slug and a context note); an undo moves back exactly the rows
  * still as the promote left them. Nothing else changes: no row is dropped, no slot is given up and no other row is
  * redirected, so an undo restores the association readers saw before.
@@ -65,7 +65,7 @@ export async function applyMoves(tx: BrainEngine, sourceId: string, batch: MoveB
       if (row && row.entity_slug === batch.target && row.context === m.to_context) { result.moved.push(m.id); continue; }
       if (!row || !row.live || row.revision !== m.revision) {
         throw opError('preview_changed', `Fact row ${m.id} changed since the preview of this promote, so nothing was moved.`,
-          'Preview again with gbrain people promote <candidate> --dry-run and pass the new --expect.', { docs: `${PEOPLE_DOCS}#promote` });
+          'Preview again with tenxbrain people promote <candidate> --dry-run and pass the new --expect.', { docs: `${PEOPLE_DOCS}#promote` });
       }
       pending.push(m);
     }
@@ -117,7 +117,7 @@ export async function preparePeopleMove(engine: BrainEngine, row: WriteRequest):
   if (row.slug !== PEOPLE_MOVE_ANCHOR || typeof intent?.receipt_id !== 'string' || typeof intent.target !== 'string'
     || (intent.direction !== 'promote' && intent.direction !== 'undo') || !Array.isArray(intent.moves) || !intent.moves.length || !intent.moves.every(isMoveRow)) {
     throw opError('invalid_params', 'The people move intent does not name its target and rows.',
-      `Request ${row.request_id} in source ${row.source_id} does not name the person page and the fact rows it moves, so nothing changed. Run gbrain people promote or undo again.`);
+      `Request ${row.request_id} in source ${row.source_id} does not name the person page and the fact rows it moves, so nothing changed. Run tenxbrain people promote or undo again.`);
   }
   const batch: MoveBatch = { receipt_id: intent.receipt_id, target: intent.target, direction: intent.direction, moves: intent.moves };
   const pages = [...new Set([batch.target, ...batch.moves.map(m => m.page)])];

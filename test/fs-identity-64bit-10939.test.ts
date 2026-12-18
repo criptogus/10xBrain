@@ -113,7 +113,7 @@ describe('64-bit and signed filesystem device/inode handling (#10939)', () => {
   });
 
   test('refuseOutOverPage distinguishes 64-bit inodes past 2^53 and refuses exact 64-bit matches', () => {
-    const dir = tempDir('gbrain-publish-64bit-');
+    const dir = tempDir('tenxbrain-publish-64bit-');
     const page = join(dir, 'page.md');
     const out = join(dir, 'out.html');
     writeFileSync(page, '# Page\n');
@@ -130,7 +130,7 @@ describe('64-bit and signed filesystem device/inode handling (#10939)', () => {
   });
 
   test('sameFile compares device and inode with bigint precision past 2^53', () => {
-    const dir = tempDir('gbrain-samefile-64bit-');
+    const dir = tempDir('tenxbrain-samefile-64bit-');
     const a = join(dir, 'A.md');
     const b = join(dir, 'a.md');
     writeFileSync(a, '# A\n');
@@ -148,7 +148,7 @@ describe('64-bit and signed filesystem device/inode handling (#10939)', () => {
   });
 
   test('rootIdentity and rebindContentReceipts preserve safe integers as numbers and out-of-range 64-bit IDs as exact strings', async () => {
-    const dir = tempDir('gbrain-receipt-64bit-');
+    const dir = tempDir('tenxbrain-receipt-64bit-');
     expect(serializeFilesystemId(42n)).toBe(42);
     expect(serializeFilesystemId(-42n)).toBe(-42);
     expect(serializeFilesystemId(9007199254740993n)).toBe('9007199254740993');

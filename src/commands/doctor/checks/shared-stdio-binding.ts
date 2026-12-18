@@ -34,7 +34,7 @@ async function runSharedStdioBinding(ctx: DoctorContext): Promise<Check[]> {
     }
     checks.push({ name: 'shared_stdio_binding', status: 'fail', details: { stdio_member: member, shared_harness: harness },
       message: `config mcp.stdio_member binds every stdio session on this host to ${member}, and ${harness} is installed here, so ${harness} reads as ${member}, private pages included, for whoever is asking it.`,
-      fix: agentFix(['gbrain', 'config', 'unset', 'mcp.stdio_member'], `Unbinds stdio on this host, so ${harness} stops reading as ${member}. Ask the user first: a harness only ${member} uses then reads unbound until it gets its own key.`, NAME,
+      fix: agentFix(['tenxbrain', 'config', 'unset', 'mcp.stdio_member'], `Unbinds stdio on this host, so ${harness} stops reading as ${member}. Ask the user first: a harness only ${member} uses then reads unbound until it gets its own key.`, NAME,
         { ask_user: true, docs: 'docs/guides/setup.md#a-brain-that-serves-several-people' }) });
   } catch (error) {
     checks.push(checkError(NAME, `run ${NAME}`, error));

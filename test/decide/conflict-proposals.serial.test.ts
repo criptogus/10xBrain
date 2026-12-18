@@ -1,6 +1,6 @@
 /**
  * System One S9 proposal review on an unmanaged PGLite brain with a real
- * source file: `gbrain decide proposals list|accept|reject|undo`.
+ * source file: `tenxbrain decide proposals list|accept|reject|undo`.
  *
  * Protects: accept supersedes old with new as one unit (expired_at,
  * valid_until, superseded_by, the struck `## Facts` row in the file and the
@@ -11,7 +11,7 @@
  * when either fact or the row changed; bulk --all-from; a DB-only fact;
  * the extract_facts reconcile agrees with the accepted state; list shows both
  * facts' text locally (--json golden).
- * Serial: mutates GBRAIN_HOME and the process-global gateway.
+ * Serial: mutates TENX_HOME and the process-global gateway.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -246,7 +246,7 @@ describe('list', () => {
     const text = await cli(['list']);
     expect(text.out).toContain('new #2: Alice leads design');
     expect(text.out).toContain('old #1: Alice leads research');
-    expect(text.out).toContain('gbrain decide proposals undo <id>');
+    expect(text.out).toContain('tenxbrain decide proposals undo <id>');
     const json = await cli(['list', '--status', 'all', '--json']);
     expectGolden('decide/proposals-list-json', JSON.parse(json.out), defineNormalizer('decide-proposals-v1', (v: any) => ({
       ...v, proposals: v.proposals.map((p: any) => ({ ...p, created_at: '<ts>' })),

@@ -158,23 +158,23 @@ describe('upgrade-path — existing rows survive the constraint swap', () => {
 });
 
 describe('add_link op — provenance + managed-built-in guard (OV4A)', () => {
-  // #4655 checks resolve the active pack from GBRAIN_HOME and
-  // GBRAIN_SCHEMA_PACK; pin both (plus a cold resolver cache) so a pack or
+  // #4655 checks resolve the active pack from TENX_HOME and
+  // TENX_SCHEMA_PACK; pin both (plus a cold resolver cache) so a pack or
   // home left behind by an earlier file in the shard cannot change which
   // link verbs are declared mid-file.
   let packHome: string;
   beforeAll(async () => {
-    packHome = mkdtempSync(join(tmpdir(), 'gbrain-link-source-pack-'));
+    packHome = mkdtempSync(join(tmpdir(), 'tenxbrain-link-source-pack-'));
     await seedPages();
   });
   afterAll(() => rmSync(packHome, { recursive: true, force: true }));
   const addLink = (ctx: OperationContext, params: Record<string, unknown>) => {
     _resetPackCacheForTests();
-    return withEnv({ GBRAIN_HOME: packHome, GBRAIN_SCHEMA_PACK: undefined },
+    return withEnv({ TENX_HOME: packHome, TENX_SCHEMA_PACK: undefined },
       () => operationsByName['add_link'].handler(ctx, params));
   };
 
-  // #4655: link verbs below come from gbrain-base's declared link_types —
+  // #4655: link verbs below come from tenxbrain-base's declared link_types —
   // the add_link op now rejects explicit undeclared verbs when a pack resolves.
   test('threads custom provenance through to the row', async () => {
     await addLink(makeCtx(), { from: 'lsrc-a', to: 'lsrc-b', link_type: 'works_at', link_source: 'citation-graph' });
@@ -342,7 +342,7 @@ describe('CLI aliases + help (OV10 + OV11)', () => {
       console.log = orig;
     }
     const out = lines.join('\n');
-    expect(out).toContain('Usage: gbrain link-add');
-    expect(out).not.toContain('Usage: gbrain link ');
+    expect(out).toContain('Usage: tenxbrain link-add');
+    expect(out).not.toContain('Usage: tenxbrain link ');
   });
 });

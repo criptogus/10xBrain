@@ -17,8 +17,8 @@ Each part's held-out result, measured by the custodian (P0) against the gates in
 ## Quote grounding
 
 The new quote grounding (think answers and the `synthesize` verb, `think --save`, concept narratives, pattern
-pages) is on by default after its retest passed; `gbrain config set think.quote_verify false` and
-`gbrain config set dream.quote_verify false` turn it off. The dream synthesis quote check that predates P8
+pages) is on by default after its retest passed; `10xbrain config set think.quote_verify false` and
+`10xbrain config set dream.quote_verify false` turn it off. The dream synthesis quote check that predates P8
 (`dream.synthesize.quote_verify`, default on) matches master byte for byte: the matching tolerance P8 adds applies
 only to the new coverage's sources (`groundSource(…, { tolerant: true })`).
 
@@ -27,7 +27,7 @@ The record, in order:
 1. **First sealed run: FAIL.** 4.7% of supported spans wrongly flagged (upper bound 7.6%) on build 6c958d6e2.
 2. **Rescore: FAIL stands.** The second custodian fixed a scorer defect (flagged quotes were matched to answer
    spans by substring containment) and replayed the sealed answers and judge labels with no model calls: 16 of 319
-   (5.0%, upper bound 8.0%). Record: gbrain-evals `docs/benchmarks/2026-10-05-heldout-verdicts/p8-quotes-rerun-2026-10-05.json`.
+   (5.0%, upper bound 8.0%). Record: 10xbrain-evals `docs/benchmarks/2026-10-05-heldout-verdicts/p8-quotes-rerun-2026-10-05.json`.
    Most false flags were matcher gaps, now handled by the tolerant matcher (described without sealed text):
    - link display text written as `[Name]` without the target, against the source's `[Name](target)`;
    - the source's inner `"` written as `'` inside a quotation (a repair never inserts a `"`);
@@ -40,10 +40,10 @@ The record, in order:
    supported): 320 questions over 552 custodian-written synthetic sessions (new seed, disjoint from the dev
    questions and the first sealed set, no sealed-confirmation-v2 content). 5 of 321 supported spans wrongly flagged
    (1.56%, Wilson 95% upper bound 3.59%; bar below 5%). Reported, not gated: 5 of 173 questions had a wrong flag
-   (upper bound 6.6%). Cost about $15. Record: gbrain-evals
-   `docs/benchmarks/2026-10-05-heldout-verdicts/p8-quotes-retest2-2026-10-05.json` (gbrain-evals#85).
+   (upper bound 6.6%). Cost about $15. Record: 10xbrain-evals
+   `docs/benchmarks/2026-10-05-heldout-verdicts/p8-quotes-retest2-2026-10-05.json` (10xbrain-evals#85).
 
-What the gate does not show: of the 7 spans the judge labeled unsupported, gbrain flagged 2 and kept 5. The run is
+What the gate does not show: of the 7 spans the judge labeled unsupported, 10xbrain flagged 2 and kept 5. The run is
 sized to measure false flags only, so quote grounding is not yet a measured safety net against made-up quotes.
 Follow-up: a run sized to measure how often unsupported quotes are caught.
 
@@ -83,7 +83,7 @@ dated timeline bullet and `[[people/alice-example]] … works at [[companies/acm
 
 With `mcp.remote_auto_links=false` no mention pass is queued. Times are one local run on a small PGLite brain and
 include no worker scheduling delay; on a served brain the mention links wait for the effect worker and typed edges
-for the next extract (dream cycle or `gbrain extract`). #6025's own contract tests cover confinement, revoked
+for the next extract (dream cycle or `10xbrain extract`). #6025's own contract tests cover confinement, revoked
 clients, restarts, superseded revisions and reconcile on PGLite and Postgres.
 
 Lock order: #6025's effects take the brain row before the source row (`guardEffectSource`). P8's write paths take
@@ -94,7 +94,7 @@ transaction-mode PgBouncer.
 
 ## Semantic withdrawal review
 
-Held-out record: gbrain-evals `docs/benchmarks/2026-10-05-heldout-verdicts/p8-withdraw-heldout-2026-10-05.json`
+Held-out record: 10xbrain-evals `docs/benchmarks/2026-10-05-heldout-verdicts/p8-withdraw-heldout-2026-10-05.json`
 (build 6c958d6e2, reviewer TypeSafe `jev-1.13.0`). 240 families with disjoint name and value pools: 66 paraphrase
 pairs written by Google Gemini and checked one by one by the custodian (7 rewritten, 0 dropped; the 2026-10-05
 amendment), 414 model restatements, and 240 each of corrected values, negations, past-tense versions, compound

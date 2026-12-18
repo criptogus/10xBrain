@@ -1,6 +1,6 @@
 /**
  * Fixture for the held-embedding CLI tests (#6803 part 3, #6847): an on-disk
- * PGLite brain made by the real `gbrain init`, large pages held for approval
+ * PGLite brain made by the real `tenxbrain init`, large pages held for approval
  * the way the post-upgrade backfill holds them (`upgrade_backfill`), and a
  * local OpenAI-compatible `/v1/embeddings` server standing in for the
  * provider. `dense` bills one token per character (CJK, minified code): four
@@ -43,20 +43,20 @@ export function startFakeEmbeddings(opts: { dense?: boolean; dims?: number } = {
 export interface HeldBrain { home: string; env: Record<string, string | undefined>; cleanup(): void }
 
 const SCRUB = ['OPENAI_API_KEY', 'OPENAI_BASE_URL', 'VOYAGE_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_GENERATIVE_AI_API_KEY', 'ANTHROPIC_API_KEY',
-  'OLLAMA_BASE_URL', 'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_SOURCE', 'GBRAIN_DATABASE_URL', 'DATABASE_URL'];
+  'OLLAMA_BASE_URL', 'TENX_EMBEDDING_MODEL', 'TENX_SOURCE', 'TENX_DATABASE_URL', 'DATABASE_URL'];
 
-/** The real CLI against the fixture brain (argv without `gbrain`); `env` overlays the brain's env. */
-export function gbrain(brain: HeldBrain, args: string[], env: Record<string, string | undefined> = {}): Promise<CliResult> {
+/** The real CLI against the fixture brain (argv without `tenxbrain`); `env` overlays the brain's env. */
+export function tenxbrain(brain: HeldBrain, args: string[], env: Record<string, string | undefined> = {}): Promise<CliResult> {
   return runCli(args, { home: brain.home, env: { ...brain.env, ...env }, timeoutMs: 120_000 });
 }
 
-/** A PGLite brain made by `gbrain init` (keyless), then pointed at `model` at the keyless column's 1024 dimensions, writer management off. */
+/** A PGLite brain made by `tenxbrain init` (keyless), then pointed at `model` at the keyless column's 1024 dimensions, writer management off. */
 export async function makeHeldBrain(model: string, env: Record<string, string | undefined>): Promise<HeldBrain> {
   const home = mkdtempSync(join(tmpdir(), 'gb-held-'));
   const brain: HeldBrain = { home, env: { ...Object.fromEntries(SCRUB.map(k => [k, undefined])), ...env }, cleanup: () => rmSync(home, { recursive: true, force: true }) };
-  const init = await gbrain(brain, ['init', '--pglite', '--no-embedding', '--non-interactive']);
-  if (init.exitCode !== 0) throw new Error(`gbrain init failed: ${init.stderr}`);
-  const path = join(home, '.gbrain', 'config.json');
+  const init = await tenxbrain(brain, ['init', '--pglite', '--no-embedding', '--non-interactive']);
+  if (init.exitCode !== 0) throw new Error(`tenxbrain init failed: ${init.stderr}`);
+  const path = join(home, '.tenxbrain', 'config.json');
   const cfg = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
   delete cfg.embedding_disabled;
   writeFileSync(path, JSON.stringify({ ...cfg, embedding_model: model, embedding_dimensions: 1024 }));
@@ -67,7 +67,7 @@ export async function makeHeldBrain(model: string, env: Record<string, string | 
 
 /** The brain's PGLite opened in-process (never while a CLI child holds it). */
 export async function withBrain<T>(brain: HeldBrain, fn: (engine: BrainEngine) => Promise<T>): Promise<T> {
-  const cfg = JSON.parse(readFileSync(join(brain.home, '.gbrain', 'config.json'), 'utf8')) as { database_path: string };
+  const cfg = JSON.parse(readFileSync(join(brain.home, '.tenxbrain', 'config.json'), 'utf8')) as { database_path: string };
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path: cfg.database_path } as never);
   try {
@@ -101,8 +101,8 @@ export function budgetRows(brain: HeldBrain): Promise<BudgetRow[]> {
     .map(r => ({ ...r, spent_usd: Number(r.spent_usd ?? 0), cap_usd: r.cap_usd === null ? null : Number(r.cap_usd), chunks: Number(r.chunks), embedded: Number(r.embedded) })));
 }
 
-/** A printed command's argv, without the leading `gbrain`. */
+/** A printed command's argv, without the leading `tenxbrain`. */
 export function argvOf(command: string): string[] {
   const argv = command.trim().split(/\s+/);
-  return argv[0] === 'gbrain' ? argv.slice(1) : argv;
+  return argv[0] === 'tenxbrain' ? argv.slice(1) : argv;
 }

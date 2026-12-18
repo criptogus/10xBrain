@@ -6,7 +6,7 @@
  * (e.g. `alice.md` at brain root), tries to resolve each to a canonical
  * prefixed slug (`people/alice-example`), migrates fact rows + disk
  * fence, soft-deletes the phantom, unlinks the `.md`. Bounded at 50
- * phantoms per cycle (configurable via `GBRAIN_PHANTOM_REDIRECT_LIMIT`).
+ * phantoms per cycle (configurable via `TENX_PHANTOM_REDIRECT_LIMIT`).
  *
  * Reuses existing infrastructure where it can: `softDeletePage`, the shared
  * write-target resolver (`resolvePageWriteTarget`, so the canonical fence
@@ -21,7 +21,7 @@
  * phantom's links move to the canonical page id, and the phantom slug is
  * recorded in `slug_aliases`.
  *
- * Lock contract: single `gbrain-sync` writer-lock acquisition at the top
+ * Lock contract: single `tenxbrain-sync` writer-lock acquisition at the top
  * of the pass, held across all up-to-50 phantoms. Single 30s timeout.
  * On contention, the entire pass skips this cycle with one audit entry
  * (`pass_skipped_lock_busy`); next cycle retries.
@@ -719,7 +719,7 @@ export async function tryRedirectPhantom(
         if (code !== 'ENOENT') {
           const msg = err instanceof Error ? err.message : String(err);
           process.stderr.write(
-            `[gbrain] phantom-redirect: unlink ${phantomPath} failed (${msg}); cycle continues\n`,
+            `[tenxbrain] phantom-redirect: unlink ${phantomPath} failed (${msg}); cycle continues\n`,
           );
         }
       }
@@ -751,7 +751,7 @@ export async function runPhantomRedirectPass(
   holdSlugs: ReadonlySet<string> = new Set(),
 ): Promise<PhantomPassResult> {
   const result = emptyPhantomPassResult();
-  const limitRaw = process.env.GBRAIN_PHANTOM_REDIRECT_LIMIT;
+  const limitRaw = process.env.TENX_PHANTOM_REDIRECT_LIMIT;
   const limit = (() => {
     if (limitRaw === undefined || limitRaw === '') return DEFAULT_PHANTOM_LIMIT;
     const n = parseInt(limitRaw, 10);
@@ -811,7 +811,7 @@ export async function runPhantomRedirectPass(
         run.succeed();
       } catch (err) {
         const { failure, systemic } = run.record(slug, err);
-        process.stderr.write(`[gbrain] phantom-redirect: ${slug} failed (${failure.code}: ${failure.message}); skipping\n`);
+        process.stderr.write(`[tenxbrain] phantom-redirect: ${slug} failed (${failure.code}: ${failure.message}); skipping\n`);
         logPhantomEvent({
           phantom_slug: slug,
           outcome: 'drift',
@@ -819,7 +819,7 @@ export async function runPhantomRedirectPass(
           reason: `exception: ${failure.message.slice(0, 200)}`,
         });
         result.failures.push({ key: slug, code: failure.code, message: failure.message,
-          fix: { argv: ['gbrain', 'dream', '--phase', 'extract_facts', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
+          fix: { argv: ['tenxbrain', 'dream', '--phase', 'extract_facts', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
             why: `Reruns the facts phase for ${sourceId}; the phantom pass retries ${slug} after its cursor wraps.` } });
         if (systemic) {
           result.stopped = { code: 'item_failures_systemic', message: systemic.message };

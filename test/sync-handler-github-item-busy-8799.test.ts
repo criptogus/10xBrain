@@ -16,7 +16,7 @@ import type { MinionJobContext } from '../src/core/minions/types.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const SOURCE = 'source-a';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-8799-busy-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-8799-busy-'));
 let engine: PGLiteEngine;
 
 beforeAll(async () => {
@@ -43,7 +43,7 @@ const deferral = async (run: Promise<unknown>) => {
   return { reason: (err as JobDeferredError).reason, retryInMs: (err as JobDeferredError).retryInMs, message: (err as JobDeferredError).message };
 };
 
-test('an item refresh or deletion on a busy source is deferred, burning no attempt; a plain sync job still skips', async () => withEnv({ GBRAIN_HOME: home, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
+test('an item refresh or deletion on a busy source is deferred, burning no attempt; a plain sync job still skips', async () => withEnv({ TENX_HOME: home, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
   const held = await tryAcquireDbLock(engine, syncLockId(SOURCE), 5);
   expect(held).not.toBeNull();
   try {

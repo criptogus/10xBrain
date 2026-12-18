@@ -1,5 +1,5 @@
 /**
- * #7247: doctor `fact_bulk_dates` and `gbrain repair fact-claim-dates`, on PGLite and Postgres (testBackends).
+ * #7247: doctor `fact_bulk_dates` and `tenxbrain repair fact-claim-dates`, on PGLite and Postgres (testBackends).
  *
  * Protects: a day a bulk load stamped onto a large share of a source's facts is reported read-only, with the same
  * rule the repair uses; the repair previews without writing, moves only fence rows whose claim states exactly one
@@ -95,7 +95,7 @@ async function expectFinding(engine: BrainEngine, dated: number) {
   const finding = await factBulkDatesCheck(engine);
   expect(finding.status).toBe('warn');
   expect(finding.message).toContain('often a bulk load that stamped the day it ran onto every row');
-  expect(finding.fix).toMatchObject({ argv: ['gbrain', 'repair', 'fact-claim-dates', '--source', 'default', '--json'] });
+  expect(finding.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'fact-claim-dates', '--source', 'default', '--json'] });
   const [day] = finding.details!.days as Array<Record<string, any>>;
   expect(day).toMatchObject({ source_id: 'default', day: DAY, facts: 248, dated_claims: dated });
   expect(day!.entities).toBeGreaterThanOrEqual(24);
@@ -131,7 +131,7 @@ for (const backend of testBackends()) {
         expect(dry.listing!.map(entry => [entry.class, entry.item.split(' ')[0]])).toEqual([['rewrite', `default:${ACME}`], ['rewrite', `default:${ALICE}`]]);
         expect(dry.listing![0]!.detail).toContain(`#1 ${DAY} -> 2025-03-14`);
         expect(dry.warnings!.join('\n')).toContain('These dates record when the facts were loaded, not when they happened.');
-        expect(dry.apply_command).toBe(`gbrain repair fact-claim-dates --source default --apply --expect ${dry.preview_hash} --yes`);
+        expect(dry.apply_command).toBe(`tenxbrain repair fact-claim-dates --source default --apply --expect ${dry.preview_hash} --yes`);
         expect(await factState(engine)).toEqual(before);
         expect(await revision(engine, ACME)).toBe(revisions.acme);
 
@@ -149,7 +149,7 @@ for (const backend of testBackends()) {
         const original = console.log;
         console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
         try {
-          await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () =>
+          await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () =>
             runRepairCommand(engine, ['fact-claim-dates', '--source', 'default', '--apply', '--expect', fresh.preview_hash!, '--yes', '--json']));
         } finally { console.log = original; }
         const applied = (JSON.parse(lines.join('\n')) as { results: Array<Record<string, any>> }).results[0]!;

@@ -39,7 +39,7 @@ export async function overlayCanonicalBodies(query: ReadQuery, body: string, tim
   global?: { sourceId: string; marker?: GlobalPurgeMarker }): Promise<{ compiled_truth: string; timeline: string }> {
   const pending = global?.marker && global.marker.count > 0 ? global : undefined;
   if (!withdrawals.length && !pending) return { compiled_truth: body, timeline };
-  if (!body.includes('gbrain:facts:begin') && !timeline.includes('gbrain:facts:begin')) return { compiled_truth: body, timeline };
+  if (!body.includes('tenxbrain:facts:begin') && !timeline.includes('tenxbrain:facts:begin')) return { compiled_truth: body, timeline };
   const [normalized] = await query<{ body: string; timeline: string }>(`SELECT
     (SELECT string_agg(regexp_replace(lower(line),'[[:space:]]+',' ','g'),chr(10) ORDER BY ord)
       FROM unnest(string_to_array($1::text,chr(10))) WITH ORDINALITY AS lines(line,ord)) AS body,

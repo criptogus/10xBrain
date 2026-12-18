@@ -132,13 +132,13 @@ export async function readBeliefHistoryPage(engine: BrainEngine, q: BeliefHistor
           AND (
             (f.dimension IS NULL AND e.subject_key::jsonb->>0 = 'f'
               AND f.visibility = e.visibility
-              AND gbrain_fact_fingerprint(f.fact) = COALESCE(e.claim_fp, e.subject_key::jsonb->>3))
+              AND tenxbrain_fact_fingerprint(f.fact) = COALESCE(e.claim_fp, e.subject_key::jsonb->>3))
             OR (f.dimension IS NOT NULL AND e.subject_key::jsonb->>0 = 'o'
               AND e.subject_key::jsonb->>2 = f.dimension
               AND e.subject_key::jsonb->>3 = COALESCE(f.value_hash, '')
               AND f.visibility = e.visibility)
             OR (e.subject_key::jsonb->>0 = 'h'
-              AND gbrain_fact_fingerprint(f.fact) = e.subject_key::jsonb->>3)
+              AND tenxbrain_fact_fingerprint(f.fact) = e.subject_key::jsonb->>3)
           )
           AND NOT ${rederiveHiddenSql('facts', 'f')}
           AND NOT (e.origin IN ('live', 'unmanaged') AND e.event_type = 'fact.asserted'
@@ -151,7 +151,7 @@ export async function readBeliefHistoryPage(engine: BrainEngine, q: BeliefHistor
             SELECT 1 FROM belief_page_lifetimes bpl WHERE bpl.page_lifetime = e.page_lifetime AND bpl.page_id = p.id)))
           AND (
             (e.subject_key::jsonb->>0 = 't'
-              AND gbrain_fact_fingerprint(k.claim) = e.claim_fp
+              AND tenxbrain_fact_fingerprint(k.claim) = e.claim_fp
               AND k.holder = COALESCE(e.value->>'holder', (SELECT t.value->>'holder' FROM belief_events t
                 WHERE t.source_id = e.source_id AND t.source_incarnation = e.source_incarnation
                   AND t.subject_kind = 'take' AND t.subject_key = e.subject_key AND t.id < e.id AND t.value->>'holder' IS NOT NULL
@@ -161,7 +161,7 @@ export async function readBeliefHistoryPage(engine: BrainEngine, q: BeliefHistor
                   AND t.subject_kind = 'take' AND t.subject_key = e.subject_key AND t.id < e.id AND t.value->>'kind' IS NOT NULL
                 ORDER BY t.id DESC LIMIT 1)))
             OR (e.subject_key::jsonb->>0 = 'h'
-              AND gbrain_fact_fingerprint(k.claim) = e.subject_key::jsonb->>3)
+              AND tenxbrain_fact_fingerprint(k.claim) = e.subject_key::jsonb->>3)
           )
           AND NOT ${rederiveHiddenSql('takes', 'k')}
           AND NOT (e.origin IN ('live', 'unmanaged') AND e.event_type = 'take.asserted'

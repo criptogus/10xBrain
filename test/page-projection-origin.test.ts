@@ -133,10 +133,10 @@ test('projection preparation freezes the effective chunk-token limit', async () 
   for (const engine of engines) {
     const slug = 'token-limit';
     await seed(engine, slug, false);
-    await withEnv({ GBRAIN_MAX_CHUNK_TOKENS: '300' }, async () => {
+    await withEnv({ TENX_MAX_CHUNK_TOKENS: '300' }, async () => {
       const origin = (await readProjectionSnapshot(engine, slug, sourceId, { allowUnsealed: true }))!;
       expect(origin.maxChunkTokens).toBe(300);
-      await withEnv({ GBRAIN_MAX_CHUNK_TOKENS: '80' }, async () => {
+      await withEnv({ TENX_MAX_CHUNK_TOKENS: '80' }, async () => {
         await expect(installPageProjection(engine, origin, [chunk(body)], { seal: true })).rejects.toBeInstanceOf(PageProjectionConflictError);
         expect(await engine.getChunks(slug, { sourceId, includeUnsealed: true })).toEqual([]);
         expect((await engine.readPageSnapshot(slug, { sourceId }))!.page.text_projection_revision).toBeNull();
@@ -359,21 +359,21 @@ test('queued Markdown rebuild honors embed-skip and quarantine without retaining
 test('queued Markdown rebuild sanitizes protected code and applies fact withdrawals before chunking', async () => {
   const slug = 'protected-projection';
   const claim = 'withdrawal-projection-sentinel';
-  const facts = `<!--- gbrain:facts:begin -->
+  const facts = `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 | | fixture | |
 | 2 | private-projection-sentinel | fact | 1.0 | private | medium | 2026-01-01 | | fixture | |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
   for (const engine of engines) {
     await engine.putPage(slug, { type: 'note', title: 'Example protected guide',
       compiled_truth: `Safe prose.\n\n\`\`\`python\ndef public_example():\n    return 1\n\`\`\`\n\n${facts}\n
-<!--- gbrain:takes:begin -->
+<!--- tenxbrain:takes:begin -->
 \`\`\`python
 def protected_example():
     return 'protected-code-sentinel'
 \`\`\`
-<!--- gbrain:takes:end -->`, timeline: facts,
+<!--- tenxbrain:takes:end -->`, timeline: facts,
     }, { sourceId });
     const fact = await engine.insertFact({ fact: claim, source: 'fixture', visibility: 'world' }, { source_id: sourceId });
     expect((await recordFactWithdrawal(engine, fact.id, sourceId, true)).withdrawn).toBe(true);
@@ -469,12 +469,12 @@ test('an exhausted projection retry reports page_projection_conflict with the ch
       code: 'page_projection_conflict', error: 'page_projection_conflict', class: 'retryable', retryable: true,
       message: `The search projection of ${slug} (source ${sourceId}) changed during preparation (chunk_digest) at the same page revision; nothing was installed. Re-read its current snapshot before retrying.`,
       detail: 'changed: chunk_digest',
-      suggestion: `Re-run gbrain reindex-code; it re-reads the current projection. If it conflicts again, another worker is still installing: wait for it to finish, then re-run. Next: gbrain get --source ${sourceId} -- ${slug}`,
-      fix: { argv: ['gbrain', 'get', '--source', sourceId, '--', slug], command: `gbrain get --source ${sourceId} -- ${slug}`, actor: 'agent' },
+      suggestion: `Re-run tenxbrain reindex-code; it re-reads the current projection. If it conflicts again, another worker is still installing: wait for it to finish, then re-run. Next: tenxbrain get --source ${sourceId} -- ${slug}`,
+      fix: { argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug], command: `tenxbrain get --source ${sourceId} -- ${slug}`, actor: 'agent' },
     });
     expect(json.why).toContain(`installed a newer search projection of ${slug}`);
     const text = renderCliError(error, { json: false, command: 'reindex-code', tty: false });
-    expect(text.stderr).toBe(`Error [page_projection_conflict]: ${json.message}\nFix: gbrain get --source ${sourceId} -- ${slug}\nWhy: ${json.why}\nDocs: ${json.docs}\n`);
+    expect(text.stderr).toBe(`Error [page_projection_conflict]: ${json.message}\nFix: tenxbrain get --source ${sourceId} -- ${slug}\nWhy: ${json.why}\nDocs: ${json.docs}\n`);
     expect(json.docs).toContain('docs/guides/repair.md#page-projection-conflict');
   }
 });

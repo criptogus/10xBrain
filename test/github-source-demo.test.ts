@@ -9,7 +9,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { DEMO_ITEMS, DEMO_REPOS } from '../src/fixtures/github-demo.ts';
 
 function makeOutDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-demo-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-demo-'));
   return dir;
 }
 
@@ -159,10 +159,10 @@ function listFiles(dir: string): string[] {
     .map((d) => join((d as { parentPath?: string; path?: string }).parentPath ?? (d as { path?: string }).path ?? '', d.name));
 }
 
-describe('gbrain sources demo github — CLI', () => {
+describe('tenxbrain sources demo github — CLI', () => {
   test('--dir + --limit 2 writes under --dir only, honors the limit, prints guidance', async () => {
     const dir = makeOutDir();
-    const cwdDefault = join(process.cwd(), 'gbrain-demo');
+    const cwdDefault = join(process.cwd(), 'tenxbrain-demo');
     const cwdDefaultExistedBefore = existsSync(cwdDefault);
     try {
       const r = await runDemo(['github', '--dir', dir, '--limit', '2']);
@@ -185,13 +185,13 @@ describe('gbrain sources demo github — CLI', () => {
       // Total file count = items + repo cards, nothing extra.
       expect(listFiles(dir).length).toBe(items.length + repos.size);
 
-      // Never writes to cwd's default ./gbrain-demo when --dir is given.
+      // Never writes to cwd's default ./tenxbrain-demo when --dir is given.
       expect(existsSync(cwdDefault)).toBe(cwdDefaultExistedBefore);
 
       // Guidance copy.
       expect(r.stdout).toContain(`wrote ${items.length} item pages + ${repos.size} repo cards to ${dir}`);
       expect(r.stdout).toContain('no network, no token, no brain required');
-      expect(r.stdout).toContain('gbrain sources add gh --kind github --scope auto');
+      expect(r.stdout).toContain('tenxbrain sources add gh --kind github --scope auto');
       expect(r.stdout).toContain('docs/guides/github-source.md');
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -223,11 +223,11 @@ describe('gbrain sources demo github — CLI', () => {
   });
 
   test('dangling --dir → usage error (exit 2), nothing written', async () => {
-    const cwdDefault = join(process.cwd(), 'gbrain-demo');
+    const cwdDefault = join(process.cwd(), 'tenxbrain-demo');
     const cwdDefaultExistedBefore = existsSync(cwdDefault);
     const r = await runDemo(['github', '--dir']);
     expect(r.exitCode).toBe(2);
-    expect(r.stderr).toContain('Usage: gbrain sources demo github');
+    expect(r.stderr).toContain('Usage: tenxbrain sources demo github');
     expect(existsSync(cwdDefault)).toBe(cwdDefaultExistedBefore);
   });
 
@@ -236,7 +236,7 @@ describe('gbrain sources demo github — CLI', () => {
     try {
       const r = await runDemo(['--dir', dir]);
       expect(r.exitCode).toBe(2);
-      expect(r.stderr).toContain('Usage: gbrain sources demo github');
+      expect(r.stderr).toContain('Usage: tenxbrain sources demo github');
       expect(listFiles(dir)).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -246,11 +246,11 @@ describe('gbrain sources demo github — CLI', () => {
   test('--help prints usage and writes nothing', async () => {
     // Reality: --help is only honored as args[0] (before the 'github'
     // positional check); `github --help` would be an unknown-option error.
-    const cwdDefault = join(process.cwd(), 'gbrain-demo');
+    const cwdDefault = join(process.cwd(), 'tenxbrain-demo');
     const cwdDefaultExistedBefore = existsSync(cwdDefault);
     const r = await runDemo(['--help']);
     expect(r.exitCode).toBeUndefined();
-    expect(r.stdout).toContain('Usage: gbrain sources demo github [--dir <path>] [--limit <n>]');
+    expect(r.stdout).toContain('Usage: tenxbrain sources demo github [--dir <path>] [--limit <n>]');
     expect(r.stderr).toBe('');
     expect(existsSync(cwdDefault)).toBe(cwdDefaultExistedBefore);
   });

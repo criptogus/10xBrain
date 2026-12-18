@@ -1,6 +1,6 @@
 /**
- * `gbrain skills save-dir|saved|saves|hooks` (gskills G5, skill loop v2): where an
- * agent saves a new skill, the local, metadata-only log of saves (GBrain's own and,
+ * `tenxbrain skills save-dir|saved|saves|hooks` (gskills G5, skill loop v2): where an
+ * agent saves a new skill, the local, metadata-only log of saves (TenxBrain's own and,
  * with saves --refresh, observed ones: ./skill-observe.ts), and the skill-saved
  * hook folder (core/skills/save-hooks.ts). Engine-free like src/commands/skill-resolver.ts, which routes
  * here; library: ./skill-save-dir.ts and ./skill-save-log.ts. Exit codes: 0 on
@@ -18,14 +18,14 @@ import { one, parseFlags, SKILLS_RESOLVER_CLI, usage, write } from './skill-reso
 
 const CMD = 'skills';
 
-export const HELP_SAVE_DIR = `Usage: gbrain skills save-dir [--harness claude-code|codex|openclaw] [--agent <id>] [--skills-dir <folder>]
+export const HELP_SAVE_DIR = `Usage: tenxbrain skills save-dir [--harness claude-code|codex|openclaw] [--agent <id>] [--skills-dir <folder>]
         [--skill <name> [--saver <name>]] [--json]
 
 Print the folder an agent should save a new skill in: only the folder on stdout, so
-$(gbrain skills save-dir) works. No brain connection is needed and nothing is created.
-Order: --skills-dir, GBRAIN_SKILLS_DIR, the OpenClaw workspace (--agent or OPENCLAW_WORKSPACE),
+$(tenxbrain skills save-dir) works. No brain connection is needed and nothing is created.
+Order: --skills-dir, TENX_SKILLS_DIR, the OpenClaw workspace (--agent or OPENCLAW_WORKSPACE),
 the nearest project skills/ folder with RESOLVER.md or AGENTS.md, ~/.openclaw/workspace (skipped
-when another harness runs), the gbrain repo, skills.save_dir, then the harness's own user folder.
+when another harness runs), the tenxbrain repo, skills.save_dir, then the harness's own user folder.
 
   --harness <h>       the harness the skill is for (default: the one running this command)
   --agent <id>        with --harness openclaw: that OpenClaw agent's workspace
@@ -37,7 +37,7 @@ when another harness runs), the gbrain repo, skills.save_dir, then the harness's
 Guide: docs/guides/skill-development.md#where-agent-saved-skills-go
 `;
 
-export const HELP_SAVED = `Usage: gbrain skills saved <skill folder> [--saver <name>] [--pending] [--json]
+export const HELP_SAVED = `Usage: tenxbrain skills saved <skill folder> [--saver <name>] [--pending] [--json]
 
 Record a finished skill save in the local save log: the folder, the skill's name, a SHA-256
 of SKILL.md and the file list, never file contents. SKILL.md must start with a frontmatter
@@ -50,7 +50,7 @@ block that has a name. No brain connection is needed.
 Guide: docs/guides/skill-development.md#where-agent-saved-skills-go
 `;
 
-export const HELP_SAVES = `Usage: gbrain skills saves [--refresh [--harness claude-code|codex]] [--after <cursor>] [--limit <n>] [--json]
+export const HELP_SAVES = `Usage: tenxbrain skills saves [--refresh [--harness claude-code|codex]] [--after <cursor>] [--limit <n>] [--json]
 
 List recorded skill saves, oldest first, after a cursor. Opens no brain.
 
@@ -70,7 +70,7 @@ const SKILL_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 export async function runSaveDir(args: string[]): Promise<void> {
   const spec = SKILLS_RESOLVER_CLI['save-dir'];
   const p = parseFlags(args, spec.valued, spec.booleans, HELP_SAVE_DIR);
-  if (p.positionals.length) usage(`Unexpected argument "${p.positionals[0]}".`, 'Pass the folder with --skills-dir <folder>; see gbrain skills save-dir --help.');
+  if (p.positionals.length) usage(`Unexpected argument "${p.positionals[0]}".`, 'Pass the folder with --skills-dir <folder>; see tenxbrain skills save-dir --help.');
   const json = p.bools.has('--json');
   const harness = one(p, '--harness');
   if (harness !== undefined && !(SAVE_HARNESSES as readonly string[]).includes(harness)) usage(`--harness takes ${SAVE_HARNESSES.join(', ')}; got "${harness}".`, 'Pass a supported harness, or --skills-dir <folder> for any other.');
@@ -106,7 +106,7 @@ export async function runSaveDir(args: string[]): Promise<void> {
 export async function runSaved(args: string[]): Promise<void> {
   const p = parseFlags(args, SKILLS_RESOLVER_CLI.saved.valued, SKILLS_RESOLVER_CLI.saved.booleans, HELP_SAVED);
   const json = p.bools.has('--json');
-  if (p.positionals.length !== 1) usage('gbrain skills saved takes one skill folder.', 'Example: gbrain skills saved ~/.claude/skills/my-skill --saver skill-creator');
+  if (p.positionals.length !== 1) usage('tenxbrain skills saved takes one skill folder.', 'Example: tenxbrain skills saved ~/.claude/skills/my-skill --saver skill-creator');
   const saver = one(p, '--saver') ?? 'manual';
   if (!SAVER_RE.test(saver)) usage(`--saver "${saver}" is not a saver name (a-z, 0-9, ., _ and -, at most 64).`, 'Pass a saver such as skill-creator, skillify or manual.');
   try {
@@ -153,7 +153,7 @@ export async function runSaves(args: string[]): Promise<void> {
 }
 
 function refreshLine(r: ObserveResult): string {
-  if (r.status === 'busy') return 'Another gbrain is already looking for changed skills; nothing new was recorded by this one.';
+  if (r.status === 'busy') return 'Another tenxbrain is already looking for changed skills; nothing new was recorded by this one.';
   const first = r.roots.filter(x => x.status === 'first_seen').map(x => x.dir);
   return [
     `Looked at ${r.roots.filter(x => x.status === 'scanned' || x.status === 'first_seen').length} skill folder(s): ${r.logged.length} change(s) recorded as observed.`,
@@ -162,15 +162,15 @@ function refreshLine(r: ObserveResult): string {
   ].filter(Boolean).join('\n');
 }
 
-export const HELP_HOOKS = `Usage: gbrain skills hooks [--json]
-       gbrain skills hooks run <cursor> [--json]
+export const HELP_HOOKS = `Usage: tenxbrain skills hooks [--json]
+       tenxbrain skills hooks run <cursor> [--json]
 
-List the skill-saved hooks: owner-only executables in GBRAIN_HOME/.gbrain/hooks/skill-saved.d/
-that get each finished skill save line on stdin (env PATH, HOME, GBRAIN_HOME and
-GBRAIN_SKILL_SAVE_CURSOR only; 5 s limit), whether each one runs, and its last outcome.
+List the skill-saved hooks: owner-only executables in TENX_HOME/.tenxbrain/hooks/skill-saved.d/
+that get each finished skill save line on stdin (env PATH, HOME, TENX_HOME and
+TENX_SKILL_SAVE_CURSOR only; 5 s limit), whether each one runs, and its last outcome.
 Nothing runs until an executable is placed there. A hook never fails or delays a save.
 
-  run <cursor>   what gbrain starts after each save: run the hooks for that save once
+  run <cursor>   what tenxbrain starts after each save: run the hooks for that save once
                  (a cursor that already ran is not run again)
   --json         {schema_version, dir, state, why?, hooks: [{name, path, runs, why?, last}]}
 
@@ -182,7 +182,7 @@ export async function runHooks(args: string[]): Promise<void> {
   const json = p.bools.has('--json');
   const [sub, ...rest] = p.positionals;
   if (sub === undefined) {
-    if (rest.length) usage(`Unexpected argument "${rest[0]}".`, 'See gbrain skills hooks --help.');
+    if (rest.length) usage(`Unexpected argument "${rest[0]}".`, 'See tenxbrain skills hooks --help.');
     const listing = listSaveHooks(process.env);
     const last = lastHookOutcomes(process.env);
     const hooks = listing.hooks.map(h => ({ ...h, last: last.get(h.name) ?? null }));
@@ -194,20 +194,20 @@ export async function runHooks(args: string[]): Promise<void> {
     return;
   }
   const batch = one(p, '--batch');
-  if (sub !== 'run' || (batch === undefined && rest.length < 1) || (batch !== undefined && rest.length > 0)) usage('gbrain skills hooks takes no argument, or run <cursor>... .', 'Example: gbrain skills hooks, or gbrain skills hooks run v1.0123456789ab.4');
+  if (sub !== 'run' || (batch === undefined && rest.length < 1) || (batch !== undefined && rest.length > 0)) usage('tenxbrain skills hooks takes no argument, or run <cursor>... .', 'Example: tenxbrain skills hooks, or tenxbrain skills hooks run v1.0123456789ab.4');
   const cursors = batch !== undefined ? readHookBatchFile(batch, process.env) : rest;
-  if (!cursors || cursors.length === 0) exitCliError(opError('skill_saves_cursor_invalid', 'The hook batch file is missing, unreadable or empty.', 'Pass one or more save cursors from gbrain skills saves --json.'), CMD, { json });
+  if (!cursors || cursors.length === 0) exitCliError(opError('skill_saves_cursor_invalid', 'The hook batch file is missing, unreadable or empty.', 'Pass one or more save cursors from tenxbrain skills saves --json.'), CMD, { json });
   if (cursors.length === 1 && batch === undefined) {
     const cursor = cursors[0]!;
     const parsed = (() => { try { return parseSavesCursor(cursor); } catch (e) { exitCliError(e, CMD, { json }); } })();
-    if (parsed?.kind !== 'v1' || parsed.ordinal < 1) usage(`"${cursor}" does not name one save.`, 'Pass a cursor gbrain skills saves --json printed for a save.');
+    if (parsed?.kind !== 'v1' || parsed.ordinal < 1) usage(`"${cursor}" does not name one save.`, 'Pass a cursor tenxbrain skills saves --json printed for a save.');
     let save;
     try { save = readSaves({ after: `v1.${parsed.generation}.${parsed.ordinal - 1}`, limit: 1 }).saves[0]; } catch (e) { exitCliError(e, CMD, { json }); }
-    if (!save || save.cursor !== cursor) exitCliError(opError('skill_saves_cursor_invalid', `No retained save has cursor ${cursor}.`, 'Pass a cursor gbrain skills saves --json lists.'), CMD, { json });
+    if (!save || save.cursor !== cursor) exitCliError(opError('skill_saves_cursor_invalid', `No retained save has cursor ${cursor}.`, 'Pass a cursor tenxbrain skills saves --json lists.'), CMD, { json });
     if (!['created', 'updated', 'restored', 'deleted'].includes(save!.event)) exitCliError(opError('skill_saves_cursor_invalid', `Save ${cursor} is ${save!.event}, not finished; hooks run only for a finished save.`, 'Pass the cursor of a created, updated, restored or deleted save.'), CMD, { json });
     const { cursor: _c, ...line } = save!;
     const r = await runSaveHooks(cursor, JSON.stringify(line), process.env);
-    await write(json ? `${JSON.stringify({ schema_version: 1, cursor, ...r })}\n` : r.busy ? `The hook outcomes file is locked by another gbrain, so no hook ran for ${cursor}; run gbrain skills hooks run ${cursor} again.\n` : r.already_run ? `The hooks for ${cursor} already ran; they run once per save.\n` : `Ran ${r.outcomes.length} hook(s) for ${cursor}: ${r.outcomes.map(o => `${o.hook} ${o.outcome}`).join(', ') || 'none would run'}.\n`);
+    await write(json ? `${JSON.stringify({ schema_version: 1, cursor, ...r })}\n` : r.busy ? `The hook outcomes file is locked by another tenxbrain, so no hook ran for ${cursor}; run tenxbrain skills hooks run ${cursor} again.\n` : r.already_run ? `The hooks for ${cursor} already ran; they run once per save.\n` : `Ran ${r.outcomes.length} hook(s) for ${cursor}: ${r.outcomes.map(o => `${o.hook} ${o.outcome}`).join(', ') || 'none would run'}.\n`);
     return;
   }
   const results: Array<{ cursor: string; already_run: boolean; busy?: true; skipped?: string; outcomes: Awaited<ReturnType<typeof runSaveHooks>>['outcomes'] }> = [];

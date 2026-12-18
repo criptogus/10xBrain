@@ -24,13 +24,13 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
   queue = new MinionQueue(engine);
-  home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-queued-spend-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-queued-spend-'));
 }, 60_000);
 afterAll(async () => { await engine?.disconnect(); rmSync(home, { recursive: true, force: true }); }, 60_000);
 beforeEach(async () => { await engine.executeRaw('DELETE FROM minion_jobs'); });
 
 const spend = () => jobSpendAuthorization({ consented_effects: ['paid'], cap_usd: 3, cap_source: 'user', via: 'max_usd' }, { command: 'enrich', of: 1 });
-const run = () => withEnv({ GBRAIN_HOME: home }, () => legacyJobAuthorityEntry.run({ engine } as never)) as Promise<Array<Record<string, any>>>;
+const run = () => withEnv({ TENX_HOME: home }, () => legacyJobAuthorityEntry.run({ engine } as never)) as Promise<Array<Record<string, any>>>;
 
 describe('queued spend in doctor', () => {
   test('counts queued paid jobs by basis; unpaid jobs are not counted', async () => {
@@ -48,24 +48,24 @@ describe('queued spend in doctor', () => {
     const job = await queue.add('enrich', { sourceId: 'default' }, {}, { spendAuthorization: spend() });
     await engine.executeRaw(`UPDATE minion_jobs SET updated_at = now() - interval '20 minutes' WHERE id = $1`, [job.id]);
     expect((await run())[0]!.status).toBe('ok');
-    const unregister = await withEnv({ GBRAIN_HOME: home }, () =>
+    const unregister = await withEnv({ TENX_HOME: home }, () =>
       registerWorker({ pid: process.pid, queue: 'default', nice_requested: null, nice_effective: null, started_at: Date.now() }));
     try {
       const [check] = await run();
       expect(check).toMatchObject({ status: 'warn', details: { queued_spend: { long_waiting_ids: [job.id] }, live_workers: 1 } });
       expect(check!.message).toContain('un-upgraded worker may be fenced off');
-      expect(check!.fix).toMatchObject({ argv: ['gbrain', 'jobs', 'list', '--status', 'waiting', '--json'], consent: [] });
-    } finally { await withEnv({ GBRAIN_HOME: home }, () => unregister()); }
+      expect(check!.fix).toMatchObject({ argv: ['tenxbrain', 'jobs', 'list', '--status', 'waiting', '--json'], consent: [] });
+    } finally { await withEnv({ TENX_HOME: home }, () => unregister()); }
   });
 
   test('an unreadable worker registry reports live_workers unknown instead of failing the check', async () => {
     const job = await queue.add('enrich', { sourceId: 'default' }, {}, { spendAuthorization: spend() });
     await engine.executeRaw(`UPDATE minion_jobs SET updated_at = now() - interval '20 minutes' WHERE id = $1`, [job.id]);
-    const brokenHome = mkdtempSync(join(tmpdir(), 'gbrain-doctor-queued-spend-unreadable-'));
+    const brokenHome = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-queued-spend-unreadable-'));
     try {
-      mkdirSync(join(brokenHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(brokenHome, '.gbrain', 'workers'), 'not a directory');
-      const [check] = await (withEnv({ GBRAIN_HOME: brokenHome }, () => legacyJobAuthorityEntry.run({ engine } as never)) as Promise<Array<Record<string, any>>>);
+      mkdirSync(join(brokenHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(brokenHome, '.tenxbrain', 'workers'), 'not a directory');
+      const [check] = await (withEnv({ TENX_HOME: brokenHome }, () => legacyJobAuthorityEntry.run({ engine } as never)) as Promise<Array<Record<string, any>>>);
       expect(check).toMatchObject({ status: 'ok', details: { queued_spend: { long_waiting_ids: [job.id] }, live_workers: null, worker_registry_unreadable: true, worker_registry_errno: 'ENOTDIR' } });
     } finally { rmSync(brokenHome, { recursive: true, force: true }); }
   });

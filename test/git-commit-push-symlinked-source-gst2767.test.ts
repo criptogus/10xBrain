@@ -1,12 +1,12 @@
 /**
  * GST-2767: a source whose registered path is a symlink to a subdirectory of its Git checkout (repo-a/brain, reached
- * as <dir>/source-a-link). A scheduled writer called `gbrain git commit-push --path <link> -- <link>/<folder>/<sub>/<year>`
+ * as <dir>/source-a-link). A scheduled writer called `tenxbrain git commit-push --path <link> -- <link>/<folder>/<sub>/<year>`
  * with new and modified tracked files under that directory. The absolute pathspec spelled through the symlink was
  * refused as "outside the checkout", an empty `.git` left under the source path made every named directory report
  * `commit_paths_skipped` (not_staged) although git committed it, and the refusal named no reason a person could act on.
  * Every named path now resolves to its real place in the checkout, only a directory that is its own work tree counts as
  * a nested repository, and each skipped path carries its reason in the JSON detail, the message and the push log.
- * Seams: none; the real CLI against temp repositories, a bare remote and a managed-root registry under a temp GBRAIN_HOME.
+ * Seams: none; the real CLI against temp repositories, a bare remote and a managed-root registry under a temp TENX_HOME.
  */
 import { afterAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -18,7 +18,7 @@ import { recordManagedRoots } from '../src/core/persistence/root-registry.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-symlinked-source-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-symlinked-source-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
@@ -42,7 +42,7 @@ function fixture(name: string, kind: 'classic' | 'managed', linkAt: 'outside' | 
   const link = linkAt === 'outside' ? join(dir, `${name}-source-a`) : join(repo, 'current');
   symlinkSync(join(repo, 'brain'), link);
   if (linkAt === 'inside') writeFileSync(join(repo, '.git', 'info', 'exclude'), 'current\n');
-  if (kind === 'managed') withEnv({ GBRAIN_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000002767', [{ local_path: link, source_id: 'source-a' }]); });
+  if (kind === 'managed') withEnv({ TENX_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000002767', [{ local_path: link, source_id: 'source-a' }]); });
   return { home, remote, repo, link };
 }
 
@@ -138,16 +138,16 @@ test('a real nested repository: each skipped path carries its reason in the JSON
   expect(detail.skipped).toEqual([{ path: 'brain/imports/export.csv', reason: 'not_staged', why: expect.stringContaining('nested Git repository brain/imports') }]);
   expect(e.message).toContain('brain/imports/export.csv (not_staged: it sits inside the nested Git repository brain/imports');
   expect(committed(f, 'HEAD')).toContain(`brain/${YEAR}/bob-example.md`);
-  const log = join(f.home, '.gbrain', 'brain-push.log');
+  const log = join(f.home, '.tenxbrain', 'brain-push.log');
   expect(existsSync(log)).toBe(true);
   const line = readFileSync(log, 'utf8').split('\n').find(l => l.includes('SKIPPED'));
   expect(line).toContain('brain/imports/export.csv (not_staged: it sits inside the nested Git repository brain/imports');
-  expect((await withEnv({ GBRAIN_HOME: f.home }, () => getLastPushOutcome('main'))).status).toBe('needs_attention');
+  expect((await withEnv({ TENX_HOME: f.home }, () => getLastPushOutcome('main'))).status).toBe('needs_attention');
 }, 60_000);
 
 const dryRun = (f: Fixture, ...paths: string[]) =>
   runCli(['git', 'commit-push', '--json', '--dry-run', '--path', f.link, '-m', 'write pages', '--', ...paths], { cwd: dir, home: f.home, env: identity });
-const pushLog = (f: Fixture) => { const log = join(f.home, '.gbrain', 'brain-push.log'); return existsSync(log) ? readFileSync(log, 'utf8') : ''; };
+const pushLog = (f: Fixture) => { const log = join(f.home, '.tenxbrain', 'brain-push.log'); return existsSync(log) ? readFileSync(log, 'utf8') : ''; };
 interface Refusal { code: string; message: string; detail: string; why?: string; fix?: { argv?: string[]; next?: string } }
 const skippedOf = (x: Refusal) => (JSON.parse(x.detail) as { skipped: Array<{ path: string; reason: string; why: string }> }).skipped;
 

@@ -20,8 +20,8 @@ import type { OperationContext } from '../src/core/ops/contract.ts';
 import { renderFactsTable } from '../src/core/facts-fence.ts';
 import { runImport } from '../src/commands/import.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-import-batch-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-import-batch-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 type Brain = { label: string; engine: BrainEngine; close: () => Promise<void> };
 const pairs: Array<[Brain, Brain]> = [];
 
@@ -110,7 +110,7 @@ async function state(engine: BrainEngine, root: string) {
     const select = columns.map(c => ['USER-DEFINED', 'tsvector'].includes(c.data_type) ? `"${c.column_name}"::text AS "${c.column_name}"` : `"${c.column_name}"`).join(',');
     out[table] = (await engine.executeRaw(`SELECT ${select} FROM ${table}`)).map(row => JSON.stringify(normalize(row))).sort();
   }
-  const walk = (dir: string): string[] => readdirSync(dir).filter(name => !name.startsWith('.gbrain')).flatMap(name => statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]);
+  const walk = (dir: string): string[] => readdirSync(dir).filter(name => !name.startsWith('.tenxbrain')).flatMap(name => statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]);
   out.files = walk(root).map(file => `${relative(root, file)}\n${readFileSync(file, 'utf8')}`).sort();
   return out;
 }

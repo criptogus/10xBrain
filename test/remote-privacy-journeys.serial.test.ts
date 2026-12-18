@@ -65,7 +65,7 @@ const historyBody = `Ordinary public history prose.\n${renderFactsTable([
 ])}`;
 
 async function seed(home: string): Promise<void> {
-  const config = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+  const config = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
   const engine = new PGLiteEngine();
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   await engine.connect({ database_path: config.database_path });
@@ -158,7 +158,7 @@ for (const kind of ['stdio', 'http'] as const) {
     }
 
     async function openSession(exposePrivatePages = false): Promise<void> {
-      const sessionEnv = { ...env, ...(exposePrivatePages ? { GBRAIN_REMOTE_PRIVATE_PAGES: '1' } : {}) };
+      const sessionEnv = { ...env, ...(exposePrivatePages ? { TENX_REMOTE_PRIVATE_PAGES: '1' } : {}) };
       client = new Client({ name: `privacy-journey-${kind}`, version: '1.0.0' }, { capabilities: {} });
       if (kind === 'stdio') {
         transport = new StdioClientTransport({
@@ -203,11 +203,11 @@ for (const kind of ['stdio', 'http'] as const) {
     }
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), `gbrain-privacy-${kind}-`));
+      home = mkdtempSync(join(tmpdir(), `tenxbrain-privacy-${kind}-`));
       env = keylessBrainEnv(process.env, home, {
-        DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined,
-        GBRAIN_REMOTE_PRIVATE_PAGES: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined,
-        GBRAIN_SOURCE: undefined, GBRAIN_SWEEP: '0',
+        DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined,
+        TENX_REMOTE_PRIVATE_PAGES: undefined, TENX_MCP_FORCE_SURFACE: undefined,
+        TENX_SOURCE: undefined, TENX_SWEEP: '0',
       });
       cli(env, ['init', '--pglite', '--no-embedding', '--non-interactive']);
       await seed(home);

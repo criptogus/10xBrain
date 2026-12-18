@@ -14,10 +14,10 @@ import { defineHeldRemovalSegmentedCases } from '../helpers/held-removal-segment
 import { LEGACY_EMBEDDING_CONFIG } from '../helpers/legacy-embedding-config.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-held-removal-segmented-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-held-removal-segmented-'));
 let engine: PGLiteEngine;
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
 }), 120_000);

@@ -1,14 +1,14 @@
 /**
  * The secret store's keys (GST-2988). A key never enters the database, the repository or a backup bucket.
  *
- * Self-hosted brains keep a keyring at `~/.gbrain/secret-store/keys/<key_id>.key` (32 random bytes, base64, mode
+ * Self-hosted brains keep a keyring at `~/.tenxbrain/secret-store/keys/<key_id>.key` (32 random bytes, base64, mode
  * 0600) with `current` naming the key new entries use. A key file is created exclusively and never overwritten:
  * when the current key is missing, unreadable or readable by others, a new key is added and becomes current, and the
  * old file stays where it is, so entries it sealed read again once it is fixed or its escrow copy is imported.
- * `GBRAIN_SECRET_STORE_KEY` (32 bytes, base64) overrides the keyring for containers, fleets that share one database
+ * `TENX_SECRET_STORE_KEY` (32 bytes, base64) overrides the keyring for containers, fleets that share one database
  * and hosted deployments; with it set, the keyring is never written.
  *
- * `key_id` is the first 16 hex of HMAC-SHA256(key, "gbrain-secret-store-key-id"); entries record it so a wrong or
+ * `key_id` is the first 16 hex of HMAC-SHA256(key, "tenxbrain-secret-store-key-id"); entries record it so a wrong or
  * missing key is named instead of failing as corrupt data. The value MAC key is derived from the store key with
  * HKDF, so the database holds no unkeyed hash of a value. Escrow export wraps one key with a passphrase (scrypt
  * N=2^15, r=8, p=1, AES-256-GCM; the parameters of src/core/creds/export.ts).
@@ -18,10 +18,10 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { atomicWriteFileSync } from '../atomic-write.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { opError } from '../ops/contract.ts';
 
-export const SECRET_STORE_KEY_ENV = 'GBRAIN_SECRET_STORE_KEY';
+export const SECRET_STORE_KEY_ENV = 'TENX_SECRET_STORE_KEY';
 const KEY_BYTES = 32;
 const KEY_ID = /^[0-9a-f]{16}$/;
 
@@ -33,9 +33,9 @@ export interface KeyringStatus {
   dir: string;
 }
 
-export const keyringDir = () => gbrainPath('secret-store', 'keys');
-export const keyIdOf = (key: Buffer) => createHmac('sha256', key).update('gbrain-secret-store-key-id').digest('hex').slice(0, 16);
-export const macKeyOf = (key: Buffer) => Buffer.from(hkdfSync('sha256', key, Buffer.alloc(0), 'gbrain-secret-store-value-mac', 32));
+export const keyringDir = () => tenxbrainPath('secret-store', 'keys');
+export const keyIdOf = (key: Buffer) => createHmac('sha256', key).update('tenxbrain-secret-store-key-id').digest('hex').slice(0, 16);
+export const macKeyOf = (key: Buffer) => Buffer.from(hkdfSync('sha256', key, Buffer.alloc(0), 'tenxbrain-secret-store-value-mac', 32));
 export const storeHost = () => hostname().slice(0, 200);
 
 function envKey(): StoreKey | null {
@@ -118,14 +118,14 @@ export function keyringStatus(): KeyringStatus {
   return { origin: fromEnv ? 'env' : currentId() ? 'keyring' : 'none', current: fromEnv?.id ?? currentId(), keys, dir };
 }
 
-const ESCROW_KIND = 'gbrain-secret-store-key';
+const ESCROW_KIND = 'tenxbrain-secret-store-key';
 const SCRYPT = { N: 2 ** 15, r: 8, p: 1, maxmem: 128 * 1024 * 1024 } as const;
 
 export interface KeyEscrow { kind: typeof ESCROW_KIND; version: 1; key_id: string; salt: string; iv: string; tag: string; ciphertext: string }
 
 export function exportKeyEscrow(id: string, passphrase: string): KeyEscrow {
   const key = keyById(id);
-  if (!key) throw opError('secret_store_key_missing', `No readable key ${id} in ${SECRET_STORE_KEY_ENV} or the keyring, so nothing was exported.`, 'Run gbrain secrets key status to see the keys this host can read.');
+  if (!key) throw opError('secret_store_key_missing', `No readable key ${id} in ${SECRET_STORE_KEY_ENV} or the keyring, so nothing was exported.`, 'Run tenxbrain secrets key status to see the keys this host can read.');
   if (passphrase.length < 12) throw opError('invalid_params', 'The escrow passphrase must be at least 12 characters; nothing was exported.', 'Pipe a longer passphrase on stdin.');
   const salt = randomBytes(16), iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', scryptSync(passphrase, salt, 32, SCRYPT), iv, { authTagLength: 16 });
@@ -149,7 +149,7 @@ export function escrowExported(): Set<string> {
 /** Adds an escrowed key to the keyring (never over an existing file) and returns its id; it becomes current only when none is. */
 export function importKeyEscrow(escrow: KeyEscrow, passphrase: string): string {
   if (escrow?.kind !== ESCROW_KIND || escrow.version !== 1 || !KEY_ID.test(escrow.key_id)) {
-    throw opError('invalid_params', 'Not a gbrain secret-store key escrow file; nothing was imported.', 'Pass the file gbrain secrets key export wrote.');
+    throw opError('invalid_params', 'Not a tenxbrain secret-store key escrow file; nothing was imported.', 'Pass the file tenxbrain secrets key export wrote.');
   }
   let key: Buffer;
   try {
@@ -160,7 +160,7 @@ export function importKeyEscrow(escrow: KeyEscrow, passphrase: string): string {
   } catch {
     throw opError('invalid_params', 'Wrong passphrase or a damaged escrow file; nothing was imported.', 'Check the passphrase and the file, then run the import again.');
   }
-  if (key.length !== KEY_BYTES || keyIdOf(key) !== escrow.key_id) throw opError('invalid_params', 'The escrow file holds a different key than it names; nothing was imported.', 'Use the original file gbrain secrets key export wrote.');
+  if (key.length !== KEY_BYTES || keyIdOf(key) !== escrow.key_id) throw opError('invalid_params', 'The escrow file holds a different key than it names; nothing was imported.', 'Use the original file tenxbrain secrets key export wrote.');
   const dir = keyringDir();
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = join(dir, `${escrow.key_id}.key`);

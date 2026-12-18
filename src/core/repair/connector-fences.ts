@@ -1,5 +1,5 @@
 /**
- * `gbrain repair connector-fences` (fix wave 4 lane B): move a facts or takes
+ * `tenxbrain repair connector-fences` (fix wave 4 lane B): move a facts or takes
  * fence that sits below the timeline sentinel of a connector (Google, GitHub)
  * page back into the page body, so the next connector re-render carries it
  * instead of refusing with `connector_fence_below_timeline`. Each page is
@@ -52,12 +52,12 @@ export function relocateTimelineFences(page: { compiled_truth: string | null; ti
 
 interface FencePage { id: number; source_id: string; slug: string; compiled_truth: string; timeline: string | null }
 
-const FENCE_MARKERS = ['gbrain:facts:', 'gbrain:takes:'];
+const FENCE_MARKERS = ['tenxbrain:facts:', 'tenxbrain:takes:'];
 
 async function candidates(engine: BrainEngine, sourceIds: string[]): Promise<FencePage[]> {
   return engine.executeRaw<FencePage>(`SELECT p.id,p.source_id,p.slug,p.compiled_truth,p.timeline FROM pages p JOIN sources s ON s.id=p.source_id
     WHERE p.source_id=ANY($1::text[]) AND p.deleted_at IS NULL AND s.config->>'kind' IN (${CONNECTOR_KINDS_SQL})
-      AND (p.timeline LIKE '%gbrain:facts:%' OR p.timeline LIKE '%gbrain:takes:%') ORDER BY p.id`, [sourceIds]);
+      AND (p.timeline LIKE '%tenxbrain:facts:%' OR p.timeline LIKE '%tenxbrain:takes:%') ORDER BY p.id`, [sourceIds]);
 }
 
 /** Segmented connector pages whose timeline region holds a facts or takes fence marker, as `source:slug`. */

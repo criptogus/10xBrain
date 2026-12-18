@@ -20,7 +20,7 @@ export function textRebuildDuration(pages: number, rttMs: number, concurrency = 
 }
 
 /**
- * #9192: pages `gbrain projections drain` rebuilds at once. PGLite has one connection, so 1. On Postgres the ceiling
+ * #9192: pages `tenxbrain projections drain` rebuilds at once. PGLite has one connection, so 1. On Postgres the ceiling
  * leaves two of the pool's connections free, and the default is at most 4 so a drain cannot take a small hosted
  * database's connections from a running server; `--concurrency` raises it to the ceiling.
  */

@@ -29,8 +29,8 @@ function withOverride(title: string, path: string): string {
 }
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-override-repair-'));
-const env = { GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-override-repair-'));
+const env = { TENX_HOME: home, TENX_AUDIT_DIR: home };
 beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
   await engine.executeRaw(`INSERT INTO sources(id,name,config) VALUES ('mirror','mirror','{"trust_tier":"agent_written"}'::jsonb)`);

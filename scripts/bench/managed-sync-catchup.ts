@@ -22,13 +22,13 @@
  * a git source in classic mode (history pages plus `--deletes` pages that are
  * imported, then soft-deleted), commits the backlog (`--files` new pages and
  * the deletion of the soft-deleted files), activates managed persistence
- * through the real `gbrain sources writer claim/activate` CLI, and points the
+ * through the real `tenxbrain sources writer claim/activate` CLI, and points the
  * brain at the proxy. Then it drives the catch-up:
  *
- *   cli        the reporter's workaround: `gbrain sync --source <id> --no-pull --no-embed --json` re-run until synced
+ *   cli        the reporter's workaround: `tenxbrain sync --source <id> --no-pull --no-embed --json` re-run until synced
  *   reentry    one long-lived process re-entering performSync until synced (250 ms pause, like the PGLite delegate)
  *   unmanaged  classic sync of the same corpus (no activation), one CLI run
- *   serve      `cli` with a resident `gbrain serve --http` on the same brain
+ *   serve      `cli` with a resident `tenxbrain serve --http` on the same brain
  *   effects    `cli` without --no-embed against a loopback stub /v1/embeddings (200 ms, 4 concurrent, 429 beyond),
  *              plus time to retrieval-ready
  *   foreground `cli` while a second process submits put_page every second (p95, lock_timeout count),
@@ -36,17 +36,17 @@
  *   foreground-open
  *              `cli` while a second process submits one put_page every --fg-interval seconds whether or
  *              not earlier ones finished (open loop: arrival rate, p50/p95, failures by code)
- *   all        `gbrain sync --all --no-pull --no-embed --json` re-run until synced, two sources
+ *   all        `tenxbrain sync --all --no-pull --no-embed --json` re-run until synced, two sources
  *   newcomer   cold start to first progress line, and a 5-page managed source to a search hit
  *
- * Every gbrain process runs with GBRAIN_SQL_TRACE (src/core/sql-trace.ts), so
+ * Every tenxbrain process runs with TENX_SQL_TRACE (src/core/sql-trace.ts), so
  * each database round trip is attributed to its process; pg_stat_statements
  * gives the server-side totals; pg_locks/pg_stat_activity are sampled every
  * 100 ms for lock waits and their holders. Rows stop at --max-minutes and
- * report a labelled extrapolation. `--pool-size N` sets GBRAIN_POOL_SIZE for
- * every gbrain process (unset: the product default of 10); `--pooler pgbouncer`
+ * report a labelled extrapolation. `--pool-size N` sets TENX_POOL_SIZE for
+ * every tenxbrain process (unset: the product default of 10); `--pooler pgbouncer`
  * puts a transaction-mode PgBouncer between toxiproxy and Postgres and runs
- * gbrain with GBRAIN_PREPARE=false (report-only). Each row records its pool,
+ * tenxbrain with TENX_PREPARE=false (report-only). Each row records its pool,
  * lane and pooler settings. Works against any branch: it only drives the CLI,
  * performSync and submitPageMutation.
  */
@@ -123,19 +123,19 @@ const POOLER = flag('pooler', '');
 if (POOLER && POOLER !== 'pgbouncer') { console.error(`--pooler takes pgbouncer; got ${POOLER}`); process.exit(2); }
 if (POOL_SIZE && !(Number.isInteger(Number(POOL_SIZE)) && Number(POOL_SIZE) > 0)) { console.error(`--pool-size takes a whole number above 0; got ${POOL_SIZE}`); process.exit(2); }
 if (!(FG_INTERVAL_S > 0)) { console.error(`--fg-interval takes seconds above 0; got ${FG_INTERVAL_S}`); process.exit(2); }
-/** Pool, lane and pooler settings every measured gbrain process runs with, recorded on each row. */
+/** Pool, lane and pooler settings every measured tenxbrain process runs with, recorded on each row. */
 const SETTINGS = {
-  pool_size: Number(POOL_SIZE || process.env.GBRAIN_POOL_SIZE || 10),
-  pool_size_source: POOL_SIZE ? '--pool-size' : process.env.GBRAIN_POOL_SIZE ? 'GBRAIN_POOL_SIZE' : 'product default',
-  sync_lanes_env: process.env.GBRAIN_SYNC_LANES ?? null,
-  sync_bulk_env: process.env.GBRAIN_SYNC_BULK ?? null,
+  pool_size: Number(POOL_SIZE || process.env.TENX_POOL_SIZE || 10),
+  pool_size_source: POOL_SIZE ? '--pool-size' : process.env.TENX_POOL_SIZE ? 'TENX_POOL_SIZE' : 'product default',
+  sync_lanes_env: process.env.TENX_SYNC_LANES ?? null,
+  sync_bulk_env: process.env.TENX_SYNC_BULK ?? null,
   pooler: POOLER || null,
-  prepare_env: POOLER ? 'false' : process.env.GBRAIN_PREPARE ?? null,
+  prepare_env: POOLER ? 'false' : process.env.TENX_PREPARE ?? null,
 };
-const DEFAULT_SETTINGS = !POOL_SIZE && !process.env.GBRAIN_POOL_SIZE && SETTINGS.sync_lanes_env === null && SETTINGS.sync_bulk_env === null && !POOLER && SETTINGS.prepare_env === null;
+const DEFAULT_SETTINGS = !POOL_SIZE && !process.env.TENX_POOL_SIZE && SETTINGS.sync_lanes_env === null && SETTINGS.sync_bulk_env === null && !POOLER && SETTINGS.prepare_env === null;
 const SOURCE = 'bench';
 const SOURCE_B = 'bench-b';
-const work = mkdtempSync(join(tmpdir(), 'gbrain-catchup-'));
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-catchup-'));
 
 function gitDescribe(): string {
   try { return execFileSync('git', ['-C', REPO, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim() + '@' + execFileSync('git', ['-C', REPO, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(); }
@@ -154,9 +154,9 @@ const log = (msg: string) => console.error(`[catchup ${new Date().toISOString().
 /** Child environment: hermetic home, no ambient database URL or provider keys. */
 function childEnv(home: string, extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...process.env };
-  for (const key of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^GBRAIN_DATABASE_URL$|^OPENAI_BASE_URL$/.test(key)) delete env[key];
-  return { ...env, GBRAIN_HOME: home, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKILLS_DIR: join(home, 'skills'), NO_COLOR: '1',
-    ...(POOL_SIZE ? { GBRAIN_POOL_SIZE: POOL_SIZE } : {}), ...(POOLER ? { GBRAIN_PREPARE: 'false' } : {}), ...extra };
+  for (const key of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^TENX_DATABASE_URL$|^OPENAI_BASE_URL$/.test(key)) delete env[key];
+  return { ...env, TENX_HOME: home, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKILLS_DIR: join(home, 'skills'), NO_COLOR: '1',
+    ...(POOL_SIZE ? { TENX_POOL_SIZE: POOL_SIZE } : {}), ...(POOLER ? { TENX_PREPARE: 'false' } : {}), ...extra };
 }
 
 interface CliRun { killed: boolean; code: number; stdout: string; stderr: string; wallMs: number; firstStderrMs: number | null; firstProgressMs: number | null; json: Record<string, unknown> | null }
@@ -186,7 +186,7 @@ async function runCli(home: string, args: string[], env: Record<string, string |
 }
 async function mustCli(home: string, args: string[], env: Record<string, string | undefined> = {}): Promise<CliRun> {
   const r = await runCli(home, args, env);
-  if (r.code !== 0) throw new Error(`gbrain ${args.join(' ')} exited ${r.code}\nstdout: ${r.stdout.slice(-1500)}\nstderr: ${r.stderr.slice(-1500)}`);
+  if (r.code !== 0) throw new Error(`tenxbrain ${args.join(' ')} exited ${r.code}\nstdout: ${r.stdout.slice(-1500)}\nstderr: ${r.stderr.slice(-1500)}`);
   return r;
 }
 
@@ -214,14 +214,14 @@ async function admin<T>(fn: (sql: ReturnType<typeof postgres>) => Promise<T>, db
 }
 
 async function buildTemplate(): Promise<void> {
-  template = `gbrain_bench_tmpl_${randomBytes(4).toString('hex')}`;
+  template = `tenxbrain_bench_tmpl_${randomBytes(4).toString('hex')}`;
   await admin(sql => sql.unsafe(`CREATE DATABASE ${template}`));
   created.push(template);
   await admin(sql => sql.unsafe('CREATE EXTENSION IF NOT EXISTS pg_stat_statements'));
   const home = mkdtempSync(join(work, 'tmpl-'));
   writeConfig(home, harness.directUrl(template));
   const started = performance.now();
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_HOME = home;
   const { PostgresEngine } = await import('../../src/core/postgres-engine.ts');
   const engine = new PostgresEngine();
   await engine.connect({ database_url: harness.directUrl(template), poolSize: 2 });
@@ -231,16 +231,16 @@ async function buildTemplate(): Promise<void> {
 }
 
 function writeConfig(home: string, url: string, embeddings = false): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'skills'), { recursive: true });
   if (!existsSync(join(home, 'skills', 'RESOLVER.md'))) writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Bench fixture skills\n');
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url, self_upgrade: { mode: 'off' },
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url, self_upgrade: { mode: 'off' },
     ...(embeddings ? { embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1024 } : { embedding_disabled: true }) }, null, 2) + '\n');
 }
 
 /** Fresh database, classic-mode history and soft-deleted pages, then the backlog commit; activation when managed. */
 async function setupRow(name: string, rtt: number, opts: { managed: boolean; sources: number; files: number; deletes: number }): Promise<RowContext> {
-  const db = `gbrain_bench_${name.replace(/\W/g, '_')}_${rtt}_${randomBytes(3).toString('hex')}`;
+  const db = `tenxbrain_bench_${name.replace(/\W/g, '_')}_${rtt}_${randomBytes(3).toString('hex')}`;
   await admin(sql => sql.unsafe(`CREATE DATABASE ${db} TEMPLATE ${template}`));
   created.push(db);
   const home = mkdtempSync(join(work, `${name}-${rtt}-`));
@@ -264,7 +264,7 @@ async function setupRow(name: string, rtt: number, opts: { managed: boolean; sou
     writeFileSync(join(root, 'README.md'), '# Bench source\n');
     commitAll(root, 'history');
     await mustCli(home, ['sources', 'add', id, '--path', root, '--no-federated']);
-    await mustCli(home, ['sync', '--source', id, '--no-pull', '--no-embed', '--json'], { GBRAIN_SQL_TRACE_LABEL: 'setup' });
+    await mustCli(home, ['sync', '--source', id, '--no-pull', '--no-embed', '--json'], { TENX_SQL_TRACE_LABEL: 'setup' });
     doomedBySource[id] = doomed.map(p => p.path.replace(/\.md$/, ''));
     later[id] = { doomed, backlog, receipts };
     roots[id] = root;
@@ -283,7 +283,7 @@ async function setupRow(name: string, rtt: number, opts: { managed: boolean; sou
       writeFiles(root, later[id]!.receipts);
       commitAll(root, 'receipt history');
       for (let i = 0; ; i++) {
-        const r = await runCli(home, ['sync', '--source', id, '--no-pull', '--no-embed', '--json'], { GBRAIN_SQL_TRACE_LABEL: 'setup' });
+        const r = await runCli(home, ['sync', '--source', id, '--no-pull', '--no-embed', '--json'], { TENX_SQL_TRACE_LABEL: 'setup' });
         if (r.json?.sync_status !== 'partial') { if (r.code !== 0) throw new Error(`receipt-history sync failed: ${r.stdout.slice(-1500)}`); break; }
         if (i > 50) throw new Error('receipt-history sync did not converge');
       }
@@ -301,7 +301,7 @@ async function setupRow(name: string, rtt: number, opts: { managed: boolean; sou
 
 /** Soft-deletes the given pages in classic mode, before activation (the reporter's already-soft-deleted manifest deletes). */
 async function softDelete(home: string, url: string, slugs: Record<string, string[]>): Promise<void> {
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_HOME = home;
   const { PostgresEngine } = await import('../../src/core/postgres-engine.ts');
   const engine = new PostgresEngine();
   await engine.connect({ database_url: url, poolSize: 2 });
@@ -322,7 +322,7 @@ async function driveCli(row: RowContext, args: string[], extraEnv: Record<string
   let stalled = 0;
   let before = await committedCount(row);
   while (performance.now() - started < MAX_MS) {
-    const r = await runCli(row.home, args, { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'cli-sync', ...extraEnv }, Math.max(1000, MAX_MS - (performance.now() - started)));
+    const r = await runCli(row.home, args, { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'cli-sync', ...extraEnv }, Math.max(1000, MAX_MS - (performance.now() - started)));
     const found: Array<{ status: string; reason: string }> = [];
     const walk = (v: unknown): void => {
       if (Array.isArray(v)) { v.forEach(walk); return; }
@@ -356,7 +356,7 @@ async function driveReentry(row: RowContext): Promise<Driven> {
   const markers = join(row.home, 'reentry-passes.jsonl');
   const started = performance.now();
   const child = Bun.spawn([process.execPath, import.meta.path, '--worker', 'reentry'], { cwd: row.home, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
-    env: childEnv(row.home, { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'reentry', BENCH_SOURCE: SOURCE, BENCH_MARKERS: markers, BENCH_MAX_MS: String(MAX_MS) }) });
+    env: childEnv(row.home, { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'reentry', BENCH_SOURCE: SOURCE, BENCH_MARKERS: markers, BENCH_MAX_MS: String(MAX_MS) }) });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   const passes = existsSync(markers) ? readFileSync(markers, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
   const last = passes.at(-1) as { status?: string } | undefined;
@@ -427,7 +427,7 @@ async function foregroundWriter(row: RowContext, tag: string, kind: 'foreground'
   const stopFile = join(row.home, `foreground-${tag}.stop`);
   const results = join(row.home, `foreground-${tag}.json`);
   const child = Bun.spawn([process.execPath, import.meta.path, '--worker', kind], { cwd: row.home, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
-    env: childEnv(row.home, { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'foreground', BENCH_SOURCE: SOURCE, BENCH_STOP: stopFile, BENCH_RESULTS: results,
+    env: childEnv(row.home, { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'foreground', BENCH_SOURCE: SOURCE, BENCH_STOP: stopFile, BENCH_RESULTS: results,
       BENCH_INTERVAL_MS: String(FG_INTERVAL_S * 1000) }) });
   return {
     async stop() {
@@ -451,7 +451,7 @@ function summarizeWrites(rs: ForegroundWrite[], fgRecords: TraceRecord[]): Recor
 function startServe(row: RowContext, env: Record<string, string> = {}): { stop: () => Promise<string> } {
   const port = 20000 + Math.floor(Math.random() * 20000);
   const child = Bun.spawn([process.execPath, CLI, 'serve', '--http', '--bind', '127.0.0.1', '--port', String(port)], { cwd: row.home, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
-    env: childEnv(row.home, { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'serve', ...env }) });
+    env: childEnv(row.home, { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'serve', ...env }) });
   return { async stop() { child.kill('SIGTERM'); const t = setTimeout(() => child.kill('SIGKILL'), 15_000); const err = await new Response(child.stderr).text(); await child.exited; clearTimeout(t); return err.slice(-2000); } };
 }
 
@@ -509,8 +509,8 @@ async function collect(row: RowContext, driven: Driven, locks: LockSample[], mea
   for (const r of syncProc) byClass[classify(r.sql)] = (byClass[classify(r.sql)] ?? 0) + 1;
   const holder = new Map<string, { samples: number; waiting: string; blocker_app: string; blocker_query: string; blocker_state: string }>();
   for (const s of locks) {
-    const key = `${normalizeSql(s.waiting_query)}|${family(s.blocker_app.replace(/^gbrain:/, ''))}|${normalizeSql(s.blocker_query)}`;
-    const h = holder.get(key) ?? { samples: 0, waiting: normalizeSql(s.waiting_query), blocker_app: family(s.blocker_app.replace(/^gbrain:/, '')), blocker_query: normalizeSql(s.blocker_query), blocker_state: s.blocker_state };
+    const key = `${normalizeSql(s.waiting_query)}|${family(s.blocker_app.replace(/^tenxbrain:/, ''))}|${normalizeSql(s.blocker_query)}`;
+    const h = holder.get(key) ?? { samples: 0, waiting: normalizeSql(s.waiting_query), blocker_app: family(s.blocker_app.replace(/^tenxbrain:/, '')), blocker_query: normalizeSql(s.blocker_query), blocker_state: s.blocker_state };
     h.samples++; holder.set(key, h);
   }
   const byFamily = (re: RegExp) => {
@@ -647,8 +647,8 @@ async function measure(row: RowContext, drive: () => Promise<Driven>, extra: () 
 
 /** ENG-A9: whether this home's host identity is the worktree owner host. */
 async function ownerHost(row: RowContext): Promise<boolean | null> {
-  const file = join(row.home, '.gbrain', 'persistence', 'host.json');
-  const candidates = [file, join(row.home, 'persistence', 'host.json'), join(row.home, '.gbrain', 'host.json')];
+  const file = join(row.home, '.tenxbrain', 'persistence', 'host.json');
+  const candidates = [file, join(row.home, 'persistence', 'host.json'), join(row.home, '.tenxbrain', 'host.json')];
   const found = candidates.find(existsSync);
   if (!found) return null;
   const hostId = (JSON.parse(readFileSync(found, 'utf8')) as { host_id?: string; id?: string }).host_id ?? (JSON.parse(readFileSync(found, 'utf8')) as { id?: string }).id;
@@ -741,7 +741,7 @@ async function newcomer(rtt: number): Promise<Record<string, unknown>> {
   const row = await setupRow('newcomer', rtt, { managed: true, sources: 1, files: 5, deletes: 0 });
   await harness.setRtt(rtt);
   const started = performance.now();
-  const first = await runCli(row.home, ['--progress-json', '--progress-interval', '0', 'sync', '--source', SOURCE, '--no-pull', '--no-embed'], { GBRAIN_SQL_TRACE: row.trace, GBRAIN_SQL_TRACE_LABEL: 'cli-sync' });
+  const first = await runCli(row.home, ['--progress-json', '--progress-interval', '0', 'sync', '--source', SOURCE, '--no-pull', '--no-embed'], { TENX_SQL_TRACE: row.trace, TENX_SQL_TRACE_LABEL: 'cli-sync' });
   const firstProgressMs = first.firstProgressMs;
   let runs = 1;
   let status = first.stdout;
@@ -759,7 +759,7 @@ async function newcomer(rtt: number): Promise<Record<string, unknown>> {
 harness = await startHarness({ pgPort: Number(flag('pg-port', '55432')), proxyPort: Number(flag('proxy-port', '55433')), apiPort: Number(flag('api-port', '58474')),
   adminUrl: process.argv.includes('--database-url') ? flag('database-url', '') : undefined, keep: KEEP, poolerPort: POOLER ? Number(flag('pooler-port', '55434')) : undefined });
 const report: Record<string, unknown> = {
-  schema: 'gbrain.bench.managed-sync-catchup/v1', label: LABEL, commit: gitDescribe(), started_at: new Date().toISOString(),
+  schema: 'tenxbrain.bench.managed-sync-catchup/v1', label: LABEL, commit: gitDescribe(), started_at: new Date().toISOString(),
   params: { files: FILES, deletes: DELETES, history: HISTORY, receipt_history: RECEIPT_HISTORY, pad_words: PAD_WORDS, seed: SEED, rtt_ms: RTTS, rows: ROWS, max_minutes: MAX_MS / 60_000,
     fg_interval_s: FG_INTERVAL_S, pool_size: POOL_SIZE ? Number(POOL_SIZE) : null, pooler: POOLER || null },
   settings: { ...SETTINGS, default_settings: DEFAULT_SETTINGS }, pooler: harness.pooler,

@@ -1,25 +1,25 @@
 /**
- * gbrain dream — run one brain maintenance cycle.
+ * tenxbrain dream — run one brain maintenance cycle.
  *
  * The README brand promise: "the agent runs while I sleep, the dream
  * cycle ... I wake up and the brain is smarter." Cron-friendly, JSON
  * report, phase-selectable.
  *
  * Thin alias over runCycle (src/core/cycle.ts). Both this command and
- * `gbrain autopilot` converge on the same primitive so there's one
+ * `tenxbrain autopilot` converge on the same primitive so there's one
  * source of truth for what "overnight maintenance" means.
  *
  * Usage:
- *   gbrain dream                       # full 6-phase cycle
- *   gbrain dream --dry-run             # preview, no writes
- *   gbrain dream --json                # CycleReport JSON (for agents)
- *   gbrain dream --phase lint          # run a single phase
- *   gbrain dream --pull                # also git pull the brain repo
- *   gbrain dream --dir /path/to/brain  # explicit brain location
+ *   tenxbrain dream                       # full 6-phase cycle
+ *   tenxbrain dream --dry-run             # preview, no writes
+ *   tenxbrain dream --json                # CycleReport JSON (for agents)
+ *   tenxbrain dream --phase lint          # run a single phase
+ *   tenxbrain dream --pull                # also git pull the brain repo
+ *   tenxbrain dream --dir /path/to/brain  # explicit brain location
  *
- * Cron: 0 2 * * * gbrain dream --json >> /var/log/gbrain-dream.log
+ * Cron: 0 2 * * * tenxbrain dream --json >> /var/log/tenxbrain-dream.log
  *
- * Related: `gbrain autopilot --install` for continuous daemonized
+ * Related: `tenxbrain autopilot --install` for continuous daemonized
  * maintenance. dream is the one-shot, autopilot is the scheduler.
  */
 
@@ -74,7 +74,7 @@ interface DreamArgs {
   /**
    * v0.41.13: per-source cycle scoping. Threaded into runCycle as
    * `sourceId` so `cycle.ts:1947-1967` writes `last_full_cycle_at`
-   * to `sources.config` on success — without it, `gbrain doctor`'s
+   * to `sources.config` on success — without it, `tenxbrain doctor`'s
    * `cycle_freshness` check stays stale forever. Accepts `--source
    * <id>` and the alias `--source-id <id>` (the v0.37.7.0 #1167
    * canonical name across import/extract/graph-query); both work
@@ -118,7 +118,7 @@ function dreamExit(e: OperationError, json = jsonRequested(process.argv.slice(2)
 }
 
 function sourceError(e: Error): OperationError {
-  return opError('unknown_source', e.message, 'Run `gbrain sources list` for the registered source ids, then pass one with --source.');
+  return opError('unknown_source', e.message, 'Run `tenxbrain sources list` for the registered source ids, then pass one with --source.');
 }
 
 /**
@@ -150,7 +150,7 @@ function parseArgs(args: string[]): DreamArgs {
   const json = jsonRequested(args);
   const phaseValues = collectFlagValues(args, '--phase');
   if (phaseValues === null) {
-    dreamExit(usageError('--phase <name>: missing value. Usage: gbrain dream --phase <name>', 'Example: gbrain dream --phase lint'), json);
+    dreamExit(usageError('--phase <name>: missing value. Usage: tenxbrain dream --phase <name>', 'Example: tenxbrain dream --phase lint'), json);
   }
   // issue #2860 (Codex P3): captured BEFORE --input/--drain get a chance to
   // implicitly default `phases` below, so --once's validation can require
@@ -164,10 +164,10 @@ function parseArgs(args: string[]): DreamArgs {
   for (const rawPhase of phaseValues) {
     if (rawPhase === 'auto_think') {
       dreamExit(usageError('The auto_think phase is replaced by pinned questions: dream.auto_think.questions became pins (inactive when auto_think was off).',
-        'Run gbrain dream --phase standing_questions to refresh due pins; gbrain questions list shows them.'), json);
+        'Run tenxbrain dream --phase standing_questions to refresh due pins; tenxbrain questions list shows them.'), json);
     }
     if (!(ALL_PHASES as string[]).includes(rawPhase)) {
-      dreamExit(usageError(`Unknown phase "${rawPhase}". Valid: ${ALL_PHASES.join(', ')}`, 'Example: gbrain dream --phase lint'), json);
+      dreamExit(usageError(`Unknown phase "${rawPhase}". Valid: ${ALL_PHASES.join(', ')}`, 'Example: tenxbrain dream --phase lint'), json);
     }
     if (!phases.includes(rawPhase as CyclePhase)) phases.push(rawPhase as CyclePhase);
   }
@@ -181,19 +181,19 @@ function parseArgs(args: string[]): DreamArgs {
   const dateIdx = args.indexOf('--date');
   const date = dateIdx !== -1 ? args[dateIdx + 1] ?? null : null;
   if (date && !ISO_DATE_RE.test(date)) {
-    dreamExit(usageError(`--date must be YYYY-MM-DD; got "${date}"`, 'Example: gbrain dream --phase synthesize --date 2026-01-31'), json);
+    dreamExit(usageError(`--date must be YYYY-MM-DD; got "${date}"`, 'Example: tenxbrain dream --phase synthesize --date 2026-01-31'), json);
   }
 
   const fromIdx = args.indexOf('--from');
   const from = fromIdx !== -1 ? args[fromIdx + 1] ?? null : null;
   if (from && !ISO_DATE_RE.test(from)) {
-    dreamExit(usageError(`--from must be YYYY-MM-DD; got "${from}"`, 'Example: gbrain dream --phase synthesize --from 2026-01-01 --to 2026-01-31'), json);
+    dreamExit(usageError(`--from must be YYYY-MM-DD; got "${from}"`, 'Example: tenxbrain dream --phase synthesize --from 2026-01-01 --to 2026-01-31'), json);
   }
 
   const toIdx = args.indexOf('--to');
   const to = toIdx !== -1 ? args[toIdx + 1] ?? null : null;
   if (to && !ISO_DATE_RE.test(to)) {
-    dreamExit(usageError(`--to must be YYYY-MM-DD; got "${to}"`, 'Example: gbrain dream --phase synthesize --from 2026-01-01 --to 2026-01-31'), json);
+    dreamExit(usageError(`--to must be YYYY-MM-DD; got "${to}"`, 'Example: tenxbrain dream --phase synthesize --from 2026-01-01 --to 2026-01-31'), json);
   }
   if (from && to && from > to) {
     dreamExit(usageError(`--from (${from}) is after --to (${to}); empty range`, 'Pass --from on or before --to.'), json);
@@ -206,7 +206,7 @@ function parseArgs(args: string[]): DreamArgs {
   }
 
   if (inputIdx !== -1 && !inputFile) {
-    dreamExit(usageError('--input <file>: missing value. Usage: gbrain dream --input <transcript-file>', 'Example: gbrain dream --input ~/transcripts/2026-04-25.txt'), json);
+    dreamExit(usageError('--input <file>: missing value. Usage: tenxbrain dream --input <transcript-file>', 'Example: tenxbrain dream --input ~/transcripts/2026-04-25.txt'), json);
   }
   // --input implies --phase synthesize; only synthesize reads it.
   if (inputFile && phases.length === 0) phases = ['synthesize'];
@@ -226,18 +226,18 @@ function parseArgs(args: string[]): DreamArgs {
   const sourceValues = collectFlagValues(args, '--source');
   const sourceIdValues = collectFlagValues(args, '--source-id');
   if (sourceValues === null) {
-    dreamExit(usageError('--source <id>: missing value. Usage: gbrain dream --source <source-id>', 'Example: gbrain dream --source default'), json);
+    dreamExit(usageError('--source <id>: missing value. Usage: tenxbrain dream --source <source-id>', 'Example: tenxbrain dream --source default'), json);
   }
   if (sourceIdValues === null) {
-    dreamExit(usageError('--source-id <id>: missing value. Usage: gbrain dream --source-id <source-id>', 'Example: gbrain dream --source-id default'), json);
+    dreamExit(usageError('--source-id <id>: missing value. Usage: tenxbrain dream --source-id <source-id>', 'Example: tenxbrain dream --source-id default'), json);
   }
   const uniqSource = Array.from(new Set(sourceValues));
   const uniqSourceId = Array.from(new Set(sourceIdValues));
   if (uniqSource.length > 1) {
-    dreamExit(usageError(`specify --source once; got [${uniqSource.map(v => `"${v}"`).join(', ')}]`, 'Run one dream per source: gbrain dream --source <id>.'), json);
+    dreamExit(usageError(`specify --source once; got [${uniqSource.map(v => `"${v}"`).join(', ')}]`, 'Run one dream per source: tenxbrain dream --source <id>.'), json);
   }
   if (uniqSourceId.length > 1) {
-    dreamExit(usageError(`specify --source-id once; got [${uniqSourceId.map(v => `"${v}"`).join(', ')}]`, 'Run one dream per source: gbrain dream --source <id>.'), json);
+    dreamExit(usageError(`specify --source-id once; got [${uniqSourceId.map(v => `"${v}"`).join(', ')}]`, 'Run one dream per source: tenxbrain dream --source <id>.'), json);
   }
   if (uniqSource.length === 1 && uniqSourceId.length === 1 && uniqSource[0] !== uniqSourceId[0]) {
     dreamExit(usageError(
@@ -256,14 +256,14 @@ function parseArgs(args: string[]): DreamArgs {
   if (windowIdx !== -1) {
     const raw = args[windowIdx + 1];
     if (raw === undefined || !/^\d+$/.test(raw.trim()) || parseInt(raw, 10) <= 0) {
-      dreamExit(usageError(`--window must be a positive integer (seconds); got "${raw}"`, 'Example: gbrain dream --drain --window 300'), json);
+      dreamExit(usageError(`--window must be a positive integer (seconds); got "${raw}"`, 'Example: tenxbrain dream --drain --window 300'), json);
     }
     windowSeconds = parseInt(raw, 10);
   }
   if (drain) {
     if (phases.length === 0) phases = ['extract_atoms'];
     else if (phases.length > 1 || phases[0] !== 'extract_atoms') {
-      dreamExit(usageError(`--drain currently supports only --phase extract_atoms (got "${phases.join(', ')}")`, 'Example: gbrain dream --drain --phase extract_atoms'), json);
+      dreamExit(usageError(`--drain currently supports only --phase extract_atoms (got "${phases.join(', ')}")`, 'Example: tenxbrain dream --drain --phase extract_atoms'), json);
     }
   }
 
@@ -281,7 +281,7 @@ function parseArgs(args: string[]): DreamArgs {
   //
   // Codex review finding: `--help` must short-circuit BEFORE this exits(2),
   // matching the "IRON RULE" pinned by test/dream.test.ts's
-  // "--help --source whatever prints help and exits 0" case — `gbrain
+  // "--help --source whatever prints help and exits 0" case — `tenxbrain
   // dream --help --once` (no --phase) must show help, not a usage error.
   const once = args.includes('--once');
   const wantsHelp = args.includes('--help') || args.includes('-h');
@@ -291,8 +291,8 @@ function parseArgs(args: string[]): DreamArgs {
       'phase\'s dream.<phase>.enabled / cycle.<phase>.enabled gate for ' +
       'this run only; never touches config). A phase implied by --input ' +
       'or --drain does not count — --once would silently do nothing for ' +
-      'those. Usage: gbrain dream --phase <name> --once',
-      'Example: gbrain dream --phase synthesize --once'), json);
+      'those. Usage: tenxbrain dream --phase <name> --once',
+      'Example: tenxbrain dream --phase synthesize --once'), json);
   }
   // #4493 corollary: --once bypasses ONE phase's enabled gate; with several
   // named phases there is no single target, and force-enabling them all at
@@ -301,7 +301,7 @@ function parseArgs(args: string[]): DreamArgs {
     dreamExit(usageError(
       `--once supports a single --phase target; got [${phases.join(', ')}]. ` +
       'Run each phase in its own --phase <name> --once invocation.',
-      'Example: gbrain dream --phase synthesize --once'), json);
+      'Example: tenxbrain dream --phase synthesize --once'), json);
   }
 
   return {
@@ -329,12 +329,12 @@ function parseArgs(args: string[]): DreamArgs {
  * Resolution order (v0.41.30 — postgres support):
  *   1. An explicit --dir argument (exits 1 if it doesn't exist — a real mistake).
  *   2. T1: when --source resolved to a source that has an on-disk `local_path`,
- *      use it (matches `gbrain sync`, lets that source's filesystem phases run).
+ *      use it (matches `tenxbrain sync`, lets that source's filesystem phases run).
  *   3. The legacy `sync.repo_path` config key (pre-v0.18 default-source brains).
  *   4. `null` — no local checkout. The cycle then SKIPS filesystem phases
  *      (lint/backlinks/sync/synthesize/extract/patterns) with reason
  *      `no_brain_dir` and runs the DB-only phases (resolve_symbol_edges, embed,
- *      orphans, ...). This is what makes `gbrain dream` work on a postgres /
+ *      orphans, ...). This is what makes `tenxbrain dream` work on a postgres /
  *      Supabase brain with no checkout. `runDream` owns the only hard error:
  *      no checkout AND no engine = truly nothing to run. A configured
  *      synthesize cutoff also supports a repo-less source.
@@ -374,7 +374,7 @@ async function resolveBrainDir(
 
   if (engine) {
     const configured = await engine.getConfig('sync.repo_path');
-    // #7630: a relative stored path names whatever directory gbrain runs from, so it is no checkout.
+    // #7630: a relative stored path names whatever directory tenxbrain runs from, so it is no checkout.
     if (configured && isAbsolute(configured) && existsSync(configured)) {
       return resolve(configured);
     }
@@ -386,9 +386,9 @@ async function resolveBrainDir(
 }
 
 function printHelp(args: string[]): Promise<void> {
-  return printHelpText('dream', `Usage: gbrain dream [options]
-       gbrain dream retriage [flags]   (see: gbrain dream retriage --help)
-       gbrain dream reset-key <key> | --list   (see: gbrain dream reset-key --help)
+  return printHelpText('dream', `Usage: tenxbrain dream [options]
+       tenxbrain dream retriage [flags]   (see: tenxbrain dream retriage --help)
+       tenxbrain dream reset-key <key> | --list   (see: tenxbrain dream reset-key --help)
 
 Run one brain maintenance cycle. Eight phases:
   lint -> backlinks -> sync -> synthesize -> extract -> patterns -> embed -> orphans
@@ -428,7 +428,7 @@ Options:
                       --drain does not count (bare
                       --once, or --once with --input/--drain and no
                       explicit --phase, is a usage error).
-  --eval-run          Eval harness run: honor GBRAIN_DECIDE_SLOTS (e.g. triage=on)
+  --eval-run          Eval harness run: honor TENX_DECIDE_SLOTS (e.g. triage=on)
                       for System One slots in this process; consent keys, the
                       egress gate and the daily cap still apply
   --pull              git pull the brain repo before syncing (default: no pull)
@@ -440,7 +440,7 @@ Options:
 
   --source <id>       Scope the cycle to one source so doctor's
                       cycle_freshness check sees a fresh stamp on
-                      completion. When omitted, gbrain derives the
+                      completion. When omitted, tenxbrain derives the
                       source from --dir / the configured checkout
                       when it matches a source's local_path (#1869),
                       or from the default-like source selected by
@@ -450,7 +450,7 @@ Options:
                       (explicit phases are honored verbatim). A bare
                       no --source dream against the default-like source,
                       and --source default, still run the full cycle.
-                      GBRAIN_SOURCE=<id> is equivalent when --source is
+                      TENX_SOURCE=<id> is equivalent when --source is
                       omitted.
   --source-id <id>    Alias for --source. Matches the v0.37.7.0+
                       naming used by import/extract/graph-query.
@@ -491,22 +491,22 @@ Options:
   --help, -h          Show this help
 
 Examples:
-  gbrain dream
-  gbrain dream --dry-run --json
-  gbrain dream --phase lint
-  gbrain dream --phase patterns --once   # run once, ignore dream.patterns.enabled=false
-  gbrain dream --phase synthesize --input ~/transcripts/2026-04-25.txt
-  gbrain dream --phase synthesize --from 2026-04-01 --to 2026-04-25
-  0 2 * * * gbrain dream --json         # nightly via cron
+  tenxbrain dream
+  tenxbrain dream --dry-run --json
+  tenxbrain dream --phase lint
+  tenxbrain dream --phase patterns --once   # run once, ignore dream.patterns.enabled=false
+  tenxbrain dream --phase synthesize --input ~/transcripts/2026-04-25.txt
+  tenxbrain dream --phase synthesize --from 2026-04-01 --to 2026-04-25
+  0 2 * * * tenxbrain dream --json         # nightly via cron
 
 Configure synthesize:
-  gbrain config set dream.synthesize.session_corpus_dir /path/to/transcripts
-  gbrain config set dream.synthesize.since 2026-09-02T12:00:00Z  # optional inclusive cutoff
-  gbrain config set cycle.timezone Asia/Kolkata  # optional; defaults to host timezone
+  tenxbrain config set dream.synthesize.session_corpus_dir /path/to/transcripts
+  tenxbrain config set dream.synthesize.since 2026-09-02T12:00:00Z  # optional inclusive cutoff
+  tenxbrain config set cycle.timezone Asia/Kolkata  # optional; defaults to host timezone
 
 Related:
-  gbrain autopilot --install            # continuous maintenance as a daemon
-  gbrain autopilot                      # same maintenance cycle, scheduled
+  tenxbrain autopilot --install            # continuous maintenance as a daemon
+  tenxbrain autopilot                      # same maintenance cycle, scheduled
 `, args);
 }
 
@@ -610,7 +610,7 @@ export const __testing = {
 // ─── CLI entry ─────────────────────────────────────────────────────
 
 // The resolver's user-facing throws (unknown/archived source, invalid --source
-// / GBRAIN_SOURCE value) surface as a clean stderr line + exit 1 via the shared
+// / TENX_SOURCE value) surface as a clean stderr line + exit 1 via the shared
 // `isResolverUserError` predicate (source-resolver.ts, next to the messages it
 // matches). Anything else — TypeError / connection failures / genuine bugs —
 // is intentionally NOT caught and propagates with a stack trace so programmer
@@ -701,7 +701,7 @@ async function runDrain(
   if ((result.input_truncated ?? 0) > 0) {
     process.stderr.write(
       `[drain] ${result.input_truncated} item(s) cut at cycle.extract_atoms.max_input_chars: the model did not read their tail; ` +
-      'head atoms are kept, the items are not marked complete and are skipped until the cap rises (gbrain config set cycle.extract_atoms.max_input_chars <n>)\n',
+      'head atoms are kept, the items are not marked complete and are skipped until the cap rises (tenxbrain config set cycle.extract_atoms.max_input_chars <n>)\n',
     );
   }
   const { drainBudgetNotice, usd } = await import('../core/cycle/extract-atoms-budget-notice.ts');
@@ -725,7 +725,7 @@ async function runDrain(
   const stop = `[drain] stopped: ${result.stopped}${outcome.status === 'provider_failure' ? ` (${outcome.reason})` : ''}; ${result.remaining ?? '?'} page(s) remaining.`;
   process.stderr.write(budgetNotice
     ? `[drain] stopped: budget; spent ${usd(result.spent_usd)} of the ${usd(result.budget_usd)} per-run cap (cycle.extract_atoms.budget_usd); ` +
-      `${result.remaining ?? '?'} page(s) remaining. Rerun: ${drainCommand(opts)}, or raise the cap: gbrain config set cycle.extract_atoms.budget_usd <usd>\n`
+      `${result.remaining ?? '?'} page(s) remaining. Rerun: ${drainCommand(opts)}, or raise the cap: tenxbrain config set cycle.extract_atoms.budget_usd <usd>\n`
     : outcome.retryable
       ? `${stop} Rerun: ${drainCommand(opts)}\n`
       : `${stop} Fix: ${nonRetryableFixLine(outcome.code!, fix!)}\n`,
@@ -741,7 +741,7 @@ function nonRetryableFixLine(code: string, fix: Action): string {
 }
 
 function drainCommand(opts: DreamArgs): string {
-  return `gbrain dream --drain --window ${opts.windowSeconds}${opts.source ? ` --source ${opts.source}` : ''}`;
+  return `tenxbrain dream --drain --window ${opts.windowSeconds}${opts.source ? ` --source ${opts.source}` : ''}`;
 }
 
 export async function runDream(
@@ -769,7 +769,7 @@ export async function runDream(
   }
   // Fail-loud guard (structured-review r3 P1): the CLI flag registry unions
   // retriage's flags into `dream`, so the pre-dispatch validator accepts
-  // `gbrain dream --reconcile-queue` — but without the `retriage` positional,
+  // `tenxbrain dream --reconcile-queue` — but without the `retriage` positional,
   // parseArgs would ignore the flag and silently run the full (paid, writing)
   // maintenance cycle instead of the reconciliation the user asked for.
   {
@@ -777,9 +777,9 @@ export async function runDream(
     const stray = args.find(a => RETRIAGE_ONLY_FLAGS.includes(a));
     if (stray) {
       setCliExitVerdict(writeCliRefusal(usageError(
-        `gbrain dream: ${stray} belongs to the 'retriage' subcommand — ` +
-        `did you mean: gbrain dream retriage ${args.join(' ')}`,
-        `Run it as: gbrain dream retriage ${args.join(' ')}`), 'dream', { json: jsonRequested(args) }));
+        `tenxbrain dream: ${stray} belongs to the 'retriage' subcommand — ` +
+        `did you mean: tenxbrain dream retriage ${args.join(' ')}`,
+        `Run it as: tenxbrain dream retriage ${args.join(' ')}`), 'dream', { json: jsonRequested(args) }));
       return;
     }
   }
@@ -787,7 +787,7 @@ export async function runDream(
   const opts = parseArgs(args);
 
   // ─── IRON RULE: --help short-circuits BEFORE any engine-bearing work ─
-  // Tests pin this ordering so `gbrain dream --help --source whatever`
+  // Tests pin this ordering so `tenxbrain dream --help --source whatever`
   // ALWAYS prints help and exits 0, never reaching the engine-null gate
   // below. If you reorder this, test/dream.test.ts ("--help --source whatever") fails.
   if (opts.help) {
@@ -805,20 +805,20 @@ export async function runDream(
   //      last_full_cycle_at to an archived source would mask data
   //      staleness when the source is later restored)
   let resolvedSourceId: string | undefined;
-  // #4700: a bare `gbrain dream` whose brain routes bare commands to a
+  // #4700: a bare `tenxbrain dream` whose brain routes bare commands to a
   // non-default source (sources.default config, or sole-non-default routing)
   // IS the canonical default cycle for that brain — run the full implicit
   // phase set instead of the freshness-only source cycle. Explicit
   // `--source <id>` and the autopilot fanout keep the freshness boundary.
   let implicitDefaultSourceId: string | null = null;
   let fullImplicitSourceCycle = false;
-  // #4778: GBRAIN_SOURCE is tier 2 of the shared resolver, but dream only
+  // #4778: TENX_SOURCE is tier 2 of the shared resolver, but dream only
   // entered the resolver behind the --source gate, so an env-scoped bare run
   // cycled the unscoped brain and never stamped the intended source. The
   // __all__ sentinel is excluded: unscoped dream already spans every source,
   // and a '__all__' scope has no local_path (every filesystem phase would be
   // skipped as no_brain_dir).
-  const envSource = process.env.GBRAIN_SOURCE ?? '';
+  const envSource = process.env.TENX_SOURCE ?? '';
   const envScoped = envSource !== '' && envSource !== ALL_SOURCES;
   if (opts.source === null && engine !== null) {
     try {
@@ -827,7 +827,7 @@ export async function runDream(
       if (isResolverUserError(e)) dreamExit(sourceError(e as Error), opts.json);
       throw e;
     }
-    // Gated on an EMPTY env, not on !envScoped: an explicit GBRAIN_SOURCE=__all__
+    // Gated on an EMPTY env, not on !envScoped: an explicit TENX_SOURCE=__all__
     // asks for the whole brain and must not be narrowed to the implicit default.
     if (opts.dir === null && envSource === '' && implicitDefaultSourceId && implicitDefaultSourceId !== 'default') {
       resolvedSourceId = implicitDefaultSourceId;
@@ -837,12 +837,12 @@ export async function runDream(
   if (opts.source !== null || envScoped) {
     if (engine === null) {
       dreamExit(opError('database_error',
-        'gbrain dream --source <id> / GBRAIN_SOURCE=<id> requires a connected brain ' +
-        '(no engine available); omit the source scope or run `gbrain init` first',
-        'Fix the brain connection (`gbrain doctor --json` names the cause), or run without a source scope.'), opts.json);
+        'tenxbrain dream --source <id> / TENX_SOURCE=<id> requires a connected brain ' +
+        '(no engine available); omit the source scope or run `tenxbrain init` first',
+        'Fix the brain connection (`tenxbrain doctor --json` names the cause), or run without a source scope.'), opts.json);
     }
     try {
-      // A null explicit falls through to tier 2 (GBRAIN_SOURCE: validate +
+      // A null explicit falls through to tier 2 (TENX_SOURCE: validate +
       // assertSourceExists) — the recall.ts pattern.
       resolvedSourceId = await resolveSourceId(engine, opts.source);
     } catch (e) {
@@ -865,8 +865,8 @@ export async function runDream(
     if (src?.archived === true) {
       dreamExit(opError('unknown_source',
         `source ${resolvedSourceId} is archived; restore with ` +
-        `\`gbrain sources restore ${resolvedSourceId}\` before cycling`,
-        `Ask the user whether to restore it (gbrain sources restore ${resolvedSourceId}), then run dream again.`), opts.json);
+        `\`tenxbrain sources restore ${resolvedSourceId}\` before cycling`,
+        `Ask the user whether to restore it (tenxbrain sources restore ${resolvedSourceId}), then run dream again.`), opts.json);
     }
   }
 
@@ -878,8 +878,8 @@ export async function runDream(
   if (brainDir === null && engine === null) {
     dreamExit(opError('no_brain',
       'No brain directory found and no database connection. ' +
-      'Pass --dir <path> or configure a brain via `gbrain init`.',
-      'Pass --dir <path>, fix the brain connection, or create a brain with `gbrain init` (see `gbrain init --help`).'), opts.json);
+      'Pass --dir <path> or configure a brain via `tenxbrain init`.',
+      'Pass --dir <path>, fix the brain connection, or create a brain with `tenxbrain init` (see `tenxbrain init --help`).'), opts.json);
   }
 
   // #1869: a path-scoped run (--dir, or the configured sync.repo_path) whose
@@ -911,8 +911,8 @@ export async function runDream(
   // ─── issue #1678: bounded single-hold extract_atoms drain ──────────
   if (opts.drain) {
     if (engine === null) {
-      dreamExit(opError('database_error', 'gbrain dream --drain requires a connected brain (no engine available)',
-        'Fix the brain connection (`gbrain doctor --json` names the cause), then run the drain again.'), opts.json);
+      dreamExit(opError('database_error', 'tenxbrain dream --drain requires a connected brain (no engine available)',
+        'Fix the brain connection (`tenxbrain doctor --json` names the cause), then run the drain again.'), opts.json);
     }
     return runDrain(engine, opts, resolvedSourceId, brainDir);
   }
@@ -949,8 +949,8 @@ export async function runDream(
     && (opts.phases as string[]).includes(p.phase));
   if (noDbPhase) {
     dreamExit(opError('database_error',
-      `gbrain dream --phase ${noDbPhase.phase} requires a connected brain (no engine available); the phase was skipped (no_database)`,
-      'Fix the brain connection (`gbrain doctor --json` names the cause), then run the phase again.'), opts.json);
+      `tenxbrain dream --phase ${noDbPhase.phase} requires a connected brain (no engine available); the phase was skipped (no_database)`,
+      'Fix the brain connection (`tenxbrain doctor --json` names the cause), then run the phase again.'), opts.json);
   }
 
   if (run.databaseUnreachable) {
@@ -969,7 +969,7 @@ export async function runDream(
   if (engine && !opts.dryRun && phases === undefined && (resolvedSourceId === undefined || fullImplicitSourceCycle)
     && !failed && completedFullCycle(report)) {
     await recordDreamFullCycle(engine, report)
-      .catch(e => console.warn(`[dream] could not record the completed cycle for gbrain status: ${e instanceof Error ? e.message : String(e)}`));
+      .catch(e => console.warn(`[dream] could not record the completed cycle for tenxbrain status: ${e instanceof Error ? e.message : String(e)}`));
   }
   if (!opts.json) printHuman(report, engine !== null);
   else if (!failed || !jsonGuardActive()) await writeJsonDocument(JSON.stringify(report, null, 2));
@@ -977,18 +977,18 @@ export async function runDream(
     // D2: under the --json guard a failed cycle is one envelope leading with the CycleReport keys.
     writeCliError(opError('cycle_failed', `The dream cycle ${report.status === 'failed' ? 'failed' : 'had failing phases'}${failedPhases.length ? ` (${failedPhases.join(', ')})` : ''}.`,
       run.databaseUnreachable
-        ? 'Fix the database connection (`gbrain doctor --json` names the cause), then rerun `gbrain dream`.'
+        ? 'Fix the database connection (`tenxbrain doctor --json` names the cause), then rerun `tenxbrain dream`.'
         : askPhase ? `The ${askPhase.phase} phase needs the user: ${askPhase.summary} Follow phases[].fix before rerunning.`
-          : `Read phases[].error for the cause, fix it, then rerun the phase: gbrain dream --phase ${failedPhases[0] ?? '<phase>'}`),
+          : `Read phases[].error for the cause, fix it, then rerun the phase: tenxbrain dream --phase ${failedPhases[0] ?? '<phase>'}`),
     'dream', { json: true, stderr: false, legacy: { ...report }, ...(askPhase ? { extra: { fix: askPhase.fix } } : {}) });
   }
   if (failed && !opts.json) {
     if (run.databaseUnreachable) {
-      console.error('Dream failed: database unreachable; DB-dependent phases did not run. Run `gbrain doctor --json` for the cause.');
+      console.error('Dream failed: database unreachable; DB-dependent phases did not run. Run `tenxbrain doctor --json` for the cause.');
     } else if (failedPhases.length > 0) {
       console.error(askPhase
         ? `Dream failed: the ${askPhase.phase} phase needs the user before it can run: ${askPhase.fix?.user_message ?? askPhase.summary}`
-        : `Dream failed: ${failedPhases.length} phase(s) failed (${failedPhases.join(', ')}); see the phase errors above. After fixing the cause, re-run one with: gbrain dream --phase ${failedPhases[0]}`);
+        : `Dream failed: ${failedPhases.length} phase(s) failed (${failedPhases.join(', ')}); see the phase errors above. After fixing the cause, re-run one with: tenxbrain dream --phase ${failedPhases[0]}`);
     }
   }
   if (failed) process.exit(1);

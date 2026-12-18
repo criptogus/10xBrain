@@ -1,6 +1,6 @@
 /**
  * GST-4067: on a brain with one user (no owner set, no access members, not marked as serving several people), a local
- * stdio agent that saves the user's correction fixes the fact at once, the way `gbrain correct` from that user's own
+ * stdio agent that saves the user's correction fixes the fact at once, the way `tenxbrain correct` from that user's own
  * agent does: the wrong fact is superseded (or withdrawn), the rule is active for search, and it joins the standing-rules
  * section only after the user approves that revision at a terminal. Everywhere else (a token that acts for no member, a
  * brain with members, one that serves several people) the correction stays proposed and the fact unchanged.
@@ -15,7 +15,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { handleToolCall } from '../src/mcp/server.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember } from '../src/core/access/members.ts';
 import { SERVES_KEY } from '../src/core/access/serves.ts';
@@ -41,7 +41,7 @@ const parse = (out: { content: Array<{ text: string }>; isError?: boolean }) => 
 };
 const stdio = (op: string, params: Record<string, unknown>) => dispatchToolCall(engine, op, params, { remote: true, transport: 'stdio', sourceId: 'default' } as never).then(parse);
 async function viaToken(params: Record<string, unknown>) {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;
   return parse(await dispatchToolCall(engine, 'correct', params, { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'], inboundFrameBytes: 4 * 1024 * 1024 } as never));
 }

@@ -21,7 +21,7 @@ const SKILL = 'demo-skill';
 const record = (over: Partial<OptMemoryRecord> = {}): OptMemoryRecord => ({
   schema_version: 1,
   ts: '2026-11-30T17:00:00Z',
-  source: 'gbrain-skill-optimizer',
+  source: 'tenxbrain-skill-optimizer',
   skill: SKILL,
   root_cause: 'answers skipped the citations section',
   edit: 'one-shot rewrite sha8:0a1b2c3d',
@@ -39,13 +39,13 @@ afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
 describe('v1 schema', () => {
   test('serializes in schema field order, optional fields only when present', () => {
-    expect(serializeOptMemoryRecord(record())).toBe('{"schema_version":1,"ts":"2026-11-30T17:00:00Z","source":"gbrain-skill-optimizer","skill":"demo-skill","root_cause":"answers skipped the citations section","edit":"one-shot rewrite sha8:0a1b2c3d","rationale":"a dedicated section makes the agent cite","predicted_outcome":"citation cases pass","observed_outcome":"sel 0.200 -> 1.000","model":"anthropic/claude-opus-5-5","benchmark":"skillopt-benchmark.jsonl@deadbeef"}');
+    expect(serializeOptMemoryRecord(record())).toBe('{"schema_version":1,"ts":"2026-11-30T17:00:00Z","source":"tenxbrain-skill-optimizer","skill":"demo-skill","root_cause":"answers skipped the citations section","edit":"one-shot rewrite sha8:0a1b2c3d","rationale":"a dedicated section makes the agent cite","predicted_outcome":"citation cases pass","observed_outcome":"sel 0.200 -> 1.000","model":"anthropic/claude-opus-5-5","benchmark":"skillopt-benchmark.jsonl@deadbeef"}');
     const full = JSON.parse(serializeOptMemoryRecord(record({ outcome_status: 'improved', base_commit: null })));
     expect(Object.keys(full).slice(-2)).toEqual(['base_commit', 'outcome_status']);
   });
 
   test('accepts every writer source and nullable fields; rejects other versions and bad enums', () => {
-    for (const source of ['gbrain-skill-optimizer', 'gskills-mine', 'gskills-follow', 'gskills-upgrade-diff'] as const) {
+    for (const source of ['tenxbrain-skill-optimizer', 'gskills-mine', 'gskills-follow', 'gskills-upgrade-diff'] as const) {
       expect(validateOptMemoryRecord(record({ source })).ok).toBe(true);
     }
     expect(validateOptMemoryRecord(record({ observed_outcome: null, benchmark: null, model: 'user' })).ok).toBe(true);
@@ -137,7 +137,7 @@ describe('cross-model replay prompt', () => {
 
 test('buildOptMemoryRecord fills the fixed fields and second-precision UTC ts', () => {
   const r = buildOptMemoryRecord({ skill: SKILL, rootCause: 'x', edit: 'y', observedOutcome: null, model: 'm', benchmark: null, outcomeStatus: 'pending', now: new Date('2026-11-30T17:00:00.123Z') });
-  expect(r).toMatchObject({ schema_version: 1, ts: '2026-11-30T17:00:00Z', source: 'gbrain-skill-optimizer', rationale: 'not stated by the optimizer', outcome_status: 'pending' });
+  expect(r).toMatchObject({ schema_version: 1, ts: '2026-11-30T17:00:00Z', source: 'tenxbrain-skill-optimizer', rationale: 'not stated by the optimizer', outcome_status: 'pending' });
   expect(validateOptMemoryRecord(r).ok).toBe(true);
 });
 

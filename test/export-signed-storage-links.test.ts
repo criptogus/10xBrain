@@ -1,5 +1,5 @@
 /**
- * GST-4224: `gbrain export` never writes a signed storage link (an expiring URL whose query carries a token or a
+ * GST-4224: `tenxbrain export` never writes a signed storage link (an expiring URL whose query carries a token or a
  * signature) into an exported file; it writes the object's stable reference. Real PGLite through runExport, plus the
  * rewriter's own cases and its streamed form (the path segmented pages take).
  */
@@ -294,7 +294,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  tmp = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-export-signed-')));
+  tmp = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-export-signed-')));
   originalLog = console.log;
   logged = [];
   console.log = (...args: unknown[]) => { logged.push(args.join(' ')); };
@@ -312,7 +312,7 @@ function filesUnder(dir: string): string[] {
   });
 }
 
-describe('gbrain export — signed storage links', () => {
+describe('tenxbrain export — signed storage links', () => {
   test('pages, frontmatter, timelines and raw sidecars carry stable references, never a signed link', async () => {
     await engine.putPage('people/alice-example', {
       type: 'person', title: 'Alice Example',
@@ -362,7 +362,7 @@ describe('gbrain export — signed storage links', () => {
   }, 300_000);
 });
 
-describe('gbrain profile export — signed storage links', () => {
+describe('tenxbrain profile export — signed storage links', () => {
   test('a fact holding a signed link is exported with its stable reference', async () => {
     const claim = `Headshot at ${S3_SIGNED}`;
     const fact = { fact_id: '1', source_id: 'default', facet: 'photo', claim, provenance: 'told me', content_origin: 'user_said', valid_from: '2026-11-01T00:00:00.000Z', visibility: 'world', confidence: 1 };

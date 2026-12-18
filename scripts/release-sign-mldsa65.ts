@@ -6,8 +6,8 @@
  * Modes:
  * - Default (sign): hashes --file inputs into canonical SHA256SUMS and signs with
  *   ML-DSA-65 when signing is required (enforcedFromVersion covers --tag or
- *   GBRAIN_REQUIRE_MLDSA65_SIGNING=true). Embeds any keyring key_endorsements and
- *   supports dual-signing via GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY.
+ *   TENX_REQUIRE_MLDSA65_SIGNING=true). Embeds any keyring key_endorsements and
+ *   supports dual-signing via TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY.
  * - --verify-only: verifies existing SHA256SUMS (+ SHA256SUMS.mldsa65.sig) against
  *   local artifact files and checks retiring/endorsement client continuity.
  * - --verify-published: verifies a published GitHub release's SHA256SUMS, positive
@@ -183,7 +183,7 @@ function verifyRotationContinuity(
     });
     if (!legacyResult.ok) {
       onFail(
-        `Rotation continuity check failed: a client pinned only to key ${legacyKey.key_id} would reject ${tag} (${legacyResult.reason}: ${legacyResult.error}). Provide GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY or commit a valid key_endorsement from ${legacyKey.key_id}.`,
+        `Rotation continuity check failed: a client pinned only to key ${legacyKey.key_id} would reject ${tag} (${legacyResult.reason}: ${legacyResult.error}). Provide TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY or commit a valid key_endorsement from ${legacyKey.key_id}.`,
       );
     }
   }
@@ -308,12 +308,12 @@ function main(): void {
   let tag: string | null = null;
   let outDir: string | null = null;
   let keyringPath = resolve(import.meta.dir, '..', 'src', 'core', 'release-mldsa65-keyring.json');
-  let keyId: string | null = process.env.GBRAIN_RELEASE_MLDSA65_KEY_ID?.trim() || null;
-  let additionalKeyId: string | null = process.env.GBRAIN_RELEASE_MLDSA65_ADDITIONAL_KEY_ID?.trim() || null;
+  let keyId: string | null = process.env.TENX_RELEASE_MLDSA65_KEY_ID?.trim() || null;
+  let additionalKeyId: string | null = process.env.TENX_RELEASE_MLDSA65_ADDITIONAL_KEY_ID?.trim() || null;
   let privateKeyFile: string | null = null;
   let additionalPrivateKeyFile: string | null = null;
   let privateKeyStdin = false;
-  let requireSigningFlag = process.env.GBRAIN_REQUIRE_MLDSA65_SIGNING?.trim().toLowerCase() === 'true';
+  let requireSigningFlag = process.env.TENX_REQUIRE_MLDSA65_SIGNING?.trim().toLowerCase() === 'true';
   let verifyOnly = false;
   let verifyPublished = false;
   let sumsFile: string | null = null;
@@ -438,25 +438,25 @@ function main(): void {
   } else if (privateKeyStdin) {
     rawSecret = readFileSync(0, 'utf8');
   } else {
-    rawSecret = process.env.GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY ?? '';
+    rawSecret = process.env.TENX_RELEASE_MLDSA65_PRIVATE_KEY ?? '';
   }
 
   let rawAdditionalSecret = '';
   if (additionalPrivateKeyFile) {
     rawAdditionalSecret = readFileSync(additionalPrivateKeyFile, 'utf8');
   } else {
-    rawAdditionalSecret = process.env.GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY ?? '';
+    rawAdditionalSecret = process.env.TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY ?? '';
   }
 
   const hasSecret = rawSecret.trim().length > 0;
   if (!requireSigning) {
     if (hasSecret) {
       console.log(
-        '::notice::GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY is set, but no active key or enforcement floor is pinned in src/core/release-mldsa65-keyring.json yet; publishing SHA256SUMS unsigned until the public key is pinned.',
+        '::notice::TENX_RELEASE_MLDSA65_PRIVATE_KEY is set, but no active key or enforcement floor is pinned in src/core/release-mldsa65-keyring.json yet; publishing SHA256SUMS unsigned until the public key is pinned.',
       );
     } else {
       console.log(
-        'No active ML-DSA-65 key or enforcement floor pinned in src/core/release-mldsa65-keyring.json and GBRAIN_REQUIRE_MLDSA65_SIGNING is not true; publishing SHA256SUMS unsigned.',
+        'No active ML-DSA-65 key or enforcement floor pinned in src/core/release-mldsa65-keyring.json and TENX_REQUIRE_MLDSA65_SIGNING is not true; publishing SHA256SUMS unsigned.',
       );
     }
     writeGithubOutput(githubOutput, { signed: 'false' });
@@ -465,19 +465,19 @@ function main(): void {
 
   if (!hasActiveKey) {
     fail(
-      'ML-DSA-65 release signing is required (enforcedFromVersion or GBRAIN_REQUIRE_MLDSA65_SIGNING=true), but src/core/release-mldsa65-keyring.json has no active public key pinned (refusing to publish unsigned).',
+      'ML-DSA-65 release signing is required (enforcedFromVersion or TENX_REQUIRE_MLDSA65_SIGNING=true), but src/core/release-mldsa65-keyring.json has no active public key pinned (refusing to publish unsigned).',
     );
   }
   if (!hasSecret) {
     fail(
-      'ML-DSA-65 release signing is required (active key or enforcement floor pinned, or GBRAIN_REQUIRE_MLDSA65_SIGNING=true), but GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY is unset.',
+      'ML-DSA-65 release signing is required (active key or enforcement floor pinned, or TENX_REQUIRE_MLDSA65_SIGNING=true), but TENX_RELEASE_MLDSA65_PRIVATE_KEY is unset.',
     );
   }
 
   const hasAdditional = rawAdditionalSecret.trim().length > 0;
   if (additionalKeyId && !hasAdditional) {
     fail(
-      `GBRAIN_RELEASE_MLDSA65_ADDITIONAL_KEY_ID is set (${additionalKeyId}), but GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY is unset (refusing to silently skip co-signing).`,
+      `TENX_RELEASE_MLDSA65_ADDITIONAL_KEY_ID is set (${additionalKeyId}), but TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY is unset (refusing to silently skip co-signing).`,
     );
   }
 

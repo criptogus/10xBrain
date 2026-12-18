@@ -6,7 +6,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 the label door writes `visibility: private` onto those pages (src/core/repair/label-write.ts and
 src/core/trust/page-write.ts). PGLite and Postgres ran these reads through `executeRaw`. The SQL now lives in
 `src/core/engine-sql/label-door.ts`. The store answers from its page, link, alias, rename and source records
-(`crates/gbrain-store/src/label_door.rs`). The one new key is the label guard, `t 0x0e page_id`
+(`crates/10xbrain-store/src/label_door.rs`). The one new key is the label guard, `t 0x0e page_id`
 ([trust.md](trust.md) "Label guards").
 
 | JS | Resolves | Mirrors |

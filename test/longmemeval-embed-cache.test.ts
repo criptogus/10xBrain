@@ -32,7 +32,7 @@ const DIMS = 4;
 
 let dir: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-embed-cache-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-embed-cache-'));
 });
 afterEach(() => {
   __setEmbedTransportForTests(null);

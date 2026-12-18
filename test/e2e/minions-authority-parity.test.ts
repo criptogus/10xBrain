@@ -26,9 +26,9 @@ suite('Postgres queued authority parity', () => {
     auth: { token: 'test-only', clientId: 'authority-test-client', principal: { kind: 'oauth_client', id: 'authority-test-client' }, scopes: ['admin'], sourceId: 'default' },
   });
   beforeAll(async () => {
-    sandbox = mkdtempSync(join(tmpdir(), 'gbrain-pg-job-authority-'));
+    sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-pg-job-authority-'));
     root = join(sandbox, 'repo'); mkdirSync(root); execFileSync('git', ['init', '-q', root]);
-    await withEnv({ GBRAIN_HOME: sandbox }, async () => { await setupDB(); await runMigrations(getEngine()); });
+    await withEnv({ TENX_HOME: sandbox }, async () => { await setupDB(); await runMigrations(getEngine()); });
     queue = new MinionQueue(getEngine());
   }, 120_000);
   afterAll(async () => {
@@ -69,7 +69,7 @@ suite('Postgres queued authority parity', () => {
     const delegated: OperationContext = { ...ctx(), viaSubagent: true, subagentId: 9031,
       auth: { token: 'fixture-token', clientId, principal, scopes: ['read', 'agent'], sourceId: 'default' } };
     const request_id = randomUUID();
-    await withEnv({ GBRAIN_HOME: sandbox }, async () => {
+    await withEnv({ TENX_HOME: sandbox }, async () => {
       const published = await submitPageMutation(delegated, { operation: 'put_page', params: { slug: 'wiki/agents/9031/digest', content: 'Job digest', request_id } });
       expect(published.state).toBe('committed');
     });

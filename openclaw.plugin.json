@@ -1,6 +1,6 @@
 {
-  "id": "gbrain-context-engine",
-  "name": "gbrain",
+  "id": "tenxbrain-context-engine",
+  "name": "tenxbrain",
   "version": "0.60.857.0",
   "description": "Personal knowledge brain with Postgres + pgvector hybrid search",
   "family": "bundle-plugin",
@@ -50,7 +50,7 @@
       },
       "contextFoldingDir": {
         "type": "string",
-        "description": "Optional absolute directory path for persisted folded tool outputs (default ~/.gbrain/context-folds)"
+        "description": "Optional absolute directory path for persisted folded tool outputs (default ~/.tenxbrain/context-folds)"
       },
       "promptCacheMode": {
         "type": "string",
@@ -65,7 +65,7 @@
         "items": {
           "type": "string"
         },
-        "description": "OpenClaw agent IDs completely opted out of gbrain-context-engine (returns a zero-IPC pass-through ContextEngine and skips registering unfold; a workspace .gbrain-context-disabled sentinel file triggers the same opt-out)"
+        "description": "OpenClaw agent IDs completely opted out of tenxbrain-context-engine (returns a zero-IPC pass-through ContextEngine and skips registering unfold; a workspace .tenxbrain-context-disabled sentinel file triggers the same opt-out)"
       },
       "ownerAgentIds": {
         "type": "array",
@@ -100,8 +100,8 @@
     }
   },
   "mcpServers": {
-    "gbrain": {
-      "command": "./.agents/gbrain-launcher",
+    "tenxbrain": {
+      "command": "./.agents/tenxbrain-launcher",
       "args": [
         "serve"
       ]
@@ -142,7 +142,7 @@
     "skills/enrich",
     "skills/fact-check",
     "skills/functional-area-resolver",
-    "skills/gbrain-advisor",
+    "skills/tenxbrain-advisor",
     "skills/google-loops",
     "skills/idea-ingest",
     "skills/idea-lineage",
@@ -193,8 +193,8 @@
   },
   "contracts": {
     "contextEngines": [
-      "gbrain-context-engine",
-      "gbrain-context"
+      "tenxbrain-context-engine",
+      "tenxbrain-context"
     ],
     "tools": [
       "unfold"

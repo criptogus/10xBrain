@@ -20,7 +20,7 @@ import { spawnWorker } from '../scripts/persistence/validate.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 
 async function replay25913(backend: 'pglite' | 'postgres', databaseUrl: string | undefined, run: RobotRun) {
-  const scratch = mkdtempSync(join(tmpdir(), `gbrain-crash-robot-25913-${backend}-`));
+  const scratch = mkdtempSync(join(tmpdir(), `tenxbrain-crash-robot-25913-${backend}-`));
   const home = join(scratch, 'home');
   mkdirSync(home);
   const children: ReturnType<typeof spawnWorker>[] = [];
@@ -35,7 +35,7 @@ async function replay25913(backend: 'pglite' | 'postgres', databaseUrl: string |
       home,
       admin,
       databaseUrl,
-      pooledUrl: backend === 'postgres' ? process.env.GBRAIN_PGBOUNCER_URL || undefined : undefined,
+      pooledUrl: backend === 'postgres' ? process.env.TENX_PGBOUNCER_URL || undefined : undefined,
       databases,
       spawn: spawnWorker,
       track: child => { children.push(child); },

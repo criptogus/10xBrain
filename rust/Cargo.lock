@@ -314,10 +314,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-napi"
+name = "10xbrain-napi"
 version = "0.0.0"
 dependencies = [
- "gbrain-store",
+ "10xbrain-store",
  "napi",
  "napi-build",
  "napi-derive",
@@ -328,15 +328,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-sim"
+name = "10xbrain-sim"
 version = "0.0.0"
 
 [[package]]
-name = "gbrain-store"
+name = "10xbrain-store"
 version = "0.0.0"
 dependencies = [
  "fjall",
- "gbrain-sim",
+ "10xbrain-sim",
  "getrandom 0.3.4",
  "libc",
  "proptest",

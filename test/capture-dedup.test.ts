@@ -142,7 +142,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); if (close) await close(); else await engine.disconnect(); });
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-capture-dedup-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-capture-dedup-'));
   vectors.clear();
   configureGateway({ embedding_model: MODEL, embedding_dimensions: DIM, env: { OPENAI_API_KEY: 'synthetic-only' } });
   __setEmbedTransportForTests((async ({ values }: { values: string[] }) => ({ values, warnings: [], usage: { tokens: 1 },
@@ -157,7 +157,7 @@ afterEach(async () => {
 
 for (const mode of ['unmanaged', 'managed'] as const) {
   describe(`capture dedup (${mode})`, () => {
-    const run = (fn: () => Promise<void>) => withEnv({ GBRAIN_HOME: home }, async () => { await freshSource(mode); await fn(); });
+    const run = (fn: () => Promise<void>) => withEnv({ TENX_HOME: home }, async () => { await freshSource(mode); await fn(); });
 
     if (mode === 'managed') {
       // The preflight waits up to MANAGED_WRITER_PROBE_WAIT_MS for the worktree
@@ -278,7 +278,7 @@ for (const mode of ['unmanaged', 'managed'] as const) {
       const warnings: string[] = [];
       const warn = console.warn;
       engine.executeRaw = function (this: BrainEngine, sql: string, ...rest: unknown[]) {
-        if (sql.includes('gbrain_fact_fingerprint($3) AND expired_at IS NULL')) return Promise.reject(new Error('forced read failure'));
+        if (sql.includes('tenxbrain_fact_fingerprint($3) AND expired_at IS NULL')) return Promise.reject(new Error('forced read failure'));
         return (original as (...args: unknown[]) => Promise<unknown>).call(this, sql, ...rest);
       } as typeof engine.executeRaw;
       console.warn = (...args: unknown[]) => { warnings.push(args.join(' ')); };
@@ -307,7 +307,7 @@ for (const mode of ['unmanaged', 'managed'] as const) {
 describe('hot memory collapse (V2)', () => {
   const insert = (fact: string, entity_slug: string) => asOwner(engine, tx => tx.insertFact({ fact, entity_slug, source: 'fixture', visibility: 'world' }, { source_id: sourceId }));
 
-  test('an identical claim on two entities that names one of them injects once with both labels; distinct facts still fill topK', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an identical claim on two entities that names one of them injects once with both labels; distinct facts still fill topK', () => withEnv({ TENX_HOME: home }, async () => {
     await freshSource('unmanaged');
     const claim = 'Alice Example will lead the Acme Example renewal in November';
     await insert(claim, 'people/alice-example');

@@ -6,7 +6,7 @@
  * that fails to resolve errors loudly), applied to the op path.
  *
  * Reachable in the wild: `oauth_clients.federated_read` has no FK, so a grant
- * (and a client-side `.gbrain-source` dotfile) keeps naming a source after
+ * (and a client-side `.tenxbrain-source` dotfile) keeps naming a source after
  * `sources remove`, and the thin client pins that id onto every op's
  * `source_id`. The check runs AFTER resolveRequestedScope's grant check, so
  * it can only name a source the caller was already granted — never a

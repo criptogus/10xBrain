@@ -42,7 +42,7 @@ async function since(engine: BrainEngine, from: string, to: string, scope: 'all'
 export async function resetRecordsWorld(engine: BrainEngine): Promise<void> {
   for (const t of ['link_relationships', 'links', 'page_aliases', 'pages']) await engine.executeRaw(`DELETE FROM ${t}`);
   for (const k of ['entity.names_references', 'entity.record_types', 'entity.row_page_status', 'entity_identity.union', 'mentions.sibling_merge']) await engine.unsetConfig(k);
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
 }
 
 /** Seeds the world; returns nothing (slugs are fixed). */
@@ -95,7 +95,7 @@ export async function seedRecordsWorld(engine: BrainEngine): Promise<void> {
 export async function call(engine: BrainEngine, tool: string, args: Record<string, unknown>, remote = true) {
   const r = await dispatchToolCall(engine, tool, args, { remote, sourceId: SRC } as never);
   const body = JSON.parse(r.content[0]!.text!) as Record<string, any>;
-  const notices = r.content.slice(1).map(c => ({ code: /\[gbrain notice ([a-z_]+)/.exec(c.text ?? '')?.[1] ?? '', text: c.text ?? '' }));
+  const notices = r.content.slice(1).map(c => ({ code: /\[tenxbrain notice ([a-z_]+)/.exec(c.text ?? '')?.[1] ?? '', text: c.text ?? '' }));
   return { isError: r.isError === true, body, notices };
 }
 

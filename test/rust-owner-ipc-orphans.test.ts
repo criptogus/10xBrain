@@ -37,7 +37,7 @@ type FactsClient = { insertFact(input: Fact): Promise<unknown>; listFactsByEntit
 
 /** An owner whose insertFact ignores its abort and commits only after `open()`; reads answer at once. */
 async function gatedFactsOwner(maxQueued?: number) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-orphans-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-orphans-'));
   const facts: Fact[] = [];
   let open!: () => void;
   const gate = new Promise<void>(resolve => { open = resolve; });
@@ -225,7 +225,7 @@ describe('operator-inspection writes still hold back the read that sees their ro
   ] as const;
   for (const [write, read] of pairs) {
     test(`a ${read} on another connection waits for an orphaned ${write} and sees its row`, async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-orphans-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-orphans-'));
       const rows: string[] = [];
       let open!: () => void;
       const gate = new Promise<void>(resolve => { open = resolve; });
@@ -264,7 +264,7 @@ describe('operator-inspection writes still hold back the read that sees their ro
     const seen = new Set<string>();
     for (const kind of ['pglite', 'postgres', 'rust'] as const) {
       for (const [write, read] of pairs) {
-        const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-held-advice-'));
+        const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-held-advice-'));
         let open!: () => void;
         const gate = new Promise<void>(resolve => { open = resolve; });
         const owner = { kind, capabilities: new Set<string>(), [write]: async () => { await gate; return true; }, [read]: async () => [] } as unknown as BrainEngine;

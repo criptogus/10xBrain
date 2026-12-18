@@ -8,7 +8,7 @@ import { assertRecoveryStagingAbsent, cleanupRecoveryStaging } from '../src/core
 
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
-function fixture() { const dir = mkdtempSync(join(tmpdir(), 'gbrain-long-stage-')); dirs.push(dir); return dir; }
+function fixture() { const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-long-stage-')); dirs.push(dir); return dir; }
 
 test('journaled publication replaces a valid 215-byte target name (#5861)', () => {
   const dir = fixture();

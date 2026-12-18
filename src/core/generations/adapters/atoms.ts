@@ -235,7 +235,7 @@ export const atomGenerationAdapter: GenerationAdapter<AtomGenerationContext> = {
     });
     const written = new Set(items.map(item => item.key));
     const links = (context?.links ?? []).filter(link => written.has(link.to_slug));
-    if (links.length) await tx.addLinksBatch(links, { auditSite: 'cycle.extract_atoms.provenance' }); // gbrain-allow-direct-insert: atom-provenance edges derived from the extraction itself (no markdown body to reconcile from)
+    if (links.length) await tx.addLinksBatch(links, { auditSite: 'cycle.extract_atoms.provenance' }); // tenxbrain-allow-direct-insert: atom-provenance edges derived from the extraction itself (no markdown body to reconcile from)
   },
   async completeItems(tx, key, itemKeys, context) {
     const input = await atomGenerationAdapter.readInput(tx, key, context);

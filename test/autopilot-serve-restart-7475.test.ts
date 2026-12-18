@@ -2,7 +2,7 @@
  * #7475: the autopilot self-upgrade swaps and relaunches only autopilot, so a serve the installed serve service runs
  * stayed on the old build (restart_pending true for days). The relaunched autopilot now restarts that serve once,
  * under the swap's own auto-mode, quiet-hours and idle gates, and audits the outcome. A serve the service does not
- * run is never touched: it is reported for `gbrain upgrade --restart-only`.
+ * run is never touched: it is reported for `tenxbrain upgrade --restart-only`.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 const NEW = '0.60.430.0';
 const OLD = '0.60.371.0';
-const SERVE_SERVICE = { argv: ['launchctl', 'kickstart', '-k', 'gui/501/com.gbrain.serve'], pid: 9 };
+const SERVE_SERVICE = { argv: ['launchctl', 'kickstart', '-k', 'gui/501/com.tenxbrain.serve'], pid: 9 };
 const serve = (pid: number, version: string | null, over: Partial<HostProcess> = {}): HostProcess =>
   ({ pid, ppid: null, role: 'serve', version, started_ms: 1_000, ancestors: [SERVE_SERVICE.pid], args: ['serve', '--http'], ...over });
 
@@ -34,7 +34,7 @@ describe('planServeRestart (#7475)', () => {
   test('a hand-started stale serve is never restarted, only reported', () => {
     const plan = planServeRestart([serve(77, OLD, { ancestors: [1] })], SERVE_SERVICE, NEW, null);
     expect(plan).toMatchObject({ outcome: 'manual' });
-    expect('detail' in plan && plan.detail).toContain('gbrain upgrade --restart-only');
+    expect('detail' in plan && plan.detail).toContain('tenxbrain upgrade --restart-only');
     expect('detail' in plan && plan.detail).toContain('kill 77');
   });
 
@@ -50,8 +50,8 @@ describe('planServeRestart (#7475)', () => {
   });
 
   test('a serve the service starts from another install is reported, not restarted onto the old build', () => {
-    const other = '/opt/example/install/global/node_modules/gbrain';
-    const plan = planServeRestart([serve(9, OLD, { install_root: other, install_version: OLD })], SERVE_SERVICE, NEW, '/srv/gbrain-example');
+    const other = '/opt/example/install/global/node_modules/tenxbrain';
+    const plan = planServeRestart([serve(9, OLD, { install_root: other, install_version: OLD })], SERVE_SERVICE, NEW, '/srv/tenxbrain-example');
     expect(plan).toMatchObject({ outcome: 'manual' });
   });
 });
@@ -62,13 +62,13 @@ describe('restartServeAfterSelfUpgrade (#7475)', () => {
   const idle = async () => true;
 
   function brainHome(mode: string, inQuietHours: boolean): { home: string; audit: string } {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-serve-restart-7475-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-restart-7475-'));
     dirs.push(root);
     const hour = new Date().getUTCHours();
     const start = inQuietHours ? hour : (hour + 3) % 24;
-    mkdirSync(join(root, '.gbrain'), { recursive: true });
-    writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({
-      engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite'),
+    mkdirSync(join(root, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({
+      engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite'),
       self_upgrade: { mode, quiet_hours: { start, end: (start + 2) % 24, tz: 'UTC' } },
     }));
     return { home: root, audit: join(root, 'audit') };
@@ -79,7 +79,7 @@ describe('restartServeAfterSelfUpgrade (#7475)', () => {
     const state = { tried: false };
     let calls = 0;
     const restart = async () => results[calls++]!;
-    return withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: audit }, async () => {
+    return withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: audit }, async () => {
       await restartServeAfterSelfUpgrade(idle, { state, restart });
       await restartServeAfterSelfUpgrade(idle, { state, restart });
       return { calls, state, audit: readRecentSelfUpgrades(1).filter(e => e.action === 'restart_serve') };
@@ -110,7 +110,7 @@ describe('restartServeAfterSelfUpgrade (#7475)', () => {
     const { home, audit } = brainHome('auto', true);
     const state = { tried: false };
     let calls = 0;
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: audit }, () =>
+    await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: audit }, () =>
       restartServeAfterSelfUpgrade(async () => false, { state, restart: async () => { calls++; return { outcome: 'current' }; } }));
     expect(calls).toBe(0);
     expect(state.tried).toBe(false);
@@ -126,8 +126,8 @@ describe('restartServeAfterSelfUpgrade (#7475)', () => {
 
   test('a restart_serve row does not hide doctor\'s held auto-upgrade warning', async () => {
     const { home, audit } = brainHome('auto', true);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: audit }, async () => {
-      logSelfUpgrade({ channel: 'autopilot', action: 'unsupported_runtime', current: '0.42.0', latest: '0.99.0', outcome: 'skipped', reason: 'gbrain 0.99.0 requires Bun >=9.0.0' });
+    await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: audit }, async () => {
+      logSelfUpgrade({ channel: 'autopilot', action: 'unsupported_runtime', current: '0.42.0', latest: '0.99.0', outcome: 'skipped', reason: 'tenxbrain 0.99.0 requires Bun >=9.0.0' });
       await restartServeAfterSelfUpgrade(idle, { state: { tried: false }, restart: async () => ({ outcome: 'unverified', detail: 'serve did not come back' }) });
       expect(checkSelfUpgradeHealth().message).toContain('Auto-upgrade to 0.99.0 held');
     });

@@ -2,7 +2,7 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the statements that the `gbrain doctor` facts, fence and trust checks ran through `executeRaw`. PGLite and Postgres run the same SQL as before (`src/core/engine-sql/doctor-facts-trust.ts`; the text is pinned by `test/doctor-facts-trust-sql.test.ts`). The TypeScript side is `src/core/rust-engine/store-members/doctor-facts-trust.ts`; the store methods are in `crates/gbrain-store/src/cli_reads/doctor_facts_trust.rs` and `crates/gbrain-store/src/jobs/checks.rs`.
+These are the statements that the `10xbrain doctor` facts, fence and trust checks ran through `executeRaw`. PGLite and Postgres run the same SQL as before (`src/core/engine-sql/doctor-facts-trust.ts`; the text is pinned by `test/doctor-facts-trust-sql.test.ts`). The TypeScript side is `src/core/rust-engine/store-members/doctor-facts-trust.ts`; the store methods are in `crates/10xbrain-store/src/cli_reads/doctor_facts_trust.rs` and `crates/10xbrain-store/src/jobs/checks.rs`.
 
 ## facts_extraction_health
 
@@ -35,7 +35,7 @@ The relower candidates loop of `trust backfill` is classifier SQL and stays a ra
 
 ## What a fresh Rust brain starts with
 
-`seed()` (`crates/gbrain-store/src/lib.rs`) writes two config keys that migrations v226 and v227 write on an empty PGLite or Postgres brain, because
+`seed()` (`crates/10xbrain-store/src/lib.rs`) writes two config keys that migrations v226 and v227 write on an empty PGLite or Postgres brain, because
 a new brain has no row to backfill or scan:
 
 - `trust.backfill_completed_at`: the store clock as millisecond ISO text (v226). Without it `trust_tiers` warned "backfill has not run".

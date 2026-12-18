@@ -48,9 +48,9 @@ const shared = (path: string) => ({ path, content: 'Synthetic shared guide body.
 interface Fixture { engine: BrainEngine; root: string; local: OperationContext; editor: OperationContext; incarnation: string }
 
 async function fixture(run: (f: Fixture) => Promise<void>, databaseUrl?: string): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-case-collisions-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-case-collisions-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine(databaseUrl);
       const engine = isolated.engine;
       try {

@@ -21,7 +21,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-blocking-effects-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-blocking-effects-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -31,7 +31,7 @@ for (const kind of testBackends()) {
     const check = (name: string, fn: (engine: BrainEngine, root: string) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
       const home = mkdtempSync(join(scratch, 'home-'));
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const root = join(home, 'canonical'); mkdirSync(root);
         writeFileSync(join(root, 'example.md'), 'generic example');
         await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [root]);
@@ -56,11 +56,11 @@ for (const kind of testBackends()) {
       const suggestion = error!.suggestion;
       expect(suggestion.startsWith(WRITER_INSPECTION_HINT)).toBe(true);
       expect(suggestion).toContain(`Blocking effect ${effect.id} (kind embedding, state queued) for source effects-example, page notes/stuck, request ${published.request_id}.`);
-      expect(suggestion).toContain('Inspect it with: gbrain sources writer status effects-example --json.');
-      expect(suggestion).toContain('gbrain repair embedding-effects --source effects-example (preview first, then --apply)');
+      expect(suggestion).toContain('Inspect it with: tenxbrain sources writer status effects-example --json.');
+      expect(suggestion).toContain('tenxbrain repair embedding-effects --source effects-example (preview first, then --apply)');
 
       const expected = { effect_id: effect.id, kind: 'embedding', state: 'queued', recovering: false, source_id: 'effects-example',
-        slug: 'notes/stuck', request_id: published.request_id, inspect: 'gbrain sources writer status effects-example --json' };
+        slug: 'notes/stuck', request_id: published.request_id, inspect: 'tenxbrain sources writer status effects-example --json' };
       expect(await listBlockingEffects(engine, { sourceId: 'effects-example', limit: 5 })).toEqual([expect.objectContaining(expected)]);
       expect(await listBlockingEffects(engine, { sourceId: 'default' })).toEqual([]);
       const status = await runPersistenceAdministration(engine, 'writer_status', {});
@@ -77,7 +77,7 @@ for (const kind of testBackends()) {
       expect(error?.code).toBe('writer_not_quiesced');
       expect(error!.suggestion.startsWith(WRITER_INSPECTION_HINT)).toBe(true);
       expect(error!.suggestion).toContain(`Blocking request ${admitted.request_id} (put_page, queued) for source queued-example, page notes/queued.`);
-      expect(error!.suggestion).toContain('Inspect it with: gbrain sources writer status queued-example --json.');
+      expect(error!.suggestion).toContain('Inspect it with: tenxbrain sources writer status queued-example --json.');
     });
   });
 }

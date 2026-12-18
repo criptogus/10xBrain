@@ -1,5 +1,5 @@
 /**
- * Shared `gbrain engine shadow seed` budget scenarios for test/shadow-seed.test.ts (PGLite) and
+ * Shared `tenxbrain engine shadow seed` budget scenarios for test/shadow-seed.test.ts (PGLite) and
  * test/e2e/shadow-seed.test.ts (Postgres): the command runs against a real primary and writes a real Rust store, and
  * a budget clock (the piece runner's `clock` seam) that moves 10 minutes per reading stops a default (30-minute) seed
  * after a few pieces.
@@ -22,7 +22,7 @@ export interface SeedBudgetCase {
   /** The filled primary; the command gets a view whose disconnect does nothing. */
   primary: BrainEngine;
   addon: RustAddon;
-  /** A new GBRAIN_HOME for this case. */
+  /** A new TENX_HOME for this case. */
   home: string;
   config: BrainConfig;
 }
@@ -41,7 +41,7 @@ export function steppingBudget(stepMs = 10 * 60_000): Partial<EngineShadowDeps> 
 
 export interface SeedRun { code: number; out: string; err: string }
 
-/** Runs `gbrain engine shadow <args>` on the case's brain with the real addon and the real Rust store. */
+/** Runs `tenxbrain engine shadow <args>` on the case's brain with the real addon and the real Rust store. */
 export async function runSeedCommand(c: SeedBudgetCase, args: string[], extra: Partial<EngineShadowDeps> = {}): Promise<SeedRun> {
   const out: string[] = [];
   const err: string[] = [];
@@ -57,10 +57,10 @@ export async function runSeedCommand(c: SeedBudgetCase, args: string[], extra: P
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
 
-/** Runs `fn` with GBRAIN_HOME (and any other variables) set for the case; returns its shadow directory too. */
+/** Runs `fn` with TENX_HOME (and any other variables) set for the case; returns its shadow directory too. */
 export function inSeedHome<T>(c: SeedBudgetCase, env: Record<string, string | undefined>, fn: (dir: string) => Promise<T>): Promise<T> {
   // The budget variable is cleared first: a value exported in the developer's shell must not change a default-budget case.
-  return withEnv({ GBRAIN_HOME: c.home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined, ...env }, () => fn(shadowDirFor(shadowBrainKey(c.config)!)));
+  return withEnv({ TENX_HOME: c.home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined, ...env }, () => fn(shadowDirFor(shadowBrainKey(c.config)!)));
 }
 
 /** A seed that runs past the default budget stops with a partial store and its durable progress, and no seed.json. */
@@ -77,7 +77,7 @@ export async function expectDefaultBudgetStop(c: SeedBudgetCase, dir: string): P
 /** The stop says nothing is lost and that a plain rerun resumes; it never sends the owner to a delete or a restart. */
 export function expectBudgetStopNamesTheWayOut(stopped: SeedRun): void {
   expect(stopped.err).toContain('seed_budget');
-  expect(stopped.err).toContain('Fix: Nothing is lost: run gbrain engine shadow seed again');
+  expect(stopped.err).toContain('Fix: Nothing is lost: run tenxbrain engine shadow seed again');
   expect(stopped.err.trim().split('\n').at(-1)).toMatch(/^Fix: /);
   expect(stopped.err).not.toContain('stop --delete');
   expect(stopped.err).not.toContain('--restart');

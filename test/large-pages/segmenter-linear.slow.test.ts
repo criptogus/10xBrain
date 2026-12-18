@@ -107,7 +107,7 @@ const shapes: Array<[string, (bytes: number) => string, number]> = [
   ['short lines', bytes => 'a\n'.repeat(bytes / 2), MB / 2],
   ['one newline-free line', bytes => 'x'.repeat(bytes), 4 * MB],
   ['giant fence', bytes => '```\n' + '## not a heading\n\ncode line\n'.repeat(bytes / 28), 1 * MB],
-  ['unterminated protected region', bytes => '<!--- gbrain:takes:begin -->\n' + '## secret\n\nwords here\n'.repeat(bytes / 23), 1 * MB],
+  ['unterminated protected region', bytes => '<!--- tenxbrain:takes:begin -->\n' + '## secret\n\nwords here\n'.repeat(bytes / 23), 1 * MB],
   ['key-dense text', bytes => PEM_BLOCK.repeat(bytes / PEM_BLOCK.length), 2 * MB],
 ];
 

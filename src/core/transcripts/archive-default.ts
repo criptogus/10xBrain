@@ -8,7 +8,7 @@
  */
 
 import type { BrainEngine } from '../engine.ts';
-import { isThinClient, loadConfigFileOnly, type GBrainConfig } from '../config.ts';
+import { isThinClient, loadConfigFileOnly, type TenxBrainConfig } from '../config.ts';
 import { classifyBrainAudience, SHARED_CLIENT_THRESHOLD, type BrainAudience } from '../facts/writeback-audience.ts';
 import { SERVES_DERIVED_KEY, SERVES_KEY, servesPolicyFrom } from '../search/private-visibility.ts';
 
@@ -19,7 +19,7 @@ export interface ArchiveEnablement {
   /** explicit: the switch is set; default: the audience decided; the rest resolve off. */
   source: 'explicit' | 'default' | 'thin_client' | 'remote' | 'config_unreadable';
   audience: BrainAudience | null;
-  /** A shared or unknown brain with the switch unset: offered with gbrain transcripts archive on, never turned on. */
+  /** A shared or unknown brain with the switch unset: offered with tenxbrain transcripts archive on, never turned on. */
   offered: boolean;
   /** GBRA-585: on by the personal default while the brain serves several people, so it can turn off by itself. */
   serves_several?: boolean;
@@ -33,7 +33,7 @@ export async function resolveArchiveEnabled(
   engine: Pick<BrainEngine, 'getConfig'>,
   /** config: the caller's loaded config (the commands layer passes loadConfig()); it names a thin client and may declare
    * brain.audience. Undefined reads the config file. */
-  opts: { remote?: boolean; config?: GBrainConfig | null } = {},
+  opts: { remote?: boolean; config?: TenxBrainConfig | null } = {},
 ): Promise<ArchiveEnablement> {
   const off = (source: ArchiveEnablement['source'], reason: string): ArchiveEnablement => ({ enabled: false, source, audience: null, offered: false, reason });
   if (opts.remote) return off('remote', 'a remote caller never runs the archive');
@@ -54,10 +54,10 @@ export async function resolveArchiveEnabled(
     const several = await Promise.all([engine.getConfig(SERVES_KEY), engine.getConfig(SERVES_DERIVED_KEY)])
       .then(([explicit, derived]) => servesPolicyFrom({ [SERVES_KEY]: explicit ?? undefined, [SERVES_DERIVED_KEY]: derived ?? undefined }).several, () => false);
     if (several && reasons[0]?.startsWith('declared:')) return { enabled: true, source: 'default', audience, offered: false, serves_several: true,
-      reason: 'on: this brain serves several people, but brain.audience is set to personal, so it stays on however many people\'s clients connect; turn it off with gbrain config set brain.audience shared (gbrain transcripts archive on|off decides it for good)' };
+      reason: 'on: this brain serves several people, but brain.audience is set to personal, so it stays on however many people\'s clients connect; turn it off with tenxbrain config set brain.audience shared (tenxbrain transcripts archive on|off decides it for good)' };
     if (several) return { enabled: true, source: 'default', audience, offered: false, serves_several: true,
-      reason: `on for now: this brain serves several people, but brain.audience is unset and fewer than ${SHARED_CLIENT_THRESHOLD} people's clients were active in 30 days, so it reads as personal; it turns off (offered only) once ${SHARED_CLIENT_THRESHOLD} are, or now with gbrain config set brain.audience shared (gbrain transcripts archive on|off decides it for good)` };
+      reason: `on for now: this brain serves several people, but brain.audience is unset and fewer than ${SHARED_CLIENT_THRESHOLD} people's clients were active in 30 days, so it reads as personal; it turns off (offered only) once ${SHARED_CLIENT_THRESHOLD} are, or now with tenxbrain config set brain.audience shared (tenxbrain transcripts archive on|off decides it for good)` };
     return { enabled: true, source: 'default', audience, offered: false, reason: 'on by default on a personal brain' };
   }
-  return { enabled: false, source: 'default', audience, offered: true, reason: 'off by default on a ' + audience + ' brain; offered with gbrain transcripts archive on' };
+  return { enabled: false, source: 'default', audience, offered: true, reason: 'off by default on a ' + audience + ' brain; offered with tenxbrain transcripts archive on' };
 }

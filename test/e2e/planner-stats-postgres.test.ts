@@ -1,7 +1,7 @@
 /**
  * F4b (spec 5.3 test 9, O-CEO-9): on Postgres the f4_planner_stats migration
  * is a no-op (autovacuum owns statistics): no planner_stats_* table, no
- * gbrain_count_modifications function, no planner_stats_* trigger, and
+ * tenxbrain_count_modifications function, no planner_stats_* trigger, and
  * maybeRefreshPlannerStats never runs. Doctor planner_stats_stale reads
  * pg_stat_user_tables.n_mod_since_analyze, and repair planner-stats ANALYZEs
  * the stale table with bounded timeouts.
@@ -39,7 +39,7 @@ d('planner stats on Postgres', () => {
     const engine = getEngine();
     const [objects] = await engine.executeRaw<{ tables: number; functions: number; triggers: number }>(
       `SELECT (SELECT count(*)::int FROM pg_class WHERE relname LIKE 'planner_stats%') AS tables,
-              (SELECT count(*)::int FROM pg_proc WHERE proname = 'gbrain_count_modifications') AS functions,
+              (SELECT count(*)::int FROM pg_proc WHERE proname = 'tenxbrain_count_modifications') AS functions,
               (SELECT count(*)::int FROM pg_trigger WHERE tgname LIKE 'planner_stats%') AS triggers`);
     expect(objects).toEqual({ tables: 0, functions: 0, triggers: 0 });
     expect((await maybeRefreshPlannerStats(engine, 'first_read', { throttle: false })).skipped).toBe('not_pglite');
@@ -68,7 +68,7 @@ d('planner stats on Postgres', () => {
 
       const check = await doctor();
       expect(check.details?.engine).toBe('postgres');
-      expect(check.details?.fix).toBe('gbrain repair planner-stats --apply');
+      expect(check.details?.fix).toBe('tenxbrain repair planner-stats --apply');
       if (facts.stale) {
         expect(check.status).toBe('warn');
         expect(check.message).toContain('facts (');
@@ -132,7 +132,7 @@ d('planner stats on Postgres', () => {
       expect(check.status).toBe('warn');
       expect(check.message).toContain(`expression index ${TITLE_INDEX.name} (on pages) has no statistics`);
       expect(check.message).toContain('an operator runs the repair');
-      expect(check.message).toContain('gbrain repair planner-stats --apply');
+      expect(check.message).toContain('tenxbrain repair planner-stats --apply');
       expect(check.message).not.toContain('pages (0 rows changed');
 
       const plan = await plannerStatsRepair.plan(getEngine(), { brain_id: 'host', source_ids: [] }, null);
@@ -147,42 +147,42 @@ d('planner stats on Postgres', () => {
     test('a role that cannot see the index statistics reads them as unknown, not absent', async () => {
       await unanalyzedIndex();
       const engine = getEngine();
-      await engine.executeRaw("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gbrain_item6_reader') THEN CREATE ROLE gbrain_item6_reader; END IF; END $$");
-      await engine.executeRaw('GRANT USAGE ON SCHEMA public TO gbrain_item6_reader');
-      await engine.executeRaw('GRANT SELECT ON pages TO gbrain_item6_reader');
+      await engine.executeRaw("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tenxbrain_item6_reader') THEN CREATE ROLE tenxbrain_item6_reader; END IF; END $$");
+      await engine.executeRaw('GRANT USAGE ON SCHEMA public TO tenxbrain_item6_reader');
+      await engine.executeRaw('GRANT SELECT ON pages TO tenxbrain_item6_reader');
       try {
         const seen = await engine.transaction(async tx => {
-          await tx.executeRaw('SET LOCAL ROLE gbrain_item6_reader');
+          await tx.executeRaw('SET LOCAL ROLE tenxbrain_item6_reader');
           return readExpressionIndexesWithoutStats(tx);
         });
         expect(seen).toEqual([]);
         expect(await readExpressionIndexesWithoutStats(engine)).toEqual([{ index: TITLE_INDEX.name, table: 'pages' }]);
       } finally {
-        await engine.executeRaw('REVOKE ALL ON pages FROM gbrain_item6_reader');
-        await engine.executeRaw('REVOKE ALL ON SCHEMA public FROM gbrain_item6_reader');
-        await engine.executeRaw('DROP ROLE gbrain_item6_reader');
+        await engine.executeRaw('REVOKE ALL ON pages FROM tenxbrain_item6_reader');
+        await engine.executeRaw('REVOKE ALL ON SCHEMA public FROM tenxbrain_item6_reader');
+        await engine.executeRaw('DROP ROLE tenxbrain_item6_reader');
       }
     });
 
     test('a role that does not own pages is told it cannot inspect the projection statistic, not that it is fresh (#8530)', async () => {
       const engine = getEngine();
-      await engine.executeRaw("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'gbrain_8530_reader') THEN CREATE ROLE gbrain_8530_reader; END IF; END $$");
-      await engine.executeRaw('GRANT USAGE ON SCHEMA public TO gbrain_8530_reader');
-      await engine.executeRaw('GRANT SELECT ON ALL TABLES IN SCHEMA public TO gbrain_8530_reader');
+      await engine.executeRaw("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tenxbrain_8530_reader') THEN CREATE ROLE tenxbrain_8530_reader; END IF; END $$");
+      await engine.executeRaw('GRANT USAGE ON SCHEMA public TO tenxbrain_8530_reader');
+      await engine.executeRaw('GRANT SELECT ON ALL TABLES IN SCHEMA public TO tenxbrain_8530_reader');
       try {
         expect((await doctor()).details?.projection_statistics).toBeUndefined();
         const entry = DOCTOR_CHECK_REGISTRY.find(e => e.name === 'planner_stats_stale')!;
         const check = await engine.transaction(async tx => {
-          await tx.executeRaw('SET LOCAL ROLE gbrain_8530_reader');
+          await tx.executeRaw('SET LOCAL ROLE tenxbrain_8530_reader');
           const ctx = { engine: tx, progress: { heartbeat() {}, start() {}, tick() {}, finish() {} } } as unknown as DoctorContext;
           return ((await entry.run(ctx)) as Check[])[0]!;
         });
         expect(check.details?.projection_statistics).toBe('uninspectable');
         if (check.status === 'ok') expect(check.message).toContain('cannot inspect the projection statistic');
       } finally {
-        await engine.executeRaw('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM gbrain_8530_reader');
-        await engine.executeRaw('REVOKE ALL ON SCHEMA public FROM gbrain_8530_reader');
-        await engine.executeRaw('DROP ROLE gbrain_8530_reader');
+        await engine.executeRaw('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM tenxbrain_8530_reader');
+        await engine.executeRaw('REVOKE ALL ON SCHEMA public FROM tenxbrain_8530_reader');
+        await engine.executeRaw('DROP ROLE tenxbrain_8530_reader');
       }
     });
 
@@ -211,7 +211,7 @@ d('planner stats on Postgres', () => {
       const { out, text } = await captureWarnings(() => buildIndexOnline(failing, 240, TITLE_INDEX));
       expect(out).toBe('created');
       expect(text).toContain(`${TITLE_INDEX.name} is built and valid, but ANALYZE pages failed`);
-      expect(text).toContain('gbrain repair planner-stats --apply');
+      expect(text).toContain('tenxbrain repair planner-stats --apply');
       const [valid] = await base.executeRaw<{ valid: boolean }>('SELECT indisvalid AS valid FROM pg_index WHERE indexrelid = to_regclass($1)', [TITLE_INDEX.name]);
       expect(valid!.valid).toBe(true);
       expect(await readExpressionIndexesWithoutStats(base)).toEqual([{ index: TITLE_INDEX.name, table: 'pages' }]);

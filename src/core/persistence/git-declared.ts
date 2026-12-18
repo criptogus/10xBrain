@@ -142,8 +142,8 @@ export async function assertLfsTarget(engine: Pick<BrainEngine, 'getConfig'>, ro
     : `Source ${row.source_id} is git-canonical and ${where} falls under a Git LFS rule, but the checkout does not configure the LFS filter (git lfs install --local) or git-lfs does not run, so nothing was written.`,
   'Ask the user whether this file belongs in Git LFS. If it does, they configure git-lfs in the checkout and turn on storage.git_lfs, then the write is submitted again with a new request_id; if not, they narrow the .gitattributes rule.',
   { reason: state, why, docs: 'docs/guides/write-refusals.md#git_lfs_not_enabled', fix: { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, why,
-    user_message: `A write to source ${row.source_id} falls under a Git LFS rule in .gitattributes. Should it be stored with Git LFS? If so, configure git-lfs in the checkout (git lfs install --local) and run gbrain config set ${GIT_LFS_KEY} true on the brain host; otherwise narrow the .gitattributes rule.`,
-    verify: { argv: ['gbrain', 'config', 'get', GIT_LFS_KEY] } } });
+    user_message: `A write to source ${row.source_id} falls under a Git LFS rule in .gitattributes. Should it be stored with Git LFS? If so, configure git-lfs in the checkout (git lfs install --local) and run tenxbrain config set ${GIT_LFS_KEY} true on the brain host; otherwise narrow the .gitattributes rule.`,
+    verify: { argv: ['tenxbrain', 'config', 'get', GIT_LFS_KEY] } } });
 }
 
 /**
@@ -162,25 +162,25 @@ export function gitHomeRequired(row: Pick<WriteRequest, 'source_id' | 'slug'>, r
   // GST-2492: a fact for an entity no holding page can carry (an exact page rule on it) waits for the entity's own page.
   if (reason === 'facts_lane') {
     return opError('git_home_required', message, `Create the page ${row.slug} with put_page, then remember the fact again with a new request_id.`, { reason, why, docs: DOCS,
-      fix: { ask_user: true, argv: ['gbrain', 'put', row.slug], mcp: { tool: 'put_page', arguments: { slug: row.slug, content: '<content>' } },
+      fix: { ask_user: true, argv: ['tenxbrain', 'put', row.slug], mcp: { tool: 'put_page', arguments: { slug: row.slug, content: '<content>' } },
         inputs: [{ name: 'content', how: `The page as Markdown: frontmatter with type and title, then what is known about ${row.slug}. On the CLI, pass it on stdin.` }],
         consent: [], actor: 'agent', requires_exclusive: false, why: `Creates the page ${row.slug}, so the fact has a file; then remember it again. Run it only after the user agrees.`,
         user_message: `${row.slug} has no page yet, so the fact can't be saved in Git. Should I create a page for ${row.slug} and then save the fact on it?`,
-        verify: { argv: ['gbrain', 'get', row.slug], mcp: { tool: 'get_page', arguments: { slug: row.slug } } } } });
+        verify: { argv: ['tenxbrain', 'get', row.slug], mcp: { tool: 'get_page', arguments: { slug: row.slug } } } } });
   }
   // GST-2692: an owner release on a brain whose managed persistence is off is committed to Git only once it is on again.
   if (reason === 'persistence_disabled') {
     return opError('git_home_required', message, 'Ask the user to turn managed persistence back on, then run the release again.', { reason, why, docs: DOCS,
-      fix: { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, argv: ['gbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--dry-run', '--json'],
+      fix: { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, argv: ['tenxbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--dry-run', '--json'],
         why: 'Previews turning managed persistence back on; changes nothing. Once it is on, the release commits the fact to Git before its database row.',
-        user_message: `Managed persistence is off on this brain, so releasing this held fact can't save it in Git (source ${row.source_id} is git-canonical). Should managed persistence be turned back on (gbrain sources writer activate) so the release can run again?`,
-        verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] } } });
+        user_message: `Managed persistence is off on this brain, so releasing this held fact can't save it in Git (source ${row.source_id} is git-canonical). Should managed persistence be turned back on (tenxbrain sources writer activate) so the release can run again?`,
+        verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] } } });
   }
   const fix: Action = { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, why, docs: DOCS,
     user_message: reason === 'declared_target'
-      ? `Page ${row.slug} in git-canonical source ${row.source_id} is declared database-only, so gbrain will not commit its file. Should it stay database-only, or move to a path Git tracks (outside storage.db_only and the derive folders, and not private)?`
-      : `Source ${row.source_id} is git-canonical, so every page needs a home in Git. Should page ${row.slug} be written to a file Git tracks, or declared database-only (its directory under storage.db_only in gbrain.yml, or the page marked visibility: private)?`,
-    verify: { argv: ['gbrain', 'sources', 'git-gap', row.source_id, '--json'] } };
+      ? `Page ${row.slug} in git-canonical source ${row.source_id} is declared database-only, so tenxbrain will not commit its file. Should it stay database-only, or move to a path Git tracks (outside storage.db_only and the derive folders, and not private)?`
+      : `Source ${row.source_id} is git-canonical, so every page needs a home in Git. Should page ${row.slug} be written to a file Git tracks, or declared database-only (its directory under storage.db_only in tenxbrain.yml, or the page marked visibility: private)?`,
+    verify: { argv: ['tenxbrain', 'sources', 'git-gap', row.source_id, '--json'] } };
   return opError('git_home_required', message, 'Ask the user which git home to configure, then submit the write again with a new request_id.', { reason, why, fix, docs: DOCS });
 }
 
@@ -197,8 +197,8 @@ export function privateCommitRefused(row: Pick<WriteRequest, 'source_id' | 'slug
   return opError('git_private_commit_refused', `Source ${row.source_id} is git-canonical and page ${row.slug} is ${privacy.replace('_', '-')}, so its file was not committed; nothing was written and HEAD is unchanged.`,
     'The page stays database-only: write it with put_page, which publishes a private page without a file, or remove visibility: private if it belongs in Git, then submit again with a new request_id.',
     { reason: privacy, why, docs: 'docs/guides/write-refusals.md#git_private_commit_refused', fix: { ask_user: true, actor: 'user', consent: [], requires_exclusive: false, why,
-      user_message: `Page ${row.slug} in git-canonical source ${row.source_id} is private, so it stays database-only and gbrain will not commit its file. Should it stay private (written database-only), or become public so its file is committed?`,
-      verify: { argv: ['gbrain', 'sources', 'git-gap', row.source_id, '--json'] } } });
+      user_message: `Page ${row.slug} in git-canonical source ${row.source_id} is private, so it stays database-only and tenxbrain will not commit its file. Should it stay private (written database-only), or become public so its file is committed?`,
+      verify: { argv: ['tenxbrain', 'sources', 'git-gap', row.source_id, '--json'] } } });
 }
 
 /** What the publication checks read of a prepared publication: its file target, noop flag and database-only reason. */

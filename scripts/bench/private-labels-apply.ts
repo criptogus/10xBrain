@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * gbrain repair private-labels apply throughput on a managed Git source, with a second consumer running beside it.
+ * tenxbrain repair private-labels apply throughput on a managed Git source, with a second consumer running beside it.
  * Opt-in, never run in CI.
  *
  *   bun scripts/bench/private-labels-apply.ts [--pages 1000] [--rtt 0] [--cli <path to src/cli.ts>] [--no-worker]
@@ -8,9 +8,9 @@
  *
  * Builds a synthetic brain on Postgres (Docker pgvector behind a toxiproxy with --rtt ms of round trip, the
  * managed-sync-catchup harness): one managed Git source whose --pages pages each carry an over-stamped access: private,
- * committed and synced. A `gbrain jobs work` process runs beside the apply, so its persistence consumer competes to
+ * committed and synced. A `tenxbrain jobs work` process runs beside the apply, so its persistence consumer competes to
  * claim the apply's requests as a resident worker would. Then one preview of a window of every page and one
- * `--apply --expect`, timed. --cli runs another checkout's gbrain (the same binary runs the worker), so the same script
+ * `--apply --expect`, timed. --cli runs another checkout's tenxbrain (the same binary runs the worker), so the same script
  * measures a branch before and after a change. The report has the apply's wall time and pages per minute, the gaps
  * between consecutive requests' admission, each request's admission-to-completion time, how many distinct
  * publication transactions and Git commits carried the pages, and the apply's own result counts.
@@ -41,7 +41,7 @@ const CLI_COMMIT = describeCheckout(dirname(dirname(CLI)));
 const LABEL = flag('label', CLI_COMMIT);
 const OUT = resolve(flag('out', join(REPO, '.context', 'bench', 'private-labels-apply-' + LABEL.replace(/[^\w.-]/g, '_') + '-' + Date.now() + '.json')));
 const log = (msg: string) => console.error('[private-labels-bench ' + new Date().toISOString().slice(11, 19) + '] ' + msg);
-const work = mkdtempSync(join(tmpdir(), 'gbrain-private-labels-bench-'));
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-private-labels-bench-'));
 const created: string[] = [];
 let harness: Harness;
 
@@ -50,24 +50,24 @@ function git(root: string, ...args: string[]): string {
 }
 function childEnv(home: string): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...process.env };
-  for (const key of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^GBRAIN_DATABASE_URL$|^OPENAI_BASE_URL$/.test(key)) delete env[key];
-  return { ...env, GBRAIN_HOME: home, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKILLS_DIR: join(home, 'skills'), GBRAIN_INTERACTIVE: '0', NO_COLOR: '1' };
+  for (const key of Object.keys(env)) if (/_API_KEY$|_API_TOKEN$|^DATABASE_URL$|^TENX_DATABASE_URL$|^OPENAI_BASE_URL$/.test(key)) delete env[key];
+  return { ...env, TENX_HOME: home, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKILLS_DIR: join(home, 'skills'), TENX_INTERACTIVE: '0', NO_COLOR: '1' };
 }
 async function cli(home: string, args: string[], okExits = [0]): Promise<{ json: any; code: number; ms: number }> {
   const start = performance.now();
   const child = Bun.spawn([process.execPath, CLI, ...args], { cwd: home, env: childEnv(home), stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   const ms = performance.now() - start;
-  if (!okExits.includes(code)) throw new Error('gbrain ' + args.join(' ') + ' exited ' + code + '\nstdout: ' + stdout.slice(-1500) + '\nstderr: ' + stderr.slice(-1500));
+  if (!okExits.includes(code)) throw new Error('tenxbrain ' + args.join(' ') + ' exited ' + code + '\nstdout: ' + stdout.slice(-1500) + '\nstderr: ' + stderr.slice(-1500));
   let json: any = null;
   try { json = JSON.parse(stdout); } catch { /* not JSON */ }
   return { json, code, ms };
 }
 function writeConfig(home: string, url: string): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(join(home, 'skills'), { recursive: true });
   writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Bench fixture skills\n');
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url, self_upgrade: { mode: 'off' }, embedding_disabled: true }, null, 2) + '\n');
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url, self_upgrade: { mode: 'off' }, embedding_disabled: true }, null, 2) + '\n');
 }
 async function admin<T>(fn: (sql: ReturnType<typeof postgres>) => Promise<T>, db = 'postgres'): Promise<T> {
   const sql = postgres(harness.directUrl(db), { max: 1, onnotice: () => {} });
@@ -75,12 +75,12 @@ async function admin<T>(fn: (sql: ReturnType<typeof postgres>) => Promise<T>, db
 }
 
 async function setup(): Promise<{ home: string; db: string; root: string }> {
-  const db = 'gbrain_plbench_' + randomBytes(4).toString('hex');
+  const db = 'tenxbrain_plbench_' + randomBytes(4).toString('hex');
   await admin(sql => sql.unsafe('CREATE DATABASE ' + db));
   created.push(db);
   const home = mkdtempSync(join(work, 'home-'));
   writeConfig(home, harness.directUrl(db));
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_HOME = home;
   const { PostgresEngine } = await import('../../src/core/postgres-engine.ts');
   const engine = new PostgresEngine();
   await engine.connect({ database_url: harness.directUrl(db), poolSize: 2 });
@@ -99,7 +99,7 @@ async function setup(): Promise<{ home: string; db: string; root: string }> {
   git(root, 'add', '-A');
   git(root, 'commit', '-qm', 'seed');
   // A durability-hardened checkout with no remote, so every page's Git effect commits for real (as on a brain that pushes).
-  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
   chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
   await cli(home, ['sources', 'add', SOURCE, '--path', root, '--no-federated']);
   await cli(home, ['sync', '--source', SOURCE, '--no-pull', '--no-embed', '--json']);
@@ -114,8 +114,8 @@ async function setup(): Promise<{ home: string; db: string; root: string }> {
 
 harness = await startHarness({ pgPort: Number(flag('pg-port', '55432')), proxyPort: Number(flag('proxy-port', '55433')), apiPort: Number(flag('api-port', '58474')),
   adminUrl: process.argv.includes('--database-url') ? flag('database-url', '') : undefined, keep: KEEP });
-const report: Record<string, unknown> = { schema: 'gbrain.bench.private-labels-apply/v1', label: LABEL, cli: CLI, cli_commit: CLI_COMMIT, started_at: new Date().toISOString(),
-  params: { pages: PAGES, rtt_ms: RTT, second_consumer: WORKER ? 'gbrain jobs work' : null }, rerun: 'bun scripts/bench/private-labels-apply.ts ' + process.argv.slice(2).join(' ') };
+const report: Record<string, unknown> = { schema: 'tenxbrain.bench.private-labels-apply/v1', label: LABEL, cli: CLI, cli_commit: CLI_COMMIT, started_at: new Date().toISOString(),
+  params: { pages: PAGES, rtt_ms: RTT, second_consumer: WORKER ? 'tenxbrain jobs work' : null }, rerun: 'bun scripts/bench/private-labels-apply.ts ' + process.argv.slice(2).join(' ') };
 let worker: ReturnType<typeof Bun.spawn> | null = null;
 try {
   log('building a managed source with ' + PAGES + ' labelled pages');
@@ -125,7 +125,7 @@ try {
   if (WORKER) {
     worker = Bun.spawn([process.execPath, CLI, 'jobs', 'work'], { cwd: brain.home, env: childEnv(brain.home), stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' });
     await Bun.sleep(5000);
-    if (worker.exitCode !== null) throw new Error('the second consumer (gbrain jobs work) exited ' + worker.exitCode);
+    if (worker.exitCode !== null) throw new Error('the second consumer (tenxbrain jobs work) exited ' + worker.exitCode);
   }
   const preview = await cli(brain.home, ['repair', 'private-labels', '--source', SOURCE, '--limit', String(PAGES), '--json']);
   const planned = preview.json.results[0];

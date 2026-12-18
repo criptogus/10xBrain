@@ -23,14 +23,14 @@ import { buildEntityCard } from '../src/core/verbs/entity-card.ts';
 import { retrieveEvidence } from '../src/core/questions/refresh.ts';
 import type { PinRow } from '../src/core/questions/store.ts';
 import { runRecall } from '../src/commands/recall.ts';
-import { gbrainPath } from '../src/core/config.ts';
+import { tenxbrainPath } from '../src/core/config.ts';
 import { runPhaseConsolidate } from '../src/core/cycle/phases/consolidate.ts';
 import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-entity-facts-elig-'));
-const env = { GBRAIN_HOME: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-entity-facts-elig-'));
+const env = { TENX_HOME: home };
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -105,7 +105,7 @@ const visibleOnly = (s: Trio) => ({ visible: true, quarantined: false, rederive:
 const shape = (s: Trio, ids: number[]) => ({ visible: ids.includes(s.visible), quarantined: ids.includes(s.quarantined), rederive: ids.includes(s.rederive),
   ids: ids.filter(id => [s.visible, s.quarantined, s.rederive].includes(id)).sort((a, b) => a - b) });
 async function cliRecallIds(engine: BrainEngine, args: string[]): Promise<number[]> {
-  rmSync(gbrainPath('recall-cursors'), { recursive: true, force: true });
+  rmSync(tenxbrainPath('recall-cursors'), { recursive: true, force: true });
   let out = '';
   const write = process.stdout.write.bind(process.stdout);
   process.stdout.write = ((chunk: string) => { out += chunk; return true; }) as typeof process.stdout.write;

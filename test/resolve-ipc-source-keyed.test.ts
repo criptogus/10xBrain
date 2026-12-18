@@ -27,9 +27,9 @@ afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
 
 const cfg = { engine: 'postgres' as const, database_url: 'postgresql://user:secret@db.example.com:5432/brain' };
 const inBrain = <T>(fn: () => Promise<T>, env: Record<string, string | undefined> = {}) => {
-  mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
-  return withEnv({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined, GBRAIN_SERVE_SYNC_IPC: '0', ...env }, fn);
+  mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
+  return withEnv({ TENX_HOME: tmp, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined, TENX_SERVE_SYNC_IPC: '0', ...env }, fn);
 };
 async function closeAll(bindings: ResolveIpcBinding[], servers: Array<Server | null> = []) {
   const all = [...bindings.map(b => b.server), ...servers].filter(Boolean) as Server[];
@@ -110,7 +110,7 @@ describe('source-keyed resolve socket (#5042)', () => {
         expect(await hookResolveSocketForConfig(cfg, 'alpha', { delegation: true })).toBe(legacy);
         expect(await hookResolveSocketForConfig(cfg, 'alpha')).toBe(lean.socketPath);
       } finally { await closeAll(bindings); }
-    }, { GBRAIN_SERVE_SYNC_IPC: undefined });
+    }, { TENX_SERVE_SYNC_IPC: undefined });
   });
 
   it('the persistence socket stays brain-keyed and PGLite keeps one path', async () => {

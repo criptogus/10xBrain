@@ -61,9 +61,9 @@ const chat = (titles: string[]) => async (_o: ChatOpts): Promise<ChatResult> => 
 };
 
 async function withBrain(databaseUrl: string | undefined, layout: Layout, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-8073-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-8073-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -112,7 +112,7 @@ function installHook(b: Brain, name: string, body: string): void {
   chmodSync(hook, 0o755);
 }
 const refuseCommits = (b: Brain) => installHook(b, 'pre-commit', '#!/bin/sh\necho "refused by policy" >&2\nexit 1\n');
-const installHardenedHook = (b: Brain) => installHook(b, 'post-commit', '#!/usr/bin/env bash\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
+const installHardenedHook = (b: Brain) => installHook(b, 'post-commit', '#!/usr/bin/env bash\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
 
 for (const { backend, databaseUrl } of pathologicalArms()) {
   describe(`#8073 derived write-through commits its files (${backend})`, () => {
@@ -239,8 +239,8 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
     test('storage.db_only: atoms stay database-only and nothing is committed', async () => {
       await withBrain(databaseUrl, 'git', async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - atoms/\n');
-        b.git('add', 'gbrain.yml');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - atoms/\n');
+        b.git('add', 'tenxbrain.yml');
         b.git('commit', '-qm', 'storage tiers');
         const head = b.git('rev-parse', 'HEAD');
         const phase = await b.extract(['Renders vs proof'], 'hash-one');
@@ -313,7 +313,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       });
     }, 180_000);
 
-    test('#8092: a rolled-back path leaves the pending ledger, so a later hand edit there is not swept into another gbrain commit', async () => {
+    test('#8092: a rolled-back path leaves the pending ledger, so a later hand edit there is not swept into another tenxbrain commit', async () => {
       await withBrain(databaseUrl, 'git', async b => {
         refuseCommits(b);
         await b.extract(['Renders vs proof'], 'hash-one');

@@ -1,5 +1,5 @@
 /**
- * An aborted `gbrain embed` stops claiming pages: after the caller's signal
+ * An aborted `tenxbrain embed` stops claiming pages: after the caller's signal
  * fires during one page's embed call, no later page is read or embedded, on
  * both the --stale path (embedAllStale) and the --all path (embedAll). Drives
  * the real embed -> gateway path with one worker and an embed transport that
@@ -59,7 +59,7 @@ describe('embed abort stops the page pool', () => {
       upsertChunks: async () => {},
     });
 
-    await withEnv({ GBRAIN_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(engine, { stale: true, signal: controller.signal }));
+    await withEnv({ TENX_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(engine, { stale: true, signal: controller.signal }));
 
     expect(embeddedTexts).toHaveLength(1);
     expect(pagesRead(engine)).toEqual([slugs[0]]);
@@ -72,7 +72,7 @@ describe('embed abort stops the page pool', () => {
       upsertChunks: async () => {},
     });
 
-    await withEnv({ GBRAIN_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(engine, { all: true, signal: controller.signal }));
+    await withEnv({ TENX_EMBED_CONCURRENCY: '1' }, () => runEmbedCore(engine, { all: true, signal: controller.signal }));
 
     expect(embeddedTexts).toHaveLength(1);
     expect(pagesRead(engine)).toEqual([slugs[0]]);

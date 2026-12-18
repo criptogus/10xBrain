@@ -33,8 +33,8 @@ async function setupRig(): Promise<TestRig> {
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite' } as never);
   await engine.initSchema();
-  const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-brain-'));
-  const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-corpus-'));
+  const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-brain-'));
+  const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-corpus-'));
   return {
     engine,
     brainDir,
@@ -48,9 +48,9 @@ async function setupRig(): Promise<TestRig> {
 }
 
 /**
- * Run `body` with ANTHROPIC_API_KEY temporarily cleared AND GBRAIN_HOME
+ * Run `body` with ANTHROPIC_API_KEY temporarily cleared AND TENX_HOME
  * pointed at a fresh tmpdir, restoring both on return — even on throw — so
- * the developer's real ~/.gbrain/config.json never leaks the anthropic_api_key
+ * the developer's real ~/.tenxbrain/config.json never leaks the anthropic_api_key
  * into the test's hasAnthropicKey() probe. Required after the v0.41 gateway-
  * adapter rework: makeJudgeClient now checks BOTH env AND config file (the
  * same hasAnthropicKey() pattern think/index.ts uses since v0.35.5.0), so
@@ -58,17 +58,17 @@ async function setupRig(): Promise<TestRig> {
  */
 async function withoutAnthropicKey<T>(body: () => Promise<T>): Promise<T> {
   const savedKey = process.env.ANTHROPIC_API_KEY;
-  const savedHome = process.env.GBRAIN_HOME;
-  const tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-synth-isol-'));
+  const savedHome = process.env.TENX_HOME;
+  const tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-isol-'));
   delete process.env.ANTHROPIC_API_KEY;
-  process.env.GBRAIN_HOME = tmpHome;
+  process.env.TENX_HOME = tmpHome;
   try {
     return await body();
   } finally {
     if (savedKey === undefined) delete process.env.ANTHROPIC_API_KEY;
     else process.env.ANTHROPIC_API_KEY = savedKey;
-    if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = savedHome;
+    if (savedHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = savedHome;
     try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* */ }
   }
 }
@@ -306,7 +306,7 @@ describe('E2E synthesize — cooldown', () => {
       await rig.engine.setConfig('dream.synthesize.enabled', 'true');
       await rig.engine.setConfig('dream.synthesize.session_corpus_dir', rig.corpusDir);
       await rig.engine.setConfig('dream.synthesize.last_completion_ts', new Date().toISOString());
-      const adHoc = join(tmpdir(), `gbrain-synth-ad-hoc-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
+      const adHoc = join(tmpdir(), `tenxbrain-synth-ad-hoc-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
       writeFileSync(adHoc, 'hello world '.repeat(300));
       try {
         await withoutAnthropicKey(async () => {
@@ -423,7 +423,7 @@ describe('E2E synthesize — round-trip self-consumption guard (v0.23.2)', () =>
   }, 30_000);
 
   test('round-trip: bypassDreamGuard=true re-enables ingestion of marked output', async () => {
-    // Power-user escape hatch (`gbrain dream --unsafe-bypass-dream-guard`).
+    // Power-user escape hatch (`tenxbrain dream --unsafe-bypass-dream-guard`).
     // The same marked file that was skipped above now gets discovered when
     // bypassDreamGuard is set at the phase entry. Proves the bypass plumbing
     // reaches discoverTranscripts at phase scope, not just at the
@@ -534,7 +534,7 @@ describe('E2E synthesize — round-trip self-consumption guard (v0.23.2)', () =>
 describe('E2E synthesize — internal inputs never re-enter discovery (#5413, #5471)', () => {
   test('a corpus file captured from a claude-cli scratch session is not discovered; an ordinary session is (#5413)', async () => {
     const rig = await setupRig();
-    const claudeHome = mkdtempSync(join(tmpdir(), 'gbrain-synth-claude-'));
+    const claudeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-claude-'));
     const savedClaude = process.env.CLAUDE_CONFIG_DIR;
     process.env.CLAUDE_CONFIG_DIR = claudeHome;
     try {
@@ -543,9 +543,9 @@ describe('E2E synthesize — internal inputs never re-enter discovery (#5413, #5
       const selfId = '11111111-2222-4333-8444-555555555555';
       const userId = '66666666-7777-4888-9999-000000000000';
       const { mkdirSync } = require('node:fs') as typeof import('node:fs');
-      mkdirSync(join(claudeHome, 'projects', '-tmp-gbrain-claude-cli-cwd-4242'), { recursive: true });
+      mkdirSync(join(claudeHome, 'projects', '-tmp-tenxbrain-claude-cli-cwd-4242'), { recursive: true });
       mkdirSync(join(claudeHome, 'projects', '-home-user-app'), { recursive: true });
-      writeFileSync(join(claudeHome, 'projects', '-tmp-gbrain-claude-cli-cwd-4242', `${selfId}.jsonl`), '{"type":"user"}\n');
+      writeFileSync(join(claudeHome, 'projects', '-tmp-tenxbrain-claude-cli-cwd-4242', `${selfId}.jsonl`), '{"type":"user"}\n');
       writeFileSync(join(claudeHome, 'projects', '-home-user-app', `${userId}.jsonl`), '{"type":"user"}\n');
       writeFileSync(join(rig.corpusDir, `${selfId}.txt`), 'User: <turn>extract facts from this page</turn>\n'.repeat(80));
       writeFileSync(join(rig.corpusDir, `${selfId}.seg-aaaaaaaaaaaa.txt`), 'User: <turn>extract facts from this segment</turn>\n'.repeat(80));

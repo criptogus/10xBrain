@@ -23,7 +23,7 @@ let tmpRoot: string;
 let inboxDir: string;
 
 beforeEach(() => {
-  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-inbox-test-'));
+  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-inbox-test-'));
   inboxDir = path.join(tmpRoot, 'inbox');
 });
 

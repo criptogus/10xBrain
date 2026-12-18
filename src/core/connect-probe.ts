@@ -1,5 +1,5 @@
 /**
- * Raw-bearer MCP smoke probe for `gbrain connect --install` (D4).
+ * Raw-bearer MCP smoke probe for `tenxbrain connect --install` (D4).
  *
  * Purpose-built so a bad/expired token fails at setup time instead of
  * silently on the agent's first tool call. It does the FULL handshake the
@@ -77,7 +77,7 @@ export function extractResultText(content: unknown): string {
 
 /**
  * The structured body of a tool result: content[0] only. Servers append notice
- * blocks (`[gbrain notice ...]`) after it, so joining every block (as
+ * blocks (`[tenxbrain notice ...]`) after it, so joining every block (as
  * extractResultText does for display) is not parseable JSON.
  */
 export function resultBodyText(content: unknown): string {
@@ -94,7 +94,7 @@ const DEFAULT_DEPS: ProbeDeps = {
       },
     });
     const client = new Client(
-      { name: 'gbrain-connect-probe', version: '1' },
+      { name: 'tenxbrain-connect-probe', version: '1' },
       { capabilities: {} },
     );
     // close() lives in a finally that wraps connect() too — if connect()

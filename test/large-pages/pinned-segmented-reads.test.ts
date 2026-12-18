@@ -23,7 +23,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
@@ -48,7 +48,7 @@ const NEEDLE = 'zzpinneedle';
 const op = (name: string) => operations.find(o => o.name === name)!;
 let engine: BrainEngine;
 
-const ctx = (): OperationContext => ({ engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: true,
+const ctx = (): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: true,
   sourceId: 'default', emitResponseMeta: () => {}, transport: 'http', auth: { token: 'fixture', clientId: 'pin-client',
     principal: { kind: 'oauth_client', id: 'pin-client' }, scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } as unknown as OperationContext);
 const call = async (name: string, params: Record<string, unknown>) => await op(name).handler(ctx(), params) as Record<string, any>;
@@ -104,17 +104,17 @@ async function raced(seam: 'open' | 'read', flip: () => Promise<void>, read: () 
   }
 }
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pinned-reads-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pinned-reads-'));
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
-/** `gbrain export --dir out`; a non-zero exit throws with what it printed. */
+/** `tenxbrain export --dir out`; a non-zero exit throws with what it printed. */
 async function quietExport(out: string): Promise<void> {
   const { log, error } = console;
   const exit = process.exit;
   const messages: string[] = [];
   console.log = console.error = (...args: unknown[]) => { messages.push(args.join(' ')); };
   process.exit = ((code: number) => { throw new Error(`EXIT:${code} ${messages.join('\n')}`); }) as never;
-  try { await withEnv({ GBRAIN_HOME: home }, () => runExport(engine, ['--dir', out])); } finally { console.log = log; console.error = error; process.exit = exit; }
+  try { await withEnv({ TENX_HOME: home }, () => runExport(engine, ['--dir', out])); } finally { console.log = log; console.error = error; process.exit = exit; }
 }
 
 const refused = (outcome: Outcome) => ({ ok: outcome.ok, code: outcome.code, leaked: outcome.text.includes(SECRET) });
@@ -259,7 +259,7 @@ for (const kind of testBackends()) {
     // N8: get_versions tells a remote caller a segmented version's projected size, never its stored body_bytes.
     test('remote get_versions reports a segmented version by its read projection size, not the stored body_bytes', async () => {
       const slug = `notes/pinned-versions-${++n}`;
-      const takes = `<!--- gbrain:takes:begin -->\n${'Hidden take about pricing strategy. '.repeat(8000)}\n<!--- gbrain:takes:end -->\n`;
+      const takes = `<!--- tenxbrain:takes:begin -->\n${'Hidden take about pricing strategy. '.repeat(8000)}\n<!--- tenxbrain:takes:end -->\n`;
       const id = await importSegmented(engine, slug, content(`${publicBody(`v${n}`)}\n\n${takes}`));
       await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => tx.createVersion(slug, { sourceId: 'default' }), TEST_WRITE_ATTRIBUTION));
       const projected = (await call('get_page', { slug, body: 'none' })).size.total_bytes as number;

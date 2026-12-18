@@ -30,9 +30,9 @@ On the keyword workloads, dampening lifts concept retrieval, but both rivals lif
 and a third of hub-as-answer nDCG@5, against a −0.5 guard.
 
 **All 12 cells ran.** All 12 preregistered cells ran. The seed-3 hybrid candidate and cap cells confirm FAIL:
-hub-as-answer −10.0 (−20.2, −1.2), and the capped rival still wins on concept. The full table is in gbrain-evals
-[`p2.md`](https://github.com/garrytan/gbrain-evals/blob/48dd47bd8/docs/benchmarks/2026-10-05-heldout-program/p2.md)
-(merged in gbrain-evals#81, `48dd47bd8`).
+hub-as-answer −10.0 (−20.2, −1.2), and the capped rival still wins on concept. The full table is in 10xbrain-evals
+[`p2.md`](https://github.com/garrytan/tenxbrain-evals/blob/48dd47bd8/docs/benchmarks/2026-10-05-heldout-program/p2.md)
+(merged in 10xbrain-evals#81, `48dd47bd8`).
 
 **Hybrid telemetry.** In seed-2 hybrid, 346 of 625 H = 32 probe rows (299 concept, 47 one-hop) carried no hub-dampening
 stamp. On those queries the lexical metadata-boost gate skipped the backlink and graph-signal stages, so dampening had

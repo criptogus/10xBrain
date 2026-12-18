@@ -751,7 +751,7 @@ const context_pack: Operation = {
     source_id: { type: 'string', description: 'Resolve entities in this source only. Default: your source first, then every source you can read.', fullSurfaceOnly: true },
     entity_refs: { type: 'array', items: { type: 'object', properties: { source_id: { type: 'string' }, slug: { type: 'string' } } },
       description: 'Source-qualified entities: [{"source_id":"wiki","slug":"people/alice-example"}].', fullSurfaceOnly: true },
-    prefer_source_id: { type: 'string', description: 'Source to try first (thin clients send .gbrain-source here); never narrows.', fullSurfaceOnly: true },
+    prefer_source_id: { type: 'string', description: 'Source to try first (thin clients send .tenxbrain-source here); never narrows.', fullSurfaceOnly: true },
     profile: { type: 'boolean', description: 'true: add your own profile (facets, constraints, relationships, preferences).', fullSurfaceOnly: true },
     include_rules: { type: 'boolean', description: 'true: add your confirmed standing rules (rules field).', fullSurfaceOnly: true, actsWhenTrue: true },
     at_risk: { type: 'boolean', description: 'true: add what needs you this week at home and on your teams (at_risk field).', fullSurfaceOnly: true, actsWhenTrue: true },
@@ -1106,7 +1106,7 @@ const delta: Operation = {
       ctx.emitNotice?.({
         code: 'empty_retrieval', kind: 'info',
         why: roSession ? `this connection is read-only, so delta did not persist the session cursor (${now}); pass next_cursor.cursor (or since) on later calls so changes are not skipped.` : `delta started this session's cursor now (${now}); this call and later calls return only changes after it. To read earlier changes, replay statelessly with since (no session_id), which leaves this cursor alone.`,
-        fix: roSession ? { argv: ['gbrain', 'delta', '--cursor', firstCursor], mcp: { tool: 'delta', arguments: { cursor: firstCursor } }, consent: [], actor: 'agent', requires_exclusive: false, why: 'Passes the cursor explicitly on a read-only connection.', docs: DELTA_REPLAY_DOCS } : { argv: ['gbrain', 'delta', '--since', '<since>'], mcp: { tool: 'delta', arguments: { since: '<since>' } }, inputs: [{ name: 'since', how: 'the ISO 8601 time to read changes from, e.g. 24 hours ago' }], consent: [], actor: 'agent', requires_exclusive: false, why: 'Reads the changes before this session started without moving its cursor.', docs: DELTA_REPLAY_DOCS },
+        fix: roSession ? { argv: ['tenxbrain', 'delta', '--cursor', firstCursor], mcp: { tool: 'delta', arguments: { cursor: firstCursor } }, consent: [], actor: 'agent', requires_exclusive: false, why: 'Passes the cursor explicitly on a read-only connection.', docs: DELTA_REPLAY_DOCS } : { argv: ['tenxbrain', 'delta', '--since', '<since>'], mcp: { tool: 'delta', arguments: { since: '<since>' } }, inputs: [{ name: 'since', how: 'the ISO 8601 time to read changes from, e.g. 24 hours ago' }], consent: [], actor: 'agent', requires_exclusive: false, why: 'Reads the changes before this session started without moving its cursor.', docs: DELTA_REPLAY_DOCS },
       });
       if (!wrote.ok && !roSession) emitIncomplete('session_state', bumpLocalDegraded(sourceId, clientId, sessionId, true));
       return {
@@ -1318,8 +1318,8 @@ function incompleteNotice(reason: string, escalate: boolean, consecutive: number
       : `delta could not complete this read (${reason}); no cursor moved past content it did not deliver. Retry the same call in about ${DELTA_RETRY_SECONDS} seconds and the held cursor re-reads the same window.`,
     fix: escalate
       ? { consent: [], actor: 'agent', requires_exclusive: false,
-          why: 'Tell the user delta keeps failing, then run gbrain doctor --json to find the failing store.',
-          verify: { argv: ['gbrain', 'doctor', '--json'] }, docs: DELTA_REPLAY_DOCS }
+          why: 'Tell the user delta keeps failing, then run tenxbrain doctor --json to find the failing store.',
+          verify: { argv: ['tenxbrain', 'doctor', '--json'] }, docs: DELTA_REPLAY_DOCS }
       : { argv: deltaArgv(retryArgs), mcp: { tool: 'delta', arguments: retryArgs }, consent: [], actor: 'provider', requires_exclusive: false,
           why: `Retry the same read after about ${DELTA_RETRY_SECONDS} seconds; nothing was skipped.`, docs: DELTA_REPLAY_DOCS },
   };
@@ -1331,13 +1331,13 @@ function sessionUnavailableError(ctx: OperationContext, escalate: boolean, retry
     'unavailable',
     'delta: the session cursor could not be read, so this wake delivered nothing and moved nothing.',
     escalate
-      ? 'The session store has failed on several consecutive wakes: tell the user and run `gbrain doctor --json`.'
+      ? 'The session store has failed on several consecutive wakes: tell the user and run `tenxbrain doctor --json`.'
       : `Retry the same call in about ${DELTA_RETRY_SECONDS} seconds, or replay statelessly with ${paramUse(ctx, 'since', '2026-08-11T00:00:00Z')}.`,
     {
       reason: 'session_state',
       why: 'Treating a failed read as a new session would restart the cursor at now and silently skip everything since its checkpoint.',
       fix: escalate
-        ? { consent: [], actor: 'agent', requires_exclusive: false, why: 'Tell the user the session store keeps failing, then run gbrain doctor --json.', verify: { argv: ['gbrain', 'doctor', '--json'] }, docs: DELTA_REPLAY_DOCS }
+        ? { consent: [], actor: 'agent', requires_exclusive: false, why: 'Tell the user the session store keeps failing, then run tenxbrain doctor --json.', verify: { argv: ['tenxbrain', 'doctor', '--json'] }, docs: DELTA_REPLAY_DOCS }
         : { argv: deltaArgv(retryArgs), mcp: { tool: 'delta', arguments: retryArgs }, consent: [], actor: 'provider', requires_exclusive: false,
             why: `Retry the same read after about ${DELTA_RETRY_SECONDS} seconds; the checkpoint is intact.`, docs: DELTA_REPLAY_DOCS },
     },
@@ -1348,7 +1348,7 @@ function sessionUnavailableError(ctx: OperationContext, escalate: boolean, retry
 
 /** CLI form of a delta call (flags mirror the params). */
 function deltaArgv(args: Record<string, unknown>): string[] {
-  const argv = ['gbrain', 'delta'];
+  const argv = ['tenxbrain', 'delta'];
   for (const [k, v] of Object.entries(args)) {
     if (v === undefined) continue;
     const flag = `--${k.replace(/_/g, '-')}`;

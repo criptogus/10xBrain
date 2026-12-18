@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { readClientGrant, resolveGrantProfile, rescopeClientGrant } from '../src/core/grants/service.ts';
 import { mutateClientLifecycle } from '../src/core/grants/lifecycle.ts';
@@ -11,10 +11,10 @@ import express from 'express';
 import { mountAdminClients } from '../src/commands/serve-http-clients.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-  provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 }, 60_000);
 afterAll(async () => { await engine?.disconnect(); });
 

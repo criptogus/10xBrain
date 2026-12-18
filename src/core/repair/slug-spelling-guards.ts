@@ -1,6 +1,6 @@
 /**
  * The guards that name a page by its slug, and what the move of a page from an older spelling to its normal slug
- * (`gbrain repair slug-spelling`, repair/slug-spelling.ts) does with each. `updateSlug` does not move them, and each one is
+ * (`tenxbrain repair slug-spelling`, repair/slug-spelling.ts) does with each. `updateSlug` does not move them, and each one is
  * compared with the page's exact current slug, so left behind it would stop protecting the page:
  *  - `fact_purges.subject` and `take_purges.subject`: the tombstones that refuse a purged fact or take saved again, and that
  *    an import drops from a file. They are copied to the normal slug (the old rows stay, so the old spelling keeps its
@@ -62,7 +62,7 @@ export async function assertGuardTablesReadable(tx: Pick<BrainEngine, 'executeRa
     `Run the repair as the owner of ${hidden.join(', ')} (with FORCE ROW LEVEL SECURITY off) or as a role with BYPASSRLS; then preview again.`,
     'docs/guides/repair.md#slug-spelling');
   error.fix = { consent: [], actor: 'user', why: 'Row-level security can hide rows from the running role: a hidden page with the same name would be taken for a free name, and a hidden fact, withdrawal, alias, attachment or purge tombstone would stay on the old spelling, so a withdrawn or purged claim could come back under the normal name.',
-    user_message: `Run gbrain repair slug-spelling as the owner of ${hidden.join(', ')} or as a database role with BYPASSRLS.`, requires_exclusive: false };
+    user_message: `Run tenxbrain repair slug-spelling as the owner of ${hidden.join(', ')} or as a database role with BYPASSRLS.`, requires_exclusive: false };
   throw error;
 }
 

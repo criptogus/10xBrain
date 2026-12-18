@@ -76,7 +76,7 @@ function stripTrailingNewlines(raw: string): string {
 }
 
 /**
- * Record local repo-relative paths (such as `.gbrain-source` or `.gbrain/`) in
+ * Record local repo-relative paths (such as `.tenxbrain-source` or `.tenxbrain/`) in
  * the repository's local Git exclude file resolved via
  * `git rev-parse --git-path info/exclude`, never modifying tracked `.gitignore`.
  *

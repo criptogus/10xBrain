@@ -11,7 +11,7 @@
  *  3. extractFrontmatterLinks ignored pack `frontmatter_links` — a pack
  *     field like `parents:` produced 0 candidates.
  *  4. PGLite e2e: an ACTIVE custom pack (engine config `schema_pack` +
- *     locator seam) types edges through `gbrain extract --stale` end to end.
+ *     locator seam) types edges through `tenxbrain extract --stale` end to end.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -36,7 +36,7 @@ import { slugifyPath } from '../src/core/sync.ts';
 const nullResolver: SlugResolver = { resolve: async () => null };
 
 const PACK = parseSchemaPackManifest({
-  api_version: 'gbrain-schema-pack-v1',
+  api_version: 'tenxbrain-schema-pack-v1',
   name: 'pack-3190',
   version: '0.1.0',
   extends: null,
@@ -182,9 +182,9 @@ describe('#3190 gate 4 — PGLite e2e: active pack types edges via extract --sta
   let packDir: string;
 
   beforeAll(async () => {
-    packDir = mkdtempSync(join(tmpdir(), 'gbrain-3190-pack-'));
+    packDir = mkdtempSync(join(tmpdir(), 'tenxbrain-3190-pack-'));
     writeFileSync(join(packDir, 'pack.yaml'), [
-      'api_version: gbrain-schema-pack-v1',
+      'api_version: tenxbrain-schema-pack-v1',
       'name: pack-3190',
       'version: 0.1.0',
       'extends: null',

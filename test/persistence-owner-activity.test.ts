@@ -30,10 +30,10 @@ const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 let home: string;
 let self: string;
-const inHome = <T>(run: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, run);
+const inHome = <T>(run: () => Promise<T>) => withEnv({ TENX_HOME: home }, run);
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-owner-activity-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-activity-'));
   self = await inHome(async () => localHostId());
   const local = new PGLiteEngine();
   await local.connect({}); await local.initSchema(); engines.push(local);
@@ -54,7 +54,7 @@ async function worktree(engine: BrainEngine, owner: string, heartbeatHoursAgo: n
 }
 async function request(engine: BrainEngine, worktreeId: string | null, state: 'queued' | 'committed', hoursAgo: number, intent = '{"content":"x"}'): Promise<string> {
   return engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
     const [row] = await tx.executeRaw<{ id: string }>(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,source_id,source_incarnation,slug,digest,authority,
         intent_bytes,terminal_reservation,state,intent,worktree_id,created_at,updated_at,completed_at,published_at)
       VALUES('local_cli','owner-activity',$1::uuid,'put_page',$2,(SELECT incarnation FROM sources WHERE id=$2),$3,$4,'{}'::jsonb,0,0,$5,$8::jsonb,$6::uuid,

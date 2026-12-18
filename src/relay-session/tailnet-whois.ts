@@ -1,5 +1,5 @@
 /**
- * Hardened Direct Tailnet LocalAPI WhoIs verification for GBrain Agent Relay v2
+ * Hardened Direct Tailnet LocalAPI WhoIs verification for TenxBrain Agent Relay v2
  * (Section 7.1).
  *
  * Strictly active ONLY on direct private Tailnet binds (100.64.0.0/10 or
@@ -64,7 +64,7 @@ export function resolveVerifiedTailscaleSocketPath(opts: {
   const env = opts.env ?? process.env;
   const rawPath =
     opts.socketPath ??
-    env.GBRAIN_RELAY_V2_TAILSCALE_SOCK ??
+    env.TENX_RELAY_V2_TAILSCALE_SOCK ??
     env.TAILSCALE_LOCALAPI_SOCK ??
     TAILNET_WHOIS_DEFAULT_SOCKET_PATH;
 

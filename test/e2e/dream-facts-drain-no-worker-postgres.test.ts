@@ -1,5 +1,5 @@
 /**
- * `gbrain dream` on a Postgres brain with no job worker (overtonxyz/gbrain#2772).
+ * `tenxbrain dream` on a Postgres brain with no job worker (overtonxyz/tenxbrain#2772).
  * Postgres brains run facts-absorb jobs on the job worker, so the facts_drain
  * phase skips there. With no worker running, the jobs waited for weeks while
  * the phase printed a skip every night and the cycle looked healthy. The
@@ -18,9 +18,9 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { withEnv } from '../helpers/with-env.ts';
 
 async function onPostgres(fn: (db: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-dream-no-worker-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-no-worker-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_QUEUE_NO_WORKER_WARN_HOURS: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_QUEUE_NO_WORKER_WARN_HOURS: undefined }, async () => {
       const { engine, close } = await isolatedPersistencePostgres(requirePostgresTestDatabase());
       try { await fn(engine); } finally { await close(); }
     });
@@ -42,8 +42,8 @@ describe('dream facts_drain on Postgres with queued facts-absorb jobs', () => {
     expect(pass.status).toBe('warn');
     expect(pass.summary).toContain('3 facts-absorb job(s)');
     expect(pass.summary).toContain('22d');
-    expect(pass.summary).toContain('gbrain jobs supervisor start');
-    expect(pass.details).toMatchObject({ reason: 'no_worker', no_worker: { queue: 'default', waiting: 3, fix: { argv: ['gbrain', 'jobs', 'supervisor', 'start'] } } });
+    expect(pass.summary).toContain('tenxbrain jobs supervisor start');
+    expect(pass.details).toMatchObject({ reason: 'no_worker', no_worker: { queue: 'default', waiting: 3, fix: { argv: ['tenxbrain', 'jobs', 'supervisor', 'start'] } } });
   }), 120_000);
 
   test('the warning shows on a dry run too, since it only reads the queue', () => onPostgres(async db => {
@@ -87,7 +87,7 @@ describe('dream facts_drain on Postgres with queued facts-absorb jobs', () => {
     await db.executeRaw(`UPDATE minion_jobs SET created_at = now() - interval '3 hours', updated_at = now() - interval '3 hours' WHERE id = $1`, [job.id]);
     const pass = await runPhaseFactsDrain(db, { dryRun: false });
     expect(pass.summary).toContain('3h');
-    expect(pass.details).toMatchObject({ no_worker: { queue: 'other', fix: { argv: ['gbrain', 'jobs', 'supervisor', 'start', '--queue', 'other'] } } });
+    expect(pass.details).toMatchObject({ no_worker: { queue: 'other', fix: { argv: ['tenxbrain', 'jobs', 'supervisor', 'start', '--queue', 'other'] } } });
   }), 120_000);
 
   test('jobs queued minutes ago are not a stuck queue yet', () => onPostgres(async db => {
@@ -95,9 +95,9 @@ describe('dream facts_drain on Postgres with queued facts-absorb jobs', () => {
     expect((await runPhaseFactsDrain(db, { dryRun: false })).status).toBe('skipped');
   }), 120_000);
 
-  test('GBRAIN_QUEUE_NO_WORKER_WARN_HOURS sets the threshold', () => onPostgres(async db => {
+  test('TENX_QUEUE_NO_WORKER_WARN_HOURS sets the threshold', () => onPostgres(async db => {
     await queued(db, 'facts-absorb', 1, '3 hours');
-    await withEnv({ GBRAIN_QUEUE_NO_WORKER_WARN_HOURS: '6' }, async () => {
+    await withEnv({ TENX_QUEUE_NO_WORKER_WARN_HOURS: '6' }, async () => {
       expect((await runPhaseFactsDrain(db, { dryRun: false })).status).toBe('skipped');
     });
   }), 120_000);

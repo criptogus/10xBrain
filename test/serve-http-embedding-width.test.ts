@@ -65,6 +65,6 @@ describe('embeddingWidthStartupWarning (#1196)', () => {
     expect(warn).not.toBeNull();
     expect(warn!).toContain('[serve-http] WARNING');
     expect(warn!).toContain('mismatch');
-    expect(warn!).toContain('GBRAIN_EMBEDDING_DIMENSIONS');
+    expect(warn!).toContain('TENX_EMBEDDING_DIMENSIONS');
   });
 });

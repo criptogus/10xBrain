@@ -92,11 +92,11 @@ describe('parseServePort and listenOrRefuse boundary', () => {
 
 describe('CLI serve --http --port refuses before opening the brain', () => {
   let root: string;
-  beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'gbrain-serve-port-')); });
+  beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-port-')); });
   afterAll(() => { rmSync(root, { recursive: true, force: true }); });
 
   test('exits 2 with invalid_params on out-of-range ports even with no initialized brain', async () => {
-    const env = { HOME: root, GBRAIN_HOME: root };
+    const env = { HOME: root, TENX_HOME: root };
     const results = await runCliBatch(
       OUT_OF_RANGE.map(v => ['serve', '--http', '--bind', '256.256.256.256', '--port', v, '--json']),
       { env, cwd: root },

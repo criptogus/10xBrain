@@ -96,7 +96,7 @@ describe.skipIf(!url)('Postgres cancellation ownership', () => {
     const observer = postgres(options.observerUrl ?? url!, { max: 1, prepare: false });
     const releaseCancel = () => { const release = held; held = undefined; release?.(); };
     try {
-      await withEnv({ GBRAIN_DIRECT_DATABASE_URL: undefined }, () => run({
+      await withEnv({ TENX_DIRECT_DATABASE_URL: undefined }, () => run({
         engine, observer, proxyUrl: proxy.toString(), cancelHeld: () => !!held, releaseCancel,
         stopAccepting: () => new Promise<void>(resolve => server.close(() => resolve())),
         restart: () => new Promise<void>(resolve => server.listen(address.port, '127.0.0.1', resolve)),
@@ -116,7 +116,7 @@ describe.skipIf(!url)('Postgres cancellation ownership', () => {
 
   for (const route of ['ordinary', 'direct', 'transaction', 'tls'] as const) {
     test(`${route} parameterized queries retain ownership until a delayed CancelRequest settles`, () => fixture(async ctx => {
-      await withEnv({ GBRAIN_DIRECT_DATABASE_URL: route === 'direct' ? ctx.proxyUrl : undefined }, async () => {
+      await withEnv({ TENX_DIRECT_DATABASE_URL: route === 'direct' ? ctx.proxyUrl : undefined }, async () => {
         const target = new URL(route === 'direct' ? url! : ctx.proxyUrl);
         if (route === 'tls') { target.searchParams.set('sslmode', 'require'); target.searchParams.set('sslnegotiation', 'direct'); }
         await ctx.engine.connect({ database_url: target.toString(), poolSize: 1 });
@@ -181,12 +181,12 @@ describe.skipIf(!url)('Postgres cancellation ownership', () => {
     } finally { await ctx.observer`SELECT pg_advisory_unlock(${pid},5406)`; await gate; }
   }), 30000);
 
-  test.skipIf(!process.env.GBRAIN_PGBOUNCER_URL || !process.env.GBRAIN_PGBOUNCER_DIRECT_URL)('a late pooler cancellation cannot hit another client reusing the same backend', async () => {
-    const direct = process.env.GBRAIN_PGBOUNCER_DIRECT_URL!;
+  test.skipIf(!process.env.TENX_PGBOUNCER_URL || !process.env.TENX_PGBOUNCER_DIRECT_URL)('a late pooler cancellation cannot hit another client reusing the same backend', async () => {
+    const direct = process.env.TENX_PGBOUNCER_DIRECT_URL!;
     assertSafeE2eDatabaseUrl(direct);
     const admin = postgres(direct, { max: 1, prepare: false });
-    const database = `gbrain_test_cancel_pool_${randomUUID().replaceAll('-', '')}`;
-    const pooled = new URL(process.env.GBRAIN_PGBOUNCER_URL!);
+    const database = `tenxbrain_test_cancel_pool_${randomUUID().replaceAll('-', '')}`;
+    const pooled = new URL(process.env.TENX_PGBOUNCER_URL!);
     pooled.pathname = `/${database}`;
     try {
       await admin.unsafe(`CREATE DATABASE ${database}`);

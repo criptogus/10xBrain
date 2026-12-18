@@ -4,7 +4,7 @@
  * password (`password: …`, `login user / pass`); nothing rewrites them on
  * upgrade. The check never scans pages itself: it counts imported
  * conversation pages (one indexed aggregate) and reads the summary the
- * read-only `gbrain transcripts audit-secrets` caches, reporting its age.
+ * read-only `tenxbrain transcripts audit-secrets` caches, reporting its age.
  */
 import type { Check } from '../../doctor.ts';
 import { connectedEngine, type DoctorContext, type DoctorEntry } from '../context.ts';
@@ -17,7 +17,7 @@ import {
 
 const NAME = 'transcript_secret_exposure';
 const DOCS = 'docs/guides/data-ingestion.md#credential-redaction';
-const AUDIT_ARGV = ['gbrain', 'transcripts', 'audit-secrets', '--json'];
+const AUDIT_ARGV = ['tenxbrain', 'transcripts', 'audit-secrets', '--json'];
 
 function ageText(scannedAt: string, now: number): string {
   const hours = Math.max(0, Math.round((now - Date.parse(scannedAt)) / 3_600_000));
@@ -48,7 +48,7 @@ export async function transcriptSecretExposureCheck(ctx: DoctorContext, now = Da
       return {
         name: 'transcript_secret_exposure', status: 'warn', details,
         message: `The transcript secret audit (${age}) found ${audit.hits_total} credential hit(s) on ${audit.pages_affected} conversation page(s). ` +
-          'List them with the audit, then review (`gbrain get <slug>`), edit (`gbrain put <slug>`) or, after asking the user, remove (`gbrain delete <slug>`, purged, as `gbrain transcripts audit-secrets --help` shows) each one, and ask the user to rotate any real credential. Re-run the audit afterwards.',
+          'List them with the audit, then review (`tenxbrain get <slug>`), edit (`tenxbrain put <slug>`) or, after asking the user, remove (`tenxbrain delete <slug>`, purged, as `tenxbrain transcripts audit-secrets --help` shows) each one, and ask the user to rotate any real credential. Re-run the audit afterwards.',
         fix: agentFix(AUDIT_ARGV, 'Lists the affected slugs and line numbers (never values) so each page can be reviewed; read-only.', NAME, { docs: DOCS }),
       };
     }

@@ -4,11 +4,11 @@
  *     with page_too_large in both dry-run and apply without aborting other pages.
  *   - subject inference reports which unresolved tokens vetoed mention relinking (vetoed_by /
  *     vetoed_tokens), expands built-in non-name abbreviations (RFP, SOW, SLA...), and honors
- *     opt-in GBRAIN_FACTS_NON_NAME_TOKENS / extraNonNameTokens while still letting real pages compete.
+ *     opt-in TENX_FACTS_NON_NAME_TOKENS / extraNonNameTokens while still letting real pages compete.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { PAGE_MAX_BYTES } from '../src/core/page-size-policy.ts';
 import { fenceTrustMarker } from '../src/core/eligibility/fence-overlay.ts';
@@ -21,7 +21,7 @@ import { createSegmentedPage } from './helpers/segmented-page.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
-const CONFIG = { engine: 'pglite' } as unknown as GBrainConfig;
+const CONFIG = { engine: 'pglite' } as unknown as TenxBrainConfig;
 
 for (const backend of testBackends()) describe(`facts relink segmented pages & veto reporting (${backend}, #9087/#10684)`, () => {
   let engine: BrainEngine;
@@ -80,7 +80,7 @@ for (const backend of testBackends()) describe(`facts relink segmented pages & v
     expect(relinkChunk!.chunk_text.startsWith(fenceTrustMarker('external_untrusted'))).toBe(true);
   }, 60_000);
 
-  test('#10684: reports vetoed_by tokens on inferFactSubject & RelinkReport, exempts RFP, and honors --non-name-tokens / GBRAIN_FACTS_NON_NAME_TOKENS', async () => {
+  test('#10684: reports vetoed_by tokens on inferFactSubject & RelinkReport, exempts RFP, and honors --non-name-tokens / TENX_FACTS_NON_NAME_TOKENS', async () => {
     await engine.putPage('companies/acme-example', { type: 'company', title: 'Acme Example', compiled_truth: '# Acme Example', timeline: '', frontmatter: {} });
 
     // Built-in tightened non-name abbreviation (RFP) does not veto mention relinking.

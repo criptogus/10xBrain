@@ -398,7 +398,7 @@ export function connectOwner(legacySocketPath: string, opts: ConnectOwnerOptions
 
 /**
  * Who owns a Rust brain, read from its owner socket's hello (the shape of pglite-lock.ts `inspectLockHolder`): held
- * with the owner's pid and whether it is a `gbrain serve`, or not held when nothing answers.
+ * with the owner's pid and whether it is a `tenxbrain serve`, or not held when nothing answers.
  */
 export async function inspectRustOwner(databasePath: string, timeoutMs = 1_000): Promise<{
   held: boolean; pid?: number; serve?: boolean; subcommand?: string; kind?: string; capabilities?: string[];

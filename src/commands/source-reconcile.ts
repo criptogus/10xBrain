@@ -21,17 +21,17 @@ import { readLocalWriter, withVerifiedLocalRegistration } from '../core/persiste
 import { reportPersistenceCliError } from './persistence-delegate.ts';
 
 export const RECONCILE_HELP = `Usage:
-  gbrain sources reconcile <source> <slug> --brain <id> [--preview] [--adopt-slug-path] [--out <new-file>] [--json]
-  gbrain sources reconcile <source> <slug> --brain <id> --preview --from <preview-file>
+  tenxbrain sources reconcile <source> <slug> --brain <id> [--preview] [--adopt-slug-path] [--out <new-file>] [--json]
+  tenxbrain sources reconcile <source> <slug> --brain <id> --preview --from <preview-file>
     --decisions <decisions-file> --out <new-file> [--json]
-  gbrain sources reconcile <source> <slug> --brain <id> --preview --auto-additive [--accept-suggested]
+  tenxbrain sources reconcile <source> <slug> --brain <id> --preview --auto-additive [--accept-suggested]
     --out <new-file> [--json]
-  gbrain sources reconcile <source> <slug> --brain <id> --apply <resolved-preview-file>
+  tenxbrain sources reconcile <source> <slug> --brain <id> --apply <resolved-preview-file>
     --request-id <uuid> [--json]
-  gbrain sources reconcile <source> --brain <id> --audit [--classify] [--limit <1-100>] [--after <slug>] [--json]
-  gbrain sources reconcile <source> --brain <id> --audit --conflicts [--window <n>] [--limit <1-100>] [--after <cursor>] [--json]
-  gbrain sources reconcile <source> <slug> --brain <id> --backups [--limit <1-100>] [--after <request-uuid>] [--json]
-  gbrain sources reconcile <source> <slug> --brain <id> --remove-backup <exact-reference> [--json]
+  tenxbrain sources reconcile <source> --brain <id> --audit [--classify] [--limit <1-100>] [--after <slug>] [--json]
+  tenxbrain sources reconcile <source> --brain <id> --audit --conflicts [--window <n>] [--limit <1-100>] [--after <cursor>] [--json]
+  tenxbrain sources reconcile <source> <slug> --brain <id> --backups [--limit <1-100>] [--after <request-uuid>] [--json]
+  tenxbrain sources reconcile <source> <slug> --brain <id> --remove-backup <exact-reference> [--json]
 
 Preview is the default and never changes canonical content. A database-only
 page (no recorded origin, for example one written while the source was unbound)
@@ -47,7 +47,7 @@ before applying. Apply preserves both originals and uses the current canonical
 owner without changing ownership, activation, roots, or sync checkpoints.
 The caller must already have a trusted CLI registration whose original and
 current grants permit put_page for this source and exact slug.
-Read a pending apply's receipt with gbrain write-request --brain <id> -- <request-id>
+Read a pending apply's receipt with tenxbrain write-request --brain <id> -- <request-id>
 (MCP: get_write_request), which needs its own operation grant; identical apply
 replay is available without that receipt helper. Inspect the private artifact's .conflicts
 and .result locally before applying; stdout contains only a summary.
@@ -71,7 +71,7 @@ adds each drifted page's structural classification and counts, never values.
 the owner host whether the file still differs and its drift class), scanning the
 newest --window request sequences (default 100000, at most 1000000); --after takes
 the previous page's next cursor and complete is true only when the window reached
-the oldest receipt. Resolve the listed pages with gbrain repair file-drift.
+the oldest receipt. Resolve the listed pages with tenxbrain repair file-drift.
 Backups persist until explicitly removed. Removal deletes that private history,
 not the page or immutable receipt, and refuses nonterminal/recovering requests.`;
 
@@ -103,7 +103,7 @@ export function parseReconcileArgs(args: string[]): ReconcileCliArgs {
     }
     if (!values.has(flag)) throw opError('invalid_params', `Unknown reconciliation option: ${flag}.`,
       'Reconciliation accepts --brain, --preview, --adopt-slug-path, --out, --from, --decisions, --apply, --request-id, --audit, --conflicts, --window, --classify, --backups, --remove-backup, --limit, --after and --json; the help in fix shows which forms combine.',
-      { fix: readFix('Lists every reconciliation form and its options.', { argv: ['gbrain', 'sources', 'reconcile', '--help'] }) });
+      { fix: readFix('Lists every reconciliation form and its options.', { argv: ['tenxbrain', 'sources', 'reconcile', '--help'] }) });
     const value = equal >= 0 ? token.slice(equal + 1) : args[++i];
     if (!value || value.startsWith('-') || value.includes('\0')) throw opError('invalid_params', `${flag} requires a value.`,
       `Give ${flag} its value as the next argument or as ${flag}=value; a value cannot start with '-'.`);
@@ -112,7 +112,7 @@ export function parseReconcileArgs(args: string[]): ReconcileCliArgs {
   const [source, slug] = positional;
   if (!isValidSourceId(source)) throw opError('invalid_params', 'Reconciliation requires one explicit source ID.',
     'Pass the source ID as the first argument, before the page slug; the command in fix lists registered source IDs.',
-    { fix: readFix('Lists the registered sources and their IDs.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    { fix: readFix('Lists the registered sources and their IDs.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   const audit = flags.has('--audit');
   const backups = flags.has('--backups') || flags.has('--remove-backup');
   if (positional.length !== (audit ? 1 : 2)) throw opError('invalid_params', audit
@@ -144,7 +144,7 @@ export function parseReconcileArgs(args: string[]): ReconcileCliArgs {
   if (flags.has('--classify') && !audit) throw opError('invalid_params', '--classify is only valid with --audit.',
     'Add --audit (with --source), or drop --classify.');
   if (flags.has('--conflicts') && !audit) throw opError('invalid_params', '--conflicts is only valid with --audit.',
-    `Add --audit: gbrain sources reconcile ${source} --brain host --audit --conflicts.`);
+    `Add --audit: tenxbrain sources reconcile ${source} --brain host --audit --conflicts.`);
   if (flags.has('--conflicts') && flags.has('--classify')) throw opError('invalid_params', '--conflicts and --classify are separate audits.',
     'Run --audit --conflicts for the conflict receipts grouped by slug (it classifies pages whose file still differs), or --audit --classify for the page-by-page drift scan.');
   if (flags.has('--window') && !flags.has('--conflicts')) throw opError('invalid_params', '--window is only valid with --audit --conflicts.',
@@ -164,7 +164,7 @@ export function parseReconcileArgs(args: string[]): ReconcileCliArgs {
   const brain = flags.get('--brain') as string | undefined;
   if (brain !== undefined && !isValidSourceId(brain)) throw opError('invalid_params', 'Invalid brain ID.',
     'Pass --brain host for the local brain, or the ID of a mounted brain; the command in fix lists mounted brain IDs.',
-    { fix: readFix('Lists the mounted brains and their IDs.', { argv: ['gbrain', 'mounts', 'list', '--json'] }) });
+    { fix: readFix('Lists the mounted brains and their IDs.', { argv: ['tenxbrain', 'mounts', 'list', '--json'] }) });
   const params: Record<string, unknown> = { source_id: source, ...(slug ? { slug } : {}) };
   if (backups) {
     params.action = flags.has('--backups') ? 'list' : 'remove';
@@ -262,11 +262,11 @@ export async function runReconcileCli(args: string[], connected?: BrainEngine): 
     const brain = parsed.brain ?? getCliOptions().brain;
     if (!brain) throw opError('invalid_params', 'Select the brain explicitly with --brain <id> (use --brain host for the local brain).',
       'Add --brain host to reconcile the local brain, or --brain with a mounted brain ID from the command in fix.',
-      { fix: readFix('Lists the mounted brains and their IDs.', { argv: ['gbrain', 'mounts', 'list', '--json'] }) });
+      { fix: readFix('Lists the mounted brains and their IDs.', { argv: ['tenxbrain', 'mounts', 'list', '--json'] }) });
     const config = persistenceConfigForBrain(loadConfig(), brain, brain === 'host' ? [] : loadMounts());
     if (!config) throw opError('invalid_params', 'The selected brain has no configuration.',
       `Brain '${brain}' is not configured on this machine. Use --brain host for the local brain, or a mounted brain ID from the command in fix.`,
-      { fix: readFix('Lists the mounted brains and their IDs.', { argv: ['gbrain', 'mounts', 'list', '--json'] }) });
+      { fix: readFix('Lists the mounted brains and their IDs.', { argv: ['tenxbrain', 'mounts', 'list', '--json'] }) });
     if (isThinClient(config)) throw trustedCliRequired('Reconciliation runs on the canonical host using its existing trusted CLI registration. A remote token cannot repair files.');
     if (parsed.input) parsed.params[parsed.operation === 'writer_reconcile_apply' ? 'preview' : 'from'] = readReconcileJson(parsed.input);
     if (parsed.decisions) parsed.params.decisions = readReconcileJson(parsed.decisions);
@@ -302,7 +302,7 @@ export async function runReconcileCli(args: string[], connected?: BrainEngine): 
         throw opError('storage_error', 'The owner did not return the requested preview.',
           `Nothing was written; a preview never changes canonical content. Check the owner of source ${sourceId} with the command in fix, then rerun the preview.`,
           { fix: readFix('Shows the canonical owner and any pending recovery for this source.',
-            { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--brain', brain, '--json'] }) });
+            { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--brain', brain, '--json'] }) });
       }
       writeReconcilePreview(parsed.output, preview);
       summary.preview_file = resolve(parsed.output);

@@ -157,7 +157,7 @@ async function normalizedDump(engine: BrainEngine, root: string): Promise<Parity
 
 /** Runs the scenario with the fast-path switches off, then on, and requires identical dumps. */
 export async function expectSingleWriteParity(databaseUrl?: string): Promise<void> {
-  const run = (value: string) => withEnv({ GBRAIN_SINGLE_WRITE_GROUP: value, GBRAIN_PREADMIT_CACHE: value }, async () => {
+  const run = (value: string) => withEnv({ TENX_SINGLE_WRITE_GROUP: value, TENX_PREADMIT_CACHE: value }, async () => {
     resetWriteSwitches();
     try { return await runSingleWriteParityScenario(databaseUrl); } finally { resetWriteSwitches(); }
   });

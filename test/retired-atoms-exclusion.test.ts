@@ -1,7 +1,7 @@
 /**
  * GST-4658 Item 1: exclude retired/staging underscore atom folders
  * (atoms/_culled/, atoms/_merged/, atoms/_review/, atoms/_extraction-*, and
- * nested underscore folders under atoms/) from default retrieval, gbrain find, lsd/brainstorm
+ * nested underscore folders under atoms/) from default retrieval, tenxbrain find, lsd/brainstorm
  * far-bank sampling, and future sync/import walks — non-destructively, on both
  * git-backed and repo-less brains.
  */
@@ -233,7 +233,7 @@ describe('retired/staging underscore atom exclusion (GST-4658)', () => {
     expect(isSyncable('atoms/_review/draft.md', { includeHidden: ['atoms/_review/**'] })).toBe(true);
 
     // Non-git filesystem walker agrees with git fast path
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-atoms-walk-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-atoms-walk-'));
     try {
       mkdirSync(join(tmp, 'atoms', '_culled', '2026-04-01'), { recursive: true });
       mkdirSync(join(tmp, 'atoms', '_merged'), { recursive: true });
@@ -350,7 +350,7 @@ describe('retired/staging underscore atom exclusion (GST-4658)', () => {
     expect(check.status).toBe('ok');
     expect(counts['atoms/_']).toBe(2);
 
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-scoped-absent-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-scoped-absent-'));
     execFileSync('git', ['init', '-q'], { cwd: tmp });
     const scopeDir = join(tmp, 'brain');
     mkdirSync(scopeDir, { recursive: true });

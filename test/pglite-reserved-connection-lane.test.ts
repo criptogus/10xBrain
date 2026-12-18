@@ -51,14 +51,14 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { PgliteCheckpointGuard } from '../src/core/pglite-engine/checkpoint-guard.ts';
 import { PGLITE_PRIVATE_MEMBERS, PgliteStatementCache } from '../src/core/pglite-statements.ts';
 
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-pglite-reserved-lane-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-reserved-lane-'));
 let engine: PGLiteEngine;
 /** A second, in-memory engine for nesting one engine's reservation inside another's. */
 let other: PGLiteEngine;
 /** A third in-memory engine whose ROLLBACK is made to fail, so it is broken on purpose and used by one test only. */
 let lone: PGLiteEngine;
 /** A file-backed engine whose ROLLBACK is made to fail and that is reopened to read what was saved; used by one test only. */
-const queuedDir = mkdtempSync(join(tmpdir(), 'gbrain-pglite-reserved-queued-'));
+const queuedDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-reserved-queued-'));
 let queued: PGLiteEngine;
 
 beforeAll(async () => {

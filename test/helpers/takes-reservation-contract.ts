@@ -112,12 +112,12 @@ export function reservationCases(h: () => ReservationHarness) {
     'on a page with a facts fence the next take skips every facts row number too': async () => {
       const slug = 'notes/reserve-mixed';
       await seed(slug, [
-        'About a mixed page.', '', '## Facts', '', '<!--- gbrain:facts:begin -->', '',
+        'About a mixed page.', '', '## Facts', '', '<!--- tenxbrain:facts:begin -->', '',
         '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
         '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
         '| 1 | First fact | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |',
         '| 2 | Second fact | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |',
-        '<!--- gbrain:facts:end -->',
+        '<!--- tenxbrain:facts:end -->',
       ].join('\n'));
       expect(await add(slug, 'One')).toBe(3);
       await remove(slug, 3);

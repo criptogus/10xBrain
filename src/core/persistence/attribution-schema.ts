@@ -8,8 +8,8 @@
  *
  * The actor reaches the database as three transaction-local settings that
  * withCoordinatedWrite / withWriteAttribution set (persistence/context.ts):
- * gbrain.write_request (persistence_requests.id, empty for maintenance),
- * gbrain.write_principal_kind and gbrain.write_principal_id. BEFORE ROW
+ * tenxbrain.write_request (persistence_requests.id, empty for maintenance),
+ * tenxbrain.write_principal_kind and tenxbrain.write_principal_id. BEFORE ROW
  * triggers copy them into the rows, so no INSERT/UPDATE site carries
  * attribution itself. Every column is nullable with no default (metadata-only
  * ADD COLUMN on both engines, #5216). All-NULL reads as "unrecorded".
@@ -62,9 +62,9 @@ export const WRITE_ATTRIBUTION_PROJECTION_COLUMNS: Record<AttributedTable, reado
 
 const ATTRIBUTED_TABLES = Object.keys(WRITE_ATTRIBUTION_CONTENT_COLUMNS) as AttributedTable[];
 const SETTINGS = `
-    req := NULLIF(current_setting('gbrain.write_request', true), '')::uuid;
-    principal_kind := NULLIF(current_setting('gbrain.write_principal_kind', true), '');
-    principal_id := NULLIF(current_setting('gbrain.write_principal_id', true), '');`;
+    req := NULLIF(current_setting('tenxbrain.write_request', true), '')::uuid;
+    principal_kind := NULLIF(current_setting('tenxbrain.write_principal_kind', true), '');
+    principal_id := NULLIF(current_setting('tenxbrain.write_principal_id', true), '');`;
 const tuple = (row: 'NEW' | 'OLD', columns: readonly string[]) => `(${columns.map(column => `${row}.${column}`).join(', ')})`;
 const contentChanged = (table: AttributedTable) => {
   const columns = WRITE_ATTRIBUTION_CONTENT_COLUMNS[table];
@@ -80,7 +80,7 @@ const addColumns = (table: string, columns: readonly string[]) =>
  * inserting statement; the per-row guard it replaced stamped the row before
  * insert, where attribution never saw a change.
  */
-export const FACT_WITHDRAWAL_STAMP_SETTING = 'gbrain.fact_withdrawal_stamp';
+export const FACT_WITHDRAWAL_STAMP_SETTING = 'tenxbrain.fact_withdrawal_stamp';
 const FACT_CONTENT_WITHOUT_STAMP = WRITE_ATTRIBUTION_CONTENT_COLUMNS.facts.filter(column => column !== 'expired_at' && column !== 'valid_until');
 
 /**
@@ -94,7 +94,7 @@ const FACT_CONTENT_WITHOUT_STAMP = WRITE_ATTRIBUTION_CONTENT_COLUMNS.facts.filte
  * keeps the inserted (or supplied) values; any other content change still
  * moves it.
  */
-export const STAMP_ROW_FUNCTION = `CREATE OR REPLACE FUNCTION gbrain_stamp_write_attribution() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+export const STAMP_ROW_FUNCTION = `CREATE OR REPLACE FUNCTION tenxbrain_stamp_write_attribution() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE req uuid; principal_kind text; principal_id text; changed boolean;
 BEGIN${SETTINGS}
   IF TG_OP = 'INSERT' THEN
@@ -111,7 +111,7 @@ BEGIN${SETTINGS}
   ${ATTRIBUTED_TABLES.map((table, index) => `${index === 0 ? 'IF' : 'ELSIF'} TG_TABLE_NAME = '${table}' THEN
     changed := ${contentChanged(table)};`).join('\n  ')}
   ELSE
-    RAISE EXCEPTION 'gbrain_stamp_write_attribution is not classified for table %', TG_TABLE_NAME;
+    RAISE EXCEPTION 'tenxbrain_stamp_write_attribution is not classified for table %', TG_TABLE_NAME;
   END IF;
   IF changed AND TG_TABLE_NAME = 'facts' AND COALESCE(current_setting('${FACT_WITHDRAWAL_STAMP_SETTING}', true), '') = 'on' THEN
     changed := ${tuple('NEW', FACT_CONTENT_WITHOUT_STAMP)} IS DISTINCT FROM ${tuple('OLD', FACT_CONTENT_WITHOUT_STAMP)};
@@ -132,7 +132,7 @@ END $fn$`;
  * writes bump the revision through an update of the page row, so they are
  * attributed too.
  */
-const STAMP_REVISION_FUNCTION = `CREATE OR REPLACE FUNCTION gbrain_stamp_revision_attribution() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+const STAMP_REVISION_FUNCTION = `CREATE OR REPLACE FUNCTION tenxbrain_stamp_revision_attribution() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE req uuid; principal_kind text; principal_id text;
 BEGIN${SETTINGS}
   IF TG_OP = 'INSERT' THEN
@@ -154,7 +154,7 @@ END $fn$`;
  * revision and its writer. The archiving actor comes from the settings.
  * Under RLS the archiving writer needs the page (#7637, derived-state-maintainers.ts).
  */
-export const STAMP_VERSION_FUNCTION = `CREATE OR REPLACE FUNCTION gbrain_stamp_version_attribution() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+export const STAMP_VERSION_FUNCTION = `CREATE OR REPLACE FUNCTION tenxbrain_stamp_version_attribution() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE req uuid; principal_kind text; principal_id text;
 BEGIN${SETTINGS}
   IF (NEW.write_request_id, NEW.write_principal_kind, NEW.write_principal_id) IS NOT DISTINCT FROM (NULL::uuid, NULL::text, NULL::text) THEN
@@ -177,13 +177,13 @@ export const WRITE_ATTRIBUTION_SCHEMA_STATEMENTS = [
   STAMP_REVISION_FUNCTION,
   STAMP_VERSION_FUNCTION,
   ...ATTRIBUTED_TABLES.flatMap(table => [
-    `DROP TRIGGER IF EXISTS gbrain_write_attribution ON ${table}`,
-    `CREATE TRIGGER gbrain_write_attribution BEFORE INSERT OR UPDATE ON ${table} FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_write_attribution()`,
+    `DROP TRIGGER IF EXISTS tenxbrain_write_attribution ON ${table}`,
+    `CREATE TRIGGER tenxbrain_write_attribution BEFORE INSERT OR UPDATE ON ${table} FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_write_attribution()`,
   ]),
   `DROP TRIGGER IF EXISTS pages_revision_attribution ON pages`,
-  `CREATE TRIGGER pages_revision_attribution BEFORE INSERT OR UPDATE ON pages FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_revision_attribution()`,
+  `CREATE TRIGGER pages_revision_attribution BEFORE INSERT OR UPDATE ON pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_revision_attribution()`,
   `DROP TRIGGER IF EXISTS page_versions_write_attribution ON page_versions`,
-  `CREATE TRIGGER page_versions_write_attribution BEFORE INSERT ON page_versions FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_version_attribution()`,
+  `CREATE TRIGGER page_versions_write_attribution BEFORE INSERT ON page_versions FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_version_attribution()`,
 ] as const;
 
 export const WRITE_ATTRIBUTION_SCHEMA_SQL = `${WRITE_ATTRIBUTION_SCHEMA_STATEMENTS.join(';\n')};\n`;

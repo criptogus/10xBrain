@@ -9,7 +9,7 @@
  * sync" every tick until a human committed it by hand.
  *
  * Fix: `deletePageThrough` best-effort commits the removal (path-limited) when
- * the repo carries the gbrain durability post-commit hook, exactly as
+ * the repo carries the tenxbrain durability post-commit hook, exactly as
  * `writePageThrough` does for writes. Unhardened repos keep the old
  * unlink-only behavior.
  */
@@ -32,7 +32,7 @@ function git(cwd: string, ...args: string[]): string {
   }).trim();
 }
 
-/** Hook file carrying the gbrain durability banner (what `isDurabilityHardened`
+/** Hook file carrying the tenxbrain durability banner (what `isDurabilityHardened`
  *  looks for) with a no-op body so tests never attempt a real push. */
 function installFakeDurabilityHook(repoPath: string): void {
   const hooksDir = join(repoPath, '.git', 'hooks');
@@ -40,7 +40,7 @@ function installFakeDurabilityHook(repoPath: string): void {
   const hookPath = join(hooksDir, 'post-commit');
   writeFileSync(hookPath, [
     '#!/usr/bin/env bash',
-    '# gbrain brain-durability post-commit hook (v0.42.44+)',
+    '# tenxbrain brain-durability post-commit hook (v0.42.44+)',
     'exit 0',
     '',
   ].join('\n'));
@@ -70,7 +70,7 @@ describe('deletePageThrough auto-commit on durability-hardened repos', () => {
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repo = mkdtempSync(join(tmpdir(), 'gbrain-dwt-'));
+    repo = mkdtempSync(join(tmpdir(), 'tenxbrain-dwt-'));
     execSync('git init', { cwd: repo, stdio: 'pipe' });
     execSync('git config user.email "t@t.t"', { cwd: repo, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repo, stdio: 'pipe' });
@@ -97,7 +97,7 @@ describe('deletePageThrough auto-commit on durability-hardened repos', () => {
     expect(result.committed).toBe(true);
     expect(existsSync(join(repo, 'notes', 'hello.md'))).toBe(false);
     // The removal is committed…
-    expect(git(repo, 'log', '-1', '--format=%s')).toBe('gbrain: delete write-through notes/hello');
+    expect(git(repo, 'log', '-1', '--format=%s')).toBe('tenxbrain: delete write-through notes/hello');
     expect(git(repo, 'log', '-1', '--name-only', '--format=')).toBe('notes/hello.md');
     expect(git(repo, 'status', '--porcelain', 'notes/hello.md')).toBe('');
     // …and the unrelated edit stays uncommitted (explicit-path discipline).

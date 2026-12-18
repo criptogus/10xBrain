@@ -29,7 +29,7 @@ const byPage = (gaps: Gap[]) => JSON.stringify([...gaps].sort((a, b) => a.source
 const golden = () => byPage(JSON.parse(readFileSync(GOLDEN, 'utf-8')) as Gap[]);
 
 function fixture(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-backlinks-parity-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-backlinks-parity-'));
   roots.push(root);
   writeBacklinksParityFixture(root);
   return root;

@@ -250,7 +250,7 @@ describe('autopilot-global-maintenance handler stamps last_global_at (PGLite)', 
     await engine.setConfig('embedding_disabled', 'true');
     const handlers = await captureHandlers();
     const handler = handlers.get('autopilot-global-maintenance');
-    const repoPath = mkdtempSync(join(tmpdir(), 'gbrain-keyless-maintenance-'));
+    const repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-keyless-maintenance-'));
     const result = await handler!({
       id: 4100,
       data: { phases: ['embed', 'orphans'], repoPath },
@@ -267,7 +267,7 @@ describe('autopilot-global-maintenance handler stamps last_global_at (PGLite)', 
   test('enabled embeddings still report a provider configuration failure', async () => {
     const handlers = await captureHandlers();
     const handler = handlers.get('autopilot-global-maintenance');
-    const repoPath = mkdtempSync(join(tmpdir(), 'gbrain-enabled-embed-maintenance-'));
+    const repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-enabled-embed-maintenance-'));
     const result = await handler!({
       id: 4103,
       data: { phases: ['embed'], repoPath },
@@ -352,7 +352,7 @@ describe('autopilot-global-maintenance handler stamps last_global_at (PGLite)', 
     // Regression pin for the split's changed default: a legacy queued
     // maintenance job (or a hand-submitted one) with no explicit phases now
     // runs mixed + global — synthesize/patterns must appear in the report.
-    const repoPath = mkdtempSync(join(tmpdir(), 'gbrain-global-default-'));
+    const repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-global-default-'));
     const handlers = await captureHandlers();
     const handler = handlers.get('autopilot-global-maintenance');
     // id present so the handler threads a real privateQueueOwnerJobId into
@@ -369,7 +369,7 @@ describe('autopilot-global-maintenance handler stamps last_global_at (PGLite)', 
 
   test('runs global phases (no source_id) and stamps autopilot.last_global_at on success', async () => {
     expect(await engine.getConfig(LAST_GLOBAL_AT_KEY)).toBeNull();
-    const repoPath = mkdtempSync(join(tmpdir(), 'gbrain-global-maintenance-'));
+    const repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-global-maintenance-'));
     await engine.executeRaw(
       `INSERT INTO sources (id, name, local_path) VALUES ($1, $2, $3)`,
       ['repo-a', 'repo-a', repoPath],

@@ -30,7 +30,7 @@ for (const backend of testBackends()) {
     git(root, 'add', '-A'); git(root, 'commit', '-qm', 'two');
     const waiting = await readSyncStatus(engine, 'default');
     expect(waiting).toMatchObject({ state: 'resumable', reason: 'commits_waiting' });
-    expect(waiting.next?.argv?.slice(0, 2)).toEqual(['gbrain', 'sync']);
+    expect(waiting.next?.argv?.slice(0, 2)).toEqual(['tenxbrain', 'sync']);
     expect(waiting.next?.argv).toContain('default');
     expect(waiting.next?.why).toContain('1 commit(s) past the last synced commit');
     await performManagedSync(engine, OPTS);

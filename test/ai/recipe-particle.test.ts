@@ -3,7 +3,7 @@
  * name `particle-1` while responses report `particle-ai/particle-1`.
  *
  * Drives the real gateway against an intercepted fetch at Particle's default
- * base URL (no live calls) and asserts what leaves gbrain: the endpoint, the
+ * base URL (no live calls) and asserts what leaves tenxbrain: the endpoint, the
  * bearer key, the model id, `reasoning_effort: 'none'` for a thinking-off
  * call, and that reasoning text never becomes answer text.
  */

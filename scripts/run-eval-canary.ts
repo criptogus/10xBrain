@@ -2,8 +2,8 @@ import { installPageProjection, readProjectionSnapshot } from '../src/core/page-
 /**
  * scripts/run-eval-canary.ts — hermetic CLI retrieval-quality canary.
  *
- * Boots a throwaway PGLite brain under a temp GBRAIN_HOME, seeds the qrels
- * fixture corpus, then spawns the REAL gbrain CLI to run the qrels
+ * Boots a throwaway PGLite brain under a temp TENX_HOME, seeds the qrels
+ * fixture corpus, then spawns the REAL tenxbrain CLI to run the qrels
  * correctness gate with the deterministic embedder (basis-vector query
  * embeddings). No API keys, no network, no writes to the personal brain,
  * no writes to tracked files in check mode.
@@ -20,7 +20,7 @@ import { installPageProjection, readProjectionSnapshot } from '../src/core/page-
  *                 summary, clean up. Writes nothing to tracked files.
  *   record mode   (pass the record flag) everything above PLUS append one
  *                 EvalRunRecord-shaped JSONL line to
- *                 <repo>/.gbrain-evals/eval-results.jsonl (the eval ledger).
+ *                 <repo>/.tenxbrain-evals/eval-results.jsonl (the eval ledger).
  *
  * Honest scope: this gates the hybrid ranking pipeline (keyword/title/alias
  * arms + RRF against gold qrels) with synthetic vectors. Semantic-embedding
@@ -47,7 +47,7 @@ const QRELS_PATH = join(ROOT, 'test', 'fixtures', 'eval-baselines', 'qrels-searc
 // The embedding space the throwaway brain is pinned to. The gateway must be
 // configured with this BEFORE initSchema (the schema's vector(dims) columns
 // derive from gateway config at initSchema time — config read only, no key
-// needed), and the brain's GBRAIN_HOME config.json pins the same model+dims
+// needed), and the brain's TENX_HOME config.json pins the same model+dims
 // so the CLI subprocess resolves 1536 too.
 const EMBEDDING_MODEL = 'openai:text-embedding-3-large';
 const EMBEDDING_DIMENSIONS = 1536;
@@ -59,11 +59,11 @@ const EMBEDDING_DIMENSIONS = 1536;
 // construction, not by the parent's shell profile).
 const CHILD_ENV_STRIP = [
   'DATABASE_URL',
-  'GBRAIN_DATABASE_URL',
-  'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE',
-  'GBRAIN_EMBEDDING_MODEL',
-  'GBRAIN_EMBEDDING_DIMENSIONS',
+  'TENX_DATABASE_URL',
+  'TENX_BRAIN_ID',
+  'TENX_SOURCE',
+  'TENX_EMBEDDING_MODEL',
+  'TENX_EMBEDDING_DIMENSIONS',
   'OPENAI_API_KEY',
   'ANTHROPIC_API_KEY',
   'VOYAGE_API_KEY',
@@ -157,16 +157,16 @@ function shortSha(): string {
 async function main(): Promise<number> {
   const recordMode = process.argv.includes('--record');
   const startedAt = Date.now();
-  const tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-eval-canary-'));
-  // Keep the RUNNER's own gbrain home inside the sandbox too, so nothing in
-  // the seeding path can read or write the operator's real ~/.gbrain.
-  process.env.GBRAIN_HOME = tmpHome;
+  const tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-eval-canary-'));
+  // Keep the RUNNER's own tenxbrain home inside the sandbox too, so nothing in
+  // the seeding path can read or write the operator's real ~/.tenxbrain.
+  process.env.TENX_HOME = tmpHome;
   try {
-    const gbrainDir = join(tmpHome, '.gbrain');
-    mkdirSync(gbrainDir, { recursive: true });
-    const dbPath = join(gbrainDir, 'brain.pglite');
+    const tenxbrainDir = join(tmpHome, '.tenxbrain');
+    mkdirSync(tenxbrainDir, { recursive: true });
+    const dbPath = join(tenxbrainDir, 'brain.pglite');
     writeFileSync(
-      join(gbrainDir, 'config.json'),
+      join(tenxbrainDir, 'config.json'),
       JSON.stringify(
         {
           engine: 'pglite',
@@ -199,7 +199,7 @@ async function main(): Promise<number> {
 
     const childEnv: Record<string, string | undefined> = { ...process.env };
     for (const k of CHILD_ENV_STRIP) delete childEnv[k];
-    childEnv.GBRAIN_HOME = tmpHome;
+    childEnv.TENX_HOME = tmpHome;
 
     // Spawn the REAL CLI. cwd is the temp home (not the repo) so repo-local
     // dotfiles and Bun-auto-loaded .env files can't reroute the brain.
@@ -308,7 +308,7 @@ async function main(): Promise<number> {
         status: 'completed',
         duration_ms: durationMs,
       };
-      const ledgerDir = join(ROOT, '.gbrain-evals');
+      const ledgerDir = join(ROOT, '.tenxbrain-evals');
       mkdirSync(ledgerDir, { recursive: true });
       const ledgerPath = join(ledgerDir, 'eval-results.jsonl');
       appendFileSync(ledgerPath, JSON.stringify(record) + '\n', 'utf-8');

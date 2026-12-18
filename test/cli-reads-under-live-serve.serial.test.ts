@@ -1,7 +1,7 @@
 /**
- * CLI reads under a live PGLite serve (gskills G8): the stdio `gbrain serve`
- * that `gbrain setup claude-code|codex` wires up holds the brain's
- * single-writer lock, so a skill script's `gbrain find`, `list`, `search`,
+ * CLI reads under a live PGLite serve (gskills G8): the stdio `tenxbrain serve`
+ * that `tenxbrain setup claude-code|codex` wires up holds the brain's
+ * single-writer lock, so a skill script's `tenxbrain find`, `list`, `search`,
  * `query`, `backlinks`, `tags`, `timeline`, `graph`, `whois`,
  * `entity` and `waiting` used to fail `pglite_busy`. They now go
  * through that serve's persistence socket and print what the same command
@@ -21,12 +21,12 @@ import { runCli } from './helpers/cli-spawn.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 
 const CLI = resolve(import.meta.dir, '..', 'src', 'cli.ts');
-const home = mkdtempSync(join(tmpdir(), 'gbrain-g8-reads-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-g8-reads-'));
 const cli = (args: string[], extra: Record<string, string> = {}) => runCli(args, { home, cwd: home, timeoutMs: 90_000, env: extra });
 const env = (): Record<string, string> => {
   const e: Record<string, string> = {};
-  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== 'DATABASE_URL' && k !== 'GBRAIN_DATABASE_URL') e[k] = v;
-  return { ...e, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== 'DATABASE_URL' && k !== 'TENX_DATABASE_URL') e[k] = v;
+  return { ...e, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1' };
 };
 let serve: ReturnType<typeof Bun.spawn> | null = null;
 
@@ -89,12 +89,12 @@ beforeAll(async () => {
     stdin: new Blob(['---\ntitle: Guest Note\ntype: note\n---\nA note an outside guest left.\n']), stdout: 'ignore', stderr: 'pipe' });
   expect(await guest.exited).toBe(0);
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')).database_path });
+  await engine.connect({ engine: 'pglite', database_path: JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')).database_path });
   // initGuestSource refuses a source that already holds pages, so the fixture writes the two guest records itself.
   await engine.executeRaw(`UPDATE sources SET config = config || '{"federated": true, "guest": true}'::jsonb WHERE id = 'guests'`);
   await engine.executeRaw("INSERT INTO guest_sources (source_id, writers) VALUES ('guests', ARRAY[]::text[])");
   await engine.disconnect();
-  coldEntityMiss = (await cli(['entity', 'nobody-zzz', '--json'], { GBRAIN_FAIL_ON_EMPTY: '1' })).exitCode;
+  coldEntityMiss = (await cli(['entity', 'nobody-zzz', '--json'], { TENX_FAIL_ON_EMPTY: '1' })).exitCode;
   for (const [name, args] of READS) {
     const r = await cli(args);
     expect(r.exitCode).toBe(0);
@@ -125,7 +125,7 @@ afterAll(async () => {
 
 describe('read-only CLI commands while a live serve owns the PGLite brain', () => {
   for (const [name, args] of READS) {
-    test(`gbrain ${name} answers through the serve with the cold path's JSON`, async () => {
+    test(`tenxbrain ${name} answers through the serve with the cold path's JSON`, async () => {
       const r = await cli(args);
       expect(r.stderr).not.toContain('pglite_busy');
       expect(r.exitCode).toBe(0);
@@ -133,7 +133,7 @@ describe('read-only CLI commands while a live serve owns the PGLite brain', () =
     }, 90_000);
   }
   for (const [name, args] of TEXT_READS) {
-    test(`gbrain ${name} prints the cold path's text through the serve`, async () => {
+    test(`tenxbrain ${name} prints the cold path's text through the serve`, async () => {
       const r = await cli(args);
       expect(r.exitCode).toBe(0);
       expect(r.stdout).toBe(coldText.get(name)!);
@@ -153,13 +153,13 @@ describe('read-only CLI commands while a live serve owns the PGLite brain', () =
     expect(slugs).toContain('notes/alice-notes');
   }, 90_000);
 
-  test('an entity miss exits 12 under GBRAIN_FAIL_ON_EMPTY=1, as with no serve', async () => {
+  test('an entity miss exits 12 under TENX_FAIL_ON_EMPTY=1, as with no serve', async () => {
     expect(coldEntityMiss).toBe(12);
-    expect((await cli(['entity', 'nobody-zzz', '--json'], { GBRAIN_FAIL_ON_EMPTY: '1' })).exitCode).toBe(12);
+    expect((await cli(['entity', 'nobody-zzz', '--json'], { TENX_FAIL_ON_EMPTY: '1' })).exitCode).toBe(12);
   }, 90_000);
 
   test('a read whose settings the serve does not share never answers from the serve', async () => {
-    const r = await cli(['search', 'alice', '--json'], { GBRAIN_SEARCH_EXCLUDE: 'people/' });
+    const r = await cli(['search', 'alice', '--json'], { TENX_SEARCH_EXCLUDE: 'people/' });
     expect(r.stdout).not.toContain('people/alice-example');
     expect(r.exitCode).not.toBe(0);
   }, 90_000);
@@ -167,9 +167,9 @@ describe('read-only CLI commands while a live serve owns the PGLite brain', () =
   test('zero-LLM stats, conflicts, and entity-timeline still delegate through the live serve when provider keys, search excludes, schema pack, or PG timeout differ', async () => {
     const extraEnv = {
       OPENAI_API_KEY: 'test',
-      GBRAIN_SEARCH_EXCLUDE: 'people/',
-      GBRAIN_SCHEMA_PACK: 'different-pack',
-      GBRAIN_STATEMENT_TIMEOUT: '1234',
+      TENX_SEARCH_EXCLUDE: 'people/',
+      TENX_SCHEMA_PACK: 'different-pack',
+      TENX_STATEMENT_TIMEOUT: '1234',
     };
     for (const [name, args] of [
       ['stats', ['stats', '--json']],

@@ -1,7 +1,7 @@
 /**
- * #6764: `gbrain facts relink --conversation`, the free relink of the
+ * #6764: `tenxbrain facts relink --conversation`, the free relink of the
  * conversation extractor's derived rows (`cli:extract-conversation-facts*`)
- * that were stored without an entity. `gbrain facts relink` never examines
+ * that were stored without an entity. `tenxbrain facts relink` never examines
  * them (they are row-numbered rows of the conversation page), and before
  * write-time inference (conversation-subject-infer.ts) every such row was
  * stored unlinked.
@@ -33,7 +33,7 @@
  * A key that resolves to no page, or to two, keeps its rows; no memo is written.
  */
 import type { BrainEngine, FactAttribution } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
 import type { FactVisibility } from './visibility.ts';
@@ -189,7 +189,7 @@ function requestIdFor(sourceId: string, slug: string, rows: ConversationRelinkRo
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-async function publishManaged(engine: BrainEngine, config: GBrainConfig, authority: NonNullable<Awaited<ReturnType<typeof maintenancePreflight>>>,
+async function publishManaged(engine: BrainEngine, config: TenxBrainConfig, authority: NonNullable<Awaited<ReturnType<typeof maintenancePreflight>>>,
   sourceId: string, page: PagePlan): Promise<number[]> {
   for (let attempt = 0; ; attempt++) {
     const requestId = requestIdFor(sourceId, page.slug, page.link, attempt);
@@ -207,7 +207,7 @@ async function publishManaged(engine: BrainEngine, config: GBrainConfig, authori
   }
 }
 
-export async function runConversationRelink(engine: BrainEngine, config: GBrainConfig,
+export async function runConversationRelink(engine: BrainEngine, config: TenxBrainConfig,
   opts: { sourceId: string; slugs?: string[]; dryRun?: boolean; unbacked?: boolean }): Promise<ConversationRelinkReport> {
   const slugs = opts.slugs?.length ? opts.slugs : await conversationRelinkPages(engine, opts.sourceId, CONVERSATION_RELINK_PAGES, opts.unbacked);
   const plans = await (opts.unbacked ? planUnbackedPages : planPages)(engine, opts.sourceId, slugs);
@@ -246,7 +246,7 @@ export async function prepareConversationRelink(engine: BrainEngine, row: WriteR
     || rows.some(r => !Number.isSafeInteger(r?.id) || typeof r.fact !== 'string' || typeof r.entity_slug !== 'string' || typeof r.context !== 'string'
       || (r.from !== undefined && typeof r.from !== 'string'))) {
     throw opError('invalid_params', 'The conversation relink intent does not name its page and rows.',
-      `Request ${row.request_id} in source ${row.source_id} does not name the conversation page and the rows it links, so nothing changed. Preview the relink again with gbrain facts relink --conversation --source ${row.source_id} --dry-run.`);
+      `Request ${row.request_id} in source ${row.source_id} does not name the conversation page and the rows it links, so nothing changed. Preview the relink again with tenxbrain facts relink --conversation --source ${row.source_id} --dry-run.`);
   }
   const authorize = async (db: BrainEngine) => {
     await authorizeWrite(db, row.authority, 'submit_job', row.slug);

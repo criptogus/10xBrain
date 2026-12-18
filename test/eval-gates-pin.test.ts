@@ -21,7 +21,7 @@ const B = 'v0.60.765.0';
 const commitOf: Record<string, string> = { [A]: COMMIT, [B]: OTHER_COMMIT };
 const fileFor = (tag: string, patch: (f: Record<string, unknown>) => void = () => undefined, evals = EVALS_COMMIT): { name: string; text: string } => ({
   name: `${evals}.json`,
-  text: JSON.stringify(gatesObject(f => { f.gbrain_tag = tag; f.gbrain_commit = commitOf[tag]; f.evals_commit = evals; patch(f); })),
+  text: JSON.stringify(gatesObject(f => { f.tenxbrain_tag = tag; f.tenxbrain_commit = commitOf[tag]; f.evals_commit = evals; patch(f); })),
 });
 
 interface World {
@@ -44,7 +44,7 @@ function world(w: World): PinSource {
     assetText: async url => w.assets![url]!,
   };
 }
-const release = (tag: string, withPin = false): ReleaseInfo => ({ tag, assets: withPin ? [{ name: 'gbrain-eval-gates.pin.json', url: `https://api.example.test/${tag}` }] : [{ name: 'gbrain-linux-x64', url: 'u' }] });
+const release = (tag: string, withPin = false): ReleaseInfo => ({ tag, assets: withPin ? [{ name: 'tenxbrain-eval-gates.pin.json', url: `https://api.example.test/${tag}` }] : [{ name: 'tenxbrain-linux-x64', url: 'u' }] });
 
 describe('planPins', () => {
   test('release A, release B, then A\'s FINAL file: A is pinned, B is left alone', async () => {
@@ -52,8 +52,8 @@ describe('planPins', () => {
     expect(plan.publish.map(p => p.tag)).toEqual([A]);
     expect(plan.waiting).toEqual([B]);
     const pin = plan.publish[0]!.pin;
-    expect(pin).toMatchObject({ gbrain_tag: A, gbrain_commit: COMMIT, evals_commit: EVALS_COMMIT, evals_ref: EVALS_REF, sha256: sha256(fileFor(A).text), target: 'linux-x64-glibc' });
-    expect(pin.url).toBe(`https://raw.githubusercontent.com/garrytan/gbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${A}/${EVALS_COMMIT}.json`);
+    expect(pin).toMatchObject({ tenxbrain_tag: A, tenxbrain_commit: COMMIT, evals_commit: EVALS_COMMIT, evals_ref: EVALS_REF, sha256: sha256(fileFor(A).text), target: 'linux-x64-glibc' });
+    expect(pin.url).toBe(`https://raw.githubusercontent.com/garrytan/tenxbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${A}/${EVALS_COMMIT}.json`);
     expect(parsePin(JSON.stringify(pin))).not.toBeNull();
   });
 
@@ -64,7 +64,7 @@ describe('planPins', () => {
   });
 
   test.each([
-    ['a provisional file', (f: Record<string, unknown>) => { f.status = 'PROVISIONAL'; f.gbrain_tag = null; }],
+    ['a provisional file', (f: Record<string, unknown>) => { f.status = 'PROVISIONAL'; f.tenxbrain_tag = null; }],
     ['a provisional status on a tagged file', (f: Record<string, unknown>) => { f.status = 'PROVISIONAL'; }],
     ['a file that does not parse', (f: Record<string, unknown>) => { f.gates = null; }],
   ])('%s is not pinned', async (_name, patch) => {
@@ -83,7 +83,7 @@ describe('planPins', () => {
     const landed = '9'.repeat(40);
     const first = await planPins(world({ releases: [release(A)], files: { [A]: [fileFor(A)] }, landed: { [fileFor(A).name]: landed } }));
     expect(first.publish[0]!.pin.evals_ref).toBe(landed);
-    expect(first.publish[0]!.pin.url).toBe(`https://raw.githubusercontent.com/garrytan/gbrain-evals/${landed}/eval/results/engine-bench/eval-gates/${A}/${EVALS_COMMIT}.json`);
+    expect(first.publish[0]!.pin.url).toBe(`https://raw.githubusercontent.com/garrytan/tenxbrain-evals/${landed}/eval/results/engine-bench/eval-gates/${A}/${EVALS_COMMIT}.json`);
     // Published; main then moves on. The same landing commit gives an identical pin: a no-op, not a conflict.
     const url = `https://api.example.test/${A}`;
     const again = await planPins(world({ releases: [release(A, true)], files: { [A]: [fileFor(A)] }, landed: { [fileFor(A).name]: landed }, assets: { [url]: JSON.stringify(first.publish[0]!.pin) } }));
@@ -141,25 +141,25 @@ describe('planPins', () => {
   });
 });
 
-describe('the file gbrain-evals really emits (test/fixtures/eval-gates, see its README)', () => {
+describe('the file tenxbrain-evals really emits (test/fixtures/eval-gates, see its README)', () => {
   const REAL = readFileSync(join(import.meta.dir, 'fixtures', 'eval-gates', 'v0.60.777.0-8e36959c52cf.json'), 'utf8');
   const real = JSON.parse(REAL) as Record<string, any>;
   const TAG = 'v0.60.777.0';
   const NAME = `${real.evals_commit}.json`;
 
   test('is pinned: buildPin reads it, and the pin carries its own digest, tag, commit and target', () => {
-    const pin = buildPin(TAG, REAL, NAME, EVALS_REF, real.gbrain_commit);
+    const pin = buildPin(TAG, REAL, NAME, EVALS_REF, real.tenxbrain_commit);
     expect(pin).toEqual({
-      schema_version: 1, gbrain_tag: TAG, gbrain_commit: real.gbrain_commit, evals_commit: real.evals_commit, evals_ref: EVALS_REF,
+      schema_version: 1, tenxbrain_tag: TAG, tenxbrain_commit: real.tenxbrain_commit, evals_commit: real.evals_commit, evals_ref: EVALS_REF,
       path: `eval/results/engine-bench/eval-gates/${TAG}/${NAME}`,
-      url: `https://raw.githubusercontent.com/garrytan/gbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${TAG}/${NAME}`,
+      url: `https://raw.githubusercontent.com/garrytan/tenxbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${TAG}/${NAME}`,
       sha256: '1cd7de69119fb5ed11cc4abff36307a7ce565f7652a77c237ded802ea61292e7', target: 'linux-x64-glibc',
     });
     expect(parsePin(JSON.stringify(pin))).not.toBeNull();
   });
 
   test('the publisher plans a pin for it, and a copy with a wrong-shaped field pins nothing', async () => {
-    const source = (text: string): PinSource => world({ releases: [release(TAG)], files: { [TAG]: [{ name: NAME, text }] }, tags: { [TAG]: real.gbrain_commit } });
+    const source = (text: string): PinSource => world({ releases: [release(TAG)], files: { [TAG]: [{ name: NAME, text }] }, tags: { [TAG]: real.tenxbrain_commit } });
     const plan = await planPins(source(REAL));
     expect(plan.publish.map(p => p.tag)).toEqual([TAG]);
     expect(plan.publish[0]!.pin.evals_commit).toBe(real.evals_commit);
@@ -184,7 +184,7 @@ describe('githubSource', () => {
     const urls: string[] = [];
     const fetcher = (async (url: string) => { urls.push(url); return new Response('[]'); }) as unknown as typeof fetch;
     await githubSource('t', fetcher).releases();
-    expect(urls).toEqual(['https://api.github.com/repos/garrytan/gbrain/releases?per_page=100']);
+    expect(urls).toEqual(['https://api.github.com/repos/garrytan/tenxbrain/releases?per_page=100']);
   });
 
   test('the landing commit is the oldest commit that touched the file', async () => {
@@ -197,8 +197,8 @@ describe('githubSource', () => {
 
   test('an annotated tag is followed to its commit', async () => {
     const routes: Record<string, unknown> = {
-      'https://api.github.com/repos/garrytan/gbrain/git/ref/tags/v1.0.0': { object: { type: 'tag', sha: 'T'.repeat(40) } },
-      [`https://api.github.com/repos/garrytan/gbrain/git/tags/${'T'.repeat(40)}`]: { object: { type: 'commit', sha: COMMIT } },
+      'https://api.github.com/repos/garrytan/tenxbrain/git/ref/tags/v1.0.0': { object: { type: 'tag', sha: 'T'.repeat(40) } },
+      [`https://api.github.com/repos/garrytan/tenxbrain/git/tags/${'T'.repeat(40)}`]: { object: { type: 'commit', sha: COMMIT } },
     };
     const fetcher = (async (url: string) => new Response(JSON.stringify(routes[url]))) as unknown as typeof fetch;
     expect(await githubSource('t', fetcher).tagCommit('v1.0.0')).toBe(COMMIT);
@@ -228,14 +228,14 @@ describe('the workflow', () => {
   });
 
   test('release.yml\'s completeness check is a subset check, so the extra pin asset is allowed', () => {
-    expect(release).toContain('expected="gbrain-darwin-arm64,gbrain-darwin-arm64.tar.xz,gbrain-engine-rust-darwin-arm64.node,gbrain-engine-rust-linux-x64-glibc.node,gbrain-engine-rust.sha256.json,gbrain-linux-x64,gbrain-linux-x64.tar.xz,gbrain-skill-resolver.mjs,gbrain-skill-resolver.mjs.sha256"');
+    expect(release).toContain('expected="tenxbrain-darwin-arm64,tenxbrain-darwin-arm64.tar.xz,tenxbrain-engine-rust-darwin-arm64.node,tenxbrain-engine-rust-linux-x64-glibc.node,tenxbrain-engine-rust.sha256.json,tenxbrain-linux-x64,tenxbrain-linux-x64.tar.xz,tenxbrain-skill-resolver.mjs,tenxbrain-skill-resolver.mjs.sha256"');
     expect(release).toContain('complete=true');
-    expect(release).not.toContain('[ "$assets" = "gbrain-darwin-arm64');
+    expect(release).not.toContain('[ "$assets" = "tenxbrain-darwin-arm64');
   });
 
   // The completeness block of the version job, run for real: an extra asset is fine, any one missing name is not.
   const block = ((): string => {
-    const start = release.indexOf('          expected="gbrain-darwin-arm64');
+    const start = release.indexOf('          expected="tenxbrain-darwin-arm64');
     const end = release.indexOf('          done\n', start) + '          done\n'.length;
     return release.slice(start, end);
   })();
@@ -245,7 +245,7 @@ describe('the workflow', () => {
   test('the subset check passes with every expected asset plus an extra one, and fails when any one name is missing', () => {
     expect(expected).toHaveLength(9);
     expect(complete(expected.join(','))).toBe('true');
-    expect(complete([...expected, 'gbrain-eval-gates.pin.json'].sort().join(','))).toBe('true');
+    expect(complete([...expected, 'tenxbrain-eval-gates.pin.json'].sort().join(','))).toBe('true');
     for (const name of expected) expect(complete(expected.filter(n => n !== name).join(','))).toBe('false');
     expect(complete('')).toBe('false');
   });

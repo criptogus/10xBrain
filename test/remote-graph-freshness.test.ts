@@ -59,7 +59,7 @@ Met [[people/alice-example]] today. Alice works at [[companies/acme-example]] as
 `;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-freshness-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-freshness-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -78,7 +78,7 @@ afterAll(async () => {
 });
 
 async function remoteWrite(slug: string, content: string) {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
     await registerLocalWriter(engine, 'cli');
     const [source] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation FROM sources WHERE id=$1', [SOURCE]);
     const ctx: OperationContext = { engine, config, dryRun: false, remote: true, sourceId: SOURCE, logger: { info() {}, warn() {}, error() {} },
@@ -96,7 +96,7 @@ async function remoteWrite(slug: string, content: string) {
 /** Run the effect worker until no effect is queued (each pass takes a bounded batch). */
 async function drainEffects() {
   for (let i = 0; i < 10; i++) {
-    await withEnv({ GBRAIN_HOME: home }, () => runPersistenceEffects(engine, config, { hostId: localHostId() }));
+    await withEnv({ TENX_HOME: home }, () => runPersistenceEffects(engine, config, { hostId: localHostId() }));
     const [q] = await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM persistence_effects WHERE state='queued'");
     if (!q || q.n === 0) return;
   }
@@ -122,7 +122,7 @@ describe('remote put_page graph freshness', () => {
     expect(afterEffect.filter(e => e.link_type === 'mentions').map(e => e.to_slug)).toEqual(['companies/acme-example', 'people/alice-example']);
     expect(afterEffect.some(e => e.link_type === 'works_at')).toBe(false);
 
-    await withEnv({ GBRAIN_HOME: home }, () => runCycle(engine, { brainDir: null, sourceId: SOURCE, phases: ['extract'] } as never));
+    await withEnv({ TENX_HOME: home }, () => runCycle(engine, { brainDir: null, sourceId: SOURCE, phases: ['extract'] } as never));
     const typedMs = Date.now() - t0;
     const afterExtract = await edges('people/bob-example');
     console.log(`[remote-graph-freshness] commit=${commitMs}ms mention_links=${mentionMs}ms typed_edges=${typedMs}ms edges=${JSON.stringify(afterExtract)}`);

@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 Folder rules keep whole folders of a source to named members (`src/core/access/folder-rules.ts`, `policy.ts`). On
 PGLite and Postgres the applied rulebook is four tables from schema migration v283: `access_policy_state` (one row per
 source with a rulebook), `access_rules`, `access_policy_revisions` and `access_pending_coverage`. The store keeps the
-same state under key tag `z` (`crates/gbrain-store/src/access_rules.rs`). The byte after the tag names the table;
+same state under key tag `z` (`crates/10xbrain-store/src/access_rules.rs`). The byte after the tag names the table;
 these additive records need no format bump of their own; this build writes native store format 25 (28 for a validated shadow store) and opens formats 1-9, 12, 13, 14, 19, 20, 25, 26, 27 and 28 with the context checks ([format.md](format.md)).
 
 | Key | Value | Table |
@@ -25,7 +25,7 @@ needs its source's policy state (the foreign key). Rule ids, revision numbers an
 primary keys and the unique index make them.
 
 On PGLite and Postgres a source delete cascades to all six tables (`ON DELETE CASCADE` from `sources`). The store has
-no source delete: `deleteSourceRow` (`src/core/source-delete.ts`, used by `gbrain sources remove`, the archive purge
+no source delete: `deleteSourceRow` (`src/core/source-delete.ts`, used by `10xbrain sources remove`, the archive purge
 and the persistence source lifecycle) runs `executeRaw`, which this engine refuses with `engine_capability_missing`
 (`raw_sql`) before any work, so the source and its `z` records stay together. A store source delete must also remove
 every `z 0x01`–`z 0x06` record of the source (`source_prefix(sub, source_id)`).
@@ -44,7 +44,7 @@ every `z 0x01`–`z 0x06` record of the source (`source_prefix(sub, source_id)`)
 
 `src/core/access/policy.ts` (`proposeRevision`, `applyApproved`, `restampSource`, `policyStatus`,
 `markPolicyInvalid`) runs eighteen typed BrainEngine members (`src/core/engine-sql/access-policy.ts` on PGLite and
-Postgres, `crates/gbrain-store/src/access_policy.rs` here, `src/core/rust-engine/store-members/access-policy.ts`).
+Postgres, `crates/10xbrain-store/src/access_policy.rs` here, `src/core/rust-engine/store-members/access-policy.ts`).
 Each write member is one `Store::write`, so a refused change writes nothing and `FlaggingWriter` still sets the
 member-access flag. `engine.transaction` opens the store write transaction, which holds the writer gate until it ends:
 that is the row lock `lockSource` (`lockAccessPolicy`) takes on the SQL engines, so two rule changes run one after the
@@ -62,7 +62,7 @@ other and the second sees the first's revision. A second write of one revision n
 | `brain.applyAccessRuleChanges(sourceId, changes)` | deletes `remove`, inserts `insert` (an existing id refuses), upserts `pending`, in one write | `DELETE_RULE_SQL`, `INSERT_RULE_SQL`, `UPSERT_PENDING_SQL` |
 | `brain.restampAccessWindow(sourceId, after, batch)` | `{ last, scanned, changed }` for the next `batch` pages by id, deleted pages included; writes the `0x05` stamps | `RESTAMP_WINDOW_SQL` |
 | `brain.finishAccessRestamp(sourceId)` | the pages restamped; then drops the pending prefixes and marks every revision applied | `RESTAMP_ALL_SQL`, `DELETE_PENDING_SQL`, `MARK_APPLIED_SQL` |
-| `brain.countAccessFolderDrift(sourceId)` | the pages of the source (a soft-deleted one too) whose kept rule ids differ from the folder rules that cover them now; a read, the count a restamp would change | `COUNT(*) ... folder_rule_ids IS DISTINCT FROM gbrain_access_folder_rules(source_id, slug)` (the `access_policy_pending` doctor check) |
+| `brain.countAccessFolderDrift(sourceId)` | the pages of the source (a soft-deleted one too) whose kept rule ids differ from the folder rules that cover them now; a read, the count a restamp would change | `COUNT(*) ... folder_rule_ids IS DISTINCT FROM 10xbrain_access_folder_rules(source_id, slug)` (the `access_policy_pending` doctor check) |
 | `brain.insertAccessPolicyRevision(row)` | records a revision (a revision number the source has, or an operation id any source has, refuses) | `INSERT_REVISION_SQL` |
 | `brain.markAccessRevisionsApplied(sourceId, upTo?)` / `approveAccessPolicyRevision(sourceId, revision, actor)` | marks unapplied revisions applied (up to `upTo`) / records the approver, now | `MARK_APPLIED_SQL`, `MARK_APPLIED_UP_TO_SQL`, `APPROVE_REVISION_SQL` |
 | `brain.listAccessPrefixSlugs(sourceId, prefixes)` | the live slugs that start with any prefix, by slug | `PREFIX_SLUGS_SQL`, `PREFIXES_SLUGS_SQL` |
@@ -88,7 +88,7 @@ every put of a `z 0x02` or `z 0x03` key, whatever code path made it ([access-fla
 
 ## Page reads
 
-The store's privacy filter (`crates/gbrain-store/src/facts/privacy.rs`) applies these records to the pages a served
+The store's privacy filter (`crates/10xbrain-store/src/facts/privacy.rs`) applies these records to the pages a served
 caller reads:
 
 - a page whose slug is under a rule of its source is stamped (`pages.folder_rule_ids IS NOT NULL`). The policy carries
@@ -99,7 +99,7 @@ caller reads:
 - a page under a pending prefix is hidden in the full form, as the coverage conjuncts of `folderRulesAllowedSql` hide
   it;
 - as a fact's origin or a derivative's input, a rule stored with `covers_derived: false` does not count
-  (`gbrain_access_lineage_rules`, v305); a rule that covers derived pages, or a pending prefix, closes the origin.
+  (`10xbrain_access_lineage_rules`, v305); a rule that covers derived pages, or a pending prefix, closes the origin.
 
 One difference remains: PGLite stamps `folder_rule_ids` when a page is written and changes it only on a restamp, and
 the store judges a page against the rules it holds when the read runs. The two agree after `restampSource`, which is
@@ -110,7 +110,7 @@ in `folder_rule_ids`, which no caller satisfies, so the page stays hidden until 
 same way. `facts::privacy::stamped_rules`, the one helper every privacy read takes its folder rules from (the readers
 and folder test, the short open form, the origin tests and the owner read rule), also returns a retired rule for each
 id in the page's kept `0x05` record that is no longer a live rule of its source (`access_policy::retired_rules`): no
-readers, so nobody satisfies it, and `covers_derived` true, so the origin tests close too, as `gbrain_access_lineage_rules`
+readers, so nobody satisfies it, and `covers_derived` true, so the origin tests close too, as `10xbrain_access_lineage_rules`
 keeps a stamped id whose rule is gone ("fail closed"). A page with no `0x05` record keeps the live rules alone, and a
 retired rule only ever hides a page, never shows one
 (`a_page_stamped_with_a_removed_rule_stays_hidden_until_the_restamp`; parity case in `access-policy.test.ts`).
@@ -129,14 +129,14 @@ identity. Outside a caller record, and for every fact and origin test, the store
 
 ## Setup and policy-store members
 
-`src/commands/access-serves.ts` (`gbrain access serves` and `sources unfederate`), `src/core/access/policy-migrate.ts`
+`src/commands/access-serves.ts` (`10xbrain access serves` and `sources unfederate`), `src/core/access/policy-migrate.ts`
 (the policy-store move), `src/core/access/policy-transfer.ts` (export) and `src/core/access/serves.ts` run fourteen
 typed BrainEngine members (`src/core/engine-sql/access-setup.ts` on PGLite and Postgres,
 `src/core/rust-engine/store-members/access-setup.ts` here). The token members read and write the store's
 `access_tokens` and `oauth_clients` ([access-tokens.md](access-tokens.md), [oauth-clients.md](oauth-clients.md)). No
 store member binds a token to a member yet (the binding write refuses, [access-members.md](access-members.md)), so
 every live token is unbound and no key reads a source; a client registered with a `member_id` is bound. The policy-store migration journal is
-`crates/gbrain-store/src/access_migrations.rs`; each write is one `Store::write`.
+`crates/10xbrain-store/src/access_migrations.rs`; each write is one `Store::write`.
 
 | JS member | Rust answers | Mirrors |
 | --- | --- | --- |
@@ -162,9 +162,9 @@ a Postgres server whose collation is not `C` gives the byte order PGLite and the
 
 ## Tests
 
-- `crates/gbrain-store/src/access_rules.rs` (unit tests): reads in key order, the flag on a rule or pending put, the
+- `crates/10xbrain-store/src/access_rules.rs` (unit tests): reads in key order, the flag on a rule or pending put, the
   newest applied revision per source, folder restriction and stamping, and the writes the v283 checks refuse.
-- `crates/gbrain-store/src/facts/privacy.rs` (unit tests): a folder rule and a pending prefix hide pages from a
+- `crates/10xbrain-store/src/facts/privacy.rs` (unit tests): a folder rule and a pending prefix hide pages from a
   caller that satisfies no rule; a raw-only rule does not close an origin; a reader a rule names is served the folder
   unless its record covers the prefix or the prefix is invalid, and only for its own identity; a caller record that
   names no pending prefix reads a page under one.
@@ -175,7 +175,7 @@ a Postgres server whose collation is not `C` gives the byte order PGLite and the
   the state (on the Rust arm through the store's own rule writes, since part 6b).
 - `test/engine-parity/access-identity-direct.test.ts`: `readFolderAccess` on every arm — the rules the readers meet,
   the pending coverage, and no rule read for an empty readers list.
-- `crates/gbrain-store/src/access_policy.rs` (unit tests): a revision number or operation id refuses a second write,
+- `crates/10xbrain-store/src/access_policy.rs` (unit tests): a revision number or operation id refuses a second write,
   a refused rule change leaves no rule, the restamp counts drifted pages, a page written or renamed under a rule is
   stamped in its write, page prefixes cover one page, and invalid coverage is replaced and cleared.
 - `test/engine-parity/access-policy.test.ts`: on every arm, a rule added through `policy.ts` hides the folder, a
@@ -188,11 +188,11 @@ a Postgres server whose collation is not `C` gives the byte order PGLite and the
   visibility probe says an identity could open a page only a folder rule hides; a world fact held by a page under a
   rule counts as a world fact from a private page and stays out of the consolidate buckets; and the fact cache
   watermark moves when a rule or a pending prefix changes.
-- `crates/gbrain-store/src/access_migrations.rs` (unit tests): the unfinished migration is the newest that has not
+- `crates/10xbrain-store/src/access_migrations.rs` (unit tests): the unfinished migration is the newest that has not
   switched, and a migration write the table refuses (a source with no access state, a direction or phase it does not
   allow, a used id) writes nothing; an id one source used is refused for another; a switch keeps its receipts and stamps
   an update time after the creation time; and the newest is by creation time when ids are in reverse key order.
-- `test/engine-parity/access-migrate.test.ts`: on every arm, the whole `gbrain access rule migrate` flow: `--to database`
+- `test/engine-parity/access-migrate.test.ts`: on every arm, the whole `10xbrain access rule migrate` flow: `--to database`
   from no store, `--to git` with its files and commits, a resume after a stop, the refusal of the other way, and `resume`
   in the preview.
 - `test/engine-parity/access-setup.test.ts`: on every arm, a brain with no access tokens has nothing unbound, no live

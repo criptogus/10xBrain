@@ -58,7 +58,7 @@ const FACT_HEADER = '| # | claim | kind | confidence | visibility | notability |
 
 function factsFence(rows: Array<{ claim: string; kind?: string }>): string {
   const body = rows.map((r, i) => `| ${i + 1} | ${r.claim} | ${r.kind ?? 'fact'} | 1.0 | world | medium | 2026-01-01 |  | owner |  |`).join('\n');
-  return `## Facts\n\n<!--- gbrain:facts:begin -->\n${FACT_HEADER}\n${body}\n<!--- gbrain:facts:end -->`;
+  return `## Facts\n\n<!--- tenxbrain:facts:begin -->\n${FACT_HEADER}\n${body}\n<!--- tenxbrain:facts:end -->`;
 }
 
 function ownerPageWithFacts(p: GenPerson, company: string, rows: Array<{ claim: string; kind?: string }>): string {

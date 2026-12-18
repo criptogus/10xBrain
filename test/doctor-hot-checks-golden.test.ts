@@ -1,5 +1,5 @@
 /**
- * GBRA-75 wave 10: full `gbrain doctor --json` golden on a PGLite brain whose
+ * GBRA-75 wave 10: full `tenxbrain doctor --json` golden on a PGLite brain whose
  * content exercises every finding of the doctor hot checks
  * (`frontmatter_integrity`, `frontmatter_repairable`, the `timeline_history`
  * group, `fence_integrity`; fixture in test/helpers/doctor-hot-checks-fixture.ts).
@@ -15,7 +15,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineNormalizer, expectGolden, expectNormalizerStable } from './helpers/golden.ts';
-import { doctorJsonNormalizer, makeDoctorHome, networkAttempts, runGbrain, type DoctorHome, type GbrainRun } from './helpers/doctor-json-golden.ts';
+import { doctorJsonNormalizer, makeDoctorHome, networkAttempts, runtenxbrain, type DoctorHome, type tenxbrainRun } from './helpers/doctor-json-golden.ts';
 import { buildHotCheckFixture, editHotCheckFixture, HOT_CHECK_CLOCK, pgliteSql, stampFixtureHead } from './helpers/doctor-hot-checks-fixture.ts';
 
 const DOCTOR = doctorJsonNormalizer();
@@ -24,26 +24,26 @@ afterAll(() => {
   for (const h of homes) h.cleanup();
 });
 
-type Captures = { first: GbrainRun; second: GbrainRun };
+type Captures = { first: tenxbrainRun; second: tenxbrainRun };
 const BOTH = defineNormalizer<Captures>(DOCTOR.name, (c) => ({ first: DOCTOR.apply(c.first), second: DOCTOR.apply(c.second) }));
 
 async function capture(): Promise<Captures> {
   const h = makeDoctorHome('doctor-hot-checks', { clock: HOT_CHECK_CLOCK });
   homes.push(h);
-  const init = await runGbrain(h, ['init', '--pglite', '--no-embedding']);
-  if (init.exitCode !== 0) throw new Error(`gbrain init failed (${init.exitCode}): ${init.stderr}`);
-  const { database_path } = JSON.parse(readFileSync(join(h.home, '.gbrain', 'config.json'), 'utf8')) as { database_path: string };
+  const init = await runtenxbrain(h, ['init', '--pglite', '--no-embedding']);
+  if (init.exitCode !== 0) throw new Error(`tenxbrain init failed (${init.exitCode}): ${init.stderr}`);
+  const { database_path } = JSON.parse(readFileSync(join(h.home, '.tenxbrain', 'config.json'), 'utf8')) as { database_path: string };
   const sql = pgliteSql(database_path);
   await buildHotCheckFixture(h, sql);
-  const first = await runGbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
+  const first = await runtenxbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
   await editHotCheckFixture(h, sql);
-  const second = await runGbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
+  const second = await runtenxbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
   expect(networkAttempts(h)).toEqual([]);
   for (const run of [first, second]) run.json = stampFixtureHead(run.json, h);
   return { first, second };
 }
 
-describe('gbrain doctor --json golden on the hot-check fixture (PGLite)', () => {
+describe('tenxbrain doctor --json golden on the hot-check fixture (PGLite)', () => {
   test('first and second doctor runs match the 3f960312a capture', async () => {
     const c = await expectNormalizerStable(capture, BOTH);
     for (const run of [c.first, c.second]) expect(run.json).not.toBeNull();

@@ -1,5 +1,5 @@
 /**
- * GST-2731 (GBRA-529 PR 3): `gbrain import <dir> --calls [--prefix <slug prefix>] [--source <id>] [--json]`.
+ * GST-2731 (GBRA-529 PR 3): `tenxbrain import <dir> --calls [--prefix <slug prefix>] [--source <id>] [--json]`.
  *
  * An opt-in text mode of the importer for exported call and meeting transcripts (saved as .txt or .md). Each file
  * becomes one page, <prefix>/<date>-<title slug> (prefix `calls` unless given):
@@ -8,7 +8,7 @@
  *     modified day; the title is the rest of a dated file name, else the first line, else the file name;
  *   - the words are kept: the text is stored as written, after the same credential redaction the conversation
  *     archive uses (redactSession over the file as one message, with the user's redaction patterns), and a line that
- *     would read as page structure (a timeline split, a gbrain marker) gets a leading backslash (neutralizeOutsideText);
+ *     would read as page structure (a timeline split, a tenxbrain marker) gets a leading backslash (neutralizeOutsideText);
  *   - the page is written through put_page, the one writer door (a working tree gets the file and a queued commit,
  *     a repo-less brain gets the database row), with no readable_by of its own, so it has exactly the readers of
  *     the source it lands in. It is keyword-only (no embedding at write time) and opts out of the facts backstop
@@ -99,7 +99,7 @@ export interface CallFileResult {
 }
 
 /**
- * The local stdio connections on this machine bound to nobody: each claude-code or codex entry `gbrain setup` installed
+ * The local stdio connections on this machine bound to nobody: each claude-code or codex entry `tenxbrain setup` installed
  * for this brain home without --stdio-member (a plugin-served entry counts as unbound), and a harness several people talk
  * to (OpenClaw, Hermes), which no --stdio-member can bind. An entry that cannot be read counts as unbound.
  */
@@ -116,7 +116,7 @@ export function callScopeStdio(): UnboundStdio[] {
     } catch { entry = undefined; }
     if (registeredStdioMember(entry) !== undefined) continue;
     out.push({ harness: record.harness, name: record.name,
-      argv: ['gbrain', 'setup', record.harness, ...(record.name === 'gbrain' ? [] : ['--name', record.name]), ...(record.scope === 'project' ? ['--scope', 'project'] : [])] });
+      argv: ['tenxbrain', 'setup', record.harness, ...(record.name === 'tenxbrain' ? [] : ['--name', record.name]), ...(record.scope === 'project' ? ['--scope', 'project'] : [])] });
   }
   const shared = sharedStdioHarness();
   if (shared) out.push({ harness: shared, argv: null });

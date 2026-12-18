@@ -74,7 +74,7 @@ export function measureHermesStoreBytes(path: string): { mainSize: number; total
 function capExceededError(totalBytes: number, cap: number): Error {
   const advice =
     totalBytes <= TRANSCRIPT_MAX_BYTES_CEILING
-      ? `raise with --max-bytes or gbrain config set transcripts.archive.max_bytes <size> (up to ${TRANSCRIPT_MAX_BYTES_CEILING_LABEL})`
+      ? `raise with --max-bytes or tenxbrain config set transcripts.archive.max_bytes <size> (up to ${TRANSCRIPT_MAX_BYTES_CEILING_LABEL})`
       : `exceeds hard ceiling ${TRANSCRIPT_MAX_BYTES_CEILING_LABEL}`;
   return new Error(
     `hermes store too large for import: ${totalBytes} bytes incl. sidecars (cap ${cap}); ${advice}`,
@@ -129,7 +129,7 @@ export function openHermesSnapshot(path: string, opts: OpenHermesSnapshotOpts): 
   // directory), is copied instead, so nothing is ever created beside it.
   // Any other failure, a busy writer included, surfaces: copying a store
   // mid-transaction is the torn read the snapshot exists to prevent.
-  const tmpDir = mkdtempSync(join(tmpRoot, 'gbrain-hermes-'));
+  const tmpDir = mkdtempSync(join(tmpRoot, 'tenxbrain-hermes-'));
   const copyPath = join(tmpDir, basename(path));
   let db: Database | undefined;
   try {

@@ -223,7 +223,7 @@ async function runParent(): Promise<number> {
   const runId = `${engineKind}-${files}-${Date.now()}`;
   const workDir = resolve(flag('work-dir', join(homedir(), '.capy/work/6712/bench-runs', runId)));
   mkdirSync(workDir, { recursive: true });
-  process.env.GBRAIN_HOME = join(workDir, 'home');
+  process.env.TENX_HOME = join(workDir, 'home');
   const wallStart = performance.now();
   const phases: Record<string, unknown> = {};
   const cleanups: Array<() => Promise<void> | void> = [];
@@ -251,7 +251,7 @@ async function runParent(): Promise<number> {
       let adminUrl = explicitAdmin;
       if (!adminUrl) adminUrl = (await ensurePostgres(pgPort)).adminUrl;
       else upstreamPort = Number(new URL(adminUrl).port || 5432);
-      const database = `gbrain_bench_conv_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+      const database = `tenxbrain_bench_conv_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
       const admin = postgres(adminUrl, { max: 1, onnotice: () => {}, prepare: false });
       await admin.unsafe(`CREATE DATABASE ${database}`);
       cleanups.push(async () => { if (!keep) await admin.unsafe(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`); await admin.end(); });
@@ -351,8 +351,8 @@ function report(r: ReportInput): Record<string, unknown> {
     base: r.fixture.base,
     host: hostInfo(),
     git_version: gitVersion(),
-    gbrain_version: VERSION,
-    gbrain_commit: git(REPO, ['rev-parse', 'HEAD']),
+    tenxbrain_version: VERSION,
+    tenxbrain_commit: git(REPO, ['rev-parse', 'HEAD']),
     settings: { idle_rounds: r.idleRounds, full_rounds: r.fullRounds, warmup: r.warmup, rss_sample_ms: r.sampleMs, percentile: 'nearest-rank', full_round_episode: r.episode, live_pass: r.live },
     live_warmup: (r.measured as { warmup?: unknown } | null)?.warmup ?? null,
     live_runs: r.live ? { idle: idle.map(t => ({ at: (t as { at?: number }).at, wall: t.wall, status: (t as { status?: string }).status })),

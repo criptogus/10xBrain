@@ -1,8 +1,8 @@
 /**
  * A folder whose name merely starts with two dots (`..drafts`, `..x`) is a normal folder inside a checkout. The commit-push
  * path checks used `relative(root, path).startsWith('..')` for "outside the checkout", which also matches that folder, so
- * `gbrain git commit-push -- ..drafts/a.md` was refused as outside, a `gbrain.sourceRoot` of `..drafts` was dropped (the
- * whole checkout became the source root), an untrack under a managed root named `..x` read gbrain.yml from the wrong place,
+ * `tenxbrain git commit-push -- ..drafts/a.md` was refused as outside, a `tenxbrain.sourceRoot` of `..drafts` was dropped (the
+ * whole checkout became the source root), an untrack under a managed root named `..x` read tenxbrain.yml from the wrong place,
  * and a write-through into a source root named `..x` lost its root scope and swept in other folders' pending files.
  * Protects: the folder is accepted and scoped like any other, while `../x`, a real outside directory, a sibling that shares
  * the checkout's name prefix and a symlinked parent that points outside are still refused or dropped.
@@ -22,7 +22,7 @@ import type { UntrackPageVerdict } from '../src/core/git/untrack-admission.ts';
 const env = gitChildEnv();
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env }).trim();
 const dirs: string[] = [];
-const scratch = (name: string) => { const d = realpathSync(mkdtempSync(join(tmpdir(), `gbrain-dotdot-${name}-`))); dirs.push(d); return d; };
+const scratch = (name: string) => { const d = realpathSync(mkdtempSync(join(tmpdir(), `tenxbrain-dotdot-${name}-`))); dirs.push(d); return d; };
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function put(root: string, path: string, body: string): void {
@@ -51,7 +51,7 @@ const refusalOf = (fn: () => unknown): { code?: string; message?: string } => {
   throw new Error('expected a refusal');
 };
 const committedFiles = (root: string, rev = 'HEAD') => git(root, 'show', '--name-only', '--format=', rev).split('\n').filter(Boolean).sort();
-const SOURCE_ROOT = 'gbrain.sourceRoot';
+const SOURCE_ROOT = 'tenxbrain.sourceRoot';
 
 describe('commit-push scopes a path inside a folder named ..drafts', () => {
   test('a file under ..drafts is committed, not refused as outside the checkout', () => {
@@ -84,7 +84,7 @@ describe('commit-push scopes a path inside a folder named ..drafts', () => {
 });
 
 describe('configuredSourceRoots keeps a source root folder named ..drafts', () => {
-  test('a relative gbrain.sourceRoot of ..drafts stays the root, and a file elsewhere in the checkout is refused', () => {
+  test('a relative tenxbrain.sourceRoot of ..drafts stays the root, and a file elsewhere in the checkout is refused', () => {
     const { root } = checkout({ 'other/b.md': 'other\n' });
     git(root, 'config', SOURCE_ROOT, '..drafts');
     put(root, '..drafts/a.md', 'draft\n');
@@ -94,7 +94,7 @@ describe('configuredSourceRoots keeps a source root folder named ..drafts', () =
     expect(commitAndPush({ repo: root, cwd: root, paths: ['..drafts/a.md'], message: 'm' }).outcome).toBe('pushed');
   });
 
-  test('an absolute gbrain.sourceRoot that names the ..drafts folder stays the root', () => {
+  test('an absolute tenxbrain.sourceRoot that names the ..drafts folder stays the root', () => {
     const { root } = checkout({});
     put(root, '..drafts/a.md', 'draft\n');
     git(root, 'config', SOURCE_ROOT, join(root, '..drafts'));
@@ -115,19 +115,19 @@ describe('untrack under a managed root folder named ..x', () => {
   /** GST-2964: every managed untrack takes its source root from the brain read; this is that read's answer for a source rooted at `sourceRoot`. */
   const rootedAt = (sourceRoot: string): UntrackPageVerdict => ({ sourceId: 'default', sourceRoot, slugRoot: 'source-root', checked: new Set(), live: new Set() });
 
-  test('the db_only admission reads gbrain.yml from ..x at HEAD, not from the checkout root', () => {
-    const { root } = checkout({ '..x/gbrain.yml': YML, '..x/arch/a.md': 'a\n' });
+  test('the db_only admission reads tenxbrain.yml from ..x at HEAD, not from the checkout root', () => {
+    const { root } = checkout({ '..x/tenxbrain.yml': YML, '..x/arch/a.md': 'a\n' });
     put(root, '..x/.gitignore', 'arch/\n'); put(root, '.gitignore', 'arch/\n');
     const managed = { root: join(root, '..x'), evidence: 'test' };
     expect(untrackAdmitted(root, ['..x/arch/a.md'], managed, rootedAt(join(root, '..x')))).toEqual(['..x/arch/a.md']);
   });
 
   test('a file outside the managed root, and a managed root outside the checkout, still refuse untrack_not_db_only', () => {
-    const { dir, root } = checkout({ '..x/gbrain.yml': YML, '..x/arch/a.md': 'a\n', 'arch/b.md': 'b\n' });
+    const { dir, root } = checkout({ '..x/tenxbrain.yml': YML, '..x/arch/a.md': 'a\n', 'arch/b.md': 'b\n' });
     put(root, '.gitignore', 'arch/\n');
     const managed = { root: join(root, '..x'), evidence: 'test' };
     expect(refusalOf(() => untrackAdmitted(root, ['arch/b.md'], managed, rootedAt(join(root, '..x')))).code).toBe('untrack_not_db_only');
-    put(dir, 'outside/gbrain.yml', YML);
+    put(dir, 'outside/tenxbrain.yml', YML);
     expect(refusalOf(() => untrackAdmitted(root, ['arch/b.md'], { root: join(dir, 'outside'), evidence: 'test' }, rootedAt(join(dir, 'outside')))).code).toBe('untrack_not_db_only');
     expect(refusalOf(() => untrackAdmitted(root, ['arch/b.md'], { root: join(dir, 'work2'), evidence: 'test' }, rootedAt(join(dir, 'work2')))).code).toBe('untrack_not_db_only');
   });

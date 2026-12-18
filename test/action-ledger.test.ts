@@ -2,7 +2,7 @@
  * GST-3824 (agent platform L2): the action ledger and budget reservations.
  *
  * 1. Protects: an action is logged only through log_action (remote put_page onto an action page is refused); its
- *    frontmatter is validated strictly; the actor is stamped by gbrain; an amount needs readable evidence or
+ *    frontmatter is validated strictly; the actor is stamped by tenxbrain; an amount needs readable evidence or
  *    estimated: true; a replay with the same request_id names the same action; a done action is never edited;
  *    totals split evidenced, user_confirmed and estimated, keep minutes_saved estimated when only the amounts are confirmed
  *    (test/ledger-minutes-readback.test.ts covers minutes) and skip superseded actions;
@@ -127,7 +127,7 @@ for (const kind of testBackends()) describe(`action ledger (L2, ${kind}, repo-le
     expect(reversed.status).toBe('reversed');
   });
 
-  test('totals split by claim basis, user_confirmed only through gbrain ledger confirm, which leaves minutes_saved estimated', async () => {
+  test('totals split by claim basis, user_confirmed only through tenxbrain ledger confirm, which leaves minutes_saved estimated', async () => {
     const ctx = ctxFor(engine, false);
     const a = await logAction(ctx, { verb: 'dispute', summary: 'Disputed a duplicate charge', saved: 25, saved_period: 'one_time', currency: 'EUR', estimated: true, minutes_saved: 30, counterparty: 'bank-example' });
     await confirmAction(ctx, a.action_id);
@@ -318,16 +318,16 @@ for (const kind of testBackends()) describe(`action ledger (L2, ${kind}, repo-le
       await settleLedgerWrites(engine, Date.now() + 200);
       await set("state='queued', claim_expires_at=NULL, updated_at=now() - interval '1 hour'");
       expect((await caught(() => settleLedgerWrites(engine, Date.now() + 200)) as { code: string }).code).toBe('ledger_busy');
-      await engine.executeRaw('ALTER TABLE persistence_requests DISABLE TRIGGER gbrain_request_deferred');
+      await engine.executeRaw('ALTER TABLE persistence_requests DISABLE TRIGGER tenxbrain_request_deferred');
       await set("state='deferred', claim_expires_at=NULL");
       expect((await caught(() => settleLedgerWrites(engine, Date.now() + 200)) as { code: string }).code).toBe('ledger_busy');
     } finally {
       await set("state='committed'");
-      await engine.executeRaw('ALTER TABLE persistence_requests ENABLE TRIGGER gbrain_request_deferred');
+      await engine.executeRaw('ALTER TABLE persistence_requests ENABLE TRIGGER tenxbrain_request_deferred');
     }
   });
 
-  test('an action a newer gbrain wrote, with a field this one does not know, still counts', async () => {
+  test('an action a newer tenxbrain wrote, with a field this one does not know, still counts', async () => {
     const ctx = ctxFor(engine, false);
     const since = new Date(Date.now() - 3600_000);
     const a = await logAction(ctx, { verb: 'spend', summary: 'Paid a locksmith', spent: 80, currency: 'USD', estimated: true, counterparty: 'locksmith-example' });
@@ -424,7 +424,7 @@ for (const kind of testBackends()) describe(`action ledger (L2, ${kind}, repo-le
     await applyPolicyChange(engine, { scope: 'owner', rules: [{ id: 'spend', verb: 'spend', decision: 'ask' }], change: 'restore', probe: owner });
   });
 
-  test('a write still publishing names the request_id to retry with, even one gbrain made up', async () => {
+  test('a write still publishing names the request_id to retry with, even one tenxbrain made up', async () => {
     const spy = spyOn(pageMutations, 'submitPageMutation').mockRejectedValueOnce(opError('write_pending', 'still writing', 'retry'));
     try {
       const pending = await caught(() => logAction(ctxFor(engine, false), { verb: 'send', summary: 'Sent flowers', estimated: true }));
@@ -444,14 +444,14 @@ for (const kind of testBackends()) describe(`action ledger (L2, ${kind}, repo-le
 });
 
 describe('budget windows', () => {
-  test('policy fences accept day, week and month budgets; gbrain policy builds them with distinct ids', () => {
+  test('policy fences accept day, week and month budgets; tenxbrain policy builds them with distinct ids', () => {
     const rule = ruleFromArgs('allow', ['spend', '--amount', '100USD', '--window', 'month']);
     expect(rule).toMatchObject({ id: 'spend-upto-100usd-per-month', window: 'month', limit: { amount: 100, currency: 'USD' } });
     expect(parsePolicyFence(renderPolicyFence([rule]))).toMatchObject({ ok: true });
     expect(parsePolicyFence(renderPolicyFence([{ ...rule, window: 'year' as never }])).ok).toBe(false);
   });
 
-  test('a budget gbrain could not read answers ask, never allow', () => {
+  test('a budget tenxbrain could not read answers ask, never allow', () => {
     const rules: PolicyRule[] = [{ id: 'b', verb: 'spend', decision: 'allow', limit: { amount: 50, currency: 'USD' }, window: 'day' }];
     expect(evaluatePolicy(rules, { verb: 'spend', amount: { amount: 5, currency: 'USD' } }).decision).toBe('ask');
     expect(evaluatePolicy(rules, { verb: 'spend', amount: { amount: 5, currency: 'USD' } }, new Map([['b', { spent: 40, held: 0 }]])).decision).toBe('allow');

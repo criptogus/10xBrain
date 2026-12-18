@@ -17,11 +17,11 @@
 # The guard's own known-bad/known-good trees live under
 # test/fixtures/guards/check-no-pii-in-agent-voice.sh/ (scripts/guard-self-test.sh).
 #
-# Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+# Seam: TENX_GUARD_ROOT (fixture tree root).
 
 set -euo pipefail
 
-ROOT="${GBRAIN_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+ROOT="${TENX_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$ROOT"
 
 SCAN_PATHS=(

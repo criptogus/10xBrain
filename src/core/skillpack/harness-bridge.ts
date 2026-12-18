@@ -10,7 +10,7 @@
  *     dir), never a workspace — paired `sources:` files are skipped (a
  *     harness skills dir cannot host src/ trees);
  *   - optional cold-pull STUB mode swaps each SKILL.md body for a pointer at
- *     the gbrain MCP `get_skill` op while shipping the shared-dep closure
+ *     the tenxbrain MCP `get_skill` op while shipping the shared-dep closure
  *     (32 skills reference sibling convention files; a cold body without
  *     them is broken).
  *
@@ -77,7 +77,7 @@ export function isBridgeHarness(v: string): v is BridgeHarness {
 
 /** First line of every stub body — the mode ground truth that survives
  *  state loss in both directions (present = stub, absent = full). */
-export const STUB_MARKER = '<!-- gbrain-skill-stub v1 -->';
+export const STUB_MARKER = '<!-- tenxbrain-skill-stub v1 -->';
 
 export type BridgeErrorCode =
   | 'frontmatter_missing'
@@ -136,7 +136,7 @@ function entryMeta(entry: { relWorkspaceTarget: string; sharedDep: boolean }): E
 }
 
 export interface BridgePlanItem {
-  /** Absolute source path in the gbrain tree. */
+  /** Absolute source path in the tenxbrain tree. */
   source: string;
   /** Absolute target path under destDir. */
   target: string;
@@ -164,7 +164,7 @@ export interface BridgePlan {
 }
 
 export interface PlanHarnessBridgeOptions {
-  gbrainRoot: string;
+  tenxbrainRoot: string;
   destDir: string;
   slugs: readonly string[];
   mode: BridgeMode;
@@ -179,9 +179,9 @@ export function planHarnessBridge(opts: PlanHarnessBridgeOptions): BridgePlan {
   if (opts.slugs.length === 0) {
     throw new BridgeError('no skills selected (empty persona resolution?)', 'invalid_args');
   }
-  const manifest = loadBundleManifest(opts.gbrainRoot);
+  const manifest = loadBundleManifest(opts.tenxbrainRoot);
   const entries = enumerateScaffoldEntries({
-    gbrainRoot: opts.gbrainRoot,
+    tenxbrainRoot: opts.tenxbrainRoot,
     skillSlugs: opts.slugs,
     universe: 'manifest',
     manifest,
@@ -285,7 +285,7 @@ function readTargetFile(target: string): string {
 /**
  * Render a cold-pull stub for one skill. The source SKILL.md's frontmatter
  * block is preserved VERBATIM (name / description / triggers are the warm
- * discovery contract); the body becomes a pointer at the gbrain MCP
+ * discovery contract); the body becomes a pointer at the tenxbrain MCP
  * `get_skill` op. The fallback text is honest about reachability: on stdio
  * servers a per-client surface cannot be persisted, and `request_tools`
  * never widens past the operator's ceiling.
@@ -300,17 +300,17 @@ export function renderSkillStub(sourceContent: string, slug: string): string {
   }
   const body =
     `${STUB_MARKER}\n\n` +
-    `This is a cold-pull stub installed by \`gbrain skillpack scaffold\`. The full\n` +
-    `skill body is served by your gbrain brain, so it is always current.\n\n` +
-    `To use this skill: call the gbrain MCP tool \`get_skill\` with\n` +
+    `This is a cold-pull stub installed by \`tenxbrain skillpack scaffold\`. The full\n` +
+    `skill body is served by your tenxbrain brain, so it is always current.\n\n` +
+    `To use this skill: call the tenxbrain MCP tool \`get_skill\` with\n` +
     `\`{"name": "${slug}"}\`, read the returned instructions, and follow them\n` +
     `exactly.\n\n` +
     `If \`get_skill\` is not in your tool list, call \`request_tools\` with\n` +
     `\`{"pack": "skills"}\` to load the opt-in skills pack for this stdio session,\n` +
-    `or ask the operator to run \`gbrain serve\` with surface \`full\` (HTTP\n` +
+    `or ask the operator to run \`tenxbrain serve\` with surface \`full\` (HTTP\n` +
     `clients may persist \`surface: "full"\` via \`request_tools\`; no client can\n` +
     `exceed the operator's ceiling). Local CLI fallback that always works:\n` +
-    `\`gbrain skill ${slug}\`.\n`;
+    `\`tenxbrain skill ${slug}\`.\n`;
   return `${fmMatch[0]}\n\n${body}`;
 }
 
@@ -382,7 +382,7 @@ export interface ApplyHarnessBridgeOptions {
   harness: string;
   scope?: 'user' | 'project';
   persona: string | null;
-  gbrainVersion: string;
+  tenxbrainVersion: string;
   dryRun?: boolean;
   statePath?: string;
   lockTimeoutMs?: number;
@@ -454,7 +454,7 @@ function recordLedger(
       scope: opts.scope,
       persona: opts.persona,
       mode: plan.mode,
-      gbrainVersion: opts.gbrainVersion,
+      tenxbrainVersion: opts.tenxbrainVersion,
       nowIso: opts.nowIso,
     },
     writes,
@@ -593,7 +593,7 @@ export interface HarnessRefResult {
 }
 
 export interface HarnessReferenceOptions {
-  gbrainRoot: string;
+  tenxbrainRoot: string;
   destDir: string;
   slugs: readonly string[];
   harness: string;
@@ -613,9 +613,9 @@ export interface HarnessReferenceOptions {
  * what we wrote = upstream_drift; anything else = local_edit.
  */
 export function runHarnessReference(opts: HarnessReferenceOptions): HarnessRefResult {
-  const manifest = loadBundleManifest(opts.gbrainRoot);
+  const manifest = loadBundleManifest(opts.tenxbrainRoot);
   const entries = enumerateScaffoldEntries({
-    gbrainRoot: opts.gbrainRoot,
+    tenxbrainRoot: opts.tenxbrainRoot,
     skillSlugs: opts.slugs,
     universe: 'manifest',
     manifest,
@@ -675,7 +675,7 @@ export function runHarnessReference(opts: HarnessReferenceOptions): HarnessRefRe
       mode: fileMode,
       differsKind,
       ...(includeDiffs
-        ? { unifiedDiff: unifiedDiff(actual, expected, { oldPath: `local/${rel}`, newPath: `gbrain/${rel}` }) }
+        ? { unifiedDiff: unifiedDiff(actual, expected, { oldPath: `local/${rel}`, newPath: `tenxbrain/${rel}` }) }
         : {}),
     });
   }
@@ -777,7 +777,7 @@ export function runHarnessReferenceApply(
           hunksApplied: 0,
           hunksConflicted: 0,
           conflicts: [
-            'stub-mode file: stubs are never merged — remove the skill (gbrain skillpack remove with the harness and skill flags), then re-run the scaffold to regenerate it',
+            'stub-mode file: stubs are never merged — remove the skill (tenxbrain skillpack remove with the harness and skill flags), then re-run the scaffold to regenerate it',
           ],
         });
         continue;
@@ -873,7 +873,7 @@ export function runHarnessReferenceApply(
             scope: entry.scope,
             persona: entry.last_persona,
             mode: entry.last_mode,
-            gbrainVersion: entry.gbrain_version,
+            tenxbrainVersion: entry.tenxbrain_version,
             nowIso: new Date().toISOString(),
           },
           writes,

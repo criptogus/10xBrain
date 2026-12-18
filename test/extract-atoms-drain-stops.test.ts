@@ -7,7 +7,7 @@
  * the window (soft stop) never interrupts the batch in flight. Backlog counts
  * are bounded so a blocked count cannot keep the cycle lock refreshing.
  * Regression caught: the drain ignored every signal and only checked the
- * window between batches, so one long batch held `gbrain-cycle:<source>` for
+ * window between batches, so one long batch held `tenxbrain-cycle:<source>` for
  * hours and nightly dream skipped. Existing drain tests inject a lock that
  * never aborts and a clock-only window, so they cannot see any of this.
  */
@@ -176,7 +176,7 @@ describe('bounded backlog counts', () => {
     const started = Date.now();
     const result = await runExtractAtomsDrain(
       {
-        withLock: (work) => withRefreshingLock(engine, 'gbrain-cycle:drain-bound', (signal) => work(signal), { ttlMinutes: 5 }),
+        withLock: (work) => withRefreshingLock(engine, 'tenxbrain-cycle:drain-bound', (signal) => work(signal), { ttlMinutes: 5 }),
         countRemaining: (signal) => {
           calls++;
           if (calls === 1) return Promise.resolve(9);
@@ -192,19 +192,19 @@ describe('bounded backlog counts', () => {
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(result).toMatchObject({ stopped: 'aborted', remaining: 9, batches: 1, extracted: 1 });
     expect((countSignal as AbortSignal | null)?.aborted).toBe(true);
-    expect(await engine.executeRaw(`SELECT id FROM gbrain_cycle_locks WHERE id = 'gbrain-cycle:drain-bound'`)).toEqual([]);
+    expect(await engine.executeRaw(`SELECT id FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-cycle:drain-bound'`)).toEqual([]);
   });
 });
 
 describe('lease loss through the real lock helper', () => {
   it('a lease taken over mid-batch returns lock_lost with the partial counters instead of throwing', async () => {
-    const lockId = 'gbrain-cycle:drain-lease';
+    const lockId = 'tenxbrain-cycle:drain-lease';
     let batchSignalReason: unknown = null;
     const deps: ExtractAtomsDrainDeps = {
       withLock: (work) => withRefreshingLock(engine, lockId, (signal) => work(signal), { ttlMinutes: 0.01, refreshIntervalMs: 50 }),
       countRemaining: async () => 6,
       runBatch: async ({ signal }) => {
-        await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1`, [lockId]);
+        await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1`, [lockId]);
         await untilAborted(signal);
         batchSignalReason = signal.reason;
         return { extracted: 2, skipped: 0 };
@@ -243,7 +243,7 @@ describe('the drain window on the real phase', () => {
     }
     expect(calls).toEqual([{ abortedAtEnd: false }]);
     expect(result).toMatchObject({ stopped: 'window', batches: 1, extracted: 1, remaining: 1 });
-    expect(await engine.executeRaw(`SELECT id FROM gbrain_cycle_locks`)).toEqual([]);
+    expect(await engine.executeRaw(`SELECT id FROM tenxbrain_cycle_locks`)).toEqual([]);
   }, 30_000);
 });
 

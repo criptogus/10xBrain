@@ -1,7 +1,7 @@
 /**
- * GBRA-133 wave 4: a fresh process (a CLI \x60gbrain sync\x60, a sync job) had no vouched clean probes (#7338 keeps them in the
+ * GBRA-133 wave 4: a fresh process (a CLI \x60tenxbrain sync\x60, a sync job) had no vouched clean probes (#7338 keeps them in the
  * process), so its pass read and hashed every candidate file again: about 250 ms per pass at 10k pages, linear in the brain.
- * With \x60persist\x60 (\x60sync.level_reuse\x60) a new process starts from the probes the last one saved under this machine's gbrain
+ * With \x60persist\x60 (\x60sync.level_reuse\x60) a new process starts from the probes the last one saved under this machine's tenxbrain
  * home, each still checked against the path's lstat key and tree entry; anything doubtful in the file is ignored whole, and
  * \x60verify\x60 (the level-reuse oracle) still reads every reused path and reports the first that differs.
  */
@@ -27,7 +27,7 @@ const RACY_WAIT_MS = 2_100;
 function temp(prefix: string): string { const dir = mkdtempSync(join(tmpdir(), prefix)); dirs.push(dir); return dir; }
 
 function repo(files: Record<string, string>): string {
-  const root = temp('gbrain-probe-persist-');
+  const root = temp('tenxbrain-probe-persist-');
   git(root, 'init', '-q');
   for (const [path, content] of Object.entries(files)) writeFileSync(join(root, path), content);
   git(root, 'add', '-A');
@@ -53,7 +53,7 @@ async function vouchedRepo(files: Record<string, string>) {
 }
 
 describe('GBRA-133 wave 4: vouched clean probes outlive the process with persist', () => {
-  test('a new process reuses the probes the last one saved, without reading or hashing the files', () => withEnv({ GBRAIN_HOME: temp('gbrain-home-') }, async () => {
+  test('a new process reuses the probes the last one saved, without reading or hashing the files', () => withEnv({ TENX_HOME: temp('tenxbrain-home-') }, async () => {
     const r = await vouchedRepo({ 'a.md': 'alpha\n', 'b.md': 'bravo\n' });
     expect((await r.fresh({ persist: true })).get('a.md')).toEqual({ dp: 'clean', rawOid: blobOid('alpha\n'), rawSha256: sha256('alpha\n') });
     expect(existsSync(r.file)).toBe(true);
@@ -63,7 +63,7 @@ describe('GBRA-133 wave 4: vouched clean probes outlive the process with persist
     expect(again.get('b.md')).toEqual({ dp: 'clean', rawOid: blobOid('bravo\n'), rawSha256: sha256('bravo\n') });
   }), 30_000);
 
-  test('without persist a new process neither reads nor writes the file', () => withEnv({ GBRAIN_HOME: temp('gbrain-home-') }, async () => {
+  test('without persist a new process neither reads nor writes the file', () => withEnv({ TENX_HOME: temp('tenxbrain-home-') }, async () => {
     const r = await vouchedRepo({ 'a.md': 'alpha\n' });
     expect((await r.fresh()).get('a.md')?.dp).toBe('clean');
     expect(existsSync(r.file)).toBe(false);
@@ -71,7 +71,7 @@ describe('GBRA-133 wave 4: vouched clean probes outlive the process with persist
     expect((await withoutGit(r.root, () => r.fresh())).get('a.md')?.dp).toBe('unknown');
   }), 30_000);
 
-  test('a file with one malformed entry, or saved for another root, is ignored whole', () => withEnv({ GBRAIN_HOME: temp('gbrain-home-') }, async () => {
+  test('a file with one malformed entry, or saved for another root, is ignored whole', () => withEnv({ TENX_HOME: temp('tenxbrain-home-') }, async () => {
     const r = await vouchedRepo({ 'a.md': 'alpha\n', 'b.md': 'bravo\n' });
     await r.fresh({ persist: true });
     const saved = JSON.parse(readFileSync(r.file, 'utf8')) as { v: number; key: string; entries: Record<string, string> };
@@ -83,7 +83,7 @@ describe('GBRA-133 wave 4: vouched clean probes outlive the process with persist
     expect((await withoutGit(r.root, () => r.fresh({ persist: true }))).get('a.md')?.dp).toBe('unknown');
   }), 30_000);
 
-  test('a same-inode, same-size edit with a restored mtime after the save is a change', () => withEnv({ GBRAIN_HOME: temp('gbrain-home-') }, async () => {
+  test('a same-inode, same-size edit with a restored mtime after the save is a change', () => withEnv({ TENX_HOME: temp('tenxbrain-home-') }, async () => {
     const root = repo({ 'a.md': 'alpha one\n' });
     const past = Math.floor(Date.now() / 1000) - 3600;
     utimesSync(join(root, 'a.md'), past, past);
@@ -98,7 +98,7 @@ describe('GBRA-133 wave 4: vouched clean probes outlive the process with persist
     expect((await probeDirtiness(root, root, ['a.md'], tree, index, { persist: true })).get('a.md')).toEqual({ dp: 'modified', rawOid: blobOid('alpha two\n'), rawSha256: sha256('alpha two\n') });
   }), 30_000);
 
-  test('verify reads every reused probe and names the first that differs (a saved hash that is not the file)', () => withEnv({ GBRAIN_HOME: temp('gbrain-home-') }, async () => {
+  test('verify reads every reused probe and names the first that differs (a saved hash that is not the file)', () => withEnv({ TENX_HOME: temp('tenxbrain-home-') }, async () => {
     const r = await vouchedRepo({ 'a.md': 'alpha\n', 'b.md': 'bravo\n' });
     await r.fresh({ persist: true });
     const checks: Array<[number, string | null]> = [];

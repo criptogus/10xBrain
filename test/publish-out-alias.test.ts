@@ -1,5 +1,5 @@
 /**
- * gbrain publish wrote its output wherever --out pointed, so an --out that named the page itself through a symlink, a
+ * tenxbrain publish wrote its output wherever --out pointed, so an --out that named the page itself through a symlink, a
  * hard link or the same path replaced the page with the published copy, in HTML and --markdown mode alike. It now refuses with invalid_params when --out
  * resolves to the page (same real path, or the same file by device and inode) and writes nothing.
  */
@@ -27,7 +27,7 @@ async function publish(args: string[]): Promise<unknown> {
   try { await runPublish(args); return null; } catch (e) { return e; } finally { console.log = log; }
 }
 
-describe('gbrain publish never writes over the page itself', () => {
+describe('tenxbrain publish never writes over the page itself', () => {
   test('--out naming the same path is refused and the page is unchanged', async () => {
     expect({ error: await publish([page, '--out', page]), page: readFileSync(page, 'utf8') }).toEqual({ error: refused, page: PAGE });
   });

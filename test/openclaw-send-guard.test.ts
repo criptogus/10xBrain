@@ -1,8 +1,8 @@
 /**
- * GST-4377: the opt-in send guard of the OpenClaw skill-resolver plugin (gbrain setup openclaw --send-guard
+ * GST-4377: the opt-in send guard of the OpenClaw skill-resolver plugin (tenxbrain setup openclaw --send-guard
  * off|ask|owner-direct, --send-guard-allow <tool>), driven through the generated plugin under Node.
  *
- * Protects: off and an agent that never opted in change nothing; an unlisted tool and GBrain's own tools never ask; ask
+ * Protects: off and an agent that never opted in change nothing; an unlisted tool and TenxBrain's own tools never ask; ask
  * returns OpenClaw's requireApproval within the gateway's bounds (title 80, description 512, allow-once or deny, two
  * minutes, critical for spend) with no secret or whole body, and fails closed on deny, timeout, cancel and no route;
  * owner-direct passes only a user turn from a verified owner sender by host-derived fields; cron, heartbeat and memory
@@ -22,7 +22,7 @@ import { removeOpenclawSkillPlugin } from '../src/core/setup/openclaw-skill-plug
 setDefaultTimeout(120_000);
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
-function root(): string { const r = mkdtempSync(join(tmpdir(), 'gbrain-send-guard-')); roots.push(r); return r; }
+function root(): string { const r = mkdtempSync(join(tmpdir(), 'tenxbrain-send-guard-')); roots.push(r); return r; }
 
 const NODE = Bun.which('node');
 const OWNER = '424242';
@@ -34,25 +34,25 @@ interface Box { r: string; home: string; statePath: string; optinPath: string }
 
 function box(): Box {
   const r = root();
-  const home = join(r, 'gbrain');
+  const home = join(r, 'tenxbrain');
   mkdirSync(join(home, 'logs'), { recursive: true });
   return { r, home, statePath: join(home, 'openclaw-skill-resolver.json'), optinPath: join(home, 'openclaw-send-guard.json') };
 }
 
 function agentState(fields: Record<string, unknown>): string {
-  return JSON.stringify({ v: 1, gbrain_version: 'test', library_sha256: '0'.repeat(64), agents: { main: { mode: 'live', catalog: 'openclaw-main', skill_dirs: [], top_k: 3, min_match: 'description', exclude_ids: [], live_fraction: 1, pins_route: 'system', pinned_block: '', pinned_ids: [], owner_sender_ids: [OWNER], ...fields } } });
+  return JSON.stringify({ v: 1, tenxbrain_version: 'test', library_sha256: '0'.repeat(64), agents: { main: { mode: 'live', catalog: 'openclaw-main', skill_dirs: [], top_k: 3, min_match: 'description', exclude_ids: [], live_fraction: 1, pins_route: 'system', pinned_block: '', pinned_ids: [], owner_sender_ids: [OWNER], ...fields } } });
 }
 
-/** Load the generated plugin under Node and run each step through before_tool_call; gbrain itself is a script that prints policyAnswer (null: fails). */
+/** Load the generated plugin under Node and run each step through before_tool_call; tenxbrain itself is a script that prints policyAnswer (null: fails). */
 function drive(b: Box, steps: Step[], policy?: { map: string; answer: string | null }): { out: any[]; logs: any[]; policyCalls: number } {
   const plugin = join(b.r, 'plugin');
   mkdirSync(plugin, { recursive: true });
-  const bin = join(b.r, 'fake-gbrain');
+  const bin = join(b.r, 'fake-tenxbrain');
   const calls = join(b.r, 'policy-calls.log');
   writeFileSync(bin, '#!/bin/sh\ncat > /dev/null\necho x >> ' + calls + '\n' + (policy?.answer == null ? 'exit 1\n' : "printf '%s\\n' '" + policy.answer + "'\n"));
   chmodSync(bin, 0o755);
   if (policy) { mkdirSync(join(b.home, 'policy'), { recursive: true }); writeFileSync(join(b.home, 'policy', 'served.json'), '{}'); writeFileSync(join(b.home, 'policy', 'prefilter.tsv'), policy.map); }
-  writeFileSync(join(plugin, 'index.mjs'), openclawSkillLoaderJs({ home: b.home, libDir: join(b.home, 'lib'), statePath: b.statePath, logDir: join(b.home, 'logs'), gbrainBin: bin, gbrainHomeEnv: null }));
+  writeFileSync(join(plugin, 'index.mjs'), openclawSkillLoaderJs({ home: b.home, libDir: join(b.home, 'lib'), statePath: b.statePath, logDir: join(b.home, 'logs'), tenxbrainBin: bin, tenxbrainHomeEnv: null }));
   const script = join(b.r, 'drive.mjs');
   writeFileSync(script, [
     "import { pathToFileURL } from 'node:url';",
@@ -92,7 +92,7 @@ const email = (params: Record<string, unknown> = {}, name = 'gmail__send_email')
 const msg = (params: Record<string, unknown>) => ({ toolName: 'message', params, toolCallId: 'm1' });
 
 describe('the pinned action list', () => {
-  test('is versioned and digested, names each class, and never lists one of GBrain\'s own tools', () => {
+  test('is versioned and digested, names each class, and never lists one of TenxBrain\'s own tools', () => {
     expect(SEND_GUARD_LIST.version).toBe(2);
     expect(SEND_GUARD_LIST_DIGEST).toBe('3e607ce1832257a907a6d5b16ce4a5bdb3922cf67f44ab115de08104f5255363');
     expect(new Set(SEND_GUARD_LIST.tools.map((t) => t.class))).toEqual(new Set(['send', 'spend', 'delete', 'publish']));
@@ -169,7 +169,7 @@ describe('the pinned action list', () => {
     writeFileSync(b.statePath, JSON.stringify(doc));
     recordSendGuardOptin(b.home, { y: { send_guard: 'ask' } });
     const one = removeOpenclawSkillPlugin({ home: b.home, agents: ['main'], dryRun: true, dropGuard: true })!;
-    expect(one.error).toMatchObject({ code: 'skill_resolver_send_guard_set', commands: ['gbrain setup openclaw --skill-loading off --agent main --agent y --send-guard off'] });
+    expect(one.error).toMatchObject({ code: 'skill_resolver_send_guard_set', commands: ['tenxbrain setup openclaw --skill-loading off --agent main --agent y --send-guard off'] });
     expect(one.error!.message).toContain('for y (this command drops only the guards of the agents it names)');
     expect(removeOpenclawSkillPlugin({ home: b.home, agents: ['main'], dryRun: true })!.error).toMatchObject({ code: 'skill_resolver_send_guard_set' });
     expect(removeOpenclawSkillPlugin({ home: b.home, agents: ['main', 'y'], dryRun: true, dropGuard: true })!.error).toBeUndefined();
@@ -178,15 +178,15 @@ describe('the pinned action list', () => {
 });
 
 describe.skipIf(!NODE)('the send guard under Node', () => {
-  test('off, and an agent that never opted in, change nothing; unlisted and GBrain tools never ask in any mode', () => {
+  test('off, and an agent that never opted in, change nothing; unlisted and TenxBrain tools never ask in any mode', () => {
     const b = box();
     writeFileSync(b.statePath, agentState({}));
     expect(drive(b, [{ event: email(), ctx: user(STRANGER) }])).toMatchObject({ out: [null], logs: [] });
     writeFileSync(b.statePath, agentState({ send_guard: 'ask' }));
     const quiet = drive(b, [
       { event: { toolName: 'gmail__label_email', params: { id: 'x' } }, ctx: user(STRANGER) },
-      { event: { toolName: 'gbrain__delete_page', params: { slug: 'x' } }, ctx: user(STRANGER) },
-      { event: { toolName: 'mcp__gbrain__send_email', params: {} }, ctx: user(STRANGER) },
+      { event: { toolName: 'tenxbrain__delete_page', params: { slug: 'x' } }, ctx: user(STRANGER) },
+      { event: { toolName: 'mcp__tenxbrain__send_email', params: {} }, ctx: user(STRANGER) },
       { event: { toolName: 'exec', params: { command: 'ls' } }, ctx: user(STRANGER) },
       { event: msg({ action: 'react', emoji: 'thumbsup' }), ctx: user(STRANGER) },
     ]);
@@ -362,19 +362,19 @@ describe.skipIf(!NODE)('the send guard under Node', () => {
     const b = box();
     writeFileSync(b.statePath, agentState({ send_guard: 'ask' }));
     const map = 'gmail__send_email\t\n';
-    const denied = drive(b, [{ event: email(), ctx: user(OWNER) }], { map, answer: '{"gbrain_policy":1,"decision":"deny","reason":"policy_denied: no mail"}' });
+    const denied = drive(b, [{ event: email(), ctx: user(OWNER) }], { map, answer: '{"tenxbrain_policy":1,"decision":"deny","reason":"policy_denied: no mail"}' });
     expect(denied.out).toEqual([{ block: true, blockReason: 'policy_denied: no mail' }]);
     expect(denied.logs).toEqual([]);
     const b2 = box();
     writeFileSync(b2.statePath, agentState({ send_guard: 'ask' }));
-    const both = drive(b2, [{ event: { toolName: 'gmail__send_email', params: { to: 'alice-example@example.com' } }, ctx: user(OWNER), resolve: 'deny' }], { map, answer: '{"gbrain_policy":1,"decision":"ask","reason":"policy_ask: ask first"}' });
-    expect(both.out[0].requireApproval).toMatchObject({ title: 'GBrain agent policy', severity: 'warning', allowedDecisions: ['allow-once', 'deny'], timeoutMs: 120000, scope: { kind: 'message-send' } });
-    expect(both.out[0].requireApproval.description).toStartWith('policy_ask: ask first GBrain send guard (ask)');
+    const both = drive(b2, [{ event: { toolName: 'gmail__send_email', params: { to: 'alice-example@example.com' } }, ctx: user(OWNER), resolve: 'deny' }], { map, answer: '{"tenxbrain_policy":1,"decision":"ask","reason":"policy_ask: ask first"}' });
+    expect(both.out[0].requireApproval).toMatchObject({ title: 'TenxBrain agent policy', severity: 'warning', allowedDecisions: ['allow-once', 'deny'], timeoutMs: 120000, scope: { kind: 'message-send' } });
+    expect(both.out[0].requireApproval.description).toStartWith('policy_ask: ask first TenxBrain send guard (ask)');
     expect(both.logs.map((l) => l.decision)).toEqual(['asked', 'denied']);
     const b3 = box();
     writeFileSync(b3.statePath, agentState({ send_guard: 'off' }));
-    const alone = drive(b3, [{ event: email(), ctx: user(OWNER) }], { map, answer: '{"gbrain_policy":1,"decision":"ask","reason":"policy_ask: ask first"}' });
-    expect(alone.out).toEqual([{ requireApproval: { title: 'GBrain agent policy', description: 'policy_ask: ask first', severity: 'warning' }, onResolution: false }]);
+    const alone = drive(b3, [{ event: email(), ctx: user(OWNER) }], { map, answer: '{"tenxbrain_policy":1,"decision":"ask","reason":"policy_ask: ask first"}' });
+    expect(alone.out).toEqual([{ requireApproval: { title: 'TenxBrain agent policy', description: 'policy_ask: ask first', severity: 'warning' }, onResolution: false }]);
     const b4 = box();
     writeFileSync(b4.statePath, agentState({ send_guard: 'ask' }));
     const allowed = drive(b4, [{ event: email(), ctx: user(OWNER) }], { map, answer: null });
@@ -528,24 +528,24 @@ describe.skipIf(!NODE)('the send guard under Node', () => {
     expect(matched.out.every((o) => !!o?.requireApproval)).toBe(true);
     expect(matched.logs.map((l) => l.class)).toEqual(['send', 'send', 'send', 'spend', 'send', 'publish', 'delete', 'send', 'send']);
 
-    const gbrainOwn = drive(b, [
-      { event: email({}, 'gbrain:send_email'), ctx: user(STRANGER) },
-      { event: email({}, '  GBRAIN__SEND_EMAIL  '), ctx: user(STRANGER) },
-      { event: email({}, 'mcp__gbrain__sendEmail'), ctx: user(STRANGER) },
-      { event: { toolName: 'gbrain/delete_file', params: {} }, ctx: user(STRANGER) },
+    const tenxbrainOwn = drive(b, [
+      { event: email({}, 'tenxbrain:send_email'), ctx: user(STRANGER) },
+      { event: email({}, '  TENX__SEND_EMAIL  '), ctx: user(STRANGER) },
+      { event: email({}, 'mcp__tenxbrain__sendEmail'), ctx: user(STRANGER) },
+      { event: { toolName: 'tenxbrain/delete_file', params: {} }, ctx: user(STRANGER) },
     ]);
-    expect(gbrainOwn).toMatchObject({ out: [null, null, null, null], logs: [] });
+    expect(tenxbrainOwn).toMatchObject({ out: [null, null, null, null], logs: [] });
 
-    // Look-alike and nested MCP server names (g-brain, g_brain, gbrain-2, evil.gbrain.*, acme__gbrain__*) are NOT GBrain and MUST ask.
+    // Look-alike and nested MCP server names (g-brain, g_brain, tenxbrain-2, evil.tenxbrain.*, acme__tenxbrain__*) are NOT TenxBrain and MUST ask.
     const lookAlike = drive(b, [
       { event: email({}, 'g-brain__send_email'), ctx: user(STRANGER) },
       { event: email({}, 'g_brain__send_email'), ctx: user(STRANGER) },
-      { event: email({}, 'gbrain-2__send_email'), ctx: user(STRANGER) },
+      { event: email({}, 'tenxbrain-2__send_email'), ctx: user(STRANGER) },
       { event: email({}, 'mcp__g-brain__sendEmail'), ctx: user(STRANGER) },
-      { event: { toolName: 'gbrain-2:create_payment', params: { amount: '10' } }, ctx: user(STRANGER) },
-      { event: email({}, 'evil.gbrain.send_email'), ctx: user(STRANGER) },
-      { event: email({}, 'acme__gbrain__send_email'), ctx: user(STRANGER) },
-      { event: { toolName: 'mcp.evil.gbrain.create_payment', params: { amount: '10' } }, ctx: user(STRANGER) },
+      { event: { toolName: 'tenxbrain-2:create_payment', params: { amount: '10' } }, ctx: user(STRANGER) },
+      { event: email({}, 'evil.tenxbrain.send_email'), ctx: user(STRANGER) },
+      { event: email({}, 'acme__tenxbrain__send_email'), ctx: user(STRANGER) },
+      { event: { toolName: 'mcp.evil.tenxbrain.create_payment', params: { amount: '10' } }, ctx: user(STRANGER) },
     ]);
     expect(lookAlike.out.every((o) => !!o?.requireApproval)).toBe(true);
     expect(lookAlike.logs.map((l) => l.class)).toEqual(['send', 'send', 'send', 'send', 'spend', 'send', 'send', 'spend']);

@@ -1,9 +1,9 @@
 // Regression test for the nightly-quality-probe config-plane split-brain.
 //
-// The doctor check prints a paste-ready enable hint — `gbrain config set
+// The doctor check prints a paste-ready enable hint — `tenxbrain config set
 // autopilot.nightly_quality_probe.enabled true` — which writes the DB config
 // plane. But both the autopilot gate and the doctor check used to read ONLY
-// the file plane (~/.gbrain/config.json via loadConfig), so following the
+// the file plane (~/.tenxbrain/config.json via loadConfig), so following the
 // hint was a silent no-op: the probe never ran and doctor kept reporting
 // "disabled (opt-in)".
 //

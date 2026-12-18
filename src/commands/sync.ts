@@ -28,7 +28,7 @@ export interface SyncResult {
   leaseHeld?: import('../core/persistence/sync-lease.ts').DrainLeaseHeld;
   /**
    * #6712 PR 1 (#6552 §1): processing opt-outs this run kept from the unfinished cursor it resumed though the caller did
-   * not set them (`gbrain embed --stale` / `gbrain extract --stale` settle the pages they skipped).
+   * not set them (`tenxbrain embed --stale` / `tenxbrain extract --stale` settle the pages they skipped).
    */
   inherited_options?: Array<'noEmbed' | 'noExtract' | 'noSchemaPack'>;
   /** #6693: caller remembers refused while their page's file awaited import (or was held), replayed after this sync imported it. */
@@ -76,12 +76,12 @@ export interface SyncResult {
   tail?: Omit<import('../core/persistence/sync-tail.ts').SyncTailReport, 'links'>;
   /** GBRA-217: the pass's change-reason notices (a failed or capped trailer scan, a secret in a pushed trailer) and its count of skipped malformed trailers. */
   reason_notices?: import('../core/agent-output.ts').Notice[];
-  /** GST-2462: the run's one `privacy_label_ignored` notice, counting by value the pages it wrote whose privacy label gbrain ignores. */
+  /** GST-2462: the run's one `privacy_label_ignored` notice, counting by value the pages it wrote whose privacy label tenxbrain ignores. */
   privacy_label_notice?: import('../core/agent-output.ts').Notice;
   reason_trailers_malformed?: number;
   /** #5459 (P4.5): live pages a `--full` tree walk kept because their file is in the working tree and their import provenance is the working tree or unknown. */
   working_tree_kept?: number;
-  /** #8007: pages whose file is gone kept because gbrain.yml's storage section is invalid. */ storage_invalid_kept?: number; /** #7130: deletes a managed pass withheld; nothing was deleted. */ deletes_withheld?: import('../core/persistence/sync-pass-status.ts').SyncDeletesWithheld;
+  /** #8007: pages whose file is gone kept because tenxbrain.yml's storage section is invalid. */ storage_invalid_kept?: number; /** #7130: deletes a managed pass withheld; nothing was deleted. */ deletes_withheld?: import('../core/persistence/sync-pass-status.ts').SyncDeletesWithheld;
   /**
    * Aggregated alias/undeclared explicit-type warnings (schema.type_warnings,
    * default on) — one entry per distinct non-canonical type this run.
@@ -142,7 +142,7 @@ export interface SyncResult {
   connectorHolds?: { held: number; newly_held: number; retry_command: string; status_command: string };
   /**
    * #5988 Git holds: files held this run instead of blocking (detail capped at
-   * `GBRAIN_SYNC_HOLD_CAP`), their count (#7199: how many wait on a person), the source's outstanding total and the
+   * `TENX_SYNC_HOLD_CAP`), their count (#7199: how many wait on a person), the source's outstanding total and the
    * exact inspect and repair commands. Remote callers get `held_count` and
    * `holds_fix` (a host-operator relay) only.
    */
@@ -311,8 +311,8 @@ export interface SyncOpts {
    */
   concurrency?: number;
   /**
-   * Internal: skip acquiring the gbrain-sync DB lock. Set by the cycle
-   * handler (cycle.ts) which already holds gbrain-cycle and therefore
+   * Internal: skip acquiring the tenxbrain-sync DB lock. Set by the cycle
+   * handler (cycle.ts) which already holds tenxbrain-cycle and therefore
    * already serializes against other cycle runs. CLI sync, jobs handler,
    * and any external caller leave this undefined so they take the lock.
    *
@@ -325,17 +325,17 @@ export interface SyncOpts {
    * callers that already know which lock id they want.
    *
    * Defaults to:
-   *   - `gbrain-sync:<sourceId>` when `opts.sourceId` is set
+   *   - `tenxbrain-sync:<sourceId>` when `opts.sourceId` is set
    *     (multi-source / federated brains; the per-source invariant)
-   *   - `gbrain-sync` (the legacy global lock) when `sourceId` is unset
+   *   - `tenxbrain-sync` (the legacy global lock) when `sourceId` is unset
    *     (single-default-source brains; preserves bit-for-bit behavior
    *      for installs that never set up multiple sources)
    *
    * Why source-id keyed by default (v0.40.3.0):
    *   PR #1314 originally only changed the lock id inside the parallel
    *   `sync --all` fan-out. That introduced a worse race than the global
-   *   lock fixes — `gbrain sync --all` (per-source lock) running
-   *   concurrently with `gbrain sync --source foo` (global lock) would
+   *   lock fixes — `tenxbrain sync --all` (per-source lock) running
+   *   concurrently with `tenxbrain sync --source foo` (global lock) would
    *   both write source foo simultaneously. The fix: every source-scoped
    *   sync (CLI, --all fan-out, cycle, jobs handler) defaults to the
    *   per-source lock. Same source = same lock id, always.
@@ -553,7 +553,7 @@ export async function syncOneSource(
     sourceId: src.id,
     strategy: cfg.strategy,
     concurrency: shared.concurrency,
-    // lockId defaults to `gbrain-sync:${src.id}` via the performSync invariant (sourceId triggers it).
+    // lockId defaults to `tenxbrain-sync:${src.id}` via the performSync invariant (sourceId triggers it).
   };
   const result = await withSourcePrefix(src.id, () => performSync(engine, repoOpts));
   return { result, log };

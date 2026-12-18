@@ -1,5 +1,5 @@
 /**
- * Agent-instruction writeback override (gbrain.io memory settings, GBRA-219).
+ * Agent-instruction writeback override (tenxbrain.io memory settings, GBRA-219).
  *
  * `memory.agent_writeback = inherit | off | salient | all` changes ONLY what
  * agents are told to save: the ambient-writeback section and the short
@@ -23,7 +23,7 @@
  */
 
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { executeRawJsonb } from '../sql-query.ts';
 import { resolveWritebackConfig, type WritebackConfig, type WritebackMode } from './writeback-config.ts';
 
@@ -58,7 +58,7 @@ export function parseAgentWriteback(raw: unknown): AgentWritebackValue | null | 
 const overrideLkg = new WeakMap<BrainEngine, AgentWritebackValue | null>();
 
 /** Never throws. `fileCfg` is passed through to the operator resolver as drift/LKG input only. */
-export async function resolveAgentWriteback(engine: BrainEngine, fileCfg?: GBrainConfig | null): Promise<AgentWritebackResolution> {
+export async function resolveAgentWriteback(engine: BrainEngine, fileCfg?: TenxBrainConfig | null): Promise<AgentWritebackResolution> {
   const operator = await resolveWritebackConfig(engine, fileCfg);
   const reasons: string[] = [];
   if (operator.read_error) reasons.push('operator_mode_unreadable');

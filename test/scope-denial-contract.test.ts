@@ -1,7 +1,7 @@
 /**
  * B5 contract: every scope deny path builds one envelope (code
  * insufficient_scope, the caller's frozen `error`, client id + current scopes
- * in `why`, the exact `gbrain auth` command, actor host_admin on http), and a
+ * in `why`, the exact `tenxbrain auth` command, actor host_admin on http), and a
  * 429 on the thin client's /token mint renders as rate_limited with a
  * provider-side wait.
  */
@@ -16,20 +16,20 @@ const envelope = (e: unknown, transport: 'stdio' | 'http' = 'http') => toAgentEr
 
 describe('scope denials (B5)', () => {
   test('serve-http OAuth client: frozen error, canonical code, exact rescope command', () => {
-    const env = envelope(scopeDeniedError({ op: 'put_page', required: ['write'], auth: { clientId: 'gbrain_cl_abc', scopes: ['read'] }, transport: 'http' }));
+    const env = envelope(scopeDeniedError({ op: 'put_page', required: ['write'], auth: { clientId: 'tenxbrain_cl_abc', scopes: ['read'] }, transport: 'http' }));
     expect(env).toMatchObject({
       error: 'insufficient_scope', code: 'insufficient_scope', reason: 'insufficient_scope',
       message: "Operation put_page requires 'write' scope",
-      why: "Client gbrain_cl_abc has scopes [read]; put_page needs 'write'.",
+      why: "Client tenxbrain_cl_abc has scopes [read]; put_page needs 'write'.",
       class: 'host_only', retryable: false,
       fix: {
-        argv: ['gbrain', 'auth', 'rescope', '--client', 'gbrain_cl_abc', '--scopes', 'read,write'],
-        command: 'gbrain auth rescope --client gbrain_cl_abc --scopes read,write',
+        argv: ['tenxbrain', 'auth', 'rescope', '--client', 'tenxbrain_cl_abc', '--scopes', 'read,write'],
+        command: 'tenxbrain auth rescope --client tenxbrain_cl_abc --scopes read,write',
         consent: ['credentials'], actor: 'host_admin', next: 'tell_user_to_run',
       },
     });
-    expect(env.fix?.user_message).toContain('whoever runs this gbrain server');
-    expect(env.suggestion).toContain('gbrain auth rescope --client gbrain_cl_abc --scopes read,write');
+    expect(env.fix?.user_message).toContain('whoever runs this tenxbrain server');
+    expect(env.suggestion).toContain('tenxbrain auth rescope --client tenxbrain_cl_abc --scopes read,write');
   });
 
   test('legacy bearer token: error stays permission_denied; rescope-token by id', () => {
@@ -40,7 +40,7 @@ describe('scope denials (B5)', () => {
     }));
     expect(env).toMatchObject({
       error: 'permission_denied', code: 'insufficient_scope', message: 'Tool requires agent scope',
-      fix: { argv: ['gbrain', 'auth', 'rescope-token', '--id', id, '--scopes', 'read,write,agent'], actor: 'host_admin' },
+      fix: { argv: ['tenxbrain', 'auth', 'rescope-token', '--id', id, '--scopes', 'read,write,agent'], actor: 'host_admin' },
     });
     expect(isScopeErrorCode(env.error, env.code, env.reason)).toBe(true);
   });
@@ -52,13 +52,13 @@ describe('scope denials (B5)', () => {
     }), 'stdio');
     expect(env).toMatchObject({
       error: 'permission_denied', code: 'insufficient_scope',
-      fix: { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'user', next: 'tell_user_to_run' },
+      fix: { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'user', next: 'tell_user_to_run' },
     });
   });
 
   test('a hostile client id never reaches argv', () => {
     const e = scopeDeniedError({ op: 'put_page', required: ['write'], auth: { clientId: '--yes; rm -rf', scopes: [] }, transport: 'http' });
-    expect(e.fix?.argv).toEqual(['gbrain', 'auth', 'clients', '--json']);
+    expect(e.fix?.argv).toEqual(['tenxbrain', 'auth', 'clients', '--json']);
   });
 });
 
@@ -68,12 +68,12 @@ describe('thin-client /token 429 (#5949, B5)', () => {
       status: 429, retry_after_s: 900, code: 'rate_limited',
       why: "The brain host's OAuth /token mint budget is spent (HTTP 429); it clears by itself in 900s.",
       suggestion: 'Wait 900s, then re-run the same command.',
-      fix: { argv: ['gbrain', 'remote', 'doctor', '--json'], consent: [], actor: 'provider', why: 'Retry after 900s.', requires_exclusive: false },
+      fix: { argv: ['tenxbrain', 'remote', 'doctor', '--json'], consent: [], actor: 'provider', why: 'Retry after 900s.', requires_exclusive: false },
     });
     const env = toAgentError(err, { transport: 'cli', command: 'search', render: { transport: 'cli', isCallable: () => false, preapproved: () => false } });
     expect(env).toMatchObject({
       error: 'rate_limited', code: 'rate_limited', retryable: true, class: 'retryable',
-      fix: { actor: 'provider', next: 'wait', command: 'gbrain remote doctor --json' },
+      fix: { actor: 'provider', next: 'wait', command: 'tenxbrain remote doctor --json' },
     });
     expect(env.why).toContain('900s');
   });

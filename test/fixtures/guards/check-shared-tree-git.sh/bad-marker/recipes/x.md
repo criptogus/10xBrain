@@ -1,5 +1,5 @@
 # Recipe
 
 ```bash
-git reset --hard origin/main  # gbrain-allow-shared-tree-git:
+git reset --hard origin/main  # 10xbrain-allow-shared-tree-git:
 ```

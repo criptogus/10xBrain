@@ -1,6 +1,6 @@
 /**
  * GST-6367 Bug 2 regression tests:
- * Local .gbrain ignore entries (such as .gbrain-source from `gbrain sources attach`)
+ * Local .tenxbrain ignore entries (such as .tenxbrain-source from `tenxbrain sources attach`)
  * must be recorded in the repository's local exclude file resolved via
  * `git rev-parse --git-path info/exclude` (supporting main checkouts, subdirectories,
  * and linked git worktrees) rather than modifying tracked `.gitignore`, while
@@ -45,15 +45,15 @@ function makeGitRepo(gitignoreContent = 'node_modules/\n'): string {
 
 const dummyEngine = new Proxy({}, { get() { throw new Error('engine should not be touched by attach'); } });
 
-describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never tracked .gitignore', () => {
-  test('gbrain sources attach excludes .gbrain-source in .git/info/exclude and leaves tracked .gitignore and git status clean', async () => {
+describe('GST-6367 Bug 2: local .tenxbrain ignores use git info/exclude, never tracked .gitignore', () => {
+  test('tenxbrain sources attach excludes .tenxbrain-source in .git/info/exclude and leaves tracked .gitignore and git status clean', async () => {
     const prevCwd = process.cwd();
     const base = makeGitRepo('node_modules/\n');
     const repo = join(base, 'repo');
     try {
       process.chdir(repo);
       await runSources(dummyEngine as never, ['attach', 'repo-a']);
-      expect(readFileSync(join(repo, '.gbrain-source'), 'utf8')).toBe('repo-a\n');
+      expect(readFileSync(join(repo, '.tenxbrain-source'), 'utf8')).toBe('repo-a\n');
       // Tracked .gitignore MUST remain byte-for-byte untouched
       expect(readFileSync(join(repo, '.gitignore'), 'utf8')).toBe('node_modules/\n');
       // git status & git diff MUST be completely clean
@@ -62,13 +62,13 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
       // info/exclude holds the local ignore entry
       const excludePath = resolve(repo, git(repo, ['rev-parse', '--git-path', 'info/exclude']));
       const excludeContent = readFileSync(excludePath, 'utf8');
-      expect(excludeContent).toContain('.gbrain-source');
+      expect(excludeContent).toContain('.tenxbrain-source');
 
       // Idempotent on second attach
       await runSources(dummyEngine as never, ['attach', 'repo-b']);
-      expect(readFileSync(join(repo, '.gbrain-source'), 'utf8')).toBe('repo-b\n');
+      expect(readFileSync(join(repo, '.tenxbrain-source'), 'utf8')).toBe('repo-b\n');
       const after = readFileSync(excludePath, 'utf8');
-      const occurrences = after.split('\n').filter(l => l.trim() === '/.gbrain-source' || l.trim() === '.gbrain-source').length;
+      const occurrences = after.split('\n').filter(l => l.trim() === '/.tenxbrain-source' || l.trim() === '.tenxbrain-source').length;
       expect(occurrences).toBe(1);
     } finally {
       process.chdir(prevCwd);
@@ -76,7 +76,7 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
     }
   });
 
-  test('gbrain sources attach inside a linked git worktree writes to shared git info/exclude via rev-parse --git-path', async () => {
+  test('tenxbrain sources attach inside a linked git worktree writes to shared git info/exclude via rev-parse --git-path', async () => {
     const prevCwd = process.cwd();
     const base = makeGitRepo('dist/\n');
     const repo = join(base, 'repo');
@@ -86,7 +86,7 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
       process.chdir(worktree);
       await runSources(dummyEngine as never, ['attach', 'wt-source']);
 
-      expect(readFileSync(join(worktree, '.gbrain-source'), 'utf8')).toBe('wt-source\n');
+      expect(readFileSync(join(worktree, '.tenxbrain-source'), 'utf8')).toBe('wt-source\n');
       // Neither main nor linked worktree .gitignore is modified
       expect(readFileSync(join(worktree, '.gitignore'), 'utf8')).toBe('dist/\n');
       expect(readFileSync(join(repo, '.gitignore'), 'utf8')).toBe('dist/\n');
@@ -96,14 +96,14 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
       // Shared info/exclude resolved via git rev-parse --git-path info/exclude holds the entry
       const excludePath = resolve(worktree, git(worktree, ['rev-parse', '--git-path', 'info/exclude']));
       expect(existsSync(excludePath)).toBe(true);
-      expect(readFileSync(excludePath, 'utf8')).toContain('.gbrain-source');
+      expect(readFileSync(excludePath, 'utf8')).toContain('.tenxbrain-source');
     } finally {
       process.chdir(prevCwd);
       rmSync(base, { recursive: true, force: true });
     }
   });
 
-  test('gbrain sources attach in a repo subdirectory records the repo-relative path in info/exclude', async () => {
+  test('tenxbrain sources attach in a repo subdirectory records the repo-relative path in info/exclude', async () => {
     const prevCwd = process.cwd();
     const base = makeGitRepo('node_modules/\n');
     const repo = join(base, 'repo');
@@ -113,20 +113,20 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
       process.chdir(subdir);
       await runSources(dummyEngine as never, ['attach', 'pkg-app']);
 
-      expect(readFileSync(join(subdir, '.gbrain-source'), 'utf8')).toBe('pkg-app\n');
+      expect(readFileSync(join(subdir, '.tenxbrain-source'), 'utf8')).toBe('pkg-app\n');
       expect(readFileSync(join(repo, '.gitignore'), 'utf8')).toBe('node_modules/\n');
       expect(git(repo, ['status', '--porcelain'])).toBe('');
       const excludePath = resolve(subdir, git(subdir, ['rev-parse', '--git-path', 'info/exclude']));
-      expect(readFileSync(excludePath, 'utf8')).toContain('/packages/app/.gbrain-source');
+      expect(readFileSync(excludePath, 'utf8')).toContain('/packages/app/.tenxbrain-source');
     } finally {
       process.chdir(prevCwd);
       rmSync(base, { recursive: true, force: true });
     }
   });
 
-  test('backward compatibility: repos that already ignore .gbrain-source in .gitignore keep both .gitignore and info/exclude untouched', async () => {
+  test('backward compatibility: repos that already ignore .tenxbrain-source in .gitignore keep both .gitignore and info/exclude untouched', async () => {
     const prevCwd = process.cwd();
-    const base = makeGitRepo('node_modules/\n.gbrain-source\n');
+    const base = makeGitRepo('node_modules/\n.tenxbrain-source\n');
     const repo = join(base, 'repo');
     try {
       const excludePath = resolve(repo, git(repo, ['rev-parse', '--git-path', 'info/exclude']));
@@ -134,8 +134,8 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
       process.chdir(repo);
       await runSources(dummyEngine as never, ['attach', 'compat-src']);
 
-      expect(readFileSync(join(repo, '.gbrain-source'), 'utf8')).toBe('compat-src\n');
-      expect(readFileSync(join(repo, '.gitignore'), 'utf8')).toBe('node_modules/\n.gbrain-source\n');
+      expect(readFileSync(join(repo, '.tenxbrain-source'), 'utf8')).toBe('compat-src\n');
+      expect(readFileSync(join(repo, '.gitignore'), 'utf8')).toBe('node_modules/\n.tenxbrain-source\n');
       expect(git(repo, ['status', '--porcelain'])).toBe('');
       const excludeAfter = existsSync(excludePath) ? readFileSync(excludePath, 'utf8') : '';
       expect(excludeAfter).toBe(excludeBefore);
@@ -145,13 +145,13 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
     }
   });
 
-  test('outside a git repo, gbrain sources attach writes .gbrain-source cleanly without creating .git or .gitignore', async () => {
+  test('outside a git repo, tenxbrain sources attach writes .tenxbrain-source cleanly without creating .git or .gitignore', async () => {
     const prevCwd = process.cwd();
     const dir = mkdtempSync(join(tmpdir(), 'gb-no-git-'));
     try {
       process.chdir(dir);
       await runSources(dummyEngine as never, ['attach', 'plain-src']);
-      expect(readFileSync(join(dir, '.gbrain-source'), 'utf8')).toBe('plain-src\n');
+      expect(readFileSync(join(dir, '.tenxbrain-source'), 'utf8')).toBe('plain-src\n');
       expect(existsSync(join(dir, '.gitignore'))).toBe(false);
       expect(existsSync(join(dir, '.git'))).toBe(false);
     } finally {
@@ -160,7 +160,7 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
     }
   });
 
-  test('ensureLocalGitExclude handles .gbrain/ directories, missing trailing newline, and linked worktrees', () => {
+  test('ensureLocalGitExclude handles .tenxbrain/ directories, missing trailing newline, and linked worktrees', () => {
     const base = makeGitRepo('node_modules/\n');
     const repo = join(base, 'repo');
     const worktree = join(base, 'wt-dir');
@@ -169,20 +169,20 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
       const excludePath = resolve(worktree, git(worktree, ['rev-parse', '--git-path', 'info/exclude']));
       // Strip trailing newline to verify clean newline separation
       writeFileSync(excludePath, '# custom rule without newline', 'utf8');
-      const gbrainDir = join(worktree, '.gbrain');
-      mkdirSync(gbrainDir, { recursive: true });
-      writeFileSync(join(gbrainDir, 'config.json'), '{}\n', 'utf8');
+      const tenxbrainDir = join(worktree, '.tenxbrain');
+      mkdirSync(tenxbrainDir, { recursive: true });
+      writeFileSync(join(tenxbrainDir, 'config.json'), '{}\n', 'utf8');
 
-      const res = ensureLocalGitExclude(worktree, [gbrainDir]);
-      expect(res.excluded).toEqual(['/.gbrain/']);
+      const res = ensureLocalGitExclude(worktree, [tenxbrainDir]);
+      expect(res.excluded).toEqual(['/.tenxbrain/']);
       expect(readFileSync(join(worktree, '.gitignore'), 'utf8')).toBe('node_modules/\n');
       expect(git(worktree, ['status', '--porcelain'])).toBe('');
-      expect(readFileSync(excludePath, 'utf8')).toBe('# custom rule without newline\n/.gbrain/\n');
+      expect(readFileSync(excludePath, 'utf8')).toBe('# custom rule without newline\n/.tenxbrain/\n');
 
       // Re-run is a clean no-op
-      const res2 = ensureLocalGitExclude(worktree, [gbrainDir]);
+      const res2 = ensureLocalGitExclude(worktree, [tenxbrainDir]);
       expect(res2.excluded).toEqual([]);
-      expect(res2.skippedAlreadyIgnored).toEqual(['/.gbrain/']);
+      expect(res2.skippedAlreadyIgnored).toEqual(['/.tenxbrain/']);
     } finally {
       rmSync(base, { recursive: true, force: true });
     }
@@ -195,28 +195,28 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
     mkdirSync(bracketDir, { recursive: true });
     const excludePath = join(repo, '.git', 'info', 'exclude');
     try {
-      writeFileSync(join(bracketDir, '.gbrain-source'), 'bracket-src\n');
-      const bracketRes = ensureLocalGitExclude(bracketDir, ['.gbrain-source']);
-      expect(bracketRes.excluded).toEqual(['/app/\\[id\\]/.gbrain-source']);
+      writeFileSync(join(bracketDir, '.tenxbrain-source'), 'bracket-src\n');
+      const bracketRes = ensureLocalGitExclude(bracketDir, ['.tenxbrain-source']);
+      expect(bracketRes.excluded).toEqual(['/app/\\[id\\]/.tenxbrain-source']);
       expect(git(repo, ['status', '--porcelain'])).toBe('');
 
-      writeFileSync(excludePath, '/app/\\[id\\]/.gbrain-source\n/.gbrain-source\n!/.gbrain-source\n');
-      writeFileSync(join(repo, '.gbrain-source'), 're-excluded\n');
-      const negatedRes = ensureLocalGitExclude(repo, ['.gbrain-source']);
-      expect(negatedRes.excluded).toEqual(['/.gbrain-source']);
+      writeFileSync(excludePath, '/app/\\[id\\]/.tenxbrain-source\n/.tenxbrain-source\n!/.tenxbrain-source\n');
+      writeFileSync(join(repo, '.tenxbrain-source'), 're-excluded\n');
+      const negatedRes = ensureLocalGitExclude(repo, ['.tenxbrain-source']);
+      expect(negatedRes.excluded).toEqual(['/.tenxbrain-source']);
       expect(git(repo, ['status', '--porcelain'])).toBe('');
 
       // Idempotency when target is already staged in the index or negated in .gitignore
-      git(repo, ['add', '-f', '.gbrain-source']);
-      const indexedRes = ensureLocalGitExclude(repo, ['.gbrain-source']);
+      git(repo, ['add', '-f', '.tenxbrain-source']);
+      const indexedRes = ensureLocalGitExclude(repo, ['.tenxbrain-source']);
       expect(indexedRes.excluded).toEqual([]);
-      expect(indexedRes.skippedAlreadyIgnored).toEqual(['/.gbrain-source']);
-      const linesAfterIndexed = readFileSync(excludePath, 'utf8').split('\n').filter((l) => l.trim() === '/.gbrain-source');
+      expect(indexedRes.skippedAlreadyIgnored).toEqual(['/.tenxbrain-source']);
+      const linesAfterIndexed = readFileSync(excludePath, 'utf8').split('\n').filter((l) => l.trim() === '/.tenxbrain-source');
       expect(linesAfterIndexed.length).toBe(2); // original + post-negation; indexed re-run appended nothing
 
       const outside = ensureLocalGitExclude(repo, [join(base, 'outside.txt'), 'bad\npath']);
       expect(outside.excluded).toEqual([]);
-      const missing = ensureLocalGitExclude(join(base, 'does-not-exist'), ['.gbrain-source']);
+      const missing = ensureLocalGitExclude(join(base, 'does-not-exist'), ['.tenxbrain-source']);
       expect(missing).toEqual({ excludeFile: null, excluded: [], skippedAlreadyIgnored: [] });
     } finally {
       rmSync(base, { recursive: true, force: true });
@@ -233,11 +233,11 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
       mkdirSync(sub, { recursive: true });
       const linkInOuter = join(outerRepo, 'sub_link');
       symlinkSync(sub, linkInOuter);
-      writeFileSync(join(sub, '.gbrain-source'), 'sub-src\n');
+      writeFileSync(join(sub, '.tenxbrain-source'), 'sub-src\n');
 
       const outerExcludeBefore = readFileSync(join(outerRepo, '.git', 'info', 'exclude'), 'utf8');
-      const res = ensureLocalGitExclude(linkInOuter, [join(linkInOuter, '.gbrain-source')]);
-      expect(res.excluded).toEqual(['/sub1/.gbrain-source']);
+      const res = ensureLocalGitExclude(linkInOuter, [join(linkInOuter, '.tenxbrain-source')]);
+      expect(res.excluded).toEqual(['/sub1/.tenxbrain-source']);
       // Must NOT leak into outerRepo's .git/info/exclude; must update realRepo's exclude and clean realRepo status.
       expect(readFileSync(join(outerRepo, '.git', 'info', 'exclude'), 'utf8')).toBe(outerExcludeBefore);
       expect(git(realRepo, ['status', '--porcelain'])).toBe('');
@@ -249,34 +249,34 @@ describe('GST-6367 Bug 2: local .gbrain ignores use git info/exclude, never trac
       const realExclude = join(realRepo, '.git', 'info', 'exclude');
       rmSync(realExclude, { force: true });
       symlinkSync(escapedTarget, realExclude);
-      writeFileSync(join(realRepo, '.gbrain-source'), 'escape-test\n');
-      const blocked = ensureLocalGitExclude(realRepo, ['.gbrain-source']);
+      writeFileSync(join(realRepo, '.tenxbrain-source'), 'escape-test\n');
+      const blocked = ensureLocalGitExclude(realRepo, ['.tenxbrain-source']);
       expect(blocked.excluded).toEqual([]);
       expect(readFileSync(escapedTarget, 'utf8')).toBe('# outside\n');
 
       const danglingTarget = join(outerBase, 'dangling-never-create.txt');
       rmSync(realExclude, { force: true });
       symlinkSync(danglingTarget, realExclude);
-      expect(ensureLocalGitExclude(realRepo, ['.gbrain-source']).excluded).toEqual([]);
+      expect(ensureLocalGitExclude(realRepo, ['.tenxbrain-source']).excluded).toEqual([]);
       expect(existsSync(danglingTarget)).toBe(false);
 
       const configBefore = readFileSync(join(realRepo, '.git', 'config'), 'utf8');
       rmSync(realExclude, { force: true });
       symlinkSync('../config', realExclude);
-      expect(ensureLocalGitExclude(realRepo, ['.gbrain-source']).excluded).toEqual([]);
+      expect(ensureLocalGitExclude(realRepo, ['.tenxbrain-source']).excluded).toEqual([]);
       expect(readFileSync(join(realRepo, '.git', 'config'), 'utf8')).toBe(configBefore);
 
-      // Literal pathspecs in ls-files: tracked app/i/.gbrain-source must NOT block excluding app/[id]/.gbrain-source.
+      // Literal pathspecs in ls-files: tracked app/i/.tenxbrain-source must NOT block excluding app/[id]/.tenxbrain-source.
       const trackedSibling = join(outerRepo, 'app', 'i');
       const bracketDir = join(outerRepo, 'app', '[id]');
       mkdirSync(trackedSibling, { recursive: true });
       mkdirSync(bracketDir, { recursive: true });
-      writeFileSync(join(trackedSibling, '.gbrain-source'), 'tracked-i\n');
-      git(outerRepo, ['add', 'app/i/.gbrain-source']);
+      writeFileSync(join(trackedSibling, '.tenxbrain-source'), 'tracked-i\n');
+      git(outerRepo, ['add', 'app/i/.tenxbrain-source']);
       git(outerRepo, ['commit', '-q', '-m', 'track sibling']);
-      writeFileSync(join(bracketDir, '.gbrain-source'), 'untracked-bracket\n');
-      const litRes = ensureLocalGitExclude(bracketDir, ['.gbrain-source']);
-      expect(litRes.excluded).toEqual(['/app/\\[id\\]/.gbrain-source']);
+      writeFileSync(join(bracketDir, '.tenxbrain-source'), 'untracked-bracket\n');
+      const litRes = ensureLocalGitExclude(bracketDir, ['.tenxbrain-source']);
+      expect(litRes.excluded).toEqual(['/app/\\[id\\]/.tenxbrain-source']);
       expect(git(outerRepo, ['status', '--porcelain', '--', 'app'])).toBe('');
     } finally {
       rmSync(outerBase, { recursive: true, force: true });

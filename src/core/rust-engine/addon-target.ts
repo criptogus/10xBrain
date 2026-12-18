@@ -1,4 +1,4 @@
-/** The addon target name of the machine gbrain is running on (the only place the loader reads the C runtime family). */
+/** The addon target name of the machine tenxbrain is running on (the only place the loader reads the C runtime family). */
 import { familySync, GLIBC, MUSL } from 'detect-libc';
 
 /**

@@ -328,7 +328,7 @@
             "<anonymous>"
           ],
           "method": "get",
-          "path": "/.well-known/gbrain"
+          "path": "/.well-known/tenxbrain"
         },
         {
           "handlers": [
@@ -1329,7 +1329,7 @@
             "<anonymous>"
           ],
           "method": "get",
-          "path": "/.well-known/gbrain"
+          "path": "/.well-known/tenxbrain"
         },
         {
           "handlers": [

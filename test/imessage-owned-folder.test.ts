@@ -1,6 +1,6 @@
 /**
  * GST-3022: on a personal, unmanaged brain whose default source is a Git checkout, an imessage source keeps its chat-day
- * pages as files under `.gbrain-owned/<id>/` in that checkout, one commit per run, written before the database rows.
+ * pages as files under `.tenxbrain-owned/<id>/` in that checkout, one commit per run, written before the database rows.
  * Synthetic helper (test/helpers/imessage-helper-fixture.ts); no network, no Mac, no real messages.
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
@@ -60,7 +60,7 @@ const commits = (repo: string) => Number(git(repo, 'rev-list', '--count', 'HEAD'
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-owned-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-owned-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
 }, 120_000);
@@ -85,7 +85,7 @@ async function setup() {
   const id = `imessage-${k}`;
   const config = { kind: 'imessage', federated: false };
   await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,NULL,$2::text::jsonb)', [id, JSON.stringify(config)]);
-  return { repo, remote, id, cfg: parseIMessageSourceConfig(config), folder: join(repo, '.gbrain-owned', id) };
+  return { repo, remote, id, cfg: parseIMessageSourceConfig(config), folder: join(repo, '.tenxbrain-owned', id) };
 }
 const helper = (fake: FakeHelper) => imessageHelper({ sourceId: 'test', port: 47001, token: HELPER_TEST_TOKEN, fetchImpl: helperFetch(fake) });
 const run = (id: string, cfg: ReturnType<typeof parseIMessageSourceConfig>, fake: FakeHelper, extra: { now?: number; full?: boolean } = {}) =>
@@ -117,7 +117,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     const result = await run(id, cfg, mac());
     expect(result.added).toBe(3);
     expect(commits(repo)).toBe(before + 1);
-    expect(git(repo, 'log', '-1', '--format=%s').stdout.trim()).toBe(`imessage(${id}): import 3 chat-days into .gbrain-owned/${id} (${remote.replace(/\.git$/, '')})`);
+    expect(git(repo, 'log', '-1', '--format=%s').stdout.trim()).toBe(`imessage(${id}): import 3 chat-days into .tenxbrain-owned/${id} (${remote.replace(/\.git$/, '')})`);
     expect(readFileSync(join(folder, dayFile(ALICE, 2)), 'utf8')).toContain('Lunch at noon tomorrow?');
     expect(JSON.parse(readFileSync(join(folder, 'OWNER.json'), 'utf8')).source_id).toBe(id);
     expect(readFileSync(join(folder, 'README.md'), 'utf8')).toContain(remote.replace(/\.git$/, ''));
@@ -128,11 +128,11 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     expect(state.owned!.last_batch).toBe(git(repo, 'rev-parse', 'HEAD').stdout.trim());
     expect(await pageCount(id)).toBe(3);
     const pending = (await readPagesIn(engine, [id])).get(id)!;
-    expect(pending).toMatchObject({ record: 'folder', folder: `.gbrain-owned/${id}`, files: 3, days_held: 0, pushed: 'pending' });
+    expect(pending).toMatchObject({ record: 'folder', folder: `.tenxbrain-owned/${id}`, files: 3, days_held: 0, pushed: 'pending' });
     git(repo, 'push', '-q', '-u', 'origin', 'main');
     const pushed = (await readPagesIn(engine, [id])).get(id)!;
     expect(pushed.pushed).toBe('pushed');
-    expect(pagesInLine(id, pushed)).toContain(`pages in .gbrain-owned/${id}/ (3 day file(s)), last commit `);
+    expect(pagesInLine(id, pushed)).toContain(`pages in .tenxbrain-owned/${id}/ (3 day file(s)), last commit `);
   });
 
   test('a quiet run commits nothing; an edit commits one; an emptied day removes its file in one commit', async () => {
@@ -178,7 +178,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     const clean = readFileSync(join(folder, dayFile(ALICE, 1)), 'utf8');
     const c1 = commits(repo);
     fake.chats[0]!.messages[2]!.text = `key ${'AKIA'}${'ABCDEFGHIJKLMNOP'} here`;
-    await withEnv({ GBRAIN_SECRETS_ON_PUSH: 'refuse' }, async () => {
+    await withEnv({ TENX_SECRETS_ON_PUSH: 'refuse' }, async () => {
       await run(id, cfg, fake, { now: NOW + 60_000 });
       expect(commits(repo)).toBe(c1);
       expect(readFileSync(join(folder, dayFile(ALICE, 1)), 'utf8')).toBe(clean);
@@ -250,9 +250,9 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     const { repo, id, cfg, folder } = await setup();
     const fake = mac();
     fake.chats[0]!.messages[2]!.text = `key ${'AKIA'}${'ABCDEFGHIJKLMNOP'} here`;
-    await withEnv({ GBRAIN_SECRETS_ON_PUSH: undefined }, () => run(id, cfg, fake));
+    await withEnv({ TENX_SECRETS_ON_PUSH: undefined }, () => run(id, cfg, fake));
     const file = join(folder, dayFile(ALICE, 1));
-    const outcome = await withEnv({ GBRAIN_HOME: join(home, `gbrain-home-${id}`), GBRAIN_SECRETS_ON_PUSH: undefined },
+    const outcome = await withEnv({ TENX_HOME: join(home, `tenxbrain-home-${id}`), TENX_SECRETS_ON_PUSH: undefined },
       async () => redactUnpushed(repo, { base: '', sealer: spoolSealer(repo, null) })) as RedactOutcome;
     expect(outcome.new_head).not.toBe(outcome.old_head);
     expect(readFileSync(file, 'utf8')).toContain('<REDACTED:');
@@ -260,7 +260,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     expect((await readPagesIn(engine, [id])).get(id)!.last_batch).toBe(rebuilt);
     const c1 = commits(repo);
     fake.chats[0]!.messages.push({ rowid: 13, at: at(1, 9), text: 'Parking on level two.' });
-    await withEnv({ GBRAIN_SECRETS_ON_PUSH: undefined }, () => run(id, cfg, fake, { now: NOW + 60_000 }));
+    await withEnv({ TENX_SECRETS_ON_PUSH: undefined }, () => run(id, cfg, fake, { now: NOW + 60_000 }));
     expect(commits(repo)).toBe(c1 + 1);
     expect(readFileSync(file, 'utf8')).toContain('Parking on level two.');
     expect((await stateOf(id)).owned!.held ?? {}).toEqual({});
@@ -273,9 +273,9 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     const { repo, id, cfg, folder } = await setup();
     const fake = mac();
     fake.chats[0]!.messages[2]!.text = `key ${'AKIA'}${'ABCDEFGHIJKLMNOP'} here`;
-    await withEnv({ GBRAIN_SECRETS_ON_PUSH: undefined }, () => run(id, cfg, fake));
+    await withEnv({ TENX_SECRETS_ON_PUSH: undefined }, () => run(id, cfg, fake));
     const file = join(folder, dayFile(ALICE, 1));
-    const outcome = await withEnv({ GBRAIN_HOME: join(home, `gbrain-home-${id}`), GBRAIN_SECRETS_ON_PUSH: undefined },
+    const outcome = await withEnv({ TENX_HOME: join(home, `tenxbrain-home-${id}`), TENX_SECRETS_ON_PUSH: undefined },
       async () => redactUnpushed(repo, { base: '', sealer: spoolSealer(repo, null) })) as RedactOutcome;
     expect(outcome.new_head).not.toBe(outcome.old_head);
     expect(git(repo, 'reset', '-q', '--hard', outcome.old_head!).status).toBe(0);
@@ -283,7 +283,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     expect((await readPagesIn(engine, [id])).get(id)!.last_batch).toBe(outcome.old_head);
     const c1 = commits(repo);
     fake.chats[0]!.messages.push({ rowid: 13, at: at(1, 9), text: 'Parking on level two.' });
-    await withEnv({ GBRAIN_SECRETS_ON_PUSH: undefined }, () => run(id, cfg, fake, { now: NOW + 60_000 }));
+    await withEnv({ TENX_SECRETS_ON_PUSH: undefined }, () => run(id, cfg, fake, { now: NOW + 60_000 }));
     expect(commits(repo)).toBe(c1 + 1);
     expect(readFileSync(file, 'utf8')).toContain('Parking on level two.');
     expect((await stateOf(id)).owned!.held ?? {}).toEqual({});
@@ -397,7 +397,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     writeFileSync(blocker, 'in the way\n');
     await run(id, cfg, fake, { now: NOW + 60_000 });
     expect((await stateOf(id)).record_status).toMatchObject({ record: 'database', reason: 'conflict' });
-    expect(git(repo, 'status', '--porcelain', '--', '.gbrain-owned').stdout.trim()).toBe(`?? .gbrain-owned/${id}/imessage/${imessageChatKey(CAROL)}`);
+    expect(git(repo, 'status', '--porcelain', '--', '.tenxbrain-owned').stdout.trim()).toBe(`?? .tenxbrain-owned/${id}/imessage/${imessageChatKey(CAROL)}`);
     rmSync(blocker);
     const c1 = commits(repo);
     await run(id, cfg, fake, { now: NOW + 120_000 });
@@ -407,7 +407,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     expect((await stateOf(id)).owned!.held ?? {}).toEqual({});
   });
 
-  test('the first write after a failed one is not blocked by the empty folders it left; the README names the remote gbrain pushes to', async () => {
+  test('the first write after a failed one is not blocked by the empty folders it left; the README names the remote tenxbrain pushes to', async () => {
     const { repo, remote, id, cfg, folder } = await setup();
     mkdirSync(join(folder, 'imessage', imessageChatKey(ALICE)), { recursive: true });
     git(home, 'init', '--bare', '-q', join(home, `fork-${id}.git`));
@@ -432,7 +432,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     const removed = await removeSource(engine, { id, yes: true });
     expect(removed.owned_files).toBe(3);
     expect(commits(repo)).toBe(c1 + 1);
-    expect(git(repo, 'log', '-1', '--format=%s').stdout.trim()).toBe(`imessage(${id}): remove the source's 3 chat-day file(s) from .gbrain-owned/${id}`);
+    expect(git(repo, 'log', '-1', '--format=%s').stdout.trim()).toBe(`imessage(${id}): remove the source's 3 chat-day file(s) from .tenxbrain-owned/${id}`);
     expect(existsSync(join(folder, dayFile(ALICE, 2)))).toBe(false);
     expect(existsSync(join(folder, 'OWNER.json'))).toBe(false);
     expect(readFileSync(join(folder, dayFile(ALICE, 1)), 'utf8')).toBe('my own notes\n');
@@ -467,7 +467,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
       const out = await dispatchToolCall(engine, tool, args, { remote: false, sourceId: id });
       const text = out.content.map(c => c.text).join('\n');
       expect({ tool, refused: out.isError, code: text.match(/"code": "([a-z_]+)"/)?.[1] }).toEqual({ tool, refused: true, code: 'owned_folder_conflict' });
-      expect(text).toContain(`.gbrain-owned/${id}/`);
+      expect(text).toContain(`.tenxbrain-owned/${id}/`);
     }
     expect(commits(repo)).toBe(c1);
     expect(await pageCount(id)).toBe(3);
@@ -492,7 +492,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
 
   test('a checkout whose Git ignores the folder keeps the pages in the database only', async () => {
     const { repo, id, cfg, folder } = await setup();
-    writeFileSync(join(repo, '.gitignore'), '.gbrain-owned/\n');
+    writeFileSync(join(repo, '.gitignore'), '.tenxbrain-owned/\n');
     const c1 = commits(repo);
     const result = await run(id, cfg, mac());
     expect(result.added).toBe(3);
@@ -500,7 +500,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     expect(existsSync(folder)).toBe(false);
     expect((await stateOf(id)).record_status).toMatchObject({ record: 'database', reason: 'ignored' });
     const filtered = await setup();
-    writeFileSync(join(filtered.repo, '.gitattributes'), '.gbrain-owned/*/imessage/** filter=example\n');
+    writeFileSync(join(filtered.repo, '.gitattributes'), '.tenxbrain-owned/*/imessage/** filter=example\n');
     expect(await resolveOwnedDestination(engine, filtered.id, null)).toMatchObject({ record: 'database', reason: 'ignored' });
   });
 
@@ -579,7 +579,7 @@ for (const kind of testBackends()) describe(`owned folder (${kind})`, () => {
     const { repo, id, cfg } = await setup();
     const outside = join(home, `outside-${n}`);
     mkdirSync(outside);
-    symlinkSync(outside, join(repo, '.gbrain-owned'));
+    symlinkSync(outside, join(repo, '.tenxbrain-owned'));
     const c1 = commits(repo);
     const result = await run(id, cfg, mac());
     expect(result.added).toBe(3);

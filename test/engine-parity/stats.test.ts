@@ -7,7 +7,7 @@
  *    the anomaly cohorts return the same observable result on every engine arm, for brains that hold no embeddings.
  *  - Regression: an engine that drifts on scoped counting (an empty `sourceIds` matches nothing), dead links, entity
  *    coverage, the orphan policy, the ingest log's not-null columns and JSONB form, the enrich filters and orders, or the
- *    anomaly baseline window. These are what `gbrain stats`, `doctor`, enrich and the dream cycle read.
+ *    anomaly baseline window. These are what `tenxbrain stats`, `doctor`, enrich and the dream cycle read.
  *  - Why existing coverage misses it: config-ingest.test.ts and code-eval-salience.test.ts write embeddings in most
  *    stats cases, so an engine that keeps no vectors stops on a refusal before it reaches the counters; and none of them
  *    covers the empty scope, dead links, the entity coverage threshold or the ingest log's failure paths.

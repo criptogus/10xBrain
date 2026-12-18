@@ -283,7 +283,7 @@ for (const backend of testBackends()) describe(`Part 6a lineage closure [${backe
       await primary.executeRaw(`INSERT INTO derivation_inputs (derived_table, derived_id, input_table, input_id, source_id)
         VALUES ('pages', $1, 'pages', '99999', 'default')`, [String(page.id)]);
       await primary.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('*', $1)`, [mark]);
-      await primary.executeRaw('SELECT gbrain_owner_only_hold()');
+      await primary.executeRaw('SELECT tenxbrain_owner_only_hold()');
       let rust: BrainEngine | undefined;
       if (rustArmRequested()) {
         const addon = await loadRustArmAddon();

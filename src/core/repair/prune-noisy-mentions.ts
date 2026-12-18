@@ -1,5 +1,5 @@
 /**
- * `gbrain repair prune-noisy-mentions` (GST-5451): safely prune existing plain-text
+ * `tenxbrain repair prune-noisy-mentions` (GST-5451): safely prune existing plain-text
  * auto-mention edges (`link_type = 'mentions' AND link_source = 'mentions'`) whose
  * target page title is now rejected by the updated `buildGazetteer` gate (common
  * English words, stopwords, punctuation/numeric noise, `DEFAULT_IGNORE_LIST`,
@@ -597,7 +597,7 @@ async function clearStaleSingleTokenGazetteerEntry(
         [sourceId],
       );
       if (!activeTargetSource.length) return;
-      await tx.executeRaw('SELECT pg_advisory_xact_lock(hashtext($1)::bigint)', [`gbrain:mention-entries:${sourceId}`]);
+      await tx.executeRaw('SELECT pg_advisory_xact_lock(hashtext($1)::bigint)', [`tenxbrain:mention-entries:${sourceId}`]);
       const removed = await tx.executeRaw<{ name_norm: string }>(
         `DELETE FROM mention_gazetteer_entries
           WHERE source_id = $1
@@ -920,7 +920,7 @@ export const pruneNoisyMentionsRepair: RepairHandler = {
       lines.push(`  pruned: ${details.deleted_edges} plain auto-mention edge(s) across ${details.pruned_targets ?? 0} target(s) in ${details.batches ?? 0} batch(es) (batch_size=${details.batch_size ?? DEFAULT_PRUNE_BATCH_SIZE}; remaining=${details.remaining_edges ?? 0})`);
       const stopped = details.stopped_incomplete_baselines as string[] | undefined;
       if (stopped && stopped.length > 0) {
-        lines.push(`  stopped_incomplete_baselines: ${stopped.join(', ')} (incomplete belief baseline stopped; run gbrain beliefs enable --source <id> to build a fresh post-prune baseline)`);
+        lines.push(`  stopped_incomplete_baselines: ${stopped.join(', ')} (incomplete belief baseline stopped; run tenxbrain beliefs enable --source <id> to build a fresh post-prune baseline)`);
       }
     }
     return lines;

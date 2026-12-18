@@ -13,7 +13,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { hashToken } from '../src/core/utils.ts';
 import { MIGRATIONS, runMigrations } from '../src/core/migrate.ts';
@@ -32,8 +32,8 @@ for (const kind of testBackends()) {
   describe(`OAuth access-token lifetime ceiling (${kind})`, () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    let provider: GBrainOAuthProvider;
-    const providerFor = (tokenTtl?: number) => new GBrainOAuthProvider({
+    let provider: TenxBrainOAuthProvider;
+    const providerFor = (tokenTtl?: number) => new TenxBrainOAuthProvider({
       sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))), tokenTtl,
     });
     beforeAll(async () => {
@@ -54,7 +54,7 @@ for (const kind of testBackends()) {
     const storeTtl = (clientId: string, ttl: number | null) =>
       engine.executeRaw('UPDATE oauth_clients SET token_ttl = $1 WHERE client_id = $2', [ttl, clientId]);
     const seedToken = async (clientId: string, type: 'access' | 'refresh', ageSeconds: number, expiresIn: number) => {
-      const token = `gbrain_${type === 'access' ? 'at' : 'rt'}_fixture_${crypto.randomUUID()}`;
+      const token = `tenxbrain_${type === 'access' ? 'at' : 'rt'}_fixture_${crypto.randomUUID()}`;
       const now = Math.floor(Date.now() / 1000);
       await engine.executeRaw(
         `INSERT INTO oauth_tokens (token_hash, token_type, client_id, scopes, expires_at, created_at)

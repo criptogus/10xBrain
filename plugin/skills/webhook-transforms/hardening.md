@@ -1,6 +1,6 @@
 # webhook-transforms — Hardening notes (#11257)
 
-Companion eval-loop hardening for `skills/webhook-transforms/SKILL.md` (referenced via `hardening_docs` in frontmatter and surfaced automatically by GBrain's skill loaders so the calibrated `v0.60.781.0` <4,096-byte BM25F routing prefix stays byte-identical).
+Companion eval-loop hardening for `skills/webhook-transforms/SKILL.md` (referenced via `hardening_docs` in frontmatter and surfaced automatically by 10xBrain's skill loaders so the calibrated `v0.60.781.0` <4,096-byte BM25F routing prefix stays byte-identical).
 
 ## Authoritative Override of SKILL.md Summary (Reconciling `_dead-letter/`)
 
@@ -9,19 +9,19 @@ Because `skills/webhook-transforms/SKILL.md` is byte-locked inside `[0, 4096)` f
 - Authenticated failures write **closed-set metadata only** (`source`, `eventId`, `error_code`, `failedAt`, optional `replay_path`) into private `0700`/`0600` `$WT_DIR/dead-letter/*.json` outside the git-synced brain checkout.
 - Any continuation needed for operator replay lives strictly in private `0700`/`0600` `$WT_DIR/replay/`, is **deleted immediately** when `requeueDeadLetter()` or `finishPageAndSync()` resolves the event, and is pruned on the 14-day retention schedule alongside `dead-letter/`.
 
-Convert external HTTP webhooks into clean, deduplicated GBrain pages without
+Convert external HTTP webhooks into clean, deduplicated 10xBrain pages without
 exposing your brain to unauthenticated writes, prompt injection, path
 traversal, or duplicate redeliveries.
 
 ## Prerequisites
 
-- **GBrain** installed and initialized (`gbrain doctor --json` green) with write
+- **10xBrain** installed and initialized (`10xbrain doctor --json` green) with write
   access for the target source/pages.
 - **Node.js 20.11+** (`node --version`).
 - **HTTPS reverse proxy / tunnel** (e.g. nginx, Caddy, or Cloudflare Tunnel)
   that forwards `POST /webhooks/<source>` to the local loopback listener
   (`127.0.0.1:8787`) created in Phase 3 (this skill provides the verifier,
-  transform, HTTP listener, and GBrain runner; it does not provision public DNS/TLS).
+  transform, HTTP listener, and 10xBrain runner; it does not provision public DNS/TLS).
 - **Per-source signing secret** in environment variable
   `WEBHOOK_SECRET_<SOURCE>` (e.g. `WEBHOOK_SECRET_SOCIAL`,
   `WEBHOOK_SECRET_SMS`) — never hardcoded in code or brain pages.
@@ -52,13 +52,13 @@ traversal, or duplicate redeliveries.
 4. **Explicit consent before live activation:** Run Phase 2's local dry run on
    a synthetic fixture, show the rendered Markdown and allowed write prefixes,
    and get explicit confirmation before connecting any live external sender.
-5. **Atomic, per-step idempotent indexed state (under `$GBRAIN_HOME`):** Store
+5. **Atomic, per-step idempotent indexed state (under `$TENX_HOME`):** Store
    modules, per-event indexed ledger (`ledger/<source>/<eventKey>.json`), locks,
    `replay/`, and metadata-only `dead-letter/` records under
-   `${WEBHOOK_STATE_DIR:-${GBRAIN_HOME:-$HOME}/.gbrain/webhook-transforms}` (mode `0700`/`0600`).
+   `${WEBHOOK_STATE_DIR:-${TENX_HOME:-$HOME}/.tenxbrain/webhook-transforms}` (mode `0700`/`0600`).
    Acquire an exclusive per-event lock (expiring stale locks >10 min old),
    track `page_written`, `write_pending` (with `request_id`), per-entity
-   `timeline_done`, and mark `complete` **only after** synchronous `gbrain sync --source <id> --no-pull` succeeds (never fire-and-forget `sync trigger`).
+   `timeline_done`, and mark `complete` **only after** synchronous `10xbrain sync --source <id> --no-pull` succeeds (never fire-and-forget `sync trigger`).
 6. **Private metadata-only dead-letter queue (outside synced brain repo):**
    Failed authenticated deliveries record ONLY a closed-set `error_code` (never
    raw `err.message`, stderr, tokens, or contact PII) to `dead-letter/<source>/`
@@ -69,7 +69,7 @@ traversal, or duplicate redeliveries.
 ### Phase 1: Scaffold the Transform Module
 
 ```bash
-export WT_DIR="${GBRAIN_HOME:-$HOME}/.gbrain/webhook-transforms"
+export WT_DIR="${TENX_HOME:-$HOME}/.tenxbrain/webhook-transforms"
 (umask 077; mkdir -p "$WT_DIR/transforms" "$WT_DIR/ledger" "$WT_DIR/dead-letter" "$WT_DIR/locks")
 ```
 
@@ -199,7 +199,7 @@ export function transform(routeSource, payload) {
 ### Phase 2: Runnable Local Dry Run (Node 20.11+ ESM, Zero Brain Writes)
 
 ```bash
-export WT_DIR="${GBRAIN_HOME:-$HOME}/.gbrain/webhook-transforms"
+export WT_DIR="${TENX_HOME:-$HOME}/.tenxbrain/webhook-transforms"
 node --input-type=module -e '
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -230,8 +230,8 @@ Read [RUNNER.md](RUNNER.md) in full and write `$WT_DIR/runner.mjs`. The
 reference runner enforces every Phase 1–5 contract invariant:
 - Auto-creates `0700` `locks/`, `ledger/`, `dead-letter/`, `pending/`, and `replay/` under `$WT_DIR`.
 - Enforces route allowlist, streaming `<= 1 MiB` cap (`413` flushed before socket destroy), `req.on("error")`, and `try/catch` around `req.on("end")`.
-- Runs all `gbrain` subprocesses asynchronously off Node's HTTP event loop with bounded concurrency (`WEBHOOK_MAX_CONCURRENCY`, default `4`; `WEBHOOK_MAX_QUEUE`, default `64`), per-event exclusive locks (10 min stale expiry), O(1) per-event indexed ledger state (`ledger/<source>/<eventKey>.json`), `WEBHOOK_GBRAIN_TIMEOUT_MS` (default 15s), `gbrain put <slug> --file ... --content-origin tool_output --request-id <uuid> --json` (deterministic RFC 4122 UUID so crash/timeout replay cannot overwrite intervening human edits), exact-match `gbrain whois` with per-`personSlug` deduplication before `gbrain timeline-add` (with deterministic `--request-id`), and `gbrain sync --source <id> --no-pull` before marking `complete`.
-- Handles `write_pending` (exit `10`) and post-`put` `page_written` recovery: persists private `pending/<key>.json` continuation metadata until `timeline-add` and `gbrain sync` succeed, schedules an in-process background reconciler + retention sweep (`WEBHOOK_RECONCILE_INTERVAL_MS`, default `30000`, plus manual `node "$WT_DIR/runner.mjs" --reconcile`) with bounded backoff/retries (quarantining corrupt JSON via `archiveReplay` without deleting transient I/O errors), immediately deletes consumed `replay/` payloads on requeue/completion, and dead-letters terminal failures with closed-set `error_code` only.
+- Runs all `10xbrain` subprocesses asynchronously off Node's HTTP event loop with bounded concurrency (`WEBHOOK_MAX_CONCURRENCY`, default `4`; `WEBHOOK_MAX_QUEUE`, default `64`), per-event exclusive locks (10 min stale expiry), O(1) per-event indexed ledger state (`ledger/<source>/<eventKey>.json`), `WEBHOOK_TENX_TIMEOUT_MS` (default 15s), `10xbrain put <slug> --file ... --content-origin tool_output --request-id <uuid> --json` (deterministic RFC 4122 UUID so crash/timeout replay cannot overwrite intervening human edits), exact-match `10xbrain whois` with per-`personSlug` deduplication before `10xbrain timeline-add` (with deterministic `--request-id`), and `10xbrain sync --source <id> --no-pull` before marking `complete`.
+- Handles `write_pending` (exit `10`) and post-`put` `page_written` recovery: persists private `pending/<key>.json` continuation metadata until `timeline-add` and `10xbrain sync` succeed, schedules an in-process background reconciler + retention sweep (`WEBHOOK_RECONCILE_INTERVAL_MS`, default `30000`, plus manual `node "$WT_DIR/runner.mjs" --reconcile`) with bounded backoff/retries (quarantining corrupt JSON via `archiveReplay` without deleting transient I/O errors), immediately deletes consumed `replay/` payloads on requeue/completion, and dead-letters terminal failures with closed-set `error_code` only.
 
 ### Phase 4: Start Listener & Register Ingress Route
 
@@ -252,9 +252,9 @@ reference runner enforces every Phase 1–5 contract invariant:
 | Missing/invalid signature or stale timestamp | `401` | Never | **No** |
 | Body exceeds `1 MiB` (aborted while streaming or `> MAX_BODY_BYTES`) | `413` | Never | **No** |
 | Malformed JSON, `source_mismatch`, invalid `event_id` | `400` | Never | **No** |
-| `write_pending` (exit `10`) or lock `in_progress` | `202` | Background reconciler (or `node runner.mjs --reconcile`) polls `gbrain write-request <id> --json` (`state === "committed"`); dead-letter `conflict\|failed\|cancelled` | **Only on terminal failure** |
+| `write_pending` (exit `10`) or lock `in_progress` | `202` | Background reconciler (or `node runner.mjs --reconcile`) polls `10xbrain write-request <id> --json` (`state === "committed"`); dead-letter `conflict\|failed\|cancelled` | **Only on terminal failure** |
 | `source_binding_required` / `insufficient_scope` | `403` | Stop; report missing grant to operator | **Yes** (closed-set code only) |
-| Transient `gbrain put` / `sync` error or `concurrency_limit` | `503` | Retry once with same `event_id` | **Yes** (closed-set code only; `concurrency_limit` is not dead-lettered) |
+| Transient `10xbrain put` / `sync` error or `concurrency_limit` | `503` | Retry once with same `event_id` | **Yes** (closed-set code only; `concurrency_limit` is not dead-lettered) |
 
 `RUNNER.md` immediately deletes consumed `replay/` files once `requeueDeadLetter()`
 or `finishPageAndSync()` resolves them and runs periodic retention pruning
@@ -263,16 +263,16 @@ or `finishPageAndSync()` resolves them and runs periodic retention pruning
 than 14 days daily:
 
 ```bash
-WT_STATE="${WEBHOOK_STATE_DIR:-${GBRAIN_HOME:-$HOME}/.gbrain/webhook-transforms}"
+WT_STATE="${WEBHOOK_STATE_DIR:-${TENX_HOME:-$HOME}/.tenxbrain/webhook-transforms}"
 find "$WT_STATE/dead-letter" "$WT_STATE/replay" -type f -mtime +14 -delete 2>/dev/null || true
 ```
 
 ## Remote / Thin-Client Mode
 
-- **Bind discovery and writes to one connection:** check transport once via `<root>/bin/gbrain whoami --json` (or MCP `whoami`), and run every subsequent read/write on that **same** verified absolute launcher `<root>/bin/gbrain` (or the same MCP connection) — never mix MCP `whoami` with ambient `gbrain` on `PATH`. When `transport` is `"oauth"` or `"legacy"` (a `gbrain connect` thin client), never probe local Postgres/PGLite or `~/.gbrain`; never infer host CLI authority from `transport === "stdio"` alone.
-- **State directory isolation & payload direct-frame cap:** a managed thin-client launcher exports `GBRAIN_HOME=<root>` only inside its child process, not in the caller shell, and `RUNNER.md` reads `WEBHOOK_STATE_DIR` before `GBRAIN_HOME`. Resolve `WT_DIR` explicitly from the verified installation root (`<root>/.gbrain/webhook-transforms/`, mode `0700`/`0600`) and export `WEBHOOK_STATE_DIR="$WT_DIR"` across the listener, reconciler, and pruning jobs so two brains under one user never share a dedup ledger. On remote thin-client transport, keep the JSON-encoded `put_page` request frame (envelope, params, JSON-escaped content, and 1 KiB reserve — not raw bytes, since newlines, quotes, and backslashes expand on JSON escaping) `<= 1 MiB - 4 KiB` (the sole normative direct-frame ceiling) so `runPutFile` never enters the chunked upload branch that omits `content_origin` (above that ceiling, commit via direct MCP `commit_page_upload` with `content_origin: "tool_output"` or run on the brain host).
-- **Permission check (OAuth & legacy):** require effective write permission (`"write"` or `"admin"` in `scopes`) and `write_source !== null`, honoring `direct_write.prefixes` when present. Check `put_page`, `whois`, `add_timeline_entry`, and `get_write_request` in `available_operations`; when `whoami` omits `available_operations` or `direct_write` (such as `transport === "legacy"` or older hosts), consult the authenticated `gbrain://capabilities` resource / MCP `capabilities` (or fall back to effective `scopes` and `write_source`) instead of treating absent metadata as denied.
-- **Reference `RUNNER.md` requires a local brain host:** `RUNNER.md` unconditionally runs `gbrain sync` before marking an event complete, and `gbrain sync` is **host-only** (`requires_local_engine`, `fix.actor: "host_admin"`). Do **not** deploy `RUNNER.md` unmodified against a thin-client launcher — every committed remote write will fail into error recovery and reconciliation loops. Either run the webhook listener on the brain host (`transport === "local"`), or customize the runner to bind one verified `<root>/bin/gbrain` launcher and omit post-write `gbrain sync` (remote `put_page` persists directly on the host; git-backed sync runs on the host, or via MCP `submit_job` with `admin` scope when supported — do not assume CLI `gbrain jobs submit` is routed on current thin clients). Surface any `requires_local_engine` refusal cleanly instead of dead-lettering the event as malformed.
+- **Bind discovery and writes to one connection:** check transport once via `<root>/bin/tenxbrain whoami --json` (or MCP `whoami`), and run every subsequent read/write on that **same** verified absolute launcher `<root>/bin/tenxbrain` (or the same MCP connection) — never mix MCP `whoami` with ambient `10xbrain` on `PATH`. When `transport` is `"oauth"` or `"legacy"` (a `10xbrain connect` thin client), never probe local Postgres/PGLite or `~/.tenxbrain`; never infer host CLI authority from `transport === "stdio"` alone.
+- **State directory isolation & payload direct-frame cap:** a managed thin-client launcher exports `TENX_HOME=<root>` only inside its child process, not in the caller shell, and `RUNNER.md` reads `WEBHOOK_STATE_DIR` before `TENX_HOME`. Resolve `WT_DIR` explicitly from the verified installation root (`<root>/.tenxbrain/webhook-transforms/`, mode `0700`/`0600`) and export `WEBHOOK_STATE_DIR="$WT_DIR"` across the listener, reconciler, and pruning jobs so two brains under one user never share a dedup ledger. On remote thin-client transport, keep the JSON-encoded `put_page` request frame (envelope, params, JSON-escaped content, and 1 KiB reserve — not raw bytes, since newlines, quotes, and backslashes expand on JSON escaping) `<= 1 MiB - 4 KiB` (the sole normative direct-frame ceiling) so `runPutFile` never enters the chunked upload branch that omits `content_origin` (above that ceiling, commit via direct MCP `commit_page_upload` with `content_origin: "tool_output"` or run on the brain host).
+- **Permission check (OAuth & legacy):** require effective write permission (`"write"` or `"admin"` in `scopes`) and `write_source !== null`, honoring `direct_write.prefixes` when present. Check `put_page`, `whois`, `add_timeline_entry`, and `get_write_request` in `available_operations`; when `whoami` omits `available_operations` or `direct_write` (such as `transport === "legacy"` or older hosts), consult the authenticated `10xbrain://capabilities` resource / MCP `capabilities` (or fall back to effective `scopes` and `write_source`) instead of treating absent metadata as denied.
+- **Reference `RUNNER.md` requires a local brain host:** `RUNNER.md` unconditionally runs `10xbrain sync` before marking an event complete, and `10xbrain sync` is **host-only** (`requires_local_engine`, `fix.actor: "host_admin"`). Do **not** deploy `RUNNER.md` unmodified against a thin-client launcher — every committed remote write will fail into error recovery and reconciliation loops. Either run the webhook listener on the brain host (`transport === "local"`), or customize the runner to bind one verified `<root>/bin/tenxbrain` launcher and omit post-write `10xbrain sync` (remote `put_page` persists directly on the host; git-backed sync runs on the host, or via MCP `submit_job` with `admin` scope when supported — do not assume CLI `10xbrain jobs submit` is routed on current thin clients). Surface any `requires_local_engine` refusal cleanly instead of dead-lettering the event as malformed.
 
 ## Anti-Patterns
 
@@ -280,11 +280,11 @@ find "$WT_STATE/dead-letter" "$WT_STATE/replay" -type f -mtime +14 -delete 2>/de
 - Trusting `payload.source` over the authenticated HTTP route or allowing `..` in `event_id`.
 - Writing raw `err.message`, stderr, headers, tokens, or contact PII into dead-letter files or git-synced brain folders.
 - Auto-executing actions or mutating tasks/calendars from untrusted inbound webhook text.
-- Testing a nonexistent `st.status` field instead of `st.state` when polling `gbrain write-request`.
+- Testing a nonexistent `st.status` field instead of `st.state` when polling `10xbrain write-request`.
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
 
 - **`write_pending` (exit `10`):** return HTTP `202`, persist continuation metadata under `pending/`, and run `node "$WT_DIR/runner.mjs" --reconcile` until `st.state === "committed"` (dead-lettering `conflict|failed|cancelled`).
 - **`source_binding_required` / `insufficient_scope`:** return HTTP `403`, record closed-set `error_code` only, and report the missing grant to the operator.

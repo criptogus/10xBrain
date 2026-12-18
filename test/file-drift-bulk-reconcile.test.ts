@@ -1,13 +1,13 @@
 /**
  * #6696 PR C, C7: bulk file-drift reconcile.
  *
- * `gbrain repair file-drift` takes repeatable `--only` / `--skip` globs over
+ * `tenxbrain repair file-drift` takes repeatable `--only` / `--skip` globs over
  * the canonical file path, like the other kinds' `--only` (`*` within a
  * segment, `**` across segments, an exact path matches itself), bound into the preview hash and
  * carried through the printed apply command, so executing that exact command
  * applies exactly the selected pages. `--keep` is refused on file-drift with a
  * pointer at `--prefer database`. An opt-in `storage.keep_db` list in
- * gbrain.yml lets the owner host's managed sync pass reconcile drifted pages
+ * tenxbrain.yml lets the owner host's managed sync pass reconcile drifted pages
  * under those prefixes with the database copy, one request per page bound to
  * the bytes it froze (#6712 PR 4b, repair/keep-db-policy.ts); doctor
  * `maintenance_write_drift` echoes the policy, how many drifted pages it
@@ -81,20 +81,20 @@ describe('C7 doctor on a fresh keyless PGLite brain', () => {
   });
 });
 
-describe('C7 storage.keep_db in gbrain.yml', () => {
+describe('C7 storage.keep_db in tenxbrain.yml', () => {
   test('keep_db is a declared prefix list, normalized like the tiers, and an unknown storage key warns', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-c7-yml-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-c7-yml-'));
     const warnings: string[] = [];
     const original = console.warn;
     console.warn = (...args: unknown[]) => { warnings.push(args.join(' ')); };
     try {
       __resetMissingStorageWarning();
-      writeFileSync(join(dir, 'gbrain.yml'), 'storage:\n  db_tracked:\n    - people/\n  keep_db:\n    - concepts\n    - ideas/\n  kep_db:\n    - extracts/\n');
+      writeFileSync(join(dir, 'tenxbrain.yml'), 'storage:\n  db_tracked:\n    - people/\n  keep_db:\n    - concepts\n    - ideas/\n  kep_db:\n    - extracts/\n');
       expect(loadStorageConfig(dir)).toEqual({ db_tracked: ['people/'], db_only: [], keep_db: ['concepts/', 'ideas/'] });
       expect(warnings.some(line => line.includes("'kep_db'") && line.includes('keep_db'))).toBe(true);
       __resetMissingStorageWarning();
       warnings.length = 0;
-      writeFileSync(join(dir, 'gbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
+      writeFileSync(join(dir, 'tenxbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
       expect(loadStorageConfig(dir)).toEqual({ db_tracked: [], db_only: [], keep_db: ['concepts/'] });
       expect(warnings.filter(line => line.includes('no storage configuration'))).toEqual([]);
     } finally {
@@ -108,7 +108,7 @@ describe('C7 storage.keep_db in gbrain.yml', () => {
 for (const backend of testBackends()) describe(`C7 bulk file-drift reconcile (${backend})`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-c7-db-'));
+  const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-c7-db-'));
 
   beforeAll(async () => {
     configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -127,12 +127,12 @@ for (const backend of testBackends()) describe(`C7 bulk file-drift reconcile (${
   });
 
   async function fixture(run: (input: { root: string; sourceId: string; ctx: OperationContext }) => Promise<void>): Promise<void> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-c7-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-c7-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     execFileSync('git', ['init', '-q'], { cwd: root });
     const sourceId = `c7-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
         await claimWorktree(engine, sourceId, root);
@@ -166,7 +166,7 @@ for (const backend of testBackends()) describe(`C7 bulk file-drift reconcile (${
   };
   /**
    * Three concepts drifted by an appended line, one person rewritten (another drift class); each with a conflict receipt.
-   * Each file goes back to bytes gbrain wrote for it earlier, so the database copy is the newer side and a database-wins
+   * Each file goes back to bytes tenxbrain wrote for it earlier, so the database copy is the newer side and a database-wins
    * repair discards nothing (a file edit sync never imported is kept_newer_file instead, GST-2579).
    */
   async function driftedPages(root: string, ctx: OperationContext): Promise<void> {
@@ -203,7 +203,7 @@ for (const backend of testBackends()) describe(`C7 bulk file-drift reconcile (${
     expect(command).toContain("--only 'concepts/**'");
     expect(command).toContain(`--expect ${preview.preview_hash}`);
     const argv = argvFromCommand(command)!;
-    expect(argv.slice(0, 2)).toEqual(['gbrain', 'repair']);
+    expect(argv.slice(0, 2)).toEqual(['tenxbrain', 'repair']);
     const before = await requests(sourceId);
     const applied = (await json(argv.slice(2))).results[0]!;
     expect(applied).toMatchObject({ mode: 'apply', applied: 3, complete: true, outcomes: { repaired: 3 } });
@@ -220,7 +220,7 @@ for (const backend of testBackends()) describe(`C7 bulk file-drift reconcile (${
     const { readTerminalFailures } = await import('../src/core/persistence/terminal-failures.ts');
     const grouped = await readTerminalFailures(engine, { sourceId, groupBy: 'category', state: 'all', sinceDays: 30 });
     const group = grouped.status === 'ok' ? grouped.groups!.find(g => g.category === 'file_conflict') : undefined;
-    expect(group?.fix.argv?.slice(0, 7)).toEqual(['gbrain', 'repair', 'file-drift', '--source', sourceId, '--all-drifted', '--since']);
+    expect(group?.fix.argv?.slice(0, 7)).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', sourceId, '--all-drifted', '--since']);
     expect(group!.fix.argv![7]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     expect(Date.parse(group!.fix.argv![7]!)).toBeLessThan(Date.now() - 9 * 86_400_000);
     const future = (await json(['file-drift', '--source', sourceId, '--all-drifted', '--since', new Date(Date.now() + 3_600_000).toISOString(), '--prefer', 'database'])).results[0]!;
@@ -306,7 +306,7 @@ for (const backend of testBackends()) describe(`C7 bulk file-drift reconcile (${
   };
 
   test('storage.keep_db: the owner host\'s sync pass admits one DB-wins reconcile per drifted page under the prefixes; elsewhere and for callers nothing changes', () => fixture(async ({ root, sourceId, ctx }) => {
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
     await driftedPages(root, ctx);
     const doctor = await maintenanceWriteDriftCheck(engine, [sourceId]);
     expect(doctor).toMatchObject({ status: 'warn', details: { count: 4, keep_db_policy: [{ source_id: sourceId, keep_db: ['concepts/'], matched: 3,
@@ -348,7 +348,7 @@ for (const backend of testBackends()) describe(`C7 bulk file-drift reconcile (${
   }), 240_000);
 
   test('storage.keep_db at 81% of a cumulative cap: the pass\'s admission is refused write_capacity_backpressure and writes no receipt (#6696 A5)', () => fixture(async ({ root, sourceId, ctx }) => {
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
     await driftedPages(root, ctx);
     const pass = await keepDbPass(root, sourceId);
     const [writer] = await engine.executeRaw<{ key: string }>("SELECT 'principal:'||principal_kind||':'||principal_id AS key FROM persistence_requests WHERE source_id=$1 LIMIT 1", [sourceId]);

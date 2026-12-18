@@ -30,8 +30,8 @@ const sync = async (engine: BrainEngine, full = false) => { await performManaged
 const strict = (engine: BrainEngine) => engine.executeRaw(`UPDATE sources SET config = config || '{"canonical":"git"}'::jsonb WHERE id='default'`);
 const declareDbOnly = ({ root }: { root: string }) => {
   writeFileSync(join(root, '.gitignore'), `${D}\n${IGNORED}\n`);
-  writeFileSync(join(root, 'gbrain.yml'), `storage:\n  db_only:\n    - ${D}\n`);
-  durableGitRepo(root, ['.gitignore', 'gbrain.yml']);
+  writeFileSync(join(root, 'tenxbrain.yml'), `storage:\n  db_only:\n    - ${D}\n`);
+  durableGitRepo(root, ['.gitignore', 'tenxbrain.yml']);
   mkdirSync(join(root, D), { recursive: true });
   writeFileSync(join(root, `${SLUG}.md`), page(SLUG, CANARY));
   commitFiles(root, [`${SLUG}.md`], 'a file committed before its folder was declared db_only');

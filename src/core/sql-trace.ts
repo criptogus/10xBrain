@@ -1,5 +1,5 @@
 /**
- * Env-gated wire-level SQL trace for benchmarks (`GBRAIN_SQL_TRACE=<file.jsonl>`,
+ * Env-gated wire-level SQL trace for benchmarks (`TENX_SQL_TRACE=<file.jsonl>`,
  * docs/eval/managed-sync-catchup.md). Every postgres.js pool (module singleton,
  * instance pool, read and direct pools) passes its options through
  * `traceSqlOptions`, so `executeRaw`, `tx.unsafe`, the engine-sql adapter and
@@ -133,14 +133,14 @@ async function tracedSocket(options: { host: string[]; port: number[]; path?: st
   return socket;
 }
 
-/** Returns `options` unchanged unless GBRAIN_SQL_TRACE names a file; then adds the tracing socket and a labelled application_name. */
+/** Returns `options` unchanged unless TENX_SQL_TRACE names a file; then adds the tracing socket and a labelled application_name. */
 export function traceSqlOptions<T extends Record<string, unknown>>(options: T, pool: string): T {
-  const file = process.env.GBRAIN_SQL_TRACE;
+  const file = process.env.TENX_SQL_TRACE;
   if (!file) return options;
-  const label = process.env.GBRAIN_SQL_TRACE_LABEL || process.argv[2] || 'gbrain';
+  const label = process.env.TENX_SQL_TRACE_LABEL || process.argv[2] || 'tenxbrain';
   return {
     ...options,
-    connection: { ...(options.connection as Record<string, unknown> | undefined), application_name: `gbrain:${label}:${process.pid}:${pool}`.slice(0, 63) },
+    connection: { ...(options.connection as Record<string, unknown> | undefined), application_name: `tenxbrain:${label}:${process.pid}:${pool}`.slice(0, 63) },
     socket: (o: { host: string[]; port: number[]; path?: string | false }) => tracedSocket(o, file, label, pool),
   };
 }

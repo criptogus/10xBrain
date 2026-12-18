@@ -17,7 +17,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({}); await engine.initSchema();
   // realpath: macOS tmpdir lives under /var -> /private/var; targets are compared post-realpath.
-  home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-captured-target-')));
+  home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-captured-target-')));
   root = join(home, 'source'); mkdirSync(root);
   await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
   worktreeId = (await claimWorktree(engine, sourceId, root)).worktree_id;
@@ -130,16 +130,16 @@ test('a live page recorded only through a captured file URI still fails closed w
 });
 
 test('a declared db_only page stays database-only even when never published', async () => {
-  // Composition invariant: the gbrain.yml declaration must win over the
+  // Composition invariant: the tenxbrain.yml declaration must win over the
   // never-published delete fall-through. notes/db-only/ is not a derive-phase
   // prefix, so only the declaration can make this page database-only.
-  writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - notes/db-only/\n');
+  writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - notes/db-only/\n');
   try {
     const { row, snapshot } = await neverFiled('notes/db-only/declared-never-published', 'Database-only by declaration');
     expect(await prepareFileTarget(engine, row, snapshot, null, undefined, { deleting: true })).toBeUndefined();
     expect(await prepareFileTarget(engine, row, snapshot, 'Content change')).toBeUndefined();
   } finally {
-    rmSync(join(root, 'gbrain.yml'), { force: true });
+    rmSync(join(root, 'tenxbrain.yml'), { force: true });
   }
 });
 

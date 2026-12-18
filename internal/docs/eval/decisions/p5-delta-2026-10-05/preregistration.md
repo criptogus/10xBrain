@@ -117,7 +117,7 @@ hides the edge from default reads and `as_of` finds it.
 1. H7: a temporal-edges variant writer that renders held-out stints as relation lines with ranges, and an arm switch
    for `line_grammar.effective_ranges` on category runners (they take `search.*` pins only today).
 2. H8: H4's sequential-write runner with an HTTP-transport arm.
-3. H9: a type-accuracy runner that imports an overlay build's extractor (`--gbrain`) and writes receipt rows.
+3. H9: a type-accuracy runner that imports an overlay build's extractor (`--10xbrain`) and writes receipt rows.
 4. H10: the temporal-edges set C runner in custodian mode with every edge-validity gate, the E5 wrong-closure probe,
    and a no-guard arm (the delta build with `NOT_EMPLOYMENT_ROLE` removed).
 5. H10 re-check and H11: set G (second custodian) through the temporal-edges custodian mode, scoring every E1 gate,

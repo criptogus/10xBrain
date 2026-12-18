@@ -1,6 +1,6 @@
 /**
  * Entity mention index test helpers: a PGLite brain on the init-default
- * schema pack (gbrain-base-v2) and small readers for mention links, derived
+ * schema pack (tenxbrain-base-v2) and small readers for mention links, derived
  * aliases and status rows.
  */
 import type { BrainEngine } from '../../src/core/engine.ts';
@@ -14,7 +14,7 @@ export async function mentionBrain(): Promise<PGLiteEngine> {
   const engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
   return engine;
 }
 

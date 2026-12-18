@@ -3,7 +3,7 @@
  * (`config.canonical = "git"`) with a checkout, how far its index trails the commit at HEAD: the commits after the last
  * commit a finished sync pass indexed (`sources.last_commit`) and the seconds since the oldest of them was committed
  * (sync-freshness.ts `readGitBehind`). Warns when that oldest commit is older than
- * `GBRAIN_DOCTOR_GIT_INDEX_LAG_WARN_SECONDS` (default 900) or the source was never indexed; the fix is the sync that indexes
+ * `TENX_DOCTOR_GIT_INDEX_LAG_WARN_SECONDS` (default 900) or the source was never indexed; the fix is the sync that indexes
  * it. A source that is not strict is not read; a lag that cannot be read at all is the unknown convention (`warn`,
  * `health: unknown`), never ok. Counts and seconds only, never a sha or path.
  */
@@ -16,9 +16,9 @@ import { isGitCheckout } from '../../../core/persistence/git-gap.ts';
 
 const DOCS = 'docs/designs/GIT_CANONICAL_MEMORY.md#the-model';
 
-/** `GBRAIN_DOCTOR_GIT_INDEX_LAG_WARN_SECONDS` (default 900): how old the oldest unindexed commit of a strict source may get before a warning. */
+/** `TENX_DOCTOR_GIT_INDEX_LAG_WARN_SECONDS` (default 900): how old the oldest unindexed commit of a strict source may get before a warning. */
 export function gitIndexLagWarnSeconds(): number {
-  const n = parseInt(process.env.GBRAIN_DOCTOR_GIT_INDEX_LAG_WARN_SECONDS ?? '', 10);
+  const n = parseInt(process.env.TENX_DOCTOR_GIT_INDEX_LAG_WARN_SECONDS ?? '', 10);
   return Number.isFinite(n) && n > 0 ? n : 900;
 }
 
@@ -57,12 +57,12 @@ async function runGitIndexLag(ctx: DoctorContext): Promise<Check[]> {
     checks.push({ name: 'git_index_lag', status: 'warn', details,
       message: `The index of ${late.length} strict source(s) trails its commits by more than ${warnSeconds}s: ${late.map(describe).join('; ')}. `
         + 'Git holds these commits and the database has not indexed them yet, so search and reads show older content until a sync pass indexes them.',
-      fix: { argv: ['gbrain', 'sync', '--source', first, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'sync', '--source', first, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false,
         why: `Indexes the commits of ${first} that the database has not read yet; the sync reads committed blobs only and Git wins. Repeat for each source in details.sources.`,
         verify: doctorVerify('git_index_lag') } });
   } catch (error) {
     checks.push({ name: 'git_index_lag', status: 'warn', details: { health: 'unknown', docs: DOCS },
-      message: `Could not read the index lag of strict sources (${error instanceof Error ? error.message : String(error)}); gbrain sources status --json shows each source's watermark.` });
+      message: `Could not read the index lag of strict sources (${error instanceof Error ? error.message : String(error)}); tenxbrain sources status --json shows each source's watermark.` });
   }
   return checks;
 }

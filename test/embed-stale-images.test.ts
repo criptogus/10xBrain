@@ -1,5 +1,5 @@
 /**
- * `gbrain embed --stale --images` rebuilds image pages whose index is
+ * `tenxbrain embed --stale --images` rebuilds image pages whose index is
  * incomplete (no visual vector, or no OCR text while OCR is enabled) from
  * their source files, without `sync --full`. Complete images are not
  * candidates and cost no provider call; a vanished source file is reported.
@@ -89,7 +89,7 @@ describe('embed --stale --images', () => {
     await importImageFile(engine, join(dir, 'photos/receipt.png'), 'photos/receipt.png', { sourceId: 'img' });
     expect(await hasVector('photos/receipt.png')).toBe(true);
     expect((await embedStaleImages(engine, { sourceId: 'img', dryRun: true })).candidates).toBe(0);
-    await withEnv({ GBRAIN_EMBEDDING_IMAGE_OCR: 'true' }, async () => {
+    await withEnv({ TENX_EMBEDDING_IMAGE_OCR: 'true' }, async () => {
       expect((await embedStaleImages(engine, { sourceId: 'img', dryRun: true })).candidates).toBe(2);
     });
   }, 60_000);
@@ -107,7 +107,7 @@ describe('embed --stale --images', () => {
     const origLog = console.log;
     console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+      await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
         await runEmbed(engine, ['--stale', '--images', '--source', 'img', '--dry-run', '--json']);
       });
     } finally { console.log = origLog; }

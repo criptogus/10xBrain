@@ -16,7 +16,7 @@ const day = (d: string) => new Date(d + 'T00:00:00Z');
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 async function add(engine: BrainEngine, sourceId: string, fact: string, validFrom: string, writtenDaysAgo = 0): Promise<number> {
-  const { id } = await engine.insertFact({ fact, entity_slug: SLUG, source: 'test', visibility: 'world', valid_from: day(validFrom) }, // gbrain-allow-direct-insert: seeds dated facts for the read-order probe
+  const { id } = await engine.insertFact({ fact, entity_slug: SLUG, source: 'test', visibility: 'world', valid_from: day(validFrom) }, // tenxbrain-allow-direct-insert: seeds dated facts for the read-order probe
     { source_id: sourceId });
   if (writtenDaysAgo) await engine.executeRaw("UPDATE facts SET created_at = now() - make_interval(days => $2) WHERE id = $1", [id, writtenDaysAgo]);
   return id;

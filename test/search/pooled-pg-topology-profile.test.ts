@@ -47,11 +47,11 @@ describe('pooled-pg-topology-lib', () => {
     expect(clamped.keywordTimeoutMs).toBe(1000);
 
     const fromEnv = topologyProfileFromEnv({
-      GBRAIN_TEST_POOLED_PG_PAGES: '140',
-      GBRAIN_TEST_POOLED_PG_TX_POOL_MAX: '8',
-      GBRAIN_TEST_POOLED_PG_DIRECT_POOL_MAX: '2',
-      GBRAIN_TEST_POOLED_PG_JOB_WORKERS: '2',
-      GBRAIN_TEST_POOLED_PG_SCHEMA_COLD_STARTS: '20',
+      TENX_TEST_POOLED_PG_PAGES: '140',
+      TENX_TEST_POOLED_PG_TX_POOL_MAX: '8',
+      TENX_TEST_POOLED_PG_DIRECT_POOL_MAX: '2',
+      TENX_TEST_POOLED_PG_JOB_WORKERS: '2',
+      TENX_TEST_POOLED_PG_SCHEMA_COLD_STARTS: '20',
     }, DEFAULT_E2E_TOPOLOGY_PROFILE);
     expect(fromEnv.pages).toBe(140);
     expect(fromEnv.txPoolMax).toBe(8);
@@ -64,15 +64,15 @@ describe('pooled-pg-topology-lib', () => {
     const sampleLog = [
       '2026-12-16 05:00:01.000 UTC [42] [psql] ERROR:  canceling statement due to statement timeout',
       '2026-12-16 05:00:01.001 UTC [42] [psql] STATEMENT:  SELECT * FROM pages',
-      '2026-12-16 05:00:02.000 UTC [51] [gbrain] ERROR:  deadlock detected',
-      '2026-12-16 05:00:02.001 UTC [51] [gbrain] DETAIL:  Process 51 waits for ShareLock on relation pages; blocked by process 52.',
-      '2026-12-16 05:00:02.002 UTC [51] [gbrain] STATEMENT:  ALTER TABLE pages ENABLE ROW LEVEL SECURITY',
-      '2026-12-16 05:00:03.000 UTC [60] [gbrain] ERROR:  deadlock detected',
-      '2026-12-16 05:00:03.001 UTC [60] [gbrain] DETAIL:  Process 60 waits for AccessExclusiveLock on relation sources.',
-      '2026-12-16 05:00:03.002 UTC [60] [gbrain] STATEMENT:  DROP TRIGGER IF EXISTS trg_sources ON sources',
-      '2026-12-16 05:00:04.000 UTC [70] [gbrain] ERROR:  deadlock detected',
-      '2026-12-16 05:00:04.001 UTC [70] [gbrain] DETAIL:  Process 70 waits for ShareLock on relation facts.',
-      '2026-12-16 05:00:04.002 UTC [70] [gbrain] STATEMENT:  UPDATE facts SET confidence = 0.5',
+      '2026-12-16 05:00:02.000 UTC [51] [tenxbrain] ERROR:  deadlock detected',
+      '2026-12-16 05:00:02.001 UTC [51] [tenxbrain] DETAIL:  Process 51 waits for ShareLock on relation pages; blocked by process 52.',
+      '2026-12-16 05:00:02.002 UTC [51] [tenxbrain] STATEMENT:  ALTER TABLE pages ENABLE ROW LEVEL SECURITY',
+      '2026-12-16 05:00:03.000 UTC [60] [tenxbrain] ERROR:  deadlock detected',
+      '2026-12-16 05:00:03.001 UTC [60] [tenxbrain] DETAIL:  Process 60 waits for AccessExclusiveLock on relation sources.',
+      '2026-12-16 05:00:03.002 UTC [60] [tenxbrain] STATEMENT:  DROP TRIGGER IF EXISTS trg_sources ON sources',
+      '2026-12-16 05:00:04.000 UTC [70] [tenxbrain] ERROR:  deadlock detected',
+      '2026-12-16 05:00:04.001 UTC [70] [tenxbrain] DETAIL:  Process 70 waits for ShareLock on relation facts.',
+      '2026-12-16 05:00:04.002 UTC [70] [tenxbrain] STATEMENT:  UPDATE facts SET confidence = 0.5',
     ].join('\n');
 
     expect(parsePgDeadlockLog(sampleLog)).toEqual({
@@ -84,9 +84,9 @@ describe('pooled-pg-topology-lib', () => {
     // Multi-line STATEMENT (>15 lines) with SQL array subscript [1], interleaved PID,
     // and anonymous (no [pid]) deadlock log must still classify pages/sources accurately.
     const multiLineLog = [
-      '2026-12-16 06:00:01.000 UTC [91] [gbrain] ERROR:  deadlock detected',
-      '2026-12-16 06:00:01.001 UTC [91] [gbrain] DETAIL:  Process 91 waits for ShareLock on relation 16389; blocked by process 92.',
-      '2026-12-16 06:00:01.002 UTC [91] [gbrain] STATEMENT:  WITH ranked AS (',
+      '2026-12-16 06:00:01.000 UTC [91] [tenxbrain] ERROR:  deadlock detected',
+      '2026-12-16 06:00:01.001 UTC [91] [tenxbrain] DETAIL:  Process 91 waits for ShareLock on relation 16389; blocked by process 92.',
+      '2026-12-16 06:00:01.002 UTC [91] [tenxbrain] STATEMENT:  WITH ranked AS (',
       '        SELECT c.id,',
       '               c.page_id,',
       '               arr[1] AS first_tag,',
@@ -104,7 +104,7 @@ describe('pooled-pg-topology-lib', () => {
       '        JOIN pages p ON p.id = c.page_id',
       '        WHERE p.source_id = $1',
       '      ) SELECT * FROM ranked',
-      '2026-12-16 06:00:01.050 UTC [91] [gbrain] LOG:  duration: 12.4 ms',
+      '2026-12-16 06:00:01.050 UTC [91] [tenxbrain] LOG:  duration: 12.4 ms',
       'ERROR:  deadlock detected',
       'DETAIL:  Process 101 waits for AccessExclusiveLock on relation 16400.',
       'STATEMENT:  ALTER TABLE',
@@ -122,12 +122,12 @@ describe('pooled-pg-topology-lib', () => {
     // Standard Debian/Ubuntu (%m [%p] %u@%d), AWS RDS (%t:%r:%u@%d:[%p]:), and anonymous
     // STATEMENT lines containing SQL array subscripts arr[1] must classify accurately.
     const prefixVariantsLog = [
-      '2026-12-16 07:00:01.000 UTC [210] postgres@gbrain ERROR:  deadlock detected',
-      '2026-12-16 07:00:01.001 UTC [210] postgres@gbrain DETAIL:  Process 210 waits for ShareLock on relation 16389.',
-      '2026-12-16 07:00:01.002 UTC [210] postgres@gbrain STATEMENT:  UPDATE pages SET title = $1',
-      '2026-12-16 07:00:02 UTC:10.0.0.5(54321):app@gbrain:[220]:ERROR:  deadlock detected',
-      '2026-12-16 07:00:02 UTC:10.0.0.5(54321):app@gbrain:[220]:DETAIL:  Process 220 waits for AccessExclusiveLock on relation 16400.',
-      '2026-12-16 07:00:02 UTC:10.0.0.5(54321):app@gbrain:[220]:STATEMENT:  ALTER TABLE sources ADD COLUMN tag text',
+      '2026-12-16 07:00:01.000 UTC [210] postgres@tenxbrain ERROR:  deadlock detected',
+      '2026-12-16 07:00:01.001 UTC [210] postgres@tenxbrain DETAIL:  Process 210 waits for ShareLock on relation 16389.',
+      '2026-12-16 07:00:01.002 UTC [210] postgres@tenxbrain STATEMENT:  UPDATE pages SET title = $1',
+      '2026-12-16 07:00:02 UTC:10.0.0.5(54321):app@tenxbrain:[220]:ERROR:  deadlock detected',
+      '2026-12-16 07:00:02 UTC:10.0.0.5(54321):app@tenxbrain:[220]:DETAIL:  Process 220 waits for AccessExclusiveLock on relation 16400.',
+      '2026-12-16 07:00:02 UTC:10.0.0.5(54321):app@tenxbrain:[220]:STATEMENT:  ALTER TABLE sources ADD COLUMN tag text',
       'ERROR:  deadlock detected',
       'DETAIL:  Process 230 waits for ShareLock on relation 16389.',
       'STATEMENT:  SELECT arr[1] FROM pages WHERE id = $1',
@@ -394,53 +394,53 @@ describe('pooled-pg-topology-lib', () => {
   test('buildIsolatedBenchE2eEnv and buildIsolatedBenchWorkerEnv scrub ambient home and database overrides', () => {
     const ambient: NodeJS.ProcessEnv = {
       PATH: '/usr/bin',
-      GBRAIN_HOME: '/operator/real-home',
+      TENX_HOME: '/operator/real-home',
       DATABASE_URL: 'postgres://ambient/prod',
-      GBRAIN_DATABASE_URL: 'postgres://ambient/prod',
-      GBRAIN_DIRECT_DATABASE_URL: 'postgres://ambient/prod-direct',
-      GBRAIN_DISABLE_DIRECT_POOL: '1',
-      GBRAIN_PREPARE: '1',
+      TENX_DATABASE_URL: 'postgres://ambient/prod',
+      TENX_DIRECT_DATABASE_URL: 'postgres://ambient/prod-direct',
+      TENX_DISABLE_DIRECT_POOL: '1',
+      TENX_PREPARE: '1',
       PGMAX_PIPELINE: '4',
-      GBRAIN_AUDIT_DIR: '/operator/audit',
-      GBRAIN_SYNC_FAILURES_DIR: '/operator/failures',
+      TENX_AUDIT_DIR: '/operator/audit',
+      TENX_SYNC_FAILURES_DIR: '/operator/failures',
     };
 
     const e2eEnv = buildIsolatedBenchE2eEnv(
       ambient,
-      'postgres://gbrain_test@127.0.0.1:5432/gbrain_test',
-      'postgres://gbrain_test@127.0.0.1:55433/gbrain_test',
+      'postgres://tenxbrain_test@127.0.0.1:5432/tenxbrain_test',
+      'postgres://tenxbrain_test@127.0.0.1:55433/tenxbrain_test',
     );
-    expect(e2eEnv.GBRAIN_HOME).toBeUndefined();
-    expect(e2eEnv.GBRAIN_DATABASE_URL).toBeUndefined();
-    expect(e2eEnv.GBRAIN_DIRECT_DATABASE_URL).toBeUndefined();
-    expect(e2eEnv.GBRAIN_DISABLE_DIRECT_POOL).toBeUndefined();
-    expect(e2eEnv.GBRAIN_PREPARE).toBeUndefined();
+    expect(e2eEnv.TENX_HOME).toBeUndefined();
+    expect(e2eEnv.TENX_DATABASE_URL).toBeUndefined();
+    expect(e2eEnv.TENX_DIRECT_DATABASE_URL).toBeUndefined();
+    expect(e2eEnv.TENX_DISABLE_DIRECT_POOL).toBeUndefined();
+    expect(e2eEnv.TENX_PREPARE).toBeUndefined();
     expect(e2eEnv.PGMAX_PIPELINE).toBeUndefined();
-    expect(e2eEnv.GBRAIN_AUDIT_DIR).toBeUndefined();
-    expect(e2eEnv.GBRAIN_SYNC_FAILURES_DIR).toBeUndefined();
-    expect(e2eEnv.DATABASE_URL).toBe('postgres://gbrain_test@127.0.0.1:5432/gbrain_test');
-    expect(e2eEnv.GBRAIN_PGBOUNCER_URL).toBe('postgres://gbrain_test@127.0.0.1:55433/gbrain_test');
-    expect(e2eEnv.GBRAIN_PGBOUNCER_DIRECT_URL).toBe('postgres://gbrain_test@127.0.0.1:5432/gbrain_test');
-    expect(e2eEnv.GBRAIN_CI_REQUIRE_PGBOUNCER).toBe('1');
-    expect(e2eEnv.GBRAIN_TEST_ALLOW_DATABASE_URL).toBe('1');
+    expect(e2eEnv.TENX_AUDIT_DIR).toBeUndefined();
+    expect(e2eEnv.TENX_SYNC_FAILURES_DIR).toBeUndefined();
+    expect(e2eEnv.DATABASE_URL).toBe('postgres://tenxbrain_test@127.0.0.1:5432/tenxbrain_test');
+    expect(e2eEnv.TENX_PGBOUNCER_URL).toBe('postgres://tenxbrain_test@127.0.0.1:55433/tenxbrain_test');
+    expect(e2eEnv.TENX_PGBOUNCER_DIRECT_URL).toBe('postgres://tenxbrain_test@127.0.0.1:5432/tenxbrain_test');
+    expect(e2eEnv.TENX_CI_REQUIRE_PGBOUNCER).toBe('1');
+    expect(e2eEnv.TENX_TEST_ALLOW_DATABASE_URL).toBe('1');
 
     const workerEnv = buildIsolatedBenchWorkerEnv(
       ambient,
       '/tmp/isolated-bench',
-      'postgres://gbrain_test@127.0.0.1:55433/bench_db?prepare=false',
-      'postgres://gbrain_test@127.0.0.1:5432/bench_db',
+      'postgres://tenxbrain_test@127.0.0.1:55433/bench_db?prepare=false',
+      'postgres://tenxbrain_test@127.0.0.1:5432/bench_db',
       3,
     );
-    expect(workerEnv.GBRAIN_HOME).toBe('/tmp/isolated-bench');
+    expect(workerEnv.TENX_HOME).toBe('/tmp/isolated-bench');
     expect(workerEnv.DATABASE_URL).toBeUndefined();
-    expect(workerEnv.GBRAIN_DATABASE_URL).toBeUndefined();
-    expect(workerEnv.GBRAIN_DISABLE_DIRECT_POOL).toBeUndefined();
-    expect(workerEnv.GBRAIN_PREPARE).toBeUndefined();
+    expect(workerEnv.TENX_DATABASE_URL).toBeUndefined();
+    expect(workerEnv.TENX_DISABLE_DIRECT_POOL).toBeUndefined();
+    expect(workerEnv.TENX_PREPARE).toBeUndefined();
     expect(workerEnv.PGMAX_PIPELINE).toBeUndefined();
-    expect(workerEnv.GBRAIN_AUDIT_DIR).toBeUndefined();
-    expect(workerEnv.GBRAIN_SYNC_FAILURES_DIR).toBeUndefined();
-    expect(workerEnv.GBRAIN_BENCH_WORKER_DB_URL).toBe('postgres://gbrain_test@127.0.0.1:55433/bench_db?prepare=false');
-    expect(workerEnv.GBRAIN_DIRECT_DATABASE_URL).toBe('postgres://gbrain_test@127.0.0.1:5432/bench_db');
-    expect(workerEnv.GBRAIN_DIRECT_POOL_SIZE).toBe('3');
+    expect(workerEnv.TENX_AUDIT_DIR).toBeUndefined();
+    expect(workerEnv.TENX_SYNC_FAILURES_DIR).toBeUndefined();
+    expect(workerEnv.TENX_BENCH_WORKER_DB_URL).toBe('postgres://tenxbrain_test@127.0.0.1:55433/bench_db?prepare=false');
+    expect(workerEnv.TENX_DIRECT_DATABASE_URL).toBe('postgres://tenxbrain_test@127.0.0.1:5432/bench_db');
+    expect(workerEnv.TENX_DIRECT_POOL_SIZE).toBe('3');
   });
 });

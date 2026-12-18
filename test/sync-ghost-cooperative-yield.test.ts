@@ -12,7 +12,7 @@ import {
 import { envForFile } from './helpers/with-env.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'sync-ghost-yield-'));
-envForFile({ GBRAIN_HOME: join(dir, 'home') });
+envForFile({ TENX_HOME: join(dir, 'home') });
 
 class ScanEngine extends PGLiteEngine {
   onRow?: (index: number) => void;
@@ -80,7 +80,7 @@ test('ambiguous storage after the confirmation limit suppresses the whole notice
 const wideRows = 40;
 async function wideSource(id: string, dbOnly: boolean, db = engine) {
   const { root } = await source(id, dbOnly ? 0 : SYNC_GHOST_CHECK_LIMIT, db);
-  if (dbOnly) writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - wide/\n');
+  if (dbOnly) writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - wide/\n');
   mkdirSync(join(root, 'wide'));
   for (let i = 0; i < 200; i++) writeFileSync(join(root, `wide/other-${i}.md`), '');
   await db.executeRaw(`INSERT INTO pages(source_id,slug,type,title)

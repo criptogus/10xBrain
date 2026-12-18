@@ -1,5 +1,5 @@
 #!/bin/bash
-# CI guard against silent singleton reuse in connected-gbrains code paths.
+# CI guard against silent singleton reuse in connected-tenxbrains code paths.
 #
 # Codex finding #7 (plan review 2026-04-22): the module singleton in
 # src/core/db.ts is shared across the process. With multi-brain routing,
@@ -22,11 +22,11 @@
 
 set -euo pipefail
 
-# Self-test seam: GBRAIN_GUARD_ROOT points at a fixture tree. The scan covers
+# Self-test seam: TENX_GUARD_ROOT points at a fixture tree. The scan covers
 # src/core and src/commands recursively, including refactor wave 1's module
 # dirs; code moved out of an ALLOWED façade into a new module needs its own
 # ALLOWED row (the doctor/checks/pglite-worker.ts precedent).
-ROOT=${GBRAIN_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
+ROOT=${TENX_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
 cd "$ROOT"
 
 # Files that are allowed to touch the singleton today. Every other file

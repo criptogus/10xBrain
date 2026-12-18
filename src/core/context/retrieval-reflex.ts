@@ -185,7 +185,7 @@ export interface ResolvePointersOpts {
    * weak-candidate alias arm and the surname arm). Default ON (undefined =
    * enabled); `false` reproduces pre-wave resolution exactly. Threaded from
    * the file-plane config `retrieval_reflex_lexical_arms` / env
-   * `GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS` by callers that own a loaded
+   * `TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS` by callers that own a loaded
    * config — the resolver itself never touches config (sync hot path).
    */
   lexicalArms?: boolean;

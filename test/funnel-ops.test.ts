@@ -18,7 +18,7 @@ import { runImport } from '../src/commands/import.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { __setFunnelPathForTests, enableFunnel } from '../src/core/funnel.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-funnel-ops-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-funnel-ops-'));
 let engine: PGLiteEngine;
 let path: string;
 let n = 0;
@@ -94,7 +94,7 @@ describe('funnel through operations', () => {
     execSync('git init -q && git config user.email t@t.t && git config user.name T', { cwd: repo, stdio: 'pipe' });
     writeFileSync(join(repo, 'note.md'), '---\ntype: note\n---\n# Note\n\nbody\n');
     execSync('git add note.md && git commit -qm seed', { cwd: repo, stdio: 'pipe' });
-    await withEnv({ GBRAIN_HOME: join(root, `home-${n}`) }, async () => {
+    await withEnv({ TENX_HOME: join(root, `home-${n}`) }, async () => {
       expect((await runImport(engine, [repo, '--no-embed', '--json'])).imported).toBe(1);
       expect((await runImport(engine, [repo, '--no-embed', '--json'])).imported).toBe(0);
     });

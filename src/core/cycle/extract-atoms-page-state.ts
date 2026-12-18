@@ -11,7 +11,7 @@ import { extractorOwnedAtomSql } from '../persistence/atom-preservation.ts';
 import { bodyBeforeWithdrawals, claimWithdrawalHashes, withdrawnClaimsMatchingHashes } from '../remote-body.ts';
 
 /**
- * gbrain#4148: consecutive same-content failures of a content-deterministic
+ * tenxbrain#4148: consecutive same-content failures of a content-deterministic
  * class (malformed model output or provider content block) before the page is tombstoned so the
  * backlog floor can clear. A content edit resets the streak. #6325: a managed
  * page or transcript settles held_failed at the same bound.
@@ -288,10 +288,10 @@ export async function withdrawnQuoteAtoms(engine: SqlEngine, sourceId: string, i
   if (!remaining.length) return rows.filter(row => matched.has(row.slug)).map(row => row.slug);
   const [factRows, priorVersions] = await Promise.all([
     engine.executeRaw<{ fact: string; fp: string; fp_v1: string }>(
-      `SELECT fact, gbrain_fact_fingerprint(fact) AS fp, gbrain_fact_fingerprint_v1(fact) AS fp_v1
+      `SELECT fact, tenxbrain_fact_fingerprint(fact) AS fp, tenxbrain_fact_fingerprint_v1(fact) AS fp_v1
          FROM facts WHERE source_id=$1 AND visibility='world'
           AND (source_markdown_slug=$2 OR (source_markdown_slug IS NULL AND entity_slug=$2))
-          AND (gbrain_fact_fingerprint(fact)=ANY($3::text[]) OR gbrain_fact_fingerprint_v1(fact)=ANY($3::text[]))`,
+          AND (tenxbrain_fact_fingerprint(fact)=ANY($3::text[]) OR tenxbrain_fact_fingerprint_v1(fact)=ANY($3::text[]))`,
       [sourceId, item.slug, hashes]),
     engine.executeRaw<{ compiled_truth: string | null }>(
       `SELECT compiled_truth FROM page_versions WHERE page_id=$1 AND compiled_truth IS NOT NULL ORDER BY id DESC`,

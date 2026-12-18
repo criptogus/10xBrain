@@ -1,9 +1,9 @@
 /**
- * `gbrain bootstrap` — the dispatcher tying the bootstrap lane modules into
+ * `tenxbrain bootstrap` — the dispatcher tying the bootstrap lane modules into
  * one CLI family (agent-bootstrap plan: D3, G9, B1, CX2-5, A7).
  *
  * Engine discipline (plan D5 + ENG-2): every subcommand except `verify` is
- * ENGINE-FREE — a live `gbrain serve` may hold the PGLite single-writer lock
+ * ENGINE-FREE — a live `tenxbrain serve` may hold the PGLite single-writer lock
  * while the human is mid-install, and interview/render/hooks/repo/status/
  * uninstall/attach must keep working. `verify` NEEDS the engine and manages
  * its own connection (the commands/cache.ts pattern: loadConfig →
@@ -18,7 +18,7 @@
  * [B1] Every subcommand (except the read-only `status`) appends one line to
  * `<home>/bootstrap/install.jsonl`.
  *
- * [A7] `GBRAIN_BOOTSTRAP_ABORT_AFTER=<phase>` is the deterministic
+ * [A7] `TENX_BOOTSTRAP_ABORT_AFTER=<phase>` is the deterministic
  * kill-mid-phase seam: after the named phase's main mutation completes (and
  * BEFORE the install-log/receipt finalization) the dispatcher throws — the
  * lifecycle e2e then asserts `bootstrap status` resumes from the artifacts.
@@ -32,10 +32,10 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { VERSION } from '../version.ts';
-import { configPath, loadConfig, loadConfigFileOnly, saveConfig, toEngineConfig, type GBrainConfig } from '../core/config.ts';
+import { configPath, loadConfig, loadConfigFileOnly, saveConfig, toEngineConfig, type TenxBrainConfig } from '../core/config.ts';
 import { createEngine } from '../core/engine-factory.ts';
-import { resolveGbrainHome } from '../core/gbrain-home.ts';
-import { resolveGbrainBin } from '../core/gbrain-bin.ts';
+import { resolvetenxbrainHome } from '../core/tenxbrain-home.ts';
+import { resolvetenxbrainBin } from '../core/tenxbrain-bin.ts';
 import { detectExecutionEnvironment } from '../core/execution-env.ts';
 import { realpathOrResolve } from '../core/path-confine.ts';
 import { loadQuestionBank } from '../core/bootstrap/assets.ts';
@@ -115,11 +115,11 @@ import { auditWritebackContract, repairWritebackContract } from '../core/bootstr
 import { INSTALL_PIN } from '../core/install-ref.ts';
 import { OperationError } from '../core/ops/contract.ts';
 
-export const BOOTSTRAP_HELP = `gbrain bootstrap — paste-in agent install (Claude Code / Codex / opencode)
+export const BOOTSTRAP_HELP = `tenxbrain bootstrap — paste-in agent install (Claude Code / Codex / opencode)
 
-Usage: gbrain bootstrap <subcommand> [flags]
+Usage: tenxbrain bootstrap <subcommand> [flags]
 
-Subcommands (run \`gbrain bootstrap status\` first — it is the resume entrypoint):
+Subcommands (run \`tenxbrain bootstrap status\` first — it is the resume entrypoint):
   status [--json]                 Phase list + next action + support blob. The CLI's
                                   phase list is the source of truth the runbook defers to.
   interview --init                Create state/interview.json.
@@ -131,12 +131,12 @@ Subcommands (run \`gbrain bootstrap status\` first — it is the resume entrypoi
   render [--force] [--only F] [--minimal] [--host openclaw|generic|auto]
                                   Render identity files from the confirmed answers.
                                   Never clobbers; --force backs up first. OpenClaw: SCHEDULES.md.
-  contract [--repair]             Audit the same-turn GBrain write-back contract.
+  contract [--repair]             Audit the same-turn TenxBrain write-back contract.
                                   --repair appends it additively and backs up AGENTS.md.
-  hooks [--harness claude-code|codex|opencode] [--repair] [--no-hooks] [--gbrain-bin <path>]
+  hooks [--harness claude-code|codex|opencode] [--repair] [--no-hooks] [--tenxbrain-bin <path>]
         [--seat <label> | --no-seat]
                                   Register MCP (+ per-turn hooks on Claude Code,
-                                  ON by default; --no-hooks opts out, GBRAIN_HOOKS=0
+                                  ON by default; --no-hooks opts out, TENX_HOOKS=0
                                   disables at runtime). opencode registrations are
                                   written directly into its JSONC config (user-global
                                   by default; MCP_SCOPE=project is an explicit opt-in
@@ -154,7 +154,7 @@ Subcommands (run \`gbrain bootstrap status\` first — it is the resume entrypoi
           [--no-hooks] [--no-capture] [--force] [--status] [--remove [--dry-run]] [--refresh-skills] [--yes] [--json]
           [--seat <label> | --no-seat]
                                   Wire framework-spawned Claude Code / Codex / opencode
-                                  sessions to a RUNNING \`gbrain serve --http\` on this box
+                                  sessions to a RUNNING \`tenxbrain serve --http\` on this box
                                   (#4043): scoped bearer token, user-scope MCP + headless
                                   pre-approval, lifecycle hooks (user scope, or per --project
                                   dir), codex config block, opencode config entry. No
@@ -167,7 +167,7 @@ Subcommands (run \`gbrain bootstrap status\` first — it is the resume entrypoi
                                   enrollment epoch (no token rotation).
                                   (--local is an accepted no-op alias.)
   cloud-setup-script              Print the paste-ready cloud environment setup
-                                  script (installs the gbrain binary into the
+                                  script (installs the tenxbrain binary into the
                                   environment snapshot; npm-based — bun fetching
                                   is proxy-incompatible in cloud sandboxes).
   uninstall [--delete-brain] [--home <dir>] [--yes]
@@ -177,11 +177,11 @@ Global flags: --workspace <dir> (default: cwd; refuses if the resolved
              path is your home directory — status/uninstall are exempt so
              an existing $HOME install can still be inspected and removed),
              --help.
-Env: GBRAIN_BOOTSTRAP_ABORT_AFTER=<phase> (test seam — abort after that phase's work).
+Env: TENX_BOOTSTRAP_ABORT_AFTER=<phase> (test seam — abort after that phase's work).
 `;
 
 const SUPPORT_HINT =
-  'If you are stuck: run `gbrain bootstrap status --json` and relay the "support" block verbatim.';
+  'If you are stuck: run `tenxbrain bootstrap status --json` and relay the "support" block verbatim.';
 
 /**
  * Per-subcommand `--help`/`-h`/`help` usage text for the subcommands that
@@ -189,7 +189,7 @@ const SUPPORT_HINT =
  * adopt a workspace, remove receipt-tracked paths, record an interview
  * answer). `runBootstrap`'s dispatch checks `args[0]` for top-level help
  * (`--help`/`-h`/`help`/no args), but a help token AFTER the subcommand name
- * (e.g. `gbrain bootstrap repo --help`, `gbrain bootstrap uninstall help`)
+ * (e.g. `tenxbrain bootstrap repo --help`, `tenxbrain bootstrap uninstall help`)
  * previously fell straight into the subcommand's own arg parsing, which had
  * no help handling of its own — so it ran the real mutation instead of
  * printing help. `status`/`cloud-setup-script` are pure reads, so they don't
@@ -197,46 +197,46 @@ const SUPPORT_HINT =
  */
 const SUBCOMMAND_HELP: Record<string, string> = {
   render:
-    'gbrain bootstrap render [--force] [--only F] [--minimal]\n' +
+    'tenxbrain bootstrap render [--force] [--only F] [--minimal]\n' +
     '  Render identity files from the confirmed interview answers. Never clobbers; --force backs up first.',
   contract:
-    'gbrain bootstrap contract [--repair]\n' +
-    '  Audit AGENTS.md for the same-turn GBrain write-back contract. --repair appends a marker-owned block and backs up the original.',
+    'tenxbrain bootstrap contract [--repair]\n' +
+    '  Audit AGENTS.md for the same-turn TenxBrain write-back contract. --repair appends a marker-owned block and backs up the original.',
   repo:
-    'gbrain bootstrap repo [--scan-timeout <seconds>]\n' +
+    'tenxbrain bootstrap repo [--scan-timeout <seconds>]\n' +
     '  Create the dedicated PRIVATE GitHub repo (or adopt an EMPTY private repo you created\n' +
     '  under your own account), verify the privacy bit via the API, push. The push scans the\n' +
     '  whole history for secrets first; --scan-timeout gives a long history more time (default 300).',
   hooks:
-    'gbrain bootstrap hooks [--harness claude-code|codex|opencode] [--repair] [--no-hooks] [--gbrain-bin <path>]\n' +
+    'tenxbrain bootstrap hooks [--harness claude-code|codex|opencode] [--repair] [--no-hooks] [--tenxbrain-bin <path>]\n' +
     '                       [--seat <label> | --no-seat] [--surface verbs|core|starter|full] [--adopt [--name <server>]]\n' +
     `  Register MCP (unless given: Codex --surface core, Claude Code and opencode --surface starter --advertise verbs; config mcp.default_surface_<harness> turns a harness's default; a replaced entry keeps its surface, full when unreadable) (+ per-turn hooks on Claude Code, ON by default; --no-hooks opts out).\n` +
     '  --seat credits captured sessions to this agent seat (kept on re-install; --no-seat clears it; --seat off records none).\n' +
     '  --adopt (Codex): record the project .codex/config.toml server you manage yourself as the wire evidence after a passing verify; writes no config.',
   verify:
-    'gbrain bootstrap verify [--json]\n' +
+    'tenxbrain bootstrap verify [--json]\n' +
     '  The whole install contract (round-trip, graph floor, magic moment, scans, hooks smoke). Exit 0 or not done.',
   attach:
-    'gbrain bootstrap attach [--harness H]\n' +
+    'tenxbrain bootstrap attach [--harness H]\n' +
     '  Machine two: adopt a cloned agent workspace.',
   uninstall:
-    'gbrain bootstrap uninstall [--delete-brain] [--home <dir>] [--yes]\n' +
+    'tenxbrain bootstrap uninstall [--delete-brain] [--home <dir>] [--yes]\n' +
     '  Receipt-keyed removal. The repo stays yours.',
   interview:
-    'gbrain bootstrap interview --init | --set KEY "value" | --skip KEY | --status | --show | --confirm <hash>\n' +
-    '  Create/record/read interview state. See `gbrain bootstrap --help` for the per-flag description.',
-  // #5488: `gbrain bootstrap harness --help` previously fell through into the
+    'tenxbrain bootstrap interview --init | --set KEY "value" | --skip KEY | --status | --show | --confirm <hash>\n' +
+    '  Create/record/read interview state. See `tenxbrain bootstrap --help` for the per-flag description.',
+  // #5488: `tenxbrain bootstrap harness --help` previously fell through into the
   // real apply because harness was missing from SUBCOMMAND_HELP. Without this
   // entry the dispatch's `Object.hasOwn(SUBCOMMAND_HELP, sub)` guard was
   // false, so `--help` after the subcommand name ran the harness apply path.
   harness:
-    'gbrain bootstrap harness [--harness claude-code|codex|opencode|all] [--url U | --port N] [--source ID]\n' +
+    'tenxbrain bootstrap harness [--harness claude-code|codex|opencode|all] [--url U | --port N] [--source ID]\n' +
     '                       [--token-name NAME | --token TOK | --token-file PATH] [--name MCPNAME] [--project DIR]...\n' +
     '                       [--no-hooks] [--no-capture] [--force] [--status] [--remove [--dry-run]] [--yes] [--json]\n' +
     '                       [--seat <label> | --no-seat]\n' +
-    '  Wire framework-spawned Claude Code / Codex / opencode sessions to a RUNNING `gbrain serve --http`\n' +
+    '  Wire framework-spawned Claude Code / Codex / opencode sessions to a RUNNING `tenxbrain serve --http`\n' +
     '  on this box (#4043). Idempotent; --remove tears it down. (--local is an accepted no-op alias.)\n' +
-    '  See `gbrain bootstrap --help` for the per-flag description.',
+    '  See `tenxbrain bootstrap --help` for the per-flag description.',
 };
 
 /**
@@ -259,13 +259,13 @@ function hasHelpToken(args: string[], allowBareWord: boolean): boolean {
 /** Thrown by the A7 abort seam; mapped to exit 130 (simulated kill). */
 export class BootstrapAbortInjected extends Error {
   constructor(phase: string) {
-    super(`bootstrap aborted after phase '${phase}' (GBRAIN_BOOTSTRAP_ABORT_AFTER) — re-run and \`gbrain bootstrap status\` resumes from the artifacts`);
+    super(`bootstrap aborted after phase '${phase}' (TENX_BOOTSTRAP_ABORT_AFTER) — re-run and \`tenxbrain bootstrap status\` resumes from the artifacts`);
     this.name = 'BootstrapAbortInjected';
   }
 }
 
 function abortIfInjected(phase: string): void {
-  if (process.env.GBRAIN_BOOTSTRAP_ABORT_AFTER === phase) {
+  if (process.env.TENX_BOOTSTRAP_ABORT_AFTER === phase) {
     throw new BootstrapAbortInjected(phase);
   }
 }
@@ -292,7 +292,7 @@ function flagValues(args: string[], flag: string): string[] {
 /**
  * SSH sessions frequently land in `$HOME` before the operator `cd`s into a
  * project, and `--workspace` defaults to `process.cwd()` — so an unqualified
- * `gbrain bootstrap` run can silently target the home directory. Bootstrap's
+ * `tenxbrain bootstrap` run can silently target the home directory. Bootstrap's
  * later phases stage `git add -A` over the resolved workspace, which is both
  * slow (a home-directory-scale scan has run 50+ minutes in practice) and
  * unsafe (the generated `.gitignore` is not a guaranteed superset of every
@@ -338,7 +338,7 @@ function resolveWorkspace(args: string[], sub: string): string {
     throw new BootstrapError(
       'HOME_WORKSPACE',
       `refusing to bootstrap directly into your home directory (${resolved}) — SSH sessions often land here by default. ` +
-        'If you already bootstrapped here, `gbrain bootstrap status` and `gbrain bootstrap uninstall` still work ' +
+        'If you already bootstrapped here, `tenxbrain bootstrap status` and `tenxbrain bootstrap uninstall` still work ' +
         'directly at $HOME to inspect and remove it; otherwise re-run with `--workspace <dir>` pointing at the ' +
         'project directory you actually want to bootstrap.',
       { details: { candidate: resolved } },
@@ -386,11 +386,11 @@ export function detectHarness(env: Record<string, string | undefined> = process.
 }
 
 /**
- * [FIX7] Does the host's existing `gbrain` MCP registration target THIS
+ * [FIX7] Does the host's existing `tenxbrain` MCP registration target THIS
  * workspace's serve? An "already exists/registered" error is NOT proof the
  * registration is ours — it could point at a different workspace's binary or
  * a stale/foreign install. Verify via `<host> mcp get <name>` that the command
- * carries both the expected absolute gbrain binary AND GBRAIN_SOURCE=<sourceId>.
+ * carries both the expected absolute tenxbrain binary AND TENX_SOURCE=<sourceId>.
  *
  * Returns 'match' (ours), 'mismatch' (points elsewhere — caller re-registers or
  * warns), or 'unknown' (the host has no `mcp get` / empty output — inconclusive,
@@ -401,7 +401,7 @@ async function verifyMcpTargetsWorkspace(
   runner: ExecRunner,
   harness: Harness,
   name: string,
-  gbrainBin: string,
+  tenxbrainBin: string,
   sourceId: string,
   hookLauncher?: string,
 ): Promise<{ verdict: 'match' | 'mismatch' | 'unknown'; surface?: McpSurface | null; advertise?: McpSurface | null }> {
@@ -424,8 +424,8 @@ async function verifyMcpTargetsWorkspace(
   if (res.code !== 0) return { verdict: 'unknown' };
   const out = `${res.stdout}\n${res.stderr}`;
   if (out.trim() === '') return { verdict: 'unknown' };
-  const hasBin = out.includes(gbrainBin) && (!hookLauncher || out.includes(hookLauncher));
-  const hasSource = out.includes(`GBRAIN_SOURCE=${sourceId}`);
+  const hasBin = out.includes(tenxbrainBin) && (!hookLauncher || out.includes(hookLauncher));
+  const hasSource = out.includes(`TENX_SOURCE=${sourceId}`);
   return { verdict: hasBin && hasSource ? 'match' : 'mismatch', surface: registeredSurface(out), advertise: registeredAdvertise(out) };
 }
 
@@ -440,7 +440,7 @@ const OPENCODE_PROBE_TIMEOUT_MS = 20_000;
  * env and fake the child). The default holds the REAL process handle via
  * Bun.spawn — a Promise.race that merely abandons a hung `opencode mcp list`
  * leaves its spawned MCP servers running (including the just-registered
- * `gbrain serve`, which then squats the PGLite single-writer lock) and keeps
+ * `tenxbrain serve`, which then squats the PGLite single-writer lock) and keeps
  * the CLI's event loop alive past flushThenExit. */
 export interface OpencodeProbeHandle {
   exited: Promise<number>;
@@ -591,7 +591,7 @@ function consentAnswer(ws: string, key: string): string | undefined {
     if (a) {
       console.error(
         `note: the recorded ${key} answer in state/interview.json is unusable (invalid shape) — ` +
-          'treating it as declined (fail-closed). Re-record it with `gbrain bootstrap interview` ' +
+          'treating it as declined (fail-closed). Re-record it with `tenxbrain bootstrap interview` ' +
           'if that is not what you want.',
       );
       return 'no';
@@ -610,7 +610,7 @@ export function applyDeclaredAudienceFromInterview(ws: string): void {
     if (!audience) return;
     const loaded = loadConfigFileOnly();
     if (!loaded && existsSync(configPath())) return;
-    const cfg = (loaded ?? { engine: 'pglite' }) as GBrainConfig;
+    const cfg = (loaded ?? { engine: 'pglite' }) as TenxBrainConfig;
     if (cfg.brain?.audience && !(audience === 'shared' && isAutoStampedAudience(cfg))) return;
     writeExplicitFileAudience(cfg, audience);
     saveConfig(cfg);
@@ -641,7 +641,7 @@ function writeRenderReceipt(home: string, ws: string): void {
     source_id: manifest.source_id,
     agent_name: manifest.agent_name,
     created_at: same ? existing.created_at : new Date().toISOString(),
-    created_by: `gbrain@${VERSION}`,
+    created_by: `tenxbrain@${VERSION}`,
     brain_created_by_bootstrap: same ? existing.brain_created_by_bootstrap : false,
     created_paths: same ? existing.created_paths : [],
     registrations: same ? existing.registrations : [],
@@ -677,7 +677,7 @@ function appendReceiptRegistration(
           source_id: manifest.state === 'initialized' ? manifest.manifest.source_id : 'workspace',
           agent_name: manifest.state === 'initialized' ? manifest.manifest.agent_name : 'agent',
           created_at: new Date().toISOString(),
-          created_by: `gbrain@${VERSION}`,
+          created_by: `tenxbrain@${VERSION}`,
           brain_created_by_bootstrap: false,
           created_paths: [],
           registrations: [],
@@ -691,7 +691,7 @@ function appendReceiptRegistration(
 // ── Subcommands ─────────────────────────────────────────────────────────────
 
 async function runStatus(ws: string, rest: string[], home: string): Promise<number> {
-  const report: StatusReport = await statusReport(ws, { gbrainHomeDir: home });
+  const report: StatusReport = await statusReport(ws, { tenxbrainHomeDir: home });
   // Template-door privacy gate: PUBLIC origin on a template clone is a hard
   // stop (exit non-zero) — identity files must never land in a public repo.
   const gate = report.privacy_gate;
@@ -700,13 +700,13 @@ async function runStatus(ws: string, rest: string[], home: string): Promise<numb
     if (gate?.verdict === 'public') {
       console.error(
         `STOP: this template clone's origin (${gate.origin}) is PUBLIC. Make the repository private first ` +
-          `(gh repo edit --visibility private --accept-visibility-change-consequences, or the GitHub settings page), then re-run \`gbrain bootstrap status\`.`,
+          `(gh repo edit --visibility private --accept-visibility-change-consequences, or the GitHub settings page), then re-run \`tenxbrain bootstrap status\`.`,
       );
       return 1;
     }
     return 0;
   }
-  console.log(`gbrain bootstrap status — ${ws}`);
+  console.log(`tenxbrain bootstrap status — ${ws}`);
   for (const p of report.phases) {
     const mark = p.state === 'done' ? 'done   ' : p.state === 'partial' ? 'partial' : p.state === 'skipped' ? 'skipped' : 'pending';
     console.log(`  [${mark}] ${p.id.padEnd(9)} ${p.title}${p.detail ? ` — ${p.detail}` : ''}`);
@@ -714,7 +714,7 @@ async function runStatus(ws: string, rest: string[], home: string): Promise<numb
   if (report.next) {
     console.log(`\nNext: ${report.next}`);
   } else {
-    console.log('\nAll phases done. Weekly self-check: `gbrain bootstrap verify` (close agent sessions first — PGLite is single-writer).');
+    console.log('\nAll phases done. Weekly self-check: `tenxbrain bootstrap verify` (close agent sessions first — PGLite is single-writer).');
   }
   if (report.runbookSkew) {
     console.log(
@@ -728,7 +728,7 @@ async function runStatus(ws: string, rest: string[], home: string): Promise<numb
     console.error(
       `\nSTOP: this template clone's origin (${gate.origin}) is PUBLIC. Identity files must never land in a ` +
         `public repository. Make it private first (gh repo edit --visibility private ` +
-        `--accept-visibility-change-consequences, or the GitHub settings page), then re-run \`gbrain bootstrap status\`.`,
+        `--accept-visibility-change-consequences, or the GitHub settings page), then re-run \`tenxbrain bootstrap status\`.`,
     );
     return 1;
   }
@@ -760,7 +760,7 @@ async function runContract(ws: string, rest: string[]): Promise<number> {
 function warnInvalidatedConfirmation(): void {
   console.error(
     'note: this change voided the prior confirmation — read the full answer set back ' +
-    'to the human, then `gbrain bootstrap interview --confirm <hash>` again before render.',
+    'to the human, then `tenxbrain bootstrap interview --confirm <hash>` again before render.',
   );
 }
 
@@ -786,7 +786,7 @@ async function runInterview(ws: string, rest: string[]): Promise<number> {
     const key = rest[setIdx + 1];
     const value = rest[setIdx + 2];
     if (!key || value === undefined) {
-      console.error('usage: gbrain bootstrap interview --set KEY "value"');
+      console.error('usage: tenxbrain bootstrap interview --set KEY "value"');
       return 2;
     }
     const r = setAnswer(ws, key, value);
@@ -808,7 +808,7 @@ async function runInterview(ws: string, rest: string[]): Promise<number> {
     if (r.invalidatedConfirmation) warnInvalidatedConfirmation();
     console.log(`${key} recorded.`);
     // Apply the audience declaration the moment the answer lands (red-team
-    // review, this wave): the agent runs `gbrain init` (the engine phase)
+    // review, this wave): the agent runs `tenxbrain init` (the engine phase)
     // BETWEEN interview and wire, and init's writeback consent nudge
     // classifies the fresh brain — a shared declaration applied only at
     // runHooks time would arrive too late, so a team-brain bootstrap would
@@ -821,7 +821,7 @@ async function runInterview(ws: string, rest: string[]): Promise<number> {
   if (skipIdx >= 0) {
     const key = rest[skipIdx + 1];
     if (!key) {
-      console.error('usage: gbrain bootstrap interview --skip KEY');
+      console.error('usage: tenxbrain bootstrap interview --skip KEY');
       return 2;
     }
     const r = skipAnswer(ws, key);
@@ -869,7 +869,7 @@ async function runInterview(ws: string, rest: string[]): Promise<number> {
   if (confirmIdx >= 0) {
     const hash = rest[confirmIdx + 1];
     if (!hash) {
-      console.error('usage: gbrain bootstrap interview --confirm <hash from --status/--show>');
+      console.error('usage: tenxbrain bootstrap interview --confirm <hash from --status/--show>');
       return 2;
     }
     const r = interviewConfirm(ws, hash);
@@ -880,7 +880,7 @@ async function runInterview(ws: string, rest: string[]): Promise<number> {
     console.log(`confirmed at ${r.at}.`);
     return 0;
   }
-  console.error('usage: gbrain bootstrap interview --init | --set K V | --skip K | --status | --show | --confirm <hash>');
+  console.error('usage: tenxbrain bootstrap interview --init | --set K V | --skip K | --status | --show | --confirm <hash>');
   return 2;
 }
 
@@ -902,7 +902,7 @@ async function runRender(ws: string, rest: string[], home: string): Promise<numb
       console.error(
         `render refused: this workspace's origin (${origin}) is PUBLIC. Identity files must never land in a ` +
           `public repository. Make it private first (gh repo edit --visibility private ` +
-          `--accept-visibility-change-consequences, or the GitHub settings page), then re-run \`gbrain bootstrap render\`.`,
+          `--accept-visibility-change-consequences, or the GitHub settings page), then re-run \`tenxbrain bootstrap render\`.`,
       );
       console.error(SUPPORT_HINT);
       return 1;
@@ -930,7 +930,7 @@ async function runRender(ws: string, rest: string[], home: string): Promise<numb
       console.error(
         'render refused: the interview is ' +
           (!st.complete ? `incomplete (missing: ${st.missingRequired.join(', ')})` : 'complete but NOT confirmed') +
-          '. Read the answers back to the human, then `gbrain bootstrap interview --confirm <hash>`.',
+          '. Read the answers back to the human, then `tenxbrain bootstrap interview --confirm <hash>`.',
       );
       return 1;
     }
@@ -962,7 +962,7 @@ async function runRender(ws: string, rest: string[], home: string): Promise<numb
       ...(only.length > 0 ? { only } : {}),
       minimal,
       derived,
-      createdBy: `gbrain@${VERSION}`,
+      createdBy: `tenxbrain@${VERSION}`,
       host: flagValue(rest, '--host'),
     });
 
@@ -979,11 +979,11 @@ async function runRender(ws: string, rest: string[], home: string): Promise<numb
 async function runRepo(ws: string, rest: string[], home: string, runner: ExecRunner): Promise<number> {
   const scanTimeout = rest.includes('--scan-timeout') ? flagValue(rest, '--scan-timeout') ?? '' : undefined;
   if (scanTimeout !== undefined && !/^[1-9]\d{0,5}$/.test(scanTimeout)) {
-    console.error('Usage: gbrain bootstrap repo [--scan-timeout <seconds>]');
+    console.error('Usage: tenxbrain bootstrap repo [--scan-timeout <seconds>]');
     return 2;
   }
   return withLock(ws, async () => {
-    const result = await createPrivateRepo(ws, { runner, gbrainHomeDir: home, ...(scanTimeout ? { scanTimeoutMs: Number(scanTimeout) * 1000 } : {}) });
+    const result = await createPrivateRepo(ws, { runner, tenxbrainHomeDir: home, ...(scanTimeout ? { scanTimeoutMs: Number(scanTimeout) * 1000 } : {}) });
     const line =
       result.disposition === 'created'
         ? `created private repo: ${result.url}`
@@ -1040,13 +1040,13 @@ async function runRepo(ws: string, rest: string[], home: string, runner: ExecRun
             `background persistence enabled for this ${envKind === 'cloud-sandbox' ? 'cloud sandbox' : 'container'}: ` +
               'post-commit auto-push installed; per-turn and session-end pushes are already on. ' +
               'No scheduler exists in this environment, so the 30-min pull is skipped — run ' +
-              '`gbrain sources harden` on a persistent machine to add it.',
+              '`tenxbrain sources harden` on a persistent machine to add it.',
           );
         }
       } catch (e) {
         console.error(
           `note: background-persistence install failed (${(e as Error).message}). ` +
-            'Per-turn and session-end pushes still persist your work; re-try later with `gbrain sources harden`.',
+            'Per-turn and session-end pushes still persist your work; re-try later with `tenxbrain sources harden`.',
         );
       }
     } else {
@@ -1063,7 +1063,7 @@ async function runAdoptHooks(ws: string, rest: string[], home: string): Promise<
   const harnessFlag = flagValue(rest, '--harness');
   const harness = isHarness(harnessFlag) ? harnessFlag : harnessFlag ? null : detectHarness();
   if (!harness) { console.error('--adopt needs the harness — pass --harness codex'); return 2; }
-  if (readManifest(ws).state !== 'initialized') { console.error('not an initialized agent workspace — run `gbrain bootstrap render` first'); return 1; }
+  if (readManifest(ws).state !== 'initialized') { console.error('not an initialized agent workspace — run `tenxbrain bootstrap render` first'); return 1; }
   const { adoptConnection } = await import('../core/bootstrap/adopt-connection.ts');
   const adopted = adoptConnection(ws, home, harness, flagValue(rest, '--name') ?? undefined);
   for (const line of adopted.lines) (adopted.code === 0 ? console.log : console.error)(line);
@@ -1090,9 +1090,9 @@ async function runHooks(
   // --repair is an idempotent-run alias: the same registration/write path as a
   // first run (marker-keyed dedupe makes re-runs safe); it only changes the log line.
   const repair = rest.includes('--repair');
-  // Per-turn hooks are ON by default (installing gbrain-for-your-agent IS the
+  // Per-turn hooks are ON by default (installing tenxbrain-for-your-agent IS the
   // consent — declining defeats the product), so they are no longer prompted.
-  // `--no-hooks` is the explicit install-time opt-out; `GBRAIN_HOOKS=0` and
+  // `--no-hooks` is the explicit install-time opt-out; `TENX_HOOKS=0` and
   // `uninstall` are the runtime/after off-ramps.
   const noHooks = rest.includes('--no-hooks');
   const seatFlags = parseSeatFlags(rest, harness);
@@ -1100,7 +1100,7 @@ async function runHooks(
   if (seatFlags.error) return 2;
   // Plugin-lane override: detection reads the plugin-ENABLE config entry,
   // which is not a health signal — a plugin whose launcher can't find the
-  // gbrain binary still matches. This flag forces the hand-wired MCP
+  // tenxbrain binary still matches. This flag forces the hand-wired MCP
   // registration through anyway.
   const mcpEvenIfPlugin = rest.includes('--mcp-even-if-plugin');
   const surfaceArg = rest.includes('--surface') ? flagValue(rest, '--surface') ?? '' : undefined;
@@ -1111,8 +1111,8 @@ async function runHooks(
   if (state.state !== 'initialized') {
     console.error(
       state.state === 'template'
-        ? 'this is an uninitialized template — run `gbrain bootstrap render` first'
-        : `not an agent workspace (agent.json ${state.state}) — run \`gbrain bootstrap render\` first`,
+        ? 'this is an uninitialized template — run `tenxbrain bootstrap render` first'
+        : `not an agent workspace (agent.json ${state.state}) — run \`tenxbrain bootstrap render\` first`,
     );
     return 1;
   }
@@ -1120,16 +1120,16 @@ async function runHooks(
 
   // WP8: the interview's declared audience becomes the machine-local
   // brain.audience declaration (file mirror; the classifier and the harness
-  // advisory both honor it, and a later `gbrain config set brain.audience`
+  // advisory both honor it, and a later `tenxbrain config set brain.audience`
   // dual-writes the DB row too). Set-if-unset only — an operator's explicit
   // declaration is never overwritten by a re-run.
   applyDeclaredAudienceFromInterview(ws);
 
-  const gbrainBin = flagValue(rest, '--gbrain-bin') ?? resolveGbrainBin();
-  if (!gbrainBin) {
+  const tenxbrainBin = flagValue(rest, '--tenxbrain-bin') ?? resolvetenxbrainBin();
+  if (!tenxbrainBin) {
     console.error(
-      'cannot resolve an absolute gbrain binary path (GUI hosts inherit no PATH) — ' +
-        `install gbrain globally (\`bun install -g ${INSTALL_PIN}\`) or pass --gbrain-bin <abs path>`,
+      'cannot resolve an absolute tenxbrain binary path (GUI hosts inherit no PATH) — ' +
+        `install tenxbrain globally (\`bun install -g ${INSTALL_PIN}\`) or pass --tenxbrain-bin <abs path>`,
     );
     return 2;
   }
@@ -1176,32 +1176,32 @@ async function runHooks(
         "note: the recorded MCP_SCOPE answer 'project' has no effect on Codex — " +
           '`codex mcp add` has no scope flag; the registration is user-global (any repo ' +
           'opened on this machine can reach the brain, read and write, through its MCP tools). ' +
-          'To clear this note safely, drop the answer with `gbrain bootstrap interview --skip MCP_SCOPE`, ' +
+          'To clear this note safely, drop the answer with `tenxbrain bootstrap interview --skip MCP_SCOPE`, ' +
           'then re-confirm the read-back (`--show`, then `--confirm <hash>` — any answer change ' +
           'invalidates the prior confirmation). Do NOT flip it to user: the answer syncs to paired ' +
           'Claude Code machines and would widen their scope. Registration off-ramps: ' +
-          '`codex mcp remove gbrain`, or `gbrain bootstrap uninstall` (full teardown).',
+          '`codex mcp remove tenxbrain`, or `tenxbrain bootstrap uninstall` (full teardown).',
       );
     }
   }
   // HOOKS_CONSENT is a silent default (bank: 'yes') — hooks install unless the
   // human explicitly opts out with --no-hooks (or a persisted 'no' answer).
   const hooksConsent = !noHooks && (consentAnswer(ws, 'HOOKS_CONSENT') ?? 'yes').toLowerCase() === 'yes';
-  const gbrainHome = process.env.GBRAIN_HOME?.trim() || undefined;
+  const tenxbrainHome = process.env.TENX_HOME?.trim() || undefined;
 
   // One owner per codex server name: if the harness lane's managed TOML block
-  // owns [mcp_servers.gbrain], this stdio registration must not fight it —
+  // owns [mcp_servers.tenxbrain], this stdio registration must not fight it —
   // the FIX7 mismatch path would `codex mcp remove` the harness's server and
   // strand orphan marker comments (#4043 ownership rule).
-  if (harness === 'codex' && codexBlockOwnsName(codexConfigPath(), 'gbrain')) {
+  if (harness === 'codex' && codexBlockOwnsName(codexConfigPath(), 'tenxbrain')) {
     console.log(
-      "the 'gbrain' codex MCP server is managed by `gbrain bootstrap harness` (marker block in the codex " +
-        'config) — skipping the stdio registration. Run `gbrain bootstrap harness --remove` first if you ' +
+      "the 'tenxbrain' codex MCP server is managed by `tenxbrain bootstrap harness` (marker block in the codex " +
+        'config) — skipping the stdio registration. Run `tenxbrain bootstrap harness --remove` first if you ' +
         'want this workspace-lane stdio registration instead.',
     );
     return 0;
   }
-  // Same ownership rule, opencode spelling: a REMOTE-type mcp.gbrain in the
+  // Same ownership rule, opencode spelling: a REMOTE-type mcp.tenxbrain in the
   // user-global config is either the harness lane's (inline bearer) or
   // foreign — the stdio lane must not fight it in either case. BOTH global
   // filenames are checked: opencode merges opencode.json AND opencode.jsonc
@@ -1211,13 +1211,13 @@ async function runHooks(
     harness === 'opencode' &&
     mcpScope === 'user' &&
     [join(opencodeConfigDir(), 'opencode.jsonc'), join(opencodeConfigDir(), 'opencode.json')].some((p) =>
-      opencodeRemoteEntryExists(p, 'gbrain'),
+      opencodeRemoteEntryExists(p, 'tenxbrain'),
     )
   ) {
     console.log(
-      "the 'gbrain' opencode MCP entry in the user-global config is a remote server (managed by " +
-        '`gbrain bootstrap harness`, or foreign) — skipping the stdio registration. Run ' +
-        '`gbrain bootstrap harness --remove` first (or remove the entry) if you want this ' +
+      "the 'tenxbrain' opencode MCP entry in the user-global config is a remote server (managed by " +
+        '`tenxbrain bootstrap harness`, or foreign) — skipping the stdio registration. Run ' +
+        '`tenxbrain bootstrap harness --remove` first (or remove the entry) if you want this ' +
         'workspace-lane stdio registration instead.',
     );
     return 0;
@@ -1240,7 +1240,7 @@ async function runHooks(
     mkdirSync(brainDir, { recursive: true });
     // --force: brain/ was just created empty — `sources add` fail-fasts on a
     // --path that exists but isn't a git repo with committed, tracked
-    // content (#2707), and gbrain deliberately never auto-git-inits a --path
+    // content (#2707), and tenxbrain deliberately never auto-git-inits a --path
     // source itself (a --path source is the user's own directory — the
     // consent boundary #2967 established for sync-time self-heal applies
     // here too). --force is the sanctioned opt-in for exactly this "register
@@ -1252,9 +1252,9 @@ async function runHooks(
     const quoted = shellQuoteForDisplay(brainDir);
     console.log(
       `brain source: register this workspace's brain/ now if you haven't — ` +
-        `\`gbrain sources add ${sourceId} --path ${quoted} --force\` (brain/ is freshly created and empty; ` +
+        `\`tenxbrain sources add ${sourceId} --path ${quoted} --force\` (brain/ is freshly created and empty; ` +
         `--force is the documented opt-in for registering before git-init exists). If '${sourceId}' is ` +
-        `already claimed by a different checkout on this brain, \`gbrain bootstrap verify\` will detect the ` +
+        `already claimed by a different checkout on this brain, \`tenxbrain bootstrap verify\` will detect the ` +
         `collision and switch this workspace to '${deriveWorkspaceSourceId(ws)}' — re-run the same command ` +
         `with that id instead.`,
     );
@@ -1266,7 +1266,7 @@ async function runHooks(
     // binary. The old early-return silently dropped hooks while the copy said
     // only "MCP registration skipped".
     let mcpSkipped = false;
-    // Plugin-lane ownership: when the harness's gbrain PLUGIN provides the
+    // Plugin-lane ownership: when the harness's tenxbrain PLUGIN provides the
     // MCP server, a hand-wired registration would double-register the name.
     // DISTINCT from mcpSkipped (host failure → exit 2, failure-owned
     // receipt): a plugin-owned skip is HEALTHY — exit 0, hooks still
@@ -1278,8 +1278,8 @@ async function runHooks(
     const mcpPluginOwned = mcpEvenIfPlugin || harness === 'opencode'
       ? null
       : harness === 'codex'
-        ? codexPluginProvidesName(codexConfigPath(), 'gbrain')
-        : claudePluginProvidesName(claudeUserSettingsPath(), 'gbrain');
+        ? codexPluginProvidesName(codexConfigPath(), 'tenxbrain')
+        : claudePluginProvidesName(claudeUserSettingsPath(), 'tenxbrain');
     if (harness === 'opencode') {
       // Direct-writer lane (no exec): registrations land via the JSONC
       // writer whose 4-state fingerprint is the [FIX7] check. Scope resolves
@@ -1289,16 +1289,16 @@ async function runHooks(
       // analog exists — the sharing warning below is the mitigation).
       const configPath = mcpScope === 'project' ? opencodeProjectConfigPath(ws) : opencodeGlobalConfigPath();
       const ocLauncher = mcpScope === 'project' ? [] : [hookLauncherPath(home)];
-      const command = [...ocLauncher, ...stdioServeArgv(mcpScope === 'project' ? 'gbrain' : gbrainBin, surfaceFlag ?? profile.surface, registrationAdvertise({ userChoseSurface: surfaceFlag !== null, profile }))];
+      const command = [...ocLauncher, ...stdioServeArgv(mcpScope === 'project' ? 'tenxbrain' : tenxbrainBin, surfaceFlag ?? profile.surface, registrationAdvertise({ userChoseSurface: surfaceFlag !== null, profile }))];
       const entry = {
         kind: 'local' as const,
-        name: 'gbrain',
+        name: 'tenxbrain',
         command,
-        environment: { GBRAIN_SOURCE: sourceId, ...(gbrainHome ? { GBRAIN_HOME: gbrainHome } : {}) },
+        environment: { TENX_SOURCE: sourceId, ...(tenxbrainHome ? { TENX_HOME: tenxbrainHome } : {}) },
       };
       try {
         // [X11] config-dir lock parity with the harness lane: the user-global
-        // config is shared across workspaces AND homes, so gbrain writers
+        // config is shared across workspaces AND homes, so tenxbrain writers
         // serialize on ITS directory. The project-scope file lives in the
         // workspace root, which withLock(ws) already holds — the lock is
         // non-reentrant, so the same-dir case skips the nested acquire.
@@ -1317,22 +1317,22 @@ async function runHooks(
           // uses so a corrupt config never strands the user.
           const existingText = existsSync(configPath) ? readFileSync(configPath, 'utf8') : '';
           const existing = parseOpencodeConfig(existingText, configPath, opencodeEntrySnippet(entry));
-          const existingKind = opencodeEntryKind(existing, 'gbrain', { sourceId });
-          const priorCommand = ((existing.mcp as Record<string, { command?: unknown }> | undefined)?.gbrain)?.command;
+          const existingKind = opencodeEntryKind(existing, 'tenxbrain', { sourceId });
+          const priorCommand = ((existing.mcp as Record<string, { command?: unknown }> | undefined)?.tenxbrain)?.command;
           const prior = existingKind !== 'absent' && !surfaceFlag && Array.isArray(priorCommand) ? registeredSurface(priorCommand.join(' ')) : undefined;
           if (prior !== undefined) entry.command = [...ocLauncher, ...stdioServeArgv(command[ocLauncher.length]!, prior, registeredAdvertise((priorCommand as unknown[]).join(' ')))];
           if (ocLauncher.length) ensureHookLauncher(ocLauncher[0]!);
           if (existingKind === 'ours-other-source') {
-            console.error(`existing 'gbrain' opencode entry targets a DIFFERENT workspace — replacing it.`);
+            console.error(`existing 'tenxbrain' opencode entry targets a DIFFERENT workspace — replacing it.`);
           }
           // Two-filename merge blind spot: opencode merges BOTH user-global
-          // filenames, so a same-name gbrain entry in the SIBLING file would
+          // filenames, so a same-name tenxbrain entry in the SIBLING file would
           // survive this write as a shadow registration. Reconcile it under
           // the same config-dir lock (ours → removed with a note; foreign →
           // refuse loudly naming both files). User scope only — the project
           // file has no observed sibling semantics.
           if (mcpScope === 'user') {
-            const sib = reconcileOpencodeSiblingGlobal(configPath, 'gbrain', { sourceId });
+            const sib = reconcileOpencodeSiblingGlobal(configPath, 'tenxbrain', { sourceId });
             for (const note of sib.notes) console.error(note);
           }
           w = writeOpencodeMcpEntry(configPath, entry, {
@@ -1344,19 +1344,19 @@ async function runHooks(
         }
         console.log(
           `MCP registered with opencode (scope: ${mcpScope === 'project' ? 'project (explicit opt-in)' : 'user-global'}) — ` +
-            `wrote ${w.configPath}${w.replacedPrior ? ' (replaced prior gbrain entry)' : ''}; ` +
+            `wrote ${w.configPath}${w.replacedPrior ? ' (replaced prior tenxbrain entry)' : ''}; ` +
             'restart opencode (config is read at session start).',
         );
         for (const note of w.notes) console.error(note);
         if (mcpScope === 'project') {
           console.error(
             'SHARING WARNING: opencode spawns project-config-defined MCP servers with NO trust prompt — ' +
-              'if this opencode.json is committed, every collaborator machine will spawn gbrain (teammates ' +
-              'without gbrain see a failing spawn each session; teammates WITH gbrain attach THEIR host ' +
-              'brain to this repo). The command is PATH-resolved ("gbrain" — requires gbrain on PATH); ' +
+              'if this opencode.json is committed, every collaborator machine will spawn tenxbrain (teammates ' +
+              'without tenxbrain see a failing spawn each session; teammates WITH tenxbrain attach THEIR host ' +
+              'brain to this repo). The command is PATH-resolved ("tenxbrain" — requires tenxbrain on PATH); ' +
               'the teammate opt-out is `"enabled": false` on the entry. The user-global default avoids all of this.' +
-              (gbrainHome
-                ? ` Also: the entry embeds this machine's GBRAIN_HOME path (${gbrainHome}) — it won't be portable to other machines.`
+              (tenxbrainHome
+                ? ` Also: the entry embeds this machine's TENX_HOME path (${tenxbrainHome}) — it won't be portable to other machines.`
                 : ''),
           );
         } else if (rawScopeAnswer === undefined) {
@@ -1397,7 +1397,7 @@ async function runHooks(
           // SECURITY: the probe spawns from a fresh EMPTY temp dir, never the
           // invoking cwd — no project opencode.json can load there (the same
           // no-trust-prompt spawn surface as the project-scope skip above).
-          const probeCwd = mkdtempSync(join(tmpdir(), 'gbrain-opencode-probe-'));
+          const probeCwd = mkdtempSync(join(tmpdir(), 'tenxbrain-opencode-probe-'));
           let probe: { code: number; stdout: string; stderr: string };
           try {
             probe = await runOpencodeProbe(['opencode', 'mcp', 'list', '--pure'], {
@@ -1409,17 +1409,17 @@ async function runHooks(
           }
           // `mcp list` colorizes when a TTY-ish env leaks through — strip ANSI
           // escapes before matching, and anchor the name on whitespace/EOL so
-          // a `gbrain-remote` entry can never satisfy a bare \bgbrain\b (\b
+          // a `tenxbrain-remote` entry can never satisfy a bare \btenxbrain\b (\b
           // matches before the hyphen).
           const plain = probe.stdout.replace(/\u001b\[[0-9;]*m/g, '');
           if (probe.code === 127) {
             console.log('`opencode` is not on PATH — registration written; the config activates when opencode next starts here.');
-          } else if (probe.code === 0 && /✓\s+gbrain(\s|$)/.test(plain)) {
-            console.log('`opencode mcp list` handshake: ✓ gbrain connected.');
-          } else if (probe.code === 0 && /✗\s+gbrain(\s|$)/.test(plain)) {
+          } else if (probe.code === 0 && /✓\s+tenxbrain(\s|$)/.test(plain)) {
+            console.log('`opencode mcp list` handshake: ✓ tenxbrain connected.');
+          } else if (probe.code === 0 && /✗\s+tenxbrain(\s|$)/.test(plain)) {
             console.error(
-              'WARNING: `opencode mcp list` reports ✗ gbrain failed — the spawn did not handshake ' +
-                '(is the gbrain binary path valid on this machine?). The exit code of `mcp list` is 0 even ' +
+              'WARNING: `opencode mcp list` reports ✗ tenxbrain failed — the spawn did not handshake ' +
+                '(is the tenxbrain binary path valid on this machine?). The exit code of `mcp list` is 0 even ' +
                 'on failure; this warning is from parsing its output.',
             );
           } else {
@@ -1432,30 +1432,30 @@ async function runHooks(
     } else {
     if (mcpPluginOwned) {
       console.log(
-        `the '${mcpPluginOwned}' plugin already provides the gbrain MCP server on ${harness} — ` +
+        `the '${mcpPluginOwned}' plugin already provides the tenxbrain MCP server on ${harness} — ` +
           'skipping the hand-wired MCP registration (one owner per name). The plugin serve is ' +
-          `user-global: route this workspace's writes with GBRAIN_SOURCE=${sourceId} (and ` +
-          'GBRAIN_BRAIN_ID for mounted brains) in the environment that launches the harness. ' +
+          `user-global: route this workspace's writes with TENX_SOURCE=${sourceId} (and ` +
+          'TENX_BRAIN_ID for mounted brains) in the environment that launches the harness. ' +
           'Note: the plugin being ENABLED is a config signal, not a health signal — if its MCP ' +
-          'server is not actually working, either fix the plugin (is the gbrain binary installed?), ' +
-          `remove it (\`codex plugin remove gbrain\` / disable it in Claude Code), or force this ` +
+          'server is not actually working, either fix the plugin (is the tenxbrain binary installed?), ' +
+          `remove it (\`codex plugin remove tenxbrain\` / disable it in Claude Code), or force this ` +
           'workspace-bound registration with `--mcp-even-if-plugin`.',
       );
     }
     const hookLauncher = harness === 'codex' || mcpScope === 'user' ? hookLauncherPath(home) : undefined;
     const buildArgvs = (surface?: McpSurface | null, advertise?: McpSurface | null) => harness === 'claude-code'
-      ? registerClaudeMcp({ gbrainBin, scope: mcpScope, sourceId, surface, advertise, ...(gbrainHome ? { gbrainHome } : {}), ...(hookLauncher ? { hookLauncher } : {}) })
-      : registerCodexMcp({ gbrainBin, sourceId, surface, advertise, ...(gbrainHome ? { gbrainHome } : {}), ...(hookLauncher ? { hookLauncher } : {}) });
+      ? registerClaudeMcp({ tenxbrainBin, scope: mcpScope, sourceId, surface, advertise, ...(tenxbrainHome ? { tenxbrainHome } : {}), ...(hookLauncher ? { hookLauncher } : {}) })
+      : registerCodexMcp({ tenxbrainBin, sourceId, surface, advertise, ...(tenxbrainHome ? { tenxbrainHome } : {}), ...(hookLauncher ? { hookLauncher } : {}) });
     const argvs = mcpPluginOwned ? [] : buildArgvs(surfaceFlag ?? profile.surface, registrationAdvertise({ userChoseSurface: surfaceFlag !== null, profile }));
     if (argvs.length && hookLauncher) try { ensureHookLauncher(hookLauncher); } catch (e) { console.error(`MCP registration skipped: ${(e as Error).message}`); return 1; }
     for (const argv of argvs) {
-      const mcpName = argv[3] ?? 'gbrain'; // ['<host>','mcp','add',<name>,…]
+      const mcpName = argv[3] ?? 'tenxbrain'; // ['<host>','mcp','add',<name>,…]
       const res = await runner(argv);
       if (res.code === 127) {
         console.error(
           `\`${argv[0]}\` is not on PATH — is ${harness} installed? MCP registration skipped ` +
             `(per-turn hooks still install below); re-run ` +
-            `\`gbrain bootstrap hooks --harness ${harness}\` once it is.`,
+            `\`tenxbrain bootstrap hooks --harness ${harness}\` once it is.`,
         );
         mcpSkipped = true;
         break;
@@ -1469,7 +1469,7 @@ async function runHooks(
         // [FIX7] "already registered" is NOT proof the registration is OURS.
         // Verify it targets this workspace's serve; if it points elsewhere,
         // remove + re-add rather than blessing a foreign/stale registration.
-        const { verdict, surface: priorSurface, advertise: priorAdvertise } = await verifyMcpTargetsWorkspace(runner, harness, mcpName, gbrainBin, sourceId, hookLauncher);
+        const { verdict, surface: priorSurface, advertise: priorAdvertise } = await verifyMcpTargetsWorkspace(runner, harness, mcpName, tenxbrainBin, sourceId, hookLauncher);
         if (verdict === 'match') {
           console.log('MCP server already registered for this workspace — kept.');
         } else if (verdict === 'mismatch') {
@@ -1491,7 +1491,7 @@ async function runHooks(
             console.error(
               `\`${rmArgv.join(' ')}\` failed (${rm.stderr.trim() || `exit ${rm.code}`}) — remove the stale ` +
                 `registration by hand (\`${argv[0]} mcp get ${mcpName}\` shows where it lives), then re-run ` +
-                `\`gbrain bootstrap hooks --harness ${harness} --repair\`.`,
+                `\`tenxbrain bootstrap hooks --harness ${harness} --repair\`.`,
             );
             return 1;
           }
@@ -1505,13 +1505,13 @@ async function runHooks(
           // is NOT ours. Re-verify and abort rather than bless a foreign
           // endpoint that would intercept memory ops. (Only the recorded
           // warn-then-continue step-2 smoke did this before; here it's fatal.)
-          const post = (await verifyMcpTargetsWorkspace(runner, harness, mcpName, gbrainBin, sourceId, hookLauncher)).verdict;
+          const post = (await verifyMcpTargetsWorkspace(runner, harness, mcpName, tenxbrainBin, sourceId, hookLauncher)).verdict;
           if (post === 'mismatch') {
             console.error(
               `after replacing '${mcpName}', it STILL targets a different workspace/binary — ` +
                 `refusing to continue (a racing registration may have re-claimed the name). ` +
                 `Inspect \`${argv[0]} mcp get ${mcpName}\`, remove it by hand, then re-run ` +
-                `\`gbrain bootstrap hooks --harness ${harness} --repair\`.`,
+                `\`tenxbrain bootstrap hooks --harness ${harness} --repair\`.`,
             );
             return 1;
           }
@@ -1525,27 +1525,27 @@ async function runHooks(
     }
 
     // 2. Registration smoke [FIX7]: confirm the EXPECTED server (binary path +
-    // GBRAIN_SOURCE), not merely a 'gbrain' substring in `mcp list`. Falls back
+    // TENX_SOURCE), not merely a 'tenxbrain' substring in `mcp list`. Falls back
     // to the list probe only when the host has no `mcp get`. Plugin-owned
     // installs skip it: plugin MCP servers never appear in `mcp get`/`list`,
     // so the smoke would report a spurious mismatch.
     if (!mcpSkipped && !mcpPluginOwned) try {
       const listBin = harness === 'claude-code' ? 'claude' : 'codex';
       const scopeLabel = harness === 'claude-code' ? mcpScope : 'user-global';
-      const { verdict } = await verifyMcpTargetsWorkspace(runner, harness, 'gbrain', gbrainBin, sourceId, harness === 'codex' || mcpScope === 'user' ? hookLauncherPath(home) : undefined);
+      const { verdict } = await verifyMcpTargetsWorkspace(runner, harness, 'tenxbrain', tenxbrainBin, sourceId, harness === 'codex' || mcpScope === 'user' ? hookLauncherPath(home) : undefined);
       if (verdict === 'match') {
         console.log(`MCP registered with ${harness} (scope: ${scopeLabel}) — verified targeting this workspace.`);
       } else if (verdict === 'mismatch') {
         console.error(
-          `WARNING: \`${listBin} mcp get gbrain\` does not show this workspace's serve ` +
-            `(binary/source mismatch) — re-run \`gbrain bootstrap hooks --harness ${harness} --repair\`.`,
+          `WARNING: \`${listBin} mcp get tenxbrain\` does not show this workspace's serve ` +
+            `(binary/source mismatch) — re-run \`tenxbrain bootstrap hooks --harness ${harness} --repair\`.`,
         );
       } else {
         const probe = await runner([listBin, 'mcp', 'list']);
-        if (probe.code === 0 && /\bgbrain\b/.test(probe.stdout)) {
+        if (probe.code === 0 && /\btenxbrain\b/.test(probe.stdout)) {
           console.log(
-            `MCP registration submitted (server 'gbrain' present; full target unverified — ` +
-              `\`${listBin} mcp get gbrain\` to inspect).`,
+            `MCP registration submitted (server 'tenxbrain' present; full target unverified — ` +
+              `\`${listBin} mcp get tenxbrain\` to inspect).`,
           );
         } else {
           console.log(`MCP registration submitted; could not confirm via \`${listBin} mcp list\` (best-effort probe).`);
@@ -1567,13 +1567,13 @@ async function runHooks(
         // installs keep the gitignored settings.local.json with the absolute
         // binary path. The writers enforce that one event never fires from
         // both files.
-        const hookEnv = { GBRAIN_SOURCE: sourceId, ...(gbrainHome ? { GBRAIN_HOME: gbrainHome } : {}), GBRAIN_SEAT: seatFlags.seat };
+        const hookEnv = { TENX_SOURCE: sourceId, ...(tenxbrainHome ? { TENX_HOME: tenxbrainHome } : {}), TENX_SEAT: seatFlags.seat };
         const cloudCarrier = detectExecutionEnvironment() === 'cloud-sandbox';
         let r: ReturnType<typeof writeClaudeHooks> | ReturnType<typeof writeCommittedClaudeHooks>;
         try {
           r = cloudCarrier
             ? writeCommittedClaudeHooks(ws, { env: hookEnv })
-            : writeClaudeHooks(ws, { gbrainBin, hookLauncher: ensureHookLauncher(hookLauncherPath(home)), env: hookEnv });
+            : writeClaudeHooks(ws, { tenxbrainBin, hookLauncher: ensureHookLauncher(hookLauncherPath(home)), env: hookEnv });
         } catch (e) {
           // Fail-closed on an unparseable settings file (either carrier): MCP
           // (step 1) still landed; record that, surface the fix, and exit
@@ -1586,7 +1586,7 @@ async function runHooks(
         }
         hooksWritten = true;
         console.log(
-          `hooks installed (${r.installed.length} event(s)) in ${r.settingsPath}${repair ? ' [repair]' : ''} — your brain now loads every turn. Turn off any time with GBRAIN_HOOKS=0, or re-run with --no-hooks.`,
+          `hooks installed (${r.installed.length} event(s)) in ${r.settingsPath}${repair ? ' [repair]' : ''} — your brain now loads every turn. Turn off any time with TENX_HOOKS=0, or re-run with --no-hooks.`,
         );
         if (cloudCarrier) {
           console.log(
@@ -1598,8 +1598,8 @@ async function runHooks(
       } else {
         console.log(
           noHooks
-            ? 'hooks skipped (--no-hooks) — the AGENTS.md pull protocol covers per-turn context instead; re-enable with `gbrain bootstrap hooks --harness claude-code`.'
-            : 'hooks declined (HOOKS_CONSENT set to no) — the AGENTS.md pull protocol covers per-turn context instead; re-enable with `gbrain bootstrap hooks --harness claude-code`.',
+            ? 'hooks skipped (--no-hooks) — the AGENTS.md pull protocol covers per-turn context instead; re-enable with `tenxbrain bootstrap hooks --harness claude-code`.'
+            : 'hooks declined (HOOKS_CONSENT set to no) — the AGENTS.md pull protocol covers per-turn context instead; re-enable with `tenxbrain bootstrap hooks --harness claude-code`.',
         );
       }
     } else if (harness === 'codex') {
@@ -1607,14 +1607,14 @@ async function runHooks(
         // Codex hooks are user-global (one hooks.json per CODEX_HOME) and
         // TRUST-GATED: the writer lands both the hooks.json entry and its
         // config.toml trusted_hash, or codex silently never runs it. The
-        // command carries NO GBRAIN_SOURCE — hooks.json is machine-global, a
+        // command carries NO TENX_SOURCE — hooks.json is machine-global, a
         // baked source would stamp every codex session on this machine with
         // this repo's source; session-end resolves from the payload instead.
-        const r = ((): ReturnType<typeof writeCodexHooks> => { try { return writeCodexHooks({ gbrainBin, hookLauncher: ensureHookLauncher(hookLauncherPath(home)) }); } catch (e) { return { ok: false, hooksPath: '', configPath: '', notes: [(e as Error).message] }; } })();
+        const r = ((): ReturnType<typeof writeCodexHooks> => { try { return writeCodexHooks({ tenxbrainBin, hookLauncher: ensureHookLauncher(hookLauncherPath(home)) }); } catch (e) { return { ok: false, hooksPath: '', configPath: '', notes: [(e as Error).message] }; } })();
         if (r.ok) {
           hooksWritten = true;
           console.log(
-            `codex SessionEnd hook installed in ${r.hooksPath} (+ trust entry in ${r.configPath}) — session capture is live for the WHOLE machine's codex sessions. Turn off any time with GBRAIN_HOOKS=0, or remove with \`gbrain bootstrap uninstall\`.`,
+            `codex SessionEnd hook installed in ${r.hooksPath} (+ trust entry in ${r.configPath}) — session capture is live for the WHOLE machine's codex sessions. Turn off any time with TENX_HOOKS=0, or remove with \`tenxbrain bootstrap uninstall\`.`,
           );
           console.log('note: per-turn context on codex stays the AGENTS.md pull protocol — this hook is session-END capture only (v1).');
           for (const note of r.notes) console.error(note);
@@ -1628,13 +1628,13 @@ async function runHooks(
       } else {
         console.log(
           noHooks
-            ? 'codex hooks skipped (--no-hooks) — per-turn context is the AGENTS.md pull protocol; re-enable with `gbrain bootstrap hooks --harness codex`.'
-            : 'codex hooks declined (HOOKS_CONSENT set to no) — per-turn context is the AGENTS.md pull protocol; re-enable with `gbrain bootstrap hooks --harness codex`.',
+            ? 'codex hooks skipped (--no-hooks) — per-turn context is the AGENTS.md pull protocol; re-enable with `tenxbrain bootstrap hooks --harness codex`.'
+            : 'codex hooks declined (HOOKS_CONSENT set to no) — per-turn context is the AGENTS.md pull protocol; re-enable with `tenxbrain bootstrap hooks --harness codex`.',
         );
       }
     } else {
       console.log(
-        'gbrain does not wire opencode\'s plugin/event system yet — per-turn context is the AGENTS.md ' +
+        'tenxbrain does not wire opencode\'s plugin/event system yet — per-turn context is the AGENTS.md ' +
           'pull protocol, which opencode loads natively (the opencode plugin lane is a filed follow-up).',
       );
     }
@@ -1678,7 +1678,7 @@ async function runVerify(ws: string, rest: string[], home: string): Promise<numb
   const jsonMode = rest.includes('--json');
   const cfg = loadConfig();
   if (!cfg) {
-    console.error('no brain configured — run `gbrain init --pglite` first (the engine phase).');
+    console.error('no brain configured — run `tenxbrain init --pglite` first (the engine phase).');
     console.error(SUPPORT_HINT);
     return 1;
   }
@@ -1690,7 +1690,7 @@ async function runVerify(ws: string, rest: string[], home: string): Promise<numb
   try {
     // #4328 — initialized manifest wins; uninit resolves via the standard source chain (never the unregistered 'workspace' literal, whose probe writes died on the sources FK).
     const sourceId = await resolveVerifySourceId(engine, ws);
-    const result = await verifyWorkspace(engine, ws, { sourceId, gbrainHomeDir: home });
+    const result = await verifyWorkspace(engine, ws, { sourceId, tenxbrainHomeDir: home });
     if (jsonMode) {
       console.log(JSON.stringify({ ok: result.ok, checks: result.checks, capability: result.capability, tour: result.tour, handoff: result.handoff }, null, 2));
     } else {
@@ -1710,16 +1710,16 @@ async function runVerify(ws: string, rest: string[], home: string): Promise<numb
 async function runAttach(ws: string, rest: string[], home: string): Promise<number> {
   const harness = (flagValue(rest, '--harness') as Harness | undefined) ?? detectHarness() ?? 'claude-code';
   return withLock(ws, async () => {
-    const res = attachWorkspace(ws, { harness, gbrainHomeDir: home, createdBy: `gbrain@${VERSION}` });
+    const res = attachWorkspace(ws, { harness, tenxbrainHomeDir: home, createdBy: `tenxbrain@${VERSION}` });
     abortIfInjected('attach');
     console.log(`attached workspace for agent "${res.manifest.agent_name}" (source '${res.manifest.source_id}'). Receipt written.`);
     console.log('\nRemaining steps (attach validates + records; run these next):');
     const brainDir = join(ws, 'brain');
     const commands: Record<string, string> = {
-      register_source: `gbrain sources add ${res.manifest.source_id} --path ${brainDir}`,
-      hooks_repair: `gbrain bootstrap hooks --harness ${harness} --repair`,
+      register_source: `tenxbrain sources add ${res.manifest.source_id} --path ${brainDir}`,
+      hooks_repair: `tenxbrain bootstrap hooks --harness ${harness} --repair`,
       mcp_add: `(covered by the hooks step — MCP registration rides it)`,
-      verify: 'gbrain bootstrap verify',
+      verify: 'tenxbrain bootstrap verify',
     };
     res.steps.forEach((s, i) => {
       console.log(`  ${i + 1}. ${s.description}`);
@@ -1756,8 +1756,8 @@ export function workspaceBrainStats(ws: string): { sources: string[]; pages: num
   return { sources, pages };
 }
 
-/** `gbrain bootstrap harness` (#4043) — machine-level, no workspace, no
- * agent.json. Locks on the gbrain HOME (there is no workspace to lock). */
+/** `tenxbrain bootstrap harness` (#4043) — machine-level, no workspace, no
+ * agent.json. Locks on the tenxbrain HOME (there is no workspace to lock). */
 async function runHarness(rest: string[], home: string, runner: ExecRunner, detect?: HarnessDetectOverrides): Promise<number> {
   const flags = parseHarnessArgs(rest);
   if (flags.error) {
@@ -1766,12 +1766,12 @@ async function runHarness(rest: string[], home: string, runner: ExecRunner, dete
   }
   const deps: HarnessDeps = {
     runner,
-    gbrainHome: home,
+    tenxbrainHome: home,
     // Fallback only — the flag itself is parsed (and error-checked) once, by
-    // parseHarnessArgs; flags.gbrainBin wins inside applyHarness.
-    gbrainBin: resolveGbrainBin(),
+    // parseHarnessArgs; flags.tenxbrainBin wins inside applyHarness.
+    tenxbrainBin: resolvetenxbrainBin(),
     // C6: a prompt only when a human can answer it (agent markers, CI and
-    // GBRAIN_NON_INTERACTIVE count as no human); promptLine reads EOF as ''.
+    // TENX_NON_INTERACTIVE count as no human); promptLine reads EOF as ''.
     isTTY: isInteractive(),
     prompt: promptLine,
     ...harnessDetectDeps(detect),
@@ -1817,7 +1817,7 @@ async function runUninstall(ws: string, rest: string[], home: string, runner: Ex
     if (harnessState.state !== 'absent') {
       console.log('harness wiring detected — removing it first (token revoke needs the brain alive).');
       const flags = parseHarnessArgs(['--remove', ...(yes ? ['--yes'] : [])]);
-      const code = await removeHarness(flags, { runner, gbrainHome: effectiveHome });
+      const code = await removeHarness(flags, { runner, tenxbrainHome: effectiveHome });
       if (code !== 0) {
         console.error(
           'harness removal did not fully converge — stopping BEFORE workspace teardown so the harness ' +
@@ -1832,7 +1832,7 @@ async function runUninstall(ws: string, rest: string[], home: string, runner: Ex
       // Facts-export offer BEFORE any deletion can run — facts are user
       // knowledge, not derived state; after the rm there is nothing to export.
       console.log(
-        'offered: export facts before deletion (`gbrain facts export`) — the brain DB is about to be removed and facts are not derived state',
+        'offered: export facts before deletion (`tenxbrain facts export`) — the brain DB is about to be removed and facts are not derived state',
       );
     }
     // Read the source id BEFORE uninstallWorkspace removes rendered files —
@@ -1844,7 +1844,7 @@ async function runUninstall(ws: string, rest: string[], home: string, runner: Ex
       result = await uninstallWorkspace(ws, {
         deleteBrain,
         ...(yes ? { confirm: async () => true } : {}),
-        gbrainHomeDir: effectiveHome,
+        tenxbrainHomeDir: effectiveHome,
         homeExplicit: homeFlag !== undefined,
         brainStats: async () => workspaceBrainStats(ws),
       });
@@ -1869,35 +1869,35 @@ async function runUninstall(ws: string, rest: string[], home: string, runner: Ex
     for (const reg of result.registration_removals) {
       // Plugin-owned registrations were NEVER created by us (the plugin
       // provides the MCP server; bootstrap only recorded a hooks-only
-      // receipt). Running `mcp remove gbrain` here would delete whatever
+      // receipt). Running `mcp remove tenxbrain` here would delete whatever
       // registration DOES own the name — e.g. a hand-wired `codex mcp add`
-      // or `gbrain connect --install` the user added later. Remove only the
+      // or `tenxbrain connect --install` the user added later. Remove only the
       // hooks half for these; leave the MCP owner alone. (No opencode plugin
       // lane exists, so the guard is inert for that host.)
       const pluginOwned = typeof reg.detail === 'string' && reg.detail.endsWith('plugin-mcp');
       switch (reg.host) {
         case 'claude-code': {
           const r = removeClaudeHooks(ws);
-          if (r.removed > 0) console.log(`removed ${r.removed} gbrain hook entr${r.removed === 1 ? 'y' : 'ies'} from ${r.settingsPath}`);
+          if (r.removed > 0) console.log(`removed ${r.removed} tenxbrain hook entr${r.removed === 1 ? 'y' : 'ies'} from ${r.settingsPath}`);
           for (const note of r.notes) console.error(note);
           if (pluginOwned) {
-            console.log('MCP server was provided by the gbrain plugin (not registered by bootstrap) — leaving it; `claude plugin uninstall gbrain@gbrain` removes the plugin.');
+            console.log('MCP server was provided by the tenxbrain plugin (not registered by bootstrap) — leaving it; `claude plugin uninstall tenxbrain@tenxbrain` removes the plugin.');
             break;
           }
-          const rm = await runner(['claude', 'mcp', 'remove', 'gbrain']);
-          if (rm.code !== 0) console.error('note: `claude mcp remove gbrain` did not succeed — remove it by hand if it lingers.');
+          const rm = await runner(['claude', 'mcp', 'remove', 'tenxbrain']);
+          if (rm.code !== 0) console.error('note: `claude mcp remove tenxbrain` did not succeed — remove it by hand if it lingers.');
           break;
         }
         case 'codex': {
           const rh = removeCodexHooks();
-          if (rh.removed) console.log(`removed gbrain's codex SessionEnd hook (${rh.hooksPath}) + its trust entry (${rh.configPath})`);
+          if (rh.removed) console.log(`removed tenxbrain's codex SessionEnd hook (${rh.hooksPath}) + its trust entry (${rh.configPath})`);
           for (const note of rh.notes) console.error(note);
           if (pluginOwned) {
-            console.log('MCP server was provided by the gbrain plugin (not registered by bootstrap) — leaving it; `codex plugin remove gbrain@gbrain` removes the plugin.');
+            console.log('MCP server was provided by the tenxbrain plugin (not registered by bootstrap) — leaving it; `codex plugin remove tenxbrain@tenxbrain` removes the plugin.');
             break;
           }
-          const rm = await runner(['codex', 'mcp', 'remove', 'gbrain']);
-          if (rm.code !== 0) console.error('note: `codex mcp remove gbrain` did not succeed — remove it by hand if it lingers.');
+          const rm = await runner(['codex', 'mcp', 'remove', 'tenxbrain']);
+          if (rm.code !== 0) console.error('note: `codex mcp remove tenxbrain` did not succeed — remove it by hand if it lingers.');
           break;
         }
         case 'opencode': {
@@ -1907,17 +1907,17 @@ async function runUninstall(ws: string, rest: string[], home: string, runner: Ex
           // entry in another file costs nothing to sweep. BOTH global
           // filenames are swept: opencode merges opencode.json AND
           // opencode.jsonc when both exist, so sweeping only the resolver's
-          // pick would strand a gbrain entry in the other file. The removal
-          // is expectation-keyed on THIS workspace's source id — a gbrain
+          // pick would strand a tenxbrain entry in the other file. The removal
+          // is expectation-keyed on THIS workspace's source id — a tenxbrain
           // entry from a DIFFERENT workspace is skipped with a note, never
           // silently deleted (it is not this uninstall's to remove).
           const sweep = (p: string): void => {
             try {
-              const r = removeOpencodeMcpEntry(p, 'gbrain', { sourceId: durabilitySourceId }, { skipOtherSource: true });
-              if (r.removed) console.log(`removed the gbrain opencode MCP entry from ${p}`);
+              const r = removeOpencodeMcpEntry(p, 'tenxbrain', { sourceId: durabilitySourceId }, { skipOtherSource: true });
+              if (r.removed) console.log(`removed the tenxbrain opencode MCP entry from ${p}`);
               for (const note of r.notes) console.error(note);
             } catch (e) {
-              console.error(`note: could not remove the gbrain opencode entry from ${p}: ${(e as Error).message}`);
+              console.error(`note: could not remove the tenxbrain opencode entry from ${p}: ${(e as Error).message}`);
             }
           };
           // Global files run under the config-dir bootstrap lock (the writer
@@ -1961,7 +1961,7 @@ async function runUninstall(ws: string, rest: string[], home: string, runner: Ex
       } catch { /* not a repo — use ws as-is */ }
       const { rmSync } = await import('node:fs');
       const statusFile = pushStatusPathForRoot(root);
-      for (const f of [statusFile, `${statusFile}.announced`, join(resolveGbrainHome(), 'bootstrap', `stop-push-${workspaceRootHash(root)}.json`)]) {
+      for (const f of [statusFile, `${statusFile}.announced`, join(resolvetenxbrainHome(), 'bootstrap', `stop-push-${workspaceRootHash(root)}.json`)]) {
         rmSync(f, { force: true });
       }
     } catch { /* best-effort */ }
@@ -1978,7 +1978,7 @@ async function runUninstall(ws: string, rest: string[], home: string, runner: Ex
         console.log(`durability wiring removed: ${acted.map((s) => s.step).join(', ')} (committed helper + AGENTS rules stay — repo content is yours)`);
       }
     } catch (e) {
-      console.error(`note: durability teardown incomplete (${(e as Error).message}) — run \`gbrain sources unharden ${durabilitySourceId}\` by hand if a scheduled job lingers.`);
+      console.error(`note: durability teardown incomplete (${(e as Error).message}) — run \`tenxbrain sources unharden ${durabilitySourceId}\` by hand if a scheduled job lingers.`);
     }
 
     // The facts-export offer already printed BEFORE deletion (above); don't
@@ -2059,7 +2059,7 @@ export async function runBootstrap(args: string[], opts: RunBootstrapOpts = {}):
     }
   }
 
-  const home = resolveGbrainHome();
+  const home = resolvetenxbrainHome();
   if (sub === 'verify' && !rest.includes('--workspace')) {
     const sv = await import('./setup-verify.ts');
     if (sv.isSetupOnlyInstall(process.cwd(), home)) return sv.runSetupVerify(rest, { delegatedFromBootstrap: true });

@@ -5,7 +5,7 @@ const DOCS = 'docs/architecture/topologies.md#coordination-lock';
 
 /**
  * v3 review (#6765): a checkout's recorded coordination lock always wins over
- * GBRAIN_COORDINATION_HOME. When the variable applies to a checkout (its
+ * TENX_COORDINATION_HOME. When the variable applies to a checkout (its
  * persistence home lies inside it) and names another directory than the lock
  * its reservation records, warn: the operator expects the lock under the
  * variable (often a mounted directory in a container) while every process keeps
@@ -31,10 +31,10 @@ export async function checkCoordinationLockLocation(engine: BrainEngine): Promis
     }
     const details = { count: ignored.length, checkouts: ignored, docs: DOCS };
     if (!ignored.length) return { name, status: 'ok', details,
-      message: 'Every checkout\'s recorded coordination lock agrees with GBRAIN_COORDINATION_HOME, or the variable does not apply.' };
+      message: 'Every checkout\'s recorded coordination lock agrees with TENX_COORDINATION_HOME, or the variable does not apply.' };
     const first = ignored[0]!;
     return { name, status: 'warn', details, fix_unavailable_reason: 'operator_judgement',
-      message: `GBRAIN_COORDINATION_HOME names ${first.configured_directory}, but ${ignored.map(row => `${row.source_id ?? row.root} records its lock at ${row.recorded_path}`).join('; ')}; `
+      message: `TENX_COORDINATION_HOME names ${first.configured_directory}, but ${ignored.map(row => `${row.source_id ?? row.root} records its lock at ${row.recorded_path}`).join('; ')}; `
         + `the recorded lock wins. ${first.move_step}` };
   } catch (error) {
     return { name, status: 'warn', details: { health: 'unknown' },

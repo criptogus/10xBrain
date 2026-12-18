@@ -33,7 +33,7 @@ describeE2E('serve --http holds a token min_trust floor (#5575 CEO-18)', () => {
   let openToken: string;
 
   async function insertToken(name: string, minTrust: string | null): Promise<string> {
-    const token = generateToken('gbrain_');
+    const token = generateToken('tenxbrain_');
     await getConn().unsafe(`INSERT INTO access_tokens (id, name, token_hash, permissions, min_trust) VALUES (gen_random_uuid(), $1, $2, '{}'::jsonb, $3)`,
       [name, hashToken(token), minTrust]);
     return token;

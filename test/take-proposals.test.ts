@@ -3,7 +3,7 @@
  *
  * The propose_takes cycle phase writes proposals to `take_proposals`, and the
  * D17 posture says explicit operator accept is the ONLY queue→canonical path.
- * Before this fix nothing implemented that path: `gbrain takes propose` fell
+ * Before this fix nothing implemented that path: `tenxbrain takes propose` fell
  * through the dispatcher to the page-slug branch and printed
  * "No takes on propose." (exit 0), so proposals accumulated forever and
  * nothing ever wrote status='accepted'.
@@ -42,7 +42,7 @@ import { serializePageToMarkdown } from '../src/core/markdown.ts';
 let engine: PGLiteEngine;
 let repo: string;
 // acceptProposal now promotes via a coordinated takes_add mutation
-// (submitPageMutation), which requires a GBrainConfig — a minimal
+// (submitPageMutation), which requires a TenxBrainConfig — a minimal
 // { engine: 'pglite' } is the same fallback takes-mutation.ts's CLI dispatch
 // uses when loadConfig() finds no config file.
 const testConfig = { engine: 'pglite' as const };
@@ -98,7 +98,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-take-proposals-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-take-proposals-'));
   await engine.setConfig('sync.repo_path', repo);
   await engine.executeRaw(
     `INSERT INTO sources (id, name) VALUES ('other', 'Other') ON CONFLICT (id) DO NOTHING`,
@@ -232,7 +232,7 @@ describe('acceptProposal', () => {
   test('reject refuses a claimed accept and names the resume command', async () => {
     const id = await insertProposal({ slug: 'people/strand-example', claim: 'claimed accept', status: 'accepted' });
     await expect(rejectProposal({ engine }, id)).rejects.toMatchObject({ code: 'not_pending' });
-    await expect(rejectProposal({ engine }, id)).rejects.toThrow(`gbrain takes propose --accept ${id}`);
+    await expect(rejectProposal({ engine }, id)).rejects.toThrow(`tenxbrain takes propose --accept ${id}`);
   });
 
   test('source scope: accepting an out-of-scope proposal reads as not_found', async () => {
@@ -264,10 +264,10 @@ describe('acceptProposal', () => {
     // hit "This file belongs to a managed canonical worktree." — the exact
     // message assertManagedFilesystemWrite throws — every time it tried to
     // accept a pending take proposal against a managed brain (Postgres/
-    // Supabase with a coordinator-owned worktree). A `.gbrain-managed`
+    // Supabase with a coordinator-owned worktree). A `.tenxbrain-managed`
     // marker file reproduces that guard directly (hasManagedRootMarker),
     // without needing the full persistence_brain/Supabase lifecycle.
-    const managedRepo = mkdtempSync(join(tmpdir(), 'gbrain-managed-root-'));
+    const managedRepo = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-root-'));
     mkdirSync(join(managedRepo, 'companies'), { recursive: true });
     await engine.executeRaw(
       `INSERT INTO sources (id, name, local_path) VALUES ('managed-example', 'Managed', $1)
@@ -280,7 +280,7 @@ describe('acceptProposal', () => {
     writeFileSync(join(managedRepo, `${slug}.md`), serializePageToMarkdown(snapshot.page, snapshot.tags), 'utf-8');
     // The marker that makes assertManagedFilesystemWrite refuse any writer
     // outside the persistence coordinator's own withFilesystemPublication.
-    writeFileSync(join(managedRepo, '.gbrain-managed'), JSON.stringify({ version: 1, managed: true, brain_id: 'test-managed-root' }));
+    writeFileSync(join(managedRepo, '.tenxbrain-managed'), JSON.stringify({ version: 1, managed: true, brain_id: 'test-managed-root' }));
 
     const id = await insertProposal({ slug, claim: 'Managed root accept works', sourceId: 'managed-example' });
 

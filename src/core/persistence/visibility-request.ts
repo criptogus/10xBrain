@@ -95,5 +95,5 @@ function visibilityNotApplied(row: Pick<WriteRequest, 'slug' | 'source_id'>, rea
     `${cause} Page ${row.slug} in source ${row.source_id} is unchanged. Read it and its revision, write \`visibility: private\` on its own frontmatter line (lowercase key and value), and submit again with a new request_id.`,
     { reason, docs: 'docs/guides/write-refusals.md#visibility_not_applied',
       fix: readFix(`Shows page ${row.slug} in source ${row.source_id} as it is now, with its revision.`,
-        { argv: ['gbrain', 'get', '--source', row.source_id, '--', row.slug], mcp: { tool: 'get_page', arguments: { slug: row.slug, source_id: row.source_id } } }) });
+        { argv: ['tenxbrain', 'get', '--source', row.source_id, '--', row.slug], mcp: { tool: 'get_page', arguments: { slug: row.slug, source_id: row.source_id } } }) });
 }

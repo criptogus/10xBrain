@@ -1,13 +1,13 @@
 /**
  * Structural guard: the cwd-.env quarantine list cannot silently rot.
  *
- * Every `process.env.GBRAIN_*` / `Bun.env.GBRAIN_*` / `env.GBRAIN_*` read in src/ whose NAME looks
+ * Every `process.env.TENX_*` / `Bun.env.TENX_*` / `env.TENX_*` read in src/ whose NAME looks
  * like a code-loading, exec-target, root-redirect, endpoint-redirect or
  * posture-widening knob (`_BIN`, `_CLI`, `_MODULE`, `_PATH`, `_HOME`, `_URL`
- * suffix or `GBRAIN_ALLOW_` prefix) must either be in CWD_DOTENV_PROTECTED_KEYS
+ * suffix or `TENX_ALLOW_` prefix) must either be in CWD_DOTENV_PROTECTED_KEYS
  * or carry a `cwd-dotenv-ok: <why>` annotation on the same or the previous line.
  * Adding a new such variable without deciding its cwd-.env posture fails here.
- * (`_URL` — review cycle 3: a cwd .env retargeting GBRAIN_DATABASE_URL or the
+ * (`_URL` — review cycle 3: a cwd .env retargeting TENX_DATABASE_URL or the
  * OAuth relay is endpoint redirection with the operator's credentials attached.)
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -16,8 +16,8 @@ import { describe, expect, test } from 'bun:test';
 import { CWD_DOTENV_PROTECTED_KEYS } from '../src/core/env-trust.ts';
 
 const SRC_ROOT = join(import.meta.dir, '..', 'src');
-const SUSPICIOUS_NAME = /_BIN$|_CLI$|_MODULE$|_PATH$|_URL$|^GBRAIN_ALLOW_|_HOME$/;
-const READ_SITE = /(?:process\.env|Bun\.env|\benv)(?:\.(GBRAIN_[A-Z0-9_]+)|\[['"](GBRAIN_[A-Z0-9_]+)['"]\])/g;
+const SUSPICIOUS_NAME = /_BIN$|_CLI$|_MODULE$|_PATH$|_URL$|^TENX_ALLOW_|_HOME$/;
+const READ_SITE = /(?:process\.env|Bun\.env|\benv)(?:\.(TENX_[A-Z0-9_]+)|\[['"](TENX_[A-Z0-9_]+)['"]\])/g;
 const OK_MARKER = 'cwd-dotenv-ok:';
 
 function* walk(dir: string): Generator<string> {
@@ -28,15 +28,15 @@ function* walk(dir: string): Generator<string> {
   }
 }
 
-describe('CWD_DOTENV_PROTECTED_KEYS covers every suspicious GBRAIN_* env read in src/', () => {
+describe('CWD_DOTENV_PROTECTED_KEYS covers every suspicious TENX_* env read in src/', () => {
   test('scanner self-test: a Bun.env read of a suspicious name is flagged', () => {
-    const hits = [...'const b = Bun.env.GBRAIN_FAKE_BIN; const p = process.env["GBRAIN_FAKE_MODULE"];'.matchAll(READ_SITE)]
+    const hits = [...'const b = Bun.env.TENX_FAKE_BIN; const p = process.env["TENX_FAKE_MODULE"];'.matchAll(READ_SITE)]
       .map((m) => m[1] ?? m[2]!);
-    expect(hits).toEqual(['GBRAIN_FAKE_BIN', 'GBRAIN_FAKE_MODULE']);
+    expect(hits).toEqual(['TENX_FAKE_BIN', 'TENX_FAKE_MODULE']);
     for (const h of hits) expect(SUSPICIOUS_NAME.test(h)).toBe(true);
-    expect(SUSPICIOUS_NAME.test('GBRAIN_DATABASE_URL')).toBe(true);
-    expect(SUSPICIOUS_NAME.test('GBRAIN_OAUTH_RELAY_URL')).toBe(true);
-    expect(SUSPICIOUS_NAME.test('GBRAIN_SOURCE')).toBe(false);
+    expect(SUSPICIOUS_NAME.test('TENX_DATABASE_URL')).toBe(true);
+    expect(SUSPICIOUS_NAME.test('TENX_OAUTH_RELAY_URL')).toBe(true);
+    expect(SUSPICIOUS_NAME.test('TENX_SOURCE')).toBe(false);
   });
 
   test('list is non-empty and de-duplicated', () => {

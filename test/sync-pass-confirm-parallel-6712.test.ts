@@ -83,7 +83,7 @@ for (const backend of testBackends()) {
         expect(clean.after).toEqual(clean.before);
         expect(clean.parallel).toEqual(clean.plain);
         expect(clean.parallel.ok).toBe(true);
-        expect(clean.sent).toEqual(['SET LOCAL jit', 'SAVEPOINT gbrain_confirm_proof', 'DO $$ BEGIN', 'WITH x AS', 'ROLLBACK TO SAVEPOINT', 'RELEASE SAVEPOINT gbrain_confirm_proof']);
+        expect(clean.sent).toEqual(['SET LOCAL jit', 'SAVEPOINT tenxbrain_confirm_proof', 'DO $$ BEGIN', 'WITH x AS', 'ROLLBACK TO SAVEPOINT', 'RELEASE SAVEPOINT tenxbrain_confirm_proof']);
         await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => tx.executeRaw("UPDATE pages SET title='A foreign title.' WHERE source_id='default' AND slug='notes/b'"), TEST_WRITE_ATTRIBUTION));
         const foreign = await proveBoth(engine, base, incarnation);
         expect(foreign.parallel).toEqual(foreign.plain);

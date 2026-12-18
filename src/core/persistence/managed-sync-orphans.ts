@@ -33,7 +33,7 @@
  *   On the live pass (#6712 PR 4b) the unfinished run is the pass row's `obligations.slug_mode`: the same orphan, keyed by
  *   the pass row's fingerprint, whose newest stamp was refused that way; retiring it removes that obligation.
  * - `mirror_only` (#6518): a row of the local compatibility ledger
- *   (`~/.gbrain/sync-failures.jsonl`) carrying a `managed_cursor_key` with no
+ *   (`~/.tenxbrain/sync-failures.jsonl`) carrying a `managed_cursor_key` with no
  *   durable `managed-sync-failure` row under that key in any incarnation. The
  *   mirror is only ever pruned after a durable delete, so one whose durable row
  *   is already gone keeps `doctor --fast` warning forever.
@@ -305,7 +305,7 @@ export async function retireManagedSyncOrphan(engine: BrainEngine, orphan: Pick<
     await inTx?.(tx);
     let cursor = false;
     if (orphan.kind === 'unfinished_cursor' && mode === 'slug_mode_refused' && orphan.cursor_key === `${orphan.source_id}:${orphan.source_incarnation}`) {
-      const lease = await tx.executeRaw<{ live: boolean }>('SELECT ttl_expires_at > now() AS live FROM gbrain_cycle_locks WHERE id=$1 FOR UPDATE', [syncLockId(orphan.source_id)]);
+      const lease = await tx.executeRaw<{ live: boolean }>('SELECT ttl_expires_at > now() AS live FROM tenxbrain_cycle_locks WHERE id=$1 FOR UPDATE', [syncLockId(orphan.source_id)]);
       if (lease[0]?.live) return { cursor: false, failure: false, manifest: false, mirror: false };
       cursor = (await tx.executeRaw(`UPDATE op_checkpoints p SET completed_keys=jsonb_set(p.completed_keys,'{0,obligations}',(p.completed_keys->0->'obligations')-'slug_mode'),updated_at=now()
         FROM sources s WHERE p.op='managed-sync-pass' AND p.fingerprint=$1 AND s.id=$2 AND s.incarnation::text=$3 AND NOT COALESCE(s.archived,false)

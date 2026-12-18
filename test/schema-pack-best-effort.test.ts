@@ -22,7 +22,7 @@ let tmpDir: string;
 beforeEach(() => {
   _resetPackCacheForTests();
   _resetPackLocatorForTests();
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-best-effort-test-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-best-effort-test-'));
 });
 
 afterEach(() => {
@@ -43,18 +43,18 @@ function fakeCtx(remote = false): OperationContext {
 }
 
 describe('loadActivePackBestEffort', () => {
-  it('returns ResolvedPack when load succeeds (default bundled gbrain-base)', async () => {
-    // No locator override → defaults to bundled gbrain-base resolution.
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+  it('returns ResolvedPack when load succeeds (default bundled tenxbrain-base)', async () => {
+    // No locator override → defaults to bundled tenxbrain-base resolution.
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await loadActivePackBestEffort(fakeCtx());
       expect(result).not.toBeNull();
-      expect(result?.manifest.name).toBe('gbrain-base');
+      expect(result?.manifest.name).toBe('tenxbrain-base');
     });
   });
 
   it('returns null when the resolved pack is not on disk', async () => {
     __setPackLocatorForTests(() => null);
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: 'never-installed' }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: 'never-installed' }, async () => {
       const result = await loadActivePackBestEffort(fakeCtx());
       expect(result).toBeNull();
     });
@@ -66,7 +66,7 @@ describe('loadActivePackBestEffort', () => {
     const packPath = join(packDir, 'pack.yaml');
     writeFileSync(packPath, 'this: is: not: valid: yaml: at all: \n}}{', 'utf-8');
     __setPackLocatorForTests((name) => (name === 'corrupt-pack' ? packPath : null));
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: 'corrupt-pack' }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: 'corrupt-pack' }, async () => {
       const result = await loadActivePackBestEffort(fakeCtx());
       expect(result).toBeNull();
     });
@@ -75,7 +75,7 @@ describe('loadActivePackBestEffort', () => {
   it('NEVER throws on any failure path (the load-bearing best-effort contract)', async () => {
     // Force load to throw via a locator that returns garbage.
     __setPackLocatorForTests(() => { throw new Error('synthetic disk failure'); });
-    await withEnv({ GBRAIN_HOME: tmpDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir }, async () => {
       // resolves, doesn't throw.
       await expect(loadActivePackBestEffort(fakeCtx())).resolves.toBeNull();
     });
@@ -88,29 +88,29 @@ describe('loadActivePackBestEffort — #4653 DB-plane schema_pack (tier 4)', () 
   }
 
   it('honors the engine-side schema_pack when the ctx carries a live engine', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
-      const ctx = { ...fakeCtx(), engine: engineWithDbPack('gbrain-base-v2') } as OperationContext;
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
+      const ctx = { ...fakeCtx(), engine: engineWithDbPack('tenxbrain-base-v2') } as OperationContext;
       const result = await loadActivePackBestEffort(ctx);
-      expect(result?.manifest.name).toBe('gbrain-base-v2');
+      expect(result?.manifest.name).toBe('tenxbrain-base-v2');
     });
   });
 
-  it('a path-shaped DB schema_pack never escapes ~/.gbrain/schema-packs (unknown pack → null)', async () => {
-    // Unguarded, `gbrainPath('schema-packs', '../evil')` lands on
-    // <home>/.gbrain/evil — plant a valid pack there and prove the tier-4
+  it('a path-shaped DB schema_pack never escapes ~/.tenxbrain/schema-packs (unknown pack → null)', async () => {
+    // Unguarded, `tenxbrainPath('schema-packs', '../evil')` lands on
+    // <home>/.tenxbrain/evil — plant a valid pack there and prove the tier-4
     // string cannot reach it (isValidPackName gate in defaultPackLocator).
-    const evilDir = join(tmpDir, '.gbrain', 'evil');
+    const evilDir = join(tmpDir, '.tenxbrain', 'evil');
     mkdirSync(evilDir, { recursive: true });
-    const base = readFileSync(join(import.meta.dir, '..', 'src', 'core', 'schema-pack', 'base', 'gbrain-base.yaml'), 'utf-8');
-    writeFileSync(join(evilDir, 'pack.yaml'), base.replace('name: gbrain-base', 'name: evil-pack'), 'utf-8');
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    const base = readFileSync(join(import.meta.dir, '..', 'src', 'core', 'schema-pack', 'base', 'tenxbrain-base.yaml'), 'utf-8');
+    writeFileSync(join(evilDir, 'pack.yaml'), base.replace('name: tenxbrain-base', 'name: evil-pack'), 'utf-8');
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const ctx = { ...fakeCtx(), engine: engineWithDbPack('../evil') } as OperationContext;
       expect(await loadActivePackBestEffort(ctx)).toBeNull();
     });
   });
 
   it('a throwing getConfig returns null instead of a fallback pack, never throws', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const boom = { getConfig: async () => { throw new Error('no config table'); } } as never;
       const ctx = { ...fakeCtx(), engine: boom } as OperationContext;
       const result = await loadActivePackBestEffort(ctx);

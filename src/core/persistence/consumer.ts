@@ -1,7 +1,7 @@
 import type { BrainEngine, ReservedConnection } from '../engine.ts';
 import { withoutCallerAccess } from '../search/private-visibility.ts';
 import { withEngineScope } from '../engine-scope.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { claimableWriteSql, foregroundPrioritySql, claimGroupFollowers, claimNextLaneHead, claimNextWrite, publicationGroupKey, syncGroup, floorPreparationAttempts, hasClaimableWrite, getWriteRequestById, releaseUnpublishedClaim, renewWriteClaim, vacuumPersistenceQueues, independentGroup, sweepSegmentStorage, yieldToEventLoop } from './journal.ts';
 import { expireDeferredWrites, overdueDeferredWorkSql } from './refresh-barrier.ts';
 import { connectionCapFailure, finishPreparationStalled, finishUnpublishedFailure, preparationAbortReason, recoverPublication, transientDatabaseFailure, type PreparedMutation } from './coordinator.ts';
@@ -71,7 +71,7 @@ export const DEAD_OWNER_SCAN_MS = 5_000;
 const phaseScope = new AsyncLocalStorage<{ observation: PhaseObservation; startedAt: number }>();
 
 /** #5233: one-line, redacted, length-capped error text for the consumer's stderr line. */
-/** #5929: the failed receipt's message plus, for an owner exception, its class, errno and gbrain frame (this log is owner-side). */
+/** #5929: the failed receipt's message plus, for an owner exception, its class, errno and tenxbrain frame (this log is owner-side). */
 function failureLogText(row: WriteRequest): string | undefined {
   const extra = ownerExceptionLogText(row.error_detail);
   return row.error_message || extra ? `${row.error_message ?? ''}${extra}`.replaceAll('"', "'") : undefined;
@@ -125,10 +125,10 @@ export async function runResidentProjectionInvocation(engine: BrainEngine, hostI
 
 const PARKED_WORKER: Promise<void> = Promise.resolve();
 /** `onLane`'s answer when the lane cannot be lent: the caller runs on the pool instead. */
-export const LANE_BUSY = Symbol('gbrain.laneBusy');
+export const LANE_BUSY = Symbol('tenxbrain.laneBusy');
 
 /** `clock` (#6278): the claim's phase clock, for `enterClaimStep` at the preparer's await boundaries. */
-export type PrepareMutation = (engine: BrainEngine, row: WriteRequest, config: GBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock) => Promise<PreparedMutation>;
+export type PrepareMutation = (engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock) => Promise<PreparedMutation>;
 /** #6278: a consumer phase ended by its own deadline (server cancel or client-side discard), never a storage fault. */
 export class PhaseDeadlineError extends Error {
   readonly code = 'deadline_exceeded';
@@ -177,7 +177,7 @@ export interface ConsumerStatus extends Record<string, unknown> { accepting: boo
  */
 export interface PersistenceConsumerLike {
   readonly engine: BrainEngine;
-  readonly config: GBrainConfig;
+  readonly config: TenxBrainConfig;
   start(): void;
   /** Mandatory barrier: engine.close must be sequenced AFTER this promise. */
   stop(): Promise<void>;
@@ -291,7 +291,7 @@ export class PersistenceConsumer implements PersistenceConsumerLike {
   private readonly statements: BrainEngine;
   private routeLogged = false;
   readonly hostId: string;
-  constructor(readonly engine: BrainEngine, readonly config: GBrainConfig, readonly prepare: PrepareMutation,
+  constructor(readonly engine: BrainEngine, readonly config: TenxBrainConfig, readonly prepare: PrepareMutation,
     private opts: { hostId?: string; concurrency?: number; pollMs?: number; idleMaxMs?: number; phaseMs?: number; preparationMs?: number;
       /** Claim renewal cadence (default 10 s); each renewal runs under the `phaseMs` deadline. */
       renewalIntervalMs?: number;
@@ -928,7 +928,7 @@ ${this.effectsPaused ? '' : `      OR EXISTS (SELECT 1 FROM persistence_effects 
     if (!this.opts.drainNotice || (!done && (now - drain.since < DRAIN_NOTICE_AFTER_MS || now - drain.noticedAt < DRAIN_NOTICE_EVERY_MS))) return;
     drain.noticedAt = now;
     process.stderr.write(`[persistence] phase=effects_drain state=${done ? 'done' : 'running'} settled_noop_embeddings=${drain.settled} ran=${drain.ran}`
-      + ` elapsed_s=${Math.round((now - drain.since) / 1000)}; requests are served while it drains; status: gbrain sources writer status --json\n`);
+      + ` elapsed_s=${Math.round((now - drain.since) / 1000)}; requests are served while it drains; status: tenxbrain sources writer status --json\n`);
   }
   foregroundCompletions(worktreeId: string): number { return this.foregroundCounts.get(worktreeId) ?? 0; }
   /** CEO-A7: this process holds the claim, so its outcome reaches waiters through `onSettled` without a read. */
@@ -1057,7 +1057,7 @@ ${this.effectsPaused ? '' : `      OR EXISTS (SELECT 1 FROM persistence_effects 
     this.lastPhaseError = undefined; this.lastPhaseTiming = undefined;
     const now = Date.now();
     if (now - this.schemaMigrationLoggedAt >= 60_000
-      && this.log(phase, 'schema_migration', 'another gbrain process is migrating the schema; this consumer waits on its table locks and backs off until it ends')) {
+      && this.log(phase, 'schema_migration', 'another tenxbrain process is migrating the schema; this consumer waits on its table locks and backs off until it ends')) {
       this.schemaMigrationLoggedAt = now;
     }
     return true;
@@ -1100,8 +1100,8 @@ ${this.effectsPaused ? '' : `      OR EXISTS (SELECT 1 FROM persistence_effects 
       this.lastLog = { key, at };
     }
     if (!this.opts.onError) process.stderr.write(`[persistence] phase=${phase} reason=${code}${poolCap ? ' cause=pool_exhausted' : ''}${detail ? ` message="${detail}"` : ''}${timing}${row ? requestLogFields(row) : ''}`
-      + '; unfinished work remains tracked; fix: gbrain sources writer status --json'
-      + `${poolCap ? '; pool: every gbrain process on this database shares the pooler\'s client limit, so run fewer long-running ones (share one gbrain serve --http) or raise the limit (docs/ENGINES.md#pool-sizing)' : ''}`
+      + '; unfinished work remains tracked; fix: tenxbrain sources writer status --json'
+      + `${poolCap ? '; pool: every tenxbrain process on this database shares the pooler\'s client limit, so run fewer long-running ones (share one tenxbrain serve --http) or raise the limit (docs/ENGINES.md#pool-sizing)' : ''}`
       + '; docs: docs/ENGINES.md#persistence-consumer-log\n');
     return true;
   }

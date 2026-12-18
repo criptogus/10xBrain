@@ -65,7 +65,7 @@ function makeRepo(prefix: string): string {
 
 describe('collectGitVisibleFiles — tracked-but-ignored arm (ls-files -ci)', () => {
   test('a TRACKED file later covered by .gitignore is excluded; its tracked sibling stays', () => {
-    const repo = makeRepo('gbrain-f6-ci-');
+    const repo = makeRepo('tenxbrain-f6-ci-');
     writeFileSync(join(repo, 'keep.md'), '# keep\n');
     writeFileSync(join(repo, 'drop.md'), '# drop\n');
     git(repo, ['add', '-A']);
@@ -91,7 +91,7 @@ describe('collectGitVisibleFiles — tracked-but-ignored arm (ls-files -ci)', ()
 
 describe('collectGitVisibleFiles — symlinks and vanished paths', () => {
   test('valid symlink (tracked) and dangling symlink (untracked) are both excluded, no throw; deleted-but-tracked path is skipped', () => {
-    const repo = makeRepo('gbrain-f6-symlink-');
+    const repo = makeRepo('tenxbrain-f6-symlink-');
     writeFileSync(join(repo, 'real.md'), '# real\n');
     writeFileSync(join(repo, 'gone.md'), '# gone\n');
     // Tracked symlink to a valid .md — appears in --cached, excluded by lstat.
@@ -118,7 +118,7 @@ describe('collectGitVisibleFiles — symlinks and vanished paths', () => {
 
 describe('collectGitVisibleFiles — result shape', () => {
   test('returns sorted ABSOLUTE paths, union of tracked (--cached) and untracked (--others)', () => {
-    const repo = makeRepo('gbrain-f6-shape-');
+    const repo = makeRepo('tenxbrain-f6-shape-');
     // Created out of order; tracked + untracked mixed.
     writeFileSync(join(repo, 'zeta.md'), '# z\n'); // untracked
     writeFileSync(join(repo, 'alpha.md'), '# a\n'); // tracked
@@ -142,7 +142,7 @@ describe('collectGitVisibleFiles — result shape', () => {
 
 describe('collectGitVisibleFiles — non-git directory', () => {
   test('returns null (caller keeps its filesystem-walk fallback)', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-f6-nogit-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-f6-nogit-'));
     cleanups.push(dir);
     writeFileSync(join(dir, 'note.md'), '# note\n');
     expect(collectGitVisibleFiles(dir, () => true)).toBeNull();
@@ -151,7 +151,7 @@ describe('collectGitVisibleFiles — non-git directory', () => {
 
 describe('collectGitVisibleFiles — acceptRelPath callback', () => {
   test('receives forward-slash RELATIVE paths and its verdict filters the result', () => {
-    const repo = makeRepo('gbrain-f6-accept-');
+    const repo = makeRepo('tenxbrain-f6-accept-');
     writeFileSync(join(repo, 'top.md'), '# top\n');
     mkdirSync(join(repo, 'sub', 'dir'), { recursive: true });
     writeFileSync(join(repo, 'sub', 'dir', 'file.md'), '# nested\n');
@@ -181,7 +181,7 @@ describe('withGitListingCache — doctor-scoped ls-files memo (GBRA-68)', () => 
   const md = (rel: string) => rel.endsWith('.md');
 
   test('inside the scope a listing is reused; outside it every call lists again', async () => {
-    const repo = makeRepo('gbrain-f6-cache-');
+    const repo = makeRepo('tenxbrain-f6-cache-');
     writeFileSync(join(repo, 'a.md'), '# a\n');
     git(repo, ['add', '-A']);
     git(repo, ['commit', '-q', '-m', 'init']);
@@ -202,7 +202,7 @@ describe('withGitListingCache — doctor-scoped ls-files memo (GBRA-68)', () => 
   });
 
   test('a failed listing is cached as null inside the scope', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-f6-cache-nogit-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-f6-cache-nogit-'));
     cleanups.push(dir);
     await withGitListingCache(async () => {
       expect(collectGitVisibleFiles(dir, md)).toBeNull();

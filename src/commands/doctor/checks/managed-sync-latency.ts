@@ -80,7 +80,7 @@ async function runManagedSyncLatencyCheck(ctx: DoctorContext): Promise<Check[]> 
     const failing = sampled.filter(f => p95(f) > failSeconds);
     const slow = sampled.filter(f => p95(f) > target.seconds);
     const firstId = failing[0]?.source_id ?? waitFail[0]?.source_id ?? slow[0]?.source_id ?? waitSlow[0]?.source_id ?? undatable[0]?.source_id;
-    const fix = firstId ? agentFix(['gbrain', 'sync', 'status', '--source', firstId, '--json'],
+    const fix = firstId ? agentFix(['tenxbrain', 'sync', 'status', '--source', firstId, '--json'],
       `Read-only: shows whether ${firstId}'s sync is behind, held or stopped, who syncs it, and the next step it names.`, 'managed_sync_latency', { docs: DOCS }) : undefined;
     const undated = freshness.filter(f => f.unresolved_commits > 0);
     const undatedCount = undated.reduce((n, f) => n + f.unresolved_commits, 0);
@@ -99,7 +99,7 @@ async function runManagedSyncLatencyCheck(ctx: DoctorContext): Promise<Check[]> 
       checks.push({ name: 'managed_sync_latency', status: 'warn', readiness_state: 'degraded', details, fix, message: parts.join(' ') });
     } else if (!sampled.length && graded && undatedCount) {
       checks.push({ name: 'managed_sync_latency', status: 'warn', details,
-        fix: agentFix(['gbrain', 'sync', 'status', '--source', undated[0]!.source_id, '--json'],
+        fix: agentFix(['tenxbrain', 'sync', 'status', '--source', undated[0]!.source_id, '--json'],
           `Read-only: shows ${undated[0]!.source_id}'s managed sync state and checkout; the latency needs the synced commits in this host's checkout.`, 'managed_sync_latency', { docs: DOCS }),
         message: `${waitPrefix}Commit→searchable latency could not be measured for ${undatedCount} commit(s) synced in the last ${window} h: ${undatedLine}. The commit is not in this host's local git checkout, so its commit time is unknown.` });
     } else if (!sampled.length) {

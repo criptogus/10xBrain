@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { withTransportFixture, call } from '../fixtures/shared-skills-transports.ts';
 import { SHARED_SKILLS_SCHEMA_SQL } from '../../src/core/shared-skills/schema-all.ts';
 
-const databaseUrl = process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL;
+const databaseUrl = process.env.TENX_DATABASE_URL || process.env.DATABASE_URL;
 
 (databaseUrl ? test : test.skip)('shared catalog and operational secrets are denied to a non-bypass database role', async () => {
   await withTransportFixture(async fixture => {
     await fixture.seed();
     const tables = ['shared_skill_state', 'shared_skill_policies', 'shared_skill_policy_audit', 'shared_skill_packs', 'shared_skill_heads',
       'shared_skill_revisions', 'shared_skill_revision_leases', 'shared_skill_members', 'shared_skill_delivery_batches', 'persistence_writer_protocols'];
-    const role = `gbrain_skill_rls_${randomUUID().replaceAll('-', '')}`;
+    const role = `tenxbrain_skill_rls_${randomUUID().replaceAll('-', '')}`;
     await fixture.engine.executeRaw(`CREATE ROLE ${role} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
     try {
       await fixture.engine.executeRaw('DROP EVENT TRIGGER IF EXISTS auto_rls_on_create_table');

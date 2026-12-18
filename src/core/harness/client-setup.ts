@@ -1,7 +1,7 @@
 import type { BrainEngine } from '../engine.ts';
 import { sqlQueryForEngine } from '../sql-query.ts';
 import { GrantError, grantFromRow, type ClientGrant } from '../grants/model.ts';
-import { GBrainOAuthProvider } from '../oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../oauth-provider.ts';
 import { buildClientSetup, clientMetadata, type OAuthClientSetup } from './oauth-setup.ts';
 import { recoverCredentialDelivery } from './delivery.ts';
 import type { HarnessCredentials } from './credentials.ts';
@@ -54,7 +54,7 @@ export async function recoverClientSetup(engine: BrainEngine, clientId: string, 
     const retained = recoverCredentialDelivery(clientId, setup.mcp_url);
     try {
       if (!retained.client_secret) throw new InvalidClientError('missing secret');
-      await new GBrainOAuthProvider({ sql }).verifyConfidentialClientSecret(clientId, retained.client_secret);
+      await new TenxBrainOAuthProvider({ sql }).verifyConfidentialClientSecret(clientId, retained.client_secret);
     } catch (error) {
       if (!(error instanceof InvalidClientError)) throw error;
       throw new Error('credential_delivery_stale: retained credentials no longer match this client. Use the private output from explicit rotation; never rotate merely to download again.');

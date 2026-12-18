@@ -10,7 +10,7 @@
  * kill it too — stale jobs + locks while producers kept enqueueing. Pins:
  *
  *   1. the sink prefers a durable append-mode log in the audit dir
- *      (GBRAIN_AUDIT_DIR honored) and the fd is actually writable;
+ *      (TENX_AUDIT_DIR honored) and the fd is actually writable;
  *   2. an unusable audit dir falls back to the null device — never 'inherit';
  *   3. the jobs.ts detach branch routes through spawnDetachedSupervisor and
  *      no longer passes stderr 'inherit' (source pin — the branch needs a
@@ -30,10 +30,10 @@ import {
 import { surfaceSource } from './helpers/source-surface.ts';
 
 describe('openDetachedStderrSink (#4418)', () => {
-  test('opens a durable append-mode log in the audit dir (GBRAIN_AUDIT_DIR honored)', async () => {
+  test('opens a durable append-mode log in the audit dir (TENX_AUDIT_DIR honored)', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gb-detached-stderr-'));
     try {
-      await withEnv({ GBRAIN_AUDIT_DIR: dir }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: dir }, async () => {
         const sink = openDetachedStderrSink();
         expect(typeof sink.fd).toBe('number');
         expect(sink.path).toBe(join(dir, 'supervisor-stderr.log'));
@@ -58,7 +58,7 @@ describe('openDetachedStderrSink (#4418)', () => {
       // Point the audit dir UNDER a regular file so mkdir fails.
       const blocker = join(dir, 'blocker');
       writeFileSync(blocker, 'not a dir', 'utf-8');
-      await withEnv({ GBRAIN_AUDIT_DIR: join(blocker, 'nested') }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: join(blocker, 'nested') }, async () => {
         const sink = openDetachedStderrSink();
         expect(typeof sink.fd).toBe('number');
         expect(sink.path === '/dev/null' || sink.path === '\\\\.\\NUL').toBe(true);
@@ -84,7 +84,7 @@ describe('spawnDetachedSupervisor argv (#7532)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'gb-detached-argv-'));
     const spawn = spyOn(childProcess, 'spawn').mockImplementation((() => ({ pid: 4242, unref: () => {} })) as never);
     try {
-      await withEnv({ GBRAIN_AUDIT_DIR: dir }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: dir }, async () => {
         expect(spawnDetachedSupervisor(execPath, cliScript, ['jobs', 'supervisor', 'start']).pid).toBe(4242);
       });
       expect(spawn.mock.calls.length).toBe(1);
@@ -97,15 +97,15 @@ describe('spawnDetachedSupervisor argv (#7532)', () => {
   }
 
   test('a compiled binary gets only its CLI args, not its embedded /$bunfs entry', async () => {
-    expect(await spawnedArgs('/opt/acme-example/bin/gbrain-linux-x64', '/$bunfs/root/gbrain-linux-x64'))
+    expect(await spawnedArgs('/opt/acme-example/bin/tenxbrain-linux-x64', '/$bunfs/root/tenxbrain-linux-x64'))
       .toEqual(['jobs', 'supervisor', 'start']);
   });
 
   test('a bun or node runtime keeps the CLI script as its first arg', async () => {
-    expect(await spawnedArgs('/usr/local/bin/bun', '/opt/acme-example/gbrain/src/cli.ts'))
-      .toEqual(['/opt/acme-example/gbrain/src/cli.ts', 'jobs', 'supervisor', 'start']);
-    expect(await spawnedArgs('/usr/local/bin/node', '/opt/acme-example/gbrain/dist/cli.js'))
-      .toEqual(['/opt/acme-example/gbrain/dist/cli.js', 'jobs', 'supervisor', 'start']);
+    expect(await spawnedArgs('/usr/local/bin/bun', '/opt/acme-example/tenxbrain/src/cli.ts'))
+      .toEqual(['/opt/acme-example/tenxbrain/src/cli.ts', 'jobs', 'supervisor', 'start']);
+    expect(await spawnedArgs('/usr/local/bin/node', '/opt/acme-example/tenxbrain/dist/cli.js'))
+      .toEqual(['/opt/acme-example/tenxbrain/dist/cli.js', 'jobs', 'supervisor', 'start']);
   });
 });
 

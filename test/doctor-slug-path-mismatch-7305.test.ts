@@ -2,7 +2,7 @@
  * #7305 `slug_path_mismatch` doctor check: live file-backed pages whose slug their recorded file path does not derive
  * (a hyphen run the path rule folds). A file stamped with the page's `slug:` line keeps the page and is ok; a file
  * without it would import as the folded slug and fork a twin, so it warns with a sample and the read-only
- * `gbrain repair frontmatter --source <id>` preview as the fix. Read-only: no row or file changes.
+ * `tenxbrain repair frontmatter --source <id>` preview as the fix. Read-only: no row or file changes.
  *
  * PGLite and, with DATABASE_URL, Postgres. Synthetic content only.
  */
@@ -27,7 +27,7 @@ setDefaultTimeout(60_000);
 for (const backend of testBackends()) describe(`[${backend}] #7305 doctor slug_path_mismatch`, () => {
   let engine: BrainEngine;
   let close: () => Promise<void>;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-7305-doctor-${backend}-`));
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-7305-doctor-${backend}-`));
 
   beforeAll(async () => {
     if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -85,7 +85,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7305 doctor slug_p
     expect(samples).toHaveLength(5);
     expect(samples[0]).toEqual({ source_id: 'source-a', slug: 'notes/x-0---example-', imports_as: 'notes/x-0-example', source_path: 'notes/x-0---example-.md', file: 'unstamped' });
     expect(check.message).toContain('source-a:notes/x-0---example- imports as notes/x-0-example');
-    expect(check.fix).toMatchObject({ argv: ['gbrain', 'repair', 'frontmatter', '--source', 'source-a', '--json'] });
+    expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'frontmatter', '--source', 'source-a', '--json'] });
     expect(readFileSync(join(root, 'notes/x-0---example-.md'), 'utf8')).toBe(before);
     expect(await engine.executeRaw('SELECT slug, source_path, knowledge_revision::text AS r FROM pages WHERE source_id=$1 ORDER BY id', ['source-a'])).toEqual(pagesBefore);
   });

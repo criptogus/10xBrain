@@ -1,5 +1,5 @@
 //! Raw key-value tier: the same put-shaped transaction as one key-value transaction, on each
-//! concurrency design, with no gbrain record code on top. Every acknowledged commit is fsynced.
+//! concurrency design, with no tenxbrain record code on top. Every acknowledged commit is fsynced.
 //!
 //! One transaction reads the page row and the page's version counter, then writes the page row
 //! (2 KB), one page version (2 KB), the counter, 4 chunks (1 KB each), 3 links and one journal
@@ -19,11 +19,11 @@
 //!
 //! Usage: rawkv-bench [--writers 1,4,16,64] [--secs 3] [--modes a,b] [--dir DIR]
 
-use gbrain_bakeoff::fjall_store::FjallStore;
-use gbrain_bakeoff::kv::{BaseStore, Table, WriteBatch};
-use gbrain_bakeoff::lmdb_store::LmdbStore;
-use gbrain_bakeoff::occ::{Db, Options};
-use gbrain_bakeoff::redb_store::RedbStore;
+use tenxbrain_bakeoff::fjall_store::FjallStore;
+use tenxbrain_bakeoff::kv::{BaseStore, Table, WriteBatch};
+use tenxbrain_bakeoff::lmdb_store::LmdbStore;
+use tenxbrain_bakeoff::occ::{Db, Options};
+use tenxbrain_bakeoff::redb_store::RedbStore;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -242,7 +242,7 @@ fn main() {
         .map(|s| s.parse().expect("--writers"))
         .collect();
     let secs: f64 = flag("--secs").map_or(3.0, |s| s.parse().expect("--secs"));
-    let root = PathBuf::from(flag("--dir").unwrap_or_else(|| "/var/tmp/gbrain-rawkv".into()));
+    let root = PathBuf::from(flag("--dir").unwrap_or_else(|| "/var/tmp/tenxbrain-rawkv".into()));
     let modes = flag("--modes").unwrap_or_else(|| {
         "serial/redb,sharded4/redb,sharded16/redb,serial/lmdb,serial/fjall,occ/redb,occ/lmdb,occ/fjall"
             .into()

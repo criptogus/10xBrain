@@ -23,40 +23,40 @@ const KNOWN_CLIENTS = new Set([
   'unknown',
 ]);
 
-export function validateGbrainHomeParent(raw: string): string {
+export function validatetenxbrainHomeParent(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed || !isAbsolute(trimmed)) {
     throw new UsageLedgerError(
       'usage_ledger_unavailable',
-      'GBRAIN_HOME must be an absolute path.',
+      'TENX_HOME must be an absolute path.',
       false,
     );
   }
   if (trimmed.split(/[\\/]/).includes('..')) {
     throw new UsageLedgerError(
       'usage_ledger_unavailable',
-      'GBRAIN_HOME must not contain parent directory traversal segments.',
+      'TENX_HOME must not contain parent directory traversal segments.',
       false,
     );
   }
   return trimmed;
 }
 
-export function resolveUsageGbrainDir(opts: UsageLedgerPathOptions = {}): string {
+export function resolveUsagetenxbrainDir(opts: UsageLedgerPathOptions = {}): string {
   const env = opts.env ?? process.env;
-  const candidate = opts.gbrainHome?.trim() || env.GBRAIN_HOME?.trim();
+  const candidate = opts.tenxbrainHome?.trim() || env.TENX_HOME?.trim();
   if (candidate) {
-    return join(validateGbrainHomeParent(candidate), '.gbrain');
+    return join(validatetenxbrainHomeParent(candidate), '.tenxbrain');
   }
-  return join(homedir(), '.gbrain');
+  return join(homedir(), '.tenxbrain');
 }
 
 export function resolveUsageDbPath(opts: UsageLedgerPathOptions = {}): string {
-  return join(resolveUsageGbrainDir(opts), 'usage.sqlite');
+  return join(resolveUsagetenxbrainDir(opts), 'usage.sqlite');
 }
 
 export function resolveUsageSpoolRoot(opts: UsageLedgerPathOptions = {}): string {
-  return join(resolveUsageGbrainDir(opts), 'usage-spool');
+  return join(resolveUsagetenxbrainDir(opts), 'usage-spool');
 }
 
 export function validateHarnessName(harness: string): string {

@@ -272,7 +272,7 @@ function overlaidText(engine: BrainEngine, body: SegmentedBody, seg: LoadedSegme
 
 /** The fence overlay for a segment: the page's (layout), plus the rows of fence blocks outside its facts slots. */
 async function segmentOverlay(engine: BrainEngine, body: SegmentedBody, seg: LoadedSegment, text: string, base: FenceChunkOverlay | undefined) {
-  if (seg.row.hasFacts || !text.includes('gbrain:facts:begin')) return base;
+  if (seg.row.hasFacts || !text.includes('tenxbrain:facts:begin')) return base;
   const extra = await loadFenceChunkOverlay(engine, { sourceId: body.sourceId, slug: body.slug, compiled_truth: fenceBlockText(text) }, { hideHeld: body.hideHeld });
   if (!extra) return base;
   if (!base) return extra;

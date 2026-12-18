@@ -4,7 +4,7 @@
  * Mirrors the shell-jobs / subagent / backpressure audit pattern.
  *
  * Writes one JSONL line per ddl()/bulk() acquire+release+error to
- * ~/.gbrain/audit/connection-events-YYYY-Www.jsonl (ISO-week rotation).
+ * ~/.tenxbrain/audit/connection-events-YYYY-Www.jsonl (ISO-week rotation).
  * Doctor's connection_routing check tail-reads the JSONL and surfaces
  * the last 5 errors as warning context.
  *
@@ -16,7 +16,7 @@
 
 import { mkdirSync, appendFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { redactPgUrl } from './url-redact.ts';
 
 export interface ConnectionEvent {
@@ -51,7 +51,7 @@ function getIsoWeekFilename(d: Date = new Date()): string {
 export function logConnectionEvent(event: ConnectionEvent): void {
   if (!_auditEnabled) return;
   try {
-    const dir = gbrainPath('audit');
+    const dir = tenxbrainPath('audit');
     mkdirSync(dir, { recursive: true });
     const path = join(dir, getIsoWeekFilename());
     const line = {
@@ -80,7 +80,7 @@ export function logConnectionEvent(event: ConnectionEvent): void {
  */
 export function tailRecentErrors(limit: number = 5): ConnectionEvent[] {
   try {
-    const dir = gbrainPath('audit');
+    const dir = tenxbrainPath('audit');
     if (!existsSync(dir)) return [];
     const path = join(dir, getIsoWeekFilename());
     if (!existsSync(path)) return [];

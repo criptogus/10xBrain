@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 interface BrainFixture { url: string; ownerToken: string; loginLink: (oauthRequest?: string) => Promise<string> }
 export const test = base.extend<{}, { brain: BrainFixture }>({
   brain: [async ({}, use) => {
-    const directory = await mkdtemp(join(tmpdir(), 'gbrain-admin-browser-'));
+    const directory = await mkdtemp(join(tmpdir(), 'tenxbrain-admin-browser-'));
     const listener = createServer();
     await new Promise<void>(resolve => listener.listen(0, '127.0.0.1', resolve));
     const port = (listener.address() as AddressInfo).port;
@@ -21,8 +21,8 @@ export const test = base.extend<{}, { brain: BrainFixture }>({
     // source routing, or file-backed production brain can enter this process.
     const env: Record<string, string> = {};
     for (const key of ['PATH', 'SystemRoot', 'WINDIR', 'TMPDIR', 'TMP', 'TEMP']) if (process.env[key]) env[key] = process.env[key]!;
-    Object.assign(env, { HOME: directory, GBRAIN_HOME: directory, GBRAIN_ADMIN_BOOTSTRAP_TOKEN: ownerToken,
-      GBRAIN_TEST_HTTP_PORT: String(port), GBRAIN_TEST_HTTP_PUBLIC_URL: url, GBRAIN_SKIP_STARTUP_HOOKS: '1' });
+    Object.assign(env, { HOME: directory, TENX_HOME: directory, TENX_ADMIN_BOOTSTRAP_TOKEN: ownerToken,
+      TENX_TEST_HTTP_PORT: String(port), TENX_TEST_HTTP_PUBLIC_URL: url, TENX_SKIP_STARTUP_HOOKS: '1' });
     const child = spawn('bun', ['--no-env-file', fileURLToPath(new URL('./server.ts', import.meta.url))], {
       cwd: directory, env, stdio: ['ignore', 'pipe', 'pipe'],
     });

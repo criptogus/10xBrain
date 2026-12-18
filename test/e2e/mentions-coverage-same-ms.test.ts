@@ -42,7 +42,7 @@ describePg('a page written in the same millisecond as the count (Postgres)', () 
   beforeAll(async () => {
     setCliOptions({ quiet: true, progressJson: false, progressInterval: 1000, explain: false, timeoutMs: null, brain: null });
     engine = await setupDB();
-    await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
   }, 120_000);
   // setupDB keeps mention_index_status, so clear this suite's rows before the next suite counts coverage.
   afterAll(async () => { await resetMentionBrain(engine); await teardownDB(); });

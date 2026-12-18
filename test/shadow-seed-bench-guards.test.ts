@@ -18,13 +18,13 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function scratch(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-bench-guard-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-guard-'));
   dirs.push(d);
   return d;
 }
 
 function run(workDir: string, home: string): { code: number | null; result: { ok?: boolean; stage?: string } } {
-  const r = spawnSync(process.execPath, [SCRIPT, '--mode', 'coverage', '--resume-home', home, '--resume-database', 'gbrain_seedbench_cov_guard',
+  const r = spawnSync(process.execPath, [SCRIPT, '--mode', 'coverage', '--resume-home', home, '--resume-database', 'tenxbrain_seedbench_cov_guard',
     '--database-url', 'postgres://postgres@127.0.0.1:1/postgres', '--work-dir', workDir, '--run-id', 'guard'], { encoding: 'utf8', timeout: 120_000 });
   const lines = r.stdout.trim().split('\n');
   return { code: r.status, result: JSON.parse(lines[lines.length - 1] ?? '{}') };
@@ -45,12 +45,12 @@ describe('--resume-home', () => {
   test('a cov-* directory under the work directory with no config naming the database is refused and left in place', () => {
     const work = scratch();
     const home = join(work, 'cov-guard-abc123');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgres://elsewhere/db' }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgres://elsewhere/db' }));
     const { code, result } = run(work, home);
     expect(code).toBe(1);
     expect(result.ok).toBe(false);
-    expect(existsSync(join(home, '.gbrain', 'config.json'))).toBe(true);
+    expect(existsSync(join(home, '.tenxbrain', 'config.json'))).toBe(true);
   });
 
   test('a refused home never touches the database server: the resume database is not dropped', async () => {
@@ -63,7 +63,7 @@ describe('--resume-home', () => {
     await new Promise<void>(res => server.listen(0, '127.0.0.1', res));
     const port = (server.address() as { port: number }).port;
     try {
-      const child = spawn(process.execPath, [SCRIPT, '--mode', 'coverage', '--resume-home', unrelated, '--resume-database', 'gbrain_seedbench_cov_guard',
+      const child = spawn(process.execPath, [SCRIPT, '--mode', 'coverage', '--resume-home', unrelated, '--resume-database', 'tenxbrain_seedbench_cov_guard',
         '--database-url', `postgres://postgres@127.0.0.1:${port}/postgres`, '--work-dir', work, '--run-id', 'guard'], { stdio: 'ignore' });
       const code = await new Promise<number | null>(res => child.on('exit', res));
       expect(code).toBe(1);

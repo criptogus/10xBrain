@@ -1,5 +1,5 @@
 /**
- * #7190: a per-source applied-through watermark on write receipts, in `gbrain sources status --json` and in a sync
+ * #7190: a per-source applied-through watermark on write receipts, in `tenxbrain sources status --json` and in a sync
  * result. Red on master (no watermark, no receipt `applied`):
  * - indexed_through moves only when a pass finishes: a sliced pass that stops after one page leaves it where it was;
  * - pending counts the commits and files on HEAD that have not synced yet;
@@ -24,7 +24,7 @@ import { submitPageMutation } from '../src/core/persistence/page-mutations.ts';
 import { pendingWriteHint } from '../src/core/persistence/health.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-watermark-7190-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-watermark-7190-'));
 let engine: BrainEngine;
 const git = (root: string, args: string[], env?: Record<string, string>) =>
   execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } }).trim();
@@ -52,7 +52,7 @@ async function syncedSource(): Promise<{ id: string; root: string; head: string 
 beforeAll(async () => { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engine = lite; }, 60_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-test('indexed_through is the last finished pass, and pending counts what HEAD has not synced', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('indexed_through is the last finished pass, and pending counts what HEAD has not synced', () => withEnv({ TENX_HOME: home }, async () => {
   const { id, root, head } = await syncedSource();
   const synced = await readAppliedWatermark(engine, id);
   expect(synced.indexed_through.commit).toBe(head);
@@ -81,7 +81,7 @@ test('indexed_through is the last finished pass, and pending counts what HEAD ha
   expect(done.pending.files_behind).toBe(0);
 }), 240_000);
 
-test('get_write_request says whether a put_page is searchable yet; the write reply stays frozen for replays', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('get_write_request says whether a put_page is searchable yet; the write reply stays frozen for replays', () => withEnv({ TENX_HOME: home }, async () => {
   const { id } = await syncedSource();
   const ctx = { engine, config: { engine: engine.kind } as never, remote: false, sourceId: id } as never;
   const reply = await submitPageMutation(ctx, { operation: 'put_page', params: { slug: 'erin-example', source_id: id, content: note('Erin wrote this.') } });
@@ -99,7 +99,7 @@ test('get_write_request says whether a put_page is searchable yet; the write rep
 
 }), 240_000);
 
-test('committed_through_request stops below an unsettled request, which counts the requests queued before it', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('committed_through_request stops below an unsettled request, which counts the requests queued before it', () => withEnv({ TENX_HOME: home }, async () => {
   const { id } = await syncedSource();
   const [row] = await engine.executeRaw<{ id: string; source_incarnation: string; slug: string; sequence: string }>(
     "SELECT id, source_incarnation::text AS source_incarnation, slug, sequence::text AS sequence FROM persistence_requests WHERE source_id=$1 AND state='committed' ORDER BY sequence DESC LIMIT 1", [id]);
@@ -119,7 +119,7 @@ test('a pending write hint names the applied read; an inspect-owner hint does no
   const request_id = randomUUID();
   const poll = pendingWriteHint({ request_id, state: 'queued', retry_after_ms: 800, target: { slug: 'people/alice-example' } } as any, 'remember');
   expect(poll).toContain('applied: true');
-  expect(poll).toContain(`gbrain write-request ${request_id} --applied --json`);
+  expect(poll).toContain(`tenxbrain write-request ${request_id} --applied --json`);
   expect(poll).toContain('page people/alice-example');
   const inspect = pendingWriteHint({ request_id, state: 'queued', retry_after_ms: 30_000, diagnostic: { next_action: 'inspect_owner' } } as any);
   expect(inspect).not.toContain('--applied');

@@ -172,9 +172,9 @@ describe('facts derivers carry the source page tier (ENG-3, CEO-1)', () => {
   });
 
   test('managed extract_facts: the turn\'s source page tier is the input (an external page lowers the facts)', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-taint-managed-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-taint-managed-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const source = await page(`meetings/managed-external-${uniq()}`, 'external_untrusted');
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
         chatFacts([{ fact: `A managed extraction fact ${uniq()}` }]);

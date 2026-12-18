@@ -12,7 +12,7 @@ import { isQuarantined, getContentFlag, CONTENT_FLAG_KEY } from '../src/core/qua
 
 let engine: PGLiteEngine;
 let auditDir: string;
-let gbrainHomeDir: string;
+let tenxbrainHomeDir: string;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -28,19 +28,19 @@ beforeEach(async () => {
   await resetPgliteState(engine);
 });
 
-/** Wrap an importFromContent call with GBRAIN_HOME + GBRAIN_AUDIT_DIR
+/** Wrap an importFromContent call with TENX_HOME + TENX_AUDIT_DIR
  *  pointed at fresh tempdirs so config and audit writes don't leak
- *  between tests or pollute the developer's real ~/.gbrain. */
+ *  between tests or pollute the developer's real ~/.tenxbrain. */
 async function withIsolatedHome<T>(fn: () => Promise<T>): Promise<T> {
-  gbrainHomeDir = mkdtempSync(join(tmpdir(), 'cs-gate-home-'));
+  tenxbrainHomeDir = mkdtempSync(join(tmpdir(), 'cs-gate-home-'));
   auditDir = mkdtempSync(join(tmpdir(), 'cs-gate-audit-'));
   try {
     return await withEnv({
-      GBRAIN_HOME: gbrainHomeDir,
-      GBRAIN_AUDIT_DIR: auditDir,
+      TENX_HOME: tenxbrainHomeDir,
+      TENX_AUDIT_DIR: auditDir,
     }, fn);
   } finally {
-    rmSync(gbrainHomeDir, { recursive: true, force: true });
+    rmSync(tenxbrainHomeDir, { recursive: true, force: true });
     rmSync(auditDir, { recursive: true, force: true });
   }
 }
@@ -54,13 +54,13 @@ created: 2026-05-24
 `;
 
 describe('#4702 importFromContent — content_sanity.disabled_patterns (DB plane end-to-end)', () => {
-  test('gbrain config set content_sanity.disabled_patterns actually reaches the import gate', async () => {
+  test('tenxbrain config set content_sanity.disabled_patterns actually reaches the import gate', async () => {
     await withIsolatedHome(async () => {
       // Line-anchored access_denied body match: quarantined by default…
       const content = FRONTMATTER + 'Access Denied when I open the staging dashboard.\n\nDiscussion of the error follows.';
       const before = await importFromContent(engine, 'test/ad-default', content, { noEmbed: true });
       expect(before.quarantined).toBe(true);
-      // …but a DB-plane opt-out (what `gbrain config set` writes) lets the
+      // …but a DB-plane opt-out (what `tenxbrain config set` writes) lets the
       // page land normally. Pre-fix the key was written but never read.
       await engine.setConfig('content_sanity.disabled_patterns', 'access_denied');
       try {
@@ -369,8 +369,8 @@ describe('importFromContent — stale size-gate recovery', () => {
     });
   });
 
-  test('with the sanity gate bypassed (GBRAIN_NO_SANITY=1) a stale oversized marker is left alone', async () => {
-    await withIsolatedHome(async () => withEnv({ GBRAIN_NO_SANITY: '1' }, async () => {
+  test('with the sanity gate bypassed (TENX_NO_SANITY=1) a stale oversized marker is left alone', async () => {
+    await withIsolatedHome(async () => withEnv({ TENX_NO_SANITY: '1' }, async () => {
       const content = FRONTMATTER.replace('---\n\n', 'embed_skip:\n  reason: oversized\n---\n\n') + 'A small useful note.';
       await importFromContent(engine, 'notes/bypassed', content, { noEmbed: true, remote: false, preserveGateMarkers: true });
       expect(isEmbedSkipped((await engine.getPage('notes/bypassed'))!.frontmatter)).toBe(true);
@@ -471,14 +471,14 @@ my own note.`;
 });
 
 describe('importFromContent — kill-switch bypass', () => {
-  test('GBRAIN_NO_SANITY=1 lets junk through with bypass audit + stderr', async () => {
-    const gbrainHomeDirLocal = mkdtempSync(join(tmpdir(), 'cs-bypass-home-'));
+  test('TENX_NO_SANITY=1 lets junk through with bypass audit + stderr', async () => {
+    const tenxbrainHomeDirLocal = mkdtempSync(join(tmpdir(), 'cs-bypass-home-'));
     const auditDirLocal = mkdtempSync(join(tmpdir(), 'cs-bypass-audit-'));
     try {
       await withEnv({
-        GBRAIN_HOME: gbrainHomeDirLocal,
-        GBRAIN_AUDIT_DIR: auditDirLocal,
-        GBRAIN_NO_SANITY: '1',
+        TENX_HOME: tenxbrainHomeDirLocal,
+        TENX_AUDIT_DIR: auditDirLocal,
+        TENX_NO_SANITY: '1',
       }, async () => {
         const content = `---
 title: 'Attention Required! | Cloudflare'
@@ -496,7 +496,7 @@ junk body`;
         expect(isEmbedSkipped(fm)).toBe(false);
       });
     } finally {
-      rmSync(gbrainHomeDirLocal, { recursive: true, force: true });
+      rmSync(tenxbrainHomeDirLocal, { recursive: true, force: true });
       rmSync(auditDirLocal, { recursive: true, force: true });
     }
   });

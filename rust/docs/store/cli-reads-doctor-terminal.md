@@ -2,11 +2,11 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the request-journal reads behind `gbrain doctor`'s `persistence_terminal_failures` check, `gbrain sources writer status`
+These are the request-journal reads behind `10xbrain doctor`'s `persistence_terminal_failures` check, `10xbrain sources writer status`
 and the terminal-failure gauges. PGLite and Postgres run the same SQL as before (`src/core/engine-sql/doctor-terminal.ts`; the text
 is pinned by `test/doctor-terminal-sql.test.ts` against the classifier fragments in `src/core/persistence/terminal-failures.ts`).
 The TypeScript side is `src/core/rust-engine/store-members/doctor-terminal.ts`; the store side is
-`rust/crates/gbrain-store/src/cli_reads/doctor_terminal.rs`.
+`rust/crates/10xbrain-store/src/cli_reads/doctor_terminal.rs`.
 
 ## Served from the store
 
@@ -26,12 +26,12 @@ Differences from the SQL a caller can see on a Rust brain:
 - The 5-second statement and connection deadline is not enforced. The members take the same `opts` (`timeoutMs`, `signal`) the SQL
   path uses, and the Rust members ignore them, so a slow read there is unbounded.
 - The grouped-aggregate parity case does not seed recovery records, so cross-arm only the Rust unit tests
-  (`cargo test -p gbrain-store cli_reads_doctor_terminal`) cover recovery and the archived-source window; the parity case seeds every
+  (`cargo test -p 10xbrain-store cli_reads_doctor_terminal`) cover recovery and the archived-source window; the parity case seeds every
   other column.
 
 ## Open-pass blockers
 
-Served from the store (`rust/crates/gbrain-store/src/persistence/pass_blockers.rs`), over the same records the checkpoint validation
+Served from the store (`rust/crates/10xbrain-store/src/persistence/pass_blockers.rs`), over the same records the checkpoint validation
 reads (see "Checkpoint validation" in [persistence.md](persistence.md)):
 
 | JS | Reads |

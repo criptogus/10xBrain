@@ -1,7 +1,7 @@
 /**
  * The CLI dispatcher: global-flag parsing, op routing, CLI_ONLY commands and the
  * one-shot exit seam. src/cli.ts (the entry point) loads it with a dynamic
- * import after answering its engine-free fast paths, so `gbrain --version` and
+ * import after answering its engine-free fast paths, so `tenxbrain --version` and
  * top-level help never pay for this module's import graph. Tests import the
  * helpers below from here.
  */
@@ -32,7 +32,7 @@ import {
 } from '../core/pg-access-classify.ts';
 import { resolveBrainId as resolveBrainIdForDbMarker } from '../core/brain-resolver.ts';
 import { captureHookSessionCwd } from '../core/session-cwd.ts';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import type { AIGatewayConfig } from '../core/ai/types.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import { OperationError, type OperationMeta, opError, opOwnsSource } from '../core/ops/contract.ts';
@@ -93,9 +93,9 @@ import { admitAcrossCliCalls } from '../core/notice-ledger.ts';
 import { searchTimingsDocument, searchTimingsLine, timeCliPhase } from './search-timings.ts';
 import { AMBIENT_FREE_SCOPE_OPS, ambientFreeThinClientScope, knownNamesRemoteError, memberReadBesideServe, takeExplicitSource } from './known-names-cli.ts';
 
-// db-availability loop: best-effort brain-id for the GBRAIN_DB_ACCESS marker,
+// db-availability loop: best-effort brain-id for the TENX_DB_ACCESS marker,
 // so a MOUNT's DB failure reads as `brain=<id>` instead of masquerading as a
-// host failure. Never throws (a malformed GBRAIN_BRAIN_ID must not break
+// host failure. Never throws (a malformed TENX_BRAIN_ID must not break
 // error reporting — the marker just omits the suffix).
 function dbMarkerBrainId(): string | undefined {
   try {
@@ -129,7 +129,7 @@ export function normalizeLocalResult(rawResult: unknown): unknown {
  *
  * Membership is behaviour, not taste: each entry is pinned by
  * test/cli-help-without-brain.test.ts, which runs the CLI with an empty
- * GBRAIN_HOME and requires exit 0 plus real help output.
+ * TENX_HOME and requires exit 0 plus real help output.
  */
 const SELF_HELP_WITHOUT_ENGINE: Record<string, true | (() => Promise<(engine: never, args: string[]) => unknown>)> = {
   export: async () => (await import('../commands/export.ts')).runExport as never,
@@ -196,22 +196,22 @@ async function printSelfHelpWithoutEngine(command: string, args: string[]): Prom
 /**
  * Emit the self-upgrade marker on the hot path. CACHE-READ-ONLY: a statSync +
  * read, sub-ms. On a stale/missing cache it kicks a DETACHED, single-flighted
- * `gbrain check-update --refresh-cache` and emits nothing this run. NEVER
+ * `tenxbrain check-update --refresh-cache` and emits nothing this run. NEVER
  * blocks a command and NEVER throws (the marker must not break any command).
  * Mode resolution is file-plane only (no DB; thin clients have no local DB).
  */
 function maybeEmitUpdateMarker(command: string, args: readonly string[]): void {
   try {
-    if (process.env.GBRAIN_SKIP_STARTUP_HOOKS) return;
+    if (process.env.TENX_SKIP_STARTUP_HOOKS) return;
     // Never run during the test suite: tests spawn the CLI hundreds of times,
-    // each with a fresh (stale-cache) GBRAIN_HOME, which would otherwise fire a
-    // detached `gbrain check-update --refresh-cache` per invocation and saturate
+    // each with a fresh (stale-cache) TENX_HOME, which would otherwise fire a
+    // detached `tenxbrain check-update --refresh-cache` per invocation and saturate
     // the machine with real network calls. Bun sets NODE_ENV=test.
     if (process.env.NODE_ENV === 'test') return;
     if (STARTUP_HOOK_SKIP_COMMANDS.has(command)) {
       // We ARE the update path — skip self-check AND mark children so any
-      // `gbrain post-upgrade` / `gbrain features` they spawn don't re-enter.
-      process.env.GBRAIN_SKIP_STARTUP_HOOKS = '1';
+      // `tenxbrain post-upgrade` / `tenxbrain features` they spawn don't re-enter.
+      process.env.TENX_SKIP_STARTUP_HOOKS = '1';
       return;
     }
     if (getCliOptions().quiet) return;
@@ -246,14 +246,14 @@ function maybeEmitUpdateMarker(command: string, args: readonly string[]): void {
         // notify mode honors the channel's time-based snooze; auto mode ignores it.
         if (mode === 'notify' && snoozeHolds(latest, now, channel)) return;
         // One line, once per COVERAGE_NOTICE_WINDOW_MS across calls under
-        // GBRAIN_HOME (a newer latest prints at once, #7147). An agent harness
-        // (stderr not a TTY, or GBRAIN_FORCE_UPGRADE_MARKER=1 under a PTY) gets
+        // TENX_HOME (a newer latest prints at once, #7147). An agent harness
+        // (stderr not a TTY, or TENX_FORCE_UPGRADE_MARKER=1 under a PTY) gets
         // the raw `UPGRADE_AVAILABLE <cur> <latest>` MACHINE marker the
         // self-upgrade skill parses; a human at a terminal gets the sentence.
         if (!admitAcrossCliCalls(`upgrade_available|${VERSION}|${latest}`, 1)) return;
-        process.stderr.write(!process.stderr.isTTY || process.env.GBRAIN_FORCE_UPGRADE_MARKER === '1'
+        process.stderr.write(!process.stderr.isTTY || process.env.TENX_FORCE_UPGRADE_MARKER === '1'
           ? `UPGRADE_AVAILABLE ${VERSION} ${latest}\n`
-          : `gbrain ${VERSION} -> ${latest} available. Run: gbrain self-upgrade\n`);
+          : `tenxbrain ${VERSION} -> ${latest} available. Run: tenxbrain self-upgrade\n`);
       }
       return;
     }
@@ -261,15 +261,15 @@ function maybeEmitUpdateMarker(command: string, args: readonly string[]): void {
     // Stale/missing cache → kick a detached, single-flighted refresh. The child
     // (`check-update --refresh-cache`) single-flights via the refresh lock and
     // writes the cache for the NEXT invocation. We never wait on it.
-    // Spawn OURSELVES (hook.ts spawnDetachedPush pattern), not `gbrain` from
+    // Spawn OURSELVES (hook.ts spawnDetachedPush pattern), not `tenxbrain` from
     // PATH — a different (older) binary on PATH would write ITS version into
     // the cache and make the marker lie about what is installed here.
     try {
       const exec = process.execPath ?? '';
       const refreshArgs = ['check-update', '--refresh-cache'];
       // Detect compiled-vs-dev by the RUNTIME's basename, not our own — a
-      // published binary keeps its official name (`gbrain-darwin-arm64`, a
-      // `gb` shim), so matching `/gbrain$/` on execPath would misfire and
+      // published binary keeps its official name (`tenxbrain-darwin-arm64`, a
+      // `gb` shim), so matching `/tenxbrain$/` on execPath would misfire and
       // prepend the `/$bunfs/root/...` virtual entrypoint (process.argv[1] in
       // a compiled Bun binary), producing an unknown-command child that never
       // refreshes. Dev mode runs under `bun`/`node`; anything else IS the
@@ -279,7 +279,7 @@ function maybeEmitUpdateMarker(command: string, args: readonly string[]): void {
       const child = spawn(exec, argv, {
         detached: true,
         stdio: 'ignore',
-        env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' },
       });
       // ChildProcess is an EventEmitter — an unhandled 'error' would throw
       // uncaught. Swallow it; the refresh is best-effort.
@@ -294,11 +294,11 @@ function maybeEmitUpdateMarker(command: string, args: readonly string[]): void {
 }
 
 async function main() {
-  // cwd-.env quarantine → ~/.gbrain/.env → #3688 guardrails loader (fail-closed), then canonical exit seam.
+  // cwd-.env quarantine → ~/.tenxbrain/.env → #3688 guardrails loader (fail-closed), then canonical exit seam.
   await runCliPreflight(); armCliTelemetryExitHook();
 
   // Parse global flags (--quiet / --progress-json / --progress-interval)
-  // BEFORE command dispatch, so `gbrain --progress-json doctor` works.
+  // BEFORE command dispatch, so `tenxbrain --progress-json doctor` works.
   // The stripped argv is what the command sees.
   const rawArgs = process.argv.slice(2);
   const { cliOpts, rest: args } = parseGlobalFlags(rawArgs);
@@ -306,7 +306,7 @@ async function main() {
   setCliOptions(cliOpts);
   let command = args[0];
   installCliRoutingFor(() => command, args);
-  // #8426: a serve the hook launcher started reads the session directory from GBRAIN_HOOK_CWD, before any brain or source resolution.
+  // #8426: a serve the hook launcher started reads the session directory from TENX_HOOK_CWD, before any brain or source resolution.
   if (command === 'serve') captureHookSessionCwd();
 
   if (!command || command === '--help' || command === '-h') {
@@ -315,12 +315,12 @@ async function main() {
   }
 
   if (command === '--version' || command === 'version') {
-    console.log(`gbrain ${VERSION}`);
+    console.log(`tenxbrain ${VERSION}`);
     return;
   }
 
   // GST-2476 G2: enforced member mode decides first; nothing below runs for a refused command (cli/enforced-member.ts).
-  if (process.env.GBRAIN_ENFORCED_MEMBER !== undefined) {
+  if (process.env.TENX_ENFORCED_MEMBER !== undefined) {
     const routedForGate = routeCommand(command === 'ask' ? 'query' : command, args.slice(1));
     const gateMeta = CLI_ONLY.has(routedForGate.command) ? undefined : cliOps.get(routedForGate.command) ?? cliAliases.get(routedForGate.command);
     enforcedClass = await (await import('./enforced-member.ts')).enforcedGate({
@@ -347,7 +347,7 @@ async function main() {
 
   // v0.42 self-upgrade: ride this invocation as an update heartbeat. Cache-read-
   // only, fail-open, never blocks. Skips the update path's own commands + sets
-  // GBRAIN_SKIP_STARTUP_HOOKS for their children. Runs for every real command.
+  // TENX_SKIP_STARTUP_HOOKS for their children. Runs for every real command.
   let backupNagEmitted = false;
   if (!helpRequested) {
     maybeEmitUpdateMarker(command, args);
@@ -411,7 +411,7 @@ async function main() {
   if (helpRequested) {
     // Self-help members whose handler answers --help before it touches the
     // engine. Without this they fall through to the normal dispatch, which
-    // connects first — so `gbrain models --help` on a machine with no brain
+    // connects first — so `tenxbrain models --help` on a machine with no brain
     // exits 1 with "No brain configured", and the handler's own help block is
     // unreachable. That is the state a reader is most likely to be in.
     if (await printSelfHelpWithoutEngine(command, subArgs)) return;
@@ -425,9 +425,9 @@ async function main() {
   const prewarm = (cliOps.has(command) || cliAliases.has(command) || findCliCommand(command)?.phase === 'post-connect' || findCliCommand(command)?.dispatchedBy === 'deferred-persistence') && loadConfig();
   if (prewarm && prewarm.engine === 'pglite' && prewarm.database_path) void import('../core/pglite-embedded-assets.ts').then(m => m.getEmbeddedPgliteOptions()).catch(() => {});
 
-  // T5 — `gbrain search modes|stats|tune` is the read-only config dashboard,
+  // T5 — `tenxbrain search modes|stats|tune` is the read-only config dashboard,
   // NOT a free-text search for the literal word "modes". Free-text
-  // `gbrain search "<query>"` falls through to the cheap-hybrid `search` op
+  // `tenxbrain search "<query>"` falls through to the cheap-hybrid `search` op
   // below (T4). Preserves the v0.41.6.0 read-only connect+dispatch timeout.
   if (command === 'search' && ['modes', 'stats', 'tune', 'diagnose'].includes(subArgs[0] ?? '')) {
     const { withTimeout, OperationTimeoutError } = await import('../core/timeout.ts');
@@ -441,7 +441,7 @@ async function main() {
       if (await routeThinClientCommand(cfgSearch!, 'search', subArgs)) return;
       refuseThinClient('search', cfgSearch!.remote_mcp!.mcp_url);
     }
-    const label = 'gbrain search';
+    const label = 'tenxbrain search';
     // diagnose runs real retrieval (keyword + vector + hybrid) so it gets a
     // longer deadline than the read-only dashboard.
     const timeoutMs = isDiagnose ? 60_000 : 10_000;
@@ -490,7 +490,7 @@ async function main() {
   // no handler consults (the repro: `init --migrate-only --dry-run` applying
   // REAL migrations while the user asked for a rehearsal) fails loud here
   // instead of silently doing the destructive thing. Runs after the --help
-  // short-circuit so `gbrain x --help` never errors; runs before any dispatch
+  // short-circuit so `tenxbrain x --help` never errors; runs before any dispatch
   // or engine connect so the error is instant and side-effect-free.
   {
     const migrationError = migrationCliArgumentError(command, subArgs, rawArgs);
@@ -500,7 +500,7 @@ async function main() {
       // 'unknown flag' on stderr; --json gets one envelope whose legacy keys
       // (status, reason 'invalid_flag', message) are pinned by
       // test/init-migrate-only.test.ts. D1/D3: exit 2 + did-you-mean.
-      const message = migrationError?.message ?? `unknown flag ${unknown} for 'gbrain ${command}'`;
+      const message = migrationError?.message ?? `unknown flag ${unknown} for 'tenxbrain ${command}'`;
       const flagOp = cliOps.get(command) ?? cliAliases.get(command);
       const curated = findCliCommand(command)?.help;
       const known = curated ? (await curated()).help.flags.map(f => f.name) : CLI_FLAG_REGISTRY[command] ?? Object.keys(flagOp?.params ?? {}).map(k => `--${k.replace(/_/g, '-')}`);
@@ -512,7 +512,7 @@ async function main() {
   if (!helpRequested && process.stderr.isTTY && process.stdout.isTTY && (cliOps.has(command) || cliAliases.has(command) || CLI_ONLY.has(command))) (await import('../core/onboard/week1-discovery.ts')).maybeEmitWeek1Discovery(command, rawArgs, { quiet: cliOpts.quiet, progressJson: cliOpts.progressJson, backupNagEmitted, as: cliOpts.as });
 
   // DB-free durability pull (v0.42.44 D2): the harden cron calls
-  // `gbrain sources pull --path <dir>` every ~30 min. It must NOT open PGLite
+  // `tenxbrain sources pull --path <dir>` every ~30 min. It must NOT open PGLite
   // (a live long-lived session holds the single-writer lock), so handle it
   // BEFORE connectEngine. The `sources pull <id>` form (no --path) still routes
   // through handleCliOnly → runSources with an engine.
@@ -536,7 +536,7 @@ async function main() {
   await runSharedOperation(command, subArgs, cliOpts);
 }
 
-/** GST-2476 G2: the gate's class for this invocation; undefined when GBRAIN_ENFORCED_MEMBER is unset. */
+/** GST-2476 G2: the gate's class for this invocation; undefined when TENX_ENFORCED_MEMBER is unset. */
 let enforcedClass: import('./enforced-member-classes.ts').EnforcedClass | undefined;
 
 /**
@@ -549,7 +549,7 @@ async function runSharedOperation(command: string, subArgs: string[], cliOpts: C
   (await import('../core/persistence/claim-phase.ts')).markOneShotCommand();
   // Shared operations (fall through to aliases, e.g. link-add -> add_link)
   const meta = cliOps.get(command) ?? cliAliases.get(command);
-  if (!meta) exitCliError(usageError(`Unknown command: ${command}`, 'Run `gbrain --help` for available commands.', { code: 'unknown_command' }), command);
+  if (!meta) exitCliError(usageError(`Unknown command: ${command}`, 'Run `tenxbrain --help` for available commands.', { code: 'unknown_command' }), command);
   const { loadOperation } = await import('../core/operation-load.ts');
   const op = (await loadOperation(meta.name))!;
   if (isSkillBundleWriter(op.name) && cliOpts.rawDryRun) exitCliError(skillBundlePreviewError(op.name), command);
@@ -565,7 +565,7 @@ async function runSharedOperation(command: string, subArgs: string[], cliOpts: C
   // param unset on timeout and the required-param check below fails fast.
   await applyStdinParam(op, params);
 
-  // v0.27.1 (`gbrain query --image <path>`): swap the `image` param from
+  // v0.27.1 (`tenxbrain query --image <path>`): swap the `image` param from
   // a filesystem path into base64 bytes + mime. The op accepts base64; the
   // CLI accepts a path. Helper is exported so tests can exercise the
   // transform without spawning a subprocess.
@@ -596,7 +596,7 @@ async function runSharedOperation(command: string, subArgs: string[], cliOpts: C
       const cliName = op.cliHints?.name || op.name;
       const positional = op.cliHints?.positional || [];
       const usage = positional.map(p => `<${p}>`).join(' ');
-      exitCliError(usageError(`Missing required parameter '${key}' for 'gbrain ${cliName}'.`, `Usage: gbrain ${cliName} ${usage}`.trimEnd() + ` (see \`gbrain ${cliName} --help\`).`), command);
+      exitCliError(usageError(`Missing required parameter '${key}' for 'tenxbrain ${cliName}'.`, `Usage: tenxbrain ${cliName} ${usage}`.trimEnd() + ` (see \`tenxbrain ${cliName} --help\`).`), command);
     }
   }
   if (op.name === 'edit_page') (await import('./edit-file-args.ts')).validateEditCliParamsOrExit(params, command);
@@ -604,10 +604,10 @@ async function runSharedOperation(command: string, subArgs: string[], cliOpts: C
     // A thin client has no local mounts — an explicit --brain cannot be
     // honored and must not be silently dropped (same loud-beats-silent rule
     // as applyThinClientSourceScope's --source refusal). Ambient tiers
-    // (GBRAIN_BRAIN_ID / .gbrain-mount) are ignored here, matching the
+    // (TENX_BRAIN_ID / .tenxbrain-mount) are ignored here, matching the
     // source axis's ambient-with-nowhere-to-send behavior.
-    if (cliOpts.brain) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`gbrain mounts list`).'), command);
-    // #2098: the local path resolves --source / GBRAIN_SOURCE / .gbrain-source
+    if (cliOpts.brain) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`tenxbrain mounts list`).'), command);
+    // #2098: the local path resolves --source / TENX_SOURCE / .tenxbrain-source
     // inside makeContext (ctx.sourceId), which this route never reaches — so
     // scope must be mapped onto the op's source_id wire param before the call.
     let ambientScope: AmbientSourceBinding | null;
@@ -691,7 +691,7 @@ async function runSharedOperation(command: string, subArgs: string[], cliOpts: C
       ctx = await withTimeout(
         timeCliPhase('context', () => (configSnapshot ? configSnapshot.run(() => makeContext(engine, params, op)) : makeContext(engine, params, op)).then(c => asPreview.context(c, params))),
         wallclockMs,
-        `gbrain ${command}: context`,
+        `tenxbrain ${command}: context`,
       );
     } catch (e: unknown) {
       if (e instanceof OperationTimeoutError) {
@@ -708,7 +708,7 @@ async function runSharedOperation(command: string, subArgs: string[], cliOpts: C
     if (enforced && enforcedClass === 'write') await enforced.checkEnforcedWrite(engine, command, op.name, params, ctx.sourceId);
     if (enforcedReadOf) {
       try {
-        rawResult = await withTimeout(enforcedReadOf(params), wallclockMs, `gbrain ${command}`);
+        rawResult = await withTimeout(enforcedReadOf(params), wallclockMs, `tenxbrain ${command}`);
       } catch (e: unknown) {
         if (e instanceof OperationTimeoutError) {
           onWallclockTimeout(e);
@@ -726,7 +726,7 @@ async function runSharedOperation(command: string, subArgs: string[], cliOpts: C
             throw e;
           }),
           wallclockMs,
-          `gbrain ${command}`,
+          `tenxbrain ${command}`,
         );
       } catch (e: unknown) {
         if (e instanceof OperationTimeoutError) {
@@ -789,9 +789,9 @@ function hasHelpFlag(args: string[]): boolean {
 }
 
 function printCliOnlyHelp(command: string) {
-  console.log(`Usage: gbrain ${command}`);
+  console.log(`Usage: tenxbrain ${command}`);
   console.log('');
-  console.log(`gbrain ${command} - run gbrain --help for the full command list.`);
+  console.log(`tenxbrain ${command} - run tenxbrain --help for the full command list.`);
 }
 
 /**
@@ -811,7 +811,7 @@ function printCliOnlyHelp(command: string) {
 async function runThinClientRouted(
   op: Operation,
   params: Record<string, unknown>,
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   cliOpts: CliOptions,
   ambientScope: AmbientSourceBinding | null = null,
 ): Promise<void> {
@@ -830,7 +830,7 @@ async function runThinClientRouted(
   // v0.31.1 (Issue #734, cherry-pick B): print identity banner to stderr
   // BEFORE the routed call. Banner failure suppresses the banner only —
   // never the underlying command. Suppression honors --quiet, non-TTY,
-  // and GBRAIN_NO_BANNER=1.
+  // and TENX_NO_BANNER=1.
   await printIdentityBannerBestEffort(cfg, cliOpts, sigintController.signal);
 
   try {
@@ -886,24 +886,24 @@ async function runThinClientRouted(
           break;
         case 'discovery':
           console.error(`OAuth discovery failed at ${cfg.remote_mcp!.issuer_url}.`);
-          console.error('Run `gbrain remote doctor` for details.');
+          console.error('Run `tenxbrain remote doctor` for details.');
           break;
         case 'auth':
           console.error('OAuth auth failed.');
           console.error('On the host, re-register your client:');
-          console.error('  gbrain auth register-client <name> --grant-types client_credentials --scopes read,write,admin');
+          console.error('  tenxbrain auth register-client <name> --grant-types client_credentials --scopes read,write,admin');
           break;
         case 'auth_after_refresh':
           console.error(e.detail?.code === 'access_member_disabled' ? e.message : 'OAuth auth failed after token refresh. Credentials may have been revoked.');
-          if (e.detail?.code !== 'access_member_disabled') console.error('Run `gbrain remote doctor` to confirm.');
+          if (e.detail?.code !== 'access_member_disabled') console.error('Run `tenxbrain remote doctor` to confirm.');
           break;
         case 'rate_limited':
           console.error(`OAuth /token is rate-limited by the server (HTTP 429)${e.detail?.retry_after_s !== undefined ? `; retry in ${e.detail.retry_after_s}s` : ''}.`);
-          console.error('This is the host\'s token-mint budget, not a connectivity problem; the host operator can raise GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX.');
+          console.error('This is the host\'s token-mint budget, not a connectivity problem; the host operator can raise TENX_OAUTH_TOKEN_RATE_LIMIT_MAX.');
           break;
         case 'token':
           console.error(`${e.message} (issuer ${cfg.remote_mcp!.issuer_url}).`);
-          console.error('Run `gbrain remote doctor` for details.');
+          console.error('Run `tenxbrain remote doctor` for details.');
           break;
         case 'network':
           if (e.detail?.kind === 'timeout') {
@@ -914,16 +914,16 @@ async function runThinClientRouted(
             process.off('SIGINT', onSigint);
             process.exit(130);
           } else {
-            console.error(`Cannot reach ${url}. Run \`gbrain remote doctor\` for details.`);
+            console.error(`Cannot reach ${url}. Run \`tenxbrain remote doctor\` for details.`);
           }
           break;
         case 'tool_error':
           console.error('Missing OAuth scope on this client.');
           console.error('On the host, re-register the client with broader scopes:');
-          console.error('  gbrain auth register-client <name> --grant-types client_credentials --scopes read,write,admin');
+          console.error('  tenxbrain auth register-client <name> --grant-types client_credentials --scopes read,write,admin');
           break;
         case 'parse':
-          console.error('Server response was malformed. Run `gbrain remote doctor`.');
+          console.error('Server response was malformed. Run `tenxbrain remote doctor`.');
           break;
         default: {
           // Exhaustive switch sentinel (TS `never` — fails to build if a
@@ -956,7 +956,7 @@ async function runThinClientRouted(
 //
 // Cache: 60s TTL, in-memory Map keyed by mcp_url. Cross-process file cache
 // is deferred (marginal benefit; one mint per CLI process is fine).
-// Suppression: --quiet, non-TTY, GBRAIN_NO_BANNER=1.
+// Suppression: --quiet, non-TTY, TENX_NO_BANNER=1.
 // Failure mode: any error in fetching identity → suppress banner; underlying
 // command runs normally. Banner is observability, not load-bearing.
 // ============================================================================
@@ -979,9 +979,9 @@ const identityCache = new Map<string, CachedIdentity>();
 
 export function bannerSuppressed(cliOpts: CliOptions): boolean {
   if (cliOpts.quiet) return true;
-  if (process.env.GBRAIN_NO_BANNER === '1') return true;
+  if (process.env.TENX_NO_BANNER === '1') return true;
   // Non-TTY default is suppressed (clean pipes); explicit env-flag overrides.
-  if (!process.stderr.isTTY && process.env.GBRAIN_BANNER !== '1') return true;
+  if (!process.stderr.isTTY && process.env.TENX_BANNER !== '1') return true;
   return false;
 }
 
@@ -1000,7 +1000,7 @@ function formatBanner(mcpUrl: string, id: BrainIdentity): string {
 }
 
 async function fetchIdentity(
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   signal: AbortSignal,
 ): Promise<BrainIdentity> {
   // 2s timeout for the banner fetch — must not delay the underlying command.
@@ -1014,7 +1014,7 @@ async function fetchIdentity(
 }
 
 async function printIdentityBannerBestEffort(
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   cliOpts: CliOptions,
   signal: AbortSignal,
 ): Promise<void> {
@@ -1022,7 +1022,7 @@ async function printIdentityBannerBestEffort(
   const mcpUrl = cfg.remote_mcp?.mcp_url;
   if (!mcpUrl) return;
 
-  // Cache lookup keyed by mcp_url so switching hosts via `gbrain init`
+  // Cache lookup keyed by mcp_url so switching hosts via `tenxbrain init`
   // invalidates cleanly even within a long-lived process.
   const cached = identityCache.get(mcpUrl);
   if (cached && Date.now() - cached.cached_at_ms < IDENTITY_TTL_MS) {
@@ -1049,7 +1049,7 @@ async function printIdentityBannerBestEffort(
 }
 
 /**
- * v0.27.1: shared transform for `gbrain query --image <path>` (and any future
+ * v0.27.1: shared transform for `tenxbrain query --image <path>` (and any future
  * CLI surface that takes an image path). Reads the file, base64-encodes,
  * derives MIME from the extension, enforces the 20MB cap. Exported so tests
  * can verify the transform without spawning a subprocess.
@@ -1085,7 +1085,7 @@ export function resolveQueryImage(
 }
 
 export function parseOpArgs(op: OperationMeta, args: string[]): Record<string, unknown> {
-  // `gbrain search --explain`: the CLI-local formatter flag also asks the op for score attribution.
+  // `tenxbrain search --explain`: the CLI-local formatter flag also asks the op for score attribution.
   const params: Record<string, unknown> = (op.name === 'search' || op.name === 'query') && (getCliOptions().explain || args.includes('--explain')) ? { explain: true } : {};
   const positional = op.cliHints?.positional || [];
   let posIdx = 0;
@@ -1139,7 +1139,7 @@ export function parseOpArgs(op: OperationMeta, args: string[]): Record<string, u
         // CLI-local booleans, intentionally NOT on the operation contract
         // exposed over MCP/tools: json is the formatter flag; dry_run feeds
         // makeContext's ctx.dryRun. Neither consumes an ARBITRARY value token —
-        // pre-fix, `gbrain delete x --dry-run` (trailing) set NOTHING, so
+        // pre-fix, `tenxbrain delete x --dry-run` (trailing) set NOTHING, so
         // ctx.dryRun stayed false and the REAL delete ran despite the
         // rehearsal request (the resurrected #2185 class the red team caught).
         // #4602: a literal true/false is the one exception — it is this
@@ -1151,10 +1151,10 @@ export function parseOpArgs(op: OperationMeta, args: string[]): Record<string, u
         if (isKnownOpFlag(op, args[i + 1])) {
           const flag = `--${key.replace(/_/g, '-')}`;
           const stdinHint = op.cliHints?.stdin === key ? `; omit ${flag} (or put it last) to read stdin` : '';
-          throw usageError(`${flag} requires a value, but '${args[i + 1]}' is a flag${stdinHint}.`, `Pass ${flag} a value before the next flag (see \`gbrain ${op.cliHints?.name ?? op.name} --help\`).`);
+          throw usageError(`${flag} requires a value, but '${args[i + 1]}' is a flag${stdinHint}.`, `Pass ${flag} a value before the next flag (see \`tenxbrain ${op.cliHints?.name ?? op.name} --help\`).`);
         }
         // #2822: a flag silently overwriting an already-set positional is
-        // almost always an argument-plumbing mistake (e.g. `gbrain put
+        // almost always an argument-plumbing mistake (e.g. `tenxbrain put
         // notes.md --content "..."` — the file path landed in `content`
         // positionally, then --content clobbered it). Warn to stderr; when
         // the discarded value names an existing file, point at capture --file.
@@ -1164,7 +1164,7 @@ export function parseOpArgs(op: OperationMeta, args: string[]): Record<string, u
           let fileHint = '';
           try {
             if (typeof prevValue === 'string' && prevValue && existsSync(prevValue)) {
-              fileHint = ` If '${prevValue}' is a file you meant to ingest, use: gbrain capture --file ${prevValue} --slug <slug>`; // nosemgrep: javascript.express.security.injection.raw-html-format.raw-html-format -- stderr text, never HTML
+              fileHint = ` If '${prevValue}' is a file you meant to ingest, use: tenxbrain capture --file ${prevValue} --slug <slug>`; // nosemgrep: javascript.express.security.injection.raw-html-format.raw-html-format -- stderr text, never HTML
             }
           } catch { /* best-effort hint */ }
           process.stderr.write(`Warning: --${key.replace(/_/g, '-')} overwrites the positional value '${String(prevValue)}'.${fileHint}\n`);
@@ -1194,16 +1194,16 @@ export function parseOpArgs(op: OperationMeta, args: string[]): Record<string, u
  * Strategy by fd kind (fstat):
  *  - TTY: skip, as before (interactive input is not an op-param source).
  *  - regular file / /dev/null / anything not a pipe or socket: readFileSync
- *    returns without blocking (`gbrain put x < file`, `< /dev/null` → '').
+ *    returns without blocking (`tenxbrain put x < file`, `< /dev/null` → '').
  *  - FIFO/socket: stream-read with a deadline on the FIRST byte only. A real
- *    pipe (`echo foo | gbrain put x`, heredocs) delivers its first byte
+ *    pipe (`echo foo | tenxbrain put x`, heredocs) delivers its first byte
  *    within milliseconds; once data flows only a 60s inactivity timeout
  *    applies, reset on every chunk (slow producers stay supported).
- *    An empty-but-closed pipe (`: | gbrain put x`) EOFs immediately → ''.
+ *    An empty-but-closed pipe (`: | tenxbrain put x`) EOFs immediately → ''.
  *    A pipe that never delivers a byte times out → param stays unset, so
  *    the existing required-param usage error fires (fail fast, exit 1).
  *
- * GBRAIN_STDIN_TIMEOUT_MS overrides the first-byte deadline (default 30s,
+ * TENX_STDIN_TIMEOUT_MS overrides the first-byte deadline (default 30s,
  * stderr notice at 5s). The reader is interaction.ts readStdinBounded (A5).
  * Exported for tests; called by the op dispatch right after parseOpArgs.
  */
@@ -1243,9 +1243,9 @@ export async function readStdinBounded(): Promise<string | null> {
 }
 
 /**
- * #2098: thin-client source scoping. Locally, --source / GBRAIN_SOURCE /
- * .gbrain-source resolve to ctx.sourceId in makeContext; the thin-client
- * route short-circuits before that, so `gbrain query --source X` against a
+ * #2098: thin-client source scoping. Locally, --source / TENX_SOURCE /
+ * .tenxbrain-source resolve to ctx.sourceId in makeContext; the thin-client
+ * route short-circuits before that, so `tenxbrain query --source X` against a
  * remote brain silently searched unscoped. This runs the engine-free tiers
  * (flag → env → dotfile; the DB-backed tiers can't run without an engine —
  * the server's grant scoping covers the rest) and maps the result onto the
@@ -1264,7 +1264,7 @@ export async function readStdinBounded(): Promise<string | null> {
 const NON_SCOPE_SOURCE_ID_OPS = new Set(['get_skill']);
 
 /**
- * Returns the ambient binding (GBRAIN_SOURCE / .gbrain-source) mapped onto `source_id`
+ * Returns the ambient binding (TENX_SOURCE / .tenxbrain-source) mapped onto `source_id`
  * (`prefer_source_id` on ops that declare it: it orders a lookup, never narrows it); null when the
  * scope came from a flag or nothing was mapped.
  */
@@ -1289,15 +1289,15 @@ export function applyThinClientSourceScope(
         ? `(its source_id parameter is not a scope filter; pass --source-id explicitly if you mean it)`
         : `(the remote op has no source_id parameter; the server scopes it to your grant)`;
       throw new Error(
-        `gbrain ${op.cliHints?.name || op.name} does not accept --source on a thin-client install ${hint}.`,
+        `tenxbrain ${op.cliHints?.name || op.name} does not accept --source on a thin-client install ${hint}.`,
       );
     }
     return null; // ambient env/dotfile scope with nowhere to send it
   }
   params[!explicit && 'prefer_source_id' in op.params ? 'prefer_source_id' : 'source_id'] = resolved;
   if (explicit) return null;
-  const env = process.env.GBRAIN_SOURCE;
-  return { sourceId: resolved, via: env && env.length > 0 ? 'GBRAIN_SOURCE' : '.gbrain-source' };
+  const env = process.env.TENX_SOURCE;
+  return { sourceId: resolved, via: env && env.length > 0 ? 'TENX_SOURCE' : '.tenxbrain-source' };
 }
 
 // Exported for tests (same import-safety contract as applyThinClientSourceScope).
@@ -1319,7 +1319,7 @@ export { findUnknownFlag, buildCliAliases, cliAliases, findUnknownOpFlag, valida
 setSkillSurfaceProvider(cliSurface);
 
 
-const SELECTED_CONFIG_BY_ENGINE = new WeakMap<BrainEngine, GBrainConfig>();
+const SELECTED_CONFIG_BY_ENGINE = new WeakMap<BrainEngine, TenxBrainConfig>();
 
 /**
  * Adversarial-review fixup (PR #4186): which BrainEngine instances came from
@@ -1347,7 +1347,7 @@ const MOUNT_ENGINES = new WeakSet<BrainEngine>();
  * and observe that no further reads happen.
  */
 export const __testing = {
-  publishMergedConfig(engine: BrainEngine, config: GBrainConfig): void {
+  publishMergedConfig(engine: BrainEngine, config: TenxBrainConfig): void {
     MERGED_CONFIG_BY_ENGINE.set(engine, config);
   },
   // Test-only seam for the mount-engine guard in makeContext's DB-plane
@@ -1364,7 +1364,7 @@ export const __testing = {
 
 export async function makeContext(engine: BrainEngine, params: Record<string, unknown>, op?: Pick<Operation, 'params'> & { name?: string; mutating?: boolean; cliHints?: { name?: string } }): Promise<OperationContext> {
   // v0.31.8 (D11): resolve sourceId via the canonical 6-tier chain. Honors
-  // --source / GBRAIN_SOURCE / .gbrain-source / path-match / brain default /
+  // --source / TENX_SOURCE / .tenxbrain-source / path-match / brain default /
   // 'default'. Wrapped in try/catch so a doctor / single-source brain that
   // never set up sources still returns 'default' silently.
   let sourceId: string | undefined;
@@ -1395,7 +1395,7 @@ export async function makeContext(engine: BrainEngine, params: Record<string, un
     // source that doesn't exist) must error loudly — the blanket swallow
     // turned `--source __all__` and typos into a silent `default` scope,
     // which is how three bug reports became debugging sessions.
-    // Ambient user-selected targets (GBRAIN_SOURCE / .gbrain-source /
+    // Ambient user-selected targets (TENX_SOURCE / .tenxbrain-source /
     // sources.default) are just as authoritative as --source. Only structural
     // pre-init failures retain the legacy default fallback.
     if (explicit || err instanceof SourceTargetError || await refusedSourceTarget(engine, err)) throw err;
@@ -1404,9 +1404,9 @@ export async function makeContext(engine: BrainEngine, params: Record<string, un
     // to the cross-source view (D16 back-compat path).
     sourceId = undefined;
   }
-  if (!enforcedClass && process.env.GBRAIN_ENFORCED_MEMBER === undefined && op?.mutating === true && sourceImplicit && !sourceFromCheckout && params.source_id === undefined) await assertCanonicalCheckoutForWrite(engine, op, params, sourceImplicit, sourceFromCheckout, false, await (await import('../core/persistence/unsourced-put-fork.ts')).localWriterAllowedSourceIds(engine));
+  if (!enforcedClass && process.env.TENX_ENFORCED_MEMBER === undefined && op?.mutating === true && sourceImplicit && !sourceFromCheckout && params.source_id === undefined) await assertCanonicalCheckoutForWrite(engine, op, params, sourceImplicit, sourceFromCheckout, false, await (await import('../core/persistence/unsourced-put-fork.ts')).localWriterAllowedSourceIds(engine));
   // #1475 — the operation context must carry the DB plane, not just file/env.
-  // `gbrain config set` writes DB-plane keys and `gbrain config get` reads
+  // `tenxbrain config set` writes DB-plane keys and `tenxbrain config get` reads
   // them back, but every op-side gate reads `ctx.config` — so building this
   // from the sync, file-only `loadConfig()` made those writes inert
   // (`eval.capture` was the reported case: set, echoed back, still off).
@@ -1445,7 +1445,7 @@ export async function makeContext(engine: BrainEngine, params: Record<string, un
     } catch (err) {
       console.warn(
         `[config] DB-plane merge failed; using file/env config only. ` +
-        `Values set via \`gbrain config set\` will not apply to this command: ` +
+        `Values set via \`tenxbrain config set\` will not apply to this command: ` +
         `${(err as Error).message}`,
       );
       mergedConfig = fileConfig;
@@ -1472,7 +1472,7 @@ export async function makeContext(engine: BrainEngine, params: Record<string, un
     // brain (that would be an untrusted-caller cross-brain hole over MCP).
     brainId: activeBrainId,
     ...(localFederated ? { localFederatedSourceIds: localFederated } : {}),
-    ...(sourceImplicit && !enforcedClass && process.env.GBRAIN_ENFORCED_MEMBER === undefined ? { localSourceImplicit: true, ...(sourceFromCheckout ? { localSourceFromCheckout: true } : {}) } : {}),
+    ...(sourceImplicit && !enforcedClass && process.env.TENX_ENFORCED_MEMBER === undefined ? { localSourceImplicit: true, ...(sourceFromCheckout ? { localSourceFromCheckout: true } : {}) } : {}),
     // T15/FOV-1: capture the retrieval meta for formatResult's empty-result
     // render (the local-engine twin of the MCP _meta.retrieval channel).
     emitResponseMeta: captureRetrievalMeta,
@@ -1484,7 +1484,7 @@ export async function makeContext(engine: BrainEngine, params: Record<string, un
  * T15/FOV-1: the retrieval meta for the CURRENT CLI invocation, captured
  * from either result path — the local engine path via ctx.emitResponseMeta,
  * the thin-client routed path via the envelope's `_meta.retrieval`. Read by
- * formatResult's empty-result branch so `gbrain search`/`query` stop
+ * formatResult's empty-result branch so `tenxbrain search`/`query` stop
  * printing a bare "No results." when the pipeline actually degraded.
  * Module state is safe here: one op per CLI process.
  */
@@ -1589,7 +1589,7 @@ export function formatResult(
       const room = (result as { _meta?: { room?: unknown } } | null)?._meta?.room !== undefined && !Array.isArray(result) ? require('./room.ts').splitRoomDocument(result) : { rows: result, wrap: (doc: unknown) => doc }; // GBRA-498
       const { results, meta } = redactRetrievalOutput(room.rows as any[], lastRetrievalMeta);
       const answerId = typeof meta?.answer_id === 'string' ? meta.answer_id : undefined;
-      if (answerId && results.length > 0) process.stderr.write(`answer: ${answerId} (rate with: gbrain rate ${answerId} 1-5)\n`);
+      if (answerId && results.length > 0) process.stderr.write(`answer: ${answerId} (rate with: tenxbrain rate ${answerId} 1-5)\n`);
       const capLine = pageCapLine(meta, '--limit'), savedFacts: string = require('../mcp/saved-facts-notice.ts').cliSavedFacts(getCliOptions().room === undefined ? meta : null, params.json === true); // --room marks no saved fact, so none prints
       for (const line of [capLine, require('../core/search/keyword-count-text.ts').cliKeywordCountLine(results, meta), require('../core/search/term-evidence.ts').cliTermEvidenceLine(meta)]) if (line) process.stderr.write(line + '\n'); // #9412 + GST-5393
       if (params.json === true) {
@@ -1663,7 +1663,7 @@ export function formatResult(
         `Stale pages: ${h.stale_pages}`,
         `Orphan pages: ${h.orphan_pages}`,
       ];
-      // gbrain#4147: null = below the small-N floor — say so instead of
+      // tenxbrain#4147: null = below the small-N floor — say so instead of
       // rendering a misleading hard 0%/100%. #4772: or the pack did not load.
       const entityNa = h.entity_types_status === 'pack_unavailable'
         ? 'n/a (entity types unknown: the active schema pack did not load)'
@@ -1741,11 +1741,11 @@ export function formatResult(
 
 /**
  * Multi-topology v1: thin-client refusal set. These commands require a local
- * engine; if `~/.gbrain/config.json` has `remote_mcp` set, the dispatch guard
+ * engine; if `~/.tenxbrain/config.json` has `remote_mcp` set, the dispatch guard
  * refuses them with a canonical error pointing at the remote host. The check
  * runs before per-command dispatch so the error message is consistent.
  *
- * `serve` is in this set because `gbrain serve` (stdio or http) requires a
+ * `serve` is in this set because `tenxbrain serve` (stdio or http) requires a
  * local engine to expose. Thin clients don't have one to expose.
  *
  * `doctor` is intentionally NOT in this set — task 4 routes it to
@@ -1762,11 +1762,11 @@ export function formatResult(
  * place during code review.
  */
 const THIN_CLIENT_REFUSE_HINTS: Record<string, string> = {
-  call: '`call` dispatches against a local engine. Use the named CLI command or an authorized MCP tool through your agent, or run `gbrain call` on the host.',
-  sync: 'sync runs on the brain host (the sync_brain MCP op is localOnly). With an admin grant on a git-backed filesystem source you can queue a host sync via `gbrain jobs submit sync` (submit_job); for connector sources or repo-less brains, ask the host operator to run `gbrain sync` on the brain host.',
-  embed: 'embed runs on the host. Run `gbrain embed` or `gbrain cycle` on the host machine.',
-  embeddings: 'embeddings enable changes the brain host config. Run `gbrain embeddings enable` (or the readiness fix) on the host machine.',
-  extract: 'extract runs on the host. Run `gbrain extract` or `gbrain cycle` on the host machine.',
+  call: '`call` dispatches against a local engine. Use the named CLI command or an authorized MCP tool through your agent, or run `tenxbrain call` on the host.',
+  sync: 'sync runs on the brain host (the sync_brain MCP op is localOnly). With an admin grant on a git-backed filesystem source you can queue a host sync via `tenxbrain jobs submit sync` (submit_job); for connector sources or repo-less brains, ask the host operator to run `tenxbrain sync` on the brain host.',
+  embed: 'embed runs on the host. Run `tenxbrain embed` or `tenxbrain cycle` on the host machine.',
+  embeddings: 'embeddings enable changes the brain host config. Run `tenxbrain embeddings enable` (or the readiness fix) on the host machine.',
+  extract: 'extract runs on the host. Run `tenxbrain extract` or `tenxbrain cycle` on the host machine.',
   'extract-conversation-facts': 'extract-conversation-facts runs on the host (requires local engine + chat gateway). Run on the host machine.',
   enrich: 'enrich runs on the host (requires local engine + chat gateway for grounded synthesis). Run on the host machine.',
   migrate: "migrate runs on the host's local engine. Run on the host machine.",
@@ -1774,50 +1774,50 @@ const THIN_CLIENT_REFUSE_HINTS: Record<string, string> = {
   'apply-migrations': 'schema migrations run on the host. SSH and run there.',
   'repair-jsonb': 'repair-jsonb operates on the local DB only.',
   integrity: 'integrity scans local files. Run on the host machine.',
-  serve: '`serve --http` and serve\'s host flags need the brain host; bare `gbrain serve` on a thin client is a stdio bridge to it.',
-  dream: 'dream runs the autopilot cycle on the host. Run `gbrain dream` on the host machine.',
+  serve: '`serve --http` and serve\'s host flags need the brain host; bare `tenxbrain serve` on a thin client is a stdio bridge to it.',
+  dream: 'dream runs the autopilot cycle on the host. Run `tenxbrain dream` on the host machine.',
   orphans: "orphans needs the host's brain. Run on the host or use the `find_orphans` MCP tool from your agent.",
   transcripts: 'transcripts is server-private (raw chat exports stay on the host). Read transcripts on the host machine.',
   storage: 'storage operates on the local repo on disk. Run on the host.',
   takes: 'takes list/search/scorecard/calibration + add/update/resolve/supersede route to the brain host automatically (takes_* MCP ops). This subcommand (extract/revisit) is host-bound: run it on the host machine.',
   sources: 'sources commands manage local DB + config rows. Per-subcommand thin-client routing lands in v0.31.x. For now: use `sources_list` / `sources_status` MCP tools, or run on the host.',
-  connectors: 'connectors manage provider session credentials in ~/.gbrain/connectors and sync your chat history on the host. Credentials never cross the wire — run on the host machine.',
+  connectors: 'connectors manage provider session credentials in ~/.tenxbrain/connectors and sync your chat history on the host. Credentials never cross the wire — run on the host machine.',
   sweep: 'sweep runs the serve-resident maintenance passes against the LOCAL engine. Run it on the host (the serve process also runs it automatically).',
   'compile-context': 'compile-context compiles from the local brain; run it on the host install.',
-  decide: '`gbrain decide` runs on the brain host; run it there.',
-  facts: '`gbrain facts relink` runs on the brain host (it writes the entity pages there): run `gbrain facts relink --source <id> --dry-run` on that machine.',
+  decide: '`tenxbrain decide` runs on the brain host; run it there.',
+  facts: '`tenxbrain facts relink` runs on the brain host (it writes the entity pages there): run `tenxbrain facts relink --source <id> --dry-run` on that machine.',
   // v0.32 audit additions
   pages: '`pages purge-deleted` is admin+localOnly (hard-deletes from the local DB). Run on the host.',
-  files: '`files list` and `files url` MCP ops are localOnly (paths live on the host filesystem). Use `gbrain files` on the host machine.',
-  eval: '`eval` export/prune/replay touch the local engine and have no MCP equivalents. Run `gbrain eval` on the host.',
+  files: '`files list` and `files url` MCP ops are localOnly (paths live on the host filesystem). Use `tenxbrain files` on the host machine.',
+  eval: '`eval` export/prune/replay touch the local engine and have no MCP equivalents. Run `tenxbrain eval` on the host.',
   'code-def': '`code-def` needs symbol-aware lookup that has no MCP op yet. Run on the host or use `search` from your agent with a symbol-shaped query.',
   'code-refs': '`code-refs` has no MCP op yet. Run on the host.',
   'code-callers': '`code-callers` has no MCP op yet. Run on the host.',
   'code-callees': '`code-callees` has no MCP op yet. Run on the host.',
   // scratch-DB audit additions
-  pricing: "pricing registers model prices in the host brain's config and is trusted-local only (a remote caller could void a cost cap). Ask the brain's operator to run `gbrain pricing set <model> ...` on the host.",
-  config: "config reads/writes the host brain's config plane. Edit the host's .gbrain/config.json (file-plane keys) or run on the host with GBRAIN_HOME set. self_upgrade.* keys are machine-local and work here.",
+  pricing: "pricing registers model prices in the host brain's config and is trusted-local only (a remote caller could void a cost cap). Ask the brain's operator to run `tenxbrain pricing set <model> ...` on the host.",
+  config: "config reads/writes the host brain's config plane. Edit the host's .tenxbrain/config.json (file-plane keys) or run on the host with TENX_HOME set. self_upgrade.* keys are machine-local and work here.",
   jobs: '`jobs list`, `jobs get <id>`, `jobs wait <id>`, `jobs stats`, `jobs submit <sync|import|lint|lint-fix>`, `jobs cancel <id>`, and `jobs retry <id>` are thin-client routable (admin scope). This subcommand or flag runs against the host queue — ask the host operator to run it on the brain host.',
   // Gap-closure wave [OV6]: routable subcommands are intercepted before this
   // hint fires — these fire only for the host-bound remainder.
   search: '`search modes` (read scope) and `search stats|tune` (admin scope) route to the brain host automatically (search_modes / search_stats / search_tune MCP ops). The modes reset form, modes with the source flag (the reset dry-run), and tune apply mutate or preview host config, and `diagnose` runs live retrieval — run those on the brain host.',
   cache: '`cache stats` routes to the brain host automatically (cache_stats MCP op). clear/prune mutate the host cache — run those on the host.',
-  repair: 'repair runs on the brain host (it publishes coordinated page writes against the local engine). Run `gbrain repair` on the brain host.',
-  projections: 'projections drain rebuilds text projections against the local engine. Run `gbrain projections drain` on the brain host.',
+  repair: 'repair runs on the brain host (it publishes coordinated page writes against the local engine). Run `tenxbrain repair` on the brain host.',
+  projections: 'projections drain rebuilds text projections against the local engine. Run `tenxbrain projections drain` on the brain host.',
   quarantine: '`quarantine list` routes to the brain host automatically (quarantine_list MCP op). scan/clear are host-bound (bulk re-import; the clear trust decision) — run those on the host.',
-  advisor: 'advisor ranks next actions from the host brain. Use the `advisor` MCP tool from your agent (when the host publishes it), or run `gbrain advisor` on the host.',
-  export: 'export dumps the host brain to disk and has no MCP equivalent. Run `gbrain export` on the host, or read pages with the `get_page` MCP tool.',
+  advisor: 'advisor ranks next actions from the host brain. Use the `advisor` MCP tool from your agent (when the host publishes it), or run `tenxbrain advisor` on the host.',
+  export: 'export dumps the host brain to disk and has no MCP equivalent. Run `tenxbrain export` on the host, or read pages with the `get_page` MCP tool.',
   wakeshift: '`wakeshift watch job|write|cron` and `wakeshift accept-terms` route to the brain host automatically (watch_job / watch_write_request / watch_cron / accept_wakeshift_terms MCP tools). enable, disable, status and test read or change the brain host\'s Wakeshift key and settings: run those on the brain host.',
   works: 'Published-works registration and sync run on the brain host; remote agents read published works via search and get_page.',
-  'extraction-review': 'extraction-review is localOnly and runs on the brain host. Remote callers can use `gbrain extract-entities` / `gbrain extraction-pending` (CLI + MCP) or the MCP-only `extract_facts` tool; ask the host operator to run `gbrain extraction-review` on the brain host.',
+  'extraction-review': 'extraction-review is localOnly and runs on the brain host. Remote callers can use `tenxbrain extract-entities` / `tenxbrain extraction-pending` (CLI + MCP) or the MCP-only `extract_facts` tool; ask the host operator to run `tenxbrain extraction-review` on the brain host.',
   agent: 'agent subcommands (`register`, `run`, `logs`) run on the brain host. For remote delegation with a `delegating-agent` grant, call the `submit_agent` and `get_agent_job` MCP tools instead.',
-  import: 'import reads files on the brain host. With an admin grant on a git-backed filesystem source you can queue a host import via `gbrain jobs submit import`; otherwise ask the host operator to run `gbrain import` on the brain host.',
-  models: 'models inspects and configures provider models on the brain host. Ask the host operator to run `gbrain models` on the brain host.',
-  'book-mirror': 'book-mirror writes a local mirror from the brain host. Ask the host operator to run `gbrain book-mirror` on the brain host.',
-  brainstorm: 'brainstorm runs against the local engine on the brain host. Ask the host operator to run `gbrain brainstorm` on the brain host.',
-  lsd: 'lsd runs against the local engine on the brain host. Ask the host operator to run `gbrain lsd` on the brain host.',
-  calibration: 'calibration runs against the local engine on the brain host (use `gbrain takes calibration` for remote read-only take calibration). Ask the host operator to run `gbrain calibration` on the brain host.',
-  'conversation-parser': 'conversation-parser scan writes into the brain host engine (`list-builtins` and `validate` work locally without a brain). Ask the host operator to run `gbrain conversation-parser scan` on the brain host.',
+  import: 'import reads files on the brain host. With an admin grant on a git-backed filesystem source you can queue a host import via `tenxbrain jobs submit import`; otherwise ask the host operator to run `tenxbrain import` on the brain host.',
+  models: 'models inspects and configures provider models on the brain host. Ask the host operator to run `tenxbrain models` on the brain host.',
+  'book-mirror': 'book-mirror writes a local mirror from the brain host. Ask the host operator to run `tenxbrain book-mirror` on the brain host.',
+  brainstorm: 'brainstorm runs against the local engine on the brain host. Ask the host operator to run `tenxbrain brainstorm` on the brain host.',
+  lsd: 'lsd runs against the local engine on the brain host. Ask the host operator to run `tenxbrain lsd` on the brain host.',
+  calibration: 'calibration runs against the local engine on the brain host (use `tenxbrain takes calibration` for remote read-only take calibration). Ask the host operator to run `tenxbrain calibration` on the brain host.',
+  'conversation-parser': 'conversation-parser scan writes into the brain host engine (`list-builtins` and `validate` work locally without a brain). Ask the host operator to run `tenxbrain conversation-parser scan` on the brain host.',
 };
 
 /**
@@ -1828,12 +1828,12 @@ const THIN_CLIENT_REFUSE_HINTS: Record<string, string> = {
 function refuseThinClient(command: string, mcpUrl: string): never {
   const hint = THIN_CLIENT_REFUSE_HINTS[command];
   const message = hint
-    ? `\`gbrain ${command}\` is not routable (thin-client of ${mcpUrl}); run it on the brain host.`
-    : `\`gbrain ${command}\` requires a local engine (thin-client of ${mcpUrl}); run it on the brain host.`;
+    ? `\`tenxbrain ${command}\` is not routable (thin-client of ${mcpUrl}); run it on the brain host.`
+    : `\`tenxbrain ${command}\` requires a local engine (thin-client of ${mcpUrl}); run it on the brain host.`;
   exitCliError(opError('requires_local_engine', message,
-    hint ?? `Ask the brain host operator to run \`gbrain ${command}\` on the brain host (this machine is a thin client of ${mcpUrl} with no local engine).`, {
+    hint ?? `Ask the brain host operator to run \`tenxbrain ${command}\` on the brain host (this machine is a thin client of ${mcpUrl} with no local engine).`, {
       ...(hint ? { why: hint } : {}),
-      fix: { argv: ['gbrain', command, ...thinRefusalSubcommand(command)], consent: [], actor: 'host_admin', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', command, ...thinRefusalSubcommand(command)], consent: [], actor: 'host_admin', requires_exclusive: false,
         why: 'The brain database lives on the brain host; run this command on the brain host (this machine only forwards MCP calls).' },
     }), command);
 }
@@ -1865,7 +1865,7 @@ const CLI_DISPATCH_CONTEXT: CliDispatchContext = {
 async function dispatchPreConnectCommand(command: string, args: string[]): Promise<boolean> {
   const record = findCliCommand(command);
   if (!record || record.phase === 'post-connect' || record.dispatchedBy) return false;
-  if (command === 'remote' && getCliOptions().brain && isThinClient(loadConfig()) && args[0] && !args.includes('--help') && !args.includes('-h')) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`gbrain mounts list`).'), 'remote');
+  if (command === 'remote' && getCliOptions().brain && isThinClient(loadConfig()) && args[0] && !args.includes('--help') && !args.includes('-h')) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`tenxbrain mounts list`).'), 'remote');
   await (await record.load()).run(args, CLI_DISPATCH_CONTEXT);
   return true;
 }
@@ -1913,7 +1913,7 @@ async function handleCliOnly(command: string, args: string[]) {
     prepared.syncWatchdog?.dispose(); // #1633: tear down the hard-deadline watchdog on clean exit
     // #2084 — the CLI_ONLY fall-through teardown (drain every background-work
     // sink, THEN disconnect, under a computed-deadline backstop) lives in
-    // finishCliTeardown. `gbrain capture`'s fire-and-forget facts:absorb job
+    // finishCliTeardown. `tenxbrain capture`'s fire-and-forget facts:absorb job
     // gets its drain window before PGLite's db.close() can race it into the
     // re-pump busy-loop (#1762). #1471: this is also the fall-through
     // OWNER-disconnect — the owner is torn down LAST (after the drain), so
@@ -1983,7 +1983,7 @@ async function routeCliOnlyBeforeTable(command: string, args: string[]): Promise
       const holder = probeLivePgliteHolder(cfg.database_path);
       if (holder?.serve) {
         refuse('pglite_live_serve',
-          `a live \`gbrain serve\` (pid ${holder.pid}) holds this PGLite brain's single-writer lock — stop the serve, run \`gbrain agent register\` again, then restart it. (Postgres brains register fine while the serve runs.)`);
+          `a live \`tenxbrain serve\` (pid ${holder.pid}) holds this PGLite brain's single-writer lock — stop the serve, run \`tenxbrain agent register\` again, then restart it. (Postgres brains register fine while the serve runs.)`);
       }
     }
   }
@@ -2043,7 +2043,7 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
   }
 
   // `eval cross-modal` is a pure API-call command — no DB, no brain. Bypass
-  // connectEngine entirely so first-run users (no `gbrain init` yet) can
+  // connectEngine entirely so first-run users (no `tenxbrain init` yet) can
   // run the quality gate. Mirrors the dream/doctor no-DB pattern but
   // doesn't even attempt the connect (T3=A in plans/radiant-napping-lerdorf.md).
   // The handler self-configures the AI gateway from loadConfig() + process.env.
@@ -2085,7 +2085,7 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
     if ((args.includes('--llm') || args.some((a) => a === '--decide' || a.startsWith('--decide='))) && !args.includes('--help') && !args.includes('-h')) {
       // --llm and --decide arms talk to a provider; mirror the longmemeval
       // gateway bootstrap so extraction and decide calls are keyed and priced.
-      const config = loadConfig() ?? ({} as GBrainConfig);
+      const config = loadConfig() ?? ({} as TenxBrainConfig);
       const { configureGateway } = await import('../core/ai/gateway.ts');
       configureGateway(buildGatewayConfig(config));
     }
@@ -2094,8 +2094,8 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
   }
 
   // v0.28.8: longmemeval brings its own in-memory PGLite. Bypassing
-  // connectEngine here keeps `gbrain eval longmemeval --help` and benchmark
-  // runs working on machines that have no `~/.gbrain/config.json` configured.
+  // connectEngine here keeps `tenxbrain eval longmemeval --help` and benchmark
+  // runs working on machines that have no `~/.tenxbrain/config.json` configured.
   //
   // The in-memory brain's import + hybridSearch still embed through the
   // configured provider, so the shared eval gateway bootstrap runs first.
@@ -2109,7 +2109,7 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
     return true;
   }
 
-  // v0.42.x (#2390): `gbrain eval chronicle` is deterministic — brings its own
+  // v0.42.x (#2390): `tenxbrain eval chronicle` is deterministic — brings its own
   // in-memory PGLite, no DB/gateway. CI fixture gate runs anywhere.
   if (command === 'eval' && args[0] === 'chronicle') {
     const { runEvalChronicle } = await import('../commands/eval-chronicle.ts');
@@ -2117,7 +2117,7 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
     return true;
   }
 
-  // #4198: `gbrain eval synthesize-concepts` gets a dedicated branch (mirror
+  // #4198: `tenxbrain eval synthesize-concepts` gets a dedicated branch (mirror
   // of the chronicle branch above) so the generic qrels eval can't recapture
   // it — pre-fix it fell through to "Error: --qrels <path|json> is required".
   // The scaffold needs no DB and exits nonzero with an honest
@@ -2129,17 +2129,17 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
     return true;
   }
 
-  // v0.41.13.0: `gbrain eval conversation-parser` is pure-function
+  // v0.41.13.0: `tenxbrain eval conversation-parser` is pure-function
   // (parses fixture JSONL, runs parseConversation, scores results).
   // No DB access; bypass connectEngine entirely so the CI fixture
-  // gate runs on machines with no `~/.gbrain/config.json`.
+  // gate runs on machines with no `~/.tenxbrain/config.json`.
   if (command === 'eval' && args[0] === 'conversation-parser') {
     const { runEvalConversationParser } = await import('../commands/eval-conversation-parser.ts');
     setCliExitVerdict(await runEvalConversationParser(args.slice(1)));
     return true;
   }
 
-  // v0.41.13.0: `gbrain conversation-parser list-builtins | validate
+  // v0.41.13.0: `tenxbrain conversation-parser list-builtins | validate
   // | --help` are pure (no DB access). Bypass connectEngine so the
   // operator can run them on machines with no brain configured.
   // `scan <slug>` needs a brain and falls through.
@@ -2156,7 +2156,7 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
     return true;
   }
 
-  // v0.33.1.3: `gbrain eval whoknows` on thin-client installs bypasses
+  // v0.33.1.3: `tenxbrain eval whoknows` on thin-client installs bypasses
   // connectEngine entirely — the eval routes per-query through the remote
   // `find_experts` MCP op (the v0.31.1 routing seam). Local mode falls
   // through to the engine-connected path below.
@@ -2169,7 +2169,7 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
     }
   }
 
-  // v0.41.19.0: `gbrain status` on thin-client installs bypasses connectEngine
+  // v0.41.19.0: `tenxbrain status` on thin-client installs bypasses connectEngine
   // entirely — Sync + Cycle route through the `get_status_snapshot` MCP op,
   // and local-only sections render as "N/A on remote brain". Local mode falls
   // through to the engine-connected dispatch path below. (`args` here is the
@@ -2193,7 +2193,7 @@ async function routeEngineFreeSubcommands(command: string, args: string[]): Prom
  * @cliPipelineStage
  */
 async function routeEngineFreeHelp(command: string, args: string[]): Promise<boolean> {
-  // v0.37 fix wave (Lane D.4 + CDX2-12): short-circuit `gbrain sync --help`
+  // v0.37 fix wave (Lane D.4 + CDX2-12): short-circuit `tenxbrain sync --help`
   // BEFORE the engine bind. runSync has its own --help branch but can't
   // reach it without an engine — which means a user running `--help` from
   // a fresh tmpdir with no config gets a no-such-config error instead of
@@ -2285,7 +2285,7 @@ async function routeEngineFreeHelp(command: string, args: string[]): Promise<boo
 async function runReadOnlyTimeoutDispatch(command: string, args: string[]): Promise<boolean> {
   // v0.41.6.0 D3 (per outside-voice F1): connect-time + dispatch-time wallclock
   // timeouts for read-only commands whose hang would otherwise spin at 100% CPU
-  // (the production "10-day zombie gbrain search ping" bug class). The wrap
+  // (the production "10-day zombie tenxbrain search ping" bug class). The wrap
   // covers connectEngine (so a hung schema probe / PgBouncer freeze actually
   // surfaces a timeout) AND the dispatch body (so a wedged runSearch /
   // runList honors the same deadline).
@@ -2301,7 +2301,7 @@ async function runReadOnlyTimeoutDispatch(command: string, args: string[]): Prom
 
   if (readOnlyTimeoutMs !== null) {
     const { withTimeout, OperationTimeoutError } = await import('../core/timeout.ts');
-    const label = `gbrain ${command}`;
+    const label = `tenxbrain ${command}`;
     let engine: BrainEngine;
     try {
       engine = await withTimeout(connectEngine({ oneShotRead: command === 'search' || args[0] === 'list' || args[0] === undefined }), readOnlyTimeoutMs, `${label}: connect`);
@@ -2346,7 +2346,7 @@ interface ConnectedDispatchPlan {
  * @cliPipelineStage
  */
 async function prepareConnectedDispatch(command: string, args: string[]): Promise<ConnectedDispatchPlan | null> {
-  // #1633: out-of-band hard-deadline watchdog for `gbrain sync`. Installed
+  // #1633: out-of-band hard-deadline watchdog for `tenxbrain sync`. Installed
   // BEFORE connectEngine so a connect-phase hang (the reported zombie class) is
   // bounded too. A Bun Worker on its own OS thread SIGKILLs the process at the
   // deadline even when the main event loop is starved by a synchronous spin —
@@ -2376,7 +2376,7 @@ async function prepareConnectedDispatch(command: string, args: string[]): Promis
     }
   }
 
-  // Serve-delegated sync preflight (PGLite host brains only): a live `gbrain
+  // Serve-delegated sync preflight (PGLite host brains only): a live `tenxbrain
   // serve` owns the single-writer lock, so connectEngine below would throw
   // LiveServeLockError — instead the sync runs INSIDE the serve over its IPC
   // socket (commands/sync-delegate.ts). Handled === delegated or politely
@@ -2402,7 +2402,7 @@ async function prepareConnectedDispatch(command: string, args: string[]): Promis
   }
 
   // Serve-delegated sweep preflight (#677) — same shape as sync above: a live
-  // `gbrain serve` owns the PGLite single-writer lock, so `sweep --once` used
+  // `tenxbrain serve` owns the PGLite single-writer lock, so `sweep --once` used
   // to exit 1 with LiveServeLockError. The lock owner runs the sweep over its
   // IPC socket instead (commands/sweep-delegate.ts).
   if (command === 'sweep') {
@@ -2414,7 +2414,7 @@ async function prepareConnectedDispatch(command: string, args: string[]): Promis
   // Thin-client `jobs` dispatch: `list` and `get` route over MCP (v0.32
   // routing branches in commands/jobs.ts) and never touch a local engine —
   // but falling through to connectEngine() below fabricates an empty
-  // scratch PGLite in the thin-client GBRAIN_HOME and replays the entire
+  // scratch PGLite in the thin-client TENX_HOME and replays the entire
   // migration chain on every invocation before the remote call even runs.
   // Dispatch them engine-free here; every other jobs subcommand is
   // host-queue-bound, so refuse with a pinpoint hint instead of building
@@ -2422,7 +2422,7 @@ async function prepareConnectedDispatch(command: string, args: string[]): Promis
   if (command === 'jobs') {
     const cfgJobs = loadConfig();
     if (isThinClient(cfgJobs)) {
-      if (getCliOptions().brain) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`gbrain mounts list`).'), 'jobs');
+      if (getCliOptions().brain) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`tenxbrain mounts list`).'), 'jobs');
       const jobsSub = args[0];
       if (jobsSub === 'list' || jobsSub === 'get' || jobsSub === 'wait') {
         const { runJobs } = await import('../commands/jobs.ts');
@@ -2481,7 +2481,7 @@ async function prepareConnectedDispatch(command: string, args: string[]): Promis
   // the engine there; run them engine-free instead of opening one (#5102).
   if ((command === 'salience' || command === 'anomalies' || command === 'graph-query' || command === 'whoknows' || command === 'founder' || command === 'profile' || command === 'loops') &&
     isThinClient(loadConfig())) {
-    if (command === 'loops' && getCliOptions().brain) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`gbrain mounts list`).'), command);
+    if (command === 'loops' && getCliOptions().brain) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`tenxbrain mounts list`).'), command);
     await dispatchConnectedCommand(command, null as never, args);
     return null;
   }
@@ -2489,7 +2489,7 @@ async function prepareConnectedDispatch(command: string, args: string[]): Promis
   // Every recall form (including --query / --budget-tokens) routes over MCP on a thin client.
   if (command === 'recall' && isThinClient(loadConfig())) {
     const { runRecall } = await import('../commands/recall.ts');
-    if (getCliOptions().brain) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`gbrain mounts list`).'), command);
+    if (getCliOptions().brain) exitCliError(usageError(THIN_CLIENT_BRAIN_FLAG_MESSAGE, 'Remove --brain, or run from a machine with local mounts (`tenxbrain mounts list`).'), command);
     await runRecall(null as never, args, { timeoutMs: getCliOptions().timeoutMs ?? undefined });
     return null;
   }
@@ -2506,12 +2506,12 @@ async function connectCliOnlyEngine(command: string, args: string[]): Promise<Br
   // All remaining CLI-only commands need a DB connection.
   // db-availability loop (4c): `serve` alone survives a dead POSTGRES here —
   // degraded mode keeps the MCP server present in the harness (the classified
-  // database_error envelope + GBRAIN_DB_ACCESS marker arrive in-band on every
+  // database_error envelope + TENX_DB_ACCESS marker arrive in-band on every
   // tool call) and a repaired DB recovers on the next call without a harness
   // restart. PGLite keeps die-on-startup (its repair lane is pglite-repair;
   // the single-writer lock makes a lazy reconnect proxy wrong there). The
   // no-config path still exits inside connectEngine (keyless cold-home is
-  // TODOS 1050, out of scope). Kill switch: GBRAIN_SERVE_DEGRADED=0.
+  // TODOS 1050, out of scope). Kill switch: TENX_SERVE_DEGRADED=0.
   let engine: BrainEngine;
   // F4: a serve (stdio or --http) with no brain / a missing or repair-failed brain / unreadable config
   // answers in status-only mode instead of exiting; it re-probes through the throw-only connect.
@@ -2572,12 +2572,12 @@ async function connectCliOnlyEngine(command: string, args: string[]): Promise<Br
       return null;
     }
     if (command === 'serve' &&
-      process.env.GBRAIN_SERVE_DEGRADED !== '0' &&
-      process.env.GBRAIN_SERVE_DEGRADED !== 'false' &&
+      process.env.TENX_SERVE_DEGRADED !== '0' &&
+      process.env.TENX_SERVE_DEGRADED !== 'false' &&
       resolvedEngineKind === 'postgres') {
       try {
         const d = classifyDbAccessError(serveConnectError, { url: loadConfig()?.database_url ?? null, brainId: dbMarkerBrainId() });
-        console.error(`${formatDbMarker(d)}\n${d.message}\n${d.remediation} Run: gbrain db-repair`);
+        console.error(`${formatDbMarker(d)}\n${d.message}\n${d.remediation} Run: tenxbrain db-repair`);
       } catch { /* marker is best-effort; degraded serve still starts */ }
       const { createDegradedEngine } = await import('../core/degraded-engine.ts');
       const graduationGate = (await import('../core/persistence/graduation-serve-guard.ts')).engineIdentityGate();
@@ -2592,7 +2592,7 @@ async function connectCliOnlyEngine(command: string, args: string[]): Promise<Br
         reconnect: async () => {
           if ((dbMarkerBrainId() ?? 'host') === 'host') graduationGate();
           if ((dbMarkerBrainId() ?? 'host') === 'host' && !loadConfig()) {
-            throw new Error('No brain configured (config.json missing or unreadable). Run: gbrain init');
+            throw new Error('No brain configured (config.json missing or unreadable). Run: tenxbrain init');
           }
           return connectEngine();
         },
@@ -2631,7 +2631,7 @@ export function resolveReadOnlyDispatchTimeoutMs(
 
 /**
  * v0.41.6.0 D3: dispatch helper for the read-only commands that take a
- * default wallclock timeout (`gbrain search`, `gbrain sources list`).
+ * default wallclock timeout (`tenxbrain search`, `tenxbrain sources list`).
  * Keeps the timeout-wrap site in main() small and the per-command
  * dispatch logic colocated for easy extension. Pure dispatcher; no engine
  * lifecycle (caller owns connect/disconnect).
@@ -2653,7 +2653,7 @@ async function dispatchReadOnlyCommand(engine: BrainEngine, command: string, arg
   }
 }
 
-// Build the AIGatewayConfig payload from a GBrainConfig. Both configureGateway
+// Build the AIGatewayConfig payload from a TenxBrainConfig. Both configureGateway
 // sites in connectEngine() pass through this helper so adding a new field
 // touches one place.
 // v0.42 (#1780): moved to src/core/ai/build-gateway-config.ts so core modules
@@ -2688,7 +2688,7 @@ let dispatchedCommand = '', dispatchedArgs: string[] = [];
  *   - NO migrations run against the mount — schema is the publisher's job
  *     (same decision as BrainRegistry.initMountBrain). Write access control
  *     is the mount's own DB credential grants: a read-only role rejects
- *     writes at the database; gbrain does not re-implement that client-side.
+ *     writes at the database; tenxbrain does not re-implement that client-side.
  * The AI gateway still configures from the HOST config (the caller's API
  * keys + model tiers) — embedding/expansion spend stays the caller's, and
  * a mount's DB-plane model config is never merged into the caller's gateway.
@@ -2699,7 +2699,7 @@ async function connectMountEngine(brainId: string, opts?: EngineConnectOptions):
     const { configureGateway } = await import('../core/ai/gateway.ts');
     configureGateway(buildGatewayConfig(config));
   }
-  const { loadRegistry } = await import('../core/brain-registry.ts'); const registry = loadRegistry(); const cap = (process.argv.includes('--no-retry-connect') || process.env.GBRAIN_NO_RETRY_CONNECT === '1') ? 0 : opts?.liveServeWaitMs;
+  const { loadRegistry } = await import('../core/brain-registry.ts'); const registry = loadRegistry(); const cap = (process.argv.includes('--no-retry-connect') || process.env.TENX_NO_RETRY_CONNECT === '1') ? 0 : opts?.liveServeWaitMs;
   const handle = await retryOnLiveServeLock((ms) => registry.getBrain(brainId, { ...(cap === undefined ? {} : { closingWaitCapMs: ms }), ...(opts?.readOnly ? { readOnly: true, ownedDisconnect: true } : {}), ...(opts?.allowPreviewApprovalWrite ? { allowPreviewApprovalWrite: true } : {}), ...(opts?.allowAuditLog ? { allowAuditLog: true } : {}) }), cap ?? 0);
   activeBrainId = brainId;
   // Fixup (PR #4186): mark this specific engine as a mount engine so
@@ -2712,7 +2712,7 @@ async function connectMountEngine(brainId: string, opts?: EngineConnectOptions):
 
 async function connectEngine(opts?: EngineConnectOptions): Promise<BrainEngine> {
   // Brain axis: resolve WHICH DATABASE this invocation targets before touching
-  // the host engine. --brain (global flag) / GBRAIN_BRAIN_ID / .gbrain-mount /
+  // the host engine. --brain (global flag) / TENX_BRAIN_ID / .tenxbrain-mount /
   // mount-path-prefix resolve via the canonical 6-tier chain — the mirror of
   // the source axis in makeContext. connectEngine is the single choke point
   // every local CLI command routes through (shared ops, CLI-only commands,
@@ -2766,7 +2766,7 @@ async function completeEngineStartup(engine: BrainEngine, opts: EngineConnectOpt
       ? await withoutRequestConfigSnapshot(async () => (await import('../core/migrate.ts')).tryRunPendingMigrations(engine))
       : { status: 'not_needed' as const };
     if (result.status === 'persistent') {
-      writeCliNotice(migrationsNotice('Schema migrations are pending: another process attempted them but they did not complete within the retry window (usually transient). If it persists, check `gbrain doctor` for stale advisory locks and `gbrain jobs supervisor status` for crashed migration workers.'));
+      writeCliNotice(migrationsNotice('Schema migrations are pending: another process attempted them but they did not complete within the retry window (usually transient). If it persists, check `tenxbrain doctor` for stale advisory locks and `tenxbrain jobs supervisor status` for crashed migration workers.'));
     } else if (result.status === 'error' && !(await import('../core/rust-engine/errors.ts')).isCapabilityMissing(result.error)) {
       // Non-deadlock error during initSchema. Surface the message and continue;
       // subsequent operations will resurface the real schema error in context.
@@ -2798,42 +2798,42 @@ async function completeEngineStartup(engine: BrainEngine, opts: EngineConnectOpt
   }
 }
 
-/** CLI-only usage examples appended to `gbrain <command> --help`. */
+/** CLI-only usage examples appended to `tenxbrain <command> --help`. */
 const OP_HELP_EXAMPLES: Record<string, string[]> = {
   get_links: [
-    'gbrain links people/alice-example                    # resolved source (every federated source when unpinned)',
-    'gbrain links people/alice-example --source business  # one source',
-    'gbrain links people/alice-example --all-sources      # every source',
-    'gbrain links people/alice-example --limit 100        # 500 rows per call by default; --cursor <next_cursor> continues, --all reads every row',
+    'tenxbrain links people/alice-example                    # resolved source (every federated source when unpinned)',
+    'tenxbrain links people/alice-example --source business  # one source',
+    'tenxbrain links people/alice-example --all-sources      # every source',
+    'tenxbrain links people/alice-example --limit 100        # 500 rows per call by default; --cursor <next_cursor> continues, --all reads every row',
   ],
   get_backlinks: [
-    'gbrain backlinks companies/acme-example',
-    'gbrain backlinks companies/acme-example --source-id business',
-    'gbrain backlinks companies/acme-example --all-sources --json',
+    'tenxbrain backlinks companies/acme-example',
+    'tenxbrain backlinks companies/acme-example --source-id business',
+    'tenxbrain backlinks companies/acme-example --all-sources --json',
   ],
-  search: ['gbrain search "acme-example pricing" --types company,deal --where stage=seed  # --where key=value, repeat for AND; key=a,b matches any', 'gbrain search "acme-example pricing" --json --timings  # {results, timings_ms, cost}'],
-  query: ['gbrain query "what changed at acme-example" --types meeting --since 2026-01-01 --until 2026-03-31', 'gbrain query "open deals" --where stage=seed,series-a --json --timings'],
-  list_pages: ['gbrain list --type deal --slug-prefix deals/ --where stage=seed --updated-after 2026-01-01 --sort updated_asc'],
+  search: ['tenxbrain search "acme-example pricing" --types company,deal --where stage=seed  # --where key=value, repeat for AND; key=a,b matches any', 'tenxbrain search "acme-example pricing" --json --timings  # {results, timings_ms, cost}'],
+  query: ['tenxbrain query "what changed at acme-example" --types meeting --since 2026-01-01 --until 2026-03-31', 'tenxbrain query "open deals" --where stage=seed,series-a --json --timings'],
+  list_pages: ['tenxbrain list --type deal --slug-prefix deals/ --where stage=seed --updated-after 2026-01-01 --sort updated_asc'],
   // #6255: the receipt command's routing flags and states.
-  get_write_request: ['gbrain write-request --brain host -- <request_id> [--json]  # queued/running: pending, read again after retry_after_ms; committed/conflict/failed/cancelled: final'],
-  edit_page: ['gbrain edit people/alice-example --expected-revision <rev> --edits-file ./edits.json --json  # or --edits / --section / --section-file / -'],
-  capabilities: ['gbrain capabilities --ops query,edit_page,open_loops --json'],
+  get_write_request: ['tenxbrain write-request --brain host -- <request_id> [--json]  # queued/running: pending, read again after retry_after_ms; committed/conflict/failed/cancelled: final'],
+  edit_page: ['tenxbrain edit people/alice-example --expected-revision <rev> --edits-file ./edits.json --json  # or --edits / --section / --section-file / -'],
+  capabilities: ['tenxbrain capabilities --ops query,edit_page,open_loops --json'],
   traverse_graph: [
-    'gbrain graph people/alice-example --depth 2',
-    'gbrain graph people/alice-example --source business --direction both',
-    'gbrain graph people/alice-example --all-sources   # same slug in two sources stays two nodes (source_id)',
+    'tenxbrain graph people/alice-example --depth 2',
+    'tenxbrain graph people/alice-example --source business --direction both',
+    'tenxbrain graph people/alice-example --all-sources   # same slug in two sources stays two nodes (source_id)',
   ],
 };
 
 export function printOpHelp(op: OperationMeta, invokedName?: string) {
   const positional = (op.cliHints?.positional || []).map(p => `<${p}>`).join(' ');
-  // v114 (#1941): when invoked via an alias (e.g. `gbrain link-add --help`),
+  // v114 (#1941): when invoked via an alias (e.g. `tenxbrain link-add --help`),
   // show the alias the user typed, not the primary op name.
   const name = invokedName || op.cliHints?.name || op.name;
   const stdinKey = op.cliHints?.stdin;
   const stdinFlag = stdinKey ? `--${stdinKey.replace(/_/g, '-')}` : '';
-  console.log(`Usage: gbrain ${name} ${positional} [options]`);
-  if (stdinKey) console.log(`       gbrain ${name} ${positional} [options] < file   (${stdinFlag} read from stdin)`);
+  console.log(`Usage: tenxbrain ${name} ${positional} [options]`);
+  if (stdinKey) console.log(`       tenxbrain ${name} ${positional} [options] < file   (${stdinFlag} read from stdin)`);
   console.log('\n' + op.description + '\n');
   const entries = Object.entries(op.params);
   if (entries.length > 0) {
@@ -2880,7 +2880,7 @@ export function runCli(): void {
 /**
  * D1: the fatal seam renders through renderCliError (one --json envelope on
  * stdout; human `Error [code]` / `Fix:` on stderr), keeping the pglite_busy
- * keys and the GBRAIN_DB_ACCESS marker. A renderer fault must never lose the
+ * keys and the TENX_DB_ACCESS marker. A renderer fault must never lose the
  * error, so the raw message is the fallback.
  */
 export function exitOnFatalCliError(e: any): void {

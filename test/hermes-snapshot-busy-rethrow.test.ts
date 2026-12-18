@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { hermesAdapter } from '../src/core/transcripts/hermes.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-hermes-busy-test-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-hermes-busy-test-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('hermes snapshot of a busy store', () => {

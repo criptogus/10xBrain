@@ -28,7 +28,7 @@ async function readBrainMode(brain: StoreBrain, member: string): Promise<{ enabl
   return storeCall({ member }, () => brain.writerReleaseRows({ kind: 'brain_mode' }));
 }
 
-/** The one singleton row with the stored brain mode (gbrain-store `persistence::worktrees::release`; classic until activated). */
+/** The one singleton row with the stored brain mode (tenxbrain-store `persistence::worktrees::release`; classic until activated). */
 export const readManagedModeRows: StoreMember<[], Array<{ enabled: unknown }>> = async (brain) =>
   [{ enabled: (await readBrainMode(brain, 'readManagedModeRows')).enabled }];
 

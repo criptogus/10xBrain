@@ -34,7 +34,7 @@ function writeDoc(rel: string, content: string) {
 function run(extraEnv: Record<string, string> = {}) {
   return spawnSync("bash", [SCRIPT], {
     encoding: "utf8",
-    env: { ...process.env, GBRAIN_DOC_GUARD_ROOT: root, ...extraEnv },
+    env: { ...process.env, TENX_DOC_GUARD_ROOT: root, ...extraEnv },
   });
 }
 
@@ -82,7 +82,7 @@ describe("check-key-files-current-state.sh", () => {
   it("FAILS when CLAUDE.md exceeds the size cap", () => {
     seedClean();
     writeDoc("CLAUDE.md", "x".repeat(200_000));
-    const r = run({ GBRAIN_CLAUDE_MD_MAX_BYTES: "90000" });
+    const r = run({ TENX_CLAUDE_MD_MAX_BYTES: "90000" });
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("over the");
   });
@@ -90,8 +90,8 @@ describe("check-key-files-current-state.sh", () => {
   it("size cap is configurable via env", () => {
     seedClean();
     writeDoc("CLAUDE.md", "x".repeat(5_000));
-    expect(run({ GBRAIN_CLAUDE_MD_MAX_BYTES: "1000" }).status).toBe(1);
-    expect(run({ GBRAIN_CLAUDE_MD_MAX_BYTES: "10000" }).status).toBe(0);
+    expect(run({ TENX_CLAUDE_MD_MAX_BYTES: "1000" }).status).toBe(1);
+    expect(run({ TENX_CLAUDE_MD_MAX_BYTES: "10000" }).status).toBe(0);
   });
 
   it("default CLAUDE.md cap is ratcheted to 20000 bytes", () => {
@@ -107,11 +107,11 @@ describe("check-key-files-current-state.sh", () => {
   it("FAILS when docs/TESTING.md exceeds its ratchet cap, naming file, size, cap and the trimming rule", () => {
     seedClean();
     writeDoc("docs/TESTING.md", "# Testing\n\n" + "x".repeat(5_000) + "\n");
-    const over = run({ GBRAIN_TESTING_MD_MAX_BYTES: "1000" });
+    const over = run({ TENX_TESTING_MD_MAX_BYTES: "1000" });
     expect(over.status).toBe(1);
     expect(over.stderr).toContain("docs/TESTING.md is 5012 bytes, over the 1000 cap");
     expect(over.stderr).toContain("move subsystem detail next to its code");
-    expect(run({ GBRAIN_TESTING_MD_MAX_BYTES: "10000" }).status).toBe(0);
+    expect(run({ TENX_TESTING_MD_MAX_BYTES: "10000" }).status).toBe(0);
   });
 
   it("soft-warns (non-fatal) on prose history markers", () => {

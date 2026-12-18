@@ -4,7 +4,7 @@
  *
  * NOT a behavior change at default: postgres.js (verified against 3.4.9)
  * already defaults max_lifetime to `60 * (30 + Math.random() * 30)`. This
- * resolver makes the value explicit and adds the GBRAIN_POOL_MAX_LIFETIME_S
+ * resolver makes the value explicit and adds the TENX_POOL_MAX_LIFETIME_S
  * incident escape hatch (0 disables recycling; N = seconds).
  *
  * Hermetic: resolver only — env injected as a param (rule R1), no pools.
@@ -39,16 +39,16 @@ describe('resolveMaxLifetimeSeconds', () => {
   });
 
   test('env override: positive integer seconds honored verbatim', () => {
-    expect(resolveMaxLifetimeSeconds({ GBRAIN_POOL_MAX_LIFETIME_S: '900' })).toBe(900);
-    expect(resolveMaxLifetimeSeconds({ GBRAIN_POOL_MAX_LIFETIME_S: '1' })).toBe(1);
+    expect(resolveMaxLifetimeSeconds({ TENX_POOL_MAX_LIFETIME_S: '900' })).toBe(900);
+    expect(resolveMaxLifetimeSeconds({ TENX_POOL_MAX_LIFETIME_S: '1' })).toBe(1);
   });
 
   test('env 0 disables recycling (null — postgres.js accepts null)', () => {
-    expect(resolveMaxLifetimeSeconds({ GBRAIN_POOL_MAX_LIFETIME_S: '0' })).toBeNull();
+    expect(resolveMaxLifetimeSeconds({ TENX_POOL_MAX_LIFETIME_S: '0' })).toBeNull();
   });
 
   test('empty string falls through to the default (function)', () => {
-    const v = resolveMaxLifetimeSeconds({ GBRAIN_POOL_MAX_LIFETIME_S: '' });
+    const v = resolveMaxLifetimeSeconds({ TENX_POOL_MAX_LIFETIME_S: '' });
     expect(typeof v).toBe('function');
   });
 
@@ -61,14 +61,14 @@ describe('resolveMaxLifetimeSeconds', () => {
     };
     try {
       for (const bad of ['abc', '-5', '3.5', 'NaN']) {
-        const v = resolveMaxLifetimeSeconds({ GBRAIN_POOL_MAX_LIFETIME_S: bad });
+        const v = resolveMaxLifetimeSeconds({ TENX_POOL_MAX_LIFETIME_S: bad });
         expect(typeof v).toBe('function');
       }
     } finally {
       (process.stderr as { write: unknown }).write = realWrite;
     }
     // warn-once latch: 4 bad values, exactly 1 warning
-    const warnings = writes.filter((w) => w.includes('GBRAIN_POOL_MAX_LIFETIME_S'));
+    const warnings = writes.filter((w) => w.includes('TENX_POOL_MAX_LIFETIME_S'));
     expect(warnings.length).toBe(1);
   });
 
@@ -82,11 +82,11 @@ describe('resolveMaxLifetimeSeconds', () => {
   test('wiring: the env override reaches a REAL constructed pool (ConnectionManager read pool)', async () => {
     // postgres() is lazy — constructing the pool performs no I/O, so this
     // pins the construction seam without a database. Without this, the
-    // resolver could be green while GBRAIN_POOL_MAX_LIFETIME_S is silently
+    // resolver could be green while TENX_POOL_MAX_LIFETIME_S is silently
     // dead at every call site (adversarial-review vacuity finding).
     const { ConnectionManager } = await import('../src/core/connection-manager.ts');
     const { endPoolBounded } = await import('../src/core/db.ts');
-    await withEnv({ GBRAIN_POOL_MAX_LIFETIME_S: '900' }, async () => {
+    await withEnv({ TENX_POOL_MAX_LIFETIME_S: '900' }, async () => {
       const cm = new ConnectionManager({
         url: 'postgresql://user@127.0.0.1:5/never-connected',
       });
@@ -104,7 +104,7 @@ describe('resolveMaxLifetimeSeconds', () => {
   test('wiring: the default reaches a real pool as a FUNCTION (per-connection jitter)', async () => {
     const { ConnectionManager } = await import('../src/core/connection-manager.ts');
     const { endPoolBounded } = await import('../src/core/db.ts');
-    await withEnv({ GBRAIN_POOL_MAX_LIFETIME_S: undefined }, async () => {
+    await withEnv({ TENX_POOL_MAX_LIFETIME_S: undefined }, async () => {
       const cm = new ConnectionManager({
         url: 'postgresql://user@127.0.0.1:5/never-connected',
       });

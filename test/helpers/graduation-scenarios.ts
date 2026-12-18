@@ -10,18 +10,18 @@ import { join } from 'node:path';
 import postgres from '#postgres';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { admitWrite } from '../../src/core/persistence/journal.ts';
 import { prepareGraduationFixture, type GraduationFixture } from '../../scripts/persistence/graduation-fixture.ts';
 import { legacyTargetMismatches, readQueuedAdmission, snapshotLegacySource, type LegacySourceSnapshot } from '../fixtures/graduation/legacy-brain.ts';
 import { withEnv } from './with-env.ts';
 import {
-  custodyPaths, emptyTarget, gbrain, manifestPath, planHashOf, stateOf, TARGET_ENV, type GbrainOpts, type GbrainResult, type TargetDb,
+  custodyPaths, emptyTarget, tenxbrain, manifestPath, planHashOf, stateOf, TARGET_ENV, type tenxbrainOpts, type tenxbrainResult, type TargetDb,
 } from './graduation-e2e.ts';
 
-export const scratchRoot = mkdtempSync(join(tmpdir(), 'gbrain-graduation-e2e-'));
-const cacheDir = process.env.GBRAIN_GRADUATION_FIXTURE_CACHE || join(scratchRoot, 'fixture-cache');
+export const scratchRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-graduation-e2e-'));
+const cacheDir = process.env.TENX_GRADUATION_FIXTURE_CACHE || join(scratchRoot, 'fixture-cache');
 let counter = 0;
 
 export interface Case { fx: GraduationFixture; target: TargetDb; before: LegacySourceSnapshot; events: string }
@@ -40,7 +40,7 @@ export async function historyCase(name: string, pages: number, seed = 1): Promis
 
 /** Open the fixture's PGLite source in-process (only while no graduation process holds it). */
 export async function withSource<T>(fx: GraduationFixture, fn: (engine: PGLiteEngine) => Promise<T>, dataDir = fx.dataDir): Promise<T> {
-  return withEnv({ GBRAIN_HOME: fx.home, HOME: fx.home }, async () => {
+  return withEnv({ TENX_HOME: fx.home, HOME: fx.home }, async () => {
     const engine = new PGLiteEngine();
     await engine.connect({ database_path: dataDir });
     try { return await fn(engine); } finally { await engine.disconnect(); }
@@ -65,14 +65,14 @@ export async function targetRowState(url: string): Promise<string | null> {
 export async function targetFenceTriggers(url: string): Promise<number> {
   const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
   try {
-    const [row] = await sql.unsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname LIKE 'gbrain_graduation_fence%'`);
+    const [row] = await sql.unsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM pg_trigger WHERE tgname LIKE 'tenxbrain_graduation_fence%'`);
     return Number(row.n);
   } catch { return 0; } finally { await sql.end(); }
 }
 
 /** Engine routing recorded in the fixture's config.json. */
 export function configuredEngine(fx: GraduationFixture): { engine: string; database_path?: string; database_url?: string } {
-  return JSON.parse(readFileSync(join(fx.home, '.gbrain', 'config.json'), 'utf8'));
+  return JSON.parse(readFileSync(join(fx.home, '.tenxbrain', 'config.json'), 'utf8'));
 }
 
 /**
@@ -112,8 +112,8 @@ export function failingChecks(doc: Record<string, any> | null): string[] {
   return ((doc?.checks ?? []) as { name: string; status: string }[]).filter(c => c.status === 'fail').map(c => c.name);
 }
 
-export async function doctorFailures(home: string): Promise<{ result: GbrainResult; failing: string[] }> {
-  const result = await gbrain(['doctor', '--no-migrate', '--json'], { home, timeoutMs: 300_000 });
+export async function doctorFailures(home: string): Promise<{ result: tenxbrainResult; failing: string[] }> {
+  const result = await tenxbrain(['doctor', '--no-migrate', '--json'], { home, timeoutMs: 300_000 });
   return { result, failing: failingChecks(result.json) };
 }
 
@@ -124,7 +124,7 @@ export async function doctorFailures(home: string): Promise<{ result: GbrainResu
  * queued request returning the stored outcome, and a green target doctor.
  */
 export async function expectGraduated(c: Case, label: string, opts: { liveWork?: boolean } = {}): Promise<void> {
-  const status = await gbrain(['migrate', '--status', '--json'], { home: c.fx.home });
+  const status = await tenxbrain(['migrate', '--status', '--json'], { home: c.fx.home });
   expect({ label, code: status.code, state: stateOf(status.json) }).toEqual({ label, code: 0, state: 'graduated' });
   expect(configuredEngine(c.fx).engine).toBe('postgres');
   const paths = custodyPaths(c.fx.dataDir);
@@ -133,7 +133,7 @@ export async function expectGraduated(c: Case, label: string, opts: { liveWork?:
   expect(await targetRowState(c.target.url)).toBe('authoritative');
   expect(await targetFenceTriggers(c.target.url)).toBe(0);
   await withTarget(c.target.url, async target => {
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(target) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(target) });
     // A resident serve that owned the source before the hand-off legitimately finished queued effects and projection jobs.
     const mismatches = (await legacyTargetMismatches(target, c.before, token => provider.verifyAccessToken(token)))
       .filter(m => !(opts.liveWork && (m.startsWith('target effect ') || m.startsWith('target projection job '))));
@@ -156,16 +156,16 @@ export async function expectReplayReturnsStored(target: PostgresEngine, fx: Grad
     'SELECT id::text AS id,state,outcome FROM persistence_requests WHERE request_id=$1::uuid', [admission.requestId]);
   expect(stored?.state).toBe('committed');
   const beforeRows = await rows(); const beforeCounters = await counters();
-  const replay = await withEnv({ GBRAIN_HOME: fx.home, HOME: fx.home }, () => admitWrite(target, admission));
+  const replay = await withEnv({ TENX_HOME: fx.home, HOME: fx.home }, () => admitWrite(target, admission));
   expect({ id: replay.id, state: replay.state, outcome: replay.outcome }).toEqual({ id: stored.id, state: 'committed', outcome: stored.outcome });
   expect(await rows()).toBe(beforeRows);
   expect(await counters()).toEqual(beforeCounters);
 }
 
 /** Run the plan, then the confirmed run, the way an agent would. */
-export async function planAndRun(c: Case, opts: { extra?: string[]; env?: Record<string, string>; hooks?: GbrainOpts['hooks']; url?: string } = {}) {
+export async function planAndRun(c: Case, opts: { extra?: string[]; env?: Record<string, string>; hooks?: tenxbrainOpts['hooks']; url?: string } = {}) {
   const env = { [TARGET_ENV]: opts.url ?? c.target.url, ...opts.env };
-  const plan = await gbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--plan', '--json', ...(opts.extra ?? [])], { home: c.fx.home, env });
+  const plan = await tenxbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--plan', '--json', ...(opts.extra ?? [])], { home: c.fx.home, env });
   expect({ code: plan.code, stderr: plan.code === 0 ? '' : plan.stderr.slice(-2000) }).toEqual({ code: 0, stderr: '' });
   const hash = planHashOf(plan.json);
   expect(typeof hash).toBe('string');
@@ -173,11 +173,11 @@ export async function planAndRun(c: Case, opts: { extra?: string[]; env?: Record
 }
 
 /** `--rollback-to-source`, confirming once with the hash when the CLI asks (exit 3). */
-export async function rollback(c: Case, opts: { hooks?: GbrainOpts['hooks']; confirm?: boolean } = {}): Promise<{ first: GbrainResult; confirmed: GbrainResult | null }> {
-  const first = await gbrain(['migrate', '--rollback-to-source', '--json'], { home: c.fx.home, hooks: opts.hooks });
+export async function rollback(c: Case, opts: { hooks?: tenxbrainOpts['hooks']; confirm?: boolean } = {}): Promise<{ first: tenxbrainResult; confirmed: tenxbrainResult | null }> {
+  const first = await tenxbrain(['migrate', '--rollback-to-source', '--json'], { home: c.fx.home, hooks: opts.hooks });
   if (first.code !== 3 || opts.confirm === false) return { first, confirmed: null };
   const hash = planHashOf(first.json);
-  const confirmed = await gbrain(['migrate', '--rollback-to-source', '--yes', '--expect', String(hash), '--json'], { home: c.fx.home, hooks: opts.hooks });
+  const confirmed = await tenxbrain(['migrate', '--rollback-to-source', '--yes', '--expect', String(hash), '--json'], { home: c.fx.home, hooks: opts.hooks });
   return { first, confirmed };
 }
 

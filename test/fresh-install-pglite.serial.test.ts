@@ -1,11 +1,11 @@
 /**
- * E2E: fresh `gbrain init --pglite` produces a brain that can embed end-to-end.
+ * E2E: fresh `tenxbrain init --pglite` produces a brain that can embed end-to-end.
  *
  * The headline behavior the v0.37 fix wave exists to fix. Pre-fix, this
  * exact path broke: schema sized to 1536 (stale default), embed pipeline
  * used Voyage/1024, first chunk insert failed with vector dim mismatch.
  *
- * Hermetic: in-process (NOT a CLI subprocess), GBRAIN_HOME pinned to a
+ * Hermetic: in-process (NOT a CLI subprocess), TENX_HOME pinned to a
  * tmpdir, embed transport stubbed via `__setEmbedTransportForTests` so we
  * don't need real provider credentials. CDX2-12 from the plan explicitly
  * called this design out.
@@ -31,7 +31,7 @@ import {
   NEW_INSTALL_DEFAULT_EMBEDDING_DIMENSIONS,
 } from '../src/core/ai/defaults.ts';
 
-describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end', () => {
+describe('E2E: fresh tenxbrain init --pglite → import → embed works end-to-end', () => {
   let tmpHome: string;
   let origHome: string | undefined;
   // v0.46.3: the single-ready provider for a fresh install is VOYAGE (unsupported providers are
@@ -57,21 +57,21 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
   const savedKeys: Record<string, string | undefined> = {};
 
   beforeEach(() => {
-    tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-e2e-fresh-'));
-    origHome = process.env.GBRAIN_HOME;
+    tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-fresh-'));
+    origHome = process.env.TENX_HOME;
     for (const k of SCRUB_KEYS) {
       savedKeys[k] = process.env[k];
       delete process.env[k];
     }
-    process.env.GBRAIN_HOME = tmpHome;
+    process.env.TENX_HOME = tmpHome;
     // Stub key so init auto-picks the canonical voyage default.
     process.env.VOYAGE_API_KEY = 'pa-test-voyage';
   });
 
   afterEach(() => {
     rmSync(tmpHome, { recursive: true, force: true });
-    if (origHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = origHome;
+    if (origHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = origHome;
     for (const k of SCRUB_KEYS) {
       if (savedKeys[k] === undefined) delete process.env[k];
       else process.env[k] = savedKeys[k];
@@ -88,7 +88,7 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
   test('bare `init --pglite`: schema sized to the new-install default (voyage-4/1024)', async () => {
     // Reset gateway so init.ts has to resolve the new-install default from
     // ai/defaults.ts. This is the actual production code path for a
-    // fresh install: bare `gbrain init --pglite` with a single ready key.
+    // fresh install: bare `tenxbrain init --pglite` with a single ready key.
     resetGateway();
 
     // Stub embed transport to return synthetic target-width vectors. The
@@ -129,7 +129,7 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
     expect(allOut).toContain(`(${NEW_INSTALL_DEFAULT_EMBEDDING_DIMENSIONS}d)`);
 
     // config.json contains the saved resolved defaults (B.4 + CDX-3).
-    const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+    const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
     expect(existsSync(cfgPath)).toBe(true);
     const cfg = JSON.parse(readFileSync(cfgPath, 'utf-8'));
     expect(cfg.engine).toBe('pglite');
@@ -173,7 +173,7 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
     try {
       const { runInit } = await import('../src/commands/init.ts');
       await runInit(['--pglite', '--non-interactive']);
-      const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+      const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
       const cfg = JSON.parse(readFileSync(cfgPath, 'utf-8'));
       const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
       const engine = new PGLiteEngine();
@@ -210,7 +210,7 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
     try {
       const { runInit } = await import('../src/commands/init.ts');
       await runInit(['--pglite', '--non-interactive']);
-      const cfg = JSON.parse(readFileSync(join(tmpHome, '.gbrain', 'config.json'), 'utf-8'));
+      const cfg = JSON.parse(readFileSync(join(tmpHome, '.tenxbrain', 'config.json'), 'utf-8'));
       expect(cfg.embedding_model).toBe('openai:text-embedding-3-large');
       const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
       const engine = new PGLiteEngine();
@@ -241,7 +241,7 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
     try {
       const { runInit } = await import('../src/commands/init.ts');
       await runInit(['--pglite', '--non-interactive']);
-      const cfg = JSON.parse(readFileSync(join(tmpHome, '.gbrain', 'config.json'), 'utf-8'));
+      const cfg = JSON.parse(readFileSync(join(tmpHome, '.tenxbrain', 'config.json'), 'utf-8'));
       expect(cfg.embedding_disabled).toBe(true);
       const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
       const engine = new PGLiteEngine();
@@ -263,7 +263,7 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
 
   test('v0.46.3: keyless recovery — `init --force --embedding-model` clears embedding_disabled', async () => {
     // The documented recovery command for a deferred-setup brain is
-    // `gbrain init --force --embedding-model voyage:voyage-4`. Two traps made
+    // `tenxbrain init --force --embedding-model voyage:voyage-4`. Two traps made
     // it a silent no-op: the seeded embedding_disabled sentinel set
     // out.noEmbedding (which an explicit flag must clear), and the persist
     // block's ...existingFile spread re-wrote the stale sentinel alongside
@@ -280,7 +280,7 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
       // Step 1: keyless install → deferred-setup sentinel persisted.
       delete process.env.VOYAGE_API_KEY;
       await runInit(['--pglite', '--non-interactive']);
-      const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+      const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
       expect(JSON.parse(readFileSync(cfgPath, 'utf-8')).embedding_disabled).toBe(true);
       // Step 2: the key arrives; run the documented recovery command.
       process.env.VOYAGE_API_KEY = 'pa-test-voyage';
@@ -337,7 +337,7 @@ describe('E2E: fresh gbrain init --pglite → import → embed works end-to-end'
       console.warn = origWarn;
     }
 
-    const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+    const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
     const cfg = JSON.parse(readFileSync(cfgPath, 'utf-8'));
 
     const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');

@@ -1,6 +1,6 @@
 /**
  * The cycle-lock members the import path takes (BrainEngine acquireCycleLock, refreshCycleLock, releaseCycleLock), served from the
- * store's `gbrain_cycle_locks` rows, and job admission (BrainEngine admitJob) from its `minion_jobs` rows (rust/docs/store/jobs.md).
+ * store's `tenxbrain_cycle_locks` rows, and job admission (BrainEngine admitJob) from its `minion_jobs` rows (rust/docs/store/jobs.md).
  * Timestamps cross the binding as ISO strings and come back as `Date`s, as PGLite returns them.
  */
 import type { BrainEngine } from '../../engine.ts';

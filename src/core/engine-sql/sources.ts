@@ -77,7 +77,7 @@ export async function updateSourceConfig(exec: SqlExecutor, sourceId: string, pa
     // JSON (one of the historical bad shapes this path repairs) would make the
     // bare `::jsonb` cast raise `invalid input syntax for type json`, failing
     // the whole UPDATE. Postgres has no `try_cast`, so the cast goes through
-    // gbrain_try_jsonb (NULL on unparseable text; Postgres 15+, unlike IS JSON,
+    // tenxbrain_try_jsonb (NULL on unparseable text; Postgres 15+, unlike IS JSON,
     // #7112): parseable inner text is double-encoded config and gets parsed;
     // unparseable text falls back to `{}`.
     // The guard keeps the merge a single atomic statement (no extra round-trip,
@@ -206,7 +206,7 @@ export async function countDefaultSourceSplit(exec: RawQuery): Promise<DefaultSo
 }
 
 /**
- * Sets the source's last sync time to the database clock (`now()`): the stamp a clean `gbrain import` of a folder
+ * Sets the source's last sync time to the database clock (`now()`): the stamp a clean `tenxbrain import` of a folder
  * source makes (#1691). Returns whether a source was stamped; an unknown source changes nothing. One statement: the
  * sync paths that also stamp an incarnation or newest_content_at keep their own writes until they move here.
  */

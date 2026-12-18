@@ -4,7 +4,7 @@
  * Issue #2: function was defined but never invoked. Now wired into runSync
  * after a successful sync (skips on dry_run / blocked_by_failures / failure).
  *
- * Tests cover: happy path, idempotency, GBRAIN_NO_GITIGNORE escape hatch,
+ * Tests cover: happy path, idempotency, TENX_NO_GITIGNORE escape hatch,
  * submodule detection, write-error graceful degradation, and the "no
  * config — no-op" path.
  */
@@ -23,21 +23,21 @@ let originalWarn: typeof console.warn;
 let originalEnv: string | undefined;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-mgi-test-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-mgi-test-'));
   __resetMissingStorageWarning();
   warnings = [];
   originalWarn = console.warn;
   console.warn = (...args: unknown[]) => {
     warnings.push(args.map(String).join(' '));
   };
-  originalEnv = process.env.GBRAIN_NO_GITIGNORE;
-  delete process.env.GBRAIN_NO_GITIGNORE;
+  originalEnv = process.env.TENX_NO_GITIGNORE;
+  delete process.env.TENX_NO_GITIGNORE;
 });
 
 afterEach(() => {
   console.warn = originalWarn;
-  if (originalEnv === undefined) delete process.env.GBRAIN_NO_GITIGNORE;
-  else process.env.GBRAIN_NO_GITIGNORE = originalEnv;
+  if (originalEnv === undefined) delete process.env.TENX_NO_GITIGNORE;
+  else process.env.TENX_NO_GITIGNORE = originalEnv;
   // Restore permissions for cleanup.
   try {
     chmodSync(tmp, 0o755);
@@ -49,7 +49,7 @@ afterEach(() => {
 
 function writeStorageConfig(): void {
   writeFileSync(
-    join(tmp, 'gbrain.yml'),
+    join(tmp, 'tenxbrain.yml'),
     `storage:
   db_tracked:
     - people/
@@ -61,7 +61,7 @@ function writeStorageConfig(): void {
 }
 
 describe('manageGitignore', () => {
-  test('no-op when gbrain.yml is absent', () => {
+  test('no-op when tenxbrain.yml is absent', () => {
     manageGitignore(tmp);
     expect(existsSync(join(tmp, '.gitignore'))).toBe(false);
     expect(warnings).toEqual([]);
@@ -69,7 +69,7 @@ describe('manageGitignore', () => {
 
   test('no-op when storage config has empty db_only', () => {
     writeFileSync(
-      join(tmp, 'gbrain.yml'),
+      join(tmp, 'tenxbrain.yml'),
       `storage:
   db_tracked:
     - people/
@@ -84,7 +84,7 @@ describe('manageGitignore', () => {
     writeStorageConfig();
     manageGitignore(tmp);
     const content = readFileSync(join(tmp, '.gitignore'), 'utf-8');
-    expect(content).toContain('# Auto-managed by gbrain');
+    expect(content).toContain('# Auto-managed by tenxbrain');
     expect(content).toContain('media/x/');
     expect(content).toContain('media/articles/');
   });
@@ -111,9 +111,9 @@ describe('manageGitignore', () => {
     expect(content).toContain('media/x/');
   });
 
-  test('GBRAIN_NO_GITIGNORE=1 skips entirely', () => {
+  test('TENX_NO_GITIGNORE=1 skips entirely', () => {
     writeStorageConfig();
-    process.env.GBRAIN_NO_GITIGNORE = '1';
+    process.env.TENX_NO_GITIGNORE = '1';
     manageGitignore(tmp);
     expect(existsSync(join(tmp, '.gitignore'))).toBe(false);
   });
@@ -189,16 +189,16 @@ describe('manageGitignore collector/db_only collision warning (#2788)', () => {
   let savedEnv: Record<string, string | undefined>;
 
   beforeEach(() => {
-    recipesDir = mkdtempSync(join(tmpdir(), 'gbrain-recipes-'));
+    recipesDir = mkdtempSync(join(tmpdir(), 'tenxbrain-recipes-'));
     savedEnv = {};
     // Make embedded recipes (calendar-to-brain) deterministically unconfigured
     // and point recipe discovery at our temp dir.
-    for (const k of [...SECRET_ENV_KEYS, 'GBRAIN_RECIPES_DIR', 'GBRAIN_HOME']) {
+    for (const k of [...SECRET_ENV_KEYS, 'TENX_RECIPES_DIR', 'TENX_HOME']) {
       savedEnv[k] = process.env[k];
     }
     for (const k of SECRET_ENV_KEYS) delete process.env[k];
-    process.env.GBRAIN_RECIPES_DIR = recipesDir;
-    process.env.GBRAIN_HOME = recipesDir; // heartbeat reads stay hermetic
+    process.env.TENX_RECIPES_DIR = recipesDir;
+    process.env.TENX_HOME = recipesDir; // heartbeat reads stay hermetic
     writeFileSync(
       join(recipesDir, 'test-collector.md'),
       '---\nid: test-collector\nname: Test Collector\noutput_paths:\n  - media/x/inbox/\n---\nBody.\n',
@@ -226,7 +226,7 @@ describe('manageGitignore collector/db_only collision warning (#2788)', () => {
   });
 
   test('no warning when the collector writes outside every db_only path', () => {
-    writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only:\n    - archive/\n');
+    writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - archive/\n');
     manageGitignore(tmp);
     expect(warnings.filter((w) => /collector 'test-collector'/.test(w))).toEqual([]);
   });
@@ -237,7 +237,7 @@ describe('manageGitignore anchors single-segment db_only dirs (#10102)', () => {
 
   test('a single-segment db_only dir ignores only the root directory, not nested tracked ones', () => {
     spawnSync('git', ['init', '-q'], { cwd: tmp });
-    writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only:\n    - decisions/\n    - media/x/\n');
+    writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - decisions/\n    - media/x/\n');
     mkdirSync(join(tmp, 'docs', 'decisions'), { recursive: true });
     writeFileSync(join(tmp, 'docs', 'decisions', 'x.md'), '# x\n');
     manageGitignore(tmp);
@@ -250,7 +250,7 @@ describe('manageGitignore anchors single-segment db_only dirs (#10102)', () => {
   });
 
   test('an existing unanchored or anchored entry is not written again', () => {
-    writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only:\n    - decisions/\n    - notes/\n');
+    writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - decisions/\n    - notes/\n');
     writeFileSync(join(tmp, '.gitignore'), 'decisions/\n/notes/\n');
     manageGitignore(tmp);
     expect(readFileSync(join(tmp, '.gitignore'), 'utf-8')).toBe('decisions/\n/notes/\n');

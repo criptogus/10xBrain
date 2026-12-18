@@ -1,6 +1,6 @@
 # Refresh algorithm (diff-and-propose)
 
-`gbrain integrations install agent-voice --refresh` re-walks the manifest, classifies every file into one of six states, and applies a deterministic decision per state. The implementation is in `src/commands/integrations.ts` under the `install_kind: copy-into-host-repo` branch (`refreshRecipeIntoHostRepo` / `classifyForRefresh`).
+`10xbrain integrations install agent-voice --refresh` re-walks the manifest, classifies every file into one of six states, and applies a deterministic decision per state. The implementation is in `src/commands/integrations.ts` under the `install_kind: copy-into-host-repo` branch (`refreshRecipeIntoHostRepo` / `classifyForRefresh`).
 
 This file is the single home for refresh semantics. `recipes/agent-voice.md` and `install/post-install-hint.md` summarize and link here.
 
@@ -9,9 +9,9 @@ This file is the single home for refresh semantics. `recipes/agent-voice.md` and
 For each file declared in `install/manifest.json` (plus each file in the prior install record):
 
 ```
-Let src_hash   = SHA-256 of gbrain-side file at manifest.src
+Let src_hash   = SHA-256 of 10xbrain-side file at manifest.src
 Let host_path  = <target-repo>/<manifest.target>
-Let recorded   = .gbrain-source.json.files[].sha256 for this entry (absent if new)
+Let recorded   = .tenxbrain-source.json.files[].sha256 for this entry (absent if new)
 Let host_hash  = SHA-256 of host_path (absent if file missing on host side)
 
 State (and what refresh does about it):
@@ -35,14 +35,14 @@ A path-mapping renames table in the manifest (`renames: [{from, to}]`, not yet s
 
 ## The "locally-modified" decision
 
-- **keep-mine** (the default) — leave the host file untouched. The recorded `sha256` in `.gbrain-source.json` is re-baselined to the current host hash, so future refreshes won't re-flag this file until either side changes again.
-- **take-theirs** (`--auto take-theirs`) — copy the gbrain reference over the host file. The recorded SHA becomes the new src_hash.
+- **keep-mine** (the default) — leave the host file untouched. The recorded `sha256` in `.tenxbrain-source.json` is re-baselined to the current host hash, so future refreshes won't re-flag this file until either side changes again.
+- **take-theirs** (`--auto take-theirs`) — copy the 10xbrain reference over the host file. The recorded SHA becomes the new src_hash.
 
-There is no `merge` option and no diff output. To hand-merge: run `--dry-run` to find locally-modified files, diff them yourself against the gbrain-side reference (the `src` path printed per file), merge in your editor, then re-run `--refresh`.
+There is no `merge` option and no diff output. To hand-merge: run `--dry-run` to find locally-modified files, diff them yourself against the 10xbrain-side reference (the `src` path printed per file), merge in your editor, then re-run `--refresh`.
 
 ## Transaction journal (audit log)
 
-`<target-repo>/services/voice-agent/.gbrain-source.refresh.log` is a JSONL append-only file. Each line records one refresh event:
+`<target-repo>/services/voice-agent/.tenxbrain-source.refresh.log` is a JSONL append-only file. Each line records one refresh event:
 
 ```json
 {"ts": "2026-05-17T12:34:56Z", "event": "preserved_local", "src": "code/server.mjs", "target": "services/voice-agent/code/server.mjs", "decision": "keep-mine"}
@@ -53,10 +53,10 @@ The journal is an **audit log only** — grep it to see which files were touched
 ## CLI surface
 
 ```bash
-gbrain integrations install agent-voice --target <repo> --refresh
-gbrain integrations install agent-voice --target <repo> --refresh --dry-run              # report-only, per-file detail
-gbrain integrations install agent-voice --target <repo> --refresh --auto take-theirs     # always take upstream
-gbrain integrations install agent-voice --target <repo> --refresh --auto keep-mine       # explicit form of the default
+10xbrain integrations install agent-voice --target <repo> --refresh
+10xbrain integrations install agent-voice --target <repo> --refresh --dry-run              # report-only, per-file detail
+10xbrain integrations install agent-voice --target <repo> --refresh --auto take-theirs     # always take upstream
+10xbrain integrations install agent-voice --target <repo> --refresh --auto keep-mine       # explicit form of the default
 ```
 
 `--auto <decision>` applies the named decision to ALL `locally-modified` files (and, for `take-theirs`, also restores host-deleted files and cleans up source-deleted orphans). Useful for CI lanes.

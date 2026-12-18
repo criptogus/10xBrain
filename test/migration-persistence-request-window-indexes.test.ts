@@ -71,7 +71,7 @@ for (const backend of testBackends()) describe(`[${backend}] #10605 the request 
     expect(await states()).toEqual(['valid', 'valid']);
   });
 
-  test('dropped indexes are rebuilt by the migration handler and by gbrain repair request-indexes', async () => {
+  test('dropped indexes are rebuilt by the migration handler and by tenxbrain repair request-indexes', async () => {
     for (const index of INDEXES) await engine.executeRaw(`DROP INDEX ${index.name}`);
     expect(await states()).toEqual(['missing', 'missing']);
     await migration!.handler!(engine);

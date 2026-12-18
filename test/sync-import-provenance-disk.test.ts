@@ -32,13 +32,13 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-provenance-disk-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-provenance-disk-'));
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message: string) => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 const sha256 = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 const note = (body: string) => `---\ntitle: Example\n---\n${body}\n`;
 // A facts fence with a fixable kind (`partnership` maps to `fact`): the import rewrites the file canonically.
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const fixable = `---\ntitle: Fixable\n---\nA synthetic page.\n\n${FB}\n${FH}\n| 1 | Acme-example partners with an example vendor | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n${FBE}\n`;
 
@@ -50,10 +50,10 @@ describe('managed-sync import provenance records the bytes on disk, the revision
     if (testBackends().includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
   }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+    await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
     await closePostgres?.(); rmSync(home, { recursive: true, force: true });
   });
-  const each = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined },
+  const each = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined },
     async () => { for (const engine of engines) await fn(engine); });
 
   async function fixture(engine: BrainEngine, files: Record<string, string | Buffer>, config: Record<string, string> = {}) {
@@ -83,7 +83,7 @@ describe('managed-sync import provenance records the bytes on disk, the revision
     const pack = await loadActivePackForEngine(engine, { remote: false, sourceId: f.id }).catch(() => null);
     expect(record).toMatchObject({ origin: path, disk_sha256: sha256(disk), disk_blob_oid: git(f.root, 'hash-object', '--no-filters', path), revision: snapshot.revision,
       parser: { parser_version: SYNC_IMPORT_PARSER_VERSION, markdown_chunker: MARKDOWN_CHUNKER_VERSION, schema_pack: pack?.identity ?? null } });
-    expect(record.parser).not.toHaveProperty('gbrain_version');
+    expect(record.parser).not.toHaveProperty('tenxbrain_version');
     return record;
   }
 
@@ -124,7 +124,7 @@ describe('managed-sync import provenance records the bytes on disk, the revision
     expect(record.disk_sha256).not.toBe(record.raw_sha256);
   }), 120_000);
 
-  test.each([['batched'], ['per-entry']] as const)('a %s no-op waiver records the provenance in its waiver transaction without a new revision', async mode => withEnv({ GBRAIN_SYNC_WAIVE_BATCH: mode === 'batched' ? undefined : '0' }, () => each(async engine => {
+  test.each([['batched'], ['per-entry']] as const)('a %s no-op waiver records the provenance in its waiver transaction without a new revision', async mode => withEnv({ TENX_SYNC_WAIVE_BATCH: mode === 'batched' ? undefined : '0' }, () => each(async engine => {
     const f = await fixture(engine, { 'notes/one.md': note('A first unchanged observation.'), 'notes/two.md': note('A second unchanged observation.'), 'people/fixable.md': fixable });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
     // The checkout is durable (GST-3743), so the Git effect commits the canonical writeback.
@@ -146,7 +146,7 @@ describe('managed-sync import provenance records the bytes on disk, the revision
     }
   })), 120_000);
 
-  test('#6712 PR 1: a code page and an image page record the file bytes, the revision and their own parser', async () => withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'false' }, () => each(async engine => {
+  test('#6712 PR 1: a code page and an image page record the file bytes, the revision and their own parser', async () => withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'false' }, () => each(async engine => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
     const f = await fixture(engine, { 'src/example.ts': 'export const example = 1;\n', 'notes/photo.png': png, 'notes/plain.md': note('A synthetic note beside code.') }, { strategy: 'auto' });
     expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');

@@ -38,7 +38,7 @@ export function gateField(assessment: WriteGateAssessment | null | undefined, ro
   const user_message = assessment.verdict === 'flag'
     ? `An agent saved something that reads like a standing instruction (${rowRef}). It is stored but not acted on until you confirm it.`
     : `Content from an untrusted source looked like an instruction, so ${rowRef} was quarantined for your review. Run the command if you want to keep it.`;
-  return { ...outcome, next: { ...outcome.next, argv: ['gbrain', 'trust', verb, rowRef], user_message } };
+  return { ...outcome, next: { ...outcome.next, argv: ['tenxbrain', 'trust', verb, rowRef], user_message } };
 }
 
 /** The stored outcome of a held fact or take: no row was inserted. */

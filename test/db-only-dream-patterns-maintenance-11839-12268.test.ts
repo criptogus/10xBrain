@@ -41,7 +41,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
 const engines: Array<{ name: string; engine: BrainEngine }> = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-db-only-maint-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-db-only-maint-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let restoreWriteWait: () => void = () => {};
 
@@ -90,12 +90,12 @@ async function withSourceEnv(
   } = {},
 ) {
   for (const { name: backend, engine } of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-db-only-case-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-db-only-case-'));
     const sourceId = opts.sourceId ?? `dbonly-${randomUUID().slice(0, 8)}`;
     const localPath = typeof opts.localPath === 'function' ? opts.localPath(dir) : (opts.localPath ?? null);
     const repoPath = typeof opts.repoPath === 'function' ? opts.repoPath(dir) : (opts.repoPath ?? null);
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('DELETE FROM config WHERE key IN ($1, $2, $3, $4, $5)', [
           'sync.repo_path',
@@ -133,7 +133,7 @@ async function withSourceEnv(
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       if (sourceId === 'default') {
         await engine.transaction(async tx => {
-          await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
           await tx.executeRaw('DELETE FROM persistence_source_bindings WHERE source_id=$1', ['default']);
         });
         await engine.executeRaw("UPDATE sources SET local_path=NULL, config='{}'::jsonb WHERE id='default'");

@@ -13,7 +13,7 @@
  * TRAVERSE_WALK_ROW_CAP), reporting median and p95 wall time over --runs runs.
  *
  * Usage: bun scripts/bench-graph-walk.ts [--runs 5] [--json]
- * Runs on PGLite. Set GBRAIN_BENCH_DATABASE_URL to a disposable test database
+ * Runs on PGLite. Set TENX_BENCH_DATABASE_URL to a disposable test database
  * to run the same walks on Postgres (its pages and links tables are reset).
  */
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
@@ -58,7 +58,7 @@ async function seed(engine: BrainEngine) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  await engine.addLinksBatch(links); // gbrain-allow-direct-insert: benchmark fixture seeding a throwaway brain
+  await engine.addLinksBatch(links); // tenxbrain-allow-direct-insert: benchmark fixture seeding a throwaway brain
   const seen = new Set<string>();
   const from: number[] = [];
   const to: number[] = [];
@@ -112,7 +112,7 @@ await pglite.connect({});
 await pglite.initSchema();
 results.push(...await bench('pglite', pglite));
 await pglite.disconnect();
-const url = process.env.GBRAIN_BENCH_DATABASE_URL;
+const url = process.env.TENX_BENCH_DATABASE_URL;
 if (url) {
   const pg = new PostgresEngine();
   await pg.connect({ database_url: url });

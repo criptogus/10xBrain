@@ -27,7 +27,7 @@ import { decodeValue, encodeArgs } from '../src/shadow/codec.ts';
 import { configDir } from '../src/core/config.ts';
 
 const dirs: string[] = [];
-const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'gbrain-capture-')); dirs.push(d); return d; };
+const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-capture-')); dirs.push(d); return d; };
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 /** A small in-memory brain. `dropWrites` returns the right receipt but stores nothing (the negative control). */
@@ -139,7 +139,7 @@ describe('capture and purge', () => {
     const rolled = recs.find(r => r.kind === 'tx' && r.phase === 'rolled_back')!;
     expect(recs.filter(r => r.member === 'putPage' && JSON.stringify(r.args).includes('notes/tx-rolled')).every(r => r.tx === rolled.tx)).toBe(true);
   });
-  test('kill switch: the off marker and GBRAIN_SHADOW_CAPTURE=off stop the next flush and delete nothing', async () => {
+  test('kill switch: the off marker and TENX_SHADOW_CAPTURE=off stop the next flush and delete nothing', async () => {
     const { cap, home } = recordingCapture();
     const before = await recordSession(cap, home);
     expect(before.length).toBeGreaterThan(0);
@@ -149,7 +149,7 @@ describe('capture and purge', () => {
     await e.getPage('a');
     await writer.flush();
     rmSync(captureOffMarker(cap));
-    const envOff = new CaptureWriter(cap, home, { GBRAIN_SHADOW_CAPTURE: 'off' });
+    const envOff = new CaptureWriter(cap, home, { TENX_SHADOW_CAPTURE: 'off' });
     await wrapCaptureEngine(fakeEngine() as unknown as BrainEngine, envOff).getPage('b');
     await envOff.flush();
     expect(segmentRecords(cap).length).toBe(before.length);
@@ -419,7 +419,7 @@ describe('review round 1: consent, purge retry, seal accounting', () => {
       const { e, release } = slowEngine();
       const pending = wrapCaptureEngine(e, new CaptureWriter(cap, home, env)).getPage(PRIVATE.slug);
       const seal = sealEpoch(cap, { home, timeoutMs: 5_000 });
-      if (how === 'marker') writeFileSync(captureOffMarker(cap), 'off\n'); else env.GBRAIN_SHADOW_CAPTURE = 'off';
+      if (how === 'marker') writeFileSync(captureOffMarker(cap), 'off\n'); else env.TENX_SHADOW_CAPTURE = 'off';
       release();
       await pending;
       const r = (await seal)!;

@@ -14,7 +14,7 @@ import type { Migration } from './types.ts';
 //   - payload-id: no page holds the slug, no history, and the payload names a page of the same source: bound to it;
 //   - reused-name / two candidates: a page created after the hold now holds the slug, the name moved, or more than one
 //     page qualifies: the hold stays unbound, `page_candidates` lists every candidate page, and the readers hold it
-//     for each of them and for the page at its slug (`gbrain doctor` lists it for the owner);
+//     for each of them and for the page at its slug (`tenxbrain doctor` lists it for the owner);
 //   - purged / never-a-page: no candidate: unbound, matched by slug as before.
 // Holds the backfill binds to one page can collide on the new key (the same content held under two slugs the page had).
 // Identical twins (same payload, tier, reasons and status) merge into the earliest one, adding their sightings and

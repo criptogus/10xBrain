@@ -88,8 +88,8 @@ describe('trust proposals', () => {
     const requestId = randomUUID();
     const seen = await engine.transaction(async (tx) => {
       await tx.executeRaw(
-        `SELECT set_config('gbrain.write_principal_kind', 'oauth_client', true), set_config('gbrain.write_principal_id', 'client-a', true),
-                set_config('gbrain.write_request', $1, true)`, [requestId]);
+        `SELECT set_config('tenxbrain.write_principal_kind', 'oauth_client', true), set_config('tenxbrain.write_principal_id', 'client-a', true),
+                set_config('tenxbrain.write_request', $1, true)`, [requestId]);
       const { id } = await tx.insertTrustProposal({
         action: 'lower_page', sourceId: 'default', target: { table: 'pages', id: 77 }, before: { tier: 'user_confirmed' }, proposer: 'agent_page_edit',
       });
@@ -233,7 +233,7 @@ describe('page embedding budget', () => {
     const [a, b] = [randomUUID(), randomUUID()];
     const holder = (token: string) => ({ holderPid: 4242, holderHost: 'host-a', acquisitionToken: token, ttlMinutes: 10 });
     const lease = async () => (await raw<{ acquisition_token: string; ttl_expires_at: Date }>(
-      'SELECT acquisition_token, ttl_expires_at FROM gbrain_cycle_locks WHERE id = $1', [leaseId]))[0];
+      'SELECT acquisition_token, ttl_expires_at FROM tenxbrain_cycle_locks WHERE id = $1', [leaseId]))[0];
 
     expect(await engine.takePageEmbeddingLease(leaseId, holder(a))).toBe(true);
     expect(await engine.takePageEmbeddingLease(leaseId, holder(b))).toBe(false);
@@ -247,15 +247,15 @@ describe('page embedding budget', () => {
     await engine.releasePageEmbeddingLease(leaseId, { acquisitionToken: b });
     expect((await lease())!.acquisition_token).toBe(a);
 
-    await raw("UPDATE gbrain_cycle_locks SET ttl_expires_at = now() - interval '1 minute' WHERE id = $1", [leaseId]);
+    await raw("UPDATE tenxbrain_cycle_locks SET ttl_expires_at = now() - interval '1 minute' WHERE id = $1", [leaseId]);
     expect(await engine.takePageEmbeddingLease(leaseId, holder(b))).toBe(true);
     expect((await lease())!.acquisition_token).toBe(b);
 
     await raw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
        VALUES ('embed-page:992', 1, 'gone', now(), now() - interval '1 hour', now(), $1)`, [randomUUID()]);
     await engine.releasePageEmbeddingLease(leaseId, { acquisitionToken: b });
-    expect(await raw("SELECT id FROM gbrain_cycle_locks WHERE id LIKE 'embed-page:%'")).toEqual([]);
+    expect(await raw("SELECT id FROM tenxbrain_cycle_locks WHERE id LIKE 'embed-page:%'")).toEqual([]);
     expect(await engine.takePageEmbeddingLease(leaseId, holder(a))).toBe(true);
     await engine.releasePageEmbeddingLease(leaseId, { acquisitionToken: a });
   });
@@ -561,7 +561,7 @@ describe('calibration profiles', () => {
 });
 
 describe('facts and purges', () => {
-  const fingerprint = async (claim: string) => (await raw<{ h: string }>('SELECT gbrain_fact_fingerprint($1) AS h', [claim]))[0]!.h;
+  const fingerprint = async (claim: string) => (await raw<{ h: string }>('SELECT tenxbrain_fact_fingerprint($1) AS h', [claim]))[0]!.h;
 
   test('insertFactPurge stores one tombstone per source, visibility, subject and claim, and isFactPurged finds it', async () => {
     const claim = 'Acme raised a Series A';
@@ -738,7 +738,7 @@ describe('belief ledger', () => {
     expect(rows.counts).toHaveLength(4);
 
     const inTx = await engine.transaction(async (tx) => {
-      await tx.executeRaw("SELECT set_config('gbrain.write_trust_tier', 'agent_written', true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.write_trust_tier', 'agent_written', true)");
       return tx.readBeliefStateRows({ ...input, slugs: ['belief/none'], pageIds: [stream.id] });
     });
     expect(inTx.writer_tier).toBe('agent_written');
@@ -946,7 +946,7 @@ describe('purge statements', () => {
     const claim = 'Purge target claim for Acme';
     const { id } = await engine.insertFact({ fact: claim, entity_slug: 'companies/acme', source: 'test:purge', visibility: 'world' }, { source_id: 'default' });
     const target = await engine.loadPurgeTarget(id, 'default');
-    const [{ h }] = await raw<{ h: string }>('SELECT gbrain_fact_fingerprint($1) AS h', [claim]);
+    const [{ h }] = await raw<{ h: string }>('SELECT tenxbrain_fact_fingerprint($1) AS h', [claim]);
     expect(target).toMatchObject({
       id, source_id: 'default', visibility: 'world', fact: claim, entity_slug: 'companies/acme', source_markdown_slug: null, fact_hash: h, embedding: null,
     });
@@ -968,7 +968,7 @@ describe('purge statements', () => {
     expect(await engine.insertTakePurge({ sourceId: 'default', subject: 'purges/page-with-takes', requestId, pageId: withTakes.id })).toBe(true);
     const stored = await raw<{ claim_hash: string; request_id: string }>(
       "SELECT claim_hash, request_id::text AS request_id FROM take_purges WHERE subject = 'purges/page-with-takes' ORDER BY claim_hash");
-    const expected = await raw<{ h: string }>("SELECT gbrain_fact_fingerprint(c) AS h FROM unnest(ARRAY['Alpha take claim', 'Beta take claim']) c ORDER BY 1");
+    const expected = await raw<{ h: string }>("SELECT tenxbrain_fact_fingerprint(c) AS h FROM unnest(ARRAY['Alpha take claim', 'Beta take claim']) c ORDER BY 1");
     expect(stored).toEqual(expected.map((e) => ({ claim_hash: e.h, request_id: requestId })));
     expect(await engine.insertTakePurge({ sourceId: 'default', subject: 'purges/page-with-takes', requestId, pageId: withTakes.id })).toBe(false);
     const bare = await page('purges/page-without-takes');

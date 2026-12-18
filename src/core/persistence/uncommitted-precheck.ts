@@ -95,7 +95,7 @@ export function uncommittedWaitRefusal(input: {
       retryable: true,
       docs: 'docs/guides/write-refusals.md#uncommitted_local_edit',
       fix: {
-        argv: ['gbrain', 'sources', 'writer', 'status', '--source', input.sourceId, '--json'],
+        argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', input.sourceId, '--json'],
         consent: [],
         actor: 'provider',
         requires_exclusive: false,

@@ -44,7 +44,7 @@ describe('frame rules on the owner', () => {
   let aborted = 0;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-frames-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-frames-'));
     // A stand-in owner engine. getHealth runs until its request signal aborts; getConfig answers at once.
     const owner = {
       kind: 'pglite', capabilities: new Set<string>(),
@@ -202,7 +202,7 @@ const ownerHello = (version = OWNER_IPC_VERSION) => ({ t: 'hello', version, pid:
 
 describe('frame rules on the client', () => {
   test('connectOwner refuses an owner hello of another version with owner_ipc_protocol version_mismatch', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-frames-c-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-frames-c-'));
     const owner = await rawOwner(dir, ownerHello(OWNER_IPC_VERSION + 1), f => ({ t: 'result', id: f.id, ok: true, value: encodeValue(null) }));
     try {
       const outcome = await connectOwner(owner.socketPath).then(c => { c.close(); return null; }, e => e as OperationError);
@@ -218,7 +218,7 @@ describe('frame rules on the client', () => {
 
   // Value: protects=this client refuses a version 1 owner, whose answers it would read under the old rules; fails_when=OWNER_IPC_VERSION stays 1; why_new=the test above uses OWNER_IPC_VERSION + 1; seam=none; no_claim=a version 3 owner
   test('connectOwner refuses a version 1 owner with a clear owner_ipc_protocol version_mismatch', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-frames-v1-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-frames-v1-'));
     const owner = await rawOwner(dir, ownerHello(1), f => ({ t: 'result', id: f.id, ok: true, value: encodeValue(null) }));
     try {
       const outcome = await connectOwner(owner.socketPath).then(c => { c.close(); return null; }, e => e as OperationError);
@@ -248,7 +248,7 @@ describe('frame rules on the client', () => {
 
   // Value: protects=a client fails only the call whose answer carries a misplaced guard, with result_undecodable, and never hands the caller a plain object for the page body; fails_when=the decoder falls back to a plain object; why_new=the result_undecodable test below uses a malformed frame, not a guard; seam=none; no_claim=a guard in a guarded field, which other tests cover
   test('an answer with a guard outside a guarded field fails that call with result_undecodable', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-frames-g-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-frames-g-'));
     const owner = await rawOwner(dir, ownerHello(), f => ({ t: 'result', id: f.id, ok: true, value: { slug: 'a', notes: { $t: 'guard', site: 'getPage' } } }));
     try {
       const connection = await connectOwner(owner.socketPath);
@@ -266,7 +266,7 @@ describe('frame rules on the client', () => {
   test('an owner hello whose version or pid is an object is refused with owner_ipc_protocol version_mismatch, with no exception out of the reader', async () => {
     const hostile = { toString: null };
     for (const helloFrame of [{ ...ownerHello(), version: hostile }, { ...ownerHello(OWNER_IPC_VERSION + 1), pid: hostile }]) {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-frames-h-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-frames-h-'));
       const owner = await rawOwner(dir, helloFrame as Frame, f => ({ t: 'result', id: f.id, ok: true, value: encodeValue(null) }));
       try {
         const outcome = await connectOwner(owner.socketPath, { timeoutMs: 1_000 }).then(c => { c.close(); return null; }, e => e as OperationError);
@@ -282,7 +282,7 @@ describe('frame rules on the client', () => {
 
   // Value: protects=an answer whose id is an object is ignored and the connection and the next call go on; fails_when=the id is converted with Number() and throws out of the socket reader; why_new=every other answer here carries a number id; seam=none; no_claim=what becomes of the call that frame was meant for
   test('an answer frame whose id is an object is ignored: no exception out of the reader, the next call works', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-frames-i-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-frames-i-'));
     const owner = await rawOwner(dir, ownerHello(), f => f.id === 1
       ? { t: 'result', id: { toString: null }, ok: true, value: encodeValue('never') }
       : { t: 'result', id: f.id, ok: true, value: encodeValue('fine') });
@@ -302,7 +302,7 @@ describe('frame rules on the client', () => {
   });
 
   test('an answer this process cannot read fails only that call with result_undecodable; the next call works', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-frames-d-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-frames-d-'));
     // The first call's answer holds a function tag, which a result decoder refuses; every later call gets a string.
     const owner = await rawOwner(dir, ownerHello(), f => f.id === 1
       ? { t: 'result', id: f.id, ok: true, value: { $t: 'fn', k: '0' } }
@@ -328,7 +328,7 @@ describe('deadlines over 2^31-1 ms', () => {
   const FAR = 2 ** 31 + 10_000;
 
   test('the owner waits for a call whose deadline is weeks away instead of ending it at once', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-far-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-far-'));
     const owner = {
       kind: 'pglite', capabilities: new Set<string>(),
       getConfig: async () => { await Bun.sleep(100); return 'slow value'; },
@@ -349,7 +349,7 @@ describe('deadlines over 2^31-1 ms', () => {
   });
 
   test('the client waits for an answer whose deadline is weeks away instead of ending the call at once', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-far-c-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-far-c-'));
     // A raw owner that ignores deadlines, so only the client's own timer can end the call.
     const owner = await rawOwner(dir, ownerHello(), f => ({ t: 'result', id: f.id, ok: true, value: encodeValue('late value') }), 100);
     const connection = await connectOwner(owner.socketPath);

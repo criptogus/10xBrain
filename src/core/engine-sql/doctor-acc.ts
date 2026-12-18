@@ -10,7 +10,7 @@ export async function listPolicySourceIds(raw: EngineRawRead): Promise<string[]>
 
 /** Whether the database role cannot read the folder access tables (row-level security hides them). */
 export async function isAccessStateUnreadable(raw: EngineRawRead): Promise<boolean> {
-  const [row] = await raw<{ unreadable: boolean }>('SELECT gbrain_access_state_unreadable() AS unreadable');
+  const [row] = await raw<{ unreadable: boolean }>('SELECT tenxbrain_access_state_unreadable() AS unreadable');
   return Boolean(row?.unreadable);
 }
 
@@ -512,7 +512,7 @@ export interface ReaderNarrowingRow { source_id: string; slug: string; readers: 
 export function listMalformedReaderPages(raw: EngineRawRead, limit: number): Promise<MalformedReaderPageRow[]> {
   return raw<MalformedReaderPageRow>(
     `SELECT source_id, slug, count(*) OVER ()::int AS total FROM pages
-      WHERE deleted_at IS NULL AND frontmatter->'readable_by' IS NOT NULL AND gbrain_access_readers(frontmatter) = ARRAY['!nobody']::text[]
+      WHERE deleted_at IS NULL AND frontmatter->'readable_by' IS NOT NULL AND tenxbrain_access_readers(frontmatter) = ARRAY['!nobody']::text[]
       ORDER BY source_id COLLATE "C", slug COLLATE "C" LIMIT $1`, [limit]);
 }
 
@@ -523,7 +523,7 @@ export function listMalformedReaderPages(raw: EngineRawRead, limit: number): Pro
 export function listUnknownReaders(raw: EngineRawRead, limit: number): Promise<UnknownReaderRow[]> {
   return raw<UnknownReaderRow>(
     `WITH named AS (
-       SELECT p.source_id, p.slug, r AS reader FROM pages p, unnest(gbrain_access_readers(p.frontmatter)) AS r
+       SELECT p.source_id, p.slug, r AS reader FROM pages p, unnest(tenxbrain_access_readers(p.frontmatter)) AS r
         WHERE p.deleted_at IS NULL AND p.frontmatter->'readable_by' IS NOT NULL AND r <> '!nobody'),
      classified AS (
        SELECT n.*, CASE
@@ -542,7 +542,7 @@ export function listUnknownReaders(raw: EngineRawRead, limit: number): Promise<U
  */
 export function listRecentReaderNarrowings(raw: EngineRawRead, days: number, limit: number): Promise<ReaderNarrowingRow[]> {
   return raw<ReaderNarrowingRow>(
-    `SELECT p.source_id, p.slug, gbrain_access_readers(p.frontmatter) AS readers, p.updated_at::text AS updated_at,
+    `SELECT p.source_id, p.slug, tenxbrain_access_readers(p.frontmatter) AS readers, p.updated_at::text AS updated_at,
             CASE WHEN p.revision_principal_kind IS NULL THEN NULL ELSE p.revision_principal_kind || ':' || p.revision_principal_id END AS writer,
             count(*) OVER ()::int AS total
        FROM pages p

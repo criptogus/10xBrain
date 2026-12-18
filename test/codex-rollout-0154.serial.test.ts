@@ -6,7 +6,7 @@
  * The fixture copies the line shapes quoted in #5163 (0.154.0 and the 0.159.3
  * `ordinal`/`started_at_ms` extras) with synthetic text.
  *
- * SERIAL: mutates GBRAIN_HOME / CODEX_HOME for the hook-lane cases.
+ * SERIAL: mutates TENX_HOME / CODEX_HOME for the hook-lane cases.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ async function drain(gen: AsyncGenerator<ParsedSession, FileDiagnostics>) {
   return { sessions, diag: step.value };
 }
 
-const ENV_KEYS = ['GBRAIN_HOME', 'CODEX_HOME', 'GBRAIN_SEAT', 'GBRAIN_MEMORABLE', 'GBRAIN_HOOKS'] as const;
+const ENV_KEYS = ['TENX_HOME', 'CODEX_HOME', 'TENX_SEAT', 'TENX_MEMORABLE', 'TENX_HOOKS'] as const;
 let tmp: string;
 let saved: Record<string, string | undefined>;
 beforeEach(() => {
@@ -43,7 +43,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
   mkdirSync(join(tmp, 'ws'), { recursive: true });
 });
 afterEach(() => {
@@ -146,7 +146,7 @@ describe('#5163 hook lane: the SessionEnd parser keeps the typed turn', () => {
       harness: 'codex',
       stdin: JSON.stringify({ session_id: 'r-154', transcript_path: rollout, cwd: join(tmp, 'ws') }),
     })).toBe(0);
-    const corpus = join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced', 'r-154.src-_unresolved.txt');
+    const corpus = join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced', 'r-154.src-_unresolved.txt');
     expect(existsSync(corpus)).toBe(true);
     const text = readFileSync(corpus, 'utf8');
     expect(text).toContain('[user]');
@@ -198,7 +198,7 @@ describe('E-N4: assistant turns with no user turn are flagged, never silent', ()
     })).toBe(0);
     const hb = (await readHeartbeatTail(1))[0]!;
     expect(hb).toMatchObject({ event: 'session-end', outcome: 'degraded', reason: 'no_user_turns' });
-    expect(existsSync(join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced', 'r-ao.src-_unresolved.txt'))).toBe(true);
+    expect(existsSync(join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced', 'r-ao.src-_unresolved.txt'))).toBe(true);
   });
 
   describe('ingest', () => {
@@ -256,7 +256,7 @@ describe('#6399: a header-only rollout (Codex opened and closed with no prompt)'
     expect(hb).toMatchObject({ event: 'session-end', outcome: 'ok', reason: 'empty_session', turns: 0 });
     expect(hb.bytes).toBeGreaterThan(19_000);
     expect(existsSync(await hookStatusPath())).toBe(false);
-    expect(existsSync(join(tmp, '.gbrain', 'transcripts', 'corpus', 'r-empty.txt'))).toBe(false);
+    expect(existsSync(join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'r-empty.txt'))).toBe(false);
   });
 
   test('session-end: a header plus an unknown record stays parser_drift', async () => {

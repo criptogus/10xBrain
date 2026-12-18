@@ -26,9 +26,9 @@ for (const scenario of atomBatchCases) test(`managed atom batch ${scenario}`, ()
 for (const scenario of atomAuthorityCases) test(`managed atom authority ${scenario} rejects normal and dry runs before providers`, () => exerciseManagedAtomAuthority(engine, scenario), 60_000);
 
 test('managed public atom extraction publishes searchable atoms and replays without another model call', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atoms-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atoms-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.putPage('notes/example', { type: 'note', title: 'Example', compiled_truth: 'A private project record. '.repeat(40), frontmatter: { visibility: 'private' } });
       const page = (await engine.getPage('notes/example', { sourceId: 'default' }))!;
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');

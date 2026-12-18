@@ -10,7 +10,7 @@ import { AGENT_ACTION_TYPE, isActionSlug, validateActionFrontmatter } from './ac
 
 function logActionOnly(slug: string): OperationError {
   const fix: Action = { mcp: { tool: 'log_action', arguments: { verb: 'spend', summary: '<what was done>', request_id: '<a new UUID>' } }, consent: [], actor: 'agent', requires_exclusive: false,
-    why: 'Record an outside action with log_action: gbrain stamps who logged it and works out whether its evidence holds.' };
+    why: 'Record an outside action with log_action: tenxbrain stamps who logged it and works out whether its evidence holds.' };
   return opError('ledger_log_action_only', `${slug} is an action ledger page; remote callers record actions with log_action, not by writing the page. Nothing was written.`,
     'Call log_action (or policy_reserve for a budget hold) instead of writing the page.', { fix });
 }
@@ -26,8 +26,8 @@ export function admitActionFrontmatter(remote: boolean, slug: string, page: { ty
   const action = isActionSlug(slug) || page.type === AGENT_ACTION_TYPE || page.frontmatter.type === AGENT_ACTION_TYPE || storedType === AGENT_ACTION_TYPE;
   if (!action) return;
   if (remote) throw logActionOnly(slug);
-  if (!isActionSlug(slug)) throw opError('action_invalid', `An agent_action page lives at actions/YYYY/MM/<id>, not ${slug}. Nothing was written.`, 'Record actions with gbrain ledger add or log_action.');
+  if (!isActionSlug(slug)) throw opError('action_invalid', `An agent_action page lives at actions/YYYY/MM/<id>, not ${slug}. Nothing was written.`, 'Record actions with tenxbrain ledger add or log_action.');
   const checked = validateActionFrontmatter(page.frontmatter);
-  if (!checked.ok) throw opError('action_invalid', `${slug}: ${checked.message}. Nothing was written.`, 'Record actions with gbrain ledger add or log_action, which write the exact shape.', { detail: checked.field });
+  if (!checked.ok) throw opError('action_invalid', `${slug}: ${checked.message}. Nothing was written.`, 'Record actions with tenxbrain ledger add or log_action, which write the exact shape.', { detail: checked.field });
   page.frontmatter.visibility = 'private';
 }

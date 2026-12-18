@@ -12,7 +12,7 @@
  * `api_error_status`, any cap, any exit code) to `length` with empty text and
  * the usage as reported. Every other error envelope stays a typed failure.
  *
- * A POSIX shell stub at GBRAIN_CLAUDE_CLI_BIN plays the CLI; it records the
+ * A POSIX shell stub at TENX_CLAUDE_CLI_BIN plays the CLI; it records the
  * cap it was handed so the ladder cases can assert the sequence of calls.
  * "Real gateway" below means the gateway code path with the stub transport;
  * no live provider account is used.
@@ -73,7 +73,7 @@ async function withCli<T>(
   chmodSync(bin, 0o755);
   const stub: Stub = { dir, caps: () => (existsSync(capsPath) ? readFileSync(capsPath, 'utf8').trimEnd().split('\n') : []) };
   try {
-    return await withEnv({ GBRAIN_CLAUDE_CLI_BIN: bin, CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined }, () => run(stub));
+    return await withEnv({ TENX_CLAUDE_CLI_BIN: bin, CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined }, () => run(stub));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -177,13 +177,13 @@ function workRecordFromPage(workKey: string, page: Page | null): WorkRecord | nu
  * alias of an existing one (the default `skip` would restore nothing while that page still has the URL).
  */
 function restoreArgv(sourceId: string, work: WorkRecord | undefined): string[] {
-  if (!work || work.memberships.length > 0 || !work.display_url) return ['gbrain', 'sync', '--source', sourceId];
+  if (!work || work.memberships.length > 0 || !work.display_url) return ['tenxbrain', 'sync', '--source', sourceId];
   const role = work.owner_role !== 'author' ? ['--role', work.owner_role] : [];
   if (work.adopted_from) {
-    return ['gbrain', 'works', 'adopt', `${work.adopted_from.source_id}:${work.adopted_from.slug}`, '--source', sourceId, ...role,
+    return ['tenxbrain', 'works', 'adopt', `${work.adopted_from.source_id}:${work.adopted_from.slug}`, '--source', sourceId, ...role,
       ...(work.subtype !== 'article' ? ['--subtype', work.subtype] : [])];
   }
-  return ['gbrain', 'works', 'add', work.display_url, '--source', sourceId, ...role,
+  return ['tenxbrain', 'works', 'add', work.display_url, '--source', sourceId, ...role,
     ...(work.subtype !== (extractYouTubeVideoId(work.display_url) ? 'video' : 'article') ? ['--subtype', work.subtype] : []),
     ...(work.origin !== 'first_party' ? ['--ownership', work.origin] : []),
     ...(work.alias_of ? ['--on-existing', 'alias'] : [])];
@@ -243,7 +243,7 @@ export async function worksFeedsAdd(
   assertPublishedWorksSqlCapability(engine);
   const selectors = [opts.youtubeChannel, opts.youtubePlaylist, opts.podcastFeed, opts.blogFeed].filter(Boolean);
   if (selectors.length !== 1) {
-    throw opError('invalid_params', 'Specify exactly one feed flag (--youtube-channel, --youtube-playlist, --podcast-feed, or --blog-feed).', 'Pass one feed selector per gbrain works feeds add call.');
+    throw opError('invalid_params', 'Specify exactly one feed flag (--youtube-channel, --youtube-playlist, --podcast-feed, or --blog-feed).', 'Pass one feed selector per tenxbrain works feeds add call.');
   }
   const nowIso = new Date(deps.now ? deps.now() : Date.now()).toISOString();
   const ownership: PublishedWorkOwnership = opts.ownership ?? 'solo';
@@ -309,7 +309,7 @@ export async function worksFeedsRemove(
   const initialMeta = await loadActivePublishedWorksSource(engine, sourceId);
   const initialCfg = parsePublishedWorksSourceConfig(initialMeta.config, initialMeta.local_path ?? '');
   if (!initialCfg.feeds.some((f) => f.feed_id === feedId)) {
-    throw opError('invalid_params', `Feed "${feedId}" is not registered on source "${sourceId}".`, `Run gbrain works feeds list --source ${sourceId} to inspect registered feed IDs.`);
+    throw opError('invalid_params', `Feed "${feedId}" is not registered on source "${sourceId}".`, `Run tenxbrain works feeds list --source ${sourceId} to inspect registered feed IDs.`);
   }
   const managed = await readManagedMode(engine);
   if (mode === 'remove-pages' && managed) {
@@ -341,7 +341,7 @@ export async function worksFeedsRemove(
   return withPublishedWorksLease(engine, sourceId, {}, async (lease) => {
     const cfg = parsePublishedWorksSourceConfig(lease.source.config, lease.source.local_path ?? '');
     if (!cfg.feeds.some((f) => f.feed_id === feedId)) {
-      throw opError('invalid_params', `Feed "${feedId}" is not registered on source "${sourceId}".`, `Run gbrain works feeds list --source ${sourceId} to inspect registered feed IDs.`);
+      throw opError('invalid_params', `Feed "${feedId}" is not registered on source "${sourceId}".`, `Run tenxbrain works feeds list --source ${sourceId} to inspect registered feed IDs.`);
     }
     const nextFeeds = cfg.feeds.filter((f) => f.feed_id !== feedId);
     let removedPages = 0;
@@ -489,7 +489,7 @@ export async function worksRefresh(
       const nowIso = new Date(deps.now ? deps.now() : Date.now()).toISOString();
       const { state, cursorKey } = await loadPublishedWorksState(engine, sourceId, sourceMeta.incarnation, cfg, managed);
       const rec = findWorkRecord(state.works, slugOrKey);
-      if (!rec) throw opError('not_found', `Work "${slugOrKey}" was not found in source "${sourceId}".`, `Run gbrain works list --source ${sourceId} to see indexed works.`);
+      if (!rec) throw opError('not_found', `Work "${slugOrKey}" was not found in source "${sourceId}".`, `Run tenxbrain works list --source ${sourceId} to see indexed works.`);
       const apiKey = resolveYouTubeApiKey(cfg.tokenEnv, deps.env);
       const budget = createRunBudget(deps);
       const ytId = extractYouTubeVideoId(rec.display_url);
@@ -542,10 +542,10 @@ export async function worksAttachTranscript(
       const nowIso = new Date(deps.now ? deps.now() : Date.now()).toISOString();
       const { state, cursorKey } = await loadPublishedWorksState(engine, sourceId, sourceMeta.incarnation, cfg, managed);
       const rec = findWorkRecord(state.works, slugOrKey);
-      if (!rec) throw opError('not_found', `Work "${slugOrKey}" was not found in source "${sourceId}".`, `Run gbrain works list --source ${sourceId}.`);
+      if (!rec) throw opError('not_found', `Work "${slugOrKey}" was not found in source "${sourceId}".`, `Run tenxbrain works list --source ${sourceId}.`);
       // The snapshot carries the page's tags; getPage's frontmatter does not, and a rewrite without them would prune every tag.
       const snapshot = await engine.readPageSnapshot(rec.slug, { sourceId });
-      if (!snapshot) throw opError('not_found', `Page "${rec.slug}" does not exist in source "${sourceId}".`, `Run gbrain sync --source ${sourceId} first.`);
+      if (!snapshot) throw opError('not_found', `Page "${rec.slug}" does not exist in source "${sourceId}".`, `Run tenxbrain sync --source ${sourceId} first.`);
       const existing = snapshot.page;
       assertInlineBody(existing, 'published-works attach-transcript');
 
@@ -651,10 +651,10 @@ export async function worksConfirmRole(
         targetSlug = state.works[targetKey]!.slug;
       } else {
         const rec = findWorkRecord(state.works, slugOrKey);
-        if (!rec) throw opError('not_found', `Work or review candidate "${slugOrKey}" was not found in source "${sourceId}".`, `Run gbrain works status --source ${sourceId} --candidates.`);
+        if (!rec) throw opError('not_found', `Work or review candidate "${slugOrKey}" was not found in source "${sourceId}".`, `Run tenxbrain works status --source ${sourceId} --candidates.`);
         // The snapshot carries the page's tags; getPage's frontmatter does not, and a rewrite without them would prune every tag.
         const snapshot = await engine.readPageSnapshot(rec.slug, { sourceId });
-        if (!snapshot) throw opError('not_found', `Page "${rec.slug}" not found.`, `Run gbrain sync --source ${sourceId}.`);
+        if (!snapshot) throw opError('not_found', `Page "${rec.slug}" not found.`, `Run tenxbrain sync --source ${sourceId}.`);
         const existing = snapshot.page;
         assertInlineBody(existing, 'published-works confirm-role');
         const existingFm = (existing.frontmatter ?? {}) as Record<string, unknown>;
@@ -757,7 +757,7 @@ export async function worksAdopt(
   }
   const rawUrl = typeof fm.url === 'string' ? fm.url.trim() : '';
   if (!rawUrl) {
-    throw opError('invalid_params', `Page "${existingSrc}:${existingSlug}" has no public url in frontmatter to adopt.`, 'Add a public url field or register the public URL with gbrain works add.');
+    throw opError('invalid_params', `Page "${existingSrc}:${existingSlug}" has no public url in frontmatter to adopt.`, 'Add a public url field or register the public URL with tenxbrain works add.');
   }
   assertSafePublicUrl(rawUrl);
   const displayUrl = normalizePublicDisplayUrl(rawUrl);
@@ -832,7 +832,7 @@ export async function worksRemove(
       const nowIso = new Date(deps.now ? deps.now() : Date.now()).toISOString();
       const { state, cursorKey } = await loadPublishedWorksState(engine, sourceId, sourceMeta.incarnation, cfg, managed);
       const rec = findWorkRecord(state.works, slugOrKey);
-      if (!rec) throw opError('not_found', `Work "${slugOrKey}" was not found in source "${sourceId}".`, `Run gbrain works list --source ${sourceId}.`);
+      if (!rec) throw opError('not_found', `Work "${slugOrKey}" was not found in source "${sourceId}".`, `Run tenxbrain works list --source ${sourceId}.`);
       // Record durable suppression tombstone (preserving WorkRecord metadata for restore) BEFORE deleting.
       state.suppressions[rec.work_key] = {
         work_key: rec.work_key,
@@ -880,7 +880,7 @@ export async function worksRestore(
       const { state, cursorKey } = await loadPublishedWorksState(engine, sourceId, sourceMeta.incarnation, cfg, managed);
       const match = state.suppressions[slugOrKey] ?? Object.values(state.suppressions).find((s) => s.slug === slugOrKey) ?? null;
       if (!match) {
-        throw opError('not_found', `No suppressed work matching "${slugOrKey}" in source "${sourceId}".`, `Run gbrain works list --source ${sourceId} --excluded to view suppressed works.`);
+        throw opError('not_found', `No suppressed work matching "${slugOrKey}" in source "${sourceId}".`, `Run tenxbrain works list --source ${sourceId} --excluded to view suppressed works.`);
       }
       delete state.suppressions[match.work_key];
       await writeDurableSuppressions(engine, sourceId, sourceMeta.incarnation, state.suppressions, assertLease);
@@ -919,7 +919,7 @@ export async function worksRestore(
         next: nextArgv ? nextArgv.map(shellQuote).join(' ') : null,
         next_argv: nextArgv,
         ...(!catalogRestored && !match.work
-          ? { note: `This tombstone predates saved work records. A work that came from a feed returns on the next sync; one added by URL returns with gbrain works add <url> --source ${shellQuote(sourceId)}.` }
+          ? { note: `This tombstone predates saved work records. A work that came from a feed returns on the next sync; one added by URL returns with tenxbrain works add <url> --source ${shellQuote(sourceId)}.` }
           : {}),
       };
     },

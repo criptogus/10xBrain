@@ -31,7 +31,7 @@ const read = (id: number) => `${JSON.stringify({ t: 'read', id, at: Date.parse('
 
 /** A shadow directory with the store directory and the evidence epoch of seed 'old', written by a child that opened its store. */
 async function shadowWithEpoch(): Promise<string> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-open-timeout-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-open-timeout-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'store'));
   writeSeedRecord(dir, seedRecord('old'));

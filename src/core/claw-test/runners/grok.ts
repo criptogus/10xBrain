@@ -23,7 +23,7 @@
  * inherited unless GROK_HOME points elsewhere — against a hermetic BRAIN.
  * Grok-specific contamination channel (observed): grok reads VENDOR MCP
  * configs — ~/.claude.json and project .mcp.json — for folders the operator
- * has trusted. If the operator's ~/.claude.json registers gbrain, a live-lane
+ * has trusted. If the operator's ~/.claude.json registers tenxbrain, a live-lane
  * grok turn in a trusted folder can bind the operator's REAL brain while the
  * oracle probes the hermetic one. `invoke()` logs a loud warning when it
  * detects that case; the fully hermetic lane is the door e2e
@@ -88,7 +88,7 @@ export class GrokRunner implements AgentRunner {
     const args = ['-p', opts.brief, '--output-format', 'plain'];
     const env = filterAllowlistEnv(ENV_ALLOWLIST, opts.env);
 
-    this.warnOnVendorGbrainEntry(env);
+    this.warnOnVendortenxbrainEntry(env);
 
     // Version preamble: recorded as a plain stdout transcript event (the
     // transcript schema is stdio-bytes-only, so this is a captured preamble,
@@ -126,12 +126,12 @@ export class GrokRunner implements AgentRunner {
 
   /**
    * Loud tripwire for the vendor-config contamination channel: when the HOME
-   * grok will see carries a ~/.claude.json with an mcpServers.gbrain entry,
-   * a trusted-folder grok turn may route gbrain tool calls at the operator's
+   * grok will see carries a ~/.claude.json with an mcpServers.tenxbrain entry,
+   * a trusted-folder grok turn may route tenxbrain tool calls at the operator's
    * REAL brain. Warning only (live mode deliberately runs the operator's
    * agent); the hermetic lane is the door e2e.
    */
-  private warnOnVendorGbrainEntry(env: Record<string, string>): void {
+  private warnOnVendortenxbrainEntry(env: Record<string, string>): void {
     try {
       const home = env.HOME ?? process.env.HOME;
       if (!home) return;
@@ -140,9 +140,9 @@ export class GrokRunner implements AgentRunner {
       const parsed = JSON.parse(readFileSync(claudeJson, 'utf-8')) as {
         mcpServers?: Record<string, unknown>;
       };
-      if (parsed?.mcpServers && Object.prototype.hasOwnProperty.call(parsed.mcpServers, 'gbrain')) {
+      if (parsed?.mcpServers && Object.prototype.hasOwnProperty.call(parsed.mcpServers, 'tenxbrain')) {
         console.warn(
-          '[grok-runner] WARNING: ~/.claude.json registers an mcpServers.gbrain entry. ' +
+          '[grok-runner] WARNING: ~/.claude.json registers an mcpServers.tenxbrain entry. ' +
             'Grok Build reads vendor MCP configs for trusted folders, so this live run ' +
             'may bind the OPERATOR\'S REAL brain instead of the hermetic one. ' +
             'Use a scratch HOME/GROK_HOME for clean measurements (docs/mcp/GROK-CLI-PIN.md).',

@@ -31,7 +31,7 @@ describe('temporal edges upgrade notice', () => {
       await engine.setConfig('models.dream.edge_contradictions', 'anthropic:claude-sonnet-5-5');
       const apply = (await temporalEdgesUpgradeNotice(engine))!.join('\n');
       expect(apply).toContain('certified for apply mode');
-      expect(apply).toContain('gbrain edge-proposals undo');
+      expect(apply).toContain('tenxbrain edge-proposals undo');
       await engine.setConfig('dream.edge_contradictions.mode', 'propose');
       const propose = (await temporalEdgesUpgradeNotice(engine))!.join('\n');
       expect(propose).toContain('In propose mode it writes nothing to pages');

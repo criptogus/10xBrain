@@ -22,8 +22,8 @@ import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 
 interface Fixture { engine: BrainEngine; local: OperationContext; reader: OperationContext }
 async function fixture(run: (f: Fixture) => Promise<void>) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-packaged-key-7734-'));
-  await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-packaged-key-7734-'));
+  await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
     const isolated = await isolatedSharedSkillsEngine();
     const engine = isolated.engine;
     try {
@@ -46,8 +46,8 @@ function packaged(edit?: (files: Record<string, string>) => void) {
   const initial_files = packagedSharedSkills();
   edit?.(initial_files);
   const paths: string[] = JSON.parse(initial_files['skillpack.json']).skills;
-  return { request_id: 'gbrain-default-content-v1', pack_id: 'gbrain-memory', initial_files,
-    skills: paths.map((path) => ({ pack_id: 'gbrain-memory', name: path.slice(7), expected_revision: null,
+  return { request_id: 'tenxbrain-default-content-v1', pack_id: 'tenxbrain-memory', initial_files,
+    skills: paths.map((path) => ({ pack_id: 'tenxbrain-memory', name: path.slice(7), expected_revision: null,
       files: [{ path: `${path}/SKILL.md`, content: initial_files[`${path}/SKILL.md`], file_class: 'prose' as const }] })) };
 }
 

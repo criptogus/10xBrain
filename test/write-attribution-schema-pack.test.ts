@@ -31,7 +31,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { asCreator, revisionActor, unmanagedBrain, type UnmanagedBrain } from './helpers/unmanaged-attribution.ts';
 
 const engines: BrainEngine[] = [];
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-write-attribution-schema-pack-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-write-attribution-schema-pack-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -100,13 +100,13 @@ describe('schema-pack conversions on an unmanaged brain', () => {
   test('the pack type sync advances each typed page under the maintenance principal', async () => {
     const pack = join(scratch, 'tiny', 'pack.yaml');
     mkdirSync(join(scratch, 'tiny'), { recursive: true });
-    writeFileSync(pack, 'api_version: gbrain-schema-pack-v1\nname: tiny\nversion: 1.0.0\ndescription: ""\ngbrain_min_version: 0.38.0\nextends: null\nborrow_from: []\n'
+    writeFileSync(pack, 'api_version: tenxbrain-schema-pack-v1\nname: tiny\nversion: 1.0.0\ndescription: ""\ntenxbrain_min_version: 0.38.0\nextends: null\nborrow_from: []\n'
       + 'page_types:\n  - name: person\n    primitive: entity\n    path_prefixes:\n      - people/\n    aliases: []\n    extractable: false\n    expert_routing: false\n'
       + 'link_types: []\nfrontmatter_links: []\ntakes_kinds:\n  - fact\n  - take\n  - bet\n  - hunch\nenrichable_types: []\nfiling_rules: []\n');
-    // The brains register their local writer before GBRAIN_HOME moves: the maintenance principal is that registration.
+    // The brains register their local writer before TENX_HOME moves: the maintenance principal is that registration.
     const brains: UnmanagedBrain[] = [];
     for (const engine of engines) brains.push(await unmanagedBrain(engine));
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'tiny' }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'tiny' }, async () => {
       for (const brain of brains) {
         const engine = brain.engine;
         _resetPackCacheForTests();

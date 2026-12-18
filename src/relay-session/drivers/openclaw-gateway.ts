@@ -1,6 +1,6 @@
 /**
  * Zero-dependency OpenClaw Gateway WebSocket v4 (openclaw-gateway-v4) driver
- * for GBrain Agent Relay v2 (Sections 1.1, 5.3, 9.2).
+ * for TenxBrain Agent Relay v2 (Sections 1.1, 5.3, 9.2).
  *
  * Contract highlights:
  *   - Routes every outbound WebSocket connect through net-guard-v2 with D1
@@ -35,10 +35,10 @@ export const OPENCLAW_GATEWAY_HARNESS_ID = 'openclaw' as const;
 export const OPENCLAW_GATEWAY_PROTOCOL_VERSION = '4' as const;
 export const OPENCLAW_CHAT_HISTORY_TRUNCATION_BYTES = 8 * 1024;
 export const OPENCLAW_CHAT_MESSAGE_GET_MAX_BYTES = 64 * 1024;
-export const OPENCLAW_GATEWAY_URL_ENV_VAR = 'GBRAIN_RELAY_V2_OPENCLAW_GATEWAY_URL' as const;
-export const OPENCLAW_GATEWAY_TOKEN_ENV_VAR = 'GBRAIN_RELAY_V2_OPENCLAW_GATEWAY_TOKEN' as const;
-export const OPENCLAW_GATEWAY_TOKEN_PATH_ENV_VAR = 'GBRAIN_RELAY_V2_OPENCLAW_GATEWAY_TOKEN_PATH' as const;
-export const OPENCLAW_DEVICE_KEY_PATH_ENV_VAR = 'GBRAIN_RELAY_V2_OPENCLAW_DEVICE_KEY_PATH' as const;
+export const OPENCLAW_GATEWAY_URL_ENV_VAR = 'TENX_RELAY_V2_OPENCLAW_GATEWAY_URL' as const;
+export const OPENCLAW_GATEWAY_TOKEN_ENV_VAR = 'TENX_RELAY_V2_OPENCLAW_GATEWAY_TOKEN' as const;
+export const OPENCLAW_GATEWAY_TOKEN_PATH_ENV_VAR = 'TENX_RELAY_V2_OPENCLAW_GATEWAY_TOKEN_PATH' as const;
+export const OPENCLAW_DEVICE_KEY_PATH_ENV_VAR = 'TENX_RELAY_V2_OPENCLAW_DEVICE_KEY_PATH' as const;
 
 const OPENCLAW_MAX_MESSAGE_GET_PAGES = 16;
 const DEFAULT_OPERATOR_SCOPES: readonly string[] = ['operator.read', 'operator.write', 'operator.approvals'];
@@ -219,7 +219,7 @@ async function performOpenClawV4Handshake(params: {
           const signedAt = Date.now();
           const signingInput = buildOpenClawV4ChallengeSigningInput({
             deviceId: params.device.deviceId,
-            clientId: 'gbrain-relay-v2',
+            clientId: 'tenxbrain-relay-v2',
             role: params.role,
             scopes: params.scopes,
             signedAt,
@@ -235,7 +235,7 @@ async function performOpenClawV4Handshake(params: {
               params: {
                 minProtocol: 4,
                 maxProtocol: 4,
-                client: { id: 'gbrain-relay-v2', mode: 'backend', platform: process.platform },
+                client: { id: 'tenxbrain-relay-v2', mode: 'backend', platform: process.platform },
                 role: params.role,
                 scopes: [...params.scopes],
                 ...(params.token ? { auth: { token: params.token } } : {}),

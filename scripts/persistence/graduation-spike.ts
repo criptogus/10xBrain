@@ -12,10 +12,10 @@
  *   graduation-spike.ts verify <dir> <url>                          counts + per-table sha256, source vs target
  *   graduation-spike.ts triggers <dir> <url>                        copy with user triggers enabled, per table
  *
- * route-a needs `@electric-sql/pglite-tools@0.3.3` (not a gbrain dependency: install it locally without
+ * route-a needs `@electric-sql/pglite-tools@0.3.3` (not a tenxbrain dependency: install it locally without
  * saving) and `psql` on PATH. SPIKE_NO_PREPARE=1 disables prepared statements for a transaction-mode pooler.
  *
- * `<dir>` holds `brain/` (PGLite data dir), `home/` (isolated GBRAIN_HOME)
+ * `<dir>` holds `brain/` (PGLite data dir), `home/` (isolated TENX_HOME)
  * and `checkouts/`. `<url>` must name a disposable database: target-init drops
  * every object in its public schema. Every command prints one JSON document.
  */
@@ -28,7 +28,7 @@ type Row = Record<string, string | null>;
 type Sql = ReturnType<typeof postgres>;
 
 /** Relations a graduation never copies (plan §4: discard, rebuild, schema-owned). */
-export const NOT_COPIED = new Set(['planner_stats_deltas', 'planner_stats_state', 'gbrain_cycle_locks', 'budget_reservations',
+export const NOT_COPIED = new Set(['planner_stats_deltas', 'planner_stats_state', 'tenxbrain_cycle_locks', 'budget_reservations',
   'subagent_rate_leases', 'oauth_codes', 'query_cache', 'code_traversal_cache', 'file_migration_ledger', 'persistence_graduation']);
 const ENGINE_LOCAL_CONFIG = ['engine', 'version', 'embedding_columns', 'search_embedding_column'];
 /** Column transforms applied to the copied rows and to the source side of every digest. */
@@ -48,8 +48,8 @@ const ms = (t0: number) => Math.round(performance.now() - t0);
 interface Reader { query(sql: string, params?: unknown[]): Promise<Row[]>; exec(sql: string): Promise<void> }
 
 async function openPglite(dir: string, init = false) {
-  process.env.GBRAIN_HOME = join(dir, 'home');
-  delete process.env.DATABASE_URL; delete process.env.GBRAIN_DATABASE_URL;
+  process.env.TENX_HOME = join(dir, 'home');
+  delete process.env.DATABASE_URL; delete process.env.TENX_DATABASE_URL;
   const { PGLiteEngine } = await import('../../src/core/pglite-engine.ts');
   const engine = new PGLiteEngine();
   await engine.connect({ database_path: join(dir, 'brain') });
@@ -523,16 +523,16 @@ async function cmdTtv(dir: string, url: string) {
     return { ms: ms(t), failing };
   };
   const home = join(dir, 'home');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(dir, 'brain') }));
-  const sourceDoctor = doctor({ GBRAIN_HOME: home, GBRAIN_DATABASE_URL: '', DATABASE_URL: '' });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(dir, 'brain') }));
+  const sourceDoctor = doctor({ TENX_HOME: home, TENX_DATABASE_URL: '', DATABASE_URL: '' });
   phases.sourceDoctor = sourceDoctor.ms;
   phases.initSchema = (await cmdTargetInit(url)).totalMs;
   const copy = await cmdRouteB(dir, url);
   Object.assign(phases, { copy: copy.timings.copy, sequences: copy.timings.sequences, dropIndexes: copy.timings.dropIndexes ?? 0, buildIndexes: copy.timings.buildIndexes ?? 0 });
   const t = performance.now(); const v = await cmdVerify(dir, url); phases.verify = ms(t);
   const dochome = join(dir, 'ttv-target-home'); mkdirSync(dochome, { recursive: true });
-  const targetDoctor = doctor({ GBRAIN_HOME: dochome, GBRAIN_DATABASE_URL: url });
+  const targetDoctor = doctor({ TENX_HOME: dochome, TENX_DATABASE_URL: url });
   phases.targetDoctor = targetDoctor.ms;
   phases.total = Object.entries(phases).filter(([k]) => k !== 'total').reduce((a, [, b]) => a + b, 0);
   return { deferIndexes: flag('defer-indexes'), rows: copy.rows, verifyOk: v.ok, deferred: copy.deferredIndexes, phases,

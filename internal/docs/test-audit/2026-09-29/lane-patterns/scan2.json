@@ -649,25 +649,25 @@
    5
   ],
   [
-   "test/envelope-to-gbrain.test.ts",
+   "test/envelope-to-tenxbrain.test.ts",
    "a provider string carrying a newline cannot inject frontmatter keys",
    "Object.keys(parsed).sort()",
    7
   ],
   [
-   "test/envelope-to-gbrain.test.ts",
+   "test/envelope-to-tenxbrain.test.ts",
    "a created_at that %s cannot alter the frontmatter",
    "Object.keys(parsed).sort()",
    7
   ],
   [
-   "test/envelope-to-gbrain.test.ts",
+   "test/envelope-to-tenxbrain.test.ts",
    "hostile message ids cannot inject frontmatter keys or break the page",
    "Object.keys(frontmatter).sort()",
    7
   ],
   [
-   "test/envelope-to-gbrain.test.ts",
+   "test/envelope-to-tenxbrain.test.ts",
    "a hostile non-string ts cannot break the frontmatter",
    "Object.keys(frontmatter).sort()",
    7

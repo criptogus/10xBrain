@@ -20,7 +20,7 @@ interface StubOpts {
 }
 
 function runShip(opts: StubOpts = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-ship-remote-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ship-remote-'));
   try {
     const repo = join(dir, 'repo');
     const bin = join(dir, 'bin');
@@ -32,7 +32,7 @@ function runShip(opts: StubOpts = {}) {
     git('config', 'user.email', 'ci@localhost');
     git('config', 'user.name', 't');
     git('config', 'commit.gpgsign', 'false');
-    git('remote', 'add', 'origin', 'https://github.com/acme-example/gbrain.git');
+    git('remote', 'add', 'origin', 'https://github.com/acme-example/tenxbrain.git');
     writeFileSync(join(repo, 'file.txt'), 'clean\n');
     git('add', 'file.txt');
     git('commit', '-q', '-m', 'init');
@@ -59,7 +59,7 @@ set -euo pipefail
 echo "$*" >> "${log}"
 case "$1" in
   auth) exit 0 ;;
-  repo) echo "acme-example/gbrain"; exit 0 ;;
+  repo) echo "acme-example/tenxbrain"; exit 0 ;;
   api)
     path="$2"; [ "$path" = "--paginate" ] && path="$3"
     case "$path" in
@@ -120,7 +120,7 @@ exit 0
 
 describe('scripts/ship-remote-tests.sh dispatch discipline (GST-5050 / R148)', () => {
   test('refuses a dirty working tree before pushing when --no-push is omitted and --force is not passed', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ship-dirty-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ship-dirty-'));
     try {
       const repo = join(dir, 'repo');
       const bin = join(dir, 'bin');
@@ -232,7 +232,7 @@ describe('scripts/ship-remote-tests.sh dispatch discipline (GST-5050 / R148)', (
   });
 
   test('--branch <other> --no-push resolves the selected branch SHA instead of local HEAD', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ship-branch-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ship-branch-'));
     try {
       const repo = join(dir, 'repo');
       const bin = join(dir, 'bin');
@@ -260,11 +260,11 @@ set -euo pipefail
 echo "$*" >> "${log}"
 case "$1" in
   auth) exit 0 ;;
-  repo) echo "acme-example/gbrain"; exit 0 ;;
+  repo) echo "acme-example/tenxbrain"; exit 0 ;;
   api)
     path="$2"; [ "$path" = "--paginate" ] && path="$3"
     case "$path" in
-      repos/acme-example/gbrain/commits/heads/master) echo "${masterSha}"; exit 0 ;;
+      repos/acme-example/tenxbrain/commits/heads/master) echo "${masterSha}"; exit 0 ;;
       *workflows/test.yml/runs*head_sha=${featSha}*) echo '{"workflow_runs":[{"id":777,"status":"completed","conclusion":"success","head_sha":"${featSha}","html_url":"https://example.invalid/runs/777"}]}'; exit 0 ;;
       *workflows/test.yml/runs*head_sha=${masterSha}*) echo '{"workflow_runs":[]}'; exit 0 ;;
       *runs/777/jobs*) echo '{"jobs":[{"name":"full-suite","conclusion":"success"}]}'; exit 0 ;;
@@ -324,7 +324,7 @@ exit 0
     // Returned URL from gh workflow run is used directly even when pre-dispatch lookup failed.
     const fromUrl = runShip({
       failPreDispatch: true,
-      dispatchStdout: 'https://github.com/acme-example/gbrain/actions/runs/922',
+      dispatchStdout: 'https://github.com/acme-example/tenxbrain/actions/runs/922',
       runListSequence: [[{ databaseId: 612, createdAt: '2020-01-01T00:00:00Z' }]],
       args: ['--force', '--workflow', 'upgrade-matrix.yml'],
     });

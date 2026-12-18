@@ -5,7 +5,7 @@
  * and computeTeardownDeadlineMs (formula / floor / env override).
  *
  * Real short timers, no fake clocks. Every test that touches process.exitCode
- * or GBRAIN_TEARDOWN_DEADLINE_MS restores it in a finally so the suite stays
+ * or TENX_TEARDOWN_DEADLINE_MS restores it in a finally so the suite stays
  * order-independent.
  */
 
@@ -63,8 +63,8 @@ describe('computeTeardownDeadlineMs', () => {
     expect(got).toBeGreaterThanOrEqual(TEARDOWN_DEADLINE_FLOOR_MS);
   });
 
-  test('GBRAIN_TEARDOWN_DEADLINE_MS env override wins over the formula', async () => {
-    await withEnv({ GBRAIN_TEARDOWN_DEADLINE_MS: '1234' }, async () => {
+  test('TENX_TEARDOWN_DEADLINE_MS env override wins over the formula', async () => {
+    await withEnv({ TENX_TEARDOWN_DEADLINE_MS: '1234' }, async () => {
       expect(computeTeardownDeadlineMs({ sinkCount: 4, drainTimeoutMs: 2000 })).toBe(1234);
     });
   });
@@ -72,7 +72,7 @@ describe('computeTeardownDeadlineMs', () => {
   test('garbage env values fall back to the formula', async () => {
     const poolEndBoundMs = POOL_END_TIMEOUT_SECONDS * 1000 + 500;
     const formula = 1 * 100 + 1 * 2000 + 5000 + 2000 + 2 * poolEndBoundMs + 2000;
-    await withEnv({ GBRAIN_TEARDOWN_DEADLINE_MS: 'banana' }, async () => {
+    await withEnv({ TENX_TEARDOWN_DEADLINE_MS: 'banana' }, async () => {
       expect(
         computeTeardownDeadlineMs({ sinkCount: 1, drainTimeoutMs: 100 }),
       ).toBe(formula);
@@ -82,10 +82,10 @@ describe('computeTeardownDeadlineMs', () => {
   test('zero and negative env values fall back to the formula (not "fire immediately")', async () => {
     const poolEndBoundMs = POOL_END_TIMEOUT_SECONDS * 1000 + 500;
     const formula = 1 * 100 + 1 * 2000 + 5000 + 2000 + 2 * poolEndBoundMs + 2000;
-    await withEnv({ GBRAIN_TEARDOWN_DEADLINE_MS: '0' }, async () => {
+    await withEnv({ TENX_TEARDOWN_DEADLINE_MS: '0' }, async () => {
       expect(computeTeardownDeadlineMs({ sinkCount: 1, drainTimeoutMs: 100 })).toBe(formula);
     });
-    await withEnv({ GBRAIN_TEARDOWN_DEADLINE_MS: '-5' }, async () => {
+    await withEnv({ TENX_TEARDOWN_DEADLINE_MS: '-5' }, async () => {
       expect(computeTeardownDeadlineMs({ sinkCount: 1, drainTimeoutMs: 100 })).toBe(formula);
     });
   });
@@ -126,26 +126,26 @@ describe('resolveDrainTimeoutMs', () => {
     expect(resolveDrainTimeoutMs()).toBe(2_000);
   });
 
-  test('GBRAIN_DRAIN_TIMEOUT_MS env override wins over the default', async () => {
-    await withEnv({ GBRAIN_DRAIN_TIMEOUT_MS: '30000' }, async () => {
+  test('TENX_DRAIN_TIMEOUT_MS env override wins over the default', async () => {
+    await withEnv({ TENX_DRAIN_TIMEOUT_MS: '30000' }, async () => {
       expect(resolveDrainTimeoutMs()).toBe(30_000);
     });
   });
 
   test('garbage, zero, and negative env values fall back to the default', async () => {
-    await withEnv({ GBRAIN_DRAIN_TIMEOUT_MS: 'banana' }, async () => {
+    await withEnv({ TENX_DRAIN_TIMEOUT_MS: 'banana' }, async () => {
       expect(resolveDrainTimeoutMs()).toBe(2_000);
     });
-    await withEnv({ GBRAIN_DRAIN_TIMEOUT_MS: '0' }, async () => {
+    await withEnv({ TENX_DRAIN_TIMEOUT_MS: '0' }, async () => {
       expect(resolveDrainTimeoutMs()).toBe(2_000);
     });
-    await withEnv({ GBRAIN_DRAIN_TIMEOUT_MS: '-5' }, async () => {
+    await withEnv({ TENX_DRAIN_TIMEOUT_MS: '-5' }, async () => {
       expect(resolveDrainTimeoutMs()).toBe(2_000);
     });
   });
 
   test('finishCliTeardown drains with the env-resolved budget when no explicit drainTimeoutMs', async () => {
-    await withEnv({ GBRAIN_DRAIN_TIMEOUT_MS: '12345' }, async () => {
+    await withEnv({ TENX_DRAIN_TIMEOUT_MS: '12345' }, async () => {
       let drainBudget = -1;
       await finishCliTeardown({
         engine: { disconnect: async () => {} },
@@ -163,7 +163,7 @@ describe('resolveDrainTimeoutMs', () => {
   });
 
   test('an explicit drainTimeoutMs still wins over the env override', async () => {
-    await withEnv({ GBRAIN_DRAIN_TIMEOUT_MS: '12345' }, async () => {
+    await withEnv({ TENX_DRAIN_TIMEOUT_MS: '12345' }, async () => {
       let drainBudget = -1;
       await finishCliTeardown({
         engine: { disconnect: async () => {} },
@@ -316,7 +316,7 @@ describe('verdict channel — immune to PGLite WASM process.exitCode writes', ()
     // at arbitrary points (99 at create, initdb status on a later tick for
     // in-memory brains, 0 at close) — pre-#2084 this clobbered an errored
     // op's exit 1 back to 0 on every PGLite error path. The verdict lives in
-    // the gbrain-owned channel and never reads the global back.
+    // the tenxbrain-owned channel and never reads the global back.
     const prevCode = process.exitCode;
     try {
       setCliExitVerdict(1); // the op errored
@@ -342,7 +342,7 @@ describe('verdict channel — immune to PGLite WASM process.exitCode writes', ()
     _resetCliExitVerdictForTests();
     try {
       process.exitCode = 100; // what in-memory PGLite's initdb does mid-run
-      expect(currentExitCode()).toBe(0); // no gbrain verdict was ever set
+      expect(currentExitCode()).toBe(0); // no tenxbrain verdict was ever set
       setCliExitVerdict(2);
       expect(currentExitCode()).toBe(2);
       // The mirror write exists for EXTERNAL readers of the global.
@@ -519,10 +519,10 @@ describe('flushThenExit', () => {
     }
   });
 
-  test('GBRAIN_FLUSH_GRACE_MS env override is honored (batch/incident knob)', async () => {
+  test('TENX_FLUSH_GRACE_MS env override is honored (batch/incident knob)', async () => {
     const prevCode = process.exitCode;
     try {
-      await withEnv({ GBRAIN_FLUSH_GRACE_MS: '0' }, async () => {
+      await withEnv({ TENX_FLUSH_GRACE_MS: '0' }, async () => {
         const exits: number[] = [];
         flushThenExit(0, {
           exit: (c) => void exits.push(c),

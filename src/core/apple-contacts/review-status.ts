@@ -1,7 +1,7 @@
 /**
- * How gbrain sync status shows an apple-contacts identity review (apple-contacts/identity-match.ts): one contact page
+ * How tenxbrain sync status shows an apple-contacts identity review (apple-contacts/identity-match.ts): one contact page
  * whose email or phone matches two or more person pages. It is never linked by guess; the owner decides with
- * gbrain dedupe confirm (the candidates are one person: the next sync links the contact) or gbrain dedupe reject (they
+ * tenxbrain dedupe confirm (the candidates are one person: the next sync links the contact) or tenxbrain dedupe reject (they
  * are different people: the review stays, decided, and the contact stays unlinked). Dependency-light: sync status
  * reads it on every call.
  *
@@ -38,8 +38,8 @@ export function identityReviewStatus(sourceId: string, raw: unknown): IdentityRe
         : r.reason === 'name_disagrees'
           ? `Contact ${r.slug} has the email or phone of ${names}, but that page has another name; it is not linked until the owner says whether they are one person.`
           : `Contact ${r.slug} has an email or phone that matches ${candidates.length} person pages (${names}); it is not linked to any of them until the owner says whether they are one person.`,
-      fix: { argv: ['gbrain', 'dedupe', '--preview', '--source', candidates[0]?.source_id ?? sourceId], consent: [], actor: 'user', requires_exclusive: false,
-        why: `Lists the duplicate groups with their evidence: gbrain dedupe confirm <group-id> if ${names} are one person (the next sync of ${sourceId} links the contact), gbrain dedupe reject <group-id> if they are not.` } }];
+      fix: { argv: ['tenxbrain', 'dedupe', '--preview', '--source', candidates[0]?.source_id ?? sourceId], consent: [], actor: 'user', requires_exclusive: false,
+        why: `Lists the duplicate groups with their evidence: tenxbrain dedupe confirm <group-id> if ${names} are one person (the next sync of ${sourceId} links the contact), tenxbrain dedupe reject <group-id> if they are not.` } }];
   });
 }
 
@@ -83,7 +83,7 @@ export function heldDeletesStatus(sourceId: string, raw: unknown): HeldDeletesSt
   if (!held) return null;
   return { ...held, needs_human: true,
     human_reason: `The helper reported ${held.contacts} of the ${held.owned} contacts of ${sourceId} as deleted, more than the delete floor lets through, so none was deleted (apple_contacts_delete_floor). Check Contacts on the Mac; if the contacts come back, the next sync cancels the deletions.`,
-    fix: { ask_user: true, argv: ['gbrain', 'sync', '--source', sourceId], consent: ['destructive'], actor: 'user', requires_exclusive: false,
-      user_message: `Were ${held.contacts} contacts really deleted from Contacts on the Mac? If yes, run GBRAIN_ALLOW_MASS_RECONCILE=1 gbrain sync --source ${sourceId} once (it never deletes every contact). If not, fix Contacts on the Mac; the next sync cancels the deletions.`,
-      why: `Applies the held deletions only with GBRAIN_ALLOW_MASS_RECONCILE=1 in the environment; a plain run keeps them pending.` } };
+    fix: { ask_user: true, argv: ['tenxbrain', 'sync', '--source', sourceId], consent: ['destructive'], actor: 'user', requires_exclusive: false,
+      user_message: `Were ${held.contacts} contacts really deleted from Contacts on the Mac? If yes, run TENX_ALLOW_MASS_RECONCILE=1 tenxbrain sync --source ${sourceId} once (it never deletes every contact). If not, fix Contacts on the Mac; the next sync cancels the deletions.`,
+      why: `Applies the held deletions only with TENX_ALLOW_MASS_RECONCILE=1 in the environment; a plain run keeps them pending.` } };
 }

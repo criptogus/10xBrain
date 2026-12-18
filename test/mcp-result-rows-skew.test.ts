@@ -3,7 +3,7 @@
  * `search`/`query` rows, across client and host versions and transports.
  *
  *   client                         host                         transport          rows
- *   new thin CLI (X-Gbrain-Client) new                          OAuth HTTP         full
+ *   new thin CLI (X-tenxbrain-Client) new                          OAuth HTTP         full
  *   new thin CLI                   new, strict_params=reject    OAuth HTTP         full, accepted
  *   new thin CLI                   old (no `fields`, header     any HTTP           unchanged: it sends no
  *                                  unknown)                                        `fields` (test/mcp-client.test.ts)
@@ -58,7 +58,7 @@ async function json<T>(res: Response): Promise<T> {
   return JSON.parse(data ? data.slice('data:'.length) : text) as T;
 }
 
-/** A raw MCP POST: what an old thin CLI or any third-party HTTP client sends (no X-Gbrain-Client). */
+/** A raw MCP POST: what an old thin CLI or any third-party HTTP client sends (no X-tenxbrain-Client). */
 async function rawCall(name: string, args: Row, headers: Record<string, string> = {}): Promise<{ isError?: boolean; content: Array<{ text: string }> }> {
   const rpc = await json<{ result: { isError?: boolean; content: Array<{ text: string }> } }>(await fetch(`${base}/mcp`, {
     method: 'POST',
@@ -135,7 +135,7 @@ describe('OAuth HTTP host', () => {
   });
 
   test('a header naming another client is not the thin client', async () => {
-    const res = await rawCall('search', { query: 'ocelot pricing' }, { 'X-Gbrain-Client': 'someone-else/1.0' });
+    const res = await rawCall('search', { query: 'ocelot pricing' }, { 'X-tenxbrain-Client': 'someone-else/1.0' });
     expect(isLean(JSON.parse(res.content[0].text))).toBe(true);
   });
 
@@ -171,7 +171,7 @@ describe('OAuth HTTP host', () => {
 
 describe('legacy bearer HTTP transport', () => {
   test('header -> full rows, no header -> lean rows, host config -> full rows', async () => {
-    const legacy = await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-skew-legacy-')) }, () => startHttpTransport({ port: 0, engine }));
+    const legacy = await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-skew-legacy-')) }, () => startHttpTransport({ port: 0, engine }));
     const { token: bearer } = await mintLegacyToken(engine, { name: 'skew-legacy', takesHolders: ['world'], scopes: ['read'] });
     const call = async (headers: Record<string, string> = {}) => {
       const res = await fetch(`http://127.0.0.1:${(legacy as { port: number }).port}/mcp`, {
@@ -182,7 +182,7 @@ describe('legacy bearer HTTP transport', () => {
       return JSON.parse(body.result.content[0].text) as Row[];
     };
     try {
-      expect(isFull(await call({ 'X-Gbrain-Client': 'gbrain-remote-cli/0.0.0' }))).toBe(true);
+      expect(isFull(await call({ 'X-tenxbrain-Client': 'tenxbrain-remote-cli/0.0.0' }))).toBe(true);
       expect(isLean(await call())).toBe(true);
       await engine.setConfig('mcp.result_rows', 'full');
       expect(isFull(await call())).toBe(true);
@@ -201,7 +201,7 @@ describe('stdio host (third-party MCP client)', () => {
     if (r.status !== 0) throw new Error(`${args.join(' ')} failed: ${r.stderr}`);
   };
 
-  /** One `gbrain serve` session; closed before the next CLI write (PGLite has one holder). */
+  /** One `tenxbrain serve` session; closed before the next CLI write (PGLite has one holder). */
   async function session<T>(env: Record<string, string>, fn: (client: Client) => Promise<T>): Promise<T> {
     const transport = new StdioClientTransport({ command: 'bun', args: ['--no-env-file', 'run', 'src/cli.ts', 'serve'], cwd: process.cwd(), env });
     const client = new Client({ name: 'third-party-agent', version: '1' }, { capabilities: {} });
@@ -217,9 +217,9 @@ describe('stdio host (third-party MCP client)', () => {
 
   let env: Record<string, string>;
   beforeAll(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-skew-stdio-'));
-    env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined }) as Record<string, string>;
-    delete env.GBRAIN_SOURCE;
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-skew-stdio-'));
+    env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined }) as Record<string, string>;
+    delete env.TENX_SOURCE;
     run(env, 'init', '--pglite', '--no-embedding', '--non-interactive');
     const notes = join(home, 'notes');
     mkdirSync(notes, { recursive: true });

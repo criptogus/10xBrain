@@ -1,8 +1,8 @@
 /**
- * GST-3216 PR 4: Codex's SessionEnd hook detaches the gbrain process that banks the session, so that process has no
+ * GST-3216 PR 4: Codex's SessionEnd hook detaches the tenxbrain process that banks the session, so that process has no
  * Codex above it and agent-launch detection read every headless worker as the owner (HARN-1's owner-identity run:
  * 4 of 4 detected-launch Codex worker briefs filed as the owner's). The hook's shell now records its ancestry before it
- * detaches. Fail-first: a fake Codex orchestrator launches a fake headless worker whose SessionEnd command is gbrain's
+ * detaches. Fail-first: a fake Codex orchestrator launches a fake headless worker whose SessionEnd command is tenxbrain's
  * own; the detached probe resolves the speaker the way the hook does. Each fake runs detached from the test runner, so a
  * harness the suite itself runs under is not in its ancestry. The owner running codex exec stays the owner, a prompt's
  * own lines never pass for processes, and the npm wrapper that runs the native binary as its child is not a launcher.
@@ -30,12 +30,12 @@ beforeAll(() => {
   writeFileSync(join(dir, 'bin', 'codex'), ['#!/bin/sh', 'case "$2" in',
     `  orchestrate) sh -c '"$0" exec work "$1"' "$0" "$3"; sleep 2 ;;`,
     '  work) printf "{\\"session_id\\":\\"s1\\"}" | sh -c "$HOOK_CMD" ;;', 'esac', ''].join('\n'));
-  // A fake gbrain: waits until the hook's shells are gone, then resolves the speaker as the hook does.
+  // A fake tenxbrain: waits until the hook's shells are gone, then resolves the speaker as the hook does.
   writeFileSync(join(dir, 'probe.ts'), [
     `import { resolveSessionSpeaker } from ${JSON.stringify(SPEAKER)};`,
     "import { writeFileSync } from 'node:fs';",
     "writeFileSync(process.env.PROBE_OUT!, JSON.stringify(resolveSessionSpeaker({ env: process.env })));", ''].join('\n'));
-  writeFileSync(join(dir, 'bin', 'gbrain'), ['#!/bin/sh', 'sleep 0.5', `exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(dir, 'probe.ts'))}`, ''].join('\n'));
+  writeFileSync(join(dir, 'bin', 'tenxbrain'), ['#!/bin/sh', 'sleep 0.5', `exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(dir, 'probe.ts'))}`, ''].join('\n'));
   // The npm install: a node entry script that runs the native binary as its child with the same arguments.
   const pkg = join(dir, 'node_modules', '@openai', 'codex');
   mkdirSync(join(pkg, 'bin'), { recursive: true });
@@ -43,17 +43,17 @@ beforeAll(() => {
   writeFileSync(join(pkg, 'vendor', 'codex', 'codex'), readFileSync(join(dir, 'bin', 'codex')));
   writeFileSync(join(pkg, 'bin', 'codex.js'), `const r = require('node:child_process').spawnSync(${JSON.stringify(join(pkg, 'vendor', 'codex', 'codex'))}, process.argv.slice(2), { stdio: 'inherit' });\nprocess.exit(r.status ?? 1);\n`);
   writeFileSync(join(dir, 'bin', 'codex-npm'), ['#!/bin/sh', `exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(pkg, 'bin', 'codex.js'))} "$@"`, ''].join('\n'));
-  for (const f of ['codex', 'gbrain', 'codex-npm']) chmodSync(join(dir, 'bin', f), 0o755);
+  for (const f of ['codex', 'tenxbrain', 'codex-npm']) chmodSync(join(dir, 'bin', f), 0o755);
   chmodSync(join(pkg, 'vendor', 'codex', 'codex'), 0o755);
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 async function sessionEnd(stage: 'orchestrate' | 'work', name: string, prompt = 'task', viaPs = false, codex = 'codex', extra: Record<string, string> = {}): Promise<unknown> {
   const out = join(dir, name);
-  const hook = buildCodexSessionEndCommand(join(dir, 'bin', 'gbrain'));
+  const hook = buildCodexSessionEndCommand(join(dir, 'bin', 'tenxbrain'));
   const env: Record<string, string | undefined> = { ...process.env, HOOK_CMD: viaPs ? hook.replaceAll('/proc/$p/stat', '/nonexistent/$p/stat') : hook, PROBE_OUT: out, ...extra };
-  delete env.GBRAIN_SESSION_AGENT;
-  delete env.GBRAIN_HOOK_ANCESTRY;
+  delete env.TENX_SESSION_AGENT;
+  delete env.TENX_HOOK_ANCESTRY;
   // Started in the background of a shell that exits at once, so the fake codex leaves the test runner's ancestry.
   const started = spawnSync('/bin/sh', ['-c', '"$0" exec "$1" "$2" </dev/null >/dev/null 2>&1 &', join(dir, 'bin', codex), stage, prompt], { env, stdio: 'ignore' });
   expect(started.status).toBe(0);
@@ -112,15 +112,15 @@ test('a recorded ancestry is read nearest first; a malformed, empty or unreadabl
   const file = join(dir, 'ancestry');
   const hex = (s: string) => Buffer.from(s).toString('hex');
   writeFileSync(file, [`41 p ${hex('/opt/codex\0exec\0line one\nline two\0')}`, `12 s ${hex('  1 /bin/bash -lc run')}`, '0 p 00', '9 p zz', ''].join('\n'));
-  expect(hookAncestry({ GBRAIN_HOOK_ANCESTRY: file })).toEqual([{ pid: 41, args: ['/opt/codex', 'exec', 'line one\nline two'] }, { pid: 12, args: ['/bin/bash', '-lc', 'run'] }]);
+  expect(hookAncestry({ TENX_HOOK_ANCESTRY: file })).toEqual([{ pid: 41, args: ['/opt/codex', 'exec', 'line one\nline two'] }, { pid: 12, args: ['/bin/bash', '-lc', 'run'] }]);
   writeFileSync(file, '');
-  expect(hookAncestry({ GBRAIN_HOOK_ANCESTRY: file }).length).toBeGreaterThan(0);
-  expect(hookAncestry({ GBRAIN_HOOK_ANCESTRY: join(dir, 'missing') }).length).toBeGreaterThan(0);
+  expect(hookAncestry({ TENX_HOOK_ANCESTRY: file }).length).toBeGreaterThan(0);
+  expect(hookAncestry({ TENX_HOOK_ANCESTRY: join(dir, 'missing') }).length).toBeGreaterThan(0);
 });
 
 test.skipIf(process.platform === 'win32')('a record that is not a regular file is never read: no hang on a FIFO, no unbounded read of a device', () => {
   const fifo = join(dir, 'ancestry-fifo');
   expect(spawnSync('mkfifo', [fifo]).status).toBe(0);
-  expect(hookAncestry({ GBRAIN_HOOK_ANCESTRY: fifo }).length).toBeGreaterThan(0);
-  expect(hookAncestry({ GBRAIN_HOOK_ANCESTRY: '/dev/zero' }).length).toBeGreaterThan(0);
+  expect(hookAncestry({ TENX_HOOK_ANCESTRY: fifo }).length).toBeGreaterThan(0);
+  expect(hookAncestry({ TENX_HOOK_ANCESTRY: '/dev/zero' }).length).toBeGreaterThan(0);
 });

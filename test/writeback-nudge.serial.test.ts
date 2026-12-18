@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { classifyBrainAudience, SHARED_CLIENT_THRESHOLD, BRAIN_AUDIENCE_KEY } from '../src/core/facts/writeback-audience.ts';
 import { runWritebackNudge } from '../src/core/onboard/writeback-nudge.ts';
 import { collectWritebackConsent } from '../src/core/advisor/collect-writeback-consent.ts';
@@ -98,14 +98,14 @@ describe('classifyBrainAudience — declaration beats heuristics', () => {
   test('the machine-global file declaration speaks for the HOST brain only — a mounted brain never inherits it (adversarial review)', async () => {
     // No DB declaration on the selected brain; the machine mirror declares
     // shared (the host operator's brain). Selecting a mounted brain via
-    // GBRAIN_BRAIN_ID must fall through to the heuristic (personal here),
+    // TENX_BRAIN_ID must fall through to the heuristic (personal here),
     // not silently classify as shared and suppress its own diagnostics.
     const fileCfg = { engine: 'pglite', brain: { audience: 'shared' } } as Parameters<typeof classifyBrainAudience>[1];
-    await withEnv({ GBRAIN_BRAIN_ID: 'someteam' }, async () => {
+    await withEnv({ TENX_BRAIN_ID: 'someteam' }, async () => {
       const mounted = await classifyBrainAudience(engine, fileCfg);
       expect(mounted.audience).toBe('personal'); // heuristic, not the host's declaration
     });
-    await withEnv({ GBRAIN_BRAIN_ID: undefined }, async () => {
+    await withEnv({ TENX_BRAIN_ID: undefined }, async () => {
       const host = await classifyBrainAudience(engine, fileCfg);
       expect(host.audience).toBe('shared'); // host brain: the mirror is its voice
     });
@@ -126,12 +126,12 @@ describe('classifyBrainAudience — declaration beats heuristics', () => {
 
 describe('runWritebackNudge — one-time ask, never auto-enables, never throws', () => {
   test('personal + unset → [AGENT] ask with a relay; the sentinel is stamped on the ANSWER, not the print (F7)', async () => {
-    await withEnv({ GBRAIN_HOME: tmp, GBRAIN_NO_ONBOARD_NUDGE: undefined, GBRAIN_BRAIN_ID: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmp, TENX_NO_ONBOARD_NUDGE: undefined, TENX_BRAIN_ID: undefined }, async () => {
       const out = await captureLog(() => runWritebackNudge(engine, { context: 'init' }));
       expect(out).toContain('[AGENT]');
       expect(out).toContain('ask: Enable ambient memory writeback');
-      expect(out).toContain('if_yes: gbrain config set memory.auto_writeback salient');
-      expect(out).toContain('if_no: gbrain config set memory.auto_writeback off');
+      expect(out).toContain('if_yes: tenxbrain config set memory.auto_writeback salient');
+      expect(out).toContain('if_no: tenxbrain config set memory.auto_writeback off');
       expect(out).toContain('[SHOW USER]');
       expect(out).toContain('Off switch');
       expect(await engine.getConfig(AUTO_WRITEBACK_NOTICE_KEY)).toBeNull();
@@ -147,7 +147,7 @@ describe('runWritebackNudge — one-time ask, never auto-enables, never throws',
 
   test('declared shared → total silence, and the sentinel is NOT burned (a later personal re-declare gets the ask)', async () => {
     await engine.setConfig(BRAIN_AUDIENCE_KEY, 'shared');
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       const out = await captureLog(() => runWritebackNudge(engine));
       expect(out).toBe('');
       expect(await engine.getConfig(AUTO_WRITEBACK_NOTICE_KEY)).toBeNull();
@@ -156,20 +156,20 @@ describe('runWritebackNudge — one-time ask, never auto-enables, never throws',
 
   test('already decided (any set value, including off) → silent', async () => {
     await engine.setConfig(AUTO_WRITEBACK_KEY, 'off');
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       expect(await captureLog(() => runWritebackNudge(engine))).toBe('');
     });
   });
 
   test('suppressions: env bypass, thin client (config.json), mounted-brain routing — all silent; a crashing engine never throws', async () => {
-    await withEnv({ GBRAIN_HOME: tmp, GBRAIN_NO_ONBOARD_NUDGE: '1' }, async () => {
+    await withEnv({ TENX_HOME: tmp, TENX_NO_ONBOARD_NUDGE: '1' }, async () => {
       expect(await captureLog(() => runWritebackNudge(engine))).toBe('');
     });
-    await withEnv({ GBRAIN_HOME: tmp, GBRAIN_BRAIN_ID: 'someteam' }, async () => {
+    await withEnv({ TENX_HOME: tmp, TENX_BRAIN_ID: 'someteam' }, async () => {
       expect(await captureLog(() => runWritebackNudge(engine))).toBe('');
     });
     const dead = { getConfig: async () => { throw new Error('down'); }, setConfig: async () => { throw new Error('down'); } } as unknown as BrainEngine;
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       expect(await captureLog(() => runWritebackNudge(dead))).toBe('');
     });
   });
@@ -178,7 +178,7 @@ describe('runWritebackNudge — one-time ask, never auto-enables, never throws',
 describe('collectWritebackConsent — pending until answered, reaches MCP callers, never apply-able', () => {
   function ctx(overrides: Partial<AdvisorContext> = {}): AdvisorContext {
     return {
-      engine, config: { engine: 'pglite' } as GBrainConfig, version: 'test',
+      engine, config: { engine: 'pglite' } as TenxBrainConfig, version: 'test',
       workspace: null, skillsDir: null, now: new Date(), remote: false,
       ...overrides,
     };

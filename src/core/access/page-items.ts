@@ -19,7 +19,7 @@ export interface Slot { holder: Record<string, unknown>; ref: Ref | null; also?:
 
 /** What a think answer was built from: every page, take and fact its synthesis retrieved (the trust taint refs). */
 export type RoomEvidence = ReadonlyArray<{ table: 'pages'; sourceId: string; slug: string } | { table: string; id: number }>;
-const ROOM_EVIDENCE = Symbol('gbrain.room_evidence');
+const ROOM_EVIDENCE = Symbol('tenxbrain.room_evidence');
 /**
  * Keeps a think answer's evidence on its result for room marking. Symbol-keyed, so object spread keeps it while JSON
  * and structuredClone drop it: it never reaches a response, a stored write or a log.
@@ -28,7 +28,7 @@ export function keepRoomEvidence<T extends object>(result: T, evidence: RoomEvid
   if (evidence) (result as Record<symbol, unknown>)[ROOM_EVIDENCE] = evidence;
   return result;
 }
-const ROOM_BODY = Symbol('gbrain.room_body');
+const ROOM_BODY = Symbol('tenxbrain.room_body');
 /**
  * GST-3058: keeps on a get_page result whether the body it returns holds text a world-only read strips
  * (remoteReadStrips), as a check the room marker runs only when a room is declared. Unlike keepRoomEvidence the key is
@@ -117,7 +117,7 @@ export const refOut = (r: Ref) => r.kind === 'page' ? { source_id: r.source_id, 
  * by their from page, and rows that carry only a page id (chunks, timeline entries). Fact rows are not page items. Used where an op has no extractor.
  */
 /** fetch rows name their page only by deepResearchPageUrl. */
-const PAGE_URL = 'gbrain://page/';
+const PAGE_URL = 'tenxbrain://page/';
 export function collectPageItems(v: unknown, src: string, out: Slot[] = [], depth = 0): Slot[] {
   if (depth > 8) return out;
   if (Array.isArray(v)) { for (const x of v) collectPageItems(x, src, out, depth + 1); return out; }

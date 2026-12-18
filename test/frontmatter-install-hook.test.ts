@@ -24,13 +24,13 @@ const install = (path: string, force = false) =>
   withEnv({ GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' }, () => installHook(path, force));
 
 /**
- * Run the installed hook (via sh, as git would) with a `gbrain` stub that FAILS
+ * Run the installed hook (via sh, as git would) with a `tenxbrain` stub that FAILS
  * every validate call: any staged file that reaches the loop blocks the
  * commit, so exit 0 proves a file was never reached and exit 1 proves it was.
  */
-function runHookWithFailingGbrain(repo: string): number {
+function runHookWithFailingtenxbrain(repo: string): number {
   const bin = mkdtempSync(join(tmpdir(), 'fm-hook-bin-'));
-  writeFileSync(join(bin, 'gbrain'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  writeFileSync(join(bin, 'tenxbrain'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   try {
     execFileSync('sh', [join(repo, '.githooks', 'pre-commit')], {
       cwd: repo,
@@ -46,13 +46,13 @@ function runHookWithFailingGbrain(repo: string): number {
 }
 
 /**
- * Run the installed hook with a `gbrain` stub that records each invocation's
+ * Run the installed hook with a `tenxbrain` stub that records each invocation's
  * argv (one line per call, NUL-separated args) and exits `exit`.
  */
-function runHookRecordingGbrain(repo: string, exit = 0): { status: number; calls: string[][] } {
+function runHookRecordingtenxbrain(repo: string, exit = 0): { status: number; calls: string[][] } {
   const bin = mkdtempSync(join(tmpdir(), 'fm-hook-bin-'));
   const log = join(bin, 'calls');
-  writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nfor a in "$@"; do printf '%s\\0' "$a" >> '${log}'; done\necho >> '${log}'\nexit ${exit}\n`, { mode: 0o755 });
+  writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nfor a in "$@"; do printf '%s\\0' "$a" >> '${log}'; done\necho >> '${log}'\nexit ${exit}\n`, { mode: 0o755 });
   try {
     let status = 0;
     try {
@@ -94,7 +94,7 @@ describe('frontmatter install-hook (B13)', () => {
     const hookPath = join(tmp, '.githooks', 'pre-commit');
     expect(existsSync(hookPath)).toBe(true);
     const content = readFileSync(hookPath, 'utf8');
-    expect(content).toContain('gbrain frontmatter');
+    expect(content).toContain('tenxbrain frontmatter');
     expect(content).toContain('git diff --cached');
     // install() masks the developer's global config, so the clean-machine
     // branch is the only one here; the "already set elsewhere" branch has its
@@ -142,10 +142,10 @@ describe('frontmatter install-hook (B13)', () => {
     expect(result).toBe('installed');
     expect(existsSync(hookPath + '.bak')).toBe(true);
     expect(readFileSync(hookPath + '.bak', 'utf8')).toContain('user hook');
-    expect(readFileSync(hookPath, 'utf8')).toContain('gbrain frontmatter');
+    expect(readFileSync(hookPath, 'utf8')).toContain('tenxbrain frontmatter');
   });
 
-  test('installHook on existing gbrain hook refreshes silently (no .bak)', async () => {
+  test('installHook on existing tenxbrain hook refreshes silently (no .bak)', async () => {
     await install(tmp);
     const hookPath = join(tmp, '.githooks', 'pre-commit');
     expect(existsSync(hookPath + '.bak')).toBe(false);
@@ -154,7 +154,7 @@ describe('frontmatter install-hook (B13)', () => {
     expect(second).toBe('unchanged');
   });
 
-  test('uninstallHook removes the gbrain hook and restores .bak when present', async () => {
+  test('uninstallHook removes the tenxbrain hook and restores .bak when present', async () => {
     const hooksDir = join(tmp, '.githooks');
     mkdirSync(hooksDir, { recursive: true });
     const hookPath = join(hooksDir, 'pre-commit');
@@ -169,7 +169,7 @@ describe('frontmatter install-hook (B13)', () => {
     expect(existsSync(hookPath + '.bak')).toBe(false);
   });
 
-  test('uninstallHook on a non-gbrain hook returns false (does not remove user hook)', async () => {
+  test('uninstallHook on a non-tenxbrain hook returns false (does not remove user hook)', async () => {
     const hooksDir = join(tmp, '.githooks');
     mkdirSync(hooksDir, { recursive: true });
     const hookPath = join(hooksDir, 'pre-commit');
@@ -180,7 +180,7 @@ describe('frontmatter install-hook (B13)', () => {
   });
 
   // ── #4600: local_path is a SUBDIRECTORY of the host repo (the `<ws>/brain`
-  // layout `gbrain bootstrap` creates) — the hook lands at the discovered git
+  // layout `tenxbrain bootstrap` creates) — the hook lands at the discovered git
   // root, pathspec-scoped to the source, one hook per root.
 
   test('#4600 nested source: hook installs at the discovered git root, scoped to the subdirectory', async () => {
@@ -190,7 +190,7 @@ describe('frontmatter install-hook (B13)', () => {
     expect(existsSync(hookPath)).toBe(true);
     expect(existsSync(join(tmp, 'brain', '.githooks'))).toBe(false);
     const content = readFileSync(hookPath, 'utf8');
-    expect(content).toContain('# gbrain-scope: brain/');
+    expect(content).toContain('# tenxbrain-scope: brain/');
     expect(content).toContain("--diff-filter=ACM -- 'brain/' | tr '\\0' '\\n' | grep -E '\\.mdx?$'");
   });
 
@@ -201,8 +201,8 @@ describe('frontmatter install-hook (B13)', () => {
     expect(await install(join(tmp, 'wiki'))).toBe('installed');
     const hookPath = join(tmp, '.githooks', 'pre-commit');
     const content = readFileSync(hookPath, 'utf8');
-    expect(content).toContain('# gbrain-scope: brain/');
-    expect(content).toContain('# gbrain-scope: wiki/');
+    expect(content).toContain('# tenxbrain-scope: brain/');
+    expect(content).toContain('# tenxbrain-scope: wiki/');
     expect(content).toContain("-- 'brain/' 'wiki/' |");
     expect(existsSync(hookPath + '.bak')).toBe(false);
     expect(await install(join(tmp, 'wiki'))).toBe('unchanged');
@@ -211,22 +211,22 @@ describe('frontmatter install-hook (B13)', () => {
   test('#4600 root-registered source keeps the unscoped script; a root install widens a scoped hook to the whole repo', async () => {
     await install(tmp);
     const hookPath = join(tmp, '.githooks', 'pre-commit');
-    expect(readFileSync(hookPath, 'utf8')).not.toContain('gbrain-scope');
+    expect(readFileSync(hookPath, 'utf8')).not.toContain('tenxbrain-scope');
     expect(readFileSync(hookPath, 'utf8')).toContain("--diff-filter=ACM | tr '\\0' '\\n' | grep -E '\\.mdx?$'");
 
     mkdirSync(join(tmp, 'brain'));
     expect(await install(join(tmp, 'brain'))).toBe('unchanged'); // whole repo already covers brain/
-    expect(readFileSync(hookPath, 'utf8')).not.toContain('gbrain-scope');
+    expect(readFileSync(hookPath, 'utf8')).not.toContain('tenxbrain-scope');
   });
 
   test('#4600 the other order: a root install after a nested one widens the scoped hook to the whole repo', async () => {
     mkdirSync(join(tmp, 'brain'));
     await install(join(tmp, 'brain'));
     const hookPath = join(tmp, '.githooks', 'pre-commit');
-    expect(readFileSync(hookPath, 'utf8')).toContain('# gbrain-scope: brain/');
+    expect(readFileSync(hookPath, 'utf8')).toContain('# tenxbrain-scope: brain/');
     expect(await install(tmp)).toBe('installed');
     const content = readFileSync(hookPath, 'utf8');
-    expect(content).not.toContain('gbrain-scope');
+    expect(content).not.toContain('tenxbrain-scope');
     expect(content).toContain("--diff-filter=ACM | tr '\\0' '\\n' | grep -E '\\.mdx?$'");
     expect(existsSync(hookPath + '.bak')).toBe(false);
   });
@@ -236,10 +236,10 @@ describe('frontmatter install-hook (B13)', () => {
     await install(join(tmp, 'brain'));
     writeFileSync(join(tmp, 'README.md'), 'no frontmatter here\n');
     execFileSync('git', ['-C', tmp, 'add', 'README.md']);
-    expect(runHookWithFailingGbrain(tmp)).toBe(0);
+    expect(runHookWithFailingtenxbrain(tmp)).toBe(0);
     writeFileSync(join(tmp, 'brain', 'bad.md'), 'no frontmatter here\n');
     execFileSync('git', ['-C', tmp, 'add', 'brain/bad.md']);
-    expect(runHookWithFailingGbrain(tmp)).toBe(1);
+    expect(runHookWithFailingtenxbrain(tmp)).toBe(1);
   });
 
   test('the hook checks a staged filename containing a space or non-ASCII characters', async () => {
@@ -251,25 +251,25 @@ describe('frontmatter install-hook (B13)', () => {
     // let malformed pages through.
     writeFileSync(join(tmp, 'brain', 'my note.md'), 'no frontmatter here\n');
     execFileSync('git', ['-C', tmp, 'add', 'brain/my note.md']);
-    expect(runHookWithFailingGbrain(tmp)).toBe(1);
+    expect(runHookWithFailingtenxbrain(tmp)).toBe(1);
     execFileSync('git', ['-C', tmp, 'reset', '-q']);
     writeFileSync(join(tmp, 'brain', 'café.md'), 'no frontmatter here\n');
     execFileSync('git', ['-C', tmp, 'add', 'brain/café.md']);
-    expect(runHookWithFailingGbrain(tmp)).toBe(1);
+    expect(runHookWithFailingtenxbrain(tmp)).toBe(1);
   });
 
   test('#4600 a scope containing a quote is shell-quoted into the pathspec and the hook still runs', async () => {
     mkdirSync(join(tmp, "it's"));
     await install(join(tmp, "it's"));
     const content = readFileSync(join(tmp, '.githooks', 'pre-commit'), 'utf8');
-    expect(content).toContain("# gbrain-scope: it's/");
+    expect(content).toContain("# tenxbrain-scope: it's/");
     expect(content).toContain(`-- 'it'\\''s/'`);
     writeFileSync(join(tmp, 'README.md'), 'outside\n');
     execFileSync('git', ['-C', tmp, 'add', 'README.md']);
-    expect(runHookWithFailingGbrain(tmp)).toBe(0);
+    expect(runHookWithFailingtenxbrain(tmp)).toBe(0);
     writeFileSync(join(tmp, "it's", 'bad.md'), 'inside\n');
     execFileSync('git', ['-C', tmp, 'add', "it's/bad.md"]);
-    expect(runHookWithFailingGbrain(tmp)).toBe(1);
+    expect(runHookWithFailingtenxbrain(tmp)).toBe(1);
   });
 
   test('#4600 uninstall for one nested source drops only its scope; the last one removes the hook', async () => {
@@ -339,7 +339,7 @@ describe('frontmatter install-hook (B13)', () => {
 
   test('the hooks-off reason names the clone setting it checked and no cause it did not check', () => {
     execFileSync('git', ['-C', tmp, 'config', 'core.hooksPath', '/dev/null']);
-    expect(hooksPathBlocker(tmp)).toBe("hooks are off in this clone's own config (core.hooksPath=/dev/null), and gbrain leaves them off");
+    expect(hooksPathBlocker(tmp)).toBe("hooks are off in this clone's own config (core.hooksPath=/dev/null), and tenxbrain leaves them off");
   });
 
   test('inherited GIT_DIR, GIT_WORK_TREE or GIT_CONFIG* variables cannot change the hooks-off decision', async () => {
@@ -381,15 +381,15 @@ describe('frontmatter install-hook (B13)', () => {
     }
   });
 
-  test('doctor does not ask to refresh an old gbrain hook in a clone with hooks off on purpose (install-hook would skip it)', () => {
+  test('doctor does not ask to refresh an old tenxbrain hook in a clone with hooks off on purpose (install-hook would skip it)', () => {
     mkdirSync(join(tmp, '.githooks'), { recursive: true });
-    writeFileSync(join(tmp, '.githooks', 'pre-commit'), '#!/bin/sh\n# gbrain frontmatter pre-commit hook (v0.22.4+)\ngbrain frontmatter validate "$f"\n');
+    writeFileSync(join(tmp, '.githooks', 'pre-commit'), '#!/bin/sh\n# tenxbrain frontmatter pre-commit hook (v0.22.4+)\ntenxbrain frontmatter validate "$f"\n');
     expect(inspectFrontmatterHook(tmp, 'source-a')).toMatchObject({ version: 1, current: false });
     execFileSync('git', ['-C', tmp, 'config', 'core.hooksPath', '/dev/null']);
     expect(inspectFrontmatterHook(tmp, 'source-a')).toBeNull();
   });
 
-  test('a fresh clone that carries the committed gbrain hook gets wired on install (not "unchanged" while inert)', async () => {
+  test('a fresh clone that carries the committed tenxbrain hook gets wired on install (not "unchanged" while inert)', async () => {
     // The hook FILE travels with the repo; core.hooksPath is per-clone config
     // and does not. Install on the clone must fall through to the wiring step
     // instead of stopping at "the script is already current".
@@ -415,7 +415,7 @@ describe('frontmatter install-hook (B13)', () => {
     writeFileSync(join(tmp, '.githooks', 'post-commit'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     writeFileSync(join(tmp, '.githooks', 'README.md'), 'docs, not a hook\n');
     expect(await install(tmp)).toBe('installed_unwired');
-    expect(readFileSync(join(tmp, '.githooks', 'pre-commit'), 'utf8')).toContain('gbrain frontmatter');
+    expect(readFileSync(join(tmp, '.githooks', 'pre-commit'), 'utf8')).toContain('tenxbrain frontmatter');
     expect(localHooksPath(tmp)).toBe('');
   });
 
@@ -439,7 +439,7 @@ describe('frontmatter install-hook (B13)', () => {
   });
 
   test('a source path containing a line terminator is refused before rendering — nothing written, an installed hook untouched (pre-landing review r3)', async () => {
-    // "# gbrain-scope: <path>" is a shell comment: a newline inside the path
+    // "# tenxbrain-scope: <path>" is a shell comment: a newline inside the path
     // would end it early and the remainder would run as hook code.
     const evil = join(tmp, 'brain\necho pwned');
     mkdirSync(evil);
@@ -463,7 +463,7 @@ describe('frontmatter install-hook (B13)', () => {
     const carrying = hook.split('\n').filter((l) => l.includes('s here/')); // the pathspec spells it 'it'\''s here/'
     expect(carrying.length).toBe(2);
     for (const line of carrying) {
-      expect(line.startsWith('# gbrain-scope: ') || line.startsWith('staged=$(git diff --cached ')).toBe(true);
+      expect(line.startsWith('# tenxbrain-scope: ') || line.startsWith('staged=$(git diff --cached ')).toBe(true);
     }
   });
 
@@ -482,19 +482,19 @@ describe('frontmatter install-hook (B13)', () => {
     await install(join(tmp, 'brain'));
     const hookPath = join(tmp, '.githooks', 'pre-commit');
     const content = readFileSync(hookPath, 'utf8');
-    expect(content).toContain(`# gbrain-hook-version: ${FRONTMATTER_HOOK_VERSION}`);
+    expect(content).toContain(`# tenxbrain-hook-version: ${FRONTMATTER_HOOK_VERSION}`);
     expect(frontmatterHookVersion(content)).toBe(FRONTMATTER_HOOK_VERSION);
     writeFileSync(join(tmp, 'brain', 'a.md'), 'x\n');
     writeFileSync(join(tmp, 'brain', 'my note.md'), 'x\n');
     writeFileSync(join(tmp, 'README.md'), 'outside\n');
     execFileSync('git', ['-C', tmp, 'add', '.']);
-    const run = runHookRecordingGbrain(tmp, 0);
+    const run = runHookRecordingtenxbrain(tmp, 0);
     expect(run.status).toBe(0);
     expect(run.calls).toEqual([['frontmatter', 'validate', '--staged', '--', 'brain/a.md', 'brain/my note.md']]);
-    expect(runHookRecordingGbrain(tmp, 1).status).toBe(1);
+    expect(runHookRecordingtenxbrain(tmp, 1).status).toBe(1);
   });
 
-  test('#5988 hook version detection: old gbrain hooks are outdated and name the refresh; foreign hooks are not ours', async () => {
+  test('#5988 hook version detection: old tenxbrain hooks are outdated and name the refresh; foreign hooks are not ours', async () => {
     expect(inspectFrontmatterHook(tmp)).toBeNull();
     const hooksDir = join(tmp, '.githooks');
     mkdirSync(hooksDir, { recursive: true });
@@ -503,16 +503,16 @@ describe('frontmatter install-hook (B13)', () => {
     expect(frontmatterHookVersion(readFileSync(hookPath, 'utf8'))).toBeNull();
     expect(inspectFrontmatterHook(tmp)).toBeNull();
 
-    // A pre-marker gbrain hook (validated working-tree bytes) is version 1.
-    writeFileSync(hookPath, '#!/bin/sh\n# gbrain frontmatter pre-commit hook (v0.22.4+)\n# gbrain-scope: brain/\ngbrain frontmatter validate "$f"\n');
+    // A pre-marker tenxbrain hook (validated working-tree bytes) is version 1.
+    writeFileSync(hookPath, '#!/bin/sh\n# tenxbrain frontmatter pre-commit hook (v0.22.4+)\n# tenxbrain-scope: brain/\ntenxbrain frontmatter validate "$f"\n');
     expect(inspectFrontmatterHook(tmp, 'wiki')).toEqual({
-      hookPath, version: 1, current: false, fix: ['gbrain', 'frontmatter', 'install-hook', '--source', 'wiki', '--force'],
+      hookPath, version: 1, current: false, fix: ['tenxbrain', 'frontmatter', 'install-hook', '--source', 'wiki', '--force'],
     });
 
     mkdirSync(join(tmp, 'brain'));
     expect(await install(join(tmp, 'brain'))).toBe('installed');
     const refreshed = readFileSync(hookPath, 'utf8');
-    expect(refreshed).toContain('# gbrain-scope: brain/');
+    expect(refreshed).toContain('# tenxbrain-scope: brain/');
     expect(refreshed).toContain('validate --staged');
     expect(existsSync(hookPath + '.bak')).toBe(false);
     expect(inspectFrontmatterHook(join(tmp, 'brain'))).toMatchObject({ version: FRONTMATTER_HOOK_VERSION, current: true });
@@ -521,8 +521,8 @@ describe('frontmatter install-hook (B13)', () => {
   test('#5988 with the real CLI: a broken staged blob blocks the commit even though the working copy is fixed', async () => {
     await install(tmp);
     const bin = mkdtempSync(join(tmpdir(), 'fm-hook-real-'));
-    writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nexec '${process.execPath}' '${join(import.meta.dir, '..', 'src', 'cli.ts')}' "$@"\n`, { mode: 0o755 });
-    const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, GBRAIN_HOME: join(bin, 'home'), DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+    writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nexec '${process.execPath}' '${join(import.meta.dir, '..', 'src', 'cli.ts')}' "$@"\n`, { mode: 0o755 });
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, TENX_HOME: join(bin, 'home'), DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_SKIP_STARTUP_HOOKS: '1' };
     const hook = () => {
       try {
         execFileSync('sh', [join(tmp, '.githooks', 'pre-commit')], { cwd: tmp, env, stdio: 'pipe' });
@@ -538,7 +538,7 @@ describe('frontmatter install-hook (B13)', () => {
       const blocked = hook();
       expect(blocked.status).toBe(1);
       expect(blocked.stderr).toContain('the staged version of note.md is broken; the working copy passes. Review it and git add note.md');
-      expect(blocked.stderr).toContain('importable but not canonical; run gbrain frontmatter validate note.md --fix (quoting only)');
+      expect(blocked.stderr).toContain('importable but not canonical; run tenxbrain frontmatter validate note.md --fix (quoting only)');
       execFileSync('git', ['-C', tmp, 'add', 'note.md']);
       expect(hook().status).toBe(0);
     } finally {
@@ -549,8 +549,8 @@ describe('frontmatter install-hook (B13)', () => {
   test('#7793: with the real CLI, a valid staged page passes when git runs the hook with --literal-pathspecs (GIT_LITERAL_PATHSPECS=1)', async () => {
     await install(tmp);
     const bin = mkdtempSync(join(tmpdir(), 'fm-hook-literal-'));
-    writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nexec '${process.execPath}' '${join(import.meta.dir, '..', 'src', 'cli.ts')}' "$@"\n`, { mode: 0o755 });
-    const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, GBRAIN_HOME: join(bin, 'home'), DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_SKIP_STARTUP_HOOKS: '1', GIT_LITERAL_PATHSPECS: '1' };
+    writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nexec '${process.execPath}' '${join(import.meta.dir, '..', 'src', 'cli.ts')}' "$@"\n`, { mode: 0o755 });
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, TENX_HOME: join(bin, 'home'), DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_SKIP_STARTUP_HOOKS: '1', GIT_LITERAL_PATHSPECS: '1' };
     try {
       writeFileSync(join(tmp, 'note.md'), '---\ntitle: "a: b"\ntype: note\n---\n\nbody\n');
       execFileSync('git', ['-C', tmp, 'add', 'note.md']);

@@ -1,6 +1,6 @@
 /**
  * Core Worker Wire RPC HTTP/UDS handler implementing all 8 /relay/v2/worker/*
- * endpoints for GBrain Agent Relay v2 (Section 5.4).
+ * endpoints for TenxBrain Agent Relay v2 (Section 5.4).
  *
  * Delegates all 4 explicit route-specific transactional fences (A/B/C/D) and
  * ACK transitions to ./worker-fences.ts and non-persistent artifact quarantine

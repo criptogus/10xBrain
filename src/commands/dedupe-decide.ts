@@ -1,5 +1,5 @@
 /**
- * The owner's own decisions for the contacts of a Google Contacts source that wait for a person (gbrain dedupe decide,
+ * The owner's own decisions for the contacts of a Google Contacts source that wait for a person (tenxbrain dedupe decide,
  * GST-3609). A choices file holds one line per contact, `{ contact_slug, action, candidate? }`:
  *
  *   - link:   the contact and the one candidate named are the same person (a "same" decision for exactly that pair, or
@@ -19,7 +19,7 @@
  * when the brain has one (one commit, with the files of the pages `new` made, so a database rebuilt from git keeps
  * them), in the database otherwise. A line that cannot apply
  * is set aside with its reason and the others are still recorded. Each line names the command that undoes it
- * (gbrain dedupe undo <decision id>..., and gbrain delete for a page `new` made). --dry-run plans and writes nothing.
+ * (tenxbrain dedupe undo <decision id>..., and tenxbrain delete for a page `new` made). --dry-run plans and writes nothing.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -99,7 +99,7 @@ export async function decideContacts(engine: BrainEngine, sourceId: string, choi
     const contact = { source_id: sourceId, slug: row.slug };
     const key = memberKey(contact);
     const ignored = apart.find(set => set.length === 1 && memberKey(set[0]!) === key);
-    if (ignored && line.action !== 'ignore') { refuse('contact_ignored', `${line.contact_slug} is marked as not a person; undo that first: gbrain dedupe undo ${decisionId(ignored)}`); continue; }
+    if (ignored && line.action !== 'ignore') { refuse('contact_ignored', `${line.contact_slug} is marked as not a person; undo that first: tenxbrain dedupe undo ${decisionId(ignored)}`); continue; }
     const current = (await listEntityIdentities(engine, { slug: row.slug, slugSourceId: sourceId })).find(m => m.slug === row.slug && m.source_id === sourceId) ?? null;
     const otherGroup = current && current.established_by !== GOOGLE_CONTACTS_LINK_ORIGIN ? current.entity_id : null;
     const p: Planned = { line, decisions: [], contact, unlinkFirst: false };
@@ -140,7 +140,7 @@ export async function decideContacts(engine: BrainEngine, sourceId: string, choi
         if (page.type !== 'person') { refuse('not_a_person_page', `${text(cand)} is a ${page.type} page, not a person page.`); continue; }
         people = setOf(cand);
         const apartSet = apart.find(set => set.some(m => memberKey(m) === key) && set.some(m => people.some(x => memberKey(x) === memberKey(m))));
-        if (apartSet) { refuse('rejected_pair', `${line.contact_slug} and ${text(cand)} are recorded as different people; undo that first: gbrain dedupe undo ${decisionId(apartSet)}`); continue; }
+        if (apartSet) { refuse('rejected_pair', `${line.contact_slug} and ${text(cand)} are recorded as different people; undo that first: tenxbrain dedupe undo ${decisionId(apartSet)}`); continue; }
         person = people[0]!;
         let held: string | undefined;
         for (const m of [cand, ...people]) {
@@ -171,7 +171,7 @@ export async function decideContacts(engine: BrainEngine, sourceId: string, choi
     }
     line.status = 'would_record';
     line.decisions = p.decisions.map(d => decisionId(d.members)).sort();
-    line.undo = [`gbrain dedupe undo ${line.decisions.join(' ')}`, ...(p.newPage ? [`gbrain delete ${p.newPage.ref.slug} --source ${p.newPage.ref.source_id}`] : [])];
+    line.undo = [`tenxbrain dedupe undo ${line.decisions.join(' ')}`, ...(p.newPage ? [`tenxbrain delete ${p.newPage.ref.slug} --source ${p.newPage.ref.source_id}`] : [])];
     done.add(row.slug);
     planned.push(p);
   }

@@ -25,14 +25,14 @@ members are in `src/core/rust-engine/store-members/dream-config.ts`, `dream-cycl
 
 | Members | Store code and rules |
 | --- | --- |
-| `listDreamQueueCandidates`, `listLiveDreamCycleLocks`, `readDreamJobStatus`, `listDreamJobCreatedAt`, `listCompletedSynthJobs`, `countCoalescibleSynthJobs`, `listWaitingChildJobIds`, `listDreamChildJobTimings`, `countRecentDreamSynthSubmissions` | `gbrain-store` `jobs/dream_reads.rs`, over the job records and the cycle locks. A job's source is `data.source_id`, `default` when it is missing or empty. `listDreamJobCreatedAt` refuses an id outside int4, as the `int[]` cast does. A non-finite steal grace refuses |
-| `stampDreamPageProvenance`, `listDreamPageIds`, `findConsolidationPageIds`, `countDreamProvenancePages`, `listRetainedDreamOutputSources`, `listDreamAtomPages`, `listSynthesisPageBodies`, `readDreamVerifyEpoch` | `gbrain-store` `dream_reads.rs`, over the page records. The stamp merges the frontmatter, keeps the first cycle date in both date keys, and gives the page a new knowledge revision only when the frontmatter changed. `listDreamPageIds` and `findConsolidationPageIds` are one store call. An atom page's `private` is the no-caller page policy. Slugs and raw sources sort in byte order. A segmented page (a NULL body) is not a synthesis body |
+| `listDreamQueueCandidates`, `listLiveDreamCycleLocks`, `readDreamJobStatus`, `listDreamJobCreatedAt`, `listCompletedSynthJobs`, `countCoalescibleSynthJobs`, `listWaitingChildJobIds`, `listDreamChildJobTimings`, `countRecentDreamSynthSubmissions` | `10xbrain-store` `jobs/dream_reads.rs`, over the job records and the cycle locks. A job's source is `data.source_id`, `default` when it is missing or empty. `listDreamJobCreatedAt` refuses an id outside int4, as the `int[]` cast does. A non-finite steal grace refuses |
+| `stampDreamPageProvenance`, `listDreamPageIds`, `findConsolidationPageIds`, `countDreamProvenancePages`, `listRetainedDreamOutputSources`, `listDreamAtomPages`, `listSynthesisPageBodies`, `readDreamVerifyEpoch` | `10xbrain-store` `dream_reads.rs`, over the page records. The stamp merges the frontmatter, keeps the first cycle date in both date keys, and gives the page a new knowledge revision only when the frontmatter changed. `listDreamPageIds` and `findConsolidationPageIds` are one store call. An atom page's `private` is the no-caller page policy. Slugs and raw sources sort in byte order. A segmented page (a NULL body) is not a synthesis body |
 | `listConsolidationClaimValues`, `setConsolidatedFactValidUntil`, `listReadersSourcedFactIds`, `listConsolidationClaimShapes` | `dream_reads.rs`, over the fact records. The `valid_until` write closes the fact at its successor's effective time (`COALESCE(valid_from, created_at)`, to the microsecond), never later than an expiry the fact already carries (`LEAST`), and is a no-op when the fact already holds that value or the successor is gone. A readers-sourced fact is one whose source page (live or deleted, same source) names readers or sits under a folder rule or a pending folder prefix |
 | `readConsolidationTakesMaxRowNum`, `findConsolidatedTakes`, `refreshConsolidatedTakeSource`, `findConsolidatedTakeIds` | `dream_reads.rs`, over the take records. A row number outside int4 refuses |
 | `readDreamPreRunRevision` | `dream_reads.rs`: the first version snapshot at or after the time, by snapshot time then id, of the page live or deleted |
-| `ensureDreamMapConfigRow`, `lockDreamMapConfigRow`, `writeDreamMapConfigRow`, `recordDreamBreakerReset`, `readDreamSourceIncarnation` | `gbrain-store` `dream_config` (see [config.md](config.md)) and the source record's incarnation. The lock takes no row lock: the store admits one write transaction at a time |
+| `ensureDreamMapConfigRow`, `lockDreamMapConfigRow`, `writeDreamMapConfigRow`, `recordDreamBreakerReset`, `readDreamSourceIncarnation` | `10xbrain-store` `dream_config` (see [config.md](config.md)) and the source record's incarnation. The lock takes no row lock: the store admits one write transaction at a time |
 
-The three journal reads are served from the request records (`gbrain-store` `persistence/dream_reads.rs`, TypeScript
+The three journal reads are served from the request records (`10xbrain-store` `persistence/dream_reads.rs`, TypeScript
 members in `src/core/rust-engine/store-members/dream-journal.ts`):
 
 | JS | Resolves | Mirrors |
@@ -41,7 +41,7 @@ members in `src/core/rust-engine/store-members/dream-journal.ts`):
 | `brain.listLaterPersistenceRequests(sourceId, incarnation, slug, sequence)` | the requests of the source, incarnation and slug with `sequence` greater than the given bigint (text) and state queued, running, recovering or committed, by sequence. A sequence that is not an integer is `invalid_argument` | `listLaterPersistenceRequests` |
 | `brain.listCommittedOutputRequests(requestIds, sourceId, incarnation)` | `[{ request }]`: the committed `put_page` requests of the source and incarnation whose request id is one of `requestIds`, newest sequence first; times as text, as `row_to_json` gives them. A request id that is not a UUID is `invalid_argument` | `listCommittedOutputRequests` | The lock takes no row lock: the store admits one write transaction at a time.
 
-`readDreamDeferralReceipt` reads the persistence journal too (`gbrain-store` `persistence::dream_reads`, see
+`readDreamDeferralReceipt` reads the persistence journal too (`10xbrain-store` `persistence::dream_reads`, see
 [persistence.md](persistence.md)).
 
 Return shapes are the raw row shapes the callers read. On the Rust engine the TypeScript members give
@@ -78,7 +78,7 @@ The projection drain's own statements (src/core/page-state/projections.ts, SQL i
 
 ## The image seal (`persistence/image_seal.rs`)
 
-`gbrain projections drain --images` (page-state/image-seal.ts `sealImageProjections`) restores the importer's own
+`10xbrain projections drain --images` (page-state/image-seal.ts `sealImageProjections`) restores the importer's own
 seal on sealable image pages.
 
 | JS | Resolves | Mirrors |

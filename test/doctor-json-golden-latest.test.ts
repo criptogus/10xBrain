@@ -7,20 +7,20 @@
  * registry maximum.
  */
 import { describe, expect, test } from 'bun:test';
-import { expectSchemaLatestMatchesRegistry, normalizeDoctorText, type GbrainRun } from './helpers/doctor-json-golden.ts';
+import { expectSchemaLatestMatchesRegistry, normalizeDoctorText, type tenxbrainRun } from './helpers/doctor-json-golden.ts';
 import { MIGRATIONS } from '../src/core/schema-migrations/registry.generated.ts';
 
 const LATEST = Math.max(...MIGRATIONS.map((m) => m.version));
 
-function run(message: string): GbrainRun {
+function run(message: string): tenxbrainRun {
   return { args: [], exitCode: 0, stdout: '', stderr: '', roots: {}, json: { checks: [{ name: 'schema_version', message }] } };
 }
 
 describe('doctor golden <latest> placeholder', () => {
   test('normalizes only the registry maximum in schema_version messages', () => {
     expect(normalizeDoctorText(`Version ${LATEST} (latest: ${LATEST})`, {})).toBe('Version <latest> (latest: <latest>)');
-    expect(normalizeDoctorText(`Version ${LATEST - 1}, latest is ${LATEST}. Fix: gbrain apply-migrations --yes`, {}))
-      .toBe(`Version ${LATEST - 1}, latest is <latest>. Fix: gbrain apply-migrations --yes`);
+    expect(normalizeDoctorText(`Version ${LATEST - 1}, latest is ${LATEST}. Fix: tenxbrain apply-migrations --yes`, {}))
+      .toBe(`Version ${LATEST - 1}, latest is <latest>. Fix: tenxbrain apply-migrations --yes`);
     expect(normalizeDoctorText(`Version ${LATEST + 1} (latest: ${LATEST + 1})`, {})).toBe(`Version ${LATEST + 1} (latest: ${LATEST + 1})`);
     expect(normalizeDoctorText(`daily_limit ${LATEST}`, {})).toBe(`daily_limit ${LATEST}`);
   });

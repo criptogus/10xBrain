@@ -32,8 +32,8 @@ test("the stall sweep deletes a dead holder's record and keeps a live holder's",
     await engine.executeRaw(`INSERT INTO minion_jobs(name,queue,status,submission_authority,data,max_attempts,max_stalled,lock_token,lock_until,started_at,remove_on_complete,remove_on_fail)
       VALUES ('sync',$1,'active','{"version":1,"kind":"application"}'::jsonb,$2::text::jsonb,1,0,$3,now() - interval '1 hour',now() - interval '2 hours',true,true)`,
     [LEASE_BEACON_QUEUE, JSON.stringify({ sourceId, drain_lease_beacon: { kind: 'cycle', id: null, version: 'test' } }), token]);
-    if (lock) await engine.executeRaw(`INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
-      VALUES ($1, 1, 'host-a', now() - interval '2 hours', ${lock}, now() - interval '2 hours', $2::uuid)`, [`gbrain-sync:${sourceId}`, token]);
+    if (lock) await engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+      VALUES ($1, 1, 'host-a', now() - interval '2 hours', ${lock}, now() - interval '2 hours', $2::uuid)`, [`tenxbrain-sync:${sourceId}`, token]);
   }
   expect(await records()).toEqual(['source-gone', 'source-expired']);
   await withDrainLease(engine, 'source-live', { holder: { kind: 'cli' } }, async () => {

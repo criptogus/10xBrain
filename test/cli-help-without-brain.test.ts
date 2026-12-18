@@ -1,7 +1,7 @@
 /**
  * `--help` must be answerable with no brain configured.
  *
- * A reader runs `--help` most often right after install, before `gbrain init`.
+ * A reader runs `--help` most often right after install, before `tenxbrain init`.
  * CLI_ONLY_SELF_HELP members skip the dispatcher's generic usage stub (that is
  * the point — they print their own), but they were then reached through the
  * normal dispatch, which connects the engine first. So on a machine with no
@@ -9,7 +9,7 @@
  * unreachable code.
  *
  * The oracle here is behaviour, not a declaration: each command is actually
- * run with an empty GBRAIN_HOME.
+ * run with an empty TENX_HOME.
  */
 import { describe, test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
@@ -76,15 +76,15 @@ async function runHelp(command: string): Promise<{ code: number; out: string }> 
 }
 
 async function runCli(argv: string[]): Promise<{ code: number; out: string }> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-nobrain-'));
-  // An empty GBRAIN_HOME is not enough: loadConfig also honours
-  // GBRAIN_DATABASE_URL and DATABASE_URL (config.ts:550-551), so a developer
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-nobrain-'));
+  // An empty TENX_HOME is not enough: loadConfig also honours
+  // TENX_DATABASE_URL and DATABASE_URL (config.ts:550-551), so a developer
   // or CI runner that exports either would let the CLI connect anyway — the
   // positive assertions would pass on master and this guard would be inert.
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home };
-  delete env.GBRAIN_DATABASE_URL;
+  const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home };
+  delete env.TENX_DATABASE_URL;
   delete env.DATABASE_URL;
-  // --no-env-file: bun auto-loads .env from cwd, and GBRAIN_DATABASE_URL is
+  // --no-env-file: bun auto-loads .env from cwd, and TENX_DATABASE_URL is
   // honored unconditionally, so a developer's local .env would put back
   // exactly what the deletes above removed.
   const proc = Bun.spawn(['bun', '--no-env-file', 'run', 'src/cli.ts', ...argv], {
@@ -106,9 +106,9 @@ describe('--help without a configured brain', () => {
   // the whole point of the SELF_HELP_WITHOUT_ENGINE entry is that a reader on
   // a fresh machine can discover the mint flow before they have a brain.
   test('agent register --help answers with real help', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-nobrain-'));
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home };
-    delete env.GBRAIN_DATABASE_URL;
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-nobrain-'));
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home };
+    delete env.TENX_DATABASE_URL;
     delete env.DATABASE_URL;
     const proc = Bun.spawn(['bun', '--no-env-file', 'run', 'src/cli.ts', 'agent', 'register', '--help'], {
       cwd: REPO, env, stdout: 'pipe', stderr: 'pipe',
@@ -124,9 +124,9 @@ describe('--help without a configured brain', () => {
 
   // System One: the eval-only judge harness is discoverable (and runnable) brainless.
   test('decide judge-agreement --help answers with its usage', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-nobrain-'));
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home };
-    delete env.GBRAIN_DATABASE_URL;
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-nobrain-'));
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home };
+    delete env.TENX_DATABASE_URL;
     delete env.DATABASE_URL;
     for (const args of [['decide', 'judge-agreement', '--help'], ['decide', 'judge-agreement']]) {
       const proc = Bun.spawn(['bun', '--no-env-file', 'run', 'src/cli.ts', ...args], { cwd: REPO, env, stdout: 'pipe', stderr: 'pipe' });
@@ -142,7 +142,7 @@ describe('--help without a configured brain', () => {
     const { code, out } = await runHelp('retrieval-upgrade');
     expect(code).toBe(0);
     expect(out).not.toContain('No brain configured');
-    expect(out).toContain('Usage: gbrain migrate embeddings --to <provider:model>');
+    expect(out).toContain('Usage: tenxbrain migrate embeddings --to <provider:model>');
   }, 30_000);
 
   for (const command of HELP_WITHOUT_BRAIN) {
@@ -163,20 +163,20 @@ describe('--help without a configured brain', () => {
   // keeps per-subcommand help, so its handler answers the flag for `status`/`audit-secrets`. The explicit table
   // is the fail-first; the ROUTERS walk in test/helpers/cli-help-gate.ts is the ratchet afterwards.
   const SUBCOMMAND_HELP_WITHOUT_BRAIN: Array<{ argv: string[]; usage: string }> = [
-    { argv: ['core', 'list', '--help'], usage: 'Usage: gbrain core' },
-    { argv: ['core', 'status', '--help'], usage: 'Usage: gbrain core' },
-    { argv: ['core', 'init', '--help'], usage: 'Usage: gbrain core' },
-    { argv: ['core', 'suggest', '-h'], usage: 'Usage: gbrain core' },
-    { argv: ['core', 'add', 'x', '--help'], usage: 'Usage: gbrain core' },
-    { argv: ['core', 'add', 'help'], usage: 'Usage: gbrain core' },
-    { argv: ['loops', 'list', '--help'], usage: 'gbrain loops —' },
-    { argv: ['loops', 'show', '--help'], usage: 'gbrain loops —' },
-    { argv: ['loops', 'done', '--help'], usage: 'gbrain loops —' },
-    { argv: ['loops', 'drop', '-h'], usage: 'gbrain loops —' },
-    { argv: ['loops', 'mute', '--help'], usage: 'gbrain loops —' },
-    { argv: ['loops', 'unmute', 'help'], usage: 'gbrain loops —' },
-    { argv: ['transcripts', 'status', '--help'], usage: 'gbrain transcripts' },
-    { argv: ['transcripts', 'audit-secrets', '--help'], usage: 'gbrain transcripts' },
+    { argv: ['core', 'list', '--help'], usage: 'Usage: tenxbrain core' },
+    { argv: ['core', 'status', '--help'], usage: 'Usage: tenxbrain core' },
+    { argv: ['core', 'init', '--help'], usage: 'Usage: tenxbrain core' },
+    { argv: ['core', 'suggest', '-h'], usage: 'Usage: tenxbrain core' },
+    { argv: ['core', 'add', 'x', '--help'], usage: 'Usage: tenxbrain core' },
+    { argv: ['core', 'add', 'help'], usage: 'Usage: tenxbrain core' },
+    { argv: ['loops', 'list', '--help'], usage: 'tenxbrain loops —' },
+    { argv: ['loops', 'show', '--help'], usage: 'tenxbrain loops —' },
+    { argv: ['loops', 'done', '--help'], usage: 'tenxbrain loops —' },
+    { argv: ['loops', 'drop', '-h'], usage: 'tenxbrain loops —' },
+    { argv: ['loops', 'mute', '--help'], usage: 'tenxbrain loops —' },
+    { argv: ['loops', 'unmute', 'help'], usage: 'tenxbrain loops —' },
+    { argv: ['transcripts', 'status', '--help'], usage: 'tenxbrain transcripts' },
+    { argv: ['transcripts', 'audit-secrets', '--help'], usage: 'tenxbrain transcripts' },
   ];
   test('subcommand help answers brainless (#6521: core, loops, transcripts status)', async () => {
     const results = await Promise.all(SUBCOMMAND_HELP_WITHOUT_BRAIN.map(async c => ({ ...c, ...(await runCli(c.argv)) })));
@@ -201,7 +201,7 @@ describe('--help without a configured brain', () => {
 
   test('the known-unfixed set is exactly what it claims', async () => {
     // Concurrently: seven sequential CLI spawns is most of this file's wall
-    // clock, and each one is independent (its own temp GBRAIN_HOME).
+    // clock, and each one is independent (its own temp TENX_HOME).
     const results = await Promise.all(
       STILL_NEEDS_A_BRAIN.map(async command => ({ command, ...(await runHelp(command)) })),
     );

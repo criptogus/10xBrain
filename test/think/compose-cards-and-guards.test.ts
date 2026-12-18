@@ -206,7 +206,7 @@ describe('>50% store-deletion circuit breaker on bulk purge/prune commands (K1)'
       storeName: 'pages',
       deleteCount: 60,
       totalCount: 100,
-      command: 'gbrain pages purge-deleted',
+      command: 'tenxbrain pages purge-deleted',
     })).toThrow(OperationError);
   });
 

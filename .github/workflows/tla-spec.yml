@@ -158,12 +158,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - id: checkout
@@ -203,8 +203,8 @@ jobs:
       # Only after the model check passed: a mutant means something only against a spec whose properties hold.
       - name: Every guard mutant is caught, in the model and in the code
         env:
-          DATABASE_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
+          DATABASE_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
           TLC_TIMEOUT_S: '900'
         run: bun scripts/spec/mutants.ts ${{ matrix.spec }} --require-postgres
       - name: Keep the logs and counterexample traces

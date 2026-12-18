@@ -12,7 +12,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -30,7 +30,7 @@ import { archivedPages, conversation, staticReader } from './helpers/transcript-
 const SRC = 'conversations';
 let engine: PGLiteEngine;
 let home: string;
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); }, 60_000);
@@ -42,7 +42,7 @@ beforeEach(async () => {
   return () => rmSync(home, { recursive: true, force: true });
 });
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 const pass = (now: Date, readers: ArchiveReader[], extra: { budgetMs?: number } = {}) => inHome(() => runArchiveMaintenance(engine, { runner: 'test', now, readers, ...extra }));
 async function token(who: string): Promise<AuthInfo> {
   const minted = await mintLegacyToken(engine, { name: 'tok-' + who, scopes: ['read'], takesHolders: ['world'], sourceGrant: [SRC] });
@@ -76,7 +76,7 @@ describe('PR 3 review fixes', () => {
     for (const id of ['alice-example', 'bob-example']) await addMember(engine, id);
     const check = await inHome(() => checkTranscriptArchiveFreshness(engine, { readers: [], nowMs: Date.parse('2026-11-06T00:00:00Z') }));
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain access owner set');
+    expect(check.message).toContain('tenxbrain access owner set');
   }, 120_000);
 
   test('held older days keep the automatic backfill open, and are archived once the hold clears', async () => {
@@ -94,8 +94,8 @@ describe('PR 3 review fixes', () => {
   }, 120_000);
 
   test('a shared declaration kept only in the config file keeps the automatic pass off', async () => {
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', brain: { audience: 'shared' } }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', brain: { audience: 'shared' } }));
     const outcome = await pass(new Date('2026-11-05T00:00:00Z'), [staticReader('codex', [conversation('codex', 'file-shared', [['user', '2026-11-04T10:00:00.000Z', 'host note']])])]);
     expect(outcome).toMatchObject({ status: 'skipped', code: 'archive_off' });
     expect(await archivedPages(engine, SRC)).toEqual([]);

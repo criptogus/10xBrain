@@ -134,7 +134,7 @@ describe('onboard E2E — runAllOnboardChecks', () => {
     // takes_count warns but does NOT emit a remediation (takes.bootstrap_enabled
     // defaults to false — A12 two-gate consent).
     // v0.42 (T13): pack_upgrade_available CAN emit a manual_only remediation
-    // when gbrain-base@1.x is active and gbrain-base-v2 is declared as the
+    // when tenxbrain-base@1.x is active and tenxbrain-base-v2 is declared as the
     // successor (the unify-types Minion handler). Allow 0-1 remediations
     // depending on whether a successor pack is registered in the test brain.
     expect(total).toBeLessThanOrEqual(1);

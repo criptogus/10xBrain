@@ -2,7 +2,7 @@
  * #8573: a per-source cycle that runs no sync for its source works on the
  * source's pages changed since its previous cycle. A git source with
  * `config.syncEnabled=false` (an external scheduler runs
- * `gbrain sync --source` itself) got the freshness phases without `sync` and
+ * `tenxbrain sync --source` itself) got the freshness phases without `sync` and
  * no changed-page window, so extract_facts and recompute_emotional_weight
  * walked every page of the source on every cycle; past about 27k pages each
  * cycle died at the 30-minute job timeout and never stamped. A source with no
@@ -43,11 +43,11 @@ const commit = (root: string, message: string) => {
   git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message);
 };
 const note = (i: number) => `---\ntitle: Note ${i}\ntype: note\n---\nSynthetic note ${i}.\n`;
-const factPage = `---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\nBody.\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+const factPage = `---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\nBody.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded Acme Example | fact | 1.0 | world | high | 2017-01-01 |  | example |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 async function cycle(engine: BrainEngine, sourceId: string, id: number, phases: readonly string[] | undefined = NO_SYNC_PHASES) {

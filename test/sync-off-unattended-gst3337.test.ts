@@ -1,10 +1,10 @@
 /**
- * GST-3337: a source with automatic sync off (`config.syncEnabled=false`, `gbrain sources set-sync <id> off`) is synced by no
+ * GST-3337: a source with automatic sync off (`config.syncEnabled=false`, `tenxbrain sources set-sync <id> off`) is synced by no
  * unattended path. The dispatchers already skipped it (fan-out, freshness loop, queued freshness jobs, `sync --all`), but the
- * cycle's own sync phase did not: `gbrain dream --source <id>` (doctor's cycle_freshness fix) and an autopilot-cycle job whose
+ * cycle's own sync phase did not: `tenxbrain dream --source <id>` (doctor's cycle_freshness fix) and an autopilot-cycle job whose
  * phases name sync ran the source's sync, and for a Google source that resumed a paused contacts re-list and wrote pages.
  * Red on master: the sync phase runs (the checkout's note is imported, the Google source attempts its sync).
- * The explicit `gbrain sync --source <id>` still syncs.
+ * The explicit `tenxbrain sync --source <id>` still syncs.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -29,7 +29,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-off-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-off-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -43,7 +43,7 @@ afterAll(async () => {
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
 
-const each = (run: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+const each = (run: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) { try { await run(engine); } finally { await disposePersistenceConsumer(engine); } }
 });
 
@@ -68,7 +68,7 @@ async function checkoutSource(engine: BrainEngine): Promise<{ id: string; repo: 
 
 const syncPhase = (report: { phases: Array<{ phase: string; status: string; details?: Record<string, unknown> }> }) => report.phases.find(p => p.phase === 'sync');
 
-test('gbrain dream --source <id> skips the sync phase of a source with sync off and imports nothing', () => each(async engine => {
+test('tenxbrain dream --source <id> skips the sync phase of a source with sync off and imports nothing', () => each(async engine => {
   const { id, repo, pages } = await checkoutSource(engine);
   const report = await runCycle(engine, { brainDir: repo, sourceId: id, phases: ['sync'] });
   expect(syncPhase(report)).toMatchObject({ status: 'skipped', details: { reason: 'sync_disabled', source_id: id } });
@@ -120,13 +120,13 @@ test('doctor cycle_freshness reads a never-cycled source with sync off as sync o
   await engine.executeRaw("INSERT INTO pages (source_id, slug, type, title, created_at) VALUES ($1, 'note-a', 'note', 'Note A', now() - interval '30 days')", [id]);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
   const result = await checkCycleFreshness(engine);
-  expect(result.message).toContain(`Sync off (not checked; only an explicit gbrain sync --source <id> syncs `);
+  expect(result.message).toContain(`Sync off (not checked; only an explicit tenxbrain sync --source <id> syncs `);
   expect(result.message).toContain(`'${id}'`);
   expect(result.message).not.toContain(`Source '${id}' has never completed a full cycle`);
   expect(JSON.stringify(result.fix ?? null)).not.toContain(id);
 }), 120_000);
 
-test('the explicit gbrain sync --source <id> still syncs a source with sync off', () => each(async engine => {
+test('the explicit tenxbrain sync --source <id> still syncs a source with sync off', () => each(async engine => {
   const { id, repo, pages } = await checkoutSource(engine);
   await performSync(engine, { sourceId: id, repoPath: repo, noPull: true, noEmbed: true, noExtract: true });
   expect(await pages()).toBe(1);

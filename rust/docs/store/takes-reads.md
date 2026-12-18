@@ -21,7 +21,7 @@ and lost-fence-rows repairs, the trust explainers and the calibration admin rout
 | `brain.readTakePreimages({ pageId, by, gone, incoming })` | `[{ preimage, gone }]` by row number: the full row (`TAKE_PREIMAGE_SQL`, `resolved_at` as jsonb writes it, `…+00:00`) of each take of the page that `gone` names (by id or by row number), and of each take an incoming row of its number would replace (another claim, kind or holder; a missing field differs). A take is listed once per incoming row of its number, as the `LEFT JOIN` does. The member checks every number first | `generations/adapters/take-rows.ts` |
 | `brain.listHeldFenceTakeRows({ sourceId, kind, ownerKey, pageId })` | the page's takes by row number (row number, claim, kind, holder, weight, dates, source, active and the resolution cells) while the store's `derived_generations` row of the key is held `fence_absent` (`generations::held_for`); `[]` otherwise, and for a page id below zero. The member turns `resolved_at` into a Date |
 | `brain.readTakeRowTrust(pageId, rowNum)` | `{ id, claim, trust_tier }` of the take at that row number, or null; the tier as stored (`unknown` when unset) | take write gate (`takes_remove`, `takes_supersede`, the contested new row), accepted-takes and lost-fence-rows repairs |
-| `brain.readTakeTrustRef(id)` | `{ id, source_id, claim, trust_tier, write_origin, active, quarantined, needs_rederive }` or null: the page's source, `write_origin` in jsonb key order, whether the page's frontmatter holds the `quarantine` key, and whether a `needs_rederive` mark on the take or its page hides it | `gbrain trust explain` (trust review and eligibility explain) |
+| `brain.readTakeTrustRef(id)` | `{ id, source_id, claim, trust_tier, write_origin, active, quarantined, needs_rederive }` or null: the page's source, `write_origin` in jsonb key order, whether the page's frontmatter holds the `quarantine` key, and whether a `needs_rederive` mark on the take or its page hides it | `10xbrain trust explain` (trust review and eligibility explain) |
 | `brain.countMcpResolvedTakes({ sourceIds, holders, excludePrivate })` | resolved takes whose `resolved_by` starts with `mcp:`, on a page in the source scope, held by a listed holder | `countMcpResolved` |
 | `brain.listTakeSupersessionCandidates(sourceIds)` | `[{ id, source_id, slug }]` by page id: live pages with an inactive take or a source cell saying `superseded by #` (any case) | take supersession repair |
 | `brain.listTopResolvedTakesForHolder(holder)` | `[{ id, page_slug, row_num, claim, weight, resolved_quality, since_date }]`: the holder's 25 active resolved takes of highest weight, a newer `since_date` first within a weight (a null one first); `id` is text | `/admin/api/calibration/pattern/:id` |
@@ -52,10 +52,10 @@ Differences from PGLite and PostgreSQL:
   `real` prints, so it agrees with Postgres at the 0.001 boundary and at half-way rounding. A weight with more than 30
   places is within 1e-30 of zero, which is on the grid.
 - The typed write API snaps every weight to the grid, so an off-grid weight can only come from a raw insert; the boundary
-  is pinned by `rust/crates/gbrain-store/tests/takes_reads.rs` and `test/engine-sql-takes-reads.test.ts`, not by the
+  is pinned by `rust/crates/10xbrain-store/tests/takes_reads.rs` and `test/engine-sql-takes-reads.test.ts`, not by the
   parity test.
 
-## The reads and the delete of `gbrain extract takes`
+## The reads and the delete of `10xbrain extract takes`
 
 `cycle/extract-takes.ts` and `generations/adapters/take-rows.ts` read and prune through these members, not raw SQL
 (the batch guard is `listGuardedTakeRows` in [trust.md](trust.md); the coverage read `listCoveredSources` returns the sources with a
@@ -78,12 +78,12 @@ matching coverage event in their current incarnation). The whole re-extract stil
 
 The `preimage` object has the keys of `TAKE_PREIMAGE_SQL`; `resolved_at` is printed the way `jsonb_build_object` prints
 a `timestamptz`. The TypeScript members refuse an id that is not an integer. Pinned by
-`rust/crates/gbrain-store/tests/takes_extract.rs`, `test/engine-parity/extract-takes-reads.test.ts` and, for the
+`rust/crates/10xbrain-store/tests/takes_extract.rs`, `test/engine-parity/extract-takes-reads.test.ts` and, for the
 Postgres text, `test/extract-takes-sql-pin.test.ts`.
 
 ## The grade_takes verdict cache
 
-`gbrain takes grades` and the grade_takes cycle phase read and write `take_grade_cache` through four members. The store
+`10xbrain takes grades` and the grade_takes cycle phase read and write `take_grade_cache` through four members. The store
 keeps each row at `A 0x05 <take id> <prompt_version> 0x00 <judge_model_id> 0x00 <evidence_signature>` (a JSON record:
 the key, `wave_version`, `graded_at`, the verdict, `confidence` as a `real` and `applied`), in `takes/grades.rs`.
 
@@ -92,7 +92,7 @@ the key, `wave_version`, `graded_at`, the verdict, `confidence` as a `real` and 
 | `brain.readTakeGrade(key)` | `{ verdict, confidence, applied }` of the row at the key, or null | the phase's cache check |
 | `brain.insertTakeGrade({ ...key, verdict, confidence, applied, gradedAt? })` | stores the verdict unless a row holds the key (`ON CONFLICT DO NOTHING`); a verdict outside the four qualities fails `take_grade_cache_verdict_check`; `gradedAt` (ISO 8601) defaults to now | the phase's verdict write |
 | `brain.deleteTakeGrade(key)` | deletes the row at the key; a key with no row deletes nothing | the managed phase's rollback |
-| `brain.listLatestTakeGrades({ verdict, minConfidence, applied, limit })` | the newest row of each take on a live page, then the filters (`minConfidence` compares as a `real`), newest first (`graded_at`, then take id), at most `limit` rows, with the page's `source_id` and slug and the take's row, claim, holder and `since_date` | `gbrain takes grades` |
+| `brain.listLatestTakeGrades({ verdict, minConfidence, applied, limit })` | the newest row of each take on a live page, then the filters (`minConfidence` compares as a `real`), newest first (`graded_at`, then take id), at most `limit` rows, with the page's `source_id` and slug and the take's row, claim, holder and `since_date` | `10xbrain takes grades` |
 
 Two rows of one take with the same `graded_at` are a tie that Postgres breaks arbitrarily; the store keeps the first
 in key order. `insertTakeGrade` also takes an optional `waveVersion` (default `v0.36.1.0`). Pinned by the unit test in
@@ -103,7 +103,7 @@ is not soft-deleted and its take at that row still holds the claim, else null (`
 
 ## Take horizons
 
-`gbrain takes horizon` and the forecast journal read and write `take_horizons` through five members. The store keeps
+`10xbrain takes horizon` and the forecast journal read and write `take_horizons` through five members. The store keeps
 each row at `A 0x06 <take id>` (a JSON record: `claim_sha256`, `horizon_date` as `YYYY-MM-DD`, `basis`, `set_at`), in
 `takes/horizons.rs`. Deleting a take deletes its horizon (`take_horizons_take_id_fkey ... ON DELETE CASCADE`).
 
@@ -117,7 +117,7 @@ each row at `A 0x06 <take id>` (a JSON record: `claim_sha256`, `horizon_date` as
 
 ## A calibration wave's writes
 
-`gbrain calibration --undo-wave` runs on four members besides `purgeCalibrationProfilesByWave`
+`10xbrain calibration --undo-wave` runs on four members besides `purgeCalibrationProfilesByWave`
 (calibration-profiles.md). Each returns a count; a dry run only counts.
 
 | Call | Result |
@@ -135,7 +135,7 @@ delete deletes the source's nudges. No src writer inserts nudges yet; tests and 
 
 ## Take proposals
 
-The propose_takes cycle step fills `take_proposals`, and `gbrain takes propose` lists, accepts and rejects its rows
+The propose_takes cycle step fills `take_proposals`, and `10xbrain takes propose` lists, accepts and rejects its rows
 (`src/core/engine-sql/take-proposals.ts` holds the SQL). The store keeps each row at `A 0x08 <id>` (a JSON record of
 every column, `weight` as a `real`; counter `M next_take_proposal_id`) and the idempotency index at
 `A 0x09 <source>\0<slug>\0<content_hash>\0<prompt_version>\0<sha256(claim_text)>` → id, in `takes/proposals.rs`. The
@@ -174,4 +174,4 @@ The extract receipt and rollup rows the cycle writes alongside are in [extract-b
 | `brain.setTakeSupersededBy(pageId, rowNum, target)` | sets or clears one take's pointer and nothing else | the reprojection |
 
 The fence rewrite goes through the page write, which the Rust engine refuses by name. Pinned by
-`rust/crates/gbrain-store/tests/takes_supersession_repair.rs` and `test/engine-parity/repair-takes-timeline.test.ts`.
+`rust/crates/10xbrain-store/tests/takes_supersession_repair.rs` and `test/engine-parity/repair-takes-timeline.test.ts`.

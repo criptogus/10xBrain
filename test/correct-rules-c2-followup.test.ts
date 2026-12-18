@@ -21,7 +21,7 @@ import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import { OperationError, type AuthInfo } from '../src/core/ops/contract.ts';
@@ -45,7 +45,7 @@ let tripwire: Tripwire;
 const tokens: Record<string, string> = {};
 
 const local = (op: string, params: Record<string, unknown>) => handleToolCall(engine, op, params) as Promise<any>;
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 async function remote(who: string, op: string, params: Record<string, unknown>): Promise<{ isError: boolean; text: string; json: any }> {
@@ -102,9 +102,9 @@ const cleanupHomeEnv = async () => {
 };
 
 beforeAll(async () => {
-  isolatedHome = mkdtempSync(join(tmpdir(), 'gbrain-c2-followup-'));
+  isolatedHome = mkdtempSync(join(tmpdir(), 'tenxbrain-c2-followup-'));
   await new Promise<void>(entered => {
-    homeEnvDone = withEnv({ GBRAIN_HOME: isolatedHome }, () => new Promise<void>(done => { releaseHomeEnv = done; entered(); }));
+    homeEnvDone = withEnv({ TENX_HOME: isolatedHome }, () => new Promise<void>(done => { releaseHomeEnv = done; entered(); }));
   });
   try {
     tripwire = installTripwire();
@@ -498,10 +498,10 @@ describe('final review: approvals run only what the owner approved', () => {
     let fired = false;
     __correctFaults.before = s => { if (s === 'fact' && !fired) { fired = true; throw new OperationError('write_pending', 'The write is accepted and is still pending.', 'Read the receipt again.'); } };
     try { await approveRule(engine, `${r.json.rule_id}@${r.json.revision}`, { probe: ownerTty() }); } finally { __correctFaults.before = undefined; }
-    const stdioHome = mkdtempSync(join(tmpdir(), 'gbrain-c2-followup-stdio-'));
+    const stdioHome = mkdtempSync(join(tmpdir(), 'tenxbrain-c2-followup-stdio-'));
     let polled: any;
     try {
-      polled = await withEnv({ GBRAIN_HOME: stdioHome }, () =>
+      polled = await withEnv({ TENX_HOME: stdioHome }, () =>
         withRegisteredLocalWriter(engine, 'stdio', () => withRemoteCaller(true, () => runCorrect(localRulesCtx(engine), { receipt_id: r.json.receipt_id }))));
     } finally {
       rmSync(stdioHome, { recursive: true, force: true });

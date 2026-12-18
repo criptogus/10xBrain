@@ -1,15 +1,15 @@
 /**
  * GBRA-180: the opt-in commit guard for a brain checkout several writers
  * share. A local, untracked prepare-commit-msg hook refuses every commit
- * gbrain did not make under the checkout's commit lock: a plain git commit,
+ * tenxbrain did not make under the checkout's commit lock: a plain git commit,
  * -a, --amend, and --no-verify too (that flag skips only pre-commit and
- * commit-msg). gbrain's own commits carry GBRAIN_COMMIT_VIA naming the lock
+ * commit-msg). tenxbrain's own commits carry TENX_COMMIT_VIA naming the lock
  * they hold; its in-memory merges never run commit hooks. A merge commit, and
  * a commit that finishes a merge, cherry-pick, revert or rebase, pass: refusing
  * those would leave the operation half done in the shared tree. A refused
  * commit changes nothing (the index keeps what its writer staged). A person
- * bypasses it for one command with GBRAIN_COMMIT_GUARD=off. Off unless the
- * brain opts in with gbrain git guard --install; CLI-only.
+ * bypasses it for one command with TENX_COMMIT_GUARD=off. Off unless the
+ * brain opts in with tenxbrain git guard --install; CLI-only.
  */
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -22,30 +22,30 @@ import { opError } from '../ops/contract.ts';
 import { checkoutRoot, gitVersion, COMMIT_LOCK_NAME, COMMIT_VIA_ENV } from './commit-push.ts';
 
 export const GUARD_HOOK = 'prepare-commit-msg';
-export const GUARD_BANNER = '# gbrain commit guard (prepare-commit-msg)';
-export const GUARD_BYPASS_ENV = 'GBRAIN_COMMIT_GUARD';
+export const GUARD_BANNER = '# tenxbrain commit guard (prepare-commit-msg)';
+export const GUARD_BYPASS_ENV = 'TENX_COMMIT_GUARD';
 
 /** PR B Part 5: the owner-path guard's mode line; enforce mode keeps only the merge exemption. */
 export const GUARD_ENFORCE_MARKER = '# mode: enforce (managed worktree: only its owner commits; cherry-pick, revert, rebase and sequencer commits are refused too)';
 export type GuardMode = 'default' | 'enforce';
 
-/** No mode: the shared-checkout guard of `gbrain git guard`. A mode: the owner-path guard of `gbrain sources guard`. */
+/** No mode: the shared-checkout guard of `tenxbrain git guard`. A mode: the owner-path guard of `tenxbrain sources guard`. */
 export function renderGuardHook(owner?: GuardMode): string {
   const enforce = owner === 'enforce';
   return `#!/usr/bin/env bash
 ${GUARD_BANNER}
 ${enforce ? `${GUARD_ENFORCE_MARKER}
-# LOCAL + untracked: installed by gbrain sources guard <source> --install --mode enforce, removed by --uninstall.`
-    : owner ? '# LOCAL + untracked: installed by gbrain sources guard <source> --install, removed by --uninstall.'
-    : '# LOCAL + untracked: installed by gbrain git guard --install, removed by --uninstall.'}
+# LOCAL + untracked: installed by tenxbrain sources guard <source> --install --mode enforce, removed by --uninstall.`
+    : owner ? '# LOCAL + untracked: installed by tenxbrain sources guard <source> --install, removed by --uninstall.'
+    : '# LOCAL + untracked: installed by tenxbrain git guard --install, removed by --uninstall.'}
 # Refuses commits in this shared brain checkout (--no-verify included) that did not come
-# through gbrain git commit-push or gbrain's own page writes, which hold the commit lock.
+# through tenxbrain git commit-push or tenxbrain's own page writes, which hold the commit lock.
 # A person can bypass it for one command: ${GUARD_BYPASS_ENV}=off git <command>
 [ "\${${GUARD_BYPASS_ENV}:-}" = off ] && exit 0
 [ "\${2:-}" = merge ] && exit 0
 ${owner ? `# git worktree add copies config.worktree, so a worktree added after the install inherits this hooks path: only the owner worktree is guarded.
 # GST-1623: a git dir git cannot name fails closed; only a hook that belongs to another git dir passes.
-_gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" && [ -n "$_gd" ] && _gd="$(cd "$_gd" && pwd -P)" || { echo "gbrain commit guard: could not resolve this checkout's git dir, so the commit was refused; nothing changed." >&2; exit 1; }
+_gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" && [ -n "$_gd" ] && _gd="$(cd "$_gd" && pwd -P)" || { echo "tenxbrain commit guard: could not resolve this checkout's git dir, so the commit was refused; nothing changed." >&2; exit 1; }
 [ "$_gd" = "$(cd "$(dirname "$0")/.." && pwd -P)" ] || exit 0
 ` : ''}for _op in ${enforce ? 'MERGE_HEAD' : 'MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply sequencer'}; do
   [ -e "$(git rev-parse --git-path "$_op")" ] && exit 0
@@ -55,9 +55,9 @@ if [ -n "$_lock" ] && [ "\${${COMMIT_VIA_ENV}:-}" = "$_lock" ]; then
   command -v flock >/dev/null 2>&1 || exit 0
   flock -n "$_lock" true 2>/dev/null || exit 0
 fi
-echo "gbrain commit guard: refused a commit that did not come through gbrain git commit-push; nothing changed." >&2
-echo "  Commit with: gbrain git commit-push -m '<msg>' -- <paths>   (or scripts/brain-commit-push.sh '<msg>' <paths>)" >&2
-echo "  Bring remote commits in with: gbrain git commit-push --pull" >&2
+echo "tenxbrain commit guard: refused a commit that did not come through tenxbrain git commit-push; nothing changed." >&2
+echo "  Commit with: tenxbrain git commit-push -m '<msg>' -- <paths>   (or scripts/brain-commit-push.sh '<msg>' <paths>)" >&2
+echo "  Bring remote commits in with: tenxbrain git commit-push --pull" >&2
 echo "  A person can bypass it once: ${GUARD_BYPASS_ENV}=off git <command>   (docs/guides/shared-checkout-git.md#commit-guard)" >&2
 exit 1
 `;
@@ -83,14 +83,14 @@ export function installGuard(repo: string): GuardStatus & { changed: boolean } {
   assertManagedFilesystemWrite(root);
   const [maj, min] = gitVersion(root);
   if (maj < 2 || (maj === 2 && min < 31)) {
-    throw opError('git_unavailable', `The commit guard needs git 2.31 or later (found ${maj}.${min}).`, 'Upgrade git on this machine, then rerun gbrain git guard --install. Nothing was changed.');
+    throw opError('git_unavailable', `The commit guard needs git 2.31 or later (found ${maj}.${min}).`, 'Upgrade git on this machine, then rerun tenxbrain git guard --install. Nothing was changed.');
   }
   const { path, tracked } = hookFile(root);
   const script = renderGuardHook();
   const current = existsSync(path) ? readFileSync(path, 'utf8') : null;
   if (current !== null && !current.includes(GUARD_BANNER)) {
-    throw opError('git_unavailable', `${path} is another tool's ${GUARD_HOOK} hook; gbrain does not replace it.`,
-      'Move that hook aside or chain it yourself, then rerun gbrain git guard --install. Nothing was changed.', { detail: path });
+    throw opError('git_unavailable', `${path} is another tool's ${GUARD_HOOK} hook; tenxbrain does not replace it.`,
+      'Move that hook aside or chain it yourself, then rerun tenxbrain git guard --install. Nothing was changed.', { detail: path });
   }
   if (current === script) return { ...guardStatus(root), changed: false };
   mkdirSync(dirname(path), { recursive: true });
@@ -108,11 +108,11 @@ export function uninstallGuard(repo: string): GuardStatus & { changed: boolean }
   return { ...guardStatus(root), changed: true };
 }
 
-// ── PR B Part 5: the owner-path guard (gbrain sources guard) ───────────────
+// ── PR B Part 5: the owner-path guard (tenxbrain sources guard) ───────────────
 
 /** The hooks directory private to one worktree; core.hooksPath points there through `git config --worktree`. */
-export const OWNER_HOOKS_DIR = 'gbrain-hooks';
-const GBRAIN_HOOK = /^# gbrain (commit guard|brain-durability post-commit hook)/m;
+export const OWNER_HOOKS_DIR = 'tenxbrain-hooks';
+const TENX_HOOK = /^# tenxbrain (commit guard|brain-durability post-commit hook)/m;
 
 export interface OwnerGuardStatus {
   installed: boolean;
@@ -150,14 +150,14 @@ function ownerPaths(worktree: string) {
   return { root, gitDir, common, own, hook: join(own, GUARD_HOOK), effective };
 }
 
-/** Active hooks at `dir` that gbrain did not write (sample files and gbrain's own hooks are not foreign). */
+/** Active hooks at `dir` that tenxbrain did not write (sample files and tenxbrain's own hooks are not foreign). */
 function foreignHooks(dir: string): string[] {
   let names: string[];
   try { names = readdirSync(dir); } catch { return []; }
   return names.filter(name => {
     if (name.endsWith('.sample')) return false;
     const path = join(dir, name);
-    try { if (!statSync(path).isFile()) return false; return !GBRAIN_HOOK.test(readFileSync(path, 'utf8')); } catch { return false; }
+    try { if (!statSync(path).isFile()) return false; return !TENX_HOOK.test(readFileSync(path, 'utf8')); } catch { return false; }
   }).map(name => join(dir, name));
 }
 
@@ -174,7 +174,7 @@ export function ownerGuardStatus(worktree: string): OwnerGuardStatus {
  * Point only this worktree's core.hooksPath at a hooks directory inside its own git dir and write the guard there. With
  * linked worktrees present, extensions.worktreeConfig is enabled first (moving core.bare / core.worktree into the main
  * worktree's config.worktree, as git requires), so a sibling worktree keeps its own hooks. Refuses, changing nothing, on
- * git older than 2.31 or another tool's hook at the effective hooks path. gbrain's own hooks there (the brain-durability
+ * git older than 2.31 or another tool's hook at the effective hooks path. tenxbrain's own hooks there (the brain-durability
  * post-commit hook decides whether Git effects commit and push) are copied along, so the switch silences none of them.
  * The caller holds the worktree's writer lock.
  */
@@ -186,8 +186,8 @@ export function installOwnerGuard(worktree: string, mode: GuardMode): OwnerGuard
   }
   const before = ownerGuardStatus(p.root);
   if (before.foreign.length) {
-    throw opError('git_unavailable', `Another tool's hook(s) live at this worktree's hooks path ${p.effective}: ${before.foreign.join(', ')}; gbrain does not replace or silence them.`,
-      'Move those hooks aside or chain them yourself, then rerun the same gbrain sources guard --install command. Nothing was changed.', { detail: before.foreign.join(',') });
+    throw opError('git_unavailable', `Another tool's hook(s) live at this worktree's hooks path ${p.effective}: ${before.foreign.join(', ')}; tenxbrain does not replace or silence them.`,
+      'Move those hooks aside or chain them yourself, then rerun the same tenxbrain sources guard --install command. Nothing was changed.', { detail: before.foreign.join(',') });
   }
   const script = renderGuardHook(mode);
   const current = existsSync(p.hook) ? readFileSync(p.hook, 'utf8') : null;
@@ -203,7 +203,7 @@ export function installOwnerGuard(worktree: string, mode: GuardMode): OwnerGuard
       const from = join(p.effective, name), to = join(p.own, name);
       if (name === GUARD_HOOK || name.endsWith('.sample') || !statSync(from).isFile()) continue;
       const body = readFileSync(from, 'utf8');
-      if (!GBRAIN_HOOK.test(body) || (existsSync(to) && readFileSync(to, 'utf8') === body)) continue;
+      if (!TENX_HOOK.test(body) || (existsSync(to) && readFileSync(to, 'utf8') === body)) continue;
       writeFileSync(to, body);
       chmodSync(to, 0o755);
     }

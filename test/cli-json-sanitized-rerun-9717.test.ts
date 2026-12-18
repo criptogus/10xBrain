@@ -15,12 +15,12 @@ const scratch: string[] = [];
 afterAll(() => { for (const dir of scratch) rmSync(dir, { recursive: true, force: true }); });
 
 function runFrom(dotenv: string | null, args: string[]) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-9717-cwd-'));
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-9717-home-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-9717-cwd-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-9717-home-'));
   scratch.push(dir, home);
   if (dotenv !== null) writeFileSync(join(dir, '.env'), dotenv);
   const r = spawnSync(process.execPath, [CLI_PATH, ...args], { cwd: dir, encoding: 'utf8', timeout: 60_000,
-    env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, GBRAIN_HOME: home, PWD: dir, GBRAIN_SKIP_STARTUP_HOOKS: '1' } });
+    env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, TENX_HOME: home, PWD: dir, TENX_SKIP_STARTUP_HOOKS: '1' } });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
@@ -39,12 +39,12 @@ describe('#9717: --json after the sanitized re-run', () => {
   });
 
   test('a re-run killed by a signal still gets the wrapper\'s command_failed document', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-9717-cwd-'));
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-9717-home-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-9717-cwd-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-9717-home-'));
     scratch.push(dir, home);
     writeFileSync(join(dir, '.env'), 'OPENCLAW_GATEWAY_TOKEN=x\n');
     const wrapper = spawn(process.execPath, [CLI_PATH, ...failing], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, GBRAIN_HOME: home, PWD: dir, GBRAIN_SKIP_STARTUP_HOOKS: '1' } });
+      env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, TENX_HOME: home, PWD: dir, TENX_SKIP_STARTUP_HOOKS: '1' } });
     let stdout = '';
     wrapper.stdout!.on('data', chunk => { stdout += chunk; });
     const exited = new Promise<number | null>(resolve => wrapper.on('exit', code => resolve(code)));

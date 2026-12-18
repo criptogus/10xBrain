@@ -1,10 +1,10 @@
 # Date-grounded extraction: held-out verdict (PASS)
 
 Decision `p2-e2-heldout-2026-10-04` ran on the 7 sealed LoCoMo conversations (1,076 questions). The evaluation
-custodian ran it under preregistration amendment 1 (gbrain-evals `docs/benchmarks/2026-10-04-p2-ranking-extraction-preregistration.md`).
+custodian ran it under preregistration amendment 1 (10xbrain-evals `docs/benchmarks/2026-10-04-p2-ranking-extraction-preregistration.md`).
 
 The candidate was `extraction.date_grounding=true` on the frozen build. The baseline was the same build with the
-setting absent. Both arms ran the decision kit's facts lane: gbrain's conversation-facts extractor on dated
+setting absent. Both arms ran the decision kit's facts lane: 10xbrain's conversation-facts extractor on dated
 conversation pages, two extractions per arm, and a fixed reader that answers from the saved facts with 10
 replicates. The gate is correctness first. It decides on the share of saved facts that still hold a relative date
 ("yesterday", "3 days ago") with no absolute date. QA has to stay non-inferior.
@@ -23,10 +23,10 @@ All 7 conversations improved individually on the primary metric.
 
 `extraction.date_grounding` defaults on for fact extraction and for the three other prompts that passed their per-consumer
 check. `false`, `off` or `0` turns all of them off. `true` also turns on life chronicle events, the one prompt that did not
-pass. `gbrain doctor` (`extraction_date_grounding`) reports which prompts are grounded on a brain.
+pass. `10xbrain doctor` (`extraction_date_grounding`) reports which prompts are grounded on a brain.
 
 Facts extracted before the default changed keep their original wording. Re-extracting a source is an explicit,
-previewed action that needs the user's consent: `gbrain extract-conversation-facts --source-id <id> --dry-run`.
+previewed action that needs the user's consent: `10xbrain extract-conversation-facts --source-id <id> --dry-run`.
 
 ## Per-consumer checks (preregistration amendment 3)
 
@@ -52,7 +52,7 @@ stored an unresolved phrase (0 → 0). The judge preferred the grounded events i
 bar is applied as written, so chronicle stays on its current prompt unless the setting is `true`. Changing that would
 need a new preregistered check.
 
-The fixtures, outputs, judgments and the script that produced them are in gbrain-evals at
+The fixtures, outputs, judgments and the script that produced them are in 10xbrain-evals at
 `docs/benchmarks/p2-e2-consumers/` (branch `capy/p2-preregistration`). `per-consumer-report.json` here is the summary.
 The budget ledger did not meter this spend, because the calls went to providers directly; the preregistered estimate was $12.
 
@@ -74,7 +74,7 @@ With grounding on, 4.9–8.4% of facts carry a `valid_from` that differs from th
 
 GBRA-52's reading: in this lane the dates rarely reach the reader. Recall returns the newest 100 facts, of which only 3–6%
 are dated, and the block holds 600 tokens. So the result says little about correctness, and it shows no QA gain at that
-budget. Receipts: gbrain-evals branch `capy/mpw-harness` at 8ec0330,
+budget. Receipts: 10xbrain-evals branch `capy/mpw-harness` at 8ec0330,
 `docs/benchmarks/2026-10-05-memory-proof-wave-dev/facts-lanes-fix2-date-grounding.md`.
 
 Follow-up: measure date-grounding QA on fixed BEAM with a facts budget large enough for the dates to reach the reader.

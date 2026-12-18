@@ -7,7 +7,7 @@ import { collectFiles, formatFileSizeKb, getMimeType, noStorageBackendMessage } 
 import { operationsByName } from '../src/core/operations.ts';
 import * as db from '../src/core/db.ts';
 
-const TMP = mkdtempSync(join(tmpdir(), 'gbrain-files-test-'));
+const TMP = mkdtempSync(join(tmpdir(), 'tenxbrain-files-test-'));
 
 // fileHash is not exported from files.ts (it takes a path there, not a
 // buffer), so it stays reimplemented below. getMimeType is imported.
@@ -180,7 +180,7 @@ describe('collectFiles (production import)', () => {
   });
 
   test('collectFiles skips symlinks', () => {
-    const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-symlink-'));
+    const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-symlink-'));
     try {
       writeFileSync(join(tmpDir, 'real.txt'), 'content');
       symlinkSync('/etc/passwd', join(tmpDir, 'evil.txt'));
@@ -193,7 +193,7 @@ describe('collectFiles (production import)', () => {
   });
 
   test('collectFiles skips broken symlinks', () => {
-    const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-broken-'));
+    const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-broken-'));
     try {
       writeFileSync(join(tmpDir, 'real.txt'), 'content');
       symlinkSync('/nonexistent/path', join(tmpDir, 'broken.txt'));
@@ -236,7 +236,7 @@ describe('collectFiles (production import)', () => {
   });
 
   test('collectFiles skips node_modules', () => {
-    const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-nodemod-'));
+    const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-nodemod-'));
     try {
       mkdirSync(join(tmpDir, 'node_modules'));
       writeFileSync(join(tmpDir, 'node_modules', 'pkg.js'), 'x');
@@ -269,8 +269,8 @@ describe('files upload-raw git-storage branch (#2297)', () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    repo = mkdtempSync(join(tmpdir(), 'gbrain-2297-repo-'));
-    srcDir = mkdtempSync(join(tmpdir(), 'gbrain-2297-src-'));
+    repo = mkdtempSync(join(tmpdir(), 'tenxbrain-2297-repo-'));
+    srcDir = mkdtempSync(join(tmpdir(), 'tenxbrain-2297-src-'));
     await engine.putPage('notes/small-doc', {
       title: 'Small Doc', type: 'concept', frontmatter: {},
       compiled_truth: 'body', timeline: '',
@@ -443,8 +443,8 @@ describe('files verify git lane (per-source root resolution)', () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    repo = mkdtempSync(join(tmpdir(), 'gbrain-verify-repo-'));
-    vault = mkdtempSync(join(tmpdir(), 'gbrain-verify-vault-'));
+    repo = mkdtempSync(join(tmpdir(), 'tenxbrain-verify-repo-'));
+    vault = mkdtempSync(join(tmpdir(), 'tenxbrain-verify-vault-'));
     await engine.setConfig('sync.repo_path', repo);
     await engine.executeRaw(
       `INSERT INTO sources (id, name, local_path, config, created_at)
@@ -477,7 +477,7 @@ describe('files verify git lane (per-source root resolution)', () => {
   }
 
   test('rows banked under a source-owned working tree verify against that tree, not sync.repo_path', async () => {
-    const srcDir = mkdtempSync(join(tmpdir(), 'gbrain-verify-src-'));
+    const srcDir = mkdtempSync(join(tmpdir(), 'tenxbrain-verify-src-'));
     const exitSpy = spyOn(process, 'exit').mockImplementation(((code?: number) => {
       throw new Error(`EXIT:${code}`);
     }) as never);
@@ -518,11 +518,11 @@ describe('files verify git lane (per-source root resolution)', () => {
 describe('storage precondition — the silent-no-op class (#4022)', () => {
   test('refusal message names the subcommand and why it refuses', () => {
     const msg = noStorageBackendMessage('upload');
-    expect(msg).toContain('gbrain files upload');
+    expect(msg).toContain('tenxbrain files upload');
     // The two facts a user needs: nothing was stored, and metadata-only is why.
     expect(msg).toContain('refusing to continue');
     expect(msg).toMatch(/metadata only|no blob column/);
-    expect(noStorageBackendMessage('redirect')).toContain('gbrain files redirect');
+    expect(noStorageBackendMessage('redirect')).toContain('tenxbrain files redirect');
   });
 
   /**

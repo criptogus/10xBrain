@@ -20,7 +20,7 @@ export const PRIVATE_PAGES_GRANTS: readonly PrivatePagesGrant[] = ['none', 'gran
  * `visibility = 'private'` in the sources its grant names explicitly
  * (`granted_sources`) or in none (`none`, the default). Stored in
  * `private_facts` on access_tokens and oauth_clients, set only by the local
- * `gbrain auth rescope`; no fact is rewritten.
+ * `tenxbrain auth rescope`; no fact is rewritten.
  */
 export type PrivateFactsGrant = PrivatePagesGrant;
 
@@ -229,7 +229,7 @@ export interface PrincipalGrant {
   shape: 'unified' | 'legacy_permissions';
   /**
    * Unified rows only: axes whose `permissions` mirror disagrees with the
-   * columns (an older gbrain edited the JSONB). Each listed axis is already
+   * columns (an older tenxbrain edited the JSONB). Each listed axis is already
    * deny-all in this grant until `auth rescope --adopt-permissions` or
    * `--adopt-columns` resolves it.
    */
@@ -243,7 +243,7 @@ export interface PrincipalGrant {
 }
 
 /**
- * Tokens keep a `permissions` JSONB mirror of their grant columns so gbrain
+ * Tokens keep a `permissions` JSONB mirror of their grant columns so tenxbrain
  * binaries older than the unified grant shape enforce the same grant. Until
  * this date (30 days after the release that converted every legacy grant in
  * bulk) the mirror is written on every grant write and drift between it and

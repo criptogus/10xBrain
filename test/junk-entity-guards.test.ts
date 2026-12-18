@@ -349,7 +349,7 @@ describe('junk_entity_hubs connector contact pages (#6158)', () => {
     expect(check.message).toContain('link_resolution.cross_source true');
     expect(check.message).toContain('--contacts-dir');
     expect((check as { fix_unavailable_reason?: string }).fix_unavailable_reason).toBeUndefined();
-    expect((check as { fix?: { argv: string[] } }).fix?.argv).toEqual(['gbrain', 'config', 'set', 'link_resolution.cross_source', 'true']);
+    expect((check as { fix?: { argv: string[] } }).fix?.argv).toEqual(['tenxbrain', 'config', 'set', 'link_resolution.cross_source', 'true']);
     const details = check.details as { hubs: unknown[]; connector_twins: Array<Record<string, unknown>> };
     expect(details.hubs).toEqual([]);
     expect(details.connector_twins).toEqual([expect.objectContaining({ slug: 'people/alice-example', source_id: 'google-example',
@@ -358,7 +358,7 @@ describe('junk_entity_hubs connector contact pages (#6158)', () => {
     await engine.setConfig('link_resolution.cross_source', 'true');
     try {
       const on = await checkJunkEntityHubs(engine, { edgeThreshold: 3, maxChunks: 2 });
-      expect((on as { fix?: { argv: string[] } }).fix?.argv).toEqual(['gbrain', 'extract', '--stale']);
+      expect((on as { fix?: { argv: string[] } }).fix?.argv).toEqual(['tenxbrain', 'extract', '--stale']);
       expect(on.message).toContain('extract --stale');
     } finally {
       await engine.setConfig('link_resolution.cross_source', 'false');

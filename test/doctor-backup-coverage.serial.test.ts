@@ -6,7 +6,7 @@
  * is a cache-only, AGGREGATE-ONLY reader — it must never spawn git, never
  * touch the engine, and never surface asset ids / local paths (counts only).
  *
- * Isolation: tmp GBRAIN_HOME (configDir() appends '.gbrain'), the status-file
+ * Isolation: tmp TENX_HOME (configDir() appends '.tenxbrain'), the status-file
  * path seams, real tmp git fixtures (no-origin repo; origin-backed clean repo
  * pushed to a local bare — file transport, no network), and a minimal engine
  * stub cast to BrainEngine that serves `sources` / `pages` via executeRaw.
@@ -28,7 +28,7 @@ import {
 } from '../src/core/backup/status-file.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_BACKUP_CHECK', 'GBRAIN_BACKUP_CHECK_DAYS'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_BACKUP_CHECK', 'TENX_BACKUP_CHECK_DAYS'] as const;
 
 let tmp: string;
 let saved: Record<string, string | undefined>;
@@ -41,7 +41,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp; // configDir() === join(tmp, '.gbrain')
+  process.env.TENX_HOME = tmp; // configDir() === join(tmp, '.tenxbrain')
   statusFile = join(tmp, 'state', 'backup-status.json');
   __setBackupStatusPathForTests(statusFile);
   __setBackupNagStatePathForTests(join(tmp, 'state', 'backup-nag-state.json'));
@@ -130,7 +130,7 @@ function makeWarnCache(assetId: string): BackupStatus {
   return {
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: new Date(Date.now() - 60_000).toISOString(),
-    gbrain_version: '0.0.0-test',
+    tenxbrain_version: '0.0.0-test',
     interval_days: 30,
     computed_by: 'cli',
     overall: 'warn',
@@ -142,7 +142,7 @@ function makeWarnCache(assetId: string): BackupStatus {
 // ── Local (trusted) path: probes run ─────────────────────────────────────────
 
 describe('checkBackupCoverage — localOnly (trusted, probes run)', () => {
-  test('no-origin source repo → warn naming the asset, points at gbrain backup status', async () => {
+  test('no-origin source repo → warn naming the asset, points at tenxbrain backup status', async () => {
     const repo = makeNoOriginRepo('src-a');
     const check = await checkBackupCoverage(makeEngine([{ id: 'src-a', local_path: repo }]), {
       localOnly: true,
@@ -150,7 +150,7 @@ describe('checkBackupCoverage — localOnly (trusted, probes run)', () => {
 
     expect(check.name).toBe('backup_coverage');
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain backup status');
+    expect(check.message).toContain('tenxbrain backup status');
     expect(check.message).toContain('src-a');
     expect(check.message).toContain('no git remote');
 
@@ -195,7 +195,7 @@ describe('checkBackupCoverage — localOnly (trusted, probes run)', () => {
     expect(check.message).toContain('src-dirty (dirty)');
     expect(check.message).toContain('src-plain (not_a_git_repo)');
     expect(check.message).not.toContain('no git remote');
-    expect(check.message).toContain('gbrain backup status');
+    expect(check.message).toContain('tenxbrain backup status');
   });
 
   test('more than five blocking assets → the first five are named, the rest counted', async () => {
@@ -236,7 +236,7 @@ describe('checkBackupCoverage — remote surface (no localOnly)', () => {
     expect(check.name).toBe('backup_coverage');
     expect(check.status).toBe('warn');
     expect(check.message).toContain('not checked from this surface');
-    expect(check.message).toContain('gbrain backup check');
+    expect(check.message).toContain('tenxbrain backup check');
   });
 
   test('warn cache → AGGREGATE-ONLY warn from cache; zero git subprocesses, zero engine calls', async () => {
@@ -254,7 +254,7 @@ describe('checkBackupCoverage — remote surface (no localOnly)', () => {
     expect(check.message).toContain('1 of 1'); // aggregate counts
     expect(check.message).not.toContain(repo); // NEVER the asset id / local path
     expect(check.message).not.toContain('real-repo-dir');
-    expect(check.message).toContain('gbrain backup status');
+    expect(check.message).toContain('tenxbrain backup status');
 
     const details = check.details as { note?: string; computed_by?: string; cache_age?: string };
     expect(details.note).toBe('cache-only (remote surface never probes git; aggregate counts only)');
@@ -323,9 +323,9 @@ describe('checkBackupCoverage — remote surface (no localOnly)', () => {
 
 // ── Kill switch ───────────────────────────────────────────────────────────────
 
-describe('checkBackupCoverage — GBRAIN_BACKUP_CHECK=0', () => {
+describe('checkBackupCoverage — TENX_BACKUP_CHECK=0', () => {
   test('disabled → ok with "disabled" message, no probes, no engine, no cache write', async () => {
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_BACKUP_CHECK = '0';
     const check = await checkBackupCoverage(makeThrowingEngine(), { localOnly: true });
     expect(check.name).toBe('backup_coverage');
     expect(check.status).toBe('ok');
@@ -335,7 +335,7 @@ describe('checkBackupCoverage — GBRAIN_BACKUP_CHECK=0', () => {
   });
 
   test('disabled shadows even a stale warn cache on the remote surface', async () => {
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_BACKUP_CHECK = '0';
     saveBackupStatus(makeWarnCache('anything'));
     const check = await checkBackupCoverage(makeThrowingEngine(), {});
     expect(check.status).toBe('ok');
@@ -444,15 +444,15 @@ describe('checkBackupCoverage — GBRA-585 item 7', () => {
     expect(full.message).not.toContain('holds 0 page(s)');
   });
 
-  test('PGLite: a content directory with no git repo is fixed by gbrain backup create, never gbrain export', async () => {
+  test('PGLite: a content directory with no git repo is fixed by tenxbrain backup create, never tenxbrain export', async () => {
     const plain = join(tmp, 'default');
     mkdirSync(plain, { recursive: true });
     const check = await checkBackupCoverage(makeCountingEngine('pglite', [{ id: 'default', local_path: plain }], 27, 7), { localOnly: true });
     expect(check.status).toBe('warn');
-    expect(check.fix?.argv).toEqual(['gbrain', 'backup', 'create', '--output', '<BACKUP_FILE>']);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'backup', 'create', '--output', '<BACKUP_FILE>']);
   });
 
-  test('Postgres: the same asset is fixed by a pg_dump of the brain database, never gbrain export', async () => {
+  test('Postgres: the same asset is fixed by a pg_dump of the brain database, never tenxbrain export', async () => {
     const plain = join(tmp, 'default');
     mkdirSync(plain, { recursive: true });
     const check = await checkBackupCoverage(makeCountingEngine('postgres', [{ id: 'default', local_path: plain }], 27, 7), { localOnly: true });
@@ -460,7 +460,7 @@ describe('checkBackupCoverage — GBRA-585 item 7', () => {
     expect(check.fix?.argv?.[0]).toBe('pg_dump');
     expect(check.fix?.actor).toBe('host_admin');
     expect(check.fix?.user_message).toContain('pg_restore');
-    expect(check.fix?.user_message).toContain('`gbrain export` is not a backup');
+    expect(check.fix?.user_message).toContain('`tenxbrain export` is not a backup');
     expect(check.fix?.argv).not.toContain('export');
   });
 });
@@ -471,7 +471,7 @@ describe('checkBackupCoverage — GBRA-585 item 7', () => {
 describe('checkBackupCoverage — unreadable receipt and maturity', () => {
   test('a healthy repo with an unreadable install receipt warns instead of reading ok', async () => {
     const repo = makeHealthyRepo('src-ok');
-    const dir = join(tmp, '.gbrain', 'bootstrap');
+    const dir = join(tmp, '.tenxbrain', 'bootstrap');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'receipt.json'), '{ not json');
 

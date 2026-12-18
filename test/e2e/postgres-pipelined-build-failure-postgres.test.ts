@@ -49,7 +49,7 @@ function settle(query: PromiseLike<unknown>, ms = 5000): Promise<Settled> {
 
 function pool(max: number, builds: Array<[string, string]>, driver: typeof postgres = postgres) {
   assertSafeE2eDatabaseUrl(url!);
-  const appName = `gbrain-6383-${Math.random().toString(36).slice(2)}`;
+  const appName = `tenxbrain-6383-${Math.random().toString(36).slice(2)}`;
   const sql = driver(url!, {
     max,
     prepare: false,

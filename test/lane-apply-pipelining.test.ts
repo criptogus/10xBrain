@@ -20,7 +20,7 @@ import type { PreparedMutation } from '../src/core/persistence/coordinator.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-lane-apply-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-lane-apply-'));
 let engine: BrainEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
 const sources: string[] = [];
@@ -42,7 +42,7 @@ beforeAll(async () => {
   const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL, 'instance', 6); engine = pg.engine; closePostgres = pg.close;
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -50,7 +50,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('a page lock with the expected source incarnation locks in one pipeline and refuses a recreated or missing source', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a page lock with the expected source incarnation locks in one pipeline and refuses a recreated or missing source', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, 2);
   const [{ incarnation }] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation::text AS incarnation FROM sources WHERE id=$1', [f.id]);
@@ -63,7 +63,7 @@ test('a page lock with the expected source incarnation locks in one pipeline and
     .rejects.toThrow('Page source does not exist: lane-apply-missing');
 }), 120_000);
 
-test('a lane group whose page lock times out reports lock_timeout, not the abort its later statements see', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a lane group whose page lock times out reports lock_timeout, not the abort its later statements see', async () => withEnv({ TENX_HOME: home }, async () => {
   if (!engine) return;
   const f = await fixture(engine, 3);
   await performSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, noExtract: true, drain: true });

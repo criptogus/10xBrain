@@ -5,7 +5,7 @@
  * the constant in ../op-checkpoint-purge-sql.ts, built from the op-name constants it exempts). The read
  * is `readOpCheckpointKeys` (write-misc.ts). Each statement keeps the text op-checkpoint.ts ran and runs on
  * `executeRawDirect`, the direct session pool on Postgres (#1794), so PGLite and Postgres answer exactly as before; a
- * Rust brain answers from its store (rust/crates/gbrain-store/src/persistence/op_checkpoint.rs,
+ * Rust brain answers from its store (rust/crates/tenxbrain-store/src/persistence/op_checkpoint.rs,
  * rust/docs/store/persistence.md "Op checkpoints").
  */
 import type { BrainEngine } from '../engine.ts';

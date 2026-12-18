@@ -30,7 +30,7 @@ export async function createEngine(config: EngineConfig): Promise<BrainEngine> {
     await origDisconnect();
   };
 
-  // Rust engine shadow mode (docs/ENGINES.md "Rust engine shadow mode"): off unless `gbrain engine shadow start`
+  // Rust engine shadow mode (docs/ENGINES.md "Rust engine shadow mode"): off unless `tenxbrain engine shadow start`
   // turned it on for this brain. Off costs one existsSync.
   const shadow = shadowStateFor(config);
   let out: BrainEngine = engine;
@@ -38,7 +38,7 @@ export async function createEngine(config: EngineConfig): Promise<BrainEngine> {
     const { attachShadow } = await import('../shadow/attach.ts');
     out = attachShadow(engine, shadow.dir, shadow.state);
   }
-  // Shadow replay capture (docs/guides/shadow-replay.md): off unless `gbrain engine shadow capture on --yes`.
+  // Shadow replay capture (docs/guides/shadow-replay.md): off unless `tenxbrain engine shadow capture on --yes`.
   // A home that never used shadow mode has no shadow root and loads no capture module (one existsSync, as above).
   const cs = shadowHomeUsed() ? await import('../shadow/capture-state.ts') : null;
   const capture = cs?.captureStateFor(config);

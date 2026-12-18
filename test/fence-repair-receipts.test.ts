@@ -3,9 +3,9 @@
  *
  * Protects: the durable `fence_repair` receipt a fence repair's write records
  * (`managed_file_repair` with `fenceRepair`, or a trusted local `put_page`
- * with `fence_repair`), its Git commit subject `gbrain: repair fence in
+ * with `fence_repair`), its Git commit subject `tenxbrain: repair fence in
  * <path> (<classes>)` and, in a batched commit, one `<path> (<classes>)` body
- * line per repaired path; refusals of a fence repair routed to `gbrain repair
+ * line per repaired path; refusals of a fence repair routed to `tenxbrain repair
  * fences` (D6); `fence_repair` refused from every remote caller; location-only
  * privacy of receipts and commit messages.
  * Fails when: the commit note is dropped anywhere between the preparer and
@@ -43,16 +43,16 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-fence-receipts-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fence-receipts-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-/** The last commit's message without a trailing trailer paragraph: a host's git may append one (a co-author line); gbrain writes none. */
+/** The last commit's message without a trailing trailer paragraph: a host's git may append one (a co-author line); tenxbrain writes none. */
 const lastMessage = (root: string) => git(root, 'log', '-1', '--format=%B').trimEnd().replace(/\n\n(?:[A-Za-z-]+: [^\n]*\n?)+$/, '');
 const commits = (root: string) => Number(git(root, 'rev-list', '--count', 'HEAD').trim());
 
-const FB = '<!--- gbrain:facts:begin -->', FE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 /** Privacy sentinel: a claim that must never reach a receipt, an effect row or a commit message. */
 const CLAIM = 'Sentinelclaimrq7 renews yearly';
@@ -83,7 +83,7 @@ async function managed(engine: BrainEngine, files: Record<string, string>) {
   const id = `fr-${randomUUID().replace(/-/g, '').slice(0, 20)}`, root = join(home, id);
   mkdirSync(root, { recursive: true }); git(root, 'init', '-q');
   git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
-  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
   for (const [path, content] of Object.entries(files)) { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); }
   git(root, 'add', '-A'); git(root, 'commit', '-qm', 'fixture');
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -139,30 +139,30 @@ test('commitGitTargets: a noted path committing alone takes its subject; a group
   const write = (path: string, content: string) => { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); };
   for (const path of ['a.md', 'notes/b.md', 'notes/c.md', 'z.md']) write(path, 'seed\n');
   git(root, 'add', '-A'); git(root, 'commit', '-qm', 'seed');
-  const note = (path: string, classes: string) => ({ subject: `gbrain: repair fence in ${path} (${classes})`, line: `${path} (${classes})` });
+  const note = (path: string, classes: string) => ({ subject: `tenxbrain: repair fence in ${path} (${classes})`, line: `${path} (${classes})` });
 
   write('notes/b.md', 'repaired\n');
   expect((await commitGitTargets(root, ['notes/b.md'], undefined, new Map([['notes/b.md', note('notes/b.md', 'close_fence, header_alias')]]))).get('notes/b.md')).toEqual({ git: 'committed' });
-  expect(lastMessage(root)).toBe('gbrain: repair fence in notes/b.md (close_fence, header_alias)');
+  expect(lastMessage(root)).toBe('tenxbrain: repair fence in notes/b.md (close_fence, header_alias)');
 
   for (const path of ['z.md', 'notes/c.md', 'a.md']) write(path, 'batched\n');
   const batch = await commitGitTargets(root, ['z.md', 'notes/c.md', 'a.md'], undefined,
     new Map([['z.md', note('z.md', 'row_renumbered')], ['a.md', note('a.md', 'no_header')]]));
   expect([...batch.values()]).toEqual([{ git: 'committed' }, { git: 'committed' }, { git: 'committed' }]);
-  expect(lastMessage(root)).toBe('gbrain: persist 3 canonical memory updates\n\na.md (no_header)\nz.md (row_renumbered)');
+  expect(lastMessage(root)).toBe('tenxbrain: persist 3 canonical memory updates\n\na.md (no_header)\nz.md (row_renumbered)');
 
   // A preparer's text never adds lines or trailers: control characters are stripped.
   write('a.md', 'again\n');
-  await commitGitTargets(root, ['a.md'], undefined, new Map([['a.md', { subject: 'gbrain: repair fence in a.md (close_fence)\n\nSigned-off-by: x', line: 'unused' }]]));
-  expect(lastMessage(root)).toBe('gbrain: repair fence in a.md (close_fence)Signed-off-by: x');
+  await commitGitTargets(root, ['a.md'], undefined, new Map([['a.md', { subject: 'tenxbrain: repair fence in a.md (close_fence)\n\nSigned-off-by: x', line: 'unused' }]]));
+  expect(lastMessage(root)).toBe('tenxbrain: repair fence in a.md (close_fence)Signed-off-by: x');
 
   // Without notes, single and grouped commits keep their messages byte for byte.
   write('a.md', 'plain\n');
   await commitGitTargets(root, ['a.md']);
-  expect(lastMessage(root)).toBe('gbrain: persist canonical memory update');
+  expect(lastMessage(root)).toBe('tenxbrain: persist canonical memory update');
   write('a.md', 'plain again\n'); write('z.md', 'plain again\n');
   await commitGitTargets(root, ['a.md', 'z.md'], undefined, new Map());
-  expect(lastMessage(root)).toBe('gbrain: persist 2 canonical memory updates');
+  expect(lastMessage(root)).toBe('tenxbrain: persist 2 canonical memory updates');
 }), 60_000);
 
 test('a managed_file_repair with a fence receipt commits under the fence subject and its durable receipt carries fence_repair, location only', () => each(async engine => {
@@ -179,17 +179,17 @@ test('a managed_file_repair with a fence receipt commits under the fence subject
   expect((await durableOutcome(engine, requestId))?.fence_repair).toEqual(receipt);
   expect(s.read('notes/alpha.md')).toBe(after);
   const data = await gitEffectData(engine, requestId);
-  expect(data).toMatchObject({ commit_subject: 'gbrain: repair fence in notes/alpha.md (no_header)', commit_line: 'notes/alpha.md (no_header)' });
+  expect(data).toMatchObject({ commit_subject: 'tenxbrain: repair fence in notes/alpha.md (no_header)', commit_line: 'notes/alpha.md (no_header)' });
 
   await gitEffectsSettled(engine, s.id);
-  expect(lastMessage(s.root)).toBe('gbrain: repair fence in notes/alpha.md (no_header)');
+  expect(lastMessage(s.root)).toBe('tenxbrain: repair fence in notes/alpha.md (no_header)');
   expect(git(s.root, 'status', '--porcelain', '--', 'notes/alpha.md')).toBe('');
   for (const text of [JSON.stringify(outcome), JSON.stringify(await durableOutcome(engine, requestId)), JSON.stringify(data), git(s.root, 'log', '--format=%B')]) {
     expect(text).not.toContain('Sentinelclaimrq7');
   }
 }), 180_000);
 
-test('without a receipt the repair keeps the generic subject and names the frontmatter repair; with one, refusals name gbrain repair fences', () => each(async engine => {
+test('without a receipt the repair keeps the generic subject and names the frontmatter repair; with one, refusals name tenxbrain repair fences', () => each(async engine => {
   const s = await managed(engine, { 'notes/plain.md': page('Plain', 'First version.\n') });
   const before = s.read('notes/plain.md'), after = page('Plain', 'Second version.\n');
   const { slug, resultDigest, revision } = await s.digestOf('notes/plain.md', after);
@@ -198,17 +198,17 @@ test('without a receipt the repair keeps the generic subject and names the front
   const stale = 'b'.repeat(64);
   const frontmatter = await refusal(() => submitManagedFileRepair(localCtx(engine, s.id), { ...input, requestId: randomUUID(), beforeHash: stale }));
   expect(frontmatter.code).toBe('changed_since_preview');
-  expect(frontmatter.suggestion).toContain(`gbrain repair frontmatter --source ${s.id}`);
-  expect(frontmatter.fix?.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', s.id]);
+  expect(frontmatter.suggestion).toContain(`tenxbrain repair frontmatter --source ${s.id}`);
+  expect(frontmatter.fix?.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', s.id]);
   const fences = await refusal(() => submitManagedFileRepair(localCtx(engine, s.id), { ...input, requestId: randomUUID(), beforeHash: stale,
     fenceRepair: { ...receiptFor(before, after, ['close_fence']), before_sha256: stale } }));
   expect(fences.code).toBe('changed_since_preview');
-  expect(fences.suggestion).toContain(`gbrain repair fences --source ${s.id}`);
-  expect(fences.fix?.argv).toEqual(['gbrain', 'repair', 'fences', '--source', s.id]);
+  expect(fences.suggestion).toContain(`tenxbrain repair fences --source ${s.id}`);
+  expect(fences.fix?.argv).toEqual(['tenxbrain', 'repair', 'fences', '--source', s.id]);
   expect(JSON.stringify({ message: fences.message, suggestion: fences.suggestion, fix: fences.fix })).not.toContain('frontmatter');
   let confined: unknown;
   try { confinedRepairTarget(s.root, '../outside.md', s.id, 'fences'); } catch (error) { confined = error; }
-  expect((confined as OperationError).suggestion).toContain('gbrain repair fences writes only regular files');
+  expect((confined as OperationError).suggestion).toContain('tenxbrain repair fences writes only regular files');
 
   const requestId = randomUUID();
   const outcome = await submitManagedFileRepair(localCtx(engine, s.id), { ...input, requestId, beforeHash: sha256(before) });
@@ -216,7 +216,7 @@ test('without a receipt the repair keeps the generic subject and names the front
   expect(outcome).not.toHaveProperty('fence_repair');
   expect(await gitEffectData(engine, requestId)).not.toHaveProperty('commit_subject');
   await gitEffectsSettled(engine, s.id);
-  expect(lastMessage(s.root)).toBe('gbrain: persist canonical memory update');
+  expect(lastMessage(s.root)).toBe('tenxbrain: persist canonical memory update');
 }), 180_000);
 
 test('a malformed or mismatched fence receipt is refused before admission and by the preparer; nothing is written', () => each(async engine => {
@@ -233,7 +233,7 @@ test('a malformed or mismatched fence receipt is refused before admission and by
     const error = await refusal(() => submitManagedFileRepair(localCtx(engine, s.id), { ...input, requestId, fenceRepair: bad as unknown as FenceRepairReceipt }));
     expect(error.code).toBe('invalid_params');
     expect(error.message).toContain(why);
-    expect(error.fix?.argv).toEqual(['gbrain', 'repair', 'fences', '--source', s.id]);
+    expect(error.fix?.argv).toEqual(['tenxbrain', 'repair', 'fences', '--source', s.id]);
     expect(await requests(requestId)).toBe(0);
   }
 
@@ -269,7 +269,7 @@ test('put_page fence_repair is refused from remote callers and malformed values;
   expect(response).toMatchObject({ state: 'committed', fence_repair: receipt });
   expect((await durableOutcome(engine, requestId))?.fence_repair).toEqual(receipt);
   await gitEffectsSettled(engine, s.id);
-  expect(lastMessage(s.root)).toBe('gbrain: repair fence in notes/beta.md (close_fence)');
+  expect(lastMessage(s.root)).toBe('tenxbrain: repair fence in notes/beta.md (close_fence)');
   for (const text of [JSON.stringify(response), JSON.stringify(await gitEffectData(engine, requestId)), git(s.root, 'log', '--format=%B')]) {
     expect(text).not.toContain('Sentinelclaimrq7');
   }
@@ -298,5 +298,5 @@ test('fence repairs that commit in one Git group list one path and its classes p
   await effectSql(`UPDATE persistence_effects SET next_attempt_at=now() WHERE kind='git' AND state='queued' AND source_id='${s.id}'`);
   await gitEffectsSettled(engine, s.id);
   expect(commits(s.root)).toBe(startCommits + 1);
-  expect(lastMessage(s.root)).toBe('gbrain: persist 3 canonical memory updates\n\nnotes/one.md (close_fence, header_alias)\nnotes/two.md (row_renumbered)');
+  expect(lastMessage(s.root)).toBe('tenxbrain: persist 3 canonical memory updates\n\nnotes/one.md (close_fence, header_alias)\nnotes/two.md (row_renumbered)');
 }), 180_000);

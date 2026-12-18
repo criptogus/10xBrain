@@ -1,4 +1,4 @@
-# Administer a running GBrain MCP server
+# Administer a running 10xBrain MCP server
 
 Use this guide to open the owner dashboard, register a client, deliver setup
 instructions, change permissions, or end access. Run commands from the brain
@@ -15,19 +15,19 @@ see [deployment](DEPLOY.md).
 | --- | --- | --- |
 | Server-hosting harness with the configured owner credential | Open the owner dashboard and manage clients through HTTP | Assume another server uses the same credential |
 | Remote administrator given that owner credential through a protected mechanism | The same owner actions on the selected server | Gain host shell or filesystem access from that credential |
-| Owner browser with its `gbrain_admin` session cookie | Dashboard administration and OAuth consent | Treat the cookie as an MCP access token |
+| Owner browser with its `10xbrain_admin` session cookie | Dashboard administration and OAuth consent | Treat the cookie as an MCP access token |
 | OAuth client with `read`, `write`, or `admin` scope | Its granted MCP operations, subject to source and operation restrictions | Open an owner session or administer other clients |
 | Native public PKCE client | Start authorization and exchange its code using its own verifier | Use a client secret; public clients have none |
 | Endpoint URL or public discovery metadata | Find the server and setup guidance | Prove ownership or grant access |
 
 The OAuth `operator` profile and `admin` scope refer to eligible **brain
-operations**, not owner administration. `gbrain://capabilities` describes the
+operations**, not owner administration. `10xbrain://capabilities` describes the
 current MCP connection; it does not upgrade that connection's authority.
 
 If you are only the connecting client, give the owner this next action:
 
 > In the harness that administers the running server, follow
-> https://raw.githubusercontent.com/garrytan/gbrain/master/docs/mcp/ADMIN.md.
+> https://raw.githubusercontent.com/garrytan/10xbrain/master/docs/mcp/ADMIN.md.
 > Use the server's configured URL and protected owner credential to register my
 > client or issue a login link. My MCP access token is not an owner credential.
 
@@ -40,7 +40,7 @@ machine's localhost.
 
 Supply `--admin-token-file /absolute/private/admin-token`. Its file must contain
 the running server's owner bootstrap credential and have private permissions.
-The file takes precedence over `GBRAIN_ADMIN_BOOTSTRAP_TOKEN`; without the flag,
+The file takes precedence over `TENX_ADMIN_BOOTSTRAP_TOKEN`; without the flag,
 that environment variable is used. Configure secrets through your existing
 protected service/harness mechanism. Do not put their values in chat, command
 arguments, screenshots, commits, or diagnostic receipts.
@@ -59,7 +59,7 @@ credential for machine-client creation and permission changes.
 
 ### Set up or recover the owner credential
 
-For a headless service, provision a stable `GBRAIN_ADMIN_BOOTSTRAP_TOKEN` in the
+For a headless service, provision a stable `TENX_ADMIN_BOOTSTRAP_TOKEN` in the
 service's protected environment before starting the existing server. Use at
 least 32 characters from `A–Z`, `a–z`, `0–9`, `_`, and `-`; a random 32-byte
 hexadecimal secret is suitable. Keep the
@@ -67,7 +67,7 @@ same value available to the authorized administrator harness.
 
 Without a configured value, the server generates a credential for that process.
 Interactive startup prints it; captured/non-TTY startup hides it. Starting
-`gbrain serve --http --print-admin-token` separately does **not** reveal the
+`10xbrain serve --http --print-admin-token` separately does **not** reveal the
 credential of the already running process. If that process's generated value is
 unavailable, use the host's normal maintenance procedure to restart the existing
 service with a protected configured credential. Existing login sessions, links,
@@ -77,7 +77,7 @@ from the native client afterward.
 ## Open the owner dashboard
 
 ```bash
-gbrain mcp admin login-link --url https://brain.example.com/mcp \
+10xbrain mcp admin login-link --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --json
 ```
 
@@ -90,7 +90,7 @@ During native OAuth connection, the browser may already show a URL containing
 `oauth_request`. Preserve that opaque request ID:
 
 ```bash
-gbrain mcp admin login-link --oauth-request REQUEST_ID \
+10xbrain mcp admin login-link --oauth-request REQUEST_ID \
   --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --json
 ```
@@ -116,8 +116,8 @@ brain's owner approves it privately, without an agent in the middle:
 2. Sign in as the owner in that same browser. A browser that already has an
    owner session goes straight to the approval page. Otherwise, run the command
    the page shows in your own terminal on the computer that runs the brain
-   (`gbrain mcp admin login-link --url https://brain.example.com/mcp
-   --oauth-request REQUEST_ID --admin-token-file ~/.gbrain/serve/admin-token`)
+   (`10xbrain mcp admin login-link --url https://brain.example.com/mcp
+   --oauth-request REQUEST_ID --admin-token-file ~/.tenxbrain/serve/admin-token`)
    and open the link it prints in that browser, or use the owner bootstrap
    credential under the page's fold.
 3. Review the client, redirect URI, permissions and source, then approve. The
@@ -138,7 +138,7 @@ First choose how the **intended harness** connects:
 | --- | --- | --- |
 | Native OAuth, public PKCE | `mcp admin register`, auth method `none` | Endpoint, client ID, redirect URIs, scopes; no secret |
 | Native OAuth, confidential PKCE | `mcp admin register`, auth method `client_secret_post` or `client_secret_basic` | Same metadata plus an explicitly exported private secret |
-| Machine credentials or managed bearer configuration | `mcp grant --harness …` | Existing private machine handoff for `gbrain connect` |
+| Machine credentials or managed bearer configuration | `mcp grant --harness …` | Existing private machine handoff for `10xbrain connect` |
 
 ### Native OAuth with PKCE
 
@@ -149,7 +149,7 @@ requires multiple callbacks. Select the authentication method the client uses.
 Preview a public registration:
 
 ```bash
-gbrain mcp admin register agent-example \
+10xbrain mcp admin register agent-example \
   --redirect-uri https://client.example.com/oauth/callback \
   --token-endpoint-auth-method none --profile memory-writer --source default \
   --url https://brain.example.com/mcp \
@@ -170,17 +170,17 @@ when creating the client. Do not distribute that file to a public client.
 Generate instructions for the registered client:
 
 ```bash
-gbrain mcp admin setup CLIENT_ID --harness generic --flow authorization-code \
+10xbrain mcp admin setup CLIENT_ID --harness generic --flow authorization-code \
   --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --json
 ```
 
-Use the actual harness ID from `gbrain mcp adapters`; `generic` gives the native
+Use the actual harness ID from `10xbrain mcp adapters`; `generic` gives the native
 protocol/settings path without pretending to install a vendor configuration.
 Setup reads the registration's real authentication method and redirect URIs.
 Add `--credentials-out /absolute/private/oauth-setup.json` only when a private
 credential delivery is required. This `OAuthClientSetup` document is distinct
-from a machine handoff: do not pass it to `gbrain connect --credentials-file`.
+from a machine handoff: do not pass it to `10xbrain connect --credentials-file`.
 
 Enter the supplied fields in the native client's MCP settings and initiate its
 OAuth connection. Sign in as owner and approve the pending request as described
@@ -190,7 +190,7 @@ a successful authenticated MCP call inside the actual harness.
 ### Machine credentials
 
 ```bash
-gbrain mcp grant agent-example --harness codex --profile memory-writer \
+10xbrain mcp grant agent-example --harness codex --profile memory-writer \
   --source default --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token \
   --credentials-out /absolute/private/machine-handoff.json --json
@@ -216,16 +216,16 @@ A self-registered client lands on the `default` source and is marked
 picks the source it reads and writes; the choice is recorded in the grant audit
 (`action: consent`, revision 1). After that the consent screen shows the source
 read-only, and the source changes only through the Agents page or
-`gbrain auth rescope --client`. Clients registered before this marker existed,
+`10xbrain auth rescope --client`. Clients registered before this marker existed,
 operator-registered clients and `client_credentials` clients never get the
 choice.
 
 ## Inspect clients and edit access
 
 ```bash
-gbrain mcp admin clients --url https://brain.example.com/mcp \
+10xbrain mcp admin clients --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --json
-gbrain mcp admin client CLIENT_ID --url https://brain.example.com/mcp \
+10xbrain mcp admin client CLIENT_ID --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --json
 ```
 
@@ -237,7 +237,7 @@ Dashboard filters may hide revoked clients; clear that filter to see all rows.
 Preview a permission change against the inspected revision:
 
 ```bash
-gbrain mcp grant agent-example --client CLIENT_ID --if-version REVISION \
+10xbrain mcp grant agent-example --client CLIENT_ID --if-version REVISION \
   --harness generic --profile memory-reader \
   --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --dry-run --json
@@ -261,9 +261,9 @@ security boundary; a request's `source_ids` can only narrow inside it. See
 [a bot acting for many members](../guides/multi-source-brains.md#a-bot-acting-for-many-members).
 Grants are per source, so lay sources out by who may read them
 ([guide](../guides/multi-source-brains.md#lay-out-sources-by-who-may-read-them)).
-Inside one source, bind each member's credential with `gbrain auth rescope
+Inside one source, bind each member's credential with `10xbrain auth rescope
 --token <name> --member <id>` (or `--client`) and put `readable_by` on the pages
-only some members may read, or keep a whole folder to them with `gbrain access
+only some members may read, or keep a whole folder to them with `10xbrain access
 rule add --prefix <folder>/ --readers <members> --source <id>`.
 A member-bound credential whose write source is `default` (no `--sources`, or an
 OAuth client at its registration default) or a federated source keeps a page it creates to that
@@ -271,13 +271,13 @@ member until the member names more readers
 ([details](../tutorials/company-brain.md#two-scoping-models-pick-the-one-that-matches-your-shape)).
 One agent serving several people in a shared channel holds `--may-act-for
 <members>` instead, and its harness names each request's audience
-(`X-Gbrain-On-Behalf-Of` or request-level `_meta.on_behalf_of`); it reads only
+(`X-10xbrain-On-Behalf-Of` or request-level `_meta.on_behalf_of`); it reads only
 what every named person may read.
 A trusted system that already knows who each person is (QM) instead holds the
-attest right: register a client-credentials client, grant it with `gbrain auth
+attest right: register a client-credentials client, grant it with `10xbrain auth
 rescope --client <id> --attest-actor qm [--attest-ops <op,...>]` (default
 `get_write_request,memory_recall,memory_write`; `--attest-sources <scope sources>` lets `memory_write` save to a shared scope's
-`memory/scope` page, see the [QM guide](../guides/qm.md#shared-scopes-projects-channels-teams)), and link each person's canonical id with `gbrain
+`memory/scope` page, see the [QM guide](../guides/qm.md#shared-scopes-projects-channels-teams)), and link each person's canonical id with `10xbrain
 access member link <member> --qm <id>` (`unlink`, `links`). Its `x-qm-actor`
 header then runs each attested operation as that member, never reading private
 pages; see [attested-actor refusals](../guides/write-refusals.md#attested-actor-refusals).
@@ -287,7 +287,7 @@ read back only by that member, written remotely by no one else); an attested cal
 bound to a member may pass `share: true` to save on the subject's page for everyone who reads
 the source (refused with `share_target_restricted` on a page whose facts are kept private;
 a share about another member is held private until the brain owner confirms it with
-`gbrain trust confirm tp<N>`; only the brain host, or the member a shared fact is about,
+`10xbrain trust confirm tp<N>`; only the brain host, or the member a shared fact is about,
 withdraws a shared fact); the reply names the `page` and `visibility`. `delta` cursors, write receipts
 (`get_write_request`, `list_write_requests`, `cancel_write_request`) and agent
 jobs (`submit_agent`, `get_agent_job`) belong to the person they were made for.
@@ -300,9 +300,9 @@ A request carrying `x-qm-audience` is refused (`audience_not_supported`). Not at
 read or write is not yet kept to the person: `list_write_conflicts`, `capture`,
 `extract_facts`, `takes_add|update|resolve|supersede`, and every page write (`add_timeline_entry`,
 `add_link`, `put_page`, `edit_page`, tags, deletes, uploads and the rest: the contract's `deferred_ops`); an attested timeline entry or link goes
-through `memory_propose` and waits for your `gbrain memory-proposals approve` ([QM guide](../guides/qm.md#proposed-writes)). An `--attest-ops` list that already names one of these is refused for it
+through `memory_propose` and waits for your `10xbrain memory-proposals approve` ([QM guide](../guides/qm.md#proposed-writes)). An `--attest-ops` list that already names one of these is refused for it
 (`actor_not_attested`, reason `op_not_attested`), and a queued attested write of one fails when it publishes.
-An attested read sees what that person sees, private facts included, and gbrain
+An attested read sees what that person sees, private facts included, and 10xbrain
 cannot tell who else reads the answer. Use the attest client only for QM's
 personal-scope memory route: never register it as a model-callable MCP connector
 or route it to shared scopes ([QM guide](../guides/qm.md#set-up-on-the-brain-host)).
@@ -310,36 +310,36 @@ An attested read that names `source_id` or `source_ids` (`get_page`, `entity`, `
 `get_timeline`, `find_experts`, `volunteer_context`, `query`, `memory_recall`) reads those sources as their
 audience, never as the person; `--attest-read person` makes such reads run as the person, and `--attest-read scope`
 also refuses every call that names no person (`actor_required`) ([QM guide](../guides/qm.md#reads-that-name-sources)).
-A source bound to a member (`gbrain access member source add <member> <source>`, trusted local CLI only) is personal:
+A source bound to a member (`10xbrain access member source add <member> <source>`, trusted local CLI only) is personal:
 an attested call reads its grant minus personal sources bound to anyone else, a read that names sources as their
 audience reads none, and a hidden source is refused like one outside the grant. A key bound to a member other than
 the owner that has no source list, and a stdio server bound to such a member, read their floor minus personal sources
-bound to anyone else too; `gbrain <read> --as <member>` previews that view. Binding never widens a grant
+bound to anyone else too; `10xbrain <read> --as <member>` previews that view. Binding never widens a grant
 ([QM guide](../guides/qm.md#each-persons-own-sources)).
-`gbrain access check --token <name>` shows the
+`10xbrain access check --token <name>` shows the
 result ([Model C](../tutorials/company-brain.md#two-scoping-models-pick-the-one-that-matches-your-shape)).
 
 From another machine, the owner manages the attest right, members, links and
 QM's memory proposals over the running server:
 
 ```bash
-gbrain mcp admin attest CLIENT_ID --attest-actor qm [--attest-ops <op,...>] --dry-run \
+10xbrain mcp admin attest CLIENT_ID --attest-actor qm [--attest-ops <op,...>] --dry-run \
   --url https://brain.example.com/mcp --admin-token-file /absolute/private/admin-token
-gbrain mcp admin member-add alice-example --email alice@example.com --url … --admin-token-file …
-gbrain mcp admin link alice-example --qm U0ALICE --dry-run --url … --admin-token-file …
-gbrain mcp admin link --email alice@example.com --qm U0ALICE --dry-run --url … --admin-token-file …
-gbrain mcp admin memory-proposals approve <request_id> --dry-run --url … --admin-token-file …
+10xbrain mcp admin member-add alice-example --email alice@example.com --url … --admin-token-file …
+10xbrain mcp admin link alice-example --qm U0ALICE --dry-run --url … --admin-token-file …
+10xbrain mcp admin link --email alice@example.com --qm U0ALICE --dry-run --url … --admin-token-file …
+10xbrain mcp admin memory-proposals approve <request_id> --dry-run --url … --admin-token-file …
 ```
 
 The other commands are `--attest-actor none` (clear the right),
 `attest CLIENT_ID --attest-read person|scope|none` (how a call that names sources reads them,
-as `gbrain auth rescope --attest-read` sets it),
+as `10xbrain auth rescope --attest-read` sets it),
 `member-set ID --email ADDR|none`, `member-disable|member-enable ID`, `members [--all]`,
 `unlink --qm ID` and `links [--member ID]`. A member's email is optional,
 stored lower-case and unique per brain; `link --email` finds the one member that
 declares it and makes the same link `link ID` makes, and an unknown email is
 `not_found` and creates nothing. `memory-proposals list [--source ID] [--cursor C]`, `show ID`,
-`approve ID` and `deny ID --reason TEXT` review proposals as `gbrain memory-proposals` does
+`approve ID` and `deny ID --reason TEXT` review proposals as `10xbrain memory-proposals` does
 (text fenced, one request id per decision, `decided_by: admin-api`; an approve whose write did
 not commit reports `outcome: failed` and exits 1). They call `/admin/api/access/attest`,
 `/admin/api/access/members`, `/admin/api/access/member-links` and
@@ -350,16 +350,16 @@ not commit reports `outcome: failed` and exits 1). They call `/admin/api/access/
 no OAuth token and no MCP tool reaches them. They refuse exactly what the
 local commands refuse, and each applied change is logged as `access_admin` in
 the request log. Removing a member stays a brain-host command
-(`gbrain access member rm`).
+(`10xbrain access member rm`).
 
 New `memory-reader`, `memory-writer` and `coding-agent` grants are callable on
 the full surface and list the seven memory verbs, `correct` (when the grant
 can write) and `request_tools`, which
-returns any other tool's schema (`gbrain auth clients` shows the surface as
-`full (set by install)`); `gbrain agent register` daily-driver and coding-agent
+returns any other tool's schema (`10xbrain auth clients` shows the surface as
+`full (set by install)`); `10xbrain agent register` daily-driver and coding-agent
 clients without `--surface` do the same. Their operation snapshot is still the
 ceiling, so a reader still has no write operation. To list every tool, pin the
-surface: `gbrain auth rescope-client <client_id> --surface full`.
+surface: `10xbrain auth rescope-client <client_id> --surface full`.
 `delegating-agent` grants keep the starter surface. Clients granted before this
 keep their stored surface and listing: no migration or repair changes it, and
 re-applying a profile to an operator-pinned client keeps its full listing.
@@ -370,8 +370,8 @@ A grant can be unable to call operations its scopes allow for three proven
 reasons: its operation snapshot excludes them, its stored client surface (the
 pin, for example `starter` on an older profile client) hides them, or the
 server's surface is narrower. The connection itself sees counts, never names,
-in `whoami` (`grant_diagnosis`) and `gbrain://capabilities`; operations outside
-the grant's scopes are never counted. On the host, `gbrain doctor` reports
+in `whoami` (`grant_diagnosis`) and `10xbrain://capabilities`; operations outside
+the grant's scopes are never counted. On the host, `10xbrain doctor` reports
 `grant_new_ops_available` with each grant's blockers and the operation names.
 A grant missing only the membership operations the owner approves by name
 (`join_brain`, `sync_brain_skills`, `leave_brain`) leaves the check `ok`: it
@@ -410,16 +410,16 @@ The commands differ by credential type:
 
 ```bash
 # Legacy token: list the operations added since the snapshot, preview adding them, then add them
-gbrain auth rescope --token NAME --refresh-operations
-gbrain auth rescope --token NAME --refresh-operations --add OP1,OP2,... --dry-run
-gbrain auth rescope --token NAME --refresh-operations --add OP1,OP2,...
+10xbrain auth rescope --token NAME --refresh-operations
+10xbrain auth rescope --token NAME --refresh-operations --add OP1,OP2,... --dry-run
+10xbrain auth rescope --token NAME --refresh-operations --add OP1,OP2,...
 
 # OAuth client: no refresh; pass the whole new snapshot, plus --surface full when the pin blocks too
-gbrain auth rescope --client CLIENT_ID --operations OP1,OP2,... --surface full --dry-run
-gbrain auth rescope --client CLIENT_ID --operations OP1,OP2,... --surface full
+10xbrain auth rescope --client CLIENT_ID --operations OP1,OP2,... --surface full --dry-run
+10xbrain auth rescope --client CLIENT_ID --operations OP1,OP2,... --surface full
 ```
 
-`gbrain doctor` fills the list with every operation it counted for that
+`10xbrain doctor` fills the list with every operation it counted for that
 grant except the membership operations below (for a client, the current
 snapshot plus those), and each `--dry-run` prints the operation list before
 and after without changing the grant. Counted membership operations are listed
@@ -462,17 +462,17 @@ Upgrading to this release brings older settings inside that range once:
   issued. A token older than that stops working. No expiry is extended.
   Refresh tokens and legacy bearer tokens are unchanged.
 
-`gbrain auth clients` marks each affected client (`token_lifetime_clamped` in
+`10xbrain auth clients` marks each affected client (`token_lifetime_clamped` in
 `--json`). A client with a refresh token or machine credentials gets a new
 access token on its next refresh. A native OAuth client whose token has
 expired and whose refresh token is gone must reconnect and get owner approval
-again. Restart every running `gbrain serve --http` process after upgrading so
+again. Restart every running `10xbrain serve --http` process after upgrading so
 it issues tokens under the new limit.
 
 When `whoami` reports `token_ttl_invalid`, the stored lifetime is outside the
 range and every grant change is refused until it is fixed. Add the
 `--token-ttl <APPROVED_TTL_SECONDS>` choice from its repair template, for
-example `gbrain auth rescope-client CLIENT_ID --token-ttl 7776000 --dry-run --json`,
+example `10xbrain auth rescope-client CLIENT_ID --token-ttl 7776000 --dry-run --json`,
 then apply the same flags without `--dry-run`.
 
 ## One token, several people
@@ -483,13 +483,13 @@ An agent that several people talk to (a Slack, Telegram or Discord bot, a
 shared OpenClaw or Hermes, Claude Code with a chat-channel plugin) through
 such a credential can answer one person with pages only another person may
 read. In a measured multi-user pilot with
-one unscoped bot token, telling the agent that gbrain was live lowered pass
+one unscoped bot token, telling the agent that 10xbrain was live lowered pass
 rates by 9 to 21 points, and every added cross-scope failure cited a channel
 page the bot grant returned.
 
-gbrain warns with `unscoped_multi_user_token` (a safety notice) when an
+10xbrain warns with `unscoped_multi_user_token` (a safety notice) when an
 install route sets up such access on a brain that serves several people
-(`gbrain access serves`: config `access.serves`, else two or more enabled
+(`10xbrain access serves`: config `access.serves`, else two or more enabled
 members). On a brain that serves one person every credential reads that
 person's own pages, so no route warns and the doctor check is not applicable.
 When whom the brain serves cannot be read (no local brain, a remote host), the
@@ -497,11 +497,11 @@ warning stays on.
 
 | Route | Warns when |
 |---|---|
-| `gbrain setup openclaw`, `setup hermes`, `setup grok-bot`, `setup muse` | a bot harness |
-| `gbrain setup claude-code` | a chat-channel plugin (telegram, discord, slack, imessage, whatsapp, signal) is enabled |
-| `gbrain mcp grant`, `gbrain connect` | the harness is a bot harness, or the grant reads chat from 2+ channels |
-| `gbrain skillpack scaffold` | the target is OpenClaw's or Hermes's own workspace |
-| `gbrain auth create`, `gbrain auth register-client` | the new credential reads chat from 2+ channels |
+| `10xbrain setup openclaw`, `setup hermes`, `setup grok-bot`, `setup muse` | a bot harness |
+| `10xbrain setup claude-code` | a chat-channel plugin (telegram, discord, slack, imessage, whatsapp, signal) is enabled |
+| `10xbrain mcp grant`, `10xbrain connect` | the harness is a bot harness, or the grant reads chat from 2+ channels |
+| `10xbrain skillpack scaffold` | the target is OpenClaw's or Hermes's own workspace |
+| `10xbrain auth create`, `10xbrain auth register-client` | the new credential reads chat from 2+ channels |
 
 Chat pages are the slack, DM, iMessage, Discord, Telegram, WhatsApp, Signal,
 SMS, chat and channel page types that a remote caller can see. A channel is
@@ -515,13 +515,13 @@ names, and a call that names no audience reads the credential's full grant, so
 the harness must name one on every call.
 
 The owner's own turn in a group chat is different: the owner should get the
-whole answer, so the harness declares a room (`X-Gbrain-Room` or
+whole answer, so the harness declares a room (`X-10xbrain-Room` or
 `_meta.room`) instead of an audience. The read is unchanged and each item is
 marked with what the room could read. The owner's credential needs no
 `--may-act-for` for this; any other member's credential needs it to cover the
 room. See [rooms](../guides/rooms.md).
 
-`gbrain doctor --only unscoped_multi_user_token` runs the same detection over
+`10xbrain doctor --only unscoped_multi_user_token` runs the same detection over
 every active token and OAuth client, and over the local agents setup wired: it
 warns when one of them reads chat from 2+ channels, and reports a wired bot
 harness with no such chat as information. A remote `run_doctor` caller gets a
@@ -530,24 +530,24 @@ count, never credential names.
 Fix it by binding first:
 
 - Bind the credential to the person who uses the agent:
-  `gbrain auth rescope --token <name> --member <id>` (or `--client <id>`). For
+  `10xbrain auth rescope --token <name> --member <id>` (or `--client <id>`). For
   one agent several people share, bind it to their audience instead:
-  `gbrain auth rescope --token <name> --may-act-for <members>`, and have its
+  `10xbrain auth rescope --token <name> --may-act-for <members>`, and have its
   harness name each request's audience. For a local stdio agent, label each
   person and bind its server with
-  `gbrain setup claude-code --members <id,...>` or `gbrain setup codex --members <id,...>`
+  `10xbrain setup claude-code --members <id,...>` or `10xbrain setup codex --members <id,...>`
   (`--stdio-member <member>` when one person alone uses it); for another harness, preview
-  `gbrain access serves several --members <id,...>`, then apply it with `--yes`. For a
+  `10xbrain access serves several --members <id,...>`, then apply it with `--yes`. For a
   bot harness (OpenClaw, Hermes, Grok Bot, Muse), which setup cannot bind, set
-  `gbrain config set mcp.stdio_may_act_for <members>`; once it holds a valid list (not
+  `10xbrain config set mcp.stdio_may_act_for <members>`; once it holds a valid list (not
   `none`), doctor stops flagging those harnesses. A Claude Code channel plugin keeps its finding.
 - Narrowing only, which leaves the credential unbound: when the channels sit
   in different sources, grant one audience's source with
-  `gbrain auth rescope --token <name> --sources <source>` (or for a new harness
-  grant `gbrain mcp grant <name> --source <source> --federated-read <source>`),
-  or pin a stdio agent with `GBRAIN_SOURCE=<source>` and
-  `gbrain sources unfederate <source>`. Keep a channel's source out of unscoped
-  reads with `gbrain sources unfederate <id>`.
+  `10xbrain auth rescope --token <name> --sources <source>` (or for a new harness
+  grant `10xbrain mcp grant <name> --source <source> --federated-read <source>`),
+  or pin a stdio agent with `TENX_SOURCE=<source>` and
+  `10xbrain sources unfederate <source>`. Keep a channel's source out of unscoped
+  reads with `10xbrain sources unfederate <id>`.
 - When the chat sits in one source, a source grant cannot separate it: mark
   the pages nobody else may see `visibility: private`. That hides them from
   the agent only while its access may not read private pages.
@@ -555,11 +555,11 @@ Fix it by binding first:
   recall, list_pages or any read without it reads the token's full grant.
   The fix is per-person access.
 - Per-person access: give each person's agent its own credential bound to
-  them (`gbrain access member add <id>`, then
-  `gbrain auth create <name> --member <id>`, which mints read and write only
+  them (`10xbrain access member add <id>`, then
+  `10xbrain auth create <name> --member <id>`, which mints read and write only
   unless you pass `--scopes`) and put `readable_by` on pages
   only some people may read. One agent in a shared channel instead uses a
-  credential made with `gbrain auth create <name> --may-act-for <members>`,
+  credential made with `10xbrain auth create <name> --may-act-for <members>`,
   and its harness names each request's audience on every call (see
   [above](#inspect-clients-and-edit-access)); a call that names none reads the
   credential's full grant. Never bind a shared agent's credential to one
@@ -569,10 +569,10 @@ Fix it by binding first:
 
 **Say to your agent:** *"Make a read-only API key for my notes app."* The
 agent mints it from the dashboard's **+ API Key** form or runs
-`gbrain auth create notes-app --scopes read` on the brain host.
+`10xbrain auth create notes-app --scopes read` on the brain host.
 
 The dashboard form and `POST /admin/api/api-keys` mint a legacy bearer token
-with the same grant shape as `gbrain auth create`. The request body takes:
+with the same grant shape as `10xbrain auth create`. The request body takes:
 
 | Field | Default when omitted | Accepted values |
 | --- | --- | --- |
@@ -591,36 +591,36 @@ written to request logs or the live activity feed.
 ```bash
 curl -s -X POST "$BRAIN/admin/api/api-keys" -H 'content-type: application/json' \
   --cookie "$ADMIN_COOKIE" -d '{"name":"notes-app","scopes":["read"]}'
-# the gbrain auth create equivalent on the brain host:
-gbrain auth create notes-app --scopes read --takes-holders world
+# the 10xbrain auth create equivalent on the brain host:
+10xbrain auth create notes-app --scopes read --takes-holders world
 ```
 
 `GET /admin/api/api-keys` lists every key with its `id`, `status`, `scopes`,
 `sources` and `takes_holders`. `POST /admin/api/api-keys/revoke` takes
 `{"id": "<key id>"}` and revokes exactly that key; a same-name sibling keeps
-working. The CLI equivalent is `gbrain auth revoke --id <id>`.
+working. The CLI equivalent is `10xbrain auth revoke --id <id>`.
 
 ### Tokens without scopes
 
 A token minted without scopes (every dashboard key before scopes were
-required, and `gbrain auth create` without `--scopes`) holds full read, write
-and admin access. `gbrain doctor` warns `legacy_token_null_scope` with the
+required, and `10xbrain auth create` without `--scopes`) holds full read, write
+and admin access. `10xbrain doctor` warns `legacy_token_null_scope` with the
 count and, per token, the command that narrows it
 (`details.tokens: [{id, name, argv}]`). Narrowing removes admin operations from
 that key, so ask the user first:
 
 ```bash
-gbrain auth rescope --id TOKEN_ID --scopes read,write
+10xbrain auth rescope --id TOKEN_ID --scopes read,write
 ```
 
 ## Legacy token grants
 
 **Say to your agent:** *"Let the hosted token read the workspace source too."*
 or *"Lock that old token out of every source."* The agent runs
-`gbrain auth rescope --token <name>` on the brain host.
+`10xbrain auth rescope --token <name>` on the brain host.
 
-`gbrain auth rescope` is one grant editor for legacy bearer tokens
-(`gbrain auth create`, `gbrain bootstrap harness`) and OAuth clients. Only the
+`10xbrain auth rescope` is one grant editor for legacy bearer tokens
+(`10xbrain auth create`, `10xbrain bootstrap harness`) and OAuth clients. Only the
 flags you pass change; the secret is unchanged and grants apply on the next
 request. With no grant flag it prints the stored grants. A bare name works
 when it names exactly one token or client; a name that matches both refuses
@@ -628,23 +628,23 @@ when it names exactly one token or client; a name that matches both refuses
 prints the result, and any refusal, as JSON on stdout.
 
 ```bash
-gbrain auth rescope --token agent-example                     # print the stored grants
-gbrain auth rescope --token agent-example --sources workspace,default
-gbrain auth rescope --token agent-example --takes-holders world,brain
-gbrain auth rescope --token agent-example --operations get_page,search,query
-gbrain auth rescope --token agent-example --sources none        # deny-all
-gbrain auth rescope --token agent-example --reset-default sources,takes-holders
-gbrain auth rescope --id TOKEN_ID --sources default --if-version 3 --dry-run --json
-gbrain auth rescope --client CLIENT_ID                       # print the stored grants, no change
-gbrain auth rescope --client CLIENT_ID --sources workspace,default --operations get_page,search
-gbrain auth rescope --client CLIENT_ID --takes-holders world,brain
-gbrain auth rescope --client CLIENT_ID --sources none          # deny-all, secret unchanged
-gbrain auth rescope --token agent-example --private-pages granted-sources  # private pages in its granted sources
-gbrain auth rescope --client CLIENT_ID --private-pages none    # hide them again
-gbrain auth rescope --token agent-example --read-shared on       # also read every shared source, now and later
-gbrain auth rescope --token agent-example --sources none --read-shared off  # narrow a switched key to no source
-gbrain auth rescope --token agent-example --private-facts granted-sources  # private facts in its granted sources
-gbrain auth rescope --client CLIENT_ID --private-facts none    # world-only facts again
+10xbrain auth rescope --token agent-example                     # print the stored grants
+10xbrain auth rescope --token agent-example --sources workspace,default
+10xbrain auth rescope --token agent-example --takes-holders world,brain
+10xbrain auth rescope --token agent-example --operations get_page,search,query
+10xbrain auth rescope --token agent-example --sources none        # deny-all
+10xbrain auth rescope --token agent-example --reset-default sources,takes-holders
+10xbrain auth rescope --id TOKEN_ID --sources default --if-version 3 --dry-run --json
+10xbrain auth rescope --client CLIENT_ID                       # print the stored grants, no change
+10xbrain auth rescope --client CLIENT_ID --sources workspace,default --operations get_page,search
+10xbrain auth rescope --client CLIENT_ID --takes-holders world,brain
+10xbrain auth rescope --client CLIENT_ID --sources none          # deny-all, secret unchanged
+10xbrain auth rescope --token agent-example --private-pages granted-sources  # private pages in its granted sources
+10xbrain auth rescope --client CLIENT_ID --private-pages none    # hide them again
+10xbrain auth rescope --token agent-example --read-shared on       # also read every shared source, now and later
+10xbrain auth rescope --token agent-example --sources none --read-shared off  # narrow a switched key to no source
+10xbrain auth rescope --token agent-example --private-facts granted-sources  # private facts in its granted sources
+10xbrain auth rescope --client CLIENT_ID --private-facts none    # world-only facts again
 ```
 
 | Flag | Value | Effect |
@@ -655,31 +655,31 @@ gbrain auth rescope --client CLIENT_ID --private-facts none    # world-only fact
 | `--operations` | `op,...`, `none` or `all` | Operation snapshot; `none` refuses every operation. Client only: `all` stores no snapshot and clears the profile, so the scopes and the surface alone decide, including operations later upgrades add (tokens: `--reset-default operations`). |
 | `--scopes` | `read,write,...` | Replaces the scopes. |
 | `--private-pages` | `granted-sources` or `none` | Whether remote reads see `visibility: private` pages. `none` (the default for every token and client) hides them, as before. `granted-sources` shows them only in the sources this grant names: a token's `--sources` list, or a client's write source plus its read sources. The no-grant floor, federated sources the grant does not name, a client's bound source and a request's `source_id` / `source_ids` never add a source. The grant applies to `search`, `query`, `recall`, `entity`, `get_page`, `list_pages`, `get_chunks`, `get_versions`, `get_timeline`, `get_links`, `get_backlinks`, `traverse_graph` and `resolve_slugs`. `context_pack`, `delta`, `think`, recorded-time reads (`get_page` and `get_versions` with `known_as_of`) and every write keep hiding private pages even in a granted source, so a page `get_page` returns can read as missing there. In a named source it also opens privacy-alias pages (`access`, `confidentiality`), atoms, concepts and events derived from private or unknown origins, and pages with private declared lineage; pinned questions stay owner-only. Stored in its own column, not in the legacy permissions JSON, so a harness token rotation does not carry it; the rotation prints the rescope that grants it again. |
-| `--private-facts` | `granted-sources` or `none` | Whether remote reads see facts saved with `visibility = 'private'` (facts saved before `facts.default_visibility world`, for example). `none` (the default for every token and client, and what an upgrade leaves every existing one at) keeps remote fact reads world-only, as before. `granted-sources` makes the key read every private fact in the sources its grant lists, including facts saved private on purpose. A source opens only when the grant lists it by id (a token's `--sources` list, or a client's write source plus its read sources); a source the key merely reaches never opens: not the no-grant floor, not a source federated before or after the grant was written, not a client's bound source, not a request's `source_id` / `source_ids`, and not a source the key reads through `--read-shared on`. No fact is rewritten, so `none` takes effect on the next request. It never opens a fact held on, provenanced from or about a private, privacy-alias, `readable_by`, folder-ruled, quarantined, missing or member page (the pages `gbrain repair open-facts` refuses to open), nor a fact with no page to check: one with no holding page, or from a transcript lane (conversation extraction, the conversation archive, capture hooks, transcripts, connectors). Every other fact rule (provenance and entity page gates, trust floor, withdrawals) still applies. It applies to a credential's own non-mutating reads (`recall`, `search`, `query`, `entity` and the other fact reads); `context_pack`, `delta`, writes, an asserted audience, an attested actor and a scope read stay world-only. A credential that lists `--attest-sources` cannot hold it. Only the local CLI on the brain host sets it: no MCP operation and no admin HTTP route does. Stored in its own column; a harness token rotation does not carry it. |
-| `--read-shared` | `on` or `off` | Also read every shared source, now and later: `default` plus every federated source, never a guest source or, for a key bound to a member other than the brain owner, another member's own source. A source federated later is read on the next request with no re-grant. Writes stay in the write source. `off` (the default for every token and client, and what an upgrade leaves every existing one at) reads only the grant's sources. A token needs a source list: a token with no `--sources` already reads every shared source. A switched token or client cannot also hold `--sources none`, so narrow it with `--sources none --read-shared off` in one command (`read_shared_needs_source`). It never opens private pages or private facts in a source the key reaches only through it. `gbrain auth create` and `gbrain auth register-client` take it too; the admin grant API takes `read_shared: true\|false`. Stored in its own column, apart from the source list; a grant edit by an older build turns it off rather than widening the key. |
+| `--private-facts` | `granted-sources` or `none` | Whether remote reads see facts saved with `visibility = 'private'` (facts saved before `facts.default_visibility world`, for example). `none` (the default for every token and client, and what an upgrade leaves every existing one at) keeps remote fact reads world-only, as before. `granted-sources` makes the key read every private fact in the sources its grant lists, including facts saved private on purpose. A source opens only when the grant lists it by id (a token's `--sources` list, or a client's write source plus its read sources); a source the key merely reaches never opens: not the no-grant floor, not a source federated before or after the grant was written, not a client's bound source, not a request's `source_id` / `source_ids`, and not a source the key reads through `--read-shared on`. No fact is rewritten, so `none` takes effect on the next request. It never opens a fact held on, provenanced from or about a private, privacy-alias, `readable_by`, folder-ruled, quarantined, missing or member page (the pages `10xbrain repair open-facts` refuses to open), nor a fact with no page to check: one with no holding page, or from a transcript lane (conversation extraction, the conversation archive, capture hooks, transcripts, connectors). Every other fact rule (provenance and entity page gates, trust floor, withdrawals) still applies. It applies to a credential's own non-mutating reads (`recall`, `search`, `query`, `entity` and the other fact reads); `context_pack`, `delta`, writes, an asserted audience, an attested actor and a scope read stay world-only. A credential that lists `--attest-sources` cannot hold it. Only the local CLI on the brain host sets it: no MCP operation and no admin HTTP route does. Stored in its own column; a harness token rotation does not carry it. |
+| `--read-shared` | `on` or `off` | Also read every shared source, now and later: `default` plus every federated source, never a guest source or, for a key bound to a member other than the brain owner, another member's own source. A source federated later is read on the next request with no re-grant. Writes stay in the write source. `off` (the default for every token and client, and what an upgrade leaves every existing one at) reads only the grant's sources. A token needs a source list: a token with no `--sources` already reads every shared source. A switched token or client cannot also hold `--sources none`, so narrow it with `--sources none --read-shared off` in one command (`read_shared_needs_source`). It never opens private pages or private facts in a source the key reaches only through it. `10xbrain auth create` and `10xbrain auth register-client` take it too; the admin grant API takes `read_shared: true\|false`. Stored in its own column, apart from the source list; a grant edit by an older build turns it off rather than widening the key. |
 | `--reset-default` | `sources,takes-holders,operations` | Token only: restores the `auth create` default for those axes: no source grant (the historical `default` floor), holders `world`, no operation snapshot. |
 | `--refresh-operations` | with optional `--add op,...` or `--all-new` | Token only: previews operations added since the snapshot. Without `--add` or `--all-new` nothing is widened. |
 | `--if-version` | `N` | Refuses unless the stored grant revision is `N`; the refusal names the current revision. |
 | `--adopt-permissions` / `--adopt-columns` | | Token only: resolves grant drift (below). |
 
 Names are not unique; when several active tokens share a name, pass `--id`
-from `gbrain auth list`. The older commands stay as aliases:
-`gbrain auth rescope-token <name> ...` is `auth rescope --token <name> ...`,
-`gbrain auth rescope-client <client_id> ...` is `auth rescope --client
+from `10xbrain auth list`. The older commands stay as aliases:
+`10xbrain auth rescope-token <name> ...` is `auth rescope --token <name> ...`,
+`10xbrain auth rescope-client <client_id> ...` is `auth rescope --client
 <client_id>` with its own flags (`--source`, `--federated-read`,
 `--allowed-operations`, `--surface`, `--profile`, ...), which also pass through
-`auth rescope --client`, and `gbrain auth permissions <name>
+`auth rescope --client`, and `10xbrain auth permissions <name>
 set-takes-holders <list>` is `auth rescope --token <name> --takes-holders <list>`.
 For a client, `--allowed-operations all` and `--operations all` are aliases:
 both store no operation snapshot and clear the profile.
 
-`gbrain auth clients` (text and `--json`) reports each client's operation
+`10xbrain auth clients` (text and `--json`) reports each client's operation
 snapshot in one of four states: `operations: "all"` with
 `includes_future_operations: true` when no snapshot is stored (scopes, surface
 and source limits still apply), `[]` (deny-all), an explicit list, or
 `"unavailable"` on a brain whose schema predates operation snapshots. A live
 client with no snapshot carries a `fix` that re-pins it:
-`gbrain auth rescope --client <client_id> --operations <op,...>` or
+`10xbrain auth rescope --client <client_id> --operations <op,...>` or
 `--profile <profile>`. A revoked client is marked `revoked` with its
 `revoked_at` time and gets no fix.
 
@@ -690,8 +690,8 @@ Tokens store their grant in the same columns as OAuth clients
 `allowed_operations`, `takes_holders`, `grant_revision`). `source_grant` is
 `default`, `scalar`, `federated` or `none`. Authorization reads these columns.
 Every grant write also rewrites `permissions` as a mirror (other keys
-preserved) so older gbrain binaries enforce the same grant; the mirror is kept
-until the end date `gbrain doctor` reports (`details.mirror_window_ends`).
+preserved) so older 10xbrain binaries enforce the same grant; the mirror is kept
+until the end date `10xbrain doctor` reports (`details.mirror_window_ends`).
 
 The schema migration that ships with this release converts every active
 token still on the older `permissions`-only shape (`source_grant` NULL) in one
@@ -701,32 +701,32 @@ read-only database role it is authorized with the identical grant and
 converts later). To convert any remaining tokens now:
 
 ```bash
-gbrain auth rescope --migrate-legacy --dry-run    # list
-gbrain auth rescope --migrate-legacy
+10xbrain auth rescope --migrate-legacy --dry-run    # list
+10xbrain auth rescope --migrate-legacy
 ```
 
 A token whose `permissions` value is not a JSON object has no faithful
 grant, so it is never converted and every request it makes is refused.
-`gbrain doctor` warns `legacy_token_grant_shape` with the count
+`10xbrain doctor` warns `legacy_token_grant_shape` with the count
 (`details.legacy_shape_count`, `details.convertible_count`) and, per malformed
 token, the command that gives it the `auth create` default grant
 (`details.malformed: [{name, id, argv}]`). Ask the user which grant it should
-hold first, then run that command or `gbrain auth rescope --id <id>` with
+hold first, then run that command or `10xbrain auth rescope --id <id>` with
 explicit `--sources`, `--takes-holders` and `--operations`.
 
 ### Grant drift
 
-If an older gbrain binary edits a migrated token's `permissions` JSON (for
+If an older 10xbrain binary edits a migrated token's `permissions` JSON (for
 example its `auth rescope-token`), the JSON and the columns disagree. While
 the mirror is kept, each axis that disagrees (`sources`, `takes-holders`,
 `operations`) denies every request until resolved, and grant edits on that
-token refuse; the columns are never widened from the JSON. `gbrain doctor`
+token refuse; the columns are never widened from the JSON. `10xbrain doctor`
 warns `legacy_token_grant_drift` (`details.drift: [{name, id, axes}]`). Ask the
 user which grant is intended, then run one of:
 
 ```bash
-gbrain auth rescope --token agent-example --adopt-permissions   # keep the JSON edit
-gbrain auth rescope --token agent-example --adopt-columns       # restore the columns
+10xbrain auth rescope --token agent-example --adopt-permissions   # keep the JSON edit
+10xbrain auth rescope --token agent-example --adopt-columns       # restore the columns
 ```
 
 A harness rotation of a drifted token carries the JSON edit, the same
@@ -734,7 +734,7 @@ resolution as `--adopt-permissions`, and the replaced token is revoked.
 
 ### Harness rotation
 
-A `gbrain bootstrap harness` re-run rotates its token and carries the
+A `10xbrain bootstrap harness` re-run rotates its token and carries the
 replaced token's grants: takes holders and sources as stored (explicit empty
 lists included; an explicit `--source` on the re-run wins), and the operation
 snapshot narrowed to the run's own snapshot plus only the operations a
@@ -742,14 +742,14 @@ skills-policy change adds. Newer operations are withheld and the run names
 the preview command:
 
 ```bash
-gbrain auth rescope --token bootstrap-harness --refresh-operations
-gbrain auth rescope --token bootstrap-harness --refresh-operations --add assemble_evidence
+10xbrain auth rescope --token bootstrap-harness --refresh-operations
+10xbrain auth rescope --token bootstrap-harness --refresh-operations --add assemble_evidence
 ```
 
 ## Write attribution
 
 **Say to your agent:** *"Who wrote this page, and which agent changed it last?"*
-or *"Which client saved fact 42?"* The agent runs `gbrain attribution` (or the
+or *"Which client saved fact 42?"* The agent runs `10xbrain attribution` (or the
 `get_write_attribution` tool with an `admin` grant).
 
 Journaled and coordinated writes record, on pages, page versions, facts, takes
@@ -761,11 +761,11 @@ principal) pair is stored; the operation, time and the principal's current name
 are joined when you read it, so renaming a client renames it in every answer.
 
 ```bash
-gbrain attribution notes/example-page              # created, last and live revision of the page
-gbrain attribution notes/example-page --versions   # plus who wrote and who archived each version
-gbrain attribution people/alice-example --fact 42  # one fact (about or fenced on the page)
-gbrain attribution people/alice-example --take 3   # the take at row 3 of the page's takes table
-gbrain attribution people/alice-example --timeline 17
+10xbrain attribution notes/example-page              # created, last and live revision of the page
+10xbrain attribution notes/example-page --versions   # plus who wrote and who archived each version
+10xbrain attribution people/alice-example --fact 42  # one fact (about or fenced on the page)
+10xbrain attribution people/alice-example --take 3   # the take at row 3 of the page's takes table
+10xbrain attribution people/alice-example --timeline 17
 ```
 
 Each attribution is `{ request_id, operation, principal: { kind, id, name }, at,
@@ -779,11 +779,11 @@ agent_label?, origin }`. Branch on `origin`:
 
 **Which AI made the write.** One credential often serves several AIs (a hosted
 app calling for Claude Code and Codex, say). An HTTP MCP caller can name the AI
-on each request with the `X-Gbrain-Agent-Label` header, for example
-`X-Gbrain-Agent-Label: Claude Code`. Writes from that request show it as
+on each request with the `X-10xbrain-Agent-Label` header, for example
+`X-10xbrain-Agent-Label: Claude Code`. Writes from that request show it as
 `agent_label`; jobs the request queues run under their own authority and record
-no label. Browser callers on an origin in `GBRAIN_HTTP_CORS_ORIGIN` may send it,
-since both transports' CORS preflight allows it. It is a label the caller declares and gbrain does not verify:
+no label. Browser callers on an origin in `TENX_HTTP_CORS_ORIGIN` may send it,
+since both transports' CORS preflight allows it. It is a label the caller declares and 10xbrain does not verify:
 the principal is still who was authorized, and no grant, access rule or trust
 tier reads the label. Any token may send it, and it lands only on that token's
 own write requests. A value that is not 1 to 120 printable ASCII characters is
@@ -797,7 +797,7 @@ Who can read it:
   Remote admins stay inside their source grant, see only `world` facts and only
   the take holders their grant allows. A page outside the grant reads as
   `page_not_found`.
-- `get_versions` (`gbrain history`) adds `written_by` and `archived_by` to each
+- `get_versions` (`10xbrain history`) adds `written_by` and `archived_by` to each
   version only for the local CLI and `admin` holders. A `read` or `write` grant
   gets the same version rows without any attribution field.
 
@@ -805,30 +805,30 @@ Rows written before v0.60.37.0 read `unrecorded`. Fill the ones the write
 journal proves exactly, after you agree; it is free and changes no content:
 
 ```bash
-gbrain repair attribution-backfill           # preview: batches per table and the unrecorded_* counts left alone
-gbrain repair attribution-backfill --apply   # fill them; rerun to resume after an interruption
+10xbrain repair attribution-backfill           # preview: batches per table and the unrecorded_* counts left alone
+10xbrain repair attribution-backfill --apply   # fill them; rerun to resume after an interruption
 ```
 
 The backfill fills a page revision or version only from the page write whose
 recorded result is that exact revision, and a fact only from the `remember`
 that inserted it. Everything else stays `unrecorded`; nothing is inferred.
-`gbrain repair --all` and the doctor remediation plan include it.
+`10xbrain repair --all` and the doctor remediation plan include it.
 
 ## Read-only stdio serve
 
 **Say to your agent:** *"Connect this agent to my brain read-only."* The agent
-registers `gbrain serve --access read-only` as its stdio MCP command, through
-gbrain's launcher (any `gbrain setup` run writes it), so the session
+registers `10xbrain serve --access read-only` as its stdio MCP command, through
+10xbrain's launcher (any `10xbrain setup` run writes it), so the session
 directory's `bunfig.toml` and `.env` never load.
 
 ```bash
-claude mcp add gbrain-ro -- "${GBRAIN_HOME:-$HOME}/.gbrain/hook-launcher/gbrain-hook" "$(command -v gbrain)" serve --access read-only
-gbrain serve --access read-only   # bare serve: the full surface, read-only
+claude mcp add 10xbrain-ro -- "${TENX_HOME:-$HOME}/.tenxbrain/hook-launcher/10xbrain-hook" "$(command -v 10xbrain)" serve --access read-only
+10xbrain serve --access read-only   # bare serve: the full surface, read-only
 ```
 
 `--access read-only` intersects the selected `--surface` with operations that
 are read-scoped, non-mutating and need no capability scope. The same set
-drives `tools/list`, the `gbrain://capabilities` resource (`access:
+drives `tools/list`, the `10xbrain://capabilities` resource (`access:
 "read-only"`), skill resources and dispatch, so a guessed `put_page`,
 `delete_page`, `remember`, `capture` or `request_tools` call answers
 `unknown_tool` before any handler runs. It denies agent-requested
@@ -846,18 +846,18 @@ start one per session. It holds no session-lane (direct pool) connection, starts
 persistence consumer, takes no on-commit notifier lease, runs no startup or idle
 sweep, facts drain or sync-movement watch (the one-time notice when a managed
 source's sync data stops moving), and refuses delegated sync and sweep requests;
-resolve, turn_context and context_pack still answer. A read-write `gbrain serve`,
-`gbrain jobs work` or the autopilot owns those duties. `gbrain doctor` reports
+resolve, turn_context and context_pack still answer. A read-write `10xbrain serve`,
+`10xbrain jobs work` or the autopilot owns those duties. `10xbrain doctor` reports
 when no process on the host holds the on-commit notifier (`commit_notifier`) or a
 persistence consumer (`two_consumers_on_host`), and `managed_sync_not_moving`
 still reports a source whose sync data stops moving. On PGLite a read-only serve keeps those duties: it is
 the process that owns the database file, so the CLI's reads and writes go
 through it.
-`gbrain serve --http --access read-only` refuses in either form, so an HTTP
+`10xbrain serve --http --access read-only` refuses in either form, so an HTTP
 service started with `--access=read-only` (which earlier releases ignored on
 HTTP) no longer starts: remove the flag and narrow HTTP access per token
-with `gbrain auth rescope-token <name> --operations <op,...>` or
-`gbrain auth rescope-client <client_id> --allowed-operations <op,...>`
+with `10xbrain auth rescope-token <name> --operations <op,...>` or
+`10xbrain auth rescope-client <client_id> --allowed-operations <op,...>`
 (`all` removes a client's snapshot again).
 
 ## Invalidate tokens, revoke, or delete
@@ -871,7 +871,7 @@ with `gbrain auth rescope-token <name> --operations <op,...>` or
 Each command previews by default. For example:
 
 ```bash
-gbrain mcp admin invalidate-tokens CLIENT_ID \
+10xbrain mcp admin invalidate-tokens CLIENT_ID \
   --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --json
 ```
@@ -879,7 +879,7 @@ gbrain mcp admin invalidate-tokens CLIENT_ID \
 After reviewing consequences, apply with the displayed revision:
 
 ```bash
-gbrain mcp admin invalidate-tokens CLIENT_ID --yes --if-version REVISION \
+10xbrain mcp admin invalidate-tokens CLIENT_ID --yes --if-version REVISION \
   --url https://brain.example.com/mcp \
   --admin-token-file /absolute/private/admin-token --json
 ```
@@ -898,19 +898,19 @@ spending reservations, and settlement.
 
 ## Request log retention
 
-`gbrain serve --http` writes one `mcp_request_log` row per call, `tools/list`
+`10xbrain serve --http` writes one `mcp_request_log` row per call, `tools/list`
 included. Retention defaults to 90 days (configurable from 30 to 3650 days):
 
 ```bash
-gbrain config set cycle.purge.mcp_request_log_retention_days 90
+10xbrain config set cycle.purge.mcp_request_log_retention_days 90
 ```
 
 Values from 1 to 29 are refused because built-in usage readers look back 30 days.
-Set `0` or `off` to disable retention; `gbrain config unset` restores 90 days.
+Set `0` or `off` to disable retention; `10xbrain config unset` restores 90 days.
 
-With retention on, the cycle `purge` phase (autopilot or `gbrain dream`)
+With retention on, the cycle `purge` phase (autopilot or `10xbrain dream`)
 deletes rows older than the window. On a PGLite brain held by a live
-`gbrain serve` or `gbrain serve --http`, the serve prunes once an hour instead,
+`10xbrain serve` or `10xbrain serve --http`, the serve prunes once an hour instead,
 in short batches between requests. Each run deletes at most 400,000 rows; the
 next run continues.
 
@@ -924,17 +924,17 @@ The prune keeps these:
 
 Deleted request detail (operation, status, parameters, errors) cannot be
 restored, and raising the window later does not bring it back. A usage report
-whose window reaches past pruned history says so: `gbrain auth clients --usage`
+whose window reaches past pruned history says so: `10xbrain auth clients --usage`
 prints `window truncated` with the `--days` value that is complete (its `--json`
 carries `window_truncated`, `covered_days`, `pruned_before` and `window_note`),
 and `scripts/derive-starter-ops.ts` refuses with exit 1. Retention caps growth;
 it does not shrink a PGLite file that already grew.
 
-`gbrain doctor --only mcp_request_log_retention` reports the log's size and,
+`10xbrain doctor --only mcp_request_log_retention` reports the log's size and,
 with retention on, when the last prune ran and what it removed. It warns when
 the log passes about 1M rows or 1 GiB with retention off, and when overdue rows
 wait without a prune for 48 hours. Its fix that turns retention on asks the user first and
-is never part of `gbrain doctor --remediate`.
+is never part of `10xbrain doctor --remediate`.
 
 ## Recover a failed step
 
@@ -952,18 +952,18 @@ is never part of `gbrain doctor --remediate`.
 | Duplicate client name | Inspect the reported existing client ID; recover its setup instead of creating another client. | brain host | none | the client list |
 | Mutation response lost or timed out | Outcome may be unknown. Inspect the client/list before retrying; a transport error does not prove nothing changed. | brain host | none | the client list |
 | `grant_conflict` | Inspect the current revision and preview the intended action again. | brain host | none | the preview of the intended action |
-| `permission_denied` with `fence=no_source_grant` | The legacy token's source grant is an explicit empty list. Grant sources with `gbrain auth rescope --token <name> --sources <id,...>` ([legacy token grants](#legacy-token-grants)); the refusal's `fix` names the token by `--id`. | brain host | none | the token's grant in the client list |
+| `permission_denied` with `fence=no_source_grant` | The legacy token's source grant is an explicit empty list. Grant sources with `10xbrain auth rescope --token <name> --sources <id,...>` ([legacy token grants](#legacy-token-grants)); the refusal's `fix` names the token by `--id`. | brain host | none | the token's grant in the client list |
 | Client/source list failed | Retry the failed request; an error is not an empty registration list or a missing source. | agent | none | the same list request |
 | Public OAuth setup has no secret | Expected for authentication method `none`. Connect using native PKCE. | user | none | a native PKCE connection |
 | Confidential secret delivery interrupted | Use `mcp admin setup … --credentials-out PRIVATE_FILE` to recover the retained delivery; never expose it in ordinary output. | brain host | `credentials` | the private credentials file exists |
 | Recovery journal unavailable or secret no longer matches | Use an existing private handoff if available. Otherwise choose an explicit maintenance/reprovisioning action; do not silently rotate or duplicate. | brain host | `credentials` | the client list |
 | Server probe passes but harness does not connect | Check the actual native configuration, reload/authorization state, and observed tool call. Report native verification as incomplete. | user (reloads the harness) | none | an observed tool call in the harness |
 
-The host journal is private material under `.gbrain/credential-deliveries` and
+The host journal is private material under `.tenxbrain/credential-deliveries` and
 is excluded from default backups. Recovery validates the live registration;
 it does not undo a permission edit or revive a revoked/deleted client.
 
-**Legacy secret rotation exists, with limits.** `gbrain agent register --reissue`
+**Legacy secret rotation exists, with limits.** `10xbrain agent register --reissue`
 is a local operator maintenance path for confidential clients that have the
 `client_credentials` grant; inspect its `--help` for the full invocation. It
 rotates the secret and mints replacement access, while outstanding access

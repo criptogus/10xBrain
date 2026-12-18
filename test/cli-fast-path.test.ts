@@ -44,12 +44,12 @@ describe('cliFastPath mirrors main()\'s first branches', () => {
   });
 
   test('the skill-resolver hook lane takes its own fast path; other lanes, events and help forms go to the dispatcher', () => {
-    const lane = { GBRAIN_HOOK_LANE: 'skill-resolver' };
+    const lane = { TENX_HOOK_LANE: 'skill-resolver' };
     expect(cliFastPath(['hook', 'user-prompt'], lane)).toBe('skill-resolver-lane');
     expect(cliFastPath(['hook', 'user-prompt', '--harness', 'codex'], lane)).toBe('skill-resolver-lane');
     expect(cliFastPath(['hook', 'session-start'], lane)).toBe('skill-resolver-lane');
     expect(cliFastPath(['hook', 'user-prompt'], {})).toBeNull();
-    expect(cliFastPath(['hook', 'user-prompt'], { GBRAIN_HOOK_LANE: 'turn-rule' })).toBeNull();
+    expect(cliFastPath(['hook', 'user-prompt'], { TENX_HOOK_LANE: 'turn-rule' })).toBeNull();
     expect(cliFastPath(['hook', 'stop'], lane)).toBeNull();
     expect(cliFastPath(['hook', 'user-prompt', '--help'], lane)).toBeNull();
     expect(cliFastPath(['get', 'some/page'], lane)).toBeNull();
@@ -77,10 +77,10 @@ describe('fast-path output', () => {
   test('--version and help print what the dispatcher printed, exit 0', () => {
     const version = spawnSync(process.execPath, ['--no-env-file', join(REPO, 'src/cli.ts'), '--version'], { cwd: REPO, encoding: 'utf8', timeout: 60_000 });
     expect(version.status).toBe(0);
-    expect(version.stdout).toBe(`gbrain ${VERSION}\n`);
+    expect(version.stdout).toBe(`tenxbrain ${VERSION}\n`);
     const help = spawnSync(process.execPath, ['--no-env-file', join(REPO, 'src/cli.ts'), '--help'], { cwd: REPO, encoding: 'utf8', timeout: 60_000 });
     expect(help.status).toBe(0);
-    expect(help.stdout.startsWith(`gbrain ${VERSION} -- personal knowledge brain\n`)).toBe(true);
-    expect(help.stdout).toContain('Run gbrain <command> --help for command-specific help.');
+    expect(help.stdout.startsWith(`tenxbrain ${VERSION} -- personal knowledge brain\n`)).toBe(true);
+    expect(help.stdout).toContain('Run tenxbrain <command> --help for command-specific help.');
   });
 });

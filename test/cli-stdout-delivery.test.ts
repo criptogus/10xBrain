@@ -62,7 +62,7 @@ async function runViaSlowReader(
 
 describe('writeStdoutFinal (#3423)', () => {
   test('a 200KB payload survives a slow pipe reader and an immediate process.exit', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-delivery-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-delivery-'));
     const script = join(dir, 'emit.ts');
     writeFileSync(
       script,
@@ -86,7 +86,7 @@ describe('writeStdoutFinal (#3423)', () => {
   }, 20_000);
 
   test('a reader that closes early does not crash the writer (EPIPE swallowed)', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-epipe-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-epipe-'));
     const script = join(dir, 'emit.ts');
     writeFileSync(
       script,
@@ -117,7 +117,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     // flushThenExit's 2s fence guard + 250ms grace, the queued native writer
     // lost everything past 65,536 bytes with exit 0. Interposed, the write
     // serializes through the awaited Bun.write chain and cannot truncate.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-interpose-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-interpose-'));
     const script = join(dir, 'emit.ts');
     writeFileSync(
       script,
@@ -145,7 +145,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     // O_NONBLOCK and console.log's own writer EAGAINs the payload into a
     // queue that exit discards: this exact test truncated mid-string before
     // the interposer learned to reroute console.log through the chain.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-consolelog-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-consolelog-'));
     const script = join(dir, 'emit.ts');
     writeFileSync(
       script,
@@ -167,12 +167,12 @@ describe('installStdoutPipeDelivery (#4383)', () => {
   }, 20_000);
 
   test('interposed: a reader that closes early does not hang or crash (EPIPE swallowed)', async () => {
-    // `gbrain <cmd> --json | head -c 1000`: head closes the pipe after 1000
+    // `tenxbrain <cmd> --json | head -c 1000`: head closes the pipe after 1000
     // bytes. The interposed blocking write gets EPIPE mid-payload; it must be
     // swallowed (partial delivery to a gone reader is not an op failure) and
     // the chain's tail must still settle so flushThenExit reaches its fence —
     // exit 0, promptly, no hang. PIPESTATUS[0] surfaces the child's own code.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-interpose-epipe-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-interpose-epipe-'));
     const script = join(dir, 'emit.ts');
     writeFileSync(
       script,
@@ -208,7 +208,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     // order, byte-exact, through a slow reader. A second, unserialized writer
     // would interleave or reorder the blocks.
     const BLOCK = 90_000;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-interpose-order-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-interpose-order-'));
     const script = join(dir, 'emit.ts');
     writeFileSync(
       script,
@@ -228,14 +228,14 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     }
   }, 20_000);
 
-  test('bounded tail drain (D2): a stalled-open reader cannot hang the exit past GBRAIN_STDOUT_DRAIN_DEADLINE_MS', async () => {
+  test('bounded tail drain (D2): a stalled-open reader cannot hang the exit past TENX_STDOUT_DRAIN_DEADLINE_MS', async () => {
     // The tail drain is EPIPE-settled when a reader DIES, but a reader that
     // stays open and never drains used to hang the exit forever. With a tiny
     // env deadline the child must exit (code 0, one-line stderr note) long
     // before the never-draining reader (`sleep 4`, which reads nothing)
     // releases the pipe at ~4s. The harness stamps its wall-clock-to-exit and
     // code into a file since its stdout is wedged by construction.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-drain-deadline-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-drain-deadline-'));
     const script = join(dir, 'emit.ts');
     const stamp = join(dir, 'stamp.json');
     const errFile = join(dir, 'stderr.txt');
@@ -258,7 +258,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     try {
       const proc = Bun.spawn({
         cmd: ['sh', '-c', `"${process.execPath}" "${script}" 2> "${errFile}" | sleep 4`],
-        env: { ...process.env, GBRAIN_STDOUT_DRAIN_DEADLINE_MS: '500' },
+        env: { ...process.env, TENX_STDOUT_DRAIN_DEADLINE_MS: '500' },
         stdout: 'ignore',
         stderr: 'inherit',
       });
@@ -270,7 +270,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
       expect(stamped.ms).toBeLessThan(3_000);
       const err = readFileSync(errFile, 'utf8');
       expect(err).toContain('stdout tail drain exceeded 500ms');
-      expect(err).toContain('GBRAIN_STDOUT_DRAIN_DEADLINE_MS');
+      expect(err).toContain('TENX_STDOUT_DRAIN_DEADLINE_MS');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -278,7 +278,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
 
   test('direct process.exit(2) behind an EAGAIN-deferred bulk write delivers BOTH payloads in order (queued-tail sync drain)', async () => {
     // #4383 residual: the CLI's validation paths (exit-2 JSON error
-    // envelopes — e.g. the bad .gbrain-source pin path in code-callers)
+    // envelopes — e.g. the bad .tenxbrain-source pin path in code-callers)
     // print through the interposed console.log / process.stdout.write and
     // then call process.exit(2) DIRECTLY, never reaching flushThenExit. When
     // a prior bulk write EAGAIN-defers into the queue, the envelope appends
@@ -287,7 +287,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     // 64KiB of the bulk payload, no envelope, exit 2. The patched
     // process.exit drains the queue synchronously (blocking through reader
     // backpressure) before the real exit.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-direct-exit-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-direct-exit-'));
     const script = join(dir, 'emit.ts');
     const envelope = JSON.stringify({ error: { code: 'invalid_source_pin', message: 'not a source' } });
     writeFileSync(
@@ -328,7 +328,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     }
   }, 20_000);
 
-  test('direct process.exit: a stalled-open reader cannot wedge the sync drain past GBRAIN_STDOUT_DRAIN_DEADLINE_MS', async () => {
+  test('direct process.exit: a stalled-open reader cannot wedge the sync drain past TENX_STDOUT_DRAIN_DEADLINE_MS', async () => {
     // Same D2 cap as the async drain, now on the synchronous direct-exit
     // path: a reader that stays open and never drains must not block the
     // patched exit forever. With a 500ms env deadline the drain gives up,
@@ -336,7 +336,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     // process.on('exit') stamp (fires inside the real exit, AFTER the drain)
     // captures wall-clock-to-exit and the preserved code, since stdout is
     // wedged by construction.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-direct-exit-deadline-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-direct-exit-deadline-'));
     const script = join(dir, 'emit.ts');
     const stamp = join(dir, 'stamp.json');
     const errFile = join(dir, 'stderr.txt');
@@ -355,7 +355,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     try {
       const proc = Bun.spawn({
         cmd: ['sh', '-c', `"${process.execPath}" "${script}" 2> "${errFile}" | sleep 4`],
-        env: { ...process.env, GBRAIN_STDOUT_DRAIN_DEADLINE_MS: '500' },
+        env: { ...process.env, TENX_STDOUT_DRAIN_DEADLINE_MS: '500' },
         stdout: 'ignore',
         stderr: 'inherit',
       });
@@ -367,7 +367,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
       expect(stamped.ms).toBeLessThan(3_000);
       const err = readFileSync(errFile, 'utf8');
       expect(err).toContain('stdout tail drain exceeded 500ms');
-      expect(err).toContain('GBRAIN_STDOUT_DRAIN_DEADLINE_MS');
+      expect(err).toContain('TENX_STDOUT_DRAIN_DEADLINE_MS');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -380,13 +380,13 @@ describe('installStdoutPipeDelivery (#4383)', () => {
     // would strand every line after the first. The chain's fast path delivers
     // synchronously inside each call while the chain is idle and the pipe has
     // room, so all lines must arrive even though the exit seam never runs.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-stdout-interpose-usage-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stdout-interpose-usage-'));
     const script = join(dir, 'emit.ts');
     writeFileSync(
       script,
       `import { installStdoutPipeDelivery } from ${JSON.stringify(HELPER)};\n` +
         `installStdoutPipeDelivery();\n` +
-        `console.log('Usage: gbrain frob [options]');\n` +
+        `console.log('Usage: tenxbrain frob [options]');\n` +
         `console.log('');\n` +
         `console.log('  --json   emit JSON');\n` +
         `console.log('  --help   this text');\n` +
@@ -396,7 +396,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
       const proc = Bun.spawn({ cmd: [process.execPath, script], stdout: 'pipe', stderr: 'inherit' });
       const out = await new Response(proc.stdout).text();
       const code = await proc.exited;
-      expect(out).toBe('Usage: gbrain frob [options]\n\n  --json   emit JSON\n  --help   this text\n');
+      expect(out).toBe('Usage: tenxbrain frob [options]\n\n  --json   emit JSON\n  --help   this text\n');
       expect(code).toBe(7);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -405,7 +405,7 @@ describe('installStdoutPipeDelivery (#4383)', () => {
 });
 
 describe('resolveStdoutDrainDeadlineMs (D2)', () => {
-  const KEY = 'GBRAIN_STDOUT_DRAIN_DEADLINE_MS';
+  const KEY = 'TENX_STDOUT_DRAIN_DEADLINE_MS';
 
   test('default is a generous 120s cap', async () => {
     await withEnv({ [KEY]: undefined }, () => {

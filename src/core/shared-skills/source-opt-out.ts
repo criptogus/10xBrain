@@ -8,7 +8,7 @@ import { SHARED_SKILLS_OPT_OUT_DOCS, sharedSkillSourcePolicyOrPreserve } from '.
 
 export type SharedSkillsAction = 'on' | 'off' | 'status';
 
-/** What `gbrain sources shared-skills <id> status`, `sources status` and doctor report for one source. */
+/** What `tenxbrain sources shared-skills <id> status`, `sources status` and doctor report for one source. */
 export interface SharedSkillsSourceView {
   source_id: string;
   /** `config.shared_skills` as stored: false (opted out), true, or null (unset, the default: on). */
@@ -20,16 +20,16 @@ export interface SharedSkillsSourceView {
   parked: (SharedSourceParked & { resume: string }) | null;
 }
 
-const statusArgv = (sourceId: string) => ['gbrain', 'sources', 'shared-skills', sourceId, 'status', '--json'];
+const statusArgv = (sourceId: string) => ['tenxbrain', 'sources', 'shared-skills', sourceId, 'status', '--json'];
 
 export function sharedSkillsNotFound(sourceId: string): OperationError {
   return opError('not_found', `Source "${sourceId}" was not found (or is archived).`, 'List the registered sources, then run sources shared-skills with one of their ids.',
-    { fix: readFix('Lists the registered sources and their ids, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    { fix: readFix('Lists the registered sources and their ids, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
 }
 
 /** A remote caller (thin client or MCP) cannot change or read the host's source policy. */
 export function sharedSkillsRemoteRefusal(sourceId: string, action: SharedSkillsAction): OperationError {
-  const argv = ['gbrain', 'sources', 'shared-skills', sourceId, action];
+  const argv = ['tenxbrain', 'sources', 'shared-skills', sourceId, action];
   return opError('trusted_local_only', `sources shared-skills runs only from the trusted local CLI on the brain host.`,
     `Ask the brain host's operator to run \`${argv.join(' ')}\` on the brain host.`, {
       why: 'A source\'s shared-skills setting decides whether the host migration may write skills into that repository, so only the brain host can read or change it.',
@@ -54,9 +54,9 @@ export async function readSharedSkillsSourceView(engine: BrainEngine, sourceId: 
   const record = await readRecord(engine, sourceId, source.incarnation);
   const parked = policy.mode !== 'preserve_files' && record?.parked ? { ...record.parked, resume: parkedReason(sourceId, record.parked) } : null;
   const explanation = policy.mode === 'content'
-    ? `Shared skills are on for ${sourceId}: the migration may inventory and adopt its skillpack. Opt out with gbrain sources shared-skills ${sourceId} off.`
+    ? `Shared skills are on for ${sourceId}: the migration may inventory and adopt its skillpack. Opt out with tenxbrain sources shared-skills ${sourceId} off.`
     : configured === false
-      ? `${sourceId} opted out with config.shared_skills=false, so the migration preserves its files. Turn adoption back on with gbrain sources shared-skills ${sourceId} on.`
+      ? `${sourceId} opted out with config.shared_skills=false, so the migration preserves its files. Turn adoption back on with tenxbrain sources shared-skills ${sourceId} on.`
       : `config.shared_skills is ${configured === null ? 'unset (on)' : 'true'}, but ${sourceId} stays ${policy.mode} because of ${reasonCode}; turning shared skills on cannot change that. ${policy.reason}`;
   return { source_id: sourceId, configured, mode: policy.mode, reason_code: reasonCode, reason: policy.mode === 'content' ? null : policy.reason, explanation, parked };
 }

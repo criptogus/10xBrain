@@ -35,7 +35,7 @@ function bump(kind: 'minor' | 'patch' | 'micro'): string {
 function stubVersionFetch(body: string | null, status = 200): void {
   globalThis.fetch = (async (url: any) => {
     const u = String(url);
-    if (u.includes('/gbrain/latest-stable/VERSION')) {
+    if (u.includes('/tenxbrain/latest-stable/VERSION')) {
       if (body === null) throw new Error('network down');
       return new Response(body, { status });
     }
@@ -45,21 +45,21 @@ function stubVersionFetch(body: string | null, status = 200): void {
 }
 
 beforeEach(() => {
-  priorHome = process.env.GBRAIN_HOME;
-  priorChannel = process.env.GBRAIN_RELEASE_CHANNEL;
+  priorHome = process.env.TENX_HOME;
+  priorChannel = process.env.TENX_RELEASE_CHANNEL;
   // These cases cover the alpha channel (every release, VERSION at latest-stable); stable has its own suites.
-  process.env.GBRAIN_RELEASE_CHANNEL = 'alpha';
-  homeDir = mkdtempSync(join(tmpdir(), 'gbrain-refresh-'));
-  process.env.GBRAIN_HOME = homeDir;
+  process.env.TENX_RELEASE_CHANNEL = 'alpha';
+  homeDir = mkdtempSync(join(tmpdir(), 'tenxbrain-refresh-'));
+  process.env.TENX_HOME = homeDir;
 });
 
 afterEach(() => {
   globalThis.fetch = realFetch;
   console.log = realLog;
-  if (priorChannel === undefined) delete process.env.GBRAIN_RELEASE_CHANNEL;
-  else process.env.GBRAIN_RELEASE_CHANNEL = priorChannel;
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = priorHome;
+  if (priorChannel === undefined) delete process.env.TENX_RELEASE_CHANNEL;
+  else process.env.TENX_RELEASE_CHANNEL = priorChannel;
+  if (priorHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = priorHome;
   rmSync(homeDir, { recursive: true, force: true });
 });
 
@@ -86,26 +86,26 @@ describe('fetchLatestRelease — resolves from the VERSION file, discriminates f
 
   test('GBRA-224: stable reads the evidence record, never a bare VERSION file; alpha (and its alias latest) reads VERSION at latest-stable', async () => {
     const urls: string[] = [];
-    const record = JSON.stringify({ schema: 1, version: '0.99.0.0', commit: 'a'.repeat(40), tree: 'b'.repeat(40), soak_run: 'https://github.com/garrytan/gbrain/actions/runs/1', known_bad: ['0.98.0.0'] });
+    const record = JSON.stringify({ schema: 1, version: '0.99.0.0', commit: 'a'.repeat(40), tree: 'b'.repeat(40), soak_run: 'https://github.com/garrytan/tenxbrain/actions/runs/1', known_bad: ['0.98.0.0'] });
     globalThis.fetch = (async (url: any) => {
       urls.push(String(url));
       return new Response(String(url).endsWith('/stable-record/stable.json') ? record : '0.99.9.0\n', { status: 200 });
     }) as typeof fetch;
     expect(await fetchLatestRelease('stable')).toMatchObject({ ok: true, tag: '0.99.0.0', knownBad: ['0.98.0.0'] });
     expect(await fetchLatestRelease()).toMatchObject({ ok: true, tag: '0.99.9.0', knownBad: [] });
-    delete process.env.GBRAIN_RELEASE_CHANNEL;
+    delete process.env.TENX_RELEASE_CHANNEL;
     expect(await fetchLatestRelease()).toMatchObject({ ok: true, tag: '0.99.0.0' });
-    mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
-    writeFileSync(join(homeDir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(homeDir, 'brain.pglite'), self_upgrade: { channel: 'latest' } }));
+    mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(homeDir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(homeDir, 'brain.pglite'), self_upgrade: { channel: 'latest' } }));
     expect(await fetchLatestRelease()).toMatchObject({ ok: true, tag: '0.99.9.0' });
-    process.env.GBRAIN_RELEASE_CHANNEL = 'stable';
+    process.env.TENX_RELEASE_CHANNEL = 'stable';
     expect(await fetchLatestRelease()).toMatchObject({ ok: true, tag: '0.99.0.0' });
     expect(urls).toEqual([
-      'https://raw.githubusercontent.com/garrytan/gbrain/stable-record/stable.json',
-      'https://raw.githubusercontent.com/garrytan/gbrain/latest-stable/VERSION',
-      'https://raw.githubusercontent.com/garrytan/gbrain/stable-record/stable.json',
-      'https://raw.githubusercontent.com/garrytan/gbrain/latest-stable/VERSION',
-      'https://raw.githubusercontent.com/garrytan/gbrain/stable-record/stable.json',
+      'https://raw.githubusercontent.com/garrytan/tenxbrain/stable-record/stable.json',
+      'https://raw.githubusercontent.com/garrytan/tenxbrain/latest-stable/VERSION',
+      'https://raw.githubusercontent.com/garrytan/tenxbrain/stable-record/stable.json',
+      'https://raw.githubusercontent.com/garrytan/tenxbrain/latest-stable/VERSION',
+      'https://raw.githubusercontent.com/garrytan/tenxbrain/stable-record/stable.json',
     ]);
     expect(urls.some(u => u.includes('/stable/VERSION'))).toBe(false);
   });
@@ -123,7 +123,7 @@ describe('parseVersionFileBody — shape gate over the raw fetch body', () => {
     expect(parseVersionFileBody('')).toBeNull();
     expect(parseVersionFileBody('not a version')).toBeNull();
     expect(parseVersionFileBody('$(rm -rf /)')).toBeNull();
-    expect(parseVersionFileBody('1.2')).toBeNull(); // 2-segment: not a gbrain version
+    expect(parseVersionFileBody('1.2')).toBeNull(); // 2-segment: not a tenxbrain version
     expect(parseVersionFileBody('9'.repeat(10_000_000))).toBeNull(); // bounded, no blowup
   });
 });

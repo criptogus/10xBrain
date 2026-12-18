@@ -22,12 +22,12 @@ import { withEnv } from './helpers/with-env.ts';
 import { waitFor } from './helpers/wait-for.ts';
 
 async function withBrain(run: (ctx: { engine: BrainEngine; config: HarnessConfig; sources: FixtureSource[] }) => Promise<void>) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-group-order-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-group-order-'));
   const config: HarnessConfig = { kind: 'postgres', root, dataDir: join(root, 'unused'), hostId: randomUUID(),
     seed: 6153, schedules: 0, operations: 0, sourceIds: ['group-order'], principalIds: [randomUUID()] };
   const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!, 'instance', 6);
   try {
-    await withEnv({ GBRAIN_HOME: root, GBRAIN_PERSISTENCE_FIXTURE_HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root, TENX_PERSISTENCE_FIXTURE_HOME: root }, async () => {
       selectFixtureHost(config.hostId);
       await initializeFixtures(pg.engine, config);
       await run({ engine: pg.engine, config, sources: await fixtures(pg.engine, config) });

@@ -11,13 +11,13 @@ import { disposePersistenceConsumer } from '../../src/core/persistence/service.t
 import { defineSegmentedSyncReplaceCases } from '../helpers/segmented-sync-replace-cases.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-replace-8729-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-replace-8729-'));
 let engine: PGLiteEngine;
 
 describe('segmented sync replace (#8729) [pglite]', () => {
   beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+    await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
     rmSync(home, { recursive: true, force: true });
   });
   defineSegmentedSyncReplaceCases({ getEngine: () => engine, home });

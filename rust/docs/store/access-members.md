@@ -2,7 +2,7 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-The member commands (`gbrain access member add|disable|enable|set|kind|rm` and `gbrain access group add|rm`,
+The member commands (`10xbrain access member add|disable|enable|set|kind|rm` and `10xbrain access group add|rm`,
 `src/core/access/members.ts`) write members and groups through the members of `src/core/engine-sql/access-members.ts`.
 The store keeps the three tables of schema migrations v282, v301, v305 and v308 (`access_members`, `access_groups`,
 `access_group_members`). Timestamps leave as ISO strings; the TypeScript members turn them into `Date`s.
@@ -16,7 +16,7 @@ Keys (tag `x`, `keys::ACCESS_MEMBERS`):
 | `x 0x03 <group id> 0x00 <member id>` | empty | `access_group_members`, primary key `(group_id, member_id)` |
 | `x 0x04 <system> 0x00 <external id>` | link record: `member_id`, `created_at` | `access_member_links` (v286), primary key `(system, external_id)`; `access_member_links.rs` |
 
-Every sub-tag under `x`, `keys::ACCESS_MEMBERS`, and the file that owns it. `crates/gbrain-store/tests/key_registry.rs` fails when
+Every sub-tag under `x`, `keys::ACCESS_MEMBERS`, and the file that owns it. `crates/10xbrain-store/tests/key_registry.rs` fails when
 two record kinds declare one, so a new kind takes the next free byte (`0x0e`); never reuse a byte a format moved a kind off
 (`x 0x04` now holds links only, and a store of format 7 or older held the token secret there as well).
 
@@ -55,8 +55,8 @@ there is no reverse index.
 | `readAccessMembers({ id } \| { email } \| { includeRemoved })` | `AccessMemberRow[]` by id, each with its group ids sorted; by email, every member that declares exactly it, removed or not, by id (the caller refuses an email several members declare) | `engine-sql/access-control.ts` `ACCESS_MEMBER_SQL` |
 | `readAccessGroupIds(ids)` | the ids that name an existing group, each once, in byte order | `engine-sql/access-control.ts` `AUDIENCE_GROUPS_SQL` (`SELECT id FROM access_groups WHERE id = ANY($1)`) |
 | `listActiveAccessMembers()` | the member ids neither disabled nor removed, by id | `engine-sql/write-misc.ts` |
-| `hasNonOwnerAccessHolder(ownerMemberId)` | whoami's `shared`: true when a member neither disabled nor removed has an id other than the owner, or a token not revoked or a client not deleted is bound to a member other than the owner; an empty owner counts every enabled member; one read snapshot (gbrain-store `jobs::credential_binding`, [access-tokens.md](access-tokens.md)). A seeded store that finds no such holder refuses with `invalid_state` (the seed copies no access members), so whoami reports `shared` as null there; a holder it does find still answers true | `engine-sql/write-misc.ts` `NON_OWNER_ACCESS_HOLDER_SQL` |
-| `readAccessMemberLink(system, externalId)` | `{ system, external_id, member_id, created_at }`, matched exactly, or null | `SELECT ... FROM access_member_links WHERE system = $1 AND external_id = $2` (`gbrain access member link\|unlink`) |
+| `hasNonOwnerAccessHolder(ownerMemberId)` | whoami's `shared`: true when a member neither disabled nor removed has an id other than the owner, or a token not revoked or a client not deleted is bound to a member other than the owner; an empty owner counts every enabled member; one read snapshot (10xbrain-store `jobs::credential_binding`, [access-tokens.md](access-tokens.md)). A seeded store that finds no such holder refuses with `invalid_state` (the seed copies no access members), so whoami reports `shared` as null there; a holder it does find still answers true | `engine-sql/write-misc.ts` `NON_OWNER_ACCESS_HOLDER_SQL` |
+| `readAccessMemberLink(system, externalId)` | `{ system, external_id, member_id, created_at }`, matched exactly, or null | `SELECT ... FROM access_member_links WHERE system = $1 AND external_id = $2` (`10xbrain access member link\|unlink`) |
 | `readLinkedMember(system, externalId)` | `{ id, groups }` of the member the link names when it is neither disabled nor removed, groups in byte order; null otherwise | `SELECT m.id, array_agg(g.group_id ORDER BY g.group_id) ... FROM access_member_links l JOIN access_members m ... LEFT JOIN access_group_members g ... WHERE l.system = $1 AND l.external_id = $2 AND m.disabled_at IS NULL AND m.tombstoned_at IS NULL GROUP BY m.id` |
 | `readLiveMember(via, key)` | `{ id, groups }` of the live member `key` names through `via` (`member` the id, `stdio_config` the edge-trimmed config value, `legacy_token` the member of the token not revoked, `oauth_client` the member of the client not deleted), groups in byte order; null when it names none (absent, disabled, removed, unbound, revoked, deleted, unset) | `liveMemberStatement` (`engine-sql/access-control.ts`): the member join with the credential subqueries; the token and client halves live on the credential records ([access-tokens.md](access-tokens.md)) |
 | `readMayActFor(via, key)` | the stored `may_act_for` of the live token or client `key` names, null when the row is revoked, deleted, absent or holds no list; the stdio config text as stored (untrimmed) for `stdio_config`, null when the key is unset | `MAY_ACT_FOR_SQL` (`engine-sql/access-control.ts`) |
@@ -64,7 +64,7 @@ there is no reverse index.
 | `hasLabelledOnlyMember()` | true when any member row carries the labelled-only grant, disabled and removed members included | `SELECT 1 FROM access_members WHERE labelled_only LIMIT 1` (`engine-sql/write-misc.ts`) |
 | `insertAccessMemberLink(system, externalId, memberId)` | null | `INSERT INTO access_member_links (system, external_id, member_id) VALUES ($1, $2, $3)` |
 | `deleteAccessMemberLink(system, externalId)` | null; nothing for no such link | `DELETE FROM access_member_links WHERE system = $1 AND external_id = $2` |
-| `listAccessMemberLinks(memberId \| null)` | every link, or the links of exactly that member, by member id, system and external id, each in byte order | `SELECT ... ORDER BY member_id COLLATE "C", system COLLATE "C", external_id COLLATE "C"` (`gbrain access member links`) |
+| `listAccessMemberLinks(memberId \| null)` | every link, or the links of exactly that member, by member id, system and external id, each in byte order | `SELECT ... ORDER BY member_id COLLATE "C", system COLLATE "C", external_id COLLATE "C"` (`10xbrain access member links`) |
 | `readSharedSourceRows()` | every source not archived, in byte order of its id, as `{ id, config, guest, owners, owner_member }`: `guest` is `config->>'guest' = 'true'` (the store has no `guest_sources` table), `owners` is empty (it keeps no `access_member_sources` bindings), `owner_member` is the `access.owner_member` config value trimmed of spaces, or null (`read_shared.rs`) | `engine-sql/read-shared-sources.ts` `READ_SHARED_SOURCE_ROWS_SQL`, the shared set of the read-shared switch (`grants/read-shared.ts`) |
 
 Each write is one `Store::write`, so a refused statement leaves nothing of the call behind, as the Postgres transaction
@@ -75,12 +75,12 @@ does.
 | Postgres trigger | Store |
 | --- | --- |
 | `access_members_mark_restricted` (v282, after insert) | a member insert sets config `access.restrictions_present` to `'1'` unless it already is ([access-flag.md](access-flag.md)) |
-| `access_members_refresh_serves` (v309, per statement, after insert, delete or an update of `disabled_at` / `tombstoned_at`) | a member insert, a disable or enable and a tombstone run `gbrain_access_refresh_serves()` at read committed: `access.serves_derived` is `several` while two or more members are enabled, else `one` (written as `one` only when the key exists and differs); `access.serves_since` is set once, to the write's `now()` in UTC to the microsecond (`YYYY-MM-DDTHH:MM:SS.UUUUUUZ`, v329), when the explicit `access.serves` (`one` or `several`, trimmed and lower-cased) or else the derived value is `several` |
+| `access_members_refresh_serves` (v309, per statement, after insert, delete or an update of `disabled_at` / `tombstoned_at`) | a member insert, a disable or enable and a tombstone run `10xbrain_access_refresh_serves()` at read committed: `access.serves_derived` is `several` while two or more members are enabled, else `one` (written as `one` only when the key exists and differs); `access.serves_since` is set once, to the write's `now()` in UTC to the microsecond (`YYYY-MM-DDTHH:MM:SS.UUUUUUZ`, v329), when the explicit `access.serves` (`one` or `several`, trimmed and lower-cased) or else the derived value is `several` |
 | `ON DELETE CASCADE` on `access_group_members.group_id` | `deleteAccessGroup` deletes the group's member keys |
 
 The statement trigger also fires on an update that changes no row (an absent id), so the store refreshes on every
 disable, enable and tombstone call. The config triggers on `access.serves` and `access.serves_derived` themselves
-(`gbrain_access_serves_*`) have no store half: a config write on this engine does not run them.
+(`10xbrain_access_serves_*`) have no store half: a config write on this engine does not run them.
 
 ## Refusals
 
@@ -103,9 +103,9 @@ into the error Postgres throws: `code` `23505` (unique), `23514` (check) or `235
 ## What the store does not do
 
 - Credential binding lives on the token and client records, not here: `insertAccessMember` with a `bindTokenId`
-  (`gbrain access member add --bind-token`) writes the token's `member_id` in the member's write, and the binding
+  (`10xbrain access member add --bind-token`) writes the token's `member_id` in the member's write, and the binding
   members (`readCredentialBindingForUpdate`, `writeCredentialBinding`, `writeCredentialReadsUnscoped`, so
-  `bindCredential` and `gbrain auth rescope --member`) and `readLiveMember` through a token or client are served there
+  `bindCredential` and `10xbrain auth rescope --member`) and `readLiveMember` through a token or client are served there
   ([access-tokens.md](access-tokens.md) "Member binding", [oauth-clients.md](oauth-clients.md)).
 - Link cascade: members are never deleted (a removal is a tombstone), so the `ON DELETE CASCADE` of
   `access_member_links.member_id` has nothing to do; a removed member keeps its links, as on Postgres. The attested
@@ -116,9 +116,9 @@ into the error Postgres throws: `code` `23505` (unique), `23514` (check) or `235
 
 ## Tests
 
-- `crates/gbrain-store/tests/access_members.rs`: the flag and groups of an insert, every refusal with nothing left
+- `crates/10xbrain-store/tests/access_members.rs`: the flag and groups of an insert, every refusal with nothing left
   behind, the serves keys over two members and a disable, email and kind writes on a removed member, the tombstone,
   and group add, remove and cascade.
-- `crates/gbrain-store/tests/access_member_links.rs`: a link read exactly, listed by member and removed once; every link
+- `crates/10xbrain-store/tests/access_member_links.rs`: a link read exactly, listed by member and removed once; every link
   refusal with nothing written; a removed member keeps its links.
 - `test/engine-parity/access-members.test.ts`: the same writes on every arm, read through the engine.

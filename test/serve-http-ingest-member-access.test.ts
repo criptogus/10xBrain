@@ -19,7 +19,7 @@ import { importFromContent } from '../src/core/import-file.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { mountWebhooks } from '../src/commands/serve-http-webhooks.ts';
 import type { ServeHttpContext } from '../src/commands/serve-http.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { makeIngestCaptureHandler } from '../src/core/minions/handlers/ingest-capture.ts';
 import type { MinionJobContext } from '../src/core/minions/types.ts';
@@ -56,7 +56,7 @@ beforeAll(async () => {
   bobToken = bob.token;
   bobTokenId = String(bob.id);
 
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const app = express();
   const pass: express.RequestHandler = (_req, _res, next) => next();
   mountWebhooks(app, {
@@ -78,7 +78,7 @@ afterAll(async () => {
 
 const ingest = (slug: string, body = takeover) => fetch(`${base}/ingest`, {
   method: 'POST',
-  headers: { authorization: `Bearer ${bobToken}`, 'content-type': 'text/markdown', 'x-gbrain-slug': slug },
+  headers: { authorization: `Bearer ${bobToken}`, 'content-type': 'text/markdown', 'x-tenxbrain-slug': slug },
   body,
 });
 const jobCtx = (data: Record<string, unknown>): MinionJobContext => ({ id: 1, name: 'ingest_capture', data, attempts_made: 0, idempotency_key: null,

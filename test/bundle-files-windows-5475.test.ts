@@ -10,7 +10,7 @@
  *
  * Simulated cases run on every OS; the native case runs the real stage and
  * publish unmodified, including on the windows-latest row of the
- * security-regressions job. The packaged-pack `gbrain init` path is covered
+ * security-regressions job. The packaged-pack `tenxbrain init` path is covered
  * end to end by test/init-packaged-skills-native.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -25,7 +25,7 @@ import { sameFileMode } from '../src/core/fs-durable.ts';
 import { simulateReadOnlyFsyncEperm, withPlatform } from './helpers/win32-flush-semantics.ts';
 
 let root: string;
-beforeEach(() => { root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-5475-'))); });
+beforeEach(() => { root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-5475-'))); });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function plan(relative: string[], content: string, before?: { bytes: string; mode: number }): { file: MutationFile; record: FileRecoveryRecord } {

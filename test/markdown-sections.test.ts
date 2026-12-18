@@ -97,10 +97,10 @@ describe('markdown-sections shared byte-range scanner', () => {
     const doc = [
       '## Public',
       '',
-      '<!--- gbrain:takes:begin -->',
+      '<!--- tenxbrain:takes:begin -->',
       '## Secret Take Heading',
       '```',
-      '<!--- gbrain:takes:end -->',
+      '<!--- tenxbrain:takes:end -->',
       '',
       'Visible prose.',
       '',

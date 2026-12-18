@@ -37,7 +37,7 @@ describeE2E('E2E SyncRun: parallel worker completion under abort (W4 sync)', () 
 
   afterAll(async () => {
     if (repoPath) rmSync(repoPath, { recursive: true, force: true });
-    delete process.env.GBRAIN_SYNC_CHECKPOINT_EVERY;
+    delete process.env.TENX_SYNC_CHECKPOINT_EVERY;
     await getConn().unsafe('DELETE FROM sources WHERE id = $1', [SOURCE]);
     await teardownDB();
   });
@@ -57,7 +57,7 @@ describeE2E('E2E SyncRun: parallel worker completion under abort (W4 sync)', () 
     const anchor = async () =>
       ((await conn.unsafe(`SELECT last_commit FROM sources WHERE id = $1`, [SOURCE])) as Array<{ last_commit: string | null }>)[0]?.last_commit ?? null;
 
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-e2e-syncrun-workers-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-syncrun-workers-'));
     execSync('git init -q', { cwd: repoPath });
     git('config user.email "test@example.com"');
     git('config user.name "Test"');
@@ -74,7 +74,7 @@ describeE2E('E2E SyncRun: parallel worker completion under abort (W4 sync)', () 
 
     const names = Array.from({ length: 12 }, (_, i) => `w${String(i).padStart(2, '0')}`);
     const c1 = commit(names, 'twelve');
-    process.env.GBRAIN_SYNC_CHECKPOINT_EVERY = '1';
+    process.env.TENX_SYNC_CHECKPOINT_EVERY = '1';
 
     const proto = PostgresEngine.prototype as unknown as { getPage: BrainEngine['getPage'] };
     const orig = proto.getPage;

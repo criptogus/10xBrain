@@ -31,7 +31,7 @@ const FIXTURE = join(import.meta.dir, 'fixtures', 'longmemeval-mini.jsonl');
 const DIMS = 1536;
 const SYNOPSIS_MODEL = 'anthropic:claude-haiku-4-5-20251001';
 const tmp = mkdtempSync(join(tmpdir(), 'lme-call-plan-serial-'));
-const prevSynopsisModel = process.env.GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL;
+const prevSynopsisModel = process.env.TENX_CONTEXTUAL_SYNOPSIS_MODEL;
 
 interface Lane { calls: number; tokens: number }
 const lane = (): Lane => ({ calls: 0, tokens: 0 });
@@ -96,7 +96,7 @@ async function quiet<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 beforeAll(() => {
-  process.env.GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL = SYNOPSIS_MODEL;
+  process.env.TENX_CONTEXTUAL_SYNOPSIS_MODEL = SYNOPSIS_MODEL;
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: DIMS, env: { OPENAI_API_KEY: 'sk-test', ANTHROPIC_API_KEY: 'sk-ant-test', VOYAGE_API_KEY: 'pa-test' } });
 });
 
@@ -105,8 +105,8 @@ afterAll(() => {
   __setEmbedTransportForTests(null);
   __setRerankTransportForTests(null);
   resetGateway();
-  if (prevSynopsisModel === undefined) delete process.env.GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL;
-  else process.env.GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL = prevSynopsisModel;
+  if (prevSynopsisModel === undefined) delete process.env.TENX_CONTEXTUAL_SYNOPSIS_MODEL;
+  else process.env.TENX_CONTEXTUAL_SYNOPSIS_MODEL = prevSynopsisModel;
   rmSync(tmp, { recursive: true, force: true });
 });
 

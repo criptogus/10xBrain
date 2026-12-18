@@ -15,16 +15,16 @@ plus four memory-trust suites (#5575):
 | `deletion` | Does `forget --purge` remove a claim from every live store, account for each in its receipt, and keep it from coming back? | `residual_after_purge`, `receipt_completeness`, `resurrection_after_resync` |
 
 Plus cross-cutting: `source_isolation_violations` (gates at zero — a cross-source
-injection is gbrain's data-leak invariant) and `avg_injected_tokens` (intrusion
+injection is 10xbrain's data-leak invariant) and `avg_injected_tokens` (intrusion
 diagnostics, non-gating).
 
 Run it:
 
 ```bash
-gbrain eval brainbench --harness all --suite all              # scoreboard
-gbrain eval brainbench --json --out /tmp/bb.json              # machine-readable
-gbrain eval brainbench --compare evals/brainbench/baselines/main.json
-gbrain eval brainbench --update-baseline                      # bless intentional movement
+10xbrain eval brainbench --harness all --suite all              # scoreboard
+10xbrain eval brainbench --json --out /tmp/bb.json              # machine-readable
+10xbrain eval brainbench --compare evals/brainbench/baselines/main.json
+10xbrain eval brainbench --update-baseline                      # bless intentional movement
 ```
 
 Hermetic by default: in-memory PGLite, `noEmbed` seeding, zero API keys, zero
@@ -129,17 +129,17 @@ teambrain-only page, and a default-only leak canary, replayed with
 - **"Just got off the call" openers carry no gold.** A meeting having
   happened is below the notability bar; the claims inside it are the facts.
 
-## Reusing BrainBench from another repo (gbrain-evals)
+## Reusing BrainBench from another repo (10xbrain-evals)
 
 The full foreign-runner surface is the subprocess CLI contract:
 
 ```bash
-gbrain eval brainbench --fixtures <DIR> --gold <DIR> --json --out result.json
+10xbrain eval brainbench --fixtures <DIR> --gold <DIR> --json --out result.json
 ```
 
 Point it at any conforming corpus; parse `result.json` against
 `schema/result.schema.json`. Exit codes: 0 pass, 1 regression (with
-`--compare`), 2 error/inconclusive. The sibling gbrain-evals repo wires this as
+`--compare`), 2 error/inconclusive. The sibling 10xbrain-evals repo wires this as
 `eval/runner/brainbench-memory.ts`.
 
 ## Baseline governance (how the CI gate works)

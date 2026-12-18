@@ -2,13 +2,13 @@
 # scripts/bench/stall-repro-vm-setup.sh — bootstrap one Ubicloud VM for
 # scripts/bench/managed-sync-stall-repro.ts (#6278 Phase 0). Runs as user
 # `ubi` (passwordless sudo) on a stock Ubuntu 24.04 image, inside the synced
-# checkout (~/work/gbrain). Installs Docker, git, bun, pulls the harness images,
+# checkout (~/work/tenxbrain). Installs Docker, git, bun, pulls the harness images,
 # installs frozen dependencies, and when RELEASE_COMMIT is set adds a worktree
-# of that commit beside the checkout (../gbrain-release) with its own
+# of that commit beside the checkout (../tenxbrain-release) with its own
 # dependencies, so the same fixture runs on a release and on this branch.
 #
 #   scripts/ubicloud/ubi-runner.sh run --ttl-hours 4 --setup scripts/bench/stall-repro-vm-setup.sh \
-#     --env RELEASE_COMMIT=8e11aa1f -- 'bun scripts/bench/managed-sync-stall-repro.ts --cli-repo ../gbrain-release ...'
+#     --env RELEASE_COMMIT=8e11aa1f -- 'bun scripts/bench/managed-sync-stall-repro.ts --cli-repo ../tenxbrain-release ...'
 set -euo pipefail
 
 BUN_VERSION="${BUN_VERSION:-1.4.4}"
@@ -16,7 +16,7 @@ RELEASE_COMMIT="${RELEASE_COMMIT:-}"
 t0=$(date +%s)
 step() { echo "[stall-repro-setup +$(( $(date +%s) - t0 ))s] $*"; }
 
-echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/99-gbrain-bench >/dev/null
+echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/99-tenxbrain-bench >/dev/null
 sudo rm -f /var/lib/man-db/auto-update
 apt_get() { sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get -qq -o Acquire::Languages=none "$@" >/dev/null; }
 
@@ -55,9 +55,9 @@ bun install --frozen-lockfile >/dev/null
 if [ -n "$RELEASE_COMMIT" ]; then
   step "release worktree ${RELEASE_COMMIT}"
   git cat-file -e "${RELEASE_COMMIT}^{commit}" 2>/dev/null || git fetch -q origin "$RELEASE_COMMIT"
-  rm -rf ../gbrain-release
-  git worktree add -q --detach ../gbrain-release "$RELEASE_COMMIT"
-  (cd ../gbrain-release && bun install --frozen-lockfile >/dev/null && echo "release VERSION $(cat VERSION)")
+  rm -rf ../tenxbrain-release
+  git worktree add -q --detach ../tenxbrain-release "$RELEASE_COMMIT"
+  (cd ../tenxbrain-release && bun install --frozen-lockfile >/dev/null && echo "release VERSION $(cat VERSION)")
 fi
 wait
 # The docker socket group takes effect on the next login; the bench shells out to `docker` directly, so make the socket world-usable on this throwaway VM.

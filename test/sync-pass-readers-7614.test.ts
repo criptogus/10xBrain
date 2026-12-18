@@ -52,12 +52,12 @@ describe('#7611: a stored abandoned streak under a live holder', () => {
 });
 
 const LOCK = syncLockId('default');
-const lockRow = (engine: BrainEngine, beat: string, ttl: string) => engine.executeRaw(`INSERT INTO gbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at)
+const lockRow = (engine: BrainEngine, beat: string, ttl: string) => engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at)
   VALUES($1,$2,$3,now()-interval '10 minutes',now()+$5::interval,now()-$4::interval)
   ON CONFLICT(id) DO UPDATE SET holder_pid=EXCLUDED.holder_pid,acquired_at=EXCLUDED.acquired_at,ttl_expires_at=EXCLUDED.ttl_expires_at,last_refreshed_at=EXCLUDED.last_refreshed_at`, [LOCK, 4242, hostname(), beat, ttl]);
 const live = (engine: BrainEngine) => lockRow(engine, '1 second', '2 minutes');
 const dead = (engine: BrainEngine) => lockRow(engine, '3 minutes', '-1 minute');
-const unlock = (engine: BrainEngine) => engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [LOCK]);
+const unlock = (engine: BrainEngine) => engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [LOCK]);
 // GST-2515: the pass gets a fresh id no committed write or hold carries, so it models a pass that committed nothing.
 const setPass = (engine: BrainEngine, outcome: string, streak: number, age = '0 seconds') => engine.executeRaw(`UPDATE op_checkpoints SET completed_keys=jsonb_set(jsonb_set(jsonb_set(completed_keys,
   '{0,telemetry,outcome}',to_jsonb($2::text)),'{0,obligations,abandoned_streak}',to_jsonb($3::int)),'{0,telemetry,pass_id}',to_jsonb(gen_random_uuid()::text)), updated_at=now()-$4::interval WHERE op=$1`, [MANAGED_SYNC_PASS_OP, outcome, streak, age]);
@@ -173,7 +173,7 @@ for (const backend of testBackends()) {
     await engine.executeRaw('INSERT INTO sync_notifier_sources(source_id) VALUES($1) ON CONFLICT DO NOTHING', ['default']);
     const notifier = await readNotifierBlock(engine, 'default');
     expect(notifier?.drain_holder).toBeNull();
-    expect(notifier?.fix?.argv).toEqual(['gbrain', 'sync', '--source', 'default', '--no-pull']);
+    expect(notifier?.fix?.argv).toEqual(['tenxbrain', 'sync', '--source', 'default', '--no-pull']);
     await live(engine);
     expect(await drainHeld('default')).toBe(true);
     expect((await readNotifierBlock(engine, 'default'))?.drain_holder).toMatchObject({ pid: 4242 });
@@ -184,7 +184,7 @@ for (const backend of testBackends()) {
     await setPass(engine, 'open', 0); await live(engine);
     expect((await readSourceMovement(engine, { sourceIds: ['default'], now: Date.now() + 3 * 3_600_000 }))[0]).toMatchObject({ movement_state: 'not_moving', live: { drain: true } });
     // Two open-pass sources: only the one with no live holder is listed; an archived source's killed pass is not.
-    const topology = (sql: string) => engine.transaction(async tx => { await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)"); await tx.executeRaw(sql); });
+    const topology = (sql: string) => engine.transaction(async tx => { await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)"); await tx.executeRaw(sql); });
     await topology("INSERT INTO sources(id,name) VALUES('source-b','source-b')");
     await engine.executeRaw(`INSERT INTO op_checkpoints(op,fingerprint,completed_keys,updated_at) SELECT op,'source-b:'||(SELECT incarnation::text FROM sources WHERE id='source-b'),
       jsonb_set(completed_keys,'{0,source_id}','"source-b"'),updated_at FROM op_checkpoints WHERE op=$1 AND fingerprint LIKE 'default:%'`, [MANAGED_SYNC_PASS_OP]);
@@ -232,7 +232,7 @@ for (const backend of testBackends()) {
       }
     }
     expect([(await status()).state, (await status()).reason]).toEqual(['blocked', 'pass_abandoned']);
-    expect((await status()).next?.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect((await status()).next?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     expect((await blocked()).map(entry => entry.code)).toEqual(['pass_abandoned']);
     // A pass that ends any other way clears the streak.
     expect((await sync()).status).toMatch(/^(up_to_date|synced)$/);

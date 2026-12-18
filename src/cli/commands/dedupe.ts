@@ -1,5 +1,5 @@
 /**
- * `gbrain dedupe`: post-connect dispatch, run by handleCliOnly with the engine connectEngine() opened; the record
+ * `tenxbrain dedupe`: post-connect dispatch, run by handleCliOnly with the engine connectEngine() opened; the record
  * lives in src/cli/command-table.ts and the behavior in src/commands/dedupe.ts.
  */
 import type { BrainEngine } from '../../core/engine.ts';

@@ -1,4 +1,4 @@
-/** Thin wrapper over @gskills/core/resolver readDeclaredJobs with gbrain default home. */
+/** Thin wrapper over @gskills/core/resolver readDeclaredJobs with tenxbrain default home. */
 import { readDeclaredJobs as coreReadDeclaredJobs, type DeclaredJob } from '@gskills/core/resolver';
 import { resolverHome } from './paths.ts';
 

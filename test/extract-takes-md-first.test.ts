@@ -130,7 +130,7 @@ describe('extractTakesFromPages — md-first (#4473)', () => {
     // Dry-run rescans BOTH uncovered pages (db-born included — no file gate on dry-run).
     expect(r.claims_extracted).toBeGreaterThanOrEqual(1);
     const md = readFileSync(join(repo, `${slug}.md`), 'utf-8');
-    expect(md).not.toContain('gbrain:takes');
+    expect(md).not.toContain('tenxbrain:takes');
     const rows = await engine.executeRaw<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM takes t JOIN pages p ON p.id = t.page_id WHERE p.slug = $1`,
       [slug],
@@ -144,11 +144,11 @@ describe('extractTakesFromPages — md-first (#4473)', () => {
     // Pre-existing fence with one hand-written row.
     writeFileSync(
       join(repo, `${slug}.md`),
-      `# Extend\n\n${BODY}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n` +
+      `# Extend\n\n${BODY}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n` +
       `| # | claim | kind | who | weight | since | source |\n` +
       `|---|-------|------|-----|--------|-------|--------|\n` +
       `| 1 | Hand-written claim | take | world | 0.5 |  |  |\n` +
-      `<!--- gbrain:takes:end -->\n`,
+      `<!--- tenxbrain:takes:end -->\n`,
       'utf-8',
     );
 

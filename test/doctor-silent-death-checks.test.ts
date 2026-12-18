@@ -27,7 +27,7 @@ let engine: PGLiteEngine;
 const tempDirs: string[] = [];
 
 function makeRepo(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-doctor-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-'));
   tempDirs.push(dir);
   return dir;
 }
@@ -88,7 +88,7 @@ describe('content_hash_duplicates (#2250)', () => {
     const c = await checkContentHashDuplicates(engine);
     expect(c.status).toBe('warn');
     expect(c.message).toContain('alice-example <-> people/alice-example');
-    expect(c.message).toContain('Fix: GBRAIN_SOURCE=default gbrain delete <bare-slug> --force for each pair.');
+    expect(c.message).toContain('Fix: TENX_SOURCE=default tenxbrain delete <bare-slug> --force for each pair.');
     // No hard-purge step: `purge-deleted --older-than 0` removes EVERY tombstone
     // in the brain, not just the duplicates this fix soft-deletes.
     expect(c.message).not.toContain('purge-deleted');
@@ -100,18 +100,18 @@ describe('content_hash_duplicates (#2250)', () => {
     await addPage('people/alice-example', { hash: 'same', sourceId: 'acme-wiki' });
     await addPage('alice-example', { hash: 'same', sourceId: 'acme-wiki' });
     const one = await checkContentHashDuplicates(engine);
-    expect(one.message).toContain('Fix: GBRAIN_SOURCE=acme-wiki gbrain delete <bare-slug> --force for each pair.');
+    expect(one.message).toContain('Fix: TENX_SOURCE=acme-wiki tenxbrain delete <bare-slug> --force for each pair.');
     await addPage('people/bob-example', { hash: 'other' });
     await addPage('bob-example', { hash: 'other' });
     const two = await checkContentHashDuplicates(engine);
-    expect(two.message).toContain("Fix: GBRAIN_SOURCE=<source-id> gbrain delete <bare-slug> --force for each pair (pairs span sources acme-wiki, default; run it once per pair with that pair's source).");
+    expect(two.message).toContain("Fix: TENX_SOURCE=<source-id> tenxbrain delete <bare-slug> --force for each pair (pairs span sources acme-wiki, default; run it once per pair with that pair's source).");
   });
 
   // IRON-RULE regression: the remediation must name a verb that DISPATCHES.
-  // Pre-fix it read `gbrain pages delete <bare-slug>`, but `pages` is a
+  // Pre-fix it read `tenxbrain pages delete <bare-slug>`, but `pages` is a
   // CLI_ONLY command with exactly one subcommand (`purge-deleted`), so the
   // fix exited 2 with `Unknown subcommand: delete` and the warn survived. The
-  // canonical soft-delete verb is `gbrain delete` (delete_page's cliHints
+  // canonical soft-delete verb is `tenxbrain delete` (delete_page's cliHints
   // name). Behavioral on the
   // rendered message, not on source text, so the explanatory comment in
   // extraction-sync.ts naming the stale form cannot trip it. Same shape as the
@@ -120,13 +120,13 @@ describe('content_hash_duplicates (#2250)', () => {
     await addPage('people/alice-example', { hash: 'same' });
     await addPage('alice-example', { hash: 'same' });
     const c = await checkContentHashDuplicates(engine);
-    expect(c.message).toContain('gbrain delete <bare-slug> --force');
-    expect(String(c.message)).not.toMatch(/gbrain pages delete/);
+    expect(c.message).toContain('tenxbrain delete <bare-slug> --force');
+    expect(String(c.message)).not.toMatch(/tenxbrain pages delete/);
     // Page writes are revisioned (v0.51): delete_page refuses a caller that
     // names neither expected_revision nor force (revision_conflict). Every
-    // `gbrain delete` the message names must carry one of the two, or the
+    // `tenxbrain delete` the message names must carry one of the two, or the
     // operator hits the same dead end one step later.
-    const deletes = [...String(c.message).matchAll(/gbrain delete <bare-slug>((?: --[a-z-]+)*)/g)].map(m => m[1]);
+    const deletes = [...String(c.message).matchAll(/tenxbrain delete <bare-slug>((?: --[a-z-]+)*)/g)].map(m => m[1]);
     expect(deletes.length).toBeGreaterThan(0);
     for (const flags of deletes) expect(/--force|--expected-revision/.test(flags)).toBe(true);
   });
@@ -151,7 +151,7 @@ describe('content_hash_duplicates (#2250)', () => {
     const c = await checkContentHashDuplicates(engine);
     expect(c.status).toBe('warn');
     expect(c.message).toContain('people/alice-example == archive/people/alice-example');
-    expect(c.message).not.toContain('gbrain delete');
+    expect(c.message).not.toContain('tenxbrain delete');
     expect((c.details as any).pair_count).toBe(0);
     expect((c.details as any).distinct_slug_group_count).toBe(1);
   });
@@ -162,7 +162,7 @@ describe('content_hash_duplicates (#2250)', () => {
     const c = await checkContentHashDuplicates(engine);
     expect(c.status).toBe('warn');
     expect(c.message).toContain('alice-copy == alice-example');
-    expect(c.message).not.toContain('gbrain delete');
+    expect(c.message).not.toContain('tenxbrain delete');
     expect((c.details as any).pair_count).toBe(0);
     expect((c.details as any).distinct_slug_group_count).toBe(1);
   });
@@ -175,7 +175,7 @@ describe('content_hash_duplicates (#2250)', () => {
     const c = await checkContentHashDuplicates(engine);
     expect(c.status).toBe('warn');
     expect(c.message).toContain('alice-example <-> people/alice-example');
-    expect(c.message).toContain('gbrain delete <bare-slug> --force');
+    expect(c.message).toContain('tenxbrain delete <bare-slug> --force');
     expect(c.message).toContain('notes/dup-a == archive/dup-a');
     expect((c.details as any).pair_count).toBe(1);
     expect((c.details as any).distinct_slug_group_count).toBe(1);
@@ -312,9 +312,9 @@ describe('undeclared_db_only_pages (#2784)', () => {
     expect(publishesDatabaseOnly(repo, 'reports/weekly-review', { page: { deleted_at: null, source_path: null, source_uri: null } })).toBe(false);
   });
 
-  test('declared db_only prefix in gbrain.yml keeps the check quiet', async () => {
+  test('declared db_only prefix in tenxbrain.yml keeps the check quiet', async () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - notes/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - notes/\n');
     await addSource('src-a', repo);
     await addPage('notes/db-resident', { sourceId: 'src-a' });
     const c = await checkUndeclaredDbOnlyPages(engine);
@@ -322,14 +322,14 @@ describe('undeclared_db_only_pages (#2784)', () => {
   });
 
   // #3766 — a `storage.db_only` prefix typed with any uppercase (a plausible
-  // authoring choice — nothing in gbrain.yml's schema requires lowercase)
+  // authoring choice — nothing in tenxbrain.yml's schema requires lowercase)
   // used to never match, because page slugs are ALWAYS lowercased at write
   // time (pathToSlug/slugifyCodePath) regardless of the host filesystem's
   // case sensitivity, while the declared prefix was compared verbatim. Every
   // page under the declared directory was falsely flagged undeclared.
   test('declared db_only prefix with different case still matches the (always-lowercase) slug', async () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - Notes/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - Notes/\n');
     await addSource('src-a', repo);
     await addPage('notes/db-resident', { sourceId: 'src-a' });
     const c = await checkUndeclaredDbOnlyPages(engine);
@@ -342,7 +342,7 @@ describe('undeclared_db_only_pages (#2784)', () => {
   // declaration active) must still be flagged exactly as before.
   test('mixed-case declared prefix does not swallow pages under an unrelated directory', async () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - Notes/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - Notes/\n');
     await addSource('src-a', repo);
     await addPage('notes/db-resident', { sourceId: 'src-a' });
     await addPage('people/ghost-page', { sourceId: 'src-a' });
@@ -432,7 +432,7 @@ describe('undeclared_db_only_pages (#2784)', () => {
   });
 
   test('source whose local_path is missing on this host is skipped', async () => {
-    await addSource('src-gone', '/nonexistent/gbrain-test-path');
+    await addSource('src-gone', '/nonexistent/tenxbrain-test-path');
     await addPage('people/ghost-page', { sourceId: 'src-gone' });
     const c = await checkUndeclaredDbOnlyPages(engine);
     expect(c.status).toBe('ok');
@@ -515,7 +515,7 @@ describe('db_only_collector_collision (#2788)', () => {
 
   test('collector output inside a db_only path → warn naming collector, path, and fix', async () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - daily/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - daily/\n');
     await addSource('src-a', repo);
     const c = await checkDbOnlyCollectorCollision(engine, {
       collectors: [{ id: 'calendar-to-brain', output_path: 'daily/calendar/' }],
@@ -530,7 +530,7 @@ describe('db_only_collector_collision (#2788)', () => {
 
   test('exact-match db_only dir also collides', async () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - daily/calendar/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - daily/calendar/\n');
     await addSource('src-a', repo);
     const c = await checkDbOnlyCollectorCollision(engine, {
       collectors: [{ id: 'calendar-to-brain', output_path: 'daily/calendar/' }],
@@ -540,7 +540,7 @@ describe('db_only_collector_collision (#2788)', () => {
 
   test('db_only elsewhere → ok', async () => {
     const repo = makeRepo();
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - media/x/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - media/x/\n');
     await addSource('src-a', repo);
     const c = await checkDbOnlyCollectorCollision(engine, {
       collectors: [{ id: 'calendar-to-brain', output_path: 'daily/calendar/' }],

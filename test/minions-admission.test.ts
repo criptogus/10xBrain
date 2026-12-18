@@ -134,8 +134,8 @@ describe('param-coalescing (subagent default-on)', () => {
     expect(second.id).not.toBe(first.id);
   });
 
-  test('kill-switch GBRAIN_MINIONS_ADMISSION=0 disables coalescing', async () => {
-    await withEnv({ GBRAIN_MINIONS_ADMISSION: '0' }, async () => {
+  test('kill-switch TENX_MINIONS_ADMISSION=0 disables coalescing', async () => {
+    await withEnv({ TENX_MINIONS_ADMISSION: '0' }, async () => {
       _resetAdmissionCacheForTest();
       const a = await queue.add('subagent', { prompt: 'killed' }, {}, SUB);
       const b = await queue.add('subagent', { prompt: 'killed' }, {}, SUB);
@@ -401,7 +401,7 @@ describe('runWaitingTtlTick warn-before-act gate (D1A)', () => {
     expect((await queue.getJob(victim.id))?.status).toBe('waiting');
 
     // Grace elapsed (env seam = 0ms): the sweep runs.
-    await withEnv({ GBRAIN_MINIONS_TTL_NOTICE_GRACE_MS: '0' }, async () => {
+    await withEnv({ TENX_MINIONS_TTL_NOTICE_GRACE_MS: '0' }, async () => {
       const t3 = await runWaitingTtlTick(engine, queue);
       expect(t3.phase).toBe('swept');
       expect(t3.cancelled).toBe(1);
@@ -420,8 +420,8 @@ describe('runWaitingTtlTick warn-before-act gate (D1A)', () => {
     expect((await queue.getJob(victim.id))?.status).toBe('cancelled');
   });
 
-  test('kill-switch: GBRAIN_MINIONS_ADMISSION=0 does nothing, not even the notice', async () => {
-    await withEnv({ GBRAIN_MINIONS_ADMISSION: '0' }, async () => {
+  test('kill-switch: TENX_MINIONS_ADMISSION=0 does nothing, not even the notice', async () => {
+    await withEnv({ TENX_MINIONS_ADMISSION: '0' }, async () => {
       const tick = await runWaitingTtlTick(engine, queue);
       expect(tick.phase).toBe('killed');
     });

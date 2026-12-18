@@ -3,7 +3,7 @@
  *
  * Pre-fix, schema_lint (scope: read, NOT localOnly — remote-reachable) joined
  * the caller-supplied `pack` straight into
- * $GBRAIN_HOME/schema-packs/<pack>/pack.{yaml,yml,json}: `pack: '..'` aimed
+ * $TENX_HOME/schema-packs/<pack>/pack.{yaml,yml,json}: `pack: '..'` aimed
  * the join one level ABOVE the packs dir and, when a pack file existed there,
  * PARSED + LINTED it (existence oracle + arbitrary pack.yaml parse). The fix
  * reuses the mutate path's name guard (isValidPackName in
@@ -22,15 +22,15 @@ import { operations, type OperationContext } from '../src/core/operations.ts';
 
 const schema_lint = operations.find(o => o.name === 'schema_lint')!;
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-lint-confine-'));
-const packsDir = join(home, '.gbrain', 'schema-packs');
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-lint-confine-'));
+const packsDir = join(home, '.tenxbrain', 'schema-packs');
 // Sentinel one level ABOVE the packs dir — exactly where `pack: '..'` aims
-// the join (baseDir = schema-packs/.. = .gbrain, candidate .gbrain/pack.yaml).
+// the join (baseDir = schema-packs/.. = .tenxbrain, candidate .tenxbrain/pack.yaml).
 // It is a VALID manifest on purpose: pre-fix, `pack: '..'` returned this
 // file's clean lint report ({ok:true}) instead of pack_not_found.
-const sentinelPath = join(home, '.gbrain', 'pack.yaml');
+const sentinelPath = join(home, '.tenxbrain', 'pack.yaml');
 const SENTINEL_BYTES = [
-  'api_version: gbrain-schema-pack-v1',
+  'api_version: tenxbrain-schema-pack-v1',
   'name: escaped-sentinel',
   'version: 1.0.0',
   '',
@@ -38,7 +38,7 @@ const SENTINEL_BYTES = [
 
 function validManifest(name: string): string {
   return [
-    'api_version: gbrain-schema-pack-v1',
+    'api_version: tenxbrain-schema-pack-v1',
     `name: ${name}`,
     'version: 1.0.0',
     '',
@@ -73,11 +73,11 @@ afterAll(() => {
 
 // '' is deliberately absent: `if (p.pack)` treats it as "no pack param" and
 // lints the ACTIVE pack (documented default) — it never reaches the join.
-const BAD_NAMES = ['../evil', '..', '.hidden', 'a/b', '/etc/gbrain', 'x\0y', 'A-Upper', 'a'.repeat(129)];
+const BAD_NAMES = ['../evil', '..', '.hidden', 'a/b', '/etc/tenxbrain', 'x\0y', 'A-Upper', 'a'.repeat(129)];
 
 describe('schema_lint pack-name confinement', () => {
   test('traversal/charset/NUL names → pack_not_found envelope; sentinel above packs dir is never parsed', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       for (const bad of BAD_NAMES) {
         const res = await schema_lint.handler(ctxOf(), { pack: bad }) as Record<string, unknown>;
         // Pre-fix, `pack: '..'` came back as the SENTINEL's lint report
@@ -94,7 +94,7 @@ describe('schema_lint pack-name confinement', () => {
   });
 
   test('anti-enumeration: an invalid name answers byte-identically to a missing pack (modulo the echoed name)', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const invalid = await schema_lint.handler(ctxOf(), { pack: '../evil' }) as Record<string, unknown>;
       const missing = await schema_lint.handler(ctxOf(), { pack: 'no-such-pack' }) as Record<string, unknown>;
       const sub = (r: Record<string, unknown>) => JSON.stringify({ ...r, pack: '<name>' });
@@ -103,7 +103,7 @@ describe('schema_lint pack-name confinement', () => {
   });
 
   test('positive-accept: legit names still lint — including dot/underscore shapes the manifest schema blesses', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       for (const legit of ['my-fork', 'my_pack', 'notes.v2']) {
         const res = await schema_lint.handler(ctxOf(), { pack: legit }) as Record<string, unknown>;
         expect(res.error).toBeUndefined();

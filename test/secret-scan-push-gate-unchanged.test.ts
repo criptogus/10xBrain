@@ -7,7 +7,7 @@
  * results on the synthetic credential corpus before and after.
  *
  * The golden was generated on master before the change
- * (GBRAIN_TEST_UPDATE_GOLDENS=1). It stores only rule names, line numbers,
+ * (TENX_TEST_UPDATE_GOLDENS=1). It stores only rule names, line numbers,
  * fingerprints and sha256 digests of previews and redacted output, never text.
  */
 import { describe, expect, test } from 'bun:test';
@@ -56,7 +56,7 @@ function snapshot(): Record<string, Record<string, unknown>> {
 describe('shared scanner unchanged outside the transcript lane', () => {
   test('every non-transcript option set matches the pre-change golden byte for byte', () => {
     const now = snapshot();
-    if (process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1' || !existsSync(GOLDEN)) writeFileSync(GOLDEN, JSON.stringify(now, null, 1) + '\n');
+    if (process.env.TENX_TEST_UPDATE_GOLDENS === '1' || !existsSync(GOLDEN)) writeFileSync(GOLDEN, JSON.stringify(now, null, 1) + '\n');
     expect(now).toEqual(JSON.parse(readFileSync(GOLDEN, 'utf8')));
   });
 

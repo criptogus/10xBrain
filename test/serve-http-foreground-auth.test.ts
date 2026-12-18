@@ -1,7 +1,7 @@
 /**
  * #9484: a POST /mcp refused at bearer auth is not serve activity.
  *
- * 1. Protects: `gbrain serve --http` runs idle upkeep only after a full quiet
+ * 1. Protects: `tenxbrain serve --http` runs idle upkeep only after a full quiet
  *    interval with no foreground request. A POST /mcp with no bearer token or a
  *    wrong one (401) never marks foreground activity, so anyone who can reach
  *    the port cannot hold upkeep off; an authenticated POST /mcp still counts.
@@ -40,7 +40,7 @@ describe('serve --http: a 401 on POST /mcp is not foreground activity (#9484)', 
     onForegroundRequest(() => { starts++; });
     const window = foregroundWindow();
     const statuses: number[] = [];
-    for (const authorization of [undefined, 'Bearer not-a-real-token', 'Bearer gbrain_0000000000000000', 'Basic YWxpY2UtZXhhbXBsZTpwdw==']) {
+    for (const authorization of [undefined, 'Bearer not-a-real-token', 'Bearer tenxbrain_0000000000000000', 'Basic YWxpY2UtZXhhbXBsZTpwdw==']) {
       const res = await post(authorization);
       await res.text();
       statuses.push(res.status);

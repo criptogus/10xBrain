@@ -1,7 +1,7 @@
 /**
  * Short MCP stdio serve sessions and the shadow coverage watermark, on a real Postgres primary with the real addon.
  *
- * MCP clients start `gbrain serve` for a few seconds at a time. Each session must be able to finish a full reconcile
+ * MCP clients start `tenxbrain serve` for a few seconds at a time. Each session must be able to finish a full reconcile
  * pass (or carry a clean one over from the session before it), so `engine shadow status` shows a valid coverage
  * watermark and clean full passes counting up. Without that the swap check stays at follower_behind for ever.
  * Carrying evidence over must fail closed: a write the follower never saw between two sessions (a line another
@@ -10,8 +10,8 @@
  * Every session here is about 10 s long, well under the 60 s the reconciler used to wait before its first check. A manual
  * `engine shadow reconcile` that finishes quickly seals too, though its own pool connection was used moments ago.
  * Needs DATABASE_URL and the addon `bun run rust:build` writes; skips without either
- * (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error).
- * GBRAIN_TEST_REQUIRE_RUST_ADDON=1, set by the Rust engine workflow's shadow-follow-pg lane that runs this file, makes a
+ * (TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error).
+ * TENX_TEST_REQUIRE_RUST_ADDON=1, set by the Rust engine workflow's shadow-follow-pg lane that runs this file, makes a
  * missing addon or database an error too.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -31,18 +31,18 @@ import { hasDatabase } from './helpers.ts';
 const ROOT = join(import.meta.dir, '..', '..');
 const CLI = join(ROOT, 'src', 'cli.ts');
 const TARGET = detectAddonTarget();
-const BUILT = join(ROOT, 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(ROOT, 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 // The Rust engine workflow's shadow-follow-pg lane owns this file (the stress gate leaves it to that lane) and sets
-// GBRAIN_TEST_REQUIRE_RUST_ADDON=1 there: a missing addon or database fails the file at load instead of skipping it.
-if (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' && !HAVE_ADDON) {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
+// TENX_TEST_REQUIRE_RUST_ADDON=1 there: a missing addon or database fails the file at load instead of skipping it.
+if (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' && !HAVE_ADDON) {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
-if (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' && !hasDatabase()) {
-  throw new Error('GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but no test database is set; set DATABASE_URL (and GBRAIN_TEST_ALLOW_DATABASE_URL=1)');
+if (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' && !hasDatabase()) {
+  throw new Error('TENX_TEST_REQUIRE_RUST_ADDON=1 but no test database is set; set DATABASE_URL (and TENX_TEST_ALLOW_DATABASE_URL=1)');
 }
 const SESSION_MS = 10_000;
 
@@ -116,14 +116,14 @@ const describeIf = hasDatabase() && HAVE_ADDON ? describe : describe.skip;
 async function setUp(extra: Record<string, string> = {}): Promise<void> {
   const base = process.env.DATABASE_URL!;
   assertSafeE2eDatabaseUrl(base);
-  database = `gbrain_test_short_sessions_${randomUUID().replace(/-/g, '')}`;
+  database = `tenxbrain_test_short_sessions_${randomUUID().replace(/-/g, '')}`;
   admin = postgres(base, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${database}`);
   const url = new URL(base);
   url.pathname = `/${database}`;
   brainUrl = url.toString();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-short-sessions-'));
-  env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_RUST_ENGINE_ADDON: BUILT });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-short-sessions-'));
+  env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_RUST_ENGINE_ADDON: BUILT });
   for (const [k, v] of Object.entries(extra)) env[k] = v.replace('$BRAIN_URL', brainUrl);
   expect(cli(['init', '--url', brainUrl, '--no-embedding', '--non-interactive', '--db-only']).status).toBe(0);
   expect(cli(['engine', 'shadow', 'seed']).status).toBe(0);
@@ -183,9 +183,9 @@ describeIf('short MCP serve sessions on Postgres', () => {
   test('a direct SQL write between sessions is not trusted: the next session repairs it and the clean count starts over', async () => {
     if (!snapshot().valid) await serve('settle-2');
     expect(snapshot().valid).toBe(true);
-    // A connection that is not a gbrain process adds a page alias behind the follower's back, then goes away. (Not a
+    // A connection that is not a tenxbrain process adds a page alias behind the follower's back, then goes away. (Not a
     // pages row: every pages update queues a projection job, and the serving process's worker then rewrites that page,
-    // so the follower re-reads it on its own. Nothing in gbrain reacts to a new alias row.)
+    // so the follower re-reads it on its own. Nothing in tenxbrain reacts to a new alias row.)
     const direct = postgres(brainUrl, { max: 1, prepare: false });
     try {
       const [{ n }] = await direct.unsafe(`WITH u AS (INSERT INTO page_aliases (source_id, alias_norm, slug, alias_text) VALUES ('default', 'behind the follower', 'sessions/three', 'Behind the follower') RETURNING 1) SELECT count(*)::int AS n FROM u`) as unknown as [{ n: number }];
@@ -225,7 +225,7 @@ describeIf('short MCP serve sessions on a Postgres brain with a separate direct 
   // (the lane owner's ruling readiness-10635:1356-PST). The direct pool is pinned at 3 connections (readiness-10635:1503-PST).
   // The test shows the close refuses the seal while the pool holds unproven connections, and the next session reaches
   // valid only through its own full pass; it does not prove which backend caused the refusal.
-  beforeAll(() => setUp({ GBRAIN_DIRECT_DATABASE_URL: '$BRAIN_URL', GBRAIN_DIRECT_POOL_SIZE: '3' }), 120_000);
+  beforeAll(() => setUp({ TENX_DIRECT_DATABASE_URL: '$BRAIN_URL', TENX_DIRECT_POOL_SIZE: '3' }), 120_000);
   afterAll(tearDown, 60_000);
 
   test('a quiet session with a full pass does not seal at close while its direct pool holds connections the probe did not prove, so the next quiet session runs its own pass', async () => {

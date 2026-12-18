@@ -49,8 +49,8 @@ import { testBackends } from '../helpers/test-backends.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-projection-lock-hold-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-projection-lock-hold-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 const body = conversationPage(PAGE_MAX_BYTES + 1024 * 1024, { seed: 7178 });
 

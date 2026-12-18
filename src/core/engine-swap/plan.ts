@@ -1,5 +1,5 @@
 /**
- * The read-only swap plan (`gbrain engine swap --to rust --plan`, PR S5a; docs/designs/RUST_ENGINE.md "Swap and the way
+ * The read-only swap plan (`tenxbrain engine swap --to rust --plan`, PR S5a; docs/designs/RUST_ENGINE.md "Swap and the way
  * back"). Nothing here writes: it reads the refresh journal, the storage mode and the shadow status; the caller passes the
  * environment and service definitions by name and the free disk space.
  *
@@ -16,7 +16,7 @@ import { evaluateReadiness, type ReadinessVerdict, type ShadowStatus } from './r
 import { evidenceEpochChangedError, managedStorageError, refreshUnsettledError, type SwapRefusalReason, type UnsettledRefresh } from './refusals.ts';
 
 /** Environment variables that can select the current engine or its database (names only; values are never read out). */
-export const ENGINE_SELECTING_ENV = ['GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_HOME', 'GBRAIN_BRAIN_ID'] as const;
+export const ENGINE_SELECTING_ENV = ['TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_HOME', 'TENX_BRAIN_ID'] as const;
 
 /** Plan items that need the swap run's machinery (S5b); the plan names them instead of guessing. */
 export const DEFERRED_TO_S5B: Readonly<Record<'capability_report' | 'expected_write_pause', string>> = {
@@ -86,7 +86,7 @@ async function readSettledStatus(engine: BrainEngine, deps: SwapPlanInputs): Pro
 }
 
 /** Non-terminal refresh rows (draining, fenced, merged, syncing, recovery_required), through the reader
- * `gbrain sources writer status` uses. A schema that predates the refresh journal has none. */
+ * `tenxbrain sources writer status` uses. A schema that predates the refresh journal has none. */
 export async function readUnsettledRefreshes(engine: BrainEngine): Promise<UnsettledRefresh[]> {
   let rows: Array<Record<string, unknown>>;
   try {

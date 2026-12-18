@@ -1,12 +1,12 @@
 /**
- * `gbrain init --prefer-postgres` — the Postgres-first install ladder for
+ * `tenxbrain init --prefer-postgres` — the Postgres-first install ladder for
  * agent-harness installs (db-availability loop, 5a). The zero-config
- * `gbrain init` default stays PGLite; THIS flag is how the Codex/Claude Code
+ * `tenxbrain init` default stays PGLite; THIS flag is how the Codex/Claude Code
  * plugin lane prefers Postgres "if at all possible".
  *
  * Ladder (first usable rung wins; every reachable-but-unusable rung prints a
  * one-line note and falls through — only the final PGLite rung is terminal):
- *   1. env URL          (GBRAIN_DATABASE_URL / #427-guarded DATABASE_URL)
+ *   1. env URL          (TENX_DATABASE_URL / #427-guarded DATABASE_URL)
  *   2. Supabase token   (SUPABASE_ACCESS_TOKEN [+ SUPABASE_PROJECT_REF]
  *                        + SUPABASE_DB_PASSWORD — Management API DISCOVERY
  *                        only; the candidate URL is connect-probed before
@@ -16,12 +16,12 @@
  *                        peer-auth dev installs just burns a timeout.
  *                        Detection-only: CREATE DATABASE needs
  *                        --allow-create-db)
- *   4. docker           (--allow-docker only; gbrain's own pgvector
+ *   4. docker           (--allow-docker only; tenxbrain's own pgvector
  *                        container — idempotent reuse recovers the REAL
  *                        credentials via docker inspect)
  *   5. PGLite           (zero-config floor, with the upgrade-later note)
  *
- * Consent bars: headless mutation of a server gbrain doesn't own is never
+ * Consent bars: headless mutation of a server tenxbrain doesn't own is never
  * implicit (rung 3's CREATE DATABASE and rung 4's container are both behind
  * explicit flags). Token hygiene: SUPABASE_ACCESS_TOKEN is never persisted,
  * logged, or echoed.
@@ -34,7 +34,7 @@ import { InitPostgresFailure, initPGLite, initPostgresCore } from './init.ts';
 import { defaultDeps as dbRepairDeps } from './db-repair.ts';
 import { discoverPoolerUrl, listProjects } from '../core/supabase-admin.ts';
 import {
-  GBRAIN_PG_HOST_PORT,
+  TENX_PG_HOST_PORT,
   containerState,
   dockerAvailable,
   inspectCredentials,
@@ -73,7 +73,7 @@ function noteErr(e: unknown): string {
  * In --json mode the ladder's final envelope must be the ONLY stdout content
  * — but the inner init cores (called with jsonOutput:false) print their
  * human progress to stdout. Reroute stdout to stderr for the duration so
- * `gbrain init --prefer-postgres --json | jq` always parses.
+ * `tenxbrain init --prefer-postgres --json | jq` always parses.
  *
  * BOTH seams are patched: Bun's console.log writes to fd 1 directly and
  * bypasses a process.stdout.write override (verified by repro), so
@@ -105,18 +105,18 @@ async function probeUrl(url: string): Promise<string | null> {
 
 /**
  * What already lives in a reachable candidate database?
- *   'gbrain'  — an existing gbrain brain (pages table present): safe to adopt.
+ *   'tenxbrain'  — an existing tenxbrain brain (pages table present): safe to adopt.
  *   'empty'   — no user tables in public: safe to initialize.
  *   'foreign' — someone else's tables: NEVER mutate implicitly.
  *   'unknown' — the check itself failed: treat as foreign (fail-closed).
  */
-async function classifyDbContent(url: string): Promise<'gbrain' | 'empty' | 'foreign' | 'unknown'> {
+async function classifyDbContent(url: string): Promise<'tenxbrain' | 'empty' | 'foreign' | 'unknown'> {
   try {
     return await dbRepairDeps.withEngine({ engine: 'postgres', database_url: url }, async (engine) => {
       const pages = await engine.executeRaw<{ n: string | number }>(
         "SELECT count(*)::int AS n FROM pg_catalog.pg_tables WHERE schemaname = 'public' AND tablename = 'pages'",
       );
-      if (Number(pages[0]?.n) > 0) return 'gbrain' as const;
+      if (Number(pages[0]?.n) > 0) return 'tenxbrain' as const;
       const tables = await engine.executeRaw<{ n: string | number }>(
         "SELECT count(*)::int AS n FROM pg_catalog.pg_tables WHERE schemaname = 'public'",
       );
@@ -168,10 +168,10 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
   if (existing && (existing.engine || existing.database_url || existing.database_path || isThinClient(existing))) {
     console.error(
       '[prefer-postgres] a brain is already configured — refusing to re-run the ladder over it.\n' +
-      '  Inspect:            gbrain engine status --probe\n' +
-      '  Access broken?      gbrain db-repair\n' +
-      '  Move PGLite → PG:   gbrain migrate --to postgres --url-env GBRAIN_TARGET_URL --plan  (the postgres-adopt skill walks it)\n' +
-      '  Really start over:  gbrain init --url <conn>  (explicit target, no ladder)',
+      '  Inspect:            tenxbrain engine status --probe\n' +
+      '  Access broken?      tenxbrain db-repair\n' +
+      '  Move PGLite → PG:   tenxbrain migrate --to postgres --url-env TENX_TARGET_URL --plan  (the postgres-adopt skill walks it)\n' +
+      '  Really start over:  tenxbrain init --url <conn>  (explicit target, no ladder)',
     );
     process.exit(1);
   }
@@ -182,22 +182,22 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
   let rung: LadderRung | null = null;
   let urlSource: string | null = null;
 
-  // Rung 1 — env URL. GBRAIN_DATABASE_URL is gbrain-specific and adopted as
+  // Rung 1 — env URL. TENX_DATABASE_URL is tenxbrain-specific and adopted as
   // stated intent. A bare DATABASE_URL is NOT (deploy platforms export it
   // pointing at the APP's database) — initSchema would mutate a server
-  // gbrain doesn't own, so it is adopted only when the target is already a
-  // gbrain brain or holds no tables at all (fail-closed on 'foreign').
+  // tenxbrain doesn't own, so it is adopted only when the target is already a
+  // tenxbrain brain or holds no tables at all (fail-closed on 'foreign').
   const envUrl = effectiveEnvDatabaseUrl();
   if (envUrl) {
-    const bare = !process.env.GBRAIN_DATABASE_URL;
+    const bare = !process.env.TENX_DATABASE_URL;
     let adoptable = true;
     if (bare) {
       const content = await classifyDbContent(envUrl);
       if (content === 'foreign' || content === 'unknown') {
         adoptable = false;
         note(
-          `rung 1 (env URL): DATABASE_URL points at a database with existing non-gbrain tables (${content}) — ` +
-          'refusing to adopt it implicitly. Export GBRAIN_DATABASE_URL to use it deliberately. Next.',
+          `rung 1 (env URL): DATABASE_URL points at a database with existing non-tenxbrain tables (${content}) — ` +
+          'refusing to adopt it implicitly. Export TENX_DATABASE_URL to use it deliberately. Next.',
         );
       }
     }
@@ -207,7 +207,7 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
       if (rung) urlSource = 'env';
     }
   } else {
-    note('rung 1 (env URL): no GBRAIN_DATABASE_URL/DATABASE_URL — next');
+    note('rung 1 (env URL): no TENX_DATABASE_URL/DATABASE_URL — next');
   }
 
   // Rung 2 — Supabase Management API discovery.
@@ -268,22 +268,22 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
             "SELECT 1 AS one FROM pg_available_extensions WHERE name = 'vector'",
           );
           const db = await engine.executeRaw<{ one: number }>(
-            "SELECT 1 AS one FROM pg_database WHERE datname = 'gbrain'",
+            "SELECT 1 AS one FROM pg_database WHERE datname = 'tenxbrain'",
           );
           return { hasVector: vector.length > 0, hasDb: db.length > 0 };
         });
         if (!checks.hasVector) {
           note('rung 3 (local postgres): reachable but pgvector is not installed — install it (or use another rung). Next.');
         } else if (!checks.hasDb && !o.allowCreateDb) {
-          note('rung 3 (local postgres): reachable with pgvector, but no `gbrain` database. CREATE DATABASE on a server not owned by this brain needs explicit consent: re-run with --allow-create-db. Next.');
+          note('rung 3 (local postgres): reachable with pgvector, but no `tenxbrain` database. CREATE DATABASE on a server not owned by this brain needs explicit consent: re-run with --allow-create-db. Next.');
         } else {
           if (!checks.hasDb) {
             await dbRepairDeps.withEngine({ engine: 'postgres', database_url: maint }, async (engine) => {
-              await engine.executeRaw('CREATE DATABASE gbrain');
+              await engine.executeRaw('CREATE DATABASE tenxbrain');
             });
-            note('rung 3 (local postgres): created database `gbrain` (--allow-create-db)');
+            note('rung 3 (local postgres): created database `tenxbrain` (--allow-create-db)');
           }
-          rung = await initPostgresRung(o, `${base}/gbrain`, 'local_postgres');
+          rung = await initPostgresRung(o, `${base}/tenxbrain`, 'local_postgres');
           if (rung) urlSource = 'local_probe';
         }
       }
@@ -294,7 +294,7 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
     note('rung 3 (local postgres): no PG* env vars and no --local-postgres — skipped (a blind localhost probe just burns a timeout)');
   }
 
-  // Rung 4 — gbrain's own docker container (explicit opt-in only).
+  // Rung 4 — tenxbrain's own docker container (explicit opt-in only).
   if (!rung && o.allowDocker) {
     if (!dockerAvailable()) {
       note('rung 4 (docker): docker is not available — next');
@@ -308,7 +308,7 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
           if (!run.ok) {
             note(`rung 4 (docker): container create failed (${run.stderr.slice(0, 120)}) — next`);
           } else {
-            url = `postgresql://postgres:${password}@localhost:${GBRAIN_PG_HOST_PORT}/postgres`; /* allow-pg-url-literal */ // constructed target, only ever printed via redactPgUrl
+            url = `postgresql://postgres:${password}@localhost:${TENX_PG_HOST_PORT}/postgres`; /* allow-pg-url-literal */ // constructed target, only ever printed via redactPgUrl
           }
         } else {
           // Idempotent reuse: a freshly generated password can never match a
@@ -316,12 +316,12 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
           // mapping — recover both from docker inspect.
           const creds = inspectCredentials();
           if (!creds) {
-            note('rung 4 (docker): the gbrain-postgres container exists but its credentials are unrecoverable via docker inspect — gbrain never destroys a container it cannot prove it owns. Remove it yourself (docker rm -f gbrain-postgres) and re-run, or use another rung. Next.');
+            note('rung 4 (docker): the tenxbrain-postgres container exists but its credentials are unrecoverable via docker inspect — tenxbrain never destroys a container it cannot prove it owns. Remove it yourself (docker rm -f tenxbrain-postgres) and re-run, or use another rung. Next.');
           } else {
             if (state === 'stopped' && !startContainer()) {
               note('rung 4 (docker): docker start failed — next');
             } else {
-              // encodeURIComponent: gbrain-generated passwords are hex, but a
+              // encodeURIComponent: tenxbrain-generated passwords are hex, but a
               // user-created container's password can carry URL metacharacters.
               url = `postgresql://postgres:${encodeURIComponent(creds.password)}@localhost:${creds.hostPort}/postgres`; /* allow-pg-url-literal */ // constructed target, only ever printed via redactPgUrl
             }
@@ -335,7 +335,7 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
             const diag = await dbRepairDeps.probeAccess({ engine: 'postgres', database_url: url });
             if (diag === null) { ready = true; break; }
             // A FRESH container rejecting the password we JUST generated means
-            // a surviving gbrain-pgdata volume: the postgres image ignores
+            // a surviving tenxbrain-pgdata volume: the postgres image ignores
             // POSTGRES_PASSWORD when a cluster already exists in the volume.
             // Reachable-with-wrong-auth is terminal — polling won't fix it,
             // and "never became reachable" would misdiagnose it.
@@ -344,34 +344,34 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
           }
           if (authMismatch) {
             note(
-              'rung 4 (docker): a gbrain-pgdata volume survives from an earlier container, so the fresh password was ' +
+              'rung 4 (docker): a tenxbrain-pgdata volume survives from an earlier container, so the fresh password was ' +
               'ignored (postgres keeps the volume\'s original credentials) — the old brain is still in that volume. ' +
-              'Adopt it by exporting GBRAIN_DATABASE_URL with the ORIGINAL password, or start clean with ' +
-              'docker rm -f gbrain-postgres && docker volume rm gbrain-pgdata (destroys that brain). Next.',
+              'Adopt it by exporting TENX_DATABASE_URL with the ORIGINAL password, or start clean with ' +
+              'docker rm -f tenxbrain-postgres && docker volume rm tenxbrain-pgdata (destroys that brain). Next.',
             );
           } else if (!ready) {
             note('rung 4 (docker): the container never became reachable — next');
           } else {
             // Content guard on BOTH paths (reuse AND fresh-create — a fresh
-            // container can attach a SURVIVING gbrain-pgdata volume). With
+            // container can attach a SURVIVING tenxbrain-pgdata volume). With
             // the existing-config refusal above, reaching this rung means
             // THIS home has no brain, so any content here is either another
             // home/user's brain (the container is machine-global) or foreign
             // tables. Fail-closed on 'unknown' — same predicate as rung 1.
             const content = await classifyDbContent(url);
-            if (content === 'gbrain') {
+            if (content === 'tenxbrain') {
               note(
-                'rung 4 (docker): the gbrain-postgres container already holds a brain not recorded in this ' +
-                'home\'s config — refusing to share it implicitly. To adopt it deliberately, export GBRAIN_DATABASE_URL ' +
+                'rung 4 (docker): the tenxbrain-postgres container already holds a brain not recorded in this ' +
+                'home\'s config — refusing to share it implicitly. To adopt it deliberately, export TENX_DATABASE_URL ' +
                 'with its connection string and re-run. Next.',
               );
             } else if (content !== 'empty') {
               note(
-                `rung 4 (docker): the container's database holds non-gbrain tables (${content}) — refusing to ` +
+                `rung 4 (docker): the container's database holds non-tenxbrain tables (${content}) — refusing to ` +
                 'initialize over them. Next.',
               );
             } else {
-              note('rung 4 (docker): container ready. gbrain starts/reuses this container but never stops or removes it.');
+              note('rung 4 (docker): container ready. tenxbrain starts/reuses this container but never stops or removes it.');
               rung = await initPostgresRung(o, url, 'docker');
               if (rung) urlSource = 'docker';
             }
@@ -387,7 +387,7 @@ export async function runPreferPostgresLadder(o: PreferPostgresOpts): Promise<vo
 
   // Rung 5 — PGLite, the zero-config floor. Terminal; no silent anything.
   if (!rung) {
-    note('falling back to PGLite. Upgrade later: gbrain migrate --to postgres --plan (docs/guides/move-to-postgres.md; the postgres-adopt skill walks it).');
+    note('falling back to PGLite. Upgrade later: tenxbrain migrate --to postgres --plan (docs/guides/move-to-postgres.md; the postgres-adopt skill walks it).');
     await withStdoutToStderr(o.jsonOutput, () => initPGLite({
       jsonOutput: false,
       apiKey: o.apiKey ?? undefined,

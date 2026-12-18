@@ -1,6 +1,6 @@
 /**
  * The facts members a remember, a proposal review, a page retire and a recall by id use, served from the facts store
- * (rust/crates/gbrain-store/src/facts/remember_reads.rs): `readFactActivity`, `listFactsToRetireFromPage`,
+ * (rust/crates/tenxbrain-store/src/facts/remember_reads.rs): `readFactActivity`, `listFactsToRetireFromPage`,
  * `readFactVisibility`, `readReplacementTarget`, `readMemberPageWithdrawal` and `readClaimWithdrawal`
  * (src/core/engine-sql/facts-trust.ts).
  *

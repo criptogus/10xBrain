@@ -12,7 +12,7 @@ import { join } from 'node:path';
 const CORE = join(import.meta.dir, '..', 'src', 'core');
 
 async function run(body: string): Promise<{ stderr: string; exitCode: number }> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-10548-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-10548-'));
   const script = join(dir, 'run.ts');
   writeFileSync(script, [
     `import { installStdoutPipeDelivery, setJsonDocumentMissingHook } from ${JSON.stringify(join(CORE, 'cli-force-exit.ts'))};`,

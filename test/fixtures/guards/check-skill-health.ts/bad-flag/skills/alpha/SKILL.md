@@ -8,5 +8,5 @@ triggers:
 # alpha
 
 ```bash
-gbrain doctor --jsn
+10xbrain doctor --jsn
 ```

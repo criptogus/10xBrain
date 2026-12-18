@@ -4,7 +4,7 @@
  * no new grant) and only for the bound install's owner: the trusted local CLI, a stdio server bound to no member or
  * to the owner, or a credential bound to the owner member. It reads the stored record back before it answers, so
  * the agent says "stopped" only when the store agrees. Never import from '../operations.ts' here (cycle).
- * The CLI front door is `gbrain onboarding status|off` (src/commands/onboarding.ts); these ops are hidden there.
+ * The CLI front door is `tenxbrain onboarding status|off` (src/commands/onboarding.ts); these ops are hidden there.
  */
 import { opError, type Operation, type OperationContext } from './contract.ts';
 import { rejectDryRun } from './op-fix.ts';
@@ -76,7 +76,7 @@ const onboarding_off: Operation = {
   handler: async (ctx, p) => {
     if (!await callerIsInstallOwner(ctx)) {
       throw opError('onboarding_owner_only', 'Only the owner of this install can turn the first-session suggestion off, and this connection is not bound to the owner, so nothing changed.',
-        'Ask the brain owner to run gbrain onboarding off on the brain host.', { why: 'The suggestion is the owner\'s; a member-bound connection reads it but never changes it.' });
+        'Ask the brain owner to run tenxbrain onboarding off on the brain host.', { why: 'The suggestion is the owner\'s; a member-bound connection reads it but never changes it.' });
     }
     rejectDryRun(ctx, p, 'onboarding_off', 'Use onboarding_status to check whether the suggestion is enabled.');
     const { stopFirstSession } = await import('../onboard/first-session.ts');

@@ -7,7 +7,7 @@
  * and an item edited since keeps its content.
  */
 import type { BrainEngine } from '../engine.ts';
-import { loadConfig, type GBrainConfig } from '../config.ts';
+import { loadConfig, type TenxBrainConfig } from '../config.ts';
 import { opError } from '../ops/contract.ts';
 import { authorizeWrite } from '../persistence/authority.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
@@ -34,7 +34,7 @@ async function waitAll(engine: BrainEngine, maintenance: MaintenanceAuthority, r
   const wait = maintenance.wait ??= new MaintenanceWriteWait();
   const config = loadConfig() ?? { engine: engine.kind };
   for (const row of rows) {
-    try { writeResponse(wait.observe(await waitForWrite(engine, row, config as GBrainConfig, wait.ms()))); }
+    try { writeResponse(wait.observe(await waitForWrite(engine, row, config as TenxBrainConfig, wait.ms()))); }
     catch (error) { if (!acceptedPendingReceipt(error)) throw error; }
   }
 }
@@ -67,12 +67,12 @@ export async function admitInPlaceGeneration(engine: BrainEngine, maintenance: M
 }
 
 /** Preparer of `managed_generation_retire` (trusted local only): the versioned page delete of one pending retirement. */
-export async function prepareGenerationRetireMember(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareGenerationRetireMember(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const p = row.intent as RetireIntent | null;
   if (!p || p.kind !== GENERATION_RETIRE_INTENT || row.authority.remote || !p.generationKey || p.generationKey.sourceId !== row.source_id
     || !generationAdapter(p.generationKey.kind)?.publishesInPlace) {
     throw opError('permission_denied', 'Unsupported generation retirement request.',
-      `Request ${row.request_id} in source ${row.source_id} is not a generation retirement the trusted local writer admitted, so the coordinator refused it before any change. Retirements run only from the gbrain CLI on the brain host.`);
+      `Request ${row.request_id} in source ${row.source_id} is not a generation retirement the trusted local writer admitted, so the coordinator refused it before any change. Retirements run only from the tenxbrain CLI on the brain host.`);
   }
   await assertMemberPending(engine, row, p.activationId, p.generationKey.kind);
   await authorizeWrite(engine, row.authority, 'delete_page', row.slug);

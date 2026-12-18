@@ -2,7 +2,7 @@
  * mergedProviderEnv — THE canonical provider-key/env fold.
  *
  * One function owns the mapping from file-plane config keys
- * (`~/.gbrain/config.json`) to the env names the recipes read, the
+ * (`~/.tenxbrain/config.json`) to the env names the recipes read, the
  * env-wins-for-real-values merge, and the GEMINI alias. Consumers:
  *
  *   - `buildGatewayConfig` (src/core/ai/build-gateway-config.ts) — gateway env
@@ -26,7 +26,7 @@
  *     bearer token is minted at request time via `az`; no secret stored.
  */
 
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 
 /**
  * File-plane API keys and the env variable each fills. The GEMINI_API_KEY
@@ -52,7 +52,7 @@ export const CONFIG_API_KEY_ENV = [
   // so a config.json-only setup failed every embed from keyless shells
   // (launchd/cron/MCP) while `config show` looked complete.
   ['azure_openai_api_key', 'AZURE_OPENAI_API_KEY'],
-] as const satisfies ReadonlyArray<readonly [keyof GBrainConfig, string]>;
+] as const satisfies ReadonlyArray<readonly [keyof TenxBrainConfig, string]>;
 
 const realEnv = (env: Record<string, string | undefined>, name: string): string | undefined =>
   env[name] === undefined || env[name] === '' ? undefined : env[name];
@@ -63,7 +63,7 @@ function suppliedBy(env: Record<string, string | undefined>, name: string): stri
 }
 
 export function mergedProviderEnv(
-  cfg: GBrainConfig | null,
+  cfg: TenxBrainConfig | null,
   env: Record<string, string | undefined> = process.env,
 ): Record<string, string> {
   const fromConfig: Record<string, string> = {};
@@ -98,7 +98,7 @@ export interface ProviderKeyShadow {
  * OPENAI/ANTHROPIC/OPENROUTER env values into the config fields.
  */
 export function providerKeyShadows(
-  fileCfg: GBrainConfig | null,
+  fileCfg: TenxBrainConfig | null,
   env: Record<string, string | undefined> = process.env,
 ): ProviderKeyShadow[] {
   const shadows: ProviderKeyShadow[] = [];
@@ -118,7 +118,7 @@ export type ProviderKeySource =
   | { kind: 'missing'; variable: string; config_key?: string };
 
 export function providerKeySource(
-  fileCfg: GBrainConfig | null,
+  fileCfg: TenxBrainConfig | null,
   env: Record<string, string | undefined>,
   name: string,
 ): ProviderKeySource {

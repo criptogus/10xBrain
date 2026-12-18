@@ -1,9 +1,9 @@
 /**
- * `gbrain diag [--json] [--budget-ms <ms>] [--query <text>]`: one bounded diagnostic bundle an agent can paste
+ * `tenxbrain diag [--json] [--budget-ms <ms>] [--query <text>]`: one bounded diagnostic bundle an agent can paste
  * whole instead of answering question by question. Read-only. Sections, each with its own `elapsed_ms`:
  *
- *   gbrain   this CLI's version, engine and runtime
- *   skew     builds of this host's resident gbrain processes (doctor runtime_build_skew) and the writer version
+ *   tenxbrain   this CLI's version, engine and runtime
+ *   skew     builds of this host's resident tenxbrain processes (doctor runtime_build_skew) and the writer version
  *   sources  per source: last_sync_at, last synced commit, commits on this host's checkout HEAD after it, managed pass row
  *   holds    held files per source and code (counts only)
  *   pool     database connections: limit, backends by state, lock waits, long idle transactions, sessions the
@@ -21,8 +21,8 @@ import { endSlowRead, incompleteFields } from '../core/read-heartbeat.ts';
 import { classifyItemFailure } from '../core/item-failure.ts';
 
 export const DIAG_DEFAULT_BUDGET_MS = 30_000;
-export const DIAG_SECTION_CAP_MS = { gbrain: 2_000, skew: 5_000, sources: 10_000, holds: 5_000, pool: 3_000, search: 10_000 } as const;
-export const DIAG_PROBE_QUERY = 'gbrain diagnostic probe';
+export const DIAG_SECTION_CAP_MS = { tenxbrain: 2_000, skew: 5_000, sources: 10_000, holds: 5_000, pool: 3_000, search: 10_000 } as const;
+export const DIAG_PROBE_QUERY = 'tenxbrain diagnostic probe';
 type SectionName = keyof typeof DIAG_SECTION_CAP_MS;
 
 export type DiagSection = { status: 'ok' | 'not_read' | 'not_applicable' | 'error'; elapsed_ms: number; reason?: string; code?: string; message?: string } & Record<string, unknown>;
@@ -110,7 +110,7 @@ async function readPool(engine: BrainEngine) {
     ended = { status: 'ok', sessions: num(s?.sessions), abandoned: num(s?.sessions_abandoned), fatal: num(s?.sessions_fatal), killed: num(s?.sessions_killed),
       deadlocks: num(s?.deadlocks), since: s?.stats_reset ? new Date(s.stats_reset as string).toISOString() : null };
   } catch { ended = { status: 'not_read', reason: 'server_before_postgres_14' }; }
-  return { process_pool_size: Number(process.env.GBRAIN_POOL_SIZE) || null, max_connections: num(activity?.max_connections), backends: num(activity?.backends),
+  return { process_pool_size: Number(process.env.TENX_POOL_SIZE) || null, max_connections: num(activity?.max_connections), backends: num(activity?.backends),
     by_state: { active: num(activity?.active), idle: num(activity?.idle), idle_in_transaction: num(activity?.idle_in_transaction) },
     idle_in_transaction_over_60s: num(activity?.idle_in_transaction_over_60s), waiting_on_lock: num(activity?.waiting_on_lock), sessions_ended: ended };
 }
@@ -136,7 +136,7 @@ export async function collectDiag(engine: BrainEngine, opts: DiagOptions): Promi
   const run = (name: SectionName, read: () => Promise<Record<string, unknown>>) => diagSection(read, cap(name), deadline);
   return {
     schema_version: 1, budget_ms: opts.budgetMs,
-    gbrain: await run('gbrain', async () => ({ version: VERSION, engine: engine.kind, runtime: `bun ${Bun.version}`, platform: `${process.platform}-${process.arch}` })),
+    tenxbrain: await run('tenxbrain', async () => ({ version: VERSION, engine: engine.kind, runtime: `bun ${Bun.version}`, platform: `${process.platform}-${process.arch}` })),
     skew: await run('skew', () => readSkew(engine)),
     sources: await run('sources', () => readSources(engine, deadline)),
     holds: await run('holds', () => readHolds(engine)),
@@ -145,10 +145,10 @@ export async function collectDiag(engine: BrainEngine, opts: DiagOptions): Promi
   };
 }
 
-const SECTIONS: SectionName[] = ['gbrain', 'skew', 'sources', 'holds', 'pool', 'search'];
+const SECTIONS: SectionName[] = ['tenxbrain', 'skew', 'sources', 'holds', 'pool', 'search'];
 
 export function formatDiag(doc: Record<string, unknown>): string {
-  const lines = [`gbrain diag (budget ${doc.budget_ms} ms, took ${doc.elapsed_ms ?? '?'} ms, ${doc.complete === false ? 'incomplete' : 'complete'})`];
+  const lines = [`tenxbrain diag (budget ${doc.budget_ms} ms, took ${doc.elapsed_ms ?? '?'} ms, ${doc.complete === false ? 'incomplete' : 'complete'})`];
   for (const name of SECTIONS) {
     const s = doc[name] as DiagSection;
     const head = `  ${name}: ${s.status} (${s.elapsed_ms} ms)`;

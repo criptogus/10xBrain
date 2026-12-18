@@ -25,11 +25,11 @@ const REGEX = String.raw`\b(works? at|employed by)\b`;
 const TRICKY = String.raw`back\slash "dq" it's a|b #hash \"esc\" ''two'' end\\`;
 
 function packYaml(name: string, regexLine: string, descriptionLine: string): string {
-  return `api_version: gbrain-schema-pack-v1
+  return `api_version: tenxbrain-schema-pack-v1
 name: ${name}
 version: 1.0.0
 description: ${descriptionLine}
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: null
 borrow_from: []
 page_types:
@@ -63,7 +63,7 @@ filing_rules: []
 }
 
 function seedYaml(name: string, body: string): string {
-  const dir = join(tmpDir, '.gbrain', 'schema-packs', name);
+  const dir = join(tmpDir, '.tenxbrain', 'schema-packs', name);
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'pack.yaml');
   writeFileSync(path, body, 'utf-8');
@@ -77,9 +77,9 @@ function regexOf(path: string, linkName: string): string | undefined {
 
 beforeEach(() => {
   _resetPackCacheForTests();
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-6432-'));
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-6432-audit-'));
-  lockDir = mkdtempSync(join(tmpdir(), 'gbrain-6432-locks-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-6432-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-6432-audit-'));
+  lockDir = mkdtempSync(join(tmpdir(), 'tenxbrain-6432-locks-'));
 });
 
 afterEach(() => {
@@ -95,7 +95,7 @@ describe('#6432 quoted scalars survive pack mutations', () => {
     ['single-quoted', `'${REGEX}'`],
   ] as const) {
     it(`three add-alias mutations keep a ${label} regex value unchanged`, async () => {
-      await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+      await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
         const path = seedYaml('mine', packYaml('mine', regexLine, '""'));
         expect(regexOf(path, 'works_at')).toBe(REGEX);
         const sizes: number[] = [];
@@ -112,7 +112,7 @@ describe('#6432 quoted scalars survive pack mutations', () => {
   }
 
   it('emit, parse, emit is a fixed point for strings with \\ " \' | #', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       // Seed as a single-quoted YAML scalar ('' is the only escape there).
       const seedDescription = `'${TRICKY.replace(/'/g, "''")}'`;
       const path = seedYaml('mine', packYaml('mine', `'${REGEX}'`, seedDescription));
@@ -134,7 +134,7 @@ describe('#6432 quoted scalars survive pack mutations', () => {
   });
 
   it('the bundled company-brain single-quoted regexes survive a mutation', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       // A YAML pack that copies these lines verbatim is the affected path
       // (`schema fork` writes JSON). Reuse the exact authored bytes.
       // test-reads-source-ok[raw-bytes]: the bundled pack's single-quoted regex lines are the fixture under test (#6432)

@@ -1,5 +1,5 @@
 /**
- * C1 (agent operator wave): `gbrain doctor --remediate` asks before any work.
+ * C1 (agent operator wave): `tenxbrain doctor --remediate` asks before any work.
  *
  * Protects: a non-interactive run without authorization changes nothing and
  * exits 3 with the consent payload (`--json` never implies consent); with
@@ -33,7 +33,7 @@ async function run(engine: BrainEngine, args: string[], fn = runRemediate) {
   const error = spyOn(console, 'error').mockImplementation((...p: unknown[]) => { stderr += `${p.join(' ')}\n`; });
   setCliExitVerdict(0);
   try {
-    await withEnv({ GBRAIN_NON_INTERACTIVE: '1' }, () => fn(engine, args));
+    await withEnv({ TENX_NON_INTERACTIVE: '1' }, () => fn(engine, args));
   } finally {
     out.mockRestore(); err.mockRestore(); log.mockRestore(); error.mockRestore();
   }
@@ -53,9 +53,9 @@ test('unauthorized and --json-only runs change nothing and exit 3 with the conse
     const payload = JSON.parse(r.stdout);
     expect(payload).toMatchObject({ status: 'confirmation_required', code: 'confirmation_required', effects: ['paid', 'destructive'], actor: 'agent', contract_version: 1 });
     // A1 explicit routing: the approved command names the brain it was previewed on.
-    expect(payload.fix.argv).toEqual(['gbrain', 'doctor', '--remediate', '--include-repairs', '--json', '--brain', 'host', '--yes', '--expect', hash]);
+    expect(payload.fix.argv).toEqual(['tenxbrain', 'doctor', '--remediate', '--include-repairs', '--json', '--brain', 'host', '--yes', '--expect', hash]);
     expect(payload.fix.next).toBe('ask_user');
-    expect(payload.preview.argv).toEqual(['gbrain', 'doctor', '--remediation-plan', '--target-score', '90', '--json', '--brain', 'host']);
+    expect(payload.preview.argv).toEqual(['tenxbrain', 'doctor', '--remediation-plan', '--target-score', '90', '--json', '--brain', 'host']);
     expect(payload.user_message).toContain('Run the brain remediation now');
     expect(payload.user_message).toContain('timeline: 1');
     expect(await timeline(engine)).toEqual(before);

@@ -45,7 +45,7 @@ async function askOnce(settings: EngineSettings, query = 'what did brain-a plan'
 describe('settings.cache_namespace', () => {
   test('two copies of one database under different namespaces miss on their own; the same namespace reopened hits; a replaced key misses', async () => {
     stubEmbeds();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-cache-ns-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-cache-ns-'));
     const original = join(dir, 'brain-a.pglite');
     const seed = await openEngine(settingsFor(original, key()));
     await seed.initSchema();

@@ -283,7 +283,7 @@ export const readSyncConversionRows: StoreMember<[sourceIds: readonly string[]],
 
 /**
  * Stamps the source's first connector sync attempt once: one store write that reads the source's incarnation, keys
- * the state row as connectorStateKey does, and keeps an existing stamp (rust/crates/gbrain-store/src/persistence/connector_attempts.rs).
+ * the state row as connectorStateKey does, and keeps an existing stamp (rust/crates/tenxbrain-store/src/persistence/connector_attempts.rs).
  */
 export const recordSyncConversion: StoreMember<[sourceId: string, incarnation: string, conversion: SyncConversion], void> =
   async (brain, sourceId, incarnation, conversion) => {

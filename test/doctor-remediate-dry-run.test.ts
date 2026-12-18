@@ -13,29 +13,29 @@ import { hasPendingMigrations, LATEST_VERSION } from '../src/core/migrate.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { checkpointPath, computePlanHash, saveRemediationCheckpoint } from '../src/core/remediation-checkpoint.ts';
 import { resolveRepairScope } from '../src/core/repair/core.ts';
-import { makeDoctorHome, runGbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
 import { LEGACY_EMBEDDING_CONFIG } from './helpers/legacy-embedding-config.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { diffCatalogSnapshots, snapshotCatalog } from './helpers/schema-diff.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const SKIP = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 const PENDING = String(LATEST_VERSION - 1);
 const NONINTERACTIVE = {
-  GBRAIN_NON_INTERACTIVE: '1',
-  GBRAIN_BRAIN_ID: 'host',
+  TENX_NON_INTERACTIVE: '1',
+  TENX_BRAIN_ID: 'host',
   DATABASE_URL: undefined,
-  GBRAIN_DATABASE_URL: undefined,
-  GBRAIN_SKILLS_DIR: undefined,
+  TENX_DATABASE_URL: undefined,
+  TENX_SKILLS_DIR: undefined,
   OPENCLAW_WORKSPACE: undefined,
 };
 
 async function withHome(fn: (h: DoctorHome, dataDir: string) => Promise<void>) {
   const h = makeDoctorHome('remediate-preview');
   try {
-    const dataDir = join(h.home, '.gbrain', 'brain.pglite');
+    const dataDir = join(h.home, '.tenxbrain', 'brain.pglite');
     mkdirSync(dirname(dataDir), { recursive: true });
-    await withEnv({ HOME: h.home, GBRAIN_HOME: h.home, ...NONINTERACTIVE }, () => fn(h, dataDir));
+    await withEnv({ HOME: h.home, TENX_HOME: h.home, ...NONINTERACTIVE }, () => fn(h, dataDir));
   } finally {
     h.cleanup();
   }
@@ -130,7 +130,7 @@ async function seedFiles(engine: PGLiteEngine, home: string) {
     completed: [], include_repairs: true, manifest: { job_ids: [], repair_kinds: ['timeline'] },
   });
   const root = join(home, 'retired');
-  const marker = join(root, '.gbrain-managed');
+  const marker = join(root, '.tenxbrain-managed');
   mkdirSync(root);
   writeFileSync(marker, JSON.stringify({ version: 1, managed: true, brain_id }));
   await engine.executeRaw(`INSERT INTO persistence_topology_changes(principal_id,request_id,digest,operation,source_id,state,outcome)
@@ -156,8 +156,8 @@ async function pendingState(db: PGlite) {
 
 function doctor(h: DoctorHome, dataDir: string) {
   const config = { engine: 'pglite', database_path: dataDir, embedding_disabled: true, ...LEGACY_EMBEDDING_CONFIG };
-  writeFileSync(join(h.home, '.gbrain', 'config.json'), JSON.stringify(config));
-  return (...args: string[]) => runGbrain(h, ['doctor', ...args, '--json'], NONINTERACTIVE);
+  writeFileSync(join(h.home, '.tenxbrain', 'config.json'), JSON.stringify(config));
+  return (...args: string[]) => runtenxbrain(h, ['doctor', ...args, '--json'], NONINTERACTIVE);
 }
 
 describe.skipIf(SKIP)('doctor --remediate --dry-run CLI on PGLite (#11523)', () => {
@@ -169,9 +169,9 @@ describe.skipIf(SKIP)('doctor --remediate --dry-run CLI on PGLite (#11523)', () 
 
   beforeAll(async () => {
     home = makeDoctorHome('remediate-preview-cli');
-    dataDir = join(home.home, '.gbrain', 'brain.pglite');
+    dataDir = join(home.home, '.tenxbrain', 'brain.pglite');
     mkdirSync(dirname(dataDir), { recursive: true });
-    await withEnv({ HOME: home.home, GBRAIN_HOME: home.home, ...NONINTERACTIVE }, async () => {
+    await withEnv({ HOME: home.home, TENX_HOME: home.home, ...NONINTERACTIVE }, async () => {
       seedHandle = new PGLiteEngine();
       try {
         await seedHandle.connect({ database_path: dataDir });
@@ -251,9 +251,9 @@ describe.skipIf(SKIP)('doctor --fix on PGLite (#11592)', () => {
 
   beforeAll(async () => {
     home = makeDoctorHome('fix-preview');
-    dataDir = join(home.home, '.gbrain', 'brain.pglite');
+    dataDir = join(home.home, '.tenxbrain', 'brain.pglite');
     mkdirSync(dirname(dataDir), { recursive: true });
-    await withEnv({ HOME: home.home, GBRAIN_HOME: home.home, ...NONINTERACTIVE }, async () => {
+    await withEnv({ HOME: home.home, TENX_HOME: home.home, ...NONINTERACTIVE }, async () => {
       const engine = new PGLiteEngine();
       try {
         await engine.connect({ database_path: dataDir });

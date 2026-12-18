@@ -1,5 +1,5 @@
 /**
- * Tests for the `gbrain skillpack status` core logic.
+ * Tests for the `tenxbrain skillpack status` core logic.
  *
  * cmdStatus itself calls process.exit + console.log (hard to intercept
  * cleanly), so this pins the two pure pieces it reports:
@@ -29,12 +29,12 @@ afterEach(() => {
 });
 
 /**
- * A scratch gbrain bundle with two skills:
+ * A scratch tenxbrain bundle with two skills:
  *   - alpha — declares `requires: [source]`
  *   - beta  — no preconditions
  */
-function scratchGbrain(): string {
-  const root = mkdtempSync(join(tmpdir(), 'sp-status-gbrain-'));
+function scratchtenxbrain(): string {
+  const root = mkdtempSync(join(tmpdir(), 'sp-status-tenxbrain-'));
   created.push(root);
   mkdirSync(join(root, 'src', 'commands'), { recursive: true });
   writeFileSync(join(root, 'src', 'cli.ts'), '// stub');
@@ -55,7 +55,7 @@ function scratchGbrain(): string {
     join(root, 'openclaw.plugin.json'),
     JSON.stringify(
       {
-        name: 'gbrain-test',
+        name: 'tenxbrain-test',
         version: '0.33.0-test',
         skills: ['skills/alpha', 'skills/beta'],
         shared_deps: [],
@@ -75,10 +75,10 @@ function scratchWorkspace(): string {
 
 describe('skillpack status — currency split (computeSkillCurrency)', () => {
   it('all new when nothing is scaffolded', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
     const ws = scratchWorkspace();
 
-    const report = computeSkillCurrency({ gbrainRoot, targetWorkspace: ws });
+    const report = computeSkillCurrency({ tenxbrainRoot, targetWorkspace: ws });
 
     expect(report.counts.total).toBe(2);
     expect(report.counts.new).toBe(2);
@@ -87,11 +87,11 @@ describe('skillpack status — currency split (computeSkillCurrency)', () => {
   });
 
   it('current after a clean scaffold; the un-scaffolded skill stays new', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
     const ws = scratchWorkspace();
-    runScaffold({ gbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' });
+    runScaffold({ tenxbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' });
 
-    const report = computeSkillCurrency({ gbrainRoot, targetWorkspace: ws });
+    const report = computeSkillCurrency({ tenxbrainRoot, targetWorkspace: ws });
 
     expect(report.counts.current).toBe(1);
     expect(report.counts.new).toBe(1);
@@ -101,14 +101,14 @@ describe('skillpack status — currency split (computeSkillCurrency)', () => {
   });
 
   it('drifted after a scaffolded file is edited', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
     const ws = scratchWorkspace();
-    runScaffold({ gbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' });
+    runScaffold({ tenxbrainRoot, targetWorkspace: ws, skillSlug: 'alpha' });
 
     const skillMd = join(ws, 'skills', 'alpha', 'SKILL.md');
     writeFileSync(skillMd, readFileSync(skillMd, 'utf-8') + '\n## My local edits\n');
 
-    const report = computeSkillCurrency({ gbrainRoot, targetWorkspace: ws });
+    const report = computeSkillCurrency({ tenxbrainRoot, targetWorkspace: ws });
 
     expect(report.counts.drifted).toBe(1);
     expect(report.skills.find(s => s.slug === 'alpha')!.status).toBe('drifted');
@@ -117,13 +117,13 @@ describe('skillpack status — currency split (computeSkillCurrency)', () => {
 
 describe('skillpack status — declared preconditions (parseSkillFrontmatter)', () => {
   it('surfaces a skill\'s declared requires and none for a skill without them', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
     const alpha = parseSkillFrontmatter(
-      readFileSync(join(gbrainRoot, 'skills', 'alpha', 'SKILL.md'), 'utf-8'),
+      readFileSync(join(tenxbrainRoot, 'skills', 'alpha', 'SKILL.md'), 'utf-8'),
     );
     const beta = parseSkillFrontmatter(
-      readFileSync(join(gbrainRoot, 'skills', 'beta', 'SKILL.md'), 'utf-8'),
+      readFileSync(join(tenxbrainRoot, 'skills', 'beta', 'SKILL.md'), 'utf-8'),
     );
 
     expect(alpha?.requires).toEqual(['source']);

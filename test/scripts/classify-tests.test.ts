@@ -33,7 +33,7 @@ describe('classify-tests detectors', () => {
     const src = [
       "const out = readFileSync(join(tmpdir, 'AGENTS.md'), 'utf-8');",
       "describe('scaffolder output', () => {",
-      "  test('emits agents md', () => { expect(out).toContain('gbrain'); });",
+      "  test('emits agents md', () => { expect(out).toContain('tenxbrain'); });",
       '});',
     ].join('\n');
     expect(classifyFile('test/fake.test.ts', src).rows).toHaveLength(0);

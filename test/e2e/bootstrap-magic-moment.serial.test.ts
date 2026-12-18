@@ -2,7 +2,7 @@
  * Cross-session "magic moment" — the keyless agent-authored memory contract
  * proven across a REAL engine session boundary (agent-bootstrap GAP 1).
  *
- * The shipped `gbrain bootstrap verify` magic_moment check writes a `## Facts`
+ * The shipped `tenxbrain bootstrap verify` magic_moment check writes a `## Facts`
  * fence, reconciles it in the SAME connection, and reads it straight back with
  * one SQL statement. That proves the fence parser runs — but it can NOT prove
  * the fact survives a process/connection boundary, that the ZERO-LLM sweep pass
@@ -64,11 +64,11 @@ A keyless agent-authored memory probe for the cross-session magic-moment e2e.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${MAGIC_PHRASE} | fact | 1.0 | world | low | | | magic-moment-test | |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 // Keyless posture handed to the sweep so the fence pass runs zero-LLM and the
@@ -90,8 +90,8 @@ const PROVIDER_KEYS = [
   'VOYAGE_API_KEY', 'DASHSCOPE_API_KEY', 'GOOGLE_GENERATIVE_AI_API_KEY', 'GEMINI_API_KEY',
 ];
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE', ...PROVIDER_KEYS,
+  'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID',
+  'TENX_SOURCE', ...PROVIDER_KEYS,
 ];
 const SAVED_ENV: Record<string, string | undefined> = {};
 
@@ -134,21 +134,21 @@ beforeAll(async () => {
   for (const k of ENV_KEYS) SAVED_ENV[k] = process.env[k];
   // Ambient-state strip: a dev/CI DATABASE_URL must not flip the sandboxed brain
   // to Postgres, and a real provider key must not turn the keyless path semantic.
-  delete process.env.GBRAIN_DATABASE_URL;
+  delete process.env.TENX_DATABASE_URL;
   delete process.env.DATABASE_URL;
-  delete process.env.GBRAIN_BRAIN_ID;
-  delete process.env.GBRAIN_SOURCE;
+  delete process.env.TENX_BRAIN_ID;
+  delete process.env.TENX_SOURCE;
   for (const k of PROVIDER_KEYS) delete process.env[k];
 
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-magic-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   dbDir = join(tmpParent, 'db');
   wsBrain = join(tmpParent, 'ws', 'brain');
   otherBrain = join(tmpParent, 'other', 'brain');
   mkdirSync(wsBrain, { recursive: true });
   mkdirSync(otherBrain, { recursive: true });
-  process.env.GBRAIN_HOME = tmpParent;
+  process.env.TENX_HOME = tmpParent;
 
   writeFileSync(
     join(home, 'config.json'),
@@ -172,7 +172,7 @@ beforeAll(async () => {
   });
 
   // Reconcile the fence into the facts index via the sweep's ZERO-LLM pass —
-  // the exact `gbrain sweep --once` fence path, keyless.
+  // the exact `tenxbrain sweep --once` fence path, keyless.
   const report = await runMaintenanceSweep(engineA, {
     sourceId: WORKSPACE_SOURCE,
     budgetMs: 60_000,

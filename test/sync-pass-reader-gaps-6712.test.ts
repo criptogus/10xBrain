@@ -47,7 +47,7 @@ describe('#6712 PR 4b lane C: cursor readers on the pass', () => {
       observed_at: new Date().toISOString(), run_id: null, mode: 'managed', meta: { recovery_version: 1, blob_oid: git(root, 'rev-parse', 'HEAD:notes/c.md') } });
     const outcome = await unblockSync(engine, 'default', { apply: true });
     expect(outcome.applied.map(entry => [entry.path, entry.action])).toEqual([['notes/c.md', 'retry_when_clean']]);
-    expect(outcome.next?.argv).toEqual(['gbrain', 'sync', '--source', 'default', '--no-pull', '--no-embed', '--no-extract']);
+    expect(outcome.next?.argv).toEqual(['tenxbrain', 'sync', '--source', 'default', '--no-pull', '--no-embed', '--no-extract']);
   }, { setup }), 180_000);
 
   test('a drain stopped on a pass result reports that pass\'s remaining paths', async () => {

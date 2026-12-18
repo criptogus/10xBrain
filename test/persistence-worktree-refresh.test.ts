@@ -1,5 +1,5 @@
 /**
- * F0 `gbrain sources refresh` (spec section 1.8; tests 1 and 3-13, test 2 is
+ * F0 `tenxbrain sources refresh` (spec section 1.8; tests 1 and 3-13, test 2 is
  * persistence-worktree-refresh-restart.test.ts).
  *
  * Protects: a managed checkout shared by several sources is fast-forwarded only
@@ -83,15 +83,15 @@ test('refresh timer bounds reject overflow and accept the maximum delay', () => 
   expect((await refreshWorktree(f.engine, f.alpha, { fetchTimeoutMs: 2 ** 31 - 1, dryRun: true })).status).toBe('dry_run');
 }));
 test('GBRA-133: another HOME refuses refresh_not_owner naming the identity file and HOME it read, and mints no identity', () => each(async f => {
-  const other = mkdtempSync(join(tmpdir(), 'gbrain-refresh-other-home-'));
+  const other = mkdtempSync(join(tmpdir(), 'tenxbrain-refresh-other-home-'));
   try {
-    const identity = join(other, '.gbrain', 'persistence', 'host.json');
-    await withEnv({ GBRAIN_HOME: other, HOME: other }, async () => {
+    const identity = join(other, '.tenxbrain', 'persistence', 'host.json');
+    await withEnv({ TENX_HOME: other, HOME: other }, async () => {
       const missing = await refusedWith(refreshWorktree(f.engine, f.alpha, { dryRun: true }), 'refresh_not_owner');
       expect(missing.message).toContain(`no host identity at ${identity} (none was created)`);
-      expect(missing.message).toContain(`HOME=${other} and GBRAIN_HOME=${other}`);
+      expect(missing.message).toContain(`HOME=${other} and TENX_HOME=${other}`);
       expect(existsSync(identity)).toBe(false);
-      mkdirSync(join(other, '.gbrain', 'persistence'), { recursive: true });
+      mkdirSync(join(other, '.tenxbrain', 'persistence'), { recursive: true });
       const foreign = randomUUID();
       writeFileSync(identity, JSON.stringify({ version: 1, id: foreign }));
       const mismatch = await refusedWith(refreshWorktree(f.engine, f.alpha, { dryRun: true }), 'refresh_not_owner');
@@ -117,7 +117,7 @@ test('1. O-ENG-9: writes and syncs to every member are refused while draining, t
     if (point !== 'drained') return;
     await refusedWith(f.put(f.alpha, 'notes/during-alpha', page('During', 'alpha body'), ids.alpha), 'worktree_refreshing');
     const beta = await refusedWith(f.put(f.beta, 'notes/during-beta', page('During', 'beta body'), ids.beta), 'worktree_refreshing');
-    expect(beta.suggestion).toContain(`gbrain sources writer status ${f.beta}`);
+    expect(beta.suggestion).toContain(`tenxbrain sources writer status ${f.beta}`);
     expect(beta.docs).toBe('docs/guides/write-refusals.md#worktree_refreshing');
     await refusedWith(performManagedSync(f.engine, { sourceId: f.beta, noPull: true, noEmbed: true }), 'worktree_refreshing');
     expect(await f.requestCount()).toBe(before);
@@ -147,7 +147,7 @@ test('3. a fetch killed by its bound leaves no refresh row and HEAD unchanged', 
 
 /** Runs `fn` with a PATH git that fails (stderr line, then `code`) whenever an argument equals `token`; every other command is the real git. */
 async function withFailingGit<T>(token: string, code: number, fn: () => Promise<T>): Promise<T> {
-  const bin = mkdtempSync(join(tmpdir(), 'gbrain-failing-git-'));
+  const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-failing-git-'));
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   writeFileSync(join(bin, 'git'), `#!/bin/sh
 for a in "$@"; do if [ "$a" = "${token}" ]; then echo "fatal: injected failure of ${token}" >&2; exit ${code}; fi; done
@@ -159,7 +159,7 @@ const refusedOnGit = async (f: RefreshFixture, token: string, code: number, comm
   const head = f.head();
   const error = await withFailingGit(token, code, () => refusedWith(refreshWorktree(f.engine, f.alpha), 'git_unavailable'));
   expect(error.message).toContain(`git ${command} failed (fatal: injected failure of ${token})`);
-  expect(error.suggestion).toContain(`gbrain sources refresh ${f.alpha}`);
+  expect(error.suggestion).toContain(`tenxbrain sources refresh ${f.alpha}`);
   expect(await f.refreshRows()).toEqual([]);
   expect(f.head()).toBe(head);
 };
@@ -203,7 +203,7 @@ test('4. a diverged checkout is refused with no row and HEAD unchanged', () => e
   git(f.root, 'add', 'beta/local.md'); git(f.root, 'commit', '-qm', 'local only');
   const head = f.head();
   const error = await refusedWith(refreshWorktree(f.engine, f.alpha), 'refresh_diverged');
-  expect(error.suggestion).toContain(`gbrain sources reclone ${f.alpha}`);
+  expect(error.suggestion).toContain(`tenxbrain sources reclone ${f.alpha}`);
   expect(await f.refreshRows()).toEqual([]);
   expect(f.head()).toBe(head);
 }), 120_000);
@@ -215,7 +215,7 @@ test('4b. Q1: the diverged refusal names the keep-checkout publish; running it, 
   const local = f.head();
   const error = await refusedWith(refreshWorktree(f.engine, f.alpha), 'refresh_diverged') as { suggestion?: string; fix?: { argv: string[]; ask_user?: boolean; actor?: string } };
   expect(error.suggestion).toContain('1 local commit(s)');
-  expect(error.fix).toMatchObject({ argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', f.root, '--json'], ask_user: true, actor: 'user' });
+  expect(error.fix).toMatchObject({ argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', f.root, '--json'], ask_user: true, actor: 'user' });
   git(f.root, 'config', 'user.name', 'Example'); git(f.root, 'config', 'user.email', 'example@example.invalid');
   expect(commitAndPush({ repo: f.root, pushOnly: true, keepCheckout: true })).toMatchObject({ outcome: 'pushed', integrated: 1, checkout: 'unchanged' });
   expect(f.head()).toBe(local);
@@ -238,7 +238,7 @@ test('4e. #7685: sources refresh --json emits the diverged refusal\'s structured
   try {
     const refusal = JSON.parse(out.join('\n'));
     expect(refusal).toMatchObject({ status: 'refused', code: 'refresh_diverged', contract_version: 1,
-      fix: { argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', f.root, '--json'], next: 'ask_user', actor: 'user' } });
+      fix: { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', f.root, '--json'], next: 'ask_user', actor: 'user' } });
     expect(refusal.fix.user_message).toContain(f.alpha);
     expect(refusal.suggestion).toContain('1 local commit(s)');
     expect(currentExitCode()).toBe(1);
@@ -263,7 +263,7 @@ test('4c. Q1: commit-push on the managed checkout commits only the named page pa
 test('4d. Q1: writer status and doctor name each commit a diverged managed checkout holds (sha, author, date, paths) and its porcelain', () => each(async f => {
   f.push('alpha/two.md', page('Alpha two', 'Upstream side.'));
   git(f.root, 'fetch', '-q', 'origin');
-  writeFileSync(join(f.root, 'beta/local.md'), page('Local', 'A commit made outside gbrain.'));
+  writeFileSync(join(f.root, 'beta/local.md'), page('Local', 'A commit made outside tenxbrain.'));
   git(f.root, 'add', 'beta/local.md'); git(f.root, 'commit', '-qm', 'cron: bare commit');
   const sha = f.head(), author = git(f.root, 'log', '-1', '--format=%an <%ae>').trim(), date = git(f.root, 'log', '-1', '--format=%aI').trim();
   writeFileSync(join(f.root, 'beta/scratch.txt'), 'untracked\n');
@@ -279,7 +279,7 @@ test('4d. Q1: writer status and doctor name each commit a diverged managed check
   const root = (check?.details as { roots: Array<Record<string, any>> }).roots.find(r => r.root === f.root)!;
   expect(root).toMatchObject({ managed: true, diverged: true, ahead: 1, behind: 1, porcelain: { untracked: 1 } });
   expect(root.unpushed_commits[0]).toMatchObject({ sha, author, paths: ['beta/local.md'] });
-  expect(check?.fix).toMatchObject({ ask_user: true, actor: 'user', argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', f.root, '--json'] });
+  expect(check?.fix).toMatchObject({ ask_user: true, actor: 'user', argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', f.root, '--json'] });
 }), 120_000);
 
 test('5. dirt overlapping the incoming diff refuses naming the path; unrelated dirt is preserved and listed', () => each(async f => {
@@ -320,7 +320,7 @@ test('7. a crash leaving HEAD on an unrelated commit is recovery_required; write
   await resumeWorktreeRefreshes(f.engine);
   expect((await f.refreshRows()).map(r => r.state)).toEqual(['recovery_required']);
   const refused = await refusedWith(f.put(f.alpha, 'notes/blocked', page('Blocked', 'refused')), 'refresh_recovery_required');
-  expect(refused.suggestion).toContain(`gbrain sources refresh ${f.alpha} --resume`);
+  expect(refused.suggestion).toContain(`tenxbrain sources refresh ${f.alpha} --resume`);
   // Ship review: a refused --resume never hides the refresher that died. Value: protects=previous_holder keeps the first holder replaced across
   // refused resumes; fails_when=each resume shifts its own pid into previous_holder; why_new=no test resumed twice; seam=a holder written with SQL;
   // no_claim=a real foreign process (the holder pid is a placeholder).
@@ -340,14 +340,14 @@ test('7. a crash leaving HEAD on an unrelated commit is recovery_required; write
   expect((await f.refreshRows()).map(r => r.state)).toEqual(['recovery_required']);
   expect((await f.refreshRows())[0].outcome).toMatchObject({ holder: { pid: 535353 } });
   const [held] = (await runPersistenceAdministration(f.engine, 'writer_status', { source_id: f.alpha }) as { worktree_refreshes: Array<Record<string, any>> }).worktree_refreshes;
-  expect(held).toMatchObject({ state: 'recovery_required', auto_recovery: 'none', fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'], actor: 'agent' } });
+  expect(held).toMatchObject({ state: 'recovery_required', auto_recovery: 'none', fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'], actor: 'agent' } });
   expect(held.fix.why).toContain('ask the user');
   // Ship audit (Step 7). Value: protects=sync status reports a recovery_required refresh and its next is the ask-the-user --resume step, not a
   // hold, pass or another read; fails_when=the sync-status probe skips recovery_required rows or another next outranks the refresh's fix;
   // why_new=writer status is read above; sync status has its own probe and next order; seam=none; no_claim=the reset choice itself.
   const sync = await readSyncStatus(f.engine, f.alpha, { detail: false });
   expect(sync.worktree_refresh).toMatchObject({ state: 'recovery_required', auto_recovery: 'none' });
-  expect(sync.next).toMatchObject({ argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'], actor: 'agent' });
+  expect(sync.next).toMatchObject({ argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'], actor: 'agent' });
   expect(sync.next?.why).toContain('ask the user');
   expect(await resumeWorktreeRefreshes(f.engine)).toBe(0);
   expect((await f.refreshRows()).map(r => r.state)).toEqual(['recovery_required']);
@@ -449,9 +449,9 @@ test('7f. #7679: a plain refresh whose adopted orphan ends sync_blocked returns 
   try {
     const result = await refreshWorktree(f.engine, f.alpha);
     expect(result).toMatchObject({ status: 'sync_blocked', refresh_id: orphan.id, target_head: target,
-      sync_blocked: [{ source_id: f.alpha, resume: `gbrain sync --source ${f.alpha} --no-pull` }],
+      sync_blocked: [{ source_id: f.alpha, resume: `tenxbrain sync --source ${f.alpha} --no-pull` }],
       recovered: { refresh_id: orphan.id, state: 'completed', status: 'sync_blocked', previous_holder: { pid: process.pid } } });
-    expect(result.next).toContain(`gbrain sync --source ${f.alpha} --no-pull`);
+    expect(result.next).toContain(`tenxbrain sync --source ${f.alpha} --no-pull`);
     expect(f.head()).toBe(target);
     expect(f.head()).not.toBe(next);
     const rows = await f.refreshRows();
@@ -579,7 +579,7 @@ test('7k. #7728: a refresh lock this host cannot read reports liveness unknown w
   try {
     const status = await writerStatusRow(f);
     expect(status).toMatchObject({ refresh_id: orphan.id, liveness: 'unknown', orphaned: null, auto_recovery: 'unknown',
-      fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json'], actor: 'host_admin' } });
+      fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json'], actor: 'host_admin' } });
     expect(status.fix.why).toContain(lockFile);
     await refusedWith(refreshWorktree(f.engine, f.alpha), 'refresh_in_progress');
   } finally { chmodSync(lockFile, 0o644); }
@@ -665,12 +665,12 @@ test('7p. #7712: writer status for a recovery_required refresh names the step HE
   const orphan = await orphanAt(f, 'merged', 'recovery_required');
   expect(f.head()).toBe(target);
   const atTarget = await writerStatusRow(f);
-  expect(atTarget).toMatchObject({ refresh_id: orphan.id, state: 'recovery_required', auto_recovery: 'none', fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
+  expect(atTarget).toMatchObject({ refresh_id: orphan.id, state: 'recovery_required', auto_recovery: 'none', fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
   expect(atTarget.fix.why).toContain('nothing needs resetting');
   expect(atTarget.fix.why).not.toContain('ask the user');
   git(f.root, 'reset', '-q', '--hard', old);
   const atOld = await writerStatusRow(f);
-  expect(atOld).toMatchObject({ fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--abandon'] }, next: `gbrain sources refresh ${f.alpha} --abandon` });
+  expect(atOld).toMatchObject({ fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--abandon'] }, next: `tenxbrain sources refresh ${f.alpha} --abandon` });
   expect((await refreshWorktree(f.engine, f.alpha, { abandon: true })).status).toBe('abandoned');
   git(f.root, 'merge', '-q', '--ff-only', target);
   await f.engine.executeRaw(`UPDATE persistence_worktree_refreshes SET state='recovery_required',completed_at=NULL WHERE id=$1::uuid`, [orphan.id]);
@@ -688,7 +688,7 @@ test('7q. writer status for a recovery_required refresh whose members already sy
   await setLastCommit(f, f.alpha, target);
   git(f.root, 'reset', '-q', '--hard', old);
   const status = await writerStatusRow(f);
-  expect(status).toMatchObject({ refresh_id: orphan.id, state: 'recovery_required', auto_recovery: 'none', fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
+  expect(status).toMatchObject({ refresh_id: orphan.id, state: 'recovery_required', auto_recovery: 'none', fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
   expect(status.fix.argv).not.toContain('--abandon');
   expect(status.fix.why).toContain('ask the user first');
 }), 180_000);
@@ -728,7 +728,7 @@ test('7r. GST-1457: a recovery_required refresh whose member synced to the targe
   expect(abandon.error!.suggestion).not.toContain(old);
   for (const refusal of [resume.error!, abandon.error!]) {
     expect(refusal.fix).toMatchObject({ ask_user: true, argv: ['git', '-C', f.root, 'merge', '--ff-only', target],
-      preview_argv: ['git', '-C', f.root, 'status', '--short'], then: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
+      preview_argv: ['git', '-C', f.root, 'status', '--short'], then: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
     expect(refusal.fix!.user_message).toContain(f.alpha);
   }
   expect(sync.error?.code).toBe('refresh_recovery_required');
@@ -755,7 +755,7 @@ test('7s. GST-1457: with no member synced past the start commit, --resume still 
   const before = await livePages(f, f.alpha);
   git(f.root, 'reset', '-q', '--hard', old);
   const resume = await refusedWith(refreshWorktree(f.engine, f.alpha, { resume: true }), 'refresh_recovery_required');
-  expect(resume.suggestion).toBe(`gbrain sources refresh ${f.alpha} --abandon`);
+  expect(resume.suggestion).toBe(`tenxbrain sources refresh ${f.alpha} --abandon`);
   expect((await refreshWorktree(f.engine, f.alpha, { abandon: true })).status).toBe('abandoned');
   expect((await f.refreshRows()).map(r => r.state)).toEqual(['aborted']);
   await performManagedSync(f.engine, { sourceId: f.alpha, noPull: true, noEmbed: true });
@@ -779,7 +779,7 @@ test('7t. GST-1457: a member behind the start commit is not past it, and one who
   expect((await f.refreshRows()).map(r => r.state)).toEqual(['recovery_required']);
   await setLastCommit(f, f.beta, old);
   await setLastCommit(f, f.alpha, behind);
-  expect(await writerStatusRow(f)).toMatchObject({ state: 'recovery_required', fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--abandon'] } });
+  expect(await writerStatusRow(f)).toMatchObject({ state: 'recovery_required', fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--abandon'] } });
   expect((await refreshWorktree(f.engine, f.alpha, { abandon: true })).status).toBe('abandoned');
   const before = await livePages(f, f.alpha);
   await performManagedSync(f.engine, { sourceId: f.alpha, noPull: true, noEmbed: true });
@@ -829,7 +829,7 @@ test('7v. GST-1457 review: at an unrelated HEAD with a member synced, writer sta
   expect(resume.suggestion).toContain(`reset --hard ${target}`);
   expect(resume.suggestion).not.toContain('--abandon');
   const status = await writerStatusRow(f);
-  expect(status).toMatchObject({ state: 'recovery_required', fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
+  expect(status).toMatchObject({ state: 'recovery_required', fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
   expect(status.fix.why).toContain('--abandon refuses');
   git(f.root, 'reset', '-q', '--hard', ahead);
   expect(await refreshWorktree(f.engine, f.alpha, { resume: true })).toMatchObject({ refresh_id: orphan.id, status: 'completed' });
@@ -943,7 +943,7 @@ test('9. an unexhausted managed-sync cursor refuses sync_in_progress with its re
       syncOptions: { full: false, workingTree: false, srcSubpath: null, exclude: [], includeHidden: [], strategy: null } }])]);
   try {
     const error = await refusedWith(refreshWorktree(f.engine, f.alpha), 'sync_in_progress');
-    expect(error.suggestion).toContain(`gbrain sync --source ${f.beta} --no-pull --no-embed`);
+    expect(error.suggestion).toContain(`tenxbrain sync --source ${f.beta} --no-pull --no-embed`);
     expect(error.suggestion).not.toContain('--retry-failed');
     expect(await f.refreshRows()).toEqual([]);
   } finally { await f.engine.executeRaw(`DELETE FROM op_checkpoints WHERE op='managed-sync' AND fingerprint=$1`, [key]); }
@@ -988,7 +988,7 @@ test('10. source add and remove on the worktree during a refresh refuse refresh_
   expect(result.status).toBe('completed');
 }), 180_000);
 
-test('11. end to end: a new upstream commit, `gbrain sources refresh --json`, then query finds it', () => each(async f => {
+test('11. end to end: a new upstream commit, `tenxbrain sources refresh --json`, then query finds it', () => each(async f => {
   f.push('beta/zebra.md', page('Zebra', 'A zebracorn observation pushed upstream.'));
   const out: string[] = [];
   const log = console.log;
@@ -1005,16 +1005,16 @@ test('11. end to end: a new upstream commit, `gbrain sources refresh --json`, th
   expect(observed).toEqual({ upstream_commit: f.head(), upstream_behind: 0 });
 }), 180_000);
 
-test('12. an unmanaged brain refuses refresh_not_managed naming gbrain sync, on stdout with exit 1', () => each(async f => {
+test('12. an unmanaged brain refuses refresh_not_managed naming tenxbrain sync, on stdout with exit 1', () => each(async f => {
   await f.engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   try {
-    await refusedWith(refreshWorktree(f.engine, f.alpha), 'refresh_not_managed').then(error => expect(error.suggestion).toBe(`gbrain sync --source ${f.alpha}`));
+    await refusedWith(refreshWorktree(f.engine, f.alpha), 'refresh_not_managed').then(error => expect(error.suggestion).toBe(`tenxbrain sync --source ${f.alpha}`));
     const out: string[] = [];
     const log = console.log;
     _resetCliExitVerdictForTests();
     console.log = (line: string) => { out.push(line); };
     try { await runSourcesRefresh(f.engine, [f.alpha, '--json']); } finally { console.log = log; }
-    expect(JSON.parse(out.join('\n'))).toMatchObject({ status: 'refused', code: 'refresh_not_managed', fix: `gbrain sync --source ${f.alpha}`,
+    expect(JSON.parse(out.join('\n'))).toMatchObject({ status: 'refused', code: 'refresh_not_managed', fix: `tenxbrain sync --source ${f.alpha}`,
       docs: 'docs/guides/write-refusals.md#refresh_not_managed' });
     expect(currentExitCode()).toBe(1);
   } finally {
@@ -1213,7 +1213,7 @@ test('GBRA-218: a committed folder narrowing pulled by sources refresh is instal
   const remoteRead = async () => (await dispatchToolCall(f.engine, 'get_page', { slug: row!.slug }, { remote: true, transport: 'stdio', sourceId: f.alpha }))
     .content.map(c => c.text).join('\n');
   expect(await remoteRead()).toContain('canaryrefreshplan');
-  f.push('alpha/.gbrain/access.yml', 'version: 1\nrules:\n  - id: team\n    prefix: team/\n    readable_by: [alice-example]\n');
+  f.push('alpha/.tenxbrain/access.yml', 'version: 1\nrules:\n  - id: team\n    prefix: team/\n    readable_by: [alice-example]\n');
   expect((await refreshWorktree(f.engine, f.alpha)).status).toBe('completed');
   const [stamped] = await f.engine.executeRaw<{ folder_rule_ids: string[] | null }>('SELECT folder_rule_ids FROM pages WHERE source_id=$1 AND slug=$2', [f.alpha, row!.slug]);
   expect({ stamped: stamped?.folder_rule_ids !== null, visible: (await remoteRead()).includes('canaryrefreshplan') }).toEqual({ stamped: true, visible: false });

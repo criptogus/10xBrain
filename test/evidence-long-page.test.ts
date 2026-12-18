@@ -156,7 +156,7 @@ describe('on path (serialized lean MCP output)', () => {
     for (const unit of ['window', 'section', 'page'] as const) {
       got[`mcp-search:${unit}`] = (await withConfig(engine, { [KEY]: unit }, () => mcpCall(engine, 'search', { query: 'renewal fee' }))).bytes;
     }
-    if (process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1') {
+    if (process.env.TENX_TEST_UPDATE_GOLDENS === '1') {
       mkdirSync(dirname(GOLDEN), { recursive: true });
       writeFileSync(GOLDEN, JSON.stringify(got, null, 2) + '\n');
     }

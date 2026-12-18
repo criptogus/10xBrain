@@ -1,5 +1,5 @@
 /**
- * GBRA-789: on a brain younger than the learned window, `gbrain learned` and
+ * GBRA-789: on a brain younger than the learned window, `tenxbrain learned` and
  * `learned --stats` name the brain's own start, never a date before the brain
  * existed. The brain's start is the default source's row, which initSchema
  * seeds when the brain is created.

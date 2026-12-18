@@ -1,6 +1,6 @@
 /**
  * Image OCR through the real import boundary (importImageFile): the
- * GBRAIN_EMBEDDING_IMAGE_OCR opt-in, the hash-unchanged re-import that
+ * TENX_EMBEDDING_IMAGE_OCR opt-in, the hash-unchanged re-import that
  * retries OCR once it is wanted, and the #3973 per-run OCR ceiling
  * (config embedding_image_ocr_max_images / _max_usd with finite defaults;
  * over-cap skips OCR and bumps the `ocr_skipped_budget` counter that
@@ -49,7 +49,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   _resetOcrRunBudgetForTests();
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-ocr-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ocr-'));
   ocrCalls = 0;
   embedCalls = 0;
   configureGateway({
@@ -88,7 +88,7 @@ function writeImage(): { file: string; rel: string; name: string } {
 }
 
 const importWith = (ocr: string | undefined, img: { file: string; rel: string }) =>
-  withEnv({ ...PROVIDER_KEYS, GBRAIN_EMBEDDING_IMAGE_OCR: ocr }, () => importImageFile(engine, img.file, img.rel));
+  withEnv({ ...PROVIDER_KEYS, TENX_EMBEDDING_IMAGE_OCR: ocr }, () => importImageFile(engine, img.file, img.rel));
 
 async function stored(slug: string) {
   const page = await engine.getPage(slug, { sourceId: 'default' });

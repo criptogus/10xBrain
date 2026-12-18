@@ -97,8 +97,8 @@ describe('search-outcome-baseline-lib', () => {
     const interleaved = [
       '2026-12-16 05:00:01.000 UTC [42] [psql] ERROR:  canceling statement due to statement timeout',
       '2026-12-16 05:00:01.001 UTC [43] [psql] ERROR:  canceling statement due to statement timeout',
-      '2026-12-16 05:00:01.002 UTC [44] [gbrain_bench_worker] ERROR:  canceling statement due to statement timeout',
-      '2026-12-16 05:00:01.003 UTC [44] [gbrain_bench_worker] STATEMENT:  INSERT INTO content_chunks VALUES (1)',
+      '2026-12-16 05:00:01.002 UTC [44] [tenxbrain_bench_worker] ERROR:  canceling statement due to statement timeout',
+      '2026-12-16 05:00:01.003 UTC [44] [tenxbrain_bench_worker] STATEMENT:  INSERT INTO content_chunks VALUES (1)',
       '2026-12-16 05:00:01.004 UTC [43] [psql] STATEMENT:  WITH ann AS MATERIALIZED (SELECT id FROM content_chunks)',
       '2026-12-16 05:00:01.005 UTC [42] [psql] STATEMENT:  WITH ranked_chunks AS (SELECT score, bounded_rows FROM bounded)',
     ].join('\n');

@@ -413,7 +413,7 @@ test('summarizeRuns counts truncated trials as misses and matches rescore.mjs on
   expect(summary.truncatedTotal).toBe(1);
   expect(summary.truncatedByVariant.baseline).toBe(1);
 
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-far-rescore-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-far-rescore-'));
   try {
     const file = join(dir, 'run.jsonl');
     writeFileSync(file, [receipt, ...runRows].map(r => JSON.stringify(r)).join('\n') + '\n', 'utf8');

@@ -1,5 +1,5 @@
 /**
- * Canonical leaf probe for whether a live, healthy `gbrain autopilot` daemon is
+ * Canonical leaf probe for whether a live, healthy `tenxbrain autopilot` daemon is
  * actively running for this brain home.
  *
  * Composes the existing filesystem signals without importing `commands/autopilot.ts`

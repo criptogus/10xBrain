@@ -13,16 +13,16 @@
       "verdict": "inconclusive",
       "arms": {
         "baseline": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "5f9974dcaa7b13d1077ff6fdad3c24fd2b975cb4536efb4693663d0e4bc3c84c",
           "loaded_git_head": "5bd9e84978126689b11cf65107c0a9aa0e91e11b"
         },
         "candidate": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7adf6c1f0d9df80f9bd2f5f6c75a32a83d330b9b8377ca86f11590a322dcc2c1",
@@ -273,16 +273,16 @@
       "verdict": "inconclusive",
       "arms": {
         "baseline": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "5f9974dcaa7b13d1077ff6fdad3c24fd2b975cb4536efb4693663d0e4bc3c84c",
           "loaded_git_head": "5bd9e84978126689b11cf65107c0a9aa0e91e11b"
         },
         "candidate": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7adf6c1f0d9df80f9bd2f5f6c75a32a83d330b9b8377ca86f11590a322dcc2c1",
@@ -492,16 +492,16 @@
       "verdict": "inconclusive",
       "arms": {
         "baseline": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "5f9974dcaa7b13d1077ff6fdad3c24fd2b975cb4536efb4693663d0e4bc3c84c",
           "loaded_git_head": "5bd9e84978126689b11cf65107c0a9aa0e91e11b"
         },
         "candidate": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7adf6c1f0d9df80f9bd2f5f6c75a32a83d330b9b8377ca86f11590a322dcc2c1",

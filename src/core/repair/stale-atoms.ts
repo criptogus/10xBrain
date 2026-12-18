@@ -1,5 +1,5 @@
 /**
- * `gbrain repair stale-atoms` (#5770, CEO-A7, ENG-O7, DX-O4): the one-time
+ * `tenxbrain repair stale-atoms` (#5770, CEO-A7, ENG-O7, DX-O4): the one-time
  * cleanup of atoms that drifted before managed re-extraction retired them.
  *
  * Two classes of live, page-bound (`source_slug`) atoms, never one with
@@ -27,13 +27,13 @@
  * transaction, managed as a `managed_generation_activate` request and then a
  * gated `managed_atom_delete` member (version first; no live origin is
  * required). Both stamp `retired_by: stale-atoms`, record the retirement in
- * the ledger (restorable through `gbrain repair generations`), and invalidate
+ * the ledger (restorable through `tenxbrain repair generations`), and invalidate
  * the origin page's earlier completed extractions so a restored page is
  * extracted again. `managed_maintenance_retire_stale_atoms` requests journaled
  * by an earlier version still publish through their preparer below.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
@@ -135,7 +135,7 @@ function sameAtom(live: StaleAtom | undefined, approved: StaleAtom): boolean {
 }
 
 function previewCommand(scope: RepairScope): string {
-  return `gbrain repair stale-atoms${scope.source_ids.length === 1 ? ` --source ${scope.source_ids[0]}` : ''}`;
+  return `tenxbrain repair stale-atoms${scope.source_ids.length === 1 ? ` --source ${scope.source_ids[0]}` : ''}`;
 }
 
 function item(atom: StaleAtom, hash: string, last: boolean): StaleAtomItem {
@@ -166,7 +166,7 @@ export const staleAtomsRepair: RepairHandler = {
             : `source page ${atom.origin_slug} now at ${atom.origin_hash!.slice(0, 16)}` })) };
     }
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair stale-atoms --apply retires only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair stale-atoms --apply retires only the set a preview printed.',
         `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash>`,
         'docs/guides/repair.md#explicit-only-repair-kinds');
     }
@@ -226,9 +226,9 @@ async function stampRetirement(tx: BrainEngine, atom: StaleAtom, stamp = true): 
 
 /** Preparer for `managed_maintenance_retire_stale_atoms`: rechecks the atom's class under its and its origin's page locks, then retires it. */
 const staleAtomsPreviewFix = (sourceId: string) => readFix('Previews the stale-atoms repair without changing anything.',
-  { argv: ['gbrain', 'repair', 'stale-atoms', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'repair', 'stale-atoms', '--source', sourceId, '--json'] });
 
-export async function prepareStaleAtomRetirement(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareStaleAtomRetirement(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const atom = row.intent!.atom as StaleAtom;
   if (!atom || atom.slug !== row.slug || atom.source_id !== row.source_id || atom.id !== Number(row.page_id)) {
     throw opError('invalid_params', 'The stale atom retirement intent does not name its atom.',

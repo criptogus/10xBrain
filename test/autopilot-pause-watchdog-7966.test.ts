@@ -33,10 +33,10 @@ const OPERATOR = 'autopilot-operator-paused';
 const COOPERATIVE = 'autopilot-paused';
 
 function brainHome(...markers: string[]): string {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-pause-7966-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pause-7966-'));
   dirs.push(home);
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  for (const m of markers) writeFileSync(join(home, '.gbrain', m), 'test hold\n');
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  for (const m of markers) writeFileSync(join(home, '.tenxbrain', m), 'test hold\n');
   return home;
 }
 
@@ -72,7 +72,7 @@ describe('worker watchdog under an autopilot pause (#7966)', () => {
   for (const [label, markers] of [['operator pause', [OPERATOR]], ['cooperative pause', [COOPERATIVE]], ['both markers', [OPERATOR, COOPERATIVE]]] as const) {
     test(`${label}: waiting jobs and no progress are not a stall`, async () => {
       const home = brainHome(...markers);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SUPERVISED: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SUPERVISED: undefined }, async () => {
         const { w, events } = worker(probeEngine({ waiting: 5 }), { warn: 50, exit: 100 });
         const run = w.start();
         await sleep(500);
@@ -85,11 +85,11 @@ describe('worker watchdog under an autopilot pause (#7966)', () => {
 
   test('a long pause does not trip the watchdog right after resume, and a real stall afterwards still does', async () => {
     const home = brainHome(COOPERATIVE);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SUPERVISED: undefined }, async () => {
       const { w, events } = worker(probeEngine({ waiting: 5 }), { warn: 500, exit: 1_000 });
       const run = w.start();
       await sleep(1_500);
-      rmSync(join(home, '.gbrain', COOPERATIVE));
+      rmSync(join(home, '.tenxbrain', COOPERATIVE));
       await sleep(400);
       const stalledSoonAfterResume = events.filter(e => e.reason === 'stalled').length;
       await waitFor(() => events.some(e => e.reason === 'stalled'), { timeoutMs: 5_000, label: 'real stall after resume' });
@@ -101,11 +101,11 @@ describe('worker watchdog under an autopilot pause (#7966)', () => {
 
   test('removing one of two markers keeps the hold', async () => {
     const home = brainHome(OPERATOR, COOPERATIVE);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SUPERVISED: undefined }, async () => {
       const { w, events } = worker(probeEngine({ waiting: 5 }), { warn: 50, exit: 100 });
       const run = w.start();
       await sleep(150);
-      rmSync(join(home, '.gbrain', COOPERATIVE));
+      rmSync(join(home, '.tenxbrain', COOPERATIVE));
       await sleep(400);
       w.stop();
       await run;
@@ -115,7 +115,7 @@ describe('worker watchdog under an autopilot pause (#7966)', () => {
 
   test('a dead database is still reported while paused', async () => {
     const home = brainHome(OPERATOR);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SUPERVISED: undefined }, async () => {
       const { w, events } = worker(probeEngine({ waiting: 5, probe: async () => { throw new Error('connection terminated unexpectedly'); } }), { warn: 50, exit: 100 });
       const run = w.start();
       await waitFor(() => events.some(e => e.reason === 'db_dead'), { timeoutMs: 5_000, label: 'db_dead while paused' });
@@ -126,15 +126,15 @@ describe('worker watchdog under an autopilot pause (#7966)', () => {
 
   test('the watchdog reads the markers and leaves them in place', async () => {
     const home = brainHome(OPERATOR, COOPERATIVE);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SUPERVISED: undefined }, async () => {
       const { w } = worker(probeEngine({ waiting: 5 }), { warn: 50, exit: 100 });
       const run = w.start();
       await sleep(200);
       w.stop();
       await run;
     });
-    expect(Bun.file(join(home, '.gbrain', OPERATOR)).size).toBeGreaterThan(0);
-    expect(Bun.file(join(home, '.gbrain', COOPERATIVE)).size).toBeGreaterThan(0);
+    expect(Bun.file(join(home, '.tenxbrain', OPERATOR)).size).toBeGreaterThan(0);
+    expect(Bun.file(join(home, '.tenxbrain', COOPERATIVE)).size).toBeGreaterThan(0);
   }, 10_000);
 });
 
@@ -152,17 +152,17 @@ describe('doctor wedged_queue under an autopilot pause (#7966)', () => {
 
   test('an operator pause reports the held queue as a warning that names the resume, never a restart', async () => {
     await seedWedged();
-    const check = await withEnv({ GBRAIN_HOME: brainHome(OPERATOR) }, () => computeWedgedQueueCheck(pgLike(), { readWorkers: liveWorker }));
+    const check = await withEnv({ TENX_HOME: brainHome(OPERATOR) }, () => computeWedgedQueueCheck(pgLike(), { readWorkers: liveWorker }));
     expect(check.status).toBe('warn');
     expect(check.message).toContain("'default'");
-    expect(check.message).toContain('gbrain autopilot resume');
+    expect(check.message).toContain('tenxbrain autopilot resume');
     expect(check.message).not.toContain('supervisor stop');
     expect(check.details).toMatchObject({ paused: 'operator', wedged_queues: 1 });
   });
 
   test('a cooperative (migrate) pause reports the hold without a restart either', async () => {
     await seedWedged();
-    const check = await withEnv({ GBRAIN_HOME: brainHome(COOPERATIVE) }, () => computeWedgedQueueCheck(pgLike(), { readWorkers: liveWorker }));
+    const check = await withEnv({ TENX_HOME: brainHome(COOPERATIVE) }, () => computeWedgedQueueCheck(pgLike(), { readWorkers: liveWorker }));
     expect(check.status).toBe('warn');
     expect(check.message).not.toContain('supervisor stop');
     expect(check.details).toMatchObject({ paused: 'cooperative' });
@@ -170,7 +170,7 @@ describe('doctor wedged_queue under an autopilot pause (#7966)', () => {
 
   test('without a pause the wedged queue still fails with the restart advice', async () => {
     await seedWedged();
-    const check = await withEnv({ GBRAIN_HOME: brainHome() }, () => computeWedgedQueueCheck(pgLike(), { readWorkers: liveWorker }));
+    const check = await withEnv({ TENX_HOME: brainHome() }, () => computeWedgedQueueCheck(pgLike(), { readWorkers: liveWorker }));
     expect(check.status).toBe('fail');
     expect(check.message).toContain('supervisor stop');
   });

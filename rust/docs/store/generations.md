@@ -6,7 +6,7 @@ The derived generation family keeps the generation ledger of `src/core/generatio
 generation of a derived key (`derived_generations`) and the items each generation records
 (`derived_generation_items`), under key tag `h` (`keys::DERIVED_GENERATION`). It ports
 `src/core/engine-sql/derived-generations.ts` and the held fence statements of `src/core/engine-sql/fence-holds.ts`.
-The key layout is in the module header of `rust/crates/gbrain-store/src/generations.rs`.
+The key layout is in the module header of `rust/crates/10xbrain-store/src/generations.rs`.
 
 | JS | Resolves | Mirrors |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ The key layout is in the module header of `rust/crates/gbrain-store/src/generati
 | `brain.listHeldGenerations(sourceIds)` | `[{ source_id, kind, held_reason, count, oldest }]` per source, kind and held reason in byte order, for the held rows of those sources | `listHeldGenerations` (the `generation_held` doctor check) |
 | `brain.listRecordedFenceItemKeys(key, itemKeys)` | `[{ item_key }]`, each key of `itemKeys` that an item of a generation of `key` not held records with an action other than `retired`, once each, in key order (Postgres sends `SELECT DISTINCT` with no ORDER BY) | `listRecordedFenceItemKeys` |
 | `brain.hasBodylessPageVersion(sourceId, slug)` | whether a stored version of the page has a null `compiled_truth`; `false` for a missing page | `hasBodylessPageVersion` |
-| `brain.listFenceVersionBodies(sourceId, slug, before, limit)` | `[{ id, compiled_truth, timeline }]`, the page's stored versions with a body whose body or timeline holds `gbrain:facts:`, below id `before` when not null, newest first, at most `limit` (a negative limit is `invalid_argument`) | `listFenceVersionBodies` |
+| `brain.listFenceVersionBodies(sourceId, slug, before, limit)` | `[{ id, compiled_truth, timeline }]`, the page's stored versions with a body whose body or timeline holds `10xbrain:facts:`, below id `before` when not null, newest first, at most `limit` (a negative limit is `invalid_argument`) | `listFenceVersionBodies` |
 | `brain.moveKeptFactRows(sourceId, slug, ids, claimed)` | `null`. The fact rows of `ids` in the source whose row number is in `claimed` take `top + 1`, `top + 2`, ... in (row number, id) order, `top` the largest row number of page `slug` and of `claimed` (0 when both are empty) | `moveKeptFactRows` |
 | `brain.readGenerationFenceBlocks(ids)` | `[{ id, fence }]` for each generation of `ids` that exists, `fence` the `completeness.fence` value or `null`, in id order (Postgres sends no ORDER BY) | `readGenerationFenceBlocks` |
 | `brain.listOwnedGenerationItems(ids)` | `[{ generation_id, item_key }]` for the items of those generations whose action is not `retired`, in id and item key order (Postgres sends no ORDER BY) | `listOwnedGenerationItems` |
@@ -136,7 +136,7 @@ record, so it never sets the member-access flag itself.
 ## The re-derive queue
 
 `markNeedsRederive` keeps the `needs_rederive` rows under `h 0x0C derived_table \0 derived_id`
-(`crates/gbrain-store/src/generations/needs_rederive.rs`), next to the derivation inputs (`h 0x0A`, `h 0x0B`). A
+(`crates/10xbrain-store/src/generations/needs_rederive.rs`), next to the derivation inputs (`h 0x0A`, `h 0x0B`). A
 purge's `hideDerivedRows` marks each derived row it hides. The reads whose SQL applies `rederiveHiddenSql` hide a
 marked row: the fact reads with a read eligibility, the fact pool, the saved-fact match, `countWorldFacts`,
 `findTrajectory`, `listContestedProposalPairs`, `factReadableUnder`, the take and timeline reads with a read

@@ -37,9 +37,9 @@ async function catalog(): Promise<Record<string, unknown[]>> {
 }
 
 test('a plain directory holding the exported memory pack syncs, and the dry run leaves the pack out', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-plain-skillpack-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-plain-skillpack-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await engine.putPage('notes/example', { type: 'note', title: 'Example', compiled_truth: 'A saved observation.', timeline: '' }, { sourceId: 'default' });
       const ctx: OperationContext = { engine, config: { engine: 'pglite', mcp: { publish_skills: false } }, remote: false, dryRun: false, sourceId: 'default', logger: { info() {}, warn() {}, error() {} } };
       const root = join(home, 'content');

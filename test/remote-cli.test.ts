@@ -1,8 +1,8 @@
 /**
- * `gbrain remote` CLI (src/commands/remote.ts) — ping poll loop, --timeout
+ * `tenxbrain remote` CLI (src/commands/remote.ts) — ping poll loop, --timeout
  * parsing, doctor exit codes, thin-client gate.
  *
- * Seam: runRemote() reads config via loadConfig() (GBRAIN_HOME-routed
+ * Seam: runRemote() reads config via loadConfig() (TENX_HOME-routed
  * config.json) and talks to the host through callRemoteTool's REAL HTTP
  * transport. So we run the same in-process HTTP fixture as
  * test/mcp-client.test.ts (OAuth discovery + /token + minimal /mcp JSON-RPC)
@@ -97,7 +97,7 @@ beforeAll(async () => {
 
   // Thin-client home: config.json with remote_mcp pointed at the fixture.
   thinHome = mkdtempSync(join(tmpdir(), 'remote-cli-thin-'));
-  const thinDir = join(thinHome, '.gbrain');
+  const thinDir = join(thinHome, '.tenxbrain');
   mkdirSync(thinDir, { recursive: true });
   writeFileSync(join(thinDir, 'config.json'), JSON.stringify({
     remote_mcp: {
@@ -110,7 +110,7 @@ beforeAll(async () => {
 
   // Local (NON-thin-client) home: a plain PGLite config, no remote_mcp.
   localHome = mkdtempSync(join(tmpdir(), 'remote-cli-local-'));
-  const localDir = join(localHome, '.gbrain');
+  const localDir = join(localHome, '.tenxbrain');
   mkdirSync(localDir, { recursive: true });
   writeFileSync(join(localDir, 'config.json'), JSON.stringify({
     engine: 'pglite',
@@ -158,10 +158,10 @@ async function runRemoteCli(args: string[], home: string = thinHome): Promise<Ru
   try {
     await withEnv(
       {
-        GBRAIN_HOME: home,
+        TENX_HOME: home,
         DATABASE_URL: undefined,
-        GBRAIN_DATABASE_URL: undefined,
-        GBRAIN_REMOTE_CLIENT_SECRET: undefined,
+        TENX_DATABASE_URL: undefined,
+        TENX_REMOTE_CLIENT_SECRET: undefined,
       },
       () => runRemote(args),
     );
@@ -284,7 +284,7 @@ describe('remote — thin-client gate', () => {
     const r = await runRemoteCli(['ping'], localHome);
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain('requires thin-client mode');
-    expect(r.stderr).toContain('gbrain init --mcp-only');
+    expect(r.stderr).toContain('tenxbrain init --mcp-only');
     expect(toolCalls.submit_job ?? 0).toBe(0); // never reached the host
   });
 });

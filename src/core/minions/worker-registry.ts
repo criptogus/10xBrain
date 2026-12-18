@@ -1,7 +1,7 @@
 /**
  * Live worker registry for niceness observability (issue #1815, Q1-C).
  *
- * Each running `gbrain jobs work` process self-registers a small JSON file
+ * Each running `tenxbrain jobs work` process self-registers a small JSON file
  * recording its pid, queue, brain identity, start time, and the niceness it
  * requested + the niceness actually in effect. The read surfaces (jobs stats,
  * doctor, supervisor status) enumerate these to report the EFFECTIVE niceness of
@@ -13,8 +13,8 @@
  * the worker. A failed write just means that worker is omitted from the read
  * surfaces — it does not affect job execution.
  *
- * Location is brain-isolated via gbrainPath() (honors GBRAIN_HOME); entries are
- * additionally tagged with a brain id so a single GBRAIN_HOME hosting multiple
+ * Location is brain-isolated via tenxbrainPath() (honors TENX_HOME); entries are
+ * additionally tagged with a brain id so a single TENX_HOME hosting multiple
  * databases doesn't cross-report (Codex #7).
  */
 
@@ -29,7 +29,7 @@ import {
 import { join, resolve } from 'path';
 import { execFileSync } from '../spawn.ts';
 import { pgFirstHostPort } from '../pg-tls.ts';
-import { gbrainPath, loadConfig } from '../config.ts';
+import { tenxbrainPath, loadConfig } from '../config.ts';
 import { getEffectiveNiceness } from './niceness.ts';
 import { VERSION } from '../../version.ts';
 import { runtimeInstallRoot } from '../runtime-build.ts';
@@ -46,7 +46,7 @@ export interface WorkerRegistryEntry {
   nice_requested: number | null;
   /** Niceness actually in effect when the worker registered. */
   nice_effective: number | null;
-  /** #7245: the gbrain version the worker runs (in memory); absent on an entry an older worker wrote. */
+  /** #7245: the tenxbrain version the worker runs (in memory); absent on an entry an older worker wrote. */
   version?: string;
   /** #7245: the package root the worker loaded its code from (local path, never in remote output); null in a compiled binary. */
   install_root?: string | null;
@@ -80,15 +80,15 @@ export function workerRegistryReadFailure(err: unknown): { errno: string; path: 
   return { errno: err instanceof Error ? err.name : 'unknown', path: null };
 }
 
-/** Directory holding one file per live worker. Brain-isolated via GBRAIN_HOME. */
+/** Directory holding one file per live worker. Brain-isolated via TENX_HOME. */
 export function workerRegistryDir(): string {
-  return gbrainPath('workers');
+  return tenxbrainPath('workers');
 }
 
 /**
  * Short, stable id for the active brain (database). Best-effort: derived from
  * the configured DB url/path. Returns 'default' when nothing is configured.
- * Used to tag + filter registry entries so multiple DBs under one GBRAIN_HOME
+ * Used to tag + filter registry entries so multiple DBs under one TENX_HOME
  * don't cross-report.
  */
 function djb2Id(key: string): string {
@@ -322,7 +322,7 @@ export function readWorkers(
       continue;
     }
 
-    // Only this brain's workers (multi-DB under one GBRAIN_HOME).
+    // Only this brain's workers (multi-DB under one TENX_HOME).
     if (entry.brain_id && !acceptedBrainIds.has(entry.brain_id)) continue;
 
     // PID-reuse guard: if the live pid demonstrably started well after this

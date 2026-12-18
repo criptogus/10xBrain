@@ -10,7 +10,7 @@
  *   first (the ambient binding when one is in force, else the connection's
  *   source), then every other readable source sorted by id, so the same
  *   brain always resolves a name the same way. A stdio connection bound by
- *   GBRAIN_SOURCE or .gbrain-source walks the sources it may name
+ *   TENX_SOURCE or .tenxbrain-source walks the sources it may name
  *   explicitly; a thin client sends its ambient source as `prefer_source_id`,
  *   which only reorders the walk and never adds a source to it.
  * - Sources outside the scope are never read, so they look exactly like a
@@ -75,7 +75,7 @@ export async function entitySources(ctx: OperationContext, p: { source_id?: unkn
   }
   const binding = ctx.auth?.allowedSources === undefined ? ctx.explicitReadBinding : undefined;
   if (binding && readable.length === 1 && readable[0] === binding.sourceId) readable = binding.sourceIds;
-  const ambient = prefer !== undefined ? { sourceId: prefer, via: 'the client\'s GBRAIN_SOURCE or .gbrain-source' }
+  const ambient = prefer !== undefined ? { sourceId: prefer, via: 'the client\'s TENX_SOURCE or .tenxbrain-source' }
     : binding ? { sourceId: binding.sourceId, via: binding.via } : undefined;
   const wanted = ambient?.sourceId ?? ctx.sourceId;
   const home = wanted !== undefined && readable.includes(wanted) ? wanted : readable[0] ?? 'default';

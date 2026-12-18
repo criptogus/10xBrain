@@ -23,7 +23,7 @@ export const v350: Migration = {
     const { left, role } = await failClosedLedgerGuards(engine);
     if (left.length > 0) {
       process.stderr.write(`  guards: ${left.length} withdrawal guard(s) keep their body from before the scope-page rule (${left.join(', ')}): `
-        + `CREATE OR REPLACE FUNCTION needs the owner. As that role run ALTER FUNCTION public.<name>() OWNER TO ${role}, or connect gbrain as it; the next migration run re-creates them (docs/ENGINES.md#purge-and-withdrawal-guards).\n`);
+        + `CREATE OR REPLACE FUNCTION needs the owner. As that role run ALTER FUNCTION public.<name>() OWNER TO ${role}, or connect tenxbrain as it; the next migration run re-creates them (docs/ENGINES.md#purge-and-withdrawal-guards).\n`);
     }
   },
 };

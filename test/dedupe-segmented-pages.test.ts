@@ -1,5 +1,5 @@
 /**
- * A page whose body is stored in segments (a large conversation page) must not stop gbrain dedupe classes or sample:
+ * A page whose body is stored in segments (a large conversation page) must not stop tenxbrain dedupe classes or sample:
  * a chat page is read through the segment-aware conversation reader, and a page that reader cannot read is set aside
  * and counted, while the other pages are still classified. A person page stored in segments is read by its keys, as
  * any other, in classes, sample, the finder preview and the confirm list.
@@ -35,7 +35,7 @@ async function dedupe(args: string[]): Promise<string> {
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-dedupe-segmented-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-dedupe-segmented-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw("INSERT INTO sources(id,name) VALUES('people-b','people-b') ON CONFLICT DO NOTHING");
@@ -51,7 +51,7 @@ beforeAll(async () => {
 }, 300_000);
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-describe('gbrain dedupe classes with a page stored in segments', () => {
+describe('tenxbrain dedupe classes with a page stored in segments', () => {
   test('classes completes, reads the segmented chat page whole and classifies the other pages', async () => {
     const report = JSON.parse(await dedupe(['classes', '--json']));
     expect(report.pairs).toBe(2);

@@ -29,9 +29,9 @@ const edges = async (engine: BrainEngine) => (await engine.executeRaw<{ e: strin
 const expected = (ids: number[]) => ids.flatMap(i => [`${CONCEPT} synthesized_from atoms/storage-${i}`, `atoms/storage-${i} synthesizes ${CONCEPT}`]).sort();
 
 async function world(databaseUrl: string | undefined, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-g7-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-g7-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {

@@ -223,7 +223,7 @@ export async function slugsEndingIn(exec: LegacyUnscopedRead, sourceId: string, 
 
 export type GeneratedPageRow = { id: number; frontmatter: Record<string, unknown> | null; compiled_truth: string | null };
 
-/** The pages among `ids` gbrain generated (frontmatter `dream_generated: true` or type `extract_receipt`). */
+/** The pages among `ids` tenxbrain generated (frontmatter `dream_generated: true` or type `extract_receipt`). */
 export async function generatedPagesIn(exec: LegacyUnscopedRead, ids: number[]): Promise<GeneratedPageRow[]> {
   return rows(exec, sqlFragment`SELECT id, frontmatter, compiled_truth FROM pages
         WHERE id = ANY(${ids}::int[]) AND ${trustedSql(rederiveHiddenSql('pages', 'pages'))} AND (frontmatter->>'dream_generated' = 'true' OR type = 'extract_receipt')`);

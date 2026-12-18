@@ -107,7 +107,7 @@ function spawnWorker(configPath: string, home: string, mode: 'crash' | 'recover'
 }
 
 export async function runGenerationCrashCase(options: { kind: 'pglite' | 'postgres'; point: Point; databaseUrl?: string }): Promise<Record<string, unknown>> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-generation-crash-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-generation-crash-'));
   const home = join(root, 'home');
   mkdirSync(home, { mode: 0o700 });
   const children: ReturnType<typeof spawnWorker>[] = [];
@@ -119,7 +119,7 @@ export async function runGenerationCrashCase(options: { kind: 'pglite' | 'postgr
       assert(options.databaseUrl, 'Postgres crash coverage requires an explicit test DATABASE_URL');
       assertSafeE2eDatabaseUrl(options.databaseUrl);
       admin = postgres(options.databaseUrl, { max: 1, prepare: false, onnotice() {} });
-      database = `gbrain_test_generation_crash_${randomUUID().replaceAll('-', '')}`;
+      database = `tenxbrain_test_generation_crash_${randomUUID().replaceAll('-', '')}`;
       await admin.unsafe(`CREATE DATABASE ${database}`);
       const url = new URL(options.databaseUrl);
       url.pathname = `/${database}`;

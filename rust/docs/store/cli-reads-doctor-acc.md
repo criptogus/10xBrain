@@ -2,12 +2,12 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the statements that `gbrain doctor` checks (access, token, OAuth, request log, decide, chronicle, feedback,
+These are the statements that `10xbrain doctor` checks (access, token, OAuth, request log, decide, chronicle, feedback,
 belief and volunteer checks) ran through `executeRaw`. PGLite and Postgres run the same SQL as before
 (`src/core/engine-sql/doctor-acc.ts`; the text is pinned by `test/doctor-acc-sql.test.ts`). The TypeScript side is
 `src/core/rust-engine/store-members/doctor-acc.ts`. Most members answer there, with no store call, because the Rust store
 keeps none of the state they read; only the request-log reads are store methods
-(`crates/gbrain-store/src/cli_reads/doctor_acc.rs`).
+(`crates/10xbrain-store/src/cli_reads/doctor_acc.rs`).
 
 ## Served by the store
 
@@ -24,11 +24,11 @@ is engine-specific.
 `hasMcpLogRowsPastWindow` follows `pruneMcpRequestLogBatch`: the cutoff is `now - days` (the day count read as an `int4`),
 and rows are visited in `created_at` order, so the scan stops at the first row inside the window.
 
-One read of the access checks is served from the page records as well (`crates/gbrain-store/src/cli_reads/doctor_acc.rs`):
+One read of the access checks is served from the page records as well (`crates/10xbrain-store/src/cli_reads/doctor_acc.rs`):
 
 | JS | Resolves | Mirrors |
 | --- | --- | --- |
-| `brain.listReaderPages(updatedWithinDays)` | `[{ id, source_id, slug, readers, updated_at, updated_us, writer, prior_names_readers }]` for every live page whose frontmatter has a `readable_by` key (a JSON null counts), by source then slug in byte order; `updatedWithinDays` (null keeps all) keeps the pages written after `now - days`. `readers` is `gbrain_access_readers(frontmatter)` (`["!nobody"]` when no valid reader), `updated_at` is `timestamptz::text`, `writer` is `principal_kind:principal_id` of the revision receipt (null without one), `prior_names_readers` whether the newest stored version (snapshot time, then id) has a `readable_by` key (null with no version) | the page columns the three statements of `listMalformedReaderPages`, `listUnknownReaders` and `listRecentReaderNarrowings` read |
+| `brain.listReaderPages(updatedWithinDays)` | `[{ id, source_id, slug, readers, updated_at, updated_us, writer, prior_names_readers }]` for every live page whose frontmatter has a `readable_by` key (a JSON null counts), by source then slug in byte order; `updatedWithinDays` (null keeps all) keeps the pages written after `now - days`. `readers` is `10xbrain_access_readers(frontmatter)` (`["!nobody"]` when no valid reader), `updated_at` is `timestamptz::text`, `writer` is `principal_kind:principal_id` of the revision receipt (null without one), `prior_names_readers` whether the newest stored version (snapshot time, then id) has a `readable_by` key (null with no version) | the page columns the three statements of `listMalformedReaderPages`, `listUnknownReaders` and `listRecentReaderNarrowings` read |
 
 The members built from it answer in TypeScript: `listMalformedReaderPages` (the pages whose readers are `["!nobody"]`, with the total), `listUnknownReaders` (each named reader that is no member, a removed member, no group or a group with no member, classified as the SQL does, with its page count and first page; members and groups from `readAccessMembers` and `readAccessGroups`) and `listRecentReaderNarrowings` (pages written in the window whose newest earlier version named no readers, newest first).
 

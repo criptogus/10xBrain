@@ -8,7 +8,7 @@
  * the check runs under --fast and --scope=brain alike. Ladder:
  *
  *   gate off (default)                 → ok    ("intentionally off" — zero noise)
- *   enabled WITHOUT the gbrain stamp   → FAIL  (the `memorable enable`
+ *   enabled WITHOUT the tenxbrain stamp   → FAIL  (the `memorable enable`
  *                                        out-of-band state; names the fix)
  *   stamp ok, CLI shows no opt-in      → warn  (relay skips every spawn)
  *   stamp ok, no runnable binary       → FAIL  (enabled-but-not-installed)
@@ -25,8 +25,8 @@
  *   otherwise                          → ok with structured details
  *
  * `out_of_band_settable: true` rides in details always: the enable flag in
- * ~/.gbrain/config.json can be flipped by the external CLI, which is exactly
- * why the gate also demands the gbrain-authored stamp.
+ * ~/.tenxbrain/config.json can be flipped by the external CLI, which is exactly
+ * why the gate also demands the tenxbrain-authored stamp.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { loadConfig } from '../../../core/config.ts';
@@ -43,7 +43,7 @@ import {
 import type { Check } from '../../doctor.ts';
 
 const NAME = 'memorable_relay_health';
-const ENABLE_FIX = 'gbrain config set integrations.memorable.enabled true';
+const ENABLE_FIX = 'tenxbrain config set integrations.memorable.enabled true';
 
 export async function buildMemorableRelayCheck(): Promise<Check> {
   try {
@@ -59,7 +59,7 @@ export async function buildMemorableRelayCheck(): Promise<Check> {
           name: NAME,
           status: 'fail',
           message:
-            'memorable relay is enabled but the gbrain-authored disclosure was never accepted ' +
+            'memorable relay is enabled but the tenxbrain-authored disclosure was never accepted ' +
             '(the flag was set out-of-band, e.g. by `memorable enable`). The relay stays OFF. ' +
             `Fix: run \`${ENABLE_FIX}\` and accept the disclosure.`,
           details: { ...details, reason: gate.reason },
@@ -68,7 +68,7 @@ export async function buildMemorableRelayCheck(): Promise<Check> {
       return {
         name: NAME,
         status: 'ok',
-        message: `memorable relay off (${gate.reason === 'kill_switch' ? 'GBRAIN_MEMORABLE kill switch' : 'default'})`,
+        message: `memorable relay off (${gate.reason === 'kill_switch' ? 'TENX_MEMORABLE kill switch' : 'default'})`,
         details: { ...details, reason: gate.reason },
       };
     }
@@ -149,7 +149,7 @@ export async function buildMemorableRelayCheck(): Promise<Check> {
         status: 'warn',
         message:
           'codex SessionEnd hook is wired but no codex-harness receipt appears in the recent receipt window — codex hooks fail ' +
-          'SILENTLY when their config.toml trust entry is stale/missing. Re-run `gbrain bootstrap hooks --harness codex` to re-trust.',
+          'SILENTLY when their config.toml trust entry is stale/missing. Re-run `tenxbrain bootstrap hooks --harness codex` to re-trust.',
         details: { ...details, reason: 'codex_hooks_never_fired' },
       };
     }
@@ -160,7 +160,7 @@ export async function buildMemorableRelayCheck(): Promise<Check> {
   }
 }
 
-/** True when a gbrain-owned SessionEnd entry sits in the codex hooks file. */
+/** True when a tenxbrain-owned SessionEnd entry sits in the codex hooks file. */
 function codexHooksWired(): boolean {
   try {
     const p = codexHooksPath();

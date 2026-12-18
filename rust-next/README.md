@@ -1,8 +1,8 @@
-# gbrain-next — Standalone Pure-Rust Engine (In Development)
+# tenxbrain-next — Standalone Pure-Rust Engine (In Development)
 
-> **Status:** Active standalone Rust development inside an isolated Cargo workspace (`rust-next/`). **PostgreSQL and PGLite remain GBrain's supported production engines today** (see [README.md](../README.md)). For full milestone status (merged vs. in review), why the PostgreSQL Rust accelerator was shelved, reproducible benchmark scopes, and how `rust-next/` differs from the legacy experimental [`rust/`](../rust/README.md) Node-API addon, read the **[Rust Engine Roadmap](../docs/architecture/rust-roadmap.md)**.
+> **Status:** Active standalone Rust development inside an isolated Cargo workspace (`rust-next/`). **PostgreSQL and PGLite remain 10xBrain's supported production engines today** (see [README.md](../README.md)). For full milestone status (merged vs. in review), why the PostgreSQL Rust accelerator was shelved, reproducible benchmark scopes, and how `rust-next/` differs from the legacy experimental [`rust/`](../rust/README.md) Node-API addon, read the **[Rust Engine Roadmap](../docs/architecture/rust-roadmap.md)**.
 
-`gbrain-next` is a clean-room, pure-Rust embedded memory engine and single native executable. The goal is local keyword search and embeddable memory without a database server, JavaScript runtime (Bun/Node.js), or API key.
+`tenxbrain-next` is a clean-room, pure-Rust embedded memory engine and single native executable. The goal is local keyword search and embeddable memory without a database server, JavaScript runtime (Bun/Node.js), or API key.
 
 All crates live in this isolated workspace with zero changes to the production TypeScript runtime, PostgreSQL/PGLite engines, or the legacy `rust/` Node-API addon. Release binary size, compile time, cold startup, and memory footprint depend on target platform, Rust toolchain, and feature scope; reproduce local measurements on your machine using the commands below rather than extrapolating local harness timings to full production workloads.
 
@@ -14,12 +14,12 @@ To keep the surface small and verifiable, `rust-next/` intentionally excludes No
 
 | Crate | Role | Direct External Deps |
 |---|---|---|
-| `crates/gbrain-next-domain` | Pure zero-IO domain types, fail-closed `CallerAccess` privacy lattice (compiler-checked and tested), single-owner memory rules (salience decay, supersession DAG, withdrawal fence, `NULL` valid-time handling, deterministic UTF-8 byte-order tie-breaking, Unicode NFKC alias normalization), multi-space `VectorSpace` (`1536` & `1024` dim), two-axis completeness + four-valued evidence predicates, canonical `error-registry.ts` error mapping, non-spoofable `AtomicU64` counters, unified normalize-first `O(N)` secret redaction, and pinned `schemars` FNV-1a schema digest (`b2072920647301d3`) | `serde`, `serde_json`, `schemars`, `unicode-normalization` |
-| `crates/gbrain-next` | Public embeddable Rust facade (`Brain::open`, `OpenOptions`, `ScopedBrain`, `LocalHandle`, `RemoteHandle`, `Error` (`8 B`), `ErrorFix`) unifying `gbrain-next-storage` + `gbrain-next-index` with explicit `local()` / `remote(CallerAccess)` / `remote_anonymous()` trust scopes, `remember`/`forget` memory verbs, `search`, idempotent `put_page`/`edit_page`/`delete_page`, read-only snapshot concurrency, and lossless Markdown export | `gbrain-next-domain`, `gbrain-next-storage`, `gbrain-next-index`, `redb`, `rustix`, `sha2`, `serde`, `serde_json`, `unicode-normalization` |
-| `crates/gbrain-next-standalone` | Zero-Bun standalone Rust library (`StandaloneKernel`), native CLI (`gbrain-next`), keyless MCP stdio server (`serve`, exposing `MEMORY_VERBS v1` `remember`/`forget`/`recall`/`entity` + core tools) with `.gbrain-owner.sock` Unix-socket forwarding (downgrade-only `ceiling: "remote"` and `binary_version` check), side-by-side `setup claude-code|codex`, read-only `migrate --from-pglite`, offline 5-axis `bench ledger`, plus preserved `abi-info` / `serve-stdio` (`StdioRpcServer`, immutably bound to `HandleTrustCeiling::RemoteOnly`) / `execute` commands with `catch_unwind` panic isolation, kernel handle poisoning, single-`InFlightGuard` admission, and URL/secret redaction | `gbrain-next`, `gbrain-next-domain`, `gbrain-next-storage`, `gbrain-next-index`, `rustix`, `sha2`, `serde`, `serde_json` |
-| `crates/gbrain-next-storage` | Persistent pure-Rust embedded ACID storage on `redb 5.0.1`: split `PAGE_META` / LZ4-compressed section `PAGE_BODIES` (zero decompression on metadata scans, single-section long-document hydration), `O(unique policies)` `POLICY_SETS` + `SLUG_INDEX` prefix exclusion + fail-closed `CallerAccess` and dedicated owner/private-fact access enforcement, Unix `0700`/`0600` store permissions, bounded `WriteOverlay` (64 ops / 16 MiB) + atomic same-transaction `IDEMPOTENCY_KEYS` + `INDEX_LOG`, UTF-8 byte-order sorting, Unicode alias collision detection, two-axis completeness, format-v1 guard, exclusive `flock` owner lock, open-time durability probe (`F_FULLFSYNC`/`fdatasync`, explicit `Barrier` stamps `durable: false`), reopen verification barrier, and library-safe `fsyncgate` handle poisoning (zero `std::process::exit`) | `gbrain-next-domain`, `redb 5.0.1`, `lz4_flex`, `rustix`, `sha2`, `serde`, `serde_json` |
-| `crates/gbrain-next-sim` | Deterministic seeded crash simulator (`SimDisk`, `SimRng`, `check_recovery`) implementing `redb::StorageBackend` + `StorageHooks` with `DropUnsynced` / `TearLast` / `Subset` crash modes, shared-page-cache `fsyncgate` `EIO` modeling + page-cache eviction verification, mandatory negative controls, and real Linux `SIGKILL` 5-boundary recovery verification | `gbrain-next-storage`, `redb 5.0.1` |
-| `crates/gbrain-next-index` | Pure-Rust zero-unsafe streaming Block-Max WAND BM25 lexical index (immutable `GBBM2502` segments, 12 MiB external-sort k-way merge `SegmentBuilder`, lazy per-block CRC32C via `FileExt::read_exact_at`, atomic `CURRENT` pointer + offline `verify_integrity`), unified epoch `SnapshotBundle` with bounded seqlock pinning & watermarked compaction, fail-closed ACL filtering + static public-world remote IDF (preventing private-corpus term-frequency leaks), corrupt-segment recovery, 4-signal bounded keyless RRF, multilingual NFC/CJK/Korean tokenizer, and deterministic Markdown/code directory ingestion (section slicing, UTF-8 byte order, Unicode alias normalization, and `## Facts` prose fencing) | `gbrain-next-domain`, `gbrain-next-storage`, `redb 5.0.1`, `lz4_flex`, `rustix`, `sha2`, `serde`, `serde_json`, `unicode-normalization` |
+| `crates/tenxbrain-next-domain` | Pure zero-IO domain types, fail-closed `CallerAccess` privacy lattice (compiler-checked and tested), single-owner memory rules (salience decay, supersession DAG, withdrawal fence, `NULL` valid-time handling, deterministic UTF-8 byte-order tie-breaking, Unicode NFKC alias normalization), multi-space `VectorSpace` (`1536` & `1024` dim), two-axis completeness + four-valued evidence predicates, canonical `error-registry.ts` error mapping, non-spoofable `AtomicU64` counters, unified normalize-first `O(N)` secret redaction, and pinned `schemars` FNV-1a schema digest (`b2072920647301d3`) | `serde`, `serde_json`, `schemars`, `unicode-normalization` |
+| `crates/tenxbrain-next` | Public embeddable Rust facade (`Brain::open`, `OpenOptions`, `ScopedBrain`, `LocalHandle`, `RemoteHandle`, `Error` (`8 B`), `ErrorFix`) unifying `tenxbrain-next-storage` + `tenxbrain-next-index` with explicit `local()` / `remote(CallerAccess)` / `remote_anonymous()` trust scopes, `remember`/`forget` memory verbs, `search`, idempotent `put_page`/`edit_page`/`delete_page`, read-only snapshot concurrency, and lossless Markdown export | `tenxbrain-next-domain`, `tenxbrain-next-storage`, `tenxbrain-next-index`, `redb`, `rustix`, `sha2`, `serde`, `serde_json`, `unicode-normalization` |
+| `crates/tenxbrain-next-standalone` | Zero-Bun standalone Rust library (`StandaloneKernel`), native CLI (`tenxbrain-next`), keyless MCP stdio server (`serve`, exposing `MEMORY_VERBS v1` `remember`/`forget`/`recall`/`entity` + core tools) with `.tenxbrain-owner.sock` Unix-socket forwarding (downgrade-only `ceiling: "remote"` and `binary_version` check), side-by-side `setup claude-code|codex`, read-only `migrate --from-pglite`, offline 5-axis `bench ledger`, plus preserved `abi-info` / `serve-stdio` (`StdioRpcServer`, immutably bound to `HandleTrustCeiling::RemoteOnly`) / `execute` commands with `catch_unwind` panic isolation, kernel handle poisoning, single-`InFlightGuard` admission, and URL/secret redaction | `tenxbrain-next`, `tenxbrain-next-domain`, `tenxbrain-next-storage`, `tenxbrain-next-index`, `rustix`, `sha2`, `serde`, `serde_json` |
+| `crates/tenxbrain-next-storage` | Persistent pure-Rust embedded ACID storage on `redb 5.0.1`: split `PAGE_META` / LZ4-compressed section `PAGE_BODIES` (zero decompression on metadata scans, single-section long-document hydration), `O(unique policies)` `POLICY_SETS` + `SLUG_INDEX` prefix exclusion + fail-closed `CallerAccess` and dedicated owner/private-fact access enforcement, Unix `0700`/`0600` store permissions, bounded `WriteOverlay` (64 ops / 16 MiB) + atomic same-transaction `IDEMPOTENCY_KEYS` + `INDEX_LOG`, UTF-8 byte-order sorting, Unicode alias collision detection, two-axis completeness, format-v1 guard, exclusive `flock` owner lock, open-time durability probe (`F_FULLFSYNC`/`fdatasync`, explicit `Barrier` stamps `durable: false`), reopen verification barrier, and library-safe `fsyncgate` handle poisoning (zero `std::process::exit`) | `tenxbrain-next-domain`, `redb 5.0.1`, `lz4_flex`, `rustix`, `sha2`, `serde`, `serde_json` |
+| `crates/tenxbrain-next-sim` | Deterministic seeded crash simulator (`SimDisk`, `SimRng`, `check_recovery`) implementing `redb::StorageBackend` + `StorageHooks` with `DropUnsynced` / `TearLast` / `Subset` crash modes, shared-page-cache `fsyncgate` `EIO` modeling + page-cache eviction verification, mandatory negative controls, and real Linux `SIGKILL` 5-boundary recovery verification | `tenxbrain-next-storage`, `redb 5.0.1` |
+| `crates/tenxbrain-next-index` | Pure-Rust zero-unsafe streaming Block-Max WAND BM25 lexical index (immutable `GBBM2502` segments, 12 MiB external-sort k-way merge `SegmentBuilder`, lazy per-block CRC32C via `FileExt::read_exact_at`, atomic `CURRENT` pointer + offline `verify_integrity`), unified epoch `SnapshotBundle` with bounded seqlock pinning & watermarked compaction, fail-closed ACL filtering + static public-world remote IDF (preventing private-corpus term-frequency leaks), corrupt-segment recovery, 4-signal bounded keyless RRF, multilingual NFC/CJK/Korean tokenizer, and deterministic Markdown/code directory ingestion (section slicing, UTF-8 byte order, Unicode alias normalization, and `## Facts` prose fencing) | `tenxbrain-next-domain`, `tenxbrain-next-storage`, `redb 5.0.1`, `lz4_flex`, `rustix`, `sha2`, `serde`, `serde_json`, `unicode-normalization` |
 
 ## Local Quickstart
 
@@ -36,50 +36,50 @@ cargo build --manifest-path rust-next/Cargo.toml --release --workspace --locked
 
 # 3. Initialize a local brain, write & search a page, and inspect diagnostics
 BRAIN=/tmp/my-brain-next
-./rust-next/target/release/gbrain-next init --brain "$BRAIN" --json
-./rust-next/target/release/gbrain-next put hello --brain "$BRAIN" --title "Hello" --body "# Hello\n\nZero-Bun Rust memory." --json
-./rust-next/target/release/gbrain-next search "Zero-Bun" --brain "$BRAIN" --json
-./rust-next/target/release/gbrain-next doctor --brain "$BRAIN" --json
-./rust-next/target/release/gbrain-next errors --json
+./rust-next/target/release/tenxbrain-next init --brain "$BRAIN" --json
+./rust-next/target/release/tenxbrain-next put hello --brain "$BRAIN" --title "Hello" --body "# Hello\n\nZero-Bun Rust memory." --json
+./rust-next/target/release/tenxbrain-next search "Zero-Bun" --brain "$BRAIN" --json
+./rust-next/target/release/tenxbrain-next doctor --brain "$BRAIN" --json
+./rust-next/target/release/tenxbrain-next errors --json
 
-# 4. Run the keyless MCP stdio server (holds the brain owner lock & serves .gbrain-owner.sock)
+# 4. Run the keyless MCP stdio server (holds the brain owner lock & serves .tenxbrain-owner.sock)
 printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n' \
-  | ./rust-next/target/release/gbrain-next serve --brain "$BRAIN"
+  | ./rust-next/target/release/tenxbrain-next serve --brain "$BRAIN"
 
 # 5. Run the offline 5-axis verification ledger (1k or 10k pages; zero external API calls)
-./rust-next/target/release/gbrain-next bench ledger --tier 1k --json
+./rust-next/target/release/tenxbrain-next bench ledger --tier 1k --json
 
 # 6. Inspect ABI metadata, pinned schema digest, and standalone RPC harness
-./rust-next/target/release/gbrain-next abi-info --json
+./rust-next/target/release/tenxbrain-next abi-info --json
 printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"shutdown","params":{}}\n' \
-  | ./rust-next/target/release/gbrain-next serve-stdio
+  | ./rust-next/target/release/tenxbrain-next serve-stdio
 ```
 
-## Coexistence Matrix (`gbrain` Bun/PGLite vs `gbrain-next` Rust)
+## Coexistence Matrix (`10xbrain` Bun/PGLite vs `tenxbrain-next` Rust)
 
-`gbrain-next` installs and runs strictly side-by-side with the existing `gbrain` CLI without mutating `~/.gbrain` or overriding the default `gbrain` MCP server unless explicitly requested with consent:
+`tenxbrain-next` installs and runs strictly side-by-side with the existing `10xbrain` CLI without mutating `~/.tenxbrain` or overriding the default `10xbrain` MCP server unless explicitly requested with consent:
 
-| Surface | Existing `gbrain` (Bun / PGLite / Postgres) | Standalone `gbrain-next` (Zero-Bun Rust) |
+| Surface | Existing `10xbrain` (Bun / PGLite / Postgres) | Standalone `tenxbrain-next` (Zero-Bun Rust) |
 |---|---|---|
-| Binary | `gbrain` | `gbrain-next` |
-| Default brain directory | `~/.gbrain` | `~/.gbrain-next` (override via `--brain` or `GBRAIN_NEXT_DIR`) |
-| Default MCP server key | `gbrain` | `gbrain-next` (`gbrain-next setup claude-code` or `codex`) |
-| Taking over `gbrain` key | n/a | Refused with exit code `3` unless `--name gbrain --confirm-takeover` is explicitly passed (`--takeover` or `~/.gbrain` without `--confirm-takeover` also exits `3`) |
-| PGLite migration | Source directory (read-only) | `gbrain-next migrate --from-pglite <DIR> --brain <OUT>` — verifies source SHA-256 tree digest before & after, preserves ACLs/links/facts |
-| Multi-session MCP | Separate process per client | First `gbrain-next serve` owns the exclusive lock & exposes `0600` `.gbrain-owner.sock`; secondary `serve` sessions forward over UDS with downgrade-only `ceiling: "remote"` and `binary_version` matching |
+| Binary | `10xbrain` | `tenxbrain-next` |
+| Default brain directory | `~/.tenxbrain` | `~/.tenxbrain-next` (override via `--brain` or `TENX_NEXT_DIR`) |
+| Default MCP server key | `10xbrain` | `tenxbrain-next` (`tenxbrain-next setup claude-code` or `codex`) |
+| Taking over `10xbrain` key | n/a | Refused with exit code `3` unless `--name 10xbrain --confirm-takeover` is explicitly passed (`--takeover` or `~/.tenxbrain` without `--confirm-takeover` also exits `3`) |
+| PGLite migration | Source directory (read-only) | `tenxbrain-next migrate --from-pglite <DIR> --brain <OUT>` — verifies source SHA-256 tree digest before & after, preserves ACLs/links/facts |
+| Multi-session MCP | Separate process per client | First `tenxbrain-next serve` owns the exclusive lock & exposes `0600` `.tenxbrain-owner.sock`; secondary `serve` sessions forward over UDS with downgrade-only `ceiling: "remote"` and `binary_version` matching |
 
 ## Say to your agent
 
-- "Set up `gbrain-next` side-by-side for Claude Code without touching `~/.gbrain`." (`gbrain-next setup claude-code`)
-- "Migrate my exported GBrain folder into `~/.gbrain-next` read-only and verify 100% parity." (`gbrain-next migrate --from-pglite <export-dir> --brain ~/.gbrain-next --json`)
-- "Remember on `people/alice-example` that she leads embedded storage, then recall it." (`gbrain-next remember --entity alice-example ...` / MCP `remember` + `recall`)
+- "Set up `tenxbrain-next` side-by-side for Claude Code without touching `~/.tenxbrain`." (`tenxbrain-next setup claude-code`)
+- "Migrate my exported 10xBrain folder into `~/.tenxbrain-next` read-only and verify 100% parity." (`tenxbrain-next migrate --from-pglite <export-dir> --brain ~/.tenxbrain-next --json`)
+- "Remember on `people/alice-example` that she leads embedded storage, then recall it." (`tenxbrain-next remember --entity alice-example ...` / MCP `remember` + `recall`)
 
-## Embedding `gbrain-next` in Rust
+## Embedding `tenxbrain-next` in Rust
 
 ```rust,no_run
-use gbrain_next::{Brain, OpenOptions, PutPageRequest};
-use gbrain_next_domain::{PageSlug, SourceNamespace};
-use gbrain_next_index::SearchRequest;
+use 10xbrain_next::{Brain, OpenOptions, PutPageRequest};
+use 10xbrain_next_domain::{PageSlug, SourceNamespace};
+use 10xbrain_next_index::SearchRequest;
 
 let brain = Brain::open("/tmp/my-brain-next", OpenOptions::default())?;
 let local = brain.local();
@@ -90,12 +90,12 @@ local.put_page(PutPageRequest::new(src, slug, "Intro", "# Intro\n\nEmbedded Rust
 // Untrusted / agent callers always execute through an explicit fail-closed remote scope:
 let remote = brain.remote_anonymous();
 let hits = remote.search(&SearchRequest::new("Embedded Rust", 10))?;
-# Ok::<(), gbrain_next::Error>(())
+# Ok::<(), 10xbrain_next::Error>(())
 ```
 
 ## Operator Error Codes & Exit Statuses
 
-Run `gbrain-next errors` (or `gbrain-next errors <CODE>` / `--json`) to inspect every canonical error code, retryability flag, and exit code aligned with `src/core/error-registry.ts`:
+Run `tenxbrain-next errors` (or `tenxbrain-next errors <CODE>` / `--json`) to inspect every canonical error code, retryability flag, and exit code aligned with `src/core/error-registry.ts`:
 
 - `0` — success
 - `1` — runtime, lookup, permission, capability, lock, corruption, or poisoned handle (`not_found`, `permission_denied`, `engine_capability_missing`, `owner_unavailable`, `rust_next_store_corrupt`, `rust_next_kernel_poisoned`)
@@ -104,7 +104,7 @@ Run `gbrain-next errors` (or `gbrain-next errors <CODE>` / `--json`) to inspect 
 - `124` — operation timed out (`timeout`)
 - `130` — interrupted (`cancelled`)
 
-Notice: passing `--durability barrier` prints `[gbrain notice] durability=barrier (durable=false)` on stderr and stamps `"durable": false` on receipts. `--durability full` / `--durability full-sync` (`F_FULLFSYNC` / `fdatasync`) is the default.
+Notice: passing `--durability barrier` prints `[10xbrain notice] durability=barrier (durable=false)` on stderr and stamps `"durable": false` on receipts. `--durability full` / `--durability full-sync` (`F_FULLFSYNC` / `fdatasync`) is the default.
 
 ## Contract Invariants Enforced
 

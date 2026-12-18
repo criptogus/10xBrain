@@ -29,7 +29,7 @@ const PAGE_BYTES = 64 * MiB;
 const WINDOWS = PAGE_BYTES / REMOTE_PAGE_WINDOW_BYTES;
 const HEAP_SLACK = 16 * MiB;
 
-const spoolDir = mkdtempSync(join(tmpdir(), 'gbrain-paged-spool-'));
+const spoolDir = mkdtempSync(join(tmpdir(), 'tenxbrain-paged-spool-'));
 afterAll(() => rmSync(spoolDir, { recursive: true, force: true }));
 
 /** Window `i` of the synthetic page: REMOTE_PAGE_WINDOW_BYTES of ASCII lines that name the window. */

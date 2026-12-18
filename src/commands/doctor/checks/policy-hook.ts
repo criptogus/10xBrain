@@ -1,9 +1,9 @@
 /**
  * policy_hook_missing (three-features plan item 10): with enforcement on, every harness whose settings are on this
- * machine (Claude Code, Codex) runs gbrain's policy hook, and has run it in the last 7 days. Otherwise its own tool
- * calls (another server's send, spend or publish tools, a shell gbrain purge) are not gated, whatever the policy says.
+ * machine (Claude Code, Codex) runs tenxbrain's policy hook, and has run it in the last 7 days. Otherwise its own tool
+ * calls (another server's send, spend or publish tools, a shell tenxbrain purge) are not gated, whatever the policy says.
  * ok when nothing is enforced, when no harness is here, or when each one is wired and alive; warn names the harness
- * and the step: policy_hook_missing when the hook is not installed, incomplete or untrusted (gbrain policy setup), and
+ * and the step: policy_hook_missing when the hook is not installed, incomplete or untrusted (tenxbrain policy setup), and
  * policy_hook_silent when it is installed but the harness has not run it for 7 days (the hook was turned off in the
  * harness, or the harness runs from another settings file). Read-only.
  */
@@ -28,17 +28,17 @@ export async function runPolicyHookDoctor(ctx: DoctorContext, now = Date.now(), 
   if (mode === 'enforced' && missing.length) {
     const h = missing[0]!;
     checks.push({ name: 'policy_hook_missing', status: 'warn', details,
-      message: `policy_hook_missing: enforcement is on, but ${missing.map(m => `${m.harness} (${m.state})`).join(' and ')} does not run gbrain's policy hook, so its own tool calls are not gated. ${h.detail}.`,
-      fix: agentFix(['gbrain', 'policy', 'setup', '--harness', h.harness], `Installs (or repairs) gbrain's PreToolUse and PostToolUse hooks for ${h.harness}; a rerun keeps what is already done.`, 'policy_hook_missing') });
+      message: `policy_hook_missing: enforcement is on, but ${missing.map(m => `${m.harness} (${m.state})`).join(' and ')} does not run tenxbrain's policy hook, so its own tool calls are not gated. ${h.detail}.`,
+      fix: agentFix(['tenxbrain', 'policy', 'setup', '--harness', h.harness], `Installs (or repairs) tenxbrain's PreToolUse and PostToolUse hooks for ${h.harness}; a rerun keeps what is already done.`, 'policy_hook_missing') });
   } else if (mode === 'enforced' && silent.length) {
     checks.push({ name: 'policy_hook_missing', status: 'warn', details,
-      message: `policy_hook_silent: ${silent.map(s => s.harness).join(' and ')} has not run gbrain's policy hook for 7 days though it is installed, so the hook may be turned off in the harness or the harness may read another settings file.`,
-      fix: agentFix(['gbrain', 'policy', 'test', 'Bash', '--input', '{"command":"gbrain delete x --purge"}', '--harness', silent[0]!.harness], 'Shows what the hook answers; then run one gated tool call in the harness and run gbrain doctor again.', 'policy_hook_missing') });
+      message: `policy_hook_silent: ${silent.map(s => s.harness).join(' and ')} has not run tenxbrain's policy hook for 7 days though it is installed, so the hook may be turned off in the harness or the harness may read another settings file.`,
+      fix: agentFix(['tenxbrain', 'policy', 'test', 'Bash', '--input', '{"command":"tenxbrain delete x --purge"}', '--harness', silent[0]!.harness], 'Shows what the hook answers; then run one gated tool call in the harness and run tenxbrain doctor again.', 'policy_hook_missing') });
   } else {
     checks.push({ name: 'policy_hook_missing', status: 'ok', details,
-      message: mode !== 'enforced' ? 'Nothing is enforced, so no harness needs gbrain\'s policy hook.'
+      message: mode !== 'enforced' ? 'Nothing is enforced, so no harness needs tenxbrain\'s policy hook.'
         : !here.length ? 'No Claude Code or Codex settings on this machine, so no harness hook is needed here.'
-        : `Each harness here runs gbrain's policy hook: ${here.map(h => `${h.harness} (last ran ${h.last_seen ?? 'not yet'})`).join(', ')}.` });
+        : `Each harness here runs tenxbrain's policy hook: ${here.map(h => `${h.harness} (last ran ${h.last_seen ?? 'not yet'})`).join(', ')}.` });
   }
   return checks;
 }

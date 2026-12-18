@@ -10,7 +10,7 @@ import { runPersistenceAdministration } from '../../src/core/persistence/adminis
 import { writerAdminState } from '../../src/core/persistence/admin-intent.ts';
 
 const action = process.argv[2];
-const home = process.env.GBRAIN_HOME!;
+const home = process.env.TENX_HOME!;
 const config = loadConfig()!;
 configureGateway(buildGatewayConfig(config));
 const engine = new PGLiteEngine();
@@ -49,7 +49,7 @@ try {
     const receipts = await engine.executeRaw<{ request_id: string; state: string; slug: string; outcome: Record<string, unknown> }>("SELECT request_id,state,slug,outcome FROM persistence_requests WHERE operation='submit_job' ORDER BY sequence");
     const search = await engine.searchKeyword('lampreyfixture', { sourceId: 'default', limit: 10 });
     const [pending] = await engine.executeRaw<{ count: number }>("SELECT count(*)::integer AS count FROM persistence_requests WHERE state IN ('queued','running','recovering')");
-    const [leases] = await engine.executeRaw<{ count: number }>('SELECT count(*)::integer AS count FROM gbrain_cycle_locks');
+    const [leases] = await engine.executeRaw<{ count: number }>('SELECT count(*)::integer AS count FROM tenxbrain_cycle_locks');
     const files = atoms.map(atom => ({ slug: atom.slug, content: readFileSync(join(home, 'repo', `${atom.slug}.md`), 'utf8') }));
     console.log(`FIXTURE_RESULT ${JSON.stringify({ enabled: brain.enabled, atoms, chunks: chunks[0].count, receipts,
       searchSlugs: search.map(result => result.slug), pending: pending.count, leases: leases.count, files })}`);

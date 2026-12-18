@@ -81,7 +81,7 @@ function scanRegistrations(): string[] {
 
 async function loadedModules(code: string): Promise<string[]> {
   const proc = Bun.spawn([process.execPath, '-e', `${code}\nconsole.log(JSON.stringify(Object.keys(require.cache)));`], {
-    cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: '/nonexistent-gbrain-home' }, stdout: 'pipe', stderr: 'pipe',
+    cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: '/nonexistent-tenxbrain-home' }, stdout: 'pipe', stderr: 'pipe',
   });
   const [out, err, code_] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
   if (code_ !== 0) throw new Error(err);
@@ -117,7 +117,7 @@ describe('load-time registries under per-op loading', () => {
   test('a trust decision sees every proposal handler without the full registry loaded', async () => {
     const probe = (prelude: string) => {
       const out = Bun.spawnSync([process.execPath, '-e', `${prelude}\nconst m = await import('./src/core/trust/proposals.ts');\nconsole.log(JSON.stringify((await m.ensureTrustProposalHandlers()).sort()));`], {
-        cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: '/nonexistent-gbrain-home' },
+        cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: '/nonexistent-tenxbrain-home' },
       });
       if (out.exitCode !== 0) throw new Error(out.stderr.toString());
       return JSON.parse(out.stdout.toString().trim().split('\n').pop()!) as string[];

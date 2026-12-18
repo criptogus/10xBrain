@@ -722,7 +722,7 @@ describe('live PGLite websearch_to_tsquery parity + hybrid/search/query/recall i
       const oe = caught as OperationError;
       expect(oe.code).toBe('invalid_params');
       expect(oe.fix?.mcp?.tool).toBe('find_pages');
-      expect(oe.fix?.argv?.[0]).toBe('gbrain');
+      expect(oe.fix?.argv?.[0]).toBe('tenxbrain');
       expect(oe.fix?.argv?.[1]).toBe('find');
     }
   });
@@ -913,11 +913,11 @@ describe('live PGLite websearch_to_tsquery parity + hybrid/search/query/recall i
     expect(injectedRows[0]!.tsq).not.toContain("!'archiv'");
     expect(injectedRows[0]!.tsq).toContain("!'draft'");
 
-    // #5 + Astra narrow #1/#5: Non-English GBRAIN_FTS_LANGUAGE keeps compiledWebsearchQuery positive-only,
+    // #5 + Astra narrow #1/#5: Non-English TENX_FTS_LANGUAGE keeps compiledWebsearchQuery positive-only,
     // caps at 4096 chars, AND refuses match:"keyword" with exclusions instead of returning un-vetoed rows.
     const { ctx: frCtx } = makeCtx(engine);
     try {
-      await withEnv({ GBRAIN_FTS_LANGUAGE: 'french' }, async () => {
+      await withEnv({ TENX_FTS_LANGUAGE: 'french' }, async () => {
         resetFtsLanguageCache();
         const fr = parseQueryOperators('le OR projet -brouillon');
         expect(fr.compiledWebsearchQuery).toBe('le OR projet');

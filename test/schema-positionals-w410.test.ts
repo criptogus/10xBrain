@@ -18,13 +18,13 @@ let auditDir: string;
 let packPath: string;
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-schema-positionals-'));
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-schema-positionals-audit-'));
-  const dir = join(home, '.gbrain', 'schema-packs', 'mine');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-positionals-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-positionals-audit-'));
+  const dir = join(home, '.tenxbrain', 'schema-packs', 'mine');
   mkdirSync(dir, { recursive: true });
   const manifest = {
-    api_version: 'gbrain-schema-pack-v1', name: 'mine', version: '1.0.0', description: '',
-    gbrain_min_version: '0.38.0', extends: null, borrow_from: [],
+    api_version: 'tenxbrain-schema-pack-v1', name: 'mine', version: '1.0.0', description: '',
+    tenxbrain_min_version: '0.38.0', extends: null, borrow_from: [],
     page_types: [
       { name: 'person', primitive: 'entity', path_prefixes: ['people/'], aliases: ['human'], extractable: false, expert_routing: false },
       { name: 'company', primitive: 'entity', path_prefixes: ['companies/'], aliases: [], extractable: false, expert_routing: false },
@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => { rmSync(home, { recursive: true, force: true }); rmSync(auditDir, { recursive: true, force: true }); });
 
-const cli = (...args: string[]) => runCli(['schema', ...args], { home, cwd: home, env: { GBRAIN_AUDIT_DIR: auditDir }, timeoutMs: 60_000 });
+const cli = (...args: string[]) => runCli(['schema', ...args], { home, cwd: home, env: { TENX_AUDIT_DIR: auditDir }, timeoutMs: 60_000 });
 const pack = () => loadPackFromFile(packPath);
 
 describe('W4.10: schema subcommands skip flag values when reading names', () => {

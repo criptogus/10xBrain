@@ -11,7 +11,7 @@
  *      re-score SKIPPED; `expansion_partial` + `rescore_skipped`
  *   C. all embeds fail → keyword-only; `embed_unavailable`/`embed_timeout`
  *   D. every searchVector arm throws → keyword-only; `vector_arm_failed`
- *   E. GBRAIN_SEARCH_SALVAGE=off restores all-or-nothing (one variant
+ *   E. TENX_SEARCH_SALVAGE=off restores all-or-nothing (one variant
  *      failure abandons every embedding)
  *
  * Also pins the clean-run contract: degraded === [] (D3 "empty degraded =
@@ -60,14 +60,14 @@ const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedGbrainHome = process.env.GBRAIN_HOME;
-const savedSalvage = process.env.GBRAIN_SEARCH_SALVAGE;
+const savedtenxbrainHome = process.env.TENX_HOME;
+const savedSalvage = process.env.TENX_SEARCH_SALVAGE;
 
 beforeAll(async () => {
-  // Hermetic config home so the developer's real ~/.gbrain/config.json
+  // Hermetic config home so the developer's real ~/.tenxbrain/config.json
   // can't leak an embedding_model that changes column resolution.
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-salvage-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-salvage-'));
+  process.env.TENX_HOME = tmpHome;
 
   resetGateway();
   configureGateway({
@@ -98,17 +98,17 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
-  if (savedSalvage === undefined) delete process.env.GBRAIN_SEARCH_SALVAGE;
-  else process.env.GBRAIN_SEARCH_SALVAGE = savedSalvage;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
+  if (savedSalvage === undefined) delete process.env.TENX_SEARCH_SALVAGE;
+  else process.env.TENX_SEARCH_SALVAGE = savedSalvage;
   try { await engine.disconnect(); } catch { /* ignore */ }
   resetGateway();
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }
 });
 
 afterEach(() => {
-  delete process.env.GBRAIN_SEARCH_SALVAGE;
+  delete process.env.TENX_SEARCH_SALVAGE;
 });
 
 async function run(
@@ -212,9 +212,9 @@ describe('branch D — searchVector arm failure', () => {
   });
 });
 
-describe('ENG-7 kill switch — GBRAIN_SEARCH_SALVAGE=off', () => {
+describe('ENG-7 kill switch — TENX_SEARCH_SALVAGE=off', () => {
   test('one variant failure abandons ALL embeddings (all-or-nothing restored)', async () => {
-    process.env.GBRAIN_SEARCH_SALVAGE = 'off';
+    process.env.TENX_SEARCH_SALVAGE = 'off';
     const { results, meta } = await run('builder', {
       limit: 5,
       expansion: true,

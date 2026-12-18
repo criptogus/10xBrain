@@ -12,12 +12,12 @@
  {
   "caller": "src/core/persistence/journal.ts:868",
   "family": "persistence_requests",
-  "sql": "UPDATE persistence_requests SET state='running', execution_token=$2::uuid,claim_expires_at=now()+($3::double precision*interval '1 millisecond'), updated_at=now(),blocked_reason=NULL,claim_phase=$4::text::jsonb WHERE id=$1::uuid AND set_config('gbrain.refresh_barrier','1',true)='1' RETURNING *,EXISTS (SELECT 1 FROM persistence_requests earlier WHERE earlier.worktree_id=persistence_requests.worktree_id AND earlier.sequence<persistence_requests.sequence AND earlier.state='queued' AND COALESCE(earlier.intent->>'kind','') LIKE 'managed_sync_%') AS passed_sync, CASE WHEN COALESCE(persistence_requests.intent->>'kind','') LIKE 'managed_sync_%' THEN (SELECT max(sequence) FROM persistence_requests)::text END AS seen_sequence"
+  "sql": "UPDATE persistence_requests SET state='running', execution_token=$2::uuid,claim_expires_at=now()+($3::double precision*interval '1 millisecond'), updated_at=now(),blocked_reason=NULL,claim_phase=$4::text::jsonb WHERE id=$1::uuid AND set_config('tenxbrain.refresh_barrier','1',true)='1' RETURNING *,EXISTS (SELECT 1 FROM persistence_requests earlier WHERE earlier.worktree_id=persistence_requests.worktree_id AND earlier.sequence<persistence_requests.sequence AND earlier.state='queued' AND COALESCE(earlier.intent->>'kind','') LIKE 'managed_sync_%') AS passed_sync, CASE WHEN COALESCE(persistence_requests.intent->>'kind','') LIKE 'managed_sync_%' THEN (SELECT max(sequence) FROM persistence_requests)::text END AS seen_sequence"
  },
  {
   "caller": "src/core/persistence/journal.ts:921",
   "family": "persistence_requests",
-  "sql": "UPDATE persistence_requests SET claim_expires_at=now()+($3::double precision*interval '1 millisecond'),updated_at=now(),claim_phase=COALESCE($4::text::jsonb,claim_phase) WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running' AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING id"
+  "sql": "UPDATE persistence_requests SET claim_expires_at=now()+($3::double precision*interval '1 millisecond'),updated_at=now(),claim_phase=COALESCE($4::text::jsonb,claim_phase) WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running' AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING id"
  },
  {
   "caller": "src/core/persistence/canonical-projections.ts:808",
@@ -57,7 +57,7 @@
  {
   "caller": "src/core/persistence/consumer.ts:972",
   "family": "persistence_requests",
-  "sql": "WITH expired AS ( SELECT r.id FROM persistence_requests r WHERE r.state='running' AND r.recovery IS NULL AND r.publication_started=false AND set_config('gbrain.persistence_protocol','2',true)='2' AND (r.claim_expires_at<now() OR r.claim_phase->>'token'=r.execution_token::text AND concat_ws(':',r.claim_phase->'owner'->>'pid',r.claim_phase->'owner'->>'nonce',r.claim_phase->'owner'->>'start')=ANY($3::text[])) AND (r.worktree_id IS NULL OR EXISTS (SELECT 1 FROM persistence_worktrees w WHERE w.id=r.worktree_id AND w.owner_host_id=$1::uuid)) ORDER BY r.sequence LIMIT 100 FOR UPDATE OF r SKIP LOCKED) UPDATE persistence_requests r SET state='queued',execution_token=NULL,claim_expires_at=NULL, preparation_attempts=r.preparation_attempts+CASE WHEN $2::boolean THEN CASE WHEN r.claim_phase->>'phase'='preparing' AND r.claim_phase->>'token'=r.execution_token::text THEN 1 ELSE 0 END ELSE 0 END FROM expired WHERE r.id=expired.id"
+  "sql": "WITH expired AS ( SELECT r.id FROM persistence_requests r WHERE r.state='running' AND r.recovery IS NULL AND r.publication_started=false AND set_config('tenxbrain.persistence_protocol','2',true)='2' AND (r.claim_expires_at<now() OR r.claim_phase->>'token'=r.execution_token::text AND concat_ws(':',r.claim_phase->'owner'->>'pid',r.claim_phase->'owner'->>'nonce',r.claim_phase->'owner'->>'start')=ANY($3::text[])) AND (r.worktree_id IS NULL OR EXISTS (SELECT 1 FROM persistence_worktrees w WHERE w.id=r.worktree_id AND w.owner_host_id=$1::uuid)) ORDER BY r.sequence LIMIT 100 FOR UPDATE OF r SKIP LOCKED) UPDATE persistence_requests r SET state='queued',execution_token=NULL,claim_expires_at=NULL, preparation_attempts=r.preparation_attempts+CASE WHEN $2::boolean THEN CASE WHEN r.claim_phase->>'phase'='preparing' AND r.claim_phase->>'token'=r.execution_token::text THEN 1 ELSE 0 END ELSE 0 END FROM expired WHERE r.id=expired.id"
  },
  {
   "caller": "src/core/last-retrieved.ts:224",
@@ -77,7 +77,7 @@
  {
   "caller": "src/core/persistence/memory-proposals.ts:193",
   "family": "memory_proposals",
-  "sql": "UPDATE memory_proposals SET state='expired', reason=$1, decided_by='gbrain:expiry', decided_at=now(), updated_at=now() WHERE state='awaiting_owner' AND expires_at<=now() RETURNING 1"
+  "sql": "UPDATE memory_proposals SET state='expired', reason=$1, decided_by='tenxbrain:expiry', decided_at=now(), updated_at=now() WHERE state='awaiting_owner' AND expires_at<=now() RETURNING 1"
  },
  {
   "caller": "src/core/persistence/memory-proposals.ts:214",

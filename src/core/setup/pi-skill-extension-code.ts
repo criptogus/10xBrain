@@ -1,11 +1,11 @@
 /**
  * pi-skill-extension-code.ts — the files of the generated Pi extension
- * `gbrain-skill-resolver` (written by pi-skill-extension.ts into
- * $PI_CODING_AGENT_DIR/extensions/gbrain-skill-resolver): index.js, the
+ * `tenxbrain-skill-resolver` (written by pi-skill-extension.ts into
+ * $PI_CODING_AGENT_DIR/extensions/tenxbrain-skill-resolver): index.js, the
  * extension Pi loads into its own Node process, and worker.js, the same
  * resolver worker thread the OpenClaw plugin runs (it rebuilds with harness
  * pi and acknowledges each commit, so a one-shot `pi -p` can wait for it
- * before it exits). Only paths and the gbrain bin are baked in, never pins
+ * before it exits). Only paths and the tenxbrain bin are baked in, never pins
  * or a library path.
  */
 import { LARGE_CATALOG_DEADLINE_MS, LARGE_CATALOG_SKILLS, WARM_DEADLINE_MS } from '../skills/resolver/limits.ts';
@@ -13,12 +13,12 @@ import { openclawSkillWorkerJs } from './openclaw-skill-plugin-code.ts';
 
 export const PI_SKILL_EXTENSION_CODE_VERSION = 2;
 
-export interface PiLoaderConstants { home: string; libDir: string; statePath: string; logDir: string; workerPath: string; gbrainBin: string; gbrainHomeEnv: string | null }
+export interface PiLoaderConstants { home: string; libDir: string; statePath: string; logDir: string; workerPath: string; tenxbrainBin: string; tenxbrainHomeEnv: string | null }
 
-const LOADER_JS = String.raw`// Managed by gbrain setup pi; a re-run rewrites this file. Remove: gbrain setup pi --skill-loading off
-// gbrain-skill-resolver for Pi: before each user run, up to a few installed skills that fit the prompt go to the
+const LOADER_JS = String.raw`// Managed by tenxbrain setup pi; a re-run rewrites this file. Remove: tenxbrain setup pi --skill-loading off
+// tenxbrain-skill-resolver for Pi: before each user run, up to a few installed skills that fit the prompt go to the
 // model as one hidden message, and the operator's pinned skills as a system prompt section. Settings come from a
-// data-only state file gbrain writes, re-read when it changes. Every failure lets the run go ahead unchanged, and
+// data-only state file tenxbrain writes, re-read when it changes. Every failure lets the run go ahead unchanged, and
 // no handler waits longer than the deadline (longer on a run whose worker is still starting, or over a catalog of more than
 // LARGE_CATALOG_SKILLS skills).
 import { Worker } from 'node:worker_threads';
@@ -32,12 +32,12 @@ const LIB_DIR = __LIB_DIR__;
 const STATE_PATH = __STATE__;
 const LOG_DIR = __LOG_DIR__;
 const WORKER_PATH = __WORKER__;
-const GBRAIN_BIN = __BIN__;
-const GBRAIN_HOME_ENV = __GBRAIN_HOME_ENV__;
-const FLAG = 'gbrain-skill-resolver';
-const SECTION = 'gbrain_pinned_skills';
-const MESSAGE_TYPE = 'gbrain-skill-suggestions';
-const TEST_DEADLINE_MS = Number(process.env.GBRAIN_TEST_PI_SKILL_DEADLINE_MS) || 0;
+const TENX_BIN = __BIN__;
+const TENX_HOME_ENV = __TENX_HOME_ENV__;
+const FLAG = 'tenxbrain-skill-resolver';
+const SECTION = 'tenxbrain_pinned_skills';
+const MESSAGE_TYPE = 'tenxbrain-skill-suggestions';
+const TEST_DEADLINE_MS = Number(process.env.TENX_TEST_PI_SKILL_DEADLINE_MS) || 0;
 const WARM_DEADLINE_MS = ${WARM_DEADLINE_MS};
 const LARGE_CATALOG_SKILLS = ${LARGE_CATALOG_SKILLS};
 const LARGE_CATALOG_DEADLINE_MS = ${LARGE_CATALOG_DEADLINE_MS};
@@ -182,14 +182,14 @@ function hiddenFrom(event, s) {
 function checkSkew(s) {
   if (skewChecked) return;
   skewChecked = true;
-  const env = { ...process.env, ...(GBRAIN_HOME_ENV ? { GBRAIN_HOME: GBRAIN_HOME_ENV } : {}) };
-  delete env.GBRAIN_SKILL_LOADING;
-  const probe = execFile(GBRAIN_BIN, ['--version'], { timeout: 10_000, env }, (err, stdout) => {
+  const env = { ...process.env, ...(TENX_HOME_ENV ? { TENX_HOME: TENX_HOME_ENV } : {}) };
+  delete env.TENX_SKILL_LOADING;
+  const probe = execFile(TENX_BIN, ['--version'], { timeout: 10_000, env }, (err, stdout) => {
     const v = !err && /\d+\.\d+\.\d+(?:\.\d+)?/.exec(String(stdout));
-    if (!v || v[0] === s.gbrain_version) return;
-    const child = execFile(GBRAIN_BIN, ['setup', 'pi', '--skills-index-only'], { timeout: 300_000, env }, () => {
+    if (!v || v[0] === s.tenxbrain_version) return;
+    const child = execFile(TENX_BIN, ['setup', 'pi', '--skills-index-only'], { timeout: 300_000, env }, () => {
       const after = readState();
-      if (!after || after.gbrain_version !== v[0]) log({ outcome: 'error', code: 'skill_resolver_library_skew', cli: v[0], library: after ? after.gbrain_version : null });
+      if (!after || after.tenxbrain_version !== v[0]) log({ outcome: 'error', code: 'skill_resolver_library_skew', cli: v[0], library: after ? after.tenxbrain_version : null });
     });
     if (child.unref) child.unref();
   });
@@ -242,8 +242,8 @@ async function beforeAgentStart(event, ctx) {
   return finish({ outcome, suggested: names, strengths: reply.strengths, hidden: runtimeHidden.length, code: reply.code || null }, names.length ? reply.block : '');
 }
 
-export default function gbrainSkillResolver(pi) {
-  pi.registerFlag(FLAG, { description: 'gbrain skill resolver is loaded (managed by gbrain setup pi; this flag changes nothing)', type: 'boolean', default: false });
+export default function tenxbrainSkillResolver(pi) {
+  pi.registerFlag(FLAG, { description: 'tenxbrain skill resolver is loaded (managed by tenxbrain setup pi; this flag changes nothing)', type: 'boolean', default: false });
   try { const s = readState(); if (s && s.mode === 'live') { ensureWorker(s); refreshSkillCount(s.catalog); } } catch { /* the first run starts it */ }
   pi.on('session_start', () => { try { const s = readState(); if (s && s.mode === 'live') { ensureWorker(s); checkSkew(s); } } catch { /* best effort */ } });
   pi.on('before_agent_start', async (event, ctx) => { try { return await beforeAgentStart(event, ctx); } catch { return undefined; } });
@@ -251,7 +251,7 @@ export default function gbrainSkillResolver(pi) {
   pi.on('session_shutdown', async () => { try { await flush(500); await logTail; } catch { /* best effort */ } dropWorker(); });
 }
 
-/** One shadow turn through the worker (gbrain setup pi's self-test, under Node); commits nothing. */
+/** One shadow turn through the worker (tenxbrain setup pi's self-test, under Node); commits nothing. */
 export async function selfTest(message) {
   const s = readState();
   if (!s) return { ok: false, code: 'skill_resolver_state_missing' };
@@ -281,14 +281,14 @@ export function piSkillWorkerJs(): string {
   const base = openclawSkillWorkerJs();
   if (!base.includes(OPENCLAW_REBUILD) || !base.includes(OPENCLAW_COMMIT_ACK)) throw new Error('the OpenClaw resolver worker changed shape; update piSkillWorkerJs');
   return base
-    .replace('// Managed by gbrain setup openclaw (gbrain-skill-resolver worker thread)', '// Managed by gbrain setup pi (gbrain-skill-resolver worker thread)')
+    .replace('// Managed by tenxbrain setup openclaw (tenxbrain-skill-resolver worker thread)', '// Managed by tenxbrain setup pi (tenxbrain-skill-resolver worker thread)')
     .replace(OPENCLAW_REBUILD, "harness: 'pi' }, { home })");
 }
 
 export function piSkillLoaderJs(c: PiLoaderConstants): string {
   const values: Record<string, string> = {
     __HOME__: JSON.stringify(c.home), __LIB_DIR__: JSON.stringify(c.libDir), __STATE__: JSON.stringify(c.statePath), __LOG_DIR__: JSON.stringify(c.logDir),
-    __WORKER__: JSON.stringify(c.workerPath), __BIN__: JSON.stringify(c.gbrainBin), __GBRAIN_HOME_ENV__: JSON.stringify(c.gbrainHomeEnv),
+    __WORKER__: JSON.stringify(c.workerPath), __BIN__: JSON.stringify(c.tenxbrainBin), __TENX_HOME_ENV__: JSON.stringify(c.tenxbrainHomeEnv),
   };
-  return LOADER_JS.replace(/__(HOME|LIB_DIR|STATE|LOG_DIR|WORKER|BIN|GBRAIN_HOME_ENV)__/g, (m) => values[m]!);
+  return LOADER_JS.replace(/__(HOME|LIB_DIR|STATE|LOG_DIR|WORKER|BIN|TENX_HOME_ENV)__/g, (m) => values[m]!);
 }

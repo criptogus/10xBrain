@@ -1,13 +1,13 @@
 /**
- * MEMORY_VERBS v1 — `gbrain protocol` (Cathedral 1, E2 + E4 + D6C).
+ * MEMORY_VERBS v1 — `tenxbrain protocol` (Cathedral 1, E2 + E4 + D6C).
  *
- *   gbrain protocol [--json]            machine-readable verb schemas + version
- *   gbrain protocol conformance [...]   certify an MCP endpoint against the contract
- *   gbrain protocol stats [--days N]    local verb usage + TTHW (never uploaded)
+ *   tenxbrain protocol [--json]            machine-readable verb schemas + version
+ *   tenxbrain protocol conformance [...]   certify an MCP endpoint against the contract
+ *   tenxbrain protocol stats [--days N]    local verb usage + TTHW (never uploaded)
  *
  * Conformance targets:
- *   (default)                     spawn gbrain's own stdio server (self-certify)
- *   --target http://host/mcp      Streamable HTTP endpoint [--token gbrain_xxx]
+ *   (default)                     spawn tenxbrain's own stdio server (self-certify)
+ *   --target http://host/mcp      Streamable HTTP endpoint [--token tenxbrain_xxx]
  *   --target "cmd arg arg"        spawn any stdio MCP server (space-split; for
  *                                 commands with complex quoting, certify via a
  *                                 small wrapper script)
@@ -32,30 +32,30 @@ import { readVerbUsage, earliestVerbUsageTs, usageLogPath } from '../core/verbs/
 import { loadConfig } from '../core/config.ts';
 import { setCliExitVerdict } from '../core/cli-force-exit.ts';
 
-const HELP = `gbrain protocol — the MEMORY_VERBS v1 wire contract (frozen, additive-forever)
+const HELP = `tenxbrain protocol — the MEMORY_VERBS v1 wire contract (frozen, additive-forever)
 
 Usage:
-  gbrain protocol [--json]              Print the protocol: verb input schemas
+  tenxbrain protocol [--json]              Print the protocol: verb input schemas
                                         (from live defs), response schemas, error
                                         contract, version. --json for machines.
-  gbrain protocol conformance           Certify an MCP endpoint against the
-                                        contract. Default target: gbrain's own
+  tenxbrain protocol conformance           Certify an MCP endpoint against the
+                                        contract. Default target: tenxbrain's own
                                         stdio server (self-certification).
-    --target http://host:3131/mcp       HTTP MCP endpoint (add --token gbrain_xxx)
+    --target http://host:3131/mcp       HTTP MCP endpoint (add --token tenxbrain_xxx)
     --target "bun run src/cli.ts serve" Any stdio MCP server command
     --synthesize                        Also live-call synthesize (costs money
                                         when an LLM key is configured; without
                                         one it asserts the clean 'unavailable'
                                         error — what CI does)
     --json                              Machine-readable report
-  gbrain protocol stats [--days N]      Per-verb usage, error rate, budget drops,
+  tenxbrain protocol stats [--days N]      Per-verb usage, error rate, budget drops,
                                         entity hit rate, TTHW (install -> first
                                         verb call). Local JSONL only — this data
                                         never leaves the machine. Default 30 days.
 
 Docs: docs/protocol/MEMORY_VERBS_v1.md
 Why default surface is 'full': verbs is for agents and quickstarts
-(gbrain serve --surface verbs); full preserves existing advanced tooling.`;
+(tenxbrain serve --surface verbs); full preserves existing advanced tooling.`;
 
 export async function runProtocol(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
@@ -79,7 +79,7 @@ export async function runProtocol(args: string[]): Promise<void> {
   console.error(`Unknown protocol subcommand: ${sub}`);
   console.log(HELP);
   // [ship P1.3] PGLite/WASM clobbers process.exitCode; the CLI exit seam reads
-  // the gbrain-owned verdict (setCliExitVerdict), not process.exitCode.
+  // the tenxbrain-owned verdict (setCliExitVerdict), not process.exitCode.
   setCliExitVerdict(1);
 }
 
@@ -123,7 +123,7 @@ function printProtocol(json: boolean): void {
     console.log(`  ${name}(${params})`);
     console.log(`      ${op.description.split('. ')[0]}.`);
   }
-  console.log(`\nFull schemas: gbrain protocol --json`);
+  console.log(`\nFull schemas: tenxbrain protocol --json`);
   console.log(`Doc: docs/protocol/MEMORY_VERBS_v1.md`);
 }
 
@@ -138,7 +138,7 @@ async function runConformanceCommand(args: string[]): Promise<void> {
   const token = tokenIdx >= 0 ? args[tokenIdx + 1] : null;
 
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-  const client = new Client({ name: 'gbrain-conformance', version: '1.0.0' }, { capabilities: {} });
+  const client = new Client({ name: 'tenxbrain-conformance', version: '1.0.0' }, { capabilities: {} });
 
   let transport: { close(): Promise<void> };
   if (target && /^https?:\/\//.test(target)) {
@@ -158,7 +158,7 @@ async function runConformanceCommand(args: string[]): Promise<void> {
       cmdArgs = parts.slice(1);
     } else {
       // Self-certification: spawn our own server. Dev (bun run src/cli.ts)
-      // vs compiled binary both resolve to "this gbrain, serve".
+      // vs compiled binary both resolve to "this tenxbrain, serve".
       const entry = process.argv[1] ?? '';
       if (entry.endsWith('.ts')) {
         command = process.execPath;
@@ -207,9 +207,9 @@ async function runConformanceCommand(args: string[]): Promise<void> {
       }
       console.log(`\n${report.passed} passed, ${report.failed} failed, ${report.skipped} skipped`);
       if (report.cleanup.page === 'failed' || report.cleanup.page === 'skipped') {
-        console.log(`Cleanup: did not delete the synthetic conformance page (${report.cleanup.detail}); delete it with gbrain delete.`);
+        console.log(`Cleanup: did not delete the synthetic conformance page (${report.cleanup.detail}); delete it with tenxbrain delete.`);
       } else if (report.cleanup.page === 'seed_pending') {
-        console.log(`Cleanup: synthetic conformance page creation is still pending (${report.cleanup.detail}); once it commits, delete it with gbrain delete.`);
+        console.log(`Cleanup: synthetic conformance page creation is still pending (${report.cleanup.detail}); once it commits, delete it with tenxbrain delete.`);
       } else if (report.cleanup.page === 'pending') {
         console.log(`Cleanup: synthetic conformance page deletion is pending (${report.cleanup.detail}).`);
       }

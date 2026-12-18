@@ -8,7 +8,7 @@
  *    removes the temporary copy and requeues the request with the exact prior bytes and no recovery bytes held. A copy
  *    torn at the stage's own name (what a crash mid-copy left before the temporary name) while the file still holds
  *    its prior bytes is dropped the same way. When recovery truly cannot proceed (the file was removed and its copy is
- *    torn) the pass records `unexpected_staging_bytes` instead of throwing, and the `gbrain repair stuck-recovery`
+ *    torn) the pass records `unexpected_staging_bytes` instead of throwing, and the `tenxbrain repair stuck-recovery`
  *    preview still runs: it counts that record, and lists a large-file record blocked on an edited file as a resolvable
  *    item (stuck-recovery-large.slow.test.ts resolves one) instead of aborting.
  * 2. Fails when: a torn copy at the stage name throws `unexpected_staging_bytes` on every pass without recording it (the
@@ -81,9 +81,9 @@ const cases: Case[] = [
 for (const c of cases) {
   test(`a large soft delete ${c.name}`, async () => {
     for (const kind of testBackends()) {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-large-stage-crash-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-large-stage-crash-'));
       const configPath = join(home, 'worker.json');
-      const database = `gbrain_test_large_stage_${randomUUID().replaceAll('-', '')}`;
+      const database = `tenxbrain_test_large_stage_${randomUUID().replaceAll('-', '')}`;
       let admin: ReturnType<typeof postgres> | undefined;
       let databaseUrl: string | undefined;
       if (kind === 'postgres') {
@@ -95,8 +95,8 @@ for (const c of cases) {
       const root = join(home, 'root');
       writeFileSync(configPath, JSON.stringify({ engine: kind, database_path: join(home, 'db'), database_url: databaseUrl, root,
         sourceId: 'stage-crash-example', slug: 'notes/large', bytes: 25 * MiB }));
-      const env = { ...process.env, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-        GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SWEEP: '0', OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+      const env = { ...process.env, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+        TENX_SKIP_STARTUP_HOOKS: '1', TENX_BACKUP_CHECK: '0', TENX_SWEEP: '0', OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
       const run: Run = async (mode, boundary = '') => {
         const child = Bun.spawn([process.execPath, worker, mode, configPath, boundary], { cwd: home, env, stdout: 'pipe', stderr: 'pipe' });
         const errors = new Response(child.stderr).text();

@@ -416,7 +416,7 @@ describe('phaseBFenceFacts — missing pages and occupied fence rows', () => {
       'SELECT row_num FROM facts WHERE id = $1', [id],
     ))[0].row_num).toBeNull();
 
-    const malformed = '# Notes\n\n## Facts\n<!--- gbrain:facts:begin -->\n| not a valid header |\n<!--- gbrain:facts:end -->\n';
+    const malformed = '# Notes\n\n## Facts\n<!--- tenxbrain:facts:begin -->\n| not a valid header |\n<!--- tenxbrain:facts:end -->\n';
     writeFileSync(path, malformed);
     await seedLegacyFact({ entity_slug: slug, fact: 'New fact' });
     expect((await __testing.phaseBFenceFacts(engine, OPTS)).status).toBe('failed');
@@ -501,8 +501,8 @@ describe('phaseCVerify', () => {
     const path = join(brainDir, 'people/alice.md');
     const body = readFileSync(path, 'utf-8');
     const corrupted = body.replace(
-      '<!--- gbrain:facts:end -->',
-      '| 99 | extra row | fact | 1.0 | world | medium | 2026-01-01 |  | manual |  |\n<!--- gbrain:facts:end -->',
+      '<!--- tenxbrain:facts:end -->',
+      '| 99 | extra row | fact | 1.0 | world | medium | 2026-01-01 |  | manual |  |\n<!--- tenxbrain:facts:end -->',
     );
     writeFileSync(path, corrupted, 'utf-8');
 
@@ -756,8 +756,8 @@ describe('phaseCVerify', () => {
     const validRow: ParsedFact = { ...fenceRow(1, 'Prefers tea'), source: 'cli:extract-conversation-facts' };
     const secretText = 'SECRET_PRIVATE_MEDICAL_DETAIL_DO_NOT_LEAK';
     const tableWithBrokenRow = renderFactsTable([validRow]).replace(
-      '<!--- gbrain:facts:end -->',
-      `| 2 | ${secretText} | only-three-cells |\n<!--- gbrain:facts:end -->`,
+      '<!--- tenxbrain:facts:end -->',
+      `| 2 | ${secretText} | only-three-cells |\n<!--- tenxbrain:facts:end -->`,
     );
     const filePath = join(brainDir, `${SLUG}.md`);
     mkdirSync(join(brainDir, 'people'), { recursive: true });

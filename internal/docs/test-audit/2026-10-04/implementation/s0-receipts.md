@@ -27,7 +27,7 @@ by another lane; its jobs are outside this lane's files).
 
 ## Rollout proof (X2: one shard first)
 
-`GBRAIN_TEST_RECEIPT_DIR=… COVERAGE_DIR=… bun scripts/capture-test-log.ts --job 'test (8)' … -- bash scripts/test-shard.sh 8 8`
+`TENX_TEST_RECEIPT_DIR=… COVERAGE_DIR=… bun scripts/capture-test-log.ts --job 'test (8)' … -- bash scripts/test-shard.sh 8 8`
 on Bun 1.4.2: exit 0, console output unchanged (`4215 pass / 9 skip / 0 fail`,
 309 files), `coverage/shard/lcov.info` and `lane-manifest.json` written, and
 the JUnit receipt read by the ledger as 309 files, 4215 executed, 9 skipped.

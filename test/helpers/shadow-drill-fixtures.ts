@@ -22,7 +22,7 @@ export const SEED = {
   unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, non_terminal_jobs: 0, segmented_pages: 0, losses: { values: {}, not_copied: [], gaps: {} },
 } as unknown as SeedRecord;
 
-export const BUILD: EpochBuild = { gbrain_commit: COMMIT, gbrain_version: VERSION, addon_target: TARGET };
+export const BUILD: EpochBuild = { tenxbrain_commit: COMMIT, tenxbrain_version: VERSION, addon_target: TARGET };
 
 /** A shadow directory with a seed record and an epoch (build recorded unless `build` is null). Returns the epoch. */
 export function writeEpoch(dir: string, opts: { build?: EpochBuild | null; addon?: string | null } = {}): EpochManifest {
@@ -46,10 +46,10 @@ export function writeStoreFiles(dir: string, bytes = 4096, formatVersion = FORMA
 export type Gate = { verdict: string; threshold: unknown; measured: unknown; rows: unknown; losses: unknown };
 export const passGate = (): Gate => ({ verdict: 'PASS', threshold: 'P@5 at least both values', measured: 0.95, rows: [], losses: [] });
 
-/** The published file as an object, in the schema gbrain-evals emits (`engine-bench.eval-gates/1`); `patch` edits it. */
+/** The published file as an object, in the schema tenxbrain-evals emits (`engine-bench.eval-gates/1`); `patch` edits it. */
 export function gatesObject(patch: (f: Record<string, unknown>) => void = () => undefined): Record<string, unknown> {
   const f: Record<string, unknown> = {
-    schema_version: 'engine-bench.eval-gates/1', gbrain_commit: COMMIT, gbrain_tag: TAG, rust_addon_sha256: ADDON_SHA, engine_format_version: String(FORMAT_VERSION),
+    schema_version: 'engine-bench.eval-gates/1', tenxbrain_commit: COMMIT, tenxbrain_tag: TAG, rust_addon_sha256: ADDON_SHA, engine_format_version: String(FORMAT_VERSION),
     evals_commit: EVALS_COMMIT, generated_at: '2026-11-28T09:00:00Z', target: TARGET, status: 'FINAL',
     gates: { E1: passGate(), E2: passGate(), E3: passGate() }, receipt_links: [{ role: 'answers', path: 'docs/benchmarks/answers.json', sha256: 'a'.repeat(64) }],
   };
@@ -58,12 +58,12 @@ export function gatesObject(patch: (f: Record<string, unknown>) => void = () => 
 }
 
 export const evalPath = (tag = TAG, evals = EVALS_COMMIT): string => `eval/results/engine-bench/eval-gates/${tag}/${evals}.json`;
-export const evalUrl = (ref = EVALS_REF, tag = TAG, evals = EVALS_COMMIT): string => `https://raw.githubusercontent.com/garrytan/gbrain-evals/${ref}/${evalPath(tag, evals)}`;
+export const evalUrl = (ref = EVALS_REF, tag = TAG, evals = EVALS_COMMIT): string => `https://raw.githubusercontent.com/garrytan/tenxbrain-evals/${ref}/${evalPath(tag, evals)}`;
 
 /** The pin for a file's text; `patch` edits it. */
 export function pinFor(text: string, patch: (p: Record<string, unknown>) => void = () => undefined): Record<string, unknown> {
   const p: Record<string, unknown> = {
-    schema_version: 1, gbrain_tag: TAG, gbrain_commit: COMMIT, evals_commit: EVALS_COMMIT, evals_ref: EVALS_REF, path: evalPath(), url: evalUrl(),
+    schema_version: 1, tenxbrain_tag: TAG, tenxbrain_commit: COMMIT, evals_commit: EVALS_COMMIT, evals_ref: EVALS_REF, path: evalPath(), url: evalUrl(),
     sha256: sha256(text), target: TARGET,
   };
   patch(p);

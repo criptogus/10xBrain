@@ -3,7 +3,7 @@
  * agent operator wave spec).
  *
  * Protects: MCP initialize, whoami and write receipts call the config plane on
- * every request, and doctor / `gbrain://capabilities` call the probed tier. A
+ * every request, and doctor / `tenxbrain://capabilities` call the probed tier. A
  * regression that makes the config plane touch the network or re-read the
  * lock per call, or makes the probed tier call getStats/getHealth (the #5061
  * cost class), skip its cache, double-run concurrent probes, or hang past its
@@ -16,7 +16,7 @@ import {
 } from '../src/core/readiness.ts';
 import { LATEST_VERSION } from '../src/core/migrate.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 interface SpyEngine { engine: BrainEngine; calls: string[] }
 
@@ -58,7 +58,7 @@ describe('config plane cost', () => {
     let peeks = 0;
     __setLockPeekForTests(() => { peeks++; return { held: false }; });
     try {
-      const cfg = { engine: 'pglite', database_path: '/brains/cost.pglite', embedding_disabled: true } as GBrainConfig;
+      const cfg = { engine: 'pglite', database_path: '/brains/cost.pglite', embedding_disabled: true } as TenxBrainConfig;
       const first = configReadiness(cfg, { transport: 'stdio' });
       for (let i = 0; i < 50; i++) {
         expect(configReadiness(cfg, { transport: 'stdio' })).toBe(first);
@@ -76,8 +76,8 @@ describe('config plane cost', () => {
   test('Postgres and thin-client configs never read the PGLite lock', () => {
     let peeks = 0;
     __setLockPeekForTests(() => { peeks++; return { held: false }; });
-    configReadiness({ engine: 'postgres', database_url: 'postgres://x/y' } as GBrainConfig, { transport: 'stdio' });
-    configReadiness({ engine: 'pglite', remote_mcp: { mcp_url: 'https://h/mcp' } } as unknown as GBrainConfig, { transport: 'http' });
+    configReadiness({ engine: 'postgres', database_url: 'postgres://x/y' } as TenxBrainConfig, { transport: 'stdio' });
+    configReadiness({ engine: 'pglite', remote_mcp: { mcp_url: 'https://h/mcp' } } as unknown as TenxBrainConfig, { transport: 'http' });
     expect(peeks).toBe(0);
   });
 });

@@ -34,7 +34,7 @@ import { LEGACY_EMBEDDING_CONFIG } from '../helpers/legacy-embedding-config.ts';
 
 // Local opt-in configuration; container CI must not import developer credentials.
 const envPath = resolve(import.meta.dir, '../../.env.testing');
-if (process.env.GBRAIN_CI_DISABLE_TEST_ENV_FILE !== '1' && existsSync(envPath)) {
+if (process.env.TENX_CI_DISABLE_TEST_ENV_FILE !== '1' && existsSync(envPath)) {
   const lines = readFileSync(envPath, 'utf-8').split('\n');
   for (const line of lines) {
     const trimmed = line.trim();
@@ -197,7 +197,7 @@ export async function setupDB(options: { replayMigrations?: boolean } = {}): Pro
     // A file that activated managed persistence and exited without
     // deactivating leaves the writer guard armed, and its sources trigger
     // rejects the reset below (writer_coordinator_required). A fresh-database
-    // `gbrain init` also raises the writer protocol floor to 2 with shared
+    // `tenxbrain init` also raises the writer protocol floor to 2 with shared
     // skill bundles on, after which every protocol-1 request is refused
     // (writer_upgrade_required). Restore the schema defaults (disabled, floor
     // 1, bundles off) first. The floor trigger forbids lowering it by UPDATE,
@@ -219,7 +219,7 @@ export async function setupDB(options: { replayMigrations?: boolean } = {}): Pro
   }
 
   // Must run after DELETE FROM sources above because deleting an owner_only source
-  // fires gbrain_owner_only_source_changed_trg, which re-calls gbrain_owner_only_hold().
+  // fires tenxbrain_owner_only_source_changed_trg, which re-calls tenxbrain_owner_only_hold().
   await conn.unsafe(`DO $reset_owner_only$ BEGIN
     IF pg_catalog.to_regclass('public.owner_only_marks') IS NOT NULL THEN
       TRUNCATE public.owner_only_marks;
@@ -399,7 +399,7 @@ export const FIXTURES_PATH = FIXTURES_DIR;
  * Used by the v15→v23 chain E2E to simulate the field report's starting
  * state (schema at v15, ~100 real rows, kick off full migration). Before
  * this helper, no CLI flag or test hook existed to stop the migration
- * chain at an intermediate version — `gbrain init --migrate-only` always
+ * chain at an intermediate version — `tenxbrain init --migrate-only` always
  * ran to latest.
  *
  * Caveats:

@@ -76,7 +76,7 @@ export function isStatementTimeout(error: unknown): error is { code: string } {
   return typeof code === 'string' && DEADLINE_SQLSTATES.has(code);
 }
 
-const SHARED_READ = Symbol('gbrain.shared-read');
+const SHARED_READ = Symbol('tenxbrain.shared-read');
 /**
  * Flip lane C: the failure of a read several preparations share (group-publish.ts `preparationReads`), handed to every member
  * waiting on it. It ran without any member's bound, so it is no member's own statement: a bounded member never reads it as

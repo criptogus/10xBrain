@@ -7,8 +7,8 @@
  * a consumer claim without the barrier's session declaration (an older binary) cannot move a deferred row; a replay of the
  * request id returns the same receipt; a write past the wait limit ends `refresh_barrier_expired` with its counters
  * released; a token revoked while its write waits ends it `permission_denied`; every write during a refresh is deferred, with no per-refresh cap; a live consumer without the capability keeps the
- * refusal; a repo-less source is never deferred; `gbrain upgrade --check-downgrade` exits 3 while a deferred write waits.
- * Seams: the real refresh state machine paused at its drained boundary (`hooks.boundary`); GBRAIN_REFRESH_BARRIER.
+ * refusal; a repo-less source is never deferred; `tenxbrain upgrade --check-downgrade` exits 3 while a deferred write waits.
+ * Seams: the real refresh state machine paused at its drained boundary (`hooks.boundary`); TENX_REFRESH_BARRIER.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test';
 import postgres from '#postgres';
@@ -64,8 +64,8 @@ afterAll(async () => {
 beforeEach(() => { _setRefreshFenceWaitForTests(0); _resetRefreshBarrierCacheForTests(); });
 afterEach(() => { resetWriteSwitches(); _setRefreshFenceWaitForTests(null); });
 
-/** Runs `fn` per engine with the barrier on (GBRAIN_REFRESH_BARRIER through withEnv). */
-const each = (fn: (f: RefreshFixture) => Promise<void>) => withEnv({ GBRAIN_REFRESH_BARRIER: '1' }, async () => {
+/** Runs `fn` per engine with the barrier on (TENX_REFRESH_BARRIER through withEnv). */
+const each = (fn: (f: RefreshFixture) => Promise<void>) => withEnv({ TENX_REFRESH_BARRIER: '1' }, async () => {
   resetWriteSwitches();
   for (const engine of engines) await withRefreshFixture(engine, fn);
 });
@@ -367,7 +367,7 @@ test('GST-1582: writes during one refresh are all deferred, none refused, and ea
   }
 }), 180_000);
 
-test('gbrain upgrade --check-downgrade exits 3 downgrade_blocked_deferred_writes while a deferred write waits, 0 once it drained', () => each(async f => {
+test('tenxbrain upgrade --check-downgrade exits 3 downgrade_blocked_deferred_writes while a deferred write waits, 0 once it drained', () => each(async f => {
   const engine = new Proxy(f.engine, { get: (target, key) => key === 'disconnect' ? async () => undefined : Reflect.get(target, key, target) });
   const check = async () => {
     _resetCliExitVerdictForTests();
@@ -390,7 +390,7 @@ test('gbrain upgrade --check-downgrade exits 3 downgrade_blocked_deferred_writes
   expect((await refresh).status).toBe('completed');
   const rollback = new Error('rollback');
   await expect(f.engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.refresh_barrier','1',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.refresh_barrier','1',true)");
     await tx.executeRaw("UPDATE persistence_requests SET state='running' WHERE id=$1::uuid", [deferred.id]);
     expect((await deferredBacklog(tx)).count).toBe(1);
     throw rollback;
@@ -487,7 +487,7 @@ test('a deferred write cancelled while its refresh runs ends cancelled with noth
 }), 180_000);
 
 test('with the barrier off a write during a refresh is still refused worktree_refreshing', () => each(async f => {
-  await withEnv({ GBRAIN_REFRESH_BARRIER: '0' }, async () => {
+  await withEnv({ TENX_REFRESH_BARRIER: '0' }, async () => {
     resetWriteSwitches();
     const refresh = await duringRefresh(f, async () => {
       const out = await call(f, 'put_page', { slug: 'notes/off', content: page('Off', 'refused') });
@@ -631,9 +631,9 @@ async function crashAtFenced(f: RefreshFixture, moveHead: () => string): Promise
   return { deferred, landed };
 }
 
-test('GBEV-44: a refresh killed at fenced after its drain landed a gbrain commit resumes: the row aborts, nothing is reset and its deferred write commits', () => each(async f => {
+test('GBEV-44: a refresh killed at fenced after its drain landed a tenxbrain commit resumes: the row aborts, nothing is reset and its deferred write commits', () => each(async f => {
   const { deferred, landed } = await crashAtFenced(f, () => {
-    const sha = commitFile(f.root, 'alpha/drained.md', page('Drained', 'A write admitted before the fence.'), 'gbrain: persist canonical memory update');
+    const sha = commitFile(f.root, 'alpha/drained.md', page('Drained', 'A write admitted before the fence.'), 'tenxbrain: persist canonical memory update');
     recordCommit(f.root, { sha, writer: 'effect' });
     return sha;
   });
@@ -641,13 +641,13 @@ test('GBEV-44: a refresh killed at fenced after its drain landed a gbrain commit
   expect(resumed.status).toBe('abandoned');
   const [row] = await f.refreshRows();
   expect(row.state).toBe('aborted');
-  expect((row.outcome.refusal as { cause: string }).cause).toContain("gbrain's own commits");
+  expect((row.outcome.refusal as { cause: string }).cause).toContain("tenxbrain's own commits");
   expect(f.head()).toBe(landed);
   expect((await settle(f, deferred)).state).toBe('committed');
 }), 180_000);
 
 test('#8766 review: a refresh killed at fenced after HEAD moved still aborts on resume when the commit ledger cannot be read', () => each(async f => {
-  const { landed } = await crashAtFenced(f, () => commitFile(f.root, 'alpha/foreign.md', page('Foreign', 'A commit gbrain did not make.'), 'foreign commit'));
+  const { landed } = await crashAtFenced(f, () => commitFile(f.root, 'alpha/foreign.md', page('Foreign', 'A commit tenxbrain did not make.'), 'foreign commit'));
   const { current } = ledgerFiles(ledgerLocation(f.root)!.common);
   rmSync(current, { force: true });
   mkdirSync(current, { recursive: true });
@@ -656,18 +656,18 @@ test('#8766 review: a refresh killed at fenced after HEAD moved still aborts on 
     expect(resumed.status).toBe('abandoned');
     const [row] = await f.refreshRows();
     expect(row.state).toBe('aborted');
-    expect((row.outcome.refusal as { cause: string }).cause).toContain('a commit or checkout gbrain did not make');
+    expect((row.outcome.refusal as { cause: string }).cause).toContain('a commit or checkout tenxbrain did not make');
     expect(f.head()).toBe(landed);
   } finally {
     rmSync(current, { recursive: true, force: true });
   }
 }), 180_000);
 
-test('GBEV-44: the owner scan aborts an orphaned fenced row whose HEAD moved only through gbrain commits before the merge', () => each(async f => {
+test('GBEV-44: the owner scan aborts an orphaned fenced row whose HEAD moved only through tenxbrain commits before the merge', () => each(async f => {
   const { deferred, landed } = await crashAtFenced(f, () => {
-    const first = commitFile(f.root, 'alpha/drained-1.md', page('Drained one', 'A write admitted before the fence.'), 'gbrain: persist canonical memory update');
+    const first = commitFile(f.root, 'alpha/drained-1.md', page('Drained one', 'A write admitted before the fence.'), 'tenxbrain: persist canonical memory update');
     recordCommit(f.root, { sha: first, writer: 'effect' });
-    const second = commitFile(f.root, 'alpha/drained-2.md', page('Drained two', 'Another write admitted before the fence.'), 'gbrain: persist canonical memory update');
+    const second = commitFile(f.root, 'alpha/drained-2.md', page('Drained two', 'Another write admitted before the fence.'), 'tenxbrain: persist canonical memory update');
     recordCommit(f.root, { sha: second, writer: 'effect' });
     return second;
   });
@@ -680,8 +680,8 @@ test('GBEV-44: the owner scan aborts an orphaned fenced row whose HEAD moved onl
 }), 180_000);
 
 
-test('GST-1674: a refresh killed at fenced after a commit gbrain did not make moved HEAD before the merge resumes: the row aborts and its deferred write commits', () => each(async f => {
-  const { deferred, landed } = await crashAtFenced(f, () => commitFile(f.root, 'alpha/outside.md', page('Outside', 'A commit made around gbrain.'), 'outside'));
+test('GST-1674: a refresh killed at fenced after a commit tenxbrain did not make moved HEAD before the merge resumes: the row aborts and its deferred write commits', () => each(async f => {
+  const { deferred, landed } = await crashAtFenced(f, () => commitFile(f.root, 'alpha/outside.md', page('Outside', 'A commit made around tenxbrain.'), 'outside'));
   const resumed = await refreshWorktree(f.engine, f.alpha, { resume: true });
   expect(resumed.status).toBe('abandoned');
   const [row] = await f.refreshRows();
@@ -691,8 +691,8 @@ test('GST-1674: a refresh killed at fenced after a commit gbrain did not make mo
   expect((await settle(f, deferred)).state).toBe('committed');
 }), 180_000);
 
-test('a refresh killed at fenced after a commit gbrain did not make moved HEAD before the merge aborts on the owner scan, without --resume', () => each(async f => {
-  const { deferred, landed } = await crashAtFenced(f, () => commitFile(f.root, 'alpha/outside.md', page('Outside', 'A commit made around gbrain.'), 'outside'));
+test('a refresh killed at fenced after a commit tenxbrain did not make moved HEAD before the merge aborts on the owner scan, without --resume', () => each(async f => {
+  const { deferred, landed } = await crashAtFenced(f, () => commitFile(f.root, 'alpha/outside.md', page('Outside', 'A commit made around tenxbrain.'), 'outside'));
   await resumeWorktreeRefreshes(f.engine);
   const [row] = await f.refreshRows();
   expect(row.state).toBe('aborted');
@@ -710,7 +710,7 @@ test('GST-1674: a refresh killed after its merge, with a commit landed on the ta
       deferred = await requestRow(f, out.body.request_id);
     }
     if (point === 'merged') {
-      landed = commitFile(f.root, 'alpha/after-merge.md', page('After merge', 'A commit on top of the target.'), 'gbrain: persist canonical memory update');
+      landed = commitFile(f.root, 'alpha/after-merge.md', page('After merge', 'A commit on top of the target.'), 'tenxbrain: persist canonical memory update');
       throw new Error('simulated crash after merge');
     }
   } } })).rejects.toThrow('simulated crash');

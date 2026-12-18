@@ -24,8 +24,8 @@ const sourceId = 'tombstone-noop-example';
 let home: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-tombstone-noop-'));
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-tombstone-noop-'));
+  await withEnv({ TENX_HOME: home }, async () => {
     const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema();
     const engines: BrainEngine[] = [lite];
     if (process.env.DATABASE_URL) {
@@ -44,7 +44,7 @@ beforeAll(async () => {
   });
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const fixture of fixtures) await disposePersistenceConsumer(fixture.engine);
     await fixtures[0]?.engine.disconnect(); await closePostgres?.();
   });
@@ -53,7 +53,7 @@ afterAll(async () => {
 
 for (const operation of ['put_page', 'capture', 'revert_version'] as const) {
   test(`${operation}: identical tombstoned content requires a real revision-bound restoration`, async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       try {
         for (const { engine, root, context } of fixtures) {
           const slug = `notes/${operation.replaceAll('_', '-')}`;
@@ -126,7 +126,7 @@ for (const operation of ['put_page', 'capture', 'revert_version'] as const) {
 }
 
 test('restore and repeated delete preserve unexpected tombstone-path bytes, including force requests', async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     try {
       for (const { engine, root, context } of fixtures) for (const operation of ['restore_page', 'delete_page'] as const) {
         const slug = `notes/guard-${operation.replaceAll('_', '-')}`, file = join(root, `${slug}.md`);

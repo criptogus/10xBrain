@@ -1,9 +1,9 @@
 /**
- * gskills G8: `gbrain known-names` while a serve holds the PGLite brain is answered by that serve over the persistence
+ * gskills G8: `tenxbrain known-names` while a serve holds the PGLite brain is answered by that serve over the persistence
  * socket, never by opening the brain beside it (local-client.ts maybeDelegateLocalOperation, known-names-cli.ts).
  *
  * 1. Protects: no pglite_busy for the laptop case, whatever model or embedding settings the shell carries; the serve and
- *    the shell must agree on GBRAIN_SCHEMA_PACK; a config error or a member read (--as) never falls back to a cold open.
+ *    the shell must agree on TENX_SCHEMA_PACK; a config error or a member read (--as) never falls back to a cold open.
  * 2. Fails when: known_names keeps the generic read_env fallback, a schema-pack mismatch is answered, or the CLI drops
  *    an explicit --source / keeps an ambient binding.
  * 3. Real seams: the persistence IPC server and client over a real Unix socket, the PGLite lock file.
@@ -27,25 +27,25 @@ afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { force: true, r
 async function withServe(serveEnv: Record<string, string | undefined>, fn: (ctx: { dir: string; config: { engine: 'pglite'; database_path: string }; requests: Array<Record<string, unknown>> }) => Promise<void>) {
   const dir = temp();
   const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
-  mkdirSync(join(dir, '.gbrain', 'persistence'), { recursive: true });
-  writeFileSync(join(dir, '.gbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'a'.repeat(64), lane: 'cli' }), { mode: 0o600 });
+  mkdirSync(join(dir, '.tenxbrain', 'persistence'), { recursive: true });
+  writeFileSync(join(dir, '.tenxbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'a'.repeat(64), lane: 'cli' }), { mode: 0o600 });
   const lock = await acquireLock(config.database_path, { timeoutMs: 1000 });
   writeFileSync(lock.lockPath!, JSON.stringify({ ...JSON.parse(readFileSync(lock.lockPath!, 'utf8')), subcommand: 'serve' }));
   const requests: Array<Record<string, unknown>> = [];
   let binding: Awaited<ReturnType<typeof startPersistenceIpcServer>> = null;
   try {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', ...serveEnv }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', ...serveEnv }, async () => {
       binding = await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, { brainId: BRAIN,
-        dispatch: async (request: unknown) => { requests.push(request as Record<string, unknown>); return { schema: 'gbrain.known_names.v1', complete: true }; } } as never);
+        dispatch: async (request: unknown) => { requests.push(request as Record<string, unknown>); return { schema: 'tenxbrain.known_names.v1', complete: true }; } } as never);
     });
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host' }, () => fn({ dir, config, requests }));
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host' }, () => fn({ dir, config, requests }));
   } finally { (binding as { close(): void } | null)?.close(); await releaseLock(lock); }
 }
 
 describe('known_names through a live serve', () => {
   test('a shell with other model settings is still answered by the serve; another read falls back as before', async () => {
-    await withServe({ GBRAIN_MODEL: 'model-a' }, async ({ dir, config, requests }) => {
-      await withEnv({ GBRAIN_MODEL: 'model-b' }, async () => {
+    await withServe({ TENX_MODEL: 'model-a' }, async ({ dir, config, requests }) => {
+      await withEnv({ TENX_MODEL: 'model-b' }, async () => {
         const r = await maybeDelegateLocalOperation('known_names', {}, config, { brain: 'host', cwd: dir });
         expect(r.handled).toBe(true);
         expect(requests.map(q => q.operation)).toEqual(['known_names']);
@@ -54,12 +54,12 @@ describe('known_names through a live serve', () => {
     });
   });
 
-  test('a different GBRAIN_SCHEMA_PACK refuses known_names_schema_mismatch without asking the serve', async () => {
-    await withServe({ GBRAIN_SCHEMA_PACK: 'pack-a' }, async ({ dir, config, requests }) => {
-      await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+  test('a different TENX_SCHEMA_PACK refuses known_names_schema_mismatch without asking the serve', async () => {
+    await withServe({ TENX_SCHEMA_PACK: 'pack-a' }, async ({ dir, config, requests }) => {
+      await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
         await expect(maybeDelegateLocalOperation('known_names', {}, config, { brain: 'host', cwd: dir })).rejects.toMatchObject({ code: 'known_names_schema_mismatch' });
       });
-      await withEnv({ GBRAIN_SCHEMA_PACK: 'pack-a' }, async () => {
+      await withEnv({ TENX_SCHEMA_PACK: 'pack-a' }, async () => {
         expect((await maybeDelegateLocalOperation('known_names', {}, config, { brain: 'host', cwd: dir })).handled).toBe(true);
       });
       expect(requests.length).toBe(1);
@@ -68,7 +68,7 @@ describe('known_names through a live serve', () => {
 
   test('a brain that cannot be resolved is an error, never a cold open', async () => {
     const dir = temp();
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_MOUNTS_PATH: join(dir, 'none.json') }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_MOUNTS_PATH: join(dir, 'none.json') }, async () => {
       await expect(maybeDelegateLocalOperation('known_names', {}, { engine: 'pglite', database_path: join(dir, 'db') }, { brain: 'absent-example', cwd: dir })).rejects.toThrow();
       expect(await maybeDelegateLocalOperation('search', { query: 'x' }, { engine: 'pglite', database_path: join(dir, 'db') }, { brain: 'absent-example', cwd: dir })).toEqual({ handled: false });
     });
@@ -102,7 +102,7 @@ describe('source scope on the command line', () => {
 
   test('a thin client sends an explicit --source and drops an ambient pin', async () => {
     const dir = temp();
-    writeFileSync(join(dir, '.gbrain-source'), 'source-pinned\n');
+    writeFileSync(join(dir, '.tenxbrain-source'), 'source-pinned\n');
     const pinned: Record<string, unknown> = {};
     expect(ambientFreeThinClientScope(pinned, null, dir)).toBeNull();
     expect(pinned).toEqual({});
@@ -114,8 +114,8 @@ describe('source scope on the command line', () => {
   test('applyThinClientSourceScope leaves a pinned checkout out of known_names but still pins other reads', async () => {
     const { applyThinClientSourceScope } = await import('../src/cli/main.ts');
     const dir = temp();
-    writeFileSync(join(dir, '.gbrain-source'), 'source-pinned\n');
-    await withEnv({ GBRAIN_SOURCE: undefined }, () => {
+    writeFileSync(join(dir, '.tenxbrain-source'), 'source-pinned\n');
+    await withEnv({ TENX_SOURCE: undefined }, () => {
       const names: Record<string, unknown> = {};
       expect(applyThinClientSourceScope(op, names, dir)).toBeNull();
       expect(names).toEqual({});

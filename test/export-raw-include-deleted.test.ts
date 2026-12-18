@@ -1,5 +1,5 @@
 /**
- * `gbrain export` reads each page's raw_data with `includeDeleted: true` —
+ * `tenxbrain export` reads each page's raw_data with `includeDeleted: true` —
  * the page list decides which rows export, raw follows its page. Pins the
  * opt-in against the engine-side soft-delete filter so a page the list
  * carries can never export with a silently vanished sidecar. Real PGLite;
@@ -27,7 +27,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  tmp = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-export-raw-')));
+  tmp = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-export-raw-')));
   originalLog = console.log;
   console.log = () => {};
 });

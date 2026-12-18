@@ -7,7 +7,7 @@
  * owner's own preferences. ENGINE-FREE (pure fs + process reads), usable from
  * the hook command.
  *
- * `GBRAIN_SESSION_AGENT`, set by the launcher on the worker's environment:
+ * `TENX_SESSION_AGENT`, set by the launcher on the worker's environment:
  *   - a label (seat-label charset): the user turns are agent <label>'s. The
  *     session is banked; extraction attributes them to that agent, never to
  *     the owner.
@@ -21,9 +21,9 @@
  * `claude -p` is still the owner. A `claude remote-control` server is not such
  * an ancestor: each session it hosts is headless but typed by the owner, and
  * neither is the npm `codex` wrapper that runs the native binary as its child.
- * Codex's SessionEnd hook detaches the gbrain process, which then has no
+ * Codex's SessionEnd hook detaches the tenxbrain process, which then has no
  * harness above it, so the hook's shell records the ancestry first and names
- * the file in `GBRAIN_HOOK_ANCESTRY` (`hookAncestry`, GST-3216).
+ * the file in `TENX_HOOK_ANCESTRY` (`hookAncestry`, GST-3216).
  *
  * Sidecar `<sessionId>.speaker.json` (0600, tmp+rename) beside the corpus
  * files, written BEFORE any corpus file of the session; the first record is
@@ -38,7 +38,7 @@ import { spawnSync } from '../spawn.ts';
 import { basename, dirname, join } from 'node:path';
 import { corpusFileSessionId, SPEAKER_SIDECAR_SUFFIX, speakerFileName } from './corpus-segments.ts';
 
-export const SESSION_AGENT_ENV = 'GBRAIN_SESSION_AGENT';
+export const SESSION_AGENT_ENV = 'TENX_SESSION_AGENT';
 /** Principal recorded for a session detection marked as agent-launched. */
 export const DETECTED_PRINCIPAL = 'agent-launched';
 const LABEL_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -50,11 +50,11 @@ const ANCESTRY_BUDGET_MS = 300;
  * detached. `p` is /proc's NUL-separated argv, `s` a ps `ppid args` line; hex keeps an argument's newlines from
  * forging a record. Records are whole, as the live read is; past the cap only whole records are read.
  */
-export const HOOK_ANCESTRY_ENV = 'GBRAIN_HOOK_ANCESTRY';
+export const HOOK_ANCESTRY_ENV = 'TENX_HOOK_ANCESTRY';
 /**
  * Set by Codex CLI on shell tool executions and inherited by child `codex exec` workers; top-level human Codex sessions
  * do not set it and Codex does not inject it into `SessionEnd` hooks. When a detached or external hook loses process
- * ancestry under PID 1 (no `GBRAIN_HOOK_ANCESTRY`), an inherited value differing from the current session id proves a
+ * ancestry under PID 1 (no `TENX_HOOK_ANCESTRY`), an inherited value differing from the current session id proves a
  * parent Codex thread launched this worker.
  */
 export const CODEX_THREAD_ID_ENV = 'CODEX_THREAD_ID';
@@ -157,7 +157,7 @@ export function readProcessAncestry(startPid: number = process.ppid): AncestorPr
   return out;
 }
 
-/** The ancestry the hook's shell recorded in `GBRAIN_HOOK_ANCESTRY` before it detached, else the live one. */
+/** The ancestry the hook's shell recorded in `TENX_HOOK_ANCESTRY` before it detached, else the live one. */
 export function hookAncestry(env: Env): AncestorProcess[] {
   const file = env[HOOK_ANCESTRY_ENV];
   if (!file) return readProcessAncestry();

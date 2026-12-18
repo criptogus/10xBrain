@@ -9,7 +9,7 @@
  * Regression it catches: a resume that re-imports or skips rows, counters that drift after a crash, a piece that
  * reads the whole relation, a progress file trusted from another store.
  *
- * Needs the addon `bun run rust:build` writes; skips without it (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes that an
+ * Needs the addon `bun run rust:build` writes; skips without it (TENX_TEST_RUST_ADDON_REQUIRED=1 makes that an
  * error). Postgres (the hard cap, pgbouncer): test/e2e/shadow-seed-pieces.test.ts.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -28,10 +28,10 @@ import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { fillSeedFixture, primaryDigests } from './helpers/shadow-seed-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -49,13 +49,13 @@ beforeEach(async () => { await resetPgliteState(primary); });
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function tempDir(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-seed-pieces-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-pieces-'));
   dirs.push(d);
   return d;
 }
 
 async function rustAddon(): Promise<RustAddon> {
-  addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   return addon;
 }
 

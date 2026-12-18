@@ -36,7 +36,7 @@ const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
 function scratch(label: string): string {
-  const dir = mkdtempSync(join(tmpdir(), `gbrain-a7-${label}-`));
+  const dir = mkdtempSync(join(tmpdir(), `tenxbrain-a7-${label}-`));
   roots.push(dir);
   return dir;
 }
@@ -44,13 +44,13 @@ function scratch(label: string): string {
 async function cli(args: string[], home: string, extra: Record<string, string> = {}) {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
-  for (const k of [...PROVIDER_ENVS, 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_MODEL']) delete env[k];
-  Object.assign(env, { HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_INIT_SKIP_EMBED_CHECK: '1', ...extra });
+  for (const k of [...PROVIDER_ENVS, 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_MODEL']) delete env[k];
+  Object.assign(env, { HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', TENX_INIT_SKIP_EMBED_CHECK: '1', ...extra });
   const proc = Bun.spawn([process.execPath, '--no-env-file', '--preload', NO_NET, CLI, ...args], { cwd: REPO, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
   const killer = setTimeout(() => { try { proc.kill(9); } catch { /* exited */ } }, 120_000);
   try {
     const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-    if (exitCode !== 0) console.error(`--- gbrain ${args.join(' ')} (exit ${exitCode}) ---\n${stdout}\n${stderr}`);
+    if (exitCode !== 0) console.error(`--- tenxbrain ${args.join(' ')} (exit ${exitCode}) ---\n${stdout}\n${stderr}`);
     return { stdout, stderr, exitCode };
   } finally {
     clearTimeout(killer);
@@ -91,7 +91,7 @@ async function inspect(dbPath: string, model: string, dims: number): Promise<Bra
 }
 
 function enablementFor(home: string, keys: Record<string, string>, brainId?: string) {
-  const clear: Record<string, string | undefined> = { GBRAIN_HOME: home, HOME: home, GBRAIN_BRAIN_ID: brainId, GBRAIN_MODEL: undefined };
+  const clear: Record<string, string | undefined> = { TENX_HOME: home, HOME: home, TENX_BRAIN_ID: brainId, TENX_MODEL: undefined };
   for (const k of PROVIDER_ENVS) clear[k] = undefined;
   return withEnv({ ...clear, ...keys }, async () => embeddingEnablement(loadConfigFileOnly()!));
 }
@@ -102,7 +102,7 @@ async function enableAndVerify(home: string, dbPath: string, keys: Record<string
   expect(fix.requires_exclusive).toBe(true);
   expect(fix.consent).toEqual(['credentials', 'paid']);
   expect(fix.actor).toBe('agent');
-  expect(fix.argv?.[0]).toBe('gbrain');
+  expect(fix.argv?.[0]).toBe('tenxbrain');
   const model = fix.argv![fix.argv!.indexOf('--embedding-model') + 1];
   const dims = Number(fix.argv![fix.argv!.indexOf('--embedding-dimensions') + 1]);
   const before = await inspect(dbPath, model, dims);
@@ -117,7 +117,7 @@ async function enableAndVerify(home: string, dbPath: string, keys: Record<string
   expect(after.chunks).toBeGreaterThan(0);
   expect(after.staleChunks).toBe(after.chunks);
   expect(after.staleFacts).toBeGreaterThanOrEqual(1);
-  const cfg = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+  const cfg = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
   expect(cfg.embedding_model).toBe(model);
   expect(cfg.embedding_dimensions).toBe(dims);
   expect(cfg.embedding_disabled).toBeUndefined();
@@ -129,9 +129,9 @@ describe('A7 embedding-enablement E2E matrix', () => {
     const home = scratch('default');
     await seed(home, ['--pglite', '--no-embedding']);
     await fill(home);
-    const dbPath = join(home, '.gbrain', 'brain.pglite');
+    const dbPath = join(home, '.tenxbrain', 'brain.pglite');
     const { fix, cfg } = await enableAndVerify(home, dbPath, { VOYAGE_API_KEY: 'test-voyage-key' });
-    expect(fix.argv).toEqual(['gbrain', 'init', '--force', '--embedding-model', 'voyage:voyage-4', '--embedding-dimensions', '1024', '--path', dbPath]);
+    expect(fix.argv).toEqual(['tenxbrain', 'init', '--force', '--embedding-model', 'voyage:voyage-4', '--embedding-dimensions', '1024', '--path', dbPath]);
     expect(cfg.database_path).toBe(dbPath);
   }, 300_000);
 
@@ -155,23 +155,23 @@ describe('A7 embedding-enablement E2E matrix', () => {
     const clone = join(mountHome, 'clone');
     mkdirSync(clone, { recursive: true });
     expect((await cli(['mounts', 'add', 'team', '--path', clone, '--engine', 'pglite', '--db-path', mountDb], host)).exitCode).toBe(0);
-    const hostDb = join(host, '.gbrain', 'brain.pglite');
+    const hostDb = join(host, '.tenxbrain', 'brain.pglite');
     const { fix, cfg } = await enableAndVerify(host, mountDb, { VOYAGE_API_KEY: 'test-voyage-key' }, 'team');
-    expect(fix.argv).toEqual(['gbrain', 'embeddings', 'enable', '--brain', 'team', '--embedding-model', 'voyage:voyage-4', '--embedding-dimensions', '1024']);
+    expect(fix.argv).toEqual(['tenxbrain', 'embeddings', 'enable', '--brain', 'team', '--embedding-model', 'voyage:voyage-4', '--embedding-dimensions', '1024']);
     expect(cfg.database_path).toBe(hostDb);
   }, 300_000);
 
   test('legacy dimensions', async () => {
     const home = scratch('legacy');
     await seed(home, ['--pglite', '--embedding-model', 'openai:text-embedding-3-small'], { OPENAI_API_KEY: 'test-openai-key' });
-    const cfgPath = join(home, '.gbrain', 'config.json');
+    const cfgPath = join(home, '.tenxbrain', 'config.json');
     const legacy = JSON.parse(readFileSync(cfgPath, 'utf8'));
     expect(legacy.embedding_dimensions).toBe(1536);
     delete legacy.embedding_model;
     legacy.embedding_disabled = true;
     writeFileSync(cfgPath, JSON.stringify(legacy, null, 2));
     await fill(home);
-    const { model, dims } = await enableAndVerify(home, join(home, '.gbrain', 'brain.pglite'),
+    const { model, dims } = await enableAndVerify(home, join(home, '.tenxbrain', 'brain.pglite'),
       { VOYAGE_API_KEY: 'test-voyage-key', OPENAI_API_KEY: 'test-openai-key' });
     expect(model).toMatch(/^openai:/);
     expect(dims).toBe(1536);
@@ -181,7 +181,7 @@ describe('A7 embedding-enablement E2E matrix', () => {
     const home = scratch('multi');
     await seed(home, ['--pglite', '--no-embedding']);
     await fill(home);
-    const { model, dims } = await enableAndVerify(home, join(home, '.gbrain', 'brain.pglite'),
+    const { model, dims } = await enableAndVerify(home, join(home, '.tenxbrain', 'brain.pglite'),
       { VOYAGE_API_KEY: 'test-voyage-key', OPENAI_API_KEY: 'test-openai-key', MISTRAL_API_KEY: 'test-mistral-key' });
     expect(model).toBe('voyage:voyage-4');
     expect(dims).toBe(1024);

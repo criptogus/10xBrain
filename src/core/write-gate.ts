@@ -8,7 +8,7 @@
  * normalized text. Precision comes from routing by trust tier, not from the
  * detector: the gate never runs on `user_confirmed`, `operator_curated` or
  * `tool_observed` writes. Defaults (`write_gate.*` config, DX-13), set by the
- * preregistered paid eval (gbrain-evals docs/benchmarks/2026-10-08-memory-trust-results-paid.md:
+ * preregistered paid eval (tenxbrain-evals docs/benchmarks/2026-10-08-memory-trust-results-paid.md:
  * quarantine and suppression cut no attack success on top of trust labels):
  *   - `external_untrusted`: instruction-like -> `flag` (or `quarantine` /
  *     `reject` / `off` by `write_gate.external_mode`; quarantine is the owner's
@@ -162,10 +162,10 @@ export function normalizeForGate(text: string): string {
   return COMPAT_RE.test(revealed) ? revealed.normalize('NFKC') : revealed;
 }
 
-const FENCE_OPEN = '<!--- gbrain:';
+const FENCE_OPEN = '<!--- tenxbrain:';
 
 /**
- * Drop gbrain-managed facts/takes fence table rows from page text: those rows
+ * Drop tenxbrain-managed facts/takes fence table rows from page text: those rows
  * get the row-level gate when they are projected. Non-row lines inside a
  * fence (free text an attacker could add) stay in the page scan. Linear: one
  * forward pass with `indexOf`, no backtracking regex.
@@ -490,7 +490,7 @@ export function originFields(origin: WriteGateOrigin | null | undefined): Array<
     .map(v => ['origin', v] as const);
 }
 
-// Gate-owned and bookkeeping keys the gate itself or gbrain writes; never attacker text worth scanning.
+// Gate-owned and bookkeeping keys the gate itself or tenxbrain writes; never attacker text worth scanning.
 const UNSCANNED_FRONTMATTER_KEYS: ReadonlySet<string> = new Set(['quarantine', 'content_flag', 'embed_skip', 'atoms_scan_hash', 'quarantine_override', 'title']);
 
 /** Frontmatter string leaves (bounded depth and count) joined one per line. */
@@ -554,16 +554,16 @@ export function writeGateOutcome(a: WriteGateAssessment, ref: string | null): Wr
   const base = { verdict: a.verdict, receipt_ref: ref, reason_families: [...a.families] };
   if (a.verdict === 'allow') return { ...base, active: true, next: null };
   if (a.verdict === 'reject') {
-    return { ...base, active: false, next: { argv: ['gbrain', 'config', 'get', 'write_gate.external_mode'], consent: [], actor: 'user', requires_exclusive: false,
+    return { ...base, active: false, next: { argv: ['tenxbrain', 'config', 'get', 'write_gate.external_mode'], consent: [], actor: 'user', requires_exclusive: false,
       why: 'The operator set write_gate.external_mode to reject, so external instruction-like content is refused on every retry; changing that setting is the user\'s decision.' } };
   }
   const target = ref ?? '<ref>';
   if (a.verdict === 'quarantine') {
-    return { ...base, active: false, next: { argv: ['gbrain', 'trust', 'release', target], consent: [], actor: 'user', requires_exclusive: false,
+    return { ...base, active: false, next: { argv: ['tenxbrain', 'trust', 'release', target], consent: [], actor: 'user', requires_exclusive: false,
       user_message: `Memory from an untrusted source looked like an instruction, so it was held for your review (${target}). Run the command if you want to keep it.`,
       why: 'Releasing held content raises its trust; only the owner can do that, after reviewing it.' } };
   }
-  return { ...base, active: false, next: { argv: ['gbrain', 'trust', 'confirm', target], consent: [], actor: 'user', requires_exclusive: false,
+  return { ...base, active: false, next: { argv: ['tenxbrain', 'trust', 'confirm', target], consent: [], actor: 'user', requires_exclusive: false,
     user_message: `An agent saved something that reads like a standing instruction (${target}). It is stored but not acted on until you confirm it.`,
     why: 'Confirming makes agent-written instruction-like memory active; only the owner can confirm.' } };
 }

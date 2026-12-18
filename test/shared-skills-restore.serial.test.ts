@@ -20,7 +20,7 @@ import { quarantineSharedSkillRestore } from '../src/core/shared-skills/restore.
 import type { MembershipSnapshot } from '../src/core/shared-skills/membership-types.ts';
 import type { OperationContext } from '../src/core/ops/contract.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { hashToken } from '../src/core/utils.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
@@ -39,14 +39,14 @@ const recoveryOptions = { mode: 'recovery' as const, confirmQuiesced: true, conf
 
 async function withBrain<T>(at: string, fn: (engine: PGLiteEngine) => Promise<T>): Promise<T> {
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(at, '.gbrain', 'brain.pglite') });
+  await engine.connect({ engine: 'pglite', database_path: join(at, '.tenxbrain', 'brain.pglite') });
   try { return await fn(engine); } finally { await engine.disconnect(); }
 }
 function local(engine: PGLiteEngine): OperationContext {
   return { engine, remote: false, sourceId: 'default', dryRun: false, config: { engine: 'pglite' }, logger: { info() {}, warn() {}, error() {} } };
 }
 function provider(engine: PGLiteEngine) {
-  return new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  return new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 }
 async function identity(engine: PGLiteEngine) {
   return (await engine.executeRaw<typeof oldIdentity>('SELECT b.brain_id,s.serving_epoch,s.token_secret FROM persistence_brain b CROSS JOIN shared_skill_state s'))[0];
@@ -59,14 +59,14 @@ async function authorityRows(engine: PGLiteEngine) {
 }
 
 beforeAll(async () => {
-  temporary = mkdtempSync(join(tmpdir(), 'gbrain-shared-restore-'));
-  root = join(temporary, 'original'); restored = join(temporary, 'restored'); archive = join(temporary, 'original.gbrain-backup');
-  mkdirSync(join(root, '.gbrain'), { recursive: true });
+  temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-restore-'));
+  root = join(temporary, 'original'); restored = join(temporary, 'restored'); archive = join(temporary, 'original.tenxbrain-backup');
+  mkdirSync(join(root, '.tenxbrain'), { recursive: true });
   mkdirSync(join(root, 'memory'));
   writeFileSync(join(root, 'memory', 'note.md'), '# Private memory\nPreserve this source.\n');
-  writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite'), mcp: { publish_skills: true } }));
+  writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite'), mcp: { publish_skills: true } }));
   writeInstallReceipt({ format_version: 1, installation_id: randomUUID(), root, harness: 'grok-bot', source_id: 'default',
-    database_path: join(root, '.gbrain', 'brain.pglite'), state: 'ready', initialized: true, adopted: false, managed_paths: ['memory'],
+    database_path: join(root, '.tenxbrain', 'brain.pglite'), state: 'ready', initialized: true, adopted: false, managed_paths: ['memory'],
     owned_files: {}, native: { skill_id: 'old-native-id', routine_id: 'old-routine', verification: 'unverified' },
     search_mode_confirmation_required: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
   await withBrain(root, async engine => {
@@ -81,7 +81,7 @@ beforeAll(async () => {
     const { policy_epoch } = await setSharedSkillPolicy(local(engine), 'default', policy, null);
     await engine.transaction(async tx => {
       await declarePersistenceProtocol(tx);
-      await tx.executeRaw("SELECT set_config('gbrain.write_sources','[\"default\"]',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.write_sources','[\"default\"]',true)");
       for (const name of ['alpha', 'beta', 'private']) {
         mkdirSync(join(root, 'memory', 'skills', name), { recursive: true });
         writeFileSync(join(root, 'memory', 'skills', name, 'SKILL.md'), body);
@@ -130,18 +130,18 @@ beforeAll(async () => {
 afterAll(() => { if (temporary) rmSync(temporary, { recursive: true, force: true }); });
 
 test('full stale backup restores content as a new unpublished brain without resurrecting authority', async () => {
-  const originalMarkers = ['.gbrain-owner.json', '.gbrain-managed'].map(name => readFileSync(join(root, 'memory', name)));
+  const originalMarkers = ['.tenxbrain-owner.json', '.tenxbrain-managed'].map(name => readFileSync(join(root, 'memory', name)));
   const result = await restorePgliteBackup({ archive, into: restored });
-  expect(['.gbrain-owner.json', '.gbrain-managed'].map(name => readFileSync(join(root, 'memory', name)))).toEqual(originalMarkers);
+  expect(['.tenxbrain-owner.json', '.tenxbrain-managed'].map(name => readFileSync(join(root, 'memory', name)))).toEqual(originalMarkers);
   expect(result.reconnect_required.some(value => value.includes('new independent brain'))).toBe(true);
   expect(readFileSync(join(restored, 'memory', 'note.md'), 'utf8')).toBe(readFileSync(join(root, 'memory', 'note.md'), 'utf8'));
   for (const name of ['alpha', 'beta', 'private']) expect(readFileSync(join(restored, 'memory', 'skills', name, 'SKILL.md'), 'utf8')).toBe(body);
-  expect(existsSync(join(restored, 'memory', '.gbrain-owner.json'))).toBe(false);
-  expect(existsSync(join(restored, '.gbrain', 'restore-ownership', 'memory', '.gbrain-owner.json'))).toBe(true);
-  expect(existsSync(join(restored, 'bin', 'gbrain'))).toBe(false);
+  expect(existsSync(join(restored, 'memory', '.tenxbrain-owner.json'))).toBe(false);
+  expect(existsSync(join(restored, '.tenxbrain', 'restore-ownership', 'memory', '.tenxbrain-owner.json'))).toBe(true);
+  expect(existsSync(join(restored, 'bin', 'tenxbrain'))).toBe(false);
   const receipt = JSON.parse(readFileSync(join(restored, 'restore-receipt.json'), 'utf8'));
   expect(receipt.shared_skills.mode).toBe('new_brain'); expect(receipt.launcher_ready).toBe(false);
-  const installed = JSON.parse(readFileSync(join(restored, '.gbrain', 'agent-install', 'receipt.json'), 'utf8'));
+  const installed = JSON.parse(readFileSync(join(restored, '.tenxbrain', 'agent-install', 'receipt.json'), 'utf8'));
   expect(installed.state).toBe('installing'); expect(installed.native.skill_id).not.toBe('old-native-id');
   await withBrain(restored, async engine => {
     const current = await identity(engine);
@@ -223,7 +223,7 @@ test('explicit recovery CLI preserves brain identity but revokes old service aut
   const into = join(temporary, 'recovered');
   const child = Bun.spawn([process.execPath, '--no-env-file', join(import.meta.dir, '..', 'src', 'cli.ts'), 'backup', 'restore', archive,
     '--into', into, '--mode', 'recovery', '--confirm-quiesced', '--confirm-backup-compatible', '--confirm-authority-reviewed', '--json'],
-  { env: { ...process.env, GBRAIN_HOME: join(temporary, 'recovery-cli-home') }, stdout: 'pipe', stderr: 'pipe' });
+  { env: { ...process.env, TENX_HOME: join(temporary, 'recovery-cli-home') }, stdout: 'pipe', stderr: 'pipe' });
   const [output, errors, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   if (exit !== 0) throw new Error(`Recovery CLI failed: ${output} ${errors}`);
   const result = JSON.parse(output);
@@ -259,10 +259,10 @@ test('explicit recovery CLI preserves brain identity but revokes old service aut
 }, 120_000);
 
 test('recovery attestations cannot bless a corrupt archive', async () => {
-  const corrupt = join(temporary, 'corrupt-recovery.gbrain-backup'), into = join(temporary, 'corrupt-recovery');
+  const corrupt = join(temporary, 'corrupt-recovery.tenxbrain-backup'), into = join(temporary, 'corrupt-recovery');
   writeFileSync(corrupt, 'not a backup');
   await expect(restorePgliteBackup({ archive: corrupt, into, ...recoveryOptions })).rejects.toMatchObject({ code: 'invalid_backup' });
-  expect(existsSync(join(into, '.gbrain', 'config.json'))).toBe(false);
+  expect(existsSync(join(into, '.tenxbrain', 'config.json'))).toBe(false);
   expect(JSON.parse(readFileSync(join(into, 'restore-receipt.json'), 'utf8'))).toMatchObject({ state: 'failed', mode: 'recovery', original_preserved: true });
 });
 
@@ -282,15 +282,15 @@ test('unresolved topology recovery refuses publication and retains a private fai
     await engine.executeRaw(`INSERT INTO persistence_topology_changes(principal_id,request_id,digest,operation,source_id,state,recovery)
       VALUES($1::uuid,$2::uuid,'fixture','rebind','default','recovering','{}'::jsonb)`, [randomUUID(), randomUUID()]);
   });
-  const pending = join(temporary, 'pending.gbrain-backup'), target = join(temporary, 'failed');
+  const pending = join(temporary, 'pending.tenxbrain-backup'), target = join(temporary, 'failed');
   await createPgliteBackup({ root, output: pending });
-  const originalMarkers = ['.gbrain-owner.json', '.gbrain-managed'].map(name => readFileSync(join(root, 'memory', name)));
+  const originalMarkers = ['.tenxbrain-owner.json', '.tenxbrain-managed'].map(name => readFileSync(join(root, 'memory', name)));
   await expect(restorePgliteBackup({ archive: pending, into: target })).rejects.toMatchObject({ code: 'restore_recovery_required' });
   const recoveryTarget = join(temporary, 'failed-identity-recovery');
   await expect(restorePgliteBackup({ archive: pending, into: recoveryTarget, ...recoveryOptions })).rejects.toMatchObject({ code: 'restore_recovery_required' });
-  expect(existsSync(join(recoveryTarget, '.gbrain', 'config.json'))).toBe(false);
-  expect(['.gbrain-owner.json', '.gbrain-managed'].map(name => readFileSync(join(root, 'memory', name)))).toEqual(originalMarkers);
-  expect(existsSync(join(target, '.gbrain', 'config.json'))).toBe(false);
+  expect(existsSync(join(recoveryTarget, '.tenxbrain', 'config.json'))).toBe(false);
+  expect(['.tenxbrain-owner.json', '.tenxbrain-managed'].map(name => readFileSync(join(root, 'memory', name)))).toEqual(originalMarkers);
+  expect(existsSync(join(target, '.tenxbrain', 'config.json'))).toBe(false);
   expect(JSON.parse(readFileSync(join(target, 'restore-receipt.json'), 'utf8')).state).toBe('failed');
   expect(readdirSync(target).some(name => name.startsWith('.restore-'))).toBe(true);
   await expect(restorePgliteBackup({ archive: pending, into: target })).rejects.toMatchObject({ code: 'restore_target_exists' });

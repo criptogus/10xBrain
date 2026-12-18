@@ -380,7 +380,7 @@ if (!callerPassedTimeoutFlag()) {
   const timeoutMs = resolveConfiguredTimeoutMs();
   setDefaultTimeout(timeoutMs);
   plugin({
-    name: 'gbrain-default-test-timeout',
+    name: 'tenxbrain-default-test-timeout',
     setup(build) {
       build.onResolve({ filter: TEST_FILE_FILTER }, (args) => {
         if (!args.importer) setDefaultTimeout(timeoutMs);

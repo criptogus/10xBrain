@@ -43,13 +43,13 @@ export interface IdentityDecision {
   canonical: IdentityMemberRef | null;
   decided_by: string;
   decided_at: string;
-  /** 'git': projected from .gbrain/identity/<decision_id>.md in home_source_id; 'database': the row is the record. */
+  /** 'git': projected from .tenxbrain/identity/<decision_id>.md in home_source_id; 'database': the row is the record. */
   origin: 'database' | 'git';
   home_source_id: string | null;
   git_blob: string | null;
   /** On a "different" decision: each member's fingerprint (pageFingerprint) when it was recorded; null when none was kept. */
   evidence: string[] | null;
-  /** 'never': a database decision built on private or owner-only evidence (gbrain people reject/hold) that no reconcile commits to git. */
+  /** 'never': a database decision built on private or owner-only evidence (tenxbrain people reject/hold) that no reconcile commits to git. */
   git_export?: 'never' | null;
 }
 
@@ -151,7 +151,7 @@ export async function listRestrictedIdentityMembers(exec: LegacyUnscopedRead, me
 
 /** Writes and removes decisions, then reconciles the 'dedupe:confirm' identity rows; the engine runs it in one transaction. */
 export async function applyIdentityDecisions(exec: SqlExecutor, input: ApplyIdentityDecisionsInput): Promise<ApplyIdentityDecisionsResult> {
-  if (exec.capabilities.transactionAdvisoryLocks) await exec.run(sqlFragment`SELECT pg_advisory_xact_lock(hashtextextended('gbrain:identity-decisions', 0))`);
+  if (exec.capabilities.transactionAdvisoryLocks) await exec.run(sqlFragment`SELECT pg_advisory_xact_lock(hashtextextended('tenxbrain:identity-decisions', 0))`);
   if (input.expectRevision !== undefined) {
     const { rows } = await exec.run<Pick<IdentityDecision, 'decision_id' | 'verdict' | 'entity_id' | 'origin' | 'git_blob'>>(sqlFragment`
       SELECT decision_id, verdict, entity_id, origin, git_blob FROM entity_identity_reviews`);

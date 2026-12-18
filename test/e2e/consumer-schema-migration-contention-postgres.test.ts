@@ -1,7 +1,7 @@
 /**
  * GST-4230: a persistence consumer's statements against a running schema migration. The first process of a new
  * version replays the schema and runs its migrations under the schema migration lock (advisory key 42, held in a
- * transaction named `gbrain-schema-migration-lock`), taking strong table locks in schema order. The consumer's idle
+ * transaction named `tenxbrain-schema-migration-lock`), taking strong table locks in schema order. The consumer's idle
  * probe reads those tables in its own order, so it waits on them (its phase deadline runs out) or Postgres picks it as
  * the deadlock victim (40P01). Before the fix both were reported as consumer errors and forced a full fan-out, whose
  * own statements (`expired_claims`) queued behind the same locks. Now a lock-wait failure while another session holds
@@ -25,7 +25,7 @@ import { hasDatabase } from './helpers.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { waitFor } from '../helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-schema-contention-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-contention-'));
 let engine: PostgresEngine;
 let databaseUrl = '';
 let close: (() => Promise<void>) | undefined;
@@ -72,7 +72,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
   }, 180_000);
   afterAll(async () => { await admin?.end(); await close?.(); rmSync(home, { recursive: true, force: true }); });
 
-  test('the idle probe as the deadlock victim of a schema migration: no error, no forced fan-out, and the next tick runs clean', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the idle probe as the deadlock victim of a schema migration: no error, no forced fan-out, and the next tick runs clean', () => withEnv({ TENX_HOME: home }, async () => {
     const errors: unknown[] = [];
     const c = consumer(errors, 15_000);
     const seam = c as unknown as TickSeam;
@@ -93,7 +93,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
     await c.stop();
   }), 90_000);
 
-  test('a probe on a warm connection, after several ticks, as the deadlock victim of a schema migration: still no error', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a probe on a warm connection, after several ticks, as the deadlock victim of a schema migration: still no error', () => withEnv({ TENX_HOME: home }, async () => {
     const errors: unknown[] = [];
     const c = consumer(errors, 15_000);
     const seam = c as unknown as TickSeam;
@@ -110,7 +110,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
     await c.stop();
   }), 90_000);
 
-  test('an idle probe that waits behind a schema migration backs off, doubling per tick', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an idle probe that waits behind a schema migration backs off, doubling per tick', () => withEnv({ TENX_HOME: home }, async () => {
     const errors: unknown[] = [];
     const c = consumer(errors, 1_500, { pollMs: 100, idleMaxMs: 10_000 });
     const seam = c as unknown as TickSeam;
@@ -125,7 +125,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
     await c.stop();
   }), 90_000);
 
-  test('the idle probe past its deadline behind a schema migration: no error and no forced fan-out', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the idle probe past its deadline behind a schema migration: no error and no forced fan-out', () => withEnv({ TENX_HOME: home }, async () => {
     const errors: unknown[] = [];
     const c = consumer(errors, 1_500);
     const seam = c as unknown as TickSeam;
@@ -139,7 +139,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
     await c.stop();
   }), 90_000);
 
-  test('the same deadlock against a session that is not migrating is still reported and still forces the full fan-out', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the same deadlock against a session that is not migrating is still reported and still forces the full fan-out', () => withEnv({ TENX_HOME: home }, async () => {
     const errors: unknown[] = [];
     const c = consumer(errors, 15_000);
     const seam = c as unknown as TickSeam;
@@ -159,7 +159,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
     await c.stop();
   }), 90_000);
 
-  test('a deadlock during a migration counts as waiting on it only when it names a backend holding DDL locks', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a deadlock during a migration counts as waiting on it only when it names a backend holding DDL locks', () => withEnv({ TENX_HOME: home }, async () => {
     const c = consumer([], 15_000);
     const seam = c as unknown as TickSeam;
     const deadlock = (detail: string) => Object.assign(new Error('deadlock detected'), { code: '40P01', detail });
@@ -177,7 +177,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
     await c.stop();
   }), 90_000);
 
-  test('a full pass that fails behind a schema migration backs off, doubling per failed tick, and records no error', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a full pass that fails behind a schema migration backs off, doubling per failed tick, and records no error', () => withEnv({ TENX_HOME: home }, async () => {
     const errors: unknown[] = [];
     const c = consumer(errors, 1_500, { pollMs: 100, idleMaxMs: 10_000 });
     const seam = c as unknown as TickSeam;
@@ -196,7 +196,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
     await c.stop();
   }), 90_000);
 
-  test('with stderr logging, the schema_migration line is written even when the throttle drops the first one', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('with stderr logging, the schema_migration line is written even when the throttle drops the first one', () => withEnv({ TENX_HOME: home }, async () => {
     const c = consumer(null, 1_500);
     await c.tick();
     const lines: string[] = [];
@@ -209,7 +209,7 @@ describe.skipIf(!hasDatabase())('consumer statements against a running schema mi
     await c.stop();
   }), 90_000);
 
-  test('an idle session that still holds a leaked schema lock is no migration: the deadlock is still reported', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an idle session that still holds a leaked schema lock is no migration: the deadlock is still reported', () => withEnv({ TENX_HOME: home }, async () => {
     const errors: unknown[] = [];
     const c = consumer(errors, 15_000);
     await c.tick();

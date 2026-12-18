@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { claudeConfigDir } from '../core/bootstrap/host-specs.ts';
-import { resolveGbrainBin } from '../core/gbrain-bin.ts';
+import { resolvetenxbrainBin } from '../core/tenxbrain-bin.ts';
 import { CHANNEL_PLUGINS, type ExposureServes } from '../core/grants/shared-exposure.ts';
 import { readServesStatus } from './setup-serves.ts';
 
@@ -37,7 +37,7 @@ export function botHarnessForWorkspace(workspace: string | null | undefined, hom
 }
 
 /** Whom the brain behind this launcher serves, for the shared-token warning; null when it cannot be read (the warning stays on). */
-export function exposureServesVia(launcher: string | null | undefined = resolveGbrainBin()): ExposureServes {
+export function exposureServesVia(launcher: string | null | undefined = resolvetenxbrainBin()): ExposureServes {
   if (!launcher || (!launcher.startsWith('/') && !isAbsolute(launcher))) return null;
   try {
     const read = readServesStatus(launcher, { timeoutMs: 5_000 });

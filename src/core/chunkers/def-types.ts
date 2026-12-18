@@ -1,6 +1,6 @@
 /**
  * Definition-shaped symbol types (normalized, post-`normalizeSymbolType`) —
- * the ONE list shared by `gbrain code-def`'s lookup allowlist
+ * the ONE list shared by `tenxbrain code-def`'s lookup allowlist
  * (src/commands/code-def.ts re-exports DEF_TYPES from here) and the chunker's
  * merge guard (#4511), so the two can't drift: a symbol type code-def can
  * resolve must never have its `symbol_name` erased by small-sibling merging.
@@ -9,7 +9,7 @@
 // v0.41 D2: SQL DDL targets (table/view/index/procedure/schema/database/
 // trigger) are first-class definitions in the SQL sense. The chunker's
 // normalizeSymbolType maps create_table → 'table' etc, so adding the SQL
-// kinds here is what makes `gbrain code-def users` work against SQL.
+// kinds here is what makes `tenxbrain code-def users` work against SQL.
 // Method-level + member definitions. normalizeSymbolType only canonicalizes
 // some node types; the rest fall through `type.replace(/_/g, ' ')`, so
 // tree-sitter's method_declaration → 'method declaration', struct_specifier →
@@ -82,7 +82,7 @@ export const MERGE_PROTECTED_SYMBOL_TYPES: ReadonlySet<string> = new Set([
 const FUNCTION_VALUE_TYPES = new Set(['arrow_function', 'function_expression', 'function', 'generator_function']);
 
 /**
- * gbrain-evals N13-1: a TS/JS `lexical_declaration` / `variable_declaration`
+ * tenxbrain-evals N13-1: a TS/JS `lexical_declaration` / `variable_declaration`
  * whose declarator value is a function (`const f = () => …`, `let g =
  * function () {…}`) is a named function definition wearing a mergeable run
  * type. The chunker stamps it `definesFunction` so mergeSmallSiblings keeps

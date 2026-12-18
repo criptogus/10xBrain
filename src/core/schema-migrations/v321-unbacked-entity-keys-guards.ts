@@ -22,6 +22,6 @@ export const v321: Migration = {
     const { left, role } = await failClosedLedgerGuards(engine);
     if (left.length === 0) return;
     process.stderr.write(`  guards: ${left.length} purge or withdrawal guard(s) keep their body from before name keys (${left.join(', ')}): `
-      + `CREATE OR REPLACE FUNCTION needs the owner. As that role run ALTER FUNCTION public.<name>() OWNER TO ${role}, or connect gbrain as it; the next migration run re-creates them (docs/ENGINES.md#purge-and-withdrawal-guards).\n`);
+      + `CREATE OR REPLACE FUNCTION needs the owner. As that role run ALTER FUNCTION public.<name>() OWNER TO ${role}, or connect tenxbrain as it; the next migration run re-creates them (docs/ENGINES.md#purge-and-withdrawal-guards).\n`);
   },
 };

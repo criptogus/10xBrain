@@ -1,5 +1,5 @@
 /**
- * `gbrain jobs cancel --select <filter>` (DX-T2, ENG-O5): bulk cancellation
+ * `tenxbrain jobs cancel --select <filter>` (DX-T2, ENG-O5): bulk cancellation
  * of the live rows the claim gate blocks on (SQL NULL or unsupported
  * authority), preview-bound like `authorize-legacy --select`.
  *
@@ -22,7 +22,7 @@ import {
   type LegacyJobSelection, type SelectionSummary,
 } from './legacy-selection.ts';
 
-export const LEGACY_CANCEL_REASON = 'legacy_review: cancelled by gbrain jobs cancel --select';
+export const LEGACY_CANCEL_REASON = 'legacy_review: cancelled by tenxbrain jobs cancel --select';
 
 interface ClosureRow { id: number; name: string; status: string; parent_job_id: number | null; updated_at: unknown; submission_authority: unknown; legacy_authority_is_null: boolean }
 
@@ -51,7 +51,7 @@ async function cancelClosure(engine: BrainEngine, selection: LegacyJobSelection)
     const named = outside.slice(0, 10).map(row => Number(row.id));
     throw catalogueError('legacy_job_selection_invalid',
       `Cancelling the selection would also cancel ${outside.length} descendant job(s) outside it: ${named.join(', ')}${outside.length > 10 ? ' …' : ''}.`,
-      `Cancel them on purpose first (${named.map(id => `gbrain jobs cancel ${id}`).join('; ')}) or widen the filter to select them, then re-run ${previewCommand}.`);
+      `Cancel them on purpose first (${named.map(id => `tenxbrain jobs cancel ${id}`).join('; ')}) or widen the filter to select them, then re-run ${previewCommand}.`);
   }
   const parents = [...new Set(rows.map(row => row.parent_job_id).filter((id): id is number => id != null && !ids.includes(Number(id))))];
   const transitions = parents.length ? await engine.executeRaw<{ id: number }>(

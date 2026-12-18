@@ -80,8 +80,8 @@ for (const backend of testBackends()) describe(`[${backend}] folder holding page
   }), 300_000);
 
   test('the entity_page_missing notice of a fact held outside Git says it is in the database only, names its holding page and promises no file', () => strict(async ({ engine, ctx, root }) => {
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - partners/\n');
-    git(root, 'add', 'gbrain.yml'); git(root, 'commit', '-q', '-m', 'storage');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - partners/\n');
+    git(root, 'add', 'tenxbrain.yml'); git(root, 'commit', '-q', '-m', 'storage');
     await rules(engine, [rule('partners', 'partners/')]);
     const notices: Array<{ code: string; why?: string; fix?: unknown; user_message?: string }> = [];
     const saved = await operationsByName.remember.handler({ ...ctx, emitNotice: (n: { code: string; why?: string } | null | undefined) => { if (n) notices.push(n); } } as OperationContext,
@@ -89,7 +89,7 @@ for (const backend of testBackends()) describe(`[${backend}] folder holding page
     expect(saved).toMatchObject({ page: FOLDER_HOLD, persistence: { mode: 'database' }, write_through: { skipped: 'db_only', held_for: ENTITY } });
     const notice = notices.filter(n => n.code === 'entity_page_missing');
     expect(notice).toHaveLength(1);
-    expect(notice[0]!.why).toBe(`Saved in the database only, as its folder keeps its pages out of Git; held on ${FOLDER_HOLD} until ${ENTITY} has a page. Say that when you report the save. Nothing needs to run: once the page exists, the next maintenance cycle (gbrain dream) moves the fact into the page's Facts table.`);
+    expect(notice[0]!.why).toBe(`Saved in the database only, as its folder keeps its pages out of Git; held on ${FOLDER_HOLD} until ${ENTITY} has a page. Say that when you report the save. Nothing needs to run: once the page exists, the next maintenance cycle (tenxbrain dream) moves the fact into the page's Facts table.`);
     expect(notice[0]).not.toHaveProperty('fix');
     expect(notice[0]).not.toHaveProperty('user_message');
   }), 300_000);

@@ -5,7 +5,7 @@
  * a counter that must stay at zero.
  *
  * Not in install/manifest.json: `code/pipeline.mjs` is the deferred DIY
- * pipeline and is not copied to host repos, so this test stays gbrain-side.
+ * pipeline and is not copied to host repos, so this test stays tenxbrain-side.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

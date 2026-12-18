@@ -1,5 +1,5 @@
 /**
- * Shared helpers for the peeled `gbrain skillpack` subcommand modules.
+ * Shared helpers for the peeled `tenxbrain skillpack` subcommand modules.
  *
  * Peeled from src/commands/skillpack.ts (module-size ratchet): the façade
  * keeps dispatch + HELP_TOP + the v0.33 install/uninstall removal errors;
@@ -11,7 +11,7 @@
 
 import { isAbsolute, resolve as resolvePath } from 'path';
 
-import { findGbrainRoot } from '../../core/skillpack/bundle.ts';
+import { findtenxbrainRoot } from '../../core/skillpack/bundle.ts';
 import { autoDetectSkillsDir } from '../../core/repo-root.ts';
 
 // Semgrep path-resolve suppressions below: skillpack subcommands run on the
@@ -23,10 +23,10 @@ export function resolveAbs(p: string): string {
   return isAbsolute(p) ? p : resolvePath(process.cwd(), p);
 }
 
-export function findGbrainOrDie(): string {
-  const root = findGbrainRoot();
+export function findtenxbrainOrDie(): string {
+  const root = findtenxbrainRoot();
   if (!root) {
-    console.error('Error: could not find gbrain repo root.');
+    console.error('Error: could not find tenxbrain repo root.');
     process.exit(2);
   }
   return root;

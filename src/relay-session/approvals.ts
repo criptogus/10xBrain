@@ -1,6 +1,6 @@
 /**
  * RFC 8785 JCS canonical approval schema, deterministic risk_tier classification,
- * and once-only atomic CAS approval resolution for GBrain Agent Relay v2 (§7.2).
+ * and once-only atomic CAS approval resolution for TenxBrain Agent Relay v2 (§7.2).
  */
 import { randomUUID } from 'node:crypto';
 import { safeHexEqual } from '../core/timing-safe.ts';
@@ -451,7 +451,7 @@ export function computeCanonicalApprovalEnvelope(
   if (!actionSan.ok) throw relaySecretBlockedError('approval action blocked: ' + actionSan.reason);
   const cleanAction = actionSan.value as Record<string, unknown>;
   const canonicalObj = {
-    domain: 'gbrain-relay-v2-approval',
+    domain: 'tenxbrain-relay-v2-approval',
     v: 1,
     session_id: input.session_id,
     target_id: input.target_id,
@@ -531,7 +531,7 @@ export function createSessionApproval(
       throw relayEpochMismatchError(input.session_id, input.lease_epoch, sess.lease_epoch);
     }
     const canonicalObj = {
-      domain: 'gbrain-relay-v2-approval',
+      domain: 'tenxbrain-relay-v2-approval',
       v: 1,
       session_id: sess.session_id,
       target_id: sess.lease_owner_target_id,

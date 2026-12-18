@@ -99,12 +99,12 @@ export interface LockRenewalKnobs {
   /**
    * Failure counter cap used ONLY for audit-event labeling.
    * Abort triggering uses the time-based deadline (NOT this count).
-   * Env: `GBRAIN_LOCK_RENEWAL_MAX_FAILURES`. Default: 3.
+   * Env: `TENX_LOCK_RENEWAL_MAX_FAILURES`. Default: 3.
    */
   maxFailuresForAudit: number;
   /**
    * Per-renewLock-call timeout enforced via `Promise.race`.
-   * Env: `GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS`. Default: `min(lockDuration / 3, 15s)`
+   * Env: `TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS`. Default: `min(lockDuration / 3, 15s)`
    * (the cap keeps a long per-job lease from inheriting a call budget that
    * wedges tickInFlight across cadence windows).
    * Bounds the "hung renewLock wedges the re-entrancy guard forever" vector.
@@ -115,7 +115,7 @@ export interface LockRenewalKnobs {
    * tick would land past it, the tick runs the at-deadline VERIFY renewal
    * (fenced re-check) instead of retrying blindly. The margin is the
    * headroom the verify has to complete before the lease actually lapses.
-   * Env: `GBRAIN_LOCK_RENEWAL_SAFETY_MARGIN_MS`. Default: `min(lockDuration / 6, 30s)`.
+   * Env: `TENX_LOCK_RENEWAL_SAFETY_MARGIN_MS`. Default: `min(lockDuration / 6, 30s)`.
    */
   safetyMarginMs: number;
   /**
@@ -130,7 +130,7 @@ export interface LockRenewalKnobs {
    * outlives it — the kill/reap follow-up TODO is the true bound).
    * Setting this to the soft deadline approximates the legacy
    * abort-at-deadline behavior (the verify still runs once).
-   * Env: `GBRAIN_LOCK_RENEWAL_HARD_EVICT_MS`. Default: `2 × lockDuration`,
+   * Env: `TENX_LOCK_RENEWAL_HARD_EVICT_MS`. Default: `2 × lockDuration`,
    * floored to the soft deadline (warn-once on floor).
    */
   hardEvictMs: number;
@@ -154,7 +154,7 @@ export function _resetKnobWarningsForTests(): void {
  * Validation: each env var parsed as a positive integer; on bad input
  * (NaN, zero, negative, non-integer), emit a single stderr warning per
  * process per env-name and fall through to the default. This means an
- * operator who sets `GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS=abc` gets a
+ * operator who sets `TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS=abc` gets a
  * loud-but-not-fatal nudge AND a working worker.
  */
 /**
@@ -188,24 +188,24 @@ export function resolveLockRenewalKnobs(
 
   const knobs: LockRenewalKnobs = {
     maxFailuresForAudit: parsePositiveInt(
-      env.GBRAIN_LOCK_RENEWAL_MAX_FAILURES,
+      env.TENX_LOCK_RENEWAL_MAX_FAILURES,
       defaultMaxFailures,
-      'GBRAIN_LOCK_RENEWAL_MAX_FAILURES',
+      'TENX_LOCK_RENEWAL_MAX_FAILURES',
     ),
     callTimeoutMs: parsePositiveInt(
-      env.GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS,
+      env.TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS,
       defaultCallTimeout,
-      'GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS',
+      'TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS',
     ),
     safetyMarginMs: parsePositiveInt(
-      env.GBRAIN_LOCK_RENEWAL_SAFETY_MARGIN_MS,
+      env.TENX_LOCK_RENEWAL_SAFETY_MARGIN_MS,
       defaultSafetyMargin,
-      'GBRAIN_LOCK_RENEWAL_SAFETY_MARGIN_MS',
+      'TENX_LOCK_RENEWAL_SAFETY_MARGIN_MS',
     ),
     hardEvictMs: parsePositiveInt(
-      env.GBRAIN_LOCK_RENEWAL_HARD_EVICT_MS,
+      env.TENX_LOCK_RENEWAL_HARD_EVICT_MS,
       defaultHardEvict,
-      'GBRAIN_LOCK_RENEWAL_HARD_EVICT_MS',
+      'TENX_LOCK_RENEWAL_HARD_EVICT_MS',
     ),
   };
 
@@ -216,7 +216,7 @@ export function resolveLockRenewalKnobs(
   // Runs per job launch against the EFFECTIVE per-job lease.
   if (knobs.safetyMarginMs >= lockDurationMs / 2) {
     warnRelationalClamp(
-      'GBRAIN_LOCK_RENEWAL_SAFETY_MARGIN_MS',
+      'TENX_LOCK_RENEWAL_SAFETY_MARGIN_MS',
       `safetyMarginMs (${knobs.safetyMarginMs}) must be < lockDuration/2 (${lockDurationMs / 2})`,
       defaultSafetyMargin,
     );
@@ -224,7 +224,7 @@ export function resolveLockRenewalKnobs(
   }
   if (knobs.callTimeoutMs > intervalMs) {
     warnRelationalClamp(
-      'GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS',
+      'TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS',
       `callTimeoutMs (${knobs.callTimeoutMs}) must be <= the renewal cadence (${intervalMs}) or a slow call wedges tickInFlight across intervals`,
       intervalMs,
     );
@@ -233,7 +233,7 @@ export function resolveLockRenewalKnobs(
   const softDeadline = lockDurationMs - knobs.safetyMarginMs;
   if (knobs.hardEvictMs < softDeadline) {
     warnRelationalClamp(
-      'GBRAIN_LOCK_RENEWAL_HARD_EVICT_MS',
+      'TENX_LOCK_RENEWAL_HARD_EVICT_MS',
       `hardEvictMs (${knobs.hardEvictMs}) must be >= the soft deadline (${softDeadline})`,
       softDeadline,
     );

@@ -29,7 +29,7 @@ run('the fence holds the lease row FOR KEY SHARE, so it blocks a takeover until 
   // included), from another connection, giving up after 1 s.
   const takeover = () => other.begin(async tx => {
     await tx.unsafe("SET LOCAL lock_timeout = '1s'");
-    return tx.unsafe('DELETE FROM gbrain_cycle_locks WHERE id = $1 RETURNING id', [syncLockId('default')]);
+    return tx.unsafe('DELETE FROM tenxbrain_cycle_locks WHERE id = $1 RETURNING id', [syncLockId('default')]);
   });
   try {
     let duringFence: unknown;

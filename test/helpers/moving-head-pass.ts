@@ -37,7 +37,7 @@ export function movingHeadFixture(backend: string) {
     for (let i = 0; i < SEEDED; i++) writeFileSync(join(root, `notes/n${i}.md`), note(`n${i}`, `The body of n${i}.`));
     git(root, 'add', '-A'); git(root, 'commit', '-qm', 'notes');
   };
-  const brain = (run: Parameters<typeof managedBrain>[0]) => withEnv({ GBRAIN_SYNC_LEVEL_REUSE_VERIFY: '1' }, () => managedBrain(run, { databaseUrl, ...(open ? { open } : {}), setup }));
+  const brain = (run: Parameters<typeof managedBrain>[0]) => withEnv({ TENX_SYNC_LEVEL_REUSE_VERIFY: '1' }, () => managedBrain(run, { databaseUrl, ...(open ? { open } : {}), setup }));
   const commit = (root: string, message: string) => { git(root, 'add', '-A'); git(root, 'commit', '-qm', message); };
   const write = (root: string, name: string) => { writeFileSync(join(root, `notes/${name}.md`), note(name, `The body of ${name}.`)); commit(root, `write ${name}`); };
   /** Round r's writer for the liveness case: the same note edited, and another note deleted, in one commit. */

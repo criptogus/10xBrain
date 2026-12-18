@@ -1,7 +1,7 @@
 # Facts arm in query: gates and verdict
 
 The facts arm is on by default. It sits behind `search.query_facts_arm`, and `false` turns it off. Gate 1b and
-the revised gate 2 passed at garrytan/gbrain@947536f4c, the build where fact rows take only spare capacity. Gate
+the revised gate 2 passed at garrytan/10xbrain@947536f4c, the build where fact rows take only spare capacity. Gate
 1 failed at 16288b95c, and that failure is recorded below. With the key set to `false`, `query` returns exactly
 what it returned before the arm existed.
 
@@ -81,7 +81,7 @@ matched by terms and named entity, not by embedding. Two diagnostic copies seed 
 - Relational: fired 38 of 38 times and lost recall@10 on 2 questions (mean 1.000 off, 0.974 on). Fact rows
   take a page slot when the row count is already full.
 
-With the key off, gate-2 output matches garrytan/gbrain@a87c3e2af exactly, apart from wall-clock recency scores
+With the key off, gate-2 output matches garrytan/10xbrain@a87c3e2af exactly, apart from wall-clock recency scores
 and random revision ids.
 
 Metered spend was $26.05 against a $40 cap:
@@ -90,8 +90,8 @@ Metered spend was $26.05 against a $40 cap:
 - Two 6-probe smokes: $0.14.
 - A duplicate run stopped after 30 probes and not used: $0.35.
 
-Records are in `decision.json` (what was tested and how) and `verdict.json` (what happened). The gbrain-evals
-mirror carries the two bench flags the gate-1 runs used (`--gbrain-search-config`, `--remember-valid-from`) as a
+Records are in `decision.json` (what was tested and how) and `verdict.json` (what happened). The 10xbrain-evals
+mirror carries the two bench flags the gate-1 runs used (`--10xbrain-search-config`, `--remember-valid-from`) as a
 patch.
 
 **Decision at gate 1.** `search.query_facts_arm` stayed off by default.
@@ -113,14 +113,14 @@ correction when it was made. The diagnostic above used the same writes on the ea
 - When there are no free slots or no budget left, `query` returns the page rows unchanged.
 
 Everything else is as in "The change" above: matching, read policy, `superseded_claim` stamps and no model call.
-The measured build is the gbrain commit that contains this change. Both gates name it.
+The measured build is the 10xbrain commit that contains this change. Both gates name it.
 
-**Gate 1b, B2 corrections with correction-dated writes** (gbrain-evals `eval/workload-suites/bench.ts
-corrections`, flags from gbrain-evals `d01d3bc`):
+**Gate 1b, B2 corrections with correction-dated writes** (10xbrain-evals `eval/workload-suites/bench.ts
+corrections`, flags from 10xbrain-evals `d01d3bc`):
 
 - Setup: every arm runs with `--remember-valid-from`, so `remember` receives each item's `correction_timestamp`
   as `valid_from`. Arms: forget-then-remember with `search.query_facts_arm` off and on
-  (`--gbrain-search-config search.query_facts_arm=true`); edit-sync and append, off and on. Same suite
+  (`--10xbrain-search-config search.query_facts_arm=true`); edit-sync and append, off and on. Same suite
   (`corrections-v1`, seed 20261006, 100 items), same reader (`claude-sonnet-5-5`), same fixed judge and same
   retrieval budget as gate 1. Answer phase, then score phase.
 - Metrics: corrected-value accuracy and stale-answer rate after 1 and after 5 unrelated writes.
@@ -141,13 +141,13 @@ Otherwise it stays off. Gate 1's failure stands as recorded. Spend cap: $30.
 
 ## Preregistration
 
-The sections below were written and pushed in garrytan/gbrain@a87c3e2af, before any code or gated run, and are
+The sections below were written and pushed in garrytan/10xbrain@a87c3e2af, before any code or gated run, and are
 unchanged.
 
 ## Why
 
 A correction made through `remember` does not win in `query`. In the B2 corrections suite's forget-then-remember
-arm (gbrain-evals `eval/workload-suites`, `bun run eval:corrections`), 0 of 100 answers were correct and about
+arm (10xbrain-evals `eval/workload-suites`, `bun run eval:corrections`), 0 of 100 answers were correct and about
 90 repeated the stale value. Two things cause this:
 
 - The remembered fact does not surface when the question is worded differently from the fact.
@@ -176,7 +176,7 @@ alone.
 
 ## Gates
 
-1. **B2 corrections** (gbrain-evals `eval/workload-suites`, `bun run eval:corrections`).
+1. **B2 corrections** (10xbrain-evals `eval/workload-suites`, `bun run eval:corrections`).
    - Setup: the forget-then-remember arm, run at the measured build with `search.query_facts_arm` on and off.
      Same seed (`corrections-v1`, seed 20261006, 100 items), same reader and same retrieval budget as the B2
      preregistration.

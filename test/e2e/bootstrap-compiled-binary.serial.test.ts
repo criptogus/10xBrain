@@ -1,5 +1,5 @@
 /**
- * Compiled-binary render e2e [ENG-6]: `bin/gbrain` ships via `bun build
+ * Compiled-binary render e2e [ENG-6]: `bin/tenxbrain` ships via `bun build
  * --compile`, where filesystem-relative template resolution breaks — the
  * bootstrap templates + question bank are STATICALLY IMPORTED (bundled).
  * This test proves it: a compiled binary run in an EMPTY temp cwd with NO
@@ -8,10 +8,10 @@
  *   - build the binary ONCE at module scope (slow — this file carries the
  *     cost alone; generous timeouts; skipped with a reason when
  *     `bun build --compile` is unavailable/failing in this environment);
- *   - `<tmp>/gbrain-test bootstrap render --minimal` in the empty cwd →
+ *   - `<tmp>/tenxbrain-test bootstrap render --minimal` in the empty cwd →
  *     rendered files appear with template content (AGENTS.md contains
  *     'Per-message gates'), manifest is the placeholder template;
- *   - `<tmp>/gbrain-test bootstrap status --json` parses with the full
+ *   - `<tmp>/tenxbrain-test bootstrap status --json` parses with the full
  *     phase list.
  *
  * Serial: subprocess spawns + a one-off multi-minute compile.
@@ -29,7 +29,7 @@ const REPO_ROOT = resolve(import.meta.dir, '..', '..');
 // ── One-off compile at module scope (so test.skipIf sees the verdict) ───────
 
 const buildDir = mkdtempSync(join(tmpdir(), 'gb-bin-'));
-const binPath = join(buildDir, 'gbrain-test');
+const binPath = join(buildDir, 'tenxbrain-test');
 
 let built = false;
 let buildFailReason = '';
@@ -50,27 +50,27 @@ let buildFailReason = '';
     built = true;
   }
   if (!built) {
-    // On CI (or wherever GBRAIN_TEST_REQUIRE_COMPILE=1 is set) a failed compile
+    // On CI (or wherever TENX_TEST_REQUIRE_COMPILE=1 is set) a failed compile
     // must be a loud red — skipIf(!built) would otherwise become a PERMANENT
     // silent skip the moment `bun build --compile` breaks. Dev boxes keep
     // the graceful skip.
-    if (process.env.GITHUB_ACTIONS || process.env.GBRAIN_TEST_REQUIRE_COMPILE === '1') {
+    if (process.env.GITHUB_ACTIONS || process.env.TENX_TEST_REQUIRE_COMPILE === '1') {
       throw new Error(`[bootstrap-compiled-binary] compile is required in this environment but failed: ${buildFailReason}`);
     }
     console.error(`[bootstrap-compiled-binary] SKIPPING: ${buildFailReason}`);
   }
 }
 
-// Empty cwd with NO repo checkout, sandboxed GBRAIN_HOME. A minimal env
-// (no inherited GBRAIN_*/provider state) mirrors the GUI-host reality the
+// Empty cwd with NO repo checkout, sandboxed TENX_HOME. A minimal env
+// (no inherited TENX_*/provider state) mirrors the GUI-host reality the
 // compiled binary must survive.
 const emptyWs = mkdtempSync(join(tmpdir(), 'gb-bin-ws-'));
 const homeParent = mkdtempSync(join(tmpdir(), 'gb-bin-home-'));
 const childEnv: Record<string, string> = {
   PATH: process.env.PATH ?? '/usr/bin:/bin',
   HOME: homeParent,
-  GBRAIN_HOME: homeParent,
-  GBRAIN_SKIP_STARTUP_HOOKS: '1',
+  TENX_HOME: homeParent,
+  TENX_SKIP_STARTUP_HOOKS: '1',
 };
 
 afterAll(() => {
@@ -146,10 +146,10 @@ describe('bootstrap compiled-binary render [ENG-6] (serial e2e)', () => {
   // #4266: bundled schema packs must ride the compiled binary the same way
   // the bootstrap templates do. Pre-fix, the import.meta-relative pack paths
   // pointed at directories absent from /$bunfs, so EVERY bundled pack lookup
-  // failed: `schema active` printed `unknown schema pack: gbrain-base` and
+  // failed: `schema active` printed `unknown schema pack: tenxbrain-base` and
   // `schema show <bundled>` printed `Unknown pack`.
   test.skipIf(!built)('compiled `schema active` + `schema show` resolve bundled packs (#4266)', () => {
-    // Exercises load-active.ts:defaultPackLocator (default pack gbrain-base).
+    // Exercises load-active.ts:defaultPackLocator (default pack tenxbrain-base).
     const active = spawnSync(binPath, ['schema', 'active'], {
       cwd: emptyWs,
       env: childEnv,
@@ -160,10 +160,10 @@ describe('bootstrap compiled-binary render [ENG-6] (serial e2e)', () => {
     if (active.status !== 0) {
       throw new Error(`schema active exited ${active.status}\nstdout: ${active.stdout}\nstderr: ${active.stderr}`);
     }
-    expect(active.stdout).toContain('Active pack: gbrain-base');
+    expect(active.stdout).toContain('Active pack: tenxbrain-base');
 
     // Exercises schema.ts:packPathByName (explicit bundled-pack lookup).
-    const show = spawnSync(binPath, ['schema', 'show', 'gbrain-base-v2', '--json'], {
+    const show = spawnSync(binPath, ['schema', 'show', 'tenxbrain-base-v2', '--json'], {
       cwd: emptyWs,
       env: childEnv,
       encoding: 'utf8',
@@ -174,7 +174,7 @@ describe('bootstrap compiled-binary render [ENG-6] (serial e2e)', () => {
       throw new Error(`schema show exited ${show.status}\nstdout: ${show.stdout}\nstderr: ${show.stderr}`);
     }
     const manifest = JSON.parse(show.stdout) as { name: string; page_types: unknown[] };
-    expect(manifest.name).toBe('gbrain-base-v2');
+    expect(manifest.name).toBe('tenxbrain-base-v2');
     expect(manifest.page_types.length).toBeGreaterThan(0);
   }, 180_000);
 

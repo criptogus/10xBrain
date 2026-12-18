@@ -1,5 +1,5 @@
 /**
- * GBRAIN_SERVE_SYNC_IPC='0' kill switch — both halves of the contract.
+ * TENX_SERVE_SYNC_IPC='0' kill switch — both halves of the contract.
  *
  * Lane 1 — the ENV GATE itself (src/mcp/server.ts). The env is read at serve
  * boot (call-time, inside startMcpServer's resolve-IPC block), and
@@ -7,7 +7,7 @@
  * the REAL process.stdin and its shutdown chain ends in process.exit — a
  * stdin EOF would silently kill the test runner). So a child process boots
  * the REAL startMcpServer (bun -e driver: real in-memory PGLite engine + a
- * tmp GBRAIN_HOME config whose database_path anchors the socket/secret).
+ * tmp TENX_HOME config whose database_path anchors the socket/secret).
  * With the switch set, the listener that WOULD have registered the sync
  * kinds answers sync_start/sync_status/sync_abort with unsupported_kind
  * while resolve + turn_context still work. A CONTROL child without the
@@ -20,7 +20,7 @@
  *
  * Lane 2 — the CLIENT ladder mapping (src/commands/sync-delegate.ts). On
  * unsupported_kind the delegate client prints the documented remediation
- * ("sync delegation disabled (GBRAIN_SERVE_SYNC_IPC=0 or a startup
+ * ("sync delegation disabled (TENX_SERVE_SYNC_IPC=0 or a startup
  * failure)"), sets exit verdict 1, and returns true (HANDLED). true is the
  * no-fall-through contract: cli.ts `return`s on it (src/cli.ts sync
  * pre-connect hook), so the client can never proceed to a direct in-process
@@ -65,8 +65,8 @@ afterEach(async () => {
 /** Env the child must NOT inherit (a dev/CI DATABASE_URL would flip engines;
  * ambient brain/source/opt-out vars would perturb the serve's resolution). */
 const CHILD_STRIP = [
-  'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE',
-  'GBRAIN_SYNC_NO_DELEGATE', 'GBRAIN_HOOKS', 'GBRAIN_SERVE_SYNC_IPC',
+  'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE',
+  'TENX_SYNC_NO_DELEGATE', 'TENX_HOOKS', 'TENX_SERVE_SYNC_IPC',
 ];
 
 interface DriverServe {
@@ -86,7 +86,7 @@ interface DriverServe {
 async function bootDriverServe(extraEnv: Record<string, string>): Promise<DriverServe> {
   const tmpParent = mkdtempSync(join(tmpdir(), 'gb-ssk-'));
   cleanupDirs.push(tmpParent);
-  const home = join(tmpParent, '.gbrain');
+  const home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   const dbDir = join(tmpParent, 'db');
   writeFileSync(
@@ -97,10 +97,10 @@ async function bootDriverServe(extraEnv: Record<string, string>): Promise<Driver
   const env = { ...process.env } as Record<string, string>;
   for (const k of CHILD_STRIP) delete env[k];
   Object.assign(env, {
-    GBRAIN_HOME: tmpParent,
+    TENX_HOME: tmpParent,
     HOME: tmpParent,
-    GBRAIN_SWEEP: '0',
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    TENX_SWEEP: '0',
+    TENX_SKIP_STARTUP_HOOKS: '1',
   }, extraEnv);
 
   const driver = [
@@ -165,9 +165,9 @@ async function withIpcRetry<T>(fn: () => Promise<T | typeof IPC_UNAVAILABLE>): P
   return last;
 }
 
-describe('GBRAIN_SERVE_SYNC_IPC=0 — the serve-boot env gate (real startMcpServer)', () => {
+describe('TENX_SERVE_SYNC_IPC=0 — the serve-boot env gate (real startMcpServer)', () => {
   test('switch set: sync kinds answer unsupported_kind while resolve + turn_context still work', async () => {
-    const serve = await bootDriverServe({ GBRAIN_SERVE_SYNC_IPC: '0' });
+    const serve = await bootDriverServe({ TENX_SERVE_SYNC_IPC: '0' });
 
     const start = await withIpcRetry(() =>
       requestSyncStart(serve.sock, { secret: serve.secret, clientToken: 'ks-1', options: { timeoutSeconds: 60 } }),
@@ -230,14 +230,14 @@ describe('client ladder — the unsupported_kind arm (sync-delegate.ts)', () => 
     cleanupDirs.push(dataDir);
     // A provably-alive serve holder (the PID is us) — same fixture shape as
     // test/sync-delegate-ladder.test.ts.
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
     writeFileSync(
-      join(dataDir, '.gbrain-lock', 'lock'),
+      join(dataDir, '.tenxbrain-lock', 'lock'),
       JSON.stringify({
         pid: process.pid,
         acquired_at: new Date().toISOString(),
         refreshed_at: new Date().toISOString(),
-        command: '/x/gbrain/src/cli.ts serve',
+        command: '/x/tenxbrain/src/cli.ts serve',
         subcommand: 'serve',
       }),
     );
@@ -260,7 +260,7 @@ describe('client ladder — the unsupported_kind arm (sync-delegate.ts)', () => 
     try {
       const handled = await withEnv(
         // Hermetic ladder walk: host brain, no ambient source, opt-out unset.
-        { GBRAIN_BRAIN_ID: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SYNC_NO_DELEGATE: undefined, GBRAIN_HOME: dataDir },
+        { TENX_BRAIN_ID: undefined, TENX_SOURCE: undefined, TENX_SYNC_NO_DELEGATE: undefined, TENX_HOME: dataDir },
         () => maybeDelegateSyncToServe(dataDir, []),
       );
       // true = HANDLED: cli.ts's pre-connect hook `return`s on it, so the
@@ -268,7 +268,7 @@ describe('client ladder — the unsupported_kind arm (sync-delegate.ts)', () => 
       // be the fall-through — the exact bug this arm exists to prevent.
       expect(handled).toBe(true);
       const text = lines.join('\n');
-      expect(text).toContain('the serve has sync delegation disabled (GBRAIN_SERVE_SYNC_IPC=0 or a startup failure).');
+      expect(text).toContain('the serve has sync delegation disabled (TENX_SERVE_SYNC_IPC=0 or a startup failure).');
       // remediation(): the flag-independent ways out are always named.
       expect(text).toContain('stop the serve (PID');
       expect(text).toContain('--no-delegate');

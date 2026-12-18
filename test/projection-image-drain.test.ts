@@ -1,5 +1,5 @@
 /**
- * #6803 part 2: `gbrain projections drain` makes the projection queue v153 left
+ * #6803 part 2: `tenxbrain projections drain` makes the projection queue v153 left
  * drainable and truthful. Every queued row falls in exactly one class
  * (text, sealable, reimport, protected, archived); the drain rebuilds the text
  * rows and restores the importer's own seal on `sealable` images in place (no
@@ -30,7 +30,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const PROTECTED_OCR = '<!--- gbrain:takes:begin -->\nSYNTHETIC_PRIVATE_IMAGE_CANARY\n<!--- gbrain:takes:end -->';
+const PROTECTED_OCR = '<!--- tenxbrain:takes:begin -->\nSYNTHETIC_PRIVATE_IMAGE_CANARY\n<!--- tenxbrain:takes:end -->';
 const VISUAL = Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0));
 const backends = testBackends();
 const origFetch = globalThis.fetch;
@@ -77,7 +77,7 @@ async function importImage(engine: BrainEngine, root: string, slug: string, opts
   writeFileSync(join(root, slug), PNG);
   ocrText = opts.ocr ?? '';
   _resetOcrRunBudgetForTests();
-  await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: opts.ocr ? 'true' : 'false' }, async () => {
+  await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: opts.ocr ? 'true' : 'false' }, async () => {
     expect((await importImageFile(engine, join(root, slug), slug, { sourceId: opts.sourceId, noEmbed: opts.noEmbed })).status).toBe('imported');
   });
 }
@@ -88,7 +88,7 @@ async function importImage(engine: BrainEngine, root: string, slug: string, opts
  * clean), multi-chunk, protected, an archived-source image and Markdown.
  */
 async function classFixture(engine: BrainEngine) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-image-drain-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-image-drain-'));
   roots.push(root);
   await engine.executeRaw('UPDATE sources SET local_path = $1 WHERE id = $2', [root, 'default']);
   await engine.executeRaw("INSERT INTO sources(id,name,local_path) VALUES('img-archive','img-archive',$1)", [root]);
@@ -158,7 +158,7 @@ for (const backend of backends) {
 
     test('101 unsealable rows ahead of a sealable one do not stop the drain; a limited batch says so', async () => {
       const engine = await freshEngine(backend);
-      const root = mkdtempSync(join(tmpdir(), 'gbrain-image-drain-'));
+      const root = mkdtempSync(join(tmpdir(), 'tenxbrain-image-drain-'));
       roots.push(root);
       await engine.executeRaw('UPDATE sources SET local_path = $1 WHERE id = $2', [root, 'default']);
       await engine.executeRaw(`INSERT INTO pages(source_id,slug,type,page_kind,title,compiled_truth,timeline,chunker_version)
@@ -170,7 +170,7 @@ for (const backend of backends) {
       expect(await projectionBacklog(engine)).toMatchObject({ reimport: 101, sealable: 2 });
       const limited = await drainProjections(engine, { media: true, limit: 1 });
       expect(limited).toMatchObject({ sealed: 1, limited: true, remaining_by_class: expect.objectContaining({ sealable: 1, reimport: 101 }) });
-      expect(formatDrainResult(limited, 1)).toContain('run `gbrain projections drain --limit 1` again to continue');
+      expect(formatDrainResult(limited, 1)).toContain('run `tenxbrain projections drain --limit 1` again to continue');
       expect(await drainProjections(engine, { media: true })).toMatchObject({ sealed: 1, limited: false });
     }, 180_000);
 
@@ -179,22 +179,22 @@ for (const backend of backends) {
       await classFixture(engine);
       const queuedCheck = await checkProjectionReadiness(engine);
       expect(queuedCheck).toMatchObject({ status: 'warn', details: { pending: 2, sealable: 2, sealable_with_visual: 1, reimport: 3, ocr_required: 1, protected: 1, archived: 1 } });
-      expect(queuedCheck.fix).toMatchObject({ argv: ['gbrain', 'projections', 'drain', '--limit', String(projectionDrainLimit(2))],
-        preview_argv: ['gbrain', 'projections', 'drain', '--dry-run', '--json'], actor: 'agent', ask_user: true, consent: [] });
+      expect(queuedCheck.fix).toMatchObject({ argv: ['tenxbrain', 'projections', 'drain', '--limit', String(projectionDrainLimit(2))],
+        preview_argv: ['tenxbrain', 'projections', 'drain', '--dry-run', '--json'], actor: 'agent', ask_user: true, consent: [] });
       expect(queuedCheck.fix!.user_message).toContain('2 image page(s) are out of search');
       expect((await checkProjectionReadiness(engine, {}, { remote: true })).fix).toMatchObject({ actor: 'host_admin' });
       // The drain takes text first, so queued text sizes the run at the slower text rate; images alone get the seal rate.
       expect(projectionDrainLimit(2)).toBeLessThan(projectionDrainLimit());
 
       await drainProjections(engine, { media: true });
-      const reimport = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, () => checkProjectionReadiness(engine));
+      const reimport = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, () => checkProjectionReadiness(engine));
       expect(reimport.status).toBe('warn');
-      expect(reimport.fix).toMatchObject({ argv: ['gbrain', 'embed', '--stale', '--images', '--max-usd', '<USD>'], consent: ['paid', 'egress'], ask_user: true,
-        preview_argv: ['gbrain', 'embed', '--stale', '--images', '--dry-run', '--json'] });
-      expect(reimport.message).toContain('GBRAIN_EMBEDDING_IMAGE_OCR=true');
-      const blocked = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'false' }, () => checkProjectionReadiness(engine));
+      expect(reimport.fix).toMatchObject({ argv: ['tenxbrain', 'embed', '--stale', '--images', '--max-usd', '<USD>'], consent: ['paid', 'egress'], ask_user: true,
+        preview_argv: ['tenxbrain', 'embed', '--stale', '--images', '--dry-run', '--json'] });
+      expect(reimport.message).toContain('TENX_EMBEDDING_IMAGE_OCR=true');
+      const blocked = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'false' }, () => checkProjectionReadiness(engine));
       expect(blocked.fix).toBeUndefined();
-      expect(blocked).toMatchObject({ fix_unavailable_reason: 'operator_judgement', details: { reimport_blocked_by: 'GBRAIN_EMBEDDING_MULTIMODAL' } });
+      expect(blocked).toMatchObject({ fix_unavailable_reason: 'operator_judgement', details: { reimport_blocked_by: 'TENX_EMBEDDING_MULTIMODAL' } });
 
       await engine.executeRaw("UPDATE pages SET deleted_at = now() WHERE slug IN ('images/pre-fence.png','images/distrusted.png','images/multi-chunk.png')");
       const byDesign = await checkProjectionReadiness(engine);
@@ -209,9 +209,9 @@ for (const backend of backends) {
       const jobs = await queued(engine);
       const notice = (await projectionUpgradeNotice(engine))!.join('\n');
       expect(notice).toContain('[AGENT]');
-      expect(notice).toContain(`2 image page(s) the importer already attested can be sealed keyless by gbrain projections drain (about 1 minute(s) at ${IMAGE_SEAL_PAGES_PER_SECOND} pages/s, the rate measured`);
+      expect(notice).toContain(`2 image page(s) the importer already attested can be sealed keyless by tenxbrain projections drain (about 1 minute(s) at ${IMAGE_SEAL_PAGES_PER_SECOND} pages/s, the rate measured`);
       expect(notice).toContain('3 image page(s) need their importer');
-      expect(notice).toContain('next: run: gbrain projections drain --dry-run');
+      expect(notice).toContain('next: run: tenxbrain projections drain --dry-run');
       expect(await queued(engine)).toEqual(jobs);
       await engine.executeRaw("UPDATE pages SET deleted_at = now() WHERE slug IN ('images/pre-fence.png','images/distrusted.png','images/multi-chunk.png')");
       await drainProjections(engine, { media: true });
@@ -239,19 +239,19 @@ for (const backend of backends) {
       const origLog = console.log;
       console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
       try {
-        await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'false' }, async () => {
+        await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'false' }, async () => {
           await runEmbed(engine, ['--stale', '--images', '--dry-run']);
           await runEmbed(engine, ['--stale', '--images', '--dry-run', '--json']);
         });
       } finally { console.log = origLog; }
       expect(JSON.parse(lines.at(-1)!)).toMatchObject({ candidates: 3, reimport: 3, incomplete_sealed: 0, ocr_required: 1, sealable: 2, protected: 1, archived: 1 });
       expect(lines[0]).toContain('3 incomplete (3 to reimport, 0 sealed but incomplete)');
-      expect(lines[1]).toContain('1 would be refused until OCR is enabled (ocr_required; GBRAIN_EMBEDDING_IMAGE_OCR=true), 2 sealable (not candidates');
+      expect(lines[1]).toContain('1 would be refused until OCR is enabled (ocr_required; TENX_EMBEDDING_IMAGE_OCR=true), 2 sealable (not candidates');
       expect(lines[1]).toContain('1 protected and 1 archived (not candidates, by design)');
 
       ocrText = '';
       _resetOcrRunBudgetForTests();
-      const swept = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'false' },
+      const swept = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'false' },
         async () => embedStaleImages(engine, { dryRun: false }));
       expect(swept).toMatchObject({ candidates: 3, rebuilt: 2, ocr_required: 1, skipped: 0, failures: 0 });
       expect(await projectionBacklog(engine)).toMatchObject({ sealable: 2, reimport: 1, ocr_required: 1 });
@@ -271,8 +271,8 @@ for (const backend of backends) {
         const check = residentProjectionReadiness(4242, status, 'STOP-DRAIN-RESTART', residentDrainAction(holder, 'host', status));
         expect(check.status).toBe('warn');
         expect(check.fix).toMatchObject({ argv: ['kill', '4242'], actor: 'user', requires_exclusive: false,
-          then: { argv: ['gbrain', 'projections', 'drain', '--limit', String(projectionDrainLimit(4))], actor: 'user', requires_exclusive: true,
-            verify: { argv: ['gbrain', 'doctor', '--only', 'text_projection_readiness', '--json'] } } });
+          then: { argv: ['tenxbrain', 'projections', 'drain', '--limit', String(projectionDrainLimit(4))], actor: 'user', requires_exclusive: true,
+            verify: { argv: ['tenxbrain', 'doctor', '--only', 'text_projection_readiness', '--json'] } } });
         expect(check.fix!.user_message).toContain('3000 image page(s) the drain can seal and 4 queued text page(s)');
         expect(check.fix!.user_message).toContain('stopped for about 3 second(s) per drain run; harnesses connected through that serve disconnect');
       });

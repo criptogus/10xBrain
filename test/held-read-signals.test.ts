@@ -32,8 +32,8 @@ const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 let engine: BrainEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-held-reads-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-held-reads-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 const getPage = operations.find(op => op.name === 'get_page')!;
 const search = operations.find(op => op.name === 'search')!;
@@ -142,14 +142,14 @@ test('get_page carries file_held with the path for local callers and without it 
   expect(local.title).toBe('Alpha');
   expect(local.file_held).toMatchObject({ code: 'invalid_frontmatter', reason: 'needs_interpretation', key: 'title', line: 2, path: 'notes/a.md',
     docs: 'docs/guides/write-refusals.md#invalid_frontmatter-needs_interpretation',
-    fix: { actor: 'agent', argv: ['gbrain', 'repair', 'frontmatter', '--source', s.id, '--include-ambiguous'] } });
+    fix: { actor: 'agent', argv: ['tenxbrain', 'repair', 'frontmatter', '--source', s.id, '--include-ambiguous'] } });
   expect(Date.parse(local.file_held.since)).not.toBeNaN();
 
   const remote = await getPage.handler(call(s.id, true).ctx, { slug: 'notes/a' }) as Record<string, any>;
   expect(remote.file_held).toMatchObject({ code: 'invalid_frontmatter', reason: 'needs_interpretation', since: local.file_held.since,
-    fix: { actor: 'host_admin', argv: ['gbrain', 'repair', 'frontmatter', '--source', s.id] } });
+    fix: { actor: 'host_admin', argv: ['tenxbrain', 'repair', 'frontmatter', '--source', s.id] } });
   expect(remote.file_held.path).toBeUndefined();
-  expect(remote.file_held.fix.user_message).toContain(`'gbrain repair frontmatter --source ${s.id}' on the brain host`);
+  expect(remote.file_held.fix.user_message).toContain(`'tenxbrain repair frontmatter --source ${s.id}' on the brain host`);
   expect(JSON.stringify(remote.file_held)).not.toContain('notes/a.md');
   expect(JSON.stringify(remote.file_held)).not.toContain('alice-example');
 
@@ -174,8 +174,8 @@ test('search marks hits of held pages stale, reports held_files per source and e
   expect(bySlug['notes/ok']?.stale).toBe(false);
   expect((c.meta.retrieval as Record<string, unknown>).held_files).toEqual([{ source_id: s.id, missing: 1, stale: 1 }]);
   const notice = c.notices.find(n => n.code === 'held_files')!;
-  expect(notice).toMatchObject({ kind: 'degraded', fix: { actor: 'agent', argv: ['gbrain', 'repair', 'frontmatter', '--source', s.id],
-    verify: { argv: ['gbrain', 'sources', 'status', s.id, '--json'] } } });
+  expect(notice).toMatchObject({ kind: 'degraded', fix: { actor: 'agent', argv: ['tenxbrain', 'repair', 'frontmatter', '--source', s.id],
+    verify: { argv: ['tenxbrain', 'sources', 'status', s.id, '--json'] } } });
   expect(notice.why).toContain('1 held new file(s) have no page');
   expect(notice.why).toContain('1 page(s) whose newer file is held');
   expect(NOTICE_CODES.held_files.kind).toBe('degraded');
@@ -188,8 +188,8 @@ test('a remote search payload carries counts and flags, never paths, and names t
   const results = await search.handler(c.ctx, { query: 'quarterly widget roadmap' }) as Array<Record<string, any>>;
   expect(results.find(row => row.slug === 'notes/a')?.stale).toMatchObject({ held_since: expect.any(String) });
   const notice = c.notices.find(n => n.code === 'held_files')!;
-  expect(notice.fix).toMatchObject({ actor: 'host_admin', argv: ['gbrain', 'repair', 'frontmatter', '--source', s.id] });
-  expect(notice.fix!.user_message).toContain(`'gbrain repair frontmatter --source ${s.id}' on the brain host`);
+  expect(notice.fix).toMatchObject({ actor: 'host_admin', argv: ['tenxbrain', 'repair', 'frontmatter', '--source', s.id] });
+  expect(notice.fix!.user_message).toContain(`'tenxbrain repair frontmatter --source ${s.id}' on the brain host`);
   expect(notice.why).toContain('Only the brain host operator can inspect and repair held files.');
   const payload = JSON.stringify({ results, meta: c.meta, notices: c.notices });
   for (const path of ['notes/a.md', 'notes/new.md', 'notes/ok.md']) expect(payload).not.toContain(path);
@@ -266,7 +266,7 @@ test('heldFilesNotice combines an unavailable hold check with embedding-held cou
   expect(onlyUnavailable?.escalation).toBeUndefined();
 
   const combined = heldFilesNotice([], true, undefined, { total: 3, could_affect: 2 }, true);
-  expect(combined).toMatchObject({ code: 'held_files', kind: 'degraded', fix: { actor: 'host_admin', argv: ['gbrain', 'embed', '--held', '--dry-run'] } });
+  expect(combined).toMatchObject({ code: 'held_files', kind: 'degraded', fix: { actor: 'host_admin', argv: ['tenxbrain', 'embed', '--held', '--dry-run'] } });
   expect(combined?.why).toContain('could not check for held files');
   expect(combined?.why).toContain('3 page(s) in this scope are held from embedding');
   expect(combined?.why).toContain('2 of them could match this query');

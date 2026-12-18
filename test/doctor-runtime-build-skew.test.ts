@@ -1,6 +1,6 @@
 /**
  * #7245: doctor `runtime_build_skew` compares the builds of this host's
- * long-running gbrain processes with each other and with the build each one's
+ * long-running tenxbrain processes with each other and with the build each one's
  * install holds on disk: serve (heartbeat row), the jobs supervisor (PID file),
  * worker parents (worker registry) and the job children they spawned (the
  * `job_build_skew:` history entry a child writes). Stub sources for the
@@ -23,7 +23,7 @@ const OLD = '0.60.1.0';
 const OLDER = '0.60.0.9';
 const INSTALL = '/srv/install-example';
 const HOST = '00000000-0000-4000-8000-000000000001';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-runtime-skew-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-runtime-skew-'));
 const service = { platform: 'linux', home, uid: 501 };
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
@@ -60,18 +60,18 @@ describe('doctor runtime_build_skew', () => {
       supervisor: { pid: 6161, version: OLD, install_root: INSTALL },
     }), service);
     expect(check.status).toBe('fail');
-    expect(check.message).toStartWith(`runtime_build_skew: 3 gbrain builds are running on this host (newest v${VERSION})`);
+    expect(check.message).toStartWith(`runtime_build_skew: 3 tenxbrain builds are running on this host (newest v${VERSION})`);
     expect(check.message).toContain(`serve pid 4242 v${OLDER}`);
     expect(check.message).toContain(`supervisor pid 6161 v${OLD} (its install now holds v${VERSION})`);
     expect(check.message).toContain(`worker pid 5151 v${OLD} (its install now holds v${VERSION})`);
     expect(check.message).toContain(`job children of worker pid 5151 ran v${VERSION} (jobs #11, #12)`);
     const fix = check.fix as { argv: string[]; actor: string; ask_user?: boolean; user_message: string; verify: { argv: string[] } };
-    expect(fix.argv).toEqual(['gbrain', 'upgrade', '--restart-only']);
+    expect(fix.argv).toEqual(['tenxbrain', 'upgrade', '--restart-only']);
     expect(fix.actor).toBe('agent');
     expect(fix.ask_user).toBe(true);
     expect(fix.user_message).toContain(`serve pid 4242 v${OLDER}`);
     expect(check.message).toContain('By hand: restart with `kill 4242`');
-    expect(fix.verify.argv).toEqual(['gbrain', 'doctor', '--only', 'runtime_build_skew', '--json']);
+    expect(fix.verify.argv).toEqual(['tenxbrain', 'doctor', '--only', 'runtime_build_skew', '--json']);
     expect(check.details).toMatchObject({ count: 3, newest: VERSION, earlier_job_children: 0 });
     expect(JSON.stringify(check)).not.toContain(INSTALL);
   });
@@ -83,14 +83,14 @@ describe('doctor runtime_build_skew', () => {
     expect(same.message).toContain(`runs v${VERSION}`);
     const idle = await runtimeBuildSkewCheck(stub([]).engine, HOST, sources(), service);
     expect(idle.status).toBe('ok');
-    expect(idle.message).toContain('No long-running gbrain process');
+    expect(idle.message).toContain('No long-running tenxbrain process');
   });
 
   test('a worker whose install moved under it warns even when it is the only process', async () => {
     const check = await runtimeBuildSkewCheck(stub([]).engine, HOST, sources({ workers: [{ pid: 5151, version: OLD, install_root: INSTALL }] }), service);
     expect(check.status).toBe('warn');
-    expect(check.message).toStartWith(`runtime_build_skew: a gbrain process runs an older build than its install (newest v${OLD})`);
-    expect((check.fix as { argv: string[] }).argv).toEqual(['gbrain', 'upgrade', '--restart-only']);
+    expect(check.message).toStartWith(`runtime_build_skew: a tenxbrain process runs an older build than its install (newest v${OLD})`);
+    expect((check.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'upgrade', '--restart-only']);
     expect(check.message).toContain('By hand: restart with `kill 5151`');
   });
 
@@ -98,8 +98,8 @@ describe('doctor runtime_build_skew', () => {
     const check = await runtimeBuildSkewCheck(stub([heartbeat()]).engine, HOST, sources({
       workers: [{ pid: 5151, version: OLD, install_root: INSTALL }], supervisor: { pid: 6161, version: OLD, install_root: INSTALL } }), service);
     expect(check.status).toBe('fail');
-    expect(check.message).toContain('By hand: restart with `gbrain jobs supervisor stop`');
-    expect(check.message).toContain('gbrain jobs supervisor start --detach');
+    expect(check.message).toContain('By hand: restart with `tenxbrain jobs supervisor stop`');
+    expect(check.message).toContain('tenxbrain jobs supervisor start --detach');
   });
 
   // GST-2688: a serve stopped on SIGTERM whose old build never deletes its heartbeat row still reads as renewed for

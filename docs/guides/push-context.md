@@ -10,12 +10,12 @@ The push channels share one zero-LLM core (`src/core/context/volunteer.ts`):
 | Channel | Surface | When to use |
 |---|---|---|
 | `reflex` | automatic, inside the context engine | default-on for plugin hosts; nothing to call |
-| `op` | `gbrain volunteer-context` / MCP `volunteer_context` | agents without the plugin; one call per turn |
-| `watch` | `gbrain watch` | stream a transcript in, volunteered pages stream out |
-| `claude-code` / `codex` / `opencode` | `gbrain hook user-prompt` (registered by `gbrain bootstrap`) | per-prompt injection inside a harness; see "Harness hooks" below |
+| `op` | `10xbrain volunteer-context` / MCP `volunteer_context` | agents without the plugin; one call per turn |
+| `watch` | `10xbrain watch` | stream a transcript in, volunteered pages stream out |
+| `claude-code` / `codex` / `opencode` | `10xbrain hook user-prompt` (registered by `10xbrain bootstrap`) | per-prompt injection inside a harness; see "Harness hooks" below |
 
 Push context is READ-side. Its WRITE-side sibling — the opt-in ambient
-memory writeback channel (`gbrain hook stop` banking gated user turns for
+memory writeback channel (`10xbrain hook stop` banking gated user turns for
 serve-side extraction, `memory.auto_writeback`) — is documented in
 [ambient-writeback.md](./ambient-writeback.md).
 
@@ -43,13 +43,13 @@ serve-side extraction, `memory.auto_writeback`) — is documented in
 ```bash
 # one-shot: pipe recent turns (oldest → newest)
 printf 'user: ask alice-example about the deal\nassistant: noted\nuser: what did she say?\n' \
-  | gbrain volunteer-context
+  | 10xbrain volunteer-context
 
 # streaming: volunteered pages print as the transcript flows
-some-transcript-feed | gbrain watch --json
+some-transcript-feed | 10xbrain watch --json
 
 # the feedback loop: how often were volunteered pages actually opened?
-gbrain volunteer-context --stats
+10xbrain volunteer-context --stats
 ```
 
 Stats are **approximate** by design: "used" means the page's last retrieval
@@ -58,8 +58,8 @@ Stats are **approximate** by design: "used" means the page's last retrieval
 and unrelated reads of the same page cause false positives. Use the per-arm
 precision to tune `min_confidence`, not as an exact metric.
 
-**PGLite + `gbrain watch`:** PGLite is single-connection, and watch holds its
-connection for the whole session — a concurrent `gbrain serve` or any write
+**PGLite + `10xbrain watch`:** PGLite is single-connection, and watch holds its
+connection for the whole session — a concurrent `10xbrain serve` or any write
 path blocks until watch exits. On a PGLite brain, run watch in bursts (piped
 input exits at EOF) or use the ambient reflex channel instead, which routes
 through a running serve's resolve socket rather than taking the lock. Routing
@@ -68,7 +68,7 @@ brains are unaffected.
 
 ## Harness hooks (the prompt-time channel)
 
-`gbrain bootstrap` registers `gbrain hook user-prompt` as a Claude Code
+`10xbrain bootstrap` registers `10xbrain hook user-prompt` as a Claude Code
 `UserPromptSubmit` hook: every prompt is assembled into a per-turn context
 block (reflex pointers + volunteered pages + hot facts) through a running
 serve's IPC socket and injected as `additionalContext`. Two properties make
@@ -76,7 +76,7 @@ this channel production-grade rather than spammy-and-invisible:
 
 - **Cross-turn dedupe.** The hook reads its OWN previous injections back out
   of the session transcript (Claude Code records them as structured
-  `hook_additional_context` attachments; only gbrain-marked blocks count) and
+  `hook_additional_context` attachments; only 10xbrain-marked blocks count) and
   passes them as prior context — so a page is volunteered once per session,
   not once per mention. The dedupe horizon is bounded (the recent transcript
   window, byte-capped), so a marathon session can eventually re-volunteer its
@@ -86,8 +86,8 @@ this channel production-grade rather than spammy-and-invisible:
 - **The feedback loop.** The serve logs each DELIVERED block's volunteered
   pages and pointers to `context_volunteer_events` under the hook's channel
   (`claude-code` by default; a codex hook registration passes
-  `--harness codex` / `--harness opencode`). `gbrain volunteer-context --stats` then shows
-  per-harness precision, and `gbrain doctor`'s `volunteer_channels` check
+  `--harness codex` / `--harness opencode`). `10xbrain volunteer-context --stats` then shows
+  per-harness precision, and `10xbrain doctor`'s `volunteer_channels` check
   shows which channels actually fire, with guidance for the two quiet cases:
   "hook installed but never registered (restart the session)" and "registered
   but quiet". Logging happens at the delivery point only — a block abandoned
@@ -98,16 +98,16 @@ this channel production-grade rather than spammy-and-invisible:
 
 The hook lane rides the running serve's IPC socket on PGLite and Postgres alike
 (the listener is engine-uniform and keys its socket off the connection URL), so
-the hook stays quiet only while no `gbrain serve` for the brain is running, and
+the hook stays quiet only while no `10xbrain serve` for the brain is running, and
 on a thin-client install, where pull-mode retrieval covers it.
 
-Kill switch: `GBRAIN_HOOKS=0`. Install/uninstall: `docs/guides/bootstrap.md`.
+Kill switch: `TENX_HOOKS=0`. Install/uninstall: `docs/guides/bootstrap.md`.
 
 ## The proactive brief ("Before you start", off by default)
 
 Wave 5 D5. Before a meeting or a reply, the brain can hand the agent at most
 three dated items about the counterparty it did not ask for. It is off until
-the owner turns it on with `gbrain config set context.proactive_brief true`;
+the owner turns it on with `10xbrain config set context.proactive_brief true`;
 with the key unset, no hook output and no `context_pack` response changes. It
 stays off by default until the D6 evaluation shows the agent does better work
 with it.
@@ -197,24 +197,24 @@ log to that rung is a filed follow-up in TODOS.md).
 
 **Say to your agent:** *"Turn off the brain's volunteered context for now"* —
 your agent sets `retrieval_reflex_volunteer` to `false` (or exports
-`GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER=off` when config is unreachable — env wins
+`TENX_RETRIEVAL_REFLEX_VOLUNTEER=off` when config is unreachable — env wins
 over config as the incident lever). *"How often are volunteered pages actually
-used?"* — your agent runs `gbrain volunteer-context --stats`.
+used?"* — your agent runs `10xbrain volunteer-context --stats`.
 
 ## Config
 
 | Key | Default | What it does |
 |---|---|---|
-| `retrieval_reflex_window_turns` | 4 | turns the ambient reflex extracts from; 1 = current turn only (file/env plane: `GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS`) |
-| `retrieval_reflex` | true | the ambient channel's master switch (env: `GBRAIN_RETRIEVAL_REFLEX`; negatives `false/0/off/no`, case-insensitive) |
-| `retrieval_reflex_volunteer` | true | the reflex volunteer arm (Arm 2) — the incident kill switch for volunteered pages on the OpenClaw lane (env: `GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER`, env above config) |
+| `retrieval_reflex_window_turns` | 4 | turns the ambient reflex extracts from; 1 = current turn only (file/env plane: `TENX_RETRIEVAL_REFLEX_WINDOW_TURNS`) |
+| `retrieval_reflex` | true | the ambient channel's master switch (env: `TENX_RETRIEVAL_REFLEX`; negatives `false/0/off/no`, case-insensitive) |
+| `retrieval_reflex_volunteer` | true | the reflex volunteer arm (Arm 2) — the incident kill switch for volunteered pages on the OpenClaw lane (env: `TENX_RETRIEVAL_REFLEX_VOLUNTEER`, env above config) |
 | `retrieval_reflex_max_pointers` | 3 | pointer cap per turn |
-| `retrieval_reflex_lexical_arms` | true | the lowercase-alias + surname recall arms (env: `GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS`); off = disables both arms |
+| `retrieval_reflex_lexical_arms` | true | the lowercase-alias + surname recall arms (env: `TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS`); off = disables both arms |
 | `context.hot_memory.session_only` | off | hot facts on the turn and session-start hooks come from the current session only, with no fallback to other sessions' recent facts (DB-plane; see [ambient writeback](ambient-writeback.md#hot-memory-and-other-sessions)) |
 | `context.hot_memory.ranking` | `recency_head` | hot-memory ranking mode on `turn_context` and `context_pack`: `recency_head` (default; 90-day session-first backfill, protected 25% newest-first head, and capture-cluster ACT-R tail scoring), `recent` (opt-out legacy 24h-only fallback), or `reinforced` (reserved for persistent reinforcement; DB-plane; see [ambient writeback](ambient-writeback.md#hot-memory-ranking-contexthot_memoryranking)) |
-| `context.proactive_brief` | off | the proactive brief ("Before you start") on the SessionStart and UserPromptSubmit hooks (DB-plane: `gbrain config set context.proactive_brief true`) |
+| `context.proactive_brief` | off | the proactive brief ("Before you start") on the SessionStart and UserPromptSubmit hooks (DB-plane: `10xbrain config set context.proactive_brief true`) |
 
-Per-call knobs: `max_pages` + `min_confidence` on both the op and `gbrain watch`
+Per-call knobs: `max_pages` + `min_confidence` on both the op and `10xbrain watch`
 (`--max-pages` / `--min-confidence`, plus `--window-turns` / `--source` on watch);
 on the op only: `prior_context` (text whose already-surfaced slugs are suppressed),
 `session_id` / `turn` attribution params (watch stamps its own per-session id and

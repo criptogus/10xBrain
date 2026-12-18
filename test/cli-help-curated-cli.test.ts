@@ -1,7 +1,7 @@
 /**
  * Agent contract v1 D3/D4 through the real CLI, on a machine with no brain.
  *
- * Protects: `gbrain <cmd> --help` / `-h` for the 7 ops-critical commands
+ * Protects: `tenxbrain <cmd> --help` / `-h` for the 7 ops-critical commands
  * prints the curated spec (usage, every curated flag, examples) engine-free,
  * instead of the generic one-line stub or a "No brain configured" error;
  * `--help --json` prints exactly that spec as one JSON document on stdout;
@@ -13,7 +13,7 @@
  * curated validation call in main() is dropped.
  * Why new: the unit test (test/cli-help-curated.test.ts) covers the pure
  * renderer/validator; only a subprocess proves dispatch order and exit codes.
- * Seam: none (empty GBRAIN_HOME, database URLs stripped, --no-env-file).
+ * Seam: none (empty TENX_HOME, database URLs stripped, --no-env-file).
  */
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
@@ -26,9 +26,9 @@ const REPO = fileURLToPath(new URL('..', import.meta.url));
 const CURATED = ['doctor', 'import', 'serve', 'apply-migrations', 'autopilot', 'status', 'onboard'];
 
 async function cli(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-curated-help-'));
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home, HOME: home };
-  delete env.GBRAIN_DATABASE_URL;
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-curated-help-'));
+  const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home, HOME: home };
+  delete env.TENX_DATABASE_URL;
   delete env.DATABASE_URL;
   const proc = Bun.spawn(['bun', '--no-env-file', 'run', 'src/cli.ts', ...args], { cwd: REPO, env, stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
@@ -42,8 +42,8 @@ describe('curated --help without a brain (D3)', () => {
       const spec = (await loadCuratedHelp(r.c))!;
       expect(r.code, `${r.c} ${r.flag}: ${r.stderr}`).toBe(0);
       expect(r.stdout + r.stderr).not.toContain('No brain configured');
-      expect(r.stdout).not.toContain('run gbrain --help for the full command list');
-      expect(r.stdout).toContain(`Usage: gbrain ${r.c}`);
+      expect(r.stdout).not.toContain('run tenxbrain --help for the full command list');
+      expect(r.stdout).toContain(`Usage: tenxbrain ${r.c}`);
       for (const f of spec.flags) expect(r.stdout, `${r.c} help lists ${f.name}`).toContain(f.name);
       expect(r.stdout).toContain(spec.examples[0]!);
     }

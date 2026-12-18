@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { setupDB, teardownDB, hasDatabase } from './helpers.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
 import { sqlQueryForEngine, type SqlQuery } from '../../src/core/sql-query.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { mutateClientLifecycle } from '../../src/core/grants/lifecycle.ts';
 import { readClientGrant, rescopeClientGrant } from '../../src/core/grants/service.ts';
 import { reserve, settle } from '../../src/core/minions/budget-meter.ts';
@@ -14,7 +14,7 @@ const suite = hasDatabase() ? describe : describe.skip;
 suite('OAuth grant transactions on Postgres', () => {
   let engine: BrainEngine;
   let sql: SqlQuery;
-  let provider: GBrainOAuthProvider;
+  let provider: TenxBrainOAuthProvider;
   const clients: string[] = [];
   beforeAll(async () => {
     engine = await setupDB();
@@ -25,8 +25,8 @@ suite('OAuth grant transactions on Postgres', () => {
     if (sql) for (const id of clients) await sql`DELETE FROM oauth_clients WHERE client_id = ${id}`;
     await teardownDB();
   });
-  function makeProvider(intercept?: (query: string, run: () => Promise<Record<string, unknown>[]>) => Promise<Record<string, unknown>[]>): GBrainOAuthProvider {
-    return new GBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => {
+  function makeProvider(intercept?: (query: string, run: () => Promise<Record<string, unknown>[]>) => Promise<Record<string, unknown>[]>): TenxBrainOAuthProvider {
+    return new TenxBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => {
       const txSql = sqlQueryForEngine(tx);
       return fn(intercept ? (strings, ...values) => intercept(strings.join('?'), () => txSql(strings, ...values)) : txSql);
     }) });
@@ -59,7 +59,7 @@ suite('OAuth grant transactions on Postgres', () => {
         if (query.includes('SELECT * FROM oauth_clients') && query.includes('FOR UPDATE')) attempted.release();
         return run();
       });
-      const issue = (p: GBrainOAuthProvider) => p.exchangeClientCredentials(client.clientId, client.clientSecret!, 'read');
+      const issue = (p: TenxBrainOAuthProvider) => p.exchangeClientCredentials(client.clientId, client.clientSecret!, 'read');
       const firstResult = first === 'issuance' ? issue(firstProvider) : firstProvider.revokeClient(client.clientId);
       await locked.promise;
       const secondResult = first === 'issuance' ? secondProvider.revokeClient(client.clientId) : issue(secondProvider);

@@ -9,7 +9,7 @@
  * redacted URL or `--url-env <VAR>`, never the password. Only the 0600
  * manifest (written by the orchestrator) stores the full URLs.
  *
- * The DDL route is resolved here once (explicit `GBRAIN_DIRECT_DATABASE_URL`,
+ * The DDL route is resolved here once (explicit `TENX_DIRECT_DATABASE_URL`,
  * otherwise the Supabase derivation, otherwise the main URL) and handed to
  * the connection manager as an explicit override, which disables its
  * automatic session-pooler fallback for this operation.
@@ -27,14 +27,14 @@ import { targetAuthFailedError, targetDdlUnreachableError, targetUnsupportedErro
 export type ResolvedTargetRoutes = TargetRoutes & { mainUrl: string; ddlUrl: string };
 
 /** The env var every emitted command names instead of a literal URL. */
-export const DEFAULT_TARGET_URL_ENV = 'GBRAIN_TARGET_URL';
+export const DEFAULT_TARGET_URL_ENV = 'TENX_TARGET_URL';
 /** Oldest server the copy and the schema are tested against. */
 export const MIN_TARGET_SERVER_VERSION_NUM = 140000;
 /** pgvector release that added halfvec (facts.embedding, query_cache.embedding). */
 export const MIN_VECTOR_HALFVEC_VERSION = '0.7.0';
 
 export function targetPlanArgv(routes: Pick<TargetRoutes, 'urlEnv'>, to: 'postgres' | 'supabase' = 'postgres'): string[] {
-  return ['gbrain', 'migrate', '--to', to, '--url-env', routes.urlEnv ?? DEFAULT_TARGET_URL_ENV, '--plan', '--json'];
+  return ['tenxbrain', 'migrate', '--to', to, '--url-env', routes.urlEnv ?? DEFAULT_TARGET_URL_ENV, '--plan', '--json'];
 }
 
 function parsePostgresUrl(url: string): URL {
@@ -76,7 +76,7 @@ export function resolveTargetRoutes(opts: { url?: string; urlEnv?: string; env?:
     throw targetUnsupportedError({ requirement: 'target_url', detail: opts.urlEnv ? `${opts.urlEnv} is not set; it must hold the target Postgres URL` : `no target URL was given; set ${urlEnv} to it and pass --url-env ${urlEnv}`, host: 'the target', spelling: { urlEnv } });
   }
   parsePostgresUrl(mainUrl);
-  const ddlUrl = normalizeDirectUrl(mainUrl, env.GBRAIN_DIRECT_DATABASE_URL || null) ?? mainUrl;
+  const ddlUrl = normalizeDirectUrl(mainUrl, env.TENX_DIRECT_DATABASE_URL || null) ?? mainUrl;
   parsePostgresUrl(ddlUrl);
   return { main: redactTargetUrl(mainUrl), ddl: redactTargetUrl(ddlUrl), ...(opts.urlEnv ? { urlEnv: opts.urlEnv } : {}), mainUrl, ddlUrl };
 }
@@ -112,7 +112,7 @@ const SEED_ROW_LIMITS: Readonly<Record<string, number>> = {
 /** Each engine's own schema writes these; they never count against emptiness. */
 const SCHEMA_OWNED_TABLES = new Set(['config', 'file_migration_ledger', 'persistence_graduation', 'trust_policy_state']);
 /**
- * Rows a `gbrain doctor` run leaves on an initialised brain (#7142: its last known results and the queued
+ * Rows a `tenxbrain doctor` run leaves on an initialised brain (#7142: its last known results and the queued
  * refresh, `commands/doctor/last-known.ts`). They are diagnostics about that database, not brain data; the
  * copy replaces both tables.
  */
@@ -121,11 +121,11 @@ const DOCTOR_ROWS: Readonly<Record<string, string>> = {
 };
 
 /**
- * A target counts as empty when it has no public tables, or a gbrain schema whose
+ * A target counts as empty when it has no public tables, or a tenxbrain schema whose
  * tables hold only the initSchema seed rows (config, the `default` source, the
  * disabled persistence identity and the singleton clocks). Read-only.
  */
-export async function targetEmptiness(query: Query): Promise<{ empty: boolean; nonEmptyTables: string[]; gbrainSchema: boolean }> {
+export async function targetEmptiness(query: Query): Promise<{ empty: boolean; nonEmptyTables: string[]; tenxbrainSchema: boolean }> {
   const tables = await query<{ name: string; ident: string }>(`SELECT c.relname AS name, quote_ident(c.relname) AS ident
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') ORDER BY c.relname`);
@@ -144,7 +144,7 @@ export async function targetEmptiness(query: Query): Promise<{ empty: boolean; n
       if (!seed?.ok) nonEmptyTables.push(table.name);
     }
   }
-  return { empty: nonEmptyTables.length === 0, nonEmptyTables, gbrainSchema: tables.some(t => t.name === 'config') };
+  return { empty: nonEmptyTables.length === 0, nonEmptyTables, tenxbrainSchema: tables.some(t => t.name === 'config') };
 }
 
 /** Every vector/halfvec column in the public schema with its dimension. Read-only; works on both engines. */
@@ -191,7 +191,7 @@ export async function probeTarget(routes: ResolvedTargetRoutes, opts: { timeoutS
   const probe: TargetProbe = {
     reachable: false, auth: false, ddl: { reachable: false, auth: false }, serverVersion: null, serverVersionNum: null,
     vector: { installed: null, available: null, halfvec: false }, createPrivilege: { database: false, schema: false },
-    replicaRole: false, ownsTables: false, triggerBypass: null, gbrainSchema: false, empty: false, nonEmptyTables: [],
+    replicaRole: false, ownsTables: false, triggerBypass: null, tenxbrainSchema: false, empty: false, nonEmptyTables: [],
     embeddingColumns: [], otherSessions: 0,
   };
   const main = probeClient(routes.mainUrl, timeout);
@@ -226,10 +226,10 @@ export async function probeTarget(routes: ResolvedTargetRoutes, opts: { timeoutS
       probe.autoRls = { eventTrigger: role!.trigger === true, functionOwner: role!.owner ?? null };
       Object.assign(probe, await targetEmptiness(query));
       probe.embeddingColumns = await embeddingColumns(query);
-      await query('SAVEPOINT gbrain_replica_probe');
+      await query('SAVEPOINT tenxbrain_replica_probe');
       try { await query('SET LOCAL session_replication_role = replica'); probe.replicaRole = true; }
       catch { probe.replicaRole = false; }
-      await query('ROLLBACK TO SAVEPOINT gbrain_replica_probe');
+      await query('ROLLBACK TO SAVEPOINT tenxbrain_replica_probe');
     });
   } catch (error) {
     if (!probe.reachable) Object.assign(probe, classifyConnectError(error));
@@ -291,7 +291,7 @@ export function targetProbeBlockers(probe: TargetProbe, routes: Pick<TargetRoute
   return blockers;
 }
 
-/** What a DBA runs once on a target whose gbrain role is not a superuser (the v35 objects, owned by that role). */
+/** What a DBA runs once on a target whose tenxbrain role is not a superuser (the v35 objects, owned by that role). */
 function AUTO_RLS_DBA_SQL(role: string): string {
   return `CREATE OR REPLACE FUNCTION public.auto_enable_rls() RETURNS event_trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $f$ DECLARE obj record; BEGIN FOR obj IN SELECT * FROM pg_event_trigger_ddl_commands() WHERE object_type = 'table' AND schema_name = 'public' LOOP EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', obj.object_identity); END LOOP; END; $f$; `
     + `ALTER FUNCTION public.auto_enable_rls() OWNER TO ${role}; `
@@ -349,10 +349,10 @@ export async function crossCheckRoutes(main: BrainEngine, ddl: BrainEngine, runI
  * engine's connection manager is built inside `connect()`.
  */
 export async function connectTargetEngines(routes: ResolvedTargetRoutes, opts: { poolSize?: number } = {}): Promise<{ main: PostgresEngine; ddl: PostgresEngine; close(): Promise<void> }> {
-  const prior = process.env.GBRAIN_DIRECT_DATABASE_URL;
+  const prior = process.env.TENX_DIRECT_DATABASE_URL;
   const main = new PostgresEngine();
   const ddl = new PostgresEngine();
-  process.env.GBRAIN_DIRECT_DATABASE_URL = routes.ddlUrl;
+  process.env.TENX_DIRECT_DATABASE_URL = routes.ddlUrl;
   try {
     await main.connect({ database_url: routes.mainUrl, poolSize: opts.poolSize ?? 4 });
     await ddl.connect({ database_url: routes.ddlUrl, poolSize: 2 });
@@ -360,7 +360,7 @@ export async function connectTargetEngines(routes: ResolvedTargetRoutes, opts: {
     await Promise.allSettled([main.disconnect(), ddl.disconnect()]);
     throw error;
   } finally {
-    if (prior === undefined) delete process.env.GBRAIN_DIRECT_DATABASE_URL; else process.env.GBRAIN_DIRECT_DATABASE_URL = prior;
+    if (prior === undefined) delete process.env.TENX_DIRECT_DATABASE_URL; else process.env.TENX_DIRECT_DATABASE_URL = prior;
   }
   return { main, ddl, close: async () => { await Promise.allSettled([main.disconnect(), ddl.disconnect()]); } };
 }

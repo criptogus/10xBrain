@@ -29,7 +29,7 @@ import { SHADOW_RULE_TAGS } from '../src/shadow/rule-tags.ts';
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-shadow-adapter-identity-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-adapter-identity-')); dirs.push(d); return d; };
 
 const REPO = join(import.meta.dir, '..');
 const ADAPTER_ROOT = join(REPO, 'src', 'core', 'rust-engine');

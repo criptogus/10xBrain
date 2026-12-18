@@ -4,7 +4,7 @@
  * THE IDENTITY KEY IS (source_id, slug). A brain can mount many sources and
  * the same real-world entity routinely exists as a different page in each
  * (`wiki:people/alice` vs `team-brain:people/alice-chen`). Nothing else in
- * gbrain asserts "these pages are the same entity" — slugs are only unique
+ * tenxbrain asserts "these pages are the same entity" — slugs are only unique
  * per source, and titles collide freely. The `entity_identities` table
  * (migration v137) records that assertion explicitly: member pages grouped
  * under an opaque `entity_id` handle, one optional canonical member per
@@ -12,7 +12,7 @@
  *
  * v1 posture (deliberate):
  *   - A HUMAN DECIDES. Rows come from the entity_identity_link op ('manual')
- *     and from the owner's gbrain dedupe confirm ('dedupe:confirm', the
+ *     and from the owner's tenxbrain dedupe confirm ('dedupe:confirm', the
  *     projection of a recorded decision: entities/identity-decisions.ts).
  *     No auto-matching, no name-similarity heuristics — a wrong identity
  *     merge silently corrupts retrieval, so a human stays in the loop.
@@ -283,7 +283,7 @@ export async function identityIdsForPages(
 
 /**
  * Count once (duplicate people PR 2): the other members of the identity group a page belongs to, when that group holds a
- * member gbrain dedupe confirm or the company sweep linked; empty for a page in no group or only in a hand-made one. Trusted local callers only.
+ * member tenxbrain dedupe confirm or the company sweep linked; empty for a page in no group or only in a hand-made one. Trusted local callers only.
  */
 export async function confirmedCoMembers(engine: BrainEngine, sourceId: string, slug: string): Promise<EntityIdentityMember[]> {
   const members = await listEntityIdentities(engine, { slug, slugSourceId: sourceId });

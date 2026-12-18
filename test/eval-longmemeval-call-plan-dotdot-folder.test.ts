@@ -7,7 +7,7 @@
  * Authoring gate: (1) whether a tracked input is pinned to the commit or left as an unpinned precondition; (2) a
  * startsWith('..') check that is not component-aware treats `..inputs/questions.jsonl` as outside the repository;
  * (3) eval-longmemeval-call-plan.test.ts binds only test/fixtures/longmemeval-mini.jsonl, whose first folder is
- * `test`; (4) seam: `bindInput` is exported for this test. The command boundary binds against the gbrain checkout
+ * `test`; (4) seam: `bindInput` is exported for this test. The command boundary binds against the tenxbrain checkout
  * that runs it, which has no committed `..inputs` folder, so the boundary cannot reach this case; the test drives the
  * exported function on a real temporary Git repository instead.
  */
@@ -34,7 +34,7 @@ function put(root: string, path: string, body: string): string {
 
 /** `<dir>/repo` with `..inputs/questions.jsonl` and `data/plain.jsonl` committed; `<dir>/repo2` is a name-prefix sibling. */
 function repo(): { dir: string; root: string } {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-lme-dotdot-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-lme-dotdot-')));
   dirs.push(dir);
   const root = join(dir, 'repo');
   git(dir, 'init', '-q', '-b', 'main', root);

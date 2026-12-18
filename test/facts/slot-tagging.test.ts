@@ -173,7 +173,7 @@ describe('through extract-conversation-facts', () => {
 
   test('GST-4871 remaps unbacked indices after purge/withdrawal filtering so surviving unbacked rows stay eligible and fuzzy rows never inherit shifted unbacked keys', async () => {
     const purgedClaim = 'Owner moved to Seattle.';
-    const [{ h: purgedHash }] = await engine.executeRaw<{ h: string }>('SELECT gbrain_fact_fingerprint($1) AS h', [purgedClaim]);
+    const [{ h: purgedHash }] = await engine.executeRaw<{ h: string }>('SELECT tenxbrain_fact_fingerprint($1) AS h', [purgedClaim]);
     await engine.insertFactPurge({
       sourceId: 'default',
       visibility: 'world',

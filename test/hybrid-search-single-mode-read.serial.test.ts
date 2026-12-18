@@ -68,7 +68,7 @@ const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
 
 let engine: InstanceType<typeof PGLiteEngine>;
 const savedKey = process.env.OPENAI_API_KEY;
-const KEYWORD = 'gbrain4359singlemoderead';
+const KEYWORD = 'tenxbrain4359singlemoderead';
 const PAGE_COUNT = 15;
 
 beforeAll(async () => {

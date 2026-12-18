@@ -23,7 +23,7 @@ import type { ChronicleJudge } from '../src/core/chronicle/extract-events.ts';
 import { managedBrain, type ManagedBrain } from './helpers/managed-brain.ts';
 import { requirePostgresTestDatabase } from './helpers/test-backends.ts';
 
-const databaseUrl = process.env.GBRAIN_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
+const databaseUrl = process.env.TENX_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
 const brain = (run: (b: ManagedBrain) => Promise<void>) => managedBrain(run, { databaseUrl });
 
 const hourAgo = () => new Date(Date.now() - 3_600_000);

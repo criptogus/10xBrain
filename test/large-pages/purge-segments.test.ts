@@ -37,16 +37,16 @@ import { TEST_WRITE_ATTRIBUTION } from '../helpers/write-attribution.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const CLAIM = 'Door code is 4417';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-segments-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-segments-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
-const FENCE = `<!--- gbrain:facts:begin -->
+const FENCE = `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
 | 2 | Likes green tea | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 function filler(bytes: number): string {
   const parts: string[] = [];
   for (let i = 0, n = 0; n < bytes; i++) {
@@ -66,7 +66,7 @@ const run = (engine: BrainEngine, params: Record<string, unknown>) => purge.hand
 const coordinated = <T>(engine: BrainEngine, fn: (tx: BrainEngine) => Promise<T>) =>
   engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => fn(tx), TEST_WRITE_ATTRIBUTION));
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
   for (const engine of engines) { await registerLocalWriter(engine, 'cli'); await engine.setConfig('pages.segmented_storage', 'on'); }
@@ -74,7 +74,7 @@ beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
 afterAll(async () => { for (const engine of engines) await engine.disconnect(); await closePostgres?.(); rmSync(home, { recursive: true, force: true }); });
 
 describe('purge_fact on segmented pages', () => {
-  test('a claim in a segment two pages share leaves live bodies, a retained generation, texts, a staged part and a body_ref request', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a claim in a segment two pages share leaves live bodies, a retained generation, texts, a staged part and a body_ref request', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await importFromContent(engine, 'notes/shared-a', page('Shared A', 'First tail of page A.'), { noEmbed: true, sourceId: 'default' });
       await coordinated(engine, tx => tx.createVersion('notes/shared-a', { sourceId: 'default' }));

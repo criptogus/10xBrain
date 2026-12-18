@@ -15,7 +15,7 @@ import { collected } from './helpers/gc-collect.ts';
 
 let root: string;
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-held-chunk-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-held-chunk-'));
   const git = (...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', ...args]);
   git('init', '-q', '-b', 'main');
   for (let i = 0; i < 50; i++) writeFileSync(join(root, `note-${i}.md`), `note ${i}\n`);

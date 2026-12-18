@@ -3,7 +3,7 @@
 One integrated PR. Eight lanes (A-G, with D split into D1 and D2) were built in
 parallel on master v0.60.31.0, merged here, then merged with master v0.60.32.0
 (fix wave 7, #5908) before the items that touch fix wave 7's files were built.
-Lane H (explicit-cap `no_pricing` guidance and `gbrain pricing`) was built on
+Lane H (explicit-cap `no_pricing` guidance and `10xbrain pricing`) was built on
 v0.60.32.0 and merged last. The branch also folds in community PR #5587 and
 GBRA-35's `capy/gbra35-defaults-on` (see [its notes](capy-gbra35-defaults-on.md)).
 
@@ -103,7 +103,7 @@ in fix wave 7), skipped (owner named), closed as already fixed.
 | #5886 | D1 | 15d499bc7 | `test/takes-supersede-pointer.test.ts` | fixed; repair of older chains is a TODO |
 | #5885, #5188 | D1 | f7cb66c98 | `test/takes-vector-lifecycle-5885.serial.test.ts`, `test/takes-engine.test.ts`, `test/embedding-recovery.serial.test.ts` | fixed |
 | #5527 | D1 | 05a7f504d | `test/embed-null-signature-warning-5527.serial.test.ts` | fixed |
-| #5822 | D1 | accf339a3 | `test/content-sanity-gbrain-fences-5822.test.ts` | fixed |
+| #5822 | D1 | accf339a3 | `test/content-sanity-10xbrain-fences-5822.test.ts` | fixed |
 | #5884 | D1 | b2e9751d2 | `test/managed-maintenance.test.ts` | fixed |
 | #5094 | D1 | 58c3051b7, 48b1722c5 | `test/alias-source-cascade-5094.test.ts` | fixed (migration v191) |
 | #5883 | D1 | ff99ffa1a | `test/engine-sql-timeline-tiebreak.test.ts` | fixed |
@@ -111,7 +111,7 @@ in fix wave 7), skipped (owner named), closed as already fixed.
 | #5876 | D1 | e8e4f7a90 | `test/auto-chronicle-no-effect-5876.test.ts` | fixed (honest half); restoring the trigger moved to Foundations 1 (TODO) |
 | #5831 | integrator (AFTER-FW7) | 8a03e4be8, ef6b28574 | `test/facts-eligibility.test.ts`, `test/facts-recall-audit-rows.test.ts`, `test/doctor-atom-facts-5831.test.ts` | fixed |
 | #5879 | D2 | 8905ca86b | `test/doctor-schema-pack-checks.test.ts`, `test/schema-pack-type-conformance.test.ts` | fixed |
-| #5881 | D2 | aa0d7fa7b | `test/gbrain-owned-page-types.test.ts` | fixed |
+| #5881 | D2 | aa0d7fa7b | `test/10xbrain-owned-page-types.test.ts` | fixed |
 | #5626 | D2 | ab40b5e3d | `test/lint-page-type-vocabulary.test.ts` | fixed |
 | #5880 | D2 | 094d3e680 | `test/put-page-type-warning.test.ts` | fixed (warn); managed retype is a TODO |
 | #5828 | D2 | d35a2169a | `test/brain-score-timeline-grading.test.ts` | fixed |
@@ -136,7 +136,7 @@ in fix wave 7), skipped (owner named), closed as already fixed.
 | #4578 | G | 5e7cff18d, 11f147c12, 3f68931e2 | `test/autopilot-global-maintenance-resume-4578.test.ts` | fixed |
 | #5088 | G | a66fbdbcf, cc9a872d0 | `test/migrate-embeddings-ann-deferred-5088.serial.test.ts`, `test/e2e/migrate-embeddings-ann-build-5088-postgres.test.ts` | fixed (takes join the deferred worklist at integration) |
 | #5216, #4738 | G + integrator | 61ae59fe5, 70afd929a, 592c48f1a, ca6a21f95; cc7c9956a | `test/page-revision-backfill-5216.test.ts`, `test/e2e/page-revision-rollout-5216-postgres.test.ts`, `test/pg-access-storage-corrupt-5216.test.ts`, `test/revision-backfill-pending-request-error.test.ts` | fixed |
-| `no_pricing` under an explicit cap; `gbrain pricing set/list/unset` | H | 181ac34fa, fec4875a8, 4e126ce5e, b078f584d, 81631b879 | `test/budget/no-pricing-registration.test.ts`, `test/extract-atoms-explicit-cap-no-pricing.test.ts`, `test/extract-atoms-embed-cost-gate.test.ts` | fixed (product change approved) |
+| `no_pricing` under an explicit cap; `10xbrain pricing set/list/unset` | H | 181ac34fa, fec4875a8, 4e126ce5e, b078f584d, 81631b879 | `test/budget/no-pricing-registration.test.ts`, `test/extract-atoms-explicit-cap-no-pricing.test.ts`, `test/extract-atoms-embed-cost-gate.test.ts` | fixed (product change approved) |
 | (no issue) PGLite generic-plan stall: the sixth and later searches in a process took ~7 s at 2k pages | integrator | 9aa88eb31 | `test/search/adjacency-generic-plan.test.ts` | fixed (found while measuring the headline metric) |
 | #5587 (community PR) | integrator | 658d6109e | skill tests, `scripts/check-plugin-tree.sh` | absorbed; close as superseded |
 | #5856 follow-up (GBRA-35) | GBRA-35 | 7530e1d4a | `test/connector-atom-pages.test.ts`, `test/autopilot-auto-drain-dispatch.test.ts`, `test/managed-connector-job-contract.test.ts` | fixed (connector atoms on by default) |
@@ -157,7 +157,7 @@ in fix wave 7), skipped (owner named), closed as already fixed.
 | #5127 | 7ef5165b4 (#5194, v0.60.15.0) | People 400 on an expired sync token maps to `GoogleCursorExpiredError`; `test/google-clients.test.ts` |
 | #5006 | 1fc8b6c2d (#5026, v0.49.0.0) | an `agent` grant with no bindings is refused (`delegated_tools_missing`); `test/client-grants.test.ts` |
 | #5414 | db56c778e (#5412, v0.56.2.0) | restore flushes through a writable handle; `test/backup-portability-native.serial.test.ts` |
-| #5250 | 5fffbe5b9 (#5658, v0.59.10.0) | stdio startup warns for `GBRAIN_SOURCE=__all__`; `test/mcp-stdio-source-preflight.test.ts` |
+| #5250 | 5fffbe5b9 (#5658, v0.59.10.0) | stdio startup warns for `TENX_SOURCE=__all__`; `test/mcp-stdio-source-preflight.test.ts` |
 | #5218 | 5fffbe5b9 (#5658), f8d1e3936 (#5747), 3e60b2439 (#5792, v0.60.20.0) | restamp-only chunks are counted and processed apart from embed work; `test/embed-stale-dry-run-restamp-5289.serial.test.ts` (same root cause as #5289/#5226) |
 | #5297 | 6e1e82628 (#5689, v0.60.5.0), 608a174dc (#5684, v0.60.10.0); chmod leftover 9c4b8846e (this wave) | idle refresh bounded; `test/root-registry-idle-chmod-5297.test.ts` |
 | #5420 | f8d1e3936 (#5747, v0.60.11.0) | no managed bulk writer is refused any more; `test/managed-unsupported-preflight.serial.test.ts`. Residual tracked in #5867 |

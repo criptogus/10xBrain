@@ -3,7 +3,7 @@
  * 1. Salience lifts matching experts rather than halving salience-0 entities,
  *    so an exact named entity with salience 0 is not outranked by a weaker
  *    match with high salience and is never penalized below missing/NaN salience.
- * 2. Both `gbrain whoknows` and `gbrain eval whoknows` thread real config,
+ * 2. Both `tenxbrain whoknows` and `tenxbrain eval whoknows` thread real config,
  *    active-pack expert types, and `readPolicyOpts(ctx)` source scope matching
  *    MCP `find_experts`, so non-federated / out-of-scope sources never rank.
  */
@@ -45,7 +45,7 @@ describe('#10462 / #10463: whoknows CLI and eval whoknows respect source scope a
   let dir: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-whoknows-scope-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-whoknows-scope-'));
     engine = new PGLiteEngine();
     await engine.connect({ engine: 'pglite' } as never);
     await engine.initSchema();
@@ -66,12 +66,12 @@ describe('#10462 / #10463: whoknows CLI and eval whoknows respect source scope a
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test('gbrain whoknows CLI omits pages from a non-federated source outside default scope', async () => {
+  test('tenxbrain whoknows CLI omits pages from a non-federated source outside default scope', async () => {
     const lines: string[] = [];
     const origLog = console.log;
     console.log = (...a: unknown[]) => { lines.push(a.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_SOURCE: undefined }, async () => {
         await runWhoknows(engine, ['zyxquartz retrieval specialist', '--json']);
       });
     } finally {
@@ -82,12 +82,12 @@ describe('#10462 / #10463: whoknows CLI and eval whoknows respect source scope a
     expect(results.map((r) => r.slug)).not.toContain('people/archive-zyx');
   });
 
-  test('gbrain eval whoknows omits pages from a non-federated source outside default scope', async () => {
+  test('tenxbrain eval whoknows omits pages from a non-federated source outside default scope', async () => {
     const lines: string[] = [];
     const origLog = console.log;
     console.log = (...a: unknown[]) => { lines.push(a.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_SOURCE: undefined }, async () => {
         await runEvalWhoknows(engine, [join(dir, 'fixture.jsonl'), '--skip-replay', '--json']);
       });
     } finally {

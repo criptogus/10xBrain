@@ -47,7 +47,7 @@
  * `--prune` rewrites the file without stale and duplicate rows; nothing ever
  * adds rows.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root; baseline read from
+ * Seam: TENX_GUARD_ROOT (fixture tree root; baseline read from
  * <root>/scripts/page-body-readers-baseline.tsv).
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -55,7 +55,7 @@ import { join, relative } from 'node:path';
 import ts from 'typescript';
 import { isSqlText } from './check-engine-sql-ratchet.ts';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const BASELINE_REL = 'scripts/page-body-readers-baseline.tsv';
 const ANCHOR = 'docs/ci-guards.md#page-body-readers';
 const BODY_FIELDS = new Set(['compiled_truth', 'timeline']);

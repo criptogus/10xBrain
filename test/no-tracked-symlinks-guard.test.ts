@@ -5,7 +5,7 @@
  * That path exists on one build sandbox and nowhere else, so every other
  * clone got a dangling symlink and `bun install` aborted with
  * `ENOENT: could not open the "node_modules" directory` — which also took
- * out `gbrain upgrade`'s bun-link path, since it shells out to bun install.
+ * out `tenxbrain upgrade`'s bun-link path, since it shells out to bun install.
  *
  * `.gitignore` did not stop it: a `node_modules/` pattern with a trailing
  * slash matches directories only, so the symlink was never ignored. The
@@ -34,7 +34,7 @@ describe('check-no-tracked-symlinks.sh', () => {
 
   it('fails and names the offender when a symlink is tracked', () => {
     // Build a throwaway repo rather than poisoning this one's index.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-symlink-guard-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-symlink-guard-'));
     try {
       const git = (...args: string[]) =>
         spawnSync('git', args, { cwd: dir, encoding: 'utf-8' });

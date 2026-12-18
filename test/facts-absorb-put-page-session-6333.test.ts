@@ -77,9 +77,9 @@ async function pageWriteJob(): Promise<{ id: number; data: Record<string, unknow
 }
 
 async function scenario(managed: boolean) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-6333-put-page-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6333-put-page-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: 'test' }, async () => {
+    await withEnv({ TENX_HOME: home, OPENAI_API_KEY: 'test' }, async () => {
       await resetPgliteState(engine);
       await engine.setConfig('version', String(LATEST_SCHEMA_VERSION));
       await engine.setConfig('embedding_model', 'openai:text-embedding-3-small');

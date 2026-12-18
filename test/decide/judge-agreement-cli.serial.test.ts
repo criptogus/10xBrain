@@ -1,5 +1,5 @@
 /**
- * `gbrain decide judge-agreement` end to end with a fixture decide transport
+ * `tenxbrain decide judge-agreement` end to end with a fixture decide transport
  * (no provider is called): one request per item on the background lane,
  * the kappa report, per question_type slices, Jev cost and latency, the
  * --out file with per-item rows, --dry-run (sends nothing) and the no-key
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { configureGateway, resetGateway, __setDecideTransportForTests } from '../../src/core/ai/gateway.ts';
 import { runJudgeAgreement } from '../../src/commands/decide/judge-agreement.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-judge-agreement-cli-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-judge-agreement-cli-'));
 const input = join(dir, 'lme-judged.jsonl');
 let bodies: any[] = [];
 

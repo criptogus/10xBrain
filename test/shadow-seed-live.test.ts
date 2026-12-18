@@ -18,7 +18,7 @@
  * Not covered elsewhere: test/shadow-seed-pieces.test.ts seeds a quiet brain (resume, crash receipts); the
  * convergence after `start --yes` (follower and reconcile) is the Postgres and bench lanes' evidence, not this file's.
  *
- * Needs the addon `bun run rust:build` writes; skips without it (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes that an
+ * Needs the addon `bun run rust:build` writes; skips without it (TENX_TEST_RUST_ADDON_REQUIRED=1 makes that an
  * error). The old snapshot isolation against a concurrent writer needs two connections: test/e2e/shadow-seed.test.ts.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -38,8 +38,8 @@ import {
 } from './helpers/shadow-seed-live-kit.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-// The shared kit throws on GBRAIN_TEST_RUST_ADDON_REQUIRED; the CI shadow lane also sets the other name, so this file checks it too.
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') throw new Error('GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but the Rust addon is not built; run bun run rust:build');
+// The shared kit throws on TENX_TEST_RUST_ADDON_REQUIRED; the CI shadow lane also sets the other name, so this file checks it too.
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') throw new Error('TENX_TEST_REQUIRE_RUST_ADDON=1 but the Rust addon is not built; run bun run rust:build');
 const withAddon = test.skipIf(!HAVE_ADDON);
 const SEED_ID = 'seed-live';
 
@@ -56,7 +56,7 @@ beforeEach(async () => { await resetPgliteState(primary); });
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function tempDir(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-seed-live-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-live-'));
   dirs.push(d);
   return d;
 }
@@ -436,7 +436,7 @@ describe('the preflight gap probe', () => {
     await sql(`INSERT INTO belief_commit_marks (publication_id, observed_at) VALUES (gen_random_uuid(), now())`);
     const home = tempDir();
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
         const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
         const out: string[] = [];
         const err: string[] = [];
@@ -464,7 +464,7 @@ describe('the preflight gap probe', () => {
     await sql(`INSERT INTO belief_commit_marks (publication_id, observed_at) VALUES (gen_random_uuid(), now())`);
     const home = tempDir();
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
         const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
         const out: string[] = [];
         const err: string[] = [];

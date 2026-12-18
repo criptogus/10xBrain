@@ -53,13 +53,13 @@ describe('terminal-failure gauges on /metrics', () => {
       const res = await fetch(`${base}/metrics`);
       expect(res.status).toBe(200);
       const text = await res.text();
-      expect(text).toContain('gbrain_requests_total 0');
-      expect(text).toContain('gbrain_writer_terminal_failures_known 1');
-      expect(text).toContain(`gbrain_writer_terminal_failures_unresolved{source="${SOURCE}"} 3`);
-      expect(text).toContain(`gbrain_writer_terminal_failures_defects{source="${SOURCE}"} 2`);
-      expect(text).toContain(`gbrain_writer_terminal_failures_active_blockers{source="${SOURCE}"} 0`);
-      expect(text).toContain(`gbrain_writer_terminal_failures_new_24h{source="${SOURCE}"} 3`);
-      expect(text).toContain('# TYPE gbrain_writer_terminal_failures_historical gauge');
+      expect(text).toContain('tenxbrain_requests_total 0');
+      expect(text).toContain('tenxbrain_writer_terminal_failures_known 1');
+      expect(text).toContain(`tenxbrain_writer_terminal_failures_unresolved{source="${SOURCE}"} 3`);
+      expect(text).toContain(`tenxbrain_writer_terminal_failures_defects{source="${SOURCE}"} 2`);
+      expect(text).toContain(`tenxbrain_writer_terminal_failures_active_blockers{source="${SOURCE}"} 0`);
+      expect(text).toContain(`tenxbrain_writer_terminal_failures_new_24h{source="${SOURCE}"} 3`);
+      expect(text).toContain('# TYPE tenxbrain_writer_terminal_failures_historical gauge');
     });
   });
 
@@ -87,7 +87,7 @@ describe('terminal-failure gauges on /metrics', () => {
     await withApp(true, async base => {
       const [a, b] = await Promise.all([fetch(`${base}/metrics`), fetch(`${base}/metrics`)]);
       const c = await fetch(`${base}/metrics`);
-      for (const res of [a, b, c]) expect(await res.text()).toContain(`gbrain_writer_terminal_failures_unresolved{source="${SOURCE}"} 3`);
+      for (const res of [a, b, c]) expect(await res.text()).toContain(`tenxbrain_writer_terminal_failures_unresolved{source="${SOURCE}"} 3`);
     }, counted);
     expect(queries).toBe(1);
     await cachedTerminalSummary(counted, Date.now() + TERMINAL_METRICS_TTL_MS - 1_000);
@@ -98,7 +98,7 @@ describe('terminal-failure gauges on /metrics', () => {
 
   test('an unknown aggregate is known 0 with no per-source zeros', () => {
     const text = renderTerminalFailureMetrics({ status: 'unknown', window_days: 7, reason: 'deadline' });
-    expect(text).toContain('gbrain_writer_terminal_failures_known 0');
+    expect(text).toContain('tenxbrain_writer_terminal_failures_known 0');
     expect(text).not.toContain('{source=');
   });
 
@@ -106,6 +106,6 @@ describe('terminal-failure gauges on /metrics', () => {
     const empty = { active_blockers: [], unresolved: { rows: 1, distinct_slugs: 1, distinct_intents: 1, oldest_at: null, oldest_age_seconds: null }, historical_rows: 0,
       new_last_24h: 0, new_last_24h_older_builds: { rows: 0, builds: [] }, daily_7d: [0, 0, 0, 0, 0, 0, 0], defects: [], categories: [] };
     const text = renderTerminalFailureMetrics({ status: 'ok', window_days: 7, window_clamped: false, retention_days: 30, sources: [{ source_id: 'a"b\\c', ...empty }] });
-    expect(text).toContain('gbrain_writer_terminal_failures_unresolved{source="a\\"b\\\\c"} 1');
+    expect(text).toContain('tenxbrain_writer_terminal_failures_unresolved{source="a\\"b\\\\c"} 1');
   });
 });

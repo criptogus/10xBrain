@@ -34,7 +34,7 @@
  * 3. Existing coverage: the engine parity suite (test/engine-parity/) compares single members in process; nothing
  *    compares whole CLI commands, where several members and the operation layer combine.
  * 4. Seams: none. It runs the real CLI and needs the addon `bun run rust:build` writes; it skips without it
- *    (GBRAIN_TEST_REQUIRE_RUST_ADDON=1 makes a missing addon an error).
+ *    (TENX_TEST_REQUIRE_RUST_ADDON=1 makes a missing addon an error).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -50,10 +50,10 @@ const ROOT = resolve(import.meta.dir, '..');
 const CLI = join(ROOT, 'src', 'cli.ts');
 const FIXTURE = join(ROOT, 'test', 'fixtures', 'rust-cli-parity-brain');
 const TARGET = detectAddonTarget();
-const ADDON = TARGET ? join(ROOT, 'rust', 'target', 'addon', `gbrain_engine.${TARGET}.node`) : '';
+const ADDON = TARGET ? join(ROOT, 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET}.node`) : '';
 const HAVE_ADDON = !!TARGET && existsSync(ADDON);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${ADDON || 'no addon target'} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${ADDON || 'no addon target'} does not exist; run bun run rust:build`);
 }
 
 type Backend = 'pglite' | 'rust';
@@ -70,18 +70,18 @@ function childEnv(brain: Brain): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
   for (const key of Object.keys(out)) {
-    if (/^(DATABASE_URL|GBRAIN_DATABASE_URL|GBRAIN_BRAIN_ID|GBRAIN_SOURCE|GBRAIN_RUST_ENGINE_ADDON)$/.test(key)) delete out[key];
+    if (/^(DATABASE_URL|TENX_DATABASE_URL|TENX_BRAIN_ID|TENX_SOURCE|TENX_RUST_ENGINE_ADDON)$/.test(key)) delete out[key];
     if (/(_API_KEY|_API_TOKEN)(__|$)/.test(key)) delete out[key]; // keyless: no provider is ever called
   }
   return {
     ...out,
     HOME: brain.home,
-    GBRAIN_HOME: brain.home,
-    GBRAIN_SELF_UPGRADE_MODE: 'off',
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
-    GBRAIN_SWEEP: '0',
+    TENX_HOME: brain.home,
+    TENX_SELF_UPGRADE_MODE: 'off',
+    TENX_SKIP_STARTUP_HOOKS: '1',
+    TENX_SWEEP: '0',
     TZ: 'UTC',
-    ...(brain.backend === 'rust' ? { GBRAIN_RUST_ENGINE_ADDON: ADDON } : {}),
+    ...(brain.backend === 'rust' ? { TENX_RUST_ENGINE_ADDON: ADDON } : {}),
   };
 }
 
@@ -94,8 +94,8 @@ async function cli(brain: Brain, args: string[]): Promise<Run> {
 function makeBrain(backend: Backend, name: BrainName = backend): Brain {
   const home = join(root, name, 'home');
   const db = join(root, name, 'db');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: backend, database_path: db }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: backend, database_path: db }));
   return { backend, home, db };
 }
 
@@ -375,7 +375,7 @@ async function seedPglite(db: string, seed: SharedSeed): Promise<void> {
 
 /** Writes the same seed into a Rust brain through the store's typed writes, before any CLI opens it. */
 async function seedRust(db: string, seed: SharedSeed): Promise<void> {
-  const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: ADDON } });
+  const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: ADDON } });
   const store = await openRustStore(addon, db);
   const b = store.brain;
   const now = new Date().toISOString();

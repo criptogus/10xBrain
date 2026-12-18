@@ -1,19 +1,19 @@
 /**
- * gbrain waiting / gbrain loops — the open-loop engine's human CLI.
+ * tenxbrain waiting / tenxbrain loops — the open-loop engine's human CLI.
  *
- *   gbrain waiting [--top N] [--json] [--stale-ok]
+ *   tenxbrain waiting [--top N] [--json] [--stale-ok]
  *     The killer output: ranked people waiting on you, what you promised,
  *     evidence quotes + Gmail deep links, entity-card context.
  *     REFUSES (with the exact fix) when the google sources haven't synced
  *     within 24h — stale-but-confident output on a trust-critical surface is
  *     worse than none (outside-voice F2). --stale-ok bypasses.
  *
- *   gbrain loops list [--status s] [--type t] [--json]
- *   gbrain loops show <id> [--json]
- *   gbrain loops done <id> / drop <id>
- *   gbrain loops drop sender <email> [--source <id>] [--note <text>] [--dry-run]
- *   gbrain loops mute <sender|thread> <value> [--source <id>] [--dry-run]
- *   gbrain loops unmute <sender|thread> <value> [--source <id>] [--dry-run]
+ *   tenxbrain loops list [--status s] [--type t] [--json]
+ *   tenxbrain loops show <id> [--json]
+ *   tenxbrain loops done <id> / drop <id>
+ *   tenxbrain loops drop sender <email> [--source <id>] [--note <text>] [--dry-run]
+ *   tenxbrain loops mute <sender|thread> <value> [--source <id>] [--dry-run]
+ *   tenxbrain loops unmute <sender|thread> <value> [--source <id>] [--dry-run]
  *
  * All paths dispatch through the trusted-local op layer (handleToolCall,
  * remote:false) so CLI and MCP share one behavior. Reads default to the
@@ -35,7 +35,7 @@ export { LOOPS_SUBCOMMANDS as SUBCOMMANDS } from '../cli/subcommands.ts';
 export function printUsage(): void {
   process.stdout.write(
     [
-      'gbrain loops — inspect and manage open loops',
+      'tenxbrain loops — inspect and manage open loops',
       '  list  [--status open|done|dropped|stale] [--type <loop_type>] [--source <id>] [--json]',
       '  show  <id> [--json]',
       '  done  <id> [--note <text>]   mark handled',
@@ -47,7 +47,7 @@ export function printUsage(): void {
       '  unmute sender <email> | thread <thread-id>  [--source <id>] [--dry-run]',
       '        undo a mute; loops it closed are re-checked on the next sync',
       '',
-      'The ranked digest lives at: gbrain waiting',
+      'The ranked digest lives at: tenxbrain waiting',
     ].join('\n') + '\n',
   );
 }
@@ -83,7 +83,7 @@ function parseStrictLoopFlags(
         const next = rest[++i];
         if (next === undefined || next.startsWith('--')) {
           exitCliError(
-            usageError(`'${a}' requires a value for \`gbrain loops ${sub}\`.`, `Pass a value immediately after ${a}.`),
+            usageError(`'${a}' requires a value for \`tenxbrain loops ${sub}\`.`, `Pass a value immediately after ${a}.`),
             'loops',
             { json },
           );
@@ -95,8 +95,8 @@ function parseStrictLoopFlags(
         const allowed = [...valuedFlags, ...boolFlags].join(', ');
         exitCliError(
           usageError(
-            `Unsupported flag '${a.split('=')[0]}' for \`gbrain loops ${sub}\`.`,
-            `Allowed flags for \`gbrain loops ${sub}\`: ${allowed}.`,
+            `Unsupported flag '${a.split('=')[0]}' for \`tenxbrain loops ${sub}\`.`,
+            `Allowed flags for \`tenxbrain loops ${sub}\`: ${allowed}.`,
           ),
           'loops',
           { json },
@@ -210,7 +210,7 @@ function renderClientNoCounterparty(lines: string[], none: WaitingNoCounterparty
 }
 
 /**
- * Deterministic client-side summary renderer for `gbrain waiting` when the
+ * Deterministic client-side summary renderer for `tenxbrain waiting` when the
  * remote server omits `result.text` (redacted remote `open_loops` payloads).
  * Never falls back to "No open loops." when `result.count > 0`.
  */
@@ -256,14 +256,14 @@ export function renderWaitingSummary(result: WaitingResult, opts: { thinClient?:
 
   if (groups.length === 0) {
     if (result.count > 0) {
-      lines.push(`${result.count} open loop(s) found (run \`gbrain loops list\` or \`gbrain waiting --json\` for details).`);
+      lines.push(`${result.count} open loop(s) found (run \`tenxbrain loops list\` or \`tenxbrain waiting --json\` for details).`);
       return lines.join('\n');
     }
     if (noGoogleSources === true) {
       lines.push(
         thinClient
-          ? 'No google source is connected in this scope — the open-loop engine has nothing to read, so this is NOT "inbox clean". Ask the brain host operator to connect a google source (or check granted sources with `gbrain sources list`).'
-          : 'No google source is connected in this scope — the open-loop engine has nothing to read, so this is NOT "inbox clean". Connect one with: gbrain google setup (see docs/guides/google-connect.md).',
+          ? 'No google source is connected in this scope — the open-loop engine has nothing to read, so this is NOT "inbox clean". Ask the brain host operator to connect a google source (or check granted sources with `tenxbrain sources list`).'
+          : 'No google source is connected in this scope — the open-loop engine has nothing to read, so this is NOT "inbox clean". Connect one with: tenxbrain google setup (see docs/guides/google-connect.md).',
       );
       return lines.join('\n');
     }
@@ -281,7 +281,7 @@ export function renderWaitingSummary(result: WaitingResult, opts: { thinClient?:
   return lines.join('\n');
 }
 
-/** Runs the open_loops read: in this process, or through the serve that owns the brain (`gbrain waiting` under a live PGLite serve). */
+/** Runs the open_loops read: in this process, or through the serve that owns the brain (`tenxbrain waiting` under a live PGLite serve). */
 export type OpenLoopsCall = (params: Record<string, unknown>, sourceId: string) => Promise<unknown>;
 
 export async function runWaiting(
@@ -292,14 +292,14 @@ export async function runWaiting(
   if (args.includes('--help') || args.includes('-h')) {
     process.stdout.write(
       [
-        'gbrain waiting — who is waiting on you, what you promised, the context to respond',
+        'tenxbrain waiting — who is waiting on you, what you promised, the context to respond',
         '  --top N        max counterparties (default 3)',
         '  --source <id>  scope to one source (default: every source in the brain)',
         '  --json         agent envelope (groups, staleness, completeness, held items, sources)',
         '  --stale-ok     show possibly-outdated loops even when google sources have not synced in 24h',
         '  --as-of <iso>  rank and age loops as of this time (default: now), to reproduce an order',
         '',
-        'Manage loops: gbrain loops --help · Setup: gbrain google setup · Docs: docs/guides/open-loops.md',
+        'Manage loops: tenxbrain loops --help · Setup: tenxbrain google setup · Docs: docs/guides/open-loops.md',
       ].join('\n') + '\n',
     );
     return;
@@ -319,7 +319,7 @@ export async function runWaiting(
 
   if (result.stale && !staleOk) {
     const staleSrc = (result.sources ?? []).filter((s) => s.stale);
-    const hostCmd = staleSrc[0] ? `gbrain sync --source ${staleSrc[0].id}` : 'gbrain sync --all';
+    const hostCmd = staleSrc[0] ? `tenxbrain sync --source ${staleSrc[0].id}` : 'tenxbrain sync --all';
     const lines = thinClient
       ? [
           'Refusing to answer from stale data — every google source is out of date:',
@@ -331,7 +331,7 @@ export async function runWaiting(
             ? [`Fix: ask the brain host operator to run \`${hostCmd}\` on the brain host, or pass \`--stale-ok\`.`]
             : [
                 'Fix: ask the brain host operator to run on the brain host, then retry:',
-                ...staleSrc.map((s) => `  gbrain sync --source ${s.id}`),
+                ...staleSrc.map((s) => `  tenxbrain sync --source ${s.id}`),
                 '',
                 '(or pass --stale-ok to see the possibly-outdated loops anyway)',
               ]),
@@ -343,7 +343,7 @@ export async function runWaiting(
           ),
           '',
           'Fix: run a sync first, then retry:',
-          ...staleSrc.map((s) => `  gbrain sync --source ${s.id}`),
+          ...staleSrc.map((s) => `  tenxbrain sync --source ${s.id}`),
           '',
           '(or pass --stale-ok to see the possibly-outdated loops anyway)',
         ];
@@ -387,14 +387,14 @@ export async function runWaiting(
     process.stdout.write(`\n${noise.loop_count} open reply-owed loop(s) come from ${noise.sender_count} sender(s) whose mail is automated; `
       + `the detector would not open them now. Preview closing them, sender by sender${thinClient ? ' (on the brain host)' : ''}:\n`
       + noise.senders.slice(0, 10).map((x) => `  ${x.preview_command}   (${x.open_loops})`).join('\n') + '\n'
-      + (noise.sender_count > 10 ? `  … and ${noise.sender_count - 10} more sender(s); every sender: gbrain waiting --json\n` : ''));
+      + (noise.sender_count > 10 ? `  … and ${noise.sender_count - 10} more sender(s); every sender: tenxbrain waiting --json\n` : ''));
   }
   if ((result.groups?.length ?? 0) > 0 || result.no_counterparty) {
     const muteHint = thinClient
-      ? 'gbrain loops mute sender <email> --source <id>'
-      : 'gbrain loops mute sender <email>';
+      ? 'tenxbrain loops mute sender <email> --source <id>'
+      : 'tenxbrain loops mute sender <email>';
     process.stdout.write(
-      `\n(close: gbrain loops done <id> · mute a sender: ${muteHint} · details: gbrain loops list)\n`,
+      `\n(close: tenxbrain loops done <id> · mute a sender: ${muteHint} · details: tenxbrain loops list)\n`,
     );
   }
 }
@@ -453,8 +453,8 @@ async function showLoop(
   const token = positionals.length === 1 && /^\d+$/.test(positionals[0]!) ? positionals[0] : undefined;
   const loopId = token === undefined ? NaN : Number(token);
   if (!Number.isSafeInteger(loopId) || loopId < 1) {
-    exitCliError(usageError('gbrain loops show needs a loop id of 1 or more.',
-      'Usage: gbrain loops show <id> [--json]. Example: gbrain loops show 42 (`gbrain loops list` prints ids).'), 'loops', { json });
+    exitCliError(usageError('tenxbrain loops show needs a loop id of 1 or more.',
+      'Usage: tenxbrain loops show <id> [--json]. Example: tenxbrain loops show 42 (`tenxbrain loops list` prints ids).'), 'loops', { json });
   }
   const { loops } = (await call(
     'open_loops',
@@ -469,9 +469,9 @@ async function showLoop(
   const loop = Array.isArray(loops) ? loops.find((l) => Number(l.id) === loopId) : undefined;
   if (loop === undefined) {
     setCliExitVerdict(writeCliError(opError('not_found', `No loop ${loopId} in the sources this command reads.`,
-      'Run `gbrain loops list` to see loop ids.', {
+      'Run `tenxbrain loops list` to see loop ids.', {
         why: 'A loop in a source this command does not read, or one excluded by --status or --type, is reported the same way as an id that does not exist.',
-        fix: { argv: ['gbrain', 'loops', 'list'], consent: [], actor: 'agent', why: 'Prints the loops this command can read, with their ids.', requires_exclusive: false },
+        fix: { argv: ['tenxbrain', 'loops', 'list'], consent: [], actor: 'agent', why: 'Prints the loops this command can read, with their ids.', requires_exclusive: false },
       }), 'loops', { json }));
     return;
   }
@@ -493,7 +493,7 @@ function idList(ids: number[]): string {
 }
 
 /**
- * #5012: `gbrain loops drop sender <email>` closes every open reply-owed
+ * #5012: `tenxbrain loops drop sender <email>` closes every open reply-owed
  * (unanswered_inbound) loop from one sender as `dropped`, one `loops_close`
  * per loop, so each id reports its own outcome. `--dry-run` is the consent
  * step: it lists the ids and count and changes nothing. A drop is final: no
@@ -502,8 +502,8 @@ function idList(ids: number[]): string {
 async function dropSender(engine: BrainEngine, rest: string[], json: boolean): Promise<void> {
   const email = rest[1]?.trim().toLowerCase();
   if (!email || email.startsWith('-') || !email.includes('@')) {
-    exitCliError(usageError('gbrain loops drop sender needs an email address.',
-      'Usage: gbrain loops drop sender <email> [--source <id>] [--note <text>] [--dry-run]. Preview first with --dry-run.'), 'loops', { json });
+    exitCliError(usageError('tenxbrain loops drop sender needs an email address.',
+      'Usage: tenxbrain loops drop sender <email> [--source <id>] [--note <text>] [--dry-run]. Preview first with --dry-run.'), 'loops', { json });
   }
   const source = sourceFlag(rest);
   const noteIdx = rest.indexOf('--note');
@@ -511,7 +511,7 @@ async function dropSender(engine: BrainEngine, rest: string[], json: boolean): P
   const { listSenderInboundLoops } = await import('../core/loops/loops-store.ts');
   const loops = await listSenderInboundLoops(engine, email!, source ? [source] : null);
   const ids = loops.map((l) => l.id);
-  const apply = `gbrain loops drop sender ${email}${source ? ` --source ${source}` : ''}${note !== undefined ? ` --note ${JSON.stringify(note)}` : ''}`;
+  const apply = `tenxbrain loops drop sender ${email}${source ? ` --source ${source}` : ''}${note !== undefined ? ` --note ${JSON.stringify(note)}` : ''}`;
   if (rest.includes('--dry-run')) {
     if (json) {
       process.stdout.write(JSON.stringify({ ok: true, status: 'dry_run', sender: email, source_id: source ?? null, would_close: ids, count: ids.length,
@@ -542,7 +542,7 @@ async function dropSender(engine: BrainEngine, rest: string[], json: boolean): P
   } else {
     process.stdout.write(`Dropped ${closed.length} open reply-owed loop(s) from ${email}${idList(closed)}.\n`
       + (failed.length > 0 ? `${failed.length} could not be dropped: ${failed.slice(0, 10).map((f) => `${f.id} (${f.reason})`).join(', ')}\n` : '')
-      + (closed.length > 0 ? `To stop new loops from this sender too: gbrain loops mute sender ${email}${source ? ` --source ${source}` : ''}\n` : ''));
+      + (closed.length > 0 ? `To stop new loops from this sender too: tenxbrain loops mute sender ${email}${source ? ` --source ${source}` : ''}\n` : ''));
   }
   if (failed.length > 0) setCliExitVerdict(1);
 }
@@ -611,7 +611,7 @@ export async function runLoops(
       const email = rest[1]?.trim();
       const source = sourceFlag(rest);
       const hostArgv = [
-        'gbrain',
+        'tenxbrain',
         'loops',
         'drop',
         'sender',
@@ -622,8 +622,8 @@ export async function runLoops(
       refuseThinClientLoops(
         'drop sender',
         hostArgv,
-        `\`gbrain loops drop sender\` requires a local engine (thin-client of ${opts?.remoteMcpUrl ?? 'remote'}); run it on the brain host.`,
-        'Ask the brain host operator to run `gbrain loops drop sender <email>` on the brain host, or close individual loops remotely with `gbrain loops drop <id>` / mute with `gbrain loops mute sender <email> --source <id>`.',
+        `\`tenxbrain loops drop sender\` requires a local engine (thin-client of ${opts?.remoteMcpUrl ?? 'remote'}); run it on the brain host.`,
+        'Ask the brain host operator to run `tenxbrain loops drop sender <email>` on the brain host, or close individual loops remotely with `tenxbrain loops drop <id>` / mute with `tenxbrain loops mute sender <email> --source <id>`.',
         'Bulk dropping every open loop from a sender scans the local loops table directly; it has no remote MCP op.',
         json,
       );
@@ -643,14 +643,14 @@ export async function runLoops(
     const rawId = positionals.length === 1 && /^\d+$/.test(positionals[0]!) ? positionals[0] : undefined;
     const id = rawId === undefined ? NaN : Number(rawId);
     if (!Number.isSafeInteger(id) || id <= 0) {
-      console.error(`Usage: gbrain loops ${sub} <id>`);
+      console.error(`Usage: tenxbrain loops ${sub} <id>`);
       process.exit(2);
     }
     if (bools.has('--dry-run')) {
       exitCliError(
         usageError(
-          `\`gbrain loops ${sub} <id>\` does not support --dry-run.`,
-          `Remove --dry-run to mark loop ${id} ${sub === 'done' ? 'done' : 'dropped'}, or inspect it first with \`gbrain loops show ${id}\`.`,
+          `\`tenxbrain loops ${sub} <id>\` does not support --dry-run.`,
+          `Remove --dry-run to mark loop ${id} ${sub === 'done' ? 'done' : 'dropped'}, or inspect it first with \`tenxbrain loops show ${id}\`.`,
         ),
         'loops',
         { json },
@@ -695,7 +695,7 @@ export async function runLoops(
     const kind = rest[0];
     const value = rest[1];
     if ((kind !== 'sender' && kind !== 'thread') || !value) {
-      console.error(`Usage: gbrain loops ${sub} sender <email> | thread <thread-id> [--source <id>]`);
+      console.error(`Usage: tenxbrain loops ${sub} sender <email> | thread <thread-id> [--source <id>]`);
       process.exit(2);
     }
     // A suppression row is only consulted by the detector inside ITS source —
@@ -708,9 +708,9 @@ export async function runLoops(
       if (thinClient) {
         refuseThinClientLoops(
           sub,
-          ['gbrain', 'loops', sub, kind, value, ...(dryRun ? ['--dry-run'] : [])],
-          `\`gbrain loops ${sub}\` without --source requires a local engine (thin-client of ${opts?.remoteMcpUrl ?? 'remote'}); pass --source <id> or run on the brain host.`,
-          `Pass --source <id> naming your google source (e.g. \`gbrain loops ${sub} ${kind} ${value} --source <id>${dryRun ? ' --dry-run' : ''}\`, from \`gbrain sources list\`), or ask the brain host operator to run it on the brain host.`,
+          ['tenxbrain', 'loops', sub, kind, value, ...(dryRun ? ['--dry-run'] : [])],
+          `\`tenxbrain loops ${sub}\` without --source requires a local engine (thin-client of ${opts?.remoteMcpUrl ?? 'remote'}); pass --source <id> or run on the brain host.`,
+          `Pass --source <id> naming your google source (e.g. \`tenxbrain loops ${sub} ${kind} ${value} --source <id>${dryRun ? ' --dry-run' : ''}\`, from \`tenxbrain sources list\`), or ask the brain host operator to run it on the brain host.`,
           'Auto-detecting the sole google source queries the local sources table directly; on a thin client pass --source <id> explicitly or run on the brain host.',
           json,
         );
@@ -720,7 +720,7 @@ export async function runLoops(
       else {
         console.error(
           gs.length === 0
-            ? `No google source found — pass --source <id> to scope the ${sub} (gbrain sources list).`
+            ? `No google source found — pass --source <id> to scope the ${sub} (tenxbrain sources list).`
             : `Multiple google sources — pass --source <id> (one of: ${gs.join(', ')}).`,
         );
         process.exit(2);
@@ -784,6 +784,6 @@ export async function runLoops(
     return;
   }
 
-  console.error(`Unknown subcommand: ${sub} (try: gbrain loops --help)`);
+  console.error(`Unknown subcommand: ${sub} (try: tenxbrain loops --help)`);
   process.exit(2);
 }

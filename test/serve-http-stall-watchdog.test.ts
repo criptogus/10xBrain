@@ -1,5 +1,5 @@
 /**
- * #4281 — loop-stall watchdog wiring in the `gbrain serve --http` branch.
+ * #4281 — loop-stall watchdog wiring in the `tenxbrain serve --http` branch.
  *
  * Pins the arm/dispose ordering around runServeHttp WITHOUT booting the real
  * OAuth server or a real watchdog worker: everything routes through the
@@ -117,7 +117,7 @@ describe('serve --http loop-stall watchdog seam (#4281)', () => {
 
     const joined = h.logs.join('\n');
     expect(joined).toContain('loop-stall watchdog armed');
-    expect(joined).toContain('GBRAIN_SERVE_STALL_WATCHDOG_MS');
+    expect(joined).toContain('TENX_SERVE_STALL_WATCHDOG_MS');
   });
 
   test('stays silent (no armed line) when off', async () => {

@@ -1,6 +1,6 @@
 /**
  * Engine-plane wrapper around the pure `rerankerReadiness` leaf — the ONE place
- * doctor (`reranker_health`) and `gbrain search modes` build the env snapshot,
+ * doctor (`reranker_health`) and `tenxbrain search modes` build the env snapshot,
  * so the two surfaces cannot drift apart.
  *
  * Plane precedence: when the gateway is configured (every CLI command after
@@ -14,7 +14,7 @@
  * NOT use this (it runs before any engine plane exists).
  */
 
-import { loadConfig, loadConfigWithEngine, type GBrainConfig } from '../config.ts';
+import { loadConfig, loadConfigWithEngine, type TenxBrainConfig } from '../config.ts';
 import type { DbPlaneEngineReader } from '../config-db-merge.ts';
 import { mergedProviderEnv } from './provider-env.ts';
 import { requireConfig } from './gateway.ts';
@@ -39,9 +39,9 @@ export async function rerankerReadinessForEngine(
   } catch {
     // Gateway not configured — build the plane the CLI would.
   }
-  let fileCfg: GBrainConfig | null = null;
+  let fileCfg: TenxBrainConfig | null = null;
   try { fileCfg = loadConfig(); } catch { fileCfg = null; }
-  let mergedCfg: GBrainConfig | null = fileCfg;
+  let mergedCfg: TenxBrainConfig | null = fileCfg;
   try { mergedCfg = await loadConfigWithEngine(engine, fileCfg); } catch { mergedCfg = fileCfg; }
   return {
     plane: 'config',

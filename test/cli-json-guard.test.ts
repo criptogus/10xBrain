@@ -14,7 +14,7 @@ import { join } from 'node:path';
 const HELPER = join(import.meta.dir, '..', 'src', 'core', 'cli-force-exit.ts');
 
 async function run(body: string): Promise<{ out: string; err: string; code: number }> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-json-guard-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-json-guard-'));
   const script = join(dir, 'run.ts');
   writeFileSync(script, `import * as g from ${JSON.stringify(HELPER)};\n${body}\n`);
   try {
@@ -28,8 +28,8 @@ async function run(body: string): Promise<{ out: string; err: string; code: numb
 
 describe('#6629 json_document_missing event', () => {
   test('the event names the release, guard and exit code, and carries no argv values', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-6629-'));
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-6629-run-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6629-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6629-run-'));
     const script = join(dir, 'run.ts');
     const src = join(import.meta.dir, '..', 'src');
     writeFileSync(script, `import * as g from ${JSON.stringify(HELPER)};
@@ -39,9 +39,9 @@ g.installStdoutPipeDelivery({ json });
 console.log('forgot the document');
 process.exit(0);`);
     try {
-      const proc = Bun.spawn([process.execPath, script], { stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GBRAIN_HOME: home } });
+      const proc = Bun.spawn([process.execPath, script], { stdout: 'pipe', stderr: 'pipe', env: { ...process.env, TENX_HOME: home } });
       expect(await proc.exited).toBe(0);
-      const raw = readFileSync(join(home, '.gbrain', 'agent-contract', 'events.jsonl'), 'utf8').trim();
+      const raw = readFileSync(join(home, '.tenxbrain', 'agent-contract', 'events.jsonl'), 'utf8').trim();
       const { ts, ...event } = JSON.parse(raw.split('\n').pop()!);
       expect(typeof ts).toBe('string');
       const { VERSION } = await import('../src/version.ts');
@@ -77,7 +77,7 @@ process.exit(2);`);
     expect(doc).toEqual({
       error: 'command_failed', code: 'invalid_params',
       message: 'The command exited with status 2 without writing its JSON result.',
-      suggestion: 'Re-run without --json to read the error on stderr, or run `gbrain doctor --json`.',
+      suggestion: 'Re-run without --json to read the error on stderr, or run `tenxbrain doctor --json`.',
       exit_code: 2, contract_version: 1,
     });
   });
@@ -128,7 +128,7 @@ g.flushThenExit(0);`);
   });
 });
 
-// ── D2: command migrations (real CLI subprocesses, isolated GBRAIN_HOME) ──
+// ── D2: command migrations (real CLI subprocesses, isolated TENX_HOME) ──
 import { runCli } from './helpers/cli-spawn.ts';
 import { mkdirSync } from 'node:fs';
 
@@ -140,7 +140,7 @@ function onlyDocument(stdout: string): Record<string, unknown> {
 
 describe('D2 command migrations: init', () => {
   test('init --pglite --no-embedding --json: one document carrying the first-run decision bundle', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-json-init-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-json-init-'));
     try {
       const r = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home, cwd: home, timeoutMs: 120_000 });
       expect(r.exitCode).toBe(0);
@@ -151,7 +151,7 @@ describe('D2 command migrations: init', () => {
       expect(bundle.user_message).toContain('Nothing needs an answer now');
       const searchMode = bundle.decisions.find((d: { id: string }) => d.id === 'search_mode');
       expect(searchMode.options.map((o: { id: string }) => o.id)).toEqual(['conservative', 'balanced', 'tokenmax']);
-      expect(searchMode.options[0].argv).toEqual(['gbrain', 'config', 'set', 'search.mode', 'conservative']);
+      expect(searchMode.options[0].argv).toEqual(['tenxbrain', 'config', 'set', 'search.mode', 'conservative']);
       // Progress lines and the picker's event went to stderr.
       expect(r.stderr).toContain('Setting up local brain with PGLite');
       expect(r.stdout).not.toContain('search_mode_picker');
@@ -161,7 +161,7 @@ describe('D2 command migrations: init', () => {
   }, 150_000);
 
   test('init --json usage failure: legacy one-line keys plus the v1 envelope, exit 2', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-json-init-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-json-init-'));
     try {
       const r = await runCli(['init', '--mcp-only', '--json', '--mcp-url', 'http://127.0.0.1:1/mcp', '--oauth-client-id', 'cid', '--oauth-client-secret', 'cs'], { home, cwd: home });
       expect(r.exitCode).toBe(2);
@@ -173,10 +173,10 @@ describe('D2 command migrations: init', () => {
   });
 
   test('init --json on a malformed config: config_error document, config untouched', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-json-init-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-json-init-'));
     try {
-      mkdirSync(join(home, '.gbrain'));
-      writeFileSync(join(home, '.gbrain', 'config.json'), '{broken');
+      mkdirSync(join(home, '.tenxbrain'));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), '{broken');
       const r = await runCli(['init', '--pglite', '--json'], { home, cwd: home });
       expect(r.exitCode).toBe(1);
       const doc = onlyDocument(r.stdout);
@@ -193,7 +193,7 @@ describe('D2 command migrations: doctor, sync, embed on a keyless brain', () => 
   const cli = (args: string[]) => runCli(args, { home, cwd: home, timeoutMs: 120_000 });
 
   test('setup: keyless PGLite brain + a git-backed source', async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-json-cmds-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-json-cmds-'));
     expect((await cli(['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     const repo = join(home, 'notes');
     mkdirSync(repo);
@@ -229,7 +229,7 @@ describe('D2 command migrations: doctor, sync, embed on a keyless brain', () => 
     expect(all.exitCode).toBe(1);
     const doc = onlyDocument(all.stdout) as { code?: string; reason?: string; fix?: { argv?: string[] } };
     expect(doc).toMatchObject({ code: 'embedding_disabled', reason: 'disabled_by_choice' });
-    expect(doc.fix?.argv?.[0]).toBe('gbrain'); // the readiness enablement command (A7)
+    expect(doc.fix?.argv?.[0]).toBe('tenxbrain'); // the readiness enablement command (A7)
   }, 120_000);
 
   test('sync status|unblock --json: the one document on stdout, nothing JSON on stderr (#6386)', async () => {
@@ -242,11 +242,11 @@ describe('D2 command migrations: doctor, sync, embed on a keyless brain', () => 
   }, 120_000);
 
   test('doctor --json with no brain: the no_brain envelope', async () => {
-    const empty = mkdtempSync(join(tmpdir(), 'gbrain-json-nobrain-'));
+    const empty = mkdtempSync(join(tmpdir(), 'tenxbrain-json-nobrain-'));
     try {
       const r = await runCli(['doctor', '--json'], { home: empty, cwd: empty });
       expect(r.exitCode).toBe(1);
-      expect(onlyDocument(r.stdout)).toMatchObject({ code: 'no_brain', fix: { argv: ['gbrain', 'init', '--pglite', '--no-embedding'] } });
+      expect(onlyDocument(r.stdout)).toMatchObject({ code: 'no_brain', fix: { argv: ['tenxbrain', 'init', '--pglite', '--no-embedding'] } });
     } finally {
       rmSync(empty, { recursive: true, force: true });
     }
@@ -257,7 +257,7 @@ describe('D2 command migrations: doctor, sync, embed on a keyless brain', () => 
 
 describe('D2 command migrations: embed --facts on a brain with an embedding model', () => {
   test('embed --stale --facts --dry-run --json: one document on stdout, no copy on stderr (#6386)', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-json-facts-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-json-facts-'));
     try {
       const cli = (args: string[]) => runCli(args, { home, cwd: home, timeoutMs: 120_000, env: { OPENAI_API_KEY: undefined } });
       expect((await cli(['init', '--pglite', '--embedding-model', 'openai:text-embedding-3-small', '--json'])).exitCode).toBe(0);

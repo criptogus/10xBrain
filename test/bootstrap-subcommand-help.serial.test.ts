@@ -1,8 +1,8 @@
 /**
  * bootstrap subcommand `--help`/`-h`/`help` guard (src/commands/bootstrap.ts).
  *
- * Regression test for a safety defect: `gbrain bootstrap <subcommand> --help`
- * (a help token AFTER the subcommand name, e.g. `gbrain bootstrap repo
+ * Regression test for a safety defect: `tenxbrain bootstrap <subcommand> --help`
+ * (a help token AFTER the subcommand name, e.g. `tenxbrain bootstrap repo
  * --help`) fell straight through into the subcommand's own arg parsing, and
  * none of the mutating handlers (repo/hooks/verify/attach/uninstall/render/
  * interview) checked for a help token themselves. So `--help` did not print
@@ -18,7 +18,7 @@
  * proves the guard intercepts BEFORE any write/exec call, not merely that
  * the operation would have failed anyway on an unprepared fixture.
  *
- * Serial: mutates GBRAIN_HOME.
+ * Serial: mutates TENX_HOME.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ import { receiptPath, writeReceipt, type InstallReceipt } from '../src/core/boot
 import { readInstallLog } from '../src/core/bootstrap/status.ts';
 import { initState, setAnswer, skipAnswer, confirm, readBackHash } from '../src/core/bootstrap/interview.ts';
 
-let tmpParent: string; // GBRAIN_HOME parent (configDir appends .gbrain)
+let tmpParent: string; // TENX_HOME parent (configDir appends .tenxbrain)
 let home: string;
 let ws: string;
 let prevHome: string | undefined;
@@ -80,11 +80,11 @@ async function capture<T>(fn: () => Promise<T>): Promise<{ result: T; out: strin
 
 beforeAll(async () => {
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-subhelp-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   ws = mkdtempSync(join(tmpdir(), 'gb-subhelp-ws-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmpParent;
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmpParent;
 
   // Interview: all required answers, confirmed — so a real (non---help)
   // render/hooks/repo/attach call on this workspace would succeed, giving
@@ -115,8 +115,8 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(tmpParent, { recursive: true, force: true });
   rmSync(ws, { recursive: true, force: true });
 });
@@ -163,7 +163,7 @@ describe('bootstrap <subcommand> --help/-h/help never runs the real operation', 
 
     const r = await capture(() =>
       runBootstrap(
-        ['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', process.execPath, '--help'],
+        ['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath, '--help'],
         { runner },
       ),
     );
@@ -245,7 +245,7 @@ describe('bootstrap <subcommand> --help/-h/help never runs the real operation', 
   describe('uninstall --help (isolated home + a real receipt-tracked file that must survive)', () => {
     function seedUninstallFixture(): { uninstallWs: string; isolatedHome: string; dummyCreatedPath: string } {
       const uninstallWs = mkdtempSync(join(tmpdir(), 'gb-subhelp-uninstall-ws-'));
-      const isolatedHome = join(uninstallWs, '.gbrain');
+      const isolatedHome = join(uninstallWs, '.tenxbrain');
       mkdirSync(join(isolatedHome, 'brain.pglite'), { recursive: true });
       mkdirSync(join(isolatedHome, 'bootstrap'), { recursive: true });
       writeFileSync(join(isolatedHome, 'config.json'), '{"engine":"pglite"}', 'utf8');

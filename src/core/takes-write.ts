@@ -1,5 +1,5 @@
 /**
- * Shared takes write-through core — consumed by the `gbrain takes` CLI
+ * Shared takes write-through core — consumed by the `tenxbrain takes` CLI
  * (src/commands/takes.ts) and the takes_* MCP ops (src/core/ops/takes.ts).
  *
  * MARKDOWN IS CANONICAL (the extract-takes contract, src/core/cycle/
@@ -129,7 +129,7 @@ export async function resolveTakesRepoDir(engine: BrainEngine): Promise<string |
 /**
  * P1-1 (source isolation): resolve the ACTUAL per-source markdown path for a
  * write, mirroring write-through.ts's topology so a source-scoped take lands in
- * the SAME working tree `gbrain sync` reads it back from. The old
+ * the SAME working tree `tenxbrain sync` reads it back from. The old
  * `join(brainDir, slug.md)` ignored the page's source entirely, so a non-default
  * source's write clobbered a same-slug file in the wrong tree.
  *
@@ -140,7 +140,7 @@ export async function resolveTakesRepoDir(engine: BrainEngine): Promise<string |
  *      source at the root, non-default nested under `.sources/<id>/`.
  *
  * #3605: in BOTH topologies the page's vetted recorded path (`source_path`,
- * or a contained `file://` `source_uri` from `gbrain capture --file`) is
+ * or a contained `file://` `source_uri` from `tenxbrain capture --file`) is
  * preferred over a slug-derived name — the on-disk name is often NOT the slug
  * (`people/Jane Doe.md` has slug `people/jane-doe`), so deriving `<slug>.md`
  * minted a stray twin on add and refused update/resolve with
@@ -259,12 +259,12 @@ function assertHolderAllowed(holder: string, allowList: HolderAllowList): void {
  * Fence-injection guard for free-text cells. Every user-supplied string that
  * lands in a fence cell must be single-line (control chars — newlines
  * included — would let one cell mint extra table rows) and must not carry the
- * fence-marker text: 'gbrain:takes' is the tightest common substring of
+ * fence-marker text: 'tenxbrain:takes' is the tightest common substring of
  * TAKES_FENCE_BEGIN/TAKES_FENCE_END, so a cell containing it could terminate
  * the fence early or open a second one, rewriting rows the caller doesn't own.
  */
 const CELL_CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\n\r\t]/;
-const FENCE_MARKER_SUBSTRING = 'gbrain:takes';
+const FENCE_MARKER_SUBSTRING = 'tenxbrain:takes';
 function assertSafeCellText(field: string, value: string | undefined): void {
   if (typeof value !== 'string') return;
   if (CELL_CONTROL_CHARS.test(value)) {
@@ -388,10 +388,10 @@ function assertFenceRoundTrips(parsed: ParseResult): void {
     throw new TakesWriteError(
       'fence_unparsed',
       `The page's takes fence has rows this version can't safely round-trip: ${parsed.warnings[0]}`,
-      // #3697: this used to name `gbrain extract takes --slugs`, which is not the
+      // #3697: this used to name `tenxbrain extract takes --slugs`, which is not the
       // command grammar (extract has links/timeline/all; takes extraction lives
-      // under `gbrain takes extract`). Point at surfaces that exist.
-      "Reconcile the page's takes fence before mutating — it contains rows this version can't safely round-trip. Preview its repair with `gbrain repair fences` (read-only; it names the exact edit when gbrain will not repair it), fix the malformed fence rows by hand, or re-extract via `gbrain takes extract --from-pages --include-covered`.",
+      // under `tenxbrain takes extract`). Point at surfaces that exist.
+      "Reconcile the page's takes fence before mutating — it contains rows this version can't safely round-trip. Preview its repair with `tenxbrain repair fences` (read-only; it names the exact edit when tenxbrain will not repair it), fix the malformed fence rows by hand, or re-extract via `tenxbrain takes extract --from-pages --include-covered`.",
     );
   }
 }
@@ -532,7 +532,7 @@ async function storedTakeRows(engine: BrainEngine, pageId: number): Promise<Pars
  * marker at all, else unchanged. The writers that create the fence (`addTakeToPage`, `appendTakesToPageMdFirst` and
  * the managed `takes extract --from-pages` put) go through this, so their own rows number after the stored ones:
  * otherwise they number from 1, overwrite stored takes in place, and the next projection deletes the rest. A body with
- * a near-miss marker (`<!-- gbrain:takes:begin -->`) refuses `fence_unparsed`, as each writer refuses it without
+ * a near-miss marker (`<!-- tenxbrain:takes:begin -->`) refuses `fence_unparsed`, as each writer refuses it without
  * stored takes, and a render that would not read back row for row, every stored cell unchanged, refuses (`invalid_input`)
  * instead of dropping or changing a take.
  */

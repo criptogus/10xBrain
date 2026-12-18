@@ -1,14 +1,14 @@
 /**
  * #6803 plan B7: the printed-command guard for held embedding budgets.
  *
- * Protects: every command `sizeStateLines`, `budget_limited` (`gbrain embed
+ * Protects: every command `sizeStateLines`, `budget_limited` (`tenxbrain embed
  * --stale`), doctor `partial_embedding` (message, fix, preview, verify and
- * `details.by_source`), the `meterPageBatch` hold line, `gbrain embed --held`
+ * `details.by_source`), the `meterPageBatch` hold line, `tenxbrain embed --held`
  * and the edited docs print is rendered through `renderAction` with routing set
  * (brain `host`, source `alpha`) and runs in dry form through the real CLI on
  * a two-source brain with exit 0; no literal `<N>`; every approve names
  * `--source`; the every-source listing is not narrowed by the source pin.
- * Fails when: a surface prints `gbrain reindex --held` (which does not exist),
+ * Fails when: a surface prints `tenxbrain reindex --held` (which does not exist),
  * an approve without `--source` (refused on a multi-source brain), or a
  * placeholder.
  * Also guards the projection drain's printed commands (#6803 A9): `PROJECTIONS_HELP`,
@@ -24,7 +24,7 @@ import { __resetCliRoutingForTests, installCliRouting } from '../src/core/fix-ro
 import { addSizeState, readPageSizeStates, sizeStateLines, type SyncSizeStates } from '../src/core/page-embedding-budget.ts';
 import { budgetLimitedReport } from '../src/core/held-embedding.ts';
 import { heldPreviewCommand } from '../src/core/held-embedding-action.ts';
-import { argvOf, gbrain, makeHeldBrain, seedHeldPage, startFakeEmbeddings, withBrain, type FakeEmbeddings, type HeldBrain } from './helpers/held-embedding-fixture.ts';
+import { argvOf, tenxbrain, makeHeldBrain, seedHeldPage, startFakeEmbeddings, withBrain, type FakeEmbeddings, type HeldBrain } from './helpers/held-embedding-fixture.ts';
 import { PROJECTIONS_HELP, formatDrainResult, projectionFailureNextAction, residentDrainAction, residentDrainSteps } from '../src/commands/projections.ts';
 import { residentProjectionReadiness } from '../src/commands/doctor/checks/projection-readiness.ts';
 import { PRINTED_COMMAND_PRODUCERS, docSection, dryForm, extractCommands, registerPrintedCommandProducer, type GuardFixture } from './helpers/printed-command-guard.ts';
@@ -49,7 +49,7 @@ registerPrintedCommandProducer({
   }),
 });
 registerPrintedCommandProducer({
-  name: 'gbrain embed --stale (budget_limited line and JSON)',
+  name: 'tenxbrain embed --stale (budget_limited line and JSON)',
   text: async ({ run }) => {
     const out = await run(['embed', '--stale', '--json']);
     const doc = JSON.parse(out.stdout);
@@ -59,7 +59,7 @@ registerPrintedCommandProducer({
 registerPrintedCommandProducer({
   name: 'doctor partial_embedding',
   text: async ({ run }) => {
-    const out = await run(['doctor', '--only', 'partial_embedding', '--json'], { GBRAIN_SOURCE: 'alpha' });
+    const out = await run(['doctor', '--only', 'partial_embedding', '--json'], { TENX_SOURCE: 'alpha' });
     const check = JSON.parse(out.stdout).checks.find((c: { name: string }) => c.name === 'partial_embedding');
     expect(check.status).toBe('warn');
     const fix = check.fix as { command: string; preview_argv: string[]; verify: { argv: string[] } };
@@ -72,7 +72,7 @@ registerPrintedCommandProducer({
   text: async ({ run }) => (await run(['embed', '--slugs', 'archive/day-b', '--source', 'alpha'])).stderr,
 });
 registerPrintedCommandProducer({
-  name: 'gbrain embed --held (listing and multi-source refusal)',
+  name: 'tenxbrain embed --held (listing and multi-source refusal)',
   text: async ({ run }) => {
     const listing = await run(['embed', '--held', '--dry-run']);
     expect(listing.exitCode, listing.stderr).toBe(0);
@@ -96,7 +96,7 @@ registerPrintedCommandProducer({
 });
 
 /** Lane A (#6803 part 2, plan A9): the projection drain's printed commands join the guard. */
-const MULTIMODAL = { GBRAIN_EMBEDDING_MULTIMODAL: 'true' };
+const MULTIMODAL = { TENX_EMBEDDING_MULTIMODAL: 'true' };
 const projectionCommand = (argv: string[]) => argv[0] === 'projections'
   || (argv[0] === 'embed' && argv.includes('--images')) || (argv[0] === 'doctor' && argv.includes('text_projection_readiness'));
 registerPrintedCommandProducer({
@@ -162,7 +162,7 @@ beforeAll(async () => {
       WHERE page_id = (SELECT id FROM pages WHERE slug = 'archive/day-c')`);
   });
   installCliRouting(() => ROUTING);
-  fixture = { brain, run: (args, env) => gbrain(brain, args, env), routing: ROUTING };
+  fixture = { brain, run: (args, env) => tenxbrain(brain, args, env), routing: ROUTING };
 }, 120_000);
 
 afterAll(() => {
@@ -172,8 +172,8 @@ afterAll(() => {
 });
 
 test('the every-source listing opts out of the source pin; a source-scoped preview keeps it', () => {
-  expect(heldPreviewCommand()).toBe('gbrain embed --held --dry-run --brain host');
-  expect(heldPreviewCommand('default')).toBe('gbrain embed --held --dry-run --source default --brain host');
+  expect(heldPreviewCommand()).toBe('tenxbrain embed --held --dry-run --brain host');
+  expect(heldPreviewCommand('default')).toBe('tenxbrain embed --held --dry-run --source default --brain host');
 });
 
 test('every printed command runs in dry form through the real CLI with exit 0', async () => {
@@ -183,7 +183,7 @@ test('every printed command runs in dry form through the real CLI with exit 0', 
     const text = await producer.text(fixture);
     const commands = extractCommands(text).map(c => Object.entries(producer.fill ?? {}).reduce((s, [k, v]) => s.split(k).join(v), c))
       .filter(c => !producer.owns || producer.owns(argvOf(c)));
-    if (commands.length === 0) failures.push(`${producer.name}: printed no gbrain command`);
+    if (commands.length === 0) failures.push(`${producer.name}: printed no tenxbrain command`);
     for (const command of commands) {
       guarded++;
       const argv = argvOf(command);
@@ -191,7 +191,7 @@ test('every printed command runs in dry form through the real CLI with exit 0', 
       if (argv[0] === 'reindex' && argv.includes('--held')) { failures.push(`${producer.name}: ${command} does not exist`); continue; }
       if (argv[0] === 'embed' && argv.includes('--max-usd') && !argv.includes('--source')) { failures.push(`${producer.name}: approve without --source: ${command}`); continue; }
       const out = await fixture.run(dryForm(argv), producer.env);
-      if (out.exitCode !== 0) failures.push(`${producer.name}: gbrain ${dryForm(argv).join(' ')} exited ${out.exitCode}: ${(out.stderr || out.stdout).slice(0, 400)}`);
+      if (out.exitCode !== 0) failures.push(`${producer.name}: tenxbrain ${dryForm(argv).join(' ')} exited ${out.exitCode}: ${(out.stderr || out.stdout).slice(0, 400)}`);
     }
   }
   expect(failures).toEqual([]);

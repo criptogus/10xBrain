@@ -12,7 +12,7 @@ export const AGENT_PROVIDER_ENV_PREFIXES = [
 
 const exact = ['DATABASE_URL', 'BUN_OPTIONS', 'NODE_OPTIONS', 'CLAUDE_CODE_OAUTH_TOKEN'];
 const suffixes = ['_API_KEY', '_API_TOKEN', '_CLIENT_SECRET'];
-const prefixes = ['GBRAIN_', ...AGENT_PROVIDER_ENV_PREFIXES];
+const prefixes = ['TENX_', ...AGENT_PROVIDER_ENV_PREFIXES];
 
 export function shouldDropAgentEnv(key: string): boolean {
   return exact.includes(key) || prefixes.some(prefix => key.startsWith(prefix))

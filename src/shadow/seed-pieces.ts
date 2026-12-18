@@ -1,5 +1,5 @@
 /**
- * The piece mode of the shadow seed (`gbrain engine shadow seed`): the brain is copied in short keyset pieces, each read in
+ * The piece mode of the shadow seed (`tenxbrain engine shadow seed`): the brain is copied in short keyset pieces, each read in
  * its own read-only transaction that is capped under a minute, and every import call is recorded in
  * `<shadow dir>/seed-progress.json` (src/shadow/seed-progress.ts), so a budget stop, a crash or Ctrl-C resumes where it
  * stopped. `runSeed` (src/shadow/seed.ts) keeps the one-snapshot mode for the nightly replay.
@@ -92,7 +92,7 @@ const ROW_BY_ROW_MAX = 64;
 const SEED_IDLE_TIMEOUT_MS = 5_000;
 const CONNECTION_RETRIES = 3;
 const TERMINAL_JOB_STATUSES = ['completed', 'failed', 'dead', 'cancelled'];
-/** A code edge naming a chunk the store never received (rust/crates/gbrain-store/src/seed/history.rs `require_chunk`). */
+/** A code edge naming a chunk the store never received (rust/crates/tenxbrain-store/src/seed/history.rs `require_chunk`). */
 const MISSING_CHUNK = /violates foreign key constraint "code_edges_(chunk|symbol)_(from|to)_chunk_id_fkey"/;
 
 /**
@@ -112,7 +112,7 @@ function raceReason(code: string, message: string): string | null {
  * defaults, instead of replayed (`sources` rows cannot be removed, and a replay cannot tell a skipped row from a written one).
  */
 const BOOTSTRAP_RELATIONS = new Set(['sources', 'config']);
-/** The relations whose digest entries a removed row takes with it (rust/crates/gbrain-store/src/seed/follow.rs `CARRIED`): a displaced page takes its tags. */
+/** The relations whose digest entries a removed row takes with it (rust/crates/tenxbrain-store/src/seed/follow.rs `CARRIED`): a displaced page takes its tags. */
 const DISPLACE_CARRIES: Readonly<Record<string, readonly string[]>> = { pages: ['tags'] };
 
 /** The store calls the piece seed makes: `RustStore`'s seed methods. */
@@ -241,7 +241,7 @@ export interface NotCaughtUp {
   reason: string;
 }
 
-export const SEED_RESUME_STEP = 'run gbrain engine shadow seed again: it resumes from the last checkpoint';
+export const SEED_RESUME_STEP = 'run tenxbrain engine shadow seed again: it resumes from the last checkpoint';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Error classification
@@ -260,7 +260,7 @@ const FLAT_REPLACEMENT = 'a flat array (one dimension, no [lo:hi]= bounds) with 
  *  a hand edit with no SQL. */
 function nullElementFix(detail: Record<string, unknown>): string {
   const [table, column] = [String(detail.table), String(detail.column)];
-  const lead = `No gbrain writer puts a NULL element in ${table}.${column}, and the Rust store cannot keep one.`;
+  const lead = `No tenxbrain writer puts a NULL element in ${table}.${column}, and the Rust store cannot keep one.`;
   if (detail.content_hash === null) {
     return `${lead} Its content_hash holds characters the seed does not quote, so no SQL repair is given: ask the owner to find the one revision of page_id ${String(detail.page_id)}${detail.extractor_version === null ? '' : `, extractor_version ${String(detail.extractor_version)},`} in source_id '${String(detail.source_id)}' whose ${column} holds a NULL element and edit that row by hand on the brain database so ${column} is ${FLAT_REPLACEMENT}, then ${SEED_RESUME_STEP}.`;
   }
@@ -410,9 +410,9 @@ class PieceRunner {
             : code === 'seed_import_failed' && reason === 'row_too_large'
         ? `The seed cannot copy a row this large. Ask the owner to shrink or remove the oversized ${rel} row (the seed reads it without sending it), then ${SEED_RESUME_STEP}.`
         : code === 'seed_import_failed' && reason === 'missing_parent_source'
-              ? 'A source was added while the seed ran. Ask the owner whether to start over with gbrain engine shadow seed --restart (it deletes only the partial store; nothing in the brain changes).'
+              ? 'A source was added while the seed ran. Ask the owner whether to start over with tenxbrain engine shadow seed --restart (it deletes only the partial store; nothing in the brain changes).'
               : code === 'seed_import_failed'
-                ? `Check the shadow store's disk and health (gbrain engine shadow status), then ${SEED_RESUME_STEP}.`
+                ? `Check the shadow store's disk and health (tenxbrain engine shadow status), then ${SEED_RESUME_STEP}.`
                 : code === 'seed_marks_unreadable'
                   ? `Use a brain database login that reads every owner-only mark (one row-level security does not limit), then ${SEED_RESUME_STEP}.`
                   : `${SEED_RESUME_STEP}.`;
@@ -617,7 +617,7 @@ class PieceRunner {
   private checkpointFailure(reason: 'checkpoint' | 'intent' | 'final_record' | 'receipt_read' | 'marker', e: unknown): SeedStop {
     return new SeedStop('seed_checkpoint_failed', `the seed could not write its ${reason === 'final_record' ? 'seed.json' : reason === 'receipt_read' ? 'store receipt check' : reason === 'marker' ? 'generation marker' : 'progress file'} (${safeCode(e) ?? 'write_failed'})`,
       reason === 'receipt_read'
-        ? `Check the shadow store (gbrain engine shadow status), then ${SEED_RESUME_STEP}: an import call whose receipt could not be read is never taken as not committed.`
+        ? `Check the shadow store (tenxbrain engine shadow status), then ${SEED_RESUME_STEP}: an import call whose receipt could not be read is never taken as not committed.`
         : `Free disk space or fix the shadow directory's permissions, then ${SEED_RESUME_STEP}: the last durable checkpoint is kept, and an import call it did not record is settled from the store.`,
       { errno: safeCode(e), phase: reason }, reason, this.progress ? summarizeProgress(this.progress) : undefined);
   }
@@ -696,7 +696,7 @@ class PieceRunner {
     for (const r of reads.values()) {
       if (!r.digested) {
         throw new SeedStop('seed_import_failed', `${r.relation} has a key the store's digest entries cannot sort, so a piece seed cannot prove where it stopped; nothing was copied`,
-          'Run the seed with the gbrain build that matches this brain\'s schema (gbrain upgrade), or report the table\'s key types.', { relation: r.relation, phase: 'preflight' }, 'unsupported_key');
+          'Run the seed with the tenxbrain build that matches this brain\'s schema (tenxbrain upgrade), or report the table\'s key types.', { relation: r.relation, phase: 'preflight' }, 'unsupported_key');
       }
     }
     // A separate transaction each: pg_control_*() can need a privilege the seed's role lacks, and a failure would abort the preflight.
@@ -740,7 +740,7 @@ class PieceRunner {
   private async loadOrStart(): Promise<boolean> {
     const read = readSeedProgress(this.opts.dir, this.arity(), { now: this.now() });
     const store = storeIdentity(this.opts.storePath);
-    const restart = 'ask the owner whether to start over with gbrain engine shadow seed --restart (it deletes only the partial store; nothing in the brain changes)';
+    const restart = 'ask the owner whether to start over with tenxbrain engine shadow seed --restart (it deletes only the partial store; nothing in the brain changes)';
     if (read.kind === 'corrupt') {
       const kept = read.kept.split('/').pop() ?? null;
       if (read.problem !== 'access_denied') {
@@ -770,8 +770,8 @@ class PieceRunner {
           `Put back the store that belongs with this progress file, or ${restart}.`);
       }
       if (p.binding.compat !== this.pre.compat) {
-        throw this.progressStop('incompatible_build', 'the brain schema or the gbrain build changed since this partial seed started, so it was not resumed; nothing was changed',
-          `Resume with the gbrain build and brain schema that started the seed, or ${restart}.`, { expected: p.binding.compat.slice(0, 12), actual: this.pre.compat.slice(0, 12) });
+        throw this.progressStop('incompatible_build', 'the brain schema or the tenxbrain build changed since this partial seed started, so it was not resumed; nothing was changed',
+          `Resume with the tenxbrain build and brain schema that started the seed, or ${restart}.`, { expected: p.binding.compat.slice(0, 12), actual: this.pre.compat.slice(0, 12) });
       }
       if (p.fingerprint_context !== this.pre.fingerprintContext) {
         throw this.progressStop('fingerprint_context_changed', 'the primary fingerprint semantics changed since this partial seed started, so it was not resumed; nothing was changed',
@@ -812,7 +812,7 @@ class PieceRunner {
       this.opts.onEvent?.({ kind: 'resume', detail: `${summarizeProgress(p).tables_done}/${summarizeProgress(p).tables}` });
       return true;
     }
-    if (!store) throw this.progressStop('orphan', 'the Rust store directory is missing', `Run gbrain engine shadow seed again; if it repeats, ${restart}.`);
+    if (!store) throw this.progressStop('orphan', 'the Rust store directory is missing', `Run tenxbrain engine shadow seed again; if it repeats, ${restart}.`);
     // No progress file: a new seed. The store must be empty (an older build's partial store has no progress file).
     const marker = readSeedIncomplete(this.opts.dir);
     if (marker) {
@@ -843,8 +843,8 @@ class PieceRunner {
       } catch (e) {
         const msg = String((e as Error)?.message);
         if (/holds seed/.test(msg)) {
-          throw this.progressStop('legacy_partial', 'the Rust store already holds rows of a seed that has no progress file (an older gbrain started it), so it cannot be resumed; nothing was changed',
-            'Run gbrain engine shadow seed --restart to delete the partial store and start over (nothing in the brain changes).');
+          throw this.progressStop('legacy_partial', 'the Rust store already holds rows of a seed that has no progress file (an older tenxbrain started it), so it cannot be resumed; nothing was changed',
+            'Run tenxbrain engine shadow seed --restart to delete the partial store and start over (nothing in the brain changes).');
         }
         if (!/no seed owns the store/.test(msg)) throw e;
       }
@@ -863,7 +863,7 @@ class PieceRunner {
     } catch (e) {
       if (/the store (holds seed|is not empty)/.test(String((e as Error)?.message))) {
         throw this.progressStop('legacy_partial', 'the Rust store already holds data that is not part of this seed, so nothing was copied',
-          'Run gbrain engine shadow seed --restart to delete the partial store and start over (nothing in the brain changes).');
+          'Run tenxbrain engine shadow seed --restart to delete the partial store and start over (nothing in the brain changes).');
       }
       throw e;
     }
@@ -1090,7 +1090,7 @@ class PieceRunner {
       }
       if (past.length) {
         throw this.progressStop('store_ahead', `the Rust store holds ${relation} rows past this partial seed's checkpoint, written by something other than this seed, so it was not resumed; nothing was changed`,
-          `Make sure no shadow process uses this store (gbrain engine shadow status), then ${'ask the owner whether to start over with gbrain engine shadow seed --restart'}.`, { relation });
+          `Make sure no shadow process uses this store (tenxbrain engine shadow status), then ${'ask the owner whether to start over with tenxbrain engine shadow seed --restart'}.`, { relation });
       }
     }
   }
@@ -1422,7 +1422,7 @@ class PieceRunner {
     const store = storeIdentity(this.opts.storePath);
     const b = this.progress.binding.store;
     if (!store || store.dev !== b.dev || store.ino !== b.ino) {
-      throw this.progressStop('detached_store', 'the Rust store directory changed while the seed ran, so no seed.json was written', 'Put back the store, or ask the owner whether to start over with gbrain engine shadow seed --restart.', { mismatch: 'store' });
+      throw this.progressStop('detached_store', 'the Rust store directory changed while the seed ran, so no seed.json was written', 'Put back the store, or ask the owner whether to start over with tenxbrain engine shadow seed --restart.', { mismatch: 'store' });
     }
     for (const { relation } of this.plan.relations) {
       const rel = this.progress.relations[relation]!;
@@ -1432,7 +1432,7 @@ class PieceRunner {
       const expected = rel.rows_read - deferred - (rel.displaced_entries ?? 0);
       if (held !== expected) {
         throw this.progressStop('inventory', `the Rust store holds ${held} ${relation} entries but this seed stored ${expected}, so no seed.json was written`,
-          'Make sure no other process wrote to this store (gbrain engine shadow status), then ask the owner whether to start over with gbrain engine shadow seed --restart.', { relation, held, stored: expected });
+          'Make sure no other process wrote to this store (tenxbrain engine shadow status), then ask the owner whether to start over with tenxbrain engine shadow seed --restart.', { relation, held, stored: expected });
       }
     }
   }
@@ -1472,7 +1472,7 @@ class PieceRunner {
         : 'brain state the store does not copy yet; a swap is refused while it holds rows';
       rows.push({ relation: m[2]!, kind, rows: c.n, observed_at: c.observed_at, reason });
     }
-    rows.push({ relation: 'sources', kind: 'source_delete', rows: null, observed_at: null, reason: 'a source deleted after the seed copied it cannot be removed by catch-up (sources are not removable); the full reconcile stops on it (unsupported, relation sources), and the recovery is gbrain engine shadow stop, then seed --reseed --yes, then start --plan and start --yes' });
+    rows.push({ relation: 'sources', kind: 'source_delete', rows: null, observed_at: null, reason: 'a source deleted after the seed copied it cannot be removed by catch-up (sources are not removable); the full reconcile stops on it (unsupported, relation sources), and the recovery is tenxbrain engine shadow stop, then seed --reseed --yes, then start --plan and start --yes' });
     for (const [relation, r] of Object.entries(relations)) {
       if (r.dropped > 0) rows.push({ relation, kind: 'dropped', rows: r.dropped, observed_at: finished, reason: 'rows the store dropped on import (rust/docs/store/seed.md "Losses")' });
       for (const c of r.unmapped_columns) {

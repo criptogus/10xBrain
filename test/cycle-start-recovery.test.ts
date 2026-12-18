@@ -40,7 +40,7 @@ beforeEach(async () => {
   // MinionQueue.ensureSchema requires (full resetPgliteState wipes it).
   // Same pattern as test/autopilot-cycle-handler.test.ts.
   await engine.executeRaw('DELETE FROM minion_jobs');
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks').catch(() => {});
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks').catch(() => {});
 });
 
 /**

@@ -1,5 +1,5 @@
 /**
- * Lane E4 (agent-first operator wave): sync on a gbrain-owned content
+ * Lane E4 (agent-first operator wave): sync on a tenxbrain-owned content
  * directory refuses with `sync_not_applicable` (why + the import fix, never a
  * Git step it runs itself); `sync --all` skips it; the dream cycle's sync phase
  * reports it as a skip, not a failure.
@@ -29,11 +29,11 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
-  home = mkdtempSync(join(tmpdir(), 'gbrain-sync-applicability-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-applicability-'));
 });
 
 function inHome<T>(fn: () => Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_HOME: home }, fn);
+  return withEnv({ TENX_HOME: home }, fn);
 }
 
 async function addSource(id: string, localPath: string): Promise<void> {
@@ -41,13 +41,13 @@ async function addSource(id: string, localPath: string): Promise<void> {
 }
 
 function ownedContentDir(sourceId: string): string {
-  const dir = join(home, '.gbrain', 'content', 'brain-example', sourceId);
+  const dir = join(home, '.tenxbrain', 'content', 'brain-example', sourceId);
   mkdirSync(dir, { recursive: true });
   return dir;
 }
 
 describe('syncContentDirectory', () => {
-  test('a gbrain-owned content directory without .git is not syncable', () => inHome(async () => {
+  test('a tenxbrain-owned content directory without .git is not syncable', () => inHome(async () => {
     const dir = ownedContentDir('notes-example');
     await addSource('notes-example', dir);
     expect(await syncContentDirectory(engine, { sourceId: 'notes-example' })).toMatchObject({ sourceId: 'notes-example', root: dir });
@@ -60,15 +60,15 @@ describe('syncContentDirectory', () => {
     expect(await syncContentDirectory(engine, { sourceId: 'notes-example' })).toBeNull();
   }));
 
-  test('a user directory outside gbrain content keeps the existing sync path', () => inHome(async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-user-notes-'));
+  test('a user directory outside tenxbrain content keeps the existing sync path', () => inHome(async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-user-notes-'));
     await addSource('user-example', dir);
     expect(await syncContentDirectory(engine, { sourceId: 'user-example' })).toBeNull();
     rmSync(dir, { recursive: true, force: true });
   }));
 
   test('an owned --content-root recorded in the setup receipt is not syncable', () => inHome(async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owned-root-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owned-root-'));
     await addSource('custom-example', dir);
     const [row] = await engine.executeRaw<{ incarnation: string }>("SELECT incarnation FROM sources WHERE id='custom-example'");
     await engine.setConfig(contentSetupKey('custom-example', row.incarnation), JSON.stringify({ version: 1, owned_root: true, root: dir, repository_kind: 'content_directory' }));
@@ -86,7 +86,7 @@ describe('performSync on a content directory', () => {
     const e = err as OperationError;
     expect(e.code).toBe('sync_not_applicable');
     expect(e.reason).toBe('content_directory');
-    expect(e.fix?.argv).toEqual(['gbrain', 'import', '<dir>', '--source', 'notes-example']);
+    expect(e.fix?.argv).toEqual(['tenxbrain', 'import', '<dir>', '--source', 'notes-example']);
     expect(e.fix?.inputs?.[0]?.name).toBe('dir');
     expect(e.fix?.consent).toEqual([]);
     expect(e.suggestion).toContain('ask the user first');
@@ -102,7 +102,7 @@ describe('performSync on a content directory', () => {
     await addSource('notes-example', dir);
     await engine.setConfig('embedding_disabled', 'true');
     const err = await performSync(engine, { sourceId: 'notes-example', noPull: true, noEmbed: true }).then(() => null, (e: unknown) => e) as OperationError;
-    expect(err.fix?.argv).toEqual(['gbrain', 'import', '<dir>', '--no-embed', '--source', 'notes-example']);
+    expect(err.fix?.argv).toEqual(['tenxbrain', 'import', '<dir>', '--no-embed', '--source', 'notes-example']);
   }));
 
   test('the dream sync phase reports sync_not_applicable as a skip, not a failure', () => inHome(async () => {

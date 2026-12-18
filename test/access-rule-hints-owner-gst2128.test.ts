@@ -1,5 +1,5 @@
 /**
- * GST-2128 item 1: since GST-2698 (#9371), `gbrain access rule add` refuses a reader list that leaves out the brain owner
+ * GST-2128 item 1: since GST-2698 (#9371), `tenxbrain access rule add` refuses a reader list that leaves out the brain owner
  * unless --allow-without-owner. Every hint that prints a rule-add command for a named member must print one that command
  * accepts.
  *
@@ -9,7 +9,7 @@
  *    owner set each prints the member alone, as before.
  * 2. Fails when: a hint prints a list without the owner on a brain that has one, or adds an owner where none is set.
  * 3. Real seams: the doctor entry, assertLabelledOnlyCreate, labelSeveral and remotePagesFederationExposes on a
- *    repo-less source, then the gbrain access rule CLI module on the printed argv, PGLite and Postgres.
+ *    repo-less source, then the tenxbrain access rule CLI module on the printed argv, PGLite and Postgres.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -34,7 +34,7 @@ import { withEnv } from './helpers/with-env.ts';
 const OWNER = 'owner-example';
 
 async function preview(engine: BrainEngine, argv: string[]): Promise<{ reason?: string } | null> {
-  expect(argv.slice(0, 4)).toEqual(['gbrain', 'access', 'rule', 'add']);
+  expect(argv.slice(0, 4)).toEqual(['tenxbrain', 'access', 'rule', 'add']);
   const spy = spyOn(console, 'log').mockImplementation(() => {});
   try { await runAccessRules(engine, 'rule', [...argv.slice(3), '--json'], true); return null; }
   catch (e: any) { return { reason: e.reason ?? e.code }; }
@@ -53,7 +53,7 @@ for (const backend of testBackends()) {
       if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { const pglite = new PGLiteEngine(); await pglite.connect({ engine: 'pglite' } as never); await pglite.initSchema(); engine = pglite; close = () => pglite.disconnect(); }
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
-      home = mkdtempSync(join(tmpdir(), 'gbrain-hints-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-hints-'));
       for (const id of [OWNER, 'alice-example', 'bob-example', 'bot-example']) await engine.executeRaw('INSERT INTO access_members (id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
       await setMemberLabelledOnly(engine, 'bot-example', true, { remote: false });
       await engine.setConfig('access.serves', 'several');
@@ -61,7 +61,7 @@ for (const backend of testBackends()) {
       [{ id: tokenId }] = await engine.executeRaw<{ id: string }>("INSERT INTO access_tokens (name, token_hash, scopes, member_id) VALUES ('alice-key', 'hash-alice-example', ARRAY['read','write']::text[], 'alice-example') RETURNING id::text AS id");
       await engine.executeRaw('INSERT INTO access_tokens (name, token_hash, scopes, member_id) VALUES ($1, $2, ARRAY[\'read\',\'write\']::text[], $3)', ['bot-key', 'hash-bot-example', 'bot-example']);
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.write_principal_kind', 'legacy_token', true), set_config('gbrain.write_principal_id', $1, true)", [tokenId]);
+        await tx.executeRaw("SELECT set_config('tenxbrain.write_principal_kind', 'legacy_token', true), set_config('tenxbrain.write_principal_id', $1, true)", [tokenId]);
         await tx.executeRaw("UPDATE pages SET title = 'Federated one' WHERE slug = 'notes/federated-one'");
       });
       __resetPrivateVisibilityCacheForTests();
@@ -97,14 +97,14 @@ for (const backend of testBackends()) {
       await engine.setConfig('access.owner_member', OWNER);
       const spy = spyOn(console, 'log').mockImplementation(() => {});
       try { await runAccessRules(engine, 'rule', ['add', '--prefix', 'people/alice-example/', '--readers', `bob-example,${OWNER}`, '--yes', '--json'], true); } finally { spy.mockRestore(); }
-      const receipt = await withEnv({ GBRAIN_HOME: home }, () => labelSeveral(engine, ['alice-example'], 'default', false, true));
+      const receipt = await withEnv({ TENX_HOME: home }, () => labelSeveral(engine, ['alice-example'], 'default', false, true));
       const detail = receipt.rules.find(r => r.prefix === 'people/alice-example/')!.detail!;
-      const argv = detail.slice(detail.indexOf('gbrain access rule add')).split(' ');
+      const argv = detail.slice(detail.indexOf('tenxbrain access rule add')).split(' ');
       expect(readers(argv)).toBe(`alice-example,${OWNER}`);
       expect(await preview(engine, argv)).toBeNull();
       const quiet = spyOn(console, 'log').mockImplementation(() => {});
       try { await runAccessRules(engine, 'rule', [...argv.slice(3), '--yes', '--json'], true); } finally { quiet.mockRestore(); }
-      const again = await withEnv({ GBRAIN_HOME: home }, () => labelSeveral(engine, ['alice-example'], 'default', false, true));
+      const again = await withEnv({ TENX_HOME: home }, () => labelSeveral(engine, ['alice-example'], 'default', false, true));
       expect(again.rules.find(r => r.prefix === 'people/alice-example/')!.action).toBe('keep');
     }, 120_000);
   });

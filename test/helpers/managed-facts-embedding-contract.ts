@@ -28,10 +28,10 @@ export const managedEmbeddingCases = ['equal_dimensions', 'file_disabled', 'data
 type Case = typeof managedEmbeddingCases[number];
 
 export async function exerciseManagedEmbedding(engine: BrainEngine, scenario: Case): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-fact-model-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fact-model-'));
   let restoreWait = () => {};
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       configureGateway({ embedding_model: hostModel, embedding_dimensions: 1536,
         env: scenario === 'keyless' ? {} : { OPENAI_API_KEY: 'test' } });

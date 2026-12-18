@@ -1,10 +1,10 @@
 /**
- * `gbrain facts relink` (#5836): link facts saved without an entity to the
+ * `tenxbrain facts relink` (#5836): link facts saved without an entity to the
  * entity they are about. Trusted local CLI only; the work lives in
  * src/core/facts/relink.ts and src/core/facts/relink-publish.ts.
  */
 import type { BrainEngine } from '../core/engine.ts';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import { RELINK_DEFAULT_LIMIT, RELINK_DEFAULT_MAX_USD, runFactsRelink, type RelinkOptions, type RelinkReport } from '../core/facts/relink.ts';
 import { NON_NAME_TOKENS_ENV_VAR, parseNonNameTokens } from '../core/facts/subject-infer.ts';
 import { RELINK_REASONS, type RelinkReason } from '../core/facts/relink-reasons.ts';
@@ -14,14 +14,14 @@ import { shellQuote } from '../core/agent-output.ts';
 import { DEFAULT_MAX_RESUBMITS, FACTS_ABSORB_RETRY_MAX_KEY, factsRetryDeadCommand, readDeadFactsAbsorbRetry, updateDeadFactsAbsorbKeys } from '../core/facts/dead-absorb-retry.ts';
 
 export function factsHelpText(): string {
-  return `Usage: gbrain facts <subcommand>
+  return `Usage: tenxbrain facts <subcommand>
 
 Subcommands:
   relink      Link facts saved without an entity to the person, company or
               project they are about, onto that entity page's ## Facts fence.
   retry-dead  Show or reset the retry set of dead page-write facts-absorb jobs.
 
-gbrain facts relink [flags]
+tenxbrain facts relink [flags]
   --source <id>          Source to repair (default: the resolved source)
   --dry-run              Show what would link; writes nothing, calls no model
   --limit <n>            Facts to examine this run (default ${RELINK_DEFAULT_LIMIT})
@@ -35,7 +35,7 @@ gbrain facts relink [flags]
   --examples <n>         Example facts per outcome (default 3)
   --json                 Machine-readable report (schema_version ${1})
 
-gbrain facts relink --conversation [--unbacked] [--source <id>] [--slugs <a,b>] [--dry-run] [--json]
+tenxbrain facts relink --conversation [--unbacked] [--source <id>] [--slugs <a,b>] [--dry-run] [--json]
   Link the conversation extractor's facts saved without an entity (plain
   relink never examines them), free only: a fact naming exactly one entity
   page in full is linked, one write per page. Without --slugs, the
@@ -46,17 +46,17 @@ gbrain facts relink --conversation [--unbacked] [--source <id>] [--slugs <a,b>] 
   resolves to (exact slug, unique basename, unique alias or the same name);
   preview with --dry-run first.
 
-gbrain facts relink --owner [--source <id>] [--slugs <a,b>] [--limit <n>] [--apply] [--json]
+tenxbrain facts relink --owner [--source <id>] [--slugs <a,b>] [--limit <n>] [--apply] [--json]
   Preview-first repair for conversation facts left unlinked with "speaker
   unknown" before speaker_owner existed. Links only rows whose page now carries
   a trusted speaker_owner marker and proves the row's window (no model call,
   $0); rows whose owner subject came only from mention inference stay unlinked
   and list the paid re-extraction preview. Applies only with --apply.
 
-gbrain facts relink --owner --move-entity [--source <id>] [--from <slug>] [--limit <n>] [--apply --expect <hash>] [--json]
+tenxbrain facts relink --owner --move-entity [--source <id>] [--from <slug>] [--limit <n>] [--apply --expect <hash>] [--json]
   Preview-first move of active derived conversation facts off a prior or
   alternate owner entity onto the current owner entity after an owner-page flip
-  (reported by gbrain doctor --only owner_identity). Applies only with
+  (reported by tenxbrain doctor --only owner_identity). Applies only with
   --apply --expect <hash>.
 
 Relink never creates pages and never supersedes a fact. Exact duplicates are
@@ -64,9 +64,9 @@ retired (expired, kept in history). Linked facts are queued for the System One
 conflict sweep when that slot is on. Free tiers cost nothing; the model tier
 uses facts.extraction_model and stops at --max-usd.
 
-gbrain facts retry-dead [--list] [--json]
-gbrain facts retry-dead --reset <key>|--all [--json]
-gbrain facts retry-dead --clear <key>|--all [--json]
+tenxbrain facts retry-dead [--list] [--json]
+tenxbrain facts retry-dead --reset <key>|--all [--json]
+tenxbrain facts retry-dead --clear <key>|--all [--json]
   A put_page's facts-absorb job that died on a provider or configuration
   failure is re-submitted by the next maintenance pass (the facts_drain
   phase) once extraction is servable again, at most
@@ -135,7 +135,7 @@ function continuation(report: RelinkReport, args: string[]): string | null {
     if (args[i] === '--after-id') { i++; continue; }
     kept.push(args[i]!);
   }
-  return `gbrain facts relink ${[...kept, '--after-id', String(report.next_after_id)].join(' ')}`;
+  return `tenxbrain facts relink ${[...kept, '--after-id', String(report.next_after_id)].join(' ')}`;
 }
 
 export function formatRelinkReport(report: RelinkReport, args: string[]): string {
@@ -178,7 +178,7 @@ export function formatRelinkReport(report: RelinkReport, args: string[]): string
   if (report.stopped) lines.push(`Stopped early: ${report.stopped}.`);
   const next = continuation(report, args);
   if (next) lines.push(`More unlinked facts remain. Continue with:\n  ${next}`);
-  else if (report.dry_run && report.linked) lines.push(`Apply with:\n  gbrain facts relink ${args.filter(a => a !== '--dry-run').join(' ')}`.trimEnd());
+  else if (report.dry_run && report.linked) lines.push(`Apply with:\n  tenxbrain facts relink ${args.filter(a => a !== '--dry-run').join(' ')}`.trimEnd());
   return lines.join('\n');
 }
 
@@ -188,16 +188,16 @@ export function formatConversationRelinkReport(r: ConversationRelinkReport, args
     + `${r.changed ? `; ${r.changed} changed before the write (run again)` : ''}.`];
   if (r.not_user_attributed) lines.push(`  not_user_attributed: ${r.not_user_attributed}. ${RELINK_REASONS.not_user_attributed.fix}`);
   for (const p of r.pages) lines.push(`  ${p.slug}: ${p.linked} linked, ${p.unresolved} unresolved`);
-  if (r.dry_run && r.linked) lines.push(`Apply with:\n  gbrain facts relink ${args.filter(a => a !== '--dry-run').join(' ')}`);
+  if (r.dry_run && r.linked) lines.push(`Apply with:\n  tenxbrain facts relink ${args.filter(a => a !== '--dry-run').join(' ')}`);
   if (r.reextract_slugs.length) {
-    const base = `gbrain extract-conversation-facts --source-id ${r.source_id} --slugs ${r.reextract_slugs.join(',')} --force`;
+    const base = `tenxbrain extract-conversation-facts --source-id ${r.source_id} --slugs ${r.reextract_slugs.join(',')} --force`;
     lines.push(`No entity could be proven for ${r.unresolved} fact(s). Re-extraction calls the fact model again (paid); preview, then run with the amount the user approves:\n  ${base} --dry-run\n  ${base} --max-cost-usd <N>`);
   }
   return lines.join('\n');
 }
 
 /** `--conversation` flags: --unbacked, --source, --slugs, --dry-run, --json; anything else is a usage error. */
-async function runConversation(engine: BrainEngine, args: string[], config: GBrainConfig, sourceId: string): Promise<number> {
+async function runConversation(engine: BrainEngine, args: string[], config: TenxBrainConfig, sourceId: string): Promise<number> {
   const opts: { sourceId: string; slugs?: string[]; dryRun?: boolean; unbacked?: boolean } = { sourceId };
   let json = false;
   for (let i = 0; i < args.length; i++) {
@@ -211,7 +211,7 @@ async function runConversation(engine: BrainEngine, args: string[], config: GBra
       if (a === '--source') opts.sourceId = v; else opts.slugs = v.split(',').map(s => s.trim()).filter(Boolean);
       i++;
     } else {
-      console.error(`gbrain facts relink --conversation: ${a === '--source' || a === '--slugs' ? `${a} requires a value` : `unknown flag ${a} (takes --unbacked, --source, --slugs, --dry-run, --json)`}`);
+      console.error(`tenxbrain facts relink --conversation: ${a === '--source' || a === '--slugs' ? `${a} requires a value` : `unknown flag ${a} (takes --unbacked, --source, --slugs, --dry-run, --json)`}`);
       return 1;
     }
   }
@@ -272,7 +272,7 @@ export function formatOwnerMoveReport(r: Awaited<ReturnType<typeof runOwnerMoveE
 }
 
 /** GST-3216 `--owner` (and `--move-entity`): preview-first owner fact relink and entity-flip move. */
-async function runOwner(engine: BrainEngine, args: string[], config: GBrainConfig, sourceId: string, brainFlag?: string): Promise<number> {
+async function runOwner(engine: BrainEngine, args: string[], config: TenxBrainConfig, sourceId: string, brainFlag?: string): Promise<number> {
   let targetSource = sourceId;
   let slugs: string[] | undefined;
   let from: string | undefined;
@@ -292,7 +292,7 @@ async function runOwner(engine: BrainEngine, args: string[], config: GBrainConfi
     else if (a === '--dry-run') dryRunFlag = true;
     else if (a === '--source' || a === '--slugs' || a === '--from' || a === '--limit' || a === '--expect') {
       if (v === undefined || v.startsWith('--')) {
-        console.error(`gbrain facts relink --owner: ${a} requires a value`);
+        console.error(`tenxbrain facts relink --owner: ${a} requires a value`);
         return 1;
       }
       if (a === '--source') targetSource = v;
@@ -302,28 +302,28 @@ async function runOwner(engine: BrainEngine, args: string[], config: GBrainConfi
       else {
         const parsed = Number(v);
         if (!Number.isSafeInteger(parsed) || parsed < 1) {
-          console.error(`gbrain facts relink --owner: --limit must be a positive whole number (got ${v})`);
+          console.error(`tenxbrain facts relink --owner: --limit must be a positive whole number (got ${v})`);
           return 1;
         }
         limit = parsed;
       }
       i++;
     } else {
-      console.error(`gbrain facts relink --owner: unknown flag ${a} (takes --move-entity, --source, --slugs, --from, --limit, --dry-run, --apply, --expect, --json)`);
+      console.error(`tenxbrain facts relink --owner: unknown flag ${a} (takes --move-entity, --source, --slugs, --from, --limit, --dry-run, --apply, --expect, --json)`);
       return 1;
     }
   }
   if (apply && dryRunFlag) {
-    console.error('gbrain facts relink --owner: pass either --dry-run or --apply, not both.');
+    console.error('tenxbrain facts relink --owner: pass either --dry-run or --apply, not both.');
     return 1;
   }
   if (moveEntity) {
     if (slugs) {
-      console.error('gbrain facts relink --owner --move-entity: --slugs is not supported with --move-entity (use --from and --limit).');
+      console.error('tenxbrain facts relink --owner --move-entity: --slugs is not supported with --move-entity (use --from and --limit).');
       return 1;
     }
     if (!apply && expect) {
-      console.error('gbrain facts relink --owner --move-entity: --expect requires --apply.');
+      console.error('tenxbrain facts relink --owner --move-entity: --expect requires --apply.');
       return 1;
     }
     const report = await runOwnerMoveEntity(engine, config, { sourceId: targetSource, from, limit, apply, expect, brainFlag });
@@ -331,7 +331,7 @@ async function runOwner(engine: BrainEngine, args: string[], config: GBrainConfi
     return 0;
   }
   if (from || expect) {
-    console.error('gbrain facts relink --owner: --from and --expect are only valid with --move-entity.');
+    console.error('tenxbrain facts relink --owner: --from and --expect are only valid with --move-entity.');
     return 1;
   }
   const report = await runOwnerFactRelink(engine, config, { sourceId: targetSource, slugs, limit, apply, brainFlag });
@@ -344,23 +344,23 @@ async function runRetryDead(engine: BrainEngine, args: string[]): Promise<number
   if (args.includes('--help') || args.includes('-h')) { console.log(factsHelpText()); return 0; }
   const json = args.includes('--json');
   const action = args.includes('--reset') ? 'reset' : args.includes('--clear') ? 'clear' : null;
-  if (args.includes('--reset') && args.includes('--clear')) { console.error('gbrain facts retry-dead: pass one of --reset or --clear.'); return 1; }
+  if (args.includes('--reset') && args.includes('--clear')) { console.error('tenxbrain facts retry-dead: pass one of --reset or --clear.'); return 1; }
   if (!action) {
     const status = await readDeadFactsAbsorbRetry(engine);
     if (json) { console.log(JSON.stringify(status, null, 2)); return 0; }
     console.log(`Dead facts-absorb retry set (limit ${status.max_resubmits} re-submit(s) per job${status.max_resubmits === 0 ? ', disabled' : ''}):`);
     console.log(`  pending ${status.pending}, exhausted ${status.exhausted.length}, cleared ${status.cleared}, not retryable ${status.not_retryable.length}${status.waiting_on ? ` (waiting on ${status.waiting_on})` : ''}`);
     for (const e of status.exhausted) console.log(`  exhausted  job ${e.job_id} ${e.slug ?? ''} after ${e.resubmits} re-submit(s); reset: ${factsRetryDeadCommand('--reset', e.key)}`);
-    for (const e of status.not_retryable.slice(0, 20)) console.log(`  not retryable  job ${e.job_id} ${e.slug ?? ''}: fix the cause in its error (gbrain jobs get ${e.job_id}), then gbrain jobs retry ${e.job_id}`);
+    for (const e of status.not_retryable.slice(0, 20)) console.log(`  not retryable  job ${e.job_id} ${e.slug ?? ''}: fix the cause in its error (tenxbrain jobs get ${e.job_id}), then tenxbrain jobs retry ${e.job_id}`);
     return 0;
   }
   const flag = args.indexOf(`--${action}`);
   const target = args[flag + 1];
   const all = args.includes('--all');
-  if (!all && (!target || target.startsWith('--'))) { console.error(`gbrain facts retry-dead --${action} needs a key (facts-absorb:write:<request id>) or --all; gbrain facts retry-dead --list shows them.`); return 1; }
+  if (!all && (!target || target.startsWith('--'))) { console.error(`tenxbrain facts retry-dead --${action} needs a key (facts-absorb:write:<request id>) or --all; tenxbrain facts retry-dead --list shows them.`); return 1; }
   const changed = await updateDeadFactsAbsorbKeys(engine, action, all ? 'all' : [target!]);
   if (json) console.log(JSON.stringify({ status: action, keys: changed }, null, 2));
-  else if (changed.length === 0) console.log(`No dead facts-absorb job matches ${all ? '--all' : target}; gbrain facts retry-dead --list shows the set.`);
+  else if (changed.length === 0) console.log(`No dead facts-absorb job matches ${all ? '--all' : target}; tenxbrain facts retry-dead --list shows the set.`);
   else console.log(action === 'reset'
     ? `Reset ${changed.length} key(s); the next maintenance pass may re-submit them (one paid extraction call each).`
     : `Cleared ${changed.length} key(s); they stay dead and are not re-submitted again.`);
@@ -368,7 +368,7 @@ async function runRetryDead(engine: BrainEngine, args: string[]): Promise<number
 }
 
 /** Exit code: 0 for complete and partial runs (limit or budget), 1 for usage errors. */
-export async function runFactsCommand(engine: BrainEngine, args: string[], config: GBrainConfig, sourceId: string, brainFlag?: string): Promise<number> {
+export async function runFactsCommand(engine: BrainEngine, args: string[], config: TenxBrainConfig, sourceId: string, brainFlag?: string): Promise<number> {
   const sub = args[0];
   if (!sub || sub === '--help' || sub === '-h') {
     console.log(factsHelpText());
@@ -376,7 +376,7 @@ export async function runFactsCommand(engine: BrainEngine, args: string[], confi
   }
   if (sub === 'retry-dead') return runRetryDead(engine, args.slice(1));
   if (sub !== 'relink') {
-    console.error(`gbrain facts: unknown subcommand ${sub}\n\n${factsHelpText()}`);
+    console.error(`tenxbrain facts: unknown subcommand ${sub}\n\n${factsHelpText()}`);
     return 1;
   }
   const rest = args.slice(1);
@@ -385,14 +385,14 @@ export async function runFactsCommand(engine: BrainEngine, args: string[], confi
     return 0;
   }
   if (rest.includes('--owner') && rest.includes('--conversation')) {
-    console.error('gbrain facts relink: pass either --owner or --conversation, not both.');
+    console.error('tenxbrain facts relink: pass either --owner or --conversation, not both.');
     return 1;
   }
   if (rest.includes('--owner')) return runOwner(engine, rest, config, sourceId, brainFlag);
   if (rest.includes('--conversation')) return runConversation(engine, rest, config, sourceId);
   const parsed = parseRelinkArgs(rest, sourceId);
   if (parsed.error) {
-    console.error(`gbrain facts relink: ${parsed.error}`);
+    console.error(`tenxbrain facts relink: ${parsed.error}`);
     return 1;
   }
   const isTty = process.stderr.isTTY === true;

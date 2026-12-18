@@ -5,9 +5,9 @@
  * Single source of truth for "re-embed one page with the active CR mode."
  * Composed by THREE consumers:
  *
- *   1. `src/core/import-file.ts` — sync-time re-embed during `gbrain sync`
+ *   1. `src/core/import-file.ts` — sync-time re-embed during `tenxbrain sync`
  *      (synchronous, inline).
- *   2. `src/commands/reindex.ts` — `gbrain reindex --markdown` batch sweep
+ *   2. `src/commands/reindex.ts` — `tenxbrain reindex --markdown` batch sweep
  *      (per-page loop, synchronous within the command process).
  *   3. `src/core/minions/handlers/contextual-reindex-per-chunk.ts` — Minion
  *      job handler for the post-upgrade-prompt-accepted backfill (async,
@@ -92,7 +92,7 @@ export const MAX_CONTEXTUAL_CHUNK_CONCURRENCY = 16;
 export function resolveContextualChunkConcurrency(
   env: Record<string, string | undefined> = process.env,
 ): number {
-  const raw = env.GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY;
+  const raw = env.TENX_CONTEXTUAL_CHUNK_CONCURRENCY;
   if (raw === undefined || raw.trim() === '') return DEFAULT_CONTEXTUAL_CHUNK_CONCURRENCY;
   const n = Number(raw);
   if (!Number.isFinite(n)) return DEFAULT_CONTEXTUAL_CHUNK_CONCURRENCY;
@@ -138,7 +138,7 @@ export type ComputeCorpusGenerationArgs = {
   /**
    * Resolved `SYNOPSIS_DOC_MAX_CHARS` for per_chunk_synopsis runs. When
    * present, folded into the hash so changes to
-   * `GBRAIN_SYNOPSIS_DOC_MAX_CHARS` invalidate the prior cache cleanly.
+   * `TENX_SYNOPSIS_DOC_MAX_CHARS` invalidate the prior cache cleanly.
    * Omit for `crMode !== 'per_chunk_synopsis'` — title / none modes
    * don't consult the cap and the field stays out of the hash for
    * back-compat with pre-cap embeddings.

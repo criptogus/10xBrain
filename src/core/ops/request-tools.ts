@@ -27,7 +27,7 @@ import { OperationError, opError } from './contract.ts';
 import { hostFix, invalidParam } from './op-fix.ts';
 
 /** stdio and legacy bearer tokens have no per-client surface row: the server's own start flag decides. */
-const NO_CLIENT_SURFACE = 'no per-client surface on this transport; the server surface is set on the host with `gbrain serve --surface <verbs|core|starter|full>`';
+const NO_CLIENT_SURFACE = 'no per-client surface on this transport; the server surface is set on the host with `tenxbrain serve --surface <verbs|core|starter|full>`';
 import { opAllowedForBoundClient } from './context.ts';
 
 // --- WP4 (T9): request_tools — discovery + pull-based per-client unlock ---
@@ -226,8 +226,8 @@ async function visibleOpsForCaller(
  * instead of telling the model to call the new tools now.
  */
 const NO_MIDTURN_RELOAD: Readonly<Record<string, string>> = {
-  'codex-mcp-client': 'Codex does not reload its tool list after tools/list_changed (unless its experimental mcp_tool_list_changed feature is on, and then only from the next turn), so you cannot call these tools in this turn. Answer with the tools already in your list. For every tool from the start of a session, the user re-registers gbrain with `gbrain setup codex --surface full`.',
-  'openclaw-bundle-mcp': "OpenClaw builds its tool list when a run starts, so these tools become callable from the user's next message in this session, not in this run. Answer now with the tools already in your list. For every tool from the start of a session, the user moves gbrain's OpenClaw entry to `serve --surface full` (`gbrain setup openclaw` prints the command).",
+  'codex-mcp-client': 'Codex does not reload its tool list after tools/list_changed (unless its experimental mcp_tool_list_changed feature is on, and then only from the next turn), so you cannot call these tools in this turn. Answer with the tools already in your list. For every tool from the start of a session, the user re-registers tenxbrain with `tenxbrain setup codex --surface full`.',
+  'openclaw-bundle-mcp': "OpenClaw builds its tool list when a run starts, so these tools become callable from the user's next message in this session, not in this run. Answer now with the tools already in your list. For every tool from the start of a session, the user moves tenxbrain's OpenClaw entry to `serve --surface full` (`tenxbrain setup openclaw` prints the command).",
 };
 
 function midTurnReloadNote(ctx: OperationContext): string | undefined {
@@ -238,7 +238,7 @@ function midTurnReloadNote(ctx: OperationContext): string | undefined {
 /**
  * Stdio branch of the {surface} call: widen this session's allow-set (the
  * one tools/list and dispatch share), never past `--access read-only` or
- * GBRAIN_MCP_FORCE_SURFACE, then answer with the newly allowed tools'
+ * TENX_MCP_FORCE_SURFACE, then answer with the newly allowed tools'
  * schemas so a client that ignores `tools/list_changed` can call them by
  * name. Nothing is written; a new session starts at the registered surface.
  */
@@ -248,18 +248,18 @@ function midTurnReloadNote(ctx: OperationContext): string | undefined {
  * identity to bind it to), so the registration has to carry the surface.
  */
 const STATELESS_CLIENT_NOTE = (surface: string) =>
-  `A client that opens a new session for every call, or never re-reads tools/list, gets these tools only when gbrain is registered with them: --surface ${surface} --advertise ${surface} (a narrower --advertise or mcp.advertised_surface still hides them from tools/list).`;
+  `A client that opens a new session for every call, or never re-reads tools/list, gets these tools only when tenxbrain is registered with them: --surface ${surface} --advertise ${surface} (a narrower --advertise or mcp.advertised_surface still hides them from tools/list).`;
 
 async function widenStdioSession(ctx: OperationContext, requested: 'verbs' | 'core' | 'starter' | 'full'): Promise<Record<string, unknown>> {
   const session = ctx.stdioSurface!;
   const { clampSurface, sessionWidenAllowed, surfaceWiderThan } = await import('../../mcp/surface.ts');
   session.widenAllowed = await sessionWidenAllowed(ctx.engine, ctx.config);
-  const persistent = `For a lasting change, set GBRAIN_SURFACE=${requested} in the env of this harness's MCP server entry for gbrain (or re-register the server with --surface ${requested}) and start a new session.`;
+  const persistent = `For a lasting change, set TENX_SURFACE=${requested} in the env of this harness's MCP server entry for tenxbrain (or re-register the server with --surface ${requested}) and start a new session.`;
   if (!session.widenAllowed) {
     throw opError('permission_denied',
       'Session widening is off on this brain (mcp.allow_session_widen is false), so request_tools cannot add tools to this stdio session.',
-      `${persistent} The user can turn session widening back on with \`gbrain config set mcp.allow_session_widen true\`.`,
-      { fix: hostFix(ctx, ['gbrain', 'config', 'set', 'mcp.allow_session_widen', 'true'],
+      `${persistent} The user can turn session widening back on with \`tenxbrain config set mcp.allow_session_widen true\`.`,
+      { fix: hostFix(ctx, ['tenxbrain', 'config', 'set', 'mcp.allow_session_widen', 'true'],
         `Turns stdio session widening back on (the brain owner turned it off). ${persistent}`) });
   }
   const target = clampSurface(requested);
@@ -269,7 +269,7 @@ async function widenStdioSession(ctx: OperationContext, requested: 'verbs' | 'co
       : `in this session, which was widened earlier; a new session starts at the registered surface ('${session.registered}') again`;
     return { persisted: false, scope: 'session', surface: session.surface, widened: false,
       note: target !== requested
-        ? `GBRAIN_MCP_FORCE_SURFACE caps this server at '${target}', so this session stays at '${session.surface}'.`
+        ? `TENX_MCP_FORCE_SURFACE caps this server at '${target}', so this session stays at '${session.surface}'.`
         : `This session already serves '${session.surface}', which includes everything in '${requested}'. Its tools are callable by name ${lasting}, even when tools/list shows fewer (a server started with --advertise lists only part of it). ${STATELESS_CLIENT_NOTE(requested)}` };
   }
   if (ctx.dryRun) return { persisted: false, scope: 'session', dry_run: true, surface: target, previous: session.surface };
@@ -291,7 +291,7 @@ async function widenStdioSession(ctx: OperationContext, requested: 'verbs' | 'co
 async function enableStdioPack(ctx: OperationContext, pack: import('../../mcp/packs.ts').ToolPackName): Promise<Record<string, unknown>> {
   const session = ctx.stdioSurface!;
   const { isReadOnlyOperation, packOps, readForceSurfaceEnv, sessionWidenAllowed } = await import('../../mcp/surface.ts');
-  const persistent = 'For a lasting full tool surface, set GBRAIN_SURFACE=full in the env of this harness\'s MCP server entry for gbrain (or re-register with --surface full) and start a new session.';
+  const persistent = 'For a lasting full tool surface, set TENX_SURFACE=full in the env of this harness\'s MCP server entry for tenxbrain (or re-register with --surface full) and start a new session.';
   const packSet = packOps(pack);
   const visiblePackOps = (await visibleOpsForCaller(ctx, 'full')).filter(op =>
     packSet.has(op.name) && (!session.readOnly || isReadOnlyOperation(op)),
@@ -318,8 +318,8 @@ async function enableStdioPack(ctx: OperationContext, pack: import('../../mcp/pa
   if (!session.widenAllowed) {
     throw opError('permission_denied',
       'Session widening is off on this brain (mcp.allow_session_widen is false), so request_tools cannot load opt-in packs into this stdio session.',
-      `${persistent} The user can turn session widening back on with \`gbrain config set mcp.allow_session_widen true\`.`,
-      { fix: hostFix(ctx, ['gbrain', 'config', 'set', 'mcp.allow_session_widen', 'true'],
+      `${persistent} The user can turn session widening back on with \`tenxbrain config set mcp.allow_session_widen true\`.`,
+      { fix: hostFix(ctx, ['tenxbrain', 'config', 'set', 'mcp.allow_session_widen', 'true'],
         `Turns stdio session widening back on (the brain owner turned it off). ${persistent}`) });
   }
   const forced = readForceSurfaceEnv();
@@ -327,7 +327,7 @@ async function enableStdioPack(ctx: OperationContext, pack: import('../../mcp/pa
     return {
       persisted: false, scope: 'session', pack, enabled: false, surface: session.surface,
       enabled_packs: [...session.enabledPacks], tools: [],
-      note: `GBRAIN_MCP_FORCE_SURFACE caps this server at '${forced}', so opt-in pack '${pack}' cannot be enabled in this session.`,
+      note: `TENX_MCP_FORCE_SURFACE caps this server at '${forced}', so opt-in pack '${pack}' cannot be enabled in this session.`,
     };
   }
   if (ctx.dryRun) {
@@ -493,8 +493,8 @@ const request_tools: Operation = {
         const e = opError(
           'permission_denied',
           `surface '${requested}' is above this server's ceiling '${ceiling}' (D2: per-client surfaces narrow, never widen).`,
-          `The brain host's operator caps this server at surface '${ceiling}'; a wider surface needs that server restarted with \`gbrain serve --surface ${requested}\`. Tools outside '${ceiling}' stay unavailable on this connection until then.`,
-          { fix: hostFix(ctx, ['gbrain', 'serve', '--surface', requested], 'The surface ceiling is a server start flag; only the host that runs the server can widen it.') },
+          `The brain host's operator caps this server at surface '${ceiling}'; a wider surface needs that server restarted with \`tenxbrain serve --surface ${requested}\`. Tools outside '${ceiling}' stay unavailable on this connection until then.`,
+          { fix: hostFix(ctx, ['tenxbrain', 'serve', '--surface', requested], 'The surface ceiling is a server start flag; only the host that runs the server can widen it.') },
         );
         e.detail = `ceiling=${ceiling}`; // amendment 4 key=value denial grammar; ENG-11 assign-after
         throw e;
@@ -522,8 +522,8 @@ const request_tools: Operation = {
         const e = opError(
           'permission_denied',
           "this client's surface is operator-pinned and cannot be self-changed (amendment 19).",
-          `Ask the brain operator to change it: gbrain auth rescope-client ${clientId} --surface ${requested}`,
-          { fix: hostFix(ctx, ['gbrain', 'auth', 'rescope-client', clientId, '--surface', requested],
+          `Ask the brain operator to change it: tenxbrain auth rescope-client ${clientId} --surface ${requested}`,
+          { fix: hostFix(ctx, ['tenxbrain', 'auth', 'rescope-client', clientId, '--surface', requested],
             'The operator pinned this client\'s surface; only the brain host\'s operator can change a pin.') },
         );
         e.detail = 'locked_by=operator';

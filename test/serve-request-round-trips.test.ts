@@ -51,7 +51,7 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
   depth = recordStatementDepth(engine);
-  root = mkdtempSync(join(tmpdir(), 'gbrain-serve-round-trips-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-round-trips-'));
 }, 60_000);
 
 afterAll(async () => {
@@ -80,7 +80,7 @@ describe('warm CLI socket request', () => {
   });
 
   test('resolves its source (tier 5.5) and reads its config in one round trip, then runs the op', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       await search();
       let kind: unknown;
       const records = await traced(async () => { kind = (await search()).frame.kind; });
@@ -101,7 +101,7 @@ describe('source resolution inside a request snapshot', () => {
         const resolved = await resolveSourceWithTier(engine, null, root);
         return { ...resolved, federated: await localFederatedSourceIds(engine, resolved.source_id, resolved.tier) };
       };
-      await withEnv({ GBRAIN_SOURCE: undefined, GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
+      await withEnv({ TENX_SOURCE: undefined, TENX_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
         const live = await resolveScope();
         let snapshot: unknown;
         const records = await traced(async () => { snapshot = await withRequestConfigSnapshot(engine, resolveScope); });
@@ -143,17 +143,17 @@ describe('MCP hot-memory hook', () => {
 describe('MCP stdio warm search (real startMcpServer)', () => {
   const REPO_ROOT = resolve(import.meta.dir, '..');
   const DRIVER = join(REPO_ROOT, 'test', 'fixtures', 'mcp-stdio-round-trip-driver.ts');
-  const CHILD_STRIP = ['GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'GBRAIN_SURFACE', 'GBRAIN_MCP_FORCE_SURFACE', 'GBRAIN_MCP_INSTRUCTIONS'];
+  const CHILD_STRIP = ['TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'TENX_SURFACE', 'TENX_MCP_FORCE_SURFACE', 'TENX_MCP_INSTRUCTIONS'];
 
   const warmSearch = async (extraEnv: Record<string, string>) => {
-    const parent = mkdtempSync(join(tmpdir(), 'gbrain-stdio-round-trips-'));
+    const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-stdio-round-trips-'));
     const log = join(parent, 'statements.ndjson');
     writeFileSync(log, '');
-    mkdirSync(join(parent, '.gbrain'), { recursive: true });
-    writeFileSync(join(parent, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(parent, 'db'), embedding_dimensions: 1536 }));
+    mkdirSync(join(parent, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(parent, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(parent, 'db'), embedding_dimensions: 1536 }));
     const env = { ...process.env } as Record<string, string>;
     for (const k of CHILD_STRIP) delete env[k];
-    Object.assign(env, { GBRAIN_HOME: parent, HOME: parent, GBRAIN_SWEEP: '0', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SERVE_SYNC_IPC: '0', ROUND_TRIP_LOG: log, ...extraEnv });
+    Object.assign(env, { TENX_HOME: parent, HOME: parent, TENX_SWEEP: '0', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SERVE_SYNC_IPC: '0', ROUND_TRIP_LOG: log, ...extraEnv });
     const proc = Bun.spawn([process.execPath, DRIVER], { cwd: parent, env, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
     const responses = new Map<number, unknown>();
     const reader = (async () => {

@@ -104,7 +104,7 @@ rename is left in place and the rename refuses `source_changed`; the next public
 | a duplicate revision | `shared_skill_revisions_pkey` | code `23505` |
 | a batch that names a revision the store does not retain | `shared_skill_delivery_lease`, message `revision_unavailable: delivery revision is no longer retained` | code `23503`, as the Postgres delivery-lease trigger |
 
-Tests: `rust/crates/gbrain-store/tests/shared_skill_publication.rs`, `rust/crates/gbrain-store/tests/shared_skill_members.rs` (including
+Tests: `rust/crates/10xbrain-store/tests/shared_skill_publication.rs`, `rust/crates/10xbrain-store/tests/shared_skill_members.rs` (including
 `delivery_batch_outside_the_replay_window_is_unread_and_pruned`, the Rust proof of the parity case that needs raw SQL to
 age a batch) and `test/engine-parity/shared-skill-members.test.ts`. That parity case is the one stopped case in the
 file's `rust-tally.tsv` row (10 equal, 1 stopped). It stops by design: the engines have no clock seam, so ageing a batch

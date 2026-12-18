@@ -6,7 +6,7 @@ const budgets = new WeakMap<object, Budget>();
  * A view of a pool that is not the pool itself (the shadow's held driver view, src/shadow/statement-hold.ts) names the pool it sends to under this key, so
  * every view of one physical pool shares that pool's budget.
  */
-export const PHYSICAL_POOL: unique symbol = Symbol.for('gbrain.physicalPool');
+export const PHYSICAL_POOL: unique symbol = Symbol.for('tenxbrain.physicalPool');
 export const physicalPool = (pool: BudgetPool): object => ((pool as { [PHYSICAL_POOL]?: object })[PHYSICAL_POOL] ?? pool);
 export class PoolCapacityError extends Error {
   readonly code = 'writer_pool_capacity';

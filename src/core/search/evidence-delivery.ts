@@ -18,7 +18,7 @@
  * reader (segmented-evidence.ts) and joined as separate runs.
  *
  * The normative algorithm (page text, units, allocation, spans) is specified
- * in docs/evidence-delivery.md; gbrain-evals measures exactly this code.
+ * in docs/evidence-delivery.md; tenxbrain-evals measures exactly this code.
  */
 import { createHash } from 'node:crypto';
 import type { BrainEngine } from '../engine.ts';
@@ -226,7 +226,7 @@ export interface ResolvePlanInput {
    * keeps its meaning.
    */
   legacyBudget?: boolean;
-  /** Library-only per-call packing (gbrain-evals); wins over search.auto_packing. Never an MCP param. */
+  /** Library-only per-call packing (tenxbrain-evals); wins over search.auto_packing. Never an MCP param. */
   autoPacking?: unknown;
 }
 
@@ -1616,7 +1616,7 @@ export function unsupportedDelivery(plan: EvidencePlan, reason: string): Deliver
 }
 
 // ---------------------------------------------------------------------------
-// Frozen-candidate interface (gbrain-evals E1/E3 parity)
+// Frozen-candidate interface (tenxbrain-evals E1/E3 parity)
 // ---------------------------------------------------------------------------
 
 /** `score` (library only): the hit's search score, so the tail trim can run on a frozen list. */
@@ -1690,7 +1690,7 @@ export async function resolveFrozenHits(
 }
 
 /**
- * The library entry gbrain-evals calls for a frozen candidate list: the
+ * The library entry tenxbrain-evals calls for a frozen candidate list: the
  * same plan resolution, assembler and output redaction the `query` op
  * applies, for these hits. `caller.remote` selects the trust class
  * (default trusted local).
@@ -1756,5 +1756,5 @@ export function deliveryVersionSkewWarning(
     ? typeof result === 'object' && result !== null && 'delivery' in result
     : !!retrievalMeta && 'delivery' in retrievalMeta;
   if (present) return null;
-  return `warning: the server ignored return_unit (evidence delivery needs gbrain server v${EVIDENCE_DELIVERY_MIN_SERVER_VERSION} or newer); results are plain chunks.`;
+  return `warning: the server ignored return_unit (evidence delivery needs tenxbrain server v${EVIDENCE_DELIVERY_MIN_SERVER_VERSION} or newer); results are plain chunks.`;
 }

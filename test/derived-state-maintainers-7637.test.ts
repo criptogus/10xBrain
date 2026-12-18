@@ -26,11 +26,11 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: Array<{ name: string; engine: BrainEngine }> = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-7637-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-7637-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
-const SCOPED = `gbrain_maint_7637_${suffix}`;
-const BYPASS = `gbrain_maint_bypass_7637_${suffix}`;
+const SCOPED = `tenxbrain_maint_7637_${suffix}`;
+const BYPASS = `tenxbrain_maint_bypass_7637_${suffix}`;
 const UNREADABLE = /writer_coordinator_required: writer state is unreadable to this database role/;
 const ROLLBACK = 'maintainer-probe-rollback';
 /** The tables the maintainers read or write besides the one being written. */
@@ -57,7 +57,7 @@ interface Seed { pageId: number; revision: string }
 async function seedPage(engine: BrainEngine): Promise<Seed> {
   const slug = `notes/maintainer-${randomUUID().slice(0, 8)}`;
   const [page] = await engine.transaction(async tx => {
-    await tx.executeRaw(`SELECT set_config('gbrain.write_principal_kind','application',true), set_config('gbrain.write_principal_id','probe-writer',true)`);
+    await tx.executeRaw(`SELECT set_config('tenxbrain.write_principal_kind','application',true), set_config('tenxbrain.write_principal_id','probe-writer',true)`);
     return tx.executeRaw<{ id: number; revision: string }>(`INSERT INTO pages(source_id,slug,type,title,compiled_truth,content_hash)
       VALUES('default',$1,'note','Seed','body',repeat('a',64)) RETURNING id, knowledge_revision::text AS revision`, [slug]);
   });
@@ -88,23 +88,23 @@ interface Maintainer {
 }
 
 const MAINTAINERS: Maintainer[] = [
-  { fn: 'gbrain_forget_page_retrievals', hidden: 'page_retrievals',
+  { fn: 'tenxbrain_forget_page_retrievals', hidden: 'page_retrievals',
     op: s => ['DELETE FROM pages WHERE id=$1', [s.pageId]],
     probe: s => ['SELECT count(*)::int AS retrievals FROM page_retrievals WHERE page_id=$1', [s.pageId]],
     derived: { retrievals: 0 } },
-  { fn: 'gbrain_clear_atom_page_state', hidden: 'extract_atoms_page_state',
+  { fn: 'tenxbrain_clear_atom_page_state', hidden: 'extract_atoms_page_state',
     op: s => ['UPDATE pages SET deleted_at=now() WHERE id=$1', [s.pageId]],
     probe: s => ['SELECT count(*)::int AS atom_state FROM extract_atoms_page_state WHERE page_id=$1', [s.pageId]],
     derived: { atom_state: 0 } },
-  { fn: 'gbrain_advance_tag_revision', hidden: 'pages',
+  { fn: 'tenxbrain_advance_tag_revision', hidden: 'pages',
     op: s => [`INSERT INTO tags(page_id,tag,tag_source) VALUES($1,'probe-tag','added')`, [s.pageId]],
     probe: s => ['SELECT knowledge_revision::text <> $2 AS revision_advanced FROM pages WHERE id=$1', [s.pageId, s.revision]],
     derived: { revision_advanced: true } },
-  { fn: 'gbrain_snapshot_version_trust', hidden: 'pages', isolate: 'page_versions_write_attribution',
+  { fn: 'tenxbrain_snapshot_version_trust', hidden: 'pages', isolate: 'page_versions_write_attribution',
     op: s => [`INSERT INTO page_versions(page_id,compiled_truth,knowledge_revision) VALUES($1,'v1',$2::uuid)`, [s.pageId, s.revision]],
     probe: s => ['SELECT trust_tier FROM page_versions WHERE page_id=$1', [s.pageId]],
     derived: { trust_tier: 'unknown' } },
-  { fn: 'gbrain_stamp_version_attribution', hidden: 'pages', isolate: 'page_versions_trust_snapshot',
+  { fn: 'tenxbrain_stamp_version_attribution', hidden: 'pages', isolate: 'page_versions_trust_snapshot',
     op: s => [`INSERT INTO page_versions(page_id,compiled_truth,knowledge_revision) VALUES($1,'v1',$2::uuid)`, [s.pageId, s.revision]],
     probe: s => ['SELECT write_principal_kind, write_principal_id FROM page_versions WHERE page_id=$1', [s.pageId]],
     derived: { write_principal_kind: 'application', write_principal_id: 'probe-writer' } },
@@ -112,29 +112,29 @@ const MAINTAINERS: Maintainer[] = [
     op: s => [`UPDATE pages SET title='Retitled' WHERE id=$1`, [s.pageId]],
     probe: s => [`SELECT search_vector @@ to_tsquery('english','zebrafish') AS timeline_indexed FROM pages WHERE id=$1`, [s.pageId]],
     derived: { timeline_indexed: true } },
-  { fn: 'gbrain_queue_page_projection', hidden: 'page_projection_jobs',
+  { fn: 'tenxbrain_queue_page_projection', hidden: 'page_projection_jobs',
     op: s => [`UPDATE pages SET compiled_truth='new body' WHERE id=$1`, [s.pageId]],
     probe: s => [`SELECT count(*)::int AS queued FROM page_projection_jobs j JOIN sources src ON src.incarnation=j.source_incarnation
       JOIN pages p ON p.source_id=src.id AND p.slug=j.slug WHERE p.id=$1 AND j.revision=p.knowledge_revision`, [s.pageId]],
     derived: { queued: 1 } },
-  { fn: 'gbrain_bump_trust_generation', hidden: 'trust_policy_state', deferred: true,
+  { fn: 'tenxbrain_bump_trust_generation', hidden: 'trust_policy_state', deferred: true,
     op: () => [`INSERT INTO config(key,value) VALUES($1,'1')`, [`trust.probe_${randomUUID().slice(0, 8)}`]],
-    probe: () => [`SELECT generation > COALESCE(NULLIF(current_setting('gbrain.probe_generation', true), ''), '0')::bigint AS generation_bumped
+    probe: () => [`SELECT generation > COALESCE(NULLIF(current_setting('tenxbrain.probe_generation', true), ''), '0')::bigint AS generation_bumped
       FROM trust_policy_state WHERE id=1`, []],
     derived: { generation_bumped: true } },
-  { fn: 'gbrain_chunk_fts_sync_chunk', postgresOnly: true, hidden: 'chunk_fts',
+  { fn: 'tenxbrain_chunk_fts_sync_chunk', postgresOnly: true, hidden: 'chunk_fts',
     op: s => [`INSERT INTO content_chunks(page_id,chunk_index,chunk_text,chunk_source) VALUES($1,1,'maintainer projection token','compiled_truth')`, [s.pageId]],
     probe: s => [`SELECT count(*)::int AS projected FROM chunk_fts cf JOIN content_chunks cc ON cc.id = cf.chunk_id WHERE cc.page_id=$1 AND cc.chunk_index=1`, [s.pageId]],
     derived: { projected: 1 } },
-  { fn: 'gbrain_chunk_fts_sync_chunk', postgresOnly: true, hidden: 'pages',
+  { fn: 'tenxbrain_chunk_fts_sync_chunk', postgresOnly: true, hidden: 'pages',
     op: s => [`INSERT INTO content_chunks(page_id,chunk_index,chunk_text,chunk_source) VALUES($1,1,'maintainer projection token','compiled_truth')`, [s.pageId]],
     probe: s => [`SELECT count(*)::int AS projected FROM chunk_fts cf JOIN content_chunks cc ON cc.id = cf.chunk_id WHERE cc.page_id=$1 AND cc.chunk_index=1`, [s.pageId]],
     derived: { projected: 1 } },
-  { fn: 'gbrain_chunk_fts_sync_page_routing', postgresOnly: true, hidden: 'chunk_fts',
+  { fn: 'tenxbrain_chunk_fts_sync_page_routing', postgresOnly: true, hidden: 'chunk_fts',
     op: s => [`UPDATE pages SET type='person' WHERE id=$1`, [s.pageId]],
     probe: s => [`SELECT page_type FROM chunk_fts WHERE page_id=$1 LIMIT 1`, [s.pageId]],
     derived: { page_type: 'person' } },
-  { fn: 'gbrain_chunk_fts_sync_page_routing', postgresOnly: true, hidden: 'content_chunks',
+  { fn: 'tenxbrain_chunk_fts_sync_page_routing', postgresOnly: true, hidden: 'content_chunks',
     op: s => [`UPDATE pages SET type='person' WHERE id=$1`, [s.pageId]],
     probe: s => [`SELECT page_type FROM chunk_fts WHERE page_id=$1 LIMIT 1`, [s.pageId]],
     derived: { page_type: 'person' } },
@@ -152,7 +152,7 @@ async function run(engine: BrainEngine, m: Maintainer, seed: Seed, opts: { role?
       if (m.isolate) await tx.executeRaw(`ALTER TABLE page_versions DISABLE TRIGGER ${m.isolate}`);
       if (m.deferred) {
         const [state] = await tx.executeRaw<{ generation: string }>('SELECT generation::text AS generation FROM trust_policy_state WHERE id=1');
-        await tx.executeRaw(`SELECT set_config('gbrain.probe_generation',$1,true)`, [state!.generation]);
+        await tx.executeRaw(`SELECT set_config('tenxbrain.probe_generation',$1,true)`, [state!.generation]);
       }
       if (opts.role) await tx.executeRaw(`SET LOCAL ROLE ${opts.role}`);
       for (const [key, value] of Object.entries(opts.settings ?? {})) await tx.executeRaw('SELECT set_config($1,$2,true)', [key, value]);
@@ -184,7 +184,7 @@ describe('owner behaviour is unchanged', () => {
 function docsRecipe(role: string): string {
   // test-reads-source-ok[structural]: the operator recipe is applied verbatim, so the documented policies are the tested ones.
   const doc = readFileSync(new URL('../docs/reference/engines-internals.md', import.meta.url), 'utf8');
-  const block = /<!-- gbrain:maintainer-rls-recipe:begin[^>]*-->\s*```sql\n([\s\S]*?)```\s*<!-- gbrain:maintainer-rls-recipe:end -->/.exec(doc);
+  const block = /<!-- tenxbrain:maintainer-rls-recipe:begin[^>]*-->\s*```sql\n([\s\S]*?)```\s*<!-- tenxbrain:maintainer-rls-recipe:end -->/.exec(doc);
   if (!block) throw new Error('docs/ENGINES.md has no maintainer-rls-recipe block');
   return block[1]!.replaceAll('<writer-role>', role);
 }
@@ -238,7 +238,7 @@ function docsRecipe(role: string): string {
       expect({ result: outcome.result, derived: outcome.derived }).toEqual({ result: expect.stringMatching(UNREADABLE), derived: undefined });
       expect(databaseRefusal(outcome.error)).toMatchObject({ code: 'writer_coordinator_required',
         detail: { origin: 'database_guard', sqlstate: 'P0001', raiser: m.fn, branch: 'unreadable_state', relationship: 'unreadable_state',
-          ...(m.fn.startsWith('gbrain_chunk_fts_') ? { state: m.hidden } : {}) } });
+          ...(m.fn.startsWith('tenxbrain_chunk_fts_') ? { state: m.hidden } : {}) } });
     });
   }
 

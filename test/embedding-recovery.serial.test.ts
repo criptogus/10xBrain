@@ -43,10 +43,10 @@ for (const kind of backends) {
     let originalIdentity: Array<{ key: string; value: string }>;
     async function flow(maxCostUsd = 1, to = model, targetDimensions = dimensions, retarget = false) {
       const home = mkdtempSync(join(tmpdir(), 'migration-recovery-'));
-      mkdirSync(join(home, '.gbrain'));
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: dimensions, openai_api_key: 'synthetic-only' }));
+      mkdirSync(join(home, '.tenxbrain'));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: dimensions, openai_api_key: 'synthetic-only' }));
       try {
-        return await withEnv({ GBRAIN_HOME: home, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, async () => {
+        return await withEnv({ TENX_HOME: home, TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, async () => {
           const options = { to, dim: targetDimensions, reranker: 'off', maxCostUsd, quiet: true, retarget };
           return executeMigrationFlow(engine, await planMigrationFlow(engine, options), options);
         });
@@ -129,7 +129,7 @@ for (const kind of backends) {
           const result = await flow();
           expect(result.status).toBe('apply_failed');
           expect(JSON.stringify(result)).toContain('retained_vectors_blocked');
-          expect(JSON.stringify(result)).toContain('gbrain sources restore');
+          expect(JSON.stringify(result)).toContain('tenxbrain sources restore');
           expect(calls).toBe(0);
           expect(await snapshot()).toEqual(before);
           expect(await engine.executeRaw('SELECT to_jsonb(p) AS page FROM pages p ORDER BY id')).toEqual(pages);
@@ -442,7 +442,7 @@ for (const kind of backends) {
               const result = await runEmbedCore(engine, { ...target, ...(scoped && { sourceId }), quiet: true });
               expect(result.failures).toBe(1);
               expect(result.failure_samples.join(' ')).toContain('archived');
-              expect(result.failure_samples.join(' ')).toContain('gbrain sources restore');
+              expect(result.failure_samples.join(' ')).toContain('tenxbrain sources restore');
               expect(result.failure_samples.join(' ')).not.toContain('Synthetic archived eligibility payload.');
               const live = !scoped && route !== 'slug';
               expect(result.embedded).toBe(live ? 1 : 0);
@@ -591,7 +591,7 @@ for (const kind of backends) {
           expect(result.failures).toBe(1);
           expect(result.failure_samples).toHaveLength(1);
           expect(result.failure_samples[0]).toStartWith(`${slug}: [page_projection_conflict] The search projection of ${slug} (source default) changed during preparation (chunk_digest)`);
-          expect(result.failure_samples[0]).toContain('Re-run gbrain embed; it re-reads the current projection.');
+          expect(result.failure_samples[0]).toContain('Re-run tenxbrain embed; it re-reads the current projection.');
         } finally { restore(); }
       });
     });
@@ -906,12 +906,12 @@ for (const kind of backends) {
     test('losing migration ownership during provider work refuses schema or fact installation', async () => {
       await engine.insertFact({ fact: 'Synthetic lease-loss claim', source: 'synthetic' }, { source_id: 'default' });
       __setEmbedTransportForTests(async ({ values }) => {
-        await engine.executeRaw("UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='gbrain-embedding-migration'");
+        await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='tenxbrain-embedding-migration'");
         return { values, warnings: [], embeddings: values.map(() => new Array(dimensions).fill(0.1)), usage: { tokens: 8 } };
       });
       expect((await flow()).status).toBe('probe_failed');
       expect((await countStaleFactEmbeddings(engine, model, dimensions)).count).toBe(1);
-      await engine.executeRaw("DELETE FROM gbrain_cycle_locks WHERE id='gbrain-embedding-migration'");
+      await engine.executeRaw("DELETE FROM tenxbrain_cycle_locks WHERE id='tenxbrain-embedding-migration'");
     });
     test('source-enumeration failure never becomes an empty-brain migration', async () => {
       const original = engine.listAllSources.bind(engine);
@@ -937,7 +937,7 @@ for (const kind of backends) {
       await engine.insertFact({ fact: 'Synthetic fact-phase claim', source: 'synthetic' }, { source_id: 'default' });
       let calls = 0;
       __setEmbedTransportForTests(async ({ values }) => {
-        if (++calls === 2) await engine.executeRaw("UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='gbrain-embedding-migration'");
+        if (++calls === 2) await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='tenxbrain-embedding-migration'");
         return { values, warnings: [], embeddings: values.map(() => new Array(dimensions).fill(0.1)), usage: { tokens: 8 } };
       });
       try {
@@ -945,7 +945,7 @@ for (const kind of backends) {
         expect(calls).toBe(2);
         expect((await countStaleFactEmbeddings(engine, model, dimensions)).count).toBe(1);
         expect(await engine.getConfig('embedding_migration.completed')).toBeNull();
-      } finally { await engine.executeRaw("DELETE FROM gbrain_cycle_locks WHERE id='gbrain-embedding-migration'"); }
+      } finally { await engine.executeRaw("DELETE FROM tenxbrain_cycle_locks WHERE id='tenxbrain-embedding-migration'"); }
     });
     test('uncertain attempts remain charged while unknown pricing refuses dispatch', async () => {
       const plan = await planEmbeddingMigration(engine, { to: model, dim: dimensions });
@@ -1153,7 +1153,7 @@ for (const kind of backends) {
       for (const [fact, source, valid_until] of [['Synthetic expired', 'synthetic', new Date(0)], ['Synthetic audit', AUDIT_ROW_SOURCES[0], undefined], ['Synthetic withdrawn', 'synthetic', undefined]] as const) {
         await engine.insertFact({ fact, source, valid_until, embedding: new Float32Array(dimensions).fill(0.2) }, { source_id: 'default' });
       }
-      await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) SELECT source_id,visibility,gbrain_fact_fingerprint(fact) FROM facts WHERE fact='Synthetic withdrawn'");
+      await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) SELECT source_id,visibility,tenxbrain_fact_fingerprint(fact) FROM facts WHERE fact='Synthetic withdrawn'");
       await softDeleteSource(engine, 'default');
       try {
         const result = await applyEmbeddingMigration(engine, await planEmbeddingMigration(engine, { to: 'openai:text-embedding-3-large', dim: dimensions * 2 }));
@@ -1342,14 +1342,14 @@ for (const kind of backends) {
           assertOwned: tx => assertMigrationLeases(tx ?? engine, [lock]),
           embedFn: async texts => {
             calls++;
-            await engine.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [lock.id]);
+            await engine.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [lock.id]);
             return texts.map(() => new Float32Array(dimensions).fill(0.1));
           },
         })).rejects.toThrow('lease lost');
         expect(calls).toBe(1);
         expect(await readProjectionSnapshot(engine, slug, 'default')).toBeNull();
         expect((await engine.getChunks(slug, { includeUnsealed: true }))[0].chunk_text).toBe('Synthetic prior body');
-      } finally { await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [lock.id]); }
+      } finally { await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [lock.id]); }
     });
     test('background handler repairs and embeds pending pages under its actual source lease', async () => {
       for (let i = 0; i < 3; i++) {
@@ -1368,7 +1368,7 @@ for (const kind of backends) {
       expect(result.embedded).toBe(3);
       expect(await engine.countStaleChunks()).toBe(0);
       expect(await prepareEmbeddingProjections(engine)).toEqual({ rebuilt: 0, blocked: 0 });
-      expect(await engine.executeRaw("SELECT id FROM gbrain_cycle_locks WHERE id='gbrain-embed-backfill:default'")).toHaveLength(0);
+      expect(await engine.executeRaw("SELECT id FROM tenxbrain_cycle_locks WHERE id='tenxbrain-embed-backfill:default'")).toHaveLength(0);
     });
     test('an expired stale budget prevents probing or repairing pending projections', async () => {
       const slug = 'synthetic-expired-projection';
@@ -1379,7 +1379,7 @@ for (const kind of backends) {
         calls++;
         return { values, warnings: [], embeddings: values.map(() => Array(dimensions).fill(0.1)), usage: { tokens: 8 } };
       });
-      const result = await withEnv({ GBRAIN_EMBED_TIME_BUDGET_MS: '0' }, () => runEmbedCore(engine, { stale: true, quiet: true }));
+      const result = await withEnv({ TENX_EMBED_TIME_BUDGET_MS: '0' }, () => runEmbedCore(engine, { stale: true, quiet: true }));
       expect(result.embedded).toBe(0);
       expect(calls).toBe(0);
       expect(await prepareEmbeddingProjections(engine, { repair: true, deadline: Date.now() - 1 })).toEqual({ rebuilt: 0, blocked: 1 });
@@ -1413,13 +1413,13 @@ for (const kind of backends) {
       const other = new PostgresEngine();
       await other.connect({ database_url: process.env.DATABASE_URL! });
       const home = mkdtempSync(join(tmpdir(), 'migration-publication-'));
-      mkdirSync(join(home, '.gbrain'));
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: dimensions }));
+      mkdirSync(join(home, '.tenxbrain'));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: model, embedding_dimensions: dimensions }));
       const leaseId = 'synthetic-migration-publication';
       const lease = (await tryAcquireDbLock(engine, leaseId, 1))!;
       let takeover: Promise<void> | undefined;
       try {
-        await withEnv({ GBRAIN_HOME: home, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, async () => {
+        await withEnv({ TENX_HOME: home, TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, async () => {
           let publicationTx: BrainEngine | undefined;
           let blockedAtPublication = false;
           const winnerModel = 'openai:text-embedding-3-large';
@@ -1434,7 +1434,7 @@ for (const kind of backends) {
               takeover = other.transaction(async tx => {
                 const [backend] = await tx.executeRaw<{ pid: number }>('SELECT pg_backend_pid() AS pid');
                 started.resolve(backend.pid);
-                await tx.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [leaseId]);
+                await tx.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [leaseId]);
                 await tx.setConfig('embedding_model', winnerModel);
                 await tx.setConfig('embedding_dimensions', String(dimensions));
                 await persistEmbeddingFileConfig(winnerModel, dimensions);
@@ -1459,7 +1459,7 @@ for (const kind of backends) {
         });
       } finally {
         await takeover;
-        await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [leaseId]);
+        await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [leaseId]);
         await other.disconnect();
         rmSync(home, { recursive: true, force: true });
       }
@@ -1470,7 +1470,7 @@ for (const kind of backends) {
 if (backends.includes('pglite')) {
 test('explicit archived admission: actual CLI refuses all three routes without leaking content or dispatching archives', async () => {
   const home = mkdtempSync(join(tmpdir(), 'explicit-archive-cli-'));
-  const data = join(home, '.gbrain');
+  const data = join(home, '.tenxbrain');
   mkdirSync(data);
   const database = join(data, 'brain.pglite');
   const calls = join(home, 'calls.jsonl');
@@ -1490,7 +1490,7 @@ test('explicit archived admission: actual CLI refuses all three routes without l
   const snapshot = () => engine.executeRaw(`SELECT to_jsonb(p) AS page,
     (SELECT jsonb_agg(to_jsonb(cc) ORDER BY cc.id) FROM content_chunks cc WHERE cc.page_id=p.id) AS chunks
     FROM pages p WHERE source_id='synthetic-archive'`);
-  const env = { PATH: process.env.PATH, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1' };
+  const env = { PATH: process.env.PATH, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', TENX_CI_DISABLE_TEST_ENV_FILE: '1' };
   const run = async (args: string[]) => {
     const child = Bun.spawn([process.execPath, '--no-env-file', '--preload', preload,
       join(import.meta.dir, '../src/cli.ts'), 'embed', ...args], { cwd: home, env, stdout: 'pipe', stderr: 'pipe' });
@@ -1498,7 +1498,7 @@ test('explicit archived admission: actual CLI refuses all three routes without l
     return { stdout, stderr, code };
   };
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       resetGateway();
       configureGateway({ embedding_model: model, embedding_dimensions: dimensions, env: { OPENAI_API_KEY: credential } });
       await engine.connect({ database_path: database, embedding_dimensions: dimensions } as never);
@@ -1522,7 +1522,7 @@ test('explicit archived admission: actual CLI refuses all three routes without l
         // An explicit backfill is paid work: authorized here so the archived-source refusal is what the run hits.
         const result = await run([...args, '--yes']);
         expect({ code: result.code, diagnostic: result.code === 1 ? '' : result.stderr }).toEqual({ code: 1, diagnostic: '' });
-        expect(result.stderr).toContain('gbrain sources restore');
+        expect(result.stderr).toContain('tenxbrain sources restore');
         expect(result.stdout + result.stderr).not.toContain(privateBody);
         expect(result.stdout + result.stderr).not.toContain(credential);
         const inputs: string[][] = readFileSync(calls, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line));

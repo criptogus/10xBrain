@@ -42,9 +42,9 @@ export interface RelayAuditRecord {
   run_id?: string;
   assignment_id?: string;
   question_id?: string;
-  gbrain_slug?: string;
-  gbrain_lookup_key?: string;
-  gbrain_source_id?: string;
+  tenxbrain_slug?: string;
+  tenxbrain_lookup_key?: string;
+  tenxbrain_source_id?: string;
   sender_agent_id?: string;
   recipient_agent_id?: string;
   peer_exchange_id?: string;
@@ -188,9 +188,9 @@ function canonicalAuditHashInput(rec: RelayAuditRecord): string {
     byte_length: rec.byte_length ?? null,
     code: rec.code,
     event_id: rec.event_id,
-    gbrain_lookup_key: rec.gbrain_lookup_key ?? null,
-    gbrain_slug: rec.gbrain_slug ?? null,
-    gbrain_source_id: rec.gbrain_source_id ?? null,
+    tenxbrain_lookup_key: rec.tenxbrain_lookup_key ?? null,
+    tenxbrain_slug: rec.tenxbrain_slug ?? null,
+    tenxbrain_source_id: rec.tenxbrain_source_id ?? null,
     grant_id: rec.grant_id,
     latency_ms: rec.latency_ms,
     namespace_id: rec.namespace_id,
@@ -534,9 +534,9 @@ function rowToAuditRecord(row: Record<string, unknown>): RelayAuditRecord {
   if (row.run_id != null) rec.run_id = String(row.run_id);
   if (row.assignment_id != null) rec.assignment_id = String(row.assignment_id);
   if (row.question_id != null) rec.question_id = String(row.question_id);
-  if (row.gbrain_slug != null) rec.gbrain_slug = String(row.gbrain_slug);
-  if (row.gbrain_lookup_key != null) rec.gbrain_lookup_key = String(row.gbrain_lookup_key);
-  if (row.gbrain_source_id != null) rec.gbrain_source_id = String(row.gbrain_source_id);
+  if (row.tenxbrain_slug != null) rec.tenxbrain_slug = String(row.tenxbrain_slug);
+  if (row.tenxbrain_lookup_key != null) rec.tenxbrain_lookup_key = String(row.tenxbrain_lookup_key);
+  if (row.tenxbrain_source_id != null) rec.tenxbrain_source_id = String(row.tenxbrain_source_id);
   if (row.sender_agent_id != null) rec.sender_agent_id = String(row.sender_agent_id);
   if (row.recipient_agent_id != null) rec.recipient_agent_id = String(row.recipient_agent_id);
   if (row.peer_exchange_id != null) rec.peer_exchange_id = String(row.peer_exchange_id);
@@ -650,9 +650,9 @@ function initSqliteAuditSchema(db: Database): void {
       run_id TEXT,
       assignment_id TEXT,
       question_id TEXT,
-      gbrain_slug TEXT,
-      gbrain_lookup_key TEXT,
-      gbrain_source_id TEXT,
+      tenxbrain_slug TEXT,
+      tenxbrain_lookup_key TEXT,
+      tenxbrain_source_id TEXT,
       sender_agent_id TEXT,
       recipient_agent_id TEXT,
       peer_exchange_id TEXT,
@@ -678,9 +678,9 @@ function initSqliteAuditSchema(db: Database): void {
     ['run_id', 'TEXT'],
     ['assignment_id', 'TEXT'],
     ['question_id', 'TEXT'],
-    ['gbrain_slug', 'TEXT'],
-    ['gbrain_lookup_key', 'TEXT'],
-    ['gbrain_source_id', 'TEXT'],
+    ['tenxbrain_slug', 'TEXT'],
+    ['tenxbrain_lookup_key', 'TEXT'],
+    ['tenxbrain_source_id', 'TEXT'],
     ['sender_agent_id', 'TEXT'],
     ['recipient_agent_id', 'TEXT'],
     ['peer_exchange_id', 'TEXT'],
@@ -718,7 +718,7 @@ export function createSqliteAuditWriter(dbPath: string): RelayAuditWriter {
     const insertStmt = db.prepare(`
       INSERT INTO ${RELAY_AUDIT_TABLE}
         (event_id, ts_ms, namespace_id, agent_id, worker_id, grant_id, token_sha256, tool, outcome, ok, status, code, latency_ms,
-         result_bytes, byte_length, run_id, assignment_id, question_id, gbrain_slug, gbrain_lookup_key, gbrain_source_id,
+         result_bytes, byte_length, run_id, assignment_id, question_id, tenxbrain_slug, tenxbrain_lookup_key, tenxbrain_source_id,
          sender_agent_id, recipient_agent_id, peer_exchange_id, thread_id, policy_epoch, reason,
          seq, prev_receipt_sha256, receipt_sha256, receipt_hmac_sha256)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -735,7 +735,7 @@ export function createSqliteAuditWriter(dbPath: string): RelayAuditWriter {
       r.tool, r.outcome, r.ok ? 1 : 0, r.status, r.code, r.latency_ms,
       r.result_bytes ?? null, r.byte_length ?? null,
       r.run_id && r.run_id.length > 0 ? r.run_id : null, r.assignment_id ?? null, r.question_id ?? null,
-      r.gbrain_slug ?? null, r.gbrain_lookup_key ?? null, r.gbrain_source_id ?? null,
+      r.tenxbrain_slug ?? null, r.tenxbrain_lookup_key ?? null, r.tenxbrain_source_id ?? null,
       r.sender_agent_id ?? null, r.recipient_agent_id ?? null,
       r.peer_exchange_id ?? null, r.thread_id ?? null, r.policy_epoch ?? null, r.reason ?? null,
       r.seq ?? null, r.prev_receipt_sha256 ?? null, r.receipt_sha256 ?? null, r.receipt_hmac_sha256 ?? null,
@@ -890,9 +890,9 @@ function sanitizeAuditRecord(entry: RelayAuditInput): RelayAuditRecord {
     ...(runId !== undefined ? { run_id: runId } : {}),
     ...(entry.assignment_id !== undefined ? { assignment_id: wellFormedStr(entry.assignment_id) } : {}),
     ...(entry.question_id !== undefined ? { question_id: wellFormedStr(entry.question_id) } : {}),
-    ...(entry.gbrain_slug !== undefined ? { gbrain_slug: wellFormedStr(entry.gbrain_slug) } : {}),
-    ...(entry.gbrain_lookup_key !== undefined ? { gbrain_lookup_key: wellFormedStr(entry.gbrain_lookup_key) } : {}),
-    ...(entry.gbrain_source_id !== undefined ? { gbrain_source_id: wellFormedStr(entry.gbrain_source_id) } : {}),
+    ...(entry.tenxbrain_slug !== undefined ? { tenxbrain_slug: wellFormedStr(entry.tenxbrain_slug) } : {}),
+    ...(entry.tenxbrain_lookup_key !== undefined ? { tenxbrain_lookup_key: wellFormedStr(entry.tenxbrain_lookup_key) } : {}),
+    ...(entry.tenxbrain_source_id !== undefined ? { tenxbrain_source_id: wellFormedStr(entry.tenxbrain_source_id) } : {}),
     ...(entry.sender_agent_id !== undefined ? { sender_agent_id: wellFormedStr(entry.sender_agent_id) } : {}),
     ...(entry.recipient_agent_id !== undefined ? { recipient_agent_id: wellFormedStr(entry.recipient_agent_id) } : {}),
     ...(entry.peer_exchange_id !== undefined ? { peer_exchange_id: wellFormedStr(entry.peer_exchange_id) } : {}),
@@ -1032,7 +1032,7 @@ export function createRelayAuditSink(opts: RelayAuditSinkOptions): RelayAuditSin
     if (opts.onError) {
       try { opts.onError(err); } catch { /* silent-read-ok: user error callback must not break sink */ }
     } else {
-      process.stderr.write(`[gbrain relay_audit] writeBatch failed (${droppedCount} records dropped): ${err instanceof Error ? err.message : String(err)}\n`);
+      process.stderr.write(`[tenxbrain relay_audit] writeBatch failed (${droppedCount} records dropped): ${err instanceof Error ? err.message : String(err)}\n`);
     }
   };
 

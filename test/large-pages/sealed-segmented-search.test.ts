@@ -78,7 +78,7 @@ for (const kind of testBackends()) {
         "SELECT search_vector @@ plainto_tsquery('english', $2) AS hit FROM pages WHERE id=$1", [pageId, word]))[0]!.hit;
       expect(await vectorHas('zzleadwithdrawn')).toBe(true);
       await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-        VALUES ('default', 'world', '*', gbrain_fact_fingerprint($1))`, [withdrawn.claim]);
+        VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint($1))`, [withdrawn.claim]);
       await engine.executeRaw('UPDATE pages SET knowledge_revision=gen_random_uuid(), text_projection_revision=NULL WHERE id=$1', [pageId]);
       await engine.executeRaw('DELETE FROM content_chunks WHERE page_id=$1', [pageId]);
       expect((await buildSegmentedProjection(engine, { sourceId: 'default', slug: 'notes/lead' })).sealed).toBe(true);

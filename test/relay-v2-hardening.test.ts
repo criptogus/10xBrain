@@ -281,7 +281,7 @@ describe('Agent Relay v2 Pass 1 review hardening regressions', () => {
       .all() as Array<{ payload_json: string }>;
     expect(cmdRows.length).toBeGreaterThan(0);
     for (const row of cmdRows) {
-      expect(row.payload_json).not.toContain('gbrain_rs_');
+      expect(row.payload_json).not.toContain('tenxbrain_rs_');
     }
 
     // Changing workspace.branch on same key triggers 409 relay_idempotency_conflict
@@ -311,7 +311,7 @@ describe('Agent Relay v2 Pass 1 review hardening regressions', () => {
     expect(seenStartReqs[1]!.branch).toBe('feat-one');
     expect(seenStartReqs[1]!.rel_subdir).toBe('pkg/a');
     expect(seenStartReqs[1]!.mcp_passthrough_profile).toBe('readonly-relay');
-    expect(seenStartReqs[1]!.injected_relay_grant_token).toStartWith('gbrain_rs_');
+    expect(seenStartReqs[1]!.injected_relay_grant_token).toStartWith('tenxbrain_rs_');
 
     // Artifact recorded via bridge sink.recordArtifact is readable via session_artifact
     const art = await callRelayV2McpTool(cfg, 'session_artifact', { session_id: sid, artifact_ref: 'art-start-1' });
@@ -838,7 +838,7 @@ describe('Agent Relay v2 Pass 1 review hardening regressions', () => {
       scenario: {
         deltaChunks: (p) =>
           p === 'split-secret'
-            ? ['safe prefix ', 'gbrain_rs_', 'deadbeef'.repeat(6), ' trailing']
+            ? ['safe prefix ', 'tenxbrain_rs_', 'deadbeef'.repeat(6), ' trailing']
             : ['reply-for-', p],
         approvalOnStart: (req) =>
           req.prompt === 'needs-appr'
@@ -979,7 +979,7 @@ describe('Agent Relay v2 Pass 1 review hardening regressions', () => {
     const secSid = String(secSess.structuredContent!.session_id);
     const secEvs = store.readSessionEvents(secSid, { afterSeq: 0, limit: 50 }).events;
     const rawPayloads = secEvs.map((e) => e.payload_json ?? '').join('\n');
-    expect(rawPayloads).not.toContain('gbrain_rs_');
+    expect(rawPayloads).not.toContain('tenxbrain_rs_');
     expect(rawPayloads).not.toContain('deadbeefdeadbeef');
     expect(secEvs.some((e) => e.redacted)).toBe(true);
 

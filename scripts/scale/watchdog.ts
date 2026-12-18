@@ -17,7 +17,7 @@
  *   budgets  ops, reimport, cold_query, writers (the gate's budgets window)
  * Limits are 1.5x the gate ceilings (scripts/scale/gates.ts phaseLimitsMs), so
  * the gate stays the verdict and the watchdog only ends hangs. Override one
- * with GBRAIN_SCALE_PHASE_LIMIT_MS_<PHASE> (e.g. ..._VECTORS=3600000) for a
+ * with TENX_SCALE_PHASE_LIMIT_MS_<PHASE> (e.g. ..._VECTORS=3600000) for a
  * local investigation.
  */
 import { spawn } from 'node:child_process';
@@ -37,7 +37,7 @@ export const X5_TODO = `TODOS.md "${X5_TODO_TITLE}" (X5)`;
 export const HOME_LINE = '[scale] brain home: ';
 export const DATABASE_LINE = '[scale] scale database: ';
 
-export const overrideVariable = (phase: WatchedPhase) => `GBRAIN_SCALE_PHASE_LIMIT_MS_${phase.toUpperCase()}`;
+export const overrideVariable = (phase: WatchedPhase) => `TENX_SCALE_PHASE_LIMIT_MS_${phase.toUpperCase()}`;
 
 export function watchdogLimitsMs(pages: number, env: Record<string, string | undefined> = process.env): Record<WatchedPhase, number> {
   const gate = phaseLimitsMs(pages);
@@ -82,7 +82,7 @@ export interface SuperviseOptions {
 export async function superviseScaleRun(opts: SuperviseOptions): Promise<number> {
   const limits = opts.limits ?? watchdogLimitsMs(opts.pages, opts.env);
   const child = spawn(opts.command[0]!, opts.command.slice(1), {
-    env: { ...(opts.env ?? process.env), GBRAIN_SCALE_SUPERVISED: '1' },
+    env: { ...(opts.env ?? process.env), TENX_SCALE_SUPERVISED: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   });

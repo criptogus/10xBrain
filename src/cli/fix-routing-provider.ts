@@ -21,7 +21,7 @@ export function installCliRoutingFor(currentCommand: () => string | undefined, a
 /**
  * A1: the routing every CLI-surface fix in this invocation pins
  * (src/core/fix-routing.ts). Brain: the id connectEngine resolves (flag →
- * GBRAIN_BRAIN_ID → .gbrain-mount → mount path → host). Source: the first
+ * TENX_BRAIN_ID → .tenxbrain-mount → mount path → host). Source: the first
  * source the invocation resolved through the ambient chain, else the
  * engine-free tiers for a command that routes `--source`. A thin client pins
  * nothing: it has no local mounts (`--brain` is refused there) and its remote

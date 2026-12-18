@@ -1,6 +1,6 @@
 # Pooled Postgres Operations and Workaround Retirement
 
-Runbook for operating GBrain on multi-process PostgreSQL 16 behind a
+Runbook for operating 10xBrain on multi-process PostgreSQL 16 behind a
 transaction-mode pooler (PgBouncer or Supavisor), verifying post-upgrade health
 with existing telemetry and server logs, and safely retiring temporary
 deployment workarounds.
@@ -19,16 +19,16 @@ background indexing and scheduled upgrades separate traffic across three lanes:
 
 | Lane | Connection target | Purpose and bounds |
 |---|---|---|
-| Transaction-pooled search and read lane | Transaction pooler URL (`?prepare=false`, e.g. port `6543`) | High-concurrency `search`, `query`, `recall`, and normal reads. GBrain automatically sets `max_pipeline: 0` on transaction-mode pooler URLs so statements never cross transaction boundaries ([cancellation ownership](../architecture/postgres-cancellation.md)). |
-| Capped direct control and DDL lane | `GBRAIN_DIRECT_DATABASE_URL` with `GBRAIN_DIRECT_POOL_SIZE` (for example `3`) | Schema replay under advisory lock `42`, migrations, `CREATE INDEX CONCURRENTLY` / `DROP INDEX CONCURRENTLY`, and control-plane probes that require a session-scoped connection. |
-| Process-isolated background indexing workers | Separate worker processes (`gbrain jobs` / sync workers) | Ingests pages, rebuilds projections, and runs embeddings without sharing event-loop or pool starvation with foreground search servers. |
+| Transaction-pooled search and read lane | Transaction pooler URL (`?prepare=false`, e.g. port `6543`) | High-concurrency `search`, `query`, `recall`, and normal reads. 10xBrain automatically sets `max_pipeline: 0` on transaction-mode pooler URLs so statements never cross transaction boundaries ([cancellation ownership](../architecture/postgres-cancellation.md)). |
+| Capped direct control and DDL lane | `TENX_DIRECT_DATABASE_URL` with `TENX_DIRECT_POOL_SIZE` (for example `3`) | Schema replay under advisory lock `42`, migrations, `CREATE INDEX CONCURRENTLY` / `DROP INDEX CONCURRENTLY`, and control-plane probes that require a session-scoped connection. |
+| Process-isolated background indexing workers | Separate worker processes (`10xbrain jobs` / sync workers) | Ingests pages, rebuilds projections, and runs embeddings without sharing event-loop or pool starvation with foreground search servers. |
 
 ### How the pooled-Postgres reliability layers work together
 
 1. **Per-request search-outcome telemetry** — `search`, `query`, and `recall`
    record privacy-safe numeric counters in reserved `(date, 'search_outcome', <key>)`
    rows of `search_telemetry` (zero new DDL, zero stored query text or slugs)
-   and expose them via `gbrain search stats`, MCP `search_stats`, and
+   and expose them via `10xbrain search stats`, MCP `search_stats`, and
    `_meta.retrieval.outcome`.
 2. **Graceful timeout fallbacks** — when PostgreSQL cancels a slow search
    statement (`SQLSTATE 57014`), keyword searches return honest degraded
@@ -49,10 +49,10 @@ background indexing and scheduled upgrades separate traffic across three lanes:
 5. **Skinny keyword projection (`chunk_fts`)** — migration `v354` adds a
    Postgres-only skinny `chunk_fts` projection table with one composite partial
    GIN index (`idx_chunk_fts_l8b`) and an online lock-free backfill and
-   two-pass reconciler (`gbrain repair chunk-fts --dry-run` / `--apply`),
+   two-pass reconciler (`10xbrain repair chunk-fts --dry-run` / `--apply`),
    keeping keyword scans off wide `content_chunks` TOAST rows. Operators can
    bypass projection routing in under a millisecond with
-   `gbrain config set search.use_chunk_fts off` (and restore with `on`).
+   `10xbrain config set search.use_chunk_fts off` (and restore with `on`).
 
 ## 2. Expected release contents vs. actual installed version
 
@@ -63,13 +63,13 @@ that fix or that the fix held under live traffic.
 Before starting any post-upgrade observation window, confirm **both** actual
 installed state and a clean telemetry baseline:
 
-1. **Verify the running binary on every process** (HTTP/stdio `gbrain serve`,
+1. **Verify the running binary on every process** (HTTP/stdio `10xbrain serve`,
    autopilot, cron runners, and background job workers):
    ```bash
-   gbrain --version
-   gbrain doctor --json
+   10xbrain --version
+   10xbrain doctor --json
    ```
-   Check `runtime_build_skew` in `gbrain doctor`. Restart any long-lived
+   Check `runtime_build_skew` in `10xbrain doctor`. Restart any long-lived
    process that is still running an older build before counting observation
    days.
 2. **Confirm schema replay and keyword projection state** on the database:
@@ -79,13 +79,13 @@ installed state and a clean telemetry baseline:
    WHERE key IN ('version', 'schema.replay_fingerprint', 'search.chunk_fts_state', 'search.use_chunk_fts');
    ```
    ```bash
-   gbrain repair chunk-fts --dry-run --json
-   gbrain doctor --only keyword_plan --json
+   10xbrain repair chunk-fts --dry-run --json
+   10xbrain doctor --only keyword_plan --json
    ```
    Confirm `state = ready`, `indexValid = true`, and `sampledDrift.total = 0`
    before counting post-upgrade keyword-cancellation observation days. If the
    projection is still `pending` or `building`, run
-   `gbrain repair chunk-fts --apply` (or let scheduled maintenance finish)
+   `10xbrain repair chunk-fts --apply` (or let scheduled maintenance finish)
    before starting the measurement window.
 3. **Bracket the observation start timestamp** in UTC. Exclude telemetry rows
    and Postgres server log lines from before the last process restarted onto
@@ -94,7 +94,7 @@ installed state and a clean telemetry baseline:
 
 ## 3. Existing operational signals
 
-Use the existing `search_telemetry` table, `gbrain search stats` CLI command,
+Use the existing `search_telemetry` table, `10xbrain search stats` CLI command,
 MCP `search_stats` tool, and PostgreSQL server logs — no extra extensions or
 custom tables are required.
 
@@ -128,8 +128,8 @@ Inspect via existing surfaces:
 
 ```bash
 # CLI (human-readable or machine-readable JSON)
-gbrain search stats --days 7
-gbrain search stats --days 7 --json
+10xbrain search stats --days 7
+10xbrain search stats --days 7 --json
 ```
 
 From MCP, call `search_stats` with `{ "days": 7 }` (inspect the `outcomes`
@@ -196,21 +196,21 @@ is satisfied.
 
 | Workaround class (examples) | Independent evidence gate | Notes |
 |---|---|---|
-| **Search-cancellation workarounds** (e.g., temporary `search.keyword_statement_timeout_ms` overrides, temporary `search.vector_legacy_guard`, `search.use_chunk_fts = off`, or custom query-timeout wrappers) | 1. Actual installed version verified across all serving processes.<br>2. At least **7 days** of post-upgrade comparable telemetry.<br>3. **Both** `targeted_per_1k` and `all_per_1k` meet the relative reduction target (e.g. `>= 90%`) per 1,000 comparable searches.<br>4. `outcomes.by_outcome.failed = 0` and `speculative_index_walk_timeouts` within operator bounds. | Check `by_query_family` before comparing rates. Retire one setting at a time and re-check `gbrain search stats`. |
+| **Search-cancellation workarounds** (e.g., temporary `search.keyword_statement_timeout_ms` overrides, temporary `search.vector_legacy_guard`, `search.use_chunk_fts = off`, or custom query-timeout wrappers) | 1. Actual installed version verified across all serving processes.<br>2. At least **7 days** of post-upgrade comparable telemetry.<br>3. **Both** `targeted_per_1k` and `all_per_1k` meet the relative reduction target (e.g. `>= 90%`) per 1,000 comparable searches.<br>4. `outcomes.by_outcome.failed = 0` and `speculative_index_walk_timeouts` within operator bounds. | Check `by_query_family` before comparing rates. Retire one setting at a time and re-check `10xbrain search stats`. |
 | **DDL deadlock workarounds** (e.g., serialized startup wrappers, disabled concurrent process starts, or manual deploy locks around `40P01` on `pages` / `sources`) | 1. Actual installed version verified across all processes (including job workers and deploy scripts).<br>2. At least **2 consecutive releases** observed.<br>3. At least **14 days** of post-upgrade observation.<br>4. **Zero** `SQLSTATE 40P01` deadlocks involving `pages` or `sources` in Postgres logs and zero unexplained `pg_stat_database.deadlocks` increases. | **Strictly independent:** a passing 7-day search-cancellation passive check **never** satisfies or shortcuts the 2-consecutive-releases + 14-day zero-`40P01` DDL deadlock requirement. |
 
 ### Safe retirement checklist (manual operator flow)
 
 1. Confirm the expected release contents and verify the **actual installed
    version** on every running process (Section 2).
-2. Collect the post-upgrade window's `gbrain search stats --days N --json`
+2. Collect the post-upgrade window's `10xbrain search stats --days N --json`
    snapshot and PostgreSQL server log `57014` / `40P01` counts.
 3. Verify the specific workaround's independent gate in the table above. Do not
    bundle unrelated workarounds into one change.
 4. Record the exact rollback command (for example, restoring the prior config
    key or wrapper flag) before making the change.
 5. Apply the single retirement change explicitly, restart affected processes if
-   the setting is read at connect time, and watch `gbrain search stats` and
+   the setting is read at connect time, and watch `10xbrain search stats` and
    Postgres logs for regressions.
 
 ## 6. Parameterized PG16 + PgBouncer regression profile
@@ -239,9 +239,9 @@ bun scripts/bench/pooled-pg-topology-regression.ts --manage-docker --run-e2e
 Or point the E2E suite directly at an existing test PgBouncer + Postgres pair:
 
 ```bash
-GBRAIN_PGBOUNCER_URL='postgresql://postgres:postgres@127.0.0.1:6543/gbrain_test?prepare=false' \
-GBRAIN_PGBOUNCER_DIRECT_URL='postgresql://postgres:postgres@127.0.0.1:5434/gbrain_test' \
-GBRAIN_CI_REQUIRE_PGBOUNCER=1 \
+TENX_PGBOUNCER_URL='postgresql://postgres:postgres@127.0.0.1:6543/10xbrain_test?prepare=false' \
+TENX_PGBOUNCER_DIRECT_URL='postgresql://postgres:postgres@127.0.0.1:5434/10xbrain_test' \
+TENX_CI_REQUIRE_PGBOUNCER=1 \
 bun test --timeout=180000 test/e2e/pooled-pg-topology-regression.test.ts
 ```
 

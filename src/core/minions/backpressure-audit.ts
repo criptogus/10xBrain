@@ -12,10 +12,10 @@
  * A maxWaiting event carries waiting_count/max_waiting; a maxPending event
  * carries pending_count/max_pending. Both use decision:'coalesced'.
  *
- * File: `~/.gbrain/audit/backpressure-YYYY-Www.jsonl` (override dir via
- * `GBRAIN_AUDIT_DIR` for container/sandbox deployments where `$HOME` is read-only).
+ * File: `~/.tenxbrain/audit/backpressure-YYYY-Www.jsonl` (override dir via
+ * `TENX_AUDIT_DIR` for container/sandbox deployments where `$HOME` is read-only).
  *
- * `gbrain jobs stats` surfaces a 24h coalesce summary from this file (the
+ * `tenxbrain jobs stats` surfaces a 24h coalesce summary from this file (the
  * Backpressure line); deeper per-decision history stays a follow-up. The audit
  * trail is for operators debugging live queues, not for compliance — a
  * disk-full attacker can silently disable it.
@@ -23,7 +23,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 
 export interface BackpressureAuditEvent {
   ts: string;
@@ -59,11 +59,11 @@ export function computeAuditFilename(now: Date = new Date()): string {
   return `backpressure-${isoYear}-W${ww}.jsonl`;
 }
 
-/** Honors `GBRAIN_AUDIT_DIR` for container/sandbox deployments. */
+/** Honors `TENX_AUDIT_DIR` for container/sandbox deployments. */
 export function resolveAuditDir(): string {
-  const override = process.env.GBRAIN_AUDIT_DIR;
+  const override = process.env.TENX_AUDIT_DIR;
   if (override && override.trim().length > 0) return override;
-  return gbrainPath('audit');
+  return tenxbrainPath('audit');
 }
 
 /**

@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "skill-resolver.v1.turn-output.json",
-  "title": "gbrain skill resolver: turn output (schema_version 1)",
-  "description": "The result of one turn (`gbrain skills resolve --json`, resolveSkills().output). Everything outside `meta` is byte-identical for the same index, input and session state, except on a turn the model picker answered or was asked (router), or a turn whose catalog has skill vectors (vectors). Within v1, changes are additive only.",
+  "title": "tenxbrain skill resolver: turn output (schema_version 1)",
+  "description": "The result of one turn (`tenxbrain skills resolve --json`, resolveSkills().output). Everything outside `meta` is byte-identical for the same index, input and session state, except on a turn the model picker answered or was asked (router), or a turn whose catalog has skill vectors (vectors). Within v1, changes are additive only.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
-    "gbrain_version",
+    "tenxbrain_version",
     "catalog",
     "catalog_hash",
     "index_hash",
@@ -143,7 +143,7 @@
     "schema_version": {
       "const": 1
     },
-    "gbrain_version": {
+    "tenxbrain_version": {
       "type": "string"
     },
     "catalog": {
@@ -271,7 +271,7 @@
       "maximum": 400
     },
     "tokenizer": {
-      "const": "gbrain-estimate-tokens-v1"
+      "const": "tenxbrain-estimate-tokens-v1"
     },
     "deduped": {
       "type": "array",

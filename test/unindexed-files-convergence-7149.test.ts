@@ -34,10 +34,10 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-unindexed-7149-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-unindexed-7149-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string) => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'content'); return git(root, 'rev-parse', 'HEAD'); };
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation.\n`;
@@ -52,7 +52,7 @@ afterAll(async () => {
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
 
-/** Fixture writes the managed writer guard would refuse (the state an older gbrain left), made with persistence briefly off. */
+/** Fixture writes the managed writer guard would refuse (the state an older tenxbrain left), made with persistence briefly off. */
 async function unmanaged<T>(engine: BrainEngine, run: () => Promise<T>): Promise<T> {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   try { return await run(); } finally { await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1'); }
@@ -69,7 +69,7 @@ async function source(engine: BrainEngine, prefix: string, files: Record<string,
   await claimWorktree(engine, id, root);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
   const sync = (extra: Partial<SyncOpts> = {}) => performManagedSync(engine, { sourceId: id, noPull: true, noEmbed: true, noExtract: true, ...extra });
-  /** Committed files an older gbrain refused without a hold: the source's commit moves past them and no sync imports them. */
+  /** Committed files an older tenxbrain refused without a hold: the source's commit moves past them and no sync imports them. */
   const legacy = async (added: Record<string, string>) => {
     for (const [path, content] of Object.entries(added)) write(path, content);
     const head = commit(root);

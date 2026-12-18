@@ -1,5 +1,5 @@
 /**
- * C3 (agent operator wave): `gbrain reindex-frontmatter` asks before it
+ * C3 (agent operator wave): `tenxbrain reindex-frontmatter` asks before it
  * rewrites stored dates, and its preview, plan hash and apply share one
  * selection.
  *
@@ -51,7 +51,7 @@ async function quiet<T>(fn: () => Promise<T>): Promise<{ value: T; stdout: strin
   const err = spyOn(process.stderr, 'write').mockImplementation((() => true) as never);
   setCliExitVerdict(0);
   try {
-    const value = await withEnv({ GBRAIN_NON_INTERACTIVE: '1' }, fn);
+    const value = await withEnv({ TENX_NON_INTERACTIVE: '1' }, fn);
     return { value, stdout, exit: currentExitCode() };
   } finally {
     out.mockRestore(); err.mockRestore(); setCliExitVerdict(0);
@@ -66,8 +66,8 @@ test('--json never implies consent: a non-interactive apply changes nothing and 
   expect(r.exit).toBe(3);
   const payload = JSON.parse(r.stdout);
   expect(payload).toMatchObject({ code: 'confirmation_required', effects: ['destructive'], actor: 'agent' });
-  expect(payload.fix.argv).toEqual(['gbrain', 'reindex-frontmatter', '--json', '--yes', '--expect', payload.plan_hash]);
-  expect(payload.preview.argv).toEqual(['gbrain', 'reindex-frontmatter', '--dry-run', '--json']);
+  expect(payload.fix.argv).toEqual(['tenxbrain', 'reindex-frontmatter', '--json', '--yes', '--expect', payload.plan_hash]);
+  expect(payload.preview.argv).toEqual(['tenxbrain', 'reindex-frontmatter', '--dry-run', '--json']);
   expect(payload.user_message).toContain('2 page(s)');
   expect(await dates()).toEqual(before);
 

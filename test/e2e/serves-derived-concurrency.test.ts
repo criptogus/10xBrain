@@ -1,5 +1,5 @@
 /**
- * GST-363: config access.serves_derived (kept by v309's gbrain_access_refresh_serves) never reads `one` on a brain
+ * GST-363: config access.serves_derived (kept by v309's tenxbrain_access_refresh_serves) never reads `one` on a brain
  * that serves several people after two transactions change members at once. Without the transaction lock, a member
  * disabled while another is being added counts the brain from a snapshot that misses the new member and writes
  * `one` after the add commits, so unbound reads stop being refused. A transaction above read committed counts from a
@@ -14,7 +14,7 @@ import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const describeE2E = DATABASE_URL ? describe : describe.skip;
-const name = `gbrain_test_serves_${randomUUID().replaceAll('-', '')}`;
+const name = `tenxbrain_test_serves_${randomUUID().replaceAll('-', '')}`;
 let admin: ReturnType<typeof postgres> | null = null;
 let conn: ReturnType<typeof postgres> | null = null;
 

@@ -1,6 +1,6 @@
 /**
  * Always-loaded core memory surfaces over the real write path: the
- * `gbrain core` CLI (add/remove/status/diff/ack), notices and the delivery
+ * `tenxbrain core` CLI (add/remove/status/diff/ack), notices and the delivery
  * sensitivity policy in the rendered block, the core_memory doctor check,
  * and `remember` with items[]. PGLite in-memory ($0).
  */
@@ -42,7 +42,7 @@ beforeEach(async () => {
 afterEach(async () => { await disposePersistenceConsumer(engine); rmSync(fixture, { recursive: true, force: true }); });
 
 function test(name: string, run: () => Promise<void>, timeout = 30_000) {
-  bunTest(name, () => withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+  bunTest(name, () => withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
     remoteRegistration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: null });
     cliRegistration = await registerLocalWriter(engine, 'cli');
     try { await run(); } finally { await disposePersistenceConsumer(engine); }
@@ -79,7 +79,7 @@ async function cli(args: string[]): Promise<{ out: string; err: string }> {
   return { out: out.join('\n'), err: err.join('\n') };
 }
 
-describe('gbrain core CLI', () => {
+describe('tenxbrain core CLI', () => {
   test('add, list, status, remove round-trip through put_page as the owner', async () => {
     await put('notes/prefs', page('Working preferences', 'Prefers short answers.'), false);
     expect((await cli(['add', 'notes/prefs', '--priority', '5'])).out).toContain('Now in core: default:notes/prefs');
@@ -99,8 +99,8 @@ describe('gbrain core CLI', () => {
     await put('notes/prefs', page('Working preferences', 'Prefers short answers.'), false);
     const added = (await cli(['add', 'notes/prefs'])).out;
     expect(added).toContain('Now in core: default:notes/prefs');
-    expect(added).toContain('gbrain config set memory.core.enabled true');
-    expect((await cli(['init'])).out).toContain('gbrain config set memory.core.enabled true');
+    expect(added).toContain('tenxbrain config set memory.core.enabled true');
+    expect((await cli(['init'])).out).toContain('tenxbrain config set memory.core.enabled true');
     expect(JSON.parse((await cli(['status', '--json'])).out)).toMatchObject({ enabled: false, pages: 2 });
   });
 
@@ -157,7 +157,7 @@ describe('core_memory doctor check', () => {
     await put('notes/core-a', page('Core A', 'Short core preference for alice-example.', { always_load: true }), false);
     const hbHome = mkdtempSync(join(tmpdir(), 'gb-core-hb-'));
     try {
-      await withEnv({ GBRAIN_HOME: hbHome }, async () => {
+      await withEnv({ TENX_HOME: hbHome }, async () => {
         await writeHeartbeat({
           ts: new Date().toISOString(),
           event: 'session-start',
@@ -172,7 +172,7 @@ describe('core_memory doctor check', () => {
         expect(omittedCheck.status).toBe('warn');
         expect((omittedCheck.details as { delivered_last_7d?: boolean | null }).delivered_last_7d).toBe(false);
         expect(omittedCheck.message).toMatch(/hook cap|omitted core/i);
-        expect(omittedCheck.message).not.toContain('restart the gbrain MCP server');
+        expect(omittedCheck.message).not.toContain('restart the tenxbrain MCP server');
 
         await writeHeartbeat({
           ts: new Date().toISOString(),
@@ -193,7 +193,7 @@ describe('core_memory doctor check', () => {
     // Other-source session with core_chars: 0 and !core_omitted counts as core-aware (no stale-server warning)
     const zeroHome = mkdtempSync(join(tmpdir(), 'gb-core-hb-zero-'));
     try {
-      await withEnv({ GBRAIN_HOME: zeroHome }, async () => {
+      await withEnv({ TENX_HOME: zeroHome }, async () => {
         await writeHeartbeat({
           ts: new Date().toISOString(),
           event: 'session-start',

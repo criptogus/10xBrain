@@ -1,7 +1,7 @@
 /**
  * GST-3747: one member's personal sources stay away from other members' keys.
  *
- * 1. Protects: a source bound to a member (`gbrain access member source add`) is a personal source. A key bound to
+ * 1. Protects: a source bound to a member (`tenxbrain access member source add`) is a personal source. A key bound to
  *    another, non-owner member that reads the federated floor (a legacy token with no source list) reads the floor minus
  *    every personal source bound to someone else, through get_page (named and unnamed), search, query, find_pages and
  *    source_id __all__; it keeps its own member's personal source. The owner's key, and every key bound to the owner,
@@ -20,7 +20,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { explicitReadBinding, localFederatedSourceIds, noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -42,7 +42,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(who: string, op: string, params: Record<string, unknown>) {
       const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;

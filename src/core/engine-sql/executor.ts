@@ -99,7 +99,7 @@ export interface SqlExecutor {
   transaction<T>(fn: (tx: SqlExecutor) => Promise<T>): Promise<T>;
 }
 
-const JSONB_PARAM = Symbol('gbrain.engine-sql.jsonb');
+const JSONB_PARAM = Symbol('tenxbrain.engine-sql.jsonb');
 
 /** A JSONB value bound as postgres.js `sql.json(value)` on Postgres. */
 export interface JsonbParam {

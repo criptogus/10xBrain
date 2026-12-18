@@ -47,7 +47,7 @@
  * `warn` naming each failed page. Rows with no backing page or checkout
  * (slugify-floor / stub-guard-blocked slugs from the inline writer) are
  * structurally unfenceable and never gate, and neither are the rows of a
- * clone gbrain owns (#6946), which stay database-only and out of
+ * clone tenxbrain owns (#6946), which stay database-only and out of
  * reconciliation.
  */
 
@@ -58,7 +58,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import type { BrainEngine } from '../engine.ts';
 import type { Page } from '../types.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import { isTerminal, type WriteRequest } from '../persistence/model.ts';
 import { maintenanceTransaction } from '../persistence/attribution.ts';
@@ -326,7 +326,7 @@ async function refuseDestructiveReconcileOnStaleCache(
   if (state !== 'stale') return false;
   warnings.push(
     `${slug}: FACTS_PAGE_CACHE_STALE: canonical Markdown differs from the pages cache; ` +
-    'refusing destructive fact reconciliation until gbrain sync refreshes the page index.',
+    'refusing destructive fact reconciliation until tenxbrain sync refreshes the page index.',
   );
   return true;
 }
@@ -348,7 +348,7 @@ async function insertReconciledFacts<F extends ReconcileRow>(
   const allowed = inserts.filter((_, i) => decisions[i].action === 'insert');
   const flags = decisions.filter(d => d.action === 'insert');
   const inserted = allowed.length === 0 ? { inserted: 0, ids: [] as number[] }
-    : await tx.insertFacts(allowed.map(f => ({ ...f, superseded_by_row: undefined })), { source_id: sourceId }); // gbrain-allow-direct-insert: extract_facts cycle phase reconciles fence → DB
+    : await tx.insertFacts(allowed.map(f => ({ ...f, superseded_by_row: undefined })), { source_id: sourceId }); // tenxbrain-allow-direct-insert: extract_facts cycle phase reconciles fence → DB
   for (const [i, id] of inserted.ids.entries()) {
     await recordTaintEdges(tx, { table: 'facts', id, sourceId }, derivation.inputs);
     if (inserted.ids.length === allowed.length && await recordFlaggedRow(tx, flags[i], { table: 'facts', id, sourceId }) !== null) tally.flagged++;
@@ -453,7 +453,7 @@ async function filterPurgedExtractedFacts(
     }));
     const purged = await db.executeRaw<{ row_num: number }>(
       `WITH incoming AS MATERIALIZED (
-        SELECT i.row_num, i.visibility, i.entity_slug, gbrain_fact_fingerprint(i.claim) AS fp
+        SELECT i.row_num, i.visibility, i.entity_slug, tenxbrain_fact_fingerprint(i.claim) AS fp
           FROM jsonb_to_recordset($2::text::jsonb) AS i(row_num integer, claim text, visibility text, entity_slug text)
       )
       SELECT DISTINCT incoming.row_num
@@ -494,7 +494,7 @@ async function filterRederiveHiddenInserts(
   }));
   const hidden = await db.executeRaw<{ row_num: number }>(
     `WITH incoming AS MATERIALIZED (
-      SELECT i.row_num, i.visibility, i.entity_slug, gbrain_fact_fingerprint(i.claim) AS fp
+      SELECT i.row_num, i.visibility, i.entity_slug, tenxbrain_fact_fingerprint(i.claim) AS fp
         FROM jsonb_to_recordset($3::text::jsonb) AS i(row_num integer, claim text, visibility text, entity_slug text)
     )
     SELECT DISTINCT incoming.row_num
@@ -502,7 +502,7 @@ async function filterRederiveHiddenInserts(
       JOIN facts f
         ON f.source_id = $1
        AND f.source_markdown_slug = $2
-       AND gbrain_fact_fingerprint(f.fact) = incoming.fp
+       AND tenxbrain_fact_fingerprint(f.fact) = incoming.fp
       LEFT JOIN pages p
         ON p.source_id = $1
        AND p.slug = $2
@@ -521,7 +521,7 @@ async function filterRederiveHiddenInserts(
                SELECT 1 FROM fact_purges fp
                 WHERE fp.source_id = f.source_id
                   AND fp.visibility = f.visibility
-                  AND fp.fact_hash = gbrain_fact_fingerprint(f.fact)
+                  AND fp.fact_hash = tenxbrain_fact_fingerprint(f.fact)
                   AND (fp.subject IN ('*', $2::text) OR (incoming.entity_slug IS NOT NULL AND fp.subject = incoming.entity_slug))
              )
            )
@@ -532,7 +532,7 @@ async function filterRederiveHiddenInserts(
            AND live.source_markdown_slug = $2
            AND live.visibility = incoming.visibility
            AND live.expired_at IS NULL
-           AND gbrain_fact_fingerprint(live.fact) = incoming.fp
+           AND tenxbrain_fact_fingerprint(live.fact) = incoming.fp
            AND ${REDERIVE_READABLE_SQL}
            AND NOT EXISTS (
              SELECT 1 FROM needs_rederive nr2
@@ -608,7 +608,7 @@ async function planFenceReconcile(db: BrainEngine, page: PageFenceInput, slug: s
     // #6686: a fence in each section (a writer added one above the sentinel) is merged by an explicit repair.
     if (view.sections.body) {
       warnings.push(`${slug}: FACTS_FENCE_BELOW_SENTINEL: the page holds a ## Facts fence above the <!-- timeline --> sentinel and another below it `
-        + `(a split fence), so extract_facts leaves its indexed facts as they are. Preview merging them into one with gbrain repair split-facts --source ${sourceId}, `
+        + `(a split fence), so extract_facts leaves its indexed facts as they are. Preview merging them into one with tenxbrain repair split-facts --source ${sourceId}, `
         + 'then apply the hash it prints.');
       return null;
     }
@@ -728,7 +728,7 @@ async function writeFenceReconcile(tx: BrainEngine, sourceId: string, slug: stri
     retire: (await factPreimages(tx, sourceId, retiring)).map(factRetireItem), writer: 'extract_facts' });
   if (generation.state === 'held') {
     return { inserted: 0, updated: 0, deleted: 0, held: true, warnings: [`${slug}: FACTS_FENCE_HELD: ${generation.reason}: the page's facts fence is ${plan.read.state}, so its `
-      + `${retiring.length} fact row(s) were kept, not retired; gbrain doctor --only generation_held names the user's choice (restore the fence or write an empty one)`] };
+      + `${retiring.length} fact row(s) were kept, not retired; tenxbrain doctor --only generation_held names the user's choice (restore the fence or write an empty one)`] };
   }
   const tally = emptyGateTally();
   // #5575 I2: the fence rows restate the page (no model), so every write here is at the page's tier, capped at operator_curated.
@@ -760,7 +760,7 @@ async function writeFenceReconcile(tx: BrainEngine, sourceId: string, slug: stri
              SELECT 1 FROM fact_purges p
               WHERE p.source_id = f.source_id
                 AND p.visibility IN (f.visibility, u.visibility)
-                AND p.fact_hash = gbrain_fact_fingerprint(f.fact)
+                AND p.fact_hash = tenxbrain_fact_fingerprint(f.fact)
                 AND (
                   p.subject IN ('*', $3::text)
                   OR (f.entity_slug IS NOT NULL AND p.subject = f.entity_slug)
@@ -842,7 +842,7 @@ async function publishFenceReconcile(engine: BrainEngine, authority: Maintenance
 }
 
 /** Preparer for `managed_maintenance_fence_facts`: replans the page's reconcile under its key and applies it. */
-export async function prepareFenceFactsReconcile(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareFenceFactsReconcile(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const intent = row.intent as { page_id?: unknown; expected_revision?: unknown; defer_embedding?: unknown; embeddings?: Array<{ row_num: number; fact: string; model: string | null; vector: number[] }> } | null;
   const snapshot = await engine.readPageSnapshot(row.slug, { sourceId: row.source_id });
   if (!snapshot || snapshot.page.id !== Number(row.page_id) || Number(intent?.page_id) !== snapshot.page.id) {
@@ -940,7 +940,7 @@ export interface ExtractFactsOpts {
    * v0.35.5 (codex #10): brain directory for the phantom-redirect pre-pass.
    * The phantom handler needs disk access to append migrated fence rows
    * to canonical pages and to unlink phantom `.md` files. When omitted,
-   * the phantom-redirect pass is skipped (callers like `gbrain dream`
+   * the phantom-redirect pass is skipped (callers like `tenxbrain dream`
    * that don't have a brainDir, e.g. headless eval runs, still get the
    * standard fence-reconcile loop).
    */
@@ -1125,7 +1125,7 @@ export async function runExtractFacts(
   // the destructive reconciliation pass; the other pages reconcile.
   // #6610: rows the unbound-source policy keeps unfenced on database-only pages stay held out of reconciliation
   // but never gate the run; doctor fence_integrity names the opt-in that fences them.
-  // #6946, #7098: so do the database-only rows of a clone gbrain owns or a read-only mirror, which is never fenced.
+  // #6946, #7098: so do the database-only rows of a clone tenxbrain owns or a read-only mirror, which is never fenced.
   const pending = await pendingLegacyRows(engine, sourceId);
   const legacySlugs = new Set(pending.keys());
   const gating = await readOnlyCheckout(engine, sourceId) ? [] : [...pending].filter(([slug]) => !unboundRefused.has(slug));
@@ -1477,7 +1477,7 @@ async function expireDeletedPagesManaged(engine: BrainEngine, sourceId: string,
         continue;
       }
       const failure = run.fail(slug, error);
-      warnings.push(`FACTS_EXPIRE_FAILED: ${slug}: ${failure.code}: ${failure.message.slice(0, 200)} (retried by the next extract_facts run${failure.requestId ? `; gbrain write-request -- ${failure.requestId} names the refusal` : ''})`);
+      warnings.push(`FACTS_EXPIRE_FAILED: ${slug}: ${failure.code}: ${failure.message.slice(0, 200)} (retried by the next extract_facts run${failure.requestId ? `; tenxbrain write-request -- ${failure.requestId} names the refusal` : ''})`);
     }
   }
   return expired;

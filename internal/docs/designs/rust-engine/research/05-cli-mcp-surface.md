@@ -1,8 +1,8 @@
 # 05. Agent-facing surface: operations, CLI, MCP
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Reference: TypeScript gbrain v0.60.733.0 at `garrytan/gbrain` (commit 36bd05806a), read only. Eval repo at `garrytan/gbrain-evals` (commit 9ecc5b20).
+Reference: TypeScript 10xbrain v0.60.733.0 at `garrytan/10xbrain` (commit 36bd05806a), read only. Eval repo at `garrytan/10xbrain-evals` (commit 9ecc5b20).
 
 **Method.** The reference checkout has no `node_modules`, so `src/core/operations.ts` cannot be imported. The 204-entry manifest was instead read from a copy of the handler-free `src/core/operation-manifest.generated.ts` in /tmp and parsed with bun. The CLI command table was imported directly (its imports are type-only). Engine calls were mapped with a regex over `src/core/ops/*.ts` and `src/core/verbs.ts`: direct `engine.X(` calls inside each op's literal body. Helper-delegated calls are not followed, so some ops show no direct engine call. Items marked (inferred) were not confirmed by running code.
 
@@ -69,7 +69,7 @@ Legend after each name: scope `r` read, `w` write, `a` admin, `g` agent, `s` sou
 
 Local-only ops (25): purge_deleted_pages, get_skill_retention, prune_skill_revisions, retain_skill_revision, import_skill_proposal, sync_brain, file_list, file_upload, file_url, file_register, file_verify, storage_register, storage_update, takes_remove, takes_rebuild, sources_inspect, get_recent_transcripts, connectors_status, connector_sync, chronicle_backfill, extraction_review, entity_identity_link, entity_identity_unlink, code_traversal_cache_clear, migrate_embeddings.
 
-CLI-only ops (18) have `cliOnly.argv`, for example `purge_deleted_pages` maps to `gbrain pages purge-deleted --dry-run --json`. Over MCP they return `trusted_local_only` (`cliOnlyRefusal`, `src/core/ops/callable.ts`).
+CLI-only ops (18) have `cliOnly.argv`, for example `purge_deleted_pages` maps to `10xbrain pages purge-deleted --dry-run --json`. Over MCP they return `trusted_local_only` (`cliOnlyRefusal`, `src/core/ops/callable.ts`).
 
 ## 4. The roughly 30 most-used operations
 
@@ -136,7 +136,7 @@ Read verbs redact credential-shaped text for remote callers (`ctx.remote !== fal
 | `starter` | `STARTER_OPS` (41 by tally) | `surface.ts:93` |
 | `full` | all 204; default for bare `serve` | `surface.ts` header |
 
-Resolution for stdio: `GBRAIN_SURFACE` env, then `--surface` flag, then config `mcp_surface`, then `full` (`surface.ts:209-230`). `serve --http` ignores `GBRAIN_SURFACE` (`src/commands/serve.ts:294-305`). On HTTP the surface is a ceiling: each request resolves `min(ceiling, client row ?? default)`, recomputed per request (MEMORY_VERBS doc). Enforcement is fail-closed through one predicate, `isCallable` (`src/core/ops/callable.ts:25`), used by both tools/list and dispatch. A hidden op returns `unknown_tool`, so a guessed name does not leak.
+Resolution for stdio: `TENX_SURFACE` env, then `--surface` flag, then config `mcp_surface`, then `full` (`surface.ts:209-230`). `serve --http` ignores `TENX_SURFACE` (`src/commands/serve.ts:294-305`). On HTTP the surface is a ceiling: each request resolves `min(ceiling, client row ?? default)`, recomputed per request (MEMORY_VERBS doc). Enforcement is fail-closed through one predicate, `isCallable` (`src/core/ops/callable.ts:25`), used by both tools/list and dispatch. A hidden op returns `unknown_tool`, so a guessed name does not leak.
 
 ## 7. OperationContext and the trust boundary
 
@@ -148,8 +148,8 @@ Key fields (`src/core/ops/contract.ts:477-826`):
 | `transport` | `'stdio'` or `'http'`. Locality axis only; `localOnly` ops run on stdio and are denied on HTTP. Trust must not key off it |
 | `auth` | `AuthInfo`: `clientId`, `scopes`, `allowedSources`, `sourceId`, `boundTools`, `member`, `attest`, `readsUnscoped` |
 | `sourceId` | Required string; defaults to `'default'` |
-| `localFederatedSourceIds` | Federated read set; set only by trusted builders (CLI non-explicit tier, stdio without `GBRAIN_SOURCE`, legacy HTTP bearer with no grant) |
-| `explicitReadBinding` | Stdio `GBRAIN_SOURCE` or `.gbrain-source` pin; admits an explicit `source_id` only |
+| `localFederatedSourceIds` | Federated read set; set only by trusted builders (CLI non-explicit tier, stdio without `TENX_SOURCE`, legacy HTTP bearer with no grant) |
+| `explicitReadBinding` | Stdio `TENX_SOURCE` or `.tenxbrain-source` pin; admits an explicit `source_id` only |
 | `surfaceCeiling`, `stdioSurface`, `isCallable` | Surface state for `request_tools` and `whoami` |
 | `takesHoldersAllowList` | Per-token holder filter on takes; default `['world']` for MCP tokens without a row |
 | `brainId`, `admissionOrigin`, `sessionId`, `writeWaitMs`, `deferEmbeds` | Routing, attribution, write wait; `deferEmbeds` is server-side only |
@@ -183,7 +183,7 @@ Exit codes (`src/core/exit-codes.ts:18-112`, plus registry entries):
 | 3 | `confirmation_required`; nothing ran | `CONFIRMATION_REQUIRED_EXIT_CODE` |
 | 10 | write accepted, still pending (`write_pending`) | `PENDING_WRITE_EXIT_CODE` |
 | 11 | resumable budget stop | `BUDGET_STOP_EXIT_CODE` |
-| 12 | no results (opt-in via `GBRAIN_FAIL_ON_EMPTY=1`) | `NO_RESULTS_EXIT_CODE` |
+| 12 | no results (opt-in via `TENX_FAIL_ON_EMPTY=1`) | `NO_RESULTS_EXIT_CODE` |
 | 13 | harness wired, verify pending | `HARNESS_PENDING_VERIFY_EXIT_CODE` |
 | 14 | harness cleanup pending | `HARNESS_CLEANUP_PENDING_EXIT_CODE` |
 | 15 | no edition in force for `as_of` | `VALID_TIME_NOT_IN_FORCE_EXIT_CODE` |
@@ -201,10 +201,10 @@ Error envelope (`docs/protocol/AGENT_OPERATOR_v1.md:598-620`): `error` (frozen l
 ## 10. MCP server and transports
 
 - stdio: `startMcpServer` (`src/mcp/server.ts:339`) uses the MCP SDK's `ListTools` and `CallTool` handlers (`:443`, `:460`). Requests come in with `remote: true`, `transport: 'stdio'` (`:496-500`). Message cap is 64 MiB (`src/mcp/stdio-lifecycle.ts:26`). `request_tools` can widen the session surface.
-- Result shape: `ToolResult` (`src/mcp/dispatch.ts:163`) is `{content: [{type:'text', text}], isError?, _meta?, structuredContent?}`. Notices ride extra text blocks with a fixed prefix and `_meta.gbrain_notices`.
-- HTTP: `startHttpTransport` (`src/mcp/http-transport.ts:212`). Routes: `/health` (`:366`), `/mcp` (`:356` onward). Legacy bearer tokens are matched by SHA-256 hex digest (`:76-78`). Body cap is 1 MiB (`:69`, override `GBRAIN_HTTP_MAX_BODY_BYTES`). The OAuth path uses the SDK's 4 MiB limit.
+- Result shape: `ToolResult` (`src/mcp/dispatch.ts:163`) is `{content: [{type:'text', text}], isError?, _meta?, structuredContent?}`. Notices ride extra text blocks with a fixed prefix and `_meta.tenxbrain_notices`.
+- HTTP: `startHttpTransport` (`src/mcp/http-transport.ts:212`). Routes: `/health` (`:366`), `/mcp` (`:356` onward). Legacy bearer tokens are matched by SHA-256 hex digest (`:76-78`). Body cap is 1 MiB (`:69`, override `TENX_HTTP_MAX_BODY_BYTES`). The OAuth path uses the SDK's 4 MiB limit.
 - Rate limits (`src/mcp/rate-limit.ts:148-155`): per-IP 30 per minute, per-token 60 per minute, LRU of 10,000 keys. Each is overridable by env.
-- OAuth 2.1 (`src/commands/serve-http-oauth.ts`, `src/core/oauth-provider.ts`): the SDK's `mcpAuthRouter` provides `/authorize`, `/token`, `/register`, `/revoke` (`:184`). Custom handlers add `client_credentials` before the router, `/.well-known/oauth-authorization-server` (`:190`), `/.well-known/oauth-protected-resource` (`:216`) and `/.well-known/gbrain` (`:223`). PKCE S256 is validated by the provider (`oauth-provider.ts:573`). Client auth methods are `client_secret_post`, `client_secret_basic`, `none`. Default access-token TTL is 3,600 s and refresh TTL 30 days (`oauth-provider.ts:232-235`). Hard cap `TOKEN_TTL_MAX_SECONDS = 7,776,000` (`src/core/grants/model.ts:20`). DCR TTL clamps to at least 300 s (`oauth-provider.ts:285`). `client_credentials` via DCR is refused unless the operator allows it (`:382`).
+- OAuth 2.1 (`src/commands/serve-http-oauth.ts`, `src/core/oauth-provider.ts`): the SDK's `mcpAuthRouter` provides `/authorize`, `/token`, `/register`, `/revoke` (`:184`). Custom handlers add `client_credentials` before the router, `/.well-known/oauth-authorization-server` (`:190`), `/.well-known/oauth-protected-resource` (`:216`) and `/.well-known/10xbrain` (`:223`). PKCE S256 is validated by the provider (`oauth-provider.ts:573`). Client auth methods are `client_secret_post`, `client_secret_basic`, `none`. Default access-token TTL is 3,600 s and refresh TTL 30 days (`oauth-provider.ts:232-235`). Hard cap `TOKEN_TTL_MAX_SECONDS = 7,776,000` (`src/core/grants/model.ts:20`). DCR TTL clamps to at least 300 s (`oauth-provider.ts:285`). `client_credentials` via DCR is refused unless the operator allows it (`:382`).
 - Serve flags: `--http`, `--port` (`src/commands/serve.ts:368`), `--token-ttl` (`:371`), `--surface`, `--advertise`, `--access read-only` (stdio only), `--stdio-member`.
 
 ## 11. Contract guards and conformance oracles
@@ -214,13 +214,13 @@ Error envelope (`docs/protocol/AGENT_OPERATOR_v1.md:598-620`): `error` (frozen l
 | `test/operation-manifest.test.ts` | manifest freshness, equality with live registry, handler-free startup | Yes as data: export the manifest as JSON and diff it |
 | `test/operations-*.test.ts` (allow-list, trust-boundary, source-isolation matrix, coverage ledger, descriptions) | authorization and isolation per op | Yes, as black-box cases over the wire |
 | `test/mcp-tool-list-snapshot.test.ts`, `test/mcp-surface.test.ts` | tools/list per surface | Yes: byte or set compare |
-| `test/memory-verbs-conformance.test.ts` (896 lines) with `test/fixtures/memory-verbs/cases.json` (24 cases) | verb shape, enums, budget arithmetic, idempotent forget, private facts absent for remote | Yes, best oracle: run over HTTP with `gbrain protocol conformance --target` (`src/commands/protocol.ts:60`) |
+| `test/memory-verbs-conformance.test.ts` (896 lines) with `test/fixtures/memory-verbs/cases.json` (24 cases) | verb shape, enums, budget arithmetic, idempotent forget, private facts absent for remote | Yes, best oracle: run over HTTP with `10xbrain protocol conformance --target` (`src/commands/protocol.ts:60`) |
 | `test/fixtures/agent-contract/v1/*.json` and `test/agent-contract-goldens.test.ts` | frozen wire envelopes; `next` is recomputed, never stored | Yes: the goldens are plain JSON |
 | `test/fixtures/goldens/cli/*.json`, `test/fixtures/cli-contract/help-baseline.json`, `test/cli-command-table.test.ts` | command table, help text, dispatch order | Partly; help text is useful, dispatch order is TS-specific |
 | `scripts/check-agent-contract.ts` (559 lines) with `scripts/agent-contract-baselines/*.tsv` (12 files, 129 rows) | 16 source rules; baselines are shrink-only; zero-baseline rules include `unregistered-code`, `code-naming`, `generic-suggestion`, `defaulted-suggestion` | No: it is a TypeScript AST scanner. Port the rule list and the registry-code check |
-| `test/fixtures/guards/check-agent-contract.ts` | fixture tree for the scanner (`GBRAIN_GUARD_ROOT` seam) | Only as a pattern |
+| `test/fixtures/guards/check-agent-contract.ts` | fixture tree for the scanner (`TENX_GUARD_ROOT` seam) | Only as a pattern |
 | `src/core/error-registry.ts` to `docs/guides/error-codes.md` (generated) | one row per code with class, exit, legacy value | Yes: generate a Rust table from the same source |
-| `eval/runner/mcp-contract.ts` (gbrain-evals, BrainBench cat 12) | trusted vs untrusted inputs across operations | No: imports `gbrain/operations` in-process over PGLite (`:20-23`). Needs an over-the-wire rewrite |
+| `eval/runner/mcp-contract.ts` (10xbrain-evals, BrainBench cat 12) | trusted vs untrusted inputs across operations | No: imports `10xbrain/operations` in-process over PGLite (`:20-23`). Needs an over-the-wire rewrite |
 
 ## Rust engine implications
 
@@ -248,7 +248,7 @@ Error envelope (`docs/protocol/AGENT_OPERATOR_v1.md:598-620`): `error` (frozen l
 - 930 params spread over 204 ops; most validation lives in per-op code plus `validate-params.ts` (322 lines). A Rust port that validates less will drift from the tools/list schema.
 - Description strings in the manifest are read by agents and drive behaviour. Treat them as data and copy them verbatim.
 - The write path has multi-step receipts, `write_pending`, and `--accept-pending`. Getting exit 10 and the receipt right matters more than the internal journal design.
-- `gbrain-evals` imports the TS library directly. Anything that breaks that import breaks the eval harness until it is rewritten over the wire.
+- `10xbrain-evals` imports the TS library directly. Anything that breaks that import breaks the eval harness until it is rewritten over the wire.
 
 ## Open questions
 

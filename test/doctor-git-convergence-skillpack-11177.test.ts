@@ -75,7 +75,7 @@ describe('#11177 git_convergence includes untracked skillpack bundle files', () 
       'skills/new-skill/references/guide.md',
     ]);
     expect(check!.fix?.argv).toEqual([
-      'gbrain', 'git', 'commit-push', '--path', repo.root, '-m', 'gbrain: persist canonical memory update', '--',
+      'tenxbrain', 'git', 'commit-push', '--path', repo.root, '-m', 'tenxbrain: persist canonical memory update', '--',
       'skillpack.json', 'skills/new-skill/SKILL.md', 'skills/new-skill/references/guide.md',
     ]);
 
@@ -83,7 +83,7 @@ describe('#11177 git_convergence includes untracked skillpack bundle files', () 
       repo: repo.root,
       cwd: repo.root,
       paths: rootEntry.uncommitted_pages!,
-      message: 'gbrain: persist canonical memory update',
+      message: 'tenxbrain: persist canonical memory update',
     });
     expect(fixed.committed).toBeTruthy();
     const committedFiles = git(repo.root, 'show', '--name-only', '--format=', fixed.committed!).split('\n').filter(Boolean).sort();

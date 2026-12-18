@@ -147,7 +147,7 @@ export async function sweepContacts(
       addCounts(rev.counts);
     }
   }
-  if (totals.contacts) deps.log(`[google] contacts identity links: ${totals.linked} linked, ${totals.unlinked} unlinked, ${totals.waiting} waiting for the owner (gbrain sync status --source ${deps.sourceId})`);
+  if (totals.contacts) deps.log(`[google] contacts identity links: ${totals.linked} linked, ${totals.unlinked} unlinked, ${totals.waiting} waiting for the owner (tenxbrain sync status --source ${deps.sourceId})`);
 }
 
 async function sweepContactList(
@@ -374,7 +374,7 @@ async function throughHolds(deps: GoogleSyncDeps, summary: GoogleSyncSummary, ho
     if (classified.class === 'content') await holds.fail(item.key, e, { version: item.version, meta: { title: item.title } });
     summary.failedFiles++;
     deps.log(`[google] ${JSON.stringify(item.key)} failed (${classified.code}): ${classified.message}; `
-      + (classified.class === 'content' ? `counted toward a hold (see: gbrain sources status ${deps.sourceId})` : 'retried on the next sync'));
+      + (classified.class === 'content' ? `counted toward a hold (see: tenxbrain sources status ${deps.sourceId})` : 'retried on the next sync'));
     if (wasHeld) return true;
     markPartial(summary, `${JSON.stringify(item.key)} failed (${classified.code}): ${classified.message}`, true);
     return false;
@@ -540,8 +540,8 @@ function recordCalendarUnreadable(deps: GoogleSyncDeps, state: GoogleSourceState
   if (httpStatus === null) return false;
   state.calendar_unreadable = { code: 'calendar_unreadable', calendar_id: deps.cfg.calendarId, http_status: httpStatus, at: new Date().toISOString() };
   deps.log(`[google] calendar_unreadable: ${deps.cfg.account} cannot read calendar "${deps.cfg.calendarId}" (HTTP ${httpStatus}); no events were synced. `
-    + `List the calendars it can read: gbrain google calendars --account ${deps.cfg.account}; `
-    + `then point the source at one: gbrain sources set-calendar ${deps.sourceId} <calendar-id>`);
+    + `List the calendars it can read: tenxbrain google calendars --account ${deps.cfg.account}; `
+    + `then point the source at one: tenxbrain sources set-calendar ${deps.sourceId} <calendar-id>`);
   return true;
 }
 
@@ -589,7 +589,7 @@ async function applyEvent(deps: GoogleSyncDeps, ev: CalendarEventData, range: Ca
  * listed window but that the complete list no longer names (cancelled or
  * deleted upstream), and the sweep's pages whose event starts at or past the
  * horizon (#5442: a windowed list never names those). Nothing before the
- * floor qualifies. More than 200 at once needs GBRAIN_ALLOW_MASS_RECONCILE,
+ * floor qualifies. More than 200 at once needs TENX_ALLOW_MASS_RECONCILE,
  * and a refusal aborts the whole cleanup and marks the run partial.
  */
 async function reconcileCalendarWindow(deps: GoogleSyncDeps, listedIds: ReadonlySet<string>, range: CalendarSyncWindow,

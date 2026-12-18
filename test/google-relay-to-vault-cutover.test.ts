@@ -1,13 +1,13 @@
 /**
- * GST-3849 (g2-d8, g2-d4): the supported cutover from the shared gbrain.io
+ * GST-3849 (g2-d8, g2-d4): the supported cutover from the shared tenxbrain.io
  * relay to the account's own OAuth client, rehearsed on a seeded brain.
  *
- * A Google source on `g_access: gbrainio` imports a synthetic mailbox (one
+ * A Google source on `g_access: tenxbrainio` imports a synthetic mailbox (one
  * private sender), `sources set-access <id> vault` moves it onto a byo vault
  * entry, and a REST sync against a fake Gmail serving the same threads plus a
  * new one must land on the same source and the same pages: no duplicate, none
  * lost, the private thread still private, tiers still on, every page listed
- * by listGoogleProvenance, and the gbrain.io reader never called again. The
+ * by listGoogleProvenance, and the tenxbrain.io reader never called again. The
  * refusals (non-Google source, no or relay vault entry, no refresh token,
  * unsupported target, managed brain without --yes) write nothing.
  *
@@ -18,7 +18,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseGoogleSourceConfig, runGoogleSync } from '../src/core/google/google-source.ts';
-import { gbrainioRunner, type GbrainioRun, type GbrainioRunResult } from '../src/core/google/gbrainio-gmail.ts';
+import { tenxbrainioRunner, type tenxbrainioRun, type tenxbrainioRunResult } from '../src/core/google/tenxbrainio-gmail.ts';
 import { listGoogleProvenance } from '../src/core/google/provenance.ts';
 import { setSourceAccess } from '../src/commands/sources-set-access.ts';
 import { parseSourceConfig } from '../src/core/sources-load.ts';
@@ -37,8 +37,8 @@ const CLIENT_ID = '000-example.apps.googleusercontent.com';
 const NOW_MS = Math.floor(Date.now() / 1000) * 1000;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const realRun = gbrainioRunner.run;
-afterEach(() => { gbrainioRunner.run = realRun; });
+const realRun = tenxbrainioRunner.run;
+afterEach(() => { tenxbrainioRunner.run = realRun; });
 
 interface Msg { id: string; tid: string; ms: number; from: string; to: string; subject: string; sent?: boolean }
 
@@ -51,13 +51,13 @@ const MAIL: Msg[] = [
 const NEW_THREAD: Msg = { id: '9a9a9a9a9a9a9a01', tid: '9a9a9a9a9a9a9a00', ms: NOW_MS - 1 * HOUR, from: 'Acme Example <team@acme-example.invalid>', to: OWNER, subject: 'Kickoff' };
 const PRIVATE_TID = 'f6f6f6f6f6f6f600';
 
-/** A synthetic gbrain.io terminal over the mailbox (search by epoch window, thread show, labels, send-as). */
-function fakeGbrainio(mail: Msg[]) {
+/** A synthetic tenxbrain.io terminal over the mailbox (search by epoch window, thread show, labels, send-as). */
+function faketenxbrainio(mail: Msg[]) {
   const calls: string[][] = [];
-  const run: GbrainioRun = async (_command, args) => {
+  const run: tenxbrainioRun = async (_command, args) => {
     calls.push(args);
     const account = args[args.indexOf('-a') + 1]!;
-    const out = (body: Record<string, unknown>): GbrainioRunResult => ({ exitCode: 0, stdout: JSON.stringify({ account, ...body }), stderr: '' });
+    const out = (body: Record<string, unknown>): tenxbrainioRunResult => ({ exitCode: 0, stdout: JSON.stringify({ account, ...body }), stderr: '' });
     const row = (m: Msg) => ({ account, id: m.id, thread_id: m.tid, received_at: new Date(m.ms).toISOString(), from: m.from, to: m.to, cc: '',
       subject: m.subject, state: m.sent ? 'sent' : 'received' });
     const [, , verb, sub] = args;
@@ -78,7 +78,7 @@ function fakeGbrainio(mail: Msg[]) {
     }
     return { exitCode: 2, stdout: '', stderr: 'unexpected fixture command' };
   };
-  gbrainioRunner.run = run;
+  tenxbrainioRunner.run = run;
   return calls;
 }
 
@@ -142,7 +142,7 @@ function privateList(lines: string[]): string {
   return file;
 }
 
-const gbrainioConfig = (extra: Record<string, unknown> = {}) => ({ kind: 'google', g_account: OWNER, g_access: 'gbrainio', g_history_days: 30, ...extra });
+const tenxbrainioConfig = (extra: Record<string, unknown> = {}) => ({ kind: 'google', g_account: OWNER, g_access: 'tenxbrainio', g_history_days: 30, ...extra });
 
 async function readConfig(engine: BrainEngine, id: string) {
   const src = (await engine.listAllSources()).find((s) => s.id === id);
@@ -162,12 +162,12 @@ async function refusal(run: Promise<unknown>) {
   return e!;
 }
 
-test('relay to vault cutover: same source, same pages, private stays private, tiers stay on, gbrain.io never read again', async () => withEnv(env, async () => {
+test('relay to vault cutover: same source, same pages, private stays private, tiers stay on, tenxbrain.io never read again', async () => withEnv(env, async () => {
   for (const engine of engines) {
     const file = privateList(['# owner-only senders', 'alice@example.com']);
-    const f = await source(engine, gbrainioConfig({ g_private_senders_file: file }));
+    const f = await source(engine, tenxbrainioConfig({ g_private_senders_file: file }));
     const mail = MAIL.map((m) => ({ ...m }));
-    fakeGbrainio(mail);
+    faketenxbrainio(mail);
     const relayCfg = parseGoogleSourceConfig(await readConfig(engine, f.id), f.dir);
     expect(relayCfg.ingestTiers).toBe(true);
     expect((await runGoogleSync(engine, f.id, relayCfg, options)).status).not.toBe('partial');
@@ -181,16 +181,16 @@ test('relay to vault cutover: same source, same pages, private stays private, ti
 
     const vault = vaultWith({ client_ref: 'byo' });
     const moved = await setSourceAccess(engine, { id: f.id, target: 'vault', yes: true, vault });
-    expect(moved).toMatchObject({ source_id: f.id, requested_access: 'vault', previous_access: 'gbrainio', effective_access: 'vault', changed: true,
+    expect(moved).toMatchObject({ source_id: f.id, requested_access: 'vault', previous_access: 'tenxbrainio', effective_access: 'vault', changed: true,
       ingest_tiers: true, private_senders_file: file, services: ['gmail'] });
     const stored = await readConfig(engine, f.id);
     expect(stored).toMatchObject({ kind: 'google', g_account: OWNER, g_ingest_tiers: true, g_services: 'gmail', g_private_senders_file: file });
     expect(stored.g_access ?? null).toBeNull();
-    expect(stored.g_gbrainio_command ?? null).toBeNull();
+    expect(stored.g_tenxbrainio_command ?? null).toBeNull();
     expect(await setSourceAccess(engine, { id: f.id, target: 'vault', vault })).toMatchObject({ changed: false, effective_access: 'vault' });
 
     const relayCalls: string[][] = [];
-    gbrainioRunner.run = async (_command, args) => { relayCalls.push(args); return { exitCode: 2, stdout: '', stderr: 'relay must not be called after the cutover' }; };
+    tenxbrainioRunner.run = async (_command, args) => { relayCalls.push(args); return { exitCode: 2, stdout: '', stderr: 'relay must not be called after the cutover' }; };
     mail.push({ ...NEW_THREAD });
     const rest = fakeGmailRest(mail);
     const vaultCfg = parseGoogleSourceConfig(stored, f.dir);
@@ -228,7 +228,7 @@ test('set-access refuses before any write: non-Google source, unsupported target
     expect((await refusal(setSourceAccess(engine, { id: gh.id, target: 'vault', yes: true, vault: vaultWith({ client_ref: 'byo' }) }))).message).toContain('not a Google source');
     expect((await refusal(setSourceAccess(engine, { id: 'no-such-source', target: 'vault', vault: vaultWith({ client_ref: 'byo' }) }))).code).toBe('not_found');
 
-    const f = await source(engine, gbrainioConfig({ g_private_senders_file: privateList(['alice@example.com']) }));
+    const f = await source(engine, tenxbrainioConfig({ g_private_senders_file: privateList(['alice@example.com']) }));
     const original = await readConfig(engine, f.id);
     const unsupported = await refusal(setSourceAccess(engine, { id: f.id, target: 'command', yes: true, vault: vaultWith({ client_ref: 'byo' }) }));
     expect(unsupported.code).toBe('invalid_params');
@@ -237,7 +237,7 @@ test('set-access refuses before any write: non-Google source, unsupported target
     for (const vault of [vaultWith(null), vaultWith({ client_ref: 'hosted-relay' })]) {
       const e = await refusal(setSourceAccess(engine, { id: f.id, target: 'vault', yes: true, vault }));
       expect(e.code).toBe('not_connected');
-      expect(e.fix?.argv).toEqual(['gbrain', 'google', 'setup', '--personal', '--account', OWNER]);
+      expect(e.fix?.argv).toEqual(['tenxbrain', 'google', 'setup', '--personal', '--account', OWNER]);
     }
     const noRefresh = await refusal(setSourceAccess(engine, { id: f.id, target: 'vault', yes: true, vault: vaultWith({ client_ref: 'byo', refresh: false }) }));
     expect(noRefresh.code).toBe('no_refresh_token');
@@ -249,7 +249,7 @@ test('set-access refuses before any write: non-Google source, unsupported target
 
     const managed = await refusal(setSourceAccess(engine, { id: f.id, target: 'vault', vault: vaultWith({ client_ref: 'byo' }) }));
     expect(managed.code).toBe('confirmation_required');
-    expect(managed.fix?.argv).toEqual(['gbrain', 'sources', 'set-access', f.id, 'vault', '--yes']);
+    expect(managed.fix?.argv).toEqual(['tenxbrain', 'sources', 'set-access', f.id, 'vault', '--yes']);
 
     expect(await readConfig(engine, f.id)).toEqual(original);
   }

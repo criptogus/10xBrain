@@ -14,7 +14,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 // A stub guard fails when its fixture root holds a file named BAD.
-const FLAGS_BAD = '#!/usr/bin/env bash\n[ ! -e "$GBRAIN_GUARD_ROOT/BAD" ]\n';
+const FLAGS_BAD = '#!/usr/bin/env bash\n[ ! -e "$TENX_GUARD_ROOT/BAD" ]\n';
 const NO_OP = '#!/usr/bin/env bash\nexit 0\n';
 
 function repo(guards: Record<string, { script: string; trees: Record<string, boolean> }>): string {
@@ -66,7 +66,7 @@ describe('scripts/guard-self-test.sh', () => {
   test('a pair whose exit code was never recorded fails, whatever the guard returned', () => {
     // The stub puts a directory where its bad tree's exit-code file goes, so the harness cannot record it.
     const dir = repo({
-      'check-gone.sh': { script: '#!/usr/bin/env bash\nmkdir -p "$OUT_DIR/check-gone.sh.bad.rc"\n[ ! -e "$GBRAIN_GUARD_ROOT/BAD" ]\n', trees: { bad: true, good: false } },
+      'check-gone.sh': { script: '#!/usr/bin/env bash\nmkdir -p "$OUT_DIR/check-gone.sh.bad.rc"\n[ ! -e "$TENX_GUARD_ROOT/BAD" ]\n', trees: { bad: true, good: false } },
     });
     const result = run(dir);
     expect(result.status).toBe(1);
@@ -89,20 +89,20 @@ describe('scripts/guard-self-test.sh', () => {
     const bad = spawnSync('bash', [script], {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, GBRAIN_GUARD_ROOT: join(root, 'test/fixtures/guards/check-skill-brain-first.sh/bad') },
+      env: { ...process.env, TENX_GUARD_ROOT: join(root, 'test/fixtures/guards/check-skill-brain-first.sh/bad') },
     });
     expect(bad.status, bad.stdout + bad.stderr).not.toBe(0);
     const good = spawnSync('bash', [script], {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, GBRAIN_GUARD_ROOT: join(root, 'test/fixtures/guards/check-skill-brain-first.sh/good') },
+      env: { ...process.env, TENX_GUARD_ROOT: join(root, 'test/fixtures/guards/check-skill-brain-first.sh/good') },
     });
     expect(good.status, good.stdout + good.stderr).toBe(0);
   });
 
   test('a guard that reads stdin does not drain other queued cases in the same worker', () => {
     const dir = repo({
-      'check-reads-stdin.sh': { script: '#!/usr/bin/env bash\ncat >/dev/null\n[ ! -e "$GBRAIN_GUARD_ROOT/BAD" ]\n', trees: { bad: true, good: false } },
+      'check-reads-stdin.sh': { script: '#!/usr/bin/env bash\ncat >/dev/null\n[ ! -e "$TENX_GUARD_ROOT/BAD" ]\n', trees: { bad: true, good: false } },
       'check-after.sh': { script: FLAGS_BAD, trees: { bad: true, good: false } },
     });
     const result = spawnSync('bash', ['scripts/guard-self-test.sh'], { cwd: dir, encoding: 'utf8', env: { ...process.env, GUARD_SELF_TEST_JOBS: '1' } });
@@ -123,7 +123,7 @@ describe('scripts/guard-self-test.sh', () => {
   test('SIGTERM exits 143 and terminates in-flight worker guard children without leaving orphans', async () => {
     const dir = repo({
       'check-slow.sh': {
-        script: '#!/usr/bin/env bash\nprintf "%s\n" "$$" > "$GBRAIN_GUARD_ROOT/child.pid"\nexec sleep 30\n',
+        script: '#!/usr/bin/env bash\nprintf "%s\n" "$$" > "$TENX_GUARD_ROOT/child.pid"\nexec sleep 30\n',
         trees: { bad: true, good: false },
       },
     });

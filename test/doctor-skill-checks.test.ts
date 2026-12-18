@@ -8,9 +8,9 @@
  *   - a tampered file -> warn listing it in details.modified;
  *   - >5 drifted files -> the ", … +N more" sample truncation;
  *   - fresh manifest -> ok naming the tracked-file count;
- *   - skillCurrencyCheck with workspace === gbrain repo root -> ok / N-A;
+ *   - skillCurrencyCheck with workspace === tenxbrain repo root -> ok / N-A;
  *   - skillCurrencyCheck against an empty workspace -> warn recommending
- *     `gbrain skillpack sync` (bundled skills classify as `new`);
+ *     `tenxbrain skillpack sync` (bundled skills classify as `new`);
  *   - skillPreconditionsCheck with a null engine -> ok skip.
  *
  * All fixtures live in mkdtemp dirs; no engine and no env mutation needed.
@@ -29,7 +29,7 @@ import {
   SKILLS_MANIFEST_FILENAME,
   computeSkillsManifest,
 } from '../src/core/skills-integrity.ts';
-import { findGbrainRoot } from '../src/core/skillpack/bundle.ts';
+import { findtenxbrainRoot } from '../src/core/skillpack/bundle.ts';
 import { renderSkillsBlock, SKILLS_BLOCK_BEGIN, SKILLS_BLOCK_END } from '../src/core/setup/skills-block.ts';
 import { skillsIndexedIn } from '../src/core/skills/index-block.ts';
 
@@ -49,7 +49,7 @@ function makeDir(prefix: string): string {
 
 /** Write `files` into a fresh tmpdir and (optionally) a matching manifest. */
 function makeSkillsDir(files: Record<string, string>, withManifest: boolean): string {
-  const dir = makeDir('gbrain-skillcheck-');
+  const dir = makeDir('tenxbrain-skillcheck-');
   for (const [name, content] of Object.entries(files)) {
     writeFileSync(join(dir, name), content);
   }
@@ -116,33 +116,33 @@ describe('skillsManifestIntegrityCheck', () => {
 });
 
 describe('skillCurrencyCheck', () => {
-  test('workspace === gbrain repo root -> ok / not applicable', () => {
-    const root = findGbrainRoot();
+  test('workspace === tenxbrain repo root -> ok / not applicable', () => {
+    const root = findtenxbrainRoot();
     expect(root).not.toBeNull();
     const check = skillCurrencyCheck(join(root!, 'skills'));
     expect(check.name).toBe('skill_currency');
     expect(check.status).toBe('ok');
-    expect(check.message).toBe('skill currency not applicable (running inside the gbrain repo)');
+    expect(check.message).toBe('skill currency not applicable (running inside the tenxbrain repo)');
   });
 
-  test('workspace missing bundled skills -> warn recommending `gbrain skillpack sync`', () => {
-    const workspace = makeDir('gbrain-currency-ws-');
+  test('workspace missing bundled skills -> warn recommending `tenxbrain skillpack sync`', () => {
+    const workspace = makeDir('tenxbrain-currency-ws-');
     const skillsDir = join(workspace, 'skills');
     mkdirSync(skillsDir, { recursive: true });
     const check = skillCurrencyCheck(skillsDir);
     expect(check.status).toBe('warn');
     expect(check.message).toContain('new built-in skill(s) available');
-    expect(check.message).toContain('`gbrain skillpack sync`');
+    expect(check.message).toContain('`tenxbrain skillpack sync`');
     const details = check.details as { new: string[]; drifted: string[] };
     expect(details.new.length).toBeGreaterThan(0);
   });
 
-  test('skills the spring-loaded index already lists are not reported as missing or sent to `gbrain skillpack sync`', () => {
-    const workspace = makeDir('gbrain-currency-spring-');
+  test('skills the spring-loaded index already lists are not reported as missing or sent to `tenxbrain skillpack sync`', () => {
+    const workspace = makeDir('tenxbrain-currency-spring-');
     const skillsDir = join(workspace, 'skills');
     mkdirSync(skillsDir, { recursive: true });
     const without = (skillCurrencyCheck(skillsDir).details as { new: string[] }).new;
-    const agents = `# Agent\n\n${SKILLS_BLOCK_BEGIN}\n${renderSkillsBlock('openclaw', '/home/alice-example/.bun/bin/gbrain')}\n${SKILLS_BLOCK_END}\n`;
+    const agents = `# Agent\n\n${SKILLS_BLOCK_BEGIN}\n${renderSkillsBlock('openclaw', '/home/alice-example/.bun/bin/tenxbrain')}\n${SKILLS_BLOCK_END}\n`;
     writeFileSync(join(workspace, 'AGENTS.md'), agents);
     const indexed = skillsIndexedIn(agents);
     const check = skillCurrencyCheck(skillsDir);
@@ -154,19 +154,19 @@ describe('skillCurrencyCheck', () => {
   });
 
   // #5606: on a managed canonical worktree `skillpack sync` is refused, so the hint names the coordinator route instead.
-  test('a managed workspace is pointed at import_skill_proposal, never at `gbrain skillpack sync`', () => {
-    const workspace = makeDir('gbrain-currency-managed-');
+  test('a managed workspace is pointed at import_skill_proposal, never at `tenxbrain skillpack sync`', () => {
+    const workspace = makeDir('tenxbrain-currency-managed-');
     const skillsDir = join(workspace, 'skills');
     mkdirSync(skillsDir, { recursive: true });
-    writeFileSync(join(workspace, '.gbrain-managed'), JSON.stringify({ managed: true, version: 1 }));
+    writeFileSync(join(workspace, '.tenxbrain-managed'), JSON.stringify({ managed: true, version: 1 }));
     const check = skillCurrencyCheck(skillsDir);
     expect(check.status).toBe('warn');
     expect(check.message).toContain('managed canonical worktree');
     expect(check.message).toContain('import_skill_proposal');
-    expect(check.message).not.toContain('Add them with `gbrain skillpack sync`');
+    expect(check.message).not.toContain('Add them with `tenxbrain skillpack sync`');
     let refusal: unknown;
     try { assertLegacySkillFilesystemWrite(join(skillsDir, 'brain-ops', 'SKILL.md')); } catch (error) { refusal = error; }
-    expect(refusal).toMatchObject({ code: 'skill_bundle_required', suggestion: expect.stringContaining('gbrain call --source <source> import_skill_proposal') });
+    expect(refusal).toMatchObject({ code: 'skill_bundle_required', suggestion: expect.stringContaining('tenxbrain call --source <source> import_skill_proposal') });
     expect((refusal as { message: string }).message).toContain('reference --apply-clean-hunks');
   });
 });
@@ -187,7 +187,7 @@ describe('skillPreconditionsCheck', () => {
   });
 
   test('null engine -> ok skip (no connected brain)', async () => {
-    const dir = makeDir('gbrain-precond-');
+    const dir = makeDir('tenxbrain-precond-');
     const check = await skillPreconditionsCheck(dir, null);
     expect(check.name).toBe('skill_preconditions');
     expect(check.status).toBe('ok');
@@ -203,7 +203,7 @@ describe('skillPreconditionsCheck', () => {
     await engine.putPage('notes/one', {
       type: 'note', title: 'One', compiled_truth: 'corpus content',
     }, { sourceId: 'default' });
-    const dir = makeDir('gbrain-precond-live-');
+    const dir = makeDir('tenxbrain-precond-live-');
     mkdirSync(join(dir, 'needs-corpus'));
     writeFileSync(
       join(dir, 'needs-corpus', 'SKILL.md'),
@@ -219,7 +219,7 @@ describe('skillPreconditionsCheck', () => {
     await engine.executeRaw(
       `INSERT INTO sources (id, name) VALUES ('newsrc', 'newsrc') ON CONFLICT (id) DO NOTHING`,
     );
-    const dir2 = makeDir('gbrain-precond-live2-');
+    const dir2 = makeDir('tenxbrain-precond-live2-');
     mkdirSync(join(dir2, 'needs-newsrc'));
     writeFileSync(
       join(dir2, 'needs-newsrc', 'SKILL.md'),

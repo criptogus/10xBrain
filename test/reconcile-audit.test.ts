@@ -27,11 +27,11 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); });
 
 async function fixture(run: (root: string, source: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-audit-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-audit-'));
   const root = join(home, 'canonical');
   mkdirSync(root);
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
       await resetPgliteState(engine);
       await engine.setConfig('version', version);
       const source = `audit-${randomUUID().slice(0, 8)}`;
@@ -85,12 +85,12 @@ test('audit reports database-only pages separately; a legacy row without source_
 }), 60_000);
 
 test('a page typed by a schema pack path rule, whose file has no type line, is not drift', () => fixture(async (root, source) => {
-  const packDir = join(process.env.GBRAIN_HOME!, '.gbrain', 'schema-packs', 'path-typed');
+  const packDir = join(process.env.TENX_HOME!, '.tenxbrain', 'schema-packs', 'path-typed');
   mkdirSync(packDir, { recursive: true });
-  writeFileSync(join(packDir, 'pack.yaml'), `api_version: gbrain-schema-pack-v1
+  writeFileSync(join(packDir, 'pack.yaml'), `api_version: tenxbrain-schema-pack-v1
 name: path-typed
 version: 1.0.0
-extends: gbrain-base-v2
+extends: tenxbrain-base-v2
 page_types:
   - name: standup
     primitive: temporal
@@ -103,7 +103,7 @@ page_types:
         when:
           path_pattern: '^standups/'
 `);
-  await withEnv({ GBRAIN_SCHEMA_PACK: 'path-typed' }, async () => {
+  await withEnv({ TENX_SCHEMA_PACK: 'path-typed' }, async () => {
     const slug = 'standups/monday';
     const content = '---\ntitle: Monday\n---\nA synthetic standup.\n';
     const pack = await loadActivePackForEngine(engine, { remote: false, sourceId: source });
@@ -167,11 +167,11 @@ test('audit never claims an owner for an unbound source', () => fixture(async (_
 }), 60_000);
 
 test('audit without an existing host identity refuses without creating private state', () => fixture(async (_root, source) => {
-  const otherHome = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-read-only-'));
+  const otherHome = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-read-only-'));
   try {
-    await withEnv({ GBRAIN_HOME: otherHome }, async () => {
+    await withEnv({ TENX_HOME: otherHome }, async () => {
       await expect(auditCanonicalSource(engine, source)).rejects.toMatchObject({ code: 'owner_unavailable' });
-      expect(existsSync(join(otherHome, '.gbrain'))).toBe(false);
+      expect(existsSync(join(otherHome, '.tenxbrain'))).toBe(false);
     });
   } finally { rmSync(otherHome, { recursive: true, force: true }); }
 }), 60_000);

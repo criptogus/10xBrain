@@ -1,5 +1,5 @@
 /**
- * The `gbrain serve` hang GBRA-49's LongMemEval scoreboard hit on 0.60.106.0 (PGLite, 99.5% CPU for 9.5 h after a
+ * The `tenxbrain serve` hang GBRA-49's LongMemEval scoreboard hit on 0.60.106.0 (PGLite, 99.5% CPU for 9.5 h after a
  * committed put_page, stdin never read again). The page held five ChatGPT-style ```lua fences around shell commands.
  * The vendored Lua grammar (the `tree-sitter-wasms` build of Azganoth/tree-sitter-lua 2.1.3) allocated its external
  * scanner state with `malloc` and reset it only when `deserialize` was handed two bytes, so every parse after the first
@@ -47,7 +47,7 @@ return M
 const fences = ['sudo aa-status', 'sudo snap debug sandbox-features discord', 'sudo snap debug sandbox-features discord.discord',
   'sudo aa-status | grep snap.discord.discord', 'sudo aa-status | grep snap.discord.discord'];
 /** A short per-fence parse timeout keeps the failing run of these probes bounded (production: 30 s). */
-const SHORT_TIMEOUT = { GBRAIN_CHUNKER_TIMEOUT_MS: '1500' };
+const SHORT_TIMEOUT = { TENX_CHUNKER_TIMEOUT_MS: '1500' };
 
 describe('Lua grammar: sound across parses, no spin on mislabelled shell fences', () => {
   test('the vendored grammar is the ABI-14 release and has no unresolved normal-path libc imports', async () => {
@@ -124,7 +124,7 @@ describe('the grammar swap re-chunks Lua files only', () => {
   });
 
   test('the sync cost gate prices a grammar-only drift by the affected language\'s files, not the whole tree', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-lua-drift-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-lua-drift-'));
     try {
       mkdirSync(join(repo, 'src'));
       writeFileSync(join(repo, 'src/big.ts'), `export const words = ${JSON.stringify('lorem ipsum '.repeat(2000))};\n`);

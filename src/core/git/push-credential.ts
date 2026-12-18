@@ -171,13 +171,13 @@ export function pushCredentialRefusedError(root: string, remote: string, branch:
     why: CREDENTIAL_HELPER_KEYS_WHY,
     user_message: 'Pushes from ' + root + ' to ' + cred.url + ' are refused: the host ' + (kind === 'not_found' ? 'says the repository is not found' : 'denies permission')
       + ' for ' + who + ', so ' + commit.slice(0, 7) + ' and any earlier local commits stay on this machine (nothing is lost). ' + helpers
-      + ' Please make git use a credential for an account that can push to this repository: the read-only command in this fix lists each credential helper key (such as credential.helper) with the file that sets it, so change the key in the file whose helper answered (for example by putting the helper meant for this repository ahead of a machine-wide one), then run gbrain git commit-push --push-only --path ' + root + '.',
-    verify: { argv: ['gbrain', 'doctor', '--only', 'git_convergence', '--json'] },
+      + ' Please make git use a credential for an account that can push to this repository: the read-only command in this fix lists each credential helper key (such as credential.helper) with the file that sets it, so change the key in the file whose helper answered (for example by putting the helper meant for this repository ahead of a machine-wide one), then run tenxbrain git commit-push --push-only --path ' + root + '.',
+    verify: { argv: ['tenxbrain', 'doctor', '--only', 'git_convergence', '--json'] },
     docs: 'docs/guides/shared-checkout-git.md#push_credential_refused',
   };
   return opError('push_credential_refused',
-    remote + ' (' + cred.url + ') refused the push of ' + branch + ': the host ' + host + ', so ' + who + ' cannot push there. ' + helpers + ' The commit is durable locally; gbrain did not retry, because the host refuses the same credential every time.',
-    'Ask the user to make git use a credential for an account that can push to this repository, then rerun gbrain git commit-push --push-only. gbrain never changes which credential git uses.',
+    remote + ' (' + cred.url + ') refused the push of ' + branch + ': the host ' + host + ', so ' + who + ' cannot push there. ' + helpers + ' The commit is durable locally; tenxbrain did not retry, because the host refuses the same credential every time.',
+    'Ask the user to make git use a credential for an account that can push to this repository, then rerun tenxbrain git commit-push --push-only. tenxbrain never changes which credential git uses.',
     { reason: kind, retryable: false, fix,
       detail: JSON.stringify({ commit, remote, branch, kind, url: cred.url, helpers: cred.helpers, username: cred.username, ...(cred.note ? { note: cred.note } : {}) }) });
 }

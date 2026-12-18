@@ -15,7 +15,7 @@ import { categorizeCheck } from '../src/core/doctor-categories.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-git-convergence-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-git-convergence-'));
 const HOUR = 3_600_000;
 
 function git(cwd: string, args: string[], env: Record<string, string> = {}): string {

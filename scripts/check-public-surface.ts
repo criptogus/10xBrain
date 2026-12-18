@@ -5,12 +5,12 @@
  *
  *   bun scripts/check-public-surface.ts
  *
- * Against the merge base with the base ref ($GBRAIN_SURFACE_BASE_REF, default origin/master; a shallow clone is
+ * Against the merge base with the base ref ($TENX_SURFACE_BASE_REF, default origin/master; a shallow clone is
  * deepened until it has one) it refuses:
  *   1. an entry of docs/contracts/public-surface.json that the base has and this tree drops (or an exit code whose
  *      number changed), unless deprecations.d/<id>.md names it (same surface and name, or the command or MCP tool a
  *      dropped flag or parameter belongs to) and its remove_after date has passed. Exempt: an entry the manifest at the
- *      stable release ($GBRAIN_SURFACE_STABLE_REF, default refs/tags/stable; fetched from origin when the clone lacks
+ *      stable release ($TENX_SURFACE_STABLE_REF, default refs/tags/stable; fetched from origin when the clone lacks
  *      it, and under CI=true a fetch that fails or times out refuses) lacks, every drop when a new kind: breaking row
  *      has exception: security or data-loss, and, while no stable manifest can be read (it is said so), every drop
  *      when one has exception: revert;
@@ -21,10 +21,10 @@
  *   4. a change to the CLI or agent-contract goldens with no new behavior-changes.d fragment and no changelog.d line
  *      `<!-- public-surface: no-behavior-change: <reason> -->`.
  * The manifest's freshness is regen:all's (scripts/build-public-surface.ts --check). Dates are UTC days;
- * GBRAIN_SURFACE_TODAY (YYYY-MM-DD) overrides today for tests. When the base ref, a merge base or a file on the merge
+ * TENX_SURFACE_TODAY (YYYY-MM-DD) overrides today for tests. When the base ref, a merge base or a file on the merge
  * base is unavailable the check fails under CI=true and skips locally. Fetches (the stable ref, deepening a shallow
  * clone with --filter=blob:none, since GitHub's pack-objects crashes on tree:0 for a shallow clone that is not partial) stop after
- * 20 s and 30 s, or $GBRAIN_SURFACE_FETCH_TIMEOUT_S; a failed fetch prints git's own error. Exit: 0 ok or skipped,
+ * 20 s and 30 s, or $TENX_SURFACE_FETCH_TIMEOUT_S; a failed fetch prints git's own error. Exit: 0 ok or skipped,
  * 1 refused.
  */
 import { spawnSync } from 'node:child_process';
@@ -73,12 +73,12 @@ export function main(opts: { cwd?: string; env?: Record<string, string | undefin
   const root = opts.cwd ?? process.cwd();
   const env = opts.env ?? process.env;
   const log = opts.log ?? ((line: string) => console.log(line));
-  const today = env.GBRAIN_SURFACE_TODAY || new Date().toISOString().slice(0, 10);
+  const today = env.TENX_SURFACE_TODAY || new Date().toISOString().slice(0, 10);
   const git = (...args: string[]) => {
     const r = spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     return { ok: r.status === 0, out: r.stdout ?? '', err: (r.stderr ?? '').trim() };
   };
-  const fetchTimeout = (seconds: number) => Number(env.GBRAIN_SURFACE_FETCH_TIMEOUT_S) || seconds;
+  const fetchTimeout = (seconds: number) => Number(env.TENX_SURFACE_FETCH_TIMEOUT_S) || seconds;
   let fetchError = '';
   const fetch = (seconds: number, ...args: string[]): 'ok' | 'timeout' | 'failed' => {
     fetchError = '';
@@ -86,21 +86,21 @@ export function main(opts: { cwd?: string; env?: Record<string, string | undefin
     const lockWait = Math.max(timeout, fetchTimeout(30) * 2 + 10);
     const locked = withShallowFetchLock(root, lockWait, () => runGitFetch(root, timeout, args));
     if (!locked.acquired) {
-      fetchError = 'timed out waiting for gbrain-deepen.lock';
+      fetchError = 'timed out waiting for tenxbrain-deepen.lock';
       return 'timeout';
     }
     fetchError = locked.value.error;
     return locked.value.outcome;
   };
   const logFetchError = (result: string | null) => { if ((result === 'failed' || result === 'timeout') && fetchError) log(`git: ${fetchError}`); };
-  const ref = env.GBRAIN_SURFACE_BASE_REF || 'origin/master';
+  const ref = env.TENX_SURFACE_BASE_REF || 'origin/master';
   if (!git('rev-parse', '--verify', '-q', `${ref}^{commit}`).ok) {
     if (env.CI === 'true') {
       log(`FAIL: check-public-surface: base ref ${ref} is not available.`);
       log('Fix:  fetch it in the workflow (git fetch --no-tags --depth=1 origin +refs/heads/master:refs/remotes/origin/master)');
       return 1;
     }
-    log(`GBRAIN_CHECK_SKIPPED: base ref ${ref} unavailable`);
+    log(`TENX_CHECK_SKIPPED: base ref ${ref} unavailable`);
     return 0;
   }
   const mb = resolveMergeBase({ root, ref, timeoutSeconds: fetchTimeout(30) });
@@ -111,7 +111,7 @@ export function main(opts: { cwd?: string; env?: Record<string, string | undefin
       log('Fix:  fetch more history in the workflow (actions/checkout fetch-depth: 0)');
       return 1;
     }
-    log(`GBRAIN_CHECK_SKIPPED: no merge base between HEAD and ${ref}`);
+    log(`TENX_CHECK_SKIPPED: no merge base between HEAD and ${ref}`);
     return 0;
   }
   const base = mb.base;
@@ -173,7 +173,7 @@ export function main(opts: { cwd?: string; env?: Record<string, string | undefin
       log('Fix:  rerun once origin answers, or fetch full history in the workflow (actions/checkout fetch-depth: 0)');
       return 1;
     }
-    log(`GBRAIN_CHECK_SKIPPED: ${path} could not be read at the merge base ${base.slice(0, 12)}`);
+    log(`TENX_CHECK_SKIPPED: ${path} could not be read at the merge base ${base.slice(0, 12)}`);
     return 0;
   };
 
@@ -183,7 +183,7 @@ export function main(opts: { cwd?: string; env?: Record<string, string | undefin
   if (baseManifest !== null && existsSync(join(root, MANIFEST))) {
     const head: PublicSurface = JSON.parse(readFileSync(join(root, MANIFEST), 'utf8'));
     const dropped = exceptions.has('security') || exceptions.has('data-loss') ? [] : droppedEntries(JSON.parse(baseManifest), head);
-    const stableRef = env.GBRAIN_SURFACE_STABLE_REF || 'refs/tags/stable';
+    const stableRef = env.TENX_SURFACE_STABLE_REF || 'refs/tags/stable';
     const resolveStable = () => git('rev-parse', '--verify', '-q', `${stableRef}^{commit}`);
     let stableCommit = resolveStable();
     if (dropped.length && !stableCommit.ok && stableRef.startsWith('refs/')) {

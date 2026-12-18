@@ -3,7 +3,7 @@ import { VERSION } from '../../version.ts';
 import license from '../../../LICENSE' with { type: 'text' };
 import type { SharedSkillPolicy } from './model.ts';
 
-export const DEFAULT_SHARED_PACK_ID = 'gbrain-memory';
+export const DEFAULT_SHARED_PACK_ID = 'tenxbrain-memory';
 
 const skills = [
   {
@@ -71,13 +71,13 @@ export function packagedSharedSkills(): Record<string, string> {
   }
   const hashes = Object.fromEntries(Object.entries(files).map(([path, body]) => [path, createHash('sha256').update(body).digest('hex')]));
   files['skillpack.json'] = JSON.stringify({
-    api_version: 'gbrain-skillpack-v1', name: DEFAULT_SHARED_PACK_ID, version: VERSION,
+    api_version: 'tenxbrain-skillpack-v1', name: DEFAULT_SHARED_PACK_ID, version: VERSION,
     description: 'Keyless memory workflows and a compact shared-brain router.',
-    author: 'GBrain contributors', license: 'MIT', homepage: 'https://github.com/garrytan/gbrain',
-    gbrain_min_version: VERSION, brain_resident: true,
+    author: 'TenxBrain contributors', license: 'MIT', homepage: 'https://github.com/garrytan/tenxbrain',
+    tenxbrain_min_version: VERSION, brain_resident: true,
     skills: skills.map(skill => `skills/${skill.name}`), shared_deps: [],
-    provenance: { upstream: 'garrytan/gbrain', release: VERSION, source: 'src/core/shared-skills/setup-bundle.ts', sha256: hashes },
+    provenance: { upstream: 'garrytan/tenxbrain', release: VERSION, source: 'src/core/shared-skills/setup-bundle.ts', sha256: hashes },
   }, null, 2) + '\n';
-  files['README.md'] = `# Brain content\n\nKnowledge and shared skills live together here. Keep existing knowledge folders; no move to a special knowledge directory is required.\n\n## Skills\n\n${skills.map(skill => `- ${skill.name}: ${skill.description}`).join('\n')}\n\n## Provenance\n\nThis self-contained, prose-only pack is pinned to GBrain ${VERSION} (MIT). Each skill has an empty file dependency closure; no helper, script, package or development checkout is required. The manifest records the upstream source and exact skill hashes. Updates are reviewed imports and must not overwrite local edits.\n\n## Safety\n\nPublication, following, editing and execution are separate permissions. No identity replacement, automatic capture, paid enrichment, GitHub repository, commit or push is implied. Local storage is not a backup.\n`;
+  files['README.md'] = `# Brain content\n\nKnowledge and shared skills live together here. Keep existing knowledge folders; no move to a special knowledge directory is required.\n\n## Skills\n\n${skills.map(skill => `- ${skill.name}: ${skill.description}`).join('\n')}\n\n## Provenance\n\nThis self-contained, prose-only pack is pinned to TenxBrain ${VERSION} (MIT). Each skill has an empty file dependency closure; no helper, script, package or development checkout is required. The manifest records the upstream source and exact skill hashes. Updates are reviewed imports and must not overwrite local edits.\n\n## Safety\n\nPublication, following, editing and execution are separate permissions. No identity replacement, automatic capture, paid enrichment, GitHub repository, commit or push is implied. Local storage is not a backup.\n`;
   return files;
 }

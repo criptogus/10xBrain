@@ -1527,7 +1527,7 @@
       {
         "handler": "absent",
         "idempotent": "absent",
-        "name": "gbrain_cycle_locks_last_refreshed_at",
+        "name": "tenxbrain_cycle_locks_last_refreshed_at",
         "sql": {
           "length": 193,
           "sha256": "85608658197e23bab912f3fcd634f331466a32e4131807ac3195b8d7ebb399b2"

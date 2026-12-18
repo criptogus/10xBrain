@@ -28,7 +28,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id LIKE 'test-fence-%'`);
+  await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id LIKE 'test-fence-%'`);
 });
 
 /**
@@ -40,7 +40,7 @@ beforeEach(async () => {
  */
 async function stealRow(lockId: string): Promise<void> {
   await engine.executeRaw(
-    `UPDATE gbrain_cycle_locks
+    `UPDATE tenxbrain_cycle_locks
         SET holder_pid = holder_pid,
             acquisition_token = gen_random_uuid(),
             acquired_at = acquired_at + INTERVAL '1 millisecond',
@@ -81,7 +81,7 @@ describe('fenced refresh/release (D5.10)', () => {
 
     await handle!.release(); // must NOT delete the successor's row
     const rows = await engine.executeRaw<{ id: string }>(
-      `SELECT id FROM gbrain_cycle_locks WHERE id = $1`,
+      `SELECT id FROM tenxbrain_cycle_locks WHERE id = $1`,
       ['test-fence-release'],
     );
     expect(rows.length).toBe(1);
@@ -92,7 +92,7 @@ describe('fenced refresh/release (D5.10)', () => {
     expect(handle).not.toBeNull();
     await handle!.release();
     const rows = await engine.executeRaw<{ id: string }>(
-      `SELECT id FROM gbrain_cycle_locks WHERE id = $1`,
+      `SELECT id FROM tenxbrain_cycle_locks WHERE id = $1`,
       ['test-fence-normal'],
     );
     expect(rows.length).toBe(0);

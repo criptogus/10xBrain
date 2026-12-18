@@ -638,9 +638,9 @@ function recordAudit(
     ...(grant?.run_id !== undefined ? { run_id: grant.run_id } : {}),
     ...(grant?.assignment_id !== undefined ? { assignment_id: grant.assignment_id } : {}),
     ...(grant?.question_id !== undefined ? { question_id: grant.question_id } : {}),
-    ...(outcome === 'allow' && target?.slug ? { gbrain_slug: target.slug } : {}),
-    ...(outcome === 'allow' && target?.lookupKey ? { gbrain_lookup_key: target.lookupKey } : {}),
-    ...(outcome === 'allow' && target?.sourceId ? { gbrain_source_id: target.sourceId } : {}),
+    ...(outcome === 'allow' && target?.slug ? { tenxbrain_slug: target.slug } : {}),
+    ...(outcome === 'allow' && target?.lookupKey ? { tenxbrain_lookup_key: target.lookupKey } : {}),
+    ...(outcome === 'allow' && target?.sourceId ? { tenxbrain_source_id: target.sourceId } : {}),
   });
 }
 

@@ -14,7 +14,7 @@
  * never cross a transport.
  */
 import type { BrainEngine } from './engine.ts';
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 import { opError, type OperationError } from './ops/contract.ts';
 
 export type EgressTransport = 'stdio' | 'http';
@@ -34,7 +34,7 @@ export interface EgressCaller {
   remote: boolean;
   transport?: EgressTransport;
   engine?: Pick<BrainEngine, 'getConfig'>;
-  config?: GBrainConfig | null;
+  config?: TenxBrainConfig | null;
 }
 
 /** The transport a caller's results travel over; null for the trusted local CLI. */
@@ -96,7 +96,7 @@ export function resultTooLargeError(op: string, params: Record<string, unknown>,
     {
       legacy_error: 'invalid_params',
       detail: JSON.stringify({ op, result_bytes: over.bytes, max_result_bytes: over.cap, transport: over.transport, config_key: EGRESS_CAP_CONFIG_KEYS[over.transport] }),
-      ...(slug ? { fix: { argv: ['gbrain', 'get', ...(sourceId ? ['--source', sourceId] : []), '--', slug],
+      ...(slug ? { fix: { argv: ['tenxbrain', 'get', ...(sourceId ? ['--source', sourceId] : []), '--', slug],
         mcp: { tool: 'get_page', arguments: { slug, ...(sourceId ? { source_id: sourceId } : {}), body: 'outline' } },
         consent: [], actor: 'agent' as const, why: "Returns the page's size and outline, which name the windows to read.", requires_exclusive: false } } : {}),
     });

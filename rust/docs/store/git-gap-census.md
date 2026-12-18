@@ -2,7 +2,7 @@
 
 The rules in [rust/README.md](../../README.md) ("The brain store") apply.
 
-`gbrain sources git-gap` (`src/commands/sources-git-gap.ts`) compares a source's pages with its Git checkout. The SQL for
+`10xbrain sources git-gap` (`src/commands/sources-git-gap.ts`) compares a source's pages with its Git checkout. The SQL for
 the PGLite and PostgreSQL engines is in `src/core/engine-sql/git-gap-census.ts` (`GIT_GAP_CENSUS_SQL`); the store serves
 the same members from its page, fact, link, timeline, op-checkpoint and effect records (`git_gap_census.rs`). The
 census has no records of its own. Counts are numbers; page ids are text.

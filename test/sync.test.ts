@@ -36,7 +36,7 @@ describe('buildSyncManifest', () => {
   });
 
   test('T (typechange) counts as modified — was silently dropped', () => {
-    // file <-> symlink. Reachable with the flags gbrain actually passes
+    // file <-> symlink. Reachable with the flags tenxbrain actually passes
     // (`--name-status -M`). Dropping it meant the change never reached the
     // index until some later commit happened to touch the same path.
     const manifest = buildSyncManifest(`T\tpeople/now-a-symlink.md`);
@@ -52,7 +52,7 @@ describe('buildSyncManifest', () => {
   });
 
   test('C (copy) imports the destination — unreachable today, defensive', () => {
-    // Requires -C/--find-copies, which gbrain does not pass. If the flags ever
+    // Requires -C/--find-copies, which tenxbrain does not pass. If the flags ever
     // change, the copy destination is a NEW path that must be imported, and the
     // source is untouched — so it is an add, not a rename.
     const manifest = buildSyncManifest(`C100\tpeople/src.md\tpeople/copy.md`);
@@ -168,7 +168,7 @@ describe('pruneDir', () => {
     expect(pruneDir('venv')).toBe(false);
   });
 
-  test('blocks *.raw sidecar dirs (gbrain convention)', () => {
+  test('blocks *.raw sidecar dirs (tenxbrain convention)', () => {
     expect(pruneDir('.raw')).toBe(false);
     expect(pruneDir('pedro.raw')).toBe(false);
     expect(pruneDir('article.raw')).toBe(false);
@@ -234,7 +234,7 @@ describe('pathToSlug', () => {
   });
 
   test('handles nested paths', () => {
-    expect(pathToSlug('projects/gbrain/spec.md')).toBe('projects/gbrain/spec');
+    expect(pathToSlug('projects/tenxbrain/spec.md')).toBe('projects/tenxbrain/spec');
   });
 
   test('adds repo prefix when provided', () => {
@@ -376,7 +376,7 @@ describe('buildSyncManifest — C-style-quoted paths', () => {
   });
 
   test('real git output for a quoted filename reaches the manifest', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-quoted-path-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-quoted-path-'));
     try {
       const name = 'people/Alice "Ace" Example.md';
       execSync('git init -q .', { cwd: repo });
@@ -387,7 +387,7 @@ describe('buildSyncManifest — C-style-quoted paths', () => {
       writeFileSync(join(repo, name), 'x\ny\n');
       execSync('git add -A && git commit -q -m two', { cwd: repo, shell: '/bin/bash' });
 
-      // gbrain's own invocation, quotepath and all.
+      // tenxbrain's own invocation, quotepath and all.
       const argv = buildGitInvocation(repo, ['diff', '--name-status', '-M', 'HEAD~1..HEAD']);
       const out = execSync(`git ${argv.map(a => JSON.stringify(a)).join(' ')}`, { encoding: 'utf-8' });
 
@@ -425,7 +425,7 @@ describe('performSync dry-run never writes', () => {
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-sync-dryrun-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-dryrun-'));
     execSync('git init', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.email "test@test.com"', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.name "Test"', { cwd: repoPath, stdio: 'pipe' });
@@ -612,7 +612,7 @@ describe('performSync dry-run never writes', () => {
 
   test('dry-run does not attempt git pull when origin exists', async () => {
     const { performSync } = await import('../src/commands/sync.ts');
-    const remotePath = mkdtempSync(join(tmpdir(), 'gbrain-sync-dryrun-remote-'));
+    const remotePath = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-dryrun-remote-'));
 
     try {
       execSync('git init --bare', { cwd: remotePath, stdio: 'pipe' });
@@ -1019,7 +1019,7 @@ describe('#1970: unreachable last_commit bookmark recovery', () => {
 
   /** Create a temp git repo seeded with the given files + an initial commit. */
   function mkRepo(files: Record<string, string>): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-1970-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-1970-'));
     repos.push(dir);
     execSync('git init', { cwd: dir, stdio: 'pipe' });
     execSync('git config user.email "test@test.com"', { cwd: dir, stdio: 'pipe' });
@@ -1251,7 +1251,7 @@ describe('v0.42.52.0: 0-changes sync bumps last_sync_at heartbeat (D4 invariant 
   }
 
   function mkRepo(files: Record<string, string>): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-heartbeat-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-heartbeat-'));
     repos.push(dir);
     execSync('git init', { cwd: dir, stdio: 'pipe' });
     execSync('git config user.email "test@test.com"', { cwd: dir, stdio: 'pipe' });

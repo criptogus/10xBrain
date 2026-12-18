@@ -3,14 +3,14 @@
  * was unit-tested, but no command path ever called it. A path recorded as
  * `open` in the sync-failures ledger stayed `open` forever, even after the
  * exact same file imported cleanly on a later run — the ledger never
- * self-healed short of a manual `gbrain sync --skip-failed`.
+ * self-healed short of a manual `tenxbrain sync --skip-failed`.
  *
  * Two-run scenario: a poison file fails run 1 (recorded), gets fixed, then
  * succeeds run 2 (must clear).
  *
  * Hermetic PGLite in-memory. Sandboxes the failure ledger under a temp
- * GBRAIN_HOME via `withEnv` so this test never touches the real
- * ~/.gbrain/sync-failures.jsonl on the machine running it (see #2121).
+ * TENX_HOME via `withEnv` so this test never touches the real
+ * ~/.tenxbrain/sync-failures.jsonl on the machine running it (see #2121).
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -38,7 +38,7 @@ afterAll(async () => {
 
 describe('a path that fails then succeeds clears its ledger row (#3839)', () => {
   test('poison.md: open after run 1, gone after run 2', async () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-clear-failures-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-clear-failures-'));
     execSync('git init', { cwd: repo, stdio: 'pipe' });
     execSync('git config user.email "t@t.t"', { cwd: repo, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repo, stdio: 'pipe' });
@@ -51,9 +51,9 @@ describe('a path that fails then succeeds clears its ledger row (#3839)', () => 
     const poisonPath = join(repo, 'poison.md');
     writeFileSync(poisonPath, '---\ntype: note\n---\n' + 'x'.repeat(PAGE_MAX_BYTES + 1));
 
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-home-'));
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-home-'));
 
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       await runImport(engine, [repo, '--fresh', '--no-embed', '--json']);
 
       const afterRun1 = loadSyncFailures().filter((f) => f.path === 'poison.md');
@@ -65,7 +65,7 @@ describe('a path that fails then succeeds clears its ledger row (#3839)', () => 
     // this is a real re-import, not a content_hash 'unchanged' skip.
     writeFileSync(poisonPath, '---\ntype: note\n---\n# Poison, fixed\n\nnow well under the limit.\n');
 
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       await runImport(engine, [repo, '--fresh', '--no-embed', '--json']);
 
       const afterRun2 = loadSyncFailures().filter((f) => f.path === 'poison.md');

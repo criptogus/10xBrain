@@ -9,7 +9,7 @@
  * row that keeps write-path embedding off, or when `config get schema_pack`
  * reports a value `schema active` does not use; (3) config-get-plane tests
  * use stubs and never cross planes; (4) no production seam (real subprocess,
- * isolated GBRAIN_HOME, no provider keys).
+ * isolated TENX_HOME, no provider keys).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -21,27 +21,27 @@ const CLI = join(import.meta.dir, '../src/cli.ts');
 describe('embedding_disabled and schema_pack config planes', () => {
   let home: string;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-config-planes-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-config-planes-'));
     const init = await cli(['init', '--pglite', '--no-embedding']);
     expect(init.code).toBe(0);
   }, 120_000);
   afterAll(() => rmSync(home, { recursive: true, force: true }));
 
   async function cli(args: string[]) {
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0',
-      GBRAIN_SKIP_UPGRADE_CHECK: '1', GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: undefined, GBRAIN_SCHEMA_PACK: undefined,
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined,
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0',
+      TENX_SKIP_UPGRADE_CHECK: '1', TENX_SOURCE: undefined, TENX_BRAIN_ID: undefined, TENX_SCHEMA_PACK: undefined,
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined,
       GEMINI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
     const child = Bun.spawn([process.execPath, CLI, ...args], { cwd: home, env, stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     return { stdout: stdout.trim(), stderr, code };
   }
-  const fileConfig = () => JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')) as Record<string, unknown>;
+  const fileConfig = () => JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')) as Record<string, unknown>;
 
   test('a keyless embed names the one enablement command', async () => {
     const run = await cli(['embed', '--stale']);
-    expect(run.stderr).toContain('Turn on semantic search (pages and facts are kept): gbrain init --force --embedding-model');
-    expect(run.stderr).not.toContain('set embedding_model via gbrain config');
+    expect(run.stderr).toContain('Turn on semantic search (pages and facts are kept): tenxbrain init --force --embedding-model');
+    expect(run.stderr).not.toContain('set embedding_model via tenxbrain config');
   }, 60_000);
 
   test('unset removes the init sentinel', async () => {
@@ -65,7 +65,7 @@ describe('embedding_disabled and schema_pack config planes', () => {
   test('the enable path clears both planes', async () => {
     expect((await cli(['config', 'set', 'embedding_disabled', 'true'])).code).toBe(0);
     const force = await cli(['init', '--force', '--embedding-model', 'voyage:voyage-4', '--embedding-dimensions', '1024',
-      '--path', join(home, '.gbrain', 'brain.pglite')]);
+      '--path', join(home, '.tenxbrain', 'brain.pglite')]);
     expect({ code: force.code, stderr: force.stderr }).toMatchObject({ code: 0 });
     expect(fileConfig()).toMatchObject({ embedding_model: 'voyage:voyage-4', embedding_dimensions: 1024 });
     const get = await cli(['config', 'get', 'embedding_disabled']);
@@ -73,13 +73,13 @@ describe('embedding_disabled and schema_pack config planes', () => {
   }, 120_000);
 
   test('config get and show report the schema pack the runtime resolves', async () => {
-    expect((await cli(['config', 'set', 'schema_pack', 'gbrain-creator'])).code).toBe(0);
-    expect(fileConfig().schema_pack).not.toBe('gbrain-creator');
+    expect((await cli(['config', 'set', 'schema_pack', 'tenxbrain-creator'])).code).toBe(0);
+    expect(fileConfig().schema_pack).not.toBe('tenxbrain-creator');
     const active = await cli(['schema', 'active']);
-    expect(active.stdout).toContain('Active pack: gbrain-creator');
+    expect(active.stdout).toContain('Active pack: tenxbrain-creator');
     const get = await cli(['config', 'get', 'schema_pack']);
-    expect(get.stdout).toBe('gbrain-creator');
+    expect(get.stdout).toBe('tenxbrain-creator');
     expect(get.stderr).toContain('db plane');
-    expect((await cli(['config', 'show'])).stdout).toContain('schema_pack: gbrain-creator');
+    expect((await cli(['config', 'show'])).stdout).toContain('schema_pack: tenxbrain-creator');
   }, 60_000);
 });

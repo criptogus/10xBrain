@@ -39,7 +39,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   _resetWriteThroughCacheForTest();
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-derived-wt-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-derived-wt-'));
   execFileSync('git', ['init', '-q'], { cwd: repo });
   execFileSync('git', ['config', 'user.name', 'Example Writer'], { cwd: repo });
   execFileSync('git', ['config', 'user.email', 'writer@example.invalid'], { cwd: repo });

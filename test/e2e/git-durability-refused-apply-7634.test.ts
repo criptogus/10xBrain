@@ -87,9 +87,9 @@ const gitEffect = async (requestId: string) => (await engine.executeRaw<Record<s
 describe('#7634 a refused git-durability apply has no side effects (PostgreSQL)', () => {
   for (const refusal of ['missing', 'wrong', 'stale'] as const) {
     run(`${refusal} approval`, async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-durability-7634-')); roots.push(home);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-        GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => {
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-durability-7634-')); roots.push(home);
+      await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+        TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => {
         await registerLocalWriter(engine, 'cli');
         try {
           const { sourceId, requestId } = await parkedSource(home);

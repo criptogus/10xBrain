@@ -9,7 +9,7 @@
  *
  * Composition, IN ORDER:
  *   (a) secret-scan `scanText` (named key prefixes, whole-block PEM) with
- *       the `.gbrain-scan-allow` fingerprint allowlist EXPLICITLY loaded —
+ *       the `.tenxbrain-scan-allow` fingerprint allowlist EXPLICITLY loaded —
  *       `scanText` defaults to an EMPTY allowlist [CX2-15], so the escape
  *       hatch only works if we load and pass it here;
  *   (b) `findPii` over the ordered PII_PATTERNS array
@@ -23,7 +23,7 @@
  *
  * UNIFORM ESCAPE HATCH: every family's findings carry a
  * `sha256:<hex16>` fingerprint of the matched value, honored by the same
- * `<workspaceRoot>/.gbrain-scan-allow` file secret-scan uses (one
+ * `<workspaceRoot>/.tenxbrain-scan-allow` file secret-scan uses (one
  * glob-or-fingerprint per line). An operator can un-drop any false
  * positive, not just secrets.
  *
@@ -74,7 +74,7 @@ export class SensitivityScanConfigError extends Error {
 
 export interface SensitivityConfigOpts {
   /**
-   * Workspace root holding `.gbrain-scan-allow`. Absent file → empty
+   * Workspace root holding `.tenxbrain-scan-allow`. Absent file → empty
    * allowlist (valid state); PRESENT but unreadable → config error.
    */
   workspaceRoot?: string;
@@ -84,7 +84,7 @@ export interface SensitivityConfigOpts {
    * agent-voice CI guard. Empty/unset → family disabled.
    */
   blocklist?: string;
-  /** Operator pattern file path (defaults to ~/.gbrain/harvest-private-patterns.txt). */
+  /** Operator pattern file path (defaults to ~/.tenxbrain/harvest-private-patterns.txt). */
   userPatternsPath?: string;
 }
 

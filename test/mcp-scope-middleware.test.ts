@@ -441,12 +441,12 @@ describe('Real PGLite DB isolation, Step 3-5 pre-budget enforcement, and GSKI-32
       expect(SCOPED_ALLOWED_READ_OPS.has(rec.tool)).toBe(true);
       expect(typeof rec.ts_ms).toBe('number');
     }
-    expect(records[0]!.gbrain_slug).toBe('ops/canary');
-    expect(records[0]!.gbrain_lookup_key).toBe('ops/canary');
-    expect(records[1]!.gbrain_slug).toBe('ops/canary');
+    expect(records[0]!.tenxbrain_slug).toBe('ops/canary');
+    expect(records[0]!.tenxbrain_lookup_key).toBe('ops/canary');
+    expect(records[1]!.tenxbrain_slug).toBe('ops/canary');
     expect(records[4]!.ok).toBe(false);
     expect(records[4]!.status).toBe(403);
-    expect(records[4]!.gbrain_slug).toBeUndefined();
+    expect(records[4]!.tenxbrain_slug).toBeUndefined();
   });
 
   test('max_result_bytes cap rejects oversized responses with 413 PAYLOAD_TOO_LARGE and zero caps burn 0 budget', async () => {
@@ -565,7 +565,7 @@ describe('Real PGLite DB isolation, Step 3-5 pre-budget enforcement, and GSKI-32
     expect(store.budget.readsUsed(`${sha}:${grant.grant_id}`)).toBe(0);
   });
 
-  test('p2/red-team#1 & strictScopedPrivacy: refreshes honor_aliases before Step 4 under GBRAIN_REMOTE_PRIVATE_PAGES=1 and warm cache without altering non-scoped callers', async () => {
+  test('p2/red-team#1 & strictScopedPrivacy: refreshes honor_aliases before Step 4 under TENX_REMOTE_PRIVATE_PAGES=1 and warm cache without altering non-scoped callers', async () => {
     await engine.putPage('ops/alias-priv-rt1', {
       type: 'note',
       title: 'Alias Private',
@@ -585,13 +585,13 @@ describe('Real PGLite DB isolation, Step 3-5 pre-budget enforcement, and GSKI-32
       store.put(grant);
       const budgetKey = `${sha}:${grant.grant_id}`;
 
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         const rEnv = await dispatchToolCall(engine, 'get_page', { slug: 'ops/alias-priv-rt1', expected_revision: 'wrong-rev' }, { remote: true, scopedGrant: { tokenSha256: sha, grantStore: store } });
         expect(rEnv.isError).toBe(true);
         expect(parseToolJson(rEnv).code).toBe('DENIED');
       });
 
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: undefined }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: undefined }, async () => {
         const rWarm = await dispatchToolCall(engine, 'get_page', { slug: 'ops/alias-priv-rt1', expected_revision: 'wrong-rev' }, { remote: true, scopedGrant: { tokenSha256: sha, grantStore: store } });
         expect(rWarm.isError).toBe(true);
         expect(parseToolJson(rWarm).code).toBe('DENIED');
@@ -600,7 +600,7 @@ describe('Real PGLite DB isolation, Step 3-5 pre-budget enforcement, and GSKI-32
 
       // Non-scoped privacyRelaxed=false caller is NOT forced through strictScopedPrivacy (preserves pre-PR path & avoids extra honor_aliases query)
       await engine.setConfig('search.remote_private_pages', 'visible');
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         const nonScopedStrict = await withCallerAccess({ hidePrivate: true, owner: true, remotePolicy: { privacyRelaxed: false, restricted: false } }, () => resolveExcludePrivatePages(engine, true));
         const scopedStrict = await withCallerAccess({ hidePrivate: true, owner: true, strictScopedPrivacy: true, remotePolicy: { privacyRelaxed: false, restricted: false } }, () => resolveExcludePrivatePages(engine, true));
         expect(nonScopedStrict).toBe(false);
@@ -648,7 +648,7 @@ describe('Real PGLite DB isolation, Step 3-5 pre-budget enforcement, and GSKI-32
     expect(okLit.isError).toBeFalsy();
     await sink.flush();
     const allowRec = recs.find(r => r.outcome === 'allow');
-    expect(allowRec?.gbrain_slug).toBe('ops/anchor-lit-ok#line=1');
+    expect(allowRec?.tenxbrain_slug).toBe('ops/anchor-lit-ok#line=1');
 
     // Post-dispatch TOCTOU guard denies quarantined/deleted envelopes on both get_page and fetch
     const toctouFetch = await enforceScopedToolCall(
@@ -850,7 +850,7 @@ describe('Real Express HTTP transport wiring (POST /mcp)', () => {
     expect(okRec).toBeDefined();
     expect(okRec?.status).toBe(200);
     expect(okRec?.worker_id).toBe('worker-http-1');
-    expect(okRec?.gbrain_slug).toBe('ops/http-canary');
+    expect(okRec?.tenxbrain_slug).toBe('ops/http-canary');
     expect(okRec?.byte_length).toBeGreaterThan(0);
   });
 

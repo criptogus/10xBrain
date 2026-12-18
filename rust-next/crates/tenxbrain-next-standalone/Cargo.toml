@@ -1,0 +1,25 @@
+[package]
+name = "tenxbrain-next-standalone"
+description = "Zero-Bun standalone Rust library, CLI, and stdio JSON-RPC MCP server for tenxbrain-next Direction B"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "tenxbrain-next"
+path = "src/main.rs"
+
+[dependencies]
+tenxbrain-next.workspace = true
+tenxbrain-next-domain.workspace = true
+tenxbrain-next-index.workspace = true
+tenxbrain-next-storage.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

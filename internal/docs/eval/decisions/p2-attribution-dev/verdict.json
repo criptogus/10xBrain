@@ -13,16 +13,16 @@
       "verdict": "pass",
       "arms": {
         "baseline": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7adf6c1f0d9df80f9bd2f5f6c75a32a83d330b9b8377ca86f11590a322dcc2c1",
           "loaded_git_head": "5d5375d438da490ad4d865fa93e3218a57e6bbdd"
         },
         "candidate": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7adf6c1f0d9df80f9bd2f5f6c75a32a83d330b9b8377ca86f11590a322dcc2c1",
@@ -94,16 +94,16 @@
       "verdict": "pass",
       "arms": {
         "baseline": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7adf6c1f0d9df80f9bd2f5f6c75a32a83d330b9b8377ca86f11590a322dcc2c1",
           "loaded_git_head": "5d5375d438da490ad4d865fa93e3218a57e6bbdd"
         },
         "candidate": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7adf6c1f0d9df80f9bd2f5f6c75a32a83d330b9b8377ca86f11590a322dcc2c1",

@@ -1,5 +1,5 @@
 /**
- * The pages a private fact is judged on, shared by `gbrain repair open-facts` (repair/open-facts.ts, which opens such a
+ * The pages a private fact is judged on, shared by `tenxbrain repair open-facts` (repair/open-facts.ts, which opens such a
  * fact) and the GBRA-575 private-facts grant (access/member-facts.ts factVisibilitySql, which lets one credential read
  * it): its holding page, its provenance page and its entity page. A fact stays private when any of them is a member page,
  * derivation-private in any row with the slug (deleted or not), missing or quarantined, and a fact with no page to

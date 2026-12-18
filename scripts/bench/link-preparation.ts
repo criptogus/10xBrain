@@ -23,7 +23,7 @@ import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { prepareAutomaticLinks } from '../../src/core/persistence/links-preparation.ts';
 
-const BENCH_SQL = '/* gbrain-bench */';
+const BENCH_SQL = '/* tenxbrain-bench */';
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i += 2) args.set(process.argv[i]!.replace(/^--/, ''), process.argv[i + 1] ?? '');
 const engineKind = (args.get('engine') ?? 'pglite') as 'pglite' | 'postgres';
@@ -74,7 +74,7 @@ function postgresCounter(url: string): Counter {
     reset: async () => { await sql.unsafe(`${BENCH_SQL} SELECT pg_stat_statements_reset(0, (SELECT oid FROM pg_database WHERE datname=$1), 0)`, [db]); },
     read: async () => {
       const [row] = await sql.unsafe(`${BENCH_SQL} SELECT coalesce(sum(calls),0)::int AS n FROM pg_stat_statements
-        WHERE dbid=(SELECT oid FROM pg_database WHERE datname=$1) AND query NOT LIKE '%gbrain-bench%'`, [db]);
+        WHERE dbid=(SELECT oid FROM pg_database WHERE datname=$1) AND query NOT LIKE '%tenxbrain-bench%'`, [db]);
       return Number(row!.n);
     },
     close: async () => { await sql.end(); },
@@ -109,7 +109,7 @@ for (const n of sizes) {
   } else {
     const base = process.env.DATABASE_URL;
     if (!base) throw new Error('DATABASE_URL is required for --engine postgres');
-    const db = `gbrain_bench_links_${n}_${Date.now()}`;
+    const db = `tenxbrain_bench_links_${n}_${Date.now()}`;
     const admin = postgres(base, { max: 1, onnotice: () => {} });
     await admin.unsafe(`CREATE DATABASE ${db}`);
     const url = new URL(base); url.pathname = `/${db}`;

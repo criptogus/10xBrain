@@ -9,7 +9,7 @@ const repo = join(import.meta.dir, '../..');
 const paths = Array.from({ length: 40 }, (_, i) => `test/e2e/f${String(i).padStart(2, '0')}.test.ts`);
 const weights = new Map(paths.map((f, i) => [f, 500 - i * 10]));
 function fixture(fn: (root: string) => void) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-e2e-matrix-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-matrix-'));
   try {
     mkdirSync(join(root, 'test/e2e'), { recursive: true });
     mkdirSync(join(root, 'scripts'));
@@ -104,7 +104,7 @@ describe('frozen E2E matrix', () => {
     test.each(['SIGTERM', 'SIGINT'] as const)(delaySpawnReturn
       ? 'forwards %s cancellation received before spawn returns'
       : 'forwards %s cancellation to its owned runner and preserves its exit status', async (signal) => {
-      const root = mkdtempSync(join(tmpdir(), 'gbrain-e2e-matrix-cancel-'));
+      const root = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-matrix-cancel-'));
       let child: ReturnType<typeof Bun.spawn> | undefined;
       let runnerPid = 0;
       try {

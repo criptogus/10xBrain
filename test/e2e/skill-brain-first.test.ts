@@ -82,20 +82,20 @@ function copyFixturesIntoTempWorkspace(): Workspace {
 let workspace: Workspace;
 
 // Restore (not delete) after each test: the audit-dir preload sets
-// GBRAIN_AUDIT_DIR once at process start, and deleting it leaks the
-// operator's real ~/.gbrain/audit/ to every later file in the shard.
-const priorAuditDir = process.env.GBRAIN_AUDIT_DIR;
+// TENX_AUDIT_DIR once at process start, and deleting it leaks the
+// operator's real ~/.tenxbrain/audit/ to every later file in the shard.
+const priorAuditDir = process.env.TENX_AUDIT_DIR;
 
 beforeEach(() => {
   workspace = copyFixturesIntoTempWorkspace();
   // Redirect audit dir to the tempdir so the snapshot file doesn't pollute
-  // the real $GBRAIN_AUDIT_DIR.
-  process.env.GBRAIN_AUDIT_DIR = join(workspace.dir, 'audit');
+  // the real $TENX_AUDIT_DIR.
+  process.env.TENX_AUDIT_DIR = join(workspace.dir, 'audit');
 });
 
 afterEach(() => {
-  if (priorAuditDir === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-  else process.env.GBRAIN_AUDIT_DIR = priorAuditDir;
+  if (priorAuditDir === undefined) delete process.env.TENX_AUDIT_DIR;
+  else process.env.TENX_AUDIT_DIR = priorAuditDir;
   workspace.cleanup();
 });
 
@@ -208,7 +208,7 @@ describe('skill_brain_first E2E (fixture corpus)', () => {
 
   test('AUDIT: first doctor run bootstraps snapshot + writes detected events for current violators', () => {
     skillBrainFirstCheck(workspace.skillsDir);
-    const auditDir = process.env.GBRAIN_AUDIT_DIR!;
+    const auditDir = process.env.TENX_AUDIT_DIR!;
     expect(existsSync(join(auditDir, 'skill-brain-first-snapshot.json'))).toBe(true);
     // Read the audit file and confirm detected events are present.
     const files = readdirSync(auditDir).filter(f => f.startsWith('skill-brain-first-') && f.endsWith('.jsonl'));
@@ -220,7 +220,7 @@ describe('skill_brain_first E2E (fixture corpus)', () => {
 
   test('AUDIT: second doctor run with no transitions produces zero new audit lines (A2 contract)', () => {
     skillBrainFirstCheck(workspace.skillsDir); // first run bootstraps
-    const auditDir = process.env.GBRAIN_AUDIT_DIR!;
+    const auditDir = process.env.TENX_AUDIT_DIR!;
     const files = readdirSync(auditDir).filter(f => f.endsWith('.jsonl'));
     const initialLength = files.length > 0
       ? readFileSync(join(auditDir, files[0]), 'utf-8').split('\n').filter(l => l.length > 0).length
@@ -236,7 +236,7 @@ describe('skill_brain_first E2E (fixture corpus)', () => {
     skillBrainFirstCheck(workspace.skillsDir); // bootstrap
     autoFixDryViolations(workspace.skillsDir); // resolve violations
     skillBrainFirstCheck(workspace.skillsDir); // post-fix scan
-    const auditDir = process.env.GBRAIN_AUDIT_DIR!;
+    const auditDir = process.env.TENX_AUDIT_DIR!;
     const files = readdirSync(auditDir).filter(f => f.endsWith('.jsonl'));
     const audit = readFileSync(join(auditDir, files[0]), 'utf-8');
     // The post-fix run should have written resolved events for the

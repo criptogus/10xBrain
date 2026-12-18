@@ -41,7 +41,7 @@ const at = (daysAgo: number, hour: number) => Date.parse(new Date(NOW - daysAgo 
 const dayOf = (daysAgo: number) => new Date(NOW - daysAgo * DAY).toISOString().slice(0, 10);
 const USERS = { UALICE0001: { name: 'Alice Example' }, UBOB000001: { name: 'Bob Example' }, UCAROL0001: { name: 'Carol Example', deleted: true } };
 
-const api = (fake: FakeSlack, extra: { maxRequests?: number; now?: () => number } = {}) => slackApi({ token: slackTestToken(), userAgent: 'gbrain-test',
+const api = (fake: FakeSlack, extra: { maxRequests?: number; now?: () => number } = {}) => slackApi({ token: slackTestToken(), userAgent: 'tenxbrain-test',
   fetchImpl: slackFetch(fake), sleep: async () => {}, minDelayMs: 0, now: extra.now ?? (() => NOW), ...(extra.maxRequests !== undefined ? { maxRequests: extra.maxRequests } : {}) });
 
 function workspace(teamId = 'TACME00001'): FakeSlack {
@@ -60,7 +60,7 @@ function workspace(teamId = 'TACME00001'): FakeSlack {
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-slack-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-slack-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
 }, 120_000);
@@ -225,14 +225,14 @@ for (const kind of backends) describe(`repo-less brain (record: database, ${kind
   });
 
   test('sources add --kind slack --dry-run registers nothing and calls nothing', async () => {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_CONNECTOR_SLACK_TOKEN: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_CONNECTOR_SLACK_TOKEN: undefined }, async () => {
       await runApiSourceAdd(engine, ['slack-dry', '--kind', 'slack', '--channels', 'CGENERAL01', '--dry-run']);
     });
     expect(await engine.executeRaw('SELECT id FROM sources WHERE id=$1', ['slack-dry'])).toEqual([]);
   });
 
   test('sources add --kind slack on a repo-less brain records to the database, keeps no directory and stores no token', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await addSource(engine, { id: 'slack-added', slack: { channels: ['CGENERAL01'], record: 'auto', private: false } });
     });
     const [row] = await engine.executeRaw<{ local_path: string | null; config: Record<string, unknown> }>('SELECT local_path, config FROM sources WHERE id=$1', ['slack-added']);
@@ -253,7 +253,7 @@ if (backends.includes('pglite')) describe('Git-recorded brain (record: git, unma
     git(repo, 'config', 'user.name', 'Test Example');
     git(repo, 'commit', '-q', '--allow-empty', '-m', 'init');
     const dir = join(repo, 'slack-source');
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await addSource(engine, { id: 'slack-git', slack: { channels: ['CGENERAL01', 'CPRIVATE01'], record: 'auto', private: false, dir } });
     });
     const [src] = await engine.executeRaw<{ config: Record<string, unknown> }>('SELECT config FROM sources WHERE id=$1', ['slack-git']);

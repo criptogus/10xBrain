@@ -2,7 +2,7 @@
  * Stub-guard audit log. JSONL, ISO-week-rotated, best-effort.
  *
  * Writes one line per stub-guard fire to
- *   `${GBRAIN_AUDIT_DIR:-~/.gbrain/audit}/stub-guard-YYYY-Www.jsonl`
+ *   `${TENX_AUDIT_DIR:-~/.tenxbrain/audit}/stub-guard-YYYY-Www.jsonl`
  * when `writeFactsToFence` refuses to spawn an unprefixed entity page
  * (reason 'unprefixed') or a page for a fallback-resolved slug (#4108,
  * reason 'fallback_resolution'), or routes facts for a page that exists only

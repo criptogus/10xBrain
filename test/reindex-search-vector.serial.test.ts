@@ -6,7 +6,7 @@ import { resetFtsLanguageCache } from '../src/core/fts-language.ts';
 import { KNOWN_CONFIG_KEYS } from '../src/core/config.ts';
 import { currentExitCode, setCliExitVerdict } from '../src/core/cli-force-exit.ts';
 
-const ENV_KEY = 'GBRAIN_FTS_LANGUAGE';
+const ENV_KEY = 'TENX_FTS_LANGUAGE';
 const originalLang = process.env[ENV_KEY];
 
 interface MockState {
@@ -132,7 +132,7 @@ describe('runReindexSearchVector', () => {
     expect(state.calls.some(sql => sql.includes('CREATE OR REPLACE'))).toBe(false);
     const payload = JSON.parse(stdout);
     expect(payload).toMatchObject({ code: 'confirmation_required', effects: ['destructive'] });
-    expect(payload.fix.argv).toEqual(['gbrain', 'reindex-search-vector', '--json', '--yes']);
+    expect(payload.fix.argv).toEqual(['tenxbrain', 'reindex-search-vector', '--json', '--yes']);
   });
 
   test('--yes recreates triggers + backfills with configured language', async () => {
@@ -292,7 +292,7 @@ describe('runReindexSearchVector', () => {
       expect(state.config!.get(MARKER)).toBe('pt_br');
     });
 
-    test('the marker key is registered so `gbrain config` treats the escape hatch as a known key', () => {
+    test('the marker key is registered so `tenxbrain config` treats the escape hatch as a known key', () => {
       expect(KNOWN_CONFIG_KEYS).toContain(MARKER);
     });
 

@@ -1,7 +1,7 @@
 # Admin reads
 
 The page read of the admin operations (`src/core/ops/admin.ts`), SQL in
-`src/core/engine-sql/admin-reads.ts`, served by `gbrain_store::cli_reads::admin_reads`
+`src/core/engine-sql/admin-reads.ts`, served by `10xbrain_store::cli_reads::admin_reads`
 (`readPagesForVersionHistory` is `tail_reads.rs`, `tail_reads.md`; TypeScript member in `src/core/rust-engine/store-members/admin-reads.ts`).
 
 | Member | Answer | SQL |

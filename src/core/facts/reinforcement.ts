@@ -10,7 +10,7 @@
  *     (B = ln(sum t_k^-d)).
  *   - thedotmack/claude-mem (Apache-2.0, PR #3414) for the SessionStart
  *     protected recency-head + distinct-day power-law reinforcement shape,
- *     adapted natively to GBrain's kind-decay & trust-tier model
+ *     adapted natively to TenxBrain's kind-decay & trust-tier model
  *     (effectiveConfidence / recallConfidence / confidenceFactor), domain
  *     isolation, and markdown fence-sync recency anchoring.
  */
@@ -220,7 +220,7 @@ function ageDaysUtc(utcDay: string, asOf: Date): number {
 }
 
 /**
- * Blended ACT-R activation × GBrain confidence/trust factor.
+ * Blended ACT-R activation × TenxBrain confidence/trust factor.
  * Formula: ln(1 + age(firstObserved)^-0.5 + min(1.0, alpha * sum(age(day_k)^-0.5)))
  *          * confidenceFactor(recallConfidence(fact, isDatedFact(fact), asOf)).
  */
@@ -298,7 +298,7 @@ function cmpRank<R extends HotMemoryRankableFact>(a: ScoredCandidate<R>, b: Scor
  *      newest-first anchor order as a contiguous prefix so downstream budget
  *      trimmers (turn-context, context_pack, session-start-output) shed tail
  *      facts before touching what just happened.
- *   3. Blended ACT-R × GBrain trust/confidence tail ranking with strict total
+ *   3. Blended ACT-R × TenxBrain trust/confidence tail ranking with strict total
  *      tie-breaking (never pairwise epsilon).
  */
 export function selectHotMemoryFacts<R extends HotMemoryRankableFact>(

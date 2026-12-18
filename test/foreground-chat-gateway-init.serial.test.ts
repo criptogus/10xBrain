@@ -19,18 +19,18 @@ import { runExtractConversationFacts } from '../src/commands/extract-conversatio
 import { runEnrich } from '../src/commands/enrich.ts';
 
 let home: string;
-const originalHome = process.env.GBRAIN_HOME;
+const originalHome = process.env.TENX_HOME;
 const originalOpenAiKey = process.env.OPENAI_API_KEY;
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-foreground-gateway-'));
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-foreground-gateway-'));
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite',
-    database_path: join(home, '.gbrain', 'brain.pglite'),
+    database_path: join(home, '.tenxbrain', 'brain.pglite'),
     chat_model: 'openai:example-chat-model',
   }));
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_HOME = home;
   process.env.OPENAI_API_KEY = 'test-key';
   // Hard-unconfigure: this suite exists to exercise the COLD-gateway path
   // (#2590), and resetGateway() now restores the preload's test baseline
@@ -40,8 +40,8 @@ beforeEach(() => {
 
 afterEach(() => {
   resetGateway();
-  if (originalHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = originalHome;
+  if (originalHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = originalHome;
   if (originalOpenAiKey === undefined) delete process.env.OPENAI_API_KEY;
   else process.env.OPENAI_API_KEY = originalOpenAiKey;
   rmSync(home, { recursive: true, force: true });

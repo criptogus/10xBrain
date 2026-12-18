@@ -1,8 +1,8 @@
 /**
- * `gbrain notices mute <code>` / `unmute <code>` / `list [--json]` /
+ * `tenxbrain notices mute <code>` / `unmute <code>` / `list [--json]` /
  * `week1 <dismiss|later|status> [--json]` (agent contract v1, A6). The trusted
  * local owner's mutes and week-1 discovery controls run engine-free so they
- * never contend with a resident PGLite `gbrain serve`.
+ * never contend with a resident PGLite `tenxbrain serve`.
  */
 import { jsonRequested, writeStdoutFinal, setCliExitVerdict } from '../../core/cli-force-exit.ts';
 import { mutedNoticeCodes, setNoticeMuted, unmuteNoticeForOwner } from '../../core/notice-ledger.ts';
@@ -12,9 +12,9 @@ import { usageError, writeCliError } from '../cli-error.ts';
 import { dismissWeek1Discovery, snoozeWeek1Discovery, week1DiscoveryStatus } from '../../core/onboard/week1-discovery.ts';
 
 const HELP = `Usage:
-  gbrain notices <mute|unmute> <code> [--json]
-  gbrain notices list [--json]
-  gbrain notices week1 <dismiss|later|status> [--json]
+  tenxbrain notices <mute|unmute> <code> [--json]
+  tenxbrain notices list [--json]
+  tenxbrain notices week1 <dismiss|later|status> [--json]
 
 Mute a coaching or info notice (or the first_run_decisions ask) for every
 agent connected to this brain. Unmute clears the owner's mute and the one set
@@ -27,7 +27,7 @@ week1 manages the one-time week-one terminal discovery tip engine-free:
 Muteable codes: ${MUTEABLE_NOTICE_CODES.join(', ')}
 `;
 
-const HELP_SUGGESTION = 'Run: gbrain notices --help';
+const HELP_SUGGESTION = 'Run: tenxbrain notices --help';
 
 function failUsageJson(message: string): void {
   setCliExitVerdict(writeCliError(usageError(message, HELP_SUGGESTION), 'notices', { json: true }));

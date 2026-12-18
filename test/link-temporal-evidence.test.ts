@@ -63,7 +63,7 @@ describe('explicit grammar', () => {
   });
 
   test('dream-labelled lines carry producer dream', () => {
-    const ev = derive('', '- **2025-03-01** | gbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)', []);
+    const ev = derive('', '- **2025-03-01** | tenxbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)', []);
     expect(brief(ev.transitions)).toEqual(['acme-example:works_at:end:2025-03-01:dream']);
   });
 

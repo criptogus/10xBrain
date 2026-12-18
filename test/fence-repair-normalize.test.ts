@@ -180,7 +180,7 @@ describe('close_fence and the protection boundary', () => {
     expect(judged.fixes.map(f => f.class)).toEqual(['close_fence_trailing']);
     expect(judged.page.compiled_truth).toContain(`${FE}\n\na note with a | in it`);
     expect(reasons(run(piped, { ...WORLD, tailProse: new Set(['*']) }))).toEqual(['tail_exposure_approval']);
-    const mention = [FB, FH, FS, factsRow(1, 'Psi claim'), '', 'the marker gbrain:facts:end is only mentioned here'].join('\n');
+    const mention = [FB, FH, FS, factsRow(1, 'Psi claim'), '', 'the marker tenxbrain:facts:end is only mentioned here'].join('\n');
     expect(reasons(run(mention))).toEqual(['unclosed_ambiguous_tail']);
   });
 
@@ -201,7 +201,7 @@ describe('close_fence and the protection boundary', () => {
 
 describe('marker_form', () => {
   test('two-dash takes markers above a table become the canonical form', () => {
-    const body = ['## Takes', '', '<!-- gbrain:takes:begin -->', '', TH, TS, takesRow(1, 'Gamma two'), '<!-- gbrain:takes:end -->', ''].join('\n');
+    const body = ['## Takes', '', '<!-- tenxbrain:takes:begin -->', '', TH, TS, takesRow(1, 'Gamma two'), '<!-- tenxbrain:takes:end -->', ''].join('\n');
     const r = run(body);
     expect(classes(r)).toEqual(['marker_form']);
     expect(r.page.compiled_truth).toBe(['## Takes', '', TB, '', TH, TS, takesRow(1, 'Gamma two'), TE, ''].join('\n'));
@@ -209,14 +209,14 @@ describe('marker_form', () => {
   });
 
   test('a page that mentions the two-dash form in prose is not rewritten', () => {
-    const body = 'Authors sometimes write\n<!-- gbrain:takes:begin -->\nfrom memory; that is not a fence.\n';
+    const body = 'Authors sometimes write\n<!-- tenxbrain:takes:begin -->\nfrom memory; that is not a fence.\n';
     const r = run(body);
     expect(reasons(r)).toEqual(['marker_near_miss']);
     expect(r.page).toBe(r.before);
   });
 
   test('a two-dash facts fence with a table parses clean today and stays byte-identical', () => {
-    const body = ['## Facts', '', '<!-- gbrain:facts:begin -->', FH, FS, factsRow(1, 'Delta two', { kind: 'partnership' }), '<!-- gbrain:facts:end -->'].join('\n');
+    const body = ['## Facts', '', '<!-- tenxbrain:facts:begin -->', FH, FS, factsRow(1, 'Delta two', { kind: 'partnership' }), '<!-- tenxbrain:facts:end -->'].join('\n');
     const r = run(body);
     expect(r.page).toBe(r.before);
     expect(r.fixes).toEqual([]);
@@ -443,7 +443,7 @@ describe('location-only privacy', () => {
     const r = run(facts(factsRow(1, 'Lambda three', { vis: 'everyone' })));
     const message = fenceMessage(issueLocation(r.residual[0]!));
     expect(message).toBe('Fence enum_unmapped: in the facts fence (body), row 1, column visibility, at line 7. '
-      + 'Column(s) `visibility` of row(s) 1 in the facts fence (body, line 7) hold a value gbrain cannot map. Use one of `private`, `world`.');
+      + 'Column(s) `visibility` of row(s) 1 in the facts fence (body, line 7) hold a value tenxbrain cannot map. Use one of `private`, `world`.');
   });
 });
 

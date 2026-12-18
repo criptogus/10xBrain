@@ -1,6 +1,6 @@
 /**
  * GBRA-150: one meaning of "blocked". A sync run (its drain outcome) and a sync job's `blocked` progress call a source
- * blocked only when it cannot advance without a person or an operator. `gbrain sync status` used to say
+ * blocked only when it cannot advance without a person or an operator. `tenxbrain sync status` used to say
  * `blocked / needs_human` for one file hold that waits on a person while the run that recorded it ended `synced` and
  * the rest of the source kept syncing, so a landing check reading jobs and an agent reading status disagreed. Now a
  * person-waiting file hold reads `synced` with reason `held_needs_human`; `needs_human` and `next` still carry the
@@ -23,7 +23,7 @@ import { withCoordinatedWrite } from '../src/core/persistence/context.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-blocked-def-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-blocked-def-'));
 let engine: BrainEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message: string) => { git(root, 'add', '.'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
@@ -32,7 +32,7 @@ const note = (body: string) => `---\ntitle: Example\n---\n${body}\n`;
 beforeAll(async () => { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engine = lite; }, 60_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-test('a file hold that waits on a person reads synced/held_needs_human, like the run that recorded it, with the decision still in needs_human and next', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a file hold that waits on a person reads synced/held_needs_human, like the run that recorded it, with the decision still in needs_human and next', async () => withEnv({ TENX_HOME: home }, async () => {
   const id = `bd-${randomUUID().replace(/-/g, '').slice(0, 20)}`, root = join(home, id);
   mkdirSync(root); git(root, 'init', '-q');
   writeFileSync(join(root, 'a.md'), note('Alpha one.')); writeFileSync(join(root, 'd.md'), note('Delta one.'));
@@ -56,7 +56,7 @@ test('a file hold that waits on a person reads synced/held_needs_human, like the
   expect([status.state, status.reason]).toEqual(['synced', 'held_needs_human']);
   expect(status.needs_human).toBe(true);
   expect(status.needs_human_from).toEqual({ kind: 'hold', path: 'd.md', slug: 'd', code: 'file_drift' });
-  expect(status.next).toMatchObject({ argv: ['gbrain', 'repair', 'file-drift', '--source', id, '--slug', 'd', '--prefer', 'database'] });
+  expect(status.next).toMatchObject({ argv: ['tenxbrain', 'repair', 'file-drift', '--source', id, '--slug', 'd', '--prefer', 'database'] });
   expect(status.next!.user_message).toContain('page d');
   expect(syncStatusHeadline(status)).toBe(`Source ${id} is synced except 1 held file(s), some waiting on a person (see NEEDS HUMAN below); the rest keeps syncing.`);
 }), 240_000);

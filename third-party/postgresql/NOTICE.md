@@ -1,6 +1,6 @@
 # PostgreSQL 18.6 full-text search and pg_trgm, ported to Rust
 
-The Rust keyword search in `rust/crates/gbrain-store/src/keyword/` is a port of parts of PostgreSQL, release
+The Rust keyword search in `rust/crates/10xbrain-store/src/keyword/` is a port of parts of PostgreSQL, release
 `REL_18_6` (git commit `724edf9bde9d356724ad384a2e196edc3c9f80f7`, the tag of PostgreSQL 18.6). PostgreSQL is
 licensed under the PostgreSQL License. The complete licence text is `LICENSE` in this directory: it is the
 `COPYRIGHT` file of that release, byte for byte. This licence applies to the derived files listed below.
@@ -11,7 +11,7 @@ tested against output that PostgreSQL 18.6 produced (see "Test data" below).
 ## Source files and what was derived from them
 
 Paths under `src/` are paths in the PostgreSQL source tree. Paths under `keyword/` are in
-`rust/crates/gbrain-store/src/keyword/`.
+`rust/crates/10xbrain-store/src/keyword/`.
 
 | Rust file | Derived from |
 |---|---|
@@ -24,8 +24,8 @@ Paths under `src/` are paths in the PostgreSQL source tree. Paths under `keyword
 | `keyword/trgm.rs` | `contrib/pg_trgm/trgm_op.c` (`similarity`, `word_similarity`, `strict_word_similarity`, `show_trgm`) and PostgreSQL's legacy CRC-32 (`src/include/utils/pg_crc.h` and `src/backend/utils/hash/pg_crc.c`: the `*_LEGACY_CRC32` macros and `pg_crc32_table`) that pg_trgm uses to shorten long trigrams |
 
 The other files in `keyword/` (`arm.rs`, `chunk_search.rs`, `filters.rs`, `page_search.rs`, `title_fuzzy.rs`,
-`titles.rs`, `vector_cache.rs`) are GBrain's own code. They call the ported functions above and reproduce the
-behaviour of GBrain's SQL statements. They contain no PostgreSQL source.
+`titles.rs`, `vector_cache.rs`) are 10xBrain's own code. They call the ported functions above and reproduce the
+behaviour of 10xBrain's SQL statements. They contain no PostgreSQL source.
 
 Each derived Rust file carries a one-line header that points here.
 
@@ -42,7 +42,7 @@ root; each exits 1 and prints a message if the committed file differs.
 
 ## Test data
 
-The goldens in `rust/crates/gbrain-store/tests/fixtures/` hold output of PostgreSQL 18.6 (run through PGLite
+The goldens in `rust/crates/10xbrain-store/tests/fixtures/` hold output of PostgreSQL 18.6 (run through PGLite
 0.5.16), not output of the Rust code:
 
 - `ts_parse.json`: the token list that `ts_parse('default', input)` returns for 6,172 inputs.
@@ -53,6 +53,6 @@ The goldens in `rust/crates/gbrain-store/tests/fixtures/` hold output of Postgre
 
 The inputs are hand-written lists and seeded random strings. The script that first produced them was not kept, and
 neither were its random seeds, so the inputs cannot be regenerated: they exist only in the committed files.
-`rust/crates/gbrain-store/tests/fixtures/regen-search-goldens.ts` reads the inputs back out of those files and
-recomputes every output column on PGLite 0.5.16. `bun rust/crates/gbrain-store/tests/fixtures/regen-search-goldens.ts`
+`rust/crates/10xbrain-store/tests/fixtures/regen-search-goldens.ts` reads the inputs back out of those files and
+recomputes every output column on PGLite 0.5.16. `bun rust/crates/10xbrain-store/tests/fixtures/regen-search-goldens.ts`
 (add `--write` to rewrite) exits 1 if any committed output differs from what PostgreSQL 18.6 says.

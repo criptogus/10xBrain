@@ -1,25 +1,25 @@
 /**
  * GBRA-224 W1: the one-time notice that an install whose channel was never set now follows stable. Printed on the
- * first update check after the flip, once per GBRAIN_HOME (an exclusively created marker file), on stderr, in the
- * `[gbrain notice …]` form that parseMarker never reads as `UPGRADE_AVAILABLE`. Never under `--json` or the MCP
- * server (it waits for a later plain invocation), and never when a flag, GBRAIN_RELEASE_CHANNEL or
+ * first update check after the flip, once per TENX_HOME (an exclusively created marker file), on stderr, in the
+ * `[tenxbrain notice …]` form that parseMarker never reads as `UPGRADE_AVAILABLE`. Never under `--json` or the MCP
+ * server (it waits for a later plain invocation), and never when a flag, TENX_RELEASE_CHANNEL or
  * `self_upgrade.channel` chose the channel. File plane only, so repo-less and repo brains behave the same.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { jsonRequested } from './cli-force-exit.ts';
 import { resolveReleaseChannel } from './self-upgrade.ts';
 
 export const CHANNEL_NOTICE_CODE = 'release_channel';
-export const CHANNEL_NOTICE_TEXT = `[gbrain notice ${CHANNEL_NOTICE_CODE}] This install now follows the stable channel: weekly releases promoted after testing. To get every release instead, run: gbrain config set self_upgrade.channel alpha`;
+export const CHANNEL_NOTICE_TEXT = `[tenxbrain notice ${CHANNEL_NOTICE_CODE}] This install now follows the stable channel: weekly releases promoted after testing. To get every release instead, run: tenxbrain config set self_upgrade.channel alpha`;
 const MCP_COMMANDS = new Set(['serve', 'mcp']);
 
 export function channelNoticePath(): string {
-  return gbrainPath('notices', 'release-channel-stable');
+  return tenxbrainPath('notices', 'release-channel-stable');
 }
 
-/** Print the notice when it applies and was never printed under this GBRAIN_HOME; returns whether it printed. */
+/** Print the notice when it applies and was never printed under this TENX_HOME; returns whether it printed. */
 export function maybeEmitChannelNotice(opts: {
   command: string;
   args: readonly string[];

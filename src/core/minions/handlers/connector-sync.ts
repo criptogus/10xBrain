@@ -30,7 +30,7 @@ import type { ConnectorProviderName } from '../../connectors/types.ts';
 export const CONNECTOR_SYNC_LOCK_TTL_MIN = 35;
 
 export function connectorSyncLockId(provider: string): string {
-  return `gbrain-connector-sync:${provider}`;
+  return `tenxbrain-connector-sync:${provider}`;
 }
 
 interface ConnectorSyncJobParams {

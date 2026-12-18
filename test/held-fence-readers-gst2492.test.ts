@@ -20,11 +20,11 @@ import { requirePostgresTestDatabase, testBackends } from './helpers/test-backen
 const HOLD = 'memory/unattributed';
 const CLAIM = 'The kitchen remodel starts in March.';
 const fence = [
-  '## Facts', '', '<!--- gbrain:facts:begin -->',
+  '## Facts', '', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context | entity |',
   '|---|---|---|---|---|---|---|---|---|---|---|',
   `| 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-11-11 |  | chat 2026-11-11 |  | notes/kitchen-remodel |`,
-  '<!--- gbrain:facts:end -->', '',
+  '<!--- tenxbrain:facts:end -->', '',
 ].join('\n');
 
 async function unguarded(engine: BrainEngine, write: () => Promise<unknown>): Promise<void> {
@@ -38,7 +38,7 @@ for (const backend of testBackends()) describe(`[${backend}] the purge readers r
   test('a failed write to memory/unattributed that carries a purged held claim is found by the purge guard', async () => {
     const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
     try {
-      await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES('default','world',$1,gbrain_fact_fingerprint($2))`, [HOLD, CLAIM]);
+      await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES('default','world',$1,tenxbrain_fact_fingerprint($2))`, [HOLD, CLAIM]);
       const content = `---\ntype: note\ntitle: Unattributed memory\n---\n\n${fence}`;
       expect(await intentCarriesPurgedContent(engine, { source_id: 'default', slug: HOLD, intent: { content } } as never, { facts: true, pages: false })).toBe(true);
     } finally { await close(); }

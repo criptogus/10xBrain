@@ -10,7 +10,7 @@
  * - graduation-drain.ts      request-only drain under the kernel lock
  * - graduation-target.ts     target routes, identity, probes, nonce cross-check
  * - graduation-custody.ts    intent marker, tombstone, lock-retaining close, move-aside
- * - graduation-schema.ts     persistence_graduation table and gbrain_graduation_fence triggers
+ * - graduation-schema.ts     persistence_graduation table and tenxbrain_graduation_fence triggers
  * - engine-graduation.ts     orchestrator: plan, run, status, resume, rollback, reconcile
  */
 import type { BrainEngine } from '../engine.ts';
@@ -165,9 +165,9 @@ export interface TargetProbe {
   /** Every existing public table is owned by a role the current user can act as. */
   ownsTables: boolean;
   triggerBypass: TriggerBypass | null;
-  /** A gbrain schema exists (the config table is present). */
-  gbrainSchema: boolean;
-  /** No public tables, or a gbrain schema holding only the initSchema seed rows. */
+  /** A tenxbrain schema exists (the config table is present). */
+  tenxbrainSchema: boolean;
+  /** No public tables, or a tenxbrain schema holding only the initSchema seed rows. */
   empty: boolean;
   nonEmptyTables: readonly string[];
   embeddingColumns: readonly EmbeddingColumn[];
@@ -249,7 +249,7 @@ export interface GraduationManifest {
   rewrittenMounts?: readonly string[];
 }
 
-/** Sibling intent marker `<dataDir>.gbrain-graduation.json` (mode 0600). */
+/** Sibling intent marker `<dataDir>.tenxbrain-graduation.json` (mode 0600). */
 export interface IntentMarker {
   runId: string;
   state: ManifestState;
@@ -263,7 +263,7 @@ export interface IntentMarker {
 
 /** Regular file at the old data dir path (mode 0600) once the dir is moved aside. */
 export interface Tombstone {
-  kind: 'gbrain-engine-graduated';
+  kind: 'tenxbrain-engine-graduated';
   runId: string;
   brainId: string;
   movedTo: string;
@@ -397,7 +397,7 @@ export interface GraduationCommandOptions {
   signal?: AbortSignal;
 }
 
-/** `gbrain migrate --status --json` (zero mutations). */
+/** `tenxbrain migrate --status --json` (zero mutations). */
 export interface GraduationStatusDoc {
   schema_version: 1;
   state: ManifestState | 'none';
@@ -476,7 +476,7 @@ export interface GraduationHooks {
  * Test-only registration point: a crash-test preload (test/helpers/graduation-hooks-preload.ts)
  * stores hooks under this symbol before the CLI starts. Production code never sets it.
  */
-export const GRADUATION_HOOKS = Symbol.for('gbrain.graduation.hooks');
+export const GRADUATION_HOOKS = Symbol.for('tenxbrain.graduation.hooks');
 
 /** Announce a custody boundary; a no-op unless a test registered hooks. */
 export async function graduationBoundary(name: GraduationBoundary, detail: GraduationBoundaryDetail = {}): Promise<void> {

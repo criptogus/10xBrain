@@ -31,22 +31,22 @@ export class PgliteBusyError extends Error {
   }
 }
 /**
- * A legacy (pre-kernel) `.gbrain-lock/` whose owner cannot be proven dead: torn
+ * A legacy (pre-kernel) `.tenxbrain-lock/` whose owner cannot be proven dead: torn
  * or missing metadata, no recorded PID, or (Linux) no matching pid_ns+boot_id.
  * Waiting never changes that, so it is not retryable: the fix asks the user
- * and starts with the read-only `gbrain pglite-repair --legacy-lock` preview.
+ * and starts with the read-only `tenxbrain pglite-repair --legacy-lock` preview.
  */
 export class LegacyOwnerUnverifiedError extends PgliteBusyError {
   override readonly retryable = false;
   readonly fix: Action;
   constructor(readonly dataDir: string, readonly legacyPid: number | null, readonly why: string) {
-    super(`GBrain: the PGLite data dir ${dataDir} still has a lock folder (.gbrain-lock) from an older gbrain${legacyPid === null ? '' : ` (PID ${legacyPid})`}, and ${why}, so gbrain cannot prove that process has stopped and will not open the brain. Waiting does not change this. Never remove a live holder's lock.`, 'legacy_owner_unverified');
+    super(`TenxBrain: the PGLite data dir ${dataDir} still has a lock folder (.tenxbrain-lock) from an older tenxbrain${legacyPid === null ? '' : ` (PID ${legacyPid})`}, and ${why}, so tenxbrain cannot prove that process has stopped and will not open the brain. Waiting does not change this. Never remove a live holder's lock.`, 'legacy_owner_unverified');
     this.name = 'LegacyOwnerUnverifiedError';
     this.fix = {
-      argv: ['gbrain', 'pglite-repair', '--legacy-lock', '--path', dataDir, '--dry-run', '--json'], ask_user: true, consent: [], actor: 'agent', requires_exclusive: false,
+      argv: ['tenxbrain', 'pglite-repair', '--legacy-lock', '--path', dataDir, '--dry-run', '--json'], ask_user: true, consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Read-only: names the legacy PID, whether it still runs and which processes on this host have the data dir open, and prints the plan_hash an approved removal binds.',
-      user_message: `Your gbrain brain at ${dataDir} still carries a lock left by an older gbrain version, and gbrain cannot prove that process has stopped, so it will not open the brain. `
-        + 'If no older gbrain is still running on this computer or on any other computer that shares this folder, I can check what is still using it (read-only) and then, with your OK, move the stale lock aside. Should I?',
+      user_message: `Your tenxbrain brain at ${dataDir} still carries a lock left by an older tenxbrain version, and tenxbrain cannot prove that process has stopped, so it will not open the brain. `
+        + 'If no older tenxbrain is still running on this computer or on any other computer that shares this folder, I can check what is still using it (read-only) and then, with your OK, move the stale lock aside. Should I?',
     };
   }
 }
@@ -88,7 +88,7 @@ export interface LockMetadata {
   boot_id?: string | null;
 }
 const protocol = 'kernel-v1';
-/** The protocol the kernel-v1 marker (`<data-dir>.gbrain-owner.json`) and current metadata record. */
+/** The protocol the kernel-v1 marker (`<data-dir>.tenxbrain-owner.json`) and current metadata record. */
 export const PGLITE_LOCK_PROTOCOL = protocol;
 function tokenOf(metadata: LockMetadata): string {
   return metadata.owner_token ?? `${metadata.pid}:${metadata.acquired_at}`;
@@ -128,14 +128,14 @@ function canonicalPath(path: string): string {
 }
 /** Stable sibling survives datastore replacement. Never unlink this file. */
 export function getPgliteKernelLockPath(dataDir: string | undefined): string | undefined {
-  return dataDir ? `${canonicalPath(dataDir)}.gbrain-owner.lock` : undefined;
+  return dataDir ? `${canonicalPath(dataDir)}.tenxbrain-owner.lock` : undefined;
 }
-/** Orchestration lock for `gbrain apply-migrations`; separate from the datastore lock above. */
+/** Orchestration lock for `tenxbrain apply-migrations`; separate from the datastore lock above. */
 export function getPgliteMigrationLockPath(dataDir: string): string {
-  return `${canonicalPath(dataDir)}.gbrain-migrations.lock`;
+  return `${canonicalPath(dataDir)}.tenxbrain-migrations.lock`;
 }
 function getLockDir(dataDir: string | undefined): string {
-  return dataDir ? join(dataDir, '.gbrain-lock') : '';
+  return dataDir ? join(dataDir, '.tenxbrain-lock') : '';
 }
 
 /** PID is used for diagnostics and legacy migration, never kernel takeover. */
@@ -181,7 +181,7 @@ export function isPidReusedByOtherProgram(
 ): boolean {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   // Same-process re-acquire: WE are the recorded holder, so the PID is by
-  // definition not recycled. (Also keeps non-gbrain test harnesses that hold a
+  // definition not recycled. (Also keeps non-tenxbrain test harnesses that hold a
   // lock with their own PID from reaping themselves.)
   if (pid === process.pid) return false;
   if (!Array.isArray(recordedArgv) || recordedArgv.length === 0
@@ -205,7 +205,7 @@ export function isPidReusedByOtherProgram(
   const isWin32 = (deps?.platform ?? process.platform) === 'win32';
   const normalize = (s: string) => isWin32 ? s.toLowerCase().replace(/\\/g, '/') : s;
   const normalizedCommand = normalize(cmdline);
-  if (normalizedCommand.includes('gbrain')) return false;
+  if (normalizedCommand.includes('tenxbrain')) return false;
   const scriptPath = recordedArgv[0];
   if (normalizedCommand.includes(normalize(scriptPath))) return false;
   const scriptName = scriptPath.split(/[\\/]/).pop();
@@ -224,7 +224,7 @@ export function inspectLockHolder(dataDir: string | undefined): LockHolderInfo {
   return inspectHolderMetadata(dataDir).holder;
 }
 function hasKernelV1Marker(canonicalDataDir: string): boolean {
-  try { return JSON.parse(readFileSync(`${canonicalDataDir}.gbrain-owner.json`, 'utf8')).protocol === protocol; }
+  try { return JSON.parse(readFileSync(`${canonicalDataDir}.tenxbrain-owner.json`, 'utf8')).protocol === protocol; }
   catch { // silent-read-ok: absent or corrupt owner marker fails closed to the conservative legacy check
     return false;
   }
@@ -267,7 +267,7 @@ function inspectHolderMetadata(dataDir: string | undefined): { holder: LockHolde
 /**
  * The owner token the live holder of `dataDir`'s lock recorded, or null (no holder, a dead holder, unreadable
  * metadata). Read-only; a token proves nothing about ownership, it only lets two readers agree on which holder wrote
- * a sidecar (`gbrain serve`'s brain reference, src/commands/serve-brain-ref.ts).
+ * a sidecar (`tenxbrain serve`'s brain reference, src/commands/serve-brain-ref.ts).
  */
 export function liveHolderToken(dataDir: string | undefined): string | null {
   const { holder, metadata } = inspectHolderMetadata(dataDir);
@@ -275,7 +275,7 @@ export function liveHolderToken(dataDir: string | undefined): string | null {
 }
 export interface LockPeekResult {
   held: boolean; isServe?: boolean; pid?: number;
-  /** The holder is `gbrain serve --http` (read from its recorded argv). */
+  /** The holder is `tenxbrain serve --http` (read from its recorded argv). */
   http?: boolean;
   /** Epoch ms the holder recorded at acquisition. */
   acquiredAt?: number;
@@ -356,10 +356,10 @@ function busy(lockDir: string): PgliteBusyError {
   const metadata = readMetadata(lockDir);
   if (metadata && isServeCommand(metadata) && isProcessAlive(metadata.pid!)) {
     const args = Array.isArray(metadata.argv) ? metadata.argv : (metadata.command ?? '').split(/\s+/);
-    return new LiveServeLockError(`GBrain's local database is already open through \`gbrain serve\` (MCP, PID ${metadata.pid ?? 'unknown'}). Use the live serve's IPC/MCP tools or stop it before opening this PGLite datastore. Never remove a live holder's lock.`,
+    return new LiveServeLockError(`TenxBrain's local database is already open through \`tenxbrain serve\` (MCP, PID ${metadata.pid ?? 'unknown'}). Use the live serve's IPC/MCP tools or stop it before opening this PGLite datastore. Never remove a live holder's lock.`,
       { pid: metadata.pid, transport: args.includes('--http') ? 'http' : 'stdio' });
   }
-  return new PgliteBusyError(`GBrain: Timed out waiting for PGLite data-dir lock at ${lockDir}. Retry after the holder finishes. Stop all older GBrain processes before upgrading this datastore's lock protocol; unreadable legacy ownership is never stolen. Never remove a live holder's lock. This lock is separate from \`gbrain sync --break-lock\`.`);
+  return new PgliteBusyError(`TenxBrain: Timed out waiting for PGLite data-dir lock at ${lockDir}. Retry after the holder finishes. Stop all older TenxBrain processes before upgrading this datastore's lock protocol; unreadable legacy ownership is never stolen. Never remove a live holder's lock. This lock is separate from \`tenxbrain sync --break-lock\`.`);
 }
 
 /**
@@ -387,7 +387,7 @@ export const LEGACY_UNVERIFIED_WHY: Readonly<Record<LegacyUnverifiedReason, stri
  * First kernel acquisition also claims the legacy mkdir lock. A live or
  * unreadable legacy holder blocks migration. After migration, pid/mtime/
  * metadata corruption cannot authorize or prevent native ownership.
- * All older GBrain processes must be stopped before the protocol upgrade.
+ * All older TenxBrain processes must be stopped before the protocol upgrade.
  */
 export async function acquireLock(dataDir: string | undefined, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<LockHandle> {
   if (!dataDir) return { lockDir: '', acquired: true };
@@ -395,7 +395,7 @@ export async function acquireLock(dataDir: string | undefined, opts: { timeoutMs
   if (!Number.isFinite(timeoutMs) || timeoutMs < 0 || timeoutMs > 2 ** 31 - 1) throw new RangeError('Invalid PGLite lock timeout');
   const canonical = canonicalPath(dataDir);
   const kernelPath = getPgliteKernelLockPath(canonical)!;
-  const markerPath = `${canonical}.gbrain-owner.json`;
+  const markerPath = `${canonical}.tenxbrain-owner.json`;
   const lockDir = getLockDir(canonical);
   const startedAt = performance.now();
   const deadline = startedAt + timeoutMs;

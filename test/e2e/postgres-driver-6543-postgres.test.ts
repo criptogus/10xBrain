@@ -8,7 +8,7 @@
  *    a stale `57P01` on direct Postgres, `XX000 DbHandler exited` through
  *    Supavisor, so one terminated backend cost two failures.
  * 2. A statement that failed to build reported its connection ready for more,
- *    so a pool built with `max_pipeline: 0` (gbrain's transaction-pooler pools)
+ *    so a pool built with `max_pipeline: 0` (tenxbrain's transaction-pooler pools)
  *    still pipelined the next statement behind the Unbuildable query.
  * 3. `UNDEFINED_VALUE` did not say which parameter was undefined, so the
  *    report's two build failures could not be traced to a column.
@@ -34,7 +34,7 @@ function settle(query: PromiseLike<unknown>, ms = 8000): Promise<Settled> {
 }
 function pool(options: Record<string, unknown>) {
   assertSafeE2eDatabaseUrl(url!);
-  const appName = `gbrain-6543-${Math.random().toString(36).slice(2)}`;
+  const appName = `tenxbrain-6543-${Math.random().toString(36).slice(2)}`;
   const sql = postgres(url!, { max: 1, prepare: false, onnotice: () => {}, connection: { application_name: appName }, ...options } as Parameters<typeof postgres>[1]);
   opened.push(sql);
   return { sql, appName };

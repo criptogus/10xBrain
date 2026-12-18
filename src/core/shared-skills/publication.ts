@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
 import { hostFix, readFix } from '../ops/op-fix.ts';
 import type { Action } from '../agent-output.ts';
@@ -54,16 +54,16 @@ interface HostAdoption {
 type SkillAuthority = WriteAuthority & { skillSlugsUsed?: string[]; skillAdoptionPreconditions?: Record<string, string | null>; skillAdoptionInventory?: Record<string, string | null>;
   /** Which loss check an adoption gets: 'checkout' (a pack adoption read from the checkout), 'proposal' (import_skill_proposal) or 'explicit' (packaged skills). Absent on requests accepted before the check existed. */
   skillAdoptionCheck?: 'checkout' | 'proposal' | 'explicit' };
-const DOCTOR_FIX = readFix('Shows the brain host\'s storage and catalog health so the inconsistency can be reported with evidence.', { argv: ['gbrain', 'doctor', '--json'] });
+const DOCTOR_FIX = readFix('Shows the brain host\'s storage and catalog health so the inconsistency can be reported with evidence.', { argv: ['tenxbrain', 'doctor', '--json'] });
 function ownerStatusFix(sourceId: string, ctx?: OperationContext): Action {
-  const argv = ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'];
+  const argv = ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'];
   const why = `Shows source ${sourceId}'s designated canonical owner, its binding and any pending recovery; claiming, moving or rebinding ownership is a deliberate operator decision.`;
   return ctx ? hostFix(ctx, argv, why) : readFix(why, { argv });
 }
 function inventoryError(code: 'catalog_unavailable' | 'revision_conflict', message: string, sourceId: string): OperationError {
   return code === 'revision_conflict'
-    ? opError(code, message, `Source ${sourceId}'s sealed pack inventory disagrees with its current skill heads, so nothing was published. If another publication just committed, list the catalog again and resubmit with a new request_id; if it repeats, run gbrain doctor --json on the brain host and report it.`, { fix: catalogFix(sourceId) })
-    : opError(code, message, `Source ${sourceId}'s sealed shared-skill inventory is missing or inconsistent, so nothing was published. Run gbrain doctor --json on the brain host and report the result to the user; never hand-edit skillpack.json to repair it.`, { fix: DOCTOR_FIX });
+    ? opError(code, message, `Source ${sourceId}'s sealed pack inventory disagrees with its current skill heads, so nothing was published. If another publication just committed, list the catalog again and resubmit with a new request_id; if it repeats, run tenxbrain doctor --json on the brain host and report it.`, { fix: catalogFix(sourceId) })
+    : opError(code, message, `Source ${sourceId}'s sealed shared-skill inventory is missing or inconsistent, so nothing was published. Run tenxbrain doctor --json on the brain host and report the result to the user; never hand-edit skillpack.json to repair it.`, { fix: DOCTOR_FIX });
 }
 function precondition(value: unknown, read: Action): string | null {
   if (value === null || value === undefined) return null;
@@ -95,25 +95,25 @@ async function sourceRoot(engine: BrainEngine, sourceId: string, incarnation: st
   const binding = await getWorktreeBinding(engine, sourceId);
   if (!binding || binding.source_incarnation !== incarnation || binding.state !== 'active' || !binding.owner_host_id) {
     throw opError('owner_unavailable', 'Shared skills require an active designated canonical source owner.',
-      `Source ${sourceId} has no active designated canonical owner at this incarnation, so nothing was published. The brain host's operator inspects it with gbrain sources writer status --source ${sourceId} --json; claiming ownership is their decision.`,
+      `Source ${sourceId} has no active designated canonical owner at this incarnation, so nothing was published. The brain host's operator inspects it with tenxbrain sources writer status --source ${sourceId} --json; claiming ownership is their decision.`,
       { fix: ownerStatusFix(sourceId, ctx) });
   }
   if (binding.owner_host_id !== hostIdFor(engine) || !binding.local_path) {
     throw opError('owner_unavailable', 'The designated owner must prepare this publication.',
-      `Source ${sourceId}'s canonical owner is another host (or has no local checkout here), so publish through that host or a connection to its gbrain server. gbrain sources writer status --source ${sourceId} --json names the owner.`,
+      `Source ${sourceId}'s canonical owner is another host (or has no local checkout here), so publish through that host or a connection to its tenxbrain server. tenxbrain sources writer status --source ${sourceId} --json names the owner.`,
       { fix: ownerStatusFix(sourceId, ctx) });
   }
   const aliases = await engine.executeRaw<{ source_id: string }>(`SELECT b.source_id FROM persistence_source_bindings b JOIN sources s ON s.id=b.source_id AND s.incarnation=b.source_incarnation
     WHERE b.worktree_id=$1::uuid AND b.relative_path=$2 AND b.source_id<>$3 AND NOT s.archived`, [binding.worktree_id, binding.relative_path, sourceId]);
   if (aliases.length) {
     throw opError('source_root_conflict', 'Multiple active sources alias this canonical skill root; resolve ownership before publishing.',
-      `Sources ${aliases.map(row => row.source_id).join(', ')} share source ${sourceId}'s canonical skill root. The brain host's operator archives or rebinds the extra sources before anything publishes; gbrain sources writer status --source ${sourceId} --json shows the bindings.`,
+      `Sources ${aliases.map(row => row.source_id).join(', ')} share source ${sourceId}'s canonical skill root. The brain host's operator archives or rebinds the extra sources before anything publishes; tenxbrain sources writer status --source ${sourceId} --json shows the bindings.`,
       { fix: ownerStatusFix(sourceId, ctx) });
   }
   const root = resolve(binding.local_path, binding.relative_path);
   if (realpathSync(root) !== root) {
     throw opError('local_conflict', 'Canonical source root contains a symlink.',
-      `Source ${sourceId}'s registered checkout resolves through a symlink. The brain host's operator re-registers the source at its real path before anything publishes; gbrain sources writer status --source ${sourceId} --json shows the binding.`,
+      `Source ${sourceId}'s registered checkout resolves through a symlink. The brain host's operator re-registers the source at its real path before anything publishes; tenxbrain sources writer status --source ${sourceId} --json shows the binding.`,
       { fix: ownerStatusFix(sourceId, ctx) });
   }
   return { binding, root };
@@ -238,7 +238,7 @@ export async function submitSharedSkillMutation(ctx: OperationContext, operation
   assertSkillCapability(ctx, 'skill_editor', operation);
   if (adoption && ctx.remote !== false) {
     throw opError('permission_denied', 'Pack adoption requires trusted host authority.',
-      'Only the gbrain CLI on the brain host adopts canonical packs (gbrain init and the shared-content migration do it); a remote connection publishes individual skills with put_skill instead.');
+      'Only the tenxbrain CLI on the brain host adopts canonical packs (tenxbrain init and the shared-content migration do it); a remote connection publishes individual skills with put_skill instead.');
   }
   if ((!adoption || adoption.mode === 'proposal') && (ctx.dryRun || params.dry_run)) {
     throw skillBundlePreviewError(adoption ? 'import_skill_proposal' : operation);
@@ -377,7 +377,7 @@ export async function submitSharedSkillMutation(ctx: OperationContext, operation
   if (!pack && manifestBytes && (!adoption || adoption.mode === 'proposal')) {
     throw opError('approval_required', 'An unadopted skillpack already exists on disk. A trusted host must adopt its complete reviewed inventory before individual skill publication.',
       `Source ${sourceId}'s checkout has a skillpack.json that was never adopted. The brain host's operator reviews and adopts the whole pack through the shared-content migration (preview its per-source actions with the command in fix), then individual skills can publish.`,
-      { fix: hostFix(ctx, ['gbrain', 'apply-migrations', '--migration', '0.53.0', '--dry-run', '--json'], `Previews the shared-content migration's remaining per-source stages, including adoption of source ${sourceId}'s existing pack; it changes nothing.`) });
+      { fix: hostFix(ctx, ['tenxbrain', 'apply-migrations', '--migration', '0.53.0', '--dry-run', '--json'], `Previews the shared-content migration's remaining per-source stages, including adoption of source ${sourceId}'s existing pack; it changes nothing.`) });
   }
   let manifest: Record<string, unknown> = {};
   const manifestInput = manifestBytes?.toString('utf8') ?? adoption?.initial_files?.['skillpack.json'];
@@ -403,7 +403,7 @@ export async function submitSharedSkillMutation(ctx: OperationContext, operation
   const manifestHash = manifestBytes ? sha256(manifestBytes) : null;
   if (pack && manifestHash !== pack.manifest_hash && adoption?.expected_hashes?.['skillpack.json'] !== manifestHash) {
     throw opError('local_conflict', 'The canonical manifest has unpublished edits.',
-      `skillpack.json in source ${sourceId}'s checkout was edited outside gbrain. Restore the published manifest, or publish the reviewed edit through import_skill_proposal from the CLI on the brain host with its current SHA-256 in expected_hashes, then publish again.`);
+      `skillpack.json in source ${sourceId}'s checkout was edited outside tenxbrain. Restore the published manifest, or publish the reviewed edit through import_skill_proposal from the CLI on the brain host with its current SHA-256 in expected_hashes, then publish again.`);
   }
   const beforeHashes: Record<string, string | null> = {};
   const allProposedFiles = proposals.flatMap(p => p.files);
@@ -488,10 +488,10 @@ function isGitBackedSkillWorktree(localPath: string | null | undefined): boolean
   return Boolean(localPath && classifyGitCheckout(localPath) === 'git' && belongsToGitCheckout(localPath));
 }
 
-export async function prepareSharedSkillMutation(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareSharedSkillMutation(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   if (!['put_skill', 'delete_skill', 'put_skill_git', 'delete_skill_git'].includes(row.operation) || row.target_kind !== 'skill_bundle' || row.protocol_version !== 2 || !row.intent) {
     throw opError('unsupported_mutation_protocol', 'Unsupported shared skill publication target.',
-      `Write request ${row.request_id} is not a shared-skill publication this gbrain can prepare; it was probably accepted by another gbrain version. Run gbrain upgrade on every host that serves this brain; the request stays journaled for inspection.`);
+      `Write request ${row.request_id} is not a shared-skill publication this tenxbrain can prepare; it was probably accepted by another tenxbrain version. Run tenxbrain upgrade on every host that serves this brain; the request stays journaled for inspection.`);
   }
   const intent = row.intent as unknown as PublicationIntent;
   skillName(intent.name); skillName(intent.pack_id, 'pack_id');
@@ -633,8 +633,8 @@ export interface AdoptSharedSkillpackOptions {
 export async function importSharedSkillProposal(ctx: OperationContext, params: Record<string, unknown>) {
   if (ctx.remote !== false) {
     throw opError('permission_denied', 'Reviewed skill proposals require the trusted local operator.',
-      'Only the gbrain CLI on the brain host imports reviewed proposals; the person there runs the command in fix with the reviewed parameters.', {
-        fix: { ...hostFix(ctx, ['gbrain', 'call', 'import_skill_proposal', '<params_json>'], 'Imports the reviewed canonical files under the trusted local operator; remote editors cannot widen disclosure.'),
+      'Only the tenxbrain CLI on the brain host imports reviewed proposals; the person there runs the command in fix with the reviewed parameters.', {
+        fix: { ...hostFix(ctx, ['tenxbrain', 'call', 'import_skill_proposal', '<params_json>'], 'Imports the reviewed canonical files under the trusted local operator; remote editors cannot widen disclosure.'),
           inputs: [{ name: 'params_json', how: 'The same put_skill parameters plus expected_hashes (current SHA-256 per affected file and skillpack.json), as one JSON object.' }] },
       });
   }
@@ -864,13 +864,13 @@ function assertReviewedBytes(sourceId: string, inputs: SharedSkillPutInput[], ma
 export async function adoptSharedSkillpack(ctx: OperationContext, sourceId: string, options: AdoptSharedSkillpackOptions = {}) {
   if (ctx.remote !== false) {
     throw opError('permission_denied', 'Canonical pack adoption is a trusted host operation.',
-      'Only the gbrain CLI on the brain host adopts canonical packs (gbrain init and the shared-content migration do it); a remote connection publishes individual skills with put_skill instead.');
+      'Only the tenxbrain CLI on the brain host adopts canonical packs (tenxbrain init and the shared-content migration do it); a remote connection publishes individual skills with put_skill instead.');
   }
   const [source] = await ctx.engine.executeRaw<{ incarnation: string }>('SELECT incarnation FROM sources WHERE id=$1 AND NOT archived', [sourceId]);
   if (!source) {
     throw opError('source_changed', 'The adoption source is not active.',
       `Source ${sourceId} is archived or not registered; adopt the pack into an active source.`,
-      { fix: readFix('Lists the registered sources and whether each is archived.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+      { fix: readFix('Lists the registered sources and whether each is archived.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   }
   const { root } = await sourceRoot(ctx.engine, sourceId, source.incarnation, ctx);
   if (options.policy) await setSharedSkillPolicy(ctx, sourceId, options.policy, options.expected_policy_epoch);
@@ -926,7 +926,7 @@ export async function adoptSharedSkillpack(ctx: OperationContext, sourceId: stri
     if (!accepted) {
       throw opError('idempotency_conflict', 'The original adoption preconditions are unavailable.',
         `Request ${requestId} was accepted without its adoption preconditions, so replaying it is unsafe. Inspect that receipt before adopting source ${sourceId}'s pack again.`,
-        { fix: readFix(`Shows request ${requestId}'s state and outcome before anything is resubmitted.`, { argv: ['gbrain', 'write-request', '--', requestId] }) });
+        { fix: readFix(`Shows request ${requestId}'s state and outcome before anything is resubmitted.`, { argv: ['tenxbrain', 'write-request', '--', requestId] }) });
     }
     for (const input of inputs) if (Object.hasOwn(accepted, input.name)) input.expected_revision = accepted[input.name];
     const acceptedInventory = (prior.authority as SkillAuthority).skillAdoptionInventory;

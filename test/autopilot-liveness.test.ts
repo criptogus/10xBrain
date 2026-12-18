@@ -10,7 +10,7 @@ import { databaseUrlFingerprint } from '../src/core/autopilot-heartbeat.ts';
 
 const dirs: string[] = [];
 function makeTempHome(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-liveness-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-liveness-'));
   dirs.push(dir);
   return dir;
 }
@@ -62,7 +62,7 @@ describe('probeLiveAutopilot', () => {
       currentPid: 99999,
       lockProbeDeps: {
         isPidAlive: (pid) => pid === 42424,
-        readProcessCommand: () => 'bun /usr/local/bin/gbrain autopilot --interval 300',
+        readProcessCommand: () => 'bun /usr/local/bin/tenxbrain autopilot --interval 300',
       },
     });
 
@@ -105,7 +105,7 @@ describe('probeLiveAutopilot', () => {
       currentPid: 99999,
       lockProbeDeps: {
         isPidAlive: () => true,
-        readProcessCommand: () => '/usr/local/bin/gbrain autopilot',
+        readProcessCommand: () => '/usr/local/bin/tenxbrain autopilot',
       },
     });
 
@@ -148,7 +148,7 @@ describe('probeLiveAutopilot', () => {
       currentPid: 99999,
       lockProbeDeps: {
         isPidAlive: () => true,
-        readProcessCommand: () => 'gbrain autopilot',
+        readProcessCommand: () => 'tenxbrain autopilot',
       },
     });
 
@@ -179,7 +179,7 @@ describe('probeLiveAutopilot', () => {
       currentPid: 99999,
       lockProbeDeps: {
         isPidAlive: () => true,
-        readProcessCommand: () => 'gbrain autopilot',
+        readProcessCommand: () => 'tenxbrain autopilot',
       },
     });
 
@@ -224,7 +224,7 @@ describe('probeLiveAutopilot', () => {
       isPaused: () => false,
       nowMs,
       currentPid: 42424,
-      lockProbeDeps: { isPidAlive: () => true, readProcessCommand: () => 'gbrain autopilot' },
+      lockProbeDeps: { isPidAlive: () => true, readProcessCommand: () => 'tenxbrain autopilot' },
     })).toEqual({ live: false, reason: 'self', pid: 42424 });
 
     expect(probeLiveAutopilot({
@@ -233,7 +233,7 @@ describe('probeLiveAutopilot', () => {
       isPaused: () => true,
       nowMs,
       currentPid: 99999,
-      lockProbeDeps: { isPidAlive: () => true, readProcessCommand: () => 'gbrain autopilot' },
+      lockProbeDeps: { isPidAlive: () => true, readProcessCommand: () => 'tenxbrain autopilot' },
     })).toEqual({ live: false, reason: 'paused' });
 
     writeFileSync(disabledPath, 'repo missing\n');
@@ -243,7 +243,7 @@ describe('probeLiveAutopilot', () => {
       isPaused: () => false,
       nowMs,
       currentPid: 99999,
-      lockProbeDeps: { isPidAlive: () => true, readProcessCommand: () => 'gbrain autopilot' },
+      lockProbeDeps: { isPidAlive: () => true, readProcessCommand: () => 'tenxbrain autopilot' },
     })).toEqual({ live: false, reason: 'disabled' });
     rmSync(disabledPath);
 
@@ -286,7 +286,7 @@ describe('probeLiveAutopilot', () => {
       currentPid: 99999,
       lockProbeDeps: {
         isPidAlive: (pid) => pid === 42424,
-        readProcessCommand: () => 'gbrain autopilot --interval 300',
+        readProcessCommand: () => 'tenxbrain autopilot --interval 300',
       },
     });
 
@@ -309,7 +309,7 @@ describe('probeLiveAutopilot', () => {
       return u.toString();
     };
     const fp1 = databaseUrlFingerprint(buildPgUrl('postgres://DB.Acme-Example.Internal:5432/brain_main?sslmode=require', 'alice', 'pw-one'));
-    const fp2 = databaseUrlFingerprint(buildPgUrl('postgresql://db.acme-example.internal/brain_main?application_name=gbrain', 'alice', 'pw-two'));
+    const fp2 = databaseUrlFingerprint(buildPgUrl('postgresql://db.acme-example.internal/brain_main?application_name=tenxbrain', 'alice', 'pw-two'));
     const fpOtherDb = databaseUrlFingerprint(buildPgUrl('postgres://db.acme-example.internal:5432/brain_other', 'alice', 'pw-one'));
     const fpSearchPath = databaseUrlFingerprint(buildPgUrl('postgres://db.acme-example.internal:5432/brain_main?options=-csearch_path=tenant_a', 'alice', 'pw-one'));
     const fpQueryDbOne = databaseUrlFingerprint('postgres://db.acme-example.internal:5432/brain_main?database=one');
@@ -381,7 +381,7 @@ describe('probeLiveAutopilot', () => {
       currentPid: 99999,
       lockProbeDeps: {
         isPidAlive: (pid) => pid === 42424,
-        readProcessCommand: () => 'gbrain autopilot --interval 300',
+        readProcessCommand: () => 'tenxbrain autopilot --interval 300',
       },
     });
     expect(res).toEqual({

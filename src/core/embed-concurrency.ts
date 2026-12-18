@@ -8,7 +8,7 @@ export function _resetEmbedConcurrencyClampWarningForTest(): void {
 }
 
 /**
- * Parallel page-embedding workers: GBRAIN_EMBED_CONCURRENCY (default 20),
+ * Parallel page-embedding workers: TENX_EMBED_CONCURRENCY (default 20),
  * lowered to a paced run's cap, and on Postgres never above the client pool
  * (#5183). Each worker holds a connection across its read and upsert, so more
  * workers than pool connections left the run waiting on itself: no progress,
@@ -21,7 +21,7 @@ export function resolveEmbedConcurrency(
   env: Record<string, string | undefined> = process.env,
   poolSize: number = resolvePoolSize(),
 ): number {
-  const explicit = env.GBRAIN_EMBED_CONCURRENCY;
+  const explicit = env.TENX_EMBED_CONCURRENCY;
   const parsed = parseInt(explicit || '20', 10);
   const base = Number.isFinite(parsed) && parsed > 0 ? parsed : 20;
   const paced = paceMaxConcurrency ? Math.min(base, paceMaxConcurrency) : base;
@@ -30,8 +30,8 @@ export function resolveEmbedConcurrency(
   if (explicit && !warnedEmbedConcurrencyClamp) {
     warnedEmbedConcurrencyClamp = true;
     process.stderr.write(
-      `[embed] GBRAIN_EMBED_CONCURRENCY=${explicit} is above the connection pool (${poolSize}); using ${clamped} workers. ` +
-      `Raise GBRAIN_POOL_SIZE or lower GBRAIN_EMBED_CONCURRENCY to match.\n`,
+      `[embed] TENX_EMBED_CONCURRENCY=${explicit} is above the connection pool (${poolSize}); using ${clamped} workers. ` +
+      `Raise TENX_POOL_SIZE or lower TENX_EMBED_CONCURRENCY to match.\n`,
     );
   }
   return clamped;
@@ -44,7 +44,7 @@ export function resolveEmbedConcurrency(
  * engine's pool with the read-lane health probe, so the default leaves half
  * of the engine's real pool (`getPoolDiagnostics().poolMax`, a worker's
  * instance pool included) free: `min(20, max(1, floor(poolMax / 2)))`, or 20
- * without a pool (PGLite). An explicit GBRAIN_EMBED_CONCURRENCY keeps the
+ * without a pool (PGLite). An explicit TENX_EMBED_CONCURRENCY keeps the
  * full-pool clamp and its warning; lowering the default stays silent.
  */
 export function resolveStaleEmbedConcurrency(
@@ -58,6 +58,6 @@ export function resolveStaleEmbedConcurrency(
     poolMax = null;
   }
   const pool = typeof poolMax === 'number' && poolMax > 0 ? poolMax : null;
-  if (env.GBRAIN_EMBED_CONCURRENCY) return resolveEmbedConcurrency(engine.kind, undefined, env, pool ?? resolvePoolSize());
+  if (env.TENX_EMBED_CONCURRENCY) return resolveEmbedConcurrency(engine.kind, undefined, env, pool ?? resolvePoolSize());
   return pool === null ? 20 : Math.min(20, Math.max(1, Math.floor(pool / 2)));
 }

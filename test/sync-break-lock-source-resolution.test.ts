@@ -3,12 +3,12 @@
  * the source the sync itself would use.
  *
  * Pre-fix, the break-lock branch hardcoded `sourceArg ?? 'default'` while the
- * sync path resolves through the full ambient chain (--source > GBRAIN_SOURCE
- * > dotfile > cwd > sole-non-default). Under GBRAIN_SOURCE=workspace (the
+ * sync path resolves through the full ambient chain (--source > TENX_SOURCE
+ * > dotfile > cwd > sole-non-default). Under TENX_SOURCE=workspace (the
  * serve-delegation e2e harness, and any real install that scopes via env),
- * `gbrain sync --force-break-lock` inspected `gbrain-sync:default` — absent —
+ * `tenxbrain sync --force-break-lock` inspected `tenxbrain-sync:default` — absent —
  * printed "nothing to break", exit 0, and left the DEAD holder's row on
- * `gbrain-sync:workspace`. The follow-up sync then refused for the 60s
+ * `tenxbrain-sync:workspace`. The follow-up sync then refused for the 60s
  * takeover grace: exactly the Pin 4 failure in
  * test/e2e/sync-delegation-under-serve.serial.test.ts:263.
  */
@@ -54,7 +54,7 @@ async function insertDeadLock(lockId: string): Promise<void> {
   // pid 999999 is above macOS/Linux default pid ranges — provably dead
   // (kill → ESRCH). Fresh timestamps model a just-SIGKILLed holder.
   await engine.executeRaw(
-    `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+    `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
      VALUES ($1, $2, $3, NOW(), NOW() + interval '30 minutes', NOW())
      ON CONFLICT (id) DO NOTHING`,
     [lockId, 999999, hostname()],
@@ -63,7 +63,7 @@ async function insertDeadLock(lockId: string): Promise<void> {
 
 async function lockRows(): Promise<string[]> {
   const rows = await engine.executeRaw<{ id: string }>(
-    `SELECT id FROM gbrain_cycle_locks ORDER BY id`,
+    `SELECT id FROM tenxbrain_cycle_locks ORDER BY id`,
   );
   return rows.map(r => r.id);
 }
@@ -85,31 +85,31 @@ afterAll(async () => {
 }, 60_000);
 
 describe('#4412 break-lock source resolution', () => {
-  test('--force-break-lock under GBRAIN_SOURCE breaks THAT source\'s lock, not default', async () => {
-    await engine.executeRaw(`DELETE FROM gbrain_cycle_locks`);
-    await insertDeadLock('gbrain-sync:workspace');
+  test('--force-break-lock under TENX_SOURCE breaks THAT source\'s lock, not default', async () => {
+    await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks`);
+    await insertDeadLock('tenxbrain-sync:workspace');
 
     const code = await runSyncTrapped(
       ['--force-break-lock', '--yes'],
-      { GBRAIN_SOURCE: 'workspace' },
+      { TENX_SOURCE: 'workspace' },
     );
     expect(code).toBe(0);
-    // Pre-fix: the row survived (the child inspected gbrain-sync:default).
-    expect(await lockRows()).not.toContain('gbrain-sync:workspace');
+    // Pre-fix: the row survived (the child inspected tenxbrain-sync:default).
+    expect(await lockRows()).not.toContain('tenxbrain-sync:workspace');
   }, 60_000);
 
   test('an explicit --source still wins over the ambient chain', async () => {
-    await engine.executeRaw(`DELETE FROM gbrain_cycle_locks`);
-    await insertDeadLock('gbrain-sync:default');
-    await insertDeadLock('gbrain-sync:workspace');
+    await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks`);
+    await insertDeadLock('tenxbrain-sync:default');
+    await insertDeadLock('tenxbrain-sync:workspace');
 
     const code = await runSyncTrapped(
       ['--force-break-lock', '--yes', '--source', 'default'],
-      { GBRAIN_SOURCE: 'workspace' },
+      { TENX_SOURCE: 'workspace' },
     );
     expect(code).toBe(0);
     const rows = await lockRows();
-    expect(rows).not.toContain('gbrain-sync:default');
-    expect(rows).toContain('gbrain-sync:workspace');
+    expect(rows).not.toContain('tenxbrain-sync:default');
+    expect(rows).toContain('tenxbrain-sync:workspace');
   }, 60_000);
 });

@@ -17,8 +17,8 @@ import { keylessBrainEnv } from '../helpers/provider-env.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
 const SAVED_ENV: Record<string, string | undefined> = {};
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_SWEEP', 'GBRAIN_SYNC_NO_DELEGATE'];
+const ENV_KEYS = ['TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID',
+  'TENX_SOURCE', 'TENX_HOOKS', 'TENX_SWEEP', 'TENX_SYNC_NO_DELEGATE'];
 let tmpParent: string, dbDir: string, repo: string, claimBarrier: string;
 let serveProc: ReturnType<typeof Bun.spawn> | undefined;
 let serveStderr = '';
@@ -38,9 +38,9 @@ const socket = () => persistenceSocketPathForConfig(config())!;
 
 function childEnv(): Record<string, string> {
   return keylessBrainEnv(process.env, tmpParent, {
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_DIRECT_DATABASE_URL: undefined,
-    GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: 'workspace', GBRAIN_SWEEP: '0',
-    GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS: '300',
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_DIRECT_DATABASE_URL: undefined,
+    TENX_BRAIN_ID: 'host', TENX_SOURCE: 'workspace', TENX_SWEEP: '0',
+    TENX_SKIP_STARTUP_HOOKS: '1', TENX_SERVE_BOOT_TIMEOUT_SECONDS: '300',
   });
 }
 async function read(stream: ReadableStream<Uint8Array>, append: (value: string) => void): Promise<void> {
@@ -91,17 +91,17 @@ async function operation(name: PersistenceIpcOperation, params: Record<string, u
 
 beforeAll(async () => {
   for (const key of ENV_KEYS) SAVED_ENV[key] = process.env[key];
-  delete process.env.GBRAIN_DATABASE_URL; delete process.env.DATABASE_URL;
-  delete process.env.GBRAIN_HOOKS; delete process.env.GBRAIN_SYNC_NO_DELEGATE;
+  delete process.env.TENX_DATABASE_URL; delete process.env.DATABASE_URL;
+  delete process.env.TENX_HOOKS; delete process.env.TENX_SYNC_NO_DELEGATE;
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-sds-'));
   claimBarrier = join(tmpParent, 'durable-sync-claim.json');
-  mkdirSync(join(tmpParent, '.gbrain'));
+  mkdirSync(join(tmpParent, '.tenxbrain'));
   dbDir = join(tmpParent, 'db');
-  process.env.GBRAIN_HOME = tmpParent;
-  process.env.GBRAIN_SOURCE = 'workspace'; process.env.GBRAIN_BRAIN_ID = 'host';
+  process.env.TENX_HOME = tmpParent;
+  process.env.TENX_SOURCE = 'workspace'; process.env.TENX_BRAIN_ID = 'host';
   // Keep embedding enabled but remove every provider key: delegated imports
   // must bypass inline paid work and leave the existing owner drain pending.
-  writeFileSync(join(tmpParent, '.gbrain/config.json'), JSON.stringify({ ...config(), embedding_dimensions: 1536 }));
+  writeFileSync(join(tmpParent, '.tenxbrain/config.json'), JSON.stringify({ ...config(), embedding_dimensions: 1536 }));
   repo = mkdtempSync(join(tmpdir(), 'gb-sds-repo-'));
   execFileSync('git', ['init', '-q'], { cwd: repo });
   execFileSync('git', ['config', 'user.email', 'example@example.invalid'], { cwd: repo });
@@ -116,7 +116,7 @@ beforeAll(async () => {
   // First exercise the unactivated compatibility route before opting into
   // managed ownership for the crash/recovery pins.
   serveProc = Bun.spawn([process.execPath, '--no-env-file', '--preload', join(REPO_ROOT, 'test/fixtures/serve-sync-claim-barrier.ts'), join(REPO_ROOT, 'src/cli.ts'), 'serve'], {
-    cwd: REPO_ROOT, env: { ...childEnv(), GBRAIN_TEST_SYNC_CLAIM_BARRIER: claimBarrier }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe',
+    cwd: REPO_ROOT, env: { ...childEnv(), TENX_TEST_SYNC_CLAIM_BARRIER: claimBarrier }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe',
   });
   serveReaders.push(read(serveProc.stdout as ReadableStream<Uint8Array>, () => {}),
     read(serveProc.stderr as ReadableStream<Uint8Array>, value => { serveStderr += value; }));

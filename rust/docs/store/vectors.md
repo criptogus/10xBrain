@@ -3,7 +3,7 @@
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
 `searchVector` and `searchTakesVector`, served by an exact flat scan over the stored vectors
-(`rust/crates/gbrain-store/src/vectors.rs`). The TypeScript members
+(`rust/crates/10xbrain-store/src/vectors.rs`). The TypeScript members
 (`src/core/rust-engine/store-members/vectors.ts`) resolve what PGLite's shared statement
 (`src/core/search/vector-statement.ts`, `engine-sql/takes.ts`) resolves in TypeScript before it runs: the
 limit clamp and its warning, `resolveHardExcludes`, the source scope, the source-boost map (already sorted
@@ -74,7 +74,7 @@ chunks costs far more than scoring a vector, so the store scores first and reads
 
 The full scan reads every page, admits every chunk and sorts them all; it answers a call when the stored
 vectors have more than one width (so the width refusal stays the one above) and when
-`GBRAIN_RUST_VECTOR_SCAN=full` is set (the bench's reference; `=walk` forces the walk; read on every call).
+`TENX_RUST_VECTOR_SCAN=full` is set (the bench's reference; `=walk` forces the walk; read on every call).
 With no model and an embedding
 migration running, the store returns no rows at once, as the full scan would. The unit tests run every case
 through all three paths and compare the bytes.

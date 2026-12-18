@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { withEnv } from './helpers/with-env.ts';
 import {
-  createGBrainContextEngine,
+  createTenxBrainContextEngine,
   __resetSdkLoadStateForTests,
 } from '../src/core/context-engine.ts';
 import pluginEntry from '../src/openclaw-context-engine.ts';
@@ -25,7 +25,7 @@ import {
 import { estimateMessageTokens } from '../src/core/context/openclaw-core.ts';
 
 function makeWorkspace(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-fold-ws-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-fold-ws-'));
   mkdirSync(join(dir, 'memory'), { recursive: true });
   mkdirSync(join(dir, 'ops'), { recursive: true });
   writeFileSync(join(dir, 'memory', 'heartbeat-state.json'), JSON.stringify({ userAwake: true }));
@@ -64,7 +64,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   beforeEach(() => {
     __resetSdkLoadStateForTests();
-    tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-fold-home-'));
+    tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-fold-home-'));
     workspaceDir = makeWorkspace();
   });
 
@@ -74,7 +74,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
   });
 
   const foldViaCompact = async (
-    engine: ReturnType<typeof createGBrainContextEngine>,
+    engine: ReturnType<typeof createTenxBrainContextEngine>,
     params: {
       sessionId: string;
       sessionKey?: string;
@@ -107,10 +107,10 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
   const inIsolatedHome = <T>(fn: () => T | Promise<T>) =>
     withEnv(
       {
-        GBRAIN_HOME: tmpHome,
-        GBRAIN_CONTEXT_FOLDING: undefined,
+        TENX_HOME: tmpHome,
+        TENX_CONTEXT_FOLDING: undefined,
         DATABASE_URL: undefined,
-        GBRAIN_DATABASE_URL: undefined,
+        TENX_DATABASE_URL: undefined,
       },
       fn,
     );
@@ -134,7 +134,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   it('folds older finished tool outputs on compact -> assemble while keeping recent active tail unfolded and shrinking footprint dramatically', async () => {
     await inIsolatedHome(async () => {
-      const engine = createGBrainContextEngine({ workspaceDir });
+      const engine = createTenxBrainContextEngine({ workspaceDir });
       expect(engine.info.ownsCompaction).toBe(true);
 
       const out1 = bigOutput('step1', 120);
@@ -217,13 +217,13 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
         ...makeToolTurn('a_3', 'bash', bigOutput('a_recent2', 20)),
       ];
 
-      const engine1 = createGBrainContextEngine({ workspaceDir, foldStore: new ContextFoldStore({ storeDir }) });
+      const engine1 = createTenxBrainContextEngine({ workspaceDir, foldStore: new ContextFoldStore({ storeDir }) });
       const obs1 = await engine1.assemble({ sessionId: 'sess-A', sessionKey: 'agent:main:chat-a', messages: messagesA });
       await engine1.compact({ sessionId: 'sess-A', sessionKey: 'agent:main:chat-a', currentTokenCount: obs1.estimatedTokens + 200, tokenBudget: obs1.estimatedTokens });
       await engine1.assemble({ sessionId: 'sess-A', sessionKey: 'agent:main:chat-a', messages: messagesA });
 
       // Brand-new store + engine instance pointing at the same storeDir simulates a restart.
-      const engine2 = createGBrainContextEngine({ workspaceDir, foldStore: new ContextFoldStore({ storeDir }) });
+      const engine2 = createTenxBrainContextEngine({ workspaceDir, foldStore: new ContextFoldStore({ storeDir }) });
 
       const fromDisk = await engine2.unfold({ sessionId: 'sess-A', id: 'f1' });
       expect(fromDisk.ok).toBe(true);
@@ -260,7 +260,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
         maxBytesPerSession: 1024 * 1024,
         maxSessions: 8,
       });
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store,
         contextFolding: { keepRecentSteps: 0, minChars: 100, targetRatio: 0.1 },
@@ -307,7 +307,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   it('falls back to runtime compaction when folding falls short or has nothing eligible to fold', async () => {
     await inIsolatedHome(async () => {
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
       });
@@ -330,7 +330,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
       const c2 = await engine.compact({ sessionId: 'sess-fb', currentTokenCount: 15000, tokenBudget: 8000 });
       expect(c2.reason).toBe('no-runtime');
-      expect((c2.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+      expect((c2.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
         path: 'runtime_fallback',
         reason: 'fold_fell_short',
       });
@@ -358,7 +358,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       expect(registeredTools).toHaveLength(1);
       expect(registeredTools[0]!.opts?.name).toBe('unfold');
 
-      const engine = registeredEngines.get('gbrain-context-engine')!({ workspaceDir });
+      const engine = registeredEngines.get('tenxbrain-context-engine')!({ workspaceDir });
       expect(engine.info.ownsCompaction).toBe(true);
 
       const payload = bigOutput('plugin-roundtrip', 60);
@@ -392,23 +392,23 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       expect(disabledTools).toHaveLength(0);
       expect(disabledEngineFactory({ workspaceDir }).info.ownsCompaction).toBe(false);
 
-      // Escape hatch 2: GBRAIN_CONTEXT_FOLDING=0
-      await withEnv({ GBRAIN_CONTEXT_FOLDING: '0' }, () => {
+      // Escape hatch 2: TENX_CONTEXT_FOLDING=0
+      await withEnv({ TENX_CONTEXT_FOLDING: '0' }, () => {
         expect(resolveContextFoldingConfig().enabled).toBe(false);
-        expect(createGBrainContextEngine({ workspaceDir }).info.ownsCompaction).toBe(false);
+        expect(createTenxBrainContextEngine({ workspaceDir }).info.ownsCompaction).toBe(false);
         expect(registeredTools[0]!.factory({ sessionId: 'plugin-sess' })).toBeNull();
       });
 
       // Escape hatch 3: file-plane config.json context_folding: false
-      mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', context_folding: false }));
+      mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', context_folding: false }));
       expect(resolveContextFoldingConfig().enabled).toBe(false);
     });
   });
 
   it('never folds non-text media tool results or short outputs, and caps oversized unfold outputs cleanly', async () => {
     await inIsolatedHome(async () => {
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         contextFolding: { keepRecentSteps: 0, minChars: 600, unfoldCap: 500, targetRatio: 0.1 },
       });
@@ -455,7 +455,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
         maxBytesPerSession: 2200,
         maxSessions: 2,
       });
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -488,7 +488,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   it('supports OpenAI role=tool format, parallel recent tool calls, compact-only over-budget folding, sessionKey-only unfold alias, and customInstructions delegation', async () => {
     await inIsolatedHome(async () => {
-      const engine = createGBrainContextEngine({ workspaceDir });
+      const engine = createTenxBrainContextEngine({ workspaceDir });
       const oldOut = bigOutput('openai-old', 80);
       const parA = bigOutput('par-a', 40);
       const parB = bigOutput('par-b', 40);
@@ -543,7 +543,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
         customInstructions: 'Summarize only the database migrations.',
       });
       expect(manual.reason).toBe('no-runtime');
-      expect((manual.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+      expect((manual.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
         path: 'runtime_fallback',
         reason: 'custom_instructions',
       });
@@ -552,7 +552,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   it('never deletes foreign directories or chmods a pre-existing custom storeDir', async () => {
     await inIsolatedHome(async () => {
-      const customDir = mkdtempSync(join(tmpdir(), 'gbrain-fold-custom-'));
+      const customDir = mkdtempSync(join(tmpdir(), 'tenxbrain-fold-custom-'));
       try {
         chmodSync(customDir, 0o755);
         const foreignDir = join(customDir, 'my-project');
@@ -562,7 +562,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
         utimesSync(foreignDir, thirtyDaysAgo, thirtyDaysAgo);
 
         const store = new ContextFoldStore({ storeDir: customDir, maxSessions: 1 });
-        const engine = createGBrainContextEngine({
+        const engine = createTenxBrainContextEngine({
           workspaceDir,
           foldStore: store,
           contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -590,9 +590,9 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
     });
   });
 
-  it('fails open on invalid GBRAIN_HOME in register, factory, assemble, compact, and unfold whether disabled or enabled', async () => {
+  it('fails open on invalid TENX_HOME in register, factory, assemble, compact, and unfold whether disabled or enabled', async () => {
     for (const foldEnv of ['0', undefined] as const) {
-      await withEnv({ GBRAIN_HOME: 'relative/dir', GBRAIN_CONTEXT_FOLDING: foldEnv }, async () => {
+      await withEnv({ TENX_HOME: 'relative/dir', TENX_CONTEXT_FOLDING: foldEnv }, async () => {
         const warnings: string[] = [];
         const engines = new Map<string, (ctx?: Record<string, unknown>) => any>();
         const tools: unknown[] = [];
@@ -610,10 +610,10 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
         expect(tools).toHaveLength(0);
         if (foldEnv === undefined) {
-          expect(warnings.some((w) => w.includes('GBRAIN_HOME'))).toBe(true);
+          expect(warnings.some((w) => w.includes('TENX_HOME'))).toBe(true);
         }
 
-        const engine = engines.get('gbrain-context-engine')!({ workspaceDir });
+        const engine = engines.get('tenxbrain-context-engine')!({ workspaceDir });
         expect(engine.info.ownsCompaction).toBe(false);
 
         const msgs = [{ role: 'user', content: 'hello' }];
@@ -634,7 +634,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
     await inIsolatedHome(async () => {
       const storeDir = join(tmpHome, 'idless-folds');
       const store = new ContextFoldStore({ storeDir });
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -643,7 +643,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       const msgs = [{ role: 'user', content: 'idless' }, ...makeToolTurn('idless_1', 'bash', bigOutput('secret', 40))];
       const compacted = await engine.compact({ sessionId: '', currentTokenCount: 20000, tokenBudget: 1000 });
       expect(compacted.compacted).toBe(false);
-      expect((compacted.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+      expect((compacted.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
         path: 'runtime_fallback',
         reason: 'no_session_id',
       });
@@ -660,7 +660,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   it('delegates immediately without falsely reporting compacted:true when nothing is foldable, folding cannot fit, pending is unapplied, or manual threshold is requested', async () => {
     await inIsolatedHome(async () => {
-      const engine = createGBrainContextEngine({ workspaceDir });
+      const engine = createTenxBrainContextEngine({ workspaceDir });
 
       // 1. After assemble with zero tool outputs, compact immediately delegates (never claims compacted:true).
       const textOnly = [
@@ -671,7 +671,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       for (let i = 0; i < 3; i++) {
         const res = await engine.compact({ sessionId: 'sess-empty-tools', currentTokenCount: 8000, tokenBudget: 3000 });
         expect(res.compacted).toBe(false);
-        expect((res.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+        expect((res.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
           path: 'runtime_fallback',
           reason: 'nothing_to_fold',
         });
@@ -687,7 +687,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       await engine.assemble({ sessionId: 'sess-insufficient', messages: mostlyText });
       const ins = await engine.compact({ sessionId: 'sess-insufficient', currentTokenCount: 9000, tokenBudget: 3000 });
       expect(ins.compacted).toBe(false);
-      expect((ins.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+      expect((ins.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
         path: 'runtime_fallback',
         reason: 'fold_insufficient',
       });
@@ -704,7 +704,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       expect(first.compacted).toBe(true);
       const second = await engine.compact({ sessionId: 'sess-unapplied', currentTokenCount: 3000, tokenBudget: 2500 });
       expect(second.compacted).toBe(false);
-      expect((second.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+      expect((second.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
         path: 'runtime_fallback',
         reason: 'fold_pending_unapplied',
       });
@@ -718,7 +718,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
         compactionTarget: 'threshold',
       });
       expect(manualThresh.compacted).toBe(false);
-      expect((manualThresh.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+      expect((manualThresh.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
         path: 'runtime_fallback',
         reason: 'manual_threshold',
       });
@@ -729,7 +729,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
     await inIsolatedHome(async () => {
       const storeDir = join(tmpHome, 'lru-folds');
       const store1 = new ContextFoldStore({ storeDir, maxSessions: 2 });
-      const engine1 = createGBrainContextEngine({
+      const engine1 = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store1,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -749,16 +749,16 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       const activeDir = join(storeDir, canonicalSessionDirKey('s-active'));
       const idleDir = join(storeDir, canonicalSessionDirKey('s-idle'));
       const oldSec = (Date.now() - 3 * 86_400_000) / 1000;
-      for (const p of [activeDir, join(activeDir, 'index.json'), join(activeDir, '.gbrain-fold-session')]) {
+      for (const p of [activeDir, join(activeDir, 'index.json'), join(activeDir, '.tenxbrain-fold-session')]) {
         utimesSync(p, oldSec, oldSec);
       }
-      for (const p of [idleDir, join(idleDir, 'index.json'), join(idleDir, '.gbrain-fold-session')]) {
+      for (const p of [idleDir, join(idleDir, 'index.json'), join(idleDir, '.tenxbrain-fold-session')]) {
         utimesSync(p, oldSec + 60, oldSec + 60);
       }
 
       // Fresh process loads and reads s-active -> refreshes its disk mtime.
       const store2 = new ContextFoldStore({ storeDir, maxSessions: 2 });
-      const engine2 = createGBrainContextEngine({
+      const engine2 = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store2,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -767,7 +767,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
       // Another process folds s-new -> maxSessions=2 must prune s-idle, keeping s-active + s-new!
       const store3 = new ContextFoldStore({ storeDir, maxSessions: 2 });
-      const engine3 = createGBrainContextEngine({
+      const engine3 = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store3,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -785,7 +785,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       // the next fold assigns f2 instead of colliding with f1.
       rmSync(activeDir, { recursive: true, force: true });
       const store4 = new ContextFoldStore({ storeDir, maxSessions: 4 });
-      const engine4 = createGBrainContextEngine({
+      const engine4 = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store4,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -802,19 +802,19 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   // ── Step 11 regression tests (waiver=gbra1115-r51-fix10) ──────────────
 
-  it('does not load ~/.gbrain/.env into process.env and fails closed on corrupt config.json', async () => {
-    const leakKey = 'GBRAIN_FOLD_TEST_DOTENV_LEAK_CANARY';
-    await withEnv({ GBRAIN_HOME: tmpHome, GBRAIN_CONTEXT_FOLDING: undefined, [leakKey]: undefined }, () => {
-      mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmpHome, '.gbrain', '.env'), `${leakKey}=secret-value-123\n`);
-      writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+  it('does not load ~/.tenxbrain/.env into process.env and fails closed on corrupt config.json', async () => {
+    const leakKey = 'TENX_FOLD_TEST_DOTENV_LEAK_CANARY';
+    await withEnv({ TENX_HOME: tmpHome, TENX_CONTEXT_FOLDING: undefined, [leakKey]: undefined }, () => {
+      mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmpHome, '.tenxbrain', '.env'), `${leakKey}=secret-value-123\n`);
+      writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
 
       const cfg = resolveContextFoldingConfig();
       expect(cfg.enabled).toBe(true);
       expect(process.env[leakKey]).toBeUndefined();
 
       // Corrupt config.json must fail closed (never silently enable over an unreadable opt-out).
-      writeFileSync(join(tmpHome, '.gbrain', 'config.json'), '{not valid json');
+      writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), '{not valid json');
       const broken = resolveContextFoldingConfig();
       expect(broken.enabled).toBe(false);
       expect(broken.disabledReason).toBeTruthy();
@@ -823,8 +823,8 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   it('refuses to adopt or delete a pre-existing unmarked directory or symlink matching the session dir name', async () => {
     await inIsolatedHome(async () => {
-      const customDir = mkdtempSync(join(tmpdir(), 'gbrain-fold-adopt-'));
-      const externalTarget = mkdtempSync(join(tmpdir(), 'gbrain-fold-ext-'));
+      const customDir = mkdtempSync(join(tmpdir(), 'tenxbrain-fold-adopt-'));
+      const externalTarget = mkdtempSync(join(tmpdir(), 'tenxbrain-fold-ext-'));
       try {
         const sid = 'sess-collision-dir';
         const matchingDir = join(customDir, canonicalSessionDirKey(sid));
@@ -842,7 +842,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
         const res1 = store.foldMessages(sid, null, msgs, { currentTokenCount: 20000, tokenBudget: 1000 }, cfg);
         expect(res1.foldedNow).toBe(0);
-        expect(existsSync(join(matchingDir, '.gbrain-fold-session'))).toBe(false);
+        expect(existsSync(join(matchingDir, '.tenxbrain-fold-session'))).toBe(false);
         expect(statSync(matchingDir).mode & 0o777).toBe(0o755);
         expect(existsSync(join(matchingDir, 'important.txt'))).toBe(true);
 
@@ -867,7 +867,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
     await inIsolatedHome(async () => {
       const storeDir = join(tmpHome, 'replay-hash');
       const store = new ContextFoldStore({ storeDir });
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -956,7 +956,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       expect(noToolFactory({ workspaceDir }).info.ownsCompaction).toBe(false);
 
       // Host with availableTools excluding unfold -> assemble does not fold and compact delegates
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
       });
@@ -971,7 +971,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       expect(res.messages).toBe(msgs);
       const cmp = await engine.compact({ sessionId: 'sess-no-unfold', currentTokenCount: 20000, tokenBudget: 200 });
       expect(cmp.compacted).toBe(false);
-      expect((cmp.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+      expect((cmp.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
         path: 'runtime_fallback',
         reason: 'unfold_unavailable',
       });
@@ -982,7 +982,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
     await inIsolatedHome(async () => {
       const storeDir = join(tmpHome, 'key-freeze');
       const store = new ContextFoldStore({ storeDir });
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store,
         contextFolding: { keepRecentSteps: 0, minChars: 200, targetRatio: 0.1 },
@@ -1017,10 +1017,10 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
   it('delegates cold compact() without prior assemble observation instead of claiming compacted:true', async () => {
     await inIsolatedHome(async () => {
-      const engine = createGBrainContextEngine({ workspaceDir });
+      const engine = createTenxBrainContextEngine({ workspaceDir });
       const cold = await engine.compact({ sessionId: 'sess-cold', currentTokenCount: 20000, tokenBudget: 3000 });
       expect(cold.compacted).toBe(false);
-      expect((cold.result as Record<string, unknown>)?.gbrain_fold).toMatchObject({
+      expect((cold.result as Record<string, unknown>)?.tenxbrain_fold).toMatchObject({
         path: 'runtime_fallback',
         reason: 'no_observation',
       });
@@ -1059,7 +1059,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       const oldSec = (Date.now() - 3 * 86_400_000) / 1000;
       for (const s of ['a1', 'a2']) {
         const d = join(pruneDir, canonicalSessionDirKey(s));
-        for (const f of [d, join(d, 'index.json'), join(d, '.gbrain-fold-session')]) {
+        for (const f of [d, join(d, 'index.json'), join(d, '.tenxbrain-fold-session')]) {
           if (existsSync(f)) utimesSync(f, oldSec, oldSec);
         }
       }
@@ -1067,7 +1067,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
       pB.foldMessages('b1', null, [{ role: 'user', content: 'b1' }, ...makeToolTurn('b1_1', 'bash', bigOutput('b1', 25))], { currentTokenCount: 20000, tokenBudget: 200 }, pCfg);
       const newerSec = (Date.now() + 5_000) / 1000;
       const b1Dir = join(pruneDir, canonicalSessionDirKey('b1'));
-      for (const f of [b1Dir, join(b1Dir, 'index.json'), join(b1Dir, '.gbrain-fold-session')]) {
+      for (const f of [b1Dir, join(b1Dir, 'index.json'), join(b1Dir, '.tenxbrain-fold-session')]) {
         if (existsSync(f)) utimesSync(f, newerSec, newerSec);
       }
       pA.foldMessages('a3', null, [{ role: 'user', content: 'a3' }, ...makeToolTurn('a3_1', 'bash', bigOutput('a3', 25))], { currentTokenCount: 20000, tokenBudget: 200 }, pCfg);
@@ -1080,7 +1080,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
     await inIsolatedHome(async () => {
       const storeDir = join(tmpHome, 'cache-invariance-folds');
       const store = new ContextFoldStore({ storeDir });
-      const engine = createGBrainContextEngine({
+      const engine = createTenxBrainContextEngine({
         workspaceDir,
         foldStore: store,
         contextFolding: { enabled: true, keepRecentSteps: 2, minChars: 600, targetRatio: 0.5 },
@@ -1425,7 +1425,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
 
     const sessDir = join(dir, canonicalSessionDirKey('sess-touch-race'));
     const indexPath = join(sessDir, 'index.json');
-    const markerPath = join(sessDir, '.gbrain-fold-session');
+    const markerPath = join(sessDir, '.tenxbrain-fold-session');
     const pastSec = (Date.now() - 120_000) / 1000;
     utimesSync(indexPath, pastSec, pastSec);
     utimesSync(markerPath, pastSec, pastSec);
@@ -1586,7 +1586,7 @@ describe('OpenClaw D1 context folding + unfold(id) (GST-5100)', () => {
     });
     expect(refusedPlan.action).toBe('delegate');
     expect(existsSync(join(unmarkedDir, 'pending-fold.json'))).toBe(false);
-    expect(existsSync(join(unmarkedDir, '.gbrain-fold-session'))).toBe(false);
+    expect(existsSync(join(unmarkedDir, '.tenxbrain-fold-session'))).toBe(false);
   });
 
   it('ignores and cleans up a stale persisted pending-fold.json without mutating the prefix', () => {

@@ -30,15 +30,15 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const CLAIM = 'Door code is 4417';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-fact-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-fact-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
-const fence = (rows: string[]) => `<!--- gbrain:facts:begin -->
+const fence = (rows: string[]) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows.join('\n')}
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const ROW_CLAIM = `| 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`;
 const ROW_TEA = '| 2 | Likes green tea | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |';
 const pageBody = (title: string) => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\nProse about ${title}.\n\n## Facts\n\n${fence([ROW_CLAIM, ROW_TEA])}\n`;
@@ -64,7 +64,7 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
   try { await p; return 'ok'; } catch (e) { return e instanceof OperationError ? e.canonical ?? e.code : String((e as Error).message); }
 }
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL);
@@ -75,7 +75,7 @@ beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
 afterAll(async () => { await engines[0]?.disconnect(); await closePostgres?.(); rmSync(home, { recursive: true, force: true }); });
 
 describe('purge_fact', () => {
-  test('dry run changes nothing and returns a fact-bound confirmation token; a real run needs it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('dry run changes nothing and returns a fact-bound confirmation token; a real run needs it', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const id = await seedPage(engine, 'people/dry-example');
       const dry = await run(engine, { id, dry_run: true });
@@ -91,7 +91,7 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('removes the claim from live stores, keeps no text in the journal and replays the receipt', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('removes the claim from live stores, keeps no text in the journal and replays the receipt', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/alice-example';
       const id = await seedPage(engine, slug);
@@ -118,7 +118,7 @@ describe('purge_fact', () => {
       const effects = await engine.executeRaw<{ kind: string; data: { mode?: string; commit_subject?: string } }>(`SELECT e.kind,e.data FROM persistence_effects e
         JOIN persistence_requests r ON r.id=e.request_id WHERE r.request_id=$1::uuid ORDER BY e.kind`, [requestId]);
       expect(effects.map(e => e.kind)).toEqual(['embedding', 'git', 'withdrawal-mirror']);
-      expect(effects[1]!.data).toMatchObject({ mode: 'purge', commit_subject: `gbrain: purge fact ${done.hash8}` });
+      expect(effects[1]!.data).toMatchObject({ mode: 'purge', commit_subject: `tenxbrain: purge fact ${done.hash8}` });
       const replay = await run(engine, { id, request_id: requestId, reason: 'leaked secret', confirm: 'ignored-on-replay' });
       expect(replay.replayed).toBe(true);
       expect(replay.purge.removed.facts).toBe(1);
@@ -126,7 +126,7 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('trust proposals targeting or relating to the purged fact are swept with it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('trust proposals targeting or relating to the purged fact are swept with it', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/trustprop-example';
       const id = await seedPage(engine, slug);
@@ -143,7 +143,7 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('held writes carrying the claim and gate receipts naming the purged fact or those holds are swept', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('held writes carrying the claim and gate receipts naming the purged fact or those holds are swept', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/heldclaim-example';
       const id = await seedPage(engine, slug);
@@ -162,7 +162,7 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('no resurrection: stale re-import, re-extraction and direct inserts are refused or dropped', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('no resurrection: stale re-import, re-extraction and direct inserts are refused or dropped', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/bob-example';
       const id = await seedPage(engine, slug);
@@ -188,7 +188,7 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('journal intents carrying the claim: pending refuses, terminal ones are redacted and still replay', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('journal intents carrying the claim: pending refuses, terminal ones are redacted and still replay', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/dana-example';
       const id = await seedPage(engine, slug);
@@ -215,7 +215,7 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('derived rows are hidden through derivation_inputs even past a 32-entry sample', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('derived rows are hidden through derivation_inputs even past a 32-entry sample', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/erin-example';
       const id = await seedPage(engine, slug);
@@ -234,7 +234,7 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('verbatim takes are purged and a stale takes fence cannot re-project them', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('verbatim takes are purged and a stale takes fence cannot re-project them', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/fay-example';
       const id = await seedPage(engine, slug);
@@ -246,7 +246,7 @@ describe('purge_fact', () => {
       const done = await confirmedPurge(engine, id);
       expect(done.purge.removed.takes).toBe(1);
       expect(await engine.executeRaw('SELECT 1 FROM takes WHERE claim=$1', [CLAIM])).toHaveLength(0);
-      const stale = `${pageBody('fay-example')}\n## Takes\n\n<!--- gbrain:takes:begin -->\n\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 7 | ${CLAIM} | fact | brain | 0.5 |  |  |\n| 8 | Keeps bees | take | brain | 0.5 |  |  |\n<!--- gbrain:takes:end -->\n`;
+      const stale = `${pageBody('fay-example')}\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 7 | ${CLAIM} | fact | brain | 0.5 |  |  |\n| 8 | Keeps bees | take | brain | 0.5 |  |  |\n<!--- tenxbrain:takes:end -->\n`;
       await importFromContent(engine, slug, stale, { noEmbed: true, sourceId: 'default' });
       const [body] = await engine.executeRaw<{ compiled_truth: string }>('SELECT compiled_truth FROM pages WHERE slug=$1', [slug]);
       expect(body.compiled_truth).not.toContain(CLAIM);
@@ -257,7 +257,7 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('planFactPurge delegates fact-id selection to engine.planFactPurgeIds without duplicate inline SQL (GST-6885)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('planFactPurge delegates fact-id selection to engine.planFactPurgeIds without duplicate inline SQL (GST-6885)', async () => withEnv({ TENX_HOME: home }, async () => {
     const { planFactPurge } = await import('../src/core/facts/purge.ts');
     const { TERMINAL_AUDIT_SOURCE } = await import('../src/core/facts/audit-sources.ts');
     const claim = 'Slice two delegation claim 8812';
@@ -337,21 +337,21 @@ describe('purge_fact', () => {
     }
   }), 60_000);
 
-  test('remote routes get trusted_local_only; the local CLI path is the only way in', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('remote routes get trusted_local_only; the local CLI path is the only way in', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       expect(await codeOf(run(engine, { id: 1, dry_run: true }, true))).toBe('trusted_local_only');
       for (const transport of ['stdio', undefined] as const) {
         const result = await dispatchToolCall(engine, 'purge_fact', { id: 1, dry_run: true }, { config: { engine: engine.kind } as never, remote: true, transport });
         expect(result.isError).toBe(true);
         expect(JSON.parse(result.content[0]!.text).error).toMatch(/permission_denied|trusted_local_only/);
-        expect(result.content[0]!.text).toContain('gbrain forget');
+        expect(result.content[0]!.text).toContain('tenxbrain forget');
       }
     }
   }), 60_000);
 });
 
 describe('purged claims and writers', () => {
-  test('remember of a purged claim refuses with typed purged_content before admission work; isFactWithdrawn covers it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('remember of a purged claim refuses with typed purged_content before admission work; isFactWithdrawn covers it', async () => withEnv({ TENX_HOME: home }, async () => {
     const { assertFactNotWithdrawn } = await import('../src/core/facts/single-prepare.ts');
     const { isFactWithdrawn, isFactPurged } = await import('../src/core/facts/withdrawal.ts');
     for (const engine of engines) {

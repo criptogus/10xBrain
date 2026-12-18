@@ -3,7 +3,7 @@
  *
  * - CLI `jobs submit` on PGLite without --follow refuses with `no_worker` and
  *   the exact --follow command; --queue-only queues deliberately.
- * - `gbrain jobs work` on PGLite drains the queue in the foreground and exits.
+ * - `tenxbrain jobs work` on PGLite drains the queue in the foreground and exits.
  * - MCP submit_job accepts and emits a `no_worker` notice.
  * - get_job_stats / deriveWedgeSignal distinguish no_worker from wedged.
  * - doctor queue_health counts waiting rows on PGLite with a drain fix.
@@ -47,10 +47,10 @@ beforeEach(async () => {
   await disposePersistenceConsumer(engine);
   await resetPgliteState(engine);
   await engine.setConfig('version', String(LATEST_VERSION));
-  home = mkdtempSync(join(tmpdir(), 'gbrain-no-worker-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-no-worker-'));
 });
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 const op = (name: string) => operations.find(o => o.name === name)!;
 async function waitingRows(): Promise<number> {
   const [row] = await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM minion_jobs WHERE status = 'waiting'");
@@ -83,9 +83,9 @@ describe('deriveWedgeSignal liveness', () => {
 
 describe('no_worker fix', () => {
   test('PGLite drains in the foreground and needs the brain exclusively; Postgres starts the supervisor', () => {
-    expect(runWaitingJobsFix('pglite', 'default')).toMatchObject({ argv: ['gbrain', 'jobs', 'work'], requires_exclusive: true, actor: 'agent' });
-    expect(runWaitingJobsFix('pglite', 'bulk')).toMatchObject({ argv: ['gbrain', 'jobs', 'work', '--queue', 'bulk'] });
-    expect(runWaitingJobsFix('postgres', 'default')).toMatchObject({ argv: ['gbrain', 'jobs', 'supervisor', 'start'], requires_exclusive: false });
+    expect(runWaitingJobsFix('pglite', 'default')).toMatchObject({ argv: ['tenxbrain', 'jobs', 'work'], requires_exclusive: true, actor: 'agent' });
+    expect(runWaitingJobsFix('pglite', 'bulk')).toMatchObject({ argv: ['tenxbrain', 'jobs', 'work', '--queue', 'bulk'] });
+    expect(runWaitingJobsFix('postgres', 'default')).toMatchObject({ argv: ['tenxbrain', 'jobs', 'supervisor', 'start'], requires_exclusive: false });
     expect(noWorkerNotice('pglite', 'default', 2)).toMatchObject({ code: 'no_worker', kind: 'degraded' });
   });
   test('liveness reads the worker registry by queue', () => {
@@ -103,7 +103,7 @@ describe('CLI jobs submit on PGLite', () => {
       await runJobsSubmit({ args: ['submit', 'sync', '--params', '{}'], engine, queue: new MinionQueue(engine) } as never);
       const text = stderr.mock.calls.map(c => String(c[0])).join('');
       expect(text).toContain('Error [no_worker]');
-      expect(text).toContain("Fix: gbrain jobs submit sync --params '{}' --follow");
+      expect(text).toContain("Fix: tenxbrain jobs submit sync --params '{}' --follow");
       expect(currentExitCode()).toBe(1);
       const [row] = await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM minion_jobs');
       expect(Number(row?.n ?? 0)).toBe(0);
@@ -184,7 +184,7 @@ describe('MCP no_worker surfaces', () => {
     const result = await op('submit_job').handler(ctx(notices), { name: 'noop-example', data: {} }) as { id: number };
     expect(result.id).toBeGreaterThan(0);
     expect(notices).toHaveLength(1);
-    expect(notices[0]).toMatchObject({ code: 'no_worker', kind: 'degraded', fix: { argv: ['gbrain', 'jobs', 'work'] } });
+    expect(notices[0]).toMatchObject({ code: 'no_worker', kind: 'degraded', fix: { argv: ['tenxbrain', 'jobs', 'work'] } });
   }));
 
   test('get_job_stats reports no_worker, not wedged, with waiting work and no worker', () => inHome(async () => {
@@ -203,8 +203,8 @@ describe('doctor queue_health on PGLite', () => {
     const check = await computeQueueHealthCheck(engine, { readWorkers: () => [] });
     expect(check.status).toBe('warn');
     expect(check.message).toContain('no_worker');
-    expect(check.fix).toMatchObject({ argv: ['gbrain', 'jobs', 'work'], requires_exclusive: true,
-      verify: { argv: ['gbrain', 'doctor', '--only', 'queue_health', '--json'] } });
+    expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'jobs', 'work'], requires_exclusive: true,
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'queue_health', '--json'] } });
     expect((check.details as { depth: number }).depth).toBe(1);
   });
   test('a live drain on the queue, or an empty queue, is ok', async () => {

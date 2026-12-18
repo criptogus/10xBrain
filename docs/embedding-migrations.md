@@ -1,6 +1,6 @@
 # Switching embedding models or dimensions on an existing brain
 
-Use `gbrain migrate embeddings` for both same-width model changes and dimension
+Use `10xbrain migrate embeddings` for both same-width model changes and dimension
 changes, on **PGLite and PostgreSQL**. It coordinates the text-vector schema,
 configuration, invalidation, guarded projection recovery, chunk/fact repair and
 resumable authorization. Changing a config value alone does not convert vectors.
@@ -18,8 +18,8 @@ not narrow it. See the [migration reference](guides/embedding-migration.md) and
 Inspect state and preview a deliberately selected target without provider work:
 
 ```bash
-gbrain migrate embeddings --status --json
-gbrain migrate embeddings --to voyage:voyage-4 --dim 1024 --dry-run --json
+10xbrain migrate embeddings --status --json
+10xbrain migrate embeddings --to voyage:voyage-4 --dim 1024 --dry-run --json
 ```
 
 Review actual column widths, model provenance, pending chunks and facts,
@@ -34,9 +34,9 @@ cap**. Replace `<approved-total-usd>` with the operator's choice, not an amount
 invented by the agent:
 
 ```bash
-gbrain migrate embeddings --to voyage:voyage-4 --dim 1024 \
+10xbrain migrate embeddings --to voyage:voyage-4 --dim 1024 \
   --max-cost-usd <approved-total-usd> --yes --json
-gbrain migrate embeddings --status --json
+10xbrain migrate embeddings --status --json
 ```
 
 `--yes` is operation consent, not a substitute for the cap. Batch size is not a
@@ -78,7 +78,7 @@ model swaps and facts-only brains. Standalone fact repair is a separate,
 explicitly **source-scoped** operation:
 
 ```bash
-gbrain embed --stale --facts --source source-example --dry-run --json
+10xbrain embed --stale --facts --source source-example --dry-run --json
 ```
 
 Eligible work includes a missing vector, a different or unknown stored model,
@@ -92,7 +92,7 @@ cost means no provider spend occurred during the preview. After reviewing the
 count and obtaining an operator-selected cap, authorize the bounded repair:
 
 ```bash
-gbrain embed --stale --facts --source source-example \
+10xbrain embed --stale --facts --source source-example \
   --yes --max-cost-usd <approved-usd> --json
 ```
 
@@ -152,17 +152,17 @@ For either engine:
 ### PGLite: supported archive into an absent root
 
 This format requires a file-configured local host installation with the database
-at `<root>/.gbrain/brain.pglite`. `GBRAIN_HOME` selects `<root>`, **not** its
-`.gbrain` child. Use an absolute recorded CLI launcher if your harness has one.
+at `<root>/.tenxbrain/brain.pglite`. `TENX_HOME` selects `<root>`, **not** its
+`.tenxbrain` child. Use an absolute recorded CLI launcher if your harness has one.
 Replace the example source root after verifying its configuration; keep the
 backup directory outside it. With all owners stopped:
 
 ```bash
 umask 077
 source_root=/absolute/path/to/brain-root
-backup_dir=$(mktemp -d "$HOME/gbrain-backup.XXXXXX")
-GBRAIN_HOME="$source_root" gbrain backup create --brain host \
-  --output "$backup_dir/brain.gbrain-backup" --json
+backup_dir=$(mktemp -d "$HOME/10xbrain-backup.XXXXXX")
+TENX_HOME="$source_root" 10xbrain backup create --brain host \
+  --output "$backup_dir/brain.tenxbrain-backup" --json
 ```
 
 The archive contains the full database plus sanitized file configuration and
@@ -178,13 +178,13 @@ Restore the archive into an absent child of a fresh private directory. Do **not*
 create `restored_root` first; occupied roots are refused:
 
 ```bash
-restore_parent=$(mktemp -d "$HOME/gbrain-restore-review.XXXXXX")
+restore_parent=$(mktemp -d "$HOME/10xbrain-restore-review.XXXXXX")
 restored_root="$restore_parent/brain"
-GBRAIN_HOME="$source_root" gbrain backup restore "$backup_dir/brain.gbrain-backup" \
+TENX_HOME="$source_root" 10xbrain backup restore "$backup_dir/brain.tenxbrain-backup" \
   --brain host --into "$restored_root" --mode new-brain --json
 ```
 
-Read `restore-receipt.json` and `.gbrain/restore-detached.json` under the restored
+Read `restore-receipt.json` and `.tenxbrain/restore-detached.json` under the restored
 root. New-brain restore revokes archived authority, disables publication and
 quarantines unfinished work without starting automation. In the synthetic drill,
 the queued request's intent and digest survived, but its state became `cancelled`
@@ -197,23 +197,23 @@ to avoid these safeguards or to claim an old service has been excluded.
 
 Use compatible PostgreSQL client tools, the required pgvector/extensions and a
 separate inspection server without application access. Configure private libpq
-service entries beforehand: `gbrain-source-example` selects the exact source
-database; `gbrain-restore-admin-example` selects the isolated inspection server's
+service entries beforehand: `10xbrain-source-example` selects the exact source
+database; `10xbrain-restore-admin-example` selects the isolated inspection server's
 maintenance database with permission to create a database. These are placeholders,
-not services GBrain creates. Keep credentials in protected service/password
+not services 10xBrain creates. Keep credentials in protected service/password
 files, not command text. Do not reuse a production service for the restore.
 
 After quiescing the source and protecting its file configuration/external assets:
 
 ```bash
 umask 077
-backup_dir=$(mktemp -d "$HOME/gbrain-pg-backup.XXXXXX")
-pg_dump --dbname='service=gbrain-source-example' --format=custom \
+backup_dir=$(mktemp -d "$HOME/10xbrain-pg-backup.XXXXXX")
+pg_dump --dbname='service=10xbrain-source-example' --format=custom \
   --no-owner --no-acl --file="$backup_dir/brain.dump"
 
-createdb --maintenance-db='service=gbrain-restore-admin-example' \
-  --template=template0 gbrain_restore_example &&
-pg_restore --dbname='service=gbrain-restore-admin-example dbname=gbrain_restore_example' \
+createdb --maintenance-db='service=10xbrain-restore-admin-example' \
+  --template=template0 10xbrain_restore_example &&
+pg_restore --dbname='service=10xbrain-restore-admin-example dbname=10xbrain_restore_example' \
   --no-owner --no-acl --exit-on-error "$backup_dir/brain.dump"
 ```
 
@@ -221,7 +221,7 @@ The `&&` is intentional: if the database already exists, `createdb` fails and
 restore must not run. On any restore error, leave that partial inspection target
 offline and use a different new name for the next attempt. Do not add `--clean`,
 drop the current brain, or restore over an occupied database. PostgreSQL tools
-alone do not provide GBrain's PGLite occupied-root protection or authority
+alone do not provide 10xBrain's PGLite occupied-root protection or authority
 quarantine. A raw dump retains queued work and application authority; it must
 remain inspection-only. `--no-owner --no-acl` does not sanitize stored credentials.
 

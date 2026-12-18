@@ -1,5 +1,5 @@
 /**
- * GST-2901: a `.gbrain-scan-allow` line `path:<glob> pattern:<rule>` allows one rule in the files the glob matches and
+ * GST-2901: a `.tenxbrain-scan-allow` line `path:<glob> pattern:<rule>` allows one rule in the files the glob matches and
  * leaves every other rule active there. Path globs and fingerprints keep their meaning; a malformed line or an unknown
  * rule name allows nothing and is reported; the scan output names the line that allowed a hit. Synthetic values only,
  * assembled at runtime.
@@ -22,7 +22,7 @@ const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
 function workspace(allow: string, files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-scan-rule-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-scan-rule-'));
   roots.push(root);
   writeFileSync(join(root, SCAN_ALLOW_FILENAME), allow);
   for (const [rel, text] of Object.entries(files)) {
@@ -94,7 +94,7 @@ describe('the publish scan', () => {
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { env: { ...process.env, GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid',
     GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' } }).toString().trim();
   function repo(allow: string) {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-scan-rule-repo-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-scan-rule-repo-'));
     roots.push(root);
     git(root, 'init', '-q', '-b', 'main');
     writeFileSync(join(root, SCAN_ALLOW_FILENAME), allow);
@@ -123,7 +123,7 @@ describe('the publish scan', () => {
     expect(result.findings.map(f => `${f.path}:${f.pattern}`).sort()).toEqual(['mail/digest.html:jwt', 'notes.md:jwt']);
     expect(result.allowed).toBeUndefined();
     expect(result.allowlist_problems?.map(p => p.entry)).toEqual(['path:mail/*.html pattern:jwtt']);
-    expect(rangeSecretRefusal(root, base, head, result)!.suggestion).toContain('Check these .gbrain-scan-allow lines: path:mail/*.html pattern:jwtt (unknown rule jwtt, so it allows nothing');
+    expect(rangeSecretRefusal(root, base, head, result)!.suggestion).toContain('Check these .tenxbrain-scan-allow lines: path:mail/*.html pattern:jwtt (unknown rule jwtt, so it allows nothing');
   });
 
   test('the refusal detail keeps the first 10 allowed hits and their total, however many a rule entry allowed', () => {

@@ -1,5 +1,5 @@
 /**
- * /metrics surface for `gbrain serve --http` (#3893, reimplemented from
+ * /metrics surface for `tenxbrain serve --http` (#3893, reimplemented from
  * @y2688's PR).
  *
  * Two properties the original community PR got wrong are pinned here:
@@ -54,22 +54,22 @@ describe('renderPrometheusMetrics', () => {
     c.errors = 2;
     c.latencySamples = Array.from({ length: 100 }, (_, i) => i + 1); // 1..100
     const text = renderPrometheusMetrics(c, 5_000);
-    expect(text).toContain('# TYPE gbrain_requests_total counter');
-    expect(text).toContain('gbrain_requests_total 10');
-    expect(text).toContain('gbrain_errors_total 2');
-    expect(text).toContain('gbrain_error_ratio 0.2000');
-    expect(text).toContain('gbrain_latency_ms_p50 51');
-    expect(text).toContain('gbrain_latency_ms_p99 100');
-    expect(text).toContain('gbrain_uptime_seconds 5.0');
+    expect(text).toContain('# TYPE tenxbrain_requests_total counter');
+    expect(text).toContain('tenxbrain_requests_total 10');
+    expect(text).toContain('tenxbrain_errors_total 2');
+    expect(text).toContain('tenxbrain_error_ratio 0.2000');
+    expect(text).toContain('tenxbrain_latency_ms_p50 51');
+    expect(text).toContain('tenxbrain_latency_ms_p99 100');
+    expect(text).toContain('tenxbrain_uptime_seconds 5.0');
   });
 
   test('zero-state renders without dividing by zero', () => {
     const c = createMetricsCounters(0);
     const text = renderPrometheusMetrics(c, 0);
-    expect(text).toContain('gbrain_requests_total 0');
-    expect(text).toContain('gbrain_error_ratio 0');
-    expect(text).toContain('gbrain_latency_ms_p50 0');
-    expect(text).toContain('gbrain_latency_ms_p99 0');
+    expect(text).toContain('tenxbrain_requests_total 0');
+    expect(text).toContain('tenxbrain_error_ratio 0');
+    expect(text).toContain('tenxbrain_latency_ms_p50 0');
+    expect(text).toContain('tenxbrain_latency_ms_p99 0');
   });
 });
 
@@ -122,7 +122,7 @@ describe('metricsTrackingMiddleware — Express wiring (serve-http.ts order)', (
     await withServer(buildApp(counters, { authed: true }), async base => {
       const res = await fetch(`${base}/metrics`);
       expect(res.status).toBe(200);
-      expect(await res.text()).toContain('gbrain_requests_total 0');
+      expect(await res.text()).toContain('tenxbrain_requests_total 0');
       expect(counters.requests).toBe(0);
     });
   });
@@ -132,7 +132,7 @@ describe('metricsTrackingMiddleware — Express wiring (serve-http.ts order)', (
     await withServer(buildApp(counters, { authed: false }), async base => {
       const res = await fetch(`${base}/metrics`);
       expect(res.status).toBe(401);
-      expect(await res.text()).not.toContain('gbrain_requests_total');
+      expect(await res.text()).not.toContain('tenxbrain_requests_total');
     });
   });
 });

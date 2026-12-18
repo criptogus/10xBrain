@@ -1,5 +1,5 @@
 /**
- * `GBRAIN_AI_CALL_LOG=<path>`: append one JSON line per model call made by this
+ * `TENX_AI_CALL_LOG=<path>`: append one JSON line per model call made by this
  * process (and by child processes, which inherit the variable). The ledger
  * records what was called, by which write request, effect, job or cycle phase,
  * how many tokens the provider reported and how long it took. It never records
@@ -33,7 +33,7 @@ export function callLogLine(event: AIInvocationEvent): Record<string, unknown> {
 
 /** Idempotent: re-running with the same path keeps one observer. */
 export function installAICallLogFromEnv(env: NodeJS.ProcessEnv = process.env): void {
-  const path = env.GBRAIN_AI_CALL_LOG?.trim();
+  const path = env.TENX_AI_CALL_LOG?.trim();
   if (!path) {
     installed?.dispose();
     installed = null;
@@ -46,7 +46,7 @@ export function installAICallLogFromEnv(env: NodeJS.ProcessEnv = process.env): v
     catch (error) {
       if (!warned) {
         warned = true;
-        process.stderr.write(`[gbrain] GBRAIN_AI_CALL_LOG: cannot write ${path} (${error instanceof Error ? error.message : String(error)}); model-call lines are being dropped. Fix the path or unset the variable.\n`);
+        process.stderr.write(`[tenxbrain] TENX_AI_CALL_LOG: cannot write ${path} (${error instanceof Error ? error.message : String(error)}); model-call lines are being dropped. Fix the path or unset the variable.\n`);
       }
     }
   });

@@ -1,16 +1,16 @@
 /** Thin wrapper over @gskills/core/resolver error exports. */
 import { ResolverError, type HostRuntimeData, type ResolverErrorCode } from '@gskills/core/resolver';
-import { gbrainRuntime, type GbrainRuntimeOpts } from './host.ts';
+import { tenxbrainRuntime, type tenxbrainRuntimeOpts } from './host.ts';
 export { ResolverError, type ResolverErrorCode };
 
-export function gbrainRuntimeOrThrow(opts?: GbrainRuntimeOpts): HostRuntimeData {
+export function tenxbrainRuntimeOrThrow(opts?: tenxbrainRuntimeOpts): HostRuntimeData {
   try {
-    return gbrainRuntime(opts);
+    return tenxbrainRuntime(opts);
   } catch (e) {
     if (e instanceof ResolverError) throw e;
     const msg = e instanceof Error ? e.message : String(e);
     throw new ResolverError('skill_resolver_config_invalid', msg, {
-      suggestion: 'Set GBRAIN_HOME to an absolute directory path without .. segments (or unset it to use ~/.gbrain).',
+      suggestion: 'Set TENX_HOME to an absolute directory path without .. segments (or unset it to use ~/.tenxbrain).',
     });
   }
 }

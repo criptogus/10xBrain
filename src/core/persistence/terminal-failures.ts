@@ -43,7 +43,7 @@ export const TERMINAL_ACQUIRE_MS = 2_000;
 
 export interface TerminalThresholds { windowDays: number; spikeFactor: number; spikeMin: number; retentionDays: number; clamped: boolean }
 
-/** `gbrain config set` validation for the three keys: a positive number (whole days for the window). */
+/** `tenxbrain config set` validation for the three keys: a positive number (whole days for the window). */
 export function validateTerminalConfigValue(key: string, value: string): string | null {
   if (!(TERMINAL_CONFIG_KEYS as readonly string[]).includes(key)) return null;
   const n = Number(value);
@@ -236,8 +236,8 @@ export async function readTerminalFailureSummary(engine: BrainEngine, opts: { so
     if (!live.length) continue;
     const s = summaryOf(sourceId);
     for (const b of live) s.active_blockers.push({ kind: 'checkpoint', source_id: sourceId, request_id: b.request_id, slug: b.slug, category: 'checkpoint_blocker', needs_human: false,
-      action: { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
-        why: `Receipt ${b.request_id} (${b.slug}) blocks the sync checkpoint of source ${sourceId}; sync status names the next step, read-only.`, verify: { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'] } } });
+      action: { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+        why: `Receipt ${b.request_id} (${b.slug}) blocks the sync checkpoint of source ${sourceId}; sync status names the next step, read-only.`, verify: { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'] } } });
   }
   for (const s of bySource.values()) s.categories.sort((a, b) => b.rows - a.rows || a.category.localeCompare(b.category) || a.code.localeCompare(b.code));
   return { status: 'ok', window_days: t.windowDays, window_clamped: t.clamped, retention_days: t.retentionDays,
@@ -327,7 +327,7 @@ const BATCH = 200;
 export const NO_ORIGIN = 'none';
 
 export function terminalFailuresArgv(q: TerminalFailureQuery, extra: Record<string, string | null | undefined> = {}): string[] {
-  const argv = ['gbrain', 'sources', 'writer', 'failures', q.sourceId];
+  const argv = ['tenxbrain', 'sources', 'writer', 'failures', q.sourceId];
   const flags: Record<string, string | null | undefined> = { state: q.state === 'all' ? 'all' : null, 'group-by': q.groupBy ?? null, since: q.sinceDays ? `${q.sinceDays}d` : null,
     category: q.category, code: q.code, origin: q.origin, operation: q.operation, limit: q.limit && q.limit !== 20 ? String(q.limit) : null, ...extra };
   for (const [flag, value] of Object.entries(flags)) if (value) argv.push(`--${flag}`, value);

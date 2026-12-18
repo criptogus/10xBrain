@@ -12,8 +12,8 @@ import { withEnv } from './with-env.ts';
  * or embed pages that the fixture expects to leave unembedded. */
 export function keylessDreamTest(name: string, body: () => void | Promise<void>, timeout?: number): void {
   test(name, async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-keyless-dream-'));
-    const overrides: Record<string, string | undefined> = { HOME: home, GBRAIN_HOME: home };
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-keyless-dream-'));
+    const overrides: Record<string, string | undefined> = { HOME: home, TENX_HOME: home };
     for (const key of PROVIDER_ENV_KEYS) overrides[key] = undefined;
     try {
       await withEnv(overrides, async () => {

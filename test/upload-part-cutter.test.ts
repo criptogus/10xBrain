@@ -236,17 +236,17 @@ describe('uploadPageBody', () => {
         return Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: JSON.stringify(result) }] } });
       },
     });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-put-file-origin-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-put-file-origin-'));
     try {
       const base = `http://127.0.0.1:${http.port}`;
-      mkdirSync(join(dir, '.gbrain'), { recursive: true });
-      writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'pglite',
         remote_mcp: { issuer_url: base, mcp_url: `${base}/mcp`, oauth_client_id: 'fixture', oauth_client_secret: 'fixture' },
       }));
       const bigFile = join(dir, 'big.md');
       writeFileSync(bigFile, '# Big Page\n\n' + 'x'.repeat(1_100_000));
-      await withEnv({ GBRAIN_HOME: dir, HOME: dir, GBRAIN_REMOTE_CLIENT_SECRET: undefined }, async () => {
+      await withEnv({ TENX_HOME: dir, HOME: dir, TENX_REMOTE_CLIENT_SECRET: undefined }, async () => {
         const handled = await runPutFile(
           { name: 'put_page', cliHints: { stdin: 'content' } },
           ['notes/big-origin', '--file', bigFile, '--content-origin', 'tool_output'],
@@ -279,21 +279,21 @@ describe('local oversized put --file refuses --content-origin fail-closed', () =
     const { _resetCliExitVerdictForTests, currentExitCode } = await import('../src/core/cli-force-exit.ts');
     const { PAGE_MAX_BYTES } = await import('../src/core/page-size-policy.ts');
     const { withEnv } = await import('./helpers/with-env.ts');
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-put-file-local-origin-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-put-file-local-origin-'));
     const priorExitCode = process.exitCode;
     const origStderrWrite = process.stderr.write.bind(process.stderr);
     let stderr = '';
     _resetCliExitVerdictForTests();
     process.stderr.write = ((chunk: string | Uint8Array) => { stderr += String(chunk); return true; }) as typeof process.stderr.write;
     try {
-      mkdirSync(join(dir, '.gbrain'), { recursive: true });
-      writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+      mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
       const bigFile = join(dir, 'big-local.md');
       writeFileSync(bigFile, '# Big Local Origin\n\n');
       truncateSync(bigFile, PAGE_MAX_BYTES + 1024);
       let connectCalled = false;
       let formatCalled = false;
-      await withEnv({ GBRAIN_HOME: dir, HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: dir, HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const handled = await runPutFile(
           { name: 'put_page', cliHints: { stdin: 'content' } },
           ['notes/big-local-origin', '--file', bigFile, '--content-origin', 'tool_output'],

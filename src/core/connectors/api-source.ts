@@ -69,7 +69,7 @@ export function closeCoverageWindow(state: CoverageState, lookbackDays: number):
 
 /** An unmanaged dry run: these sources fetch and publish in one pass, so a preview calls no provider and writes nothing. */
 export function connectorDryRunResult(label: string, sourceId: string): SyncResult {
-  process.stderr.write(`[sync] ${sourceId}: a ${label} source has no preview; nothing was fetched or written. Run gbrain sync --source ${sourceId} without --dry-run to sync it.\n`);
+  process.stderr.write(`[sync] ${sourceId}: a ${label} source has no preview; nothing was fetched or written. Run tenxbrain sync --source ${sourceId} without --dry-run to sync it.\n`);
   return { status: 'dry_run', fromCommit: null, toCommit: '', added: 0, modified: 0, deleted: 0, renamed: 0, chunksCreated: 0, embedded: 0, pagesAffected: [] };
 }
 
@@ -98,7 +98,7 @@ export async function recordRateLimit(engine: BrainEngine, sourceId: string, ret
 export function connectorBindingMissing(label: string, sourceId: string): OperationError {
   return new OperationError('connector_binding_missing',
     `${label} source ${sourceId} records to Git, but its checkout is not available; the item was held, not written database-only.`,
-    `Restore the source's Git checkout (gbrain sources status ${sourceId}), then retry the held items: gbrain sources retry-held ${sourceId}. To record this source in the database instead, change its record mode explicitly.`,
+    `Restore the source's Git checkout (tenxbrain sources status ${sourceId}), then retry the held items: tenxbrain sources retry-held ${sourceId}. To record this source in the database instead, change its record mode explicitly.`,
     'docs/guides/meeting-and-slack-sources.md#connector_binding_missing');
 }
 
@@ -201,8 +201,8 @@ async function assertReplaceableWorkingFile(
     'revision_conflict',
     indexed ? `Working-tree file ${relPath} has unindexed local edits.` : `Unindexed file ${relPath} already exists in the working tree.`,
     indexed
-      ? `Import or discard local edits to ${relPath} before re-running gbrain sync --source ${ctx.sourceId}.`
-      : `Move or remove ${relPath} (commit it first to keep its bytes in history) before re-running gbrain sync --source ${ctx.sourceId}.`,
+      ? `Import or discard local edits to ${relPath} before re-running tenxbrain sync --source ${ctx.sourceId}.`
+      : `Move or remove ${relPath} (commit it first to keep its bytes in history) before re-running tenxbrain sync --source ${ctx.sourceId}.`,
   );
 }
 
@@ -387,7 +387,7 @@ export async function publishConnectorPage(ctx: ConnectorPublishCtx, page: Conne
       const root = await gitCheckoutOf(ctx.dir);
       if (!root || !ctx.dir) throw connectorBindingMissing(ctx.label, sourceId);
       const filePath = join(ctx.dir, relPath);
-      if (!isWriteTargetContained(filePath, ctx.dir)) throw new OperationError('invalid_params', `${relPath} resolves outside the source directory.`, 'This is a gbrain defect; report it.');
+      if (!isWriteTargetContained(filePath, ctx.dir)) throw new OperationError('invalid_params', `${relPath} resolves outside the source directory.`, 'This is a tenxbrain defect; report it.');
       if (isPrivate || quarantined) {
         await stagePrivateRemoval(ctx, root, { slug, relPath, filePath, markdown, indexedHash: existing?.content_hash, indexed: !!existing, commitMessage: page.privateMessage });
         // DB-only import so 0 bytes are written to working tree or Git history (markdown already carries preserved access frontmatter).
@@ -435,7 +435,7 @@ export async function publishConnectorPage(ctx: ConnectorPublishCtx, page: Conne
       const root = await gitCheckoutOf(ctx.dir);
       if (!root || !ctx.dir) throw connectorBindingMissing(ctx.label, sourceId);
       const filePath = join(ctx.dir, relPath);
-      if (!isWriteTargetContained(filePath, ctx.dir)) throw new OperationError('invalid_params', `${relPath} resolves outside the source directory.`, 'This is a gbrain defect; report it.');
+      if (!isWriteTargetContained(filePath, ctx.dir)) throw new OperationError('invalid_params', `${relPath} resolves outside the source directory.`, 'This is a tenxbrain defect; report it.');
       const { commitPathsLocked } = await import('../git/commit-push.ts');
       if (isPrivate) {
         if (existsSync(filePath)) { rmSync(filePath); commitPathsLocked(ctx.dir, [checkoutPath(root, ctx.dir, relPath)], page.privateMessage, { lockWaitMs: 30_000 }); }
@@ -493,7 +493,7 @@ export async function flushStagedConnectorGit(
   }
   for (const w of batch.writes) {
     if (!isWriteTargetContained(w.filePath, ctx.dir)) {
-      throw new OperationError('invalid_params', `${w.relPath} resolves outside the source directory.`, 'This is a gbrain defect; report it.');
+      throw new OperationError('invalid_params', `${w.relPath} resolves outside the source directory.`, 'This is a tenxbrain defect; report it.');
     }
     commitPaths.push(checkoutPath(root, ctx.dir, w.relPath));
   }
@@ -510,7 +510,7 @@ export async function flushStagedConnectorGit(
             throw new OperationError(
               'revision_conflict',
               `Working-tree file ${w.relPath} changed while the staged batch was running.`,
-              `Commit or discard local changes to ${w.relPath} and re-run gbrain sync --source ${ctx.sourceId}.`,
+              `Commit or discard local changes to ${w.relPath} and re-run tenxbrain sync --source ${ctx.sourceId}.`,
             );
           }
         }
@@ -520,7 +520,7 @@ export async function flushStagedConnectorGit(
             throw new OperationError(
               'revision_conflict',
               `Working-tree file ${r.relPath} changed before private removal could commit.`,
-              `Commit or discard local changes to ${r.relPath} and re-run gbrain sync --source ${ctx.sourceId}.`,
+              `Commit or discard local changes to ${r.relPath} and re-run tenxbrain sync --source ${ctx.sourceId}.`,
             );
           }
         }
@@ -568,7 +568,7 @@ export async function flushStagedConnectorGit(
 
 /**
  * Deletes one page whose item was deleted upstream, after retiring its facts. `soft` (apple-contacts) soft-deletes the
- * database row, so `gbrain restore` brings it back within the purge window; the default removes it.
+ * database row, so `tenxbrain restore` brings it back within the purge window; the default removes it.
  */
 export async function deleteConnectorPage(ctx: ConnectorPublishCtx, relPath: string, commitMessage: string, retireReason: string, opts: { soft?: boolean } = {}): Promise<void> {
   const { engine, sourceId, managed, summary } = ctx;

@@ -49,7 +49,7 @@ describe('strict remote body sanitizer', () => {
     expect(result).toContain('WORLD_FACT');
     expect(result).toContain('before');
     expect(result).toContain('after');
-    for (const hidden of ['PRIVATE_TAKE', 'WORLD_TAKE', 'PRIVATE_FACT', 'gbrain:takes']) expect(result).not.toContain(hidden);
+    for (const hidden of ['PRIVATE_TAKE', 'WORLD_TAKE', 'PRIVATE_FACT', 'tenxbrain:takes']) expect(result).not.toContain(hidden);
   });
 
   for (const marker of [FACTS_FENCE_BEGIN, TAKES_FENCE_BEGIN]) {

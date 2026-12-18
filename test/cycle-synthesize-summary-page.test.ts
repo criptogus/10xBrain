@@ -47,7 +47,7 @@ afterAll(async () => {
 });
 
 async function renderSummary(writtenSlugs: string[]): Promise<{ body: string; markdown: string }> {
-  const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-dream-summary-'));
+  const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-summary-'));
   await resetPgliteState(renderEngine);
   try {
     await writeSummaryPage(
@@ -180,7 +180,7 @@ describe('dream-cycle summary provenance counts (#6642)', () => {
   });
 
   test('a >20-output summary reports the recovery query count and the pages rewritten from earlier cycles', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-dream-summary-6642-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-summary-6642-'));
     try {
       const date = '2026-10-13';
       const slugs = Array.from({ length: 24 }, (_, i) => `wiki/personal/reflections/output-${String(i).padStart(2, '0')}`);

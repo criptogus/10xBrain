@@ -30,7 +30,7 @@ import { setCliExitVerdict } from '../src/core/cli-force-exit.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-preview-isolation-'));
+const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-preview-isolation-'));
 const spies: Mock<(...args: never[]) => unknown>[] = [];
 
 beforeAll(async () => {
@@ -41,7 +41,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await engine.disconnect();
-  rmSync(gbrainHome, { recursive: true, force: true });
+  rmSync(tenxbrainHome, { recursive: true, force: true });
 });
 
 afterEach(() => {
@@ -64,7 +64,7 @@ function stubPreviews(behaviours: Partial<Record<RepairKind, Behaviour>>): void 
   }
 }
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: gbrainHome, GBRAIN_NON_INTERACTIVE: '1' }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: tenxbrainHome, TENX_NON_INTERACTIVE: '1' }, fn);
 
 const statementTimeout = () => Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
 const SECRET = 'hunter2-not-a-real-password';
@@ -95,11 +95,11 @@ describe('repair preview isolation (#6000)', () => {
     expect(failures.map(f => [f.kind, f.code])).toEqual([['safe-chunks', 'preview_failed'], ['attribution-backfill', 'timeout']]);
     const [generic, timeout] = failures;
     expect(timeout.message).toBe('canceling statement due to statement timeout');
-    expect(timeout.why).toContain('GBRAIN_STATEMENT_TIMEOUT');
-    expect(generic.why).not.toContain('GBRAIN_STATEMENT_TIMEOUT');
-    expect(timeout.fix.argv).toEqual(['gbrain', 'repair', 'attribution-backfill']);
+    expect(timeout.why).toContain('TENX_STATEMENT_TIMEOUT');
+    expect(generic.why).not.toContain('TENX_STATEMENT_TIMEOUT');
+    expect(timeout.fix.argv).toEqual(['tenxbrain', 'repair', 'attribution-backfill']);
     expect(timeout.fix.consent).toEqual([]);
-    expect(timeout.fix.verify?.argv).toEqual(['gbrain', 'doctor', '--remediation-plan', '--json']);
+    expect(timeout.fix.verify?.argv).toEqual(['tenxbrain', 'doctor', '--remediation-plan', '--json']);
     expect(JSON.stringify(plan)).not.toContain(SECRET);
   });
 
@@ -135,7 +135,7 @@ describe('repair preview isolation (#6000)', () => {
     expect(plan.repair_steps).toEqual([]);
     const text = renderRemediationPlanLines(plan, 0).join('\n');
     expect(text).toContain('Repair kinds whose preview failed');
-    expect(text).toContain('attribution-backfill [timeout]: canceling statement due to statement timeout; to see it again run: gbrain repair attribution-backfill');
+    expect(text).toContain('attribution-backfill [timeout]: canceling statement due to statement timeout; to see it again run: tenxbrain repair attribution-backfill');
     expect(text).not.toContain('Brain is at target');
   });
 

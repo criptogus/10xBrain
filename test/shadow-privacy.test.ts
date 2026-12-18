@@ -30,7 +30,7 @@ let dataDir: string;
 
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-privacy-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-privacy-'));
   engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path: dataDir } as never);
   await engine.initSchema();

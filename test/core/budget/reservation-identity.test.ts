@@ -28,7 +28,7 @@ const SMALL = 1_000; // $0.005
 
 let tmp: string;
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-reservation-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-reservation-'));
   _resetBudgetTrackerWarningsForTest();
 });
 afterEach(() => {

@@ -1,5 +1,5 @@
 /**
- * #10094: `loops.owner_addresses` parsing, and `gbrain config set` refusing a value Gmail sync could not read.
+ * #10094: `loops.owner_addresses` parsing, and `tenxbrain config set` refusing a value Gmail sync could not read.
  * The sweep behaviour (no loop from an owner mailbox, a reply from one closes the loop) lives in
  * test/google-source-materialize.test.ts.
  */
@@ -38,14 +38,14 @@ describe('#10094 parseLoopOwnerAddresses', () => {
   });
 });
 
-describe('#10094 gbrain config set loops.owner_addresses', () => {
+describe('#10094 tenxbrain config set loops.owner_addresses', () => {
   let home: string;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-owner-addresses-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    const dbPath = join(home, '.gbrain', 'brain.pglite');
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_dimensions: 1536 }) + '\n');
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-addresses-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    const dbPath = join(home, '.tenxbrain', 'brain.pglite');
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_dimensions: 1536 }) + '\n');
     const engine = new PGLiteEngine();
     await engine.connect({ engine: 'pglite', database_path: dbPath });
     await engine.initSchema();
@@ -57,7 +57,7 @@ describe('#10094 gbrain config set loops.owner_addresses', () => {
   });
 
   test('a malformed value is refused and nothing is written; a valid list is stored as given', async () => {
-    const env = { GBRAIN_BRAIN_ID: '', GBRAIN_SOURCE: '' };
+    const env = { TENX_BRAIN_ID: '', TENX_SOURCE: '' };
     const bad = await runCli(['config', 'set', 'loops.owner_addresses', 'me@example.net, not-an-address'], { home, env, timeoutMs: 120_000 });
     expect(bad.exitCode).not.toBe(0);
     expect(bad.stderr).toContain('loops.owner_addresses must be a comma-separated list of email addresses');

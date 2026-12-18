@@ -44,7 +44,7 @@ const BENCH_VERSION = 1;
 const DEFAULT_ADMIN_URL = 'postgresql://postgres@127.0.0.1:5545/postgres';
 const SAFE_CODE = /^[A-Za-z0-9_]{1,40}$/;
 const CLI = resolve(import.meta.dir, '..', '..', 'src', 'cli.ts');
-const ADDON = resolve(import.meta.dir, '..', '..', 'rust', 'target', 'addon', 'gbrain_engine.linux-x64-glibc.node');
+const ADDON = resolve(import.meta.dir, '..', '..', 'rust', 'target', 'addon', 'tenxbrain_engine.linux-x64-glibc.node');
 const SOURCE = 'default';
 
 type Mode = 'coverage' | 'refusal' | 'sentinel';
@@ -73,7 +73,7 @@ function parseArgs(argv: string[]): Args {
   const writerUntil = flag(argv, 'writer-until', 'coverage');
   if (writerUntil !== 'coverage' && writerUntil !== 'start') fail('bad_writer_until');
   const rh = flag(argv, 'resume-home', null); const rd = flag(argv, 'resume-database', null);
-  if ((rh === null) !== (rd === null) || (rd !== null && !/^gbrain_seedbench_cov_[a-z0-9_]{1,40}$/.test(rd))) fail('bad_resume');
+  if ((rh === null) !== (rd === null) || (rd !== null && !/^tenxbrain_seedbench_cov_[a-z0-9_]{1,40}$/.test(rd))) fail('bad_resume');
   return {
     profile: profile as Args['profile'], mode: mode as Mode, seed: Number(flag(argv, 'seed', '1')),
     adminUrl: flag(argv, 'database-url', null) ?? process.env.DATABASE_URL ?? DEFAULT_ADMIN_URL, writesPerSec: Number(flag(argv, 'writes-per-sec', '20')),
@@ -123,11 +123,11 @@ function pidsMatching(needle: string): number[] {
 function runCli(home: string, args: string[], env: Record<string, string>): Promise<CliRun> {
   return new Promise((resolveRun, reject) => {
     const t0 = performance.now();
-    // DATABASE_URL and GBRAIN_DATABASE_URL override the config file, which names the clone: they must not reach the child.
+    // DATABASE_URL and TENX_DATABASE_URL override the config file, which names the clone: they must not reach the child.
     const inherited = { ...process.env };
     delete inherited.DATABASE_URL;
-    delete inherited.GBRAIN_DATABASE_URL;
-    const child = spawn(process.execPath, [CLI, ...args], { env: { ...inherited, GBRAIN_HOME: home, GBRAIN_RUST_ENGINE_ADDON: ADDON, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    delete inherited.TENX_DATABASE_URL;
+    const child = spawn(process.execPath, [CLI, ...args], { env: { ...inherited, TENX_HOME: home, TENX_RUST_ENGINE_ADDON: ADDON, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     let peak = 0;
@@ -208,7 +208,7 @@ function startWriter(first: BrainEngine, targets: Targets, ratePerS: number, see
       const slug = `bench-writer/n${++counter}-${Math.floor(rnd() * 1e6)}`;
       await engine.putPage(slug, page(`Writer page ${counter}`, 400 + Math.floor(rnd() * 2400)));
       await engine.addTag(slug, 'writer-tag');
-      await engine.addLink(slug, live(), 'writer link', 'mentions', 'manual'); // gbrain-allow-direct-insert: synthetic bench writer on a throwaway bench database
+      await engine.addLink(slug, live(), 'writer link', 'mentions', 'manual'); // tenxbrain-allow-direct-insert: synthetic bench writer on a throwaway bench database
       await engine.upsertChunks(slug, [{ chunk_index: 0, chunk_text: body(rnd, 600), chunk_source: 'compiled_truth' }]);
     }],
     ['update', 25, async () => { const s = live(); await engine.putPage(s, page(`Updated ${s}`, 300 + Math.floor(rnd() * 3000))); }],
@@ -219,14 +219,14 @@ function startWriter(first: BrainEngine, targets: Targets, ratePerS: number, see
       const l = pick(targets.links);
       if (gone.has(l.from) || gone.has(l.to)) return;
       await engine.removeLink(l.from, l.to, l.type, l.source);
-      await engine.addLink(l.from, live(), 'moved', l.type, l.source); // gbrain-allow-direct-insert: synthetic bench writer on a throwaway bench database
+      await engine.addLink(l.from, live(), 'moved', l.type, l.source); // tenxbrain-allow-direct-insert: synthetic bench writer on a throwaway bench database
     }],
     ['rechunk', 12, async () => {
       const s = live();
       const n = 1 + Math.floor(rnd() * 3);
       await engine.upsertChunks(s, Array.from({ length: n }, (_, i) => ({ chunk_index: i, chunk_text: body(rnd, 500 + i * 50), chunk_source: 'compiled_truth' as const })));
     }],
-    ['timeline', 8, async () => { await engine.addTimelineEntry(live(), { date: '2026-03-0' + (1 + Math.floor(rnd() * 8)), source: 'writer', summary: body(rnd, 60) }); }], // gbrain-allow-direct-insert: synthetic bench writer on a throwaway bench database
+    ['timeline', 8, async () => { await engine.addTimelineEntry(live(), { date: '2026-03-0' + (1 + Math.floor(rnd() * 8)), source: 'writer', summary: body(rnd, 60) }); }], // tenxbrain-allow-direct-insert: synthetic bench writer on a throwaway bench database
   ];
   const total = ops.reduce((n, o) => n + o[1], 0);
   const choose = (): [string, () => Promise<void>] => { let x = rnd() * total; for (const [n, w, f] of ops) { x -= w; if (x < 0) return [n, f]; } return [ops[0]![0], ops[0]![2]]; };
@@ -267,7 +267,7 @@ interface Run { a: Args; cleanups: Array<() => Promise<void>>; retained: Retaine
 
 async function createRunDatabase(r: Run): Promise<{ url: string; name: string }> {
   const fixture = fixtureDbName(r.a.profile, r.a.seed);
-  const name = `gbrain_seedbench_cov_${r.a.runId.replace(/-/g, '_')}`;
+  const name = `tenxbrain_seedbench_cov_${r.a.runId.replace(/-/g, '_')}`;
   const admin = postgres(r.a.adminUrl, { max: 1 });
   try {
     // The drop is registered only once this run created the database: a name that already exists belongs to another run.
@@ -288,11 +288,11 @@ function makeHome(r: Run, url: string): { home: string; config: EngineConfig; di
   mkdirSync(r.a.workDir, { recursive: true, mode: 0o700 });
   const home = mkdtempSync(join(r.a.workDir, `cov-${r.a.runId}-`));
   r.cleanups.push(async () => { if (r.a.keep) r.retained.push({ kind: 'directory', name: home, note: 'home, store and shadow files, kept by --keep' }); else rmSync(home, { recursive: true, force: true }); });
-  mkdirSync(join(home, '.gbrain'), { recursive: true, mode: 0o700 });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true, mode: 0o700 });
   const config: EngineConfig = { engine: 'postgres', database_url: url };
-  writeFileSync(join(home, '.gbrain', 'config.json'), `${JSON.stringify(config)}\n`, { mode: 0o600 });
-  process.env.GBRAIN_HOME = home;
-  process.env.GBRAIN_RUST_ENGINE_ADDON = ADDON;
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), `${JSON.stringify(config)}\n`, { mode: 0o600 });
+  process.env.TENX_HOME = home;
+  process.env.TENX_RUST_ENGINE_ADDON = ADDON;
   return { home, config, dir: shadowDirFor(shadowBrainKey(config)!) };
 }
 
@@ -353,12 +353,12 @@ function resumeHome(r: Run, home: string, url: string): { home: string; config: 
   // The cleanup below removes `home` recursively, so it must be a home this benchmark made for this database.
   const inWorkDir = resolve(home).startsWith(`${resolve(r.a.workDir)}${sep}`) && basename(home).startsWith('cov-');
   let bound = false;
-  try { bound = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'))?.database_url === url; } catch { /* not a benchmark home */ }
+  try { bound = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'))?.database_url === url; } catch { /* not a benchmark home */ }
   if (!inWorkDir || !bound) throw new Error(`--resume-home ${home} is not a home this benchmark made for ${r.a.resumeDatabase ?? 'this database'} (a cov-* directory under the work directory whose config names the database); nothing was changed or removed`);
   r.cleanups.push(async () => { if (r.a.keep) r.retained.push({ kind: 'directory', name: home, note: 'home, store and shadow files, kept by --keep' }); else rmSync(home, { recursive: true, force: true }); });
   const config: EngineConfig = { engine: 'postgres', database_url: url };
-  process.env.GBRAIN_HOME = home;
-  process.env.GBRAIN_RUST_ENGINE_ADDON = ADDON;
+  process.env.TENX_HOME = home;
+  process.env.TENX_RUST_ENGINE_ADDON = ADDON;
   return { home, config, dir: shadowDirFor(shadowBrainKey(config)!) };
 }
 

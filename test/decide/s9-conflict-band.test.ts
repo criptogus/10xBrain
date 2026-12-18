@@ -27,8 +27,8 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema({ embedding: { dimensions: 1536, model: 'openai:text-embedding-3-large' } });
-  // Persistent temp dir bypasses the 1536d in-memory GBRAIN_PGLITE_SNAPSHOT so initSchema creates a real 1024d schema.
-  engine1024Dir = mkdtempSync(join(tmpdir(), 'gbrain-s9-band-1024-'));
+  // Persistent temp dir bypasses the 1536d in-memory TENX_PGLITE_SNAPSHOT so initSchema creates a real 1024d schema.
+  engine1024Dir = mkdtempSync(join(tmpdir(), 'tenxbrain-s9-band-1024-'));
   engine1024 = new PGLiteEngine();
   await engine1024.connect({ database_path: engine1024Dir });
   await engine1024.initSchema({ embedding: { dimensions: 1024, model: 'voyage:voyage-4' } });

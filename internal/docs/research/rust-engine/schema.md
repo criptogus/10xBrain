@@ -1,8 +1,8 @@
 # Schema map
 
-This map lists every table, column, index, view, function, trigger and migration in the gbrain database, with the code that reads and writes each object.
+This map lists every table, column, index, view, function, trigger and migration in the 10xbrain database, with the code that reads and writes each object.
 
-- Reference: `garrytan/gbrain` at commit `8bbfd0b5e8` (master, 2026-11-16). Every `path:line` citation is relative to the gbrain repo root at that commit.
+- Reference: `garrytan/10xbrain` at commit `8bbfd0b5e8` (master, 2026-11-16). Every `path:line` citation is relative to the 10xbrain repo root at that commit.
 - Fresh-install DDL: `src/schema.sql` (3,794 lines). It is hand-edited, except the `BEGIN/END GENERATED` regions, which `scripts/build-schema.ts` copies from TS fragment modules. The same script builds the two engine blobs: `src/core/schema-embedded.generated.ts` (Postgres) and `src/core/pglite-schema.generated.ts` (PGLite).
 - Migrations: 313 files, `src/core/schema-migrations/v002-*.ts` through `v318-*.ts` (no v017-v019, no v100), run by `src/core/migrate.ts`. The schema version is the `config.version` row.
 - Method: four research passes, split by line range and migration range. Reader and writer lists come from a grep of `src/` for SQL keywords next to each table name. They name the main files, not every call site.
@@ -22,7 +22,7 @@ Totals: 132 tables in `schema.sql`. There are no views, `CREATE POLICY`, `GRANT`
 
 - Most correctness rules live in the database, not in TypeScript: about 25 plpgsql trigger functions maintain derived state (search vectors, revision counters, projection queues, generation clocks) and refuse writes with typed messages (`writer_coordinator_required`, `git_protocol_required`). A Rust engine must port each trigger as an explicit write-path step, with tests that compare it to the trigger.
 - About 20 columns are added only by migrations or referenced only inside trigger bodies. A fresh Rust schema must declare them to match an upgraded brain (listed in part 1).
-- Many functions and triggers are redefined several times across migrations (for example `gbrain_access_origin_restricted` in v282, v283, v285 and v305). A fresh Rust schema needs only the final definitions.
+- Many functions and triggers are redefined several times across migrations (for example `10xbrain_access_origin_restricted` in v282, v283, v285 and v305). A fresh Rust schema needs only the final definitions.
 - About 17 migrations in v161-v318 (and more in v002-v160) backfill data. Those matter only if the Rust engine imports an existing PGLite or Postgres brain in place; an export-and-import path avoids them.
 - `files` has `UNIQUE(storage_path)`, while `getFile` looks up by `(source_id, storage_path)`. Some unique keys use `NULLS NOT DISTINCT`, which SQLite does not have.
 
@@ -48,7 +48,7 @@ Source: `src/schema.sql` lines 1-1898. Part 2 starts at line 1899 (`CREATE TABLE
 | `DO $$` blocks | 3 (RLS enablement 1834; `sources.incarnation` 1867; `pages.knowledge_revision` 1880) | |
 | RLS enablement | Conditional `ENABLE ROW LEVEL SECURITY` on 35 named tables, only if the current role has BYPASSRLS or superuser (1834-1865). No policies are created in this range. | 1834 |
 
-Columns added by `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` in range: `files` drop of `storage_url` (1153); `pages.search_vector` (1183); `minion_attachments.content SET STORAGE EXTERNAL` (1351); `gbrain_cycle_locks.acquisition_token` (1530, inside a GENERATED block); `sources.incarnation` (1867-1879); `pages.knowledge_revision` and `pages.text_projection_revision`, `page_versions.knowledge_revision/timeline/title/type/tags/is_deleted` (1880-1898).
+Columns added by `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` in range: `files` drop of `storage_url` (1153); `pages.search_vector` (1183); `minion_attachments.content SET STORAGE EXTERNAL` (1351); `10xbrain_cycle_locks.acquisition_token` (1530, inside a GENERATED block); `sources.incarnation` (1867-1879); `pages.knowledge_revision` and `pages.text_projection_revision`, `page_versions.knowledge_revision/timeline/title/type/tags/is_deleted` (1880-1898).
 
 Out-of-range ALTERs that belong to these tables (for part 2 readers): `page_versions.source_path` (about schema.sql:1966), `sources.upstream_checked_at`, `upstream_commit`, `upstream_behind` (about schema.sql:3559-3561).
 
@@ -77,12 +77,12 @@ Several columns are only mentioned in comments in lines 1-1898 and are added by 
 
 | Function | Lines | Kind / attributes | Purpose |
 |---|---|---|---|
-| `gbrain_try_jsonb(text) -> jsonb` | 64-72 | plpgsql IMMUTABLE STRICT; catches `data_exception` and returns NULL | Safe text-to-jsonb cast for double-encoded config/payload (#7112, v263). |
+| `10xbrain_try_jsonb(text) -> jsonb` | 64-72 | plpgsql IMMUTABLE STRICT; catches `data_exception` and returns NULL | Safe text-to-jsonb cast for double-encoded config/payload (#7112, v263). |
 | `bump_page_generation_fn()` | 182-205 | trigger fn, plpgsql | On INSERT: `generation = MAX(generation)+1`. On UPDATE: `generation = OLD+1` when any of compiled_truth, timeline, frontmatter, deleted_at, contextual_retrieval_mode, title, type, page_kind, corpus_generation or content_hash changes (IS DISTINCT FROM). Also bumps when `body_generation` changes and `compiled_truth` is NULL on both sides. |
 | `bump_page_generation_clock_fn()` | 267-272 | trigger fn, plpgsql | `PERFORM nextval('page_generation_clock_seq')`; returns NULL (statement trigger). |
-| `gbrain_forget_page_retrievals()` | 313-330 | trigger fn, plpgsql | On DELETE from `pages` (statement level): `DELETE FROM page_retrievals USING gbrain_deleted_pages` (transition table). Raises `writer_coordinator_required` (P0001) if RLS is active and the role cannot read the needed `pg_policy` rows for `r` and `d`. |
-| `gbrain_fts_input(t text) -> text` | 432-436 | SQL IMMUTABLE STRICT PARALLEL SAFE | Inserts a space at CJK/Kana/Hangul vs ASCII-alnum boundaries (two regexp_replace passes) before tsvector. No-op on non-CJK text (#6370). |
-| `update_chunk_search_vector()` | 444-452 | trigger fn | `search_vector = setweight(to_tsvector('english', gbrain_fts_input(doc_comment)),'A') || ...symbol_name_qualified,'A' || ...chunk_text,'B'`. |
+| `10xbrain_forget_page_retrievals()` | 313-330 | trigger fn, plpgsql | On DELETE from `pages` (statement level): `DELETE FROM page_retrievals USING 10xbrain_deleted_pages` (transition table). Raises `writer_coordinator_required` (P0001) if RLS is active and the role cannot read the needed `pg_policy` rows for `r` and `d`. |
+| `10xbrain_fts_input(t text) -> text` | 432-436 | SQL IMMUTABLE STRICT PARALLEL SAFE | Inserts a space at CJK/Kana/Hangul vs ASCII-alnum boundaries (two regexp_replace passes) before tsvector. No-op on non-CJK text (#6370). |
+| `update_chunk_search_vector()` | 444-452 | trigger fn | `search_vector = setweight(to_tsvector('english', 10xbrain_fts_input(doc_comment)),'A') || ...symbol_name_qualified,'A' || ...chunk_text,'B'`. |
 | `update_page_search_vector()` | 1196-1228 | trigger fn, plpgsql | On UPDATE, raises `writer_coordinator_required` if `timeline_entries` is RLS-protected and the role cannot read it. Builds `pages.search_vector`: title at weight A; `COALESCE(NEW.timeline, timeline_lead)` capped at 65536 chars at weight C; joined `timeline_entries` (summary || ' ' || detail, ORDER BY id) capped at 32768 chars at weight C. |
 | `enforce_minion_queue_protocol()` | 1789-1807 | trigger fn, plpgsql | Protocol gate for `minion_jobs`. INSERT requires `submission_authority IS NOT NULL` and `claim_generation = 0`. A transition to `active` (or a `lock_token` change) requires `claim_generation = OLD+1` and, if `spend_authorization` is set, `spend_claim_token = claim_generation`. Any other `claim_generation` change raises. |
 | `notify_minion_job_change()` | 1813-1821 | trigger fn, plpgsql | `pg_notify('minion_jobs', json{id,status,name,queue,prev_status})`. Comment at 1819 says Postgres only, not PGLite. |
@@ -95,7 +95,7 @@ Also in range: `DROP FUNCTION IF EXISTS update_page_search_vector_from_timeline(
 |---|---|---|---|---|
 | `bump_page_generation_trg` | `pages` | BEFORE INSERT OR UPDATE, FOR EACH ROW | `bump_page_generation_fn` | 209-212 |
 | `bump_page_generation_clock_trg` | `pages` | AFTER INSERT OR UPDATE OR DELETE, FOR EACH STATEMENT | `bump_page_generation_clock_fn` | 275-278 |
-| `pages_forget_retrievals` | `pages` | AFTER DELETE, REFERENCING OLD TABLE AS `gbrain_deleted_pages`, FOR EACH STATEMENT | `gbrain_forget_page_retrievals` | 332-334 |
+| `pages_forget_retrievals` | `pages` | AFTER DELETE, REFERENCING OLD TABLE AS `10xbrain_deleted_pages`, FOR EACH STATEMENT | `10xbrain_forget_page_retrievals` | 332-334 |
 | `chunk_search_vector_trigger` | `content_chunks` | BEFORE INSERT OR UPDATE OF chunk_text, doc_comment, symbol_name_qualified, FOR EACH ROW | `update_chunk_search_vector` | 455-457 |
 | `trg_pages_search_vector` | `pages` | BEFORE INSERT OR UPDATE OF title, timeline, FOR EACH ROW | `update_page_search_vector` | 1231-1233 |
 | `minion_queue_protocol` | `minion_jobs` | BEFORE INSERT OR UPDATE, FOR EACH ROW | `enforce_minion_queue_protocol` | 1809-1810 |
@@ -141,7 +141,7 @@ Indexes:
 - `sources_incarnation_key` UNIQUE (`incarnation`) (1879).
 - PK and UNIQUE(name) are implicit.
 
-Functions used by sources: `gbrain_try_jsonb` (64) is defined here and used by source-config SQL.
+Functions used by sources: `10xbrain_try_jsonb` (64) is defined here and used by source-config SQL.
 
 Readers/writers:
 - Writers: `core/sources-ops.ts`, `core/persistence/source-lifecycle.ts`, `core/persistence/managed-sync-orphans.ts`, `core/engine-sql/sources.ts`.
@@ -423,7 +423,7 @@ Indexes:
 - `idx_chunks_symbol_qualified` (419-420): partial btree (`symbol_name_qualified`) WHERE NOT NULL.
 - `content_chunks_stale_idx` (426-427): partial btree (`page_id`, `chunk_index`) WHERE `embedding IS NULL`. Serves `embed --stale`.
 
-Triggers: `chunk_search_vector_trigger` (454-457). Its function is `update_chunk_search_vector` (444-452). It fires only when `chunk_text`, `doc_comment` or `symbol_name_qualified` change. `gbrain_fts_input` (432-436) is applied inside it.
+Triggers: `chunk_search_vector_trigger` (454-457). Its function is `update_chunk_search_vector` (444-452). It fires only when `chunk_text`, `doc_comment` or `symbol_name_qualified` change. `10xbrain_fts_input` (432-436) is applied inside it.
 
 Readers/writers:
 - Main: `core/engine-sql/chunks.ts` (34 hits, reads and writes).
@@ -854,7 +854,7 @@ Purpose: two-phase tool-call ledger (pending, then complete or failed). Identity
 | schema_version | INTEGER | NOT NULL DEFAULT 1 | |
 | provider_id | TEXT | NULL | |
 | ordinal | INTEGER | NULL | v0.38 D11; NULL on pre-v82 rows |
-| gbrain_tool_use_id | UUID | NULL | uuid v7, NULL on legacy rows |
+| 10xbrain_tool_use_id | UUID | NULL | uuid v7, NULL on legacy rows |
 | started_at | TIMESTAMPTZ | NOT NULL DEFAULT now() | |
 | ended_at | TIMESTAMPTZ | NULL | |
 
@@ -924,9 +924,9 @@ Purpose: cache of the cheap "is this transcript worth processing" verdict per (f
 
 Constraints: PK (`file_path`, `content_hash`).
 Indexes: `dream_verdicts_expires_idx` (1505) btree (`expires_at`).
-Readers/writers: `core/postgres-engine.ts` (3), `core/pglite-engine.ts` (3), `core/engine-sql/bootstrap.ts` (in DDL), `core/deletion-inventory.ts`. Migrations v030, v129, v143. Rebuildable cache (`gbrain dream retriage --force`). Not page-scoped, so it has no `page_id` (comment at 1487-1491 contrasts it with `raw_data`).
+Readers/writers: `core/postgres-engine.ts` (3), `core/pglite-engine.ts` (3), `core/engine-sql/bootstrap.ts` (in DDL), `core/deletion-inventory.ts`. Migrations v030, v129, v143. Rebuildable cache (`10xbrain dream retriage --force`). Not page-scoped, so it has no `page_id` (comment at 1487-1491 contrasts it with `raw_data`).
 
-#### gbrain_cycle_locks (schema.sql:1516-1532)
+#### 10xbrain_cycle_locks (schema.sql:1516-1532)
 Purpose: cycle coordination lock (runCycle primitive). Holders refresh `ttl_expires_at`; crashed holders auto-release at TTL. Chosen over session advisory locks so it works through PgBouncer transaction pooling.
 
 | Column | Type | Null / default | Notes |
@@ -947,7 +947,7 @@ Readers/writers: `core/db-lock.ts` (22, main), `core/page-embedding-lease.ts` (3
 ### Retrieval feedback and session context
 
 #### context_volunteer_events (schema.sql:915-931)
-Purpose: feedback log for pages volunteered by push-based context (`volunteer_context` op, retrieval reflex, `gbrain watch`). Rationale is a deterministic template, not raw text. 90-day prune in the dream purge phase.
+Purpose: feedback log for pages volunteered by push-based context (`volunteer_context` op, retrieval reflex, `10xbrain watch`). Rationale is a deterministic template, not raw text. 90-day prune in the dream purge phase.
 
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
@@ -1116,7 +1116,7 @@ Indexes: `open_loops_status_idx` (1104) btree (`source_id`, `status`, `last_acti
 Readers/writers: `core/loops/loops-store.ts` (13, main), `core/persistence/loop-fact-retirement.ts` (5), `core/repair/conversation-labels.ts` (2), `core/loops/loops-schema.ts` (2). Migration v144. RLS: not in the DO list at 1834-1865.
 
 #### loop_suppressions (schema.sql:1114-1122)
-Purpose: `gbrain loops mute <sender|thread>`. Suppressed senders or threads never open new loops.
+Purpose: `10xbrain loops mute <sender|thread>`. Suppressed senders or threads never open new loops.
 
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
@@ -1186,7 +1186,7 @@ Indexes: `idx_eval_candidates_created_at` (1576) btree (`created_at DESC`).
 Readers/writers: writers `core/postgres-engine.ts` (3), `core/pglite-engine.ts` (3), `core/eval-capture-scrub.ts` (scrub before insert); pruning `commands/eval-prune.ts`; reads by `core/eval-contradictions/runner.ts`, `core/eval-contradictions/cost-tracker.ts`. Migrations v031, v042, v074. RLS: in DO list (1834-1865).
 
 #### eval_capture_failures (schema.sql:1578-1584)
-Purpose: cross-process audit of eval-capture insert failures, surfaced by `gbrain doctor` (in-process counters cannot cross the MCP/CLI boundary).
+Purpose: cross-process audit of eval-capture insert failures, surfaced by `10xbrain doctor` (in-process counters cannot cross the MCP/CLI boundary).
 
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
@@ -1387,7 +1387,7 @@ Readers/writers: `core/calibration/think-ab.ts` (2). Migration v073. RLS: not in
 
 RLS is enabled (conditionally, only when the role has BYPASSRLS or superuser; comment at 1829-1833 says a role without it would be locked out) on these 35 tables. No policies are created here.
 
-`pages`, `content_chunks`, `links`, `wanted_links`, `tags`, `raw_data`, `timeline_entries`, `page_versions`, `ingest_log`, `config`, `files`, `minion_jobs`, `sources`, `file_migration_ledger`, `access_tokens`, `mcp_request_log`, `minion_inbox`, `minion_attachments`, `subagent_messages`, `subagent_tool_executions`, `subagent_rate_leases`, `gbrain_cycle_locks`, `dream_verdicts`, `eval_candidates`, `eval_capture_failures`, `eval_takes_quality_runs`, `eval_contradictions_cache`, `eval_contradictions_runs`, `calibration_profiles`, `take_proposals`, `take_grade_cache`, `take_nudge_log`, `oauth_clients`, `oauth_tokens`, `oauth_codes`.
+`pages`, `content_chunks`, `links`, `wanted_links`, `tags`, `raw_data`, `timeline_entries`, `page_versions`, `ingest_log`, `config`, `files`, `minion_jobs`, `sources`, `file_migration_ledger`, `access_tokens`, `mcp_request_log`, `minion_inbox`, `minion_attachments`, `subagent_messages`, `subagent_tool_executions`, `subagent_rate_leases`, `10xbrain_cycle_locks`, `dream_verdicts`, `eval_candidates`, `eval_capture_failures`, `eval_takes_quality_runs`, `eval_contradictions_cache`, `eval_contradictions_runs`, `calibration_profiles`, `take_proposals`, `take_grade_cache`, `take_nudge_log`, `oauth_clients`, `oauth_tokens`, `oauth_codes`.
 
 Not in the DO list (RLS not enabled by this block): `page_retrievals`, `code_edges_chunk`, `code_edges_symbol`, `op_checkpoints`, `op_checkpoint_paths`, `context_volunteer_events`, `retrieval_events`, `retrieval_event_pages`, `retrieval_event_links`, `retrieval_feedback`, `retrieval_weights`, `session_context_state`, `extract_atoms_transcript_state`, `chat_usage_log`, `open_loops`, `loop_suppressions`, `fact_withdrawals`, `oauth_grant_audit`, `migration_impact_log`, `think_ab_results`. Comments at 1034-1035 say `session_context_state` (v126), `extract_atoms_transcript_state` and `chat_usage_log` (v140) get RLS from the v35 `auto_rls_on_create_table` event trigger, which is outside this range. The later backfill is `core/schema-migrations/v275-rls-backfill-unguarded-tables.ts`.
 
@@ -1411,22 +1411,22 @@ Not in the DO list (RLS not enabled by this block): `page_retrievals`, `code_edg
 1. **Global generation clock is a sequence.** `page_generation_clock_seq` is advanced by `nextval` in a statement trigger on every INSERT, UPDATE or DELETE on `pages` (schema.sql:267-278). Its `setval` seed uses GREATEST over its own `last_value`, the legacy table and `MAX(pages.generation)` (260-265), so replays never move it backward. An embedded store needs a persisted, monotonic counter that never regresses across restarts, and it must bump once per statement rather than per row.
 2. **Per-row generation rule.** `bump_page_generation_fn` (182-205) sets `generation = MAX+1` on insert and bumps only when a specific column allow-list changes (IS DISTINCT FROM). Any Rust port must reproduce the allow-list exactly, or query-cache invalidation will be wrong.
 3. **Search vector depends on another table, updated only on page write.** `update_page_search_vector` (1196-1228) reads `timeline_entries` inside the trigger, but the trigger fires only on `pages` UPDATE OF title, timeline. A timeline_entries change does not refresh `pages.search_vector` until the page is written. Caps are 65536 and 32768 characters.
-4. **Full-text uses Postgres `to_tsvector('english')`, `setweight`, `||` and GIN.** `gbrain_fts_input` (432-436) inserts spaces at CJK/ASCII boundaries before tokenizing. Stemming and stop words are Postgres-specific; ranking parity needs a test. `ts_filter(tsvector, '{a}')` (1187) is a Postgres built-in (PG 14+) with no repo definition.
+4. **Full-text uses Postgres `to_tsvector('english')`, `setweight`, `||` and GIN.** `10xbrain_fts_input` (432-436) inserts spaces at CJK/ASCII boundaries before tokenizing. Stemming and stop words are Postgres-specific; ranking parity needs a test. `ts_filter(tsvector, '{a}')` (1187) is a Postgres built-in (PG 14+) with no repo definition.
 5. **Chunk-grain FTS vs page-grain FTS.** `content_chunks.search_vector` (weights A/B) is the one `searchKeyword()` queries. `pages.search_vector` deliberately excludes `compiled_truth` because of the 1MB tsvector cap (comment near 1190-1194, #2704).
 6. **pgvector HNSW.** `vector(1536)` on `embedding` with `vector_cosine_ops` (408); partial HNSW on `embedding_image` `vector(1024)` (414-415). `embedding_multimodal vector(1024)` (no index in range). Dimensions are enforced per column; a Rust ANN index must do the same and handle partial coverage.
 7. **Trigram indexes.** `gin_trgm_ops` on `pages.title` (282) and `pages.slug` (286) back fuzzy entity lookup. Needs an equivalent fuzzy-match path.
 8. **`NULLS NOT DISTINCT` unique constraint on `links`** (PG15+, 579-583): NULL `link_source` and NULL `origin_page_id` collide as equal. Rust must treat NULLs as equal for this dedup key.
 9. **Expression-keyed unique indexes.** `timeline_entries` dedup on `md5(summary)` (670) and `take_proposals` idempotency on `md5(claim_text)` (1714). The `ON CONFLICT` inference depends on these exact expressions, and the note says the md5 exists to avoid the btree row-size cap (#3737).
-10. **JSONB partial and expression indexes.** `config->>'github_repo'` WHERE `config ? 'github_repo'` (88-90); `payload->>'type'` WHERE `= 'child_done'` (1333); `completed_keys->0->>'page_id'` WHERE `op='sync-hold'` (892-893). Also `jsonb_typeof(completed_keys)='array'` (885-886) and `gbrain_try_jsonb` (64-72) swallowing `data_exception`.
+10. **JSONB partial and expression indexes.** `config->>'github_repo'` WHERE `config ? 'github_repo'` (88-90); `payload->>'type'` WHERE `= 'child_done'` (1333); `completed_keys->0->>'page_id'` WHERE `op='sync-hold'` (892-893). Also `jsonb_typeof(completed_keys)='array'` (885-886) and `10xbrain_try_jsonb` (64-72) swallowing `data_exception`.
 11. **Regex CHECK in the database.** `links.link_source` uses `~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'` plus `char_length <= 64` (line 560). Rust must enforce the same predicate in code.
 12. **ON DELETE semantics differ by table.** CASCADE on most child tables (pages children, chunks, code edges, sub-agent tables); SET NULL on `files.page_id`, `links.origin_page_id`, `migration_impact_log.job_id`, `minion_jobs.parent_job_id`, `minion_jobs.private_queue_owner_job_id`; RESTRICT on `oauth_clients.source_id` (line 777). Source deletion and purge flows rely on these, so an embedded store must reproduce them or move them into code.
 13. **Deliberate FK omissions.** `page_retrievals` has no FK (comment 300-307) and is cleaned by a statement trigger with a transition table (`REFERENCING OLD TABLE`, 331-334). `retrieval_*`, `context_volunteer_events`, `session_context_state`, `extract_atoms_transcript_state`, `ingest_log`, `open_loops.fact_id` and several `source_id` columns have no FK. Rust should keep this exact set, not add FKs.
 14. **Minion queue protocol enforced by trigger.** `enforce_minion_queue_protocol` (1789-1807) raises on protocol violations: an insert with NULL `submission_authority` or non-zero `claim_generation`, a claim without `claim_generation = OLD+1`, and spend-authorized claims from old workers. Claim atomicity and rejection of old workers must be reproduced in Rust code.
 15. **`pg_notify` on job changes.** `minion_job_notify` (1813-1825) is Postgres-only (comment at 1812 says not PGLite). Rust needs an in-process or polling equivalent for supervisor wake-ups.
-16. **Lease with UUID token and TTL.** `gbrain_cycle_locks` (1516-1532) avoids session advisory locks for PgBouncer transaction pooling. An embedded store has no pooler, but must keep the TTL and token semantics (`last_refreshed_at`, `acquisition_token`).
+16. **Lease with UUID token and TTL.** `10xbrain_cycle_locks` (1516-1532) avoids session advisory locks for PgBouncer transaction pooling. An embedded store has no pooler, but must keep the TTL and token semantics (`last_refreshed_at`, `acquisition_token`).
 17. **RLS is a Postgres security layer.** The DO block (1834-1865) enables RLS on 35 tables with no policies, conditionally on BYPASSRLS/superuser. The trigger guards (317-330, 1202-1212) raise `writer_coordinator_required` when RLS state is unreadable. Rust has no RLS; it needs an equivalent access check or an explicit decision to drop it.
 18. **Serial and bigserial ids cross the boundary.** Most tables use `SERIAL` (int4) ids. `links`, `content_chunks`, `retrieval_events` (TEXT id, not serial), `eval_*` and `minion_jobs` ids are referenced by other tables and by exports. Rust must keep compatible id types and sequences for migration and export.
-19. **Defaults that call the database.** `now()` / `NOW()` for timestamps, `gen_random_uuid()` for `access_tokens.id`, `sources.incarnation`, `pages.knowledge_revision` and `gbrain_cycle_locks.acquisition_token`, and `now() + interval '30 days'` for `dream_verdicts.expires_at`. Rust must generate these in code with the same semantics.
+19. **Defaults that call the database.** `now()` / `NOW()` for timestamps, `gen_random_uuid()` for `access_tokens.id`, `sources.incarnation`, `pages.knowledge_revision` and `10xbrain_cycle_locks.acquisition_token`, and `now() + interval '30 days'` for `dream_verdicts.expires_at`. Rust must generate these in code with the same semantics.
 20. **`knowledge_revision` NOT NULL is conditional.** The DO block (1880-1891) sets NOT NULL only when `pages` is empty. Existing rows may be NULL. Rust fresh-install and upgraded brains must accept both.
 21. **Float width mismatch.** Many scores use `REAL` (float4) while `context_volunteer_events.confidence`, `dream_verdicts.score` and `chat_usage_log.cost_usd` use `DOUBLE PRECISION`. `NUMERIC(10,2)` budgets and `NUMERIC(10,4)` costs elsewhere. Rounding parity must be tested per column.
 22. **`eval_candidates.query` length CHECK** (1546): `length(query) <= 51200` counts characters in Postgres. A Rust byte-length check would differ for multi-byte text.
@@ -1451,17 +1451,17 @@ The file marks generated regions with `-- BEGIN GENERATED from <module> (<CONST>
 
 | schema.sql lines | Source module (constant) | Objects in region |
 |---|---|---|
-| 1866-1962 | `src/core/page-state/schema.ts` (`PAGE_STATE_SCHEMA_SQL`) | table `page_write_guards` (1899), functions `gbrain_advance_page_revision` (1904), `gbrain_advance_tag_revision` (1937), triggers `pages_knowledge_revision` (1934), `tags_knowledge_revision` (1959) |
+| 1866-1962 | `src/core/page-state/schema.ts` (`PAGE_STATE_SCHEMA_SQL`) | table `page_write_guards` (1899), functions `10xbrain_advance_page_revision` (1904), `10xbrain_advance_tag_revision` (1937), triggers `pages_knowledge_revision` (1934), `tags_knowledge_revision` (1959) |
 | 2160-2246 | `src/core/page-body/schema.ts` (`PAGE_BODY_SCHEMA_SQL`) | sequence `page_body_occurrence_id_seq`, tables `page_segment_texts`, `page_body_manifest`, `page_body_stagings`, `page_body_staging_parts`, `page_body_staging_texts` |
-| 2249-2383 | `src/core/page-body/schema.ts` (`PAGE_SEGMENT_DERIVATIONS_SQL`) | tables `page_segment_derivations`, `page_derivation_spend`, `page_segment_derivation_purges`, `page_segment_derivation_purge_pages`; functions `gbrain_mark_derivation_scope_entry`, `gbrain_refuse_purging_derivation`; triggers on `page_body_manifest` and `pages` |
+| 2249-2383 | `src/core/page-body/schema.ts` (`PAGE_SEGMENT_DERIVATIONS_SQL`) | tables `page_segment_derivations`, `page_derivation_spend`, `page_segment_derivation_purges`, `page_segment_derivation_purge_pages`; functions `10xbrain_mark_derivation_scope_entry`, `10xbrain_refuse_purging_derivation`; triggers on `page_body_manifest` and `pages` |
 | 2385-2398 | `src/core/page-body/schema.ts` (`PAGE_BODY_RLS_SQL`) | `DO $rls$` block enabling RLS on the page-body tables |
-| 2401-2640 | `src/core/persistence/schema.ts` (`PERSISTENCE_SCHEMA_STATEMENTS`) | tables `persistence_brain`, `persistence_worktrees`, `persistence_source_bindings`, `persistence_host_bindings`, `persistence_local_writers`, `persistence_counters`, `persistence_requests`, `persistence_effects`, `persistence_consumers`; function `gbrain_require_managed_writer`; `DO $body$` attaching trigger `managed_writer_guard` to 10 tables |
-| 2642-2680 | `src/core/persistence/git-canonical-schema.ts` (`GIT_CANONICAL_SCHEMA_SQL`) | table `git_canonical_brain`, function `gbrain_count_git_canonical_sources`, 3 triggers on `sources`, `DO $rls$` |
-| 2682-2767 | `src/core/page-state/projection-schema.ts` (`PAGE_PROJECTION_SCHEMA_SQL`) | table `page_projection_jobs`, function `gbrain_queue_page_projection`, triggers `trg_pages_search_vector` (a DO block picks the column list), `pages_projection_queue` |
+| 2401-2640 | `src/core/persistence/schema.ts` (`PERSISTENCE_SCHEMA_STATEMENTS`) | tables `persistence_brain`, `persistence_worktrees`, `persistence_source_bindings`, `persistence_host_bindings`, `persistence_local_writers`, `persistence_counters`, `persistence_requests`, `persistence_effects`, `persistence_consumers`; function `10xbrain_require_managed_writer`; `DO $body$` attaching trigger `managed_writer_guard` to 10 tables |
+| 2642-2680 | `src/core/persistence/git-canonical-schema.ts` (`GIT_CANONICAL_SCHEMA_SQL`) | table `git_canonical_brain`, function `10xbrain_count_git_canonical_sources`, 3 triggers on `sources`, `DO $rls$` |
+| 2682-2767 | `src/core/page-state/projection-schema.ts` (`PAGE_PROJECTION_SCHEMA_SQL`) | table `page_projection_jobs`, function `10xbrain_queue_page_projection`, triggers `trg_pages_search_vector` (a DO block picks the column list), `pages_projection_queue` |
 | 2770-2792 | `src/core/persistence/topology-schema.ts` (`PERSISTENCE_TOPOLOGY_SCHEMA_SQL`) | table `persistence_topology_changes` (plus an ALTER ADD COLUMN) |
 | 2794-2817 | `src/core/persistence/worktree-refresh-schema.ts` (`WORKTREE_REFRESH_SCHEMA_SQL`) | table `persistence_worktree_refreshes` |
 | 2819-2851 | `src/core/company-brain/receipt-schema.ts` (`SOURCE_INGESTION_RECEIPTS_SCHEMA_SQL`) | table `source_ingestion_receipts` (plus an ALTER ADD COLUMN) |
-| 2853-3098 | `src/core/shared-skills/schema-all.ts` (`SHARED_SKILLS_SCHEMA_SQL`) | tables `shared_skill_state`, `shared_skill_policies`, `shared_skill_packs`, `shared_skill_policy_audit`, `shared_skill_heads`, `shared_skill_revisions`, `shared_skill_revision_leases`, `shared_skill_members`, `shared_skill_delivery_batches`, `persistence_writer_protocols`; ALTERs on `persistence_brain` and `persistence_requests`; functions `gbrain_require_persistence_protocol`, `gbrain_guard_request_protocol`, `gbrain_guard_effect_protocol`, `gbrain_guard_protocol_activation`, `gbrain_guard_skill_publication`, `gbrain_lease_shared_skill_delivery`; `DO $$` RLS block |
+| 2853-3098 | `src/core/shared-skills/schema-all.ts` (`SHARED_SKILLS_SCHEMA_SQL`) | tables `shared_skill_state`, `shared_skill_policies`, `shared_skill_packs`, `shared_skill_policy_audit`, `shared_skill_heads`, `shared_skill_revisions`, `shared_skill_revision_leases`, `shared_skill_members`, `shared_skill_delivery_batches`, `persistence_writer_protocols`; ALTERs on `persistence_brain` and `persistence_requests`; functions `10xbrain_require_persistence_protocol`, `10xbrain_guard_request_protocol`, `10xbrain_guard_effect_protocol`, `10xbrain_guard_protocol_activation`, `10xbrain_guard_skill_publication`, `10xbrain_lease_shared_skill_delivery`; `DO $$` RLS block |
 | 3101-3294 | `src/core/ai/decide/schema.ts` (`DECIDE_SCHEMA_SQL`) | tables `decision_receipts`, `decide_spend`, `decide_state`, `decide_calibrations`, `decide_proposals`, `decide_sweep_deferred`, `decide_review_queue`, `decide_review_proposals` |
 | 3297-3316 | `src/core/facts/relink-schema.ts` (`FACT_RELINK_SCHEMA_SQL`) | table `fact_relink_attempts` |
 | 3319-3400 | `src/core/link-temporal-schema.ts` (`LINK_TEMPORAL_SCHEMA_SQL`) | tables `link_transitions`, `link_relationships`, `link_edge_proposals`; sequence `graph_generation_seq` |
@@ -1471,7 +1471,7 @@ The file marks generated regions with `-- BEGIN GENERATED from <module> (<CONST>
 | 3505-3553 | `src/core/write-gate-schema.ts` (`WRITE_GATE_SCHEMA_SQL`) | tables `write_gate_receipts`, `write_gate_holds` |
 | 3564-3626 | `src/core/questions/schema.ts` (`PINNED_QUESTIONS_SCHEMA_SQL`) | tables `pinned_questions`, `question_evidence` |
 | 3629-3728 | `src/core/belief/schema.ts` (`BELIEF_LEDGER_SCHEMA_SQL`) | tables `belief_events`, `belief_page_lifetimes`, `belief_commit_marks`, `belief_retier_manifest`, `belief_redactions` |
-| 3780-3794 | `src/core/function-search-path.ts` (`FUNCTION_SEARCH_PATH_HARDENING_SQL`) | `DO $harden$` that runs `ALTER FUNCTION ... SET search_path` on about 60 named `gbrain_*` and trigger functions |
+| 3780-3794 | `src/core/function-search-path.ts` (`FUNCTION_SEARCH_PATH_HARDENING_SQL`) | `DO $harden$` that runs `ALTER FUNCTION ... SET search_path` on about 60 named `10xbrain_*` and trigger functions |
 
 Hand-written (outside any marker) in this range: lines 1966-2158 (`ALTER page_versions`, `extract_atoms_page_state`, `derived_generation*` tables, `page_embedding_budget`, `chronicle_*`, `dream_synthesis_completions`, `page_extraction_state`, `page_view_digests`); lines 3559-3561 (`ALTER sources` upstream columns); lines 3730-3777 (`sync_wanted_markers`, `sync_notifier_leases`, `sync_notifier_sources`). The ordering comments say that the `page-state` region must come before the `persistence` region, and that the `search_path` hardening DO block must run last (3779).
 
@@ -1492,9 +1492,9 @@ Source: `schema.sql:1899` (generated, `page-state/schema.ts`). Presence row that
 - Writers: `src/core/page-state/guards.ts` (`INSERT ... ON CONFLICT DO NOTHING`, line 46, 64, 75).
 
 #### Objects in the page-state region (generated)
-- Function `gbrain_advance_page_revision()` (1904-1933, trigger fn, plpgsql). On `pages` update, sets `knowledge_revision` to a new `gen_random_uuid()` when identity columns change (`source_id, slug, type, page_kind, title, compiled_truth, timeline, frontmatter, deleted_at`, or `body_generation` moves). It also clears `text_projection_revision`. A `gbrain.materializing_revision` GUC can suppress the bump.
+- Function `10xbrain_advance_page_revision()` (1904-1933, trigger fn, plpgsql). On `pages` update, sets `knowledge_revision` to a new `gen_random_uuid()` when identity columns change (`source_id, slug, type, page_kind, title, compiled_truth, timeline, frontmatter, deleted_at`, or `body_generation` moves). It also clears `text_projection_revision`. A `10xbrain.materializing_revision` GUC can suppress the bump.
 - Trigger `pages_knowledge_revision` BEFORE UPDATE ON `pages` (1934-1936).
-- Function `gbrain_advance_tag_revision()` (1937-1958). On `tags` insert/update/delete, it bumps `pages.knowledge_revision` for the affected page. Before that, it checks RLS: if `row_security_active('pages')` and the role lacks a permissive policy for `r` and `w`, it raises `writer_coordinator_required`.
+- Function `10xbrain_advance_tag_revision()` (1937-1958). On `tags` insert/update/delete, it bumps `pages.knowledge_revision` for the affected page. Before that, it checks RLS: if `row_security_active('pages')` and the role lacks a permissive policy for `r` and `w`, it raises `writer_coordinator_required`.
 - Trigger `tags_knowledge_revision` AFTER INSERT OR DELETE OR UPDATE ON `tags` (1959-1961).
 
 ---
@@ -1893,7 +1893,7 @@ Source: `schema.sql:2250-2366`. Per-segment derivation watermark (links, mention
 
 - PK: `(page_id, pipeline, occurrence_id)`.
 - Indexes: partial `page_segment_derivations_unsettled (pipeline, page_id) WHERE state IN ('partial','failed')`.
-- Trigger: `page_segment_derivations_refuse_purging` BEFORE INSERT OR UPDATE OF `output, receipt` (calls `gbrain_refuse_purging_derivation`).
+- Trigger: `page_segment_derivations_refuse_purging` BEFORE INSERT OR UPDATE OF `output, receipt` (calls `10xbrain_refuse_purging_derivation`).
 - Readers: `src/core/engine-sql/page-body.ts`, `src/core/facts/purge-verify.ts`, `src/core/page-body/segment-derive.ts`, `src/core/repair/secret-spans.ts`.
 - Writers: `src/core/page-body/segment-derive.ts`, `src/core/persistence/segmented-apply.ts`, `src/core/engine-sql/page-body.ts`, `src/core/repair/secret-spans.ts`.
 
@@ -1951,9 +1951,9 @@ Source: `schema.sql:2293-2297`. Pages collected for a purge request.
 - Writers: `src/core/page-body/segment-derive.ts`, `src/core/page-body/schema.ts` (trigger insert, see below).
 
 #### Functions and triggers in the derivation region
-- `gbrain_mark_derivation_scope_entry()` (2298-2335). Trigger fn for `page_body_manifest` (retire and delete) and for `pages` (soft delete). Checks RLS policies on `page_segment_derivation_purges` and `page_segment_derivation_purge_pages`. Takes `pg_advisory_xact_lock_shared(hashtextextended('gbrain:derivation-scope:' || src, 0))`. Then inserts `(request_id, page)` into `page_segment_derivation_purge_pages` for every open purge on that source (`ON CONFLICT DO NOTHING`).
+- `10xbrain_mark_derivation_scope_entry()` (2298-2335). Trigger fn for `page_body_manifest` (retire and delete) and for `pages` (soft delete). Checks RLS policies on `page_segment_derivation_purges` and `page_segment_derivation_purge_pages`. Takes `pg_advisory_xact_lock_shared(hashtextextended('10xbrain:derivation-scope:' || src, 0))`. Then inserts `(request_id, page)` into `page_segment_derivation_purge_pages` for every open purge on that source (`ON CONFLICT DO NOTHING`).
 - Triggers: `page_body_manifest_derivation_scope_retire` AFTER UPDATE OF `gen_to` WHEN the old row was open and not staged (2336-2338). `page_body_manifest_derivation_scope_delete` AFTER DELETE WHEN the row was open (2339-2341). `pages_derivation_scope_delete` AFTER UPDATE OF `deleted_at` WHEN the page becomes deleted (2342-2344).
-- `gbrain_refuse_purging_derivation()` (2345-2379). BEFORE trigger on `page_segment_derivations`. If the row matches an open purge (by page id, page deletion, or missing live manifest row) and the text of `output` or `receipt` matches a purge pattern (after `lower`, `translate` of Greek final sigma and Turkish dotted i, then `gbrain_fact_normalize`), the trigger suppresses the row (`RETURN NULL`). Otherwise it passes it through. It also checks RLS visibility on `pages` and the purge table, raising `writer_coordinator_required` if unreadable.
+- `10xbrain_refuse_purging_derivation()` (2345-2379). BEFORE trigger on `page_segment_derivations`. If the row matches an open purge (by page id, page deletion, or missing live manifest row) and the text of `output` or `receipt` matches a purge pattern (after `lower`, `translate` of Greek final sigma and Turkish dotted i, then `10xbrain_fact_normalize`), the trigger suppresses the row (`RETURN NULL`). Otherwise it passes it through. It also checks RLS visibility on `pages` and the purge table, raising `writer_coordinator_required` if unreadable.
 
 ---
 
@@ -2099,7 +2099,7 @@ Source: `schema.sql:2450-2488`, with ALTERs at 2941-2942 (shared-skills region).
 | protocol_version | INTEGER | NN, D=1 | CK in (1,2) (ALTER) |
 
 - Indexes: partial `persistence_requests_pending (worktree_id, sequence) WHERE state IN ('queued','running','recovering')`; partial `persistence_requests_recovery (worktree_id, sequence) WHERE recovery IS NOT NULL`; `persistence_requests_principal (principal_kind, principal_id, sequence DESC)`.
-- Trigger: `gbrain_request_protocol` BEFORE INSERT OR UPDATE OR DELETE (calls `gbrain_guard_request_protocol`).
+- Trigger: `10xbrain_request_protocol` BEFORE INSERT OR UPDATE OR DELETE (calls `10xbrain_guard_request_protocol`).
 - Readers: `src/core/ops/persistence.ts`, `src/core/ops/page-upload.ts`, `src/core/ops/attribution.ts`, `src/core/repair/segmented-mirror.ts`.
 - Writers: `src/core/persistence/journal.ts`, `src/core/persistence/import-deferral.ts`, `src/core/persistence/transient-retry.ts`, `src/core/shared-skills/restore.ts`.
 
@@ -2117,7 +2117,7 @@ Source: `schema.sql:2489-2499`. Side-effect rows per request (e.g., a revision o
 | execution_token | UUID | null | |
 | updated_at | TIMESTAMPTZ | NN, D=now() | |
 
-- Trigger: `gbrain_effect_protocol` BEFORE INSERT OR UPDATE OR DELETE (calls `gbrain_guard_effect_protocol`).
+- Trigger: `10xbrain_effect_protocol` BEFORE INSERT OR UPDATE OR DELETE (calls `10xbrain_guard_effect_protocol`).
 - Readers: `src/core/repair/segmented-mirror.ts`, `src/core/repair/receipt-compaction.ts`, `src/core/repair/readers.ts`, `src/core/facts/purge-verify.ts`.
 - Writers: `src/core/repair/segmented-mirror.ts`, `src/core/facts/purge-reasons.ts`, `src/core/facts/withdrawal.ts`, `src/core/facts/purge.ts`.
 
@@ -2212,7 +2212,7 @@ Source: `schema.sql:2643-2646`, with its trigger and RLS block at 2647-2679. Sin
 | singleton | INTEGER | PK, D=1 | CK = 1 |
 | strict_sources | INTEGER | NN, D=0 | CK >= 0 |
 
-- Triggers: `git_canonical_sources_count_insert` AFTER INSERT ON `sources` WHEN the new row is git-canonical; `_update` AFTER UPDATE WHEN the `canonical` value changes; `_delete` AFTER DELETE WHEN the old row is git-canonical. All call `gbrain_count_git_canonical_sources()` (2647-2668). That function raises `writer_coordinator_required` if RLS hides `sources`, then recounts and upserts the singleton.
+- Triggers: `git_canonical_sources_count_insert` AFTER INSERT ON `sources` WHEN the new row is git-canonical; `_update` AFTER UPDATE WHEN the `canonical` value changes; `_delete` AFTER DELETE WHEN the old row is git-canonical. All call `10xbrain_count_git_canonical_sources()` (2647-2668). That function raises `writer_coordinator_required` if RLS hides `sources`, then recounts and upserts the singleton.
 - Seeded by an `INSERT ... ON CONFLICT` at 2669-2671.
 - RLS: `DO $rls$` at 2672-2679 enables RLS when the role bypasses RLS.
 - Readers: `src/core/persistence/writer-guard-schema.ts`.
@@ -2222,8 +2222,8 @@ Source: `schema.sql:2643-2646`, with its trigger and RLS block at 2647-2679. Sin
 
 ### Managed-writer guard (generated, `persistence/schema.ts`)
 
-#### Function gbrain_require_managed_writer() and trigger managed_writer_guard
-- Function at `schema.sql:2522-2627` (plpgsql, `RETURNS trigger`). Reads `persistence_brain.enabled`. If the row is missing, it raises `writer_coordinator_required` (RLS hid it). If the brain is not managed, it passes the write. If managed, it allows the write only when the session has `gbrain.write_sources` (a JSON array of allowed source ids) containing the target source. Source topology changes need `gbrain.topology_change = 'on'`. Git-canonical sources need `gbrain.git_protocol = '1'`. Row-level checks strip the physical-projection columns (`embedding_model`, `embedded_text_hash`, `write_origin`, and write-attribution columns) before comparing rows, so those changes pass.
+#### Function 10xbrain_require_managed_writer() and trigger managed_writer_guard
+- Function at `schema.sql:2522-2627` (plpgsql, `RETURNS trigger`). Reads `persistence_brain.enabled`. If the row is missing, it raises `writer_coordinator_required` (RLS hid it). If the brain is not managed, it passes the write. If managed, it allows the write only when the session has `10xbrain.write_sources` (a JSON array of allowed source ids) containing the target source. Source topology changes need `10xbrain.topology_change = 'on'`. Git-canonical sources need `10xbrain.git_protocol = '1'`. Row-level checks strip the physical-projection columns (`embedding_model`, `embedded_text_hash`, `write_origin`, and write-attribution columns) before comparing rows, so those changes pass.
 - Trigger `managed_writer_guard` is attached by the `DO $body$` at 2629-2638 to: `pages`, `tags`, `slug_aliases`, `page_aliases`, `facts`, `takes`, `timeline_entries`, `sources`, `page_segment_texts`, `page_body_manifest`. Each attachment is skipped when the table does not exist.
 
 ---
@@ -2246,7 +2246,7 @@ Source: `schema.sql:2689-2696`. Work queue of pages that need a text projection 
 - Writers: `src/core/page-body/projection.ts`, `src/core/page-state/projections.ts`, `src/core/schema-migrations/v189-pages-credential-projection-pending.ts`, plus the trigger function below.
 
 #### Objects in the projection region
-- `gbrain_queue_page_projection()` (2697-2763). Trigger fn for `pages` insert, update, and delete. On delete it removes the page's queued job. On a source change or a changed `knowledge_revision` it upserts a job with `reason = 'canonical_change'` (`ON CONFLICT (source_incarnation, slug) DO UPDATE`). When the page is deleted or its text projection is already current, it removes the job instead.
+- `10xbrain_queue_page_projection()` (2697-2763). Trigger fn for `pages` insert, update, and delete. On delete it removes the page's queued job. On a source change or a changed `knowledge_revision` it upserts a job with `reason = 'canonical_change'` (`ON CONFLICT (source_incarnation, slug) DO UPDATE`). When the page is deleted or its text projection is already current, it removes the job instead.
 - Trigger `pages_projection_queue` AFTER INSERT OR UPDATE OR DELETE ON `pages` (2764-2766).
 - Trigger `trg_pages_search_vector` (2683-2688): dropped and recreated as `BEFORE INSERT OR UPDATE OF <cols> ON pages` calling `update_page_search_vector()`. The column list is `title,timeline,timeline_lead` if the `timeline_lead` column exists, else `title,timeline`. `update_page_search_vector` is defined outside this range.
 
@@ -2329,7 +2329,7 @@ Source: `schema.sql:2866-2871`. One pack per source incarnation.
 | manifest_hash | TEXT | NN | |
 
 - PK `(source_id, source_incarnation)`; UQ `(source_id, source_incarnation, pack_id)`.
-- Trigger: `gbrain_skill_publication` (see below).
+- Trigger: `10xbrain_skill_publication` (see below).
 - Readers: `src/core/shared-skills/publication.ts`, `src/core/shared-skills/compatibility.ts`, `src/core/shared-skills/adopted-packs.ts`, `src/core/shared-skills/migration.ts`.
 - Writers: `src/core/shared-skills/publication.ts`.
 
@@ -2369,7 +2369,7 @@ Source: `schema.sql:2878-2895`, lines 2878-2883 for the table. Current head per 
 
 - PK `(source_id, source_incarnation, pack_id, name)`.
 - Indexes: partial `shared_skill_heads_active_idx (source_id, source_incarnation, pack_id, name) WHERE NOT deleted`.
-- Trigger: `gbrain_skill_publication`.
+- Trigger: `10xbrain_skill_publication`.
 - Readers: `src/core/shared-skills/publication.ts`, `src/core/shared-skills/retention.ts`, `src/core/shared-skills/adopted-packs.ts`, `src/core/shared-skills/migration.ts`.
 - Writers: `src/core/shared-skills/publication.ts`.
 
@@ -2393,7 +2393,7 @@ Source: `schema.sql:2884-2895`. Immutable revision of a skill. `stored_bytes` is
 
 - PK `(source_id, source_incarnation, pack_id, name, revision)`.
 - Indexes: `shared_skill_revision_request_idx (request_id)`; `shared_skill_revision_retention_idx (source_id, source_incarnation, name, created_at DESC)`; `shared_skill_revision_uuid_idx (revision)`.
-- Trigger: `gbrain_skill_publication`.
+- Trigger: `10xbrain_skill_publication`.
 - Readers: `src/core/shared-skills/optimizer.ts`, `src/core/shared-skills/publication.ts`, `src/core/shared-skills/retention.ts`, `src/core/shared-skills/migration.ts`.
 - Writers: `src/core/shared-skills/publication.ts`, `src/core/shared-skills/retention.ts`.
 
@@ -2414,7 +2414,7 @@ Source: `schema.sql:2896-2907`. Lease that pins a revision (`delivery` or `pin`)
 | expires_at | TIMESTAMPTZ | NN | |
 
 - Indexes: `shared_skill_revision_lease_expiry_idx (source_id, source_incarnation, expires_at)`; `shared_skill_revision_lease_target_idx (source_id, source_incarnation, pack_id, name, revision, expires_at)`.
-- Trigger: `shared_skill_delivery_lease` on `shared_skill_delivery_batches` calls `gbrain_lease_shared_skill_delivery()` and inserts or extends delivery leases (24-hour TTL).
+- Trigger: `shared_skill_delivery_lease` on `shared_skill_delivery_batches` calls `10xbrain_lease_shared_skill_delivery()` and inserts or extends delivery leases (24-hour TTL).
 - Readers: `src/core/shared-skills/retention.ts`.
 - Writers: `src/core/shared-skills/retention.ts`, `src/core/shared-skills/restore.ts`, `src/core/shared-skills/schema.ts`, and the lease trigger.
 
@@ -2481,12 +2481,12 @@ Source: `schema.sql:2943-2950`. Registers which owner hosts speak writer protoco
 - Writers: `src/core/shared-skills/restore.ts`, `src/core/persistence/skill-activation.ts`.
 
 #### Functions and triggers in the shared-skills region
-- `gbrain_require_persistence_protocol(required int)` (2951-2956). Raises `writer_upgrade_required` (SQLSTATE 42501) unless `gbrain.persistence_protocol = '2'` when `required >= 2`.
-- `gbrain_guard_request_protocol()` (2957-2995), trigger fn for `persistence_requests` (2996-2998). It checks the floor from `persistence_brain`, requires protocol 2 for `skill_bundle` targets, checks that the target kind and version are immutable, requires `put_skill`, `delete_skill` and `adopt_skillpack` operations to use a skill target, and validates the recovery JSON shape.
-- `gbrain_guard_effect_protocol()` (2999-3010), trigger fn for `persistence_effects` (3008-3010).
-- `gbrain_guard_protocol_activation()` (3011-3034), BEFORE UPDATE trigger on `persistence_brain` (3035-3037). Blocks lowering the floor. Raising the floor or enabling skill bundles requires quiesced writers (`gbrain.writer_quiesced`), no queued or running requests, no unreleased recovery, and drained owners.
-- `gbrain_guard_skill_publication()` (3038-3054). Trigger fn on `shared_skill_packs`, `shared_skill_heads`, `shared_skill_revisions` (3055-3063). Requires an enabled brain with `skill_bundles_enabled` and floor 2, and `gbrain.write_sources` to include the row's source.
-- `gbrain_lease_shared_skill_delivery()` (3064-3081). Trigger fn for the delivery-lease trigger (3082-3084). Validates each delivery revision is retained, takes `FOR KEY SHARE`, and upserts a lease with a 24-hour expiry.
+- `10xbrain_require_persistence_protocol(required int)` (2951-2956). Raises `writer_upgrade_required` (SQLSTATE 42501) unless `10xbrain.persistence_protocol = '2'` when `required >= 2`.
+- `10xbrain_guard_request_protocol()` (2957-2995), trigger fn for `persistence_requests` (2996-2998). It checks the floor from `persistence_brain`, requires protocol 2 for `skill_bundle` targets, checks that the target kind and version are immutable, requires `put_skill`, `delete_skill` and `adopt_skillpack` operations to use a skill target, and validates the recovery JSON shape.
+- `10xbrain_guard_effect_protocol()` (2999-3010), trigger fn for `persistence_effects` (3008-3010).
+- `10xbrain_guard_protocol_activation()` (3011-3034), BEFORE UPDATE trigger on `persistence_brain` (3035-3037). Blocks lowering the floor. Raising the floor or enabling skill bundles requires quiesced writers (`10xbrain.writer_quiesced`), no queued or running requests, no unreleased recovery, and drained owners.
+- `10xbrain_guard_skill_publication()` (3038-3054). Trigger fn on `shared_skill_packs`, `shared_skill_heads`, `shared_skill_revisions` (3055-3063). Requires an enabled brain with `skill_bundles_enabled` and floor 2, and `10xbrain.write_sources` to include the row's source.
+- `10xbrain_lease_shared_skill_delivery()` (3064-3081). Trigger fn for the delivery-lease trigger (3082-3084). Validates each delivery revision is retained, takes `FOR KEY SHARE`, and upserts a lease with a 24-hour expiry.
 - `DO $$` at 3085-3097: if the role bypasses RLS or is superuser, enables RLS on the 10 shared-skill and writer-protocol tables.
 
 ---
@@ -3245,7 +3245,7 @@ Source: `schema.sql:3754-3777`. Per-source notifier state: due or running or ret
 
 ### Search-path hardening (generated, `function-search-path.ts`)
 
-`DO $harden$` at `schema.sql:3781-3793` runs last in the file (comment at 3779). For each function in `public` whose `proconfig` search_path is `pg_catalog, public` or `pg_catalog`, and whose name is in a fixed list of about 60 names (`gbrain_*` functions, `auto_enable_rls`, `bump_page_generation_fn`, `enforce_minion_queue_protocol`, `notify_minion_job_change`, `update_page_search_vector`, `update_chunk_search_vector`, and others), it runs `ALTER FUNCTION ... SET search_path = <path>, pg_temp`. The owner check is `pg_has_role(current_user, p.proowner, 'USAGE')`. The block also changes functions defined outside this range.
+`DO $harden$` at `schema.sql:3781-3793` runs last in the file (comment at 3779). For each function in `public` whose `proconfig` search_path is `pg_catalog, public` or `pg_catalog`, and whose name is in a fixed list of about 60 names (`10xbrain_*` functions, `auto_enable_rls`, `bump_page_generation_fn`, `enforce_minion_queue_protocol`, `notify_minion_job_change`, `update_page_search_vector`, `update_chunk_search_vector`, and others), it runs `ALTER FUNCTION ... SET search_path = <path>, pg_temp`. The owner check is `pg_has_role(current_user, p.proowner, 'USAGE')`. The block also changes functions defined outside this range.
 
 ---
 
@@ -3253,9 +3253,9 @@ Source: `schema.sql:3754-3777`. Per-source notifier state: due or running or ret
 
 - No `GRANT`, `REVOKE` or `COMMENT ON` statements appear in lines 1899-3794 (checked with a line-start grep and by reading the range).
 - Sequences: `page_body_occurrence_id_seq` (2161), `graph_generation_seq` (3399).
-- Functions (13 in range, all plpgsql, all with `SET search_path = pg_catalog, public, pg_temp`): `gbrain_advance_page_revision`, `gbrain_advance_tag_revision`, `gbrain_mark_derivation_scope_entry`, `gbrain_refuse_purging_derivation`, `gbrain_require_managed_writer`, `gbrain_count_git_canonical_sources`, `gbrain_queue_page_projection`, `gbrain_require_persistence_protocol` (`RETURNS void`, a helper the other guards call), `gbrain_guard_request_protocol`, `gbrain_guard_effect_protocol`, `gbrain_guard_protocol_activation`, `gbrain_guard_skill_publication`, `gbrain_lease_shared_skill_delivery`.
-- Distinct trigger names (17): `pages_knowledge_revision`, `tags_knowledge_revision`, `page_body_manifest_derivation_scope_retire`, `page_body_manifest_derivation_scope_delete`, `pages_derivation_scope_delete`, `page_segment_derivations_refuse_purging`, `managed_writer_guard` (10 tables), `git_canonical_sources_count_insert`, `git_canonical_sources_count_update`, `git_canonical_sources_count_delete`, `trg_pages_search_vector`, `pages_projection_queue`, `gbrain_request_protocol`, `gbrain_effect_protocol`, `gbrain_protocol_activation`, `gbrain_skill_publication` (3 tables), `shared_skill_delivery_lease`.
-- Session GUCs read by these functions (set by the writer, not by DDL): `gbrain.materializing_revision`, `gbrain.write_sources`, `gbrain.topology_change`, `gbrain.git_protocol`, `gbrain.persistence_protocol`, `gbrain.writer_quiesced`. Grep for their setters is out of scope for this part.
+- Functions (13 in range, all plpgsql, all with `SET search_path = pg_catalog, public, pg_temp`): `10xbrain_advance_page_revision`, `10xbrain_advance_tag_revision`, `10xbrain_mark_derivation_scope_entry`, `10xbrain_refuse_purging_derivation`, `10xbrain_require_managed_writer`, `10xbrain_count_git_canonical_sources`, `10xbrain_queue_page_projection`, `10xbrain_require_persistence_protocol` (`RETURNS void`, a helper the other guards call), `10xbrain_guard_request_protocol`, `10xbrain_guard_effect_protocol`, `10xbrain_guard_protocol_activation`, `10xbrain_guard_skill_publication`, `10xbrain_lease_shared_skill_delivery`.
+- Distinct trigger names (17): `pages_knowledge_revision`, `tags_knowledge_revision`, `page_body_manifest_derivation_scope_retire`, `page_body_manifest_derivation_scope_delete`, `pages_derivation_scope_delete`, `page_segment_derivations_refuse_purging`, `managed_writer_guard` (10 tables), `git_canonical_sources_count_insert`, `git_canonical_sources_count_update`, `git_canonical_sources_count_delete`, `trg_pages_search_vector`, `pages_projection_queue`, `10xbrain_request_protocol`, `10xbrain_effect_protocol`, `10xbrain_protocol_activation`, `10xbrain_skill_publication` (3 tables), `shared_skill_delivery_lease`.
+- Session GUCs read by these functions (set by the writer, not by DDL): `10xbrain.materializing_revision`, `10xbrain.write_sources`, `10xbrain.topology_change`, `10xbrain.git_protocol`, `10xbrain.persistence_protocol`, `10xbrain.writer_quiesced`. Grep for their setters is out of scope for this part.
 
 ---
 
@@ -3267,12 +3267,12 @@ Tables created in lines 1899-3794: 76 (every `CREATE TABLE` in the range has a s
 
 ### Parity risks noted
 
-1. Session GUC capability model. `gbrain_require_managed_writer`, `gbrain_guard_skill_publication`, `gbrain_guard_protocol_activation` and the persistence protocol functions read `gbrain.write_sources`, `gbrain.topology_change`, `gbrain.git_protocol`, `gbrain.persistence_protocol` and `gbrain.writer_quiesced`. An embedded Rust store needs an equivalent per-connection capability context, or these guards silently disappear.
+1. Session GUC capability model. `10xbrain_require_managed_writer`, `10xbrain_guard_skill_publication`, `10xbrain_guard_protocol_activation` and the persistence protocol functions read `10xbrain.write_sources`, `10xbrain.topology_change`, `10xbrain.git_protocol`, `10xbrain.persistence_protocol` and `10xbrain.writer_quiesced`. An embedded Rust store needs an equivalent per-connection capability context, or these guards silently disappear.
 2. RLS-dependent logic. Several triggers call `row_security_active()` and introspect `pg_policy`, `pg_roles` and `pg_has_role`. Table RLS is enabled only for superuser or BYPASSRLS roles. None of this maps to PGLite or an embedded engine. The "writer state is unreadable to this role" error path has no clear analogue.
 3. Trigger cascades that write other tables. Revision bumps (`pages.knowledge_revision` from `tags`), the projection queue (`page_projection_jobs`), derivation-purge fan-out (`page_segment_derivation_purge_pages`), delivery leases (`shared_skill_revision_leases`), and the git-canonical counter (`git_canonical_brain`) all run inside the DB. Each Rust write path must replicate them, or the invariants break.
-4. Trigger-side text normalization. `gbrain_refuse_purging_derivation` lowercases text, maps Greek final sigma and Turkish dotted i with `translate`/`replace`, calls `gbrain_fact_normalize()`, pads with spaces, and matches with `LIKE ANY` and `strpos`. Purge matching in Rust must give identical results for these inputs.
+4. Trigger-side text normalization. `10xbrain_refuse_purging_derivation` lowercases text, maps Greek final sigma and Turkish dotted i with `translate`/`replace`, calls `10xbrain_fact_normalize()`, pads with spaces, and matches with `LIKE ANY` and `strpos`. Purge matching in Rust must give identical results for these inputs.
 5. JSON path semantics. The same trigger walks JSON with `jsonb_path_query(doc, 'strict $.** ? (@.type() == "string")')` and `keyvalue()`. Lease trigger uses the JSONB `?` operator. Rust JSON walking must match these in strict mode and for key/value enumeration.
-6. Advisory locks. `pg_advisory_xact_lock_shared(hashtextextended('gbrain:derivation-scope:' || src, 0))` serializes purge fan-out per source. An embedded store needs an equivalent lock per source, with the same shared/exclusive semantics.
+6. Advisory locks. `pg_advisory_xact_lock_shared(hashtextextended('10xbrain:derivation-scope:' || src, 0))` serializes purge fan-out per source. An embedded store needs an equivalent lock per source, with the same shared/exclusive semantics.
 7. Clock and randomness defaults. `gen_random_uuid()` (many tables and triggers), `now()` (transaction time) and `clock_timestamp()` (wall clock; `belief_events.recorded_at`, `belief_page_lifetimes.started_at`) differ in meaning. Rust must pick the right one per column.
 8. Generated columns in the PK. `page_body_manifest.staging_key` is `COALESCE(staging_id, nil-uuid) STORED` and is part of the PK, so NULL staging ids compare equal. `shared_skill_revisions.stored_bytes` is `octet_length(files::text)+octet_length(metadata::text)`, which depends on JSON text serialization.
 9. Null-distinct semantics. `link_transitions_identity_idx` is `UNIQUE ... NULLS NOT DISTINCT` (requires PG 15+). Its `line_hash` defaults to `''`, not NULL. Several partial unique indexes depend on `WHERE` predicates (`derived_generations_one_live`, `belief_page_lifetimes_open`, `persistence_worktree_refreshes_active`, `decide_proposals_claim_pair_uidx` on `LEAST`/`GREATEST`).
@@ -3290,7 +3290,7 @@ Tables created in lines 1899-3794: 76 (every `CREATE TABLE` in the range has a s
 
 ## Migration system and migrations v002-v160
 
-Source: garrytan/gbrain at commit 8bbfd0b5e8 (read-only). Scope: runner, schema blobs, build scripts, and migration files v002-v160 (155 files; there are no files for v017-v019 or v100). Migrations v161-v318 are out of scope and are not covered.
+Source: garrytan/10xbrain at commit 8bbfd0b5e8 (read-only). Scope: runner, schema blobs, build scripts, and migration files v002-v160 (155 files; there are no files for v017-v019 or v100). Migrations v161-v318 are out of scope and are not covered.
 
 Legend used below: "PG" = Postgres engine, "PGL" = PGLite engine, "tx" = wrapped in `engine.transaction()` by the runner, "NOTX" = `transaction: false`, "handler-only" = `sql` is empty and only a TS `handler` runs.
 
@@ -3304,9 +3304,9 @@ Legend used below: "PG" = Postgres engine, "PGL" = PGLite engine, "tx" = wrapped
 | Registry | `src/core/schema-migrations/registry.generated.ts` (639 lines) | Static imports of every `vNNN` export; `MIGRATIONS` array keeps a frozen historical order (`scripts/build-schema-migrations.ts:48-52`). The runner sorts by version before running (`src/core/migrate.ts:389`), so array order has no effect on execution. |
 | Pending check | `src/core/migrate-pending.ts:44-54` | `hasPendingMigrations` reads `version` and compares to `LATEST_SCHEMA_VERSION`; on error it returns true. Used by `connectEngine` to skip `initSchema()` when nothing is pending. |
 | Main entry | `src/core/migrate.ts:376-378` `runMigrations` -> `runMigrationsLocked` (`:380-542`) | Takes schema lock, re-reads `version`, sorts, runs each pending migration in order. |
-| Fresh vs upgrade | `src/core/migrate.ts:485-498` | `freshInstall = current <= 1 && pending = all`. Fresh installs print one summary line; upgrades print each `[N] name`. `GBRAIN_MIGRATE_VERBOSE=1` forces the verbose output. |
+| Fresh vs upgrade | `src/core/migrate.ts:485-498` | `freshInstall = current <= 1 && pending = all`. Fresh installs print one summary line; upgrades print each `[N] name`. `TENX_MIGRATE_VERBOSE=1` forces the verbose output. |
 | Self-heal passes (run every call, before pending loop) | `src/core/migrate.ts:401-449` | `repairTimelineDedupIndex` (#2038, `timeline-dedup-repair.ts:116`), `repairPagesUpsertArbiter` (#550, `pages-upsert-arbiter.ts:115`: restores UNIQUE(source_id,slug)), `repairLinkSourceCheck` (#4613, only if `current >= 114`, `link-source-check-repair.ts:103`). All best-effort, log to stderr. |
-| Function search_path | `src/core/migrate.ts:457-469` | `hardenFunctionSearchPaths` (`function-search-path.ts:100`) puts `pg_temp` back on gbrain functions after any run, and in a `finally` (#7632). |
+| Function search_path | `src/core/migrate.ts:457-469` | `hardenFunctionSearchPaths` (`function-search-path.ts:100`) puts `pg_temp` back on 10xbrain functions after any run, and in a `finally` (#7632). |
 | Page revision backfill | `src/core/migrate.ts:451`, `:472`, `:540` | `resumePageRevisionBackfill` runs after the migration loop. |
 | Pre-flight | `src/core/migrate.ts:133-145`, `:504` | Warns about PG `idle in transaction` sessions older than 5 minutes (`getIdleBlockers`, `:113-127`). |
 | Owned-table guard | `src/core/migrate.ts:392` | `assertOwnedTableShapes` runs before any repair or migration (#9190). |
@@ -3314,7 +3314,7 @@ Legend used below: "PG" = Postgres engine, "PGL" = PGLite engine, "tx" = wrapped
 Per-migration execution (`applyOneMigration`, `src/core/migrate.ts:546-618`):
 
 1. SQL choice: `const sql = m.sqlFor?.[engine.kind] ?? m.sql` (`:548`). `??` falls back to `sql` only when the engine key is absent; an explicit `''` (for example `v024` pglite, `v076` pglite) means "run nothing on that engine".
-2. Retry wrapper `runMigrationSQLWithRetry` (`:157-207`): up to 3 attempts, backoff 5 s / 15 s / 45 s (`GBRAIN_MIGRATE_BACKOFF_MS` overrides for tests), retries only on statement timeout (57014) or connection-reset errors. Final retryable failure throws `MigrationRetryExhausted` (`:59-76`, `:190-197`). Migration preludes (`runMigrationPrelude`, `:184`) run before each attempt.
+2. Retry wrapper `runMigrationSQLWithRetry` (`:157-207`): up to 3 attempts, backoff 5 s / 15 s / 45 s (`TENX_MIGRATE_BACKOFF_MS` overrides for tests), retries only on statement timeout (57014) or connection-reset errors. Final retryable failure throws `MigrationRetryExhausted` (`:59-76`, `:190-197`). Migration preludes (`runMigrationPrelude`, `:184`) run before each attempt.
 3. Execution (`runMigrationSQL`, `:214-244`): `useTransaction = m.transaction !== false`. If true, or the engine is PGLite, it runs inside `engine.transaction`. On PG the transaction first sets `SET LOCAL statement_timeout` (from `migrationStatementTimeoutMs()`) and `SET LOCAL lock_timeout` (`:226-234`, #5227). A PG lock timeout is rethrown as `schemaLockBlockedError` (`:238`). If `transaction: false` on PG, it goes through `runMigrationStatement` (`src/core/schema-migrations/helpers.ts:90-104`): a reserved backend with session `statement_timeout`, restored afterwards.
 4. Handler (`:590-592`): runs after the SQL, outside the SQL transaction. A failure after the SQL committed leaves the schema changed but the version not stamped; the next run re-runs the migration.
 5. Verify hook (`:598-616`): optional `verify(engine)`. On failure it re-runs an idempotent migration once, else throws `MigrationDriftError` (`:43-52`). No migration in v002-v160 declares `verify` (v091's only match is a comment; v160 uses `handler`).
@@ -3344,7 +3344,7 @@ Retry on deadlock: `tryRunPendingMigrations` (`src/core/migrate.ts:303-356`) ret
   - Probes: `FORWARD_REFERENCE_PROBES` (`:116`), one round trip, e.g. `pages_exists`, `source_id_exists`, `deleted_at_exists`, `links_exists`, `link_source_exists`, `content_chunks`, `search_vector_exists`, `embedding_image_exists`, `mcp_log_exists`, `ingest_log_source_id_exists`, `files_page_id_exists`, `oauth_clients_*_exists`, plus later probes.
   - DDL: `applyCoreTableGaps` (`:394`) and `applyLaterColumnGaps` (`:601`) run `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` and a `CREATE TABLE IF NOT EXISTS sources` (`:419`) for the gaps found.
   - Dialects (`:49-68`): `PGLITE_BOOTSTRAP_DIALECT` (probe schema `'public'`, no `dream_verdicts` forward reference, `chunksEmbeddingImageStep: 'after-pages-deleted-at'`) and `POSTGRES_BOOTSTRAP_DIALECT` (`current_schema()`, `dreamVerdictsForwardReference: true`, `'after-subagent-provider-id'`).
-  - Pre-DDL guard: `assertOwnedTableShapes` (`:345`, #9190) refuses when a gbrain table name is owned by another application.
+  - Pre-DDL guard: `assertOwnedTableShapes` (`:345`, #9190) refuses when a 10xbrain table name is owned by another application.
 - `src/core/schema-verify.ts` (307 lines), Postgres only. `verifySchema` (`:243`) parses `CREATE TABLE` and `ALTER TABLE ADD COLUMN` from `SCHEMA_SQL` (`:16`, imported from `schema-embedded.generated.ts`), diffs with `information_schema.columns` (`getActualColumns`, `:154`), and self-heals with `ALTER TABLE x ADD COLUMN IF NOT EXISTS` (`:282`). `detectMissingColumns` (`:207`) is the read-only variant used by doctor. Called once at the end of PG `initSchema` (`postgres-engine.ts:656`). Rationale in its header (`:4-11`): PgBouncer transaction mode can drop ALTERs silently. PGLite does not call it.
 - `src/core/schema-missing-tables.ts` (100 lines). `readMissingTables` (`:87`) checks `to_regclass` for every `GRADUATION_INVENTORY` table that the current version should have (`CREATED_BY` = `query_cache: 55`, `code_traversal_cache: 59`, `:60`). At head it checks all tables; below head only the rebuildable caches. `RECREATE` (`:45-60`) recreates `query_cache` (dims from the live `facts` column) and `code_traversal_cache` by calling the v055/v056/v090/v091/v059 SQL.
 
@@ -3394,11 +3394,11 @@ Diff of CREATE object names between the two blobs (computed for this part; name-
 
 ### (a8) Orchestrated version migrations (src/commands/migrations/)
 
-These are version-upgrade orchestrators run by `gbrain apply-migrations`, not schema DDL. Registry in `src/commands/migrations/index.ts` (imports listed at `:18-37`).
+These are version-upgrade orchestrators run by `10xbrain apply-migrations`, not schema DDL. Registry in `src/commands/migrations/index.ts` (imports listed at `:18-37`).
 
 - `index.ts`: TS registry compiled into the binary; `getMigration(version)` (`:62`).
 - `types.ts`: `Migration` shape for orchestrators (phases, status, featurePitch, optOut).
-- `fresh-install.ts`: stamps a brain created by `gbrain init` as already at the current schema (no replay).
+- `fresh-install.ts`: stamps a brain created by `10xbrain init` as already at the current schema (no replay).
 - `in-process.ts`: runs migration phases in-process (no child process shell-out, #1605).
 - `run-engine.ts`: one PGLite engine shared by consecutive migrations in one run.
 - `opt-out.ts`: `optOut: { key }` lets the owner decline a host migration via a DB config key (#6466).
@@ -3423,7 +3423,7 @@ These are version-upgrade orchestrators run by `gbrain apply-migrations`, not sc
 - `v0_43_0.ts`: pitch-only (MEMORY_VERBS v1); no schema or data change.
 - `v0_46_3.ts`: retired notice; orchestrator returns `skipped`, no data change.
 - `v0_60_31.ts`: security fix wave: credential-safe re-chunk of existing pages (ENG-2), plus later phases.
-- `v0_60_31-google-file-modes.ts`: one-time notice for Google sources whose directory is outside `~/.gbrain`.
+- `v0_60_31-google-file-modes.ts`: one-time notice for Google sources whose directory is outside `~/.tenxbrain`.
 
 ### (b) Schema migrations v002-v160
 
@@ -3445,12 +3445,12 @@ Columns: Ver | name | objects touched | kind (DDL, DATA = backfill/DML, IDX = in
 | v013 | minion_quiet_hours_stagger | ALTER `minion_jobs` ADD quiet_hours JSONB, stagger_key; partial IDX `idx_minion_jobs_stagger_key` | DDL, IDX | none | tx |
 | v014 | pages_updated_at_index | IDX `idx_pages_updated_at_desc` on `pages(updated_at DESC)` | IDX | `kind`: PG `CREATE INDEX CONCURRENTLY` after `dropInvalidConcurrentIndex`; PGL plain | handler-only |
 | v015 | minion_jobs_max_stalled_default_5 | ALTER `minion_jobs.max_stalled` DEFAULT 5; UPDATE non-terminal rows with max_stalled < 5 | DDL, DATA | none | tx |
-| v016 | cycle_locks_table | TABLE `gbrain_cycle_locks` (TTL lock); IDX `idx_cycle_locks_ttl` | DDL, IDX | none | tx |
+| v016 | cycle_locks_table | TABLE `10xbrain_cycle_locks` (TTL lock); IDX `idx_cycle_locks_ttl` | DDL, IDX | none | tx |
 | v020 | sources_table_additive | TABLE `sources`; INSERT seed `default` source from config `sync.repo_path` / `last_commit` | DDL, DATA | none | tx |
 | v021 | pages_source_id_composite_unique | ALTER `pages` ADD source_id (FK `sources`, ON DELETE CASCADE); IDX `idx_pages_source_id`; DROP `pages_slug_key`; UNIQUE `pages_source_slug_key(source_id, slug)` | DDL, IDX | `sqlFor` PG and PGL (separate bodies) | tx |
 | v022 | links_resolution_type | ALTER `links` ADD resolution_type; CHECK `links_resolution_type_check` (DO-guarded) | DDL | none | tx |
 | v023 | files_source_id_page_id_ledger | `files`: drop `files_page_slug_fkey`, ADD source_id, page_id, IDX; `pages`: swap to `pages_source_slug_key`; TABLE `file_migration_ledger` + IDX `idx_file_migration_ledger_status`; INSERT ledger rows | DDL, DATA, IDX | handler returns immediately on PGL | handler (wrapped in `engine.transaction`) |
-| v024 | rls_backfill_missing_tables | RLS ENABLE on `access_tokens`, `mcp_request_log`, `minion_inbox`, `minion_attachments`, `subagent_messages`, `subagent_tool_executions`, `subagent_rate_leases`, `gbrain_cycle_locks`, `budget_ledger`, `budget_reservations`; fails if role lacks BYPASSRLS | RLS | `sqlFor.pglite = ''` (no-op) | tx |
+| v024 | rls_backfill_missing_tables | RLS ENABLE on `access_tokens`, `mcp_request_log`, `minion_inbox`, `minion_attachments`, `subagent_messages`, `subagent_tool_executions`, `subagent_rate_leases`, `10xbrain_cycle_locks`, `budget_ledger`, `budget_reservations`; fails if role lacks BYPASSRLS | RLS | `sqlFor.pglite = ''` (no-op) | tx |
 | v025 | pages_page_kind | ALTER `pages` ADD page_kind TEXT DEFAULT 'markdown'; CHECK `pages_page_kind_check`; PG: NOT VALID then VALIDATE | DDL | PG two-step; PGL inline CHECK | tx |
 | v026 | content_chunks_code_metadata | ALTER `content_chunks` ADD language, symbol_name, symbol_type, start_line, end_line; IDX `idx_chunks_symbol_name`, `idx_chunks_language` (partial) | DDL, IDX | none | tx |
 | v027 | cathedral_ii_foundation | ALTER `content_chunks` ADD parent_symbol_path, doc_comment, symbol_name_qualified, search_vector TSVECTOR; IDX `idx_chunks_search_vector` (GIN), `idx_chunks_symbol_qualified`; TABLE `code_edges_chunk` (+3 IDX), `code_edges_symbol` (+2 IDX); FN `update_chunk_search_vector`; TRIGGER `chunk_search_vector_trigger` | DDL, IDX, FN | none | tx |
@@ -3508,7 +3508,7 @@ Columns: Ver | name | objects touched | kind (DDL, DATA = backfill/DML, IDX = in
 | v079 | pages_last_retrieved_at | ALTER `pages` ADD last_retrieved_at; IDX `pages_last_retrieved_at_idx` (plain, not CONCURRENTLY) | DDL, IDX | none | tx |
 | v080 | takes_unresolvable_quality_v0_37_2_0 | DROP/ADD CHECKs `takes_resolved_quality_values` and `takes_resolution_consistency` (allow `unresolvable`) | DDL | none | tx |
 | v081 | pages_provenance_columns | ALTER `pages` ADD ingested_via, ingested_at, source_uri, source_kind | DDL | none | tx |
-| v082 | subagent_tool_executions_stable_id | ALTER `subagent_tool_executions` ADD ordinal, gbrain_tool_use_id; DROP/ADD constraint `subagent_tool_executions_stable_id` | DDL | `sqlFor.pglite` | tx |
+| v082 | subagent_tool_executions_stable_id | ALTER `subagent_tool_executions` ADD ordinal, 10xbrain_tool_use_id; DROP/ADD constraint `subagent_tool_executions_stable_id` | DDL | `sqlFor.pglite` | tx |
 | v083 | mcp_spend_reservations | TABLE `mcp_spend_reservations` + IDX client_time, pending_expires | DDL, IDX | none | tx |
 | v084 | oauth_clients_budget_usd_per_day | ALTER `oauth_clients` ADD budget_usd_per_day NUMERIC(10,2) | DDL | none | tx |
 | v085 | oauth_clients_agent_binding | ALTER `oauth_clients` ADD bound_tools, bound_source_id, bound_brain_id, bound_slug_prefixes, bound_max_concurrent; FK `fk_oauth_clients_bound_source` (ON DELETE SET NULL, exception-guarded) | DDL | `sqlFor.pglite` | tx |
@@ -3524,7 +3524,7 @@ Columns: Ver | name | objects touched | kind (DDL, DATA = backfill/DML, IDX = in
 | v095 | links_link_source_check_includes_mentions | DROP/ADD `links_link_source_check` (adds `mentions`) | DDL | `sqlFor` PG and PGL | tx |
 | v096 | facts_extract_conversation_session_index | IDX `idx_facts_extract_conversation_session` on facts(source_id, source_session) (partial) | IDX | `kind`: PG CONCURRENTLY; PGL plain | handler, NOTX |
 | v097 | pages_dedup_partial_index | partial IDX `pages_dedup_idx` | IDX | `sqlFor.pglite` plain CREATE; PG CONCURRENTLY in handler | handler, NOTX |
-| v098 | gbrain_cycle_locks_last_refreshed_at | ALTER `gbrain_cycle_locks` ADD last_refreshed_at; UPDATE backfill | DDL, DATA | none | tx |
+| v098 | 10xbrain_cycle_locks_last_refreshed_at | ALTER `10xbrain_cycle_locks` ADD last_refreshed_at; UPDATE backfill | DDL, DATA | none | tx |
 | v099 | conversation_parser_llm_cache_table | TABLE `conversation_parser_llm_cache` + IDX created | DDL, IDX | `sqlFor.pglite` | tx |
 | v101 | links_link_kind_column | ALTER `links` ADD link_kind TEXT CHECK (plain, typed_ner) | DDL | `sqlFor.pglite` (same text) | tx |
 | v102 | timeline_entries_source_in_dedup | DROP + UNIQUE IDX `idx_timeline_dedup(page_id, date, summary, source)` | IDX | `sqlFor.pglite` (same text) | tx |
@@ -3573,15 +3573,15 @@ Columns: Ver | name | objects touched | kind (DDL, DATA = backfill/DML, IDX = in
 | v145 | facts_kind_idea_alter | re-creates CHECK `facts_kind_check` (adds `idea`) | DDL | none | tx |
 | v146 | extract_atoms_transcript_state_table | TABLE `extract_atoms_transcript_state`; DROP IDX `extract_atoms_transcript_state_live_idx`; IDX `..._tombstoned_idx` | DDL, IDX | none | tx |
 | v147 | oauth_client_capability_grants | SQL: `GRANT_COLUMNS_SQL` (ALTER `oauth_clients` ADD allowed_operations, delegated_slug_prefixes, delegated_namespace, grant_profile, grant_revision, grant_repair_reasons) + `GRANT_AUDIT_SCHEMA_SQL` (TABLE `oauth_grant_audit` + IDX) + `GRANT_SPEND_COLUMNS_SQL` (ALTER `mcp_spend_reservations` ADD estimate_known, usage_unknown_reason); handler `repairLegacyClientGrants` | DDL, HANDLER | none | tx + handler |
-| v148 | durable_fact_withdrawals | SQL: `FACT_WITHDRAWAL_SCHEMA_SQL` (TABLE `fact_withdrawals`; FN `gbrain_fact_fingerprint*`, `gbrain_preserve_fact_withdrawal`; TRIGGER `facts_preserve_withdrawal`) + `FACT_WITHDRAWAL_BACKFILL_SQL` (DATA) | DDL, FN, DATA | none | tx |
+| v148 | durable_fact_withdrawals | SQL: `FACT_WITHDRAWAL_SCHEMA_SQL` (TABLE `fact_withdrawals`; FN `10xbrain_fact_fingerprint*`, `10xbrain_preserve_fact_withdrawal`; TRIGGER `facts_preserve_withdrawal`) + `FACT_WITHDRAWAL_BACKFILL_SQL` (DATA) | DDL, FN, DATA | none | tx |
 | v149 | minion_submission_authority | ALTER `minion_jobs` ADD submission_authority JSONB, claim_generation BIGINT DEFAULT 0; FN `enforce_minion_queue_protocol`; TRIGGER `minion_queue_protocol` (BEFORE INSERT/UPDATE) | DDL, FN | none | tx |
-| v150 | canonical_page_revisions_and_guards | SQL: `PAGE_STATE_SCHEMA_SQL` (ALTER `sources` ADD incarnation + UNIQUE `sources_incarnation_key`; ALTER `pages` ADD knowledge_revision, text_projection_revision; ALTER `page_versions` ADD knowledge_revision, timeline, title, type, tags; TABLE `page_write_guards`; FN `gbrain_advance_page_revision`, `gbrain_advance_tag_revision`; TRIGGERs `pages_knowledge_revision`, `tags_knowledge_revision`) | DDL, FN | none | tx |
+| v150 | canonical_page_revisions_and_guards | SQL: `PAGE_STATE_SCHEMA_SQL` (ALTER `sources` ADD incarnation + UNIQUE `sources_incarnation_key`; ALTER `pages` ADD knowledge_revision, text_projection_revision; ALTER `page_versions` ADD knowledge_revision, timeline, title, type, tags; TABLE `page_write_guards`; FN `10xbrain_advance_page_revision`, `10xbrain_advance_tag_revision`; TRIGGERs `pages_knowledge_revision`, `tags_knowledge_revision`) | DDL, FN | none | tx |
 | v151 | durable_concurrent_persistence | SQL: all of `PERSISTENCE_SCHEMA_STATEMENTS` (TABLE `persistence_brain` and the persistence_* tables; plain CREATE INDEX for every index in the array, including the 9 that the PG blob omits) | DDL, IDX | none | tx |
-| v152 | unique_lock_acquisition_tokens | ALTER `gbrain_cycle_locks` ADD acquisition_token UUID NOT NULL DEFAULT gen_random_uuid() | DDL | none | tx |
-| v153 | verified_text_projection_activation | SQL: `PAGE_PROJECTION_SCHEMA_SQL` (TABLE `page_projection_jobs`; FN `gbrain_queue_page_projection`; TRIGGERs `trg_pages_search_vector`, `pages_projection_queue`) + `PAGE_PROJECTION_ACTIVATION_SQL` (DML); handler counts served vs text projection rows and prints | DDL, FN, DATA, HANDLER | none | tx + handler |
+| v152 | unique_lock_acquisition_tokens | ALTER `10xbrain_cycle_locks` ADD acquisition_token UUID NOT NULL DEFAULT gen_random_uuid() | DDL | none | tx |
+| v153 | verified_text_projection_activation | SQL: `PAGE_PROJECTION_SCHEMA_SQL` (TABLE `page_projection_jobs`; FN `10xbrain_queue_page_projection`; TRIGGERs `trg_pages_search_vector`, `pages_projection_queue`) + `PAGE_PROJECTION_ACTIVATION_SQL` (DML); handler counts served vs text projection rows and prints | DDL, FN, DATA, HANDLER | none | tx + handler |
 | v154 | preserve_sanitized_page_search_vectors | SQL: `PAGE_PROJECTION_SCHEMA_SQL` (restates the v153 objects without activation) | FN, DDL (idempotent restate) | none | tx |
 | v155 | recoverable_postcommit_persistence_effects | ALTER `persistence_effects` ADD source_id, source_incarnation, worktree_id, claim_expires_at, next_attempt_at, attempts, error_code, outcome, recovery, recovery_bytes; IDX `persistence_effects_pending`, `persistence_effects_recovery` | DDL, IDX | none | tx |
-| v156 | managed_alias_and_source_checkpoint_guards | FN `gbrain_require_managed_writer`; TRIGGER `managed_writer_guard` on each guarded table (page child tables) | FN | none | tx |
+| v156 | managed_alias_and_source_checkpoint_guards | FN `10xbrain_require_managed_writer`; TRIGGER `managed_writer_guard` on each guarded table (page child tables) | FN | none | tx |
 | v157 | recoverable_source_topology | TABLE `persistence_topology_changes` (ALTER intent_bytes); IDX `persistence_topology_recovering` | DDL, IDX | none | tx |
 | v158 | canonical_version_deletion_state | ALTER `page_versions` ADD is_deleted | DDL | none | tx |
 | v159 | index_retained_publication_recovery | plain IDX `persistence_requests_recovery(worktree_id, sequence) WHERE recovery IS NOT NULL` | IDX | none | tx |
@@ -3606,21 +3606,21 @@ Brain database (PG and PGLite):
 | `ALTER FUNCTION ... SET search_path ... pg_temp` | `src/core/function-search-path.ts:100` (called from `src/core/migrate.ts:459`) | Every call (#7632) | Owner-role functions are only named, not altered. |
 | Missing-column ALTER `ADD COLUMN IF NOT EXISTS` | `src/core/schema-verify.ts:282` | End of PG `initSchema` (`postgres-engine.ts:656`) | Self-heal from blob parse. |
 | Invalid HNSW index sweep | `src/core/vector-index.ts` `dropZombieIndexes`, called at `postgres-engine.ts:663-668` | After PG `initSchema` | DROP of indisvalid = false indexes. |
-| `query_cache`, `code_traversal_cache` (re-create) | `src/core/schema-missing-tables.ts:45-60` | `gbrain repair missing-tables` | Reruns v055/v056/v090/v091/v059 SQL. |
-| `idx_facts_fts` (+ `_next`, `_old`, rename swap) | `src/core/facts/fts-index.ts:38-49` via `buildIndexOnline` (`src/core/schema-migrations/helpers.ts:119`) | Called by migration v237 and `gbrain reindex-search-vector` (`src/commands/reindex-search-vector.ts:53`) | Built and swapped without blocking writers. |
-| `persistence_requests_*` indexes (rebuild) | `src/core/repair/request-indexes.ts:14, 32` | `gbrain repair request-indexes` | Via `buildIndexOnline`. |
-| `pages_live_origin_key` (UNIQUE partial) | `src/core/persistence/origin-index.ts:12-15`, `:51` | Migration v257 and `gbrain repair origin-twins --apply` (`src/core/repair/origin-twins.ts:54, 223`) | Pending while twins exist. |
+| `query_cache`, `code_traversal_cache` (re-create) | `src/core/schema-missing-tables.ts:45-60` | `10xbrain repair missing-tables` | Reruns v055/v056/v090/v091/v059 SQL. |
+| `idx_facts_fts` (+ `_next`, `_old`, rename swap) | `src/core/facts/fts-index.ts:38-49` via `buildIndexOnline` (`src/core/schema-migrations/helpers.ts:119`) | Called by migration v237 and `10xbrain reindex-search-vector` (`src/commands/reindex-search-vector.ts:53`) | Built and swapped without blocking writers. |
+| `persistence_requests_*` indexes (rebuild) | `src/core/repair/request-indexes.ts:14, 32` | `10xbrain repair request-indexes` | Via `buildIndexOnline`. |
+| `pages_live_origin_key` (UNIQUE partial) | `src/core/persistence/origin-index.ts:12-15`, `:51` | Migration v257 and `10xbrain repair origin-twins --apply` (`src/core/repair/origin-twins.ts:54, 223`) | Pending while twins exist. |
 | `open_loops.counterparty_source_id` + `open_loops_counterparty_source_idx` | `src/core/loops/loops-schema.ts:8-14` | Shared by migration v236 and the store | Header says the store and a migration share it. |
 | `idx_pages_emotional_weight_pending` (CONCURRENTLY) | `src/core/backfill-registry.ts:132` | Backfill runner, not a migration | Migration v044's comment says this index is built by the backfill. |
-| `embedding` column DROP + ADD, `idx_chunks_embedding*`, `idx_facts_embedding_hnsw`, `idx_takes_embedding_hnsw`, `idx_query_cache_embedding_hnsw` | `src/core/embedding-migration.ts:137-139, 169, 252-268, 312-313`; `src/core/embedding-dim-check.ts:252, 620-635` | `gbrain migrate embeddings` and dim-change flow | Full DROP INDEX + ALTER ... USING + CREATE INDEX. |
-| Deferred HNSW builds | `src/core/embedding-ann-build.ts:103` (CONCURRENTLY on PG), `:119` (plain) | `gbrain migrate embeddings` after drain | Index definitions recorded in migration marker. |
+| `embedding` column DROP + ADD, `idx_chunks_embedding*`, `idx_facts_embedding_hnsw`, `idx_takes_embedding_hnsw`, `idx_query_cache_embedding_hnsw` | `src/core/embedding-migration.ts:137-139, 169, 252-268, 312-313`; `src/core/embedding-dim-check.ts:252, 620-635` | `10xbrain migrate embeddings` and dim-change flow | Full DROP INDEX + ALTER ... USING + CREATE INDEX. |
+| Deferred HNSW builds | `src/core/embedding-ann-build.ts:103` (CONCURRENTLY on PG), `:119` (plain) | `10xbrain migrate embeddings` after drain | Index definitions recorded in migration marker. |
 | `idx_chunks_embedding` (temp index then swap) | `src/core/vector-index.ts:24, 253-290` | Vector index rebuild path | `CREATE INDEX CONCURRENTLY` on a temp name. |
-| `planner_stats_deltas`, `planner_stats_state`, FN `gbrain_count_modifications`, triggers `planner_stats_ins/upd/del` on six hot tables | `src/core/planner-stats-schema.ts:17-44` | PGLite only, applied by migration v196 (`src/core/schema-migrations/v196-f4-planner-stats.ts:2`), outside this part's range | Not in either blob. |
+| `planner_stats_deltas`, `planner_stats_state`, FN `10xbrain_count_modifications`, triggers `planner_stats_ins/upd/del` on six hot tables | `src/core/planner-stats-schema.ts:17-44` | PGLite only, applied by migration v196 (`src/core/schema-migrations/v196-f4-planner-stats.ts:2`), outside this part's range | Not in either blob. |
 | `auto_enable_rls` FN + event trigger `auto_rls_on_create_table` (graduation target) | `src/core/persistence/graduation-target.ts:296-298` | Persistence graduation to a Postgres target | Same DDL as migration v035; graduation runs it on the target DB. |
 | Indexes copied from source definitions (`CREATE INDEX IF NOT EXISTS`) | `src/core/persistence/graduation-copy.ts:292, 360` | Graduation copy | Index defs come from the source DB. |
 | Persistence/guard schema modules used by migrations, not by the blob | `src/core/facts/insert-guard-schema.ts`, `src/core/persistence/attribution-schema.ts`, `src/core/persistence/graduation-schema.ts`, `src/core/eligibility/generation-schema.ts`, `src/core/shared-skills/persistence-schema.ts` | Applied only by migrations (for example v193, v201, v230, v264, v278, v287) | Not in `build-schema.ts` FRAGMENTS, so they are migration-only text. |
-| PG extension `vector` | `src/commands/init.ts:1490`; `src/commands/db-repair.ts:581, 802`; `src/core/pg-access-classify.ts:204-205` | `gbrain init` and `db-repair --yes` | Manual remediation text for others. |
-| PG extension `pg_prewarm` | `src/core/vector-prewarm.ts:120-125` | `gbrain embeddings prewarm` remediation | Printed or run as `psql -c` argv. |
+| PG extension `vector` | `src/commands/init.ts:1490`; `src/commands/db-repair.ts:581, 802`; `src/core/pg-access-classify.ts:204-205` | `10xbrain init` and `db-repair --yes` | Manual remediation text for others. |
+| PG extension `pg_prewarm` | `src/core/vector-prewarm.ts:120-125` | `10xbrain embeddings prewarm` remediation | Printed or run as `psql -c` argv. |
 | `scratch_probe` table | `src/core/pglite-engine.ts:709` | PGLite install/probe in a scratch store directory | Not the brain DB. |
 
 Non-brain stores (separate SQLite files, not in the brain schema):
@@ -3658,7 +3658,7 @@ Checked and not runtime DDL:
 
 ## Migrations v161-v318
 
-Scope: the 158 migration files `src/core/schema-migrations/v161-*.ts` through `v318-*.ts` in `garrytan/gbrain` (commit 8bbfd0b5e8). Paths below are relative to `src/core/schema-migrations/` unless prefixed. Where a migration imports its SQL from a schema module (most of them), the objects listed come from that module; the module path is given in brackets.
+Scope: the 158 migration files `src/core/schema-migrations/v161-*.ts` through `v318-*.ts` in `garrytan/10xbrain` (commit 8bbfd0b5e8). Paths below are relative to `src/core/schema-migrations/` unless prefixed. Where a migration imports its SQL from a schema module (most of them), the objects listed come from that module; the module path is given in brackets.
 
 ### How the runner applies a migration (shared by all 158)
 
@@ -3679,7 +3679,7 @@ Kind codes: DDL = table/column/constraint/index DDL; FN = function or trigger (r
 |---|---|---|---|---|
 | 161 | index_pending_text_projections (`v161-index-pending-text-projections.ts`) | index `idx_pages_projection_pending` on pages(source_id, page_kind, slug), partial on live rows whose text projection revision differs from knowledge revision | DDL index (plain) | sqlFor.postgres adds `SET LOCAL statement_timeout 30s`, `lock_timeout 2s`; tx on |
 | 162 | source_ingestion_receipts_with_policy (`v162`) | [company-brain/receipt-schema.ts] table `source_ingestion_receipts`, indexes `_active`, `_retention`, `_source`, column `policy_fingerprint` | DDL | tx on |
-| 163 | derived_atom_page_scan_state (`v163`) | [sql in file] table `extract_atoms_page_state` (FK sources.incarnation, pages.id), indexes `_tombstoned_idx`, `_page_idx`; FN `gbrain_clear_atom_page_state`; TRIGGER `pages_clear_atom_scan_state` (AFTER UPDATE ON pages); RLS | DDL + FN + DATA (seed rows from live pages with a valid content_hash) | tx on; RLS only when role bypasses RLS |
+| 163 | derived_atom_page_scan_state (`v163`) | [sql in file] table `extract_atoms_page_state` (FK sources.incarnation, pages.id), indexes `_tombstoned_idx`, `_page_idx`; FN `10xbrain_clear_atom_page_state`; TRIGGER `pages_clear_atom_scan_state` (AFTER UPDATE ON pages); RLS | DDL + FN + DATA (seed rows from live pages with a valid content_hash) | tx on; RLS only when role bypasses RLS |
 | 164 | shared_brain_skills_and_membership (`v164`) | [shared-skills/schema-all.ts] `SHARED_SKILLS_SCHEMA_SQL`: `shared_skill_heads`, `shared_skill_members`, `persistence_requests.target_kind` | DDL | tx on; verify hook |
 | 165 | index_database_only_pending_writes (`v165`) | index `persistence_requests_database_pending` [persistence/schema.ts] | IDX-ON | handler; TX-F; Postgres drops invalid then `CONCURRENTLY` |
 | 166 | fact_embedding_identity (`v166`) | `facts.embedding_model`, `facts.embedded_text_hash` | DDL | tx on |
@@ -3690,7 +3690,7 @@ Kind codes: DDL = table/column/constraint/index DDL; FN = function or trigger (r
 | 171 | content_chunks_embedding_input_hash (`v171`) | `content_chunks.embedding_input_hash` | DDL | tx on |
 | 172 | pages_safe_chunk_pending_index (`v172`) | index `pages_safe_chunk_pending_idx` ON pages(source_id) WHERE chunker_version < 4 | IDX-ON | handler; TX-F |
 | 173 | minion_jobs_dead_subagent_finished_index (`v173`) | index `idx_minion_jobs_dead_subagent_finished` ON minion_jobs(finished_at) WHERE name='subagent' AND status='dead' | IDX-ON | handler; TX-F |
-| 174 | fact_withdrawal_normalized_fingerprint (`v174`) | [facts/withdrawal-schema.ts] FN `gbrain_fact_normalize`, `gbrain_fact_fingerprint`, `gbrain_fact_fingerprint_v1`; index `idx_facts_withdrawal_fingerprint`; (file comment: legacy exact rows keep matching) | FN + DDL index | tx on |
+| 174 | fact_withdrawal_normalized_fingerprint (`v174`) | [facts/withdrawal-schema.ts] FN `10xbrain_fact_normalize`, `10xbrain_fact_fingerprint`, `10xbrain_fact_fingerprint_v1`; index `idx_facts_withdrawal_fingerprint`; (file comment: legacy exact rows keep matching) | FN + DDL index | tx on |
 | 175 | tags_tag_source (`v175`) | `tags.tag_source` | DDL | tx on |
 | 176 | connector_checkpoint_stable_identity (`v176`) | `op_checkpoints` rows with op `managed-connector` / `managed-connector-retry` re-keyed to stable connector identity [persistence/connector-checkpoint-migration.ts:127 `migrateConnectorCheckpoints`] | DATA (handler, no DDL) | handler; outside tx |
 | 177 | pages_database_only_reason (`v177`) | `pages.database_only_reason` | DDL | tx on |
@@ -3709,15 +3709,15 @@ Kind codes: DDL = table/column/constraint/index DDL; FN = function or trigger (r
 | 190 | sources_upstream_observation (`v190`) | `sources.upstream_checked_at`, `upstream_commit`, `upstream_behind` | DDL | tx on |
 | 191 | alias_source_cascade (`v191`) | `DELETE` orphan rows in `page_aliases` and `slug_aliases` whose source_id has no sources row; FK `page_aliases_source_fk`, `slug_aliases_source_fk` ON DELETE CASCADE NOT VALID; handler VALIDATE both (handler labels its runMigration call as 190, not 191) | DATA + DDL constraint | sql tx on; handler; verify hook |
 | 192 | take_embedding_identity (`v192`) | `takes.embedding_model`, `takes.embedded_text_hash` | DDL | tx on |
-| 193 | f1_write_attribution (`v193`) | [persistence/attribution-schema.ts] FN `gbrain_stamp_write_attribution`, `gbrain_stamp_revision_attribution`, `gbrain_stamp_version_attribution`; TRIGGERs `gbrain_write_attribution`, `pages_revision_attribution`, `page_versions_write_attribution`; [persistence/writer-guard-schema.ts] FN `gbrain_require_managed_writer`, TRIGGER `managed_writer_guard` | FN + TRIGGER | tx on |
+| 193 | f1_write_attribution (`v193`) | [persistence/attribution-schema.ts] FN `10xbrain_stamp_write_attribution`, `10xbrain_stamp_revision_attribution`, `10xbrain_stamp_version_attribution`; TRIGGERs `10xbrain_write_attribution`, `pages_revision_attribution`, `page_versions_write_attribution`; [persistence/writer-guard-schema.ts] FN `10xbrain_require_managed_writer`, TRIGGER `managed_writer_guard` | FN + TRIGGER | tx on |
 | 194 | f0_worktree_refreshes (`v194`) | [persistence/worktree-refresh-schema.ts] table `persistence_worktree_refreshes`; UNIQUE index `persistence_worktree_refreshes_active`; index `_completed` | DDL | tx on |
 | 195 | f3_access_token_grants (`v195`) | [grants/access-token-schema.ts] `access_tokens`: `allowed_operations`, `federated_read`, `grant_revision`, `source_grant`, `source_id`, `takes_holders` | DDL | tx on |
-| 196 | f4_planner_stats (`v196`) | [planner-stats-schema.ts] PGLite only: tables `planner_stats_state`, `planner_stats_deltas`; FN `gbrain_count_modifications` | DDL (PGLite only) | sqlFor.pglite only; Postgres is a no-op (`sql: ''`) |
-| 197 | managed_guard_null_source_fallback (`v197`) | FN `gbrain_require_managed_writer` redefined (null source fallback) [persistence/writer-guard-schema.ts] | FN redefine | tx on |
-| 198 | publication_failure_detail (`v198`) | `persistence_requests.error_detail jsonb`; FN `gbrain_require_managed_writer` redefined | DDL + FN | tx on |
+| 196 | f4_planner_stats (`v196`) | [planner-stats-schema.ts] PGLite only: tables `planner_stats_state`, `planner_stats_deltas`; FN `10xbrain_count_modifications` | DDL (PGLite only) | sqlFor.pglite only; Postgres is a no-op (`sql: ''`) |
+| 197 | managed_guard_null_source_fallback (`v197`) | FN `10xbrain_require_managed_writer` redefined (null source fallback) [persistence/writer-guard-schema.ts] | FN redefine | tx on |
+| 198 | publication_failure_detail (`v198`) | `persistence_requests.error_detail jsonb`; FN `10xbrain_require_managed_writer` redefined | DDL + FN | tx on |
 | 199 | chronicle_page_state (`v199`) | tables `chronicle_page_state` (FK sources, pages), `chronicle_judge_reservations`; indexes `chronicle_page_state_work_idx`, `_page_idx`, `chronicle_judge_reservations_at_idx`; RLS on both | DDL | tx on |
 | 200 | sync_hold_page_index (`v200`) | index `op_checkpoints_sync_hold_page_idx` on expression `completed_keys->0->>'page_id'`, WHERE op='sync-hold' | DDL index (plain) | sqlFor.postgres adds `SET LOCAL` timeouts; tx on |
-| 201 | persistence_graduation (`v201`) | [persistence/graduation-schema.ts] table `persistence_graduation`; FN `gbrain_graduation_fence` | DDL + FN | tx on |
+| 201 | persistence_graduation (`v201`) | [persistence/graduation-schema.ts] table `persistence_graduation`; FN `10xbrain_graduation_fence` | DDL + FN | tx on |
 | 202 | legacy_token_grant_conversion (`v202`) | [grants/legacy-token.ts:334 `migrateLegacyTokens`, dryRun false] converts legacy token grants into the unified grant columns; malformed permissions stay denied and are reported by doctor | DATA (handler) | handler; outside tx |
 | 203 | oauth_client_grant_axes (`v203`) | [grants/oauth-client-axes-schema.ts] `oauth_clients.source_grant`, `takes_holders` | DDL | tx on |
 | 204 | links_temporal_state (`v204`) | [link-temporal-schema.ts] `links.assertion_tense` + CHECK; tables `link_relationships`, `link_edge_proposals`, `link_transitions`; UNIQUE `link_transitions_identity_idx`; indexes `link_relationships_source_idx`, `_to_idx`, `link_transitions_origin_idx`, `_relationship_idx`, `link_edge_proposals_status_idx`; RLS | DDL | tx on |
@@ -3740,13 +3740,13 @@ Kind codes: DDL = table/column/constraint/index DDL; FN = function or trigger (r
 | 221 | chunk_embedding_pending_since (`v221`) | `content_chunks.embedding_pending_since`; DO block: `UPDATE content_chunks SET embedding_pending_since = created_at WHERE <active embedding column> IS NULL AND embedding_pending_since IS NULL` (active column from `config.search_embedding_column`); config marker `embedding_pending_since_backfilled_at` | DDL + DATA | tx on |
 | 222 | persistence_consumers (`v222`) | [persistence/schema.ts] table `persistence_consumers`; index `PERSISTENCE_COMMITTED_WATERMARK_INDEX` via IDX-ON | DDL + IDX-ON | handler |
 | 223 | persistence_serve_loop_indexes (`v223`) | IDX-ON `PERSISTENCE_SYNC_WATERMARK_INDEX`, `PERSISTENCE_COMPACTABLE_INDEX`; DROP `persistence_requests_committed_watermark` (CONCURRENTLY on Postgres) | IDX-ON + index drop | handler |
-| 224 | page_retrievals (`v224`) | table `page_retrievals` (page_id PK); FN `gbrain_forget_page_retrievals` and statement-level TRIGGER `pages_forget_retrievals` (AFTER DELETE ON pages, REFERENCING OLD TABLE); `INSERT ... SELECT` from `pages.last_retrieved_at` with GREATEST upsert; handler DROP `pages_last_retrieved_at_idx` (CONCURRENTLY on Postgres) | DDL + FN + DATA + index drop | sql tx on; handler |
+| 224 | page_retrievals (`v224`) | table `page_retrievals` (page_id PK); FN `10xbrain_forget_page_retrievals` and statement-level TRIGGER `pages_forget_retrievals` (AFTER DELETE ON pages, REFERENCING OLD TABLE); `INSERT ... SELECT` from `pages.last_retrieved_at` with GREATEST upsert; handler DROP `pages_last_retrieved_at_idx` (CONCURRENTLY on Postgres) | DDL + FN + DATA + index drop | sql tx on; handler |
 | 225 | drop_duplicate_embedding_null_index (`v225`) | handler: DROP `idx_chunks_embedding_null` only when its definition duplicates another index (compares `pg_get_indexdef` with the name stripped) | index drop | handler; kind branch (CONCURRENTLY on Postgres) |
-| 226 | trust_tiers (`v226`) | [trust/schema.ts] `TRUST_SCHEMA_SQL`: table `trust_proposals` + indexes `trust_proposals_pending_unique`, `_pending_idx`, `_target_idx`; `page_versions.trust_tier`; FN `gbrain_stamp_trust_tier`, `gbrain_snapshot_version_trust`; FN `gbrain_require_managed_writer`; config `trust.backfill_completed_at` inserted only if pages, facts, takes and timeline_entries are all empty | DDL + FN + config seed | tx on |
+| 226 | trust_tiers (`v226`) | [trust/schema.ts] `TRUST_SCHEMA_SQL`: table `trust_proposals` + indexes `trust_proposals_pending_unique`, `_pending_idx`, `_target_idx`; `page_versions.trust_tier`; FN `10xbrain_stamp_trust_tier`, `10xbrain_snapshot_version_trust`; FN `10xbrain_require_managed_writer`; config `trust.backfill_completed_at` inserted only if pages, facts, takes and timeline_entries are all empty | DDL + FN + config seed | tx on |
 | 227 | write_gate (`v227`) | [write-gate-schema.ts] tables `write_gate_holds`, `write_gate_receipts`; UNIQUE indexes `write_gate_holds_dedupe_idx`, `write_gate_receipts_target_idx`; indexes `_status_idx`, `_seen_idx`; RLS; config `write_gate.scan_baseline` seeded with max id of pages, facts, takes, timeline_entries | DDL + config seed | tx on |
-| 228 | memory_purge (`v228`) | [facts/purge-schema.ts] tables `fact_purges`, `page_purges`, `take_purges`, `derivation_inputs`, `needs_rederive`; index `idx_derivation_inputs_input`; FN `gbrain_refuse_purged_fact/page/take`; TRIGGERs `facts_refuse_purged`, `pages_refuse_purged`, `takes_refuse_purged`; RLS | DDL + FN + TRIGGER | tx on |
+| 228 | memory_purge (`v228`) | [facts/purge-schema.ts] tables `fact_purges`, `page_purges`, `take_purges`, `derivation_inputs`, `needs_rederive`; index `idx_derivation_inputs_input`; FN `10xbrain_refuse_purged_fact/page/take`; TRIGGERs `facts_refuse_purged`, `pages_refuse_purged`, `takes_refuse_purged`; RLS | DDL + FN + TRIGGER | tx on |
 | 229 | trust_allow_rules (`v229`) | [trust/allow-rules.ts] `trust_allow_rules`, UNIQUE `trust_allow_rules_active_unique`, index `trust_allow_rules_active_idx` | DDL | tx on |
-| 230 | trust_generation (`v230`) | [eligibility/generation-schema.ts] `BUMP_FUNCTION`: FN `gbrain_bump_trust_generation` (line 30 `TRUST_GENERATION_FUNCTION`) and its per-table triggers (line 88); RLS on one table | DDL + FN + TRIGGER | tx on |
+| 230 | trust_generation (`v230`) | [eligibility/generation-schema.ts] `BUMP_FUNCTION`: FN `10xbrain_bump_trust_generation` (line 30 `TRUST_GENERATION_FUNCTION`) and its per-table triggers (line 88); RLS on one table | DDL + FN + TRIGGER | tx on |
 | 231 | fact_purge_lookup_indexes (`v231`) | IDX-ON `fact_purges_subject_idx`, `fact_purges_all_subjects_idx` [facts/purge-schema.ts] | IDX-ON | handler |
 | 232 | fts_cjk_boundary (`v232`) | FN re-create `FTS_INPUT_FUNCTION_SQL`, page and chunk search-vector trigger functions for `getFtsLanguage()`; handler `backfillPageVectors` and `backfillChunkVectors` for rows matching the CJK-boundary regex (checkpointed); unsetConfig of both checkpoints | FN + DATA (search-vector rebuild) | handler; batches outside tx |
 | 233 | oauth_client_registered_via (`v233`) | `oauth_clients.registered_via TEXT`; CONSTRAINT `oauth_clients_registered_via_check` CHECK ('dcr') NOT VALID then VALIDATE | DDL constraint | tx on |
@@ -3779,8 +3779,8 @@ Kind codes: DDL = table/column/constraint/index DDL; FN = function or trigger (r
 | 260 | segmented_page_size_index (`v260`) | IDX-ON `pages_segmented_body_bytes_idx` (body_bytes WHERE body_storage='segmented') | IDX-ON | handler; TX-F |
 | 261 | persistence_request_transient_retries (`v261`) | `persistence_requests.transient_interruptions int NOT NULL DEFAULT 0`, `next_attempt_at timestamptz` | DDL | tx on |
 | 262 | commit_notifier (`v262`) | tables `sync_wanted_markers`, `sync_notifier_leases`, `sync_notifier_sources` | DDL | tx on |
-| 263 | try_jsonb_function (`v263`) | FN `gbrain_try_jsonb(text) RETURNS jsonb` (IMMUTABLE STRICT, SET search_path) | FN | tx on |
-| 264 | set_based_fact_insert_guards (`v264`) | [persistence/attribution-schema.ts] `STAMP_ROW_FUNCTION`; [facts/insert-guard-schema.ts] FN `gbrain_guard_inserted_facts`; TRIGGERs `facts_guard_inserted`, `facts_refuse_purged`, `facts_preserve_withdrawal_insert` | FN + TRIGGER | tx on |
+| 263 | try_jsonb_function (`v263`) | FN `10xbrain_try_jsonb(text) RETURNS jsonb` (IMMUTABLE STRICT, SET search_path) | FN | tx on |
+| 264 | set_based_fact_insert_guards (`v264`) | [persistence/attribution-schema.ts] `STAMP_ROW_FUNCTION`; [facts/insert-guard-schema.ts] FN `10xbrain_guard_inserted_facts`; TRIGGERs `facts_guard_inserted`, `facts_refuse_purged`, `facts_preserve_withdrawal_insert` | FN + TRIGGER | tx on |
 | 265 | derived_generations (`v265`) | tables `derived_generations`, `derived_generation_items`, `derived_generation_valve`, `derived_generation_attempts`; UNIQUE partial `derived_generations_one_live`, `derived_generations_one_hold`; indexes `_operation`, `_state_created`, `derived_generation_items_key`, `derived_generation_attempts_key` | DDL | tx on |
 | 266 | derived_generation_activations (`v266`) | `derived_generations.locator`, `activation_id`; `derived_generation_items.pending bool NOT NULL DEFAULT false` + partial index `derived_generation_items_pending`; table `derived_generation_activations` + index `derived_generation_activations_key` | DDL | tx on |
 | 267 | pages_title_search_index (`v267`) | IDX-ON GIN `idx_pages_title_search` on `ts_filter(search_vector, '{a}')` | IDX-ON | handler; TX-F |
@@ -3788,29 +3788,29 @@ Kind codes: DDL = table/column/constraint/index DDL; FN = function or trigger (r
 | 269 | links_supersedes_index (`v269`) | IDX-ON `idx_links_supersedes_to` (to_page_id WHERE link_type='supersedes') | IDX-ON | handler; TX-F |
 | 270 | pages_source_created_index (`v270`) | IDX-ON `pages_source_created_idx` (source_id, created_at WHERE deleted_at NULL) | IDX-ON | handler; TX-F |
 | 271 | facts_superseded_by_index (`v271`) | IDX-ON `idx_facts_superseded_by` | IDX-ON | handler; TX-F |
-| 272 | git_canonical_declared (`v272`) | [persistence/git-canonical-schema.ts] table `git_canonical_brain` + RLS; FN `gbrain_count_git_canonical_sources`; TRIGGERs `git_canonical_sources_count_insert/update/delete` on sources; FN `gbrain_require_managed_writer` | DDL + FN + TRIGGER | tx on |
+| 272 | git_canonical_declared (`v272`) | [persistence/git-canonical-schema.ts] table `git_canonical_brain` + RLS; FN `10xbrain_count_git_canonical_sources`; TRIGGERs `git_canonical_sources_count_insert/update/delete` on sources; FN `10xbrain_require_managed_writer` | DDL + FN + TRIGGER | tx on |
 | 273 | segment_derivations (`v273`) | [page-body/schema.ts] `PAGE_SEGMENT_DERIVATIONS_SQL` (`page_segment_derivations`, `page_segment_derivation_purges`, `page_segment_derivation_purge_pages`, index `page_segment_derivations_unsettled`); `facts.source_window jsonb`; CHECK `facts_source_window_chk` NOT VALID, then handler VALIDATE | DDL + constraint | sql via runMigrationStatement; TX-F |
 | 274 | pages_withheld_source_path (`v274`) | `pages.withheld_source_path text` | DDL | tx on |
-| 275 | rls_backfill_unguarded_tables (`v275`) | handler `protectTables` (v275 file:111): ENABLE ROW LEVEL SECURITY on each listed gbrain table where it is off, the current role owns it, and the table comment is not exempt; one short transaction per table with SET LOCAL timeouts | RLS | handler; TX-F; Postgres only (no-op on PGLite) |
+| 275 | rls_backfill_unguarded_tables (`v275`) | handler `protectTables` (v275 file:111): ENABLE ROW LEVEL SECURITY on each listed 10xbrain table where it is off, the current role owns it, and the table comment is not exempt; one short transaction per table with SET LOCAL timeouts | RLS | handler; TX-F; Postgres only (no-op on PGLite) |
 | 276 | persistence_foreground_committed_index (`v276`) | IDX-ON `PERSISTENCE_FOREGROUND_COMMITTED_INDEX` | IDX-ON | handler; TX-F |
-| 277 | function_search_path_pg_temp (`v277`) | handler `hardenFunctionSearchPaths` [function-search-path.ts:100]: adds pg_temp to function search_path for gbrain functions | FN hardening | handler; TX-F |
-| 278 | writer_fence_fail_closed (`v278`) | FN re-create: `gbrain_require_managed_writer`, `gbrain_count_git_canonical_sources`, `gbrain_guard_request_protocol`, `gbrain_guard_effect_protocol`, `gbrain_guard_protocol_activation` (shared-skills and persistence guard bodies) | FN redefine | tx on |
-| 279 | outcome_markers_skip_purge_guard (`v279`) | FN `gbrain_guard_inserted_facts` re-create (FACT_INSERT_GUARD_FUNCTION_SQL) | FN redefine | tx on |
+| 277 | function_search_path_pg_temp (`v277`) | handler `hardenFunctionSearchPaths` [function-search-path.ts:100]: adds pg_temp to function search_path for 10xbrain functions | FN hardening | handler; TX-F |
+| 278 | writer_fence_fail_closed (`v278`) | FN re-create: `10xbrain_require_managed_writer`, `10xbrain_count_git_canonical_sources`, `10xbrain_guard_request_protocol`, `10xbrain_guard_effect_protocol`, `10xbrain_guard_protocol_activation` (shared-skills and persistence guard bodies) | FN redefine | tx on |
+| 279 | outcome_markers_skip_purge_guard (`v279`) | FN `10xbrain_guard_inserted_facts` re-create (FACT_INSERT_GUARD_FUNCTION_SQL) | FN redefine | tx on |
 | 280 | principal_private_pages (`v280`) | `access_tokens.private_pages` and `oauth_clients.private_pages` TEXT NOT NULL DEFAULT 'none' | DDL | tx on |
-| 281 | derived_state_maintainers_fail_closed (`v281`) | FN re-create (7 functions): `gbrain_forget_page_retrievals`, `gbrain_clear_atom_page_state`, tag revision, snapshot version, stamp version, page projection queue, `gbrain_bump_trust_generation` (`BUMP_FUNCTION`); handler re-runs the page search-vector trigger function | FN redefine | sql tx on; handler |
-| 282 | member_read_access (`v282`) | tables `access_members`, `access_groups`, `access_group_members` (+ index `access_group_members_member_idx`); `pages.page_readers TEXT[]`; `access_tokens` and `oauth_clients`: `member_id`, `may_act_for TEXT[]`; FN `gbrain_access_norm_readers`, `gbrain_access_readers`, `gbrain_access_origin_restricted`, `gbrain_access_mark_restricted`, `gbrain_access_derive_page_readers`; TRIGGERs `pages_access_derive_readers`, `pages_access_mark_restricted`, `access_members_mark_restricted`; config `access.restrictions_present` = '1' when any page has `readable_by` or any member exists; RLS. The file says nothing is rewritten on upgrade (comment at v282 lines 9-16) | DDL + FN + TRIGGER + config seed | tx on |
-| 283 | folder_access_rules (`v283`) | `pages.folder_rule_ids TEXT[]`; tables `access_policy_state`, `access_rules`, `access_policy_revisions` (UNIQUE partial `access_policy_revisions_operation_idx`), `access_pending_coverage`, `access_policy_migrations`; FN `gbrain_access_folder_rules`, `gbrain_access_state_unreadable`, `gbrain_access_pending_covers`, `gbrain_access_stamp_folder_rules`; TRIGGER `pages_access_stamp_folder_rules` (BEFORE INSERT/UPDATE OF slug, source_id, folder_rule_ids); FN `gbrain_access_origin_restricted` re-create | DDL + FN + TRIGGER | tx on |
+| 281 | derived_state_maintainers_fail_closed (`v281`) | FN re-create (7 functions): `10xbrain_forget_page_retrievals`, `10xbrain_clear_atom_page_state`, tag revision, snapshot version, stamp version, page projection queue, `10xbrain_bump_trust_generation` (`BUMP_FUNCTION`); handler re-runs the page search-vector trigger function | FN redefine | sql tx on; handler |
+| 282 | member_read_access (`v282`) | tables `access_members`, `access_groups`, `access_group_members` (+ index `access_group_members_member_idx`); `pages.page_readers TEXT[]`; `access_tokens` and `oauth_clients`: `member_id`, `may_act_for TEXT[]`; FN `10xbrain_access_norm_readers`, `10xbrain_access_readers`, `10xbrain_access_origin_restricted`, `10xbrain_access_mark_restricted`, `10xbrain_access_derive_page_readers`; TRIGGERs `pages_access_derive_readers`, `pages_access_mark_restricted`, `access_members_mark_restricted`; config `access.restrictions_present` = '1' when any page has `readable_by` or any member exists; RLS. The file says nothing is rewritten on upgrade (comment at v282 lines 9-16) | DDL + FN + TRIGGER + config seed | tx on |
+| 283 | folder_access_rules (`v283`) | `pages.folder_rule_ids TEXT[]`; tables `access_policy_state`, `access_rules`, `access_policy_revisions` (UNIQUE partial `access_policy_revisions_operation_idx`), `access_pending_coverage`, `access_policy_migrations`; FN `10xbrain_access_folder_rules`, `10xbrain_access_state_unreadable`, `10xbrain_access_pending_covers`, `10xbrain_access_stamp_folder_rules`; TRIGGER `pages_access_stamp_folder_rules` (BEFORE INSERT/UPDATE OF slug, source_id, folder_rule_ids); FN `10xbrain_access_origin_restricted` re-create | DDL + FN + TRIGGER | tx on |
 | 284 | access_page_indexes (`v284`) | IDX-ON GIN `pages_page_readers_gin` (WHERE page_readers NOT NULL), GIN `pages_folder_rule_ids_gin` | IDX-ON | handler; TX-F |
-| 285 | slug_rename_history (`v285`) | table `slug_rename_history` (source_id FK) + index `slug_rename_history_new_idx`; FN `gbrain_access_state_unreadable` and `gbrain_access_origin_restricted` re-create | DDL + FN | tx on |
+| 285 | slug_rename_history (`v285`) | table `slug_rename_history` (source_id FK) + index `slug_rename_history_new_idx`; FN `10xbrain_access_state_unreadable` and `10xbrain_access_origin_restricted` re-create | DDL + FN | tx on |
 | 286 | qm_actor_links (`v286`) | table `access_member_links` + index `access_member_links_member_idx`, RLS; `access_tokens` and `oauth_clients`: `attest_actor`, `attest_ops TEXT[]`; `oauth_tokens.grant_type` | DDL | tx on |
 | 287 | multi_page_recovery_record (`v287`) | [shared-skills/persistence-schema.ts] `REQUEST_PROTOCOL_GUARD_V287_SQL` (persistence request protocol guard FN redefinition) | FN redefine | tx on |
 | 288 | decide_proposals_claim_pair_index (`v288`) | [ai/decide/schema.ts] UNIQUE index `decide_proposals_claim_pair_uidx` | DDL index (plain) | tx on |
 | 289 | page_change_reasons (`v289`) | `page_versions.change_reason`, `successor_pruned`; `pages.version_history_gap_at`; table `reason_purge_tombstones` (FK sources), RLS | DDL | tx on |
 | 290 | wake_subscriptions (`v290`) | table `wake_subscriptions` (principal_kind CHECK oauth_client/legacy_token/local_stdio); indexes `wake_subscriptions_open_idx` (partial), `_principal_idx`, UNIQUE partial `wake_subscriptions_open_unique`; RLS | DDL | tx on |
 | 291 | persistence_request_replay_indexes (`v291`) | IDX-ON `PERSISTENCE_REQUEST_REPLAY_ID_INDEX`, `PERSISTENCE_REQUEST_SLUG_SEQUENCE_INDEX` | IDX-ON | handler; TX-F |
-| 292 | refresh_write_barrier (`v292`) | `persistence_worktree_refreshes.barrier_sequence bigint`, `released_at timestamptz`; `UPDATE ... SET released_at = COALESCE(completed_at, updated_at) WHERE state IN (completed, aborted) AND released_at IS NULL`; `persistence_requests.deferred_refresh_id uuid` + FK `persistence_requests_deferred_refresh_id_fkey`; `persistence_consumers.capabilities text[] DEFAULT '{}'`; FN `gbrain_release_refresh_barrier` + TRIGGER `gbrain_refresh_release` (BEFORE UPDATE OF state); FN `gbrain_guard_deferred_request` + TRIGGER `gbrain_request_deferred` (BEFORE UPDATE OF state on persistence_requests); DROP/re-add `persistence_requests_state_check`; IDX-ON `persistence_requests_open` | DDL + DATA + FN + TRIGGER + index | sqlFor.postgres and sqlFor.pglite; TX-F; handler |
+| 292 | refresh_write_barrier (`v292`) | `persistence_worktree_refreshes.barrier_sequence bigint`, `released_at timestamptz`; `UPDATE ... SET released_at = COALESCE(completed_at, updated_at) WHERE state IN (completed, aborted) AND released_at IS NULL`; `persistence_requests.deferred_refresh_id uuid` + FK `persistence_requests_deferred_refresh_id_fkey`; `persistence_consumers.capabilities text[] DEFAULT '{}'`; FN `10xbrain_release_refresh_barrier` + TRIGGER `10xbrain_refresh_release` (BEFORE UPDATE OF state); FN `10xbrain_guard_deferred_request` + TRIGGER `10xbrain_request_deferred` (BEFORE UPDATE OF state on persistence_requests); DROP/re-add `persistence_requests_state_check`; IDX-ON `persistence_requests_open` | DDL + DATA + FN + TRIGGER + index | sqlFor.postgres and sqlFor.pglite; TX-F; handler |
 | 293 | qm_attest_sources (`v293`) | `access_tokens.attest_sources`, `oauth_clients.attest_sources` (TEXT[]) | DDL | tx on |
-| 294 | refresh_barrier_import_deferral (`v294`) | `persistence_requests.deferred_import_from text`; FN `gbrain_guard_deferred_request` re-create | DDL + FN | tx on |
+| 294 | refresh_barrier_import_deferral (`v294`) | `persistence_requests.deferred_import_from text`; FN `10xbrain_guard_deferred_request` re-create | DDL + FN | tx on |
 | 295 | refresh_retry_hint_history_index (`v295`) | index `persistence_worktree_refreshes_completed` (worktree_id, completed_at DESC WHERE state='completed') | DDL index (plain) | tx on |
 | 296 | ingest_applied_captures (`v296`) | table `ingest_applied_captures` (idempotency_key PK) + index `ingest_applied_captures_applied_at_idx`; INSERT ... SELECT DISTINCT ON (idempotency_key) from completed `ingest_capture` jobs (non-tombstone), ON CONFLICT DO NOTHING; RLS | DDL + DATA | tx on |
 | 297 | chronicle_judge_window (`v297`) | `chronicle_page_state`: `judge_input_hash`, `judge_window_chars` (CHECK >= 0), `judge_window_hash`, `judge_input_failures int NOT NULL DEFAULT 0` (CHECK >= 0) | DDL | tx on |
@@ -3819,18 +3819,18 @@ Kind codes: DDL = table/column/constraint/index DDL; FN = function or trigger (r
 | 300 | memory_proposals (`v300`) | table `memory_proposals` (PK principal_kind, principal_id, request_id; kind CHECK timeline/link); indexes `memory_proposals_request_idx`, `_pending_actor_idx`, `_pending_source_idx` (partial awaiting_owner), `_closed_idx`; RLS | DDL | tx on |
 | 301 | member_email (`v301`) | `access_members.email TEXT`; UNIQUE index `access_members_email_key` | DDL | tx on |
 | 302 | link_transitions_source (`v302`) | `link_transitions.link_source TEXT`; IDX-ON `link_transitions_identity_next_idx` (UNIQUE ... NULLS NOT DISTINCT over origin_page_id, from/to, link_type, link_source, kind, occurred_on, producer); then one transaction: DROP `link_transitions_identity_idx`, RENAME next index to `link_transitions_identity_idx`; lock-timeout handling; throws if another session is building it | DDL + IDX-ON + index rename | TX-F; handler; kind branches (Postgres timeouts) |
-| 303 | access_page_rules (`v303`) | CONSTRAINT `access_rules_prefix_check` and `access_pending_coverage_prefix_check` replaced with folder-or-page check; FN `gbrain_access_folder_rules` re-create (trailing '/' or exact match); FN `gbrain_access_pending_covers` re-create | DDL constraint + FN | tx on |
-| 304 | access_owner_origin (`v304`) | FN `gbrain_access_origin_closed_for` (new), `gbrain_access_origin_hidden_for` (new) (plpgsql); pending-coverage and alias/rename resolution | FN | tx on |
-| 305 | access_lineage_designs (`v305`) | `access_rules.covers_derived BOOLEAN NOT NULL DEFAULT true`; `access_members.kind TEXT NOT NULL DEFAULT 'person'` + CHECK in (person, audience); FN `gbrain_access_lineage_rules` (new); FN `gbrain_access_origin_restricted` re-create | DDL + FN | tx on |
+| 303 | access_page_rules (`v303`) | CONSTRAINT `access_rules_prefix_check` and `access_pending_coverage_prefix_check` replaced with folder-or-page check; FN `10xbrain_access_folder_rules` re-create (trailing '/' or exact match); FN `10xbrain_access_pending_covers` re-create | DDL constraint + FN | tx on |
+| 304 | access_owner_origin (`v304`) | FN `10xbrain_access_origin_closed_for` (new), `10xbrain_access_origin_hidden_for` (new) (plpgsql); pending-coverage and alias/rename resolution | FN | tx on |
+| 305 | access_lineage_designs (`v305`) | `access_rules.covers_derived BOOLEAN NOT NULL DEFAULT true`; `access_members.kind TEXT NOT NULL DEFAULT 'person'` + CHECK in (person, audience); FN `10xbrain_access_lineage_rules` (new); FN `10xbrain_access_origin_restricted` re-create | DDL + FN | tx on |
 | 306 | member_page_withdrawal_scope (`v306`) | [facts/withdrawal-schema.ts] `FACT_WITHDRAWAL_PRESERVE_FUNCTION_SQL`; [facts/insert-guard-schema.ts] `FACT_INSERT_GUARD_FUNCTION_SQL` (FN re-creates) | FN redefine | tx on |
 | 307 | page_label_guards (`v307`) | table `page_label_guards` (page_id PK FK pages); RLS | DDL | tx on |
-| 308 | access_labelled_only (`v308`) | `access_members.labelled_only BOOLEAN NOT NULL DEFAULT false`; FN `gbrain_access_origin_labelled_for` (new) | DDL + FN | tx on |
-| 309 | requester_scope (`v309`) | `access_tokens.reads_unscoped`, `oauth_clients.reads_unscoped` (TIMESTAMPTZ); FN `gbrain_access_refresh_serves` (new, sets config `access.serves_derived`) and `gbrain_access_refresh_serves_trigger`; TRIGGERs `access_members_refresh_serves` (AFTER INSERT/DELETE/UPDATE OF disabled_at, tombstoned_at), `config_serves_refresh` and `config_serves_refresh_delete` on config; config `access.serves_since` inserted; `UPDATE config SET value = derived` | DDL + FN + TRIGGER + config seed | tx on |
+| 308 | access_labelled_only (`v308`) | `access_members.labelled_only BOOLEAN NOT NULL DEFAULT false`; FN `10xbrain_access_origin_labelled_for` (new) | DDL + FN | tx on |
+| 309 | requester_scope (`v309`) | `access_tokens.reads_unscoped`, `oauth_clients.reads_unscoped` (TIMESTAMPTZ); FN `10xbrain_access_refresh_serves` (new, sets config `access.serves_derived`) and `10xbrain_access_refresh_serves_trigger`; TRIGGERs `access_members_refresh_serves` (AFTER INSERT/DELETE/UPDATE OF disabled_at, tombstoned_at), `config_serves_refresh` and `config_serves_refresh_delete` on config; config `access.serves_since` inserted; `UPDATE config SET value = derived` | DDL + FN + TRIGGER + config seed | tx on |
 | 310 | mcp_request_log_rollup (`v310`) | table `mcp_request_log_rollup`; RLS | DDL | tx on |
-| 311 | concept_inputs_private (`v311`) | FN `gbrain_concept_inputs_private(page_id) RETURNS boolean` (new) | FN | tx on |
-| 312 | guest_notes (`v312`) | [guests/schema.ts] `GUEST_NOTES_SCHEMA_SQL`: tables `guest_marks`, `guest_promotions`, `guest_sources`; indexes `guest_marks_audience_saved_idx`, `guest_promotions_guest_page_idx`; TRIGGERs `guest_marks_immutable`, `guest_source_database_only`; FN `gbrain_guard_guest_records`; RLS; [trust/schema.ts] `GUEST_AWARE_STAMP_TIER_FUNCTION` | DDL + FN + TRIGGER | tx on |
+| 311 | concept_inputs_private (`v311`) | FN `10xbrain_concept_inputs_private(page_id) RETURNS boolean` (new) | FN | tx on |
+| 312 | guest_notes (`v312`) | [guests/schema.ts] `GUEST_NOTES_SCHEMA_SQL`: tables `guest_marks`, `guest_promotions`, `guest_sources`; indexes `guest_marks_audience_saved_idx`, `guest_promotions_guest_page_idx`; TRIGGERs `guest_marks_immutable`, `guest_source_database_only`; FN `10xbrain_guard_guest_records`; RLS; [trust/schema.ts] `GUEST_AWARE_STAMP_TIER_FUNCTION` | DDL + FN + TRIGGER | tx on |
 | 313 | wake_events (`v313`) | `wake_subscriptions.target_ref TEXT`; tables `wake_crons`, `wake_cron_runs` (+ index `wake_cron_runs_name_idx`), `wake_terms_acceptances`, `wake_forgets` (UNIQUE partial `wake_forgets_pending_unique`, index `wake_forgets_due_idx`); RLS x4 | DDL | tx on |
-| 314 | guest_notes_fail_closed (`v314`) | FN `gbrain_guard_guest_records` and `GUEST_FAIL_CLOSED_STAMP_TIER_FUNCTION` re-create; DO block: UNIQUE index `guest_promotions_link_key` (guest_page_id, target_source_id, target_slug) if no duplicates, else RAISE WARNING and no index | FN + conditional index | tx on |
+| 314 | guest_notes_fail_closed (`v314`) | FN `10xbrain_guard_guest_records` and `GUEST_FAIL_CLOSED_STAMP_TIER_FUNCTION` re-create; DO block: UNIQUE index `guest_promotions_link_key` (guest_page_id, target_source_id, target_slug) if no duplicates, else RAISE WARNING and no index | FN + conditional index | tx on |
 | 315 | facts_context_head_index (`v315`) | IDX-ON `idx_facts_context_head` (source_id, md5(split_part(context, ' — ', 1)) WHERE source_markdown_slug IS NULL) | IDX-ON | handler |
 | 316 | pages_source_type_index (`v316`) | IDX-ON `idx_pages_source_type` (source_id, type WHERE deleted_at NULL) | IDX-ON | handler |
 | 317 | pages_projection_waiting_index (`v317`) | IDX-ON `idx_pages_projection_waiting` (partial: text projection revision differs from knowledge revision and from ACTIVATION_SERVED_REVISION) | IDX-ON | handler |
@@ -3870,25 +3870,25 @@ Most of the 158 migrations are DDL only. A fresh Rust schema can take the final 
 
 - Plain add-column, add-table, and add-index migrations (most rows above, e.g. 166, 171, 175, 177, 180, 182, 190, 192, 220, 238, 243, 244, 246, 247, 251, 253, 258, 261, 262, 268, 274, 280, 289, 293, 298, 301, 307, 310, 313 and similar). Their output is simply part of the final table definition.
 - Function and trigger redefinitions: keep only the last definition. Many functions are redefined several times across the range:
-  - `gbrain_access_origin_restricted`: 282, 283, 285, 305.
-  - `gbrain_access_folder_rules`: 283, 303.
-  - `gbrain_access_state_unreadable`: 283, 285.
-  - `gbrain_require_managed_writer`: 193, 197, 198, 226, 272, 278.
-  - `gbrain_guard_deferred_request`: 292, 294.
-  - `gbrain_guard_inserted_facts`: 264, 279.
-  - `gbrain_guard_guest_records`: 312, 314.
-  - `gbrain_fact_*` and `FACT_INSERT_GUARD` / `FACT_WITHDRAWAL_PRESERVE`: 169/174, 211, 306.
+  - `10xbrain_access_origin_restricted`: 282, 283, 285, 305.
+  - `10xbrain_access_folder_rules`: 283, 303.
+  - `10xbrain_access_state_unreadable`: 283, 285.
+  - `10xbrain_require_managed_writer`: 193, 197, 198, 226, 272, 278.
+  - `10xbrain_guard_deferred_request`: 292, 294.
+  - `10xbrain_guard_inserted_facts`: 264, 279.
+  - `10xbrain_guard_guest_records`: 312, 314.
+  - `10xbrain_fact_*` and `FACT_INSERT_GUARD` / `FACT_WITHDRAWAL_PRESERVE`: 169/174, 211, 306.
   - The search-vector trigger function: 232, 245, 281.
 - Constraints added as NOT VALID and then VALIDATE: 167, 191, 233, 273. Keep only the validated end state.
 - Index build and drop sequences that exist only for online rebuild on Postgres: 165, 170, 172, 173, 179, 187, 219, 222, 223, 224, 225, 231, 240, 241, 250, 252, 254, 256, 257, 259, 260, 267, 269, 270, 271, 276, 284, 291, 302, 315, 316, 317. The final index set is all a fresh schema needs. Dropped indexes need no entry: `idx_facts_ontology_dedup` (188), `persistence_requests_committed_watermark` (223), `pages_last_retrieved_at_idx` (224), `idx_chunks_embedding_null` (225), and the old `link_transitions_identity_idx` (302, replaced by the NULLS NOT DISTINCT version).
-- RLS enables: collapse to enabled-on-every-gbrain-table (v275 is the backfill). The conditional `rolbypassrls` guard exists only for Postgres roles, and RLS does not exist in an embedded engine.
+- RLS enables: collapse to enabled-on-every-10xbrain-table (v275 is the backfill). The conditional `rolbypassrls` guard exists only for Postgres roles, and RLS does not exist in an embedded engine.
 - PGLite-only (196) and Postgres-only (275, 248 ANALYZE) branches: drop them.
 
 Keep the handler-only migrations' effect (non-transactional, after SQL) in mind: a migration whose SQL is empty and whose effect is in the handler will run that effect again on a retry.
 
 ### Parity risks noted
 
-- Access-control state is enforced by SQL functions and triggers (v282 through v318 define `gbrain_access_*`, `gbrain_guard_*`, `gbrain_refuse_purged_*`, `*_refresh_serves`). Embedded storage without RLS must reproduce these checks in Rust or the access model silently changes.
+- Access-control state is enforced by SQL functions and triggers (v282 through v318 define `10xbrain_access_*`, `10xbrain_guard_*`, `10xbrain_refuse_purged_*`, `*_refresh_serves`). Embedded storage without RLS must reproduce these checks in Rust or the access model silently changes.
 - Row-level security is enabled conditionally on `rolbypassrls`/`rolsuper`, and v275 and v318 depend on the database role's ownership of functions. Neither concept exists in an embedded engine. Their intent (deny-by-default on write roles) must be ported explicitly.
 - `v282` relies on `config.access.restrictions_present` (sticky flag set by trigger) to keep pre-upgrade read paths. Losing the sticky semantics changes read behavior for brains without restrictions.
 - `v282` and `v283` do not backfill existing rows. Pages carry NULL `page_readers` and `folder_rule_ids` until `core/repair/access.ts` or `core/access/policy.ts` runs. A Rust upgrade that skips these repairs leaves restricted pages readable.

@@ -28,9 +28,9 @@ import { __setEmbedTransportForTests, configureGateway, resetGateway } from '../
 import { withEnv } from './helpers/with-env.ts';
 
 const caseSensitive = process.platform === 'linux';
-const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'gbrain-6543-d3-'));
+const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'tenxbrain-6543-d3-'));
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const env = { GBRAIN_HOME: home, GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'false' };
+const env = { TENX_HOME: home, TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'false' };
 const origFetch = globalThis.fetch;
 let engine: PGLiteEngine;
 
@@ -56,7 +56,7 @@ beforeEach(() => {
 afterEach(() => { globalThis.fetch = origFetch; __setEmbedTransportForTests(null); resetGateway(); });
 
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 

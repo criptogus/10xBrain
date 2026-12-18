@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
 done
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
-WORK="${WORK:-$(mktemp -d "${TMPDIR:-/tmp}/gbrain-parity-XXXXXX")}"
+WORK="${WORK:-$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-parity-XXXXXX")}"
 mkdir -p "$WORK"
 BASE_TREE="$WORK/base-tree"
 HARNESS=scripts/bench/contract-parity.ts

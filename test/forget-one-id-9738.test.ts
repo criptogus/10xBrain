@@ -1,5 +1,5 @@
 /**
- * #9738: `gbrain forget` withdraws one fact per run. Given several ids it used to withdraw the first, print success,
+ * #9738: `tenxbrain forget` withdraws one fact per run. Given several ids it used to withdraw the first, print success,
  * exit 0 and leave the rest active without a word. It now refuses before touching anything when more than one fact id
  * is given, so no id is skipped silently. A number that is the value of a flag (--reason 42) is not a fact id.
  *
@@ -24,8 +24,8 @@ const SLUG = 'people/alice-example';
 const CLAIMS = ['Alice founded acme-example', 'Alice lives in Lisbon', 'Alice prefers tea'];
 
 for (const kind of testBackends()) {
-  describe(`#9738 gbrain forget takes one fact id (${kind})`, () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-forget-one-id-'));
+  describe(`#9738 tenxbrain forget takes one fact id (${kind})`, () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-forget-one-id-'));
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let ids: number[];
@@ -39,7 +39,7 @@ for (const kind of testBackends()) {
       console.error = (...parts: unknown[]) => { err.push(parts.map(String).join(' ') + '\n'); };
       _resetCliExitVerdictForTests();
       let code: number;
-      try { await withEnv({ GBRAIN_HOME: home }, fn); } finally {
+      try { await withEnv({ TENX_HOME: home }, fn); } finally {
         process.stdout.write = o; process.stderr.write = e; console.error = consoleError;
         code = currentExitCode();
         _resetCliExitVerdictForTests();
@@ -50,16 +50,16 @@ for (const kind of testBackends()) {
     const active = async () => (await engine.executeRaw<{ id: number }>(
       'SELECT id FROM facts WHERE entity_slug=$1 AND expired_at IS NULL ORDER BY id', [SLUG])).map(r => Number(r.id));
 
-    beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { const pglite = new PGLiteEngine(); await pglite.connect({}); await pglite.initSchema(); engine = pglite; close = () => pglite.disconnect(); }
       await registerLocalWriter(engine, 'cli');
       const rows = CLAIMS.map((claim, i) => `| ${i + 1} | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`).join('\n');
-      await importFromContent(engine, SLUG, `---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\n<!--- gbrain:facts:begin -->
+      await importFromContent(engine, SLUG, `---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows}
-<!--- gbrain:facts:end -->\n`, { noEmbed: true, sourceId: 'default' });
+<!--- tenxbrain:facts:end -->\n`, { noEmbed: true, sourceId: 'default' });
       await runExtractFacts(engine, { slugs: [SLUG] });
       ids = await active();
       expect(ids).toHaveLength(3);

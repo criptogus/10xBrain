@@ -2,7 +2,7 @@
  * Dec-14 outside small-fix wave (hermetic CLI, help, skill-resolver, registry, and wave-classification regressions):
  *   - #11532: unreadable config.json warns skill_resolver_config_unreadable even in an empty home
  *   - #11639: doctor --no-embed help surfaces disclose that effect repairs still re-embed
- *   - #11671: gbrain skills share refuses mutually exclusive proposal actions before reading proposals
+ *   - #11671: tenxbrain skills share refuses mutually exclusive proposal actions before reading proposals
  *   - #11673: expired doctor budget reports text_projection_readiness once when an engine is connected
  *   - #11663: waveRepairKind / classifyWaveFindings / bannerFindingLine route fence-only Git holds to fences
  */
@@ -50,7 +50,7 @@ describe('#11532 skill_resolver unreadable config in an empty home', () => {
   });
 
   test('invalid JSON config.json warns skill_resolver_config_unreadable', async () => {
-    const home = mkScratch('gbrain-11532-badjson-');
+    const home = mkScratch('tenxbrain-11532-badjson-');
     writeFileSync(join(home, 'config.json'), '{');
     await withEnv(isolatedHarnessEnv(home), async () => {
       const check = skillResolverCheck(await skillResolverView(home));
@@ -60,7 +60,7 @@ describe('#11532 skill_resolver unreadable config in an empty home', () => {
   });
 
   test('non-object JSON config.json warns skill_resolver_config_unreadable', async () => {
-    const home = mkScratch('gbrain-11532-array-');
+    const home = mkScratch('tenxbrain-11532-array-');
     writeFileSync(join(home, 'config.json'), '[]');
     await withEnv(isolatedHarnessEnv(home), async () => {
       const check = skillResolverCheck(await skillResolverView(home));
@@ -70,7 +70,7 @@ describe('#11532 skill_resolver unreadable config in an empty home', () => {
   });
 
   test('empty home without config.json still returns null', async () => {
-    const home = mkScratch('gbrain-11532-empty-');
+    const home = mkScratch('tenxbrain-11532-empty-');
     await withEnv(isolatedHarnessEnv(home), async () => {
       expect(skillResolverCheck(await skillResolverView(home))).toBeNull();
     });
@@ -101,10 +101,10 @@ describe('#11639 doctor --no-embed help accuracy', () => {
 
 describe('#11671 skills share refuses mutually exclusive proposal actions', () => {
   function runShare(args: string[]) {
-    const root = mkScratch('gbrain-11671-');
-    const gbrainHome = join(root, 'gbrain-home');
+    const root = mkScratch('tenxbrain-11671-');
+    const tenxbrainHome = join(root, 'tenxbrain-home');
     const home = join(root, 'home');
-    mkdirSync(gbrainHome, { recursive: true });
+    mkdirSync(tenxbrainHome, { recursive: true });
     mkdirSync(home, { recursive: true });
     const proc = Bun.spawnSync(
       [process.execPath, join(ROOT, 'src/cli.ts'), 'skills', 'share', ...args, '--json'],
@@ -112,7 +112,7 @@ describe('#11671 skills share refuses mutually exclusive proposal actions', () =
         cwd: ROOT,
         env: {
           ...process.env,
-          GBRAIN_HOME: gbrainHome,
+          TENX_HOME: tenxbrainHome,
           HOME: home,
           CLAUDE_CONFIG_DIR: join(home, '.claude'),
           CLAUDECODE: '',
@@ -247,9 +247,9 @@ describe('#11663 fence-only Git hold wave repair kind and classification', () =>
     expect(pending).toMatchObject({ check_id: 'git_held_files', class: 'pending', repair_kind: 'fences' });
     const [consent] = classifyWaveFindings([f], [f], {
       repairs: [],
-      repairs_skipped: [{ step: 1, id: 'repair:fences', kind: 'fences', affected: 1, command: 'gbrain repair fences --apply', requires_user_agreement: true, protected: true, paid: true, embeds: 'effect', est_usd_cost: 0, lifetime_ids: 1, checks: ['fence_integrity'], rationale: '1 item' }],
+      repairs_skipped: [{ step: 1, id: 'repair:fences', kind: 'fences', affected: 1, command: 'tenxbrain repair fences --apply', requires_user_agreement: true, protected: true, paid: true, embeds: 'effect', est_usd_cost: 0, lifetime_ids: 1, checks: ['fence_integrity'], rationale: '1 item' }],
     });
-    expect(consent).toMatchObject({ check_id: 'git_held_files', class: 'consent_required', repair_kind: 'fences', command: 'gbrain repair fences --apply' });
+    expect(consent).toMatchObject({ check_id: 'git_held_files', class: 'consent_required', repair_kind: 'fences', command: 'tenxbrain repair fences --apply' });
   });
 
   test('header-only and mixed holds keep frontmatter explicit_kind_required with scoped preview', () => {
@@ -261,7 +261,7 @@ describe('#11663 fence-only Git hold wave repair kind and classification', () =>
         check_id: 'git_held_files',
         class: 'explicit_kind_required',
         repair_kind: 'frontmatter',
-        command: 'gbrain repair frontmatter --source grove',
+        command: 'tenxbrain repair frontmatter --source grove',
       });
     }
   });
@@ -271,6 +271,6 @@ describe('#11663 fence-only Git hold wave repair kind and classification', () =>
     const after = makeFinding('ok', { held: 0, fences: 0 });
     const [cleared] = classifyWaveFindings([before], [after], { repairs: [], repairs_skipped: [] });
     expect(cleared).toMatchObject({ check_id: 'git_held_files', class: 'cleared', repair_kind: 'fences' });
-    expect(bannerFindingLine(before)).toContain('preview with: gbrain repair content --source grove');
+    expect(bannerFindingLine(before)).toContain('preview with: tenxbrain repair content --source grove');
   });
 });

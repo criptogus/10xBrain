@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gb } from './helpers/agent-journey.ts';
 
-const MARKER = '[gbrain degraded: ';
+const MARKER = '[tenxbrain degraded: ';
 let home: string;
 let chosen: string;
 
@@ -31,8 +31,8 @@ async function brain(prefix: string, initArgs: string[]): Promise<string> {
 }
 
 beforeAll(async () => {
-  home = await brain('gbrain-degraded-cli-', ['--embedding-model', 'openai:text-embedding-3-small', '--skip-embed-check']);
-  chosen = await brain('gbrain-keyless-cli-', ['--no-embedding']);
+  home = await brain('tenxbrain-degraded-cli-', ['--embedding-model', 'openai:text-embedding-3-small', '--skip-embed-check']);
+  chosen = await brain('tenxbrain-keyless-cli-', ['--no-embedding']);
 }, 180_000);
 
 afterAll(() => { for (const dir of [home, chosen]) rmSync(dir, { recursive: true, force: true }); });

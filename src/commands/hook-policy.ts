@@ -1,16 +1,16 @@
 /**
- * gbrain hook pre-tool | post-tool (GST-4183 3c-B; three-features plan PR 3 item 9; R2-E, R2-I, R2-O, R2-P): the harness
- * policy hook. Engine-free like every hook event: it asks a running gbrain serve over its socket (authoritative: the
+ * tenxbrain hook pre-tool | post-tool (GST-4183 3c-B; three-features plan PR 3 item 9; R2-E, R2-I, R2-O, R2-P): the harness
+ * policy hook. Engine-free like every hook event: it asks a running tenxbrain serve over its socket (authoritative: the
  * policy, tool map, budgets and approvals read now, policy/hook-serve.ts) and, only when serve cannot answer, decides
  * from the served snapshot file (policy/served.ts), which never lets a mapped call through. The whole call is bounded by
  * HOOK_DEADLINE_MS; past it the answer is policy_hook_timeout (ask; deny on Codex).
  *
  * --harness claude-code (default) | codex | openclaw picks the output shape (policy/hook.ts renderHookOutput). The hook
- * entry is written once with no matcher (R2-I); the shell prefilter in front of it (setup/policy-hook.ts) skips gbrain
+ * entry is written once with no matcher (R2-I); the shell prefilter in front of it (setup/policy-hook.ts) skips tenxbrain
  * for a tool the published map does not name. Heartbeat lines carry the event, the code and the duration, never the
  * tool input.
  */
-import { isThinClient, loadConfig, type GBrainConfig } from '../core/config.ts';
+import { isThinClient, loadConfig, type TenxBrainConfig } from '../core/config.ts';
 import { hookResolveSocketForConfig, IPC_UNAVAILABLE, readIpcSecretForConfig, requestPolicyHook } from '../core/context/resolve-ipc.ts';
 import { boundHookInput } from '../core/context/policy-hook-ipc.ts';
 import { writeHeartbeat } from '../core/context/hook-heartbeat.ts';
@@ -23,10 +23,10 @@ export interface PolicyHookIo {
   stdin?: string;
   write?: (s: string) => void;
   /** undefined: the real config; null: none (no serve to ask). */
-  configOverride?: GBrainConfig | null;
-  /** The gbrain home served.json is read from and the post spool written to (default: this install's). */
+  configOverride?: TenxBrainConfig | null;
+  /** The tenxbrain home served.json is read from and the post spool written to (default: this install's). */
   home?: string;
-  /** Test seam for the thin-client fetch (gbrain hook policy-fetch). */
+  /** Test seam for the thin-client fetch (tenxbrain hook policy-fetch). */
   spawnFn?: (argv: string[]) => void;
   deadlineMs?: number;
   disableTelemetry?: boolean;
@@ -49,10 +49,10 @@ async function readStdin(io: PolicyHookIo, ms: number): Promise<Record<string, u
   } catch { return null; }
 }
 
-const configOf = (io: PolicyHookIo): GBrainConfig | null => io.configOverride !== undefined ? io.configOverride : loadConfig();
+const configOf = (io: PolicyHookIo): TenxBrainConfig | null => io.configOverride !== undefined ? io.configOverride : loadConfig();
 
 /** Serve's answer, or null when serve cannot give one (not running, older, refused). The input goes bounded (boundHookInput). */
-async function askServe(cfg: GBrainConfig | null, phase: 'pre' | 'post', call: ToolCall): Promise<HookAnswer | null> {
+async function askServe(cfg: TenxBrainConfig | null, phase: 'pre' | 'post', call: ToolCall): Promise<HookAnswer | null> {
   const socket = await hookResolveSocketForConfig(cfg, undefined, { delegation: true }).catch(() => null);
   const secret = socket ? readIpcSecretForConfig(cfg) : null;
   if (!socket || !secret) return null;
@@ -78,7 +78,7 @@ export async function decidePolicyHook(io: PolicyHookIo, phase: 'pre' | 'post', 
   return decideFromFile(readServedFile(io.home), call);
 }
 
-/** gbrain hook policy-fetch: a thin client refreshes served.json from its brain host (hosted.ts); elsewhere a no-op. */
+/** tenxbrain hook policy-fetch: a thin client refreshes served.json from its brain host (hosted.ts); elsewhere a no-op. */
 async function runPolicyFetch(io: PolicyHookIo): Promise<number> {
   const cfg = configOf(io);
   if (!cfg || !isThinClient(cfg)) return 0;

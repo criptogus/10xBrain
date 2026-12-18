@@ -25,7 +25,7 @@ import {
 
 const dirs: string[] = [];
 const tempDir = (): string => {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-cap-life-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-cap-life-'));
   dirs.push(d);
   return d;
 };

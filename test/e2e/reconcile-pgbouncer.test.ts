@@ -17,10 +17,10 @@ import { disposePersistenceConsumer } from '../../src/core/persistence/service.t
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const pooled = process.env.GBRAIN_PGBOUNCER_URL;
-const direct = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
+const pooled = process.env.TENX_PGBOUNCER_URL;
+const direct = process.env.TENX_PGBOUNCER_DIRECT_URL;
 const available = Boolean(pooled && direct);
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && !available) throw new Error('Reconciliation requires the configured CI PgBouncer fixture.');
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && !available) throw new Error('Reconciliation requires the configured CI PgBouncer fixture.');
 let home: string;
 let database: string;
 let admin: ReturnType<typeof postgres> | undefined;
@@ -29,14 +29,14 @@ let engine: PostgresEngine | undefined;
 beforeAll(async () => {
   if (!available) return;
   assertSafeE2eDatabaseUrl(direct!);
-  home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-pooled-'));
-  database = `gbrain_test_reconcile_pool_${randomUUID().replaceAll('-', '')}`;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-pooled-'));
+  database = `tenxbrain_test_reconcile_pool_${randomUUID().replaceAll('-', '')}`;
   admin = postgres(direct!, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${database}`);
   const url = new URL(pooled!);
   url.pathname = `/${database}`;
   engine = new PostgresEngine();
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     await engine!.connect({ database_url: url.toString(), poolSize: 4 });
     await engine!.initSchema();
   });
@@ -44,7 +44,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (engine) {
-    await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine!); await engine!.disconnect(); });
+    await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine!); await engine!.disconnect(); });
   }
   if (admin) {
     try { if (database) await admin.unsafe(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`); }
@@ -55,7 +55,7 @@ afterAll(async () => {
 
 for (const enabled of [false, true]) {
   test.skipIf(!available)(`transaction-pooled repair restores a private memory write with activation=${enabled}`, async () => {
-    await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       const db = engine!;
       await disposePersistenceConsumer(db);
       await db.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');

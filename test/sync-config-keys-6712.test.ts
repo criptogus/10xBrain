@@ -2,7 +2,7 @@
  * #6712 PR 2 (L3): the `sync.*` keys in three kinds (src/core/sync-config-keys.ts).
  *
  * Protects:
- *   - `config set` of a retired key warns, names its GBRAIN_SYNC_* replacement and writes nothing (exit 0, not a refusal);
+ *   - `config set` of a retired key warns, names its TENX_SYNC_* replacement and writes nothing (exit 0, not a refusal);
  *   - `config get` of a retired key prints the value a sync runs with (env, else the built-in default) and says a
  *     stored value is not applied; the readers really ignore the stored key;
  *   - a rollback key is written with a note naming its window, and `config get` prints the value in effect and
@@ -27,8 +27,8 @@ import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
 const KEYS = [...Object.keys(RETIRED_SYNC_KEYS), ...SYNC_ROLLBACK_KEYS];
-const CLEAR = { GBRAIN_SYNC_HOLD_CAP: undefined, GBRAIN_SYNC_HOLD_ESCALATE_COUNT: undefined, GBRAIN_SYNC_HOLD_ESCALATE_PCT: undefined, GBRAIN_SYNC_PARSER_REGRESSION: undefined,
-  GBRAIN_SYNC_BULK_MAX_TXN_MS: undefined, GBRAIN_SYNC_BULK: undefined, GBRAIN_SYNC_WAIVE_BATCH: undefined, GBRAIN_SYNC_FOREGROUND_PRIORITY: undefined };
+const CLEAR = { TENX_SYNC_HOLD_CAP: undefined, TENX_SYNC_HOLD_ESCALATE_COUNT: undefined, TENX_SYNC_HOLD_ESCALATE_PCT: undefined, TENX_SYNC_PARSER_REGRESSION: undefined,
+  TENX_SYNC_BULK_MAX_TXN_MS: undefined, TENX_SYNC_BULK: undefined, TENX_SYNC_WAIVE_BATCH: undefined, TENX_SYNC_FOREGROUND_PRIORITY: undefined };
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => { for (const key of KEYS) await engine.unsetConfig(key); });
@@ -63,7 +63,7 @@ test('config set of a retired key warns, names its replacement and writes nothin
   const set = await config(['set', 'sync.hold_cap', '200']);
   expect(set.exit).toBeNull();
   expect(set.err).toContain('sync.hold_cap was retired in 0.60.266.0');
-  expect(set.err).toContain('GBRAIN_SYNC_HOLD_CAP=<value>');
+  expect(set.err).toContain('TENX_SYNC_HOLD_CAP=<value>');
   expect(set.err).toContain('nothing was written');
   expect(await engine.getConfig('sync.hold_cap')).toBeNull();
   const removed = await config(['set', 'sync.knock_on_run_limit', '5']);
@@ -77,13 +77,13 @@ test('config get of a retired key prints the value in effect, and a stored value
   await engine.setConfig('sync.parser_regression', 'stop');
   const got = await config(['get', 'sync.hold_cap']);
   expect(got.out).toBe('500');
-  expect(got.err).toContain('built-in default (GBRAIN_SYNC_HOLD_CAP unset)');
+  expect(got.err).toContain('built-in default (TENX_SYNC_HOLD_CAP unset)');
   expect(got.err).toContain('The stored sync.hold_cap=200 is not applied.');
   expect(await readSyncHoldPolicy(engine)).toMatchObject({ cap: 500, parserRegression: 'hold' });
-  await withEnv({ GBRAIN_SYNC_HOLD_CAP: '7' }, async () => {
+  await withEnv({ TENX_SYNC_HOLD_CAP: '7' }, async () => {
     const env = await config(['get', 'sync.hold_cap']);
     expect(env.out).toBe('7');
-    expect(env.err).toContain('environment GBRAIN_SYNC_HOLD_CAP');
+    expect(env.err).toContain('environment TENX_SYNC_HOLD_CAP');
     expect((await readSyncHoldPolicy(engine)).cap).toBe(7);
   });
   await engine.setConfig('sync.bulk_max_txn_ms', '100');
@@ -100,10 +100,10 @@ test('a rollback key is written with its window; get prints the value in effect 
   const got = await config(['get', 'sync.bulk']);
   expect(got.out).toBe('false');
   expect(got.err).toContain('brain config: sync.bulk is a rollback key');
-  await withEnv({ GBRAIN_SYNC_BULK: '1' }, async () => {
+  await withEnv({ TENX_SYNC_BULK: '1' }, async () => {
     const env = await config(['get', 'sync.bulk']);
     expect(env.out).toBe('true');
-    expect(env.err).toContain('environment GBRAIN_SYNC_BULK');
+    expect(env.err).toContain('environment TENX_SYNC_BULK');
   });
   const unset = await config(['get', 'sync.job_drain']);
   expect(unset).toMatchObject({ out: 'true', exit: null });
@@ -123,11 +123,11 @@ test('config get resolves every rollback key the way its reader does', async () 
     [null, '0'], [null, 'false'], [null, '1'], ['false', '1'], ['true', '0'], [null, '']];
   for (const [stored, envValue] of cases) {
     for (const key of SYNC_ROLLBACK_KEYS) { if (stored === null) await engine.unsetConfig(key); else await engine.setConfig(key, stored); }
-    await withEnv({ ...CLEAR, GBRAIN_SYNC_BULK: envValue, GBRAIN_SYNC_WAIVE_BATCH: envValue, GBRAIN_SYNC_FOREGROUND_PRIORITY: envValue }, async () => {
+    await withEnv({ ...CLEAR, TENX_SYNC_BULK: envValue, TENX_SYNC_WAIVE_BATCH: envValue, TENX_SYNC_FOREGROUND_PRIORITY: envValue }, async () => {
       const said = (key: string) => effectiveSyncKey(key, stored)!.value === 'true';
       const bulk = await resolveBulkSettings(engine, false);
       // PGLite turns bulk off for its own reason; only an explicit off is the key's.
-      expect(said('sync.bulk')).toBe(!(bulk.reason && /GBRAIN_SYNC_BULK|sync\.bulk/.test(bulk.reason)));
+      expect(said('sync.bulk')).toBe(!(bulk.reason && /TENX_SYNC_BULK|sync\.bulk/.test(bulk.reason)));
       expect(said('sync.waive_batch')).toBe(await waiverBatchEnabled(engine));
       expect(said('sync.federated_v2')).toBe(await isFederatedV2Enabled(engine));
       resetWriteSwitches();
@@ -146,8 +146,8 @@ test('doctor sync_config_keys reports a stored retired key as unapplied, and is 
   const checks = await syncConfigKeysEntry.run(ctx);
   if (!Array.isArray(checks)) throw new Error('sync_config_keys returned no checks');
   const [check] = checks;
-  expect(check).toMatchObject({ name: 'sync_config_keys', status: 'warn', fix: { argv: ['gbrain', 'config', 'get', 'sync.hold_escalate_count'], actor: 'agent' } });
-  expect(check!.message).toContain('sync.hold_escalate_count=10 (in effect: 50; set GBRAIN_SYNC_HOLD_ESCALATE_COUNT');
+  expect(check).toMatchObject({ name: 'sync_config_keys', status: 'warn', fix: { argv: ['tenxbrain', 'config', 'get', 'sync.hold_escalate_count'], actor: 'agent' } });
+  expect(check!.message).toContain('sync.hold_escalate_count=10 (in effect: 50; set TENX_SYNC_HOLD_ESCALATE_COUNT');
   expect(check!.message).toContain('sync.waive_batch=false (until at least');
   // The documented way to clear it: config unset of the retired key.
   expect((await config(['unset', 'sync.hold_escalate_count'])).exit).toBeNull();

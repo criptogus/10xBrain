@@ -1,11 +1,11 @@
 /**
- * #6910: `gbrain repair ghost-pages` on a source with an adopted shared skillpack.
+ * #6910: `tenxbrain repair ghost-pages` on a source with an adopted shared skillpack.
  *
  * Before the fix the knowledge guard refused the retirement of any ghost under `skills/` (`skill_bundle_required`) and the
  * apply stopped there, so nothing past the first such page in page-id order was retired. Protects: a legacy page under
  * `skills/` that is not a pack member is retired with the other ghosts as a database-only soft delete (no pack file changes);
  * a ghost on a pack member's path (the pack's own file missing) is listed apart with code `ghost_skill_pack_member` and its
- * exact restore command, never approved, and still refused by the guard; doctor `ghost_pages` and `gbrain pages ghosts`
+ * exact restore command, never approved, and still refused by the guard; doctor `ghost_pages` and `tenxbrain pages ghosts`
  * count it apart; and a per-item `caller` refusal during the apply is recorded `refused` with its code while the rest of
  * the approved set still applies. Every case drives a real PGLite brain with a claimed canonical worktree and a really
  * adopted pack.
@@ -54,17 +54,17 @@ interface Fixture { engine: BrainEngine; root: string }
  * file a commit deleted lets the repair remove its page).
  */
 async function fixture(run: (f: Fixture) => Promise<void>): Promise<void> {
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-ghost-skills-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-ghost-skills-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(scratch, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(scratch, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const engine = isolated.engine;
       try {
         const root = join(scratch, 'brain'); mkdirSync(root);
         execFileSync('git', ['init', '-q'], { cwd: root });
-        writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ api_version: 'gbrain-skillpack-v1', name: 'example-pack', version: '1.0.0',
+        writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ api_version: 'tenxbrain-skillpack-v1', name: 'example-pack', version: '1.0.0',
           description: 'Synthetic fixture', author: 'Example Maintainer', license: 'MIT', homepage: 'https://example.com/skills',
-          gbrain_min_version: '0.51.0', brain_resident: true, skills: ['skills/alpha'] }));
+          tenxbrain_min_version: '0.51.0', brain_resident: true, skills: ['skills/alpha'] }));
         await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=$2', [root, SOURCE]);
         for (const slug of [SKILL, MEMBER, ...ORDINARY, 'notes/keep']) {
           await engine.putPage(slug, { type: 'note', title: slug, compiled_truth: `${slug} body.` }, { sourceId: SOURCE });

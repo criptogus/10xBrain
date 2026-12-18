@@ -121,7 +121,7 @@ describe('two or more client processes on one owner', () => {
   let role: OwnerRole;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-'));
     db = join(dir, 'brain.rust');
     owner = new PGLiteEngine();
     await owner.connect({});
@@ -243,7 +243,7 @@ describe('deadlines, cancel and permits', () => {
   let server: NonNullable<Awaited<ReturnType<typeof serveOwnerEngine>>>;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-dl-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-dl-'));
     owner = new PGLiteEngine();
     await owner.connect({});
     await owner.initSchema();
@@ -485,7 +485,7 @@ describe('frame caps', () => {
   });
 
   test('a result over the cap ends the call with response_too_large and does not hang', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-cap-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-cap-'));
     // A stand-in owner engine: only getConfig is called, and it answers more than the cap.
     const owner = { kind: 'pglite', getConfig: async () => 'x'.repeat(8192) } as unknown as BrainEngine;
     const served = await serveOwnerEngine(owner, join(dir, 'owner.sock'), { maxFrameBytes: 4096 });
@@ -507,7 +507,7 @@ describe('frame caps', () => {
 
 describe('the writer gate on the owner socket', () => {
   test('snapshot calls run while the gate holds a whole import back for the open transaction', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-gate-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-gate-'));
     let end!: () => void;
     const transactionEnds = new Promise<void>((resolve) => { end = resolve; });
     let open = true;
@@ -558,7 +558,7 @@ describe('the writer gate on the owner socket', () => {
 
 describe('closing the owner server', () => {
   test('close() resolves only after every running engine call has settled', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-close-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-close-'));
     let finished = false;
     // A member that keeps working for 300 ms after its abort, as a store write that must finish its step would.
     const owner = {
@@ -605,7 +605,7 @@ describe('an owner that exits', () => {
   const configAddon = { target: 'linux-x64-glibc', engine_abi: 1, Pool: class { async shutdown() {} }, Brain: ConfigBrain } as never;
 
   test('a client installed without rejoin: calls in flight end outcome_unknown and later calls fail fast with not_sent', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-exit-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-exit-'));
     const db = join(dir, 'brain.rust');
     const { child } = await ownerChild(db);
     try {
@@ -630,7 +630,7 @@ describe('an owner that exits', () => {
   }, 60_000);
 
   test('a Rust engine client reaches the new owner on its next call, with no restart', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-handoff-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-handoff-'));
     const db = join(dir, 'brain.rust');
     const first = await ownerChild(db);
     let second: Awaited<ReturnType<typeof ownerChild>> | undefined;
@@ -662,7 +662,7 @@ describe('an owner that exits', () => {
   }, 60_000);
 
   test('with no other owner, a Rust engine client becomes the owner on its next call and serves it from its store', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-takeover-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-takeover-'));
     const db = join(dir, 'brain.rust');
     const { child } = await ownerChild(db);
     const rust = openRustEngine({ addon: configAddon, databasePath: db, ownerWaitMs: 5_000 });
@@ -711,7 +711,7 @@ describe('an owner that exits', () => {
 
     // Value: protects=the first ordinary call after owner death starts the rejoin, and calls at once share one election and one open; fails_when=only whole ops rejoin or each call elects; why_new=failover tests began with a whole op; seam=none; no_claim=handoff
     test('first ordinary calls made at once after the owner dies become the owner together: one store open, results kept', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-first-call-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-first-call-'));
       const db = join(dir, 'brain.rust');
       const first = await ownerChild(db);
       const opened = { n: 0 };
@@ -736,7 +736,7 @@ describe('an owner that exits', () => {
 
     // Value: protects=a member kept from the client connection (a bound method) never starts a second election once this engine is the owner, so the owner keeps its one lock and server and its calls are served in process; fails_when=a call on a closed connection elects again with no check that the connection is still the engine's own, so the owner connects to its own socket and drops its lock; why_new=every call above goes through the engine's current members; seam=none; no_claim=a method kept from an owner that was replaced by another owner
     test('a method kept from the client connection, called again after this engine became the owner, runs in process and leaks no second owner', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-kept-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-kept-'));
       const db = join(dir, 'brain.rust');
       const first = await ownerChild(db);
       const opened = { n: 0 };
@@ -768,7 +768,7 @@ describe('an owner that exits', () => {
     describe('a call that ends during the election', () => {
       /** Kills the owner, starts `start` on the first call after it, and returns its outcome and whether this process owns the brain. */
       async function duringElection(start: (brain: BrainEngine) => Promise<unknown>, written: string[] = []) {
-        const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-cancel-election-'));
+        const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-cancel-election-'));
         const db = join(dir, 'brain.rust');
         const first = await ownerChild(db);
         const opened = { n: 0 };
@@ -829,7 +829,7 @@ describe('an owner that exits', () => {
     // Value: protects=a call made while this process is still opening the store it just took over (not the call that started the takeover) is checked again after the open, so a write cancelled or past its deadline in that time is never written; fails_when=the call waits for the open and then runs with no check; why_new=the tests above end the call that starts the election, which the owner client checks, not a second call that reaches the engine while the store opens; seam=none; no_claim=how many calls may wait for one open
     describe('a second call made while the store is still opening after a takeover', () => {
       async function whileOpening(second: (brain: BrainEngine) => Promise<unknown>, written: string[]) {
-        const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-open-wait-'));
+        const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-open-wait-'));
         const db = join(dir, 'brain.rust');
         const first = await ownerChild(db);
         const rust = openRustEngine({ addon: writingAddon({ n: 0 }, written, 400), databasePath: db, ownerWaitMs: 5_000 });
@@ -895,7 +895,7 @@ describe('an owner that exits', () => {
       const whileHeld = (call: Promise<unknown>) => Promise.race([outcomeOf(call), Bun.sleep(2_000).then(() => 'still waiting')]);
 
       async function heldTakeover(act: (rust: RustEngine, gated: ReturnType<typeof gatedAddon>) => Promise<string>, written: string[]) {
-        const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-held-open-'));
+        const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-held-open-'));
         const db = join(dir, 'brain.rust');
         const first = await ownerChild(db);
         const gated = gatedAddon(written);
@@ -993,7 +993,7 @@ describe('an owner that exits', () => {
 
     // Value: protects=a whole operation whose takeover fails because the store will not open ends with that permanent error, not a retryable not_sent; fails_when=the whole-operation path swallows every election error and reports owner_unavailable not_sent, so the caller retries a store that cannot open; why_new=the ordinary-member path rethrew election errors, the whole-operation path did not and no test covered it; seam=none; no_claim=which store faults map to rust_store_unreadable (store-errors tests)
     test('a whole operation whose takeover finds the store unreadable ends rust_store_unreadable, not retryable', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-unreadable-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-unreadable-'));
       const db = join(dir, 'brain.rust');
       const first = await ownerChild(db);
       const addon = { target: 'linux-x64-glibc', engine_abi: 1, Pool: class { async shutdown() {} },
@@ -1014,7 +1014,7 @@ describe('an owner that exits', () => {
 
     // Value: protects=a takeover that a remote job's call starts does not hand that job's authority to the owner server, so later local callers of the owner are not refused as remote; fails_when=the election and the owner server run in the caller's async context, so every served call carries the remote job's submission authority; why_new=every takeover test above started from a call with no authority; seam=a stub store, so the local importManagedFiles is checked only to get past the trusted-CLI gate, not to import; no_claim=a real managed import through the new owner
     test('a takeover started by a remote job\'s call: the owner serves later callers with no authority, and a local managed import is not refused', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-detached-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-detached-'));
       const db = join(dir, 'brain.rust');
       const first = await ownerChild(db);
       const addon = { target: 'linux-x64-glibc', engine_abi: 1, Pool: class { async shutdown() {} },
@@ -1041,7 +1041,7 @@ describe('an owner that exits', () => {
 
     // Value: protects=the first ordinary call after owner death reaches a new owner in another process on a fresh connection; fails_when=it ends owner_unavailable or runs locally; why_new=failover tests began with a whole op, never an ordinary call, for a new owner elsewhere; seam=none; no_claim=takeover
     test('a first ordinary call after the owner dies goes to the new owner on a new connection, without opening this store', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-first-handoff-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-first-handoff-'));
       const db = join(dir, 'brain.rust');
       const first = await ownerChild(db);
       let second: Awaited<ReturnType<typeof ownerChild>> | undefined;
@@ -1070,7 +1070,7 @@ describe('an owner that exits', () => {
   });
 });
 
-describe('a CLI write on a Rust brain whose owner is gbrain serve', () => {
+describe('a CLI write on a Rust brain whose owner is tenxbrain serve', () => {
   const BRAIN = '10000000-0000-4000-8000-0000000000aa';
   let owner: PGLiteEngine;
   beforeAll(async () => { owner = new PGLiteEngine(); await owner.connect({}); }, 120_000);
@@ -1078,18 +1078,18 @@ describe('a CLI write on a Rust brain whose owner is gbrain serve', () => {
 
   // Skipped in this slice: needs the shared-TS wiring (import-file, persistence/local-client, the transaction member) that lands in the next slice.
   test.skip('put_page goes to the serve owner\'s persistence socket; with no serve owner the engine path runs', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-cli-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-cli-'));
     const db = join(dir, 'brain.rust');
     mkdirSync(db, { recursive: true });
     const config = { engine: 'rust', database_path: db } as never;
-    const folder = join(dir, '.gbrain', 'persistence');
+    const folder = join(dir, '.tenxbrain', 'persistence');
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'a'.repeat(64), lane: 'cli' }), { mode: 0o600 });
     const seen: PersistenceIpcRequest[] = [];
     let ownerServer: Awaited<ReturnType<typeof serveOwnerEngine>> = null;
     let persistence: Awaited<ReturnType<typeof startPersistenceIpcServer>> = null;
     try {
-      await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host' }, async () => {
+      await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host' }, async () => {
         const params = () => ({ slug: 'notes/a', content: 'body' });
         // No owner: the caller opens the brain itself.
         expect(await maybeDelegateLocalOperation('put_page', params(), config, { brain: 'host', cwd: dir })).toEqual({ handled: false });
@@ -1126,12 +1126,12 @@ describe('a Rust owner whose engine does not report persistence_journal', () => 
   let asked = 0;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-ipc-rust-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-ipc-rust-'));
     db = join(dir, 'brain.rust');
     mkdirSync(db, { recursive: true });
     config = { engine: 'rust', database_path: db } as never;
-    mkdirSync(join(dir, '.gbrain'), { recursive: true });
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
+    mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
     rust = openRustEngine({ addon, databasePath: db });
     // Count every member the owner is asked to run, so a refusal made at the client is proven to send nothing.
     for (const member of ['executeRaw', 'getPage', 'putPage', 'transaction', 'searchKeyword']) {
@@ -1149,7 +1149,7 @@ describe('a Rust owner whose engine does not report persistence_journal', () => 
   });
 
   test('a serve on that engine starts no persistence listener', async () => {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const provider = { brainId: '10000000-0000-4000-8000-0000000000bb', dispatch: async () => ({}) } as never;
       const binding = await bindResolveIpcForServe(rust as unknown as BrainEngine, 'default', provider);
       try {
@@ -1160,7 +1160,7 @@ describe('a Rust owner whose engine does not report persistence_journal', () => 
   });
 
   test('a CLI put_page is not sent to the persistence socket; it takes the engine path', async () => {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host' }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host' }, async () => {
       const started = Date.now();
       expect(await maybeDelegateLocalOperation('put_page', { slug: 'notes/a', content: 'body' }, config, { brain: 'host', cwd: dir }))
         .toEqual({ handled: false });
@@ -1213,9 +1213,9 @@ describe('a Rust owner whose engine does not report persistence_journal', () => 
   });
 });
 
-describe('gbrain CLI in a second process on a Rust brain', () => {
-  const cliEnv = (home: string) => ({ ...process.env, GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1',
-    GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKIP_UPGRADE_CHECK: '1', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined });
+describe('tenxbrain CLI in a second process on a Rust brain', () => {
+  const cliEnv = (home: string) => ({ ...process.env, TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1',
+    TENX_BACKUP_CHECK: '0', TENX_SKIP_UPGRADE_CHECK: '1', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined });
   const cli = async (home: string, args: string[]) => {
     const started = Date.now();
     const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], {
@@ -1232,14 +1232,14 @@ describe('gbrain CLI in a second process on a Rust brain', () => {
     const home = mkdtempSync(join(tmpdir(), prefix));
     const db = join(home, 'brain.rust');
     mkdirSync(db, { recursive: true });
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     const config = { engine: 'rust', database_path: db };
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
     return { home, db, config: config as never };
   };
 
   test('with no owner the CLI does not hang and does not wait on a lock; it ends with a typed error', async () => {
-    const { home } = rustHome('gbrain-owner-ipc-cli-none-');
+    const { home } = rustHome('tenxbrain-owner-ipc-cli-none-');
     try {
       const result = await cli(home, ['call', 'put_page', JSON.stringify({ slug: 'notes/none', content: page('None') })]);
       expect(result.code).not.toBe(0);
@@ -1250,7 +1250,7 @@ describe('gbrain CLI in a second process on a Rust brain', () => {
   }, 60_000);
 
   test('with a Rust serve owner that lacks persistence_journal the CLI takes the engine path at once and the owner runs nothing', async () => {
-    const { home, db } = rustHome('gbrain-owner-ipc-cli-rust-');
+    const { home, db } = rustHome('tenxbrain-owner-ipc-cli-rust-');
     const rust = openRustEngine({ addon: { target: 'linux-x64-glibc', engine_abi: 1 } as never, databasePath: db });
     const ownerServer = await serveOwnerEngine(rust as unknown as BrainEngine, ownerSocketPath(db), { serve: true, wholeOperations: ownerWholeOperations() });
     try {
@@ -1275,9 +1275,9 @@ describe('gbrain CLI in a second process on a Rust brain', () => {
     let ownerServer: Awaited<ReturnType<typeof serveOwnerEngine>> = null;
 
     beforeAll(async () => {
-      served = rustHome('gbrain-owner-ipc-cli-serve-');
+      served = rustHome('tenxbrain-owner-ipc-cli-serve-');
       engine = new PGLiteEngine();
-      await withEnv({ GBRAIN_HOME: served.home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: served.home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         await engine.connect({ database_path: join(served.home, 'owner.pglite') });
         await engine.initSchema();
         const provider = await createPersistenceIpcProvider(engine, served.config);
@@ -1295,7 +1295,7 @@ describe('gbrain CLI in a second process on a Rust brain', () => {
       rmSync(served.home, { recursive: true, force: true });
     }, 60_000);
 
-    test('gbrain call put_page commits through the owner', async () => {
+    test('tenxbrain call put_page commits through the owner', async () => {
       expect(binding).not.toBeNull();
       const result = await cli(served.home, ['call', 'put_page', JSON.stringify({ slug: 'notes/second', content: page('Second process') })]);
       expect(result.code).toBe(0);
@@ -1313,7 +1313,7 @@ describe('owner socket file modes', () => {
     async () => {
       // A short POSIX root, not tmpdir(): a long TMPDIR would push the socket past the Unix path budget,
       // and the owner would use the private gbi-<uid>-<hash> fallback instead of the brain directory.
-      const root = mkdtempSync('/tmp/gbrain-om-');
+      const root = mkdtempSync('/tmp/tenxbrain-om-');
       const databasePath = join(root, 'brain.rust');
       mkdirSync(databasePath);
       chmodSync(databasePath, 0o755);

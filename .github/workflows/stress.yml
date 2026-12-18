@@ -125,7 +125,7 @@ jobs:
       - name: Plan
         id: plan
         env:
-          GBRAIN_SHARD_WEIGHTS_DIR: .context/shard-weights
+          TENX_SHARD_WEIGHTS_DIR: .context/shard-weights
           MODE: ${{ inputs.mode }}
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -161,12 +161,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
         env:
-          POSTGRES_USER: gbrain_test
-          POSTGRES_PASSWORD: gbrain_test
-          POSTGRES_DB: gbrain_test
+          POSTGRES_USER: tenxbrain_test
+          POSTGRES_PASSWORD: tenxbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U gbrain_test -d gbrain_test"
+          --health-cmd "pg_isready -U tenxbrain_test -d tenxbrain_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - id: checkout
@@ -198,7 +198,7 @@ jobs:
         if: matrix.addon == true
         timeout-minutes: 35
         env:
-          GBRAIN_TEST_RUST_ADDON_REQUIRED: ${{ contains(matrix.work, 'test/e2e/shadow-en-us-purge-readiness.test.ts') && '1' || '0' }}
+          TENX_TEST_RUST_ADDON_REQUIRED: ${{ contains(matrix.work, 'test/e2e/shadow-en-us-purge-readiness.test.ts') && '1' || '0' }}
         uses: ./.github/actions/cached-rust-addon
       # Exit 1 means a test failed and the manifest says which; the result job
       # decides. Exit 2 (setup error) or a signal fails the shard, and the
@@ -206,9 +206,9 @@ jobs:
       - name: Run planned iterations
         shell: bash
         env:
-          GBRAIN_STRESS_ADMIN_URL: postgres://gbrain_test:gbrain_test@127.0.0.1:5432/gbrain_test
+          TENX_STRESS_ADMIN_URL: postgres://tenxbrain_test:tenxbrain_test@127.0.0.1:5432/tenxbrain_test
           STRESS_WORK: ${{ matrix.work }}
-          GBRAIN_TEST_RUST_ADDON_REQUIRED: ${{ contains(matrix.work, 'test/e2e/shadow-en-us-purge-readiness.test.ts') && '1' || '0' }}
+          TENX_TEST_RUST_ADDON_REQUIRED: ${{ contains(matrix.work, 'test/e2e/shadow-en-us-purge-readiness.test.ts') && '1' || '0' }}
         run: |
           rc=0
           bun run test:stress --postgres --work "$STRESS_WORK" --out "$RUNNER_TEMP/stress" || rc=$?

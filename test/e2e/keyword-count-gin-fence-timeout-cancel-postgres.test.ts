@@ -297,8 +297,8 @@ describe('Postgres countKeywordPages GIN fence + timeout cancel + probe decoupli
       expect(pidAfter).toBe(pidBefore);
 
       // Verify RLS scope binding (app.scopes) is preserved when requestSignal routes through runDeadlineRead.
-      const prevRls = process.env.GBRAIN_RLS_SCOPE_BINDING;
-      process.env.GBRAIN_RLS_SCOPE_BINDING = '1';
+      const prevRls = process.env.TENX_RLS_SCOPE_BINDING;
+      process.env.TENX_RLS_SCOPE_BINDING = '1';
       try {
         const boundScope = await countKeywordMatches(pool1, 'midterm', { sourceIds: ['tiny-live'], excludePrivate: true }, 2000);
         expect(boundScope).toEqual({ total: 3, capped: false });
@@ -318,8 +318,8 @@ describe('Postgres countKeywordPages GIN fence + timeout cancel + probe decoupli
         );
         expect(observedScope).toBe('tiny-live');
       } finally {
-        if (prevRls === undefined) delete process.env.GBRAIN_RLS_SCOPE_BINDING;
-        else process.env.GBRAIN_RLS_SCOPE_BINDING = prevRls;
+        if (prevRls === undefined) delete process.env.TENX_RLS_SCOPE_BINDING;
+        else process.env.TENX_RLS_SCOPE_BINDING = prevRls;
       }
     } finally {
       await pool1.disconnect();
@@ -327,8 +327,8 @@ describe('Postgres countKeywordPages GIN fence + timeout cancel + probe decoupli
   }, 45_000);
 
   test('RLS-on withReadDeadline without signal is enforced server-side and signalled counts honor the search connection budget', async () => {
-    const prevRls = process.env.GBRAIN_RLS_SCOPE_BINDING;
-    process.env.GBRAIN_RLS_SCOPE_BINDING = '1';
+    const prevRls = process.env.TENX_RLS_SCOPE_BINDING;
+    process.env.TENX_RLS_SCOPE_BINDING = '1';
     const release = await holdTableLock();
     try {
       const started = performance.now();
@@ -340,8 +340,8 @@ describe('Postgres countKeywordPages GIN fence + timeout cancel + probe decoupli
       expect(await waitForZeroActive(1500)).toBe(true);
     } finally {
       await release();
-      if (prevRls === undefined) delete process.env.GBRAIN_RLS_SCOPE_BINDING;
-      else process.env.GBRAIN_RLS_SCOPE_BINDING = prevRls;
+      if (prevRls === undefined) delete process.env.TENX_RLS_SCOPE_BINDING;
+      else process.env.TENX_RLS_SCOPE_BINDING = prevRls;
     }
 
     await withSearchConnectionBudget(async () => {

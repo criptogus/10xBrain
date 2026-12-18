@@ -1,5 +1,5 @@
 {
-  "description": "A generic busy-agent workload for the busy-agent soak cell (test/busy-agent-soak.serial.test.ts): counts and cadences only, no content. A profile derived from a real deployment stays private and is passed with GBRAIN_TEST_BUSY_AGENT_PROFILE.",
+  "description": "A generic busy-agent workload for the busy-agent soak cell (test/busy-agent-soak.serial.test.ts): counts and cadences only, no content. A profile derived from a real deployment stays private and is passed with TENX_TEST_BUSY_AGENT_PROFILE.",
   "notes": 120,
   "refresh_ticks": 4,
   "upstream_commits_per_tick": 3,

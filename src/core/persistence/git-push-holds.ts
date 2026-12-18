@@ -5,7 +5,7 @@
  * per source, how many Git effects are retrying or parked on a push code, the oldest, and the integrate conflict the
  * shared publish recorded for the checkout, with the one fix that moves them: the user's choice for a true conflict,
  * one more attempt for parked pushes, or a read of the owner status while they still retry on their own.
- * Read by doctor (`git_push_holds`) and `gbrain sync status`.
+ * Read by doctor (`git_push_holds`) and `tenxbrain sync status`.
  */
 import type { BrainEngine } from '../engine.ts';
 import type { Action } from '../agent-output.ts';
@@ -56,39 +56,39 @@ export async function readGitPushHolds(engine: BrainEngine, sourceIds?: string[]
   });
 }
 
-const statusVerify = (sourceId: string) => ({ argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+const statusVerify = (sourceId: string) => ({ argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 
 function gitPushFix(hold: Omit<GitPushHold, 'fix'>): Action {
   const held = hold.retrying + hold.parked;
   if (hold.conflict && hold.root) return {
     ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
-    argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', hold.root, '--expect-remote', hold.conflict.remote,
+    argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', hold.root, '--expect-remote', hold.conflict.remote,
       ...hold.conflict.paths.flatMap(path => ['--resolve', `${path}=<ours|theirs>`])],
     why: 'Choosing which version of a file wins discards the other side; ask the user before resolving.',
-    user_message: `This machine and the remote both changed ${hold.conflict.paths.join(', ')} in ${hold.root}, so ${held} Git backup(s) of page writes in source ${hold.source_id} are held (nothing is lost; the database has every write). Which version should win: this machine's (ours) or the remote's (theirs)? Afterwards run gbrain sources writer retry-effects ${hold.source_id} --parked-pushes, then gbrain sources refresh ${hold.source_id}.`,
+    user_message: `This machine and the remote both changed ${hold.conflict.paths.join(', ')} in ${hold.root}, so ${held} Git backup(s) of page writes in source ${hold.source_id} are held (nothing is lost; the database has every write). Which version should win: this machine's (ours) or the remote's (theirs)? Afterwards run tenxbrain sources writer retry-effects ${hold.source_id} --parked-pushes, then tenxbrain sources refresh ${hold.source_id}.`,
     verify: statusVerify(hold.source_id), docs: 'docs/guides/shared-checkout-git.md#conflicts',
   };
   if (hold.codes.includes('publish_secret_found') && hold.root) return {
     ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
     argv: ['git', '-C', hold.root, 'log', '--stat', '@{upstream}..HEAD'],
     why: 'Lists the unpublished commits the secret scan refused; read-only. A secret pushed to the remote stays in its history.',
-    user_message: `Unpublished commits in ${hold.root} hold values that look like secrets (or text too large to scan), so ${held} Git backup(s) of page writes in source ${hold.source_id} are held and nothing was pushed (nothing is lost; the database has every write). Remove the values from those commits, or confirm a false positive so its fingerprint can go in .gbrain-scan-allow? Afterwards run gbrain sources writer retry-effects ${hold.source_id} --parked-pushes.`,
+    user_message: `Unpublished commits in ${hold.root} hold values that look like secrets (or text too large to scan), so ${held} Git backup(s) of page writes in source ${hold.source_id} are held and nothing was pushed (nothing is lost; the database has every write). Remove the values from those commits, or confirm a false positive so its fingerprint can go in .tenxbrain-scan-allow? Afterwards run tenxbrain sources writer retry-effects ${hold.source_id} --parked-pushes.`,
     verify: statusVerify(hold.source_id), docs: 'docs/guides/shared-checkout-git.md#publish_secret_found',
   };
   if (hold.codes.includes('publish_scan_unreadable') && hold.root) return {
     ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
     argv: ['git', '-C', hold.root, 'fsck'],
     why: 'Read-only: names missing or corrupt objects in the unpublished commits, the usual reason the secret scan cannot read them.',
-    user_message: `The secret scan could not read the unpublished commits in ${hold.root} (or the remote no longer has the checkout's upstream branch, which git -C ${hold.root} ls-remote --heads shows), so ${held} Git backup(s) of page writes in source ${hold.source_id} are held and nothing was pushed (nothing is lost; the database has every write). Check the checkout with git fsck and fix what it reports? Afterwards run gbrain sources writer retry-effects ${hold.source_id} --parked-pushes.`,
+    user_message: `The secret scan could not read the unpublished commits in ${hold.root} (or the remote no longer has the checkout's upstream branch, which git -C ${hold.root} ls-remote --heads shows), so ${held} Git backup(s) of page writes in source ${hold.source_id} are held and nothing was pushed (nothing is lost; the database has every write). Check the checkout with git fsck and fix what it reports? Afterwards run tenxbrain sources writer retry-effects ${hold.source_id} --parked-pushes.`,
     verify: statusVerify(hold.source_id), docs: 'docs/guides/shared-checkout-git.md#publish_scan_unreadable',
   };
   if (hold.parked && hold.former_worktree) return {
-    argv: ['gbrain', 'sources', 'writer', 'settle-effects', hold.source_id, '--parked-code', hold.codes[0]!, '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false,
+    argv: ['tenxbrain', 'sources', 'writer', 'settle-effects', hold.source_id, '--parked-code', hold.codes[0]!, '--dry-run'], consent: [], actor: 'agent', requires_exclusive: false,
     why: `${hold.parked} Git effect(s) of source ${hold.source_id} failed on a push (${hold.codes.join(', ')}) in a worktree the source is no longer bound to, so no retry reaches them. This previews settling each one whose current bytes the fetched remote already holds; it changes nothing.`,
     verify: statusVerify(hold.source_id),
   };
   if (hold.parked) return {
-    argv: ['gbrain', 'sources', 'writer', 'retry-effects', hold.source_id, '--parked-pushes'], consent: [], actor: 'agent', requires_exclusive: false,
+    argv: ['tenxbrain', 'sources', 'writer', 'retry-effects', hold.source_id, '--parked-pushes'], consent: [], actor: 'agent', requires_exclusive: false,
     why: `${hold.parked} Git effect(s) of source ${hold.source_id} parked after repeated push failures (${hold.codes.join(', ')}); this authorizes one more push attempt for each. A push the remote rejected because it moved is merged in memory and pushed without moving the checkout. Preview with --dry-run.`,
     verify: statusVerify(hold.source_id),
   };

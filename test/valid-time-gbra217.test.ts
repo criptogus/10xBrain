@@ -10,7 +10,7 @@
  * 2. Fails when: any of those picks another edition, drops the uncertain flag, puts expired or future text at the top
  *    level, shows a hidden reason, or a window cursor follows the page instead of its edition.
  * 3. Real handlers (put_page, get_page, get_versions) on a keyless repo-less brain: PGLite always, Postgres when
- *    DATABASE_URL is set (test/postgres-unit-arms.txt). Seeding writes SQL only where the case is history gbrain no
+ *    DATABASE_URL is set (test/postgres-unit-arms.txt). Seeding writes SQL only where the case is history tenxbrain no
  *    longer writes (an unmarked pre-upgrade page) or volume (500 versions).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -52,7 +52,7 @@ describe('valid-time normaliser and verdict (pure)', () => {
   });
 
   test('a gap marks the answer only inside the chosen edition span, or before every retained edition', () => {
-    const base = { asOf: '2026-08-01', undatedVersions: 0, gbrainWritten: true, couldHaveBeenPruned: false, ambiguous: false };
+    const base = { asOf: '2026-08-01', undatedVersions: 0, tenxbrainWritten: true, couldHaveBeenPruned: false, ambiguous: false };
     const edition = { chosen: true, isCurrent: false, validFrom: '2026-07-01', validUntil: null, successorPruned: false, recordedSince: '2026-01-01T00:00:00Z', replacedAt: '2026-03-01T00:00:00Z' };
     expect(validTimeVerdict({ ...base, gapAt: '2026-02-01T00:00:00Z', edition })).toMatchObject({ status: 'in_force', history: 'incomplete', why: 'history_gap', uncertain: true });
     expect(validTimeVerdict({ ...base, gapAt: '2026-05-01T00:00:00Z', edition })).toMatchObject({ history: 'retained', uncertain: false, why: null });
@@ -79,7 +79,7 @@ describe('valid-time normaliser and verdict (pure)', () => {
     expect(e).toBeInstanceOf(OperationError);
     expect(e!.code).toBe('host_upgrade_required');
     expect(JSON.parse(String(e!.detail))).toEqual({ client_version: '9.9.9.9', host_version: '0.60.400.0', min_host_version: VALID_TIME_MIN_HOST_VERSION });
-    expect(e!.fix?.argv).toEqual(['gbrain', 'upgrade']);
+    expect(e!.fix?.argv).toEqual(['tenxbrain', 'upgrade']);
     expect(exitCodeForCode('host_upgrade_required')).toBe(16);
     expect(() => assertValidTimeEcho({ as_of: '2026-07-01' }, { valid_time: { as_of: '2026-07-01' } }, { client: 'x', host: null })).not.toThrow();
     expect(() => assertValidTimeEcho({}, plain, { client: 'x', host: null })).not.toThrow();
@@ -114,8 +114,8 @@ describe('valid-time normaliser and verdict (pure)', () => {
       expect(formatGetPage(plain)).toContain('Future text.');
       expect(asOfExitCode(plain)).toBe(0);
     } finally { (process.stderr as { write: unknown }).write = orig; }
-    expect(writes.join('')).toContain('[gbrain] valid_time as_of 2027-02-01: not_in_force; edition current page (valid_from 2026-07-01, valid_until 2027-01-01); history retained.');
-    expect(writes.join('')).toContain('[gbrain] valid_time: not_yet_in_force as of 2026-10-27 (valid_from 2027-01-01, valid_until -).');
+    expect(writes.join('')).toContain('[tenxbrain] valid_time as_of 2027-02-01: not_in_force; edition current page (valid_from 2026-07-01, valid_until 2027-01-01); history retained.');
+    expect(writes.join('')).toContain('[tenxbrain] valid_time: not_yet_in_force as of 2026-10-27 (valid_from 2027-01-01, valid_until -).');
     expect(validTimeLine({ as_of: 'd', status: 'in_force', chosen_version_id: 7, history: 'incomplete', uncertain: true, why: 'history_gap', valid_from: '2026-01-01' })).toContain('uncertain: history_gap');
   });
 });
@@ -273,7 +273,7 @@ for (const backend of testBackends()) {
       expect((await read(slug, '2026-03-01')).compiled_truth).toContain('hidden instruction');
     });
 
-    test('B-T2: an imported page with no gbrain-written first version reads before_recorded_history with a recovery', async () => {
+    test('B-T2: an imported page with no tenxbrain-written first version reads before_recorded_history with a recovery', async () => {
       const slug = fresh('imported');
       await importFromContent(engine, slug, page('Imported edition.', ["valid_from: '2026-03-01'"]), { sourcePath: slug + '.md', noEmbed: true });
       const r = await read(slug, '2026-01-01');

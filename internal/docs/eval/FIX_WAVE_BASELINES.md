@@ -17,15 +17,15 @@ bun run test > /tmp/suite.txt 2>&1; echo $? # wall-clock from the run banner
 ```
 
 Retrieval-quality canary (MANDATORY before W1, and after W1/W3/W9): run
-`gbrain eval gate` against a NON-PRODUCTION brain (the production PGLite brain
-is single-writer and usually held by a live `gbrain serve`; eval runs never
-touch `~/.gbrain` per the eval discipline — results land in
-`<repo>/.gbrain-evals/eval-results.jsonl`). Record the gate verdict + headline
+`10xbrain eval gate` against a NON-PRODUCTION brain (the production PGLite brain
+is single-writer and usually held by a live `10xbrain serve`; eval runs never
+touch `~/.tenxbrain` per the eval discipline — results land in
+`<repo>/.tenxbrain-evals/eval-results.jsonl`). Record the gate verdict + headline
 metrics here per run.
 
 ## Grounding gate: repeated consolidation (2026-09-29, v0.59.18.0)
 
-Hermetic experiment for gbrain 10x plan amendment 7. Three real dream cycles
+Hermetic experiment for 10xbrain 10x plan amendment 7. Three real dream cycles
 (`runCycle` with `synthesize`, `extract`, `extract_facts`) on a fixed PGLite
 brain; each cycle adds one fixed transcript between two named speakers. The
 only stub is the gateway chat transport: a scripted triage verdict and a
@@ -81,7 +81,7 @@ off. Question set: the committed `halfA430` split in
 `evals/longmemeval/splits-seed42.json` (215 scored questions).
 
 ```bash
-gbrain eval longmemeval longmemeval_s_cleaned.json --retrieval-only --top-k 5 \
+10xbrain eval longmemeval longmemeval_s_cleaned.json --retrieval-only --top-k 5 \
   --by-type --no-trajectory --mode balanced --reranker off --autocut off \
   --question-ids halfA430.txt --embed-cache embed.sqlite --output armX.ndjson
 ```
@@ -112,15 +112,15 @@ gbrain eval longmemeval longmemeval_s_cleaned.json --retrieval-only --top-k 5 \
 ## Ranker wave (2026-09-06, branch stuttgart, v0.48.4.0)
 
 The read-path wave whose receipt producer is the in-repo harness
-(`gbrain eval longmemeval`: strict `recall_all@5` plus the new judged
+(`10xbrain eval longmemeval`: strict `recall_all@5` plus the new judged
 `qa_accuracy` lane) and the R1 reranker A/B. Rows fill in as the receipts
 land; "pending" means the run is queued or in flight, not skipped. Every paid
 command runs through `scripts/eval-spend-guard.sh 75 <estimate> -- …`
-(ledger `~/gbrain-lme-receipts/spend.jsonl`, wave cap $75).
+(ledger `~/10xbrain-lme-receipts/spend.jsonl`, wave cap $75).
 
 - **Dev-slice parity (harness-only commit, the 40-question
   `evals/longmemeval/dev-slice-seed42.txt`):** 40/40 rows agree on
-  `recall_all_hit` with the sibling receipt (gbrain-evals `main`, the
+  `recall_all_hit` with the sibling receipt (10xbrain-evals `main`, the
   2026-09-02 hybrid ndjson).
 - **A1 parity gate (full 470, hybrid, `--reranker off --autocut off`):**
   PASS — 439/470 strict `recall_all@5` (93.40%) against the sibling
@@ -144,7 +144,7 @@ command runs through `scripts/eval-spend-guard.sh 75 <estimate> -- …`
   21/39 and 27/39, core unchanged. Balanced reranker stays ON.
 - **Cat 13 conceptual recall (sibling repo, Voyage space, 20 tuning / 10
   held-out concepts, seed 42):** E0 reproduced the gap — held-out nDCG@5 bare
-  vector 60.5 vs gbrain 53.0 (off/off) and 55.8 (shipped default). E2
+  vector 60.5 vs 10xbrain 53.0 (off/off) and 55.8 (shipped default). E2
   (`search.keyword_arm_confidence_floor`, calibrated 0.6121 on the tuning
   split): held-out 53.0 → 53.0, rule FAILED, knob ships off; the calibration
   showed 83% of the losing probes had an EMPTY keyword arm. E1 localized the
@@ -206,52 +206,52 @@ How to refresh each row (the plan's verification block; `$DS` is the cleaned
 S split, `$G` the spend guard):
 
 ```bash
-export OPENAI_API_KEY=… GBRAIN_EMBEDDING_MODEL=openai:text-embedding-3-large GBRAIN_EMBEDDING_DIMENSIONS=1536
+export OPENAI_API_KEY=… TENX_EMBEDDING_MODEL=openai:text-embedding-3-large TENX_EMBEDDING_DIMENSIONS=1536
 DS=~/datasets/longmemeval/longmemeval_s_cleaned.json
 G="bash scripts/eval-spend-guard.sh 75"
-COMMON="--retrieval-only --top-k 5 --by-type --no-trajectory --embed-cache ~/.cache/gbrain-eval/lme.sqlite --record"
+COMMON="--retrieval-only --top-k 5 --by-type --no-trajectory --embed-cache ~/.cache/10xbrain-eval/lme.sqlite --record"
 
 # Dev-slice parity (40) and the A1 parity gate (470): diff recall_all_hit per question_id against the sibling ndjson.
 $G 1 -- bun run src/cli.ts eval longmemeval $DS $COMMON --mode balanced --reranker off --autocut off \
-  --question-ids evals/longmemeval/dev-slice-seed42.txt --output ~/gbrain-lme-receipts/dev-A1.ndjson
-$G 3 -- bun run src/cli.ts eval longmemeval $DS $COMMON --mode balanced --reranker off --autocut off --output ~/gbrain-lme-receipts/A1.ndjson
+  --question-ids evals/longmemeval/dev-slice-seed42.txt --output ~/10xbrain-lme-receipts/dev-A1.ndjson
+$G 3 -- bun run src/cli.ts eval longmemeval $DS $COMMON --mode balanced --reranker off --autocut off --output ~/10xbrain-lme-receipts/A1.ndjson
 
 # R1 (needs VOYAGE_API_KEY + the embedder key). --relational-pin N|off overlays search.relational_rerank_pin
 # on BOTH arms: the no-pin cell is --relational-pin off (or 0); omitting the flag is the default cell, which
 # resolves the bundle default (3) exactly as production does.
 bun run scripts/r1-namedthing-rerank-ab.ts --relational --autocut on \
-  --embed-cache ~/.cache/gbrain-eval/lme.sqlite --out ~/gbrain-lme-receipts/r1-namedthing-receipt.json
+  --embed-cache ~/.cache/10xbrain-eval/lme.sqlite --out ~/10xbrain-lme-receipts/r1-namedthing-receipt.json
 
 # Expansion budget sweep on the A3 frozen variants (A3 = --expansion --reranker off --autocut off, records expansion_variants).
 for B in 2.0 1.0 0.5 0.25; do $G 1 -- bun run src/cli.ts eval longmemeval $DS $COMMON --mode balanced --reranker off --autocut off \
-  --expansion --expansion-replay ~/gbrain-lme-receipts/A3.ndjson --expansion-variant-budget $B \
-  --question-ids evals/longmemeval/dev-slice-seed42.txt --output ~/gbrain-lme-receipts/dev-b$B.ndjson; done
+  --expansion --expansion-replay ~/10xbrain-lme-receipts/A3.ndjson --expansion-variant-budget $B \
+  --question-ids evals/longmemeval/dev-slice-seed42.txt --output ~/10xbrain-lme-receipts/dev-b$B.ndjson; done
 
 # Autocut replay from the A4 capture (A4 = --reranker on --autocut on --capture-pool: the balanced shape that shipped before rule R2 turned autocut off).
-bun run scripts/replay-autocut-floor.ts ~/gbrain-lme-receipts/A4.ndjson \
+bun run scripts/replay-autocut-floor.ts ~/10xbrain-lme-receipts/A4.ndjson \
   --floors off,0.10,0.20,0.35,0.50,0.65,0.80 --validate-live 0.35 --split-half seed42
 
-# Cat 13 E0: re-pin gbrain-evals to the PR head (cd gbrain && bun link && cd ../gbrain-evals && bun link gbrain),
+# Cat 13 E0: re-pin 10xbrain-evals to the PR head (cd 10xbrain && bun link && cd ../10xbrain-evals && bun link 10xbrain),
 # then run its Cat 13 runner with search.reranker.enabled / search.autocut pinned per arm.
 
 # Judged QA: 25-question dry run, then the full run; re-judge with --judge --resume-from until judge_errors and skipped_budget are 0.
 $G 3 -- bun run src/cli.ts eval longmemeval $DS --top-k 5 --by-type --no-trajectory --mode balanced --reranker on \
-  --embed-cache ~/.cache/gbrain-eval/lme.sqlite --judge --judge-model openai:gpt-4o --max-usd 5 --yes --limit 25 \
-  --output ~/gbrain-lme-receipts/D-dry.ndjson
+  --embed-cache ~/.cache/10xbrain-eval/lme.sqlite --judge --judge-model openai:gpt-4o --max-usd 5 --yes --limit 25 \
+  --output ~/10xbrain-lme-receipts/D-dry.ndjson
 ```
 
 ## Eval write-path fix wave (2026-08-31, branch roseau)
 
-The first wave whose receipt is the WRITE path (gbrain-evals Cat 35), bracketed
+The first wave whose receipt is the WRITE path (10xbrain-evals Cat 35), bracketed
 by two paid runs at the sonnet judge:
 
-- **Pre-wave baseline (Phase 0, REQUIRED before any code change):** gbrain
-  master @ aa820c7f re-pinned into gbrain-evals — dream salient recall
+- **Pre-wave baseline (Phase 0, REQUIRED before any code change):** 10xbrain
+  master @ aa820c7f re-pinned into 10xbrain-evals — dream salient recall
   **70.2%** (the published 61.5% was 62 commits stale; +8.7pp had already
   landed via #4152 + oneshot), quote fidelity **54.2%** (130/240),
   hallucination 14.0%, emission **16/20** (same four triage misses, scores
   0.32–0.42 — the F2 rescue band), facts lane 58.6%. Receipt archived at
-  `~/gbrain-cat35-receipts/phase0-baseline-aa820c7f.json` (operator machine).
+  `~/10xbrain-cat35-receipts/phase0-baseline-aa820c7f.json` (operator machine).
 - **Post-wave run (final, RC 079941d2 after the ship-review fixes; gates PASS,
   $6.36, 35 min):** dream salient recall **88.1%** [82.0-93.5] (+17.9pp vs the
   Phase-0 baseline; strict 82.1%), emission **20/20** — and this run is the
@@ -266,7 +266,7 @@ by two paid runs at the sonnet judge:
   flips. Dream distractor leakage 1.2% (1 item) — the Phase-0 baseline also
   measured 1.2% and the intermediate run 0%, so this is single-item run-to-run
   noise, not a rescue cost. Receipt:
-  `~/gbrain-cat35-receipts/phase7b-final-079941d2.json` (operator machine).
+  `~/10xbrain-cat35-receipts/phase7b-final-079941d2.json` (operator machine).
   An intermediate run at 1ee7db52 (pre-review-fixes) measured dream 80.5% /
   quotes 84.6%; the +7.6pp between them is the quote-span and offset-map fixes
   the ship review caught. Two commits land after the measured SHA
@@ -284,7 +284,7 @@ buried gate passes **5/5** under rubric v2.
 
 Retrieval canary: PASS @ 1ce45f0a (hermetic deterministic-embedder CLI run;
 recall@10=1.0000 first_relevant=1.0000 expected_top1=0.8571 vs floors
-0.70/0.60/0.85; 14/14 queries; ledger: .gbrain-evals/eval-results.jsonl).
+0.70/0.60/0.85; 14/14 queries; ledger: .tenxbrain-evals/eval-results.jsonl).
 
 ## Containment sprint (2026-08-15, v0.46.9.1, branch garrytan/containment-sprint-coverage-modularity)
 
@@ -360,7 +360,7 @@ the run banner of the W0 PR's `bun run test` evidence.
 Retrieval canary: PASS @ f2b40f7ef (hermetic deterministic-embedder CLI run;
 recall@10=1.0000 first_relevant=1.0000 expected_top1=0.8333 vs floors
 0.70/0.60/0.50; run `bun run scripts/run-eval-canary.ts` to reproduce, ledger:
-.gbrain-evals/eval-results.jsonl). Honest scope: the canary gates the hybrid
+.tenxbrain-evals/eval-results.jsonl). Honest scope: the canary gates the hybrid
 ranking pipeline (keyword/title/alias arms + RRF against gold qrels) with
 synthetic basis vectors — no API keys, no production brain, so the live-serve
 lock is moot. Semantic-embedding regressions remain the keyed eval suites'

@@ -23,9 +23,9 @@ import { stampExtractAtomsRun } from '../src/core/cycle/extract-atoms-stamp.ts';
 
 let engine: PGLiteEngine;
 let queue: MinionQueue;
-const HOME = mkdtempSync(join(tmpdir(), 'gbrain-5028-'));
+const HOME = mkdtempSync(join(tmpdir(), 'tenxbrain-5028-'));
 const PACK_NAME = 'declares-xa-5028';
-const ENV = { GBRAIN_HOME: HOME, GBRAIN_SCHEMA_PACK: PACK_NAME };
+const ENV = { TENX_HOME: HOME, TENX_SCHEMA_PACK: PACK_NAME };
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -36,8 +36,8 @@ beforeAll(async () => {
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'pack.yaml');
   writeFileSync(path, [
-    'api_version: gbrain-schema-pack-v1', `name: ${PACK_NAME}`, 'version: 1.0.0', 'description: ""',
-    'gbrain_min_version: 0.38.0', 'extends: null', 'borrow_from: []', 'page_types: []', 'link_types: []',
+    'api_version: tenxbrain-schema-pack-v1', `name: ${PACK_NAME}`, 'version: 1.0.0', 'description: ""',
+    'tenxbrain_min_version: 0.38.0', 'extends: null', 'borrow_from: []', 'page_types: []', 'link_types: []',
     'frontmatter_links: []', 'takes_kinds:', '  - fact', 'enrichable_types: []', 'filing_rules: []',
     'phases:', '  - extract_atoms', '',
   ].join('\n'), 'utf-8');

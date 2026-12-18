@@ -22,12 +22,12 @@ beforeAll(async () => {
 afterAll(async () => { await engine.disconnect(); });
 
 function hookScript(body: string): { dir: string; argv: string[] } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-terminal-hook-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-terminal-hook-'));
   const script = join(dir, 'hook.sh');
   writeFileSync(script, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
   return { dir, argv: ['/bin/sh', script, dir] };
 }
-const RECORD = 'cat > "$1/$GBRAIN_JOB_ID.stdin.json"; printf "%s|%s|%s|%s" "$GBRAIN_JOB_ID" "$GBRAIN_JOB_NAME" "$GBRAIN_JOB_QUEUE" "$GBRAIN_JOB_STATUS" > "$1/$GBRAIN_JOB_ID.env"';
+const RECORD = 'cat > "$1/$TENX_JOB_ID.stdin.json"; printf "%s|%s|%s|%s" "$TENX_JOB_ID" "$TENX_JOB_NAME" "$TENX_JOB_QUEUE" "$TENX_JOB_STATUS" > "$1/$TENX_JOB_ID.env"';
 
 function fakeJob(over: Partial<MinionJob>): MinionJob {
   return { id: 7, name: 'noop', queue: 'default', status: 'completed', attempts_made: 1, parent_job_id: null,
@@ -46,7 +46,7 @@ describe('config', () => {
   test('only an argv array with an absolute command is accepted', () => {
     expect(parseTerminalHook('["/usr/local/bin/notify-job","--quiet"]')).toEqual({ argv: ['/usr/local/bin/notify-job', '--quiet'], timeout_ms: 10_000 });
     expect(parseTerminalHook({ argv: ['/bin/true'], timeout_ms: 500 })).toEqual({ argv: ['/bin/true'], timeout_ms: 500 });
-    expect(() => parseTerminalHook('"notify-job $GBRAIN_JOB_ID"')).toThrow(/JSON array/);
+    expect(() => parseTerminalHook('"notify-job $TENX_JOB_ID"')).toThrow(/JSON array/);
     expect(() => parseTerminalHook('notify-job')).toThrow();
     expect(() => parseTerminalHook(['notify-job'])).toThrow(/absolute path/);
     expect(() => parseTerminalHook([])).toThrow(/JSON array/);

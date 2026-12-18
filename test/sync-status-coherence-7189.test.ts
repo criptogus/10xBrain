@@ -1,5 +1,5 @@
 /**
- * #7189 (status half): `gbrain sync status` contradicted itself while a large source fell behind. Each case below is
+ * #7189 (status half): `tenxbrain sync status` contradicted itself while a large source fell behind. Each case below is
  * red on master:
  * - freshness counted only commits that already synced (`commits`, `unresolved_commits: 0`, a healthy p50) while
  *   commits sat unsynced on HEAD; it now reports `behind` (commits after the last synced one, the oldest one's age);
@@ -28,7 +28,7 @@ import { withDrainLease } from '../src/core/persistence/sync-lease.ts';
 import { formatNotifierBlock, readNotifierBlock } from '../src/core/notifier/status.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-status-7189-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-status-7189-'));
 let engine: BrainEngine;
 const git = (root: string, args: string[], env?: Record<string, string>) =>
   execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } }).trim();
@@ -57,7 +57,7 @@ async function syncedSource(): Promise<{ id: string; root: string }> {
 beforeAll(async () => { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engine = lite; }, 60_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-test('freshness reports the commits on HEAD that have not synced yet and the oldest one\'s age', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('freshness reports the commits on HEAD that have not synced yet and the oldest one\'s age', () => withEnv({ TENX_HOME: home }, async () => {
   const { id, root } = await syncedSource();
   const [before] = await readSyncFreshness(engine, { sourceIds: [id] });
   expect(before!.behind).toEqual({ commits: 0, oldest_seconds: null });
@@ -73,7 +73,7 @@ test('freshness reports the commits on HEAD that have not synced yet and the old
   expect(formatSyncFreshness(after!)).toMatch(/; 2 commit\(s\) not synced yet, oldest 6\d(\.\d)?m old$/);
 }), 240_000);
 
-test('the notifier names the process holding the drain lease instead of saying nothing watches the source', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('the notifier names the process holding the drain lease instead of saying nothing watches the source', () => withEnv({ TENX_HOME: home }, async () => {
   const { id } = await syncedSource();
   const idle = await readNotifierBlock(engine, id);
   expect(idle!.resident).toBeNull();
@@ -95,7 +95,7 @@ test('the notifier names the process holding the drain lease instead of saying n
   expect(remote!.drain_holder).toMatchObject({ kind: 'serve', id: null, host: null, pid: null });
 }), 240_000);
 
-test('a last error the source\'s sync has committed past reads superseded and sets neither needs_human, state nor next', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a last error the source\'s sync has committed past reads superseded and sets neither needs_human, state nor next', () => withEnv({ TENX_HOME: home }, async () => {
   const { id } = await syncedSource();
   const [{ incarnation }] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation::text AS incarnation FROM sources WHERE id=$1', [id]);
   const key = `${id}:cursor-example`;

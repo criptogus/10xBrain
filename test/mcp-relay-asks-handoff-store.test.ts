@@ -39,7 +39,7 @@ const tmpDirs: string[] = [];
 const openStores: RelayStore[] = [];
 
 function makeTmpDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-relay-pr2-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-pr2-'));
   tmpDirs.push(dir);
   return dir;
 }
@@ -336,7 +336,7 @@ describe('B6a-B8b cross-run isolation, privilege inversion, and handoff reclamat
     orphanSink.record({
       namespace_id: ns, agent_id: 'w-forge', worker_id: 'w-forge', grant_id: gW.grant.grant_id,
       token_sha256: hashBearerToken(gW.token!), tool: 'search', outcome: 'allow', status: 200,
-      code: 'OK', latency_ms: 1, run_id: 'run-forge', assignment_id: 'asgn-1', gbrain_source_id: 'src-a',
+      code: 'OK', latency_ms: 1, run_id: 'run-forge', assignment_id: 'asgn-1', tenxbrain_source_id: 'src-a',
     });
     orphanSink.record({
       namespace_id: ns, agent_id: 'w-forge', worker_id: 'w-forge', grant_id: gW.grant.grant_id,
@@ -465,12 +465,12 @@ describe('B6a-B8b cross-run isolation, privilege inversion, and handoff reclamat
     sink.record({
       namespace_id: ns, agent_id: 'agent-c', worker_id: 'agent-c', grant_id: gC.grant.grant_id,
       token_sha256: createHash('sha256').update(gC.token!, 'utf8').digest('hex'), tool: 'search', outcome: 'allow', status: 200,
-      code: 'OK', latency_ms: 1, run_id: 'run-p', assignment_id: 'a3', gbrain_source_id: 'src-a',
+      code: 'OK', latency_ms: 1, run_id: 'run-p', assignment_id: 'a3', tenxbrain_source_id: 'src-a',
     });
     sink.record({
       namespace_id: ns, agent_id: 'agent-b', worker_id: 'agent-b', grant_id: gB.grant.grant_id,
       token_sha256: createHash('sha256').update(gB.token!, 'utf8').digest('hex'), tool: 'get_page', outcome: 'allow', status: 200,
-      code: 'OK', latency_ms: 1, run_id: 'run-p', assignment_id: 'a2', gbrain_source_id: 'src-b',
+      code: 'OK', latency_ms: 1, run_id: 'run-p', assignment_id: 'a2', tenxbrain_source_id: 'src-b',
     });
     await sink.flush();
 
@@ -497,7 +497,7 @@ describe('B6a-B8b cross-run isolation, privilege inversion, and handoff reclamat
     rogueSink.record({
       namespace_id: ns, agent_id: 'agent-c', worker_id: 'agent-c', grant_id: gC.grant.grant_id,
       token_sha256: hashBearerToken(gC.token!), tool: 'search', outcome: 'allow', status: 200,
-      code: 'OK', latency_ms: 1, run_id: 'run-rogue', assignment_id: 'a3', gbrain_source_id: 'src-a',
+      code: 'OK', latency_ms: 1, run_id: 'run-rogue', assignment_id: 'a3', tenxbrain_source_id: 'src-a',
     });
     rogueSink.record({
       namespace_id: ns, agent_id: 'agent-c', worker_id: 'agent-c', grant_id: gC.grant.grant_id,
@@ -665,8 +665,8 @@ describe('RelayStore Ask FSM, P10 invariants, Thread CAS, and Handoff state-mach
     });
     expect(s0.policy_epoch).toBe(1);
 
-    // Depth-34 gbrain_l1_ token blocked fail-closed in putThreadState
-    let nested: unknown = 'gbrain_l1_' + 'a'.repeat(64);
+    // Depth-34 tenxbrain_l1_ token blocked fail-closed in putThreadState
+    let nested: unknown = 'tenxbrain_l1_' + 'a'.repeat(64);
     for (let i = 0; i < 34; i++) nested = { n: nested };
     expectRelayError(() => store.putThreadState({
       namespace_id: ns, thread_id: 'th-depth', logical_task_id: 'lt-depth', expected_epoch: 0,
@@ -730,7 +730,7 @@ describe('RelayStore Ask FSM, P10 invariants, Thread CAS, and Handoff state-mach
     s1.record({
       namespace_id: ns, agent_id: 'w1', worker_id: 'w1', grant_id: 'g-1',
       token_sha256: 'a'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK',
-      latency_ms: 2, run_id: 'run-drop', assignment_id: 'asgn-1', gbrain_source_id: 'src-a',
+      latency_ms: 2, run_id: 'run-drop', assignment_id: 'asgn-1', tenxbrain_source_id: 'src-a',
     });
     await s1.close();
     const rows = readSqliteAuditRecords(auditDbPath, { runId: 'run-drop' });
@@ -1099,8 +1099,8 @@ describe('RelayStore Ask FSM, P10 invariants, Thread CAS, and Handoff state-mach
     };
 
     const emitReads = (s: ReturnType<typeof createRelayAuditSink>) => {
-      s.record({ namespace_id: ns, agent_id: 'w-c', worker_id: 'w-c', grant_id: 'gc', token_sha256: 'a'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', assignment_id: 'asgn-c', gbrain_source_id: 'src-c' });
-      s.record({ namespace_id: ns, agent_id: 'w-d', worker_id: 'w-d', grant_id: 'gd', token_sha256: 'b'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', assignment_id: 'asgn-d', gbrain_source_id: 'src-d' });
+      s.record({ namespace_id: ns, agent_id: 'w-c', worker_id: 'w-c', grant_id: 'gc', token_sha256: 'a'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', assignment_id: 'asgn-c', tenxbrain_source_id: 'src-c' });
+      s.record({ namespace_id: ns, agent_id: 'w-d', worker_id: 'w-d', grant_id: 'gd', token_sha256: 'b'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', assignment_id: 'asgn-d', tenxbrain_source_id: 'src-d' });
     };
 
     // 7a. 2-hop handoff A->B->D passes
@@ -1154,9 +1154,9 @@ describe('RelayStore Ask FSM, P10 invariants, Thread CAS, and Handoff state-mach
 
     // 7f. Unbound/admin grant_id reads do NOT satisfy required_distinct_sources, and NaN dropped_for_run fails closed
     const unboundSrc = await runV('v-unbound', s => {
-      s.record({ namespace_id: ns, agent_id: 'w-c', worker_id: 'w-c', grant_id: 'gc', token_sha256: 'a'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', assignment_id: 'asgn-c', gbrain_source_id: 'src-c' });
-      s.record({ namespace_id: ns, agent_id: 'w-d', worker_id: 'w-d', grant_id: 'gd', token_sha256: 'b'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', assignment_id: 'asgn-d', gbrain_source_id: 'src-c' });
-      s.record({ namespace_id: ns, agent_id: 'admin', worker_id: 'admin', grant_id: 'admin', token_sha256: '0'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', gbrain_source_id: 'src-forged' });
+      s.record({ namespace_id: ns, agent_id: 'w-c', worker_id: 'w-c', grant_id: 'gc', token_sha256: 'a'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', assignment_id: 'asgn-c', tenxbrain_source_id: 'src-c' });
+      s.record({ namespace_id: ns, agent_id: 'w-d', worker_id: 'w-d', grant_id: 'gd', token_sha256: 'b'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', assignment_id: 'asgn-d', tenxbrain_source_id: 'src-c' });
+      s.record({ namespace_id: ns, agent_id: 'admin', worker_id: 'admin', grant_id: 'admin', token_sha256: '0'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-v', tenxbrain_source_id: 'src-forged' });
       s.record({ namespace_id: ns, agent_id: 'w-c', worker_id: 'w-c', sender_agent_id: 'w-c', recipient_agent_id: 'w-d', grant_id: 'gc', token_sha256: 'a'.repeat(64), tool: 'relay/ask', outcome: 'allow', code: 'OK', latency_ms: 1, peer_exchange_id: 'ex-1', thread_id: 'th-1', run_id: 'run-v', assignment_id: 'asgn-c' });
       s.record({ namespace_id: ns, agent_id: 'w-d', worker_id: 'w-d', sender_agent_id: 'w-c', recipient_agent_id: 'w-d', grant_id: 'gd', token_sha256: 'b'.repeat(64), tool: 'relay/reply', outcome: 'allow', code: 'OK', latency_ms: 1, peer_exchange_id: 'ex-1', thread_id: 'th-1', run_id: 'run-v', assignment_id: 'asgn-d' });
     }, 0, 2);
@@ -1312,8 +1312,8 @@ describe('RelayStore Ask FSM, P10 invariants, Thread CAS, and Handoff state-mach
     expect(readSqliteAuditRecords(auditDbPath, { runId: 'run-other' }).filter(r => r.tool === 'relay/reply' || r.code === 'SELF_PEER_FORBIDDEN').length).toBe(0);
 
     // 2. Handoff TTL expiry emits admin/handoff/expire before admin/handoff/create so verifier stays synced with SQLite
-    auditSink.record({ namespace_id: ns, agent_id: 'w-c', worker_id: 'w-c', grant_id: gC.grant.grant_id, token_sha256: 'a'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-exp', assignment_id: 'asgn-c', gbrain_source_id: 'src-c' });
-    auditSink.record({ namespace_id: ns, agent_id: 'w-b', worker_id: 'w-b', grant_id: gB.grant.grant_id, token_sha256: 'b'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-exp', assignment_id: 'asgn-b', gbrain_source_id: 'src-b' });
+    auditSink.record({ namespace_id: ns, agent_id: 'w-c', worker_id: 'w-c', grant_id: gC.grant.grant_id, token_sha256: 'a'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-exp', assignment_id: 'asgn-c', tenxbrain_source_id: 'src-c' });
+    auditSink.record({ namespace_id: ns, agent_id: 'w-b', worker_id: 'w-b', grant_id: gB.grant.grant_id, token_sha256: 'b'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK', latency_ms: 1, run_id: 'run-exp', assignment_id: 'asgn-b', tenxbrain_source_id: 'src-b' });
     store.createHandoff({
       namespace_id: ns, thread_id: 'th-exp-sync', logical_task_id: 'lt-exp-sync',
       sender_agent_id: 'w-a', recipient_agent_id: 'w-b', to_grant_id: gB.grant.grant_id, run_id: 'run-exp', ttl_ms: 5_000,

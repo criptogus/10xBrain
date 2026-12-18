@@ -8,7 +8,7 @@
  *     engine.getConfig gate read — every publishGateKey op is hidden,
  *     ungated ops pass through, and the reconnect callback never fires.
  *   - resolveMcpStdioSourceScope: the degraded branch honors a WELL-FORMED
- *     GBRAIN_SOURCE binding (tier 'env'), falls back to seed_default when
+ *     TENX_SOURCE binding (tier 'env'), falls back to seed_default when
  *     unset, and REFUSES to launder a format-invalid value into tier 'env'
  *     (malformed → seed_default keeps --source-guard fail-closed).
  *
@@ -62,27 +62,27 @@ describe('stdioVisibleTools on a degraded engine', () => {
 });
 
 describe('resolveMcpStdioSourceScope degraded branch', () => {
-  test('honors a validated GBRAIN_SOURCE binding as tier env', async () => {
+  test('honors a validated TENX_SOURCE binding as tier env', async () => {
     const { engine, attempts } = degradedFixture();
-    await withEnv({ GBRAIN_SOURCE: 'my-source' }, async () => {
+    await withEnv({ TENX_SOURCE: 'my-source' }, async () => {
       const scope = await resolveMcpStdioSourceScope(engine);
       expect(scope).toEqual({ sourceId: 'my-source', tier: 'env' });
     });
     expect(attempts()).toBe(0);
   });
 
-  test('GBRAIN_SOURCE unset → seed_default fallback (fail-closed for --source-guard)', async () => {
+  test('TENX_SOURCE unset → seed_default fallback (fail-closed for --source-guard)', async () => {
     const { engine, attempts } = degradedFixture();
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const scope = await resolveMcpStdioSourceScope(engine);
       expect(scope).toEqual({ sourceId: 'default', tier: 'seed_default' });
     });
     expect(attempts()).toBe(0);
   });
 
-  test('format-INVALID GBRAIN_SOURCE is never laundered into tier env → seed_default', async () => {
+  test('format-INVALID TENX_SOURCE is never laundered into tier env → seed_default', async () => {
     const { engine, attempts } = degradedFixture();
-    await withEnv({ GBRAIN_SOURCE: 'BAD source!!' }, async () => {
+    await withEnv({ TENX_SOURCE: 'BAD source!!' }, async () => {
       const scope = await resolveMcpStdioSourceScope(engine);
       expect(scope).toEqual({ sourceId: 'default', tier: 'seed_default' });
     });

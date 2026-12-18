@@ -49,7 +49,7 @@ export async function listUnattributedFacts(engine: BrainEngine, ctx: OperationC
       ...(r.quoted ? { quoted: r.quoted } : {}),
       actions: [{
         kind: 'relink', run_by: 'caller',
-        argv: ['gbrain', 'remember', cliFact, '--entity', '<entity-slug>', '--replaces', id, '--source', r.source_id, '--visibility', r.visibility],
+        argv: ['tenxbrain', 'remember', cliFact, '--entity', '<entity-slug>', '--replaces', id, '--source', r.source_id, '--visibility', r.visibility],
         mcp: { tool: 'remember', arguments: { fact: r.fact, entity: '<entity-slug>', replaces: id, visibility: r.visibility } },
         inputs: [{ name: 'entity-slug', how: 'The slug of the person, company or project page the claim is about (search or whois finds it).' }],
         why: 'Saves the same claim on the entity it is about and replaces this unattributed copy. Do not forget it first: a forget without an entity blocks the claim for every entity.',
@@ -117,13 +117,13 @@ export async function listPossibleDuplicates(engine: BrainEngine, ctx: Operation
       rows.push({
         slug, name: own[0]!.name, source_id: sourceId, created_at: createdAt, near: [...near.values()],
         actions: [
-          { kind: 'link_identity', run_by: local ? 'caller' : 'owner', argv: ['gbrain', 'entity-identity-link', '<entity-id>', slug, '--source-id', sourceId],
+          { kind: 'link_identity', run_by: local ? 'caller' : 'owner', argv: ['tenxbrain', 'entity-identity-link', '<entity-id>', slug, '--source-id', sourceId],
             inputs: [{ name: 'entity-id', how: 'Any stable identity handle; run it once for each of the two pages with the same handle.' }],
             why: `Records that ${slug} and ${first.slug} are the same entity (link both pages under one entity id). Linking is manual by design.` },
-          { kind: 'add_alias', run_by: 'caller', argv: ['gbrain', 'get', first.slug],
+          { kind: 'add_alias', run_by: 'caller', argv: ['tenxbrain', 'get', first.slug],
             mcp: { tool: 'edit_page', arguments: { slug: first.slug, expected_revision: '<from get_page>', edits: [] } },
             why: `If "${own[0]!.name}" is another name for ${first.slug}, add it to that page's aliases frontmatter; the pair is then no longer flagged.` },
-          { kind: 'mark_distinct', run_by: local ? 'caller' : 'owner', argv: ['gbrain', 'extraction-review', 'distinct', '--slugs', slug, '--of', first.slug],
+          { kind: 'mark_distinct', run_by: local ? 'caller' : 'owner', argv: ['tenxbrain', 'extraction-review', 'distinct', '--slugs', slug, '--of', first.slug],
             why: `If ${slug} and ${first.slug} are different entities, records it in ${slug}'s distinct_from frontmatter (through the page door); the pair is then no longer flagged.` },
         ],
       });

@@ -4,11 +4,11 @@
  * shipped with RLS off on Postgres).
  *
  * Supabase grants anon and authenticated default privileges on public tables,
- * so a gbrain table without RLS is readable and writable with the anon key
- * whenever the Data API is on. gbrain enables RLS in three places: the schema
+ * so a tenxbrain table without RLS is readable and writable with the anon key
+ * whenever the Data API is on. tenxbrain enables RLS in three places: the schema
  * blob's DO blocks (replayed by a full initSchema), per-migration DO blocks,
  * and v35's auto-RLS event trigger. The trigger is superuser-only and absent
- * or inert on many managed brains, and `gbrain apply-migrations --yes` runs
+ * or inert on many managed brains, and `tenxbrain apply-migrations --yes` runs
  * migrations without replaying the blob, so a migration that creates a table
  * must enable RLS itself. On a superuser test database the trigger exists and
  * hides that gap, so each case here starts from a scratch database where the
@@ -16,7 +16,7 @@
  * it, as it does on a managed brain whose master user created it).
  *
  * The only exemption is a table carrying the documented
- * `GBRAIN:RLS_EXEMPT reason=...` comment (the regex doctor's rls check uses).
+ * `TENX:RLS_EXEMPT reason=...` comment (the regex doctor's rls check uses).
  * A new table that relies on the event trigger or on the blob alone fails here.
  * Run: DATABASE_URL=... bun test test/e2e/rls-every-table-postgres.test.ts
  */
@@ -55,7 +55,7 @@ function urlFor(name: string): string {
 async function scratchDatabase(): Promise<{ url: string; conn: ReturnType<typeof postgres> }> {
   assertSafeE2eDatabaseUrl(DATABASE_URL!);
   admin ??= postgres(DATABASE_URL!, { max: 1, prepare: false });
-  const name = `gbrain_test_rls_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_rls_${randomUUID().replaceAll('-', '')}`;
   await admin.unsafe(`CREATE DATABASE ${name}`);
   scratch.push(name);
   const url = urlFor(name);
@@ -72,14 +72,14 @@ async function freshInit(url: string): Promise<void> {
   try { await engine.initSchema(); } finally { await engine.disconnect(); }
 }
 
-/** Public base tables without RLS, minus the documented GBRAIN:RLS_EXEMPT ones. */
+/** Public base tables without RLS, minus the documented TENX:RLS_EXEMPT ones. */
 async function tablesWithoutRls(conn: ReturnType<typeof postgres>): Promise<string[]> {
   const rows = await conn.unsafe<Array<{ relname: string }>>(`
     SELECT c.relname FROM pg_class c
       JOIN pg_namespace n ON n.oid = c.relnamespace
       LEFT JOIN pg_description d ON d.objoid = c.oid AND d.classoid = 'pg_class'::regclass AND d.objsubid = 0
      WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity
-       AND (d.description IS NULL OR d.description !~ '^GBRAIN:RLS_EXEMPT\\s+reason=\\S.{3,}')
+       AND (d.description IS NULL OR d.description !~ '^TENX:RLS_EXEMPT\\s+reason=\\S.{3,}')
      ORDER BY c.relname`);
   return rows.map(r => r.relname);
 }
@@ -111,7 +111,7 @@ describeE2E('RLS on every public table (Postgres, no auto-RLS event trigger)', (
     }
   }, 300_000);
 
-  test('a brain at v272 upgraded with `gbrain apply-migrations --yes` (no blob replay) leaves no public table without RLS', async () => {
+  test('a brain at v272 upgraded with `tenxbrain apply-migrations --yes` (no blob replay) leaves no public table without RLS', async () => {
     const { url, conn } = await scratchDatabase();
     try {
       await freshInit(url);
@@ -120,8 +120,8 @@ describeE2E('RLS on every public table (Postgres, no auto-RLS event trigger)', (
       await conn.unsafe(`DROP TRIGGER IF EXISTS page_body_manifest_derivation_scope_retire ON page_body_manifest;
         DROP TRIGGER IF EXISTS page_body_manifest_derivation_scope_delete ON page_body_manifest;
         DROP TRIGGER IF EXISTS pages_derivation_scope_delete ON pages;
-        DROP FUNCTION IF EXISTS gbrain_mark_derivation_scope_entry();
-        DROP FUNCTION IF EXISTS gbrain_refuse_purging_derivation();
+        DROP FUNCTION IF EXISTS tenxbrain_mark_derivation_scope_entry();
+        DROP FUNCTION IF EXISTS tenxbrain_refuse_purging_derivation();
         ALTER TABLE facts DROP CONSTRAINT IF EXISTS facts_source_window_chk, DROP COLUMN IF EXISTS source_window;
         ALTER TABLE pages DROP COLUMN IF EXISTS withheld_source_path;`);
       await conn.unsafe(`UPDATE config SET value = '272' WHERE key = 'version'`);
@@ -141,7 +141,7 @@ describeE2E('RLS on every public table (Postgres, no auto-RLS event trigger)', (
     }
   }, 300_000);
 
-  test('every public table with RLS turned off at the version before v275, upgraded with `gbrain apply-migrations --yes`, ends with RLS on', async () => {
+  test('every public table with RLS turned off at the version before v275, upgraded with `tenxbrain apply-migrations --yes`, ends with RLS on', async () => {
     // The upgrade path for tables older than v273: a table whose RLS came only from the blob's blocks or the event
     // trigger is off on a trigger-less brain however old it is. A later migration that creates a table without its own
     // RLS block leaves it off here too.
@@ -202,12 +202,12 @@ describeE2E('RLS on every public table (Postgres, no auto-RLS event trigger)', (
   test('v275 skips an exempt table and a table the role cannot protect, and names what is left', async () => {
     const { url, conn } = await scratchDatabase();
     const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
-    const noBypass = `gbrain_test_rls_nobypass_${suffix}`;
-    const notOwner = `gbrain_test_rls_notowner_${suffix}`;
+    const noBypass = `tenxbrain_test_rls_nobypass_${suffix}`;
+    const notOwner = `tenxbrain_test_rls_notowner_${suffix}`;
     try {
       await freshInit(url);
       await conn.unsafe(`ALTER TABLE page_derivation_spend DISABLE ROW LEVEL SECURITY; ALTER TABLE query_cache DISABLE ROW LEVEL SECURITY;
-        COMMENT ON TABLE query_cache IS 'GBRAIN:RLS_EXEMPT reason=probe table read by an external reader'`);
+        COMMENT ON TABLE query_cache IS 'TENX:RLS_EXEMPT reason=probe table read by an external reader'`);
       await conn.unsafe(`CREATE ROLE ${noBypass} NOLOGIN NOBYPASSRLS; CREATE ROLE ${notOwner} NOLOGIN BYPASSRLS`);
       for (const role of [noBypass, notOwner]) {
         const stderr = await runHandlerAs(conn, `SET ROLE ${role}`);
@@ -258,14 +258,14 @@ describeE2E('RLS on every public table (Postgres, no auto-RLS event trigger)', (
       const session = await holder.reserve();
       try {
         await session.unsafe('BEGIN; LOCK TABLE page_derivation_spend IN ACCESS SHARE MODE');
-        const error = await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => v275.handler!(engine).then(() => null, (e: unknown) => e));
+        const error = await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => v275.handler!(engine).then(() => null, (e: unknown) => e));
         expect(error).toMatchObject({ code: 'schema_lock_blocked', detail: 'v275 on page_derivation_spend' });
         expect(await tablesWithoutRls(conn)).toEqual(['page_derivation_spend']);
       } finally {
         await session.unsafe('ROLLBACK');
         session.release();
       }
-      await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => v275.handler!(engine));
+      await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => v275.handler!(engine));
       expect(await tablesWithoutRls(conn)).toEqual([]);
     } finally {
       await holder.end();
@@ -274,7 +274,7 @@ describeE2E('RLS on every public table (Postgres, no auto-RLS event trigger)', (
     }
   }, 300_000);
 
-  test('gbrain repair missing-tables recreates a cache table with RLS on', async () => {
+  test('tenxbrain repair missing-tables recreates a cache table with RLS on', async () => {
     const { url, conn } = await scratchDatabase();
     const engine = new PostgresEngine();
     try {
@@ -294,7 +294,7 @@ describeE2E('RLS on every public table (Postgres, no auto-RLS event trigger)', (
       // no_claim=the CLI wrapper and preview printing (handler driven through runRepair)
       const home = makeHome({ engine: 'postgres', database_url: url });
       homes.push(home);
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const ctx = { engine, sourceId: 'default', remote: false, dryRun: false, config: { engine: 'postgres', embedding_disabled: true },
           logger: { info() {}, warn() {}, error() {} } } as unknown as OperationContext;
         await conn.unsafe('DROP TABLE query_cache');

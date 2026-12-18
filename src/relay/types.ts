@@ -1,5 +1,5 @@
 /**
- * Canonical types and frozen contract constants for the standalone GBrain MCP
+ * Canonical types and frozen contract constants for the standalone TenxBrain MCP
  * relay surface (`surface: "relay"`, `POST /relay/mcp`).
  *
  * Strictly disjoint from `BrainEngine`, `src/core/operations.ts`,

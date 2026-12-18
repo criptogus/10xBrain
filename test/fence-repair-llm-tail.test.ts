@@ -23,7 +23,7 @@ import { pageSha, type FenceTarget } from '../src/core/fence-repair/repair-io.ts
 import { analyzeFences, attemptCandidate, runTier3, type FenceAnalysis } from '../src/core/fence-repair/repair-tiers.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 
-const TB = '<!--- gbrain:takes:begin -->';
+const TB = '<!--- tenxbrain:takes:begin -->';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|';
 const PROSE = 'Bodyproseqz9 sits above the fence';
 const ROW = '| 1 | Takeclaimzq9 holds | take | brain | 0.5 | 2026-01-01 | chat |';
@@ -64,7 +64,7 @@ describe('tail request', () => {
 
   test('null for a closed fence or an empty tail', () => {
     expect(tailRequest(page(''), { fence: 'takes', section: 'timeline' }, 'world')).toBeNull();
-    expect(tailRequest({ compiled_truth: `${TB}\n${TH}\n${ROW}\n<!--- gbrain:takes:end -->\n${BULLET_A}\n`, timeline: '' }, { fence: 'takes', section: 'body' }, 'world')).toBeNull();
+    expect(tailRequest({ compiled_truth: `${TB}\n${TH}\n${ROW}\n<!--- tenxbrain:takes:end -->\n${BULLET_A}\n`, timeline: '' }, { fence: 'takes', section: 'body' }, 'world')).toBeNull();
   });
 
   test('a tail is ambiguous only when a line holds a pipe', () => {
@@ -111,7 +111,7 @@ describe('the tail tier through runTier3 (#6377)', () => {
   let incarnation: string;
   const model = 'anthropic:claude-opus-5-5';
   const piped = { compiled_truth: `${PROSE}\n`, timeline: `## Timeline\n\n${TB}\n${TH}\n${ROW}\n${BULLET_A}\n${BULLET_B}\n` };
-  const closed = `## Timeline\n\n${TB}\n${TH}\n${ROW}\n<!--- gbrain:takes:end -->\n${BULLET_A}\n${BULLET_B}\n`;
+  const closed = `## Timeline\n\n${TB}\n${TH}\n${ROW}\n<!--- tenxbrain:takes:end -->\n${BULLET_A}\n${BULLET_B}\n`;
 
   beforeAll(async () => {
     engine = new PGLiteEngine();

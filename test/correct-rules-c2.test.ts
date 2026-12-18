@@ -16,7 +16,7 @@ import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
@@ -34,7 +34,7 @@ let tripwire: Tripwire;
 const tokens: Record<string, string> = {};
 
 const local = (op: string, params: Record<string, unknown>) => handleToolCall(engine, op, params) as Promise<any>;
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 async function remote(who: string, op: string, params: Record<string, unknown>): Promise<{ isError: boolean; text: string; json: any }> {
   const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
@@ -108,11 +108,11 @@ describe('correct: ordered steps and receipts', () => {
     expect((await local('context_pack', {})).rules).toBeUndefined();
   });
 
-  test('without the owner\'s terminal the rule is active but not standing until gbrain rules approve <id>@<revision>', async () => {
+  test('without the owner\'s terminal the rule is active but not standing until tenxbrain rules approve <id>@<revision>', async () => {
     const r = await runCorrect(localRulesCtx(engine), { rule: 'Send status notes to alice-example on Fridays.' }, { probe: noTty }) as any;
     expect(r.state).toBe('committed');
     expect(r.confirmed).toBe(false);
-    expect(r.next).toMatchObject({ who: 'owner', code: 'rule_proposed', argv: ['gbrain', 'rules', 'approve', `${r.rule_id}@${r.revision}`] });
+    expect(r.next).toMatchObject({ who: 'owner', code: 'rule_proposed', argv: ['tenxbrain', 'rules', 'approve', `${r.rule_id}@${r.revision}`] });
     expect((await rulesSectionFor(engine, { remote: false, sourceId: 'default' }))!.text).not.toContain('Fridays');
     await expect(approveRule(engine, `${r.rule_id}@999999`, { probe: ownerTty() })).rejects.toMatchObject({ code: 'rule_revision_stale' });
     const ok = await approveRule(engine, `${r.rule_id}@${r.revision}`, { probe: ownerTty() });
@@ -122,7 +122,7 @@ describe('correct: ordered steps and receipts', () => {
     expect(status.confirmed).toBe(true);
   });
 
-  test('an edit outside gbrain drops the confirmation; retire stops it at once and it is never revived', async () => {
+  test('an edit outside tenxbrain drops the confirmation; retire stops it at once and it is never revived', async () => {
     const r = await runCorrect(localRulesCtx(engine), { rule: 'Book the platform sync in the small room.' }, { probe: ownerTty() }) as any;
     const slug = `rules/${r.rule_id}`;
     const snap = await engine.readPageSnapshot(slug, { sourceId: 'default' });
@@ -147,7 +147,7 @@ describe('correct: ordered steps and receipts', () => {
       try {
         const first = await runCorrect(localRulesCtx(engine), params, { probe: noTty }) as any;
         expect(first).toMatchObject({ state: 'partial', step });
-        expect(first.next).toMatchObject({ who: 'caller', argv: ['gbrain', 'correct', 'resume', first.receipt_id] });
+        expect(first.next).toMatchObject({ who: 'caller', argv: ['tenxbrain', 'correct', 'resume', first.receipt_id] });
       } finally { __correctFaults.after = undefined; }
       const replay = await runCorrect(localRulesCtx(engine), params, { probe: noTty }) as any;
       expect(replay.state).toBe('committed');
@@ -204,7 +204,7 @@ describe('who may correct', () => {
   test('the owner\'s remote agent writes an active rule that is not standing until confirmed', async () => {
     const r = await remote(OWNER, 'correct', { rule: 'Use metric units with alice-example.' });
     expect(r.json).toMatchObject({ state: 'committed', confirmed: false, effect: { rule: 'active', standing: false } });
-    expect(r.json.next.user_message).toContain('gbrain rules approve');
+    expect(r.json.next.user_message).toContain('tenxbrain rules approve');
   });
 
   test('remote writers cannot touch rule pages outside correct', async () => {
@@ -219,7 +219,7 @@ describe('rules section and check', () => {
   test('caps at 30 rules and 1,500 characters, the owner\'s own first', () => {
     const at = new Date().toISOString();
     const rules: StandingRule[] = Array.from({ length: 40 }, (_, i) => ({ id: `team/r${i}`, slug: `rules/team/r${i}`, source_id: 'default', scope: i % 2 ? 'team' : 'me', status: 'active',
-      text: `Rule number ${i} says something reasonably long about how the team works.`, corrects: null, attribution: 'saved by gbrain CLI on 2026-11-25', receipt: null, checks: [], readable_by: null, revision: '1', confirmed_at: at }));
+      text: `Rule number ${i} says something reasonably long about how the team works.`, corrects: null, attribution: 'saved by tenxbrain CLI on 2026-11-25', receipt: null, checks: [], readable_by: null, revision: '1', confirmed_at: at }));
     const s = renderRulesSection(rules.sort((a, b) => (a.scope === b.scope ? 0 : a.scope === 'me' ? -1 : 1)))!;
     expect(s.count).toBeLessThanOrEqual(RULES_SECTION_MAX_RULES);
     expect(s.text.length).toBeLessThanOrEqual(RULES_SECTION_MAX_CHARS);

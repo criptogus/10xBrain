@@ -28,7 +28,7 @@ import { admitWrite, claimNextWrite, getWriteRequestById } from '../src/core/per
 import { localHostId, registerLocalWriter } from '../src/core/persistence/identity.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-6402-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6402-'));
 let engine: PGLiteEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message: string) => { git(root, 'add', '.'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); };
@@ -64,7 +64,7 @@ test('the classifier treats a knock-on cancel as a retryable page fault', () => 
   expect(classifySyncFault({ code: 'cancelled', message: WINDOW_CANCEL_MESSAGE })).toEqual({ class: 'page', safe_actions: ['retry'], needs_human: false });
 });
 
-test('sync status turns a cancelled knock-on into the retry sync prints, not a human page', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('sync status turns a cancelled knock-on into the retry sync prints, not a human page', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   const f = await blockedRun();
   await engine.executeRaw(`UPDATE op_checkpoints SET completed_keys=jsonb_set(jsonb_set(completed_keys,'{0,code}','"cancelled"'),'{0,message}',to_jsonb($1::text))
     WHERE op='managed-sync-failure' AND completed_keys->0->>'source_id'=$2`, [WINDOW_CANCEL_MESSAGE, f.id]);
@@ -78,7 +78,7 @@ test('sync status turns a cancelled knock-on into the retry sync prints, not a h
 
 // #6712 PR 1: a resume with other processing flags is no longer refused; it inherits the cursor's opt-outs and meets
 // the same failure, which it must not re-record or replace.
-test('a resume with other processing flags inherits the cursor options and leaves the recorded failure untouched', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('a resume with other processing flags inherits the cursor options and leaves the recorded failure untouched', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   const f = await blockedRun();
   const [before] = await readManagedSyncFailures(engine, [f.id]);
   expect(before!.code).toBe('source_changed');
@@ -90,7 +90,7 @@ test('a resume with other processing flags inherits the cursor options and leave
   expect(after).toMatchObject({ code: 'source_changed', observation_id: before!.observation_id, attempts: before!.attempts });
 }), 120_000);
 
-test('the ledger restarts first_seen and attempts when the run targets a new commit, keeps counting a retry of the same target, and moves updated_at', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('the ledger restarts first_seen and attempts when the run targets a new commit, keeps counting a retry of the same target, and moves updated_at', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   const key = `ledger-${randomUUID()}`;
   const base = { source_id: 'default', source_incarnation: 'x', path: 'a.md', code: 'cancelled', message: WINDOW_CANCEL_MESSAGE, request_id: null,
     cursor_key: key, phase: 'receipt' as const, state: 'failed' };
@@ -110,7 +110,7 @@ test('the ledger restarts first_seen and attempts when the run targets a new com
   expect((await updatedAt()) > t2).toBe(true);
 }));
 
-test('#6712: a head whose window predecessor was never admitted publishes on its own fate, never cancelled for it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('#6712: a head whose window predecessor was never admitted publishes on its own fate, never cancelled for it', async () => withEnv({ TENX_HOME: home }, async () => {
   await registerLocalWriter(engine, 'cli');
   const [source] = await engine.executeRaw<{ incarnation: string }>("SELECT incarnation FROM sources WHERE id='default'");
   const ctx: OperationContext = { engine, config: { engine: 'pglite' }, dryRun: false, remote: false, sourceId: 'default', logger: { info() {}, warn() {}, error() {} } } as OperationContext;
@@ -125,7 +125,7 @@ test('#6712: a head whose window predecessor was never admitted publishes on its
   expect((await getWriteRequestById(engine, head.id))!.state).toBe('running');
 }));
 
-test('#6402 residual (P4.3) / #6712: a lane group released after a lock timeout keeps the fault on its rows and publishes after a failed predecessor', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('#6402 residual (P4.3) / #6712: a lane group released after a lock timeout keeps the fault on its rows and publishes after a failed predecessor', async () => withEnv({ TENX_HOME: home }, async () => {
   expect(laneFaultBlockedReason('lock_timeout')).toBe('lane_lock_timeout');
   await registerLocalWriter(engine, 'cli');
   const f = await fixture({ 'seed.md': note('Seed.') });
@@ -159,7 +159,7 @@ test('#6402 residual (P4.3) / #6712: a lane group released after a lock timeout 
   expect(classifySyncFault({ code: 'cancelled' })).toMatchObject({ class: 'page', safe_actions: ['retry'], needs_human: false });
 }));
 
-test('#6402 residual (P4.3): sync status carries the lane fault as the cancelled failure\'s detail', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6402 residual (P4.3): sync status carries the lane fault as the cancelled failure\'s detail', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   expect(laneFaultInMessage(laneFaultCancelMessage('statement_timeout'))).toBe('statement_timeout');
   expect(laneFaultInMessage(WINDOW_CANCEL_MESSAGE)).toBeNull();
   const f = await blockedRun();

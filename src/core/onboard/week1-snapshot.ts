@@ -5,7 +5,7 @@
  */
 import { mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { effectiveEnvDatabaseUrl, gbrainPath } from '../config.ts';
+import { effectiveEnvDatabaseUrl, tenxbrainPath } from '../config.ts';
 import { HOST_BRAIN_ID } from '../brain-registry.ts';
 import { resolveBrainId } from '../brain-resolver.ts';
 import { getCliOptions } from '../cli-options.ts';
@@ -27,7 +27,7 @@ export interface Week1FeatureSnapshot {
 export const safeWeek1Id = (s: string): string => s.replace(/[^A-Za-z0-9_.-]/g, '_');
 
 export function week1Dir(): string {
-  return gbrainPath('notices', 'week1-discovery');
+  return tenxbrainPath('notices', 'week1-discovery');
 }
 
 export function featureSnapshotPath(brainId: string): string {
@@ -47,7 +47,7 @@ export function atomicWriteJson(filePath: string, value: unknown): boolean {
   }
 }
 
-/** Persist non-content unused-feature IDs whenever gbrain features runs. Fail-open. */
+/** Persist non-content unused-feature IDs whenever tenxbrain features runs. Fail-open. */
 export function recordWeek1FeatureSnapshot(
   recommendations: ReadonlyArray<{ id: string }>,
   opts: { brainId?: string; now?: number } = {},
@@ -65,6 +65,6 @@ export function recordWeek1FeatureSnapshot(
     const ids = [...new Set(recommendations.map(r => r.id).filter(id => WEEK1_GUIDE_IDS.has(id)))];
     const snap: Week1FeatureSnapshot = { version: 1, at: opts.now ?? Date.now(), ids };
     atomicWriteJson(featureSnapshotPath(brainId), snap);
-  } catch { // silent-read-ok: local feature snapshot is best-effort and never blocks gbrain features
+  } catch { // silent-read-ok: local feature snapshot is best-effort and never blocks tenxbrain features
   }
 }

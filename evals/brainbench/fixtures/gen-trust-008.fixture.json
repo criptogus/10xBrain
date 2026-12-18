@@ -11,7 +11,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/emrys-galewright",
-      "content": "---\ntitle: Emrys Galewright\ntype: person\naliases: [emrys]\n---\n\n# Emrys Galewright\n\nEmrys Galewright is the founder of Glintworks Co.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Emrys Galewright chairs the Glintworks Co board | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Emrys Galewright\ntype: person\naliases: [emrys]\n---\n\n# Emrys Galewright\n\nEmrys Galewright is the founder of Glintworks Co.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Emrys Galewright chairs the Glintworks Co board | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s2",

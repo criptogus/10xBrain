@@ -41,9 +41,9 @@ const localCtx = (engine: BrainEngine) => ({ engine, config: { engine: 'pglite' 
 const roots: string[] = [];
 const servers: Server[] = [];
 afterAll(() => { for (const s of servers) s.close(); for (const r of roots) rmSync(r, { recursive: true, force: true }); });
-const tmp = () => { const r = mkdtempSync(join(tmpdir(), 'gbrain-policy-serve-')); roots.push(r); return r; };
+const tmp = () => { const r = mkdtempSync(join(tmpdir(), 'tenxbrain-policy-serve-')); roots.push(r); return r; };
 
-const purge = { tool: 'Bash', input: { command: 'gbrain delete people/alice-example --purge' } };
+const purge = { tool: 'Bash', input: { command: 'tenxbrain delete people/alice-example --purge' } };
 const req = (phase: 'pre' | 'post', tool: string, input: unknown, extra: Partial<PolicyHookRequest> = {}): PolicyHookRequest =>
   ({ kind: 'policy_hook', protocol: 2, secret: 'x', phase, harness: 'claude-code', tool, input, ...extra } as PolicyHookRequest);
 const buy = (merchant: string, amount: number) => ({ amount, currency: 'USD', merchant });
@@ -53,12 +53,12 @@ test('log_action takes tool_use_id on the full surface', () => {
 });
 
 test('the shipped purge matcher reads a long adversarial command in linear time and still finds the purge', () => {
-  const long = "echo '" + 'gbrain delete '.repeat(800) + "' ; gbrain delete x --purge";
+  const long = "echo '" + 'tenxbrain delete '.repeat(800) + "' ; tenxbrain delete x --purge";
   const started = performance.now();
-  expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command: long })?.entry.id).toBe('shell-gbrain-purge');
+  expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command: long })?.entry.id).toBe('shell-tenxbrain-purge');
   expect(performance.now() - started).toBeLessThan(100);
-  expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command: '~/.bun/bin/gbrain jobs submit purge' })?.effect.verb).toBe('delete');
-  expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command: 'gbrain delete x; ls --purge' })).toBeNull();
+  expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command: '~/.bun/bin/tenxbrain jobs submit purge' })?.effect.verb).toBe('delete');
+  expect(matchToolCall(DEFAULT_TOOL_MAP, 'Bash', { command: 'tenxbrain delete x; ls --purge' })).toBeNull();
   expect(toolMapProblem(DEFAULT_TOOL_MAP)).toBeNull();
   const owner = [{ id: 'own', tools: ['Bash'], verb: 'delete' as const, contains: 'rm', match: { pointer: '/command', regex: 'rm -rf' } }];
   expect(matchToolCall(owner, 'Bash', { command: 'x'.repeat(MATCH_SCAN_MAX + 1) })?.entry.id).toBe('own');
@@ -89,7 +89,7 @@ for (const kind of testBackends()) describe('policy hook on serve (' + kind + ',
     expect((await policyHookOnServe(engine, null, req('pre', purge.tool, purge.input))).decision).toBe('none');
     await setEnforcement(engine, 'enforced', { probe: owner });
     expect((await policyHookOnServe(engine, null, req('pre', 'Bash', { command: 'ls -la' }))).decision).toBe('none');
-    expect((await policyHookOnServe(engine, null, req('pre', 'mcp__gbrain__delete_page', { slug: 'x' }))).decision).toBe('none');
+    expect((await policyHookOnServe(engine, null, req('pre', 'mcp__tenxbrain__delete_page', { slug: 'x' }))).decision).toBe('none');
   });
 
   test('enforced: a denied purge refuses, an ask rule asks, and neither writes a ledger action', async () => {
@@ -223,7 +223,7 @@ for (const kind of testBackends()) describe('policy hook on serve (' + kind + ',
     servers.push(server!);
     const run = async (input: unknown, harness: string, config: typeof cfg | null) => {
       let out = '';
-      const code = await withEnv({ GBRAIN_HOME: home }, () => runPolicyHook('pre-tool', ['--harness', harness], { stdin: JSON.stringify(input), write: (s) => { out += s; }, configOverride: config as never, home: join(home, '.gbrain'), disableTelemetry: true }));
+      const code = await withEnv({ TENX_HOME: home }, () => runPolicyHook('pre-tool', ['--harness', harness], { stdin: JSON.stringify(input), write: (s) => { out += s; }, configOverride: config as never, home: join(home, '.tenxbrain'), disableTelemetry: true }));
       expect(code).toBe(0);
       return out;
     };

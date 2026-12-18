@@ -62,8 +62,8 @@ describe('sniffHeadless', () => {
     expect(sniffHeadless({ env: {}, platform: 'darwin' })).toBe(false);
   });
 
-  it('GBRAIN_FORCE_PASTE=1 forces headless everywhere', () => {
-    expect(sniffHeadless({ env: { GBRAIN_FORCE_PASTE: '1' }, platform: 'darwin' })).toBe(true);
+  it('TENX_FORCE_PASTE=1 forces headless everywhere', () => {
+    expect(sniffHeadless({ env: { TENX_FORCE_PASTE: '1' }, platform: 'darwin' })).toBe(true);
   });
 });
 

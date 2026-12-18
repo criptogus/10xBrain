@@ -8,11 +8,11 @@
  *    (intent_unknown), and surface-pinned grants still warn and receive the fix.
  * 2. Fails when: a deliberately narrowed client warns or steals the fix from a
  *    lagging grant.
- * 3. Real seams: checkGrantNewOps against PGLite with GBrainOAuthProvider.
+ * 3. Real seams: checkGrantNewOps against PGLite with TenxBrainOAuthProvider.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { readClientGrant, rescopeClientGrant, resolveGrantProfile } from '../src/core/grants/service.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
@@ -20,14 +20,14 @@ import { checkGrantNewOps } from '../src/commands/doctor/checks/grant-new-ops.ts
 import type { Action } from '../src/core/agent-output.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 const cfg = { engine: 'pglite' } as any;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  provider = new GBrainOAuthProvider({
+  provider = new TenxBrainOAuthProvider({
     sql: sqlQueryForEngine(engine),
     transaction: (fn) => engine.transaction((tx) => fn(sqlQueryForEngine(tx))),
   });

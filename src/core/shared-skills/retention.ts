@@ -122,12 +122,12 @@ export function assertSharedSkillRetentionCapacity(status: SkillRetentionCapacit
 async function operatorSource(ctx: OperationContext, sourceId: string): Promise<string> {
   if (ctx.remote !== false) {
     throw hostOnlyError(ctx, 'permission_denied', 'Revision retention is controlled by the trusted local brain operator.',
-      ['gbrain', 'skill-retention', '--source-id', sourceId], `Shows source ${sourceId}'s retained skill revisions, pins and storage capacity on the brain host.`);
+      ['tenxbrain', 'skill-retention', '--source-id', sourceId], `Shows source ${sourceId}'s retained skill revisions, pins and storage capacity on the brain host.`);
   }
   const [source] = await ctx.engine.executeRaw<{ incarnation: string }>('SELECT incarnation FROM sources WHERE id=$1', [sourceId]);
   if (!source) {
     throw opError('source_changed', 'The retention source is unavailable.', `Source ${sourceId} is not registered; pass a registered source.`,
-      { fix: readFix('Lists the registered sources.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+      { fix: readFix('Lists the registered sources.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   }
   return source.incarnation;
 }
@@ -144,7 +144,7 @@ export async function pruneSharedSkillRevisions(ctx: OperationContext, sourceId 
     const [source] = await tx.executeRaw<{ incarnation: string }>('SELECT incarnation FROM sources WHERE id=$1 FOR UPDATE', [sourceId]);
     if (source?.incarnation !== incarnation) {
       throw opError('source_changed', 'The retention source changed.',
-        `Source ${sourceId} was recreated or removed during pruning, so nothing was pruned. Inspect its retention again before pruning.`, { fix: readFix(`Shows source ${sourceId}'s current incarnation and retention state.`, { argv: ['gbrain', 'skill-retention', '--source-id', sourceId] }) });
+        `Source ${sourceId} was recreated or removed during pruning, so nothing was pruned. Inspect its retention again before pruning.`, { fix: readFix(`Shows source ${sourceId}'s current incarnation and retention state.`, { argv: ['tenxbrain', 'skill-retention', '--source-id', sourceId] }) });
     }
     return withCoordinatedWrite(tx, [sourceId], async () => {
       const count = await pruneSharedSkillRevisionsInTransaction(tx, sourceId, incarnation);
@@ -157,7 +157,7 @@ export async function retainSharedSkillRevision(ctx: OperationContext, params: {
   const incarnation = await operatorSource(ctx, sourceId);
   if (params.source_incarnation !== incarnation) {
     throw opError('source_changed', 'The pin source incarnation changed.',
-      `Source ${sourceId} is at a different incarnation than the one supplied, so no pin was taken; revisions of a recreated source cannot be pinned. List the catalog again for the current revision.`, { fix: readFix(`Shows source ${sourceId}'s current incarnation and retention state.`, { argv: ['gbrain', 'skill-retention', '--source-id', sourceId] }) });
+      `Source ${sourceId} is at a different incarnation than the one supplied, so no pin was taken; revisions of a recreated source cannot be pinned. List the catalog again for the current revision.`, { fix: readFix(`Shows source ${sourceId}'s current incarnation and retention state.`, { argv: ['tenxbrain', 'skill-retention', '--source-id', sourceId] }) });
   }
   const pack = skillName(params.pack_id, 'pack_id'); const name = skillName(params.name); const revision = requireUuid(params.revision);
   const hours = params.hours ?? SHARED_SKILL_RETENTION_LIMITS.pinHours;
@@ -179,7 +179,7 @@ export async function retainSharedSkillRevision(ctx: OperationContext, params: {
     const [source] = await tx.executeRaw<{ incarnation: string }>('SELECT incarnation FROM sources WHERE id=$1 FOR SHARE', [sourceId]);
     if (source?.incarnation !== incarnation) {
       throw opError('source_changed', 'The pin source changed.',
-        `Source ${sourceId} was recreated while the pin was being taken, so no pin was taken. Inspect its retention again before pinning.`, { fix: readFix(`Shows source ${sourceId}'s current incarnation and retention state.`, { argv: ['gbrain', 'skill-retention', '--source-id', sourceId] }) });
+        `Source ${sourceId} was recreated while the pin was being taken, so no pin was taken. Inspect its retention again before pinning.`, { fix: readFix(`Shows source ${sourceId}'s current incarnation and retention state.`, { argv: ['tenxbrain', 'skill-retention', '--source-id', sourceId] }) });
     }
     const [count] = await tx.executeRaw<{ principal: number; source: number; brain: number }>(`SELECT COUNT(*) FILTER(WHERE principal_kind=$3 AND principal_id=$4)::int AS principal,
       COUNT(*) FILTER(WHERE source_id=$1 AND source_incarnation=$2::uuid)::int AS source,COUNT(*)::int AS brain

@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow reseed` (src/commands/engine-shadow-reseed.ts) on a real Postgres primary with the real addon.
+ * `tenxbrain engine shadow reseed` (src/commands/engine-shadow-reseed.ts) on a real Postgres primary with the real addon.
  *
  * Protects: one reseed run stops shadow mode, moves the old store and seed.json under `retired/<date-time>/` (nothing is
  * deleted), seeds a new store with the same code as `seed`, and turns shadow mode on again with the settings state.json
@@ -7,7 +7,7 @@
  * `reseed --yes --expect <plan_hash>` again, and the plan hash is still the one the operator confirmed.
  * Regression it catches: a reseed that loses the old store, forgets that shadow mode was on, resets the recorded sample
  * rates, or needs a second plan after a stopped seed.
- * Needs DATABASE_URL and the addon (GBRAIN_TEST_REQUIRE_RUST_ADDON=1 or GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a
+ * Needs DATABASE_URL and the addon (TENX_TEST_REQUIRE_RUST_ADDON=1 or TENX_TEST_RUST_ADDON_REQUIRED=1 makes a
  * missing addon an error; the Rust engine workflow's shadow-follow job runs it so). The refusals
  * (authoritative store, disk floor, wrong hash) run without either: test/shadow-reseed.test.ts.
  */
@@ -34,9 +34,9 @@ import { fillSeedFixture } from '../helpers/shadow-seed-fixture.ts';
 import { bindEngineToSchema, readSchemaIdentity } from '../../src/shadow/schema-bound.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1')) {
+if (!HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1')) {
   throw new Error(`a Rust addon is required here but ${BUILT} does not exist; run bun run rust:build`);
 }
 const d = hasDatabase() ? describe : describe.skip;
@@ -50,18 +50,18 @@ const dirs: string[] = [];
 class Crash extends Error {}
 
 const tempDir = (): string => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-reseed-pg-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-reseed-pg-'));
   dirs.push(dir);
   return dir;
 };
 const hashOf = (text: string): string => /plan_hash: ([0-9a-f]{16})/.exec(text)![1]!;
 const retiredEntries = (dir: string): string[] => (existsSync(join(dir, 'retired')) ? readdirSync(join(dir, 'retired')) : []);
 
-d('gbrain engine shadow reseed on Postgres', () => {
+d('tenxbrain engine shadow reseed on Postgres', () => {
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(process.env.DATABASE_URL!);
     template = await persistencePostgresTemplate(process.env.DATABASE_URL!);
-    if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   }, 120_000);
   afterAll(async () => { await template.dispose(); });
   beforeEach(async () => { ({ engine, close } = await template.clone()); }, 60_000);
@@ -155,7 +155,7 @@ d('gbrain engine shadow reseed on Postgres', () => {
       const stopped = await runSeedCommand(c, ['reseed', '--yes', '--expect', hash], steppingBudget());
       expect(stopped.code).toBe(1);
       expect(stopped.err).toContain('reached its 30-minute budget');
-      expect(stopped.err).toContain(`gbrain engine shadow reseed --yes --expect ${hash}`);
+      expect(stopped.err).toContain(`tenxbrain engine shadow reseed --yes --expect ${hash}`);
       // The old store is already under retired/; shadow mode is off; the new store is partial.
       expect(retiredEntries(dir).length).toBe(1);
       expect(readSeedRecord(dir)).toBeNull();
@@ -216,18 +216,18 @@ d('gbrain engine shadow reseed on Postgres', () => {
     }, 120_000);
   }
 
-  /** A second engine on the same database whose new connections resolve `search_path` to `gbrain_other, public` (a database-level setting, not the URL). */
+  /** A second engine on the same database whose new connections resolve `search_path` to `tenxbrain_other, public` (a database-level setting, not the URL). */
   async function otherSchema(): Promise<{ other: BrainEngine; apply: () => Promise<void>; undo: () => Promise<void>; close: () => Promise<void> }> {
     const [{ name }] = await engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
-    await engine.executeRaw('CREATE SCHEMA IF NOT EXISTS gbrain_other');
-    const apply = async (): Promise<void> => { await engine.executeRaw(`ALTER DATABASE "${name}" SET search_path = gbrain_other, public`); };
+    await engine.executeRaw('CREATE SCHEMA IF NOT EXISTS tenxbrain_other');
+    const apply = async (): Promise<void> => { await engine.executeRaw(`ALTER DATABASE "${name}" SET search_path = tenxbrain_other, public`); };
     await apply();
     const url = new URL(process.env.DATABASE_URL!);
     url.pathname = `/${name}`;
     const second = new PostgresEngine();
     await second.connect({ database_url: url.toString(), poolSize: 2 });
     const [{ search_path }] = await second.executeRaw<{ search_path: string }>('SHOW search_path');
-    expect(search_path).toBe('gbrain_other, public');
+    expect(search_path).toBe('tenxbrain_other, public');
     const other = Object.create(second, { disconnect: { value: async () => undefined } }) as BrainEngine;
     return { other, apply, undo: async () => { await engine.executeRaw(`ALTER DATABASE "${name}" RESET search_path`); }, close: () => second.disconnect() };
   }
@@ -282,7 +282,7 @@ d('gbrain engine shadow reseed on Postgres', () => {
     });
   }, 120_000);
 
-  const LOGIN = 'gbrain_reseed_schema_login';
+  const LOGIN = 'tenxbrain_reseed_schema_login';
 
   /**
    * A login that is not a superuser (a superuser skips the USAGE check), whose `search_path` is `brain_b, public`, with table
@@ -382,7 +382,7 @@ d('gbrain engine shadow reseed on Postgres', () => {
     await reseedWhileSchemaChanges(true, 'revoke');
   }, 180_000);
 
-  const BOUND_LOGIN = 'gbrain_bound_schema_login';
+  const BOUND_LOGIN = 'tenxbrain_bound_schema_login';
 
   /**
    * A login (not a superuser) whose path is `brain_b, public`, with USAGE on both, a `probe_rows` table in each that it may
@@ -516,7 +516,7 @@ d('gbrain engine shadow reseed on Postgres', () => {
       expect(doc.outcome).toBe('none');
       expect(String(doc.fix)).toContain('authorized complete-read login');
       expect(String(doc.retired_to)).toContain('/retired/');
-      expect(doc.retry).toBe(`gbrain engine shadow reseed --yes --expect ${hash}`);
+      expect(doc.retry).toBe(`tenxbrain engine shadow reseed --yes --expect ${hash}`);
       expect(run.err).toContain('Tables: public.derivation_inputs');
       // The old store is kept in the retirement directory; the rerun says how to finish.
       expect(retiredEntries(dir).length).toBe(1);

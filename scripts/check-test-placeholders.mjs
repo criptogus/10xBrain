@@ -22,7 +22,7 @@
 // entry whose file or test is gone, or whose count is above the actual count,
 // fails as stale.
 //
-// Self-test seam: argv[2] (or GBRAIN_GUARD_ROOT) points at a fixture tree with
+// Self-test seam: argv[2] (or TENX_GUARD_ROOT) points at a fixture tree with
 // its own test/ directory; in fixture mode the allowlist is disabled and files
 // named *.test.fixture.ts are scanned too (fixtures under the repo's test/ tree
 // must not end in .test.ts, or the unit runner would execute them).
@@ -34,8 +34,8 @@ import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
-const root = process.argv[2] || process.env.GBRAIN_GUARD_ROOT || '.';
-const fixtureMode = !!(process.argv[2] || process.env.GBRAIN_GUARD_ROOT);
+const root = process.argv[2] || process.env.TENX_GUARD_ROOT || '.';
+const fixtureMode = !!(process.argv[2] || process.env.TENX_GUARD_ROOT);
 
 const RULE = 'test-placeholder-assertion';
 const RERUN = 'bun run check:test-placeholders';
@@ -69,7 +69,7 @@ const ALLOWLIST = [
   },
   {
     path: 'test/e2e/sync-credential-preflight.test.ts',
-    test: 'v0.41.6.0 D1 E2E — gbrain sync preflight rejects missing OPENAI_API_KEY > does NOT write 565 identical entries to sync-failures.jsonl',
+    test: 'v0.41.6.0 D1 E2E — tenxbrain sync preflight rejects missing OPENAI_API_KEY > does NOT write 565 identical entries to sync-failures.jsonl',
     reason: 'an absent sync-failures.jsonl is the correct outcome; the other branch asserts the file contents',
   },
 ];

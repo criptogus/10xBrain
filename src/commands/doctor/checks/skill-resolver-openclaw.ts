@@ -1,6 +1,6 @@
 /**
  * The OpenClaw half of doctor's `skill_resolver` check: the
- * gbrain-skill-resolver plugin (src/core/setup/openclaw-skill-plugin.ts).
+ * tenxbrain-skill-resolver plugin (src/core/setup/openclaw-skill-plugin.ts).
  * Per agent it reports the mode, the catalog's freshness and the pinned
  * count; for the plugin, whether its files exist, OpenClaw's config loads it,
  * and the library the state names is present with that sha256; and from the
@@ -51,14 +51,14 @@ interface SourceCounts { suggested: number; would_suggest: number; reads: number
 
 export interface OpenclawSkillView {
   plugin: 'installed' | 'files_only' | 'absent';
-  /** The plugin code version in the installed index.js; older than this gbrain's, it ignores newer state fields (the rule line, brief pins, require_owner_sender). */
+  /** The plugin code version in the installed index.js; older than this tenxbrain's, it ignores newer state fields (the rule line, brief pins, require_owner_sender). */
   loader_version: number | null;
   /** The version the gateway ran on its newest logged turn: older than the installed files until the gateway restarts. */
   running_version: number | null;
   library: 'ok' | 'missing' | 'mismatch' | 'none';
-  gbrain_version: string | null;
-  /** The gbrain home the plugin state belongs to (the state file's gbrain_home), null for a state written before it was recorded. */
-  gbrain_home: string | null;
+  tenxbrain_version: string | null;
+  /** The tenxbrain home the plugin state belongs to (the state file's tenxbrain_home), null for a state written before it was recorded. */
+  tenxbrain_home: string | null;
   agents: Array<{ id: string; mode: string; catalog: string; fresh: boolean | null; stale_reason: string | null; skills: number;
     /** The warm deadline the plugin gives this agent's turns, from its catalog's skill count. */
     deadline_ms: number; pins: number; conversation_pins: number; suggest_in: string[]; listing: 'on' | 'off'; path_reads: OpenclawPathReads; verdict: string | null; host?: { hidden: string[]; cut: string[] } | null;
@@ -221,7 +221,7 @@ export async function openclawSkillView(home: string, now = Date.now()): Promise
   }
   const plugin = files ? (openclawSkillPluginRegistered(dir) ? 'installed' : 'files_only') : 'absent';
   for (const a of agents) if (a.listing === 'off' && a.mode === 'live' && plugin === 'installed') a.verdict = LISTING_OFF_RESOLVER_LIVE;
-  return { plugin, loader_version: loader, running_version: recent.running_version, library, gbrain_version: state?.gbrain_version ?? null, gbrain_home: state?.gbrain_home ?? null, agents, recent };
+  return { plugin, loader_version: loader, running_version: recent.running_version, library, tenxbrain_version: state?.tenxbrain_version ?? null, tenxbrain_home: state?.tenxbrain_home ?? null, agents, recent };
 }
 
 /** One line for doctor's message, and the problem to warn about (null when healthy). */
@@ -251,10 +251,10 @@ export function describeOpenclawSkill(v: OpenclawSkillView): { line: string; pro
   else if (on.length && (v.loader_version === null || v.loader_version < OPENCLAW_SKILL_PLUGIN_CODE_VERSION)) problem = {
     code: 'skill_resolver_plugin_outdated',
     what: v.loader_version !== null && v.loader_version >= OPENCLAW_ASYNC_RELOAD_PLUGIN_VERSION
-      ? `the installed plugin code (version ${v.loader_version}) is older than this gbrain's (${OPENCLAW_SKILL_PLUGIN_CODE_VERSION}), so it does not record verified skill activations into skill-activated.json (used by gbrain skills candidates) or map newer rebuild causes`
+      ? `the installed plugin code (version ${v.loader_version}) is older than this tenxbrain's (${OPENCLAW_SKILL_PLUGIN_CODE_VERSION}), so it does not record verified skill activations into skill-activated.json (used by tenxbrain skills candidates) or map newer rebuild causes`
       : v.loader_version !== null && v.loader_version >= OPENCLAW_LARGE_CATALOG_PLUGIN_VERSION
-        ? `the installed plugin code (version ${v.loader_version}) is older than this gbrain's (${OPENCLAW_SKILL_PLUGIN_CODE_VERSION}), so it still respawns the resolver worker synchronously on library updates instead of pre-warming replacements asynchronously and does not record skill activations into skill-activated.json`
-        : `the installed plugin code (${v.loader_version === null ? 'no readable version' : `version ${v.loader_version}`}) is older than this gbrain's (${OPENCLAW_SKILL_PLUGIN_CODE_VERSION}), so it ignores newer settings (the operator rule, --brief pins, --require-owner-sender, --owner-skill, opt-in skills.resolver.per_harness.openclaw.router), keeps the ${WARM_DEADLINE_MS} ms deadline on catalogs over ${LARGE_CATALOG_SKILLS} skills (now ${LARGE_CATALOG_DEADLINE_MS} ms), may not withdraw the owner's context on another person's turn, and its turn lines do not say whether the sender was a verified owner sender (owner_sender)`,
+        ? `the installed plugin code (version ${v.loader_version}) is older than this tenxbrain's (${OPENCLAW_SKILL_PLUGIN_CODE_VERSION}), so it still respawns the resolver worker synchronously on library updates instead of pre-warming replacements asynchronously and does not record skill activations into skill-activated.json`
+        : `the installed plugin code (${v.loader_version === null ? 'no readable version' : `version ${v.loader_version}`}) is older than this tenxbrain's (${OPENCLAW_SKILL_PLUGIN_CODE_VERSION}), so it ignores newer settings (the operator rule, --brief pins, --require-owner-sender, --owner-skill, opt-in skills.resolver.per_harness.openclaw.router), keeps the ${WARM_DEADLINE_MS} ms deadline on catalogs over ${LARGE_CATALOG_SKILLS} skills (now ${LARGE_CATALOG_DEADLINE_MS} ms), may not withdraw the owner's context on another person's turn, and its turn lines do not say whether the sender was a verified owner sender (owner_sender)`,
   };
   else if (on.length && v.running_version !== null && v.running_version < OPENCLAW_SKILL_PLUGIN_CODE_VERSION) problem = { code: 'skill_resolver_plugin_outdated', what: `the gateway still runs older plugin code (${v.running_version ? `version ${v.running_version}` : 'from before version 6'}) on its newest logged turn, so it ignores newer settings until it restarts (the warning clears after the first turn on the new code)` };
   else if (on.length && v.library !== 'ok') problem = { code: v.library === 'mismatch' ? 'skill_resolver_library_mismatch' : 'skill_resolver_library_missing', what: `the library the state names is ${v.library}` };

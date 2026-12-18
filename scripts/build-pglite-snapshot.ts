@@ -86,13 +86,13 @@ function retireSnapshotOwner(lock: string, owner: LockOwner): boolean {
 }
 
 async function bakeData(shape: ReturnType<typeof snapshotProfile>['shape']): Promise<Uint8Array> {
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-snapshot-hermetic-'));
-  const saved = { home: process.env.GBRAIN_HOME, snapshot: process.env.GBRAIN_PGLITE_SNAPSHOT, tz: process.env.TZ };
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-snapshot-hermetic-'));
+  const saved = { home: process.env.TENX_HOME, snapshot: process.env.TENX_PGLITE_SNAPSHOT, tz: process.env.TZ };
   const engine = new PGLiteEngine();
   try {
-    process.env.GBRAIN_HOME = scratch;
+    process.env.TENX_HOME = scratch;
     process.env.TZ = 'UTC';
-    delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+    delete process.env.TENX_PGLITE_SNAPSHOT;
     configureGateway({ ...shape, env: {} });
     await engine.connect({});
     await engine.initSchema();
@@ -100,7 +100,7 @@ async function bakeData(shape: ReturnType<typeof snapshotProfile>['shape']): Pro
   } finally {
     try { await engine.disconnect(); }
     finally {
-      for (const [key, value] of [['GBRAIN_HOME', saved.home], ['GBRAIN_PGLITE_SNAPSHOT', saved.snapshot], ['TZ', saved.tz]] as const) {
+      for (const [key, value] of [['TENX_HOME', saved.home], ['TENX_PGLITE_SNAPSHOT', saved.snapshot], ['TZ', saved.tz]] as const) {
         if (value === undefined) delete process.env[key]; else process.env[key] = value;
       }
       rmSync(scratch, { recursive: true, force: true });
@@ -128,7 +128,7 @@ export async function buildPgliteSnapshot(profile: SnapshotProfile, opts: {
   if (fresh()) { log(`[build-pglite-snapshot] ${profile} up to date`); return 'fresh'; }
 
   const owner: LockOwner = { ...snapshotLockIdentity(), pid: process.pid, token: crypto.randomUUID(), protocol: 1 };
-  const configuredTimeout = opts.lockTimeoutMs ?? Number(process.env.GBRAIN_SNAPSHOT_LOCK_TIMEOUT_MS ?? 120_000);
+  const configuredTimeout = opts.lockTimeoutMs ?? Number(process.env.TENX_SNAPSHOT_LOCK_TIMEOUT_MS ?? 120_000);
   const timeout = Number.isFinite(configuredTimeout) && configuredTimeout >= 0 ? configuredTimeout : 120_000;
   const deadline = Date.now() + timeout;
   while (true) {

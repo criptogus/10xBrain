@@ -41,10 +41,10 @@ import { withEnv } from '../helpers/with-env.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 import { reconstructedPage } from '../helpers/segmented-page-checks.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-streamed-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-streamed-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const huge = conversationPage(PAGE_MAX_BYTES + 1024 * 1024, { seed: 71 });
 
 function git(root: string, ...args: string[]): string { return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
@@ -206,7 +206,7 @@ describe('managed sync over the single-string ceiling', () => {
   test('a file the streamed path refuses (a facts fence) is held file_too_large and the run checkpoints', async () => withEnv(env, async () => {
     for (const engine of engines) {
       await engine.setConfig('pages.segmented_storage', 'on');
-      const fenced = `${huge.trimEnd()}\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Example fact | fact | 1.0 | world | high | | | test | |\n<!--- gbrain:facts:end -->\n`;
+      const fenced = `${huge.trimEnd()}\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Example fact | fact | 1.0 | world | high | | | test | |\n<!--- tenxbrain:facts:end -->\n`;
       const f = await fixture(engine, { 'notes/fenced.md': fenced, 'notes/small.md': '---\ntitle: Small\n---\nA small note.\n' });
       const result = await sync(engine, { sourceId: f.sourceId });
       expect(result.status).toBe('first_sync');

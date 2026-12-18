@@ -80,7 +80,7 @@ afterEach(async () => {
 });
 
 function makeScratchDbPath(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-relay-v2-mailbox-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-v2-mailbox-'));
   chmodSync(dir, 0o700);
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   return join(dir, 'relay-v2.sqlite');
@@ -231,8 +231,8 @@ describe('Relay v2 Peer Mailbox — Frozen Contract Vectors & Migration', () => 
       timestampSec: fixedTsSec,
       nonce: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
     });
-    expect(v1Hdrs['x-gbrain-body-sha256']).toBe('d8976f0a58af006b0eadb37aff9b1013a8b31e78e55a779d97ca0f52ea3daf01');
-    expect(v1Hdrs['x-gbrain-signature']).toBe(
+    expect(v1Hdrs['x-tenxbrain-body-sha256']).toBe('d8976f0a58af006b0eadb37aff9b1013a8b31e78e55a779d97ca0f52ea3daf01');
+    expect(v1Hdrs['x-tenxbrain-signature']).toBe(
       'hfX75ltqjbCrpQUbl-cdqT-OzG8DrtYRNM-3yD4t8QFtSM-h1_1xk9FvUn4zwUi7ZatuuDzu7SUZGqWxrjSEAw',
     );
 
@@ -246,8 +246,8 @@ describe('Relay v2 Peer Mailbox — Frozen Contract Vectors & Migration', () => 
       timestampSec: fixedTsSec,
       nonce: '102030405060708090a0b0c0d0e0f001',
     });
-    expect(v2Hdrs['x-gbrain-body-sha256']).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
-    expect(v2Hdrs['x-gbrain-signature']).toBe(
+    expect(v2Hdrs['x-tenxbrain-body-sha256']).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+    expect(v2Hdrs['x-tenxbrain-signature']).toBe(
       '2TzqUm_CCH4H-uJIViC1OyyQZ8-lAiwG2Fk58KWisBORFt93dYoFzpW-0VET9yAeDubqGllceOxSF97WjEA7DQ',
     );
 
@@ -1232,8 +1232,8 @@ describe('Relay v2 Peer Mailbox — Server requireE2ee, SSE Last-Event-ID & CLI'
     expect(msgFrames[0]!.id).toBe('2');
   });
 
-  test('CLI gbrain relay mailbox keygen/route/purge and grant --role peer --x25519-pubkey work end-to-end', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-relay-v2-mailbox-cli-'));
+  test('CLI tenxbrain relay mailbox keygen/route/purge and grant --role peer --x25519-pubkey work end-to-end', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-v2-mailbox-cli-'));
     chmodSync(dir, 0o700);
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     const dbPath = join(dir, 'relay-v2.sqlite');
@@ -1243,7 +1243,7 @@ describe('Relay v2 Peer Mailbox — Server requireE2ee, SSE Last-Event-ID & CLI'
     const runCli = (args: string[]) =>
       Bun.spawnSync([process.execPath, 'src/cli.ts', ...args], {
         cwd: process.cwd(),
-        env: { ...process.env, GBRAIN_HOME: dir },
+        env: { ...process.env, TENX_HOME: dir },
         stdout: 'pipe',
         stderr: 'pipe',
       });
@@ -1386,14 +1386,14 @@ describe('Relay v2 Peer Mailbox — Server requireE2ee, SSE Last-Event-ID & CLI'
     expect(rB.status).toBe(409);
     expect(peerB.grant.role).toBe('peer');
 
-    const cliDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-v2-keygen-noclobber-'));
+    const cliDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-v2-keygen-noclobber-'));
     chmodSync(cliDir, 0o700);
     cleanups.push(() => rmSync(cliDir, { recursive: true, force: true }));
     const keyPath = join(cliDir, 'peer-a.x25519.pem');
     const runCli = (args: string[]) =>
       Bun.spawnSync([process.execPath, 'src/cli.ts', ...args], {
         cwd: process.cwd(),
-        env: { ...process.env, GBRAIN_HOME: cliDir },
+        env: { ...process.env, TENX_HOME: cliDir },
         stdout: 'pipe',
         stderr: 'pipe',
       });
@@ -1494,7 +1494,7 @@ describe('Relay v2 Peer Mailbox — Server requireE2ee, SSE Last-Event-ID & CLI'
 
     const cliGrant = Bun.spawn(
       [process.execPath, '--no-env-file', 'src/cli.ts', 'relay', 'grant', 'revoke', peerB1.grant.grant_id, '--db-path', dbPath, '--json'],
-      { cwd: process.cwd(), env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, stdout: 'pipe', stderr: 'pipe' },
+      { cwd: process.cwd(), env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' }, stdout: 'pipe', stderr: 'pipe' },
     );
     expect(await cliGrant.exited).toBe(0);
     const tGrant0 = performance.now();
@@ -1525,7 +1525,7 @@ describe('Relay v2 Peer Mailbox — Server requireE2ee, SSE Last-Event-ID & CLI'
 
     const cliRoute = Bun.spawn(
       [process.execPath, '--no-env-file', 'src/cli.ts', 'relay', 'mailbox', 'route', 'revoke', routeId, '--db-path', dbPath, '--json'],
-      { cwd: process.cwd(), env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, stdout: 'pipe', stderr: 'pipe' },
+      { cwd: process.cwd(), env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' }, stdout: 'pipe', stderr: 'pipe' },
     );
     expect(await cliRoute.exited).toBe(0);
     const tRoute0 = performance.now();
@@ -1873,7 +1873,7 @@ describe('Relay v2 Peer Mailbox — Server requireE2ee, SSE Last-Event-ID & CLI'
     cleanups.push(() => srv.stop());
     const baseUrl = `http://127.0.0.1:${srv.port}`;
 
-    const secretTok = 'gbrain_rs_' + 'a'.repeat(64);
+    const secretTok = 'tenxbrain_rs_' + 'a'.repeat(64);
     // 2. Secrets in thread_id, message_id, idempotency_key, plaintext body, and __proto__ metadata -> 422 relay_secret_blocked
     const sendRaw = (raw: string, g = peerA) => {
       const hdrs = signRelayV2Ed25519Request({
@@ -2123,7 +2123,7 @@ describe('Relay v2 Peer Mailbox — Server requireE2ee, SSE Last-Event-ID & CLI'
 
     // Inject a pending mailbox webhook delivery whose payload AND mailbox_message_id contain a secret token;
     // verify redacted fallback strips message_id to "[redacted]" before POST.
-    const rawSecretId = 'gbrain_rs_' + 'b'.repeat(64);
+    const rawSecretId = 'tenxbrain_rs_' + 'b'.repeat(64);
     store
       .prepareStatement(
         `INSERT INTO relay_v2_mailbox_messages (

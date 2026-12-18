@@ -6,7 +6,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { VERSION } from '../../version.ts';
 import { PGLiteEngine } from '../pglite-engine.ts';
 import { acquireBootstrapLock } from '../bootstrap/lock.ts';
-import { configDir, type GBrainConfig } from '../config.ts';
+import { configDir, type TenxBrainConfig } from '../config.ts';
 import { LATEST_VERSION } from '../migrate.ts';
 import { backupDumpFailed, sweepStaleRuntimeArtefacts } from './runtime-artefacts.ts';
 import { AgentInstallError, checkedManagedPaths, checkedRoot, confinedPath, privateWrite, readFileConfigState, readInstallReceipt, syncDirectory, type AgentInstallReceipt } from '../agent-install/state.ts';
@@ -21,9 +21,9 @@ import { pgliteBackupPreflight, postgresBackupRefusal } from './preflight.ts';
 
 interface SourceInventory { id: string; local_path: string | null; managed_relative_path: string | null }
 interface BackupMetadata {
-  kind: 'gbrain-pglite';
+  kind: 'tenxbrain-pglite';
   created_at: string;
-  gbrain_version: string;
+  tenxbrain_version: string;
   schema_version: number;
   original_root: string;
   classification: 'sensitive-full-database-state';
@@ -60,8 +60,8 @@ export function walkFiles(root: string, relativePath: string, excluded: string[]
   if (!existsSync(path)) throw new AgentInstallError('missing_managed_path', `Managed path is missing: ${relativePath}`);
   const stat = lstatSync(path);
   const name = basename(relativePath).toLowerCase();
-  const reason = stat.isFile() && (name.endsWith('.gbrain-backup') || isBackupArchiveFile(path))
-    ? 'previous GBrain backup archive'
+  const reason = stat.isFile() && (name.endsWith('.tenxbrain-backup') || isBackupArchiveFile(path))
+    ? 'previous TenxBrain backup archive'
     : name.startsWith('.env') || (stat.isFile() && (EXCLUDED_FILES.has(name) || credentialFilename.test(name) || /\.(?:key|p12|pfx)$/.test(name)))
     ? 'known standalone credential/environment filename'
     : stat.isDirectory() && EXCLUDED_DIRECTORIES.has(name) ? 'cache, browser, credential, runtime or backup directory' : null;
@@ -89,8 +89,8 @@ export function syncRestoredTree(path: string): void {
 }
 
 /** Only known filesystem config fields are paths; never rewrite remembered text. */
-export function rebaseManagedConfig(config: GBrainConfig, originalRoot: string, root: string, managedPaths: string[], detached: string[]): GBrainConfig {
-  const result = structuredClone(config) as GBrainConfig & Record<string, unknown>;
+export function rebaseManagedConfig(config: TenxBrainConfig, originalRoot: string, root: string, managedPaths: string[], detached: string[]): TenxBrainConfig {
+  const result = structuredClone(config) as TenxBrainConfig & Record<string, unknown>;
   if (result.autopilot) {
     for (const value of Object.values(result.autopilot)) {
       if (value && typeof value === 'object' && 'enabled' in value) value.enabled = false;
@@ -135,25 +135,25 @@ export async function createPgliteBackup(options: { output: string; root?: strin
   const output = resolve(options.output);
   if (existsSync(output)) throw new AgentInstallError('backup_exists', 'Backup destination already exists; select a new filename.');
   if (!existsSync(dirname(output))) throw new AgentInstallError('output_parent_missing', 'Create a private backup destination directory first.');
-  const state = readFileConfigState(join(root, '.gbrain', 'config.json'));
+  const state = readFileConfigState(join(root, '.tenxbrain', 'config.json'));
   if (state.kind !== 'present' || state.config.engine !== 'pglite' || state.config.remote_mcp || state.config.database_url) {
     if (state.kind === 'present' && !state.config.remote_mcp && (state.config.engine === 'postgres' || state.config.database_url)) throw postgresBackupRefusal();
     throw new AgentInstallError('pglite_required', 'Full local snapshots require an existing file-configured PGLite brain.');
   }
   const dbPath = state.config.database_path;
   if (typeof dbPath !== 'string' || !existsSync(dbPath)) {
-    throw new AgentInstallError('unmanaged_database_path', 'This recovery format requires .gbrain/brain.pglite within the selected root.');
+    throw new AgentInstallError('unmanaged_database_path', 'This recovery format requires .tenxbrain/brain.pglite within the selected root.');
   }
   // #6649: refuse a layout or a size this format cannot hold before the lock, the dump and the archive write.
   const refusal = pgliteBackupPreflight(root, dbPath, () => checkedManagedPaths(root, readInstallReceipt(root)?.managed_paths ?? [])
     .flatMap(path => walkFiles(root, path)).reduce((sum, path) => sum + lstatSync(confinedPath(root, path)).size, 0));
   if (refusal) throw refusal;
-  confinedPath(root, '.gbrain/brain.pglite');
+  confinedPath(root, '.tenxbrain/brain.pglite');
   const lock = await acquireBootstrapLock(root);
   let work: string | undefined;
   const engine = new PGLiteEngine();
   try {
-    work = mkdtempSync(join(dirname(output), '.gbrain-backup-')); chmodSync(work, 0o700);
+    work = mkdtempSync(join(dirname(output), '.tenxbrain-backup-')); chmodSync(work, 0o700);
     await protectNewBackupPath(work, 'directory');
     const receipt = readInstallReceipt(root);
     // The engine holds its real PGLite writer lock until publication completes.
@@ -183,22 +183,22 @@ export async function createPgliteBackup(options: { output: string; root?: strin
       ...inventoryBefore.map(entry => ({ path: `files/${entry.path}`, file: confinedPath(root, entry.path), expected: entry })),
     ];
     const inventoryAfter = [...new Set(managedPaths.flatMap(path => walkFiles(root, path)))].sort().map(path => ({ path, ...hashFile(confinedPath(root, path)) }));
-    if (JSON.stringify(inventoryBefore) !== JSON.stringify(inventoryAfter) || JSON.stringify(readFileConfigState(join(root, '.gbrain', 'config.json'))) !== JSON.stringify(state)) {
+    if (JSON.stringify(inventoryBefore) !== JSON.stringify(inventoryAfter) || JSON.stringify(readFileConfigState(join(root, '.tenxbrain', 'config.json'))) !== JSON.stringify(state)) {
       throw new AgentInstallError('writers_active', 'Managed files or configuration changed during backup. Pause writers and retry.');
     }
     const metadata: BackupMetadata = {
-      kind: 'gbrain-pglite', created_at: new Date().toISOString(), gbrain_version: VERSION,
+      kind: 'tenxbrain-pglite', created_at: new Date().toISOString(), tenxbrain_version: VERSION,
       schema_version: Number(await engine.getConfig('version')),
       original_root: root, classification: 'sensitive-full-database-state', sources,
       managed_paths: managedPaths, installation: receipt,
       credential_references: credentialReferences,
       omitted: [
-        'Runtime packages and Bun; reinstall with gbrain-setup.',
+        'Runtime packages and Bun; reinstall with tenxbrain-setup.',
         'Known standalone credential/environment filenames and cache/browser/backup directories are excluded from managed trees; their paths are inventoried. Other memory files may contain secrets.',
-        'Unmanaged files, including .gbrain/credential-deliveries, browser sessions, git metadata, caches and prior backups outside managed data paths, are not included.',
+        'Unmanaged files, including .tenxbrain/credential-deliveries, browser sessions, git metadata, caches and prior backups outside managed data paths, are not included.',
         ...excludedPaths,
         ...externalPaths,
-        ...sweep.removed.map(path => `Removed stale runtime socket left by an exited gbrain process: ${path}`),
+        ...sweep.removed.map(path => `Removed stale runtime socket left by an exited tenxbrain process: ${path}`),
         ...(state.config.storage && (state.config.storage as { backend?: string }).backend !== 'local' ? ['Remote object storage content is not included; reconnect and verify the configured storage backend.'] : []),
         ...sources.filter(s => s.local_path && !s.managed_relative_path).map(s => `External source ${s.id}: ${s.local_path}`),
         'Native harness skills/routines must be reattached and verified; no platform account state is included.',
@@ -215,11 +215,11 @@ export async function createPgliteBackup(options: { output: string; root?: strin
 
 function metadataOf(manifest: ArchiveManifest): BackupMetadata {
   const value = manifest as unknown as BackupMetadata;
-  if (value.kind !== 'gbrain-pglite' || value.classification !== 'sensitive-full-database-state' || typeof value.original_root !== 'string' || !Number.isInteger(value.schema_version) || value.schema_version < 1 || !Array.isArray(value.sources) || !Array.isArray(value.managed_paths) || !Array.isArray(value.credential_references) || !Array.isArray(value.omitted)) {
+  if (value.kind !== 'tenxbrain-pglite' || value.classification !== 'sensitive-full-database-state' || typeof value.original_root !== 'string' || !Number.isInteger(value.schema_version) || value.schema_version < 1 || !Array.isArray(value.sources) || !Array.isArray(value.managed_paths) || !Array.isArray(value.credential_references) || !Array.isArray(value.omitted)) {
     throw new AgentInstallError('invalid_backup', 'Invalid PGLite backup metadata.');
   }
   if (relativeBackupPath(value.original_root, value.original_root) !== '') throw new AgentInstallError('invalid_backup', 'Invalid archived root.');
-  if (value.schema_version > LATEST_VERSION) throw new AgentInstallError('newer_backup_schema', 'Upgrade GBrain before restoring this newer database schema.');
+  if (value.schema_version > LATEST_VERSION) throw new AgentInstallError('newer_backup_schema', 'Upgrade TenxBrain before restoring this newer database schema.');
   checkedManagedPaths(null, value.managed_paths);
   if ([...value.credential_references, ...value.omitted].some(v => typeof v !== 'string')) throw new AgentInstallError('invalid_backup', 'Invalid backup reconnect inventory.');
   for (const source of value.sources) {
@@ -232,7 +232,7 @@ function metadataOf(manifest: ArchiveManifest): BackupMetadata {
 
 /**
  * `purgeMirror` names a copy of the original brain's purge mirror when its root is gone (default:
- * `<original_root>/.gbrain/purge-events.jsonl`); the restore replays the purges recorded there after the archive.
+ * `<original_root>/.tenxbrain/purge-events.jsonl`); the restore replays the purges recorded there after the archive.
  */
 export async function restorePgliteBackup(options: { archive: string; into: string; purgeMirror?: string } & SharedSkillRestoreOptions): Promise<{ root: string; quarantined_jobs: number;
   reconnect_required: string[]; shared_skills: SharedSkillRestore | null; purge_replay: PurgeReplayResult }> {
@@ -265,7 +265,7 @@ export async function restorePgliteBackup(options: { archive: string; into: stri
     const state = readFileConfigState(join(payload, 'config.json'));
     if (state.kind !== 'present' || state.config.engine !== 'pglite' || state.config.remote_mcp) throw new AgentInstallError('invalid_backup', 'Backup configuration is not local PGLite.');
     const restored = join(stage, 'restored'); mkdirSync(restored, { mode: 0o700 });
-    const home = join(restored, '.gbrain'); mkdirSync(home, { mode: 0o700 });
+    const home = join(restored, '.tenxbrain'); mkdirSync(home, { mode: 0o700 });
     const dbPath = join(home, 'brain.pglite'); mkdirSync(dbPath, { mode: 0o700 });
     extractPgliteDump(join(payload, 'database.tar'), dbPath);
     if (readFileSync(join(dbPath, 'PG_VERSION'), 'utf8').trim() !== '17') throw new AgentInstallError('unsupported_database_version', 'This runtime only restores PostgreSQL 17 PGLite clusters.');
@@ -283,13 +283,13 @@ export async function restorePgliteBackup(options: { archive: string; into: stri
     let rebuiltDerived: Map<string, { slugs: Set<string>; unsealed: Set<string> }> | undefined;
     await engine.transaction(async tx => {
       sharedSkills = await quarantineSharedSkillRestore(tx, restoreId, options);
-      await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
       execution = await quarantineRestoredExecution(tx, { sources: metadata.sources, originalRoot: metadata.original_root, root, managedPaths: metadata.managed_paths, restoreId });
       const jobs = await tx.executeRaw<{ id: number }>(`UPDATE minion_jobs SET status = 'cancelled', lock_token = NULL, lock_until = NULL, finished_at = NOW(), updated_at = NOW(), error_text = 'quarantined by backup restore; inspect and explicitly resubmit', data = data || jsonb_build_object('__restore_previous_status', status, '__restore_id', $1::text) WHERE status NOT IN ('completed', 'failed', 'dead', 'cancelled') RETURNING id`, [restoreId]);
       quarantined = jobs.length;
       // W1 (BELIEF_LEDGER.md 8): purges made after the archive are replayed before the root is published; coverage.restored names the archive time.
       purgeReplay = await replayPurgesInRestore(tx, {
-        lines: readPurgeMirror(options.purgeMirror ?? join(metadata.original_root, '.gbrain', PURGE_MIRROR_FILE)),
+        lines: readPurgeMirror(options.purgeMirror ?? join(metadata.original_root, '.tenxbrain', PURGE_MIRROR_FILE)),
         archivedAt: metadata.created_at,
         restoreId,
         onRebuilt: map => { rebuiltDerived = map; },
@@ -308,7 +308,7 @@ export async function restorePgliteBackup(options: { archive: string; into: stri
     await engine.disconnect();
     if (!restoredDatabase.closed) throw new AgentInstallError('restore_close_incomplete', 'The restored database did not close cleanly. Staging is preserved; no usable root was published.');
     const detachedConfig: string[] = [];
-    const config: GBrainConfig = { ...rebaseManagedConfig(state.config, metadata.original_root, root, metadata.managed_paths, detachedConfig), engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite') };
+    const config: TenxBrainConfig = { ...rebaseManagedConfig(state.config, metadata.original_root, root, metadata.managed_paths, detachedConfig), engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite') };
     if (sharedSkills) {
       config.mcp = { ...config.mcp, publish_skills: false };
       detachedConfig.push(`${mode === 'recovery' ? 'Recovered the persistent brain identity under operator attestation; external exclusion of the old service remains operator-required and unverified' : 'Restored as a new independent brain'}: archived credentials and enrollments are revoked, publication is disabled, and canonical owners are detached. Review content and policies, claim restored paths through trusted source administration, revalidate writer quiescence, and issue new credentials before publishing. Stale backups cannot establish current revocations or withdrawals.`);
@@ -340,7 +340,7 @@ export async function restorePgliteBackup(options: { archive: string; into: stri
         initialized: true, adopted: old.adopted, managed_paths: metadata.managed_paths,
         created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
         owned_files: Object.fromEntries(Object.entries(old.owned_files ?? {}).filter(([path]) => metadata.managed_paths.some(p => path === p || path.startsWith(p + '/')))),
-        native: { skill_id: `gbrain-${restoreId}`, routine_id: `gbrain-maintenance-${restoreId}`, verification: 'unverified' },
+        native: { skill_id: `tenxbrain-${restoreId}`, routine_id: `tenxbrain-maintenance-${restoreId}`, verification: 'unverified' },
         search_mode_confirmation_required: old.search_mode_confirmation_required,
       };
       privateWrite(join(home, 'agent-install', 'receipt.json'), JSON.stringify(next, null, 2) + '\n');
@@ -353,9 +353,9 @@ export async function restorePgliteBackup(options: { archive: string; into: stri
       renameSync(join(restored, name), join(root, name));
     }
     const replayWarning = purgeReplay.state === 'none' || purgeReplay.state === 'complete' ? [] : [purgeReplay.state === 'unavailable'
-      ? `Purges made after the archive (${metadata.created_at}) were not replayed: no purge mirror could be read under ${metadata.original_root}. Restore again into a new root with the original brain's .gbrain/${PURGE_MIRROR_FILE} in place, or name a copy of it with gbrain backup restore --purge-mirror <absolute path>; otherwise purge the content again.`
+      ? `Purges made after the archive (${metadata.created_at}) were not replayed: no purge mirror could be read under ${metadata.original_root}. Restore again into a new root with the original brain's .tenxbrain/${PURGE_MIRROR_FILE} in place, or name a copy of it with tenxbrain backup restore --purge-mirror <absolute path>; otherwise purge the content again.`
       : `Purge replay is ${purgeReplay.state} for request(s) ${purgeReplay.replays.filter(r => r.outcome !== 'complete').map(r => `${r.request_id} (${r.outcome})`).join(', ')}: review them and run those purges again if the content is still present.`];
-    const reconnect = [...new Set([...metadata.credential_references.map(key => `Configure credential: ${key}`), ...metadata.omitted, ...detachedConfig, ...execution!.reconnect, ...replayWarning, 'Autopilot is paused; review .gbrain/restore-detached.json before explicitly resuming automation.'])];
+    const reconnect = [...new Set([...metadata.credential_references.map(key => `Configure credential: ${key}`), ...metadata.omitted, ...detachedConfig, ...execution!.reconnect, ...replayWarning, 'Autopilot is paused; review .tenxbrain/restore-detached.json before explicitly resuming automation.'])];
     privateWrite(receiptPath, JSON.stringify({ format_version: 1, restore_id: restoreId, state: 'ready', original_root: metadata.original_root, shared_skills: sharedSkills, quarantined_jobs: quarantined, reconnect_required: reconnect, purge_replay: purgeReplay, launcher_ready: false, setup_required: true, native_automation_started: false }, null, 2) + '\n');
     syncDirectory(root);
     published = true;

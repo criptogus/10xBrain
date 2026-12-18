@@ -1,5 +1,5 @@
 /**
- * #9906: the plan of one `gbrain people promote`, the one computation its dry run and the promote share, and the digest
+ * #9906: the plan of one `tenxbrain people promote`, the one computation its dry run and the promote share, and the digest
  * the owner approves with --expect. The digest covers the selected fact rows' snapshots (id and revision) and every
  * intended change (target, title, type, aliases, each row's move, each row left out and why), so a changed --facts, a row
  * edited, withdrawn or moved since the preview, or a different target or alias list gives a different digest.
@@ -129,7 +129,7 @@ export async function readersWiden(engine: BrainEngine, sourceId: string, target
     if (cred) return `${cred.label} reads private pages in source ${sourceId} but no credential reads chat facts, so it would read names taken from private facts`;
   }
   const [narrow] = await engine.executeRaw<{ slug: string }>(`SELECT p.slug FROM pages p WHERE p.source_id = $1 AND p.slug = ANY($2::text[])
-      AND (p.page_readers IS NOT NULL OR NOT COALESCE(gbrain_access_folder_rules(p.source_id, p.slug), '{}') <@ COALESCE(gbrain_access_folder_rules($1, $3), '{}'))
+      AND (p.page_readers IS NOT NULL OR NOT COALESCE(tenxbrain_access_folder_rules(p.source_id, p.slug), '{}') <@ COALESCE(tenxbrain_access_folder_rules($1, $3), '{}'))
     ORDER BY p.slug LIMIT 1`, [sourceId, pages, target]);
   return narrow ? `conversation ${narrow.slug} has narrower readers (readable_by or a folder rule) than ${target}` : null;
 }
@@ -144,7 +144,7 @@ export async function planPromote(engine: BrainEngine, opts: PromoteOptions): Pr
   const c = opts.found ?? await findCandidate(engine, opts.sourceId, opts.candidate);
   if (!c) {
     throw opError('people_candidate_not_found', `No live chat fact in source ${opts.sourceId} names candidate ${opts.candidate}, so nothing was planned.`,
-      `List candidates with gbrain people candidates --source ${opts.sourceId}; a candidate id is 16 hex characters.`, { docs: `${PEOPLE_DOCS}#promote` });
+      `List candidates with tenxbrain people candidates --source ${opts.sourceId}; a candidate id is 16 hex characters.`, { docs: `${PEOPLE_DOCS}#promote` });
   }
   const [source] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation::text AS incarnation FROM sources WHERE id = $1', [opts.sourceId]);
   const { type, types } = await personType(engine, opts.sourceId);
@@ -169,7 +169,7 @@ export async function planPromote(engine: BrainEngine, opts: PromoteOptions): Pr
       existingAliases = Array.isArray(page.aliases) ? page.aliases.filter((a): a is string => typeof a === 'string') : [];
     }
   } else {
-    if (!target || !title) block(refuse('needs_slug_and_name', `${c.name} is a ${c.kind === 'relationship' ? 'relationship' : 'first name'} only, so gbrain will not name a page from it.`,
+    if (!target || !title) block(refuse('needs_slug_and_name', `${c.name} is a ${c.kind === 'relationship' ? 'relationship' : 'first name'} only, so tenxbrain will not name a page from it.`,
       'Pass --slug people/<name> and --name "<Full Name>" for the person it is, or --into an existing page.'));
     else if (!target.includes('/') || target.startsWith('.') || target.includes('..')) block(refuse('needs_slug_and_name', `${target} is not a page slug under a folder.`, 'Pass --slug people/<name>.'));
     else if ((await engine.executeRaw(`SELECT 1 FROM pages p WHERE p.source_id = $1 AND p.slug = $2 AND NOT (${UNDONE_TOMBSTONE_SQL})`, [opts.sourceId, target, c.candidate_id])).length) {
@@ -180,7 +180,7 @@ export async function planPromote(engine: BrainEngine, opts: PromoteOptions): Pr
     }
   }
   if (c.duplicate.status === 'check_incomplete') block(refuse('duplicate_check_incomplete', `The check for existing pages named ${c.name} did not finish.`, 'Run the command again.'));
-  if (c.held && !opts.facts?.length) block(refuse('held_needs_facts', `${c.name} is held as a name two people share, so it is never moved whole.`, 'Pass --facts <id,id,...> naming the rows that are this person (gbrain people candidates --json lists them).'));
+  if (c.held && !opts.facts?.length) block(refuse('held_needs_facts', `${c.name} is held as a name two people share, so it is never moved whole.`, 'Pass --facts <id,id,...> naming the rows that are this person (tenxbrain people candidates --json lists them).'));
   const aliases = [...new Set((opts.aliases ?? []).map(a => a.trim()).filter(Boolean))].filter(a => !existingAliases.includes(a));
   if (c.held && target && title && adoptsKey(c.key, target, title, [...existingAliases, ...aliases])) {
     block(refuse('target_adopts_held_key', `${target} would be found by the held name ${c.name}, so the other person's rows would read as this page's.`,
@@ -194,7 +194,7 @@ export async function planPromote(engine: BrainEngine, opts: PromoteOptions): Pr
   }
   const ids = new Set(c.facts.map(f => f.id));
   const unknown = (opts.facts ?? []).filter(id => !ids.has(id));
-  if (unknown.length) block(refuse('facts_not_in_candidate', `Fact row(s) ${unknown.join(', ')} are not live rows of this candidate.`, 'Pass ids from gbrain people candidates --json.'));
+  if (unknown.length) block(refuse('facts_not_in_candidate', `Fact row(s) ${unknown.join(', ')} are not live rows of this candidate.`, 'Pass ids from tenxbrain people candidates --json.'));
   const selected = opts.facts?.length ? new Set(opts.facts) : ids;
   const moves: PlannedMove[] = [];
   const ineligible: PromotePlan['ineligible'] = [];

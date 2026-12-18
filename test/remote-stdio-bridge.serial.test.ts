@@ -1,8 +1,8 @@
 /**
- * #8543 / GST-2104: on a thin client, plain `gbrain serve` is an engine-free
+ * #8543 / GST-2104: on a thin client, plain `tenxbrain serve` is an engine-free
  * stdio MCP relay to the remote brain. These probes drive the real CLI: a
- * `gbrain serve --http` host on a keyless, repo-less PGLite home, OAuth
- * clients registered on it, and thin homes whose bare `gbrain serve` is
+ * `tenxbrain serve --http` host on a keyless, repo-less PGLite home, OAuth
+ * clients registered on it, and thin homes whose bare `tenxbrain serve` is
  * spoken to over stdio by the SDK client. The relay adds no privilege: every
  * answer is the host's answer for the stored credential.
  */
@@ -21,8 +21,8 @@ import { runCli, type CliResult } from './helpers/cli-spawn.ts';
 
 const CLI = join(import.meta.dir, '..', 'src', 'cli.ts');
 const PATH_ENV = `/usr/local/bin:${process.env.PATH ?? '/usr/bin:/bin'}`;
-const baseEnv = { GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_UPDATE_CHECK: '0', GBRAIN_SWEEP: '0', GBRAIN_NON_INTERACTIVE: '1',
-  GBRAIN_NO_BANNER: '1', NO_COLOR: '1', NODE_ENV: 'test', GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: undefined, GBRAIN_SURFACE: undefined };
+const baseEnv = { TENX_SKIP_STARTUP_HOOKS: '1', TENX_UPDATE_CHECK: '0', TENX_SWEEP: '0', TENX_NON_INTERACTIVE: '1',
+  TENX_NO_BANNER: '1', NO_COLOR: '1', NODE_ENV: 'test', TENX_SOURCE: undefined, TENX_BRAIN_ID: undefined, TENX_SURFACE: undefined };
 
 let hostHome: string;
 let base: string;
@@ -30,7 +30,7 @@ let server: ChildProcess;
 let serverErr = '';
 const tempDirs: string[] = [];
 
-const gbrain = (cwd: string, args: string[]) => runCli(args, { home: cwd, cwd, env: baseEnv, timeoutMs: 90_000 });
+const tenxbrain = (cwd: string, args: string[]) => runCli(args, { home: cwd, cwd, env: baseEnv, timeoutMs: 90_000 });
 const ok = (result: CliResult) => {
   expect({ exit: result.exitCode, failure: result.exitCode ? result.stdout + result.stderr : '' }).toEqual({ exit: 0, failure: '' });
   return result.stdout;
@@ -48,7 +48,7 @@ async function freePort(): Promise<number> {
 }
 
 async function registerClient(name: string, scopes: string): Promise<{ id: string; secret: string }> {
-  const reg = await gbrain(hostHome, ['auth', 'register-client', name, '--grant-types', 'client_credentials',
+  const reg = await tenxbrain(hostHome, ['auth', 'register-client', name, '--grant-types', 'client_credentials',
     '--scopes', scopes, '--token-endpoint-auth-method', 'client_secret_post']);
   const id = /Client ID:\s+(\S+)/.exec(reg.stdout)?.[1];
   const secret = /Client Secret:\s+(\S+)/.exec(reg.stdout)?.[1];
@@ -57,18 +57,18 @@ async function registerClient(name: string, scopes: string): Promise<{ id: strin
 }
 
 function thinHome(cred: { id: string; secret: string }, mcpUrl = `${base}/mcp`): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-bridge-thin-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bridge-thin-'));
   tempDirs.push(dir);
-  mkdirSync(join(dir, '.gbrain'), { recursive: true });
-  writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({
+  mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'postgres', remote_mcp: { issuer_url: base, mcp_url: mcpUrl, oauth_client_id: cred.id, oauth_client_secret: cred.secret },
   }));
   return dir;
 }
 
 function childEnv(home: string, extra: Record<string, string> = {}): Record<string, string> {
-  return { PATH: PATH_ENV, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_UPDATE_CHECK: '0',
-    GBRAIN_SWEEP: '0', NODE_ENV: 'test', ...extra };
+  return { PATH: PATH_ENV, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', TENX_UPDATE_CHECK: '0',
+    TENX_SWEEP: '0', NODE_ENV: 'test', ...extra };
 }
 
 async function bridge(home: string, args: string[] = [], extra: Record<string, string> = {}) {
@@ -95,7 +95,7 @@ const text = (r: any) => (r.content ?? []).map((c: any) => c.text ?? '').join(''
 const names = (l: { tools: { name: string }[] }) => l.tools.map(t => t.name).sort();
 
 async function putLocal(slug: string, content: string): Promise<void> {
-  const child = Bun.spawn([process.execPath, '--no-env-file', CLI, 'put', slug], { cwd: hostHome, env: childEnv(hostHome, { GBRAIN_NON_INTERACTIVE: '1' }),
+  const child = Bun.spawn([process.execPath, '--no-env-file', CLI, 'put', slug], { cwd: hostHome, env: childEnv(hostHome, { TENX_NON_INTERACTIVE: '1' }),
     stdin: new TextEncoder().encode(content), stdout: 'pipe', stderr: 'pipe' });
   const [code, out, err] = [await child.exited, await new Response(child.stdout).text(), await new Response(child.stderr).text()];
   expect({ code, failure: code ? out + err : '' }).toEqual({ code: 0, failure: '' });
@@ -105,7 +105,7 @@ let port = 0;
 async function startHost(): Promise<void> {
   const serverEnv: Record<string, string> = { ...Object.fromEntries(Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined)),
     ...childEnv(hostHome) };
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_REMOTE_CLIENT_SECRET', 'GBRAIN_SOURCE', 'GBRAIN_BRAIN_ID', 'GBRAIN_SURFACE']) delete serverEnv[key];
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_REMOTE_CLIENT_SECRET', 'TENX_SOURCE', 'TENX_BRAIN_ID', 'TENX_SURFACE']) delete serverEnv[key];
   server = spawn(process.execPath, ['--no-env-file', CLI, 'serve', '--http', '--bind', '127.0.0.1', '--port', String(port), '--public-url', base],
     { cwd: hostHome, env: serverEnv, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stderr?.on('data', (d: Buffer) => { serverErr += d.toString(); });
@@ -129,9 +129,9 @@ let writeCred: { id: string; secret: string };
 let revokeCred: { id: string; secret: string };
 
 beforeAll(async () => {
-  hostHome = mkdtempSync(join(tmpdir(), 'gbrain-bridge-host-'));
-  ok(await gbrain(hostHome, ['init', '--pglite', '--no-embedding', '--non-interactive', '--json']));
-  ok(await gbrain(hostHome, ['access', 'member', 'add', 'alice-example']));
+  hostHome = mkdtempSync(join(tmpdir(), 'tenxbrain-bridge-host-'));
+  ok(await tenxbrain(hostHome, ['init', '--pglite', '--no-embedding', '--non-interactive', '--json']));
+  ok(await tenxbrain(hostHome, ['access', 'member', 'add', 'alice-example']));
   readCred = await registerClient('bridge-8543-read', 'read');
   revokeCred = await registerClient('bridge-8543-revoke', 'read');
   writeCred = await registerClient('bridge-8543-write', 'read write');
@@ -151,7 +151,7 @@ afterAll(async () => {
   for (const d of [hostHome, ...tempDirs]) if (d) rmSync(d, { recursive: true, force: true });
 });
 
-describe('thin-client gbrain serve relays stdio to the remote brain', () => {
+describe('thin-client tenxbrain serve relays stdio to the remote brain', () => {
   test('a read-only client sees exactly the host listing, reads round-trip, refusals are the host\'s own', async () => {
     const home = thinHome(readCred);
     const b = await bridge(home);
@@ -181,7 +181,7 @@ describe('thin-client gbrain serve relays stdio to the remote brain', () => {
       const up = await b.client.callTool({ name: 'file_upload', arguments: { path: '/etc/hostname' } });
       expect(up.isError).toBe(true);
       expect(text(up)).toContain('unknown_tool');
-      expect(existsSync(join(home, '.gbrain')) ? readdirSync(join(home, '.gbrain')).filter(f => /pglite/i.test(f)) : []).toEqual([]);
+      expect(existsSync(join(home, '.tenxbrain')) ? readdirSync(join(home, '.tenxbrain')).filter(f => /pglite/i.test(f)) : []).toEqual([]);
     } finally { await b.close(); await d.close(); }
   }, 180_000);
 
@@ -227,13 +227,13 @@ describe('thin-client gbrain serve relays stdio to the remote brain', () => {
       expect(afterReveal).not.toContain(hidden);
       const other = hostListed.find(n => !STARTER_OPS.has(n) && n !== hidden && !listed.includes(n));
       if (!other) throw new Error('no second full-only tool on the host listing');
-      const before = await gbrain(hostHome, ['auth', 'clients', '--json']);
+      const before = await tenxbrain(hostHome, ['auth', 'clients', '--json']);
       const widened = await b.client.callTool({ name: 'request_tools', arguments: { surface: 'full' } });
       expect(widened.isError ?? false).toBe(false);
       for (let i = 0; i < 20 && changed === 1; i++) await Bun.sleep(100);
       expect(changed).toBe(2);
       expect(names(await b.client.listTools())).toEqual(hostListed);
-      expect((await gbrain(hostHome, ['auth', 'clients', '--json'])).stdout).toBe(before.stdout);
+      expect((await tenxbrain(hostHome, ['auth', 'clients', '--json'])).stdout).toBe(before.stdout);
     } finally { await b.close(); }
   }, 180_000);
 
@@ -268,7 +268,7 @@ describe('thin-client gbrain serve relays stdio to the remote brain', () => {
     try {
       expect((await b.client.callTool({ name: 'get_page', arguments: { slug: 'notes/bridge-seed-8543' } })).isError ?? false).toBe(false);
       await stopHost();
-      const revoked = await gbrain(hostHome, ['auth', 'revoke-client', cred.id]);
+      const revoked = await tenxbrain(hostHome, ['auth', 'revoke-client', cred.id]);
       await startHost();
       expect({ exit: revoked.exitCode, out: revoked.exitCode ? revoked.stdout + revoked.stderr : '' }).toEqual({ exit: 0, out: '' });
       const after = await b.client.callTool({ name: 'get_page', arguments: { slug: 'notes/bridge-seed-8543' } });
@@ -299,7 +299,7 @@ describe('thin-client gbrain serve relays stdio to the remote brain', () => {
     const proxy = Bun.serve({ port: 0, hostname: '127.0.0.1', async fetch(req) {
       const url = new URL(req.url);
       const body = req.method === 'POST' ? await req.text() : undefined;
-      const client = req.headers.get('x-gbrain-client');
+      const client = req.headers.get('x-tenxbrain-client');
       if (client) seen.push(client);
       const headers = new Headers(req.headers);
       headers.delete('host');
@@ -328,11 +328,11 @@ describe('thin-client gbrain serve relays stdio to the remote brain', () => {
       const versions = await b.client.callTool({ name: 'get_versions', arguments: { slug: args.slug } });
       expect(JSON.parse(text(versions))).toHaveLength(0);
       expect(seen.length).toBeGreaterThan(0);
-      for (const h of seen) expect(h).toMatch(/^gbrain-stdio-bridge\/\S+$/);
+      for (const h of seen) expect(h).toMatch(/^tenxbrain-stdio-bridge\/\S+$/);
     } finally { await b.close(); proxy.stop(true); }
   }, 180_000);
 
-  test('with MCP_STDIO=1 the bridge outlives stdin end and SIGTERM ends it like any gbrain process (143)', async () => {
+  test('with MCP_STDIO=1 the bridge outlives stdin end and SIGTERM ends it like any tenxbrain process (143)', async () => {
     const home = thinHome(readCred);
     const child = Bun.spawn([process.execPath, '--no-env-file', CLI, 'serve'], { cwd: home, env: childEnv(home, { MCP_STDIO: '1' }), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'raw', version: '1' } } }) + '\n');
@@ -380,7 +380,7 @@ describe('thin-client gbrain serve relays stdio to the remote brain', () => {
   }, 180_000);
 
   test('doctor on a read-only thin client never recommends adding a scope', async () => {
-    const r = await gbrain(thinHome(readCred), ['doctor', '--json']);
+    const r = await tenxbrain(thinHome(readCred), ['doctor', '--json']);
     const out = r.stdout + r.stderr;
     expect(out).not.toMatch(/--scopes[ =]?[^\n"]*admin|read,write,admin|re-register/);
     const scope = JSON.parse(r.stdout).checks?.find((x: any) => x.name === 'oauth_client_scopes_probe');
@@ -390,7 +390,7 @@ describe('thin-client gbrain serve relays stdio to the remote brain', () => {
   test('host-only serve forms still refuse on a thin client', async () => {
     const home = thinHome(readCred);
     for (const args of [['serve', '--http'], ['serve', '--http', '--port', '3131'], ['serve', '--access', 'read-only']]) {
-      const r = await gbrain(home, args);
+      const r = await tenxbrain(home, args);
       expect(r.exitCode).not.toBe(0);
       expect(r.stderr + r.stdout).toContain('requires_local_engine');
     }

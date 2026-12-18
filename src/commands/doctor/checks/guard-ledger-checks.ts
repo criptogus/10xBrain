@@ -3,7 +3,7 @@
  * row_security_active('<ledger>') check, so a write role that row-level security keeps from the ledger is refused
  * instead of reading it empty and storing purged content again or saving a withdrawn fact active.
  *
- * A guard left without it (another role owned it when v318 ran, or an older gbrain replayed its schema) is named with
+ * A guard left without it (another role owned it when v318 ran, or an older tenxbrain replayed its schema) is named with
  * its owner. When the doctor's role may re-create it, the fix is the migration run (every run re-creates the guards its
  * role owns, guard-ledger-checks.ts); otherwise the role that owns it runs the printed ALTER FUNCTION ... OWNER TO, or
  * that migration run itself. PGLite has no row-level security, so the check does not apply there. Read-only.
@@ -35,8 +35,8 @@ async function runGuardLedgerChecks(ctx: DoctorContext): Promise<Check[]> {
     } else if (stale.every(g => g.owned)) {
       checks.push({
         name: 'guard_ledger_checks', status: 'fail',
-        message: `${risk} Fix: run gbrain apply-migrations --yes --no-autopilot-install; every migration run re-creates the guards its role owns.`,
-        fix: agentFix(['gbrain', 'apply-migrations', '--yes', '--no-autopilot-install'],
+        message: `${risk} Fix: run tenxbrain apply-migrations --yes --no-autopilot-install; every migration run re-creates the guards its role owns.`,
+        fix: agentFix(['tenxbrain', 'apply-migrations', '--yes', '--no-autopilot-install'],
           'Every migration run re-creates the purge and withdrawal guards its role owns with their ledger checks.', 'guard_ledger_checks', { requires_exclusive: true, docs: DOCS }),
         details: { functions, owners },
       });
@@ -44,7 +44,7 @@ async function runGuardLedgerChecks(ctx: DoctorContext): Promise<Check[]> {
       const sql = stale.map(g => `ALTER FUNCTION ${g.qualified} OWNER TO ${g.role};`);
       checks.push({
         name: 'guard_ledger_checks', status: 'fail',
-        message: `${risk} CREATE OR REPLACE FUNCTION needs the owner. Fix: connected as ${[...new Set(owners)].join(' or ')}, the role that owns each guard, run gbrain apply-migrations --yes --no-autopilot-install, or run ${sql.join(' ')} and then gbrain apply-migrations --yes --no-autopilot-install as this role. See ${DOCS}.`,
+        message: `${risk} CREATE OR REPLACE FUNCTION needs the owner. Fix: connected as ${[...new Set(owners)].join(' or ')}, the role that owns each guard, run tenxbrain apply-migrations --yes --no-autopilot-install, or run ${sql.join(' ')} and then tenxbrain apply-migrations --yes --no-autopilot-install as this role. See ${DOCS}.`,
         fix_unavailable_reason: 'no_safe_automatic_fix',
         details: { functions, owners, sql, docs: DOCS },
       });

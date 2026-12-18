@@ -1,4 +1,4 @@
-/** Carrying gbrain's own fences into a connector re-render (shared by the unmanaged Google and meetings sweeps). */
+/** Carrying tenxbrain's own fences into a connector re-render (shared by the unmanaged Google and meetings sweeps). */
 import { FACTS_FENCE_BEGIN } from '../facts-fence.ts';
 import { TAKES_FENCE_BEGIN } from '../takes-fence.ts';
 import { conceptPreservationHold, preserveCanonicalFences } from '../cycle/concept-publication.ts';
@@ -16,7 +16,7 @@ export const hasFence = (text: string | null | undefined) => [FACTS_FENCE_BEGIN,
  * `extract_facts` expired its facts. Carry them the same way: a render that brings its own fence owns it, and a stored
  * fence the render cannot carry verbatim (below the timeline sentinel, duplicated, unbalanced, unparseable) refuses
  * `connector_fence_below_timeline` instead of expiring its rows.
- * Also carries GBrain owner-attached transcript fences (`owner-transcript`) with strict precedence over provider captions.
+ * Also carries TenxBrain owner-attached transcript fences (`owner-transcript`) with strict precedence over provider captions.
  */
 export async function carryStoredFences(sourceId: string, slug: string, relPath: string, existing: Page | null, markdown: string, label: string): Promise<string> {
   if (!existing) return markdown;

@@ -37,7 +37,7 @@ let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   __setMaintenanceWriteWaitForTests(5_000);
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-seat-synth-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-seat-synth-db-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -66,7 +66,7 @@ interface Fixture { engine: BrainEngine; sourceId: string; root: string; corpus:
 
 async function fixture(managed: boolean, run: (f: Fixture) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-seat-synth-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-seat-synth-'));
     const root = join(dir, 'brain');
     const corpus = join(dir, 'corpus');
     mkdirSync(root);
@@ -74,7 +74,7 @@ async function fixture(managed: boolean, run: (f: Fixture) => Promise<void>) {
     const sourceId = `seat-${randomUUID().slice(0, 8)}`;
     let calls = 0;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-seat' }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-seat' }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');

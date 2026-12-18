@@ -1,7 +1,7 @@
 /**
  * GST-2484: the owner exemption covers privacy, never member access, on every read path.
  *
- * 1. Protects: a credential bound to the brain owner (gbrain access owner set) reads a member-restricted page (one that
+ * 1. Protects: a credential bound to the brain owner (tenxbrain access owner set) reads a member-restricted page (one that
  *    names readers with readable_by, or sits under a folder rule) only when its readers list the owner, on every read
  *    path: get_page, list_pages, search (hybrid and keyword, fields: full), query and recall. That is the boundary
  *    docs/guides/access-designations.md documents for a shared brain. visibility: private stays readable by the owner.
@@ -17,7 +17,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -78,7 +78,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(who: string, op: string, params: Record<string, unknown>): Promise<string> {
       const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;

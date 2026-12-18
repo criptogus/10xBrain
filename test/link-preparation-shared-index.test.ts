@@ -28,7 +28,7 @@ import { requirePostgresTestDatabase, testBackends } from './helpers/test-backen
 import { withEnv } from './helpers/with-env.ts';
 
 const resolveCandidateSources = reconciliation.resolveCandidateSources;
-const ENV = { GBRAIN_LINK_RESOLUTION_GLOBAL_BASENAME: '1', GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined };
+const ENV = { TENX_LINK_RESOLUTION_GLOBAL_BASENAME: '1', TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined };
 
 async function page(engine: BrainEngine, sourceId: string, slug: string, body = 'A page.', frontmatter: Record<string, unknown> = {}) {
   await engine.executeRaw(`INSERT INTO pages(source_id,slug,type,title,compiled_truth,frontmatter) VALUES($1,$2,'note',$3,$4,$5::jsonb)`,
@@ -98,7 +98,7 @@ const POLICIES = [
   { name: 'cross-source links off', env: {}, federated: false, expected: { edges: EDGES, unresolved: 2,
     resolutions: resolutions('cross_source', 'cross_source', 'cross_source'),
     wanted: wanted('alpha:topics/beta-only', 'alpha:bob-example', 'alpha:ideas/unwritten', 'alpha:topics/beta-only') } },
-  { name: 'link_resolution.cross_source on', env: { GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' }, federated: false, expected: { edges: CROSS_SOURCE_EDGES, unresolved: 2,
+  { name: 'link_resolution.cross_source on', env: { TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' }, federated: false, expected: { edges: CROSS_SOURCE_EDGES, unresolved: 2,
     resolutions: resolutions('alpha>beta', 'alpha>beta', 'alpha>beta'),
     wanted: wanted('alpha:bob-example', 'alpha:ideas/unwritten', 'alpha:topics/beta-only', 'beta:topics/beta-only') } },
   { name: 'federated origin source', env: {}, federated: true, expected: { edges: CROSS_SOURCE_EDGES, unresolved: 2,

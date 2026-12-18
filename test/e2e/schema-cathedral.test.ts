@@ -19,7 +19,7 @@ import { knobsHash } from '../../src/core/search/mode.ts';
 // Cold-path opt-out (conservative): umbrella schema-invariant suite whose
 // point is proving the cathedral end-to-end through a genuinely cold-built
 // schema — keep it off the snapshot fast path.
-delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+delete process.env.TENX_PGLITE_SNAPSHOT;
 
 let engine: PGLiteEngine;
 
@@ -90,7 +90,7 @@ describe('v0.39 T22a — custom-pack across consumers', () => {
     const result = await runReviewCandidates(engine, { sourceId: 'default' });
     expect(result.candidates.length).toBeGreaterThan(0);
     expect(result.applied).toBeNull();
-    // Active pack derives from gbrain-base which doesn't have `newkind` → in_active_pack: false
+    // Active pack derives from tenxbrain-base which doesn't have `newkind` → in_active_pack: false
     for (const c of result.candidates) expect(c.in_active_pack).toBe(false);
   });
 });

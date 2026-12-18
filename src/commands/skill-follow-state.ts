@@ -316,7 +316,7 @@ export async function verifyThinClientPersonalAccess(
       ok: false,
       isShared: true,
       ownerMember: member,
-      reason: 'Personal skill follow is off on shared/team brains; use gbrain skills share instead.',
+      reason: 'Personal skill follow is off on shared/team brains; use tenxbrain skills share instead.',
     };
   }
   if (whoami?.shared !== false) {
@@ -492,7 +492,7 @@ export function removeAllTrackedFollowedSkills(state: FollowState, env: NodeJS.P
       removed.push(entry.name);
       try {
         recordSkillSave({
-          saver: 'gbrain-follow',
+          saver: 'tenxbrain-follow',
           event: 'deleted',
           dir: join(state.dir, entry.name),
           extra: {
@@ -632,7 +632,7 @@ export async function runSyncWithClient(
     throw opError(
       'skill_personal_source_unavailable',
       'This machine is not enrolled to follow a personal skills source.',
-      'Run gbrain skills follow-dir --enroll --yes first.',
+      'Run tenxbrain skills follow-dir --enroll --yes first.',
     );
   }
 
@@ -692,7 +692,7 @@ export async function runSyncWithClient(
     throw opError(
       'catalog_unavailable',
       'sync_brain_skills returned an incomplete or malformed snapshot; preserving local followed skills.',
-      'Retry gbrain skills follow-dir --sync once the brain catalog is reachable.',
+      'Retry tenxbrain skills follow-dir --sync once the brain catalog is reachable.',
     );
   }
 
@@ -714,7 +714,7 @@ export async function runSyncWithClient(
         removed.push(existingName);
         try {
           recordSkillSave({
-            saver: 'gbrain-follow',
+            saver: 'tenxbrain-follow',
             event: 'deleted',
             dir: join(current.dir, existingName),
             extra: {
@@ -827,7 +827,7 @@ export async function runSyncWithClient(
 
     // Isolate per-skill filesystem/lock failures so one broken skill never aborts syncing the rest.
     try {
-      // Snapshot previous version under skill lock so `gbrain skills undo` works on remote updates (d1).
+      // Snapshot previous version under skill lock so `tenxbrain skills undo` works on remote updates (d1).
       const held = lockSkill(item.name, env);
       try {
         const existed = existsSync(join(liveDir, 'SKILL.md'));
@@ -844,7 +844,7 @@ export async function runSyncWithClient(
         } catch { /* best-effort snapshot */ }
         try {
           recordSkillSave({
-            saver: 'gbrain-follow',
+            saver: 'tenxbrain-follow',
             event: 'saved',
             dir: canonicalLive,
             existed,
@@ -895,7 +895,7 @@ export async function runSyncWithClient(
     synced.push({ name: item.name, revision: item.revision, origin, inventory_sha256: validation.inventory_sha256 });
     if (origin === 'remote') {
       // d1: one-line notice for remote-origin revisions with diff/undo commands.
-      notices.push(`Followed remote revision of "${item.name}" (${item.revision.slice(0, 8)}) from ${item.source_id}. Inspect: gbrain skills versions ${item.name} --skills-dir ${state.dir} | Revert: gbrain skills undo ${item.name} --skills-dir ${state.dir}`);
+      notices.push(`Followed remote revision of "${item.name}" (${item.revision.slice(0, 8)}) from ${item.source_id}. Inspect: tenxbrain skills versions ${item.name} --skills-dir ${state.dir} | Revert: tenxbrain skills undo ${item.name} --skills-dir ${state.dir}`);
     }
   }
 
@@ -962,7 +962,7 @@ export interface PublishOutcome {
 }
 
 /**
- * Non-blocking publish after local `gbrain skills activate`.
+ * Non-blocking publish after local `tenxbrain skills activate`.
  * Local activation has already succeeded; if publishing fails (offline, lock,
  * revision conflict), returns `published: false` with a warning instead of
  * failing the local activation.
@@ -1030,7 +1030,7 @@ export async function reconcilePendingRecord(
 }
 
 /**
- * uc8: Revision-checked rollback on `gbrain skills undo` when the skill was
+ * uc8: Revision-checked rollback on `tenxbrain skills undo` when the skill was
  * previously published to the personal source. Refuses silently clobbering a
  * newer remote revision by passing the last locally-published `expected_revision`.
  */

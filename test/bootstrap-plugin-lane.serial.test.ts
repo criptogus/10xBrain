@@ -1,6 +1,6 @@
 /**
  * Plugin-lane coexistence — the codex/claude plugin as a third owner of the
- * `gbrain` MCP server name.
+ * `tenxbrain` MCP server name.
  *
  * Three layers:
  *   1. Detectors (harness.ts): plugin-enable config scans (line-anchored,
@@ -16,7 +16,7 @@
  *      double-registration, ok when the plugin is sole owner, silent when no
  *      plugin is enabled.
  *
- * Serial: mutates GBRAIN_HOME / CODEX_HOME / CLAUDE_CONFIG_DIR / HOME.
+ * Serial: mutates TENX_HOME / CODEX_HOME / CLAUDE_CONFIG_DIR / HOME.
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -48,7 +48,7 @@ const ENABLED_PLUGIN_TOML = `
 [projects."/tmp/x"]
 trust_level = "trusted"
 
-[plugins."gbrain@gbrain"]
+[plugins."tenxbrain@tenxbrain"]
 enabled = true
 
 [mcp_servers.other]
@@ -70,33 +70,33 @@ describe('codexPluginProvidesName', () => {
 
   test('enabled plugin → marketplace-qualified id', () => {
     const p = writeCodexConfig(dir, ENABLED_PLUGIN_TOML);
-    expect(codexPluginProvidesName(p, 'gbrain')).toBe('gbrain@gbrain');
+    expect(codexPluginProvidesName(p, 'tenxbrain')).toBe('tenxbrain@tenxbrain');
   });
 
   test('other marketplace name is reported', () => {
-    const p = writeCodexConfig(dir, '[plugins."gbrain@my-fork"]\nenabled = true\n');
-    expect(codexPluginProvidesName(p, 'gbrain')).toBe('gbrain@my-fork');
+    const p = writeCodexConfig(dir, '[plugins."tenxbrain@my-fork"]\nenabled = true\n');
+    expect(codexPluginProvidesName(p, 'tenxbrain')).toBe('tenxbrain@my-fork');
   });
 
   test('disabled plugin → null', () => {
-    const p = writeCodexConfig(dir, '[plugins."gbrain@gbrain"]\nenabled = false\n');
-    expect(codexPluginProvidesName(p, 'gbrain')).toBeNull();
+    const p = writeCodexConfig(dir, '[plugins."tenxbrain@tenxbrain"]\nenabled = false\n');
+    expect(codexPluginProvidesName(p, 'tenxbrain')).toBeNull();
   });
 
   test('enabled key in the NEXT table never leaks backward', () => {
-    const p = writeCodexConfig(dir, '[plugins."gbrain@gbrain"]\n\n[plugins."other@x"]\nenabled = true\n');
-    expect(codexPluginProvidesName(p, 'gbrain')).toBeNull();
+    const p = writeCodexConfig(dir, '[plugins."tenxbrain@tenxbrain"]\n\n[plugins."other@x"]\nenabled = true\n');
+    expect(codexPluginProvidesName(p, 'tenxbrain')).toBeNull();
   });
 
   test('commented-out lookalike header → null (line-anchored scan)', () => {
-    const p = writeCodexConfig(dir, '# [plugins."gbrain@gbrain"]\n# enabled = true\n');
-    expect(codexPluginProvidesName(p, 'gbrain')).toBeNull();
+    const p = writeCodexConfig(dir, '# [plugins."tenxbrain@tenxbrain"]\n# enabled = true\n');
+    expect(codexPluginProvidesName(p, 'tenxbrain')).toBeNull();
   });
 
   test('different plugin name → null; absent file → null; malformed → null', () => {
-    const p = writeCodexConfig(dir, '[plugins."other-plugin@gbrain"]\nenabled = true\n');
-    expect(codexPluginProvidesName(p, 'gbrain')).toBeNull();
-    expect(codexPluginProvidesName(join(dir, 'nope.toml'), 'gbrain')).toBeNull();
+    const p = writeCodexConfig(dir, '[plugins."other-plugin@tenxbrain"]\nenabled = true\n');
+    expect(codexPluginProvidesName(p, 'tenxbrain')).toBeNull();
+    expect(codexPluginProvidesName(join(dir, 'nope.toml'), 'tenxbrain')).toBeNull();
   });
 });
 
@@ -105,19 +105,19 @@ describe('claudePluginProvidesName', () => {
 
   test('enabledPlugins true → id; false → null; absent key → null', () => {
     const p = join(dir, 'settings.json');
-    writeFileSync(p, JSON.stringify({ enabledPlugins: { 'gbrain@gbrain': true, 'ruby-lsp@official': true } }));
-    expect(claudePluginProvidesName(p, 'gbrain')).toBe('gbrain@gbrain');
-    writeFileSync(p, JSON.stringify({ enabledPlugins: { 'gbrain@gbrain': false } }));
-    expect(claudePluginProvidesName(p, 'gbrain')).toBeNull();
+    writeFileSync(p, JSON.stringify({ enabledPlugins: { 'tenxbrain@tenxbrain': true, 'ruby-lsp@official': true } }));
+    expect(claudePluginProvidesName(p, 'tenxbrain')).toBe('tenxbrain@tenxbrain');
+    writeFileSync(p, JSON.stringify({ enabledPlugins: { 'tenxbrain@tenxbrain': false } }));
+    expect(claudePluginProvidesName(p, 'tenxbrain')).toBeNull();
     writeFileSync(p, JSON.stringify({ enabledPlugins: { 'other@x': true } }));
-    expect(claudePluginProvidesName(p, 'gbrain')).toBeNull();
+    expect(claudePluginProvidesName(p, 'tenxbrain')).toBeNull();
   });
 
   test('missing file / malformed JSON → null (fail-open)', () => {
-    expect(claudePluginProvidesName(join(dir, 'nope.json'), 'gbrain')).toBeNull();
+    expect(claudePluginProvidesName(join(dir, 'nope.json'), 'tenxbrain')).toBeNull();
     const p = join(dir, 'broken.json');
     writeFileSync(p, '{not json');
-    expect(claudePluginProvidesName(p, 'gbrain')).toBeNull();
+    expect(claudePluginProvidesName(p, 'tenxbrain')).toBeNull();
   });
 });
 
@@ -125,23 +125,23 @@ describe('any-registration scans (doctor-side, counts foreign entries)', () => {
   const dir = tmp('any-reg');
 
   test('codex: plain and quoted table headers match; comments and absence do not', () => {
-    expect(codexAnyRegistrationExists(writeCodexConfig(dir, '[mcp_servers.gbrain]\ncommand = "/x"\n'), 'gbrain')).toBe(true);
-    expect(codexAnyRegistrationExists(writeCodexConfig(dir, '[mcp_servers."gbrain"]\nurl = "https://x"\n'), 'gbrain')).toBe(true);
-    expect(codexAnyRegistrationExists(writeCodexConfig(dir, '# [mcp_servers.gbrain]\n'), 'gbrain')).toBe(false);
-    expect(codexAnyRegistrationExists(writeCodexConfig(dir, '[mcp_servers.other]\n'), 'gbrain')).toBe(false);
-    expect(codexAnyRegistrationExists(join(dir, 'nope.toml'), 'gbrain')).toBe(false);
+    expect(codexAnyRegistrationExists(writeCodexConfig(dir, '[mcp_servers.tenxbrain]\ncommand = "/x"\n'), 'tenxbrain')).toBe(true);
+    expect(codexAnyRegistrationExists(writeCodexConfig(dir, '[mcp_servers."tenxbrain"]\nurl = "https://x"\n'), 'tenxbrain')).toBe(true);
+    expect(codexAnyRegistrationExists(writeCodexConfig(dir, '# [mcp_servers.tenxbrain]\n'), 'tenxbrain')).toBe(false);
+    expect(codexAnyRegistrationExists(writeCodexConfig(dir, '[mcp_servers.other]\n'), 'tenxbrain')).toBe(false);
+    expect(codexAnyRegistrationExists(join(dir, 'nope.toml'), 'tenxbrain')).toBe(false);
   });
 
   test('claude: user config and project .mcp.json both count', () => {
     const userCfg = join(dir, 'claude.json');
-    writeFileSync(userCfg, JSON.stringify({ mcpServers: { gbrain: { command: 'gbrain' } } }));
-    expect(claudeAnyRegistrationExists(userCfg, 'gbrain')).toBe(true);
+    writeFileSync(userCfg, JSON.stringify({ mcpServers: { tenxbrain: { command: 'tenxbrain' } } }));
+    expect(claudeAnyRegistrationExists(userCfg, 'tenxbrain')).toBe(true);
 
     const project = join(dir, 'proj');
     mkdirSync(project, { recursive: true });
-    writeFileSync(join(project, '.mcp.json'), JSON.stringify({ mcpServers: { gbrain: {} } }));
-    expect(claudeAnyRegistrationExists(join(dir, 'absent.json'), 'gbrain', project)).toBe(true);
-    expect(claudeAnyRegistrationExists(join(dir, 'absent.json'), 'gbrain', join(dir, 'empty-proj'))).toBe(false);
+    writeFileSync(join(project, '.mcp.json'), JSON.stringify({ mcpServers: { tenxbrain: {} } }));
+    expect(claudeAnyRegistrationExists(join(dir, 'absent.json'), 'tenxbrain', project)).toBe(true);
+    expect(claudeAnyRegistrationExists(join(dir, 'absent.json'), 'tenxbrain', join(dir, 'empty-proj'))).toBe(false);
   });
 });
 
@@ -188,8 +188,8 @@ describe('runHooks plugin-lane skip (serial: env fixtures)', () => {
     claudeConfigDir = join(tmpParent, 'claude-config');
     mkdirSync(claudeConfigDir, { recursive: true });
 
-    for (const key of ['GBRAIN_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR'] as const) saved[key] = process.env[key];
-    process.env.GBRAIN_HOME = tmpParent;
+    for (const key of ['TENX_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR'] as const) saved[key] = process.env[key];
+    process.env.TENX_HOME = tmpParent;
     process.env.CODEX_HOME = codexHome;
     process.env.CLAUDE_CONFIG_DIR = claudeConfigDir;
 
@@ -218,15 +218,15 @@ describe('runHooks plugin-lane skip (serial: env fixtures)', () => {
     writeFileSync(join(codexHome, 'config.toml'), ENABLED_PLUGIN_TOML);
     const { runner, calls } = makeRunner();
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--gbrain-bin', process.execPath], { runner }),
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--tenxbrain-bin', process.execPath], { runner }),
     );
     expect(r.result).toBe(0); // HEALTHY skip — never the exit-2 mcpSkipped state
-    expect(r.out).toContain("the 'gbrain@gbrain' plugin already provides the gbrain MCP server");
-    expect(r.out).toContain('GBRAIN_SOURCE=');
+    expect(r.out).toContain("the 'tenxbrain@tenxbrain' plugin already provides the tenxbrain MCP server");
+    expect(r.out).toContain('TENX_SOURCE=');
     expect(r.out).toContain('--mcp-even-if-plugin');
     // No `codex mcp add` argv, and no registration-smoke probes either.
     expect(calls.some((c) => c[0] === 'codex')).toBe(false);
-    const receipt = readReceipt(join(tmpParent, '.gbrain'));
+    const receipt = readReceipt(join(tmpParent, '.tenxbrain'));
     // MCP stays plugin-owned, but the SessionEnd hook (memorable wave) is
     // bootstrap-written even on plugin installs — the receipt records both.
     expect(receipt?.registrations?.at(-1)).toEqual({ host: 'codex', scope: 'user', detail: 'hooks+plugin-mcp' });
@@ -237,7 +237,7 @@ describe('runHooks plugin-lane skip (serial: env fixtures)', () => {
     writeFileSync(join(codexHome, 'config.toml'), '[projects."/tmp/x"]\ntrust_level = "trusted"\n');
     const { runner, calls } = makeRunner();
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--gbrain-bin', process.execPath], { runner }),
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--tenxbrain-bin', process.execPath], { runner }),
     );
     expect(r.result).toBe(0);
     const add = calls.find((c) => c[0] === 'codex' && c[1] === 'mcp' && c[2] === 'add');
@@ -246,14 +246,14 @@ describe('runHooks plugin-lane skip (serial: env fixtures)', () => {
     expect(add!.join(' ')).not.toContain('--advertise');
   }, 30_000);
 
-  test('codex + an enabled persona variant (gbrain-coding) → the MCP substep skips too (#7963)', async () => {
-    writeFileSync(join(codexHome, 'config.toml'), '[plugins."gbrain-coding@gbrain"]\nenabled = true\n');
+  test('codex + an enabled persona variant (tenxbrain-coding) → the MCP substep skips too (#7963)', async () => {
+    writeFileSync(join(codexHome, 'config.toml'), '[plugins."tenxbrain-coding@tenxbrain"]\nenabled = true\n');
     const { runner, calls } = makeRunner();
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--gbrain-bin', process.execPath], { runner }),
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--tenxbrain-bin', process.execPath], { runner }),
     );
     expect(r.result).toBe(0);
-    expect(r.out).toContain("the 'gbrain-coding@gbrain' plugin already provides the gbrain MCP server");
+    expect(r.out).toContain("the 'tenxbrain-coding@tenxbrain' plugin already provides the tenxbrain MCP server");
     expect(calls.some((c) => c[0] === 'codex')).toBe(false);
   }, 30_000);
 
@@ -265,22 +265,22 @@ describe('runHooks plugin-lane skip (serial: env fixtures)', () => {
       calls.push(argv);
       if (argv[0] !== 'codex') return { code: 0, stdout: '', stderr: '' };
       if (argv[2] === 'add') {
-        if (!lastAdd) { lastAdd = argv; return { code: 1, stdout: '', stderr: 'Error: server gbrain already exists' }; }
+        if (!lastAdd) { lastAdd = argv; return { code: 1, stdout: '', stderr: 'Error: server tenxbrain already exists' }; }
         lastAdd = argv;
         return { code: 0, stdout: '', stderr: '' };
       }
-      if (argv[2] === 'get') return { code: 0, stdout: calls.some((c) => c[2] === 'remove') ? lastAdd!.join(' ') : 'gbrain\n  transport: stdio\n  command: /opt/elsewhere/gbrain-wrapper\n', stderr: '' };
+      if (argv[2] === 'get') return { code: 0, stdout: calls.some((c) => c[2] === 'remove') ? lastAdd!.join(' ') : 'tenxbrain\n  transport: stdio\n  command: /opt/elsewhere/tenxbrain-wrapper\n', stderr: '' };
       return { code: 0, stdout: '', stderr: '' };
     };
     // Codex registers full by default (I1); turn its default back to starter so the re-add's own choice (full) shows.
-    const cfgPath = join(process.env.GBRAIN_HOME!, '.gbrain', 'config.json');
+    const cfgPath = join(process.env.TENX_HOME!, '.tenxbrain', 'config.json');
     const had = existsSync(cfgPath) ? readFileSync(cfgPath, 'utf8') : null;
-    mkdirSync(join(process.env.GBRAIN_HOME!, '.gbrain'), { recursive: true });
+    mkdirSync(join(process.env.TENX_HOME!, '.tenxbrain'), { recursive: true });
     writeFileSync(cfgPath, JSON.stringify({ ...(had ? JSON.parse(had) : { engine: 'pglite' }), mcp: { default_surface_codex: 'starter' } }));
     let r: { result: number; out: string; err: string };
     try {
       r = await capture(() =>
-        runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--gbrain-bin', process.execPath], { runner }),
+        runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--tenxbrain-bin', process.execPath], { runner }),
       );
     } finally {
       if (had === null) rmSync(cfgPath, { force: true }); else writeFileSync(cfgPath, had);
@@ -302,7 +302,7 @@ describe('runHooks plugin-lane skip (serial: env fixtures)', () => {
     const { runner, calls } = makeRunner();
     const r = await capture(() =>
       runBootstrap(
-        ['hooks', '--workspace', ws, '--harness', 'codex', '--gbrain-bin', process.execPath, '--mcp-even-if-plugin'],
+        ['hooks', '--workspace', ws, '--harness', 'codex', '--tenxbrain-bin', process.execPath, '--mcp-even-if-plugin'],
         { runner },
       ),
     );
@@ -313,11 +313,11 @@ describe('runHooks plugin-lane skip (serial: env fixtures)', () => {
   test('claude-code + enabled plugin → MCP skipped but hooks STILL install (the CX6 fix)', async () => {
     writeFileSync(
       join(claudeConfigDir, 'settings.json'),
-      JSON.stringify({ enabledPlugins: { 'gbrain@gbrain': true } }),
+      JSON.stringify({ enabledPlugins: { 'tenxbrain@tenxbrain': true } }),
     );
     const { runner, calls } = makeRunner();
     const r = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', process.execPath], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath], {
         runner,
       }),
     );
@@ -325,7 +325,7 @@ describe('runHooks plugin-lane skip (serial: env fixtures)', () => {
     expect(calls.some((c) => c[0] === 'claude' && c[2] === 'add')).toBe(false);
     // Hooks (and the rest of runHooks) proceeded — the skip is MCP-substep-scoped.
     expect(existsSync(join(ws, '.claude', 'settings.local.json'))).toBe(true);
-    const receipt = readReceipt(join(tmpParent, '.gbrain'));
+    const receipt = readReceipt(join(tmpParent, '.tenxbrain'));
     expect(receipt?.registrations?.at(-1)).toEqual({ host: 'claude-code', scope: 'project', detail: 'hooks+plugin-mcp' });
   }, 30_000);
 });
@@ -338,8 +338,8 @@ describe('doctor plugin_lane_collision (serial: env fixtures)', () => {
 
   beforeAll(() => {
     dir = tmp('doctor');
-    for (const key of ['GBRAIN_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'HOME'] as const) saved[key] = process.env[key];
-    process.env.GBRAIN_HOME = dir; // fresh home: no bootstrap state
+    for (const key of ['TENX_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'HOME'] as const) saved[key] = process.env[key];
+    process.env.TENX_HOME = dir; // fresh home: no bootstrap state
     process.env.CODEX_HOME = join(dir, 'codex-home');
     process.env.CLAUDE_CONFIG_DIR = join(dir, 'claude-config');
     process.env.HOME = join(dir, 'home');
@@ -357,13 +357,13 @@ describe('doctor plugin_lane_collision (serial: env fixtures)', () => {
   });
 
   test('no plugin enabled → no plugin_lane_collision rows (zero noise)', async () => {
-    writeFileSync(join(process.env.CODEX_HOME!, 'config.toml'), '[mcp_servers.gbrain]\ncommand = "/x"\n');
+    writeFileSync(join(process.env.CODEX_HOME!, 'config.toml'), '[mcp_servers.tenxbrain]\ncommand = "/x"\n');
     const checks = await bootstrapDoctorChecks(null);
     expect(checks.filter((c) => c.name === 'plugin_lane_collision')).toEqual([]);
   });
 
   test('plugin sole owner → ok row', async () => {
-    writeFileSync(join(process.env.CODEX_HOME!, 'config.toml'), '[plugins."gbrain@gbrain"]\nenabled = true\n');
+    writeFileSync(join(process.env.CODEX_HOME!, 'config.toml'), '[plugins."tenxbrain@tenxbrain"]\nenabled = true\n');
     const checks = await bootstrapDoctorChecks(null);
     const rows = checks.filter((c) => c.name === 'plugin_lane_collision');
     expect(rows).toHaveLength(1);
@@ -374,14 +374,14 @@ describe('doctor plugin_lane_collision (serial: env fixtures)', () => {
   test('plugin + hand-wired registration → warn row with both off-ramps', async () => {
     writeFileSync(
       join(process.env.CODEX_HOME!, 'config.toml'),
-      '[plugins."gbrain@gbrain"]\nenabled = true\n\n[mcp_servers.gbrain]\ncommand = "/x"\n',
+      '[plugins."tenxbrain@tenxbrain"]\nenabled = true\n\n[mcp_servers.tenxbrain]\ncommand = "/x"\n',
     );
     const checks = await bootstrapDoctorChecks(null);
     const rows = checks.filter((c) => c.name === 'plugin_lane_collision');
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe('warn');
-    expect(rows[0].message).toContain('codex mcp remove gbrain');
-    expect(rows[0].message).toContain('codex plugin remove gbrain');
+    expect(rows[0].message).toContain('codex mcp remove tenxbrain');
+    expect(rows[0].message).toContain('codex plugin remove tenxbrain');
     expect(rows[0].message).toContain('config signal, not a health signal');
   });
 
@@ -389,9 +389,9 @@ describe('doctor plugin_lane_collision (serial: env fixtures)', () => {
     writeFileSync(join(process.env.CODEX_HOME!, 'config.toml'), '');
     writeFileSync(
       join(process.env.CLAUDE_CONFIG_DIR!, 'settings.json'),
-      JSON.stringify({ enabledPlugins: { 'gbrain@gbrain': true } }),
+      JSON.stringify({ enabledPlugins: { 'tenxbrain@tenxbrain': true } }),
     );
-    writeFileSync(join(process.env.CLAUDE_CONFIG_DIR!, '.claude.json'), JSON.stringify({ mcpServers: { gbrain: {} } }));
+    writeFileSync(join(process.env.CLAUDE_CONFIG_DIR!, '.claude.json'), JSON.stringify({ mcpServers: { tenxbrain: {} } }));
     const checks = await bootstrapDoctorChecks(null);
     const rows = checks.filter((c) => c.name === 'plugin_lane_collision');
     expect(rows).toHaveLength(1);

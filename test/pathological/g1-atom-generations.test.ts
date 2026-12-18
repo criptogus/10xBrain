@@ -31,9 +31,9 @@ const chat = (titles: string[]) => async (_o: ChatOpts): Promise<ChatResult> => 
 };
 
 async function withBrain(databaseUrl: string | undefined, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-g1a-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-g1a-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -86,7 +86,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         console.error = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
         try { await extractTranscript(engine, ['Ship smaller'], 'b'.repeat(64)); } finally { console.error = log; }
         expect(await liveAtoms(engine)).toEqual(before);
-        expect(lines.some(line => line.includes('result held (shrunk)') && line.includes('gbrain repair generations --kind atom --mode release-held'))).toBe(true);
+        expect(lines.some(line => line.includes('result held (shrunk)') && line.includes('tenxbrain repair generations --kind atom --mode release-held'))).toBe(true);
         const [held] = await engine.executeRaw<{ held_reason: string }>("SELECT held_reason FROM derived_generations WHERE state='held'");
         expect(held?.held_reason).toBe('shrunk');
       });

@@ -2,7 +2,7 @@
  * GBRA-133 wave 4: `I⋈P` across passes (GBRA-108's conditions). A pass that ends synced keeps its last round's pages
  * table and mark (S1) in its process; the next pass's first round proves, in its own snapshot, which pages and import
  * records changed since S1, from any writer, re-reads only those, and checks the page and record counts.
- *   - Equivalence oracle (GBRAIN_SYNC_LEVEL_REUSE_VERIFY=1 on every test): each reused table is compared with a whole read
+ *   - Equivalence oracle (TENX_SYNC_LEVEL_REUSE_VERIFY=1 on every test): each reused table is compared with a whole read
  *     in the same snapshot and a difference fails the pass.
  *   - Taken: a commit, and a page written by another writer between passes, are re-read; the level matches.
  *   - Forced probes: a writer in another session in flight at S1 and committed before the next pass (Postgres: one
@@ -55,7 +55,7 @@ for (const backend of testBackends()) describe(`[${backend}] GBRA-133: I⋈P acr
   const coordinated = (engine: BrainEngine, sql: string, params: unknown[] = []) => engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => tx.executeRaw(sql, params), TEST_WRITE_ATTRIBUTION));
   const titles = async (engine: BrainEngine) => (await engine.executeRaw<{ slug: string; title: string }>(
     "SELECT slug, title FROM pages WHERE source_id='default' AND deleted_at IS NULL AND slug LIKE 'notes/%' ORDER BY slug")).map(row => `${row.slug}=${row.title}`);
-  const brain = (run: Parameters<typeof managedBrain>[0]) => withEnv({ GBRAIN_SYNC_LEVEL_REUSE_VERIFY: '1' }, () => managedBrain(run, { databaseUrl, ...(open ? { open } : {}), setup }));
+  const brain = (run: Parameters<typeof managedBrain>[0]) => withEnv({ TENX_SYNC_LEVEL_REUSE_VERIFY: '1' }, () => managedBrain(run, { databaseUrl, ...(open ? { open } : {}), setup }));
 
   test('the next pass patches the last pass\'s I⋈P: a commit and another writer\'s page are re-read', () => brain(async ({ engine, root }) => {
     const seen = firstRounds();

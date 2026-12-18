@@ -26,7 +26,7 @@
 # uploading, with CHECKOUT_MARKER naming the file it writes once the checkout
 # is unpacked. Run from inside a checkout with no marker, it starts at once.
 #
-# On a VM booted from the gbrain-ci machine image (scripts/ubicloud/build-ci-image.sh)
+# On a VM booted from the tenxbrain-ci machine image (scripts/ubicloud/build-ci-image.sh)
 # the packages are already installed, so apt is skipped and the image pulls
 # only confirm the baked images are current.
 #
@@ -62,12 +62,12 @@ fail() { echo "[setup-ci-vm] $*" >&2; exit 1; }
 
 # scripts/ci-ubicloud.ts multiplexes every slot's commands over one SSH
 # connection; sshd's default MaxSessions (10) would refuse slots 11+.
-echo "MaxSessions 256" | sudo tee /etc/ssh/sshd_config.d/99-gbrain-ci.conf >/dev/null
+echo "MaxSessions 256" | sudo tee /etc/ssh/sshd_config.d/99-tenxbrain-ci.conf >/dev/null
 sudo systemctl reload ssh
 
 # apt on a throwaway VM: no fsync per package, no man-db rebuild, no
 # needrestart scan, and no translation, AppStream or command-not-found indexes.
-echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/99-gbrain-ci >/dev/null
+echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/99-tenxbrain-ci >/dev/null
 sudo rm -f /var/lib/man-db/auto-update
 apt_get() {
   sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get -qq \
@@ -124,23 +124,23 @@ fi
 
 (
   install_system
-  sudo docker network create gbrain-ci >/dev/null 2>&1 || true
+  sudo docker network create tenxbrain-ci >/dev/null 2>&1 || true
   for i in $(seq 1 "$SLOTS"); do
-    sudo docker run -d --name "pg-$i" --network gbrain-ci --shm-size=1g \
+    sudo docker run -d --name "pg-$i" --network tenxbrain-ci --shm-size=1g \
       -p "127.0.0.1:$((15432 + i)):5432" \
-      -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD="$PG_PASSWORD" -e POSTGRES_DB=gbrain_test \
+      -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD="$PG_PASSWORD" -e POSTGRES_DB=tenxbrain_test \
       "$PG_IMAGE" -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
   done
   for i in $(seq 1 "$SLOTS"); do
     # Same pooler settings as docker-compose.ci.yml's pgbouncer service.
-    sudo docker run -d --name "pgb-$i" --network gbrain-ci \
+    sudo docker run -d --name "pgb-$i" --network tenxbrain-ci \
       -p "127.0.0.1:$((16432 + i)):5432" \
       -e DB_HOST="pg-$i" -e DB_PORT=5432 -e DB_USER=postgres -e DB_PASSWORD="$PG_PASSWORD" \
       -e POOL_MODE=transaction -e AUTH_TYPE=plain -e MAX_CLIENT_CONN=200 -e DEFAULT_POOL_SIZE=10 \
       -e IGNORE_STARTUP_PARAMETERS=extra_float_digits,statement_timeout,idle_in_transaction_session_timeout,search_path \
       "$PGBOUNCER_IMAGE" >/dev/null
   done
-) >/tmp/gbrain-system.log 2>&1 &
+) >/tmp/tenxbrain-system.log 2>&1 &
 system_pid=$!
 
 # bun ships as a zip; python3's zipfile avoids waiting on apt for unzip.
@@ -170,7 +170,7 @@ bun_pid=$!
   sudo tar -xzf "$tmp/$base" -C /usr/local --strip-components=1 --no-same-owner "node-v${NODE_VERSION}-linux-${arch}/bin" "node-v${NODE_VERSION}-linux-${arch}/lib" "node-v${NODE_VERSION}-linux-${arch}/include"
   rm -rf "$tmp"
   [ "$(/usr/local/bin/node --version)" = "v${NODE_VERSION}" ] || exit 1
-) >/tmp/gbrain-node.log 2>&1 &
+) >/tmp/tenxbrain-node.log 2>&1 &
 node_pid=$!
 
 if [ "$GITLEAKS" = "1" ]; then
@@ -191,7 +191,7 @@ fi
 wait "$bun_pid"
 export PATH="$HOME/.bun/bin:$PATH"
 step "bun $(bun --version)"
-wait "$node_pid" || { tail -20 /tmp/gbrain-node.log >&2; fail "node ${NODE_VERSION} did not install"; }
+wait "$node_pid" || { tail -20 /tmp/tenxbrain-node.log >&2; fail "node ${NODE_VERSION} did not install"; }
 step "node $(node --version)"
 
 if [ -n "$CHECKOUT_MARKER" ]; then
@@ -200,23 +200,23 @@ if [ -n "$CHECKOUT_MARKER" ]; then
   step "checkout unpacked"
 fi
 cd "$CHECKOUT"
-bun install --frozen-lockfile >/tmp/gbrain-bun-install.log 2>&1 || { tail -40 /tmp/gbrain-bun-install.log; exit 1; }
+bun install --frozen-lockfile >/tmp/tenxbrain-bun-install.log 2>&1 || { tail -40 /tmp/tenxbrain-bun-install.log; exit 1; }
 step "dependencies installed"
 
 # Snapshot builds overlap the system packages and image pulls. Both are idempotent and hash-keyed.
-bun run build:pglite-snapshot >/tmp/gbrain-snapshot.log 2>&1 || { tail -40 /tmp/gbrain-snapshot.log; exit 1; }
-bun run build:pglite-snapshot --profile default >>/tmp/gbrain-snapshot.log 2>&1 || { tail -40 /tmp/gbrain-snapshot.log; exit 1; }
+bun run build:pglite-snapshot >/tmp/tenxbrain-snapshot.log 2>&1 || { tail -40 /tmp/tenxbrain-snapshot.log; exit 1; }
+bun run build:pglite-snapshot --profile default >>/tmp/tenxbrain-snapshot.log 2>&1 || { tail -40 /tmp/tenxbrain-snapshot.log; exit 1; }
 step "PGLite snapshots built"
 
-wait "$system_pid" || { tail -40 /tmp/gbrain-system.log >&2; fail "system packages or database containers failed"; }
+wait "$system_pid" || { tail -40 /tmp/tenxbrain-system.log >&2; fail "system packages or database containers failed"; }
 step "apt packages installed, database containers started"
 git config --global --add safe.directory '*'
 for i in $(seq 1 "$SLOTS"); do
   for _ in $(seq 1 120); do
-    PGPASSWORD="$PG_PASSWORD" psql -h 127.0.0.1 -p "$((15432 + i))" -U postgres -d gbrain_test -Atc 'select 1' >/dev/null 2>&1 && break
+    PGPASSWORD="$PG_PASSWORD" psql -h 127.0.0.1 -p "$((15432 + i))" -U postgres -d tenxbrain_test -Atc 'select 1' >/dev/null 2>&1 && break
     sleep 0.5
   done
-  PGPASSWORD="$PG_PASSWORD" psql -h 127.0.0.1 -p "$((15432 + i))" -U postgres -d gbrain_test -Atc 'select 1' >/dev/null \
+  PGPASSWORD="$PG_PASSWORD" psql -h 127.0.0.1 -p "$((15432 + i))" -U postgres -d tenxbrain_test -Atc 'select 1' >/dev/null \
     || { echo "[setup-ci-vm] postgres slot $i never became ready" >&2; sudo docker logs "pg-$i" | tail -20 >&2; exit 1; }
 done
 step "$SLOTS postgres + pgbouncer slots ready"
@@ -224,8 +224,8 @@ step "$SLOTS postgres + pgbouncer slots ready"
 # The pg-arms lane's database: empty like the unit-postgres-arms job's service
 # database, and apart from the E2E schema bootstrapped below.
 for i in $(seq 1 "$SLOTS"); do
-  PGPASSWORD="$PG_PASSWORD" psql -h 127.0.0.1 -p "$((15432 + i))" -U postgres -d gbrain_test -qc 'CREATE DATABASE gbrain_arms_test' \
-    || { echo "[setup-ci-vm] could not create gbrain_arms_test on slot $i" >&2; exit 1; }
+  PGPASSWORD="$PG_PASSWORD" psql -h 127.0.0.1 -p "$((15432 + i))" -U postgres -d tenxbrain_test -qc 'CREATE DATABASE tenxbrain_arms_test' \
+    || { echo "[setup-ci-vm] could not create tenxbrain_arms_test on slot $i" >&2; exit 1; }
 done
 
 # Initialize every slot's schema up front, exactly like e2e.yml's "Bootstrap
@@ -236,21 +236,21 @@ for i in $(seq 1 "$SLOTS"); do
   (
     bootstrap_home=$(mktemp -d "${TMPDIR:-/tmp}/e2e-bootstrap.XXXXXX")
     trap 'rm -rf "$bootstrap_home"' EXIT
-    unset GBRAIN_DATABASE_URL GBRAIN_E2E_ALLOW_DB
-    DATABASE_URL="postgresql://postgres:${PG_PASSWORD}@127.0.0.1:$((15432 + i))/gbrain_test" \
-    HOME="$bootstrap_home" GBRAIN_HOME="$bootstrap_home" \
-    GBRAIN_CI_DISABLE_TEST_ENV_FILE=1 GBRAIN_MODEL_DISCOVERY=off \
-    GBRAIN_TEST_KEEP_AMBIENT_ENV=0 GBRAIN_TEST_KEEP_PROVIDER_KEYS=0 \
+    unset TENX_DATABASE_URL TENX_E2E_ALLOW_DB
+    DATABASE_URL="postgresql://postgres:${PG_PASSWORD}@127.0.0.1:$((15432 + i))/tenxbrain_test" \
+    HOME="$bootstrap_home" TENX_HOME="$bootstrap_home" \
+    TENX_CI_DISABLE_TEST_ENV_FILE=1 TENX_MODEL_DISCOVERY=off \
+    TENX_TEST_KEEP_AMBIENT_ENV=0 TENX_TEST_KEEP_PROVIDER_KEYS=0 \
       bun --no-env-file \
         --preload ./test/helpers/operator-env-preload.ts \
         --preload ./test/helpers/provider-keys-preload.ts \
         -e 'import { setupLegacyEmbeddingDB, teardownDB } from "./test/e2e/helpers.ts"; try { await setupLegacyEmbeddingDB(); } finally { await teardownDB(); }' \
-      >"/tmp/gbrain-bootstrap-$i.log" 2>&1
+      >"/tmp/tenxbrain-bootstrap-$i.log" 2>&1
   ) &
   bootstrap_pids+=("$!")
 done
 for i in $(seq 1 "$SLOTS"); do
-  wait "${bootstrap_pids[$((i - 1))]}" || { echo "[setup-ci-vm] schema bootstrap failed for slot $i" >&2; tail -30 "/tmp/gbrain-bootstrap-$i.log" >&2; exit 1; }
+  wait "${bootstrap_pids[$((i - 1))]}" || { echo "[setup-ci-vm] schema bootstrap failed for slot $i" >&2; tail -30 "/tmp/tenxbrain-bootstrap-$i.log" >&2; exit 1; }
 done
 step "E2E schemas bootstrapped"
 

@@ -7,7 +7,7 @@
  * approval re-ask on changed or newly matching records), preapproval config
  * writes (trusted local CLI only) and the derived-cap resume error.
  *
- * Hermetic: every test runs under its own GBRAIN_HOME (withEnv); prompts and
+ * Hermetic: every test runs under its own TENX_HOME (withEnv); prompts and
  * config reads are injected through ConsentEnv.
  */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
@@ -45,17 +45,17 @@ import { withEnv } from './helpers/with-env.ts';
 let home: string;
 let notes: string[];
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-consent-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-consent-'));
   notes = [];
 });
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
-const inHome = <T>(fn: () => Promise<T> | T) => withEnv({ GBRAIN_HOME: home }, async () => fn());
+const inHome = <T>(fn: () => Promise<T> | T) => withEnv({ TENX_HOME: home }, async () => fn());
 
 function req(effects: Effect[], args: string[], extra: Partial<ConsentRequest> = {}): ConsentRequest {
   return {
-    command: 'demo', effects, actor: 'agent', what: 'gbrain demo', why: 'Demo work.', risk: 'Demo risk.',
-    user_message: 'Run the demo? It costs about $0.40.', argv: ['gbrain', 'demo'], args, est_usd: 0.4, ...extra,
+    command: 'demo', effects, actor: 'agent', what: 'tenxbrain demo', why: 'Demo work.', risk: 'Demo risk.',
+    user_message: 'Run the demo? It costs about $0.40.', argv: ['tenxbrain', 'demo'], args, est_usd: 0.4, ...extra,
   };
 }
 
@@ -218,17 +218,17 @@ describe('TTY prompt (EOF/timeout = decline)', () => {
 describe('refusal payload and rendering', () => {
   test('non-TTY refusal: confirmation_required carrying the payload, logged without params', async () => {
     await inHome(async () => {
-      const e = await refusal(requireConsent(req(['paid'], ['--secret-flag', 'value'], { preview_argv: ['gbrain', 'demo', '--dry-run'] }), env()));
+      const e = await refusal(requireConsent(req(['paid'], ['--secret-flag', 'value'], { preview_argv: ['tenxbrain', 'demo', '--dry-run'] }), env()));
       expect(isConsentRefusal(e)).toBe(true);
       if (!isConsentRefusal(e)) return;
       expect(e.code).toBe('confirmation_required');
       const p = e.consent;
       expect(p).toMatchObject({ status: 'confirmation_required', code: 'confirmation_required', effects: ['paid'], actor: 'agent', est_usd: 0.4, contract_version: 1 });
-      expect(p.fix.argv).toEqual(['gbrain', 'demo', '--yes']);
+      expect(p.fix.argv).toEqual(['tenxbrain', 'demo', '--yes']);
       expect(p.fix.next).toBe('ask_user');
-      expect(p.preview?.command).toBe('gbrain demo --dry-run');
-      expect(p.preapprove_argv).toEqual(['gbrain', 'config', 'set', PREAPPROVE_PAID_MAX_USD_PER_RUN, '<usd>']);
-      expect(e.fix?.argv).toEqual(['gbrain', 'demo', '--yes']);
+      expect(p.preview?.command).toBe('tenxbrain demo --dry-run');
+      expect(p.preapprove_argv).toEqual(['tenxbrain', 'config', 'set', PREAPPROVE_PAID_MAX_USD_PER_RUN, '<usd>']);
+      expect(e.fix?.argv).toEqual(['tenxbrain', 'demo', '--yes']);
       const event = readAgentContractEvents().at(-1)!;
       expect(event).toMatchObject({ command: 'demo', transport: 'cli', code: 'confirmation_required', effects: ['paid'], outcome: 'refused' });
       expect(JSON.stringify(event)).not.toContain('secret');
@@ -246,7 +246,7 @@ describe('refusal payload and rendering', () => {
   });
 
   test('human renders an [AGENT] block with a fenced [SHOW USER] relay, exit 3', async () => {
-    const e = await inHome(() => refusal(requireConsent(req(['paid'], [], { preview_argv: ['gbrain', 'demo', '--dry-run'] }), env())));
+    const e = await inHome(() => refusal(requireConsent(req(['paid'], [], { preview_argv: ['tenxbrain', 'demo', '--dry-run'] }), env())));
     if (!isConsentRefusal(e)) throw e;
     const out = renderConsentRefusal(e.consent, { json: false });
     expect(out.exitCode).toBe(3);
@@ -256,8 +256,8 @@ describe('refusal payload and rendering', () => {
     expect(lines.at(-1)).toBe('[/AGENT]');
     expect(out.stdout).toContain('[SHOW USER]\nRun the demo? It costs about $0.40.\n[/SHOW USER]');
     expect(out.stdout).toContain('next: ask_user');
-    expect(out.stdout).toContain('if_yes: gbrain demo --yes');
-    expect(out.stdout).toContain('gbrain demo --dry-run');
+    expect(out.stdout).toContain('if_yes: tenxbrain demo --yes');
+    expect(out.stdout).toContain('tenxbrain demo --dry-run');
   });
 
   test('if_yes separates the approved command from the preapproval offer', async () => {
@@ -265,7 +265,7 @@ describe('refusal payload and rendering', () => {
     if (!isConsentRefusal(e)) throw e;
     expect(e.consent.preapprove_argv).toBeDefined();
     const ifYes = renderConsentRefusal(e.consent, { json: false }).stdout!.split('\n').find(l => l.startsWith('if_yes: '))!;
-    expect(ifYes).toMatch(/^if_yes: gbrain demo --yes — To stop asking for runs under a limit the user picks: gbrain config set consent\.preapprove\.paid\.max_usd_per_run /);
+    expect(ifYes).toMatch(/^if_yes: tenxbrain demo --yes — To stop asking for runs under a limit the user picks: tenxbrain config set consent\.preapprove\.paid\.max_usd_per_run /);
     expect(ifYes).not.toContain('--yes To stop');
   });
 
@@ -298,7 +298,7 @@ describe('destructive rail', () => {
   test('--yes without --expect refuses; the fix carries --yes --expect <plan_hash>, no preapproval offer', async () => {
     const e = await inHome(() => refusal(requireConsent(req(['destructive'], ['--yes'], { plan_hash: hash }), env())));
     if (!isConsentRefusal(e)) throw e;
-    expect(e.consent.fix.argv).toEqual(['gbrain', 'demo', '--yes', '--expect', hash]);
+    expect(e.consent.fix.argv).toEqual(['tenxbrain', 'demo', '--yes', '--expect', hash]);
     expect(e.consent.plan_hash).toBe(hash);
     expect(e.consent.preapprove_argv).toBeUndefined();
   });
@@ -313,15 +313,15 @@ describe('destructive rail', () => {
 
   test('--expect mismatch refuses with preview_changed (not a consent ask)', async () => {
     await inHome(async () => {
-      const e = await refusal(requireConsent(req(['destructive'], ['--yes', '--expect', 'ph_stale'], { plan_hash: hash, preview_argv: ['gbrain', 'demo', '--dry-run'] }), env()));
+      const e = await refusal(requireConsent(req(['destructive'], ['--yes', '--expect', 'ph_stale'], { plan_hash: hash, preview_argv: ['tenxbrain', 'demo', '--dry-run'] }), env()));
       expect(isConsentRefusal(e)).toBe(false);
       expect(e.code).toBe('preview_changed');
-      expect(e.fix?.argv).toEqual(['gbrain', 'demo', '--dry-run']);
+      expect(e.fix?.argv).toEqual(['tenxbrain', 'demo', '--dry-run']);
       expect(readAgentContractEvents().at(-1)).toMatchObject({ code: 'preview_changed', outcome: 'refused' });
     });
   });
 
-  test('--yes --expect <hash> authorizes and persists the approved selection under GBRAIN_HOME', async () => {
+  test('--yes --expect <hash> authorizes and persists the approved selection under TENX_HOME', async () => {
     await inHome(async () => {
       const auth = await requireConsent(req(['destructive'], ['--yes', '--expect', hash], { plan_hash: hash, selection: base }), env());
       expect(auth).toMatchObject({ consented_effects: ['destructive'], via: 'yes', cap_usd: null });
@@ -329,7 +329,7 @@ describe('destructive rail', () => {
       const stored = readApproval(auth.approval_token!);
       expect(stored?.plan_hash).toBe(hash);
       expect(stored?.selection).toEqual(base);
-      expect(stored && readFileSync(join(home, '.gbrain', 'consent', 'approvals', `${auth.approval_token}.json`), 'utf8')).toBeTruthy();
+      expect(stored && readFileSync(join(home, '.tenxbrain', 'consent', 'approvals', `${auth.approval_token}.json`), 'utf8')).toBeTruthy();
     });
   });
 
@@ -344,10 +344,10 @@ describe('destructive rail', () => {
       expect(verifyApproval('../../etc/passwd', base)).toEqual({ ok: false, reason: 'missing' });
       expect(assertApproval(token, base, { command: 'demo' }).plan_hash).toBe(hash);
       let err: OperationError | undefined;
-      try { assertApproval(token, sel([...base.records, { id: 'c' }]), { command: 'demo', preview_argv: ['gbrain', 'demo', '--dry-run'] }); } catch (e) { err = e as OperationError; }
+      try { assertApproval(token, sel([...base.records, { id: 'c' }]), { command: 'demo', preview_argv: ['tenxbrain', 'demo', '--dry-run'] }); } catch (e) { err = e as OperationError; }
       expect(err?.code).toBe('preview_changed');
       expect(err?.message).toContain('1 newly matching');
-      expect(err?.fix?.argv).toEqual(['gbrain', 'demo', '--dry-run']);
+      expect(err?.fix?.argv).toEqual(['tenxbrain', 'demo', '--dry-run']);
     });
   });
 });
@@ -364,7 +364,7 @@ describe('preapproval config (trusted local CLI only)', () => {
     });
   });
 
-  test('`gbrain config set|get|unset consent.*` uses the host file plane, never a DB row', async () => {
+  test('`tenxbrain config set|get|unset consent.*` uses the host file plane, never a DB row', async () => {
     const { runConfig } = await import('../src/commands/config.ts');
     const dbWrites: string[] = [];
     const engine = {
@@ -403,7 +403,7 @@ describe('preapproval config (trusted local CLI only)', () => {
     let err: OperationError | undefined;
     try { setConsentPreapproval(PREAPPROVE_PAID_MAX_USD_PER_RUN, '5', { remote: true }); } catch (e) { err = e as OperationError; }
     expect(err?.code).toBe('permission_denied');
-    expect(err?.fix).toMatchObject({ argv: ['gbrain', 'config', 'set', PREAPPROVE_PAID_MAX_USD_PER_RUN, '5'], actor: 'user' });
+    expect(err?.fix).toMatchObject({ argv: ['tenxbrain', 'config', 'set', PREAPPROVE_PAID_MAX_USD_PER_RUN, '5'], actor: 'user' });
   });
 
   test('invalid values and unsupported keys write nothing', async () => {
@@ -425,12 +425,12 @@ describe('preapproval config (trusted local CLI only)', () => {
 
 describe('derived-cap exhaustion report', () => {
   test('exit-1 error with the checkpoint and the exact resume command', () => {
-    const e = derivedCapExhaustedError({ command: 'enrich', argv: ['gbrain', 'enrich', '--yes', '--max-usd', '0.60', '--source', 'x'], spentUsd: 0.61, capUsd: 0.6, checkpoint: 'enrich-checkpoint.json' });
+    const e = derivedCapExhaustedError({ command: 'enrich', argv: ['tenxbrain', 'enrich', '--yes', '--max-usd', '0.60', '--source', 'x'], spentUsd: 0.61, capUsd: 0.6, checkpoint: 'enrich-checkpoint.json' });
     expect(e.code).toBe('derived_cap_exhausted');
     expect(e.message).toContain('enrich-checkpoint.json');
-    expect(e.fix?.argv).toEqual(['gbrain', 'enrich', '--yes', '--source', 'x', '--max-usd', '1.20']);
+    expect(e.fix?.argv).toEqual(['tenxbrain', 'enrich', '--yes', '--source', 'x', '--max-usd', '1.20']);
     expect(e.fix?.consent).toEqual(['paid']);
-    expect(e.suggestion).toContain('gbrain enrich --yes --source x --max-usd 1.20');
+    expect(e.suggestion).toContain('tenxbrain enrich --yes --source x --max-usd 1.20');
   });
 });
 
@@ -447,7 +447,7 @@ describe("memorable's relay-only gate (stays hard)", () => {
       await inHome(async () => {
         const engine = { getConfig: async () => null, setConfig: async () => {}, unsetConfig: async () => 0 } as never;
         await expect(runConfig(engine, ['set', 'integrations.memorable.enabled', 'true'])).rejects.toThrow('exit:1');
-        expect(existsSync(join(home, '.gbrain', 'config.json'))).toBe(false);
+        expect(existsSync(join(home, '.tenxbrain', 'config.json'))).toBe(false);
       });
     } finally {
       errSpy.mockRestore();

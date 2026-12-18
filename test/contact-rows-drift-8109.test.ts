@@ -26,7 +26,7 @@ import type { OperationContext } from '../src/core/ops/contract.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-contact-drift-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-contact-drift-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
@@ -34,10 +34,10 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+  await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
-const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
   for (const engine of engines) await fn(engine);
 });
 

@@ -9,7 +9,7 @@ import { codexDir, codexReceipt, codexToml, createSetupFixture, groups, hooksJso
 const { box, cleanup } = createSetupFixture();
 afterAll(cleanup);
 
-describe('gbrain setup codex: consent and flags', () => {
+describe('tenxbrain setup codex: consent and flags', () => {
   test('provider keys present + capture declined + existing opt-outs: no capture hook, no provider traffic, keyless brain', async () => {
     const seen: string[] = [];
     const recorder: Server = createServer((sock) => {
@@ -28,13 +28,13 @@ describe('gbrain setup codex: consent and flags', () => {
       expect(r.exitCode).toBe(0);
       expect(r.doc.consent.capture).toMatchObject({ value: 'declined', source: 'flag' });
       expect(r.doc.consent.providers).toMatchObject({ value: 'declined', source: 'default' });
-      expect(readJson(join(fresh.gbrainHome, '.gbrain', 'config.json')).embedding_disabled).toBe(true);
+      expect(readJson(join(fresh.tenxbrainHome, '.tenxbrain', 'config.json')).embedding_disabled).toBe(true);
       expect(groups(fresh, 'SessionEnd')).toEqual([]);
       expect(trustKeys(fresh).some((k) => k.includes(':session_end:'))).toBe(false);
 
       const optedOut = box();
       expect((await runCli(['init', '--pglite', '--no-embedding'], { home: optedOut.home })).exitCode).toBe(0);
-      const cfgPath = join(optedOut.gbrainHome, '.gbrain', 'config.json');
+      const cfgPath = join(optedOut.tenxbrainHome, '.tenxbrain', 'config.json');
       writeFileSync(cfgPath, JSON.stringify({ ...readJson(cfgPath), memory: { auto_writeback: 'off' } }));
       const o = await setup(optedOut, ['codex', '--capture', '--json'], providerEnv);
       expect(o.exitCode).toBe(0);
@@ -43,7 +43,7 @@ describe('gbrain setup codex: consent and flags', () => {
       expect(Object.keys(readJson(hooksJson(optedOut)).hooks).sort()).toEqual(['SessionStart', 'UserPromptSubmit']);
 
       const hooksOff = box();
-      const k = await setup(hooksOff, ['codex', '--capture', '--json'], { ...providerEnv, GBRAIN_HOOKS: '0' });
+      const k = await setup(hooksOff, ['codex', '--capture', '--json'], { ...providerEnv, TENX_HOOKS: '0' });
       expect(k.exitCode).toBe(0);
       expect(k.doc.consent.wiring_scope).toMatchObject({ value: { hooks: 'none' }, source: 'opt_out' });
       expect(existsSync(hooksJson(hooksOff))).toBe(false);
@@ -51,7 +51,7 @@ describe('gbrain setup codex: consent and flags', () => {
       expect(k.doc.states).toEqual(['configured', 'connection-verified', 'native-pending']);
 
       expect(seen.filter((l) => /openai|anthropic|voyage|googleapis|\/v1\//i.test(l))).toEqual([]);
-      for (const b of [fresh, optedOut, hooksOff]) expect(existsSync(join(b.gbrainHome, '.gbrain', 'corpus'))).toBe(false);
+      for (const b of [fresh, optedOut, hooksOff]) expect(existsSync(join(b.tenxbrainHome, '.tenxbrain', 'corpus'))).toBe(false);
     } finally {
       recorder.close();
     }
@@ -64,23 +64,23 @@ describe('gbrain setup codex: consent and flags', () => {
     expect(Object.keys(readJson(hooksJson(b)).hooks).sort()).toEqual(['SessionEnd', 'SessionStart', 'UserPromptSubmit']);
     const end = groups(b, 'SessionEnd')[0].hooks[0];
     expect(end.timeout).toBe(3);
-    expect(end.command).toMatch(/^env GBRAIN_HOOK_LANE=setup GBRAIN_HOME=\S+ sh -c '.*hook session-end --harness codex/);
+    expect(end.command).toMatch(/^env TENX_HOOK_LANE=setup TENX_HOME=\S+ sh -c '.*hook session-end --harness codex/);
     expect(trustKeys(b)).toContain(trustKey(b, 'session_end', 0));
     const off = await setup(b, ['codex', '--no-hooks', '--json']);
     expect(off.exitCode).toBe(0);
     expect(readJson(hooksJson(b)).hooks).toEqual({});
     expect(trustKeys(b)).toEqual([]);
-    expect(toml(b).mcp_servers.gbrain).toBeDefined();
+    expect(toml(b).mcp_servers.tenxbrain).toBeDefined();
   });
 
-  test('--dry-run writes nothing and honours GBRAIN_SURFACE; --scope project is refused for codex', async () => {
+  test('--dry-run writes nothing and honours TENX_SURFACE; --scope project is refused for codex', async () => {
     const b = box();
-    const r = await setup(b, ['codex', '--dry-run', '--json'], { GBRAIN_SURFACE: 'starter' });
+    const r = await setup(b, ['codex', '--dry-run', '--json'], { TENX_SURFACE: 'starter' });
     expect(r.exitCode).toBe(0);
     expect(r.doc.target).toMatchObject({ transport: 'local-stdio', surface: 'starter', registration_owner: 'none', scope: 'user' });
     expect(r.doc.steps.map((s: any) => s.step)).toEqual(['receipt', 'brain', 'mcp', 'hooks', 'trust']);
     expect(existsSync(codexDir(b))).toBe(false);
-    expect(existsSync(join(b.gbrainHome, '.gbrain'))).toBe(false);
+    expect(existsSync(join(b.tenxbrainHome, '.tenxbrain'))).toBe(false);
     const p = await setup(b, ['codex', '--scope', 'project']);
     expect(p.exitCode).toBe(2);
     expect(p.stderr).toContain('user scope only');
@@ -89,7 +89,7 @@ describe('gbrain setup codex: consent and flags', () => {
   test('the bootstrap Codex SessionEnd lane is an owner conflict for --capture, and bootstrap never claims setup\'s groups', async () => {
     const b = box();
     mkdirSync(codexDir(b), { recursive: true });
-    expect(writeCodexHooks({ gbrainBin: b.bin, hooksPath: hooksJson(b), configPath: codexToml(b) }).ok).toBe(true);
+    expect(writeCodexHooks({ tenxbrainBin: b.bin, hooksPath: hooksJson(b), configPath: codexToml(b) }).ok).toBe(true);
     const refused = await setup(b, ['codex', '--capture', '--json']);
     expect(refused.exitCode).toBe(1);
     expect(refused.doc).toMatchObject({ code: 'setup_owner_conflict', reason: 'harness_lane' });

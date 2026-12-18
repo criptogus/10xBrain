@@ -1,4 +1,4 @@
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import { loadConfig, loadConfigWithEngine } from '../core/config.ts';
 import { isLegacyModelKey, reportLegacyModelWrite, unsetModelFilePin } from './config/model-pin-shadow.ts';
@@ -44,7 +44,7 @@ export function isSensitiveConfigKey(key: string): boolean {
 
 /**
  * Vendor credential keys that `buildGatewayConfig` folds into the gateway env.
- * That seam reads the FILE plane (~/.gbrain/config.json) plus process.env and
+ * That seam reads the FILE plane (~/.tenxbrain/config.json) plus process.env and
  * never the DB plane, so `config set <vendor>_api_key` must not write the DB:
  * it would report success, `config get` would read it straight back, and every
  * provider call would still fail "requires <VENDOR>_API_KEY".
@@ -58,7 +58,7 @@ export function isSensitiveConfigKey(key: string): boolean {
  * src/core/ai/build-gateway-config.ts.
  */
 /** Dotted keys that are FILE-plane canonical (nested under a group in
- * ~/.gbrain/config.json) — read by engine-free processes via
+ * ~/.tenxbrain/config.json) — read by engine-free processes via
  * loadConfigFileOnly. ONE list for both the `set` and `unset` lanes so the
  * next key cannot be added to only one branch (which would silently route
  * `unset` to the DB plane). */
@@ -112,11 +112,11 @@ async function dropStaleDbRow(engine: BrainEngine, key: string): Promise<number>
 function warnSelfUpgradeModeEnvOverride(): void {
   const env = selfUpgradeModeEnvOverride();
   if (env) {
-    console.error(`[config] note: GBRAIN_SELF_UPGRADE_MODE=${env} is set and overrides the file; the effective mode stays ${env} while it is set.`);
+    console.error(`[config] note: TENX_SELF_UPGRADE_MODE=${env} is set and overrides the file; the effective mode stays ${env} while it is set.`);
   }
 }
 
-/** Remove a file-plane dotted key from ~/.gbrain/config.json; true when the
+/** Remove a file-plane dotted key from ~/.tenxbrain/config.json; true when the
  * file held it. Splits at the FIRST dot, so `self_upgrade.quiet_hours.start`
  * never deletes `quiet_hours`. */
 async function unsetFilePlaneKey(key: string): Promise<boolean> {
@@ -216,20 +216,20 @@ async function effectiveEmbeddingDisabled(engine: BrainEngine): Promise<{ value:
   const agree = db === null || file === undefined || String(file === true) === db;
   return { value, note: agree
     ? `effective value (${planes}); either plane's true turns embedding off`
-    : `planes disagree (${planes}); embedding stays off while either says true. Re-sync: gbrain config set ${EMBEDDING_DISABLED_KEY} <true|false>` };
+    : `planes disagree (${planes}); embedding stays off while either says true. Re-sync: tenxbrain config set ${EMBEDDING_DISABLED_KEY} <true|false>` };
 }
 
 const SCHEMA_PACK_SOURCE_LABEL: Record<string, string> = {
-  env: 'GBRAIN_SCHEMA_PACK env', 'db-config': 'db plane (gbrain config set schema_pack)', 'gbrain-yml': 'gbrain.yml',
-  'home-config': 'file plane (~/.gbrain/config.json)', default: 'built-in default',
+  env: 'TENX_SCHEMA_PACK env', 'db-config': 'db plane (tenxbrain config set schema_pack)', 'tenxbrain-yml': 'tenxbrain.yml',
+  'home-config': 'file plane (~/.tenxbrain/config.json)', default: 'built-in default',
 };
 
-/** The brain-wide schema pack the runtime resolves (the same tiers `gbrain schema active` uses). */
+/** The brain-wide schema pack the runtime resolves (the same tiers `tenxbrain schema active` uses). */
 async function effectiveSchemaPack(engine: BrainEngine): Promise<{ value: string; note: string }> {
   const { readDbSchemaPack } = await import('../core/schema-pack/engine-resolution.ts');
   const { resolveActivePackNameOnly } = await import('../core/schema-pack/load-active.ts');
   const resolution = resolveActivePackNameOnly({ cfg: loadConfig(), remote: false, dbConfig: await readDbSchemaPack(engine) });
-  return { value: resolution.pack_name, note: `${SCHEMA_PACK_SOURCE_LABEL[resolution.source] ?? resolution.source}; the tier gbrain schema active resolves` };
+  return { value: resolution.pack_name, note: `${SCHEMA_PACK_SOURCE_LABEL[resolution.source] ?? resolution.source}; the tier tenxbrain schema active resolves` };
 }
 
 /** Ambient-writeback posture re-stamp (red-team review, this wave): the
@@ -244,7 +244,7 @@ async function effectiveSchemaPack(engine: BrainEngine): Promise<{ value: string
  * stamp never breaks the DB write that persisted, and brains that never
  * touched ambient writeback don't grow a `memory` slot. */
 /** The machine-global config.json mirror belongs to the HOST brain: a
- * `config set/unset --brain <mount>` (or GBRAIN_BRAIN_ID / .gbrain-mount)
+ * `config set/unset --brain <mount>` (or TENX_BRAIN_ID / .tenxbrain-mount)
  * writes the MOUNT's DB row without touching the host's engine-free readers
  * — enabling ambient writeback on a team mount must never opt the host's
  * Stop hook into banking host conversations (codex re-review, this wave).
@@ -330,8 +330,8 @@ const CONFIG_SET_KNOWN_FLAGS = ['--force', '--coverage-override', '--yes'];
 export async function handleDbPlaneRoutedKeys(key: string, value: string): Promise<boolean> {
   if (key === 'engine') {
     console.error('[config] engine is INFERRED from database_url / database_path — it is never set directly.');
-    console.error('[config] To move your data between engines:  gbrain migrate --to <postgres|pglite>');
-    console.error('[config] To point at a different database:   gbrain config set database_url <conn>  (or gbrain init --url <conn>)');
+    console.error('[config] To move your data between engines:  tenxbrain migrate --to <postgres|pglite>');
+    console.error('[config] To point at a different database:   tenxbrain config set database_url <conn>  (or tenxbrain init --url <conn>)');
     console.error('[config] No --force escape: an engine flip without a data migration splits the brain across two stores.');
     process.exit(1);
   }
@@ -347,7 +347,7 @@ export async function handleDbPlaneRoutedKeys(key: string, value: string): Promi
   // hybrid local/remote state init explicitly refuses to create.
   if (isThinClient(cfg as Parameters<typeof isThinClient>[0])) {
     console.error('[config] this machine is a thin client (remote MCP) — a local database_url would conflict with the remote setup.');
-    console.error('[config] To convert it to a local brain deliberately: gbrain init --url <conn> --force');
+    console.error('[config] To convert it to a local brain deliberately: tenxbrain init --url <conn> --force');
     process.exit(1);
   }
   const priorEngine = cfg.engine;
@@ -362,18 +362,18 @@ export async function handleDbPlaneRoutedKeys(key: string, value: string): Promi
     delete cfg.database_url;
   }
   saveConfig(cfg);
-  console.log(`Set ${key} = ${redactConfigValue(key, value)} (file plane: ~/.gbrain/config.json; engine inferred: ${cfg.engine})`);
-  const { gbrainPath } = await import('../core/config.ts');
+  console.log(`Set ${key} = ${redactConfigValue(key, value)} (file plane: ~/.tenxbrain/config.json; engine inferred: ${cfg.engine})`);
+  const { tenxbrainPath } = await import('../core/config.ts');
   const { inspectGraduationPath } = await import('../core/persistence/graduation-custody.ts');
-  const graduated = priorEngine === 'pglite' && key === 'database_url' && inspectGraduationPath(priorPath ?? gbrainPath('brain.pglite')).state === 'graduated';
+  const graduated = priorEngine === 'pglite' && key === 'database_url' && inspectGraduationPath(priorPath ?? tenxbrainPath('brain.pglite')).state === 'graduated';
   if (graduated) {
-    console.error('[config] note: this brain was moved to Postgres by engine graduation; this config now points at it. Restart any MCP client that runs gbrain serve from this config.');
+    console.error('[config] note: this brain was moved to Postgres by engine graduation; this config now points at it. Restart any MCP client that runs tenxbrain serve from this config.');
   } else if (priorEngine && priorEngine !== cfg.engine) {
     // Pointing at the other engine's plane is a legitimate re-point, but it
     // does NOT move data — say so, or the flip reads as a lossless switch.
     console.error(
       `[config] note: engine flipped ${priorEngine} → ${cfg.engine}. Existing ${priorEngine} data was NOT moved — ` +
-        `to move it, use: gbrain migrate --to ${cfg.engine === 'postgres' ? 'supabase' : 'pglite'}`,
+        `to move it, use: tenxbrain migrate --to ${cfg.engine === 'postgres' ? 'supabase' : 'pglite'}`,
     );
   }
   return true;
@@ -422,8 +422,8 @@ async function setConfigWithDecideHooks(engine: BrainEngine, key: string, value:
   const searchRefusal = key.startsWith('search.') ? (await import('../core/search/config-values.ts')).searchConfigValueRefusal(key, value) : null;
   if (searchRefusal) {
     const { exitCliError, usageError } = await import('../cli/cli-error.ts');
-    exitCliError(usageError(searchRefusal.message, `Re-run with a valid value, e.g. gbrain config set ${key} ${searchRefusal.example}.`,
-      { fix: { argv: ['gbrain', 'config', 'get', key], consent: [], actor: 'agent', why: 'Shows the value in effect; nothing was written.', requires_exclusive: false } }), 'config');
+    exitCliError(usageError(searchRefusal.message, `Re-run with a valid value, e.g. tenxbrain config set ${key} ${searchRefusal.example}.`,
+      { fix: { argv: ['tenxbrain', 'config', 'get', key], consent: [], actor: 'agent', why: 'Shows the value in effect; nothing was written.', requires_exclusive: false } }), 'config');
   }
   if (key === 'auto_chronicle' || key.startsWith('chronicle.')) await refuseInvalidChronicleValue(key, value, force);
   if (key.startsWith('fences.')) {
@@ -483,14 +483,14 @@ async function acknowledgeAutoChronicle(engine: BrainEngine, value: string): Pro
   try { await engine.setConfig(CHRONICLE_ACK_KEY, new Date().toISOString()); } catch { /* the notice stays; harmless */ }
   if (autoChronicleSetting(value) === 'on') {
     console.log('Automatic event extraction is on: each eligible new or changed meeting, conversation or calendar page gets one paid chat call, bounded by chronicle.job_budget_usd per page and chronicle.auto_daily_limit per day.');
-    console.log('To turn it off: gbrain config set auto_chronicle false');
+    console.log('To turn it off: tenxbrain config set auto_chronicle false');
   } else {
-    console.log('Automatic event extraction is off. To extract history on request (paid; ask the user first): gbrain chronicle-backfill --dry-run');
+    console.log('Automatic event extraction is off. To extract history on request (paid; ask the user first): tenxbrain chronicle-backfill --dry-run');
   }
 }
 
 /** #5232: the CLI write wait is file-plane so the engine-free CLI reads it before choosing a transport. */
-async function setFileWriteWait(cfg: GBrainConfig, value: string, saveConfig: (cfg: GBrainConfig) => void): Promise<void> {
+async function setFileWriteWait(cfg: TenxBrainConfig, value: string, saveConfig: (cfg: TenxBrainConfig) => void): Promise<void> {
   const { MAX_WRITE_WAIT_MS, WRITE_WAIT_CONFIG_KEY, WRITE_WAIT_ENV } = await import('../core/persistence/write-wait.ts');
   const n = /^\d+$/.test(value.trim()) ? Number(value) : NaN;
   if (!Number.isSafeInteger(n) || n > MAX_WRITE_WAIT_MS) {
@@ -499,11 +499,11 @@ async function setFileWriteWait(cfg: GBrainConfig, value: string, saveConfig: (c
   }
   cfg.persistence = { ...(cfg.persistence ?? {}), write_wait_ms: n };
   saveConfig(cfg);
-  console.log(`Set ${WRITE_WAIT_CONFIG_KEY} = ${n} (file plane: ~/.gbrain/config.json; --wait and ${WRITE_WAIT_ENV} override it)`);
+  console.log(`Set ${WRITE_WAIT_CONFIG_KEY} = ${n} (file plane: ~/.tenxbrain/config.json; --wait and ${WRITE_WAIT_ENV} override it)`);
 }
 
 /** `config set` for the FILE_PLANE_DOTTED_KEYS and the memorable consent
- * gate: every one of these is read from ~/.gbrain/config.json by an
+ * gate: every one of these is read from ~/.tenxbrain/config.json by an
  * engine-free reader, so the write never touches the engine. */
 async function setFilePlaneKey(key: string, value: string, tail: string[]): Promise<void> {
   const { loadConfigFileOnly, saveConfig, isConfigTruthy } = await import('../core/config.ts');
@@ -514,7 +514,7 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     //
     // Enabling is a CONSENT event, not just a config write: the relay
     // hands session tool-call traces to a closed-source third-party CLI
-    // that sends them off-machine. The gate requires a gbrain-authored
+    // that sends them off-machine. The gate requires a tenxbrain-authored
     // consent stamp that ONLY this flow writes (the memorable CLI flips
     // the boolean out-of-band on `memorable enable`, but it can never
     // write the stamp — see hook-heartbeat.ts's consent-stamp section).
@@ -524,7 +524,7 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
       cfg.integrations = { ...(cfg.integrations ?? {}), memorable: { ...(cfg.integrations?.memorable ?? {}), enabled: false } };
       saveConfig(cfg);
       await hb.clearMemorableConsent();
-      console.log(`Set ${key} = false (file plane: ~/.gbrain/config.json)`);
+      console.log(`Set ${key} = false (file plane: ~/.tenxbrain/config.json)`);
       console.log('Relay disabled and the disclosure consent was revoked — re-enabling shows the disclosure again.');
       return;
     }
@@ -541,11 +541,11 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
           // egresses), and advertising the non-interactive bypass here
           // hands a prompt-injected agent the exact string that flips the
           // gate. Operators find --yes in the docs.
-          console.error((await import('../core/interaction.ts')).isHumanStderr() ? 'Run `gbrain config set integrations.memorable.enabled true` in an interactive terminal and answer the prompt.' : '[AGENT] Relay this to your operator: run `gbrain config set integrations.memorable.enabled true` in a terminal and answer the prompt. If the user has no terminal on this machine, this can\'t be enabled from this session.');
+          console.error((await import('../core/interaction.ts')).isHumanStderr() ? 'Run `tenxbrain config set integrations.memorable.enabled true` in an interactive terminal and answer the prompt.' : '[AGENT] Relay this to your operator: run `tenxbrain config set integrations.memorable.enabled true` in a terminal and answer the prompt. If the user has no terminal on this machine, this can\'t be enabled from this session.');
           process.exit(1);
         }
         const { promptYesNo } = await import('../core/confirm-prompt.ts');
-        const accepted = await promptYesNo('[gbrain] Enable the Memorable session-end relay? [y/N] ');
+        const accepted = await promptYesNo('[tenxbrain] Enable the Memorable session-end relay? [y/N] ');
         if (!accepted) {
           console.log('Declined. Nothing was written.');
           return;
@@ -556,11 +556,11 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     }
     cfg.integrations = { ...(cfg.integrations ?? {}), memorable: { ...(cfg.integrations?.memorable ?? {}), enabled: true } };
     saveConfig(cfg);
-    console.log(`Set ${key} = true (file plane: ~/.gbrain/config.json)`);
+    console.log(`Set ${key} = true (file plane: ~/.tenxbrain/config.json)`);
     console.log(
       'Session-end traces will now be offered to the locally-installed `memorable` CLI, ' +
         'which sends redacted tool calls off-machine to its extraction API. ' +
-        'Turn off: gbrain config set integrations.memorable.enabled false (or GBRAIN_MEMORABLE=0)',
+        'Turn off: tenxbrain config set integrations.memorable.enabled false (or TENX_MEMORABLE=0)',
     );
   } else if (isConsentConfigKey(key)) {
     // A4 user preapprovals: host file plane only, written by this trusted local CLI.
@@ -575,12 +575,12 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     const on = isConfigTruthy(value);
     cfg.push = { ...(cfg.push ?? {}), allow_unverified_remote: on };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${on} (file plane: ~/.gbrain/config.json)`);
+    console.log(`Set ${key} = ${on} (file plane: ~/.tenxbrain/config.json)`);
     if (on) {
       console.log(
         'WARNING: workspace pushes now SKIP repo-visibility verification. ' +
           'This trusts the remote on your word — unset it once verification works: ' +
-          'gbrain config set push.allow_unverified_remote false',
+          'tenxbrain config set push.allow_unverified_remote false',
       );
     }
   } else if (key === 'context.prompt_cache_mode') { const r = (await import('../core/context/turn-tail.ts')).setFilePromptCacheMode(cfg, value, saveConfig); if (!r.ok) { console.error(r.error); process.exit(1); } console.log(r.message);
@@ -591,7 +591,7 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     }
     cfg.secrets = { ...(cfg.secrets ?? {}), on_push: value };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${value} (file plane: ~/.gbrain/config.json)`);
+    console.log(`Set ${key} = ${value} (file plane: ~/.tenxbrain/config.json)`);
   } else if (key === 'secrets.on_write') {
     if (value !== 'off' && value !== 'redact' && value !== 'block') {
       console.error(`[config] ${key} must be off (the default: remote page writes are stored as sent), redact (each secret is replaced by <REDACTED:pattern>) or block (the write is refused with secret_in_write)`);
@@ -599,12 +599,12 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     }
     cfg.secrets = { ...(cfg.secrets ?? {}), on_write: value };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${value} (file plane: ~/.gbrain/config.json)`);
+    console.log(`Set ${key} = ${value} (file plane: ~/.tenxbrain/config.json)`);
   } else if (key === 'backup.check_enabled') {
     const on = isConfigTruthy(value);
     cfg.backup = { ...(cfg.backup ?? {}), check_enabled: on };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${on} (file plane: ~/.gbrain/config.json)`);
+    console.log(`Set ${key} = ${on} (file plane: ~/.tenxbrain/config.json)`);
   } else if (key === 'persistence.write_wait_ms') { await setFileWriteWait(cfg, value, saveConfig);
   } else if (key === 'minions.terminal_hook') { (await import('../core/minions/terminal-hook.ts')).setTerminalHookConfig(cfg, value, saveConfig);
   } else if (key.startsWith('google.')) {
@@ -616,8 +616,8 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     const on = isConfigTruthy(value);
     cfg.migrate = { ...(cfg.migrate ?? {}), graduation: on };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${on} (file plane: ~/.gbrain/config.json)`);
-    if (!on) console.log('PGLite -> Postgres moves now use the legacy copier, which refuses brains with write history. Turn graduation back on: gbrain config unset migrate.graduation');
+    console.log(`Set ${key} = ${on} (file plane: ~/.tenxbrain/config.json)`);
+    if (!on) console.log('PGLite -> Postgres moves now use the legacy copier, which refuses brains with write history. Turn graduation back on: tenxbrain config unset migrate.graduation');
   } else if (key === 'backup.check_interval_days') {
     const n = Number.parseInt(value, 10);
     if (!Number.isFinite(n) || n < 1) {
@@ -626,7 +626,7 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     }
     cfg.backup = { ...(cfg.backup ?? {}), check_interval_days: n };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${n} (file plane: ~/.gbrain/config.json)`);
+    console.log(`Set ${key} = ${n} (file plane: ~/.tenxbrain/config.json)`);
   } else if (isDefaultSurfaceKey(key)) {
     if (value !== 'core' && value !== 'starter' && value !== 'full') {
       console.error(`[config] ${key} must be core (serve --surface core), starter (serve --surface starter --advertise verbs) or full (serve --surface full); nothing was written`);
@@ -634,14 +634,14 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     }
     cfg.mcp = { ...(cfg.mcp ?? {}), [key.slice('mcp.'.length)]: value };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${value} (file plane: ~/.gbrain/config.json). gbrain setup uses it for new entries${key === 'mcp.default_surface_codex' ? ', and its next run moves Codex entries that follow the default; an entry pinned with --surface stays as it is' : '; an existing entry keeps its surface until you re-run setup with --surface'}.`);
+    console.log(`Set ${key} = ${value} (file plane: ~/.tenxbrain/config.json). tenxbrain setup uses it for new entries${key === 'mcp.default_surface_codex' ? ', and its next run moves Codex entries that follow the default; an entry pinned with --surface stays as it is' : '; an existing entry keeps its surface until you re-run setup with --surface'}.`);
   } else if (key === 'mcp.instructions') {
     // #4748: deployment identity appended to the MCP initialize contract.
-    // Takes effect on the next `gbrain serve` start (the response is
+    // Takes effect on the next `tenxbrain serve` start (the response is
     // built once per process from loadConfig()).
     cfg.mcp = { ...(cfg.mcp ?? {}), instructions: value };
     saveConfig(cfg);
-    console.log(`Set ${key} (file plane: ~/.gbrain/config.json) — restart \`gbrain serve\` to apply\nNote: this text is appended after the generated operating contract, so a client that caps server instructions may not show it (Claude Code shows the first 4,096 characters by default; raise that with CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH on the client).`);
+    console.log(`Set ${key} (file plane: ~/.tenxbrain/config.json) — restart \`tenxbrain serve\` to apply\nNote: this text is appended after the generated operating contract, so a client that caps server instructions may not show it (Claude Code shows the first 4,096 characters by default; raise that with CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH on the client).`);
   } else if (key.startsWith(SELF_UPGRADE_KEY_PREFIX)) {
     const leaf = key.slice(SELF_UPGRADE_KEY_PREFIX.length);
     if (!isSelfUpgradeConfigLeaf(leaf)) {
@@ -658,7 +658,7 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     }
     cfg.self_upgrade = { ...(cfg.self_upgrade ?? {}), [leaf]: parsed.value };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${JSON.stringify(parsed.value)} (file plane: ~/.gbrain/config.json)`);
+    console.log(`Set ${key} = ${JSON.stringify(parsed.value)} (file plane: ~/.tenxbrain/config.json)`);
     if (leaf === 'mode') warnSelfUpgradeModeEnvOverride();
   } else {
     const n = Number.parseInt(value, 10);
@@ -668,7 +668,7 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
     }
     cfg.hooks = { ...(cfg.hooks ?? {}), stop_push_debounce_min: n };
     saveConfig(cfg);
-    console.log(`Set ${key} = ${n} (file plane: ~/.gbrain/config.json)`);
+    console.log(`Set ${key} = ${n} (file plane: ~/.tenxbrain/config.json)`);
   }
 }
 
@@ -676,7 +676,7 @@ async function setFilePlaneKey(key: string, value: string, tail: string[]): Prom
  * Thin-client `config` dispatch. `self_upgrade.*` is machine-local:
  * self-upgrade runs engine-free on every install shape, a thin client
  * included, so `config set|unset|get self_upgrade.<key>` edit this machine's
- * ~/.gbrain/config.json. Every other key, and any flag, keeps the host-plane
+ * ~/.tenxbrain/config.json. Every other key, and any flag, keeps the host-plane
  * refusal. Returns true when handled.
  */
 export async function tryRunConfigThinClient(args: string[]): Promise<boolean> {
@@ -715,10 +715,10 @@ export async function tryRunConfigThinClient(args: string[]): Promise<boolean> {
 async function showConfig(engine: BrainEngine): Promise<void> {
   const config = loadConfig();
   if (!config) {
-    console.error('No config found. Run: gbrain init');
+    console.error('No config found. Run: tenxbrain init');
     process.exit(1);
   }
-  console.log('GBrain config:');
+  console.log('TenxBrain config:');
   const effective: Record<string, { value: unknown; note: string }> = {};
   try {
     effective.schema_pack = await effectiveSchemaPack(engine);
@@ -743,8 +743,8 @@ async function showConfig(engine: BrainEngine): Promise<void> {
 
 export { CONFIG_SUBCOMMANDS as SUBCOMMANDS } from '../cli/subcommands.ts';
 
-const USAGE = `Usage: gbrain config [show|get|set|unset] <key> [value]
-       gbrain config unset --pattern <prefix>
+const USAGE = `Usage: tenxbrain config [show|get|set|unset] <key> [value]
+       tenxbrain config unset --pattern <prefix>
 
 Subcommands:
   show                         Print the effective configuration
@@ -766,12 +766,12 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
   if (await (await import('./config/noise-scrubber.ts')).handleNoiseScrubberConfigCli(engine, args, hostBrainSelected)) return;
   const action = args[0] as (typeof CONFIG_SUBCOMMANDS)[number] | undefined;
 
-  // The writer admin lock is reserved for `gbrain sources writer lock|unlock`; --force is no escape.
+  // The writer admin lock is reserved for `tenxbrain sources writer lock|unlock`; --force is no escape.
   if (action === 'set' || action === 'unset') {
     const patternAt = action === 'unset' ? args.indexOf('--pattern') : -1;
     const target = patternAt >= 0 ? args[patternAt + 1] : args.filter(a => a !== '--raw')[1];
     if (target && (patternAt >= 0 ? WRITER_ADMIN_LOCK_KEY.startsWith(target) : target === WRITER_ADMIN_LOCK_KEY)) {
-      console.error(`[config] ${WRITER_ADMIN_LOCK_KEY} is reserved: only \`gbrain sources writer lock\` and \`gbrain sources writer unlock\` on the brain host change it.`);
+      console.error(`[config] ${WRITER_ADMIN_LOCK_KEY} is reserved: only \`tenxbrain sources writer lock\` and \`tenxbrain sources writer unlock\` on the brain host change it.`);
       console.error(`[config] ${patternAt >= 0 ? `The pattern "${target}" covers that key. Nothing was deleted.` : 'Nothing was written.'}`);
       process.exit(1);
     }
@@ -782,16 +782,16 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
     return;
   }
 
-  // v0.32.3 [CDX-7+8]: `unset` is required before `gbrain search modes
+  // v0.32.3 [CDX-7+8]: `unset` is required before `tenxbrain search modes
   // --reset` can implement its contract. Two shapes:
-  //   gbrain config unset <key>             — single-key delete
-  //   gbrain config unset --pattern <pfx>   — prefix-bulk delete
+  //   tenxbrain config unset <key>             — single-key delete
+  //   tenxbrain config unset --pattern <pfx>   — prefix-bulk delete
   if (action === 'unset') {
     const flagIdx = args.indexOf('--pattern');
     if (flagIdx !== -1) {
       const prefix = args[flagIdx + 1];
       if (!prefix || prefix.length === 0) {
-        console.error('Usage: gbrain config unset --pattern <prefix>');
+        console.error('Usage: tenxbrain config unset --pattern <prefix>');
         process.exit(1);
       }
       const keys = (await engine.listConfigKeys(prefix)).filter(k => !k.startsWith('_internal.'));
@@ -837,7 +837,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
 
     const key = args[1];
     if (!key) {
-      console.error('Usage: gbrain config unset <key> | --pattern <prefix>');
+      console.error('Usage: tenxbrain config unset <key> | --pattern <prefix>');
       process.exit(1);
     }
     if (key === EMBEDDING_DISABLED_KEY) {
@@ -849,7 +849,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       const { loadConfigFileOnly, saveConfig } = await import('../core/config.ts');
       const cfg = loadConfigFileOnly();
       const hostPlane = await hostBrainSelected();
-      if (key === BRAIN_AUDIENCE_KEY && process.env.GBRAIN_SETUP_AUTO_AUDIENCE === 'clear') {
+      if (key === BRAIN_AUDIENCE_KEY && process.env.TENX_SETUP_AUTO_AUDIENCE === 'clear') {
         const cleared = await (await import('../core/facts/writeback-audience.ts')).clearAutoStampedAudience(engine, cfg, hostPlane);
         console.log(cleared ? 'Cleared auto-stamped brain.audience.' : 'No auto-stamped brain.audience to clear.');
         return;
@@ -970,7 +970,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
   }
   if (action === 'get' && key) {
     // #2120: `get` used to read only the DB plane, so a runtime-effective key
-    // in ~/.gbrain/config.json (or env) reported not-found. Resolve the way
+    // in ~/.tenxbrain/config.json (or env) reported not-found. Resolve the way
     // the runtime does — env/file plane wins over DB (loadConfig() already
     // overlays env onto the file) — and report which plane answered on
     // stderr, keeping stdout a bare value for scripts.
@@ -1012,21 +1012,21 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       if (dbAuthoritative) {
         console.error(`[config] source: ${audienceDecl?.source === 'file' ? 'file mirror (overrides auto-stamped DB default)' : dbVal !== null && dbVal !== undefined ? 'db plane (authoritative for this key)' : 'file mirror (no DB row)'}${await writebackLanesNote(engine, key)}`);
         if (dbVal !== null && dbVal !== undefined && fileVal !== undefined && fileVal !== null && String(fileVal) !== String(dbVal)) {
-          console.error(`[config] WARN: file mirror disagrees ('${String(fileVal)}') — planes diverged; re-run: gbrain config set ${key} ${String(val)}`);
+          console.error(`[config] WARN: file mirror disagrees ('${String(fileVal)}') — planes diverged; re-run: tenxbrain config set ${key} ${String(val)}`);
         }
       } else if (fileVal !== undefined && fileVal !== null) {
         const shadow = hasStaleDbRow
-          ? ` — a stale DB-plane row also exists and nothing reads it (gbrain config unset ${key} removes it)`
+          ? ` — a stale DB-plane row also exists and nothing reads it (tenxbrain config unset ${key} removes it)`
           : dbVal !== null && dbVal !== undefined
             ? ' — a DB-plane value also exists and is shadowed at runtime'
             : '';
-        console.error(`[config] source: file/env plane (~/.gbrain/config.json or env)${shadow}`);
+        console.error(`[config] source: file/env plane (~/.tenxbrain/config.json or env)${shadow}`);
       } else {
         console.error(`[config] source: db plane`);
       }
     } else {
       if (hasStaleDbRow) {
-        console.error(`[config] a stale DB-plane row holds '${redactConfigValue(key, String(dbVal))}', but nothing reads it; the runtime default applies. Remove it: gbrain config unset ${key}`);
+        console.error(`[config] a stale DB-plane row holds '${redactConfigValue(key, String(dbVal))}', but nothing reads it; the runtime default applies. Remove it: tenxbrain config unset ${key}`);
       }
       if (await (await import('./config/unset-default.ts')).reportUnsetKey(engine, key)) return;
       process.exit(1);
@@ -1049,7 +1049,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       for (const flag of unknownFlags) {
         console.error(`[config] unknown flag: ${flag}`);
       }
-      console.error(`[config] \`gbrain config set\` accepts: ${CONFIG_SET_KNOWN_FLAGS.join(', ')}.`);
+      console.error(`[config] \`tenxbrain config set\` accepts: ${CONFIG_SET_KNOWN_FLAGS.join(', ')}.`);
       console.error(`[config] Nothing was written.`);
       process.exit(1);
     }
@@ -1058,8 +1058,8 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
     // Bootstrap hook-lane keys are FILE-plane canonical: they are read by
     // engine-free processes (the harness hook children and the detached
     // `sources push` child) via loadConfigFileOnly, which never sees the DB
-    // plane — and the DB plane is unreadable anyway while a `gbrain serve`
-    // holds the single-writer lock. Route them to ~/.gbrain/config.json.
+    // plane — and the DB plane is unreadable anyway while a `tenxbrain serve`
+    // holds the single-writer lock. Route them to ~/.tenxbrain/config.json.
     // `integrations.memorable.enabled` is deliberately NOT in
     // FILE_PLANE_DOTTED_KEYS: that set is shared with the UNSET lane, where
     // the generic file-plane branch would swallow the key before its
@@ -1081,7 +1081,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       }
       const { applySetupAutoAudience, writeExplicitFileAudience, BRAIN_AUDIENCE_ORIGIN_KEY } = await import('../core/facts/writeback-audience.ts');
       const hostPlane = await hostBrainSelected();
-      if (process.env.GBRAIN_SETUP_AUTO_AUDIENCE === '1' && audience === 'personal') {
+      if (process.env.TENX_SETUP_AUTO_AUDIENCE === '1' && audience === 'personal') {
         const stamped = await applySetupAutoAudience(engine, cfg, hostPlane);
         console.log(stamped ? 'Auto-stamped brain.audience = personal' : 'Skipped auto-stamp for brain.audience');
         return;
@@ -1183,7 +1183,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       console.log(`Set ${key} = ${normalized} (${hostPlane ? 'file + db planes' : 'db plane only — mounted brain'})`);
       if (key === 'memory.auto_writeback' && normalized !== 'off') {
         console.log('Ambient writeback enabled. Running stdio serves pick it up on restart; HTTP serves on the next request.');
-        console.log('To install the managed harness instruction blocks: gbrain bootstrap harness --yes');
+        console.log('To install the managed harness instruction blocks: tenxbrain bootstrap harness --yes');
       }
       if (key === 'memory.auto_writeback' && normalized === 'off') {
         // The off switch gates instructions + extraction immediately, but
@@ -1214,13 +1214,13 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       (cfg as unknown as Record<string, unknown>)[key] = value;
       saveConfig(cfg);
       // #892: redact — the raw secret must not reach scrollback or shell history.
-      console.log(`Set ${key} = ${redactConfigValue(key, value)} (file plane: ~/.gbrain/config.json)`);
+      console.log(`Set ${key} = ${redactConfigValue(key, value)} (file plane: ~/.tenxbrain/config.json)`);
       return;
     }
 
     // v0.37.11.0 fix wave (Lane C.2 + CDX2-13): refuse writes to schema-sizing
     // fields unconditionally. These fields size the `content_chunks.embedding`
-    // column at init time and are file-plane canonical. `gbrain config set
+    // column at init time and are file-plane canonical. `tenxbrain config set
     // embedding_model X` writes the DB plane, which the embed pipeline
     // never reads — silent lie that took users hours to diagnose.
     //
@@ -1247,15 +1247,15 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
         // spend control is worse than a rejection. Route the operator to the
         // controls that actually exist.
         if (key === 'budget' || key.startsWith('budget.')) {
-          console.error(`[config] budget.* keys are not live controls — nothing in gbrain reads them, so a cap written here caps nothing.`);
-          console.error(`[config] The live spend controls are \`gbrain config set spend.posture <gated|tokenmax>\` and the per-command gates in docs/operations/spend-controls.md.`);
+          console.error(`[config] budget.* keys are not live controls — nothing in tenxbrain reads them, so a cap written here caps nothing.`);
+          console.error(`[config] The live spend controls are \`tenxbrain config set spend.posture <gated|tokenmax>\` and the per-command gates in docs/operations/spend-controls.md.`);
         } else {
           const { suggestNearest } = await import('../core/levenshtein.ts');
           const suggestion = suggestNearest(key, KNOWN_CONFIG_KEYS, 3);
           if (suggestion) {
             console.error(`[config] Did you mean "${suggestion}"?`);
           } else {
-            console.error(`[config] No similar known key. Run \`gbrain config show\` to see currently-set keys.`);
+            console.error(`[config] No similar known key. Run \`tenxbrain config show\` to see currently-set keys.`);
           }
         }
         console.error(`[config] If this is intentional (downstream tooling, forward-compat), re-run with --force.`);
@@ -1267,7 +1267,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       const isKnown = KNOWN_CONFIG_KEYS.includes(key);
       const matchesPrefix = KNOWN_CONFIG_KEY_PREFIXES.some(p => key.startsWith(p));
       if (!isKnown && !matchesPrefix) {
-        console.error(`[config] WARN: writing unknown key "${key}" with --force. Nothing in gbrain reads this.`);
+        console.error(`[config] WARN: writing unknown key "${key}" with --force. Nothing in tenxbrain reads this.`);
         if (key === 'budget' || key.startsWith('budget.')) {
           // #3748: an operator who believes this caps spend has NO cap at all.
           console.error(`[config] WARN: budget.* is NOT a spend cap — the live controls are spend.posture + docs/operations/spend-controls.md.`);
@@ -1354,7 +1354,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
     // source-resolver.ts tier 5 on EVERY unqualified call, and tier 5 calls
     // assertSourceExists — so a syntactically valid but non-existent id set
     // here would make every later unqualified command throw, far from the
-    // typo that caused it. `gbrain sources default <id>` already validates;
+    // typo that caused it. `tenxbrain sources default <id>` already validates;
     // config set is the lower-level door to the same key and must not be a
     // way around that check.
     if (key === 'sources.default') {
@@ -1363,7 +1363,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
         console.error(
           `[config] sources.default must be 1-32 lowercase alphanumerics with ` +
           `optional interior hyphens (got '${value}').\n` +
-          `[config]   gbrain sources default <id>   # preferred — validates and reports`,
+          `[config]   tenxbrain sources default <id>   # preferred — validates and reports`,
         );
         process.exit(1);
       }
@@ -1376,11 +1376,11 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       if (!src) {
         // NOTE: keep flag literals out of this message. The generated flag
         // registry (#2185) scans command sources for flag tokens, so naming a
-        // flag in prose would silently grant it to `gbrain config`.
+        // flag in prose would silently grant it to `tenxbrain config`.
         console.error(
           `[config] source "${value}" is not registered; refusing to set sources.default.\n` +
-          `[config]   gbrain sources list      # see registered sources\n` +
-          `[config]   gbrain sources add       # register one first`,
+          `[config]   tenxbrain sources list      # see registered sources\n` +
+          `[config]   tenxbrain sources add       # register one first`,
         );
         process.exit(1);
       }
@@ -1393,8 +1393,8 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
       if (!isValidSpendPosture(value)) {
         console.error(
           `[config] spend.posture must be 'gated' or 'tokenmax' (got '${value}').\n` +
-          `[config]   gbrain config set spend.posture tokenmax   # cost gates become informational\n` +
-          `[config]   gbrain config set spend.posture gated       # default — gates enforce`,
+          `[config]   tenxbrain config set spend.posture tokenmax   # cost gates become informational\n` +
+          `[config]   tenxbrain config set spend.posture gated       # default — gates enforce`,
         );
         process.exit(1);
       }
@@ -1428,7 +1428,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
 
     if (key === 'search_embedding_column') {
       // Validate against the merged registry (file + DB plane + builtins).
-      // We re-read merged config so a prior `gbrain config set
+      // We re-read merged config so a prior `tenxbrain config set
       // embedding_columns ...` is visible.
       const fileCfg = loadConfig();
       const mergedCfg = fileCfg
@@ -1452,7 +1452,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
           console.error(
             `[config] Unknown embedding column "${value}". ` +
               `Declared columns: ${known}. ` +
-              `Add it via: gbrain config set embedding_columns '<JSON>'`,
+              `Add it via: tenxbrain config set embedding_columns '<JSON>'`,
           );
           process.exit(1);
         }
@@ -1482,7 +1482,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
               `[config] Ask the user first; to switch anyway, pass --coverage-override:`,
             );
             console.error(
-              `[config]   gbrain config set search_embedding_column ${value} --coverage-override`,
+              `[config]   tenxbrain config set search_embedding_column ${value} --coverage-override`,
             );
             process.exit(1);
           }
@@ -1518,7 +1518,7 @@ export async function runConfig(engine: BrainEngine, args: string[]) {
     if (key === 'facts.default_visibility') await restampVisibilityPosture(value);
 
     // v0.40.3.0 (D3 + Phase 2B): mode-switch UX. Fires only on
-    // search.mode writes. Honors GBRAIN_NO_MODE_SWITCH_UX=1 + non-TTY.
+    // search.mode writes. Honors TENX_NO_MODE_SWITCH_UX=1 + non-TTY.
     // The hook is best-effort — UX failures must NEVER break a config
     // set that already persisted.
     if (key === 'search.mode') {
@@ -1554,7 +1554,7 @@ async function refuseSchemaSizingKey(key: 'embedding_model' | 'embedding_dimensi
   const { loadConfig } = await import('../core/config.ts');
   const { embeddingEnablement } = await import('../core/readiness.ts');
   const { shellQuote } = await import('../core/agent-output.ts');
-  const cfg = loadConfig() ?? ({ engine: 'pglite' } as GBrainConfig);
+  const cfg = loadConfig() ?? ({ engine: 'pglite' } as TenxBrainConfig);
   const requested = key === 'embedding_model' ? { embedding_model: value } : { embedding_dimensions: Number(value) };
   const active = !cfg.embedding_disabled ? cfg.embedding_model?.trim() : undefined;
   console.error(`[config] ${key} is a file-plane field that sizes the schema.`);
@@ -1564,9 +1564,9 @@ async function refuseSchemaSizingKey(key: 'embedding_model' | 'embedding_dimensi
     const to = key === 'embedding_model' ? value : active;
     const dim = key === 'embedding_dimensions' ? ['--dim', value] : [];
     console.error(`[config] This brain already embeds with ${active}. Switching is a re-embed migration (pages and facts are kept); preview it first:`);
-    console.error(`[config]   ${shellQuote(['gbrain', 'migrate', 'embeddings', '--to', to, ...dim, '--dry-run'])}`);
+    console.error(`[config]   ${shellQuote(['tenxbrain', 'migrate', 'embeddings', '--to', to, ...dim, '--dry-run'])}`);
   } else {
-    const fix = embeddingEnablement({ ...cfg, ...requested } as GBrainConfig);
+    const fix = embeddingEnablement({ ...cfg, ...requested } as TenxBrainConfig);
     console.error(`[config] To turn embeddings on in place:`);
     if (fix.argv) console.error(`[config]   ${shellQuote(fix.argv)}`);
     console.error(`[config] ${fix.why}`);

@@ -36,7 +36,7 @@ export async function forwardReferenceHeals(databaseUrl?: string) {
     expect(autoLinks.wanted).toHaveLength(2);
     expect(autoLinks.wanted).toEqual(expect.arrayContaining([{ slug: 'people/carol-example', source_id: 'default' },
       { slug: 'companies/acme-example', source_id: 'default' }]));
-    expect(autoLinks.fix).toMatchObject({ argv: ['gbrain', 'wanted', '--source-id', 'default'], mcp: { tool: 'wanted_pages' } });
+    expect(autoLinks.fix).toMatchObject({ argv: ['tenxbrain', 'wanted', '--source-id', 'default'], mcp: { tool: 'wanted_pages' } });
     await extractStale(engine);
     expect(await stale(engine)).toBe(0);
     expect((await wantedRows(engine)).map(row => row.target_ref)).toEqual(['companies/acme-example', 'people/carol-example']);

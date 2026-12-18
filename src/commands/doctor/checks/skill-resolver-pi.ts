@@ -1,5 +1,5 @@
 /**
- * The Pi half of doctor's `skill_resolver` check: the gbrain-skill-resolver
+ * The Pi half of doctor's `skill_resolver` check: the tenxbrain-skill-resolver
  * extension (src/core/setup/pi-skill-extension.ts). It reports whether the
  * extension files and the state exist, whether the library the state names is
  * present with that sha256, the pi-user catalog's freshness and pin count,
@@ -23,7 +23,7 @@ const LOG_READ_CAP = 4 * 1024 * 1024;
 export interface PiSkillView {
   extension: 'present' | 'absent';
   library: 'ok' | 'missing' | 'mismatch' | 'none';
-  gbrain_version: string | null;
+  tenxbrain_version: string | null;
   catalog: { name: string; fresh: boolean | null; stale_reason: string | null; skills: number; pins: number } | null;
   recent: { runs: number; outcomes: Record<string, number>; errors: Record<string, number> };
   coverage: 'partial';
@@ -69,7 +69,7 @@ export async function piSkillView(home: string, now = Date.now()): Promise<PiSki
     const s = existsSync(join(home, 'skill-index', state.catalog, 'receipt.json')) ? await catalogStatus(state.catalog, { home }) : null;
     catalog = { name: state.catalog, fresh: s ? s.fresh : null, stale_reason: s?.stale_reason ?? (s ? null : 'missing'), skills: s?.receipt?.skill_count ?? 0, pins: state.pinned_ids.length };
   }
-  return { extension: files ? 'present' : 'absent', library, gbrain_version: state?.gbrain_version ?? null, catalog, recent: recentPi(home, now),
+  return { extension: files ? 'present' : 'absent', library, tenxbrain_version: state?.tenxbrain_version ?? null, catalog, recent: recentPi(home, now),
     coverage: 'partial', coverage_note: 'Pi started with extensions off (pi --no-extensions, or an embedder such as QM) gets no suggestions' };
 }
 

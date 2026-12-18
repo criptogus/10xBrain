@@ -47,12 +47,12 @@ function rng(seed: number): () => number {
 /** Prose without day headings, so a section opened above it stays open across segments. */
 const prose = (bytes: number, seed: number) => conversationBody(bytes, { seed }).replace(/^## Day \d+$/gm, 'Next day.');
 
-const FACTS = '<!--- gbrain:facts:begin -->\n'
+const FACTS = '<!--- tenxbrain:facts:begin -->\n'
   + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
   + '|---|---|---|---|---|---|---|---|---|---|\n'
   + '| 1 | ships quarterly | fact | 0.9 | world | low | 2026-01-01 | | user | |\n'
   + '| 2 | prefers email | preference | 0.8 | world | low | 2026-02-01 | | user | |\n'
-  + '<!--- gbrain:facts:end -->\n';
+  + '<!--- tenxbrain:facts:end -->\n';
 
 const TAKES = `${TAKES_FENCE_BEGIN}\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n`
   + `| 1 | Acme ships quarterly | fact | world | 1.0 | 2026-01 | notes |\n| 2 | Pricing will hold | bet | brain | 0.6 | 2026-02 | notes |\n${TAKES_FENCE_END}\n`;

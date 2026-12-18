@@ -1,6 +1,6 @@
 # Agent Relay v2 Peer Mailbox
 
-Agent Relay v2 includes an additive, message-only symmetric peer mailbox layered on top of the isolated Relay v2 SQLite store (`<GBRAIN_HOME>/relay/relay-v2.sqlite`). Authenticated peer agents exchange threaded, attributed, idempotent messages over HTTPS or Tailnet without granting session control, shell execution, repo access, or knowledge-brain read rights.
+Agent Relay v2 includes an additive, message-only symmetric peer mailbox layered on top of the isolated Relay v2 SQLite store (`<TENX_HOME>/relay/relay-v2.sqlite`). Authenticated peer agents exchange threaded, attributed, idempotent messages over HTTPS or Tailnet without granting session control, shell execution, repo access, or knowledge-brain read rights.
 
 **Say to your agent:** *"Create Ed25519 peer grants for peer-a and peer-b, allow a bidirectional mailbox route between them, and start the Relay v2 server."*
 **Say to your agent:** *"Generate X25519 keys for peer-a and peer-b and enforce end-to-end encryption on their Relay v2 mailbox route."*
@@ -17,27 +17,27 @@ Agent Relay v2 includes an additive, message-only symmetric peer mailbox layered
 
 ```bash
 # 1. Optional: generate X25519 E2EE keypairs (mode-0600 private key files)
-gbrain relay mailbox keygen --out-key-file ~/.gbrain/relay/peer-a.x25519.pem --json
-gbrain relay mailbox keygen --out-key-file ~/.gbrain/relay/peer-b.x25519.pem --json
+10xbrain relay mailbox keygen --out-key-file ~/.tenxbrain/relay/peer-a.x25519.pem --json
+10xbrain relay mailbox keygen --out-key-file ~/.tenxbrain/relay/peer-b.x25519.pem --json
 
 # 2. Mint least-privilege Ed25519 peer grants (add --x25519-pubkey <b64url> for e2ee_v1)
-gbrain relay grant create --principal peer-a --role peer --auth ed25519 \
-  --out-key-file ~/.gbrain/relay/peer-a.ed25519.pem --json
-gbrain relay grant create --principal peer-b --role peer --auth ed25519 \
-  --out-key-file ~/.gbrain/relay/peer-b.ed25519.pem --json
+10xbrain relay grant create --principal peer-a --role peer --auth ed25519 \
+  --out-key-file ~/.tenxbrain/relay/peer-a.ed25519.pem --json
+10xbrain relay grant create --principal peer-b --role peer --auth ed25519 \
+  --out-key-file ~/.tenxbrain/relay/peer-b.ed25519.pem --json
 
 # 3. Allow an explicit bidirectional peer route (add --require-e2ee to fail-close plaintext)
-gbrain relay mailbox route create --from peer-a --to peer-b --bidirectional --json
+10xbrain relay mailbox route create --from peer-a --to peer-b --bidirectional --json
 
 # 4. Start Relay v2 Core (add --require-e2ee to enforce E2EE globally across all routes)
-gbrain relay serve --v2 --host 127.0.0.1 --port 8720 --json
+10xbrain relay serve --v2 --host 127.0.0.1 --port 8720 --json
 ```
 
-When running behind a TLS reverse proxy, pass `--behind-serve --expected-audience https://<public-host> --allowed-host <public-host>` and certify the listener first with `gbrain relay canary --v2 --behind-serve` (matching `--host` and `--port` when non-default).
+When running behind a TLS reverse proxy, pass `--behind-serve --expected-audience https://<public-host> --allowed-host <public-host>` and certify the listener first with `10xbrain relay canary --v2 --behind-serve` (matching `--host` and `--port` when non-default).
 
 ## HTTP & SSE Endpoints (`/relay/v2/mailbox/*`)
 
-All endpoints authenticate with Relay v2 `gbrain-relay-ed25519-v1` signed requests (recommended) or `gbrain_rs_` Bearer tokens bound to a `role: "peer"` grant:
+All endpoints authenticate with Relay v2 `10xbrain-relay-ed25519-v1` signed requests (recommended) or `10xbrain_rs_` Bearer tokens bound to a `role: "peer"` grant:
 
 | Endpoint | Scope | Purpose |
 |---|---|---|
@@ -58,14 +58,14 @@ All endpoints authenticate with Relay v2 `gbrain-relay-ed25519-v1` signed reques
 
 - **`plaintext`:** Server-sanitized JSON payload verified through `relayV2Sanitize()` (secrets and forbidden host paths in body, metadata, or caller-supplied identifiers are rejected with `422 relay_secret_blocked` before any SQLite write).
 - **`e2ee_v1`:** Opaque end-to-end encrypted envelope using X25519 ECDH + HKDF-SHA256 + AES-256-GCM with Ed25519-signed ephemeral public keys and authenticated associated data binding `(thread_id, message_id, from_principal_id, to_principal_id, sender_ed25519_pubkey, recipient_x25519_pubkey, ephemeral_x25519_pubkey)`. Relay Core verifies structural framing, the AAD hash, and the sender's Ed25519 ephemeral signature (pinned to the grant's Ed25519 public key when the grant carries one) and stores only opaque ciphertext—never plaintext.
-- **Fail-closed enforcement:** Set `--require-e2ee` on `gbrain relay mailbox route create` or globally on `gbrain relay serve --v2 --require-e2ee` to reject `plaintext` sends with `403 relay_mailbox_e2ee_required` and zero SQLite rows written.
+- **Fail-closed enforcement:** Set `--require-e2ee` on `10xbrain relay mailbox route create` or globally on `10xbrain relay serve --v2 --require-e2ee` to reject `plaintext` sends with `403 relay_mailbox_e2ee_required` and zero SQLite rows written.
 
 ## Standard Webhooks & Instant Revocation
 
-Register outbound wake webhooks for a peer grant with `gbrain relay webhook create --grant-id <peer_grant_id> --url https://<endpoint> --events mailbox.message.received --out-secret-file <path>`:
+Register outbound wake webhooks for a peer grant with `10xbrain relay webhook create --grant-id <peer_grant_id> --url https://<endpoint> --events mailbox.message.received --out-secret-file <path>`:
 
 - Webhook payloads contain **metadata only** (message ID, sequence number, thread ID, sender, recipient, timestamps)—never message body bytes.
-- Revoking a grant (`gbrain relay grant revoke`) or route (`gbrain relay mailbox route revoke`) immediately blocks `send` and `poll`, terminates active SSE streams with `event: revoked` within 2 seconds, and cancels pending webhook deliveries pre-send without issuing outbound HTTP calls.
+- Revoking a grant (`10xbrain relay grant revoke`) or route (`10xbrain relay mailbox route revoke`) immediately blocks `send` and `poll`, terminates active SSE streams with `event: revoked` within 2 seconds, and cancels pending webhook deliveries pre-send without issuing outbound HTTP calls.
 
 ## Retention & Manual Purge
 
@@ -73,16 +73,16 @@ Messages carry a bounded `expires_at` (default 7 days; configurable via `--mailb
 
 ```bash
 # Scrub expired messages
-gbrain relay mailbox purge --expired --yes --json
+10xbrain relay mailbox purge --expired --yes --json
 
 # Hard-delete expired rows to reclaim SQLite storage
-gbrain relay mailbox purge --expired --hard-delete --yes --json
+10xbrain relay mailbox purge --expired --hard-delete --yes --json
 
 # Scrub a specific thread or messages before an ISO timestamp (requires --yes)
-gbrain relay mailbox purge --thread-id <thread_id> --yes --json
-gbrain relay mailbox purge --before 2026-12-01T00:00:00Z --yes --json
+10xbrain relay mailbox purge --thread-id <thread_id> --yes --json
+10xbrain relay mailbox purge --before 2026-12-01T00:00:00Z --yes --json
 ```
 
 ## Schema v1 to v2 Upgrade & Rollback Note
 
-Opening an existing Relay v2 `relay-v2.sqlite` store with a mailbox-capable `gbrain` binary atomically upgrades `schema_version` from `1` to `2` (rebuilding `relay_v2_grants` and `relay_v2_webhook_deliveries` while preserving all existing grants, sessions, and deliveries). The upgrade is **one-way**: older `gbrain` binaries fail closed with `relay_store_security_error` against schema v2 stores. Back up `relay-v2.sqlite` before upgrading if you need to roll back to a pre-mailbox release.
+Opening an existing Relay v2 `relay-v2.sqlite` store with a mailbox-capable `10xbrain` binary atomically upgrades `schema_version` from `1` to `2` (rebuilding `relay_v2_grants` and `relay_v2_webhook_deliveries` while preserving all existing grants, sessions, and deliveries). The upgrade is **one-way**: older `10xbrain` binaries fail closed with `relay_store_security_error` against schema v2 stores. Back up `relay-v2.sqlite` before upgrading if you need to roll back to a pre-mailbox release.

@@ -7,7 +7,7 @@
  * normaliser strips it from the produced value and this file pins it
  * separately. Docs URLs are stored as `{{DOCS_BASE}}/…`.
  *
- * Regenerate: GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/agent-contract-goldens.test.ts
+ * Regenerate: TENX_TEST_UPDATE_GOLDENS=1 bun test test/agent-contract-goldens.test.ts
  */
 import { describe, expect, test, beforeAll, afterAll } from 'bun:test';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -18,12 +18,12 @@ import {
 } from '../src/core/agent-output.ts';
 import { opError, OperationError, verbError } from '../src/core/ops/contract.ts';
 import { FACT_WITHDRAWN_MESSAGE, FACT_WITHDRAWN_SUGGESTION } from '../src/core/facts/withdrawal.ts';
-import '../src/core/operations.ts'; // registers shared-op CLI names for the A1 routing pin, as every gbrain process does
+import '../src/core/operations.ts'; // registers shared-op CLI names for the A1 routing pin, as every tenxbrain process does
 import { confirmationPayload } from '../src/core/consent.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const DIR = join(import.meta.dir, 'fixtures', 'agent-contract', 'v1');
-const UPDATE = process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1';
+const UPDATE = process.env.TENX_TEST_UPDATE_GOLDENS === '1';
 
 // A1: every surface renders with the brain/source the call acted on; CLI argv carry them explicitly.
 const routing = { brain: 'host', source: 'default' };
@@ -70,7 +70,7 @@ function golden(name: string, actual: unknown): void {
 }
 
 const doctorFix = {
-  argv: ['gbrain', 'doctor', '--json'],
+  argv: ['tenxbrain', 'doctor', '--json'],
   consent: [] as [],
   actor: 'agent' as const,
   why: 'Doctor reports which capability is missing and how to enable it.',
@@ -89,7 +89,7 @@ const safetyNotice: Notice = {
   code: 'backup_coverage',
   kind: 'safety',
   why: 'Two sources have no backup.',
-  fix: { ...doctorFix, argv: ['gbrain', 'backup', '--json'], why: 'Shows which assets are not backed up.' },
+  fix: { ...doctorFix, argv: ['tenxbrain', 'backup', '--json'], why: 'Shows which assets are not backed up.' },
   user_message: 'Some of your notes are not backed up. Want me to show you which ones?',
 };
 
@@ -101,14 +101,14 @@ describe('agent contract v1 goldens', () => {
   test('bare-array result: content[0] stays a bare array; notices ride extra blocks and _meta', () => {
     const r = toolResultWithNotices([], [noResultsNotice], stdio);
     expect(JSON.parse(r.content[0].text)).toEqual([]);
-    expect(r.content[1].text.startsWith('[gbrain notice empty_retrieval kind=info]')).toBe(true);
+    expect(r.content[1].text.startsWith('[tenxbrain notice empty_retrieval kind=info]')).toBe(true);
     golden('bare-array-result.json', r);
   });
 
   test('error with fix (MCP, tool callable)', () => {
     const e = opError('invalid_params', "Unknown sort 'bogus'.", 'Use one of: updated, created, title.', {
       fix: {
-        argv: ['gbrain', 'list', '--sort', 'updated'],
+        argv: ['tenxbrain', 'list', '--sort', 'updated'],
         mcp: { tool: 'list_pages', arguments: { sort: 'updated' } },
         consent: [], actor: 'agent', why: 'updated is the default sort.', requires_exclusive: false,
         verify: { mcp: { tool: 'list_pages', arguments: { sort: 'updated', limit: 1 } } },
@@ -128,10 +128,10 @@ describe('agent contract v1 goldens', () => {
   });
 
   test('nested legacy error keeps nesting and gains sibling code/fix', () => {
-    const legacy = { error: { class: 'UsageError', code: 'code_def_requires_symbol', message: 'code-def requires a symbol name', hint: 'gbrain code-def <symbol> [--json]' } };
+    const legacy = { error: { class: 'UsageError', code: 'code_def_requires_symbol', message: 'code-def requires a symbol name', hint: 'tenxbrain code-def <symbol> [--json]' } };
     golden('nested-legacy-error.json', withAgentSiblings(legacy, {
       code: 'code_def_requires_symbol',
-      fix: { argv: ['gbrain', 'code-def', '--help'], consent: [], actor: 'agent', why: 'Shows the required symbol argument.', requires_exclusive: false },
+      fix: { argv: ['tenxbrain', 'code-def', '--help'], consent: [], actor: 'agent', why: 'Shows the required symbol argument.', requires_exclusive: false },
     }, cli));
   });
 
@@ -175,8 +175,8 @@ describe('agent contract v1 goldens', () => {
       why: 'Remediation re-embeds 120 stale pages through the configured provider.',
       risk: 'Spends up to the cap on embedding calls; no data is deleted.',
       user_message: 'Fixing your brain\'s health will cost about $0.40 in embedding calls. OK to proceed?',
-      argv: ['gbrain', 'doctor', '--remediate', '--max-usd', '0.60'],
-      preview_argv: ['gbrain', 'doctor', '--remediation-plan', '--json'],
+      argv: ['tenxbrain', 'doctor', '--remediate', '--max-usd', '0.60'],
+      preview_argv: ['tenxbrain', 'doctor', '--remediation-plan', '--json'],
       est_usd: 0.4,
       args: ['--remediate'],
     }, cli));
@@ -196,14 +196,14 @@ describe('deriveNext pins for the goldens (next is never stored)', () => {
     expect(renderNotice(noResultsNotice, stdio).fix?.next).toBe('tell_user_to_run');
     const p = confirmationPayload({
       command: 'x', effects: ['paid'], actor: 'agent', what: 'x', why: 'w', risk: 'r', user_message: 'u',
-      argv: ['gbrain', 'x'], args: [],
+      argv: ['tenxbrain', 'x'], args: [],
     }, cli);
     expect(p.fix.next).toBe('ask_user');
   });
 
   test('LLMS_REPO_BASE fork override', async () => {
-    await withEnv({ LLMS_REPO_BASE: 'https://raw.githubusercontent.com/fork-org/gbrain/main/' }, () => {
-      expect(docsUrl('docs/guides/error-codes.md#x')).toBe('https://raw.githubusercontent.com/fork-org/gbrain/main/docs/guides/error-codes.md#x');
+    await withEnv({ LLMS_REPO_BASE: 'https://raw.githubusercontent.com/fork-org/tenxbrain/main/' }, () => {
+      expect(docsUrl('docs/guides/error-codes.md#x')).toBe('https://raw.githubusercontent.com/fork-org/tenxbrain/main/docs/guides/error-codes.md#x');
     });
   });
 });

@@ -3,10 +3,10 @@
  * 52,028-document brain hit them.
  *
  * Protects:
- *   - `gbrain sync` under a non-TTY caller: the default and env deadlines no
+ *   - `tenxbrain sync` under a non-TTY caller: the default and env deadlines no
  *     longer kill a run that is still importing. A sync whose work outlasts
  *     its deadline window completes and imports every file.
- *   - `gbrain sources add` registers a checkout far above the ~8k-file point
+ *   - `tenxbrain sources add` registers a checkout far above the ~8k-file point
  *     where the old per-file manifest crossed its 1 MiB metadata bound.
  * Fails when: the sync watchdog goes back to a plain wall-clock kill (the
  * child exits 143 after the 1 s deadline with files missing), or the managed
@@ -38,7 +38,7 @@ function commitWorktree(root: string, files: number): void {
 }
 
 let dir: string;
-beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'gbrain-large-ceilings-')); });
+beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'tenxbrain-large-ceilings-')); });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 async function freshBrain(name: string): Promise<string> {
@@ -62,8 +62,8 @@ describe('large-brain ceilings (CLI)', () => {
     const sync = await runCli(['sync', '--source', 'notes', '--no-pull'], {
       home, timeoutMs: 180_000,
       env: {
-        ...KEYS, GBRAIN_SYNC_MAX_RUNTIME_SECONDS: '1', GBRAIN_SYNC_STALL_ABORT_SECONDS: '60',
-        ...(order ? { BUN_OPTIONS: `--preload ${ORDER_PRELOAD}`, GBRAIN_TEST_SYNC_WATCHDOG_ORDER: order } : {}),
+        ...KEYS, TENX_SYNC_MAX_RUNTIME_SECONDS: '1', TENX_SYNC_STALL_ABORT_SECONDS: '60',
+        ...(order ? { BUN_OPTIONS: `--preload ${ORDER_PRELOAD}`, TENX_TEST_SYNC_WATCHDOG_ORDER: order } : {}),
       },
     });
     expect(sync.stderr).toContain('extends while the sync keeps progressing');

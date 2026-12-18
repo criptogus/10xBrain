@@ -1,13 +1,13 @@
 /**
- * Owner-local tracking for compiled summary files written by `gbrain compile-context`
+ * Owner-local tracking for compiled summary files written by `tenxbrain compile-context`
  * (core AND non-core targets: claude-code, codex, openclaw, codex-global, hermes).
  *
- * Registry file: `~/.gbrain/compiled-core.json` (mode `0600`, schema_version: 2).
+ * Registry file: `~/.tenxbrain/compiled-core.json` (mode `0600`, schema_version: 2).
  * Records the brain identity (`brain_ref`), source identity, canonical withdrawal/purge
  * digest (`withdrawal_fp`), rendered page refs, emitted block content digest
  * (`block_sha256`), and typed refresh argv so:
  *  - local `forget` / `forget --purge` can immediately warn about affected files;
- *  - `gbrain doctor` can run a two-stage check (P0 confirmed exposure vs hygiene);
+ *  - `tenxbrain doctor` can run a two-stage check (P0 confirmed exposure vs hygiene);
  *  - compiled file headers stay byte-stable for `--check` CI workflows.
  */
 import { randomUUID } from 'node:crypto';
@@ -30,12 +30,12 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { atomicWriteTextFile } from '../bootstrap/atomic-write.ts';
 import { readBrainRef } from '../brain-ref.ts';
 import type { BrainEngine } from '../engine.ts';
-import { resolveGbrainHome } from '../gbrain-home.ts';
+import { resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { gitChildEnv } from '../git-env.ts';
 import { execFileSync } from '../spawn.ts';
 
-export const COMPILED_BLOCK_BEGIN = '<!-- gbrain:compiled-context:begin -->';
-export const COMPILED_BLOCK_END = '<!-- gbrain:compiled-context:end -->';
+export const COMPILED_BLOCK_BEGIN = '<!-- tenxbrain:compiled-context:begin -->';
+export const COMPILED_BLOCK_END = '<!-- tenxbrain:compiled-context:end -->';
 
 const SPLICE_COMPILE_TARGETS = new Set(['codex', 'codex-global']);
 const COMPILED_FILE_MAX_BYTES = 4 * 1024 * 1024;
@@ -113,7 +113,7 @@ export function ensureGitExcluded(filePath: string): void {
 }
 
 export function compiledViewsRegistryPath(): string {
-  return join(resolveGbrainHome(), 'compiled-core.json');
+  return join(resolvetenxbrainHome(), 'compiled-core.json');
 }
 
 /** Safely format typed argv tokens for human display (POSIX single-quoting only when needed). */
@@ -236,7 +236,7 @@ function releaseRegistryLock(lockPath: string, token: string): void {
 
 /**
  * Atomically upsert or remove one tracked compiled summary record in the
- * owner-local `0600` registry (`~/.gbrain/compiled-core.json`).
+ * owner-local `0600` registry (`~/.tenxbrain/compiled-core.json`).
  *
  * Refuses to mutate without acquiring the exclusive lock, and never silently
  * overwrites a corrupt or unreadable registry (preserving existing tracking
@@ -380,7 +380,7 @@ export function readCompiledFileFromDisk(filePath: string, target: string): Disk
   return { status: 'ok', content, block: content, isSplice: false };
 }
 
-const HEADER_LINE_RE = /^<!-- gbrain:compiled-context digest=(sha256:[0-9a-f]+) target=([^\s]+) budget=(\d+)(?: core_revision=([0-9a-f]+|disabled)[^\n]*)? -->$/;
+const HEADER_LINE_RE = /^<!-- tenxbrain:compiled-context digest=(sha256:[0-9a-f]+) target=([^\s]+) budget=(\d+)(?: core_revision=([0-9a-f]+|disabled)[^\n]*)? -->$/;
 
 /** Parse the compiled-context header line at the start of a compiled block (never elsewhere in prose). */
 export function compiledHeaderInfo(block: string): { digest: string; target: string; budget: number; coreRevision: string | null } | null {
@@ -470,7 +470,7 @@ export function formatStaleCompiledViewsWarning(stale: readonly StaleCompiledVie
   );
   const extra = stale.length - shown.length;
   if (extra > 0) {
-    lines.push(`... and ${extra} more saved summary file${extra === 1 ? '' : 's'} (run gbrain doctor)`);
+    lines.push(`... and ${extra} more saved summary file${extra === 1 ? '' : 's'} (run tenxbrain doctor)`);
   }
   return `${lines.join('\n')}\n`;
 }

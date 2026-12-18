@@ -46,7 +46,7 @@ describe('doctor command', () => {
     expect(src).toContain("name: 'frontmatter_integrity'");
     expect(src).toContain('scanBrainSources');
     // Fix hint points at the right CLI command.
-    expect(src).toContain('gbrain frontmatter validate');
+    expect(src).toContain('tenxbrain frontmatter validate');
   });
 
   test('Check interface supports issues array', async () => {
@@ -170,11 +170,11 @@ describe('doctor command', () => {
 
   test('reranker_health warns on repeated unknown rerank failures', async () => {
     const { checkRerankerHealth } = await import('../src/commands/doctor.ts');
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-rerank-doctor-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-rerank-doctor-'));
     try {
       // v0.48.2: the default reranker is keyed on VOYAGE_API_KEY; without it
       // the check warns "not running" before reading the audit rows.
-      await withEnv({ GBRAIN_AUDIT_DIR: tmpDir, VOYAGE_API_KEY: 'pa-test-voyage' }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: tmpDir, VOYAGE_API_KEY: 'pa-test-voyage' }, async () => {
         // readiness reads the live gateway plane — give it the key the CLI
         // would have folded so the audit ladder below is what gets exercised.
         (await import('../src/core/ai/gateway.ts')).configureGateway({
@@ -208,11 +208,11 @@ describe('doctor command', () => {
 
   test('#3628: reranker_health surfaces budget failures with pricing guidance', async () => {
     const { checkRerankerHealth } = await import('../src/commands/doctor.ts');
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-rerank-budget-doctor-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-rerank-budget-doctor-'));
     try {
       // v0.48.2: the default reranker is keyed on VOYAGE_API_KEY; without it
       // the check warns "not running" before reading the audit rows.
-      await withEnv({ GBRAIN_AUDIT_DIR: tmpDir, VOYAGE_API_KEY: 'pa-test-voyage' }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: tmpDir, VOYAGE_API_KEY: 'pa-test-voyage' }, async () => {
         // readiness reads the live gateway plane — give it the key the CLI
         // would have folded so the audit ladder below is what gets exercised.
         (await import('../src/core/ai/gateway.ts')).configureGateway({
@@ -233,9 +233,9 @@ describe('doctor command', () => {
         } as any);
         expect(check.status).toBe('warn');
         expect(check.message).toContain('budget/pricing');
-        // E1: the fix registers the rate with `gbrain pricing set`, never an edit to gbrain's source.
+        // E1: the fix registers the rate with `tenxbrain pricing set`, never an edit to tenxbrain's source.
         expect(check.message).not.toContain('embedding-pricing.ts');
-        expect(check.fix).toMatchObject({ argv: expect.arrayContaining(['gbrain', 'pricing', 'set']) });
+        expect(check.fix).toMatchObject({ argv: expect.arrayContaining(['tenxbrain', 'pricing', 'set']) });
         expect(check.message).toContain('--max-cost');
       });
     } finally {
@@ -245,13 +245,13 @@ describe('doctor command', () => {
 
   test('#4648: reranker_health warns on >= 3 empty/malformed pass-throughs (named as pass-through)', async () => {
     const { checkRerankerHealth } = await import('../src/commands/doctor.ts');
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-rerank-passthrough-doctor-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-rerank-passthrough-doctor-'));
     try {
       // v0.48.2: the check filters audit rows to the RESOLVED reranker (the
       // Voyage default, keyed on VOYAGE_API_KEY) and reads readiness from the
       // live gateway plane — configure both so the pass-through ladder is
       // what gets exercised.
-      await withEnv({ GBRAIN_AUDIT_DIR: tmpDir, VOYAGE_API_KEY: 'pa-test-voyage' }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: tmpDir, VOYAGE_API_KEY: 'pa-test-voyage' }, async () => {
         (await import('../src/core/ai/gateway.ts')).configureGateway({
           embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536,
           env: { OPENAI_API_KEY: 'sk-test', VOYAGE_API_KEY: 'pa-test-voyage' },
@@ -282,13 +282,13 @@ describe('doctor command', () => {
 
   test('#4648: two pass-throughs stay below the threshold — no pass-through warn', async () => {
     const { checkRerankerHealth } = await import('../src/commands/doctor.ts');
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-rerank-passthrough-doctor-2-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-rerank-passthrough-doctor-2-'));
     try {
       // v0.48.2: the check filters audit rows to the RESOLVED reranker (the
       // Voyage default, keyed on VOYAGE_API_KEY) and reads readiness from the
       // live gateway plane — configure both so the pass-through ladder is
       // what gets exercised.
-      await withEnv({ GBRAIN_AUDIT_DIR: tmpDir, VOYAGE_API_KEY: 'pa-test-voyage' }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: tmpDir, VOYAGE_API_KEY: 'pa-test-voyage' }, async () => {
         (await import('../src/core/ai/gateway.ts')).configureGateway({
           embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536,
           env: { OPENAI_API_KEY: 'sk-test', VOYAGE_API_KEY: 'pa-test-voyage' },
@@ -348,20 +348,20 @@ describe('doctor command', () => {
   });
 
   // Bug 7 — --fast should differentiate "no config anywhere" from "user
-  // chose --fast with GBRAIN_DATABASE_URL / config-file URL present".
-  test('getDbUrlSource reflects GBRAIN_DATABASE_URL env var', async () => {
+  // chose --fast with TENX_DATABASE_URL / config-file URL present".
+  test('getDbUrlSource reflects TENX_DATABASE_URL env var', async () => {
     const { getDbUrlSource } = await import('../src/core/config.ts');
-    const orig = process.env.GBRAIN_DATABASE_URL;
+    const orig = process.env.TENX_DATABASE_URL;
     const origAlt = process.env.DATABASE_URL;
     try {
-      process.env.GBRAIN_DATABASE_URL = 'postgresql://test@localhost/x';
-      expect(getDbUrlSource()).toBe('env:GBRAIN_DATABASE_URL');
-      delete process.env.GBRAIN_DATABASE_URL;
+      process.env.TENX_DATABASE_URL = 'postgresql://test@localhost/x';
+      expect(getDbUrlSource()).toBe('env:TENX_DATABASE_URL');
+      delete process.env.TENX_DATABASE_URL;
       process.env.DATABASE_URL = 'postgresql://test@localhost/x';
       expect(getDbUrlSource()).toBe('env:DATABASE_URL');
     } finally {
-      if (orig === undefined) delete process.env.GBRAIN_DATABASE_URL;
-      else process.env.GBRAIN_DATABASE_URL = orig;
+      if (orig === undefined) delete process.env.TENX_DATABASE_URL;
+      else process.env.TENX_DATABASE_URL = orig;
       if (origAlt === undefined) delete process.env.DATABASE_URL;
       else process.env.DATABASE_URL = origAlt;
     }
@@ -373,19 +373,19 @@ describe('doctor command', () => {
     // know where their URL is coming from.
     expect(source).toContain('Skipping DB checks (--fast mode, URL present from');
     // The null-source fallback must still mention both config + env paths.
-    expect(source).toContain('GBRAIN_DATABASE_URL');
+    expect(source).toContain('TENX_DATABASE_URL');
   });
 
   // v0.12.2 reliability wave — doctor detects JSONB double-encode + truncated
-  // bodies and points users at the standalone `gbrain repair-jsonb` command.
+  // bodies and points users at the standalone `tenxbrain repair-jsonb` command.
   // Detection only; repair lives in src/commands/repair-jsonb.ts.
   test('doctor source contains jsonb_integrity and markdown_body_completeness checks', async () => {
     const source = doctorSource();
     expect(source).toContain('jsonb_integrity');
     expect(source).toContain('markdown_body_completeness');
-    // 0.48.5.1: the truncated-page hint must not name a flag `gbrain sync` does not have.
-    expect(source).not.toContain('gbrain sync --force');
-    expect(source).toContain('gbrain repair-jsonb');
+    // 0.48.5.1: the truncated-page hint must not name a flag `tenxbrain sync` does not have.
+    expect(source).not.toContain('tenxbrain sync --force');
+    expect(source).toContain('tenxbrain repair-jsonb');
   });
 
   test('jsonb_integrity check covers the four JSONB sites fixed in v0.12.1', async () => {
@@ -438,7 +438,7 @@ describe('doctor command', () => {
          VALUES (990001, 1, 'assistant', to_jsonb('plain text payload, not JSON'::text))`,
       );
       // Container-LOOKING but invalid JSON — matches the shape probe but
-      // gbrain_try_jsonb must exclude it (repairing it would throw).
+      // tenxbrain_try_jsonb must exclude it (repairing it would throw).
       await engine.executeRaw(
         `INSERT INTO subagent_messages (job_id, message_idx, role, content_blocks)
          VALUES (990001, 2, 'assistant', to_jsonb('[INFO] fetch complete'::text))`,
@@ -469,7 +469,7 @@ describe('doctor command', () => {
 
   test('skill conformance derives a valid host manifest when manifest.json is absent', async () => {
     const { skillConformanceCheck } = await import('../src/commands/doctor.ts');
-    const skillsDir = join(tmpdir(), `gbrain-doctor-skills-${crypto.randomUUID()}`);
+    const skillsDir = join(tmpdir(), `tenxbrain-doctor-skills-${crypto.randomUUID()}`);
     mkdirSync(join(skillsDir, 'host-only'), { recursive: true });
     writeFileSync(
       join(skillsDir, 'host-only', 'SKILL.md'),
@@ -537,7 +537,7 @@ describe('doctor command', () => {
       source.indexOf('// 5. RLS'),
       source.indexOf('// 6. Schema version'),
     );
-    // Severity upgraded from 'warn' to 'fail' so `gbrain doctor` exits 1 on gaps.
+    // Severity upgraded from 'warn' to 'fail' so `tenxbrain doctor` exits 1 on gaps.
     expect(rlsBlock).toMatch(/status:\s*'fail'/);
     // Remediation SQL uses quoted identifiers — safe for names with hyphens,
     // reserved words, mixed case.
@@ -555,14 +555,14 @@ describe('doctor command', () => {
     expect(rlsBlock).toContain('PGLite');
   });
 
-  test('RLS check reads pg_description and recognizes the GBRAIN:RLS_EXEMPT escape hatch', async () => {
+  test('RLS check reads pg_description and recognizes the TENX:RLS_EXEMPT escape hatch', async () => {
     const source = doctorFileSource('doctor/checks/schema-health.ts');
     const rlsBlock = source.slice(
       source.indexOf('// 5. RLS'),
       source.indexOf('// 6. Schema version'),
     );
     expect(rlsBlock).toContain('obj_description');
-    expect(rlsBlock).toContain('GBRAIN:RLS_EXEMPT');
+    expect(rlsBlock).toContain('TENX:RLS_EXEMPT');
     // The regex must require a non-empty reason= segment. "Blood" is in the
     // requirement to write a real justification, not just the prefix.
     expect(rlsBlock).toMatch(/reason=/);
@@ -585,7 +585,7 @@ describe('doctor command', () => {
     // PGLite skip path is required (no event triggers there).
     expect(block).toMatch(/engine\.kind\s*===\s*'pglite'/);
     // Recovery hint points at the doc that carries the recreate SQL.
-    // (`gbrain apply-migrations --force-retry 35` was the old hint; it can't
+    // (`tenxbrain apply-migrations --force-retry 35` was the old hint; it can't
     // work — --force-retry targets the vX.Y.Z orchestrator registry, and the
     // v35 trigger lives in the numeric MIGRATIONS array which the flag can't
     // reach. Pin against regression.)
@@ -594,19 +594,19 @@ describe('doctor command', () => {
   });
 
   // v0.31.7 IRON-RULE regression test for #376 + #536.
-  // The graph_coverage WARN message used to suggest stale verbs (`gbrain
-  // link-extract` / `gbrain timeline-extract`) that were removed in v0.16
-  // when extraction was consolidated into `gbrain extract <links|timeline|all>`.
+  // The graph_coverage WARN message used to suggest stale verbs (`tenxbrain
+  // link-extract` / `tenxbrain timeline-extract`) that were removed in v0.16
+  // when extraction was consolidated into `tenxbrain extract <links|timeline|all>`.
   // PR #376 (FUSED-ID) flagged the stale hint; PR #536 (mayazbay) replaced it
-  // with the canonical `gbrain extract all`. Pin the user-facing copy so a
+  // with the canonical `tenxbrain extract all`. Pin the user-facing copy so a
   // future edit can't silently re-regress to a stale verb.
-  test('graph_coverage hint uses canonical `gbrain extract all`, not removed verbs', async () => {
+  test('graph_coverage hint uses canonical `tenxbrain extract all`, not removed verbs', async () => {
     const src = doctorSource();
     // Canonical form (post-v0.16 single-verb consolidation).
-    expect(src).toContain('Run: gbrain extract all');
+    expect(src).toContain('Run: tenxbrain extract all');
     // Stale verb names removed in v0.16 must not return.
-    expect(src).not.toContain('gbrain link-extract');
-    expect(src).not.toContain('gbrain timeline-extract');
+    expect(src).not.toContain('tenxbrain link-extract');
+    expect(src).not.toContain('tenxbrain timeline-extract');
   });
 
   // takes_weight_grid pure helper: the 4 branches (no-takes / fail / warn / ok)
@@ -746,7 +746,7 @@ describe('doctor command', () => {
 // v0.31.8 D19 — wedge migration force-retry hint.
 //
 // The pre-v0.31.8 minions_migration check emitted a generic
-// `gbrain apply-migrations --yes` hint regardless of how partial the
+// `tenxbrain apply-migrations --yes` hint regardless of how partial the
 // migration was. Operators wedged on v0.29.1 (3 consecutive partials)
 // needed `--force-retry <v>` first because the apply-migrations runner's
 // 3-consecutive-partials guard rejected plain --yes. The v0.31.8 fix
@@ -789,7 +789,7 @@ describe('v0.31.8 — wedge migration force-retry hint (D19)', () => {
     // versions render as a single copy-pasteable command line. Match BOTH
     // engine.ts blocks (local doctor + remote doctor) — the regex finds
     // either occurrence.
-    expect(source).toMatch(/wedged\.map\(v\s*=>\s*`gbrain apply-migrations --force-retry [^`]+`\)\.join\(' && '\)/);
+    expect(source).toMatch(/wedged\.map\(v\s*=>\s*`tenxbrain apply-migrations --force-retry [^`]+`\)\.join\(' && '\)/);
   });
 
   test('remote doctor (doctorReportRemote) also emits the force-retry hint (D14)', async () => {
@@ -818,7 +818,7 @@ describe('v0.31.8 — wedge migration force-retry hint (D19)', () => {
 // Drift detection was stripped in v0.32.4 — the doctorReportRemote path runs
 // in the HTTP MCP server and walking DB-supplied local_path values from there
 // crosses a trust boundary. Drift belongs in multi_source_drift's existing
-// guard infrastructure (GBRAIN_DRIFT_LIMIT / GBRAIN_DRIFT_TIMEOUT_MS).
+// guard infrastructure (TENX_DRIFT_LIMIT / TENX_DRIFT_TIMEOUT_MS).
 // ============================================================================
 
 describe('v0.32.4 — sync_freshness check', () => {
@@ -848,17 +848,17 @@ describe('v0.32.4 — sync_freshness check', () => {
     expect(result.status).toBe('fail');
     expect(result.message).toContain('no successful sync recorded');
     expect(result.message).toContain(`'wiki'`); // source.id embedded
-    expect(result.message).toContain('gbrain sync --source wiki');
+    expect(result.message).toContain('tenxbrain sync --source wiki');
   });
 
   test('#5477: a managed brain is told to sync with --no-pull; unmanaged wording is unchanged', async () => {
     const { checkSyncFreshness } = await import('../src/commands/doctor.ts');
     const rows = [{ id: 'wiki', name: '', local_path: '/tmp/wiki', last_sync_at: null }];
     const unmanaged = await checkSyncFreshness(makeStubEngine(rows));
-    expect(unmanaged.message).toBe("Source 'wiki': no successful sync recorded; no attempt recorded; run `gbrain sync --source wiki`");
+    expect(unmanaged.message).toBe("Source 'wiki': no successful sync recorded; no attempt recorded; run `tenxbrain sync --source wiki`");
     const managed = await checkSyncFreshness(makeStubEngine(rows, true));
     expect(managed.status).toBe('fail');
-    expect(managed.message).toMatch(/^Source 'wiki': no successful sync recorded; .*run `gbrain sync --source wiki --no-pull`$/);
+    expect(managed.message).toMatch(/^Source 'wiki': no successful sync recorded; .*run `tenxbrain sync --source wiki --no-pull`$/);
   });
 
   test('last_sync_at > 72h ago → fail with day-rounded "Nd ago"', async () => {
@@ -952,10 +952,10 @@ describe('v0.32.4 — sync_freshness check', () => {
     expect(result.message).toContain('connection refused');
   });
 
-  test('env-var override: GBRAIN_SYNC_FRESHNESS_FAIL_HOURS=6 → 7h-stale fails', async () => {
+  test('env-var override: TENX_SYNC_FRESHNESS_FAIL_HOURS=6 → 7h-stale fails', async () => {
     const { checkSyncFreshness } = await import('../src/commands/doctor.ts');
-    const prev = process.env.GBRAIN_SYNC_FRESHNESS_FAIL_HOURS;
-    process.env.GBRAIN_SYNC_FRESHNESS_FAIL_HOURS = '6';
+    const prev = process.env.TENX_SYNC_FRESHNESS_FAIL_HOURS;
+    process.env.TENX_SYNC_FRESHNESS_FAIL_HOURS = '6';
     try {
       const result = await checkSyncFreshness(makeStubEngine([
         { id: 'wiki', name: '', local_path: '/tmp/wiki', last_sync_at: agoMs(7 * 60 * 60 * 1000) },
@@ -963,8 +963,8 @@ describe('v0.32.4 — sync_freshness check', () => {
       expect(result.status).toBe('fail');
       expect(result.message).toContain('brain search is stale');
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_SYNC_FRESHNESS_FAIL_HOURS;
-      else process.env.GBRAIN_SYNC_FRESHNESS_FAIL_HOURS = prev;
+      if (prev === undefined) delete process.env.TENX_SYNC_FRESHNESS_FAIL_HOURS;
+      else process.env.TENX_SYNC_FRESHNESS_FAIL_HOURS = prev;
     }
   });
 
@@ -974,7 +974,7 @@ describe('v0.32.4 — sync_freshness check', () => {
       { id: 'wiki-id', name: 'My Wiki', local_path: '/tmp/wiki', last_sync_at: null },
     ]));
     expect(result.status).toBe('fail');
-    // User copy-pastes `gbrain sync --source wiki-id` (NOT "My Wiki"). Message
+    // User copy-pastes `tenxbrain sync --source wiki-id` (NOT "My Wiki"). Message
     // must include the id so the CLI command actually works.
     expect(result.message).toContain(`'wiki-id'`);
   });
@@ -1178,7 +1178,7 @@ describe('v0.41.27.0 — sync_freshness git short-circuit', () => {
       { id: 'preupgrade', name: '', local_path: '/tmp/pre',
         last_sync_at: agoMs(30 * 60 * 60 * 1000),
         last_commit: 'abc',
-        chunker_version: '0',  // STALE — bumped via gbrain upgrade since last sync
+        chunker_version: '0',  // STALE — bumped via tenxbrain upgrade since last sync
       },
     ]), { localOnly: true });
 
@@ -1394,7 +1394,7 @@ describe('v0.41.32.0 — commit-relative staleness', () => {
 // Supervisor crash classifier wiring. Pre-fix, doctor.ts:1013 counted every
 // `worker_exited` event as a crash regardless of `likely_cause`, inflating
 // `crashes_24h` to 120+/day from RSS-watchdog drains and SIGTERM stops.
-// These tests pin the read-side wiring so doctor and `gbrain jobs supervisor
+// These tests pin the read-side wiring so doctor and `tenxbrain jobs supervisor
 // status` (jobs.ts:805) cannot drift: both go through `summarizeCrashes`.
 describe('supervisor crash classifier wiring (v0.35.x)', () => {
   test('doctor.ts uses summarizeCrashes — no ad-hoc worker_exited filter', async () => {
@@ -1537,7 +1537,7 @@ describe('v0.40.4 — graph_signals_coverage check', () => {
     const check = await checkGraphSignalsCoverage(engine);
     expect(check.status).toBe('warn');
     expect(check.message).toContain('0.0%');
-    expect(check.message).toContain('gbrain extract all');
+    expect(check.message).toContain('tenxbrain extract all');
   });
 
   test('graph_signals enabled + >=30% coverage → ok with metric', async () => {
@@ -1702,7 +1702,7 @@ describe('issue #972 — link_resolution_opportunity check', () => {
     expect(check.message).toContain('5 of 5');
     expect(check.message).toContain('100%');
     expect(check.message).toContain(
-      'gbrain config set link_resolution.global_basename true',
+      'tenxbrain config set link_resolution.global_basename true',
     );
   });
 
@@ -1775,7 +1775,7 @@ describe('v0.42 (#1699) — quarantined_pages + flagged_pages checks', () => {
 // ============================================================================
 // BUG 4 (v0.42.x) — doctor reports an actively-running sync via the live lock,
 // not stale freshness. Uses a REAL PGLiteEngine so inspectLock/syncLockId run
-// against actual gbrain_cycle_locks rows (the stub engine can't model a lock).
+// against actual tenxbrain_cycle_locks rows (the stub engine can't model a lock).
 // ============================================================================
 describe('BUG 4 — in-progress sync via live lock, not stale freshness', () => {
   let engine: any;
@@ -1796,7 +1796,7 @@ describe('BUG 4 — in-progress sync via live lock, not stale freshness', () => 
   beforeEach(async () => {
     const { resetPgliteState } = await import('./helpers/reset-pglite.ts');
     await resetPgliteState(engine);
-    await engine.executeRaw(`DELETE FROM gbrain_cycle_locks`);
+    await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks`);
   });
 
   const staleDate = () => new Date(Date.now() - 5 * 24 * 60 * 60 * 1000); // 5d ago
@@ -1813,7 +1813,7 @@ describe('BUG 4 — in-progress sync via live lock, not stale freshness', () => 
   // ttlMinutes > 0 → live lock; <= 0 → already-expired (wedged) holder.
   async function holdLock(sourceId: string, ttlMinutes: number) {
     await engine.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
        VALUES ($1, 4242, 'testhost', now(), now() + ($2 || ' minutes')::interval, now())`,
       [syncLockId(sourceId), String(ttlMinutes)],
     );
@@ -1877,7 +1877,7 @@ describe('BUG 4 — in-progress sync via live lock, not stale freshness', () => 
     // Live, actively-refreshing lock (TTL 30 min in the future) — but acquired
     // 100h ago, well past the 72h default ceiling.
     await engine.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
        VALUES ($1, 4242, 'testhost', now() - interval '100 hours', now() + interval '30 minutes', now())`,
       [syncLockId('wiki')],
     );

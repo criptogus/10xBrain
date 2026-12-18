@@ -25,7 +25,7 @@ const BLOCKED = 'still waiting';
 
 function deferred() { let resolve!: () => void; const promise = new Promise<void>(r => { resolve = r; }); return { promise, resolve }; }
 const within = <T>(work: Promise<T>, ms: number) => Promise.race([work, delay(ms).then(() => BLOCKED as typeof BLOCKED)]);
-const tokenOf = async (engine: BrainEngine) => (await engine.executeRaw<{ token: string }>('SELECT acquisition_token::text AS token FROM gbrain_cycle_locks WHERE id=$1', [ID]))[0]?.token ?? null;
+const tokenOf = async (engine: BrainEngine) => (await engine.executeRaw<{ token: string }>('SELECT acquisition_token::text AS token FROM tenxbrain_cycle_locks WHERE id=$1', [ID]))[0]?.token ?? null;
 
 beforeAll(async () => {
   for (const backend of testBackends()) {
@@ -41,7 +41,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => { for (const e of engines) await e.close(); });
-beforeEach(async () => { for (const { engine } of engines) await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [ID]); });
+beforeEach(async () => { for (const { engine } of engines) await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [ID]); });
 
 /** Opens a transaction that takes the fence with `token` and stays open until `release` resolves; `entered` once fenced. */
 function fencedTransaction(engine: BrainEngine, token: string) {
@@ -51,7 +51,7 @@ function fencedTransaction(engine: BrainEngine, token: string) {
     fenced = await fenceLockRow(tx, ID, token);
     entered.resolve();
     await release.promise;
-    tokenInside = (await tx.executeRaw<{ token: string }>('SELECT acquisition_token::text AS token FROM gbrain_cycle_locks WHERE id=$1', [ID]))[0]?.token ?? null;
+    tokenInside = (await tx.executeRaw<{ token: string }>('SELECT acquisition_token::text AS token FROM tenxbrain_cycle_locks WHERE id=$1', [ID]))[0]?.token ?? null;
   });
   return { entered: entered.promise, release: release.resolve, done, fenced: () => fenced, tokenInside: () => tokenInside };
 }
@@ -62,7 +62,7 @@ describe('#7442: the drain-lease fence lets the renewal through and still holds 
       const handle = (await tryAcquireDbLock(engine, ID, 2))!;
       expect(await fenceLockRow(engine, ID, handle.acquisitionToken)).toHaveLength(1);
       expect(await fenceLockRow(engine, ID, crypto.randomUUID())).toHaveLength(0);
-      await engine.executeRaw("UPDATE gbrain_cycle_locks SET ttl_expires_at = now() - interval '1 second' WHERE id=$1", [ID]);
+      await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET ttl_expires_at = now() - interval '1 second' WHERE id=$1", [ID]);
       expect(await fenceLockRow(engine, ID, handle.acquisitionToken)).toHaveLength(0);
       await handle.release();
     }
@@ -111,7 +111,7 @@ describe('#7442: the drain-lease fence lets the renewal through and still holds 
         for (let i = 0; i < 100 && !waiting; i++) {
           await delay(50);
           waiting = (await engine.executeRaw<{ n: number }>(
-            "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE '%INSERT INTO gbrain_cycle_locks%'"))[0]!.n;
+            "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE '%INSERT INTO tenxbrain_cycle_locks%'"))[0]!.n;
         }
         expect(waiting).toBe(1);
         expect(await within(handle.refresh(), 1_000)).toBe(true);
@@ -130,7 +130,7 @@ describe('#7442: the drain-lease fence lets the renewal through and still holds 
       const handle = (await tryAcquireDbLock(engine, ID, 2))!;
       const open = fencedTransaction(engine, handle.acquisitionToken);
       await open.entered;
-      await engine.executeRaw("UPDATE gbrain_cycle_locks SET ttl_expires_at = now() - interval '1 minute', last_refreshed_at = now() - interval '1 hour' WHERE id=$1", [ID]);
+      await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET ttl_expires_at = now() - interval '1 minute', last_refreshed_at = now() - interval '1 hour' WHERE id=$1", [ID]);
       const takeover = tryAcquireDbLock(engine, ID, 2);
       let successor;
       try {

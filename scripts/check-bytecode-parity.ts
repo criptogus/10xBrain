@@ -36,7 +36,7 @@ export function releaseCompileArgs(workflow: string, outfile: string, commit: st
     const a = args[i]!;
     if (a.startsWith('--target=')) continue; // build for this host
     if (a === '--outfile') { out.push(a, outfile); i++; continue; }
-    out.push(a === `GBRAIN_BUILD_COMMIT='"@github.sha@"'` ? `GBRAIN_BUILD_COMMIT="${commit}"` : a);
+    out.push(a === `TENX_BUILD_COMMIT='"@github.sha@"'` ? `TENX_BUILD_COMMIT="${commit}"` : a);
   }
   if (out.some(a => a.includes('@'))) throw new Error(`unparsed workflow expression in: ${line.trim()}`);
   return out;
@@ -87,7 +87,7 @@ export function boundedDiff(a: string, b: string, port: number, maxLines = 60): 
     let i = 0;
     return m.text.replace(/<decimal>/g, () => { const own = m.decimals[i]!, v = x.decimals[i]!; return String(close(v, y.decimals[i++]) ? v : own); });
   };
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-parity-diff-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-parity-diff-'));
   try {
     writeFileSync(join(dir, 'plain'), unmask(x));
     writeFileSync(join(dir, 'bytecode'), unmask(y));
@@ -143,7 +143,7 @@ const MCP_INPUT = [
 ].map(m => JSON.stringify(m)).join('\n') + '\n';
 
 export const STEPS: Step[] = [
-  { name: 'version', args: ['--version'], shows: 'gbrain ' },
+  { name: 'version', args: ['--version'], shows: 'tenxbrain ' },
   { name: 'help', args: ['--help'], shows: 'USAGE' },
   { name: 'init', args: ['init', '--pglite', '--non-interactive', '--json', '--embedding-model', 'openai:text-embedding-3-small', '--embedding-dimensions', String(DIMS)], shows: '"live_ok":true' },
   { name: 'put-alpha', args: ['put', 'notes/alpha', '--content-origin', 'user_said'], stdin: PAGE_A, shows: 'notes/alpha' },
@@ -156,8 +156,8 @@ export const STEPS: Step[] = [
   { name: 'doctor', args: ['doctor', '--json'], shows: '"checks"' },
   { name: 'mcp-tools-list', args: ['serve'], stdin: MCP_INPUT, mcp: true, shows: '"name":"get_page"' },
   // The hook lane runs in a worker thread started from the binary's second entrypoint.
-  { name: 'setup-claude-code', args: ['setup', 'claude-code', '--instructions-only', '--skill-loading', 'resolve', '--gbrain-bin', '@BIN@'] },
-  { name: 'hook-skill-lane', args: ['hook', 'user-prompt'], env: { GBRAIN_HOOK_LANE: 'skill-resolver', GBRAIN_TEST_SKILL_LANE_DEADLINE_MS: '10000' },
+  { name: 'setup-claude-code', args: ['setup', 'claude-code', '--instructions-only', '--skill-loading', 'resolve', '--tenxbrain-bin', '@BIN@'] },
+  { name: 'hook-skill-lane', args: ['hook', 'user-prompt'], env: { TENX_HOOK_LANE: 'skill-resolver', TENX_TEST_SKILL_LANE_DEADLINE_MS: '10000' },
     stdin: JSON.stringify({ prompt: 'please deploy the widget to staging', session_id: 'parity-1', cwd: '@HOME@' }), shows: 'id: \\"deploy-widget\\"' },
 ];
 
@@ -180,13 +180,13 @@ async function runAll(built: string, runDir: string, port: number, saveDir: stri
   mkdirSync(skill, { recursive: true });
   writeFileSync(join(skill, 'SKILL.md'), '---\nname: deploy-widget\ndescription: Deploy the widget service to staging or production.\n---\nSteps.\n');
   mkdirSync(join(runDir, 'bin'));
-  const bin = join(runDir, 'bin', 'gbrain'); // one path for both builds, so printed paths match
+  const bin = join(runDir, 'bin', 'tenxbrain'); // one path for both builds, so printed paths match
   copyFileSync(built, bin);
   chmodSync(bin, 0o755);
   const expand = (t: string) => t.replaceAll('@BIN@', bin).replaceAll('@HOME@', runDir);
   const env: Record<string, string> = {
-    PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: runDir, GBRAIN_HOME: runDir, TZ: 'UTC', LANG: 'C.UTF-8',
-    NO_COLOR: '1', TERM: 'dumb', CI: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: runDir, TENX_HOME: runDir, TZ: 'UTC', LANG: 'C.UTF-8',
+    NO_COLOR: '1', TERM: 'dumb', CI: '1', TENX_SKIP_STARTUP_HOOKS: '1',
     OPENAI_API_KEY: 'stub', OPENAI_BASE_URL: `http://127.0.0.1:${port}/v1`,
   };
   const out = new Map<string, Outcome>();
@@ -234,11 +234,11 @@ async function runMcp(bin: string, step: Step, cwd: string, env: Record<string, 
 }
 
 /**
- * The work directory by its real path. macOS temp folders live under /var, a symlink, and gbrain init
+ * The work directory by its real path. macOS temp folders live under /var, a symlink, and tenxbrain init
  * refuses a brain or content root below a symlink, so a symlinked spelling fails both builds the same way.
  */
 export function makeWorkDir(base = tmpdir()): string {
-  return realpathSync(mkdtempSync(join(base, 'gbrain-bytecode-parity-')));
+  return realpathSync(mkdtempSync(join(base, 'tenxbrain-bytecode-parity-')));
 }
 
 async function main(): Promise<number> {
@@ -249,18 +249,18 @@ async function main(): Promise<number> {
   try {
     const workflow = readFileSync(join(ROOT, '.github/workflows/release.yml'), 'utf8');
     const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() || 'unknown';
-    const candidate = releaseCompileArgs(workflow, join(work, 'gbrain-bytecode'), commit);
+    const candidate = releaseCompileArgs(workflow, join(work, 'tenxbrain-bytecode'), commit);
     for (const f of BYTECODE_FLAGS) {
       if (!candidate.includes(f)) { console.error(`FAIL: the release compile line lacks ${f}`); return 1; }
     }
-    const baseline = releaseCompileArgs(workflow, join(work, 'gbrain-plain'), commit).filter(a => !(BYTECODE_FLAGS as readonly string[]).includes(a));
+    const baseline = releaseCompileArgs(workflow, join(work, 'tenxbrain-plain'), commit).filter(a => !(BYTECODE_FLAGS as readonly string[]).includes(a));
     for (const args of [baseline, candidate]) {
       const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       if (r.status !== 0) { console.error(`FAIL: bun ${args.join(' ')}\n${r.stdout}${r.stderr}`); return 1; }
     }
     const runDir = join(work, 'brain');
-    const plain = await runAll(join(work, 'gbrain-plain'), runDir, stub.port, join(work, 'out-plain'));
-    const bytecode = await runAll(join(work, 'gbrain-bytecode'), runDir, stub.port, join(work, 'out-bytecode'));
+    const plain = await runAll(join(work, 'tenxbrain-plain'), runDir, stub.port, join(work, 'out-plain'));
+    const bytecode = await runAll(join(work, 'tenxbrain-bytecode'), runDir, stub.port, join(work, 'out-bytecode'));
     let failed = 0;
     for (const step of STEPS) {
       const a = plain.get(step.name)!, b = bytecode.get(step.name)!;

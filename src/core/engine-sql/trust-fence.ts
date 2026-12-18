@@ -4,7 +4,7 @@ import {openedFactRowSql} from '../persistence/context.ts';
 import {trustRankSql} from '../trust/tier.ts';
 import type {LegacyUnscopedRead} from './brands.ts';
 import {sqlFragment,trustedSql} from './fragment.ts';
-export const WRITER_RANK_SQL = trustRankSql(`COALESCE(NULLIF(current_setting('gbrain.write_trust_tier', true), ''), 'unknown')`);
+export const WRITER_RANK_SQL = trustRankSql(`COALESCE(NULLIF(current_setting('tenxbrain.write_trust_tier', true), ''), 'unknown')`);
 
 export interface FenceRowsTarget { sourceId: string; slug: string; incoming: string }
 

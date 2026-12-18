@@ -3,11 +3,11 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-budget-thin-'));
-mkdirSync(join(home, '.gbrain'));
-writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
-process.env.GBRAIN_HOME = home;
-delete process.env.GBRAIN_SOURCE;
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-budget-thin-'));
+mkdirSync(join(home, '.tenxbrain'));
+writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+process.env.TENX_HOME = home;
+delete process.env.TENX_SOURCE;
 const calls: Array<Record<string, unknown>> = [];
 const response = { facts: [], results: [], total: 0, budget_tokens: 0, budget_used: 0, dropped_count: 0,
   budget_packing: { policy: 'query_first', applied: true, reason: 'budget_below_one' } };

@@ -35,7 +35,7 @@ for (const backend of testBackends()) {
   describe(`managed writeSingleFact attribution (${backend})`, () => {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-write-single-attribution-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-write-single-attribution-'));
     beforeAll(async () => {
       if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { const pglite = new PGLiteEngine(); await pglite.connect({}); await pglite.initSchema(); engine = pglite; }
@@ -51,7 +51,7 @@ for (const backend of testBackends()) {
     async function managedSource(run: (sourceId: string, root: string) => Promise<void>): Promise<void> {
       const sourceId = `attr-${randomUUID().slice(0, 8)}`;
       const root = mkdtempSync(join(dir, 'root-'));
-      await withEnv({ GBRAIN_HOME: join(dir, `home-${sourceId}`) }, async () => {
+      await withEnv({ TENX_HOME: join(dir, `home-${sourceId}`) }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await claimWorktree(engine, sourceId, root);
@@ -80,7 +80,7 @@ for (const backend of testBackends()) {
           WHERE source_id=$1 AND operation='extract_facts' AND state='committed' AND intent->>'kind'='managed_facts_entity' ORDER BY sequence`, [sourceId]);
         expect(requests).toEqual([0, 1, 2].map(() => ({ slug: 'memory/unattributed', flag: 'true' })));
         expect(await engine.getPage('memory/unattributed', { sourceId })).toBeNull();
-        expect(readdirSync(root).filter(name => !name.startsWith('.gbrain'))).toEqual([]);
+        expect(readdirSync(root).filter(name => !name.startsWith('.tenxbrain'))).toEqual([]);
       });
     }, 120_000);
 

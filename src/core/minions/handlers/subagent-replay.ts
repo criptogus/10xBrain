@@ -173,7 +173,7 @@ export function makeGatewayDoomLoopController(
 
 /**
  * D5 — adapt v1 Anthropic content blocks to v2 ChatBlock shape on read.
- * Strips server-owned `gbrain_doom_loop_*` metadata blocks automatically.
+ * Strips server-owned `tenxbrain_doom_loop_*` metadata blocks automatically.
  */
 export function adaptContentBlocksToChatBlocks(blocks: unknown): ChatBlock[] | string {
   if (typeof blocks === 'string') return blocks;

@@ -28,13 +28,13 @@ Seventeen members for the statements the edge-contradiction cycle (`src/core/cyc
 scoped read (`src/core/eval-contradictions/scoped-read.ts`), the cost prompt (`cost-prompt.ts`) and the suspected-contradictions
 eval (`src/commands/eval-suspected-contradictions.ts`) ran as raw SQL.
 
-`listLinkContexts` is served: `Store::list_link_contexts` (`gbrain-store/src/contradictions.rs`) reads the link records
+`listLinkContexts` is served: `Store::list_link_contexts` (`10xbrain-store/src/contradictions.rs`) reads the link records
 that leave the page (`links::out_links`), keeps those to the target page with the link type and a non-empty context, and
 answers the first three distinct contexts in byte order. The SQL has no `ORDER BY`, so with more than three distinct
 contexts the three Postgres keeps are its own choice; the edge phase quotes them as evidence and depends on no order.
 
 The twelve edge members are served: the proposal ledger, the candidate scan and the closure check live in
-`gbrain-store/src/edge_proposals.rs` (see `edge_proposals.md`). Their capability in `members.ts` stays `contradictions`.
+`10xbrain-store/src/edge_proposals.rs` (see `edge_proposals.md`). Their capability in `members.ts` stays `contradictions`.
 
 `readLastContradictionsPromptVersion` is served: `Store::read_last_contradictions_prompt_version` reads the run index
 by `ran_at` in reverse and answers the newest run's prompt version, null before any run. Runs that tie on `ran_at` go to
@@ -42,7 +42,7 @@ the largest `run_id` in byte order; Postgres names no order for such ties. With 
 served, so the Rust engine reports `contradictions` (`test/rust-engine-capability-classes.test.ts`).
 
 The other three are served. `listLiveChunksByIds` and `listLiveTakesByIds` are `Store::list_live_chunks_by_ids` and
-`Store::list_live_takes_by_ids` (`gbrain-store/src/tail_reads.rs`, see `tail_reads.md`): the live chunks and active takes
+`Store::list_live_takes_by_ids` (`10xbrain-store/src/tail_reads.rs`, see `tail_reads.md`): the live chunks and active takes
 by id that the caller's page policy, the holder allow-list and the trust floor still admit. `listEvalCandidateQueries` is
 `Store::list_eval_candidate_queries` (`eval_capture.md`): the newest captured queries by id. Their capability in
 `members.ts` stays `chunks`, `takes` and `eval_capture`.

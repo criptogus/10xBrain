@@ -132,7 +132,7 @@ const visibleBytes = (res: Awaited<ReturnType<typeof dispatchToolCall>>) =>
 
 describe('MCP recall inline payload budget (GST-5567)', () => {
   test('starter-mode recall on a 50-hit realistic corpus stays <= 23 KB JSON (<= 25 KB visible) with top hits & surface-safe continuation', async () => {
-    const fullExplicit = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const fullExplicit = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY, limit: 50 }, STARTER_OPTS));
     expect(fullExplicit.isError).toBeFalsy();
     const fullBytes = Buffer.byteLength(fullExplicit.content[0]!.text, 'utf8');
@@ -140,7 +140,7 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
     expect(fullBody.results.length).toBe(50);
     expect(fullBytes).toBeGreaterThan(100_000);
 
-    const starterDefault = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const starterDefault = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY }, STARTER_OPTS));
     expect(starterDefault.isError).toBeFalsy();
 
@@ -194,9 +194,9 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
     const { declaration } = readRoomDeclaration({ header: 'guest' }, {});
     expect(declaration).not.toBeNull();
 
-    const unmarkedRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const unmarkedRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY }, STARTER_OPTS));
-    const roomRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const roomRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY }, { ...STARTER_OPTS, roomDeclaration: declaration!, includeMeta: true }));
 
     expect(roomRes.isError).toBeFalsy();
@@ -224,7 +224,7 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
   });
 
   test('full-surface recall through dispatchToolCall with include_meta emits reachable around_chunk_id markers', async () => {
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY, include_meta: true }, FULL_OPTS));
     expect(res.isError).toBeFalsy();
     expect(Buffer.byteLength(res.content[0]!.text, 'utf8')).toBeLessThanOrEqual(DEFAULT_RECALL_INLINE_BYTES);
@@ -240,37 +240,37 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
   });
 
   test('explicit caller controls (limit, budget_tokens, max_chars, remote=false, thinClient, resultRows=full) bypass inline trimming', async () => {
-    const withLimit = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const withLimit = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY, limit: 50 }, STARTER_OPTS));
     const limitBody = JSON.parse(withLimit.content[0]!.text);
     expect(limitBody.results.length).toBe(50);
     expect(limitBody.inline_budget).toBeUndefined();
 
-    const localCli = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const localCli = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY }, { remote: false, sourceId: 'default' }));
     const localBody = JSON.parse(localCli.content[0]!.text);
     expect(localBody.results.length).toBe(50);
     expect(localBody.inline_budget).toBeUndefined();
 
-    const thinCli = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const thinCli = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY }, { ...STARTER_OPTS, thinClient: true }));
     const thinBody = JSON.parse(thinCli.content[0]!.text);
     expect(thinBody.results.length).toBe(50);
     expect(thinBody.inline_budget).toBeUndefined();
 
-    const fullRows = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const fullRows = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY }, { ...STARTER_OPTS, resultRows: 'full' }));
     const fullRowsBody = JSON.parse(fullRows.content[0]!.text);
     expect(fullRowsBody.results.length).toBe(50);
     expect(fullRowsBody.inline_budget).toBeUndefined();
 
-    const withBudget = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const withBudget = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY, budget_tokens: 6000 }, STARTER_OPTS));
     const budgetBody = JSON.parse(withBudget.content[0]!.text);
     expect(budgetBody.budget_tokens).toBe(6000);
     expect(budgetBody.inline_budget).toBeUndefined();
 
-    const withMaxChars = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const withMaxChars = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY, max_chars: 4000 }, STARTER_OPTS));
     const maxCharsBody = JSON.parse(withMaxChars.content[0]!.text);
     expect(maxCharsBody.truncated).toBe(true);
@@ -278,7 +278,7 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
   });
 
   test('under-budget responses stay untouched (zero added fields)', async () => {
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: 'unique kestrel beacon' }, STARTER_OPTS));
     expect(res.isError).toBeFalsy();
     const body = JSON.parse(res.content[0]!.text);
@@ -289,7 +289,7 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
   });
 
   test('verbs surface never suggests uncallable get_page and names budget_tokens or limit', async () => {
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: QUERY }, VERBS_OPTS));
     expect(res.isError).toBeFalsy();
     expect(Buffer.byteLength(res.content[0]!.text, 'utf8')).toBeLessThanOrEqual(DEFAULT_RECALL_INLINE_BYTES);
@@ -305,11 +305,11 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
   });
 
   test('oversized quoted transcript chunks keep their quote fence closed before the truncation marker', async () => {
-    const full = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const full = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: 'transcript lantern protocol', limit: 50 }, STARTER_OPTS));
     expect(Buffer.byteLength(full.content[0]!.text, 'utf8')).toBeGreaterThan(DEFAULT_RECALL_INLINE_BYTES);
 
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'recall', { query: 'transcript lantern protocol' }, STARTER_OPTS));
     expect(res.isError).toBeFalsy();
     expect(Buffer.byteLength(res.content[0]!.text, 'utf8')).toBeLessThanOrEqual(DEFAULT_RECALL_INLINE_BYTES);
@@ -368,7 +368,7 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
     });
 
     test('dual-arm recall keeps both facts and results inside budget with legacy fact keys intact', async () => {
-      const dualRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const dualRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(factsEngine, 'recall', { query: QUERY }, STARTER_OPTS));
       expect(dualRes.isError).toBeFalsy();
       expect(Buffer.byteLength(dualRes.content[0]!.text, 'utf8')).toBeLessThanOrEqual(DEFAULT_RECALL_INLINE_BYTES);
@@ -395,7 +395,7 @@ describe('MCP recall inline payload budget (GST-5567)', () => {
     });
 
     test('facts-only oversized entity recall stays under budget and omits get_page guidance', async () => {
-      const entityRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const entityRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(factsEngine, 'recall', { entity: 'projects/harbor-example' }, STARTER_OPTS));
       expect(entityRes.isError).toBeFalsy();
       expect(Buffer.byteLength(entityRes.content[0]!.text, 'utf8')).toBeLessThanOrEqual(DEFAULT_RECALL_INLINE_BYTES);

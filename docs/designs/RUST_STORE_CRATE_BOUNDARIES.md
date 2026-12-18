@@ -1,7 +1,7 @@
-# Rust store crate boundaries: the gbrain-store split plan
+# Rust store crate boundaries: the 10xbrain-store split plan
 
 Status: **plan, not built.** The owner approved it on Dec 5, 2026: the physical split of
-`rust/crates/gbrain-store` waits until the Rust engine work branch (`rust-engine/main`) is on
+`rust/crates/10xbrain-store` waits until the Rust engine work branch (`rust-engine/main`) is on
 master. Until then, nothing moves. A CI check
 (`rust/scripts/check-store-boundaries.mjs`) stops new imports across the boundaries below, so
 the split does not grow while it waits.
@@ -12,7 +12,7 @@ top-level store modules.
 
 ## 1. Why split, and why wait
 
-`gbrain-store` is one crate of 537 files and about 288,000 lines. One crate means one
+`10xbrain-store` is one crate of 537 files and about 288,000 lines. One crate means one
 compile unit: a one-line change in the job queue recompiles the keyword index, and nothing
 stops a page read from reaching into the repair scans. Domain crates give faster incremental
 builds and boundaries the compiler enforces.
@@ -23,20 +23,20 @@ holds the line without moving any file.
 
 ## 2. The domains
 
-Eight domain crates. `gbrain-store` stays as a thin facade crate on top that keeps today's
+Eight domain crates. `10xbrain-store` stays as a thin facade crate on top that keeps today's
 public API (`Store`, `OpenOptions`, the re-exports and the `test-probes` feature), so
-`gbrain-napi`, its only Rust dependent, does not change.
+`10xbrain-napi`, its only Rust dependent, does not change.
 
 | Domain | Crate | Lines today | May import |
 |---|---|---:|---|
-| core | `gbrain-store-core` | 12,188 | nothing in the store |
-| pages | `gbrain-store-pages` | 35,755 | core |
-| access | `gbrain-store-access` | 27,248 | core, pages |
-| links | `gbrain-store-links` | 15,012 | core, pages, access |
-| search | `gbrain-store-search` | 33,927 | core, pages, access |
-| facts | `gbrain-store-facts` | 61,942 | core, pages, access, links, search |
-| sync | `gbrain-store-sync` | 25,440 | core, pages, access, links, search, facts |
-| ops | `gbrain-store-ops` | 74,437 | every domain |
+| core | `10xbrain-store-core` | 12,188 | nothing in the store |
+| pages | `10xbrain-store-pages` | 35,755 | core |
+| access | `10xbrain-store-access` | 27,248 | core, pages |
+| links | `10xbrain-store-links` | 15,012 | core, pages, access |
+| search | `10xbrain-store-search` | 33,927 | core, pages, access |
+| facts | `10xbrain-store-facts` | 61,942 | core, pages, access, links, search |
+| sync | `10xbrain-store-sync` | 25,440 | core, pages, access, links, search, facts |
+| ops | `10xbrain-store-ops` | 74,437 | every domain |
 
 "May import" is transitive and is the target, not today's state (section 4). Every crate may
 import `core`; that is why the check never flags an import into `core`.
@@ -69,16 +69,16 @@ depending on a crate includes what it depends on):
 
 ```mermaid
 graph TD
-  napi[gbrain-napi] --> facade[gbrain-store facade]
-  facade --> ops[gbrain-store-ops]
-  ops --> sync[gbrain-store-sync]
-  sync --> facts[gbrain-store-facts]
-  facts --> links[gbrain-store-links]
-  facts --> search[gbrain-store-search]
-  links --> access[gbrain-store-access]
+  napi[10xbrain-napi] --> facade[10xbrain-store facade]
+  facade --> ops[10xbrain-store-ops]
+  ops --> sync[10xbrain-store-sync]
+  sync --> facts[10xbrain-store-facts]
+  facts --> links[10xbrain-store-links]
+  facts --> search[10xbrain-store-search]
+  links --> access[10xbrain-store-access]
   search --> access
-  access --> pages[gbrain-store-pages]
-  pages --> core[gbrain-store-core]
+  access --> pages[10xbrain-store-pages]
+  pages --> core[10xbrain-store-core]
 ```
 
 `links` and `search` are peers: neither may import the other.
@@ -163,11 +163,11 @@ add methods to `Store`; after the split that is a compile error. The plan:
    (`access`).
 2. Each domain crate turns its `impl Store` blocks into one extension trait implemented for
    `StoreCore`, for example `pub trait PageStore { fn put_page(&self, ...) }` in
-   `gbrain-store-pages`. A trait impl on a foreign type is legal in the crate that defines
+   `10xbrain-store-pages`. A trait impl on a foreign type is legal in the crate that defines
    the trait.
 3. The facade's `Store` wraps `StoreCore` (`Deref`) and its prelude re-exports every
-   extension trait, so `store.put_page(...)` keeps compiling in `gbrain-napi` with one added
-   `use gbrain_store::prelude::*;`.
+   extension trait, so `store.put_page(...)` keeps compiling in `10xbrain-napi` with one added
+   `use 10xbrain_store::prelude::*;`.
 4. A method that crosses domains against the order (a page write that stamps trust) moves to
    the facade as an inherent method on `Store`.
 5. `pub(crate)` items used across domains become `pub` in a `#[doc(hidden)] pub mod
@@ -177,22 +177,22 @@ add methods to `Store`; after the split that is a compile error. The plan:
 
 The split starts with **the first PR after `rust-engine/main` is on master**, that is after
 Rust part 9 lands, expected between Dec 11 and Dec 16, 2026. Then one PR per crate, bottom
-up, because an extracted crate cannot depend on `gbrain-store`:
+up, because an extracted crate cannot depend on `10xbrain-store`:
 
 | Step | Crate | Before it moves, cut the pairs against the order that leave it |
 |---:|---|---:|
-| 1 | `gbrain-store-core` (with `StoreCore` and the hook traits) | 50 |
-| 2 | `gbrain-store-pages` | 126 |
-| 3 | `gbrain-store-access` | 50 |
-| 4 | `gbrain-store-links` and `gbrain-store-search` (independent, either order) | 25 and 15 |
-| 5 | `gbrain-store-facts` | 21 |
-| 6 | `gbrain-store-sync` | 11 |
-| 7 | `gbrain-store-ops`; `gbrain-store` is now only the facade | 0 |
+| 1 | `10xbrain-store-core` (with `StoreCore` and the hook traits) | 50 |
+| 2 | `10xbrain-store-pages` | 126 |
+| 3 | `10xbrain-store-access` | 50 |
+| 4 | `10xbrain-store-links` and `10xbrain-store-search` (independent, either order) | 25 and 15 |
+| 5 | `10xbrain-store-facts` | 21 |
+| 6 | `10xbrain-store-sync` | 11 |
+| 7 | `10xbrain-store-ops`; `10xbrain-store` is now only the facade | 0 |
 
 Each step changes no behaviour: the Rust unit tests, the engine parity suite and the CLI
 parity test stay green, and the step deletes the allowlist rows its crate no longer needs.
 Once a domain is its own crate, Cargo enforces its boundary, and the check covers only what
-is still in `gbrain-store`. After step 7 the check retires.
+is still in `10xbrain-store`. After step 7 the check retires.
 
 ## 7. The check
 
@@ -253,7 +253,7 @@ Appendix A), so the allowlist is the union of both trees. Regenerate it with:
 node rust/scripts/check-store-boundaries.mjs --root <tree> --allowlist
 ```
 
-on each tree (a directory holding `rust/crates/gbrain-store` and
+on each tree (a directory holding `rust/crates/10xbrain-store` and
 `rust/scripts/store-boundaries/*.tsv`), then sort and merge the outputs.
 
 **Allowance ratchet.** `baseline.tsv` freezes the 685 pairs known at this guard's baseline. CI
@@ -289,8 +289,8 @@ edge, add the pair to `allowlist.tsv` and its row to Appendix A in the same PR.
 One row per module pair. "Sites" counts import sites; "(test)" means only test code
 imports it; † marks a pair found only on master (`origin/master` at `29663f434c`). "Lands
 in" says where the import goes after the split: `dep A → B` is a crate dependency,
-`dev-dep` a test-only dependency, `facade` the `gbrain-store` facade crate, `core` the
-`gbrain-store-core` crate.
+`dev-dep` a test-only dependency, `facade` the `10xbrain-store` facade crate, `core` the
+`10xbrain-store-core` crate.
 
 ### core → pages (21 module pairs, against the target order)
 

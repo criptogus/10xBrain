@@ -16,7 +16,7 @@ const SLUG = 'notes/purged-mirror-example';
 
 describe('doctor purge_mirror', () => {
   let engine: PGLiteEngine;
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-purge-mirror-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-mirror-'));
   beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
   afterAll(async () => { await engine.disconnect(); rmSync(root, { recursive: true, force: true }); });
 
@@ -46,7 +46,7 @@ describe('doctor purge_mirror', () => {
     const warned = await checkPurgeMirror(engine, empty);
     expect(warned.status).toBe('warn');
     expect(warned.details).toMatchObject({ recent: 1, missing: 1, readable: true });
-    expect(warned.message).toContain('GBRAIN_HOME');
+    expect(warned.message).toContain('TENX_HOME');
     expect(warned.message).toContain(join(empty, PURGE_MIRROR_FILE));
     expect(JSON.stringify(warned)).not.toContain(SLUG);
     expect(JSON.stringify(warned)).not.toContain(request);

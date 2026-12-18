@@ -7,8 +7,8 @@ import { withEnv } from './helpers/with-env.ts';
 import { SHARED_CONTENT_MIGRATION_VERSION } from '../src/commands/migrations/shared-content.ts';
 
 async function cli(home: string, args: string[]) {
-  const env: NodeJS.ProcessEnv = { ...process.env, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_BRAIN_ID', 'GBRAIN_IN_AGENT_SETUP']) delete env[key];
+  const env: NodeJS.ProcessEnv = { ...process.env, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_BRAIN_ID', 'TENX_IN_AGENT_SETUP']) delete env[key];
   const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], { cwd: home, env, stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect({ code, failure: code ? stdout + stderr : '' }).toEqual({ code: 0, failure: '' });
@@ -17,10 +17,10 @@ async function cli(home: string, args: string[]) {
 
 for (const publishing of [true, false]) {
   test(`released migration CLI exports real DB content and converges preserving publication=${publishing}`, async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-migration-cli-')), root = join(home, 'canonical');
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-migration-cli-')), root = join(home, 'canonical');
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const engine = new PGLiteEngine();
-      const database = { engine: 'pglite' as const, database_path: join(home, '.gbrain', 'brain.pglite') };
+      const database = { engine: 'pglite' as const, database_path: join(home, '.tenxbrain', 'brain.pglite') };
       try {
         await cli(home, ['init', '--pglite', '--no-embedding', '--non-interactive', '--db-only']);
         await engine.connect(database);

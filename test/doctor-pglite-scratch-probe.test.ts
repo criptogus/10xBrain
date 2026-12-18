@@ -49,17 +49,17 @@ function findCheck(checks: Check[], name: string): Check | undefined {
 }
 
 function scratchDirsInTmp(): Set<string> {
-  return new Set(readdirSync(tmpdir()).filter((d) => d.startsWith('gbrain-pglite-probe-')));
+  return new Set(readdirSync(tmpdir()).filter((d) => d.startsWith('tenxbrain-pglite-probe-')));
 }
 
-/** GBRAIN_HOME parent dir whose .gbrain/config.json declares a pglite engine. */
+/** TENX_HOME parent dir whose .tenxbrain/config.json declares a pglite engine. */
 function makePgliteHome(): { home: string; storePath: string } {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-probe-home-'));
-  const dotGbrain = join(home, '.gbrain');
-  mkdirSync(dotGbrain, { recursive: true });
-  const storePath = join(dotGbrain, 'brain.pglite');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-probe-home-'));
+  const dottenxbrain = join(home, '.tenxbrain');
+  mkdirSync(dottenxbrain, { recursive: true });
+  const storePath = join(dottenxbrain, 'brain.pglite');
   writeFileSync(
-    join(dotGbrain, 'config.json'),
+    join(dottenxbrain, 'config.json'),
     JSON.stringify({ engine: 'pglite', database_path: storePath }),
   );
   return { home, storePath };
@@ -80,7 +80,7 @@ function makeDamagedStore(storePath: string): void {
   writeFileSync(join(storePath, 'postmaster.pid'), '99999999\n'); // dead PID → stale marker
 }
 
-const NO_DB_ENV = { GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined };
+const NO_DB_ENV = { TENX_DATABASE_URL: undefined, DATABASE_URL: undefined };
 
 describe('pglite_scratch_probe — buildChecks gating (#2674)', () => {
   test(
@@ -88,7 +88,7 @@ describe('pglite_scratch_probe — buildChecks gating (#2674)', () => {
     async () => {
       const { home, storePath } = makePgliteHome();
       makeDamagedStore(storePath);
-      await withEnv({ ...NO_DB_ENV, GBRAIN_HOME: home }, async () => {
+      await withEnv({ ...NO_DB_ENV, TENX_HOME: home }, async () => {
         const before = scratchDirsInTmp();
         const checks = await buildChecks(null, ['--scope=brain'], 'config-file-path');
         // The disk diagnosis fires alongside the probe (shared inspection).
@@ -116,7 +116,7 @@ describe('pglite_scratch_probe — buildChecks gating (#2674)', () => {
 
   test('cost gate: a MISSING store dir explains the failure — no probe, no store conviction', async () => {
     const { home } = makePgliteHome(); // config exists, store dir never created
-    await withEnv({ ...NO_DB_ENV, GBRAIN_HOME: home }, async () => {
+    await withEnv({ ...NO_DB_ENV, TENX_HOME: home }, async () => {
       const checks = await buildChecks(null, ['--scope=brain'], 'config-file-path');
       // The disk diagnosis names the actual state (missing → init pointer)…
       const dirCheck = findCheck(checks, 'pglite_data_dir');
@@ -131,20 +131,20 @@ describe('pglite_scratch_probe — buildChecks gating (#2674)', () => {
 
   test('cost gate: --fast never pays the probe, even with a failed pglite engine', async () => {
     const { home } = makePgliteHome();
-    await withEnv({ ...NO_DB_ENV, GBRAIN_HOME: home }, async () => {
+    await withEnv({ ...NO_DB_ENV, TENX_HOME: home }, async () => {
       const checks = await buildChecks(null, ['--fast', '--scope=brain'], 'config-file-path');
       expect(findCheck(checks, 'pglite_scratch_probe')).toBeUndefined();
     });
   });
 
   test('cost gate: engine=null with a NON-pglite config does not probe', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-probe-home-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-probe-home-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'postgres', database_url: 'postgres://localhost/nope' }),
     );
-    await withEnv({ ...NO_DB_ENV, GBRAIN_HOME: home }, async () => {
+    await withEnv({ ...NO_DB_ENV, TENX_HOME: home }, async () => {
       const checks = await buildChecks(null, ['--scope=brain'], 'config-file-path');
       expect(findCheck(checks, 'pglite_scratch_probe')).toBeUndefined();
     });
@@ -154,7 +154,7 @@ describe('pglite_scratch_probe — buildChecks gating (#2674)', () => {
     'on demand: --probe-pglite with no init failure reports the runtime as healthy (ok)',
     async () => {
       const { home } = makePgliteHome();
-      await withEnv({ ...NO_DB_ENV, GBRAIN_HOME: home }, async () => {
+      await withEnv({ ...NO_DB_ENV, TENX_HOME: home }, async () => {
         // --fast keeps the walk cheap; the explicit flag still wins.
         const checks = await buildChecks(null, ['--fast', '--probe-pglite', '--scope=brain'], 'config-file-path');
         const check = findCheck(checks, 'pglite_scratch_probe');
@@ -171,8 +171,8 @@ describe('pglite_scratch_probe — doctorReportRemote parity (#2674)', () => {
   test(
     'a dead PGLite connection with an abort-class error triggers the probe and blames the store',
     async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-probe-home-'));
-      await withEnv({ ...NO_DB_ENV, GBRAIN_HOME: home }, async () => {
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-probe-home-'));
+      await withEnv({ ...NO_DB_ENV, TENX_HOME: home }, async () => {
         const stub = {
           kind: 'pglite',
           getStats: async () => {
@@ -193,12 +193,12 @@ describe('pglite_scratch_probe — doctorReportRemote parity (#2674)', () => {
   test(
     'a LOCK error on the remote surface must NOT convict the store (the reviewed false positive)',
     async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-probe-home-'));
-      await withEnv({ ...NO_DB_ENV, GBRAIN_HOME: home }, async () => {
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-probe-home-'));
+      await withEnv({ ...NO_DB_ENV, TENX_HOME: home }, async () => {
         const stub = {
           kind: 'pglite',
           getStats: async () => {
-            throw new Error('Could not acquire PGLite lock. Another gbrain process is using the database.');
+            throw new Error('Could not acquire PGLite lock. Another tenxbrain process is using the database.');
           },
         } as unknown as BrainEngine;
         const report = await doctorReportRemote(stub);

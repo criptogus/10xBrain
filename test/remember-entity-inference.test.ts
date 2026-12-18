@@ -50,7 +50,7 @@ beforeAll(async () => {
   await putEntity('people/alice-example', 'Alice Example', 'person');
   await putEntity('people/dana-private-example', 'Dana Private-Example', 'person', '# Dana', { visibility: 'private' });
   await putEntity('companies/broken-fence-example', 'Broken Fence Example', 'company',
-    '# Broken\n\n<!--- gbrain:facts:begin -->\n| # | claim |\n');
+    '# Broken\n\n<!--- tenxbrain:facts:begin -->\n| # | claim |\n');
 }, 60_000);
 afterAll(async () => {
   await disposePersistenceConsumer(engine);

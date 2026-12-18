@@ -18,7 +18,7 @@ RUN apt-get update \
 WORKDIR /app
 
 # Dependency layer first for build caching. Lifecycle scripts stay on
-# (@electric-sql/pglite is a trustedDependency); gbrain itself ships none, so
+# (@electric-sql/pglite is a trustedDependency); tenxbrain itself ships none, so
 # the layer needs nothing from scripts/ or src/. patches/ is copied so a
 # future `patchedDependencies` entry cannot break this layer.
 COPY package.json bun.lock bunfig.toml ./

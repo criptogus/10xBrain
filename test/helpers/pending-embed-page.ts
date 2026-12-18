@@ -1,6 +1,6 @@
 /**
  * A published put_page in a fresh source whose chunks have no vector and whose embedding effect is queued but not
- * due for an hour, so a test decides when (and whether) the effect runs. Call it under a GBRAIN_HOME the test owns.
+ * due for an hour, so a test decides when (and whether) the effect runs. Call it under a TENX_HOME the test owns.
  */
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../../src/core/engine.ts';

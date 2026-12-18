@@ -1,6 +1,6 @@
 /**
  * When every dangling alias belongs to a soft-deleted page (`orphaned` is empty), `dangling_aliases`
- * must report ok/info with no fix so doctor does not attach a no-op `gbrain repair aliases` action (#11178).
+ * must report ok/info with no fix so doctor does not attach a no-op `tenxbrain repair aliases` action (#11178).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
@@ -53,6 +53,6 @@ describe('dangling_aliases with soft-deleted pages (#11178)', () => {
     expect(check.status).toBe('warn');
     expect(check.severity).toBeUndefined();
     expect(check.fix).toBeDefined();
-    expect((check.fix as { argv?: string[] }).argv).toEqual(['gbrain', 'repair', 'aliases', '--source', 'default']);
+    expect((check.fix as { argv?: string[] }).argv).toEqual(['tenxbrain', 'repair', 'aliases', '--source', 'default']);
   });
 });

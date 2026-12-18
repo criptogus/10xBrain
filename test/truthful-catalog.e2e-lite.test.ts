@@ -36,13 +36,13 @@
  *       test/e2e/serve-http-oauth.test.ts.
  *
  * Config is pinned on the DB plane (which wins the dual-plane read) so the
- * developer's real ~/.gbrain/config.json can never flip an assertion, and
- * GBRAIN_HOME is redirected to a tmpdir for the file plane. mcp.strict_params
+ * developer's real ~/.tenxbrain/config.json can never flip an assertion, and
+ * TENX_HOME is redirected to a tmpdir for the file plane. mcp.strict_params
  * is pinned 'reject' so no garbage-arg probe can ever execute a write handler
  * (FOV-6c: exactly ONE warn-mode case below, probing a READ op only).
  *
  * Wall-clock budget: the whole file should finish in < 3 minutes (ENG-21).
- * The budget is ENFORCED only under GBRAIN_TEST_ENFORCE_E5_BUDGET=1 (a loaded CI
+ * The budget is ENFORCED only under TENX_TEST_ENFORCE_E5_BUDGET=1 (a loaded CI
  * shard or laptop makes wall-clock assertions flaky); otherwise an overrun
  * warns loudly so drift is still visible.
  */
@@ -93,15 +93,15 @@ const LEGACY_DEFAULT_SCOPES = ['read', 'write', 'admin'];
 
 /**
  * Hermetic env pins, applied via withEnv (the repo's R1-compliant pattern):
- * the file config plane reads $GBRAIN_HOME/.gbrain/config.json, and a stray
- * GBRAIN_MCP_FORCE_SURFACE would silently narrow every resolved surface.
+ * the file config plane reads $TENX_HOME/.tenxbrain/config.json, and a stray
+ * TENX_MCP_FORCE_SURFACE would silently narrow every resolved surface.
  * All decision-relevant config is ALSO pinned on the DB plane (which wins
  * the dual-plane reads), so the pins are belt-and-suspenders.
  */
 const home = mkdtempSync(join(tmpdir(), 'e5-truthful-catalog-'));
 const ENV_PINS: Record<string, string | undefined> = {
-  GBRAIN_HOME: home,
-  GBRAIN_MCP_FORCE_SURFACE: undefined,
+  TENX_HOME: home,
+  TENX_MCP_FORCE_SURFACE: undefined,
 };
 
 /** test() wrapper: every body runs under the hermetic env pins. */
@@ -423,7 +423,7 @@ describe('E5 truthful catalog — legacy bearer transport (real HTTP, PGLite)', 
       expect(denied.envelope?.error).toBe('permission_denied');
       expect(denied.envelope?.message).toBe('Tool requires agent scope');
       expect(denied.envelope).toMatchObject({ code: 'insufficient_scope', reason: 'insufficient_scope', fix: { actor: 'host_admin', next: 'tell_user_to_run' } });
-      expect((denied.envelope as { fix?: { argv?: string[] } }).fix?.argv?.slice(0, 2)).toEqual(['gbrain', 'auth']);
+      expect((denied.envelope as { fix?: { argv?: string[] } }).fix?.argv?.slice(0, 2)).toEqual(['tenxbrain', 'auth']);
     }
   });
 
@@ -481,19 +481,19 @@ describe('E5 truthful catalog — legacy bearer transport (real HTTP, PGLite)', 
     }
   });
 
-  e5test('GST-4958: HTTP X-Gbrain-Client serves legacy {name, one_line}[] to pre-PR bridges and compact string[] to upgraded bridges and direct MCP', async () => {
+  e5test('GST-4958: HTTP X-tenxbrain-Client serves legacy {name, one_line}[] to pre-PR bridges and compact string[] to upgraded bridges and direct MCP', async () => {
     const callWith = async (clientHeader?: string) => {
       const rpc = await legacyRpc(
         'tools/call',
         { name: 'request_tools', arguments: {} },
-        clientHeader ? { 'X-Gbrain-Client': clientHeader } : undefined,
+        clientHeader ? { 'X-tenxbrain-Client': clientHeader } : undefined,
       );
       const result = rpc.result as ToolResult;
       expect(result.isError ?? false).toBe(false);
       return JSON.parse(result.content[0].text) as { catalog: Array<{ area: string; tools: unknown[] }> };
     };
-    const legacy = await callWith('gbrain-stdio-bridge/0.60.700.0');
-    const upgraded = await callWith('gbrain-stdio-bridge/0.60.700.0+compact-catalog');
+    const legacy = await callWith('tenxbrain-stdio-bridge/0.60.700.0');
+    const upgraded = await callWith('tenxbrain-stdio-bridge/0.60.700.0+compact-catalog');
     const direct = await callWith(undefined);
     expect(typeof legacy.catalog[0]?.tools[0]).toBe('object');
     expect(typeof (legacy.catalog[0]?.tools[0] as { name?: unknown })?.name).toBe('string');
@@ -858,7 +858,7 @@ describe('E5 budget', () => {
         `trim probe work or split cells before raising this budget.`;
       // Machine load makes wall-clock assertions flaky — hard-fail only when
       // the budget gate is explicitly armed (dedicated perf lane / local run).
-      if (process.env.GBRAIN_TEST_ENFORCE_E5_BUDGET === '1') throw new Error(msg);
+      if (process.env.TENX_TEST_ENFORCE_E5_BUDGET === '1') throw new Error(msg);
       console.warn(msg);
     }
   });

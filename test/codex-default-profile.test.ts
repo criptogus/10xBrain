@@ -13,11 +13,11 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { acquireLock, releaseLock } from '../src/core/pglite-lock.ts';
 import { CORE_PROFILE, FULL_PROFILE, registrationProfile, STARTER_PROFILE } from '../src/core/mcp-registration.ts';
 import { harnessDefaultProfile, readSessionWidenDb, type DbWidenRead } from '../src/commands/setup-codex-default.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
-const cfg = (mcp: Record<string, unknown> = {}): GBrainConfig => ({ engine: 'pglite', database_path: '/nonexistent/brain.pglite', mcp } as GBrainConfig);
+const cfg = (mcp: Record<string, unknown> = {}): TenxBrainConfig => ({ engine: 'pglite', database_path: '/nonexistent/brain.pglite', mcp } as TenxBrainConfig);
 const reader = (r: DbWidenRead) => { const calls: number[] = []; return { calls, read: async () => { calls.push(1); return r; } }; };
 
 describe('Codex default registration profile', () => {
@@ -52,16 +52,16 @@ describe('harnessDefaultProfile', () => {
 describe('readSessionWidenDb on a real PGLite brain', () => {
   let db = '';
   beforeAll(async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-widen-')); roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-widen-')); roots.push(root);
     db = join(root, 'brain.pglite');
-    expect(await readSessionWidenDb({ engine: 'pglite', database_path: db } as GBrainConfig)).toEqual({ value: null });
+    expect(await readSessionWidenDb({ engine: 'pglite', database_path: db } as TenxBrainConfig)).toEqual({ value: null });
     const engine = new PGLiteEngine();
     await engine.connect({ engine: 'pglite', database_path: db });
     try { await engine.initSchema(); await engine.setConfig('mcp.allow_session_widen', 'false'); } finally { await engine.disconnect(); }
   }, 60_000);
 
   test('reads the row and gives up on a held lock', async () => {
-    const c = { engine: 'pglite', database_path: db } as GBrainConfig;
+    const c = { engine: 'pglite', database_path: db } as TenxBrainConfig;
     expect(await readSessionWidenDb(c)).toEqual({ value: 'false' });
     const lock = await acquireLock(db);
     try {

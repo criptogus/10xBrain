@@ -22,7 +22,7 @@ import { completeWrite, LOCK_COUNTERS_SQL } from '../src/core/persistence/journa
 import { principalKey, requestPrincipal, type WriteRequest } from '../src/core/persistence/model.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-group-completion-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-group-completion-'));
 const engines: BrainEngine[] = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -47,7 +47,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await disposePersistenceConsumer(engine); await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
@@ -77,7 +77,7 @@ const states = async (engine: BrainEngine, rows: WriteRequest[]) => (await engin
   'SELECT id,state,execution_token FROM persistence_requests WHERE id=ANY($1::uuid[]) ORDER BY sequence', [rows.map(row => row.id)]));
 const outcomes = (rows: WriteRequest[]) => rows.map(row => ({ status: 'created', slug: row.slug, source_id: row.source_id }));
 
-test('set-based completion commits every member in one statement and releases their counter reservations', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('set-based completion commits every member in one statement and releases their counter reservations', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, 4);
     await sync(engine, f.id);
@@ -94,7 +94,7 @@ test('set-based completion commits every member in one statement and releases th
 }), 300_000);
 
 for (const fault of ['claim lost', 'already terminal', 'terminal reservation exceeded'] as const) {
-  test(`a short RETURNING (${fault}) rolls the group back and the single path gives each member its own outcome`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test(`a short RETURNING (${fault}) rolls the group back and the single path gives each member its own outcome`, async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const f = await fixture(engine, 3);
       await sync(engine, f.id);
@@ -120,7 +120,7 @@ for (const fault of ['claim lost', 'already terminal', 'terminal reservation exc
   }), 300_000);
 }
 
-test('the counters are held for the lock and one completion statement, pipelined on Postgres', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('the counters are held for the lock and one completion statement, pipelined on Postgres', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, 5);
     await sync(engine, f.id);
@@ -149,7 +149,7 @@ test('the counters are held for the lock and one completion statement, pipelined
   }
 }), 300_000);
 
-test('a page publication reads the page once before and once after apply, on create, update and delete', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a page publication reads the page once before and once after apply, on create, update and delete', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const reads = new Map<string, number>();
     const original = engine.readPageSnapshot;

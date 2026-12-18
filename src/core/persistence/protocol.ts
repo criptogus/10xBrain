@@ -54,7 +54,7 @@ export async function declarePersistenceProtocol(tx: DeclaringEngine): Promise<v
  */
 export async function declareDurablePersistence(tx: SqlEngine, lockTimeout = '1s', statementTimeout = '5s', idleInTransaction?: string): Promise<string | null> {
   const idle = idleInTransaction === undefined ? '' : "set_config('idle_in_transaction_session_timeout',$3,true),";
-  const [row] = await tx.executeRaw<{ brain: string | null }>(`SELECT ${idle}set_config('gbrain.persistence_protocol','2',true),set_config('synchronous_commit','on',true),
+  const [row] = await tx.executeRaw<{ brain: string | null }>(`SELECT ${idle}set_config('tenxbrain.persistence_protocol','2',true),set_config('synchronous_commit','on',true),
     set_config('lock_timeout',$1,true),set_config('statement_timeout',$2,true),${BRAIN_SHARE}`,
     idleInTransaction === undefined ? [lockTimeout, statementTimeout] : [lockTimeout, statementTimeout, idleInTransaction]);
   if ((tx as { _pageTransaction?: boolean })._pageTransaction === true) declared.add(tx);
@@ -74,7 +74,7 @@ export function isPersistenceDeclaration(statement: string): boolean {
   return !statement.includes(';') && DECLARATION.test(statement.trim());
 }
 
-export const PERSISTENCE_PROTOCOL_PREDICATE = "set_config('gbrain.persistence_protocol','2',true)='2'";
+export const PERSISTENCE_PROTOCOL_PREDICATE = "set_config('tenxbrain.persistence_protocol','2',true)='2'";
 
 /** #10357: a consumer that executes multi-file skill_bundle Git effects; older protocol-2 workers would treat them as single-file effects or drop Git durability. */
 export const SKILL_BUNDLE_GIT_CAPABILITY = 'skill_bundle_git_1';
@@ -91,7 +91,7 @@ export function assertMutationProtocol(row: Pick<WriteRequest, 'target_kind' | '
   if (((row.target_kind ?? 'page') === 'page' && (row.protocol_version ?? 1) === 1)
     || (row.target_kind === 'skill_bundle' && row.protocol_version === 2)) return;
   throw opError('unsupported_mutation_protocol', 'This consumer does not support the request target and protocol version.',
-    `This gbrain process cannot apply ${row.target_kind ?? 'page'} requests at protocol ${row.protocol_version ?? 1}, so it left the request untouched. A newer gbrain wrote it: upgrading gbrain on this host (the user's call) lets it be applied.`);
+    `This tenxbrain process cannot apply ${row.target_kind ?? 'page'} requests at protocol ${row.protocol_version ?? 1}, so it left the request untouched. A newer tenxbrain wrote it: upgrading tenxbrain on this host (the user's call) lets it be applied.`);
 }
 
 export async function assertSharedSkillPersistence(engine: SqlEngine, sourceId?: string): Promise<void> {

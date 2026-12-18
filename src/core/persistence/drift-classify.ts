@@ -42,7 +42,7 @@ import {
   pathFirstParentCommits, readCoreFileMode, type GitTreeEntryInfo,
 } from './pending-import.ts';
 import { readGitHold, readSyncImportProvenance } from './sync-holds.ts';
-import { gbrainWroteHeldBytes } from './unimported-file.ts';
+import { tenxbrainWroteHeldBytes } from './unimported-file.ts';
 import { filterOwnedRefusal, nullBytesRefusal } from './sync-entry-fault.ts';
 import { assertSyncPageOrigin } from './sync-origin.ts';
 import { loadRepairBusySet, repairBusy } from './repair-busy.ts';
@@ -362,7 +362,7 @@ export async function checkMatchedFileHeadFence(
     }
   }
   // HEAD !== disk (or absent in HEAD / unsafe_git_state): allow ONLY when an open non-push-only Git effect carries
-  // a matching head_pin proving HEAD is strictly gbrain's own pre-commit baseline (back-to-back writes).
+  // a matching head_pin proving HEAD is strictly tenxbrain's own pre-commit baseline (back-to-back writes).
   const openPin = await findOldestUnresolvedGitEffectPin(
     engine, input.sourceId, input.sourceIncarnation, input.worktreeId, relToWorktree, input.slug, input.snapshot.page.id,
   );
@@ -543,7 +543,7 @@ interface AncestorProofResult {
 }
 
 /**
- * Step 3: positive revision-bound ancestor proof (reusing `readSyncImportProvenance`, `gbrainWroteHeldBytes`
+ * Step 3: positive revision-bound ancestor proof (reusing `readSyncImportProvenance`, `tenxbrainWroteHeldBytes`
  * narrowed to `snapshot.revision`, and `readRevisionAttestations`), checking every ancestor blob's type & size via
  * `git cat-file --batch-check` BEFORE loading its bytes (Loop 3 #8b).
  */
@@ -599,7 +599,7 @@ async function proveRevisionBoundAncestor(
       revProv.blob_oid === meta.oid || revProv.disk_blob_oid === meta.oid
       || revProv.raw_sha256 === rawHash || revProv.disk_sha256 === rawHash
     );
-    const effectMatch = provMatch || await gbrainWroteHeldBytes(
+    const effectMatch = provMatch || await tenxbrainWroteHeldBytes(
       engine,
       { source_id: input.sourceId, slug: input.slug, raw_file_hash: rawHash, page_id: input.snapshot.page.id },
       { revisionOnly: input.snapshot.revision, committedOnly: true, sourcePath: input.sourcePath },
@@ -935,9 +935,9 @@ export async function resolveClassifiedFileDrift(
     }
     if (verdict.kind === 'uncommitted_local_edit') {
       const err = opError('source_changed', 'The canonical file has an uncommitted local edit.',
-        `The canonical file of ${row.slug} in source ${row.source_id} has an uncommitted local edit (not yet committed to Git), so nothing was written. Commit or finish editing the file, or run gbrain sources reconcile ${row.source_id} ${row.slug} --brain host --preview, then retry with a new request_id.`,
+        `The canonical file of ${row.slug} in source ${row.source_id} has an uncommitted local edit (not yet committed to Git), so nothing was written. Commit or finish editing the file, or run tenxbrain sources reconcile ${row.source_id} ${row.slug} --brain host --preview, then retry with a new request_id.`,
         { detail: 'file_database_drift', reason: 'uncommitted_local_edit', fix: readFix(`Previews how page ${row.slug}'s canonical file and database copy reconcile; a preview never changes canonical content.`,
-          { argv: ['gbrain', 'sources', 'reconcile', row.source_id, row.slug, '--brain', 'host', '--preview'] }) });
+          { argv: ['tenxbrain', 'sources', 'reconcile', row.source_id, row.slug, '--brain', 'host', '--preview'] }) });
       throw Object.assign(err, {
         localEdit: { root: input.root, path: input.path },
         uncommittedEdit: { root: input.root, path: input.path, relPath: verdict.relPath, mtimeMs: verdict.mtimeMs, headCommit: verdict.headCommit, headBlob: verdict.headBlob },
@@ -1212,12 +1212,12 @@ export async function assertNewFileHeadFence(
     throw opError('source_changed', 'Could not verify Git HEAD before creating the canonical file.',
       `Git HEAD or index could not be inspected for ${row.slug} in source ${row.source_id}, so nothing was written. Inspect git status on the brain host, then retry with a new request_id.`,
       { detail: 'file_database_drift', fix: readFix(`Previews how page ${row.slug}'s canonical file and database copy reconcile; a preview never changes canonical content.`,
-        { argv: ['gbrain', 'sources', 'reconcile', row.source_id, row.slug, '--brain', 'host', '--preview'] }) });
+        { argv: ['tenxbrain', 'sources', 'reconcile', row.source_id, row.slug, '--brain', 'host', '--preview'] }) });
   }
   throw opError('source_changed', check.kind === 'staged' ? 'The canonical path already has staged changes in Git.' : 'The canonical path already exists in Git HEAD.',
-    `The canonical path of ${row.slug} in source ${row.source_id} is absent on disk but already exists in Git ${check.kind === 'staged' ? 'index' : 'HEAD'}, so nothing was written. Inspect git status or run gbrain sources sync ${row.source_id}, then retry with a new request_id.`,
+    `The canonical path of ${row.slug} in source ${row.source_id} is absent on disk but already exists in Git ${check.kind === 'staged' ? 'index' : 'HEAD'}, so nothing was written. Inspect git status or run tenxbrain sources sync ${row.source_id}, then retry with a new request_id.`,
     { detail: 'file_database_drift', fix: readFix(`Previews how page ${row.slug}'s canonical file and database copy reconcile; a preview never changes canonical content.`,
-      { argv: ['gbrain', 'sources', 'reconcile', row.source_id, row.slug, '--brain', 'host', '--preview'] }) });
+      { argv: ['tenxbrain', 'sources', 'reconcile', row.source_id, row.slug, '--brain', 'host', '--preview'] }) });
 }
 
 export async function assertMatchedFileHeadFence(
@@ -1249,9 +1249,9 @@ export async function assertMatchedFileHeadFence(
   }));
   if (!fence.ok) {
     throw opError('source_changed', 'The canonical file does not match Git HEAD.',
-      `The canonical file of ${row.slug} in source ${row.source_id} matches the database copy but disagrees with Git HEAD (${fence.reason}), so nothing was written. Inspect git status or run gbrain sources sync ${row.source_id}, then retry with a new request_id.`,
+      `The canonical file of ${row.slug} in source ${row.source_id} matches the database copy but disagrees with Git HEAD (${fence.reason}), so nothing was written. Inspect git status or run tenxbrain sources sync ${row.source_id}, then retry with a new request_id.`,
       { detail: 'file_database_drift', fix: readFix(`Previews how page ${row.slug}'s canonical file and database copy reconcile; a preview never changes canonical content.`,
-        { argv: ['gbrain', 'sources', 'reconcile', row.source_id, row.slug, '--brain', 'host', '--preview'] }) });
+        { argv: ['tenxbrain', 'sources', 'reconcile', row.source_id, row.slug, '--brain', 'host', '--preview'] }) });
   }
   return fence.expectedHeadPin;
 }

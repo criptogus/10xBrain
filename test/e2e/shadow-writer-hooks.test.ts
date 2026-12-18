@@ -1,8 +1,8 @@
 /**
- * Writer hooks on a Postgres primary (src/shadow/writer-hooks.ts, gbrain_note_writer() from migration v332).
+ * Writer hooks on a Postgres primary (src/shadow/writer-hooks.ts, tenxbrain_note_writer() from migration v332).
  *
  * Protects: start hooks every brain table and stop removes every hook, including hooks a killed start or a crashed
- * stop left; a write from a connection no gbrain process claims (another machine, psql) is counted as an unknown
+ * stop left; a write from a connection no tenxbrain process claims (another machine, psql) is counted as an unknown
  * writer path even after it disconnects or a later claimed write overwrites the same row; the trigger never fails or
  * blocks the writer (a broken evidence table becomes a gap row, a broken gap table only a warning); a table added
  * later and a role that cannot record evidence are counted; the start plan declares the hooks.
@@ -42,7 +42,7 @@ const dirs: string[] = [];
 const sockets: Array<ReturnType<typeof postgres>> = [];
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-writer-hooks-pg-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-writer-hooks-pg-'));
   dirs.push(dir);
   return dir;
 }
@@ -110,9 +110,9 @@ d('writer hooks on Postgres', () => {
     await other.end({ timeout: 5 });
     sockets.splice(sockets.indexOf(other), 1);
     // A later claimed write to the same row leaves the final state equal; the hook already saw the other writer.
-    const claimed = connection('gbrain cli:777:abcdef77');
+    const claimed = connection('tenxbrain cli:777:abcdef77');
     await claimed`UPDATE config SET value = 'b' WHERE key = 'hooks-test'`;
-    const o = new WriterObserver({ primary: engine, dir, identity: () => ({ hostId: '11111111-1111-4111-8111-111111111111', applicationName: 'gbrain cli:777:abcdef77', processKind: 'cli', gbrainVersion: 'test' }) });
+    const o = new WriterObserver({ primary: engine, dir, identity: () => ({ hostId: '11111111-1111-4111-8111-111111111111', applicationName: 'tenxbrain cli:777:abcdef77', processKind: 'cli', tenxbrainVersion: 'test' }) });
     o.note();
     while (o.inFlight) await o.inFlight;
     o.stop();
@@ -124,7 +124,7 @@ d('writer hooks on Postgres', () => {
   test('the trigger never fails the write: a broken evidence table becomes a gap row, a broken gap table only a warning', async () => {
     const dir = tempDir();
     await installWriterHooks(engine, dir);
-    const writer = connection('gbrain cli:778:abcdef78');
+    const writer = connection('tenxbrain cli:778:abcdef78');
     await engine.executeRaw('ALTER TABLE engine_writer_sessions RENAME TO engine_writer_sessions_moved');
     try {
       await writer`INSERT INTO config (key, value) VALUES ('hooks-gap', '1') ON CONFLICT (key) DO NOTHING`;
@@ -145,8 +145,8 @@ d('writer hooks on Postgres', () => {
   test('the trigger never waits: a writer in an open transaction does not block another connection of the same process', async () => {
     const dir = tempDir();
     await installWriterHooks(engine, dir);
-    const a = connection('gbrain serve:779:abcdef79');
-    const b = connection('gbrain serve:779:abcdef79');
+    const a = connection('tenxbrain serve:779:abcdef79');
+    const b = connection('tenxbrain serve:779:abcdef79');
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
     const tx = a.begin(async (t) => { await t`INSERT INTO config (key, value) VALUES ('hooks-a', '1')`; await held; });
@@ -199,7 +199,7 @@ d('writer hooks on Postgres', () => {
     const phrase = `pw-${role}`; // the throwaway role's login phrase, built from its own name
     url.username = role;
     Object.assign(url, { password: phrase });
-    const sql = postgres(url.toString(), { max: 1, connection: { application_name: `gbrain cli:900:${role.slice(-8)}` }, onnotice: () => undefined });
+    const sql = postgres(url.toString(), { max: 1, connection: { application_name: `tenxbrain cli:900:${role.slice(-8)}` }, onnotice: () => undefined });
     sockets.push(sql);
     return {
       sql, role,
@@ -244,7 +244,7 @@ d('writer hooks on Postgres', () => {
   test('a repair that finds the manifest not `installed` does nothing, so it cannot undo a stop or an install in progress', async () => {
     const dir = tempDir();
     await installWriterHooks(engine, dir);
-    await engine.executeRaw('DROP TRIGGER gbrain_writer_note ON config');
+    await engine.executeRaw('DROP TRIGGER tenxbrain_writer_note ON config');
     await removeWriterHooks(engine, dir);
     expect(await ensureWriterHooks(engine, dir)).toEqual([]);
     expect(await listHookedTables(engine)).toEqual([]);
@@ -258,11 +258,11 @@ d('writer hooks on Postgres', () => {
   test('a repair running while stop removes the hooks cannot leave a hook behind', async () => {
     const dir = tempDir();
     await installWriterHooks(engine, dir);
-    await engine.executeRaw('DROP TRIGGER gbrain_writer_note ON config');
+    await engine.executeRaw('DROP TRIGGER tenxbrain_writer_note ON config');
     // Run the repair and the removal together, several times, in both start orders; the catalog must end with no hook.
     for (let i = 0; i < 4; i++) {
       await installWriterHooks(engine, dir);
-      await engine.executeRaw('DROP TRIGGER gbrain_writer_note ON config');
+      await engine.executeRaw('DROP TRIGGER tenxbrain_writer_note ON config');
       const results = await Promise.allSettled(i % 2 === 0
         ? [ensureWriterHooks(engine, dir), removeWriterHooks(engine, dir)]
         : [removeWriterHooks(engine, dir), ensureWriterHooks(engine, dir)]);
@@ -324,16 +324,16 @@ d('writer hooks on Postgres', () => {
     expect((await evidence()).unhooked).toBe(0);
     const unclaimed = connection('psql');
     for (const [name, sqlText] of [
-      ['disabled', 'ALTER TABLE config DISABLE TRIGGER gbrain_writer_note'],
-      ['replica-only', 'ALTER TABLE config ENABLE REPLICA TRIGGER gbrain_writer_note'],
-      ['wrong events', 'DROP TRIGGER gbrain_writer_note ON config; CREATE TRIGGER gbrain_writer_note AFTER INSERT ON config FOR EACH STATEMENT EXECUTE FUNCTION gbrain_note_writer()'],
-      ['always-enabled', 'DROP TRIGGER gbrain_writer_note ON config; CREATE TRIGGER gbrain_writer_note AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON config FOR EACH STATEMENT EXECUTE FUNCTION gbrain_note_writer(); ALTER TABLE config DISABLE TRIGGER gbrain_writer_note; ALTER TABLE config ENABLE ALWAYS TRIGGER gbrain_writer_note'],
+      ['disabled', 'ALTER TABLE config DISABLE TRIGGER tenxbrain_writer_note'],
+      ['replica-only', 'ALTER TABLE config ENABLE REPLICA TRIGGER tenxbrain_writer_note'],
+      ['wrong events', 'DROP TRIGGER tenxbrain_writer_note ON config; CREATE TRIGGER tenxbrain_writer_note AFTER INSERT ON config FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_note_writer()'],
+      ['always-enabled', 'DROP TRIGGER tenxbrain_writer_note ON config; CREATE TRIGGER tenxbrain_writer_note AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON config FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_note_writer(); ALTER TABLE config DISABLE TRIGGER tenxbrain_writer_note; ALTER TABLE config ENABLE ALWAYS TRIGGER tenxbrain_writer_note'],
     ] as const) {
       await engine.executeRaw(sqlText);
       const broken = name !== 'always-enabled';
       expect([name, (await evidence()).unhooked]).toEqual([name, broken ? 1 : 0]);
       if (broken) {
-        // A write from a connection no gbrain process claims: the swap's unknown count must refuse while the hook is broken.
+        // A write from a connection no tenxbrain process claims: the swap's unknown count must refuse while the hook is broken.
         await unclaimed`INSERT INTO config (key, value) VALUES (${`hooks-${name}`}, '1') ON CONFLICT (key) DO NOTHING`;
         const before = (await evidence()).gaps;
         expect(await ensureWriterHooks(engine, dir)).toEqual(['config']);
@@ -349,8 +349,8 @@ d('writer hooks on Postgres', () => {
   test('the trigger never waits on an evidence table: a writer commits within a bound while the table is locked, and a gap row records it', async () => {
     const dir = tempDir();
     await installWriterHooks(engine, dir);
-    const locker = connection('gbrain serve:901:abcdef01');
-    const writer = connection('gbrain cli:902:abcdef02');
+    const locker = connection('tenxbrain serve:901:abcdef01');
+    const writer = connection('tenxbrain cli:902:abcdef02');
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
     const locked = locker.begin(async (t) => { await t`LOCK TABLE engine_writer_sessions IN ACCESS EXCLUSIVE MODE`; await held; });
@@ -395,17 +395,17 @@ d('writer hooks on Postgres', () => {
   test('a session row held by another transaction is skipped, not waited on, and the skip is a gap; the next write refreshes it once it is free', async () => {
     const dir = tempDir();
     await installWriterHooks(engine, dir);
-    const writer = connection('gbrain serve:903:abcdef03');
+    const writer = connection('tenxbrain serve:903:abcdef03');
     const holder = connection('psql');
     await writer`INSERT INTO config (key, value) VALUES ('hooks-row-1', '1') ON CONFLICT (key) DO NOTHING`;
     const age = async (): Promise<number> => (await engine.executeRaw<{ s: number }>(
-      `SELECT extract(epoch FROM clock_timestamp() - last_seen)::int AS s FROM engine_writer_sessions WHERE application_name = 'gbrain serve:903:abcdef03'`))[0]!.s;
-    await engine.executeRaw(`UPDATE engine_writer_sessions SET last_seen = clock_timestamp() - interval '11 minutes' WHERE application_name = 'gbrain serve:903:abcdef03'`);
+      `SELECT extract(epoch FROM clock_timestamp() - last_seen)::int AS s FROM engine_writer_sessions WHERE application_name = 'tenxbrain serve:903:abcdef03'`))[0]!.s;
+    await engine.executeRaw(`UPDATE engine_writer_sessions SET last_seen = clock_timestamp() - interval '11 minutes' WHERE application_name = 'tenxbrain serve:903:abcdef03'`);
     expect(await age()).toBeGreaterThanOrEqual(660);
     const gapsBefore = (await evidence()).gaps;
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
-    const tx = holder.begin(async (t) => { await t`SELECT 1 FROM engine_writer_sessions WHERE application_name = 'gbrain serve:903:abcdef03' FOR UPDATE`; await held; });
+    const tx = holder.begin(async (t) => { await t`SELECT 1 FROM engine_writer_sessions WHERE application_name = 'tenxbrain serve:903:abcdef03' FOR UPDATE`; await held; });
     await new Promise((r) => setTimeout(r, 200));
     const started = Date.now();
     await writer`UPDATE config SET value = '2' WHERE key = 'hooks-row-1'`;
@@ -497,10 +497,10 @@ d('writer hooks on Postgres', () => {
     const holder = connection('psql');
     try {
       await sessionOnly.sql`INSERT INTO config (key, value) VALUES ('hooks-session-only-1', '1')`;
-      await engine.executeRaw(`UPDATE engine_writer_sessions SET last_seen = clock_timestamp() - interval '11 minutes' WHERE application_name LIKE 'gbrain cli:900:%'`);
+      await engine.executeRaw(`UPDATE engine_writer_sessions SET last_seen = clock_timestamp() - interval '11 minutes' WHERE application_name LIKE 'tenxbrain cli:900:%'`);
       let release!: () => void;
       const held = new Promise<void>((r) => { release = r; });
-      const tx = holder.begin(async (t) => { await t`SELECT 1 FROM engine_writer_sessions WHERE application_name LIKE 'gbrain cli:900:%' FOR UPDATE`; await held; });
+      const tx = holder.begin(async (t) => { await t`SELECT 1 FROM engine_writer_sessions WHERE application_name LIKE 'tenxbrain cli:900:%' FOR UPDATE`; await held; });
       await new Promise((r) => setTimeout(r, 200));
       await sessionOnly.sql`INSERT INTO config (key, value) VALUES ('hooks-session-only-2', '1')`;
       release();
@@ -558,7 +558,7 @@ d('writer hooks on Postgres', () => {
     const view = new Proxy(engine, { get: (t, p) => (p === 'disconnect' ? async () => undefined : Reflect.get(t, p, t)) });
     const t0 = new Date(Date.now() - 2 * 3_600_000);
     const make = (at: Date) => ({ config: () => config, out: (l: string) => out.push(l), err: (l: string) => out.push(l), openPrimary: async () => view as never, loadAddon: async () => ({ ok: true }) as never, now: () => at });
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       expect(await runEngineShadow(['start', '--plan'], make(t0))).toBe(0);
       const planHash = out.find(l => l.startsWith('plan_hash: '))!.slice('plan_hash: '.length);
       expect(await runEngineShadow(['start', '--yes', '--expect', planHash], make(t0))).toBe(0);
@@ -614,7 +614,7 @@ d('writer hooks on Postgres', () => {
     expect((await evidence()).unhooked).toBe(0);
     expect(readWriterHooksManifest(dir)?.state).toBe('installed');
     // A restart over a disabled hook leaves every hook effective (or fails whole): never a quietly disabled one.
-    await engine.executeRaw('ALTER TABLE config DISABLE TRIGGER gbrain_writer_note');
+    await engine.executeRaw('ALTER TABLE config DISABLE TRIGGER tenxbrain_writer_note');
     expect((await evidence()).unhooked).toBe(1);
     await installWriterHooks(engine, dir);
     expect((await evidence()).unhooked).toBe(0);
@@ -628,7 +628,7 @@ d('writer hooks on Postgres', () => {
     const view = new Proxy(engine, { get: (t, p) => (p === 'disconnect' ? async () => undefined : Reflect.get(t, p, t)) });
     const make = () => ({ config: () => config, out: (l: string) => out.push(l), err: (l: string) => out.push(l), openPrimary: async () => view as never, loadAddon: async () => ({ ok: true }) as never, now: () => new Date() });
     const t0 = new Date(Date.now() - 3 * 3_600_000);
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const { shadowBrainKey, shadowDirFor, readShadowState } = await import('../../src/shadow/state.ts');
       const dir = shadowDirFor(shadowBrainKey(config)!);
       expect(await runEngineShadow(['start', '--plan'], make())).toBe(0);
@@ -661,17 +661,17 @@ d('writer hooks on Postgres', () => {
     await installWriterHooks(engine, dir);
     const hostA = '11111111-1111-4111-8111-111111111111';
     const hostB = '22222222-2222-4222-8222-222222222222';
-    // Host A is observed now; host B claimed 'gbrain serve:910:abcdef10' eight days ago and no longer claims anything.
-    await engine.executeRaw(`INSERT INTO engine_writer_observations (host_id, application_name, process_kind, gbrain_version, first_seen, last_seen) VALUES
-      ($1, 'gbrain cli:911:abcdef11', 'cli', 'test', now(), now()),
-      ($2, 'gbrain serve:910:abcdef10', 'serve', 'test', now() - interval '8 days', now() - interval '8 days')`, [hostA, hostB]);
-    const writer = connection('gbrain serve:910:abcdef10');
+    // Host A is observed now; host B claimed 'tenxbrain serve:910:abcdef10' eight days ago and no longer claims anything.
+    await engine.executeRaw(`INSERT INTO engine_writer_observations (host_id, application_name, process_kind, tenxbrain_version, first_seen, last_seen) VALUES
+      ($1, 'tenxbrain cli:911:abcdef11', 'cli', 'test', now(), now()),
+      ($2, 'tenxbrain serve:910:abcdef10', 'serve', 'test', now() - interval '8 days', now() - interval '8 days')`, [hostA, hostB]);
+    const writer = connection('tenxbrain serve:910:abcdef10');
     await writer`INSERT INTO config (key, value) VALUES ('hooks-expired-claim', '1') ON CONFLICT (key) DO NOTHING`;
     const ev = await readWriterEvidence(engine, new Date(Date.now() - 7 * 86_400_000), true, WRITER_HOOK_TRIGGER, WRITER_EVIDENCE_TABLES);
     expect(ev.hosts).toBe(1);
     expect(ev.unresolved).toBe(1);
     // A claim inside the window resolves it.
-    await engine.executeRaw(`UPDATE engine_writer_observations SET last_seen = now() WHERE application_name = 'gbrain serve:910:abcdef10'`);
+    await engine.executeRaw(`UPDATE engine_writer_observations SET last_seen = now() WHERE application_name = 'tenxbrain serve:910:abcdef10'`);
     expect((await readWriterEvidence(engine, new Date(Date.now() - 7 * 86_400_000), true, WRITER_HOOK_TRIGGER, WRITER_EVIDENCE_TABLES)).unresolved).toBe(0);
   }, 60_000);
 
@@ -681,11 +681,11 @@ d('writer hooks on Postgres', () => {
     const unclaimed = connection('psql');
     const ran: string[] = [];
     for (const [name, create] of [
-      ['when false', 'AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON config FOR EACH STATEMENT WHEN (false) EXECUTE FUNCTION gbrain_note_writer()'],
-      ['column list', 'AFTER INSERT OR UPDATE OF value OR DELETE OR TRUNCATE ON config FOR EACH STATEMENT EXECUTE FUNCTION gbrain_note_writer()'],
+      ['when false', 'AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON config FOR EACH STATEMENT WHEN (false) EXECUTE FUNCTION tenxbrain_note_writer()'],
+      ['column list', 'AFTER INSERT OR UPDATE OF value OR DELETE OR TRUNCATE ON config FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_note_writer()'],
     ] as const) {
-      await engine.executeRaw(`DROP TRIGGER gbrain_writer_note ON config`);
-      await engine.executeRaw(`CREATE TRIGGER gbrain_writer_note ${create}`).catch(() => undefined);
+      await engine.executeRaw(`DROP TRIGGER tenxbrain_writer_note ON config`);
+      await engine.executeRaw(`CREATE TRIGGER tenxbrain_writer_note ${create}`).catch(() => undefined);
       const hooked = await listHookedTables(engine);
       if (!hooked.includes('config')) continue; // the server refused the shape (a column list needs a row-level trigger): nothing to prove
       ran.push(name);
@@ -713,7 +713,7 @@ d('writer hooks on Postgres', () => {
     try {
       const o = new WriterObserver({
         primary: one, dir, recordFailure: (c) => failures.push(c),
-        identity: () => ({ hostId: '11111111-1111-4111-8111-111111111111', applicationName: 'gbrain cli:920:abcdef20', processKind: 'cli', gbrainVersion: 'test' }),
+        identity: () => ({ hostId: '11111111-1111-4111-8111-111111111111', applicationName: 'tenxbrain cli:920:abcdef20', processKind: 'cli', tenxbrainVersion: 'test' }),
       });
       o.note();
       const started = Date.now();
@@ -743,10 +743,10 @@ d('writer hooks on Postgres', () => {
     // storage mode): hand every command a view whose disconnect does nothing.
     const view = new Proxy(engine, { get: (t, p) => (p === 'disconnect' ? async () => undefined : Reflect.get(t, p, t)) });
     const deps = { config: () => config, out: (l: string) => out.push(l), err: (l: string) => err.push(l), openPrimary: async () => view as never, loadAddon: async () => ({ ok: true }) as never };
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       expect(await runEngineShadow(['start', '--plan'], deps)).toBe(0);
       const planHash = out.find(l => l.startsWith('plan_hash: '))!.slice('plan_hash: '.length);
-      expect(out.join('\n')).toContain('gbrain_writer_note');
+      expect(out.join('\n')).toContain('tenxbrain_writer_note');
       const keep = deps;
       expect(await runEngineShadow(['start', '--yes', '--expect', planHash], keep)).toBe(0);
       expect((await listHookedTables(engine)).length).toBe(await brainTableCount());
@@ -759,7 +759,7 @@ d('writer hooks on Postgres', () => {
   }, 60_000);
 
   test('the start plan declares the hooks on Postgres and not on PGLite', () => {
-    expect(shadowPlan('k', 'postgres', '/d', { sampleRate: 0.1, queueBound: 256 }).plan.writes.some(w => w.includes('gbrain_writer_note'))).toBe(true);
-    expect(shadowPlan('k', 'pglite', '/d', { sampleRate: 0.1, queueBound: 256 }).plan.writes.some(w => w.includes('gbrain_writer_note'))).toBe(false);
+    expect(shadowPlan('k', 'postgres', '/d', { sampleRate: 0.1, queueBound: 256 }).plan.writes.some(w => w.includes('tenxbrain_writer_note'))).toBe(true);
+    expect(shadowPlan('k', 'pglite', '/d', { sampleRate: 0.1, queueBound: 256 }).plan.writes.some(w => w.includes('tenxbrain_writer_note'))).toBe(false);
   });
 });

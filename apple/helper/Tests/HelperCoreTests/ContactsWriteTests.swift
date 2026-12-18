@@ -117,7 +117,7 @@ final class WriteHarness {
         let n = nonce ?? UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         let message = SendSignature.canonical(timestamp: ts, nonce: n, idempotencyKey: batch, body: payload, route: ContactsWriter.route)
         let sig = Base64URL.encode(Array(try! signer.signature(for: Data(message.utf8))))
-        let header = "GBrain-Sign key=owner-box,ts=\(ts),nonce=\(n),sig=\(sig)"
+        let header = "TenxBrain-Sign key=owner-box,ts=\(ts),nonce=\(n),sig=\(sig)"
         return reply(writer.handle(HTTPRequest(method: "POST", path: ContactsWriter.route, query: [:], headers: ["authorization": header], body: payload), grants: grants))
     }
 
@@ -227,7 +227,7 @@ func statuses(_ reply: (Int, [String: Any])) -> [String] {
         #expect(h.store.cards["b"]!.emails.isEmpty)
     }
 
-    @Test func createRefusesADuplicateAndEnrichCardsGoInTheGBrainGroup() {
+    @Test func createRefusesADuplicateAndEnrichCardsGoInTheTenxBrainGroup() {
         let h = WriteHarness()
         h.store.cards = ["a": card("a", "alice", phone: "555-010-0100")]
         let r = h.enrich("batch-0006", [["key": "key-k-c-1", "op": "create", "fields": ["given_name": "Al", "phones": [["label": "mobile", "value": "+1 (555) 010-0100"]]]],
@@ -424,7 +424,7 @@ func statuses(_ reply: (Int, [String: Any])) -> [String] {
         #expect(admin.response.status == 404)
     }
 
-    @Test func swiftPhoneKeysMatchGbrainsGoldenTable() throws {
+    @Test func swiftPhoneKeysMatchtenxbrainsGoldenTable() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let data = try Data(contentsOf: root.appendingPathComponent("test/fixtures/phone-canonical-golden.json"))
         let rows = try JSONSerialization.jsonObject(with: data) as! [[String: Any]]

@@ -1,5 +1,5 @@
 /**
- * `gbrain rules`: post-connect dispatch, run by handleCliOnly with the engine connectEngine() opened. The record
+ * `tenxbrain rules`: post-connect dispatch, run by handleCliOnly with the engine connectEngine() opened. The record
  * lives in src/cli/command-table.ts; the body in src/commands/rules.ts.
  */
 import type { BrainEngine } from '../../core/engine.ts';

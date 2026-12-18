@@ -1,6 +1,6 @@
 /**
- * The CLI side of `gbrain repair open-facts` (#8194), so the repair core touches no filesystem (GBRA-248): its undo
- * ledger at <gbrain home>/repair/open-facts/<brain_id>.jsonl (0700 directory, 0600 file, as private-labels keeps its
+ * The CLI side of `tenxbrain repair open-facts` (#8194), so the repair core touches no filesystem (GBRA-248): its undo
+ * ledger at <tenxbrain home>/repair/open-facts/<brain_id>.jsonl (0700 directory, 0600 file, as private-labels keeps its
  * own) and the fact ids an `--ids-file` lists.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ export function openFactsUndoLedger(path: string): OpenFactsLedger {
   const full = resolve(path);
   if (!existsSync(full)) {
     throw opError('invalid_params', `--undo ${path}: no ledger file is there, so nothing was planned.`,
-      'Pass the ledger path the apply printed; gbrain keeps it in ~/.gbrain/repair/open-facts/ (in $GBRAIN_HOME/.gbrain/repair/open-facts/ when GBRAIN_HOME is set).', { reason: 'undo_ledger_missing' });
+      'Pass the ledger path the apply printed; tenxbrain keeps it in ~/.tenxbrain/repair/open-facts/ (in $TENX_HOME/.tenxbrain/repair/open-facts/ when TENX_HOME is set).', { reason: 'undo_ledger_missing' });
   }
   return ledgerAt<OpenFactsLedgerLine>(full, false);
 }

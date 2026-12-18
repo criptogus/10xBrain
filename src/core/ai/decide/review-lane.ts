@@ -15,7 +15,7 @@
  * for action precision (decide.slots.conflict.min_action_precision); without
  * that it does not call the provider at all. Never applies anything itself:
  * outcomes are pending rows in decide_review_proposals, reviewed with
- * `gbrain decide proposals`. Work is durable in decide_review_queue, written in
+ * `tenxbrain decide proposals`. Work is durable in decide_review_queue, written in
  * the same transaction as the event that created it (a withdrawal, or the
  * owning subsystem's enqueue), so nothing is skipped by a timestamp cursor.
  */
@@ -207,7 +207,7 @@ async function withdrawAnchor(engine: BrainEngine, row: QueueRow, cfg: DecideCon
   const [anchor] = await engine.executeRaw<{ id: number; fact: string; entity_slug: string | null; visibility: 'private' | 'world'; has_embedding: boolean; withdrawn: boolean }>(
     `SELECT f.id, f.fact, f.entity_slug, f.visibility, f.embedding IS NOT NULL AS has_embedding,
             EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id = f.source_id AND w.visibility = f.visibility
-              AND w.fact_hash IN (gbrain_fact_fingerprint(f.fact), gbrain_fact_fingerprint_v1(f.fact))
+              AND w.fact_hash IN (tenxbrain_fact_fingerprint(f.fact), tenxbrain_fact_fingerprint_v1(f.fact))
               AND ${withdrawalCoversFactSql('w', 'f')}) AS withdrawn
        FROM facts f WHERE f.id = $1 AND f.source_id = $2`, [anchorId, row.source_id]);
   if (!anchor || !anchor.withdrawn) return { skip: 'no_candidates' };
@@ -221,7 +221,7 @@ async function withdrawAnchor(engine: BrainEngine, row: QueueRow, cfg: DecideCon
       WHERE n.id = $1 AND n.source_id = $2
         AND c.expired_at IS NULL AND (c.valid_until IS NULL OR c.valid_until > now())
         AND c.embedding IS NOT NULL AND c.embedding_model = n.embedding_model
-        AND gbrain_fact_fingerprint(c.fact) <> gbrain_fact_fingerprint(n.fact)
+        AND tenxbrain_fact_fingerprint(c.fact) <> tenxbrain_fact_fingerprint(n.fact)
         AND (1 - (c.embedding <=> n.embedding)) >= $3
       ORDER BY c.embedding <=> n.embedding, c.id LIMIT $4`, [anchorId, row.source_id, CONFLICT_MIN_COSINE, CONFLICT_NEIGHBOURS]);
   const subject = anchor.entity_slug ?? '*';

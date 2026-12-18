@@ -11,11 +11,11 @@ import { persistenceHome } from './identity.ts';
 import { gitChildEnv } from '../git-env.ts';
 
 export { flushDirectory as flushTopologyDirectory } from '../fs-durable.ts';
-const recoveryFix=(why:string):Action=>readFix(why,{argv:['gbrain','sources','writer','status','--json']});
+const recoveryFix=(why:string):Action=>readFix(why,{argv:['tenxbrain','sources','writer','status','--json']});
 export function topologyDirectoryIdentity(path:string):{device:string;inode:string;birthNs:string}{
   const info=lstatSync(path,{bigint:true});
   if(!info.isDirectory()||info.isSymbolicLink())throw opError('recovery_required','The staging directory was substituted.',
-    `The topology staging path ${path} is no longer the directory gbrain created, so the lifecycle step stopped for recovery. Inspect the pending recovery in writer status; do not delete or recreate the staging directory by hand.`,
+    `The topology staging path ${path} is no longer the directory tenxbrain created, so the lifecycle step stopped for recovery. Inspect the pending recovery in writer status; do not delete or recreate the staging directory by hand.`,
     {fix:recoveryFix('Shows pending lifecycle requests and their recovery records, read-only.')});
   return {device:info.dev.toString(),inode:info.ino.toString(),birthNs:info.birthtimeNs.toString()};
 }

@@ -21,7 +21,7 @@ export function LoginPage({ onLogin }: { onLogin: () => void }) {
     let active = true; const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
     setMcpUrl(undefined); setDiscoveryError(''); setCopied('');
-    void fetch('/.well-known/gbrain', { credentials: 'omit', redirect: 'error', cache: 'no-store', signal: controller.signal })
+    void fetch('/.well-known/tenxbrain', { credentials: 'omit', redirect: 'error', cache: 'no-store', signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error('Server discovery is unavailable.');
         const info = await response.json();
@@ -47,13 +47,13 @@ export function LoginPage({ onLogin }: { onLogin: () => void }) {
     } finally { setLoading(false); }
   };
   return <div className="login-page"><section className="login-box" aria-labelledby="owner-login-title" style={{ maxWidth: 560 }}>
-    <h1 id="owner-login-title" className="login-logo">GBrain owner login</h1>
+    <h1 id="owner-login-title" className="login-logo">TenxBrain owner login</h1>
     <p style={{ marginBottom: 16 }}>If this is your brain, approve from this browser. On the computer that runs the brain, run this command in your own terminal, then open the link it prints here. The link signs this browser in as the owner, so never paste it into a chat with an assistant.</p>
     {requestId && <p role="status" style={{ marginBottom: 16 }}>A client connection is waiting for your approval. The command keeps that request, so its link opens the approval page.</p>}
     {command && <><label htmlFor="owner-login-command">Owner login command</label>
     <textarea id="owner-login-command" rows={5} readOnly value={command} style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }} />
     <button type="button" className="btn btn-secondary" style={{ marginTop: 8 }} onClick={() => copy(command, 'command')}>{copied === 'command' ? 'Command copied' : 'Copy owner login command'}</button>
-    <p className="grant-help" style={{ margin: '8px 0 16px' }}>~/.gbrain/serve/admin-token is where gbrain mcp expose keeps the owner credential; name your server's own credential file if you set it up another way.</p></>}
+    <p className="grant-help" style={{ margin: '8px 0 16px' }}>~/.tenxbrain/serve/admin-token is where tenxbrain mcp expose keeps the owner credential; name your server's own credential file if you set it up another way.</p></>}
     {prompt && <details style={{ marginBottom: 16 }}>
       <summary style={{ cursor: 'pointer' }}>Someone else runs the brain host</summary>
       <label htmlFor="owner-login-prompt">Prompt for the host administrator</label>

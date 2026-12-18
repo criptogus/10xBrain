@@ -1,6 +1,6 @@
 /**
  * #6429: a caller write that ended `conflict` with `source_changed` because
- * the page's file and database differed is a `gbrain repair failed-writes`
+ * the page's file and database differed is a `tenxbrain repair failed-writes`
  * candidate. On the reported brain the
  * v0.13.1 grandfather stamped `validate: false` into the database only, so
  * every `remember` on those pages bounced and the fact was lost; once the
@@ -28,7 +28,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-replay-6429-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-6429-db-'));
 const logger = { info() {}, warn() {}, error() {} };
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -57,12 +57,12 @@ test('a caller retry that commits clears the original and its refused replay att
 }, 240_000);
 
 async function retryCase(engine: BrainEngine): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-replay-6429r-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-6429r-'));
   const root = join(dir, 'brain'); mkdirSync(root);
   const sourceId = `r6429-${randomUUID().slice(0, 8)}`;
   const slug = 'people/dana-example';
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       await engine.setConfig('sync.write_through', 'true');
       await claimWorktree(engine, sourceId, root);
@@ -98,12 +98,12 @@ async function retryCase(engine: BrainEngine): Promise<void> {
 }
 
 async function conflictCase(engine: BrainEngine): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-replay-6429-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-6429-'));
   const root = join(dir, 'brain'); mkdirSync(root);
   const sourceId = `c6429-${randomUUID().slice(0, 8)}`;
   const slug = 'companies/acme-example';
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       await engine.setConfig('sync.write_through', 'true');
       await claimWorktree(engine, sourceId, root);
@@ -125,7 +125,7 @@ async function conflictCase(engine: BrainEngine): Promise<void> {
       expect(lost.status).toBe('warn');
       expect(lost.message).toContain(`1 caller write(s) never landed (1 remember; 1 refused source_changed`);
       expect(lost.message).not.toContain('compacted');
-      expect(lost.message).toContain(`gbrain repair failed-writes --source ${sourceId}`);
+      expect(lost.message).toContain(`tenxbrain repair failed-writes --source ${sourceId}`);
       expect(lost.details).toMatchObject({ count: 1, repair: 'failed-writes', writes: [{ source_id: sourceId, operation: 'remember', reason: 'source_changed', count: 1 }], compacted_unreplayable: 0 });
 
       const scope = await resolveRepairScope(engine, sourceId);

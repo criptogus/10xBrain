@@ -14,7 +14,7 @@
 import { existsSync, lstatSync, mkdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { BrainEngine } from '../core/engine.ts';
-import { isThinClient, loadConfig, toEngineConfig, type GBrainConfig } from '../core/config.ts';
+import { isThinClient, loadConfig, toEngineConfig, type TenxBrainConfig } from '../core/config.ts';
 import { noBrainError } from '../core/engine-connect.ts';
 import { callRemoteTool, RemoteMcpError, unpackToolResult } from '../core/mcp-client.ts';
 import { opError, OperationError, type Operation, type OperationContext } from '../core/ops/contract.ts';
@@ -53,7 +53,7 @@ export interface SkillBrainCallResult<T = Record<string, unknown>> {
 
 export interface SkillBrainClient {
   readonly mode: 'thin_client' | 'local_host';
-  readonly config: GBrainConfig;
+  readonly config: TenxBrainConfig;
   call<T = Record<string, unknown>>(opName: string, params?: Record<string, unknown>, opts?: { source?: string }): Promise<T>;
   /** Connect or return the local BrainEngine (refuses on thin clients). */
   localEngine(): Promise<BrainEngine>;
@@ -69,7 +69,7 @@ export interface OpenSkillBrainOptions {
   /** Reuse CLI's connectEngine thunk when dispatched through handleCliOnly. */
   connectEngine?: () => Promise<BrainEngine>;
   /** Override config (tests). */
-  config?: GBrainConfig | null;
+  config?: TenxBrainConfig | null;
   /** Override timeout for thin-client MCP calls. */
   timeoutMs?: number;
   /** Override env for paths. */
@@ -88,13 +88,13 @@ const LOCAL_OPS: ReadonlyMap<string, Operation> = new Map(
 
 const NOOP_LOGGER = { info() {}, warn() {}, error() {} };
 
-async function openDirectEngine(config: GBrainConfig): Promise<BrainEngine> {
+async function openDirectEngine(config: TenxBrainConfig): Promise<BrainEngine> {
   const { createEngine } = await import('../core/engine-factory.ts');
   const { connectWithRetry } = await import('../core/db.ts');
   const { hasPendingMigrations } = await import('../core/migrate-pending.ts');
   const engineConfig = toEngineConfig(config);
   const engine = await createEngine(engineConfig);
-  await connectWithRetry(engine, engineConfig, { noRetry: process.env.GBRAIN_NO_RETRY_CONNECT === '1' });
+  await connectWithRetry(engine, engineConfig, { noRetry: process.env.TENX_NO_RETRY_CONNECT === '1' });
   try {
     if (await hasPendingMigrations(engine)) await engine.initSchema({ ifNeeded: true });
   } catch (e) {
@@ -107,7 +107,7 @@ async function openDirectEngine(config: GBrainConfig): Promise<BrainEngine> {
 export function openSkillBrain(opts: OpenSkillBrainOptions = {}): SkillBrainClient {
   const cfg = opts.config !== undefined ? opts.config : loadConfig();
   if (!cfg && !opts.engine) throw noBrainError();
-  const effectiveCfg: GBrainConfig = cfg ?? { engine: 'pglite' };
+  const effectiveCfg: TenxBrainConfig = cfg ?? { engine: 'pglite' };
   const thin = !opts.engine && isThinClient(effectiveCfg);
 
   let ownedEngine: BrainEngine | null = null;
@@ -270,7 +270,7 @@ export interface BrainSharingStatus {
 
 /**
  * Determine whether a local brain is a single-owner personal brain or a
- * shared/team brain using GBrain's canonical access primitives.
+ * shared/team brain using TenxBrain's canonical access primitives.
  */
 function isPreAccessSchemaError(err: unknown): boolean {
   return isMissingSchemaObject(err, 'table', ['access_members', 'access_tokens', 'oauth_clients'])
@@ -407,13 +407,13 @@ async function assertUnmanagedPreconditions(engine: BrainEngine, sourceId: strin
         throw opError(
           'writer_registration_required',
           `Source '${s.id}' has a checkout path (${root}) without a registered canonical owner while sync.write_through is on, so provisioning stopped before making any changes.`,
-          `Either claim source '${s.id}' first (gbrain sources writer claim ${s.id} --path ${root} --dry-run --json), or switch to database-only mode (gbrain config set sync.write_through false) before re-running.`,
+          `Either claim source '${s.id}' first (tenxbrain sources writer claim ${s.id} --path ${root} --dry-run --json), or switch to database-only mode (tenxbrain config set sync.write_through false) before re-running.`,
         );
       }
     }
   }
   const [locks, pendingReq, pendingEff] = await Promise.all([
-    engine.executeRaw<{ id: string }>(`SELECT id FROM gbrain_cycle_locks WHERE ${NOT_PAGE_EMBEDDING_LEASE} LIMIT 1`),
+    engine.executeRaw<{ id: string }>(`SELECT id FROM tenxbrain_cycle_locks WHERE ${NOT_PAGE_EMBEDDING_LEASE} LIMIT 1`),
     engine.executeRaw<{ id: string }>("SELECT id FROM persistence_requests WHERE state IN ('queued','deferred','running','recovering') OR recovery IS NOT NULL LIMIT 1"),
     engine.executeRaw<{ id: string }>("SELECT id FROM persistence_effects WHERE state IN ('queued','running') OR recovery IS NOT NULL LIMIT 1"),
   ]);
@@ -421,7 +421,7 @@ async function assertUnmanagedPreconditions(engine: BrainEngine, sourceId: strin
     throw opError(
       'writer_not_quiesced',
       'Active background jobs or pending persistence writes exist on this brain, so managed skill persistence was not activated and nothing changed.',
-      'Wait for background jobs and pending writes to settle (check gbrain sources writer status --json), then retry.',
+      'Wait for background jobs and pending writes to settle (check tenxbrain sources writer status --json), then retry.',
     );
   }
 }
@@ -429,7 +429,7 @@ async function assertUnmanagedPreconditions(engine: BrainEngine, sourceId: strin
 /**
  * Provision a dedicated skills source on either a repo-less, --db-only, or
  * git-backed brain without ever modifying the existing `default` memory source
- * (uc7, uc14). Claims a canonical directory under GBRAIN_HOME/.gbrain/skill-sources/
+ * (uc7, uc14). Claims a canonical directory under TENX_HOME/.tenxbrain/skill-sources/
  * (or the explicit rootPath), enables protocol-2 shared-skill persistence if
  * needed, and approves the source's follow/publish policy.
  */
@@ -482,7 +482,7 @@ export async function provisionSkillSource(
     throw opError(
       'invalid_params',
       `Source "${sourceId}" is owner-only; team skill sharing cannot publish into an owner-only personal skills source.`,
-      'Choose a shared team skills source id after --to, or use gbrain skills personal-source / follow-dir for personal skills.',
+      'Choose a shared team skills source id after --to, or use tenxbrain skills personal-source / follow-dir for personal skills.',
     );
   }
 
@@ -576,7 +576,7 @@ export async function provisionSkillSource(
     }
   }
   if (!binding) {
-    throw opError('owner_unavailable', `Could not bind canonical root for source "${sourceId}".`, 'Run gbrain sources writer status --json to inspect bindings.');
+    throw opError('owner_unavailable', `Could not bind canonical root for source "${sourceId}".`, 'Run tenxbrain sources writer status --json to inspect bindings.');
   }
 
   let activatedPersistence = false;

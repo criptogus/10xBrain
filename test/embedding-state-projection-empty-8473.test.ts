@@ -15,9 +15,9 @@ import { importFromContent } from '../src/core/import-file.ts';
 import { readEmbeddingState } from '../src/core/embedding-state.ts';
 
 let engine: PGLiteEngine;
-const TAKES = ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+const TAKES = ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
   '|---|-------|------|-----|--------|-------|--------|', '| 1 | Acme Example ships this year | bet | alice-example | 0.7 | 2026-01 | notes |',
-  '<!--- gbrain:takes:end -->'].join('\n');
+  '<!--- tenxbrain:takes:end -->'].join('\n');
 
 beforeAll(async () => {
   engine = new PGLiteEngine();

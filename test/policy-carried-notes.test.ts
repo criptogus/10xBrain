@@ -1,18 +1,18 @@
 /**
  * GST-4183 PR 3c, the notes carried from PR 3b and R2-G.
  *
- * 1. Protects: \`gbrain jobs submit purge\` (and the submit_job op) inside the restore window goes through the same purge
- *    guard as \`gbrain pages purge-deleted\`, and the job purges only the approved pages; an approved purge set is
+ * 1. Protects: \`tenxbrain jobs submit purge\` (and the submit_job op) inside the restore window goes through the same purge
+ *    guard as \`tenxbrain pages purge-deleted\`, and the job purges only the approved pages; an approved purge set is
  *    re-checked at purge time, so a page restored and deleted again after the claim is kept; a stored enforcement
  *    record that fails to verify never reads as a silent advisory (a claimed enforced mode fails closed to ask, and
- *    every state carries policy_upgrade_reapproval and a doctor warning); in enforced mode a budget gbrain cannot read
+ *    every state carries policy_upgrade_reapproval and a doctor warning); in enforced mode a budget tenxbrain cannot read
  *    never counts as room; a claimed approval replays only within its time bound; a reservation dispatched with an
  *    unknown outcome keeps counting past its hold expiry until it is reconciled, while an unused one ages out.
  * 2. Fails when: an agent purges inside the restore window through a queued job, an approval stretches to a later
  *    deletion of the same page, a broken enforcement record turns enforcement off, an unreadable budget lets an allow
  *    through, a claim replays forever, or a lost purchase leaves the weekly cap.
  * 3. Real seams: PGLite and Postgres engines (repo-less, keyless), the finalized submit_job and delete_page operations,
- *    gbrain jobs submit, the purge job handler, the real purge path and reserved config.
+ *    tenxbrain jobs submit, the purge job handler, the real purge path and reserved config.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -217,7 +217,7 @@ for (const kind of testBackends()) describe('carried policy notes (' + kind + ',
       expect(answer.decision).toBe('ask');
       expect(answer.requires_approval).toBe(true);
       expect(answer.enforcement_unverified?.code).toBe('policy_upgrade_reapproval');
-      expect(answer.fix?.argv).toEqual(['gbrain', 'policy', 'enforce', 'enforced']);
+      expect(answer.fix?.argv).toEqual(['tenxbrain', 'policy', 'enforce', 'enforced']);
       await put('notes/unverified');
       const purge = await caught(() => asAgent(async () => op('delete_page').handler(localCtx(engine), { slug: 'notes/unverified', purge: true, expected_revision: await revisionOf('notes/unverified'), request_id: randomUUID() })));
       expect(code(purge)).toBe('policy_approval_required');
@@ -239,7 +239,7 @@ for (const kind of testBackends()) describe('carried policy notes (' + kind + ',
     } finally { await setEnforcement(engine, 'advisory', { probe: owner }); await setRules([]); }
   });
 
-  test('(d) enforced: a budget gbrain cannot read never counts as room, even when a merchant rule allows without approval', async () => {
+  test('(d) enforced: a budget tenxbrain cannot read never counts as room, even when a merchant rule allows without approval', async () => {
     await setRules([
       { id: 'grocer-ok', verb: 'spend', decision: 'allow', merchant: 'grocer-example', approval: 'none' },
       { id: 'spend-week', verb: 'spend', decision: 'allow', limit: { amount: 100, currency: 'USD' }, window: 'week' },

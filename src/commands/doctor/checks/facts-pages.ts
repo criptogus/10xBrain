@@ -1,6 +1,6 @@
 /**
  * facts_undated_lines doctor check (GST-2731): a facts page (type: facts, such as me/facts or company/facts, the
- * starter pages gbrain setup --shape writes) holds one dated line per fact, so an agent quoting it can say when the
+ * starter pages tenxbrain setup --shape writes) holds one dated line per fact, so an agent quoting it can say when the
  * fact was true. This notes each facts page with list lines that carry no YYYY-MM-DD date, by page and line number,
  * never the line's text. Read-only; a warn whose fix reads the page and asks the user for the dates. It reads each
  * page's bounded prefix (the first 64 KiB, far more than a facts page holds); a page stored in segments is skipped
@@ -39,7 +39,7 @@ export async function factsUndatedLines(engine: BrainEngine): Promise<Omit<Check
       status: 'warn' as const,
       message: `${pages.length} facts page(s) have fact lines with no date, so an agent cannot say when they were true: ${named}${pages.length > 5 ? '; ...' : ''}.`,
       details: { pages },
-      fix: agentFix(['gbrain', 'get', first.slug, '--source', first.source_id],
+      fix: agentFix(['tenxbrain', 'get', first.slug, '--source', first.source_id],
         'Reads the page. Each undated line needs the date it became true, which only the user knows; add it as a new dated line rather than rewriting the old one.',
         'facts_undated_lines', { ask_user: true, user_message: `${first.slug} (source ${first.source_id}) has ${first.lines.length} fact line(s) with no date. When did each become true? I can add the dates.` }),
     }, segmented);

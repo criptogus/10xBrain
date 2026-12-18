@@ -151,11 +151,11 @@ describe('canonical page state, both engines', () => {
   test('withdrawals overlay snapshots and versions using database text normalization', async () => {
     for (const engine of engines) {
       const claim = 'İnput  WÖRLD';
-      const body = `Intro\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 | | test | |\n<!--- gbrain:facts:end -->`;
+      const body = `Intro\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 | | test | |\n<!--- tenxbrain:facts:end -->`;
       await engine.putPage('withdrawn', input(body), { sourceId });
       await engine.addTag('withdrawn', 'version-tag', { sourceId });
       await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,fact_hash)
-        VALUES ($1,'world',gbrain_fact_fingerprint($2)) ON CONFLICT DO NOTHING`, [sourceId, claim]);
+        VALUES ($1,'world',tenxbrain_fact_fingerprint($2)) ON CONFLICT DO NOTHING`, [sourceId, claim]);
       const snapshot = (await engine.readPageSnapshot('withdrawn', { sourceId }))!;
       expect(snapshot.withdrawals).toHaveLength(1);
       const facts = parseFactsFence(snapshot.page.compiled_truth);
@@ -190,7 +190,7 @@ describe('canonical page state, both engines', () => {
   });
 
   test('scoped reads restore an enclosing transaction RLS binding', async () => {
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       for (const engine of engines.filter(e => e.kind === 'postgres')) {
         await engine.transaction(async tx => {
           await tx.executeRaw("SELECT set_config('app.scopes','original-scope',true)");

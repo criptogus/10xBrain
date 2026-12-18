@@ -18,7 +18,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine, executeRawJsonb } from '../src/core/sql-query.ts';
 import { coerceLegacyPermissions, parseLegacyOperationGrant, parseLegacyTokenScope, parseTakesHoldersAllowList } from '../src/core/legacy-token-scope.ts';
 import { authSourcesFromGrant, grantFromTokenRow } from '../src/core/grants/model.ts';
@@ -52,14 +52,14 @@ afterAll(async () => {
   await engine.disconnect();
 });
 
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 const rescope = (...args: string[]) => rescopeLegacyToken(engine, parseRescopeTokenArgs(args));
 const rowOf = async (id: string) => (await engine.executeRaw<Record<string, unknown>>('SELECT * FROM access_tokens WHERE id = $1::uuid', [id]))[0];
 
 /** A token exactly as a pre-F3 binary wrote it: JSONB grant, no grant columns. */
 async function legacyToken(permissions: unknown, scopes: string | null = '{read,write}'): Promise<{ id: string; name: string; token: string }> {
   const name = `f3-${randomUUID().slice(0, 8)}`;
-  const token = generateToken('gbrain_');
+  const token = generateToken('tenxbrain_');
   const [row] = typeof permissions === 'string'
     ? await engine.executeRaw<{ id: string }>('INSERT INTO access_tokens (name, token_hash, scopes, permissions) VALUES ($1, $2, $3::text[], to_jsonb($4::text)) RETURNING id', [name, hashToken(token), scopes, permissions])
     : await executeRawJsonb<{ id: string }>(engine, 'INSERT INTO access_tokens (name, token_hash, scopes, permissions) VALUES ($1, $2, $3::text[], $4::jsonb) RETURNING id', [name, hashToken(token), scopes], [permissions]);
@@ -95,7 +95,7 @@ describe('2. a pre-F3 token authenticates identically on both HTTP paths', () =>
     try {
       const response = await fetch(`http://127.0.0.1:${server.port}/mcp`, { method: 'POST',
         headers: { authorization: `Bearer ${t.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'gbrain://capabilities' } }) });
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'tenxbrain://capabilities' } }) });
       const body = await response.json() as { result: { contents: Array<{ text: string }> } };
       const http = JSON.parse(body.result.contents[0].text);
       const pick = (c: Record<string, unknown>) => ({ scopes: c.scopes, source_id: c.source_id, federated_read: c.federated_read, allowed_operations: c.allowed_operations });
@@ -239,7 +239,7 @@ describe('6. drift: an older binary edits the JSONB after migration', () => {
     const checks = await doctor();
     expect(checks.legacy_token_grant_drift.status).toBe('warn');
     expect(checks.legacy_token_grant_drift.details?.drift).toContainEqual({ name: minted.name, id: minted.id, axes: ['sources'] });
-    expect(checks.legacy_token_grant_drift.message).toContain(`gbrain auth rescope --token ${minted.name} --adopt-permissions`);
+    expect(checks.legacy_token_grant_drift.message).toContain(`tenxbrain auth rescope --token ${minted.name} --adopt-permissions`);
     await expect(rescope(minted.name, '--takes-holders', 'world,brain')).rejects.toMatchObject({ reasons: ['legacy_token_grant_drift'] });
 
     await rescope(minted.name, '--adopt-permissions');

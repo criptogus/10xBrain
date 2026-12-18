@@ -23,7 +23,7 @@ import { CANARY_CONTEXT, parseCanaryPosters, type CommitStatus } from '../../scr
 import { parseStableRecord } from '../../src/core/stable-channel.ts';
 
 const ROOT = join(import.meta.dir, '..', '..');
-const REPO = 'garrytan/gbrain';
+const REPO = 'garrytan/tenxbrain';
 const NOW = new Date('2026-11-10T13:17:00Z');
 const sha = (n: number) => String(n).padStart(40, 'c');
 const tree = (n: number) => String(n).padStart(40, 'e');
@@ -61,14 +61,14 @@ interface World {
   canary?: Record<string, CommitStatus[] | 'error'>;
 }
 
-/** A gbrain/install-canary status on v<version>, as the canary posts it. */
+/** A tenxbrain/install-canary status on v<version>, as the canary posts it. */
 const canaryStatus = (version: string, state = 'success', over: Partial<CommitStatus> = {}): CommitStatus => ({
   context: CANARY_CONTEXT, state, description: `v${version} run 20261123T0254Z: ${state === 'failure' ? 'fail openclaw,hermes' : 'pass'}`,
   creator: { login: 'capy-ai[bot]' }, created_at: '2026-11-10T03:00:00Z', ...over,
 });
 
 const stableMessage = (version: string, promotedAt: string, rollback = false) =>
-  `gbrain stable channel: v${version}\n\nversion: ${version}\npromoted_at: ${promotedAt}\nrollback: ${rollback}\nreason: ${rollback ? 'sync regression' : '-'}\n`;
+  `tenxbrain stable channel: v${version}\n\nversion: ${version}\npromoted_at: ${promotedAt}\nrollback: ${rollback}\nreason: ${rollback ? 'sync regression' : '-'}\n`;
 
 function world(w: World) {
   const posts: Array<{ path: string; body: unknown }> = [];
@@ -207,7 +207,7 @@ function matrixRun(id: number, commit: number, releases: Record<string, number>,
     id, status: 'completed', conclusion: red.length ? 'failure' : 'success', head_sha: HARNESS, head_branch: 'master', event: 'schedule',
     html_url: `https://github.com/${REPO}/actions/runs/${id}`, ...over,
     receipt: {
-      schema: 'gbrain-upgrade-matrix-run/1', harness: { sha: HARNESS }, candidate: { tag: `v${version}`, sha: sha(commit), tree: tree(commit) }, profile: 'full',
+      schema: 'tenxbrain-upgrade-matrix-run/1', harness: { sha: HARNESS }, candidate: { tag: `v${version}`, sha: sha(commit), tree: tree(commit) }, profile: 'full',
       status: red.length ? 'red' : 'green', cells: [], red, holds: [], foreign_receipts: [], from: [{ tag: 'v1.0.1', roles: ['N-1', 'stable', 'stable-window'] }], skipped: [], ...receipt,
     },
   };
@@ -229,7 +229,7 @@ describe('scheduleAuthorized', () => {
     expect(scheduleAuthorized(env('schedule', `${REPO}/.github/workflows/stable-daily.yml@refs/heads/master`), REPO)).toBe(true);
     expect(scheduleAuthorized(env('workflow_dispatch', `${REPO}/.github/workflows/stable-daily.yml@refs/heads/master`), REPO)).toBe(false);
     expect(scheduleAuthorized(env('schedule', `${REPO}/.github/workflows/promote-stable.yml@refs/heads/master`), REPO)).toBe(false);
-    expect(scheduleAuthorized(env('schedule', `acme-example/gbrain/.github/workflows/stable-daily.yml@refs/heads/master`), REPO)).toBe(false);
+    expect(scheduleAuthorized(env('schedule', `acme-example/tenxbrain/.github/workflows/stable-daily.yml@refs/heads/master`), REPO)).toBe(false);
     expect(scheduleAuthorized(env('schedule', `${REPO}/.github/workflows/stable-daily.yml@refs/tags/v1`), REPO)).toBe(false);
     expect(scheduleAuthorized({}, REPO)).toBe(false);
   });
@@ -509,7 +509,7 @@ describe('daily: the upgrade matrix gates stable (stability plan 3a)', () => {
     matrixRun(id, commit, RELEASES, { event: 'workflow_dispatch', ...over }, { red: cellIds, cells: cellIds.map(c => ({ id: c, from: c.split('__')[0]!, verdict: 'fail' })) });
   const breakIssue = (number: number, from?: string[]) => ({
     number, state: 'open', html_url: `https://github.com/${REPO}/issues/${number}`,
-    body: `<!-- gbrain-upgrade-matrix:nightly -->\n${from ? `<!-- gbrain-upgrade-matrix:red-from ${from.join(',')} -->\n` : ''}## Upgrade matrix: RED`,
+    body: `<!-- tenxbrain-upgrade-matrix:nightly -->\n${from ? `<!-- tenxbrain-upgrade-matrix:red-from ${from.join(',')} -->\n` : ''}## Upgrade matrix: RED`,
   });
 
   test('a dry run whose candidate is red upgrading from v0.60.241.0 (the updater that exited 1) holds and writes nothing; so does a real run', async () => {
@@ -754,7 +754,7 @@ describe('daily: the install canary gates stable', () => {
     const w = world(base({ stable: old, runs: [soak(9, 4)], canary: { '1.0.4': rows } }));
     const r = await daily(w.deps);
     expect(r).toMatchObject({ action: 'waiting', version: '1.0.4' });
-    expect(r.why).toContain('4 gbrain/install-canary statuses ignored: not posted by capy-ai[bot] or not naming v1.0.4');
+    expect(r.why).toContain('4 tenxbrain/install-canary statuses ignored: not posted by capy-ai[bot] or not naming v1.0.4');
     expect(w.pushes).toEqual([]);
   });
 

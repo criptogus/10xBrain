@@ -1,5 +1,5 @@
 /**
- * #5903: the repository variable GBRAIN_PAID_LANES='0' switches every paid CI
+ * #5903: the repository variable TENX_PAID_LANES='0' switches every paid CI
  * lane off (tier2 in e2e.yml, the hermes door paid leg and the OpenCode
  * credentialed lane in heavy-tests.yml), and e2e-status accepts a skipped
  * tier2 only when exactly that variable authorized it ([R21]).
@@ -42,7 +42,7 @@ const GREEN = {
   OPENCLAW_SKILL_RESOLVER: 'success',
   FULL_CORPUS: 'false',
   EVENT: 'pull_request',
-  GBRAIN_PAID_LANES: '',
+  TENX_PAID_LANES: '',
 };
 
 function runAggregate(overrides: Partial<typeof GREEN>) {
@@ -63,19 +63,19 @@ function runAggregate(overrides: Partial<typeof GREEN>) {
   }
 }
 
-describe('#5903 GBRAIN_PAID_LANES switches every paid lane off', () => {
+describe('#5903 TENX_PAID_LANES switches every paid lane off', () => {
   test('tier2 is gated on the variable and e2e-status reads it from env', () => {
-    expect(e2eJobs.tier2.if).toBe("format('{0}', vars.GBRAIN_PAID_LANES) != '0' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus))");
-    expect(aggregate!.env!.GBRAIN_PAID_LANES).toBe('${{ vars.GBRAIN_PAID_LANES }}');
+    expect(e2eJobs.tier2.if).toBe("format('{0}', vars.TENX_PAID_LANES) != '0' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus))");
+    expect(aggregate!.env!.TENX_PAID_LANES).toBe('${{ vars.TENX_PAID_LANES }}');
     expect(aggregate!.env!.TIER2).toBe('${{ needs.tier2.result }}');
     expect(e2eJobs['e2e-status'].needs).toContain('tier2');
   });
 
   test('hermes paidgate honours the variable before the secret check', () => {
     const gate = heavyJobs['hermes-door'].steps.find((s) => s.id === 'paidgate');
-    expect(gate?.env?.GBRAIN_PAID_LANES).toBe('${{ vars.GBRAIN_PAID_LANES }}');
+    expect(gate?.env?.TENX_PAID_LANES).toBe('${{ vars.TENX_PAID_LANES }}');
     const run = gate!.run!;
-    const switchOff = run.indexOf('if [ "${GBRAIN_PAID_LANES:-}" = "0" ]; then');
+    const switchOff = run.indexOf('if [ "${TENX_PAID_LANES:-}" = "0" ]; then');
     const secretCheck = run.indexOf('if [ -z "$ANTHROPIC_API_KEY" ]; then');
     expect(switchOff).toBeGreaterThan(-1);
     expect(switchOff).toBeLessThan(secretCheck);
@@ -95,14 +95,14 @@ describe('#5903 GBRAIN_PAID_LANES switches every paid lane off', () => {
       const summary = join(home, 'summary');
       const result = spawnSync('bash', ['-euo', 'pipefail', '-c', gate.run!], {
         env: {
-          PATH: `${bin}:${process.env.PATH}`, ...hermes.env, ANTHROPIC_API_KEY: 'set', GBRAIN_PAID_LANES: '0',
+          PATH: `${bin}:${process.env.PATH}`, ...hermes.env, ANTHROPIC_API_KEY: 'set', TENX_PAID_LANES: '0',
           GITHUB_EVENT_NAME: 'schedule', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary,
         },
         encoding: 'utf8',
       });
       expect(result.status, result.stderr).toBe(0);
       expect(readFileSync(output, 'utf8')).toContain('paid=false');
-      expect(result.stderr).toContain("paid lanes disabled by the repository variable GBRAIN_PAID_LANES='0'");
+      expect(result.stderr).toContain("paid lanes disabled by the repository variable TENX_PAID_LANES='0'");
       expect(readFileSync(summary, 'utf8')).toContain('paid leg skipped (paid lanes disabled)');
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -111,11 +111,11 @@ describe('#5903 GBRAIN_PAID_LANES switches every paid lane off', () => {
 
   test('OpenCode credentialed lane stays keyless-only when the variable is 0', () => {
     const lane = heavyJobs['opencode-door'].strategy?.matrix?.lane ?? '';
-    expect(lane).toContain("format('{0}', vars.GBRAIN_PAID_LANES) != '0' && '[\"keyless\",\"credentialed\"]'");
+    expect(lane).toContain("format('{0}', vars.TENX_PAID_LANES) != '0' && '[\"keyless\",\"credentialed\"]'");
   });
 });
 
-describe('#5903 e2e-status accepts a skipped tier2 only under GBRAIN_PAID_LANES=0', () => {
+describe('#5903 e2e-status accepts a skipped tier2 only under TENX_PAID_LANES=0', () => {
   test('all green passes', () => {
     expect(runAggregate({}).status).toBe(0);
   });
@@ -127,14 +127,14 @@ describe('#5903 e2e-status accepts a skipped tier2 only under GBRAIN_PAID_LANES=
   });
 
   test("tier2 skipped on the nightly with the variable at '1' or 'false' fails", () => {
-    expect(runAggregate({ TIER2: 'skipped', FULL_CORPUS: 'true', GBRAIN_PAID_LANES: '1' }).status).toBe(1);
-    expect(runAggregate({ TIER2: 'skipped', FULL_CORPUS: 'true', GBRAIN_PAID_LANES: 'false' }).status).toBe(1);
+    expect(runAggregate({ TIER2: 'skipped', FULL_CORPUS: 'true', TENX_PAID_LANES: '1' }).status).toBe(1);
+    expect(runAggregate({ TIER2: 'skipped', FULL_CORPUS: 'true', TENX_PAID_LANES: 'false' }).status).toBe(1);
   });
 
   test("tier2 skipped with the variable at '0' passes and says it is not coverage", () => {
-    const r = runAggregate({ TIER2: 'skipped', GBRAIN_PAID_LANES: '0' });
+    const r = runAggregate({ TIER2: 'skipped', TENX_PAID_LANES: '0' });
     expect(r.status).toBe(0);
-    expect(r.stdout).toContain("paid lanes disabled by the repository variable GBRAIN_PAID_LANES='0'");
+    expect(r.stdout).toContain("paid lanes disabled by the repository variable TENX_PAID_LANES='0'");
     expect(r.stdout).toContain('✓ all required e2e jobs succeeded');
     expect(r.summary).toContain('not green coverage of Tier 2');
   });
@@ -155,13 +155,13 @@ describe('#5903 e2e-status accepts a skipped tier2 only under GBRAIN_PAID_LANES=
   });
 
   test("the variable at '0' does not excuse a failed or cancelled tier2", () => {
-    expect(runAggregate({ TIER2: 'failure', GBRAIN_PAID_LANES: '0' }).status).toBe(1);
-    expect(runAggregate({ TIER2: 'cancelled', GBRAIN_PAID_LANES: '0' }).status).toBe(1);
+    expect(runAggregate({ TIER2: 'failure', TENX_PAID_LANES: '0' }).status).toBe(1);
+    expect(runAggregate({ TIER2: 'cancelled', TENX_PAID_LANES: '0' }).status).toBe(1);
   });
 
   test("the variable at '0' does not excuse any other skipped lane", () => {
     for (const key of ['JSONB', 'TIER1', 'GRADUATION', 'BACKEND_MATRIX', 'POSTGRES15', 'PREPARE', 'SELECTED'] as const) {
-      const r = runAggregate({ [key]: 'skipped', GBRAIN_PAID_LANES: '0' });
+      const r = runAggregate({ [key]: 'skipped', TENX_PAID_LANES: '0' });
       expect(r.status).toBe(1);
       expect(r.stdout).toContain('got skipped');
     }
@@ -169,7 +169,7 @@ describe('#5903 e2e-status accepts a skipped tier2 only under GBRAIN_PAID_LANES=
 
   test('full-corpus jobs are still required when FULL_CORPUS=true', () => {
     expect(runAggregate({ FULL_CORPUS: 'true' }).status).toBe(0);
-    const r = runAggregate({ FULL_CORPUS: 'true', FULL_SLOW: 'skipped', GBRAIN_PAID_LANES: '0' });
+    const r = runAggregate({ FULL_CORPUS: 'true', FULL_SLOW: 'skipped', TENX_PAID_LANES: '0' });
     expect(r.status).toBe(1);
     expect(r.stdout).toContain('full-corpus job did not succeed (got skipped)');
   });

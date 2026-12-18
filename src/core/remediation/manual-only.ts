@@ -29,12 +29,12 @@ export function manualOnlyFix(step: Pick<RemediationStep, 'job' | 'params' | 'es
   const paid = (step.est_usd_cost ?? 0) > 0 || MANUAL_ONLY_JOBS.get(step.job)?.paid === true;
   const cost = (step.est_usd_cost ?? 0) > 0 ? ` (estimated $${(step.est_usd_cost ?? 0).toFixed(2)})` : '';
   return {
-    argv: ['gbrain', 'jobs', 'submit', step.job, ...(Object.keys(step.params).length ? ['--params', JSON.stringify(step.params)] : []), '--follow'],
+    argv: ['tenxbrain', 'jobs', 'submit', step.job, ...(Object.keys(step.params).length ? ['--params', JSON.stringify(step.params)] : []), '--follow'],
     consent: paid ? ['paid'] : [],
     actor: 'user',
     why: `${step.job} is manual-only: automatic runs never submit it, so it runs only when the user submits it${paid ? `; it calls the model provider and costs money${cost}` : ''}.`,
-    user_message: `The ${step.job} step was not run automatically. Review it (gbrain onboard --check), then run the command yourself if you want it.`,
-    verify: { argv: ['gbrain', 'doctor', '--only', 'brain_score', '--json'] },
+    user_message: `The ${step.job} step was not run automatically. Review it (tenxbrain onboard --check), then run the command yourself if you want it.`,
+    verify: { argv: ['tenxbrain', 'doctor', '--only', 'brain_score', '--json'] },
     requires_exclusive: false,
   };
 }

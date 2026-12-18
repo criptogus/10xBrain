@@ -39,7 +39,7 @@ let client: Record<string, (...args: unknown[]) => Promise<unknown>>;
 let undo: () => void;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-remote-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-remote-'));
   const owner = {
     kind: 'pglite', capabilities: new Set<string>(),
     getPage: async (slug: unknown) => { ran.push(`getPage:${String(slug)}`); return { slug }; },
@@ -205,8 +205,8 @@ describe('a client of the owner, for a local caller', () => {
 });
 
 const nativeAddonTarget = detectAddonTarget();
-const nativeAddonPath = process.env.GBRAIN_TEST_RUST_ENGINE_ADDON ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${nativeAddonTarget ?? 'unsupported'}.node`);
-const nativeAddonRequired = process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ARM === '1';
+const nativeAddonPath = process.env.TENX_TEST_RUST_ENGINE_ADDON ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${nativeAddonTarget ?? 'unsupported'}.node`);
+const nativeAddonRequired = process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ARM === '1';
 if (nativeAddonRequired && !existsSync(nativeAddonPath)) throw new Error(`required Rust addon missing at ${nativeAddonPath}`);
 
 describe('a real Rust owner and client', () => {
@@ -216,8 +216,8 @@ describe('a real Rust owner and client', () => {
   // and engine APIs; no_claim=the SQL/Rust result parity (the three-arm Part 6 proofs cover that separately)
   test.skipIf(!existsSync(nativeAddonPath))('a remote client transports every permitted Part 6 read through a live owner store', async () => {
     expect(existsSync(nativeAddonPath)).toBe(true);
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: nativeAddonPath } });
-    const databasePath = mkdtempSync(join(tmpdir(), 'gbrain-owner-live-part6-'));
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: nativeAddonPath } });
+    const databasePath = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-live-part6-'));
     const owner = openRustEngine({ addon, databasePath });
     const client = openRustEngine({ addon, databasePath });
     try {

@@ -15,7 +15,7 @@
  * digest(activation id, member slug, action). The activation row (`derived_generation_activations`) is written with the batch, before any member runs:
  * a crash after activation resumes the pending members on the next run (`listPendingMembers`); members created by an
  * activation that never happened are orphan candidates (`listOrphanCandidates`), listed and never retired automatically.
- * Doctor counts both (`generation_pending`) and `gbrain repair generations --mode cleanup` lists them, read-only.
+ * Doctor counts both (`generation_pending`) and `tenxbrain repair generations --mode cleanup` lists them, read-only.
  */
 import type { BrainEngine } from '../engine.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
@@ -140,7 +140,7 @@ export async function recordActivation(tx: BrainEngine, intent: ActivationPlanIn
 }
 
 const memberFix = (sourceId: string, kind: string) => readFix('Lists pending generation members and orphan candidates, read-only.',
-  { argv: ['gbrain', 'repair', 'generations', '--kind', kind, '--mode', 'cleanup', '--source', sourceId, '--since', `${restoreDaysHint()}d`, '--json'] });
+  { argv: ['tenxbrain', 'repair', 'generations', '--kind', kind, '--mode', 'cleanup', '--source', sourceId, '--since', `${restoreDaysHint()}d`, '--json'] });
 
 /** Preparer of `managed_generation_activate` (trusted local only): the ledger flip and the retire_pending marks; it writes no page or file. */
 export async function prepareGenerationActivation(engine: BrainEngine, row: WriteRequest): Promise<PreparedMutation> {
@@ -148,8 +148,8 @@ export async function prepareGenerationActivation(engine: BrainEngine, row: Writ
   const adapter = p?.key ? generationAdapter(p.key.kind) : undefined;
   if (!p || p.kind !== GENERATION_ACTIVATE_INTENT || row.authority.remote || !adapter || p.key.sourceId !== row.source_id || p.activationId !== row.request_id) {
     throw opError('permission_denied', 'Unsupported generation activation request.',
-      `Request ${row.request_id} in source ${row.source_id} is not a generation activation the trusted local writer admitted, so the coordinator refused it before any change. Activations run only from the gbrain CLI on the brain host.`,
-      { fix: readFix('Shows the source owner and any write in flight, read-only.', { argv: ['gbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] }) });
+      `Request ${row.request_id} in source ${row.source_id} is not a generation activation the trusted local writer admitted, so the coordinator refused it before any change. Activations run only from the tenxbrain CLI on the brain host.`,
+      { fix: readFix('Shows the source owner and any write in flight, read-only.', { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] }) });
   }
   const memberKeys = [...new Set([...p.members.map(member => member.slug), ...p.kept])];
   // A database-only kind journals its activation on the input page, bound to the revision it planned against.

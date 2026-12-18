@@ -123,7 +123,7 @@ type Shape = 'scalar' | 'federated';
  * shipped HTTP transport, which always resolves a scalar default.
  */
 async function sweepCall(name: string, params: Record<string, unknown>, shape: Shape) {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
   const response = await dispatchToolCall(engine, name, params, {
     remote: true,
     transport: 'http',
@@ -135,8 +135,8 @@ async function sweepCall(name: string, params: Record<string, unknown>, shape: S
       ? {
           auth: {
             token: 'test-token',
-            clientId: 'gbrain_cl_privacy_read',
-            principal: { kind: 'oauth_client', id: 'gbrain_cl_privacy_read' },
+            clientId: 'tenxbrain_cl_privacy_read',
+            principal: { kind: 'oauth_client', id: 'tenxbrain_cl_privacy_read' },
             sourceId: 'default',
             scopes: ['read'],
             allowedSources: ['default', SRC2],
@@ -525,15 +525,15 @@ const phaseW = [...nonLocalOps.filter(o => o.mutating)].sort((a, b) => {
 const localOnlyOps = operations.filter(o => o.localOnly);
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-privacy-sweep-'));
-  await withEnv({ GBRAIN_HOME: home }, async () => {
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
-  src2Dir = mkdtempSync(join(tmpdir(), 'gbrain-privacy-sweep-src2-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-privacy-sweep-'));
+  await withEnv({ TENX_HOME: home }, async () => {
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
+  src2Dir = mkdtempSync(join(tmpdir(), 'tenxbrain-privacy-sweep-src2-'));
   __setUsageLogPathForTests(join(home, 'usage.jsonl'));
   // Hermeticity is ENFORCED, not assumed: null BOTH gateway transports
   // (synthesize calls chat; embed paths call embed — a keyed dev machine
-  // must not fire real API calls). The GBRAIN_REMOTE_PRIVATE_PAGES escape
+  // must not fire real API calls). The TENX_REMOTE_PRIVATE_PAGES escape
   // hatch disables private-page exclusion outright — rather than mutating
   // process.env (banned in parallel test files by check-test-isolation R1),
   // fail LOUD: a machine running with privacy globally disabled SHOULD get
@@ -545,9 +545,9 @@ beforeAll(async () => {
   resetGateway();
   __setChatTransportForTests(null);
   __setEmbedTransportForTests(null);
-  if (process.env.GBRAIN_REMOTE_PRIVATE_PAGES === '1') {
+  if (process.env.TENX_REMOTE_PRIVATE_PAGES === '1') {
     throw new Error(
-      'remote-privacy-sweep: GBRAIN_REMOTE_PRIVATE_PAGES=1 is set — the private-page ' +
+      'remote-privacy-sweep: TENX_REMOTE_PRIVATE_PAGES=1 is set — the private-page ' +
         'exclusion is globally disabled, so this suite cannot prove anything. Unset it and re-run.',
     );
   }
@@ -556,19 +556,19 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
   await registerLocalWriter(engine, 'stdio');
-  await engine.executeRaw(`INSERT INTO oauth_clients(client_id,client_name,scope,source_id,federated_read) VALUES('gbrain_cl_privacy_read','Privacy read fixture','read','default',$1)`, [['default', SRC2]]);
+  await engine.executeRaw(`INSERT INTO oauth_clients(client_id,client_name,scope,source_id,federated_read) VALUES('tenxbrain_cl_privacy_read','Privacy read fixture','read','default',$1)`, [['default', SRC2]]);
 
   // Takes are markdown-canonical — resolveTakesRepoDir reads the
   // `sync.repo_path` config key, so point it (and the default source's
   // local_path, for source-scoped writes) at a writable tmpdir.
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-privacy-sweep-brain-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-privacy-sweep-brain-'));
   await engine.setConfig('sync.repo_path', brainDir);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (engine as any).db.query(`UPDATE sources SET local_path = $1 WHERE id = 'default'`, [brainDir]);
 
   // buildOperationContext loads the REAL file-plane config; gate resolution
   // is DB > file > false — pin the DB plane so a dev machine with
-  // mcp.publish_* enabled in ~/.gbrain config can't flip the denied arm.
+  // mcp.publish_* enabled in ~/.tenxbrain config can't flip the denied arm.
   await engine.setConfig('mcp.publish_skills', 'false');
   await engine.setConfig('mcp.publish_advisor', 'false');
   await engine.setConfig('mcp.publish_memory_settings', 'false');
@@ -597,12 +597,12 @@ ${WORLD.pageBody}
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${WORLD.fenceRow} | fact | 1.0 | world | high | 2026-01-01 |  | s |  |
 | 2 | ${PRIV.fenceRow} | fact | 1.0 | private | high | 2026-01-01 |  | s |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `,
   });
   // 2. Plain world page (RETURNS_DATA anchor for entity/graph/takes ops).

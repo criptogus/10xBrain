@@ -8,7 +8,7 @@
  * three resolution arms (alias hit / exact title / slug-suffix) + misses.
  *
  * Two gates:
- *   1. HARD ABSOLUTE — p99 < 100ms × GBRAIN_TEST_PERF_BUDGET_MULTIPLIER (default 1;
+ *   1. HARD ABSOLUTE — p99 < 100ms × TENX_TEST_PERF_BUDGET_MULTIPLIER (default 1;
  *      loosen in CI only with evidence of runner noise). The protocol DOC
  *      promises this number; the bound is op-layer latency (transport
  *      excluded, as documented). Latency here is the call's CPU time on this
@@ -83,7 +83,7 @@ const WARMUP = 20;
 const MEASURED = 200;
 const TARGET_ENTITIES = 50; // pages the measured calls rotate over
 
-const BUDGET_MULTIPLIER = Number(process.env.GBRAIN_TEST_PERF_BUDGET_MULTIPLIER) || 1;
+const BUDGET_MULTIPLIER = Number(process.env.TENX_TEST_PERF_BUDGET_MULTIPLIER) || 1;
 const P99_BUDGET_MS = 100 * BUDGET_MULTIPLIER;
 // v0.45.7 boundary verbs — MEMORY_VERBS_v1.md promises "zero-LLM, sub-second"
 // for context_pack and delta; same multiplier convention as the entity gate.
@@ -129,7 +129,7 @@ const HUB_COUNT_REPS = 8;
 const HUB_RATIO_CEILING = 6;
 // Catastrophe backstop on the whole hub card. The ratio no longer sees growth in the work every card does; this bound
 // and the ordinary-entity p99 budget do.
-const HUB_ABSOLUTE_CEILING_MS = 1000 * (Number(process.env.GBRAIN_TEST_PERF_BUDGET_MULTIPLIER) || 1);
+const HUB_ABSOLUTE_CEILING_MS = 1000 * (Number(process.env.TENX_TEST_PERF_BUDGET_MULTIPLIER) || 1);
 
 interface Sample { name: string; wall: number; cpu: number; heapDeltaMB: number; steal: Array<number | null> }
 

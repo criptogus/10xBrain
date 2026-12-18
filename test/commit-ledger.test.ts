@@ -1,5 +1,5 @@
 /**
- * PR B Part 3: the commit ledger at <git common dir>/gbrain/commit-ledger.jsonl. Real git repositories in temp dirs.
+ * PR B Part 3: the commit ledger at <git common dir>/tenxbrain/commit-ledger.jsonl. Real git repositories in temp dirs.
  */
 import { afterAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { LEDGER_ROTATE_BYTES, ledgerFiles, ledgerLocation, messageDigest, readLedger, recordCommit, recordIntent } from '../src/core/git/commit-ledger.ts';
 import { commitPathsLocked } from '../src/core/git/commit-push.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-commit-ledger-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-commit-ledger-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 function git(cwd: string, args: string[]): string {
@@ -75,7 +75,7 @@ test('a directory outside git records nothing and never throws', () => {
 
 test('a failed append never fails the commit (commit-push still commits)', () => {
   const root = repo();
-  writeFileSync(join(root, '.git', 'gbrain'), 'not a directory');
+  writeFileSync(join(root, '.git', 'tenxbrain'), 'not a directory');
   writeFileSync(join(root, 'page.md'), 'page\n');
   const sha = commitPathsLocked(root, ['page.md'], 'add page', { lockWaitMs: 1000 });
   expect(sha).toBe(git(root, ['rev-parse', 'HEAD']));

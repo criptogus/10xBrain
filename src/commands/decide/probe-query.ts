@@ -1,5 +1,5 @@
 /**
- * `gbrain decide probe --query <q>`: the magical moment. Runs today's search
+ * `tenxbrain decide probe --query <q>`: the magical moment. Runs today's search
  * (every slot off), then asks Jev, in ONE request, for each result's rerank
  * score and evidence probability, and prints them next to today's order.
  * Changes nothing: no config write, no receipt, results untouched. Egress is
@@ -41,7 +41,7 @@ export async function runProbeQuery(engine: BrainEngine, cfg: DecideConfig, prov
     why: 'Previews how System One would rerank and score today\'s results for this query, next to today\'s order.',
     risk: `The query text and ${sent} result snippet(s) from your brain leave this machine once (${provider}); ${withheld.size} private result(s) stay local. Nothing is changed or stored.`,
     user_message: `Send your query and ${sent} snippet(s) from your brain to TypeSafe once to preview System One? Nothing is stored or changed.`,
-    argv: ['gbrain', 'decide', 'probe', '--query', query, ...(json ? ['--json'] : [])],
+    argv: ['tenxbrain', 'decide', 'probe', '--query', query, ...(json ? ['--json'] : [])],
     args,
   }, { json, env: { getConfig: (key: string) => engine.getConfig(key) } });
   if (!auth) return currentExitCode() || 1;
@@ -60,7 +60,7 @@ export async function runProbeQuery(engine: BrainEngine, cfg: DecideConfig, prov
     for (const x of out.rows) {
       console.log(`${String(x.today).padStart(5)}  ${x.jev_rank === null ? '  -' : String(x.jev_rank).padStart(3)}  ${x.p_evidence === null ? (x.withheld ? '  private' : '        -') : x.p_evidence.toFixed(2).padStart(9)}  ${x.slug}`);
     }
-    console.log('Next: gbrain decide status   (with a key, the slots with a measured win are on by default)');
+    console.log('Next: tenxbrain decide status   (with a key, the slots with a measured win are on by default)');
     return 0;
   } catch (err) {
     console.error(`probe failed: ${refusalLine(err instanceof DecideError ? err.reason : 'provider_error')}`);

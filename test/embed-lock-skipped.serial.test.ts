@@ -13,9 +13,9 @@ let tmpHome: string;
 let savedHome: string | undefined;
 
 beforeAll(async () => {
-  savedHome = process.env.GBRAIN_HOME;
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-embed-lock-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  savedHome = process.env.TENX_HOME;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-embed-lock-'));
+  process.env.TENX_HOME = tmpHome;
   // Gateway BEFORE initSchema — the schema sizes the embedding column from
   // the configured dims (same order as migrate-embeddings-flow.serial).
   configureGateway({
@@ -31,8 +31,8 @@ beforeAll(async () => {
 afterAll(async () => {
   resetGateway();
   await engine.disconnect();
-  if (savedHome !== undefined) process.env.GBRAIN_HOME = savedHome;
-  else delete process.env.GBRAIN_HOME;
+  if (savedHome !== undefined) process.env.TENX_HOME = savedHome;
+  else delete process.env.TENX_HOME;
   rmSync(tmpHome, { recursive: true, force: true });
 });
 

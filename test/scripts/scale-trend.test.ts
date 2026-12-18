@@ -22,7 +22,7 @@ test('five steady nights under every ceiling read "ceilings stable"', () => {
   const verdict = assessCeilings(runs(5, i => [report('pglite', 10_000, 200 + i, 400), report('postgres', 10_000, 100, 300 + i)]));
   expect(verdict.stable).toBe(true);
   expect(verdict.lines.at(-1)).toContain('ceilings stable');
-  expect(verdict.lines.at(-1)).toContain('GBRAIN_SCALE_ENFORCE_CEILINGS=1');
+  expect(verdict.lines.at(-1)).toContain('TENX_SCALE_ENFORCE_CEILINGS=1');
 });
 
 test('fewer than five nights, one night over a ceiling, or a noisy metric is not stable', () => {
@@ -68,7 +68,7 @@ test('the nightly planner runs from the plan job\'s sparse checkout, and a plann
   expect(plan).toContain('bun scripts/scale/trend.ts --json');
   expect(plan).not.toMatch(/trend\.ts[^\n]*\|\|/);
 
-  const tree = mkdtempSync(join(tmpdir(), 'gbrain-scale-sparse-'));
+  const tree = mkdtempSync(join(tmpdir(), 'tenxbrain-scale-sparse-'));
   try {
     for (const path of sparse) cpSync(join(root, path), join(tree, path), { recursive: true });
     const reports = join(tree, 'no-reports');

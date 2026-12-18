@@ -1,5 +1,5 @@
 /**
- * Lane 3 P2: `gbrain profile import` on repo-less keyless PGLite (no git, no embedding provider: a transport that fails
+ * Lane 3 P2: `tenxbrain profile import` on repo-less keyless PGLite (no git, no embedding provider: a transport that fails
  * on any call is installed, so a model call fails the test).
  *
  * 1. Protects: the three parsers and --format auto; credential-shaped lines dropped before the preview and never
@@ -20,7 +20,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operations, operationsByName, type OperationContext } from '../src/core/operations.ts';
 import { __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -178,7 +178,7 @@ describe('parsers', () => {
 
 describe('preview binding', () => {
   const plan = planImport(MUSE, 'auto');
-  const owner = { principal: 'local:/home/a/.gbrain', profile: 'memory/owner' };
+  const owner = { principal: 'local:/home/a/.tenxbrain', profile: 'memory/owner' };
   test('the hash is stable and changes with the file, the parse, the profile or the principal', () => {
     expect(previewHash(plan, owner)).toBe(previewHash(planImport(MUSE, 'muse-memory'), { ...owner }));
     expect(previewHash(plan, owner)).toMatch(/^[0-9a-f]{16}$/);
@@ -190,7 +190,7 @@ describe('preview binding', () => {
     ]) expect(other).not.toBe(previewHash(plan, owner));
   });
   test('the printed apply line quotes a file name with spaces; --source is repeated in the apply and resume commands', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain profile import quote-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain profile import quote-'));
     try {
       const file = join(dir, 'my memories.md');
       writeFileSync(file, '- Likes jazz canaryquote');
@@ -219,7 +219,7 @@ describe('local import on a single-user keyless brain', () => {
   let home: string;
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-profile-import-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-import-'));
   }, 60_000);
   afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
@@ -275,7 +275,7 @@ describe('local import on a single-user keyless brain', () => {
     const r1 = JSON.parse(first.out);
     expect(first.code).toBe(1);
     expect(r1.batches).toEqual({ committed: 1, failed: 1, not_started: 1 });
-    expect(r1.resume_argv).toEqual(['gbrain', 'profile', 'import', '--resume', r1.receipt]);
+    expect(r1.resume_argv).toEqual(['tenxbrain', 'profile', 'import', '--resume', r1.receipt]);
     expect(r1.batch_errors).toEqual([{ batch: 1, code: 'network_error', message: 'socket hang up' }]);
     expect(await rows(engine, 'canaryresume')).toHaveLength(IMPORT_BATCH);
 
@@ -397,7 +397,7 @@ describe('the local CLI binds the brain it writes and writes as the user', () =>
   });
 
   test('a preview from one brain cannot apply to another; the apply is admitted as the user\'s interactive write', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-profile-import-brains-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-import-brains-'));
     try {
       const file = join(home, 'Memory.md');
       writeFileSync(file, '- Grows tomatoes canarybrains');
@@ -421,7 +421,7 @@ describe('the local CLI binds the brain it writes and writes as the user', () =>
     } finally { rmSync(home, { recursive: true, force: true }); }
   }, 120_000);
   test('--source reaches the context the local import writes through', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-profile-import-source-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-import-source-'));
     try {
       const file = join(home, 'Memory.md');
       writeFileSync(file, '- Grows basil canarysource');
@@ -505,7 +505,7 @@ describe('progress receipt', () => {
         { index: 2, request_id: 'c2', status: 'failed', error: { code: 'write_outcome_unknown', message: 'the connection dropped', write_error: 'write_outcome_unknown' } },
         { index: 3, status: 'pending' }] };
       if (p.request_id === 'c0') return { state: 'conflict', write_error: 'write_conflict', write_error_message: 'the page moved' };
-      if (p.request_id === 'c1') return { state: 'committed', outcome: { status: 'held', hold_ref: 'h7', gate: { next: { argv: ['gbrain', 'trust', 'release', 'h7'] } } } };
+      if (p.request_id === 'c1') return { state: 'committed', outcome: { status: 'held', hold_ref: 'h7', gate: { next: { argv: ['tenxbrain', 'trust', 'release', 'h7'] } } } };
       throw Object.assign(new Error('No accessible write request has that request_id.'), { code: 'not_found' });
     };
     await runImport(plan, receipt, fake, () => {});
@@ -518,7 +518,7 @@ describe('progress receipt', () => {
     expect(conflict).toMatchObject({ status: 'failed', error: { code: 'write_conflict', message: 'the page moved' } });
     expect(held).toMatchObject({ status: 'failed', error: { code: 'write_held' } });
     expect(held!.error!.message).toContain('h7');
-    expect(held!.error!.message).toContain('gbrain trust release h7');
+    expect(held!.error!.message).toContain('tenxbrain trust release h7');
     expect(lost).toMatchObject({ status: 'failed', error: { code: 'write_outcome_unknown' } });
     expect(summarize(receipt)).toMatchObject({ complete: true, items: { failed: 4 } });
   });
@@ -536,9 +536,9 @@ describe('progress receipt', () => {
     };
     await runImport(plan, receipt, fake, () => {});
     expect(receipt.batches.map(b => b.state)).toEqual(['partial', 'partial']);
-    expect(receipt.batches[0]!.items[2]!.error).toEqual({ code: 'write_held', message: 'Held for owner review as h3; nothing was saved. Keep it with: gbrain trust release h3' });
+    expect(receipt.batches[0]!.items[2]!.error).toEqual({ code: 'write_held', message: 'Held for owner review as h3; nothing was saved. Keep it with: tenxbrain trust release h3' });
     expect(receipt.batches[1]!.items).toEqual([{ line: plan.items[IMPORT_BATCH]!.line, request_id: '', status: 'failed',
-      error: { code: 'write_held', message: 'Held for owner review as h9; nothing was saved. Keep it with: gbrain trust release h9' } }]);
+      error: { code: 'write_held', message: 'Held for owner review as h9; nothing was saved. Keep it with: tenxbrain trust release h9' } }]);
   });
   test('a batch whose lines the write gate all holds is resent one line at a time, so each line is admitted at most twice', async () => {
     const n = 5;
@@ -557,7 +557,7 @@ describe('progress receipt', () => {
     expect(receipt.batches[0]!.items.map(i => [i.line, i.error!.code])).toEqual(plan.items.map(i => [i.line, 'write_held']));
   });
   test('--status and --resume refuse a damaged receipt the same way the apply does', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-receipt-status-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-receipt-status-'));
     try {
       const path = join(dir, 'r.json');
       writeFileSync(path, '{"schema": 1');
@@ -569,7 +569,7 @@ describe('progress receipt', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
   test('a damaged receipt is refused and left as it is, never replaced', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-receipt-damaged-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-receipt-damaged-'));
     try {
       const file = join(dir, 'Memory.md');
       writeFileSync(file, '- Fact one');
@@ -615,7 +615,7 @@ describe('progress receipt', () => {
     expect(receipt.batches[0]!.items.find(i => i.line === plan.items[4]!.line)!.error).toEqual({ code: 'invalid_params', message: 'items[4].fact is empty' });
   });
   test('a receipt is replaced whole, never rewritten in place', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-receipt-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-receipt-'));
     try {
       const plan = planImport('- Fact one', 'muse-memory');
       const target = { principal: 'local:test', profile: 'memory/owner' };
@@ -631,7 +631,7 @@ describe('progress receipt', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
   test('a file that is not a receipt is refused', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-receipt-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-receipt-'));
     try {
       writeFileSync(join(dir, 'r.json'), '{"schema":2}');
       expect(() => loadReceipt(join(dir, 'r.json'))).toThrow('not a profile import receipt');
@@ -643,7 +643,7 @@ describe('a member imports onto its own profile (remote callers, repo-less)', ()
   let engine: BrainEngine;
   let home: string;
   const tokens: Record<string, string> = {};
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const remote = (who: string): ImportCall => async (tool, params) => {
     const out = await dispatchToolCall(engine, tool, params, { remote: true, transport: 'http', sourceId: 'default',
       auth: await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo });
@@ -659,7 +659,7 @@ describe('a member imports onto its own profile (remote callers, repo-less)', ()
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema();
     __resetPrivateVisibilityCacheForTests();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-profile-import-member-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-import-member-'));
     for (const id of ['alice-example', 'owner-example']) await addMember(engine, id);
     await setOwner(engine, 'owner-example');
     for (const [name, member] of [['alice', 'alice-example'], ['owner', 'owner-example']] as const) {
@@ -699,21 +699,21 @@ describe('a member imports onto its own profile (remote callers, repo-less)', ()
 describe('the real CLI with no TTY', () => {
   let home: string;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-profile-import-cli-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-import-cli-'));
     const init = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home });
     if (init.exitCode !== 0) throw new Error(`init failed: ${init.stdout}\n${init.stderr}`);
   }, 180_000);
   afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
   test('a thin client refuses --brain and --source before anything is sent', async () => {
-    const thin = mkdtempSync(join(tmpdir(), 'gbrain-profile-import-thin-'));
+    const thin = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-import-thin-'));
     try {
-      mkdirSync(join(thin, '.gbrain'));
-      writeFileSync(join(thin, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(thin, '.gbrain', 'brain.pglite'), remote_mcp: {
+      mkdirSync(join(thin, '.tenxbrain'));
+      writeFileSync(join(thin, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(thin, '.tenxbrain', 'brain.pglite'), remote_mcp: {
         issuer_url: 'http://127.0.0.1:9', mcp_url: 'http://127.0.0.1:9/mcp', oauth_client_id: 'fixture', oauth_client_secret: 'fixture' } }));
       const file = join(thin, 'memories.txt');
       writeFileSync(file, '[2026-01-05] - Likes figs canarythin');
-      const env = { GBRAIN_NO_BANNER: '1', GBRAIN_MODEL_DISCOVERY: 'off' };
+      const env = { TENX_NO_BANNER: '1', TENX_MODEL_DISCOVERY: 'off' };
       const brain = await runCli(['--brain', 'work-example', 'profile', 'import', file], { home: thin, cwd: thin, timeoutMs: 20_000, env });
       expect(brain.exitCode).not.toBe(0);
       expect(brain.stdout + brain.stderr).toContain('--brain is not supported on a thin-client install');

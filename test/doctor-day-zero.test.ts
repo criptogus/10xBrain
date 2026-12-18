@@ -1,7 +1,7 @@
 /**
  * Day-zero doctor on a keyless brain (agent-first operator wave E2 + E11).
  *
- * `gbrain init --pglite --no-embedding`, then `gbrain doctor --json` with no
+ * `tenxbrain init --pglite --no-embedding`, then `tenxbrain doctor --json` with no
  * provider keys, non-TTY, from a hermetic HOME. Baseline on 5b20e98 was
  * 6 WARN / health 70 (retrieval_reflex_health, skill_preconditions,
  * embedding_provider, backup_coverage, cycle_freshness, takes_count): every
@@ -13,7 +13,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { rmSync } from 'node:fs';
-import { makeDoctorHome, runGbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
 
 let h: DoctorHome;
 
@@ -22,8 +22,8 @@ beforeAll(async () => {
   // A real first install has no partial skills workspace in HOME (the golden
   // helper seeds one for the skill checks; day zero must not inherit it).
   rmSync(h.skillsDir, { recursive: true, force: true });
-  const init = await runGbrain(h, ['init', '--pglite', '--no-embedding']);
-  if (init.exitCode !== 0) throw new Error(`gbrain init failed (${init.exitCode}): ${init.stderr}`);
+  const init = await runtenxbrain(h, ['init', '--pglite', '--no-embedding']);
+  if (init.exitCode !== 0) throw new Error(`tenxbrain init failed (${init.exitCode}): ${init.stderr}`);
 }, 120_000);
 
 afterAll(() => h?.cleanup());
@@ -37,7 +37,7 @@ interface Report {
 
 describe('day-zero keyless doctor', () => {
   test('doctor --json: no WARN or FAIL, health >= 90, capped_by embeddings_disabled', async () => {
-    const run = await runGbrain(h, ['doctor', '--json']);
+    const run = await runtenxbrain(h, ['doctor', '--json']);
     expect(run.exitCode).toBe(0);
     const report = run.json as Report;
     const notOk = report.checks.filter(c => c.status !== 'ok').map(c => `${c.status} ${c.name}: ${c.message}`);
@@ -55,7 +55,7 @@ describe('day-zero keyless doctor', () => {
   }, 120_000);
 
   test('doctor --tier ops --json (#6696): no WARN or FAIL, complete, PGLite-skipped sections not_applicable', async () => {
-    const run = await runGbrain(h, ['doctor', '--tier', 'ops', '--json']);
+    const run = await runtenxbrain(h, ['doctor', '--tier', 'ops', '--json']);
     expect(run.exitCode).toBe(0);
     const report = run.json as Report & { tier?: string; complete?: boolean; unknown_sections?: string[]; budget_ms?: number };
     const notOk = report.checks.filter(c => c.status !== 'ok').map(c => `${c.status} ${c.name}: ${c.message}`);
@@ -70,7 +70,7 @@ describe('day-zero keyless doctor', () => {
   }, 120_000);
 
   test('human doctor on a pipe keeps the heartbeat within 10 stderr lines', async () => {
-    const run = await runGbrain(h, ['doctor']);
+    const run = await runtenxbrain(h, ['doctor']);
     expect(run.exitCode).toBe(0);
     const lines = run.stderr.split('\n').filter(l => l.trim().length > 0);
     expect(lines.length, run.stderr).toBeLessThanOrEqual(10);

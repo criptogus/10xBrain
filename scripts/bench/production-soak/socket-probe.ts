@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Warm CLI socket probe on a loaded production-soak brain (GBRA-156): the soak topology at --rtt-ms, the loopback mock
- * provider, one `gbrain serve --cli-socket` (GBRAIN_SQL_TRACE on) and --n warm `gbrain search --json --timings` CLI
+ * provider, one `tenxbrain serve --cli-socket` (TENX_SQL_TRACE on) and --n warm `tenxbrain search --json --timings` CLI
  * calls. Per call it records the CLI's wall time, the serve's op time (timings_ms.op), the CLI overhead around it,
  * and the serve's database round trips for the call: the total, and the sequential ones (the longest chain of round
  * trips each starting after the previous one answered, i.e. the network floor the call cannot overlap).
@@ -12,7 +12,7 @@
  * --settle-quiet-s (at most --settle-max-s), so a drain left over from the load does not ride along.
  *
  * --sweep N forces the serve's idle maintenance sweep beside searches N times: the serve ticks every
- * --sweep-interval-ms (GBRAIN_SWEEP_IDLE_INTERVAL_MS), --touch pages with facts fences are marked updated before each
+ * --sweep-interval-ms (TENX_SWEEP_IDLE_INTERVAL_MS), --touch pages with facts fences are marked updated before each
  * cycle so the facts reconcile has work, and the probe starts --burst searches the moment the serve logs
  * `idle sweep: started`, recording whether each search ran while the sweep was in flight.
  *
@@ -97,8 +97,8 @@ await topo.setRtt(RTT);
 const mock = startMockProviders({ manifest: { seed: manifest.options.seed, chunks: manifest.pages * 4, pages: manifest.pages, dims: 1536 }, embedMs: EMBED, rerankMs: RERANK });
 writeConfig(HOME, topo.txn(ready.db), mock.url);
 const serveTrace = join(OUT, 'trace-serve.jsonl');
-const base = childEnv(HOME, mock.url, { GBRAIN_DIRECT_DATABASE_URL: topo.session(ready.db) });
-const serveEnv = { ...base, GBRAIN_SQL_TRACE: serveTrace, GBRAIN_SQL_TRACE_LABEL: 'serve', GBRAIN_SWEEP: SWEEPS > 0 ? '1' : '0', GBRAIN_SWEEP_IDLE_INTERVAL_MS: String(SWEEP_MS) };
+const base = childEnv(HOME, mock.url, { TENX_DIRECT_DATABASE_URL: topo.session(ready.db) });
+const serveEnv = { ...base, TENX_SQL_TRACE: serveTrace, TENX_SQL_TRACE_LABEL: 'serve', TENX_SWEEP: SWEEPS > 0 ? '1' : '0', TENX_SWEEP_IDLE_INTERVAL_MS: String(SWEEP_MS) };
 let serveLog = '';
 const serve = spawnChild([process.execPath, CLI, 'serve', '--cli-socket'], { cwd: HOME, env: serveEnv, logFile: join(OUT, 'serve.log'), stdin: true });
 serve.onLine(l => { if (l.stream === 'err') serveLog += l.text + '\n'; });
@@ -124,7 +124,7 @@ async function call(i: number, label: string): Promise<void> {
   const cliTrace = join(OUT, 'trace-cli-' + i + '.jsonl');
   const inSweep = sweepStarts() > sweepEnds();
   const t0 = now();
-  const p = Bun.spawn([process.execPath, CLI, 'search', query, '--json', '--timings'], { cwd: HOME, env: { ...base, GBRAIN_SQL_TRACE: cliTrace }, stdout: 'pipe', stderr: 'pipe' });
+  const p = Bun.spawn([process.execPath, CLI, 'search', query, '--json', '--timings'], { cwd: HOME, env: { ...base, TENX_SQL_TRACE: cliTrace }, stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
   const t1 = now();
   await sleep(1200);
@@ -144,7 +144,7 @@ for (let i = 0; i < N; i++) await call(WARMUP + i, 'baseline');
 if (SWEEPS > 0) {
   const sql = postgres(direct, { max: 1, onnotice: () => {} });
   for (let cycle = 0; cycle < SWEEPS; cycle++) {
-    await sql.unsafe(`UPDATE pages SET updated_at = now() WHERE id IN (SELECT id FROM pages WHERE source_id = 'default' AND deleted_at IS NULL AND compiled_truth LIKE '%gbrain:facts:begin%' ORDER BY random() LIMIT ${TOUCH})`);
+    await sql.unsafe(`UPDATE pages SET updated_at = now() WHERE id IN (SELECT id FROM pages WHERE source_id = 'default' AND deleted_at IS NULL AND compiled_truth LIKE '%tenxbrain:facts:begin%' ORDER BY random() LIMIT ${TOUCH})`);
     const before = sweepStarts();
     for (let w = 0; w < 4 * SWEEP_MS / 250 && sweepStarts() === before; w++) await sleep(250);
     if (sweepStarts() === before) { appendFileSync(join(OUT, 'calls.jsonl'), JSON.stringify({ label: 'sweep', cycle, error: 'no sweep started' }) + '\n'); continue; }

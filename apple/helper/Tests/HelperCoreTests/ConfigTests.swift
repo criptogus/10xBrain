@@ -6,7 +6,7 @@ import Testing
     let verifier = Token.hexDigest(token)
 
     func config(port: Int = 8792, tokens: [TokenEntry]? = nil, sources: [String: SourceSetting] = ["imessage": SourceSetting(enabled: true)]) -> Config {
-        Config(port: port, tokens: tokens ?? [TokenEntry(name: "gbrain", verifier: verifier, scopes: ["read:imessage"])], sources: sources)
+        Config(port: port, tokens: tokens ?? [TokenEntry(name: "tenxbrain", verifier: verifier, scopes: ["read:imessage"])], sources: sources)
     }
 
     @Test func validates() throws {
@@ -24,8 +24,8 @@ import Testing
         let bad = [
             config(port: 80),
             config(port: 70000),
-            config(tokens: [TokenEntry(name: "gbrain", verifier: "abc", scopes: [])]),
-            config(tokens: [TokenEntry(name: "gbrain", verifier: verifier, scopes: ["write:imessage"])]),
+            config(tokens: [TokenEntry(name: "tenxbrain", verifier: "abc", scopes: [])]),
+            config(tokens: [TokenEntry(name: "tenxbrain", verifier: verifier, scopes: ["write:imessage"])]),
             config(tokens: [TokenEntry(name: "", verifier: verifier, scopes: [])]),
             config(tokens: [TokenEntry(name: "a", verifier: verifier, scopes: []), TokenEntry(name: "a", verifier: verifier, scopes: [])]),
             config(sources: ["unknown-source": SourceSetting(enabled: true)]),
@@ -63,11 +63,11 @@ import Testing
         let live = LiveGrants(path: path)
         #expect(live.current().isEmpty)
         try config().write(path: path)
-        #expect(live.current().map(\.name) == ["gbrain"])
+        #expect(live.current().map(\.name) == ["tenxbrain"])
         try config(tokens: []).write(path: path)
         #expect(live.current().isEmpty)
         try config().write(path: path)
-        #expect(live.current().map(\.name) == ["gbrain"])
+        #expect(live.current().map(\.name) == ["tenxbrain"])
         #expect(FileManager.default.createFile(atPath: path, contents: Data("not json".utf8)))
         #expect(live.current().isEmpty)
         try FileManager.default.removeItem(atPath: path)
@@ -75,7 +75,7 @@ import Testing
     }
 
     @Test func defaultPathsUseTheHelperNames() {
-        #expect(Config.defaultPath.hasSuffix("/Library/Application Support/GBrain Helper/config.json"))
-        #expect(Log.defaultPath.hasSuffix("/Library/Logs/gbrain-apple-helper.log"))
+        #expect(Config.defaultPath.hasSuffix("/Library/Application Support/TenxBrain Helper/config.json"))
+        #expect(Log.defaultPath.hasSuffix("/Library/Logs/tenxbrain-apple-helper.log"))
     }
 }

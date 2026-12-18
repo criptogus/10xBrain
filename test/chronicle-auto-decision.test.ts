@@ -26,7 +26,7 @@ import { managedBrain, type ManagedBrain } from './helpers/managed-brain.ts';
 import { requirePostgresTestDatabase } from './helpers/test-backends.ts';
 
 /** PGLite in the unit lane; the e2e wrapper reruns every case on an isolated Postgres database. */
-const databaseUrl = process.env.GBRAIN_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
+const databaseUrl = process.env.TENX_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
 const brain = (run: (b: ManagedBrain) => Promise<void>) => managedBrain(run, { databaseUrl });
 
 const utcDay = () => new Date().toISOString().slice(0, 10);
@@ -70,7 +70,7 @@ describe('managed put_page', () => {
       .toEqual({ skipped: 'auto_chronicle_off', stage: 'decision', why: CHRONICLE_REASONS.auto_chronicle_off.meaning() });
     await engine.setConfig('auto_chronicle', 'flase');
     expect((await put(ctx, 'meetings/b', meeting())).chronicle_backstop)
-      .toMatchObject({ skipped: 'auto_chronicle_invalid', fix: { argv: ['gbrain', 'config', 'set', 'auto_chronicle', 'true'], consent: ['paid'] } });
+      .toMatchObject({ skipped: 'auto_chronicle_invalid', fix: { argv: ['tenxbrain', 'config', 'set', 'auto_chronicle', 'true'], consent: ['paid'] } });
     await engine.unsetConfig('auto_chronicle');
     expect((await put(ctx, 'meetings/c', meeting())).chronicle_backstop).toMatchObject({ pending: 'next_cycle' });
     expect(autoChronicleSetting(null)).toBe('on');

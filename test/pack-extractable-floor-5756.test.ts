@@ -2,11 +2,11 @@
  * #5756 (wave 15 P2.9, S half): a schema pack that declares a legacy-floor
  * type as not extractable (`extractable: false`) removes it from atom
  * extraction. The floor (meeting, source, article, video, book, original)
- * applies only to types the active pack is silent about, so gbrain-base
+ * applies only to types the active pack is silent about, so tenxbrain-base
  * (meeting/source declared true, the rest undeclared) is unchanged, while
- * gbrain-recommended's `source: extractable: false` now holds for atoms the
+ * tenxbrain-recommended's `source: extractable: false` now holds for atoms the
  * way it already did for facts (facts/eligibility.ts). The active pack is
- * selected through GBRAIN_SCHEMA_PACK inside withEnv, so nothing leaks.
+ * selected through TENX_SCHEMA_PACK inside withEnv, so nothing leaks.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { withEnv } from './helpers/with-env.ts';
@@ -66,15 +66,15 @@ describe('discovery under the active pack (#5756)', () => {
 
   const slugs = async () => (await discoverExtractablePages(engine, 'default')).map(p => p.slug).sort();
 
-  test('gbrain-base (source declared extractable) discovers both pages', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+  test('tenxbrain-base (source declared extractable) discovers both pages', async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       expect(await slugs()).toEqual(['meetings/example-sync', 'sources/example-statute']);
       expect(await countExtractAtomsBacklog(engine, 'default')).toBe(2);
     });
   });
 
-  test('gbrain-recommended (source: extractable false) discovers and counts only the meeting', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'gbrain-recommended' }, async () => {
+  test('tenxbrain-recommended (source: extractable false) discovers and counts only the meeting', async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'tenxbrain-recommended' }, async () => {
       expect(await slugs()).toEqual(['meetings/example-sync']);
       expect(await countExtractAtomsBacklog(engine, 'default')).toBe(1);
     });

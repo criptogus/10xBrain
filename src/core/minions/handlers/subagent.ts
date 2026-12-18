@@ -36,7 +36,7 @@ import type {
   ToolDef,
 } from '../types.ts';
 import type { BrainEngine } from '../../engine.ts';
-import type { GBrainConfig } from '../../config.ts';
+import type { TenxBrainConfig } from '../../config.ts';
 import { loadConfig, isConfigTruthy } from '../../config.ts';
 import { buildBrainPutPagesTool, buildBrainTools, selectAllowedTools } from '../tools/brain-allowlist.ts';
 import {
@@ -152,11 +152,11 @@ export function resolveLeaseCap(raw: string | undefined): number {
   const n = Number(raw);
   if (Number.isFinite(n) && n > 0) return n;
   throw new Error(
-    `GBRAIN_ANTHROPIC_MAX_INFLIGHT="${raw}" is invalid. ` +
+    `TENX_ANTHROPIC_MAX_INFLIGHT="${raw}" is invalid. ` +
     `Use a positive integer, "unlimited" (or "none"), or omit for default 32.`,
   );
 }
-const DEFAULT_MAX_CONCURRENT = resolveLeaseCap(process.env.GBRAIN_ANTHROPIC_MAX_INFLIGHT);
+const DEFAULT_MAX_CONCURRENT = resolveLeaseCap(process.env.TENX_ANTHROPIC_MAX_INFLIGHT);
 const DEFAULT_LEASE_TTL_MS = 120_000;
 // v0.41 Approach C: DEFAULT_SUBAGENT_SYSTEM lives in ./system-prompt.ts
 // so the renderer and the handler share one source of truth. Kept as
@@ -186,10 +186,10 @@ export interface SubagentDeps {
    */
   makeAnthropic?: () => Anthropic;
   /** Config (MCP, brain, etc.). Defaults to loadConfig(). */
-  config?: GBrainConfig;
+  config?: TenxBrainConfig;
   /** Rate-lease key. Defaults to `anthropic:messages`. */
   rateLeaseKey?: string;
-  /** Max concurrent inflight calls on that key. Defaults to GBRAIN_ANTHROPIC_MAX_INFLIGHT or 8. */
+  /** Max concurrent inflight calls on that key. Defaults to TENX_ANTHROPIC_MAX_INFLIGHT or 8. */
   maxConcurrent?: number;
   /** Lease TTL. Defaults to 120s. */
   leaseTtlMs?: number;
@@ -292,7 +292,7 @@ export function makeSubagentHandler(deps: SubagentDeps) {
   // right object; JS method-call semantics preserve `this` at the call
   // site (subagent.ts invokes client.create(...) with client === sdk.messages).
   const client: MessagesClient = deps.client ?? legacyMessagesClient(engine, deps.makeAnthropic);
-  const config = deps.config ?? loadConfig() ?? ({ engine: 'postgres' } as GBrainConfig);
+  const config = deps.config ?? loadConfig() ?? ({ engine: 'postgres' } as TenxBrainConfig);
   const rateLeaseKey = deps.rateLeaseKey ?? DEFAULT_RATE_KEY;
   const maxConcurrent = deps.maxConcurrent ?? DEFAULT_MAX_CONCURRENT;
   const leaseTtlMs = deps.leaseTtlMs ?? DEFAULT_LEASE_TTL_MS;
@@ -367,7 +367,7 @@ export function makeSubagentHandler(deps: SubagentDeps) {
     // v0.38 (S1.5 + S1.7) — capability-based gate replaces the v0.31.12
     // Anthropic-only check. The handler now routes between two paths:
     //   1. Gateway path (gateway.toolLoop, provider-agnostic) — opt in via
-    //      `gbrain config set agent.use_gateway_loop true`
+    //      `tenxbrain config set agent.use_gateway_loop true`
     //   2. Legacy Anthropic-direct path (existing code below)
     // Default is the legacy path so v0.38 patch releases ship the same
     // behavior as v0.37. Users dogfood the gateway path by flipping the flag.
@@ -387,7 +387,7 @@ export function makeSubagentHandler(deps: SubagentDeps) {
     // loop-incapable model must be refused loudly here rather than silently
     // run a loop that can't dispatch tools or can't reconcile on replay.
     // The queue.ts gate already catches explicit data.model at submit; this
-    // check additionally covers config-resolved models, direct `gbrain agent
+    // check additionally covers config-resolved models, direct `tenxbrain agent
     // run` invocations, and any path that bypasses the queue's check.
     //
     // Exception (#1151 precedent): a replayed job whose last persisted
@@ -489,7 +489,7 @@ export function makeSubagentHandler(deps: SubagentDeps) {
       throw new Error(
         `subagent job: resolved model "${model}" is non-Anthropic but agent.use_gateway_loop is not enabled. ` +
         `Enable the gateway-native loop to run on this provider: ` +
-        `\`gbrain config set agent.use_gateway_loop true\`. ` +
+        `\`tenxbrain config set agent.use_gateway_loop true\`. ` +
         `Or use an Anthropic model (e.g. anthropic:claude-sonnet-4-6).`,
       );
     }
@@ -1083,10 +1083,10 @@ interface GatewayRunArgs {
  * Adapts the existing brain-tool registry (anthropic-shaped ToolDef) to the
  * gateway's provider-neutral `ChatToolDef` + `ToolHandler` shapes, wires
  * persistence callbacks that use the v0.38 stable-ID columns (ordinal +
- * gbrain_tool_use_id from migration v81), and invokes the gateway loop.
+ * tenxbrain_tool_use_id from migration v81), and invokes the gateway loop.
  *
  * Replay semantics: loads prior `subagent_messages` + `subagent_tool_executions`,
- * builds a `ToolLoopReplayState` keyed by `gbrain_tool_use_id`. For pre-v81
+ * builds a `ToolLoopReplayState` keyed by `tenxbrain_tool_use_id`. For pre-v81
  * legacy rows (ordinal NULL), the D5 read-time shim synthesizes a stable key
  * from `(job_id, message_idx, content_blocks index, tool_name)` so the
  * reconciler sees both shapes uniformly.
@@ -1309,47 +1309,47 @@ async function runSubagentViaGateway(args: GatewayRunArgs): Promise<SubagentResu
       // #4155 + #12092: row identity is (job_id, message_idx, ordinal) — raw
       // provider ids may repeat across turns. ON CONFLICT DO NOTHING exposes
       // atomic ownership: a pre-crash row known in startup priorToolsByStableKey
-      // returns its canonical gbrain_tool_use_id for replay short-circuit, while
+      // returns its canonical tenxbrain_tool_use_id for replay short-circuit, while
       // any concurrent claim (e.g. a reclaiming replay worker) stops before dispatch.
       const candidateId = randomUUIDv7();
-      const rows = await engine.executeRaw<{ gbrain_tool_use_id: string }>(
+      const rows = await engine.executeRaw<{ tenxbrain_tool_use_id: string }>(
         `INSERT INTO subagent_tool_executions
-           (job_id, message_idx, tool_use_id, tool_name, input, status, schema_version, ordinal, gbrain_tool_use_id, provider_id)
+           (job_id, message_idx, tool_use_id, tool_name, input, status, schema_version, ordinal, tenxbrain_tool_use_id, provider_id)
          VALUES ($1, $2, $3, $4, $5::text::jsonb, 'pending', 2, $6, $7, $8)
          ON CONFLICT (job_id, message_idx, ordinal) DO NOTHING
-         RETURNING gbrain_tool_use_id::text AS gbrain_tool_use_id`,
+         RETURNING tenxbrain_tool_use_id::text AS tenxbrain_tool_use_id`,
         [ctx.id, messageIdx, providerToolCallId, toolName, JSON.stringify(input ?? null), ordinal, candidateId, recipeIdFromModel(model)],
       );
       if (rows.length === 0) {
         const prior = (await loadPriorToolsV2(engine, ctx.id)).find(r => r.message_idx === messageIdx && r.ordinal === ordinal);
         if (prior && !prior.stableKey.startsWith('legacy:') && prior.tool_name === toolName && priorToolsByStableKey.has(prior.stableKey)) {
           priorToolsByStableKey.set(prior.stableKey, { status: prior.status, output: prior.output, error: prior.error ?? undefined });
-          return { gbrainToolUseId: prior.stableKey };
+          return { tenxbrainToolUseId: prior.stableKey };
         }
         throw new Error(`concurrent tool execution conflict for "${toolName}" at message ${messageIdx} ordinal ${ordinal} (status=${prior?.status ?? 'unknown'}); reload and retry`);
       }
       heartbeat('tool_called', { turn_idx: turnIdx, tool_name: toolName });
-      return { gbrainToolUseId: rows[0]!.gbrain_tool_use_id };
+      return { tenxbrainToolUseId: rows[0]!.tenxbrain_tool_use_id };
     },
-    onToolCallComplete: async (gbrainToolUseId, output) => {
+    onToolCallComplete: async (tenxbrainToolUseId, output) => {
       await engine.executeRaw(
         `UPDATE subagent_tool_executions
            SET status = 'complete', output = $1::text::jsonb, ended_at = now()
-         WHERE job_id = $3 AND gbrain_tool_use_id::text = $2 AND status <> 'complete'`,
-        [JSON.stringify(output ?? null), gbrainToolUseId, ctx.id],
+         WHERE job_id = $3 AND tenxbrain_tool_use_id::text = $2 AND status <> 'complete'`,
+        [JSON.stringify(output ?? null), tenxbrainToolUseId, ctx.id],
       );
     },
-    onToolCallFailed: async (gbrainToolUseId, errorMsg) => {
+    onToolCallFailed: async (tenxbrainToolUseId, errorMsg) => {
       if (pendingToolWrite) throw pendingToolWrite;
       const updated = await engine.executeRaw<{ id: number }>(
         `UPDATE subagent_tool_executions
            SET status = 'failed', error = $1, ended_at = now()
-         WHERE job_id = $3 AND gbrain_tool_use_id::text = $2 AND status <> 'complete'
+         WHERE job_id = $3 AND tenxbrain_tool_use_id::text = $2 AND status <> 'complete'
          RETURNING id`,
-        [errorMsg, gbrainToolUseId, ctx.id],
+        [errorMsg, tenxbrainToolUseId, ctx.id],
       );
       if (updated.length > 0) return { applied: true };
-      const settled = (await loadPriorToolsV2(engine, ctx.id)).find(r => r.stableKey === gbrainToolUseId);
+      const settled = (await loadPriorToolsV2(engine, ctx.id)).find(r => r.stableKey === tenxbrainToolUseId);
       if (settled?.status === 'complete') return { applied: false, status: 'complete', output: settled.output ?? null };
       return { applied: false, status: settled?.status ?? 'failed', error: settled?.error ?? errorMsg };
     },
@@ -1416,7 +1416,7 @@ function recipeIdFromModel(modelString: string): string {
  *   stripProviderPrefix('anthropic:claude-sonnet-4-6') === 'claude-sonnet-4-6'
  *   stripProviderPrefix('claude-sonnet-4-6') === 'claude-sonnet-4-6'
  *
- * v0.41 Bug 3 — pre-fix, `gbrain agent run --model anthropic:claude-sonnet-4-6`
+ * v0.41 Bug 3 — pre-fix, `tenxbrain agent run --model anthropic:claude-sonnet-4-6`
  * sent the prefixed string straight into `client.messages.create()`, which
  * Anthropic rejects with "model not found." Omitting `--model` worked because
  * `resolveModel()` returns the bare id; explicit-model users hit the bug.

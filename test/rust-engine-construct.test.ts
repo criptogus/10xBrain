@@ -6,7 +6,7 @@
  * Authoring gate (docs/TESTING.md):
  * 1. Protects: a rust brain with no or a relative database_path is config_error; a missing or wrong addon is
  *    rust_engine_addon_missing or rust_engine_addon_mismatch from constructEngine, before any engine exists and with
- *    nothing written to the gbrain home; servePersistenceIpcProvider touches nothing on an engine without
+ *    nothing written to the tenxbrain home; servePersistenceIpcProvider touches nothing on an engine without
  *    persistence_journal and returns no provider, and goes on to the provider on an engine that has it.
  * 2. Credible regressions: constructEngine still rejecting `rust` as an unknown engine; opening the shell with a
  *    relative store path; swallowing a loader refusal; a serve path calling createPersistenceIpcProvider on a Rust
@@ -14,7 +14,7 @@
  *    provider on PGLite or Postgres too.
  * 3. Why not already covered: rust-engine-addon-loader.test.ts calls the loader directly and rust-engine-shell.test.ts
  *    calls openRustEngine directly; neither goes through constructEngine or the serve wiring.
- * 4. Production seam: GBRAIN_HOME and GBRAIN_RUST_ENGINE_ADDON (the loader's defaults read them); no new seam.
+ * 4. Production seam: TENX_HOME and TENX_RUST_ENGINE_ADDON (the loader's defaults read them); no new seam.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -49,8 +49,8 @@ async function refusal(fn: () => Promise<unknown>): Promise<OperationError> {
 
 describe('constructEngine with engine: rust', () => {
   test('no database_path, or a relative one, is config_error and loads no addon', async () => {
-    const home = tempDir('gbrain-rust-construct-');
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_RUST_ENGINE_ADDON: undefined }, async () => {
+    const home = tempDir('tenxbrain-rust-construct-');
+    await withEnv({ TENX_HOME: home, TENX_RUST_ENGINE_ADDON: undefined }, async () => {
       for (const database_path of [undefined, '', 'brains/test.rust']) {
         const err = await refusal(() => constructEngine({ engine: 'rust', database_path }));
         expect({ database_path, code: err.code }).toEqual({ database_path, code: 'config_error' });
@@ -59,9 +59,9 @@ describe('constructEngine with engine: rust', () => {
     expect(readdirSync(home)).toEqual([]);
   });
 
-  test('no cached addon is rust_engine_addon_missing, and the gbrain home stays empty', async () => {
-    const home = tempDir('gbrain-rust-construct-');
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_RUST_ENGINE_ADDON: undefined }, async () => {
+  test('no cached addon is rust_engine_addon_missing, and the tenxbrain home stays empty', async () => {
+    const home = tempDir('tenxbrain-rust-construct-');
+    await withEnv({ TENX_HOME: home, TENX_RUST_ENGINE_ADDON: undefined }, async () => {
       const err = await refusal(() => constructEngine({ engine: 'rust', database_path: join(home, 'brain.rust') }));
       expect(err.code).toBe('rust_engine_addon_missing');
     });
@@ -69,11 +69,11 @@ describe('constructEngine with engine: rust', () => {
   });
 
   test('a development override that is not an addon is rust_engine_addon_mismatch, and no store is created', async () => {
-    const home = tempDir('gbrain-rust-construct-');
+    const home = tempDir('tenxbrain-rust-construct-');
     const fake = join(home, 'not-an-addon.node');
     writeFileSync(fake, 'not a real addon');
     const dbPath = join(home, 'brain.rust');
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_RUST_ENGINE_ADDON: fake }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_RUST_ENGINE_ADDON: fake }, async () => {
       const err = await refusal(() => constructEngine({ engine: 'rust', database_path: dbPath }));
       expect(err.code).toBe('rust_engine_addon_mismatch');
     });

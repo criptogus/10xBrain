@@ -73,8 +73,8 @@ describeDb('Postgres worker configuration release', () => {
     const first = await queue.add('orphans', {}, { queue: queueName, max_attempts: 1 });
     const second = await queue.add('orphans', {}, { queue: queueName });
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
       const quoted = [process.execPath, '--no-env-file', fixture].map(value => `'${value.replaceAll("'", "'\\''")}'`).join(' ');
       writeFileSync(launcher, `#!/bin/sh\nexec ${quoted} "$@"\n`);
       chmodSync(launcher, 0o700);
@@ -82,10 +82,10 @@ describeDb('Postgres worker configuration release', () => {
         home,
         timeoutMs: 45_000,
         env: {
-          GBRAIN_JOB_CHILD_CLI: launcher,
-          GBRAIN_TEST_CHILD_TRACE: tracePath,
-          GBRAIN_TEST_CHILD_QUEUE: queueName,
-          GBRAIN_TEST_CHILD_MODE: undefined,
+          TENX_JOB_CHILD_CLI: launcher,
+          TENX_TEST_CHILD_TRACE: tracePath,
+          TENX_TEST_CHILD_QUEUE: queueName,
+          TENX_TEST_CHILD_MODE: undefined,
           ANTHROPIC_API_KEY: undefined,
           OPENAI_API_KEY: undefined,
         },
@@ -148,13 +148,13 @@ describeDb('Postgres worker configuration release', () => {
       throw new LocalConfigurationError('postgres_cancellation_unavailable', 'Fixture completion recording fault');
     };
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
       await withEnv({
-        HOME: home, GBRAIN_HOME: home,
-        GBRAIN_TEST_CHILD_TRACE: tracePath,
-        GBRAIN_TEST_CHILD_QUEUE: queueName,
-        GBRAIN_TEST_CHILD_MODE: 'success-with-live-descendant',
+        HOME: home, TENX_HOME: home,
+        TENX_TEST_CHILD_TRACE: tracePath,
+        TENX_TEST_CHILD_QUEUE: queueName,
+        TENX_TEST_CHILD_MODE: 'success-with-live-descendant',
         ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined,
       }, async () => {
         await checkChildReadiness({ invocation, tiniPath: '' });

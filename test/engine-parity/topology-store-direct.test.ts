@@ -45,7 +45,7 @@ parityTest('topology store creates worktrees and bindings while preserving the m
 parityTest('writer scope settings survive nested success and restore after a savepoint rollback', {
   methods: ['transaction', 'applyTransactionSettings', 'readTransactionSettings'],
 }, async engine => engine.transaction(async tx => {
-  const names = ['gbrain.write_sources', 'gbrain.git_protocol', 'gbrain.topology_change'];
+  const names = ['tenxbrain.write_sources', 'tenxbrain.git_protocol', 'tenxbrain.topology_change'];
   const outer = ['["default"]', '1', 'on'];
   await tx.applyTransactionSettings(names, outer);
   expect(await tx.readTransactionSettings(names)).toEqual(outer);

@@ -8,7 +8,7 @@
  *
  * The output is suitable for:
  *  - an attachment on the completed subagent job row
- *  - inline display in `gbrain agent logs <job>` after the heartbeat stream
+ *  - inline display in `tenxbrain agent logs <job>` after the heartbeat stream
  *  - committing as a brain page under wiki/agents/<subagentId>/transcript-*
  *
  * Does NOT redact anything — the caller writes to a location they control.
@@ -262,8 +262,8 @@ function renderBlock(
     return;
   }
 
-  if (block.type === 'gbrain_doom_loop_config') return;
-  if (block.type === 'gbrain_doom_loop_stop') {
+  if (block.type === 'tenxbrain_doom_loop_config') return;
+  if (block.type === 'tenxbrain_doom_loop_stop') {
     out.push(`> doom_loop_stop: tool=\`${String(block.tool_name ?? 'unknown')}\` kind=${String(block.kind ?? '?')} count=${String(block.count ?? '?')}/${String(block.window_size ?? '?')} burst=${String(Boolean(block.burst))}`);
     out.push('');
     return;

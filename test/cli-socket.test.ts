@@ -40,119 +40,119 @@ import { isResultFrame, reviveOperationError, serializeOperationError, type CliS
 import { queueFirstFallbackHop, takeChatFallbackHopNotices, __resetChatFallbackHopNoticeForTests } from '../src/core/ai/fallback-hop-queue.ts';
 import { _uninstallOutputCaptureForTests, installOutputCapture, OutputCapture, withOutputCapture } from '../src/core/cli-socket/output-capture.ts';
 import { opError, OperationError } from '../src/core/ops/contract.ts';
-import { loadConfigWithEngine, type GBrainConfig } from '../src/core/config.ts';
+import { loadConfigWithEngine, type TenxBrainConfig } from '../src/core/config.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const uid = process.getuid!();
 const engine = { kind: 'postgres', connectedDatabaseUrl: 'postgresql://alice-example@db.acme-example.test/brain' } as unknown as BrainEngine;
 const okFrame: ResultFrame = { v: 1, kind: 'result', result: ['ok'], meta: null, notices: [], output: [], source: null };
 
-/** A run directory under a private home, as the serve lays it out: <root>/home/.gbrain/run. */
+/** A run directory under a private home, as the serve lays it out: <root>/home/.tenxbrain/run. */
 function runDir(): string {
-  const dir = join(root, 'home', '.gbrain', 'run');
+  const dir = join(root, 'home', '.tenxbrain', 'run');
   ensurePrivateDir(dir);
   return dir;
 }
 let root: string;
 
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'gbrain-cli-sock-')); });
+beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-sock-')); });
 afterEach(() => { rmSync(root, { recursive: true, force: true }); _uninstallOutputCaptureForTests(); });
 
 function homeWithConfig(name: string, body = '{"engine":"postgres"}'): { dir: string; file: string } {
-  const dir = join(root, name, '.gbrain');
+  const dir = join(root, name, '.tenxbrain');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'config.json'), body);
   return { dir, file: join(dir, 'config.json') };
 }
 
 /**
- * GBRAIN_* names in src that cannot change what a socket read answers or where
+ * TENX_* names in src that cannot change what a socket read answers or where
  * its text goes: writes, sync, jobs, workers, locks, doctor, setup and hooks,
  * other transports (HTTP, MCP surface, thin client), the database URL variables
  * (compared as a database target), connection sizing and driver tuning,
- * location variables compared by what they resolve to (GBRAIN_HOME as the config
- * home, GBRAIN_BRAIN_ID as the brain id, GBRAIN_MOUNTS_PATH for mount brains the
- * socket never serves, GBRAIN_CWD_ENV_QUARANTINED whose effect is already in the
- * env it left), diagnostics, settings only the CLI's own renderer reads (GBRAIN_FAIL_ON_EMPTY:
+ * location variables compared by what they resolve to (TENX_HOME as the config
+ * home, TENX_BRAIN_ID as the brain id, TENX_MOUNTS_PATH for mount brains the
+ * socket never serves, TENX_CWD_ENV_QUARANTINED whose effect is already in the
+ * env it left), diagnostics, settings only the CLI's own renderer reads (TENX_FAIL_ON_EMPTY:
  * the warm path renders and sets the exit code in the CLI, with the CLI's
  * environment), and constants that only share the prefix. Families are listed
  * by prefix only where no member reads; anything else is named.
  */
 const NOT_READ_BEHAVIOR_PREFIXES = [
-  'GBRAIN_ALLOW', 'GBRAIN_AUTOPILOT_', 'GBRAIN_BACKUP_', 'GBRAIN_BULK', 'GBRAIN_CLAUDE_CLI_', 'GBRAIN_CLAW_', 'GBRAIN_CONNECTOR',
-  'GBRAIN_CYCLE_', 'GBRAIN_DOCTOR_', 'GBRAIN_DREAM', 'GBRAIN_DRIFT_', 'GBRAIN_EMBED_', 'GBRAIN_EXTRACT', 'GBRAIN_FENCE_', 'GBRAIN_FORCE_',
-  'GBRAIN_GIT', 'GBRAIN_GRADUATION_', 'GBRAIN_HOOK', 'GBRAIN_HTTP_', 'GBRAIN_JOB_', 'GBRAIN_LINK_RESOLUTION_', 'GBRAIN_LOCK_', 'GBRAIN_MIGRATE_',
-  'GBRAIN_MINION', 'GBRAIN_NO_', 'GBRAIN_NOTIFIER', 'GBRAIN_NTB_', 'GBRAIN_OAUTH_', 'GBRAIN_PACE', 'GBRAIN_PG_', 'GBRAIN_PGLITE_', 'GBRAIN_POOL_',
-  'GBRAIN_PROGRESSIVE_BATCH_', 'GBRAIN_QUEUE_', 'GBRAIN_RELAY_', 'GBRAIN_SETUP_', 'GBRAIN_STOP_PUSH', 'GBRAIN_SUPERVIS', 'GBRAIN_SWEEP', 'GBRAIN_SYNC', 'GBRAIN_WORKER_',
+  'TENX_ALLOW', 'TENX_AUTOPILOT_', 'TENX_BACKUP_', 'TENX_BULK', 'TENX_CLAUDE_CLI_', 'TENX_CLAW_', 'TENX_CONNECTOR',
+  'TENX_CYCLE_', 'TENX_DOCTOR_', 'TENX_DREAM', 'TENX_DRIFT_', 'TENX_EMBED_', 'TENX_EXTRACT', 'TENX_FENCE_', 'TENX_FORCE_',
+  'TENX_GIT', 'TENX_GRADUATION_', 'TENX_HOOK', 'TENX_HTTP_', 'TENX_JOB_', 'TENX_LINK_RESOLUTION_', 'TENX_LOCK_', 'TENX_MIGRATE_',
+  'TENX_MINION', 'TENX_NO_', 'TENX_NOTIFIER', 'TENX_NTB_', 'TENX_OAUTH_', 'TENX_PACE', 'TENX_PG_', 'TENX_PGLITE_', 'TENX_POOL_',
+  'TENX_PROGRESSIVE_BATCH_', 'TENX_QUEUE_', 'TENX_RELAY_', 'TENX_SETUP_', 'TENX_STOP_PUSH', 'TENX_SUPERVIS', 'TENX_SWEEP', 'TENX_SYNC', 'TENX_WORKER_',
 ];
 const NOT_READ_BEHAVIOR = new Set([
-  'GBRAIN_ENFORCED_MEMBER', 'GBRAIN_ENFORCED_REFUSED', 'GBRAIN_SECRET_STORE_KEY', 'GBRAIN_SECRETS_ON_PUSH',
-  'GBRAIN_AGENT_INSTRUCTIONS', 'GBRAIN_BUILD_COMMIT', 'GBRAIN_SKILL_LOADING', 'GBRAIN_PLUGIN', 'GBRAIN_HOME', 'GBRAIN_INTERNAL_IMAGE_DECODE', 'GBRAIN_SERVE_LOG_MAX_BYTES', 'GBRAIN_SERVE_LOG_MAX_FILES', 'GBRAIN_SERVE_LOG_DEDUPE_SECONDS', 'GBRAIN_BRAIN_ID', 'GBRAIN_MOUNTS_PATH', 'GBRAIN_CWD_ENV_QUARANTINED',
-  'GBRAIN_FAIL_ON_EMPTY', 'GBRAIN_SESSION_AGENT', 'GBRAIN_CLI_SOCKET', 'GBRAIN_DEBUG', 'GBRAIN_SQL_TRACE', 'GBRAIN_SQL_TRACE_LABEL', 'GBRAIN_MEMORY_TRACE', 'GBRAIN_LME_DEBUG', 'GBRAIN_SOURCE',
-  'GBRAIN_DATABASE_URL', 'GBRAIN_DIRECT_DATABASE_URL', 'GBRAIN_DIRECT_POOL_SIZE', 'GBRAIN_DIRECT_POOL_BY_COMMAND', 'GBRAIN_DISABLE_DIRECT_POOL', 'GBRAIN_PREPARE',
-  'GBRAIN_IDLE_TX_TIMEOUT', 'GBRAIN_MAX_CONNECTIONS', 'GBRAIN_NO_RETRY_CONNECT', 'GBRAIN_DB_ACCESS',
-  'GBRAIN_ACCEPT_PENDING', 'GBRAIN_ACCEPT_SILENT_WIDEN', 'GBRAIN_WRITE_WAIT_MS', 'GBRAIN_ONESHOT_HOUSEKEEPING_INTERVAL_MS', 'GBRAIN_PREADMIT_CACHE', 'GBRAIN_PREPARATION_DEADLINES',
-  'GBRAIN_SINGLE_CONSUMER', 'GBRAIN_REFRESH_BARRIER', 'GBRAIN_SINGLE_WRITE_GROUP', 'GBRAIN_FAST_IMPORT_AHEAD', 'GBRAIN_UNCOMMITTED_PRECHECK', 'GBRAIN_THREE_WAY_HEAD_FENCE', 'GBRAIN_CONSUMER_DIRECT_LANE', 'GBRAIN_COMMIT_LOCK_WAIT_SECONDS', 'GBRAIN_COMMIT_VIA', 'GBRAIN_COMMIT_GUARD',
-  'GBRAIN_PUBLISH_LOCK_WAIT_SECONDS', 'GBRAIN_PUSH_LOCK_WAIT_SECONDS', 'GBRAIN_PAGE_BLOCK_BYTES', 'GBRAIN_PAGE_WARN_BYTES', 'GBRAIN_INGEST_MAX_BYTES',
-  'GBRAIN_BELIEF_PREIMAGE_CHECK', 'GBRAIN_BLOCK_MARKERS', 'GBRAIN_CANCEL_SETTLE_MS', 'GBRAIN_CHUNKER_TIMEOUT_MS', 'GBRAIN_CONTENT_REPAIR_CALL_TIMEOUT_MS',
-  'GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY', 'GBRAIN_CONTEXTUAL_HAIKU_RPM', 'GBRAIN_CONTEXTUAL_SYNOPSIS_RPM', 'GBRAIN_CONTRADICTIONS_JUDGE_MODEL',
-  'GBRAIN_CORPUS_WINDOWS_PER_SWEEP', 'GBRAIN_DEFERRED_EMBED_RETRY_MS', 'GBRAIN_DRAIN_TIMEOUT_MS', 'GBRAIN_FLUSH_GRACE_MS', 'GBRAIN_GITHUB_PAT',
-  'GBRAIN_GITHUB_REPO', 'GBRAIN_GLOBAL_MAINTENANCE_TIMEOUT_MS', 'GBRAIN_LLM_HALT_COOLDOWN', 'GBRAIN_MAX_FENCES_PER_PAGE', 'GBRAIN_MAX_SKILL_MD_BYTES',
-  'GBRAIN_MAX_WALK_DEPTH', 'GBRAIN_ORPHANED_PRIVATE_QUEUE_MINUTES', 'GBRAIN_PHANTOM_REDIRECT_LIMIT', 'GBRAIN_PLANNER_AUTO_ANALYZE',
-  'GBRAIN_REFRESH_DRAIN_WAIT_MS', 'GBRAIN_REFRESH_FETCH_TIMEOUT_MS', 'GBRAIN_REFRESH_SYNC_BUDGET_MS', 'GBRAIN_SKIP_REFERENCE_SWEEP', 'GBRAIN_SKIP_STARTUP_HOOKS', 'GBRAIN_TRAJECTORY_REGRESSION_THRESHOLD',
-  'GBRAIN_WEDGED_QUEUE_WARN_MINUTES', 'GBRAIN_ANTHROPIC_MAX_INFLIGHT', 'GBRAIN_SESSION_LANE_LIMIT', 'GBRAIN_NAME',
-  'GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS', 'GBRAIN_SERVE_EOF_DRAIN_MS', 'GBRAIN_SERVE_FAIL_FAST', 'GBRAIN_SERVE_HEAD_DEBOUNCE_MS', 'GBRAIN_SERVE_HEAD_POLL_MS',
-  'GBRAIN_SERVE_RESTART_REQUIRED_EXIT_SECONDS', 'GBRAIN_SERVE_STALL_WATCHDOG_MS', 'GBRAIN_SERVE_SYNC_IPC', 'GBRAIN_SERVE_SYNC_SETTLE_MS',
-  'GBRAIN_SURFACE', 'GBRAIN_MCP_FORCE_SURFACE', 'GBRAIN_MCP_INSTRUCTIONS', 'GBRAIN_SOCKET_KINDS', 'GBRAIN_HEALTH_CACHE_TTL_MS', 'GBRAIN_CLIENT_CHECK_INTERVAL',
-  'GBRAIN_CLIENT_HEADER', 'GBRAIN_STDIN_TIMEOUT_MS', 'GBRAIN_STDOUT_DRAIN_DEADLINE_MS', 'GBRAIN_TEARDOWN_DEADLINE_MS', 'GBRAIN_PID1_REAP', 'GBRAIN_NICE',
-  'GBRAIN_REMOTE_CLIENT_ID', 'GBRAIN_REMOTE_CLIENT_SECRET', 'GBRAIN_REMOTE_ISSUER_URL', 'GBRAIN_REMOTE_MCP_URL', 'GBRAIN_REMOTE_TOKEN', 'GBRAIN_REMOTE_TOKEN_ENV',
-  'GBRAIN_THIN_CLIENT_NAME', 'GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS', 'GBRAIN_ADMIN_BOOTSTRAP_TOKEN', 'GBRAIN_ADMIN_TOKEN',
-  'GBRAIN_OPENCLAW_GATEWAY_URL', 'GBRAIN_OPENCLAW_GATEWAY_TOKEN',
-  'GBRAIN_PG_ALLOW_MD5_AUTH', 'GBRAIN_FACTS_NON_NAME_TOKENS',
+  'TENX_ENFORCED_MEMBER', 'TENX_ENFORCED_REFUSED', 'TENX_SECRET_STORE_KEY', 'TENX_SECRETS_ON_PUSH',
+  'TENX_AGENT_INSTRUCTIONS', 'TENX_BUILD_COMMIT', 'TENX_SKILL_LOADING', 'TENX_PLUGIN', 'TENX_HOME', 'TENX_INTERNAL_IMAGE_DECODE', 'TENX_SERVE_LOG_MAX_BYTES', 'TENX_SERVE_LOG_MAX_FILES', 'TENX_SERVE_LOG_DEDUPE_SECONDS', 'TENX_BRAIN_ID', 'TENX_MOUNTS_PATH', 'TENX_CWD_ENV_QUARANTINED',
+  'TENX_FAIL_ON_EMPTY', 'TENX_SESSION_AGENT', 'TENX_CLI_SOCKET', 'TENX_DEBUG', 'TENX_SQL_TRACE', 'TENX_SQL_TRACE_LABEL', 'TENX_MEMORY_TRACE', 'TENX_LME_DEBUG', 'TENX_SOURCE',
+  'TENX_DATABASE_URL', 'TENX_DIRECT_DATABASE_URL', 'TENX_DIRECT_POOL_SIZE', 'TENX_DIRECT_POOL_BY_COMMAND', 'TENX_DISABLE_DIRECT_POOL', 'TENX_PREPARE',
+  'TENX_IDLE_TX_TIMEOUT', 'TENX_MAX_CONNECTIONS', 'TENX_NO_RETRY_CONNECT', 'TENX_DB_ACCESS',
+  'TENX_ACCEPT_PENDING', 'TENX_ACCEPT_SILENT_WIDEN', 'TENX_WRITE_WAIT_MS', 'TENX_ONESHOT_HOUSEKEEPING_INTERVAL_MS', 'TENX_PREADMIT_CACHE', 'TENX_PREPARATION_DEADLINES',
+  'TENX_SINGLE_CONSUMER', 'TENX_REFRESH_BARRIER', 'TENX_SINGLE_WRITE_GROUP', 'TENX_FAST_IMPORT_AHEAD', 'TENX_UNCOMMITTED_PRECHECK', 'TENX_THREE_WAY_HEAD_FENCE', 'TENX_CONSUMER_DIRECT_LANE', 'TENX_COMMIT_LOCK_WAIT_SECONDS', 'TENX_COMMIT_VIA', 'TENX_COMMIT_GUARD',
+  'TENX_PUBLISH_LOCK_WAIT_SECONDS', 'TENX_PUSH_LOCK_WAIT_SECONDS', 'TENX_PAGE_BLOCK_BYTES', 'TENX_PAGE_WARN_BYTES', 'TENX_INGEST_MAX_BYTES',
+  'TENX_BELIEF_PREIMAGE_CHECK', 'TENX_BLOCK_MARKERS', 'TENX_CANCEL_SETTLE_MS', 'TENX_CHUNKER_TIMEOUT_MS', 'TENX_CONTENT_REPAIR_CALL_TIMEOUT_MS',
+  'TENX_CONTEXTUAL_CHUNK_CONCURRENCY', 'TENX_CONTEXTUAL_HAIKU_RPM', 'TENX_CONTEXTUAL_SYNOPSIS_RPM', 'TENX_CONTRADICTIONS_JUDGE_MODEL',
+  'TENX_CORPUS_WINDOWS_PER_SWEEP', 'TENX_DEFERRED_EMBED_RETRY_MS', 'TENX_DRAIN_TIMEOUT_MS', 'TENX_FLUSH_GRACE_MS', 'TENX_GITHUB_PAT',
+  'TENX_GITHUB_REPO', 'TENX_GLOBAL_MAINTENANCE_TIMEOUT_MS', 'TENX_LLM_HALT_COOLDOWN', 'TENX_MAX_FENCES_PER_PAGE', 'TENX_MAX_SKILL_MD_BYTES',
+  'TENX_MAX_WALK_DEPTH', 'TENX_ORPHANED_PRIVATE_QUEUE_MINUTES', 'TENX_PHANTOM_REDIRECT_LIMIT', 'TENX_PLANNER_AUTO_ANALYZE',
+  'TENX_REFRESH_DRAIN_WAIT_MS', 'TENX_REFRESH_FETCH_TIMEOUT_MS', 'TENX_REFRESH_SYNC_BUDGET_MS', 'TENX_SKIP_REFERENCE_SWEEP', 'TENX_SKIP_STARTUP_HOOKS', 'TENX_TRAJECTORY_REGRESSION_THRESHOLD',
+  'TENX_WEDGED_QUEUE_WARN_MINUTES', 'TENX_ANTHROPIC_MAX_INFLIGHT', 'TENX_SESSION_LANE_LIMIT', 'TENX_NAME',
+  'TENX_SERVE_BOOT_TIMEOUT_SECONDS', 'TENX_SERVE_EOF_DRAIN_MS', 'TENX_SERVE_FAIL_FAST', 'TENX_SERVE_HEAD_DEBOUNCE_MS', 'TENX_SERVE_HEAD_POLL_MS',
+  'TENX_SERVE_RESTART_REQUIRED_EXIT_SECONDS', 'TENX_SERVE_STALL_WATCHDOG_MS', 'TENX_SERVE_SYNC_IPC', 'TENX_SERVE_SYNC_SETTLE_MS',
+  'TENX_SURFACE', 'TENX_MCP_FORCE_SURFACE', 'TENX_MCP_INSTRUCTIONS', 'TENX_SOCKET_KINDS', 'TENX_HEALTH_CACHE_TTL_MS', 'TENX_CLIENT_CHECK_INTERVAL',
+  'TENX_CLIENT_HEADER', 'TENX_STDIN_TIMEOUT_MS', 'TENX_STDOUT_DRAIN_DEADLINE_MS', 'TENX_TEARDOWN_DEADLINE_MS', 'TENX_PID1_REAP', 'TENX_NICE',
+  'TENX_REMOTE_CLIENT_ID', 'TENX_REMOTE_CLIENT_SECRET', 'TENX_REMOTE_ISSUER_URL', 'TENX_REMOTE_MCP_URL', 'TENX_REMOTE_TOKEN', 'TENX_REMOTE_TOKEN_ENV',
+  'TENX_THIN_CLIENT_NAME', 'TENX_TAILSCALE_LOGIN_TIMEOUT_MS', 'TENX_ADMIN_BOOTSTRAP_TOKEN', 'TENX_ADMIN_TOKEN',
+  'TENX_OPENCLAW_GATEWAY_URL', 'TENX_OPENCLAW_GATEWAY_TOKEN',
+  'TENX_PG_ALLOW_MD5_AUTH', 'TENX_FACTS_NON_NAME_TOKENS',
   // Opt-in usage telemetry: only the telemetry client reads these, after a command ends; no read's answer depends on them.
-  'GBRAIN_TELEMETRY', 'GBRAIN_TELEMETRY_KEY', 'GBRAIN_TELEMETRY_SOURCE', 'GBRAIN_TELEMETRY_URL', 'GBRAIN_TEST_BLOCK_LIVE_TELEMETRY',
+  'TENX_TELEMETRY', 'TENX_TELEMETRY_KEY', 'TENX_TELEMETRY_SOURCE', 'TENX_TELEMETRY_URL', 'TENX_TEST_BLOCK_LIVE_TELEMETRY',
   // Rust engine addon path: only the addon loader reads it, and no read path calls the loader yet.
   // Move it to READ_BEHAVIOR_ENV when a brain can be served by the Rust engine.
-  'GBRAIN_RUST_ENGINE_ADDON',
+  'TENX_RUST_ENGINE_ADDON',
   // Set by the shadow supervisor for its own child process so the child never shadows (and, as the session nonce, binds the child's asks to it); no caller exports either and no read reads them.
-  'GBRAIN_SHADOW_CHILD', 'GBRAIN_SHADOW_SESSION',
+  'TENX_SHADOW_CHILD', 'TENX_SHADOW_SESSION',
   // Shadow capture's kill switch only stops recording; an answer never changes.
-  'GBRAIN_SHADOW_CAPTURE',
+  'TENX_SHADOW_CAPTURE',
   // Read only by the nightly shadow replay, which refuses by name when it is set (the Postgres arm is not in this release).
-  'GBRAIN_SHADOW_REPLAY_POSTGRES_URL',
-  // Read only by `gbrain engine shadow seed` (a local CLI command, never a socket read) to set the seed's time budget.
-  'GBRAIN_SHADOW_SEED_BUDGET_MINUTES',
-  'GBRAIN_SCHEMA_AUDIT_VERBOSE', 'GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS', 'GBRAIN_SCHEMA_PACK_MAX_BYTES', 'GBRAIN_SCHEMA_PACK_WARN_BYTES',
-  'GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS', 'GBRAIN_INIT_SKIP_EMBED_CHECK', 'GBRAIN_INIT_SKIP_FIRST_RUN', 'GBRAIN_IN_AGENT_SETUP', 'GBRAIN_INTERACTIVE', 'GBRAIN_NON_INTERACTIVE', 'GBRAIN_AGENT_OUTPUT',
-  'GBRAIN_BOOTSTRAP_ABORT_AFTER', 'GBRAIN_SEAT', 'GBRAIN_CORE', 'GBRAIN_PRESSURE', 'GBRAIN_CONTEXT_FOLDING', 'GBRAIN_PROMPT_CACHE_MODE', 'GBRAIN_PAYLOAD', 'GBRAIN_DESCRIPTION', 'GBRAIN_HARNESS_MARKER_VALUE',
-  'GBRAIN_ENV_TEMPLATE', 'GBRAIN_SKILLS_DIR', 'GBRAIN_COORDINATION_HOME', 'GBRAIN_AUDIT_DIR', 'GBRAIN_TARGET_URL', 'GBRAIN_UPGRADE_OWNS_MIGRATIONS',
-  'GBRAIN_SELF_UPGRADE_MODE', 'GBRAIN_RELEASE_CHANNEL', 'GBRAIN_SWAP_RECEIPT', 'GBRAIN_POST_UPGRADE_TIMEOUT_MS', 'GBRAIN_PROBE_PROMPT_GRACE_SECONDS', 'GBRAIN_BANNER',
-  'GBRAIN_BIN', 'GBRAIN_BIN_OVERRIDE', 'GBRAIN_BINARY_VERSION', 'GBRAIN_ROOT', 'GBRAIN_VERIFY', 'GBRAIN_FRICTION_RUN_ID', 'GBRAIN_NOTABILITY_EVAL_REAL',
-  'GBRAIN_WHOKNOWS_FIXTURE_PATH', 'GBRAIN_PACK_STAT_TTL_MS', 'GBRAIN_EMBEDDING', 'GBRAIN_BASE_PATH_PREFIXES', 'GBRAIN_RECOVERED_RETRY',
-  'GBRAIN_SKILLS_NO_AUTOREBUILD', 'GBRAIN_TEST_SKILL_LANE_DEADLINE_MS', 'GBRAIN_TEST_SKILL_LANE_START_MS', 'GBRAIN_TEST_SKILL_LANE_STALL', 'GBRAIN_VERSION',
-  'GBRAIN_HOME_ENV', 'GBRAIN_TEST_OPENCLAW_SKILL_DEADLINE_MS', 'GBRAIN_TEST_OPENCLAW_STAGING_TIMEOUT_MS', 'GBRAIN_TEST_OPENCLAW_SKILL_REFRESH_MS', 'GBRAIN_TEST_OPENCLAW_SKILL_REBUILD_MS', 'GBRAIN_TEST_OPENCLAW_SKILL_REBUILD_DEBOUNCE_MS', 'GBRAIN_TEST_PI_SKILL_DEADLINE_MS', 'GBRAIN_TEST_SKILLS_MOVED_REGISTRY',
-  'GBRAIN_TEST_UPGRADE_CGROUP', 'GBRAIN_SKILL_SAVE_CURSOR', 'GBRAIN_TEST_SKILL_HOOK_TIMEOUT_MS',
+  'TENX_SHADOW_REPLAY_POSTGRES_URL',
+  // Read only by `tenxbrain engine shadow seed` (a local CLI command, never a socket read) to set the seed's time budget.
+  'TENX_SHADOW_SEED_BUDGET_MINUTES',
+  'TENX_SCHEMA_AUDIT_VERBOSE', 'TENX_SCHEMA_LOCK_TIMEOUT_SECONDS', 'TENX_SCHEMA_PACK_MAX_BYTES', 'TENX_SCHEMA_PACK_WARN_BYTES',
+  'TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS', 'TENX_INIT_SKIP_EMBED_CHECK', 'TENX_INIT_SKIP_FIRST_RUN', 'TENX_IN_AGENT_SETUP', 'TENX_INTERACTIVE', 'TENX_NON_INTERACTIVE', 'TENX_AGENT_OUTPUT',
+  'TENX_BOOTSTRAP_ABORT_AFTER', 'TENX_SEAT', 'TENX_CORE', 'TENX_PRESSURE', 'TENX_CONTEXT_FOLDING', 'TENX_PROMPT_CACHE_MODE', 'TENX_PAYLOAD', 'TENX_DESCRIPTION', 'TENX_HARNESS_MARKER_VALUE',
+  'TENX_ENV_TEMPLATE', 'TENX_SKILLS_DIR', 'TENX_COORDINATION_HOME', 'TENX_AUDIT_DIR', 'TENX_TARGET_URL', 'TENX_UPGRADE_OWNS_MIGRATIONS',
+  'TENX_SELF_UPGRADE_MODE', 'TENX_RELEASE_CHANNEL', 'TENX_SWAP_RECEIPT', 'TENX_POST_UPGRADE_TIMEOUT_MS', 'TENX_PROBE_PROMPT_GRACE_SECONDS', 'TENX_BANNER',
+  'TENX_BIN', 'TENX_BIN_OVERRIDE', 'TENX_BINARY_VERSION', 'TENX_ROOT', 'TENX_VERIFY', 'TENX_FRICTION_RUN_ID', 'TENX_NOTABILITY_EVAL_REAL',
+  'TENX_WHOKNOWS_FIXTURE_PATH', 'TENX_PACK_STAT_TTL_MS', 'TENX_EMBEDDING', 'TENX_BASE_PATH_PREFIXES', 'TENX_RECOVERED_RETRY',
+  'TENX_SKILLS_NO_AUTOREBUILD', 'TENX_TEST_SKILL_LANE_DEADLINE_MS', 'TENX_TEST_SKILL_LANE_START_MS', 'TENX_TEST_SKILL_LANE_STALL', 'TENX_VERSION',
+  'TENX_HOME_ENV', 'TENX_TEST_OPENCLAW_SKILL_DEADLINE_MS', 'TENX_TEST_OPENCLAW_STAGING_TIMEOUT_MS', 'TENX_TEST_OPENCLAW_SKILL_REFRESH_MS', 'TENX_TEST_OPENCLAW_SKILL_REBUILD_MS', 'TENX_TEST_OPENCLAW_SKILL_REBUILD_DEBOUNCE_MS', 'TENX_TEST_PI_SKILL_DEADLINE_MS', 'TENX_TEST_SKILLS_MOVED_REGISTRY',
+  'TENX_TEST_UPGRADE_CGROUP', 'TENX_SKILL_SAVE_CURSOR', 'TENX_TEST_SKILL_HOOK_TIMEOUT_MS',
   // Opt-in incremental F6 extraction knobs: read only on write/sync paths after commit; no socket read depends on them.
-  'GBRAIN_F6', 'GBRAIN_F6_EXTRACT_CAP_USD', 'GBRAIN_F6_INCREMENTAL_TIMEOUT_MS', 'GBRAIN_F6_INCREMENTAL_MAX_SYNC_SLUGS',
+  'TENX_F6', 'TENX_F6_EXTRACT_CAP_USD', 'TENX_F6_INCREMENTAL_TIMEOUT_MS', 'TENX_F6_INCREMENTAL_MAX_SYNC_SLUGS',
   // Loopback Google API digital-twin seam: read only by Google OAuth/sync/probe calls; no warm socket read calls Google APIs.
-  'GBRAIN_GOOGLE_API_BASE_URL',
+  'TENX_GOOGLE_API_BASE_URL',
   // Deterministic agent noise scrubber kill-switch (GST-5464): affects extraction/writeback/harvest only; never read-only socket queries.
-  'GBRAIN_AGENT_NOISE_SCRUBBER',
+  'TENX_AGENT_NOISE_SCRUBBER',
   // Exported by thin-client launchers before cd <root> so local CLI file arguments resolve from the caller's cwd; never alters a socket read.
-  'GBRAIN_CALLER_CWD', 'GBRAIN_LAUNCHER_ROOT',
+  'TENX_CALLER_CWD', 'TENX_LAUNCHER_ROOT',
   // Cross-process shared capacity-snapshot disk cache TTL (#11380): read on write/sync/status/metrics capacity paths, never on warm socket reads.
-  'GBRAIN_CAPACITY_SHARED_TTL_MS',
+  'TENX_CAPACITY_SHARED_TTL_MS',
   // Bounded PGLite lock retry window for post-session transcripts archive run against an exiting stdio serve (GST-6295); never alters a socket read.
-  'GBRAIN_SERVE_TEARDOWN_WAIT_MS',
+  'TENX_SERVE_TEARDOWN_WAIT_MS',
   // Opt-in external OIDC resource-server configuration for HTTP /mcp (GST-6451); never alters a local CLI socket read.
-  'GBRAIN_OIDC_CONFIG',
+  'TENX_OIDC_CONFIG',
 ]);
 
 describe('identity', () => {
   const url = 'postgresql://alice-example:secret-one@db.acme-example.test:6543/brain?sslmode=require&application_name=x';
   const pooler = 'postgresql://postgres.project-a:secret-one@aws-0-region-a.pooler.supabase.com';
   const identity = (overrides: Partial<Parameters<typeof cliSocketIdentity>[0]> = {}) => {
-    const dir = join(root, 'a', '.gbrain');
+    const dir = join(root, 'a', '.tenxbrain');
     return cliSocketIdentity({ config: { engine: 'postgres', database_url: url }, brainId: 'host', configDir: dir, configFile: join(dir, 'config.json'), version: '1.0.0', env: {}, ...overrides });
   };
   const at = (databaseUrl: string, env: Record<string, string> = {}) => identity({ config: { engine: 'postgres', database_url: databaseUrl }, env });
@@ -165,9 +165,9 @@ describe('identity', () => {
 
   test('a session-lane serve answers a transaction-lane CLI on the same Supavisor host, user and database (prepare=, pool sizing and the URL variables differ)', () => {
     homeWithConfig('a');
-    const serve = at(`${pooler}:5432/postgres`, { GBRAIN_POOL_SIZE: '10', GBRAIN_DATABASE_URL: `${pooler}:5432/postgres`, GBRAIN_HOME: '/home/alice-example' });
-    const cli = at(`${pooler}:6543/postgres?prepare=false`, { GBRAIN_POOL_SIZE: '2', GBRAIN_DIRECT_POOL_SIZE: '1', GBRAIN_PREPARE: 'false',
-      GBRAIN_DATABASE_URL: `${pooler}:6543/postgres?prepare=false`, GBRAIN_HOME: '/home/alice-example' });
+    const serve = at(`${pooler}:5432/postgres`, { TENX_POOL_SIZE: '10', TENX_DATABASE_URL: `${pooler}:5432/postgres`, TENX_HOME: '/home/alice-example' });
+    const cli = at(`${pooler}:6543/postgres?prepare=false`, { TENX_POOL_SIZE: '2', TENX_DIRECT_POOL_SIZE: '1', TENX_PREPARE: 'false',
+      TENX_DATABASE_URL: `${pooler}:6543/postgres?prepare=false`, TENX_HOME: '/home/alice-example' });
     expect(cliSocketIdentityMismatch(serve, cli)).toBeNull();
   });
 
@@ -200,24 +200,24 @@ describe('identity', () => {
     expect(cliSocketIdentityMismatch(base, identity())).toBe('config contents');
   });
 
-  test('a sizing or driver variable may differ, and so may a location variable that resolves to the same home and brain (one side exporting GBRAIN_HOME, the other relying on HOME); a read-behavior variable may not, and is named without its value', () => {
+  test('a sizing or driver variable may differ, and so may a location variable that resolves to the same home and brain (one side exporting TENX_HOME, the other relying on HOME); a read-behavior variable may not, and is named without its value', () => {
     homeWithConfig('a');
-    const base = identity({ env: { HOME: '/home/alice-example', GBRAIN_HOME: '/home/alice-example' } });
-    for (const env of [{ GBRAIN_POOL_SIZE: '10' }, { GBRAIN_DIRECT_POOL_SIZE: '4' }, { GBRAIN_PREPARE: 'true' }, { GBRAIN_POOL_MAX_LIFETIME_S: '60' },
-      { GBRAIN_CLI_SOCKET: '1', GBRAIN_DEBUG: '1', GBRAIN_SQL_TRACE: '/tmp/t.jsonl' }, { GBRAIN_SOURCE: 'source-a' }, { HOME: '/elsewhere' }]) {
-      expect(cliSocketIdentityMismatch(base, identity({ env: { HOME: '/home/alice-example', GBRAIN_HOME: '/home/alice-example', ...env } })), JSON.stringify(env)).toBeNull();
+    const base = identity({ env: { HOME: '/home/alice-example', TENX_HOME: '/home/alice-example' } });
+    for (const env of [{ TENX_POOL_SIZE: '10' }, { TENX_DIRECT_POOL_SIZE: '4' }, { TENX_PREPARE: 'true' }, { TENX_POOL_MAX_LIFETIME_S: '60' },
+      { TENX_CLI_SOCKET: '1', TENX_DEBUG: '1', TENX_SQL_TRACE: '/tmp/t.jsonl' }, { TENX_SOURCE: 'source-a' }, { HOME: '/elsewhere' }]) {
+      expect(cliSocketIdentityMismatch(base, identity({ env: { HOME: '/home/alice-example', TENX_HOME: '/home/alice-example', ...env } })), JSON.stringify(env)).toBeNull();
     }
-    const contributor = identity({ env: { GBRAIN_HOME: '/home/alice-example', GBRAIN_CONTRIBUTOR_MODE: '1' } });
-    expect(cliSocketIdentityMismatch(base, contributor)).toBe('env GBRAIN_CONTRIBUTOR_MODE');
+    const contributor = identity({ env: { TENX_HOME: '/home/alice-example', TENX_CONTRIBUTOR_MODE: '1' } });
+    expect(cliSocketIdentityMismatch(base, contributor)).toBe('env TENX_CONTRIBUTOR_MODE');
     expect(cliSocketIdentityMismatch(base, identity({ env: { HOME: '/home/alice-example' } }))).toBeNull();
-    expect(cliSocketIdentityMismatch(base, identity({ env: { GBRAIN_HOME: '/home/alice-example', GBRAIN_BRAIN_ID: 'host', GBRAIN_MOUNTS_PATH: '/home/alice-example/.gbrain/mounts.json' } }))).toBeNull();
-    expect(cliSocketIdentityMismatch(base, identity({ env: { GBRAIN_HOME: '/home/alice-example', GBRAIN_MODEL: 'model-a' } }))).toBe('env GBRAIN_MODEL');
-    expect(JSON.stringify(identity({ env: { GBRAIN_MODEL: 'model-secretish' } }))).not.toContain('model-secretish');
+    expect(cliSocketIdentityMismatch(base, identity({ env: { TENX_HOME: '/home/alice-example', TENX_BRAIN_ID: 'host', TENX_MOUNTS_PATH: '/home/alice-example/.tenxbrain/mounts.json' } }))).toBeNull();
+    expect(cliSocketIdentityMismatch(base, identity({ env: { TENX_HOME: '/home/alice-example', TENX_MODEL: 'model-a' } }))).toBe('env TENX_MODEL');
+    expect(JSON.stringify(identity({ env: { TENX_MODEL: 'model-secretish' } }))).not.toContain('model-secretish');
   });
 
   test('provider routing values enter with their value (a local and a remote endpoint never match); credentials only as set or not', () => {
     homeWithConfig('a');
-    const env = (extra: Record<string, string>) => identity({ env: { GBRAIN_HOME: '/home/alice-example', ...extra } });
+    const env = (extra: Record<string, string>) => identity({ env: { TENX_HOME: '/home/alice-example', ...extra } });
     expect(cliSocketIdentityMismatch(env({ OPENAI_BASE_URL: 'http://127.0.0.1:11434/v1' }), env({ OPENAI_BASE_URL: 'https://api.openai.com/v1' }))).toBe('env OPENAI_BASE_URL');
     const callable = { OPENROUTER_API_KEY: 'k', OPENAI_API_KEY: 'k', MINIMAX_API_KEY: 'k', AZURE_OPENAI_ENDPOINT: 'https://azure.acme-example.test', AZURE_OPENAI_DEPLOYMENT: 'd' };
     for (const name of ['OLLAMA_BASE_URL', 'LMSTUDIO_BASE_URL', 'LLAMA_SERVER_BASE_URL', 'LLAMA_SERVER_RERANKER_BASE_URL', 'LITELLM_BASE_URL', 'OPENROUTER_BASE_URL',
@@ -234,7 +234,7 @@ describe('identity', () => {
 
   test('a routing variable of a provider neither side can call may differ; one that either side can call, from its environment or its config file, may not', () => {
     homeWithConfig('a');
-    const env = (extra: Record<string, string>) => identity({ env: { GBRAIN_HOME: '/home/alice-example', ...extra } });
+    const env = (extra: Record<string, string>) => identity({ env: { TENX_HOME: '/home/alice-example', ...extra } });
     expect(cliSocketIdentityMismatch(env({}), env({ AZURE_OPENAI_API_VERSION: '2024-10-21' }))).toBeNull();
     expect(cliSocketIdentityMismatch(env({ AZURE_OPENAI_API_VERSION: 'a' }), env({ AZURE_OPENAI_API_VERSION: 'b' }))).toBeNull();
     expect(cliSocketIdentityMismatch(env({ OPENAI_ORG_ID: 'org-a' }), env({}))).toBeNull();
@@ -252,7 +252,7 @@ describe('identity', () => {
 
   test('narrowing never lets a caller borrow a credential or a provider it did not configure (who may connect is the uid check below, never the identity)', () => {
     homeWithConfig('a');
-    const env = (extra: Record<string, string>) => identity({ env: { GBRAIN_HOME: '/home/alice-example', ...extra } });
+    const env = (extra: Record<string, string>) => identity({ env: { TENX_HOME: '/home/alice-example', ...extra } });
     for (const name of ['OPENAI_API_KEY', 'AZURE_OPENAI_API_KEY', 'VOYAGE_API_KEY', 'ANTHROPIC_API_KEY', 'TYPESAFE_API_KEY', 'JEV_TYPESAFE_API_KEY']) {
       expect(cliSocketIdentityMismatch(env({ [name]: 'k' }), env({})), name).toBe(`provider key ${name}`);
       expect(cliSocketIdentityMismatch(env({}), env({ [name]: 'k' })), name).toBe(`provider key ${name}`);
@@ -262,10 +262,10 @@ describe('identity', () => {
     expect(cliSocketIdentityMismatch(env({}), env(azure))).not.toBeNull();
   });
 
-  test('every GBRAIN_* name in src is classified: read behavior (READ_BEHAVIOR_ENV) or listed here as unable to change a socket read', () => {
+  test('every TENX_* name in src is classified: read behavior (READ_BEHAVIOR_ENV) or listed here as unable to change a socket read', () => {
     const names = new Set<string>();
     for (const file of new Bun.Glob('src/**/*.ts').scanSync('.')) {
-      for (const match of readFileSync(file, 'utf8').matchAll(/GBRAIN_[A-Z0-9_]*[A-Z0-9]/g)) names.add(match[0]);
+      for (const match of readFileSync(file, 'utf8').matchAll(/TENX_[A-Z0-9_]*[A-Z0-9]/g)) names.add(match[0]);
     }
     const unclassified = [...names].filter(name => !READ_BEHAVIOR_ENV.includes(name)
       && !NOT_READ_BEHAVIOR.has(name) && !NOT_READ_BEHAVIOR_PREFIXES.some(prefix => name.startsWith(prefix))).sort();
@@ -276,7 +276,7 @@ describe('identity', () => {
 
 describe('run directory and socket checks', () => {
   test('ensurePrivateDir creates 0700, tightens an open directory this uid owns, refuses a symlink', () => {
-    const dir = join(root, 'home', '.gbrain', 'run');
+    const dir = join(root, 'home', '.tenxbrain', 'run');
     ensurePrivateDir(dir);
     expect(statSync(dir).mode & 0o777).toBe(0o700);
     chmodSync(dir, 0o755);
@@ -321,12 +321,12 @@ describe('run directory and socket checks', () => {
     }
   });
 
-  test('GBRAIN_HOME and .gbrain must be this user\'s and writable by no one else (sticky excepted), on both sides', () => {
+  test('TENX_HOME and .tenxbrain must be this user\'s and writable by no one else (sticky excepted), on both sides', () => {
     const dir = runDir();
     const home = join(root, 'home');
     const path = join(dir, 'cli.sock');
     expect(ancestorProblem(dir)).toBeNull();
-    for (const [target, mode] of [[home, 0o775], [home, 0o757], [join(home, '.gbrain'), 0o770]] as const) {
+    for (const [target, mode] of [[home, 0o775], [home, 0o757], [join(home, '.tenxbrain'), 0o770]] as const) {
       chmodSync(target, mode);
       expect(ancestorProblem(dir)).toEqual({ path: target, reason: 'open_permissions' });
       expect(connectProblem(path, dir)).toBe('open_permissions');
@@ -367,14 +367,14 @@ describe('serve listener', () => {
   const bindings: CliSocketBinding[] = [];
   afterEach(() => { for (const b of bindings.splice(0)) b.close(); });
 
-  const serveIdentity = (databaseUrl = 'postgresql://alice-example@db.acme-example.test/brain'): CliSocketIdentity => (mkdirSync(join(root, 'home', '.gbrain'), { recursive: true, mode: 0o700 }), cliSocketIdentity({
-    config: { engine: 'postgres', database_url: databaseUrl }, brainId: 'host', configDir: join(root, 'home', '.gbrain'), configFile: join(root, 'home', '.gbrain', 'config.json'), version: '1.0.0', env: {} }));
+  const serveIdentity = (databaseUrl = 'postgresql://alice-example@db.acme-example.test/brain'): CliSocketIdentity => (mkdirSync(join(root, 'home', '.tenxbrain'), { recursive: true, mode: 0o700 }), cliSocketIdentity({
+    config: { engine: 'postgres', database_url: databaseUrl }, brainId: 'host', configDir: join(root, 'home', '.tenxbrain'), configFile: join(root, 'home', '.tenxbrain', 'config.json'), version: '1.0.0', env: {} }));
   const request = (identity: CliSocketIdentity): CliSocketRequest => ({ v: 1, identity, command: 'search', kind: 'op', op: 'search', params: { query: 'q' },
     routing: { cwd: '/', source_env: null }, cli: { quiet: false, timeout_ms: null } });
 
   async function start(overrides: Partial<Parameters<typeof startCliSocketServer>[0]> = {}) {
     const lines: string[] = [];
-    const home = join(root, 'home', '.gbrain');
+    const home = join(root, 'home', '.tenxbrain');
     const binding = await startCliSocketServer({ engine, log: line => lines.push(line), home, identity: serveIdentity(), brainId: () => 'host',
       execute: async () => ({ frame: okFrame, settled: Promise.resolve() }), ...overrides });
     if (binding) bindings.push(binding);
@@ -407,8 +407,8 @@ describe('serve listener', () => {
     expect(await exchangeCliSocket(path, request({ ...serveIdentity(), version: '1.0.1' }), 5_000)).toEqual({ reason: 'refused (identity_mismatch): version' });
     expect(await exchangeCliSocket(path, request(serveIdentity('postgresql://alice-example@db.acme-example.test:6543/brain')), 5_000)).toEqual({ reason: 'refused (identity_mismatch): database port' });
     expect(started.lines.filter(line => line.includes('identity_mismatch'))).toEqual([
-      "[gbrain serve] cli-socket: refused a CLI call: identity_mismatch (version differs from this serve's); that CLI takes its cold path.",
-      "[gbrain serve] cli-socket: refused a CLI call: identity_mismatch (database port differs from this serve's); that CLI takes its cold path.",
+      "[tenxbrain serve] cli-socket: refused a CLI call: identity_mismatch (version differs from this serve's); that CLI takes its cold path.",
+      "[tenxbrain serve] cli-socket: refused a CLI call: identity_mismatch (database port differs from this serve's); that CLI takes its cold path.",
     ]);
     await exchangeCliSocket(path, request({ ...serveIdentity(), version: '1.0.1' }), 5_000);
     expect(started.lines.filter(line => line.includes('identity_mismatch')).length).toBe(2);
@@ -430,23 +430,23 @@ describe('serve listener', () => {
     expect(executed).toBe(0);
   });
 
-  test('a refusal is counted by part (never its value) for doctor cli_socket_refusals, and the CLI prints a degraded notice whatever GBRAIN_DEBUG says', async () => {
+  test('a refusal is counted by part (never its value) for doctor cli_socket_refusals, and the CLI prints a degraded notice whatever TENX_DEBUG says', async () => {
     const { binding, path } = await start();
     const drifted = { ...serveIdentity(), env: { values: { AZURE_OPENAI_API_VERSION: 'f'.repeat(64) }, credentials: [] } };
     for (let i = 0; i < 3; i++) expect(await exchangeCliSocket(path, request(drifted), 5_000)).toEqual({ reason: 'refused (identity_mismatch): env AZURE_OPENAI_API_VERSION' });
     expect(await exchangeCliSocket(path, request({ ...serveIdentity(), version: '1.0.1' }), 5_000)).toHaveProperty('reason');
     binding!.close();
     bindings.length = 0;
-    const record = readRefusals(join(root, 'home', '.gbrain', 'run'))!;
+    const record = readRefusals(join(root, 'home', '.tenxbrain', 'run'))!;
     expect(record.parts['env AZURE_OPENAI_API_VERSION']!.count).toBe(3);
     expect(record.parts.version!.count).toBe(1);
     expect(JSON.stringify(record)).not.toContain('f'.repeat(64));
-    await withEnv({ GBRAIN_HOME: join(root, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(root, 'home') }, async () => {
       const [check] = await cliSocketRefusalsEntry.run({} as never) as unknown as Array<{ status: string; message: string; details: { refusals: number } }>;
       expect(check!.status).toBe('warn');
       expect(check!.details.refusals).toBe(4);
       expect(check!.message).toContain('env AZURE_OPENAI_API_VERSION differs');
-      rmSync(join(root, 'home', '.gbrain', 'run', 'cli-socket-refusals.json'));
+      rmSync(join(root, 'home', '.tenxbrain', 'run', 'cli-socket-refusals.json'));
       expect((await cliSocketRefusalsEntry.run({} as never) as Array<{ status: string }>)[0]!.status).toBe('ok');
     });
     const err: string[] = [];
@@ -456,7 +456,7 @@ describe('serve listener', () => {
     process.stderr.write = capture;
     process.stdout.write = capture;
     try {
-      await withEnv({ GBRAIN_DEBUG: undefined }, async () => {
+      await withEnv({ TENX_DEBUG: undefined }, async () => {
         await noteCliSocketRefusal('refused (identity_mismatch): env AZURE_OPENAI_API_VERSION');
         await noteCliSocketRefusal('refused (busy)');
         await noteCliSocketRefusal('connect_failed (ENOENT)');
@@ -468,7 +468,7 @@ describe('serve listener', () => {
     const printed = err.join('');
     expect(printed).toContain('socket_identity_mismatch');
     expect(printed).toContain('env AZURE_OPENAI_API_VERSION differs');
-    expect(printed).toContain('gbrain doctor --only cli_socket_refusals --json');
+    expect(printed).toContain('tenxbrain doctor --only cli_socket_refusals --json');
     expect(printed.match(/socket_identity_mismatch/g)!.length).toBe(1);
   });
 
@@ -519,8 +519,8 @@ describe('serve listener', () => {
     expect((await start({ engine: { kind: 'pglite' } as BrainEngine })).binding).toBeNull();
     const elsewhere = join(root, 'elsewhere');
     mkdirSync(elsewhere, { mode: 0o700 });
-    mkdirSync(join(root, 'home', '.gbrain'), { recursive: true });
-    symlinkSync(elsewhere, join(root, 'home', '.gbrain', 'run'));
+    mkdirSync(join(root, 'home', '.tenxbrain'), { recursive: true });
+    symlinkSync(elsewhere, join(root, 'home', '.tenxbrain', 'run'));
     const { binding, lines } = await start();
     expect(binding).toBeNull();
     expect(lines.join('\n')).toContain('(symlink)');
@@ -557,7 +557,7 @@ describe('serve listener', () => {
     expect(lines.join('\n')).toContain('a search request is still running');
     release();
     await Bun.sleep(20);
-    const { path: second, lines: quiet } = await start({ home: join(root, 'quiet', '.gbrain'), stuckAfterMs: 50 } as never);
+    const { path: second, lines: quiet } = await start({ home: join(root, 'quiet', '.tenxbrain'), stuckAfterMs: 50 } as never);
     await exchangeCliSocket(second, request(serveIdentity()), 5_000);
     await Bun.sleep(150);
     expect(quiet.filter(line => line.includes('is still running'))).toEqual([]);
@@ -691,7 +691,7 @@ test('each warm request has its own first chat-fallback hop queue; the process q
 
 test('an OperationError round-trips with every field the CLI renderer reads', () => {
   const original = opError('page_not_found', 'Page not found: notes/alpha-example', 'Check the slug.', {
-    fix: { argv: ['gbrain', 'get', 'notes/alpha-example', '--include-deleted'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows deleted pages too.' },
+    fix: { argv: ['tenxbrain', 'get', 'notes/alpha-example', '--include-deleted'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows deleted pages too.' },
   });
   const revived = reviveOperationError(JSON.parse(JSON.stringify(serializeOperationError(original))));
   expect(revived).toBeInstanceOf(OperationError);
@@ -700,7 +700,7 @@ test('an OperationError round-trips with every field the CLI renderer reads', ()
 });
 
 test('serve.cli_socket joins the connect-time config merge from its bulk snapshot only, never a read of its own', async () => {
-  const base: GBrainConfig = { engine: 'postgres' };
+  const base: TenxBrainConfig = { engine: 'postgres' };
   const reads: string[] = [];
   const reader = (table: Record<string, string> | null) => ({
     getConfig: async (key: string) => { reads.push(key); return table?.[key] ?? null; },

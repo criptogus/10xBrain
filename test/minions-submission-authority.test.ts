@@ -16,14 +16,14 @@ import type { OperationContext } from '../src/core/ops/contract.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { caught, envelopeFor, expectFunnelSuggestions } from './helpers/agent-envelope.ts';
 
-const sandbox = mkdtempSync(join(tmpdir(), 'gbrain-job-authority-'));
+const sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-job-authority-'));
 const root = join(sandbox, 'repo');
 const brainHome = join(sandbox, 'home');
 const legacyId = '11111111-1111-4111-8111-111111111111';
 let engine: PGLiteEngine;
 let queue: MinionQueue;
 function isolated<T>(fn: () => T | Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_HOME: brainHome, DATABASE_URL: undefined }, fn);
+  return withEnv({ TENX_HOME: brainHome, DATABASE_URL: undefined }, fn);
 }
 function ctx(): OperationContext {
   return {

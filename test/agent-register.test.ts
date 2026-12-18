@@ -1,5 +1,5 @@
 /**
- * gbrain agent register (cathedral-6) — parser, presets, guards, and the
+ * tenxbrain agent register (cathedral-6) — parser, presets, guards, and the
  * PGLite end-to-end integration (pre-flight → one tx → post-commit audit →
  * exchange → verify round-trip).
  *
@@ -12,7 +12,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { writeSurfaceChangeAudit } from '../src/core/surface-audit.ts';
 import {
   parseAgentRegisterArgs,
@@ -118,11 +118,11 @@ describe('parseAgentRegisterArgs', () => {
   });
 
   test('--reissue grammar: no name, no scope flags', () => {
-    const p = parseAgentRegisterArgs(['--reissue', 'gbrain_cl_x', '--harness', 'codex']);
-    expect(p.reissueClientId).toBe('gbrain_cl_x');
-    expect(() => parseAgentRegisterArgs(['name', '--reissue', 'gbrain_cl_x', '--harness', 'codex']))
+    const p = parseAgentRegisterArgs(['--reissue', 'tenxbrain_cl_x', '--harness', 'codex']);
+    expect(p.reissueClientId).toBe('tenxbrain_cl_x');
+    expect(() => parseAgentRegisterArgs(['name', '--reissue', 'tenxbrain_cl_x', '--harness', 'codex']))
       .toThrow(/client-id, not a name/);
-    expect(() => parseAgentRegisterArgs(['--reissue', 'gbrain_cl_x', '--harness', 'codex', '--scopes', 'read']))
+    expect(() => parseAgentRegisterArgs(['--reissue', 'tenxbrain_cl_x', '--harness', 'codex', '--scopes', 'read']))
       .toThrow(/scope flags are not allowed/);
   });
 
@@ -300,7 +300,7 @@ describe('PGLite integration (pre-flight → tx → audit → exchange)', () => 
 
     expect(registered.tokenTtl).toBe(REGISTER_DEFAULT_TOKEN_TTL_SECONDS);
     expect(registered.surface).toBe('starter');
-    expect(registered.clientSecret).toMatch(/^gbrain_cs_/);
+    expect(registered.clientSecret).toMatch(/^tenxbrain_cs_/);
 
     // Row state: ttl written, surface set through the audited writer path
     // (surface_set_by='operator' — the request_tools lock).
@@ -328,7 +328,7 @@ describe('PGLite integration (pre-flight → tx → audit → exchange)', () => 
 
     // Exchange on the OUTER engine (tx sql is dead after commit) — the
     // 3600s-default regression pin: expires_in must reflect the 30d column.
-    const provider = new GBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const tokens = await provider.exchangeClientCredentials(registered.clientId, registered.clientSecret!);
     expect(tokens.expires_in).toBe(REGISTER_DEFAULT_TOKEN_TTL_SECONDS);
 
@@ -367,11 +367,11 @@ describe('PGLite integration (pre-flight → tx → audit → exchange)', () => 
       registered = await registerScopedClient(sqlQueryForEngine(tx), 'itest-rotate', baseRegisterArgs(), {});
     });
     const oldSecret = registered.clientSecret!;
-    const provider = new GBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     await provider.exchangeClientCredentials(registered.clientId, oldSecret); // sanity: works pre-rotation
 
     const newSecret = await rotateClientSecret(engine, registered.clientId, 'itest-rotate');
-    expect(newSecret).toMatch(/^gbrain_cs_/);
+    expect(newSecret).toMatch(/^tenxbrain_cs_/);
     expect(newSecret).not.toBe(oldSecret);
 
     await expect(provider.exchangeClientCredentials(registered.clientId, oldSecret)).rejects.toThrow();

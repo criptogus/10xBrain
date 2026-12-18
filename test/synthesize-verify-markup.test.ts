@@ -15,8 +15,8 @@ import {
 
 describe('grounding folds markdown inline markup (#6258)', () => {
   test('CJK quote of a bolded source phrase grounds exact and the page keeps its quote', () => {
-    const src = groundSource('/t/2026-09-04-chat.md', '用户: **重要发现**:gbrain 是 Garry 的项目,而且规模不小。');
-    const body = '他说 "重要发现:gbrain 是 Garry 的项目,而且规模不小。"';
+    const src = groundSource('/t/2026-09-04-chat.md', '用户: **重要发现**:tenxbrain 是 Garry 的项目,而且规模不小。');
+    const body = '他说 "重要发现:tenxbrain 是 Garry 的项目,而且规模不小。"';
     const r = verifyBody(body, [src]);
     expect(r.failures.quote_not_in_source).toBe(0);
     expect(r.quarantined).toHaveLength(0);
@@ -25,8 +25,8 @@ describe('grounding folds markdown inline markup (#6258)', () => {
   });
 
   test('quote of a source with inline code and bold grounds', () => {
-    const src = groundSource('/t/chat.md', 'user: You should run `gbrain doctor` to check the **sync** step.');
-    const body = 'He said "run gbrain doctor to check the sync step" before shipping.';
+    const src = groundSource('/t/chat.md', 'user: You should run `tenxbrain doctor` to check the **sync** step.');
+    const body = 'He said "run tenxbrain doctor to check the sync step" before shipping.';
     const r = verifyBody(body, [src]);
     expect(r.failures.quote_not_in_source).toBe(0);
     expect(r.quarantined).toHaveLength(0);
@@ -42,8 +42,8 @@ describe('grounding folds markdown inline markup (#6258)', () => {
   });
 
   test('a fabricated quote wrapped in markup still flags', () => {
-    const src = groundSource('/t/chat.md', 'user: You should run `gbrain doctor` to check the **sync** step.');
-    const r = verifyBody('He said "run **gbrain repair** to delete the `sync` step"', [src]);
+    const src = groundSource('/t/chat.md', 'user: You should run `tenxbrain doctor` to check the **sync** step.');
+    const r = verifyBody('He said "run **tenxbrain repair** to delete the `sync` step"', [src]);
     expect(r.failures.quote_not_in_source).toBe(1);
   });
 
@@ -53,13 +53,13 @@ describe('grounding folds markdown inline markup (#6258)', () => {
   });
 
   test('the offset map points every kept non-space code unit at its original index', () => {
-    const s = 'run `gbrain doctor` **now**';
+    const s = 'run `tenxbrain doctor` **now**';
     const { norm, map } = normalizeForGrounding(s);
-    expect(norm).toBe('run gbrain doctor now');
+    expect(norm).toBe('run tenxbrain doctor now');
     expect(map.length).toBe(norm.length);
     for (let i = 0; i < norm.length; i++) if (norm[i] !== ' ') expect(s[map[i]!]!.toLowerCase()).toBe(norm[i]!);
-    const at = norm.indexOf('gbrain doctor now');
-    expect(s.slice(map[at], map[at + 'gbrain doctor now'.length - 1]! + 1)).toBe('gbrain doctor` **now');
+    const at = norm.indexOf('tenxbrain doctor now');
+    expect(s.slice(map[at], map[at + 'tenxbrain doctor now'.length - 1]! + 1)).toBe('tenxbrain doctor` **now');
   });
 
   test('tolerant sources fold markup alongside link syntax', () => {

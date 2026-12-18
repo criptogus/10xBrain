@@ -1,6 +1,6 @@
 /**
  * Claimed sources (#5575, legacy content): which sources the owner has
- * claimed as their own notes with `gbrain trust claim-sources`
+ * claimed as their own notes with `tenxbrain trust claim-sources`
  * (trust/claim.ts). A claim lives in `sources.config` beside the
  * `sources set-trust` default it sets:
  *
@@ -27,8 +27,8 @@ import { OWNER_TIER_FLOOR } from './tier.ts';
 
 export const TRUST_CLAIMED_AT_KEY = 'trust_claimed_at';
 export const TRUST_CLAIM_LIFTED_AT_KEY = 'trust_claim_lifted_at';
-export const TRUST_CLAIM_COMMAND = ['gbrain', 'trust', 'claim-sources'] as const;
-export const TRUST_CLAIM_RESUME_COMMAND = ['gbrain', 'trust', 'claim-sources', '--resume'] as const;
+export const TRUST_CLAIM_COMMAND = ['tenxbrain', 'trust', 'claim-sources'] as const;
+export const TRUST_CLAIM_RESUME_COMMAND = ['tenxbrain', 'trust', 'claim-sources', '--resume'] as const;
 
 const connectorList = CONNECTOR_SOURCE_KINDS.map(k => `'${k}'`).join(',');
 

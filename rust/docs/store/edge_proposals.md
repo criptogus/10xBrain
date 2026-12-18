@@ -3,7 +3,7 @@
 The edge-contradiction dream phase (`src/core/cycle/edge-contradictions.ts`) finds a subject with two live relationships
 of one type, asks a judge whether both can hold, and records the answer as a proposal. The twelve members are typed
 engine members with one SQL implementation for PGLite and Postgres (`src/core/engine-sql/contradictions-cycle.ts`). The
-Rust store serves them from `rust/crates/gbrain-store/src/edge_proposals.rs`; the TypeScript bridge is
+Rust store serves them from `rust/crates/10xbrain-store/src/edge_proposals.rs`; the TypeScript bridge is
 `src/core/rust-engine/store-members/edge-proposals.ts`.
 
 | Member | Result |
@@ -19,7 +19,7 @@ Rust store serves them from `rust/crates/gbrain-store/src/edge_proposals.rs`; th
 | `rejectOpenEdgeProposal(id)` | true when an open proposal (`proposed`, `undated_unresolved`, `ambiguous_same_date`) became `rejected` |
 | `markRevertedEdgeProposals()` | the count of applied proposals updated before now whose closure transition is gone; each becomes `reverted_by_user` |
 
-## The `gbrain edge-proposals` command
+## The `10xbrain edge-proposals` command
 
 `src/commands/edge-proposals.ts` lists, shows, clears, undoes and dates proposals through six more members of the same
 SQL file. The store serves them from `edge_proposals/cli.rs`.
@@ -79,7 +79,7 @@ A deleted proposal takes its evidence key with it, so the next dream cycle can r
   store reports `contradictions`.
 - `confidence` is a `REAL`. `listEdgeProposalCliRows` answers it as the shortest decimal that reads back as the stored
   single-precision value (0.9, not 0.8999999761581421), as PGLite and Postgres print a `REAL`.
-- `gbrain edge-proposals date` writes its timeline line through the `add_timeline_entry` operation. On a Rust brain that
+- `10xbrain edge-proposals date` writes its timeline line through the `add_timeline_entry` operation. On a Rust brain that
   write queues: its preparation reads the source kind through `executeRaw`
   (`src/core/persistence/semantic-pages.ts:83`). The command's own members are served; the parity case pins that stop
   by name. The getSource hunk on that line serves the read: babe38bded (`rust-engine/admin-unowned-rust`) and

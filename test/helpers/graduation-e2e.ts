@@ -2,7 +2,7 @@
  * Shared machinery for the engine graduation E2E suites (PGLite -> Postgres).
  *
  * Everything drives the real CLI (`bun src/cli.ts migrate ...`) in child
- * processes with an isolated HOME/GBRAIN_HOME, so the CLI's own connect path,
+ * processes with an isolated HOME/TENX_HOME, so the CLI's own connect path,
  * kernel lock and exit codes are what the tests observe. Crash and pause
  * points come from test/helpers/graduation-hooks-preload.ts, loaded with
  * `bun --preload`, which stops the child at a named custody boundary.
@@ -16,7 +16,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join } from 'node:path';
 import postgres from '#postgres';
 import { assertSafeE2eDatabaseUrl } from './db-guard.ts';
-import { gbrain, planHashOf, REPO, type GbrainChild, type GbrainOpts, type GbrainResult } from '../../scripts/persistence/graduation-process.ts';
+import { tenxbrain, planHashOf, REPO, type tenxbrainChild, type tenxbrainOpts, type tenxbrainResult } from '../../scripts/persistence/graduation-process.ts';
 
 export * from '../../scripts/persistence/graduation-process.ts';
 
@@ -48,10 +48,10 @@ export function readEvents(path: string): BoundaryEvent[] {
 }
 
 /** Wait for a `paused` event (or any event matching `match`) while the child lives. */
-export async function waitForEvent(path: string, match: (e: BoundaryEvent) => boolean, child: GbrainChild, timeoutMs = 300_000): Promise<BoundaryEvent> {
+export async function waitForEvent(path: string, match: (e: BoundaryEvent) => boolean, child: tenxbrainChild, timeoutMs = 300_000): Promise<BoundaryEvent> {
   const deadline = Date.now() + timeoutMs;
   let done = false;
-  let result: GbrainResult | null = null;
+  let result: tenxbrainResult | null = null;
   child.exited.then(r => { done = true; result = r; });
   for (;;) {
     const hit = readEvents(path).find(match);
@@ -77,10 +77,10 @@ function withDatabase(url: string, database: string, user?: { name: string; pass
   return u.toString();
 }
 
-/** A brand-new empty database (no gbrain schema) on the E2E server. */
+/** A brand-new empty database (no tenxbrain schema) on the E2E server. */
 export async function emptyTarget(adminUrl = DATABASE_URL!): Promise<TargetDb> {
   assertSafeE2eDatabaseUrl(adminUrl);
-  const database = `gbrain_test_graduation_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
+  const database = `tenxbrain_test_graduation_${randomUUID().replace(/-/g, '').slice(0, 20)}`;
   const admin = postgres(adminUrl, { max: 1, prepare: false, onnotice: () => {} });
   try { await admin.unsafe(`CREATE DATABASE ${database}`); } finally { await admin.end(); }
   return { url: withDatabase(adminUrl, database), database, admin: adminUrl, close: () => dropDatabase(adminUrl, database) };
@@ -100,8 +100,8 @@ export async function dropDatabase(adminUrl: string, database: string): Promise<
 export async function hostedRoleTarget(adminUrl = DATABASE_URL!): Promise<TargetDb & { role: string; rotatePassword(): Promise<string> }> {
   assertSafeE2eDatabaseUrl(adminUrl);
   const suffix = randomUUID().replace(/-/g, '').slice(0, 16);
-  const role = `gbrain_hosted_${suffix}`;
-  const database = `gbrain_test_graduation_hosted_${suffix}`;
+  const role = `tenxbrain_hosted_${suffix}`;
+  const database = `tenxbrain_test_graduation_hosted_${suffix}`;
   let password = `hosted-${randomUUID()}`;
   const admin = postgres(adminUrl, { max: 1, prepare: false, onnotice: () => {} });
   try {
@@ -138,9 +138,9 @@ export async function hostedRoleTarget(adminUrl = DATABASE_URL!): Promise<Target
   } as TargetDb & { role: string; rotatePassword(): Promise<string> };
 }
 
-/** The same database reached through the transaction-mode pooler (GBRAIN_PGBOUNCER_URL), or null when no pooler is configured. */
+/** The same database reached through the transaction-mode pooler (TENX_PGBOUNCER_URL), or null when no pooler is configured. */
 export function pooledUrl(target: TargetDb): string | null {
-  const pooler = process.env.GBRAIN_PGBOUNCER_URL;
+  const pooler = process.env.TENX_PGBOUNCER_URL;
   return pooler ? withDatabase(pooler, target.database) : null;
 }
 
@@ -202,14 +202,14 @@ export function digestChanges(before: StateDigest, after: StateDigest): string[]
 
 // ── Common flows ──────────────────────────────────────────────────────────────
 
-export const TARGET_ENV = 'GBRAIN_TARGET_URL';
+export const TARGET_ENV = 'TENX_TARGET_URL';
 
 /** The two-command agent flow: plan (exit 3, ask_user) then `--yes --expect <hash>`. */
-export async function graduateViaAgentFlow(home: string, url: string, opts: { extra?: string[]; env?: Record<string, string>; hooks?: GbrainOpts['hooks'] } = {}) {
+export async function graduateViaAgentFlow(home: string, url: string, opts: { extra?: string[]; env?: Record<string, string>; hooks?: tenxbrainOpts['hooks'] } = {}) {
   const env = { [TARGET_ENV]: url, ...opts.env };
-  const plan = await gbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--json', ...(opts.extra ?? [])], { home, env });
+  const plan = await tenxbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--json', ...(opts.extra ?? [])], { home, env });
   const hash = planHashOf(plan.json);
-  const run = hash ? await gbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--yes', '--expect', hash, '--json', ...(opts.extra ?? [])],
+  const run = hash ? await tenxbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--yes', '--expect', hash, '--json', ...(opts.extra ?? [])],
     { home, env, hooks: opts.hooks, timeoutMs: 1_800_000 }) : null;
   return { plan, hash, run };
 }
@@ -224,7 +224,7 @@ export function leakNeedle(password: string): string {
 }
 
 /** Assert no output byte names the target password (stdout, stderr, files under the fixture except the 0600 manifest and config). */
-export function passwordLeaks(password: string, results: GbrainResult[], fixtureDir: string): string[] {
+export function passwordLeaks(password: string, results: tenxbrainResult[], fixtureDir: string): string[] {
   const leaks: string[] = [];
   const needle = leakNeedle(password);
   for (const [i, r] of results.entries()) {
@@ -256,7 +256,7 @@ export function custodyPaths(dataDir: string) {
   const name = dataDir.slice(parent.length + 1);
   const graduated = existsSync(parent) ? readdirSync(parent).filter(n => n.startsWith(`${name}.graduated-`)).map(n => join(parent, n)) : [];
   return {
-    marker: `${dataDir}.gbrain-graduation.json`,
+    marker: `${dataDir}.tenxbrain-graduation.json`,
     graduated,
     tombstone: existsSync(dataDir) && statSync(dataDir).isFile() ? dataDir : null,
     dataDirIsDirectory: existsSync(dataDir) && statSync(dataDir).isDirectory(),
@@ -264,7 +264,7 @@ export function custodyPaths(dataDir: string) {
 }
 
 export function manifestPath(home: string): string {
-  return join(home, '.gbrain', 'graduation-manifest.json');
+  return join(home, '.tenxbrain', 'graduation-manifest.json');
 }
 
 // ── Older released binaries ───────────────────────────────────────────────────
@@ -301,7 +301,7 @@ function networkGit(args: string[], { timeoutMs = 60_000, attempts = 3 }: Networ
     last = r.exitedDueToTimeout ? `timed out after ${timeoutMs / 1000}s` : `exit ${r.exitCode}: ${r.stderr.toString().trim().slice(-500)}`;
   }
   throw new Error(`git ${args.join(' ')} failed ${attempts} time(s); last: ${last}. The older-release binaries need origin reachable; `
-    + 'prebuild them under GBRAIN_OLDER_RELEASE_DIR or point GBRAIN_OLDER_RELEASE_BIN_<tag> at one.');
+    + 'prebuild them under TENX_OLDER_RELEASE_DIR or point TENX_OLDER_RELEASE_BIN_<tag> at one.');
 }
 
 function cmpVersion(a: number[], b: number[]): number {
@@ -311,15 +311,15 @@ function cmpVersion(a: number[], b: number[]): number {
 
 /**
  * A compiled binary of an older release, built once per tag into the cache
- * (`GBRAIN_OLDER_RELEASE_DIR`, default ~/.cache/gbrain-older-releases).
- * `GBRAIN_OLDER_RELEASE_BIN_<tag with dots as underscores>` points at a prebuilt one.
+ * (`TENX_OLDER_RELEASE_DIR`, default ~/.cache/tenxbrain-older-releases).
+ * `TENX_OLDER_RELEASE_BIN_<tag with dots as underscores>` points at a prebuilt one.
  */
 export function olderReleaseBinary(tag: string, bound: NetworkBound = {}): string {
-  const preset = process.env[`GBRAIN_OLDER_RELEASE_BIN_${tag.replace(/\./g, '_')}`];
+  const preset = process.env[`TENX_OLDER_RELEASE_BIN_${tag.replace(/\./g, '_')}`];
   if (preset) return preset;
-  const cache = process.env.GBRAIN_OLDER_RELEASE_DIR || join(process.env.HOME ?? '/tmp', '.cache', 'gbrain-older-releases');
+  const cache = process.env.TENX_OLDER_RELEASE_DIR || join(process.env.HOME ?? '/tmp', '.cache', 'tenxbrain-older-releases');
   const tree = join(cache, tag);
-  const binary = join(tree, 'bin', 'gbrain');
+  const binary = join(tree, 'bin', 'tenxbrain');
   if (existsSync(binary)) return binary;
   const run = (argv: string[], cwd = REPO) => {
     const r = Bun.spawnSync(argv, { cwd, stdout: 'pipe', stderr: 'pipe', timeout: 300_000 });
@@ -329,6 +329,6 @@ export function olderReleaseBinary(tag: string, bound: NetworkBound = {}): strin
   if (local.exitCode !== 0) networkGit(['fetch', '-q', 'origin', 'tag', tag, '--no-tags'], bound);
   if (!existsSync(tree)) run(['git', 'worktree', 'add', '-q', '--detach', tree, tag]);
   run([process.execPath, 'install', '--frozen-lockfile', '--ignore-scripts'], tree);
-  run([process.execPath, 'build', '--compile', '--no-compile-autoload-bunfig', '--outfile', 'bin/gbrain', 'src/cli.ts'], tree);
+  run([process.execPath, 'build', '--compile', '--no-compile-autoload-bunfig', '--outfile', 'bin/tenxbrain', 'src/cli.ts'], tree);
   return binary;
 }

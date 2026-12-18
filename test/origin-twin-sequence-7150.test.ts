@@ -2,7 +2,7 @@
  * #7150: the production sequence behind #6948, replayed end to end on a managed source against current master. A legacy
  * page with no recorded origin sits beside the page that records a file, with the same body; the source is trust-claimed
  * (the `trust_claim` channel the second page's history showed), a writer then tries to give the legacy page the held
- * origin, file repair targets the file, and finally the twin state an older gbrain left behind meets a sync. Before #6948
+ * origin, file repair targets the file, and finally the twin state an older tenxbrain left behind meets a sync. Before #6948
  * the twin stopped every managed sync of the source with `page_identity_changed` naming one slug. Now:
  *
  * - the trust claim re-tiers rows and assigns no origin;
@@ -50,8 +50,8 @@ async function refusal(run: () => Promise<unknown>): Promise<Error & { code?: st
 for (const backend of testBackends()) describe(`[${backend}] #7150 the origin-twin sequence cannot stop a managed source`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-7150-${backend}-`));
-  const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, GBRAIN_INTERACTIVE: '0', CI: '1' };
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-7150-${backend}-`));
+  const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, TENX_INTERACTIVE: '0', CI: '1' };
   const sync = (opts: Record<string, unknown>) => withEnv(env, () => performSync(engine, opts as Parameters<typeof performSync>[1]));
   const page = async (sourceId: string, slug: string) => (await engine.executeRaw<{ deleted_at: string | null; compiled_truth: string; source_path: string | null }>(
     'SELECT deleted_at, compiled_truth, source_path FROM pages WHERE source_id=$1 AND slug=$2', [sourceId, slug]))[0] ?? null;
@@ -77,7 +77,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7150 the origin-tw
     const canonical = (await engine.executeRaw<{ compiled_truth: string; timeline: string; trust_tier: string }>(
       'SELECT compiled_truth, timeline, trust_tier FROM pages WHERE source_id=$1 AND slug=$2', [id, CANONICAL]))[0]!;
     await write(id, async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.write_trust_tier', $1, true)", [canonical.trust_tier]);
+      await tx.executeRaw("SELECT set_config('tenxbrain.write_trust_tier', $1, true)", [canonical.trust_tier]);
       await tx.putPage(TWIN, { type: 'note', title: 'Example', compiled_truth: twinBody ?? canonical.compiled_truth, timeline: canonical.timeline ?? '', frontmatter: {},
         content_hash: randomUUID() }, { sourceId: id });
     });
@@ -85,7 +85,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7150 the origin-tw
     return { id, root, opts };
   }
 
-  /** What an older gbrain left: the legacy page records the held file too (no current writer can, so it is set directly). */
+  /** What an older tenxbrain left: the legacy page records the held file too (no current writer can, so it is set directly). */
   async function legacyTwin(sourceId: string) {
     await dropOriginIndex(engine);
     await write(sourceId, tx => tx.executeRaw('UPDATE pages SET source_path=$3 WHERE source_id=$1 AND slug=$2', [sourceId, TWIN, FILE]));
@@ -111,7 +111,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7150 the origin-tw
     expect(assigned).toMatchObject({ code: 'page_identity_changed', detail: 'origin_already_claimed' });
     expect(assigned.message + String((assigned as { hint?: string }).hint ?? '')).toContain(FILE);
     expect((await page(f.id, TWIN))!.source_path).toBeNull();
-    // 3. The state an older gbrain left. File repair resolves the file to the page its path names and refuses the twin.
+    // 3. The state an older tenxbrain left. File repair resolves the file to the page its path names and refuses the twin.
     await legacyTwin(f.id);
     expect(await canonicalOriginPage(engine, f.id, FILE)).toMatchObject({ slug: CANONICAL });
     expect(await refusal(() => prepareDriftPage(engine, f.id, TWIN, 'file', new Date().toISOString()))).toMatchObject({ code: 'page_identity_changed', detail: 'origin_conflict' });
@@ -123,7 +123,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7150 the origin-tw
     expect((await page(f.id, 'notes/other'))!.compiled_truth).toContain('version two');
     expect(result.origin_twins_resolved).toMatchObject({ resolved: 1, failed: 0, resolved_paths: [FILE] });
     expect(result.origin_twins_resolved!.receipts[0]).toMatchObject({ status: 'origin_twin_resolved', survivor_slug: CANONICAL, twin_slug: TWIN,
-      restore_argv: ['gbrain', 'restore', TWIN, '--source-id', f.id] });
+      restore_argv: ['tenxbrain', 'restore', TWIN, '--source-id', f.id] });
     expect((await page(f.id, TWIN))!.deleted_at).not.toBeNull();
     expect((await page(f.id, CANONICAL))!.deleted_at).toBeNull();
   }, 180_000);

@@ -42,7 +42,7 @@ beforeAll(async () => {
   const db = engine.db as unknown as { query: (sql: string, ...rest: unknown[]) => Promise<unknown> };
   const query = db.query.bind(db);
   db.query = (sql: string, ...rest: unknown[]) => { statements.push(sql.replace(/\s+/g, ' ').trim()); return query(sql, ...rest); };
-  root = mkdtempSync(join(tmpdir(), 'gbrain-cold-read-folded-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-cold-read-folded-'));
 });
 
 afterAll(async () => {
@@ -79,7 +79,7 @@ describe('source resolution inside one request snapshot', () => {
         const resolved = await resolveSourceWithTier(engine, null, cwd);
         return { ...resolved, federated: await localFederatedSourceIds(engine, resolved.source_id, resolved.tier) };
       };
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         const live = await counted(resolve);
         const snapshot = await counted(() => withRequestConfigSnapshot(engine, resolve));
         expect(live.value.source_id).toBe('source-a');

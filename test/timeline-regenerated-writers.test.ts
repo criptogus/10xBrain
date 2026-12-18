@@ -19,7 +19,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { serializePageToMarkdown } from '../src/core/markdown.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-regenerated-timeline-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-regenerated-timeline-'));
 const root = join(dir, 'brain');
 const home = join(dir, 'home');
 const sourceId = 'regenerated-timeline';
@@ -32,7 +32,7 @@ beforeAll(async () => {
   await engine.connect({}); await engine.initSchema();
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
-  await withEnv({ GBRAIN_HOME: home }, () => claimWorktree(engine, sourceId, root));
+  await withEnv({ TENX_HOME: home }, () => claimWorktree(engine, sourceId, root));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
 }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(dir, { recursive: true, force: true }); });
@@ -45,12 +45,12 @@ const writers = [
 ];
 
 for (const writer of writers) {
-  test(`${writer.slug}: a user bullet is ${writer.regenerated ? 'marked and survives the writer\'s preserving republish' : 'unmarked on an ordinary page'}`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test(`${writer.slug}: a user bullet is ${writer.regenerated ? 'marked and survives the writer\'s preserving republish' : 'unmarked on an ordinary page'}`, async () => withEnv({ TENX_HOME: home }, async () => {
     const page = (body: string) => `---\ntype: note\ntitle: Example\n${writer.frontmatter}---\n${body}\n`;
     await submit('put_page', { slug: writer.slug, content: page('Generated body v1') });
     await submit('add_timeline_entry', { slug: writer.slug, date: '2026-09-15', summary: 'User note added by hand', source: 'user' });
     const added = (await engine.readPageSnapshot(writer.slug, { sourceId }))!;
-    expect(added.page.timeline.includes('gbrain:materialized')).toBe(writer.regenerated);
+    expect(added.page.timeline.includes('tenxbrain:materialized')).toBe(writer.regenerated);
     // The writer republishes from its own inputs through its preserving maintenance publication.
     const authority = (await maintenancePreflight(engine, sourceId, root))!;
     await publishMaintenancePage(engine, authority, writer.slug, page('Generated body v2'), { expectedRevision: added.revision, file: false });
@@ -68,13 +68,13 @@ for (const writer of writers) {
   }), 60_000);
 }
 
-test('repeating an identical entry written before the page was regenerated-owned is still a duplicate, not a conflict', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('repeating an identical entry written before the page was regenerated-owned is still a duplicate, not a conflict', async () => withEnv({ TENX_HOME: home }, async () => {
   const slug = 'dream/legacy-entry';
   await submit('put_page', { slug, content: '---\ntype: note\ntitle: Legacy\n---\nBody\n' });
   const entry = { slug, date: '2026-09-16', summary: 'Pre-upgrade user note', source: 'user' };
   await submit('add_timeline_entry', entry);
   const before = (await engine.readPageSnapshot(slug, { sourceId }))!;
-  expect(before.page.timeline).not.toContain('gbrain:materialized');
+  expect(before.page.timeline).not.toContain('tenxbrain:materialized');
   await submit('put_page', { slug, content: serializePageToMarkdown({ ...before.page, frontmatter: { ...before.page.frontmatter, dream_generated: true } }, before.tags),
     expected_revision: before.revision });
   const replay = await submit('add_timeline_entry', entry);

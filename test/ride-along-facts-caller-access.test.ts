@@ -4,7 +4,7 @@
  * Four places return saved facts besides the fact reads themselves: the `_meta.brain_hot_memory` block on almost every
  * read, the "Saved facts" block search adds, memory_recall's fact rows and the entity card's recent_facts. For three
  * callers that are not the owner (a legacy token bound to a member, an OAuth client bound to that member, and a shared
- * agent acting for that member, or for a group, through X-Gbrain-On-Behalf-Of) and for a labelled-only member, each place is read
+ * agent acting for that member, or for a group, through X-tenxbrain-On-Behalf-Of) and for a labelled-only member, each place is read
  * against one fact per case: its page sits under an owner-only folder rule, names only the owner in readable_by, is
  * visibility: private, sits in a source outside the caller's grant, or (for the labelled-only member) names nobody.
  * A fact on a page the caller may read is the control, so every place is shown to carry facts at all.
@@ -15,7 +15,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
@@ -69,7 +69,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const CALLERS: Record<string, { token: string; header?: string }> = {
       'member token': { token: 'member-token' },
       'member OAuth client': { token: 'member-client' },

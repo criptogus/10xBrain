@@ -14,7 +14,7 @@ export const v060: Migration = {
   // rows exist instead of silently widening to NULL. Pre-fix this column
   // didn't exist; the only way a row has source_id IS a manual SQL poke,
   // so the stale-row branch fires only on operator-modified brains. The
-  // GBRAIN_ACCEPT_SILENT_WIDEN=1 env var is the explicit opt-in for
+  // TENX_ACCEPT_SILENT_WIDEN=1 env var is the explicit opt-in for
   // operators who'd rather upgrade than psql-fix. Doctor surfaces orphan
   // rows post-clean via the v0.34.x follow-up TODO.
   //
@@ -42,7 +42,7 @@ export const v060: Migration = {
       -- post-backfill values are 'default' (which we just verified exists
       -- via the FK contract) plus any NULL the backfill left untouched
       -- because of WHERE-clause filtering — none possible. The
-      -- GBRAIN_ACCEPT_SILENT_WIDEN env-flag stays in the runner for future
+      -- TENX_ACCEPT_SILENT_WIDEN env-flag stays in the runner for future
       -- migrations that need it; this one doesn't.
 
       -- 1. Add the column. NULL for every existing row.

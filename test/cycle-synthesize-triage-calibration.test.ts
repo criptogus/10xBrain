@@ -11,13 +11,13 @@
  *      cache plumbing end to end. This is the prompt-REGRESSION guard: if
  *      the judge JSON schema or band semantics drift, this file fails.
  *
- *   2. Live layer (env-gated: GBRAIN_TRIAGE_CALIBRATION_LIVE=1 + a real
+ *   2. Live layer (env-gated: TENX_TRIAGE_CALIBRATION_LIVE=1 + a real
  *      key): sends the fixtures to the actual resolved utility model and
  *      reports band accuracy — the operator-run calibration loop the
  *      cascade literature calls for. Never runs in CI; costs ~$0.05.
  *
  * Run: bun test test/cycle-synthesize-triage-calibration.test.ts
- * Live: GBRAIN_TRIAGE_CALIBRATION_LIVE=1 bun test test/cycle-synthesize-triage-calibration.test.ts
+ * Live: TENX_TRIAGE_CALIBRATION_LIVE=1 bun test test/cycle-synthesize-triage-calibration.test.ts
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -200,7 +200,7 @@ describe('triage calibration fixtures — CI layer (mock judge, deterministic)',
 });
 
 // ── Live layer: opt-in real-model calibration (never in CI) ──
-const LIVE = process.env.GBRAIN_TRIAGE_CALIBRATION_LIVE === '1';
+const LIVE = process.env.TENX_TRIAGE_CALIBRATION_LIVE === '1';
 const describeLive = LIVE ? describe : describe.skip;
 
 describeLive('triage calibration — LIVE utility model (opt-in, ~$0.05)', () => {
@@ -208,7 +208,7 @@ describeLive('triage calibration — LIVE utility model (opt-in, ~$0.05)', () =>
     const model = 'anthropic:claude-haiku-4-5-20251001';
     const judge = makeJudgeClient(model);
     if (!judge) {
-      throw new Error('GBRAIN_TRIAGE_CALIBRATION_LIVE=1 but no reachable provider for the utility model');
+      throw new Error('TENX_TRIAGE_CALIBRATION_LIVE=1 but no reachable provider for the utility model');
     }
     // Drift pin (outside-voice amendment 3): the v2 rubric edit is a narrow
     // MEDIUM/HIGH-boundary clarification — the ORIGINAL 20 high/low fixtures
@@ -233,7 +233,7 @@ describeLive('triage calibration — LIVE utility model (opt-in, ~$0.05)', () =>
     const model = 'anthropic:claude-haiku-4-5-20251001';
     const judge = makeJudgeClient(model);
     if (!judge) {
-      throw new Error('GBRAIN_TRIAGE_CALIBRATION_LIVE=1 but no reachable provider for the utility model');
+      throw new Error('TENX_TRIAGE_CALIBRATION_LIVE=1 but no reachable provider for the utility model');
     }
     const buried = FIXTURES.filter(f => f.band === 'buried');
     let gatePasses = 0;

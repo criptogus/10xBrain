@@ -33,11 +33,11 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const describeE2E = DATABASE_URL ? describe : describe.skip;
 
 const suffix = randomUUID().replaceAll('-', '').slice(0, 10);
-const WRITER = `gbrain_oom_writer_${suffix}`;
-const READER = `gbrain_oom_reader_${suffix}`;
-const ANON = `gbrain_oom_anon_${suffix}`;
-const OWNER2 = `gbrain_oom_owner_${suffix}`;
-const HIDER = `gbrain_oom_hider_${suffix}`;
+const WRITER = `tenxbrain_oom_writer_${suffix}`;
+const READER = `tenxbrain_oom_reader_${suffix}`;
+const ANON = `tenxbrain_oom_anon_${suffix}`;
+const OWNER2 = `tenxbrain_oom_owner_${suffix}`;
+const HIDER = `tenxbrain_oom_hider_${suffix}`;
 const OPEN = 'open-src';
 const CHATS = 'messages-x';
 const LINEAGE_TABLES = ['sources', 'facts', 'derivation_inputs', 'links', 'pages', 'takes', 'timeline_entries'];
@@ -47,7 +47,7 @@ const text = (title: string) => ['---', 'type: note', `title: ${title}`, '---', 
 function docsRecipe(marker: string, roles: Record<string, string>): string {
   // The operator recipes are applied verbatim, so the documented statements are the tested ones.
   const doc = readFileSync(new URL('../../docs/reference/engines-internals.md', import.meta.url), 'utf8');
-  const begin = doc.indexOf(`<!-- gbrain:${marker}:begin`);
+  const begin = doc.indexOf(`<!-- tenxbrain:${marker}:begin`);
   const open = doc.indexOf('```sql\n', begin);
   const close = doc.indexOf('```', open + 7);
   if (begin < 0 || open < 0 || close < 0) throw new Error(`docs/ENGINES.md has no ${marker} block`);
@@ -86,8 +86,8 @@ describeE2E('owner_only_marks for a non-owner login, upgraded from v321 (Postgre
   }
   const marks = async () => (await admin.executeRaw<{ m: string }>(`SELECT row_table || ':' || row_id AS m FROM owner_only_marks`))
     .map(r => r.m).sort();
-  const held = async () => (await admin.executeRaw<{ held: boolean }>('SELECT gbrain_owner_only_held() AS held'))[0]!.held;
-  const readMode = async (engine: BrainEngine) => (await engine.executeRaw<{ mode: string }>('SELECT gbrain_owner_only_read_mode() AS mode'))[0]!.mode;
+  const held = async () => (await admin.executeRaw<{ held: boolean }>('SELECT tenxbrain_owner_only_held() AS held'))[0]!.held;
+  const readMode = async (engine: BrainEngine) => (await engine.executeRaw<{ mode: string }>('SELECT tenxbrain_owner_only_read_mode() AS mode'))[0]!.mode;
   async function doctor(): Promise<Check> {
     const [check] = await ownerOnlyMarksTriggersEntry.run({ engine: admin, progress: { heartbeat() {} } } as never) as Check[];
     return check!;
@@ -99,11 +99,11 @@ describeE2E('owner_only_marks for a non-owner login, upgraded from v321 (Postgre
     ({ engine: admin, databaseUrl, close } = await isolatedPersistencePostgres(DATABASE_URL!));
     await admin.executeRaw(`INSERT INTO sources (id, name, config) VALUES ($1, $1, '{}'::jsonb)`, [OPEN]);
     // Rewind to the v321 schema: no owner_only_marks, no triggers, v320's lineage functions.
-    for (const table of ['pages', 'facts', 'takes', 'timeline_entries']) await admin.executeRaw(`DROP TRIGGER IF EXISTS gbrain_owner_only_row_deleted_trg ON ${table}`);
-    await admin.executeRaw('DROP TRIGGER IF EXISTS gbrain_owner_only_source_changed_trg ON sources');
-    await admin.executeRaw(`DROP FUNCTION IF EXISTS gbrain_owner_only_row_deleted(), gbrain_owner_only_source_changed(), gbrain_owner_only_mark_derived(text, bigint[]),
-      gbrain_owner_only_lineage_strict(text, bigint), gbrain_owner_only_hold(), gbrain_owner_only_held(), gbrain_owner_only_marks_denied(text),
-      gbrain_owner_only_lineage(text, bigint, text), gbrain_owner_only_read_mode(), gbrain_owner_only_reads_complete(regclass, text)`);
+    for (const table of ['pages', 'facts', 'takes', 'timeline_entries']) await admin.executeRaw(`DROP TRIGGER IF EXISTS tenxbrain_owner_only_row_deleted_trg ON ${table}`);
+    await admin.executeRaw('DROP TRIGGER IF EXISTS tenxbrain_owner_only_source_changed_trg ON sources');
+    await admin.executeRaw(`DROP FUNCTION IF EXISTS tenxbrain_owner_only_row_deleted(), tenxbrain_owner_only_source_changed(), tenxbrain_owner_only_mark_derived(text, bigint[]),
+      tenxbrain_owner_only_lineage_strict(text, bigint), tenxbrain_owner_only_hold(), tenxbrain_owner_only_held(), tenxbrain_owner_only_marks_denied(text),
+      tenxbrain_owner_only_lineage(text, bigint, text), tenxbrain_owner_only_read_mode(), tenxbrain_owner_only_reads_complete(regclass, text)`);
     await admin.executeRaw('DROP TABLE owner_only_marks');
     await admin.executeRaw(v320.sql);
     await admin.executeRaw(`UPDATE config SET value = '321' WHERE key = 'version'`);
@@ -384,9 +384,9 @@ describeE2E('owner_only_marks for a non-owner login, upgraded from v321 (Postgre
     const details = check.details as { closed_logins: string[]; lineage_sql: string[] };
     expect({ status: check.status, logins: details.closed_logins }).toEqual({ status: 'warn', logins: [HIDER, READER, WRITER].sort() });
     expect(check.message).toContain('needs no action');
-    expect(details.lineage_sql).toContain(`CREATE POLICY gbrain_lineage_read_${READER} ON public.derivation_inputs FOR SELECT TO ${READER} USING (true);`);
+    expect(details.lineage_sql).toContain(`CREATE POLICY tenxbrain_lineage_read_${READER} ON public.derivation_inputs FOR SELECT TO ${READER} USING (true);`);
     expect(details.lineage_sql).toContain(`GRANT SELECT ON public.pages TO ${WRITER};`);
-    expect(details.lineage_sql.every(s => [HIDER, READER, WRITER].some(l => s.includes(`TO ${l}`)) || s.startsWith('DROP POLICY IF EXISTS gbrain_lineage_read_'))).toBe(true);
+    expect(details.lineage_sql.every(s => [HIDER, READER, WRITER].some(l => s.includes(`TO ${l}`)) || s.startsWith('DROP POLICY IF EXISTS tenxbrain_lineage_read_'))).toBe(true);
 
     // Nothing is granted automatically: the operator runs the writer's statements, and only then does it read exactly.
     await admin.executeRaw(details.lineage_sql.filter(s => s.includes(WRITER)).join('\n'));

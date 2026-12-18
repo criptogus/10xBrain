@@ -2,9 +2,9 @@
  * Database-side writer evidence for swap eligibility on a Postgres primary (the maintainer's ruling of 2026-11-22:
  * triggers on the primary while a shadow runs).
  *
- * `gbrain engine shadow start --yes` hooks every base table of the brain's schema with one statement-level trigger,
- * `gbrain_writer_note`, which calls gbrain_note_writer() (migration v332). The function records the writing
- * connection in engine_writer_sessions, so a writer that is not a wrapped gbrain process (another machine, psql, an
+ * `tenxbrain engine shadow start --yes` hooks every base table of the brain's schema with one statement-level trigger,
+ * `tenxbrain_writer_note`, which calls tenxbrain_note_writer() (migration v332). The function records the writing
+ * connection in engine_writer_sessions, so a writer that is not a wrapped tenxbrain process (another machine, psql, an
  * old binary, raw SQL from a script) still leaves a row the swap counts as an unresolved writer. It never fails the
  * writer and waits at most 50 ms on its own tables: errors, lock waits included, become rows in
  * engine_writer_coverage_gaps. `stop` drops every hook.
@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join } from 'node:path';
 import type { BrainEngine } from '../core/engine.ts';
 
-export const WRITER_HOOK_TRIGGER = 'gbrain_writer_note';
+export const WRITER_HOOK_TRIGGER = 'tenxbrain_writer_note';
 /** The evidence tables themselves are never hooked (their own writes would recurse). */
 /** The evidence tables and the write capture's side tables (capture-hooks.ts): bookkeeping of the shadow itself, never hooked. */
 export const WRITER_EVIDENCE_TABLES: readonly string[] = ['engine_shadow_capture_gaps', 'engine_shadow_capture_state', 'engine_shadow_row_images', 'engine_writer_coverage_gaps', 'engine_writer_observations', 'engine_writer_sessions'];
@@ -40,17 +40,17 @@ JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = current_schema()
 /**
  * Tables whose hook works: enabled for ordinary writes ('O' origin or 'A' always, not 'D' disabled or 'R' replica-only),
  * AFTER, statement-level, INSERT OR UPDATE OR DELETE OR TRUNCATE (tgtype 4+8+16+32 = 60), unconditional (no WHEN, no
- * UPDATE OF column list), calling gbrain_note_writer().
+ * UPDATE OF column list), calling tenxbrain_note_writer().
  * A hook that differs in any of these records nothing for some writes, so it counts as no hook.
  */
 export const effectiveHookSql = (nameParam: string): string => `t.tgname = ${nameParam} AND t.tgenabled IN ('O', 'A') AND NOT t.tgisinternal AND t.tgtype = 60 AND t.tgqual IS NULL AND t.tgattr::text = ''
-  AND EXISTS (SELECT 1 FROM pg_proc fp WHERE fp.oid = t.tgfoid AND fp.proname = 'gbrain_note_writer' AND fp.pronargs = 0)`;
+  AND EXISTS (SELECT 1 FROM pg_proc fp WHERE fp.oid = t.tgfoid AND fp.proname = 'tenxbrain_note_writer' AND fp.pronargs = 0)`;
 const EFFECTIVE_SQL = `SELECT c.relname::text AS name FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
 JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = current_schema() AND ${effectiveHookSql('$1')} ORDER BY 1`;
 /** One key for hook installs and removals, so a repair cannot interleave with a stop (pg_advisory_xact_lock). */
-const HOOKS_LOCK = `pg_advisory_xact_lock(hashtext('gbrain_writer_hooks'))`;
+const HOOKS_LOCK = `pg_advisory_xact_lock(hashtext('tenxbrain_writer_hooks'))`;
 const CREATE_HOOK = (table: string, replace = false): string =>
-  `CREATE ${replace ? 'OR REPLACE ' : ''}TRIGGER ${WRITER_HOOK_TRIGGER} AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${quoted(table)} FOR EACH STATEMENT EXECUTE FUNCTION gbrain_note_writer()`;
+  `CREATE ${replace ? 'OR REPLACE ' : ''}TRIGGER ${WRITER_HOOK_TRIGGER} AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON ${quoted(table)} FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_note_writer()`;
 
 function quoted(name: string): string {
   if (!IDENTIFIER.test(name)) throw Object.assign(new Error(`writer hooks: unexpected table name ${JSON.stringify(name)}`), { code: 'writer_hooks_bad_name' });

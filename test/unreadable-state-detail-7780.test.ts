@@ -77,12 +77,12 @@ for (const backend of backends) describe(`${backend}: unreadable_state names its
     const brain = databaseRefusal(await refusal(db, ['DELETE FROM persistence_brain WHERE singleton=1', newPage]))!;
     expect(brain).toEqual({ code: 'writer_coordinator_required',
       message: `The managed-writer database guard refused an INSERT on pages: ${TEXT}. Nothing was committed.`,
-      detail: { origin: 'database_guard', sqlstate: 'P0001', raiser: 'gbrain_require_managed_writer', table: 'pages', op: 'INSERT',
+      detail: { origin: 'database_guard', sqlstate: 'P0001', raiser: 'tenxbrain_require_managed_writer', table: 'pages', op: 'INSERT',
         branch: 'unreadable_state', relationship: 'unreadable_state', state: 'persistence_brain' } });
     expect(publicFailureDetail(brain.detail)).not.toHaveProperty('state');
 
     const git = await managed(db, () => refusal(db, [
-      `SELECT set_config('gbrain.write_sources','["${sourceId}"]',true),set_config('gbrain.git_protocol','',true)`,
+      `SELECT set_config('tenxbrain.write_sources','["${sourceId}"]',true),set_config('tenxbrain.git_protocol','',true)`,
       'DELETE FROM git_canonical_brain WHERE singleton=1', newPage]));
     expect(databaseRefusal(git)).toMatchObject({ code: 'writer_coordinator_required',
       detail: { sqlstate: 'P0001', relationship: 'unreadable_state', state: 'git_canonical_brain' } });
@@ -95,7 +95,7 @@ for (const backend of backends) describe(`${backend}: unreadable_state names its
       const floor = databaseRefusal(await refusal(db, ['DELETE FROM persistence_brain WHERE singleton=1',
         `UPDATE persistence_requests SET updated_at=now() WHERE id='${request!.id}'::uuid`]));
       expect(floor).toMatchObject({ code: 'writer_coordinator_required',
-        detail: { sqlstate: '42501', raiser: 'gbrain_guard_request_protocol', relationship: 'unreadable_state', state: 'persistence_brain' } });
+        detail: { sqlstate: '42501', raiser: 'tenxbrain_guard_request_protocol', relationship: 'unreadable_state', state: 'persistence_brain' } });
     } finally {
       await db.executeRaw('DELETE FROM persistence_requests WHERE id=$1::uuid', [request!.id]);
     }
@@ -129,7 +129,7 @@ for (const backend of backends) describe(`${backend}: unreadable_state names its
       expect(refused).toMatchObject({ code: 'writer_coordinator_required', detail: 'database_guard',
         docs: 'docs/guides/write-refusals.md#writer-coordinator-required' });
       expect(refused.suggestion).not.toBe(DATABASE_REFUSAL_HINT);
-      expect(refused.suggestion).toContain('Upgrading gbrain does not fix this');
+      expect(refused.suggestion).toContain('Upgrading tenxbrain does not fix this');
       expect(refused.suggestion).toContain('recent_failures[].error_detail.state names the table');
       expect(refused.suggestion).toContain('Ask the user before changing the database role');
       const failure = (await readWriterDiagnostics(db)).recent_failures.find(f => f.request_id === done.request_id)!;
@@ -141,7 +141,7 @@ for (const backend of backends) describe(`${backend}: unreadable_state names its
 
 describe('unreadable_state state is a closed set (#7780)', () => {
   const raised = (state: unknown) => Object.assign(new Error(UNREADABLE), { code: 'P0001', table: 'sources',
-    constraint: 'managed_writer_guard:unreadable_state', where: 'PL/pgSQL function gbrain_count_git_canonical_sources() line 5 at RAISE',
+    constraint: 'managed_writer_guard:unreadable_state', where: 'PL/pgSQL function tenxbrain_count_git_canonical_sources() line 5 at RAISE',
     detail: JSON.stringify({ op: 'UPDATE', relationship: 'unreadable_state', state }) });
 
   test('the recount refusal names sources; a state outside the four guard tables is dropped', () => {

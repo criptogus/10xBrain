@@ -14,7 +14,7 @@
  * slow with the workflow's pull-request values, both arms of a
  * DATABASE_URL-gated suite, or E2E through scripts/run-e2e.sh). With
  * --postgres every database iteration gets a fresh database cloned with
- * CREATE DATABASE … TEMPLATE on the server named by GBRAIN_STRESS_ADMIN_URL or
+ * CREATE DATABASE … TEMPLATE on the server named by TENX_STRESS_ADMIN_URL or
  * a test-shaped DATABASE_URL, or on a pgvector container started from
  * docker-compose.ci.yml (the ci:local service); databases and containers it
  * creates are tracked under .context/test-stress/owned/ and removed on exit,
@@ -38,9 +38,9 @@ import {
   notStressedReason, parseFileList, profileFor, redact, reproduceLine, validRef, type HelperExpansion, type Profile,
 } from './plan.ts';
 
-/** GBRAIN_STRESS_ROOT is a test seam: a fixture tree whose test files the runner executes. */
-const ROOT = process.env.GBRAIN_STRESS_ROOT ? resolve(process.env.GBRAIN_STRESS_ROOT) : resolve(import.meta.dir, '..', '..');
-const ITERATION_CAP_MS = Number(process.env.GBRAIN_STRESS_ITERATION_TIMEOUT_MS ?? 15 * 60_000);
+/** TENX_STRESS_ROOT is a test seam: a fixture tree whose test files the runner executes. */
+const ROOT = process.env.TENX_STRESS_ROOT ? resolve(process.env.TENX_STRESS_ROOT) : resolve(import.meta.dir, '..', '..');
+const ITERATION_CAP_MS = Number(process.env.TENX_STRESS_ITERATION_TIMEOUT_MS ?? 15 * 60_000);
 
 export interface Args {
   files: string[]; iterations: number; firstIteration: number; base: string; head?: string;
@@ -110,18 +110,18 @@ class PgServer {
       const err = e as Error & { code?: string; errors?: Array<{ code?: string }> };
       const code = err.code ?? err.errors?.map(x => x.code).filter(Boolean).join('/') ?? '';
       if (!err.message || /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|CONNECT_TIMEOUT/.test(code + err.message)) {
-        throw new Error(`cannot reach the stress database server ${redact(this.adminUrl)} (${code || err.name}). Why: every database iteration clones its own database there. Fix: start the server (or unset GBRAIN_STRESS_ADMIN_URL/DATABASE_URL so --postgres starts a container) and re-run`);
+        throw new Error(`cannot reach the stress database server ${redact(this.adminUrl)} (${code || err.name}). Why: every database iteration clones its own database there. Fix: start the server (or unset TENX_STRESS_ADMIN_URL/DATABASE_URL so --postgres starts a container) and re-run`);
       }
       throw e;
     } finally { await sql.end({ timeout: 5 }).catch(() => {}); }
   }
   async create(index: number): Promise<string> {
     if (!this.template) {
-      this.template = `gbrain_stress_${this.tag}_tmpl_test`;
+      this.template = `tenxbrain_stress_${this.tag}_tmpl_test`;
       this.owned.databases.push(this.template); this.save();
       await this.sql(sql => sql.unsafe(`CREATE DATABASE "${this.template}"`));
     }
-    const name = `gbrain_stress_${this.tag}_i${index}_test`;
+    const name = `tenxbrain_stress_${this.tag}_i${index}_test`;
     this.owned.databases.push(name); this.save();
     await this.sql(sql => sql.unsafe(`CREATE DATABASE "${name}" TEMPLATE "${this.template}"`));
     return name;
@@ -186,31 +186,31 @@ async function freePort(): Promise<number> {
 }
 
 async function provisionPostgres(): Promise<PgServer> {
-  const explicit = process.env.GBRAIN_STRESS_ADMIN_URL || process.env.DATABASE_URL;
+  const explicit = process.env.TENX_STRESS_ADMIN_URL || process.env.DATABASE_URL;
   if (explicit) {
     if (!testShaped(explicit)) {
-      throw new Error(`refusing ${redact(explicit)}: the admin database name must carry a "test" segment (e.g. gbrain_test). Why: stress databases are created and dropped on that server. Fix: point GBRAIN_STRESS_ADMIN_URL at a disposable test server, or unset DATABASE_URL to let --postgres start a container`);
+      throw new Error(`refusing ${redact(explicit)}: the admin database name must carry a "test" segment (e.g. tenxbrain_test). Why: stress databases are created and dropped on that server. Fix: point TENX_STRESS_ADMIN_URL at a disposable test server, or unset DATABASE_URL to let --postgres start a container`);
     }
     await sweepOwned(explicit);
-    return new PgServer(explicit, process.env.GBRAIN_STRESS_ADMIN_URL ? 'GBRAIN_STRESS_ADMIN_URL' : 'DATABASE_URL');
+    return new PgServer(explicit, process.env.TENX_STRESS_ADMIN_URL ? 'TENX_STRESS_ADMIN_URL' : 'DATABASE_URL');
   }
   if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
-    throw new Error('--postgres needs a database server: Docker is not available and neither GBRAIN_STRESS_ADMIN_URL nor DATABASE_URL is set. Fix: start Docker (the run uses docker-compose.ci.yml postgres-1), or export GBRAIN_STRESS_ADMIN_URL=postgres://postgres:postgres@localhost:5434/gbrain_test');
+    throw new Error('--postgres needs a database server: Docker is not available and neither TENX_STRESS_ADMIN_URL nor DATABASE_URL is set. Fix: start Docker (the run uses docker-compose.ci.yml postgres-1), or export TENX_STRESS_ADMIN_URL=postgres://postgres:postgres@localhost:5434/tenxbrain_test');
   }
   await sweepOwned();
-  const project = `gbrain-stress-${process.pid}`;
+  const project = `tenxbrain-stress-${process.pid}`;
   const port = await freePort();
-  const env = { ...process.env, GBRAIN_CI_PG_PORT: String(port) };
+  const env = { ...process.env, TENX_CI_PG_PORT: String(port) };
   const compose = ['compose', '-p', project, '-f', join(ROOT, 'docker-compose.ci.yml')];
-  const server = new PgServer(`postgres://postgres:postgres@127.0.0.1:${port}/gbrain_test`, `docker-compose.ci.yml postgres-1 (project ${project})`, project);
+  const server = new PgServer(`postgres://postgres:postgres@127.0.0.1:${port}/tenxbrain_test`, `docker-compose.ci.yml postgres-1 (project ${project})`, project);
   const up = spawnSync('docker', [...compose, 'up', '-d', 'postgres-1'], { env, encoding: 'utf8' });
-  if (up.status !== 0) { await server.close(); throw new Error(`docker compose up postgres-1 failed: ${up.stderr.trim().split('\n').pop()}. Fix: check Docker, or set GBRAIN_STRESS_ADMIN_URL`); }
+  if (up.status !== 0) { await server.close(); throw new Error(`docker compose up postgres-1 failed: ${up.stderr.trim().split('\n').pop()}. Fix: check Docker, or set TENX_STRESS_ADMIN_URL`); }
   for (let i = 0; i < 60; i++) {
-    if (spawnSync('docker', [...compose, 'exec', '-T', 'postgres-1', 'pg_isready', '-U', 'postgres', '-d', 'gbrain_test'], { env, stdio: 'ignore' }).status === 0) return server;
+    if (spawnSync('docker', [...compose, 'exec', '-T', 'postgres-1', 'pg_isready', '-U', 'postgres', '-d', 'tenxbrain_test'], { env, stdio: 'ignore' }).status === 0) return server;
     await Bun.sleep(1000);
   }
   await server.close();
-  throw new Error('the stress Postgres container did not become ready within 60 s. Fix: run `docker compose -f docker-compose.ci.yml logs postgres-1`, or set GBRAIN_STRESS_ADMIN_URL');
+  throw new Error('the stress Postgres container did not become ready within 60 s. Fix: run `docker compose -f docker-compose.ci.yml logs postgres-1`, or set TENX_STRESS_ADMIN_URL');
 }
 
 // ── One iteration ─────────────────────────────────────────────────────────────
@@ -252,10 +252,10 @@ interface RunContext { args: Args; sha: string; bun: string; pg?: PgServer; snap
 function childEnv(ctx: RunContext, profile: Profile, seed: number): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
-  for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_TEST_RECEIPT_DIR', 'GBRAIN_TEST_RECEIPT_LANE', 'GBRAIN_STRESS_ADMIN_URL', 'GBRAIN_TEST_ALLOW_DATABASE_URL', 'GBRAIN_STRESS_ROOT']) delete env[k];
-  if (ctx.snapshot) env.GBRAIN_PGLITE_SNAPSHOT = ctx.snapshot;
-  if (ctx.oldBinary) env.GBRAIN_TEST_OLD_BINARY = ctx.oldBinary;
-  env.GBRAIN_TEST_SEED = String(seed);
+  for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_TEST_RECEIPT_DIR', 'TENX_TEST_RECEIPT_LANE', 'TENX_STRESS_ADMIN_URL', 'TENX_TEST_ALLOW_DATABASE_URL', 'TENX_STRESS_ROOT']) delete env[k];
+  if (ctx.snapshot) env.TENX_PGLITE_SNAPSHOT = ctx.snapshot;
+  if (ctx.oldBinary) env.TENX_TEST_OLD_BINARY = ctx.oldBinary;
+  env.TENX_TEST_SEED = String(seed);
   return { ...env, ...profile.vars };
 }
 
@@ -268,13 +268,13 @@ async function runIteration(ctx: RunContext, file: string, profile: Profile, ind
   if (withDatabase) {
     db = await ctx.pg!.create(index);
     env.DATABASE_URL = ctx.pg!.urlFor(db);
-    env.GBRAIN_TEST_ALLOW_DATABASE_URL = '1';
+    env.TENX_TEST_ALLOW_DATABASE_URL = '1';
   }
   const junit = join(dir, 'stress.junit.xml');
   let cmd: string[];
   if (profile.name === 'e2e') {
-    env.GBRAIN_TEST_RECEIPT_DIR = dir;
-    env.GBRAIN_TEST_RECEIPT_LANE = 'stress-e2e';
+    env.TENX_TEST_RECEIPT_DIR = dir;
+    env.TENX_TEST_RECEIPT_LANE = 'stress-e2e';
     cmd = ['bash', 'scripts/run-e2e.sh', file];
   } else {
     cmd = ['bun', ...(withDatabase ? ['--no-env-file'] : []), 'test', `--timeout=${profile.timeoutMs}`,
@@ -350,7 +350,7 @@ export interface FileResult {
 const OWNING_WORKFLOWS = ['heavy-tests.yml', 'native-locks.yml', 'macos-validation.yml'];
 
 /** Credentialed URLs of external services (a live Supabase Supavisor pooler) that no CI job provides: a secret by another name. */
-const EXTERNAL_SERVICE_URLS = ['GBRAIN_SUPAVISOR_URL'];
+const EXTERNAL_SERVICE_URLS = ['TENX_SUPAVISOR_URL'];
 
 export function skipReason(file: string): string | null {
   const text = readFileSync(join(ROOT, file), 'utf8');
@@ -363,20 +363,20 @@ export function skipReason(file: string): string | null {
   if (owner) return `every test skipped here: its prerequisite (agent binary or native target) comes from its owning job in .github/workflows/${owner}; not stressed`;
   const lane = receiptLaneReason(file, text);
   if (lane) return lane;
-  if (/process\.env\.GBRAIN_PGBOUNCER_URL/.test(text) && !process.env.GBRAIN_PGBOUNCER_URL) {
+  if (/process\.env\.TENX_PGBOUNCER_URL/.test(text) && !process.env.TENX_PGBOUNCER_URL) {
     const workflow = readdirSync(join(ROOT, '.github/workflows')).map(w => `.github/workflows/${w}`).find(p => requiresPooler(file, p, workflowJobs));
-    if (workflow) return `every test skipped without the PgBouncer fixture (GBRAIN_PGBOUNCER_URL); its owning pooled job in ${workflow} requires it; not stressed`;
+    if (workflow) return `every test skipped without the PgBouncer fixture (TENX_PGBOUNCER_URL); its owning pooled job in ${workflow} requires it; not stressed`;
     const scripts = existsSync(join(ROOT, 'scripts')) ? readdirSync(join(ROOT, 'scripts')).filter(s => s.endsWith('.sh')).map(s => `scripts/${s}`) : [];
     const script = scripts.find(p => requiresPooler(file, p, scriptStatements));
-    if (script) return `every test skipped without the PgBouncer fixture (GBRAIN_PGBOUNCER_URL); its owning pooled runner ${script} requires it; not stressed`;
+    if (script) return `every test skipped without the PgBouncer fixture (TENX_PGBOUNCER_URL); its owning pooled runner ${script} requires it; not stressed`;
   }
   return null;
 }
 
-/** The strictest skip reason: the file's owning job requires its prerequisite (GBRAIN_TEST_REQUIRE_*), runs it through
+/** The strictest skip reason: the file's owning job requires its prerequisite (TENX_TEST_REQUIRE_*), runs it through
  *  run-with-receipt.sh and fails that lane on zero executed tests. Only this reason excuses a database arm that never connected. */
 function receiptLaneReason(file: string, text = readFileSync(join(ROOT, file), 'utf8')): string | null {
-  const required = [...new Set([...text.matchAll(/process\.env\.(GBRAIN_TEST_REQUIRE_[A-Z0-9_]+)/g)].map(m => m[1]!))];
+  const required = [...new Set([...text.matchAll(/process\.env\.(TENX_TEST_REQUIRE_[A-Z0-9_]+)/g)].map(m => m[1]!))];
   const claims = (job: string) => {
     const lines = job.split('\n').filter(l => !l.trim().startsWith('#'));
     const stepsAt = lines.findIndex(l => l.trim() === 'steps:');
@@ -401,7 +401,7 @@ const scriptStatements = (lines: string[]) => lines.map((_, i) => lines.slice(Ma
 
 function requiresPooler(file: string, path: string, blocks: (lines: string[]) => string[]): boolean {
   const body = readFileSync(join(ROOT, path), 'utf8');
-  return body.includes(file) && blocks(body.split('\n')).some(block => block.includes(file) && block.includes('GBRAIN_CI_REQUIRE_PGBOUNCER'));
+  return body.includes(file) && blocks(body.split('\n')).some(block => block.includes(file) && block.includes('TENX_CI_REQUIRE_PGBOUNCER'));
 }
 
 async function stressFile(ctx: RunContext, file: string, profile: Profile, first: number, count: number): Promise<FileResult> {
@@ -534,7 +534,7 @@ async function main(argv: string[]): Promise<number> {
     }
     if (spawnSync('bun', ['run', 'build:pglite-snapshot'], { cwd: ROOT, stdio: 'ignore' }).status === 0) ctx.snapshot = join(ROOT, 'test/fixtures/pglite-snapshot.tar');
     if (plan.some(p => !p.reason && p.profile.prereq === 'old-binary')) {
-      const bin = join(out, 'gbrain-before-shared-skills');
+      const bin = join(out, 'tenxbrain-before-shared-skills');
       const built = spawnSync('bash', ['scripts/build-shared-skills-baseline.sh', bin], { cwd: ROOT, encoding: 'utf8' });
       if (built.status !== 0) throw new Error(`building the pre-feature executable failed (scripts/build-shared-skills-baseline.sh): ${built.stderr.trim().split('\n').pop()}`);
       ctx.oldBinary = bin;
@@ -560,7 +560,7 @@ async function main(argv: string[]): Promise<number> {
 
 function artifactUrl(): string {
   const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: run } = process.env;
-  return process.env.GBRAIN_STRESS_ARTIFACT_URL || (server && repo && run ? `${server}/${repo}/actions/runs/${run}` : '');
+  return process.env.TENX_STRESS_ARTIFACT_URL || (server && repo && run ? `${server}/${repo}/actions/runs/${run}` : '');
 }
 
 /** The context line printed under every reproduce command. */
@@ -576,7 +576,7 @@ function writeManifest(ctx: RunContext, results: FileResult[], selection: Select
     context: contextLine(ctx, r, it, artifact),
   }))));
   const manifest = {
-    version: 1, kind: 'gbrain-stress-manifest', sha: ctx.sha, bun: ctx.bun, randomize: ctx.args.randomize,
+    version: 1, kind: 'tenxbrain-stress-manifest', sha: ctx.sha, bun: ctx.bun, randomize: ctx.args.randomize,
     run_id: process.env.GITHUB_RUN_ID ?? '', run_attempt: process.env.GITHUB_RUN_ATTEMPT ?? '', artifact,
     setup_ms: setupMs, run_ms: runMs, helpers: selection.helpers,
     files: results.map(r => ({ ...r, iterations: r.iterations.map(({ receipt, ...it }) => ({ ...it, receipt })) })),

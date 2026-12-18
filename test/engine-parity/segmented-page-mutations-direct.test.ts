@@ -7,7 +7,7 @@ const {parityTest}=parityArms(testBackends());
 parityTest('materializing revision participates in transaction settings and rolls back with its scope', {
  methods: ['setMaterializingRevision', 'readTransactionSettings', 'applyTransactionSettings'],
 }, async engine => {
- const name = 'gbrain.materializing_revision';
+ const name = 'tenxbrain.materializing_revision';
  const revision = '11111111-1111-4111-8111-111111111111';
  await engine.transaction(async tx => {
   await tx.setMaterializingRevision(revision);

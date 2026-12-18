@@ -33,7 +33,7 @@ const APPLIED = { upserted: 1, deleted: 0, skipped_older: 0, displaced: 0, dropp
 const cleanups: Array<() => Promise<void> | void> = [];
 
 // PGLite tells a caller its close ran over after 5 s; the two bound tests below time the close themselves, so that deadline is lifted for the file.
-envForFile({ GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: '60000' });
+envForFile({ TENX_PGLITE_CLOSE_TIMEOUT_MS: '60000' });
 
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
@@ -45,7 +45,7 @@ let nextEngine = 0;
 // beside each data directory, and the reconciler tests write pass records, so nothing is left in the system tmpdir.
 let root = '';
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-close-drain-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-close-drain-'));
   for (let i = 0; i < ENGINES_NEEDED; i++) engines.push(new PGLiteEngine());
 });
 afterAll(async () => {
@@ -241,7 +241,7 @@ describe('a raw write just before close reaches the shadow store (PGLite, in-pro
     await rawTimeline(s);
     await until(() => s.dirtied.includes('timeline_entries'));
     const started = Date.now();
-    await withEnv({ GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: undefined }, () => s.primary.disconnect()); // rejects PgliteClosingError past the budget
+    await withEnv({ TENX_PGLITE_CLOSE_TIMEOUT_MS: undefined }, () => s.primary.disconnect()); // rejects PgliteClosingError past the budget
     expect(Date.now() - started).toBeLessThan(5_000);
   }, 60_000);
 
@@ -313,7 +313,7 @@ describe('a raw write just before close reaches the shadow store (PGLite, in-pro
     follower.settle = async () => { await sleep(1_500); return settle(); };
     const askedBefore = confirmAsked.length; // the child's own start may have asked once already
     const started = Date.now();
-    await withEnv({ GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: undefined }, () => s.primary.disconnect()); // rejects PgliteClosingError past the budget
+    await withEnv({ TENX_PGLITE_CLOSE_TIMEOUT_MS: undefined }, () => s.primary.disconnect()); // rejects PgliteClosingError past the budget
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(confirmAsked).toHaveLength(askedBefore);
     expect(readFollowerFile(s.dir)!.seal).toBeUndefined();
@@ -334,7 +334,7 @@ describe('a raw write just before close reaches the shadow store (PGLite, in-pro
     // A write whose callback never fires: the pipe is full, so the flush before the stop waits its whole bound.
     (s.rig.attached.supervisor as unknown as { flight: Set<{ bytes: number; weight: number }> }).flight.add({ bytes: 0, weight: 0 });
     const started = Date.now();
-    await withEnv({ GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: undefined }, () => s.primary.disconnect()); // rejects PgliteClosingError past the budget
+    await withEnv({ TENX_PGLITE_CLOSE_TIMEOUT_MS: undefined }, () => s.primary.disconnect()); // rejects PgliteClosingError past the budget
     expect(Date.now() - started).toBeLessThan(5_000);
   }, 60_000);
 
@@ -352,7 +352,7 @@ describe('a raw write just before close reaches the shadow store (PGLite, in-pro
     follower.settle = () => never.wait as never;
     (s.rig.attached.supervisor as unknown as { flight: Set<{ bytes: number; weight: number }> }).flight.add({ bytes: 0, weight: 0 });
     const started = Date.now();
-    await withEnv({ GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: undefined }, () => s.primary.disconnect()); // rejects PgliteClosingError past the budget
+    await withEnv({ TENX_PGLITE_CLOSE_TIMEOUT_MS: undefined }, () => s.primary.disconnect()); // rejects PgliteClosingError past the budget
     expect(Date.now() - started).toBeLessThan(5_000);
   }, 60_000);
 

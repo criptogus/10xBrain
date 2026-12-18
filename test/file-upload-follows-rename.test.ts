@@ -3,7 +3,7 @@
  *
  * Authoring gate
  *  1. Protects: file_upload reads the page's slug and id, uploads the bytes, then records the files row. A rename
- *     (updateSlug: sync renames, `gbrain repair rename-identity`, `gbrain repair slug-spelling`) that commits during the
+ *     (updateSlug: sync renames, `tenxbrain repair rename-identity`, `tenxbrain repair slug-spelling`) that commits during the
  *     upload must not leave the row under the old slug, where `file_list` by the page's slug no longer finds it.
  *  2. Fails when: the row takes the slug the upload read before the storage wait.
  *  3. Why new: no test interleaves a rename with an upload in flight.
@@ -31,7 +31,7 @@ beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), 'gb-upload-rename-home-'));
   storageDir = mkdtempSync(join(tmpdir(), 'gb-upload-rename-storage-'));
   fixtureDir = mkdtempSync(join(tmpdir(), 'gb-upload-rename-files-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
 }, 120_000);
 afterAll(async () => {
   await engine?.disconnect();
@@ -39,7 +39,7 @@ afterAll(async () => {
 });
 
 describe('file_upload during a rename', () => {
-  test('an upload waiting on storage while its page is renamed is listed under the new slug', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an upload waiting on storage while its page is renamed is listed under the new slug', () => withEnv({ TENX_HOME: home }, async () => {
     await engine.putPage('people/old-name', { type: 'person', title: 'Old name', compiled_truth: 'body', timeline: '' });
     const fixture = join(fixtureDir, 'card.txt');
     writeFileSync(fixture, 'card bytes\n');
@@ -69,7 +69,7 @@ describe('file_upload during a rename', () => {
       .toEqual({ listed: [['people/new-name', 'card.txt']], rows: ['people/new-name'] });
   }), 60_000);
 
-  test('a re-upload of an existing attachment with new bytes, waiting on storage while its page is renamed, moves the row to the new slug', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a re-upload of an existing attachment with new bytes, waiting on storage while its page is renamed, moves the row to the new slug', () => withEnv({ TENX_HOME: home }, async () => {
     await engine.putPage('people/re-old', { type: 'person', title: 'Old name', compiled_truth: 'body', timeline: '' });
     const fixture = join(fixtureDir, 're-card.txt');
     const ctx = { engine, config: { engine: 'pglite', storage: { backend: 'local', bucket: 'b', localPath: storageDir } }, remote: false, sourceId: 'default' } as never;
@@ -105,7 +105,7 @@ pg('file_upload during a rename (postgres, a rename transaction still open)', ()
   beforeAll(async () => { const db = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engine2 = db.engine; close = db.close; }, 180_000);
   afterAll(async () => { await close?.(); });
 
-  test('the upload\'s row waits for the open rename and takes the new slug', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the upload\'s row waits for the open rename and takes the new slug', () => withEnv({ TENX_HOME: home }, async () => {
     await engine2.putPage('people/pg-old', { type: 'person', title: 'Old name', compiled_truth: 'body', timeline: '' });
     const fixture = join(fixtureDir, 'pg-card.txt');
     writeFileSync(fixture, 'pg card bytes\n');

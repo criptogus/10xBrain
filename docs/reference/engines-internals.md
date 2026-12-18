@@ -111,13 +111,13 @@ analyzes the tables. If a refresh is skipped (a lock, or a role that does not
 own the tables), run `ANALYZE content_chunks(model, modality, page_id, body_generation)` and
 `ANALYZE pages` as the table owner.
 
-## Opt-in RLS source-scope binding (`GBRAIN_RLS_SCOPE_BINDING`)
+## Opt-in RLS source-scope binding (`TENX_RLS_SCOPE_BINDING`)
 
 Defense-in-depth layer for Postgres deployments that want the database itself
 to enforce source isolation, in addition to the mandatory app-layer filters
 (`sourceScopeOpts` — layer 1, always on).
 
-**Mechanism.** With `GBRAIN_RLS_SCOPE_BINDING=1` (or `true`), the engine's
+**Mechanism.** With `TENX_RLS_SCOPE_BINDING=1` (or `true`), the engine's
 source-scoped read methods wrap their queries in a transaction that first runs
 `SELECT set_config('app.scopes', $1, true)` — the value is a bound parameter
 (federated `sourceIds` CSV > scalar `sourceId` > `'*'` for unscoped internal
@@ -129,7 +129,7 @@ bound params). An RLS policy can then filter rows by
 with no per-read transaction and no pool-slot hold (the search methods keep
 their own transaction for `SET LOCAL statement_timeout` and `jit = off`).
 
-**Enabling it** (operator-managed SQL; gbrain ships no DDL for this):
+**Enabling it** (operator-managed SQL; 10xbrain ships no DDL for this):
 
 ```sql
 ALTER TABLE pages ENABLE ROW LEVEL SECURITY;
@@ -163,7 +163,7 @@ keeps its text in `page_segment_texts`, its layout and headings in
 derivation results (link candidates, window anchors) in `page_segment_derivations`,
 with each page's derivation spend in `page_derivation_spend` and derivation purges
 in progress in `page_segment_derivation_purges` / `page_segment_derivation_purge_pages`.
-gbrain enables RLS on all ten on every schema replay, as it does on `pages` and
+10xbrain enables RLS on all ten on every schema replay, as it does on `pages` and
 `content_chunks`, so with no policy a role that does not bypass RLS reads no row
 of them. Title search, the source-scoped vector scan, the chunk windows search
 reads around its hits, `get_chunks` and get_page check a chunk of a page stored
@@ -181,7 +181,7 @@ they also fail closed and return no rows). Grant it together with
 these policies, never with an open one, or the role reads every source's segment
 text. A scoped role then sees exactly the segment rows of its sources:
 
-<!-- gbrain:segmented-rls-recipe:begin (applied verbatim by test/e2e/segmented-rls-scope.test.ts) -->
+<!-- 10xbrain:segmented-rls-recipe:begin (applied verbatim by test/e2e/segmented-rls-scope.test.ts) -->
 ```sql
 -- The pages_scope_filter predicate, on each table's own source_id.
 CREATE POLICY page_segment_texts_scope_filter ON page_segment_texts
@@ -258,7 +258,7 @@ ALTER TABLE content_chunks FORCE ROW LEVEL SECURITY;
 ALTER TABLE chunk_fts FORCE ROW LEVEL SECURITY;
 ALTER TABLE needs_rederive FORCE ROW LEVEL SECURITY;
 ```
-<!-- gbrain:segmented-rls-recipe:end -->
+<!-- 10xbrain:segmented-rls-recipe:end -->
 
 A role whose reads do not run through the scoped helper is scoped by its own
 default (`ALTER ROLE <reader-role> SET app.scopes = 'source-a,source-b'`). The
@@ -290,8 +290,8 @@ of a row it sees as owner-only is refused with `owner_only_lineage_unreadable` (
 the table owner without `FORCE`, or as a `BYPASSRLS` login, and the derived rows are marked),
 and its delete of a row it sees as open goes through but sets the `('*', 'row_security')`
 mark, which closes owner-only lineage the way a missing trigger does. `CREATE TRIGGER` needs the table's owner: a table another role owns gets
-no trigger, the migration run and `gbrain doctor` (`owner_only_marks_triggers`) name it with
-`ALTER TABLE ... OWNER TO`, and `gbrain apply-migrations --force-schema` run by its owner
+no trigger, the migration run and `10xbrain doctor` (`owner_only_marks_triggers`) name it with
+`ALTER TABLE ... OWNER TO`, and `10xbrain apply-migrations --force-schema` run by its owner
 creates it. While a trigger is missing or disabled on a brain that holds an owner-only source or
 a mark, owner-only lineage reads closed: every row with a recorded derivation input and every
 synthesized concept or question counts as owner-only. It stays closed after the triggers are
@@ -318,10 +318,10 @@ counts as none. Without them the login reads
 owner-only lineage closed, never open and never an error, and its permanent deletes are
 refused with `owner_only_marks_unwritable`, which names the grant. Nobody but the owner
 removes a mark, and only the owner of `owner_only_marks` sets the flag, so the first
-owner-only source is added by that role. `gbrain doctor` (`owner_only_marks_triggers`) names
+owner-only source is added by that role. `10xbrain doctor` (`owner_only_marks_triggers`) names
 each login that still needs the statements and prints them; the owner runs:
 
-<!-- gbrain:owner-only-marks-recipe:begin (applied verbatim by test/e2e/owner-only-marks-scoped-login.test.ts) -->
+<!-- 10xbrain:owner-only-marks-recipe:begin (applied verbatim by test/e2e/owner-only-marks-scoped-login.test.ts) -->
 ```sql
 -- A login that reads and makes permanent deletes (the writer role above):
 GRANT SELECT, INSERT ON owner_only_marks TO <writer-role>;
@@ -331,7 +331,7 @@ CREATE POLICY owner_only_marks_add_<writer-role> ON owner_only_marks FOR INSERT 
 GRANT SELECT ON owner_only_marks TO <reader-role>;
 CREATE POLICY owner_only_marks_read_<reader-role> ON owner_only_marks FOR SELECT TO <reader-role> USING (true);
 ```
-<!-- gbrain:owner-only-marks-recipe:end -->
+<!-- 10xbrain:owner-only-marks-recipe:end -->
 
 Owner-only lineage is read exactly only by a login whose reads of the lineage tables (`sources`,
 `facts`, `derivation_inputs`, `links`, `pages`, `takes`, `timeline_entries`) are complete: the
@@ -348,13 +348,13 @@ last owner-only source is removed.
 from it and nothing errors. An operator who runs a scoped login (the writer or reader role
 above) on a brain that has held owner-only data, and wants that login to read derived rows
 exactly again, so that a row derived only from open rows reads as open, gives it complete reads
-of each lineage table `gbrain doctor` names for it (`owner_only_marks_triggers`, details
+of each lineage table `10xbrain doctor` names for it (`owner_only_marks_triggers`, details
 `closed_logins` and `lineage_sql`). As the table owner, for each named table:
 
 ```sql
 GRANT SELECT ON public.<table> TO <login>;
-DROP POLICY IF EXISTS gbrain_lineage_read_<login> ON public.<table>;
-CREATE POLICY gbrain_lineage_read_<login> ON public.<table> FOR SELECT TO <login> USING (true);
+DROP POLICY IF EXISTS 10xbrain_lineage_read_<login> ON public.<table>;
+CREATE POLICY 10xbrain_lineage_read_<login> ON public.<table> FOR SELECT TO <login> USING (true);
 ```
 
 Then drop any restrictive policy on those tables that applies to the login. This gives the
@@ -378,7 +378,7 @@ ledger without RLS and PGLite are not affected. A scoped write role needs these 
 top of the maintainer recipe below for `pages` and `sources`; they let it read only the
 ledger rows of the sources it writes and change none:
 
-<!-- gbrain:ledger-rls-recipe:begin (applied verbatim by test/guard-ledgers-fail-closed-7632.test.ts) -->
+<!-- 10xbrain:ledger-rls-recipe:begin (applied verbatim by test/guard-ledgers-fail-closed-7632.test.ts) -->
 ```sql
 -- The ledgers of the writer's own sources, with the pages_scope_filter predicate.
 CREATE POLICY fact_purges_writer_scope ON fact_purges FOR SELECT TO <writer-role>
@@ -401,7 +401,7 @@ CREATE POLICY page_segment_derivation_purge_pages_writer_note ON page_segment_de
   WITH CHECK (EXISTS (SELECT 1 FROM page_segment_derivation_purges r
                       WHERE r.request_id = page_segment_derivation_purge_pages.request_id));
 ```
-<!-- gbrain:ledger-rls-recipe:end -->
+<!-- 10xbrain:ledger-rls-recipe:end -->
 
 A bulk fact insert (the fence import in `src/core/engine-sql/facts.ts`) defers the withdrawal
 stamp to the end of its statement, so when one of its rows matches a withdrawal the guard
@@ -424,28 +424,28 @@ the catalog. Every one of the seven rows must show `fails_closed = t`:
 SELECT p.proname, pg_get_userbyid(p.proowner) AS owner,
        strpos(p.prosrc, 'row_security_active(') > 0 AS fails_closed
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE n.nspname = 'public' AND p.proname IN ('gbrain_guard_inserted_facts',
-  'gbrain_preserve_fact_withdrawal', 'gbrain_refuse_purged_fact', 'gbrain_refuse_purged_take',
-  'gbrain_refuse_purged_page', 'gbrain_refuse_purging_derivation', 'gbrain_mark_derivation_scope_entry')
+WHERE n.nspname = 'public' AND p.proname IN ('10xbrain_guard_inserted_facts',
+  '10xbrain_preserve_fact_withdrawal', '10xbrain_refuse_purged_fact', '10xbrain_refuse_purged_take',
+  '10xbrain_refuse_purged_page', '10xbrain_refuse_purging_derivation', '10xbrain_mark_derivation_scope_entry')
 ORDER BY 1;
 ```
 
 For a row with `fails_closed = f`, connect as the role in its `owner` column and run
-`ALTER FUNCTION public.<proname>() OWNER TO <the role gbrain migrates as>;`. Then run
-`gbrain apply-migrations --yes`, or start gbrain: every migration run re-creates a guard that
+`ALTER FUNCTION public.<proname>() OWNER TO <the role 10xbrain migrates as>;`. Then run
+`10xbrain apply-migrations --yes`, or start 10xbrain: every migration run re-creates a guard that
 is missing its check or its current body, provided the migrating role owns it. You can also run
-gbrain once as the owning role instead. Run the query again to confirm. The query sees only the
-ledger check, so a facts guard v321 or v350 left still shows `fails_closed = t`. On Postgres, `gbrain doctor`
+10xbrain once as the owning role instead. Run the query again to confirm. The query sees only the
+ledger check, so a facts guard v321 or v350 left still shows `fails_closed = t`. On Postgres, `10xbrain doctor`
 (`guard_ledger_checks`) runs the same check, also checks the current body of the three facts guards
-(`unbacked_page` in `gbrain_refuse_purged_fact`; in `gbrain_preserve_fact_withdrawal` and
-`gbrain_guard_inserted_facts`, the scope-page test `source_markdown_slug, '') = 'memory/scope'`, since a
+(`unbacked_page` in `10xbrain_refuse_purged_fact`; in `10xbrain_preserve_fact_withdrawal` and
+`10xbrain_guard_inserted_facts`, the scope-page test `source_markdown_slug, '') = 'memory/scope'`, since a
 body from before v350 already holds the plain `memory/scope` text), and names each guard left behind with its owner, and the fix:
-`gbrain apply-migrations --yes` when the doctor's role may re-create it, else the
+`10xbrain apply-migrations --yes` when the doctor's role may re-create it, else the
 `ALTER FUNCTION ... OWNER TO` SQL to run as the owning role first.
 
 The segmented storage recipe above already covers the two derivation purge tables for a
 role it applies to. A policy that filters out ledger rows of a source the role writes hides
-them from the guard, as before. Every gbrain function that pins a search_path ends it with
+them from the guard, as before. Every 10xbrain function that pins a search_path ends it with
 `pg_temp` (migration v277, #7632), so a session's temp table or view named like a ledger
 cannot hide it from a guard; before, any session, the owner included, could store purged
 content that way. Each definition outside
@@ -455,8 +455,8 @@ replay keeps it; historical migration bodies still pin the old path, so every mi
 putting `pg_temp` back (`hardenFunctionSearchPaths` in `src/core/function-search-path.ts`), and the
 schema blob's generated hardening region must stay its last statement. Where the migrating role
 does not own a function, the run that applies migrations names it on stderr and leaves it;
-`gbrain doctor` (`function_search_path`) prints the schema-qualified `ALTER FUNCTION` to run as its
-owner, or `gbrain apply-migrations --yes` below v277 ([function search path](../guides/troubleshooting.md#function-search-path);
+`10xbrain doctor` (`function_search_path`) prints the schema-qualified `ALTER FUNCTION` to run as its
+owner, or `10xbrain apply-migrations --yes` below v277 ([function search path](../guides/troubleshooting.md#function-search-path);
 `test/e2e/function-search-path-postgres.test.ts`).
 
 <a id="writer-protocol-fences"></a>
@@ -471,7 +471,7 @@ publication either one is stored on the receipt as `writer_coordinator_required`
 `unreadable_state`, the role remedy, and the owner-only `error_detail.state` naming the table; since
 #7777 for the protocol guards, #7780 for the state and remedy). A protocol guard's
 refusal outside publication (write admission, protocol activation) reaches the command as that
-database error, which gbrain's generic database output labels `permission_denied` with grant
+database error, which 10xbrain's generic database output labels `permission_denied` with grant
 advice: the code at the start of the message names the refusal. On a managed brain the same refusal covers, for a writer without the git protocol, a
 hidden `git_canonical_brain` row and, while the brain has any Git-canonical source, a hidden
 target or old source row whether or not that source is Git-canonical; and a hidden page row behind a tag,
@@ -498,7 +498,7 @@ source from an ordinary one. A scoped write role that does not own these tables 
 timestamps and counters but no page text, so the writer sees every row, and a policy that filters them would leave the
 rows it hides stale:
 
-<!-- gbrain:maintainer-rls-recipe:begin (applied verbatim by test/derived-state-maintainers-7637.test.ts) -->
+<!-- 10xbrain:maintainer-rls-recipe:begin (applied verbatim by test/derived-state-maintainers-7637.test.ts) -->
 ```sql
 -- The writer's own pages and sources, with the pages_scope_filter predicate.
 -- Tag writes update the page revision; version rows and the projection queue
@@ -536,7 +536,7 @@ CREATE POLICY chunk_fts_writer_scope ON chunk_fts FOR ALL TO <writer-role>
 CREATE POLICY guest_sources_writer ON guest_sources FOR SELECT TO <writer-role>
   USING (true);
 ```
-<!-- gbrain:maintainer-rls-recipe:end -->
+<!-- 10xbrain:maintainer-rls-recipe:end -->
 
 <a id="folder-access-tables"></a>**Folder access tables.** A page write stamps the folder rules covering its slug
 from `access_policy_state` and `access_rules`, and remote reads hide the prefixes listed in
@@ -544,12 +544,12 @@ from `access_policy_state` and `access_rules`, and remote reads hide the prefixe
 from reading those tables never reads them as "no rule": the stamp refuses the write with
 `writer_coordinator_required` (relationship `unreadable_state`, naming the table), and reads treat every page as
 under a pending prefix, so nothing is shown. The owner (without `FORCE ROW LEVEL SECURITY`) and a role that
-bypasses RLS are not affected, and `gbrain access` rule commands refuse such a role with `permission_denied`. A scoped
+bypasses RLS are not affected, and `10xbrain access` rule commands refuse such a role with `permission_denied`. A scoped
 role that writes or serves pages needs these policies; they let it read the rules and lock a source's policy row while
 stamping, but not change either. Row-level security does not cover TRUNCATE or triggers, so the recipe also revokes
 those. A policy that filters these rows hides rules from the role and so reveals the pages under them: keep `USING (true)`. The folder-rule lineage test also reads `slug_rename_history` (every slug a renamed page has had), which renames write; a role that cannot read it reads every page as covered, so a scoped role needs a `USING (true)` policy there like the other tables it writes. The recipe for the three access tables:
 
-<!-- gbrain:access-rls-recipe:begin (applied verbatim by test/access-folder-scoped-role.test.ts) -->
+<!-- 10xbrain:access-rls-recipe:begin (applied verbatim by test/access-folder-scoped-role.test.ts) -->
 ```sql
 CREATE POLICY access_policy_state_reader ON access_policy_state FOR SELECT TO <writer-role> USING (true);
 CREATE POLICY access_policy_state_stamp_lock ON access_policy_state FOR UPDATE TO <writer-role>
@@ -558,7 +558,7 @@ CREATE POLICY access_rules_reader ON access_rules FOR SELECT TO <writer-role> US
 CREATE POLICY access_pending_coverage_reader ON access_pending_coverage FOR SELECT TO <writer-role> USING (true);
 REVOKE TRUNCATE, TRIGGER, REFERENCES ON access_policy_state, access_rules, access_pending_coverage FROM <writer-role>;
 ```
-<!-- gbrain:access-rls-recipe:end -->
+<!-- 10xbrain:access-rls-recipe:end -->
 
 **In engine-sql.** A read in a migrated domain takes a `ScopedRead` when it
 runs through this helper and a `LegacyUnscopedRead` when it runs on the pool
@@ -571,13 +571,13 @@ The non-owner `NOBYPASSRLS` isolation test is
 
 ## Opening an engine from settings (experimental)
 
-`openEngine(settings)` (`src/core/engine-open.ts`, exported as `gbrain/engine-open`) creates and connects an engine
+`openEngine(settings)` (`src/core/engine-open.ts`, exported as `10xbrain/engine-open`) creates and connects an engine
 from one value, for a host that embeds several brains in one process or keeps its settings somewhere other than
-`~/.gbrain`. It is off by default and refuses unless `settings.embedded_core === true` (`embedded_core_required`).
-The CLI, `gbrain serve` and mounts never call it and behave exactly as before.
+`~/.tenxbrain`. It is off by default and refuses unless `settings.embedded_core === true` (`embedded_core_required`).
+The CLI, `10xbrain serve` and mounts never call it and behave exactly as before.
 
 ```ts
-import { openEngine } from 'gbrain/engine-open';
+import { openEngine } from '10xbrain/engine-open';
 
 const engine = await openEngine({
   embedded_core: true,
@@ -597,12 +597,12 @@ What the settings decide, with nothing read from a config file, an environment v
 working directory:
 
 - **Connection.** The direct (DDL/session) pool uses only
-  `database.directUrl`, or the route a known pooler URL derives; `GBRAIN_DIRECT_DATABASE_URL` is never consulted.
+  `database.directUrl`, or the route a known pooler URL derives; `TENX_DIRECT_DATABASE_URL` is never consulted.
   Each URL must be one single-host URL naming its host, user and database (`engine_settings_invalid` otherwise).
   Both pools pass every connection field to the driver (port 5432 when unnamed; no password when the URL has none),
   so no `PG*` variable picks the server or credentials. The statement-description cache stays in the process
   instead of `<home>/cache/pg-types` unless a CLI-path pool to the same database shares the process. PGLite skips the
-  `GBRAIN_PGLITE_SNAPSHOT` fast path.
+  `TENX_PGLITE_SNAPSHOT` fast path.
 - **Host identity.** `hostIdFor(engine)` (`src/core/persistence/identity.ts`) answers `host.id` for the engine and
   everything sharing its `engineKey`; every host-id read in `src/core` goes through it (two CLI-only sites
   excepted), and for any other engine it is `localHostId()`. No `host.json` is read or minted; no id refuses
@@ -631,9 +631,9 @@ working directory:
   `openEngine` again instead.
 - **Files.** File ops use `settings.storage` (local, or s3 with an endpoint) and its key `prefix`.
 
-Still process-wide: CLI file storage, transcription, the AI call log and timeouts, `GBRAIN_*` tuning variables (pool lifetime,
-connect and session timeouts, `GBRAIN_PREPARE`, `GBRAIN_DIRECT_POOL_SIZE`, `GBRAIN_DISABLE_DIRECT_POOL`,
-`GBRAIN_RLS_SCOPE_BINDING`, the PGLite close watchdog), `PG*` TLS and tuning
+Still process-wide: CLI file storage, transcription, the AI call log and timeouts, `TENX_*` tuning variables (pool lifetime,
+connect and session timeouts, `TENX_PREPARE`, `TENX_DIRECT_POOL_SIZE`, `TENX_DISABLE_DIRECT_POOL`,
+`TENX_RLS_SCOPE_BINDING`, the PGLite close watchdog), `PG*` TLS and tuning
 variables, the connection-events audit log, and operation-level
 config reads (content-sanity screening, schema-pack resolution, the embedding switch on publication). None of them
 picks an engine's database, host identity, writer, embedding identity or AI keys. A source with a git checkout keeps its native coordination lock under the
@@ -708,30 +708,30 @@ Worked examples:
 ## Direct pool sizing and transaction diagnostics
 
 <a id="direct-pool-by-command"></a>The direct pool's size follows the command.
-`gbrain serve`, `gbrain jobs`, `gbrain autopilot` and `gbrain sync --watch`
+`10xbrain serve`, `10xbrain jobs`, `10xbrain autopilot` and `10xbrain sync --watch`
 open up to 3 direct connections. A command that exits but owns writes or takes
 a lease (`sync`, `put`, `import`, `dream`, `cycle`, `sources`, `mcp`,
 `migrate-graduation`) and the diagnostics that report the route (`doctor`,
 `engine`) open 1. Every other command routes nothing through the direct pool:
-its statements use the ordinary pool, as with `GBRAIN_DISABLE_DIRECT_POOL=1`.
+its statements use the ordinary pool, as with `TENX_DISABLE_DIRECT_POOL=1`.
 Two exceptions keep the direct route for it: applying pending schema
 migrations (one connection, for the session advisory lock and the 30-minute
 statement timeout), and taking a lease such as an embed or extract lock
 (the command then opens 1, so the lease heartbeat keeps its own connection).
-`GBRAIN_DIRECT_POOL_SIZE` still sets the size wherever a direct pool opens.
-`GBRAIN_DIRECT_POOL_BY_COMMAND=0` restores the earlier behavior: every command
+`TENX_DIRECT_POOL_SIZE` still sets the size wherever a direct pool opens.
+`TENX_DIRECT_POOL_BY_COMMAND=0` restores the earlier behavior: every command
 may open the full 3-connection direct pool.
 
 When the combined connection count from [pool sizing](../ENGINES.md#pool-sizing) does not fit, run fewer long-running processes (for example one
-shared `gbrain serve --http` instead of one stdio `serve` per agent session),
+shared `10xbrain serve --http` instead of one stdio `serve` per agent session),
 or raise the pooler's limit. Do not lower a long-running process below 6.
 
-`gbrain doctor` check `session_lane_budget` (read-only) counts this role's
+`10xbrain doctor` check `session_lane_budget` (read-only) counts this role's
 connections in `pg_stat_activity` across every process, by process kind
-(`serve`, `sync`, `jobs`, … from the `gbrain <kind>:<pid>:<nonce>`
+(`serve`, `sync`, `jobs`, … from the `10xbrain <kind>:<pid>:<nonce>`
 connection name) and host, and warns at 80% of the limit with the kinds
 holding the most. Postgres cannot read a pooler's per-role limit, so behind a
-Supabase pooler set `GBRAIN_SESSION_LANE_LIMIT` to the project's `pool_size`;
+Supabase pooler set `TENX_SESSION_LANE_LIMIT` to the project's `pool_size`;
 without it the check reports the counts only. Without a pooler the limit is
 `max_connections` less the reserved slots. Behind a pooler the count is an
 upper bound: connections that bypass it (a direct `db.<ref>` host) count too,
@@ -742,14 +742,14 @@ With a direct route configured, the persistence consumer's own tick
 statements (idle probe, switch read, recovery and expired-claim scans,
 capacity marking) take the direct pool beside the claims, renewals and the
 heartbeat, so a transaction-mode pooler never sits between the owner and its
-bookkeeping (#6317; `gbrain sources writer status --json` shows
-`connection.lane: direct`). `GBRAIN_CONSUMER_DIRECT_LANE=0` keeps those scans
+bookkeeping (#6317; `10xbrain sources writer status --json` shows
+`connection.lane: direct`). `TENX_CONSUMER_DIRECT_LANE=0` keeps those scans
 on the ordinary pool when the direct pool is too small for them.
 `pool_exhausted` errors (SQLSTATE `53300`) and the
 [serve boot timeout](#serve-boot-timeout) print this guidance.
 
 <a id="serve-boot-timeout"></a>**`serve_boot_timeout`** (stderr, exit 1).
-`gbrain serve` made no boot progress for `GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS`
+`10xbrain serve` made no boot progress for `TENX_SERVE_BOOT_TIMEOUT_SECONDS`
 (default 60; 0 disables), so it released the database and exited. The window
 restarts at every boot phase, progress note and answered request, so a large
 brain whose boot is slow but advancing is never stopped; the line also says how long the
@@ -758,7 +758,7 @@ names the boot phase that never finished (`source_preflight`,
 `writeback_config`, `mcp_connect`, `source_scope`, `persistence_consumer`,
 `resolve_ipc_bind`, `startup_sweep`) and the pool pressure
 (`pool=<tracked checkouts>/<pool max>`). When the pool is below 6 or saturated,
-the fix is `export GBRAIN_POOL_SIZE=6` plus [pooler sizing](../ENGINES.md#pool-sizing); otherwise
+the fix is `export TENX_POOL_SIZE=6` plus [pooler sizing](../ENGINES.md#pool-sizing); otherwise
 check the configured provider endpoints for the named phase, or raise the
 timeout.
 
@@ -776,19 +776,19 @@ transaction and never fail with SQLSTATE `25P02`. Queued statements move to a
 fresh connection. The line names the status byte and the pool (`read` or
 `direct`) and carries no query text. `getPoolDiagnostics().poisonedDiscards`
 counts discards per engine. There is no opt-out. Nothing needs to be repaired;
-if the line repeats, run `gbrain doctor --json` and report the warn lines with
+if the line repeats, run `10xbrain doctor --json` and report the warn lines with
 the operations that preceded them. A pool created with `max: 1` keeps the
 driver's documented single-connection idiom (`BEGIN` as an ordinary query)
 for unreserved statements.
 
 <a id="schema-lock-blocked"></a>**`schema_lock_blocked`** (error, retryable).
 A schema step waited its `lock_timeout` for a table lock another session holds
-and stopped instead of hanging (#5227). `gbrain init` and `upgrade` replay
+and stopped instead of hanging (#5227). `10xbrain init` and `upgrade` replay
 `schema.sql` on the reserved DDL backend; every `ALTER TABLE` there takes an
 ACCESS EXCLUSIVE lock even as a no-op, so one open transaction in another
 client (idle in transaction, a stuck job) used to park the whole command in
 `wait_event_type=Lock` with no output. The replay runs under a session-level
-`lock_timeout` on that backend (`GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS`, default
+`lock_timeout` on that backend (`TENX_SCHEMA_LOCK_TIMEOUT_SECONDS`, default
 60; the value found before is restored on release, so a pooled backend never
 leaks it), a transaction-wrapped migration binds the same wait with
 `SET LOCAL lock_timeout`, and a `transaction: false` migration sets and
@@ -822,10 +822,10 @@ pooler (port 6543) the startup `statement_timeout` never reaches the backend
 (`SHOW statement_timeout` reads `0`; `/health?deep=1` reports it as
 `transport.session_timeouts_not_applied`), so a legitimately slow statement can
 reach the budget too (#6543). The budget is the pool's own startup `statement_timeout` (5 min on
-the read pool, 30 min on the direct pool, `GBRAIN_STATEMENT_TIMEOUT` for the
-read pool) plus `GBRAIN_PG_STUCK_GRACE_MS` (default `30000`); it follows the
+the read pool, 30 min on the direct pool, `TENX_STATEMENT_TIMEOUT` for the
+read pool) plus `TENX_PG_STUCK_GRACE_MS` (default `30000`); it follows the
 configured timeout even through a pooler that drops the startup parameter, and
-`GBRAIN_PG_STUCK_GRACE_MS=0` or `off` disables the watchdog. Two clocks run
+`TENX_PG_STUCK_GRACE_MS=0` or `off` disables the watchdog. Two clocks run
 against it: the idle clock restarts on every byte the server sends, the age
 clock never does, so a statement that keeps streaming rows or notices past the
 budget is retired too. The budget is derived per statement and travels with the
@@ -837,12 +837,12 @@ copy) has no cap. The driver reads the declaration from the statements it
 sends, so it holds behind a transaction-mode pooler that never applies a
 session `SET`; a transaction's `SET LOCAL` ends with it, `RESET` restores the
 pool's budget. An operation that must run longer declares its own timeout that
-way; `GBRAIN_STATEMENT_TIMEOUT` raises it for every read-pool statement. The
+way; `TENX_STATEMENT_TIMEOUT` raises it for every read-pool statement. The
 line names the pool, `reason`, `age_ms`, `budget_ms` (that statement's own
 cap), `queued` (statements that failed with it) and the statement by first
 keyword and table (`sql=SELECT_pages`), never its text or parameters. `getPoolDiagnostics().stuckDiscards` counts retirements per
 engine; `/health?deep=1` reports them as `stuck_discards`. Retry the failed
-call; if the line repeats, run `gbrain doctor --json` and report the warn lines
+call; if the line repeats, run `10xbrain doctor --json` and report the warn lines
 with the operations that preceded them.
 
 <a id="pg-connection-desync"></a>**`pg_connection_desync`** (warn). A statement's
@@ -865,12 +865,12 @@ connect error, and the next statement retries. The line names the pool, the
 driver's connection id, the incident (`cause=stuck|desync|closed`) and the
 error code. `getPoolDiagnostics()` counts reconnects of retired connections as
 `recovered` and failures as `recoveryFailed`; `/health?deep=1` reports them as
-`recovered` and `recovery_failed` (#6543). A resident `gbrain serve` writes its
+`recovered` and `recovery_failed` (#6543). A resident `10xbrain serve` writes its
 stuck, desync and recovery events to the pool-recovery audit
-(`~/.gbrain/audit/pool-recovery-YYYY-Www.jsonl`), so
-`gbrain doctor --only pool_reap_health` fails on a recovery failure and warns
+(`~/.tenxbrain/audit/pool-recovery-YYYY-Www.jsonl`), so
+`10xbrain doctor --only pool_reap_health` fails on a recovery failure and warns
 on a stuck or desynced connection in the last hour.
-Retry the failed call; if the line repeats, run `gbrain doctor --json` and
+Retry the failed call; if the line repeats, run `10xbrain doctor --json` and
 report the warn lines.
 
 <a id="pg-statement-build-failed"></a>**`pg_statement_build_failed`** (warn). A
@@ -889,26 +889,26 @@ parameter (`param=$2`, or `param=?` for an array element). Behind a
 transaction-mode pooler (port 6543, `?prepare=false`) a build failure usually
 means a misrouted answer: the statement bound a value read from a row that
 belonged to another statement, so earlier reads on that pool are suspect too.
-Check `/health?deep=1` `transport.max_pipeline` (gbrain sends `0` there since
+Check `/health?deep=1` `transport.max_pipeline` (10xbrain sends `0` there since
 v0.60.187.0; `PGMAX_PIPELINE=0` forces it) and audit the window with
 [the pooler misroute audit](../guides/pooler-misroute-audit.md). Elsewhere the
-call site that bound `undefined` is a gbrain bug, so report the line.
+call site that bound `undefined` is a 10xbrain bug, so report the line.
 `getPoolDiagnostics().buildFailures` counts them.
 
 <a id="pg-pool-stalled"></a>**`pg_pool_stalled`** (warn, resident processes).
-`gbrain serve` reads its pool every 30 s; when connections are checked out or
+`10xbrain serve` reads its pool every 30 s; when connections are checked out or
 statements are waiting for one across two ticks in a row and the pool completed
 no statement in between, it logs this line once per tick with `checked_out`,
 `max`, `waiters`, `inflight_oldest_ms` and `stalled_ms`, and one
-`[gbrain] info code=pg_pool_recovered` line when statements complete again.
+`[10xbrain] info code=pg_pool_recovered` line when statements complete again.
 One slow statement is one quiet tick and is never reported. With the in-flight
 watchdog on, a stall ends within `statement_timeout` plus grace and
 `pg_connection_stuck` names the connection; with the watchdog off this line is
 the only trace a wedged pool leaves. A line that keeps repeating with no
 recovery means the database or pooler is unreachable from the process:
-`gbrain doctor --json` from a fresh process, then restart the stalled one.
+`10xbrain doctor --json` from a fresh process, then restart the stalled one.
 
-<a id="serve-deep-health"></a>**`/health?deep=1`** (`gbrain serve --http`). Plain `/health` stays the fast
+<a id="serve-deep-health"></a>**`/health?deep=1`** (`10xbrain serve --http`). Plain `/health` stays the fast
 liveness probe, and it runs its `SELECT 1` on a reserved connection, which the
 driver only ever claims from idle connections; a wedged connection sits in the
 busy queue where handler statements are routed, so `/health` answered 200
@@ -922,7 +922,7 @@ deep probe per engine at a time). Its body carries the pool block:
 `{ checked_out, max, waiters, inflight_oldest_ms, completed, poisoned_discards,
 stuck_discards, build_failures, desync_discards, recovered, recovery_failed }`. It is cheap enough for a two-minute cron. The
 same pool numbers ride the persistence consumer's heartbeat row, so
-`gbrain sources writer status --json` shows `pool.inflight_oldest_ms` for the
+`10xbrain sources writer status --json` shows `pool.inflight_oldest_ms` for the
 owner process.
 
 Every 503 body carries a stable `code` with `fix` and `docs` from the error
@@ -938,17 +938,17 @@ registry (#6543):
   No request id or statement text reaches either body: the endpoint is
   unauthenticated.
 - `deep_health_probe_failed` with `reason` `pending`, `timeout` or `error`: the
-  pooled `SELECT 1` did not answer. Retry; if it persists, `gbrain doctor --json`.
+  pooled `SELECT 1` did not answer. Retry; if it persists, `10xbrain doctor --json`.
 
 Both 200 and 503 bodies carry `transport`, read once at startup through the
-read pool and logged as a `[gbrain serve] transport` line:
+read pool and logged as a `[10xbrain serve] transport` line:
 `{ pooler_mode, prepare, max_pipeline, max_pipeline_reason, statement_timeout,
 session_timeouts_not_applied, fix?, application_name? }`. `prepare` and
 `max_pipeline` are the live pool's options; `max_pipeline_reason` says why
-(`transaction_pooler_port`, `url_prepare_false`, `gbrain_prepare_off`,
-`url_max_pipeline`, `env_pgmax_pipeline` or `default`): gbrain builds the read
+(`transaction_pooler_port`, `url_prepare_false`, `10xbrain_prepare_off`,
+`url_max_pipeline`, `env_pgmax_pipeline` or `default`): 10xbrain builds the read
 pools with `max_pipeline: 0` for a transaction-mode URL (port 6543 or
-`?prepare=false`) or `GBRAIN_PREPARE=0` since v0.60.187.0, and a URL
+`?prepare=false`) or `TENX_PREPARE=0` since v0.60.187.0, and a URL
 `?max_pipeline=` or a non-empty `PGMAX_PIPELINE` always wins.
 PgBouncer in transaction mode carries pipelined statements correctly, so a
 PgBouncer deployment on port 6543 or with `?prepare=false` can opt back in with
@@ -957,7 +957,7 @@ PgBouncer deployment on port 6543 or with `?prepare=false` can opt back in with
 (1185 vs 1890 in 30 s); at localhost latency there was no measurable cost. Do
 not opt back in behind Supavisor.
 `application_name: "Supavisor"` appears when the backend names Supavisor.
-`session_timeouts_not_applied: true` means gbrain configured a
+`session_timeouts_not_applied: true` means 10xbrain configured a
 `statement_timeout` but it reads `0` through the pool (a transaction-mode
 pooler drops startup parameters), so no server-side timeout bounds an
 autocommit statement; `fix` is the same `ALTER ROLE` the
@@ -967,51 +967,51 @@ The endpoint is unauthenticated, so it only reports: it never retires a
 connection or restarts anything.
 
 <a id="serve-unhealthy-exit"></a>To let a supervisor recover a wedged serve
-without a human, set `GBRAIN_SERVE_RESTART_REQUIRED_EXIT_SECONDS=<n>` (off by default;
+without a human, set `TENX_SERVE_RESTART_REQUIRED_EXIT_SECONDS=<n>` (off by default;
 `n` must be a whole number of at least `120`, and a smaller value refuses to
 start with `invalid_params`). When `persistence_restart_required` has held
 continuously for `n` seconds (read in-process; the hold restarts whenever the
 stuck work settles and the flag clears), serve logs
-`[gbrain serve] error code=serve_unhealthy_exit cause=persistence_restart_required`,
+`[10xbrain serve] error code=serve_unhealthy_exit cause=persistence_restart_required`,
 disconnects under a 5 s deadline (the consumer's stop waits on the stuck work,
 so the exit never depends on it draining) and exits `69`.
 `pool_inflight_over_budget` never triggers the exit (the variable is named for
 its one trigger): restart serve yourself or from your health check. A loop
-guard records each self-exit in `serve-self-exit.json` under the gbrain home;
+guard records each self-exit in `serve-self-exit.json` under the 10xbrain home;
 after 3 self-exits within an hour serve stops exiting, logs
 `serve_self_exit_suppressed`, and the deep-health 503 carries
 `self_exit_suppressed: true` with a fix that asks for a manual restart and a
-look at `gbrain sources writer status --json`.
-The service `gbrain mcp expose` installs restarts it (systemd `Restart=always`,
+look at `10xbrain sources writer status --json`.
+The service `10xbrain mcp expose` installs restarts it (systemd `Restart=always`,
 launchd `KeepAlive`), so a fresh serve comes up; the floor keeps a restart loop
 under the systemd unit's start limit (10 starts per 300 s). For the installed service put the variable
-in `~/.gbrain/env`; for a foreground serve set it in the shell or your own
+in `~/.tenxbrain/env`; for a foreground serve set it in the shell or your own
 supervisor's environment. A foreground serve with no supervisor just exits.
 
 <a id="backfill-rollback-failed"></a>**`backfill_rollback_failed`** (error).
-A `gbrain backfill` batch failed, and its `ROLLBACK` failed too. The run stops
+A `10xbrain backfill` batch failed, and its `ROLLBACK` failed too. The run stops
 rather than retrying on a connection whose transaction state is unknown; the
 driver discards that connection. Nothing from the batch was committed and the
 checkpoint did not advance. The message names both errors (redacted, at most
 200 characters each). Fix the cause they name, then run
-`gbrain backfill <kind> --resume`.
+`10xbrain backfill <kind> --resume`.
 
 <a id="backfill-commit-indeterminate"></a>**`backfill_commit_indeterminate`** (error).
-A `gbrain backfill` batch sent its `COMMIT` and got no verdict from the
+A `10xbrain backfill` batch sent its `COMMIT` and got no verdict from the
 server (for example the connection dropped), so the batch may or may not have
 committed. The run stops without bisecting or skipping anything, and the
-checkpoint stays before the batch. Run `gbrain backfill <kind> --resume`:
+checkpoint stays before the batch. Run `10xbrain backfill <kind> --resume`:
 rows that did commit no longer match the backfill and are not redone.
 
 <a id="backfill-skipped-rows"></a>**Skipped backfill rows.** A row whose compute
 or UPDATE fails on its own (a CHECK or type violation, a compute error) is
 isolated by splitting its batch, each part in its own transaction, and recorded
 in the config key `backfill.<kind>.skipped`; the checkpoint moves past it and
-the other rows land. `gbrain backfill <kind>` prints each recorded row with
+the other rows land. `10xbrain backfill <kind>` prints each recorded row with
 its code and the retry command, and every later run retries it first. A row
 that fails with the same content error on 3 consecutive runs (same row, same
-gbrain version) is held: it is reported but not retried until the row or the
-gbrain version changes; `gbrain backfill <kind> --fresh` retries it now. When
+10xbrain version) is held: it is reported but not retried until the row or the
+10xbrain version changes; `10xbrain backfill <kind> --fresh` retries it now. When
 most rows of a run fail, the run stops with `item_failures_systemic` and keeps
 the skip record and checkpoint it began with.
 
@@ -1022,7 +1022,7 @@ a write-error code, `storage_error`, or `deadline_exceeded` when the phase
 overran its five-second budget. `message` is the redacted error text, one line,
 at most 200 characters. When an unexpected exception in the owner failed a
 write (`storage_error` with a generic public message; the class and frame stay owner-only),
-the line also carries `class=`, `errno=` and `frame=` (the top gbrain source
+the line also carries `class=`, `errno=` and `frame=` (the top 10xbrain source
 frame, repo-relative, for example `src/core/persistence/page-prepare.ts:120`):
 the owner diagnostics the receipt points at. For a database server error it
 adds `error_text=`, `statement=` and `position=` (#7112): the server's primary
@@ -1032,7 +1032,7 @@ line of the failing statement with its literals replaced, never its
 parameters, and the error's character position. A PL/pgSQL `RAISE` keeps no
 text, because it can carry page values. The stored receipt keeps the same
 identifiers (never an application error's message) owner-side in `error_detail`, with the
-build that ran the attempt; on the brain host `gbrain write-request <id> --json`
+build that ran the attempt; on the brain host `10xbrain write-request <id> --json`
 prints that `error_detail`, and names an owner on another build than the CLI
 (`owner_build`) and the restart to run. Connection-wait evidence follows on Postgres:
 `first_conn_ms` is the time from phase start until the phase obtained a
@@ -1040,16 +1040,16 @@ connection; `checkout=not_observed conn_wait_ms=<n>` means it had not obtained
 one after `n` milliseconds (a saturated pool or pooler, not a slow query); and
 `loop_lag_ms` is the longest event-loop delay during the phase (a busy or
 starved process). The same fields appear in the consumer's status snapshot
-under `phase`. Unfinished work stays tracked and is retried; nothing is lost. Run `gbrain sources writer status --json` to see what is waiting.
+under `phase`. Unfinished work stays tracked and is retried; nothing is lost. Run `10xbrain sources writer status --json` to see what is waiting.
 A `deadline_exceeded` phase is also how a round-trip a transaction-mode pooler
 (Supavisor port 6543, PgBouncer) never completed ends: the backend sits in
 `ClientRead`, the cancel request the deadline sends may never reach it, so
-`GBRAIN_CANCEL_SETTLE_MS` (default 2000) after the cancel the owner discards
+`TENX_CANCEL_SETTLE_MS` (default 2000) after the cancel the owner discards
 that reserved connection, the statement settles client-side, and the next tick
 runs. The connection end is not reported as `storage_error`; doctor's
 `persistence_session_timeouts` names a transaction-mode URL, and the
 session-mode URL of the same pooler (Supabase: port 5432) avoids the class.
-`reason=schema_migration` means a tick statement waited on another gbrain
+`reason=schema_migration` means a tick statement waited on another 10xbrain
 process that holds the schema migration lock, usually the first process of a new
 version replaying the schema after an upgrade. Its table locks can make a tick
 statement miss its deadline or lose a Postgres deadlock (`40P01`). That is no
@@ -1074,16 +1074,16 @@ claiming). The runbook is
 line is rate-limited (one per second, one per phase and code every 30 seconds).
 An idle consumer keeps one ordinary-pool connection for its work probe and
 never holds a direct or session-pooler connection, so a
-`GBRAIN_DIRECT_DATABASE_URL` that points at a session pooler is not pinned by
-idle `gbrain serve` processes.
+`TENX_DIRECT_DATABASE_URL` that points at a session pooler is not pinned by
+idle `10xbrain serve` processes.
 
 <a id="persistence-claim-phase"></a>**Claim phases.** Each claim renewal also records the claimed write's phase
-(`preparing` or `publishing`); `gbrain sources writer status --json` shows it as
+(`preparing` or `publishing`); `10xbrain sources writer status --json` shows it as
 `claim` on running blockers, and doctor `persistence_write_stall` warns past
 `persistence.max_claim_ms` (default 600000, 60000 to 86400000). A running
 claim also carries the preparation `step`, how long it has been in it, what it
 waits on (`git`, `fs`, `db`, `pool` or `unknown`) and the owner process (kind,
-pid, gbrain version); past its budget, `claim.stall` reads
+pid, 10xbrain version); past its budget, `claim.stall` reads
 `preparation_overdue`. Each request counts the cut-offs of its preparation in
 `persistence_requests.preparation_attempts`. See
 [troubleshooting](../guides/troubleshooting.md#persistence-write-stall).
@@ -1128,7 +1128,7 @@ The opt-in Rust engine (`docs/designs/RUST_ENGINE.md`) is under construction. PG
 as before, and an install needs no Rust toolchain and no addon. `openRustEngine({ addon, databasePath })`
 (`src/core/rust-engine.ts`) is the one seam: the `rust` case of `constructEngine` (`src/core/engine-construct.ts`)
 calls it after the addon loader has loaded and verified the native addon, and gets back the engine: every
-`BrainEngine` member, with `kind` `'rust'`. A `~/.gbrain/config.json` with `"engine": "rust"` and an absolute
+`BrainEngine` member, with `kind` `'rust'`. A `~/.tenxbrain/config.json` with `"engine": "rust"` and an absolute
 `database_path` (the store directory) selects it; that is a hand edit, because no command writes the value. A missing
 or relative `database_path` refuses `config_error` before the addon loads. Finding, checking and loading the
 addon, and refusing a missing or mismatched one, belong to the loader (below), not the shell.
@@ -1142,8 +1142,8 @@ addon, and refusing a missing or mismatched one, belong to the loader (below), n
   `pages`, `search`, ...), the member in `detail`, and `written=nothing`, before any work.
   `src/core/rust-engine/members.ts` maps every member to its capability; the type fails when a new `BrainEngine`
   member is not classified. What each capability still lacks is under "What a Rust brain serves now".
-- **One owner process per brain.** `connect()` takes the kernel lock `<database_path>.gbrain-owner.lock`; its
-  holder opens the store and serves it on `<database_path>/.gbrain-owner.sock` (`ownerRole` `'owner'`). Any other
+- **One owner process per brain.** `connect()` takes the kernel lock `<database_path>.tenxbrain-owner.lock`; its
+  holder opens the store and serves it on `<database_path>/.tenxbrain-owner.sock` (`ownerRole` `'owner'`). Any other
   process is a `'client'` that forwards each call; transactions refuse there. Limits and errors:
   `docs/designs/RUST_ENGINE.md` ("Process model").
 - **SQL-only paths.** Code that only works through SQL (migrations, engine migration and graduation,
@@ -1153,24 +1153,24 @@ addon, and refusing a missing or mismatched one, belong to the loader (below), n
   (`src/core/rust-engine/store-members/jobs.ts:12-20`), and `readCycleLocks`, `deleteCycleLock` and `deleteCycleLockIfStale`
   still refuse with `engine_capability_missing` (capability `minion_queue`, `src/core/rust-engine/members.ts:328-330`).
 - **On the CLI.** Commands that need raw SQL (`import`, `sources add` and others) refuse `engine_capability_missing`.
-  When the source lookup is refused on a Rust brain and a source was selected (`GBRAIN_SOURCE`, a `.gbrain-source`
+  When the source lookup is refused on a Rust brain and a source was selected (`TENX_SOURCE`, a `.tenxbrain-source`
   file, `sources.default`) or the brain holds a source besides `default`, the command stops with that refusal instead
-  of reading every source (`refusedSourceTarget`, `src/core/source-resolver.ts`). `gbrain init` with no engine flag
+  of reading every source (`refusedSourceTarget`, `src/core/source-resolver.ts`). `10xbrain init` with no engine flag
   keeps an existing `rust` config: it reports the brain, leaves `config.json` unchanged and never opens the store;
   `--pglite`, `--supabase`, `--url` and `--prefer-postgres` still choose the engine
   (`src/commands/init-existing-engine.ts`). The owner makes the store directory mode 0700 when it opens the brain.
   Pinned by `test/rust-cli-parity.serial.test.ts` (`docs/TESTING.md`, "Rust parity arm").
 - **The addon loader.** `loadRustEngineAddon()` (`src/core/rust-engine/addon-loader.ts`) returns the loaded addon,
-  or the refusal `rust_engine_addon_missing` or `rust_engine_addon_mismatch` with its `reason` (`gbrain errors
-  <code>`), before the brain is touched. It uses `GBRAIN_RUST_ENGINE_ADDON` (an absolute path to a build from `bun run
+  or the refusal `rust_engine_addon_missing` or `rust_engine_addon_mismatch` with its `reason` (`10xbrain errors
+  <code>`), before the brain is touched. It uses `TENX_RUST_ENGINE_ADDON` (an absolute path to a build from `bun run
   rust:build`; it skips only the release checksum pin) first, then an addon cached at
-  `<gbrain home>/engines/rust/<engine_build>/<target>-<sha256>.node` whose SHA-256 equals the cached manifest of this gbrain
+  `<10xbrain home>/engines/rust/<engine_build>/<target>-<sha256>.node` whose SHA-256 equals the cached manifest of this 10xbrain
   version. It never reaches the network and writes nothing: with no cached addon it refuses with reason
   `not_installed`, and a cached file that fails a check stays as it was. `engine install rust` fills it
   (below). Only the Rust engine's open path may import the loader, lazily, so a PGLite or
-  Postgres brain never loads the addon or creates `<gbrain home>/engines/`.
+  Postgres brain never loads the addon or creates `<10xbrain home>/engines/`.
 - **Installing the addon.** Releases ship it for linux-x64-glibc (glibc 2.35+) and darwin-arm64 with an attested
-  SHA-256 manifest. `gbrain engine install rust` installs it after checking both; upgrades run it for a
+  SHA-256 manifest. `10xbrain engine install rust` installs it after checking both; upgrades run it for a
   Rust or shadow brain ([refusals](../guides/troubleshooting.md#rust-addon-install)).
   **Say to your agent:** *"Install the Rust engine addon."*
 - **Shared memory.** The addon refuses a typed array whose buffer the runtime (`napi_is_arraybuffer`) does not call a
@@ -1182,7 +1182,7 @@ addon, and refusing a missing or mismatched one, belong to the loader (below), n
 `connect()` opens the brain directory through the addon's store (`rust/README.md`, "The brain store") and
 `disconnect()` closes it. A second engine on an open directory becomes the owner's client; a second direct store
 open refuses `rust_store_locked`; a directory the
-store cannot read refuses `rust_store_unreadable` with its reason (`gbrain errors <code>`). A served member on an engine
+store cannot read refuses `rust_store_unreadable` with its reason (`10xbrain errors <code>`). A served member on an engine
 that is not connected refuses `engine_closed`. These members run on the store (`src/core/rust-engine/store-members/`):
 
 - Contradictions, dream, raw files and code edges: `writeContradictionsRun`, `loadContradictionsTrend`,
@@ -1201,7 +1201,7 @@ that is not connected refuses `engine_closed`. These members run on the store (`
   claim (`added` or `frontmatter`) as PGLite's `tags.tag_source` does, so an import prune removes only the tags the
   import claimed. `getSource` returns the stored `last_commit` (null until `advanceSourceCommit` has recorded one), and reads
   `contextual_retrieval_mode` and `trust_frontmatter_overrides` as null and false: the store keeps no value for those two
-  columns (`rust/crates/gbrain-store/src/sources.rs`, `SourceDetailRow`).
+  columns (`rust/crates/10xbrain-store/src/sources.rs`, `SourceDetailRow`).
 - Pages: `getPage`, `readPageSnapshot`, `putPage`, `deletePage`, `softDeletePage`, `restorePage`, `listPages`,
   `resolveSlugs`. A stale `expectedRevision` refuses with `PageRevisionConflictError`, as on PGLite.
 - Versions, chunks and timeline: `createVersion`, `getVersions`, `revertToVersion`, `upsertChunks`, `sealChunks`,
@@ -1297,11 +1297,11 @@ A scope that names no source (an empty string `sourceId` or `sourceIds` entry) i
 
 Keyword search hides what PGLite hides: soft-deleted pages, archived sources, pages that carry a `quarantine` or
 `pinned_question` frontmatter key, whatever its value, and the slug prefixes `test/`, `attachments/`, `.raw/` and `atoms/_` (including nested `atoms/**/_*`) plus any
-that `GBRAIN_SEARCH_EXCLUDE` names (`include_slug_prefixes` opts back in). Keyword and title search rank with a port of `ts_rank` and
+that `TENX_SEARCH_EXCLUDE` names (`include_slug_prefixes` opts back in). Keyword and title search rank with a port of `ts_rank` and
 `ts_rank_cd` over a port of PostgreSQL's english text search, and match PGLite's scores and order. No keyword case is
 listed in `test/rust-expected-divergence/` (`search.tsv` is empty).
 
-The parity suite checks this: with `GBRAIN_TEST_RUST_ARM=1` each `test/engine-parity/` file adds a Rust arm. A case that
+The parity suite checks this: with `TENX_TEST_RUST_ARM=1` each `test/engine-parity/` file adds a Rust arm. A case that
 reaches a member or an option Rust refuses must end on that typed refusal (a refusal the case caught on the way to
 another outcome does not count); any other case must return what PGLite returns, or differ only as its row in
 `test/rust-expected-divergence/` (one file per family) names with a normaliser, and Rust must still return a value (a thrown error never
@@ -1327,9 +1327,9 @@ runs on PGLite alone without the flag.
   call the engine `fn` is given. A transaction that returns while a nested one is still running, or whose nested
   rollback or release the store refused, rolls back whole. `disconnect` waits up to 5 seconds for the open transaction,
   then rolls it back.
-- **Settings.** The write trust and attribution settings (`gbrain.write_trust_tier` and the other `gbrain.write_*`
+- **Settings.** The write trust and attribution settings (`10xbrain.write_trust_tier` and the other `10xbrain.write_*`
   names the store's write context keeps) live on the transaction's store handle. The source scope, protocol and writer
-  quiescence settings, `plan_cache_mode` and any other custom `gbrain.*` name no schema SQL reads stay on the
+  quiescence settings, `plan_cache_mode` and any other custom `10xbrain.*` name no schema SQL reads stay on the
   transaction. All of them end with it, and a savepoint rollback restores them. A name schema SQL reads that no store
   writer reads yet, and any other name, refuses `engine_capability_missing` reason `transactions`.
 - `beginSnapshotRead`, `declarePersistence` and `requireSynchronousCommit` still refuse `transactions`, so that capability
@@ -1353,19 +1353,19 @@ compares the two answers and records only content-free rows (time, operation, ou
 ledger. Its only writes to the brain database are the swap-eligibility writer evidence below (one row per writing
 process, and on Postgres one trigger per table while shadow mode is on); nothing is written to brain content, the
 config table or the brain repo, and all other shadow state lives in
-`~/.gbrain/shadow/<brain>/` (`$GBRAIN_HOME/.gbrain/shadow/<brain>/` when `GBRAIN_HOME` is set).
+`~/.tenxbrain/shadow/<brain>/` (`$TENX_HOME/.tenxbrain/shadow/<brain>/` when `TENX_HOME` is set).
 
 **Say to your agent:** *"Turn on Rust engine shadow mode for my brain and show me the report."*
 
 ```bash
-gbrain engine shadow seed [--json] [--budget-minutes <n|none>] [--batch-rows <n>] [--skip-disk-check] [--restart | --reseed [--yes]]   # copy the brain into the Rust store in resumable pieces (shadow mode off)
-gbrain engine shadow start --plan                  # preview the plan and its plan_hash, writes nothing to the shadow directory or the brain's tables (also reports whether the brain can swap)
-gbrain engine shadow start --yes --expect <hash>   # turn it on (loads the Rust addon first; refuses without it)
+10xbrain engine shadow seed [--json] [--budget-minutes <n|none>] [--batch-rows <n>] [--skip-disk-check] [--restart | --reseed [--yes]]   # copy the brain into the Rust store in resumable pieces (shadow mode off)
+10xbrain engine shadow start --plan                  # preview the plan and its plan_hash, writes nothing to the shadow directory or the brain's tables (also reports whether the brain can swap)
+10xbrain engine shadow start --yes --expect <hash>   # turn it on (loads the Rust addon first; refuses without it)
                                                    # (takes the shadow directory's lock: while a reseed, seed, drill or delete holds it, it refuses with shadow_directory_busy and writes nothing)
-gbrain engine shadow reconcile [--full] [--json]   # compare the whole brain with the Rust store and repair differences
-gbrain engine shadow status [--json]
-gbrain engine shadow report [--json]               # prints the report; writes reports/provisional.{json,md} only once the shadow directory exists
-gbrain engine shadow stop [--delete]               # turn it off; --delete removes the shadow directory
+10xbrain engine shadow reconcile [--full] [--json]   # compare the whole brain with the Rust store and repair differences
+10xbrain engine shadow status [--json]
+10xbrain engine shadow report [--json]               # prints the report; writes reports/provisional.{json,md} only once the shadow directory exists
+10xbrain engine shadow stop [--delete]               # turn it off; --delete removes the shadow directory
                                                    # (takes the shadow directory's lock too: while a reseed, start, seed, drill or delete holds it, it refuses with shadow_directory_busy and stops nothing)
 ```
 
@@ -1394,9 +1394,9 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
 - **Brains and deleting.** Each brain gets its own directory, keyed by its engine and where it lives: the database path for PGLite, or the host, port, database and user name for Postgres
   (two Supabase projects behind one pooler differ by user name; the password is never part of it). `stop --delete`
   removes the directory, and a child that is still running cannot write it back. The commands cover the host brain only:
-  with `--brain <id>` or `GBRAIN_BRAIN_ID` naming another brain they refuse and change nothing.
+  with `--brain <id>` or `TENX_BRAIN_ID` naming another brain they refuse and change nothing.
 - **Managed storage: reported, not refused.** Shadow mode gathers evidence on managed brains too; only the swap
-  refuses them (`engine_swap_refused`, reason `managed_storage`, which `gbrain engine swap` still returns and shadow
+  refuses them (`engine_swap_refused`, reason `managed_storage`, which `10xbrain engine swap` still returns and shadow
   mode never does). `start` (the preview, `--plan` and `--yes`) opens the brain database once, best-effort, and reads one
   row: `persistence_brain.enabled`. A PGLite brain opens without recording its managed roots and without repairing a
   damaged log, so the open writes no managed-root ownership marker or registry entry and moves no datastore file aside; like any PGLite open it takes the datastore's process lock and PGLite rewrites its control and log files until `start` closes the brain. A brain with an open repair episode is left unread (`repair_episode_open`), because a healthy open would close the episode and prune its backups. A managed brain prints `storage: this brain cannot swap while it uses managed
@@ -1413,31 +1413,31 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   it` when `managed` is null, and null for an unmanaged brain; `storage` is null for a state written before the field
   existed. `status` and the report print the note as a line. `status` and the report read the recorded value; they do
   not open the database.
-- **Why this is safe for the primary.** `start` reads one row and writes no table row, source file, managed-root ownership marker or registry entry. Opening a PGLite brain still touches its own files: it takes the datastore's process lock (the `.gbrain-lock` folder and the `<datastore>.gbrain-owner.json` and `.gbrain-owner.lock` files beside it) until `start` closes the brain, and PGLite rewrites its control and log files (`global/pg_control`, `pg_wal/`), as any open of that brain does. The mirror replays sampled reads
+- **Why this is safe for the primary.** `start` reads one row and writes no table row, source file, managed-root ownership marker or registry entry. Opening a PGLite brain still touches its own files: it takes the datastore's process lock (the `.tenxbrain-lock` folder and the `<datastore>.tenxbrain-owner.json` and `.tenxbrain-owner.lock` files beside it) until `start` closes the brain, and PGLite rewrites its control and log files (`global/pg_control`, `pg_wal/`), as any open of that brain does. The mirror replays sampled reads
   into the Rust store under the shadow directory. Nothing in shadow mode writes a row to the primary database, or writes its worktrees, its
   write effects or its writer coordination locks. The residual risk is to the evidence: a write the owner process or an effect worker
   applies outside the wrapped engine is not seen by shadow mode, so the comparison for it may differ; such a write
   shows up as a difference or a miss in the counts, never as silent equality.
-- **Parallel sync and import.** A Postgres `gbrain sync` that imports on worker connections (a full sync at the default
-  concurrency, an incremental sync of more than 100 files, or `--concurrency` above 1) and a `gbrain import --workers N`
+- **Parallel sync and import.** A Postgres `10xbrain sync` that imports on worker connections (a full sync at the default
+  concurrency, an incremental sync of more than 100 files, or `--concurrency` above 1) and a `10xbrain import --workers N`
   with N above 1 wrap each worker like the primary engine, when the worker opened the same database URL as the primary:
   its page and link writes are sampled for write comparisons (each worker has its own sampler, which finishes its
   read-backs before the worker disconnects), followed into the Rust store, and noted as this process's writes for swap
   eligibility. A worker on another database URL is left unwrapped.
-- **No network in the background.** Only `gbrain engine install rust`, `gbrain post-upgrade` and autopilot's automatic upgrade download the addon. `start --yes`, the child
-  and `gbrain doctor` only use an addon that is already installed; without one, `start --yes` refuses and stays off, `gbrain doctor` fails
+- **No network in the background.** Only `10xbrain engine install rust`, `10xbrain post-upgrade` and autopilot's automatic upgrade download the addon. `start --yes`, the child
+  and `10xbrain doctor` only use an addon that is already installed; without one, `start --yes` refuses and stays off, `10xbrain doctor` fails
   the `rust_engine_addon` check, and the child records `addon_unavailable` (`rust_engine_addon_missing`, reason `not_installed`).
 - **Doctor.** `rust_engine_addon` checks the installed addon when shadow mode is on and is not applicable otherwise.
 - **Writer observations (swap eligibility).** While shadow mode is on, each process that writes to the brain through
-  gbrain notes itself in `engine_writer_observations`: its host id, the name its database connections carry, its
-  command kind and gbrain version, the write protocol it speaks (`write_protocol`: 2 in this build; an older build's row
+  10xbrain notes itself in `engine_writer_observations`: its host id, the name its database connections carry, its
+  command kind and 10xbrain version, the write protocol it speaks (`write_protocol`: 2 in this build; an older build's row
   has none), and when it first and last wrote. The note runs after the write committed, in its
   own short transaction, at most every 10 minutes per process; a rolled-back transaction leaves none. A brain without
   a shadow keeps the table empty.
-- **Writer hooks (Postgres brains).** `start --yes` adds one statement-level trigger, `gbrain_writer_note`, to every
+- **Writer hooks (Postgres brains).** `start --yes` adds one statement-level trigger, `10xbrain_writer_note`, to every
   brain table, and `stop` removes them. Each trigger records the writing connection (its `application_name`, client
   address and backend pid) in `engine_writer_sessions`, at most every 10 minutes per connection, so a writer that is
-  not a gbrain process on the shadow machine (another machine, `psql`, an older gbrain) still leaves a row. A trigger
+  not a 10xbrain process on the shadow machine (another machine, `psql`, an older 10xbrain) still leaves a row. A trigger
   never fails the write and never waits on the evidence tables: it takes each table's lock with `NOWAIT`, so a lock someone else
   holds is an error it catches at once, and its own `lock_timeout` of 50 ms (set on the function, so the writer's settings are
   untouched afterwards) bounds any other wait. The sessions table has no unique key, so the trigger's insert has no uniqueness check that could wait on another transaction's uncommitted row (repeated rows do not raise the session count, and a refresh updates every matching row that no other transaction holds locked). It does not catch a cancelled query, so a user's own cancel still cancels, it skips a row
@@ -1448,7 +1448,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   the role check, so a stretch with no evidence cannot read as clean while the damage lasts. Two limits remain: a
   statement timeout that fires inside the trigger is not caught (the 50 ms bound keeps it far below any timeout), and
   a writer whose write lands while both evidence tables are locked by someone else at the same moment, and the locks
-  are gone before the swap reads, leaves no row. `gbrain engine shadow stop` exits 1 and says to run it again when it could not remove the hooks (the database was unreachable); the hooks keep noting writers until a later stop removes them. `stop` ends the bookkeeping of processes that are still open: they
+  are gone before the swap reads, leaves no row. `10xbrain engine shadow stop` exits 1 and says to run it again when it could not remove the hooks (the database was unreachable); the hooks keep noting writers until a later stop removes them. `stop` ends the bookkeeping of processes that are still open: they
   note and repair only while `state.json` says shadow mode is on, and a repair acts only while the hooks file says
   `installed`. Adding or removing the triggers takes a short lock on each table (start refuses after 5 seconds
   rather than queue writers). `<shadow dir>/writer-hooks.json` is written before the first trigger, the
@@ -1458,8 +1458,8 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   to 1.95 ms, about 21% fewer writes per second), and `put_page` from about 2.33 to 2.58 ms at p50 (p99 3.80 to
   4.00 ms, about 10% fewer per second). The cost applies only while shadow mode is on.
 - **Write capture (Postgres brains).** `start --yes` also installs the write capture (`src/shadow/capture-hooks.ts`):
-  four statement-level triggers (`gbrain_shadow_capture_ins`, `_upd`, `_del`, `_trunc`) on `pages`, `links`, `sources`,
-  `page_projection_jobs`, `fact_withdrawals` and `fact_purges`, one function `gbrain_shadow_capture`, three tables and one sequence:
+  four statement-level triggers (`10xbrain_shadow_capture_ins`, `_upd`, `_del`, `_trunc`) on `pages`, `links`, `sources`,
+  `page_projection_jobs`, `fact_withdrawals` and `fact_purges`, one function `10xbrain_shadow_capture`, three tables and one sequence:
   `engine_shadow_row_images` (UNLOGGED: each changed row's whole old row as jsonb, without `search_vector`, plus its
   writer's transaction id), `engine_shadow_capture_state` (the capture generation), `engine_shadow_capture_gaps` and the sequence
   `engine_shadow_capture_lost`, all in the brain's schema (`current_schema()`).
@@ -1470,11 +1470,11 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   nothing installed, `start` prints `capture_unavailable` and keeps shadow mode on, and every write sample of that
   brain is `uncomparable` (`capture_unavailable`). The function runs with the writer's own rights (no SECURITY
   DEFINER). Row-level security is on for the three tables whatever the installing role, with one insert-only policy
-  (`gbrain_shadow_capture_insert`) on the image and gap tables: any writer records its captures, and no role but the
+  (`10xbrain_shadow_capture_insert`) on the image and gap tables: any writer records its captures, and no role but the
   owner (or one that bypasses row-level security) reads a row. Install and repair revoke every right that default
   privileges gave PUBLIC, `anon`, `authenticated` and `service_role` on the capture tables and sequences (PUBLIC keeps
   only `nextval` on the lost sequence), and refuse the install when one of them keeps a right. A role the owner grants
-  INSERT can still add forged rows, and a writer can set its own `gbrain.shadow_capture_n` to skip its capture with no
+  INSERT can still add forged rows, and a writer can set its own `10xbrain.shadow_capture_n` to skip its capture with no
   marker: both are in the forging class, named, not fixed. On a default Supabase brain `service_role` can write the
   brain tables but not record a gap, so its samples are `capture_uncovered`. While some role can write a captured table but has no way to record a gap, every
   sample is `capture_uncovered`. Each insert takes its table's lock with NOWAIT (`lock_timeout` 50 ms): a lock it
@@ -1507,7 +1507,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   tables while a purge waits on them fails that purge once (run it again). A purge sweeps only tables that carry the
   capture's own comment, so an application table that only shares a capture table's name is never touched. Every page
   purge, shadow mode on or off, costs one catalog read to look for the capture.
-  The trim runs only while some gbrain process with shadow mode on and a write sample rate above 0 is attached (it
+  The trim runs only while some 10xbrain process with shadow mode on and a write sample rate above 0 is attached (it
   trims on its first read, then once a minute): writes from other programs grow the table until one runs. The capture is
   installed only at a write sample rate above 0 on a seeded store; any other `start` removes a capture the database has
   (whatever the hooks file says) and exits 3 if it cannot.
@@ -1543,7 +1543,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   start, `start` replaces the hooks in one transaction so writers are never unhooked in between, and `stop` records a gap row in
   the transaction that removes the hooks, because nothing records writers after that; a state file from before this
   start was recorded keeps its own start, and a stopped one records the gap at the next start),
-  and `eligibility.unknown_writer_paths` counts what no claim accounts for: a writing connection no gbrain process on
+  and `eligibility.unknown_writer_paths` counts what no claim accounts for: a writing connection no 10xbrain process on
   the shadow machine claimed, a gap row, a brain table whose hook is missing or does not fire for every write
   (disabled, replica-only, conditional, the wrong events or another function; the next note repairs it and leaves a
   gap row), a role that can write brain tables (a table privilege, or a privilege on any single column) but has no
@@ -1575,9 +1575,9 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   counting how often an enabled process held no attached engine is not built: it cannot be measured from the shadow
   machine, and the database hooks replace it. Any
   one of them refuses the swap (`writer_coverage_unknown`). A connection pooler in transaction mode hides the client's
-  connection name, so its writes read as unclaimed. `gbrain engine shadow status` never opens the database, so it
+  connection name, so its writes read as unclaimed. `10xbrain engine shadow status` never opens the database, so it
   shows only `team_brain` and `preview_target`; the swap passes in the brain it already has open.
-- **Evals.** `gbrain eval longmemeval` and `gbrain eval brainbench` take `--engine pglite|rust`. With `rust`, a missing
+- **Evals.** `10xbrain eval longmemeval` and `10xbrain eval brainbench` take `--engine pglite|rust`. With `rust`, a missing
   or mismatched addon stops the run with its code and reason, and so does a Rust store that cannot yet run the table
   reset between fixtures (`rust_benchmark_unsupported`), so until the benchmark can reset a Rust store without raw SQL (the Rust engine never reports `raw_sql`) the flag
   stops before any work. A longmemeval run records the engine in its resume hash, and the memory-trust brainbench
@@ -1604,7 +1604,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   `copy.longest_piece_ms` and `copy.cap_mechanism`.
   **Resume and the crash receipt.** Each committed piece is recorded in `seed-progress.json` (0600, written through a
   staged file, fsync and rename), with the import call's intent written first. A stopped seed (its budget, Ctrl-C, a
-  dropped connection, a crash) resumes from the last checkpoint when you run `gbrain engine shadow seed` again. A call
+  dropped connection, a crash) resumes from the last checkpoint when you run `10xbrain engine shadow seed` again. A call
   that committed before a crash and was not checkpointed is settled from the store's own receipt and replayed through
   the interval, and each one is its own entry in `copy.uncertain`. A resume checks that the progress file belongs to
   this brain (brain id, database oid, schema, and the system identifier and timeline when readable), this addon build
@@ -1613,7 +1613,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   `no_progress` and ask for a larger budget. Ctrl-C stops at the next checkpoint and exits 130 (a second Ctrl-C, or 30
   s with a native import call still running, exits at once; the next run settles that call).
   **Budget.** A seed stops after 30 minutes by default and exits 1 with a partial store; run it again to go on.
-  `--budget-minutes <n>` (or `GBRAIN_SHADOW_SEED_BUDGET_MINUTES`; the flag wins; `0` or `none` means no limit) sets
+  `--budget-minutes <n>` (or `TENX_SHADOW_SEED_BUDGET_MINUTES`; the flag wins; `0` or `none` means no limit) sets
   the limit, and `--batch-rows <n>` (1 to 10000) the exact rows per import call, which is separate from the piece's
   read size; without it a call holds up to 10000 rows or 16 MiB of text, which copies faster. **Do not use `--budget-minutes none` on a large brain**: run it with a budget and rerun it, so
   each run ends at a checkpoint you chose and the store, the lifecycle lock and the disk floor are checked again.
@@ -1624,7 +1624,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   crash left beside them to `retired/<timestamp>/` (nothing is deleted; the ledger, reconcile records, reports and drills
   stay where they are) and seeds a fresh generation.
   `stop --delete` still removes the whole shadow directory. A `seed.json` the seed cannot read (a link to nowhere included) counts as a finished seed: `seed` and `--restart` refuse it and say to restore it from a backup or to move `store/` and `seed.json` aside yourself.
-  `gbrain engine shadow reseed --plan` is the one-command way to replace a finished seed: it stops shadow mode, moves the old store aside, seeds again and starts shadow mode again (see Shadow reseed below); `seed --reseed --yes` only moves the old generation and seeds, and does not turn shadow mode on again.
+  `10xbrain engine shadow reseed --plan` is the one-command way to replace a finished seed: it stops shadow mode, moves the old store aside, seeds again and starts shadow mode again (see Shadow reseed below); `seed --reseed --yes` only moves the old generation and seeds, and does not turn shadow mode on again.
   **A partial seed in `status` and `start`.** A marker, `seed-incomplete.json`, is written before the store is first
   created and removed only after `seed.json` is durable. `status` prints the partial state (`partial`, `quarantined`,
   `orphaned`, `legacy_partial` for a store an older build left, `damaged_final`) and the next command; `status --json`
@@ -1649,14 +1649,14 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   `observed_at` time: gap tables and gap rows, unmapped columns, dropped rows, value losses, unverified import calls,
   and a source deleted after the seed copied it (sources cannot be removed; the full reconcile stops on it, and the
   recovery is `stop`, `seed --reseed --yes`, `start --plan`, `start --yes`).
-  **Activation.** Run `gbrain engine shadow start --plan`, then the `start --yes --expect <plan_hash>` command it
+  **Activation.** Run `10xbrain engine shadow start --plan`, then the `start --yes --expect <plan_hash>` command it
   prints. The serving process then attaches as the store's owner and the first full reconcile runs about a minute
   later. Until `status` shows the coverage watermark `valid` in the current epoch, the follower not `behind`, and no
   relation left dirty, the shadow is still catching up: one full pass can be enough on a quiet brain, and a live
   brain may need more than one.
   Rust store layout: [rust/docs/store/seed.md](../../rust/docs/store/seed.md).
 - **Managed storage: seeded, not refused.** Shadow mode gathers evidence on managed brains too; only the swap
-  refuses them (`engine_swap_refused`, reason `managed_storage`, which `gbrain engine swap` still returns and shadow mode
+  refuses them (`engine_swap_refused`, reason `managed_storage`, which `10xbrain engine swap` still returns and shadow mode
   never does). `seed` and `seed --json` run on a managed brain and copy it like any other. Before it copies anything,
   in a statement of its own so a failed read cannot abort the seed, `seed` reads one row, `persistence_brain.enabled`,
   and records `storage: { managed, checked_at, reason? }` in `seed.json`. A managed brain prints `storage: this brain
@@ -1666,7 +1666,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   `managed: null` with the error's code (`storage_error`) or `read_failed`, never free-form error text. A
   brain that cannot be opened at all cannot be read, so that is an error, not a mode: `seed` exits 1 with `could not open
   the brain (<code>)` before it loads the addon or creates anything. This includes a PGLite brain that another process holds
-  (`gbrain serve` or any other open): the seed exits 1 with `could not open the brain (pglite_busy)` and asks you to stop
+  (`10xbrain serve` or any other open): the seed exits 1 with `could not open the brain (pglite_busy)` and asks you to stop
   that process and run it again. A PGLite path that holds no brain is never created. `status --json` carries the record as `seed.storage: { managed, checked_at, note, reason? }` (null before a
   seed, or for a seed written before the field existed), where `note` is `this brain cannot swap while it uses managed
   storage` for a managed brain, `could not read whether this brain uses managed storage; the swap will check it` when
@@ -1674,7 +1674,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   has the same shape. `seed` writes no table row, source file, managed-root ownership marker or registry entry, and it
   never writes the primary's worktrees, write effects or writer coordination locks, so every `persistence_*` row and the
   content root are byte-identical across it. Opening a PGLite brain still touches its own files: the open takes the
-  datastore's process lock (the `.gbrain-lock` folder and the `<datastore>.gbrain-owner.json` and `.gbrain-owner.lock`
+  datastore's process lock (the `.tenxbrain-lock` folder and the `<datastore>.tenxbrain-owner.json` and `.tenxbrain-owner.lock`
   files beside it) until `seed` closes the brain, and PGLite rewrites its control and log files (`global/pg_control`,
   `pg_wal/`), as any open of that brain does. `seed` opens a PGLite brain without recording its managed roots and without
   repairing a damaged log, so it moves no datastore file aside. A brain with an open repair episode is not opened
@@ -1730,7 +1730,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   outlasts that walk. A pass whose login reads only some marks deletes nothing and leaves it closed. The closure adds no lag
   sample and is not counted as a repaired row. **Every session that owns the store starts invalid**, even after a clean stop, and becomes valid again
   only when a full reconcile pass that started after the session start has proven the store, or when it carries on a
-  seal. A serving process that closes with everything handed over and applied (`gbrain serve` included; a successful
+  seal. A serving process that closes with everything handed over and applied (`10xbrain serve` included; a successful
   `engine shadow reconcile` too) has its child write a seal into `follower.json` (`src/shadow/seal.ts`). The next
   owner session takes the sealed obligations over only when `follower.json` was not written since, `state.json` was
   not restarted, the evidence epoch is the same and no line was added to `follower-invalidations.jsonl`; it is still
@@ -1837,7 +1837,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   overwriting what the pass verified; every full pass therefore rewrites rows that were already correct.
   **A seed written before follow existed has no digest entries**, so nothing is followed and `reconcile` refuses it:
   `status` says the brain needs a reseed (`follower.state` is `needs_reseed`, with the steps in `follower.action`).
-  Reseed with `gbrain engine shadow reseed --plan`, then `gbrain engine shadow reseed --yes --expect <plan_hash>`
+  Reseed with `10xbrain engine shadow reseed --plan`, then `10xbrain engine shadow reseed --yes --expect <plan_hash>`
   ([Shadow reseed](#shadow-reseed)); nothing is deleted. A bare `reseed` only prints the plan.
 - **Privacy, stable rerun and vector recall evidence.** Each sampled read carries the caller's access record (none, when there was
   none), and the shadow runs Rust under it. On a mismatch of a read made under `excludePrivate` (plain, under `remote`, or a find's `untrusted`
@@ -1901,7 +1901,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   `mismatches`, `relation_level_fact_writes`: fact writes followed relation-level, which the follower does not fingerprint (a failed fact check of a repair pass adds one for each mark that reached the Rust process); the
   reconcile pass that repairs their rows fingerprint-checks them into `checked_rows` and `mismatches`; criterion 7 reads no
   evidence while `checked_rows` is 0, and names these writes when they are counted; and a `probe`, described below); `allocators`;
-  `seed`; `primary_refreshes` (`nonterminal_rows`: primary `gbrain sources refresh` rows that are neither completed nor
+  `seed`; `primary_refreshes` (`nonterminal_rows`: primary `10xbrain sources refresh` rows that are neither completed nor
   aborted, counted by the last full pass, with its `checked_at`; `null` before one; a swap must drain them first, and
   this is a reading, not the swap's own check); and `write_comparisons` (the pilot page and link writes only; `capability_missing` until a comparison has a verdict (`comparable` or `unexplained_difference`), and while any replay has none or a sample owed to a session is not yet settled, `outstanding_sessions`, and for the rest of the epoch once a write window is lost in a crash, `write_windows_lost`). The
   `write_comparisons` and `fingerprints` counts are totals for the current evidence epoch. An epoch is not a seed: `epoch_id`
@@ -1917,7 +1917,7 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
   (panics and faults) and `evidence` (`epoch_id`, `epoch_started_at`, `readiness_days`, `earliest_ready_at`, `recall_samples`,
   `ranking_differences`, `privacy_checks_unsettled_7d` and the counting rules). A count with no evidence is left out, never zero, and the swap reads it as `NOT READY`. The follower and evidence
   fields are read from one epoch; if the epoch keeps changing while the document is built, `epoch_id` is `null`, the
-  evidence fields are left out and `evidence_epoch_unstable` is `true`. `gbrain engine swap --plan` reads this same document.
+  evidence fields are left out and `evidence_epoch_unstable` is `true`. `10xbrain engine swap --plan` reads this same document.
 - **Fingerprint probe.** Withdrawals and purge tombstones key on the primary's fact fingerprints. Seed admission validates
   the primary's locale name, discriminating fingerprint probes and full lowercase/whitespace table. The store records
   one supported fold (`native-v1` or `en-us-v1`); unknown rules require reseeding rather than a guessed fold.
@@ -1943,25 +1943,25 @@ gbrain engine shadow stop [--delete]               # turn it off; --delete remov
 
 ### Shadow reseed
 
-`gbrain engine shadow reseed` replaces a finished shadow seed with a new one in one command. It stands in for the four manual
+`10xbrain engine shadow reseed` replaces a finished shadow seed with a new one in one command. It stands in for the four manual
 steps (`stop --delete`, `seed`, `start --plan`, `start --yes --expect`), and it deletes nothing.
 
-- `gbrain engine shadow reseed --plan [--json]` prints the steps and a `plan_hash` and writes nothing. The hash binds the brain,
+- `10xbrain engine shadow reseed --plan [--json]` prints the steps and a `plan_hash` and writes nothing. The hash binds the brain,
   the old seed id, the start settings `state.json` recorded (sample rate, write sample rate, queue bound), the steps and, on a
   PostgreSQL brain, the schema the brain resolves to (`current_schema()` and the effective `search_path`, which a URL option, a role
   setting or a database setting can each change). On PostgreSQL `--plan` opens the brain once to read them, so an unreachable brain
   is `brain_unopenable`; a PGlite brain has no schema and the hash is the one it always was. On either engine `--plan` also opens
   the brain to size the new seed, and leaves nothing behind (see Disk floor below).
-- `gbrain engine shadow reseed --yes --expect <plan_hash> [--json] [--budget-minutes <n|none>] [--batch-rows <n>]` runs the plan: it
+- `10xbrain engine shadow reseed --yes --expect <plan_hash> [--json] [--budget-minutes <n|none>] [--batch-rows <n>]` runs the plan: it
   stops shadow mode when it is on (the code of `stop`, without `--delete`), moves the old `store/` and `seed.json` into
-  `<gbrain home>/shadow/<brain>/retired/<date-time>/` (UTC, such as `2026-11-29T182030Z`), runs the same seed as `gbrain engine shadow seed`,
+  `<10xbrain home>/shadow/<brain>/retired/<date-time>/` (UTC, such as `2026-11-29T182030Z`), runs the same seed as `10xbrain engine shadow seed`,
   and, when shadow mode was on, starts it again with the recorded settings (the code of `start --yes`). When shadow mode was off it
   stays off. The ledger, summaries, reports and drills stay where they are. Delete `retired/` yourself once the new copy has proven itself.
 - **Refusals come before the first change** (exit 3 for a hash that is wrong or missing, and for an authoritative brain; exit 1 for the rest),
   with the error code `shadow_reseed_refused` and a `reason`: `authoritative_store` (the configured engine is `rust`: its Rust store is the real
   brain, so the command never deletes or replaces it, and asks you to confirm which brain is the authoritative primary), `plan_changed` (also a `--yes` under another schema than the plan was made for),
-  `no_seed`, `partial_store` (run `seed --restart` first), `seed_record_unreadable` (`seed.json` cannot be read, a link to nowhere included, whether or not a reseed journal is there, so it is not a partial store and `seed --restart` would refuse it: restore `seed.json` from a backup, or move `store/` and `seed.json` out of the shadow directory yourself, keeping the store, then run `gbrain engine shadow seed`), `seed_store_missing` (a progress file and a `seed.json` of a new seed, but the `store/` beside it is missing, is not a directory, is empty or does not hold that seed; also a `seed.json` of a seed the progress file does not name as this reseed's own, or one beside a progress file that names no new seed yet, such as a standalone `seed` left between two attempts: move `store/` and `seed.json` aside yourself and run the same command again, which then seeds again from the start; nothing is changed and the progress file stays), `retired_store_missing` (a stopped run's retirement directory does not hold the old `seed.json` and a store with files in it, while a `store/` exists in the shadow directory: after a partial file-system restore that `store/` may be the only copy of the old store, so the run refuses and deletes nothing. Restore the old files into the retirement directory, or move `store/` aside yourself, then run the same command again), `store_held` (another process, or another reseed, seed, drill or delete, holds the
-  Rust store or the shadow directory lock; the shadow child that shadow mode itself holds does not count), `store_symlink`, `disk_space`, `brain_unopenable`, `brain_changed` (a PostgreSQL brain resolves to another schema or `search_path` than the progress file of a stopped run names: nothing is moved and the run is finished under the schema it started with), `fingerprint_context` (the brain's locale or fingerprint functions are not C.UTF-8 or en_US.UTF-8 as this build defines them, so no new seed could be written; checked before shadow mode stops or the old store moves), `addon_unavailable`, `store_unreadable` (this build cannot open the old store, so it cannot hold its lock while it moves it: a store a newer gbrain wrote, which may still have it open, or a damaged one) and `state_unwritable`.
+  `no_seed`, `partial_store` (run `seed --restart` first), `seed_record_unreadable` (`seed.json` cannot be read, a link to nowhere included, whether or not a reseed journal is there, so it is not a partial store and `seed --restart` would refuse it: restore `seed.json` from a backup, or move `store/` and `seed.json` out of the shadow directory yourself, keeping the store, then run `10xbrain engine shadow seed`), `seed_store_missing` (a progress file and a `seed.json` of a new seed, but the `store/` beside it is missing, is not a directory, is empty or does not hold that seed; also a `seed.json` of a seed the progress file does not name as this reseed's own, or one beside a progress file that names no new seed yet, such as a standalone `seed` left between two attempts: move `store/` and `seed.json` aside yourself and run the same command again, which then seeds again from the start; nothing is changed and the progress file stays), `retired_store_missing` (a stopped run's retirement directory does not hold the old `seed.json` and a store with files in it, while a `store/` exists in the shadow directory: after a partial file-system restore that `store/` may be the only copy of the old store, so the run refuses and deletes nothing. Restore the old files into the retirement directory, or move `store/` aside yourself, then run the same command again), `store_held` (another process, or another reseed, seed, drill or delete, holds the
+  Rust store or the shadow directory lock; the shadow child that shadow mode itself holds does not count), `store_symlink`, `disk_space`, `brain_unopenable`, `brain_changed` (a PostgreSQL brain resolves to another schema or `search_path` than the progress file of a stopped run names: nothing is moved and the run is finished under the schema it started with), `fingerprint_context` (the brain's locale or fingerprint functions are not C.UTF-8 or en_US.UTF-8 as this build defines them, so no new seed could be written; checked before shadow mode stops or the old store moves), `addon_unavailable`, `store_unreadable` (this build cannot open the old store, so it cannot hold its lock while it moves it: a store a newer 10xbrain wrote, which may still have it open, or a damaged one) and `state_unwritable`.
 - **Disk floor.** The volume holding the shadow directory must have free space of at least the larger of two floors, so the old
   store is kept and a new one built: the new seed's own floor (the estimate its admission check reads, times 1.25, plus 1 GiB, plus
   16 MiB for what the reseed itself writes before the seed checks: its progress file and the `retired/` directories) and
@@ -2024,7 +2024,7 @@ steps (`stop --delete`, `seed`, `start --plan`, `start --yes --expect`), and it 
   accepted one is then opened the usual way, which makes the move, and is asked once more under the same lock. Only when the read-only
   open cannot run (an addon built before it, another handle holding the store) does the engine ask through a writable open that keeps the
   number (`keepSeedFormat`): that open is `store_locked` too while another handle holds the store, and it refuses a store an older build wrote (`format_upgrade_refused`) instead of upgrading it, writing no record. A refused store is not asked again: run
-  `gbrain engine shadow reseed` to replace the store. A child that finds another process already owning the store (it would be that owner's client) has no store of
+  `10xbrain engine shadow reseed` to replace the store. A child that finds another process already owning the store (it would be that owner's client) has no store of
   its own to ask, so it never compares through that owner: the open is refused with `owner_unverified` before any read goes out. That
   refusal is transient. The child names no evidence epoch, answers `unavailable` (`open_failed:owner_unverified`), and asks again on each
   heartbeat; once the owner has gone, its own open takes the store and checks it as above. A store that cannot be asked (an addon built before `storedSeedId`, or a call that fails) is refused with `store_unverified` the same way (`open_failed:store_unverified`, no evidence epoch), since nothing shows the store is the right one; so no failure of the identity check leaves a child comparing or naming an epoch. The restore drill does not take this lock (the shadow keeps following while a drill runs).
@@ -2054,7 +2054,7 @@ steps (`stop --delete`, `seed`, `start --plan`, `start --yes --expect`), and it 
   holds the recorded sample rate, write sample rate and queue bound and the new seed as its writer-evidence seed (an earlier run of this
   reseed started it and stopped before it finished); then nothing is started and `started_again` is `true`. Any other shadow mode that is on at
   that point, or one that is on when it was off at the start, was started by another command during the reseed: the run stops with
-  `shadow_started_elsewhere` (exit 1, the progress file kept, `started_again` not claimed), and `gbrain engine shadow stop` followed by the same command
+  `shadow_started_elsewhere` (exit 1, the progress file kept, `started_again` not claimed), and `10xbrain engine shadow stop` followed by the same command
   starts shadow mode with the recorded settings and finishes. When shadow mode was off it only finishes the record. `reseed.json` moves into `retired/<date-time>/reseed.json` as the record of what ran only after the restart
   succeeded, so it stays through a failed restart. If that last move fails (a permission, another volume, a full disk) the run stops with
   `journal_finalize_failed` (exit 1, one `--json` document, the progress file kept) and the same command finishes it; only a move that
@@ -2068,7 +2068,7 @@ steps (`stop --delete`, `seed`, `start --plan`, `start --yes --expect`), and it 
   `reason`, `message`, `fix`, `last_checkpoint` and `progress`), `code: seed_stopped` with its `message`, or `code: seed_failed`
   with an `error_code` when the seed threw (a dropped connection, for example; no host or path is printed); the other stops
   (`stop_failed`, `store_held`, `store_unreadable`, `retire_blocked`, `partial_store_kept`, `shadow_start_failed`, `shadow_started_elsewhere`) carry `code` and `message` the same way; and always
-  `plan_hash`, `old_seed_id`, `retired_to`, `retry` (the command to run again) and `notes`. Paths are written `$GBRAIN_HOME/.gbrain/shadow/<brain>/...`.
+  `plan_hash`, `old_seed_id`, `retired_to`, `retry` (the command to run again) and `notes`. Paths are written `$TENX_HOME/.tenxbrain/shadow/<brain>/...`.
 
 [Shadow capture](../guides/shadow-capture.md) records engine calls for a later replay.
 
@@ -2088,7 +2088,7 @@ steps (`stop --delete`, `seed`, `start --plan`, `start --yes --expect`), and it 
    others. A non-SQL engine implements typed methods instead of a `SqlExecutor`:
    it declares no `raw_sql` capability, and each member it cannot serve yet
    refuses `engine_capability_missing` (see "The Rust engine shell" above).
-4. Store engine type in `~/.gbrain/config.json`: `{ "engine": "myengine", ... }`
+4. Store engine type in `~/.tenxbrain/config.json`: `{ "engine": "myengine", ... }`
 5. Add tests. The test suite should be engine-agnostic where possible... same test cases, different engine constructor.
 6. Document user-facing setup in [docs/ENGINES.md](../ENGINES.md) and internals in this file + add a design doc in `docs/`
 

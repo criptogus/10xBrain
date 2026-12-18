@@ -1,11 +1,11 @@
 /**
- * #5237: a resident `gbrain serve` started in a `.gbrain-mount` project opens the
+ * #5237: a resident `tenxbrain serve` started in a `.tenxbrain-mount` project opens the
  * mounted brain, so its persistence owner socket must follow that brain. A CLI
  * write from the same project then reaches the owner and commits instead of
  * failing `owner_unavailable`; a serve on the host brain is unchanged.
  *
- * Serial: real `gbrain serve` and CLI subprocesses on PGLite under a sandboxed
- * HOME/GBRAIN_HOME; every serve child is stopped in afterEach.
+ * Serial: real `tenxbrain serve` and CLI subprocesses on PGLite under a sandboxed
+ * HOME/TENX_HOME; every serve child is stopped in afterEach.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,9 +26,9 @@ let serveStderr = '';
 function env(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
-  return { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_MOUNTS_PATH: join(home, '.gbrain', 'mounts.json'),
-    GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0', GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS: '300' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
+  return { ...out, HOME: home, TENX_HOME: home, TENX_MOUNTS_PATH: join(home, '.tenxbrain', 'mounts.json'),
+    TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0', TENX_SERVE_BOOT_TIMEOUT_SECONDS: '300' };
 }
 
 async function initBrain(path: string) {
@@ -85,12 +85,12 @@ beforeAll(async () => {
   mountDb = join(root, 'mdb');
   project = join(root, 'p');
   neutral = join(root, 'n');
-  for (const dir of [join(home, '.gbrain'), project, neutral, join(root, 'mount-clone')]) mkdirSync(dir, { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: hostDb }));
-  writeFileSync(join(home, '.gbrain', 'mounts.json'), JSON.stringify({ version: 1, mounts: [
+  for (const dir of [join(home, '.tenxbrain'), project, neutral, join(root, 'mount-clone')]) mkdirSync(dir, { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: hostDb }));
+  writeFileSync(join(home, '.tenxbrain', 'mounts.json'), JSON.stringify({ version: 1, mounts: [
     { id: MOUNT, path: join(root, 'mount-clone'), engine: 'pglite', database_path: mountDb, enabled: true },
   ] }), { mode: 0o600 });
-  const dotfile = join(project, '.gbrain-mount');
+  const dotfile = join(project, '.tenxbrain-mount');
   writeFileSync(dotfile, `${MOUNT}\n`);
   chmodSync(dotfile, 0o644);
   await initBrain(hostDb);
@@ -101,7 +101,7 @@ afterEach(stopServe, 30_000);
 afterAll(() => { rmSync(root, { recursive: true, force: true }); });
 
 describe('resident serve owner on a mounted brain (#5237)', () => {
-  test('a CLI write from a .gbrain-mount project commits through the mounted serve owner', async () => {
+  test('a CLI write from a .tenxbrain-mount project commits through the mounted serve owner', async () => {
     await startServe(project, hostDb);
     expect(existsSync(persistenceSocketPathForConfig({ engine: 'pglite', database_path: mountDb })!)).toBe(true);
     const put = await cli(['put', 'notes/mounted-example', '--content', '# Mounted example\n\nWritten through the resident owner.'], project);

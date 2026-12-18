@@ -5,7 +5,7 @@
  *
  * Protects: the default worker count `min(20, max(1, floor(poolMax/2)))`
  * read from `engine.getPoolDiagnostics().poolMax` (a worker's instance pool
- * included), 20 without a pool, an explicit GBRAIN_EMBED_CONCURRENCY keeping
+ * included), 20 without a pool, an explicit TENX_EMBED_CONCURRENCY keeping
  * the full-pool clamp, and an explicit `concurrency` option winning.
  * Regression: the unconditional default of 20 workers that saturated a
  * 10-connection pool and starved the worker's health probe.
@@ -82,8 +82,8 @@ describe('embed-stale default concurrency (#5902)', () => {
       expect(resolveStaleEmbedConcurrency(target, {}), String(poolMax)).toBe(expected);
     }
     expect(resolveStaleEmbedConcurrency({ kind: 'pglite' }, {})).toBe(20);
-    expect(resolveStaleEmbedConcurrency({ kind: 'postgres', getPoolDiagnostics: () => ({ poolMax: 10 }) }, { GBRAIN_EMBED_CONCURRENCY: '8' })).toBe(8);
-    expect(resolveStaleEmbedConcurrency({ kind: 'postgres', getPoolDiagnostics: () => ({ poolMax: 10 }) }, { GBRAIN_EMBED_CONCURRENCY: '30' })).toBe(10);
+    expect(resolveStaleEmbedConcurrency({ kind: 'postgres', getPoolDiagnostics: () => ({ poolMax: 10 }) }, { TENX_EMBED_CONCURRENCY: '8' })).toBe(8);
+    expect(resolveStaleEmbedConcurrency({ kind: 'postgres', getPoolDiagnostics: () => ({ poolMax: 10 }) }, { TENX_EMBED_CONCURRENCY: '30' })).toBe(10);
   });
 
   test('a pool of 10 peaks at 5 concurrent keys; an instance pool of 2 peaks at 1', async () => {
@@ -94,9 +94,9 @@ describe('embed-stale default concurrency (#5902)', () => {
     expect(await peakConcurrency(withPool(2))).toBe(1);
   }, 60_000);
 
-  test('GBRAIN_EMBED_CONCURRENCY=8 and an explicit concurrency win over the half-pool default', async () => {
+  test('TENX_EMBED_CONCURRENCY=8 and an explicit concurrency win over the half-pool default', async () => {
     await seed(12);
-    expect(await withEnv({ GBRAIN_EMBED_CONCURRENCY: '8' }, () => peakConcurrency(withPool(10)))).toBe(8);
+    expect(await withEnv({ TENX_EMBED_CONCURRENCY: '8' }, () => peakConcurrency(withPool(10)))).toBe(8);
     await resetPgliteState(engine);
     await seed(12);
     expect(await peakConcurrency(withPool(10), { concurrency: 7 })).toBe(7);

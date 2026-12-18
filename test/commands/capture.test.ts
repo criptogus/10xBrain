@@ -1,5 +1,5 @@
 /**
- * gbrain capture CLI verb tests.
+ * tenxbrain capture CLI verb tests.
  *
  * Pure helper coverage (parseArgs, defaultSlug, buildContent) + an
  * integration smoke that the local-install path lands a page when the
@@ -42,13 +42,13 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-capture-'));
+  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-capture-'));
   brainDir = path.join(tmpRoot, 'brain');
   fs.mkdirSync(brainDir, { recursive: true });
   await engine.setConfig('sync.repo_path', brainDir);
   // #4655: pin the active pack via the DB plane (tier-4) so the write-time
-  // vocabulary check resolves gbrain-base regardless of the host's file config.
-  await engine.setConfig('schema_pack', 'gbrain-base');
+  // vocabulary check resolves tenxbrain-base regardless of the host's file config.
+  await engine.setConfig('schema_pack', 'tenxbrain-base');
 });
 
 /** Capture the CLI's owned verdict; error receipts return through normal teardown. */
@@ -246,7 +246,7 @@ describe('capture — local install integration', () => {
     );
     expect(exitCode).toBe(1);
     expect(stderr).toContain("page type 'definitely_not_a_type' is not declared");
-    expect(stderr).toContain('gbrain-base');
+    expect(stderr).toContain('tenxbrain-base');
     // The rejection names the declared vocabulary so agents can self-correct.
     expect(stderr).toContain('Use a declared page type');
     expect(stderr).toContain('analysis');
@@ -307,6 +307,6 @@ describe('capture — help', () => {
     } finally {
       console.log = origLog;
     }
-    expect(logCaptured.join('\n')).toContain('Usage: gbrain capture');
+    expect(logCaptured.join('\n')).toContain('Usage: tenxbrain capture');
   });
 });

@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-LOG_DIR="${GBRAIN_HOME:-$HOME/.gbrain}/audit"
+LOG_DIR="${TENX_HOME:-$HOME/.tenxbrain}/audit"
 mkdir -p "$LOG_DIR"
 TS=$(date -u +%Y%m%d-%H%M%SZ)
 WORKLOAD_OUT="$LOG_DIR/heavy-read_latency-$TS.json"
@@ -14,7 +14,7 @@ WORKLOAD_ERR="$LOG_DIR/heavy-read_latency-stderr-$TS.log"
 ARGS=()
 if [ "${STRICT_LATENCY:-0}" != "1" ]; then ARGS+=(--informational); fi
 
-unset DATABASE_URL GBRAIN_DATABASE_URL
+unset DATABASE_URL TENX_DATABASE_URL
 echo "[read_latency] three runs: pages=${BRAIN_PAGES:-500} queries=${NUM_QUERIES:-200} writers=${NUM_WRITERS:-4} strict=${STRICT_LATENCY:-0}"
 set +e
 bun --no-env-file scripts/persistence/performance.ts --engine=pglite \

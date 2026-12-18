@@ -1,5 +1,5 @@
 /**
- * `gbrain identity` (GST-3216): shows who gbrain takes the brain's owner to be and every signal behind it,
+ * `tenxbrain identity` (GST-3216): shows who tenxbrain takes the brain's owner to be and every signal behind it,
  * and backfills `speaker_owner` markers on stored Google and iMessage pages where the page itself proves the
  * owner speaker. Trusted local CLI only: it reads personal identifiers and writes connector pages through
  * the canonical writer door, so no MCP operation or thin client runs it.
@@ -11,27 +11,27 @@ import { ownerIdentity, type OwnerIdentity } from '../core/identity/owner.ts';
 import { ownerCardPayload } from '../core/setup/owner-card.ts';
 import { applyIdentityBackfill, previewIdentityBackfill, type IdentityBackfillPreview } from '../core/identity/speaker-backfill.ts';
 import { shellQuote } from '../core/agent-output.ts';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 
-const HELP = `Usage: gbrain identity [--member <id>] [--json]
-       gbrain identity backfill --source <id> [--slugs <a,b>] [--limit <n>] [--apply --expect <hash>] [--json]
+const HELP = `Usage: tenxbrain identity [--member <id>] [--json]
+       tenxbrain identity backfill --source <id> [--slugs <a,b>] [--limit <n>] [--apply --expect <hash>] [--json]
 
-Shows who gbrain takes the brain's owner to be, worked out from what the brain
-already stores: the owner member's email (gbrain access owner), the account of
+Shows who tenxbrain takes the brain's owner to be, worked out from what the brain
+already stores: the owner member's email (tenxbrain access owner), the account of
 each Google source the owner owns, and the owner's linked external ids. Nothing
 here is a setting. A name never counts; two members never share an identifier.
 
   --member <id>   Show another member's own identity (each member is their own "me")
   --json          Machine-readable output
-  --card          The owner card gbrain setup writes into user-scope instruction
+  --card          The owner card tenxbrain setup writes into user-scope instruction
                   files (name, aliases, emails, owner page) and whether the
                   brain serves several people, as JSON
 
-gbrain identity backfill --source <id> [flags]
+tenxbrain identity backfill --source <id> [flags]
   Preview-first backfill of speaker_owner frontmatter on stored Google (sent
   arrow) and iMessage ("Me") pages imported before speaker_owner existed.
   Never moves an extraction watermark, so no paid re-extraction runs ($0).
-  Writes through gbrain git commit-push and the canonical writer door.
+  Writes through tenxbrain git commit-push and the canonical writer door.
 
   --source <id>   Active Google or iMessage source to inspect (required)
   --slugs <a,b>   Restrict to these comma-separated page slugs
@@ -56,7 +56,7 @@ export function renderIdentity(id: OwnerIdentity): string {
   for (const c of id.conflicts) lines.push(`Conflict: ${c.value} is claimed by ${c.members.join(' and ')}, so it counts for neither.`);
   if (id.pages.length > 1) lines.push(`Also the owner: ${id.pages.map(p => `${p.source_id}:${p.slug}`).join(', ')} carry an owner email. Each counts as the owner, facts about the owner are filed on ${id.entity.slug}, and none of these pages is changed.`);
   for (const s of id.skipped_sources) {
-    lines.push(`Not counted: Google source ${s.source_id} (${s.reason === 'bound_to_other_member' ? 'it belongs to another member' : 'it is bound to no member on a brain with several people; bind it with gbrain access member source add <member> <source>'}).`);
+    lines.push(`Not counted: Google source ${s.source_id} (${s.reason === 'bound_to_other_member' ? 'it belongs to another member' : 'it is bound to no member on a brain with several people; bind it with tenxbrain access member source add <member> <source>'}).`);
   }
   return lines.join('\n');
 }
@@ -95,7 +95,7 @@ export function renderIdentityBackfillResult(r: Awaited<ReturnType<typeof applyI
   return `Backfilled speaker_owner in source ${r.source_id}: ${parts.join(', ')}.`;
 }
 
-async function runIdentityBackfill(engine: BrainEngine, args: string[], config?: GBrainConfig, brainFlag?: string): Promise<void> {
+async function runIdentityBackfill(engine: BrainEngine, args: string[], config?: TenxBrainConfig, brainFlag?: string): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) { console.log(HELP); return; }
   let sourceId: string | undefined;
   let slugs: string[] | undefined;
@@ -112,33 +112,33 @@ async function runIdentityBackfill(engine: BrainEngine, args: string[], config?:
     else if (a === '--dry-run') dryRun = true;
     else if (a === '--source' || a === '--slugs' || a === '--limit' || a === '--expect') {
       if (v === undefined || v.startsWith('--')) {
-        throw usageError(`gbrain identity backfill: ${a} requires a value.`, 'Run gbrain identity backfill --source <id> to preview eligible pages.');
+        throw usageError(`tenxbrain identity backfill: ${a} requires a value.`, 'Run tenxbrain identity backfill --source <id> to preview eligible pages.');
       }
       if (a === '--source') sourceId = v;
       else if (a === '--slugs') slugs = v.split(',').map(s => s.trim()).filter(Boolean);
       else if (a === '--limit') {
         const parsed = Number(v);
         if (!Number.isSafeInteger(parsed) || parsed < 1) {
-          throw usageError(`gbrain identity backfill: --limit must be a positive whole number (got ${v}).`, 'Pass a whole number from 1 to 1000, as in gbrain identity backfill --source <id> --limit 100.');
+          throw usageError(`tenxbrain identity backfill: --limit must be a positive whole number (got ${v}).`, 'Pass a whole number from 1 to 1000, as in tenxbrain identity backfill --source <id> --limit 100.');
         }
         limit = parsed;
       } else expect = v;
       i++;
     } else {
-      throw usageError(`gbrain identity backfill: unknown flag ${a}.`, 'Allowed flags: --source <id>, --slugs <a,b>, --limit <n>, --apply, --expect <hash>, --json.');
+      throw usageError(`tenxbrain identity backfill: unknown flag ${a}.`, 'Allowed flags: --source <id>, --slugs <a,b>, --limit <n>, --apply, --expect <hash>, --json.');
     }
   }
   if (!sourceId) {
-    throw usageError('gbrain identity backfill: pass --source <id>.', 'List active sources with gbrain sources list --json, then run gbrain identity backfill --source <id>.');
+    throw usageError('tenxbrain identity backfill: pass --source <id>.', 'List active sources with tenxbrain sources list --json, then run tenxbrain identity backfill --source <id>.');
   }
   if (apply && dryRun) {
-    throw usageError('gbrain identity backfill: pass either --dry-run or --apply, not both.', 'Omit --apply to preview, or omit --dry-run to apply the approved preview.');
+    throw usageError('tenxbrain identity backfill: pass either --dry-run or --apply, not both.', 'Omit --apply to preview, or omit --dry-run to apply the approved preview.');
   }
   if (!apply && expect) {
-    throw usageError('gbrain identity backfill: --expect requires --apply.', 'Run with --apply --expect <hash>, or omit --expect to preview.');
+    throw usageError('tenxbrain identity backfill: --expect requires --apply.', 'Run with --apply --expect <hash>, or omit --expect to preview.');
   }
   if (apply) {
-    const cfg = config ?? ({ engine: engine.kind } as GBrainConfig);
+    const cfg = config ?? ({ engine: engine.kind } as TenxBrainConfig);
     const result = await applyIdentityBackfill(engine, cfg, { sourceId, slugs, limit, expect, brainFlag });
     console.log(json ? JSON.stringify(result, null, 2) : renderIdentityBackfillResult(result));
     return;
@@ -147,24 +147,24 @@ async function runIdentityBackfill(engine: BrainEngine, args: string[], config?:
   console.log(json ? JSON.stringify(preview, null, 2) : renderIdentityBackfillPreview(preview));
 }
 
-export async function runIdentity(engine: BrainEngine, args: string[], config?: GBrainConfig, brainFlag?: string): Promise<void> {
+export async function runIdentity(engine: BrainEngine, args: string[], config?: TenxBrainConfig, brainFlag?: string): Promise<void> {
   if (args[0] === 'backfill') { await runIdentityBackfill(engine, args.slice(1), config, brainFlag); return; }
   if (args.includes('--help') || args.includes('-h')) { console.log(HELP); return; }
   const at = args.indexOf('--member');
   const member = at >= 0 ? args[at + 1] : undefined;
-  if (at >= 0 && (!member || member.startsWith('--'))) throw usageError('gbrain identity: --member needs a member id.', 'Pass a member id from gbrain access member list, as in gbrain identity --member <id>.');
-  if (member && !(await listMembers(engine)).some(m => m.id === member)) throw usageError(`gbrain identity: no member has the id ${member}.`, 'Pass a member id from gbrain access member list, as in gbrain identity --member <id>.');
+  if (at >= 0 && (!member || member.startsWith('--'))) throw usageError('tenxbrain identity: --member needs a member id.', 'Pass a member id from tenxbrain access member list, as in tenxbrain identity --member <id>.');
+  if (member && !(await listMembers(engine)).some(m => m.id === member)) throw usageError(`tenxbrain identity: no member has the id ${member}.`, 'Pass a member id from tenxbrain access member list, as in tenxbrain identity --member <id>.');
   if (args.includes('--card')) { console.log(JSON.stringify(await ownerCardPayload(engine, member))); return; }
   const id = await ownerIdentity(engine, member ? { member } : {});
   console.log(args.includes('--json') ? JSON.stringify(id, null, 2) : renderIdentity(id));
 }
 
 /**
- * `gbrain identity --card` while a running `gbrain serve` holds a PGLite brain (the harness session setup is re-run
+ * `tenxbrain identity --card` while a running `tenxbrain serve` holds a PGLite brain (the harness session setup is re-run
  * from): the serve answers over its local administration socket instead of the command failing with pglite_busy.
  * False leaves the command to the normal engine path.
  */
-export async function maybeDelegateOwnerCard(hostConfig: GBrainConfig | null, args: string[]): Promise<boolean> {
+export async function maybeDelegateOwnerCard(hostConfig: TenxBrainConfig | null, args: string[]): Promise<boolean> {
   if (args[0] === 'backfill' || !args.includes('--card') || args.includes('--member') || args.includes('--help') || args.includes('-h')) return false;
   const { resolveBrainId } = await import('../core/brain-resolver.ts');
   const { getCliOptions } = await import('../core/cli-options.ts');

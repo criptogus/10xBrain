@@ -30,7 +30,7 @@ describe('postgres_tls doctor check', () => {
     expect(c.message).toContain('without TLS');
     expect(c.message).toContain('sslmode=require');
     expect((c.fix as { ask_user?: boolean } | undefined)?.ask_user).toBe(true);
-    expect(c.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'postgres_tls', '--json']);
+    expect(c.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'postgres_tls', '--json']);
     expect(categorizeCheck('postgres_tls')).toBe('ops');
   });
 

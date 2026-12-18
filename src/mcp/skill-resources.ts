@@ -8,7 +8,7 @@ import { disabledOpsForPublishGates } from './publish-gates.ts';
 import type { DispatchOpts } from './dispatch.ts';
 import type { SharedSkillList, SharedSkillDetail } from '../core/shared-skills/model.ts';
 
-export const SKILLS_RESOURCE_URI = 'gbrain://skills';
+export const SKILLS_RESOURCE_URI = 'tenxbrain://skills';
 
 export interface SkillResources {
   list(): Promise<Array<{ uri: string; name: string; description: string; mimeType: string }>>;
@@ -46,7 +46,7 @@ export function createSkillResources(engine: BrainEngine, context: () => Promise
       if (typeof uri !== 'string' || uri.length > 8192) throw new McpError(ErrorCode.InvalidParams, 'Invalid skill resource');
       let url: URL;
       try { url = new URL(uri); } catch { throw new McpError(ErrorCode.InvalidParams, 'Invalid skill resource'); }
-      if (url.protocol !== 'gbrain:' || url.hostname !== 'skills' || url.username || url.password || url.port || url.hash) {
+      if (url.protocol !== 'tenxbrain:' || url.hostname !== 'skills' || url.username || url.password || url.port || url.hash) {
         throw new McpError(ErrorCode.InvalidParams, 'Unknown skill resource');
       }
       const opts = await context();

@@ -11,7 +11,7 @@
  * delta when one oversized stored chunk splits into several BEFORE the
  * callback that reports that page, and `done <= total` at every callback.
  *
- * Serial: sets GBRAIN_MAX_CHUNK_TOKENS and installs the process-global gateway
+ * Serial: sets TENX_MAX_CHUNK_TOKENS and installs the process-global gateway
  * transport seam; the CLI arm swaps the process-global CLI options.
  */
 import { installFixtureChunks } from './helpers/page-projection.ts';
@@ -47,7 +47,7 @@ async function seedCensus(): Promise<number> {
 }
 
 beforeAll(async () => {
-  process.env.GBRAIN_MAX_CHUNK_TOKENS = String(CAP);
+  process.env.TENX_MAX_CHUNK_TOKENS = String(CAP);
   expect(resolveMaxChunkTokens()).toBe(CAP);
   expect(estimateEmbedTokens(OVERSIZED)).toBeGreaterThan(4 * CAP);
   configureGateway({ embedding_model: MODEL, embedding_dimensions: DIMS, env: { ...process.env, OPENAI_API_KEY: 'sk-test-fake' } });
@@ -60,7 +60,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  delete process.env.GBRAIN_MAX_CHUNK_TOKENS;
+  delete process.env.TENX_MAX_CHUNK_TOKENS;
   __setEmbedTransportForTests(null);
   resetGateway();
   await engine.disconnect();

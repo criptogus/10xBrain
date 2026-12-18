@@ -48,7 +48,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) { try { chmodSync(join(d, 'drills'), 0o700); } catch { /* absent */ } rmSync(d, { recursive: true, force: true }); }
 });
 function shadow(bytes = 4096): { dir: string; epochId: string } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-drill-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-drill-'));
   dirs.push(dir);
   writeStoreFiles(dir, bytes);
   writeFileSync(join(dir, 'state.json'), '{"keep":"as is"}');
@@ -255,7 +255,7 @@ describe('failures are records, never passes', () => {
 
   test('a pending record naming a directory outside the drills directory deletes nothing', async () => {
     const { dir } = shadow();
-    const outside = mkdtempSync(join(tmpdir(), 'gbrain-drill-outside-'));
+    const outside = mkdtempSync(join(tmpdir(), 'tenxbrain-drill-outside-'));
     dirs.push(outside);
     writeFileSync(join(outside, 'keep.txt'), 'mine');
     mkdirSync(join(dir, 'drills', 'not-scratch'), { recursive: true });
@@ -327,15 +327,15 @@ describe('what status counts', () => {
   });
 });
 
-describe('gbrain engine shadow drill', () => {
+describe('tenxbrain engine shadow drill', () => {
   // A Postgres primary at a port nothing listens on: the drill reads and writes only the shadow directory, so it must not mind.
-  const CONFIG = { engine: 'postgres' as const, database_url: 'postgresql://postgres:postgres@127.0.0.1:55499/gbrain_test' };
+  const CONFIG = { engine: 'postgres' as const, database_url: 'postgresql://postgres:postgres@127.0.0.1:55499/tenxbrain_test' };
   async function cli(args: string[], setup: (dir: string) => void, extra: Parameters<typeof runEngineShadow>[1] = {}) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-drill-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-drill-home-'));
     dirs.push(home);
     const out: string[] = [];
     const err: string[] = [];
-    const code = await withEnv({ GBRAIN_HOME: home }, async () => {
+    const code = await withEnv({ TENX_HOME: home }, async () => {
       const dir = shadowDirFor(shadowBrainKey(CONFIG)!);
       setup(dir);
       return runEngineShadow(args, { config: () => CONFIG, out: l => out.push(l), err: l => err.push(l), ...extra });
@@ -358,13 +358,13 @@ describe('gbrain engine shadow drill', () => {
     const run = await cli(['drill', '--backup'], dir => { writeStoreFiles(dir); }, { drill: deps(fakeOwner()) });
     expect(run.code).toBe(1);
     expect(run.err).toContain('shadow_drill_failed (no_seed)');
-    expect(run.err).toContain('gbrain engine shadow seed');
+    expect(run.err).toContain('tenxbrain engine shadow seed');
   });
 
   test('--evals fetches and caches; with no flag both halves run; offline it exits 1 with the reason', async () => {
     const text = JSON.stringify(gatesObject());
     const routes: Record<string, string> = {
-      [`https://github.com/garrytan/gbrain/releases/download/${TAG}/gbrain-eval-gates.pin.json`]: JSON.stringify(pinFor(text)), [evalUrl()]: text,
+      [`https://github.com/garrytan/tenxbrain/releases/download/${TAG}/tenxbrain-eval-gates.pin.json`]: JSON.stringify(pinFor(text)), [evalUrl()]: text,
     };
     const fetcher = (async (url: string) => (routes[url] ? new Response(routes[url]) : new Response('', { status: 404 }))) as unknown as typeof fetch;
     const evals = await cli(['drill', '--evals', '--json'], seeded, { fetchEvals: { fetch: fetcher, hostTarget: TARGET } });
@@ -381,7 +381,7 @@ describe('gbrain engine shadow drill', () => {
   test('an unknown flag is a usage error and the help names the subcommand', async () => {
     expect((await cli(['drill', '--nope'], seeded)).code).toBe(2);
     const help = await cli(['--help'], seeded);
-    expect(help.out).toContain('gbrain engine shadow drill [--backup] [--evals] [--json]');
+    expect(help.out).toContain('tenxbrain engine shadow drill [--backup] [--evals] [--json]');
   });
 });
 
@@ -442,7 +442,7 @@ describe('review round 1: the lock, the probe, persistence, the addon and the di
       snapshot: async (target, options) => {
         mkdirSync(target, { mode: 0o700 });
         writeFileSync(join(target, 'records.redb'), 'copy');
-        rmSync(dir, { recursive: true, force: true }); // gbrain engine shadow stop --delete
+        rmSync(dir, { recursive: true, force: true }); // tenxbrain engine shadow stop --delete
         return { op_id: options.opId, state: 'done', manifest: MANIFEST, free_bytes: { initial: 1, low: 1 } } as never;
       },
     });
@@ -528,7 +528,7 @@ describe('review round 1: the lock, the probe, persistence, the addon and the di
   });
 
   test('stop --delete whose shadow directory cannot be removed reports the delete incomplete', async () => {
-    const parent = mkdtempSync(join(tmpdir(), 'gbrain-drill-parent-'));
+    const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-drill-parent-'));
     dirs.push(parent);
     const dir = join(parent, 'shadow');
     mkdirSync(dir);
@@ -547,7 +547,7 @@ describe('review round 1: the lock, the probe, persistence, the addon and the di
 
   /** A directory outside the shadow with two files in it: what a delete through a link must never touch. */
   function outsideTarget(): string {
-    const target = mkdtempSync(join(tmpdir(), 'gbrain-drill-outside-'));
+    const target = mkdtempSync(join(tmpdir(), 'tenxbrain-drill-outside-'));
     dirs.push(target);
     writeFileSync(join(target, 'precious.txt'), 'keep');
     mkdirSync(join(target, 'nested'));
@@ -649,24 +649,24 @@ describe('review round 1: the lock, the probe, persistence, the addon and the di
     const file = join(dir, 'addon.node');
     writeFileSync(file, 'addon bytes');
     const expected = new Bun.CryptoHasher('sha256').update('addon bytes').digest('hex');
-    await withEnv({ GBRAIN_RUST_ENGINE_ADDON: file }, async () => { expect(addonFileSha256({ engineBuild: 'b', target: 't' })).toBe(expected); });
-    await withEnv({ GBRAIN_RUST_ENGINE_ADDON: join(dir, 'missing.node') }, async () => { expect(addonFileSha256({ engineBuild: 'b', target: 't' })).toBeNull(); });
+    await withEnv({ TENX_RUST_ENGINE_ADDON: file }, async () => { expect(addonFileSha256({ engineBuild: 'b', target: 't' })).toBe(expected); });
+    await withEnv({ TENX_RUST_ENGINE_ADDON: join(dir, 'missing.node') }, async () => { expect(addonFileSha256({ engineBuild: 'b', target: 't' })).toBeNull(); });
   });
 
   describe('a release-installed addon (master: <build>/<target>-<sha256>.node, no override)', () => {
     const bytes = 'installed addon bytes';
     const sha = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
-    /** A temp GBRAIN_HOME holding the current version's cached manifest and, unless `file` is false, only the content-addressed file. */
+    /** A temp TENX_HOME holding the current version's cached manifest and, unless `file` is false, only the content-addressed file. */
     const installed = (file: boolean, manifest = true): string => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-home-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-home-'));
       dirs.push(home);
-      const rust = join(home, '.gbrain', 'engines', 'rust');
+      const rust = join(home, '.tenxbrain', 'engines', 'rust');
       mkdirSync(join(rust, 'build-1'), { recursive: true });
-      if (manifest) writeFileSync(join(rust, `manifest-${VERSION}.json`), JSON.stringify({ gbrain_version: VERSION, engine_abi: 1, engine_build: 'build-1', targets: { t: { asset: 'a.node', sha256: sha, bytes: bytes.length } } }));
+      if (manifest) writeFileSync(join(rust, `manifest-${VERSION}.json`), JSON.stringify({ tenxbrain_version: VERSION, engine_abi: 1, engine_build: 'build-1', targets: { t: { asset: 'a.node', sha256: sha, bytes: bytes.length } } }));
       if (file) writeFileSync(join(rust, 'build-1', `t-${sha}.node`), bytes);
       return home;
     };
-    const noOverride = (home: string): Record<string, string | undefined> => ({ GBRAIN_HOME: home, GBRAIN_RUST_ENGINE_ADDON: undefined });
+    const noOverride = (home: string): Record<string, string | undefined> => ({ TENX_HOME: home, TENX_RUST_ENGINE_ADDON: undefined });
 
     test('the digest is the content-addressed file the cached manifest names, whatever engineBuild the addon reports', async () => {
       await withEnv(noOverride(installed(true)), async () => {
@@ -911,9 +911,9 @@ describe('second fix round: recovery never revives an older pass, and the lock i
 });
 
 describe('the stop word list is the Rust engine list (review round 2)', () => {
-  test('ENGLISH_STOPWORDS equals the list in rust/crates/gbrain-store/src/keyword/stem.rs, word for word and in order', () => {
+  test('ENGLISH_STOPWORDS equals the list in rust/crates/tenxbrain-store/src/keyword/stem.rs, word for word and in order', () => {
     // test-reads-source-ok[structural]: the addon does not export its stop word list (src/shadow/english-stopwords.ts), so the hand copy is checked against the Rust source it must equal.
-    const source = readFileSync(join(import.meta.dir, '..', 'rust', 'crates', 'gbrain-store', 'src', 'keyword', 'stem.rs'), 'utf8');
+    const source = readFileSync(join(import.meta.dir, '..', 'rust', 'crates', 'tenxbrain-store', 'src', 'keyword', 'stem.rs'), 'utf8');
     const block = /const ENGLISH_STOPWORDS: \[&str; (\d+)\] = \[([^\]]*)\];/.exec(source);
     expect(block).not.toBeNull();
     const rust = [...block![2]!.matchAll(/"([^"]*)"/g)].map(m => m[1]!);
@@ -927,14 +927,14 @@ describe('the stop word list is the Rust engine list (review round 2)', () => {
   });
 });
 
-describe('gbrain engine shadow drill: a shadow deleted by the backup half is not recreated by the eval half (review round 2)', () => {
+describe('tenxbrain engine shadow drill: a shadow deleted by the backup half is not recreated by the eval half (review round 2)', () => {
   test('the default drill reports shadow_gone for both halves and leaves nothing behind', async () => {
-    const CONFIG = { engine: 'postgres' as const, database_url: 'postgresql://postgres:postgres@127.0.0.1:55499/gbrain_test' };
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-drill-home-'));
+    const CONFIG = { engine: 'postgres' as const, database_url: 'postgresql://postgres:postgres@127.0.0.1:55499/tenxbrain_test' };
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-drill-home-'));
     dirs.push(home);
     const fileText = JSON.stringify(gatesObject());
     const routes: Record<string, string> = {
-      [`https://github.com/garrytan/gbrain/releases/download/${TAG}/gbrain-eval-gates.pin.json`]: JSON.stringify(pinFor(fileText)), [evalUrl()]: fileText,
+      [`https://github.com/garrytan/tenxbrain/releases/download/${TAG}/tenxbrain-eval-gates.pin.json`]: JSON.stringify(pinFor(fileText)), [evalUrl()]: fileText,
     };
     const fetcher = (async (url: string) => (routes[url] ? new Response(routes[url]) : new Response('', { status: 404 }))) as unknown as typeof fetch;
     const out: string[] = [];
@@ -943,11 +943,11 @@ describe('gbrain engine shadow drill: a shadow deleted by the backup half is not
       snapshot: async (target, options) => {
         mkdirSync(target, { mode: 0o700 });
         writeFileSync(join(target, 'records.redb'), 'copy');
-        rmSync(shadowDir, { recursive: true, force: true }); // gbrain engine shadow stop --delete
+        rmSync(shadowDir, { recursive: true, force: true }); // tenxbrain engine shadow stop --delete
         return { op_id: options.opId, state: 'done', manifest: MANIFEST, free_bytes: { initial: 1, low: 1 } } as never;
       },
     });
-    const code = await withEnv({ GBRAIN_HOME: home }, async () => {
+    const code = await withEnv({ TENX_HOME: home }, async () => {
       shadowDir = shadowDirFor(shadowBrainKey(CONFIG)!);
       writeStoreFiles(shadowDir);
       writeEpoch(shadowDir);

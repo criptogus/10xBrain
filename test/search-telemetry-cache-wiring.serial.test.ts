@@ -46,7 +46,7 @@ const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedGbrainHome = process.env.GBRAIN_HOME;
+const savedtenxbrainHome = process.env.TENX_HOME;
 
 interface Counters {
   c: number;
@@ -73,8 +73,8 @@ async function readCounters(): Promise<Counters> {
 }
 
 beforeAll(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-cache-telemetry-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cache-telemetry-'));
+  process.env.TENX_HOME = tmpHome;
 
   resetGateway();
   configureGateway({
@@ -106,8 +106,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
   try { await engine.disconnect(); } catch { /* ignore */ }
   resetGateway();
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }

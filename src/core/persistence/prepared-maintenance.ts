@@ -3,7 +3,7 @@ import { enterClaimStep, type ClaimPhaseClock } from './claim-phase.ts';
 import { boundedReads } from './bounded-reads.ts';
 import { join } from 'node:path';
 import type { BrainEngine, FactRow } from '../engine.ts';
-import { loadConfig, type GBrainConfig } from '../config.ts';
+import { loadConfig, type TenxBrainConfig } from '../config.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
 import { readFix, trustedCliRequired } from '../ops/op-fix.ts';
 import type { Action } from '../agent-output.ts';
@@ -59,12 +59,12 @@ export interface MaintenanceAuthority {
 
 function ownerStatusFix(sourceId: string): Action {
   return readFix('Shows the source\'s canonical binding, owner host and any pending recovery.',
-    { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+    { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 }
 
 function receiptFix(row: Pick<WriteRequest, 'request_id'>): Action {
   return readFix('The receipt is the record of what this maintenance request did; read it before planning another.',
-    { argv: ['gbrain', 'write-request', '--', row.request_id] });
+    { argv: ['tenxbrain', 'write-request', '--', row.request_id] });
 }
 
 function maintenanceRequestId(value: unknown): string {
@@ -88,8 +88,8 @@ export async function maintenanceCallerPreflight(engine: BrainEngine, sourceId: 
   }
   const [source] = await engine.executeRaw<{ archived: boolean }>('SELECT archived FROM sources WHERE id=$1', [sourceId]);
   if (!source || source.archived) throw opError('source_changed', 'The maintenance source is not active.',
-    `Source '${sourceId}' is missing or archived, so maintenance submitted nothing and no model was called. Check it with the command in fix; restore an archived source with gbrain sources restore ${sourceId} before running maintenance on it.`,
-    { fix: readFix('Lists registered sources, archived ones included.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    `Source '${sourceId}' is missing or archived, so maintenance submitted nothing and no model was called. Check it with the command in fix; restore an archived source with tenxbrain sources restore ${sourceId} before running maintenance on it.`,
+    { fix: readFix('Lists registered sources, archived ones included.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   return true;
 }
 
@@ -106,13 +106,13 @@ export async function maintenancePreflight(engine: BrainEngine, sourceId: string
   const [source] = await engine.executeRaw<{ incarnation: string; archived: boolean; local_path: string | null; kind: string | null }>(
     "SELECT incarnation,archived,local_path,config->>'kind' AS kind FROM sources WHERE id=$1", [sourceId]);
   if (!source || source.archived) throw opError('source_changed', 'The maintenance source is not active.',
-    `Source '${sourceId}' is missing or archived, so maintenance submitted nothing. Check it with the command in fix; restore an archived source with gbrain sources restore ${sourceId} before running maintenance on it.`,
-    { fix: readFix('Lists registered sources, archived ones included.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    `Source '${sourceId}' is missing or archived, so maintenance submitted nothing. Check it with the command in fix; restore an archived source with tenxbrain sources restore ${sourceId} before running maintenance on it.`,
+    { fix: readFix('Lists registered sources, archived ones included.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   const writer = await submissionAuthority({ engine, remote: false, sourceId } as OperationContext,
     'submit_job', sourceId, source.incarnation, 'maintenance');
   if (writer.slugPrefixes !== null) throw opError('permission_denied', 'Managed maintenance requires a source-wide grant.',
     `The CLI writer registration is limited to slug prefixes, but maintenance on '${sourceId}' writes anywhere in the source. Review the grant with the command in fix; widening it is the user's decision.`,
-    { fix: readFix('Shows the CLI writer registration and its source, operation and slug-prefix grant.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] }) });
+    { fix: readFix('Shows the CLI writer registration and its source, operation and slug-prefix grant.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] }) });
   const binding = await getWorktreeBinding(engine, sourceId);
   const writeThrough = !/^(false|0|off|no)$/i.test(await engine.getConfig('sync.write_through') ?? 'true');
   // An unbound Google or GitHub source publishes database-only, exactly as its own connector sync does
@@ -153,7 +153,7 @@ async function validateMaintenance(engine: BrainEngine, authority: MaintenanceAu
   if (!source || source.archived || source.incarnation !== authority.writer.sourceIncarnation) {
     throw opError('source_changed', 'The accepted maintenance source changed.',
       `Source '${authority.writer.sourceId}' was archived or replaced after maintenance started, so nothing more was submitted for it. Check it with the command in fix, then run the maintenance command again so it preflights the current source.`,
-      { fix: readFix('Lists registered sources, archived ones included.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+      { fix: readFix('Lists registered sources, archived ones included.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   }
   // A source preflighted as unbound publishes database-only; one claimed since then must use its owner.
   if ((authority.writer.databaseOnlyReason === 'connector_database' || authority.writer.databaseOnlyReason === 'no_repo_configured')
@@ -242,9 +242,9 @@ async function prepareMaintenanceAdmission(engine: BrainEngine, authority: Maint
 export function maintenanceDriftRefusal(sourceId: string, slug: string): OperationError {
   return opError('source_changed', FILE_DRIFT_MESSAGE,
     `Maintenance submitted nothing for ${slug} in '${sourceId}': its canonical file differs from the database copy, so the write would only add another conflict receipt. `
-    + `List every such page with ${auditConflictsCommand(sourceId)}, then preview the resolution with gbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer file (or --prefer database). Neither copy was changed.`,
+    + `List every such page with ${auditConflictsCommand(sourceId)}, then preview the resolution with tenxbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer file (or --prefer database). Neither copy was changed.`,
     { detail: 'file_database_drift', fix: readFix(`Lists the pages of source ${sourceId} whose writes keep refusing source_changed, grouped by slug; read-only.`,
-      { argv: ['gbrain', 'sources', 'reconcile', sourceId, '--brain', 'host', '--audit', '--conflicts', '--json'] }) });
+      { argv: ['tenxbrain', 'sources', 'reconcile', sourceId, '--brain', 'host', '--audit', '--conflicts', '--json'] }) });
 }
 
 /**
@@ -262,9 +262,9 @@ export const THINK_TAKE_INTENT = 'managed_maintenance_think_take';
 export function maintenanceGhostRefusal(sourceId: string, slug: string): OperationError {
   return opError('source_changed', 'The canonical file was removed outside coordinated publication.',
     `Maintenance submitted nothing for ${slug} in '${sourceId}': the page's canonical file is missing, so the write would only add another conflict receipt. `
-    + `Import the deletion with gbrain sync --source ${sourceId}, or restore the file and preview the page with gbrain sources reconcile ${sourceId} ${slug} --brain host --preview. Neither copy was changed.`,
+    + `Import the deletion with tenxbrain sync --source ${sourceId}, or restore the file and preview the page with tenxbrain sources reconcile ${sourceId} ${slug} --brain host --preview. Neither copy was changed.`,
     { detail: CANONICAL_FILE_MISSING, docs: 'docs/guides/write-refusals.md#canonical_file_missing', fix: readFix(`Previews how page ${slug} and its missing canonical file reconcile; read-only.`,
-      { argv: ['gbrain', 'sources', 'reconcile', sourceId, slug, '--brain', 'host', '--preview', '--json'] }) });
+      { argv: ['tenxbrain', 'sources', 'reconcile', sourceId, slug, '--brain', 'host', '--preview', '--json'] }) });
 }
 
 /** #5523: a Life Chronicle timeline row projected onto the depth page in the same publication. */
@@ -276,7 +276,7 @@ export interface MaintenanceEventProjection { depth_slug: string; date: string; 
  */
 type MaintenancePageOptions = { requestId?: string; expectedRevision: string | null; file?: boolean;
   eventProjection?: MaintenanceEventProjection; derivation?: DerivationDeclaration; keepTrust?: true; labelEdit?: LabelEdit;
-  /** #8194: with keepTrust, the fence rows `gbrain repair open-facts` opens in place (repair/open-facts.ts openFactsPublication). */
+  /** #8194: with keepTrust, the fence rows `tenxbrain repair open-facts` opens in place (repair/open-facts.ts openFactsPublication). */
   openFacts?: Array<{ id: number; row_num: number | null; fact_md5: string }>;
   /** GST-3179: a concept rebuild's members at the revisions its narrative read, re-checked under the publication lock. */
   rebuildMembers?: ReadonlyArray<{ slug: string; revision: string }> };
@@ -355,7 +355,7 @@ export async function submitMaintenanceIntent(engine: BrainEngine, authority: Ma
 
 /**
  * A database-only maintenance request under a caller-chosen request id: a
- * preview-approved item (`gbrain repair extractor-facts`) replays its own id
+ * preview-approved item (`tenxbrain repair extractor-facts`) replays its own id
  * after a crash. No worktree is bound, so no file is staged.
  */
 export async function submitDatabaseMaintenanceIntent(engine: BrainEngine, authority: MaintenanceAuthority, slug: string,
@@ -379,7 +379,7 @@ export async function stampTarget(engine: BrainEngine, authority: MaintenanceAut
   const snapshot = await engine.readPageSnapshot(slug, { sourceId: authority.writer.sourceId });
   if (!snapshot) throw opError('page_not_found', 'A maintenance output page disappeared.',
     `Output page ${slug} in '${authority.writer.sourceId}' no longer exists, so it was not stamped. Confirm with the command in fix, then run maintenance again to regenerate it if it is still wanted.`,
-    { fix: readFix('Shows whether the page exists in this source now.', { argv: ['gbrain', 'get', '--source', authority.writer.sourceId, '--', slug] }) });
+    { fix: readFix('Shows whether the page exists in this source now.', { argv: ['tenxbrain', 'get', '--source', authority.writer.sourceId, '--', slug] }) });
   return snapshot;
 }
 
@@ -401,7 +401,7 @@ export async function verifyMaintenanceOutputs(engine: BrainEngine, authority: M
     const snapshot = await engine.readPageSnapshot(ref.slug, { sourceId: ref.source_id });
     if (!snapshot) throw opError('page_not_found', 'A maintenance output page disappeared.',
       `Output page ${ref.slug} in '${ref.source_id}' no longer exists, so it was not verified. Confirm with the command in fix, then run maintenance again to regenerate it if it is still wanted.`,
-      { fix: readFix('Shows whether the page exists in this source now.', { argv: ['gbrain', 'get', '--source', ref.source_id, '--', ref.slug] }) });
+      { fix: readFix('Shows whether the page exists in this source now.', { argv: ['tenxbrain', 'get', '--source', ref.source_id, '--', ref.slug] }) });
     if (authority.binding) await prepareFileTarget(engine, { source_id: ref.source_id, slug: ref.slug,
       worktree_id: authority.binding.worktree_id }, snapshot, serializePageToMarkdown(snapshot.page, snapshot.tags));
   }
@@ -584,7 +584,7 @@ export async function submitFactFenceAdoption(engine: BrainEngine, authority: Ma
   const plan = await planFactFenceAdoption(engine, authority, slug, options);
   if (plan.kind === 'suppressed') {
     throw opError('fence_unrenderable', 'The same fact-fence adoption was already refused.',
-      `Fact-fence adoption request ${plan.prior.request_id} for ${slug} was refused with ${plan.prior.error_code} for the same inputs in the last day, so it was not submitted again; nothing changed. It is retried once a day has passed, or right away by a gbrain build whose adoption planner changed.`,
+      `Fact-fence adoption request ${plan.prior.request_id} for ${slug} was refused with ${plan.prior.error_code} for the same inputs in the last day, so it was not submitted again; nothing changed. It is retried once a day has passed, or right away by a tenxbrain build whose adoption planner changed.`,
       { fix: receiptFix(plan.prior) });
   }
   return submitPlannedFactFenceAdoption(engine, authority, slug, plan, options.file);
@@ -599,14 +599,14 @@ const READ_BACK_TEXT: Record<NonNullable<ReturnType<typeof fenceCellReadBackProb
  * `clock` (#6278): the claim's phase clock; the adoption's await boundaries (read facts, parse, occupied rows, the page) name
  * their step, and its preparation reads of `facts` run bounded by the remaining budget (`boundedReads`).
  */
-async function prepareFactFenceAdoption(unbounded: BrainEngine, row: WriteRequest, config: GBrainConfig, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
+async function prepareFactFenceAdoption(unbounded: BrainEngine, row: WriteRequest, config: TenxBrainConfig, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
   refuseRuleFactTarget(row.slug);
   const engine = boundedReads(unbounded, clock);
   const p = row.intent!;
   const facts = p.facts as FactFenceAssignment[];
   const held = p.kind === HELD_FACT_MOVE;
   if (p.source_incarnation !== row.source_incarnation) throw opError('source_changed', 'The fact adoption source changed.',
-    `Source ${row.source_id} was replaced after fact-fence adoption request ${row.request_id} for ${row.slug} was accepted, so nothing was published. Read the receipt with gbrain write-request -- ${row.request_id}; the next fact backfill run plans against the current source.`,
+    `Source ${row.source_id} was replaced after fact-fence adoption request ${row.request_id} for ${row.slug} was accepted, so nothing was published. Read the receipt with tenxbrain write-request -- ${row.request_id}; the next fact backfill run plans against the current source.`,
     { fix: receiptFix(row) });
   if (new Set(facts.map(f => f.id)).size !== facts.length || new Set(facts.map(f => f.row_num)).size !== facts.length) {
     throw opError('invalid_params', MALFORMED_ADOPTION,
@@ -634,7 +634,7 @@ async function prepareFactFenceAdoption(unbounded: BrainEngine, row: WriteReques
   }
   enterClaimStep(clock, 'adoption_parse_fence');
   const fence = new Map(parseFactsFenceFor(p.content as string, { slug: row.slug }).facts.map(f => [f.rowNum, f]));
-  // GST-2492 PR 2 (gbrain repair facts-home): a database-only fact with no entity, or whose entity has no page, is adopted
+  // GST-2492 PR 2 (tenxbrain repair facts-home): a database-only fact with no entity, or whose entity has no page, is adopted
   // onto a holding page; its cell must name the fact's entity (none for a fact with no entity), so the projection keeps it.
   // A held move onto a holding page (a held row whose entity a folder rule now covers) keeps its entity the same way.
   const holdingAdoption = isHoldingSlug(row.slug);
@@ -661,7 +661,7 @@ async function prepareFactFenceAdoption(unbounded: BrainEngine, row: WriteReques
       const problem = fenceCellReadBackProblem(fence.get(assignment.row_num), { fact: String(fact.value.fact), visibility: String(fact.value.visibility) });
       if (problem) {
         throw opError('fence_unrenderable', 'The adopted fence row does not render its legacy fact.',
-          `Fact-fence adoption request ${row.request_id} for ${row.slug} in ${row.source_id} was refused before publication; nothing changed. Fence row ${assignment.row_num} does not read back as legacy fact ${assignment.id} (${READ_BACK_TEXT[problem]}). This is a gbrain planning defect, not caller input: report the request ID with the gbrain version; the legacy fact stays active and searchable and nothing is lost.`,
+          `Fact-fence adoption request ${row.request_id} for ${row.slug} in ${row.source_id} was refused before publication; nothing changed. Fence row ${assignment.row_num} does not read back as legacy fact ${assignment.id} (${READ_BACK_TEXT[problem]}). This is a tenxbrain planning defect, not caller input: report the request ID with the tenxbrain version; the legacy fact stays active and searchable and nothing is lost.`,
           { fix: receiptFix(row) });
       }
     }
@@ -708,7 +708,7 @@ async function prepareFactFenceAdoption(unbounded: BrainEngine, row: WriteReques
       WHERE f.source_id=$1 AND f.id=a.id AND ${held ? 'f.source_markdown_slug=$4' : 'f.row_num IS NULL'} RETURNING f.id`,
     [row.source_id, row.slug, JSON.stringify(facts.map(({ id, row_num }) => ({ id, row_num, fact: fence.get(row_num)!.claim }))), ...(held ? [fromSlug] : [])]);
     if (adopted.length !== facts.length) throw opError('revision_conflict', 'A legacy fact was adopted by another run.',
-      `Another run adopted a legacy fact on ${row.slug} in ${row.source_id} while request ${row.request_id} was publishing, so its transaction rolled back. Read the receipt with gbrain write-request -- ${row.request_id} for the final state before planning any new adoption.`,
+      `Another run adopted a legacy fact on ${row.slug} in ${row.source_id} while request ${row.request_id} was publishing, so its transaction rolled back. Read the receipt with tenxbrain write-request -- ${row.request_id} for the final state before planning any new adoption.`,
       { fix: receiptFix(row) });
     if (held) noteBelief({ kind: 'transferred', fromSlug, table: 'facts', ids: facts.map(f => f.id) });
     if (drop.length) await unhold(tx);
@@ -726,9 +726,9 @@ async function prepareFactFenceAdoption(unbounded: BrainEngine, row: WriteReques
  * the take row it wrote (`take_id`) is the derived row.
  * #7918: a declaration that is present but unreadable publishes at `unknown`
  * (fail closed) with no input edges. #7917: a page the publication lowered
- * files a `lower_page` proposal the owner sees in `gbrain trust review`.
+ * files a `lower_page` proposal the owner sees in `tenxbrain trust review`.
  */
-export async function prepareMaintenanceMutation(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
+export async function prepareMaintenanceMutation(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
   const preparedKind = await prepareMaintenanceKind(engine, row, config, clock);
   const recheckUnbound = !row.worktree_id
     && (row.authority.databaseOnlyReason === 'connector_database' || row.authority.databaseOnlyReason === 'no_repo_configured');
@@ -764,7 +764,7 @@ export async function prepareMaintenanceMutation(engine: BrainEngine, row: Write
 }
 
 /** `clock` (#6278): the claim's phase clock, threaded to the page and adoption preparers' step boundaries. */
-async function prepareMaintenanceKind(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
+async function prepareMaintenanceKind(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
   if (row.authority.remote) throw trustedCliRequired('Remote maintenance publication is not supported.');
   enterClaimStep(clock, 'maintenance_dispatch');
   if (row.intent?.kind === 'managed_maintenance_restore_extractor_facts') return (await import('../repair/extractor-facts.ts')).prepareExtractorFactsRestore(engine, row);
@@ -806,7 +806,7 @@ async function prepareMaintenanceKind(engine: BrainEngine, row: WriteRequest, co
       await raisePageLabelGuard(tx, row.source_id, row.slug);
       return outcome;
     }) } : page;
-    // #8194: only the owner's label door (keep_trust) may name fence rows `gbrain repair open-facts` opens in place.
+    // #8194: only the owner's label door (keep_trust) may name fence rows `tenxbrain repair open-facts` opens in place.
     const prepared = row.intent.keep_trust === true && row.intent.open_facts !== undefined
       ? (await import('../repair/open-facts.ts')).openFactsPublication(row, kept) : kept;
     const projection = row.intent.event_projection as MaintenanceEventProjection | undefined;
@@ -838,7 +838,7 @@ async function prepareMaintenanceKind(engine: BrainEngine, row: WriteRequest, co
   if (row.intent?.kind === 'managed_maintenance_resolve_origin_twin') return (await import('../repair/origin-twins.ts')).prepareOriginTwinResolve(engine, row, config);
   if (row.intent?.kind === 'managed_maintenance_fold_moved_page') return (await import('../repair/moved-pages.ts')).prepareMovedPageFold(engine, row, config);
   if (row.intent?.kind !== 'managed_maintenance_consolidate') throw opError('invalid_params', 'Unsupported maintenance request.',
-    `Request ${row.request_id} for ${row.slug} in ${row.source_id} carries a maintenance kind this gbrain version does not publish (likely queued by a newer release); nothing changed. Upgrade gbrain on the brain host, and read the receipt before submitting anything new.`,
+    `Request ${row.request_id} for ${row.slug} in ${row.source_id} carries a maintenance kind this tenxbrain version does not publish (likely queued by a newer release); nothing changed. Upgrade tenxbrain on the brain host, and read the receipt before submitting anything new.`,
     { fix: receiptFix(row) });
   const p = row.intent;
   const facts = p.facts as FactSnapshot[];
@@ -918,7 +918,7 @@ async function prepareMaintenanceKind(engine: BrainEngine, row: WriteRequest, co
       const [take] = await tx.executeRaw<{ id: number }>(
         "SELECT id FROM takes WHERE page_id=$1 AND claim=$2 AND kind='fact' AND holder='self' ORDER BY id LIMIT 1", [row.page_id, p.claim]);
       if (!take) throw opError('storage_error', 'The consolidated take did not commit.',
-        `Consolidation request ${row.request_id} on ${row.slug} in ${row.source_id} did not find its take inside the publication transaction, so the transaction rolled back. Read the receipt with gbrain write-request -- ${row.request_id} and check the owner with gbrain sources writer status --source ${row.source_id} --json before any new consolidation.`,
+        `Consolidation request ${row.request_id} on ${row.slug} in ${row.source_id} did not find its take inside the publication transaction, so the transaction rolled back. Read the receipt with tenxbrain write-request -- ${row.request_id} and check the owner with tenxbrain sources writer status --source ${row.source_id} --json before any new consolidation.`,
         { fix: receiptFix(row) });
       const before = await factPreimages(tx, row.source_id, facts.map(f => f.id));
       for (const fact of facts) await tx.consolidateFact(fact.id, take.id);

@@ -120,7 +120,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
         expect(status(r).follower.coverage_watermark.valid).toBe(true);
         // A raw write reaches the follower as a relation-level change, which a pass for that relation repairs.
         await linkEntityIdentity(r.wrapped, { entityId: 'person/bob', slug: 'people/bob-example', sourceId: 'default', canonical: true });
-        await r.wrapped.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash, actor) VALUES ('default', 'world', '*', gbrain_fact_fingerprint('Bob owes Acme money'), 'owner')`);
+        await r.wrapped.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash, actor) VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint('Bob owes Acme money'), 'owner')`);
         await r.wrapped.executeRaw(`INSERT INTO access_tokens (name, token_hash) VALUES ('bob-key', $1)`, [createHash('sha256').update('shadow-follow-token').digest('hex')]);
         await r.settle();
         expect(status(r).follower.coverage_watermark).toMatchObject({ valid: false, invalidated_reason: 'relation_dirty' });
@@ -141,7 +141,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
       const r = await rig();
       try {
         expect(status(r).fingerprints.probe.state).toBe('pass');
-        await r.wrapped.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash, actor) VALUES ('default', 'world', '*', gbrain_fact_fingerprint('Bob owes Acme money'), 'owner')`);
+        await r.wrapped.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash, actor) VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint('Bob owes Acme money'), 'owner')`);
         await r.settle();
         expect(status(r).follower.coverage_watermark).toMatchObject({ valid: false, invalidated_reason: 'relation_dirty' });
         await tick();
@@ -665,7 +665,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
       try {
         expect(await held()).toBe(false);
         // The flag is a catalog comment: an owner-only state that came and went before the follower read leaves only it.
-        await ctx.primary().executeRaw('SELECT gbrain_owner_only_hold()');
+        await ctx.primary().executeRaw('SELECT tenxbrain_owner_only_hold()');
         const dirty = await r.reconciler.run('dirty', ['owner_only_marks']);
         expect(dirty.error).toBeUndefined();
         expect(dirty.repaired_by_relation).toEqual({ owner_only_marks: 1 });
@@ -680,7 +680,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
     test('a full pass holds a store whose held flag was lost', async () => {
       const r = await rig();
       try {
-        await ctx.primary().executeRaw('SELECT gbrain_owner_only_hold()');
+        await ctx.primary().executeRaw('SELECT tenxbrain_owner_only_hold()');
         const pass = await r.reconciler.run('full');
         expect(pass.error).toBeUndefined();
         expect(pass.repaired_by_relation).toEqual({ owner_only_marks: 1 });
@@ -693,7 +693,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
       const r = await rig();
       try {
         // The flag is set where the follower cannot see it; the next followed write of a source carries it.
-        await ctx.primary().executeRaw('SELECT gbrain_owner_only_hold()');
+        await ctx.primary().executeRaw('SELECT tenxbrain_owner_only_hold()');
         await r.wrapped.markSourceSynced('default');
         await r.settle();
         expect((await (r.store as unknown as RustStore).brain.ownerOnlyMarkState()).held).toBe(true);
@@ -704,7 +704,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
       const r = await rig();
       const primary = ctx.primary();
       const held = async () => ({
-        primary: (await primary.executeRaw<{ held: boolean }>('SELECT gbrain_owner_only_held() AS held'))[0]?.held,
+        primary: (await primary.executeRaw<{ held: boolean }>('SELECT tenxbrain_owner_only_held() AS held'))[0]?.held,
         store: (await (r.store as unknown as RustStore).brain.ownerOnlyMarkState()).held,
       });
       try {
@@ -729,13 +729,13 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
       const r = await rig();
       const primary = ctx.primary();
       const state = async () => await (r.store as unknown as RustStore).brain.ownerOnlyMarkState();
-      const [{ def }] = await primary.executeRaw<{ def: string }>("SELECT pg_get_functiondef('gbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
+      const [{ def }] = await primary.executeRaw<{ def: string }>("SELECT pg_get_functiondef('tenxbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
       try {
         await primary.executeRaw("INSERT INTO owner_only_marks (row_table, row_id) VALUES ('*', 'unguarded')");
         expect((await r.reconciler.run('dirty', ['owner_only_marks'])).error).toBeUndefined();
         expect((await state()).closed).toBe(true);
         // Row-level security now hides the mark from this login: it reads as gone, though the primary still has it.
-        await primary.executeRaw("CREATE OR REPLACE FUNCTION gbrain_owner_only_marks_denied(p_cmd TEXT) RETURNS boolean LANGUAGE sql STABLE AS 'SELECT true'");
+        await primary.executeRaw("CREATE OR REPLACE FUNCTION tenxbrain_owner_only_marks_denied(p_cmd TEXT) RETURNS boolean LANGUAGE sql STABLE AS 'SELECT true'");
         await primary.executeRaw("DELETE FROM owner_only_marks WHERE row_table = '*'");
         const pass = await r.reconciler.run('full');
         expect(pass.error).toBe('owner_only_marks_unreadable');
@@ -755,7 +755,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
       const reads$ = {
         pauseMs: 0, close: () => base.close(),
         read: <T>(fn: Parameters<typeof base.read<T>>[0]) => base.read((tx, query, marks) => fn(tx, (async (sql: string, params?: unknown[]) =>
-          /gbrain_owner_only_marks_denied\('r'\)/.test(sql) ? [{ denied: ++checks === 1 ? 'false' : 'true' }] : query(sql, params)) as typeof query, marks)),
+          /tenxbrain_owner_only_marks_denied\('r'\)/.test(sql) ? [{ denied: ++checks === 1 ? 'false' : 'true' }] : query(sql, params)) as typeof query, marks)),
       };
       const state = async () => await (r.store as unknown as RustStore).brain.ownerOnlyMarkState();
       try {
@@ -779,7 +779,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
       const reads$ = {
         pauseMs: 0, close: () => base.close(),
         read: <T>(fn: Parameters<typeof base.read<T>>[0]) => base.read((tx, query, marks) => fn(tx, (async (sql: string, params?: unknown[]) => {
-          if (!/gbrain_owner_only_marks_denied\('r'\)/.test(sql)) return query(sql, params);
+          if (!/tenxbrain_owner_only_marks_denied\('r'\)/.test(sql)) return query(sql, params);
           small.stop();
           return [{ denied: 'true' }];
         }) as typeof query, marks)),
@@ -798,10 +798,10 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
     test('marks a pass cannot read leave the coverage watermark invalid until a pass reads them in full', async () => {
       const r = await rig();
       const primary = ctx.primary();
-      const [{ def }] = await primary.executeRaw<{ def: string }>("SELECT pg_get_functiondef('gbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
+      const [{ def }] = await primary.executeRaw<{ def: string }>("SELECT pg_get_functiondef('tenxbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
       try {
         expect(status(r).follower.coverage_watermark.valid).toBe(true);
-        await primary.executeRaw("CREATE OR REPLACE FUNCTION gbrain_owner_only_marks_denied(p_cmd TEXT) RETURNS boolean LANGUAGE sql STABLE AS 'SELECT true'");
+        await primary.executeRaw("CREATE OR REPLACE FUNCTION tenxbrain_owner_only_marks_denied(p_cmd TEXT) RETURNS boolean LANGUAGE sql STABLE AS 'SELECT true'");
         const pass = await r.reconciler.run('dirty', ['owner_only_marks']);
         expect(pass.error).toBe('owner_only_marks_unreadable');
         expect(status(r).follower.coverage_watermark).toMatchObject({ valid: false, invalidated_reason: 'owner_only_marks_unreadable' });
@@ -856,7 +856,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
       const reads$ = {
         pauseMs: 0, close: () => base.close(),
         read: <T>(fn: Parameters<typeof base.read<T>>[0]) => base.read((tx, query, marks) => fn(tx, (async (sql: string, params?: unknown[]) => {
-          if (!denied || !/gbrain_owner_only_marks_denied\('r'\)/.test(sql)) return query(sql, params);
+          if (!denied || !/tenxbrain_owner_only_marks_denied\('r'\)/.test(sql)) return query(sql, params);
           small.stop();
           return [{ denied: 'true' }];
         }) as typeof query, marks)),
@@ -1915,7 +1915,7 @@ export function defineFollowScenarios(ctx: FollowScenarioContext): void {
         expect(first.error).toBeUndefined();
         // A managed brain accepts canonical writes only from a writer that names its source, as the persistence coordinator does.
         await r.wrapped.transaction(async (tx) => {
-          await tx.executeRaw("SELECT set_config('gbrain.write_sources', '[\"default\"]', true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.write_sources', '[\"default\"]', true)");
           await tx.putPage('people/bob-example', PERSON('Bob Example'));
           await tx.addLink('people/bob-example', 'companies/acme-example', 'works at', 'works_at');
           await tx.deletePage('people/alice-example');

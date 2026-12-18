@@ -85,7 +85,7 @@ describe('strict-regex blast radius — patterns.ts + synthesize.ts (codex r2 P1
       ['synthesize', synthesize.reverseWriteRefs],
     ] as const) {
       test(`${name}: snake_id and traversal ids throw and write nothing`, async () => {
-        const brainDir = mkdtempSync(join(tmpdir(), `gbrain-strict-source-${name}-`));
+        const brainDir = mkdtempSync(join(tmpdir(), `tenxbrain-strict-source-${name}-`));
         try {
           for (const bad of ['snake_id', '../escape']) {
             await expect(

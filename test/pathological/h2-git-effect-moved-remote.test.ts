@@ -5,13 +5,13 @@
  * effect pushes. When another machine pushed to the same branch first, the push is rejected as non-fast-forward.
  * The effect then publishes through the shared keep-checkout publish: the remote commits are merged in memory and
  * the merge is pushed, the effect commits, and the checkout (HEAD and files) stays where it was, so
- * `gbrain sources refresh` stays the only importer of remote files. An effect such a rejection parked before this
+ * `tenxbrain sources refresh` stays the only importer of remote files. An effect such a rejection parked before this
  * release goes through `retry-effects <source> --parked-pushes`, which doctor names. When both sides changed the
  * page file, the effect holds with `integrate_conflict`: nothing is pushed, the checkout stays, and doctor and
- * `gbrain sync status` name the user's choice (`--keep-checkout --resolve`); after the choice is pushed the effect
+ * `tenxbrain sync status` name the user's choice (`--keep-checkout --resolve`); after the choice is pushed the effect
  * commits.
  * Seams: a second clone of the bare remote moves the branch; the publish runs as this checkout's own CLI
- * (GBRAIN_JOB_CHILD_CLI points at src/cli.ts).
+ * (TENX_JOB_CHILD_CLI points at src/cli.ts).
  * Fails when: `pushGitRoot` throws `git_push_unavailable` on a non-fast-forward rejection (master before the fix:
  * the effect retries, parks after five failures, and the commits stay on this host), or the recovery advances or
  * merges into the checkout.
@@ -47,13 +47,13 @@ const page = (body: string) => ({ type: 'note', title: 'Acme example', compiled_
 interface Brain { engine: BrainEngine; home: string; root: string; remote: string; other: string; sourceId: string; worktreeId: string }
 
 async function brain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-h2-'));
-  const cli = join(home, 'gbrain-child');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-h2-'));
+  const cli = join(home, 'tenxbrain-child');
   writeFileSync(cli, `#!/bin/sh\nexec '${process.execPath}' '${resolve(import.meta.dir, '../../src/cli.ts')}' "$@"\n`);
   chmodSync(cli, 0o700);
   try {
-    await withEnv({ GBRAIN_HOME: join(home, 'home'), GBRAIN_AUDIT_DIR: join(home, 'audit'), GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined,
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', GBRAIN_JOB_CHILD_CLI: cli }, async () => {
+    await withEnv({ TENX_HOME: join(home, 'home'), TENX_AUDIT_DIR: join(home, 'audit'), TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined,
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_GIT_ALLOW_FILE_TRANSPORT: '1', TENX_JOB_CHILD_CLI: cli }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         const remote = join(home, 'remote.git'), root = join(home, 'brain'), other = join(home, 'other');
@@ -145,8 +145,8 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       const doctor = await checkParkedEffects(b.engine, [b.sourceId]);
       expect(doctor.status).toBe('warn');
       expect(doctor.details).toMatchObject({ git_push_holds: [{ source_id: b.sourceId, root: b.root, retrying: 0, parked: 1, codes: ['git_push_unavailable'], conflict: null,
-        fix: { actor: 'agent', argv: ['gbrain', 'sources', 'writer', 'retry-effects', b.sourceId, '--parked-pushes'] } }] });
-      expect(doctor.message).toContain(`gbrain sources writer retry-effects ${b.sourceId} --parked-pushes`);
+        fix: { actor: 'agent', argv: ['tenxbrain', 'sources', 'writer', 'retry-effects', b.sourceId, '--parked-pushes'] } }] });
+      expect(doctor.message).toContain(`tenxbrain sources writer retry-effects ${b.sourceId} --parked-pushes`);
       const preview = await runPersistenceAdministration(b.engine, 'writer_retry_effects', { source_id: b.sourceId, parked_pushes: true, dry_run: true });
       expect(preview).toMatchObject({ action: 'writer_retry_parked_pushes', dry_run: true, status: 'ok', requests: 1, queued: 1, refused: [] });
       expect(await effect(b.engine, id)).toMatchObject({ state: 'failed', error_code: 'targets_parked' });
@@ -174,7 +174,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       const hold = status.git_push_holds[0]!;
       expect(hold).toMatchObject({ retrying: 1, parked: 0, codes: ['integrate_conflict'], conflict: { paths: ['notes/acme-conflict.md'], remote: theirs } });
       expect(hold.fix).toMatchObject({ ask_user: true, actor: 'user',
-        argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', b.root, '--expect-remote', theirs, '--resolve', 'notes/acme-conflict.md=<ours|theirs>'] });
+        argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', b.root, '--expect-remote', theirs, '--resolve', 'notes/acme-conflict.md=<ours|theirs>'] });
       expect(hold.fix.user_message).toContain('Which version should win');
       expect(status.next).toEqual(hold.fix);
       expect((await checkParkedEffects(b.engine, [b.sourceId])).status).toBe('warn');

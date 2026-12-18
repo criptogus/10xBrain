@@ -1,5 +1,5 @@
 /**
- * #7180: get_page section and grep (gbrain get --section / --grep).
+ * #7180: get_page section and grep (tenxbrain get --section / --grep).
  *
  * 1. Protects: a section is the first heading whose text equals the request
  *    (case-insensitive) down to the next heading of the same or higher level,
@@ -20,7 +20,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operations, OperationError, type OperationContext } from '../src/core/operations.ts';
 import { importFromContent } from '../src/core/import-file.ts';
@@ -38,7 +38,7 @@ import { asOwner } from './helpers/owner-tier.ts';
 const getPage = operations.find(o => o.name === 'get_page')!;
 let engine: BrainEngine;
 
-const ctx = (remote: boolean): OperationContext => ({ engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
+const ctx = (remote: boolean): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
   sourceId: 'default', ...(remote ? { transport: 'http', auth: { token: 'fixture', clientId: 'slice-client', principal: { kind: 'oauth_client', id: 'slice-client' },
     scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } : {}) } as unknown as OperationContext);
 const get = async (params: Record<string, unknown>, remote = false) => await getPage.handler(ctx(remote), params) as Record<string, any>;
@@ -500,7 +500,7 @@ for (const kind of testBackends()) {
   });
 }
 
-describe('gbrain get --section / --grep', () => {
+describe('tenxbrain get --section / --grep', () => {
   test('the flags parse to get_page params', () => {
     expect(parseOpArgs(getPage, ['notes/a', '--section', 'Next Steps'])).toEqual({ slug: 'notes/a', section: 'Next Steps' });
     expect(parseOpArgs(getPage, ['notes/a', '--grep', 'widget', '--context', '2'])).toEqual({ slug: 'notes/a', grep: 'widget', context: 2 });

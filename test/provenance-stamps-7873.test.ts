@@ -55,7 +55,7 @@ for (const kind of testBackends()) {
         if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
         else { await disposePersistenceConsumer(engine); await resetPgliteState(engine as PGLiteEngine); }
         resetGateway();
-        tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-7873-'));
+        tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-7873-'));
         brainDir = path.join(tmpRoot, 'brain');
         fs.mkdirSync(brainDir, { recursive: true });
         if (repo) await engine.setConfig('sync.repo_path', brainDir);
@@ -63,7 +63,7 @@ for (const kind of testBackends()) {
         // Postgres writes through to a repository only from a bound source, through a verified local writer.
         registration = null;
         if (repo && kind === 'postgres') {
-          registration = await withEnv({ GBRAIN_HOME: path.join(tmpRoot, 'home') }, async () => {
+          registration = await withEnv({ TENX_HOME: path.join(tmpRoot, 'home') }, async () => {
             await claimWorktree(engine, 'default', brainDir);
             return registerLocalWriter(engine, 'stdio', { sourceIds: ['default'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['inbox'] });
           });
@@ -78,7 +78,7 @@ for (const kind of testBackends()) {
       const ctx = (remote = true) => ({ engine, config: { engine: kind, embedding_disabled: true }, logger: { info() {}, warn() {}, error() {} },
         dryRun: false, remote, sourceId: 'default' }) as unknown as OperationContext;
       const call = (name: string, params: Record<string, unknown>, c = ctx()) =>
-        withEnv({ GBRAIN_HOME: path.join(tmpRoot, 'home') }, () => {
+        withEnv({ TENX_HOME: path.join(tmpRoot, 'home') }, () => {
           const run = () => operations.find(o => o.name === name)!.handler(c, params);
           return registration ? withVerifiedLocalRegistration(engine, registration, run) : run();
         }) as Promise<Record<string, any>>;

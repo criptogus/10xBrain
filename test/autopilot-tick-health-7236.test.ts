@@ -83,7 +83,7 @@ for (const kind of testBackends()) {
     let close: () => Promise<void>;
     let home: string;
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), 'gbrain-tick-health-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-tick-health-'));
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else {
         engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
@@ -94,7 +94,7 @@ for (const kind of testBackends()) {
     afterAll(async () => { await close?.(); rmSync(home, { recursive: true, force: true }); });
 
     test('one dispatch tick computes the health aggregate once and the interval routes on that snapshot', async () => {
-      await withEnv({ GBRAIN_HOME: home, HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home, HOME: home }, async () => {
         const spy = countHealthReads(engine);
         try {
           const { value, lines } = await oneTick(engine);
@@ -108,7 +108,7 @@ for (const kind of testBackends()) {
     }, 120_000);
 
     test('a timed-out health aggregate reports degraded: no failed cycle, no healthy sleep, no doubled interval, still one read', async () => {
-      await withEnv({ GBRAIN_HOME: home, HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home, HOME: home }, async () => {
         const spy = countHealthReads(engine, statementTimeout);
         try {
           const { value, lines } = await oneTick(engine, 300);
@@ -125,7 +125,7 @@ for (const kind of testBackends()) {
     }, 120_000);
 
     test('a health read error other than a timeout still fails the cycle', async () => {
-      await withEnv({ GBRAIN_HOME: home, HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home, HOME: home }, async () => {
         const spy = countHealthReads(engine, () => Object.assign(new Error('relation does not exist'), { code: '42P01' }));
         try {
           const { value } = await oneTick(engine, 300);

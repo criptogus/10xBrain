@@ -36,7 +36,7 @@ describe('effects drain latency (PGLite)', () => {
   let engine: PGLiteEngine;
   let scratch: string;
   beforeAll(async () => {
-    scratch = mkdtempSync(join(tmpdir(), 'gbrain-drain-latency-'));
+    scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-drain-latency-'));
     configureGateway({ embedding_model: MODEL, embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'sk-test-not-used' } });
     engine = new PGLiteEngine();
     await engine.connect({ database_path: join(scratch, 'brain') }); await engine.initSchema();
@@ -75,7 +75,7 @@ describe('effects drain latency (PGLite)', () => {
     const requestCols = await columns('persistence_requests', ['id', 'request_id', 'sequence']);
     const effectCols = await columns('persistence_effects', ['id', 'request_id']);
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
       await tx.executeRaw(`CREATE TEMP TABLE clone_ids ON COMMIT DROP AS SELECT gen_random_uuid() AS id, gen_random_uuid() AS request_id FROM generate_series(1,${BACKLOG})`);
       await tx.executeRaw(`INSERT INTO persistence_requests (id, request_id, ${requestCols.join(',')})
         SELECT c.id, c.request_id, ${requestCols.map(col => `r.${col}`).join(',')} FROM clone_ids c CROSS JOIN persistence_requests r WHERE r.id=$1::uuid`, [row.id]);
@@ -87,7 +87,7 @@ describe('effects drain latency (PGLite)', () => {
     return slug;
   }
 
-  test(`a tool call answers within ${DRAIN_ANSWER_BOUND_MS} ms while ${BACKLOG} no-op embedding effects drain`, () => withEnv({ GBRAIN_HOME: scratch }, async () => {
+  test(`a tool call answers within ${DRAIN_ANSWER_BOUND_MS} ms while ${BACKLOG} no-op embedding effects drain`, () => withEnv({ TENX_HOME: scratch }, async () => {
     const slug = await backlog();
     // A CLI process (which may print --json on stdout) never writes the drain notice; only serve does.
     const stderrWrite = process.stderr.write.bind(process.stderr);

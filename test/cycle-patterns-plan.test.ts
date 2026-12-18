@@ -97,7 +97,7 @@ describe('runPhasePatterns budget sizing (#6177)', () => {
   const jobs = async () => (await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM minion_jobs WHERE name = 'subagent'`))[0].n;
 
   test('a budget below the recent runtime skips before any submit and counts the skip', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-plan-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-plan-'));
     try {
       await engine.setConfig(PATTERNS_LAST_RUN_KEY, JSON.stringify(run({ duration_ms: 60 * MIN, reflections: 5, at: new Date().toISOString() })));
       const result = await withEnv({ ANTHROPIC_API_KEY: 'sk-ant-test' }, () =>
@@ -105,7 +105,7 @@ describe('runPhasePatterns budget sizing (#6177)', () => {
       expect(result.status).toBe('skipped');
       expect(result.details).toMatchObject({ reason: 'insufficient_cycle_budget', cause: 'budget_below_recent_runtime',
         reflections_selected: 5, reflections_submitted: 0 });
-      expect((result.details.fix as { argv: string[] }).argv).toEqual(['gbrain', 'dream', '--phase', 'patterns']);
+      expect((result.details.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'dream', '--phase', 'patterns']);
       expect(await jobs()).toBe(0);
       expect(JSON.parse((await engine.getConfig(PATTERNS_LAST_RUN_KEY))!).budget_skips).toBe(1);
     } finally { rmSync(brainDir, { recursive: true, force: true }); }
@@ -124,7 +124,7 @@ describe('runPhasePatterns budget sizing (#6177)', () => {
   });
 
   test('a child that ends without completing still records last_run', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-plan-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-plan-'));
     try {
       await withEnv({ ANTHROPIC_API_KEY: 'sk-ant-test' }, () => runPhasePatterns(engine, { brainDir, dryRun: false }));
       const last = JSON.parse((await engine.getConfig(PATTERNS_LAST_RUN_KEY)) ?? 'null') as PatternsLastRun;

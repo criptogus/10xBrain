@@ -18,18 +18,18 @@ import { assertSafeE2eDatabaseUrl } from './db-guard.ts';
  * randomized clients, no providers, no production database or native-app claim. */
 export async function harnessAccessJourney(databaseUrl?: string) {
   if (databaseUrl) assertSafeE2eDatabaseUrl(databaseUrl);
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-harness-http-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-harness-http-'));
   const seed = randomBytes(6).toString('hex');
   const name = `harness-${seed}`;
   const adminToken = `fixture-admin-${randomBytes(24).toString('hex')}`;
   const cfg = databaseUrl ? { engine: 'postgres' as const, database_url: databaseUrl }
-    : { engine: 'pglite' as const, database_path: join(root, '.gbrain', 'brain.pglite') };
+    : { engine: 'pglite' as const, database_path: join(root, '.tenxbrain', 'brain.pglite') };
   const probe = createServer(); probe.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => probe.once('listening', resolve));
   const port = (probe.address() as AddressInfo).port; await new Promise<void>(resolve => probe.close(() => resolve()));
   const base = `http://127.0.0.1:${port}`;
-  const env = keylessBrainEnv(process.env, root, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined,
-    GBRAIN_BRAIN_ID: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_ADMIN_BOOTSTRAP_TOKEN: adminToken });
+  const env = keylessBrainEnv(process.env, root, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined,
+    TENX_BRAIN_ID: undefined, TENX_SOURCE: undefined, TENX_SKIP_STARTUP_HOOKS: '1', TENX_ADMIN_BOOTSTRAP_TOKEN: adminToken });
   let child: ReturnType<typeof Bun.spawn> | undefined;
   let client: Client | undefined;
   let stderr: Promise<string> | undefined;
@@ -38,9 +38,9 @@ export async function harnessAccessJourney(databaseUrl?: string) {
   let legacyIngestClient: string | undefined;
   let ingestRequestsCompleted = false;
   try {
-    mkdirSync(join(root, '.gbrain'), { mode: 0o700 });
-    writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({ ...cfg, embedding_disabled: true }), { mode: 0o600 });
-    await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    mkdirSync(join(root, '.tenxbrain'), { mode: 0o700 });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ ...cfg, embedding_disabled: true }), { mode: 0o600 });
+    await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const engine = await createEngine(cfg); await engine.connect(cfg);
       try { await engine.initSchema(); } finally { await engine.disconnect(); }
     });
@@ -53,7 +53,7 @@ export async function harnessAccessJourney(databaseUrl?: string) {
       await new Promise(resolve => setTimeout(resolve, 100));
     }
     expect(ready).toBe(true);
-    const discovery = await (await fetch(`${base}/.well-known/gbrain`)).json() as any;
+    const discovery = await (await fetch(`${base}/.well-known/tenxbrain`)).json() as any;
     expect(JSON.stringify(discovery)).toContain('memory-writer');
     expect(JSON.stringify(discovery)).not.toContain('client_secret');
     const denied = await fetch(`${base}/admin/api/grants`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
@@ -91,7 +91,7 @@ export async function harnessAccessJourney(databaseUrl?: string) {
     expect(cliReport.native_harness.status).toBe('unverified');
     expect(cliVerified.stdout).not.toContain(credentials.client_secret!);
     const login = await fetch(`${base}/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: adminToken }) });
-    const cookie = login.headers.get('set-cookie')!.match(/gbrain_admin=[^;]+/)![0];
+    const cookie = login.headers.get('set-cookie')!.match(/tenxbrain_admin=[^;]+/)![0];
     const admin = async (body: Record<string, unknown>) => {
       const r = await fetch(`${base}/admin/api/grants`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify(body) });
       return { status: r.status, value: await r.json() as any };
@@ -131,10 +131,10 @@ export async function harnessAccessJourney(databaseUrl?: string) {
     // Thin adapters remain full; a native adapter lets the operator select verbs.
     const verbs = await admin({ name, clientId: credentials.client_id, expectedRevision: changed.value.grant.revision, harness: 'generic', profile: 'memory-writer', url: `${base}/mcp`, patch: { surface: 'verbs' } });
     expect(verbs.status).toBe(200);
-    client = new Client({ name: 'gbrain-harness-test', version: '1' }, { capabilities: {} });
+    client = new Client({ name: 'tenxbrain-harness-test', version: '1' }, { capabilities: {} });
     await client.connect(new StreamableHTTPClientTransport(new URL(credentials.mcp_url), { requestInit: { headers: { Authorization: `Bearer ${credentials.access_token}` } } }));
     const list = await client.listTools(); expect(list.tools).toHaveLength(7);
-    const resource = await client.readResource({ uri: 'gbrain://capabilities' });
+    const resource = await client.readResource({ uri: 'tenxbrain://capabilities' });
     const capability = JSON.parse((resource.contents[0] as { text: string }).text);
     expect(capability.available_operations.sort()).toEqual(list.tools.map(t => t.name).sort());
     const hidden = await client.callTool({ name: 'whoami', arguments: {} }); expect(hidden.isError).toBe(true);
@@ -147,7 +147,7 @@ export async function harnessAccessJourney(databaseUrl?: string) {
     const delegated = await admin({ name: `${name}-delegate`, harness: 'generic', profile: 'delegating-agent', url: `${base}/mcp`, patch: { boundTools: ['search'] } });
     expect(delegated.status).toBe(200); clientIds.push(delegated.value.grant.clientId);
     expect(delegated.value.grant.budgetUsdPerDay).toBeNull();
-    client = new Client({ name: 'gbrain-delegation-test', version: '1' }, { capabilities: {} });
+    client = new Client({ name: 'tenxbrain-delegation-test', version: '1' }, { capabilities: {} });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${delegated.value.credentials.access_token}` } } }));
     const preview = await client.callTool({ name: 'submit_agent', arguments: { prompt: 'Return fixture only', dry_run: true } }); expect(preview.isError).not.toBe(true);
     const attempts = await Promise.all([1, 2, 3].map(i => client!.callTool({ name: 'submit_agent', arguments: { prompt: `Return fixture ${i}` } })));
@@ -162,7 +162,7 @@ export async function harnessAccessJourney(databaseUrl?: string) {
       const killTimer = setTimeout(() => child!.kill(9), 3000);
       await child.exited; clearTimeout(killTimer); await stderr;
     }
-    if (clientIds.length) await withEnv({ GBRAIN_HOME: root }, async () => {
+    if (clientIds.length) await withEnv({ TENX_HOME: root }, async () => {
       const engine = await createEngine(cfg); await engine.connect(cfg);
       try {
         if (ingestRequestsCompleted) {

@@ -45,7 +45,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  tempDir = mkdtempSync(join(tmpdir(), 'gbrain-3957-'));
+  tempDir = mkdtempSync(join(tmpdir(), 'tenxbrain-3957-'));
 });
 
 afterEach(() => {

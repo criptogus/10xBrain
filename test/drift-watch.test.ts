@@ -12,7 +12,7 @@ import {
   matchesWatchPattern,
   watchedFilesDrifted,
   filesDriftedSince,
-  resolveGbrainSourceRoot,
+  resolvetenxbrainSourceRoot,
 } from '../src/core/eval/drift-watch.ts';
 
 const created: string[] = [];
@@ -171,15 +171,15 @@ describe('filesDriftedSince refreshes a racy index after a slow diff', () => {
   });
 });
 
-describe('resolveGbrainSourceRoot (#4606)', () => {
+describe('resolvetenxbrainSourceRoot (#4606)', () => {
   test('resolves this source checkout from the module location', () => {
-    const root = resolveGbrainSourceRoot();
+    const root = resolvetenxbrainSourceRoot();
     expect(root).not.toBeNull();
     expect(existsSync(join(root!, 'src', 'cli.ts'))).toBe(true);
   });
 
   test('compiled-binary virtual URL resolves to null', () => {
-    expect(resolveGbrainSourceRoot('file:///$bunfs/root/src/core/eval/drift-watch.ts')).toBeNull();
+    expect(resolvetenxbrainSourceRoot('file:///$bunfs/root/src/core/eval/drift-watch.ts')).toBeNull();
   });
 
   test('a package dir without .git is not a source checkout', () => {
@@ -189,6 +189,6 @@ describe('resolveGbrainSourceRoot (#4606)', () => {
     mkdirSync(join(pkg, 'skills'), { recursive: true });
     writeFileSync(join(pkg, 'src', 'cli.ts'), '');
     writeFileSync(join(pkg, 'skills', 'RESOLVER.md'), '');
-    expect(resolveGbrainSourceRoot(`file://${join(pkg, 'src', 'core', 'eval', 'drift-watch.ts')}`)).toBeNull();
+    expect(resolvetenxbrainSourceRoot(`file://${join(pkg, 'src', 'core', 'eval', 'drift-watch.ts')}`)).toBeNull();
   });
 });

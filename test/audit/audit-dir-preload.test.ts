@@ -1,9 +1,9 @@
 /**
  * Regression gate for #2823: the shared test bootstrap
  * (`test/helpers/audit-dir-preload.ts`, wired via `bunfig.toml`'s
- * `preload`) must redirect `GBRAIN_AUDIT_DIR` to a per-run scratch
+ * `preload`) must redirect `TENX_AUDIT_DIR` to a per-run scratch
  * directory BEFORE any test file runs, so audit-emitting code paths never
- * fall through to the operator's real `~/.gbrain/audit/`.
+ * fall through to the operator's real `~/.tenxbrain/audit/`.
  *
  * Before the fix, `test/import-file.test.ts`'s oversize-content boundary
  * fixture (`'borderline-slug'`) fired a real `soft_block` content-sanity
@@ -25,26 +25,26 @@ import {
 import { assessContentSanity } from '../../src/core/content-sanity.ts';
 
 describe('shared test-bootstrap audit isolation (#2823)', () => {
-  test('GBRAIN_AUDIT_DIR is set by the preload to a scratch dir, not the real ~/.gbrain/audit', () => {
-    const dir = process.env.GBRAIN_AUDIT_DIR;
+  test('TENX_AUDIT_DIR is set by the preload to a scratch dir, not the real ~/.tenxbrain/audit', () => {
+    const dir = process.env.TENX_AUDIT_DIR;
     expect(dir).toBeTruthy();
-    expect(dir).not.toBe(join(homedir(), '.gbrain', 'audit'));
+    expect(dir).not.toBe(join(homedir(), '.tenxbrain', 'audit'));
     // mkdtempSync(tmpdir(), ...) always lives directly under os.tmpdir().
     expect(dir!.startsWith(tmpdir())).toBe(true);
   });
 
   test('resolveAuditDir() resolves to the preload-set scratch dir', () => {
-    const expected = process.env.GBRAIN_AUDIT_DIR;
+    const expected = process.env.TENX_AUDIT_DIR;
     expect(expected).toBeTruthy();
     expect(resolveAuditDir()).toBe(expected!);
   });
 
-  test('an oversize content-sanity event (the import-file.test.ts "borderline-slug" shape) never reaches the real ~/.gbrain/audit', () => {
+  test('an oversize content-sanity event (the import-file.test.ts "borderline-slug" shape) never reaches the real ~/.tenxbrain/audit', () => {
     // Unique per test-run so a stale match from a prior manual run can
     // never produce a false pass.
     const sentinelSlug = `borderline-slug-audit-dir-preload-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-    const realAuditDir = join(homedir(), '.gbrain', 'audit');
+    const realAuditDir = join(homedir(), '.tenxbrain', 'audit');
     const realAuditFile = join(realAuditDir, computeContentSanityAuditFilename());
 
     // Reproduce the exact disposition the leaking fixture hits: body bytes
@@ -68,10 +68,10 @@ describe('shared test-bootstrap audit isolation (#2823)', () => {
     expect(found).toBeDefined();
     expect(found?.event_type).toBe('soft_block');
 
-    // 2. The real ~/.gbrain/audit content-sanity file for the current ISO
+    // 2. The real ~/.tenxbrain/audit content-sanity file for the current ISO
     //    week — if it exists at all on this machine — does NOT contain the
     //    sentinel slug. This is the actual regression: before the fix, this
-    //    assertion would fail on any machine with a real ~/.gbrain.
+    //    assertion would fail on any machine with a real ~/.tenxbrain.
     if (existsSync(realAuditFile)) {
       const contents = readFileSync(realAuditFile, 'utf8');
       expect(contents).not.toContain(sentinelSlug);

@@ -13,7 +13,7 @@
  *   embedding on, and refuses a foreign-OS path the same way;
  * - a queued sync job on a relative anchor completes as a skip carrying the ask-the-user fix (no stored path);
  * - page and fact writes record the database-only reason relative_root;
- * - gbrain dream names the failed phase's ask-the-user fix instead of a rerun that refuses again.
+ * - tenxbrain dream names the failed phase's ask-the-user fix instead of a rerun that refuses again.
  *
  * PGLite always; Postgres when DATABASE_URL is set (test/e2e/stored-root-followups-7646-postgres.test.ts).
  */
@@ -65,8 +65,8 @@ for (const backend of testBackends()) {
     let engine: BrainEngine, close: () => Promise<void>, home: string, folder: string, previousCwd: string;
 
     beforeEach(async () => {
-      home = mkdtempSync(join(tmpdir(), 'gbrain-7646-home-'));
-      folder = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-7646-unrelated-')));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-7646-home-'));
+      folder = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-7646-unrelated-')));
       writeFileSync(join(folder, 'notes.md'), '---\ntype: note\ntitle: Notes\n---\n\nA note that is not part of any brain.\n');
       ({ engine, close } = await isolatedSharedSkillsEngine(databaseUrl));
       previousCwd = process.cwd();
@@ -87,7 +87,7 @@ for (const backend of testBackends()) {
       execSync('git add -A && git commit -q -m initial', { cwd: repo, stdio: 'pipe' });
       return repo;
     };
-    const sync = async (opts: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, async () => {
+    const sync = async (opts: Record<string, unknown>) => withEnv({ TENX_HOME: home }, async () => {
       const { performSync } = await import('../src/commands/sync.ts');
       return performSync(engine, { ...SYNC, ...opts }).then(() => null, (error: unknown) => error as { code?: string; message?: string; suggestion?: string; fix?: { argv?: string[] } });
     });
@@ -100,7 +100,7 @@ for (const backend of testBackends()) {
         spyOn(process.stderr, 'write').mockImplementation(((chunk: unknown) => { lines.push(String(chunk)); return true; }) as never),
         spyOn(process, 'exit').mockImplementation(((code?: number) => { exit = code; throw new Error(`__exit__${code}`); }) as never)];
       try {
-        await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined }, run);
+        await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined }, run);
       } catch (error) {
         if (!String(error).includes('__exit__')) refused = error as { code?: string };
       } finally {
@@ -116,7 +116,7 @@ for (const backend of testBackends()) {
     //   sync.repo_path; fails_when=sourceCommitAnchorAllowed treats the relative key as no identity and bootstraps;
     //   why_new=the #7630 commit-anchor cases always store an absolute or relative default row; seam=none; no_claim=the repo_path repoint
     test('a relative sync.repo_path behind a pathless default row refuses the commit anchor and names set-path', async () => {
-      const foreign = gitRepo('gbrain-7646-foreign-');
+      const foreign = gitRepo('tenxbrain-7646-foreign-');
       try {
         await engine.setConfig('sync.repo_path', '.');
         expect((await engine.executeRaw<{ local_path: string | null }>("SELECT local_path FROM sources WHERE id='default'"))[0]!.local_path).toBeNull();
@@ -124,7 +124,7 @@ for (const backend of testBackends()) {
         expect(await sourceCommitAnchorAllowed(engine, 'default', foreign)).toEqual({ owns: false, configured: '.' });
         const { lines } = await cli(() => writeSyncAnchor(engine, 'default', 'last_commit', 'f'.repeat(40), undefined, foreign));
         expect((await engine.executeRaw<{ last_commit: string | null }>("SELECT last_commit FROM sources WHERE id='default'"))[0]!.last_commit).toBeNull();
-        expect(lines.join('\n')).toContain('gbrain sources set-path default <absolute-directory>');
+        expect(lines.join('\n')).toContain('tenxbrain sources set-path default <absolute-directory>');
       } finally {
         rmSync(foreign, { recursive: true, force: true });
       }
@@ -186,8 +186,8 @@ for (const backend of testBackends()) {
     //   the leak guard refuse every write under sync.repo_path; fails_when=the note is computed only when default has no path;
     //   why_new=the #7630 case has a pathless default; seam=none; no_claim=the write path itself (write-through's leak guard)
     test('doctor names every live pathless source a relative sibling keeps database-only, not only default', async () => {
-      const repo = gitRepo('gbrain-7646-repo-');
-      const own = gitRepo('gbrain-7646-default-');
+      const repo = gitRepo('tenxbrain-7646-repo-');
+      const own = gitRepo('tenxbrain-7646-default-');
       try {
         await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [own]);
         await engine.setConfig('sync.repo_path', repo);
@@ -207,17 +207,17 @@ for (const backend of testBackends()) {
     //   and for a Windows drive path on POSIX; fails_when=the per-source entry carries only free text; why_new=the #7630 --all
     //   case asserts only the error text and seeds only "."; seam=none; no_claim=parallel import workers (--workers 1)
     test.skipIf(process.platform === 'win32')('sync --all --json carries code and fix for a relative and a Windows-absolute source', async () => {
-      const repo = gitRepo('gbrain-7646-all-');
+      const repo = gitRepo('tenxbrain-7646-all-');
       try {
         await engine.executeRaw("UPDATE sources SET local_path='.' WHERE id='default'");
         await engine.executeRaw("INSERT INTO sources (id, name, local_path) VALUES ('notes-a', 'notes-a', $1), ('win-host', 'win-host', $2)", [repo, WINDOWS_PATH]);
         const { lines, exit } = await runSync(['--all', '--no-pull', '--no-embed', '--json', '--workers', '1']);
         const bySource = Object.fromEntries(envelopeOf(lines).sources.map(s => [s.source_id, s]));
         expect(bySource.default).toMatchObject({ status: 'error', code: 'sync_anchor_relative' });
-        expect(bySource.default?.fix?.argv).toEqual(['gbrain', 'sources', 'set-path', 'default', '<dir>']);
+        expect(bySource.default?.fix?.argv).toEqual(['tenxbrain', 'sources', 'set-path', 'default', '<dir>']);
         expect(bySource['win-host']).toMatchObject({ status: 'error', code: 'sync_anchor_relative' });
         expect(bySource['win-host']?.error).toContain('not an absolute path on this host');
-        expect(bySource['win-host']?.fix?.argv).toEqual(['gbrain', 'sources', 'set-path', 'win-host', '<dir>']);
+        expect(bySource['win-host']?.fix?.argv).toEqual(['tenxbrain', 'sources', 'set-path', 'win-host', '<dir>']);
         expect(bySource['notes-a']?.status).not.toBe('error');
         expect(exit).toBe(1);
         expect(existsSync(join(folder, '.git'))).toBe(false);
@@ -230,7 +230,7 @@ for (const backend of testBackends()) {
     //   cwd; fails_when=the --all fan-out guard (run.ts) is removed or moved after the gate; why_new=the #7630 --all case runs
     //   --no-embed; seam=resolveSyncAllEmbedPlan spied to record its sources and stop; no_claim=what the estimate would cost
     test('sync --all with embedding on prices only the absolute source in the cost gate', async () => {
-      const repo = gitRepo('gbrain-7646-gate-');
+      const repo = gitRepo('tenxbrain-7646-gate-');
       try {
         await engine.executeRaw("UPDATE sources SET local_path='.' WHERE id='default'");
         await engine.executeRaw("INSERT INTO sources (id, name, local_path) VALUES ('notes-a', 'notes-a', $1)", [repo]);
@@ -268,14 +268,14 @@ for (const backend of testBackends()) {
       const job = (data: Record<string, unknown>) => ({ id: 1, name: 'sync', data, signal: new AbortController().signal }) as never;
       await engine.executeRaw("UPDATE sources SET local_path='.' WHERE id='default'");
       const relative = await cli(async () => {
-        const result = await withEnv({ GBRAIN_HOME: home }, () => makeSyncHandler(engine)(job({ sourceId: 'default', pull: false, auto_embed_backfill: false })));
+        const result = await withEnv({ TENX_HOME: home }, () => makeSyncHandler(engine)(job({ sourceId: 'default', pull: false, auto_embed_backfill: false })));
         expect(result).toMatchObject({ skipped: true, reason: 'sync_anchor_relative', source_id: 'default',
-          fix: { argv: ['gbrain', 'sources', 'set-path', 'default', '<dir>'], ask_user: true } });
+          fix: { argv: ['tenxbrain', 'sources', 'set-path', 'default', '<dir>'], ask_user: true } });
       });
       expect(relative.refused).toBeUndefined();
       await engine.executeRaw("INSERT INTO sources (id, name, local_path) VALUES ('win-host', 'win-host', $1)", [WINDOWS_PATH]);
       const foreign = await cli(async () => {
-        const result = await withEnv({ GBRAIN_HOME: home }, () => makeSyncHandler(engine)(job({ sourceId: 'win-host', pull: false, auto_embed_backfill: false })));
+        const result = await withEnv({ TENX_HOME: home }, () => makeSyncHandler(engine)(job({ sourceId: 'win-host', pull: false, auto_embed_backfill: false })));
         expect(result).toMatchObject({ skipped: true, reason: 'sync_anchor_relative', source_id: 'win-host' });
         expect(JSON.stringify(result)).not.toContain('brain-example');
       });
@@ -292,7 +292,7 @@ for (const backend of testBackends()) {
       const { resolveFactWriteTarget } = await import('../src/core/persistence/fact-write-target.ts');
       expect(await resolveFactWriteTarget(engine, 'default', { local_path: '.', kind: null }, { fileBacked: false, remote: false }))
         .toEqual({ kind: 'publish', binding: null, databaseOnlyReason: 'relative_root' });
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
         const { operations } = await import('../src/core/operations.ts');
         const put = operations.find(o => o.name === 'put_page')!;
         const local = { engine, config: { engine: backend }, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: 'default', deferEmbeds: true };
@@ -301,14 +301,14 @@ for (const backend of testBackends()) {
       });
       expect(existsSync(join(folder, 'notes'))).toBe(false);
       const { withNoRepoWriteThroughWarning } = await import('../src/core/write-through.ts');
-      expect(withNoRepoWriteThroughWarning<{ written: boolean; skipped?: string; warning?: string }>({ written: false, skipped: 'relative_root' }, 'default').warning).toContain('gbrain sources set-path default <absolute-directory>');
+      expect(withNoRepoWriteThroughWarning<{ written: boolean; skipped?: string; warning?: string }>({ written: false, skipped: 'relative_root' }, 'default').warning).toContain('tenxbrain sources set-path default <absolute-directory>');
     }, 120_000);
 
-    // Value: protects=gbrain dream on a relative default row names the sync phase's ask-the-user step instead of telling the user to
+    // Value: protects=tenxbrain dream on a relative default row names the sync phase's ask-the-user step instead of telling the user to
     //   rerun the phase, which refuses again; fails_when=the cycle_failed line keeps the generic rerun advice; why_new=#7630 pinned
     //   the phase result only; seam=none; no_claim=the --json envelope (needs the CLI's JSON guard; same askPhase lookup)
-    test('gbrain dream names the failed sync phase\'s ask-the-user fix', async () => {
-      const repo = gitRepo('gbrain-7646-dream-');
+    test('tenxbrain dream names the failed sync phase\'s ask-the-user fix', async () => {
+      const repo = gitRepo('tenxbrain-7646-dream-');
       try {
         await engine.executeRaw("UPDATE sources SET local_path='.' WHERE id='default'");
         await engine.setConfig('sync.repo_path', repo);
@@ -317,8 +317,8 @@ for (const backend of testBackends()) {
         expect(exit).toBe(1);
         const text = lines.join('\n');
         expect(text).toContain('the sync phase needs the user before it can run');
-        expect(text).toContain('gbrain sources set-path default <absolute-directory>');
-        expect(text).not.toContain('re-run one with: gbrain dream --phase sync');
+        expect(text).toContain('tenxbrain sources set-path default <absolute-directory>');
+        expect(text).not.toContain('re-run one with: tenxbrain dream --phase sync');
       } finally {
         process.chdir(folder);
         rmSync(repo, { recursive: true, force: true });

@@ -36,7 +36,7 @@ afterEach(async () => { for (const clean of cleanups.splice(0).reverse()) await 
 
 /** An owner whose getHealth runs until its call is cancelled, and whose getConfig answers at once. */
 async function blockingOwner(opts: OwnerServerOptions) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-limits-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-limits-'));
   const ran: string[] = [];
   const owner = {
     kind: 'pglite', capabilities: new Set<string>(),
@@ -58,7 +58,7 @@ const call = (id: number, member: string, args: unknown[]) => ({ t: 'call', id, 
 
 /** An owner whose getHealth ignores its abort and settles only when `release` runs; getConfig answers at once. */
 async function gatedOwner(opts: OwnerServerOptions) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-owner-limits-gated-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-limits-gated-'));
   const ran: string[] = [];
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });

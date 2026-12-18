@@ -41,7 +41,7 @@ function fakePack(pageTypes: string[], linkTypes: string[] = []): ResolvedPack {
 describe('loadActivePackForWriteVocabulary (best-effort loader)', () => {
   test('a rejecting engine.getConfig never throws — no fallback vocabulary is enforced', async () => {
     const engine = { getConfig: async () => { throw new Error('connection lost'); } };
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const pack = await loadActivePackForWriteVocabulary({ engine, remote: true });
       expect(pack).toBeNull();
     });
@@ -49,7 +49,7 @@ describe('loadActivePackForWriteVocabulary (best-effort loader)', () => {
 
   test('an unresolvable pack name → null (no vocabulary to enforce; the write proceeds)', async () => {
     const engine = { getConfig: async () => 'definitely-not-a-real-pack-name' };
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       const pack = await loadActivePackForWriteVocabulary({ engine, remote: true });
       expect(pack).toBeNull();
     });
@@ -57,7 +57,7 @@ describe('loadActivePackForWriteVocabulary (best-effort loader)', () => {
 
   test('env-tier garbage → null too (loader is never a new way for writes to fail)', async () => {
     const engine = { getConfig: async () => null };
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'nope-not-a-pack' }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'nope-not-a-pack' }, async () => {
       expect(await loadActivePackForWriteVocabulary({ engine, remote: false })).toBeNull();
     });
   });
@@ -102,7 +102,7 @@ describe('add_link dry-run previews the vocabulary rejection', () => {
   function ctx(): OperationContext {
     // dry_run short-circuits before any real engine call; only getConfig
     // (the pack pin) is consulted.
-    const engine = { getConfig: async () => 'gbrain-base' } as unknown as BrainEngine;
+    const engine = { getConfig: async () => 'tenxbrain-base' } as unknown as BrainEngine;
     return {
       engine,
       config: { engine: 'pglite' } as any,
@@ -114,15 +114,15 @@ describe('add_link dry-run previews the vocabulary rejection', () => {
   }
 
   test('an undeclared explicit link_type is rejected BEFORE the dry-run return', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       await expect(
         addLink.handler(ctx(), { from: 'people/alice-example', to: 'orgs/acme-example', link_type: 'definitely_not_a_link_verb' }),
-      ).rejects.toThrow(/link type 'definitely_not_a_link_verb' is not declared in active schema pack 'gbrain-base'/);
+      ).rejects.toThrow(/link type 'definitely_not_a_link_verb' is not declared in active schema pack 'tenxbrain-base'/);
     });
   });
 
   test('a declared link_type still reaches the dry-run preview', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       const pack = await loadActivePackForWriteVocabulary({ engine: ctx().engine, remote: true });
       const declared = pack!.manifest.link_types[0]!.name;
       const result = await addLink.handler(ctx(), { from: 'people/alice-example', to: 'orgs/acme-example', link_type: declared });
@@ -131,7 +131,7 @@ describe('add_link dry-run previews the vocabulary rejection', () => {
   });
 
   test('an omitted link_type is the untyped-edge default — never vocabulary-checked', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await addLink.handler(ctx(), { from: 'people/alice-example', to: 'orgs/acme-example' });
       expect(result).toMatchObject({ dry_run: true, action: 'add_link' });
     });

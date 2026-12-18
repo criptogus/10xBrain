@@ -1,6 +1,6 @@
 /**
- * #4992: every subprocess gbrain launches defaults `windowsHide: true` through
- * src/core/spawn.ts, so a detached gbrain process on Windows (no console)
+ * #4992: every subprocess tenxbrain launches defaults `windowsHide: true` through
+ * src/core/spawn.ts, so a detached tenxbrain process on Windows (no console)
  * stops opening a visible console window for each program it runs.
  *
  * The wrappers are checked for every argument shape Node accepts, and the
@@ -128,7 +128,7 @@ describe('the spawn sites behind the reported windows pass windowsHide: true', (
   });
 
   test("the Stop-hook push's git commands", () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-push-git-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-push-git-'));
     try {
       const git = spyOn(childProcess, 'execFileSync');
       resolveWorkspaceRoot(dir);
@@ -147,7 +147,7 @@ describe('the spawn sites behind the reported windows pass windowsHide: true', (
   });
 
   test("bootstrap verify's deny-glob check (git ls-files)", () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-verify-git-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-verify-git-'));
     try {
       const git = spyOn(childProcess, 'execFileSync').mockImplementation((() => '') as never);
       checkDenyGlobs(dir);
@@ -187,7 +187,7 @@ describe('Windows process-tree termination (signalProcessTree)', () => {
   });
 
   test.skipIf(process.platform !== 'win32')('natively, SIGKILL ends a grandchild and a second call reports the tree gone', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-taskkill-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-taskkill-'));
     const pidFile = join(dir, 'grandchild.pid');
     const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
     try {

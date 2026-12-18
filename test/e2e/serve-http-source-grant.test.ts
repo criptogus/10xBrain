@@ -14,7 +14,7 @@
  *     → OperationContext.localFederatedSourceIds
  *     → federatedSearchScope (get_page / list_pages / search / query).
  *
- * Wire-visible consequences asserted over a real `gbrain serve --http` on
+ * Wire-visible consequences asserted over a real `tenxbrain serve --http` on
  * real Postgres:
  *   - a LEGACY token WITHOUT a source grant sees exactly the set
  *     localFederatedSourceIds computes (default + federated sources; the
@@ -24,10 +24,10 @@
  *     must NOT widen it, and its own grant still works.
  *
  * AuthInfo.hasSourceGrant itself is pinned at the provider construction site
- * (GBrainOAuthProvider.verifyAccessToken) — the wire cannot surface the flag,
+ * (TenxBrainOAuthProvider.verifyAccessToken) — the wire cannot surface the flag,
  * only its consequences, so the flag gets a direct assertion here too.
  *
- * Run: DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1 \
+ * Run: DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1 \
  *        bun test test/e2e/serve-http-source-grant.test.ts
  */
 
@@ -36,7 +36,7 @@ import { setupDB, teardownDB, getConn, hasDatabase } from './helpers.ts';
 import type { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { hashToken, generateToken } from '../../src/core/utils.ts';
 import { localFederatedSourceIds } from '../../src/core/source-resolver.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import type { AuthInfo } from '../../src/core/ops/contract.ts';
 
@@ -70,7 +70,7 @@ describeE2E('/mcp source-grant wiring — legacy no-grant widening vs granted co
   let expectedFederated: string[] | undefined;
 
   async function insertLegacyToken(name: string, permissions: Record<string, unknown>): Promise<string> {
-    const token = generateToken('gbrain_');
+    const token = generateToken('tenxbrain_');
     // $N::text::jsonb — the sanctioned positional JSONB bind (binds as text,
     // the cast parses it); same shape as serve-http-takes-holders.test.ts.
     await getConn().unsafe(
@@ -123,7 +123,7 @@ describeE2E('/mcp source-grant wiring — legacy no-grant widening vs granted co
     }, { sourceId: PRIV_SOURCE });
 
     // Legacy bearer tokens. permissions WITHOUT source_id is the historical
-    // no-grant floor (`gbrain auth create` writes {takes_holders:[...]});
+    // no-grant floor (`tenxbrain auth create` writes {takes_holders:[...]});
     // permissions WITH a scalar source_id is an operator source grant.
     noGrantToken = await insertLegacyToken('sg-e2e-nogrant', { takes_holders: ['world'] });
     grantedToken = await insertLegacyToken('sg-e2e-granted', { takes_holders: ['world'], source_id: FED_SOURCE });
@@ -221,7 +221,7 @@ describeE2E('/mcp source-grant wiring — legacy no-grant widening vs granted co
   // =========================================================================
 
   test('verifyAccessToken: legacy no-grant token gets hasSourceGrant === false; granted token gets true (construction-site pin)', async () => {
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
 
     const noGrant = (await provider.verifyAccessToken(noGrantToken)) as unknown as AuthInfo;
     // Strict === false — this is the ONLY value noGrantFederatedScope widens

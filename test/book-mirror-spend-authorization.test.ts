@@ -23,7 +23,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-book-mirror-spend-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-book-mirror-spend-'));
   writeFileSync(join(dir, '01-one.txt'), 'Chapter one text about patience and long games.');
   writeFileSync(join(dir, '02-two.txt'), 'Chapter two text about compounding small advantages.');
 });
@@ -40,7 +40,7 @@ async function run(args: string[]): Promise<string> {
     spyOn(process.stdout, 'write').mockImplementation((() => true) as never),
   ];
   try {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_INTERACTIVE: undefined }, () => runBookMirrorCmd(engine, args));
+    await withEnv({ TENX_HOME: dir, TENX_INTERACTIVE: undefined }, () => runBookMirrorCmd(engine, args));
   } finally { for (const s of spies) s.mockRestore(); }
   return err.join('');
 }
@@ -54,7 +54,7 @@ describe('book-mirror spend authorization', () => {
     const records = rows.map(r => parseSpendAuthorization(r.spend_authorization)!);
     expect(new Set(records.map(r => r.group_id)).size).toBe(1);
     expect(records[0]).toMatchObject({ kind: 'authorized', of: 2, command: 'book-mirror', cap_source: 'derived', via: 'yes' });
-    expect(records[0]!.argv).toEqual(['gbrain', 'book-mirror', '--chapters-dir', dir, '--slug', 'a-book', '--model', 'anthropic:claude-opus-4-7']);
+    expect(records[0]!.argv).toEqual(['tenxbrain', 'book-mirror', '--chapters-dir', dir, '--slug', 'a-book', '--model', 'anthropic:claude-opus-4-7']);
     expect(JSON.stringify(rows[0]!.data)).not.toContain('spend_authorization');
     expect(stderr).toContain(`under group ${records[0]!.group_id}`);
   });
@@ -64,7 +64,7 @@ describe('book-mirror spend authorization', () => {
       `SELECT spend_authorization->>'group_id' AS group_id FROM minion_jobs WHERE name = 'subagent' LIMIT 1`);
     const stderr = await run(['--chapters-dir', dir, '--slug', 'a-book', '--model', 'anthropic:claude-opus-4-7', '--max-usd', '20']);
     expect(stderr).toContain(`keep their earlier authorization: group ${group_id}`);
-    expect(stderr).toContain(`gbrain jobs cancel --group ${group_id}`);
+    expect(stderr).toContain(`tenxbrain jobs cancel --group ${group_id}`);
     const groups = await engine.executeRaw<{ g: string }>(`SELECT DISTINCT spend_authorization->>'group_id' AS g FROM minion_jobs`);
     expect(groups).toEqual([{ g: group_id }]);
   });
@@ -83,15 +83,15 @@ describe('book-mirror publication refusals name their next step', () => {
   test('a pending receipt refuses with the read-only write-request fix', async () => {
     const err = (await publishWith({ request_id: '0192a000-0000-7000-8000-000000000009', state: 'queued', retry_after_ms: 500 }))!;
     expect(err.code).toBe('write_pending');
-    expect(err.fix).toMatchObject({ argv: ['gbrain', 'write-request', '--', expect.any(String)], consent: [] });
-    expect(err.suggestion).toContain('gbrain write-request --');
+    expect(err.fix).toMatchObject({ argv: ['tenxbrain', 'write-request', '--', expect.any(String)], consent: [] });
+    expect(err.suggestion).toContain('tenxbrain write-request --');
     expect(err.writeRequest).toMatchObject({ state: 'queued' });
   });
 
   test('a missing receipt refuses with a read of the page', async () => {
     const err = (await publishWith({ ok: true }))!;
     expect(err.code).toBe('storage_error');
-    expect(err.fix).toMatchObject({ argv: ['gbrain', 'get', '--source', 'default', '--', 'media/books/z-book-personalized'], consent: [] });
+    expect(err.fix).toMatchObject({ argv: ['tenxbrain', 'get', '--source', 'default', '--', 'media/books/z-book-personalized'], consent: [] });
   });
 });
 

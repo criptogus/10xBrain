@@ -1,7 +1,7 @@
 /** Existing heavy query corpus; public mutation implementation and metrics live in the shared harness. */
 import { runReadLatencyWorkload } from '../../scripts/persistence/read-workload.ts';
 
-const engine = process.env.GBRAIN_TEST_PERF_ENGINE ?? 'pglite';
+const engine = process.env.TENX_TEST_PERF_ENGINE ?? 'pglite';
 if (engine !== 'pglite' && engine !== 'postgres') throw new Error('Invalid performance engine');
 const result = await runReadLatencyWorkload({ engine, databaseUrl: process.env.DATABASE_URL,
   pages: Number(process.env.BRAIN_PAGES ?? 500), queries: Number(process.env.NUM_QUERIES ?? 200),

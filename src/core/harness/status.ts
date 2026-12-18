@@ -10,17 +10,17 @@ export interface HarnessStatusOptions { harness: string; name?: string; root?: s
 
 export function harnessSharedSkillsRoot(options: HarnessStatusOptions): string | null {
   const adapter = harnessAdapter(options.harness);
-  const name = options.name ?? 'gbrain';
+  const name = options.name ?? 'tenxbrain';
   if (!isValidName(name)) throw new Error('Invalid connection name');
   if (adapter.connection === 'manual') return null;
   if (adapter.connection === 'thin-cli') {
     if (!options.root) throw new Error('An explicit persistent root is required for this harness.');
-    return join(checkedRoot(options.root), '.gbrain');
+    return join(checkedRoot(options.root), '.tenxbrain');
   }
   const config = options.configPath ?? (adapter.connection === 'claude-json' ? claudeUserMcpConfigPath()
     : adapter.connection === 'codex-toml' ? codexConfigPath() : opencodeGlobalConfigPath());
   assertNoSymlinks(config);
-  return join(dirname(config), `.gbrain-${adapter.id}-${name}`);
+  return join(dirname(config), `.tenxbrain-${adapter.id}-${name}`);
 }
 
 export function readHarnessConnectionStatus(options: HarnessStatusOptions) {

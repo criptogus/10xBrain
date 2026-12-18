@@ -16,7 +16,7 @@ import { RELAY_ALL_INTENTS, RELAY_ENDPOINT_PATH, RELAY_MAX_BODY_BYTES, type Rela
 import type { YoutubeFetchImpl } from './youtube-channel.ts';
 
 export const RELAY_DEFAULT_PORT = 8719;
-export const RELAY_SERVER_INFO = Object.freeze({ name: 'gbrain-relay', version: '1' });
+export const RELAY_SERVER_INFO = Object.freeze({ name: 'tenxbrain-relay', version: '1' });
 export const RELAY_INSTRUCTIONS = 'Message relay. Six tools: relay_capabilities, relay_send, relay_poll, relay_history, relay_result, relay_cancel.';
 const PROTOCOL_VERSIONS = ['2025-03-26', '2025-06-18', '2024-11-05'];
 const IDLE_TIMEOUT_SECONDS = 35;
@@ -228,7 +228,7 @@ export class RelayMcpHandler {
       if (lockedUntil > now) return httpError(429, { 'retry-after': String(Math.max(1, Math.ceil((lockedUntil - now) / 1000))) });
       this.lockouts.delete(ip);
     }
-    const match = /^Bearer (gbrain_rl_[0-9a-f]{64})$/.exec(req.headers.get('authorization') ?? '');
+    const match = /^Bearer (tenxbrain_rl_[0-9a-f]{64})$/.exec(req.headers.get('authorization') ?? '');
     const principal = match ? this.opts.store.authenticateToken(match[1]!, now) : null;
     if (principal) return principal;
     const charge = this.failedAuth.check(ip);

@@ -5,7 +5,7 @@
  *  - search results carry a per-source freshness entry from the notifier's cached coverage record: not_monitored when
  *    no resident watches the source (never current), current once a live resident observed HEAD = last_commit;
  *  - the sync-status notifier block names the resident (kind, pid) or says none is running with the fix
- *    gbrain sync --source <id> --no-pull;
+ *    tenxbrain sync --source <id> --no-pull;
  *  - a stalled notifier (notifier_stalled) is reported with the fix and the trace path to a local caller, and a remote
  *    projection carries no trace path, pid or host id.
  * On v0.60.309.0 search carried no freshness and nothing recorded the notifier. PGLite always, Postgres when DATABASE_URL is set.
@@ -38,9 +38,9 @@ async function until(what: string, fn: () => Promise<boolean>, lines: string[] =
 }
 
 async function classicBrain(databaseUrl: string | undefined, run: (b: { engine: BrainEngine; root: string }) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-notifier-freshness-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-notifier-freshness-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_NOTIFIER: undefined, GBRAIN_NOTIFIER_CLASSIC_SOURCES: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_NOTIFIER: undefined, TENX_NOTIFIER_CLASSIC_SOURCES: undefined }, async () => {
       __resetDelegatedSyncForTests();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -106,7 +106,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         expect(fresh).toEqual([expect.objectContaining({ source_id: SOURCE, state: 'not_monitored', held_count: 0 })]);
         const block = await readNotifierBlock(engine, SOURCE);
         expect(block?.resident).toBeNull();
-        expect(block?.fix?.argv).toEqual(['gbrain', 'sync', '--source', SOURCE, '--no-pull']);
+        expect(block?.fix?.argv).toEqual(['tenxbrain', 'sync', '--source', SOURCE, '--no-pull']);
         expect(formatNotifierBlock(SOURCE, block!)).toContain('none running');
       });
     }, 120_000);
@@ -119,7 +119,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         try {
           await until('the coverage record', async () => (await searchFreshness(engine, false))[0]?.state === 'current', lines);
           const [current] = await searchFreshness(engine, false);
-          expect(current).toMatchObject({ source_id: SOURCE, state: 'current', observed_head: git(join(process.env.GBRAIN_HOME!, SOURCE), 'rev-parse', 'HEAD') });
+          expect(current).toMatchObject({ source_id: SOURCE, state: 'current', observed_head: git(join(process.env.TENX_HOME!, SOURCE), 'rev-parse', 'HEAD') });
           expect(['watch', 'poll']).toContain(current!.mode as string);
           const live = await readNotifierBlock(engine, SOURCE);
           expect(live?.resident).toMatchObject({ kind: 'serve', pid: process.pid, live: true });
@@ -150,7 +150,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         const { commitNotifierEntry } = await import('../../src/commands/doctor/checks/commit-notifier.ts');
         const doctor = async () => (await commitNotifierEntry.run({ engine, args: [], orphanRatioSourceId: undefined } as never)) as Array<{ name: string; status: string; message: string; fix?: { argv?: string[] } }>;
         const json = JSON.parse(await printed(() => runSyncStatus(engine, ['--source', SOURCE, '--json']))) as { notifier?: { resident: unknown; fix: { argv?: string[] } | null } };
-        expect(json.notifier).toMatchObject({ resident: null, fix: { argv: ['gbrain', 'sync', '--source', SOURCE, '--no-pull'] } });
+        expect(json.notifier).toMatchObject({ resident: null, fix: { argv: ['tenxbrain', 'sync', '--source', SOURCE, '--no-pull'] } });
         expect(await printed(() => runSyncStatus(engine, ['--source', SOURCE]))).toContain(`notifier for ${SOURCE}: none running`);
         const [off] = await doctor();
         expect(off).toMatchObject({ name: 'commit_notifier', status: 'ok' });
@@ -158,7 +158,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
         await engine.setConfig('sync.on_commit', 'true');
         const [unwatched] = await doctor();
-        expect(unwatched).toMatchObject({ name: 'commit_notifier', status: 'warn', fix: { argv: ['gbrain', 'sync', '--source', SOURCE, '--no-pull'] } });
+        expect(unwatched).toMatchObject({ name: 'commit_notifier', status: 'warn', fix: { argv: ['tenxbrain', 'sync', '--source', SOURCE, '--no-pull'] } });
         expect(unwatched!.message).toContain('none running');
         const lines: string[] = [];
         const watcher = startServeHeadWatcher(engine, { log: line => lines.push(line), pollMs: 1000, debounceMs: 100 });

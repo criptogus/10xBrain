@@ -1,5 +1,5 @@
 /**
- * GBRA-133 PR 2b (lane D's run.ts hunk): `gbrain sync --no-pull` syncs local HEAD, so its inline cost estimate prices
+ * GBRA-133 PR 2b (lane D's run.ts hunk): `tenxbrain sync --no-pull` syncs local HEAD, so its inline cost estimate prices
  * local HEAD and runs no git fetch. The control (the same command without --no-pull) fetches, so the check is not
  * vacuous. The sync is stopped right after the cost gate, before it would pull.
  */
@@ -16,14 +16,14 @@ import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { chunkerStamp } from '../src/core/chunkers/code.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-no-pull-estimate-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-no-pull-estimate-'));
 let engine: PGLiteEngine;
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 60_000);
 afterAll(async () => { resetGateway(); await engine?.disconnect(); rmSync(home, { recursive: true, force: true }); });
 const sh = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', ...args], { cwd, encoding: 'utf8' }).trim();
 const page = (name: string) => '---\ntitle: ' + name + '\n---\nA note about acme-example named ' + name + '.\n';
 
-test('gbrain sync --no-pull runs no git fetch during the cost estimate; without it the estimate fetches', async () => {
+test('tenxbrain sync --no-pull runs no git fetch during the cost estimate; without it the estimate fetches', async () => {
   const remote = join(home, 'remote.git'), writer = join(home, 'writer'), local = join(home, 'local');
   sh(home, 'init', '-q', '--bare', '-b', 'main', remote);
   sh(home, 'clone', '-q', remote, writer);
@@ -41,7 +41,7 @@ test('gbrain sync --no-pull runs no git fetch during the cost estimate; without 
     return { ...await real(e, source, opts), stop: true };
   });
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', OPENAI_API_KEY: 'sk-test-not-a-key', DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_GIT_ALLOW_FILE_TRANSPORT: '1', OPENAI_API_KEY: 'sk-test-not-a-key', DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'sk-test-not-a-key' } } as never);
       await runSync(engine, ['--source', 'estimate', '--no-pull']);
       expect(gates.length).toBe(1);

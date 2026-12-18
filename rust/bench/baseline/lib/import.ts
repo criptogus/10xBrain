@@ -47,7 +47,7 @@ export async function hnswIndexInfo(engine: BrainEngine): Promise<{ present: boo
   return { present: true, valid: rows[0]!.valid === true, bytes: Number(rows[0]!.bytes) };
 }
 
-/** The HNSW build, sized and refused the way gbrain's own deferred build is (withHnswBuildMemory on PGLite). */
+/** The HNSW build, sized and refused the way tenxbrain's own deferred build is (withHnswBuildMemory on PGLite). */
 export async function buildHnswIndex(engine: BrainEngine): Promise<number> {
   const started = performance.now();
   const sql = chunkEmbeddingIndexSql(EMBEDDING_DIMS).replace(/;\s*$/, '');

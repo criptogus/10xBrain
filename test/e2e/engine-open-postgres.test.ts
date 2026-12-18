@@ -1,7 +1,7 @@
 /**
  * openEngine(settings) on Postgres (Wave B1): each engine opened from settings gets its own pool of the size its
  * settings name, connects only to its own database and direct URL, and records its host identity as given, while
- * GBRAIN_DATABASE_URL, GBRAIN_DIRECT_DATABASE_URL, GBRAIN_POOL_SIZE, HOME and GBRAIN_HOME point elsewhere.
+ * TENX_DATABASE_URL, TENX_DIRECT_DATABASE_URL, TENX_POOL_SIZE, HOME and TENX_HOME point elsewhere.
  * Each case uses scratch databases on the DATABASE_URL server. Skips without DATABASE_URL.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -28,7 +28,7 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const describeE2E = DATABASE_URL ? describe : describe.skip;
 if (!DATABASE_URL) console.log('Skipping E2E openEngine on Postgres (DATABASE_URL not set)');
 
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-engine-open-pg-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-open-pg-'));
 const drops: Array<() => Promise<void>> = [];
 const urls: string[] = [];
 const dir = (name: string) => { const path = join(scratch, `${name}-${randomUUID().slice(0, 8)}`); mkdirSync(path, { recursive: true }); return path; };
@@ -52,7 +52,7 @@ beforeAll(async () => {
   assertSafeE2eDatabaseUrl(DATABASE_URL);
   const admin = postgres(DATABASE_URL, { max: 1, prepare: false });
   for (let i = 0; i < 4; i++) {
-    const name = `gbrain_test_engine_open_${randomUUID().replaceAll('-', '')}`;
+    const name = `tenxbrain_test_engine_open_${randomUUID().replaceAll('-', '')}`;
     await admin.unsafe(`CREATE DATABASE ${name}`);
     const url = new URL(DATABASE_URL);
     url.pathname = `/${name}`;
@@ -73,11 +73,11 @@ describeE2E('openEngine on Postgres', () => {
 
   test('two engines keep their own database, pool, direct URL and host identity; ambient settings never redirect a write', async () => {
     const home = dir('canary-home');
-    const gbrainHome = dir('clean-gbrain-home');
+    const tenxbrainHome = dir('clean-tenxbrain-home');
     const directB = urls[1]!;
     Object.assign(settingsA, { embedded_core: true, engine: 'postgres', database: { url: urls[0]! }, pool: { max: 2 }, host: { id: randomUUID() }, writer: writerValue() });
     Object.assign(settingsB, { embedded_core: true, engine: 'postgres', database: { url: urls[1]!, directUrl: directB }, pool: { max: 3 }, host: { id: randomUUID() }, writer: writerValue() });
-    await withEnv({ HOME: home, GBRAIN_HOME: gbrainHome, GBRAIN_DATABASE_URL: CANARY_URL, GBRAIN_DIRECT_DATABASE_URL: CANARY_DIRECT, GBRAIN_POOL_SIZE: '1' }, async () => {
+    await withEnv({ HOME: home, TENX_HOME: tenxbrainHome, TENX_DATABASE_URL: CANARY_URL, TENX_DIRECT_DATABASE_URL: CANARY_DIRECT, TENX_POOL_SIZE: '1' }, async () => {
       const a = await openEngine(settingsA as EngineSettings);
       const b = await openEngine(settingsB as EngineSettings);
       try {
@@ -114,7 +114,7 @@ describeE2E('openEngine on Postgres', () => {
     });
     // The connection-events audit log (connection-audit.ts) is a process-wide diagnostic sink, not an engine setting;
     // nothing else, and no host.json or writer credential, lands under the home.
-    expect(filesUnder(gbrainHome).filter(path => !/^\.gbrain\/audit\/connection-events-\d{4}-W\d{2}\.jsonl$/.test(path))).toEqual([]);
+    expect(filesUnder(tenxbrainHome).filter(path => !/^\.tenxbrain\/audit\/connection-events-\d{4}-W\d{2}\.jsonl$/.test(path))).toEqual([]);
     expect(filesUnder(home)).toEqual([]);
   }, 300_000);
 
@@ -273,8 +273,8 @@ describeE2E('openEngine on Postgres', () => {
   }, 120_000);
 
   test('an unmarked engine keeps its instance pool, the ambient direct URL and the file identity (back-compat)', async () => {
-    const gbrainHome = dir('unmarked-home');
-    await withEnv({ GBRAIN_HOME: gbrainHome, GBRAIN_DIRECT_DATABASE_URL: CANARY_DIRECT, GBRAIN_POOL_SIZE: '1' }, async () => {
+    const tenxbrainHome = dir('unmarked-home');
+    await withEnv({ TENX_HOME: tenxbrainHome, TENX_DIRECT_DATABASE_URL: CANARY_DIRECT, TENX_POOL_SIZE: '1' }, async () => {
       const config: EngineConfig = { engine: 'postgres', database_url: urls[0]! };
       const engine = await createEngine(config);
       await engine.connect({ ...config, poolSize: 3 } as EngineConfig & { poolSize: number });
@@ -282,7 +282,7 @@ describeE2E('openEngine on Postgres', () => {
         expect(internals(engine)._sql?.options.max).toBe(3);
         expect(internals(engine).connectionManager?.resolveDirectUrl()).toBe(CANARY_DIRECT);
         expect(hostIdFor(engine)).toBe(localHostId());
-        expect((sharedParameterTypes(urls[0]) as SharedParameterTypes).file?.startsWith(gbrainHome)).toBe(true);
+        expect((sharedParameterTypes(urls[0]) as SharedParameterTypes).file?.startsWith(tenxbrainHome)).toBe(true);
       } finally {
         await engine.disconnect();
       }

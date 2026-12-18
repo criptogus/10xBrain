@@ -1,6 +1,6 @@
 /**
  * #10508: bootstrap AGENTS.md and GITHUB.md templates (and vendored template-repo
- * copies) document the managed canonical worktree exception to `gbrain sources push`
+ * copies) document the managed canonical worktree exception to `tenxbrain sources push`
  * so agents do not loop on `writer_coordinator_required`.
  */
 import { describe, expect, test } from 'bun:test';
@@ -22,8 +22,8 @@ describe('#10508 bootstrap templates document managed canonical worktree excepti
       const text = readFileSync(join(REPO, rel), 'utf8');
       expect(text).toContain('writer_coordinator_required');
       expect(text).toContain('put_page');
-      expect(text).toContain('gbrain sources writer status --probe --json');
-      expect(text).toContain('gbrain git commit-push');
+      expect(text).toContain('tenxbrain sources writer status --probe --json');
+      expect(text).toContain('tenxbrain git commit-push');
     });
   }
 });

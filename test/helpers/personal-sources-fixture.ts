@@ -1,7 +1,7 @@
 /**
  * GST-3747: the personal-source fixture shared by test/access-member-personal-sources.test.ts and its serial twin:
  * one page in each of three members' personal sources (owner, pat, quin) and one in a shared source, every source
- * federated (the `gbrain sources add` default).
+ * federated (the `tenxbrain sources add` default).
  */
 export const PERSONAL_PAGES = {
   owner: { source: 'dm-owner-example', slug: 'chats/owner-dm', canary: 'zebracanaryowner', member: 'owner-example' },

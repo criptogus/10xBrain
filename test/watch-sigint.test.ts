@@ -1,32 +1,32 @@
 /**
- * v0.43 (#2095) — `gbrain watch` SIGINT lifecycle. SERIAL: spawns a real CLI
+ * v0.43 (#2095) — `tenxbrain watch` SIGINT lifecycle. SERIAL: spawns a real CLI
  * subprocess with a tmpdir brain (the parallel unit shards flake on
  * concurrent subprocess spawns — same isolation rationale as
  * apply-migrations-pglite-spawn.test.ts).
  */
 import { describe, test, expect } from 'bun:test';
 
-describe('gbrain watch — SIGINT lifecycle (real subprocess)', () => {
+describe('tenxbrain watch — SIGINT lifecycle (real subprocess)', () => {
   test('SIGINT mid-stream closes the stream and exits cleanly (drain path, exit 0)', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('fs');
     const { join, resolve } = await import('path');
     const { tmpdir } = await import('os');
     const REPO = resolve(import.meta.dir, '..');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-watch-sigint-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-watch-sigint-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(home, '.gbrain', 'config.json'),
+        join(home, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'pglite',
-          database_path: join(home, '.gbrain', 'brain.pglite'),
+          database_path: join(home, '.tenxbrain', 'brain.pglite'),
           embedding_dimensions: 1536,
         }) + '\n',
       );
       // Piped stdin that NEVER reaches EOF — only SIGINT can end the stream.
       const proc = Bun.spawn(['bun', 'run', join(REPO, 'src', 'cli.ts'), 'watch'], {
         cwd: REPO,
-        env: { ...process.env, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1' },
         stdin: 'pipe',
         stdout: 'pipe',
         stderr: 'pipe',

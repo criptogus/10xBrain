@@ -21,7 +21,7 @@ beforeEach(async () => {
   await engine.executeRaw("DELETE FROM sources WHERE id <> 'default'");
   await engine.executeRaw('DELETE FROM config WHERE key=$1', [CONNECTOR_ATOM_PAGES_KEY]);
   await engine.executeRaw("INSERT INTO sources(id,name,config) VALUES('gmail','gmail',jsonb_build_object('kind','google'))");
-  await engine.executeRaw("INSERT INTO sources(id,name,local_path) VALUES('notes','notes','/tmp/gbrain-connector-atom-notes')");
+  await engine.executeRaw("INSERT INTO sources(id,name,local_path) VALUES('notes','notes','/tmp/tenxbrain-connector-atom-notes')");
   const prose = (n: string) => `A durable decision about ${n}, recorded in prose with context. `.repeat(12);
   await engine.putPage('emails/thread-1', { type: 'email', title: 'Thread 1', compiled_truth: prose('thread 1') } as never, { sourceId: 'gmail' });
   await engine.putPage('calendar/standup', { type: 'meeting', title: 'Standup', compiled_truth: prose('standup') } as never, { sourceId: 'gmail' });

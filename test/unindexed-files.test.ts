@@ -1,5 +1,5 @@
 /**
- * #6865: files an older gbrain refused before refusals became holds are on disk, committed and unchanged, with no page and
+ * #6865: files an older tenxbrain refused before refusals became holds are on disk, committed and unchanged, with no page and
  * no hold, so incremental discovery never visits them. The detector finds them (in source-path space, both slug modes),
  * `sources retry-held --unindexed` schedules them, the next plain sync imports or holds each one, and doctor
  * `unindexed_files` walks argv -> then -> verify to ok. A bounded scan that stops early is never reported clean.
@@ -31,10 +31,10 @@ import { SYNC_METAFILE_PAGES_KEY } from '../src/core/sync.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-unindexed-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-unindexed-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string) => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'content'); return git(root, 'rev-parse', 'HEAD'); };
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation.\n`;
@@ -50,7 +50,7 @@ afterAll(async () => {
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
 
-/** Fixture writes the managed writer guard would refuse (the state an older gbrain left), made with persistence briefly off. */
+/** Fixture writes the managed writer guard would refuse (the state an older tenxbrain left), made with persistence briefly off. */
 async function unmanaged<T>(engine: BrainEngine, run: () => Promise<T>): Promise<T> {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   try { return await run(); } finally { await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1'); }
@@ -67,7 +67,7 @@ async function source(engine: BrainEngine, files: Record<string, string>, opts: 
   await claimWorktree(engine, id, root);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
   const sync = (extra: Partial<SyncOpts> = {}) => performManagedSync(engine, { sourceId: id, noPull: true, noEmbed: true, noExtract: true, ...extra });
-  /** An older gbrain refused these files without recording a hold: committed, and the source's cursor moved past them. */
+  /** An older tenxbrain refused these files without recording a hold: committed, and the source's cursor moved past them. */
   const legacy = async (added: Record<string, string>) => {
     for (const [path, content] of Object.entries(added)) write(path, content);
     await unmanaged(engine, () => engine.executeRaw('UPDATE sources SET last_commit=$2 WHERE id=$1', [id, commit(repo)]));
@@ -88,7 +88,7 @@ async function each(run: (engine: BrainEngine) => Promise<void>) {
 /** Runs a fix's sync step the way an agent would: the argv must be the plain follow-up sync of the source. */
 async function runSyncStep(engine: BrainEngine, sourceId: string, step: Action, sync: () => Promise<unknown>) {
   expect(step.argv).toEqual(await gitFollowUpSync(engine, sourceId, []));
-  expect(step.argv).toEqual(['gbrain', 'sync', '--source', sourceId, '--no-pull']);
+  expect(step.argv).toEqual(['tenxbrain', 'sync', '--source', sourceId, '--no-pull']);
   await sync();
 }
 
@@ -105,7 +105,7 @@ test('a legacy refused file is found, scheduled by retry-held --unindexed, then 
   expect(scan.files.map(file => [file.path, file.code]).sort()).toEqual([['investors/fund-a.md', 'frontmatter_slug_conflict'], ['notes/clean.md', 'clean']]);
 
   const dry = await retryUnindexed(engine, s.id, { dryRun: true });
-  expect(dry).toMatchObject({ kind: 'git', dry_run: true, scheduled: 0, fix: { argv: ['gbrain', 'sources', 'retry-held', s.id, '--unindexed'] } });
+  expect(dry).toMatchObject({ kind: 'git', dry_run: true, scheduled: 0, fix: { argv: ['tenxbrain', 'sources', 'retry-held', s.id, '--unindexed'] } });
   expect(dry.items.map(item => [item.key, item.reason, item.action]).sort()).toEqual([['investors/fund-a.md', 'unindexed', 'would_retry'], ['notes/clean.md', 'unindexed', 'would_retry']]);
   expect(await readGitHoldRetryPaths(engine, s.id, (await incarnationOf(engine, s.id)))).toEqual([]);
   expect((await readUnindexedFiles(engine, [s.id])).size).toBe(0);
@@ -113,9 +113,9 @@ test('a legacy refused file is found, scheduled by retry-held --unindexed, then 
   const before = await s.doctor();
   expect(before).toMatchObject({ status: 'ok', severity: 'info', readiness_state: 'unknown' });
   const fix = before.fix as Action;
-  expect(fix.argv).toEqual(['gbrain', 'sources', 'retry-held', s.id, '--unindexed']);
-  expect(fix.verify).toEqual({ argv: ['gbrain', 'doctor', '--only', 'unindexed_files', '--json'] });
-  expect(fix.then!.verify).toEqual({ argv: ['gbrain', 'doctor', '--only', 'unindexed_files', '--json'] });
+  expect(fix.argv).toEqual(['tenxbrain', 'sources', 'retry-held', s.id, '--unindexed']);
+  expect(fix.verify).toEqual({ argv: ['tenxbrain', 'doctor', '--only', 'unindexed_files', '--json'] });
+  expect(fix.then!.verify).toEqual({ argv: ['tenxbrain', 'doctor', '--only', 'unindexed_files', '--json'] });
 
   const receipt = await retryUnindexed(engine, s.id);
   expect(receipt).toMatchObject({ scheduled: 2, unindexed: { complete: true, unindexed: 2 } });
@@ -152,7 +152,7 @@ test('files a pass could not schedule warn with retry-held --unindexed; argv -> 
   expect(check).toMatchObject({ status: 'warn', details: { sources: [{ state: 'unindexed', unscheduled: 1, waiting: 1 }] } });
   expect(check.message).toContain('notes/b.md [clean]');
   const fix = check.fix as Action;
-  expect(fix.argv).toEqual(['gbrain', 'sources', 'retry-held', s.id, '--unindexed']);
+  expect(fix.argv).toEqual(['tenxbrain', 'sources', 'retry-held', s.id, '--unindexed']);
   const receipt = await retryUnindexed(engine, s.id);
   expect(receipt.items.map(item => item.key)).toEqual(['notes/c.md']);
   expect(receipt.unindexed).toMatchObject({ already_scheduled: 1, unindexed: 1 });
@@ -190,7 +190,7 @@ async function titledScaffoldingSkipped(engine: BrainEngine) {
   const check = await s.doctor();
   expect(check).toMatchObject({ status: 'ok', severity: 'info', details: { sources: [{ state: 'ok', metafile_skipped: 1, metafile_samples: ['investors/fund-a/index.md'] }] } });
   const fix = check.fix as Action;
-  expect(fix).toMatchObject({ actor: 'user', argv: ['gbrain', 'sync', '--source', s.id, '--no-pull'] });
+  expect(fix).toMatchObject({ actor: 'user', argv: ['tenxbrain', 'sync', '--source', s.id, '--no-pull'] });
   expect(fix.user_message).toContain('investors/fund-a/index.md -> investors/fund-a.md');
   expect(fix.user_message).toContain('on purpose');
   git(s.repo, 'mv', 'investors/fund-a/index.md', 'investors/fund-a.md');

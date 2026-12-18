@@ -1,13 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { generateHtml, encryptContent } from '../../src/commands/publish.ts';
 
-// gbrain publish pages render their markdown in the browser. Each fenced code
+// tenxbrain publish pages render their markdown in the browser. Each fenced code
 // block gets a copy button that puts the block's exact text on the clipboard.
 // These tests run the generated page in Chromium from a localhost origin, so
 // the async Clipboard API is available.
 
 const ORIGIN = 'http://localhost:4817';
-const SHELL = 'gbrain sync --dry-run';
+const SHELL = 'tenxbrain sync --dry-run';
 const PROMPT = [
   'Summarise today\'s meetings for alice-example.',
   '  - keep <angle brackets> & "quotes" exactly',

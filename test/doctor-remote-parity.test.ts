@@ -19,9 +19,9 @@ let engine: PGLiteEngine;
 const ENV = { OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined } as const;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-remote-parity-'));
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-remote-parity-'));
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -35,7 +35,7 @@ afterAll(async () => {
 
 describe('run_doctor and CLI doctor agree', () => {
   test('shared checks have the same status, severity and readiness_state', async () => {
-    await withEnv({ ...ENV, GBRAIN_HOME: home, HOME: home }, async () => {
+    await withEnv({ ...ENV, TENX_HOME: home, HOME: home }, async () => {
       const local = new Map((await buildChecks(engine, ['--json'])).map(c => [c.name, c]));
       const remote = await doctorReportRemote(engine, { remote: true });
       const shared = remote.checks.filter(c => local.has(c.name));
@@ -51,7 +51,7 @@ describe('run_doctor and CLI doctor agree', () => {
   test('fixes render for the caller transport: CLI-only → host_admin + tell_user_to_run over HTTP, local paths redacted', async () => {
     const { computeDoctorReport } = await import('../src/commands/doctor.ts');
     const report = computeDoctorReport([{ name: 'embeddings', status: 'warn', message: 'x',
-      fix: { argv: ['gbrain', 'init', '--force', '--path', `${home}/.gbrain/brain.pglite`], consent: [], actor: 'agent', why: `brain at ${home}/.gbrain`, requires_exclusive: true } }],
+      fix: { argv: ['tenxbrain', 'init', '--force', '--path', `${home}/.tenxbrain/brain.pglite`], consent: [], actor: 'agent', why: `brain at ${home}/.tenxbrain`, requires_exclusive: true } }],
       { render: { transport: 'http', isCallable: () => false, preapproved: () => false } });
     const fix = report.checks[0].fix as unknown as Record<string, unknown>;
     expect(fix).toMatchObject({ actor: 'host_admin', next: 'tell_user_to_run' });

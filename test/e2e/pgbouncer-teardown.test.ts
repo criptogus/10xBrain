@@ -13,14 +13,14 @@
  *
  * Topology: docker-compose.ci.yml runs `pgbouncer` (transaction mode) in
  * front of postgres-1. The test uses a DEDICATED database
- * (`gbrain_pgbouncer_test`) created via the direct URL, so it never races the
- * TRUNCATE-based fixtures any shard runs against `gbrain_test`.
+ * (`tenxbrain_pgbouncer_test`) created via the direct URL, so it never races the
+ * TRUNCATE-based fixtures any shard runs against `tenxbrain_test`.
  *
- * Gated by GBRAIN_PGBOUNCER_URL + GBRAIN_PGBOUNCER_DIRECT_URL — skips
+ * Gated by TENX_PGBOUNCER_URL + TENX_PGBOUNCER_DIRECT_URL — skips
  * gracefully outside the docker CI gate. Run manually:
  *
- *   GBRAIN_PGBOUNCER_URL=postgresql://postgres:postgres@localhost:6543/gbrain_pgbouncer_test \
- *   GBRAIN_PGBOUNCER_DIRECT_URL=postgresql://postgres:postgres@localhost:5434/gbrain_test \
+ *   TENX_PGBOUNCER_URL=postgresql://postgres:postgres@localhost:6543/tenxbrain_pgbouncer_test \
+ *   TENX_PGBOUNCER_DIRECT_URL=postgresql://postgres:postgres@localhost:5434/tenxbrain_test \
  *   bun test test/e2e/pgbouncer-teardown.test.ts
  */
 
@@ -34,16 +34,16 @@ import { keylessBrainEnv } from '../helpers/provider-env.ts';
 import { fixtureDiagnostic } from '../helpers/fixture-diagnostics.ts';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 
-const POOLED_URL = process.env.GBRAIN_PGBOUNCER_URL;
-const DIRECT_ADMIN_URL = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
+const POOLED_URL = process.env.TENX_PGBOUNCER_URL;
+const DIRECT_ADMIN_URL = process.env.TENX_PGBOUNCER_DIRECT_URL;
 const SKIP = !POOLED_URL || !DIRECT_ADMIN_URL;
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && SKIP) {
-  throw new Error('Required PgBouncer fixture is missing GBRAIN_PGBOUNCER_URL or GBRAIN_PGBOUNCER_DIRECT_URL');
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && SKIP) {
+  throw new Error('Required PgBouncer fixture is missing TENX_PGBOUNCER_URL or TENX_PGBOUNCER_DIRECT_URL');
 }
 const describePooled = SKIP ? describe.skip : describe;
 
 const REPO = resolve(import.meta.dir, '..', '..');
-const TEST_DB = 'gbrain_pgbouncer_test';
+const TEST_DB = 'tenxbrain_pgbouncer_test';
 const SLUG = 'test/pgbouncer-teardown-fixture';
 const MARKER = 'pgbouncer-teardown-marker-content-7c4f';
 
@@ -64,9 +64,9 @@ async function runCli(
     cwd: REPO,
     // The suite's DATABASE_URL addresses the normal shard DB. The CLI must
     // use this fixture's pooled config, with no environment URL override.
-    env: keylessBrainEnv(process.env, env.GBRAIN_HOME, {
-      ...env, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    env: keylessBrainEnv(process.env, env.TENX_HOME, {
+      ...env, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_REMOTE_CLIENT_SECRET: undefined, TENX_SKIP_STARTUP_HOOKS: '1',
     }),
     stdout: 'pipe',
     stderr: 'pipe',
@@ -115,12 +115,12 @@ describePooled('pgbouncer txn-mode teardown (#2084 / TD1)', () => {
     await eng.disconnect();
 
     // Brain config pointing the CLI at the POOLED url.
-    home = mkdtempSync(join(tmpdir(), 'gbrain-pgbouncer-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-pgbouncer-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     const pooled = new URL(POOLED_URL!);
     pooled.pathname = `/${TEST_DB}`;
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'postgres', database_url: pooled.toString() }) + '\n',
     );
   }, 240_000);
@@ -130,7 +130,7 @@ describePooled('pgbouncer txn-mode teardown (#2084 / TD1)', () => {
   });
 
   test('op against the pooled URL exits clean — output intact, no force-exit banner', async () => {
-    const env = { HOME: home, GBRAIN_HOME: home };
+    const env = { HOME: home, TENX_HOME: home };
     const res = await runCli(['get', SLUG], env, 90_000);
 
     if (res.exitCode !== 0 || /force-exiting/.test(res.stderr)) {
@@ -150,7 +150,7 @@ describePooled('pgbouncer txn-mode teardown (#2084 / TD1)', () => {
   }, 120_000);
 
   test('second run (warm schema probe) also exits clean through the pooler', async () => {
-    const env = { HOME: home, GBRAIN_HOME: home };
+    const env = { HOME: home, TENX_HOME: home };
     const res = await runCli(['get', SLUG], env, 90_000);
     expect(res.exitCode).toBe(0);
     expect(res.stdout).toContain(MARKER);

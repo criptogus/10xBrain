@@ -1,5 +1,5 @@
 /**
- * `gbrain sources add <id> --kind meetings|slack|imessage|apple-contacts` on an unmanaged brain (the default keyless install). These kinds use
+ * `tenxbrain sources add <id> --kind meetings|slack|imessage|apple-contacts` on an unmanaged brain (the default keyless install). These kinds use
  * the managed-lifecycle parser, so both paths accept exactly the same flags; a slack source is checked against Slack
  * before it is registered, and --dry-run registers nothing.
  */
@@ -39,10 +39,10 @@ export async function runApiSourceAdd(engine: BrainEngine, args: string[]): Prom
   console.log(`  federated: ${isSourceFederated(created.config)}`);
   if (opts.publishedWorks) {
     console.log(`  next:`);
-    console.log(`    gbrain sync --source ${created.id}`);
-    console.log(`    gbrain works list --source ${created.id}`);
-    console.log(`    gbrain query "<topic>"`);
+    console.log(`    tenxbrain sync --source ${created.id}`);
+    console.log(`    tenxbrain works list --source ${created.id}`);
+    console.log(`    tenxbrain query "<topic>"`);
   } else {
-    console.log(`  sync: run \`gbrain sync --source ${created.id}\` once; after its first sync, autopilot keeps it synced on its own interval.`);
+    console.log(`  sync: run \`tenxbrain sync --source ${created.id}\` once; after its first sync, autopilot keeps it synced on its own interval.`);
   }
 }

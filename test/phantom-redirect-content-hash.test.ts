@@ -1,9 +1,9 @@
 /**
  * The phantom redirect re-stamps the canonical's `content_hash` so the next
- * `gbrain sync` sees it as unchanged. It did that with a private copy of the
+ * `tenxbrain sync` sees it as unchanged. It did that with a private copy of the
  * hash shape that had drifted from the canonical `contentHash` helper — it
  * never stripped HASH_EPHEMERAL_FRONTMATTER_KEYS. `captured_at` is stamped
- * per capture call, so for any canonical that arrived through `gbrain
+ * per capture call, so for any canonical that arrived through `tenxbrain
  * capture` the stamped hash was one the importer could not reproduce, and
  * the next sync re-chunked + re-embedded the page — the exact opposite of
  * what the stamp is for. Same drift class #3694 consolidated.
@@ -40,11 +40,11 @@ const FACT_FENCE = `# alice
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded Acme | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 function withTempDirs<T>(fn: (dirs: { brainDir: string }) => Promise<T>): Promise<T> {
@@ -53,7 +53,7 @@ function withTempDirs<T>(fn: (dirs: { brainDir: string }) => Promise<T>): Promis
   const auditDir = path.join(root, 'audit');
   fs.mkdirSync(brainDir, { recursive: true });
   fs.mkdirSync(auditDir, { recursive: true });
-  return withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+  return withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
     try {
       return await fn({ brainDir });
     } finally {
@@ -62,7 +62,7 @@ function withTempDirs<T>(fn: (dirs: { brainDir: string }) => Promise<T>): Promis
   });
 }
 
-/** The hash `gbrain sync` will compute for this file — import-file.ts's shape. */
+/** The hash `tenxbrain sync` will compute for this file — import-file.ts's shape. */
 function importerHashOf(filePath: string): string {
   const parsed = parseMarkdown(fs.readFileSync(filePath, 'utf-8'), path.basename(filePath));
   parsed.tags.sort();

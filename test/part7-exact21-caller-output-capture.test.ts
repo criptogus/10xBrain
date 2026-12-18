@@ -178,7 +178,7 @@ test('redactGitEffectReasons and stripPageGitNotes reach setPurgeEffectData with
   const tx = {
     executeRaw: async () => [{
       id: '11', state: 'queued', request_id: 'r1',
-      data: { slug: 'notes/a', commit_line: 'gbrain-reason: leaked claim', commit_trailers: ['gbrain-reason: leaked claim'] },
+      data: { slug: 'notes/a', commit_line: 'tenxbrain-reason: leaked claim', commit_trailers: ['tenxbrain-reason: leaked claim'] },
     }],
     setPurgeEffectData: async (...args: unknown[]) => { typed.push(args); },
   } as never;

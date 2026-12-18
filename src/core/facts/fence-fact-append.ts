@@ -26,7 +26,7 @@
  *   lock, so the cell read here is the cell at publication.
  */
 import type { BrainEngine, NewFact } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { Action } from '../agent-output.ts';
 import type { PageSnapshot } from '../page-state/types.ts';
 import type { Page } from '../types.ts';
@@ -123,19 +123,19 @@ export interface FenceFactAppend {
 /** Read-only fix naming a request's durable receipt (local CLI) or its source's writer status (remote). */
 export function requestReceiptFix(row: WriteRequest): Action {
   return row.principal_kind === 'local_cli'
-    ? readFix(`Reads request ${row.request_id}'s durable receipt: its state and outcome, read-only.`, { argv: ['gbrain', 'write-request', '--', row.request_id] })
-    : readFix(`Shows source ${row.source_id}'s writer and requests in flight, including ${row.request_id}, read-only.`, { argv: ['gbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] });
+    ? readFix(`Reads request ${row.request_id}'s durable receipt: its state and outcome, read-only.`, { argv: ['tenxbrain', 'write-request', '--', row.request_id] })
+    : readFix(`Shows source ${row.source_id}'s writer and requests in flight, including ${row.request_id}, read-only.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] });
 }
 
 /** In the publication transaction, after the page row: the facts row at `rowNum` of the request's page. */
 async function insertFenceFactRow(tx: BrainEngine, row: WriteRequest, rowNum: number, indexed: NewFact): Promise<number> {
-  const inserted = await tx.insertFacts([{ ...indexed, row_num: rowNum, source_markdown_slug: row.slug }], { source_id: row.source_id }); // gbrain-allow-direct-insert: coordinator publication of a fence row this request's page file holds, after the file
+  const inserted = await tx.insertFacts([{ ...indexed, row_num: rowNum, source_markdown_slug: row.slug }], { source_id: row.source_id }); // tenxbrain-allow-direct-insert: coordinator publication of a fence row this request's page file holds, after the file
   if (inserted.ids.length === 1) return inserted.ids[0];
   const [occupant] = await tx.executeRaw<{ id: number }>('SELECT id FROM facts WHERE source_id=$1 AND source_markdown_slug=$2 AND row_num=$3', [row.source_id, row.slug, rowNum]);
   throw opError('storage_error', 'The new canonical fact row was not indexed.',
     `The fact row for request ${row.request_id} in source ${row.source_id} was not indexed, so its transaction rolled back.`
     + (occupant ? ` Row ${rowNum} of ${row.slug} is already held by fact ${occupant.id}.` : '')
-    + ' Inspect the request before submitting it again; if it repeats, run gbrain doctor --json and report it to the user.',
+    + ' Inspect the request before submitting it again; if it repeats, run tenxbrain doctor --json and report it to the user.',
     { fix: requestReceiptFix(row) });
 }
 
@@ -153,7 +153,7 @@ function fenceCellFor(fact: FenceFactAppendInput['fact'], rowNum: number, slug: 
  * (a complete `---` block) and `heading`, then the fence. The put requires the page still absent, so a page another
  * write created first makes this attempt conflict, and the retry appends to it. File before facts row, as an append.
  */
-export async function prepareFenceFactCreate(engine: BrainEngine, row: WriteRequest, config: GBrainConfig,
+export async function prepareFenceFactCreate(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig,
   input: { fact: NewFact & { valid_from: Date | null }; pendingTier: TrustTier; frontmatter: string; heading: string; storedVisibility?: string; multiPageTargets?: boolean }, signal?: AbortSignal): Promise<FenceFactAppend> {
   refuseRuleFactTarget(row.slug, input.fact.entity_slug);
   const page = { sourceId: row.source_id, slug: row.slug };
@@ -174,14 +174,14 @@ export async function prepareFenceFactCreate(engine: BrainEngine, row: WriteRequ
   } };
 }
 
-export async function prepareFenceFactAppend(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, snapshot: PageSnapshot | null,
+export async function prepareFenceFactAppend(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, snapshot: PageSnapshot | null,
   input: FenceFactAppendInput, signal?: AbortSignal): Promise<FenceFactAppend> {
   const { fact } = input;
   refuseRuleFactTarget(row.slug, fact.entity_slug);
   const page = { sourceId: row.source_id, slug: row.slug };
   if (!snapshot && (!isHoldingSlug(row.slug) || input.mode === 'index-existing')) {
     throw opError('storage_error', 'The facts fence target page does not exist.',
-      `Request ${row.request_id} writes a facts row on ${row.slug} in source ${row.source_id}, which has no page, so nothing was written. Inspect the request; if it repeats, run gbrain doctor --json and report it to the user.`,
+      `Request ${row.request_id} writes a facts row on ${row.slug} in source ${row.source_id}, which has no page, so nothing was written. Inspect the request; if it repeats, run tenxbrain doctor --json and report it to the user.`,
       { fix: requestReceiptFix(row) });
   }
   // Wave B: a segmented page is read back whole up to the single-string ceiling.
@@ -202,7 +202,7 @@ export async function prepareFenceFactAppend(engine: BrainEngine, row: WriteRequ
         `Request ${row.request_id} indexes facts row ${rowNum} of ${row.slug} in source ${row.source_id}, but that fence row is now ${reason}, so nothing was written.`
         + ' Read the page to see the row as it stands; if the fact is still wanted, remember it again.',
         { reason, detail: JSON.stringify({ slug: row.slug, row_num: rowNum, problem: reason }),
-          fix: readFix(`Reads ${row.slug} with its current facts fence, read-only.`, { argv: ['gbrain', 'get', '--source', row.source_id, '--', row.slug] }) });
+          fix: readFix(`Reads ${row.slug} with its current facts fence, read-only.`, { argv: ['tenxbrain', 'get', '--source', row.source_id, '--', row.slug] }) });
     }
     const [{ superseded_by_row: _superseded, ...derived }] = extractFactsFromFenceText([cell], row.slug, row.source_id, { pageEffectiveDate: pageDate ?? undefined });
     const indexed: NewFact = { ...derived, embedding: fact.embedding ?? null, embedding_model: fact.embedding_model ?? null, source_session: fact.source_session ?? null };
@@ -286,7 +286,7 @@ export async function prepareFenceFactAppend(engine: BrainEngine, row: WriteRequ
  * entity it now lives under, so the file never keeps a row whose facts row the link retired. Null when that page or
  * row is gone (nothing in a file to strike). The page write is prepared unprojected, as remember's own is.
  */
-export async function prepareFenceRowRetirement(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, slug: string,
+export async function prepareFenceRowRetirement(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, slug: string,
   retire: { rowNum: number | readonly number[]; note: string; validUntil: Date | null; forgotten?: boolean; remove?: boolean; drop?: readonly number[]; multiPageTargets?: boolean }, signal?: AbortSignal):
   Promise<(CompanionPage & { mutation: PreparedMutation }) | null> {
   const retired = new Set([retire.rowNum].flat()), drop = new Set(retire.drop ?? []);

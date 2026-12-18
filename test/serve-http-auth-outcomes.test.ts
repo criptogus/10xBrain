@@ -9,7 +9,7 @@
  * revocation, the PKCE authorization-code and refresh-token flows through
  * owner consent, resource-audience rejection at /mcp, the /mcp dispatch
  * context (remote, auth, source scope, surface), the transport whoami and
- * gbrain://capabilities report from the verified principal, and the OAuth
+ * tenxbrain://capabilities report from the verified principal, and the OAuth
  * CORS gate ordered ahead of the SDK router's own `*` CORS.
  * Fails when: a module builds its own limiter or session map, an OAuth token
  * can administer, sign-out leaves a session alive, a flow step breaks, a
@@ -276,18 +276,18 @@ describe('/mcp dispatch context', () => {
   });
 });
 
-// whoami and gbrain://capabilities must report the transport the verifier
+// whoami and tenxbrain://capabilities must report the transport the verifier
 // actually authenticated, not one guessed from the id: hand-provisioned OAuth
-// client ids need not start with gbrain_cl_, and legacy tokens may be named
+// client ids need not start with tenxbrain_cl_, and legacy tokens may be named
 // like one. Both callers are checked through the real HTTP stack so principal
 // propagation and serialization are covered, not just the helper.
 describe('/mcp transport provenance', () => {
   async function capabilities(app: RunningApp, token: string): Promise<any> {
-    const read = await mcpResult(app, token, 'resources/read', { uri: 'gbrain://capabilities' });
+    const read = await mcpResult(app, token, 'resources/read', { uri: 'tenxbrain://capabilities' });
     return JSON.parse(read.contents[0].text);
   }
 
-  test('an OAuth client whose id lacks the gbrain_cl_ prefix reports oauth on both surfaces', async () => {
+  test('an OAuth client whose id lacks the tenxbrain_cl_ prefix reports oauth on both surfaces', async () => {
     const app = await startApp();
     const cookie = await ownerCookie(app);
     const { clientId, clientSecret } = await registerClient(app, cookie, { scopes: 'read write', grantTypes: ['client_credentials'] });
@@ -308,7 +308,7 @@ describe('/mcp transport provenance', () => {
 
   test('a legacy token named like an OAuth client id reports legacy on both surfaces', async () => {
     const app = await startApp();
-    const lookalike = `gbrain_cl_lookalike-${++clientSeq}`;
+    const lookalike = `tenxbrain_cl_lookalike-${++clientSeq}`;
     const { token } = await mintLegacyToken(engine, { name: lookalike, takesHolders: ['world'], scopes: ['read'] });
 
     const who = toolPayload(await mcpResult(app, token, 'tools/call', { name: 'whoami', arguments: {} }));
@@ -329,7 +329,7 @@ describe('OAuth CORS gate runs before the SDK router', () => {
   });
 
   test('default deny: preflights on /token, /register, /revoke and /mcp carry no Allow-Origin', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: undefined }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: undefined }, async () => {
       const app = await startApp({ enableDcr: true });
       for (const path of ['/token', '/register', '/revoke', '/mcp']) {
         const res = await preflight(app, path);
@@ -339,7 +339,7 @@ describe('OAuth CORS gate runs before the SDK router', () => {
   });
 
   test('allowlisted origin: the preflight reflects it and an authenticated /mcp call carries it', async () => {
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: origin }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: origin }, async () => {
       const app = await startApp({ enableDcr: true });
       for (const path of ['/token', '/register', '/revoke', '/mcp']) {
         expect((await preflight(app, path)).headers.get('access-control-allow-origin')).toBe(origin);

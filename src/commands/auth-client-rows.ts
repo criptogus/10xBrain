@@ -1,5 +1,5 @@
 /**
- * `gbrain auth clients`'s client listing, split out of commands/auth.ts (which re-exports it) to keep that file under
+ * `tenxbrain auth clients`'s client listing, split out of commands/auth.ts (which re-exports it) to keep that file under
  * its size ceiling: one SELECT on a current brain, a ladder of narrower projections on a brain from before each column.
  */
 import type { BrainEngine } from '../core/engine.ts';

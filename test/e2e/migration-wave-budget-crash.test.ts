@@ -12,7 +12,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
         const fixture = await migrationWaveFixture(kind);
         await fixture.engine.disconnect();
         const launch = (mode: string) => Bun.spawn([process.execPath, '--no-env-file', join(import.meta.dir, '../helpers/migration-wave-budget-process.ts'), mode, kind, fixture.database, root, boundary, requestKind], {
-          env: { ...process.env, HOME: join(root, 'home'), GBRAIN_HOME: join(root, 'home'), DATABASE_URL: '', GBRAIN_DATABASE_URL: '', OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '' }, stdout: 'pipe', stderr: 'pipe',
+          env: { ...process.env, HOME: join(root, 'home'), TENX_HOME: join(root, 'home'), DATABASE_URL: '', TENX_DATABASE_URL: '', OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '' }, stdout: 'pipe', stderr: 'pipe',
         });
         try {
           const child = launch('crash');

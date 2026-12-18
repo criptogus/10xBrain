@@ -79,7 +79,7 @@ const { runPhaseDrift } = await import('../src/core/cycle/drift.ts');
 
 let engine: PGLiteEngine;
 let version: string;
-const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-publication-hold-'));
+const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-publication-hold-'));
 
 beforeAll(async () => {
   engine = new PGLiteEngine();

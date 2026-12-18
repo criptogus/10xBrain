@@ -95,7 +95,7 @@ export async function expectEmptySourceIdsReadsAsUnscoped(engine: BrainEngine): 
 }
 
 async function expectChildDoesNotPause(op: string, args: unknown[], primaryResult: unknown, rustResult: unknown): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-empty-scope-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-empty-scope-'));
   try {
     const input = new PassThrough();
     const control: string[] = [];

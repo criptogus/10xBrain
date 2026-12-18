@@ -1,5 +1,5 @@
 /**
- * #10053: `gbrain dream` must fail non-zero and never print "Brain is healthy"
+ * #10053: `tenxbrain dream` must fail non-zero and never print "Brain is healthy"
  * when a brain is configured but the database is unreachable.
  */
 import { describe, expect, test } from 'bun:test';
@@ -26,20 +26,20 @@ function runDream(args: string[], extraEnv: Record<string, string>): {
   };
 }
 
-describe('#10053: gbrain dream fails non-zero on unreachable configured DB', () => {
+describe('#10053: tenxbrain dream fails non-zero on unreachable configured DB', () => {
   test('human mode exits 1 and never says "Brain is healthy"', () => {
-    const tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-dream-10053-'));
-    const tmpBrain = mkdtempSync(join(tmpdir(), 'gbrain-dream-10053-brain-'));
+    const tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-10053-'));
+    const tmpBrain = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-10053-brain-'));
     try {
-      mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'postgres',
         database_url: 'postgresql://nobody@127.0.0.1:1/nodb',
       }));
       const res = runDream(['--dir', tmpBrain, '--phase', 'lint'], {
-        GBRAIN_HOME: tmpHome,
+        TENX_HOME: tmpHome,
         DATABASE_URL: '',
-        GBRAIN_DATABASE_URL: '',
+        TENX_DATABASE_URL: '',
       });
       expect(res.status).toBe(1);
       expect(res.stdout).not.toContain('Brain is healthy');
@@ -51,18 +51,18 @@ describe('#10053: gbrain dream fails non-zero on unreachable configured DB', () 
   });
 
   test('--json mode exits 1 with status=failed and reason=database_unreachable', () => {
-    const tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-dream-10053-json-'));
-    const tmpBrain = mkdtempSync(join(tmpdir(), 'gbrain-dream-10053-brain-'));
+    const tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-10053-json-'));
+    const tmpBrain = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-10053-brain-'));
     try {
-      mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'postgres',
         database_url: 'postgresql://nobody@127.0.0.1:1/nodb',
       }));
       const res = runDream(['--dir', tmpBrain, '--phase', 'lint', '--json'], {
-        GBRAIN_HOME: tmpHome,
+        TENX_HOME: tmpHome,
         DATABASE_URL: '',
-        GBRAIN_DATABASE_URL: '',
+        TENX_DATABASE_URL: '',
       });
       expect(res.status).toBe(1);
       const parsed = JSON.parse(res.stdout);
@@ -76,7 +76,7 @@ describe('#10053: gbrain dream fails non-zero on unreachable configured DB', () 
 
   test('direct runDream(null) without databaseUnreachable still succeeds cleanly without claiming "Brain is healthy"', async () => {
     const { runDream: runDreamDirect } = await import('../src/commands/dream.ts');
-    const tmpBrain = mkdtempSync(join(tmpdir(), 'gbrain-dream-10053-nodirect-'));
+    const tmpBrain = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-10053-nodirect-'));
     const logs: string[] = [];
     const origLog = console.log;
     console.log = (...a: unknown[]) => { logs.push(a.map(String).join(' ')); };

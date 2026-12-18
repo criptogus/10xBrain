@@ -32,7 +32,7 @@ afterAll(async () => { __setChatTransportForTests(null); await engine.disconnect
 const REPLY = JSON.stringify([{ title: 'Measured progress', atom_type: 'insight', body: 'Measure progress against clear exit criteria.' }]);
 
 test('the atom drain never extracts from the storage shelf, and doctor extract_atoms_held_failed never names it', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-atom-shelf-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-atom-shelf-'));
   let calls = 0;
   __setChatTransportForTests(async (): Promise<ChatResult> => {
     calls++;
@@ -40,7 +40,7 @@ test('the atom drain never extracts from the storage shelf, and doctor extract_a
       model: 'anthropic:claude-haiku-4-5', providerId: 'anthropic' };
   });
   try {
-    await withEnv({ GBRAIN_HOME: home, ANTHROPIC_API_KEY: '[redacted]' }, async () => {
+    await withEnv({ TENX_HOME: home, ANTHROPIC_API_KEY: '[redacted]' }, async () => {
       await ensureStorageSource(engine);
       await engine.putPage('notes/2026-01-01-shelf-readme', { type: 'source', title: 'Shelf readme', compiled_truth: 'A careful archive record. '.repeat(40) }, { sourceId: 'storage' });
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');

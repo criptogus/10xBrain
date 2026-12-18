@@ -5,7 +5,7 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { OAuthGrants } from '../src/core/oauth-grants.ts';
 import type { SqlQuery } from '../src/core/sql-query.ts';
 import { PGLITE_SCHEMA_SQL } from '../src/core/pglite-schema.ts';
@@ -16,25 +16,25 @@ import { pgliteOAuthTransaction, TEST_PKCE_CHALLENGE, TEST_PKCE_VERIFIER } from 
 
 let db: PGlite;
 let sql: SqlQuery;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 let server: ReturnType<ReturnType<typeof express>['listen']>;
 let base: string;
 const REDIRECT = 'https://client.example/callback';
 const RESOURCE = 'https://brain.example/mcp';
-const OWNER = 'gbrain_admin=synthetic-owner-session';
-const OTHER_SESSION = 'gbrain_admin=synthetic-new-owner-session';
+const OWNER = 'tenxbrain_admin=synthetic-owner-session';
+const OTHER_SESSION = 'tenxbrain_admin=synthetic-new-owner-session';
 
 beforeAll(async () => {
   db = new PGlite({ extensions: { vector, pg_trgm } });
   await db.exec(PGLITE_SCHEMA_SQL);
   sql = async (strings, ...values) => (await db.query<Record<string, unknown>>(
     strings.reduce((query, fragment, i) => query + fragment + (i < values.length ? `$${i + 1}` : ''), ''), values)).rows;
-  provider = new GBrainOAuthProvider({ sql, transaction: pgliteOAuthTransaction(db) });
+  provider = new TenxBrainOAuthProvider({ sql, transaction: pgliteOAuthTransaction(db) });
   const app = express();
   app.use(cookieParser());
   const pass: express.RequestHandler = (_req, _res, next) => next();
   const requireAdmin: express.RequestHandler = (req, res, next) => {
-    if (!['synthetic-owner-session', 'synthetic-new-owner-session'].includes(req.cookies?.gbrain_admin)) { res.status(401).json({ error: 'unauthorized' }); return; }
+    if (!['synthetic-owner-session', 'synthetic-new-owner-session'].includes(req.cookies?.tenxbrain_admin)) { res.status(401).json({ error: 'unauthorized' }); return; }
     next();
   };
   mountConfidentialOAuth(app, provider, pass);
@@ -107,7 +107,7 @@ describe('owner-approved HTTP authorization', () => {
     expect(response.status).toBe(200);
     const redirect = new URL((await response.json() as any).redirectUrl);
     expect(redirect.searchParams.get('state')).toBe('original-state');
-    expect(redirect.searchParams.get('code')).toStartWith('gbrain_code_');
+    expect(redirect.searchParams.get('code')).toStartWith('tenxbrain_code_');
     expect((await decide(id, renewed.csrf, 'approve', OTHER_SESSION)).status).toBe(410);
     expect(await sql`SELECT * FROM oauth_codes WHERE client_id = ${clientId}`).toHaveLength(1);
   });
@@ -190,7 +190,7 @@ describe('owner-approved HTTP authorization', () => {
     await sql`INSERT INTO oauth_codes (code_hash, client_id, scopes, code_challenge, code_challenge_method, redirect_uri, expires_at)
       VALUES (${hashToken(legacyCode)}, ${clientId}, ${'{read}'}, ${TEST_PKCE_CHALLENGE}, ${'S256'}, ${REDIRECT}, ${Math.floor(Date.now() / 1000) + 600})`;
     const transaction = pgliteOAuthTransaction(db);
-    const failing = new GBrainOAuthProvider({ sql, transaction: fn => transaction(tx => fn(async (strings, ...values) => {
+    const failing = new TenxBrainOAuthProvider({ sql, transaction: fn => transaction(tx => fn(async (strings, ...values) => {
       if (strings.join('').includes('INSERT INTO oauth_tokens') && values.includes('refresh')) throw new Error('synthetic storage failure');
       return tx(strings, ...values);
     })) });
@@ -198,7 +198,7 @@ describe('owner-approved HTTP authorization', () => {
     expect(await sql`SELECT * FROM oauth_codes WHERE code_hash = ${hashToken(legacyCode)}`).toHaveLength(1);
     expect(await sql`SELECT * FROM oauth_tokens WHERE client_id = ${clientId}`).toHaveLength(0);
     const tokens = await provider.exchangeAuthorizationCode(client, legacyCode, TEST_PKCE_VERIFIER, REDIRECT);
-    const restarted = new GBrainOAuthProvider({ sql, transaction });
+    const restarted = new TenxBrainOAuthProvider({ sql, transaction });
     expect((await restarted.verifyAccessToken(tokens.access_token)).clientId).toBe(clientId);
     await expect(restarted.exchangeRefreshToken(client, tokens.refresh_token!)).resolves.toHaveProperty('access_token');
   });
@@ -206,7 +206,7 @@ describe('owner-approved HTTP authorization', () => {
   test('uncertain approval completion is terminal and cannot issue a second code', async () => {
     const { clientId } = await register();
     const transaction = pgliteOAuthTransaction(db);
-    const uncertain = new GBrainOAuthProvider({ sql, transaction: async fn => {
+    const uncertain = new TenxBrainOAuthProvider({ sql, transaction: async fn => {
       await transaction(fn);
       throw new Error('synthetic connection loss after commit');
     } });
@@ -265,12 +265,12 @@ describe('dynamically registered public clients', () => {
 
   test('anonymous registration with a foreign redirect_uri yields a consent request, never a code, and forged codes do not redeem', async () => {
     const client = await registerDcr();
-    expect(client.client_id).toStartWith('gbrain_cl_');
+    expect(client.client_id).toStartWith('tenxbrain_cl_');
     expect(client.client_secret).toBeUndefined();
     const id = await expectPending(client.client_id, 'read write');
     expect(provider.grants.hasPending(id)).toBe(true);
     const forged = await fetch(`${base}/token`, { method: 'POST', body: new URLSearchParams({
-      grant_type: 'authorization_code', code: 'gbrain_code_' + 'a'.repeat(43), code_verifier: TEST_PKCE_VERIFIER,
+      grant_type: 'authorization_code', code: 'tenxbrain_code_' + 'a'.repeat(43), code_verifier: TEST_PKCE_VERIFIER,
       client_id: client.client_id, redirect_uri: ATTACKER_REDIRECT }) });
     expect(forged.status).toBe(400);
     expect((await forged.json() as any).error).toBe('invalid_grant');
@@ -328,7 +328,7 @@ describe('dynamically registered public clients', () => {
     expect(await sql`SELECT * FROM oauth_codes WHERE client_id = ${client.client_id}`).toHaveLength(0);
     const response = await decide(id, request.csrf, 'approve', OWNER, { source_id: 'wiki-example' });
     expect(response.status).toBe(200);
-    expect(new URL((await response.json() as any).redirectUrl).searchParams.get('code')).toStartWith('gbrain_code_');
+    expect(new URL((await response.json() as any).redirectUrl).searchParams.get('code')).toStartWith('tenxbrain_code_');
     const [row] = await sql`SELECT source_id, federated_read, grant_revision FROM oauth_clients WHERE client_id = ${client.client_id}`;
     expect(row).toMatchObject({ source_id: 'wiki-example', federated_read: ['wiki-example'], grant_revision: 1 });
     expect(await sql`SELECT actor, action FROM oauth_grant_audit WHERE client_id = ${client.client_id}`).toEqual([{ actor: 'owner', action: 'consent' }]);

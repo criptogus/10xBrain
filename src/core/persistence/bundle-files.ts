@@ -20,10 +20,10 @@ export interface MutationFile {
 export const BUNDLE_FILE_LIMITS = Object.freeze({ files: 128, fileBytes: 1024 * 1024, totalBytes: 8 * 1024 * 1024, depth: 16 });
 
 const ownersFix = (): Action => readFix('Shows each source\'s canonical root and owner with any pending or recovering skill publication, read-only.',
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] });
 const requestFix = (row: WriteRequest): Action => row.principal_kind === 'local_cli'
-  ? readFix(`Reads skill request ${row.request_id}'s durable receipt: its state and recorded error, read-only.`, { argv: ['gbrain', 'write-request', '--', row.request_id] })
-  : readFix(`Shows source ${row.source_id}'s owner and its pending or recovering requests, read-only.`, { argv: ['gbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] });
+  ? readFix(`Reads skill request ${row.request_id}'s durable receipt: its state and recorded error, read-only.`, { argv: ['tenxbrain', 'write-request', '--', row.request_id] })
+  : readFix(`Shows source ${row.source_id}'s owner and its pending or recovering requests, read-only.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] });
 
 function unsafe(): OperationError {
   return opError('storage_error', 'Skill publication requires bounded regular files without aliases, links, or special files.',

@@ -1,5 +1,5 @@
 /**
- * BrainEngine parity: fresh setup and embedding identity (the reads `gbrain init`, doctor and the embedding commands make).
+ * BrainEngine parity: fresh setup and embedding identity (the reads `tenxbrain init`, doctor and the embedding commands make).
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: `readChunkVectorColumn`, `readEmbeddingIdentity`, `listEmbeddingStores`, `hasStoredVectors`,
@@ -19,7 +19,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { OperationContext } from '../../src/core/ops/contract.ts';
 import { embeddingPlaneDisagreementCheck } from '../../src/commands/doctor/checks/embedding-plane.ts';
 import { keptEmbeddingIdentity } from '../../src/commands/init-embedding-plane.ts';
@@ -167,7 +167,7 @@ describe('engine parity: fresh setup and embedding identity', () => {
       } else {
         const second = ctx.unconnectedEngine();
         // This fixture must start without schema even when the parent arm uses a prepared snapshot.
-        await withEnv({ GBRAIN_PGLITE_SNAPSHOT: undefined }, () => second.engine.connect(second.config));
+        await withEnv({ TENX_PGLITE_SNAPSHOT: undefined }, () => second.engine.connect(second.config));
         before = await isNewContentDatabase(second.engine);
         expect(await second.engine.listEmbeddingStores()).toEqual([]);
         await second.engine.initSchema();
@@ -188,7 +188,7 @@ describe('engine parity: fresh setup and embedding identity', () => {
     { methods: ['setConfig', 'getConfig', 'putPage', 'upsertChunks', 'listEmbeddingStores', 'hasStoredVectors', 'readEmbeddingIdentity'], timeout: 60_000 },
     async (engine) => {
       const keyless = { noEmbedding: true, implicitKeyless: true };
-      const file = { engine: 'pglite', embedding_disabled: true } as GBrainConfig;
+      const file = { engine: 'pglite', embedding_disabled: true } as TenxBrainConfig;
       await seedEmbeddingConfig(engine);
       const noVectors = {
         kept: await keptEmbeddingIdentity(engine, keyless, false),
@@ -231,7 +231,7 @@ describe('engine parity: fresh setup and embedding identity', () => {
     { methods: ['initSchema', 'setConfig', 'putPage', 'upsertChunks', 'listEmbeddingStores', 'getConfig', 'hasStoredVectors', 'readEmbeddingIdentity'], timeout: 60_000 },
     async (_engine, backend, ctx) => {
       const { engine, config } = ctx.unconnectedEngine();
-      const dir = backend === 'pglite' ? mkdtempSync(join(tmpdir(), 'gbrain-reopened-')) : null;
+      const dir = backend === 'pglite' ? mkdtempSync(join(tmpdir(), 'tenxbrain-reopened-')) : null;
       if (dir) config.database_path = join(dir, 'brain');
       try {
         await engine.connect(config);
@@ -243,7 +243,7 @@ describe('engine parity: fresh setup and embedding identity', () => {
         await engine.disconnect();
         await engine.connect(config);
         const stores = await engine.listEmbeddingStores();
-        const check = await embeddingPlaneDisagreementCheck(engine, { engine: 'pglite', embedding_disabled: true } as GBrainConfig);
+        const check = await embeddingPlaneDisagreementCheck(engine, { engine: 'pglite', embedding_disabled: true } as TenxBrainConfig);
         expect(stores).toEqual(['content_chunks', 'facts', 'query_cache', 'takes']);
         expect(check.status).toBe('warn');
         expect(check.message).toContain(`vectors (content_chunks) from ${MODEL} (1536d)`);
@@ -261,12 +261,12 @@ describe('engine parity: fresh setup and embedding identity', () => {
     async (engine, backend) => {
       await createSource(engine, backend, 'setup-gone');
       await archiveSource(engine, backend, 'setup-gone');
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-setup-identity-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-setup-identity-'));
       const ctx = (sourceId: string): OperationContext => ({ engine, sourceId, config: { engine: 'pglite' }, remote: false, dryRun: true, logger: { info() {}, warn() {}, error() {} } });
       const refusal = (sourceId: string) => setupSharedBrainContent(ctx(sourceId), { fresh: true, dryRun: true })
         .then(() => null, (e: { code?: string; message?: string }) => ({ code: e.code ?? null, message: e.message ?? null }));
       try {
-        return await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined }, async () => {
+        return await withEnv({ TENX_HOME: home, DATABASE_URL: undefined }, async () => {
           const result = { archived: await refusal('setup-gone'), unknown: await refusal('setup-never') };
           const refused = { code: 'source_changed', message: 'Content setup requires an active selected source.' };
           expect(result).toEqual({ archived: refused, unknown: refused });
@@ -282,7 +282,7 @@ describe('engine parity: fresh setup and embedding identity', () => {
     'setupSharedBrainContent reads the source and the existing pages through the engine and prints the same receipt (the Rust engine stops at the source policy read, which is not one of these members)',
     { methods: ['readContentSetupSource', 'putPage'], timeout: 60_000 },
     async (engine) => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-setup-identity-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-setup-identity-'));
       const ctx: OperationContext = { engine, sourceId: 'default', config: { engine: 'pglite' }, remote: false, dryRun: false, logger: { info() {}, warn() {}, error() {} } };
       const shape = (receipt: Awaited<ReturnType<typeof setupSharedBrainContent>>) => ({
         ...receipt,
@@ -290,7 +290,7 @@ describe('engine parity: fresh setup and embedding identity', () => {
         source_incarnation: UUID.test(receipt.source_incarnation ?? ''),
       });
       try {
-        return await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined }, async () => {
+        return await withEnv({ TENX_HOME: home, DATABASE_URL: undefined }, async () => {
           const explicit = shape(await setupSharedBrainContent(ctx, { dbOnly: true, fresh: true, dryRun: true }));
           await engine.putPage('notes/existing', PAGE('Existing', 'alice-example already has pages at acme-example.'));
           const withPages = shape(await setupSharedBrainContent(ctx, { fresh: true, root: join(home, 'export'), dryRun: true }));

@@ -41,8 +41,8 @@ async function setSharedSkillPolicy(ctx: OperationContext, sourceId: string, pol
 }
 interface Fixture { engine: BrainEngine; root: string; hiddenRoot: string; local: OperationContext; reader: OperationContext; editor: OperationContext; incarnation: string; }
 async function fixture(run: (fixture: Fixture) => Promise<void>, databaseUrl?: string) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shared-catalog-'));
-  await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-catalog-'));
+  await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
     const isolated = await isolatedSharedSkillsEngine(databaseUrl);
     const engine = isolated.engine;
     try {
@@ -343,8 +343,8 @@ test('queued publication policy changes reject before file effects and enumerati
 test('initial pack artifacts and all revisions commit together and replay after compaction', () => fixture(async f => {
   const initial_files = packagedSharedSkills();
   const paths: string[] = JSON.parse(initial_files['skillpack.json']).skills;
-  const options = { request_id: 'synthetic-default-pack', pack_id: 'gbrain-memory', initial_files,
-    skills: paths.map(path => ({ pack_id: 'gbrain-memory', name: path.slice(7), expected_revision: null,
+  const options = { request_id: 'synthetic-default-pack', pack_id: 'tenxbrain-memory', initial_files,
+    skills: paths.map(path => ({ pack_id: 'tenxbrain-memory', name: path.slice(7), expected_revision: null,
       files: [{ path: `${path}/SKILL.md`, content: initial_files[`${path}/SKILL.md`], file_class: 'prose' as const }] })) };
   const result = await adoptSharedSkillpack(f.local, 'default', options);
   expect(result.receipts).toHaveLength(1);

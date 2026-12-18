@@ -27,14 +27,14 @@ import { readSqlTrace } from '../helpers/statement-counter.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { managedBrain, pathologicalArms } from './harness.ts';
 
-const NO_OVERRIDES = { PGMAX_PIPELINE: undefined, GBRAIN_PREPARE: undefined, GBRAIN_DISABLE_DIRECT_POOL: '1', GBRAIN_SQL_TRACE: undefined,
-  GBRAIN_PG_TYPE_CACHE: undefined, GBRAIN_PG_TXN_PIPELINE: undefined, GBRAIN_DIRECT_DATABASE_URL: undefined };
+const NO_OVERRIDES = { PGMAX_PIPELINE: undefined, TENX_PREPARE: undefined, TENX_DISABLE_DIRECT_POOL: '1', TENX_SQL_TRACE: undefined,
+  TENX_PG_TYPE_CACHE: undefined, TENX_PG_TXN_PIPELINE: undefined, TENX_DIRECT_DATABASE_URL: undefined };
 const ANSWER_DELAY_MS = 25;
 
 interface Arrival { conn: number; sql: string; unanswered: number }
 
 /**
- * A server that speaks just enough of the protocol for gbrain's pool: trust auth, empty results, a transaction status
+ * A server that speaks just enough of the protocol for tenxbrain's pool: trust auth, empty results, a transaction status
  * that follows BEGIN / COMMIT / ROLLBACK, and every answer held ANSWER_DELAY_MS so a pipelining client is seen sending
  * its next statement before the previous answer.
  */
@@ -144,7 +144,7 @@ describe('#6930 unit: scripted server', () => {
       .toEqual({ connections: server.connections(), typeFetches: 1 });
   }));
 
-  test('GBRAIN_PG_TYPE_CACHE=0 keeps the stock fetch on every connection', async () => withEnv({ ...NO_OVERRIDES, GBRAIN_PG_TYPE_CACHE: '0' }, async () => {
+  test('TENX_PG_TYPE_CACHE=0 keeps the stock fetch on every connection', async () => withEnv({ ...NO_OVERRIDES, TENX_PG_TYPE_CACHE: '0' }, async () => {
     _resetSharedParameterTypesForTests();
     const server = await serverFor();
     const a = await engineOn(server.url(''), 3);
@@ -192,7 +192,7 @@ describe('#6930 unit: scripted server', () => {
     expect(server.arrivals.filter(a => /^BEGIN$|AS reserved_tx$|^COMMIT$/.test(a.sql)).map(a => a.unanswered)).toEqual([0, 1, 2]);
   }));
 
-  test('a direct URL keeps the driver\'s pipelining, and GBRAIN_PG_TXN_PIPELINE=0 restores one round trip per statement', async () => {
+  test('a direct URL keeps the driver\'s pipelining, and TENX_PG_TXN_PIPELINE=0 restores one round trip per statement', async () => {
     await withEnv(NO_OVERRIDES, async () => {
       const server = await serverFor();
       const engine = await engineOn(server.url(''), 1);
@@ -201,7 +201,7 @@ describe('#6930 unit: scripted server', () => {
     });
     while (engines.length) await engines.pop()!.disconnect();
     await closeServer?.();
-    await withEnv({ ...NO_OVERRIDES, GBRAIN_PG_TXN_PIPELINE: '0' }, async () => {
+    await withEnv({ ...NO_OVERRIDES, TENX_PG_TXN_PIPELINE: '0' }, async () => {
       const server = await serverFor();
       const engine = await engineOn(server.url('?prepare=false'), 1);
       await engine.sql.begin(tx => Promise.all([1, 2].map(n => tx.unsafe(`SELECT ${n} AS switched_off`))));
@@ -215,7 +215,7 @@ const git = (root: string, ...args: string[]) => execFileSync('git', ['-c', 'use
 for (const { backend, databaseUrl } of pathologicalArms().filter(arm => arm.backend === 'postgres')) {
   describe(`#6930 ${backend}: a managed sync run`, () => {
     test('opens at most its pool\'s connections, all on one pool, and runs the pg_type query once', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-6930-trace-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6930-trace-'));
       const trace = join(dir, 'sync.jsonl');
       try {
         await managedBrain(async ({ engine, root }) => {
@@ -223,7 +223,7 @@ for (const { backend, databaseUrl } of pathologicalArms().filter(arm => arm.back
           git(root, 'add', '-A');
           git(root, 'commit', '-qm', 'probe');
           const url = (engine as unknown as { _savedConfig: { database_url: string } })._savedConfig.database_url;
-          await withEnv({ ...NO_OVERRIDES, GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'sync-6930' }, async () => {
+          await withEnv({ ...NO_OVERRIDES, TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'sync-6930' }, async () => {
             _resetSharedParameterTypesForTests();
             const run = new PostgresEngine();
             await run.connect({ engine: 'postgres', database_url: url, poolSize: resolvePoolSize() });

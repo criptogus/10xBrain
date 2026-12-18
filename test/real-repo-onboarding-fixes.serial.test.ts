@@ -1,8 +1,8 @@
 /**
  * Regression suite for the three real-repo onboarding bugs (GST-4848 / HARN-1):
- * 1. Managed `gbrain sources add` and `worktreeManifest` on git repos with tracked symlinks (120000).
- * 2. Managed `gbrain import <dir> --no-embed` skipping reserved skill paths while single-file import still refuses.
- * 3. `gbrain embed --stale --yes` derived 1.5x cap completing under concurrent workers and tight headroom
+ * 1. Managed `tenxbrain sources add` and `worktreeManifest` on git repos with tracked symlinks (120000).
+ * 2. Managed `tenxbrain import <dir> --no-embed` skipping reserved skill paths while single-file import still refuses.
+ * 3. `tenxbrain embed --stale --yes` derived 1.5x cap completing under concurrent workers and tight headroom
  *    without weakening explicit `--max-usd` spend caps.
  *
  * Serial: Bug 3 configures the AI gateway and __setEmbedTransportForTests for the file.
@@ -48,8 +48,8 @@ const runCli = async (home: string, cwd: string, ...args: string[]) => {
     env: {
       PATH: process.env.PATH,
       HOME: home,
-      GBRAIN_HOME: home,
-      GBRAIN_DISABLE_UPDATE_CHECK: '1',
+      TENX_HOME: home,
+      TENX_DISABLE_UPDATE_CHECK: '1',
     },
     stdout: 'pipe',
     stderr: 'pipe',
@@ -65,7 +65,7 @@ const runCli = async (home: string, cwd: string, ...args: string[]) => {
 
 describe('Bug 1: tracked git symlinks (120000) in worktreeManifest and managed sources add', () => {
   test('worktreeManifest hashes tracked symlinks safely without following targets, while keeping confinement invariants', () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-bug1-manifest-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-bug1-manifest-'));
     try {
       const repo = join(tmp, 'repo');
       const outside = join(tmp, 'outside-secret.txt');
@@ -137,8 +137,8 @@ describe('Bug 1: tracked git symlinks (120000) in worktreeManifest and managed s
     }
   });
 
-  test('gbrain sources add succeeds on a real git repo with tracked symlinks', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-bug1-cli-'));
+  test('tenxbrain sources add succeeds on a real git repo with tracked symlinks', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-bug1-cli-'));
     try {
       const home = join(tmp, 'home');
       const repo = join(tmp, 'acme-repo');
@@ -164,7 +164,7 @@ describe('Bug 1: tracked git symlinks (120000) in worktreeManifest and managed s
   }, 120_000);
 
   test('runManagedSourceClone (reclone / URL clone) commits a git repo with tracked symlinks without following targets', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-bug1-clone-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-bug1-clone-'));
     const home = join(tmp, 'home');
     const origin = join(tmp, 'origin-repo');
     const root = join(home, 'sources', 'acme-clone');
@@ -185,7 +185,7 @@ describe('Bug 1: tracked git symlinks (120000) in worktreeManifest and managed s
     await lite.connect({});
     await lite.initSchema();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await lite.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await lite.executeRaw(
           'INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)',
@@ -205,7 +205,7 @@ describe('Bug 1: tracked git symlinks (120000) in worktreeManifest and managed s
         expect(worktreeManifest(root).digest).toBe(worktreeManifest(origin).digest);
       });
     } finally {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await disposePersistenceConsumer(lite);
         await lite.disconnect();
       });
@@ -214,9 +214,9 @@ describe('Bug 1: tracked git symlinks (120000) in worktreeManifest and managed s
   }, 120_000);
 });
 
-describe('Bug 2: gbrain import <dir> --no-embed skips reserved skill paths cleanly while single-file refuses', () => {
+describe('Bug 2: tenxbrain import <dir> --no-embed skips reserved skill paths cleanly while single-file refuses', () => {
   test('directory import skips packages/.../skills/.../SKILL.md and symlinks with exit 0; single-file still refuses', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-bug2-import-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-bug2-import-'));
     try {
       const home = join(tmp, 'home');
       const repo = join(tmp, 'state-repo');
@@ -299,7 +299,7 @@ describe('Bug 2: gbrain import <dir> --no-embed skips reserved skill paths clean
 
 describe('Bug 2: the git file listing never returns a path below a symlinked folder', () => {
   test('a tracked file whose folder was replaced by a symlink is left out, like a symlinked leaf', () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-bug2-ancestor-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-bug2-ancestor-'));
     try {
       const repo = join(tmp, 'repo'), outside = join(tmp, 'outside');
       mkdirSync(join(repo, 'docs', 'deep'), { recursive: true });
@@ -325,7 +325,7 @@ describe('Bug 3: embed --stale --yes auto-derived 1.5x cost_cap under concurrenc
   let seededChunks = 0;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-bug3-embed-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-bug3-embed-'));
     configureGateway({
       embedding_model: 'openai:text-embedding-3-large',
       embedding_dimensions: DIMS,
@@ -389,10 +389,10 @@ describe('Bug 3: embed --stale --yes auto-derived 1.5x cost_cap under concurrenc
     expect(est!).toBeGreaterThan(0.15);
     expect(est!).toBeLessThan(0.28);
 
-    const authorization = await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: 'sk-test-fake' }, () =>
+    const authorization = await withEnv({ TENX_HOME: home, OPENAI_API_KEY: 'sk-test-fake' }, () =>
       requireEmbedBackfillConsent(engine, {
         command: 'embed',
-        argv: ['gbrain', 'embed', '--stale'],
+        argv: ['tenxbrain', 'embed', '--stale'],
         args: ['--stale', '--yes'],
         scope: {},
       }),
@@ -401,7 +401,7 @@ describe('Bug 3: embed --stale --yes auto-derived 1.5x cost_cap under concurrenc
     expect(authorization!.cap_source).toBe('derived');
 
     const result = await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home, OPENAI_API_KEY: 'sk-test-fake', GBRAIN_EMBED_CONCURRENCY: '20' },
+      { TENX_HOME: home, TENX_AUDIT_DIR: home, OPENAI_API_KEY: 'sk-test-fake', TENX_EMBED_CONCURRENCY: '20' },
       () => runEmbed(engine, ['--stale', '--yes'], null, { authorization }),
     ) as EmbedResult & EmbedCostStopFields;
 
@@ -416,17 +416,17 @@ describe('Bug 3: embed --stale --yes auto-derived 1.5x cost_cap under concurrenc
     await engine.executeRaw('UPDATE content_chunks SET embedding = NULL, embedded_at = NULL');
     installRealisticTransport(10);
 
-    const tightAuth = await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: 'sk-test-fake' }, () =>
+    const tightAuth = await withEnv({ TENX_HOME: home, OPENAI_API_KEY: 'sk-test-fake' }, () =>
       requireEmbedBackfillConsent(engine, {
         command: 'embed',
-        argv: ['gbrain', 'embed', '--stale'],
+        argv: ['tenxbrain', 'embed', '--stale'],
         args: ['--stale', '--max-usd', '0.05'],
         scope: { unestimated: true },
       }),
     );
     expect(tightAuth!.cap_source).toBe('user');
     const tightResult = await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home, OPENAI_API_KEY: 'sk-test-fake', GBRAIN_EMBED_CONCURRENCY: '10' },
+      { TENX_HOME: home, TENX_AUDIT_DIR: home, OPENAI_API_KEY: 'sk-test-fake', TENX_EMBED_CONCURRENCY: '10' },
       () => runEmbed(engine, ['--stale', '--max-usd', '0.05'], null, { authorization: tightAuth }),
     ) as EmbedResult & EmbedCostStopFields;
     expect(tightResult.reason).toBe('cost_cap');
@@ -686,7 +686,7 @@ describe('Bug 3: embed --stale --yes auto-derived 1.5x cost_cap under concurrenc
 
 describe('Blocker 3 & 4 regressions: external skills dir + symlink prefix + global core.symlinks=false', () => {
   test('Blocker 3: directory import inside external repo skills/ skips reserved files, and single-file through symlinked prefix still refuses', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-ext-skills-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-ext-skills-'));
     const home = join(tmp, 'home');
     const bound = join(tmp, 'bound');
     const extRepo = join(tmp, 'ext-repo');
@@ -737,7 +737,7 @@ describe('Blocker 3 & 4 regressions: external skills dir + symlink prefix + glob
   }, 60_000);
 
   test('Blocker 4: global core.symlinks=false matches native symlink digest while explicit local core.symlinks=true overrides global', () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-global-symlinks-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-global-symlinks-'));
     const repo = join(tmp, 'repo');
     const globalCfg = join(tmp, 'gitconfig');
     mkdirSync(join(repo, 'notes'), { recursive: true });

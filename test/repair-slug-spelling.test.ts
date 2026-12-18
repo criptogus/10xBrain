@@ -1,5 +1,5 @@
 /**
- * `gbrain repair slug-spelling --source <id>`: move pages stored under an older spelling of their name (capitals, or a
+ * `tenxbrain repair slug-spelling --source <id>`: move pages stored under an older spelling of their name (capitals, or a
  * decomposed Unicode name) to the normal spelling (lowercase, then Unicode NFC), so a put and an import of the page work
  * again.
  *
@@ -40,8 +40,8 @@ import type { DoctorContext } from '../src/commands/doctor/context.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-slug-spelling-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_INTERACTIVE: '0', CI: '1' };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-slug-spelling-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_INTERACTIVE: '0', CI: '1' };
 const quiet = { info() {}, warn() {}, error() {} };
 
 beforeAll(async () => {
@@ -126,7 +126,7 @@ describe('preview', () => {
       [`${s.id}:Notes/Collide`]: 'needs_human', [`${s.id}:Notes/Twins`]: 'needs_human', [`${s.id}:NOTES/TWINS`]: 'needs_human',
       [`${s.id}:Docs/Filed`]: 'rename_file_first',
     });
-    expect(preview.apply_command).toBe(`gbrain repair slug-spelling --source ${s.id} --apply --expect ${preview.preview_hash} --yes`);
+    expect(preview.apply_command).toBe(`tenxbrain repair slug-spelling --source ${s.id} --apply --expect ${preview.preview_hash} --yes`);
     const details = preview.details as { items: Array<{ slug: string; code?: string; fix?: { argv?: string[]; verify?: { argv?: string[] } } }> };
     const bySlug = Object.fromEntries(details.items.map(item => [item.slug, item]));
     expect(bySlug['Notes/Collide']).toMatchObject({ code: 'slug_spelling_collision' });
@@ -134,7 +134,7 @@ describe('preview', () => {
     for (const slug of ['Notes/Collide', 'Notes/Twins']) expect(bySlug[slug]!.fix?.argv?.join(' ')).toContain(`--source ${s.id}`);
     expect(bySlug['Docs/Filed']!.fix?.argv).toEqual(['git', '-C', s.root!, 'mv', 'Docs/Filed.md', 'docs/filed.md']);
     for (const slug of ['Notes/Collide', 'Notes/Twins', 'Docs/Filed']) {
-      expect(bySlug[slug]!.fix?.verify?.argv?.join(' ')).toContain(`gbrain repair slug-spelling --source ${s.id}`);
+      expect(bySlug[slug]!.fix?.verify?.argv?.join(' ')).toContain(`tenxbrain repair slug-spelling --source ${s.id}`);
     }
     expect(JSON.stringify(bySlug['Docs/Filed'])).toContain('git mv');
     // A preview writes nothing.
@@ -266,8 +266,8 @@ describe('apply', () => {
       await change(s, old.id);
       const error = await refusal(() => repairJson(applyArgs(s.id, preview.preview_hash)));
       expect({ name, code: error.code }).toEqual({ name, code: 'changed_since_preview' });
-      expect(error.fix?.argv?.join(' ')).toContain(`gbrain repair slug-spelling --source ${s.id}`);
-      expect(error.fix?.verify?.argv?.join(' ')).toContain('gbrain repair slug-spelling');
+      expect(error.fix?.argv?.join(' ')).toContain(`tenxbrain repair slug-spelling --source ${s.id}`);
+      expect(error.fix?.verify?.argv?.join(' ')).toContain('tenxbrain repair slug-spelling');
       expect(error.suggestion).toContain('Preview again');
       const after = await row(s.id, 'Notes/Moved');
       expect({ name, id: after?.id, slug: after?.slug }).toEqual({ name, id: before!.id, slug: 'Notes/Moved' });
@@ -299,7 +299,7 @@ describe('apply', () => {
 
 describe('guards that follow the page to its normal slug', () => {
   const fenceRow = (rowNum: number, claim: string): ParsedFact => ({ rowNum, claim, kind: 'fact', confidence: 1, visibility: 'world', notability: 'medium', validFrom: '2024-01-01', source: 'user', active: true });
-  const fingerprintOf = async (claim: string) => (await engine.executeRaw<{ fp: string }>('SELECT gbrain_fact_fingerprint($1) AS fp', [claim]))[0]!.fp;
+  const fingerprintOf = async (claim: string) => (await engine.executeRaw<{ fp: string }>('SELECT tenxbrain_fact_fingerprint($1) AS fp', [claim]))[0]!.fp;
   const purged = async (run: () => Promise<unknown>) => String(await run().then(() => 'saved', e => (e as Error).message));
 
   test('purges scoped to the old spelling keep refusing the same claims under the normal slug, with their metadata, for facts and takes', () => withEnv(env, async () => {
@@ -552,7 +552,7 @@ describe('after the move', () => {
     let error: OperationError | undefined;
     try { await call('put_page', { slug: 'Notes/Refused-Put', content: page('X', 'y'), source_id: s.id, request_id: randomUUID() }, s.id); } catch (e) { error = e as OperationError; }
     expect(error).toMatchObject({ code: 'invalid_params', detail: 'legacy_slug_spelling' });
-    expect(error!.message).toContain(`gbrain repair slug-spelling --source ${s.id}`);
+    expect(error!.message).toContain(`tenxbrain repair slug-spelling --source ${s.id}`);
     expect(error!.message).not.toContain('is coming');
   }));
 
@@ -585,8 +585,8 @@ describe('doctor check legacy_slug_spellings', () => {
     const [finding] = await doctor();
     expect(finding).toMatchObject({ name: 'legacy_slug_spellings', status: 'warn' });
     expect(finding!.details!.by_source).toEqual(expect.arrayContaining([{ source_id: s.id, count: 2 }]));
-    expect(finding!.message).toContain(`gbrain repair slug-spelling --source ${s.id}`);
-    expect(finding!.fix!.argv).toEqual(['gbrain', 'repair', 'slug-spelling', '--source', s.id]);
+    expect(finding!.message).toContain(`tenxbrain repair slug-spelling --source ${s.id}`);
+    expect(finding!.fix!.argv).toEqual(['tenxbrain', 'repair', 'slug-spelling', '--source', s.id]);
     const preview = await repairJson(previewArgs(s.id));
     await repairJson(applyArgs(s.id, preview.preview_hash));
     const after = (await doctor())[0]!;

@@ -53,7 +53,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
 
     beforeAll(async () => {
-      root = realpathSync(mkdtempSync(join(tmpdir(), `gbrain-11856-${kind}-`)));
+      root = realpathSync(mkdtempSync(join(tmpdir(), `tenxbrain-11856-${kind}-`)));
       neutralCwd = join(root, 'neutral');
       mkdirSync(neutralCwd, { recursive: true });
       if (kind === 'pglite') {
@@ -101,7 +101,7 @@ for (const kind of testBackends()) {
 
     async function runBare<T>(fn: () => Promise<T>): Promise<T> {
       return withEnv(
-        { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: '1' },
+        { TENX_HOME: home, TENX_SOURCE: undefined, TENX_NO_SOLE_NON_DEFAULT_NUDGE: '1' },
         fn,
       );
     }

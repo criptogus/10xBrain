@@ -7,8 +7,8 @@
  * scratch space is deleted (or reads as a pass) while the owner may still be copying, or when the next drill cannot clear
  * it once the owner says the copy ended. (3) The fake-owner tests (test/shadow-drill.test.ts) cannot show any of this: the
  * lifecycle is the addon's. (4) The real addon (`bun run rust:build`), a real owner child process, the real verifier;
- * skips without the addon (GBRAIN_TEST_REQUIRE_RUST_ADDON=1 or GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes that an error). The Rust
- * engine workflow runs it through its rust-store receipt lane with GBRAIN_TEST_REQUIRE_RUST_ADDON=1, so the stress gate does
+ * skips without the addon (TENX_TEST_REQUIRE_RUST_ADDON=1 or TENX_TEST_RUST_ADDON_REQUIRED=1 makes that an error). The Rust
+ * engine workflow runs it through its rust-store receipt lane with TENX_TEST_REQUIRE_RUST_ADDON=1, so the stress gate does
  * not stress it where no addon exists (scripts/stress/README.md).
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -31,15 +31,15 @@ import { manifestIsRunningBuild } from './helpers/shadow-epoch-running.ts';
 manifestIsRunningBuild();
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1')) {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 or GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1')) {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 or TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 // The drill checks the digest of the addon it loads against the epoch's: the epoch of these tests names this file's.
 const BUILT_SHA = HAVE_ADDON ? createHash('sha256').update(readFileSync(BUILT)).digest('hex') : '';
 /** The drill's digest reads the override file, as the shadow child's epoch does. */
-const drill = (dir: string, deps?: Parameters<typeof runBackupDrill>[1]) => withEnv({ GBRAIN_RUST_ENGINE_ADDON: BUILT }, () => runBackupDrill(dir, deps));
+const drill = (dir: string, deps?: Parameters<typeof runBackupDrill>[1]) => withEnv({ TENX_RUST_ENGINE_ADDON: BUILT }, () => runBackupDrill(dir, deps));
 
 const root = join(import.meta.dir, '..');
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -56,7 +56,7 @@ afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 
 /** A shadow directory whose store has a live owner child that keeps writing. */
 async function shadowWithOwner(): Promise<{ dir: string; initialPages: number; stop(): Promise<number> }> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-drill-addon-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-drill-addon-'));
   const child = Bun.spawn(['bun', 'run', join(import.meta.dir, 'helpers', 'shadow-drill-owner.ts'), BUILT, dir], { cwd: root, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
   let out = '';
   void (async () => { for await (const chunk of child.stdout) out += new TextDecoder().decode(chunk); })();
@@ -79,7 +79,7 @@ const scratches = (dir: string): string[] => (existsSync(join(dir, 'drills')) ? 
   test('copies the store while its owner keeps writing, verifies and opens the copy, and leaves nothing behind', async () => {
     const shadow = await shadowWithOwner();
     const record = await drill(shadow.dir, {
-      loadAddon: () => loadRustEngineAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }),
+      loadAddon: () => loadRustEngineAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }),
       snapshotOptions: { batchBytes: 4096, batchDelayMs: 20 },
     });
     expect(record).toMatchObject({ pass: true, reason: null, via: 'owner_ipc', method: 'online_logical', scratch_deleted: true, over_archive_cap: false });
@@ -109,11 +109,11 @@ const scratches = (dir: string): string[] => (existsSync(join(dir, 'drills')) ? 
     expect(existsSync(join(shadow.dir, 'drills', 'pending.json'))).toBe(true);
     expect(buildDrillStatus(shadow.dir).drills).toMatchObject({ backup_restore_passed: false, backup_state: 'cleanup_pending' });
     // The owner stops the copy for the gone caller and says so; only then does a drill clear it and run.
-    let next = await drill(shadow.dir, { loadAddon: () => loadRustEngineAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }) });
+    let next = await drill(shadow.dir, { loadAddon: () => loadRustEngineAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }) });
     const deadline = Date.now() + 30_000;
     while (next.reason === 'cleanup_pending' && Date.now() < deadline) {
       await sleep(100);
-      next = await drill(shadow.dir, { loadAddon: () => loadRustEngineAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }) });
+      next = await drill(shadow.dir, { loadAddon: () => loadRustEngineAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }) });
     }
     expect(next).toMatchObject({ pass: true, scratch_deleted: true });
     expect(scratches(shadow.dir)).toEqual([]);
@@ -126,16 +126,16 @@ const scratches = (dir: string): string[] => (existsSync(join(dir, 'drills')) ? 
     const shadow = await shadowWithOwner();
     await shadow.stop();
     await sleep(500);
-    const record = await drill(shadow.dir, { loadAddon: () => loadRustEngineAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }) });
+    const record = await drill(shadow.dir, { loadAddon: () => loadRustEngineAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }) });
     expect(record).toMatchObject({ pass: true, via: 'in_process', scratch_deleted: true });
   }, 90_000);
 
   /** A shadow directory whose store holds the given pages (source, slug, text) and has no owner running. */
   async function shadowWithPages(pages: Array<{ source?: string; slug: string; text: string }>): Promise<string> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-drill-pages-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-drill-pages-'));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     const store = `${dir}/store`;
-    const engine = openRustEngine({ addon: await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }), databasePath: store });
+    const engine = openRustEngine({ addon: await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }), databasePath: store });
     await engine.connect({ database_path: store } as never);
     try {
       for (const source of new Set(pages.map(p => p.source).filter(Boolean))) {
@@ -200,7 +200,7 @@ const scratches = (dir: string): string[] => (existsSync(join(dir, 'drills')) ? 
     const record = await drill(dir, {
       verify: async (addon, copy, expected) => {
         const report = await verifyStoreDir(addon, copy, expected);
-        rmSync(dir, { recursive: true, force: true }); // gbrain engine shadow stop --delete, racing the drill
+        rmSync(dir, { recursive: true, force: true }); // tenxbrain engine shadow stop --delete, racing the drill
         return report;
       },
     });

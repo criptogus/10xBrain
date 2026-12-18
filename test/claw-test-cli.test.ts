@@ -1,10 +1,10 @@
 /**
- * gbrain claw-test CLI dispatch tests.
+ * tenxbrain claw-test CLI dispatch tests.
  *
  * These tests exercise the harness's argument parsing, scenario loading,
  * agent registry resolution, and friction-report path. They do NOT spawn
- * real gbrain commands (no built binary in CI yet); the canonical scripted
- * E2E that walks `gbrain init → import → query → extract → verify` lives
+ * real tenxbrain commands (no built binary in CI yet); the canonical scripted
+ * E2E that walks `tenxbrain init → import → query → extract → verify` lives
  * in test/claw-test.slow.test.ts and gates on a built binary.
  */
 
@@ -22,29 +22,29 @@ import {
 import { mergeChildFriction } from '../src/commands/claw-test.ts';
 
 let tmp: string;
-const ORIG_HOME = process.env.GBRAIN_HOME;
+const ORIG_HOME = process.env.TENX_HOME;
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'claw-test-cli-'));
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
   _resetRegistryForTests();
 });
 
 afterEach(() => {
-  process.env.GBRAIN_HOME = ORIG_HOME;
+  process.env.TENX_HOME = ORIG_HOME;
   rmSync(tmp, { recursive: true, force: true });
 });
 
 describe('shipped scenarios are loadable', () => {
   test('default fixtures root contains both v1 scenarios', () => {
-    delete process.env.GBRAIN_CLAW_SCENARIOS_DIR;
+    delete process.env.TENX_CLAW_SCENARIOS_DIR;
     const names = listScenarios();
     expect(names).toContain('fresh-install');
     expect(names).toContain('upgrade-from-v0.18');
   });
 
   test('fresh-install has expected_phases', () => {
-    delete process.env.GBRAIN_CLAW_SCENARIOS_DIR;
+    delete process.env.TENX_CLAW_SCENARIOS_DIR;
     const cfg = loadScenario('fresh-install');
     expect(cfg.expectedPhases).toContain('import.files');
     expect(cfg.expectedPhases).toContain('extract.links_fs');
@@ -52,7 +52,7 @@ describe('shipped scenarios are loadable', () => {
   });
 
   test('upgrade-from-v0.18 declares from_version', () => {
-    delete process.env.GBRAIN_CLAW_SCENARIOS_DIR;
+    delete process.env.TENX_CLAW_SCENARIOS_DIR;
     const cfg = loadScenario('upgrade-from-v0.18');
     expect(cfg.kind).toBe('upgrade');
     expect(cfg.fromVersion).toBe('0.18.0');
@@ -96,19 +96,19 @@ describe('agent registry — fake-runner integration', () => {
 });
 
 describe('friction CLI integrates with harness run-id env', () => {
-  test('GBRAIN_FRICTION_RUN_ID populates harness-style run-ids', () => {
-    process.env.GBRAIN_FRICTION_RUN_ID = 'claw-test-20260428-fake-abcd1234';
+  test('TENX_FRICTION_RUN_ID populates harness-style run-ids', () => {
+    process.env.TENX_FRICTION_RUN_ID = 'claw-test-20260428-fake-abcd1234';
     try {
       const code = runFriction(['log', '--phase', 'install', '--message', 'simulated harness write']);
       expect(code).toBe(0);
-      const expectedFile = join(tmp, '.gbrain', 'friction', 'claw-test-20260428-fake-abcd1234.jsonl');
+      const expectedFile = join(tmp, '.tenxbrain', 'friction', 'claw-test-20260428-fake-abcd1234.jsonl');
       expect(existsSync(expectedFile)).toBe(true);
       const raw = readFileSync(expectedFile, 'utf-8');
       const entry = JSON.parse(raw.split('\n')[0]);
       expect(entry.run_id).toBe('claw-test-20260428-fake-abcd1234');
       expect(entry.message).toBe('simulated harness write');
     } finally {
-      delete process.env.GBRAIN_FRICTION_RUN_ID;
+      delete process.env.TENX_FRICTION_RUN_ID;
     }
   });
 });
@@ -217,13 +217,13 @@ describe('HermesRunner invoke argv/env (shim — no hermes binary needed)', () =
       HERMES_BIN: process.env.HERMES_BIN,
       HERMES_HOME: process.env.HERMES_HOME,
       LEAK_CANARY: process.env.LEAK_CANARY,
-      GBRAIN_DATABASE_URL: process.env.GBRAIN_DATABASE_URL,
+      TENX_DATABASE_URL: process.env.TENX_DATABASE_URL,
       OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
     };
     const shim = join(tmp, 'hermes-shim');
     // Echo the argv and the env probes, then exit 0. The transcript sink
     // captures stdout, so assertions read the sink's events.
-    writeFileSync(shim, '#!/bin/sh\nprintf "ARGV:%s\\n" "$@"\nprintf "HH:[%s] CANARY:[%s] DBURL:[%s] OR:[%s]\\n" "$HERMES_HOME" "$LEAK_CANARY" "$GBRAIN_DATABASE_URL" "$OPENROUTER_API_KEY"\n', 'utf-8');
+    writeFileSync(shim, '#!/bin/sh\nprintf "ARGV:%s\\n" "$@"\nprintf "HH:[%s] CANARY:[%s] DBURL:[%s] OR:[%s]\\n" "$HERMES_HOME" "$LEAK_CANARY" "$TENX_DATABASE_URL" "$OPENROUTER_API_KEY"\n', 'utf-8');
     chmodSync(shim, 0o755);
     process.env.HERMES_BIN = shim;
     process.env.HERMES_HOME = '/tmp/hh-canary-test';
@@ -232,9 +232,9 @@ describe('HermesRunner invoke argv/env (shim — no hermes binary needed)', () =
     // forward it or env-only OpenRouter operators get "no inference provider".
     process.env.OPENROUTER_API_KEY = 'or-sentinel-91c4';
     // Removed from BASE_ENV_ALLOWLIST in the adversarial review: an inherited
-    // GBRAIN_DATABASE_URL would flip only the AGENT's gbrain to Postgres while
+    // TENX_DATABASE_URL would flip only the AGENT's tenxbrain to Postgres while
     // staging + the oracle stay on the hermetic PGLite (split-brain).
-    process.env.GBRAIN_DATABASE_URL = 'postgres://must-not-leak';
+    process.env.TENX_DATABASE_URL = 'postgres://must-not-leak';
     try {
       const { HermesRunner } = await import('../src/core/claw-test/runners/hermes.ts');
       const chunks: Buffer[] = [];
@@ -254,7 +254,7 @@ describe('HermesRunner invoke argv/env (shim — no hermes binary needed)', () =
       // First argv token is the one-shot flag, second is the brief itself.
       expect(stdout).toContain('ARGV:-z\nARGV:BRIEF BODY sentinel-7c2f');
       // Allowlist held: HERMES_HOME + OPENROUTER_API_KEY (the hermes delta)
-      // pass; the canary and the deliberately-delisted GBRAIN_DATABASE_URL
+      // pass; the canary and the deliberately-delisted TENX_DATABASE_URL
       // don't.
       expect(stdout).toContain('HH:[/tmp/hh-canary-test]');
       expect(stdout).toContain('CANARY:[] DBURL:[] OR:[or-sentinel-91c4]');
@@ -268,17 +268,17 @@ describe('HermesRunner invoke argv/env (shim — no hermes binary needed)', () =
 });
 
 describe('OpenClawRunner invoke env (shim — pins the shared-allowlist leak barrier)', () => {
-  test('GBRAIN_DATABASE_URL does not propagate through the openclaw runner either', async () => {
-    // The split-brain fix removed GBRAIN_DATABASE_URL from BASE_ENV_ALLOWLIST;
+  test('TENX_DATABASE_URL does not propagate through the openclaw runner either', async () => {
+    // The split-brain fix removed TENX_DATABASE_URL from BASE_ENV_ALLOWLIST;
     // the hermes shim test pins the hermes side — this pins the openclaw side
     // so an openclaw-specific delta re-adding it (the exact one-line
     // regression) cannot pass silently.
-    const orig = { OPENCLAW_BIN: process.env.OPENCLAW_BIN, GBRAIN_DATABASE_URL: process.env.GBRAIN_DATABASE_URL };
+    const orig = { OPENCLAW_BIN: process.env.OPENCLAW_BIN, TENX_DATABASE_URL: process.env.TENX_DATABASE_URL };
     const shim = join(tmp, 'openclaw-shim');
-    writeFileSync(shim, '#!/bin/sh\nprintf "DBURL:[%s]\\n" "$GBRAIN_DATABASE_URL"\n', 'utf-8');
+    writeFileSync(shim, '#!/bin/sh\nprintf "DBURL:[%s]\\n" "$TENX_DATABASE_URL"\n', 'utf-8');
     chmodSync(shim, 0o755);
     process.env.OPENCLAW_BIN = shim;
-    process.env.GBRAIN_DATABASE_URL = 'postgres://must-not-leak';
+    process.env.TENX_DATABASE_URL = 'postgres://must-not-leak';
     try {
       const { OpenClawRunner } = await import('../src/core/claw-test/runners/openclaw.ts');
       const chunks: Buffer[] = [];
@@ -372,14 +372,14 @@ describe('GrokRunner invoke argv/env (shim — no grok binary needed)', () => {
       GROK_HOME: process.env.GROK_HOME,
       XAI_API_KEY: process.env.XAI_API_KEY,
       LEAK_CANARY: process.env.LEAK_CANARY,
-      GBRAIN_DATABASE_URL: process.env.GBRAIN_DATABASE_URL,
+      TENX_DATABASE_URL: process.env.TENX_DATABASE_URL,
       ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
       OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     };
     const shim = join(tmp, 'grok-shim');
     // The runner first execs the shim with a version flag (the transcript
     // preamble), then spawns the real turn — the shim answers both.
-    writeFileSync(shim, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "grok 9.9.9 (shimhash)"; exit 0; fi\nprintf "ARGV:%s\\n" "$@"\nprintf "GH:[%s] KEY:[%s] CANARY:[%s] DBURL:[%s] ANT:[%s] OAI:[%s]\\n" "$GROK_HOME" "$XAI_API_KEY" "$LEAK_CANARY" "$GBRAIN_DATABASE_URL" "$ANTHROPIC_API_KEY" "$OPENAI_API_KEY"\n', 'utf-8');
+    writeFileSync(shim, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "grok 9.9.9 (shimhash)"; exit 0; fi\nprintf "ARGV:%s\\n" "$@"\nprintf "GH:[%s] KEY:[%s] CANARY:[%s] DBURL:[%s] ANT:[%s] OAI:[%s]\\n" "$GROK_HOME" "$XAI_API_KEY" "$LEAK_CANARY" "$TENX_DATABASE_URL" "$ANTHROPIC_API_KEY" "$OPENAI_API_KEY"\n', 'utf-8');
     chmodSync(shim, 0o755);
     process.env.GROK_BIN = shim;
     process.env.GROK_HOME = '/tmp/gh-canary-test';
@@ -388,7 +388,7 @@ describe('GrokRunner invoke argv/env (shim — no grok binary needed)', () => {
     // blamed on the agent.
     process.env.XAI_API_KEY = 'xai-sentinel-3fa1';
     process.env.LEAK_CANARY = 'must-not-leak';
-    process.env.GBRAIN_DATABASE_URL = 'postgres://must-not-leak';
+    process.env.TENX_DATABASE_URL = 'postgres://must-not-leak';
     // Foreign provider keys: in BASE_ENV_ALLOWLIST (hermes needs them) but
     // deliberately filtered OUT of grok's list — a single-provider third-party
     // binary must never receive the operator's Anthropic/OpenAI credentials.
@@ -417,7 +417,7 @@ describe('GrokRunner invoke argv/env (shim — no grok binary needed)', () => {
       // pending the authed observation).
       expect(stdout).toContain('ARGV:-p\nARGV:BRIEF BODY sentinel-9e4d\nARGV:--output-format\nARGV:plain');
       // Allowlist held: the grok delta passes; the canary and the
-      // deliberately-delisted GBRAIN_DATABASE_URL don't.
+      // deliberately-delisted TENX_DATABASE_URL don't.
       expect(stdout).toContain('GH:[/tmp/gh-canary-test]');
       expect(stdout).toContain('KEY:[xai-sentinel-3fa1]');
       expect(stdout).toContain('CANARY:[] DBURL:[] ANT:[] OAI:[]');
@@ -462,10 +462,10 @@ describe('GrokRunner vendor-config tripwire + preamble resilience (shim)', () =>
     }
   }
 
-  test('warns loudly when ~/.claude.json registers mcpServers.gbrain (real-brain contamination channel)', async () => {
+  test('warns loudly when ~/.claude.json registers mcpServers.tenxbrain (real-brain contamination channel)', async () => {
     const home = mkdtempSync(join(tmpdir(), 'grok-vendor-'));
     try {
-      writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { gbrain: {} } }));
+      writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { tenxbrain: {} } }));
       const r = await invokeWithHome(home);
       expect(r.warns.some((w) => w.includes('REAL brain'))).toBe(true);
     } finally {
@@ -473,7 +473,7 @@ describe('GrokRunner vendor-config tripwire + preamble resilience (shim)', () =>
     }
   });
 
-  test('stays silent without a gbrain vendor entry; a broken --version never fails the run', async () => {
+  test('stays silent without a tenxbrain vendor entry; a broken --version never fails the run', async () => {
     const home = mkdtempSync(join(tmpdir(), 'grok-vendor-'));
     try {
       writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { other: {} } }));
@@ -522,7 +522,7 @@ describe('validateBinPathEnv — shim-quoting hardening', () => {
       expect(validateBinPathEnv('X_BIN', bad)).not.toBeNull();
     }
     // Spaces stay legal (macOS paths); quoting handles them.
-    expect(validateBinPathEnv('X_BIN', '/Applications/App Support/gbrain')).toBeNull();
+    expect(validateBinPathEnv('X_BIN', '/Applications/App Support/tenxbrain')).toBeNull();
   });
 });
 
@@ -532,13 +532,13 @@ describe('mergeChildFriction — untrusted child file hardening', () => {
   const runId = 'claw-test-merge-hardening';
 
   function childPath(runRoot: string): string {
-    const dir = join(runRoot, '.gbrain', 'friction');
+    const dir = join(runRoot, '.tenxbrain', 'friction');
     mkdirSync(dir, { recursive: true });
     return join(dir, `${runId}.jsonl`);
   }
 
   function parentFile(): string {
-    return join(tmp, '.gbrain', 'friction', `${runId}.jsonl`);
+    return join(tmp, '.tenxbrain', 'friction', `${runId}.jsonl`);
   }
 
   test('valid JSONL lines merge; non-JSON and non-object lines are dropped', () => {
@@ -651,13 +651,13 @@ describe('OpencodeRunner invoke argv/env (shim — no opencode binary needed)', 
       GOOGLE_GENERATIVE_AI_API_KEY: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
       OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
       LEAK_CANARY: process.env.LEAK_CANARY,
-      GBRAIN_DATABASE_URL: process.env.GBRAIN_DATABASE_URL,
+      TENX_DATABASE_URL: process.env.TENX_DATABASE_URL,
     };
     const shim = join(tmp, 'opencode-shim');
     // The runner first execs the shim with --version (transcript preamble),
     // then spawns the real turn — the shim answers both. Bare-semver output
     // mirrors the SST CLI's real shape.
-    writeFileSync(shim, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "9.9.9"; exit 0; fi\nprintf "ARGV:%s\\n" "$@"\nprintf "XDGC:[%s] XDGD:[%s] AUP:[%s] INLINE:[%s] ANT:[%s] XAI:[%s] GGL:[%s] OR:[%s] CANARY:[%s] DBURL:[%s]\\n" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$OPENCODE_DISABLE_AUTOUPDATE" "$OPENCODE_CONFIG_CONTENT" "$ANTHROPIC_API_KEY" "$XAI_API_KEY" "$GOOGLE_GENERATIVE_AI_API_KEY" "$OPENROUTER_API_KEY" "$LEAK_CANARY" "$GBRAIN_DATABASE_URL"\n', 'utf-8');
+    writeFileSync(shim, '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "9.9.9"; exit 0; fi\nprintf "ARGV:%s\\n" "$@"\nprintf "XDGC:[%s] XDGD:[%s] AUP:[%s] INLINE:[%s] ANT:[%s] XAI:[%s] GGL:[%s] OR:[%s] CANARY:[%s] DBURL:[%s]\\n" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$OPENCODE_DISABLE_AUTOUPDATE" "$OPENCODE_CONFIG_CONTENT" "$ANTHROPIC_API_KEY" "$XAI_API_KEY" "$GOOGLE_GENERATIVE_AI_API_KEY" "$OPENROUTER_API_KEY" "$LEAK_CANARY" "$TENX_DATABASE_URL"\n', 'utf-8');
     chmodSync(shim, 0o755);
     process.env.OPENCODE_BIN = shim;
     process.env.XDG_CONFIG_HOME = '/tmp/xdgc-canary';
@@ -673,7 +673,7 @@ describe('OpencodeRunner invoke argv/env (shim — no opencode binary needed)', 
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'ggl-sentinel-77cc';
     process.env.OPENROUTER_API_KEY = 'or-sentinel-77dd';
     process.env.LEAK_CANARY = 'must-not-leak';
-    process.env.GBRAIN_DATABASE_URL = 'postgres://must-not-leak';
+    process.env.TENX_DATABASE_URL = 'postgres://must-not-leak';
     try {
       const { OpencodeRunner } = await import('../src/core/claw-test/runners/opencode.ts');
       const chunks: Buffer[] = [];
@@ -698,7 +698,7 @@ describe('OpencodeRunner invoke argv/env (shim — no opencode binary needed)', 
       expect(stdout).not.toContain('ARGV:--auto');
       // Allowlist held: XDG + autoupdate kill + all four provider deltas
       // pass; the inline-config shadow channel, the canary, and the
-      // deliberately-delisted GBRAIN_DATABASE_URL do not.
+      // deliberately-delisted TENX_DATABASE_URL do not.
       expect(stdout).toContain('XDGC:[/tmp/xdgc-canary]');
       expect(stdout).toContain('XDGD:[/tmp/xdgd-canary]');
       expect(stdout).toContain('AUP:[1]');
@@ -749,14 +749,14 @@ describe('OpencodeRunner global-config tripwire + preamble resilience (shim)', (
     }
   }
 
-  test('warns loudly when the global config carries mcp.gbrain (checks BOTH merged filenames, JSONC-tolerant)', async () => {
+  test('warns loudly when the global config carries mcp.tenxbrain (checks BOTH merged filenames, JSONC-tolerant)', async () => {
     const xdg = mkdtempSync(join(tmpdir(), 'opencode-vendor-'));
     try {
       mkdirSync(join(xdg, 'opencode'), { recursive: true });
       // .jsonc name + a comment: the tripwire must not require strict JSON.
       writeFileSync(
         join(xdg, 'opencode', 'opencode.jsonc'),
-        '{\n  // operator config\n  "mcp": { "gbrain": { "type": "local", "command": ["gbrain", "serve"] } }\n}\n',
+        '{\n  // operator config\n  "mcp": { "tenxbrain": { "type": "local", "command": ["tenxbrain", "serve"] } }\n}\n',
       );
       const r = await invokeWithXdg(xdg);
       expect(r.warns.some((w) => w.includes("OPERATOR'S REAL"))).toBe(true);
@@ -768,7 +768,7 @@ describe('OpencodeRunner global-config tripwire + preamble resilience (shim)', (
     }
   });
 
-  test('no warning for a gbrain-free global config', async () => {
+  test('no warning for a tenxbrain-free global config', async () => {
     const xdg = mkdtempSync(join(tmpdir(), 'opencode-clean-'));
     try {
       mkdirSync(join(xdg, 'opencode'), { recursive: true });

@@ -1,5 +1,5 @@
 /**
- * `gbrain recall --question` (W1): the value is the question, never an
+ * `tenxbrain recall --question` (W1): the value is the question, never an
  * entity (the parser used to skip the unknown flag and take its value as the
  * positional entity). Local in-process with question only and with question
  * plus query; `--question=` form; the human render; the thin-client route
@@ -44,7 +44,7 @@ beforeEach(() => {
   }) as typeof process.stdout.write;
 });
 
-describe('gbrain recall --question', () => {
+describe('tenxbrain recall --question', () => {
   test('the value is the question, not an entity: facts come back ranked, no page search', async () => {
     const out = JSON.parse(await recall(['--question', QUESTION, '--json']));
     expect(out.facts_order).toBe('relevance');
@@ -84,7 +84,7 @@ describe('gbrain recall --question', () => {
   });
 });
 
-describe('gbrain recall --question on a thin client', () => {
+describe('tenxbrain recall --question on a thin client', () => {
   async function thinCall(args: string[], reply: Record<string, unknown>) {
     const calls: Array<{ name?: string; arguments?: Record<string, unknown> }> = [];
     const server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request): Promise<Response> {
@@ -101,14 +101,14 @@ describe('gbrain recall --question on a thin client', () => {
       calls.push({ name: body.params?.name, arguments: body.params?.arguments });
       return Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: JSON.stringify(reply) }] } });
     } });
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-recall-question-thin-'));
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite'), remote_mcp: {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-question-thin-'));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite'), remote_mcp: {
       issuer_url: `http://127.0.0.1:${server.port}`, mcp_url: `http://127.0.0.1:${server.port}/mcp`, oauth_client_id: 'fixture', oauth_client_secret: 'fixture',
     } }));
     try {
       const result = await runCli(['recall', ...args], { home, cwd: home, timeoutMs: 20_000, env: {
-        GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1', GBRAIN_MODEL_DISCOVERY: 'off', ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined,
+        TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1', TENX_MODEL_DISCOVERY: 'off', ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined,
       } });
       return { ...result, calls };
     } finally {

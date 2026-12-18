@@ -24,13 +24,13 @@ import { dirname, isAbsolute } from 'path';
 import { shellQuote } from '../../core/agent-output.ts';
 import { resolveAutopilotJob } from '../../core/autopilot-paths.ts';
 import { cliChildStdio } from '../../core/cli-force-exit.ts';
-import { gbrainPath, loadConfig, type GBrainConfig } from '../../core/config.ts';
+import { tenxbrainPath, loadConfig, type TenxBrainConfig } from '../../core/config.ts';
 import { indexCompletedEntries, statusForVersion, trailingPartialCount } from '../../core/migration-ledger.ts';
 import { appendCompletedMigration, type CompletedMigrationEntry } from '../../core/preferences.ts';
 import { execSync } from '../../core/spawn.ts';
 import { detectInstalledJob } from '../autopilot/jobs.ts';
 import { defaultSourceLocalPath } from '../autopilot/install-repo.ts';
-import { gbrainChildCommand } from './in-process.ts';
+import { tenxbrainChildCommand } from './in-process.ts';
 import { connectMigrationEngine } from './run-engine.ts';
 import type { OrchestratorOpts, OrchestratorPhaseResult } from './types.ts';
 
@@ -46,11 +46,11 @@ export interface AutopilotInstallTodo {
   recommendation: string;
 }
 
-const pendingHostWorkPath = () => gbrainPath('migrations', 'pending-host-work.jsonl');
+const pendingHostWorkPath = () => tenxbrainPath('migrations', 'pending-host-work.jsonl');
 
 /** The install command for this brain; `<REPO_PATH>` when the brain names no repo at all. */
 export function autopilotInstallArgv(repo: string | null): string[] {
-  return ['gbrain', 'autopilot', '--install', '--yes', '--repo', repo ?? `<${REPO_INPUT}>`];
+  return ['tenxbrain', 'autopilot', '--install', '--yes', '--repo', repo ?? `<${REPO_INPUT}>`];
 }
 
 export function autopilotInstallCommand(repo: string | null): string {
@@ -93,7 +93,7 @@ export function autopilotInstalledForBrain(): boolean {
   try { return detectInstalledJob(resolveAutopilotJob()).installed !== null; } catch { return false; }
 }
 
-async function readRepoPaths(config: GBrainConfig | null): Promise<{ syncRepoPath: string | null; defaultSourcePath: string | null }> {
+async function readRepoPaths(config: TenxBrainConfig | null): Promise<{ syncRepoPath: string | null; defaultSourcePath: string | null }> {
   if (!config) throw new Error('no brain configured');
   const { engine, close } = await connectMigrationEngine(config);
   try {
@@ -111,7 +111,7 @@ function skipWithoutRepo(defaultSourcePath: string | null): OrchestratorPhaseRes
   recordSkippedAutopilotInstall(defaultSourcePath);
   const command = autopilotInstallCommand(defaultSourcePath);
   console.log(`No autopilot was installed: sync.repo_path is unset or relative. Install it when you want background maintenance: ${command} `
-    + `(recorded in ${pendingHostWorkPath()}; gbrain doctor shows it until an autopilot is installed)`);
+    + `(recorded in ${pendingHostWorkPath()}; tenxbrain doctor shows it until an autopilot is installed)`);
   return {
     name: 'install', status: 'skipped', reason: 'no_repo_path', detail: `sync.repo_path is unset or relative, so the upgrade installed no autopilot. Install it: ${command}`,
     ...(defaultSourcePath ? { argv: autopilotInstallArgv(defaultSourcePath) } : {}),
@@ -123,7 +123,7 @@ function skipNotInstalled(repo: string | null): OrchestratorPhaseResult {
   recordSkippedAutopilotInstall(repo, why);
   const command = autopilotInstallCommand(repo);
   console.log(`No autopilot was installed: ${why}. Install it when you want background maintenance: ${command} `
-    + `(recorded in ${pendingHostWorkPath()}; gbrain doctor shows it until an autopilot is installed)`);
+    + `(recorded in ${pendingHostWorkPath()}; tenxbrain doctor shows it until an autopilot is installed)`);
   return {
     name: 'install', status: 'skipped', reason: 'not_installed', detail: `${why}. Install it: ${command}`,
     ...(repo ? { argv: autopilotInstallArgv(repo) } : {}),
@@ -137,7 +137,7 @@ export async function phaseFInstall(opts: OrchestratorOpts): Promise<Orchestrato
   try {
     const config = loadConfig();
     if (config?.engine === 'pglite') {
-      return { name: 'install', status: 'skipped', detail: 'PGLite is single-writer; use gbrain serve for background maintenance' };
+      return { name: 'install', status: 'skipped', detail: 'PGLite is single-writer; use tenxbrain serve for background maintenance' };
     }
     let repoPath: string | null = null;
     try {
@@ -149,7 +149,7 @@ export async function phaseFInstall(opts: OrchestratorOpts): Promise<Orchestrato
       repoNote = `repo path unreadable (${e instanceof Error ? e.message : String(e)}); the install resolves it itself`;
     }
     if (!autopilotInstalledForBrain()) return skipNotInstalled(repoPath);
-    execSync(gbrainChildCommand('gbrain autopilot --install --yes'), { stdio: cliChildStdio(), timeout: 60_000, env: process.env });
+    execSync(tenxbrainChildCommand('tenxbrain autopilot --install --yes'), { stdio: cliChildStdio(), timeout: 60_000, env: process.env });
     return { name: 'install', status: 'complete' };
   } catch (e) {
     return { name: 'install', status: 'failed', reason: 'install_failed', detail: `${repoNote}: ${e instanceof Error ? e.message : String(e)}` };

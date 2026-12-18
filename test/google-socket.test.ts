@@ -23,7 +23,7 @@ const GMAIL_MODIFY = 'https://www.googleapis.com/auth/gmail.modify';
 const CAL_EVENTS = 'https://www.googleapis.com/auth/calendar.events';
 const CLIENT = '100001-personala.apps.googleusercontent.com';
 
-const tmp = () => mkdtempSync(join(tmpdir(), 'gbrain-gsock-'));
+const tmp = () => mkdtempSync(join(tmpdir(), 'tenxbrain-gsock-'));
 const code = (fn: () => unknown): string => { try { fn(); return 'none'; } catch (e) { return (e as SocketError).code; } };
 
 describe('protocol', () => {
@@ -396,8 +396,8 @@ describe('write broker', () => {
 describe('minting', () => {
   function vaultWith(scopes: string[]): { v: FileVaultBackend; file: string } {
     const h = tmp();
-    mkdirSync(join(h, '.gbrain'), { recursive: true });
-    const file = join(h, '.gbrain', 'credentials.json');
+    mkdirSync(join(h, '.tenxbrain'), { recursive: true });
+    const file = join(h, '.tenxbrain', 'credentials.json');
     const entry: CredentialEntry = { id: `google:${ACCOUNT}`, provider: 'google', kind: 'oauth2', client_ref: 'byo',
       secret: { refresh_token: '1//synthetic-refresh', access_token: 'ya29.sync-slot', expiry: '2099-01-01T00:00:00.000Z' },
       meta: { account: ACCOUNT, scopes, client_id: CLIENT, client_mode: 'personal', connected_at: '2026-11-01T00:00:00.000Z', grant_generation: 1 } };
@@ -472,7 +472,7 @@ describe('minting', () => {
   });
 });
 
-describe('gbrain google approvals', () => {
+describe('tenxbrain google approvals', () => {
   test('the outside invitees come before the arguments, a cut is marked, and prompt lines cannot pose as fields', () => {
     const long = 'x'.repeat(700);
     const lines = formatPending({ request_id: 'r1', account: ACCOUNT, server: 'calendar', tool: 'create_event', turn_id: 't', expires_at: 'e', kind: 'owner_confirm',

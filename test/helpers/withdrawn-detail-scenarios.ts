@@ -95,7 +95,7 @@ export async function hiddenBackingOmitsDetail(engine: BrainEngine): Promise<voi
   expect((await call(engine, 'forget_fact', { id: Number(visibleSaved.body.id) }, 'local')).body.expired).toBe(true);
   const visible = await call(engine, 'remember', { fact: VISIBLE, entity: 'crm/acme-example', provenance: 'call notes' });
   const UNBACKED = 'Acme Example signed a lease for a warehouse.';
-  await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES ('default','world','*',gbrain_fact_fingerprint($1))`, [UNBACKED]);
+  await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES ('default','world','*',tenxbrain_fact_fingerprint($1))`, [UNBACKED]);
   const unbacked = await call(engine, 'remember', { fact: UNBACKED, entity: 'crm/acme-example', provenance: 'call notes' });
   expect(JSON.stringify(visible.body)).toBe(JSON.stringify(hidden.body));
   expect(JSON.stringify(unbacked.body)).toBe(JSON.stringify(hidden.body));
@@ -113,7 +113,7 @@ export async function receiptKeepsDetail(engine: BrainEngine): Promise<void> {
   await engine.executeRaw(`CREATE OR REPLACE FUNCTION wd_withdraw_on_admit() RETURNS trigger AS $$
     BEGIN
       INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash)
-        VALUES (NEW.source_id,'world','*',gbrain_fact_fingerprint(NEW.intent->>'fact')) ON CONFLICT DO NOTHING;
+        VALUES (NEW.source_id,'world','*',tenxbrain_fact_fingerprint(NEW.intent->>'fact')) ON CONFLICT DO NOTHING;
       RETURN NEW;
     END $$ LANGUAGE plpgsql`);
   await engine.executeRaw(`CREATE TRIGGER wd_withdraw_on_admit AFTER INSERT ON persistence_requests
@@ -203,7 +203,7 @@ export async function singleWriterSameRule(engine: BrainEngine): Promise<void> {
   expect(unset?.message).toBe(FACT_WITHDRAWN_MESSAGE);
   expect(unset?.withdrawn).toBeUndefined();
   const purged = 'Acme Example moved its headquarters.';
-  await engine.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash) VALUES ('default','world','*',gbrain_fact_fingerprint($1))`, [purged]);
+  await engine.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash) VALUES ('default','world','*',tenxbrain_fact_fingerprint($1))`, [purged]);
   const refused = await writeSingleFact(engine, 'default', { fact: purged, provenance: 'call notes', entity: 'crm/acme-example', visibility: 'world', remote: false })
     .then(() => null, (e: unknown) => e as OperationError);
   expect(refused).toBeInstanceOf(OperationError);

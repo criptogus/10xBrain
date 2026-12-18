@@ -19,7 +19,7 @@ import type { BrainEngine } from '../../src/core/engine.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { runExport } from '../../src/commands/export.ts';
 import { readBodyRange } from '../../src/core/page-body/read-range.ts';
 import { bodyBlocks } from '../../src/core/page-body/segment-blocks.ts';
@@ -57,7 +57,7 @@ for (const kind of testBackends()) {
   describe('a BOM in a segmented body (' + kind + ')', () => {
     const engines: Record<'inline' | 'segmented', BrainEngine> = {} as never;
     const closers: Array<() => Promise<void>> = [];
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-segmented-bom-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-bom-'));
 
     beforeAll(async () => {
       for (const storage of ['inline', 'segmented'] as const) {
@@ -111,7 +111,7 @@ for (const kind of testBackends()) {
     }, 120_000);
 
     for (const remote of [false, true]) {
-      const ctx = (engine: BrainEngine): OperationContext => ({ engine, config: {} as GBrainConfig, logger: noopLogger, dryRun: false, remote,
+      const ctx = (engine: BrainEngine): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: noopLogger, dryRun: false, remote,
         sourceId: 'default', ...(remote ? { transport: 'http', auth: { token: 'fixture', clientId: 'bom-client', principal: { kind: 'oauth_client', id: 'bom-client' },
           scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } : {}) } as unknown as OperationContext);
       for (const view of ['text', 'markdown'] as const) {

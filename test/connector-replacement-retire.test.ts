@@ -115,9 +115,9 @@ test('planCalendarPage names the old path to retire after the write', () => {
 });
 
 async function withGoogleBrain(databaseUrl: string | undefined, run: (engine: BrainEngine, root: string) => Promise<void>) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-replacement-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-replacement-'));
   try {
-    await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
+    await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {

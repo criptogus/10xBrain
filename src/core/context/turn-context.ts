@@ -27,7 +27,7 @@
 import { appendRelationshipNotes } from '../link-relationship-notes.ts';
 import type { BrainEngine } from '../engine.ts';
 import type { OperationContext } from '../operations.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { extractCandidatesFromWindow, type WindowTurn } from './entity-salience.ts';
 import {
   renderPointerLine,
@@ -444,7 +444,7 @@ export async function assembleTurnContext(
     try {
       const metaCtx: OperationContext = {
         engine,
-        config: {} as GBrainConfig,
+        config: {} as TenxBrainConfig,
         logger: noopLogger,
         dryRun: false,
         remote: true, // S3#1 — never widen past the remote/world posture
@@ -683,7 +683,7 @@ async function fetchHotFacts(
   try {
     const metaCtx: OperationContext = {
       engine,
-      config: {} as GBrainConfig,
+      config: {} as TenxBrainConfig,
       logger: noopLogger,
       dryRun: false,
       remote, // false only when include_private explicitly widened the pack

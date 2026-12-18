@@ -1,9 +1,9 @@
 /**
  * Codex MCP subtables beneath [mcp_servers.<name>]:
  * - [mcp_servers.<name>.tools.<tool>] (e.g. approval_mode = "prompt" written by GSkills / Codex tool policy)
- * - [mcp_servers.<name>.env] (e.g. user/setup env overrides, or GBRAIN_HOME in a subtable)
+ * - [mcp_servers.<name>.env] (e.g. user/setup env overrides, or TENX_HOME in a subtable)
  *
- * `gbrain setup codex` tolerates and preserves these valid subtables verbatim across idempotent re-runs,
+ * `tenxbrain setup codex` tolerates and preserves these valid subtables verbatim across idempotent re-runs,
  * updates, plain-serve adoption, fresh installs, and --remove, while still refusing genuine foreign
  * ownership conflicts on [mcp_servers.<name>] itself (different binary, args, URL, or managed routing env).
  */
@@ -33,7 +33,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 const { box, cleanup } = createSetupFixture();
 afterAll(cleanup);
-const DEFAULT_HOME = { GBRAIN_HOME: undefined };
+const DEFAULT_HOME = { TENX_HOME: undefined };
 
 const DEFAULT_CONSENT: SetupConsent = {
   wiring_scope: { value: { scope: 'user', hooks: 'read-context' }, source: 'default' },
@@ -42,12 +42,12 @@ const DEFAULT_CONSENT: SetupConsent = {
 };
 
 function makePlan(b: Box, overrides: Partial<CodexSetupPlan> = {}): CodexSetupPlan {
-  const hasExplicitHome = 'gbrainHomeEnv' in overrides;
+  const hasExplicitHome = 'tenxbrainHomeEnv' in overrides;
   return {
-    name: 'gbrain',
+    name: 'tenxbrain',
     launcher: b.bin,
-    brainHome: join(b.gbrainHome, '.gbrain'),
-    ...(hasExplicitHome ? {} : { gbrainHomeEnv: b.gbrainHome }),
+    brainHome: join(b.tenxbrainHome, '.tenxbrain'),
+    ...(hasExplicitHome ? {} : { tenxbrainHomeEnv: b.tenxbrainHome }),
     sourceId: null,
     surface: 'full',
     advertise: null,
@@ -62,25 +62,25 @@ function inBox<T>(b: Box, fn: () => T | Promise<T>, extraEnv: Record<string, str
     {
       HOME: b.home,
       CODEX_HOME: codexDir(b),
-      GBRAIN_HOME: b.gbrainHome,
-      GBRAIN_SOURCE: undefined,
-      GBRAIN_SURFACE: undefined,
+      TENX_HOME: b.tenxbrainHome,
+      TENX_SOURCE: undefined,
+      TENX_SURFACE: undefined,
       ...extraEnv,
     },
     fn,
   );
 }
 
-describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.tools.*] and [mcp_servers.<name>.env] subtables', () => {
+describe('tenxbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.tools.*] and [mcp_servers.<name>.env] subtables', () => {
   test('fresh install with tools subtable, idempotent re-run with env+tools, surface/source update, and --remove preserve then clean remove', async () => {
     const b = box();
     mkdirSync(codexDir(b), { recursive: true });
     const guardBlock = [
       '# gskills guard',
-      '[mcp_servers.gbrain.tools.put_page]',
+      '[mcp_servers.tenxbrain.tools.put_page]',
       'approval_mode = "prompt"',
       '',
-      '[mcp_servers.gbrain.tools.delete_page]',
+      '[mcp_servers.tenxbrain.tools.delete_page]',
       'approval_mode = "prompt"',
       'enabled = true',
       '',
@@ -90,20 +90,20 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
     const installed = await setup(b, ['codex', '--json']);
     expect(installed.exitCode, installed.stdout + installed.stderr).toBe(0);
     expect(installed.doc.code).toBeUndefined();
-    expect(toml(b).mcp_servers.gbrain.command).toBe(launcher(b));
-    expect(toml(b).mcp_servers.gbrain.tools).toEqual({
+    expect(toml(b).mcp_servers.tenxbrain.command).toBe(launcher(b));
+    expect(toml(b).mcp_servers.tenxbrain.tools).toEqual({
       put_page: { approval_mode: 'prompt' },
       delete_page: { approval_mode: 'prompt', enabled: true },
     });
 
-    // Replace inline env = { GBRAIN_HOME = ... } with [mcp_servers.gbrain.env] subtable + user override alongside tools policy.
+    // Replace inline env = { TENX_HOME = ... } with [mcp_servers.tenxbrain.env] subtable + user override alongside tools policy.
     const raw = readFileSync(codexToml(b), 'utf8').replace(/^env = .*\n/m, '');
     const combined = [
       raw.trimEnd(),
       '',
       '# user env block',
-      '[mcp_servers.gbrain.env]',
-      `GBRAIN_HOME = ${JSON.stringify(b.gbrainHome)}`,
+      '[mcp_servers.tenxbrain.env]',
+      `TENX_HOME = ${JSON.stringify(b.tenxbrainHome)}`,
       'USER_CUSTOM_FLAG = "keep-me"',
       '',
     ].join('\n');
@@ -115,20 +115,20 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
     expect(again.doc.steps.find((s: any) => s.step === 'mcp').action).toBe('keep');
     expect(readFileSync(codexToml(b), 'utf8')).toBe(combined);
 
-    // Updating --surface and --source rewrites [mcp_servers.gbrain] while preserving both subtables verbatim.
+    // Updating --surface and --source rewrites [mcp_servers.tenxbrain] while preserving both subtables verbatim.
     const updated = await setup(b, ['codex', '--surface', 'verbs', '--source', 'default', '--json']);
     expect(updated.exitCode, updated.stdout + updated.stderr).toBe(0);
     const afterUpdate = readFileSync(codexToml(b), 'utf8');
-    expect(afterUpdate).toContain('# user env block\n[mcp_servers.gbrain.env]');
+    expect(afterUpdate).toContain('# user env block\n[mcp_servers.tenxbrain.env]');
     expect(afterUpdate).toContain('USER_CUSTOM_FLAG = "keep-me"');
-    expect(afterUpdate).toContain('# gskills guard\n[mcp_servers.gbrain.tools.put_page]\napproval_mode = "prompt"');
-    expect(toml(b).mcp_servers.gbrain.args).toContain('verbs');
-    expect(toml(b).mcp_servers.gbrain.env).toEqual({
-      GBRAIN_HOME: b.gbrainHome,
-      GBRAIN_SOURCE: 'default',
+    expect(afterUpdate).toContain('# gskills guard\n[mcp_servers.tenxbrain.tools.put_page]\napproval_mode = "prompt"');
+    expect(toml(b).mcp_servers.tenxbrain.args).toContain('verbs');
+    expect(toml(b).mcp_servers.tenxbrain.env).toEqual({
+      TENX_HOME: b.tenxbrainHome,
+      TENX_SOURCE: 'default',
       USER_CUSTOM_FLAG: 'keep-me',
     });
-    expect(toml(b).mcp_servers.gbrain.tools).toEqual({
+    expect(toml(b).mcp_servers.tenxbrain.tools).toEqual({
       put_page: { approval_mode: 'prompt' },
       delete_page: { approval_mode: 'prompt', enabled: true },
     });
@@ -139,9 +139,9 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
     expect(firstRemove.doc.preserved).toContainEqual({ kind: 'mcp', reason: 'conflict' });
     const mcpStep = firstRemove.doc.steps.find((s: any) => s.step === 'mcp');
     expect(mcpStep.detail).toContain('USER_CUSTOM_FLAG');
-    expect(mcpStep.detail).toContain('GBRAIN_HOME');
+    expect(mcpStep.detail).toContain('TENX_HOME');
     expect(readJson(codexReceipt(b)).status).toBe('installed');
-    expect(toml(b).mcp_servers.gbrain.command).toBe(launcher(b));
+    expect(toml(b).mcp_servers.tenxbrain.command).toBe(launcher(b));
 
     // Removing user key + tools subtable lets --remove drop the server, managed-only env subtable, and receipt cleanly.
     const cleanedCfg = readFileSync(codexToml(b), 'utf8')
@@ -152,35 +152,35 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
     const secondRemove = await setup(b, ['codex', '--remove', '--json']);
     expect(secondRemove.exitCode, secondRemove.stdout + secondRemove.stderr).toBe(0);
     expect(secondRemove.doc.preserved).toEqual([]);
-    expect(toml(b).mcp_servers?.gbrain).toBeUndefined();
+    expect(toml(b).mcp_servers?.tenxbrain).toBeUndefined();
     expect(existsSync(codexReceipt(b))).toBe(false);
   }, 90_000);
 
-  test('adopts plain serve with [mcp_servers.gbrain.env] (GBRA-950) and refuses genuine foreign conflicts via CLI error codes', async () => {
+  test('adopts plain serve with [mcp_servers.tenxbrain.env] (GBRA-950) and refuses genuine foreign conflicts via CLI error codes', async () => {
     const b = box();
     mkdirSync(codexDir(b), { recursive: true });
     writeFileSync(codexToml(b), [
-      '[mcp_servers.gbrain]',
+      '[mcp_servers.tenxbrain]',
       `command = ${JSON.stringify(b.bin)}`,
       'args = ["serve"]',
       '',
-      '[mcp_servers.gbrain.env]',
-      `GBRAIN_HOME = ${JSON.stringify(b.gbrainHome)}`,
+      '[mcp_servers.tenxbrain.env]',
+      `TENX_HOME = ${JSON.stringify(b.tenxbrainHome)}`,
       '',
     ].join('\n'));
 
     const adopted = await setup(b, ['codex', '--json']);
     expect(adopted.exitCode, adopted.stdout + adopted.stderr).toBe(0);
     expect(adopted.doc.code).toBeUndefined();
-    expect(toml(b).mcp_servers.gbrain.command).toBe(launcher(b));
-    expect(toml(b).mcp_servers.gbrain.env).toEqual({ GBRAIN_HOME: b.gbrainHome });
+    expect(toml(b).mcp_servers.tenxbrain.command).toBe(launcher(b));
+    expect(toml(b).mcp_servers.tenxbrain.env).toEqual({ TENX_HOME: b.tenxbrainHome });
     expect(readJson(codexReceipt(b)).mcp_adopted).toBe(true);
-    expect(readFileSync(codexToml(b), 'utf8')).toContain('[mcp_servers.gbrain.env]');
+    expect(readFileSync(codexToml(b), 'utf8')).toContain('[mcp_servers.tenxbrain.env]');
 
-    // Adding a foreign routing key (GBRAIN_DATABASE_URL) in [mcp_servers.gbrain.env] refuses with setup_owner_conflict.
+    // Adding a foreign routing key (TENX_DATABASE_URL) in [mcp_servers.tenxbrain.env] refuses with setup_owner_conflict.
     const withDbUrl = readFileSync(codexToml(b), 'utf8').replace(
-      '[mcp_servers.gbrain.env]\n',
-      '[mcp_servers.gbrain.env]\nGBRAIN_DATABASE_URL = "postgres://example.invalid/other"\n',
+      '[mcp_servers.tenxbrain.env]\n',
+      '[mcp_servers.tenxbrain.env]\nTENX_DATABASE_URL = "postgres://example.invalid/other"\n',
     );
     writeFileSync(codexToml(b), withDbUrl);
     const rDbUrl = await setup(b, ['codex', '--json']);
@@ -189,12 +189,12 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
     expect(readFileSync(codexToml(b), 'utf8')).toBe(withDbUrl);
 
     // Pre-init refusals: foreign binary, foreign remote URL, and dotted-key tables fail before init with coded errors.
-    const toolsTail = '\n# gskills guard\n[mcp_servers.gbrain.tools.put_page]\napproval_mode = "prompt"\n';
-    const envTail = '\n[mcp_servers.gbrain.env]\nUSER_CUSTOM_FLAG = "1"\n';
+    const toolsTail = '\n# gskills guard\n[mcp_servers.tenxbrain.tools.put_page]\napproval_mode = "prompt"\n';
+    const envTail = '\n[mcp_servers.tenxbrain.env]\nUSER_CUSTOM_FLAG = "1"\n';
 
     const foreignBin = box();
     mkdirSync(codexDir(foreignBin), { recursive: true });
-    const foreignBinCfg = `[mcp_servers.gbrain]\ncommand = "/opt/other/gbrain"\nargs = ["serve"]\n${envTail}${toolsTail}`;
+    const foreignBinCfg = `[mcp_servers.tenxbrain]\ncommand = "/opt/other/tenxbrain"\nargs = ["serve"]\n${envTail}${toolsTail}`;
     writeFileSync(codexToml(foreignBin), foreignBinCfg);
     const rBin = await setup(foreignBin, ['codex', '--json'], DEFAULT_HOME);
     expect(rBin.exitCode).toBe(1);
@@ -203,7 +203,7 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
 
     const remoteBox = box();
     mkdirSync(codexDir(remoteBox), { recursive: true });
-    const remoteCfg = `[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\nhttp_headers = { Authorization = "Bearer x" }\n${toolsTail}`;
+    const remoteCfg = `[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\nhttp_headers = { Authorization = "Bearer x" }\n${toolsTail}`;
     writeFileSync(codexToml(remoteBox), remoteCfg);
     const rRemote = await setup(remoteBox, ['codex', '--json']);
     expect(rRemote.exitCode).toBe(1);
@@ -212,7 +212,7 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
 
     const dotted = box();
     mkdirSync(codexDir(dotted), { recursive: true });
-    const dottedCfg = `mcp_servers.gbrain.command = ${JSON.stringify(dotted.bin)}\nmcp_servers.gbrain.args = ["serve"]\n`;
+    const dottedCfg = `mcp_servers.tenxbrain.command = ${JSON.stringify(dotted.bin)}\nmcp_servers.tenxbrain.args = ["serve"]\n`;
     writeFileSync(codexToml(dotted), dottedCfg);
     const rDotted = await setup(dotted, ['codex', '--json'], DEFAULT_HOME);
     expect(rDotted.exitCode).toBe(1);
@@ -222,7 +222,7 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
 
     const dottedSub = box();
     mkdirSync(codexDir(dottedSub), { recursive: true });
-    const dottedSubCfg = 'mcp_servers.gbrain.tools.search.approval_mode = "prompt"\n';
+    const dottedSubCfg = 'mcp_servers.tenxbrain.tools.search.approval_mode = "prompt"\n';
     writeFileSync(codexToml(dottedSub), dottedSubCfg);
     const rDottedSub = await setup(dottedSub, ['codex', '--json'], DEFAULT_HOME);
     expect(rDottedSub.exitCode).toBe(1);
@@ -233,16 +233,16 @@ describe('gbrain setup codex (CLI end-to-end): preserves [mcp_servers.<name>.too
 });
 
 describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matrix and edge cases', () => {
-  test('idempotent re-run preserves [mcp_servers.gbrain.tools.*] and [mcp_servers.gbrain.env] verbatim (default home + explicit home)', async () => {
+  test('idempotent re-run preserves [mcp_servers.tenxbrain.tools.*] and [mcp_servers.tenxbrain.env] verbatim (default home + explicit home)', async () => {
     // Default home + user env overrides
     const bDefault = box();
     await inBox(bDefault, async () => {
-      const plan = makePlan(bDefault, { gbrainHomeEnv: undefined });
+      const plan = makePlan(bDefault, { tenxbrainHomeEnv: undefined });
       await applyCodexSetup(plan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
       const envBlock = [
         '',
         '# user env overrides',
-        '[mcp_servers.gbrain.env]',
+        '[mcp_servers.tenxbrain.env]',
         'CUSTOM_DEBUG = "1"',
         'NO_COLOR = "true"',
         '',
@@ -255,7 +255,7 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
       expect(again.changed).toBe(false);
       expect(again.steps.find((s) => s.step === 'mcp')?.action).toBe('keep');
       expect(readFileSync(codexToml(bDefault), 'utf8')).toBe(withEnv);
-      expect(toml(bDefault).mcp_servers.gbrain.env).toEqual({ CUSTOM_DEBUG: '1', NO_COLOR: 'true' });
+      expect(toml(bDefault).mcp_servers.tenxbrain.env).toEqual({ CUSTOM_DEBUG: '1', NO_COLOR: 'true' });
     }, DEFAULT_HOME);
 
     // Explicit home + both tools and env subtables
@@ -267,12 +267,12 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
       const combined = [
         raw.trimEnd(),
         '',
-        '[mcp_servers.gbrain.env]',
-        `GBRAIN_HOME = ${JSON.stringify(bExplicit.gbrainHome)}`,
+        '[mcp_servers.tenxbrain.env]',
+        `TENX_HOME = ${JSON.stringify(bExplicit.tenxbrainHome)}`,
         'USER_CUSTOM_FLAG = "keep-me"',
         '',
         '# gskills guard',
-        '[mcp_servers.gbrain.tools.put_page]',
+        '[mcp_servers.tenxbrain.tools.put_page]',
         'approval_mode = "prompt"',
         '',
       ].join('\n');
@@ -296,12 +296,12 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
         raw.trimEnd(),
         '',
         '# user env block',
-        '[mcp_servers.gbrain.env]',
-        `GBRAIN_HOME = ${JSON.stringify(b.gbrainHome)}`,
+        '[mcp_servers.tenxbrain.env]',
+        `TENX_HOME = ${JSON.stringify(b.tenxbrainHome)}`,
         'USER_CUSTOM_FLAG = "keep-me"',
         '',
         '# gskills guard',
-        '[mcp_servers.gbrain.tools.put_page]',
+        '[mcp_servers.tenxbrain.tools.put_page]',
         'approval_mode = "prompt"',
         '',
       ].join('\n');
@@ -311,22 +311,22 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
       expect(inspectCodexSetup(verbsPlan).mcp.state).toBe('owned');
       await applyCodexSetup(verbsPlan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
       const afterSurface = readFileSync(codexToml(b), 'utf8');
-      expect(afterSurface).toContain('# user env block\n[mcp_servers.gbrain.env]');
+      expect(afterSurface).toContain('# user env block\n[mcp_servers.tenxbrain.env]');
       expect(afterSurface).toContain('USER_CUSTOM_FLAG = "keep-me"');
-      expect(afterSurface).toContain('# gskills guard\n[mcp_servers.gbrain.tools.put_page]\napproval_mode = "prompt"');
-      expect(toml(b).mcp_servers.gbrain.args).toContain('verbs');
-      expect(toml(b).mcp_servers.gbrain.env).toEqual({ GBRAIN_HOME: b.gbrainHome, USER_CUSTOM_FLAG: 'keep-me' });
-      expect(toml(b).mcp_servers.gbrain.tools).toEqual({ put_page: { approval_mode: 'prompt' } });
+      expect(afterSurface).toContain('# gskills guard\n[mcp_servers.tenxbrain.tools.put_page]\napproval_mode = "prompt"');
+      expect(toml(b).mcp_servers.tenxbrain.args).toContain('verbs');
+      expect(toml(b).mcp_servers.tenxbrain.env).toEqual({ TENX_HOME: b.tenxbrainHome, USER_CUSTOM_FLAG: 'keep-me' });
+      expect(toml(b).mcp_servers.tenxbrain.tools).toEqual({ put_page: { approval_mode: 'prompt' } });
 
       const sourcedPlan = makePlan(b, { surface: 'verbs', surfaceOrigin: 'explicit', sourceId: 'default' });
       expect(inspectCodexSetup(sourcedPlan).mcp.state).toBe('owned');
       await applyCodexSetup(sourcedPlan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
-      expect(toml(b).mcp_servers.gbrain.env).toEqual({
-        GBRAIN_HOME: b.gbrainHome,
-        GBRAIN_SOURCE: 'default',
+      expect(toml(b).mcp_servers.tenxbrain.env).toEqual({
+        TENX_HOME: b.tenxbrainHome,
+        TENX_SOURCE: 'default',
         USER_CUSTOM_FLAG: 'keep-me',
       });
-      expect(toml(b).mcp_servers.gbrain.tools).toEqual({ put_page: { approval_mode: 'prompt' } });
+      expect(toml(b).mcp_servers.tenxbrain.tools).toEqual({ put_page: { approval_mode: 'prompt' } });
 
       const idempotent = await applyCodexSetup(sourcedPlan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
       expect(idempotent.changed).toBe(false);
@@ -334,7 +334,7 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
     });
   });
 
-  test('quoted/spaced [ mcp_servers."gbrain".env ] + single-quoted key: --remove preserves, re-setup updates, and managed-only drops cleanly', async () => {
+  test('quoted/spaced [ mcp_servers."tenxbrain".env ] + single-quoted key: --remove preserves, re-setup updates, and managed-only drops cleanly', async () => {
     const b = box();
     await inBox(b, async () => {
       const basePlan = makePlan(b);
@@ -342,35 +342,35 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
       const withoutInlineEnv = readFileSync(codexToml(b), 'utf8').replace(/^env = .*\n/m, '');
       writeFileSync(
         codexToml(b),
-        `${withoutInlineEnv}\n# user env overrides\n[ mcp_servers."gbrain".env ]\n'GBRAIN_HOME' = ${JSON.stringify(b.gbrainHome)}\nUSER_FLAG = "keep"\n`,
+        `${withoutInlineEnv}\n# user env overrides\n[ mcp_servers."tenxbrain".env ]\n'TENX_HOME' = ${JSON.stringify(b.tenxbrainHome)}\nUSER_FLAG = "keep"\n`,
       );
 
       const sourcedPlan = makePlan(b, { sourceId: 'default' });
       await applyCodexSetup(sourcedPlan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
-      expect(toml(b).mcp_servers.gbrain.env).toEqual({
-        GBRAIN_HOME: b.gbrainHome,
-        GBRAIN_SOURCE: 'default',
+      expect(toml(b).mcp_servers.tenxbrain.env).toEqual({
+        TENX_HOME: b.tenxbrainHome,
+        TENX_SOURCE: 'default',
         USER_FLAG: 'keep',
       });
 
       const receipt1 = readCodexSetupReceipt(codexReceipt(b)).setup!;
       const kept = await removeCodexSetup(receipt1, codexReceipt(b), { dryRun: false });
       expect(kept.preserved).toContainEqual({ kind: 'mcp', reason: 'conflict' });
-      expect(toml(b).mcp_servers.gbrain.env).toEqual({
-        GBRAIN_HOME: b.gbrainHome,
-        GBRAIN_SOURCE: 'default',
+      expect(toml(b).mcp_servers.tenxbrain.env).toEqual({
+        TENX_HOME: b.tenxbrainHome,
+        TENX_SOURCE: 'default',
         USER_FLAG: 'keep',
       });
       expect(readJson(codexReceipt(b)).status).toBe('installed');
 
-      // Re-running setup still recognizes ownership and updates --surface while preserving GBRAIN_SOURCE and USER_FLAG.
+      // Re-running setup still recognizes ownership and updates --surface while preserving TENX_SOURCE and USER_FLAG.
       const verbsPlan = makePlan(b, { surface: 'verbs', surfaceOrigin: 'explicit', sourceId: 'default' });
       expect(inspectCodexSetup(verbsPlan).mcp.state).toBe('owned');
       await applyCodexSetup(verbsPlan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
-      expect(toml(b).mcp_servers.gbrain.args).toContain('verbs');
-      expect(toml(b).mcp_servers.gbrain.env).toEqual({
-        GBRAIN_HOME: b.gbrainHome,
-        GBRAIN_SOURCE: 'default',
+      expect(toml(b).mcp_servers.tenxbrain.args).toContain('verbs');
+      expect(toml(b).mcp_servers.tenxbrain.env).toEqual({
+        TENX_HOME: b.tenxbrainHome,
+        TENX_SOURCE: 'default',
         USER_FLAG: 'keep',
       });
 
@@ -382,30 +382,30 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
       const receipt2 = readCodexSetupReceipt(codexReceipt(b)).setup!;
       const removedClean = await removeCodexSetup(receipt2, codexReceipt(b), { dryRun: false });
       expect(removedClean.preserved).toEqual([]);
-      expect(toml(b).mcp_servers?.gbrain).toBeUndefined();
+      expect(toml(b).mcp_servers?.tenxbrain).toBeUndefined();
       expect(existsSync(codexReceipt(b))).toBe(false);
     });
   });
 
-  test('refuses different GBRAIN_HOME, GBRAIN_DATABASE_URL, HOME, and USERPROFILE overrides in [mcp_servers.gbrain.env]', async () => {
-    // Different GBRAIN_HOME
+  test('refuses different TENX_HOME, TENX_DATABASE_URL, HOME, and USERPROFILE overrides in [mcp_servers.tenxbrain.env]', async () => {
+    // Different TENX_HOME
     const otherHome = box();
     await inBox(otherHome, async () => {
       const plan = makePlan(otherHome);
       await applyCodexSetup(plan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
       const swapped = readFileSync(codexToml(otherHome), 'utf8').replace(/^env = .*\n/m, '')
-        + '\n[mcp_servers.gbrain.env]\nGBRAIN_HOME = "/opt/example/other-brain"\n';
+        + '\n[mcp_servers.tenxbrain.env]\nTENX_HOME = "/opt/example/other-brain"\n';
       writeFileSync(codexToml(otherHome), swapped);
       expect(inspectCodexSetup(plan).mcp.state).toBe('unowned');
     });
 
-    // GBRAIN_DATABASE_URL override
+    // TENX_DATABASE_URL override
     const dbUrlBox = box();
     await inBox(dbUrlBox, async () => {
       const plan = makePlan(dbUrlBox);
       await applyCodexSetup(plan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
       const withDbUrl = readFileSync(codexToml(dbUrlBox), 'utf8').replace(/^env = .*\n/m, '')
-        + `\n[mcp_servers.gbrain.env]\nGBRAIN_HOME = ${JSON.stringify(dbUrlBox.gbrainHome)}\nGBRAIN_DATABASE_URL = "postgres://example.invalid/other"\n`;
+        + `\n[mcp_servers.tenxbrain.env]\nTENX_HOME = ${JSON.stringify(dbUrlBox.tenxbrainHome)}\nTENX_DATABASE_URL = "postgres://example.invalid/other"\n`;
       writeFileSync(codexToml(dbUrlBox), withDbUrl);
       expect(inspectCodexSetup(plan).mcp.state).toBe('unowned');
     });
@@ -414,10 +414,10 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
     for (const key of ['HOME', 'USERPROFILE'] as const) {
       const homeBox = box();
       await inBox(homeBox, async () => {
-        const plan = makePlan(homeBox, { gbrainHomeEnv: undefined });
+        const plan = makePlan(homeBox, { tenxbrainHomeEnv: undefined });
         await applyCodexSetup(plan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
         const withOverride = readFileSync(codexToml(homeBox), 'utf8')
-          + `\n[mcp_servers.gbrain.env]\n${key} = "/opt/example/other-home"\n`;
+          + `\n[mcp_servers.tenxbrain.env]\n${key} = "/opt/example/other-home"\n`;
         writeFileSync(codexToml(homeBox), withOverride);
         expect(inspectCodexSetup(plan).mcp.state).toBe('unowned');
       }, DEFAULT_HOME);
@@ -425,18 +425,18 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
   });
 
   test('A1 --remove edge cases: empty/commented subtables never orphan, recovery names user keys, kept receipt preserves sibling startup grace', async () => {
-    // 1. Empty [mcp_servers.gbrain.env] on default-home install preserves server
+    // 1. Empty [mcp_servers.tenxbrain.env] on default-home install preserves server
     const emptyEnvBox = box();
     await inBox(emptyEnvBox, async () => {
-      const plan = makePlan(emptyEnvBox, { gbrainHomeEnv: undefined });
+      const plan = makePlan(emptyEnvBox, { tenxbrainHomeEnv: undefined });
       await applyCodexSetup(plan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
-      writeFileSync(codexToml(emptyEnvBox), readFileSync(codexToml(emptyEnvBox), 'utf8') + '\n[mcp_servers.gbrain.env]\n');
+      writeFileSync(codexToml(emptyEnvBox), readFileSync(codexToml(emptyEnvBox), 'utf8') + '\n[mcp_servers.tenxbrain.env]\n');
       const rem = await removeCodexSetup(readCodexSetupReceipt(codexReceipt(emptyEnvBox)).setup!, codexReceipt(emptyEnvBox), { dryRun: false });
       expect(rem.preserved).toContainEqual({ kind: 'mcp', reason: 'conflict' });
-      expect(toml(emptyEnvBox).mcp_servers.gbrain.command).toBe(launcher(emptyEnvBox));
+      expect(toml(emptyEnvBox).mcp_servers.tenxbrain.command).toBe(launcher(emptyEnvBox));
     }, DEFAULT_HOME);
 
-    // 2. Empty [mcp_servers.gbrain.tools] and commented managed-only [mcp_servers.gbrain.env] both preserve server
+    // 2. Empty [mcp_servers.tenxbrain.tools] and commented managed-only [mcp_servers.tenxbrain.env] both preserve server
     for (const kind of ['empty-tools', 'commented-env'] as const) {
       const b = box();
       await inBox(b, async () => {
@@ -444,12 +444,12 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
         await applyCodexSetup(plan, DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
         const baseCfg = readFileSync(codexToml(b), 'utf8');
         const nextCfg = kind === 'empty-tools'
-          ? baseCfg + '\n[mcp_servers.gbrain.tools]\n'
-          : baseCfg.replace(/^env = .*\n/m, '') + `\n[mcp_servers.gbrain.env]\n# pinned by user\nGBRAIN_HOME = ${JSON.stringify(b.gbrainHome)}\n`;
+          ? baseCfg + '\n[mcp_servers.tenxbrain.tools]\n'
+          : baseCfg.replace(/^env = .*\n/m, '') + `\n[mcp_servers.tenxbrain.env]\n# pinned by user\nTENX_HOME = ${JSON.stringify(b.tenxbrainHome)}\n`;
         writeFileSync(codexToml(b), nextCfg);
         const rem = await removeCodexSetup(readCodexSetupReceipt(codexReceipt(b)).setup!, codexReceipt(b), { dryRun: false });
         expect(rem.preserved).toContainEqual({ kind: 'mcp', reason: 'conflict' });
-        expect(toml(b).mcp_servers.gbrain.command).toBe(launcher(b));
+        expect(toml(b).mcp_servers.tenxbrain.command).toBe(launcher(b));
       });
     }
 
@@ -459,16 +459,16 @@ describe('inspectCodexSetup / applyCodexSetup / removeCodexSetup: subtable matri
       await applyCodexSetup(makePlan(shared), DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
       await applyCodexSetup(makePlan(shared, { name: 'second' }), DEFAULT_CONSENT, { pluginOwner: null, brainCreated: false });
       const withMixed = readFileSync(codexToml(shared), 'utf8').replace(
-        /^(\[mcp_servers\.gbrain\][\s\S]*?)^env = .*\n/m,
+        /^(\[mcp_servers\.tenxbrain\][\s\S]*?)^env = .*\n/m,
         '$1',
-      ) + `\n[mcp_servers.gbrain.env]\nGBRAIN_HOME = ${JSON.stringify(shared.gbrainHome)}\nUSER_OPT = "1"\n`;
+      ) + `\n[mcp_servers.tenxbrain.env]\nTENX_HOME = ${JSON.stringify(shared.tenxbrainHome)}\nUSER_OPT = "1"\n`;
       writeFileSync(codexToml(shared), withMixed);
 
       const remFirst = await removeCodexSetup(readCodexSetupReceipt(codexReceipt(shared)).setup!, codexReceipt(shared), { dryRun: false });
       expect(remFirst.preserved).toContainEqual({ kind: 'mcp', reason: 'conflict' });
       const mcpStep = remFirst.steps.find((s) => s.step === 'mcp');
       expect(mcpStep?.detail).toContain('USER_OPT');
-      expect(mcpStep?.detail).toContain('GBRAIN_HOME');
+      expect(mcpStep?.detail).toContain('TENX_HOME');
       expect(readJson(codexReceipt(shared)).status).toBe('installed');
 
       // Sibling --remove sees the kept server's installed receipt and keeps mcp_optional_startup_grace_ms = 0

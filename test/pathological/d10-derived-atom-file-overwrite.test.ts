@@ -58,9 +58,9 @@ const chat = (titles: string[], bodySuffix: string) => async (_o: ChatOpts): Pro
 };
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d10-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d10-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -142,7 +142,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         const phase = await expectUnitNotAborted(() => b.extract(['Renders vs proof'], 'hash-two'));
         expect({ file: b.file(slug!) === edited, body: (await b.body(slug!)) === bodyBefore }).toEqual({ file: true, body: true });
         const held = holdFor(phase.holds, slug!);
-        expect({ status: phase.status, held: held.length, fix: held.some(h => h.includes('gbrain sync --source default')) })
+        expect({ status: phase.status, held: held.length, fix: held.some(h => h.includes('tenxbrain sync --source default')) })
           .toEqual({ status: 'warn', held: 1, fix: true });
       });
     }, 180_000);

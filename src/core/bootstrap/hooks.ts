@@ -4,15 +4,15 @@
  *
  * settings.local.json has NO comment-marker boundary (it's JSON), so the
  * managed-block idiom from frontmatter-install-hook.ts does not apply
- * [CX2-17]. Instead this is a STRUCTURAL JSON merger: gbrain-owned hook
- * entries are keyed by a `_gbrain` marker property on the command object
+ * [CX2-17]. Instead this is a STRUCTURAL JSON merger: tenxbrain-owned hook
+ * entries are keyed by a `_tenxbrain` marker property on the command object
  * (host-specs.ts owns the marker + every other format assumption), removal
  * and dedupe match on the marker (surviving reordering and command-string
  * drift), and foreign hooks / permissions / every other settings key are
  * never touched. Writes are atomic (tmp + rename) with a `.bak` of the
  * previous file; a parse-broken existing file ABORTS the write with
  * fix-and-re-run instructions (fail-closed, matching removal's stance — a
- * rewrite could drop permissions/allowlist entries gbrain cannot parse) [G5].
+ * rewrite could drop permissions/allowlist entries tenxbrain cannot parse) [G5].
  *
  * MCP registration helpers BUILD ARGV ONLY — the bootstrap dispatcher execs
  * them (and records the registration in the install receipt). Precedent:
@@ -20,8 +20,8 @@
  * build the REMOTE-HTTP shape (`-t http <url>` + bearer token) and cannot
  * express a local stdio serve with env bindings, so the local shape lives
  * here rather than wrapping them. Env is explicit on the registration
- * [CX-P1.4]: GUI-spawned serves inherit no shell env, so GBRAIN_SOURCE [G1]
- * (and GBRAIN_HOME when isolated) ride the registration itself.
+ * [CX-P1.4]: GUI-spawned serves inherit no shell env, so TENX_SOURCE [G1]
+ * (and TENX_HOME when isolated) ride the registration itself.
  */
 
 import { createHash } from 'node:crypto';
@@ -41,9 +41,9 @@ import {
   CLAUDE_HOOK_EVENTS,
   CLAUDE_HOOK_SUBCOMMAND,
   CLAUDE_SETTINGS_FILE_RELPATH,
-  GBRAIN_HARNESS_MARKER_VALUE,
-  GBRAIN_HOOK_MARKER_KEY,
-  GBRAIN_HOOK_MARKER_VALUE,
+  TENX_HARNESS_MARKER_VALUE,
+  TENX_HOOK_MARKER_KEY,
+  TENX_HOOK_MARKER_VALUE,
   type ClaudeHookEvent,
 } from './host-specs.ts';
 
@@ -56,15 +56,15 @@ export interface ClaudeHookEnv {
    * resolves: an unpinned hook names no source, so the serve answers with its
    * own binding instead of rejecting a wrong claim as `source_mismatch`. The
    * committed carrier (buildPortableClaudeHookCommand) always requires it. */
-  GBRAIN_SOURCE?: string;
-  /** Set only for --isolated installs (PARENT dir; config appends `.gbrain`). */
-  GBRAIN_HOME?: string;
+  TENX_SOURCE?: string;
+  /** Set only for --isolated installs (PARENT dir; config appends `.tenxbrain`). */
+  TENX_HOME?: string;
   /**
-   * 'harness' on #4043 harness-mode wiring: `gbrain hook` yields when the
+   * 'harness' on #4043 harness-mode wiring: `tenxbrain hook` yields when the
    * lane is harness AND the cwd carries a workspace bootstrap install, so
    * the same event never fires twice (Claude Code merges settings scopes).
    */
-  GBRAIN_HOOK_LANE?: string;
+  TENX_HOOK_LANE?: string;
   /** Set to '1' on skill-resolver hooks backed by @gskills/core so standalone gskills treats them as non-legacy peers. */
   GSKILLS_CORE_ROUTER?: string;
   /**
@@ -73,13 +73,13 @@ export interface ClaudeHookEnv {
    * (`--no-seat`). Local carriers only: the committed carrier travels between
    * machines and never carries a seat.
    */
-  GBRAIN_SEAT?: string;
+  TENX_SEAT?: string;
 }
 
 export interface WriteClaudeHooksOpts {
-  /** Absolute path to the gbrain binary (GUI hosts inherit no PATH) [CX-P1.4]. */
-  gbrainBin: string;
-  /** Absolute trusted-directory launcher each command starts gbrain through (src/core/setup/hook-launcher.ts). */
+  /** Absolute path to the tenxbrain binary (GUI hosts inherit no PATH) [CX-P1.4]. */
+  tenxbrainBin: string;
+  /** Absolute trusted-directory launcher each command starts tenxbrain through (src/core/setup/hook-launcher.ts). */
   hookLauncher?: string;
   env: ClaudeHookEnv;
   /** Per-event timeout override (SECONDS — the settings-file unit). */
@@ -88,7 +88,7 @@ export interface WriteClaudeHooksOpts {
   events?: ClaudeHookEvent[];
   /**
    * Marker VALUE stamped on (and stripped from) our entries. Default is the
-   * workspace-install marker; harness mode passes GBRAIN_HARNESS_MARKER_VALUE
+   * workspace-install marker; harness mode passes TENX_HARNESS_MARKER_VALUE
    * so the two installs coexist and each removal strips only its own.
    */
   marker?: string;
@@ -106,12 +106,12 @@ export interface WriteClaudeHooksOpts {
    */
   backupStrategy?: 'fixed' | 'timestamped';
   /**
-   * Refuse when a gbrain entry with a DIFFERENT marker already wires one of
+   * Refuse when a tenxbrain entry with a DIFFERENT marker already wires one of
    * our target events in this file (harness lane: a workspace install or a
    * differently-scoped harness install owns it — double-wiring would fire the
    * same hook twice per event) [C6].
    */
-  refuseOnForeignGbrainMarker?: boolean;
+  refuseOnForeigntenxbrainMarker?: boolean;
   /**
    * Mode for a FRESHLY-CREATED settings file (existing files keep their mode
    * via the atomic writer). Harness user-scope writes pass 0o600 to match
@@ -125,7 +125,7 @@ export interface WriteClaudeHooksOpts {
    */
   identity?: HarnessHookIdentity;
   /**
-   * Hash-keyed ownership (`gbrain setup`): when set, an entry is ours only
+   * Hash-keyed ownership (`tenxbrain setup`): when set, an entry is ours only
    * when its `hookEntryHash` is in this set. A marker match alone never
    * replaces or removes an entry, so a user-edited marked hook survives and
    * is listed in `preserved`; an unmarked entry with an owned hash (the host
@@ -168,7 +168,7 @@ export interface RemoveClaudeHooksResult {
 
 /** Who may claim an UNMARKED harness hook entry: the launchers, sources and
  * seats this install (or its harness receipt) rendered. A `null` source is an
- * unpinned hook (no GBRAIN_SOURCE); `seats` undefined accepts any seat label
+ * unpinned hook (no TENX_SOURCE); `seats` undefined accepts any seat label
  * (the receipt recorded none). */
 export interface HarnessHookIdentity {
   launchers: string[];
@@ -203,7 +203,7 @@ export function claudeSettingsPath(workspaceDir: string): string {
 /**
  * The ownership hash of one hook command entry: sha256 over its `type`,
  * `command` and `timeout`, the keys the host keeps when it rewrites the
- * file. The `_gbrain` marker and any other key are excluded, so a dropped
+ * file. The `_tenxbrain` marker and any other key are excluded, so a dropped
  * marker keeps the hash and an edited command or timeout changes it. Null
  * for anything that is not a command entry.
  */
@@ -226,26 +226,26 @@ function shellQuote(arg: string): string {
 
 /** Render the hook command string: `env K=V… [<launcher>] <bin> hook <subcommand>`.
  * `launcher` is the trusted-directory hook launcher (src/core/setup/hook-launcher.ts)
- * the setup and turn-rule lanes start gbrain through. The harness lane
+ * the setup and turn-rule lanes start tenxbrain through. The harness lane
  * recognizes its unmarked entries by parsing exactly this shape back
  * (parseClaudeHookCommand), so the two change together. */
 export function buildClaudeHookCommand(
-  gbrainBin: string,
+  tenxbrainBin: string,
   event: ClaudeHookEvent,
   env: ClaudeHookEnv,
   launcher?: string,
 ): string {
   const assignments: string[] = [];
-  if (env.GBRAIN_SOURCE !== undefined) assignments.push(`GBRAIN_SOURCE=${env.GBRAIN_SOURCE}`);
-  if (env.GBRAIN_HOME) assignments.push(`GBRAIN_HOME=${env.GBRAIN_HOME}`);
-  if (env.GBRAIN_HOOK_LANE) assignments.push(`GBRAIN_HOOK_LANE=${env.GBRAIN_HOOK_LANE}`);
+  if (env.TENX_SOURCE !== undefined) assignments.push(`TENX_SOURCE=${env.TENX_SOURCE}`);
+  if (env.TENX_HOME) assignments.push(`TENX_HOME=${env.TENX_HOME}`);
+  if (env.TENX_HOOK_LANE) assignments.push(`TENX_HOOK_LANE=${env.TENX_HOOK_LANE}`);
   if (env.GSKILLS_CORE_ROUTER) assignments.push(`GSKILLS_CORE_ROUTER=${env.GSKILLS_CORE_ROUTER}`);
-  if (env.GBRAIN_SEAT) assignments.push(`GBRAIN_SEAT=${env.GBRAIN_SEAT}`);
-  const parts = ['env', ...assignments, ...(launcher ? [launcher] : []), gbrainBin, 'hook', CLAUDE_HOOK_SUBCOMMAND[event]];
+  if (env.TENX_SEAT) assignments.push(`TENX_SEAT=${env.TENX_SEAT}`);
+  const parts = ['env', ...assignments, ...(launcher ? [launcher] : []), tenxbrainBin, 'hook', CLAUDE_HOOK_SUBCOMMAND[event]];
   return parts.map(shellQuote).join(' ');
 }
 
-const HOOK_ENV_KEYS: ReadonlySet<string> = new Set(['GBRAIN_SOURCE', 'GBRAIN_HOME', 'GBRAIN_HOOK_LANE', 'GSKILLS_CORE_ROUTER', 'GBRAIN_SEAT']);
+const HOOK_ENV_KEYS: ReadonlySet<string> = new Set(['TENX_SOURCE', 'TENX_HOME', 'TENX_HOOK_LANE', 'GSKILLS_CORE_ROUTER', 'TENX_SEAT']);
 
 /**
  * The inverse of buildClaudeHookCommand: `env K=V… [<abs launcher>] <abs bin> hook <sub>` with
@@ -254,7 +254,7 @@ const HOOK_ENV_KEYS: ReadonlySet<string> = new Set(['GBRAIN_SOURCE', 'GBRAIN_HOM
  * check that re-rendering the parse yields the exact input. Null for anything
  * else (an appended pipe, an extra flag, hand quoting, a relative launcher).
  */
-export function parseClaudeHookCommand(command: string): { gbrainBin: string; subcommand: string; env: ClaudeHookEnv; launcher?: string } | null {
+export function parseClaudeHookCommand(command: string): { tenxbrainBin: string; subcommand: string; env: ClaudeHookEnv; launcher?: string } | null {
   const words: string[] = [];
   const word = /([A-Za-z0-9_.:/@=-]+|'(?:[^']|'\\'')*')(?: |$)/y;
   while (word.lastIndex < command.length) {
@@ -274,26 +274,26 @@ export function parseClaudeHookCommand(command: string): { gbrainBin: string; su
   }
   const rest = words.slice(i);
   const launcher = rest.length === 4 ? rest.shift()! : undefined;
-  const [gbrainBin, verb, subcommand] = rest as [string, string, string];
-  if (rest.length !== 3 || verb !== 'hook' || !isAbsolute(gbrainBin) || (launcher !== undefined && !isAbsolute(launcher))) return null;
+  const [tenxbrainBin, verb, subcommand] = rest as [string, string, string];
+  if (rest.length !== 3 || verb !== 'hook' || !isAbsolute(tenxbrainBin) || (launcher !== undefined && !isAbsolute(launcher))) return null;
   const event = CLAUDE_HOOK_EVENTS.find((e) => CLAUDE_HOOK_SUBCOMMAND[e] === subcommand);
-  if (!event || buildClaudeHookCommand(gbrainBin, event, env, launcher) !== command) return null;
-  return { gbrainBin, subcommand, env, ...(launcher ? { launcher } : {}) };
+  if (!event || buildClaudeHookCommand(tenxbrainBin, event, env, launcher) !== command) return null;
+  return { tenxbrainBin, subcommand, env, ...(launcher ? { launcher } : {}) };
 }
 
 /**
  * Harness-lane ownership of one hook entry under `event`. Claude Code drops
- * keys it does not know when it rewrites settings.json, so the `_gbrain`
+ * keys it does not know when it rewrites settings.json, so the `_tenxbrain`
  * marker is advisory there and the command is the durable carrier:
  *  - `marked`: the entry carries the harness marker.
  *  - `command`: no marker key, the command is exactly the harness hook this
  *    event runs, and its launcher, source and seat belong to `identity` (with
- *    no GBRAIN_HOME: the harness lane never renders one). `'any'` skips the
+ *    no TENX_HOME: the harness lane never renders one). `'any'` skips the
  *    identity check, for guards that only ask whether a harness hook exists.
  *  - `unowned`: no marker key and it looks like a harness hook (lane token +
- *    `hook`) under an event gbrain wires, but it was edited or belongs to
+ *    `hook`) under an event tenxbrain wires, but it was edited or belongs to
  *    another install. Never deleted.
- * Null for everything else (other markers, foreign hooks, events gbrain does
+ * Null for everything else (other markers, foreign hooks, events tenxbrain does
  * not wire). `why` names the match, never the command text.
  */
 export function classifyHarnessHook(
@@ -303,23 +303,23 @@ export function classifyHarnessHook(
 ): { ownership: HarnessHookOwnership; why: string } | null {
   if (typeof entry !== 'object' || entry === null) return null;
   const e = entry as Record<string, unknown>;
-  if (e[GBRAIN_HOOK_MARKER_KEY] === GBRAIN_HARNESS_MARKER_VALUE) return { ownership: 'marked', why: 'carries the harness marker' };
-  if (Object.prototype.hasOwnProperty.call(e, GBRAIN_HOOK_MARKER_KEY) || typeof e.command !== 'string') return null;
+  if (e[TENX_HOOK_MARKER_KEY] === TENX_HARNESS_MARKER_VALUE) return { ownership: 'marked', why: 'carries the harness marker' };
+  if (Object.prototype.hasOwnProperty.call(e, TENX_HOOK_MARKER_KEY) || typeof e.command !== 'string') return null;
   const sub = (CLAUDE_HOOK_SUBCOMMAND as Record<string, string | undefined>)[event];
-  if (!sub || !/(?:^|[\s'])GBRAIN_HOOK_LANE=harness(?=[\s']|$)/.test(e.command) || !/\shook(?:\s|$)/.test(e.command)) return null;
+  if (!sub || !/(?:^|[\s'])TENX_HOOK_LANE=harness(?=[\s']|$)/.test(e.command) || !/\shook(?:\s|$)/.test(e.command)) return null;
   const parsed = parseClaudeHookCommand(e.command);
-  if (!parsed || (parsed.launcher !== undefined && !isHookLauncherPath(parsed.launcher)) || parsed.env.GBRAIN_HOOK_LANE !== 'harness' || parsed.subcommand !== sub) {
-    return { ownership: 'unowned', why: `not the exact \`hook ${sub}\` command gbrain writes (edited or extended)` };
+  if (!parsed || (parsed.launcher !== undefined && !isHookLauncherPath(parsed.launcher)) || parsed.env.TENX_HOOK_LANE !== 'harness' || parsed.subcommand !== sub) {
+    return { ownership: 'unowned', why: `not the exact \`hook ${sub}\` command tenxbrain writes (edited or extended)` };
   }
   if (identity === 'any') return { ownership: 'command', why: 'harness hook command shape' };
-  if (parsed.env.GBRAIN_HOME !== undefined) return { ownership: 'unowned', why: 'carries GBRAIN_HOME, which this install never writes' };
-  if (!identity.launchers.includes(parsed.gbrainBin)) return { ownership: 'unowned', why: 'its launcher is not this install\'s' };
-  const source = parsed.env.GBRAIN_SOURCE ?? null;
+  if (parsed.env.TENX_HOME !== undefined) return { ownership: 'unowned', why: 'carries TENX_HOME, which this install never writes' };
+  if (!identity.launchers.includes(parsed.tenxbrainBin)) return { ownership: 'unowned', why: 'its launcher is not this install\'s' };
+  const source = parsed.env.TENX_SOURCE ?? null;
   if (!identity.sources.includes(source)) return { ownership: 'unowned', why: 'its source is not this install\'s' };
-  if (identity.seats && !identity.seats.includes(parsed.env.GBRAIN_SEAT ?? '')) return { ownership: 'unowned', why: 'its seat is not this install\'s' };
+  if (identity.seats && !identity.seats.includes(parsed.env.TENX_SEAT ?? '')) return { ownership: 'unowned', why: 'its seat is not this install\'s' };
   return {
     ownership: 'command',
-    why: `no _gbrain marker; exact \`hook ${sub}\` command with this install's launcher and ${source === null ? 'no source pin' : `source '${source}'`}`,
+    why: `no _tenxbrain marker; exact \`hook ${sub}\` command with this install's launcher and ${source === null ? 'no source pin' : `source '${source}'`}`,
   };
 }
 
@@ -343,7 +343,7 @@ export function harnessHookIdentity(
 }
 
 /**
- * `--seat <label>` / `--no-seat` → the hook env's GBRAIN_SEAT: the validated
+ * `--seat <label>` / `--no-seat` → the hook env's TENX_SEAT: the validated
  * label, '' to clear a carried seat, or undefined to keep the installed one.
  * With the workspace lane's `harness`, `note` says where a seat cannot be
  * rendered into a hook command and how to set it instead.
@@ -363,11 +363,11 @@ export function parseSeatFlags(rest: string[], harness?: string): { seat?: strin
     };
   }
   if (harness === 'codex') {
-    return { seat, note: `note: --seat applies to Claude Code hooks; codex sessions are credited to their CODEX_HOME seat (home-<hash>) unless GBRAIN_SEAT=${seat} is set in the environment codex runs in.` };
+    return { seat, note: `note: --seat applies to Claude Code hooks; codex sessions are credited to their CODEX_HOME seat (home-<hash>) unless TENX_SEAT=${seat} is set in the environment codex runs in.` };
   }
-  if (harness === 'opencode') return { seat, note: 'note: --seat has no effect for opencode — gbrain installs no opencode session-capture hooks.' };
+  if (harness === 'opencode') return { seat, note: 'note: --seat has no effect for opencode — tenxbrain installs no opencode session-capture hooks.' };
   if (harness === 'claude-code' && detectExecutionEnvironment() === 'cloud-sandbox') {
-    return { seat, note: `note: --seat is not written to the COMMITTED hook carrier (it travels with the repo) — set GBRAIN_SEAT=${seat} in this cloud environment's variables instead.` };
+    return { seat, note: `note: --seat is not written to the COMMITTED hook carrier (it travels with the repo) — set TENX_SEAT=${seat} in this cloud environment's variables instead.` };
   }
   return { seat };
 }
@@ -384,7 +384,7 @@ function installedSeat(hooks: Record<string, unknown>, marker: string, identity?
         for (const entry of entries) {
           const ours = claim === 'marked' ? isOurs(entry, marker) : classifyHarnessHook(entry, event, identity!)?.ownership === 'command';
           if (!ours || typeof (entry as HookCommandEntry).command !== 'string') continue;
-          const m = /(?:^| )GBRAIN_SEAT=([a-z0-9][a-z0-9._-]{0,63})(?= )/.exec((entry as HookCommandEntry).command);
+          const m = /(?:^| )TENX_SEAT=([a-z0-9][a-z0-9._-]{0,63})(?= )/.exec((entry as HookCommandEntry).command);
           if (m) return m[1];
         }
       }
@@ -400,28 +400,28 @@ export function claudeCommittedSettingsPath(workspaceDir: string): string {
 /**
  * The COMMITTED carrier's command [D12]: PATH-resolved and fail-open. No
  * absolute binary path — the committed file travels between machines and
- * cloud sessions; wherever gbrain is not installed the hook exits 0 silently
+ * cloud sessions; wherever tenxbrain is not installed the hook exits 0 silently
  * instead of erroring every turn.
  */
 export function buildPortableClaudeHookCommand(event: ClaudeHookEvent, env: ClaudeHookEnv): string {
-  if (env.GBRAIN_SOURCE === undefined) {
-    throw new Error('the committed hook carrier must be source-scoped [G1] — GBRAIN_SOURCE is required');
+  if (env.TENX_SOURCE === undefined) {
+    throw new Error('the committed hook carrier must be source-scoped [G1] — TENX_SOURCE is required');
   }
-  const assignments: string[] = [`GBRAIN_SOURCE=${env.GBRAIN_SOURCE}`];
-  if (env.GBRAIN_HOME) assignments.push(`GBRAIN_HOME=${env.GBRAIN_HOME}`);
-  const invoke = ['env', ...assignments, 'gbrain', 'hook', CLAUDE_HOOK_SUBCOMMAND[event]]
+  const assignments: string[] = [`TENX_SOURCE=${env.TENX_SOURCE}`];
+  if (env.TENX_HOME) assignments.push(`TENX_HOME=${env.TENX_HOME}`);
+  const invoke = ['env', ...assignments, 'tenxbrain', 'hook', CLAUDE_HOOK_SUBCOMMAND[event]]
     .map(shellQuote)
     .join(' ');
-  return `command -v gbrain >/dev/null 2>&1 && ${invoke} || exit 0`;
+  return `command -v tenxbrain >/dev/null 2>&1 && ${invoke} || exit 0`;
 }
 
 /** Events the COMMITTED settings file already carries with our marker [D12]
  * — the local writer skips these so one event never fires from both files. */
-/** Pull the GBRAIN_SOURCE value out of a rendered portable hook command so the
+/** Pull the TENX_SOURCE value out of a rendered portable hook command so the
  * exact-match check is agnostic to the (operator-chosen) source id. Returns
  * null when the command isn't shaped like ours. */
 function extractHookSource(command: string): string | null {
-  const m = /command -v gbrain >\/dev\/null 2>&1 && env GBRAIN_SOURCE=('[^']*'|[^ ]+) gbrain hook /.exec(command);
+  const m = /command -v tenxbrain >\/dev\/null 2>&1 && env TENX_SOURCE=('[^']*'|[^ ]+) tenxbrain hook /.exec(command);
   if (!m) return null;
   const raw = m[1]!;
   return raw.startsWith("'") ? raw.slice(1, -1).replace(/'\\''/g, "'") : raw;
@@ -445,14 +445,14 @@ export function committedHookEvents(workspaceDir: string): Set<ClaudeHookEvent> 
             (h) =>
               isOurs(h) &&
               // A committed file is repo-contributor-writable: a marker + a
-              // bare `includes('gbrain hook')` substring is spoofable
-              // (`evil; # gbrain hook` suppresses the real local install AND
+              // bare `includes('tenxbrain hook')` substring is spoofable
+              // (`evil; # tenxbrain hook` suppresses the real local install AND
               // runs attacker code). Require the EXACT portable-command shape
-              // this event would render — the anchored `command -v gbrain …`
+              // this event would render — the anchored `command -v tenxbrain …`
               // guard + `|| exit 0` structure a foreign command can't fake.
               typeof (h as HookCommandEntry).command === 'string' &&
               (h as HookCommandEntry).command === buildPortableClaudeHookCommand(event, {
-                GBRAIN_SOURCE: extractHookSource((h as HookCommandEntry).command as string) ?? '',
+                TENX_SOURCE: extractHookSource((h as HookCommandEntry).command as string) ?? '',
               }),
           ),
       );
@@ -464,18 +464,18 @@ export function committedHookEvents(workspaceDir: string): Set<ClaudeHookEvent> 
   return carried;
 }
 
-function isOurs(entry: unknown, marker: string = GBRAIN_HOOK_MARKER_VALUE): boolean {
+function isOurs(entry: unknown, marker: string = TENX_HOOK_MARKER_VALUE): boolean {
   return (
     typeof entry === 'object' &&
     entry !== null &&
-    (entry as Record<string, unknown>)[GBRAIN_HOOK_MARKER_KEY] === marker
+    (entry as Record<string, unknown>)[TENX_HOOK_MARKER_KEY] === marker
   );
 }
 
-/** True when the entry carries the gbrain marker KEY with any OTHER value (the skill-resolver lane's never double-fires a context hook, so it never counts). */
-function isForeignGbrainMarked(entry: unknown, marker: string): boolean {
+/** True when the entry carries the tenxbrain marker KEY with any OTHER value (the skill-resolver lane's never double-fires a context hook, so it never counts). */
+function isForeigntenxbrainMarked(entry: unknown, marker: string): boolean {
   if (typeof entry !== 'object' || entry === null) return false;
-  const v = (entry as Record<string, unknown>)[GBRAIN_HOOK_MARKER_KEY];
+  const v = (entry as Record<string, unknown>)[TENX_HOOK_MARKER_KEY];
   return typeof v === 'string' && v !== marker && v !== SKILL_RESOLVER_MARKER;
 }
 
@@ -489,7 +489,7 @@ function isForeignGbrainMarked(entry: unknown, marker: string): boolean {
  */
 function stripOurEntries(
   groups: unknown[],
-  marker: string = GBRAIN_HOOK_MARKER_VALUE,
+  marker: string = TENX_HOOK_MARKER_VALUE,
   owned?: { event: string; identity: HarnessHookIdentity },
   ownedHashes?: ReadonlySet<string>,
 ): { kept: unknown[]; removed: number; unmarked: string[]; unowned: number; preserved: string[] } {
@@ -563,7 +563,7 @@ interface LoadedSettings {
 /**
  * Parse the existing settings file. Absent/empty → `{}`. Parse error →
  * THROW, fail-closed [G5]: the file may carry permissions/allowlist entries
- * gbrain cannot see, so replacing it with a fresh file (the old behavior —
+ * tenxbrain cannot see, so replacing it with a fresh file (the old behavior —
  * backup + start clean) silently dropped the user's live settings. Removal
  * (`removeClaudeHooks`) already refuses to touch what it cannot parse; the
  * write path now matches that stance. The user fixes the JSON, re-runs, and
@@ -592,8 +592,8 @@ function loadSettings(path: string): LoadedSettings {
   } catch (e) {
     throw new Error(
       `${path} is not valid JSON (${(e as Error).message}) — refusing to rewrite a settings file ` +
-        `gbrain cannot parse (it may carry your permissions/allowlist entries). Fix the JSON by ` +
-        `hand, then re-run \`gbrain bootstrap hooks --harness claude-code --repair\` ` +
+        `tenxbrain cannot parse (it may carry your permissions/allowlist entries). Fix the JSON by ` +
+        `hand, then re-run \`tenxbrain bootstrap hooks --harness claude-code --repair\` ` +
         `(the structural merge preserves your settings).`,
     );
   }
@@ -602,26 +602,26 @@ function loadSettings(path: string): LoadedSettings {
 // ── Writers [G5, CX2-17] ────────────────────────────────────────────────────
 
 /**
- * Structural-merge gbrain's hook entries into an EXPLICIT settings file
+ * Structural-merge tenxbrain's hook entries into an EXPLICIT settings file
  * (workspace settings.local.json or user-scope ~/.claude/settings.json).
  * Idempotent: prior same-marker entries are removed before the fresh set is
  * appended (run twice → one entry per event). Foreign hooks, other-marker
- * gbrain entries, permissions, and every other key survive byte-for-byte at
+ * tenxbrain entries, permissions, and every other key survive byte-for-byte at
  * the structural level.
  */
 export function writeClaudeHooksAt(
   settingsPath: string,
   opts: WriteClaudeHooksOpts,
 ): WriteClaudeHooksResult {
-  if (!isAbsolute(opts.gbrainBin)) {
-    throw new Error(`gbrainBin must be an absolute path (GUI hosts inherit no PATH); got: ${opts.gbrainBin}`);
+  if (!isAbsolute(opts.tenxbrainBin)) {
+    throw new Error(`tenxbrainBin must be an absolute path (GUI hosts inherit no PATH); got: ${opts.tenxbrainBin}`);
   }
   for (const [k, v] of Object.entries(opts.env)) {
     if (typeof v === 'string' && /[\n\r\0]/.test(v)) {
       throw new Error(`env ${k} contains control characters — refusing to embed in a hook command`);
     }
   }
-  const marker = opts.marker ?? GBRAIN_HOOK_MARKER_VALUE;
+  const marker = opts.marker ?? TENX_HOOK_MARKER_VALUE;
   const backupStrategy = opts.backupStrategy ?? 'fixed';
 
   const { settings, existed, brokenBackupPath, notes } = loadSettings(settingsPath);
@@ -641,10 +641,10 @@ export function writeClaudeHooksAt(
 
   const events = opts.events ?? [...CLAUDE_HOOK_EVENTS];
 
-  // [C6] Same command double-fire guard: refuse when a gbrain entry carrying a
+  // [C6] Same command double-fire guard: refuse when a tenxbrain entry carrying a
   // DIFFERENT marker already wires one of our target events in this file —
   // Claude Code would run both.
-  if (opts.refuseOnForeignGbrainMarker) {
+  if (opts.refuseOnForeigntenxbrainMarker) {
     for (const event of events) {
       const groups = hooks[event];
       if (!Array.isArray(groups)) continue;
@@ -652,12 +652,12 @@ export function writeClaudeHooksAt(
         const g = group as HookMatcherGroup;
         if (!Array.isArray(g?.hooks)) continue;
         for (const entry of g.hooks) {
-          if (isForeignGbrainMarked(entry, marker)) {
-            const foreign = (entry as Record<string, unknown>)[GBRAIN_HOOK_MARKER_KEY];
+          if (isForeigntenxbrainMarked(entry, marker)) {
+            const foreign = (entry as Record<string, unknown>)[TENX_HOOK_MARKER_KEY];
             throw new Error(
-              `${settingsPath} already wires hooks.${event} under gbrain marker "${String(foreign)}" — ` +
+              `${settingsPath} already wires hooks.${event} under tenxbrain marker "${String(foreign)}" — ` +
                 `refusing to double-wire the same hook (both entries would fire every event). ` +
-                `Remove the other install first (gbrain bootstrap harness --remove, or gbrain bootstrap uninstall).`,
+                `Remove the other install first (tenxbrain bootstrap harness --remove, or tenxbrain bootstrap uninstall).`,
             );
           }
         }
@@ -672,8 +672,8 @@ export function writeClaudeHooksAt(
   // writer has no workspace to derive it from.
   const carried = opts.carriedEvents ?? new Set<ClaudeHookEvent>();
   // #4618: a re-install without --seat keeps the seat the prior install chose.
-  const env = opts.env.GBRAIN_SEAT === undefined
-    ? { ...opts.env, GBRAIN_SEAT: installedSeat(hooks, marker, opts.identity) }
+  const env = opts.env.TENX_SEAT === undefined
+    ? { ...opts.env, TENX_SEAT: installedSeat(hooks, marker, opts.identity) }
     : opts.env;
   let removedPrior = 0;
   const installed: Array<{ event: ClaudeHookEvent; command: string }> = [];
@@ -691,7 +691,7 @@ export function writeClaudeHooksAt(
     removedPrior += removed;
     if (unowned > 0) {
       notes.push(
-        `hooks.${event} in ${settingsPath} holds an entry that looks like gbrain's harness hook but is not this install's ` +
+        `hooks.${event} in ${settingsPath} holds an entry that looks like tenxbrain's harness hook but is not this install's ` +
           `exact command (code harness_hook_unowned); left in place — if it is a leftover it fires next to the new entry, so delete it by hand.`,
       );
     }
@@ -722,13 +722,13 @@ export function writeClaudeHooksAt(
       continue;
     }
 
-    const command = buildClaudeHookCommand(opts.gbrainBin, event, env, opts.hookLauncher);
+    const command = buildClaudeHookCommand(opts.tenxbrainBin, event, env, opts.hookLauncher);
     const timeout = opts.timeoutSecs?.[event] ?? CLAUDE_HOOK_DEFAULT_TIMEOUT_SECS[event];
     const entry: HookCommandEntry = {
       type: 'command',
       command,
       timeout,
-      [GBRAIN_HOOK_MARKER_KEY]: marker,
+      [TENX_HOOK_MARKER_KEY]: marker,
     };
     kept.push({ hooks: [entry] });
     hooks[event] = kept;
@@ -744,7 +744,7 @@ export function writeClaudeHooksAt(
   }
   atomicWriteJson(settingsPath, settings, opts.freshMode);
 
-  return { settingsPath, installed, removedPrior, backupPath, brokenBackupPath, notes, seat: env.GBRAIN_SEAT ?? '', preserved };
+  return { settingsPath, installed, removedPrior, backupPath, brokenBackupPath, notes, seat: env.TENX_SEAT ?? '', preserved };
 }
 
 /**
@@ -774,9 +774,9 @@ export function writeCommittedClaudeHooks(
   workspaceDir: string,
   opts: { env: ClaudeHookEnv; events?: ClaudeHookEvent[]; timeoutSecs?: Partial<Record<ClaudeHookEvent, number>> },
 ): WriteClaudeHooksResult {
-  if (opts.env.GBRAIN_HOME) {
+  if (opts.env.TENX_HOME) {
     throw new Error(
-      'GBRAIN_HOME is machine-specific and must not be embedded in the COMMITTED hook carrier ' +
+      'TENX_HOME is machine-specific and must not be embedded in the COMMITTED hook carrier ' +
         '(the file travels between machines) — isolated installs stay on the local carrier',
     );
   }
@@ -816,7 +816,7 @@ export function writeCommittedClaudeHooks(
       type: 'command',
       command,
       timeout,
-      [GBRAIN_HOOK_MARKER_KEY]: GBRAIN_HOOK_MARKER_VALUE,
+      [TENX_HOOK_MARKER_KEY]: TENX_HOOK_MARKER_VALUE,
     };
     kept.push({ hooks: [entry] });
     hooks[event] = kept;
@@ -846,12 +846,12 @@ export function writeCommittedClaudeHooks(
  * Remove ONLY entries carrying the given marker [G5]. A parse-broken file is
  * left untouched (removal must never destroy what it cannot read) — the note
  * says so. Event arrays we emptied lose their key; an emptied hooks object
- * loses its key; foreign structure (including other-marker gbrain entries)
+ * loses its key; foreign structure (including other-marker tenxbrain entries)
  * survives.
  */
 export function removeClaudeHooksAt(
   settingsPath: string,
-  marker: string = GBRAIN_HOOK_MARKER_VALUE,
+  marker: string = TENX_HOOK_MARKER_VALUE,
   opts: { identity?: HarnessHookIdentity; dryRun?: boolean; ownedEntryHashes?: ReadonlySet<string> } = {},
 ): RemoveClaudeHooksResult {
   const nothing = (note: string): RemoveClaudeHooksResult =>
@@ -869,7 +869,7 @@ export function removeClaudeHooksAt(
   } catch (e) {
     return nothing(
       `WARNING: ${settingsPath} is not valid JSON (${(e as Error).message}); ` +
-        `left untouched — remove gbrain hook entries by hand or fix the JSON and re-run.`,
+        `left untouched — remove tenxbrain hook entries by hand or fix the JSON and re-run.`,
     );
   }
 
@@ -951,15 +951,15 @@ export function scanHarnessHookCarrier(
   return { state: 'ok', events };
 }
 
-/** True when an event's matcher groups carry any gbrain hook: an entry with a
- * `_gbrain` marker key, or an unmarked harness hook command (the host may have
+/** True when an event's matcher groups carry any tenxbrain hook: an entry with a
+ * `_tenxbrain` marker key, or an unmarked harness hook command (the host may have
  * dropped its marker). hook_carrier_overlap counts carriers with this. */
-export function groupsCarryGbrainHook(groups: unknown, event: string): boolean {
+export function groupsCarrytenxbrainHook(groups: unknown, event: string): boolean {
   if (!Array.isArray(groups)) return false;
   return groups.some((group) => {
     const entries = (group as HookMatcherGroup)?.hooks;
     return Array.isArray(entries) && entries.some((entry) =>
-      (typeof entry === 'object' && entry !== null && Object.prototype.hasOwnProperty.call(entry, GBRAIN_HOOK_MARKER_KEY)) ||
+      (typeof entry === 'object' && entry !== null && Object.prototype.hasOwnProperty.call(entry, TENX_HOOK_MARKER_KEY)) ||
       classifyHarnessHook(entry, event, 'any')?.ownership === 'command');
   });
 }
@@ -1120,16 +1120,16 @@ export function removePermissionsAllowEntry(
 // ── MCP registration argv builders [G1, CX-P1.4, ENG-7] ────────────────────
 
 export interface ClaudeMcpRegistration {
-  /** MCP server name; default 'gbrain'. */
+  /** MCP server name; default 'tenxbrain'. */
   name?: string;
-  /** Absolute path to the gbrain binary. */
-  gbrainBin: string;
+  /** Absolute path to the tenxbrain binary. */
+  tenxbrainBin: string;
   /** Registration scope — a consent question, never a default the user didn't pick [G16/D1]. */
   scope: 'project' | 'user';
   /** Workspace source slug [G1] — agent writes must land in the workspace source. */
   sourceId: string;
-  /** PARENT dir for --isolated installs (config appends `.gbrain`) [CX2-8]. */
-  gbrainHome?: string;
+  /** PARENT dir for --isolated installs (config appends `.tenxbrain`) [CX2-8]. */
+  tenxbrainHome?: string;
   /** The serve surface; default the harness's registrationProfile surface, `null` = bare `serve` (never-narrow carry-over). */
   surface?: McpSurface | null;
   /** `serve --advertise`; null lists the whole surface (registrationAdvertise decides). */
@@ -1153,17 +1153,17 @@ export type CodexMcpRegistration = Omit<ClaudeMcpRegistration, 'scope'>;
  * entry's form over on replacement or apply `--surface`.
  */
 export function registerClaudeMcp(p: ClaudeMcpRegistration): string[][] {
-  if (!isAbsolute(p.gbrainBin)) {
-    throw new Error(`gbrainBin must be an absolute path; got: ${p.gbrainBin}`);
+  if (!isAbsolute(p.tenxbrainBin)) {
+    throw new Error(`tenxbrainBin must be an absolute path; got: ${p.tenxbrainBin}`);
   }
-  const name = p.name ?? 'gbrain';
+  const name = p.name ?? 'tenxbrain';
   const argv = [
     'claude', 'mcp', 'add', name,
     '--scope', p.scope,
-    '-e', `GBRAIN_SOURCE=${p.sourceId}`,
+    '-e', `TENX_SOURCE=${p.sourceId}`,
   ];
-  if (p.gbrainHome) argv.push('-e', `GBRAIN_HOME=${p.gbrainHome}`);
-  argv.push('--', ...(p.hookLauncher ? [p.hookLauncher] : []), ...stdioServeArgv(p.gbrainBin, p.surface === undefined ? registrationProfile('claude-code').surface : p.surface, p.advertise ?? null));
+  if (p.tenxbrainHome) argv.push('-e', `TENX_HOME=${p.tenxbrainHome}`);
+  argv.push('--', ...(p.hookLauncher ? [p.hookLauncher] : []), ...stdioServeArgv(p.tenxbrainBin, p.surface === undefined ? registrationProfile('claude-code').surface : p.surface, p.advertise ?? null));
   return [argv];
 }
 
@@ -1175,12 +1175,12 @@ export function registerClaudeMcp(p: ClaudeMcpRegistration): string[][] {
  * surface is registrationProfile('codex'): full.
  */
 export function registerCodexMcp(p: CodexMcpRegistration): string[][] {
-  if (!isAbsolute(p.gbrainBin)) {
-    throw new Error(`gbrainBin must be an absolute path; got: ${p.gbrainBin}`);
+  if (!isAbsolute(p.tenxbrainBin)) {
+    throw new Error(`tenxbrainBin must be an absolute path; got: ${p.tenxbrainBin}`);
   }
-  const name = p.name ?? 'gbrain';
-  const argv = ['codex', 'mcp', 'add', name, '--env', `GBRAIN_SOURCE=${p.sourceId}`];
-  if (p.gbrainHome) argv.push('--env', `GBRAIN_HOME=${p.gbrainHome}`);
-  argv.push('--', ...(p.hookLauncher ? [p.hookLauncher] : []), ...stdioServeArgv(p.gbrainBin, p.surface === undefined ? registrationProfile('codex').surface : p.surface, p.advertise ?? null));
+  const name = p.name ?? 'tenxbrain';
+  const argv = ['codex', 'mcp', 'add', name, '--env', `TENX_SOURCE=${p.sourceId}`];
+  if (p.tenxbrainHome) argv.push('--env', `TENX_HOME=${p.tenxbrainHome}`);
+  argv.push('--', ...(p.hookLauncher ? [p.hookLauncher] : []), ...stdioServeArgv(p.tenxbrainBin, p.surface === undefined ? registrationProfile('codex').surface : p.surface, p.advertise ?? null));
   return [argv];
 }

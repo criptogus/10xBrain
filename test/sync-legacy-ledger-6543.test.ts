@@ -1,7 +1,7 @@
 /**
  * #6543 D5 (+ #6518): on a managed brain, rows the pre-managed sync left in the local ledger
  * (`sync-failures.jsonl`, often `auto_skipped`) were never retried or cleared by a managed sync, while doctor told the
- * operator to run `gbrain sync --no-pull --retry-failed`, which printed "No local ledger entries" and left them.
+ * operator to run `tenxbrain sync --no-pull --retry-failed`, which printed "No local ledger entries" and left them.
  *
  * Now a successful managed sync reconciles each legacy row of its source on its own against the imported commit, the
  * live page and any hold: a row whose file the commit holds with a live page (or whose file is gone with no page)
@@ -26,8 +26,8 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { loadSyncFailures, syncFailuresPath } from '../src/core/sync-failure-ledger.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-legacy-ledger-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, GBRAIN_SYNC_NO_DELEGATE: '1' };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-legacy-ledger-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, TENX_SYNC_NO_DELEGATE: '1' };
 let engine: PGLiteEngine;
 const captured: string[] = [];
 const orig = { out: process.stdout.write.bind(process.stdout), err: process.stderr.write.bind(process.stderr), log: console.log, error: console.error };
@@ -45,7 +45,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => {
   release();
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -78,7 +78,7 @@ test('a successful managed sync settles legacy rows it imports, keeps unindexed 
 
   const before = await checkSyncFailures(engine, { sourceIds: [id], remote: false });
   expect(before?.message).toContain('legacy ledger');
-  expect(before?.message).toContain(`gbrain sync --source ${id}`);
+  expect(before?.message).toContain(`tenxbrain sync --source ${id}`);
 
   capture();
   try { await runSyncInner(engine, ['--source', id, '--no-pull', '--retry-failed', '--no-embed', '--no-extract']); } finally { release(); }

@@ -25,7 +25,7 @@ describe('deterministic meeting & transcript attended extraction', () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    gitDir = mkdtempSync(join(tmpdir(), 'gbrain-attended-extract-'));
+    gitDir = mkdtempSync(join(tmpdir(), 'tenxbrain-attended-extract-'));
   }, 60_000);
 
   afterAll(async () => {

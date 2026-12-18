@@ -2,7 +2,7 @@
  * Guest notes, slice 2 (GBRA-504): who may write a guest source, and what a guest write may say.
  *
  * Protects: a guest source takes page writes only from a credential on its writer list, through put_page, as a new
- * page (create-only), with the guest attribution channel (X-Gbrain-Guest header or request-level _meta.guest), a
+ * page (create-only), with the guest attribution channel (X-tenxbrain-Guest header or request-level _meta.guest), a
  * frontmatter allowlist and readers of exactly the brain owner plus the call's one audience principal; the write is
  * capped at external_untrusted, gets a guest_marks row in the publication transaction, and produces no derived rows
  * (facts, takes, timeline, links). A writer-list change after admission refuses at publication. Local CLI writes,
@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { buildOperationContext, dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -44,7 +44,7 @@ const META = { sender_label: 'Bob Example', group: 'team-a' };
 
 let engine: PGLiteEngine;
 const tokens: Record<string, { id: string; token: string }> = {};
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 const verify = async (who: string) => await provider().verifyAccessToken(tokens[who]!.token) as unknown as AuthInfo;
 
 interface GuestPage { readers?: string | null; sender?: string; group?: string; extra?: string[]; body?: string }
@@ -129,7 +129,7 @@ describe('guest attribution channel', () => {
   });
 
   test('header form is URL-encoded sender_label and group; meta form is _meta.guest', () => {
-    expect(GUEST_HEADER).toBe('X-Gbrain-Guest');
+    expect(GUEST_HEADER).toBe('X-tenxbrain-Guest');
     expect(parseGuestAttribution({ header: 'sender_label=Bob%20Example&group=team-a' })).toEqual(META);
     expect(parseGuestAttribution({ requestMeta: { guest: META } })).toEqual(META);
     expect(parseGuestAttribution({ header: 'sender_label=Bob%20Example&group=team-a', requestMeta: { guest: META } })).toEqual(META);

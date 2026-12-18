@@ -122,11 +122,11 @@ for (const kind of testBackends()) {
         '',
         'User: I live in Seattle.',
         '',
-        '<!--- gbrain:facts:begin -->',
+        '<!--- tenxbrain:facts:begin -->',
         '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
         '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
         '| 1 | Unrelated quoted row | fact | 1.0 | private | medium | 2026-04-01 |  | chat |  |',
-        '<!--- gbrain:facts:end -->',
+        '<!--- tenxbrain:facts:end -->',
       ].join('\n');
       await engine.putPage('conversations/claude-code/2026-04-01/chat-1', {
         type: 'conversation',

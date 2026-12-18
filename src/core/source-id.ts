@@ -25,7 +25,7 @@
  *   - `isValidSourceId(s)`: boolean — for tiers that silently fall back
  *     to the next resolution step on invalid input (dotfile, brain_default).
  *   - `assertValidSourceId(s)`: void, throws — for tiers that must reject
- *     invalid input loudly (explicit `--source` flag, `GBRAIN_SOURCE` env,
+ *     invalid input loudly (explicit `--source` flag, `TENX_SOURCE` env,
  *     `cycleLockIdFor` primitive defense-in-depth).
  *
  * Codex P1-F flagged the need for both shapes.
@@ -46,7 +46,7 @@ export const ALL_SOURCES = '__all__';
 
 /**
  * Sentinel for a legacy token whose stored source grant is an explicit empty
- * list (`gbrain auth rescope-token <name> --sources none`). Like
+ * list (`tenxbrain auth rescope-token <name> --sources none`). Like
  * `ALL_SOURCES` it can never name a real source; `sourceScopeOpts`, the
  * dispatch fence and write submission refuse it instead of falling back to
  * the `default` floor.

@@ -8,7 +8,7 @@
  * one network round trip per key.
  *
  * On PGLite each read costs microseconds, so the pattern stayed invisible for
- * a long time. On a hosted Postgres it is the wall clock: `gbrain stats`
+ * a long time. On a hosted Postgres it is the wall clock: `tenxbrain stats`
  * against a Supabase brain spent over 3 seconds on config reads that
  * pg_stat_statements showed the server answering in under 3ms total.
  *
@@ -17,7 +17,7 @@
  * thousands of rows, so bulk reads exclude that prefix in SQL and single-key
  * reads of it fall through live). Read the settings once and answer every
  * settings key from memory. The snapshot lives for one resolution pass, not for
- * the life of the process, so a `gbrain config set` from another process is
+ * the life of the process, so a `tenxbrain config set` from another process is
  * picked up by the next command exactly as before.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -304,5 +304,5 @@ export function reservedConfigWriteRefused(key: string): boolean {
 
 export function assertReservedConfigWrite(key: string): void {
   if (!reservedConfigWriteRefused(key)) return;
-  throw Object.assign(new Error(`${key} is reserved: only an owner-confirmed gbrain policy command writes it, so nothing was changed.`), { name: 'ReservedConfigKeyError', code: 'policy_approval_reserved' });
+  throw Object.assign(new Error(`${key} is reserved: only an owner-confirmed tenxbrain policy command writes it, so nothing was changed.`), { name: 'ReservedConfigKeyError', code: 'policy_approval_reserved' });
 }

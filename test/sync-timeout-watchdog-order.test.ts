@@ -22,7 +22,7 @@ import { writeLargeWorktree } from './helpers/large-worktree.ts';
 const KEYS = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined };
 
 let dir: string;
-beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'gbrain-sync-timeout-watchdog-')); });
+beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-timeout-watchdog-')); });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('sync --timeout (CLI)', () => {

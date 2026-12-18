@@ -3,7 +3,7 @@
  *
  * A ghost is a live page whose canonical file is gone on the owner host (`liveFileDrift` reason
  * `canonical_file_missing`). Protects: the classifier per state (agrees, drift, missing file, declared db_only, deleted
- * page), doctor `ghost_pages`, `gbrain pages ghosts --json`, and `gbrain repair ghost-pages`: preview, consent refusal
+ * page), doctor `ghost_pages`, `tenxbrain pages ghosts --json`, and `tenxbrain repair ghost-pages`: preview, consent refusal
  * (exit 3, nothing changed), apply of exactly the previewed set, refusal off the owner host, the mass-delete valve, a file
  * restored between preview and apply (before the run, before preparation, before filesystem publication), the unmanaged
  * soft delete, and the exact argv the terminal-receipt classifier prints. Every case drives a real PGLite brain with a
@@ -47,14 +47,14 @@ let engine: BrainEngine;
 interface Fixture { root: string; home: string; sourceId: string; ctx: OperationContext }
 
 async function fixture(run: (f: Fixture) => Promise<void>, opts: { managed?: boolean } = {}): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-ghosts-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ghosts-'));
   const root = join(dir, 'brain'); mkdirSync(root);
   const home = join(dir, 'home');
   execFileSync('git', ['init', '-q'], { cwd: root });
   const sourceId = `ghost-${randomUUID().slice(0, 8)}`;
   const managed = opts.managed !== false;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       await engine.setConfig('sync.write_through', 'true');
       await claimWorktree(engine, sourceId, root);
@@ -119,11 +119,11 @@ async function seedCodePage(f: Fixture, managed = true): Promise<void> {
   expect(row).toEqual({ page_kind: 'code', source_path: CODE_PATH });
   expect(existsSync(join(f.root, `${CODE_SLUG}.md`))).toBe(false);
 }
-const json = async (argv: string[]) => JSON.parse(await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, argv)))).results[0];
+const json = async (argv: string[]) => JSON.parse(await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, argv)))).results[0];
 
 /** notes/agrees (file matches), notes/drift (file edited), notes/ghost (file removed), scratch/kept (declared db_only, file removed), notes/gone (deleted). */
 async function seed(f: Fixture): Promise<string> {
-  writeFileSync(join(f.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - scratch/\n');
+  writeFileSync(join(f.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - scratch/\n');
   for (const slug of ['notes/agrees', 'notes/drift', 'notes/ghost', 'scratch/kept', 'notes/gone']) await put(f.ctx, slug);
   writeFileSync(join(f.root, 'notes/drift.md'), readFileSync(join(f.root, 'notes/drift.md'), 'utf8').replace('body.', 'body, edited in the file only.'));
   const ghostBytes = readFileSync(join(f.root, 'notes/ghost.md'), 'utf8');
@@ -171,9 +171,9 @@ for (const backend of testBackends()) describe(`#6696 B5 ghost pages (${backend}
     const [check] = await ghostPagesEntry.run({ engine } as never) as Array<Record<string, any>>;
     expect(check).toMatchObject({ name: 'ghost_pages', status: 'warn', details: { count: 1, inspected: 4, truncated: false, exact: true } });
     expect(check.details.samples.map((s: { slug: string }) => s.slug)).toEqual(['notes/ghost']);
-    expect(check.fix).toMatchObject({ argv: ['gbrain', 'repair', 'ghost-pages', '--source', f.sourceId, '--json'], consent: [], actor: 'agent',
-      requires_exclusive: false, verify: { argv: ['gbrain', 'doctor', '--only', 'ghost_pages', '--json'] }, docs: 'docs/guides/repair.md#ghost-pages' });
-    expect(check.message).toContain(`gbrain repair ghost-pages --source ${f.sourceId}`);
+    expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'ghost-pages', '--source', f.sourceId, '--json'], consent: [], actor: 'agent',
+      requires_exclusive: false, verify: { argv: ['tenxbrain', 'doctor', '--only', 'ghost_pages', '--json'] }, docs: 'docs/guides/repair.md#ghost-pages' });
+    expect(check.message).toContain(`tenxbrain repair ghost-pages --source ${f.sourceId}`);
     expect(categorizeCheck('ghost_pages')).toBe('brain');
     expect(repairForCheck('ghost_pages')?.kind).toBe('ghost-pages');
   }));
@@ -193,7 +193,7 @@ for (const backend of testBackends()) describe(`#6696 B5 ghost pages (${backend}
   test('off the owner host doctor is ok/info, pages ghosts and the repair refuse not_owner_host', () => fixture(async f => {
     await seed(f);
     const hash = (await repair(f.sourceId)).preview_hash!;
-    await withEnv({ GBRAIN_HOME: join(f.home, '..', 'other-host') }, async () => {
+    await withEnv({ TENX_HOME: join(f.home, '..', 'other-host') }, async () => {
       const [check] = await ghostPagesEntry.run({ engine } as never) as Array<Record<string, any>>;
       expect(check).toMatchObject({ name: 'ghost_pages', status: 'ok', severity: 'info', readiness_state: 'not_applicable' });
       expect((await readGhostPages(engine, { sourceIds: [f.sourceId] })).reason).toBe('not_owner_host');
@@ -209,19 +209,19 @@ for (const backend of testBackends()) describe(`#6696 B5 ghost pages (${backend}
     const out = JSON.parse(await capture(() => runPagesGhosts(engine, ['--source', f.sourceId, '--json'])));
     expect(out).toMatchObject({ source_id: f.sourceId, status: 'known', count: 1, inspected: 4, truncated: false, exact: true });
     expect(out.ghosts).toEqual([{ source_id: f.sourceId, slug: 'notes/ghost', path: 'notes/ghost.md', revision: expect.any(String), page_id: expect.any(Number) }]);
-    expect(out.next[0]).toContain(`gbrain repair ghost-pages --source ${f.sourceId}`);
+    expect(out.next[0]).toContain(`tenxbrain repair ghost-pages --source ${f.sourceId}`);
   }));
 
   test('the exact argv the terminal classifier prints is a read-only preview that prints the apply command with its hash', () => fixture(async f => {
     await seed(f);
     const verdict = classifyTerminal({ source_id: f.sourceId, slug: 'notes/ghost', operation: 'put_page', state: 'conflict', error_code: 'source_changed',
       error_detail: null, error_message: 'The canonical file was removed outside coordinated publication.', recovery: null, blocked_reason: null, compacted: false })!;
-    expect(verdict.action.argv).toEqual(['gbrain', 'repair', 'ghost-pages', '--source', f.sourceId]);
+    expect(verdict.action.argv).toEqual(['tenxbrain', 'repair', 'ghost-pages', '--source', f.sourceId]);
     const out = await capture(() => runRepairCommand(engine, verdict.action.argv!.slice(2)));
     expect(out).toContain('ghost-pages: 1 item(s) to repair');
     expect(out).toContain(`canonical_file_missing: ${f.sourceId}:notes/ghost (file notes/ghost.md is missing`);
-    expect(out).toMatch(new RegExp(`apply: gbrain repair ghost-pages --source ${f.sourceId} --apply --expect [0-9a-f]{64} --yes`));
-    expect(out).toContain('gbrain restore <slug> --force');
+    expect(out).toMatch(new RegExp(`apply: tenxbrain repair ghost-pages --source ${f.sourceId} --apply --expect [0-9a-f]{64} --yes`));
+    expect(out).toContain('tenxbrain restore <slug> --force');
     expect(out).toContain('72 h');
     expect(await live(f.sourceId, 'notes/ghost')).toBe(true);
   }));
@@ -233,22 +233,22 @@ for (const backend of testBackends()) describe(`#6696 B5 ghost pages (${backend}
     expect(AUTO_REPAIR_REGISTRY.map(spec => spec.kind)).not.toContain('ghost-pages');
     const preview = JSON.parse(await capture(() => runRepairCommand(engine, ['ghost-pages', '--source', f.sourceId, '--json']))).results[0];
     expect(preview.listing.map((entry: { item: string }) => entry.item)).toEqual([`${f.sourceId}:notes/ghost`]);
-    expect(preview.apply_command).toBe(`gbrain repair ghost-pages --source ${f.sourceId} --apply --expect ${preview.preview_hash} --yes`);
+    expect(preview.apply_command).toBe(`tenxbrain repair ghost-pages --source ${f.sourceId} --apply --expect ${preview.preview_hash} --yes`);
     const requests = async () => Number((await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM persistence_requests WHERE source_id=$1', [f.sourceId]))[0]!.n);
     const before = await requests();
 
     const priorExitCode = process.exitCode;
-    const refused = await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() =>
+    const refused = await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() =>
       runRepairCommand(engine, ['ghost-pages', '--source', f.sourceId, '--apply', '--expect', preview.preview_hash, '--json'])));
     expect(currentExitCode()).toBe(3);
     process.exitCode = priorExitCode ?? 0;
     expect(refused).toContain('user_message');
-    expect(refused).toContain('gbrain restore <slug> --force');
+    expect(refused).toContain('tenxbrain restore <slug> --force');
     expect(await live(f.sourceId, 'notes/ghost')).toBe(true);
     expect(await requests()).toBe(before);
     _resetCliExitVerdictForTests();
 
-    const applied = JSON.parse(await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() =>
+    const applied = JSON.parse(await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() =>
       runRepairCommand(engine, ['ghost-pages', '--source', f.sourceId, '--apply', '--expect', preview.preview_hash, '--yes', '--json'])))).results[0];
     expect(applied).toMatchObject({ mode: 'apply', applied: 1, skipped: 0, failed: [], complete: true, outcomes: { soft_deleted: 1 } });
     expect(await live(f.sourceId, 'notes/ghost')).toBe(false);
@@ -275,7 +275,7 @@ for (const backend of testBackends()) describe(`#6696 B5 ghost pages (${backend}
     writeFileSync(join(f.root, 'notes/ghost.md'), bytes);
     const applied = await repair(f.sourceId, { apply: true, expect: preview.preview_hash });
     expect(applied).toMatchObject({ applied: 0, skipped: 1, outcomes: { file_restored: 1 } });
-    expect(applied.outcome_items![0]!.reason).toContain(`gbrain repair ghost-pages --source ${f.sourceId}`);
+    expect(applied.outcome_items![0]!.reason).toContain(`tenxbrain repair ghost-pages --source ${f.sourceId}`);
     expect(await live(f.sourceId, 'notes/ghost')).toBe(true);
   }));
 

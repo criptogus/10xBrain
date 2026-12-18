@@ -1,5 +1,5 @@
 /**
- * #5988 Lane B: managed sync holds a file gbrain refuses deterministically
+ * #5988 Lane B: managed sync holds a file tenxbrain refuses deterministically
  * instead of blocking the source. The rest imports, the checkpoint advances,
  * the hold stays until the file changes, leaves, or a newer reader imports
  * it. #6712 PR 4b: a non-company source runs the live pass, so there is no blocked cursor to convert in place: a failed
@@ -30,10 +30,10 @@ import { withEnv } from './helpers/with-env.ts';
 import { PAGE_MAX_BYTES } from '../src/core/page-size-policy.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-holds-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-holds-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 const note = (title: string, body = 'A synthetic observation.') => `---\ntitle: ${title}\n---\n${body}\n`;
@@ -92,10 +92,10 @@ test('three good files and one broken one: the sync completes, holds one, advanc
   expect(await engine.getPage('notes/broken', { sourceId: s.id })).toBeNull();
   expect(result.held![0]).toMatchObject({ path: 'notes/broken.md', code: 'invalid_frontmatter', reason: 'needs_interpretation', key: 'title', line: 2, stale: false,
     docs: 'docs/guides/write-refusals.md#invalid_frontmatter-needs_interpretation' });
-  expect(result.held![0]!.fix.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', s.id, '--include-ambiguous']);
+  expect(result.held![0]!.fix.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', s.id, '--include-ambiguous']);
   const text = printed(result);
   expect(text).toContain('Held notes/broken.md: invalid_frontmatter (needs_interpretation) at line 2, key "title"');
-  expect(text).toContain(`gbrain sources status ${s.id}`);
+  expect(text).toContain(`tenxbrain sources status ${s.id}`);
   expect(text).not.toContain('alice-example');
   const [row] = await engine.executeRaw<{ completed_keys: unknown }>('SELECT completed_keys FROM op_checkpoints WHERE op=$1 AND fingerprint LIKE $2', [GIT_HOLD_OP, `${s.id}:%`]);
   expect(JSON.stringify(row!.completed_keys)).not.toContain('alice-example');
@@ -422,7 +422,7 @@ test('a flagless pass inherits a blocked --no-embed pass\'s options from its epi
   expect((await t.holds()).map(hold => [hold.path, hold.code, hold.meta.attempts])).toEqual([['notes/z.md', 'worktree_dirty', 1]]);
 }), 240_000);
 
-test('parser regression: GBRAIN_SYNC_PARSER_REGRESSION=stop stops only when provenance proves the same bytes imported validated; the default holds and continues; no provenance holds normally', () => each(async engine => {
+test('parser regression: TENX_SYNC_PARSER_REGRESSION=stop stops only when provenance proves the same bytes imported validated; the default holds and continues; no provenance holds normally', () => each(async engine => {
   const s = await source(engine, { 'notes/a.md': note('A'), 'notes/ok.md': note('Ok') });
   await s.sync();
   const page = (await engine.getPage('notes/a', { sourceId: s.id }))!;
@@ -434,15 +434,15 @@ test('parser regression: GBRAIN_SYNC_PARSER_REGRESSION=stop stops only when prov
   await engine.executeRaw(`UPDATE op_checkpoints SET completed_keys=jsonb_set(completed_keys,'{0,raw_sha256}',to_jsonb($3::text)) WHERE op=$1 AND fingerprint LIKE $2`,
     [SYNC_IMPORT_PROVENANCE_OP, `${s.id}:%:${page.id}`, sha256(FOLDED)]);
   const head = await s.lastCommit();
-  await withEnv({ GBRAIN_SYNC_PARSER_REGRESSION: 'stop' }, () => expect(s.sync()).rejects.toMatchObject({ code: 'sync_parser_regression' }));
+  await withEnv({ TENX_SYNC_PARSER_REGRESSION: 'stop' }, () => expect(s.sync()).rejects.toMatchObject({ code: 'sync_parser_regression' }));
   expect(await s.lastCommit()).toBe(head);
-  // #6712 PR 2: a stored sync.parser_regression (retired) is not applied; the process's GBRAIN_SYNC_PARSER_REGRESSION is.
+  // #6712 PR 2: a stored sync.parser_regression (retired) is not applied; the process's TENX_SYNC_PARSER_REGRESSION is.
   await engine.setConfig('sync.parser_regression', 'hold');
-  await withEnv({ GBRAIN_SYNC_PARSER_REGRESSION: 'stop' }, () => expect(s.sync({ retryFailed: true })).rejects.toMatchObject({ code: 'sync_parser_regression' }));
+  await withEnv({ TENX_SYNC_PARSER_REGRESSION: 'stop' }, () => expect(s.sync({ retryFailed: true })).rejects.toMatchObject({ code: 'sync_parser_regression' }));
   expect(await s.lastCommit()).toBe(head);
   await engine.setConfig('sync.parser_regression', 'stop');
   // GBRA-108: with the variable unset the default holds (and a stored stop is not applied either).
-  const held = await withEnv({ GBRAIN_SYNC_PARSER_REGRESSION: undefined }, () => s.sync({ retryFailed: true }));
+  const held = await withEnv({ TENX_SYNC_PARSER_REGRESSION: undefined }, () => s.sync({ retryFailed: true }));
   await engine.unsetConfig('sync.parser_regression');
   expect(held.held?.[0]).toMatchObject({ path: 'notes/a.md', code: 'parser_regression' });
   expect(await s.lastCommit()).not.toBe(head);
@@ -456,7 +456,7 @@ test('parser regression: GBRAIN_SYNC_PARSER_REGRESSION=stop stops only when prov
   expect(full.held?.[0]).toMatchObject({ path: 'notes/b.md', code: 'invalid_frontmatter', stale: true });
 }), 240_000);
 
-test('escalation flags a source past its threshold; sync.holds=fail restores blocking; retry-held re-screens an unchanged hold', () => each(async engine => withEnv({ GBRAIN_SYNC_HOLD_ESCALATE_COUNT: '1' }, async () => {
+test('escalation flags a source past its threshold; sync.holds=fail restores blocking; retry-held re-screens an unchanged hold', () => each(async engine => withEnv({ TENX_SYNC_HOLD_ESCALATE_COUNT: '1' }, async () => {
   const s = await source(engine, { 'notes/a.md': FOLDED, 'notes/b.md': FOLDED, 'notes/ok.md': note('Ok') });
   const result = await s.sync();
   expect(result).toMatchObject({ held_count: 2, holds_escalated: true });
@@ -479,7 +479,7 @@ test('files imported by quoting are counted with their common directory', () => 
   const s = await source(engine, { 'tweets/2026/one.md': AUTHOR, 'tweets/2026/two.md': AUTHOR.replace('Payments roundup', 'Second roundup') });
   const result = await s.sync();
   expect(result.recovered_frontmatter).toMatchObject({ count: 2, common_prefix: 'tweets/2026' });
-  expect(result.recovered_frontmatter!.fix!.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', s.id]);
+  expect(result.recovered_frontmatter!.fix!.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', s.id]);
   expect(printed(result)).toContain('under tweets/2026/');
 }), 180_000);
 
@@ -500,7 +500,7 @@ test('#6377: a slug-conflict hold carries the content-repair verdict only for th
   await s.sync();
   const [hold] = await s.holds();
   expect(hold).toMatchObject({ code: 'frontmatter_slug_conflict' });
-  expect(gitHoldItem(hold!).fix.argv).toEqual(['gbrain', 'repair', 'content', '--source', s.id, '--only', 'notes/slug.md']);
+  expect(gitHoldItem(hold!).fix.argv).toEqual(['tenxbrain', 'repair', 'content', '--source', s.id, '--only', 'notes/slug.md']);
   expect(gitHoldItem(hold!).fix.why).toContain('The content-repair lane clears this itself on the next maintenance run');
   const state = { action: 'merge_into' as const, reason: 'merge_recommended', canonical: 'notes/elsewhere', named: 'notes/elsewhere', model: 'anthropic:claude-opus-5-5', at: new Date().toISOString(), next_attempt_after: null, lane_version: CONTENT_REPAIR_LANE_VERSION };
   // Conditional on the judged bytes and the code: other bytes or another path record nothing.
@@ -512,9 +512,9 @@ test('#6377: a slug-conflict hold carries the content-repair verdict only for th
   expect(judged.observed_at).toBe(hold!.observed_at);
   const item = gitHoldItem(judged);
   expect(item).toMatchObject({ content_repair: state, docs: 'docs/guides/write-refusals.md#merge_recommended' });
-  expect(item.fix).toMatchObject({ actor: 'user', argv: ['gbrain', 'repair', 'content', '--source', s.id, '--only', 'notes/slug.md'] });
+  expect(item.fix).toMatchObject({ actor: 'user', argv: ['tenxbrain', 'repair', 'content', '--source', s.id, '--only', 'notes/slug.md'] });
   expect(item.fix.user_message).toContain('`notes/elsewhere`');
-  expect(item.fix.user_message).toContain('gbrain does not merge pages by itself yet');
+  expect(item.fix.user_message).toContain('tenxbrain does not merge pages by itself yet');
   // A re-screen of the same bytes (slug conflicts always re-screen) keeps the verdict, with or without a retry request.
   s.write('notes/ok.md', note('Ok 2')); commit(s.root, 'touch ok');
   await s.sync();

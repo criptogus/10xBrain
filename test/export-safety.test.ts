@@ -86,7 +86,7 @@ for (const backend of testBackends()) describe(`export safety: ${backend}`, () =
     await page('sample'); writeFileSync(join(dir, 'keep'), 'untouched');
     await runExport(engine, ['--dir', dir]);
     expect(readFileSync(join(dir, 'keep'), 'utf8')).toBe('untouched');
-    expect(readFileSync(join(dir, '.gbrain-export-status'), 'utf8')).toBe('GBRAIN EXPORT INCOMPLETE\nCOMPLETE\n');
+    expect(readFileSync(join(dir, '.tenxbrain-export-status'), 'utf8')).toBe('TENX EXPORT INCOMPLETE\nCOMPLETE\n');
     expect(messages.join('\n')).toContain('Exported 1 pages');
     await expect(runExport(engine, ['--dir', dir])).rejects.toThrow('EXIT:1');
     expect(existsSync(join(dir, 'sample.md'))).toBe(true);
@@ -107,7 +107,7 @@ for (const backend of testBackends()) describe(`export safety: ${backend}`, () =
     await page('media/first'); await page('media/second'); await page('media/second', 'other'); await page('notes/third');
     const repo = join(dir, 'repo'), out = join(dir, 'out');
     mkdirSync(repo); mkdirSync(join(repo, 'Media'));
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/\n');
     writeFileSync(join(repo, 'Media/First Note.md'), 'original human bytes');
     await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [repo]);
     await engine.executeRaw("UPDATE pages SET source_path='Media/First Note.md' WHERE source_id='default' AND slug='media/first'");
@@ -121,7 +121,7 @@ for (const backend of testBackends()) describe(`export safety: ${backend}`, () =
     const longest = 'a'.repeat(32);
     await engine.executeRaw('INSERT INTO sources(id,name) VALUES ($1,$2) ON CONFLICT (id) DO UPDATE SET archived=false', [longest, 'Export longest source']);
     await page('default-page'); await page('other-page', 'other'); await page('long-page', longest);
-    await withEnv({ GBRAIN_SOURCE: 'other' }, async () => {
+    await withEnv({ TENX_SOURCE: 'other' }, async () => {
       await runExport(engine, ['--dir', join(dir, 'all')]);
       for (const slug of ['default-page', 'other-page', 'long-page']) expect(existsSync(join(dir, 'all', slug + '.md'))).toBe(true);
       await runExport(engine, ['--dir', join(dir, 'default'), '--source', 'default']);

@@ -102,7 +102,7 @@ describe('warn mode (default) — accept + _meta.warnings only, never a content 
     // HARN-15: the warning rides _meta.warnings alone; harnesses store content in the turn, so no block is added.
     expect(out.content.length).toBe(1);
     expect(JSON.stringify(out.content)).not.toContain('partal');
-    expect(out._meta?.gbrain_notices).toBeUndefined();
+    expect(out._meta?.tenxbrain_notices).toBeUndefined();
   });
 
   test('unresolved (absent) config defaults to warn', async () => {
@@ -463,7 +463,7 @@ describe('write operations reject unknown parameters even in warn mode (#5970)',
       expect(text).not.toContain('limt');
       expect(text).not.toContain('unknown_param');
       expect(text).not.toContain('unknown parameter');
-      expect(text).not.toContain('[gbrain notice');
+      expect(text).not.toContain('[tenxbrain notice');
     } finally {
       searchOp.handler = original;
     }

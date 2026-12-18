@@ -23,7 +23,7 @@ import { resumeWorktreeRefreshes } from './worktree-refresh.ts';
 
 const cloneStatusFix=(sourceId:string):Action=>readFix(
   `Shows source ${sourceId}'s owner, worktree state (recovering while a clone is unresolved) and blocking effects, read-only.`,
-  {argv:['gbrain','sources','writer','status','--source',sourceId,'--json']});
+  {argv:['tenxbrain','sources','writer','status','--source',sourceId,'--json']});
 /** A clone recovery that found bytes it cannot account for: it stops, keeps everything, and the owner re-checks on each pass. */
 function retainedClone(message:string,record:TopologyCloneRecovery,detail:string):OperationError{
   return opError('recovery_required',message,
@@ -34,18 +34,18 @@ async function readChange(engine:BrainEngine,id:string):Promise<TopologyChange>{
   const [row]=await engine.executeRaw<TopologyChange>('SELECT * FROM persistence_topology_changes WHERE id=$1::uuid',[id]);
   if(!row)throw opError('not_found','Source lifecycle request not found.',
     `No source lifecycle request ${id} is recorded on this brain, so there is nothing to recover. Check writer status for the source's current state instead.`,
-    {fix:readFix('Shows every source binding, worktree state and blocking effect on this brain, read-only.',{argv:['gbrain','sources','writer','status','--json']})});
+    {fix:readFix('Shows every source binding, worktree state and blocking effect on this brain, read-only.',{argv:['tenxbrain','sources','writer','status','--json']})});
   return row;
 }
 function matchesCloneStage(target:string,stage:string):boolean{
-  const name=basename(stage),prefix=`.gbrain-clone-${basename(target)}-`;
+  const name=basename(stage),prefix=`.tenxbrain-clone-${basename(target)}-`;
   return name.startsWith(prefix)&&/^[a-f0-9-]{36}$/.test(name.slice(prefix.length));
 }
 function validateRecord(engine:object,record:TopologyCloneRecovery):void{
   if(record.version!==1||record.kind!=='clone'||record.ownerHostId!==hostIdFor(engine)
     ||dirname(record.stage)!==dirname(record.target)||dirname(record.aside)!==dirname(record.target)
     ||!matchesCloneStage(record.target,record.stage)
-    ||!record.aside.startsWith(`${record.target}.gbrain-old-`)||!/[a-f0-9-]{36}$/.test(record.aside)
+    ||!record.aside.startsWith(`${record.target}.tenxbrain-old-`)||!/[a-f0-9-]{36}$/.test(record.aside)
     ||canonicalFilesystemPath(record.target)!==record.target||canonicalFilesystemPath(record.stage)!==record.stage||canonicalFilesystemPath(record.aside)!==record.aside)
     throw retainedClone('The recorded clone paths no longer belong to this owner.',record,
       `The recovery record names paths or an owner host that this host (${hostIdFor(engine)}) cannot vouch for.`);
@@ -152,7 +152,7 @@ export async function finishTopologyClone(engine:BrainEngine,id:string,hooks:Clo
               {fix:cloneStatusFix(record.sourceId)});
           if(record.operation==='reclone'&&await topologyCanonicalStamp(tx,record.worktreeId)!==record.canonicalStamp)
             throw opError('source_changed','The logical source changed while cloning; retry after its mirrors finish.',
-              `Pages in source ${record.sourceId} changed while it recloned, so the clone is rolled back and the original checkout kept. Wait until writer status shows no blocking effects for ${record.sourceId}, then run gbrain sources reclone ${record.sourceId} again under a new request id.`,
+              `Pages in source ${record.sourceId} changed while it recloned, so the clone is rolled back and the original checkout kept. Wait until writer status shows no blocking effects for ${record.sourceId}, then run tenxbrain sources reclone ${record.sourceId} again under a new request id.`,
               {fix:cloneStatusFix(record.sourceId)});
           await settleTopologyRequests(tx,sources,[record.worktreeId],row.principal_id);
           assertStagingOwned(record);
@@ -173,7 +173,7 @@ export async function finishTopologyClone(engine:BrainEngine,id:string,hooks:Clo
           }else if(target!==record.afterHash)throw retainedClone('Neither a verified stage nor the published clone is present.',record,
             'Neither the staging directory nor the checkout holds the verified clone.');
           assertPhysicalRoot(record.target,{worktreeId:record.worktreeId});
-          await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
           await withCoordinatedWrite(tx,sources,async()=>{
             if(record.operation==='add')await tx.executeRaw('INSERT INTO sources(id,name,local_path,config,incarnation) VALUES($1,$2,$3,$4::text::jsonb,$5::uuid)',
               [record.sourceId,record.input.name??record.sourceId,record.target,JSON.stringify({...record.input.config,remote_url:record.input.remoteUrl,managed_clone:true}),record.incarnation]);

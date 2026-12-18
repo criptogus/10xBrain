@@ -45,7 +45,7 @@ const stamped = (engine: BrainEngine, after: number) => engine.executeRaw<{ kind
   "SELECT intent->>'kind' AS kind, outcome->>'pass_stamp' AS stamp, outcome->>'pass_stamp_skipped' AS skipped FROM persistence_requests WHERE sequence > $1 AND intent ? 'stamp' ORDER BY sequence", [after]);
 /** A page write outside the pass, as another writer of the source makes it (inside the caller's transaction). */
 const foreignWrite = async (tx: BrainEngine) => {
-  await tx.executeRaw("SELECT set_config('gbrain.write_sources','[\"default\"]',true)");
+  await tx.executeRaw("SELECT set_config('tenxbrain.write_sources','[\"default\"]',true)");
   await tx.executeRaw("UPDATE pages SET title=title||' (edited)' WHERE source_id='default' AND slug='notes/b'");
 };
 /**
@@ -53,7 +53,7 @@ const foreignWrite = async (tx: BrainEngine) => {
  * would be caught whatever the proof made of the first; the record write stands alone.
  */
 const foreignRecordWrite = async (tx: BrainEngine) => {
-  await tx.executeRaw("SELECT set_config('gbrain.write_sources','[\"default\"]',true)");
+  await tx.executeRaw("SELECT set_config('tenxbrain.write_sources','[\"default\"]',true)");
   const [row] = await tx.executeRaw<{ n: number }>(`WITH w AS (UPDATE op_checkpoints SET completed_keys=completed_keys WHERE op='sync-import-provenance'
     AND fingerprint LIKE 'default:%:' || (SELECT id FROM pages WHERE source_id='default' AND slug='notes/b')::text RETURNING 1) SELECT count(*)::int AS n FROM w`);
   expect(row!.n).toBe(1);

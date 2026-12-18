@@ -1,7 +1,7 @@
 /**
  * Claude Code workflow-run artifacts must not read as host-format drift.
  *
- * `gbrain transcripts ingest` reported "DRIFT WARNING: 27 file(s) parsed to
+ * `tenxbrain transcripts ingest` reported "DRIFT WARNING: 27 file(s) parsed to
  * zero sessions" on a real brain, and every one was a false positive:
  *
  *   1. 22 subagent logs at `<session>/subagents/workflows/<wf>/agent-<id>.jsonl`.
@@ -46,7 +46,7 @@ function write(name: string, lines: unknown[]): string {
 }
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-wf-drift-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-wf-drift-'));
   mkdirSync(join(dir, 'nested'), { recursive: true });
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

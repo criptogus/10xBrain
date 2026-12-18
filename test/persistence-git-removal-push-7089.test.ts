@@ -65,7 +65,7 @@ const localCommit = (repo: Repo) => {
 };
 
 for (const kind of testBackends()) describe(`#7089 removal commits are pushed on retry (${kind})`, () => {
-  if (kind === 'postgres') process.env.GBRAIN_TEST_COALESCE_PG ??= process.env.DATABASE_URL;
+  if (kind === 'postgres') process.env.TENX_TEST_COALESCE_PG ??= process.env.DATABASE_URL;
 
   test('a removal whose first push failed is pushed by the next pass and records the push, never a silent skip', () => withBrain(kind, async ({ engine, home, ctx }) => {
     const repo = await managedRepo(engine, home);
@@ -125,7 +125,7 @@ for (const kind of testBackends()) describe(`#7089 removal commits are pushed on
     expect((await gitConvergenceCheck(engine))?.status).toBe('ok');
     localCommit(repo);
     const check = await gitConvergenceCheck(engine);
-    expect(check).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', repo.root],
+    expect(check).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', repo.root],
       actor: 'agent', verify: { argv: expect.arrayContaining(['doctor', 'git_convergence']) } } });
     expect(check!.message).toContain('no Git effect queued, running or parked');
     expect((check!.details as { roots: unknown[] }).roots).toEqual([expect.objectContaining({ root: repo.root, ahead: 1, stranded: true })]);

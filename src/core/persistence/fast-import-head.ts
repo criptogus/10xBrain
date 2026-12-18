@@ -19,7 +19,7 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { VERSION } from '../../version.ts';
 import { lacksRawSql } from '../engine-capabilities.ts';
 import { rethrowCapabilityRefusal } from '../engine-capability-refusal.ts';
@@ -34,7 +34,7 @@ import { OperationError, opError } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
 
 const ownerStatusFix = (sourceId: string) => readFix(`Shows source ${sourceId}'s canonical owner and queued writes, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 import { claimOwner, type ClaimPhaseClock } from './claim-phase.ts';
 import { prepareCanonicalProjections } from './canonical-projections.ts';
 import { sha256 } from './digest.ts';
@@ -120,7 +120,7 @@ const logFastImport = (row: WriteRequest, reason: string, error: unknown) =>
  * Independent of `execution_token` so crash-after-child-commit / caller-reclaim reuses the committed child.
  */
 export function fastImportRequestId(callerId: string, headBlobOid: string): string {
-  const h = sha256(`gbrain:fast-import-head:${callerId}:${headBlobOid}`);
+  const h = sha256(`tenxbrain:fast-import-head:${callerId}:${headBlobOid}`);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${(8 + (parseInt(h[16]!, 16) & 3)).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
@@ -151,7 +151,7 @@ function parseFastImportIntent(row: WriteRequest): FastImportHeadIntent | null {
 export async function prepareFastImportHeadMutation(
   engine: BrainEngine,
   row: WriteRequest,
-  _config: GBrainConfig,
+  _config: TenxBrainConfig,
   signal?: AbortSignal,
   _clock?: ClaimPhaseClock,
 ): Promise<PreparedMutation> {
@@ -290,7 +290,7 @@ export async function prepareFastImportHeadMutation(
       if (page && page.page.deleted_at == null) {
         await recordSyncImportProvenance(tx, {
           source_id: row.source_id, incarnation: row.source_incarnation, page_id: Number(page.page.id),
-          origin: p.sourcePath, raw_sha256: sha256(importContent), gbrain_version: VERSION,
+          origin: p.sourcePath, raw_sha256: sha256(importContent), tenxbrain_version: VERSION,
           revision: page.revision, parser: syncImportParserFor(p.sourcePath, screenConfig.packIdentity),
           blob_oid: p.headBlob, ...syncDiskProvenance(bytes, null),
         });
@@ -338,7 +338,7 @@ async function publishFastImport(engine: BrainEngine, caller: WriteRequest, admi
     });
     if (!claimed) return (await getWriteRequestById(engine, row.id)) ?? row;
     try {
-      const prepared = await prepareFastImportHeadMutation(engine, claimed, { engine: engine.kind } as GBrainConfig, clock?.signal, clock);
+      const prepared = await prepareFastImportHeadMutation(engine, claimed, { engine: engine.kind } as TenxBrainConfig, clock?.signal, clock);
       await fastImportSeams.beforePublish?.(claimed);
       row = await publishMutation(engine, claimed, prepared, undefined, {}, clock);
     } catch (error) {

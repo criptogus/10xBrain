@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { forwardRemoteToolCall, RemoteMcpError, _clearMcpClientTokenCache } from '../src/core/mcp-client.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { VERSION } from '../src/version.ts';
 
@@ -32,10 +32,10 @@ beforeAll(() => {
     }
     if (path === '/mcp' && req.method === 'POST') {
       const body = await req.json() as { id?: number; method: string; params?: any };
-      headers.push(req.headers.get('x-gbrain-client'));
+      headers.push(req.headers.get('x-tenxbrain-client'));
       if (body.id === undefined) return new Response(null, { status: 202 });
       if (body.method === 'initialize') {
-        return Response.json({ jsonrpc: '2.0', id: body.id, result: { protocolVersion: body.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'gbrain', version: '0.60.600.0' } } });
+        return Response.json({ jsonrpc: '2.0', id: body.id, result: { protocolVersion: body.params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'tenxbrain', version: '0.60.600.0' } } });
       }
       if (body.method === 'tools/call') {
         callAttempts++;
@@ -60,8 +60,8 @@ beforeEach(() => {
   _clearMcpClientTokenCache();
 });
 
-const cfg = (): GBrainConfig => ({ engine: 'postgres', remote_mcp: { issuer_url: `http://127.0.0.1:${port}`, mcp_url: `http://127.0.0.1:${port}/mcp`,
-  oauth_client_id: 'cid', oauth_client_secret: 'csecret' } }) as GBrainConfig;
+const cfg = (): TenxBrainConfig => ({ engine: 'postgres', remote_mcp: { issuer_url: `http://127.0.0.1:${port}`, mcp_url: `http://127.0.0.1:${port}/mcp`,
+  oauth_client_id: 'cid', oauth_client_secret: 'csecret' } }) as TenxBrainConfig;
 
 async function failure(p: Promise<unknown>): Promise<RemoteMcpError> {
   try { await p; } catch (e) { if (e instanceof RemoteMcpError) return e; throw e; }
@@ -70,7 +70,7 @@ async function failure(p: Promise<unknown>): Promise<RemoteMcpError> {
 
 describe('forwardRemoteToolCall', () => {
   test('returns the host\'s refusal and pending receipt unchanged instead of throwing', async () => {
-    const refusal: CallToolResult = { isError: true, content: [{ type: 'text', text: '{"code":"insufficient_scope","fix":{"argv":["gbrain"]}}' }] };
+    const refusal: CallToolResult = { isError: true, content: [{ type: 'text', text: '{"code":"insufficient_scope","fix":{"argv":["tenxbrain"]}}' }] };
     answer = () => refusal;
     expect(await forwardRemoteToolCall(cfg(), 'get_page', { slug: 'x' })).toEqual(refusal);
     const pending: CallToolResult = { isError: true, content: [{ type: 'text', text: JSON.stringify({ code: 'unavailable', write_error: 'write_pending', write_request: { request_id: 'd7599b95-65c2-4d54-aa4e-cb5745af90cf', state: 'queued', retry_after_ms: 1000 } }) }] };
@@ -117,14 +117,14 @@ describe('forwardRemoteToolCall', () => {
   });
 
   test('the client name is the caller\'s, and the default stays the thin CLI\'s', async () => {
-    await forwardRemoteToolCall(cfg(), 'get_page', { slug: 'x' }, { clientName: 'gbrain-stdio-bridge' });
-    expect(new Set(headers)).toEqual(new Set([`gbrain-stdio-bridge/${VERSION}`]));
+    await forwardRemoteToolCall(cfg(), 'get_page', { slug: 'x' }, { clientName: 'tenxbrain-stdio-bridge' });
+    expect(new Set(headers)).toEqual(new Set([`tenxbrain-stdio-bridge/${VERSION}`]));
     headers = [];
-    await forwardRemoteToolCall(cfg(), 'get_page', { slug: 'x' }, { clientName: 'gbrain-stdio-bridge', clientCapabilities: ['compact-catalog'] });
-    expect(new Set(headers)).toEqual(new Set([`gbrain-stdio-bridge/${VERSION}+compact-catalog`]));
+    await forwardRemoteToolCall(cfg(), 'get_page', { slug: 'x' }, { clientName: 'tenxbrain-stdio-bridge', clientCapabilities: ['compact-catalog'] });
+    expect(new Set(headers)).toEqual(new Set([`tenxbrain-stdio-bridge/${VERSION}+compact-catalog`]));
     headers = [];
     await forwardRemoteToolCall(cfg(), 'get_page', { slug: 'x' });
-    expect(new Set(headers)).toEqual(new Set([`gbrain-remote-cli/${VERSION}`]));
+    expect(new Set(headers)).toEqual(new Set([`tenxbrain-remote-cli/${VERSION}`]));
   });
 
   test('admit sees the host\'s serverInfo and a refusal is returned without sending the call', async () => {
@@ -132,7 +132,7 @@ describe('forwardRemoteToolCall', () => {
     let seen: unknown;
     const result = await forwardRemoteToolCall(cfg(), 'query', { query: 'x' }, { admit: (host) => { seen = host; return refused; } });
     expect(result).toEqual(refused);
-    expect(seen).toMatchObject({ name: 'gbrain', version: '0.60.600.0' });
+    expect(seen).toMatchObject({ name: 'tenxbrain', version: '0.60.600.0' });
     expect(calls).toHaveLength(0);
   });
 });

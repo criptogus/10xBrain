@@ -1,5 +1,5 @@
 /**
- * What `gbrain engine shadow reseed` reads before it changes anything, and the progress file it keeps while it runs
+ * What `tenxbrain engine shadow reseed` reads before it changes anything, and the progress file it keeps while it runs
  * (src/commands/engine-shadow-reseed.ts is the command).
  *
  * `reseed.json` in the shadow directory is written before the first change and keeps the retirement directory chosen
@@ -31,7 +31,7 @@ import { flushDirectory, flushFile } from '../core/fs-durable.ts';
 import { readSeedRecord, SEED_RECORD_UNREADABLE_STEP, seedRecordEntryExists } from './seed.ts';
 import { readShadowState, writeSampleRate } from './state.ts';
 
-export const RESEED_COMMAND = 'gbrain engine shadow reseed';
+export const RESEED_COMMAND = 'tenxbrain engine shadow reseed';
 
 /** The start settings state.json recorded; a reseed that turns shadow mode on again reuses them. */
 export interface ReseedSettings { sample_rate: number; write_sample_rate: number; queue_bound: number }
@@ -99,8 +99,8 @@ export interface Facts {
 export type RefusalFound = { reason: 'no_seed' | 'partial_store' | 'store_symlink' | 'seed_store_missing' | 'seed_record_unreadable' | 'retired_store_missing'; message: string; suggestion: string; fix: Action };
 export type Found = { ok: true; facts: Facts } | ({ ok: false } & RefusalFound);
 
-/** `$GBRAIN_HOME/.gbrain/shadow/<brain>/...`: the shadow code never shows an absolute path of the machine. */
-export const shown = (key: string, ...rest: string[]): string => ['$GBRAIN_HOME/.gbrain/shadow', key, ...rest].join('/');
+/** `$TENX_HOME/.tenxbrain/shadow/<brain>/...`: the shadow code never shows an absolute path of the machine. */
+export const shown = (key: string, ...rest: string[]): string => ['$TENX_HOME/.tenxbrain/shadow', key, ...rest].join('/');
 
 export const journalPath = (dir: string): string => join(dir, 'reseed.json');
 
@@ -171,9 +171,9 @@ export function symlinkIn(dir: string): string | null {
 }
 
 const DOCS = 'docs/ENGINES.md#shadow-reseed';
-const SEED_ARGV = ['gbrain', 'engine', 'shadow', 'seed'];
+const SEED_ARGV = ['tenxbrain', 'engine', 'shadow', 'seed'];
 const RESTART_ARGV = [...SEED_ARGV, '--restart'];
-const PLAN_ARGV = ['gbrain', 'engine', 'shadow', 'reseed', '--plan'];
+const PLAN_ARGV = ['tenxbrain', 'engine', 'shadow', 'reseed', '--plan'];
 /** A step for the person who owns the machine: seeds run longer than an agent's tool limit, so the fix is `tell_user_to_run`. */
 const userStep = (argv: string[], why: string, user_message: string, over: Partial<Action> = {}): Action =>
   ({ argv, consent: [], actor: 'user', requires_exclusive: false, docs: DOCS, why, user_message, ...over });
@@ -217,7 +217,7 @@ function unreadableRefusal(key: string): RefusalFound {
     reason: 'seed_record_unreadable', message,
     suggestion: `${SEED_RECORD_UNREADABLE_STEP} The shadow directory is ${shown(key)}. Nothing is changed until then.`,
     fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false, docs: DOCS, why: message,
-      user_message: `The seed record (seed.json) in the shadow directory cannot be read. Can you restore it from a backup, or move both store/ and seed.json out of the shadow directory yourself (the store is kept, never deleted) and then run gbrain engine shadow seed? Nothing was changed.` },
+      user_message: `The seed record (seed.json) in the shadow directory cannot be read. Can you restore it from a backup, or move both store/ and seed.json out of the shadow directory yourself (the store is kept, never deleted) and then run tenxbrain engine shadow seed? Nothing was changed.` },
   };
 }
 
@@ -321,10 +321,10 @@ export function gather(brain: { key: string; dir: string }): Found {
 export function reseedPlan(brain: { key: string; engine: string }, facts: Facts): { plan: ReseedPlan; hash: string } {
   const s = facts.settings;
   const steps = [
-    ...(facts.shadowWasOn ? ['stop shadow mode (the same code as gbrain engine shadow stop, without --delete)'] : []),
+    ...(facts.shadowWasOn ? ['stop shadow mode (the same code as tenxbrain engine shadow stop, without --delete)'] : []),
     `move the old Rust store and seed.json (seed ${facts.oldSeedId}) under ${shown(brain.key, 'retired', '<date-time>')}/; nothing is deleted, and the ledger, reports and drills stay where they are`,
-    'seed the brain into a new Rust store (the same code as gbrain engine shadow seed: one read-only snapshot, restarted from the start if it stops)',
-    ...(facts.shadowWasOn && s ? [`start shadow mode again with the recorded settings (the same code as gbrain engine shadow start --yes): sample rate ${s.sample_rate}, write sample rate ${s.write_sample_rate}, queue bound ${s.queue_bound}`] : []),
+    'seed the brain into a new Rust store (the same code as tenxbrain engine shadow seed: one read-only snapshot, restarted from the start if it stops)',
+    ...(facts.shadowWasOn && s ? [`start shadow mode again with the recorded settings (the same code as tenxbrain engine shadow start --yes): sample rate ${s.sample_rate}, write sample rate ${s.write_sample_rate}, queue bound ${s.queue_bound}`] : []),
   ];
   const plan: ReseedPlan = { brain: brain.key, primary_engine: brain.engine, schema: facts.schema, old_seed_id: facts.oldSeedId, shadow_was_on: facts.shadowWasOn, settings: s, steps };
   // The schema joins the hash only when there is one, so the hash of a brain that is not on PostgreSQL does not depend on it.

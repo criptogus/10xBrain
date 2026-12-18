@@ -1,6 +1,6 @@
 /**
  * GST-2988: `reveal_secret`, the MCP door to the secret store. The trusted local CLI reads an original with
- * `gbrain secrets reveal <id>`. A remote caller needs two things: a grant whose operation snapshot names
+ * `tenxbrain secrets reveal <id>`. A remote caller needs two things: a grant whose operation snapshot names
  * `reveal_secret` (an explicit approval: a grant with no snapshot, or a refresh of one, never reaches it; see
  * execution-prerequisites.ts), and a recorded place of the entry whose full marker it can see itself (GST-3065): the
  * marker appears in what that caller's own read of the place returns (get_page for the page's fields, takes_list,
@@ -81,7 +81,7 @@ const reveal_secret: Operation = {
       const allowed = ctx.auth?.allowedOperations;
       if (!Array.isArray(allowed) || !allowed.includes('reveal_secret')) {
         throw opError('secret_reveal_forbidden', 'This connection is not allowed to read originals from the secret store.',
-          `The brain owner grants it to this token from the brain host: gbrain auth rescope --token ${ctx.auth?.clientName ?? 'TOKEN_NAME'} --refresh-operations --add reveal_secret (preview without --add first).`);
+          `The brain owner grants it to this token from the brain host: tenxbrain auth rescope --token ${ctx.auth?.clientName ?? 'TOKEN_NAME'} --refresh-operations --add reveal_secret (preview without --add first).`);
       }
       const row = await entryRow(ctx.engine, id);
       places = await visiblePlaces(ctx, markerOf(row.rule, id), (await occurrencesOf(ctx.engine, id)).filter(o => o.source_id === row.source_id));

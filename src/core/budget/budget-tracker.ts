@@ -27,7 +27,7 @@
  *     ceiling (`maxOutputTokens` worth of output), not the optimistic
  *     pre-call estimate. Better to overcount on failure than undercount.
  *
- * Audit JSONL lives at `~/.gbrain/audit/budget-YYYY-Www.jsonl` (ISO-week
+ * Audit JSONL lives at `~/.tenxbrain/audit/budget-YYYY-Www.jsonl` (ISO-week
  * rotation, same shape as shell-audit / phantom-audit). Every line carries
  * `schema_version: 1` so consumers can detect future renames. Writes are
  * best-effort: a disk-full audit never gates the run.
@@ -37,7 +37,7 @@ import { formatUsdAmount } from './format-usd.ts';
 import { priceChatUsage, uncachedTokens, type CacheWriteTtl } from './chat-pricing.ts';
 import { mkdirSync, appendFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { ANTHROPIC_PRICING } from '../anthropic-pricing.ts';
 import { EMBEDDING_PRICING } from '../embedding-pricing.ts';
 import { isoWeekFilename, resolveAuditDir } from '../audit-week-file.ts';
@@ -394,11 +394,11 @@ export class BudgetTracker {
         // TX2: hard-fail when a cap is set but pricing is missing — without
         // pricing we can't enforce the cap, and silently ignoring it would
         // void the contract. The refusal tells the agent to look the rate up
-        // and register it (`gbrain pricing set`), then retry.
+        // and register it (`tenxbrain pricing set`), then retry.
         const pricing = noPricingGuidance(estimate.modelId, estimate.kind);
         const pricingFile = estimate.kind === 'chat' ? 'model-pricing.ts' : 'embedding-pricing.ts';
         const msg = `${noPricingMessage(pricing, { label: this.opts.label, capUsd: this.opts.maxCostUsd })} ` +
-          `(To ship the rate with gbrain itself, add it to src/core/${pricingFile}.)`;
+          `(To ship the rate with tenxbrain itself, add it to src/core/${pricingFile}.)`;
         appendAuditLine(this.auditPath, {
           schema_version: 1,
           ts: new Date().toISOString(),

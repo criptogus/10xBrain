@@ -20,7 +20,7 @@ import type { BrainEngine } from '../../src/core/engine.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { decodeCursor } from '../../src/core/page-window/window.ts';
 import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts';
 import { testBackends } from '../helpers/test-backends.ts';
@@ -89,7 +89,7 @@ for (const kind of testBackends()) {
 
     afterAll(async () => { for (const close of closers) await close(); });
 
-    const ctx = (engine: BrainEngine, remote: boolean): OperationContext => ({ engine, config: {} as GBrainConfig, logger: noopLogger, dryRun: false, remote,
+    const ctx = (engine: BrainEngine, remote: boolean): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: noopLogger, dryRun: false, remote,
       sourceId: 'default', ...(remote ? { transport: 'http', auth: { token: 'fixture', clientId: 'parity-client', principal: { kind: 'oauth_client', id: 'parity-client' },
         scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } : {}) } as unknown as OperationContext);
     const both = async (remote: boolean, params: Record<string, unknown>) => {

@@ -66,7 +66,7 @@ const REPO_ROOT = join(import.meta.dir, '..');
 let workDir: string;
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-v2-auth-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-v2-auth-'));
   chmodSync(workDir, 0o700);
 });
 
@@ -199,7 +199,7 @@ describe('Relay v2 mandatory Bearer + Ed25519 zero-oracle auth & listener-route 
           name: 'unknown_rs_token',
           req: new Request('http://127.0.0.1:8720/relay/v2/mcp', {
             method: 'POST',
-            headers: { authorization: `Bearer gbrain_rs_${'9'.repeat(64)}` },
+            headers: { authorization: `Bearer tenxbrain_rs_${'9'.repeat(64)}` },
             body: '{}',
           }),
           route: 'loopback',
@@ -322,7 +322,7 @@ describe('Relay v2 mandatory Bearer + Ed25519 zero-oracle auth & listener-route 
           store,
           request: new Request('http://127.0.0.1:8720/relay/v2/mcp', {
             method: 'POST',
-            headers: { authorization: `Bearer gbrain_rs_${'0'.repeat(64)}` },
+            headers: { authorization: `Bearer tenxbrain_rs_${'0'.repeat(64)}` },
             body: '{}',
           }),
           listenerRouteClass: 'loopback',
@@ -699,7 +699,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
     }
   });
 
-  test('gbrain relay grant CLI writes mode-0600 --out-token-file without printing secret to stdout and supports list/revoke', () => {
+  test('tenxbrain relay grant CLI writes mode-0600 --out-token-file without printing secret to stdout and supports list/revoke', () => {
     const dbPath = join(workDir, 'relay', 'relay-v2.sqlite');
     const tokFile = join(workDir, 'controller.token');
 
@@ -725,7 +725,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       ],
       {
         cwd: REPO_ROOT,
-        env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' },
         encoding: 'utf8',
         timeout: 30_000,
       },
@@ -738,7 +738,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
     expect(created.token).toBeUndefined(); // Secret stays off stdout when --out-token-file is set!
 
     const savedToken = readFileSync(tokFile, 'utf8').trim();
-    expect(savedToken).toMatch(/^gbrain_rs_[0-9a-f]{64}$/);
+    expect(savedToken).toMatch(/^tenxbrain_rs_[0-9a-f]{64}$/);
     expect(createRes.stdout).not.toContain(savedToken);
     if (process.platform !== 'win32') {
       expect(statSync(tokFile).mode & 0o777).toBe(0o600);
@@ -749,7 +749,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       ['--no-env-file', 'src/cli.ts', 'relay', 'grant', 'list', '--db-path', dbPath, '--json'],
       {
         cwd: REPO_ROOT,
-        env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' },
         encoding: 'utf8',
         timeout: 30_000,
       },
@@ -764,7 +764,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       ['--no-env-file', 'src/cli.ts', 'relay', 'grant', 'revoke', '--db-path', dbPath, created.grant.grant_id, '--json'],
       {
         cwd: REPO_ROOT,
-        env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' },
         encoding: 'utf8',
         timeout: 30_000,
       },
@@ -773,8 +773,8 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
     expect(JSON.parse(revokeRes.stdout.trim()).revoked).toBe(true);
   });
 
-  test('compiled standalone binary runs full-closure `gbrain relay canary --v2 --json` without loose source files', () => {
-    const outBin = join(workDir, 'gbrain-compiled');
+  test('compiled standalone binary runs full-closure `tenxbrain relay canary --v2 --json` without loose source files', () => {
+    const outBin = join(workDir, 'tenxbrain-compiled');
     const buildRes = spawnSync(
       process.execPath,
       ['build', '--compile', '--no-compile-autoload-bunfig', '--outfile', outBin, 'src/cli.ts'],
@@ -798,8 +798,8 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       env: {
         PATH: process.env.PATH,
         HOME: isolatedHome,
-        GBRAIN_HOME: isolatedHome,
-        GBRAIN_SKIP_STARTUP_HOOKS: '1',
+        TENX_HOME: isolatedHome,
+        TENX_SKIP_STARTUP_HOOKS: '1',
       },
       encoding: 'utf8',
       timeout: 30_000,
@@ -819,7 +819,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
     const v2Db = join(isolatedHome, 'relay', 'relay-v2.sqlite');
     expect(existsSync(v2Db)).toBe(true);
     expect(existsSync(join(isolatedHome, 'relay', 'relay.sqlite'))).toBe(false);
-    const store = openRelayV2Store({ dbPath: v2Db, env: { GBRAIN_HOME: isolatedHome } });
+    const store = openRelayV2Store({ dbPath: v2Db, env: { TENX_HOME: isolatedHome } });
     try {
       const admitted = assertRelayV2CanaryAdmission(store, {
         releaseSha: receipt.release_sha,
@@ -850,7 +850,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       let saw429 = false;
       for (let i = 0; i < 25; i++) {
         const badReq = new Request('http://127.0.0.1:8720/v2/sessions', {
-          headers: { authorization: 'Bearer gbrain_rs_' + 'f'.repeat(64) },
+          headers: { authorization: 'Bearer tenxbrain_rs_' + 'f'.repeat(64) },
         });
         const r = await authenticateRelayV2Request({
           request: badReq,
@@ -900,7 +900,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
         now: () => nowMs,
       });
       const unknownOversize = await authenticateRelayV2Request({
-        request: makeChunkedOversize('gbrain_rs_' + '0'.repeat(64)),
+        request: makeChunkedOversize('tenxbrain_rs_' + '0'.repeat(64)),
         store,
         listenerRouteClass: 'proxied',
         expectedAudience: 'http://127.0.0.1:8720',
@@ -1062,7 +1062,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
           '--principal', 'alice-example', '--role', 'controller',
           '--auth', 'both', '--out-token-file', tokFile, '--db-path', cliDb, '--json',
         ],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(refusedDual.status).not.toBe(0);
 
@@ -1073,7 +1073,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
           '--principal', 'alice-example', '--role', 'controller',
           '--auth', 'both', '--out-token-file', tokFile, '--out-key-file', keyFile, '--db-path', cliDb, '--json',
         ],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(okDual.status, okDual.stderr).toBe(0);
       const dualJson = JSON.parse(okDual.stdout.trim());
@@ -1089,7 +1089,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       const forgedSha = spawnSync(
         process.execPath,
         ['--no-env-file', 'src/cli.ts', 'relay', 'canary', '--v2', '--release-sha', 'forged12345678', '--db-path', cliDb, '--json'],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(forgedSha.status).not.toBe(0);
 
@@ -1145,10 +1145,10 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       const v1InspectV2 = spawnSync(
         process.execPath,
         ['--no-env-file', 'src/cli.ts', 'relay', 'status', '--db-path', cliDb, '--json'],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(v1InspectV2.status).not.toBe(0);
-      const reopenedV2 = openRelayV2Store({ dbPath: cliDb, env: { GBRAIN_HOME: workDir } });
+      const reopenedV2 = openRelayV2Store({ dbPath: cliDb, env: { TENX_HOME: workDir } });
       try {
         expect(reopenedV2.listGrants().length).toBeGreaterThanOrEqual(1);
       } finally {
@@ -1162,10 +1162,10 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
           '--no-env-file', 'src/cli.ts', 'relay', 'grant', 'revoke',
           dualJson.grant.grant_id, '--principal', 'alice-example', '--db-path', cliDb, '--json',
         ],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(conflictRevoke.status).not.toBe(0);
-      const stillActive = openRelayV2Store({ dbPath: cliDb, env: { GBRAIN_HOME: workDir } });
+      const stillActive = openRelayV2Store({ dbPath: cliDb, env: { TENX_HOME: workDir } });
       try {
         expect(stillActive.getGrantById(dualJson.grant.grant_id)?.revoked_at).toBeNull();
       } finally {
@@ -1181,10 +1181,10 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
           '--principal', 'alice-example', '--role', 'controller',
           '--out-token-file', '', '--db-path', cliDb, '--json',
         ],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(emptyOutTok.status).not.toBe(0);
-      expect(emptyOutTok.stdout).not.toContain('gbrain_rs_');
+      expect(emptyOutTok.stdout).not.toContain('tenxbrain_rs_');
 
       const keyOnlyDual = spawnSync(
         process.execPath,
@@ -1193,10 +1193,10 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
           '--principal', 'alice-example', '--role', 'controller',
           '--auth', 'both', '--out-key-file', join(workDir, 'key-only.pem'), '--db-path', cliDb, '--json',
         ],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(keyOnlyDual.status).not.toBe(0);
-      expect(keyOnlyDual.stdout).not.toContain('gbrain_rs_');
+      expect(keyOnlyDual.stdout).not.toContain('tenxbrain_rs_');
 
       expect(() =>
         issueRelayV2Grant(store, {
@@ -1221,11 +1221,11 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
           '--device', 'dev1', '--child', 'child1', '--db-path', join(workDir, 'v1-unused.sqlite'),
           '--out-token-file', join(workDir, 'v1-never.tok'),
         ],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(v1OutTok.status).not.toBe(0);
       expect(v1OutTok.stderr).toContain('--out-token-file');
-      expect(v1OutTok.stdout).not.toContain('gbrain_rly_');
+      expect(v1OutTok.stdout).not.toContain('tenxbrain_rly_');
 
       expect(() =>
         issueRelayV2Grant(store, {
@@ -1250,14 +1250,14 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       const listenV2 = spawnSync(
         process.execPath,
         ['--no-env-file', 'src/cli.ts', 'relay', 'listen', '--v2'],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(listenV2.status).not.toBe(0);
       expect(listenV2.stderr).toContain('--v2');
       const serveBothNoHost = spawnSync(
         process.execPath,
         ['--no-env-file', 'src/cli.ts', 'relay', 'serve', '--surface', 'both'],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(serveBothNoHost.status).not.toBe(0);
       expect(serveBothNoHost.stderr).toContain('--host');
@@ -1269,7 +1269,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
           '--principal', 'alice-example', '--role', 'controller',
           '--max-concurrent-sessions', '0', '--db-path', cliDb, '--json',
         ],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(zeroQuota.status).not.toBe(0);
 
@@ -1281,10 +1281,10 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
           '--principal', 'alice-example', '--role', 'controller',
           '--out', join(workDir, 'never-written.tok'), '--db-path', cliDb, '--json',
         ],
-        { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+        { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
       );
       expect(badOutFlag.status).not.toBe(0);
-      expect(badOutFlag.stdout).not.toContain('gbrain_rs_');
+      expect(badOutFlag.stdout).not.toContain('tenxbrain_rs_');
 
       await expect(
         runRelayV2Canary({ host: '100.64.0.10', port: 8720, targetStore: store, releaseSha: 'deadbeef12345678' }),
@@ -1322,7 +1322,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
         const looseRes = spawnSync(
           process.execPath,
           ['--no-env-file', 'src/cli.ts', 'relay', 'grant', 'list', '--json'],
-          { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: looseHome, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
+          { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: looseHome, TENX_SKIP_STARTUP_HOOKS: '1' }, encoding: 'utf8', timeout: 30_000 },
         );
         expect(looseRes.status).not.toBe(0);
         const combined = (looseRes.stdout + looseRes.stderr).trim();
@@ -1431,14 +1431,14 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
       mkdirSync(customRaceDir, { recursive: true, mode: 0o700 });
       if (process.platform !== 'win32') chmodSync(customRaceDir, 0o700);
       const customRacePath = join(customRaceDir, 'custom-relay.sqlite');
-      const v2First = openRelayV2Store({ dbPath: customRacePath, env: { GBRAIN_HOME: workDir } });
+      const v2First = openRelayV2Store({ dbPath: customRacePath, env: { TENX_HOME: workDir } });
       v2First.close();
       let closedOnRefusal = false;
       expect(() =>
         withRelayV1InitGuard(
           customRacePath,
           () => ({ close: () => { closedOnRefusal = true; } }),
-          { GBRAIN_HOME: workDir },
+          { TENX_HOME: workDir },
         ),
       ).toThrow(RelayV2StoreSecurityError);
       // Post-open guard also closes and throws if v2 tables appear inside the callback
@@ -1454,7 +1454,7 @@ describe('Relay v2 full-closure canary --v2, startup admission gate, isolation g
             raw.close();
             return { close: () => { closedOnRefusal = true; } };
           },
-          { GBRAIN_HOME: workDir },
+          { TENX_HOME: workDir },
         ),
       ).toThrow(RelayV2StoreSecurityError);
       expect(closedOnRefusal).toBe(true);

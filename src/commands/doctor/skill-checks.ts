@@ -16,7 +16,7 @@ import {
 } from '../../core/skills-integrity.ts';
 import { loadOrDeriveManifest } from '../../core/skill-manifest.ts';
 import { computeSkillCurrency } from '../../core/skillpack/skill-currency.ts';
-import { findGbrainRoot } from '../../core/skillpack/bundle.ts';
+import { findtenxbrainRoot } from '../../core/skillpack/bundle.ts';
 import { findAllResolverFiles } from '../../core/resolver-filenames.ts';
 import { skillsIndexedIn } from '../../core/skills/index-block.ts';
 import { checkPreconditions, type PreconditionContext } from '../../core/skillpack/preconditions.ts';
@@ -38,7 +38,7 @@ import { checkError, infoCheck } from './check-fix.ts';
 /** Quick skill conformance check — frontmatter + required sections */
 export function skillConformanceCheck(skillsDir: string): Check {
   try {
-    // Host workspaces are allowed to omit a gbrain-specific manifest. Keep
+    // Host workspaces are allowed to omit a tenxbrain-specific manifest. Keep
     // conformance aligned with resolver_health and skill_brain_first by using
     // the canonical fallback that derives entries from direct SKILL.md files.
     const manifest = loadOrDeriveManifest(skillsDir);
@@ -143,7 +143,7 @@ export function skillsManifestIntegrityCheck(skillsDir: string): Check {
  * doesn't have yet. Advisory: `new` skills are a WARN (you're missing
  * shipped capability); `drifted` skills are informational only (local edits
  * are legitimate — the ownership model). No-ops when running inside the
- * gbrain repo itself (bundle == install, always current) or when the bundle
+ * tenxbrain repo itself (bundle == install, always current) or when the bundle
  * can't be located.
  */
 function canonicalPath(p: string): string {
@@ -154,14 +154,14 @@ function canonicalPath(p: string): string {
   }
 }
 
-function isInsideGbrainRepoCheckout(
-  gbrainRoot: string,
+function isInsidetenxbrainRepoCheckout(
+  tenxbrainRoot: string,
   opts?: { source?: SkillsDirSource | 'explicit' | 'none' | null; cwd?: string },
 ): boolean {
   if (opts?.source === 'install_path') return false;
-  if (normalize(gbrainRoot).split(sep).includes('node_modules')) return false;
+  if (normalize(tenxbrainRoot).split(sep).includes('node_modules')) return false;
   const cwd = canonicalPath(opts?.cwd ?? process.cwd());
-  const root = canonicalPath(gbrainRoot);
+  const root = canonicalPath(tenxbrainRoot);
   if (root.split(sep).includes('node_modules')) return false;
   return cwd === root || cwd.startsWith(root + sep);
 }
@@ -172,26 +172,26 @@ export function skillCurrencyCheck(
 ): Check {
   const name = 'skill_currency';
   const targetWorkspace = resolvePath(skillsDir, '..');
-  const gbrainRoot = findGbrainRoot();
-  if (!gbrainRoot) {
+  const tenxbrainRoot = findtenxbrainRoot();
+  if (!tenxbrainRoot) {
     return { name, status: 'ok', message: 'skill currency not applicable (no bundled skills pack found)' };
   }
   if (
     opts?.source === 'install_path' ||
-    canonicalPath(targetWorkspace) === canonicalPath(gbrainRoot)
+    canonicalPath(targetWorkspace) === canonicalPath(tenxbrainRoot)
   ) {
-    if (isInsideGbrainRepoCheckout(gbrainRoot, opts)) {
-      return { name, status: 'ok', message: 'skill currency not applicable (running inside the gbrain repo)' };
+    if (isInsidetenxbrainRepoCheckout(tenxbrainRoot, opts)) {
+      return { name, status: 'ok', message: 'skill currency not applicable (running inside the tenxbrain repo)' };
     }
     return infoCheck(
       name,
-      'skill currency not applicable (using bundled skills from the gbrain install; no local workspace skills/ folder)',
+      'skill currency not applicable (using bundled skills from the tenxbrain install; no local workspace skills/ folder)',
       'not_applicable',
     );
   }
   let report: ReturnType<typeof computeSkillCurrency>;
   try {
-    report = computeSkillCurrency({ gbrainRoot, targetWorkspace });
+    report = computeSkillCurrency({ tenxbrainRoot, targetWorkspace });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return { name, status: 'ok', message: `skill currency check skipped (${msg})` };
@@ -217,8 +217,8 @@ export function skillCurrencyCheck(
       `${newCount} new built-in skill(s) available that this workspace hasn't installed: ${sample('new')}. ` +
       (isManagedFilesystemPath(skillsDir)
         // #5606: on a managed canonical worktree skillpack sync is refused; name the route that works there.
-        ? 'This is a managed canonical worktree, where `gbrain skillpack sync` is refused: publish each reviewed bundle through `gbrain call --source <source> import_skill_proposal` (docs/guides/shared-brain-skills.md#publish-reviewed-filesystem-edits).'
-        : `Add them with \`gbrain skillpack sync\`.`) +
+        ? 'This is a managed canonical worktree, where `tenxbrain skillpack sync` is refused: publish each reviewed bundle through `tenxbrain call --source <source> import_skill_proposal` (docs/guides/shared-brain-skills.md#publish-reviewed-filesystem-edits).'
+        : `Add them with \`tenxbrain skillpack sync\`.`) +
       (counts.drifted > 0 ? ` (${counts.drifted} drifted from the bundle — local edits are fine.)` : ''),
     details: {
       new: skills.filter(k => k.status === 'new').map(k => k.slug),
@@ -233,7 +233,7 @@ export function skillCurrencyCheck(
  * preconditions, verify each against the connected brain and WARN on unmet
  * ones with a paste-ready hint. Engine-dependent: skips cleanly when there
  * is no brain to check against (the static list lives in
- * `gbrain skillpack setup`).
+ * `tenxbrain skillpack setup`).
  */
 export async function skillPreconditionsCheck(
   skillsDir: string,
@@ -429,7 +429,7 @@ export function skillBrainFirstCheck(skillsDir: string): Check {
     writeSnapshotAtomically(violatorSlugs);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`[gbrain] skill_brain_first audit step failed (${msg}); check continues\n`);
+    process.stderr.write(`[tenxbrain] skill_brain_first audit step failed (${msg}); check continues\n`);
   }
 
   // --- Build the check result ---------------------------------------------
@@ -451,13 +451,13 @@ export function skillBrainFirstCheck(skillsDir: string): Check {
   const summary: string[] = [];
   summary.push(
     `${violators.length} skill(s) do external lookups without a brain-first compliance signal. ` +
-    `Fix via 'gbrain doctor --fix' (adds canonical Convention callout) ` +
+    `Fix via 'tenxbrain doctor --fix' (adds canonical Convention callout) ` +
     `or set 'brain_first: exempt' in skill frontmatter for genuine infra skills.`,
   );
   if (formerlyExempt.length > 0) {
     summary.push(
       `Of these, ${formerlyExempt.length} were hardcoded-exempt in PR #1206 (${formerlyExempt.map(v => v.skill).slice(0, 6).join(', ')}${formerlyExempt.length > 6 ? ', ...' : ''}). ` +
-      `These need explicit opt-out now: run 'gbrain doctor --fix' to add the canonical callout, ` +
+      `These need explicit opt-out now: run 'tenxbrain doctor --fix' to add the canonical callout, ` +
       `or add 'brain_first: exempt' to frontmatter for skills that genuinely shouldn't consult the brain.`,
     );
   }

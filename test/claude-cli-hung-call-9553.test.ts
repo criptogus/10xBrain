@@ -1,6 +1,6 @@
 /**
  * #9553: a `claude` child that never answers. The stub at
- * GBRAIN_CLAUDE_CLI_BIN reads stdin, records its pid, then sleeps for ten
+ * TENX_CLAUDE_CLI_BIN reads stdin, records its pid, then sleeps for ten
  * minutes without printing an envelope.
  *
  * The calls go through extractFactsFromTurnWithOutcome, the function the
@@ -48,7 +48,7 @@ afterAll(() => rmSync(stubDir, { recursive: true, force: true }));
 
 async function race(abortSignal?: AbortSignal): Promise<{ settled: 'timeout' | 'resolved' | 'rejected'; ms: number; childAlive: boolean }> {
   configureGateway({ chat_model: MODEL, env: {} });
-  return withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, async () => {
+  return withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, async () => {
     const started = Date.now();
     const call = extractFactsFromTurnWithOutcome({
       turnText: 'alice-example said acme-example closed its seed round last week.',
@@ -65,7 +65,7 @@ async function race(abortSignal?: AbortSignal): Promise<{ settled: 'timeout' | '
 }
 
 /**
- * GBRAIN_AI_CHAT_TIMEOUT_MS is read once when gateway.ts loads, so the
+ * TENX_AI_CHAT_TIMEOUT_MS is read once when gateway.ts loads, so the
  * shortened default backstop runs in a fresh bun process.
  */
 function extractUnderOneSecondBackstop(model: string, gatewayExtra: string, preamble = ''): { ms: number; ok?: boolean; reason?: string; error?: string; thrown?: string } {
@@ -80,7 +80,7 @@ function extractUnderOneSecondBackstop(model: string, gatewayExtra: string, prea
     'process.exit(0);',
   ].join('\n');
   const r = Bun.spawnSync([process.execPath, '-e', script], {
-    env: { ...process.env, GBRAIN_CLAUDE_CLI_BIN: stubBin, GBRAIN_AI_CHAT_TIMEOUT_MS: '1000' },
+    env: { ...process.env, TENX_CLAUDE_CLI_BIN: stubBin, TENX_AI_CHAT_TIMEOUT_MS: '1000' },
     timeout: 15_000,
   });
   const line = r.stdout.toString().trim().split('\n').pop() ?? '';

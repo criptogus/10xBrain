@@ -1,6 +1,6 @@
 /**
  * Shared-checkout-safe commit, push and pull for classic (unmanaged) brain
- * repos (#6530). Many writers (agents, crons, hooks, gbrain's own
+ * repos (#6530). Many writers (agents, crons, hooks, tenxbrain's own
  * write-through) commit to ONE checkout, so nothing here rebases, stashes or
  * resets the working tree:
  *
@@ -20,7 +20,7 @@
  * Managed canonical worktrees are refused: the persistence owner is their
  * only writer. The one exception is a keep-checkout publish (`keepCheckout`,
  * `--push-only --keep-checkout`): it pushes HEAD, merging a moved remote in
- * memory, but never moves the checkout and skips its pre-push hook, so `gbrain sources
+ * memory, but never moves the checkout and skips its pre-push hook, so `tenxbrain sources
  * refresh` stays the only importer of remote files into a managed worktree
  * (#7010; the owner's Git effects publish this way). CLI-only; never exposed
  * over MCP (it pushes with host credentials).
@@ -52,19 +52,19 @@ import { assertNotOwnedPaths } from '../owned-folder/paths.ts';
 
 export const COMMIT_LOCK_NAME = 'brain-commit.lock';
 /** Taken by pre-#6530 helpers and hooks; held too so they still exclude us during the mixed-version window. */
-export const LEGACY_PUSH_LOCK_NAME = 'gbrain-push.lock';
+export const LEGACY_PUSH_LOCK_NAME = 'tenxbrain-push.lock';
 export const COMMIT_LOCK_ENV = 'BRAIN_COMMIT_LOCK_HELD';
 export const PUBLISH_LOCK_NAME = 'brain-publish.lock';
 const PUBLISH_REQUEST_NAME = 'brain-publish.requested';
 /** Who holds brain-publish.lock: `{ pid, since, command }`, written by the holder after it takes the lock, so a publish that finds it busy can name it. */
 const PUBLISH_HOLDER_NAME = 'brain-publish.holder';
 const CONFLICT_STATE_NAME = 'brain-integrate-conflict.json';
-/** Write-through files gbrain wrote but could not commit (lock busy past the short budget, or a refused commit): one `<iso>\t<json path>` line each. */
+/** Write-through files tenxbrain wrote but could not commit (lock busy past the short budget, or a refused commit): one `<iso>\t<json path>` line each. */
 const PENDING_NAME = 'brain-writethrough-pending.log';
-/** Toplevel-relative source root(s) of this checkout, one value each (`gbrain sources harden` writes them); unset means the whole checkout. */
-export const SOURCE_ROOT_CONFIG = 'gbrain.sourceRoot';
-/** Set to the commit lock path on every commit gbrain makes under that lock; the opt-in commit guard admits only these. */
-export const COMMIT_VIA_ENV = 'GBRAIN_COMMIT_VIA';
+/** Toplevel-relative source root(s) of this checkout, one value each (`tenxbrain sources harden` writes them); unset means the whole checkout. */
+export const SOURCE_ROOT_CONFIG = 'tenxbrain.sourceRoot';
+/** Set to the commit lock path on every commit tenxbrain makes under that lock; the opt-in commit guard admits only these. */
+export const COMMIT_VIA_ENV = 'TENX_COMMIT_VIA';
 const MAX_PUSH_ATTEMPTS = 8;
 const sleeper = new Int32Array(new SharedArrayBuffer(4));
 const INDEX_LOCK_RETRIES = 5;
@@ -89,7 +89,7 @@ export interface CommitPushResult {
   confirmed?: 'push' | 'remote';
   checkout: CheckoutState;
   lagging_reason?: string;
-  /** Opt-in quarantine (git config gbrain.quarantine): the local versions of conflicting files, parked under a ref; the remote's version was published. */
+  /** Opt-in quarantine (git config tenxbrain.quarantine): the local versions of conflicting files, parked under a ref; the remote's version was published. */
   quarantined?: QuarantineEntry;
   /** The checkout has no Git remote: the paths were committed locally (or were already committed) and nothing was pushed. */
   no_remote?: true;
@@ -148,7 +148,7 @@ export interface CommitPushOptions {
   untrack?: boolean;
   /** GST-2964: what the brain says about the code-extension files an untrack in a managed canonical worktree names (read by src/commands/git.ts); absent, they refuse. */
   untrackPages?: UntrackPageVerdict;
-  /** Commit and publish files outside the configured source root(s): the user's explicit choice, or gbrain's own scaffolding at the checkout root. */
+  /** Commit and publish files outside the configured source root(s): the user's explicit choice, or tenxbrain's own scaffolding at the checkout root. */
   allowOutsideSourceRoot?: boolean;
   /** `--base <path>=<blob>`: the blob (or `absent`) each named path had at HEAD when the writer read it; a moved one refuses `commit_base_moved`. */
   bases?: Map<string, string>;
@@ -188,7 +188,7 @@ function absGitPath(root: string, rel: string): string {
 /** The checkout's toplevel; throws `commit_paths_invalid` outside a work tree. */
 /** The operator step that commits and pushes only `paths` (relative to `root`) with one -m per message paragraph: the fix text doctor and repair print instead of a bare git add/commit. */
 export function commitPushCommand(root: string, paths: readonly string[], messages: readonly string[]): string {
-  return shellQuote(['gbrain', 'git', 'commit-push', '--path', root, ...messages.flatMap(m => ['-m', m]), '--', ...paths]);
+  return shellQuote(['tenxbrain', 'git', 'commit-push', '--path', root, ...messages.flatMap(m => ['-m', m]), '--', ...paths]);
 }
 
 export function checkoutRoot(dir: string): string {
@@ -277,7 +277,7 @@ function withLegacy(root: string, handle: NativeLockSyncHandle, lockPath: string
   return { lockPath, reentrant: false, release() { legacy!.release(); handle.release(); } };
 }
 
-/** The same locks for async callers (`gbrain sync`'s pull), without blocking the event loop while waiting. */
+/** The same locks for async callers (`tenxbrain sync`'s pull), without blocking the event loop while waiting. */
 export async function acquireCommitLockAsync(root: string, waitMs = defaultLockWaitMs(), signal?: AbortSignal): Promise<{ release(): Promise<void> }> {
   const lockPath = absGitPath(root, COMMIT_LOCK_NAME);
   const legacyPath = absGitPath(root, LEGACY_PUSH_LOCK_NAME);
@@ -291,7 +291,7 @@ export async function acquireCommitLockAsync(root: string, waitMs = defaultLockW
 }
 
 function defaultLockWaitMs(): number {
-  const raw = process.env.GBRAIN_COMMIT_LOCK_WAIT_SECONDS ?? process.env.GBRAIN_PUSH_LOCK_WAIT_SECONDS;
+  const raw = process.env.TENX_COMMIT_LOCK_WAIT_SECONDS ?? process.env.TENX_PUSH_LOCK_WAIT_SECONDS;
   const secs = raw === undefined ? 60 : Number(raw);
   return Number.isFinite(secs) && secs >= 0 ? secs * 1000 : 60_000;
 }
@@ -329,7 +329,7 @@ export function scopePaths(root: string, paths: string[], cwd: string): string[]
   return [...new Set(out)];
 }
 
-/** The checkout's configured source roots (`gbrain.sourceRoot`, toplevel-relative); [''] (the whole checkout) when none is set. */
+/** The checkout's configured source roots (`tenxbrain.sourceRoot`, toplevel-relative); [''] (the whole checkout) when none is set. */
 export function configuredSourceRoots(root: string): string[] {
   const roots: string[] = [];
   for (const raw of git(root, ['config', '--get-all', SOURCE_ROOT_CONFIG]).stdout.split('\n').map(v => v.trim()).filter(Boolean)) {
@@ -423,7 +423,7 @@ function restoreIndex(root: string, rel: string[], before: string[], flagged: st
 
 /**
  * `untrack`: commit the removal of the named paths instead (#7753); `db_only` (GST-2519, a managed canonical worktree)
- * admits only files under a storage.db_only dir HEAD's gbrain.yml declares (untrackAdmitted).
+ * admits only files under a storage.db_only dir HEAD's tenxbrain.yml declares (untrackAdmitted).
  */
 export interface CommitScope { roots: string[]; lockPath: string; markHeld: boolean; owned?: true; bases?: ReadonlyMap<string, string>; untrack?: 'any' | { dbOnly: ManagedFilesystemRoot; pages?: UntrackPageVerdict } }
 
@@ -453,31 +453,31 @@ function skippedPathsError(root: string, skipped: SkippedPath[], result: CommitP
   if (removals.length && removals.length === skipped.length) {
     const quoted = removals.map(p => shellQuote([p])).join(' ');
     return opError('commit_paths_skipped', 'git did not commit ' + skipped.length + ' named path(s) in ' + root + ': ' + list + '. They are staged for removal from Git (git rm --cached) while the files stay on disk, and commit-push does not commit that removal. ' + rest,
-      'To stop tracking them and keep the files, run gbrain git commit-push --untrack -m <msg> -- ' + quoted + '; to keep them tracked, git -C ' + shellQuote([root]) + ' restore --staged -- ' + quoted + '.',
+      'To stop tracking them and keep the files, run tenxbrain git commit-push --untrack -m <msg> -- ' + quoted + '; to keep them tracked, git -C ' + shellQuote([root]) + ' restore --staged -- ' + quoted + '.',
       { docs: 'docs/guides/shared-checkout-git.md#untrack', detail,
         why: 'Something took these files out of the index while leaving them on disk; committing would either publish that removal or quietly add back what someone removed, and only the user knows which was meant.',
         fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
           argv: ['git', '-C', root, 'restore', '--staged', '--', ...literalPathspecs(removals)],
           why: 'Puts the files back in the index as HEAD has them, so the next commit-push commits their edits; the bytes on disk are untouched.',
-          user_message: 'Git has ' + removals.slice(0, 10).join(', ') + ' staged for removal while the files are still on disk, so they were not committed. Keep them in Git (git restore --staged), or stop tracking them and keep the files (gbrain git commit-push --untrack)?',
+          user_message: 'Git has ' + removals.slice(0, 10).join(', ') + ' staged for removal while the files are still on disk, so they were not committed. Keep them in Git (git restore --staged), or stop tracking them and keep the files (tenxbrain git commit-push --untrack)?',
           verify: { argv: ['git', '-C', root, 'status', '--porcelain', '--', ...literalPathspecs(removals)] } } });
   }
   const pages = managed ? skipped.filter(s => isSyncable(s.path)) : [];
   if (managed && pages.length) {
     const source = managed.sourceId ? { argv: ['--source-id', managed.sourceId], mcp: { source_id: managed.sourceId } } : { argv: [], mcp: {} };
-    const put: Action = { argv: ['gbrain', 'put', ...source.argv, '<slug>'],
+    const put: Action = { argv: ['tenxbrain', 'put', ...source.argv, '<slug>'],
       mcp: { tool: 'put_page', arguments: { slug: '<slug>', ...source.mcp, content: '<the page file>' } },
       inputs: [{ name: 'slug', how: `Each listed page path without its .md extension; pass the file's content on stdin: ${pages.slice(0, 5).map(s => s.path).join(', ')}` }],
       consent: [], actor: 'agent', requires_exclusive: false,
       why: 'put_page saves the page through the owner, which writes the file, commits only that path and pushes it.',
-      verify: { argv: ['gbrain', 'sources', 'writer', 'status', managed.sourceId ?? '<source>', '--json'] } };
+      verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', managed.sourceId ?? '<source>', '--json'] } };
     return opError('writer_coordinator_required',
       `${root} is the managed canonical worktree${managed.sourceId ? ` of source ${managed.sourceId}` : ''}, and git did not commit ${skipped.length} named path(s): ${list}. ${rest}`,
-      `${clears.length ? `First, with the user's agreement, clear the flags (${clearCommand}), since the owner's own Git step cannot see a flagged edit either. ` : ''}Then save those pages through gbrain (put_page, edit_page or capture; on the CLI, gbrain put${managed.sourceId ? ` --source-id ${managed.sourceId}` : ''} with the page slug and the page on stdin): the persistence owner commits and pushes them. Never commit page files around it.`,
+      `${clears.length ? `First, with the user's agreement, clear the flags (${clearCommand}), since the owner's own Git step cannot see a flagged edit either. ` : ''}Then save those pages through tenxbrain (put_page, edit_page or capture; on the CLI, tenxbrain put${managed.sourceId ? ` --source-id ${managed.sourceId}` : ''} with the page slug and the page on stdin): the persistence owner commits and pushes them. Never commit page files around it.`,
       { docs, detail,
         why: 'The persistence owner is the only Git writer of pages in a managed worktree; a page file written there directly and left uncommitted is neither in Git nor in the database, so reporting success would lose the write silently.',
         fix: { ...(chain(clears, put) ?? put), ask_user: true,
-          user_message: `These page files were written straight into the managed checkout and git did not commit them: ${pages.slice(0, 10).map(s => s.path).join(', ')}.${clears.length ? ` Git hides their edits (${flagNote}); clear the flags first.` : ''} Save each one through gbrain (put_page), which replaces the stored page with the file's content?` } });
+          user_message: `These page files were written straight into the managed checkout and git did not commit them: ${pages.slice(0, 10).map(s => s.path).join(', ')}.${clears.length ? ` Git hides their edits (${flagNote}); clear the flags first.` : ''} Save each one through tenxbrain (put_page), which replaces the stored page with the file's content?` } });
   }
   if (skipped.some(s => s.reason === 'sparse_out_of_cone')) return buildSparseSkippedError(root, skipped, { list, rest, committed: result.committed, ...(pushed ? { pushed: result.sha ?? undefined } : {}), branch: result.branch, failed, dryRun, docs });
   return opError('commit_paths_skipped', `git did not commit ${skipped.length} named path(s) in ${root}: ${list}. ${rest}`,
@@ -531,7 +531,7 @@ function admitPaths(root: string, rel: string[], roots: string[], bases?: Readon
   if (swept.length) {
     const list = `${swept.slice(0, 10).join(', ')}${swept.length > 10 ? ', ...' : ''}`;
     throw opError('commit_prestaged_paths', `${swept.length} file(s) under the named path(s) were already staged by another writer: ${list}.`,
-      'Nothing was staged or committed. If they are yours, name each file explicitly; otherwise leave them to the writer that staged them, or unstage them with the user\'s agreement (git restore --staged -- <file>; the working tree keeps its bytes). Files a parked gbrain Git effect left staged are gbrain\'s own: gbrain sources writer status lists the parked effects with their source and request id, and gbrain sources writer retry-effects with that source and --request-id commits them.',
+      'Nothing was staged or committed. If they are yours, name each file explicitly; otherwise leave them to the writer that staged them, or unstage them with the user\'s agreement (git restore --staged -- <file>; the working tree keeps its bytes). Files a parked tenxbrain Git effect left staged are tenxbrain\'s own: tenxbrain sources writer status lists the parked effects with their source and request id, and tenxbrain sources writer retry-effects with that source and --request-id commits them.',
       { detail: JSON.stringify({ paths: swept }), fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
         argv: ['git', '-C', root, 'restore', '--staged', '--', ...literalPathspecs(swept)],
         why: 'Another writer staged these files; committing them would publish whatever that writer had in progress, and unstaging them drops its staging.',
@@ -628,7 +628,7 @@ function previewRoots(root: string, allowOutsideSourceRoot?: boolean): { managed
   const managed = managedFilesystemRootFor(root);
   if (managed && allowOutsideSourceRoot) {
     throw opError('commit_paths_invalid', `${root} is the managed canonical worktree${managed.sourceId ? ` of source ${managed.sourceId}` : ''}: commit-push there only commits the paths you name.`,
-      `Run gbrain git commit-push with only -m and the page paths after --; gbrain sources refresh${managed.sourceId ? ` ${managed.sourceId}` : ''} brings remote commits in.`);
+      `Run tenxbrain git commit-push with only -m and the page paths after --; tenxbrain sources refresh${managed.sourceId ? ` ${managed.sourceId}` : ''} brings remote commits in.`);
   }
   return { managed, roots: allowOutsideSourceRoot ? [''] : configuredSourceRoots(root) };
 }
@@ -642,7 +642,7 @@ function previewRoots(root: string, allowOutsideSourceRoot?: boolean): { managed
 export function previewPaths(root: string, rel: string[], opts: { allowOutsideSourceRoot?: boolean; bases?: Map<string, string>; cwd?: string } = {}): void {
   const { managed, roots } = previewRoots(root, opts.allowOutsideSourceRoot);
   admitPaths(root, rel, roots, scopeBases(root, { repo: root, bases: opts.bases, cwd: opts.cwd }, rel), true);
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-preview-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-preview-'));
   try {
     const index = join(dir, 'index');
     const live = absGitPath(root, 'index');
@@ -687,7 +687,7 @@ function untrackPaths(root: string, rel: string[], message: string, scope: Commi
     try { restoreIndex(root, rel, before, flagged); } catch { /* the refusal below still stands */ }
     throw opError('commit_paths_invalid', 'git rm --cached refused the given paths.', rm.stderr.trim().slice(0, 300) || 'Check the paths exist or are tracked.');
   }
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-untrack-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-untrack-'));
   try {
     const env = { GIT_INDEX_FILE: join(dir, 'index') };
     gitOk(root, ['read-tree', parent], 'read-tree', { env });
@@ -708,9 +708,9 @@ function untrackPaths(root: string, rel: string[], message: string, scope: Commi
     const missing = removed.filter(p => !landed.has(`D\t${p}`));
     const first = git(root, ['rev-parse', '--verify', '--quiet', `${head}^1`]).stdout.trim();
     if (first === parent && !extra.length && !missing.length) return head;
-    const undo = git(root, ['update-ref', '-m', 'gbrain: take back an untrack commit that changed other paths', 'HEAD', first, head]);
+    const undo = git(root, ['update-ref', '-m', 'tenxbrain: take back an untrack commit that changed other paths', 'HEAD', first, head]);
     throw opError('git_unavailable', `The untrack commit ${first !== parent ? 'was built on a HEAD that moved' : `changed ${[...extra, ...missing].slice(0, 10).join(', ')} beyond deleting the named paths`}, so ${undo.code === 0 ? 'it was taken back and nothing is committed' : `commit ${head.slice(0, 12)} is left unpublished`}.`,
-      'A pre-commit hook or another process changed the commit. Rerun the same gbrain git commit-push --untrack command once it is done.');
+      'A pre-commit hook or another process changed the commit. Rerun the same tenxbrain git commit-push --untrack command once it is done.');
   } catch (e) {
     try { restoreIndex(root, rel, before, flagged); } catch { /* the index lock outlasted the retries; the error below still stands */ }
     throw e;
@@ -738,7 +738,7 @@ function readPendingFile(file: string, into: Map<string, string>): void {
   }
 }
 
-/** Write-through files gbrain wrote in this checkout but could not commit, oldest first. A path committed since stays listed until the next locked commit settles the ledger. */
+/** Write-through files tenxbrain wrote in this checkout but could not commit, oldest first. A path committed since stays listed until the next locked commit settles the ledger. */
 export function readPendingWriteThrough(repo: string): PendingWriteThrough[] {
   try {
     const file = absGitPath(checkoutRoot(repo), PENDING_NAME);
@@ -804,11 +804,11 @@ export function settlePending(root: string): void {
 }
 
 /**
- * Commit-only entry for gbrain's own write paths (write-through pages, facts
+ * Commit-only entry for tenxbrain's own write paths (write-through pages, facts
  * fences, takes, timeline, lint fixes), always under the commit lock. A writer
  * holding the lock past `lockWaitMs` makes this fail `commit_lock_busy` (the
  * file write itself stands) and the file goes into the pending ledger, which
- * the next locked write-through or `gbrain git commit-push --pending` commits and
+ * the next locked write-through or `tenxbrain git commit-push --pending` commits and
  * doctor's `dirty_age` reports. It never commits without the lock: that races
  * other writers on the shared index. Paths must sit under `repo` (the source
  * root). No marker is set, so the post-commit hook publishes. Returns the new
@@ -882,13 +882,13 @@ function fetchFlags(root: string): string[] {
 }
 
 /**
- * merge-tree --write-tree on git >= 2.38; else (or with the GBRAIN_GIT_NO_MERGE_TREE=1 test seam) a 3-way read-tree
+ * merge-tree --write-tree on git >= 2.38; else (or with the TENX_GIT_NO_MERGE_TREE=1 test seam) a 3-way read-tree
  * that treats any same-path change on both sides as a conflict. `base` replaces the merge base (a replayed commit's
  * parent); merge-tree takes it from git 2.40.
  */
 function mergeTrees(root: string, ours: string, theirs: string, base?: string): MergeTree {
   const [maj, min] = cachedGitVersion(root);
-  if ((maj > 2 || (maj === 2 && min >= (base ? 40 : 38))) && process.env.GBRAIN_GIT_NO_MERGE_TREE !== '1') {
+  if ((maj > 2 || (maj === 2 && min >= (base ? 40 : 38))) && process.env.TENX_GIT_NO_MERGE_TREE !== '1') {
     const r = git(root, ['merge-tree', '--write-tree', '--name-only', '-z', ...(base ? [`--merge-base=${base}`] : []), ours, theirs]);
     if (r.code !== 0 && r.code !== 1) throw opError('git_unavailable', 'git merge-tree failed.', r.stderr.trim().slice(0, 300));
     const f = r.stdout.split('\0');
@@ -911,7 +911,7 @@ function mergeTrees(root: string, ours: string, theirs: string, base?: string): 
   }
   const mergeBase = base ?? git(root, ['merge-base', ours, theirs]).stdout.trim();
   if (!mergeBase) throw opError('integrate_conflict', 'The local and remote branches share no history.', 'Reconcile the branches by hand.');
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-integrate-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-integrate-'));
   try {
     const env = { GIT_INDEX_FILE: join(dir, 'index') };
     const read = git(root, ['read-tree', '-m', '-i', '--aggressive', mergeBase, ours, theirs], { env });
@@ -974,7 +974,7 @@ function integrate(root: string, local: string, remote: string): Integration {
     const step = mergeTrees(root, acc, c.sha, c.parents[0]);
     for (const p of step.conflicts) conflicts.add(p);
     for (const p of step.structural) structural.add(p);
-    acc = gitOk(root, ['commit-tree', '--no-gpg-sign', step.tree!, '-p', acc, '-m', 'gbrain: replay'], 'commit-tree');
+    acc = gitOk(root, ['commit-tree', '--no-gpg-sign', step.tree!, '-p', acc, '-m', 'tenxbrain: replay'], 'commit-tree');
     recordCommit(root, { sha: acc, writer: 'replay', ref: null });
   }
   return { tree: treeOf(root, acc), conflicts: [...conflicts], structural: [...structural], skipped };
@@ -1034,7 +1034,7 @@ function resolvedTree(ctx: Ctx, ours: string, theirs: string, merged: MergeTree,
   const base = git(ctx.root, ['merge-base', ours, theirs]).stdout.trim();
   const structural = merged.conflicts.filter(p => merged.structural.includes(p) || !blobConflict(ctx.root, base, ours, theirs, p));
   if (structural.length) throw conflictError(ctx, ours, theirs, { ...merged, structural });
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-resolve-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-resolve-'));
   try {
     const env = { GIT_INDEX_FILE: join(dir, 'index') };
     gitOk(ctx.root, ['read-tree', merged.tree!], 'read-tree', { env });
@@ -1065,14 +1065,14 @@ function conflictError(ctx: Ctx, ours: string, theirs: string, merged: MergeTree
   const remote = theirs.slice(0, 12);
   const compare = `Compare the two versions (this machine's: git show ${local}:<path>; the remote's: git show ${remote}:<path>)`;
   const fix = merged.structural.length
-    ? `${preface}The local commit ${local} stays local and the checkout is unchanged. ${merged.structural.map(shellWord).join(', ')} ${merged.structural.length === 1 ? 'is' : 'are'} a file/directory or rename conflict that a per-file choice cannot resolve. ${compare}, then move or remove the local path in a new commit (gbrain git commit-push -m "<msg>" -- <paths>) and rerun gbrain git commit-push --push-only. See docs/guides/shared-checkout-git.md#conflicts.`
-    : `${preface}The local commit ${local} stays local and the checkout is unchanged. ${compare}, then run gbrain git commit-push --push-only${ctx.keepCheckout ? ' --keep-checkout' : ''} --scan-secrets --expect-remote ${remote} ${paths.map(p => `--resolve ${shellWord(p)}=ours|theirs`).join(' ')} (ours = this machine's version, theirs = the remote's, or =file:<path> with a merged copy). Until then every push from this checkout reports this conflict. See docs/guides/shared-checkout-git.md#conflicts.`;
+    ? `${preface}The local commit ${local} stays local and the checkout is unchanged. ${merged.structural.map(shellWord).join(', ')} ${merged.structural.length === 1 ? 'is' : 'are'} a file/directory or rename conflict that a per-file choice cannot resolve. ${compare}, then move or remove the local path in a new commit (tenxbrain git commit-push -m "<msg>" -- <paths>) and rerun tenxbrain git commit-push --push-only. See docs/guides/shared-checkout-git.md#conflicts.`
+    : `${preface}The local commit ${local} stays local and the checkout is unchanged. ${compare}, then run tenxbrain git commit-push --push-only${ctx.keepCheckout ? ' --keep-checkout' : ''} --scan-secrets --expect-remote ${remote} ${paths.map(p => `--resolve ${shellWord(p)}=ours|theirs`).join(' ')} (ours = this machine's version, theirs = the remote's, or =file:<path> with a merged copy). Until then every push from this checkout reports this conflict. See docs/guides/shared-checkout-git.md#conflicts.`;
   return opError('integrate_conflict', `Local and remote commits both changed ${paths.length} file(s) on ${ctx.branch}; nothing was merged.`, fix,
     { detail: JSON.stringify({ local: ours, remote: theirs, paths, structural: merged.structural, ...(merged.superseded?.length ? { superseded: merged.superseded } : {}) }),
       fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
         why: 'Choosing which version of a file wins discards the other side; ask the user before resolving.',
         user_message: `Both this machine and the remote changed ${paths.join(', ')}. Which version should win, or should they be merged by hand?`,
-        ...(merged.structural.length ? {} : { argv: ['gbrain', 'git', 'commit-push', '--push-only', ...(ctx.keepCheckout ? ['--keep-checkout'] : []), '--scan-secrets', '--path', ctx.root, '--expect-remote', theirs, ...paths.flatMap(p => ['--resolve', `${p}=<ours|theirs>`])] }),
+        ...(merged.structural.length ? {} : { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', ...(ctx.keepCheckout ? ['--keep-checkout'] : []), '--scan-secrets', '--path', ctx.root, '--expect-remote', theirs, ...paths.flatMap(p => ['--resolve', `${p}=<ours|theirs>`])] }),
         docs: 'docs/guides/shared-checkout-git.md#conflicts' } });
 }
 
@@ -1081,7 +1081,7 @@ function buildMerge(ctx: Ctx, ours: string, theirs: string, tree: string, skippe
   const remote = `${ctx.remote}/${ctx.mergeRef.replace(/^refs\/heads\//, '')}`;
   const note = skipped.length
     ? ['-m', `Left out ${skipped.length} local commit(s) whose patch ${remote} already has: ${skipped.slice(0, 20).map(s => s.slice(0, 12)).join(' ')}${skipped.length > 20 ? ' ...' : ''}`] : [];
-  const sha = gitOk(ctx.root, ['commit-tree', tree, '-p', ours, '-p', theirs, '-m', `gbrain: merge ${remote} into ${ctx.branch}`, ...note, ...extra.flatMap(m => ['-m', m])], 'commit-tree');
+  const sha = gitOk(ctx.root, ['commit-tree', tree, '-p', ours, '-p', theirs, '-m', `tenxbrain: merge ${remote} into ${ctx.branch}`, ...note, ...extra.flatMap(m => ['-m', m])], 'commit-tree');
   recordCommit(ctx.root, { sha, writer: 'merge', ref: null });
   return sha;
 }
@@ -1127,7 +1127,7 @@ function pushBase(ctx: Ctx, fetched: string, candidate: string): string {
   const urls = git(ctx.root, ['remote', 'get-url', '--push', '--all', '--', ctx.remote]).stdout.split('\n').map(u => u.trim()).filter(Boolean);
   if (urls.length === 1 && urls[0] === git(ctx.root, ['remote', 'get-url', '--', ctx.remote]).stdout.trim()) return fetched;
   const refuse = (why: string) => opError('push_unconfirmed', `Nothing was pushed: ${why}, so no one scanned range covers what this push would publish to every push URL of ${ctx.remote}.`,
-    `Bring every push URL of ${ctx.remote} to the same commit of ${ctx.mergeRef.replace(/^refs\/heads\//, '')} (git remote get-url --push --all ${ctx.remote} lists them), then rerun gbrain git commit-push --push-only.`,
+    `Bring every push URL of ${ctx.remote} to the same commit of ${ctx.mergeRef.replace(/^refs\/heads\//, '')} (git remote get-url --push --all ${ctx.remote} lists them), then rerun tenxbrain git commit-push --push-only.`,
     { detail: candidate, retryable: true });
   const tips = new Set<string>();
   for (const url of urls) {
@@ -1151,13 +1151,13 @@ interface Published { sha: string; integrated: number; confirmed: 'push' | 'remo
 // ── Quarantine (opt-in) ─────────────────────────────────────────────────────
 
 const QUARANTINE_LEDGER_NAME = 'brain-quarantine.log';
-export const QUARANTINE_REF_PREFIX = 'refs/gbrain/quarantine/';
+export const QUARANTINE_REF_PREFIX = 'refs/tenxbrain/quarantine/';
 
 export interface QuarantineEntry { ref: string; local: string; remote: string; paths: string[]; at: string }
 
-const quarantineEnabled = (root: string) => git(root, ['config', '--type=bool', '--get', 'gbrain.quarantine']).stdout.trim() === 'true';
+const quarantineEnabled = (root: string) => git(root, ['config', '--type=bool', '--get', 'tenxbrain.quarantine']).stdout.trim() === 'true';
 
-/** Name the local commit under refs/gbrain/quarantine/ and note which files it parks; the ref keeps it even if history is later rewritten. */
+/** Name the local commit under refs/tenxbrain/quarantine/ and note which files it parks; the ref keeps it even if history is later rewritten. */
 function parkLocalVersion(root: string, local: string, remote: string, paths: string[]): QuarantineEntry {
   const at = new Date().toISOString();
   const ref = `${QUARANTINE_REF_PREFIX}${at.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')}-${local.slice(0, 12)}`;
@@ -1225,7 +1225,7 @@ function publish(ctx: Ctx, start: string, resolutions: Map<string, Resolution> |
       scannedBase = pushBase(ctx, remoteTip, candidate);
       if (bound && remoteTip !== bound) {
         throw opError('push_unconfirmed', `The remote moved to ${remoteTip.slice(0, 12)} after --expect-remote ${bound.slice(0, 12)} was checked, so nothing was pushed: publishing now could merge back commits a rewrite removed.`,
-          'Check the remote history first (gbrain sources refresh checks it for a force-push), then rerun.', { detail: candidate, retryable: true });
+          'Check the remote history first (tenxbrain sources refresh checks it for a force-push), then rerun.', { detail: candidate, retryable: true });
       }
       if (isAncestor(ctx.root, remoteTip, candidate)) {
         if (++stalled > 1) break;
@@ -1260,7 +1260,7 @@ function publish(ctx: Ctx, start: string, resolutions: Map<string, Resolution> |
   }
   if (remoteContains(ctx, candidate)) return onRemote();
   throw opError('push_unconfirmed', `The commit is durable locally but no push to ${ctx.remote}/${ctx.mergeRef.replace(/^refs\/heads\//, '')} was confirmed.`,
-    `git push failed (network, credentials, branch protection, or a remote that kept moving): ${lastError.slice(0, 500) || 'no detail'}. Rerun gbrain git commit-push --push-only${ctx.keepCheckout ? ' --keep-checkout' : ''} --scan-secrets once the remote is reachable; never git pull --rebase in this checkout.`,
+    `git push failed (network, credentials, branch protection, or a remote that kept moving): ${lastError.slice(0, 500) || 'no detail'}. Rerun tenxbrain git commit-push --push-only${ctx.keepCheckout ? ' --keep-checkout' : ''} --scan-secrets once the remote is reachable; never git pull --rebase in this checkout.`,
     { detail: candidate, retryable: true });
 }
 
@@ -1281,7 +1281,7 @@ export function localCommitsOutsideRoots(root: string, target: string, upstream:
  * Refuse to publish a local commit that changes files outside the configured source root(s). In a shared
  * checkout a commit made without paths (a cron's `git add <dir>; git commit`) carries whatever any writer
  * had staged; the source-root config is how a brain inside a larger repository says which files are its own.
- * Merge commits are not judged (gbrain's in-memory merges bring remote files in). With no root configured
+ * Merge commits are not judged (tenxbrain's in-memory merges bring remote files in). With no root configured
  * the whole checkout is the root and nothing is refused.
  */
 function assertLocalCommitsInsideRoots(ctx: Ctx, target: string, roots: string[]): void {
@@ -1290,10 +1290,10 @@ function assertLocalCommitsInsideRoots(ctx: Ctx, target: string, roots: string[]
   const files = [...new Set(offending.flatMap(o => o.paths))];
   const shas = offending.map(o => o.sha.slice(0, 12)).join(', ');
   throw opError('commit_outside_source_root', `${offending.length} local commit(s) (${shas}) change ${files.length} file(s) outside this brain's source root (${roots.join(', ')}): ${files.slice(0, 10).join(', ')}${files.length > 10 ? ', ...' : ''}. Nothing was pushed.`,
-    `A commit made without gbrain git commit-push (for example a cron's git add plus git commit) can carry files other writers had staged. Show the user git show --stat ${offending[0].sha.slice(0, 12)}; if they want it published as is, rerun with --allow-outside-source-root. See docs/guides/shared-checkout-git.md#source-roots.`,
+    `A commit made without tenxbrain git commit-push (for example a cron's git add plus git commit) can carry files other writers had staged. Show the user git show --stat ${offending[0].sha.slice(0, 12)}; if they want it published as is, rerun with --allow-outside-source-root. See docs/guides/shared-checkout-git.md#source-roots.`,
     { detail: JSON.stringify({ roots, commits: offending }),
       fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
-        argv: ['gbrain', 'git', 'commit-push', '--push-only', ...(ctx.keepCheckout ? ['--keep-checkout'] : []), '--scan-secrets', '--allow-outside-source-root', '--path', ctx.root],
+        argv: ['tenxbrain', 'git', 'commit-push', '--push-only', ...(ctx.keepCheckout ? ['--keep-checkout'] : []), '--scan-secrets', '--allow-outside-source-root', '--path', ctx.root],
         why: 'These commits change files that are not the brain\'s; publishing them can overwrite other projects\' or writers\' work on the remote.',
         user_message: `Local commit(s) ${shas} change files outside the brain's folder (${files.slice(0, 5).join(', ')}${files.length > 5 ? ', ...' : ''}). Publish them anyway?`,
         docs: 'docs/guides/shared-checkout-git.md#source-roots' } });
@@ -1301,7 +1301,7 @@ function assertLocalCommitsInsideRoots(ctx: Ctx, target: string, roots: string[]
 
 /**
  * The automatic-publish secret gate: scan what the commits in trackingRef..target add (publish passes the base it leases its
- * push on, under its lock). `clean` holds the commits this publish already scanned clean under the current .gbrain-scan-allow
+ * push on, under its lock). `clean` holds the commits this publish already scanned clean under the current .tenxbrain-scan-allow
  * (publish empties it when that file changes), so a publish that fetches and merges a moved remote reads each local commit
  * once, not once per attempt (each scan has the whole budget).
  */
@@ -1309,7 +1309,7 @@ function assertNoSecretsInRange(ctx: Ctx, target: string, clean?: Set<string>): 
   const listed = new Set<string>();
   const timeoutMs = ctx.deadline ? Math.max(ctx.deadline - Date.now(), 1) : ctx.scanTimeoutMs;
   const refusal = rangeSecretRefusal(ctx.root, ctx.trackingRef, target, scanRange(ctx.root, ctx.trackingRef, target, timeoutMs, ctx.scanProgress, { skip: clean, listed }), {
-    timeoutMs: ctx.scanTimeoutMs, retryArgv: ['gbrain', 'git', 'commit-push', '--push-only', ...(ctx.keepCheckout ? ['--keep-checkout'] : []), '--branch', ctx.mergeRef.replace(/^refs\/heads\//, ''), '--path', ctx.root] });
+    timeoutMs: ctx.scanTimeoutMs, retryArgv: ['tenxbrain', 'git', 'commit-push', '--push-only', ...(ctx.keepCheckout ? ['--keep-checkout'] : []), '--branch', ctx.mergeRef.replace(/^refs\/heads\//, ''), '--path', ctx.root] });
   if (refusal) throw refusal;
   for (const commit of listed) clean?.add(commit);
 }
@@ -1329,7 +1329,7 @@ function advanceLocked(root: string, target: string, expectedHead: string): { ch
   const dirty = [...r.stderr.matchAll(/^\t(.+)$/gm)].map(m => m[1]);
   if (dirty.length) return { checkout: 'lagging', reason: `local edits in ${dirty.join(', ')} block the fast-forward` };
   throw opError('git_unavailable', `git could not fast-forward ${root} to ${target.slice(0, 12)}.`,
-    `${r.stderr.trim().slice(0, 300) || `exit ${r.code}`}. Nothing in the working tree changed; run gbrain git commit-push --pull once git works in this checkout.`, { detail: target });
+    `${r.stderr.trim().slice(0, 300) || `exit ${r.code}`}. Nothing in the working tree changed; run tenxbrain git commit-push --pull once git works in this checkout.`, { detail: target });
 }
 
 function advanceWithLock(root: string, target: string, expectedHead: string, onlyWhenClean: boolean, lockWaitMs?: number): { checkout: CheckoutState; reason?: string } {
@@ -1390,34 +1390,34 @@ function recordConflict(root: string, branch: string, e: unknown): void {
 
 // ── Public entry points ─────────────────────────────────────────────────────
 
-/** The process holding the publish lock, as its holder recorded itself (pid, since, and its mode as a fixed label, never a message or path); a redacting publish, an older gbrain or the shell helper records nothing. */
+/** The process holding the publish lock, as its holder recorded itself (pid, since, and its mode as a fixed label, never a message or path); a redacting publish, an older tenxbrain or the shell helper records nothing. */
 function publishHolder(path: string): string {
   try {
     const h = JSON.parse(readFileSync(path, 'utf8')) as { pid?: number; since?: string; command?: string };
-    if (h.pid && h.pid !== process.pid && isPidAlive(h.pid)) return `pid ${h.pid}, ${h.command ?? 'gbrain'}, since ${h.since ?? 'an unknown time'}`;
+    if (h.pid && h.pid !== process.pid && isPidAlive(h.pid)) return `pid ${h.pid}, ${h.command ?? 'tenxbrain'}, since ${h.since ?? 'an unknown time'}`;
   } catch { /* no record */ }
-  return 'a process that did not record itself: a redacting publish, an older gbrain or scripts/brain-commit-push.sh';
+  return 'a process that did not record itself: a redacting publish, an older tenxbrain or scripts/brain-commit-push.sh';
 }
 
 function defaultPublishWaitMs(): number {
-  const raw = process.env.GBRAIN_PUBLISH_LOCK_WAIT_SECONDS ?? process.env.GBRAIN_PUSH_LOCK_WAIT_SECONDS;
+  const raw = process.env.TENX_PUBLISH_LOCK_WAIT_SECONDS ?? process.env.TENX_PUSH_LOCK_WAIT_SECONDS;
   const secs = raw === undefined ? 300 : Number(raw);
   return Number.isFinite(secs) && secs >= 0 ? secs * 1000 : 300_000;
 }
 
 /**
- * Q1: on a managed canonical worktree commit-push commits only the paths the caller names (pages written outside gbrain,
+ * Q1: on a managed canonical worktree commit-push commits only the paths the caller names (pages written outside tenxbrain,
  * which would otherwise land as bare commits), under the commit lock, and nothing more: no fetch, merge, push or checkout
  * move, so the owner stays the only publisher. The commit reaches the remote on the owner's next Git publish, or with
- * `gbrain git commit-push --push-only --keep-checkout`.
+ * `tenxbrain git commit-push --push-only --keep-checkout`.
  */
 function commitManagedPaths(root: string, opts: CommitPushOptions, managed: ManagedFilesystemRoot): CommitPushResult {
   const where = `${root} is the managed canonical worktree${managed.sourceId ? ` of source ${managed.sourceId}` : ''}`;
   if (opts.pending || opts.branch || opts.resolutions || opts.expectRemote || opts.allowOutsideSourceRoot || opts.advanceOnlyWhenClean) {
     throw opError('commit_paths_invalid', `${where}: commit-push there only commits the paths you name.`,
-      `Run gbrain git commit-push with only -m and the page paths after --; gbrain sources refresh${managed.sourceId ? ` ${managed.sourceId}` : ''} brings remote commits in.`);
+      `Run tenxbrain git commit-push with only -m and the page paths after --; tenxbrain sources refresh${managed.sourceId ? ` ${managed.sourceId}` : ''} brings remote commits in.`);
   }
-  const { result: committed, skipped } = commitPathsOnly(root, opts, where, configuredSourceRoots(root), 'Leave the checkout to its owner; gbrain sources writer status names its state.', managed);
+  const { result: committed, skipped } = commitPathsOnly(root, opts, where, configuredSourceRoots(root), 'Leave the checkout to its owner; tenxbrain sources writer status names its state.', managed);
   const counted = git(root, ['rev-list', '--count', '@{upstream}..HEAD']);
   const upstream = git(root, ['for-each-ref', '--format=%(upstream:short)', `refs/heads/${committed.branch}`]).stdout.trim();
   const result: CommitPushResult = { ...committed, managed: true, unpublished: counted.code === 0 ? Number(counted.stdout.trim()) : null, upstream: upstream || null };
@@ -1439,7 +1439,7 @@ function commitRemotelessPaths(root: string, opts: CommitPushOptions): CommitPus
   const where = `${root} has no Git remote, so there is nothing to publish to`;
   if (opts.pushOnly || opts.pending || opts.branch || opts.resolutions || opts.expectRemote || opts.advanceOnlyWhenClean) {
     throw opError('commit_paths_invalid', `${where}; commit-push there only commits the paths you name.`,
-      'Run gbrain git commit-push -m <msg> -- <paths> to commit them locally, or add a remote (git remote add origin <url>) and set the branch upstream to publish.');
+      'Run tenxbrain git commit-push -m <msg> -- <paths> to commit them locally, or add a remote (git remote add origin <url>) and set the branch upstream to publish.');
   }
   const { result: committed, skipped } = commitPathsOnly(root, opts, where, opts.allowOutsideSourceRoot ? [''] : configuredSourceRoots(root), 'Check out a branch (git switch <branch>), then rerun.');
   const result: CommitPushResult = { ...committed, no_remote: true };
@@ -1513,7 +1513,7 @@ export function commitAndPush(opts: CommitPushOptions): CommitPushResult {
   const claim = (timeoutMs: number) => {
     const handle = acquireNativeLockSync(publishLockPath, { timeoutMs });
     if (!handle) return null;
-    const command = `gbrain git commit-push${opts.pushOnly ? ' --push-only' : ''}${opts.keepCheckout ? ' --keep-checkout' : ''}${opts.pending ? ' --pending' : ''}`;
+    const command = `tenxbrain git commit-push${opts.pushOnly ? ' --push-only' : ''}${opts.keepCheckout ? ' --keep-checkout' : ''}${opts.pending ? ' --pending' : ''}`;
     try { writeFileSync(holderPath, JSON.stringify({ pid: process.pid, since: new Date().toISOString(), command })); } catch { /* the record is best effort; the lock is what excludes */ }
     return { release: () => { try { rmSync(holderPath, { force: true }); } catch { /* best effort */ } finally { handle.release(); } } };
   };
@@ -1530,7 +1530,7 @@ export function commitAndPush(opts: CommitPushOptions): CommitPushResult {
       return deferred;
     }
     const busy = opError('push_unconfirmed', `${committed ? 'The commit is durable locally, but another' : 'Another'} publish holds this checkout's push lock (${publishHolder(holderPath)}); ${waitMs ? `this one waited ${Math.round(waitMs / 1000)} s for it` : 'this one does not wait for it'}, so nothing was pushed.`,
-      `The running publish was asked to push HEAD too once it finishes. Rerun gbrain git commit-push --push-only${ctx.keepCheckout ? ' --keep-checkout' : ''} --scan-secrets to confirm; never git pull --rebase in this checkout.`,
+      `The running publish was asked to push HEAD too once it finishes. Rerun tenxbrain git commit-push --push-only${ctx.keepCheckout ? ' --keep-checkout' : ''} --scan-secrets to confirm; never git pull --rebase in this checkout.`,
       { detail: committed ?? '', retryable: true, reason: 'publish_lock_busy' });
     if (skipped.length) throw skippedPathsError(root, skipped, unpublished, undefined, busy);
     throw busy;

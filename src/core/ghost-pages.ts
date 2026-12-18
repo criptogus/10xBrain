@@ -18,7 +18,7 @@
  *
  * Off the owner host the source is `not_applicable` (`not_owner_host`); a
  * missing or unreadable root (`storage_unavailable`) or a stat error, an
- * invalid gbrain.yml or a check that ends in any other reason
+ * invalid tenxbrain.yml or a check that ends in any other reason
  * (`ambiguous_storage`) make it `unknown`, never a count of zero.
  *
  * #6910: a ghost on a reserved shared-skillpack path (`isReservedSkillBundlePath`, the
@@ -35,7 +35,7 @@
  * whose recorded non-Markdown path cannot be placed inside the source (absolute, `..`, NUL) is never a ghost: it is
  * reported apart (`unresolvable`, code `recorded_path_unresolvable`) and never removed.
  *
- * Readers: doctor `ghost_pages`, `gbrain pages ghosts` and `gbrain repair
+ * Readers: doctor `ghost_pages`, `tenxbrain pages ghosts` and `tenxbrain repair
  * ghost-pages` (`scanGhostSource`, `ghostPageNow`), and the read-scope MCP
  * health op (`readGhostPages`, counts only for remote callers).
  */

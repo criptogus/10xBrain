@@ -53,7 +53,7 @@ describe('wrong-root import produces content_hash_duplicates (#2250, PGLite)', (
     await engine.initSchema();
 
     // A brain with path-prefixed content dirs.
-    brainRoot = makeDir('gbrain-wrongroot-');
+    brainRoot = makeDir('tenxbrain-wrongroot-');
     mkdirSync(join(brainRoot, 'people'), { recursive: true });
     mkdirSync(join(brainRoot, 'projects'), { recursive: true });
     // Explicit frontmatter (like real brain files) so the path-based
@@ -100,33 +100,33 @@ describe('wrong-root import produces content_hash_duplicates (#2250, PGLite)', (
     expect(c.status).toBe('warn');
     expect(c.message).toContain('alice-example <-> people/alice-example');
     expect(c.message).toContain('widget-co <-> projects/widget-co');
-    expect(c.message).toContain('Fix: GBRAIN_SOURCE=default gbrain delete <bare-slug> --force for each pair.');
+    expect(c.message).toContain('Fix: TENX_SOURCE=default tenxbrain delete <bare-slug> --force for each pair.');
     expect(c.message).not.toContain('purge-deleted');
     expect((c.details as any).pair_count).toBe(2);
   });
 
   // #3697 class 3 / #5018: a remediation that names a command which then
-  // fails. Follow the printed fix LITERALLY: parse `GBRAIN_SOURCE=<id> gbrain
+  // fails. Follow the printed fix LITERALLY: parse `TENX_SOURCE=<id> tenxbrain
   // <verb> <bare-slug> <flags>` out of the rendered message, resolve the verb
   // through the ops' CLI names, map the env pin to the active source and the
   // flags to params, and run it for every bare slug. Page writes are
   // revisioned, so a delete naming neither --force nor --expected-revision is
-  // refused with revision_conflict, and `gbrain pages delete` does not exist.
+  // refused with revision_conflict, and `tenxbrain pages delete` does not exist.
   // The fix must soft-delete only the duplicates: an unrelated tombstone in
   // the brain survives (no hard purge of every tombstone).
   test('following the remediation literally soft-deletes the duplicates and keeps an unrelated tombstone', async () => {
-    const home = makeDir('gbrain-dup-remediation-home-');
+    const home = makeDir('tenxbrain-dup-remediation-home-');
     const ctx = (sourceId: string) => ({ engine, config: { engine: 'pglite', embedding_disabled: true },
       logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId }) as any;
     const run = (op: (typeof operations)[number], sourceId: string, params: Record<string, unknown>) =>
-      withEnv({ GBRAIN_HOME: home }, () => op.handler(ctx(sourceId), params)) as Promise<Record<string, any>>;
+      withEnv({ TENX_HOME: home }, () => op.handler(ctx(sourceId), params)) as Promise<Record<string, any>>;
     const byCliName = (verb: string) => operations.find(o => (o.cliHints?.name ?? o.name) === verb);
 
     await engine.putPage('notes/unrelated-example', { type: 'note', title: 'Unrelated', compiled_truth: 'An unrelated page deleted earlier.' }, { sourceId: 'default' });
     expect((await run(byCliName('delete')!, 'default', { slug: 'notes/unrelated-example', force: true })).state).toBe('committed');
 
     const c = await checkContentHashDuplicates(engine);
-    const printed = String(c.message).match(/Fix: GBRAIN_SOURCE=([a-z0-9-]+) gbrain ([a-z-]+) <bare-slug>((?: --[a-z-]+)*) for each pair\./);
+    const printed = String(c.message).match(/Fix: TENX_SOURCE=([a-z0-9-]+) tenxbrain ([a-z-]+) <bare-slug>((?: --[a-z-]+)*) for each pair\./);
     expect(printed).not.toBeNull();
     const [, sourceId, verb, flagText] = printed!;
     const op = byCliName(verb!);
@@ -194,7 +194,7 @@ describePg('engine parity: identical seeds, identical check results (PGLite vs P
   let repo: string;
 
   beforeAll(async () => {
-    repo = makeDir('gbrain-parity-');
+    repo = makeDir('tenxbrain-parity-');
     mkdirSync(join(repo, 'people'), { recursive: true });
     writeFileSync(join(repo, 'people', 'alice-example.md'), '# Alice');
     // The bare-slug twin also gets a root-level file so only the deliberate
@@ -202,7 +202,7 @@ describePg('engine parity: identical seeds, identical check results (PGLite vs P
     writeFileSync(join(repo, 'alice-example.md'), '# Alice (bare twin)');
     mkdirSync(join(repo, 'projects'), { recursive: true });
     writeFileSync(join(repo, 'projects', 'clean-page.md'), '# Clean');
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only:\n    - daily/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - daily/\n');
 
     pglite = new PGLiteEngine();
     await pglite.connect({});

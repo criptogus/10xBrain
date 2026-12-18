@@ -6,7 +6,7 @@ import { removeCompiledSmokeDirectory } from '../../scripts/native/compiled-smok
 
 describe('compiled native smoke cleanup', () => {
   test('removes the fixture after Windows releases a transient busy handle', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-native-cleanup-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-native-cleanup-'));
     writeFileSync(join(root, 'probe.exe'), 'fixture');
     const busy = Object.assign(new Error('fixture handle is busy'), { code: 'EBUSY' });
     const waits: number[] = [];

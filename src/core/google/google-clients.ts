@@ -97,7 +97,7 @@ const RATE_LIMIT_BACKOFF_CAP_MS = 60_000;
 /**
  * Exponential backoff with EQUAL jitter (half fixed, half random), capped at
  * RATE_LIMIT_BACKOFF_CAP_MS. Only used when Google didn't send Retry-After —
- * jitter avoids many gbrain processes hitting the same per-user/per-project
+ * jitter avoids many tenxbrain processes hitting the same per-user/per-project
  * quota resynchronizing their retries in lockstep.
  */
 export function rateLimitBackoffMs(attempt: number): number {
@@ -478,7 +478,7 @@ export function extractCalendarMethod(part: RawGmailPart | undefined): string | 
 }
 
 export class GmailClient extends GoogleApiClient {
-  /** history.list is available: the sweep follows the change feed (gbrainio-gmail.ts has none). */
+  /** history.list is available: the sweep follows the change feed (tenxbrainio-gmail.ts has none). */
   readonly supportsHistory: boolean = true;
 
   async getProfile(opts: { signal?: AbortSignal } = {}): Promise<{ emailAddress: string; historyId: string }> {
@@ -713,7 +713,7 @@ export class CalendarClient extends GoogleApiClient {
       signal?: AbortSignal;
       /** Calendar to sweep. Defaults to DEFAULT_CALENDAR_ID. A secondary calendar id is
        *  an address like `...@group.calendar.google.com`; each calendar gets
-       *  its OWN gbrain source so their sync tokens never collide. */
+       *  its OWN tenxbrain source so their sync tokens never collide. */
       calendarId?: string;
     },
   ): Promise<{ events: CalendarEventData[]; nextSyncToken: string | null }> {
@@ -983,7 +983,7 @@ export class PeopleClient extends GoogleApiClient {
   }
 }
 
-/** What the Gmail sweep reads: the Gmail API client, or a reader such as GbrainioGmailReader with no change feed. */
+/** What the Gmail sweep reads: the Gmail API client, or a reader such as tenxbrainioGmailReader with no change feed. */
 export type GmailReader = Pick<GmailClient, 'getProfile' | 'getLabels' | 'listMessageIds' | 'listHistoryThreadIds' | 'getThread'> & {
   readonly supportsHistory: boolean;
 };

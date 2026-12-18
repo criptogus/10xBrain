@@ -36,7 +36,7 @@ import type { ResolvedPack } from './registry.ts';
  * Never throws, except a capability refusal when the caller passes
  * `rethrowRefusal`. Never logs to stderr (callers don't need the noise on
  * routine queries; the underlying pack-load errors surface through
- * `gbrain doctor`'s schema_pack_coverage / schema_pack_writability
+ * `tenxbrain doctor`'s schema_pack_coverage / schema_pack_writability
  * checks).
  *
  * @example

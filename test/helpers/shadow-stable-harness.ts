@@ -75,7 +75,7 @@ export interface RigOptions {
 
 export async function startRig(opts: RigOptions): Promise<Rig> {
   const o: RigOptions = { ...opts, child: { sleep: async () => {}, ...opts.child } }; // no wait before a rerun unless a test asks for one
-  const dir = o.dir ?? mkdtempSync(join(tmpdir(), 'gbrain-shadow-rig-'));
+  const dir = o.dir ?? mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-rig-'));
   if (!o.unseeded) writeSeedRecord(dir, SEED);
   const rust: Rig['rust'] = {};
   const applied: Rig['applied'] = [];
@@ -104,12 +104,12 @@ export async function startRig(opts: RigOptions): Promise<Rig> {
       input: stdin, writeControl: (line) => { control.fromChild.push(line); stdout.write(line); }, heartbeatMs: 60_000, childId: 'rig',
       loadAddon: async () => ({ ok: true as const, addon: { target: 'linux-x64-glibc', engineAbi: 1, engineBuild: 'b1', catalogVersion: 3 } as never }),
       addonSha256: () => 'a'.repeat(64), capabilities: () => ['pages'], readinessPolicyHash: () => 'p1',
-      openEngine: () => engine as never, session: options.env?.GBRAIN_SHADOW_SESSION, onRow: (row) => { (row.rerun === 'pending' ? waiting : seen).push({ ...row }); }, ...o.child,
+      openEngine: () => engine as never, session: options.env?.TENX_SHADOW_SESSION, onRow: (row) => { (row.rerun === 'pending' ? waiting : seen).push({ ...row }); }, ...o.child,
     }))); // a real child is another process: it inherits no caller record from the writer's async context
     return proc as unknown as ChildProcess;
   }) as never;
   const state = o.state ?? { version: 1, enabled: true, started_at: 'x', sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: 'pglite' };
-  const attached = attachShadowParts(o.primary, dir, state as never, { gbrainArgv: ['never'], ...o.attach, supervisor: { spawn: spawn as never, stillEnabled: () => true, minBackoffMs: 0, maxBackoffMs: 0, ...o.supervisor } });
+  const attached = attachShadowParts(o.primary, dir, state as never, { tenxbrainArgv: ['never'], ...o.attach, supervisor: { spawn: spawn as never, stillEnabled: () => true, minBackoffMs: 0, maxBackoffMs: 0, ...o.supervisor } });
   await attached.lsnWatch.ready(); // a sample captured from here on carries the freshness token it is held to
   const seen: Array<Record<string, unknown>> = [];
   const waiting: Array<Record<string, unknown>> = [];

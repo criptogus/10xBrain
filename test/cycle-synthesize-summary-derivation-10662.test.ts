@@ -25,7 +25,7 @@ for (const backend of testBackends()) {
   describe(`dream summary derivation edges (#10662, ${backend})`, () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-summary-10662-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-summary-10662-'));
     beforeAll(async () => {
       if (databaseUrl) ({ engine, close } = await isolatedPersistencePostgres(databaseUrl));
       else {

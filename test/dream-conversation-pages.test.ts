@@ -1,6 +1,6 @@
 /**
  * #4419 — natively imported conversations reach Dream. A Hermes `state.db`
- * ingested with `gbrain transcripts ingest` lands as `type: conversation`
+ * ingested with `tenxbrain transcripts ingest` lands as `type: conversation`
  * pages; the synthesize phase now discovers those pages from the database
  * (source-scoped, date-filtered, keyed by body hash) instead of only walking
  * `dream.synthesize.session_corpus_dir`. When synthesis is not configured
@@ -25,7 +25,7 @@ import { KNOWN_CONFIG_KEYS } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 const dirs: string[] = [];
-const tmp = (label: string) => { const d = mkdtempSync(join(tmpdir(), `gbrain-4419-${label}-`)); dirs.push(d); return d; };
+const tmp = (label: string) => { const d = mkdtempSync(join(tmpdir(), `tenxbrain-4419-${label}-`)); dirs.push(d); return d; };
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -64,7 +64,7 @@ describe('#4419 Dream discovers imported conversation pages', () => {
     const result = await runPhaseSynthesize(engine, { brainDir: tmp('brain'), dryRun: true, sourceId: 'src-a' });
     expect(result.status).toBe('ok');
     const paths = ((result.details as { verdicts: Verdicts }).verdicts).map((v) => v.filePath).sort();
-    expect(paths).toEqual(slugsA.map((s) => `gbrain-page://src-a/${s}`).sort());
+    expect(paths).toEqual(slugsA.map((s) => `tenxbrain-page://src-a/${s}`).sort());
     expect(paths.some((p) => p.includes('src-b'))).toBe(false);
   }, 60_000);
 
@@ -84,7 +84,7 @@ describe('#4419 Dream discovers imported conversation pages', () => {
     const result = await runPhaseSynthesize(engine, { brainDir: tmp('brain'), dryRun: true });
     expect(result.status).toBe('warn');
     expect(result.details).toMatchObject({ code: 'conversation_pages_not_consumed', source_id: 'default' });
-    expect(result.summary).toContain('gbrain config set dream.synthesize.conversation_pages true');
+    expect(result.summary).toContain('tenxbrain config set dream.synthesize.conversation_pages true');
 
     await engine.setConfig('dream.synthesize.conversation_pages', 'false');
     const silenced = await runPhaseSynthesize(engine, { brainDir: tmp('brain'), dryRun: true });
@@ -97,7 +97,7 @@ describe('#4419 Dream discovers imported conversation pages', () => {
     const [slug] = await ingestHermes('default');
     const [page] = await engine.executeRaw<{ d: string }>(`SELECT frontmatter->>'date' AS d FROM pages WHERE slug = $1`, [slug]);
     const first = await discoverConversationPages(engine, { sourceId: 'default', minChars: 0, date: page.d });
-    expect(first.map((t) => t.filePath)).toContain(`gbrain-page://default/${slug}`);
+    expect(first.map((t) => t.filePath)).toContain(`tenxbrain-page://default/${slug}`);
     expect(await discoverConversationPages(engine, { sourceId: 'default', minChars: 0, date: '1999-01-01' })).toEqual([]);
 
     const again = await discoverConversationPages(engine, { sourceId: 'default', minChars: 0 });

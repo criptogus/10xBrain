@@ -109,7 +109,7 @@ describe('checkPreconditions — source', () => {
   test('bare source unmet on empty brain, with remediation hint', async () => {
     const [r] = await checkPreconditions(['source'], fakeCtx({ listPopulatedSourceIds: async () => [] }));
     expect(r.met).toBe(false);
-    expect(r.hint).toContain('gbrain');
+    expect(r.hint).toContain('tenxbrain');
     expect(r.hint.length).toBeGreaterThan(0);
   });
 
@@ -187,7 +187,7 @@ describe('checkPreconditions — config', () => {
       fakeCtx({ getConfig: async () => undefined }),
     );
     expect(r.met).toBe(false);
-    expect(r.hint).toContain('gbrain config set embedding.model');
+    expect(r.hint).toContain('tenxbrain config set embedding.model');
   });
 
   test('unmet when config is whitespace-only', async () => {

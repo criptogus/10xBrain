@@ -1,5 +1,5 @@
 /**
- * `gbrain eval brainbench --decide ...` (System One arms) with a fixture
+ * `tenxbrain eval brainbench --decide ...` (System One arms) with a fixture
  * decide transport (no provider is called).
  *
  * Protects: the flags parse (and bad values are usage errors); an all-off run
@@ -7,7 +7,7 @@
  * benchmark brain so the slot acts at the claude-code turn-context seam and
  * each replayed turn carries its `decide.recall_needed` receipt (mode,
  * effective, outcomes, latency, decide tokens); the roll-up summarizes them.
- * Serial: mutates the process-global gateway, transport and GBRAIN_DECIDE_SLOTS.
+ * Serial: mutates the process-global gateway, transport and TENX_DECIDE_SLOTS.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { _internal } from '../src/commands/eval-brainbench.ts';
@@ -19,7 +19,7 @@ import { configureGateway, resetGateway, __setDecideTransportForTests } from '..
 import { enableDecideEvalOverride } from '../src/core/ai/decide/config.ts';
 import { __resetDecideStoreForTests } from '../src/core/ai/decide/store.ts';
 
-const prevEnv = process.env.GBRAIN_DECIDE_SLOTS;
+const prevEnv = process.env.TENX_DECIDE_SLOTS;
 let calls = 0;
 
 beforeAll(() => {
@@ -36,8 +36,8 @@ afterAll(() => {
   __setDecideTransportForTests(null);
   resetGateway();
   __resetDecideStoreForTests();
-  if (prevEnv === undefined) delete process.env.GBRAIN_DECIDE_SLOTS;
-  else process.env.GBRAIN_DECIDE_SLOTS = prevEnv;
+  if (prevEnv === undefined) delete process.env.TENX_DECIDE_SLOTS;
+  else process.env.TENX_DECIDE_SLOTS = prevEnv;
   enableDecideEvalOverride(false);
 });
 
@@ -59,7 +59,7 @@ describe('eval brainbench --decide', () => {
 
     const o = newDecideEvalOptions();
     for (const [f, v] of [['--decide', 'recall_needed=on'], ['--decide-threshold', 'recall_needed=0.5'], ['--decide-force-on', 'recall_needed']]) applyDecideEvalFlag(o, f!, v!);
-    const decide = prepareDecideEval(o, { command: 'gbrain eval brainbench', throwaway: true })!;
+    const decide = prepareDecideEval(o, { command: 'tenxbrain eval brainbench', throwaway: true })!;
     const arm = await runBrainBench(corpus, { harnesses: ['claude-code'], suites: ['know-to-ask'], includeHoldout: false, llm: false, decide });
     expect(arm.turn_rows.length).toBe(base.turn_rows.length);
     expect(arm.turn_rows.every((r) => r.decide?.recall_needed?.mode === 'on')).toBe(true);

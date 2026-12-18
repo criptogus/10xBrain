@@ -16,7 +16,7 @@ import { DOCTOR_CHECK_REGISTRY } from '../src/commands/doctor/registry.ts';
 import { categorizeCheck } from '../src/core/doctor-categories.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-tracked-marker-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-tracked-marker-'));
 
 function git(cwd: string, args: string[]): string {
   return execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: process.env }).toString().trim();
@@ -51,21 +51,21 @@ test('no source emits nothing; a marker in the index warns with git rm --cached;
   expect(await trackedOwnershipMarkerCheck(engine)).toBeNull();
   const clean = checkout('clean'), untracked = checkout('untracked'), tracked = checkout('tracked');
   const plain = join(dir, 'plain'); mkdirSync(plain);
-  writeFileSync(join(plain, '.gbrain-owner.json'), '{"version":1}\n');
+  writeFileSync(join(plain, '.tenxbrain-owner.json'), '{"version":1}\n');
   for (const [id, path] of [['clean', clean], ['untracked', untracked], ['tracked', tracked], ['plain', plain]]) {
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [id, path]);
   }
-  writeFileSync(join(untracked, '.gbrain-owner.json'), '{"version":1}\n');
-  writeFileSync(join(untracked, `.gbrain-owner-${'0'.repeat(64)}.json`), '{"version":1}\n');
+  writeFileSync(join(untracked, '.tenxbrain-owner.json'), '{"version":1}\n');
+  writeFileSync(join(untracked, `.tenxbrain-owner-${'0'.repeat(64)}.json`), '{"version":1}\n');
 
   let check = await trackedOwnershipMarkerCheck(engine);
   expect(check?.status).toBe('ok');
   expect(check?.details).toMatchObject({ checkouts: 3, tracked: [] });
 
   mkdirSync(join(tracked, 'brain'));
-  writeFileSync(join(tracked, 'brain', '.gbrain-owner.json'), '{"version":1,"token":"not-a-real-token"}\n');
-  writeFileSync(join(tracked, `.gbrain-owner-${'0'.repeat(64)}.json`), '{"version":1}\n');
-  writeFileSync(join(tracked, 'brain', '.gbrain-owner.json.11111111-2222-3333-4444-555555555555.tmp'), '{}\n');
+  writeFileSync(join(tracked, 'brain', '.tenxbrain-owner.json'), '{"version":1,"token":"not-a-real-token"}\n');
+  writeFileSync(join(tracked, `.tenxbrain-owner-${'0'.repeat(64)}.json`), '{"version":1}\n');
+  writeFileSync(join(tracked, 'brain', '.tenxbrain-owner.json.11111111-2222-3333-4444-555555555555.tmp'), '{}\n');
   writeFileSync(join(tracked, 'brain', 'page.md'), 'a page\n');
   git(tracked, ['add', '-A']);
   check = await trackedOwnershipMarkerCheck(engine);
@@ -76,12 +76,12 @@ test('no source emits nothing; a marker in the index warns with git rm --cached;
   expect(details.tracked).toHaveLength(1);
   expect(details.tracked[0]).toMatchObject({ root: tracked, source_ids: ['tracked'] });
   expect(details.tracked[0]!.paths.sort()).toEqual([
-    `.gbrain-owner-${'0'.repeat(64)}.json`, 'brain/.gbrain-owner.json', 'brain/.gbrain-owner.json.11111111-2222-3333-4444-555555555555.tmp']);
+    `.tenxbrain-owner-${'0'.repeat(64)}.json`, 'brain/.tenxbrain-owner.json', 'brain/.tenxbrain-owner.json.11111111-2222-3333-4444-555555555555.tmp']);
   const fix = check!.fix as { argv: string[]; actor: string; verify: { argv: string[] } };
   expect(fix.actor).toBe('user');
   expect(fix.argv.slice(0, 5)).toEqual(['git', '-C', tracked, 'rm', '--cached']);
   expect(fix.argv.slice(5).sort()).toEqual(details.tracked[0]!.paths.sort());
-  expect(fix.verify.argv).toEqual(['gbrain', 'doctor', '--only', 'tracked_ownership_marker', '--json']);
+  expect(fix.verify.argv).toEqual(['tenxbrain', 'doctor', '--only', 'tracked_ownership_marker', '--json']);
 
   git(tracked, ['rm', '-q', '--cached', ...details.tracked[0]!.paths]);
   check = await trackedOwnershipMarkerCheck(engine);

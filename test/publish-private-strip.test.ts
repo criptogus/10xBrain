@@ -37,19 +37,19 @@ describe('makeShareable drops every private section, whatever comes before it (#
   }
 
   test('facts and takes fences are dropped with their headings', () => {
-    const input = '# Test\n\nBody.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility |\n|---|---|---|---|---|\n| 1 | ' + SECRET + ' | fact | 1.0 | private |\n<!--- gbrain:facts:end -->\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | claim |\n|---|---|\n| 1 | take ' + SECRET + ' |\n<!--- gbrain:takes:end -->\n\nAfter.\n';
+    const input = '# Test\n\nBody.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility |\n|---|---|---|---|---|\n| 1 | ' + SECRET + ' | fact | 1.0 | private |\n<!--- tenxbrain:facts:end -->\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | claim |\n|---|---|\n| 1 | take ' + SECRET + ' |\n<!--- tenxbrain:takes:end -->\n\nAfter.\n';
     const out = makeShareable(input);
     expect(out).not.toContain(SECRET);
-    expect(out).not.toContain('gbrain:');
+    expect(out).not.toContain('tenxbrain:');
     expect(out).toBe('# Test\n\nBody.\n\nAfter.');
   });
 
-  test('any other gbrain fence is dropped', () => {
-    expect(makeShareable('# Test\n\nBody.\n\n<!-- gbrain:links:begin -->\n- ' + SECRET + '\n<!-- gbrain:links:end -->\n\nAfter.\n')).toBe('# Test\n\nBody.\n\nAfter.');
+  test('any other tenxbrain fence is dropped', () => {
+    expect(makeShareable('# Test\n\nBody.\n\n<!-- tenxbrain:links:begin -->\n- ' + SECRET + '\n<!-- tenxbrain:links:end -->\n\nAfter.\n')).toBe('# Test\n\nBody.\n\nAfter.');
   });
 
-  test('an unclosed gbrain fence drops everything after it', () => {
-    const out = makeShareable('# Test\n\nBody.\n\n<!--- gbrain:facts:begin -->\n| 1 | ' + SECRET + ' |\n\n## Later\n\nmore\n');
+  test('an unclosed tenxbrain fence drops everything after it', () => {
+    const out = makeShareable('# Test\n\nBody.\n\n<!--- tenxbrain:facts:begin -->\n| 1 | ' + SECRET + ' |\n\n## Later\n\nmore\n');
     expect(out).not.toContain(SECRET);
     expect(out).toBe('# Test\n\nBody.');
   });
@@ -88,7 +88,7 @@ describe('makeShareable stays fast on long whitespace lines', () => {
   });
 });
 
-describe('gbrain publish --markdown writes the stripped page for other renderers (brain-pdf)', () => {
+describe('tenxbrain publish --markdown writes the stripped page for other renderers (brain-pdf)', () => {
   test('writes the same stripped markdown publish shares, and no HTML', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'publish-md-'));
     try {
@@ -147,7 +147,7 @@ describe('gbrain publish --markdown writes the stripped page for other renderers
   });
 });
 
-describe('gbrain publish writes no private section into the HTML (#10020)', () => {
+describe('tenxbrain publish writes no private section into the HTML (#10020)', () => {
   test('bare ## Timeline stays out of the published file, title included', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'publish-10020-'));
     try {

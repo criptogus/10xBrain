@@ -22,7 +22,7 @@ const dirs: string[] = [];
 afterAll(() => { for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
 
 function makeTempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-default-timeout-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-default-timeout-'));
   dirs.push(dir);
   return dir;
 }

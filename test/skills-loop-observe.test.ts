@@ -1,20 +1,20 @@
 /**
  * Skill loop v2: the skill-saved hook folder and observed capture.
  *
- * 1. Protects: an owner-only executable in GBRAIN_HOME/.gbrain/hooks/skill-saved.d/
- *    gets each finished save line on stdin with only PATH, HOME, GBRAIN_HOME and
- *    GBRAIN_SKILL_SAVE_CURSOR, once per save, killed (with its process group) at
+ * 1. Protects: an owner-only executable in TENX_HOME/.tenxbrain/hooks/skill-saved.d/
+ *    gets each finished save line on stdin with only PATH, HOME, TENX_HOME and
+ *    TENX_SKILL_SAVE_CURSOR, once per save, killed (with its process group) at
  *    the limit, its outcome recorded; an unsafe hook or folder never runs; a
  *    save never waits on a hook. Observed capture records skills created,
  *    changed (helper files too) or deleted by hand in the folders a harness
- *    loads, once per change, never a save gbrain itself recorded, never a
+ *    loads, once per change, never a save tenxbrain itself recorded, never a
  *    folder a save is still filling, never a symlinked skill, and records
  *    nothing on its first look at a folder; the hook lane's SessionStart
  *    starts it.
  * 2. Fails when: a hook sees the parent's environment, runs twice, outlives
  *    its limit or slows a save; capture misses a hand edit, logs one change
- *    twice, or logs gbrain's own saves again.
- * 3. Scratch GBRAIN_HOME and HOME, no brain, no key (repo-less).
+ *    twice, or logs tenxbrain's own saves again.
+ * 3. Scratch TENX_HOME and HOME, no brain, no key (repo-less).
  */
 import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
@@ -38,9 +38,9 @@ function sandbox() {
   const root = mkdtempSync(join(tmpdir(), 'skobserve-'));
   dirs.push(root);
   const home = join(root, 'home');
-  const env: Record<string, string> = { ...process.env as Record<string, string>, HOME: home, GBRAIN_HOME: home, CODEX_HOME: join(home, '.codex'), CLAUDE_CONFIG_DIR: join(home, '.claude'), GBRAIN_TEST_PARENT_ONLY: 'parent-only-value' };
+  const env: Record<string, string> = { ...process.env as Record<string, string>, HOME: home, TENX_HOME: home, CODEX_HOME: join(home, '.codex'), CLAUDE_CONFIG_DIR: join(home, '.claude'), TENX_TEST_PARENT_ONLY: 'parent-only-value' };
   mkdirSync(join(home, '.claude', 'skills'), { recursive: true });
-  return { root, home, env, skills: join(home, '.claude', 'skills'), gb: join(home, '.gbrain') };
+  return { root, home, env, skills: join(home, '.claude', 'skills'), gb: join(home, '.tenxbrain') };
 }
 function skill(dir: string, name: string, body = 'Steps.') {
   mkdirSync(join(dir, name), { recursive: true });
@@ -71,15 +71,15 @@ async function holdLock(code: string, env?: NodeJS.ProcessEnv) {
 describe('skill-saved hooks', () => {
   test('a hook gets the save line on stdin with a scrubbed environment, once per save, and its outcome is recorded', async () => {
     const s = sandbox();
-    hook(s.gb, '50-capture', 'cat > "$GBRAIN_HOME/line.json"; /usr/bin/env > "$GBRAIN_HOME/env.txt"');
+    hook(s.gb, '50-capture', 'cat > "$TENX_HOME/line.json"; /usr/bin/env > "$TENX_HOME/env.txt"');
     const dir = skill(s.skills, 'weekly-report');
     const saved = recordSkillSave({ saver: 'manual', event: 'saved', dir, env: s.env });
     const line = JSON.parse(await until(() => existsSync(join(s.home, 'line.json')) && readFileSync(join(s.home, 'line.json'), 'utf8')));
     expect(line).toMatchObject({ id: saved.id, event: 'created', skill: 'weekly-report', tree_sha256: saved.tree_sha256 });
     const keys = (await until(() => { const t = existsSync(join(s.home, 'env.txt')) && readFileSync(join(s.home, 'env.txt'), 'utf8'); return t && t.length ? t : false; })).trim().split('\n').map(l => l.split('=')[0]);
-    for (const k of ['PATH', 'HOME', 'GBRAIN_HOME', 'GBRAIN_SKILL_SAVE_CURSOR']) expect(keys).toContain(k);
-    expect(keys).not.toContain('GBRAIN_TEST_PARENT_ONLY');
-    expect(keys.filter(k => !['PATH', 'HOME', 'GBRAIN_HOME', 'GBRAIN_SKILL_SAVE_CURSOR', 'PWD', 'SHLVL', '_', 'OLDPWD'].includes(k))).toEqual([]);
+    for (const k of ['PATH', 'HOME', 'TENX_HOME', 'TENX_SKILL_SAVE_CURSOR']) expect(keys).toContain(k);
+    expect(keys).not.toContain('TENX_TEST_PARENT_ONLY');
+    expect(keys.filter(k => !['PATH', 'HOME', 'TENX_HOME', 'TENX_SKILL_SAVE_CURSOR', 'PWD', 'SHLVL', '_', 'OLDPWD'].includes(k))).toEqual([]);
     const outcome = await until(() => readHookOutcomes(s.env).find(r => 'hook' in r && r.cursor === saved.cursor));
     expect(outcome).toMatchObject({ hook: '50-capture', outcome: 'ok' });
     const again = await runCli(['skills', 'hooks', 'run', saved.cursor, '--json'], { env: s.env, cwd: ROOT });
@@ -117,9 +117,9 @@ describe('skill-saved hooks', () => {
     expect(readHookOutcomes(s.env)).toEqual([]);
   });
 
-  test('the runner starts a compiled binary as itself, and runs from GBRAIN_HOME so a project bunfig.toml never loads', async () => {
+  test('the runner starts a compiled binary as itself, and runs from TENX_HOME so a project bunfig.toml never loads', async () => {
     const entry = process.argv[1]!;
-    process.argv[1] = '/$bunfs/root/gbrain';
+    process.argv[1] = '/$bunfs/root/tenxbrain';
     try {
       expect(hookRunnerArgv('v1.0123456789ab.1')).toEqual([process.execPath, 'skills', 'hooks', 'run', 'v1.0123456789ab.1']);
     } finally { process.argv[1] = entry; }
@@ -140,8 +140,8 @@ describe('skill-saved hooks', () => {
 
   test('a hook past its limit is killed with its process group, and the save did not wait for it', async () => {
     const s = sandbox();
-    const env = { ...s.env, GBRAIN_TEST_SKILL_HOOK_TIMEOUT_MS: '400' };
-    hook(s.gb, '10-slow', 'sleep 30 & echo $! > "$GBRAIN_HOME/child.pid"; wait');
+    const env = { ...s.env, TENX_TEST_SKILL_HOOK_TIMEOUT_MS: '400' };
+    hook(s.gb, '10-slow', 'sleep 30 & echo $! > "$TENX_HOME/child.pid"; wait');
     const dir = skill(s.skills, 'weekly-report');
     const t0 = performance.now();
     const saved = recordSkillSave({ saver: 'manual', event: 'saved', dir, env });
@@ -172,7 +172,7 @@ describe('skill-saved hooks', () => {
 
   test('doctor skill_save_hooks warns on an unsafe hook and on a hook whose last run failed', async () => {
     const s = sandbox();
-    await withEnv({ GBRAIN_HOME: s.home }, async () => {
+    await withEnv({ TENX_HOME: s.home }, async () => {
       const doctor = async () => (await skillSaveHooksEntry.run({} as never) as Check[])[0]!;
       expect(await doctor()).toMatchObject({ name: 'skill_save_hooks', status: 'ok', readiness_state: 'not_applicable' });
       hook(s.gb, '20-wide', 'exit 0', 0o770);
@@ -225,7 +225,7 @@ describe('observed capture', () => {
     expect(observed(s.env)).toEqual([['created', 'meeting-prep'], ['updated', 'weekly-report'], ['deleted', 'meeting-prep']]);
   });
 
-  test('a save gbrain recorded is not observed again, and a folder a save is filling is left alone', () => {
+  test('a save tenxbrain recorded is not observed again, and a folder a save is filling is left alone', () => {
     const s = sandbox();
     const dir = skill(s.skills, 'weekly-report');
     run(s.env);
@@ -253,7 +253,7 @@ describe('observed capture', () => {
     expect(observed(s.env)).toEqual([['updated', 'weekly-report']]);
   });
 
-  test('a skill put back by hand after gbrain recorded its deletion is logged as created', () => {
+  test('a skill put back by hand after tenxbrain recorded its deletion is logged as created', () => {
     const s = sandbox();
     const dir = skill(s.skills, 'weekly-report');
     run(s.env);
@@ -263,7 +263,7 @@ describe('observed capture', () => {
     expect(run(s.env).logged.map(l => [l.event, l.skill])).toEqual([['created', 'weekly-report']]);
   });
 
-  test('a skill gbrain saved and then removed by hand before the next capture is logged as deleted', () => {
+  test('a skill tenxbrain saved and then removed by hand before the next capture is logged as deleted', () => {
     const s = sandbox();
     run(s.env);
     const dir = skill(s.skills, 'weekly-report');
@@ -344,16 +344,16 @@ describe('observed capture', () => {
 
   test('the Claude Code SessionStart hook starts a capture that records a hand-made skill', async () => {
     const s = sandbox();
-    const bin = join(s.root, 'gbrain');
+    const bin = join(s.root, 'tenxbrain');
     writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
     chmodSync(bin, 0o755);
-    const env: Record<string, string> = { ...s.env, PATH: '/usr/bin:/bin', GBRAIN_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: '', CODEX_HOME: '' };
+    const env: Record<string, string> = { ...s.env, PATH: '/usr/bin:/bin', TENX_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: '', CODEX_HOME: '' };
     for (const k of Object.keys(env)) if (env[k] === '') delete env[k];
     skill(s.skills, 'weekly-report');
-    const setup = await runCli(['setup', 'claude-code', '--instructions-only', '--skill-loading', 'resolve', '--gbrain-bin', bin], { env, cwd: s.root });
+    const setup = await runCli(['setup', 'claude-code', '--instructions-only', '--skill-loading', 'resolve', '--tenxbrain-bin', bin], { env, cwd: s.root });
     expect(setup.exitCode, setup.stderr + setup.stdout).toBe(0);
     const doc = JSON.parse(readFileSync(join(s.home, '.claude', 'settings.json'), 'utf8'));
-    const start = (doc.hooks.SessionStart as any[]).flatMap(g => g.hooks).map(h => h.command as string).find(c => c.includes('GBRAIN_HOOK_LANE=skill-resolver'))!;
+    const start = (doc.hooks.SessionStart as any[]).flatMap(g => g.hooks).map(h => h.command as string).find(c => c.includes('TENX_HOOK_LANE=skill-resolver'))!;
     const fire = async () => {
       const p = Bun.spawn(['sh', '-c', start], { env, cwd: s.root, stdin: new TextEncoder().encode(JSON.stringify({ source: 'startup', session_id: 's1', hook_event_name: 'SessionStart', cwd: s.root })), stdout: 'pipe', stderr: 'pipe' });
       expect(await p.exited).toBe(0);
@@ -372,7 +372,7 @@ describe('observed capture', () => {
     const s = sandbox();
     run(s.env); // seed baseline
     const logFile = join(s.home, 'runner-pids.log');
-    hook(s.gb, '50-track', 'printf "%s %s\n" "$PPID" "$GBRAIN_SKILL_SAVE_CURSOR" >> ' + JSON.stringify(logFile));
+    hook(s.gb, '50-track', 'printf "%s %s\n" "$PPID" "$TENX_SKILL_SAVE_CURSOR" >> ' + JSON.stringify(logFile));
     for (let i = 1; i <= 12; i++) skill(s.skills, 'batch-skill-' + String(i).padStart(2, '0'));
     const res = run(s.env);
     expect(res.logged).toHaveLength(12);
@@ -397,7 +397,7 @@ describe('observed capture', () => {
   test('out-of-order save-id burst across outcome trim preserves contiguous horizon within active window AND bounds stale gaps past 2100 saves', async () => {
     const s = sandbox();
     const outFile = join(s.home, 'horizon-hits.log');
-    hook(s.gb, '50-horizon', 'printf "%s\n" "$GBRAIN_SKILL_SAVE_CURSOR" >> ' + JSON.stringify(outFile));
+    hook(s.gb, '50-horizon', 'printf "%s\n" "$TENX_SKILL_SAVE_CURSOR" >> ' + JSON.stringify(outFile));
     const hookState = join(s.gb, 'skill-save-hooks');
     mkdirSync(hookState, { recursive: true });
     const gen = 'deadbeef0001';
@@ -405,7 +405,7 @@ describe('observed capture', () => {
     const makeSaveLine = (id: number) => JSON.stringify({
       v: 1,
       at: '2026-12-01T00:00:00.000Z',
-      saver: 'gbrain-observe',
+      saver: 'tenxbrain-observe',
       event: 'saved',
       skill: `s-${id}`,
       dir: join(s.skills, `s-${id}`),
@@ -453,9 +453,9 @@ describe('observed capture', () => {
     const outFile = join(s.home, 'batch-hits.log');
     const d1 = skill(s.skills, 'batch-one');
     const d2 = skill(s.skills, 'batch-two');
-    const c1 = recordSkillSave({ saver: 'gbrain-activate', event: 'saved', dir: d1, extra: { skill: 'batch-one' }, env: s.env })!.cursor;
-    const c2 = recordSkillSave({ saver: 'gbrain-activate', event: 'saved', dir: d2, extra: { skill: 'batch-two' }, env: s.env })!.cursor;
-    hook(s.gb, '50-batch', 'printf "%s\n" "$GBRAIN_SKILL_SAVE_CURSOR" >> ' + JSON.stringify(outFile));
+    const c1 = recordSkillSave({ saver: 'tenxbrain-activate', event: 'saved', dir: d1, extra: { skill: 'batch-one' }, env: s.env })!.cursor;
+    const c2 = recordSkillSave({ saver: 'tenxbrain-activate', event: 'saved', dir: d2, extra: { skill: 'batch-two' }, env: s.env })!.cursor;
+    hook(s.gb, '50-batch', 'printf "%s\n" "$TENX_SKILL_SAVE_CURSOR" >> ' + JSON.stringify(outFile));
     const batchName = 'batch-112233445566aabb.json';
     const hookState = join(s.gb, 'skill-save-hooks');
     mkdirSync(hookState, { recursive: true, mode: 0o700 });
@@ -477,7 +477,7 @@ describe('observed capture', () => {
   test('Pass 3 regression: active batch file prevents outcome-trim horizon from advancing past lagging batch cursors', async () => {
     const s = sandbox();
     const outFile = join(s.home, 'lagging-batch.log');
-    hook(s.gb, '50-lag', 'printf "%s\n" "$GBRAIN_SKILL_SAVE_CURSOR" >> ' + JSON.stringify(outFile));
+    hook(s.gb, '50-lag', 'printf "%s\n" "$TENX_SKILL_SAVE_CURSOR" >> ' + JSON.stringify(outFile));
     const hookState = join(s.gb, 'skill-save-hooks');
     mkdirSync(hookState, { recursive: true, mode: 0o700 });
     const gen = 'cafebabe0002';
@@ -485,7 +485,7 @@ describe('observed capture', () => {
     const makeSaveLine = (id: number) => JSON.stringify({
       v: 1,
       at: '2026-12-01T00:00:00.000Z',
-      saver: 'gbrain-observe',
+      saver: 'tenxbrain-observe',
       event: 'saved',
       skill: `lag-${id}`,
       dir: join(s.skills, `lag-${id}`),

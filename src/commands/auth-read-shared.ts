@@ -9,7 +9,7 @@ import type { RescopeTokenResult } from '../core/grants/legacy-token.ts';
 export async function assertActiveSourceIds(engine: BrainEngine, ids: string[]): Promise<void> {
   const rows = await engine.executeRaw<{ id: string }>('SELECT id FROM sources WHERE id = ANY($1::text[]) AND archived IS NOT TRUE', [ids]);
   const missing = ids.filter(id => !rows.some(r => r.id === id));
-  if (missing.length) throw new GrantError('invalid_grant', `Unknown or archived source: ${missing.join(', ')} (see gbrain sources list)`);
+  if (missing.length) throw new GrantError('invalid_grant', `Unknown or archived source: ${missing.join(', ')} (see tenxbrain sources list)`);
 }
 
 /**
@@ -27,7 +27,7 @@ export async function readSetLines(engine: BrainEngine, grant: Pick<PrincipalGra
   const shared = await sharedReadSources(sqlQueryForEngine(engine), member).catch(() => null);
   const lines = [`  writes: ${write}. reads: ${stored.join(', ')}, plus every shared source (now: ${shared ? shared.join(', ') : 'unreadable, so only the sources listed'}; `
     + 'sources shared later join automatically; guest sources and other members\' own sources are never included).'];
-  if (shared && shared.every(id => id === 'default')) lines.push('  No other source is shared yet; share one with gbrain sources federate <id>.');
+  if (shared && shared.every(id => id === 'default')) lines.push('  No other source is shared yet; share one with tenxbrain sources federate <id>.');
   return lines;
 }
 
@@ -51,12 +51,12 @@ export function readsChangeLines(reads: RescopeTokenResult['reads'], before: boo
   if (after) {
     lines.push(`  Reads: ${reads.after.join(', ') || 'nothing'} (every shared source, now: ${reads.shared_now?.join(', ') ?? 'unreadable'}; sources shared later join automatically; `
       + 'guest sources and other members\' own sources are never included)');
-    if (reads.shared_now?.every(id => id === 'default')) lines.push('  No other source is shared yet; share one with gbrain sources federate <id>.');
+    if (reads.shared_now?.every(id => id === 'default')) lines.push('  No other source is shared yet; share one with tenxbrain sources federate <id>.');
   } else if (JSON.stringify(reads.before) !== JSON.stringify(reads.after)) {
     lines.push(`  Reads: ${reads.before.join(', ') || 'nothing'} -> ${reads.after.join(', ') || 'nothing'}`);
   }
   if (reads.stops_reading.length) {
-    lines.push(`  This key stops reading: ${reads.stops_reading.join(', ')}.${after || before || !reads.after.length ? '' : ` Add --read-shared on to keep reading every shared source (gbrain auth rescope ${target} --read-shared on).`}`);
+    lines.push(`  This key stops reading: ${reads.stops_reading.join(', ')}.${after || before || !reads.after.length ? '' : ` Add --read-shared on to keep reading every shared source (tenxbrain auth rescope ${target} --read-shared on).`}`);
   }
   return lines;
 }
@@ -69,7 +69,7 @@ export function parseCreateSourceFlags(rest: string[]): { sources?: string[]; re
     return { error: 'the sources flag requires a value: the write source first, then any other sources it reads (e.g. private-alice-example)' };
   }
   const sources = sourcesValue !== undefined ? [...new Set(sourcesValue.split(',').map(s => s.trim()).filter(Boolean))] : undefined;
-  if (sources !== undefined && sources.length === 0) return { error: 'the sources flag needs at least one source id (to mint a key that reads nothing, mint it and run gbrain auth rescope --sources none)' };
+  if (sources !== undefined && sources.length === 0) return { error: 'the sources flag needs at least one source id (to mint a key that reads nothing, mint it and run tenxbrain auth rescope --sources none)' };
   const sharedIdx = rest.indexOf('--read-shared');
   const sharedValue = sharedIdx >= 0 ? rest[sharedIdx + 1] : undefined;
   if (sharedIdx >= 0 && sharedValue !== 'on' && sharedValue !== 'off') return { error: 'the read-shared flag requires on or off' };

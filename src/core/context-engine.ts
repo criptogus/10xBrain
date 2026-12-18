@@ -1,5 +1,5 @@
 /**
- * GBrain Context Engine for OpenClaw
+ * TenxBrain Context Engine for OpenClaw
  *
  * Deterministic context injection: runs on every `assemble()` call to inject
  * structured temporal, spatial, and operational context into the system prompt.
@@ -172,8 +172,8 @@ export function __resetSdkLoadStateForTests(): void {
   _buildMemorySystemPromptAddition = undefined;
 }
 
-export const ENGINE_ID = 'gbrain-context';
-export const ENGINE_NAME = 'GBrain Context Engine';
+export const ENGINE_ID = 'tenxbrain-context';
+export const ENGINE_NAME = 'TenxBrain Context Engine';
 /**
  * Engine contract version — bumps when the engine's public method shape
  * changes (ContextEngine interface, AssembleResult fields, etc), NOT when
@@ -187,7 +187,7 @@ export const ENGINE_NAME = 'GBrain Context Engine';
 // keep working, so the host-side pluginApi floor is unchanged.
 // 0.3.0 (cathedral 5): assemble() now CONSUMES `sessionId ?? sessionKey`
 // (checkpoint-block injection) and compact() returns an additive
-// `result.gbrain_checkpoint` bag from the pre-delegate checkpoint step.
+// `result.tenxbrain_checkpoint` bag from the pre-delegate checkpoint step.
 // Additive + fail-open — hosts that pass neither id simply never see the
 // block, and the compact bag rides the existing untyped `result` extension.
 export const ENGINE_API_VERSION = '0.3.0';
@@ -726,7 +726,7 @@ function formatEventShort(evt: CalendarEvent, tz: string): string {
 
 function formatContextBlock(ctx: LiveContext): string {
   const lines: string[] = [
-    `## Live Context (deterministic, injected by gbrain-context engine)`,
+    `## Live Context (deterministic, injected by tenxbrain-context engine)`,
   ];
 
   // Time/Day vs Timezone-unavailable branch.
@@ -840,14 +840,14 @@ async function engineCorpusDir(
   dbCorpusCache?: { current: DbCorpusDirCacheEntry | null },
 ): Promise<string> {
   const configured = cfg?.dream?.synthesize?.session_corpus_dir;
-  const { ensureGbrainHome, resolveGbrainHome } = await import('./gbrain-home.ts');
+  const { ensuretenxbrainHome, resolvetenxbrainHome } = await import('./tenxbrain-home.ts');
   const { mkdirSync } = await import('node:fs');
   const { isAbsolute, join: joinPath } = await import('node:path');
   let home: string;
   try {
-    home = ensureGbrainHome();
+    home = ensuretenxbrainHome();
   } catch {
-    home = resolveGbrainHome();
+    home = resolvetenxbrainHome();
   }
   const dbDir = dbCorpusCache ? await readDbCorpusDirBounded(cfg as never, dbCorpusCache) : null;
   const dir = resolveCorpusDirValue(dbDir, configured, joinPath(home, 'transcripts', 'corpus'), isAbsolute);
@@ -977,7 +977,7 @@ async function rung3WriterHeld(engine: BrainEngine, sourceId: string): Promise<b
 
 // ── Engine Implementation ───────────────────────────────────────────────
 
-export function createGBrainContextEngine(ctx: {
+export function createTenxBrainContextEngine(ctx: {
   workspaceDir?: string;
   /**
    * Retrieval Reflex (#1981, D1=A): optional host-provided resolver. When the
@@ -1187,8 +1187,8 @@ export function createGBrainContextEngine(ctx: {
     // identical compaction dedups on content_hash inside the helper. The
     // whole block is fail-open for the checkpoint: any refusal in here can
     // never change the checkpoint's status. cfg was loaded fresh THIS call,
-    // so `gbrain config set …enabled false` applies on the next compaction
-    // without a gateway restart (GBRAIN_MEMORABLE, an env, needs one).
+    // so `tenxbrain config set …enabled false` applies on the next compaction
+    // without a gateway restart (TENX_MEMORABLE, an env, needs one).
     // This lane NEVER compacts the receipts file — the hook lane is the ONE
     // compactor of session-receipts.jsonl
     // (same single-rewriter rule as the relay-file trim: two processes doing
@@ -1437,11 +1437,11 @@ export function createGBrainContextEngine(ctx: {
         records: [params?.runtimeContext as Record<string, unknown> | undefined, params?.sessionTarget as Record<string, unknown> | undefined, params as Record<string, unknown> | undefined],
         policy: ctx.sessionScopePolicy,
       });
-      if (compactScope.reason === 'agent_excluded') return { ok: true, compacted: false, reason: 'gbrain_context_disabled' };
-      let gbrainCheckpoint: Record<string, unknown>;
+      if (compactScope.reason === 'agent_excluded') return { ok: true, compacted: false, reason: 'tenxbrain_context_disabled' };
+      let tenxbrainCheckpoint: Record<string, unknown>;
       const checkpointStart = Date.now();
       if (!compactScope.ownerBrainAllowed) {
-        gbrainCheckpoint = { status: 'skipped', reason: 'non_owner_session' };
+        tenxbrainCheckpoint = { status: 'skipped', reason: 'non_owner_session' };
       } else {
         activeCoreLane().compacted(sanitizeEngineSessionId(params?.sessionId ?? params?.sessionKey ?? null));
         try {
@@ -1457,7 +1457,7 @@ export function createGBrainContextEngine(ctx: {
             }
           });
           try {
-            gbrainCheckpoint = await Promise.race([
+            tenxbrainCheckpoint = await Promise.race([
               runCompactCheckpoint(params, () => deadline.signal.aborted),
               budget,
             ]);
@@ -1465,16 +1465,16 @@ export function createGBrainContextEngine(ctx: {
             if (timer) clearTimeout(timer);
           }
         } catch {
-          gbrainCheckpoint = { status: 'skipped', reason: 'error' };
+          tenxbrainCheckpoint = { status: 'skipped', reason: 'error' };
         }
       }
-      await recordOpenclawCompact(gbrainCheckpoint, Date.now() - checkpointStart);
+      await recordOpenclawCompact(tenxbrainCheckpoint, Date.now() - checkpointStart);
       const plan = planCompactWithFolding({ store: activeFoldStore(activeFoldingCfg), config: activeFoldingCfg, sessionId: foldSid, sessionKey: foldKey, currentTokenCount: params?.currentTokenCount, tokenBudget: params?.tokenBudget, customInstructions: params?.customInstructions, reason: typeof params?.reason === 'string' ? params.reason : undefined, compactionTarget: typeof params?.compactionTarget === 'string' ? params.compactionTarget : undefined });
       if (plan.action === 'fold') {
-        return { ok: true, compacted: true, result: { tokensBefore: plan.tokensBefore, gbrain_checkpoint: gbrainCheckpoint, gbrain_fold: { path: 'fold', tokensBefore: plan.tokensBefore, tokenBudget: plan.tokenBudget } } };
+        return { ok: true, compacted: true, result: { tokensBefore: plan.tokensBefore, tenxbrain_checkpoint: tenxbrainCheckpoint, tenxbrain_fold: { path: 'fold', tokensBefore: plan.tokensBefore, tokenBudget: plan.tokenBudget } } };
       }
       const delegated = (await _delegateCompactionToRuntime?.(params)) ?? { ok: true, compacted: false, reason: 'no-runtime' };
-      return { ...delegated, result: { ...(delegated.result ?? {}), gbrain_checkpoint: gbrainCheckpoint, ...(plan.reason !== 'disabled' ? { gbrain_fold: { path: 'runtime_fallback', reason: plan.reason } } : {}) } };
+      return { ...delegated, result: { ...(delegated.result ?? {}), tenxbrain_checkpoint: tenxbrainCheckpoint, ...(plan.reason !== 'disabled' ? { tenxbrain_fold: { path: 'runtime_fallback', reason: plan.reason } } : {}) } };
     },
     async unfold(params) {
       const cfg = resolveContextFoldingConfig(ctx.contextFolding);

@@ -5,8 +5,8 @@
  * and ledger growth (rows and on-disk bytes of derived_generations and derived_generation_items). Postgres runs 8
  * publishers at once; PGLite has one connection. It reports numbers and asserts only that every publication landed:
  * the plan sets no threshold. Every lane runs it at SMOKE_ORIGINS, so the concurrent publish path runs against each
- * arm's own database; the measured run (GBRAIN_TEST_GENERATION_LOAD=1) defaults to 10000 origins, and
- * GBRAIN_TEST_GENERATION_LOAD_ORIGINS sets either size.
+ * arm's own database; the measured run (TENX_TEST_GENERATION_LOAD=1) defaults to 10000 origins, and
+ * TENX_TEST_GENERATION_LOAD_ORIGINS sets either size.
  */
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ import { withEnv } from '../helpers/with-env.ts';
 import { pathologicalArms } from './harness.ts';
 
 const SMOKE_ORIGINS = 200;
-const ORIGINS = Number(process.env.GBRAIN_TEST_GENERATION_LOAD_ORIGINS ?? (process.env.GBRAIN_TEST_GENERATION_LOAD === '1' ? 10000 : SMOKE_ORIGINS));
+const ORIGINS = Number(process.env.TENX_TEST_GENERATION_LOAD_ORIGINS ?? (process.env.TENX_TEST_GENERATION_LOAD === '1' ? 10000 : SMOKE_ORIGINS));
 
 const percentile = (values: number[], p: number) => { const sorted = [...values].sort((a, b) => a - b); return sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)]! : 0; };
 const atomMarkdown = (origin: string, title: string) => '---\ntype: atom\ntitle: ' + title + '\natom_type: insight\nsource_slug: ' + origin + '\nextracted_by: extract_atoms-load\n---\n' + title + '.\n';
@@ -35,9 +35,9 @@ async function ledgerSize(engine: BrainEngine) {
 for (const { backend, databaseUrl } of pathologicalArms()) {
   describe('GBRA-161 PR 1b generation load probe (' + backend + ')', () => {
     test(ORIGINS + ' origins: two generations each; lock-wait percentiles and ledger growth', async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-g1-load-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-g1-load-'));
       try {
-        await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
           const proto = Object.getPrototypeOf(engine) as BrainEngine;
           const pageLocks: number[] = []; const keyLocks: number[] = [];
@@ -46,7 +46,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
             const started = performance.now(); try { return await lockPageKeys.apply(this, args); } finally { pageLocks.push(performance.now() - started); }
           };
           proto.executeRaw = async function (this: BrainEngine, ...args: Parameters<BrainEngine['executeRaw']>) {
-            const keyed = typeof args[1]?.[0] === 'string' && String(args[1][0]).startsWith('gbrain:generation:');
+            const keyed = typeof args[1]?.[0] === 'string' && String(args[1][0]).startsWith('tenxbrain:generation:');
             const started = performance.now();
             try { return await (executeRaw as (...a: unknown[]) => Promise<unknown>).apply(this, args); } finally { if (keyed) keyLocks.push(performance.now() - started); }
           } as BrainEngine['executeRaw'];
@@ -83,7 +83,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
             const report = { backend, origins: ORIGINS, workers, seed_ms: Math.round(seedMs), ledger_before: empty, passes: [first, second],
               ledger_bytes_per_origin: +(((second.ledger.generation_bytes + second.ledger.item_bytes) - (empty.generation_bytes + empty.item_bytes)) / ORIGINS).toFixed(1) };
             console.log('[generation-load] ' + JSON.stringify(report));
-            if (process.env.GBRAIN_TEST_GENERATION_LOAD_OUT) writeFileSync(process.env.GBRAIN_TEST_GENERATION_LOAD_OUT + '.' + backend + '.json', JSON.stringify(report, null, 1));
+            if (process.env.TENX_TEST_GENERATION_LOAD_OUT) writeFileSync(process.env.TENX_TEST_GENERATION_LOAD_OUT + '.' + backend + '.json', JSON.stringify(report, null, 1));
             expect([first.published, second.published]).toEqual([ORIGINS, ORIGINS]);
             const [{ retired }] = await engine.executeRaw<{ retired: number }>("SELECT count(*)::int AS retired FROM pages WHERE type='atom' AND deleted_at IS NOT NULL");
             expect(Number(retired)).toBe(ORIGINS);

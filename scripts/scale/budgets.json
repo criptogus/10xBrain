@@ -1,6 +1,6 @@
 {
   "calibration": {
-    "note": "Report-only budgets at 3x the first calibration run's p50 (O-CEO-9). Written by `bun run test:scale -- --calibrate`. get_health is timed with its memo off (GBRAIN_HEALTH_CACHE_TTL_MS=0).",
+    "note": "Report-only budgets at 3x the first calibration run's p50 (O-CEO-9). Written by `bun run test:scale -- --calibrate`. get_health is timed with its memo off (TENX_HEALTH_CACHE_TTL_MS=0).",
     "postgres:10000": "Ubicloud standard-8 (the scale-tier runner size), bun 1.4.2, pgvector/pgvector:pg16, seed 1, branch capy/f1-lane-f4c-scale-tier, 2026-10-03",
     "pglite:10000": "Ubicloud standard-8 (the scale-tier runner size), bun 1.4.2, seed 1, dense scale vectors, branch capy/foundations-1 (planner stats on), 2026-10-03"
   },

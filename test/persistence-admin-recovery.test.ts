@@ -22,7 +22,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 for (const kind of backends) describe(`writer recovery (${kind})`, () => {
-  const directory = mkdtempSync(join(tmpdir(), 'gbrain-admin-recovery-'));
+  const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-recovery-'));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -36,7 +36,7 @@ for (const kind of backends) describe(`writer recovery (${kind})`, () => {
     const source = `recovery-${randomUUID().slice(0, 8)}`;
     writeFileSync(join(root, 'note.md'), 'Canonical example');
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, root]);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined }, async () => {
       await runPersistenceAdministration(engine, 'writer_claim', { source_id: source, path: root, ...await reviewedWriterIntent(engine, 'writer_claim') });
       await run({ root, home, source, binding: (await getWorktreeBinding(engine, source))! });
     });
@@ -97,7 +97,7 @@ for (const kind of backends) describe(`writer recovery (${kind})`, () => {
   }), 15_000);
   test('self-transfer refuses another host, malformed identity and post-prepare token replacement', () => fixture(async f => {
     const otherHome = join(f.home, 'other-host'); mkdirSync(otherHome);
-    await withEnv({ GBRAIN_HOME: otherHome }, async () => {
+    await withEnv({ TENX_HOME: otherHome }, async () => {
       localHostId();
       await expect(administer('writer_transfer_prepare', { source_id: f.source, self_transfer: true })).rejects.toMatchObject({ code: 'permission_denied' });
     });
@@ -132,7 +132,7 @@ for (const kind of backends) describe(`writer recovery (${kind})`, () => {
   test('a verified successor can repair its root without rewriting the original reservation host', () => fixture(async f => {
     const first = await administer('writer_transfer_prepare', { source_id: f.source }) as any;
     const otherHome = join(f.home, 'successor-home'); mkdirSync(otherHome);
-    await withEnv({ GBRAIN_HOME: otherHome }, async () => {
+    await withEnv({ TENX_HOME: otherHome }, async () => {
       await administer('writer_transfer_accept', { source_id: f.source, path: f.root, expected_epoch: first.owner_epoch, manifest: first.manifest.digest });
       drift(f.root);
       const prepared = await administer('writer_transfer_prepare', { source_id: f.source, self_transfer: true }) as any;

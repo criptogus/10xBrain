@@ -8,12 +8,12 @@
  *
  * The writer's tier reaches the trigger through transaction-local settings
  * that the attribution seam sets (persistence/context.ts):
- *   gbrain.write_trust_tier       the effective tier (trust/tier.ts computes it once)
- *   gbrain.write_origin           its origin record, JSON text
- *   gbrain.write_trust_promotion  a tier ceiling for an explicit raise (owner confirmation, CEO-9)
- *   gbrain.write_trust_backfill   'on' for the deterministic backfill (CEO-10)
- *   gbrain.write_trust_keep       comma list of tables whose content rewrites in this scope keep the
- *                                 stored tier: a gbrain-managed fence edit (remember/takes fence append,
+ *   tenxbrain.write_trust_tier       the effective tier (trust/tier.ts computes it once)
+ *   tenxbrain.write_origin           its origin record, JSON text
+ *   tenxbrain.write_trust_promotion  a tier ceiling for an explicit raise (owner confirmation, CEO-9)
+ *   tenxbrain.write_trust_backfill   'on' for the deterministic backfill (CEO-10)
+ *   tenxbrain.write_trust_keep       comma list of tables whose content rewrites in this scope keep the
+ *                                 stored tier: a tenxbrain-managed fence edit (remember/takes fence append,
  *                                 forget or accept strike) rewrites the page body without authoring it,
  *                                 and the fence row carries its own tier (ENG-1)
  *
@@ -25,7 +25,7 @@
  *   (operator_curated or higher) restamps the row to its tier; any lower
  *   writer (or none, read as `unknown`) sets min(prior tier, writer tier).
  * - UPDATE that changes no content column keeps the stored tier, and so does
- *   a content change on a table named by gbrain.write_trust_keep (a fence
+ *   a content change on a table named by tenxbrain.write_trust_keep (a fence
  *   edit; it can still lower, never raise).
  * - An UPDATE that sets a higher tier is honored under a covering promotion
  *   ceiling, or under the backfill setting from `unknown` to anything below
@@ -35,10 +35,10 @@
  * - Guest sources (GBRA-504, guest-notes migration): a pages row in a source listed in
  *   guest_sources never ends above that source's trust_ceiling, on every exit;
  *   creating it or changing its content needs the principal of
- *   gbrain.write_principal_kind/_id on the source's writer list; facts, takes
+ *   tenxbrain.write_principal_kind/_id on the source's writer list; facts, takes
  *   and timeline rows there are refused. GUEST_AWARE_STAMP_TIER_FUNCTION.
  *
- * `gbrain.write_trust_promotion` protects against bugs, not against a process
+ * `tenxbrain.write_trust_promotion` protects against bugs, not against a process
  * holding a raw database connection, which can set any setting.
  */
 import { HASH_EPHEMERAL_FRONTMATTER_KEYS } from '../utils.ts';
@@ -81,9 +81,9 @@ export const TRUST_TIER_TRIGGER = 'trust_tier_stamp';
 export const TRUST_VERSION_TRIGGER = 'page_versions_trust_snapshot';
 /** Triggers that must fire before the tier trigger on the same row (PostgreSQL fires same-timing triggers by name). */
 export const TRUST_TIER_TRIGGER_PREDECESSORS: Readonly<Record<TrustTable, readonly string[]>> = {
-  facts: ['facts_preserve_withdrawal', 'gbrain_write_attribution', 'managed_writer_guard'],
-  takes: ['gbrain_write_attribution', 'managed_writer_guard'],
-  timeline_entries: ['gbrain_write_attribution', 'managed_writer_guard'],
+  facts: ['facts_preserve_withdrawal', 'tenxbrain_write_attribution', 'managed_writer_guard'],
+  takes: ['tenxbrain_write_attribution', 'managed_writer_guard'],
+  timeline_entries: ['tenxbrain_write_attribution', 'managed_writer_guard'],
   pages: ['managed_writer_guard', 'pages_knowledge_revision', 'pages_revision_attribution', 'trg_pages_search_vector'],
 };
 
@@ -101,13 +101,13 @@ const contentChanged = (table: TrustTable, columns: readonly string[] = TRUST_CO
 const refuse = (message: string, detail: string) => `RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='trust_raise_refused: ${message}',
       TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='trust_tier_guard', DETAIL=${detail}`;
 const SETTINGS = `
-  writer := NULLIF(current_setting('gbrain.write_trust_tier', true), '');
-  origin_text := NULLIF(current_setting('gbrain.write_origin', true), '');
-  promo := NULLIF(current_setting('gbrain.write_trust_promotion', true), '');
-  backfill := COALESCE(current_setting('gbrain.write_trust_backfill', true), '') = 'on';
-  keep := TG_TABLE_NAME = ANY(string_to_array(COALESCE(current_setting('gbrain.write_trust_keep', true), ''), ','));
+  writer := NULLIF(current_setting('tenxbrain.write_trust_tier', true), '');
+  origin_text := NULLIF(current_setting('tenxbrain.write_origin', true), '');
+  promo := NULLIF(current_setting('tenxbrain.write_trust_promotion', true), '');
+  backfill := COALESCE(current_setting('tenxbrain.write_trust_backfill', true), '') = 'on';
+  keep := TG_TABLE_NAME = ANY(string_to_array(COALESCE(current_setting('tenxbrain.write_trust_keep', true), ''), ','));
   IF ${rank('writer')} = 0 AND writer IS NOT NULL OR ${rank('promo')} = 0 AND promo IS NOT NULL THEN
-    RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='gbrain trust setting names no tier', CONSTRAINT='trust_tier_guard';
+    RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='tenxbrain trust setting names no tier', CONSTRAINT='trust_tier_guard';
   END IF;`;
 
 /** A guest page's content for the writer backstop: every content column but deleted_at, so soft delete and restore pass. */
@@ -117,15 +117,15 @@ const guestRefuse = (code: string, message: string) => `RAISE EXCEPTION USING ER
 const CHANGED_CHAIN = `${TRUST_TABLES.map((table, index) => `${index === 0 ? 'IF' : 'ELSIF'} TG_TABLE_NAME = '${table}' THEN
     changed := ${contentChanged(table)};`).join('\n  ')}
   ELSE
-    RAISE EXCEPTION 'gbrain_stamp_trust_tier is not classified for table %', TG_TABLE_NAME;
+    RAISE EXCEPTION 'tenxbrain_stamp_trust_tier is not classified for table %', TG_TABLE_NAME;
   END IF;`;
 /**
  * GBRA-504: the guest-source rules, run before anything else. A page in a guest
  * source (guest_sources, one primary-key probe) may be inserted, or have a
  * content column other than deleted_at changed (moves in or out included), only
  * by a principal on the source's writer list, read from the attribution
- * settings, and only by a guest note: its publication sets gbrain.guest_note to
- * its gbrain.write_request (guests/admission.ts assertGuestWriterAtPublication), so a
+ * settings, and only by a guest note: its publication sets tenxbrain.guest_note to
+ * its tenxbrain.write_request (guests/admission.ts assertGuestWriterAtPublication), so a
  * listed writer's plain write admitted before the source became a guest source
  * is refused here (guest_attribution_missing) without a read of its own. A
  * fact, take or timeline row in a guest source is refused on INSERT and on a
@@ -146,15 +146,15 @@ const guestGuard = (failClosed: boolean) => `
       SELECT g.writers INTO guest_writers FROM guest_sources g WHERE g.source_id = OLD.source_id;
       guest := FOUND;
     END IF;
-    IF guest AND NOT COALESCE(NULLIF(current_setting('gbrain.write_principal_kind', true), '') || ':'
-        || NULLIF(current_setting('gbrain.write_principal_id', true), '') = ANY(guest_writers), false) THEN
+    IF guest AND NOT COALESCE(NULLIF(current_setting('tenxbrain.write_principal_kind', true), '') || ':'
+        || NULLIF(current_setting('tenxbrain.write_principal_id', true), '') = ANY(guest_writers), false) THEN
       IF TG_OP = 'INSERT' THEN
         ${guestRefuse('source_writer_restricted', 'only the listed writers of a guest source may create its pages')};
       ELSIF ${contentChanged('pages', GUEST_PAGE_CONTENT_COLUMNS)} THEN
         ${guestRefuse('source_writer_restricted', 'only the listed writers of a guest source may change its pages')};
       END IF;
     ELSIF guest AND (TG_OP = 'INSERT' OR ${contentChanged('pages', GUEST_PAGE_CONTENT_COLUMNS)}) AND NOT COALESCE(
-        NULLIF(current_setting('gbrain.guest_note', true), '') = current_setting('gbrain.write_request', true), false) THEN
+        NULLIF(current_setting('tenxbrain.guest_note', true), '') = current_setting('tenxbrain.write_request', true), false) THEN
       ${guestRefuse('guest_attribution_missing', 'a listed writer creates or changes a guest page only as a guest note')};
     END IF;
   ELSIF (TG_OP = 'INSERT' OR changed)${failClosed ? ` THEN
@@ -184,7 +184,7 @@ const GUEST_CEILING_RETURN = `IF guest_ceiling IS NOT NULL AND ${rank('NEW.trust
 const stampTierFunction = (mode: 'none' | 'guest' | 'guest_fail_closed') => {
   const guestSources = mode !== 'none';
   const ret = guestSources ? GUEST_CEILING_RETURN : 'RETURN NEW;';
-  return `CREATE OR REPLACE FUNCTION gbrain_stamp_trust_tier() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+  return `CREATE OR REPLACE FUNCTION tenxbrain_stamp_trust_tier() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE writer text; origin_text text; promo text; backfill boolean; keep boolean; changed boolean; effective text;${guestSources ? ' guest boolean := false; guest_ceiling text; guest_writers text[];' : ''}
 BEGIN${SETTINGS}${guestSources ? guestGuard(mode === 'guest_fail_closed') : ''}
   IF ${rank('writer')} > ${rank(`'${OWNER_TIER_FLOOR}'`)} AND (promo IS NULL OR ${rank('writer')} > ${rank('promo')}) THEN
@@ -234,9 +234,9 @@ export const GUEST_FAIL_CLOSED_STAMP_TIER_FUNCTION = stampTierFunction('guest_fa
  * (ENG-10). A supplied value is honored only under the backfill setting.
  * Under RLS the archiving writer needs the page (#7637, derived-state-maintainers.ts).
  */
-export const SNAPSHOT_VERSION_FUNCTION = `CREATE OR REPLACE FUNCTION gbrain_snapshot_version_trust() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+export const SNAPSHOT_VERSION_FUNCTION = `CREATE OR REPLACE FUNCTION tenxbrain_snapshot_version_trust() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 BEGIN
-  IF COALESCE(current_setting('gbrain.write_trust_backfill', true), '') = 'on' AND NEW.trust_tier IS NOT NULL THEN RETURN NEW; END IF;
+  IF COALESCE(current_setting('tenxbrain.write_trust_backfill', true), '') = 'on' AND NEW.trust_tier IS NOT NULL THEN RETURN NEW; END IF;
   ${requireMaintainerPoliciesSql('pages', ['SELECT'])}
   SELECT p.trust_tier, p.write_origin INTO NEW.trust_tier, NEW.write_origin FROM pages p WHERE p.id = NEW.page_id;
   RETURN NEW;
@@ -306,10 +306,10 @@ export const TRUST_SCHEMA_STATEMENTS = [
   SNAPSHOT_VERSION_FUNCTION,
   ...TRUST_TABLES.flatMap(table => [
     `DROP TRIGGER IF EXISTS ${TRUST_TIER_TRIGGER} ON ${table}`,
-    `CREATE TRIGGER ${TRUST_TIER_TRIGGER} BEFORE INSERT OR UPDATE ON ${table} FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_trust_tier()`,
+    `CREATE TRIGGER ${TRUST_TIER_TRIGGER} BEFORE INSERT OR UPDATE ON ${table} FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_trust_tier()`,
   ]),
   `DROP TRIGGER IF EXISTS ${TRUST_VERSION_TRIGGER} ON page_versions`,
-  `CREATE TRIGGER ${TRUST_VERSION_TRIGGER} BEFORE INSERT ON page_versions FOR EACH ROW EXECUTE FUNCTION gbrain_snapshot_version_trust()`,
+  `CREATE TRIGGER ${TRUST_VERSION_TRIGGER} BEFORE INSERT ON page_versions FOR EACH ROW EXECUTE FUNCTION tenxbrain_snapshot_version_trust()`,
 ] as const;
 
 export const TRUST_SCHEMA_SQL = `${TRUST_SCHEMA_STATEMENTS.join(';\n')};\n`;

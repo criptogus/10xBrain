@@ -12,10 +12,10 @@ not the source, not the skill that's running.
 3. Cross-link from related directories
 4. When in doubt: what would you search for to find this page again?
 
-On `gbrain-base-v2`, write `type: concept` in both `originals/` and `ideas/`,
+On `10xbrain-base-v2`, write `type: concept` in both `originals/` and `ideas/`,
 with `subtype: original` or `subtype: idea`, respectively. These folders
 don't set the subtype automatically. Follow the active source's schema on
-other packs; for example, `gbrain-recommended` declares `type: original`
+other packs; for example, `10xbrain-recommended` declares `type: original`
 for `originals/`.
 
 ## Common Misfiling Patterns -- DO NOT DO THESE
@@ -101,7 +101,7 @@ silently pick one.
 
 Every ingested item should have its raw source preserved for provenance.
 
-**Size routing (automatic via `gbrain files upload-raw`):**
+**Size routing (automatic via `10xbrain files upload-raw`):**
 - **< 100 MB text/PDF**: stays in the brain repo (git-tracked) in a `.raw/`
   sidecar directory alongside the brain page
 - **>= 100 MB OR media files** (video, audio, images): uploaded to cloud
@@ -111,7 +111,7 @@ Every ingested item should have its raw source preserved for provenance.
 
 **Upload command:**
 ```bash
-gbrain files upload-raw <file> --page <page-slug> --type <type>
+10xbrain files upload-raw <file> --page <page-slug> --type <type>
 ```
 Returns JSON: `{storage: "git"}` for small files, `{storage: "supabase", storagePath, reference}` for cloud.
 
@@ -130,8 +130,8 @@ type: transcript
 
 **Accessing stored files:**
 ```bash
-gbrain files signed-url <storage-path>    # Generate 1-hour signed URL
-gbrain files restore <dir>                # Download back to local
+10xbrain files signed-url <storage-path>    # Generate 1-hour signed URL
+10xbrain files restore <dir>                # Download back to local
 ```
 
 This ensures any derived brain page can be traced back to its original source,
@@ -139,7 +139,7 @@ and large files don't bloat the git repo.
 
 ## Dream-cycle synthesize / patterns directories (v0.23)
 
-The `synthesize` and `patterns` phases of `gbrain dream` write to a
+The `synthesize` and `patterns` phases of `10xbrain dream` write to a
 **fixed allow-list** of paths sourced from `_brain-filing-rules.json`'s
 `dream_synthesize_paths.globs` array. Editing that JSON is the ONLY way
 to add a new directory the synthesis subagent may write to:
@@ -172,7 +172,7 @@ to add a new directory the synthesis subagent may write to:
 
 ## Takes attribution (v0.32+)
 
-When writing a `<!--- gbrain:takes:begin -->` fence, the **holder** column says
+When writing a `<!--- 10xbrain:takes:begin -->` fence, the **holder** column says
 WHO BELIEVES the claim, not who it's ABOUT. Holder/subject confusion is the
 most common attribution error. These six rules are the contract. Long form with worked
 examples lives in `docs/takes-vs-facts.md`.
@@ -210,7 +210,7 @@ fence's markers and header canonical, so the page never needs fence repair.
 Give it a canonical holder: `world`, `brain`, `people/<slug>` or
 `companies/<slug>`, with a lowercase slug (`people/alice-example`,
 `companies/acme-example`). A display name (`Alice Example`), a bare first
-name or an assistant label is not a holder: gbrain rewrites assistant labels
+name or an assistant label is not a holder: 10xbrain rewrites assistant labels
 (`System`, `assistant`) to `brain`, resolves a name only when it matches
 exactly one `people/` or `companies/` page, and otherwise refuses the write
 or holds the file for a person to fix. Facts rows go through `remember` the same way. Write a fence

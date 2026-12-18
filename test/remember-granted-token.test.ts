@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../src/core/grants/legacy-token.ts';
 import { generateToken, hashToken } from '../src/core/utils.ts';
@@ -35,11 +35,11 @@ afterAll(async () => {
   await engine.disconnect();
 });
 
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 async function grantedToken(sources: string): Promise<AuthInfo> {
   const name = `member-${randomUUID().slice(0, 8)}`;
-  const token = generateToken('gbrain_');
+  const token = generateToken('tenxbrain_');
   await engine.executeRaw("INSERT INTO access_tokens (name, token_hash, scopes) VALUES ($1, $2, '{read,write}'::text[])", [name, hashToken(token)]);
   await rescopeLegacyToken(engine, parseRescopeTokenArgs([name, '--sources', sources]));
   return await provider().verifyAccessToken(token) as unknown as AuthInfo;

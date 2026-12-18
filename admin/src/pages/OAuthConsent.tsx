@@ -63,7 +63,7 @@ export function OAuthConsentPage() {
             <select id="consent-source" value={sourceId} disabled={busy} onChange={event => setSourceId(event.target.value)}>
               {request.sourceChoice.options.map(option => <option key={option.id} value={option.id}>{option.name === option.id ? option.id : `${option.name} (${option.id})`}</option>)}
             </select>
-            <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>This client reads and writes only this source. Change it later on the Agents page or with <code>gbrain auth rescope --client</code>.</div>
+            <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>This client reads and writes only this source. Change it later on the Agents page or with <code>tenxbrain auth rescope --client</code>.</div>
           </dd>
           <dt>Read sources</dt><dd>{sourceId}</dd>
         </> : <>

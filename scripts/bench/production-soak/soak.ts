@@ -9,18 +9,18 @@
  *     [--read-gap-s 4] [--write-every-s 60] [--stale-every-s 600] [--status-every-s 120]
  *     [--embed-ms 0] [--rerank-ms 0] [--resident http|stdio] [--label <name>]
  *
- * Database: database_url is the transaction lane and GBRAIN_DIRECT_DATABASE_URL
+ * Database: database_url is the transaction lane and TENX_DIRECT_DATABASE_URL
  * the session lane (pool 25, a 26th client refused), both through toxiproxy at
  * --rtt-ms round trip. Processes, all from this checkout:
- *   - one resident gbrain serve (--http by default) with sync.on_commit=true, the
+ *   - one resident tenxbrain serve (--http by default) with sync.on_commit=true, the
  *     only process that syncs;
- *   - one gbrain jobs work worker;
- *   - --mcp-readers gbrain serve stdio clients (remote callers) looping
+ *   - one tenxbrain jobs work worker;
+ *   - --mcp-readers tenxbrain serve stdio clients (remote callers) looping
  *     search / query / get_page / recall (warm latency), plus privacy probes
  *     that look for the fixture's private canaries;
- *   - --cli-readers loops of one-shot gbrain search / query / get (cold);
+ *   - --cli-readers loops of one-shot tenxbrain search / query / get (cold);
  *   - an external writer committing edits, new pages, moves, archive culls,
- *     deletes and now and then a file gbrain must hold, every --commit-every-s;
+ *     deletes and now and then a file tenxbrain must hold, every --commit-every-s;
  *   - put / remember writes through the CLI and MCP every --write-every-s;
  *   - extract --stale and embed --stale every --stale-every-s;
  *   - samplers: session-lane and transaction-lane server connections each 5 s,
@@ -97,12 +97,12 @@ async function main() {
   const targets = await sampleTargets(directUrl);
   const mock = startMockProviders({ manifest: { seed: manifest.options.seed, chunks: manifest.pages * 4, pages: manifest.pages, dims: 1536 }, embedMs: CONFIG.embed_ms, rerankMs: CONFIG.rerank_ms });
   writeConfig(HOME, topo.txn(DB), mock.url);
-  const env = childEnv(HOME, mock.url, { GBRAIN_DIRECT_DATABASE_URL: topo.session(DB) });
+  const env = childEnv(HOME, mock.url, { TENX_DIRECT_DATABASE_URL: topo.session(DB) });
   await gb(CLI, HOME, env, ['config', 'set', 'sync.on_commit', 'true']);
   await topo.setRtt(CONFIG.rtt_ms);
   const startedAt = now();
   deadline = startedAt + CONFIG.hours * 3600_000;
-  emit('start', { config: CONFIG, ready: { counts: ready.counts, backlog_commits: ready.backlog_commits, drift: ready.drift, fixture: ready.fixture }, gbrain_rev: execFileSync('git', ['-C', REPO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+  emit('start', { config: CONFIG, ready: { counts: ready.counts, backlog_commits: ready.backlog_commits, drift: ready.drift, fixture: ready.fixture }, tenxbrain_rev: execFileSync('git', ['-C', REPO, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     version: (await gb(CLI, HOME, env, ['--version'], { allowFail: true })).stdout.trim(), targets: targets.length, canaries: manifest.privacy.canaries.length });
   log('soak ' + CONFIG.hours + ' h at ' + CONFIG.rtt_ms + ' ms RTT on ' + ready.counts?.pages + ' pages (' + ready.backlog_commits + ' backlog commits)');
 
@@ -239,7 +239,7 @@ async function statusLoop(env: Record<string, string>, directUrl: string, starte
     const coverage = await sql.unsafe("SELECT p.source_id, count(*)::int AS pages, count(o.fingerprint)::int AS recorded FROM pages p LEFT JOIN op_checkpoints o ON o.op = 'sync-import-provenance' AND (o.completed_keys->0->>'page_id')::bigint = p.id WHERE p.deleted_at IS NULL GROUP BY 1 ORDER BY 1").catch(() => []) as Array<{ source_id: string; pages: number; recorded: number }>;
     emit('status', { at_s: Math.round((now() - startedAt) / 1000), ms: Math.round(r.ms), code: r.code, state: j.state ?? null, reason: j.reason ?? null, holds: holds.length, hold_codes: codes,
       needs_human: j.needs_human ?? null, behind_commits: j.freshness?.behind?.commits ?? null, behind_oldest_s: j.freshness?.behind?.oldest_seconds ?? null,
-      gbrain_c2s_p50_s: j.freshness?.commit_to_searchable?.p50_seconds ?? null, gbrain_c2s_p95_s: j.freshness?.commit_to_searchable?.p95_seconds ?? null,
+      tenxbrain_c2s_p50_s: j.freshness?.commit_to_searchable?.p50_seconds ?? null, tenxbrain_c2s_p95_s: j.freshness?.commit_to_searchable?.p95_seconds ?? null,
       notifier_state: j.notifier?.state ?? null, notifier_stalled: j.notifier?.stalled ?? null, last_error: j.last_error ? JSON.stringify(j.last_error).slice(0, 300) : null,
       import_records: Object.fromEntries(coverage.map(c => [c.source_id, { pages: c.pages, recorded: c.recorded }])), legacy_swept: j.convergence?.counts?.legacy_swept ?? null,
       head, last_commit: a?.last_commit ?? null, last_sync_at: a?.last_sync_at ? new Date(a.last_sync_at).toISOString() : null,

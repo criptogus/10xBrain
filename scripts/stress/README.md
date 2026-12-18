@@ -27,7 +27,7 @@ Without files the runner takes every `test/**/*.test.ts` added or modified
 versus the merge base with `origin/master` (renames at the new path,
 deletions skipped, working tree and untracked files included), plus direct
 importers of changed `test/helpers/` files by the fan-in rule below.
-`--postgres` uses the server in `GBRAIN_STRESS_ADMIN_URL`, else a
+`--postgres` uses the server in `TENX_STRESS_ADMIN_URL`, else a
 test-shaped `DATABASE_URL`, else starts `docker-compose.ci.yml`'s
 `postgres-1` (the `ci:local` service) under its own compose project and
 removes it afterwards.
@@ -61,18 +61,18 @@ Paid-provider files (`*.live.test.ts`, `test/live/`,
 `scripts/e2e-live-key-only.txt`) are listed as not stressed. A file whose
 every test skips on this platform, skips without an unavailable secret
 (including a credentialed external-service URL no CI job holds, such as
-`GBRAIN_SUPAVISOR_URL`), or
+`TENX_SUPAVISOR_URL`), or
 skips without a prerequisite its owning job in `heavy-tests.yml`,
 `native-locks.yml` or `macos-validation.yml` installs, or skips without the
-PgBouncer fixture (`GBRAIN_PGBOUNCER_URL`) that a workflow step setting
-`GBRAIN_CI_REQUIRE_PGBOUNCER` runs it with, is listed as not stressed with that
+PgBouncer fixture (`TENX_PGBOUNCER_URL`) that a workflow step setting
+`TENX_CI_REQUIRE_PGBOUNCER` runs it with, is listed as not stressed with that
 reason; any other run with zero executed tests fails.
 
 ## Isolation and receipts
 
 Each database iteration gets its own database, `CREATE DATABASE … TEMPLATE`
 from a blank template the run creates once. Names carry a `test` segment
-(`gbrain_stress_<pid>_<rand>_i<n>_test`). Every database and container the run
+(`10xbrain_stress_<pid>_<rand>_i<n>_test`). Every database and container the run
 creates is recorded under `.context/test-stress/owned/` and dropped after the
 iteration, on Ctrl-C (SIGINT/SIGTERM stop the running file first), and by the
 next run when the owning process is gone.
@@ -83,12 +83,12 @@ executed tests are the expected set: a later iteration that does not run one
 of them is an unexpected skip and fails. A `postgres-arm` iteration whose fresh
 database served no transaction fails too (the arm never connected), unless
 its test report records every test as skipped and the file's owning job sets
-its `GBRAIN_TEST_REQUIRE_*` variable, runs it through `run-with-receipt.sh`
+its `TENX_TEST_REQUIRE_*` variable, runs it through `run-with-receipt.sh`
 and fails that lane on zero executed tests (the Rust addon that job builds,
 say): that file is not stressed. No other skip rule excuses an arm that never
 connected. Each
-iteration has a 15-minute wall cap (`GBRAIN_STRESS_ITERATION_TIMEOUT_MS`).
-Seeds: iteration `n` exports `GBRAIN_TEST_SEED=<base>+n-1`; the base is
+iteration has a 15-minute wall cap (`TENX_STRESS_ITERATION_TIMEOUT_MS`).
+Seeds: iteration `n` exports `TENX_TEST_SEED=<base>+n-1`; the base is
 `--seed` or a hash of the commit and file, and `--randomize` passes it to
 Bun's test-order randomizer.
 
@@ -138,7 +138,7 @@ shards.
   There is no override label. Record format:
 
   ````
-  <!-- gbrain-stress-exemption -->
+  <!-- 10xbrain-stress-exemption -->
   ```json
   {"file":"test/a.test.ts","test":"suite > case","backend":"pglite+postgres","signature":"<from the manifest>","owner":"@release-duty","expires":"2026-10-20"}
   ```

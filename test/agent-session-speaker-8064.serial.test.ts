@@ -1,6 +1,6 @@
 /**
  * #8064: a launcher marks a session's user turns as an agent's
- * (GBRAIN_SESSION_AGENT) or opts it out; unmarked headless sessions launched
+ * (TENX_SESSION_AGENT) or opts it out; unmarked headless sessions launched
  * by another harness process are detected. Banked agent sessions carry a
  * speaker sidecar written before any corpus file, and their extracted claims
  * are saved as 'other' with a speaker note, never as the owner's.
@@ -23,7 +23,7 @@ import { __setChatTransportForTests, resetGateway, type ChatResult } from '../sr
 import { __resetFactsQueueForTests } from '../src/core/facts/queue.ts';
 import { withSpeakerNote } from '../src/core/facts/speaker-context.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_STOP_PUSH', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SESSION_AGENT'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_SOURCE', 'TENX_HOOKS', 'TENX_STOP_PUSH', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SESSION_AGENT'] as const;
 let tmp: string;
 let saved: Record<string, string | undefined>;
 
@@ -31,14 +31,14 @@ beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-speaker-'));
   saved = {};
   for (const k of ENV_KEYS) { saved[k] = process.env[k]; delete process.env[k]; }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
 });
 afterEach(() => {
   for (const k of ENV_KEYS) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const home = () => join(tmp, '.gbrain');
+const home = () => join(tmp, '.tenxbrain');
 const corpus = () => join(home(), 'transcripts', 'corpus', 'sourced');
 const BRIEF = 'You are a lander. Change no code and repair nothing; a red caused by the branch ends the land, and leave the dev server alone.';
 
@@ -65,17 +65,17 @@ const SHELL: AncestorProcess = { pid: 15, args: ['/bin/bash', '-c', 'claude -p b
 
 describe('resolveSessionSpeaker', () => {
   test('the launcher env names the agent, opts out, or declares the owner', () => {
-    expect(resolveSessionSpeaker({ env: { GBRAIN_SESSION_AGENT: 'Fleet-Worker' }, ancestry: () => [] }))
+    expect(resolveSessionSpeaker({ env: { TENX_SESSION_AGENT: 'Fleet-Worker' }, ancestry: () => [] }))
       .toEqual({ kind: 'agent', principal: 'fleet-worker', source: 'env' });
-    expect(resolveSessionSpeaker({ env: { GBRAIN_SESSION_AGENT: 'off' } })).toEqual({ kind: 'skip' });
-    expect(resolveSessionSpeaker({ env: { GBRAIN_SESSION_AGENT: 'owner' }, ancestry: () => [WORKER, SHELL, ORCH] })).toEqual({ kind: 'owner' });
-    expect(resolveSessionSpeaker({ env: { GBRAIN_SESSION_AGENT: 'bad label!' } }))
+    expect(resolveSessionSpeaker({ env: { TENX_SESSION_AGENT: 'off' } })).toEqual({ kind: 'skip' });
+    expect(resolveSessionSpeaker({ env: { TENX_SESSION_AGENT: 'owner' }, ancestry: () => [WORKER, SHELL, ORCH] })).toEqual({ kind: 'owner' });
+    expect(resolveSessionSpeaker({ env: { TENX_SESSION_AGENT: 'bad label!' } }))
       .toEqual({ kind: 'agent', principal: 'agent', source: 'env', invalid: true });
   });
 
   test('detection needs a headless harness process AND a harness ancestor', () => {
     expect(detectAgentLaunched([WORKER, SHELL, ORCH])).toBe(true);
-    expect(detectAgentLaunched([{ pid: 1, args: ['sh', '-c', 'gbrain hook stop'] }, WORKER, SHELL, ORCH])).toBe(true);
+    expect(detectAgentLaunched([{ pid: 1, args: ['sh', '-c', 'tenxbrain hook stop'] }, WORKER, SHELL, ORCH])).toBe(true);
     expect(detectAgentLaunched([WORKER, { pid: 3, args: ['zsh'] }])).toBe(false);
     expect(detectAgentLaunched([ORCH, SHELL, { pid: 9, args: ['/usr/local/bin/claude'] }])).toBe(false);
     expect(detectAgentLaunched([{ pid: 4, args: ['/opt/codex', 'exec', 'task'] }, ORCH])).toBe(true);
@@ -107,7 +107,7 @@ describe('hook banking with a session speaker', () => {
   test('stop: an agent session banks its turn with the speaker sidecar beside it', async () => {
     writeConfig();
     const t = writeTurns([{ role: 'user', text: BRIEF }, { role: 'assistant', text: 'ok' }]);
-    await runHook(['stop'], { ...io, transcriptRoot: t.root, env: { GBRAIN_SESSION_AGENT: 'fleet-worker' }, processAncestry: () => [],
+    await runHook(['stop'], { ...io, transcriptRoot: t.root, env: { TENX_SESSION_AGENT: 'fleet-worker' }, processAncestry: () => [],
       stdin: JSON.stringify({ session_id: 's-agent', transcript_path: t.path }) });
     const wb = files().find((f) => f.includes('.wb-'));
     expect(wb).toBeDefined();
@@ -135,7 +135,7 @@ describe('hook banking with a session speaker', () => {
   test('stop: off banks nothing (by design)', async () => {
     writeConfig();
     const t = writeTurns([{ role: 'user', text: BRIEF }, { role: 'assistant', text: 'ok' }]);
-    await runHook(['stop'], { ...io, transcriptRoot: t.root, env: { GBRAIN_SESSION_AGENT: 'off' },
+    await runHook(['stop'], { ...io, transcriptRoot: t.root, env: { TENX_SESSION_AGENT: 'off' },
       stdin: JSON.stringify({ session_id: 's-agent', transcript_path: t.path }) });
     expect(files().filter((f) => f.endsWith('.txt'))).toEqual([]);
     const hb = (await readHeartbeatTail(20)).filter((e) => e.event === 'writeback-bank');
@@ -146,7 +146,7 @@ describe('hook banking with a session speaker', () => {
     writeConfig();
     mkdirSync(join(corpus(), 's-agent.speaker.json'), { recursive: true }); // a directory where the sidecar goes
     const t = writeTurns([{ role: 'user', text: BRIEF }, { role: 'assistant', text: 'ok' }]);
-    await runHook(['stop'], { ...io, transcriptRoot: t.root, env: { GBRAIN_SESSION_AGENT: 'fleet-worker' },
+    await runHook(['stop'], { ...io, transcriptRoot: t.root, env: { TENX_SESSION_AGENT: 'fleet-worker' },
       stdin: JSON.stringify({ session_id: 's-agent', transcript_path: t.path }) });
     expect(files().filter((f) => f.endsWith('.txt'))).toEqual([]);
     const hb = (await readHeartbeatTail(20)).filter((e) => e.event === 'writeback-bank');
@@ -157,11 +157,11 @@ describe('hook banking with a session speaker', () => {
     writeConfig();
     const t = writeTurns([{ role: 'user', text: BRIEF }, { role: 'assistant', text: 'ok' }]);
     const ws = join(tmp, 'ws'); mkdirSync(ws, { recursive: true });
-    await runHook(['session-end'], { ...io, transcriptRoot: t.root, env: { GBRAIN_SESSION_AGENT: 'off' },
+    await runHook(['session-end'], { ...io, transcriptRoot: t.root, env: { TENX_SESSION_AGENT: 'off' },
       stdin: JSON.stringify({ session_id: 's-off', transcript_path: t.path, cwd: ws }) });
     expect(files().filter((f) => f.startsWith('s-off') && f.endsWith('.txt'))).toEqual([]);
     expect((await readHeartbeatTail(1))[0]?.segment).toBe('capture_opt_out');
-    await runHook(['session-end'], { ...io, transcriptRoot: t.root, env: { GBRAIN_SESSION_AGENT: 'fleet-worker' },
+    await runHook(['session-end'], { ...io, transcriptRoot: t.root, env: { TENX_SESSION_AGENT: 'fleet-worker' },
       stdin: JSON.stringify({ session_id: 's-agent', transcript_path: t.path, cwd: ws }) });
     const txt = files().find((f) => f.startsWith('s-agent') && f.endsWith('.txt'));
     expect(txt).toBeDefined();
@@ -180,7 +180,7 @@ describe('#8080 speaker notes: first record wins, a differing speaker is reporte
 
   test('the owner resuming an agent session banks as before and notes speaker_mismatch; the sidecar stays', async () => {
     writeConfig();
-    await end({ GBRAIN_SESSION_AGENT: 'fleet-worker' }, []);
+    await end({ TENX_SESSION_AGENT: 'fleet-worker' }, []);
     expect((await last())[1]).not.toBe('speaker_mismatch');
     await end({}, [ORCH]);
     expect(await last()).toEqual(['degraded', 'speaker_mismatch']);
@@ -190,8 +190,8 @@ describe('#8080 speaker notes: first record wins, a differing speaker is reporte
 
   test('a different agent label notes speaker_mismatch and keeps the first record', async () => {
     writeConfig();
-    await end({ GBRAIN_SESSION_AGENT: 'fleet-worker' }, []);
-    await end({ GBRAIN_SESSION_AGENT: 'other-worker' }, []);
+    await end({ TENX_SESSION_AGENT: 'fleet-worker' }, []);
+    await end({ TENX_SESSION_AGENT: 'other-worker' }, []);
     expect(await last()).toEqual(['degraded', 'speaker_mismatch']);
     expect(readSpeakerSidecar(corpus(), 's-agent')?.principal).toBe('fleet-worker');
   });
@@ -208,13 +208,13 @@ describe('#8080 speaker notes: first record wins, a differing speaker is reporte
     expect(files().filter((f) => f.startsWith('s-agent') && f.endsWith('.txt'))).toEqual(banked);
   });
 
-  test('GBRAIN_SESSION_AGENT=owner still saves as the owner, and notes a session detection finds agent-launched', async () => {
+  test('TENX_SESSION_AGENT=owner still saves as the owner, and notes a session detection finds agent-launched', async () => {
     writeConfig();
-    await end({ GBRAIN_SESSION_AGENT: 'owner' }, [WORKER, SHELL, ORCH]);
+    await end({ TENX_SESSION_AGENT: 'owner' }, [WORKER, SHELL, ORCH]);
     expect(await last()).toEqual(['degraded', 'speaker_owner_override_detected']);
     expect(readSpeakerSidecar(corpus(), 's-agent')).toBeNull();
     expect(files().some((f) => f.startsWith('s-agent') && f.endsWith('.txt'))).toBe(true);
-    await end({ GBRAIN_SESSION_AGENT: 'owner' }, [ORCH], 's-own');
+    await end({ TENX_SESSION_AGENT: 'owner' }, [ORCH], 's-own');
     expect((await last())[1]).toBeUndefined();
   });
 });

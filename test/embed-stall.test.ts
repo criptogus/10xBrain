@@ -25,17 +25,17 @@ describe('resolveEmbedStallAbortSeconds', () => {
   test('defaults to 900 (mirrors sync #1950)', () => {
     expect(DEFAULT_EMBED_STALL_ABORT_SEC).toBe(900);
     expect(resolveEmbedStallAbortSeconds({})).toBe(900);
-    expect(resolveEmbedStallAbortSeconds({ GBRAIN_EMBED_STALL_ABORT_SECONDS: '' })).toBe(900);
+    expect(resolveEmbedStallAbortSeconds({ TENX_EMBED_STALL_ABORT_SECONDS: '' })).toBe(900);
   });
 
   test('env override wins; garbage falls back to default', () => {
-    expect(resolveEmbedStallAbortSeconds({ GBRAIN_EMBED_STALL_ABORT_SECONDS: '120' })).toBe(120);
-    expect(resolveEmbedStallAbortSeconds({ GBRAIN_EMBED_STALL_ABORT_SECONDS: 'soon' })).toBe(900);
+    expect(resolveEmbedStallAbortSeconds({ TENX_EMBED_STALL_ABORT_SECONDS: '120' })).toBe(120);
+    expect(resolveEmbedStallAbortSeconds({ TENX_EMBED_STALL_ABORT_SECONDS: 'soon' })).toBe(900);
   });
 
   test('0 (and negatives) disable the watchdog', () => {
-    expect(resolveEmbedStallAbortSeconds({ GBRAIN_EMBED_STALL_ABORT_SECONDS: '0' })).toBe(0);
-    expect(resolveEmbedStallAbortSeconds({ GBRAIN_EMBED_STALL_ABORT_SECONDS: '-5' })).toBe(-5);
+    expect(resolveEmbedStallAbortSeconds({ TENX_EMBED_STALL_ABORT_SECONDS: '0' })).toBe(0);
+    expect(resolveEmbedStallAbortSeconds({ TENX_EMBED_STALL_ABORT_SECONDS: '-5' })).toBe(-5);
   });
 });
 

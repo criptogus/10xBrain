@@ -11,7 +11,7 @@ import type { OperationError } from '../core/ops/contract.ts';
 import { unknownFlagError } from './cli-error.ts';
 
 /** Where an ambient (not flag-supplied) thin-client source scope came from. */
-export type AmbientSourceBinding = { sourceId: string; via: 'GBRAIN_SOURCE' | '.gbrain-source' };
+export type AmbientSourceBinding = { sourceId: string; via: 'TENX_SOURCE' | '.tenxbrain-source' };
 
 /**
  * `--source` together with `--source-id` / `--all-sources` names two scopes;
@@ -31,17 +31,17 @@ const PROVENANCE_SOURCE_OPS = new Set(['add_timeline_entry', 'takes_add', 'takes
 
 /**
  * #8343: an unknown --source-id / --all-sources on an op whose own --source is a provenance ref (timeline-add) names
- * the route that picks the source it writes to, instead of a did-you-mean pointing at that --source: GBRAIN_SOURCE
- * locally, the connection's grant on a thin client (whose router ignores GBRAIN_SOURCE for these ops).
+ * the route that picks the source it writes to, instead of a did-you-mean pointing at that --source: TENX_SOURCE
+ * locally, the connection's grant on a thin client (whose router ignores TENX_SOURCE for these ops).
  */
 export function provenanceSourceFlagError(op: Pick<Operation, 'name' | 'params'> | undefined, command: string, flag: string, message: string, args: string[], thinClient: boolean): OperationError | null {
   const bare = flag.split('=')[0];
   if (!op || !PROVENANCE_SOURCE_OPS.has(op.name) || (bare !== '--source-id' && bare !== '--all-sources')) return null;
   const provenance = `${message}: its --source is the entry's provenance, not the source it writes to`;
-  if (thinClient) return unknownFlagError(command, flag, `${provenance}; the brain host writes it to the source your connection is granted (gbrain whoami shows it)`);
+  if (thinClient) return unknownFlagError(command, flag, `${provenance}; the brain host writes it to the source your connection is granted (tenxbrain whoami shows it)`);
   const at = args.findIndex(a => a.split('=')[0] === bare);
   const id = bare === '--source-id' ? (args[at]?.includes('=') ? args[at]!.slice(bare.length + 1) : args[at + 1]) : undefined;
-  const route = `GBRAIN_SOURCE=${id && !id.startsWith('--') ? id : '<id>'}`;
+  const route = `TENX_SOURCE=${id && !id.startsWith('--') ? id : '<id>'}`;
   return unknownFlagError(command, flag, `${provenance}; set ${route} to choose that`);
 }
 
@@ -50,7 +50,7 @@ const SCOPE_WIRE_PARAMS = ['source_id', 'all_sources'];
 
 /**
  * #5827 mixed versions: an older brain host that does not declare a scope
- * param the client sent (from a flag, GBRAIN_SOURCE or .gbrain-source)
+ * param the client sent (from a flag, TENX_SOURCE or .tenxbrain-source)
  * answers unscoped with an unknown-parameter warning; fail instead of
  * printing that result. Other ignored params this client's op declares are
  * surfaced on stderr (CLI-local keys such as `json` are not). Hosts that
@@ -61,12 +61,12 @@ export function checkHostHonoredParams(op: Operation, params: Record<string, unk
   const scope = ignored.filter((name) => SCOPE_WIRE_PARAMS.includes(name) && params[name] !== undefined);
   if (scope.length > 0) {
     throw new Error(
-      `the brain host does not support ${scope.join(', ')} on ${op.name}; upgrade the host (gbrain upgrade on the brain host)`,
+      `the brain host does not support ${scope.join(', ')} on ${op.name}; upgrade the host (tenxbrain upgrade on the brain host)`,
     );
   }
   for (const name of ignored) {
     if (!(name in op.params)) continue;
-    process.stderr.write(`[gbrain] warning: the brain host ignored parameter "${name}" on ${op.name}; upgrade the host to use it.\n`);
+    process.stderr.write(`[tenxbrain] warning: the brain host ignored parameter "${name}" on ${op.name}; upgrade the host to use it.\n`);
   }
 }
 
@@ -81,7 +81,7 @@ export function hintAmbientNarrowing(op: Operation, params: Record<string, unkno
   const cliName = op.cliHints?.name || op.name;
   const positional = (op.cliHints?.positional ?? []).map((key) => String(params[key] ?? `<${key}>`)).join(' ');
   process.stderr.write(
-    `[gbrain] ${cliName}: no results within source ${ambient.sourceId} (set by ${ambient.via}). ` +
-    `To read every source you can see: gbrain ${cliName}${positional ? ` ${positional}` : ''} --all-sources\n`,
+    `[tenxbrain] ${cliName}: no results within source ${ambient.sourceId} (set by ${ambient.via}). ` +
+    `To read every source you can see: tenxbrain ${cliName}${positional ? ` ${positional}` : ''} --all-sources\n`,
   );
 }

@@ -92,7 +92,7 @@ parityTest('admission refuses unmodelled consumer capability and counts a real d
     await engine.stampWriteClaim(request.id, token, 60_000, '{}');
     await engine.executeRaw(`UPDATE persistence_requests SET state='deferred',deferred_import_from='',deferred_refresh_id=NULL,execution_token=NULL,
       claim_expires_at=NULL,blocked_reason=NULL,claim_phase=NULL,updated_at=now() WHERE id=$1::uuid AND execution_token=$2::uuid AND state='running'
-      AND recovery IS NULL AND publication_started=false AND set_config('gbrain.persistence_protocol','2',true)='2' AND set_config('gbrain.refresh_barrier','1',true)='1'`, [request.id, token]);
+      AND recovery IS NULL AND publication_started=false AND set_config('tenxbrain.persistence_protocol','2',true)='2' AND set_config('tenxbrain.refresh_barrier','1',true)='1'`, [request.id, token]);
   }
   const held = await engine.countHeldBehindImport('default', { kind: 'local_cli', id: hostId });
   expect(held).toEqual({ count: 1, bytes: 37 });

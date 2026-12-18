@@ -8,8 +8,8 @@
  * going through setupDB(), carry the same risk and must call this themselves.
  *
  * Refuse unless the database name identifies itself as a test database ("test"
- * as a word segment, e.g. gbrain_test, the CI/.env.testing.example convention),
- * or the operator explicitly opts the exact name in via GBRAIN_E2E_ALLOW_DB.
+ * as a word segment, e.g. tenxbrain_test, the CI/.env.testing.example convention),
+ * or the operator explicitly opts the exact name in via TENX_E2E_ALLOW_DB.
  *
  * Lives in its own leaf module so unit-directory tests can import it without
  * pulling in test/e2e/helpers.ts, which loads .env.testing and the engines at
@@ -31,11 +31,11 @@ export function assertSafeE2eDatabaseUrl(
     throw new Error(`E2E guard: DATABASE_URL has no database name; refusing to run destructive setup.`);
   }
   if (/(^|[_-])test([_-]|$)/i.test(dbName)) return;
-  if (env.GBRAIN_E2E_ALLOW_DB && env.GBRAIN_E2E_ALLOW_DB === dbName) return;
+  if (env.TENX_E2E_ALLOW_DB && env.TENX_E2E_ALLOW_DB === dbName) return;
   throw new Error(
     `E2E guard: database "${dbName}" does not look like a test database ` +
-    `(expected "test" as a name segment, e.g. gbrain_test). This test runs ` +
+    `(expected "test" as a name segment, e.g. tenxbrain_test). This test runs ` +
     `destructive SQL against it. If this is intentional, set ` +
-    `GBRAIN_E2E_ALLOW_DB=${dbName} to opt in explicitly.`,
+    `TENX_E2E_ALLOW_DB=${dbName} to opt in explicitly.`,
   );
 }

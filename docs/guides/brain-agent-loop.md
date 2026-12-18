@@ -27,9 +27,9 @@ DETECT entities (people, companies, concepts, original thinking)
   │
   ▼
 READ: check brain FIRST (before responding)
-  │  → gbrain search "{entity name}"
-  │  → gbrain get {slug} (if you know it)
-  │  → gbrain query "what do we know about {topic}"
+  │  → 10xbrain search "{entity name}"
+  │  → 10xbrain get {slug} (if you know it)
+  │  → 10xbrain query "what do we know about {topic}"
   │  → full protocol: brain-first-lookup.md
   │
   ▼
@@ -37,13 +37,13 @@ RESPOND with brain context (every answer is better with context)
   │
   ▼
 WRITE: update brain pages (new info → compiled truth + timeline)
-  │  → gbrain put {slug} (update page)
+  │  → 10xbrain put {slug} (update page)
   │  → add_timeline_entry (append to timeline)
   │  → add_link (cross-reference to other entities)
   │
   ▼
-SYNC: gbrain indexes changes
-  │  → gbrain sync --no-pull --no-embed
+SYNC: 10xbrain indexes changes
+  │  → 10xbrain sync --no-pull --no-embed
   │
   ▼
 (next signal arrives — agent is now smarter)
@@ -64,9 +64,9 @@ on_message(text):
   entities = extract_entity_names(text)  // quick regex/NER
   context = []
   for name in entities:
-    results = gbrain_search(name)
+    results = 10xbrain_search(name)
     if results:
-      page = gbrain_get(results[0].slug)
+      page = 10xbrain_get(results[0].slug)
       context.append(page.compiled_truth)
 
   // 3. RESPOND (with brain context injected)
@@ -75,7 +75,7 @@ on_message(text):
   // 4. WRITE (after responding, if new info emerged)
   if (explicit_save_request(text) or capture_allowed) and not chat_only(text):
     for entity in mentioned_entities:
-      gbrain_add_timeline_entry(entity.slug, {
+      10xbrain_add_timeline_entry(entity.slug, {
         date: today,
         summary: "Discussed {topic}",
         source: "[Source: User, conversation, {date}]"
@@ -83,7 +83,7 @@ on_message(text):
 
   // 5. SYNC selected source files only when a permitted file write occurred
   if managed_files_changed:
-    gbrain_sync(no_pull=true, no_embed=true)
+    10xbrain_sync(no_pull=true, no_embed=true)
 ```
 
 ### The Two Invariants
@@ -109,11 +109,11 @@ on_message(text):
 
 3. **Sync after every write batch.** Without sync, the brain search index is
    stale. The next query won't find what you just wrote. On installs set up
-   via `gbrain bootstrap`, per-turn context injection and session-end
+   via `10xbrain bootstrap`, per-turn context injection and session-end
    persistence hooks automate parts of this loop — see
    [bootstrap.md](bootstrap.md) and [push-context.md](push-context.md).
 
-4. **External APIs are fallback, not primary.** `gbrain search` before any
+4. **External APIs are fallback, not primary.** `10xbrain search` before any
    web or enrichment API. The full brain-before-external protocol (and why)
    lives in [brain-first-lookup.md](brain-first-lookup.md).
 
@@ -131,9 +131,9 @@ on_message(text):
    pull brain context without you asking. If it doesn't reference the brain
    page, the loop isn't running.
 
-4. **Check the sync.** After a conversation, run `gbrain search "{topic}"`
+4. **Check the sync.** After a conversation, run `10xbrain search "{topic}"`
    from the CLI. The new information should be searchable.
 
 ---
 
-*Part of the [GBrain Skillpack](../GBRAIN_SKILLPACK.md). See also: [Entity Detection](entity-detection.md), [Brain-First Lookup](brain-first-lookup.md)*
+*Part of the [10xBrain Skillpack](../TENX_SKILLPACK.md). See also: [Entity Detection](entity-detection.md), [Brain-First Lookup](brain-first-lookup.md)*

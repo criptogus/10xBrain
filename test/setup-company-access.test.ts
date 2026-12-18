@@ -2,14 +2,14 @@
  * GBRA-585 PR 1: company-brain setup decisions D (setup names the owner), A (setup's member keys read the company
  * source) and C (setup refuses to turn a brain with history shared until the admin picks).
  *
- * 1. Protects: `gbrain access serves several --owner <id>` (what `gbrain setup <harness> --serves several` runs) names
+ * 1. Protects: `tenxbrain access serves several --owner <id>` (what `tenxbrain setup <harness> --serves several` runs) names
  *    the brain owner when none is set, keeps an existing one, rebinds no credential and lists the live credentials
  *    bound to no member with the command that binds each; nothing it does narrows what an owner-bound credential reads.
  * 2. Fails when: setup leaves the brain with no owner, replaces an owner, binds a credential on its own, or an
  *    owner-bound credential reads a different set of pages after setup.
  * 3. Existing coverage: setup-serves-several.test.ts (members, rules, keys), access-owner tests (access owner set).
  * 4. Real seams: labelSeveral on PGLite and Postgres (repo-less), the key verified by the serve --http verifier and
- *    dispatched remote=true; `bun src/cli.ts setup` spawned against a temp HOME / GBRAIN_HOME.
+ *    dispatched remote=true; `bun src/cli.ts setup` spawned against a temp HOME / TENX_HOME.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ import { userInfo } from 'node:os';
 import type { BrainEngine } from '../src/core/engine.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -32,7 +32,7 @@ import { ownerMemberId, setOwner } from '../src/core/access/owner.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
-import { box, gbrain, memoryBrain, openBrainFile, pageText, removeTempDirs, setup, tempDir } from './helpers/setup-serves-box.ts';
+import { box, tenxbrain, memoryBrain, openBrainFile, pageText, removeTempDirs, setup, tempDir } from './helpers/setup-serves-box.ts';
 
 afterAll(removeTempDirs);
 
@@ -52,7 +52,7 @@ async function openEngine(kind: string): Promise<{ engine: BrainEngine; close: (
 
 /** The canaries a keyword search through `token` returns, read remotely as the serve --http verifier does. */
 async function tokenReads(engine: BrainEngine, token: string, canaries: string[], sourceIds?: string[]): Promise<string[]> {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;
   const sourceId = auth.sourceId ?? 'default';
   const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, sourceId);
@@ -67,12 +67,12 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let home: string;
-    const label = (roster: string[], owner?: string) => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined },
+    const label = (roster: string[], owner?: string) => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined },
       () => labelSeveral(engine, roster, 'default', true, true, { ...(owner ? { owner } : {}) } as never));
 
     beforeAll(async () => {
       ({ engine, close } = await openEngine(kind));
-      home = tempDir('gbrain-owner-');
+      home = tempDir('tenxbrain-owner-');
       for (const [slug, canary] of Object.entries(PAGES)) await importFromContent(engine, slug, pageText(slug, canary), { sourceId: 'default', noEmbed: true });
     }, 120_000);
     afterAll(async () => { await close?.(); }, 60_000);
@@ -85,7 +85,7 @@ for (const kind of testBackends()) {
       expect(r.owner).toEqual({ id: 'owner-example', action: 'add' });
       expect(r.completed).toContain('owner');
       expect(await ownerMemberId(engine)).toBe('owner-example');
-      expect(r.unbound).toEqual([{ kind: 'token', name: 'claude-desktop', command: 'gbrain auth rescope --token claude-desktop --member owner-example' }]);
+      expect(r.unbound).toEqual([{ kind: 'token', name: 'claude-desktop', command: 'tenxbrain auth rescope --token claude-desktop --member owner-example' }]);
       const [row] = await engine.executeRaw<{ member_id: string | null }>('SELECT member_id FROM access_tokens WHERE id = $1', [unbound.id]);
       expect(row!.member_id).toBeNull();
       const again = await label(ROSTER, 'owner-example') as any;
@@ -99,7 +99,7 @@ for (const kind of testBackends()) {
     let home: string;
     beforeAll(async () => {
       ({ engine, close } = await openEngine(kind));
-      home = tempDir('gbrain-owner-kept-');
+      home = tempDir('tenxbrain-owner-kept-');
       for (const [slug, canary] of Object.entries(PAGES)) await importFromContent(engine, slug, pageText(slug, canary), { sourceId: 'default', noEmbed: true });
     }, 120_000);
     afterAll(async () => { await close?.(); }, 60_000);
@@ -111,7 +111,7 @@ for (const kind of testBackends()) {
       const canaries = Object.values(PAGES);
       const before = await tokenReads(engine, ownerKey.token, canaries);
       expect(before).toEqual([...canaries].sort());
-      const r = await withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, ROSTER, 'default', true, true, { owner: 'login-example' } as never)) as any;
+      const r = await withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, ROSTER, 'default', true, true, { owner: 'login-example' } as never)) as any;
       expect(r.error).toBeUndefined();
       expect(r.owner).toMatchObject({ id: 'owner-example', action: 'keep' });
       expect(await ownerMemberId(engine)).toBe('owner-example');
@@ -121,41 +121,41 @@ for (const kind of testBackends()) {
   });
 }
 
-describe('D: gbrain setup --serves several names the owner (spawned, PGLite)', () => {
+describe('D: tenxbrain setup --serves several names the owner (spawned, PGLite)', () => {
   const login = (() => { try { return userInfo().username; } catch { return ''; } })().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, '').slice(0, 64).replace(/[._-]+$/, '');
 
   test('--owner: the preview shows it and writes nothing; the run sets it, binds no credential and prints each unbound one with its rescope command', async () => {
     const b = box();
-    expect((await gbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
-    expect((await gbrain(b, ['auth', 'create', 'claude-desktop', '--scopes', 'read,write'])).exitCode).toBe(0);
+    expect((await tenxbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
+    expect((await tenxbrain(b, ['auth', 'create', 'claude-desktop', '--scopes', 'read,write'])).exitCode).toBe(0);
     const preview = await setup(b, ['claude-code', '--serves', 'several', '--members', ROSTER.join(','), '--owner', 'owner-example', '--dry-run']);
     expect(preview.exitCode).toBe(0);
     expect(preview.stdout).toContain('owner      owner-example (will add a member and name it the brain owner)');
-    expect(preview.stdout).toContain('gbrain auth rescope --token claude-desktop --member owner-example');
-    expect(JSON.parse((await gbrain(b, ['access', 'owner', '--json'])).stdout).owner).toBeNull();
+    expect(preview.stdout).toContain('tenxbrain auth rescope --token claude-desktop --member owner-example');
+    expect(JSON.parse((await tenxbrain(b, ['access', 'owner', '--json'])).stdout).owner).toBeNull();
     expect(existsSync(join(b.home, '.claude.json'))).toBe(false);
     const run = await setup(b, ['claude-code', '--serves', 'several', '--members', ROSTER.join(','), '--owner', 'owner-example']);
     expect(run.exitCode).toBe(0);
     expect(run.stdout).toContain('owner      owner-example (added a member and named it the brain owner)');
-    const owner = JSON.parse((await gbrain(b, ['access', 'owner', '--json'])).stdout);
+    const owner = JSON.parse((await tenxbrain(b, ['access', 'owner', '--json'])).stdout);
     expect(owner.owner).toBe('owner-example');
     expect(owner.bound_credentials).toEqual([]);
     const kept = await setup(b, ['claude-code', '--serves', 'several', '--members', ROSTER.join(','), '--owner', 'other-example', '--json']);
     expect(kept.exitCode).toBe(0);
     expect(kept.doc.serves.receipt.owner).toMatchObject({ id: 'owner-example', action: 'keep' });
-    expect(JSON.parse((await gbrain(b, ['access', 'owner', '--json'])).stdout).owner).toBe('owner-example');
+    expect(JSON.parse((await tenxbrain(b, ['access', 'owner', '--json'])).stdout).owner).toBe('owner-example');
   }, 480_000);
 
   test('without --owner the owner is the login name as a member id, and setup says how to name someone else', async () => {
     const b = box();
-    expect((await gbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
+    expect((await tenxbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     const preview = await setup(b, ['claude-code', '--serves', 'several', '--members', ROSTER.join(','), '--dry-run']);
     expect(preview.exitCode).toBe(0);
     expect(preview.stdout).toContain(`owner      ${login} is named from your login name; to name someone else, pass --owner <id>`);
     const run = await setup(b, ['claude-code', '--serves', 'several', '--members', ROSTER.join(','), '--json']);
     expect(run.exitCode).toBe(0);
     expect(run.doc.serves).toMatchObject({ owner_from: 'login', receipt: { owner: { id: login, action: 'add' } } });
-    expect(JSON.parse((await gbrain(b, ['access', 'owner', '--json'])).stdout).owner).toBe(login);
+    expect(JSON.parse((await tenxbrain(b, ['access', 'owner', '--json'])).stdout).owner).toBe(login);
   }, 480_000);
 });
 
@@ -167,7 +167,7 @@ const COMPANY: Record<string, string> = {
 const companyText = (slug: string, canary: string) => slug === 'company/board/owner-only'
   ? `---\ntype: note\ntitle: ${slug}\nreadable_by: [owner-example]\n---\n# ${slug}\n\nHarbor ledger notes ${canary}.\n`
   : pageText(slug, canary);
-const keyFile = (home: string, member: string) => join(home, '.gbrain', 'member-keys', `${member}.key`);
+const keyFile = (home: string, member: string) => join(home, '.tenxbrain', 'member-keys', `${member}.key`);
 const tokenRow = async (engine: BrainEngine, name: string) => (await engine.executeRaw<{ source_grant: string; source_id: string | null; federated_read: unknown }>(
   'SELECT source_grant, source_id, federated_read FROM access_tokens WHERE name = $1 AND revoked_at IS NULL', [name]))[0]!;
 const list = (v: unknown) => Array.isArray(v) ? v : String(v ?? '').replace(/^\{|\}$/g, '').split(',').filter(Boolean);
@@ -179,11 +179,11 @@ for (const kind of testBackends()) {
     let home: string;
     let ownerKey: string;
     const ALL = [...Object.values(PAGES), ...Object.values(COMPANY), 'alicecanary', 'bobcanary'];
-    const label = (roster: string[], apply = true) => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, roster, 'default', apply, true, { owner: 'owner-example' }));
+    const label = (roster: string[], apply = true) => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, roster, 'default', apply, true, { owner: 'owner-example' }));
 
     beforeAll(async () => {
       ({ engine, close } = await openEngine(kind));
-      home = tempDir('gbrain-company-');
+      home = tempDir('tenxbrain-company-');
       for (const [slug, canary] of Object.entries(PAGES)) await importFromContent(engine, slug, pageText(slug, canary), { sourceId: 'default', noEmbed: true });
       for (const m of ['alice-example', 'bob-example']) await importFromContent(engine, `people/${m}/plan`, pageText(`people/${m}/plan`, `${m.split('-')[0]}canary`), { sourceId: 'default', noEmbed: true });
       await engine.executeRaw("INSERT INTO sources (id, name, config) VALUES ('company', 'company', '{}'::jsonb) ON CONFLICT (id) DO NOTHING");
@@ -193,7 +193,7 @@ for (const kind of testBackends()) {
       ownerKey = (await mintToken(engine, 'owner-laptop', { scopes: ['read', 'write'], binding: { member: 'owner-example' } })).token;
       await addMember(engine, 'carol-example');
       const carol = await mintToken(engine, 'member-carol-example', { scopes: ['read', 'write'], binding: { member: 'carol-example' } });
-      mkdirSync(join(home, '.gbrain', 'member-keys'), { recursive: true, mode: 0o700 });
+      mkdirSync(join(home, '.tenxbrain', 'member-keys'), { recursive: true, mode: 0o700 });
       writeFileSync(keyFile(home, 'carol-example'), `${carol.token}\n`, { mode: 0o600 });
     }, 120_000);
     afterAll(async () => { await close?.(); }, 60_000);
@@ -249,7 +249,7 @@ for (const kind of testBackends()) {
   });
 }
 
-describe('A: gbrain setup --shape company --transcripts gives the members the calls (spawned, PGLite)', () => {
+describe('A: tenxbrain setup --shape company --transcripts gives the members the calls (spawned, PGLite)', () => {
   test("on a new brain each member's key reads an imported call, and the readers line says who reads them", async () => {
     const b = box();
     const dir = join(b.root, 'calls');
@@ -259,7 +259,7 @@ describe('A: gbrain setup --shape company --transcripts gives the members the ca
     expect(r.exitCode).toBe(0);
     expect(r.doc.brain_layout.transcripts.not_scoped).toMatchObject({ reason: 'stdio_unbound' });
     expect(r.doc.serves.regrant.keys.map((k: any) => [k.member, k.adds])).toEqual([['alice-example', ['company']], ['bob-example', ['company']]]);
-    expect(r.doc.brain_layout.transcripts.readers.detail).toMatch(/^every member key gbrain setup minted, and other keys only when their grant names source company/);
+    expect(r.doc.brain_layout.transcripts.readers.detail).toMatch(/^every member key tenxbrain setup minted, and other keys only when their grant names source company/);
     expect(r.doc.brain_layout.transcripts.readers.detail).not.toContain('everyone who can read source company');
     const engine = await openBrainFile(b.home);
     try {
@@ -284,7 +284,7 @@ for (const kind of testBackends()) {
     let home: string;
     beforeAll(async () => {
       ({ engine, close } = await openEngine(kind));
-      home = tempDir('gbrain-history-');
+      home = tempDir('tenxbrain-history-');
       for (const [slug, canary] of Object.entries(HISTORY)) await importFromContent(engine, slug, historyText(slug, canary), { sourceId: 'default', noEmbed: true });
     }, 120_000);
     afterAll(async () => { await close?.(); }, 60_000);
@@ -298,7 +298,7 @@ for (const kind of testBackends()) {
       expect(ownerBefore).toEqual([...canaries].sort());
       const flags = { serves: 'several' as const, dryRun: false };
       const status = { serves: 'one' as const, from: 'derived' as const, enabled_members: ['owner-example'], since: null, owner: 'owner-example', stdio_member: null } as never;
-      const preview = await withEnv({ GBRAIN_HOME: home }, () => labelSeveral(engine, ROSTER, 'default', false, true, { owner: 'owner-example' }));
+      const preview = await withEnv({ TENX_HOME: home }, () => labelSeveral(engine, ROSTER, 'default', false, true, { owner: 'owner-example' }));
       const refusal = historyRefusal(status, preview, flags, 'claude-code', ROSTER, { id: 'owner-example', from: 'flag' });
       expect(refusal).toMatchObject({ code: 'setup_history_choice_required' });
       expect(refusal!.message).toContain('2 page(s)');
@@ -310,7 +310,7 @@ for (const kind of testBackends()) {
       expect(historyRefusal(status, preview, { ...flags, labelledOnly: true }, 'claude-code', ROSTER, undefined)).toBeNull();
       expect(historyRefusal({ ...(status as object), serves: 'several' } as never, preview, flags, 'claude-code', ROSTER, undefined)).toBeNull();
       expect(historyRefusal(status, { ...preview, open_pages: { ...preview.open_pages!, total: 0 } }, flags, 'claude-code', ROSTER, undefined)).toBeNull();
-      const r = await withEnv({ GBRAIN_HOME: home }, () => labelSeveral(engine, ROSTER, 'default', true, true, { owner: 'owner-example', labelledOnly: true }));
+      const r = await withEnv({ TENX_HOME: home }, () => labelSeveral(engine, ROSTER, 'default', true, true, { owner: 'owner-example', labelledOnly: true }));
       expect(r.error).toBeUndefined();
       const alice = readFileSync(keyFile(home, 'alice-example'), 'utf8').trim();
       expect(await tokenReads(engine, alice, canaries)).toEqual([]);
@@ -319,11 +319,11 @@ for (const kind of testBackends()) {
   });
 }
 
-describe('C: gbrain setup --serves several on a brain with history (spawned, PGLite)', () => {
+describe('C: tenxbrain setup --serves several on a brain with history (spawned, PGLite)', () => {
   async function historyBox() {
     const b = box();
-    expect((await gbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
-    for (const [slug, canary] of Object.entries(HISTORY)) expect((await gbrain(b, ['put', slug, '--content', historyText(slug, canary)])).exitCode).toBe(0);
+    expect((await tenxbrain(b, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
+    for (const [slug, canary] of Object.entries(HISTORY)) expect((await tenxbrain(b, ['put', slug, '--content', historyText(slug, canary)])).exitCode).toBe(0);
     return b;
   }
   const memberReads = async (b: ReturnType<typeof box>, member: string) => {
@@ -338,7 +338,7 @@ describe('C: gbrain setup --serves several on a brain with history (spawned, PGL
     expect(refused.exitCode).not.toBe(0);
     expect(refused.stdout + refused.stderr).toContain('setup_history_choice_required');
     expect(existsSync(join(b.home, '.claude.json'))).toBe(false);
-    const status = JSON.parse((await gbrain(b, ['access', 'serves', '--json', '--no-open-pages'])).stdout);
+    const status = JSON.parse((await tenxbrain(b, ['access', 'serves', '--json', '--no-open-pages'])).stdout);
     expect(status).toMatchObject({ serves: 'one', enabled_members: [] });
     const run = await setup(b, [...args, '--labelled-only']);
     expect(run.exitCode).toBe(0);
@@ -358,7 +358,7 @@ describe('C: gbrain setup --serves several on a brain with history (spawned, PGL
     const fresh = box();
     expect((await setup(fresh, args)).exitCode).toBe(0);
     const empty = box();
-    expect((await gbrain(empty, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
+    expect((await tenxbrain(empty, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     expect((await setup(empty, args)).exitCode).toBe(0);
   }, 480_000);
 });
@@ -374,13 +374,13 @@ for (const kind of testBackends()) {
     let close: () => Promise<void>;
     let home: string;
     let ownerKey: string;
-    const label = (roster: string[], labelledOnly: boolean, apply = true) => withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined },
+    const label = (roster: string[], labelledOnly: boolean, apply = true) => withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined },
       () => labelSeveral(engine, roster, 'default', apply, true, { owner: 'owner-example', labelledOnly }));
     const memberReads = (member: string) => tokenReads(engine, readFileSync(keyFile(home, member), 'utf8').trim(), COMPANY_CANARIES);
 
     beforeAll(async () => {
       ({ engine, close } = await openEngine(kind));
-      home = tempDir('gbrain-company-rule-');
+      home = tempDir('tenxbrain-company-rule-');
       await engine.executeRaw("INSERT INTO sources (id, name, config) VALUES ('company', 'company', '{}'::jsonb) ON CONFLICT (id) DO NOTHING");
       for (const [slug, canary] of Object.entries(COMPANY)) await importFromContent(engine, slug, companyText(slug, canary), { sourceId: 'company', noEmbed: true });
       await addMember(engine, 'owner-example');
@@ -418,7 +418,7 @@ for (const kind of testBackends()) {
       expect(r.error).toBeUndefined();
       expect(r.company_rule).toMatchObject({ action: 'add', adds: ['member:carol-example'], write: { state: 'recorded' } });
       expect(receiptOk(r)).toBe(true);
-      expect(receiptLines(r).join('\n')).toContain('the added readers wait for approval, as every widening does: preview with gbrain access apply --source company');
+      expect(receiptLines(r).join('\n')).toContain('the added readers wait for approval, as every widening does: preview with tenxbrain access apply --source company');
       expect((await companyRules(engine))[0]!.readable_by).toEqual(['member:alice-example', 'member:bob-example', 'member:carol-example', 'member:dave-example', 'member:owner-example']);
       expect(await memberReads('carol-example')).toEqual([]);
       const plan = await previewApply(engine, 'company');
@@ -432,7 +432,7 @@ for (const kind of testBackends()) {
   });
 }
 
-describe('C: gbrain setup --shape company --labelled-only gives labelled-only members the calls (spawned, PGLite)', () => {
+describe('C: tenxbrain setup --shape company --labelled-only gives labelled-only members the calls (spawned, PGLite)', () => {
   test('each labelled-only member reads an imported call through the company/ rule', async () => {
     const b = box();
     const dir = join(b.root, 'calls');

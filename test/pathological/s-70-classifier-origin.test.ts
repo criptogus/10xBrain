@@ -116,7 +116,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       expect(hold!.message).toContain('(TypeError)');
       expect(hold!.message).not.toContain('Cannot read');
       const fix = gitHoldItem(hold!).fix;
-      expect({ actor: fix.actor, argv: fix.argv }).toEqual({ actor: 'user', argv: ['gbrain', 'sync', '--source', r.sourceId, '--full', '--no-pull'] });
+      expect({ actor: fix.actor, argv: fix.argv }).toEqual({ actor: 'user', argv: ['tenxbrain', 'sync', '--source', r.sourceId, '--full', '--no-pull'] });
       r.write('ok/healthy-2.md', md('healthy two')); r.commitAll('later');
       await expectUnitNotAborted(() => r.sync());
       expect({ cursor: await r.lastCommit() === r.head(), healthy: await live(r, 'ok/healthy-2') !== null }).toEqual({ cursor: true, healthy: true });

@@ -30,7 +30,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const DIMS = 1536;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-on-commit-embed-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-on-commit-embed-'));
 const engines: Array<{ name: string; engine: BrainEngine }> = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -92,7 +92,7 @@ afterEach(() => { __resetDelegatedSyncForTests(); });
 afterAll(async () => {
   __setEmbedTransportForTests(null);
   resetGateway();
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const { engine } of engines) {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -104,7 +104,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('on-commit: a small page is embedded by the publication effect within about a second of becoming searchable', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('on-commit: a small page is embedded by the publication effect within about a second of becoming searchable', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const { name, engine } of engines) {
     const f = await fixture(engine);
     const first = git(f.root, 'rev-parse', 'HEAD');
@@ -133,7 +133,7 @@ test('on-commit: a small page is embedded by the publication effect within about
 }), 400_000);
 
 for (const [label, extra] of [['--no-embed', { noEmbed: true }], ['the cost gate\'s deferral', { noEmbed: true, embedDeferred: true }]] as const) {
-  test(`a managed sync with ${label} makes no provider call; the page stays stale for embed-backfill`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test(`a managed sync with ${label} makes no provider call; the page stays stale for embed-backfill`, async () => withEnv({ TENX_HOME: home }, async () => {
     for (const { name, engine } of engines) {
       const f = await fixture(engine);
       await delegatedSync(engine, f.id, extra);

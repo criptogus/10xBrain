@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Regenerates rust/crates/gbrain-store/src/keyword/parser/actions.rs from PostgreSQL's own source: the
+ * Regenerates rust/crates/tenxbrain-store/src/keyword/parser/actions.rs from PostgreSQL's own source: the
  * `TParserState` enum and the `actionTPS_*` state tables of src/backend/tsearch/wparser_def.c at
  * the PostgreSQL 18.6 release tag. One Rust item comes out per C row, in the same order. The Rust
  * parser engine (parser.rs) runs these tables the way the C parser does.
@@ -9,7 +9,7 @@
  *   bun rust/scripts/gen-parser-actions.ts --write   # rewrite the file
  *
  * Needs the network once, to fetch wparser_def.c from raw.githubusercontent.com (it is checked against a
- * pinned SHA-256, so a moved tag fails loudly). Set GBRAIN_WPARSER_DEF_C to a local copy to skip the fetch.
+ * pinned SHA-256, so a moved tag fails loudly). Set TENX_WPARSER_DEF_C to a local copy to skip the fetch.
  * The output is laid out the way rustfmt lays it out; `cargo fmt --check` accepts it.
  */
 import { createHash } from 'node:crypto';
@@ -20,11 +20,11 @@ import { fileURLToPath } from 'node:url';
 const PG_TAG = 'REL_18_6';
 const SOURCE_URL = `https://raw.githubusercontent.com/postgres/postgres/${PG_TAG}/src/backend/tsearch/wparser_def.c`;
 const SOURCE_SHA256 = 'ee458e41da57621472c0d8e268b6010fb696d64ac45f7707d98ee9479bb84f47';
-const target = resolve(dirname(fileURLToPath(import.meta.url)), '../crates/gbrain-store/src/keyword/parser/actions.rs');
+const target = resolve(dirname(fileURLToPath(import.meta.url)), '../crates/tenxbrain-store/src/keyword/parser/actions.rs');
 const write = process.argv.includes('--write');
 
 async function loadSource(): Promise<string> {
-  const local = process.env.GBRAIN_WPARSER_DEF_C;
+  const local = process.env.TENX_WPARSER_DEF_C;
   let bytes: Buffer | undefined;
   if (local) bytes = readFileSync(local);
   else {

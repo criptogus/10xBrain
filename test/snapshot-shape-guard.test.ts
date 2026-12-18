@@ -25,7 +25,7 @@ import { snapshotSchemaInputs } from '../src/core/snapshot-schema-inputs.ts';
 let dir: string;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-snap-guard-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-snap-guard-'));
   __resetSnapshotMemoForTests();
 });
 

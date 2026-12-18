@@ -19,7 +19,7 @@ import { __setChatTransportForTests, type ChatOpts } from '../src/core/ai/gatewa
 import { readRecentSynopsisFailures } from '../src/core/audit-synopsis.ts';
 
 let tmpDir: string;
-const originalAuditDir = process.env.GBRAIN_AUDIT_DIR;
+const originalAuditDir = process.env.TENX_AUDIT_DIR;
 
 function stubChat(overrides: { text?: string; stopReason?: 'end' | 'length' | 'refusal' }, capture?: ChatOpts[]) {
   __setChatTransportForTests(async (opts: ChatOpts) => {
@@ -45,14 +45,14 @@ const baseArgs = {
 };
 
 beforeAll(() => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-synopsis-length-test-'));
-  process.env.GBRAIN_AUDIT_DIR = tmpDir;
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-synopsis-length-test-'));
+  process.env.TENX_AUDIT_DIR = tmpDir;
 });
 
 afterAll(() => {
   __setChatTransportForTests(null);
-  if (originalAuditDir === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-  else process.env.GBRAIN_AUDIT_DIR = originalAuditDir;
+  if (originalAuditDir === undefined) delete process.env.TENX_AUDIT_DIR;
+  else process.env.TENX_AUDIT_DIR = originalAuditDir;
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 

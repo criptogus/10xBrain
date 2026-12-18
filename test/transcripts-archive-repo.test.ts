@@ -1,6 +1,6 @@
 /**
  * GST-2768 PR 2: on a personal brain whose archive source is a git checkout, the archive writes the redacted day
- * pages as files, commits only those paths through `gbrain git commit-push` (a real child CLI, real bare remote),
+ * pages as files, commits only those paths through `tenxbrain git commit-push` (a real child CLI, real bare remote),
  * then syncs the checkout so the database converges on git. A second run on the same input changes nothing.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -17,7 +17,7 @@ const dir = realpathSync(mkdtempSync(join(tmpdir(), 'transcripts-archive-repo-')
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
   '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const cli = join(dir, 'gbrain');
+const cli = join(dir, 'tenxbrain');
 const remote = join(dir, 'brain.git');
 const root = join(dir, 'brain');
 let engine: PGLiteEngine;
@@ -44,7 +44,7 @@ test('archive commits only its day files, pushes them, and the synced database m
     ['user', '2026-11-08T08:00:00.000Z', 'plan the garden'], ['assistant', '2026-11-08T08:01:00.000Z', 'tomatoes first'],
     ['user', '2026-11-09T09:00:00.000Z', 'and the beans?'],
   ])])];
-  const env = { ...identity, GBRAIN_JOB_CHILD_CLI: cli, GBRAIN_HOME: join(dir, 'home') };
+  const env = { ...identity, TENX_JOB_CHILD_CLI: cli, TENX_HOME: join(dir, 'home') };
   const result = await withEnv(env, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-11-08', to: '2026-11-09', readers, now: new Date('2026-11-12T00:00:00Z') }));
   expect(result.errors).toEqual([]);
   expect(result.write_mode).toBe('repo');

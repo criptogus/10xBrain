@@ -74,7 +74,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
   let homeDir: string;
 
   beforeEach(() => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-gst6499-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6499-'));
     homeDir = emptyHome();
     _resetOpenAILatestForTests();
     _resetBudgetMeterWarningsForTest();
@@ -90,7 +90,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
   });
 
   test('fresh three-provider config (Google, Anthropic, OpenAI) substitutes openai:gpt-6.3-astra instead of Sol', async () => {
-    await withEnv({ GBRAIN_HOME: homeDir }, () => {
+    await withEnv({ TENX_HOME: homeDir }, () => {
     for (const chatModel of [undefined, 'anthropic:claude-sonnet-5-5', 'google:gemini-3.5-flash-lite'] as const) {
       configureGateway({
         chat_model: chatModel,
@@ -112,7 +112,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
   });
 
   test('multi-provider OpenAI+Anthropic, Google+OpenAI, and Google+OpenAI+DeepSeek substitute openai:gpt-6.3-astra', async () => {
-    await withEnv({ GBRAIN_HOME: homeDir }, () => {
+    await withEnv({ TENX_HOME: homeDir }, () => {
     configureGateway({
       chat_model: 'anthropic:claude-sonnet-5-5',
       env: { OPENAI_API_KEY: 'stub-key', ANTHROPIC_API_KEY: 'stub-key' },
@@ -161,9 +161,9 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
     };
     await withEnv(
       {
-        GBRAIN_HOME: homeDir,
-        GBRAIN_MODEL: undefined,
-        GBRAIN_CHAT_MODEL: undefined,
+        TENX_HOME: homeDir,
+        TENX_MODEL: undefined,
+        TENX_CHAT_MODEL: undefined,
         ANTHROPIC_API_KEY: undefined,
         ...env,
       },
@@ -188,7 +188,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
   });
 
   test('account model discovery falls back to Sol when /v1/models omits gpt-6.3-astra, and picks Astra when present', async () => {
-    await withEnv({ GBRAIN_HOME: homeDir, GBRAIN_MODEL_DISCOVERY: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeDir, TENX_MODEL_DISCOVERY: undefined }, async () => {
       // Sol-only endpoint: discovery succeeds without gpt-6.3-astra -> fall back to discovered deep tier.
       await refreshLatestOpenAIModels({
         env: { OPENAI_API_KEY: 'stub-key' },
@@ -235,7 +235,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
     try {
       const exitSingle = await withEnv(
         {
-          GBRAIN_HOME: homeDir,
+          TENX_HOME: homeDir,
           GOOGLE_GENERATIVE_AI_API_KEY: THREE_PROVIDER_ENV.GOOGLE_GENERATIVE_AI_API_KEY,
           ANTHROPIC_API_KEY: THREE_PROVIDER_ENV.ANTHROPIC_API_KEY,
           OPENAI_API_KEY: THREE_PROVIDER_ENV.OPENAI_API_KEY,
@@ -297,7 +297,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
     expect(summary.slots.map((s: SlotConfig) => s.model)).toEqual(expectedPanel);
   });
 
-  test('gbrain models --json nightly probe reports openai:gpt-6.3-astra for slot C on a three-provider gateway', async () => {
+  test('tenxbrain models --json nightly probe reports openai:gpt-6.3-astra for slot C on a three-provider gateway', async () => {
     configureGateway({ env: THREE_PROVIDER_ENV });
     let stdout = '';
     const spy = spyOn(process.stdout, 'write').mockImplementation(((chunk: string | Uint8Array) => {
@@ -309,7 +309,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
       async getPage(): Promise<{ source_id: string }> { return { source_id: 'default' }; },
     };
     try {
-      await withEnv({ GBRAIN_HOME: homeDir, GBRAIN_MODEL: undefined }, () => runModels(stubEngine as never, ['--json']));
+      await withEnv({ TENX_HOME: homeDir, TENX_MODEL: undefined }, () => runModels(stubEngine as never, ['--json']));
     } finally {
       spy.mockRestore();
     }
@@ -639,7 +639,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
 
     try {
       await withEnv(
-        { GBRAIN_HOME: homeDir, GBRAIN_MODEL_DISCOVERY: undefined, OPENAI_BASE_URL: undefined },
+        { TENX_HOME: homeDir, TENX_MODEL_DISCOVERY: undefined, OPENAI_BASE_URL: undefined },
         async () => {
           const env = { ...THREE_PROVIDER_ENV, OPENAI_BASE_URL: base };
           const batchPath = join(tmpDir, 'cold-sol-batch.jsonl');
@@ -689,7 +689,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
               { useConfiguredGateway: true, runEval: runEvalWithTransport },
             );
             // Fresh cold-cache check for single-task mode too (reset cache + gateway).
-            rmSync(join(homeDir, '.gbrain', 'model-cache.json'), { force: true });
+            rmSync(join(homeDir, '.tenxbrain', 'model-cache.json'), { force: true });
             _resetOpenAILatestForTests();
             configureGateway({ env });
             singleCode = await runEvalCrossModal(
@@ -731,9 +731,9 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
     };
     await withEnv(
       {
-        GBRAIN_HOME: homeDir,
-        GBRAIN_MODEL: undefined,
-        GBRAIN_CHAT_MODEL: undefined,
+        TENX_HOME: homeDir,
+        TENX_MODEL: undefined,
+        TENX_CHAT_MODEL: undefined,
         ANTHROPIC_API_KEY: undefined,
         ...env,
       },
@@ -760,7 +760,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
   });
 
   test('Pass 2 fix (outside-voice#3): Astra-only /v1/models persists frontier_astra even when tier ranking returns null', async () => {
-    await withEnv({ GBRAIN_HOME: homeDir, GBRAIN_MODEL_DISCOVERY: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeDir, TENX_MODEL_DISCOVERY: undefined }, async () => {
       // First refresh on this account: Sol-only (negative frontier_astra cache).
       await refreshLatestOpenAIModels({
         env: { OPENAI_API_KEY: 'stub-key' },
@@ -807,10 +807,10 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
     const { mkdirSync } = await import('node:fs');
     const apiKey = 'stub-upgrade-key';
     const fp = createHash('sha256').update(`https://api.openai.com/v1|${apiKey}`).digest('hex').slice(0, 16);
-    const cacheFile = join(homeDir, '.gbrain', 'model-cache.json');
+    const cacheFile = join(homeDir, '.tenxbrain', 'model-cache.json');
     const nowIso = new Date().toISOString();
     const writeLegacyCache = () => {
-      mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
+      mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
       writeFileSync(
         cacheFile,
         JSON.stringify({
@@ -833,7 +833,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
     };
 
     // 1. Legacy v1 cache (fresh TTL, no frontier_astra) on a Sol-only account must refresh once (no force!) and record null.
-    await withEnv({ GBRAIN_HOME: homeDir, GBRAIN_MODEL_DISCOVERY: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeDir, TENX_MODEL_DISCOVERY: undefined }, async () => {
       writeLegacyCache();
       expect(latestOpenAIFrontierAstra()).toBeUndefined();
       let calls = 0;
@@ -861,7 +861,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
     });
 
     // 2. Failed upgrade refresh honors normal 10m failure backoff even across process restarts.
-    await withEnv({ GBRAIN_HOME: homeDir, GBRAIN_MODEL_DISCOVERY: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeDir, TENX_MODEL_DISCOVERY: undefined }, async () => {
       writeLegacyCache();
       let failCalls = 0;
       const offlineFetch = (async () => {
@@ -879,8 +879,8 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
       expect(latestOpenAITiers('deep')).toBe('openai:gpt-6.2-sol');
     });
 
-    // 3. Discovery opt-out (GBRAIN_MODEL_DISCOVERY=off) is still honored on legacy caches.
-    await withEnv({ GBRAIN_HOME: homeDir, GBRAIN_MODEL_DISCOVERY: 'off' }, async () => {
+    // 3. Discovery opt-out (TENX_MODEL_DISCOVERY=off) is still honored on legacy caches.
+    await withEnv({ TENX_HOME: homeDir, TENX_MODEL_DISCOVERY: 'off' }, async () => {
       writeLegacyCache();
       let optOutCalls = 0;
       const counting = (async () => {
@@ -893,7 +893,7 @@ describe('GST-6499 — OpenAI frontier judge selection (GPT-6.3 Astra)', () => {
   });
 
   test('Pass 3 R51 fix (outside-voice#3): embedding-only or unpriced /v1/models keeps prior same-account tiers via stampAttempt instead of wiping them for 24h', async () => {
-    await withEnv({ GBRAIN_HOME: homeDir, GBRAIN_MODEL_DISCOVERY: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeDir, TENX_MODEL_DISCOVERY: undefined }, async () => {
       const apiKey = 'stub-partial-key';
       // Prime a working same-account discovery cache (gpt-5.6 tiers, Sol-era account).
       await refreshLatestOpenAIModels({

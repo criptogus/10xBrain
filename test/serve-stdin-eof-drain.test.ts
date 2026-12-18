@@ -9,7 +9,7 @@
  *
  * Also pins the complementary boot-cost fix: serve.ts must not import
  * serve-sync-runner statically (the #4362 static import defeated the
- * GBRAIN_SERVE_SYNC_IPC=0 kill switch and put the runner's module graph on
+ * TENX_SERVE_SYNC_IPC=0 kill switch and put the runner's module graph on
  * every boot).
  */
 
@@ -186,7 +186,7 @@ describe('serve-sync-runner stays off the boot path (#4409)', () => {
     // the runner stays off the serve boot path (#4409).
     const src = readFileSync(join(import.meta.dir, '../src/commands/serve.ts'), 'utf8');
     // A static `import { x } from '.../serve-sync-runner.ts'` puts the runner
-    // module graph on every serve boot and defeats GBRAIN_SERVE_SYNC_IPC=0.
+    // module graph on every serve boot and defeats TENX_SERVE_SYNC_IPC=0.
     // Type-only imports are erased at compile time and stay allowed.
     const staticImport = /^import\s+(?!type\b)[^;]*serve-sync-runner/m;
     expect(staticImport.test(src)).toBe(false);

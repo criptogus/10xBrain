@@ -1,6 +1,6 @@
 /**
  * The page seal read and stamp of the import path (BrainEngine getPageSealState, setChunkerVersion), served by
- * gbrain-store `import_members`.
+ * tenxbrain-store `import_members`.
  */
 import { storeCall, takeOptions, type StoreMember } from './common.ts';
 

@@ -6,7 +6,7 @@
  * and is reported with its state; (2) a tombstone that fails five times is
  * parked, every attempt having taken its own request id (never reused, so a
  * terminal failed receipt is never replayed); (3) the park rearms once the
- * writer is active again; (4) `gbrain pages purge-deleted --retry-parked`
+ * writer is active again; (4) `tenxbrain pages purge-deleted --retry-parked`
  * gives a parked page one more attempt through the consent gate, and doctor
  * `purge_parked_pages` names it with a fix that clears it; (5) a background
  * producer (the transcript stale-part delete included) is refused before any
@@ -50,7 +50,7 @@ afterAll(async () => {
   await engine.disconnect();
 });
 
-const env = () => ({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+const env = () => ({ TENX_HOME: join(dir, 'home'), TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
   OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
 const logger = { info() {}, warn() {}, error() {} };
 const ctxFor = (admissionOrigin?: 'background'): OperationContext => ({ engine, sourceId: SOURCE, remote: false, dryRun: false, logger,
@@ -146,8 +146,8 @@ describe('#6741 C: the managed purge spends no request ids it cannot use', () =>
   test('--retry-parked gives a parked page exactly one more attempt through the consent gate', async () => {
     await parkIt();
     const consent = purgeConsentRequest(1, 72, true, [], true);
-    expect(consent.argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--json', '--yes']);
-    expect(consent.preview_argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--dry-run', '--json']);
+    expect(consent.argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--json', '--yes']);
+    expect(consent.preview_argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--retry-parked', '--dry-run', '--json']);
     const preview = JSON.parse(await cli(['purge-deleted', '--retry-parked', '--dry-run', '--json']));
     expect(preview).toMatchObject({ dry_run: true, count: 1, retry_parked: true, parked: [{ source_id: SOURCE, slug: SLUG, failures: 5 }] });
     expect(await purgeRequests()).toHaveLength(5);
@@ -165,8 +165,8 @@ describe('#6741 C: the managed purge spends no request ids it cannot use', () =>
     expect(finding).toMatchObject({ name: 'purge_parked_pages', status: 'warn', details: { parked: 1, pages: [{ source_id: SOURCE, slug: SLUG, failures: 5 }] } });
     expect(finding.message).toContain(`${SOURCE}/${SLUG}`);
     const rendered = renderAction(finding.fix as Action, cliRenderContext());
-    expect(rendered).toMatchObject({ next: 'ask_user', argv: ['gbrain', 'pages', 'purge-deleted', '--retry-parked', '--yes'],
-      verify: { argv: ['gbrain', 'doctor', '--only', 'purge_parked_pages', '--json'] } });
+    expect(rendered).toMatchObject({ next: 'ask_user', argv: ['tenxbrain', 'pages', 'purge-deleted', '--retry-parked', '--yes'],
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'purge_parked_pages', '--json'] } });
     await allowPurge(); // the cause the last error named is fixed
     await cli(rendered.argv!.slice(2));
     expect(await tombstone()).toBe(false);
@@ -182,7 +182,7 @@ describe('#6741 C: background admissions refuse before any receipt against a wor
     const requests = (await engine.executeRaw('SELECT 1 FROM persistence_requests')).length;
     await expect(withEnv(env(), () => submitPageMutation(ctxFor('background'), { operation: 'put_page',
       params: { slug: 'notes/background', content: '---\ntitle: Background\ntype: note\n---\nMaintenance output.', request_id: randomUUID() } })))
-      .rejects.toMatchObject({ code: 'owner_unavailable', fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json'] } });
+      .rejects.toMatchObject({ code: 'owner_unavailable', fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json'] } });
     expect(await lifetimeIds()).toBe(before);
     expect((await engine.executeRaw('SELECT 1 FROM persistence_requests')).length).toBe(requests);
   }, 120_000);

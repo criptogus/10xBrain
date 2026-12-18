@@ -10,6 +10,6 @@ export function createAdminLimiters() {
     total: rateLimit({ ...common, max: 60 }),
     failures: rateLimit({ ...common, max: 10, skipSuccessfulRequests: true,
       requestWasSuccessful: (_req, res) => res.locals.ownerAuthenticated === true }),
-    consent: rateLimit({ ...common, max: 60, keyGenerator: req => String(req.cookies.gbrain_admin) }),
+    consent: rateLimit({ ...common, max: 60, keyGenerator: req => String(req.cookies.tenxbrain_admin) }),
   };
 }

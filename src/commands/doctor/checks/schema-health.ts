@@ -98,7 +98,7 @@ async function runRls(ctx: DoctorContext): Promise<Check[]> {
   // (pgbouncer_prepare moved ABOVE the connection check — URL-only, must
   // survive a dead DB.)
 
-  // 5. RLS — check ALL public tables, not just gbrain's own.
+  // 5. RLS — check ALL public tables, not just tenxbrain's own.
   // Any table without RLS in the public schema is a security risk:
   // Supabase exposes the public schema via PostgREST, so tables without
   // RLS are readable/writable by anyone with the anon key.
@@ -108,11 +108,11 @@ async function runRls(ctx: DoctorContext): Promise<Check[]> {
   // materialized views the anon key needs), they can exempt it with a
   // Postgres COMMENT whose value starts with:
   //
-  //     GBRAIN:RLS_EXEMPT reason=<non-empty reason>
+  //     TENX:RLS_EXEMPT reason=<non-empty reason>
   //
   // The comment lives in pg_description, survives pg_dump, is visible in
   // schema diffs, and requires raw SQL in psql to set — there is no
-  // `gbrain rls-exempt add` CLI on purpose. Doctor re-enumerates the
+  // `tenxbrain rls-exempt add` CLI on purpose. Doctor re-enumerates the
   // exemption list on every successful run so exempt tables never go
   // invisible. See docs/guides/rls-and-you.md.
   progress.heartbeat('rls');
@@ -141,7 +141,7 @@ async function runRls(ctx: DoctorContext): Promise<Check[]> {
         FROM pg_tables t
         WHERE t.schemaname = 'public'
       `;
-      const EXEMPT_RE = /^GBRAIN:RLS_EXEMPT\s+reason=\S.{3,}/;
+      const EXEMPT_RE = /^TENX:RLS_EXEMPT\s+reason=\S.{3,}/;
       const exempt: string[] = [];
       const gaps: string[] = [];
       for (const t of tables as Array<any>) {
@@ -176,7 +176,7 @@ async function runRls(ctx: DoctorContext): Promise<Check[]> {
           ? ` (${exempt.length} other table(s) explicitly exempt.)`
           : '';
         const fixTail = `Fix: ${fixes} ` +
-          `If a table should stay readable by the anon key on purpose, see docs/guides/rls-and-you.md for the GBRAIN:RLS_EXEMPT comment escape hatch.`;
+          `If a table should stay readable by the anon key on purpose, see docs/guides/rls-and-you.md for the TENX:RLS_EXEMPT comment escape hatch.`;
         const gapLine = `${gaps.length} table(s) WITHOUT Row Level Security: ${names}.${exemptInfo} `;
         checks.push(exposure
           ? { name: 'rls', status: 'fail', message: `${gapLine}The public schema may be served to the anon key (${exposure}). ${fixTail}` }
@@ -224,11 +224,11 @@ async function runSchemaVersion(ctx: DoctorContext): Promise<Check[]> {
       checks.push({ name: 'schema_version', ...schemaVersionHealth(schemaVersion, LATEST_VERSION) });
     }
 
-    // 6b. Schema columns — gbrain#4421/#4425. The ledger counter alone can
+    // 6b. Schema columns — tenxbrain#4421/#4425. The ledger counter alone can
     // lie: a PgBouncer transaction-mode pooler can swallow an ALTER TABLE
     // while the migration runner still advances config.version, leaving the
     // ledger "current" over a physically narrower table. The read-only column
-    // diff below does the same live-column check `gbrain init --migrate-only`
+    // diff below does the same live-column check `tenxbrain init --migrate-only`
     // already self-heals with — but a plain diagnostic run never issues DDL.
     if (schemaVersion > LATEST_VERSION) {
       // Forward skew (schemaVersionHealth warns AHEAD above): an ahead DB is
@@ -254,7 +254,7 @@ async function runSchemaVersion(ctx: DoctorContext): Promise<Check[]> {
             message:
               `${detected.missing.length} column(s) missing despite schema_version reporting up to date: ${cols}. ` +
               `The migration ledger advanced past a swallowed ALTER TABLE (PgBouncer transaction-mode is the ` +
-              `usual cause). Fix: gbrain init --migrate-only (runs the schema self-heal); if it persists, ` +
+              `usual cause). Fix: tenxbrain init --migrate-only (runs the schema self-heal); if it persists, ` +
               `connect directly to Postgres (not the pooler) first.`,
           });
         }
@@ -285,7 +285,7 @@ async function runSchemaVersion(ctx: DoctorContext): Promise<Check[]> {
  */
 function missingTablesFields(report: MissingTablesReport): Omit<Check, 'name'> {
   if (report.status === 'skipped') {
-    return { status: 'ok', message: `Skipped: the brain schema is v${report.version}, newer than this client (v${report.latest}); upgrade gbrain to check it.` };
+    return { status: 'ok', message: `Skipped: the brain schema is v${report.version}, newer than this client (v${report.latest}); upgrade tenxbrain to check it.` };
   }
   if (!report.missing.length) {
     return { status: 'ok', message: report.scope === 'all_tables' ? `All ${report.checked} table(s) the applied migrations create exist.`
@@ -296,13 +296,13 @@ function missingTablesFields(report: MissingTablesReport): Omit<Check, 'name'> {
   const other = report.missing.filter(m => !m.recreatable && m.loss_kind !== 'user_data');
   const names = (list: MissingTable[]) => list.map(m => m.table).join(', ');
   const sentences = [`${report.missing.length} table(s) the applied migrations create are missing, and apply-migrations will not recreate them from the migrations that already ran`];
-  if (caches.length) sentences.push(`Rebuildable cache(s) ${names(caches)}: preview recreating them empty with gbrain repair missing-tables, then apply the printed command after the user agrees`);
-  if (userData.length) sentences.push(`${names(userData)} hold user data: restore their rows from a backup before running gbrain init --migrate-only, gbrain upgrade or apply-migrations, which recreate a base-schema table empty and clear this check while the rows stay lost (see ${MISSING_TABLES_DOCS})`);
-  if (other.length) sentences.push(`${names(other)} hold no user data: gbrain init --migrate-only recreates the ones the base schema defines; report any it does not (see ${MISSING_TABLES_DOCS})`);
+  if (caches.length) sentences.push(`Rebuildable cache(s) ${names(caches)}: preview recreating them empty with tenxbrain repair missing-tables, then apply the printed command after the user agrees`);
+  if (userData.length) sentences.push(`${names(userData)} hold user data: restore their rows from a backup before running tenxbrain init --migrate-only, tenxbrain upgrade or apply-migrations, which recreate a base-schema table empty and clear this check while the rows stay lost (see ${MISSING_TABLES_DOCS})`);
+  if (other.length) sentences.push(`${names(other)} hold no user data: tenxbrain init --migrate-only recreates the ones the base schema defines; report any it does not (see ${MISSING_TABLES_DOCS})`);
   return { status: userData.length ? 'fail' : 'warn', message: `${sentences.join('. ')}.`,
     details: { missing: report.missing, checked: report.checked, scope: report.scope, docs: MISSING_TABLES_DOCS },
     ...(caches.length
-      ? { fix: agentFix(['gbrain', 'repair', 'missing-tables', '--json'], 'Read-only preview: lists each rebuildable cache table it would recreate empty and prints the apply command with its hash. Apply only after the user agrees.',
+      ? { fix: agentFix(['tenxbrain', 'repair', 'missing-tables', '--json'], 'Read-only preview: lists each rebuildable cache table it would recreate empty and prints the apply command with its hash. Apply only after the user agrees.',
         'schema_missing_tables', { docs: MISSING_TABLES_DOCS }) }
       : { fix_unavailable_reason: 'operator_judgement' as const }) };
 }
@@ -320,7 +320,7 @@ async function runRlsEventTrigger(ctx: DoctorContext): Promise<Check[]> {
   const checks: Check[] = [];
 
   // Note: we intentionally DO NOT fail on "schema v7+ but no preferences.json".
-  // That's a valid fresh-install state after `gbrain init` — the migration
+  // That's a valid fresh-install state after `tenxbrain init` — the migration
   // orchestrator writes preferences, but `init` alone doesn't run it. The
   // partial-completed.jsonl check in the filesystem section (step 3) is
   // the canonical half-migration signal and fires when the stopgap ran
@@ -355,7 +355,7 @@ async function runRlsEventTrigger(ctx: DoctorContext): Promise<Check[]> {
           name: 'rls_event_trigger',
           status: 'warn',
           message:
-            'Auto-RLS event trigger missing. New tables created outside gbrain may not get RLS. ' +
+            'Auto-RLS event trigger missing. New tables created outside tenxbrain may not get RLS. ' +
             'Fix: recreate it with the SQL in docs/guides/rls-and-you.md ("What if the trigger gets dropped?").',
         });
       } else if (rows[0].evtenabled !== 'O' && rows[0].evtenabled !== 'A') {
@@ -475,10 +475,10 @@ async function runEmbeddings(ctx: DoctorContext): Promise<Check[]> {
     // The backlog's fix is the catch-up drain: a plain `embed --stale` stops
     // at its 30-minute budget, which on a large brain leaves most of the
     // backlog behind (52k documents: 51,910 chunks after one run).
-    const fix = 'gbrain embed --stale --catch-up';
+    const fix = 'tenxbrain embed --stale --catch-up';
     const details = { code: 'embedding_backlog', ...ageDetails, fix, requires_user_approval: 'paid embedding calls',
       docs: 'docs/operations/backfill-pacing.md#large-brain-deadlines' };
-    const fixText = `Fix: ${fix} (runs until the backlog is empty; a plain gbrain embed --stale stops after its 30-minute budget). ` +
+    const fixText = `Fix: ${fix} (runs until the backlog is empty; a plain tenxbrain embed --stale stops after its 30-minute budget). ` +
       'It makes paid embedding calls: confirm with the user unless embedding spend is already approved.';
     // Without a readable age (pre-migration schema, unstamped rows) the
     // coverage rule decides: warn below 90%.

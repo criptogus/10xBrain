@@ -27,9 +27,9 @@ afterAll(async () => { await engine.disconnect(); });
 for (const scenario of factContractCases) test(`managed facts ${scenario}`, () => exerciseManagedFacts(engine, scenario), 60_000);
 
 test('omitted extraction request IDs create distinct writes and returned IDs recover the original outcome', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-facts-request-id-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-request-id-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       let calls = 0;
       __setChatTransportForTests(async () => {
@@ -56,9 +56,9 @@ test('managed direct fact fence callers publish through the coordinator instead 
   // #5280: the legacy file edit and DB-only fallback never run on a managed
   // brain; an entity with no live page lands database-only through the
   // coordinator's fact intent (test/managed-facts-writers.test.ts covers a file-backed entity).
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-fence-write-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-fence-write-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       const result = await writeFactsToFence(engine, { sourceId: 'default', slug: 'people/example', localPath: null, resolutionSource: 'exact_page' }, [
         { fact: 'A synthetic fact.', kind: 'fact', source: 'fixture', visibility: 'private', notability: 'medium', embedding: null, sessionId: null },
@@ -73,9 +73,9 @@ test('managed direct fact fence callers publish through the coordinator instead 
 });
 
 test('managed extract_facts publishes multiple private entity fences and replays without provider calls', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-facts-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-facts-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       for (const slug of ['people/alice-example', 'companies/acme-example']) await engine.putPage(slug,
         { type: slug.startsWith('people') ? 'person' : 'company', title: slug, compiled_truth: 'A registered entity.' }, { sourceId: 'default' });
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');

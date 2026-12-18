@@ -123,7 +123,7 @@ async function identity(engine: BrainEngine, sourceId: string) {
 
 async function ontology(engine: BrainEngine, sourceId: string) {
   const bindings = [await engine.getConfig('schema_pack'), await engine.getConfig(`schema_pack.source.${sourceId}`),
-    process.env.GBRAIN_SCHEMA_PACK ?? null];
+    process.env.TENX_SCHEMA_PACK ?? null];
   try {
     let resolved = await loadActivePackForEngine(engine, { remote: false, sourceId });
     invalidatePackCache(resolved.manifest.name);

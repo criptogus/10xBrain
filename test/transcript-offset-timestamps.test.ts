@@ -1,5 +1,5 @@
 /**
- * Offset-stamped source timestamps must round-trip exactly (gbrain-evals
+ * Offset-stamped source timestamps must round-trip exactly (tenxbrain-evals
  * N12-2). An adapter that copied '2026-08-10T22:30:00.000-07:00' verbatim
  * met a renderer that paired the local DATE (sliced from the string) with
  * the UTC HOUR, so the anchor read "2026-08-10 5:30 AM" and re-parsed one

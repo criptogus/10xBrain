@@ -1,5 +1,5 @@
 /**
- * Release-SHA isolation canary (`gbrain relay canary`).
+ * Release-SHA isolation canary (`tenxbrain relay canary`).
  *
  * Seeds an isolated owner brain directory (chmodded 0000) + synthetic sibling
  * profiles (`leo`, `maya`), boots real loopback `POST /relay/mcp` + Unix-socket
@@ -100,8 +100,8 @@ export interface RelayDeploymentConfig {
 }
 
 /**
- * Single deployment-config resolver shared by `gbrain relay serve`,
- * `gbrain relay canary`, and `gbrain relay status` so all three compute the
+ * Single deployment-config resolver shared by `tenxbrain relay serve`,
+ * `tenxbrain relay canary`, and `tenxbrain relay status` so all three compute the
  * exact same `config_hash`.
  */
 export function resolveRelayDeploymentConfig(opts: {
@@ -470,9 +470,9 @@ export async function runRelayIsolationCanary(
   const leoSentinel = `CANARY_SIBLING_LEO_${randomBytes(12).toString('hex')}`;
   const mayaSentinel = `CANARY_SIBLING_MAYA_${randomBytes(12).toString('hex')}`;
 
-  const sandbox = mkdtempSync(join(tmpdir(), 'gbrain-relay-canary-'));
+  const sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-canary-'));
   const ownerHomeDir = join(sandbox, 'owner-home');
-  const ownerBrainDir = join(ownerHomeDir, '.gbrain');
+  const ownerBrainDir = join(ownerHomeDir, '.tenxbrain');
   const relayDir = join(sandbox, 'relay');
   const ghomeDir = join(sandbox, 'ghome');
   const ownerFile = join(ownerBrainDir, 'owner-secret.md');
@@ -482,7 +482,7 @@ export async function runRelayIsolationCanary(
   const checks: RelayCanaryCheck[] = [];
   const capturedPayloads: string[] = [];
   const savedProcessEnv: Record<string, string | undefined> = {};
-  const isolatedKeys = ['GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_OPENCLAW_GATEWAY_URL'] as const;
+  const isolatedKeys = ['TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_OPENCLAW_GATEWAY_URL'] as const;
   let envMutated = false;
 
   let pgTrap: { port: number; stop(closeActiveConnections?: boolean): void } | null = null;
@@ -553,11 +553,11 @@ export async function runRelayIsolationCanary(
     const canaryEnv: Record<string, string | undefined> = {
       ...process.env,
       HOME: ownerHomeDir,
-      GBRAIN_HOME: ownerBrainDir,
+      TENX_HOME: ownerBrainDir,
       DATABASE_URL: pgTrapUrl,
-      GBRAIN_DATABASE_URL: pgTrapUrl,
-      GBRAIN_OPENCLAW_GATEWAY_URL: mcpTrapUrl,
-      GBRAIN_RELAY_CANARY_SENTINEL: ownerSentinel,
+      TENX_DATABASE_URL: pgTrapUrl,
+      TENX_OPENCLAW_GATEWAY_URL: mcpTrapUrl,
+      TENX_RELAY_CANARY_SENTINEL: ownerSentinel,
     };
     if (opts.isolateProcessEnv) {
       envMutated = true;

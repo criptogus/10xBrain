@@ -27,7 +27,7 @@ let dir = '';
 let path = '';
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-vault-cas-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-vault-cas-'));
   path = join(dir, 'credentials.json');
 });
 
@@ -46,7 +46,7 @@ function client(account?: string, id = '111-aaa.apps.googleusercontent.com'): Pr
   return { provider: 'google', client_id: id, client_secret: 'GOCSPX-synthetic', created_at: '2026-01-01T00:00:00.000Z', ...(account ? { account, mode: 'personal' as const } : {}) };
 }
 
-/** A frozen copy of the v1 reader's version rule (gbrain before GST-3849). */
+/** A frozen copy of the v1 reader's version rule (tenxbrain before GST-3849). */
 function v1Parse(raw: string): unknown {
   const parsed = JSON.parse(raw) as { version?: unknown };
   if (parsed.version !== 1) throw new Error(`Unsupported credentials.json version: ${String(parsed.version)}`);

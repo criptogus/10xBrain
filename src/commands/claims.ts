@@ -1,5 +1,5 @@
 /**
- * `gbrain claims check` (agent-platform C3): the CLI form of the check_claims op. It checks the numbers in a draft
+ * `tenxbrain claims check` (agent-platform C3): the CLI form of the check_claims op. It checks the numbers in a draft
  * against the allowed-claims pages (type: facts with claims: allowed) and prints, per claim, supported with the cited
  * dated line, conflicts with the lines that say otherwise, or not found. Trusted local op dispatch (handleToolCall).
  */
@@ -10,7 +10,7 @@ import type { ClaimCheck } from '../core/claims/check.ts';
 import type { SkipReason } from '../core/ops/claims.ts';
 
 export const CLAIMS_USAGE = [
-  'Usage: gbrain claims check "<draft text>" [--file <path>] [--source <id>] [--json]',
+  'Usage: tenxbrain claims check "<draft text>" [--file <path>] [--source <id>] [--json]',
   '',
   'Checks every sentence with a number against the dated lines of your allowed-claims pages',
   '(a page with type: facts and claims: allowed, such as me/facts or company/facts).',
@@ -73,5 +73,5 @@ export async function runClaims(engine: BrainEngine, args: string[]): Promise<vo
   if (result.skipped?.length) console.log(`Skipped ${result.skipped.map(s => `${s.slug} (${SKIP_REASONS[s.reason]})`).join(', ')}.`);
   const { supported, conflicts, not_found } = result.summary;
   console.log(`${result.claims.length} claim(s): ${supported} supported, ${conflicts} conflicts, ${not_found} not found (${result.allowed_pages} allowed-claims page(s) read).`);
-  if (result.allowed_pages === 0) console.log('No allowed-claims page is readable. Add "claims: allowed" to the frontmatter of a type: facts page, such as me/facts or company/facts, from this machine (gbrain put or an edit in the brain repo); a page an agent wrote over MCP, or an outside sender\'s page, never counts.');
+  if (result.allowed_pages === 0) console.log('No allowed-claims page is readable. Add "claims: allowed" to the frontmatter of a type: facts page, such as me/facts or company/facts, from this machine (tenxbrain put or an edit in the brain repo); a page an agent wrote over MCP, or an outside sender\'s page, never counts.');
 }

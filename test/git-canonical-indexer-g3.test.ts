@@ -8,7 +8,7 @@
  *     where a source that is not strict holds `worktree_dirty`;
  *   - deletes a page whose file a commit removed while an untracked copy stays on disk, as a page imported from Git does;
  *   - refuses `--working-tree` with `managed_sync_flag_refused`.
- * `gbrain sources reindex --from-git` previews every database version that pass replaces and applies it under its hash;
+ * `tenxbrain sources reindex --from-git` previews every database version that pass replaces and applies it under its hash;
  * doctor `git_index_lag` reports how far a strict source's index trails HEAD.
  */
 import { describe, expect, test } from 'bun:test';
@@ -137,7 +137,7 @@ for (const backend of testBackends()) describe(`[${backend}] G3: a strict source
     execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qam', 'old edit'],
       { env: { ...process.env, GIT_COMMITTER_DATE: '2020-01-01T00:00:00Z', GIT_AUTHOR_DATE: '2020-01-01T00:00:00Z' }, stdio: 'ignore' });
     const [late] = await gitIndexLagEntry.run(ctx) as Array<{ status: string; details: any; fix?: { argv: string[] } }>;
-    expect(late).toMatchObject({ status: 'warn', details: { sources: [{ source_id: 'default', commits_behind: 1 }] }, fix: { argv: ['gbrain', 'sync', '--source', 'default', '--no-pull'] } });
+    expect(late).toMatchObject({ status: 'warn', details: { sources: [{ source_id: 'default', commits_behind: 1 }] }, fix: { argv: ['tenxbrain', 'sync', '--source', 'default', '--no-pull'] } });
     expect(late!.details.sources[0].seconds_behind).toBeGreaterThan(900);
     await performManagedSync(engine, OPTS);
     expect(await gitIndexLagEntry.run(ctx)).toMatchObject([{ status: 'ok', details: { sources: [{ commits_behind: 0 }] } }]);

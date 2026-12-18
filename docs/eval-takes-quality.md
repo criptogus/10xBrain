@@ -1,11 +1,11 @@
-# `gbrain eval takes-quality` — reproducible cross-modal quality eval
+# `10xbrain eval takes-quality` — reproducible cross-modal quality eval
 
-`gbrain eval takes-quality` is a CI-able quality gate for the takes layer. Three frontier models
+`10xbrain eval takes-quality` is a CI-able quality gate for the takes layer. Three frontier models
 score a sample of takes against a 5-dimension rubric, the runner aggregates to
 PASS / FAIL / INCONCLUSIVE, and the receipt persists to `eval_takes_quality_runs`
 so a follow-up `trend` or `regress` can compare against history.
 
-This doc is the consumer contract. The sibling [gbrain-evals](https://github.com/garrytan/gbrain-evals)
+This doc is the consumer contract. The sibling [10xbrain-evals](https://github.com/garrytan/10xbrain-evals)
 repo and any future CI gate read receipts shaped exactly like the JSON below.
 Fields are additive-stable at `schema_version: 1`. A breaking shape change
 bumps the version.
@@ -14,10 +14,10 @@ bumps the version.
 
 | Command | Brain required? | Exit codes |
 |---|---|---|
-| `gbrain eval takes-quality run [flags]` | yes (samples takes) | 0 PASS, 1 FAIL, 2 INCONCLUSIVE |
-| `gbrain eval takes-quality replay <receipt>` | **no** (disk-only) | 0 PASS, 1 FAIL, 2 INCONCLUSIVE |
-| `gbrain eval takes-quality trend [flags]` | yes (reads runs table) | 0 |
-| `gbrain eval takes-quality regress --against <receipt>` | yes | 0 OK, 1 regression, 2 INCONCLUSIVE (fresh run was inconclusive; no comparison) |
+| `10xbrain eval takes-quality run [flags]` | yes (samples takes) | 0 PASS, 1 FAIL, 2 INCONCLUSIVE |
+| `10xbrain eval takes-quality replay <receipt>` | **no** (disk-only) | 0 PASS, 1 FAIL, 2 INCONCLUSIVE |
+| `10xbrain eval takes-quality trend [flags]` | yes (reads runs table) | 0 |
+| `10xbrain eval takes-quality regress --against <receipt>` | yes | 0 OK, 1 regression, 2 INCONCLUSIVE (fresh run was inconclusive; no comparison) |
 
 `replay` is the only mode that runs without `DATABASE_URL` — it reads the
 receipt file from disk and re-renders it. The other modes need the brain.
@@ -107,15 +107,15 @@ receipt file from disk and re-renders it. The other modes need the brain.
   it validates. Provider errors and valid low scores are never re-asked.
   Correction calls count toward `cost_usd` and the budget cap.
 - `cost_usd` — sum of per-call cost via `pricing.ts` (a rate registered with
-  `gbrain pricing set`, else the canonical table). An unpriced model with
+  `10xbrain pricing set`, else the canonical table). An unpriced model with
   `--budget-usd` set refuses with `no_pricing` before any call fires; its fix
-  is `gbrain pricing set <model> --input <usd/1M> --output <usd/1M> --source
+  is `10xbrain pricing set <model> --input <usd/1M> --output <usd/1M> --source
   <url>`. Without a cap it runs with a warning and its spend is not counted.
 
 ## Receipt persistence
 
 Receipts persist to **`eval_takes_quality_runs`** (the DB is authoritative)
-AND to disk at `~/.gbrain/eval-receipts/takes-quality-<corpus>-<prompt>-<models>-<rubric>.json`
+AND to disk at `~/.tenxbrain/eval-receipts/takes-quality-<corpus>-<prompt>-<models>-<rubric>.json`
 as a best-effort artifact. The DB row carries the full receipt JSON in the
 `receipt_json` JSONB column, so when the disk artifact is gone, `replay`
 can still reconstruct via `loadReceiptFromDb`.
@@ -153,11 +153,11 @@ JSON shape (`--json`):
 
 ```bash
 # Capture a baseline.
-gbrain eval takes-quality run --limit 100 --json \
+10xbrain eval takes-quality run --limit 100 --json \
   > .ci/takes-quality-baseline.json
 
 # Later, after changing the extraction prompt:
-gbrain eval takes-quality regress --against .ci/takes-quality-baseline.json \
+10xbrain eval takes-quality regress --against .ci/takes-quality-baseline.json \
   --threshold 0.5
 # exit 0 → no regression past threshold
 # exit 1 → some dim dropped > 0.5; CI fails

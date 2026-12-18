@@ -42,7 +42,7 @@ const FOLD_BUDGET = 19;
 const PER_ROW_CEILING = 40;
 const SIZES = [0.5, 1, 2] as const;
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-import-budget-pg-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-import-budget-pg-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 type Measured = { page: YcShapedPage; records: StatementRecord[]; publication: StatementRecord[] };
@@ -57,7 +57,7 @@ function measured(scale: number): Promise<Measured> {
 async function measure(scale: number): Promise<Measured> {
   // One file for every size: the trace writes each pool's records to the file it was created with.
   const trace = join(home, 'trace.jsonl');
-  return withEnv({ GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'import-budget', GBRAIN_HOME: join(home, `home-${scale}`) }, async () => {
+  return withEnv({ TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'import-budget', TENX_HOME: join(home, `home-${scale}`) }, async () => {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!, 'instance', 6);
     const sourceId = `budget-${String(scale).replace('.', '-')}`;
     try {

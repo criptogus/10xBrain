@@ -55,7 +55,7 @@ describe('jobs ops (real queue)', () => {
 
   test('a missing job keeps error invalid_params, reports code not_found, and points at the job list', async () => {
     const cli = await envelopeOf('get_job', ctx('cli', { engine }), { id: 999_999 });
-    expect(cli).toMatchObject({ error: 'invalid_params', code: 'not_found', fix: { argv: ['gbrain', 'jobs', 'list', '--json'], next: 'run' } });
+    expect(cli).toMatchObject({ error: 'invalid_params', code: 'not_found', fix: { argv: ['tenxbrain', 'jobs', 'list', '--json'], next: 'run' } });
     const mcp = await envelopeOf('get_job_progress', ctx('stdio', { engine }), { id: 999_999 }, ['list_jobs']);
     expect(mcp).toMatchObject({ error: 'invalid_params', code: 'not_found', fix: { mcp: { tool: 'list_jobs', arguments: {} }, next: 'run' } });
   });
@@ -64,7 +64,7 @@ describe('jobs ops (real queue)', () => {
     const job = await new MinionQueue(engine).add('sync', {});
     await op('cancel_job').handler(ctx('cli', { engine }), { id: job.id });
     const env = await envelopeOf('cancel_job', ctx('cli', { engine }), { id: job.id });
-    expect(env).toMatchObject({ error: 'invalid_params', fix: { argv: ['gbrain', 'jobs', 'get', String(job.id), '--json'], next: 'run' } });
+    expect(env).toMatchObject({ error: 'invalid_params', fix: { argv: ['tenxbrain', 'jobs', 'get', String(job.id), '--json'], next: 'run' } });
     expect(env.suggestion).toContain('Nothing changed');
     expect(env.suggestion).not.toMatch(/retry/i);
   });
@@ -81,10 +81,10 @@ describe('jobs ops (refusals)', () => {
     expect(env).toMatchObject({ error: 'permission_denied', code: 'insufficient_scope', fix: { actor: 'host_admin', next: 'tell_user_to_run' } });
   });
 
-  test('submit_agent on the local CLI points at gbrain agent run with the prompt as a declared input', async () => {
+  test('submit_agent on the local CLI points at tenxbrain agent run with the prompt as a declared input', async () => {
     const env = await envelopeOf('submit_agent', ctx('cli'), { prompt: 'hello' });
     expect(env.error).toBe('invalid_request');
-    expect(env.fix).toMatchObject({ argv: ['gbrain', 'agent', 'run', '--', '<prompt>'], consent: ['paid'], inputs: [{ name: 'prompt' }] });
+    expect(env.fix).toMatchObject({ argv: ['tenxbrain', 'agent', 'run', '--', '<prompt>'], consent: ['paid'], inputs: [{ name: 'prompt' }] });
   });
 
   test('submit_agent names max_turns as an MCP param with an example', async () => {
@@ -101,7 +101,7 @@ describe('loops ops', () => {
     expect(env.error).toBe('permission_denied');
     expect(env.suggestion).toContain("source 'notes'");
     expect(env.fix).toMatchObject({
-      argv: ['gbrain', 'loops', 'mute', 'sender', 'alice@example.com', '--source', 'other'], actor: 'user', next: 'tell_user_to_run',
+      argv: ['tenxbrain', 'loops', 'mute', 'sender', 'alice@example.com', '--source', 'other'], actor: 'user', next: 'tell_user_to_run',
     });
   });
 
@@ -144,7 +144,7 @@ describe('get_recent_transcripts', () => {
     const env = await envelopeOf('get_recent_transcripts', ctx('http'), { days: 3, summary: false });
     expect(env).toMatchObject({
       error: 'permission_denied',
-      fix: { argv: ['gbrain', 'transcripts', 'recent', '--days', '3', '--full', '--json'], actor: 'host_admin', next: 'tell_user_to_run' },
+      fix: { argv: ['tenxbrain', 'transcripts', 'recent', '--days', '3', '--full', '--json'], actor: 'host_admin', next: 'tell_user_to_run' },
     });
   });
 });
@@ -154,21 +154,21 @@ describe('extraction_review', () => {
     const env = await envelopeOf('extraction_review', ctx('stdio'), { action: 'reject', slugs: ['people/alice-example', 'companies/acme-example'] });
     expect(env.error).toBe('permission_denied');
     expect(env.fix).toMatchObject({
-      argv: ['gbrain', 'extraction-review', 'reject', '--slugs', 'people/alice-example,companies/acme-example'],
+      argv: ['tenxbrain', 'extraction-review', 'reject', '--slugs', 'people/alice-example,companies/acme-example'],
       consent: ['destructive'], actor: 'user', next: 'tell_user_to_run',
     });
   });
 
   test('an unsafe slug falls back to the pending list', async () => {
     const env = await envelopeOf('extraction_review', ctx('stdio'), { action: 'promote', slugs: ['--yes'] });
-    expect(env.fix?.argv).toEqual(['gbrain', 'extraction-pending']);
+    expect(env.fix?.argv).toEqual(['tenxbrain', 'extraction-pending']);
   });
 
   test('empty slugs on the CLI renders the flag; the message names no flag', async () => {
     const env = await envelopeOf('extraction_review', ctx('cli'), { action: 'promote', slugs: [] });
     expect(env.message).not.toMatch(/--slugs/);
     expect(env.suggestion).toContain('--slugs slug1,slug2');
-    expect(env.fix).toMatchObject({ argv: ['gbrain', 'extraction-pending'], next: 'run' });
+    expect(env.fix).toMatchObject({ argv: ['tenxbrain', 'extraction-pending'], next: 'run' });
   });
 });
 
@@ -179,7 +179,7 @@ describe('get_write_attribution', () => {
     expect(mcp.fix).toMatchObject({ mcp: { tool: 'get_write_attribution', arguments: { slug: 'notes/x', take: 2 } }, next: 'run' });
     const cli = await envelopeOf('get_write_attribution', ctx('cli'), { slug: 'notes/x', fact: 1, take: 2 });
     expect(cli.message).toBe('Pass at most one of --fact, --take or --timeline.');
-    expect(cli.fix?.argv).toEqual(['gbrain', 'attribution', 'notes/x', '--fact', '1']);
+    expect(cli.fix?.argv).toEqual(['tenxbrain', 'attribution', 'notes/x', '--fact', '1']);
   });
 
   test('a non-positive row id names the param on MCP', async () => {

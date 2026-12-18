@@ -23,7 +23,7 @@ export const UPGRADE_FIXTURE_MANIFEST = join(UPGRADE_FIXTURE_DIR, 'MANIFEST.json
 export const UPGRADE_FIXTURE_BRAIN_DIR = 'brain';
 
 export interface UpgradeFixtureManifest {
-  gbrain_version: string;
+  tenxbrain_version: string;
   schema_version: number;
   latest_migration_version: number;
   pglite_version: string;

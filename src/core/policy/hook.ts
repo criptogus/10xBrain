@@ -1,6 +1,6 @@
 /**
  * The harness hook's decision and its output per harness (three-features plan PR 3, item 9; R2-E, R2-I, R2-J).
- * Engine-free: gbrain hook pre-tool asks gbrain serve over its socket first (hook-serve.ts decides there, with the
+ * Engine-free: tenxbrain hook pre-tool asks tenxbrain serve over its socket first (hook-serve.ts decides there, with the
  * database, budgets and approvals), and only when serve cannot answer falls back to served.json (served.ts) here.
  *
  * The file fallback keeps denies and never lets a mapped call through (R2-E): a rule that denies answers deny, and
@@ -58,7 +58,7 @@ export function toolCallOf(harness: HookHarness, raw: Record<string, unknown> | 
   return { harness, tool, input: raw.tool_input ?? raw.params ?? {}, ...(id ? { tool_use_id: id } : {}), ...(session ? { session } : {}), ...(failed ? { failed } : {}) };
 }
 
-const PUBLISH_FIX = 'run gbrain policy show in your own terminal (or start gbrain serve), then retry';
+const PUBLISH_FIX = 'run tenxbrain policy show in your own terminal (or start tenxbrain serve), then retry';
 
 function gate(m: MappedCall, code: HookCode, why: string, fixLine: string): HookAnswer {
   return { decision: 'ask', code, verb: m.effect.verb, via: 'file', reason: code + ': ' + why + ' (' + describeEffect(m.effect) + '). Fix: ' + fixLine + '.' };
@@ -71,7 +71,7 @@ const LOCAL_SCOPES: readonly PolicyScope[] = ['owner', 'company'];
 export function decideFromFile(read: ServedRead, call: ToolCall): HookAnswer {
   if (!('snapshot' in read)) {
     const m = matchToolCall(DEFAULT_TOOL_MAP, call.tool, call.input);
-    return m ? gate(m, 'policy_served_missing', 'gbrain has no usable served policy on this machine (' + read.detail + ')', PUBLISH_FIX) : { decision: 'none', via: 'file' };
+    return m ? gate(m, 'policy_served_missing', 'tenxbrain has no usable served policy on this machine (' + read.detail + ')', PUBLISH_FIX) : { decision: 'none', via: 'file' };
   }
   const s = read.snapshot;
   if (read.state === 'stale') {
@@ -84,27 +84,27 @@ export function decideFromFile(read: ServedRead, call: ToolCall): HookAnswer {
   for (const scope of s.scopes.filter(x => x.authoritative)) {
     const v = evaluatePolicy(scope.rules, m.effect);
     if (v.decision === 'deny') return { decision: 'deny', code: 'policy_denied', verb: m.effect.verb, via: 'file',
-      reason: 'policy_denied: the ' + scope.scope + ' agent policy denies ' + describeEffect(m.effect) + ' (rule ' + (v.rule_id ?? 'none') + ', revision ' + (scope.revision ?? 'none') + '). Fix: only the owner can change the rule, with gbrain policy in their own terminal.' };
+      reason: 'policy_denied: the ' + scope.scope + ' agent policy denies ' + describeEffect(m.effect) + ' (rule ' + (v.rule_id ?? 'none') + ', revision ' + (scope.revision ?? 'none') + '). Fix: only the owner can change the rule, with tenxbrain policy in their own terminal.' };
   }
   // Caller-scope parity: a snapshot projected for fewer scopes than this hook's caller reads still never allows.
   const partial = LOCAL_SCOPES.some(sc => !s.scopes.some(x => x.scope === sc));
-  return gate(m, 'policy_ask', 'gbrain serve is not answering' + (partial ? ' and this snapshot does not carry every policy that applies' : '') + ', so this hook cannot check budgets or approvals and lets no mapped call through on its own',
-    'start gbrain serve, or ' + (call.harness === 'codex' ? 'ask the owner to run the command themselves' : 'approve this call here'));
+  return gate(m, 'policy_ask', 'tenxbrain serve is not answering' + (partial ? ' and this snapshot does not carry every policy that applies' : '') + ', so this hook cannot check budgets or approvals and lets no mapped call through on its own',
+    'start tenxbrain serve, or ' + (call.harness === 'codex' ? 'ask the owner to run the command themselves' : 'approve this call here'));
 }
 
 export function timeoutAnswer(): HookAnswer {
-  return { decision: 'ask', code: 'policy_hook_timeout', via: 'deadline', reason: 'policy_hook_timeout: gbrain\'s policy hook did not answer within ' + (HOOK_DEADLINE_MS / 1000) + ' s. Fix: run gbrain doctor to see why, then retry.' };
+  return { decision: 'ask', code: 'policy_hook_timeout', via: 'deadline', reason: 'policy_hook_timeout: tenxbrain\'s policy hook did not answer within ' + (HOOK_DEADLINE_MS / 1000) + ' s. Fix: run tenxbrain doctor to see why, then retry.' };
 }
 
 /** What the harness reads: stdout and the exit code. A post-tool answer and a no-opinion answer print nothing (OpenClaw: an ack). */
 export function renderHookOutput(harness: HookHarness, phase: HookPhase, a: HookAnswer): { stdout: string; exit: number } {
   if (harness === 'openclaw') {
-    return { stdout: JSON.stringify({ gbrain_policy: 1, decision: phase === 'post' ? 'none' : a.decision, ...(a.code ? { code: a.code } : {}), ...(a.reason ? { reason: a.reason } : {}) }) + '\n', exit: 0 };
+    return { stdout: JSON.stringify({ tenxbrain_policy: 1, decision: phase === 'post' ? 'none' : a.decision, ...(a.code ? { code: a.code } : {}), ...(a.reason ? { reason: a.reason } : {}) }) + '\n', exit: 0 };
   }
   if (phase === 'post' || a.decision === 'none') return { stdout: '', exit: 0 };
   const decision = harness === 'codex' ? 'deny' : a.decision;
   const reason = harness === 'codex' && a.decision === 'ask'
-    ? (a.reason ?? a.code ?? 'policy_ask') + ' Codex cannot ask, so gbrain blocked it; tell the user what you wanted to run.'
+    ? (a.reason ?? a.code ?? 'policy_ask') + ' Codex cannot ask, so tenxbrain blocked it; tell the user what you wanted to run.'
     : (a.reason ?? a.code ?? 'policy_ask');
   return { stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: reason } }) + '\n', exit: 0 };
 }

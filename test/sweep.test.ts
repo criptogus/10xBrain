@@ -67,8 +67,8 @@ beforeEach(async () => {
   await engine.executeRaw('DELETE FROM facts').catch(() => {});
   await engine.executeRaw('DELETE FROM pages').catch(() => {});
   // Isolate the corpus pass to a fresh empty dir every test — the default
-  // (~/.gbrain/transcripts/corpus) may exist with real files on a dev box.
-  corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-corpus-'));
+  // (~/.tenxbrain/transcripts/corpus) may exist with real files on a dev box.
+  corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-corpus-'));
   tmpDirs.push(corpusDir);
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
 });
@@ -100,12 +100,12 @@ const FENCE_BODY = [
   '',
   '## Facts',
   '',
-  '<!--- gbrain:facts:begin -->',
+  '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   '| 1 | Founded acme-example in 2017 | fact | 1.0 | world | high | 2017-01-01 |  | test |  |',
   '| 2 | Prefers async updates | preference | 0.9 | private | medium |  |  | test |  |',
-  '<!--- gbrain:facts:end -->',
+  '<!--- tenxbrain:facts:end -->',
   '',
 ].join('\n');
 
@@ -222,7 +222,7 @@ describe('runMaintenanceSweep — link/timeline extraction [CX-P0.3]', () => {
   // was dropped silently — and the reconcile then deleted the very edge the
   // CLI extract had created.
   describe('cross-source opt-in (#3757)', () => {
-    const CROSS = { GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' };
+    const CROSS = { TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' };
     const sweep = () => runMaintenanceSweep(engine, {
       sourceId: 'default', capabilities: KEYLESS, budgetMs: 30_000,
     });
@@ -261,7 +261,7 @@ describe('runMaintenanceSweep — link/timeline extraction [CX-P0.3]', () => {
     });
 
     test('flag OFF: the drop is counted in the skip ledger, not silent', async () => {
-      const r = await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined }, sweep);
+      const r = await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined }, sweep);
       expect(await toSources()).toEqual([]);
       expect(r.skipped).toContainEqual({ reason: 'cross_source_link', count: 1 });
     });
@@ -473,11 +473,11 @@ describe('runMaintenanceSweep — corpus ingest [CX-P0.1, CX-P0.5]', () => {
   });
 
   test('a claude-cli self-capture is retired with a terminal sidecar and never extracted; a user session still is (#5413)', async () => {
-    const claudeHome = mkdtempSync(join(tmpdir(), 'gbrain-sweep-claude-'));
+    const claudeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-claude-'));
     tmpDirs.push(claudeHome);
     const selfId = '11111111-2222-4333-8444-555555555555';
     const userId = '66666666-7777-4888-9999-000000000000';
-    const selfProject = join(claudeHome, 'projects', '-tmp-gbrain-claude-cli-cwd-4242');
+    const selfProject = join(claudeHome, 'projects', '-tmp-tenxbrain-claude-cli-cwd-4242');
     const userProject = join(claudeHome, 'projects', '-home-user-app');
     mkdirSync(selfProject, { recursive: true });
     mkdirSync(userProject, { recursive: true });
@@ -672,12 +672,12 @@ describe('runMaintenanceSweep — bounded link resolution (no listAllPageRefs)',
       ['# TL', '', '## Timeline', '', '- **2026-03-04** | timeline only entry', ''].join('\n'),
     );
     const log: string[] = [];
-    // A fresh GBRAIN_HOME holds no local CLI registration. Snapshot brains in
+    // A fresh TENX_HOME holds no local CLI registration. Snapshot brains in
     // one test process share a brain_id, so a registration another file wrote
     // into the shared test home would add its verification query here.
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-sweep-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-home-'));
     tmpDirs.push(home);
-    const r = await withEnv({ GBRAIN_HOME: home }, () => runMaintenanceSweep(loggingEngine(engine, log), {
+    const r = await withEnv({ TENX_HOME: home }, () => runMaintenanceSweep(loggingEngine(engine, log), {
       sourceId: 'default',
       capabilities: KEYLESS,
     }));
@@ -898,7 +898,7 @@ describe('serve.ts idle sweep wiring [ENG-5]', () => {
     expect(await h.exited).toBe(0);
   });
 
-  test('GBRAIN_SWEEP=0 kill switch (sweepEnabled:false seam) → no timer at all', async () => {
+  test('TENX_SWEEP=0 kill switch (sweepEnabled:false seam) → no timer at all', async () => {
     const h = makeServeHarness({ sweepEnabled: false });
     await runServe(h.engineStub, [], h.serveOpts);
     expect(h.timers.registered.length).toBe(0);
@@ -939,11 +939,11 @@ describe('armStartupSweep [ENG-5]', () => {
     expect(cleared.length).toBe(1);
   });
 
-  test('GBRAIN_SWEEP=0 → null (nothing armed)', () => {
+  test('TENX_SWEEP=0 → null (nothing armed)', () => {
     const engineStub = {} as unknown as BrainEngine;
     let armedTimers = 0;
     const arm = armStartupSweep(engineStub, {
-      env: { GBRAIN_SWEEP: '0' },
+      env: { TENX_SWEEP: '0' },
       setTimeoutFn: () => { armedTimers += 1; return {}; },
     });
     expect(arm).toBeNull();
@@ -967,7 +967,7 @@ describe('armStartupSweep [ENG-5]', () => {
 //
 // No engine needed: usage errors return before any engine touch, and a
 // --budget-ms 0 run budget-skips all three passes before the first query
-// (proven with a recording proxy). Exit verdicts go through the gbrain-owned
+// (proven with a recording proxy). Exit verdicts go through the tenxbrain-owned
 // setCliExitVerdict channel — read via currentExitCode(), reset per run.
 
 describe('runSweep CLI arg parsing [CX2-5]', () => {
@@ -1156,7 +1156,7 @@ describe('runMaintenanceSweep — facts reconcile warnings reach the sweep log',
     // disagrees with pages.compiled_truth and says so in r.warnings. The sweep
     // dropped r.warnings on the floor, so an operator saw factsReconciled: 0
     // and nothing else — indistinguishable from "nothing to do".
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-sweep-stale-cache-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-stale-cache-'));
     tmpDirs.push(root);
     _resetWriteThroughCacheForTest();
     await engine.executeRaw(`UPDATE sources SET local_path = $1 WHERE id = 'default'`, [root]);
@@ -1171,8 +1171,8 @@ describe('runMaintenanceSweep — facts reconcile warnings reach the sweep log',
       mkdirSync(join(root, 'people'), { recursive: true });
       // The file carries a row the DB body does not: the cache is stale.
       writeFileSync(join(root, 'people', 'alice-example.md'), FENCE_BODY.replace(
-        '<!--- gbrain:facts:end -->',
-        '| 3 | Joined the board of widget-co | fact | 1.0 | world | high | 2026-09-01 |  | test |  |\n<!--- gbrain:facts:end -->',
+        '<!--- tenxbrain:facts:end -->',
+        '| 3 | Joined the board of widget-co | fact | 1.0 | world | high | 2026-09-01 |  | test |  |\n<!--- tenxbrain:facts:end -->',
       ), 'utf-8');
 
       const lines: string[] = [];

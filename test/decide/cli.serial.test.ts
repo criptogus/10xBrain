@@ -1,5 +1,5 @@
 /**
- * `gbrain decide` end to end through the real CLI on a fresh PGLite brain:
+ * `tenxbrain decide` end to end through the real CLI on a fresh PGLite brain:
  * engine-free help, status --json golden (keyless, all off), catalogued
  * refusals (no_provider, no_key), decide.* config validation and the
  * effective-mode line, receipts --what-if-threshold replay on seeded receipts
@@ -19,7 +19,7 @@ const KEYLESS = { TYPESAFE_API_KEY: undefined, JEV_TYPESAFE_API_KEY: undefined, 
 const cli = (args: string[]) => runCli(args, { home, env: KEYLESS, timeoutMs: 120_000 });
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-decide-cli-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-cli-'));
   const init = await cli(['init', '--pglite', '--no-embedding']);
   expect(init.exitCode).toBe(0);
 }, 180_000);
@@ -28,13 +28,13 @@ afterAll(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-describe('gbrain decide CLI', () => {
+describe('tenxbrain decide CLI', () => {
   test('--help answers without a brain', async () => {
-    const empty = mkdtempSync(join(tmpdir(), 'gbrain-decide-nobrain-'));
+    const empty = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-nobrain-'));
     try {
       const r = await runCli(['decide', '--help'], { home: empty, env: KEYLESS });
       expect(r.exitCode).toBe(0);
-      expect(r.stdout).toContain('Usage: gbrain decide');
+      expect(r.stdout).toContain('Usage: tenxbrain decide');
       expect(r.stdout).toContain('enable <slot>');
       expect(r.stdout).toContain('sweep --slot conflict');
       expect(r.stdout).toContain('proposals list');
@@ -90,7 +90,7 @@ describe('gbrain decide CLI', () => {
   }, 120_000);
 
   test('receipts --what-if-threshold replays seeded S3 receipts, including a binding min_keep', async () => {
-    const cfg = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+    const cfg = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
     const engine = new PGLiteEngine();
     await engine.connect({ database_path: cfg.database_path });
     try {

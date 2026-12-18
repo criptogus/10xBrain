@@ -23,16 +23,16 @@ type GatewayTouchpoint = 'expansion' | 'chat';
 const records = new Map<GatewayTouchpoint, GatewayModelSource & { model: string }>();
 
 const RESOLUTION: Record<GatewayTouchpoint, { configKey: string; tier: 'utility' | 'reasoning'; pinKey: string; pinEnv: string }> = {
-  expansion: { configKey: 'models.expansion', tier: 'utility', pinKey: 'expansion_model', pinEnv: 'GBRAIN_EXPANSION_MODEL' },
-  chat: { configKey: 'models.chat', tier: 'reasoning', pinKey: 'chat_model', pinEnv: 'GBRAIN_CHAT_MODEL' },
+  expansion: { configKey: 'models.expansion', tier: 'utility', pinKey: 'expansion_model', pinEnv: 'TENX_EXPANSION_MODEL' },
+  chat: { configKey: 'models.chat', tier: 'reasoning', pinKey: 'chat_model', pinEnv: 'TENX_CHAT_MODEL' },
 };
 
 /**
  * Provenance for one reconfigure resolution. `effective` is the file-plane
  * fallback result, present only when the engine chain fell through to a
  * default and the effective resolver picked the model instead. A file pin
- * that `loadConfig` folded in from `GBRAIN_EXPANSION_MODEL` /
- * `GBRAIN_CHAT_MODEL` is attributed to the env var.
+ * that `loadConfig` folded in from `TENX_EXPANSION_MODEL` /
+ * `TENX_CHAT_MODEL` is attributed to the env var.
  */
 export function gatewayModelSource(
   touchpoint: GatewayTouchpoint,
@@ -43,7 +43,7 @@ export function gatewayModelSource(
   if (!effective) {
     return { source: detailed.source, origin: describeResolveOrigin(detailed.source, { configKey: r.configKey, tier: r.tier }) };
   }
-  if (effective.source === 'env_model') return { source: 'env', origin: 'GBRAIN_MODEL' };
+  if (effective.source === 'env_model') return { source: 'env', origin: 'TENX_MODEL' };
   if (effective.source === 'file_pin') {
     return process.env[r.pinEnv]?.trim()
       ? { source: 'env', origin: r.pinEnv }

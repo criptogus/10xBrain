@@ -9,60 +9,60 @@
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:232:28)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:232:28)"
  },
  {
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:213:28)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:213:28)"
  },
  {
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:199:28)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:199:28)"
  },
  {
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:162:28)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:162:28)"
  },
  {
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:152:28)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:152:28)"
  },
  {
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:143:28)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:143:28)"
  },
  {
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:131:28)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:131:28)"
  },
  {
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:120:27)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:120:27)"
  },
  {
   "annotation_level": "failure",
   "path": "src/core/embed-facts.ts",
   "title": "error: Facts embedding dimensions differ from the configured model; inspect migrate embeddings --status first",
-  "message": "\n      at embedStaleFacts (/home/runner/work/gbrain/gbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/gbrain/gbrain/test/e2e/fact-embedding-backfill-parity.test.ts:98:27)"
+  "message": "\n      at embedStaleFacts (/home/runner/work/tenxbrain/tenxbrain/src/core/embed-facts.ts:106:15)\n      at async <anonymous> (/home/runner/work/tenxbrain/tenxbrain/test/e2e/fact-embedding-backfill-parity.test.ts:98:27)"
  },
  {
   "annotation_level": "failure",
   "path": "vendor/postgres/src/connection.js",
   "title": "PostgresError: expected 8 dimensions, not 1536",
-  "message": "\n      at ErrorResponse (/home/runner/work/gbrain/gbrain/vendor/postgres/src/connection.js:833:30)\n      at handle (/home/runner/work/gbrain/gbrain/vendor/postgres/src/connection.js:503:7)\n      at data (/home/runner/work/gbrain/gbrain/vendor/postgres/src/connection.js:330:9)\n      at emit (node:events:100:22)\n      at addChunk (internal:streams/readable:267:47)\n      at readableAddChunkPushByteMode (internal:streams/readable:245:18)\n      at data (node:net:633:72)"
+  "message": "\n      at ErrorResponse (/home/runner/work/tenxbrain/tenxbrain/vendor/postgres/src/connection.js:833:30)\n      at handle (/home/runner/work/tenxbrain/tenxbrain/vendor/postgres/src/connection.js:503:7)\n      at data (/home/runner/work/tenxbrain/tenxbrain/vendor/postgres/src/connection.js:330:9)\n      at emit (node:events:100:22)\n      at addChunk (internal:streams/readable:267:47)\n      at readableAddChunkPushByteMode (internal:streams/readable:245:18)\n      at data (node:net:633:72)"
  }
 ]

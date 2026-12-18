@@ -22,7 +22,7 @@ import { withRequestSignal } from '../src/core/request-signal.ts';
 import { StatementDeadlineError } from '../src/core/statement-deadline.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-landing-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-landing-'));
 let engine: PGLiteEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation about ${title}.\n`;
@@ -32,7 +32,7 @@ afterAll(async () => { await disposePersistenceConsumer(engine); await engine.di
 
 const run = async (sourceIds: string[]) => (await syncLandingGapsEntry.run({ engine, sourceIds } as unknown as DoctorContext) as Check[])[0]!;
 
-test('warns with the per-page reason and fix once a synced page outlives the target unembedded; ok under the target; a cheap incident check', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('warns with the per-page reason and fix once a synced page outlives the target unembedded; ok under the target; a cheap incident check', () => withEnv({ TENX_HOME: home }, async () => {
   expect(CHEAP_INCIDENT_CHECKS.has('sync_landing_gaps')).toBe(true);
   await engine.setConfig('embedding_disabled', 'false');
   const id = `dlg-${randomUUID().replace(/-/g, '').slice(0, 20)}`, repo = join(home, id);
@@ -52,19 +52,19 @@ test('warns with the per-page reason and fix once a synced page outlives the tar
   expect(await run([id])).toMatchObject({ name: 'sync_landing_gaps', status: 'ok' });
   await engine.setConfig('sync.freshness_target_seconds', '0.001');
   const warn = await run([id]);
-  expect(warn).toMatchObject({ name: 'sync_landing_gaps', status: 'warn', fix: { argv: ['gbrain', 'embed', '--stale', '--catch-up', '--source', id, '--yes'], consent: ['paid'] } });
+  expect(warn).toMatchObject({ name: 'sync_landing_gaps', status: 'warn', fix: { argv: ['tenxbrain', 'embed', '--stale', '--catch-up', '--source', id, '--yes'], consent: ['paid'] } });
   expect(warn.message).toContain(`${id}: `);
   expect(warn.message).toContain('notes/b [pending_embedding]');
   await engine.setConfig('sync.freshness_target_seconds', '');
 }), 120_000);
 
-test('not applicable when managed persistence is off', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('not applicable when managed persistence is off', () => withEnv({ TENX_HOME: home }, async () => {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   try { expect(await run([])).toMatchObject({ name: 'sync_landing_gaps', status: 'ok', severity: 'info', readiness_state: 'not_applicable' }); }
   finally { await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1'); }
 }), 60_000);
 
-test('doctor retains the passing connection verdict and reports sync_landing_gaps unknown when the embedding read is refused', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('doctor retains the passing connection verdict and reports sync_landing_gaps unknown when the embedding read is refused', () => withEnv({ TENX_HOME: home }, async () => {
   await engine.setConfig('embedding_disabled', 'false');
   const id = `dlg-${randomUUID().replace(/-/g, '').slice(0, 20)}`, repo = join(home, id);
   mkdirSync(join(repo, 'notes'), { recursive: true }); git(repo, 'init', '-q');
@@ -122,7 +122,7 @@ test('doctor retains the passing connection verdict and reports sync_landing_gap
     const sourcesDenied = await runOnly();
     expect(sourcesDenied.find((c) => c.name === 'connection')).toMatchObject({ name: 'connection', status: 'ok' });
     const deniedCheck = sourcesDenied.find((c) => c.name === 'sync_landing_gaps');
-    expect(deniedCheck).toMatchObject({ name: 'sync_landing_gaps', status: 'warn', details: { health: 'unknown' }, fix: { argv: ['gbrain', 'db-repair'] } });
+    expect(deniedCheck).toMatchObject({ name: 'sync_landing_gaps', status: 'warn', details: { health: 'unknown' }, fix: { argv: ['tenxbrain', 'db-repair'] } });
     expect(deniedCheck?.message).toContain('permission denied for table persistence_source_bindings');
 
     engine.executeRaw = ((sql: string, params?: unknown[], opts?: unknown) => {

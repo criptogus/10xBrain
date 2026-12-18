@@ -16,7 +16,7 @@ afterAll(async () => {
 
 test('legacy extraction deduplicates exact old facts without inferring their vector identity or crossing visibility', async () => withEnv({
   ...fixture.env, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined,
-  GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined,
+  TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined,
 }, async () => {
   for (const engine of fixture.engines) {
     const model = 'openai:text-embedding-3-small';

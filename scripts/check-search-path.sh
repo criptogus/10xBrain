@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI guard (#1647 / #171 / #5190): every plpgsql function gbrain defines MUST
+# CI guard (#1647 / #171 / #5190): every plpgsql function tenxbrain defines MUST
 # pin `SET search_path`. Without it, an unqualified reference inside the
 # function body resolves through the caller's search_path, so a same-named
 # object in a user-controlled schema could shadow it. Migrations v120 and the
@@ -22,8 +22,8 @@
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-# Self-test seam: GBRAIN_GUARD_ROOT points at a fixture tree.
-ROOT="${GBRAIN_GUARD_ROOT:-$ROOT}"
+# Self-test seam: TENX_GUARD_ROOT points at a fixture tree.
+ROOT="${TENX_GUARD_ROOT:-$ROOT}"
 cd "$ROOT"
 
 if [ ! -d src ]; then
@@ -69,8 +69,8 @@ if [ -f "$ALLOWLIST_FILE" ]; then
     exit 1
   fi
 fi
-PATH_BAD="$(printf '%s\n' "$FILES" | GBRAIN_ALLOWED="$ALLOWED" xargs perl -0777 -ne '
-  BEGIN { %allowed = map { $_ => 1 } split / /, ($ENV{GBRAIN_ALLOWED} // ""); $check = length($ENV{GBRAIN_ALLOWED} // ""); }
+PATH_BAD="$(printf '%s\n' "$FILES" | TENX_ALLOWED="$ALLOWED" xargs perl -0777 -ne '
+  BEGIN { %allowed = map { $_ => 1 } split / /, ($ENV{TENX_ALLOWED} // ""); $check = length($ENV{TENX_ALLOWED} // ""); }
   while (/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+([\w."]+|\$\{\w+\})\s*\((.*?)\)\s+RETURNS\s+(.*?)\bAS\s+\$(\w*)\$/gis) {
     my ($name, $rest, $start) = ($1, $3, $-[0]);
     next unless $rest =~ /search_path/i;

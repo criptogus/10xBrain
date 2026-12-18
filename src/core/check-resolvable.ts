@@ -3,7 +3,7 @@
  *
  * Three call sites:
  * 1. `bun test` — unit tests import and assert on checkResolvable()
- * 2. `gbrain doctor` — runtime health check with actionable agent guidance
+ * 2. `tenxbrain doctor` — runtime health check with actionable agent guidance
  * 3. skill-creator skill — mandatory post-creation validation gate
  *
  * @param skillsDir — the `skills/` directory (NOT repo root). Parser joins
@@ -134,7 +134,7 @@ export interface ResolverEntry {
  * Parse RESOLVER.md / AGENTS.md into structured entries. Supports two formats
  * that can mix in one file:
  *
- *   Format 1 (table) — original gbrain shape:
+ *   Format 1 (table) — original tenxbrain shape:
  *     | trigger phrase | `skills/<name>/SKILL.md` |
  *
  *   Format 2 (compact list, v0.41.7.0) — OpenClaw-native shape:
@@ -311,7 +311,7 @@ export function extractDelegationTargets(content: string): DelegationRef[] {
  * available from another catalog: a built skill-resolver catalog under the
  * resolver home that indexes a skill of that name whose SKILL.md is still a
  * file there, or a skill directory configured for a harness
- * (skills.resolver.per_harness.<harness>.dirs) that holds <name>/SKILL.md. A catalog built from gbrain's own bundled
+ * (skills.resolver.per_harness.<harness>.dirs) that holds <name>/SKILL.md. A catalog built from tenxbrain's own bundled
  * skills (--bundled) never counts: it holds the copies the skills dir lacks.
  */
 export function movedSkillAvailableElsewhere(name: string, home: string): boolean {
@@ -339,7 +339,7 @@ export function movedSkillAvailableElsewhere(name: string, home: string): boolea
   return false;
 }
 
-/** The resolver home, resolved on first use (null when GBRAIN_HOME is invalid). */
+/** The resolver home, resolved on first use (null when TENX_HOME is invalid). */
 function lazyResolverHome(explicit: string | undefined): () => string | null {
   let home: string | null | undefined;
   return () => {
@@ -426,7 +426,7 @@ function reportMissingResolverFiles(missingFiles: Map<string, string>, issues: R
  *
  * @param skillsDir — path to the `skills/` directory
  * @param opts.resolverHome — where built skill catalogs and config.json live
- *   (default: the gbrain config dir); read only for a moved skill the skills
+ *   (default: the tenxbrain config dir); read only for a moved skill the skills
  *   dir lacks.
  */
 export function checkResolvable(
@@ -522,10 +522,10 @@ export function checkResolvable(
   }
 
   // `cwd_walk_up` (tier 1b of autoDetectSkillsDir) accepts ANY ancestor `skills/` dir
-  // with no gbrain signal, and an OpenClaw workspace's `skills/` (`openclaw_workspace_*`)
+  // with no tenxbrain signal, and an OpenClaw workspace's `skills/` (`openclaw_workspace_*`)
   // holds skills other tools install, so a foreign skill would otherwise score as a hard
   // unreachable error. Downgrade to a warning only when ALL hold: found via one of
-  // those; no resolver file contributes rows (RESOLVER.md is gbrain-native, so its mere presence stays
+  // those; no resolver file contributes rows (RESOLVER.md is tenxbrain-native, so its mere presence stays
   // strict, but a generic prose AGENTS.md with zero table rows is no signal);
   // unreachable outnumber reachable (a mostly-migrated real skillpack that
   // lost its resolver file still fails loudly); and no manifest.json on disk
@@ -773,7 +773,7 @@ export function checkResolvable(
 
   // D-CX-9 SKILLIFY_STUB sentinel check: scan every SKILL.md + script
   // file under skillsDir for the sentinel marker emitted by
-  // `gbrain skillify scaffold`. Presence means a scaffolded skill
+  // `tenxbrain skillify scaffold`. Presence means a scaffolded skill
   // shipped without a real implementation — warning-severity in
   // default mode, error-promoted under --strict via D-CX-3.
   for (const skill of manifest) {

@@ -24,14 +24,14 @@ import { withEnv } from './with-env.ts';
 export interface EvidenceScenarioContext {
   primary: () => BrainEngine;
   addon: () => RustAddon;
-  /** The built addon file the scenario's child loads (GBRAIN_RUST_ENGINE_ADDON). */
+  /** The built addon file the scenario's child loads (TENX_RUST_ENGINE_ADDON). */
   addonPath: string;
   kind: 'pglite' | 'postgres';
 }
 
 export function defineEvidenceScenarios(ctx: EvidenceScenarioContext): void {
   test('reads through a real child become epoch-tagged rows with the addon digest, and every call is counted', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-evidence-real-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-evidence-real-'));
     try {
       const primary = ctx.primary();
       await fillSeedFixture(primary);
@@ -39,8 +39,8 @@ export function defineEvidenceScenarios(ctx: EvidenceScenarioContext): void {
       writeSeedRecord(home, record);
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
       const calls = 6;
-      await withEnv({ GBRAIN_RUST_ENGINE_ADDON: ctx.addonPath }, async () => {
-        const attached = attachShadowParts(primary, home, state as never, { gbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')] });
+      await withEnv({ TENX_RUST_ENGINE_ADDON: ctx.addonPath }, async () => {
+        const attached = attachShadowParts(primary, home, state as never, { tenxbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')] });
         for (let i = 0; i < 3; i++) await attached.engine.getPage('people/alice-example');
         await attached.engine.getPage('people/nobody-example');
         await attached.engine.searchKeyword('widget');
@@ -74,15 +74,15 @@ export function defineEvidenceScenarios(ctx: EvidenceScenarioContext): void {
   }, 120_000);
 
   test('a vector read through a real child is scored against the primary\'s exact reference: the real Rust engine\'s recall is measured, not assumed', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-recall-real-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-recall-real-'));
     try {
       const primary = ctx.primary();
       await vectorFixture(primary);
       const { record } = await seedInto(primary, ctx.addon(), home, ctx.kind);
       writeSeedRecord(home, record);
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
-      await withEnv({ GBRAIN_RUST_ENGINE_ADDON: ctx.addonPath }, async () => {
-        const attached = attachShadowParts(primary, home, state as never, { gbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')] });
+      await withEnv({ TENX_RUST_ENGINE_ADDON: ctx.addonPath }, async () => {
+        const attached = attachShadowParts(primary, home, state as never, { tenxbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')] });
         await attached.lsnWatch.ready(); // the freshness token the sample is held to is taken before the read starts
         // A moved first check is retried as in production, and the retry is refused until a reconcile pass has made the coverage watermark valid: run one first.
         const pass = await attached.reconciler!.run('full');
@@ -104,7 +104,7 @@ export function defineEvidenceScenarios(ctx: EvidenceScenarioContext): void {
   }, 120_000);
 
   test('tags the primary sorts by its own collation come back as collation_order, and as a match where the host sorts in C order', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-collation-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-collation-'));
     try {
       const primary = ctx.primary();
       await fillSeedFixture(primary);
@@ -119,8 +119,8 @@ export function defineEvidenceScenarios(ctx: EvidenceScenarioContext): void {
         if (!['C', 'POSIX'].includes(datcollate)) expect(theirs).not.toEqual(cOrder);
       }
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
-      await withEnv({ GBRAIN_RUST_ENGINE_ADDON: ctx.addonPath }, async () => {
-        const attached = attachShadowParts(primary, home, state as never, { gbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')] });
+      await withEnv({ TENX_RUST_ENGINE_ADDON: ctx.addonPath }, async () => {
+        const attached = attachShadowParts(primary, home, state as never, { tenxbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')] });
         await attached.engine.getTags('people/alice-example');
         await new Promise((resolve) => setTimeout(resolve, 50));
         attached.supervisor.stop();

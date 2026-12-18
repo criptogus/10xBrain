@@ -38,9 +38,9 @@ async function queued(slug: string) {
 }
 
 test('a keyless worker defers the facts-absorb job instead of completing it empty', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-keyless-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-keyless-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, GBRAIN_MODEL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, TENX_MODEL: undefined }, async () => {
       configureGateway({ env: {} } as never);
       const job = await queued('notes/keyless-example');
       const err = await makeFactsAbsorbHandler(engine)(ctx(job)).then(() => null, e => e);

@@ -3,8 +3,8 @@
  *
  * Pure module — no engine I/O, no filesystem access. Consumed by:
  *   - `src/core/import-file.ts` — wires the gate into `importFromContent`
- *     so EVERY ingestion path inherits it (sync, gbrain import, put_page
- *     MCP op, gbrain capture, POST /ingest webhook via ingest_capture).
+ *     so EVERY ingestion path inherits it (sync, tenxbrain import, put_page
+ *     MCP op, tenxbrain capture, POST /ingest webhook via ingest_capture).
  *   - `src/commands/lint.ts` — surfaces matching content as `huge-page`
  *     + `scraper-junk` lint rules so brain-authors see issues in their
  *     source repo before sync.
@@ -40,7 +40,7 @@
  * in via `extra_literals` from `src/core/content-sanity-literals.ts`
  * (literal substrings only — no regex per Codex r1 #10 ReDoS concerns).
  *
- * The kill-switch (`GBRAIN_NO_SANITY=1` / `content_sanity.disabled: true`)
+ * The kill-switch (`TENX_NO_SANITY=1` / `content_sanity.disabled: true`)
  * is honored by the CALLER (import-file.ts), not by this module. The
  * assessor stays pure so unit tests don't need env mutation.
  */
@@ -54,14 +54,14 @@ import { isLargePageBytes, PAGE_MAX_BYTES } from './page-size-policy.ts';
 export const SCAN_HEAD_BYTES = 2048;
 
 /** Default warn threshold. Operator override via
- *  `content_sanity.bytes_warn` config key or `GBRAIN_PAGE_WARN_BYTES`
+ *  `content_sanity.bytes_warn` config key or `TENX_PAGE_WARN_BYTES`
  *  env var. Above this, lint surfaces `huge-page` rule + ingest emits
  *  stderr warn. Page still writes. */
 export const DEFAULT_BYTES_WARN = 50_000;
 
 /** Default block threshold: the page ceiling (page-size-policy.ts), so size
  *  alone never decides searchability below it. Operator override via
- *  `content_sanity.bytes_block` config key or `GBRAIN_PAGE_BLOCK_BYTES`
+ *  `content_sanity.bytes_block` config key or `TENX_PAGE_BLOCK_BYTES`
  *  env var. Above an operator's lower value the page writes with
  *  `frontmatter.embed_skip` and zero chunks, as before. */
 export const DEFAULT_BYTES_BLOCK = PAGE_MAX_BYTES;
@@ -72,7 +72,7 @@ export const DEFAULT_BYTES_BLOCK = PAGE_MAX_BYTES;
  *  searchable, the agent just gets a "looks like boilerplate" warning.
  *  Conservative on purpose: a false positive costs a one-line note, not a
  *  vanished page. Operator override via `content_sanity.max_markup_ratio`
- *  or `GBRAIN_MAX_MARKUP_RATIO`. */
+ *  or `TENX_MAX_MARKUP_RATIO`. */
 export const DEFAULT_MAX_MARKUP_RATIO = 0.85;
 
 /** Tag added to the start of `reasons` and to error messages so
@@ -235,7 +235,7 @@ export const BUILT_IN_JUNK_PATTERNS: ReadonlyArray<JunkPattern> = Object.freeze(
   // legitimate pages don't title themselves "Just a moment...".
   //
   // v0.41.13: distinct name from `error_page_title` so audit JSONL
-  // (`~/.gbrain/audit/content-sanity-YYYY-Www.jsonl`) and doctor's
+  // (`~/.tenxbrain/audit/content-sanity-YYYY-Www.jsonl`) and doctor's
   // `content_sanity_audit_recent` aggregation stay diagnosable.
   // PR #1561 reused the `error_page_title` name and collapsed audit
   // signal; we don't.
@@ -280,9 +280,9 @@ export interface ProseAssessment {
 // and excluded from the denominator entirely (Codex #2 — a code-heavy doc
 // must not read as high-markup). The remaining strips count toward markup.
 const FENCED_CODE_RE = /```[\s\S]*?```|~~~[\s\S]*?~~~/g;
-// gbrain's own facts/takes fences (#5822): their table cells are the page's
-// structured facts, written by gbrain itself, so they are excluded like code.
-const GBRAIN_FENCE_RE = /<!--- gbrain:([a-z_-]+):begin -->[\s\S]*?<!--- gbrain:\1:end -->/g;
+// tenxbrain's own facts/takes fences (#5822): their table cells are the page's
+// structured facts, written by tenxbrain itself, so they are excluded like code.
+const TENX_FENCE_RE = /<!--- tenxbrain:([a-z_-]+):begin -->[\s\S]*?<!--- tenxbrain:\1:end -->/g;
 const INLINE_CODE_RE = /`[^`\n]*`/g;
 const HTML_TAG_RE = /<\/?[a-z][^>]*>/gi;
 const MD_IMAGE_RE = /!\[[^\]]*\]\([^)]*\)/g;
@@ -295,7 +295,7 @@ const MD_EMPHASIS_RE = /[*_~]{1,3}/g;
 const TABLE_PIPE_RE = /\|/g;
 
 /**
- * Pure prose-vs-markup assessment. Strips code and gbrain facts/takes fences (excluded from the ratio),
+ * Pure prose-vs-markup assessment. Strips code and tenxbrain facts/takes fences (excluded from the ratio),
  * then measures how much of the REMAINING content is markup syntax vs real
  * sentences. Returns a ratio in [0, 1]; high = boilerplate/nav shape.
  *
@@ -304,8 +304,8 @@ const TABLE_PIPE_RE = /\|/g;
  * than catching the obvious nav-blob shape without nuking legit prose.
  */
 export function assessProse(body: string): ProseAssessment {
-  // Code and gbrain-managed fences are excluded from the denominator (Codex #2): a code doc isn't junk.
-  const noCode = body.replace(GBRAIN_FENCE_RE, ' ').replace(FENCED_CODE_RE, ' ').replace(INLINE_CODE_RE, ' ');
+  // Code and tenxbrain-managed fences are excluded from the denominator (Codex #2): a code doc isn't junk.
+  const noCode = body.replace(TENX_FENCE_RE, ' ').replace(FENCED_CODE_RE, ' ').replace(INLINE_CODE_RE, ' ');
   const total_chars = noCode.replace(/\s+/g, '').length;
   if (total_chars === 0) {
     return { prose_chars: 0, total_chars: 0, markup_ratio: 0 };
@@ -414,7 +414,7 @@ export function assessContentSanity(opts: {
    *  pages legitimately read as high-markup). */
   page_kind?: string;
   /** Operator-supplied literal substrings loaded from
-   *  `~/.gbrain/junk-substrings.txt` via `src/core/content-sanity-literals.ts`.
+   *  `~/.tenxbrain/junk-substrings.txt` via `src/core/content-sanity-literals.ts`.
    *  Empty array (default) means built-ins only. */
   extra_literals?: ReadonlyArray<OperatorLiteral>;
   /** Built-in junk patterns to skip, by `name`. Resolved by the caller from

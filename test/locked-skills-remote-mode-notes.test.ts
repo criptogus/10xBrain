@@ -1,6 +1,6 @@
 /**
  * GST-6068 (GST-6023 PR 3 — Decision E1): Remote / thin-client mode degradation
- * notes on affected locked GBrain-origin skills.
+ * notes on affected locked TenxBrain-origin skills.
  *
  * Verifies:
  * 1. Zero raw [0, 4096) byte drift on all 11 annotated locked SKILL.md files
@@ -10,7 +10,7 @@
  * 3. Larger skills carry remote-mode degradation notes strictly past UTF-8 byte
  *    4,096 of trimmed body (or in companion hardening.md for company-brainify,
  *    keeping company-brainify/SKILL.md < 32,000 B and article-enrichment/SKILL.md < 16,384 B).
- * 4. All 3 synced skill trees (skills/, plugin/skills/, plugin-variants/gbrain-daily/skills/)
+ * 4. All 3 synced skill trees (skills/, plugin/skills/, plugin-variants/tenxbrain-daily/skills/)
  *    stay in parity on every annotated skill file present in each lane.
  */
 import { describe, expect, test } from 'bun:test';
@@ -112,7 +112,7 @@ describe('locked skills remote / thin-client degradation notes (GST-6068 / Decis
       expect(hardText).toContain('## Remote / Thin-Client Mode');
       expect(hardText).toContain('whoami --json');
       expect(hardText).toContain('requires_local_engine');
-      expect(hardText).toContain('gbrain://capabilities');
+      expect(hardText).toContain('tenxbrain://capabilities');
     }
   });
 
@@ -126,7 +126,7 @@ describe('locked skills remote / thin-client degradation notes (GST-6068 / Decis
     const companyHard = readFileSync(companyHardPath, 'utf8');
     expect(companyHard.trim().length).toBeGreaterThan(200);
     expect(companyHard).toContain('## Remote / Thin-Client Mode');
-    expect(companyHard).toContain('gbrain whoami --json');
+    expect(companyHard).toContain('tenxbrain whoami --json');
     expect(companyHard).toContain('requires_local_engine');
 
     const articleBytes = readFileSync(join(SKILLS_DIR, 'article-enrichment', 'SKILL.md')).length;
@@ -141,28 +141,28 @@ describe('locked skills remote / thin-client degradation notes (GST-6068 / Decis
       expect([slug, idx]).not.toEqual([slug, -1]);
       expect(Buffer.byteLength(body.slice(0, idx), 'utf8')).toBeGreaterThanOrEqual(BODY_CAP_BYTES);
       const tail = body.slice(idx);
-      expect(tail).toContain('gbrain whoami --json');
+      expect(tail).toContain('tenxbrain whoami --json');
       expect(tail).toContain('requires_local_engine');
 
       const hardPath = join(SKILLS_DIR, slug, 'hardening.md');
       if (existsSync(hardPath)) {
         const hardText = readFileSync(hardPath, 'utf8');
         expect(hardText).toMatch(/^#{2,3} Remote(?: \/ | )Thin-Client Mode/m);
-        expect(hardText).toContain('gbrain whoami --json');
+        expect(hardText).toContain('tenxbrain whoami --json');
         expect(hardText).toContain('requires_local_engine');
       }
     }
   });
 
-  test('briefing uses $GBRAIN_HOME recall-cursors path past byte 4,096 and documents host-switch caveat', () => {
+  test('briefing uses $TENX_HOME recall-cursors path past byte 4,096 and documents host-switch caveat', () => {
     const body = trimmedBody(readFileSync(join(SKILLS_DIR, 'briefing', 'SKILL.md'), 'utf8'));
     const hardeningIdx = body.indexOf('## Hardening notes');
     expect(hardeningIdx).toBeGreaterThan(-1);
     const tail = body.slice(hardeningIdx);
-    expect(tail).not.toContain('~/.gbrain/recall-cursors/');
-    expect(tail).toContain('${GBRAIN_HOME:-$HOME}/.gbrain/recall-cursors/');
-    expect(tail).toContain('<root>/.gbrain/recall-cursors/');
-    expect(tail).toContain('remove/reset `<root>/.gbrain/recall-cursors/<source>.json`');
+    expect(tail).not.toContain('~/.tenxbrain/recall-cursors/');
+    expect(tail).toContain('${TENX_HOME:-$HOME}/.tenxbrain/recall-cursors/');
+    expect(tail).toContain('<root>/.tenxbrain/recall-cursors/');
+    expect(tail).toContain('remove/reset `<root>/.tenxbrain/recall-cursors/<source>.json`');
   });
 
   test('security and transport accuracy invariants hold across annotated skills', () => {
@@ -182,7 +182,7 @@ describe('locked skills remote / thin-client degradation notes (GST-6068 / Decis
     expect(brainPdfSkill).toContain('invalid_frontmatter');
     const convSkill = readFileSync(join(SKILLS_DIR, 'conversation-archive', 'SKILL.md'), 'utf8');
     const convHard = readFileSync(join(SKILLS_DIR, 'conversation-archive', 'hardening.md'), 'utf8');
-    expect(convSkill).toContain('gbrain delete <slug> --purge');
+    expect(convSkill).toContain('tenxbrain delete <slug> --purge');
     expect(convSkill).toContain('permission_denied');
     expect(convSkill).toContain('trust_tier: "external_untrusted"');
     expect(convSkill).toContain('unbound tokens/OAuth clients');
@@ -200,15 +200,15 @@ describe('locked skills remote / thin-client degradation notes (GST-6068 / Decis
     expect(prepHard).toContain('open_loops({ group_by: "none", limit: 50 })');
     expect(prepHard).toContain('stale_sources');
     const companyHard = readFileSync(join(SKILLS_DIR, 'company-brainify', 'hardening.md'), 'utf8');
-    expect(companyHard).toContain('Never pass `--who` or `--semantic` to `gbrain takes search`');
+    expect(companyHard).toContain('Never pass `--who` or `--semantic` to `tenxbrain takes search`');
     const perpSkill = readFileSync(join(SKILLS_DIR, 'perplexity-research', 'SKILL.md'), 'utf8');
-    expect(perpSkill).toContain('hosted `gbrain.io` MCP connection');
+    expect(perpSkill).toContain('hosted `tenxbrain.io` MCP connection');
   });
 
   test('all 3 synced skill trees match on every annotated skill file present in each lane', () => {
     const trees = [
       join(ROOT, 'plugin', 'skills'),
-      join(ROOT, 'plugin-variants', 'gbrain-daily', 'skills'),
+      join(ROOT, 'plugin-variants', 'tenxbrain-daily', 'skills'),
     ];
     for (const tree of trees) {
       for (const slug of ALL_ANNOTATED_SLUGS) {

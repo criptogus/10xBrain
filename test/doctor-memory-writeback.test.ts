@@ -39,17 +39,17 @@ beforeEach(async () => {
   await engine.unsetConfig('brain.audience');
 });
 
-/** The realistic post-CLI state: `gbrain config set memory.*` dual-writes
+/** The realistic post-CLI state: `tenxbrain config set memory.*` dual-writes
  * DB + file mirror. Tests that set the DB plane directly must mirror it, or
  * the check's plane-drift compare (correctly) warns. */
 function writeFileMirror(home: string, memory: Record<string, string>): void {
-  const dir = join(home, '.gbrain');
+  const dir = join(home, '.tenxbrain');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ engine: 'pglite', memory }) + '\n');
 }
 
 function writeReceipt(home: string, targetPath: string, url = 'http://127.0.0.1:19999'): void {
-  const dir = join(home, '.gbrain', 'bootstrap');
+  const dir = join(home, '.tenxbrain', 'bootstrap');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'harness.json'), JSON.stringify({
     harness_receipt_version: 1,
@@ -66,11 +66,11 @@ function writeReceipt(home: string, targetPath: string, url = 'http://127.0.0.1:
 
 describe('memory_writeback doctor check', () => {
   test('off (default) → quiet ok naming the enable command; audience and postures still reported', async () => {
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       const c = await buildMemoryWritebackCheck(engine);
       expect(c.status).toBe('ok');
       expect(c.message).toContain('off (default)');
-      expect(c.message).toContain('gbrain config set memory.auto_writeback salient');
+      expect(c.message).toContain('tenxbrain config set memory.auto_writeback salient');
       expect(c.details).toMatchObject({
         mode: 'off', mode_valid: true, instruction_visibility: 'world', backstop_visibility: 'private',
       });
@@ -79,7 +79,7 @@ describe('memory_writeback doctor check', () => {
 
   test('unrecognized mode → warn with the fix; garbage never enables', async () => {
     await engine.setConfig('memory.auto_writeback', 'always');
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       const c = await buildMemoryWritebackCheck(engine);
       expect(c.status).toBe('warn');
       expect(c.message).toContain("'always' is unrecognized");
@@ -91,7 +91,7 @@ describe('memory_writeback doctor check', () => {
     await engine.setConfig('memory.auto_writeback_transient_ttl', '12h');
     await engine.setConfig('facts.default_visibility', 'private');
     writeFileMirror(tmp, { auto_writeback: 'salient', auto_writeback_transient_ttl: '12h' });
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       const c = await buildMemoryWritebackCheck(engine);
       expect(c.status).toBe('ok');
       expect(c.details).toMatchObject({
@@ -110,12 +110,12 @@ describe('memory_writeback doctor check', () => {
     await engine.setConfig('facts.default_visibility', 'private');
     const agents = join(tmp, 'codex-home', 'AGENTS.md');
     writeReceipt(tmp, agents);
-    await withEnv({ GBRAIN_HOME: tmp, CODEX_HOME: join(tmp, 'codex-home') }, async () => {
+    await withEnv({ TENX_HOME: tmp, CODEX_HOME: join(tmp, 'codex-home') }, async () => {
       const off = await buildMemoryWritebackCheck(engine);
       expect(off.status).toBe('warn');
       expect(off.message).toContain('facts.default_visibility is private but this brain is read remotely');
       expect(off.message).toContain('bootstrap harness (HTTP MCP at http://127.0.0.1:19999)');
-      expect(off.message).toContain('gbrain config set facts.default_visibility world');
+      expect(off.message).toContain('tenxbrain config set facts.default_visibility world');
       expect(off.details?.private_default_remote_readers).toEqual(['bootstrap harness (HTTP MCP at http://127.0.0.1:19999)']);
 
       await engine.setConfig('memory.auto_writeback', 'salient');
@@ -130,7 +130,7 @@ describe('memory_writeback doctor check', () => {
     await engine.setConfig('facts.default_visibility', 'private');
     await engine.setConfig('brain.audience', 'shared');
     writeReceipt(tmp, join(tmp, 'codex-home', 'AGENTS.md'));
-    await withEnv({ GBRAIN_HOME: tmp, CODEX_HOME: join(tmp, 'codex-home') }, async () => {
+    await withEnv({ TENX_HOME: tmp, CODEX_HOME: join(tmp, 'codex-home') }, async () => {
       const shared = await buildMemoryWritebackCheck(engine);
       expect(shared.status).toBe('ok');
       await engine.unsetConfig('brain.audience');
@@ -151,7 +151,7 @@ describe('memory_writeback doctor check', () => {
     installAmbientWritebackBlockAt(agents, renderAmbientInstructionBlock({
       mode: 'salient', transientTtl: '3d', visibility: 'world', serveUrl: url,
     }));
-    await withEnv({ GBRAIN_HOME: tmp, CODEX_HOME: join(tmp, 'codex-home') }, async () => {
+    await withEnv({ TENX_HOME: tmp, CODEX_HOME: join(tmp, 'codex-home') }, async () => {
       const current = await buildMemoryWritebackCheck(engine);
       expect(current.status).toBe('ok');
       const blocks = current.details?.instruction_blocks as Array<{ probe: string }>;
@@ -177,7 +177,7 @@ describe('memory_writeback doctor check', () => {
       mode: 'salient', transientTtl: '3d', visibility: 'world', serveUrl: url,
     }));
     writeFileSync(join(codexHome, 'AGENTS.override.md'), '# my override\n');
-    await withEnv({ GBRAIN_HOME: tmp, CODEX_HOME: codexHome }, async () => {
+    await withEnv({ TENX_HOME: tmp, CODEX_HOME: codexHome }, async () => {
       const c = await buildMemoryWritebackCheck(engine);
       expect(c.status).toBe('warn');
       expect(c.message).toContain('AGENTS.override.md');
@@ -185,7 +185,7 @@ describe('memory_writeback doctor check', () => {
   });
 
   test('engine-free run (null engine) → honest file-mirror report, never a throw', async () => {
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       const c = await buildMemoryWritebackCheck(null);
       expect(c.status).toBe('ok');
       expect(c.details?.plane).toBe('file-mirror-only');
@@ -196,11 +196,11 @@ describe('memory_writeback doctor check', () => {
     await engine.setConfig('memory.auto_writeback', 'salient');
     // No file mirror written: the state a failed dual-write (or a `config
     // set` on ANOTHER machine of a shared Postgres brain) leaves behind.
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       const c = await buildMemoryWritebackCheck(engine);
       expect(c.status).toBe('warn');
       expect(c.message).toContain('file mirror');
-      expect(c.message).toContain('gbrain config set memory.auto_writeback salient');
+      expect(c.message).toContain('tenxbrain config set memory.auto_writeback salient');
       expect(c.details?.file_mirror_mode).toBe('(unset)');
     });
   });
@@ -214,7 +214,7 @@ describe('memory_writeback doctor check', () => {
     const url = 'http://127.0.0.1:19999';
     // Receipt records the target FAILED (strip threw during smoke rollback)
     // while the block itself still sits on disk looking perfectly current.
-    const dir = join(tmp, '.gbrain', 'bootstrap');
+    const dir = join(tmp, '.tenxbrain', 'bootstrap');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'harness.json'), JSON.stringify({
       harness_receipt_version: 1,
@@ -224,13 +224,13 @@ describe('memory_writeback doctor check', () => {
       source_id: 'default',
       token: { name: 'test-token', minted: false },
       targets: [
-        { host: 'codex', kind: 'instructions', state: 'failed', scope: 'user', path: agents, mechanism: 'managed-block', error: 'smoke failed and the instruction block could not be removed — run `gbrain bootstrap harness --remove` to converge' },
+        { host: 'codex', kind: 'instructions', state: 'failed', scope: 'user', path: agents, mechanism: 'managed-block', error: 'smoke failed and the instruction block could not be removed — run `tenxbrain bootstrap harness --remove` to converge' },
       ],
     }) + '\n');
     installAmbientWritebackBlockAt(agents, renderAmbientInstructionBlock({
       mode: 'salient', transientTtl: '3d', visibility: 'world', serveUrl: url,
     }));
-    await withEnv({ GBRAIN_HOME: tmp, CODEX_HOME: codexHome }, async () => {
+    await withEnv({ TENX_HOME: tmp, CODEX_HOME: codexHome }, async () => {
       const c = await buildMemoryWritebackCheck(engine);
       expect(c.status).toBe('warn');
       expect(c.message).toContain('previously FAILED');
@@ -251,7 +251,7 @@ describe('memory_writeback doctor check', () => {
     installAmbientWritebackBlockAt(agents, renderAmbientInstructionBlock({
       mode: 'salient', transientTtl: '3d', visibility: 'world', serveUrl: url,
     }));
-    await withEnv({ GBRAIN_HOME: tmp, CODEX_HOME: codexHome, CLAUDE_CONFIG_DIR: join(tmp, 'claude-cfg') }, async () => {
+    await withEnv({ TENX_HOME: tmp, CODEX_HOME: codexHome, CLAUDE_CONFIG_DIR: join(tmp, 'claude-cfg') }, async () => {
       const c = await buildMemoryWritebackCheck(engine);
       expect(c.status).toBe('warn');
       expect(c.message).toContain('still installed');
@@ -284,7 +284,7 @@ describe('memory_writeback doctor check', () => {
     test(`#5557 harvest failures: ${c.name}`, async () => {
       await engine.setConfig('memory.auto_writeback', 'salient');
       writeFileMirror(tmp, { auto_writeback: 'salient' });
-      await withEnv({ GBRAIN_HOME: tmp }, async () => {
+      await withEnv({ TENX_HOME: tmp }, async () => {
         const ts = new Date().toISOString();
         const entries: HookHeartbeatEntry[] = [
           ...Array.from({ length: c.ok }, (): HookHeartbeatEntry => ({ ts, event: 'writeback', outcome: 'ok', duration_ms: 5000, inserted: 1 })),
@@ -297,7 +297,7 @@ describe('memory_writeback doctor check', () => {
         if (c.warn) {
           expect(check.status).toBe('warn');
           expect(check.message).toContain(c.warn);
-          expect(check.message).toContain('gbrain sweep --once');
+          expect(check.message).toContain('tenxbrain sweep --once');
         } else {
           expect(check.status).toBe('ok');
         }
@@ -308,14 +308,14 @@ describe('memory_writeback doctor check', () => {
 
 describe('memory_writeback doctor check: capture-lane notices (#6268, #6316)', () => {
   test('#6268 a held session file (source never resolved) → warn naming --assign-corpus preview then --apply; the default-off path reports it too', async () => {
-    const spool = join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced');
+    const spool = join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced');
     mkdirSync(spool, { recursive: true });
     writeFileSync(join(spool, 'sess-held.src-_unresolved.txt'), 'USER: hi\n');
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       const off = await buildMemoryWritebackCheck(engine);
       expect(off.status).toBe('warn');
       expect(off.details?.corpus_source_holds).toEqual({ legacy_unstamped: 0, unresolved: 1, sessions: 1 });
-      expect(off.message).toContain('gbrain sweep --assign-corpus <source>');
+      expect(off.message).toContain('tenxbrain sweep --assign-corpus <source>');
       expect(off.message).toContain('--apply');
       await engine.setConfig('memory.auto_writeback', 'off');
       writeFileMirror(tmp, { auto_writeback: 'off' });
@@ -326,7 +326,7 @@ describe('memory_writeback doctor check: capture-lane notices (#6268, #6316)', (
   test('#6316 OpenClaw compactions that never banked → warn with the top skip; one banked compaction clears it', async () => {
     await engine.setConfig('memory.auto_writeback', 'salient');
     writeFileMirror(tmp, { auto_writeback: 'salient' });
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       const ts = new Date().toISOString();
       for (let i = 0; i < 2; i++) await writeHeartbeat({ ts, event: 'openclaw-compact', outcome: 'degraded', reason: 'no_session', segment: 'skipped', duration_ms: 1 }, { trim: false });
       const dead = await buildMemoryWritebackCheck(engine);

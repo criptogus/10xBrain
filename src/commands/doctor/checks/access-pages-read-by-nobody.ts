@@ -30,7 +30,7 @@ async function verdict(ctx: DoctorContext): Promise<Check> {
   const started = Date.now();
   try {
     const members = await engine.executeRaw<{ id: string; status: string }>("SELECT id, CASE WHEN tombstoned_at IS NOT NULL THEN 'removed' WHEN disabled_at IS NOT NULL THEN 'disabled' ELSE 'enabled' END AS status FROM access_members ORDER BY id");
-    if (!members.length) return infoCheck(name, 'Not applicable: this brain has no members (gbrain access member add <id>).', 'not_applicable');
+    if (!members.length) return infoCheck(name, 'Not applicable: this brain has no members (tenxbrain access member add <id>).', 'not_applicable');
     const enabled = members.filter(m => m.status === 'enabled');
     const groups = await engine.executeRaw<{ group_id: string; member_id: string }>('SELECT group_id, member_id FROM access_group_members');
     const identityOf = (ids: string[]) => [...ids.map(id => 'member:' + id), ...new Set(groups.filter(g => ids.includes(g.member_id)).map(g => 'group:' + g.group_id))];
@@ -60,15 +60,15 @@ async function verdict(ctx: DoctorContext): Promise<Check> {
     const leaver = down.find(id => pages.some(p => p.readers?.includes('member:' + id)));
     const owner = await ownerMemberId(engine);
     const fix = leaver
-      ? agentFix(['gbrain', 'access', 'member', 'handover', leaver], 'Previews giving the pages ' + leaver + ' kept to itself to the owner; writes nothing without --yes --expect.', name)
-      : agentFix(['gbrain', 'repair', 'visibility', '--slug', pages[0]!.slug, '--source', pages[0]!.source_id, '--readers', ['<member>', ...(owner ? [owner] : [])].join(',')], 'Previews giving the page to a member; writes nothing without --yes --expect.', name, { ask_user: true });
+      ? agentFix(['tenxbrain', 'access', 'member', 'handover', leaver], 'Previews giving the pages ' + leaver + ' kept to itself to the owner; writes nothing without --yes --expect.', name)
+      : agentFix(['tenxbrain', 'repair', 'visibility', '--slug', pages[0]!.slug, '--source', pages[0]!.source_id, '--readers', ['<member>', ...(owner ? [owner] : [])].join(',')], 'Previews giving the page to a member; writes nothing without --yes --expect.', name, { ask_user: true });
     return { name, status: 'warn', details,
       message: pages.length + (partial ? '+' : '') + ' page(s) no enabled member reads remotely: ' + details.sample.join(', ') + (pages.length > SAMPLES ? ', ...' : '') + '. The owner still reads them on the brain host. '
-        + (leaver ? 'They name ' + leaver + ', which is ' + members.find(m => m.id === leaver)!.status + '; hand them over with gbrain access member handover ' + leaver + '.' : 'Give one to a member with gbrain repair visibility --slug <slug> --readers <member>' + (owner ? ',' + owner : '') + '.'),
+        + (leaver ? 'They name ' + leaver + ', which is ' + members.find(m => m.id === leaver)!.status + '; hand them over with tenxbrain access member handover ' + leaver + '.' : 'Give one to a member with tenxbrain repair visibility --slug <slug> --readers <member>' + (owner ? ',' + owner : '') + '.'),
       fix };
   } catch (error) {
     if (/timeout|canceling statement/i.test(error instanceof Error ? error.message : String(error))) {
-      return infoCheck(name, 'Partial: the check did not finish within ' + BUDGET_MS / 1000 + ' s; run gbrain doctor --only ' + name + ' on a quieter moment.', 'ok', undefined, { partial: true });
+      return infoCheck(name, 'Partial: the check did not finish within ' + BUDGET_MS / 1000 + ' s; run tenxbrain doctor --only ' + name + ' on a quieter moment.', 'ok', undefined, { partial: true });
     }
     return checkError(name, 'run ' + name, error);
   }

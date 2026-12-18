@@ -439,7 +439,7 @@ describe('daily repair and people caps', () => {
   async function fence(model: string, cap: number, claim: string) {
     const slug = `test/fence-${claim.length}`;
     const page = {
-      compiled_truth: `<!--- gbrain:facts:begin -->\n${header}\n| 1 | ${claim} | fact | 0.8 | private | low | 2026-02-01 |\n<!--- gbrain:facts:end -->\n`,
+      compiled_truth: `<!--- tenxbrain:facts:begin -->\n${header}\n| 1 | ${claim} | fact | 0.8 | private | low | 2026-02-01 |\n<!--- tenxbrain:facts:end -->\n`,
       timeline: '',
     };
     const target = {
@@ -516,7 +516,7 @@ describe('daily repair and people caps', () => {
     const runWithCap = async (claim: string) => {
       const slug = `test/fence-${claim}`;
       const page = {
-        compiled_truth: `<!--- gbrain:facts:begin -->\n${header}\n| 1 | ${claim} | fact | 0.8 | private | low | 2026-02-01 |\n<!--- gbrain:facts:end -->\n`,
+        compiled_truth: `<!--- tenxbrain:facts:begin -->\n${header}\n| 1 | ${claim} | fact | 0.8 | private | low | 2026-02-01 |\n<!--- tenxbrain:facts:end -->\n`,
         timeline: '',
       };
       const target = {
@@ -542,7 +542,7 @@ describe('daily repair and people caps', () => {
   test('fence-repair tier-3 carries round-0 measured input plus correction suffix into correction cap checks', async () => {
     const slug = 'test/fence-measured-corr-cap';
     const page = {
-      compiled_truth: `<!--- gbrain:facts:begin -->\n${header}\n| 1 | dense-claim | fact | 0.8 | private | low | 2026-02-01 |\n<!--- gbrain:facts:end -->\n`,
+      compiled_truth: `<!--- tenxbrain:facts:begin -->\n${header}\n| 1 | dense-claim | fact | 0.8 | private | low | 2026-02-01 |\n<!--- tenxbrain:facts:end -->\n`,
       timeline: '',
     };
     const target = {

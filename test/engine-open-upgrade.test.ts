@@ -16,7 +16,7 @@ import { diffCatalogSnapshots, snapshotCatalog } from './helpers/schema-diff.ts'
 import { UPGRADE_FIXTURE_BRAIN_DIR, UPGRADE_FIXTURE_MANIFEST, UPGRADE_FIXTURE_TARBALL, fixtureDataStats, type UpgradeFixtureManifest } from './helpers/pglite-upgrade-fixture.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-engine-open-upgrade-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-open-upgrade-'));
 afterAll(() => { rmSync(scratch, { recursive: true, force: true }); });
 const manifest = JSON.parse(readFileSync(UPGRADE_FIXTURE_MANIFEST, 'utf8')) as UpgradeFixtureManifest;
 
@@ -51,10 +51,10 @@ describe('a brain built by an earlier release', () => {
     try { cli = await boot(engine); } finally { await engine.disconnect(); }
   }, 240_000);
 
-  test('boots through openEngine exactly as through the CLI connect path, and records nothing under HOME or GBRAIN_HOME', async () => {
-    const home = join(scratch, 'canary-home'), gbrainHome = join(scratch, 'canary-gbrain-home');
-    mkdirSync(home, { recursive: true }); mkdirSync(gbrainHome, { recursive: true });
-    await withEnv({ HOME: home, GBRAIN_HOME: gbrainHome }, async () => {
+  test('boots through openEngine exactly as through the CLI connect path, and records nothing under HOME or TENX_HOME', async () => {
+    const home = join(scratch, 'canary-home'), tenxbrainHome = join(scratch, 'canary-tenxbrain-home');
+    mkdirSync(home, { recursive: true }); mkdirSync(tenxbrainHome, { recursive: true });
+    await withEnv({ HOME: home, TENX_HOME: tenxbrainHome }, async () => {
       const engine = await openEngine({ embedded_core: true, engine: 'pglite', database: { path: extract('embedded') }, host: { id: randomUUID() } }) as PGLiteEngine;
       try {
         const embedded = await boot(engine);
@@ -69,7 +69,7 @@ describe('a brain built by an earlier release', () => {
       }
     });
     expect(filesUnder(home)).toEqual([]);
-    expect(filesUnder(gbrainHome)).toEqual([]);
+    expect(filesUnder(tenxbrainHome)).toEqual([]);
   }, 240_000);
 
   test('openEngine with the recorded embedding identity opens it; another identity refuses and changes nothing', async () => {

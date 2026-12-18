@@ -27,7 +27,7 @@ function checkoutFindings(root: string, heldTrailer: string, backupPrefix: strin
     const side = new Set<string>();
     for (const sha of backups) {
       for (const ref of git('for-each-ref', '--contains', sha, '--format=%(refname)').split('\n')) {
-        if (ref && !ref.startsWith('refs/gbrain/') && !ref.startsWith('refs/remotes/')) side.add(ref);
+        if (ref && !ref.startsWith('refs/tenxbrain/') && !ref.startsWith('refs/remotes/')) side.add(ref);
       }
     }
     return { held, side_refs: [...side].sort() };
@@ -95,15 +95,15 @@ async function inspectSecretStore(ctx: DoctorContext): Promise<Check> {
   }
   const problems: string[] = [];
   if (missing.length) {
-    problems.push(`${missing.reduce((s, k) => s + k.entries, 0)} entr(ies) were sealed with key(s) this host does not have (${missing.map(k => `${k.key_id} from ${k.key_host || 'an unknown host'}`).join(', ')}): secret_store_key_forked. Their originals read only where that key is; import its escrow copy with gbrain secrets key import, or set GBRAIN_SECRET_STORE_KEY to the shared key on every host.`);
+    problems.push(`${missing.reduce((s, k) => s + k.entries, 0)} entr(ies) were sealed with key(s) this host does not have (${missing.map(k => `${k.key_id} from ${k.key_host || 'an unknown host'}`).join(', ')}): secret_store_key_forked. Their originals read only where that key is; import its escrow copy with tenxbrain secrets key import, or set TENX_SECRET_STORE_KEY to the shared key on every host.`);
   }
-  if (unreferenced) problems.push(`${unreferenced} sealed original(s) are referenced by no page or commit any more, so no remote caller can reveal them (only the trusted local gbrain secrets reveal <id> reads them); a page purge removes its own, so these were left by an older purge or by a direct database edit.`);
-  if (needsEscrow) problems.push(`The current key ${keyring.current} has never been exported. If this machine's keyring is lost, every original sealed with it is lost; export it with gbrain secrets key export --out <file> --passphrase-stdin and keep the file elsewhere.`);
-  if (backupFailing) problems.push(`The last secret store backup failed at ${backup.last_failure!.at} (${backup.last_failure!.message})${backup.last_success ? `; the last success was ${backup.last_success.at}` : ''}. Maintenance tries again; gbrain secrets backup retries now.`);
-  else if (backupKeyless) problems.push('This host has no secret store key, so it does not back the store up to the storage backend (a backup is sealed under an existing key and maintenance never makes one); import the store key with gbrain secrets key import, or set GBRAIN_SECRET_STORE_KEY.');
-  else if (backupNever) problems.push('A storage backend is configured but the secret store was never backed up to it; maintenance does it after new entries, or run gbrain secrets backup now.');
+  if (unreferenced) problems.push(`${unreferenced} sealed original(s) are referenced by no page or commit any more, so no remote caller can reveal them (only the trusted local tenxbrain secrets reveal <id> reads them); a page purge removes its own, so these were left by an older purge or by a direct database edit.`);
+  if (needsEscrow) problems.push(`The current key ${keyring.current} has never been exported. If this machine's keyring is lost, every original sealed with it is lost; export it with tenxbrain secrets key export --out <file> --passphrase-stdin and keep the file elsewhere.`);
+  if (backupFailing) problems.push(`The last secret store backup failed at ${backup.last_failure!.at} (${backup.last_failure!.message})${backup.last_success ? `; the last success was ${backup.last_success.at}` : ''}. Maintenance tries again; tenxbrain secrets backup retries now.`);
+  else if (backupKeyless) problems.push('This host has no secret store key, so it does not back the store up to the storage backend (a backup is sealed under an existing key and maintenance never makes one); import the store key with tenxbrain secrets key import, or set TENX_SECRET_STORE_KEY.');
+  else if (backupNever) problems.push('A storage backend is configured but the secret store was never backed up to it; maintenance does it after new entries, or run tenxbrain secrets backup now.');
   if (spooled) problems.push(`${spooled} original(s) wait in this host's encrypted spool for the store; the next maintenance pass or push moves them.`);
-  if (held) problems.push(`${held} held-back publish commit(s) keep files on this machine that the remote does not have (${checkouts.filter(c => c.held).map(c => c.source_id).join(', ')}); see gbrain git redact-unpushed --source <id>.`);
+  if (held) problems.push(`${held} held-back publish commit(s) keep files on this machine that the remote does not have (${checkouts.filter(c => c.held).map(c => c.source_id).join(', ')}); see tenxbrain git redact-unpushed --source <id>.`);
   if (sideRefs) problems.push(`${sideRefs} local ref(s) still hold commits from before a redaction rebuild, with the original values (${checkouts.flatMap(c => c.side_refs).slice(0, 5).join(', ')}); delete or rebuild them.`);
   const where = backend
     ? backedUpHere ? `last backed up ${backup.last_success!.at} to the storage backend` : 'not yet backed up to the configured storage backend'
@@ -112,7 +112,7 @@ async function inspectSecretStore(ctx: DoctorContext): Promise<Check> {
   if (!problems.length) return { name: NAME, status: 'ok', details, message: `The secret store is healthy: ${summary}` };
   return {
     name: NAME, status: 'warn', details, message: `${summary} ${problems.join(' ')}`,
-    fix: agentFix(['gbrain', 'secrets', 'key', 'status', '--json'], 'Lists the keys this host can read and the keys entries need; read-only.', NAME, { docs: DOCS }),
+    fix: agentFix(['tenxbrain', 'secrets', 'key', 'status', '--json'], 'Lists the keys this host can read and the keys entries need; read-only.', NAME, { docs: DOCS }),
   };
 }
 

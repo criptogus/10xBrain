@@ -1,8 +1,8 @@
 /**
- * gbrain usage: standalone box-local cross-harness usage, spend, prompt-cache,
+ * tenxbrain usage: standalone box-local cross-harness usage, spend, prompt-cache,
  * and run-status ledger CLI (--contract v1).
  *
- * Engine-free, local-only sidecar ($GBRAIN_HOME/.gbrain/usage.sqlite).
+ * Engine-free, local-only sidecar ($TENX_HOME/.tenxbrain/usage.sqlite).
  * Strictly isolated from src/core/telemetry/*, BrainEngine, and remote MCP.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -33,10 +33,10 @@ import {
   type UsageDegradedErrorEnvelope,
 } from '../core/usage-ledger/index.ts';
 
-export const USAGE_HELP = `Usage: gbrain usage <subcommand> [options]
+export const USAGE_HELP = `Usage: tenxbrain usage <subcommand> [options]
 
 Box-local multi-harness usage, spend, prompt-cache, and run-status ledger
-($GBRAIN_HOME/.gbrain/usage.sqlite, mode 0600, engine-free).
+($TENX_HOME/.tenxbrain/usage.sqlite, mode 0600, engine-free).
 
 Subcommands:
   ingest             Ingest NDJSON usage_event/tool_event/agent_run records (stdin, --file, or --spool-dir)
@@ -54,7 +54,7 @@ Subcommands:
 Common options:
   --json                 Emit machine-readable JSON
   --contract <v1>        Contract version (currently only v1)
-  --gbrain-home <dir>    Override GBRAIN_HOME parent directory
+  --tenxbrain-home <dir>    Override TENX_HOME parent directory
   --help, -h             Show this help
 `;
 
@@ -71,7 +71,7 @@ type UsageSubcommand =
   | 'runs'
   | 'status';
 
-const COMMON_VALUE_FLAGS = new Set(['--contract', '--gbrain-home']);
+const COMMON_VALUE_FLAGS = new Set(['--contract', '--tenxbrain-home']);
 const BOOLEAN_SWITCHES = new Set(['--json', '--help', '-h']);
 
 // Fail-closed per-subcommand value-flag allowlists.
@@ -177,7 +177,7 @@ export function parseUsageArgs(args: readonly string[]): ParsedUsageArgs {
     if (!COMMON_VALUE_FLAGS.has(flagName) && !allowedValueFlags.has(flagName)) {
       throw new UsageLedgerError(
         'usage_contract_mismatch',
-        `Unsupported flag ${flagName} for "gbrain usage ${subcommand}".`,
+        `Unsupported flag ${flagName} for "tenxbrain usage ${subcommand}".`,
         false,
       );
     }
@@ -267,7 +267,7 @@ export async function runUsage(args: string[], deps?: UsageCommandDeps): Promise
       );
     }
 
-    const pathOpts = { gbrainHome: parsed.flags['--gbrain-home'] };
+    const pathOpts = { tenxbrainHome: parsed.flags['--tenxbrain-home'] };
     let payload: unknown;
 
     switch (parsed.subcommand) {

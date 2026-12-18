@@ -54,8 +54,8 @@ async function attestReadVerdict(ctx: DoctorContext): Promise<Check> {
       message: `${shared.length} attest credential(s) set --attest-read person can read a source another attest credential reads as the scope: `
         + `${shared.slice(0, 5).map(p => `${p.kind} ${p.name} (${p.shared.join(', ')})`).join('; ')}. `
         + 'A call that names such a source reads as the person, so what it returns can reach everyone in a shared turn. Keep person credentials for one person\'s own turns.',
-      fix: agentFix(['gbrain', 'access', 'check', first.kind === 'token' ? '--token' : '--client', first.kind === 'token' ? first.name : first.id, '--json'],
-        'Read-only: shows the credential\'s grant. Ask the user whether it serves only one person\'s own turns; if not, set it to scope with gbrain auth rescope ... --attest-read scope.', name, { ask_user: true }) };
+      fix: agentFix(['tenxbrain', 'access', 'check', first.kind === 'token' ? '--token' : '--client', first.kind === 'token' ? first.name : first.id, '--json'],
+        'Read-only: shows the credential\'s grant. Ask the user whether it serves only one person\'s own turns; if not, set it to scope with tenxbrain auth rescope ... --attest-read scope.', name, { ask_user: true }) };
   } catch (error) {
     return checkError(name, `run ${name}`, error);
   }

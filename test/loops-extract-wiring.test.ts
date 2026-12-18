@@ -5,11 +5,11 @@
  *   1. jobs.ts registers 'loops_extract' via registerBuiltinJob AND lists it
  *      in GATEWAY_REFRESH_JOB_NAMES (the #3387 stale-gateway class: the
  *      extractor's judge is a gateway chat call, so a worker booted before
- *      `gbrain config set` must refresh before running it).
+ *      `tenxbrain config set` must refresh before running it).
  *   2. The kill switch key 'loops.extraction_enabled' is a known config key.
  *   3. The relational vocabulary knows the two edge verbs the extractor
  *      writes ('owes_to', 'awaiting_reply_from') — both in KNOWN_LINK_TYPES
- *      and declared as link_types in the gbrain-base-v2 schema pack.
+ *      and declared as link_types in the tenxbrain-base-v2 schema pack.
  *   4. The loops ops (open_loops / loops_close / loops_mute) exist on the
  *      contract with area 'loops', read/write scopes, and no localOnly on
  *      open_loops (approved remote posture D4-A).
@@ -62,9 +62,9 @@ describe('relational edge vocabulary', () => {
     expect(KNOWN_LINK_TYPES.has('awaiting_reply_from')).toBe(true);
   });
 
-  test('gbrain-base-v2.yaml declares both verbs as link_types', () => {
+  test('tenxbrain-base-v2.yaml declares both verbs as link_types', () => {
     const raw = fs.readFileSync(
-      path.join(REPO, 'src', 'core', 'schema-pack', 'base', 'gbrain-base-v2.yaml'),
+      path.join(REPO, 'src', 'core', 'schema-pack', 'base', 'tenxbrain-base-v2.yaml'),
       'utf8',
     );
     const pack = load(raw) as { link_types?: Array<{ name: string }> };

@@ -1,8 +1,8 @@
 # 02 Schema map: `src/schema.sql`
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Reference: `garrytan/gbrain` v0.60.733.0, commit 36bd05806a (read-only). All 3,794 lines were read. "Verified" means read in the file or in code. "Inferred" means taken from a table name or comment. Line numbers refer to `src/schema.sql` unless a path is given.
+Reference: `garrytan/10xbrain` v0.60.733.0, commit 36bd05806a (read-only). All 3,794 lines were read. "Verified" means read in the file or in code. "Inferred" means taken from a table name or comment. Line numbers refer to `src/schema.sql` unless a path is given.
 
 ## 1. Shape of the file
 
@@ -85,7 +85,7 @@ Reference: `garrytan/gbrain` v0.60.733.0, commit 36bd05806a (read-only). All 3,7
 | `minion_jobs` (1248-1321; triggers 1789-1825) | SERIAL; CK status (9 values, 1292); `claim_generation` BIGINT; `submission_authority` JSONB; `lock_token`, `lock_until`; `parent_job_id` FK SET NULL; `idempotency_key` partial UQ; CK `lock_duration_ms` 5,000-3,600,000. Claim IX partial WHERE waiting. | COORD | W |
 | `minion_inbox` (1324-1333), `minion_attachments` (1336-1351) | Inbox FK CASCADE. Attachments UQ `(job_id, filename)`; `content` BYTEA EXTERNAL; CK content or `storage_uri` present. | COORD (attachments droppable, per doc) | |
 | `subagent_messages` (1403-1425), `subagent_tool_executions` (1438-1463) | Messages UQ `(job_id, message_idx)`, `content_blocks` JSONB. Tool executions UQ `(job_id, message_idx, ordinal)`; CK status. | COORD (replay state) | |
-| `subagent_rate_leases` (1469-1476), `gbrain_cycle_locks` (1516-1532) | Leases FK job CASCADE, IX `(key, expires_at)`. Cycle lock PK `id`; `ttl_expires_at`; `acquisition_token` UUID. | COORD (GI discard) | |
+| `subagent_rate_leases` (1469-1476), `10xbrain_cycle_locks` (1516-1532) | Leases FK job CASCADE, IX `(key, expires_at)`. Cycle lock PK `id`; `ttl_expires_at`; `acquisition_token` UUID. | COORD (GI discard) | |
 | `persistence_requests` (2450-2488) | UUID PK; UQ `(principal_kind, principal_id, request_id)`; UQ `sequence`; CK state (7); `digest`; JSONB `intent`, `authority`, `outcome`, `recovery`; CK `target_kind`, `protocol_version`. | COORD; idempotent replay identity, not droppable | W |
 | `persistence_effects` (2489-2499) | BIGSERIAL; FK request; UQ `(request_id, kind)`; CK state (4). Outbox. | COORD; not droppable | W |
 | `persistence_topology_changes` (2771-2791), `persistence_worktree_refreshes` (2795-2816) | Topology UQ `(principal_id, request_id)`; refresh partial UQ: one active per worktree. | COORD | |
@@ -135,28 +135,28 @@ Reference: `garrytan/gbrain` v0.60.733.0, commit 36bd05806a (read-only). All 3,7
 |---|---|---|
 | `bump_page_generation_trg` (pages, row, before I/U) | `bump_page_generation_fn` (182-205) | Insert: `generation` = max+1. Update: +1 when a content column changes (`compiled_truth`, `timeline`, `frontmatter`, `deleted_at`, `title`, `type`, `page_kind`, `content_hash`, others). |
 | `bump_page_generation_clock_trg` (pages, statement, after I/U/D) | `bump_page_generation_clock_fn` (267-278) | `nextval(page_generation_clock_seq)`. Global cache-bookmark clock. |
-| `pages_forget_retrievals` (pages, statement, after delete) | `gbrain_forget_page_retrievals` (313-334) | Deletes `page_retrievals` rows of deleted pages. |
+| `pages_forget_retrievals` (pages, statement, after delete) | `10xbrain_forget_page_retrievals` (313-334) | Deletes `page_retrievals` rows of deleted pages. |
 | `chunk_search_vector_trigger` (content_chunks, row, before I/U OF text, doc, qualified name) | `update_chunk_search_vector` (444-458) | `search_vector` = A(doc comment, qualified name) \|\| B(chunk text). |
 | `trg_pages_search_vector` (pages, row, before I/U OF title, timeline, timeline_lead) | `update_page_search_vector` (1196-1234; re-declared 2683-2688) | Title weight A; timeline text weight C. Body not indexed (1189-1192). |
-| `pages_knowledge_revision` (pages, row, before U) | `gbrain_advance_page_revision` (1904-1936) | New `knowledge_revision` UUID on identity or content change. Honours GUC `gbrain.materializing_revision` (1920-1925). |
-| `tags_knowledge_revision` (tags, row, after I/U/D) | `gbrain_advance_tag_revision` (1937-1961) | Bumps owning page's `knowledge_revision`. |
-| `pages_projection_queue` (pages, row, after I/U/D) | `gbrain_queue_page_projection` (2697-2766) | Upserts or deletes `page_projection_jobs`. |
-| `page_body_manifest_derivation_scope_retire` / `_delete`, `pages_derivation_scope_delete` | `gbrain_mark_derivation_scope_entry` (2298-2335) | Shared advisory lock on the source; copies in-flight purge requests into `_purge_pages`. |
-| `page_segment_derivations_refuse_purging` (before I/U OF output, receipt) | `gbrain_refuse_purging_derivation` (2345-2379) | Rejects writes containing purged needles (normalized text, `jsonb_path_query`). |
+| `pages_knowledge_revision` (pages, row, before U) | `10xbrain_advance_page_revision` (1904-1936) | New `knowledge_revision` UUID on identity or content change. Honours GUC `10xbrain.materializing_revision` (1920-1925). |
+| `tags_knowledge_revision` (tags, row, after I/U/D) | `10xbrain_advance_tag_revision` (1937-1961) | Bumps owning page's `knowledge_revision`. |
+| `pages_projection_queue` (pages, row, after I/U/D) | `10xbrain_queue_page_projection` (2697-2766) | Upserts or deletes `page_projection_jobs`. |
+| `page_body_manifest_derivation_scope_retire` / `_delete`, `pages_derivation_scope_delete` | `10xbrain_mark_derivation_scope_entry` (2298-2335) | Shared advisory lock on the source; copies in-flight purge requests into `_purge_pages`. |
+| `page_segment_derivations_refuse_purging` (before I/U OF output, receipt) | `10xbrain_refuse_purging_derivation` (2345-2379) | Rejects writes containing purged needles (normalized text, `jsonb_path_query`). |
 | `minion_queue_protocol` (minion_jobs, row, before I/U) | `enforce_minion_queue_protocol` (1789-1810) | Claims must advance `claim_generation` by 1; old workers refused; spend tokens checked. |
 | `minion_job_notify` (minion_jobs, row, after I/U OF status) | `notify_minion_job_change` (1813-1825) | `pg_notify('minion_jobs', …)`. |
-| `managed_writer_guard` (created in loop, 2629-2638) | `gbrain_require_managed_writer` (2522-2627) | On pages, tags, slug_aliases, page_aliases, facts, takes, timeline_entries, sources, page_segment_texts, page_body_manifest: refuses writes outside GUC `gbrain.write_sources`; enforces git-canonical and topology gates. |
-| `git_canonical_sources_count_*` (sources, after I/U/D) | `gbrain_count_git_canonical_sources` (2647-2659) | Recounts strict sources. |
-| `gbrain_request_protocol`, `gbrain_effect_protocol` (persistence_requests, persistence_effects) | `gbrain_guard_request_protocol` (2957-2995), `gbrain_guard_effect_protocol` (2999-3007) | Protocol floor; skill-target and recovery-version checks. |
-| `gbrain_protocol_activation` (persistence_brain, before U) | `gbrain_guard_protocol_activation` (3011-3034) | Floor only rises; activation needs quiesced writers. |
-| `gbrain_skill_publication` (shared_skill_packs, _heads, _revisions) | `gbrain_guard_skill_publication` (3038-3054) | Requires a coordinated source capability. |
-| `shared_skill_delivery_lease` (shared_skill_delivery_batches, after I / U OF revisions) | `gbrain_lease_shared_skill_delivery` (3064-3081) | FOR KEY SHARE on each revision; inserts 24h leases. |
+| `managed_writer_guard` (created in loop, 2629-2638) | `10xbrain_require_managed_writer` (2522-2627) | On pages, tags, slug_aliases, page_aliases, facts, takes, timeline_entries, sources, page_segment_texts, page_body_manifest: refuses writes outside GUC `10xbrain.write_sources`; enforces git-canonical and topology gates. |
+| `git_canonical_sources_count_*` (sources, after I/U/D) | `10xbrain_count_git_canonical_sources` (2647-2659) | Recounts strict sources. |
+| `10xbrain_request_protocol`, `10xbrain_effect_protocol` (persistence_requests, persistence_effects) | `10xbrain_guard_request_protocol` (2957-2995), `10xbrain_guard_effect_protocol` (2999-3007) | Protocol floor; skill-target and recovery-version checks. |
+| `10xbrain_protocol_activation` (persistence_brain, before U) | `10xbrain_guard_protocol_activation` (3011-3034) | Floor only rises; activation needs quiesced writers. |
+| `10xbrain_skill_publication` (shared_skill_packs, _heads, _revisions) | `10xbrain_guard_skill_publication` (3038-3054) | Requires a coordinated source capability. |
+| `shared_skill_delivery_lease` (shared_skill_delivery_batches, after I / U OF revisions) | `10xbrain_lease_shared_skill_delivery` (3064-3081) | FOR KEY SHARE on each revision; inserts 24h leases. |
 
 Migration v035 adds an event trigger, `auto_rls_on_create_table`, that is not in this file.
 
-**Functions:** 22 in this file. Besides the 19 in the trigger table, there are `gbrain_try_jsonb` (64), `gbrain_fts_input` (432-436; spaces between CJK and ASCII runs), and `gbrain_require_persistence_protocol` (2951; raises 42501 unless GUC `gbrain.persistence_protocol` = '2'). Lines 3781-3793 reset `search_path` on 56 named functions, some created by migrations.
+**Functions:** 22 in this file. Besides the 19 in the trigger table, there are `10xbrain_try_jsonb` (64), `10xbrain_fts_input` (432-436; spaces between CJK and ASCII runs), and `10xbrain_require_persistence_protocol` (2951; raises 42501 unless GUC `10xbrain.persistence_protocol` = '2'). Lines 3781-3793 reset `search_path` on 56 named functions, some created by migrations.
 
-**GUCs the guards read:** `gbrain.write_sources` (allowlist JSON), `gbrain.topology_change`, `gbrain.git_protocol`, `gbrain.persistence_protocol`, `gbrain.writer_quiesced`, `gbrain.materializing_revision`.
+**GUCs the guards read:** `10xbrain.write_sources` (allowlist JSON), `10xbrain.topology_change`, `10xbrain.git_protocol`, `10xbrain.persistence_protocol`, `10xbrain.writer_quiesced`, `10xbrain.materializing_revision`.
 
 **RLS (verified):** 28 direct `ENABLE ROW LEVEL SECURITY` statements, plus loops over 35 names (1846-1853), 10 page-body tables (2390-2394), and 10 shared-skill tables (3091-3094). All are conditional on the role having BYPASSRLS or superuser (1841-1861). No `CREATE POLICY` exists in `src/`, so any other role sees zero rows in these tables. Some guards raise `unreadable` errors when they cannot see a row they must check (2584, 2612).
 
@@ -189,7 +189,7 @@ Disagreements:
 - Page identity: integer page ids with UQ `(source_id, slug)`. Links, chunks, timeline, versions, and derivations all reference them.
 - Generation rules: the column predicate in `bump_page_generation_fn` (182-205) and the global clock (255-278). Layer-1 cache correctness depends on monotonic values.
 - Revision rules: `knowledge_revision` and `text_projection_revision` transitions (1904-1961). These gate caching and projection.
-- Search weights and tokenizer: A title, C timeline, A doc comment, B chunk text, English stemming, CJK spacing (432-436). Ranking drift moves the `gbrain-evals` baselines.
+- Search weights and tokenizer: A title, C timeline, A doc comment, B chunk text, English stemming, CJK spacing (432-436). Ranking drift moves the `10xbrain-evals` baselines.
 - Timeline dedup key `(page_id, date, md5(summary), source)`; NULLS NOT DISTINCT uniqueness on links.
 - Append-only ledgers (withdrawal, purge, belief). If Rust must read existing brains, `event_key`, `state_hash`, `prior_hash` need byte-compatible hashing.
 - Request idempotency: `persistence_requests` UQ `(principal, request_id)` returns the stored outcome on replay.

@@ -2,7 +2,7 @@
 # Prints the path of a verified tla2tools.jar, downloading it into a cache on first use.
 #
 #   TLA2TOOLS=<path>   use this jar (it is still checked against the pinned sha256)
-#   TLA_CACHE=<dir>    cache directory (default ${XDG_CACHE_HOME:-~/.cache}/gbrain/tla)
+#   TLA_CACHE=<dir>    cache directory (default ${XDG_CACHE_HOME:-~/.cache}/tenxbrain/tla)
 #
 # Exit 2 with a code on stderr: TLA_JAR_DOWNLOAD_FAILED (network; rerun), TLA_JAR_SHA_MISMATCH (never rerun:
 # the bytes are not the reviewed release), TLA_JAVA_MISSING (install Java 11+).
@@ -16,7 +16,7 @@ if [ -n "${TLA2TOOLS:-}" ]; then
   jar="$TLA2TOOLS"
   [ -f "$jar" ] || { echo "TLA_JAR_MISSING: TLA2TOOLS=$jar does not exist; unset it to download v$TLA_TOOLS_VERSION into the cache" >&2; exit 2; }
 else
-  cache="${TLA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/gbrain/tla}"
+  cache="${TLA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/tenxbrain/tla}"
   mkdir -p "$cache"
   jar="$cache/tla2tools-$TLA_TOOLS_VERSION.jar"
   if [ ! -f "$jar" ]; then

@@ -1,9 +1,9 @@
 /**
- * #5988: Git sync holds. A file whose content gbrain refuses deterministically
+ * #5988: Git sync holds. A file whose content tenxbrain refuses deterministically
  * (unreadable or ambiguous frontmatter, a frontmatter slug naming another page,
  * over-size, an operator content reject) is held instead of blocking the sync:
  * the rest of the source imports, the checkpoint advances, and the hold stays
- * visible until the file changes, is deleted, or a newer gbrain can read it.
+ * visible until the file changes, is deleted, or a newer tenxbrain can read it.
  *
  * Storage: one `op_checkpoints` row per hold (op `sync-hold`, fingerprint
  * `source:incarnation:path`) and one small per-source summary row (op
@@ -22,14 +22,14 @@
  * reason, parsed row numbers and the file line, never a cell value; the
  * summary also counts them (`fences`) so every surface can route a source to
  * the right repair (`holdRepairSteps`, D6): the content-repair lane
- * (`gbrain repair content`, #6377) for fence and slug-conflict holds,
- * `gbrain repair frontmatter` for the rest. A fence hold's own fix depends on
+ * (`tenxbrain repair content`, #6377) for fence and slug-conflict holds,
+ * `tenxbrain repair frontmatter` for the rest. A fence hold's own fix depends on
  * its state (`fence-repair/hold-fix.ts`, D17). #6377
  * `frontmatter_slug_conflict` holds carry the content-repair lane's last
  * verdict (`meta.content_repair`: action, reason code, slugs, model, when it
  * is tried again; never the model's prose), written by
  * `recordContentHoldRepair` and kept across a re-screen of the same bytes;
- * their fix is that file's `gbrain repair content --only <path>` preview and,
+ * their fix is that file's `tenxbrain repair content --only <path>` preview and,
  * for a recommended merge or an undecidable pair, a paragraph for a person.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -68,7 +68,7 @@ export const SYNC_IMPORT_PROVENANCE_OP = 'sync-import-provenance';
 export const SYNC_CONVERSION_OP = 'sync-conversions';
 /** How many conversions the log keeps per source. */
 export const SYNC_CONVERSION_KEEP = 20;
-/** Default for `GBRAIN_SYNC_HOLD_CAP`: how many holds a result lists in detail. Storage is never capped. */
+/** Default for `TENX_SYNC_HOLD_CAP`: how many holds a result lists in detail. Storage is never capped. */
 export const GIT_HOLD_CAP = 500;
 export const GIT_HOLD_ESCALATE_COUNT = 50;
 export const GIT_HOLD_ESCALATE_PCT = 5;
@@ -87,7 +87,7 @@ export type GitHoldCode = ContentRefusal['code'] | 'rename_held' | 'parser_regre
   | 'file_unreadable'
   /** GBRA-130 A-17/B-3/B-4: a path whose page identity sync cannot decide (several tombstones, a spelling twin, a takeover whose ids differ). */
   | 'page_identity_changed'
-  /** #6712 PR 4b (S-47): bytes an older gbrain imported and validated whose frontmatter aliases expand past #7018's bound; held alone, never a parser regression. */
+  /** #6712 PR 4b (S-47): bytes an older tenxbrain imported and validated whose frontmatter aliases expand past #7018's bound; held alone, never a parser regression. */
   | 'frontmatter_alias_limit'
   /** GBRA-133 S-39: a Markdown file whose text holds a NUL byte (U+0000): a binary file, a padded file, a UTF-16 save. */
   | 'content_null_bytes'
@@ -102,7 +102,7 @@ export type GitHoldCode = ContentRefusal['code'] | 'rename_held' | 'parser_regre
 /** GBRA-130 A-6: the fault a `page_write_failed` hold stands for (identifiers and classes only, never content). */
 export interface PageWriteFailureMeta { code: string; origin: string | null; error_class: string | null; errno: string | null;
   /** The newest failed receipt; null for a GBRA-133 S-63 freeze fault (origin `freeze`), which threw before any request was admitted. */
-  request_id: string | null; attempts: number; gbrain_version: string }
+  request_id: string | null; attempts: number; tenxbrain_version: string }
 /**
  * Flip lane C: the holds of a write that ran out of attempts, its preparation never settling (`preparation_stalled`)
  * or its statements ended by the database every time (`write_interrupted`). The file is not the problem: they route to
@@ -117,9 +117,9 @@ export interface PreparationStallMeta {
   step: string | null;
   waiting_on: 'git' | 'fs' | 'db' | 'pool' | 'unknown' | null;
   attempts: number | null;
-  /** The gbrain that wrote the hold; a different version re-screens it (`holdRescreenDue`). */
-  gbrain_version: string;
-  /** The `gbrain sync` arguments that resume the cursor with its stored options (after `sources retry-held`). */
+  /** The tenxbrain that wrote the hold; a different version re-screens it (`holdRescreenDue`). */
+  tenxbrain_version: string;
+  /** The `tenxbrain sync` arguments that resume the cursor with its stored options (after `sources retry-held`). */
   sync_argv: string[];
 }
 export type GitHoldReason = InvalidFrontmatterReason | 'rename_source_changed' | 'explicit_id_conflict' | FenceReason | OriginConflictReason | PageIdentityHoldReason
@@ -137,11 +137,11 @@ export interface GitHoldMeta {
   reason?: GitHoldReason;
   key?: string;
   line?: number;
-  /** The frontmatter reader version that refused it; an older one is re-screened by a newer gbrain. */
+  /** The frontmatter reader version that refused it; an older one is re-screened by a newer tenxbrain. */
   recovery_version: number;
   /** #6188 `invalid_fence`: where the fence was refused (location-only); a prepare-time hold names the receipt's reason here. */
   fence?: FenceMessageLocation;
-  /** #6188: the fence screen version that held it; an older one is re-screened by a newer gbrain. */
+  /** #6188: the fence screen version that held it; an older one is re-screened by a newer tenxbrain. */
   fence_version?: number;
   /** #8059: the quoted-marker screen version that held it (`QUOTE_SCREEN_VERSION`); an older one is re-screened once, without touching the parser version. */
   quote_version?: number;
@@ -167,7 +167,7 @@ export interface GitHoldMeta {
   history_unread?: true;
   /**
    * #6712 PR 4b `file_drift`: which side a Decision is about (design v3.2 §4): `both` (the file and the page moved), `unknown`
-   * (no import record says which), `deleted` (one side is a deletion, named by `state`). Absent on holds an older gbrain
+   * (no import record says which), `deleted` (one side is a deletion, named by `state`). Absent on holds an older tenxbrain
    * wrote; `fileDriftSide` reads those from `sides`.
    */
   side?: FileDriftSide;
@@ -195,9 +195,9 @@ export interface GitHoldMeta {
   content_repair?: ContentHoldRepairState;
   /** #6278 `preparation_stalled`: the failed receipt's step, wait cause and attempt count. */
   stall?: PreparationStallMeta;
-  /** GBRA-130 A-6 `page_write_failed`: the repeated failure (code, origin, error class, SQLSTATE), its newest receipt and the gbrain that held it. */
+  /** GBRA-130 A-6 `page_write_failed`: the repeated failure (code, origin, error class, SQLSTATE), its newest receipt and the tenxbrain that held it. */
   write_failure?: PageWriteFailureMeta;
-  /** #6278: the held entry is a deletion (the file is gone); discovery re-screens it on request or a gbrain change, not on its absence. */
+  /** #6278: the held entry is a deletion (the file is gone); discovery re-screens it on request or a tenxbrain change, not on its absence. */
   deleted?: true;
   /** GBRA-133 `file_drift` `file_gone`: `sync.apply_held_deletions` refused this deletion (sync-held-deletions.ts) while the page was at `page_revision`. */
   held_deletion?: { refused: string; page_revision: string };
@@ -222,8 +222,8 @@ export interface GitHoldMeta {
   identity_paths?: string[];
   /** GBRA-130 `page_identity_changed` (`identity_differs`): the frontmatter ids of the page and of the file. */
   identity_ids?: { page: string; file: string };
-  /** #8072 `file_too_large`: the streamed (segmented) preparation read the whole file to refuse it, under this gbrain; it re-screens when the file changes, on retry, or under another gbrain. */
-  streamed?: { gbrain_version: string };
+  /** #8072 `file_too_large`: the streamed (segmented) preparation read the whole file to refuse it, under this tenxbrain; it re-screens when the file changes, on retry, or under another tenxbrain. */
+  streamed?: { tenxbrain_version: string };
   /** A read-only mirror's deleted-side `file_drift` hold whose deletion the user kept (sync-holds-carried.ts): decided and carried for the pinned `blob_oid`. */
   keep_deleted?: KeepDeletedDecision;
 }
@@ -288,7 +288,7 @@ export interface GitHoldRecord {
   run_id: string | null;
   mode: 'managed' | 'legacy';
   meta: GitHoldMeta;
-  /** GBRA-542: set by the readers, never stored: the source is a read-only mirror (`mirror_read_only`), so gbrain never writes its files. */
+  /** GBRA-542: set by the readers, never stored: the source is a read-only mirror (`mirror_read_only`), so tenxbrain never writes its files. */
   read_only_checkout?: true;
 }
 
@@ -642,9 +642,9 @@ export async function holdBasisMoved(engine: Pick<BrainEngine, 'executeRaw'>, so
  * share, apart from the byte comparison each makes its own way. A hold is
  * re-screened when `sources retry-held` asked, when its verdict depends on
  * database state or the working tree (slug conflicts, over-size, renames,
- * parser regressions), or when the gbrain that wrote it read frontmatter or
+ * parser regressions), or when the tenxbrain that wrote it read frontmatter or
  * screened fences with an older version than this one. #6278: a
- * `preparation_stalled` hold re-screens when the gbrain version changed (the
+ * `preparation_stalled` hold re-screens when the tenxbrain version changed (the
  * stall was the owner's, not the file's), and #6712 on every sync until it
  * has been held `HOLD_ATTEMPTS_NEEDS_HUMAN` times (attempts count real
  * re-holds); past that it waits for `sources retry-held`. #6529: a `managed_image_sync_unsupported` hold
@@ -659,7 +659,7 @@ export async function holdBasisMoved(engine: Pick<BrainEngine, 'executeRaw'>, so
  * under the same blob id), so it re-screens on every sync; a `page_write_failed` hold of a freeze fault (origin `freeze`,
  * S-63) is re-tested by every sync until it has been held `HOLD_ATTEMPTS_NEEDS_HUMAN` times, so a transient fault clears.
  * #8072: a `file_too_large` hold is re-screened by every sync only while that costs its size (an lstat): one the streamed
- * preparation refused after reading the whole file (`meta.streamed`) waits for its bytes to change, a retry or another gbrain.
+ * preparation refused after reading the whole file (`meta.streamed`) waits for its bytes to change, a retry or another tenxbrain.
  */
 /**
  * GBRA-133: the `file_drift` screen version; 1 is #7340's rule (a page with no import record compares its file at the baseline commit),
@@ -672,7 +672,7 @@ export const FILE_DRIFT_VERSION = 3;
 export const EVERY_PASS_RESCREEN_CODES: readonly string[] = ['frontmatter_slug_conflict', 'rename_held', 'parser_regression', 'content_rejected', 'write_gate_rejected', 'purged_content', 'legacy_slug_conflict', 'origin_conflict', 'page_identity_changed', 'git_object_missing'];
 
 export function holdRescreenDue(record: Pick<GitHoldRecord, 'code' | 'meta'>, retried: boolean): boolean {
-  return retried || (record.code === 'file_too_large' && record.meta.streamed?.gbrain_version !== VERSION) || EVERY_PASS_RESCREEN_CODES.includes(record.code)
+  return retried || (record.code === 'file_too_large' && record.meta.streamed?.tenxbrain_version !== VERSION) || EVERY_PASS_RESCREEN_CODES.includes(record.code)
     // #6712: a transient hold (the write owner stalled, not the file) is retried by every sync until it has been held HOLD_ATTEMPTS_NEEDS_HUMAN times.
     || (outOfAttemptsHold(record.code) && (record.meta.attempts ?? 1) < HOLD_ATTEMPTS_NEEDS_HUMAN)
     || (record.code === 'managed_image_sync_unsupported' && isMultimodalEnabled())
@@ -684,11 +684,11 @@ export function holdRescreenDue(record: Pick<GitHoldRecord, 'code' | 'meta'>, re
     || (record.code === 'file_drift' && fileDriftSide(record.meta) === 'unknown' && ((record.meta.drift_version ?? 0) < FILE_DRIFT_VERSION || record.meta.history_unread === true))
     // GST-2568: a live page's drift held before version 3 may differ from its file only by a schema-pack retype's stamp, so it is screened once more.
     || (record.code === 'file_drift' && fileDriftSide(record.meta) !== 'deleted' && (record.meta.drift_version ?? 0) < 3)
-    // #8007: a deletion held while gbrain.yml's storage section was invalid is decided again by every sync, so a fixed file settles it.
+    // #8007: a deletion held while tenxbrain.yml's storage section was invalid is decided again by every sync, so a fixed file settles it.
     || (record.code === 'file_drift' && record.meta.reason === 'storage_invalid')
-    || (outOfAttemptsHold(record.code) && record.meta.stall?.gbrain_version !== VERSION)
+    || (outOfAttemptsHold(record.code) && record.meta.stall?.tenxbrain_version !== VERSION)
     // GBRA-130 A-6: an owner fault is the writer's, not the file's: an upgrade re-tests the path.
-    || (record.code === 'page_write_failed' && record.meta.write_failure?.gbrain_version !== VERSION)
+    || (record.code === 'page_write_failed' && record.meta.write_failure?.tenxbrain_version !== VERSION)
     || (record.code === 'page_write_failed' && record.meta.write_failure?.origin === 'freeze' && (record.meta.attempts ?? 1) < HOLD_ATTEMPTS_NEEDS_HUMAN);
 }
 
@@ -700,7 +700,7 @@ export function holdRescreenDue(record: Pick<GitHoldRecord, 'code' | 'meta'>, re
  * frontmatter repair preview; a source with several kinds names each. `readers` (`readers_noncanonical`, a file edit no repair does) routes to a status read, the edit and a sync.
  */
 export interface HoldRepairRoute { fences: number; others: number; concurrent?: number; stalled?: number; dirty?: number;
-  /** #6712 `file_drift` holds: a database edit sync would have overwritten; each routes to `gbrain repair file-drift`. */
+  /** #6712 `file_drift` holds: a database edit sync would have overwritten; each routes to `tenxbrain repair file-drift`. */
   drift?: number;
   readers?: number;
   /** #6377 `frontmatter_slug_conflict` holds, counted apart from `others` by callers that read codes (summary counts leave them in `others`). */
@@ -708,15 +708,15 @@ export interface HoldRepairRoute { fences: number; others: number; concurrent?: 
   /** GBRA-542: the source is a read-only mirror, so its drift holds are carried and never resolved toward the database. */
   mirror?: boolean }
 
-/** `gbrain repair content --source <id> [--only <path>]`: the content-repair lane's read-only preview (#6377; no model call). */
+/** `tenxbrain repair content --source <id> [--only <path>]`: the content-repair lane's read-only preview (#6377; no model call). */
 export function contentRepairArgv(sourceId: string, path?: string): string[] {
-  return ['gbrain', 'repair', 'content', '--source', sourceId, ...(path ? ['--only', path] : [])];
+  return ['tenxbrain', 'repair', 'content', '--source', sourceId, ...(path ? ['--only', path] : [])];
 }
 
 /** #6278: the three commands that clear a source's `preparation_stalled` holds, in order (no file repair applies). */
 export function stalledHoldSteps(sourceId: string, syncArgv?: string[]): { status: string[]; retry: string[]; sync: string[] } {
-  return { status: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'], retry: ['gbrain', 'sources', 'retry-held', sourceId],
-    sync: ['gbrain', 'sync', ...(syncArgv ?? ['--source', sourceId, '--no-pull'])] };
+  return { status: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'], retry: ['tenxbrain', 'sources', 'retry-held', sourceId],
+    sync: ['tenxbrain', 'sync', ...(syncArgv ?? ['--source', sourceId, '--no-pull'])] };
 }
 
 /**
@@ -728,38 +728,38 @@ export function stalledHoldSteps(sourceId: string, syncArgv?: string[]): { statu
 export function holdRepairSteps(sourceId: string, route: HoldRepairRoute, auto?: FenceAutoRepair): { argv: string[]; commands: string[]; text: string } {
   const content = (route.fences ?? 0) + (route.slug_conflicts ?? 0);
   const fences = contentRepairArgv(sourceId);
-  const frontmatter = ['gbrain', 'repair', 'frontmatter', '--source', sourceId];
+  const frontmatter = ['tenxbrain', 'repair', 'frontmatter', '--source', sourceId];
   const automatic = !auto ? '' : auto.active ? 'the next maintenance run repairs the fence and slug-conflict holds it can by itself; '
     : `nothing repairs the fence and slug-conflict holds by itself (${auto.enabled ? 'no maintenance run is active' : 'fences.repair.enabled is false'}), so `;
   const fenceText = `${automatic}preview the content repairs with ${fences.join(' ')} `
     + '(read-only, no model call: it lists each held file with its planned repair or the exact edit, kind by kind, and prints the apply command with --expect <hash>[,<hash>])'
     + (auto?.active ? '' : ', then run the apply command it prints');
   const frontmatterText = `preview the frontmatter and other fixes with ${frontmatter.join(' ')} (writes nothing until a hash-bound apply)`;
-  const concurrentText = `for each concurrent-write hold, preview the reconciliation with gbrain sources reconcile ${sourceId} <slug> --preview `
-    + `(gbrain sources status ${sourceId} names each slug and the database write that raced the import), resolve and apply it, then run gbrain sources retry-held ${sourceId} and gbrain sync --source ${sourceId} --no-pull`;
+  const concurrentText = `for each concurrent-write hold, preview the reconciliation with tenxbrain sources reconcile ${sourceId} <slug> --preview `
+    + `(tenxbrain sources status ${sourceId} names each slug and the database write that raced the import), resolve and apply it, then run tenxbrain sources retry-held ${sourceId} and tenxbrain sync --source ${sourceId} --no-pull`;
   const stalled = stalledHoldSteps(sourceId);
   const stalledText = `the ${route.stalled ?? 0} preparation-stalled hold(s) are not file problems and need no repair: inspect the writer with ${stalled.status.join(' ')} (read-only), `
-    + `fix what it names or upgrade gbrain, then run ${stalled.retry.join(' ')} and the same sync again (${stalled.sync.join(' ')} with the run's options)`;
-  const unblock = ['gbrain', 'sync', 'unblock', '--source', sourceId, '--apply'];
-  const dirtyText = `the ${route.dirty ?? 0} worktree-dirty hold(s) are uncommitted edits in the checkout that sync would not overwrite: commit them (gbrain sources status ${sourceId} names each file), `
+    + `fix what it names or upgrade tenxbrain, then run ${stalled.retry.join(' ')} and the same sync again (${stalled.sync.join(' ')} with the run's options)`;
+  const unblock = ['tenxbrain', 'sync', 'unblock', '--source', sourceId, '--apply'];
+  const dirtyText = `the ${route.dirty ?? 0} worktree-dirty hold(s) are uncommitted edits in the checkout that sync would not overwrite: commit them (tenxbrain sources status ${sourceId} names each file), `
     + `then run ${unblock.join(' ')}, which re-screens every held file that is now committed, and the same sync`;
-  const fileWins = route.mirror ? `the source is a read-only mirror, whose checkout is never written: gbrain repair file-drift --source ${sourceId} --held --side unknown --prefer file --whole-class previews every page whose file is newer for one approval and imports each into its page database-only`
-    : `a page whose file was committed after it changed is the user's call with --prefer file (gbrain repair file-drift --source ${sourceId} --held --side unknown --prefer file --whole-class previews them all for one approval). ${FILE_DRIFT_APPLY_STEP}`;
-  const driftText = `the ${route.drift ?? 0} file-drift hold(s) are pages that differ from their file where sync could not prove which side moved (a database edit, or no import record), so it kept each page: preview them all with gbrain repair file-drift --source ${sourceId} --held (writes nothing; --cursor pages through the rest) and relay what it lists. `
-    + `A page that equals an earlier committed version of its file needs no repair: gbrain sources retry-held ${sourceId} and the next sync import the file; ${fileWins}. A page that changed after its file, a file with uncommitted bytes (commit or restore it first) and a file that is gone stay held until the user decides. Then run gbrain sync --source ${sourceId} --no-pull`;
+  const fileWins = route.mirror ? `the source is a read-only mirror, whose checkout is never written: tenxbrain repair file-drift --source ${sourceId} --held --side unknown --prefer file --whole-class previews every page whose file is newer for one approval and imports each into its page database-only`
+    : `a page whose file was committed after it changed is the user's call with --prefer file (tenxbrain repair file-drift --source ${sourceId} --held --side unknown --prefer file --whole-class previews them all for one approval). ${FILE_DRIFT_APPLY_STEP}`;
+  const driftText = `the ${route.drift ?? 0} file-drift hold(s) are pages that differ from their file where sync could not prove which side moved (a database edit, or no import record), so it kept each page: preview them all with tenxbrain repair file-drift --source ${sourceId} --held (writes nothing; --cursor pages through the rest) and relay what it lists. `
+    + `A page that equals an earlier committed version of its file needs no repair: tenxbrain sources retry-held ${sourceId} and the next sync import the file; ${fileWins}. A page that changed after its file, a file with uncommitted bytes (commit or restore it first) and a file that is gone stay held until the user decides. Then run tenxbrain sync --source ${sourceId} --no-pull`;
   if (route.readers && !route.others && !content && !route.concurrent && !route.stalled && !route.dirty && !route.drift) return readersHoldSteps(sourceId);
   if (route.stalled && !route.others && !content && !route.concurrent && !route.dirty && !route.drift) {
     return { argv: stalled.status, commands: [stalled.status.join(' '), stalled.retry.join(' '), stalled.sync.join(' ')], text: stalledText };
   }
   if (route.dirty && !route.others && !content && !route.concurrent && !route.stalled && !route.drift) {
-    return { argv: unblock, commands: [`gbrain sources status ${sourceId} --json`, unblock.join(' '), `gbrain sync --source ${sourceId} --no-pull`], text: dirtyText };
+    return { argv: unblock, commands: [`tenxbrain sources status ${sourceId} --json`, unblock.join(' '), `tenxbrain sync --source ${sourceId} --no-pull`], text: dirtyText };
   }
   if (route.concurrent || route.stalled || route.dirty || route.drift) {
     const parts = [...(route.others ? [frontmatterText] : []), ...(content ? [fenceText] : []), ...(route.concurrent ? [concurrentText] : []), ...(route.stalled ? [stalledText] : []),
       ...(route.dirty ? [dirtyText] : []), ...(route.drift ? [driftText] : [])];
     const commands = [...(route.others ? [frontmatter.join(' ')] : []), ...(content ? [fences.join(' ')] : []),
-      ...(route.stalled ? [stalled.status.join(' ')] : []), `gbrain sources status ${sourceId} --json`, ...(route.dirty ? [unblock.join(' ')] : []), `gbrain sources retry-held ${sourceId}`, `gbrain sync --source ${sourceId} --no-pull`];
-    return { argv: route.others ? frontmatter : content ? fences : route.concurrent || route.drift ? ['gbrain', 'sources', 'status', sourceId, '--json'] : route.stalled ? stalled.status : unblock, commands, text: parts.join('; ') };
+      ...(route.stalled ? [stalled.status.join(' ')] : []), `tenxbrain sources status ${sourceId} --json`, ...(route.dirty ? [unblock.join(' ')] : []), `tenxbrain sources retry-held ${sourceId}`, `tenxbrain sync --source ${sourceId} --no-pull`];
+    return { argv: route.others ? frontmatter : content ? fences : route.concurrent || route.drift ? ['tenxbrain', 'sources', 'status', sourceId, '--json'] : route.stalled ? stalled.status : unblock, commands, text: parts.join('; ') };
   }
   if (content && !route.others) return { argv: fences, commands: [fences.join(' ')], text: fenceText };
   if (content) return { argv: frontmatter, commands: [frontmatter.join(' '), fences.join(' ')], text: `${frontmatterText}; ${fenceText}` };
@@ -767,14 +767,14 @@ export function holdRepairSteps(sourceId: string, route: HoldRepairRoute, auto?:
 }
 
 /**
- * #6712 PR 4b: the side of a `file_drift` hold. A hold an older gbrain wrote carries only `sides`: `both` and `unknown` read
+ * #6712 PR 4b: the side of a `file_drift` hold. A hold an older tenxbrain wrote carries only `sides`: `both` and `unknown` read
  * as that side; a `database` hold (a one-sided database move sync no longer holds) has none, so no `--held --side` selects it.
  */
 export function fileDriftSide(meta: Pick<GitHoldMeta, 'side' | 'sides'>): FileDriftSide | undefined {
   return meta.side ?? (meta.sides === 'both' || meta.sides === 'unknown' ? meta.sides : undefined);
 }
 
-/** #6712 PR 4b: what `gbrain repair file-drift --prefer <prefer>` does to a page of this side and state, as every surface names it. */
+/** #6712 PR 4b: what `tenxbrain repair file-drift --prefer <prefer>` does to a page of this side and state, as every surface names it. */
 export function fileDriftActionVerb(side: FileDriftSide, state: FileDriftDeletedState | undefined, prefer: 'file' | 'database'): string {
   if (side !== 'deleted') return prefer === 'database' ? 'rewrite the file from the page' : 'import the file into the page';
   if (state === 'tombstone_edited') return prefer === 'database' ? 'keep the deletion and remove the file' : 'restore and import';
@@ -782,9 +782,9 @@ export function fileDriftActionVerb(side: FileDriftSide, state: FileDriftDeleted
   return prefer === 'database' ? 'recreate the file' : 'soft-delete the page';
 }
 
-/** GST-2584: the read-only preview of `gbrain repair moved-pages`, which folds a page whose file moved into the moved page. */
+/** GST-2584: the read-only preview of `tenxbrain repair moved-pages`, which folds a page whose file moved into the moved page. */
 export function movedPagesPreviewArgv(sourceId: string, slug?: string | null): string[] {
-  return ['gbrain', 'repair', 'moved-pages', '--source', sourceId, ...(slug ? ['--slug', slug] : [])];
+  return ['tenxbrain', 'repair', 'moved-pages', '--source', sourceId, ...(slug ? ['--slug', slug] : [])];
 }
 
 /** #6712 PR 4b: the Decision for a `file_drift` hold whose one side is a deletion; each option names its action verb. */
@@ -793,23 +793,23 @@ function deletedDriftFix(record: Pick<GitHoldRecord, 'source_id' | 'path' | 'met
   const slug = record.slug ?? '<slug>';
   const revision = record.meta.page_revision ? ` (revision ${record.meta.page_revision})` : '';
   const preview = (prefer: 'database' | 'file') => heldDriftPreviewArgv(source, 'deleted', state, prefer, record.path);
-  const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
+  const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
   if (state === 'file_gone' && record.meta.reason === 'storage_invalid') {
-    return { argv: ['gbrain', 'storage', 'status'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/storage-tiering.md',
-      why: `${record.path} is gone, but gbrain.yml's storage section is invalid or ambiguous about db_only (it does not load, declares db_only in a form that resolved no directory, or lists a deprecated supabase_only next to canonical keys), so sync cannot tell whether page ${slug} is database-only and kept it instead of deleting it (#8007). This read-only check names the problem; fix gbrain.yml at the source root (list db_only directories in block style or as a one-line [a/, b/] list), commit it, then sync again.`,
-      then: { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
-        why: `Decides ${record.path} again under the fixed gbrain.yml: a database-only page is kept, any other deletion follows its usual proof.` },
+    return { argv: ['tenxbrain', 'storage', 'status'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/storage-tiering.md',
+      why: `${record.path} is gone, but tenxbrain.yml's storage section is invalid or ambiguous about db_only (it does not load, declares db_only in a form that resolved no directory, or lists a deprecated supabase_only next to canonical keys), so sync cannot tell whether page ${slug} is database-only and kept it instead of deleting it (#8007). This read-only check names the problem; fix tenxbrain.yml at the source root (list db_only directories in block style or as a one-line [a/, b/] list), commit it, then sync again.`,
+      then: { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+        why: `Decides ${record.path} again under the fixed tenxbrain.yml: a database-only page is kept, any other deletion follows its usual proof.` },
       verify };
   }
-  // GBRA-542: on a read-only mirror gbrain never rewrites a file, so no fix names --prefer database there.
+  // GBRA-542: on a read-only mirror tenxbrain never rewrites a file, so no fix names --prefer database there.
   if (mirrorDatabaseOnlyHold({ ...record, code: 'file_drift' })) {
     return { argv: preview('file'), consent: [], actor: 'user', requires_exclusive: false, docs: 'docs/guides/repair.md#deleted-canonical-files',
-      why: `${record.path} is gone from the read-only mirror's last commit, and page ${slug}${revision} changed in the database or has no import record, so sync keeps the page. gbrain never writes this mirror's files, so the page stays live and database-only: the hold is carried by design (mirror_database_only), never re-screened by a plain sync, and needs nothing. Only if the owner wants the page gone as the upstream did, this preview (writes nothing) shows what --prefer file deletes; its apply needs the user's consent.`,
+      why: `${record.path} is gone from the read-only mirror's last commit, and page ${slug}${revision} changed in the database or has no import record, so sync keeps the page. tenxbrain never writes this mirror's files, so the page stays live and database-only: the hold is carried by design (mirror_database_only), never re-screened by a plain sync, and needs nothing. Only if the owner wants the page gone as the upstream did, this preview (writes nothing) shows what --prefer file deletes; its apply needs the user's consent.`,
       verify };
   }
   if (mirrorKeepDeletedHold({ ...record, code: 'file_drift' })) {
     return { argv: preview('file'), consent: [], actor: 'user', requires_exclusive: false, docs: 'docs/guides/repair.md#mirror-keep-deleted',
-      why: `The user kept the deletion of page ${slug} although the read-only mirror's upstream edited ${record.path}, so the hold is decided and carried (mirror_keep_deleted) and needs nothing: sync leaves the page deleted and gbrain never writes this mirror's files. A new upstream edit of the file, or restoring the page, asks again. Only if the user changes their mind, this preview (writes nothing) shows --prefer file: ${fileDriftActionVerb('deleted', state, 'file')}; its apply needs the user's consent.`,
+      why: `The user kept the deletion of page ${slug} although the read-only mirror's upstream edited ${record.path}, so the hold is decided and carried (mirror_keep_deleted) and needs nothing: sync leaves the page deleted and tenxbrain never writes this mirror's files. A new upstream edit of the file, or restoring the page, asks again. Only if the user changes their mind, this preview (writes nothing) shows --prefer file: ${fileDriftActionVerb('deleted', state, 'file')}; its apply needs the user's consent.`,
       verify };
   }
   const uncommitted = state === 'file_gone' && (record.meta.reason === 'never_committed' || record.meta.reason === 'ignored');
@@ -825,12 +825,12 @@ function deletedDriftFix(record: Pick<GitHoldRecord, 'source_id' | 'path' | 'met
   const readOnly = record.read_only_checkout === true;
   const keepOnMirror = readOnly && state === 'tombstone_edited';
   const options = keepOnMirror ? `The source is a read-only mirror, so its files are never written: this preview (writes nothing) shows --prefer database, which keeps the deletion and records it on the hold (mirror_keep_deleted; no file is removed, and a new upstream edit asks again); ${preview('file').join(' ')} previews --prefer file: ${fileDriftActionVerb('deleted', state, 'file')}. `
-    : readOnly ? `${moved}The source is a read-only mirror, so gbrain never rewrites its files and keeping the database copy needs no repair; this preview (writes nothing) shows --prefer file: ${fileDriftActionVerb('deleted', state, 'file')}. `
+    : readOnly ? `${moved}The source is a read-only mirror, so tenxbrain never rewrites its files and keeping the database copy needs no repair; this preview (writes nothing) shows --prefer file: ${fileDriftActionVerb('deleted', state, 'file')}. `
     : `${moved}This preview (writes nothing) shows --prefer database: ${fileDriftActionVerb('deleted', state, 'database')}; ${preview('file').join(' ')} previews --prefer file: `
     + `${fileDriftActionVerb('deleted', state, 'file')}. `;
   return { argv: preview(readOnly && !keepOnMirror ? 'file' : 'database'), consent: [], actor: 'agent', requires_exclusive: false, docs: keepOnMirror ? 'docs/guides/repair.md#mirror-keep-deleted' : 'docs/guides/repair.md#deleted-canonical-files',
     why: `${what}${options}Decide with the user. ${FILE_DRIFT_APPLY_STEP} Then sync again. The rest of the source is not blocked.`,
-    then: { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+    then: { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
       why: `Re-screens ${record.path} after the repair (a changed file or page revision re-screens it by itself).` },
     verify };
 }
@@ -846,57 +846,57 @@ export const FILE_DRIFT_APPLY_STEP = 'The preview writes nothing and names what 
 /**
  * The exact next step for one hold: the repair preview for frontmatter, the
  * split or exclude for size, and for a fence hold the step its state calls
- * for (`fenceHoldFix`: that file's `gbrain repair fences --only <path>`
+ * for (`fenceHoldFix`: that file's `tenxbrain repair fences --only <path>`
  * preview, then the apply, the edit or the paid setting). `auto` is what the
  * caller read about the maintenance run (undefined: unknown).
  */
 export function gitHoldFix(record: Pick<GitHoldRecord, 'source_id' | 'path' | 'code' | 'meta'> & Partial<Pick<GitHoldRecord, 'slug' | 'page_id' | 'read_only_checkout'>>, auto?: FenceAutoRepair): Action {
   const source = record.source_id;
-  const repair = (ambiguous: boolean, why: string): Action => ({ argv: ['gbrain', 'repair', 'frontmatter', '--source', source, ...(ambiguous ? ['--include-ambiguous'] : [])],
+  const repair = (ambiguous: boolean, why: string): Action => ({ argv: ['tenxbrain', 'repair', 'frontmatter', '--source', source, ...(ambiguous ? ['--include-ambiguous'] : [])],
     consent: [], actor: 'agent', requires_exclusive: false, why,
-    verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } });
+    verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } });
   switch (record.code) {
     case 'invalid_fence':
       return fenceHoldFix(record, auto);
     case 'page_write_failed': {
       const failure = record.meta.write_failure;
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
       // GST-1209: rows that do not cover the stored body fail every read, so a retry never clears the hold; the repair republishes the page from its file.
       if (failure?.code === 'page_body_rows_unreadable') {
-        return { argv: ['gbrain', 'repair', 'segmented-tiling', '--source', source, ...(record.slug ? ['--slug', record.slug] : [])], consent: [], actor: 'agent', requires_exclusive: false,
+        return { argv: ['tenxbrain', 'repair', 'segmented-tiling', '--source', source, ...(record.slug ? ['--slug', record.slug] : [])], consent: [], actor: 'agent', requires_exclusive: false,
           docs: 'docs/guides/repair.md#segmented-tiling',
           why: `The segment rows of the page ${record.path} maps to do not cover its stored body, so every read of it refuses page_body_rows_unreadable and sync holds the file on every retry. `
             + 'This previews republishing the page from its file at HEAD and writes nothing; applying it needs the user\'s agreement and the printed preview hash, and clears the hold. '
-            + `If doctor segmented_tiling does not list the page, the rows exist but the role that reads the brain cannot see them: give it access to page_body_manifest and page_segment_texts, then run gbrain sources retry-held ${source}.`,
-          verify: { argv: ['gbrain', 'doctor', '--only', 'segmented_tiling', '--json'] } };
+            + `If doctor segmented_tiling does not list the page, the rows exist but the role that reads the brain cannot see them: give it access to page_body_manifest and page_segment_texts, then run tenxbrain sources retry-held ${source}.`,
+          verify: { argv: ['tenxbrain', 'doctor', '--only', 'segmented_tiling', '--json'] } };
       }
       // GBRA-133 S-63: a freeze fault threw before any request was admitted, so there is no receipt; the hold names the error.
-      if (failure?.origin === 'freeze') return { argv: ['gbrain', 'sources', 'retry-held', source], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#page_write_failed',
+      if (failure?.origin === 'freeze') return { argv: ['tenxbrain', 'sources', 'retry-held', source], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#page_write_failed',
         why: `Sync could not prepare ${record.path} (${failure.error_class ?? 'an unexpected error'}${failure.errno ? `, ${failure.errno}` : ''}; the hold message names it), so it held that file and the rest of the source kept syncing. `
-          + `The next syncs re-test it on their own; once it has been held ${HOLD_ATTEMPTS_NEEDS_HUMAN} times, fix the file when the error names it, or report it with the gbrain version, then schedule the re-test.`,
+          + `The next syncs re-test it on their own; once it has been held ${HOLD_ATTEMPTS_NEEDS_HUMAN} times, fix the file when the error names it, or report it with the tenxbrain version, then schedule the re-test.`,
         verify };
-      return { argv: ['gbrain', 'write-request', '--', failure?.request_id ?? '<request_id>'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#page_write_failed',
+      return { argv: ['tenxbrain', 'write-request', '--', failure?.request_id ?? '<request_id>'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#page_write_failed',
         why: `The write of ${record.path} failed the same way ${failure?.attempts ?? 'several'} times (${failure?.origin ?? failure?.code ?? 'an unclassified failure'}${failure?.errno ? `, SQLSTATE ${failure.errno}` : ''}${failure?.error_class ? `, ${failure.error_class}` : ''}), so sync held it and the rest of the source kept syncing. `
-          + 'The receipt (read-only) names the error; report it with the gbrain version, or fix the file when the error names its content. An upgrade re-tests the path on its own.',
-        then: { argv: ['gbrain', 'sources', 'retry-held', source], consent: [], actor: 'agent', requires_exclusive: false, verify,
+          + 'The receipt (read-only) names the error; report it with the tenxbrain version, or fix the file when the error names its content. An upgrade re-tests the path on its own.',
+        then: { argv: ['tenxbrain', 'sources', 'retry-held', source], consent: [], actor: 'agent', requires_exclusive: false, verify,
           why: `Schedules ${record.path} for a re-screen on the next sync once the cause is fixed.` },
         verify };
     }
     case 'file_unreadable': {
       if (record.meta.reason) return classicFileHoldFix(record);
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
-      return { argv: ['gbrain', 'sources', 'retry-held', source], consent: [], actor: 'user', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#file_unreadable',
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
+      return { argv: ['tenxbrain', 'sources', 'retry-held', source], consent: [], actor: 'user', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#file_unreadable',
         why: `${record.path} is not a readable regular file inside the source root (a symlink, a non-regular file or a permission error), so sync held it without reading or following it and the rest of the source kept syncing. `
           + 'Make it a readable regular file in the checkout (or exclude it with sync.exclude) and commit; a commit that changes it re-screens the hold on its own, and this schedules the re-screen for a permission fix.',
         verify };
     }
     case 'worktree_dirty': {
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
-      return { argv: ['gbrain', 'sync', 'unblock', '--source', source, '--apply', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#worktree_dirty',
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
+      return { argv: ['tenxbrain', 'sync', 'unblock', '--source', source, '--apply', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#worktree_dirty',
         why: `${record.path} has uncommitted working-tree bytes that match neither the pinned commit nor the current page, so sync held it instead of overwriting the local edit; the rest of the source kept syncing. `
           + `Whoever edits that file (an agent writing to the checkout) should commit it. unblock checks whether the bytes are committed at HEAD now: if so it schedules the re-screen and prints the sync to run, `
           + `if not it refuses still_dirty and the file stays held. A later commit that changes the file re-screens the hold on its own. Do not discard or normalize the local bytes.`,
-        then: { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+        then: { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
           why: `Re-imports ${record.path} once it is scheduled (unblock prints this command with the cursor's own options); a file that is still dirty stays held without blocking the rest.` },
         verify };
     }
@@ -906,29 +906,29 @@ export function gitHoldFix(record: Pick<GitHoldRecord, 'source_id' | 'path' | 'c
         : `page ${slug} changed in the database${record.meta.page_revision ? ` (revision ${record.meta.page_revision})` : ''} after the sync enumerated it`;
       // #6712 wave: a held deletion has no file left to reconcile; repair file-drift resolves a page whose file is gone from the commit.
       if (record.meta.deleted) {
-        const preview = (prefer: 'database' | 'file') => ['gbrain', 'repair', 'file-drift', '--source', source, '--slug', slug, '--prefer', prefer];
-        const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
+        const preview = (prefer: 'database' | 'file') => ['tenxbrain', 'repair', 'file-drift', '--source', source, '--slug', slug, '--prefer', prefer];
+        const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
         return { argv: preview('database'), consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/repair.md#deleted-canonical-files',
           why: `${record.path} was deleted in Git while ${by}, so sync held the deletion instead of removing a page that changed. This preview (writes nothing) keeps the page and recreates its file; `
             + `${preview('file').join(' ')} previews the deletion instead (soft-deletes exactly that page). Decide with the user. ${FILE_DRIFT_APPLY_STEP} Then sync again. The rest of the source is not blocked.`,
-          then: { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+          then: { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
             why: `Re-screens ${record.path} after the repair (a changed file or page revision re-screens it by itself).` },
           verify };
       }
-      return { argv: ['gbrain', 'sources', 'reconcile', source, slug, '--preview'], consent: [], actor: 'agent', requires_exclusive: false,
+      return { argv: ['tenxbrain', 'sources', 'reconcile', source, slug, '--preview'], consent: [], actor: 'agent', requires_exclusive: false,
         why: `${record.path} changed in Git while ${by}, so the two versions diverge and neither was overwritten. `
-          + `The reconcile preview shows both and writes nothing; resolve it with the user, apply it, then re-screen the file with gbrain sources retry-held ${source} and gbrain sync --source ${source} --no-pull. The rest of the source is not blocked.`,
-        then: { argv: ['gbrain', 'sources', 'retry-held', source], consent: [], actor: 'agent', requires_exclusive: false,
-          why: `Schedules ${record.path} for a re-screen on the next sync, after the page is reconciled.`, verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } },
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+          + `The reconcile preview shows both and writes nothing; resolve it with the user, apply it, then re-screen the file with tenxbrain sources retry-held ${source} and tenxbrain sync --source ${source} --no-pull. The rest of the source is not blocked.`,
+        then: { argv: ['tenxbrain', 'sources', 'retry-held', source], consent: [], actor: 'agent', requires_exclusive: false,
+          why: `Schedules ${record.path} for a re-screen on the next sync, after the page is reconciled.`, verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } },
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     }
     case 'file_drift': {
       if (record.meta.side === 'deleted' && record.meta.state) return deletedDriftFix(record, record.meta.state);
       const slug = record.slug ?? '<slug>';
       const by = record.meta.competing_request_id ? `${record.meta.competing_operation ?? 'a database'} request ${record.meta.competing_request_id} wrote page ${slug} straight to the database`
         : `page ${slug} changed in the database${record.meta.page_revision ? ` (revision ${record.meta.page_revision})` : ''}`;
-      const preview = (prefer: 'database' | 'file') => ['gbrain', 'repair', 'file-drift', '--source', source, '--slug', slug, '--prefer', prefer];
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
+      const preview = (prefer: 'database' | 'file') => ['tenxbrain', 'repair', 'file-drift', '--source', source, '--slug', slug, '--prefer', prefer];
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
       const side = fileDriftSide(record.meta);
       const held = side === 'unknown' && !record.meta.competing_request_id
         ? `Page ${slug} differs from ${record.path} and has no import record to tell whether the file or the database changed, so sync held the file instead of overwriting the database version. `
@@ -938,11 +938,11 @@ export function gitHoldFix(record: Pick<GitHoldRecord, 'source_id' | 'path' | 'c
       // #6517: a shared-origin delete kept the file for this surviving page, and its receipt names importing the file.
       const shared = record.meta.shared_origin === true, readOnly = record.read_only_checkout === true;
       return { argv: preview(shared || readOnly ? 'file' : 'database'), consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#file_drift',
-        why: readOnly ? `${held}The source is a read-only mirror, so gbrain never rewrites its files: keeping the database copy needs no repair, and this preview (writes nothing) imports the file into the page instead. ${decide}`
+        why: readOnly ? `${held}The source is a read-only mirror, so tenxbrain never rewrites its files: keeping the database copy needs no repair, and this preview (writes nothing) imports the file into the page instead. ${decide}`
           : shared ? `${held}Page ${slug} survived a shared-origin delete that kept ${record.path} for it. This preview (writes nothing) imports the file into the page, as the delete's receipt says; `
           + `${preview('database').join(' ')} previews keeping the database copy and rewriting the file instead. ${decide}`
           : `${held}This preview (writes nothing) keeps the database copy and rewrites the file; ${preview('file').join(' ')} previews importing the file instead. ${decide}`,
-        then: { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+        then: { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
           why: `Re-screens ${record.path} after the repair (a changed file or page revision re-screens it by itself).` },
         verify };
     }
@@ -951,15 +951,15 @@ export function gitHoldFix(record: Pick<GitHoldRecord, 'source_id' | 'path' | 'c
       const stall = record.meta.stall;
       const steps = stalledHoldSteps(source, stall?.sync_argv);
       const where = stall?.step ? ` at step ${stall.step}${stall.waiting_on && stall.waiting_on !== 'unknown' ? ` (waiting on ${stall.waiting_on})` : ''}` : '';
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
       const interrupted = record.code === 'write_interrupted';
       const kind = record.meta.deleted ? 'deletion' : 'import';
       const cause = interrupted ? `the database ended its ${kind}'s statements before they finished (a statement timeout or cancel) ${stall?.attempts ?? 'the allowed number of'} time(s)`
         : `its ${kind} could not finish preparing${where}: the write owner gave up after ${stall?.attempts ?? 'the allowed'} attempt(s)`;
       return { argv: steps.status, consent: [], actor: 'agent', requires_exclusive: false, docs: gitHoldDocs(record.code),
         why: `${record.path} is held because ${cause} (request ${stall?.request_id ?? '(unknown)'}) and the rest of the source kept syncing. The file itself is not the problem, so no `
-          + `frontmatter or fence repair applies. Writer status (read-only) shows the owner process, its gbrain version${interrupted ? ', the load on its pool' : ''} and any write still stuck; fix what it names or upgrade `
-          + `gbrain, then schedule the re-screen and rerun the same sync.`,
+          + `frontmatter or fence repair applies. Writer status (read-only) shows the owner process, its tenxbrain version${interrupted ? ', the load on its pool' : ''} and any write still stuck; fix what it names or upgrade `
+          + `tenxbrain, then schedule the re-screen and rerun the same sync.`,
         then: { argv: steps.retry, consent: [], actor: 'agent', requires_exclusive: false, verify,
           why: `Schedules ${record.path} for a re-screen on the next sync of ${source}; nothing runs now.`,
           then: { argv: steps.sync, consent: [], actor: 'agent', requires_exclusive: false, verify,
@@ -967,125 +967,125 @@ export function gitHoldFix(record: Pick<GitHoldRecord, 'source_id' | 'path' | 'c
         verify };
     }
     case 'file_too_large':
-      return { argv: ['gbrain', 'config', 'get', 'sync.exclude'], consent: [], actor: 'agent', requires_exclusive: false,
-        why: `${record.path} is over the page size limit. The size limit is fixed, and every page under it syncs and is searchable. Leave the file out of the source: read the current sync.exclude list, then run gbrain config set sync.exclude '<current list>,${record.path}'; or, if it must be in the brain, split it into files under the limit and commit. The next gbrain sync --source ${source} --no-pull clears the hold.`
-          + (record.meta.streamed ? ` Sync read the whole file to refuse it, so it does not read it again until it changes, gbrain is upgraded, or gbrain sources retry-held ${source} schedules it (after a setting its message names changes).` : ''),
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+      return { argv: ['tenxbrain', 'config', 'get', 'sync.exclude'], consent: [], actor: 'agent', requires_exclusive: false,
+        why: `${record.path} is over the page size limit. The size limit is fixed, and every page under it syncs and is searchable. Leave the file out of the source: read the current sync.exclude list, then run tenxbrain config set sync.exclude '<current list>,${record.path}'; or, if it must be in the brain, split it into files under the limit and commit. The next tenxbrain sync --source ${source} --no-pull clears the hold.`
+          + (record.meta.streamed ? ` Sync read the whole file to refuse it, so it does not read it again until it changes, tenxbrain is upgraded, or tenxbrain sources retry-held ${source} schedules it (after a setting its message names changes).` : ''),
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'purged_content':
-      return { argv: ['gbrain', 'pages', 'purges', 'list', '--source', source], consent: [], actor: 'user', requires_exclusive: false,
-        user_message: `${record.path} carries the content of a page the owner purged, so sync holds it. Delete or edit the file and commit; or, only if the purge was a mistake, clear it with gbrain pages unpurge <slug> --source ${source} on the brain host.`,
+      return { argv: ['tenxbrain', 'pages', 'purges', 'list', '--source', source], consent: [], actor: 'user', requires_exclusive: false,
+        user_message: `${record.path} carries the content of a page the owner purged, so sync holds it. Delete or edit the file and commit; or, only if the purge was a mistake, clear it with tenxbrain pages unpurge <slug> --source ${source} on the brain host.`,
         why: 'Purged content stays out of the brain until the owner clears its tombstone; the next sync re-screens the file, so an edit (a new content hash) or a cleared tombstone imports it normally.',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'content_rejected':
-      return { argv: ['gbrain', 'config', 'get', 'content_sanity'], consent: [], actor: 'user', requires_exclusive: false,
+      return { argv: ['tenxbrain', 'config', 'get', 'content_sanity'], consent: [], actor: 'user', requires_exclusive: false,
         user_message: `${record.path} was rejected by the content-sanity gate because junk_disposition is reject. Remove the matched junk from the file, or decide whether to switch junk_disposition back to quarantine.`,
         why: 'The operator chose to reject junk; changing that setting is a user decision. The next sync re-screens the file: an edit committed, or the setting switched, clears the hold.' };
     case 'write_gate_rejected':
-      return { argv: ['gbrain', 'config', 'get', 'write_gate.external_mode'], consent: [], actor: 'user', requires_exclusive: false,
+      return { argv: ['tenxbrain', 'config', 'get', 'write_gate.external_mode'], consent: [], actor: 'user', requires_exclusive: false,
         user_message: `${record.path} was refused by the write gate: its source is untrusted and it reads like an instruction to an agent, and write_gate.external_mode is reject. Decide whether to edit the file or switch the setting back to quarantine.`,
-        why: 'The operator chose to reject external instruction-like content; changing that setting is a user decision. The next sync re-screens the file: an edit committed, the setting switched, or an owner allow rule (gbrain trust allow) for the file clears the hold.' };
+        why: 'The operator chose to reject external instruction-like content; changing that setting is a user decision. The next sync re-screens the file: an edit committed, the setting switched, or an owner allow rule (tenxbrain trust allow) for the file clears the hold.' };
     case 'managed_image_sync_unsupported':
-      return { argv: ['gbrain', 'config', 'get', 'sync.exclude'], consent: [], actor: 'user', requires_exclusive: false,
-        user_message: `Multimodal embedding is off, so managed sync holds ${record.path} and the rest of source ${source} keeps syncing. Keeping images held is fine; to import them, set GBRAIN_EMBEDDING_MULTIMODAL=true for the gbrain process (image embeddings can cost money) and sync again; to stop holding them, leave images out of the source with sync.exclude.`,
-        why: 'Whether images are embedded is the user\'s call (it costs provider calls). With GBRAIN_EMBEDDING_MULTIMODAL=true the next sync imports every held image; the hold also clears when the file is deleted or excluded, and is re-screened when it changes or on gbrain sources retry-held.',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+      return { argv: ['tenxbrain', 'config', 'get', 'sync.exclude'], consent: [], actor: 'user', requires_exclusive: false,
+        user_message: `Multimodal embedding is off, so managed sync holds ${record.path} and the rest of source ${source} keeps syncing. Keeping images held is fine; to import them, set TENX_EMBEDDING_MULTIMODAL=true for the tenxbrain process (image embeddings can cost money) and sync again; to stop holding them, leave images out of the source with sync.exclude.`,
+        why: 'Whether images are embedded is the user\'s call (it costs provider calls). With TENX_EMBEDDING_MULTIMODAL=true the next sync imports every held image; the hold also clears when the file is deleted or excluded, and is re-screened when it changes or on tenxbrain sources retry-held.',
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'frontmatter_alias_limit':
-      return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `${record.path} nests YAML aliases in its frontmatter that expand past gbrain's size limit, so sync holds it and the rest of source ${source} keeps syncing. An older gbrain imported these bytes; this version refuses them on purpose. Reduce the alias nesting in its frontmatter (or write the values out), or remove the file, then commit and run gbrain sync --source ${source} --no-pull.`,
+      return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `${record.path} nests YAML aliases in its frontmatter that expand past tenxbrain's size limit, so sync holds it and the rest of source ${source} keeps syncing. An older tenxbrain imported these bytes; this version refuses them on purpose. Reduce the alias nesting in its frontmatter (or write the values out), or remove the file, then commit and run tenxbrain sync --source ${source} --no-pull.`,
         why: 'The alias bound (#7018) stops a few hundred bytes of nested anchors from expanding into gigabytes; it is intended, so the page keeps its last imported version until the file changes.',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'tag_too_long':
-      return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `${record.path} has a frontmatter tag longer than the ${TAG_MAX_BYTES} bytes a tag can be, so sync holds it and the rest of source ${source} keeps syncing. Shorten that tag or split it into shorter tags, commit, then run gbrain sync --source ${source} --no-pull.`,
+      return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `${record.path} has a frontmatter tag longer than the ${TAG_MAX_BYTES} bytes a tag can be, so sync holds it and the rest of source ${source} keeps syncing. Shorten that tag or split it into shorter tags, commit, then run tenxbrain sync --source ${source} --no-pull.`,
         why: 'Tags are stored in an index whose entries have a fixed size limit; no frontmatter repair shortens a tag, and the hold re-screens when the file changes.',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'slug_too_long':
-      return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `${record.path} would be stored under a page slug over 255 characters, which no later write, delete or repair could name, so sync holds it and the rest of source ${source} keeps syncing. Move it to a shorter path (or give it a shorter slug: line), commit, then run gbrain sync --source ${source} --no-pull.`,
-        why: 'A page slug is at most 255 characters; no repair shortens a path, and the hold re-screens when the file changes. A page an older sync already stored under such a slug can be removed with gbrain delete.',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+      return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `${record.path} would be stored under a page slug over 255 characters, which no later write, delete or repair could name, so sync holds it and the rest of source ${source} keeps syncing. Move it to a shorter path (or give it a shorter slug: line), commit, then run tenxbrain sync --source ${source} --no-pull.`,
+        why: 'A page slug is at most 255 characters; no repair shortens a path, and the hold re-screens when the file changes. A page an older sync already stored under such a slug can be removed with tenxbrain delete.',
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'visibility_noncanonical':
-      return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `${record.path} asks for visibility: private in a spelling page privacy does not read (another case, a block scalar, a list, a flow mapping or a merge key), so sync holds it instead of storing a world-readable page, and the rest of source ${source} keeps syncing. Write visibility: private on its own frontmatter line (lowercase key and value), commit, then run gbrain sync --source ${source} --no-pull.`,
+      return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `${record.path} asks for visibility: private in a spelling page privacy does not read (another case, a block scalar, a list, a flow mapping or a merge key), so sync holds it instead of storing a world-readable page, and the rest of source ${source} keeps syncing. Write visibility: private on its own frontmatter line (lowercase key and value), commit, then run tenxbrain sync --source ${source} --no-pull.`,
         why: 'Page privacy reads only the exact lowercase visibility: private; no frontmatter repair rewrites a privacy request, and the hold re-screens when the file changes.',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
-    case 'readers_noncanonical': return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `${record.path} names its readers with a key page access does not read (another case, a hyphen or space instead of the underscore, or readableBy), so sync holds it instead of storing a page every member can read, and the rest of source ${source} keeps syncing. Write the key as readable_by (lowercase, with an underscore) on its own frontmatter line, remove any other spelling of it, commit, then run gbrain sync --source ${source} --no-pull. ${READERS_FIX_EFFECT}`,
-        why: 'Page access reads only the exact lowercase readable_by key; no frontmatter repair rewrites who may read a page, and the hold re-screens when the file changes.', verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
+    case 'readers_noncanonical': return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `${record.path} names its readers with a key page access does not read (another case, a hyphen or space instead of the underscore, or readableBy), so sync holds it instead of storing a page every member can read, and the rest of source ${source} keeps syncing. Write the key as readable_by (lowercase, with an underscore) on its own frontmatter line, remove any other spelling of it, commit, then run tenxbrain sync --source ${source} --no-pull. ${READERS_FIX_EFFECT}`,
+        why: 'Page access reads only the exact lowercase readable_by key; no frontmatter repair rewrites who may read a page, and the hold re-screens when the file changes.', verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'content_null_bytes':
-      return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `${record.path} holds NUL bytes (U+0000${record.meta.line !== undefined ? `, first on line ${record.meta.line}` : ''}), so sync holds it and the rest of source ${source} keeps syncing. A UTF-16 file (a Windows "Unicode" save) looks like this: save it as UTF-8. Otherwise remove the NUL bytes, or remove a binary file (or leave it out with sync.exclude), then commit and run gbrain sync --source ${source} --no-pull.`,
+      return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `${record.path} holds NUL bytes (U+0000${record.meta.line !== undefined ? `, first on line ${record.meta.line}` : ''}), so sync holds it and the rest of source ${source} keeps syncing. A UTF-16 file (a Windows "Unicode" save) looks like this: save it as UTF-8. Otherwise remove the NUL bytes, or remove a binary file (or leave it out with sync.exclude), then commit and run tenxbrain sync --source ${source} --no-pull.`,
         why: 'Page text is stored as UTF-8 without NUL bytes, so these bytes cannot be imported as they stand; the hold re-screens when the file changes.',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'content_filter_owned':
-      return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `${record.path} is stored in Git through a filter (git-crypt encryption or another clean/smudge driver), so its committed bytes are not the text in the checkout. gbrain does not run a repository's filter programs during sync, so sync holds it and the rest of source ${source} keeps syncing. Leave it out with sync.exclude, or commit it without the filter so Git stores its text, then run gbrain sync --source ${source} --no-pull. If the filter is not in use and the file is plain text, remove the filter attribute from .gitattributes, commit, and run gbrain sources retry-held ${source}: a commit that changes only .gitattributes does not re-screen the file.`,
-        why: "Running a repository's filter programs would let the repository run code during sync, so the stored bytes cannot become the page; the hold re-screens when the file changes or on gbrain sources retry-held.",
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+      return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `${record.path} is stored in Git through a filter (git-crypt encryption or another clean/smudge driver), so its committed bytes are not the text in the checkout. tenxbrain does not run a repository's filter programs during sync, so sync holds it and the rest of source ${source} keeps syncing. Leave it out with sync.exclude, or commit it without the filter so Git stores its text, then run tenxbrain sync --source ${source} --no-pull. If the filter is not in use and the file is plain text, remove the filter attribute from .gitattributes, commit, and run tenxbrain sources retry-held ${source}: a commit that changes only .gitattributes does not re-screen the file.`,
+        why: "Running a repository's filter programs would let the repository run code during sync, so the stored bytes cannot become the page; the hold re-screens when the file changes or on tenxbrain sources retry-held.",
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'git_object_missing':
-      return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `The Git object of ${record.path}${record.meta.blob_oid ? ` (blob ${record.meta.blob_oid})` : ''} is missing from the checkout of source ${source}, and its working-tree copy differs or is gone, so sync holds it and the rest of the source keeps syncing. Sync fetches nothing, so in a partial clone (git clone --filter) fetch the blob with git cat-file -p ${record.meta.blob_oid ?? '<blob>'} in the checkout or check the file out; otherwise run git fsck in the checkout to see what is missing and restore it with git fetch (a shallow clone) or from a backup. Then run gbrain sync --source ${source} --no-pull.`,
+      return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `The Git object of ${record.path}${record.meta.blob_oid ? ` (blob ${record.meta.blob_oid})` : ''} is missing from the checkout of source ${source}, and its working-tree copy differs or is gone, so sync holds it and the rest of the source keeps syncing. Sync fetches nothing, so in a partial clone (git clone --filter) fetch the blob with git cat-file -p ${record.meta.blob_oid ?? '<blob>'} in the checkout or check the file out; otherwise run git fsck in the checkout to see what is missing and restore it with git fetch (a shallow clone) or from a backup. Then run tenxbrain sync --source ${source} --no-pull.`,
         why: 'An interrupted gc, a partial clone without its promisor remote or disk corruption can drop an object a commit still names; nothing is imported from a guess, and every sync re-tests the hold.',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'path_not_utf8':
-      return { argv: ['gbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
-        user_message: `The committed name of ${record.path} is not valid UTF-8 (U+FFFD marks the bytes that are not), so sync holds it and the rest of source ${source} keeps syncing. Rename the file to a UTF-8 name (git ls-files with core.quotePath shows the exact bytes; convmv -f latin1 -t utf8 converts a Latin-1 name), commit, then run gbrain sync --source ${source} --no-pull.`,
+      return { argv: ['tenxbrain', 'sources', 'status', source, '--json'], consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code),
+        user_message: `The committed name of ${record.path} is not valid UTF-8 (U+FFFD marks the bytes that are not), so sync holds it and the rest of source ${source} keeps syncing. Rename the file to a UTF-8 name (git ls-files with core.quotePath shows the exact bytes; convmv -f latin1 -t utf8 converts a Latin-1 name), commit, then run tenxbrain sync --source ${source} --no-pull.`,
         why: 'Page paths are UTF-8 text; a name that is not cannot be read back or written again by the name sync would record, so nothing is imported until the file is renamed (the rename clears the hold).',
-        verify: { argv: ['gbrain', 'sources', 'status', source, '--json'] } };
+        verify: { argv: ['tenxbrain', 'sources', 'status', source, '--json'] } };
     case 'parser_regression':
-      return { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'user', requires_exclusive: false,
-        user_message: `gbrain refuses ${record.path}, whose exact bytes imported under an earlier version. This is a gbrain bug: report it with the gbrain version, the file and the code, then upgrade, or keep GBRAIN_SYNC_PARSER_REGRESSION=hold set for the process that syncs; never pin a release older than 0.60.305.0.`,
-        why: 'The same bytes imported before, so only gbrain changed; sync holds the file under GBRAIN_SYNC_PARSER_REGRESSION=hold.' };
+      return { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'user', requires_exclusive: false,
+        user_message: `tenxbrain refuses ${record.path}, whose exact bytes imported under an earlier version. This is a tenxbrain bug: report it with the tenxbrain version, the file and the code, then upgrade, or keep TENX_SYNC_PARSER_REGRESSION=hold set for the process that syncs; never pin a release older than 0.60.305.0.`,
+        why: 'The same bytes imported before, so only tenxbrain changed; sync holds the file under TENX_SYNC_PARSER_REGRESSION=hold.' };
     case 'page_identity_changed': {
       const slugs = record.meta.identity_slugs ?? [], paths = record.meta.identity_paths ?? [], ids = record.meta.identity_ids;
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
-      const then: Action = { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
+      const then: Action = { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
         why: `Re-screens ${record.path} once its page identity is decided (this hold is re-screened on every sync); the file then imports.` };
       const user_message = record.meta.reason === 'several_tombstones'
         ? `Deleted pages ${slugs.map(slug => JSON.stringify(slug)).join(', ')} all record ${record.path} as their origin, so sync cannot tell which one the file is and held only this file; the rest of the source keeps syncing. `
-          + `Restore the page that is this file's (gbrain restore '<slug>' --source-id ${source}; a live page wins over the deleted ones) or purge the others, then run gbrain sync --source ${source} --no-pull.`
+          + `Restore the page that is this file's (tenxbrain restore '<slug>' --source-id ${source}; a live page wins over the deleted ones) or purge the others, then run tenxbrain sync --source ${source} --no-pull.`
         : record.meta.reason === 'spelling'
         ? `${record.path} and ${paths.length ? paths.join(', ') : 'another file'} differ only by letter case or separator, which another platform treats as one file, so sync held them rather than guess which is the page's; the rest of the source keeps syncing. `
-          + `Keep one spelling, rename or remove the others and commit, then run gbrain sync --source ${source} --no-pull.`
+          + `Keep one spelling, rename or remove the others and commit, then run tenxbrain sync --source ${source} --no-pull.`
         : `${record.path} maps to page ${JSON.stringify(slugs[0] ?? record.slug ?? '')}, whose file is gone, but its frontmatter id ${JSON.stringify(ids?.file ?? '')} differs from the page's id ${JSON.stringify(ids?.page ?? '')}, so it is a different document and sync held it rather than give it that page's facts, links and history; the rest of the source keeps syncing. `
-          + `Give the file the page's id if it is the same document, or rename it so its slug differs, commit, then run gbrain sync --source ${source} --no-pull.`;
+          + `Give the file the page's id if it is the same document, or rename it so its slug differs, commit, then run tenxbrain sync --source ${source} --no-pull.`;
       return { argv: verify.argv, consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code, record.meta.reason), user_message,
         why: 'Which page a file is cannot be decided when several deleted pages record it, when spellings another platform folds together collide, or when the ids say it is another document; sync never guesses a page identity.',
         then, verify };
     }
     case 'legacy_slug_conflict': {
       const slugs = record.meta.legacy_slugs ?? [];
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
       return { argv: verify.argv, consent: [], actor: 'user', requires_exclusive: false, docs: gitHoldDocs(record.code, record.meta.reason),
         user_message: record.meta.reason === 'explicit_id_conflict'
-          ? `${record.path} folds to page ${JSON.stringify(slugs[0] ?? '')}, which an older gbrain imported without recording its file, but the file's frontmatter id differs from that page's, so it is a different document and sync held it rather than give it that page's facts, links and history. `
-            + `If it is the same document, give the file the page's id; if not, rename the file to a name that folds to another slug (it imports as a new page), or remove the old page with gbrain delete --source ${source} -- '${slugs[0] ?? '<slug>'}' (recoverable for 72 h); then run gbrain sync --source ${source} --no-pull.`
+          ? `${record.path} folds to page ${JSON.stringify(slugs[0] ?? '')}, which an older tenxbrain imported without recording its file, but the file's frontmatter id differs from that page's, so it is a different document and sync held it rather than give it that page's facts, links and history. `
+            + `If it is the same document, give the file the page's id; if not, rename the file to a name that folds to another slug (it imports as a new page), or remove the old page with tenxbrain delete --source ${source} -- '${slugs[0] ?? '<slug>'}' (recoverable for 72 h); then run tenxbrain sync --source ${source} --no-pull.`
           : slugs.length > 1
-          ? `${record.path} belongs to one of the pages ${slugs.map(slug => JSON.stringify(slug)).join(', ')}, which an older gbrain imported without recording their file, so sync held it rather than guess or create another page. `
-            + `Pick the page that is this file's and remove each other one with gbrain delete --source ${source} -- '<slug>' (recoverable for 72 h), or rename the file if none of them is its page, then run gbrain sync --source ${source} --no-pull.`
-          : `${record.path} matches page ${JSON.stringify(slugs[0] ?? '')}, which an older gbrain imported without recording its file under an older slug spelling that sync cannot write (capitals, or a decomposed Unicode accent) and no gbrain command can change yet, so sync held the file rather than create a second page. `
-            + `Keep the file held (the rest of the source syncs), or rename it to a name that folds to another slug, which imports it as a new page beside the old one (the old page keeps its links), then run gbrain sync --source ${source} --no-pull.`,
+          ? `${record.path} belongs to one of the pages ${slugs.map(slug => JSON.stringify(slug)).join(', ')}, which an older tenxbrain imported without recording their file, so sync held it rather than guess or create another page. `
+            + `Pick the page that is this file's and remove each other one with tenxbrain delete --source ${source} -- '<slug>' (recoverable for 72 h), or rename the file if none of them is its page, then run tenxbrain sync --source ${source} --no-pull.`
+          : `${record.path} matches page ${JSON.stringify(slugs[0] ?? '')}, which an older tenxbrain imported without recording its file under an older slug spelling that sync cannot write (capitals, or a decomposed Unicode accent) and no tenxbrain command can change yet, so sync held the file rather than create a second page. `
+            + `Keep the file held (the rest of the source syncs), or rename it to a name that folds to another slug, which imports it as a new page beside the old one (the old page keeps its links), then run tenxbrain sync --source ${source} --no-pull.`,
         why: 'Which page a file is cannot be decided from the slugs alone, and sync never writes a slug it would have to change. Once one writable page is left, the next sync imports the file into it (same page id, links and history) and records the file as its origin; until then the rest of the source keeps syncing.',
-        then: { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+        then: { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
           why: `Re-screens ${record.path} after the other pages are removed (this hold is re-screened on every sync).` },
         verify };
     }
     case 'settle_mismatch': {
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
-      return { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#settle_mismatch',
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
+      return { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#settle_mismatch',
         why: `Sync settled ${record.path} at the same level in ${record.meta.mismatch_streak ?? 3} passes in a row, but the next round never classified it settled, so sync held it instead of re-importing it every pass; the rest of the source synced. `
-          + `Doctor (read-only) names a broken writer, a stuck effect or a damaged record; gbrain sources writer status ${source} --json (read-only) shows the write owner. Report what they show with the gbrain version. Once the cause is fixed, retry-held re-tests the file.`,
-        then: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', source, '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
-          why: 'Shows the write owner, its gbrain version and any write still stuck (read-only).',
-          then: { argv: ['gbrain', 'sources', 'retry-held', source], consent: [], actor: 'agent', requires_exclusive: false, verify,
+          + `Doctor (read-only) names a broken writer, a stuck effect or a damaged record; tenxbrain sources writer status ${source} --json (read-only) shows the write owner. Report what they show with the tenxbrain version. Once the cause is fixed, retry-held re-tests the file.`,
+        then: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', source, '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+          why: 'Shows the write owner, its tenxbrain version and any write still stuck (read-only).',
+          then: { argv: ['tenxbrain', 'sources', 'retry-held', source], consent: [], actor: 'agent', requires_exclusive: false, verify,
             why: `Schedules ${record.path} for a re-test on the next sync of ${source}; a mismatch that comes back is held again after three passes.` } },
         verify };
     }
     case 'origin_conflict': {
       const claimants = record.meta.origin_claimants ?? [];
       const canonical = record.meta.canonical_slug ?? '<slug>';
-      const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
-      const then: Action = { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+      const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
+      const then: Action = { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
         why: `Re-screens ${record.path} once one page records it (this hold is re-screened on every sync); the file then imports into that page.` };
       const named = claimants.map(page => page.slug).join(', ');
       if (!record.meta.reason) {
@@ -1095,11 +1095,11 @@ export function gitHoldFix(record: Pick<GitHoldRecord, 'source_id' | 'path' | 'c
             + `This preview writes nothing; its apply does the same now. The rest of the source is not blocked.`, then, verify };
       }
       const keep = claimants.find(page => page.slug === canonical);
-      const soft = claimants.filter(page => page !== keep).map(page => `gbrain delete --source-id ${source} --expected-revision ${page.revision} -- '${page.slug}'`);
-      return { argv: ['gbrain', 'get', '--source', source, '--', claimants[0]?.slug ?? canonical], consent: [], actor: 'user', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#origin_conflict',
+      const soft = claimants.filter(page => page !== keep).map(page => `tenxbrain delete --source-id ${source} --expected-revision ${page.revision} -- '${page.slug}'`);
+      return { argv: ['tenxbrain', 'get', '--source', source, '--', claimants[0]?.slug ?? canonical], consent: [], actor: 'user', requires_exclusive: false, docs: 'docs/guides/write-refusals.md#origin_conflict',
         user_message: `Pages ${named} all record ${record.path} as their origin, and sync cannot prove they are one document (${record.meta.reason}), so it held only this file; the rest of the source keeps syncing. `
-          + `Read each page (gbrain get --source ${source} -- '<slug>'), pick the one that is this file's page and soft-delete each other one (the file stays, restorable for 72 h)`
-          + (soft.length ? `, for example: ${soft.join('; ')}` : '') + `; then run gbrain sync --source ${source} --no-pull. gbrain repair origin-twins --source ${source} lists the group and its commands.`,
+          + `Read each page (tenxbrain get --source ${source} -- '<slug>'), pick the one that is this file's page and soft-delete each other one (the file stays, restorable for 72 h)`
+          + (soft.length ? `, for example: ${soft.join('; ')}` : '') + `; then run tenxbrain sync --source ${source} --no-pull. tenxbrain repair origin-twins --source ${source} lists the group and its commands.`,
         why: 'Which page owns a file cannot be decided when the pages differ, carry different frontmatter ids, or none is the page the path names; sync never deletes a page it cannot prove is a duplicate.', then, verify };
     }
     case 'rename_identity_unreadable': case 'rename_reconcile_failed':
@@ -1217,13 +1217,13 @@ export interface SyncHoldPolicy {
   cap: number;
   escalateCount: number;
   escalatePct: number;
-  /** What a refusal of bytes that imported before does: hold it as `parser_regression` (default) or, with `GBRAIN_SYNC_PARSER_REGRESSION=stop`, stop the run. */
+  /** What a refusal of bytes that imported before does: hold it as `parser_regression` (default) or, with `TENX_SYNC_PARSER_REGRESSION=stop`, stop the run. */
   parserRegression: 'stop' | 'hold';
 }
 
 /**
  * `sync.holds` is the brain's choice (fail-closed or hold). The cap, the escalation thresholds and the
- * parser-regression stop retired as config keys in #6712 PR 2: their `GBRAIN_SYNC_*` environment variables
+ * parser-regression stop retired as config keys in #6712 PR 2: their `TENX_SYNC_*` environment variables
  * (`RETIRED_SYNC_KEYS`) tune them for the process that syncs, and a stored key is not applied.
  */
 export async function readSyncHoldPolicy(engine: Pick<BrainEngine, 'getConfig'>, env: NodeJS.ProcessEnv = process.env): Promise<SyncHoldPolicy> {
@@ -1244,8 +1244,8 @@ export function holdsEscalated(policy: Pick<SyncHoldPolicy, 'escalateCount' | 'e
 
 /**
  * Import provenance of a page synced from a file: the exact bytes it imported
- * and the gbrain that validated them. A parser regression (held by default,
- * stopped under GBRAIN_SYNC_PARSER_REGRESSION=stop) is only a newer gbrain
+ * and the tenxbrain that validated them. A parser regression (held by default,
+ * stopped under TENX_SYNC_PARSER_REGRESSION=stop) is only a newer tenxbrain
  * refusing bytes this record says imported validated.
  */
 export interface SyncImportProvenance {
@@ -1257,7 +1257,7 @@ export interface SyncImportProvenance {
   blob_oid?: string;
   /** #5459 (P4.5): true when the bytes came from the working tree (an untracked or uncommitted file), false from the pinned Git blob; absent on records written before the stamp. */
   working?: boolean;
-  gbrain_version: string;
+  tenxbrain_version: string;
   validated: true;
   recovery?: Array<{ kind: string; key: string; line: number; recovery_version: number }>;
   recorded_at: string;
@@ -1408,7 +1408,7 @@ export function addRecovered(previous: { count: number; sample_paths: string[]; 
 export function recoveredReport(sourceId: string, recovered: { count: number; sample_paths: string[]; comment_values?: number } | undefined): RecoveredFrontmatter | undefined {
   if (!recovered || (!recovered.count && !recovered.comment_values)) return undefined;
   const prefix = commonPathPrefix(recovered.sample_paths);
-  return { ...recovered, common_prefix: prefix, fix: { argv: ['gbrain', 'repair', 'frontmatter', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
+  return { ...recovered, common_prefix: prefix, fix: { argv: ['tenxbrain', 'repair', 'frontmatter', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
     why: `${recovered.count} file(s)${prefix ? ` under ${prefix}/` : ''} imported only after quoting unquoted frontmatter values: whatever writes them emits YAML other tools refuse. Fix the generator to quote values (or write through put_page); the preview shows the on-disk quoting fix.` } };
 }
 
@@ -1436,8 +1436,8 @@ export function fencesNormalizedReport(sourceId: string, tally: FencesTally | un
   const stayed = tally.database_only ?? 0, where = stayed === 0 ? 'and committed' : stayed === tally.count ? 'in the brain only (sync writes no file back to this checkout, so the files keep the malformed fence)' : `(${tally.count - stayed} committed, ${stayed} in the brain only because sync writes no file back to their checkout)`;
   return { count: tally.count, by_class: tally.by_class as FencesNormalized['by_class'], writers, ...(stayed ? { database_only: stayed } : {}),
     ...(remote ? {} : { sample_paths: tally.sample_paths, common_prefix: prefix }),
-    fix: { argv: ['gbrain', 'sources', 'status', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
-      why: `${tally.count} file(s)${!remote && prefix ? ` under ${prefix}/` : ''} had a malformed facts or takes fence that sync rewrote losslessly ${where}, with claims and existing row numbers unchanged; whatever writes them emits fences gbrain has to repair. ${STRUCTURED_WRITE_ADVICE} Re-read a normalized page before editing it.` } };
+    fix: { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      why: `${tally.count} file(s)${!remote && prefix ? ` under ${prefix}/` : ''} had a malformed facts or takes fence that sync rewrote losslessly ${where}, with claims and existing row numbers unchanged; whatever writes them emits fences tenxbrain has to repair. ${STRUCTURED_WRITE_ADVICE} Re-read a normalized page before editing it.` } };
 }
 
 /**
@@ -1477,13 +1477,13 @@ export async function buildHoldReport(engine: Exec, input: { sourceId: string; i
   const runStalled = runHolds.filter(hold => stalledWeight(hold)).length;
   const escalation = runStalled * 2 > runHolds.length
     ? ' Escalated: more files are held than a source should carry, and most of them stalled while preparing, so the write owner (not the files) is the likely cause; inspect it with writer status before the backlog grows.'
-    : ' Escalated: more files are held than a source should carry, so a generator or a gbrain upgrade is likely writing or reading them wrong; fix the cause before the backlog grows.';
-  const verify = { argv: ['gbrain', 'sources', 'status', input.sourceId, '--json'] };
+    : ' Escalated: more files are held than a source should carry, so a generator or a tenxbrain upgrade is likely writing or reading them wrong; fix the cause before the backlog grows.';
+  const verify = { argv: ['tenxbrain', 'sources', 'status', input.sourceId, '--json'] };
   if (input.remote) return { held_count: runHolds.length, ...(needsHuman ? { held_needs_human: needsHuman } : {}), holds_fix: { argv: steps.argv, consent: [], actor: 'host_admin', requires_exclusive: false, verify,
     why: `${outstanding} file(s) in source ${input.sourceId} are held and not imported; only the brain host can inspect and repair them.`,
-    user_message: `Some files in source ${input.sourceId} could not be imported. Please run 'gbrain sources status ${input.sourceId}' on the brain host, then: ${steps.text}.` } };
+    user_message: `Some files in source ${input.sourceId} could not be imported. Please run 'tenxbrain sources status ${input.sourceId}' on the brain host, then: ${steps.text}.` } };
   const fix: Action = { argv: steps.argv, consent: [], actor: 'agent', requires_exclusive: false, verify,
-    why: `${runHolds.length} file(s) held this run, ${outstanding} held in source ${input.sourceId}; they do not block sync. Inspect them with 'gbrain sources status ${input.sourceId}'; `
+    why: `${runHolds.length} file(s) held this run, ${outstanding} held in source ${input.sourceId}; they do not block sync. Inspect them with 'tenxbrain sources status ${input.sourceId}'; `
       + (fences || stalled || concurrent || dirty || drift || slugConflicts ? `then ${steps.text}.` : 'the repair preview proposes each fix and writes nothing.')
       + (escalated ? escalation : '') };
   return { held: runHolds.slice(0, policy.cap).map(hold => gitHoldItem(hold, auto)), held_count: runHolds.length, ...(needsHuman ? { held_needs_human: needsHuman } : {}), holds_outstanding: outstanding,

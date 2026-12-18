@@ -1,6 +1,6 @@
 {
- "note": "Frozen outputs of gbrain-skill-lex-v2 (CamelCase splitting, iterative suffix stripping with consonant undoubling and silent-e normalization, non-plural -s preservation). CJK runs become overlapping bigrams.",
- "tokenizer": "gbrain-skill-lex-v2",
+ "note": "Frozen outputs of tenxbrain-skill-lex-v2 (CamelCase splitting, iterative suffix stripping with consonant undoubling and silent-e normalization, non-plural -s preservation). CJK runs become overlapping bigrams.",
+ "tokenizer": "tenxbrain-skill-lex-v2",
  "vectors": [
   {
    "input": "Summarize the meeting notes and email the attendees",
@@ -68,13 +68,13 @@
    "expected": []
   },
   {
-   "input": "meeting-ingestion brain_ops gbrain:briefing",
+   "input": "meeting-ingestion brain_ops tenxbrain:briefing",
    "expected": [
     "meet",
     "ingestion",
     "brain",
     "ops",
-    "gbrain",
+    "tenxbrain",
     "brief"
    ]
   },

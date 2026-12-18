@@ -2,7 +2,7 @@
  * The exact-name floor: a mention that is exactly a live page's own name
  * resolves to that page, even when another page lists the same string in its
  * `aliases:` (a former name). The alias arm stays authoritative for mentions
- * that are nobody's own name. (gbrain-evals N4 entity-resolution, bug 1.)
+ * that are nobody's own name. (tenxbrain-evals N4 entity-resolution, bug 1.)
  *
  * Synthetic data only.
  */

@@ -134,10 +134,10 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
     }, 120_000);
 
     test('S-47 item: classic sync holds the bomb file invalid_frontmatter and imports its sibling', async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-s47-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-s47-'));
       const root = join(home, 'repo');
       try {
-        await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+        await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
           const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
           try {
             await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');

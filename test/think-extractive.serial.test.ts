@@ -46,7 +46,7 @@ let engine: PGLiteEngine;
 let home: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-think-extractive-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-think-extractive-'));
   __setUsageLogPathForTests(join(home, 'usage.jsonl'));
   engine = new PGLiteEngine();
   await engine.connect({});

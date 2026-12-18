@@ -1,5 +1,5 @@
 /**
- * `gbrain repair stuck-recovery` on a page recovery whose prior file is over the single-string ceiling (audit C-22).
+ * `tenxbrain repair stuck-recovery` on a page recovery whose prior file is over the single-string ceiling (audit C-22).
  *
  * 1. Protects: a write replacing or removing a canonical file over 24 MiB (here a soft delete) keeps the prior file as a staged copy (`staging.before`)
  *    instead of embedding it. When the file is edited while that write publishes, recovery parks the request with
@@ -17,7 +17,7 @@
  *    builds a large record by SIGKILL and checks the preview scan.
  * 4. Fault seams: `publication:prepared` (the hand edit, then a transient database error, so the publication is
  *    interrupted with no recorded failure) and the `stuck_recovery:*` seams. `largeFileWork` is the module's counter.
- * Runs on PGLite, and on Postgres when DATABASE_URL is set (GBRAIN_TEST_BACKEND=postgres runs only the Postgres arm).
+ * Runs on PGLite, and on Postgres when DATABASE_URL is set (TENX_TEST_BACKEND=postgres runs only the Postgres arm).
  */
 import { afterAll, afterEach, beforeAll, expect, spyOn, test } from 'bun:test';
 import * as fs from 'node:fs';
@@ -48,10 +48,10 @@ import { testBackends } from '../helpers/test-backends.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { fileSha, writeCanonicalPage } from '../helpers/large-page-file.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-stuck-recovery-large-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-stuck-recovery-large-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 const MiB = 1024 * 1024;
 const EDIT = 'edited by hand while the write was publishing\n';
@@ -213,8 +213,8 @@ test('the preview lists a stuck large-file recovery with both fingerprints and a
     expect(fileSha(priorCopy!)).toBe(s.prior.sha);
     expect(fileSha(diskCopy!)).toBe(s.edited.sha);
     const hash = /--expect ([0-9a-f]{64})/.exec(out)![1]!;
-    expect(out).toContain(`gbrain repair stuck-recovery --source ${s.sourceId} --keep prior --apply --expect ${hash} --yes`);
-    expect(out).toContain(`gbrain repair stuck-recovery --source ${s.sourceId} --keep disk --apply --expect ${hash} --yes`);
+    expect(out).toContain(`tenxbrain repair stuck-recovery --source ${s.sourceId} --keep prior --apply --expect ${hash} --yes`);
+    expect(out).toContain(`tenxbrain repair stuck-recovery --source ${s.sourceId} --keep disk --apply --expect ${hash} --yes`);
     expect(fileSha(s.file)).toBe(s.edited.sha);
     expect(await getWriteRequestById(engine, s.id)).toMatchObject({ state: 'recovering', blocked_reason: 'unexpected_file_bytes' });
   }
@@ -324,8 +324,8 @@ for (const damage of ['missing', 'mismatched'] as const) {
       const error = await refusal(() => repair(s, { apply: true, expect: hash, keep: 'prior' }));
       expect(error.code).toBe('recovery_prior_stage_unavailable');
       expect(error.suggestion).not.toContain('by hand');
-      const keepDisk = ['gbrain', 'repair', 'stuck-recovery', '--source', s.sourceId, '--keep', 'disk', '--apply', '--expect', hash, '--yes'];
-      expect(error.fix).toMatchObject({ argv: keepDisk, consent: ['destructive'], verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', s.sourceId, '--json'] } });
+      const keepDisk = ['tenxbrain', 'repair', 'stuck-recovery', '--source', s.sourceId, '--keep', 'disk', '--apply', '--expect', hash, '--yes'];
+      expect(error.fix).toMatchObject({ argv: keepDisk, consent: ['destructive'], verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', s.sourceId, '--json'] } });
       expect(error.toJSON()).toMatchObject({ docs: 'docs/guides/repair.md#recovery-prior-stage-unavailable' });
       expect(fileSha(s.file)).toBe(s.edited.sha);
       expect(await journal(s)).toEqual([]);

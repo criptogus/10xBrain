@@ -1,7 +1,7 @@
 /**
  * PID-1 orphan zombie reaper (#2443).
  *
- * `gbrain serve` in a container frequently runs as PID 1 (image without
+ * `tenxbrain serve` in a container frequently runs as PID 1 (image without
  * tini / `docker run --init`). PID 1 inherits every orphaned process in the
  * PID namespace: when a spawned worker's own child outlives it, the
  * grandchild re-parents to PID 1 and, on exit, becomes a zombie that the Bun
@@ -18,7 +18,7 @@
  * fail-open: a reaper bug must never take down the serve process, and a
  * failed dlopen simply disables reaping (the pre-fix behavior).
  *
- * Gates: linux + pid == 1 + `GBRAIN_PID1_REAP` not '0'/'false'. The real fix
+ * Gates: linux + pid == 1 + `TENX_PID1_REAP` not '0'/'false'. The real fix
  * remains a proper init (tini / `docker run --init`) — see
  * docs/mcp/DEPLOY.md — this is the in-process fallback for images without one.
  *
@@ -149,10 +149,10 @@ let installedTimer: ReturnType<typeof setInterval> | null = null;
 
 /**
  * Install the PID-1 orphan reaper. No-op (returns false) unless running as
- * PID 1 on linux with `GBRAIN_PID1_REAP` not set to '0'/'false'. Idempotent.
+ * PID 1 on linux with `TENX_PID1_REAP` not set to '0'/'false'. Idempotent.
  */
 export function installPid1OrphanReaper(deps: Pid1ReaperDeps = {}): boolean {
-  const off = (process.env.GBRAIN_PID1_REAP ?? '').toLowerCase();
+  const off = (process.env.TENX_PID1_REAP ?? '').toLowerCase();
   if (off === '0' || off === 'false') return false;
   if ((deps.platform ?? process.platform) !== 'linux') return false;
   const selfPid = deps.selfPid ?? process.pid;

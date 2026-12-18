@@ -2,7 +2,7 @@
  * Takes members (BrainEngine addTakesBatch, listTakes, searchTakes, updateTake, supersedeTake, resolveTake,
  * getScorecard, getCalibrationCurve, addSynthesisEvidence, listActiveTakesForPages). The store keeps the `takes` and
  * `synthesis_evidence` rows (rust/docs/store/takes.md). This shell does what the shared SQL module does before its
- * statement runs (weight normalization, defaults, limit clamps, the GBrainErrors), so both engines say the same thing.
+ * statement runs (weight normalization, defaults, limit clamps, the TenxBrainErrors), so both engines say the same thing.
  *
  * A read-eligibility policy is honoured without `floor` and `suppressFlagged`: the store hides the takes of
  * soft-deleted and quarantined pages, as `projectionEligibleSql` always does. A trust floor or flag suppression
@@ -18,7 +18,7 @@ import { buildTakeRows } from '../../batch-rows.ts';
 import { normalizeWeightForStorage } from '../../takes-fence.ts';
 import { deriveResolutionTuple, finalizeScorecard } from '../../takes-resolution.ts';
 import type { SearchOpts } from '../../types.ts';
-import { GBrainError } from '../../types.ts';
+import { TenxBrainError } from '../../types.ts';
 import { refuseMember, storeCall, takeOptions, throwIfAborted, type StoreMember } from './common.ts';
 
 /** Page-read options these members accept and that change nothing here (no trust tiers or chunk safety on takes). */
@@ -57,8 +57,8 @@ function allowList(list: unknown): unknown[] | null {
   return list == null ? null : (list as unknown[]);
 }
 
-function notFound(pageId: number, row: number, hint: string): GBrainError {
-  return new GBrainError('TAKE_ROW_NOT_FOUND', `take not found at page_id=${pageId} row=${row}`, hint);
+function notFound(pageId: number, row: number, hint: string): TenxBrainError {
+  return new TenxBrainError('TAKE_ROW_NOT_FOUND', `take not found at page_id=${pageId} row=${row}`, hint);
 }
 
 /** A take as `takeRowToTake` builds it: the store's microsecond ISO stamps read back as `Date#toISOString` (ms). */
@@ -67,7 +67,7 @@ function toTake(row: Take): Take {
   return { ...row, resolved_at: ms(row.resolved_at), created_at: ms(row.created_at) ?? '', updated_at: ms(row.updated_at) ?? '' };
 }
 
-const ROW_HINT = 'list takes for this page with `gbrain takes <slug>` to see valid row numbers';
+const ROW_HINT = 'list takes for this page with `tenxbrain takes <slug>` to see valid row numbers';
 
 export const addTakesBatch: StoreMember<[rows: TakeBatchInput[], opts?: BatchOpts], number> = async (brain, rowsIn, opts) => {
   if (rowsIn.length === 0) return 0;
@@ -164,9 +164,9 @@ export const supersedeTake: StoreMember<
     active: newRow.active ?? true,
   };
   const result: { status: string; new_row?: number } = await storeCall({ member: 'supersedeTake' }, () => brain.supersedeTake(input));
-  if (result.status === 'not_found') throw notFound(pageId, oldRow, 'list takes with `gbrain takes <slug>`');
+  if (result.status === 'not_found') throw notFound(pageId, oldRow, 'list takes with `tenxbrain takes <slug>`');
   if (result.status === 'resolved') {
-    throw new GBrainError('TAKE_RESOLVED_IMMUTABLE', `take ${pageId}#${oldRow} is resolved`, 'resolved bets are immutable; add a new take instead');
+    throw new TenxBrainError('TAKE_RESOLVED_IMMUTABLE', `take ${pageId}#${oldRow} is resolved`, 'resolved bets are immutable; add a new take instead');
   }
   return { oldRow, newRow: Number(result.new_row) };
 };
@@ -200,7 +200,7 @@ export const resolveTake: StoreMember<[pageId: number, rowNum: number, resolutio
     const status: string = await storeCall({ member: 'resolveTake' }, () => brain.resolveTake(input));
     if (status === 'not_found') throw notFound(pageId, rowNum, ROW_HINT);
     if (status === 'resolved') {
-      throw new GBrainError('TAKE_ALREADY_RESOLVED', `take ${pageId}#${rowNum} already resolved`, 'resolution is immutable; add a new take to record a new outcome');
+      throw new TenxBrainError('TAKE_ALREADY_RESOLVED', `take ${pageId}#${rowNum} already resolved`, 'resolution is immutable; add a new take to record a new outcome');
     }
     if (!tuple) throw invalid;
   };

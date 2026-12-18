@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { sha256 } from '../src/core/persistence/digest.ts';
 
 test('CLI put_skill previews refuse before changing the journal, catalog or files', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-skill-preview-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-preview-'));
   const run = async (...args: string[]) => {
     const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], {
       cwd: home, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
-      env: { HOME: home, GBRAIN_HOME: home, PATH: process.env.PATH, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_TEST_BLOCK_LIVE_TELEMETRY: '1' },
+      env: { HOME: home, TENX_HOME: home, PATH: process.env.PATH, TENX_SKIP_STARTUP_HOOKS: '1', TENX_TEST_BLOCK_LIVE_TELEMETRY: '1' },
     });
     const [stdout, stderr, exit] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     if (args[0] === 'init') {

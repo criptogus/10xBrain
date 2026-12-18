@@ -92,7 +92,7 @@ describe('precedence labels', () => {
     expect(agent.precedence).toBe('curated');
   });
 
-  test('the me/facts starter page written by a local gbrain put stays approved', async () => {
+  test('the me/facts starter page written by a local tenxbrain put stays approved', async () => {
     const page = await getPage('me/facts', 'default');
     expect([page.trust_tier, page.origin, page.precedence]).toEqual(['agent_written', 'cli:put_page', 'approved']);
   });
@@ -119,7 +119,7 @@ describe('precedence labels', () => {
     expect(out.facts[0]!.precedence).toBe('chat');
   });
 
-  test('gbrain sources set-precedence sets and clears the class', async () => {
+  test('tenxbrain sources set-precedence sets and clears the class', async () => {
     const log = spyOn(console, 'log').mockImplementation(() => {});
     const patch = spyOn(engine, 'updateSourceConfig');
     try {
@@ -192,7 +192,7 @@ describe('check_claims', () => {
     } finally { exit.mockRestore(); err.mockRestore(); }
   });
 
-  test('gbrain claims check prints one line per claim and the summary', async () => {
+  test('tenxbrain claims check prints one line per claim and the summary', async () => {
     const lines: string[] = [];
     const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { lines.push(a.join(' ')); });
     try { await runClaims(engine, ['check', 'We have 20 paying customers.', '--source', '__all__']); } finally { log.mockRestore(); }
@@ -213,7 +213,7 @@ describe('setup layout', () => {
     for (const page of [PERSONAL_PAGES, COMPANY_PAGES].flat().filter(p => p.type === 'facts')) {
       expect(renderStarterPage(page)).toContain('\nclaims: allowed\n');
     }
-    expect(renderLayoutBlock('claude-code')).toContain('check_claims (gbrain claims check)');
+    expect(renderLayoutBlock('claude-code')).toContain('check_claims (tenxbrain claims check)');
   });
 });
 
@@ -260,7 +260,7 @@ describe('check_claims matcher follow-ups (C3.1)', () => {
     });
   });
 
-  test('gbrain claims check --file reads the draft from a file and names the skipped pages', async () => {
+  test('tenxbrain claims check --file reads the draft from a file and names the skipped pages', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'claims-file-'));
     const path = join(dir, 'draft.md');
     writeFileSync(path, 'We have 20 paying customers.\n');

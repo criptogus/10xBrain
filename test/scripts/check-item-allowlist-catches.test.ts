@@ -2,7 +2,7 @@
  * scripts/check-item-allowlist-catches.ts (GBRA-130): which catches count as
  * per-item allowlist-and-rethrow sites, how per-file counts compare with the
  * shrink-only baseline, and the CLI's exit code and FAIL/Why/Fix/See block,
- * driven through GBRAIN_GUARD_ROOT temp trees.
+ * driven through TENX_GUARD_ROOT temp trees.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -135,7 +135,7 @@ describe('CLI', () => {
   const site = `for (const s of slugs) { try { put(s); } ${allowlistCatch()} }\n`;
 
   function makeTree(files: Record<string, string>, baseline: string): string {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-item-allowlist-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-item-allowlist-'));
     tempDirs.push(root);
     for (const [rel, content] of Object.entries({ ...files, 'scripts/item-allowlist-catches-baseline.tsv': baseline })) {
       mkdirSync(join(root, rel, '..'), { recursive: true });
@@ -145,7 +145,7 @@ describe('CLI', () => {
   }
 
   function runGuard(root: string, args: string[] = []) {
-    const res = spawnSync('bun', [GUARD, ...args], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: root }, timeout: 30_000 });
+    const res = spawnSync('bun', [GUARD, ...args], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: root }, timeout: 30_000 });
     return { code: res.status ?? -1, stdout: res.stdout, stderr: res.stderr };
   }
 

@@ -644,12 +644,12 @@ export async function runSubqueryLexicalArms(
         rethrowCapabilityRefusal(err);
         if (isKeywordSkippedAfterTimeout(err)) {
           pushDegraded(opts.degraded, 'keyword_arm_failed', 'skipped_after_timeout');
-          warnOncePerProcess('search-keyword-arm-skipped', '[gbrain] searchKeyword subquery arm skipped (fail-open): skipped_after_timeout');
+          warnOncePerProcess('search-keyword-arm-skipped', '[tenxbrain] searchKeyword subquery arm skipped (fail-open): skipped_after_timeout');
           list = [];
         } else {
           const reason = isTimeoutError(err) ? 'timeout' : 'provider_error';
           pushDegraded(opts.degraded, 'keyword_arm_failed', reason);
-          warnOncePerProcess('search-subquery-keyword-arm-failed', `[gbrain] searchKeyword subquery arm failed (fail-open, salvaging survivors): ${reason}`);
+          warnOncePerProcess('search-subquery-keyword-arm-failed', `[tenxbrain] searchKeyword subquery arm failed (fail-open, salvaging survivors): ${reason}`);
           list = [];
         }
       }

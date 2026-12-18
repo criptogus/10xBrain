@@ -42,8 +42,8 @@ async function setupRig(): Promise<TestRig> {
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite' } as never);
   await engine.initSchema();
-  const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-chunk-brain-'));
-  const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-chunk-corpus-'));
+  const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-chunk-brain-'));
+  const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-chunk-corpus-'));
   return {
     engine,
     brainDir,
@@ -196,7 +196,7 @@ describe('E2E synthesize chunking — D5 cap hit', () => {
 describe('E2E synthesize chunking — D8 legacy-key migration', () => {
   test('successful legacy synthesis survives a corpus-root move', async () => {
     const rig = await setupRig();
-    const oldCorpusDir = mkdtempSync(join(tmpdir(), 'gbrain-chunk-old-corpus-'));
+    const oldCorpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-chunk-old-corpus-'));
     try {
       await rig.engine.setConfig('dream.synthesize.enabled', 'true');
       await rig.engine.setConfig('dream.synthesize.session_corpus_dir', rig.corpusDir);
@@ -248,7 +248,7 @@ describe('E2E synthesize chunking — D8 legacy-key migration', () => {
 
   test('legacy CHUNKED completion suppresses v2 resubmission; partial chunk set does not', async () => {
     const rig = await setupRig();
-    const oldCorpusDir = mkdtempSync(join(tmpdir(), 'gbrain-chunk-old-corpus-'));
+    const oldCorpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-chunk-old-corpus-'));
     try {
       await rig.engine.setConfig('dream.synthesize.enabled', 'true');
       await rig.engine.setConfig('dream.synthesize.session_corpus_dir', rig.corpusDir);

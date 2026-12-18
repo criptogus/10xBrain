@@ -130,7 +130,7 @@ for (const kind of testBackends()) {
 
     test('a remote edit after hidden text: the diff never shows it, and its line numbers are the remote view\'s', async () => {
       // A takes fence longer than the 2 KB of diff context, right before the edited line: the context starts inside it.
-      const takes = '<!--- gbrain:takes:begin -->\n' + Array.from({ length: 150 }, (_, i) => `A private take line ${i}.\n`).join('') + '<!--- gbrain:takes:end -->\n';
+      const takes = '<!--- tenxbrain:takes:begin -->\n' + Array.from({ length: 150 }, (_, i) => `A private take line ${i}.\n`).join('') + '<!--- tenxbrain:takes:end -->\n';
       const tail = conversationBody(1_200_000, { seed: 9 });
       const body = 'Intro.\n\n' + FACTS_BLOCK + '\n' + takes + '\n' + tail;
       for (const slug of [HIDDEN_A, HIDDEN_B]) await brain.seed(slug, fm('Hidden') + body + '\n');
@@ -152,7 +152,7 @@ for (const kind of testBackends()) {
       const remote = await edit(HIDDEN_B, await revision(HIDDEN_B, true), old, 'REMOTE-EDIT', undefined, true);
       expect(trusted).toMatchObject({ isError: false });
       expect(remote).toMatchObject({ isError: false });
-      for (const hidden of ['private thing', 'private take', 'gbrain:facts', 'gbrain:takes']) expect(remote.body.diff).not.toContain(hidden);
+      for (const hidden of ['private thing', 'private take', 'tenxbrain:facts', 'tenxbrain:takes']) expect(remote.body.diff).not.toContain(hidden);
       const newlines = (text: string) => text.split('\n').length - 1;
       const view = (text: string) => sanitizeRemoteBody(text, { includeWithdrawn: true, keepMaterializedMarkers: true });
       const prefix = body.slice(0, at);
@@ -171,7 +171,7 @@ for (const kind of testBackends()) {
       for (const slug of [WITHDRAWN_A, WITHDRAWN_B]) {
         await brain.seed(slug, fm('Withdrawn') + body + '\n');
         expect((await brain.body(slug)).storage).toBe('segmented');
-        await brain.engine.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2))", [slug, claim]);
+        await brain.engine.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2))", [slug, claim]);
       }
       const receipt = async (requestId: string) => JSON.stringify((await brain.engine.executeRaw<{ outcome: unknown }>(
         'SELECT outcome FROM persistence_requests WHERE request_id=$1', [requestId]))[0]?.outcome ?? null);
@@ -181,7 +181,7 @@ for (const kind of testBackends()) {
           edits: [{ old_text: 'After the fence line.', new_text: `After the fence line ${marker}.` }] }, { remote });
         expect(res).toMatchObject({ isError: false, body: { status: 'created_or_updated' } });
         expect(res.body.diff).toContain(`+After the fence line ${marker}.`);
-        expect(res.body.diff).toContain('gbrain:facts:end');
+        expect(res.body.diff).toContain('tenxbrain:facts:end');
         return { diff: res.body.diff as string, outcome: await receipt(request_id) };
       };
       const remote = await editRecorded(WITHDRAWN_A, true, 'R');
@@ -203,7 +203,7 @@ for (const kind of testBackends()) {
       const filler = 'f'.repeat(2048 - Buffer.byteLength(FACTS_BLOCK) - 1) + '\n';
       await brain.seed(BOUNDARY, fm('Boundary') + lead + FACTS_BLOCK + filler + target + '\n\n' + conversationBody(1_200_000, { seed: 12 }) + '\n');
       const truth = Buffer.from((await brain.body(BOUNDARY)).truth);
-      expect(truth.indexOf(Buffer.from(target)) - truth.indexOf(Buffer.from('<!--- gbrain:facts:begin'))).toBe(2048);
+      expect(truth.indexOf(Buffer.from(target)) - truth.indexOf(Buffer.from('<!--- tenxbrain:facts:begin'))).toBe(2048);
       const res = await edit(BOUNDARY, await revision(BOUNDARY, true), target, 'Boundary target line, edited.', undefined, true);
       expect(res).toMatchObject({ isError: false });
       expect(res.body.diff).toContain('+Boundary target line, edited.');
@@ -245,8 +245,8 @@ for (const kind of testBackends()) {
     }, 600_000);
 
     test('a stored fence that does not compile refuses the edit as the whole-body path does', async () => {
-      const bad = '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n'
-        + '| 1 | a synthetic claim | fact | 1.0 | blorp | medium | 2026-01-01 |  | chat |  |\n<!--- gbrain:facts:end -->\n';
+      const bad = '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n'
+        + '| 1 | a synthetic claim | fact | 1.0 | blorp | medium | 2026-01-01 |  | chat |  |\n<!--- tenxbrain:facts:end -->\n';
       const tail = conversationBody(1_200_000, { seed: 10 });
       await brain.seed(MALFORMED, fm('Malformed') + 'Intro.\n\n' + bad + '\n' + tail + '\n');
       expect((await brain.body(MALFORMED)).storage).toBe('segmented');
@@ -699,8 +699,8 @@ for (const kind of testBackends()) {
       const SLUG_HID = 'notes/seg-hidden-section-target';
       const padA = 'BEFORE_INTERIOR_TAKES\n' + 'Plain interior filler paragraph alpha line.\n'.repeat(120);
       const padB = 'AFTER_INTERIOR_TAKES\n' + 'Plain interior filler paragraph beta line.\n'.repeat(120);
-      const takesFence = '<!--- gbrain:takes:begin -->\n' + Array.from({ length: 3000 }, (_, i) => `Private interior take line ${i}.\n`).join('') + '<!--- gbrain:takes:end -->';
-      const trailingTakes = '<!--- gbrain:takes:begin -->\n' + Array.from({ length: 3000 }, (_, i) => `Private trailing take line ${i}.\n`).join('') + '<!--- gbrain:takes:end -->';
+      const takesFence = '<!--- tenxbrain:takes:begin -->\n' + Array.from({ length: 3000 }, (_, i) => `Private interior take line ${i}.\n`).join('') + '<!--- tenxbrain:takes:end -->';
+      const trailingTakes = '<!--- tenxbrain:takes:begin -->\n' + Array.from({ length: 3000 }, (_, i) => `Private trailing take line ${i}.\n`).join('') + '<!--- tenxbrain:takes:end -->';
       const doc = [
         fm('Seg Hidden Section').trimEnd(),
         '',

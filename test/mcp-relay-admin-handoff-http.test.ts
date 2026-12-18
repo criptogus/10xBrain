@@ -36,7 +36,7 @@ const auditSinks: RelayAuditSink[] = [];
 const tmpDirs: string[] = [];
 
 function makeTmpDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-relay-handoff-http-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-handoff-http-'));
   tmpDirs.push(dir);
   return dir;
 }
@@ -92,8 +92,8 @@ async function loginAdminCookie(base: string, bootstrapToken: string): Promise<s
   });
   expect(res.status).toBe(200);
   const setCookie = res.headers.get('set-cookie') ?? '';
-  const match = /gbrain_admin=[^;]+/.exec(setCookie);
-  if (!match) throw new Error('missing gbrain_admin cookie');
+  const match = /tenxbrain_admin=[^;]+/.exec(setCookie);
+  if (!match) throw new Error('missing tenxbrain_admin cookie');
   return match[0];
 }
 
@@ -158,7 +158,7 @@ describe('/admin/handoff HTTP auth, CSRF, distinct-peer, and lifecycle invariant
     const srv = await startServer({ relayAdminToken: adminToken });
     const cookie = await loginAdminCookie(srv.base, srv.bootstrapToken);
     const ns = generateOpaqueId128();
-    const fakeL1 = `gbrain_l1_${'d'.repeat(64)}`;
+    const fakeL1 = `tenxbrain_l1_${'d'.repeat(64)}`;
 
     // 401 audit logs parameterized route path, never raw :handoffId token
     const unauth = await fetch(`${srv.base}/admin/handoff/${fakeL1}`);
@@ -395,7 +395,7 @@ describe('/admin/handoff HTTP auth, CSRF, distinct-peer, and lifecycle invariant
   });
 
   test('5-worker two-source QA acceptance bar with post-handoff reply and HMAC-verified participation', async () => {
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       const adminToken = `adm_qa5_${randomBytes(24).toString('hex')}`;
       const srv = await startServer({ relayAdminToken: adminToken });
       const adminHeaders = { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' };

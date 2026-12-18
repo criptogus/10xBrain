@@ -21,7 +21,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-img-test-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-img-test-'));
 });
 
 afterAll(async () => {
@@ -146,7 +146,7 @@ describe('importImageFile happy path (noEmbed)', () => {
     const slug = 'photos/protected.png';
     await importImageFile(engine, target, slug, { noEmbed: true });
     const page = (await engine.getPage(slug))!;
-    await engine.putPage(slug, { ...page, compiled_truth: '<!--- gbrain:takes:begin -->\nPRIVATE_IMAGE_CANARY\n<!--- gbrain:takes:end -->' });
+    await engine.putPage(slug, { ...page, compiled_truth: '<!--- tenxbrain:takes:begin -->\nPRIVATE_IMAGE_CANARY\n<!--- tenxbrain:takes:end -->' });
     expect(await importImageFile(engine, target, slug, { noEmbed: true })).toMatchObject({ status: 'skipped', error: expect.stringContaining('Remove that content') });
     expect(await engine.getChunks(slug, { requireSafeChunks: true })).toEqual([]);
     expect((await engine.getPage(slug))!.compiled_truth).toContain('PRIVATE_IMAGE_CANARY');

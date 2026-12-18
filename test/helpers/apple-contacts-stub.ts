@@ -1,7 +1,7 @@
 /**
- * A hermetic GBrain Helper Contacts route for tests (plan GST-3256, route contract with ALPH-138, 11-20): a local HTTP
+ * A hermetic TenxBrain Helper Contacts route for tests (plan GST-3256, route contract with ALPH-138, 11-20): a local HTTP
  * server on 127.0.0.1 serving `GET /v1/contacts/changes?cursor=&limit=` from an in-memory Contacts store with a change
- * history, in the route's wire format (gbrain#9850: `{data, meta: {next_cursor, more, full}}`, every scalar a string, Problem
+ * history, in the route's wire format (tenxbrain#9850: `{data, meta: {next_cursor, more, full}}`, every scalar a string, Problem
  * bodies with a `code`), plus a minimal SOCKS5 proxy (no authentication, CONNECT only) for the proxy path. Synthetic contacts only.
  *
  * Cursors: a snapshot page cursor is `snap:<offset>:<seq>` (the snapshot frozen at history seq), and the change

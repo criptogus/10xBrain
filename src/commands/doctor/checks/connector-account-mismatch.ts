@@ -27,12 +27,12 @@ export async function connectorAccountMismatchCheck(engine: BrainEngine): Promis
       status: 'warn',
       message: `${found.length} connector source(s) stopped importing because their credential no longer resolves to the pinned account: ${listed}. `
         + 'Autopilot skips them until they are repinned, so nothing is retried in the background. '
-        + `Restore the credential for the pinned account, then run gbrain sync --source <id> (the sync prints the pinned and resolved accounts). `
-        + 'For a deliberate account change, add a new source for the new account and archive this one with gbrain sources archive <id>; its pages stay. '
+        + `Restore the credential for the pinned account, then run tenxbrain sync --source <id> (the sync prints the pinned and resolved accounts). `
+        + 'For a deliberate account change, add a new source for the new account and archive this one with tenxbrain sources archive <id>; its pages stay. '
         + `Changing the source's connector config also lets autopilot try it once more. See ${DOCS}.`,
       details: { code: 'connector_account_changed', sources: found.map(([id, m]) => ({ source_id: id, detail: m.detail, since: m.at })), docs: DOCS },
       fix: {
-        argv: ['gbrain', 'sync', '--source', first],
+        argv: ['tenxbrain', 'sync', '--source', first],
         consent: ['credentials'],
         actor: 'user',
         why: `The credential for ${first} must first be restored to the account the source is pinned to; this sync then checks the account and clears the skip, or refuses again naming both accounts.`,

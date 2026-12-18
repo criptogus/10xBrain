@@ -33,7 +33,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-w3-deferral-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-w3-deferral-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -60,11 +60,11 @@ function ctxFor(engine: BrainEngine, sourceId: string): OperationContext {
 async function fixture(opts: { repo: boolean; managed: boolean }, seed: (engine: BrainEngine, sourceId: string) => Promise<void>,
   run: (engine: BrainEngine, sourceId: string, root: string) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-w3-deferral-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-w3-deferral-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `w3d-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('DELETE FROM config WHERE key = ANY($1::text[])', [[DREAM_WRITE_DEFERRALS_KEY, HEAL_AUDIT_KEY, DREAM_WRITE_DEFERRAL_ENABLED_KEY]]);
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, opts.repo ? root : null]);
@@ -144,8 +144,8 @@ test('purge: a pending write defers (warn, never failed, no park), holds its sou
       const check = await dreamWriteDeferredCheck(engine);
       expect(check.status).toBe('warn');
       expect(check.message).toContain(requestId);
-      expect(check.message).toContain(`gbrain write-request -- ${requestId}`);
-      expect(check.fix).toMatchObject({ argv: ['gbrain', 'write-request', '--', requestId] });
+      expect(check.message).toContain(`tenxbrain write-request -- ${requestId}`);
+      expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'write-request', '--', requestId] });
       // Stops counting at the bound.
       await purgeDeletedPagesCoordinated(engine, 72, { automatic: true });
       expect((await readDreamWriteDeferrals(engine))[0]!.replays).toBe(DREAM_WRITE_DEFERRAL_MAX_REPLAYS);
@@ -179,7 +179,7 @@ test('purge through runCycle: a deferred write is a warn phase, the cycle is par
       expect(phase.status).toBe('warn');
       expect(phase.error).toBeUndefined();
       expect(phase.details.purged_pages_write_deferred).toBe(1);
-      expect((phase.details.write_deferral as { pending: Array<{ status_command: string }> }).pending[0]!.status_command).toMatch(/^gbrain write-request -- /);
+      expect((phase.details.write_deferral as { pending: Array<{ status_command: string }> }).pending[0]!.status_command).toMatch(/^tenxbrain write-request -- /);
       expect(report.status).not.toBe('failed');
     } finally { await lock.release(); }
   });

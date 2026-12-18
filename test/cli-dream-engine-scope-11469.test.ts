@@ -31,9 +31,9 @@ function runForegroundCliDream(
 ): { stdout: string; stderr: string; status: number } {
   const env: Record<string, string> = {
     ...(process.env as Record<string, string>),
-    GBRAIN_HOME: homeDir,
+    TENX_HOME: homeDir,
     DATABASE_URL: pgUrl ?? '',
-    GBRAIN_DATABASE_URL: pgUrl ?? '',
+    TENX_DATABASE_URL: pgUrl ?? '',
   };
   const result = spawnSync('bun', ['run', 'src/cli.ts', 'dream', ...args], {
     cwd: process.cwd(),
@@ -117,7 +117,7 @@ for (const backend of testBackends()) {
     let pgTemplate: Awaited<ReturnType<typeof persistencePostgresTemplate>> | null = null;
 
     beforeAll(async () => {
-      rootDir = mkdtempSync(join(tmpdir(), `gbrain-dream-scope-${backend}-`));
+      rootDir = mkdtempSync(join(tmpdir(), `tenxbrain-dream-scope-${backend}-`));
       if (backend === 'postgres') {
         pgTemplate = await persistencePostgresTemplate(requirePostgresTestDatabase());
       } else {
@@ -149,8 +149,8 @@ for (const backend of testBackends()) {
       }) => Promise<T>,
     ): Promise<T> {
       const homeDir = mkdtempSync(join(rootDir, 'home-'));
-      mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
-      const configPath = join(homeDir, '.gbrain', 'config.json');
+      mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
+      const configPath = join(homeDir, '.tenxbrain', 'config.json');
 
       if (backend === 'postgres') {
         const cloned = await pgTemplate!.clone();
@@ -404,9 +404,9 @@ for (const backend of testBackends()) {
 
         await withEnv(
           {
-            GBRAIN_HOME: homeDir,
+            TENX_HOME: homeDir,
             DATABASE_URL: pgUrl ?? '',
-            GBRAIN_DATABASE_URL: pgUrl ?? '',
+            TENX_DATABASE_URL: pgUrl ?? '',
           },
           async () => {
             const origLog = console.log;

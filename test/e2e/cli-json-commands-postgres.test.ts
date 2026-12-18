@@ -15,8 +15,8 @@ const describeDatabase = hasDatabase() ? describe : describe.skip;
 
 function postgresHome(prefix: string): string {
   const home = mkdtempSync(join(tmpdir(), prefix));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }));
   return home;
 }
 
@@ -29,7 +29,7 @@ describeDatabase('D2 --json successes against Postgres', () => {
   afterAll(async () => { await teardownDB(); });
 
   test('db-repair --json on a healthy database: one healthy report document (exit 0)', async () => {
-    const home = postgresHome('gbrain-json-dbrepair-');
+    const home = postgresHome('tenxbrain-json-dbrepair-');
     try {
       const r = await runCli(['db-repair', '--json'], { home, cwd: home, timeoutMs: 60_000 });
       expect(r.exitCode, r.stderr).toBe(0);
@@ -40,7 +40,7 @@ describeDatabase('D2 --json successes against Postgres', () => {
   }, 90_000);
 
   test('jobs supervisor start --detach --json: one document naming the detached pid, pid file, status and log', async () => {
-    const home = postgresHome('gbrain-json-detach-');
+    const home = postgresHome('tenxbrain-json-detach-');
     const pidFile = join(home, 'supervisor.pid');
     let pid: number | undefined;
     try {

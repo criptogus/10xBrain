@@ -8,11 +8,11 @@
  * exit path). Bounded: the file is truncated to its newest half once it
  * passes MAX_BYTES. Doctor's `agent_contract` check (Lane E) reads it.
  *
- * Path: `<GBRAIN_HOME>/agent-contract/events.jsonl` via gbrainPath.
+ * Path: `<TENX_HOME>/agent-contract/events.jsonl` via tenxbrainPath.
  */
 import { appendFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import type { Effect, Transport } from './agent-output.ts';
 import { VERSION } from '../version.ts';
 
@@ -28,7 +28,7 @@ export interface AgentContractEvent {
   outcome?: string;
   /** Internal normaliser fault class (never a message). */
   fault?: string;
-  /** #6629, #6758: the gbrain release that wrote the event (stamped on every event; absent on lines older builds wrote). */
+  /** #6629, #6758: the tenxbrain release that wrote the event (stamped on every event; absent on lines older builds wrote). */
   version?: string;
   /** #6629: the `--json` guard mode the event concerns. */
   guard?: 'document' | 'ndjson';
@@ -37,7 +37,7 @@ export interface AgentContractEvent {
 }
 
 export function agentContractLogPath(): string {
-  return gbrainPath('agent-contract', 'events.jsonl');
+  return tenxbrainPath('agent-contract', 'events.jsonl');
 }
 
 /** Append one bounded JSONL line. Fail-open: logging can never change an outcome. */

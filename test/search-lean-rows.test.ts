@@ -44,7 +44,7 @@ beforeAll(async () => {
 afterAll(async () => { await engine?.disconnect(); });
 
 async function call(name: string, params: Record<string, unknown>, opts: DispatchOpts = REMOTE) {
-  const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0', OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, GEMINI_API_KEY: undefined, COHERE_API_KEY: undefined }, () => dispatchToolCall(engine, name, params, opts));
+  const res = await withEnv({ TENX_BACKUP_CHECK: '0', OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, GEMINI_API_KEY: undefined, COHERE_API_KEY: undefined }, () => dispatchToolCall(engine, name, params, opts));
   expect(res.isError, res.content[0]?.text).not.toBe(true);
   return { rows: JSON.parse(res.content[0].text) as Array<Record<string, unknown>>, meta: res._meta?.retrieval as Record<string, unknown> | undefined };
 }
@@ -109,7 +109,7 @@ describe('lean rows still feed the follow-up calls', () => {
   test('a lean search row passed to assemble_evidence resolves', async () => {
     const { rows } = await call('search', { query: 'ocelot pricing', return_unit: 'chunk' });
     const hits = rows.slice(0, 2).map(r => ({ source_id: r.source_id, slug: r.slug, chunk_id: r.chunk_id }));
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'assemble_evidence', { hits, return_unit: 'chunk' }, REMOTE));
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'assemble_evidence', { hits, return_unit: 'chunk' }, REMOTE));
     const out = JSON.parse(res.content[0].text) as { results: unknown[]; unresolved: unknown[] };
     expect(out.unresolved).toEqual([]);
     expect(out.results.length).toBe(hits.length);
@@ -117,7 +117,7 @@ describe('lean rows still feed the follow-up calls', () => {
 
   test("a lean search row's id resolves through fetch", async () => {
     const { rows } = await call('search', { query: 'ocelot pricing', return_unit: 'chunk' });
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'fetch', { id: rows[0].id }, REMOTE));
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'fetch', { id: rows[0].id }, REMOTE));
     expect(res.isError).not.toBe(true);
     const page = JSON.parse(res.content[0].text) as { id: string; text: string };
     expect(page.id).toBe(rows[0].id as string);
@@ -163,12 +163,12 @@ describe('id rides a lean row only when fetch is callable at call time', () => {
       ...(session.allowedOps ? { allowedOps: session.allowedOps } : {}), surface: session.surface, surfaceCeiling: session.surface, stdioSurface: session,
     });
     expect(ids((await call('search', params, stdioOpts())).rows).every(x => !x)).toBe(true);
-    const widen = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'request_tools', { surface: 'full' }, stdioOpts()));
+    const widen = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'request_tools', { surface: 'full' }, stdioOpts()));
     expect(widen.isError, widen.content[0]?.text).not.toBe(true);
     expect(session.surface).toBe('full');
     const { rows } = await call('search', params, stdioOpts());
     expect(ids(rows).every(Boolean)).toBe(true);
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'fetch', { id: rows[0].id }, stdioOpts()));
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'fetch', { id: rows[0].id }, stdioOpts()));
     expect(res.isError, res.content[0]?.text).not.toBe(true);
   });
 
@@ -188,7 +188,7 @@ describe('id rides a lean row only when fetch is callable at call time', () => {
     expect(err?.suggestion).toContain('re-run `search` now that `fetch` is callable');
     expect(err?.suggestion).toContain("pass the row's `slug`");
     const { rows } = await call('search', params, HTTP_STARTER);
-    const bySlug = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'fetch', { id: rows[0].slug }, REMOTE));
+    const bySlug = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'fetch', { id: rows[0].slug }, REMOTE));
     expect(bySlug.isError, bySlug.content[0]?.text).not.toBe(true);
   });
 });
@@ -229,7 +229,7 @@ describe('delivered.truncated survives in lean rows whenever delivery truncated 
 
 describe('leanRow field contract', () => {
   const full = {
-    id: 'gbrain-page:v1:x', slug: 's', page_id: 7, title: 't', type: 'note', chunk_text: 'body', chunk_source: 'compiled_truth',
+    id: 'tenxbrain-page:v1:x', slug: 's', page_id: 7, title: 't', type: 'note', chunk_text: 'body', chunk_source: 'compiled_truth',
     chunk_id: 3, chunk_index: 0, score: 0.5, stale: false, source_id: 'default', effective_date: null, effective_date_source: null,
     keyword_hit: true, cosine: 0.4, base_score: 0.3, rerank_score: 0.2, alias_hit: true, exact_lookup: true, graph_adjacency_hits: 2,
     evidence: 'keyword_exact', create_safety: 'probable',
@@ -275,7 +275,7 @@ describe('leanRow field contract', () => {
 
   test('keeps identity, text, the duplicate guard and every present safety/provenance marker; drops diagnostics', () => {
     expect(leanRow(full)).toEqual({
-      id: 'gbrain-page:v1:x', slug: 's', title: 't', type: 'note', chunk_text: 'body', chunk_id: 3, score: 0.5, source_id: 'default',
+      id: 'tenxbrain-page:v1:x', slug: 's', title: 't', type: 'note', chunk_text: 'body', chunk_id: 3, score: 0.5, source_id: 'default',
       effective_date: null, evidence: 'keyword_exact', create_safety: 'probable',
       injection_suspected: true, injection_p: 0.9, unverified: true, content_flag: { reason: 'junk', detail: 'x' }, status: 'superseded',
       superseded: true, superseded_by: 'canon', message_id: 'm1', thread_id: 'th1', source_subject: 'subj',
@@ -342,9 +342,9 @@ describe('schema', () => {
   test('strict reject mode accepts fields (declared) and rejects an undeclared row-shape key', async () => {
     await engine.setConfig('mcp.strict_params', 'reject');
     try {
-      const ok = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'ocelot', fields: 'full' }, REMOTE));
+      const ok = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'ocelot', fields: 'full' }, REMOTE));
       expect(ok.isError).not.toBe(true);
-      const bad = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'ocelot', detail_rows: 'full' }, REMOTE));
+      const bad = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'ocelot', detail_rows: 'full' }, REMOTE));
       expect(bad.isError).toBe(true);
     } finally {
       await engine.executeRaw(`DELETE FROM config WHERE key = 'mcp.strict_params'`);

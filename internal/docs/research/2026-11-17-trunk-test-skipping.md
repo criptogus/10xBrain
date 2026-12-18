@@ -1,12 +1,12 @@
 # Trunk Dynamic CI test skipping: keep it in learning mode, don't enforce (2026-11-17)
 
-- **We learned that letting a test-selection service skip CI jobs would have hidden real failures.** Replayed on gbrain's own red pull-request runs, enforcement would have skipped 10 of 52 gated failures (19%), one of them a security-regressions failure, and shown 5 red runs as green.
+- **We learned that letting a test-selection service skip CI jobs would have hidden real failures.** Replayed on 10xbrain's own red pull-request runs, enforcement would have skipped 10 of 52 gated failures (19%), one of them a security-regressions failure, and shown 5 red runs as green.
 - **We learned that the savings were smaller than first reported.** You should replay a test-skipping tool against your own failed runs before you let it skip anything.
 - The filter stays in learning mode, where it records a verdict and skips nothing ([ci-event-parity.md](../ci-event-parity.md#trunk-dynamic-ci)).
 
 ## Question
 
-Should gbrain let Trunk Dynamic CI skip test jobs on pull requests, to cut CI cost?
+Should 10xbrain let Trunk Dynamic CI skip test jobs on pull requests, to cut CI cost?
 
 ## What was tried
 

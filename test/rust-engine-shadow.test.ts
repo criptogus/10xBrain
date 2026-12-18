@@ -2,7 +2,7 @@
  * Rust engine shadow mode (docs/designs/RUST_ENGINE.md, Phase S: S1 and the read half of S2). Pure units: the
  * wrapper, the bounded queue, the codec, the classifier, the supervisor with an injected spawn, the child loop with
  * fake engines, the report and the doctor check. CLI, engine-factory and real-child coverage live in
- * rust-engine-shadow.serial.test.ts (they set GBRAIN_HOME).
+ * rust-engine-shadow.serial.test.ts (they set TENX_HOME).
  */
 import { afterEach, describe, expect, jest, spyOn, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
@@ -38,14 +38,14 @@ import { manifestIsRunningBuild } from './helpers/shadow-epoch-running.ts';
 manifestIsRunningBuild();
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
-const tmp = (): string => mkdtempSync(join(tmpdir(), 'gbrain-shadow-unit-'));
+const tmp = (): string => mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-unit-'));
 const tick = (): Promise<void> => new Promise((r) => setImmediate(r));
 
 function sink(active = true): ShadowSink & { offered: CapturedRead[] } {
@@ -383,7 +383,7 @@ describe('supervisor', () => {
     const faults: ShadowFault[] = [];
     const dir = tmp();
     const sup = new ShadowSupervisor({
-      dir, argv: ['gbrain', 'engine', 'shadow', '__child', dir],
+      dir, argv: ['tenxbrain', 'engine', 'shadow', '__child', dir],
       spawn: (() => { const c = new FakeChild(); children.push(c); return c; }) as never,
       now: () => clock, recordFault: (f) => faults.push(f), stillEnabled: () => true, ...overrides,
     });
@@ -547,7 +547,7 @@ describe('supervisor', () => {
     rmSync(h.dir, { recursive: true, force: true });
   });
 
-  test('the child argv runs the same gbrain', () => {
+  test('the child argv runs the same tenxbrain', () => {
     expect(shadowChildArgv('/d', ['/bin/bun', '/src/cli.ts'])).toEqual(['/bin/bun', '/src/cli.ts', 'engine', 'shadow', '__child', '/d']);
   });
 });
@@ -796,8 +796,8 @@ describe('eval --engine rust', () => {
   });
 
   withAddon('with the built addon the run is refused up front, before any work, and leaves no store behind', async () => {
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const stores = () => readdirSync(tmpdir()).filter((n) => n.startsWith('gbrain-bench-rust-')).sort();
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const stores = () => readdirSync(tmpdir()).filter((n) => n.startsWith('tenxbrain-bench-rust-')).sort();
     const before = stores();
     const err = await createBenchmarkBrain('rust', { loadAddon: async () => ({ ok: true, addon }) as never }).catch((e) => e);
     expect(err).toBeInstanceOf(RustEngineAddonUnavailableError);
@@ -846,9 +846,9 @@ describe('supervisor sample accounting (a sample is owed in a durable record bef
   const turn = (): Promise<void> => new Promise((resolve) => { setImmediate(resolve); });
   function harness(overrides: Record<string, unknown> = {}) {
     const children: HeldPipeChild[] = []; const sessions: string[] = []; const faults: ShadowFault[] = []; const owedWrites: number[] = [];
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-sample-accounting-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sample-accounting-'));
     const sup = new ShadowSupervisor({
-      dir, argv: ['g'], spawn: ((_cmd: string, _args: string[], options: { env: Record<string, string> }) => { const c = new HeldPipeChild(); c.onWrite = () => { c.owedAtWrite.push((readOwed(dir, sessions[children.indexOf(c)]!) as { owed: number } | null)?.owed ?? -1); }; children.push(c); sessions.push(options.env.GBRAIN_SHADOW_SESSION!); return c; }) as never,
+      dir, argv: ['g'], spawn: ((_cmd: string, _args: string[], options: { env: Record<string, string> }) => { const c = new HeldPipeChild(); c.onWrite = () => { c.owedAtWrite.push((readOwed(dir, sessions[children.indexOf(c)]!) as { owed: number } | null)?.owed ?? -1); }; children.push(c); sessions.push(options.env.TENX_SHADOW_SESSION!); return c; }) as never,
       recordFault: (f: ShadowFault) => faults.push(f), stillEnabled: () => true, maxBufferedBytes: 1_000, drainMs: 60, retryMs: 10,
       writeOwed: (d: string, rec: OwedRecord) => { owedWrites.push(rec.owed); writeOwed(d, rec); }, owedWindowMs: 0, ...overrides,
     } as never);
@@ -1320,7 +1320,7 @@ describe('supervisor sample accounting (a sample is owed in a durable record bef
       const durable = await import('../src/core/fs-durable.ts');
       const { WriteTally, readWriteTally, lostPath } = await import('../src/shadow/write-compare.ts');
       const { samplerLossHooks } = await import('../src/shadow/attach.ts');
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-lost-once-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-lost-once-'));
       const epoch = ensureEpoch(dir, INPUTS_S2D, NOW_S2D.getTime()).epoch_id;
       let failures = 1; const real = durable.flushFile;
       const spy = spyOn(durable, 'flushFile').mockImplementation(((path: string) => { if (path === lostPath(dir, process.pid) && failures-- > 0) throw new Error('EIO'); return real(path); }) as never);
@@ -1586,7 +1586,7 @@ describe('supervisor sample accounting (a sample is owed in a durable record bef
 describe('Bun child stdin write callbacks (what the sample accounting stands on)', () => {
   test('each write callback fires once, after the bytes leave: most are still pending while the reader sleeps, all fire once it reads, none with an error', async () => {
     const { spawn } = await import('node:child_process');
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-bun-pipe-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bun-pipe-'));
     const child = spawn('sh', ['-c', `sleep 0.5; cat > "${join(dir, 'out')}"`], { stdio: ['pipe', 'ignore', 'ignore'] });
     try {
       let fired = 0; let failed = 0; const line = 'x'.repeat(1_999) + '\n';

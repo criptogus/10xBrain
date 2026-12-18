@@ -86,7 +86,7 @@ export type AccessTokenListRow = {
   private_pages?: unknown;
   private_facts?: unknown;
   member_id: string | null;
-  /** GST-2898: the write source grant and read-shared switch, present when the column exists (`gbrain auth list` shows a switched key). */
+  /** GST-2898: the write source grant and read-shared switch, present when the column exists (`tenxbrain auth list` shows a switched key). */
   source_grant?: unknown;
   source_id?: unknown;
   federated_read?: unknown;

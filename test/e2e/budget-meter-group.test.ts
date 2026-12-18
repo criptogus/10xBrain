@@ -10,7 +10,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { randomUUIDv7 } from 'bun';
-import { PostgresEngine } from 'gbrain';
+import { PostgresEngine } from 'tenxbrain';
 import { GroupBudgetRefusal, clientLockKey, readGroupSpend, reserveGroup, settle } from '../../src/core/minions/budget-meter.ts';
 import { MinionQueue } from '../../src/core/minions/queue.ts';
 import { jobSpendAuthorization } from '../../src/core/minions/spend-authorization.ts';

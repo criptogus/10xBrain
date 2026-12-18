@@ -56,7 +56,7 @@ const factRows = async () => engine.executeRaw<{ entity_slug: string | null; sou
 const reasons = () => readRecentStubGuardEvents({ sinceMs: 60_000 }).map(e => `${e.slug}:${e.reason}`);
 
 describe('#6398 fence write on a DB-only page', () => {
-  test('exact_page through writeSingleFact: page byte-identical, no file, fact DB-only with entity_slug', () => withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+  test('exact_page through writeSingleFact: page byte-identical, no file, fact DB-only with entity_slug', () => withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
     await dbOnlyPage('people/example-person');
     const before = await shape('people/example-person');
     const r = await writeSingleFact(engine, 'default', { fact: 'Joined Acme-example in 2020', provenance: 'test', entity: 'people/example-person', visibility: 'world' });
@@ -67,7 +67,7 @@ describe('#6398 fence write on a DB-only page', () => {
     expect(reasons()).toEqual(['people/example-person:db_only_page']);
   }));
 
-  test('alias_exact provenance takes the same route', () => withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+  test('alias_exact provenance takes the same route', () => withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
     await dbOnlyPage('people/example-person');
     const before = await shape('people/example-person');
     const r = await writeFactsToFence(engine, { sourceId: 'default', localPath: brainDir, slug: 'people/example-person', resolutionSource: 'alias_exact' }, [fact()]);
@@ -76,7 +76,7 @@ describe('#6398 fence write on a DB-only page', () => {
     expect(existsSync(join(brainDir, 'people/example-person.md'))).toBe(false);
   }));
 
-  test('a recorded source_path whose file was deleted: DB-only, body untouched', () => withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+  test('a recorded source_path whose file was deleted: DB-only, body untouched', () => withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
     await dbOnlyPage('people/example-person');
     await engine.executeRaw(`UPDATE pages SET source_path = 'People/Example Person.md' WHERE slug = 'people/example-person'`);
     const before = await shape('people/example-person');
@@ -86,7 +86,7 @@ describe('#6398 fence write on a DB-only page', () => {
     expect(existsSync(join(brainDir, 'People/Example Person.md'))).toBe(false);
   }));
 
-  test('a tombstoned row: DB-only, no stub resurrects the page', () => withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+  test('a tombstoned row: DB-only, no stub resurrects the page', () => withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
     await dbOnlyPage('people/example-person');
     await engine.softDeletePage('people/example-person', { sourceId: 'default' });
     const r = await writeFactsToFence(engine, { sourceId: 'default', localPath: brainDir, slug: 'people/example-person', resolutionSource: 'exact_page' }, [fact()]);
@@ -95,7 +95,7 @@ describe('#6398 fence write on a DB-only page', () => {
     expect(existsSync(join(brainDir, 'people/example-person.md'))).toBe(false);
   }));
 
-  test('an absent page still gets a stub; another source\'s row with the same slug does not count', () => withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+  test('an absent page still gets a stub; another source\'s row with the same slug does not count', () => withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
     await dbOnlyPage('people/example-person', 'other');
     const before = await shape('people/example-person', 'other');
     const r = await writeFactsToFence(engine, { sourceId: 'default', localPath: brainDir, slug: 'people/example-person', resolutionSource: 'exact_page' }, [fact()]);
@@ -105,7 +105,7 @@ describe('#6398 fence write on a DB-only page', () => {
     expect(reasons()).toEqual([]);
   }));
 
-  test('an unreadable row: fenceWriteFailed, nothing written', () => withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+  test('an unreadable row: fenceWriteFailed, nothing written', () => withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
     const failing = new Proxy(engine, { get(t, k, rcv) {
       if (k === 'getPage') return (slug: string, opts?: { includeDeleted?: boolean }) => opts?.includeDeleted ? Promise.reject(new Error('connection reset')) : t.getPage(slug, opts as never);
       const v = Reflect.get(t, k, rcv); return typeof v === 'function' ? v.bind(t) : v;

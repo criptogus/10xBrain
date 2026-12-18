@@ -47,9 +47,9 @@ async function unmanaged(engine: BrainEngine, run: () => Promise<unknown>) {
 describe('retrying a managed remove after its source was re-added (postgres)', () => {
   async function fixture(run: (engine: BrainEngine, root: string) => Promise<void>) {
     const { engine, close } = await template.clone();
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-retire-again-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-retire-again-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         await registerLocalWriter(engine, 'cli');
         for (const id of [source, 'keep-other']) {
           const root = join(home, id); mkdirSync(root);

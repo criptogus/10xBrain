@@ -1,5 +1,5 @@
 /**
- * Real-PTY test for the interactive `gbrain init` pickers — the one flow that
+ * Real-PTY test for the interactive `tenxbrain init` pickers — the one flow that
  * needs a true TTY. Both pickers branch on stdin TTY-ness: the embedding
  * provider picker (fires BEFORE schema init, src/commands/init.ts) and the
  * search-mode picker (fires AFTER initSchema, src/commands/init-mode-picker.ts).
@@ -18,7 +18,7 @@
  * DB-plane value via a follow-up non-TTY config read, and (b) bounds each
  * prompt-to-acknowledgement gap well under the 60s fallback.
  *
- * Hermeticity: HOME and GBRAIN_HOME both point at the temp root — init probes
+ * Hermeticity: HOME and TENX_HOME both point at the temp root — init probes
  * host paths under the real home (gstack discovery via homedir()) — and the
  * Anthropic credentials are dropped (the auth vars hermeticChildEnv passes
  * through), so zero providers are env-ready and picker state is
@@ -60,13 +60,13 @@ if (process.env.CI) {
 }
 const describePty = ptySupported() ? describe : describe.skip;
 
-describePty('gbrain init interactive pickers under a real PTY (keyless)', () => {
+describePty('tenxbrain init interactive pickers under a real PTY (keyless)', () => {
   let tmpRoot: string;
   let homeDir: string;
   let workDir: string;
 
   beforeAll(() => {
-    tmpRoot = mkdtempSync(join(tmpdir(), 'gbrain-pty-init-'));
+    tmpRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-pty-init-'));
     homeDir = join(tmpRoot, 'home');
     workDir = join(tmpRoot, 'work');
     mkdirSync(homeDir, { recursive: true });
@@ -79,7 +79,7 @@ describePty('gbrain init interactive pickers under a real PTY (keyless)', () => 
   test('provider picker keyless choice + NON-default mode land in config', async () => {
     const session = launchTty(['bun', 'run', CLI_TS, 'init', '--pglite'], {
       cwd: workDir,
-      env: { HOME: homeDir, GBRAIN_HOME: homeDir },
+      env: { HOME: homeDir, TENX_HOME: homeDir },
       dropEnv: ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'],
       timeoutMs: 240_000,
     });
@@ -120,7 +120,7 @@ describePty('gbrain init interactive pickers under a real PTY (keyless)', () => 
     }
 
     // ── Persistence: file plane carries the keyless sentinel...
-    const cfgPath = join(homeDir, '.gbrain', 'config.json');
+    const cfgPath = join(homeDir, '.tenxbrain', 'config.json');
     expect(existsSync(cfgPath)).toBe(true);
     const cfg = JSON.parse(readFileSync(cfgPath, 'utf-8'));
     expect(cfg.engine).toBe('pglite');
@@ -133,7 +133,7 @@ describePty('gbrain init interactive pickers under a real PTY (keyless)', () => 
       env: {
         PATH: process.env.PATH,
         HOME: homeDir,
-        GBRAIN_HOME: homeDir,
+        TENX_HOME: homeDir,
         TMPDIR: process.env.TMPDIR,
       },
       cwd: REPO_ROOT,
@@ -152,7 +152,7 @@ describePty('gbrain init interactive pickers under a real PTY (keyless)', () => 
 
     const session = launchTty(['bun', 'run', CLI_TS, 'init', '--pglite'], {
       cwd: workDir2,
-      env: { HOME: homeDir2, GBRAIN_HOME: homeDir2 },
+      env: { HOME: homeDir2, TENX_HOME: homeDir2 },
       dropEnv: ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'],
       timeoutMs: 240_000,
     });

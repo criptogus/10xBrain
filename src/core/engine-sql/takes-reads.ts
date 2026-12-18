@@ -38,7 +38,7 @@ export interface PurgeTakesSpec {
   sourceId: string;
   /** The purged facts: the takes they were consolidated into are purged with them. */
   factIds: readonly number[];
-  /** `gbrain_fact_fingerprint` of the purged claim. */
+  /** `tenxbrain_fact_fingerprint` of the purged claim. */
   factHash: string;
   /** A page slug, or `*` for every page of the source. */
   subject: string;
@@ -49,7 +49,7 @@ export async function planFactPurgeTakes(tx: Raw, spec: PurgeTakesSpec): Promise
   const rows = await tx.executeRaw<{ id: number | string; page_id: number | string }>(
     `SELECT DISTINCT k.id,k.page_id FROM takes k JOIN pages p ON p.id=k.page_id
       WHERE p.source_id=$1 AND (k.id IN (SELECT consolidated_into FROM facts WHERE id=ANY($2::bigint[]) AND consolidated_into IS NOT NULL)
-        OR (gbrain_fact_fingerprint(k.claim)=$3 AND ($4='*' OR p.slug=$4))) ORDER BY k.id`,
+        OR (tenxbrain_fact_fingerprint(k.claim)=$3 AND ($4='*' OR p.slug=$4))) ORDER BY k.id`,
     [spec.sourceId, [...spec.factIds], spec.factHash, spec.subject]);
   return rows.map(t => ({ id: Number(t.id), page_id: Number(t.page_id) }));
 }
@@ -133,7 +133,7 @@ export async function hasCodeEdgesSymbol(tx: Raw, sourceId: string): Promise<boo
   return !!owned?.e;
 }
 
-// ---- The reads and the delete of `gbrain extract takes` (cycle/extract-takes.ts, generations/adapters/take-rows.ts) ----
+// ---- The reads and the delete of `tenxbrain extract takes` (cycle/extract-takes.ts, generations/adapters/take-rows.ts) ----
 // Each statement is the text the caller sent through `executeRaw`, byte for byte (test/engine-sql-takes-reads.test.ts).
 
 /** The id of the live page `slug` in `sourceId`, or null. */
@@ -416,7 +416,7 @@ export interface TakeTrustRef {
   quarantined: boolean;
 }
 
-/** A take by id with its page's source and quarantine key, as `gbrain trust explain` reads it. */
+/** A take by id with its page's source and quarantine key, as `tenxbrain trust explain` reads it. */
 export async function readTakeTrustRef(tx: Raw, id: number): Promise<TakeTrustRef | null> {
   const [row] = await tx.executeRaw<Omit<TakeTrustRef, 'id' | 'write_origin'> & { id: number | string; write_origin: unknown }>(
     `SELECT t.id, p.source_id, t.claim, t.trust_tier, t.write_origin, t.active,

@@ -20,7 +20,7 @@
  *             hundreds of dated entries, and a few chat-archive pages are
  *             megabytes, two of them over the 24 MB page limit. The last
  *             --backlog-days of history come after the import-base tag, with a
- *             few files gbrain must hold (unreadable frontmatter, a broken facts
+ *             few files tenxbrain must hold (unreadable frontmatter, a broken facts
  *             fence, a frontmatter slug naming another page) and paths that a
  *             commit recreates after an earlier delete.
  *   source-b  43%, mostly static (a few bulk imports and sparse edits); 10% of
@@ -238,7 +238,7 @@ export function problemFiles(o: FixtureOptions, n: number): Array<{ path: string
     const id = b36(hash32(o.seed, k, 0xbad));
     const kind = k % 3;
     if (kind === 0) out.push({ path: 'notes/inbox/broken-frontmatter-' + id + '.md', expect: 'invalid_frontmatter', content: '---\ntitle: "unterminated ' + id + '\ntype: note\ntags: [a, b\n---\n# Broken ' + id + '\n\nBody zqpb' + id + '.\n' });
-    else if (kind === 1) out.push({ path: 'connectors/crm/broken-fence-' + id + '.md', expect: 'invalid_fence', content: '---\ntitle: Broken fence ' + id + '\ntype: connector\n---\n# Broken fence ' + id + '\n\nzqpb' + id + '\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n\n| # | claim | kind |\n|---|---|\n| 1 | half a row\n<!--- gbrain:facts:end -->\n' });
+    else if (kind === 1) out.push({ path: 'connectors/crm/broken-fence-' + id + '.md', expect: 'invalid_fence', content: '---\ntitle: Broken fence ' + id + '\ntype: connector\n---\n# Broken fence ' + id + '\n\nzqpb' + id + '\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n\n| # | claim | kind |\n|---|---|\n| 1 | half a row\n<!--- tenxbrain:facts:end -->\n' });
     else out.push({ path: 'notes/inbox/slug-conflict-' + id + '.md', expect: 'frontmatter_slug_conflict', content: '---\ntitle: Slug conflict ' + id + '\ntype: note\nslug: notes/inbox/broken-frontmatter-' + b36(hash32(o.seed, k - 2, 0xbad)) + '\n---\n# Slug conflict ' + id + '\n\nzqpb' + id + '\n' });
   }
   return out;
@@ -386,7 +386,7 @@ export function buildFixture(o: FixtureOptions, dir: string): Record<string, unk
   const sources = SOURCES.map((_, s) => { const r = buildSource(o, s, dir, plans, drift, canaries, privateTokens); console.error('[soak-fixture] ' + r.id + ': ' + r.live_pages + ' pages, ' + r.commits + ' commits, ' + r.merges + ' merges (' + Math.round((performance.now() - t0) / 1000) + ' s)'); return r; });
   closeSync(driftFd);
   writeFileSync(join(dir, 'private-tokens.json'), JSON.stringify(privateTokens));
-  const manifest = { schema: 'gbrain-production-soak-fixture/1', options: o, sources, drift: counts, privacy: { canaries, private_tokens: privateTokens.length }, problem_files: problemFiles(o, 6 + Math.round(o.pages / 100_000) * 3).map(f => ({ path: f.path, expect: f.expect })),
+  const manifest = { schema: 'tenxbrain-production-soak-fixture/1', options: o, sources, drift: counts, privacy: { canaries, private_tokens: privateTokens.length }, problem_files: problemFiles(o, 6 + Math.round(o.pages / 100_000) * 3).map(f => ({ path: f.path, expect: f.expect })),
     pages: sources.reduce((a, r) => a + r.live_pages, 0), build_s: Math.round((performance.now() - t0) / 1000) };
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
   return manifest;

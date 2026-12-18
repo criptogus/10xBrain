@@ -29,7 +29,7 @@ function makeTranscript(name: string, body: string): string {
 }
 
 beforeEach(() => {
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-test-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-test-'));
 });
 
 /** Run `fn` with process.stderr.write captured; returns every chunk written. */
@@ -160,7 +160,7 @@ describe('discoverTranscripts', () => {
     // pattern count — an operator reading the log must not have to add up
     // a line per source dir.
     makeTranscript('2026-04-25-alpha.txt', 'discussing medical advice ' + 'x'.repeat(3000));
-    const meetDir = mkdtempSync(join(tmpdir(), 'gbrain-meet-'));
+    const meetDir = mkdtempSync(join(tmpdir(), 'tenxbrain-meet-'));
     try {
       writeFileSync(join(meetDir, '2026-04-25-beta.txt'), 'medical notes from the call ' + 'x'.repeat(3000));
       writeFileSync(join(meetDir, '2026-04-25-clean.txt'), 'nothing sensitive here ' + 'x'.repeat(3000));
@@ -219,7 +219,7 @@ describe('discoverTranscripts', () => {
 
   test('multiple sources (corpus + meeting transcripts) merged', () => {
     makeTranscript('2026-04-25-session.txt', 'a'.repeat(3000));
-    const meetDir = mkdtempSync(join(tmpdir(), 'gbrain-meet-'));
+    const meetDir = mkdtempSync(join(tmpdir(), 'tenxbrain-meet-'));
     writeFileSync(join(meetDir, '2026-04-25-meeting.txt'), 'b'.repeat(3000));
     const out = discoverTranscripts({
       corpusDir: tmpDir,

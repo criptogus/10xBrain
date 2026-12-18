@@ -14,18 +14,18 @@
  *   configuration-persistent stages (a keyless brain's `embed_unavailable`),
  *   which shows once per session per distinct key.
  * - Mute applies to `coaching` and `info` only: globally for the local owner
- *   (`gbrain notices mute <code>`), per client on remote transports
- *   (`mute_notice`). Persisted under GBRAIN_HOME.
+ *   (`tenxbrain notices mute <code>`), per client on remote transports
+ *   (`mute_notice`). Persisted under TENX_HOME.
  * - A notice carrying `escalation` (#7165 coverage notices: held_files and a
  *   projection-only degraded_recall) shows once per session per key for
  *   COVERAGE_NOTICE_WINDOW_MS, per-call code or not, and again at once when its
  *   level rises materially (`coverageWorsened`). HTTP applies it only with a
  *   transport-resolved session id. One-shot CLI calls share the window through
- *   `admitAcrossCliCalls` (GBRAIN_HOME/notices/coverage.json).
+ *   `admitAcrossCliCalls` (TENX_HOME/notices/coverage.json).
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import type { Notice, Transport } from './agent-output.ts';
 
 const MAX_KEYS = 10_000;
@@ -164,12 +164,12 @@ export function __resetProcessNoticeLedgerForTests(): void { processLedger = nul
 const CLI_COVERAGE_MARKS_MAX = 200;
 
 export function coverageNoticePath(): string {
-  return gbrainPath('notices', 'coverage.json');
+  return tenxbrainPath('notices', 'coverage.json');
 }
 
 /**
  * #7165: whether an escalating notice shows in this CLI call, given what earlier
- * calls under this GBRAIN_HOME showed within COVERAGE_NOTICE_WINDOW_MS. `key`
+ * calls under this TENX_HOME showed within COVERAGE_NOTICE_WINDOW_MS. `key`
  * names the brain, the code and the escalation key. A store that cannot be
  * written shows it. Never throws.
  */
@@ -200,7 +200,7 @@ export function admitAcrossCliCalls(key: string, level: number, now: number = Da
 interface MuteFile { global: string[]; clients: Record<string, string[]> }
 
 export function noticeMutePath(): string {
-  return gbrainPath('notices', 'muted.json');
+  return tenxbrainPath('notices', 'muted.json');
 }
 
 function readMuteFile(): MuteFile {

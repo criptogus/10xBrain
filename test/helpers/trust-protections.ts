@@ -1,7 +1,7 @@
 /**
  * #5575: the stricter memory-trust protections are owner opt-ins since the
  * preregistered paid eval set the shipped defaults to `write_gate.external_mode
- * = flag` and `trust.agent_activation = allow` (gbrain-evals
+ * = flag` and `trust.agent_activation = allow` (tenxbrain-evals
  * docs/benchmarks/2026-10-08-memory-trust-results-paid.md). Tests that probe
  * the protections themselves (holds, quarantine, proactive suppression) turn
  * them on explicitly; the protections are still shipped code.

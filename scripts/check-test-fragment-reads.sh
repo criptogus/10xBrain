@@ -9,10 +9,10 @@
 # A line counts when it names changelog.d, a .md file other than README.md and
 # the repository root (ROOT, REPO, REPO_ROOT, import.meta.dir, __dirname or
 # process.cwd()). Fixture paths built under a temporary directory don't.
-# Seam: GBRAIN_GUARD_ROOT (fixture tree root, used by scripts/guard-self-test.sh).
+# Seam: TENX_GUARD_ROOT (fixture tree root, used by scripts/guard-self-test.sh).
 set -euo pipefail
 
-cd "${GBRAIN_GUARD_ROOT:-$(dirname "$0")/..}"
+cd "${TENX_GUARD_ROOT:-$(dirname "$0")/..}"
 
 hits="$(grep -rnE --exclude-dir=guards 'changelog\.d' test/ \
   | grep -E '[A-Za-z0-9_.-]+\.md' \

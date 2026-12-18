@@ -77,10 +77,10 @@ function poisonControlVersion(dir: string): void {
 }
 
 describe('validateWalRepairTarget', () => {
-  test('accepts a full PG17 layout, tolerating .gbrain-lock inside it', () => {
+  test('accepts a full PG17 layout, tolerating .tenxbrain-lock inside it', () => {
     const dir = makeLayout();
-    mkdirSync(join(dir, '.gbrain-lock'), { recursive: true });
-    writeFileSync(join(dir, '.gbrain-lock', 'lock'), '{}');
+    mkdirSync(join(dir, '.tenxbrain-lock'), { recursive: true });
+    writeFileSync(join(dir, '.tenxbrain-lock', 'lock'), '{}');
     expect(validateWalRepairTarget(dir)).toEqual({ ok: true });
   });
 
@@ -283,13 +283,13 @@ describe('cooldown sidecar + episode retention', () => {
 
   test('repairCooldownActive: active after a recent failure, respects the env knob', async () => {
     // Pin a known baseline (default cooldown, repair enabled): an ambient
-    // GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS=0 would flip the assertions.
-    await withEnv({ GBRAIN_PGLITE_WAL_REPAIR: undefined, GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: undefined }, async () => {
+    // TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS=0 would flip the assertions.
+    await withEnv({ TENX_PGLITE_WAL_REPAIR: undefined, TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: undefined }, async () => {
       const dir = makeLayout();
       expect(repairCooldownActive(dir).active).toBe(false);
       recordRepairAttempt(dir, 'failed', null);
       expect(repairCooldownActive(dir).active).toBe(true);
-      await withEnv({ GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
+      await withEnv({ TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
         expect(repairCooldownActive(dir).active).toBe(false);
       });
       // A success clears nothing retroactively, but cooldown keys on the LAST
@@ -339,7 +339,7 @@ describe('attemptWalRepairAndRetry — the never-throws engine seam', () => {
     } finally {
       process.stderr.write = origWrite;
     }
-    expect(stderrChunks.join('')).toContain('gbrain pglite-repair');
+    expect(stderrChunks.join('')).toContain('tenxbrain pglite-repair');
     expect(readRepairSidecar(dir).episodeStartedAt).toBeNull();
     expect(readRepairSidecar(dir).attempts.at(-1)?.outcome).toBe('repaired');
   });
@@ -381,12 +381,12 @@ describe('attemptWalRepairAndRetry — the never-throws engine seam', () => {
   });
 
   test('guards: disabled / reaped lock / validation-failed — no backup dir is ever created', async () => {
-    const before = process.env.GBRAIN_PGLITE_WAL_REPAIR;
+    const before = process.env.TENX_PGLITE_WAL_REPAIR;
     const dir = makeLayout();
     // Pin a known baseline (repair enabled, default cooldown) so an ambient
-    // GBRAIN_PGLITE_WAL_REPAIR=off can't turn every arm into 'disabled'.
-    await withEnv({ GBRAIN_PGLITE_WAL_REPAIR: undefined, GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: undefined }, async () => {
-      await withEnv({ GBRAIN_PGLITE_WAL_REPAIR: 'off' }, async () => {
+    // TENX_PGLITE_WAL_REPAIR=off can't turn every arm into 'disabled'.
+    await withEnv({ TENX_PGLITE_WAL_REPAIR: undefined, TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: undefined }, async () => {
+      await withEnv({ TENX_PGLITE_WAL_REPAIR: 'off' }, async () => {
         const attempt = await attemptWalRepairAndRetry(dir, async () => 'x');
         expect(attempt).toMatchObject({ status: 'skipped', reason: 'disabled' });
       });
@@ -397,13 +397,13 @@ describe('attemptWalRepairAndRetry — the never-throws engine seam', () => {
       expect(listRepairBackups(dir)).toEqual([]);
     });
     // withEnv restored whatever the ambient value was (including "unset").
-    expect(process.env.GBRAIN_PGLITE_WAL_REPAIR).toBe(before);
+    expect(process.env.TENX_PGLITE_WAL_REPAIR).toBe(before);
   });
 
   test('cooldown skip + episode backup reuse across attempts', async () => {
     // Pin a known baseline: an ambient COOLDOWN_SECONDS=0 would break the
     // 'recently-failed' gate assertion; an ambient WAL_REPAIR=off breaks all.
-    await withEnv({ GBRAIN_PGLITE_WAL_REPAIR: undefined, GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: undefined }, async () => {
+    await withEnv({ TENX_PGLITE_WAL_REPAIR: undefined, TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: undefined }, async () => {
       const seg = xlogFileName(1, 3n, SEG_SIZE);
       const dir = makeLayout({ segments: [seg] });
       // Attempt 1 fails → episode opens with backup #1.
@@ -419,7 +419,7 @@ describe('attemptWalRepairAndRetry — the never-throws engine seam', () => {
       // …and with the cooldown off, the retry takes a FRESH backup: attempt 1's
       // restore MOVED pg_wal back out of its backup, so reusing that gutted dir
       // would let resetWal destroy the only surviving WAL copy (red-team).
-      await withEnv({ GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
+      await withEnv({ TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
         const second = await attemptWalRepairAndRetry(dir, async () => 'db');
         expect(second.status).toBe('repaired');
         if (second.status === 'repaired') {
@@ -435,7 +435,7 @@ describe('attemptWalRepairAndRetry — the never-throws engine seam', () => {
   test('episode backup IS reused when it still holds pg_wal (restore was blocked)', async () => {
     const seg = xlogFileName(1, 3n, SEG_SIZE);
     const dir = makeLayout({ segments: [seg] });
-    await withEnv({ GBRAIN_PGLITE_WAL_REPAIR: undefined, GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
+    await withEnv({ TENX_PGLITE_WAL_REPAIR: undefined, TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
         // Attempt 1: retry fails AND restore is blocked by the mtime guard
         // (a foreign future-dated segment appears mid-attempt) — the backup
         // KEEPS pg_wal.
@@ -489,7 +489,7 @@ describe('attemptWalRepairAndRetry — the never-throws engine seam', () => {
       episodeBackupPath: evil,
       attempts: [],
     }));
-    await withEnv({ GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
+    await withEnv({ TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
       const attempt = await attemptWalRepairAndRetry(dir, async () => 'db');
       expect(attempt.status).toBe('repaired');
       if (attempt.status === 'repaired') {
@@ -515,7 +515,7 @@ describe('attemptWalRepairAndRetry — the never-throws engine seam', () => {
 
     // Marker older than the 10-minute quarantine → the seam proceeds.
     writeFileSync(marker, JSON.stringify({ ts: Date.now() - 11 * 60 * 1000, by: 1 }));
-    await withEnv({ GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
+    await withEnv({ TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS: '0' }, async () => {
       const attempt = await attemptWalRepairAndRetry(dir, async () => 'db');
       expect(attempt.status).toBe('repaired');
     });
@@ -534,15 +534,15 @@ describe('inspectPgliteDataDir', () => {
 
   test('locked verdict for a live-PID lock; open episode reads as corruption-likely', () => {
     const dir = makeLayout();
-    mkdirSync(join(dir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dir, '.tenxbrain-lock'), { recursive: true });
     writeFileSync(
-      join(dir, '.gbrain-lock', 'lock'),
-      JSON.stringify({ pid: process.pid, acquired_at: Date.now(), refreshed_at: Date.now(), command: 'gbrain embed', subcommand: 'embed' }),
+      join(dir, '.tenxbrain-lock', 'lock'),
+      JSON.stringify({ pid: process.pid, acquired_at: Date.now(), refreshed_at: Date.now(), command: 'tenxbrain embed', subcommand: 'embed' }),
     );
     const diag = inspectPgliteDataDir(dir);
     expect(diag.verdict).toBe('locked');
     expect(diag.lockHolderPid).toBe(process.pid);
-    rmSync(join(dir, '.gbrain-lock'), { recursive: true });
+    rmSync(join(dir, '.tenxbrain-lock'), { recursive: true });
 
     recordRepairAttempt(dir, 'failed', null); // opens an episode
     expect(inspectPgliteDataDir(dir).verdict).toBe('wal-corruption-likely');

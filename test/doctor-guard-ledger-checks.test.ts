@@ -19,7 +19,7 @@ const run = async (engine: BrainEngine): Promise<Check[]> => {
   return await guardLedgerChecksEntry.run({ engine, progress } as never) as Check[];
 };
 const ROLLBACK = 'guard-ledger-doctor-rollback';
-const STALE = `CREATE OR REPLACE FUNCTION gbrain_refuse_purged_fact() RETURNS trigger LANGUAGE plpgsql
+const STALE = `CREATE OR REPLACE FUNCTION tenxbrain_refuse_purged_fact() RETURNS trigger LANGUAGE plpgsql
   SET search_path = pg_catalog, public, pg_temp AS $fn$ BEGIN RETURN NEW; END $fn$`;
 const OK: Check = { name: 'guard_ledger_checks', status: 'ok', message: 'Every purge and withdrawal guard refuses a write role that row-level security keeps from its ledger' };
 
@@ -40,7 +40,7 @@ describe.if(backends.includes('postgres'))('guard_ledger_checks on Postgres', ()
   let engine: BrainEngine;
   let close: () => Promise<void>;
   let me = '';
-  const other = `gbrain_guard_doctor_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+  const other = `tenxbrain_guard_doctor_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
   beforeAll(async () => {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
     engine = pg.engine; close = pg.close;
@@ -70,10 +70,10 @@ describe.if(backends.includes('postgres'))('guard_ledger_checks on Postgres', ()
       const [check] = await run(tx);
       expect(check).toMatchObject({
         name: 'guard_ledger_checks', status: 'fail',
-        fix: { argv: ['gbrain', 'apply-migrations', '--yes', '--no-autopilot-install'], actor: 'agent' },
-        details: { functions: ['gbrain_refuse_purged_fact()'], owners: [me] },
+        fix: { argv: ['tenxbrain', 'apply-migrations', '--yes', '--no-autopilot-install'], actor: 'agent' },
+        details: { functions: ['tenxbrain_refuse_purged_fact()'], owners: [me] },
       });
-      expect(check!.message).toContain('gbrain_refuse_purged_fact() (owner ' + me + ')');
+      expect(check!.message).toContain('tenxbrain_refuse_purged_fact() (owner ' + me + ')');
     });
     expect(await run(engine)).toEqual([OK]);
   }, 120_000);
@@ -83,10 +83,10 @@ describe.if(backends.includes('postgres'))('guard_ledger_checks on Postgres', ()
       await tx.executeRaw(STALE);
       await tx.executeRaw(`SET LOCAL ROLE ${other}`);
       const [check] = await run(tx);
-      const sql = `ALTER FUNCTION public.gbrain_refuse_purged_fact() OWNER TO ${other};`;
+      const sql = `ALTER FUNCTION public.tenxbrain_refuse_purged_fact() OWNER TO ${other};`;
       expect(check).toMatchObject({
         name: 'guard_ledger_checks', status: 'fail', fix_unavailable_reason: 'no_safe_automatic_fix',
-        details: { functions: ['gbrain_refuse_purged_fact()'], owners: [me], sql: [sql], docs: 'docs/ENGINES.md#purge-and-withdrawal-guards' },
+        details: { functions: ['tenxbrain_refuse_purged_fact()'], owners: [me], sql: [sql], docs: 'docs/ENGINES.md#purge-and-withdrawal-guards' },
       });
       expect(check!.fix).toBeUndefined();
       expect(check!.message).toContain(`connected as ${me}`);

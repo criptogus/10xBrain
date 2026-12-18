@@ -1,6 +1,6 @@
 /**
- * #8586: strip session-start ambient-recall pull blocks (<gbrain_recall>...</gbrain_recall>
- * and <gbrain_turn_context>...</gbrain_turn_context>) from the first user turn (and .wb-
+ * #8586: strip session-start ambient-recall pull blocks (<tenxbrain_recall>...</tenxbrain_recall>
+ * and <tenxbrain_turn_context>...</tenxbrain_turn_context>) from the first user turn (and .wb-
  * writeback files) before corpus extraction so pulled facts are never re-extracted into
  * memory as newly stated facts.
  */
@@ -11,13 +11,13 @@ export interface TextSpan {
   end: number;
 }
 
-export const AMBIENT_RECALL_OPEN_TAG = '<gbrain_recall>';
-export const AMBIENT_RECALL_CLOSE_TAG = '</gbrain_recall>';
-const SESSION_START_PULL_BLOCK_RE = /<(gbrain_recall|gbrain_turn_context)(?:\s[^>]*)?>[\s\S]*?<\/\1>/gi;
+export const AMBIENT_RECALL_OPEN_TAG = '<tenxbrain_recall>';
+export const AMBIENT_RECALL_CLOSE_TAG = '</tenxbrain_recall>';
+const SESSION_START_PULL_BLOCK_RE = /<(tenxbrain_recall|tenxbrain_turn_context)(?:\s[^>]*)?>[\s\S]*?<\/\1>/gi;
 
-/** Finds UTF-16 exclusion spans for <gbrain_recall> / <gbrain_turn_context> blocks without mutating raw text. */
+/** Finds UTF-16 exclusion spans for <tenxbrain_recall> / <tenxbrain_turn_context> blocks without mutating raw text. */
 export function findSessionStartPullSpans(text: string): TextSpan[] {
-  if (!text || !/<(gbrain_recall|gbrain_turn_context)(?:\s|>)/i.test(text)) return [];
+  if (!text || !/<(tenxbrain_recall|tenxbrain_turn_context)(?:\s|>)/i.test(text)) return [];
   const spans: TextSpan[] = [];
   const re = new RegExp(SESSION_START_PULL_BLOCK_RE.source, SESSION_START_PULL_BLOCK_RE.flags);
   for (const match of text.matchAll(re)) {
@@ -52,7 +52,7 @@ export function projectTextSpans(sliceText: string, sliceStart: number, spans: r
   return out;
 }
 
-/** Strips <gbrain_recall> and <gbrain_turn_context> wrapper blocks from a single turn text. */
+/** Strips <tenxbrain_recall> and <tenxbrain_turn_context> wrapper blocks from a single turn text. */
 export function stripSessionStartPullBlock(text: string): string {
   if (!text) return text;
   const stripped = text.replace(SESSION_START_PULL_BLOCK_RE, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -70,7 +70,7 @@ function stripFirstUserTurnPullBlocks(text: string): string {
   const na = text.indexOf(NEXT_ASSISTANT, bodyStart);
   const turnEnd = nu >= 0 && na >= 0 ? Math.min(nu, na) : nu >= 0 ? nu : na >= 0 ? na : text.length;
   const body = text.slice(bodyStart, turnEnd);
-  if (!/<(gbrain_recall|gbrain_turn_context)(?:\s|>)/i.test(body)) return text;
+  if (!/<(tenxbrain_recall|tenxbrain_turn_context)(?:\s|>)/i.test(body)) return text;
   const cleaned = stripSessionStartPullBlock(body);
   const before = text.slice(0, start);
   const after = text.slice(turnEnd);
@@ -86,7 +86,7 @@ export function extractableCorpusText(
   opts?: Parameters<typeof corpusTextForExtraction>[2],
 ): string {
   const base = corpusTextForExtraction(fileName, raw, opts);
-  if (!/<(gbrain_recall|gbrain_turn_context)(?:\s|>)/i.test(base)) return base;
+  if (!/<(tenxbrain_recall|tenxbrain_turn_context)(?:\s|>)/i.test(base)) return base;
   if (parseWbFileName(fileName)) return stripSessionStartPullBlock(base);
   return stripFirstUserTurnPullBlocks(base).trim();
 }

@@ -14,13 +14,13 @@ import { join } from 'node:path';
 import { sharedContentMigration } from '../src/commands/migrations/shared-content.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-shared-notice-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-notice-'));
 
 beforeAll(() => {
   const init = Bun.spawnSync(['bun', 'run', join(import.meta.dir, '..', 'src', 'cli.ts'), 'init', '--pglite', '--no-embedding', '--non-interactive'], {
-    env: { ...process.env, GBRAIN_HOME: home, GBRAIN_NO_AUTOPILOT_INSTALL: '1' }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
+    env: { ...process.env, TENX_HOME: home, TENX_NO_AUTOPILOT_INSTALL: '1' }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
   });
-  if (init.exitCode !== 0) throw new Error(`gbrain init failed: ${init.stderr.toString()}`);
+  if (init.exitCode !== 0) throw new Error(`tenxbrain init failed: ${init.stderr.toString()}`);
 }, 180_000);
 
 afterAll(() => {
@@ -32,7 +32,7 @@ async function runOrchestrator(): Promise<{ lines: string[]; result: Awaited<Ret
   const original = console.error;
   console.error = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
   try {
-    const result = await withEnv({ GBRAIN_HOME: home }, () => sharedContentMigration.orchestrator({ yes: true, dryRun: false, noAutopilotInstall: true }));
+    const result = await withEnv({ TENX_HOME: home }, () => sharedContentMigration.orchestrator({ yes: true, dryRun: false, noAutopilotInstall: true }));
     return { lines: lines.filter(line => line.startsWith('[shared-skills]')), result };
   } finally { console.error = original; }
 }
@@ -45,7 +45,7 @@ describe('GBRA-585 shared-skills notice on a fresh brain', () => {
     expect(summary).not.toContain('need host action');
     expect(summary).toContain('No source needs host action');
     expect(lines.join('\n')).toContain('No installation has enrolled');
-    expect(lines.join('\n')).toContain('gbrain apply-migrations --migration 0.53.0 --dry-run --json');
+    expect(lines.join('\n')).toContain('tenxbrain apply-migrations --migration 0.53.0 --dry-run --json');
     expect(result.status).toBe('complete');
   }, 120_000);
 });

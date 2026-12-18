@@ -52,7 +52,7 @@ const NOVEL = 'Alice-example will verify the synthetic room booking in November.
 const BODY = `# Synthetic workshop\n\nNotes from the synthetic workshop planning call, kept for the regression. ${WITHDRAWN} ${NOVEL}\n`;
 
 const engines: BrainEngine[] = [];
-const dbDir = mkdtempSync(join(tmpdir(), 'gbrain-withdrawal-recovery-db-'));
+const dbDir = mkdtempSync(join(tmpdir(), 'tenxbrain-withdrawal-recovery-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let calls = 0;
 
@@ -154,10 +154,10 @@ async function recoverySource(engine: BrainEngine) {
 
 async function onEachEngine(label: string, body: (engine: BrainEngine) => Promise<void>) {
   for (const engine of engines) {
-    const home = mkdtempSync(join(tmpdir(), `gbrain-withdrawal-recovery-${label}-`));
+    const home = mkdtempSync(join(tmpdir(), `tenxbrain-withdrawal-recovery-${label}-`));
     calls = 0;
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => body(engine));
+      await withEnv({ TENX_HOME: home }, () => body(engine));
     } finally {
       installFaultHook(undefined);
       await disposePersistenceConsumer(engine);
@@ -234,7 +234,7 @@ describe('a stored facts batch refused for a withdrawn claim (#6506, UC1)', () =
       installFaultHook(async (point, detail) => {
         if (!armed || point !== 'consumer:prepared' || detail.operation !== 'extract_facts' || detail.sourceId !== s.sourceId) return;
         armed = false;
-        await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'world','*',gbrain_fact_fingerprint($2)) ON CONFLICT DO NOTHING`,
+        await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'world','*',tenxbrain_fact_fingerprint($2)) ON CONFLICT DO NOTHING`,
           [s.sourceId, NOVEL]);
       });
       await expect(s.run()).rejects.toMatchObject({ code: 'revision_conflict' });
@@ -255,10 +255,10 @@ describe('a stored facts batch refused for a withdrawn claim (#6506, UC1)', () =
       await s.seedLegacyBatch();
       await expect(s.run()).rejects.toMatchObject({ code: 'invalid_params' });
       expect(await s.summary()).toEqual(legacyRefusal);
-      const unforget = () => engine.executeRaw(`DELETE FROM fact_withdrawals WHERE source_id=$1 AND fact_hash=gbrain_fact_fingerprint($2)`, [s.sourceId, NOVEL]);
+      const unforget = () => engine.executeRaw(`DELETE FROM fact_withdrawals WHERE source_id=$1 AND fact_hash=tenxbrain_fact_fingerprint($2)`, [s.sourceId, NOVEL]);
       installFaultHook(async (point, detail) => {
         if (point !== 'consumer:prepared' || detail.operation !== 'extract_facts' || detail.sourceId !== s.sourceId) return;
-        await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'world',$2,gbrain_fact_fingerprint($3)) ON CONFLICT DO NOTHING`,
+        await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'world',$2,tenxbrain_fact_fingerprint($3)) ON CONFLICT DO NOTHING`,
           [s.sourceId, ENTITY, NOVEL]);
       });
       const fenceBefore = await s.entityFence();

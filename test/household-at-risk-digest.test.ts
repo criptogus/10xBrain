@@ -20,7 +20,7 @@ import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { addGroup, addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import { withTrustPromotion } from '../src/core/persistence/context.ts';
@@ -96,7 +96,7 @@ describe('the at_risk digest', () => {
       tokens[m] = minted.token;
     }
     __resetPrivateVisibilityCacheForTests();
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     remote = async (who, op, params) => {
       const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
       const out = await dispatchToolCall(engine, op, params, { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'], inboundFrameBytes: 4 * 1024 * 1024 } as never);
@@ -219,7 +219,7 @@ describe('the at_risk digest', () => {
     expect(await atRiskDigest(failing('getPage'), { sourceIds: ['default'], allow: null, excludePrivate: true, asOf: AS_OF }))
       .toEqual({ state: 'incomplete', code: 'at_risk_read_failed', as_of: AS_OF });
     for (const code of ['at_risk_digest_stale', 'household_scale', 'at_risk_digest_unverifiable', 'at_risk_read_failed'] as const) {
-      expect(renderAtRiskSection({ state: 'incomplete', code, as_of: AS_OF })!.text).toBe('at_risk incomplete (' + code + '): run gbrain at-risk, or call at_risk.');
+      expect(renderAtRiskSection({ state: 'incomplete', code, as_of: AS_OF })!.text).toBe('at_risk incomplete (' + code + '): run tenxbrain at-risk, or call at_risk.');
     }
   }, 180_000);
 

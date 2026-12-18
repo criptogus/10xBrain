@@ -53,12 +53,12 @@ function commit(root: string, path: string, body: string) {
 for (const backend of backends) {
   test(`${backend}: a managed full walk stamps sources.chunker_version; an incremental run does not (#5566)`, async () => {
     const engine = engines[backends.indexOf(backend)];
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-chunker-')); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-chunker-')); dirs.push(dir);
     const root = join(dir, 'brain'); mkdirSync(root);
     execFileSync('git', ['init', '-q', '-b', 'main', root]);
     commit(root, 'notes/first.md', 'A quiet source.');
     const sourceId = `quiet-${backend}`;
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path,chunker_version) VALUES($1,$1,$2,$3)', [sourceId, root, '6']);
       await claimWorktree(engine, sourceId, root);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');

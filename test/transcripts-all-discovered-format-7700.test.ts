@@ -21,11 +21,11 @@ import { keylessBrainEnv } from './helpers/provider-env.ts';
 const CLI = join(import.meta.dir, '..', 'src', 'cli.ts');
 let home: string;
 
-async function gbrain(args: string[]): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+async function tenxbrain(args: string[]): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const env = keylessBrainEnv(process.env, home, {
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined,
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined,
     HERMES_HOME: join(home, '.hermes'), GROK_HOME: join(home, '.grok'),
-    GBRAIN_NON_INTERACTIVE: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1', NO_COLOR: '1',
+    TENX_NON_INTERACTIVE: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1', NO_COLOR: '1',
   });
   const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], {
     cwd: home, env, stdin: Bun.file('/dev/null'), stdout: 'pipe', stderr: 'pipe',
@@ -36,7 +36,7 @@ async function gbrain(args: string[]): Promise<{ exitCode: number; stdout: strin
 
 beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), 'gb-transcripts-7700-'));
-  const init = await gbrain(['init', '--pglite', '--no-embedding', '--json']);
+  const init = await tenxbrain(['init', '--pglite', '--no-embedding', '--json']);
   if (init.exitCode !== 0) throw new Error(`init failed: ${init.stdout}\n${init.stderr}`);
 }, 180_000);
 
@@ -45,7 +45,7 @@ afterAll(() => {
 });
 
 async function ingestAllDryRun(): Promise<TranscriptsIngestResult> {
-  const run = await gbrain(['transcripts', 'ingest', '--all', '--dry-run', '--json', '--quiet']);
+  const run = await tenxbrain(['transcripts', 'ingest', '--all', '--dry-run', '--json', '--quiet']);
   try {
     return JSON.parse(run.stdout) as TranscriptsIngestResult;
   } catch {

@@ -47,7 +47,7 @@ const NOVEL = 'Alice-example will verify the synthetic room booking in November.
 const PURGED = 'Alice-example holds a synthetic obsolete workshop credential.';
 
 const engines: BrainEngine[] = [];
-const dbDir = mkdtempSync(join(tmpdir(), 'gbrain-withdrawn-skip-db-'));
+const dbDir = mkdtempSync(join(tmpdir(), 'tenxbrain-withdrawn-skip-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let calls = 0;
 let extracted: string[] = [];
@@ -129,16 +129,16 @@ async function managedSource(engine: BrainEngine, seed: { withdraw?: string[]; p
 
 /** A purge tombstone for `fact` about the entity, the row `purge_fact` leaves behind. */
 function purge(engine: BrainEngine, sourceId: string, fact: string) {
-  return engine.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash,actor,reason) VALUES($1,'world',$2,gbrain_fact_fingerprint($3),'fixture','regression')
+  return engine.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash,actor,reason) VALUES($1,'world',$2,tenxbrain_fact_fingerprint($3),'fixture','regression')
     ON CONFLICT DO NOTHING`, [sourceId, SLUG, fact]);
 }
 
 async function onEachEngine(label: string, body: (engine: BrainEngine) => Promise<void>) {
   for (const engine of engines) {
-    const home = mkdtempSync(join(tmpdir(), `gbrain-withdrawn-skip-${label}-`));
+    const home = mkdtempSync(join(tmpdir(), `tenxbrain-withdrawn-skip-${label}-`));
     calls = 0;
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => body(engine));
+      await withEnv({ TENX_HOME: home }, () => body(engine));
     } finally {
       installFaultHook(undefined);
       await disposePersistenceConsumer(engine);
@@ -240,7 +240,7 @@ describe('managed automatic extraction meets a withdrawn claim (#6506)', () => {
       const fenceBefore = await s.page();
       installFaultHook(async (point, detail) => {
         if (point !== 'consumer:prepared' || detail.operation !== 'extract_facts' || detail.sourceId !== s.sourceId) return;
-        await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'world',$2,gbrain_fact_fingerprint($3)) ON CONFLICT DO NOTHING`,
+        await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'world',$2,tenxbrain_fact_fingerprint($3)) ON CONFLICT DO NOTHING`,
           [s.sourceId, SLUG, WITHDRAWN]);
       });
       await expect(s.extract([WITHDRAWN, NOVEL], randomUUID())).rejects.toMatchObject({ code: 'revision_conflict' });
@@ -259,7 +259,7 @@ describe('managed automatic extraction meets a withdrawn claim (#6506)', () => {
       const s = await managedSource(engine);
       installFaultHook(async (point, detail) => {
         if (point !== 'consumer:prepared' || detail.operation !== 'extract_facts' || detail.sourceId !== s.sourceId) return;
-        await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'private',$2,gbrain_fact_fingerprint($3)) ON CONFLICT DO NOTHING`,
+        await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'private',$2,tenxbrain_fact_fingerprint($3)) ON CONFLICT DO NOTHING`,
           [s.sourceId, SLUG, WITHDRAWN]);
       });
       await expect(s.extract([WITHDRAWN, NOVEL], randomUUID())).rejects.toMatchObject({ code: 'revision_conflict' });

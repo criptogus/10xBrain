@@ -1,11 +1,11 @@
 /**
  * GBRA-585: the folder-rule preview asks for --yes --expect <revision>, so the command it prints carries both.
  *
- * 1. Protects: the human preview of gbrain access rule add prints a rerun command that ends in --yes --expect <n>,
+ * 1. Protects: the human preview of tenxbrain access rule add prints a rerun command that ends in --yes --expect <n>,
  *    with the revision the preview asked for, and running that exact command applies the rule.
- * 2. Fails when: the printed command drops --expect (the walk's "To approve, add --yes --expect 0 (gbrain access rule
+ * 2. Fails when: the printed command drops --expect (the walk's "To approve, add --yes --expect 0 (tenxbrain access rule
  *    add … --yes)"), or names another revision.
- * 3. Real seams: the gbrain access rule CLI module on a repo-less PGLite brain.
+ * 3. Real seams: the tenxbrain access rule CLI module on a repo-less PGLite brain.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
@@ -33,8 +33,8 @@ describe('access rule preview (GBRA-585)', () => {
     const line = preview.split('\n').find(l => l.startsWith('Nothing written. To approve'))!;
     const expectN = /add --yes --expect (\d+)/.exec(line)?.[1];
     expect(expectN).toBe('0');
-    const command = /\((gbrain access rule .*)\)\.$/.exec(line)?.[1];
-    expect(command).toBe(`gbrain access rule add --prefix team/ --readers alice-example,bob-example --yes --expect ${expectN}`);
+    const command = /\((tenxbrain access rule .*)\)\.$/.exec(line)?.[1];
+    expect(command).toBe(`tenxbrain access rule add --prefix team/ --readers alice-example,bob-example --yes --expect ${expectN}`);
     const applied = await printed(command!.split(' ').slice(2));
     expect(applied).toContain('applied');
   });

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds GBrain Helper.app from this checkout, signs it with this Mac's own
+# Builds TenxBrain Helper.app from this checkout, signs it with this Mac's own
 # signing identity, installs it to ~/Applications and registers its
 # background agent.
 #
@@ -19,14 +19,14 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
-bundle_id="io.gbrain.apple-helper"
-program="gbrain-apple-helper"
-app="$HOME/Applications/GBrain Helper.app"
-support="$HOME/Library/Application Support/GBrain Helper"
-keychain="$HOME/Library/Keychains/gbrain-helper-signing.keychain-db"
+bundle_id="io.tenxbrain.apple-helper"
+program="tenxbrain-apple-helper"
+app="$HOME/Applications/TenxBrain Helper.app"
+support="$HOME/Library/Application Support/TenxBrain Helper"
+keychain="$HOME/Library/Keychains/tenxbrain-helper-signing.keychain-db"
 password_file="$support/signing-keychain-password"
 lock="$support/install.lock"
-cert_name="GBrain Helper Local Signing"
+cert_name="TenxBrain Helper Local Signing"
 
 say() { printf '%s\n' "$*"; }
 die() {
@@ -42,7 +42,7 @@ case "$#:${1:-}" in
   *) die "usage: install.sh [--repair]" 64 ;;
 esac
 
-[ "$(uname -s)" = Darwin ] || die "GBrain Helper runs only on macOS." 69
+[ "$(uname -s)" = Darwin ] || die "TenxBrain Helper runs only on macOS." 69
 
 mkdir -p "$support"
 chmod 700 "$support"
@@ -82,7 +82,7 @@ rm -rf "$app.new"
 if [ -e "$keychain" ]; then
   [ -s "$password_file" ] || die "the signing keychain $keychain exists, but its password file $password_file is missing, so it can't be unlocked. Nothing was changed." 78
 elif [ -e "$app" ]; then
-  die "GBrain Helper is installed at $app, but its signing keychain $keychain is gone. A new identity would make macOS treat the helper as a different app and drop its Full Disk Access, Automation and keychain access, so nothing was changed. Put the keychain and its password file back, or remove the app on purpose first." 1
+  die "TenxBrain Helper is installed at $app, but its signing keychain $keychain is gone. A new identity would make macOS treat the helper as a different app and drop its Full Disk Access, Automation and keychain access, so nothing was changed. Put the keychain and its password file back, or remove the app on purpose first." 1
 elif [ "$repair" = 1 ]; then
   die "there is no installed app at $app to repair. Run install.sh without --repair." 1
 fi
@@ -134,11 +134,11 @@ security unlock-keychain -p "$password" "$keychain"
 security set-keychain-settings "$keychain"
 leaves="$(security find-identity -p codesigning "$keychain" | awk '$2 ~ /^[0-9A-F]{40}$/ {print $2}' | sort -u)"
 count="$(printf '%s' "$leaves" | grep -c . || true)"
-[ "$count" = 1 ] || die "expected one signing identity in $keychain and found $count. Nothing was changed. If GBrain Helper was never installed on this Mac, remove $keychain and $password_file, then run install.sh again." 1
+[ "$count" = 1 ] || die "expected one signing identity in $keychain and found $count. Nothing was changed. If TenxBrain Helper was never installed on this Mac, remove $keychain and $password_file, then run install.sh again." 1
 leaf="$leaves"
 requirement="identifier \"$bundle_id\" and certificate leaf = H\"$leaf\""
 
-staged="$work/GBrain Helper.app"
+staged="$work/TenxBrain Helper.app"
 if [ "$repair" = 1 ]; then
   ditto "$app" "$staged"
 else
@@ -192,7 +192,7 @@ fi
 rm -rf "$app.previous"
 say "Installed $app, signed by certificate $leaf."
 
-lsregister="${GBRAIN_HELPER_LSREGISTER:-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister}"
+lsregister="${TENX_HELPER_LSREGISTER:-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister}"
 "$lsregister" -f "$app"
 registration="$("$app/Contents/MacOS/$program" register)"
 say "$registration"
@@ -204,7 +204,7 @@ fi
 if ! "$app/Contents/MacOS/$program" validate-config >/dev/null 2>&1; then
   say "There is no valid helper config yet, so the helper restarts every 10 seconds until one exists. Write one with: \"$app/Contents/MacOS/$program\" init --port <port>"
 elif [ "$registration" != "background agent registered and on" ]; then
-  say "GBrain Helper starts once you turn it on in System Settings, so this install didn't wait for it to answer."
+  say "TenxBrain Helper starts once you turn it on in System Settings, so this install didn't wait for it to answer."
 else
   port="$(/usr/bin/plutil -extract port raw "$support/config.json")"
   answered=0
@@ -215,13 +215,13 @@ else
     fi
     sleep 1
   done
-  [ "$answered" = 1 ] || die "GBrain Helper is installed but isn't answering on 127.0.0.1:$port. Read ~/Library/Logs/$program.log and run: launchctl print $label" 1
-  say "GBrain Helper is answering on 127.0.0.1:$port."
+  [ "$answered" = 1 ] || die "TenxBrain Helper is installed but isn't answering on 127.0.0.1:$port. Read ~/Library/Logs/$program.log and run: launchctl print $label" 1
+  say "TenxBrain Helper is answering on 127.0.0.1:$port."
 fi
 
 cat <<EOF
 
-What stays on this Mac: GBrain Helper runs in the background and shows in System Settings under
+What stays on this Mac: TenxBrain Helper runs in the background and shows in System Settings under
 General > Login Items & Extensions, and in the Privacy lists you allow it in. To remove it:
   1. "$app/Contents/MacOS/$program" send-setup --off
   2. "$app/Contents/MacOS/$program" unregister

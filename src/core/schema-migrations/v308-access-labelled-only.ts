@@ -10,12 +10,12 @@ import type { Migration } from './types.ts';
 // (search/private-visibility.ts labelledOnlySql). It lives on the member, so every token, OAuth client and stdio binding
 // of that member inherits it and no second credential can forget it.
 //
-// gbrain_access_origin_labelled_for(page, identity, satisfied rules) is the lineage arm: under
+// tenxbrain_access_origin_labelled_for(page, identity, satisfied rules) is the lineage arm: under
 // access.members_read_lineage a derived page with no label of its own passes only when it has an origin and every
 // origin names the caller. The origins are v305's (an atom's source page, a synthesized concept's or question's inputs,
 // an input atom's own origin, a Life Chronicle event's meeting, a declared derived_from page; aliases and renames
 // followed). No origin found, a declared derived_from that resolves to nothing, or one origin that names someone else
-// returns false (fail closed). The ordinary lineage rule (gbrain_access_origin_hidden_for) still applies on top.
+// returns false (fail closed). The ordinary lineage rule (tenxbrain_access_origin_hidden_for) still applies on top.
 //
 // Nothing is rewritten: every member keeps labelled_only false, so every read is unchanged. No schema.sql mirror: like
 // v283, v285, v304 and v305, these exist only through migrations. Provisional number: renumbered at the merge slot.
@@ -30,7 +30,7 @@ export const v308: Migration = {
   idempotent: true,
   sql: `
 ALTER TABLE access_members ADD COLUMN IF NOT EXISTS labelled_only BOOLEAN NOT NULL DEFAULT false;
-CREATE OR REPLACE FUNCTION gbrain_access_origin_labelled_for(p_id INTEGER, p_source_id TEXT, p_type TEXT, fm JSONB,
+CREATE OR REPLACE FUNCTION tenxbrain_access_origin_labelled_for(p_id INTEGER, p_source_id TEXT, p_type TEXT, fm JSONB,
     p_identity TEXT[], p_satisfied TEXT[]) RETURNS boolean
   LANGUAGE plpgsql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE

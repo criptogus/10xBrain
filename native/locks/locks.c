@@ -58,7 +58,7 @@ struct lock_state {
 static napi_value fail(napi_env env, const char *action, unsigned long code) {
   char message[128];
   snprintf(message, sizeof(message), "Native lock %s failed (OS error %lu)", action, code);
-  napi_throw_error(env, "GBRAIN_NATIVE_LOCK_IO", message);
+  napi_throw_error(env, "TENX_NATIVE_LOCK_IO", message);
   return NULL;
 }
 
@@ -147,7 +147,7 @@ static lock_handle *get_lock(napi_env env, napi_callback_info info) {
   void *pointer = NULL;
   if (napi_get_cb_info(env, info, &argc, argv, NULL, (void **)&state) != napi_ok ||
       argc != 1 || napi_unwrap(env, argv[0], &pointer) != napi_ok) {
-    napi_throw_type_error(env, "GBRAIN_NATIVE_LOCK_HANDLE", "Expected an opaque native lock handle");
+    napi_throw_type_error(env, "TENX_NATIVE_LOCK_HANDLE", "Expected an opaque native lock handle");
     return NULL;
   }
   /* Compare against our registry before dereferencing: an object wrapped by
@@ -155,7 +155,7 @@ static lock_handle *get_lock(napi_env env, napi_callback_info info) {
   for (lock_handle *lock = state->handles; lock; lock = lock->next) {
     if (lock == pointer) return lock;
   }
-  napi_throw_type_error(env, "GBRAIN_NATIVE_LOCK_HANDLE", "Foreign native lock handle");
+  napi_throw_type_error(env, "TENX_NATIVE_LOCK_HANDLE", "Foreign native lock handle");
   return NULL;
 }
 
@@ -166,7 +166,7 @@ static napi_value open_lock(napi_env env, napi_callback_info info) {
   if (napi_get_cb_info(env, info, &argc, argv, NULL, (void **)&state) != napi_ok ||
       argc != 1 || napi_get_value_string_utf8(env, argv[0], NULL, 0, &length) != napi_ok ||
       length == 0 || length > 131072) {
-    napi_throw_type_error(env, "GBRAIN_NATIVE_LOCK_PATH", "Expected a nonempty lock path");
+    napi_throw_type_error(env, "TENX_NATIVE_LOCK_PATH", "Expected a nonempty lock path");
     return NULL;
   }
   if (state->closing) return fail(env, "open during shutdown", 0);
@@ -175,7 +175,7 @@ static napi_value open_lock(napi_env env, napi_callback_info info) {
   if (napi_get_value_string_utf8(env, argv[0], path, length + 1, &length) != napi_ok ||
       memchr(path, 0, length) != NULL) {
     free(path);
-    napi_throw_type_error(env, "GBRAIN_NATIVE_LOCK_PATH", "Lock paths must not contain NUL");
+    napi_throw_type_error(env, "TENX_NATIVE_LOCK_PATH", "Lock paths must not contain NUL");
     return NULL;
   }
   os_handle handle;
@@ -301,7 +301,7 @@ static napi_value close_lock(napi_env env, napi_callback_info info) {
 NAPI_MODULE_INIT() {
 #ifdef _WIN32
   /* Missing exports reject registration before any Node-API call. */
-  if (!gbrain_initialize_napi()) return NULL;
+  if (!tenxbrain_initialize_napi()) return NULL;
 #endif
   lock_state *state = calloc(1, sizeof(*state));
   if (!state) return fail(env, "allocate", 0);
@@ -331,7 +331,7 @@ NAPI_MODULE_INIT() {
   };
   napi_value target;
   if (napi_define_properties(env, exports, sizeof(properties) / sizeof(properties[0]), properties) != napi_ok ||
-      napi_create_string_utf8(env, GBRAIN_NATIVE_TARGET, NAPI_AUTO_LENGTH, &target) != napi_ok ||
+      napi_create_string_utf8(env, TENX_NATIVE_TARGET, NAPI_AUTO_LENGTH, &target) != napi_ok ||
       napi_set_named_property(env, exports, "target", target) != napi_ok) return NULL;
   return exports;
 }

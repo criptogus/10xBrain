@@ -1,15 +1,15 @@
 /**
  * creds/vault — the generic credential vault.
  *
- * One home for every outbound credential gbrain holds: Google OAuth tokens
+ * One home for every outbound credential tenxbrain holds: Google OAuth tokens
  * today; Dropbox OAuth, Mac-companion bearer tokens, and any future provider
  * tomorrow. Providers register in src/core/creds/providers/; nothing in this
  * module is Google-specific.
  *
  * Two backends behind one interface:
- *  - FileVaultBackend — ~/.gbrain/credentials.json, 0600, atomic writes.
+ *  - FileVaultBackend — ~/.tenxbrain/credentials.json, 0600, atomic writes.
  *    The CLI / self-host default.
- *  - EngineVaultBackend — a DB-backed vault for hosted gbrain.io (per-user
+ *  - EngineVaultBackend — a DB-backed vault for hosted tenxbrain.io (per-user
  *    rows + encryption-at-rest hook). The interface is frozen here; the
  *    hosted implementation lives with the hosted product.
  *
@@ -28,7 +28,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statS
 import { dirname } from 'node:path';
 
 import { atomicWriteFileSync } from '../atomic-write.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { CredentialError } from './errors.ts';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -252,7 +252,7 @@ export interface VaultFileShape {
 }
 
 export function credentialsPath(): string {
-  return gbrainPath('credentials.json');
+  return tenxbrainPath('credentials.json');
 }
 
 function emptyVault(): VaultFileShape {
@@ -529,7 +529,7 @@ export class FileVaultBackend implements GrantVault {
    * secrets sit group/world-readable.
    */
   private write(shape: VaultFileShape): void {
-    const dir = gbrainPath();
+    const dir = tenxbrainPath();
     mkdirSync(dir, { recursive: true });
     if (!existsSync(this.path)) {
       closeSync(openSync(this.path, 'w', 0o600));

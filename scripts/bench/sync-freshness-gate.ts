@@ -25,7 +25,7 @@
  * (452.7 to 601.3 ms on 16 of 19 nightlies from 2026-10-24), and three single runs at 656.5, 659.2 and 706.8 ms failed the
  * 627 ms limit, each passing again on the same commit (the 706.8 ms run's rerun measured 551.2 ms).
  *
- * --oracle (GBRA-133 wave 4, untimed): the two managed cells once more with GBRAIN_SYNC_LEVEL_REUSE_VERIFY=1, so the
+ * --oracle (GBRA-133 wave 4, untimed): the two managed cells once more with TENX_SYNC_LEVEL_REUSE_VERIFY=1, so the
  * serve compares every level read it reused across passes with a whole read (persistence/sync-tree-reuse.ts) and logs
  * one `[level_reuse]` line per check. A cell fails when a rep never became visible, the serve logged a mismatch, or it
  * verified no reuse at all (the oracle checked nothing).
@@ -64,7 +64,7 @@ async function levelReuseOracle(): Promise<number> {
     const started = Date.now();
     const p = Bun.spawn([process.execPath, join(REPO, 'scripts/bench/sync-freshness.ts'), '--engine', engine, '--mode', 'managed', '--commit', 'single', '--trigger', 'serve',
       '--detection', 'watch', '--pages', '10000', '--reps', '6', '--probe-ms', '50', '--timeout', '120', '--work-dir', WORK, '--label', 'oracle', '--json'],
-      { cwd: REPO, stdout: 'pipe', stderr: 'inherit', env: { ...process.env, GBRAIN_SYNC_LEVEL_REUSE_VERIFY: '1' } });
+      { cwd: REPO, stdout: 'pipe', stderr: 'inherit', env: { ...process.env, TENX_SYNC_LEVEL_REUSE_VERIFY: '1' } });
     const [out, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
     const line = out.trim().split('\n').reverse().find(l => l.startsWith('{'));
     const reps = line ? (JSON.parse(line).reps as Array<{ search_ms: number | null }>).map(r => r.search_ms) : [];
@@ -104,12 +104,12 @@ for (const name of names) {
   results.push({ ...runs[p50s.indexOf(median)]!, p50_ms: median, p50s });
 }
 
-const run = { schema: 'gbrain-sync-freshness-gate/1', at: new Date().toISOString(), machine: machineInfo(), procedure: 'p50 of reps 1..10 of 11 (rep 0 discarded), 50 ms probe, 10k pages; median of 3 such p50s for ' + Object.keys(MEASUREMENTS).join(', '), cells: results };
+const run = { schema: 'tenxbrain-sync-freshness-gate/1', at: new Date().toISOString(), machine: machineInfo(), procedure: 'p50 of reps 1..10 of 11 (rep 0 discarded), 50 ms probe, 10k pages; median of 3 such p50s for ' + Object.keys(MEASUREMENTS).join(', '), cells: results };
 const out = flag('out', '');
 if (out) writeFileSync(resolve(out), JSON.stringify(run, null, 2) + '\n');
 if (WRITE) {
   if (results.some(r => r.p50_ms === null)) { console.error('not writing a baseline: ' + results.filter(r => r.p50_ms === null).map(r => r.cell + ' (' + r.reason + ')').join(', ')); process.exit(1); }
-  writeFileSync(WRITE, JSON.stringify({ schema: 'gbrain-sync-freshness-baseline/1', machine_class: flag('machine-class', 'unspecified'), measured_at: run.at, machine: run.machine,
+  writeFileSync(WRITE, JSON.stringify({ schema: 'tenxbrain-sync-freshness-baseline/1', machine_class: flag('machine-class', 'unspecified'), measured_at: run.at, machine: run.machine,
     margin: MARGIN, cells: Object.fromEntries(results.map(r => [r.cell, { p50_ms: r.p50_ms }])) }, null, 2) + '\n');
   console.log('wrote baseline ' + WRITE);
 } else {

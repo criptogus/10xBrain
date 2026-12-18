@@ -255,7 +255,7 @@ describe('runner — pricing gate (new models must run)', () => {
     } catch (e) { err = e; }
     expect(err).toMatchObject({ code: 'no_pricing' });
     const fix = (err as { fix: { argv: string[]; actor: string } }).fix;
-    expect(fix.argv.slice(0, 4)).toEqual(['gbrain', 'pricing', 'set', 'vendor:brand-new-model']);
+    expect(fix.argv.slice(0, 4)).toEqual(['tenxbrain', 'pricing', 'set', 'vendor:brand-new-model']);
     expect(fix.argv).toContain('--input');
     expect(fix.argv).toContain('--output');
     expect(fix.actor).toBe('agent');
@@ -274,7 +274,7 @@ describe('runner — pricing gate (new models must run)', () => {
     }
     expect(r.receipt.cycles_run).toBe(1);
     expect(r.receipt.cost_usd).toBe(0);
-    expect(lines.join('')).toContain('gbrain pricing set vendor:brand-new-model');
+    expect(lines.join('')).toContain('tenxbrain pricing set vendor:brand-new-model');
   });
 
   test('a rate registered in pricing.overrides prices the model under a cap', async () => {

@@ -1,5 +1,5 @@
 /**
- * compile-context.ts — `gbrain compile-context` (cathedral-5, plan D3'/D4').
+ * compile-context.ts — `tenxbrain compile-context` (cathedral-5, plan D3'/D4').
  *
  * Compiles a deterministic, sensitivity-scanned, token-budgeted context
  * file from the brain via src/core/context/compile-view.ts. Byte-stable:
@@ -7,7 +7,7 @@
  * freshness signal); check mode recompiles in memory and byte-compares.
  *
  * Targets (bootstrap spellings):
- *   claude-code  writes .claude/gbrain-context.md and prints the one-line
+ *   claude-code  writes .claude/tenxbrain-context.md and prints the one-line
  *                CLAUDE.md import instruction (closed-harness: one line of
  *                user setup, no harness cooperation needed).
  *   codex        splices into AGENTS.md between the managed begin/end
@@ -15,7 +15,7 @@
  *                (modeled on bootstrap/codex-toml.ts findBlock — hand-edits
  *                we must not guess through). Also serves opencode
  *                (AGENTS.md loads natively there).
- *   openclaw     writes <workspace>/.gbrain/compiled-context.md.
+ *   openclaw     writes <workspace>/.tenxbrain/compiled-context.md.
  *
  * Failure posture: read/config errors exit non-zero with NO partial
  * writes (atomicWriteTextFile is the only writer, and it only runs after
@@ -188,7 +188,7 @@ export function spliceCompiledBlock(existing: string, compiled: string): string 
   }
   if (begins.length !== 1 || ends.length !== 1 || begins[0] > ends[0]) {
     throw new Error(
-      `the gbrain compiled-context markers in this file are damaged ` +
+      `the tenxbrain compiled-context markers in this file are damaged ` +
         `(${begins.length} begin / ${ends.length} end` +
         `${begins.length === 1 && ends.length === 1 ? ', out of order' : ''}) — ` +
         `the managed block was hand-edited. Fix the markers (or delete the whole block) and re-run.`,
@@ -208,13 +208,13 @@ export function defaultOutPath(target: CompileTarget, cwd: string): string {
   switch (target) {
     case 'claude-code':
       // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-      return join(cwd, '.claude', 'gbrain-context.md');
+      return join(cwd, '.claude', 'tenxbrain-context.md');
     case 'codex':
       // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       return join(cwd, 'AGENTS.md');
     case 'openclaw':
       // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-      return join(cwd, '.gbrain', 'compiled-context.md');
+      return join(cwd, '.tenxbrain', 'compiled-context.md');
     case 'codex-global':
       // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       return join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'AGENTS.md');
@@ -237,7 +237,7 @@ export function removeCompiledBlock(existing: string): string {
 // ── Help ────────────────────────────────────────────────────────────────────
 
 function printCompileContextHelp(): void {
-  process.stdout.write(`Usage: gbrain compile-context --target <t> [flags]
+  process.stdout.write(`Usage: tenxbrain compile-context --target <t> [flags]
 
 Compile a deterministic, sensitivity-scanned, token-budgeted context file
 from the brain. Unchanged brain => identical bytes; the header digest is
@@ -255,15 +255,15 @@ Flags:
   --include-core     Render always-loaded core memory first, in full. Refused
                      when the output file is tracked by git.
   --remove-core      Recompile without core (codex-global: remove the block).
-  --include-rules    Add your confirmed standing rules after core (gbrain rules).
+  --include-rules    Add your confirmed standing rules after core (tenxbrain rules).
                      Refused when the output file is tracked by git.
   --json             Machine-readable result envelope on stdout.
   --help             Show this help.
 
 Targets:
-  claude-code   .claude/gbrain-context.md + a one-line CLAUDE.md import.
+  claude-code   .claude/tenxbrain-context.md + a one-line CLAUDE.md import.
   codex         AGENTS.md managed block (also loads natively in opencode).
-  openclaw      .gbrain/compiled-context.md in the workspace.
+  openclaw      .tenxbrain/compiled-context.md in the workspace.
   codex-global  $CODEX_HOME/AGENTS.md managed block: the default source's
                 core memory, loaded in every Codex session.
   hermes        .hermes.md at the git root, kept out of git via
@@ -310,7 +310,7 @@ export interface CompileSnapshotResult {
  * running the refresh command from any directory updates the exact tracked file.
  */
 export function buildCompileRefreshArgv(flags: CompileFlags, sourceId: string, absOutPath: string): string[] {
-  const argv = ['gbrain', 'compile-context', '--target', flags.target];
+  const argv = ['tenxbrain', 'compile-context', '--target', flags.target];
   if (flags.includeCore && flags.target !== 'codex-global') argv.push('--include-core');
   if (flags.includeRules) argv.push('--include-rules');
   if (flags.target !== 'codex-global') argv.push('--source', sourceId);
@@ -330,7 +330,7 @@ export function compileOptionsFromRecord(
     : null;
   if (!fallbackTarget) return null;
   if (Array.isArray(rec.refresh_argv) && rec.refresh_argv.length > 0) {
-    const start = rec.refresh_argv[0] === 'gbrain' && rec.refresh_argv[1] === 'compile-context' ? 2 : 0;
+    const start = rec.refresh_argv[0] === 'tenxbrain' && rec.refresh_argv[1] === 'compile-context' ? 2 : 0;
     try {
       const parsed = parseCompileFlags(rec.refresh_argv.slice(start));
       return {
@@ -391,7 +391,7 @@ async function compileScopedSnapshot(tx: BrainEngine, opts: CompileSnapshotOptio
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     const isDefaultOut = resolvedOut != null && resolvedOut === resolve(defaultOutPath(opts.target, headerCwd));
     const headerOutFlag = resolvedOut && !isDefaultOut ? resolvedOut : undefined;
-    const command = `gbrain compile-context --target ${opts.target}${opts.target === 'codex-global' ? '' : ' --include-core'}${headerOutFlag ? ` --out ${formatShellCommand([headerOutFlag])}` : ''}`;
+    const command = `tenxbrain compile-context --target ${opts.target}${opts.target === 'codex-global' ? '' : ' --include-core'}${headerOutFlag ? ` --out ${formatShellCommand([headerOutFlag])}` : ''}`;
     core = { text: block.text, revision: block.revision, command };
     coreRenderedRefs = block.pages.map(p => ({ source_id: p.source_id, slug: p.slug, revision: p.revision ?? null }));
   }
@@ -443,7 +443,7 @@ export async function runCompileContext(
   }
   if (!engine) {
     // Defensive: the dispatcher connects before calling with real work.
-    process.stderr.write('compile-context: no brain configured (run `gbrain init` first).\n');
+    process.stderr.write('compile-context: no brain configured (run `tenxbrain init` first).\n');
     return EXIT_ERROR;
   }
 
@@ -452,7 +452,7 @@ export async function runCompileContext(
     flags = parseCompileFlags(args);
   } catch (err) {
     process.stderr.write(`compile-context: ${(err as Error).message}\n`);
-    process.stderr.write('Run `gbrain compile-context --help` for usage.\n');
+    process.stderr.write('Run `tenxbrain compile-context --help` for usage.\n');
     return EXIT_ERROR;
   }
 
@@ -552,7 +552,7 @@ export async function runCompileContext(
 
     // Cross-brain overwrite guard: refuse overwriting a tracked summary file owned by
     // another brain regardless of cwd (protects both cross-workspace refreshes AND
-    // same-cwd `--brain` / `GBRAIN_DATABASE_URL` switches).
+    // same-cwd `--brain` / `TENX_DATABASE_URL` switches).
     if (
       !flags.check &&
       !flags.stdout &&

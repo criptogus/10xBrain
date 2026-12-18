@@ -23,7 +23,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { makeGitFixture } from './helpers/git-fixture.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-company-ckpt-controls-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-company-ckpt-controls-'));
 const stores: Array<{ engine: BrainEngine; close: () => Promise<void> }> = [];
 beforeAll(async () => {
   const engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
@@ -31,7 +31,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) stores.push(await isolatedPersistencePostgres(process.env.DATABASE_URL));
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { for (const store of stores) { await disposePersistenceConsumer(store.engine); await store.close(); } });
+  await withEnv({ TENX_HOME: home }, async () => { for (const store of stores) { await disposePersistenceConsumer(store.engine); await store.close(); } });
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -80,7 +80,7 @@ function interfere(engine: BrainEngine, at: 'lag' | 'manifest'): { restore: () =
 }
 
 test('controls on a company checkpoint: a same-run index lag keeps revision_conflict and is still recorded; a missing manifest keeps storage_error', () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined }, async () => {
     for (const { engine } of stores) {
       for (const [at, code, message] of [['lag', 'revision_conflict', 'not fully committed'], ['manifest', 'storage_error', 'manifest is incomplete']] as const) {
         const f = await companySource(engine);

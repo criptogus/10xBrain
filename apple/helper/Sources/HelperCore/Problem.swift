@@ -1,7 +1,7 @@
 import Foundation
 
 public struct Problem: Error, Equatable {
-    public static let docBase = "https://github.com/garrytan/gbrain/blob/master/apple/helper/README.md#"
+    public static let docBase = "https://github.com/garrytan/tenxbrain/blob/master/apple/helper/README.md#"
 
     public let code: String
     public let status: Int
@@ -43,7 +43,7 @@ public struct Problem: Error, Equatable {
     public static func schemaMismatch(_ detail: String) -> Problem {
         Problem(code: "schema_mismatch", status: 503, title: "Messages database layout changed",
                 detail: "A query the helper needs no longer fits the database: \(detail).",
-                fix: "macOS changed the Messages database; rebuild the helper from a newer gbrain.")
+                fix: "macOS changed the Messages database; rebuild the helper from a newer tenxbrain.")
     }
 
     public static var contactsNotAllowed: Problem {

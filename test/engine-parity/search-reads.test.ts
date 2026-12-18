@@ -319,7 +319,7 @@ describe('engine parity: search reads', () => {
   );
 
   // The Rust store has no writer for derived alias rows yet, so this case stops on that typed refusal there; the store's own
-  // test (rust/crates/gbrain-store/src/aliases.rs) covers the same shadow rule.
+  // test (rust/crates/tenxbrain-store/src/aliases.rs) covers the same shadow rule.
   parityTest(
     'resolveAliases: a private page titled like a derived alias shadows it only for a caller that may read the page',
     { methods: ['putPage', 'replaceDerivedAliases', 'resolveAliases'] },

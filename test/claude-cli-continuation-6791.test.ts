@@ -17,7 +17,7 @@
  * refusal to dispatch a tail; (2) fails when the adapter returns the envelope
  * `result` again or drops `--verbose`; (3) the stop-reason and output-cap suites
  * only cover single-response envelopes; (4) no seam: a POSIX shell stub at
- * GBRAIN_CLAUDE_CLI_BIN plays the CLI and prints the event array only when
+ * TENX_CLAUDE_CLI_BIN plays the CLI and prints the event array only when
  * handed `--verbose`, as the real CLI does. No provider is called.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -105,7 +105,7 @@ async function withCli<T>(output: { verbose: unknown; bare?: unknown }, run: (st
     configDir: () => readFileSync(configPath, 'utf8').trimEnd(),
   };
   try {
-    return await withEnv({ GBRAIN_CLAUDE_CLI_BIN: bin, GBRAIN_CLAUDE_CLI_HERMETIC_CONFIG: undefined }, () => run(stub));
+    return await withEnv({ TENX_CLAUDE_CLI_BIN: bin, TENX_CLAUDE_CLI_HERMETIC_CONFIG: undefined }, () => run(stub));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -160,7 +160,7 @@ describe('a continued answer is rebuilt from the call\'s own event stream (#6791
     const configDir = mkdtempSync(join(tmpdir(), 'claude-continuation-config-'));
     try {
       await withCli({ verbose: continuedTurn() }, async (stub) => {
-        await withEnv({ GBRAIN_CLAUDE_CLI_HERMETIC_CONFIG: configDir }, async () => {
+        await withEnv({ TENX_CLAUDE_CLI_HERMETIC_CONFIG: configDir }, async () => {
           const out = await generate(4000);
           expect(stub.configDir()).toBe(configDir);
           expect(out.finishReason).toBe('stop');
@@ -282,7 +282,7 @@ describe('an unprovable continuation is a length outcome with no text and no too
       expect(notices).toHaveLength(1);
       expect(notices[0]).toContain('events_missing');
       expect(notices[0]).toContain('Remedy: upgrade the claude CLI');
-      expect(notices[0]).toContain('gbrain errors continuation_unproven');
+      expect(notices[0]).toContain('tenxbrain errors continuation_unproven');
     });
   }, 30_000);
 
@@ -304,7 +304,7 @@ describe('an unprovable continuation is a length outcome with no text and no too
       expect(notices).toHaveLength(1);
       expect(notices[0]).toContain('segments_unmatched');
       expect(notices[0]).toContain('Remedy: raise that caller\'s output cap');
-      expect(notices[0]).toContain('gbrain errors continuation_unproven');
+      expect(notices[0]).toContain('tenxbrain errors continuation_unproven');
     });
   }, 30_000);
 });
@@ -327,7 +327,7 @@ describe('#6791 an unprovable continuation takes each caller family\'s length pa
   test('page summary classifies it malformed (title-only fall-back) instead of embedding an empty synopsis', async () => {
     const auditDir = mkdtempSync(join(tmpdir(), 'claude-continuation-audit-'));
     try {
-      await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, () => withCli({ verbose: envelope(CONTINUATION), bare: envelope(CONTINUATION) }, async stub => {
+      await withEnv({ TENX_AUDIT_DIR: auditDir }, () => withCli({ verbose: envelope(CONTINUATION), bare: envelope(CONTINUATION) }, async stub => {
         configureGateway({ chat_model: 'claude-cli:claude-sonnet-5', env: {} });
         const result = await generatePerChunkSynopsis({ documentText: 'Doc.', chunkText: 'Chunk.', pageTitle: 'Tail', pageSlug: 'notes/tail',
           sourceId: 'default', chunkIndex: 0, model: 'claude-cli:claude-sonnet-5', maxTokens: 4000 });

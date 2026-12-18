@@ -1,5 +1,5 @@
 /**
- * `gbrain works` (alias `gbrain published-works`): post-connect dispatch; implementation is src/commands/works.ts.
+ * `tenxbrain works` (alias `tenxbrain published-works`): post-connect dispatch; implementation is src/commands/works.ts.
  */
 import type { BrainEngine } from '../../core/engine.ts';
 import type { CliDispatchContext } from '../command-table.ts';

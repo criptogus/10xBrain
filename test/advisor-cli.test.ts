@@ -1,5 +1,5 @@
 /**
- * Tests for src/commands/advisor.ts — the `gbrain advisor` CLI surface (plan E1).
+ * Tests for src/commands/advisor.ts — the `tenxbrain advisor` CLI surface (plan E1).
  *
  * Covers the seams the command actually exposes:
  *   - runAdvisorCli(engine, args): the only public entry. The exit-verdict
@@ -15,7 +15,7 @@
  *     are live bindings, so no mock.module).
  *
  * Hermeticity (non-serial rules): no bare process.env mutation — withEnv +
- * emptyHome() point GBRAIN_HOME at a fresh temp dir per call, which isolates
+ * emptyHome() point TENX_HOME at a fresh temp dir per call, which isolates
  * loadConfig, the self-upgrade update cache (collect-version's warn source),
  * and the advisor-history append side effect. The default-embedding provider
  * key is set via withEnv so collect-setup-smells' `embedding_key_missing`
@@ -47,11 +47,11 @@ const EMBED_KEY_NAME = getRecipe(DEFAULT_EMBEDDING_MODEL.split(':')[0]!)?.auth_e
 /** Fresh hermetic env per call: an explicit supported model and its embed key. */
 function hermeticEnv(): Record<string, string | undefined> {
   const home = emptyHome();
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_model: DEFAULT_EMBEDDING_MODEL }));
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_model: DEFAULT_EMBEDDING_MODEL }));
   return {
-    GBRAIN_HOME: home,
-    GBRAIN_EMBEDDING_MODEL: undefined,
+    TENX_HOME: home,
+    TENX_EMBEDDING_MODEL: undefined,
     ...(EMBED_KEY_NAME ? { [EMBED_KEY_NAME]: 'test-key-advisor-cli' } : {}),
   };
 }
@@ -253,7 +253,7 @@ describe('runAdvisorCli collector failure (#6936: a failed check must not read h
   test('--apply can never run a collector_failed finding', async () => {
     const spawnSpy = spyOn(childProcess, 'spawn');
     try {
-      await withEnv({ ...hermeticEnv(), GBRAIN_NON_INTERACTIVE: '1' }, async () => {
+      await withEnv({ ...hermeticEnv(), TENX_NON_INTERACTIVE: '1' }, async () => {
         const run = await withCollectors([throwingCollector], () =>
           runCaptured(fakeEngine(), ['--apply', 'collector_failed:throwing-check', '--yes']),
         );
@@ -276,17 +276,17 @@ describe('runAdvisorCli --apply', () => {
       return (realSpawn as (...a: unknown[]) => unknown)(cmd, args, opts);
     }) as never);
     try {
-      await withEnv({ ...hermeticEnv(), GBRAIN_NON_INTERACTIVE: '1' }, async () => {
+      await withEnv({ ...hermeticEnv(), TENX_NON_INTERACTIVE: '1' }, async () => {
         // pending_migration is the runnable finding (dispatch_id apply_migrations).
         const run = await runCaptured(fakeEngine({ schemaVersion: '1' }), ['--apply', 'apply_migrations', '--json']);
-        expect(run.stderrLines).toContain('About to run: gbrain apply-migrations --yes');
+        expect(run.stderrLines).toContain('About to run: tenxbrain apply-migrations --yes');
         expect(run.exitCode).toBe(3);
         const payload = JSON.parse(run.stdout);
         expect(payload).toMatchObject({ code: 'confirmation_required', effects: ['persistent_install'] });
-        expect(payload.fix.argv).toEqual(['gbrain', 'advisor', '--apply', 'apply_migrations', '--json', '--yes']);
-        expect(payload.user_message).toContain('gbrain apply-migrations --yes');
+        expect(payload.fix.argv).toEqual(['tenxbrain', 'advisor', '--apply', 'apply_migrations', '--json', '--yes']);
+        expect(payload.user_message).toContain('tenxbrain apply-migrations --yes');
         expect(payload.risk).toContain('Cost: no model spend');
-        expect(spawned.filter((c) => c[0] === 'gbrain')).toEqual([]);
+        expect(spawned.filter((c) => c[0] === 'tenxbrain')).toEqual([]);
       });
     } finally {
       spawnSpy.mockRestore();
@@ -303,11 +303,11 @@ describe('runAdvisorCli --apply', () => {
       return child;
     }) as never);
     try {
-      await withEnv({ ...hermeticEnv(), GBRAIN_NON_INTERACTIVE: '1' }, async () => {
+      await withEnv({ ...hermeticEnv(), TENX_NON_INTERACTIVE: '1' }, async () => {
         const run = await runCaptured(fakeEngine({ schemaVersion: '1' }), ['--apply', 'apply_migrations', '--yes']);
         expect(run.exitCode).toBe(0);
         expect(calls).toHaveLength(1);
-        expect(calls[0]).toMatchObject({ cmd: 'gbrain', args: ['apply-migrations', '--yes'], opts: { shell: false } });
+        expect(calls[0]).toMatchObject({ cmd: 'tenxbrain', args: ['apply-migrations', '--yes'], opts: { shell: false } });
       });
     } finally {
       spawnSpy.mockRestore();

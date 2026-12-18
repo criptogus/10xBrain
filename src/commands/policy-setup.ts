@@ -1,13 +1,13 @@
 /**
- * gbrain policy setup --harness and gbrain policy test (three-features plan item 10; R2-I, R2-N).
+ * tenxbrain policy setup --harness and tenxbrain policy test (three-features plan item 10; R2-I, R2-N).
  *
  * setup turns enforcement on for one harness in four steps, each idempotent, so the printed continuation (the same
  * command again) finishes whatever is left and keeps what is done:
  *   1. policy: keep the served owner policy, or apply a preset (--preset, or ask-all when there is none). A preset that
  *      only narrows applies without a code; a widening one stays pending with the owner's command.
  *   2. hooks: the PreToolUse and PostToolUse hooks for Claude Code or Codex (setup/policy-hook.ts syncPolicyHook, written
- *      once, Codex trust entries owned by their hash), or, for OpenClaw, a check that the gbrain plugin carrying the
- *      before_tool_call gate is installed (gbrain setup openclaw installs it).
+ *      once, Codex trust entries owned by their hash), or, for OpenClaw, a check that the tenxbrain plugin carrying the
+ *      before_tool_call gate is installed (tenxbrain setup openclaw installs it).
  *   3. enforcement: enforced, which asks the owner for the one code (a terminal with no agent marker).
  *   4. served: publish served.json, the file the hooks fall back to.
  * The answer names each step's state, the effective protection (active, restart, needs_retrust or not_active), the
@@ -50,18 +50,18 @@ export interface PolicySetupOptions {
   harness: HookHarness;
   preset?: string;
   dryRun?: boolean;
-  gbrainBin: string | null;
-  gbrainHome?: string;
+  tenxbrainBin: string | null;
+  tenxbrainHome?: string;
   probe?: TerminalProbe;
   paths?: PolicyHookPaths;
   /** The served.json home (default: this install's). */
   home?: string;
-  /** OpenClaw: the installed gbrain plugin code version (test seam; default reads OpenClaw's plugin dir). */
+  /** OpenClaw: the installed tenxbrain plugin code version (test seam; default reads OpenClaw's plugin dir). */
   openclawPlugin?: () => number | null;
 }
 
 function argvOf(o: PolicySetupOptions): string[] {
-  return ['gbrain', 'policy', 'setup', '--harness', o.harness, ...(o.preset ? ['--preset', o.preset] : [])];
+  return ['tenxbrain', 'policy', 'setup', '--harness', o.harness, ...(o.preset ? ['--preset', o.preset] : [])];
 }
 
 /** One line per step, before anything is written: the plan the owner approves with the one code. */
@@ -71,11 +71,11 @@ export async function setupPlan(engine: BrainEngine, o: PolicySetupOptions): Pro
   const map = await readToolMap(engine);
   const preset = o.preset ?? (owner.state === 'none' ? DEFAULT_PRESET : null);
   return [
-    `gbrain policy setup --harness ${o.harness} will:`,
+    `tenxbrain policy setup --harness ${o.harness} will:`,
     `  1. policy: ${preset ? `apply the ${preset} preset (no code when it only narrows what agents may do)` : `keep the owner policy (${owner.state}${owner.served_revision ? `, revision ${owner.served_revision}` : ''})`}`,
-    `  2. hooks: ${o.harness === 'openclaw' ? 'check that gbrain\'s OpenClaw plugin (its before_tool_call gate) is installed' : `write gbrain's PreToolUse and PostToolUse hooks for ${o.harness}`}`,
+    `  2. hooks: ${o.harness === 'openclaw' ? 'check that tenxbrain\'s OpenClaw plugin (its before_tool_call gate) is installed' : `write tenxbrain's PreToolUse and PostToolUse hooks for ${o.harness}`}`,
     `  3. enforcement: ${mode === 'enforced' ? 'already enforced' : `${mode} → enforced (asks you for one code)`}`,
-    '  4. served: publish served.json, which the hooks read when gbrain serve is not running',
+    '  4. served: publish served.json, which the hooks read when tenxbrain serve is not running',
     `  Tool map (${map.source === 'owner' ? 'yours' : 'the shipped default'}): ${map.entries.map(e => `${e.id} → ${e.verb}`).join(', ')}`,
   ];
 }
@@ -96,13 +96,13 @@ export async function policySetup(engine: BrainEngine, o: PolicySetupOptions): P
   const presetName = o.preset ?? (owner.state === 'none' ? DEFAULT_PRESET : undefined);
   if (presetName) {
     const preset = findPreset(presetName);
-    if (!preset) throw opError('invalid_params', `Unknown preset ${presetName}.`, `Run gbrain policy presets; known: ${POLICY_PRESETS.map(p => p.name).join(', ')}.`);
+    if (!preset) throw opError('invalid_params', `Unknown preset ${presetName}.`, `Run tenxbrain policy presets; known: ${POLICY_PRESETS.map(p => p.name).join(', ')}.`);
     if (o.dryRun) steps.push({ step: 'policy', state: 'planned', detail: `apply the ${preset.name} preset` });
     else try {
       const layered = layerPreset(preset, owner.approval);
-      const r = await applyPolicyChange(engine, { scope: 'owner', rules: layered.rules, preset: layered.preset, narrowingOnly: true, probe: o.probe, change: `set to the ${preset.name} preset by gbrain policy setup` });
+      const r = await applyPolicyChange(engine, { scope: 'owner', rules: layered.rules, preset: layered.preset, narrowingOnly: true, probe: o.probe, change: `set to the ${preset.name} preset by tenxbrain policy setup` });
       steps.push({ step: 'policy', state: r.status === 'unchanged' ? 'kept' : 'done', detail: r.status === 'unchanged' ? `already ${preset.name}` : `now ${preset.name} (revision ${r.revision})` });
-    } catch (e) { fail('policy', e, confirmNext(e) ?? ['gbrain', 'policy', 'init', '--preset', preset.name]); }
+    } catch (e) { fail('policy', e, confirmNext(e) ?? ['tenxbrain', 'policy', 'init', '--preset', preset.name]); }
   } else if (owner.state === 'ok') steps.push({ step: 'policy', state: 'kept', detail: `serving revision ${owner.served_revision}` });
   else steps.push({ step: 'policy', state: 'pending', detail: `the owner policy is ${owner.state}, so agents get ask-first answers until the owner fixes it`, ...(stateFix(owner)?.argv ? { next: stateFix(owner)!.argv! } : {}) });
 
@@ -114,11 +114,11 @@ export async function policySetup(engine: BrainEngine, o: PolicySetupOptions): P
     try { version = (o.openclawPlugin ?? (await import('../core/setup/openclaw-skill-plugin.ts')).openclawLoaderVersion)(); } catch { version = null; }
     const ok = version !== null && version >= need;
     hookState = ok ? 'active' : 'missing';
-    steps.push(ok ? { step: 'hooks', state: 'kept', detail: `gbrain's OpenClaw plugin (code ${version}) gates before_tool_call` }
-      : { step: 'hooks', state: 'pending', detail: version === null ? 'gbrain\'s OpenClaw plugin is not installed, so nothing gates OpenClaw\'s tool calls'
-        : `gbrain's OpenClaw plugin is code ${version}, older than this gbrain's policy gate (code ${need}: stale-copy gating and dispatched MCP tool names)`, next: ['gbrain', 'setup', 'openclaw'] });
+    steps.push(ok ? { step: 'hooks', state: 'kept', detail: `tenxbrain's OpenClaw plugin (code ${version}) gates before_tool_call` }
+      : { step: 'hooks', state: 'pending', detail: version === null ? 'tenxbrain\'s OpenClaw plugin is not installed, so nothing gates OpenClaw\'s tool calls'
+        : `tenxbrain's OpenClaw plugin is code ${version}, older than this tenxbrain's policy gate (code ${need}: stale-copy gating and dispatched MCP tool names)`, next: ['tenxbrain', 'setup', 'openclaw'] });
   } else {
-    const out = syncPolicyHook({ harness: o.harness, gbrainBin: o.gbrainBin, ...(o.gbrainHome ? { gbrainHome: o.gbrainHome } : {}), ...(o.paths ? { paths: o.paths } : {}), dryRun: o.dryRun, rerun: argvOf(o).join(' ') });
+    const out = syncPolicyHook({ harness: o.harness, tenxbrainBin: o.tenxbrainBin, ...(o.tenxbrainHome ? { tenxbrainHome: o.tenxbrainHome } : {}), ...(o.paths ? { paths: o.paths } : {}), dryRun: o.dryRun, rerun: argvOf(o).join(' ') });
     if (out.action === 'print') { diagnostic ??= out.detail; steps.push({ step: 'hooks', state: 'failed', detail: out.detail, ...(out.next ? { next: out.next.split(' ') } : {}) }); }
     else steps.push({ step: 'hooks', state: o.dryRun ? 'planned' : out.action === 'keep' ? 'kept' : 'done', detail: out.detail });
     if (!o.dryRun) {
@@ -135,7 +135,7 @@ export async function policySetup(engine: BrainEngine, o: PolicySetupOptions): P
   else try {
     await setEnforcement(engine, 'enforced', { probe: o.probe });
     steps.push({ step: 'enforcement', state: 'done', detail: `${before.mode} → enforced` });
-  } catch (e) { fail('enforcement', e, confirmNext(e) ?? ['gbrain', 'policy', 'enforce', 'enforced']); }
+  } catch (e) { fail('enforcement', e, confirmNext(e) ?? ['tenxbrain', 'policy', 'enforce', 'enforced']); }
 
   // 4. served
   if (o.dryRun) steps.push({ step: 'served', state: 'planned', detail: 'publish served.json' });
@@ -154,9 +154,9 @@ export async function policySetup(engine: BrainEngine, o: PolicySetupOptions): P
 
 export function describeSetup(r: PolicySetupResult): string {
   const label: Record<Protection, string> = {
-    active: `${r.harness} is protected: its tool calls go through gbrain's policy hook.`,
+    active: `${r.harness} is protected: its tool calls go through tenxbrain's policy hook.`,
     restart: `${r.harness} is protected from its next session: start a new session so it loads the hook.`,
-    needs_retrust: 'Codex does not trust gbrain\'s policy hook yet: trust it in Codex\'s /hooks, then run this again.',
+    needs_retrust: 'Codex does not trust tenxbrain\'s policy hook yet: trust it in Codex\'s /hooks, then run this again.',
     not_active: `${r.harness} is not protected yet: the steps below are left.`,
   };
   return [...r.steps.map(s => `${s.step}: ${s.state} (${s.detail})${s.next ? `. Next: ${s.next.join(' ')}` : ''}`), label[r.protection],
@@ -172,7 +172,7 @@ export interface PolicyTestResult {
   output: string;
 }
 
-/** gbrain policy test: the hook's answer for one call, with serve's logic and from served.json; reads only. */
+/** tenxbrain policy test: the hook's answer for one call, with serve's logic and from served.json; reads only. */
 export async function policyTest(engine: BrainEngine, o: { tool: string; input: unknown; harness: HookHarness; home?: string }): Promise<PolicyTestResult> {
   const preview = await previewPreTool(engine, { harness: o.harness, tool: o.tool, input: o.input });
   const read = readServedFile(o.home);
@@ -190,7 +190,7 @@ export async function policyTest(engine: BrainEngine, o: { tool: string; input: 
 
 export function describeTest(r: PolicyTestResult): string {
   return [`${r.tool}: ${r.mapped ? `mapped by ${r.mapped.entry} (${r.mapped.verb})` : 'unmapped'}`,
-    `With gbrain serve: ${r.serve.decision}${r.serve.reason ? ` (${r.serve.reason})` : ''}`,
+    `With tenxbrain serve: ${r.serve.decision}${r.serve.reason ? ` (${r.serve.reason})` : ''}`,
     `Without it (served.json ${r.file.state}): ${r.file.decision}${r.file.reason ? ` (${r.file.reason})` : ''}`,
     `${r.harness} reads: ${r.output || '(nothing: no opinion)'}`].join('\n');
 }

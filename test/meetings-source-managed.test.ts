@@ -25,13 +25,13 @@ const meetings = [{ id: 'mtg-man111', title: 'Managed planning', date: NOW - DAY
 
 const fetchImpl = async (_url: string, init: RequestInit) => {
   const { query, variables } = JSON.parse(String(init.body)) as { query: string; variables: Record<string, unknown> };
-  if (query.includes('GbrainUser')) return json({ data: { user: { user_id: 'u-managed', email: OWNER, name: 'Owner Example' } } });
-  if (query.includes('GbrainTranscripts')) return json({ data: { transcripts: Number(variables.skip) > 0 ? [] : meetings.map(m => ({ id: m.id, title: m.title, date: m.date })) } });
+  if (query.includes('tenxbrainUser')) return json({ data: { user: { user_id: 'u-managed', email: OWNER, name: 'Owner Example' } } });
+  if (query.includes('tenxbrainTranscripts')) return json({ data: { transcripts: Number(variables.skip) > 0 ? [] : meetings.map(m => ({ id: m.id, title: m.title, date: m.date })) } });
   const m = meetings.find(x => x.id === variables.id)!;
   return json({ data: { transcript: { id: m.id, title: m.title, date: m.date, duration: 30, organizer_email: OWNER, participants: [OWNER],
     meeting_attendees: [{ email: OWNER, displayName: 'Owner Example' }], summary: { overview: 'Managed summary.', action_items: [], keywords: [] } } } });
 };
-const provider = () => firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'gbrain-test', fetchImpl, sleep: async () => {} });
+const provider = () => firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'tenxbrain-test', fetchImpl, sleep: async () => {} });
 
 async function managedSource(engine: BrainEngine, id: string, config: Record<string, unknown>) {
   await disposePersistenceConsumer(engine);

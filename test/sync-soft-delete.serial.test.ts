@@ -11,7 +11,7 @@
  * within the window revives the page via putPage's upsert.
  *
  * Serial-file requirement: the decompose tests write real rows to the
- * sync-failure ledger under the gbrain home — GBRAIN_HOME is isolated per
+ * sync-failure ledger under the tenxbrain home — TENX_HOME is isolated per
  * test, mirroring test/sync-rename-reconcile.serial.test.ts.
  *
  * Under test (orchestration-level, real performSync):
@@ -26,7 +26,7 @@
  *      (searchKeyword arm) and get_links/get_backlinks results — pins that
  *      the closed #1702 class STAYS closed for the new sync path.
  *   5. E1: the rename lane meeting a soft-deleted row (out-of-band
- *      `gbrain delete` between syncs, then git mv) converges with a live
+ *      `tenxbrain delete` between syncs, then git mv) converges with a live
  *      page at the destination and no live duplicate.
  */
 
@@ -42,7 +42,7 @@ import { performSync } from '../src/commands/sync.ts';
 let engine: PGLiteEngine;
 const repos: string[] = [];
 let tmpHome: string;
-const originalGbrainHome = process.env.GBRAIN_HOME;
+const originaltenxbrainHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -55,14 +55,14 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-4587-home-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-4587-home-'));
+  process.env.TENX_HOME = tmpHome;
   await resetPgliteState(engine);
 });
 
 afterEach(() => {
-  if (originalGbrainHome !== undefined) process.env.GBRAIN_HOME = originalGbrainHome;
-  else delete process.env.GBRAIN_HOME;
+  if (originaltenxbrainHome !== undefined) process.env.TENX_HOME = originaltenxbrainHome;
+  else delete process.env.TENX_HOME;
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }
   while (repos.length) {
     const d = repos.pop();
@@ -73,7 +73,7 @@ afterEach(() => {
 const SYNC_OPTS = { noPull: true, noEmbed: true, noExtract: true, sourceId: 'default' } as const;
 
 function mkRepo(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-4587-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-4587-'));
   repos.push(dir);
   execSync('git init', { cwd: dir, stdio: 'pipe' });
   execSync('git config user.email "test@test.com"', { cwd: dir, stdio: 'pipe' });
@@ -128,7 +128,7 @@ describe('#4587: removed-file drain soft-deletes (72h recovery)', () => {
     const repo = mkRepo({ 'notes/pre-deleted.md': '# Pre\n\noperator removed me already\n' });
     await performSync(engine, { repoPath: repo, ...SYNC_OPTS });
 
-    // Operator soft-deletes between syncs (gbrain delete semantics).
+    // Operator soft-deletes between syncs (tenxbrain delete semantics).
     expect(await engine.softDeletePage('notes/pre-deleted', { sourceId: 'default' })).not.toBeNull();
     const before = await engine.executeRaw<{ deleted_at: string | Date }>(
       `SELECT deleted_at FROM pages WHERE source_id = 'default' AND slug = 'notes/pre-deleted'`,
@@ -365,7 +365,7 @@ describe('#4587: full-sync reconcile + unsyncable lane are SOFT, purge window is
     commitAll(repo, 'junk lands');
     await performSync(engine, { repoPath: repo, ...SYNC_OPTS });
 
-    // …but a pre-gate gbrain had already ingested it (seed the poisoned row).
+    // …but a pre-gate tenxbrain had already ingested it (seed the poisoned row).
     await engine.putPage(JUNK_SLUG, {
       type: 'note',
       title: 'Poisoned page',

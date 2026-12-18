@@ -1,8 +1,8 @@
 # Schema detect page-shape reads (`schema_detect.rs`)
 
-`gbrain schema detect` (src/core/schema-pack/detect.ts) reads the shape of one source's pages to suggest a schema pack.
+`10xbrain schema detect` (src/core/schema-pack/detect.ts) reads the shape of one source's pages to suggest a schema pack.
 The three members are typed engine members with one SQL implementation for PGLite and Postgres
-(src/core/engine-sql/schema-detect.ts). The Rust store serves them from `rust/crates/gbrain-store/src/schema_detect.rs`.
+(src/core/engine-sql/schema-detect.ts). The Rust store serves them from `rust/crates/10xbrain-store/src/schema_detect.rs`.
 They read the page records only; no record of their own is stored.
 
 | Member | Result |

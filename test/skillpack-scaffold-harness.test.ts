@@ -3,9 +3,9 @@
  * peeled arg parsers, the flag registry, per-harness defaults, the stub
  * preflight refusal, receipts, and the post-peel dispatch smoke [ENG-E5]).
  *
- * Hermetic: HOME and GBRAIN_HOME pinned to tempdirs in every spawn — the
+ * Hermetic: HOME and TENX_HOME pinned to tempdirs in every spawn — the
  * claude-code default dest derives from HOME (host-specs HOME-env-first
- * discipline) and bridge state lives under GBRAIN_HOME/.gbrain.
+ * discipline) and bridge state lives under TENX_HOME/.tenxbrain.
  */
 
 import { describe, expect, test, afterEach } from 'bun:test';
@@ -23,11 +23,11 @@ afterEach(() => {
   for (const d of cleanups.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-function homes(): { home: string; gbrainHome: string } {
+function homes(): { home: string; tenxbrainHome: string } {
   const home = mkdtempSync(join(tmpdir(), 'gb-harness-cli-home-'));
-  const gbrainHome = mkdtempSync(join(tmpdir(), 'gb-harness-cli-gb-'));
-  cleanups.push(home, gbrainHome);
-  return { home, gbrainHome };
+  const tenxbrainHome = mkdtempSync(join(tmpdir(), 'gb-harness-cli-gb-'));
+  cleanups.push(home, tenxbrainHome);
+  return { home, tenxbrainHome };
 }
 
 function run(args: string[], env: Record<string, string>) {
@@ -41,9 +41,9 @@ function run(args: string[], env: Record<string, string>) {
 }
 
 describe('scaffold --harness claude-code', () => {
-  test('defaults: coding-agent persona into HOME/.claude/skills; state under GBRAIN_HOME; idempotent re-run', () => {
-    const { home, gbrainHome } = homes();
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome, CLAUDE_CONFIG_DIR: '' };
+  test('defaults: coding-agent persona into HOME/.claude/skills; state under TENX_HOME; idempotent re-run', () => {
+    const { home, tenxbrainHome } = homes();
+    const env = { HOME: home, TENX_HOME: tenxbrainHome, CLAUDE_CONFIG_DIR: '' };
 
     const r1 = run(['scaffold', '--harness', 'claude-code', '--json'], env);
     expect(r1.code, r1.stderr).toBe(0);
@@ -58,8 +58,8 @@ describe('scaffold --harness claude-code', () => {
     expect(existsSync(join(home, '.claude', 'skills', 'conventions'))).toBe(true);
     // Lane exclusion holds end-to-end: no repo-dev skill in a harness dir.
     expect(existsSync(join(home, '.claude', 'skills', 'testing'))).toBe(false);
-    // State landed under GBRAIN_HOME.
-    const statePath = join(gbrainHome, '.gbrain', 'skillpack-bridge-state.json');
+    // State landed under TENX_HOME.
+    const statePath = join(tenxbrainHome, '.tenxbrain', 'skillpack-bridge-state.json');
     expect(existsSync(statePath)).toBe(true);
     const state = JSON.parse(readFileSync(statePath, 'utf-8'));
     expect(state.entries[0].harness).toBe('claude-code');
@@ -72,10 +72,10 @@ describe('scaffold --harness claude-code', () => {
   }, 180_000);
 
   test('--dry-run writes nothing', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const r = run(['scaffold', '--harness', 'claude-code', '--dry-run', '--json'], {
       HOME: home,
-      GBRAIN_HOME: gbrainHome,
+      TENX_HOME: tenxbrainHome,
       CLAUDE_CONFIG_DIR: '',
     });
     expect(r.code, r.stderr).toBe(0);
@@ -85,10 +85,10 @@ describe('scaffold --harness claude-code', () => {
 
 describe('retired harness destinations (#10098)', () => {
   test('remove retires deleted installs from status and distinguishes shared-only entries', () => {
-    const { home, gbrainHome } = homes();
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome, CLAUDE_CONFIG_DIR: '' };
+    const { home, tenxbrainHome } = homes();
+    const env = { HOME: home, TENX_HOME: tenxbrainHome, CLAUDE_CONFIG_DIR: '' };
     const destinations = [join(home, 'first'), join(home, 'second')];
-    const statePath = join(gbrainHome, '.gbrain', 'skillpack-bridge-state.json');
+    const statePath = join(tenxbrainHome, '.tenxbrain', 'skillpack-bridge-state.json');
     for (const dest of destinations) {
       const installed = run(['scaffold', '--harness', 'claude-code', '--skill', 'query', '--dest', dest], env);
       expect(installed.code, installed.stderr).toBe(0);
@@ -126,9 +126,9 @@ describe('retired harness destinations (#10098)', () => {
 
 describe('refusals (typed, actionable)', () => {
   test('codex/opencode without a dest exit 2 naming the observation-run gap', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     for (const h of ['codex', 'opencode']) {
-      const r = run(['scaffold', '--harness', h], { HOME: home, GBRAIN_HOME: gbrainHome });
+      const r = run(['scaffold', '--harness', h], { HOME: home, TENX_HOME: tenxbrainHome });
       expect(r.code).toBe(2);
       expect(r.stderr).toContain('no attested native skills dir');
       expect(r.stderr).toContain('observation run');
@@ -136,46 +136,46 @@ describe('refusals (typed, actionable)', () => {
   }, 120_000);
 
   test('unknown persona exits 2 listing the valid choices', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     cleanups.push(dest);
     const r = run(['scaffold', '--harness', 'claude-code', '--persona', 'nope', '--dest', dest], {
       HOME: home,
-      GBRAIN_HOME: gbrainHome,
+      TENX_HOME: tenxbrainHome,
     });
     expect(r.code).toBe(2);
     expect(r.stderr).toContain('coding-agent');
   }, 120_000);
 
   test('--skill testing is refused with the recorded lane-exclusion reason [OV5]', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     cleanups.push(dest);
     const r = run(['scaffold', '--harness', 'claude-code', '--skill', 'testing', '--dest', dest], {
       HOME: home,
-      GBRAIN_HOME: gbrainHome,
+      TENX_HOME: tenxbrainHome,
     });
     expect(r.code).toBe(2);
     expect(r.stderr).toContain('excluded from the plugin lane');
   }, 120_000);
 
   test('--stub with the publish gate off exits 2 with the exact enable command [D3B preflight]', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     cleanups.push(dest);
     const r = run(['scaffold', '--harness', 'claude-code', '--stub', '--skill', 'query', '--dest', dest], {
       HOME: home,
-      GBRAIN_HOME: gbrainHome,
+      TENX_HOME: tenxbrainHome,
     });
     expect(r.code).toBe(2);
     expect(r.stderr).toContain('mcp.publish_skills');
-    expect(r.stderr).toContain('gbrain config set mcp.publish_skills true');
+    expect(r.stderr).toContain('tenxbrain config set mcp.publish_skills true');
     expect(existsSync(join(dest, 'query'))).toBe(false); // dead pointers never land
   }, 120_000);
 
   test('unknown --harness value exits 2 naming the valid set', () => {
-    const { home, gbrainHome } = homes();
-    const r = run(['scaffold', '--harness', 'pi'], { HOME: home, GBRAIN_HOME: gbrainHome });
+    const { home, tenxbrainHome } = homes();
+    const r = run(['scaffold', '--harness', 'pi'], { HOME: home, TENX_HOME: tenxbrainHome });
     expect(r.code).toBe(2);
     expect(r.stderr).toContain('claude-code');
   }, 120_000);
@@ -183,10 +183,10 @@ describe('refusals (typed, actionable)', () => {
 
 describe('remove --harness', () => {
   test('removes only ledger-owned files and updates state', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     cleanups.push(dest);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     const r1 = run(['scaffold', '--harness', 'claude-code', '--skill', 'query', '--skill', 'ingest', '--dest', dest, '--json'], env);
     expect(r1.code, r1.stderr).toBe(0);
 
@@ -200,16 +200,16 @@ describe('remove --harness', () => {
   }, 180_000);
 
   test('bare remove prints usage and exits 2', () => {
-    const { home, gbrainHome } = homes();
-    const r = run(['remove'], { HOME: home, GBRAIN_HOME: gbrainHome });
+    const { home, tenxbrainHome } = homes();
+    const r = run(['remove'], { HOME: home, TENX_HOME: tenxbrainHome });
     expect(r.code).toBe(2);
   }, 120_000);
 });
 
 describe('post-peel dispatch smoke [ENG-E5]', () => {
   test('help surfaces route through the façade and mention the harness lane', () => {
-    const { home, gbrainHome } = homes();
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const { home, tenxbrainHome } = homes();
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     const top = run(['--help'], env);
     expect(top.code).toBe(0);
     expect(top.stdout).toContain('scaffold --harness');
@@ -226,8 +226,8 @@ describe('post-peel dispatch smoke [ENG-E5]', () => {
   }, 180_000);
 
   test('the v0.33 removal contract is untouched: install/uninstall still exit 2', () => {
-    const { home, gbrainHome } = homes();
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const { home, tenxbrainHome } = homes();
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     const i = run(['install'], env);
     expect(i.code).toBe(2);
     expect(i.stderr).toContain('removed in v0.33');
@@ -239,11 +239,11 @@ describe('post-peel dispatch smoke [ENG-E5]', () => {
 
 describe('scaffold --harness openclaw (workspace delegation)', () => {
   test('default installs the brain-first core only; --all installs the full bundle', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const ws = mkdtempSync(join(tmpdir(), 'gb-harness-ws-'));
     const full = mkdtempSync(join(tmpdir(), 'gb-harness-ws-'));
     cleanups.push(ws, full);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     const r = run(['scaffold', '--harness', 'openclaw', '--workspace', ws, '--json'], env);
     expect(r.code, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout).persona).toBe('core');
@@ -258,30 +258,30 @@ describe('scaffold --harness openclaw (workspace delegation)', () => {
   }, 120_000);
 
   test('--skill picks filter the workspace scaffold; plugin-lane additions are reported skipped, not thrown', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const ws = mkdtempSync(join(tmpdir(), 'gb-harness-ws-'));
     cleanups.push(ws);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
-    // gbrain-upgrade is a plugin-lane ADDITION (absent from the openclaw
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
+    // tenxbrain-upgrade is a plugin-lane ADDITION (absent from the openclaw
     // bundle): the openclaw path must skip-and-report it, never throw.
     const r = run(
-      ['scaffold', '--harness', 'openclaw', '--workspace', ws, '--skill', 'query', '--skill', 'gbrain-upgrade', '--json'],
+      ['scaffold', '--harness', 'openclaw', '--workspace', ws, '--skill', 'query', '--skill', 'tenxbrain-upgrade', '--json'],
       env,
     );
     expect(r.code, r.stderr).toBe(0);
     const receipt = JSON.parse(r.stdout);
-    expect(receipt.openclaw_skipped).toEqual(['gbrain-upgrade']);
+    expect(receipt.openclaw_skipped).toEqual(['tenxbrain-upgrade']);
     expect(existsSync(join(ws, 'skills', 'query', 'SKILL.md'))).toBe(true);
-    expect(existsSync(join(ws, 'skills', 'gbrain-upgrade'))).toBe(false);
+    expect(existsSync(join(ws, 'skills', 'tenxbrain-upgrade'))).toBe(false);
     expect(existsSync(join(ws, 'skills', 'conventions'))).toBe(true);
   }, 120_000);
 
   test('all-additions selection refuses with a clear error; --stub and --dest are refused', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const ws = mkdtempSync(join(tmpdir(), 'gb-harness-ws-'));
     cleanups.push(ws);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
-    const none = run(['scaffold', '--harness', 'openclaw', '--workspace', ws, '--skill', 'gbrain-upgrade'], env);
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
+    const none = run(['scaffold', '--harness', 'openclaw', '--workspace', ws, '--skill', 'tenxbrain-upgrade'], env);
     expect(none.code).toBe(2);
     expect(none.stderr).toContain('plugin-lane additions');
     const stub = run(['scaffold', '--harness', 'openclaw', '--workspace', ws, '--stub'], env);
@@ -295,12 +295,12 @@ describe('scaffold --harness openclaw (workspace delegation)', () => {
 
 describe('remaining CLI gaps (coverage audit)', () => {
   test('--scope project lands under <workspace>/.claude/skills', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const ws = mkdtempSync(join(tmpdir(), 'gb-harness-proj-'));
     cleanups.push(ws);
     const r = run(
       ['scaffold', '--harness', 'claude-code', '--scope', 'project', '--workspace', ws, '--skill', 'query', '--json'],
-      { HOME: home, GBRAIN_HOME: gbrainHome },
+      { HOME: home, TENX_HOME: tenxbrainHome },
     );
     expect(r.code, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout).dest).toBe(join(ws, '.claude', 'skills'));
@@ -308,10 +308,10 @@ describe('remaining CLI gaps (coverage audit)', () => {
   }, 120_000);
 
   test('remove --harness without --skill removes every owned slug', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     cleanups.push(dest);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     expect(run(['scaffold', '--harness', 'claude-code', '--skill', 'query', '--skill', 'ingest', '--dest', dest], env).code).toBe(0);
     const r = run(['remove', '--harness', 'claude-code', '--dest', dest, '--json'], env);
     expect(r.code, r.stderr).toBe(0);
@@ -325,11 +325,11 @@ describe('remaining CLI gaps (coverage audit)', () => {
   }, 180_000);
 
   test('skillpack status renders the installed-bridges section', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     const ws = mkdtempSync(join(tmpdir(), 'gb-harness-ws-'));
     cleanups.push(dest, ws);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     expect(run(['scaffold', '--harness', 'claude-code', '--skill', 'query', '--dest', dest], env).code).toBe(0);
     const r = run(['status', '--workspace', ws, '--json'], env);
     expect(r.code, r.stderr).toBe(0);
@@ -341,20 +341,20 @@ describe('remaining CLI gaps (coverage audit)', () => {
   }, 120_000);
 
   test('stub preflight gate 2: an unservable slug is refused with the skills_dir hint', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     const emptyDir = mkdtempSync(join(tmpdir(), 'gb-harness-empty-'));
     cleanups.push(dest, emptyDir);
     // Publish gate ON via the file plane; skills dir pointed at an EMPTY dir
     // so every slug is unservable from the server's perspective.
-    mkdirSync(join(gbrainHome, '.gbrain'), { recursive: true });
+    mkdirSync(join(tenxbrainHome, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(gbrainHome, '.gbrain', 'config.json'),
+      join(tenxbrainHome, '.tenxbrain', 'config.json'),
       JSON.stringify({ mcp: { publish_skills: true, skills_dir: emptyDir } }),
     );
     const r = run(['scaffold', '--harness', 'claude-code', '--stub', '--skill', 'query', '--dest', dest], {
       HOME: home,
-      GBRAIN_HOME: gbrainHome,
+      TENX_HOME: tenxbrainHome,
     });
     expect(r.code).toBe(2);
     expect(r.stderr).toContain('cannot serve');
@@ -363,10 +363,10 @@ describe('remaining CLI gaps (coverage audit)', () => {
   }, 120_000);
 
   test('reference --harness: positional slug lens + apply guard requires a single skill', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     cleanups.push(dest);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     expect(run(['scaffold', '--harness', 'claude-code', '--skill', 'query', '--dest', dest], env).code).toBe(0);
     const ref = run(['reference', '--harness', 'claude-code', '--dest', dest, 'query', '--json'], env);
     expect(ref.code, ref.stderr).toBe(0);
@@ -382,9 +382,9 @@ describe('remaining CLI gaps (coverage audit)', () => {
 
 describe('review-driven CLI hardening', () => {
   test('active shared brain installs a live source-bound router only after follow approval and cleanly opts out', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-shared-harness-dest-')); cleanups.push(dest);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome, GBRAIN_SOURCE: 'default', GBRAIN_BRAIN_ID: 'host' };
+    const env = { HOME: home, TENX_HOME: tenxbrainHome, TENX_SOURCE: 'default', TENX_BRAIN_ID: 'host' };
     const init = spawnSync('bun', [CLI, 'init', '--pglite', '--no-embedding', '--non-interactive'], {
       encoding: 'utf8', cwd: REPO_ROOT, env: { ...process.env, ...env }, timeout: 120_000,
     });
@@ -405,7 +405,7 @@ describe('review-driven CLI hardening', () => {
     expect(readFileSync(receipt.native_router_path, 'utf8')).toContain(receipt.launcher);
     expect(readFileSync(receipt.native_router_path, 'utf8')).toContain('sync-brain-skills');
     const invoke = (args: string[]) => spawnSync(receipt.launcher, args, {
-      encoding: 'utf8', cwd: '/', env: { ...process.env, ...env, GBRAIN_SOURCE: 'wrong-source', GBRAIN_BRAIN_ID: 'wrong-brain' }, timeout: 120_000,
+      encoding: 'utf8', cwd: '/', env: { ...process.env, ...env, TENX_SOURCE: 'wrong-source', TENX_BRAIN_ID: 'wrong-brain' }, timeout: 120_000,
     });
     const sync = invoke(['sync-brain-skills', '--installation-id', receipt.installation_id,
       '--enrollment-epoch', String(receipt.enrollment_epoch), '--json']);
@@ -438,15 +438,15 @@ describe('review-driven CLI hardening', () => {
   }, 180_000);
 
   test('openclaw --persona path: lane additions inside the persona are skipped-and-reported', () => {
-    const { home, gbrainHome } = homes();
+    const { home, tenxbrainHome } = homes();
     const ws = mkdtempSync(join(tmpdir(), 'gb-harness-ws-'));
     cleanups.push(ws);
-    // daily-driver contains gbrain-advisor — verify whether it's an addition;
+    // daily-driver contains tenxbrain-advisor — verify whether it's an addition;
     // the receipt's openclaw_skipped must exactly equal the persona's
     // lane-addition subset (possibly empty), and the run must not throw.
     const r = run(['scaffold', '--harness', 'openclaw', '--workspace', ws, '--persona', 'daily-driver', '--json'], {
       HOME: home,
-      GBRAIN_HOME: gbrainHome,
+      TENX_HOME: tenxbrainHome,
     });
     expect(r.code, r.stderr).toBe(0);
     const receipt = JSON.parse(r.stdout);
@@ -458,8 +458,8 @@ describe('review-driven CLI hardening', () => {
   }, 120_000);
 
   test('unexpected positionals are rejected with a --skill hint (scaffold + remove)', () => {
-    const { home, gbrainHome } = homes();
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const { home, tenxbrainHome } = homes();
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     const sc = run(['scaffold', '--harness', 'claude-code', 'query'], env);
     expect(sc.code).toBe(2);
     expect(sc.stderr).toContain("unexpected argument 'query'");
@@ -468,11 +468,11 @@ describe('review-driven CLI hardening', () => {
     expect(rm.stderr).toContain("unexpected argument 'query'");
   }, 120_000);
 
-  test('stub preflight honors the DB config plane (gbrain config set, no config.json key)', () => {
-    const { home, gbrainHome } = homes();
+  test('stub preflight honors the DB config plane (tenxbrain config set, no config.json key)', () => {
+    const { home, tenxbrainHome } = homes();
     const dest = mkdtempSync(join(tmpdir(), 'gb-harness-dest-'));
     cleanups.push(dest);
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome };
+    const env = { HOME: home, TENX_HOME: tenxbrainHome };
     // Initialize a PGLite brain and set the gate on the DB plane only.
     const init = spawnSync('bun', [CLI, 'init', '--pglite', '--db-only', '--no-embedding', '--non-interactive'], {
       encoding: 'utf8',
@@ -490,7 +490,7 @@ describe('review-driven CLI hardening', () => {
     expect(set.status, set.stderr).toBe(0);
     const r = run(['scaffold', '--harness', 'claude-code', '--stub', '--skill', 'query', '--dest', dest, '--json'], env);
     expect(r.code, r.stderr).toBe(0);
-    expect(readFileSync(join(dest, 'query', 'SKILL.md'), 'utf-8')).toContain('gbrain-skill-stub');
+    expect(readFileSync(join(dest, 'query', 'SKILL.md'), 'utf-8')).toContain('tenxbrain-skill-stub');
   }, 180_000);
 });
 
@@ -499,8 +499,8 @@ describe('review-driven CLI hardening', () => {
 // user passed.
 describe('reference --harness after a scaffold (#5912)', () => {
   test('no slug: the lens covers the installed skills, never the reserved shared-dep key', () => {
-    const { home, gbrainHome } = homes();
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome, CLAUDE_CONFIG_DIR: '' };
+    const { home, tenxbrainHome } = homes();
+    const env = { HOME: home, TENX_HOME: tenxbrainHome, CLAUDE_CONFIG_DIR: '' };
     const dest = join(home, 'dest');
     expect(run(['scaffold', '--harness', 'claude-code', '--skill', 'query', '--dest', dest], env).code).toBe(0);
     const all = run(['reference', '--harness', 'claude-code', '--dest', dest, '--json'], env);
@@ -512,8 +512,8 @@ describe('reference --harness after a scaffold (#5912)', () => {
   });
 
   test('no slug after a full remove falls back to the default selection instead of failing', () => {
-    const { home, gbrainHome } = homes();
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome, CLAUDE_CONFIG_DIR: '' };
+    const { home, tenxbrainHome } = homes();
+    const env = { HOME: home, TENX_HOME: tenxbrainHome, CLAUDE_CONFIG_DIR: '' };
     const dest = join(home, 'dest');
     expect(run(['scaffold', '--harness', 'claude-code', '--skill', 'query', '--dest', dest], env).code).toBe(0);
     expect(run(['remove', '--harness', 'claude-code', '--dest', dest, '--skill', 'query'], env).code).toBe(0);
@@ -523,12 +523,12 @@ describe('reference --harness after a scaffold (#5912)', () => {
   });
 
   test('the printed Update lens command runs verbatim with the scaffold\'s --dest', () => {
-    const { home, gbrainHome } = homes();
-    const env = { HOME: home, GBRAIN_HOME: gbrainHome, CLAUDE_CONFIG_DIR: '' };
+    const { home, tenxbrainHome } = homes();
+    const env = { HOME: home, TENX_HOME: tenxbrainHome, CLAUDE_CONFIG_DIR: '' };
     const dest = join(home, 'codex-skills');
     const s = run(['scaffold', '--harness', 'codex', '--skill', 'query', '--dest', dest], env);
     expect(s.code, s.stderr).toBe(0);
-    const hint = /Update lens: gbrain skillpack (.+?) \| remove: gbrain skillpack (.+)$/m.exec(s.stdout);
+    const hint = /Update lens: tenxbrain skillpack (.+?) \| remove: tenxbrain skillpack (.+)$/m.exec(s.stdout);
     expect(hint).not.toBeNull();
     for (const cmd of [hint![1], hint![2]]) expect(cmd).toContain(`--dest ${dest}`);
     const lens = run(hint![1].split(' '), env);

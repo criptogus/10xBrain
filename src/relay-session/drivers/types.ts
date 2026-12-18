@@ -1,6 +1,6 @@
 /**
  * Southbound SessionDriverAdapter SPI and worker config schema for
- * GBrain Agent Relay v2 (Section 5.1).
+ * TenxBrain Agent Relay v2 (Section 5.1).
  *
  * Strictly engine-free and zero external npm runtime dependencies.
  */

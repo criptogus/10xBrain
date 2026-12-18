@@ -1,6 +1,6 @@
 /**
  * System One S6 recall_needed wired through the real turn-context call site
- * (assembleTurnContext, the handler `gbrain serve` registers for the hook's
+ * (assembleTurnContext, the handler `tenxbrain serve` registers for the hook's
  * turn_context IPC kind) on PGLite with a fixture TypeSafe transport.
  *
  * Protects: all-off output is byte-identical and sends nothing; on mode fires
@@ -10,7 +10,7 @@
  * 5xx, budget, drift, egress, malformed, inactive, late fire) leaves the
  * reflex result unchanged; shadow changes nothing; the S6 deadline keeps the
  * IPC server budget from nulling the block; receipts carry no prompt text.
- * Serial: mutates GBRAIN_HOME and the process-global gateway.
+ * Serial: mutates TENX_HOME and the process-global gateway.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -90,9 +90,9 @@ async function receipts(): Promise<Array<Record<string, any>>> {
 const baselines: Record<string, string> = {};
 
 beforeAll(async () => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-decide-s6-'));
-  process.env.GBRAIN_HOME = home;
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-s6-'));
+  process.env.TENX_HOME = home;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -107,8 +107,8 @@ afterAll(async () => {
   __setDecideTransportForTests(null);
   resetGateway();
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -329,7 +329,7 @@ describe('through the IPC server (the serve handler shape the hook talks to)', (
   /** Server-side spans of the budgeted assembly (the handler the server's budget races), in ms. */
   const spans: number[] = [];
   async function serve(): Promise<{ sock: string; secret: string }> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-s6-ipc-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-s6-ipc-'));
     dirs.push(dir);
     const secret = ensureIpcSecret(dir);
     const sock = resolveSocketPath(dir);

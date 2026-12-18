@@ -14,7 +14,7 @@ import { inventorySkillpack } from '../src/core/shared-skills/setup-files.ts';
 import { checkSharedSkillsSources } from '../src/commands/doctor/checks/shared-skills.ts';
 import { runSourcesSharedSkills } from '../src/commands/sources-shared-skills.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-shared-optout-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-optout-'));
 const engines: Array<{ name: string; engine: BrainEngine }> = [];
 let closePg: (() => Promise<void>) | undefined;
 
@@ -49,7 +49,7 @@ function oversizedPack(name: string): string {
   return root;
 }
 
-test('on/off/status write and clear config.shared_skills and the migration policy follows, on both engines', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('on/off/status write and clear config.shared_skills and the migration policy follows, on both engines', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const { name, engine } of engines) {
     await resetDefault(engine);
     const initial = await readSharedSkillsSourceView(engine, 'default');
@@ -58,7 +58,7 @@ test('on/off/status write and clear config.shared_skills and the migration polic
     const off = await setSourceSharedSkills({ engine, remote: false }, 'default', false);
     expect({ name, changed: off.changed, configured: off.configured, mode: off.mode, code: off.reason_code })
       .toEqual({ name, changed: true, configured: false, mode: 'preserve_files', code: 'source_shared_skills_disabled' });
-    expect(off.reason).toContain('gbrain sources shared-skills default on');
+    expect(off.reason).toContain('tenxbrain sources shared-skills default on');
     expect(off.reason).toContain('docs/guides/shared-brain-skills.md#choose-which-sources-adopt-shared-skills');
     const [stored] = await engine.executeRaw<{ kind: string; value: string }>("SELECT jsonb_typeof(config->'shared_skills') AS kind, config->>'shared_skills' AS value FROM sources WHERE id='default'");
     expect({ name, ...stored }).toEqual({ name, kind: 'boolean', value: 'false' });
@@ -78,21 +78,21 @@ test('a remote caller is refused with a host_admin fix and a read-only verify; a
   const { engine } = engines[0]!;
   const refusal = await setSourceSharedSkills({ engine, remote: true }, 'default', false).catch(error => error);
   expect(refusal.code).toBe('trusted_local_only');
-  expect(refusal.fix).toMatchObject({ argv: ['gbrain', 'sources', 'shared-skills', 'default', 'off'], actor: 'host_admin',
-    verify: { argv: ['gbrain', 'sources', 'shared-skills', 'default', 'status', '--json'] } });
+  expect(refusal.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'shared-skills', 'default', 'off'], actor: 'host_admin',
+    verify: { argv: ['tenxbrain', 'sources', 'shared-skills', 'default', 'status', '--json'] } });
   expect(await engine.executeRaw("SELECT 1 FROM sources WHERE id='default' AND config ? 'shared_skills'")).toEqual([]);
   await expect(readSharedSkillsSourceView(engine, 'absent-source')).rejects.toMatchObject({ code: 'not_found' });
   await expect(setSourceSharedSkills({ engine, remote: false }, 'absent-source', false)).rejects.toMatchObject({ code: 'not_found' });
 });
 
-test('a connector or external source with shared skills on explains why it keeps its effective mode', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a connector or external source with shared skills on explains why it keeps its effective mode', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const { name, engine } of engines) {
     for (const [config, mode] of [[{ kind: 'google', shared_skills: false }, 'preserve_files'], [{ remote_url: 'https://example.com/acme-example.git', managed_clone: true }, 'explicit_pack_required']] as const) {
       await engine.executeRaw("UPDATE sources SET config=$1::text::jsonb WHERE id='default'", [JSON.stringify(config)]);
       const view = await setSourceSharedSkills({ engine, remote: false }, 'default', true);
       expect({ name, mode: view.mode, code: view.reason_code, configured: view.configured }).toEqual({ name, mode, code: 'source_skill_adoption_required', configured: null });
       expect(view.explanation).toContain('turning shared skills on cannot change that');
-      expect(view.reason).toContain('gbrain sources shared-skills default status');
+      expect(view.reason).toContain('tenxbrain sources shared-skills default status');
       const [kept] = await engine.executeRaw<{ kind: string | null; remote: string | null }>("SELECT config->>'kind' AS kind, config->>'remote_url' AS remote FROM sources WHERE id='default'");
       expect({ name, ...kept }).toEqual({ name, kind: 'kind' in config ? config.kind : null, remote: 'remote_url' in config ? config.remote_url : null });
     }
@@ -100,7 +100,7 @@ test('a connector or external source with shared skills on explains why it keeps
   }
 }), 120_000);
 
-test('an oversized pack parks once, is not retried, and resumes after the bound is raised or the source opts out', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('an oversized pack parks once, is not retried, and resumes after the bound is raised or the source opts out', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const { name, engine } of engines) {
     await resetDefault(engine);
     const root = oversizedPack(`pack-${name}`);
@@ -111,8 +111,8 @@ test('an oversized pack parks once, is not retried, and resumes after the bound 
     expect(report.status).not.toBe('conflict');
     const parked = report.sources.find(row => row.source_id === 'default')!;
     expect({ name, status: parked.status, limit: parked.parked?.limit }).toEqual({ name, status: 'action_required', limit: 'shared_skills.inventory.max_file_bytes' });
-    expect(parked.stages[0]!.reason).toContain('gbrain apply-migrations --migration 0.53.0 --yes');
-    expect(parked.stages[0]!.reason).toContain('gbrain sources shared-skills default off');
+    expect(parked.stages[0]!.reason).toContain('tenxbrain apply-migrations --migration 0.53.0 --yes');
+    expect(parked.stages[0]!.reason).toContain('tenxbrain sources shared-skills default off');
     const view = await readSharedSkillsSourceView(engine, 'default');
     expect(view.parked?.parked_at).toBe(parked.parked!.parked_at);
     const doctor = await checkSharedSkillsSources(engine);
@@ -182,7 +182,7 @@ test('inventory bounds are config-backed with today\'s defaults, capped, and con
 
 test('sources shared-skills refuses invalid input with opError codes', async () => {
   const { engine } = engines[0]!;
-  await expect(runSourcesSharedSkills(engine, ['default', 'maybe'])).rejects.toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'sources', 'shared-skills', 'default', 'status', '--json'] } });
+  await expect(runSourcesSharedSkills(engine, ['default', 'maybe'])).rejects.toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'sources', 'shared-skills', 'default', 'status', '--json'] } });
   await expect(runSourcesSharedSkills(engine, [])).rejects.toMatchObject({ code: 'invalid_params' });
   await expect(runSourcesSharedSkills(engine, ['default', 'off', 'extra'])).rejects.toMatchObject({ code: 'invalid_params' });
   await expect(runSourcesSharedSkills(engine, ['default', 'off', '--force'])).rejects.toMatchObject({ code: 'unknown_flag' });

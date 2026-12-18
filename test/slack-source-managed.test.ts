@@ -24,7 +24,7 @@ const DAY = 86_400_000;
 const NOW = Date.now();
 const workspace = (): FakeSlack => ({ teamId: 'TACME00001', users: { UALICE0001: { name: 'Alice Example' } }, calls: [], channels: [
   { id: 'CGENERAL01', name: 'general', messages: [{ ts: slackTs(NOW - DAY), user: 'UALICE0001', text: 'Managed day one.' }, { ts: slackTs(NOW - 2 * DAY), user: 'UALICE0001', text: 'Managed day two.' }] }] });
-const api = (fake: FakeSlack) => slackApi({ token: slackTestToken(), userAgent: 'gbrain-test', fetchImpl: slackFetch(fake), sleep: async () => {}, minDelayMs: 0 });
+const api = (fake: FakeSlack) => slackApi({ token: slackTestToken(), userAgent: 'tenxbrain-test', fetchImpl: slackFetch(fake), sleep: async () => {}, minDelayMs: 0 });
 
 async function managedSource(engine: BrainEngine, id: string, config: Record<string, unknown>) {
   await disposePersistenceConsumer(engine);

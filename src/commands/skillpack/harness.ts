@@ -1,5 +1,5 @@
 /**
- * `gbrain skillpack scaffold/reference/remove` — harness lane (cathedral-7).
+ * `tenxbrain skillpack scaffold/reference/remove` — harness lane (cathedral-7).
  *
  * Installs persona-curated bundled skills into a harness's native skills
  * dir (claude-code today; codex/opencode behind an explicit dest until
@@ -56,7 +56,7 @@ import {
 import { CopyError } from '../../core/skillpack/copy.ts';
 import { runScaffold, ScaffoldError } from '../../core/skillpack/scaffold.ts';
 import { BundleError, bundledSkillSlugs, loadBundleManifest } from '../../core/skillpack/bundle.ts';
-import { findGbrainOrDie, resolveAbs, resolveWorkspace } from './shared.ts';
+import { findtenxbrainOrDie, resolveAbs, resolveWorkspace } from './shared.ts';
 import { installSharedBrainBridge } from '../../core/skillpack/shared-brain-bridge.ts';
 import { nativeSharedSkillsDirectory } from '../../core/harness/native-router.ts';
 import { confinedSkillChildWrite } from '../../core/skillpack/writer-guard.ts';
@@ -211,7 +211,7 @@ function resolveDest(a: HarnessArgs): string {
 
 /** Resolve the slug set: explicit picks (lane-validated) beat persona;
  *  --all is shorthand for --persona all (the full lane). */
-function resolveSlugs(gbrainRoot: string, a: HarnessArgs): { slugs: string[]; persona: string | null } {
+function resolveSlugs(tenxbrainRoot: string, a: HarnessArgs): { slugs: string[]; persona: string | null } {
   if (a.all && a.persona && a.persona !== 'all') {
     console.error(`Error: --all conflicts with --persona ${a.persona} (pick one).`);
     process.exit(2);
@@ -221,16 +221,16 @@ function resolveSlugs(gbrainRoot: string, a: HarnessArgs): { slugs: string[]; pe
       console.error('Error: --all conflicts with explicit --skill picks (pick one).');
       process.exit(2);
     }
-    validateSlugsAgainstLane(gbrainRoot, a.skills);
+    validateSlugsAgainstLane(tenxbrainRoot, a.skills);
     return { slugs: [...new Set(a.skills)].sort(), persona: null };
   }
   if (a.harness === 'openclaw' && a.persona === null && !a.all) return { slugs: OPENCLAW_CORE_SKILLS, persona: 'core' };
   const persona = a.persona ?? (a.all ? 'all' : DEFAULT_PERSONA[a.harness as Exclude<BridgeHarness, 'openclaw'>]);
-  return { slugs: resolvePersonaSlugs(gbrainRoot, persona), persona };
+  return { slugs: resolvePersonaSlugs(tenxbrainRoot, persona), persona };
 }
 
 /**
- * Best-effort engine open for the dual-plane config reads. `gbrain config
+ * Best-effort engine open for the dual-plane config reads. `tenxbrain config
  * set` writes the DB plane, so a file-only read would tell users to run the
  * exact command they already ran. Any failure degrades to the file plane.
  */
@@ -279,7 +279,7 @@ async function dualPlaneConfig(engine: BrainEngine | null, key: string): Promise
  *      config only — it cannot see a plugin manifest's hard-coded surface
  *      or a remote server's ceiling.
  */
-async function stubPreflight(gbrainRoot: string, slugs: readonly string[]): Promise<void> {
+async function stubPreflight(tenxbrainRoot: string, slugs: readonly string[]): Promise<void> {
   await withBestEffortEngine(async engine => {
     const config = loadConfig();
 
@@ -289,8 +289,8 @@ async function stubPreflight(gbrainRoot: string, slugs: readonly string[]): Prom
     if (!publish) {
       console.error(
         'Error: stub mode requires skill publishing to be ON — the stubs point agents at the\n' +
-          'gbrain MCP get_skill op, which is gated by mcp.publish_skills (currently off).\n' +
-          'Enable it first: gbrain config set mcp.publish_skills true',
+          'tenxbrain MCP get_skill op, which is gated by mcp.publish_skills (currently off).\n' +
+          'Enable it first: tenxbrain config set mcp.publish_skills true',
       );
       process.exit(2);
     }
@@ -303,7 +303,7 @@ async function stubPreflight(gbrainRoot: string, slugs: readonly string[]): Prom
       console.error(
         'Error: stub mode could not resolve the skills dir the MCP server would serve\n' +
           'get_skill from (no mcp.skills_dir configured and auto-detection found nothing).\n' +
-          'Point the server at a skills tree: gbrain config set mcp.skills_dir <path>',
+          'Point the server at a skills tree: tenxbrain config set mcp.skills_dir <path>',
       );
       process.exit(2);
     }
@@ -313,7 +313,7 @@ async function stubPreflight(gbrainRoot: string, slugs: readonly string[]): Prom
         `Error: stub mode would install pointers at skills the MCP server cannot serve\n` +
           `from ${serverDir}: ${missing.join(', ')}.\n` +
           'A stub for an unservable skill is a dead pointer. Fix the server skills dir\n' +
-          '(gbrain config set mcp.skills_dir <path>) or drop those skills.',
+          '(tenxbrain config set mcp.skills_dir <path>) or drop those skills.',
       );
       process.exit(2);
     }
@@ -338,7 +338,7 @@ async function stubPreflight(gbrainRoot: string, slugs: readonly string[]): Prom
 export async function cmdScaffoldHarness(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack scaffold --harness <claude-code|openclaw|codex|opencode>\n' +
+      'tenxbrain skillpack scaffold --harness <claude-code|openclaw|codex|opencode>\n' +
         '    [--persona <name>|all] [--skill <slug>]... [--dest PATH] [--scope user|project]\n' +
         '    [--stub] [--workspace PATH] [--skills follow|memory-only] [--dry-run] [--json]\n\n' +
         'Install a persona-curated set of bundled skills into a harness\'s native\n' +
@@ -354,7 +354,7 @@ export async function cmdScaffoldHarness(args: string[]): Promise<void> {
         '  --scope        claude-code only: user (default) → the user-level skills\n' +
         '                 dir; project → <workspace>/.claude/skills.\n' +
         '  --stub         Cold-pull mode: install pointer SKILL.md files that fetch\n' +
-        '                 the body via the gbrain MCP get_skill op (preflight-gated).\n' +
+        '                 the body via the tenxbrain MCP get_skill op (preflight-gated).\n' +
         '  --skills       Explicitly follow the active shared catalog through its\n' +
         '                 source-bound router, or select memory-only. Existing\n' +
         '                 copied skills require a separate reviewed migration.\n' +
@@ -379,7 +379,7 @@ export async function cmdScaffoldHarness(args: string[]): Promise<void> {
       else console.log(`shared skills: ${shared.status} (${shared.reason})\n${shared.next_action}`);
       process.exit(0);
     }
-    const gbrainRoot = findGbrainOrDie();
+    const tenxbrainRoot = findtenxbrainOrDie();
     // openclaw: the workspace scaffold IS the native install — delegate with
     // persona filtering. Stub mode is refused (openclaw users are the brain
     // host; the full bodies live next to the brain anyway).
@@ -393,13 +393,13 @@ export async function cmdScaffoldHarness(args: string[]): Promise<void> {
         process.exit(2);
       }
       const targetWorkspace = resolveWorkspace({ workspace: a.workspace });
-      const { slugs, persona } = resolveSlugs(gbrainRoot, a);
+      const { slugs, persona } = resolveSlugs(tenxbrainRoot, a);
       const useFullBundle = persona === 'all';
       // The workspace scaffold enumerates the OPENCLAW universe (paired
       // sources included) — plugin-lane ADDITIONS don't exist there, so a
       // persona slug outside openclaw.plugin.json#skills must be reported,
       // not thrown at as an unknown skill.
-      const openclawSlugs = new Set(bundledSkillSlugs(loadBundleManifest(gbrainRoot)));
+      const openclawSlugs = new Set(bundledSkillSlugs(loadBundleManifest(tenxbrainRoot)));
       const deliverable = useFullBundle ? slugs : slugs.filter(s => openclawSlugs.has(s));
       const laneOnly = useFullBundle ? [] : slugs.filter(s => !openclawSlugs.has(s));
       if (!useFullBundle && deliverable.length === 0) {
@@ -409,7 +409,7 @@ export async function cmdScaffoldHarness(args: string[]): Promise<void> {
         process.exit(2);
       }
       const result = runScaffold({
-        gbrainRoot,
+        tenxbrainRoot,
         targetWorkspace,
         skillSlug: null,
         // The full bundle (--all) enumerates the openclaw universe directly;
@@ -445,31 +445,31 @@ export async function cmdScaffoldHarness(args: string[]): Promise<void> {
             `skipped (plugin-lane additions, not in the openclaw bundle): ${laneOnly.join(', ')}`,
           );
         }
-        console.log('These skills are a fallback: OpenClaw agents seldom open a listed skill on their own. The primary route is the per-turn rule from `gbrain setup openclaw`.');
+        console.log('These skills are a fallback: OpenClaw agents seldom open a listed skill on their own. The primary route is the per-turn rule from `tenxbrain setup openclaw`.');
       }
       process.exit(0);
     }
 
     const dest = resolveDest(a);
     assertDestNotSymlink(dest);
-    const { slugs, persona } = resolveSlugs(gbrainRoot, a);
+    const { slugs, persona } = resolveSlugs(tenxbrainRoot, a);
     const mode = a.stub ? 'stub' : 'full';
 
-    if (a.stub) await stubPreflight(gbrainRoot, slugs);
+    if (a.stub) await stubPreflight(tenxbrainRoot, slugs);
 
-    const plan = planHarnessBridge({ gbrainRoot, destDir: dest, slugs, mode });
+    const plan = planHarnessBridge({ tenxbrainRoot, destDir: dest, slugs, mode });
     const result = applyHarnessBridge(plan, {
       harness: a.harness,
       scope: a.harness === 'claude-code' ? a.scope : undefined,
       persona,
-      gbrainVersion: VERSION,
+      tenxbrainVersion: VERSION,
       dryRun: a.dryRun,
       nowIso: new Date().toISOString(),
     });
     if (!result.dryRun) await recordScaffoldBases(dest, result.files.filter(file => file.slug !== null));
     for (const notice of movedSkillNotices(slugs)) console.error(notice);
 
-    // Coexistence: these same skills may also load from the gbrain plugin
+    // Coexistence: these same skills may also load from the tenxbrain plugin
     // snapshot (marketplace install) — duplicate names in one session.
     const coexistence = {
       plugin_lane_overlap: slugs,
@@ -507,19 +507,19 @@ export async function cmdScaffoldHarness(args: string[]): Promise<void> {
           `\nmode_conflict (${result.summary.modeConflicts.length}): ${result.summary.modeConflicts.join(', ')}\n` +
             `  These skills are already installed in the other mode (the file marker is\n` +
             `  ground truth). Never silently converted — remove them first, then re-run:\n` +
-            `  gbrain skillpack remove --harness ${a.harness}${a.dest ? ' --dest <dir>' : ''} --skill <slug>`,
+            `  tenxbrain skillpack remove --harness ${a.harness}${a.dest ? ' --dest <dir>' : ''} --skill <slug>`,
         );
       }
       // Bridge harnesses only reach here (openclaw returned above): the same
       // names may also load from the marketplace plugin snapshot.
       console.log(
-        `\nNote: these skill names may also load from the gbrain plugin snapshot if the\n` +
+        `\nNote: these skill names may also load from the tenxbrain plugin snapshot if the\n` +
           `marketplace plugin is installed — duplicate names coexist in one session;\n` +
           `prefer one lane per machine.`,
       );
       if (!a.dryRun && result.summary.wroteNew > 0) {
         const target = `${a.dest ? ` --dest ${a.dest}` : ''}${a.scope === 'project' ? ' --scope project' : ''}${a.workspace ? ` --workspace ${a.workspace}` : ''}`;
-        console.log(`\nUpdate lens: gbrain skillpack reference --harness ${a.harness}${target} | remove: gbrain skillpack remove --harness ${a.harness}${target}`);
+        console.log(`\nUpdate lens: tenxbrain skillpack reference --harness ${a.harness}${target} | remove: tenxbrain skillpack remove --harness ${a.harness}${target}`);
       }
     }
     process.exit(0);
@@ -535,10 +535,10 @@ export async function cmdScaffoldHarness(args: string[]): Promise<void> {
 export async function cmdReferenceHarness(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack reference --harness <h> [<slug>] [--dest PATH] [--scope user|project] [--workspace PATH] [--apply-clean-hunks] [--dry-run] [--json]\n\n' +
+      'tenxbrain skillpack reference --harness <h> [<slug>] [--dest PATH] [--scope user|project] [--workspace PATH] [--apply-clean-hunks] [--dry-run] [--json]\n\n' +
         'Targeting resolves like scaffold: explicit dest wins, else the harness\n' +
         'default for the scope (claude-code user scope unless --scope project).\n\n' +
-        'Diff a harness install against gbrain\'s current bundle. Stub installs\n' +
+        'Diff a harness install against tenxbrain\'s current bundle. Stub installs\n' +
         'diff against the RENDERED stub (a fresh stub reads identical). With the\n' +
         'install-time hash ledger, differs splits into local_edit vs\n' +
         'upstream_drift. --apply-clean-hunks lands non-conflicting hunks on\n' +
@@ -548,10 +548,10 @@ export async function cmdReferenceHarness(args: string[]): Promise<void> {
   }
   const a = parseHarnessArgs(args, 'reference --harness');
   if (a.harness === 'openclaw') {
-    console.error('Error: openclaw installs are workspace scaffolds — use `gbrain skillpack reference <name>` (no harness flag).');
+    console.error('Error: openclaw installs are workspace scaffolds — use `tenxbrain skillpack reference <name>` (no harness flag).');
     process.exit(2);
   }
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
   const dest = resolveDest(a);
   const positional = a.positional[0] ?? null;
 
@@ -564,7 +564,7 @@ export async function cmdReferenceHarness(args: string[]): Promise<void> {
         ? a.skills
         : ownedBridgeSlugs(entry).length > 0
           ? ownedBridgeSlugs(entry)
-          : resolveSlugs(gbrainRoot, a).slugs;
+          : resolveSlugs(tenxbrainRoot, a).slugs;
     for (const notice of movedSkillNotices(slugs)) console.error(notice);
 
     if (a.applyCleanHunks) {
@@ -572,7 +572,7 @@ export async function cmdReferenceHarness(args: string[]): Promise<void> {
         console.error('Error: --apply-clean-hunks needs exactly ONE skill (apply one at a time).');
         process.exit(2);
       }
-      const result = runHarnessReferenceApply({ gbrainRoot, destDir: dest, slugs, harness: a.harness, dryRun: a.dryRun });
+      const result = runHarnessReferenceApply({ tenxbrainRoot, destDir: dest, slugs, harness: a.harness, dryRun: a.dryRun });
       if (a.json) console.log(JSON.stringify(result, null, 2));
       else {
         console.log(
@@ -590,7 +590,7 @@ export async function cmdReferenceHarness(args: string[]): Promise<void> {
       process.exit(0);
     }
 
-    const result = runHarnessReference({ gbrainRoot, destDir: dest, slugs, harness: a.harness });
+    const result = runHarnessReference({ tenxbrainRoot, destDir: dest, slugs, harness: a.harness });
     if (a.json) console.log(JSON.stringify(result, null, 2));
     else {
       console.log(
@@ -604,8 +604,8 @@ export async function cmdReferenceHarness(args: string[]): Promise<void> {
       }
       if (result.summary.differs > 0) {
         console.log(
-          '\n  local_edit → your change; keep it (gbrain is reference, not law).\n' +
-            '  upstream_drift → gbrain moved; `gbrain skillpack reference --harness ' + a.harness + ' <slug> --apply-clean-hunks` to align.',
+          '\n  local_edit → your change; keep it (tenxbrain is reference, not law).\n' +
+            '  upstream_drift → tenxbrain moved; `tenxbrain skillpack reference --harness ' + a.harness + ' <slug> --apply-clean-hunks` to align.',
         );
       }
     }
@@ -622,7 +622,7 @@ export async function cmdReferenceHarness(args: string[]): Promise<void> {
 export async function cmdRemove(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h') || args.length === 0) {
     console.log(
-      'gbrain skillpack remove --harness <h> [--dest PATH] [--scope user|project] [--workspace PATH] [--skill <slug>]... [--dry-run] [--json]\n\n' +
+      'tenxbrain skillpack remove --harness <h> [--dest PATH] [--scope user|project] [--workspace PATH] [--skill <slug>]... [--dry-run] [--json]\n\n' +
         'Targeting resolves like scaffold: explicit dest wins, else the harness\n' +
         'default for the scope.\n\n' +
         'Remove files the harness bridge WROTE (the bridge-state ledger) — never\n' +
@@ -728,7 +728,7 @@ export interface BridgesStatusEntry {
  * skills.lock hashes — lock hashes can never match stubs and cannot
  * separate upstream drift from local edits.
  */
-export function collectBridgesStatus(gbrainRoot: string): BridgesStatusEntry[] {
+export function collectBridgesStatus(tenxbrainRoot: string): BridgesStatusEntry[] {
   const state = loadBridgeState();
   const out: BridgesStatusEntry[] = [];
   for (const entry of state.entries) {
@@ -739,7 +739,7 @@ export function collectBridgesStatus(gbrainRoot: string): BridgesStatusEntry[] {
     let lensError: string | undefined;
     try {
       const ref = runHarnessReference({
-        gbrainRoot,
+        tenxbrainRoot,
         destDir: entry.dest,
         slugs,
         harness: entry.harness,
@@ -771,10 +771,10 @@ export function collectBridgesStatus(gbrainRoot: string): BridgesStatusEntry[] {
   return out;
 }
 
-export function printBridgesStatus(gbrainRoot: string): void {
-  const entries = collectBridgesStatus(gbrainRoot);
+export function printBridgesStatus(tenxbrainRoot: string): void {
+  const entries = collectBridgesStatus(tenxbrainRoot);
   if (entries.length === 0) return;
-  console.log('\nHarness bridges (gbrain skillpack scaffold with a harness):');
+  console.log('\nHarness bridges (tenxbrain skillpack scaffold with a harness):');
   for (const e of entries) {
     console.log(
       `  ${e.harness.padEnd(12)} ${e.dest}\n` +

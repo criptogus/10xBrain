@@ -169,7 +169,7 @@ for (const backend of testBackends()) {
       expect(adv.fix).toBeDefined();
       expect(adv.fix.mcp?.tool).toBe('find_pages');
       expect(adv.fix.mcp?.arguments).toMatchObject({ pattern: 'wiki/people/missing-bob', source_id: 'default' });
-      expect(adv.fix.argv).toEqual(['gbrain', 'find', '--source', 'default', '--', 'wiki/people/missing-bob']);
+      expect(adv.fix.argv).toEqual(['tenxbrain', 'find', '--source', 'default', '--', 'wiki/people/missing-bob']);
 
       // Never persisted in persistence_requests.outcome (stays outside durable diff reservation).
       const [persisted] = await harness.engine.executeRaw<{ outcome: Record<string, unknown> | null }>(
@@ -658,11 +658,11 @@ for (const backend of testBackends()) {
           '',
           '## Takes',
           '',
-          '<!--- gbrain:takes:begin -->',
+          '<!--- tenxbrain:takes:begin -->',
           '| # | claim | kind | who | weight | since | source |',
           '|---|-------|------|-----|--------|-------|--------|',
           '| 1 | Hunch about [[people/hidden-fence-target]] | take | alice-example | 0.8 | 2026-04 | notes |',
-          '<!--- gbrain:takes:end -->',
+          '<!--- tenxbrain:takes:end -->',
         ].join('\n')),
       }) as { revision: string };
 
@@ -1077,7 +1077,7 @@ for (const backend of testBackends()) {
           truncated_count: 0,
           targets_checked: 1,
           message: 'Page saved; 1 link target is unavailable.',
-          fix: { why: 'w', argv: ['gbrain'], consent: [], actor: 'agent' as const, requires_exclusive: false },
+          fix: { why: 'w', argv: ['tenxbrain'], consent: [], actor: 'agent' as const, requires_exclusive: false },
         },
       };
       const scopeAudA = 'audience:alice';
@@ -2301,12 +2301,12 @@ for (const backend of testBackends()) {
         'type: note',
         '---',
         '',
-        '[<!--- gbrain:takes:begin -->',
-        '<!-- gbrain:takes:schema v1 -->',
+        '[<!--- tenxbrain:takes:begin -->',
+        '<!-- tenxbrain:takes:schema v1 -->',
         '| # | Date | Holder | Kind | Weight | Claim | Source |',
         '|---|---|---|---|---|---|---|',
         '| 1 | 2026-12-06 | private-holder | take | 0.5 | Secret take | manual |',
-        '<!--- gbrain:takes:end -->[notes/fence-split-missing]]',
+        '<!--- tenxbrain:takes:end -->[notes/fence-split-missing]]',
       ].join('\n');
       await op('put_page').handler(makeCtx({ remote: false }), {
         slug: 'notes/fence-split',

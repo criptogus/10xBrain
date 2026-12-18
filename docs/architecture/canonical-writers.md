@@ -34,7 +34,7 @@ writes remain refused until a coordinator callback exists. Links authored in
 Markdown are reconciled by the coordinated import transaction.
 
 Managed Markdown sync runs on the registered filesystem owner with
-`gbrain sync --source <source-id> --no-pull`. Discovery freezes the target Git
+`10xbrain sync --source <source-id> --no-pull`. Discovery freezes the target Git
 commit, source incarnation, owner epoch, topology generation and page
 identities/revisions. Attached repositories import committed Git content;
 `--working-tree` opts into uncommitted files and detached repositories include
@@ -71,7 +71,7 @@ guard before authentication/request/page locks and checks the original anchor,
 source incarnation, topology and owner epoch. Code/image importers and ignored-file
 walks remain explicitly refused in managed mode until their own prepared
 publication and recovery paths exist. Git pull/rebase stays refused inside sync
-and cycles; the one sanctioned Git writer is `gbrain sources refresh <source>`
+and cycles; the one sanctioned Git writer is `10xbrain sources refresh <source>`
 (`src/core/persistence/worktree-refresh.ts`). It refuses new checkout writes for
 every source bound to the worktree at admission (`worktree_refreshing`), waits
 until queued requests and Git effects on the worktree finish, then, holding the
@@ -97,7 +97,7 @@ ancestors are resolved through symlinks, including a not-yet-created target.
 Records are refreshed when an engine connects and remain usable before a second
 process opens local PGLite. Stale records conservatively refuse writes until a
 verified drain and explicit administration cleanup. A shared 0600 refusal marker
-inside git metadata (or `.gbrain-managed` for a root no checkout tracks, such as a
+inside git metadata (or `.tenxbrain-managed` for a root no checkout tracks, such as a
 connector clone a dotfiles home only encloses) also protects supported
 commands using another home. Marker existence never grants publication authority.
 

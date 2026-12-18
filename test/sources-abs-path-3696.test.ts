@@ -30,7 +30,7 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
 
-  repoDir = mkdtempSync(join(tmpdir(), 'gbrain-3696-'));
+  repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-3696-'));
   execSync('git init', { cwd: repoDir, stdio: 'pipe' });
   execSync('git config user.email "t@t.com"', { cwd: repoDir, stdio: 'pipe' });
   execSync('git config user.name "T"', { cwd: repoDir, stdio: 'pipe' });
@@ -76,7 +76,7 @@ describe('#3696 generateLaunchdPlist WorkingDirectory', () => {
     // here means a deleted repo fails every respawn, so the wrapper's
     // self-disable guard can never fire — a zombie KeepAlive job forever.
     // The repo cwd lives in the wrapper, after the guard proves it exists.
-    const plist = generateLaunchdPlist('/Users/me/.gbrain/autopilot-run.sh', '/Users/me');
+    const plist = generateLaunchdPlist('/Users/me/.tenxbrain/autopilot-run.sh', '/Users/me');
     expect(plist).toContain('<key>WorkingDirectory</key><string>/Users/me</string>');
   });
 
@@ -108,7 +108,7 @@ describe('#3696 residual — a relative --clone-dir is absolutized before use', 
     // URL source whose RELATIVE clone-dir resolves inside it. Fixed code
     // throws overlapping_path before touching git/network; unfixed code
     // sails past the check (and would try to clone).
-    const parent = mkdtempSync(join(tmpdir(), 'gbrain-3696-clone-'));
+    const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-3696-clone-'));
     const origCwd = process.cwd();
     try {
       // chdir FIRST, then derive both paths from the same (realpathed) cwd —
@@ -142,7 +142,7 @@ describe('#3696 residual — a relative --kind github --dir is absolutized befor
     // absolutization above — `finalPath = opts.github.dir` was used verbatim
     // for both mkdirSync and the local_path INSERT, so the same phantom-path
     // class #3696 fixed for --path/--clone-dir survived through --dir.
-    const parent = mkdtempSync(join(tmpdir(), 'gbrain-3696-ghdir-'));
+    const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-3696-ghdir-'));
     const origCwd = process.cwd();
     try {
       process.chdir(parent);

@@ -22,11 +22,11 @@ describe('schemaVersionHealth', () => {
     expect(schemaVersionHealth(0, 130).status).toBe('fail');
     expect(schemaVersionHealth(125, 130)).toEqual({
       status: 'warn',
-      message: 'Version 125, latest is 130. Fix: gbrain apply-migrations --yes',
+      message: 'Version 125, latest is 130. Fix: tenxbrain apply-migrations --yes',
     });
     expect(schemaVersionHealth(125, 130, { remote: true })).toEqual({
       status: 'warn',
-      message: 'Version 125, latest is 130. Run `gbrain apply-migrations --yes` on the host.',
+      message: 'Version 125, latest is 130. Run `tenxbrain apply-migrations --yes` on the host.',
     });
   });
 });

@@ -2,7 +2,7 @@
  * secret-scan.ts — pattern-based secret detection for USER workspaces
  * (agent-bootstrap plan: ENG-9 as amended by CX2-15, S3#2, D6).
  *
- * Consumers: `gbrain sources push` (block-before-commit gate), bootstrap
+ * Consumers: `tenxbrain sources push` (block-before-commit gate), bootstrap
  * verify, and the transcript-corpus writer (redact-in-place via
  * `redactFindings`).
  *
@@ -11,7 +11,7 @@
  * because they hold synthetic fixtures). Importing that allowlist here would
  * blind the runtime scanner to real secrets under a user's personal-repo
  * `skills/` tree. This module therefore ships an EMPTY default allowlist
- * plus a per-workspace override file (`<ws>/.gbrain-scan-allow`, one
+ * plus a per-workspace override file (`<ws>/.tenxbrain-scan-allow`, one
  * glob-or-fingerprint per line, `#` comments).
  *
  * Every surface prints the one canonical token `<REDACTED:pattern>` [ENG-9]:
@@ -55,13 +55,13 @@ export interface SecretFinding {
   redactedPreview: string;
   /**
    * `sha256:<first-16-hex>` of the matched value. The allowlist key: paste
-   * this line into `<ws>/.gbrain-scan-allow` to accept a specific finding.
+   * this line into `<ws>/.tenxbrain-scan-allow` to accept a specific finding.
    */
   fingerprint: string;
   /** Set by scanFiles: the path the finding came from (as given by the caller). */
   file?: string;
   /**
-   * The gbrain version that added or last changed this finding's rule
+   * The tenxbrain version that added or last changed this finding's rule
    * (`patternSince`); absent for rules unchanged since before it was tracked.
    */
   since?: string;
@@ -188,7 +188,7 @@ interface CorePattern {
    */
   validate?: (value: string) => boolean;
   /**
-   * The gbrain version that added or last changed this rule. Copied onto
+   * The tenxbrain version that added or last changed this rule. Copied onto
    * every finding of the pattern (`SecretFinding.since`) so a refusal can say
    * which upgrade started blocking it.
    */
@@ -305,13 +305,13 @@ const CORE_PATTERNS: ReadonlyArray<CorePattern> = [
   { name: 'xai', source: 'xai-[A-Za-z0-9_]{80}(?![A-Za-z0-9_])', since: PROVIDER_KEYS_SINCE },
   { name: 'perplexity', source: 'pplx-[A-Za-z0-9]{48}(?![A-Za-z0-9])', since: PROVIDER_KEYS_SINCE },
   { name: 'replicate', source: 'r8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])', since: PROVIDER_KEYS_SINCE },
-  // gbrain's own tokens: generateToken (core/utils.ts) mints 'gbrain_' plus an
+  // tenxbrain's own tokens: generateToken (core/utils.ts) mints 'tenxbrain_' plus an
   // optional infix (at_/rt_/cs_/code_ OAuth, rl_/rs_ relay, l1_ Level 1 grant)
   // plus 32 random bytes hex. Without this entry the scanner redacts every
   // vendor's keys but ships its own live tokens — MCP client tooling prints
   // the Authorization header verbatim into session logs, and transcript ingest
-  // carries it into pages. gbrain_cl_ client ids are public, not listed here.
-  { name: 'gbrain_token', source: 'gbrain_(?:at_|rt_|cs_|code_|rl_|rs_|l1_)?[0-9a-f]{64}' },
+  // carries it into pages. tenxbrain_cl_ client ids are public, not listed here.
+  { name: 'tenxbrain_token', source: 'tenxbrain_(?:at_|rt_|cs_|code_|rl_|rs_|l1_)?[0-9a-f]{64}' },
   // JWT: three base64url segments (header.payload.signature). No vendor
   // prefix — this is the wire format of many service-role / session
   // credentials, so it is matched on shape. Same source as the PII family in
@@ -1090,7 +1090,7 @@ const PATTERN_SINCE: ReadonlyMap<string, string> = new Map([
   ['private_key_pem', SECURITY_WAVE_SINCE],
 ]);
 
-/** The gbrain version that added or last changed `pattern`'s rule, if tracked. */
+/** The tenxbrain version that added or last changed `pattern`'s rule, if tracked. */
 export function patternSince(pattern: string): string | undefined {
   return PATTERN_SINCE.get(pattern);
 }

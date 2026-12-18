@@ -15,7 +15,7 @@ import { describe, test, expect, afterAll } from 'bun:test';
 import { createHash } from 'node:crypto';
 
 import { buildAmbientWritebackSection } from '../src/core/facts/writeback-instructions.ts';
-import { GBRAIN_MCP_INSTRUCTIONS, buildMcpInstructions } from '../src/mcp/instructions.ts';
+import { TENX_MCP_INSTRUCTIONS, buildMcpInstructions } from '../src/mcp/instructions.ts';
 import { contractFor } from './helpers/instructions-parity.ts';
 import { startHttpTransport } from '../src/mcp/http-transport.ts';
 import { RateLimiter } from '../src/mcp/rate-limit.ts';
@@ -109,9 +109,9 @@ describe('buildAmbientWritebackSection (F1 leaf — the single source)', () => {
 
 describe('buildMcpInstructions composition', () => {
   test('off/absent → BYTE-IDENTICAL to the frozen base (the three transport pins depend on this)', () => {
-    expect(buildMcpInstructions()).toBe(GBRAIN_MCP_INSTRUCTIONS);
-    expect(buildMcpInstructions({})).toBe(GBRAIN_MCP_INSTRUCTIONS);
-    expect(buildMcpInstructions({ writeback: null })).toBe(GBRAIN_MCP_INSTRUCTIONS);
+    expect(buildMcpInstructions()).toBe(TENX_MCP_INSTRUCTIONS);
+    expect(buildMcpInstructions({})).toBe(TENX_MCP_INSTRUCTIONS);
+    expect(buildMcpInstructions({ writeback: null })).toBe(TENX_MCP_INSTRUCTIONS);
   });
   // #6170 replaced the "base untouched" pin on purpose: capped harnesses read only
   // the first 2,048 characters, so the base carries a short writeback line.
@@ -120,7 +120,7 @@ describe('buildMcpInstructions composition', () => {
     const line = `Ambient writeback is ON (${BASE_OPTS.mode}): unprompted, \`remember\` the user's preferences, corrections, decisions and commitments`;
     const head = out.slice(0, out.length - buildAmbientWritebackSection(BASE_OPTS).length);
     expect(head.endsWith('\n\n')).toBe(true);
-    expect(head.trimEnd()).toBe(GBRAIN_MCP_INSTRUCTIONS.replace('Automatic capture is opt-in.', `${line} (rules below).`));
+    expect(head.trimEnd()).toBe(TENX_MCP_INSTRUCTIONS.replace('Automatic capture is opt-in.', `${line} (rules below).`));
     expect(out.endsWith(buildAmbientWritebackSection(BASE_OPTS))).toBe(true);
   });
 });
@@ -140,7 +140,7 @@ describe('legacy bearer transport serves the shared builder output (parity)', ()
   // yields an env-derived config, so the tail ("Setup now …") appeared and parity broke whenever DATABASE_URL was set.
   // This fake engine has no process config: pin that, independent of the lane's environment.
   test('enabled config → initialize carries base+section; config blip → last-known-good bundle; fresh engine off → base', () =>
-    withEnv({ DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    withEnv({ DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_HOME: emptyHome() }, async () => {
     const rows = new Map<string, string>([
       ['memory.auto_writeback', 'salient'],
       ['memory.auto_writeback_transient_ttl', '12h'],

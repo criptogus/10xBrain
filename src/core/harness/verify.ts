@@ -11,7 +11,7 @@ export interface VerificationOptions { timeoutMs?: number; delegate?: boolean; p
 
 async function createPeer(c: HarnessCredentials, signal: AbortSignal, timeout: number): Promise<VerificationPeer> {
   const token = await credentialAccessToken(c, signal);
-  const client = new Client({ name: 'gbrain-capability-verifier', version: '1' }, { capabilities: {} });
+  const client = new Client({ name: 'tenxbrain-capability-verifier', version: '1' }, { capabilities: {} });
   const transport = new StreamableHTTPClientTransport(new URL(c.mcp_url), { requestInit: { headers: { Authorization: `Bearer ${token}` }, signal } });
   return {
     connect: () => client.connect(transport),
@@ -21,7 +21,7 @@ async function createPeer(c: HarnessCredentials, signal: AbortSignal, timeout: n
       return JSON.parse(resultBodyText(result.content));
     },
     readCapabilities: async () => {
-      const result = await client.readResource({ uri: 'gbrain://capabilities' }, { signal, timeout });
+      const result = await client.readResource({ uri: 'tenxbrain://capabilities' }, { signal, timeout });
       const content = result.contents[0];
       return JSON.parse(content && 'text' in content ? content.text : '{}');
     },
@@ -47,8 +47,8 @@ export async function verifyHarnessConnection(c: HarnessCredentials, options: Ve
   const timeout = options.timeoutMs ?? 30_000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
-  const fixture = `gbrain-verification-${randomBytes(10).toString('hex')}`;
-  const fixtureEntity = `gbrain-verification/${fixture}`;
+  const fixture = `tenxbrain-verification-${randomBytes(10).toString('hex')}`;
+  const fixtureEntity = `tenxbrain-verification/${fixture}`;
   let cleanupSlug: string | undefined;
   let cleanupRevision: string | undefined;
   const writeRequestId = randomUUID(); const cleanupRequestId = randomUUID();
@@ -86,14 +86,14 @@ export async function verifyHarnessConnection(c: HarnessCredentials, options: Ve
     if (!await stage('read', async () => { await active.call(pageMode ? 'list_pages' : 'recall', pageMode ? { limit: 1 } : { grep: fixture, limit: 1 }); })) return result();
     if (write) {
       const prefix = identity.direct_write?.prefixes?.[0];
-      if (pageMode) cleanupSlug = `${typeof prefix === 'string' ? prefix.replace(/\/?\*?$/, '/') : 'gbrain-verification/'}${fixture}`;
+      if (pageMode) cleanupSlug = `${typeof prefix === 'string' ? prefix.replace(/\/?\*?$/, '/') : 'tenxbrain-verification/'}${fixture}`;
       else factAttempted = true;
       const wrote = await stage('write', async () => {
         const member = pageMode ? null : (identity.access ?? await active.call('whoami', {}).then(w => w?.access, () => null))?.member;
         mutationAttempted = true;
         const saved = await active.call(pageMode ? 'put_page' : 'remember', pageMode
           ? { request_id: writeRequestId, slug: cleanupSlug, content: `---\ntitle: Connection check\n---\n# Connection check\n\n${fixture}\n` }
-          : { request_id: writeRequestId, fact: fixture, entity: fixtureEntity, provenance: 'GBrain randomized connection verification', ...(member ? {} : { visibility: 'world' }) });
+          : { request_id: writeRequestId, fact: fixture, entity: fixtureEntity, provenance: 'TenxBrain randomized connection verification', ...(member ? {} : { visibility: 'world' }) });
         if (saved.state !== undefined && saved.state !== 'committed') throw new Error('write_not_committed');
         if (!pageMode) factId = String(saved.id ?? '');
         mutationConfirmed = true;
@@ -209,8 +209,8 @@ export async function verifyHarnessConnection(c: HarnessCredentials, options: Ve
           status: 'outcome_unknown', may_have_started: true, retry_safe: false,
           client_id: c.client_id, source_id: identity?.source_id ?? c.source_id ?? null, fixture, prompt,
           reason: 'submit_agent has no idempotency-key parameter; a lost response does not prove the worker was not accepted',
-          host_reconcile_command: `gbrain jobs list --queue default --limit 1000 --json | jq --arg client ${shellQuote(c.client_id)} --arg prompt ${shellQuote(prompt)} ${shellQuote(filter)}`,
-          next_action: 'Run this command on the brain host (requires jq), inspect matching job IDs and source_id, then use gbrain jobs get ID --json and explicitly cancel unfinished matches. An empty bounded listing does not prove absence; do not resubmit the probe while its outcome is unknown.',
+          host_reconcile_command: `tenxbrain jobs list --queue default --limit 1000 --json | jq --arg client ${shellQuote(c.client_id)} --arg prompt ${shellQuote(prompt)} ${shellQuote(filter)}`,
+          next_action: 'Run this command on the brain host (requires jq), inspect matching job IDs and source_id, then use tenxbrain jobs get ID --json and explicitly cancel unfinished matches. An empty bounded listing does not prove absence; do not resubmit the probe while its outcome is unknown.',
         };
       }, identity };
   }

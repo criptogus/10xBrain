@@ -207,7 +207,7 @@ for (const kind of testBackends()) {
       expect(await engine.getConfig(ENRICH_THIN_DAILY_SPEND_KEY)).toBeNull();
     });
 
-    test('gbrain enrich --thin --dry-run prints the order and the ranked candidates', async () => {
+    test('tenxbrain enrich --thin --dry-run prints the order and the ranked candidates', async () => {
       await seedAliceAndBob();
       resetGateway();
       const lines: string[] = [];

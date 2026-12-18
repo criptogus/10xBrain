@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { accessAllowedSql, withCallerAccess } from '../src/core/search/private-visibility.ts';
@@ -22,7 +22,7 @@ let engine: PGLiteEngine;
 let token = '';
 
 async function seen(slug: string, canary: string): Promise<boolean> {
-  const auth = await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) })
+  const auth = await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) })
     .verifyAccessToken(token) as unknown as AuthInfo;
   const read = async (op: string, params: Record<string, unknown>) => (await dispatchToolCall(engine, op, params, { remote: true, transport: 'http', auth, sourceId: SRC, takesHoldersAllowList: ['world'] }))
     .content.map(c => c.text).join('\n');
@@ -46,12 +46,12 @@ describe('unrestricted fast path (pglite, repo-less)', () => {
   test('the short form is used only when the request record says unrestricted, and tests the row readers', () => {
     const full = withCallerAccess({ restricted: true }, () => accessAllowedSql('p', []));
     const short = withCallerAccess({ restricted: false }, () => accessAllowedSql('p', ['member:alice-example']));
-    expect(full).toContain('gbrain_access_origin_restricted');
-    expect(short).not.toContain('gbrain_access_origin_restricted');
+    expect(full).toContain('tenxbrain_access_origin_restricted');
+    expect(short).not.toContain('tenxbrain_access_origin_restricted');
     // Owner-only sources (access/owner-only.ts) stay mandatory on the short form. With no schema version in scope it is the
     // fail-closed form: one uncorrelated EXISTS.
     expect(short).toBe(`(p.page_readers IS NULL AND p.folder_rule_ids IS NULL AND NOT ${ownerOnlyPageSql('p', 'closed')})`);
-    expect(accessAllowedSql('p', [])).toContain('gbrain_access_origin_restricted');
+    expect(accessAllowedSql('p', [])).toContain('tenxbrain_access_origin_restricted');
   });
 
   test('a page that gains readers is hidden on the next request, and stays hidden with the flag forced off', async () => {

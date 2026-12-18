@@ -68,7 +68,7 @@ for (const kind of testBackends()) {
     let dir: string;
     beforeAll(async () => {
       brain = await openSweepBrain(kind);
-      dir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-9213-'));
+      dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-9213-'));
       const text = pageBody(OVER_CEILING_LINES, 'Acme Example', 'note');
       expect(Buffer.byteLength(text)).toBeGreaterThan(PAGE_MAX_BYTES);
       writeFileSync(join(dir, 'page.md'), text);

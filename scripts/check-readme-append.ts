@@ -5,7 +5,7 @@
  *   bun scripts/check-readme-append.ts
  *
  * Compares the working tree's README.md against the merge base with the base ref
- * ($GBRAIN_README_BASE_REF, default origin/master; a shallow clone is deepened
+ * ($TENX_README_BASE_REF, default origin/master; a shallow clone is deepened
  * only when README.md differs from the base ref). Refuses any net line increase
  * (headLines > baseLines) unless the PR carries an explicit opt-in:
  *   a branch-added or branch-modified changelog.d/<slug>.md fragment carrying
@@ -14,7 +14,7 @@
  *
  * In-place fixes and trims (net line change <= 0) pass with no override.
  * When the base ref or merge base is unavailable, fails under CI=true and skips
- * locally with GBRAIN_CHECK_SKIPPED.
+ * locally with TENX_CHECK_SKIPPED.
  * Exit: 0 ok or skipped, 1 refused.
  */
 import { spawnSync } from 'node:child_process';
@@ -51,7 +51,7 @@ export function main(
     return { ok: r.status === 0, out: r.stdout ?? '', err: (r.stderr ?? '').trim() };
   };
 
-  const ref = env.GBRAIN_README_BASE_REF || 'origin/master';
+  const ref = env.TENX_README_BASE_REF || 'origin/master';
   if (!git('rev-parse', '--verify', '-q', `${ref}^{commit}`).ok) {
     if (env.CI === 'true') {
       log(`FAIL: check-readme-append: base ref ${ref} is not available.`);
@@ -59,7 +59,7 @@ export function main(
       return 1;
     }
     log(`skip: check-readme-append: ${ref} is not available`);
-    log(`GBRAIN_CHECK_SKIPPED: base ref ${ref} unavailable`);
+    log(`TENX_CHECK_SKIPPED: base ref ${ref} unavailable`);
     return 0;
   }
 
@@ -73,7 +73,7 @@ export function main(
     return 0;
   }
 
-  const timeoutSeconds = Number(env.GBRAIN_README_FETCH_TIMEOUT_S) || 30;
+  const timeoutSeconds = Number(env.TENX_README_FETCH_TIMEOUT_S) || 30;
   const mb = resolveMergeBase({ root, ref, timeoutSeconds });
   if (!mb.ok) {
     if (env.CI === 'true') {
@@ -86,7 +86,7 @@ export function main(
       return 1;
     }
     log(`skip: check-readme-append: no merge base between HEAD and ${ref}`);
-    log(`GBRAIN_CHECK_SKIPPED: no merge base between HEAD and ${ref}`);
+    log(`TENX_CHECK_SKIPPED: no merge base between HEAD and ${ref}`);
     return 0;
   }
 
@@ -97,7 +97,7 @@ export function main(
       log(`FAIL: check-readme-append: cannot read ${base.slice(0, 12)}:${README_FILE}.`);
       return 1;
     }
-    log(`GBRAIN_CHECK_SKIPPED: ${README_FILE} absent at merge base ${base.slice(0, 12)}`);
+    log(`TENX_CHECK_SKIPPED: ${README_FILE} absent at merge base ${base.slice(0, 12)}`);
     return 0;
   }
 

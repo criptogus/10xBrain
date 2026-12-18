@@ -1,5 +1,5 @@
 /**
- * PR B: `gbrain git commit-push --base <path>=<blob>` binds a commit to the bytes the writer read.
+ * PR B: `tenxbrain git commit-push --base <path>=<blob>` binds a commit to the bytes the writer read.
  *
  * Protects: a writer that read a file at blob X and commits with --base path=X is refused `commit_base_moved` when another
  * writer committed that file since (nothing staged, index unchanged, the other writer's bytes win); a matching base (and
@@ -16,7 +16,7 @@ import { commitAndPush, previewPaths } from '../src/core/git/commit-push.ts';
 import { runGit } from '../src/commands/git.ts';
 
 let root: string;
-beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'gbrain-base-')); });
+beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'tenxbrain-base-')); });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, '-c', 'protocol.file.allow=always', ...args], { encoding: 'utf-8', env: process.env }).trim();

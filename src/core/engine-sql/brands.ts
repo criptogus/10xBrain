@@ -6,7 +6,7 @@
  *
  *   ScopedRead          the read ran inside `PostgresEngine#withScopedReadTransaction`
  *                       on master (RLS `app.scopes` bound when
- *                       GBRAIN_RLS_SCOPE_BINDING is on). Obtain ONLY from
+ *                       TENX_RLS_SCOPE_BINDING is on). Obtain ONLY from
  *                       `scopedRead(executor)` on the handle that helper yields;
  *                       PGLite has no RLS, so its engine brands its own executor.
  *   LegacyUnscopedRead  the read ran on the pool with no scope transaction on

@@ -1,6 +1,6 @@
 /**
  * token-mint.ts — legacy bearer-token mint/revoke for programmatic callers
- * (#4043 `gbrain bootstrap harness`; extracted from src/commands/auth.ts's
+ * (#4043 `tenxbrain bootstrap harness`; extracted from src/commands/auth.ts's
  * private logic, using the canonical hashToken/generateToken from utils.ts).
  *
  * Least-privilege by construction: scopes land in the original-schema
@@ -80,7 +80,7 @@ export async function mintLegacyToken(
       throw new Error('allowedOperations must contain only registered remote operation names');
     }
   }
-  const token = generateToken('gbrain_');
+  const token = generateToken('tenxbrain_');
   const sources: GrantSources = opts.sourceGrant === undefined ? { kind: 'default' }
     : opts.sourceGrant.length === 0 ? { kind: 'none' }
     : { kind: 'federated', writeSource: opts.sourceGrant[0], readSources: [...opts.sourceGrant] };
@@ -138,8 +138,8 @@ export async function insertUnifiedToken(engine: BrainEngine, opts: {
         'This brain is missing the access-token grant columns, so it cannot mint a token.',
         'Apply the pending schema migrations on the brain host, then mint the token again.',
         { why: 'Tokens are born on the unified grant columns; a brain whose schema predates them has not run its migrations.',
-          fix: { argv: ['gbrain', 'apply-migrations', '--yes'], consent: [], actor: 'agent', requires_exclusive: true,
-            why: 'Applies the pending schema migrations, including the token grant columns; no user decision needed.', verify: { argv: ['gbrain', 'doctor', '--json'] } } });
+          fix: { argv: ['tenxbrain', 'apply-migrations', '--yes'], consent: [], actor: 'agent', requires_exclusive: true,
+            why: 'Applies the pending schema migrations, including the token grant columns; no user decision needed.', verify: { argv: ['tenxbrain', 'doctor', '--json'] } } });
     }
     throw e;
   }
@@ -171,11 +171,11 @@ export async function revokeLegacyTokenById(sql: SqlQuery, id: string): Promise<
  * as stored, narrowed to the operations this run would grant, plus only the
  * operations a skills-policy change adds; `[]` stays `[]`. Operations new
  * since the snapshot are withheld (reported, never silently granted): widen
- * with `gbrain auth rescope --token <name> --refresh-operations`.
+ * with `tenxbrain auth rescope --token <name> --refresh-operations`.
  *
  * F3: the prior grant is read from its `permissions` JSONB through the shared
  * parser. On a unified row that JSONB mirrors the columns. On a drifted row
- * (an older gbrain edited the JSONB after migration) the edit is the newest
+ * (an older tenxbrain edited the JSONB after migration) the edit is the newest
  * operator intent, so rotation carries it, the same resolution as
  * `auth rescope --adopt-permissions`; the replacement is born unified and the
  * drifted row is revoked after the swap.
@@ -216,7 +216,7 @@ export async function readActiveTokenPrivatePages(engine: BrainEngine, id: strin
 
 /** #8104: the note a rotation prints beside the withheld-operations note when the replaced token had a private-pages grant. */
 export function uncarriedPrivatePagesNote(name: string, mode: Exclude<PrivatePagesGrant, 'none'>): string {
-  return `token ${name}: private-pages grant not carried; run \`gbrain auth rescope --token ${name} --private-pages ${mode.replace('_', '-')}\` to grant it again.`;
+  return `token ${name}: private-pages grant not carried; run \`tenxbrain auth rescope --token ${name} --private-pages ${mode.replace('_', '-')}\` to grant it again.`;
 }
 
 /** The stored grant of an active token, or undefined when it is gone or revoked. */

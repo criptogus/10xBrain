@@ -3,7 +3,7 @@
  * one on), ledger reads the caller's totals, get_action reads one action back and ledger_entries
  * lists them, and policy_reserve checks the agent policy with its budget windows and holds the
  * amount in one locked step. A budget is advice unless the owner turned
- * enforcement on (gbrain policy enforce enforced): then a spent budget refuses
+ * enforcement on (tenxbrain policy enforce enforced): then a spent budget refuses
  * policy_budget_exhausted before anything is held.
  */
 import type { Operation, OperationContext } from './contract.ts';
@@ -44,7 +44,7 @@ const log_action: Operation = {
     policy_revision: { type: 'string', description: 'The policy revision policy_check returned.', fullSurfaceOnly: true },
     cost_usd: { type: 'number', description: 'What the agent run cost, as reported by the harness.', fullSurfaceOnly: true },
     supersedes: { type: 'string', description: 'The action_id this entry corrects.', fullSurfaceOnly: true },
-    tool_use_id: { type: 'string', description: 'The harness tool call this records; a done record replaces what gbrain\'s policy hook recorded for that call and counts at least the amount the hook held.', fullSurfaceOnly: true },
+    tool_use_id: { type: 'string', description: 'The harness tool call this records; a done record replaces what tenxbrain\'s policy hook recorded for that call and counts at least the amount the hook held.', fullSurfaceOnly: true },
     action_id: { type: 'string', description: 'Logged or reserved action_id.' },
     request_id: { type: 'string', description: 'UUID; reuse only to replay.' },
     owner_only: { type: 'boolean', description: 'Readable by the owner member only.', fullSurfaceOnly: true },
@@ -74,7 +74,7 @@ const log_action: Operation = {
 
 const ledger: Operation = {
   name: 'ledger',
-  description: 'Totals of the outside actions you can read for a window: minutes saved (confirmed by the user vs estimated), spent and saved per currency split by evidenced, user_confirmed and estimated, by verb and by counterparty, plus live budget holds. Computed by gbrain; a window too large to read returns state partial and the narrower call.',
+  description: 'Totals of the outside actions you can read for a window: minutes saved (confirmed by the user vs estimated), spent and saved per currency split by evidenced, user_confirmed and estimated, by verb and by counterparty, plus live budget holds. Computed by tenxbrain; a window too large to read returns state partial and the narrower call.',
   params: {
     since: { type: 'string', description: 'Start: <n>d (default 30d) or an ISO date, at most 3660 days back.' },
     verb: { type: 'string', enum: [...AGENT_VERBS], description: 'Only this verb.' },

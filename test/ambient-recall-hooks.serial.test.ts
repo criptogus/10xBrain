@@ -23,7 +23,7 @@ import type { WindowTurn } from '../src/core/context/entity-salience.ts';
 import { parseTranscript } from '../src/core/transcripts/claude-code-jsonl.ts';
 
 const FIXTURE = join(import.meta.dir, 'fixtures', 'conversation-formats', 'claude-code.jsonl');
-const ENV_KEYS = ['GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS'] as const;
+const ENV_KEYS = ['TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_HOOKS'] as const;
 
 let tmp: string;
 let saved: Record<string, string | undefined>;
@@ -36,7 +36,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
 });
 
 afterEach(() => {
@@ -51,7 +51,7 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const home = () => join(tmp, '.gbrain');
+const home = () => join(tmp, '.tenxbrain');
 
 function writePgliteConfig(dataDir: string): void {
   mkdirSync(home(), { recursive: true });
@@ -144,7 +144,7 @@ describe('context_pack over IPC', () => {
   });
 
   test('no server → IPC_UNAVAILABLE (never throws)', async () => {
-    const res = await requestContextPack(join(tmp, 'nope', '.gbrain-resolve.sock'), { secret: 's' });
+    const res = await requestContextPack(join(tmp, 'nope', '.tenxbrain-resolve.sock'), { secret: 's' });
     expect(res).toBe(IPC_UNAVAILABLE);
   });
 
@@ -352,8 +352,8 @@ describe('hook compact', () => {
     expect(hb?.reason).toBe('no_pglite_path');
   });
 
-  test('GBRAIN_HOOKS=0 short-circuits compact: exit 0, no output, no heartbeat', async () => {
-    process.env.GBRAIN_HOOKS = '0';
+  test('TENX_HOOKS=0 short-circuits compact: exit 0, no output, no heartbeat', async () => {
+    process.env.TENX_HOOKS = '0';
     const out = collectStdout();
     expect(await runHook(['compact'], { ...out.io, stdin: '{}' })).toBe(0);
     expect(out.get()).toBe('');
@@ -489,14 +489,14 @@ describe('hook session-start pack arm', () => {
     expect(handlerHit).toBe(false);
   });
 
-  test('no GBRAIN_SOURCE: the .gbrain-source walk from the payload cwd sets sourceId (#5941, PR #6409)', async () => {
+  test('no TENX_SOURCE: the .tenxbrain-source walk from the payload cwd sets sourceId (#5941, PR #6409)', async () => {
     const dataDir = join(tmp, 'data');
     let seen: ContextPackRequest | undefined;
     await startPackServer({ dataDir, blockText: null, onRequest: (r) => { seen = r; } });
     writePgliteConfig(dataDir);
     const repo = join(tmp, 'repo');
     mkdirSync(join(repo, 'sub'), { recursive: true });
-    writeFileSync(join(repo, '.gbrain-source'), 'wiki\n');
+    writeFileSync(join(repo, '.tenxbrain-source'), 'wiki\n');
     const out = collectStdout();
     await runHook(['session-start', '--harness', 'codex'], {
       ...out.io,
@@ -516,7 +516,7 @@ describe('hook session-start pack arm', () => {
     writePgliteConfig(dataDir);
     const repo = join(tmp, 'repo');
     mkdirSync(repo, { recursive: true });
-    writeFileSync(join(repo, '.gbrain-source'), 'wiki\n');
+    writeFileSync(join(repo, '.tenxbrain-source'), 'wiki\n');
     const out = collectStdout();
     await runHook(['session-start', '--harness', 'codex'], { ...out.io, stdin: JSON.stringify({ session_id: 'sess-mm', source: 'startup', cwd: repo }) });
     expect(out.get()).not.toContain('OTHER-SOURCE-PACK');

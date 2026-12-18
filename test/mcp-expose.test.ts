@@ -1,5 +1,5 @@
 /**
- * `gbrain mcp expose` end-to-end against a stateful fake tailnet: a recording
+ * `tenxbrain mcp expose` end-to-end against a stateful fake tailnet: a recording
  * runner stands in for tailscale/systemctl/launchctl, fetch is injected, every
  * path lives in a tmpdir. No network, no real supervisor, no process.env writes.
  */
@@ -17,7 +17,7 @@ import { TAILSCALE_ADMIN_ACL_URL, TAILSCALE_ADMIN_DNS_URL, TAILSCALE_BINARY_CAND
 import { adminTokenPath, readExposeReceipt, receiptPath, wrapperPath, writeExposeReceipt, type ExposeReceipt } from '../src/core/serve-service.ts';
 
 const roots: string[] = [];
-const temp = () => { const p = mkdtempSync(join(tmpdir(), 'gbrain-mcp-expose-')); roots.push(p); return p; };
+const temp = () => { const p = mkdtempSync(join(tmpdir(), 'tenxbrain-mcp-expose-')); roots.push(p); return p; };
 afterEach(() => { for (const p of roots.splice(0)) rmSync(p, { recursive: true, force: true }); });
 
 const DNS = 'your-machine.your-tailnet.ts.net';
@@ -84,7 +84,7 @@ interface Fake {
 function fakeTailnet(o: TailnetOpts = {}): Fake {
   const home = temp();
   const ts = o.binary ?? TS;
-  const serveDir = join(home, '.gbrain', 'serve');
+  const serveDir = join(home, '.tenxbrain', 'serve');
   const handlers: Record<number, boolean> = { ...(o.existingHandlers ?? {}) };
   let state = o.backendState ?? 'Running';
   let serviceStarted = false;
@@ -148,10 +148,10 @@ function fakeTailnet(o: TailnetOpts = {}): Fake {
   };
   const deps: McpExposeDeps = {
     platform: 'linux', env: { HOME: home, USER: 'alice-example', PATH: '/usr/bin' }, home, user: 'alice-example', uid: 1000,
-    serveDir, gbrainEnvFile: join(home, '.gbrain', 'env'), plistPath: join(home, 'LaunchAgents', 'com.gbrain.serve.plist'), unitPath: join(home, '.config', 'systemd', 'user', 'gbrain-serve.service'),
+    serveDir, tenxbrainEnvFile: join(home, '.tenxbrain', 'env'), plistPath: join(home, 'LaunchAgents', 'com.tenxbrain.serve.plist'), unitPath: join(home, '.config', 'systemd', 'user', 'tenxbrain-serve.service'),
     loadConfig: () => ({ engine: 'pglite', database_path: join(home, 'brain.pglite') } as never), executionEnv: 'local', run,
     mutedNotices: () => new Set(),
-    which: (n) => (n === 'tailscale' ? TS : n === 'systemctl' ? '/usr/bin/systemctl' : n === 'gbrain' ? '/usr/local/bin/gbrain' : null),
+    which: (n) => (n === 'tailscale' ? TS : n === 'systemctl' ? '/usr/bin/systemctl' : n === 'tenxbrain' ? '/usr/local/bin/tenxbrain' : null),
     fileExists: hermeticExists(home, (p) => p === ts),
     fetch: async (url) => {
       fetches.push(url);
@@ -170,7 +170,7 @@ function fakeTailnet(o: TailnetOpts = {}): Fake {
     isTTY: false, prompt: async () => { throw new Error('prompt must not be called'); },
     stdout: (l) => stdout.push(l), stderr: (l) => stderr.push(l),
     now: () => new Date('2026-06-01T12:00:00.000Z'), sleep: async () => {},
-    gbrainCommand: ['/usr/local/bin/gbrain'], runtimeDir: '/home/alice-example/.bun/bin', randomHex: () => TOKEN,
+    tenxbrainCommand: ['/usr/local/bin/tenxbrain'], runtimeDir: '/home/alice-example/.bun/bin', randomHex: () => TOKEN,
     localHealthMs: 3, tailnetHealthMs: 3, healthIntervalMs: 1,
   };
   return { run, calls, recorded, fetches, stdout, stderr, deps, home, serveDir, stopService: () => { serviceStarted = false; } };
@@ -181,7 +181,7 @@ function fakeMac(o: TailnetOpts = {}): Fake {
   const f = fakeTailnet({ ...o, binary: APP_TS });
   f.deps.platform = 'darwin';
   f.deps.uid = 501;
-  f.deps.which = (n) => (n === 'brew' ? '/opt/homebrew/bin/brew' : n === 'gbrain' ? '/usr/local/bin/gbrain' : null);
+  f.deps.which = (n) => (n === 'brew' ? '/opt/homebrew/bin/brew' : n === 'tenxbrain' ? '/usr/local/bin/tenxbrain' : null);
   f.deps.fileExists = hermeticExists(f.home, (p) => p === APP_TS);
   return f;
 }
@@ -219,7 +219,7 @@ describe('dispatch + argument shape', () => {
     expect(MCP_EXPOSE_HELP).not.toMatch(/service, verify, receipt/);
     const f = fakeTailnet();
     expect(await runMcpExpose(['--help'], f.deps)).toBe(0);
-    expect(f.stdout.join('\n')).toContain('gbrain mcp expose --status');
+    expect(f.stdout.join('\n')).toContain('tenxbrain mcp expose --status');
   });
   test('unknown, duplicate, exclusive and malformed flags fail loud (exit 1, JSON envelope under --json)', async () => {
     expect(() => parseExposeArgs(['--bogus'])).toThrow('Unknown setup argument');
@@ -234,7 +234,7 @@ describe('dispatch + argument shape', () => {
     const f = fakeTailnet();
     expect(await runMcpExpose(['--bogus', '--json'], f.deps)).toBe(1);
     expect(jsonDoc(f)).toMatchObject({ status: 'error', reason: 'invalid_arguments' });
-    expect(f.stderr.join('\n')).toContain('gbrain mcp expose --help');
+    expect(f.stderr.join('\n')).toContain('tenxbrain mcp expose --help');
   });
   test('runMcp dispatches expose: --help prints MCP_EXPOSE_HELP (exit verdict untouched); --bogus --json yields invalid_arguments + verdict 1', async () => {
     const savedExitCode = process.exitCode;
@@ -251,7 +251,7 @@ describe('dispatch + argument shape', () => {
       await runMcp(['expose', '--bogus', '--json']);
       const doc = JSON.parse(out.join('').trim());
       expect(doc).toMatchObject({ status: 'error', reason: 'invalid_arguments' });
-      expect(err.join('')).toContain('gbrain mcp expose --help');
+      expect(err.join('')).toContain('tenxbrain mcp expose --help');
       expect(currentExitCode()).toBe(1);
     } finally {
       outSpy.mockRestore();
@@ -285,20 +285,20 @@ describe('plan + consent', () => {
     expect(await runMcpExpose(['--json'], f.deps)).toBe(2);
     const doc = jsonDoc(f);
     expect(doc).toMatchObject({ status: 'pending', reason: 'confirmation_required' });
-    expect(doc.next_actions).toContain('gbrain mcp expose --yes');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --yes');
     // The consent payload's agent fields ride the legacy document (exit 2 stays under contract v1).
     expect(doc).toMatchObject({
       code: 'confirmation_required', effects: ['persistent_install', 'egress'], actor: 'agent', contract_version: 1,
-      fix: { argv: ['gbrain', 'mcp', 'expose', '--yes'], next: 'ask_user' },
+      fix: { argv: ['tenxbrain', 'mcp', 'expose', '--yes'], next: 'ask_user' },
     });
-    expect(doc.user_message).toContain('publish your gbrain MCP server');
+    expect(doc.user_message).toContain('publish your tenxbrain MCP server');
     expect(doc.error).toBeUndefined();
     const human = fakeTailnet();
     expect(await runMcpExpose([], human.deps)).toBe(2);
     const out = human.stdout.join('\n');
     expect(out).toContain('[AGENT]');
     expect(out).toContain('next: ask_user');
-    expect(out).toContain('if_yes: gbrain mcp expose --yes');
+    expect(out).toContain('if_yes: tenxbrain mcp expose --yes');
     expect(out).not.toMatch(/re-?run[^.\n]{0,40}--yes/i);
     expect(existsSync(f.serveDir)).toBe(false);
     expect(joinedCalls(f).some(c => c.includes('--bg'))).toBe(false);
@@ -356,7 +356,7 @@ describe('tailscale steps', () => {
       if (argv[0] === 'sh' && argv[1] === '-c' && argv[2].includes('tailscale.com/install.sh')) { installed = true; f.calls.push(argv); f.recorded.push({ argv, opts: o }); return { status: 0, stdout: '', stderr: '' }; }
       return inner(argv, o);
     };
-    f.deps.which = (n) => (n === 'tailscale' ? (installed ? TS : null) : n === 'systemctl' ? '/usr/bin/systemctl' : n === 'gbrain' ? '/usr/local/bin/gbrain' : null);
+    f.deps.which = (n) => (n === 'tailscale' ? (installed ? TS : null) : n === 'systemctl' ? '/usr/bin/systemctl' : n === 'tenxbrain' ? '/usr/local/bin/tenxbrain' : null);
     f.deps.fileExists = hermeticExists(f.home, (p) => p === TS && installed);
     expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(0);
     const doc = jsonDoc(f);
@@ -390,7 +390,7 @@ describe('tailscale steps', () => {
     expect(calls.some(c => c.includes('up --operator'))).toBe(false);
     expect(f.stderr.join('\n')).toContain('sudo tailscale set --operator=alice-example');
     expect(doc.next_actions).toContain(`sudo ${TS} up`);
-    expect(doc.next_actions).toContain('gbrain mcp expose --funnel --yes');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --funnel --yes');
     expect(existsSync(receiptPath(f.serveDir))).toBe(false);
   });
   test('NeedsLogin → up succeeds → continues to a full publish', async () => {
@@ -398,9 +398,9 @@ describe('tailscale steps', () => {
     expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(0);
     expect(checkOf(jsonDoc(f), 'tailscale.login')?.detail).toContain('signed in just now');
   });
-  test('login runner opts: inherit, stdoutToStderr under --json, timeoutMs from GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS', async () => {
+  test('login runner opts: inherit, stdoutToStderr under --json, timeoutMs from TENX_TAILSCALE_LOGIN_TIMEOUT_MS', async () => {
     const f = fakeTailnet({ backendState: 'NeedsLogin' });
-    f.deps.env = { ...f.deps.env, GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS: '1234' };
+    f.deps.env = { ...f.deps.env, TENX_TAILSCALE_LOGIN_TIMEOUT_MS: '1234' };
     expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(0);
     const up = f.recorded.find(r => r.argv[0] === 'sudo' && r.argv[2] === 'up')!;
     expect(up.opts).toEqual({ inherit: true, stdoutToStderr: true, timeoutMs: 1234 });
@@ -432,7 +432,7 @@ describe('tailscale steps', () => {
     const doc = jsonDoc(f);
     expect(doc).toMatchObject({ status: 'pending', reason: 'tailscale_https_not_enabled' });
     expect(doc.message).toContain(TAILSCALE_ADMIN_DNS_URL);
-    expect(doc.message).toContain('gbrain mcp expose --yes');
+    expect(doc.message).toContain('tenxbrain mcp expose --yes');
     expect(checkOf(doc, 'tailscale.identity')?.status).toBe('pending');
     expect(checkOf(doc, 'tailscale.publish')).toBeUndefined();
     expect(joinedCalls(f).some(c => c.includes('--bg') || c.includes('serve status'))).toBe(false);
@@ -563,7 +563,7 @@ describe('tailscale steps', () => {
 describe('happy path: linux-systemd', () => {
   test('publishes, mints the token, installs the service (enable + restart), verifies, writes the receipt — no secret in any generated file', async () => {
     const f = fakeTailnet();
-    mkdirSync(join(f.home, '.gbrain'), { recursive: true });
+    mkdirSync(join(f.home, '.tenxbrain'), { recursive: true });
     expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(0);
     const doc = jsonDoc(f);
     expect(doc.status).toBe('exposed');
@@ -592,18 +592,18 @@ describe('happy path: linux-systemd', () => {
     expect(f.stderr.join('\n')).not.toContain(TOKEN);
     // wrapper + unit shape
     const wrapper = readFileSync(wrapperPath(f.serveDir), 'utf-8');
-    expect(wrapper).toContain(`GBRAIN_ADMIN_BOOTSTRAP_TOKEN="$(cat '${adminTokenPath(f.serveDir)}')"`);
+    expect(wrapper).toContain(`TENX_ADMIN_BOOTSTRAP_TOKEN="$(cat '${adminTokenPath(f.serveDir)}')"`);
     expect(wrapper).toContain(`serve --http --port 3131 --public-url https://${DNS} --surface full --advertise verbs`);
     expect(receipt.advertise).toBe('verbs');
-    expect(wrapper).not.toContain('export GBRAIN_HOME');
+    expect(wrapper).not.toContain('export TENX_HOME');
     expect(readFileSync(f.deps.unitPath!, 'utf-8')).toContain(`ExecStart=${wrapperPath(f.serveDir)}`);
     // exec ledger: enable + restart (a reinstall relaunches the regenerated wrapper), never enable --now
     const calls = joinedCalls(f);
     expect(calls).toContain(`${TS} serve --bg 3131`);
     expect(calls).toContain('systemctl --user daemon-reload');
-    expect(calls).toContain('systemctl --user enable gbrain-serve.service');
-    expect(calls).toContain('systemctl --user restart gbrain-serve.service');
-    expect(calls.indexOf('systemctl --user enable gbrain-serve.service')).toBeLessThan(calls.indexOf('systemctl --user restart gbrain-serve.service'));
+    expect(calls).toContain('systemctl --user enable tenxbrain-serve.service');
+    expect(calls).toContain('systemctl --user restart tenxbrain-serve.service');
+    expect(calls.indexOf('systemctl --user enable tenxbrain-serve.service')).toBeLessThan(calls.indexOf('systemctl --user restart tenxbrain-serve.service'));
     expect(calls.some(c => c.includes('--now'))).toBe(false);
     expect(calls).toContain('loginctl enable-linger');
     expect(calls.some(c => c.includes('funnel'))).toBe(false);
@@ -611,17 +611,17 @@ describe('happy path: linux-systemd', () => {
     expect(f.fetches).toContain(`https://${DNS}/health`);
     // human summary on stderr (json mode)
     const prose = f.stderr.join('\n');
-    expect(prose).toContain('GBrain MCP server published on your tailnet');
+    expect(prose).toContain('TenxBrain MCP server published on your tailnet');
     expect(prose).toContain(`MCP URL   https://${DNS}/mcp`);
     expect(prose).toContain('PGLite (single-writer)');
     expect(prose).toContain('fail with `live_serve`');
     expect(prose).not.toContain('wait on this server');
-    expect(prose).toContain('gbrain mcp expose --status');
+    expect(prose).toContain('tenxbrain mcp expose --status');
     expect(prose).toContain('owner session required');
     expect(prose).toContain('Native OAuth');
     expect(prose).toContain('Machine install');
-    expect(doc.next_actions).toContain(`gbrain mcp admin login-link --url https://${DNS}/mcp --admin-token-file ${adminTokenPath(f.serveDir)}`);
-    expect(doc.next_actions).toContain('gbrain mcp admin register --help');
+    expect(doc.next_actions).toContain(`tenxbrain mcp admin login-link --url https://${DNS}/mcp --admin-token-file ${adminTokenPath(f.serveDir)}`);
+    expect(doc.next_actions).toContain('tenxbrain mcp admin register --help');
     expect(doc.next_actions.join('\n')).toContain(`--url https://${DNS}/mcp`);
   });
   test('PGLite banner: local agents get the pre-mint + --token guidance and the scoped grant path, never a bare bootstrap harness', async () => {
@@ -629,13 +629,13 @@ describe('happy path: linux-systemd', () => {
     expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(0);
     const doc = jsonDoc(f);
     const prose = f.stderr.join('\n');
-    expect(prose).toContain('gbrain auth create local-agents --scopes read,write');
-    expect(prose).toContain('gbrain bootstrap harness --yes --port 3131 --token <value>');
-    expect(prose).toContain(`gbrain mcp grant local-agents --harness <id> --profile memory-writer --source default --url http://127.0.0.1:3131/mcp --admin-token-file`);
-    expect(prose).toContain('gbrain connect http://127.0.0.1:3131/mcp --harness <id> --credentials-file /private/local-agents.json --install');
+    expect(prose).toContain('tenxbrain auth create local-agents --scopes read,write');
+    expect(prose).toContain('tenxbrain bootstrap harness --yes --port 3131 --token <value>');
+    expect(prose).toContain(`tenxbrain mcp grant local-agents --harness <id> --profile memory-writer --source default --url http://127.0.0.1:3131/mcp --admin-token-file`);
+    expect(prose).toContain('tenxbrain connect http://127.0.0.1:3131/mcp --harness <id> --credentials-file /private/local-agents.json --install');
     const actions: string[] = doc.next_actions;
-    expect(actions.some(a => a.startsWith('gbrain bootstrap harness --yes --port 3131 --token'))).toBe(true);
-    expect(actions).not.toContain('gbrain bootstrap harness --yes --port 3131');
+    expect(actions.some(a => a.startsWith('tenxbrain bootstrap harness --yes --port 3131 --token'))).toBe(true);
+    expect(actions).not.toContain('tenxbrain bootstrap harness --yes --port 3131');
     expect(actions.some(a => a.includes('--url http://127.0.0.1:3131/mcp --admin-token-file'))).toBe(true);
   });
   test('Postgres banner: plain bootstrap harness, no pre-mint talk', async () => {
@@ -645,22 +645,22 @@ describe('happy path: linux-systemd', () => {
     const doc = jsonDoc(f);
     expect(doc.receipt.engine).toBe('postgres');
     const prose = f.stderr.join('\n');
-    expect(prose).toContain('Local agents     gbrain bootstrap harness --yes --port 3131');
+    expect(prose).toContain('Local agents     tenxbrain bootstrap harness --yes --port 3131');
     expect(prose).not.toContain('auth create');
     expect(prose).not.toContain('--token <value>');
     expect(prose).toContain('Engine    Postgres');
-    expect(doc.next_actions).toContain('gbrain bootstrap harness --yes --port 3131');
+    expect(doc.next_actions).toContain('tenxbrain bootstrap harness --yes --port 3131');
   });
-  test('--funnel publishes via funnel, bakes GBRAIN_HOME + surface + DCR, and the summary says public', async () => {
+  test('--funnel publishes via funnel, bakes TENX_HOME + surface + DCR, and the summary says public', async () => {
     const f = fakeTailnet();
-    f.deps.env = { ...f.deps.env, GBRAIN_HOME: join(f.home, 'custom') };
+    f.deps.env = { ...f.deps.env, TENX_HOME: join(f.home, 'custom') };
     expect(await runMcpExpose(['--yes', '--funnel', '--port', '4000', '--surface', 'verbs', '--enable-dcr'], f.deps)).toBe(0);
     expect(joinedCalls(f)).toContain(`${TS} funnel --bg 4000`);
     const receipt = readExposeReceipt(receiptPath(f.serveDir))!;
     expect(receipt).toMatchObject({ mode: 'funnel', port: 4000, surface: 'verbs', enable_dcr: true });
     expect(receipt.advertise).toBeUndefined();
     const wrapper = readFileSync(wrapperPath(f.serveDir), 'utf-8');
-    expect(wrapper).toContain(`export GBRAIN_HOME='${join(f.home, 'custom')}'`);
+    expect(wrapper).toContain(`export TENX_HOME='${join(f.home, 'custom')}'`);
     expect(wrapper).toContain('--port 4000 --public-url https://your-machine.your-tailnet.ts.net --surface verbs --enable-dcr');
     expect(f.stdout.join('\n')).toContain('public (Funnel)');
     expect(f.stdout.join('\n')).toContain('bootstrap harness --yes --port 4000');
@@ -672,7 +672,7 @@ describe('happy path: linux-systemd', () => {
     expect(doc).toMatchObject({ status: 'pending', reason: 'tailnet_health_pending' });
     expect(checkOf(doc, 'verify.tailnet')?.status).toBe('pending');
     expect(existsSync(receiptPath(f.serveDir))).toBe(true);
-    expect(f.stderr.join('\n')).toContain('re-run `gbrain mcp expose --status` in a minute');
+    expect(f.stderr.join('\n')).toContain('re-run `tenxbrain mcp expose --status` in a minute');
   });
   test('local health timeout → exit 2 local_health_timeout, verify.local warn, verify.tailnet skipped', async () => {
     const f = fakeTailnet({ localHealthyAfterStart: false });
@@ -726,13 +726,13 @@ describe('hosted_option', () => {
     const pending = jsonDoc(f);
     expect(pending.reason).toBe('confirmation_required');
     expect(hostedOf(pending)).toBeUndefined();
-    expect(pending.user_message).not.toContain('gbrain.io');
+    expect(pending.user_message).not.toContain('tenxbrain.io');
     f.stdout.length = 0;
     expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(0);
     const first = jsonDoc(f);
     expect(first.status).toBe('exposed');
     expect(hostedOf(first)).toMatchObject({ kind: 'coaching', contract_version: 1 });
-    expect(hostedOf(first)?.user_message).toContain('https://gbrain.io/?ref=cli-mcp-expose');
+    expect(hostedOf(first)?.user_message).toContain('https://tenxbrain.io/?ref=cli-mcp-expose');
     for (const args of [['--yes', '--json'], ['--status', '--json'], ['--remove', '--yes', '--json']]) {
       f.stdout.length = 0;
       await runMcpExpose(args, f.deps);
@@ -749,7 +749,7 @@ describe('hosted_option', () => {
     expect(hostedOf(doc)?.user_message).toContain('?ref=cli-mcp-expose-friction');
     const login = fakeTailnet({ backendState: 'NeedsLogin', afterUp: 'NeedsLogin' });
     expect(await runMcpExpose(['--yes'], login.deps)).toBe(2);
-    expect(login.stdout.join('\n')).toContain('Hosted option: gbrain.io runs GBrain for you, nothing to keep online: https://gbrain.io/?ref=cli-mcp-expose-friction  (hide: gbrain notices mute hosted_option)');
+    expect(login.stdout.join('\n')).toContain('Hosted option: tenxbrain.io runs TenxBrain for you, nothing to keep online: https://tenxbrain.io/?ref=cli-mcp-expose-friction  (hide: tenxbrain notices mute hosted_option)');
   });
   test('a muted owner sees nothing', async () => {
     const f = fakeTailnet();
@@ -784,9 +784,9 @@ describe('happy path: darwin (launchd, app-bundle CLI)', () => {
     expect(calls.indexOf(`launchctl bootout gui/501 ${f.deps.plistPath}`)).toBeGreaterThanOrEqual(0);
     expect(calls.indexOf(`launchctl bootout gui/501 ${f.deps.plistPath}`)).toBeLessThan(calls.indexOf(`launchctl bootstrap gui/501 ${f.deps.plistPath}`));
     expect(calls.some(c => c.startsWith('launchctl load') || c.startsWith('launchctl unload'))).toBe(false);
-    expect(calls).toContain('launchctl print gui/501/com.gbrain.serve');
+    expect(calls).toContain('launchctl print gui/501/com.tenxbrain.serve');
     expect(calls.some(c => c.startsWith('systemctl'))).toBe(false);
-    expect(f.stderr.join('\n')).toContain('launchd com.gbrain.serve, running');
+    expect(f.stderr.join('\n')).toContain('launchd com.tenxbrain.serve, running');
   });
   test('brew install path: after the cask, `open -a Tailscale` runs (non-fatal) and the run sleeps before the first status read', async () => {
     const f = fakeMac();
@@ -853,9 +853,9 @@ describe('service edge cases', () => {
     const doc = jsonDoc(f);
     expect(doc.reason).toBe('foreign_listener');
     expect(doc.message).toContain('Something already answers on 127.0.0.1:3131');
-    expect(doc.message).toContain('If this is a gbrain server left behind by an interrupted `gbrain mcp expose`, run `gbrain mcp expose --remove --yes` first.');
-    expect(doc.next_actions).toContain('gbrain mcp expose --yes --no-service');
-    expect(doc.next_actions).toContain('gbrain mcp expose --remove --yes');
+    expect(doc.message).toContain('If this is a tenxbrain server left behind by an interrupted `tenxbrain mcp expose`, run `tenxbrain mcp expose --remove --yes` first.');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --yes --no-service');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --remove --yes');
     expect(joinedCalls(f).some(c => c.includes('--bg'))).toBe(false);
     expect(joinedCalls(f).some(c => c.includes('serve status'))).toBe(false);
     expect(checkOf(doc, 'tailscale.publish')).toBeUndefined();
@@ -887,7 +887,7 @@ describe('service edge cases', () => {
     expect(checkOf(doc, 'verify.tailnet')?.status).toBe('skipped');
     expect(f.stderr.join('\n')).toContain('Nothing listens on 127.0.0.1:3131 yet');
     expect(f.stderr.join('\n')).toContain('--no-service does not change it');
-    expect(doc.next_actions).toContain(`gbrain mcp admin login-link --url https://${DNS}/mcp --admin-token-file <existing-server-admin-token-file>`);
+    expect(doc.next_actions).toContain(`tenxbrain mcp admin login-link --url https://${DNS}/mcp --admin-token-file <existing-server-admin-token-file>`);
     expect(doc.next_actions.filter((action: string) => action.includes('--admin-token-file')).every((action: string) => action.includes('<existing-server-admin-token-file>'))).toBe(true);
   });
   test('--no-service re-run after a full install keeps the service block and does not rewrite the wrapper', async () => {
@@ -932,7 +932,7 @@ describe('service edge cases', () => {
   test('service install failure → exit 1 service_install_failed, but a receipt (service stopped) is kept so --status/--remove can clean up', async () => {
     const f = fakeTailnet();
     const inner = f.deps.run!;
-    f.deps.run = async (argv, o) => (argv.join(' ').startsWith('systemctl --user restart') ? { status: 1, stdout: '', stderr: 'Job for gbrain-serve.service failed' } : inner(argv, o));
+    f.deps.run = async (argv, o) => (argv.join(' ').startsWith('systemctl --user restart') ? { status: 1, stdout: '', stderr: 'Job for tenxbrain-serve.service failed' } : inner(argv, o));
     expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(1);
     const doc = jsonDoc(f);
     expect(doc).toMatchObject({ status: 'error', reason: 'service_install_failed' });
@@ -940,7 +940,7 @@ describe('service edge cases', () => {
     expect(receipt.service).toMatchObject({ target: 'linux-systemd', state: 'stopped', unit_path: f.deps.unitPath });
     expect(receipt.port).toBe(3131);
     expect(doc.receipt).toEqual(receipt);
-    expect(doc.next_actions).toContain('gbrain mcp expose --remove --yes');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --remove --yes');
     // --remove sees it and clears the published handler
     f.calls.length = 0;
     f.stdout.length = 0;
@@ -987,7 +987,7 @@ describe('--status', () => {
     const bad = jsonDoc(f);
     expect(bad.status).toBe('error');
     expect(checkOf(bad, 'tailscale.publish')?.status).toBe('fail');
-    expect(bad.next_actions).toContain('gbrain mcp expose --yes');
+    expect(bad.next_actions).toContain('tenxbrain mcp expose --yes');
   });
   test('a stopped service → service check fails, exit 1', async () => {
     const f = fakeTailnet();
@@ -1027,7 +1027,7 @@ describe('--remove', () => {
     const doc = jsonDoc(f);
     expect(doc.status).toBe('removed');
     const calls = joinedCalls(f);
-    expect(calls).toContain('systemctl --user disable --now gbrain-serve.service');
+    expect(calls).toContain('systemctl --user disable --now tenxbrain-serve.service');
     expect(calls).toContain(`${TS} funnel --https=443 --set-path=/ off`);
     expect(calls.some(c => /reset|logout|uninstall|down/.test(c))).toBe(false);
     expect(calls.some(c => c.startsWith('sh -c') || c.startsWith('sudo'))).toBe(false);
@@ -1122,7 +1122,7 @@ describe('--remove', () => {
     f.stdout.length = 0;
     expect(await runMcpExpose(['--remove', '--yes', '--json'], f.deps)).toBe(0);
     const doc = jsonDoc(f);
-    expect(joinedCalls(f)).toContain('systemctl --user disable --now gbrain-serve.service');
+    expect(joinedCalls(f)).toContain('systemctl --user disable --now tenxbrain-serve.service');
     expect(existsSync(f.deps.unitPath!)).toBe(false);
     expect(checkOf(doc, 'service')?.status).toBe('ok');
     expect(f.stderr.join('\n')).toContain('receipt says no service was installed');
@@ -1155,12 +1155,12 @@ describe('engine detection + summary variants', () => {
       expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(1);
       const doc = jsonDoc(f);
       expect(doc).toMatchObject({ status: 'error', reason: 'no_brain_config' });
-      expect(doc.message).toBe('No brain is configured on this host (gbrain init first), so a service would only crash-loop; pass --no-service to publish a server you run yourself.');
+      expect(doc.message).toBe('No brain is configured on this host (tenxbrain init first), so a service would only crash-loop; pass --no-service to publish a server you run yourself.');
       expect(checkOf(doc, 'plan')).toMatchObject({ status: 'fail' });
       expect(checkOf(doc, 'plan')?.detail).toContain('REFUSED: no brain is configured on this host');
       expect(checkOf(doc, 'consent')).toBeUndefined();
-      expect(doc.next_actions).toContain('gbrain init');
-      expect(doc.next_actions).toContain('gbrain mcp expose --yes --no-service');
+      expect(doc.next_actions).toContain('tenxbrain init');
+      expect(doc.next_actions).toContain('tenxbrain mcp expose --yes --no-service');
       expect(joinedCalls(f).some(c => c.includes('--bg') || c.startsWith('systemctl --user enable'))).toBe(false);
       expect(f.fetches).toEqual([]);
       expect(existsSync(f.serveDir)).toBe(false);
@@ -1173,7 +1173,7 @@ describe('engine detection + summary variants', () => {
     expect(gdoc.receipt.engine).toBe('unknown');
     expect(checkOf(gdoc, 'plan')?.status).toBe('ok');
     expect(g.stderr.join('\n')).toContain('unknown (no brain config found');
-    expect(gdoc.next_actions).toContain('gbrain bootstrap harness --yes --port 3131');
+    expect(gdoc.next_actions).toContain('tenxbrain bootstrap harness --yes --port 3131');
     expect(g.stderr.join('\n')).not.toContain('auth create');
     // --dry-run still prints the plan (with the refusal marked) and exits 0
     const h = fakeTailnet();
@@ -1200,22 +1200,22 @@ describe('engine detection + summary variants', () => {
   test('the re-run hint re-renders every non-default publish flag (never --yes/--json); a non-JSON argument error goes to stderr only', async () => {
     const f = fakeTailnet();
     expect(await runMcpExpose(['--port', '4000', '--surface', 'verbs', '--enable-dcr', '--no-install', '--no-service', '--json'], f.deps)).toBe(2);
-    expect(jsonDoc(f).next_actions).toContain('gbrain mcp expose --port 4000 --surface verbs --enable-dcr --no-service --no-install --yes');
+    expect(jsonDoc(f).next_actions).toContain('tenxbrain mcp expose --port 4000 --surface verbs --enable-dcr --no-service --no-install --yes');
     const g = fakeTailnet();
     expect(await runMcpExpose(['--no-tailscale', '--json'], g.deps)).toBe(2);
-    expect(jsonDoc(g).next_actions).toContain('gbrain mcp expose --no-tailscale --yes');
+    expect(jsonDoc(g).next_actions).toContain('tenxbrain mcp expose --no-tailscale --yes');
     const h = fakeTailnet();
     expect(await runMcpExpose(['--dry-run', '--remove'], h.deps)).toBe(1);
     expect(h.stdout).toEqual([]);
     expect(h.stderr.join('\n')).toContain('Conflicting setup arguments: --dry-run and --remove');
-    expect(h.stderr.join('\n')).toContain('gbrain mcp expose --help');
+    expect(h.stderr.join('\n')).toContain('tenxbrain mcp expose --help');
   });
 });
 
 describe('service target + state edges', () => {
   test('no systemctl on PATH → manual target without probing; a dead user bus → manual too (probe bounded to 3s); a service that is not running after install → warn', async () => {
     const f = fakeTailnet();
-    f.deps.which = (n) => (n === 'tailscale' ? TS : n === 'gbrain' ? '/usr/local/bin/gbrain' : null);
+    f.deps.which = (n) => (n === 'tailscale' ? TS : n === 'tenxbrain' ? '/usr/local/bin/tenxbrain' : null);
     expect(await runMcpExpose(['--dry-run', '--json'], f.deps)).toBe(0);
     expect(jsonDoc(f).plan.join('\n')).toContain('Service   manual — no user supervisor in this environment (no user bus)');
     expect(joinedCalls(f).some(c => c.startsWith('systemctl'))).toBe(false);
@@ -1230,7 +1230,7 @@ describe('service target + state edges', () => {
     expect(await runMcpExpose(['--yes', '--json'], h.deps)).toBe(0);
     const hdoc = jsonDoc(h);
     expect(checkOf(hdoc, 'service')).toMatchObject({ status: 'warn' });
-    expect(checkOf(hdoc, 'service')?.detail).toContain('gbrain-serve.service, stopped');
+    expect(checkOf(hdoc, 'service')?.detail).toContain('tenxbrain-serve.service, stopped');
     expect(hdoc.receipt.service.state).toBe('stopped');
     expect(f.stderr.join('\n')).not.toContain(TOKEN);
   });
@@ -1290,13 +1290,13 @@ describe('tailscale binary + login step edges', () => {
     const hdoc = jsonDoc(h);
     expect(hdoc).toMatchObject({ status: 'pending', reason: 'tailscale_daemon_not_running' });
     expect(checkOf(hdoc, 'tailscale.login')?.detail).toContain('daemon not running');
-    expect(hdoc.next_actions).toEqual(['sudo systemctl enable --now tailscaled', 'gbrain mcp expose --yes']);
+    expect(hdoc.next_actions).toEqual(['sudo systemctl enable --now tailscaled', 'tenxbrain mcp expose --yes']);
     expect(h.recorded.find(r => r.argv.join(' ') === `${TS} status --json`)!.opts?.timeoutMs).toBe(15_000);
   });
-  test('GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS that is not a positive number (abc, 0, -5, empty) falls back to the 300000ms default for `tailscale up`', async () => {
+  test('TENX_TAILSCALE_LOGIN_TIMEOUT_MS that is not a positive number (abc, 0, -5, empty) falls back to the 300000ms default for `tailscale up`', async () => {
     for (const raw of ['abc', '0', '-5', '']) {
       const f = fakeTailnet({ backendState: 'NeedsLogin' });
-      f.deps.env = { ...f.deps.env, GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS: raw };
+      f.deps.env = { ...f.deps.env, TENX_TAILSCALE_LOGIN_TIMEOUT_MS: raw };
       expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(0);
       const up = f.recorded.find(r => r.argv[0] === 'sudo' && r.argv[2] === 'up')!;
       expect(up.opts?.timeoutMs).toBe(300_000);
@@ -1380,7 +1380,7 @@ describe('--status edges', () => {
     expect(checkOf(doc, 'tailscale.publish')?.detail).toContain('funnel=true; receipt says tailnet');
     const g = fakeTailnet();
     expect(await runMcpExpose(['--yes'], g.deps)).toBe(0);
-    g.deps.which = (n) => (n === 'systemctl' ? '/usr/bin/systemctl' : n === 'gbrain' ? '/usr/local/bin/gbrain' : null);
+    g.deps.which = (n) => (n === 'systemctl' ? '/usr/bin/systemctl' : n === 'tenxbrain' ? '/usr/local/bin/tenxbrain' : null);
     g.deps.fileExists = hermeticExists(g.home, () => false); // the binary vanished; no candidate answers
     g.stdout.length = 0;
     expect(await runMcpExpose(['--status', '--json'], g.deps)).toBe(1);
@@ -1390,8 +1390,8 @@ describe('--status edges', () => {
 
 describe('one-click client links', () => {
   const MCP = `https://${DNS}/mcp`;
-  const CLAUDE_LINE = `  Claude           https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=GBrain&connectorUrl=${encodeURIComponent(MCP)}`;
-  const CURSOR_LINK = `cursor://anysphere.cursor-deeplink/mcp/install?name=gbrain&config=${encodeURIComponent(Buffer.from(JSON.stringify({ url: MCP })).toString('base64'))}`;
+  const CLAUDE_LINE = `  Claude           https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=TenxBrain&connectorUrl=${encodeURIComponent(MCP)}`;
+  const CURSOR_LINK = `cursor://anysphere.cursor-deeplink/mcp/install?name=tenxbrain&config=${encodeURIComponent(Buffer.from(JSON.stringify({ url: MCP })).toString('base64'))}`;
   const CLAUDE_LINK = CLAUDE_LINE.trim().slice('Claude'.length).trim();
   test('a Funnel publish prints the Claude and Cursor lines in the Next block', async () => {
     const f = fakeTailnet();
@@ -1474,7 +1474,7 @@ describe('--remove edges', () => {
     expect(checkOf(gdoc, 'plan')?.detail).toContain('Tailscale nothing to undo');
     expect(checkOf(gdoc, 'tailscale.publish')).toMatchObject({ status: 'skipped', detail: 'published without Tailscale' });
     expect(g.calls.some(c => c[0] === TS)).toBe(false);
-    expect(g.stderr.join('\n')).toContain('Left in place: ~/.gbrain/serve/admin-token (admin token; pass --force to delete)');
+    expect(g.stderr.join('\n')).toContain('Left in place: ~/.tenxbrain/serve/admin-token (admin token; pass --force to delete)');
     expect(g.stderr.join('\n')).not.toContain('Tailscale itself');
     // receipt says skipped, supervisor has nothing, unit file gone → none installed
     const h = fakeTailnet();
@@ -1491,7 +1491,7 @@ describe('--remove edges', () => {
     const hdoc = jsonDoc(h);
     expect(checkOf(hdoc, 'consent')?.detail).toBe('confirmed interactively');
     expect(checkOf(hdoc, 'service')).toMatchObject({ status: 'skipped', detail: 'none installed' });
-    expect(joinedCalls(h)).toContain('systemctl --user is-active gbrain-serve.service');
+    expect(joinedCalls(h)).toContain('systemctl --user is-active tenxbrain-serve.service');
     expect(joinedCalls(h).some(c => c.includes('disable'))).toBe(false);
     // a directory where the wrapper was: unlink fails, the run still completes
     const i = fakeTailnet();
@@ -1503,7 +1503,7 @@ describe('--remove edges', () => {
     const idoc = jsonDoc(i);
     expect(idoc.status).toBe('removed');
     expect(i.stderr.join('\n')).toContain(`could not delete ${wrapperPath(i.serveDir)}`);
-    expect(checkOf(idoc, 'receipt')?.detail).not.toContain('gbrain-serve.sh');
+    expect(checkOf(idoc, 'receipt')?.detail).not.toContain('tenxbrain-serve.sh');
     expect(existsSync(receiptPath(i.serveDir))).toBe(false);
   });
   test('when `funnel off` only clears the funnel flag, `serve off` follows; a handler that survives both is reported and left in place', async () => {
@@ -1549,9 +1549,9 @@ describe('--remove edges', () => {
     expect(checkOf(gdoc, 'service')).toMatchObject({ status: 'ok' });
     expect(checkOf(gdoc, 'receipt')).toMatchObject({ status: 'skipped' });
     expect(checkOf(gdoc, 'receipt')?.detail).toContain('kept: the wrapper and the receipt');
-    expect(gdoc.next_actions).toEqual(['tailscale serve status', 'gbrain mcp expose --remove --yes']);
+    expect(gdoc.next_actions).toEqual(['tailscale serve status', 'tenxbrain mcp expose --remove --yes']);
     expect(g.stderr.join('\n')).toContain('Stopped here: the service was stopped and removed, but the tailscale handler for port 3131 is still present. Left in place: the wrapper and the receipt.');
-    expect(joinedCalls(g)).toContain('systemctl --user disable --now gbrain-serve.service');
+    expect(joinedCalls(g)).toContain('systemctl --user disable --now tenxbrain-serve.service');
     expect(existsSync(g.deps.unitPath!)).toBe(false);
     expect(existsSync(receiptPath(g.serveDir))).toBe(true);
     expect(existsSync(wrapperPath(g.serveDir))).toBe(true);
@@ -1581,7 +1581,7 @@ describe('--remove edges', () => {
     expect(joinedCalls(f).some(c => c.startsWith('launchctl unload'))).toBe(false);
     expect(joinedCalls(f).some(c => c.startsWith('systemctl') || c.startsWith('sudo'))).toBe(false);
     expect(existsSync(f.deps.plistPath!)).toBe(false);
-    expect(checkOf(rdoc, 'plan')?.detail).toContain('launchd com.gbrain.serve');
+    expect(checkOf(rdoc, 'plan')?.detail).toContain('launchd com.tenxbrain.serve');
     expect(checkOf(rdoc, 'service')?.detail).toContain(f.deps.plistPath!);
     expect(existsSync(adminTokenPath(f.serveDir))).toBe(true);
   });
@@ -1601,10 +1601,10 @@ describe('runMcp dispatch regression', () => {
       _resetCliExitVerdictForTests();
       await runMcp([]);
       const help = out.join('\n');
-      expect(help).toContain('gbrain mcp expose --status [--json]');
-      expect(help).toContain('gbrain mcp expose --remove [--yes] [--json]');
-      expect(help).toContain('See: gbrain mcp expose --help');
-      expect(help).toContain('gbrain mcp admin --help');
+      expect(help).toContain('tenxbrain mcp expose --status [--json]');
+      expect(help).toContain('tenxbrain mcp expose --remove [--yes] [--json]');
+      expect(help).toContain('See: tenxbrain mcp expose --help');
+      expect(help).toContain('tenxbrain mcp admin --help');
       expect(currentExitCode()).toBe(0);
     } finally {
       logSpy.mockRestore();
@@ -1626,7 +1626,7 @@ describe('receipt shape guard, rollback, binary + path confinement', () => {
     expect(jsonDoc(f)).toMatchObject({ status: 'not_exposed', reason: 'not_exposed' });
     expect(f.stderr.join('\n')).toContain('nothing to remove');
     // the receipt-less recovery only PROBES (supervisor state, serve status) — it changes nothing when nothing of ours is found
-    expect(joinedCalls(f).every(c => c === 'systemctl --user is-system-running' || c === 'systemctl --user is-active gbrain-serve.service' || c === `${TS} serve status --json`)).toBe(true);
+    expect(joinedCalls(f).every(c => c === 'systemctl --user is-system-running' || c === 'systemctl --user is-active tenxbrain-serve.service' || c === `${TS} serve status --json`)).toBe(true);
     expect(joinedCalls(f)).toContain(`${TS} serve status --json`);
     expect(f.fetches).toEqual([]);
     // the file itself is left alone (it is not ours to delete)
@@ -1653,7 +1653,7 @@ describe('receipt shape guard, rollback, binary + path confinement', () => {
   test('--status after a service_install_failed partial receipt → exit 1 with the service check failing', async () => {
     const f = fakeTailnet();
     const inner = f.deps.run!;
-    f.deps.run = async (argv, o) => (argv.join(' ').startsWith('systemctl --user restart') ? { status: 1, stdout: '', stderr: 'Job for gbrain-serve.service failed' } : inner(argv, o));
+    f.deps.run = async (argv, o) => (argv.join(' ').startsWith('systemctl --user restart') ? { status: 1, stdout: '', stderr: 'Job for tenxbrain-serve.service failed' } : inner(argv, o));
     expect(await runMcpExpose(['--yes', '--json'], f.deps)).toBe(1);
     expect(jsonDoc(f).reason).toBe('service_install_failed');
     f.stdout.length = 0;
@@ -1663,7 +1663,7 @@ describe('receipt shape guard, rollback, binary + path confinement', () => {
     expect(checkOf(doc, 'service')).toMatchObject({ status: 'fail' });
     expect(checkOf(doc, 'service')?.detail).toContain('stopped');
     expect(checkOf(doc, 'tailscale.publish')?.status).toBe('ok');
-    expect(doc.next_actions).toContain('gbrain mcp expose --yes');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --yes');
   });
   test('rollback: a throw after this run published (no handler before) turns the fresh handler off, writes no receipt, exit 1; funnel uses funnel off; a pre-existing handler is left alone', async () => {
     const f = fakeTailnet();
@@ -1927,12 +1927,12 @@ describe('tailscale serve status fails closed', () => {
     expect(checkOf(doc, 'tailscale.publish')?.detail).toContain('handler left as is');
     expect(checkOf(doc, 'receipt')).toMatchObject({ status: 'skipped' });
     expect(doc.receipt).not.toBeNull();
-    expect(doc.next_actions).toContain('gbrain mcp expose --remove --yes');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --remove --yes');
     expect(joinedCalls(f).some(c => c.includes('--https=443 --set-path=/ off'))).toBe(false);
     expect(existsSync(receiptPath(f.serveDir))).toBe(true);
     expect(existsSync(wrapperPath(f.serveDir))).toBe(true);
     expect((await inner([TS, 'serve', 'status', '--json'])).stdout).toContain('127.0.0.1:3131');
-    expect(f.stderr.join('\n')).toContain('run the removal again (the user already approved it: `gbrain mcp expose --remove --yes`)');
+    expect(f.stderr.join('\n')).toContain('run the removal again (the user already approved it: `tenxbrain mcp expose --remove --yes`)');
     // Tailscale is back → the same command completes the removal
     broken = false;
     f.calls.length = 0;
@@ -1986,7 +1986,7 @@ describe('tailscale serve status fails closed', () => {
     expect(checkOf(doc, 'tailscale.publish')?.detail).toContain('could not re-read');
     expect(checkOf(doc, 'service')).toMatchObject({ status: 'ok' });
     expect(checkOf(doc, 'receipt')).toMatchObject({ status: 'skipped' });
-    expect(doc.next_actions).toContain('gbrain mcp expose --remove --yes');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --remove --yes');
     expect(f.stderr.join('\n')).toContain('Stopped here: the service was stopped and removed, but the tailscale handler for port 3131 could not be confirmed gone');
     expect(joinedCalls(f)).toContain(`${TS} serve --https=443 --set-path=/ off`);
     expect(existsSync(receiptPath(f.serveDir))).toBe(true);
@@ -2006,7 +2006,7 @@ describe('tailscale serve status fails closed', () => {
     expect(doc).toMatchObject({ status: 'error', reason: 'tailscale_publish_unconfirmed' });
     expect(doc.message).toContain('could not be read afterwards');
     expect(doc.message).toContain('--force');
-    expect(doc.next_actions).toContain('gbrain mcp expose --remove --yes');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --remove --yes');
     expect(checkOf(doc, 'tailscale.publish')?.detail).toContain('exited 0 but could not read tailscale serve status (exit 1): needs_operator');
     expect(joinedCalls(f)).toContain(`${TS} serve --bg 3131`);
     expect(checkOf(doc, 'admin_token')).toBeUndefined();
@@ -2046,7 +2046,7 @@ describe('early receipt + receipt-less recovery', () => {
     expect(doc.message).toContain('the receipt was already written');
     expect(checkOf(doc, 'rollback')).toMatchObject({ status: 'skipped' });
     expect(checkOf(doc, 'rollback')?.detail).toContain('receipt already written');
-    expect(doc.next_actions).toContain('gbrain mcp expose --remove --yes');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --remove --yes');
     expect(joinedCalls(f).some(c => c.includes('--https=443 --set-path=/ off'))).toBe(false);
     expect(existsSync(receiptPath(f.serveDir))).toBe(true);
     expect((await f.run([TS, 'serve', 'status', '--json'])).stdout).toContain('127.0.0.1:3131');
@@ -2068,11 +2068,11 @@ describe('early receipt + receipt-less recovery', () => {
     expect(pending).toMatchObject({ status: 'pending', reason: 'confirmation_required' });
     expect(checkOf(pending, 'receipt')).toMatchObject({ status: 'warn' });
     expect(checkOf(pending, 'receipt')?.detail).toContain('recovering from what is on disk (port 3131)');
-    expect(checkOf(pending, 'plan')?.detail).toContain('stop + remove systemd (user) gbrain-serve.service');
+    expect(checkOf(pending, 'plan')?.detail).toContain('stop + remove systemd (user) tenxbrain-serve.service');
     expect(checkOf(pending, 'plan')?.detail).toContain('turn off the :443 handler proxying http://127.0.0.1:3131');
-    expect(checkOf(pending, 'plan')?.detail).toContain(`delete ~/.gbrain/serve/gbrain-serve.sh`);
-    expect(checkOf(pending, 'plan')?.detail).toContain('leave ~/.gbrain/serve/admin-token');
-    expect(pending.next_actions).toContain('gbrain mcp expose --remove --yes');
+    expect(checkOf(pending, 'plan')?.detail).toContain(`delete ~/.tenxbrain/serve/tenxbrain-serve.sh`);
+    expect(checkOf(pending, 'plan')?.detail).toContain('leave ~/.tenxbrain/serve/admin-token');
+    expect(pending.next_actions).toContain('tenxbrain mcp expose --remove --yes');
     expect(f.stderr.join('\n')).toContain('Recovering without a receipt');
     expect(joinedCalls(f).some(c => c.includes('off') || c.includes('disable'))).toBe(false);
     expect(existsSync(wrapperPath(f.serveDir))).toBe(true);
@@ -2082,12 +2082,12 @@ describe('early receipt + receipt-less recovery', () => {
     const doc = jsonDoc(f);
     expect(doc).toMatchObject({ status: 'removed', reason: 'recovered_without_receipt' });
     const calls = joinedCalls(f);
-    expect(calls).toContain('systemctl --user disable --now gbrain-serve.service');
+    expect(calls).toContain('systemctl --user disable --now tenxbrain-serve.service');
     expect(calls).toContain(`${TS} serve --https=443 --set-path=/ off`);
     expect(calls.some(c => /reset|logout|uninstall/.test(c))).toBe(false);
     expect(checkOf(doc, 'service')?.detail).toContain(f.deps.unitPath!);
     expect(checkOf(doc, 'tailscale.publish')).toMatchObject({ status: 'ok', detail: 'serve off: exit 0' });
-    expect(checkOf(doc, 'files')?.detail).toContain('gbrain-serve.sh');
+    expect(checkOf(doc, 'files')?.detail).toContain('tenxbrain-serve.sh');
     expect(existsSync(f.deps.unitPath!)).toBe(false);
     expect(existsSync(wrapperPath(f.serveDir))).toBe(false);
     expect(existsSync(adminTokenPath(f.serveDir))).toBe(true);
@@ -2164,7 +2164,7 @@ describe('early receipt + receipt-less recovery', () => {
     expect(checkOf(hdoc, 'files')?.detail).toContain('kept: the wrapper');
     expect(checkOf(hdoc, 'plan')?.detail).toContain('cannot be checked — stops after the service step (exit 1)');
     expect(checkOf(hdoc, 'plan')?.detail).toContain('Files     keep ');
-    expect(hdoc.next_actions).toEqual(['tailscale serve status --json', 'gbrain mcp expose --remove --yes']);
+    expect(hdoc.next_actions).toEqual(['tailscale serve status --json', 'tenxbrain mcp expose --remove --yes']);
     expect(h.stderr.join('\n')).toContain('Stopped here: no service was found, but `tailscale serve status` could not be read');
     expect(h.stderr.join('\n')).not.toContain('Removed the leftovers');
     expect(existsSync(wrapperPath(h.serveDir))).toBe(true);
@@ -2188,7 +2188,7 @@ describe('early receipt + receipt-less recovery', () => {
     const sdoc = jsonDoc(s);
     expect(sdoc).toMatchObject({ status: 'error', reason: 'tailscale_serve_status_unreadable' });
     expect(checkOf(sdoc, 'service')).toMatchObject({ status: 'ok' });
-    expect(joinedCalls(s)).toContain('systemctl --user disable --now gbrain-serve.service');
+    expect(joinedCalls(s)).toContain('systemctl --user disable --now tenxbrain-serve.service');
     expect(existsSync(s.deps.unitPath!)).toBe(false);
     expect(checkOf(sdoc, 'tailscale.publish')?.detail).toContain('could not read tailscale serve status (exit 1): daemon_not_running');
     expect(checkOf(sdoc, 'files')?.detail).toContain('kept: the wrapper');
@@ -2211,16 +2211,16 @@ describe('early receipt + receipt-less recovery', () => {
     expect(idoc).toMatchObject({ status: 'not_exposed' });
     expect(checkOf(idoc, 'tailscale.publish')?.detail).toContain('could not be checked');
   });
-  test('a :443 handler for --port with NO other gbrain evidence is not proven ours: left alone (exit 0, note names the proxy target and --force); --force turns it off; a wrapper next to it is evidence enough', async () => {
+  test('a :443 handler for --port with NO other tenxbrain evidence is not proven ours: left alone (exit 0, note names the proxy target and --force); --force turns it off; a wrapper next to it is evidence enough', async () => {
     // handler only: another tool may proxy the same port — never turned off on a guess
     const f = fakeTailnet({ existingHandlers: { 3131: false } });
     expect(await runMcpExpose(['--remove', '--yes', '--json'], f.deps)).toBe(0);
     const doc = jsonDoc(f);
     expect(doc).toMatchObject({ status: 'not_exposed', reason: 'not_exposed' });
     expect(checkOf(doc, 'tailscale.publish')).toMatchObject({ status: 'warn' });
-    expect(checkOf(doc, 'tailscale.publish')?.detail).toContain('a :443 handler proxies http://127.0.0.1:3131 but nothing else of gbrain\'s is here');
+    expect(checkOf(doc, 'tailscale.publish')?.detail).toContain('a :443 handler proxies http://127.0.0.1:3131 but nothing else of tenxbrain\'s is here');
     expect(checkOf(doc, 'tailscale.publish')?.detail).toContain('pass --force to turn it off');
-    expect(doc.next_actions).toContain('gbrain mcp expose --remove --yes --force');
+    expect(doc.next_actions).toContain('tenxbrain mcp expose --remove --yes --force');
     expect(f.stderr.join('\n')).toContain('not proven to be ours');
     expect(f.stderr.join('\n')).toContain('not exposed — nothing to remove');
     expect(joinedCalls(f).some(c => c.includes('--https=443 --set-path=/ off') || c.includes('disable'))).toBe(false);
@@ -2249,7 +2249,7 @@ describe('early receipt + receipt-less recovery', () => {
     // a non-TTY plan without --yes carries --force forward in the re-run hint
     const i = fakeTailnet({ existingHandlers: { 3131: false } });
     expect(await runMcpExpose(['--remove', '--force', '--json'], i.deps)).toBe(2);
-    expect(jsonDoc(i).next_actions).toContain('gbrain mcp expose --remove --yes --force');
+    expect(jsonDoc(i).next_actions).toContain('tenxbrain mcp expose --remove --yes --force');
   });
 });
 
@@ -2262,19 +2262,19 @@ describe('PGLite lock-holder warning', () => {
     const doc = jsonDoc(f);
     expect(asked).toEqual([join(f.home, 'brain.pglite')]);
     expect(checkOf(doc, 'pglite_lock')).toMatchObject({ status: 'warn' });
-    expect(checkOf(doc, 'pglite_lock')?.detail).toBe('a live process holds this PGLite brain (pid 4242, gbrain serve): the service cannot start until it exits — stop it, or move to Postgres');
-    expect(f.stderr.join('\n')).toContain('  Lock      a live process holds this PGLite brain (pid 4242, gbrain serve)');
+    expect(checkOf(doc, 'pglite_lock')?.detail).toBe('a live process holds this PGLite brain (pid 4242, tenxbrain serve): the service cannot start until it exits — stop it, or move to Postgres');
+    expect(f.stderr.join('\n')).toContain('  Lock      a live process holds this PGLite brain (pid 4242, tenxbrain serve)');
     expect(doc.checks.findIndex((c: { name: string }) => c.name === 'pglite_lock')).toBe(doc.checks.findIndex((c: { name: string }) => c.name === 'plan') + 1);
     expect(doc.status).toBe('exposed');
-    // a command string wins over the serve flag; a non-serve holder says gbrain
+    // a command string wins over the serve flag; a non-serve holder says tenxbrain
     const g = fakeTailnet();
-    g.deps.pgliteHolder = () => ({ pid: 7, serve: false, command: 'gbrain doctor' });
+    g.deps.pgliteHolder = () => ({ pid: 7, serve: false, command: 'tenxbrain doctor' });
     expect(await runMcpExpose(['--dry-run', '--json'], g.deps)).toBe(0);
-    expect(jsonDoc(g).plan.join('\n')).toContain('(pid 7, gbrain doctor)');
+    expect(jsonDoc(g).plan.join('\n')).toContain('(pid 7, tenxbrain doctor)');
     const g2 = fakeTailnet();
     g2.deps.pgliteHolder = () => ({ pid: 8, serve: false });
     expect(await runMcpExpose(['--dry-run', '--json'], g2.deps)).toBe(0);
-    expect(jsonDoc(g2).plan.join('\n')).toContain('(pid 8, gbrain)');
+    expect(jsonDoc(g2).plan.join('\n')).toContain('(pid 8, tenxbrain)');
     // our own managed service (receipt present, state running) is expected to hold the lock → no warning
     const h = fakeTailnet();
     expect(await runMcpExpose(['--yes'], h.deps)).toBe(0);
@@ -2302,12 +2302,12 @@ describe('PGLite lock-holder warning', () => {
   });
   test('the default probe reads the real PGLite lock file (a live pid → warn; absent → nothing) without opening the engine', async () => {
     const f = fakeTailnet();
-    const lockDir = join(f.home, 'brain.pglite', '.gbrain-lock');
+    const lockDir = join(f.home, 'brain.pglite', '.tenxbrain-lock');
     mkdirSync(lockDir, { recursive: true });
     writeFileSync(join(lockDir, 'lock'), JSON.stringify({ pid: process.pid, subcommand: 'serve' }));
     expect(await runMcpExpose(['--dry-run', '--json'], f.deps)).toBe(0);
     const doc = jsonDoc(f);
-    expect(checkOf(doc, 'pglite_lock')?.detail).toContain(`(pid ${process.pid}, gbrain serve)`);
+    expect(checkOf(doc, 'pglite_lock')?.detail).toContain(`(pid ${process.pid}, tenxbrain serve)`);
     const g = fakeTailnet();
     expect(await runMcpExpose(['--dry-run', '--json'], g.deps)).toBe(0);
     expect(checkOf(jsonDoc(g), 'pglite_lock')).toBeUndefined();
@@ -2368,11 +2368,11 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
     expect(await runMcpExpose(['--yes', '--no-tailscale', '--json'], f.deps)).toBe(1);
     const doc = jsonDoc(f);
     expect(doc).toMatchObject({ status: 'error', reason: 'tailscale_receipt_present' });
-    expect(doc.message).toBe(`This brain is already published on your tailnet at https://${DNS}; run \`gbrain mcp expose --remove --yes\` first, or re-run without --no-tailscale.`);
+    expect(doc.message).toBe(`This brain is already published on your tailnet at https://${DNS}; run \`tenxbrain mcp expose --remove --yes\` first, or re-run without --no-tailscale.`);
     expect(checkOf(doc, 'plan')).toMatchObject({ status: 'fail' });
     expect(checkOf(doc, 'plan')?.detail).toContain(`Tailscale REFUSED (--no-tailscale): this brain is already published on your tailnet at https://${DNS}`);
     expect(checkOf(doc, 'consent')).toBeUndefined();
-    expect(doc.next_actions).toEqual(['gbrain mcp expose --remove --yes', 'gbrain mcp expose --yes']);
+    expect(doc.next_actions).toEqual(['tenxbrain mcp expose --remove --yes', 'tenxbrain mcp expose --yes']);
     expect(doc.receipt).toEqual(before);
     expect(readExposeReceipt(receiptPath(f.serveDir))).toEqual(before);
     expect(joinedCalls(f).some(c => c.includes('--bg') || c.startsWith('systemctl --user enable') || c.startsWith('systemctl --user restart'))).toBe(false);
@@ -2461,16 +2461,16 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
     const local = join(f.home, '.local', 'bin', 'tailscale');
     // re-point the fake at the user-local binary: PATH finds it, nothing under the system candidates
     const g = fakeTailnet({ backendState: 'NeedsLogin', binary: local });
-    g.deps.which = (n) => (n === 'tailscale' ? local : n === 'systemctl' ? '/usr/bin/systemctl' : n === 'gbrain' ? '/usr/local/bin/gbrain' : null);
+    g.deps.which = (n) => (n === 'tailscale' ? local : n === 'systemctl' ? '/usr/bin/systemctl' : n === 'tenxbrain' ? '/usr/local/bin/tenxbrain' : null);
     expect(await runMcpExpose(['--yes', '--json'], g.deps)).toBe(2);
     const doc = jsonDoc(g);
     expect(doc).toMatchObject({ status: 'pending', reason: 'tailscale_login_manual' });
     // the manual command names the discovered binary (it is outside sudo's secure_path, so a bare `sudo tailscale` would not find it) and says the operator is choosing to trust it
-    expect(doc.message).toBe(`tailscale at ${local} is not a system install, so gbrain will not run it with sudo. If you trust that binary, sign in yourself (this runs it as root): \`sudo ${local} set --operator=$USER && sudo ${local} up\`, then re-run: gbrain mcp expose --yes`);
+    expect(doc.message).toBe(`tailscale at ${local} is not a system install, so tenxbrain will not run it with sudo. If you trust that binary, sign in yourself (this runs it as root): \`sudo ${local} set --operator=$USER && sudo ${local} up\`, then re-run: tenxbrain mcp expose --yes`);
     expect(checkOf(doc, 'tailscale.binary')?.detail).toBe(local);
     expect(checkOf(doc, 'tailscale.login')).toMatchObject({ status: 'pending' });
     expect(checkOf(doc, 'tailscale.login')?.detail).toContain('not a system install');
-    expect(doc.next_actions).toEqual([`sudo ${local} set --operator=$USER && sudo ${local} up`, 'gbrain mcp expose --yes']);
+    expect(doc.next_actions).toEqual([`sudo ${local} set --operator=$USER && sudo ${local} up`, 'tenxbrain mcp expose --yes']);
     expect(joinedCalls(g).some(c => c.startsWith('sudo'))).toBe(false);
     expect(joinedCalls(g).some(c => c.includes(' up') || c.includes('--bg'))).toBe(false);
     expect(existsSync(g.serveDir)).toBe(false);
@@ -2536,24 +2536,24 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
     expect(doc).toMatchObject({ status: 'error', reason: 'leftovers_without_receipt' });
     expect(checkOf(doc, 'receipt')).toMatchObject({ status: 'warn' });
     expect(checkOf(doc, 'receipt')?.detail).toContain('leftovers of an interrupted publish');
-    expect(checkOf(doc, 'service')).toMatchObject({ status: 'warn', detail: 'systemd (user) gbrain-serve.service is installed (running) without a receipt' });
+    expect(checkOf(doc, 'service')).toMatchObject({ status: 'warn', detail: 'systemd (user) tenxbrain-serve.service is installed (running) without a receipt' });
     expect(checkOf(doc, 'tailscale.publish')).toMatchObject({ status: 'warn', detail: 'a :443 handler proxies http://127.0.0.1:3131 without a receipt' });
-    expect(checkOf(doc, 'files')).toMatchObject({ status: 'warn', detail: 'wrapper ~/.gbrain/serve/gbrain-serve.sh exists without a receipt' });
-    expect(doc.next_actions).toEqual(['gbrain mcp expose --remove --yes']);
-    expect(doc.message).toContain('run gbrain mcp expose --remove --yes');
+    expect(checkOf(doc, 'files')).toMatchObject({ status: 'warn', detail: 'wrapper ~/.tenxbrain/serve/tenxbrain-serve.sh exists without a receipt' });
+    expect(doc.next_actions).toEqual(['tenxbrain mcp expose --remove --yes']);
+    expect(doc.message).toContain('run tenxbrain mcp expose --remove --yes');
     expect(f.fetches).toEqual([]); // read-only probes, no health fetches
-    expect(joinedCalls(f).every(c => c === 'systemctl --user is-system-running' || c === 'systemctl --user is-active gbrain-serve.service' || c === `${TS} serve status --json`)).toBe(true);
-    expect(f.stderr.join('\n')).toContain('Clean up: gbrain mcp expose --remove --yes');
+    expect(joinedCalls(f).every(c => c === 'systemctl --user is-system-running' || c === 'systemctl --user is-active tenxbrain-serve.service' || c === `${TS} serve status --json`)).toBe(true);
+    expect(f.stderr.join('\n')).toContain('Clean up: tenxbrain mcp expose --remove --yes');
     // human mode exits 1 too
     f.stdout.length = 0;
     expect(await runMcpExpose(['--status'], f.deps)).toBe(1);
-    expect(f.stdout.join('\n')).toContain('an interrupted `gbrain mcp expose` left these behind');
+    expect(f.stdout.join('\n')).toContain('an interrupted `tenxbrain mcp expose` left these behind');
     // and the suggested command really cleans it up → then the plain not_exposed
     expect(await runMcpExpose(['--remove', '--yes'], f.deps)).toBe(0);
     f.stdout.length = 0;
     expect(await runMcpExpose(['--status', '--json'], f.deps)).toBe(2);
     expect(jsonDoc(f)).toMatchObject({ status: 'not_exposed', reason: 'not_exposed' });
-    // a handler alone (nothing else of gbrain's) → --force in the recovery command; --port is honored
+    // a handler alone (nothing else of tenxbrain's) → --force in the recovery command; --port is honored
     const g = fakeTailnet({ existingHandlers: { 4000: true } });
     expect(await runMcpExpose(['--status', '--port', '4000', '--json'], g.deps)).toBe(1);
     const gdoc = jsonDoc(g);
@@ -2561,7 +2561,7 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
     expect(checkOf(gdoc, 'tailscale.publish')?.detail).toBe('a :443 handler proxies http://127.0.0.1:4000 (funnel) without a receipt');
     expect(checkOf(gdoc, 'service')).toBeUndefined();
     expect(checkOf(gdoc, 'files')).toBeUndefined();
-    expect(gdoc.next_actions).toEqual(['gbrain mcp expose --remove --yes --force --port 4000']);
+    expect(gdoc.next_actions).toEqual(['tenxbrain mcp expose --remove --yes --force --port 4000']);
     // the default port does not see a handler for another port
     g.stdout.length = 0;
     expect(await runMcpExpose(['--status', '--json'], g.deps)).toBe(2);
@@ -2587,7 +2587,7 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
     const doc = jsonDoc(f);
     expect(doc.status).toBe('removed');
     expect(checkOf(doc, 'service')).toMatchObject({ status: 'warn' });
-    expect(checkOf(doc, 'service')?.detail).toContain(`removed ${f.deps.plistPath}; launchctl bootout failed, so the job may still be loaded — check \`launchctl print gui/$(id -u)/com.gbrain.serve\``);
+    expect(checkOf(doc, 'service')?.detail).toContain(`removed ${f.deps.plistPath}; launchctl bootout failed, so the job may still be loaded — check \`launchctl print gui/$(id -u)/com.tenxbrain.serve\``);
     expect(f.stderr.join('\n')).toContain('Note: launchctl bootout failed: Boot-out failed: 1: Operation not permitted');
     expect(f.stderr.join('\n')).toContain('Left in place: the launchd job (bootout failed);');
     expect(existsSync(f.deps.plistPath!)).toBe(false);
@@ -2617,7 +2617,7 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
     expect(checkOf(hdoc, 'service')).toMatchObject({ status: 'warn' });
     expect(checkOf(hdoc, 'files')).toMatchObject({ status: 'skipped' });
     expect(checkOf(hdoc, 'files')?.detail).toContain('kept: the wrapper');
-    expect(hdoc.next_actions).toEqual(['tailscale serve status', 'gbrain mcp expose --remove --yes']);
+    expect(hdoc.next_actions).toEqual(['tailscale serve status', 'tenxbrain mcp expose --remove --yes']);
     expect(h.stderr.join('\n')).toContain('Stopped here: the service files were removed but the launchd bootout failed, but the tailscale handler for port 3131 is still present. Left in place: the wrapper.');
     expect(existsSync(wrapperPath(h.serveDir))).toBe(true);
     expect(existsSync(h.deps.plistPath!)).toBe(false);
@@ -2636,7 +2636,7 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
     expect(checkOf(doc, 'service')).toMatchObject({ status: 'ok' });
     expect(checkOf(doc, 'tailscale.publish')).toMatchObject({ status: 'fail' });
     expect(checkOf(doc, 'files')?.detail).toContain('kept: the wrapper');
-    expect(doc.next_actions).toEqual(['tailscale serve status', 'gbrain mcp expose --remove --yes']);
+    expect(doc.next_actions).toEqual(['tailscale serve status', 'tenxbrain mcp expose --remove --yes']);
     expect(existsSync(wrapperPath(f.serveDir))).toBe(true);
     expect(existsSync(f.deps.unitPath!)).toBe(false);
     // handler + --force, no wrapper: nothing to keep, the re-run needs --force again
@@ -2647,7 +2647,7 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
     const gdoc = jsonDoc(g);
     expect(gdoc.reason).toBe('handler_not_removed');
     expect(gdoc.message).toBe('the tailscale handler for port 3131 is still present; left in place: nothing (no wrapper was found)');
-    expect(gdoc.next_actions).toEqual(['tailscale serve status', 'gbrain mcp expose --remove --yes --force']);
+    expect(gdoc.next_actions).toEqual(['tailscale serve status', 'tenxbrain mcp expose --remove --yes --force']);
     expect(g.stderr.join('\n')).toContain('Stopped here: no service was found, but the tailscale handler for port 3131 is still present.');
   });
 
@@ -2741,7 +2741,7 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
   test('the default resolver rejects reserved invalid names without consulting system DNS', async () => {
     const lookup = spyOn(dnsPromises, 'lookup').mockResolvedValue({ address: '127.0.0.1', family: 4 });
     try {
-      for (const host of ['invalid', 'INVALID', 'invalid.', 'INVALID.', 'gbrain.invalid', 'gbrain.INVALID.', 'nested.gbrain.invalid.']) {
+      for (const host of ['invalid', 'INVALID', 'invalid.', 'INVALID.', 'tenxbrain.invalid', 'tenxbrain.INVALID.', 'nested.tenxbrain.invalid.']) {
         await expect(defaultLookup(host)).rejects.toMatchObject({ code: 'ENOTFOUND' });
       }
       expect(lookup).not.toHaveBeenCalled();
@@ -2752,7 +2752,7 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
 
   test('the default resolver preserves invalid label boundaries and delegates other names', async () => {
     const lookup = spyOn(dnsPromises, 'lookup').mockResolvedValue({ address: '127.0.0.1', family: 4 });
-    const hosts = ['notinvalid', 'notinvalid.', 'gbrain.notinvalid', 'invalid.example', 'gbrain.invalid.example', 'invalid.example.'];
+    const hosts = ['notinvalid', 'notinvalid.', 'tenxbrain.notinvalid', 'invalid.example', 'tenxbrain.invalid.example', 'invalid.example.'];
     try {
       for (const host of hosts) await expect(defaultLookup(host)).resolves.toBeUndefined();
       expect(lookup.mock.calls.map(([host]) => host)).toEqual(hosts);
@@ -2781,7 +2781,7 @@ describe('scoped off + honest recovery (adversarial-review batch)', () => {
   });
 
   test('the real default resolver: a .invalid name never resolves (RFC 6761; a resolver outage classifies as unresolved too), so Bun\'s refused-looking rejection is reported as unresolved', async () => {
-    const url = 'https://gbrain-unresolvable-test.invalid/health';
+    const url = 'https://tenxbrain-unresolvable-test.invalid/health';
     const outcome = await tryFetch({
       fetch: async () => { throw Object.assign(new Error('Unable to connect. Is the computer able to access the url?'), { code: 'ConnectionRefused' }); },
       tcpProbe: async () => false,

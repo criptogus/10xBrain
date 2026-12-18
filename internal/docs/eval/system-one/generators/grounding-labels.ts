@@ -1,8 +1,8 @@
 /**
  * System One S8 (`grounding`) claim-unit labels from the Cat 35
- * transcript-distill corpus (github.com/garrytan/gbrain-evals, MIT).
+ * transcript-distill corpus (github.com/garrytan/tenxbrain-evals, MIT).
  *
- *   bun docs/eval/system-one/generators/grounding-labels.ts <gbrain-evals checkout>
+ *   bun docs/eval/system-one/generators/grounding-labels.ts <tenxbrain-evals checkout>
  *
  * 1. Units: for every Cat 35 dream page, verifyBody (src/core/cycle/synthesize-verify.ts)
  *    against its transcript; `groundingUnits` are exactly the units S8 judges
@@ -35,7 +35,7 @@ const SPEND_CAP_USD = 3.0;
 const PERTURB_PER_PAGE = 12;
 const CORPUS_SHA = '88d0b1997e4b7fb3bd61e04d6eb637ef166ea6d4';
 
-const evals = process.argv[2] ?? join(homedir(), '.capy', 'work', 'gbrain-evals');
+const evals = process.argv[2] ?? join(homedir(), '.capy', 'work', 'tenxbrain-evals');
 const artifacts = join(evals, 'docs/benchmarks/2026-08-16-brainbench-cat35-transcript-distill/artifacts');
 const txtDir = join(evals, 'eval/data/transcript-distill-v1/transcripts-txt');
 const repoRoot = join(import.meta.dir, '..', '..', '..', '..');
@@ -156,6 +156,6 @@ const lines = perPage.flat();
 
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'labels.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
-writeFileSync(join(repoRoot, relTranscripts, 'SOURCE.md'), `Copied unchanged from github.com/garrytan/gbrain-evals at ${CORPUS_SHA}, eval/data/transcript-distill-v1/transcripts-txt/ (MIT license, fictional corpus). Only the transcripts whose Cat 35 dream page has S8 grounding units are copied.\n`);
+writeFileSync(join(repoRoot, relTranscripts, 'SOURCE.md'), `Copied unchanged from github.com/garrytan/tenxbrain-evals at ${CORPUS_SHA}, eval/data/transcript-distill-v1/transcripts-txt/ (MIT license, fictional corpus). Only the transcripts whose Cat 35 dream page has S8 grounding units are copied.\n`);
 const count = (o: string, l: string) => lines.filter((x) => x.origin === o && x.label === l).length;
 console.error(`${lines.length} labels over ${new Set(lines.map((l) => l.page)).size} pages: dream-page supported ${count('dream-page', 'supported')}, unsupported ${count('dream-page', 'unsupported')}; perturbation unsupported ${count('perturbation', 'unsupported')}; ledger total $${spent().toFixed(4)}`);

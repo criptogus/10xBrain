@@ -171,7 +171,7 @@ for (const backend of testBackends()) describe(`[${backend}] identity backfill`,
   test('an unbound shared source or a source bound to two people is never upgraded', async () => {
     const { previewIdentityBackfill: preview } = await backfill();
     await addMember(engine, 'alice-example'); await addMember(engine, 'bob-example');
-    const refusal = { code: 'shared_source_unowned', fix: { argv: ['gbrain', 'identity', '--json'] } };
+    const refusal = { code: 'shared_source_unowned', fix: { argv: ['tenxbrain', 'identity', '--json'] } };
     await expect(preview(engine, { sourceId })).rejects.toMatchObject(refusal);
     await bindMemberSource(engine, 'alice-example', sourceId);
     await bindMemberSource(engine, 'bob-example', sourceId);
@@ -215,7 +215,7 @@ for (const backend of testBackends()) test(`[${backend}] managed approval surviv
     try {
       const error = await apply(engine, ctx.config, reviewed).then(() => null, error => error);
       expect(error).toMatchObject({ code: 'write_pending', pending_requests: [{ slug, request_id: expect.any(String) }] });
-      expect(error.fix.argv).toEqual(['gbrain','write-request','--',error.pending_requests[0].request_id]);
+      expect(error.fix.argv).toEqual(['tenxbrain','write-request','--',error.pending_requests[0].request_id]);
       expect(await engine.executeRaw("SELECT 1 FROM op_checkpoints WHERE op='repair-approval'")).toHaveLength(1);
     } finally { restore(); release(); installFaultHook(undefined); }
     const resumed = await apply(engine, ctx.config, reviewed);
@@ -245,7 +245,7 @@ for (const backend of testBackends()) describe(`[${backend}] connector files dur
   };
   beforeAll(async () => {
     ({ engine, close } = await isolatedSharedSkillsEngine(backend === 'postgres' ? process.env.DATABASE_URL : undefined));
-    root = mkdtempSync(join(tmpdir(), 'gbrain-identity-files-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-identity-files-'));
     checkout('init', '-q', '-b', 'main');
     checkout('config', 'user.name', 'alice-example');
     checkout('config', 'user.email', 'alice@example.invalid');
@@ -328,7 +328,7 @@ for (const backend of testBackends()) describe(`[${backend}] connector files dur
     const day = '2026-01-01';
     const relPath = imessagePagePath(imessageChatKey(threadId), day);
     const slug = slugifyPath(relPath);
-    const rel = `.gbrain-owned/${sourceId}`;
+    const rel = `.tenxbrain-owned/${sourceId}`;
     const source = { kind: 'imessage', federated: false };
     await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [root]);
     const [s] = await engine.executeRaw<{ incarnation: string }>('INSERT INTO sources(id,name,config) VALUES($1,$1,$2::text::jsonb) RETURNING incarnation', [sourceId, JSON.stringify(source)]);
@@ -365,7 +365,7 @@ for (const backend of testBackends()) describe(`[${backend}] connector files dur
   }, 60_000);
 
   test('Google backfill honors config.g_dir over local_path, skips missing canonical files, holds commit lock and pins --brain', async () => {
-    const gDir = mkdtempSync(join(tmpdir(), 'gbrain-identity-gdir-'));
+    const gDir = mkdtempSync(join(tmpdir(), 'tenxbrain-identity-gdir-'));
     try {
       const gGit = (...args: string[]) => { const r = git(gDir, args); if (r.code) throw new Error(r.stderr); return r.stdout.trim(); };
       gGit('init', '-q', '-b', 'main');
@@ -390,7 +390,7 @@ for (const backend of testBackends()) describe(`[${backend}] connector files dur
       const preview = await previewIdentityBackfill(engine, { sourceId, brainFlag: 'work' });
       expect(preview.eligible).toBe(1);
       expect(preview.items[0]!.file_mode).toBe('google_git');
-      expect(preview.apply_argv.slice(0, 3)).toEqual(['gbrain', '--brain', 'work']);
+      expect(preview.apply_argv.slice(0, 3)).toEqual(['tenxbrain', '--brain', 'work']);
       let lockHeldDuringCommit = false;
       const realCommit = commitPushMod.commitAndPush;
       const spy = spyOn(commitPushMod, 'commitAndPush').mockImplementation((opts) => {

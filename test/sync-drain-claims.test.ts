@@ -49,7 +49,7 @@ const pending = (index: number, requestId = '00000000-0000-0000-0000-00000000000
   managedWrite: { source_id: 's', slug: 'p', path: 'p.md', write_error: 'write_pending', reason: 'write_pending', message: 'm', suggestion: 's',
     write_request: { request_id: requestId, state: 'queued', retry_after_ms: 0 } as never } });
 const done = (total = 10): SyncResult => ({ ...base, managedCursor: { index: total, total } });
-const RESUME = 'gbrain sync --source s --no-pull';
+const RESUME = 'tenxbrain sync --source s --no-pull';
 const stall = { request_id: 'r', state: 'queued', blocked_reason: null, head_request_id: 'h', head_state: 'running', claimable_here: false, owner_is_this_host: true };
 const claim = (over: Partial<DrainClaim> = {}): DrainClaim => ({ phase: 'preparing', step: 'origin_check', waiting_on: 'db', step_age_ms: 45_000, claim_age_ms: 50_000, lapsed: false,
   owner_pid: null, owner_kind: null, owner_nonce: null, last_sql: null, allowance_ms: 150_000, ceiling_ms: 600_000, ...over });
@@ -72,7 +72,7 @@ describe('claim-aware no-progress window', () => {
     expect(result.drain).toMatchObject({ outcome: 'blocked', stop_reason: 'drain_stalled',
       stall: { cause: 'preparation_overdue', step: 'origin_check', waiting_on: 'db', phase: 'preparing', stalled_seconds: 160, owner_pid: process.pid + 1, owner_kind: 'serve' } });
     const next = drainNext(result, RESUME, 's')!;
-    expect(next).toMatchObject({ command: 'gbrain sources writer status s', safe_to_loop: false, docs: 'docs/guides/write-refusals.md#drain-stalled', code: 'drain_stalled', cause: 'preparation_overdue' });
+    expect(next).toMatchObject({ command: 'tenxbrain sources writer status s', safe_to_loop: false, docs: 'docs/guides/write-refusals.md#drain-stalled', code: 'drain_stalled', cause: 'preparation_overdue' });
     expect(next.why).toContain('stuck at step origin_check, waiting on db');
     expect(next.why).toContain('renewing the claim past the preparation budget');
     expect(formatDrainSummary(result, RESUME, 's').join('\n')).toContain('step=origin_check, waiting_on=db, cause=preparation_overdue');
@@ -101,7 +101,7 @@ describe('claim-aware no-progress window', () => {
       expect(result.drain).toMatchObject({ outcome: 'blocked', stop_reason: 'drain_stalled', retry_after_ms: 0,
         stall: { cause: 'owner_wedged_here', owner_pid: process.pid + 1, owner_kind: 'serve', owner_nonce: 'other-nonce', step: 'origin_check', waiting_on: 'db', past_ceiling: true, ceiling_ms: 600_000, last_sql: { label: 'SELECT pages' } } });
       const next = drainNext(result, RESUME, 's')!;
-      expect(next).toMatchObject({ code: 'drain_stalled', cause: 'owner_wedged_here', safe_to_loop: false, retry_after_ms: 0, command: 'gbrain sources writer status --source s --json' });
+      expect(next).toMatchObject({ code: 'drain_stalled', cause: 'owner_wedged_here', safe_to_loop: false, retry_after_ms: 0, command: 'tenxbrain sources writer status --source s --json' });
       expect(next.fix).toMatchObject({ next: 'tell_user_to_run', actor: 'host_admin' });
       expect(next.fix!.user_message).toContain(`pid ${process.pid + 1}`);
       expect(next.why).toContain(`held by the serve pid ${process.pid + 1} on this host, past the 10m00s ceiling`);
@@ -119,7 +119,7 @@ describe('claim-aware no-progress window', () => {
       expect(next).toMatchObject({ safe_to_loop: true, command: RESUME, cause: 'owner_wedged_here' });
       // `wait` derives only from a provider actor (agent-output.ts deriveNext); a wedged owner is not one, so the agent reruns after retry_after_ms.
       expect(next.fix).toMatchObject({ next: 'run', actor: 'agent', command: RESUME });
-      expect(next.fix!.verify?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 's', '--json']);
+      expect(next.fix!.verify?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 's', '--json']);
       expect(next.why).toContain('reports restart_required');
       // A live, healthy row keeps the drain running.
       let passes = 0;
@@ -179,12 +179,12 @@ describe('claim-aware no-progress window', () => {
   test('a tripped breaker ends the drain blocked as preparation_systemic with writer status as the next command', async () => {
     const tripped: SyncResult = { ...base, status: 'blocked_by_failures', failedFiles: 1, failureCodes: [{ code: 'preparation_stalled', count: 5 }],
       breaker: { code: 'preparation_systemic', rule: 'consecutive', stalled: 5, consecutive: 5, step: 'knowledge_publication', request_id: 'r5',
-        fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', 's', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'w' } } };
+        fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 's', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'w' } } };
     const result = await runDrain({ pass: async () => tripped, pauseMs: 1 });
     expect(result.drain).toMatchObject({ outcome: 'blocked', stop_reason: 'preparation_systemic' });
     expect(syncOutcome(result)).toBe('blocked');
     const next = drainNext(result, RESUME, 's')!;
-    expect(next).toMatchObject({ command: 'gbrain sources writer status --source s --json', safe_to_loop: false, docs: 'docs/guides/write-refusals.md#preparation_systemic' });
+    expect(next).toMatchObject({ command: 'tenxbrain sources writer status --source s --json', safe_to_loop: false, docs: 'docs/guides/write-refusals.md#preparation_systemic' });
     expect(next.why).toContain('5 writes of this sync could not finish preparing at step knowledge_publication (5 in a row');
     expect(ERROR_CATALOGUE.sync_drain_preparation_systemic.code).toBe('preparation_systemic');
     expect(ERROR_CATALOGUE.sync_drain_preparation_abandoned.code).toBe('preparation_abandoned');
@@ -394,7 +394,7 @@ describe('live stall line during a pass (B6)', () => {
     // PGLite parks the single-write path; Postgres (DATABASE_URL set) parks a member of the grouped publish, the reporter's case.
     const engines: BrainEngine[] = [];
     let closePostgres: (() => Promise<void>) | undefined;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-drain-live-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-drain-live-'));
     beforeAll(async () => {
       if (testBackends().includes('pglite')) { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite); }
       if (testBackends().includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
@@ -420,7 +420,7 @@ describe('live stall line during a pass (B6)', () => {
       expect(parkedStallLines(lines, reads, 0)).toEqual([]);
     });
 
-    test('the line names the parked member\'s step within about two intervals, then the sync finishes once it is released', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+    test('the line names the parked member\'s step within about two intervals, then the sync finishes once it is released', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
       for (const engine of engines) {
         const id = `live-${randomUUID().replace(/-/g, '').slice(0, 20)}`, root = join(home, id);
         const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });

@@ -108,7 +108,7 @@ export function ownerIpcRefusal(member: string, why: string): OperationError {
   const capability = memberCapability(member);
   return opError('engine_capability_missing',
     `${member} cannot run from a second process on this brain: ${why}, so nothing ran.`,
-    'Run it in the process that owns the brain (for example through gbrain serve tools), or stop the owner process and run it again.',
+    'Run it in the process that owns the brain (for example through tenxbrain serve tools), or stop the owner process and run it again.',
     { reason: capability, detail: `member=${member} capability=${capability} outcome=none written=nothing via=owner_ipc`,
       why: 'Another process owns this brain and this process reaches it over the owner socket. Transactions and callbacks do not cross that socket, and a page write, a memory write or an import opens a transaction, so it cannot run from this process yet.' });
 }
@@ -244,10 +244,10 @@ export function ownerIpcProtocol(reason: OwnerIpcProtocolReason, member: string 
   };
   return opError('owner_ipc_protocol', messages[reason],
     reason === 'version_mismatch'
-      ? 'Run the same gbrain version in every process on this brain: upgrade, then restart the older process or gbrain serve.'
+      ? 'Run the same tenxbrain version in every process on this brain: upgrade, then restart the older process or tenxbrain serve.'
       : reason === 'result_undecodable'
-        ? 'Read the data again before you retry a write, and report this as a gbrain bug with the code, reason and detail.'
-        : 'Report this as a gbrain bug with the code, reason and detail; the call did not run.',
+        ? 'Read the data again before you retry a write, and report this as a tenxbrain bug with the code, reason and detail.'
+        : 'Report this as a tenxbrain bug with the code, reason and detail; the call did not run.',
     { reason, retryable: false, fix: CODES.owner_ipc_protocol.fix,
       detail: `${member === null ? '' : `member=${member} `}via=owner_ipc reason=${reason} ${detail}`.trim() });
 }
@@ -288,7 +288,7 @@ export function ownerPeerRefused(reason: OwnerPeerRefusedReason, detail: string)
   };
   return opError('owner_ipc_peer_refused', messages[reason],
     reason === 'peer_uid'
-      ? 'Run every gbrain process on this brain as the same OS user.'
-      : 'Stop the process that made the socket (gbrain doctor names the owner pid), check the brain directory belongs to you, then run the command again.',
+      ? 'Run every tenxbrain process on this brain as the same OS user.'
+      : 'Stop the process that made the socket (tenxbrain doctor names the owner pid), check the brain directory belongs to you, then run the command again.',
     { reason, retryable: false, fix: CODES.owner_ipc_peer_refused.fix, detail: `via=owner_ipc reason=${reason} ${detail}`.trim() });
 }

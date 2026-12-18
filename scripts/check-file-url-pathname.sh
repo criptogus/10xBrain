@@ -12,12 +12,12 @@
 # `import.meta.url.pathname` and `pathToFileURL(...).pathname` on one line.
 #
 # Usage: bash scripts/check-file-url-pathname.sh
-# Self-test seam: GBRAIN_GUARD_ROOT points at a fixture tree.
+# Self-test seam: TENX_GUARD_ROOT points at a fixture tree.
 # Exit: 0 when clean, 1 with one line per finding.
 
 set -uo pipefail
 
-ROOT="${GBRAIN_GUARD_ROOT:-$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel 2>/dev/null || (cd "$(dirname "$0")/.." && pwd))}"
+ROOT="${TENX_GUARD_ROOT:-$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel 2>/dev/null || (cd "$(dirname "$0")/.." && pwd))}"
 cd "$ROOT" || exit 1
 if [ ! -d test ]; then
   echo "check-file-url-pathname: no test/ directory under $ROOT" >&2

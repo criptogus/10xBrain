@@ -134,7 +134,7 @@ function jsonVersionStamp(file: string): Stamp {
   };
 }
 
-const RUNBOOK_STAMP = /<!-- gbrain-runbook-stamp: ([^ ]+) -->/;
+const RUNBOOK_STAMP = /<!-- tenxbrain-runbook-stamp: ([^ ]+) -->/;
 
 /**
  * Hand-maintained rows of the CLAUDE.md "Version locations" Required table
@@ -156,8 +156,8 @@ export const STAMPS: Stamp[] = [
     file: 'BOOTSTRAP_FOR_AGENTS.md',
     read: (text) => RUNBOOK_STAMP.exec(text)?.[1] ?? null,
     write: (text, version) => {
-      if (!RUNBOOK_STAMP.test(text)) fail('BOOTSTRAP_FOR_AGENTS.md has no <!-- gbrain-runbook-stamp: X.Y.Z.W --> line', 'scripts/check-bootstrap-tag.sh requires it to equal VERSION.', `restore line 1 as <!-- gbrain-runbook-stamp: ${version} -->, then rerun with --continue`);
-      return text.replace(RUNBOOK_STAMP, `<!-- gbrain-runbook-stamp: ${version} -->`);
+      if (!RUNBOOK_STAMP.test(text)) fail('BOOTSTRAP_FOR_AGENTS.md has no <!-- tenxbrain-runbook-stamp: X.Y.Z.W --> line', 'scripts/check-bootstrap-tag.sh requires it to equal VERSION.', `restore line 1 as <!-- tenxbrain-runbook-stamp: ${version} -->, then rerun with --continue`);
+      return text.replace(RUNBOOK_STAMP, `<!-- tenxbrain-runbook-stamp: ${version} -->`);
     },
   },
 ];
@@ -260,7 +260,7 @@ export const GENERATED_PATHS = [
   'bun.lock',
   'plugin/',
   'plugin-variants/',
-  'plugins/gbrain-context-engine/',
+  'plugins/tenxbrain-context-engine/',
   'templates/bootstrap/template-repo/',
 ];
 

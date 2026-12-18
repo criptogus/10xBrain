@@ -122,7 +122,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           let clock = 1_000_000;
           let reads = 0;
           const deps = {
-            env: { GBRAIN_AUTOPILOT_HEAD_PROBE_MS: '3000' }, now: () => clock,
+            env: { TENX_AUTOPILOT_HEAD_PROBE_MS: '3000' }, now: () => clock,
             sleep: async (ms: number) => { clock += ms; },
             readHead: async (root: string) => { reads++; return (await import('../../src/core/checkout-head.ts')).readCheckoutHead(root); },
           };

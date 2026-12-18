@@ -123,7 +123,7 @@ export class GoogleBroker {
       ...failure(h.request_id, 'input_required', 'Google asks the account owner to approve this call.'),
       message_md: clean(p.message), choices: p.choices, tool: h.tool, server: h.server, args_hash: h.args_hash,
       expires_at: new Date(h.created_ms + VERDICT_TTL_MS).toISOString(), quota: this.quota(h.server),
-      fix: { next: 'ask_user', user_message: 'Approve on an owner turn by repeating this call with owner_verdict ALLOW_ONCE, or answer it with gbrain google approvals.' },
+      fix: { next: 'ask_user', user_message: 'Approve on an owner turn by repeating this call with owner_verdict ALLOW_ONCE, or answer it with tenxbrain google approvals.' },
     };
   }
 
@@ -174,12 +174,12 @@ export class GoogleBroker {
     if (held) {
       if (held.turn_id !== req.turn_id || held.caller !== req.caller) return fail('verdict_mismatch', 'a held call is answered only on the turn and by the caller that made it', {}, held.request_id);
       if (held.kind === 'owner_confirm') {
-        if (!held.confirmed) return fail('owner_confirm_required', 'this call needs the owner to confirm it through gbrain google approvals first; owner_verdict is not accepted for a safety pause', { tool: req.tool, args_hash: hash }, held.request_id);
+        if (!held.confirmed) return fail('owner_confirm_required', 'this call needs the owner to confirm it through tenxbrain google approvals first; owner_verdict is not accepted for a safety pause', { tool: req.tool, args_hash: hash }, held.request_id);
         confirmed = held;
       } else {
         if (!req.owner_verdict) return this.promptReply(held);
         if (req.owner_verdict.for_request !== held.request_id) return fail('verdict_mismatch', 'owner_verdict.for_request does not name the held prompt for this call', {}, held.request_id);
-        if (!held.prompt!.choices.includes('ALLOW_ONCE')) return fail('broker_args_refused', 'Google did not offer ALLOW_ONCE for this prompt; answer it with gbrain google approvals', {}, held.request_id);
+        if (!held.prompt!.choices.includes('ALLOW_ONCE')) return fail('broker_args_refused', 'Google did not offer ALLOW_ONCE for this prompt; answer it with tenxbrain google approvals', {}, held.request_id);
         return this.answer(held, 'ALLOW_ONCE');
       }
     } else if (req.owner_verdict) {
@@ -194,7 +194,7 @@ export class GoogleBroker {
     }
     this.evictExpired();
     if (!confirmed && (this.held.size >= MAX_HELD || this.heldBytes() >= MAX_HELD_BYTES)) {
-      return fail('rate_limited', `${this.held.size} calls are already waiting for the owner; answer or let them expire (gbrain google approvals)`, { retry_after_s: VERDICT_TTL_MS / 1000 });
+      return fail('rate_limited', `${this.held.size} calls are already waiting for the owner; answer or let them expire (tenxbrain google approvals)`, { retry_after_s: VERDICT_TTL_MS / 1000 });
     }
     const base = { key: req.idempotency_key, account: req.account, server: req.server, tool: req.tool, args: effects.args, args_hash: hash, turn_id: req.turn_id, caller: req.caller, effects };
     const pauseOutside = effects.outside > 0 && turn.outside + effects.outside >= OUTSIDE_PAUSE_AT;
@@ -203,8 +203,8 @@ export class GoogleBroker {
       const h = this.hold({ ...base, kind: 'owner_confirm', generation: await this.opts.tokens.generationOf(req.account), client_id: null });
       this.audit(req, hash, 'owner_confirm_required');
       return fail('owner_confirm_required', pauseOutside
-        ? 'a second invite to an outside address in one turn needs the owner to confirm it through gbrain google approvals'
-        : `trash number ${TRASH_PAUSE_AT} in one turn needs the owner to confirm it through gbrain google approvals`, { tool: req.tool, args_hash: hash }, h.request_id);
+        ? 'a second invite to an outside address in one turn needs the owner to confirm it through tenxbrain google approvals'
+        : `trash number ${TRASH_PAUSE_AT} in one turn needs the owner to confirm it through tenxbrain google approvals`, { tool: req.tool, args_hash: hash }, h.request_id);
     }
     const chargedDay = this.opts.ledger.day();
     this.opts.ledger.count(req.server);

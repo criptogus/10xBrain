@@ -1,7 +1,7 @@
 /**
  * Hand-rolled default-deny Dual-Era (2025-* + 2026-07-28 GA) stateless MCP HTTP
  * server (`POST /relay/v2/mcp`) and dedicated live-tail SSE/long-poll router
- * (`GET /relay/v2/sessions/:session_id/events`) for GBrain Agent Relay v2.
+ * (`GET /relay/v2/sessions/:session_id/events`) for TenxBrain Agent Relay v2.
  *
  * Strictly engine-free; zero src/relay/** or external npm runtime imports.
  */
@@ -66,10 +66,10 @@ import {
 } from './worker-uds.ts';
 
 export const RELAY_V2_MCP_PATH = '/relay/v2/mcp' as const;
-export const RELAY_V2_SERVER_INFO = Object.freeze({ name: 'gbrain-relay-v2', version: '2' });
+export const RELAY_V2_SERVER_INFO = Object.freeze({ name: 'tenxbrain-relay-v2', version: '2' });
 export const RELAY_V2_CACHE_TTL_MS = 300_000 as const;
 export const RELAY_V2_MCP_INSTRUCTIONS =
-  'GBrain Agent Relay v2 session control plane. Ten tools: session_capabilities, session_start, session_list, session_status, session_tail, session_steer, session_approve, session_stop, session_handoff, session_artifact.';
+  'TenxBrain Agent Relay v2 session control plane. Ten tools: session_capabilities, session_start, session_list, session_status, session_tail, session_steer, session_approve, session_stop, session_handoff, session_artifact.';
 
 const ERA1_SUPPORTED_VERSIONS: readonly string[] = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const SUPPORTED_VERSION_SET: ReadonlySet<string> = new Set(RELAY_V2_SUPPORTED_MCP_VERSIONS);
@@ -855,7 +855,7 @@ export function startRelayV2Server(opts: RelayV2ServerOptions): RelayV2ServerHan
       udsWorkerServer = new RelayV2WorkerServer({
         store: opts.store,
         listenerRouteClass: 'loopback',
-        expectedAudience: () => 'unix://gbrain-relay-v2',
+        expectedAudience: () => 'unix://tenxbrain-relay-v2',
         pubsub: handler.pubsub,
         quarantine: handler.quarantine,
         ephemeralInjectedTokens: handler.ephemeralInjectedTokens,

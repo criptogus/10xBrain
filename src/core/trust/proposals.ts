@@ -19,7 +19,7 @@
  * stale proposals instead of applying them.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { Principal } from '../persistence/model.ts';
 import type { OwnerConfirmation } from './confirm.ts';
 import type { TrustTable } from './schema.ts';
@@ -165,7 +165,7 @@ export interface TrustDecisionResult {
 }
 
 export interface TrustDecisionContext {
-  config?: GBrainConfig;
+  config?: TenxBrainConfig;
   /** How the owner confirmed (trust/confirm.ts requireOwnerConfirmation); required for accept and undo. */
   confirmation: OwnerConfirmation;
   /** The owner principal recorded as the decider. */

@@ -276,7 +276,7 @@ describe('parseConversation — disabledBuiltinIds', () => {
 // Multi-line continuation (D5)
 // ---------------------------------------------------------------------------
 
-describe('parseConversation — markdown-heading-turn (gbrain transcript ingest)', () => {
+describe('parseConversation — markdown-heading-turn (tenxbrain transcript ingest)', () => {
   test('parses ## User / ## Assistant heading-only turns with continuation body', () => {
     const body = [
       '## User',
@@ -769,7 +769,7 @@ describe('bold-name-no-time pattern (Circleback/Granola/Zoom, no timestamp)', ()
     expect(r.messages[0].timestamp).toBe('1970-01-01T00:00:00Z');
   });
 
-  // gbrain-evals N12-1: a status note with three one-off bold labels is
+  // tenxbrain-evals N12-1: a status note with three one-off bold labels is
   // not a conversation. Full-body density (3/26 ≈ 0.115) clears the floor,
   // so the gate is structural: three or more turns with no speaker ever
   // speaking twice is a list of labels, not an exchange.

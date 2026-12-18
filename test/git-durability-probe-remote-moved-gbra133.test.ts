@@ -1,5 +1,5 @@
 /**
- * GBRA-133: the read-only push probe of `gbrain sources writer git-durability --enable` refused a checkout whose
+ * GBRA-133: the read-only push probe of `tenxbrain sources writer git-durability --enable` refused a checkout whose
  * remote branch had moved since the last fetch (`[rejected] ... (fetch first)` or `(non-fast-forward)`), so enable
  * failed with git_push_unavailable even though the Git effect publishes that case itself: it merges the remote commits
  * in memory and pushes the merge without moving the checkout (#7010, `pushGitRoot`). The probe now passes a
@@ -26,10 +26,10 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); for (const home of homes) rmSync(home, { recursive: true, force: true }); });
 
 async function isolated<T>(run: (home: string) => Promise<T>): Promise<T> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-probe-moved-')); homes.push(home);
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-probe-moved-')); homes.push(home);
   try {
-    return await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => { await registerLocalWriter(engine, 'cli'); return run(home); });
+    return await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => { await registerLocalWriter(engine, 'cli'); return run(home); });
   } finally { await disposePersistenceConsumer(engine); }
 }
 

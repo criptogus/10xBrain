@@ -19,7 +19,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { groundTimelineAppends, type TimelineAppend } from '../src/core/cycle/patterns.ts';
 import { buildBrainTools } from '../src/core/minions/tools/brain-allowlist.ts';
@@ -110,7 +110,7 @@ for (const kind of testBackends()) {
       const slug = `wiki/personal/patterns/t${++n}-read`;
       const { id } = await createSegmentedPage(engine, { slug, truth: 'A theme stored in segments.\n'.repeat(50) });
       const [row] = await engine.executeRaw<{ body_bytes: number | string }>('SELECT body_bytes FROM pages WHERE id = $1', [id]);
-      const tools = buildBrainTools({ subagentId: 999, engine, config: { engine: engine.kind } as GBrainConfig,
+      const tools = buildBrainTools({ subagentId: 999, engine, config: { engine: engine.kind } as TenxBrainConfig,
         allowedSlugPrefixes: ['wiki/personal/patterns/*'], sourceId: 'default', readBudgetBytes: 64 });
       const out = await tools.find(t => t.name === 'brain_get_page')!.execute({ slug, body: 'none' }, { engine, jobId: 999, remote: true }) as Record<string, any>;
       expect(out).toMatchObject({ truncated: true, code: 'read_budget_exhausted', slug });

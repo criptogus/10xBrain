@@ -21,7 +21,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function repo(files: Record<string, string>): { root: string; base: string } {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-stress-gate-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-stress-gate-'));
   dirs.push(root);
   const git = (...args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
   git('init', '-q', '-b', 'master'); git('config', 'user.email', 's@example.invalid'); git('config', 'user.name', 's'); git('config', 'commit.gpgsign', 'false');
@@ -215,7 +215,7 @@ describe('race hunt plan', () => {
   });
 
   function fastArmsDir(n: number): { root: string; names: string[] } {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-stress-race-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-stress-race-'));
     dirs.push(root);
     const names = Array.from({ length: n }, (_, i) => `test/arm-${String(i).padStart(4, '0')}.test.ts`);
     mkdirSync(join(root, 'test'), { recursive: true });
@@ -339,7 +339,7 @@ const manifest = (files: string[], failures: StressFailure[]) => ({
 describe('report', () => {
   test('a failure fails the check with file, iteration, reproduce line and the root-cause rule; credentials never print', () => {
     const plan = gatePlan(['test/a.test.ts']);
-    const report = buildReport({ plan, planResult: 'success', shardsResult: 'success', manifests: [manifest(['test/a.test.ts'], [failure({ message: 'connect postgres://gbrain_test:hunter2@127.0.0.1/gbrain_test refused' })])], exemptions: { exemptions: [], openIssues: [] }, today: '2026-10-05', artifact: 'https://example.invalid/run/1' });
+    const report = buildReport({ plan, planResult: 'success', shardsResult: 'success', manifests: [manifest(['test/a.test.ts'], [failure({ message: 'connect postgres://tenxbrain_test:hunter2@127.0.0.1/tenxbrain_test refused' })])], exemptions: { exemptions: [], openIssues: [] }, today: '2026-10-05', artifact: 'https://example.invalid/run/1' });
     expect(report.exit).toBe(1);
     expect(report.summary).toContain('A flaky touched file must be root-caused in this PR');
     expect(report.summary).toContain('bun run test:stress test/a.test.ts --iterations 10 --first-iteration 3 --seed 10 --postgres');
@@ -384,7 +384,7 @@ describe('report', () => {
 });
 
 describe('exemption trust', () => {
-  const block = (row: Record<string, string>) => `<!-- gbrain-stress-exemption -->\n\`\`\`json\n${JSON.stringify(row)}\n\`\`\``;
+  const block = (row: Record<string, string>) => `<!-- tenxbrain-stress-exemption -->\n\`\`\`json\n${JSON.stringify(row)}\n\`\`\``;
   const row = { file: 'test/a.test.ts', test: 'suite > counts', backend: 'pglite+postgres', signature: 'sig', owner: '@duty', expires: '2026-10-20' };
   function client(issues: Record<string, GhIssue[]>, extras: Record<string, unknown> = {}): GitHubClient {
     return { async request<T>(_m: string, path: string): Promise<T> {
@@ -396,7 +396,7 @@ describe('exemption trust', () => {
   }
 
   test('blocks parse from issue bodies; malformed or incomplete rows grant nothing', () => {
-    expect(parseExemptionBlocks(`x\n${block(row)}\n${block({ ...row, expires: 'soon' })}\n<!-- gbrain-stress-exemption -->\n\`\`\`json\n{oops\n\`\`\``)).toEqual([row]);
+    expect(parseExemptionBlocks(`x\n${block(row)}\n${block({ ...row, expires: 'soon' })}\n<!-- tenxbrain-stress-exemption -->\n\`\`\`json\n{oops\n\`\`\``)).toEqual([row]);
   });
 
   test('bot- or maintainer-opened issues that predate the PR exempt; a forged flake issue from a non-maintainer does not', async () => {

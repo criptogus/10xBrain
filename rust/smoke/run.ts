@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 /**
  * The Rust engine addon smoke test. A standalone script on purpose: it is not a `bun test`
- * file, so the repo's test preloads cannot strip GBRAIN_RUST_ENGINE_ADDON.
+ * file, so the repo's test preloads cannot strip TENX_RUST_ENGINE_ADDON.
  *
  *   bun run rust:build
- *   export GBRAIN_RUST_ENGINE_ADDON=<path printed by the build>
+ *   export TENX_RUST_ENGINE_ADDON=<path printed by the build>
  *   bun rust/smoke/run.ts
  *
  * It runs every case in cases.ts, then three process-level checks:
@@ -21,9 +21,9 @@ import { loadAddon } from './addon.ts';
 import { cases } from './cases.ts';
 
 const smokeDir = dirname(fileURLToPath(import.meta.url));
-const addonPath = process.env.GBRAIN_RUST_ENGINE_ADDON;
+const addonPath = process.env.TENX_RUST_ENGINE_ADDON;
 if (!addonPath) {
-  console.error('GBRAIN_RUST_ENGINE_ADDON is not set. Run `bun run rust:build` and export the path it prints.');
+  console.error('TENX_RUST_ENGINE_ADDON is not set. Run `bun run rust:build` and export the path it prints.');
   process.exit(2);
 }
 const absoluteAddon = resolve(addonPath);
@@ -61,7 +61,7 @@ async function runChild(cmd: string[], timeoutMs: number): Promise<ChildResult> 
   const startedAt = performance.now();
   const child = Bun.spawn(cmd, {
     cwd: smokeDir,
-    env: { ...process.env, GBRAIN_RUST_ENGINE_ADDON: absoluteAddon },
+    env: { ...process.env, TENX_RUST_ENGINE_ADDON: absoluteAddon },
     stdout: 'pipe',
     stderr: 'pipe',
   });

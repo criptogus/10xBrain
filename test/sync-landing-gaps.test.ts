@@ -1,5 +1,5 @@
 /**
- * GBRA-150: `gbrain sync status --detail` names, per page, what a managed sync committed more than the freshness target
+ * GBRA-150: `tenxbrain sync status --detail` names, per page, what a managed sync committed more than the freshness target
  * ago that search still cannot fully see, with the reason and the fix: chunks with no vector (found by keyword only), a
  * page a write outside sync removed after it synced, and on a brain keyless by choice nothing for missing vectors. A plain
  * status does not read it and says so. Red on master: there is no `landing` block.
@@ -24,7 +24,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-landing-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-landing-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -57,7 +57,7 @@ async function managedSource(engine: BrainEngine) {
   return { id, repo, sync };
 }
 
-const each = (run: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+const each = (run: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) { try { await run(engine); } finally { await disposePersistenceConsumer(engine); } }
 });
 
@@ -72,7 +72,7 @@ test('pages synced past the target with no vectors are named per page with the p
   expect(gaps).toMatchObject({ status: 'ok', complete: true, after_seconds: 0 });
   if (gaps.status !== 'ok') throw new Error('unreachable');
   const bySlug = Object.fromEntries(gaps.pages.map(page => [page.slug, page]));
-  expect(bySlug['notes/b']).toMatchObject({ state: 'pending_embedding', searchable: 'keyword', fix: { argv: ['gbrain', 'embed', '--stale', '--catch-up', '--source', s.id, '--yes'], consent: ['paid'] } });
+  expect(bySlug['notes/b']).toMatchObject({ state: 'pending_embedding', searchable: 'keyword', fix: { argv: ['tenxbrain', 'embed', '--stale', '--catch-up', '--source', s.id, '--yes'], consent: ['paid'] } });
   expect(bySlug['notes/c']).toMatchObject({ state: 'page_missing', searchable: false, fix: null });
   expect(gaps.by_state).toMatchObject({ page_missing: 1 });
   expect(gaps.by_state.pending_embedding).toBeGreaterThanOrEqual(2);
@@ -82,7 +82,7 @@ test('pages synced past the target with no vectors are named per page with the p
   expect(detail.landing).toMatchObject({ status: 'ok', after_seconds: 300, gaps: 0 });
   const plain = await readSyncStatus(engine, s.id, { detail: false });
   expect(plain.landing).toBeNull();
-  expect(plain.landing_read).toMatchObject({ status: 'not_read', fix: { argv: ['gbrain', 'sync', 'status', '--source', s.id, '--detail', '--json'] } });
+  expect(plain.landing_read).toMatchObject({ status: 'not_read', fix: { argv: ['tenxbrain', 'sync', 'status', '--source', s.id, '--detail', '--json'] } });
 }), 240_000);
 
 test('on a brain keyless by choice, chunks without vectors are not gaps (keyword search is the configured retrieval)', () => each(async engine => {

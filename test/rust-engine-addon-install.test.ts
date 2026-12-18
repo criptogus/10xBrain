@@ -1,12 +1,12 @@
 /**
- * `gbrain engine install rust`: download the Rust engine addon this release names, check it, and put it where the
- * loader finds it with no GBRAIN_RUST_ENGINE_ADDON.
+ * `tenxbrain engine install rust`: download the Rust engine addon this release names, check it, and put it where the
+ * loader finds it with no TENX_RUST_ENGINE_ADDON.
  *
  * Authoring gate (docs/TESTING.md):
- * 1. Protects: an install puts `manifest-<version>.json` and `<engine_build>/<target>-<sha256>.node` under the gbrain home only
+ * 1. Protects: an install puts `manifest-<version>.json` and `<engine_build>/<target>-<sha256>.node` under the tenxbrain home only
  *    after the addon's SHA-256 matches the release manifest and both files carry this repository's release-workflow
  *    attestation; the loader then loads it with no environment variable. Every refusal (unsupported platform with no
- *    network call, a release with no addon, a failed download, a bad checksum or attestation) leaves the gbrain home
+ *    network call, a release with no addon, a failed download, a bad checksum or attestation) leaves the tenxbrain home
  *    as it was. The post-upgrade refresh never fetches for a brain that does not use Rust and never throws.
  * 2. Credible regressions: installing before the checksum or attestation check; writing the manifest before the addon
  *    (a loader sees a manifest whose addon is missing); leaving staging files behind; fetching on an unsupported
@@ -16,7 +16,7 @@
  *    the cache by hand.
  * 4. Production seam: RustAddonInstallDeps (`fetchAsset`, `fetchAttestation`, `computeDigest`, `target`, `rustDir`,
  *    `version`); the network is the only thing tests replace. The real-addon case loads the addon `bun run rust:build`
- *    made, served as the release asset; without that build it skips (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 fails instead).
+ *    made, served as the release asset; without that build it skips (TENX_TEST_RUST_ADDON_REQUIRED=1 fails instead).
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -44,7 +44,7 @@ let dirs: string[] = [];
 beforeEach(() => { dirs = []; });
 afterEach(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 function tmp(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-addon-install-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-addon-install-'));
   dirs.push(d);
   return d;
 }
@@ -79,11 +79,11 @@ interface FakeRelease {
 function manifestFor(addon: Uint8Array, opts: { version?: string; abi?: number; targets?: string[] } = {}): Uint8Array {
   const targets: Record<string, unknown> = {};
   for (const t of opts.targets ?? [TARGET]) targets[t] = { asset: rustAddonAssetName(t), sha256: sha256(addon), bytes: addon.byteLength };
-  return new TextEncoder().encode(JSON.stringify({ gbrain_version: opts.version ?? VERSION, engine_abi: opts.abi ?? RUST_ENGINE_ABI, engine_build: BUILD, targets }));
+  return new TextEncoder().encode(JSON.stringify({ tenxbrain_version: opts.version ?? VERSION, engine_abi: opts.abi ?? RUST_ENGINE_ABI, engine_build: BUILD, targets }));
 }
 
 function fakeRelease(opts: { addon?: Uint8Array; manifest?: Uint8Array; target?: string | null; version?: string } = {}): FakeRelease {
-  const rustDir = join(tmp(), '.gbrain', 'engines', 'rust');
+  const rustDir = join(tmp(), '.tenxbrain', 'engines', 'rust');
   const addon = opts.addon ?? new TextEncoder().encode('a release addon');
   const manifest = opts.manifest ?? manifestFor(addon);
   const assets = new Map<string, Uint8Array>([[RUST_ADDON_MANIFEST_ASSET, manifest], [rustAddonAssetName(TARGET), addon]]);
@@ -122,7 +122,7 @@ async function refusal(p: Promise<unknown>): Promise<{ code: string; reason: str
 const fakeDlopen = (target = TARGET, engineBuild = BUILD) => () => ({ target, engineAbi: RUST_ENGINE_ABI, abortedTransactionRevision: RUST_ABORTED_TRANSACTION_REVISION, engineBuild, catalogVersion: 1, formatVersions: [], Brain: class { checkTransaction() { return Promise.resolve(); } } });
 
 describe('installRustAddon', () => {
-  test('installs the checked addon where the loader finds it with no GBRAIN_RUST_ENGINE_ADDON', async () => {
+  test('installs the checked addon where the loader finds it with no TENX_RUST_ENGINE_ADDON', async () => {
     const r = fakeRelease();
     const result = await installRustAddon({}, r.deps);
     expect(result).toMatchObject({ status: 'installed', version: VERSION, target: TARGET, engine_build: BUILD, sha256: sha256(r.addon) });
@@ -259,13 +259,13 @@ describe('installRustAddon', () => {
 });
 
 describe('the loader and shadow start name the install command', () => {
-  test('a missing addon refusal tells the user to run gbrain engine install rust', async () => {
+  test('a missing addon refusal tells the user to run tenxbrain engine install rust', async () => {
     const r = fakeRelease();
     const load = await loadRustEngineAddon({ env: {}, rustDir: r.rustDir, version: VERSION, target: TARGET });
     expect(load.ok).toBe(false);
     if (!load.ok) {
       expect(load.reason).toBe('not_installed');
-      expect(load.message).toContain('gbrain engine install rust');
+      expect(load.message).toContain('tenxbrain engine install rust');
     }
   });
 });
@@ -275,7 +275,7 @@ describe('rustAddonStatus', () => {
     const r = fakeRelease();
     expect(rustAddonStatus({}, r.deps)).toEqual({ target: TARGET, preview_target: true, override: false, installed: false, path: null, sha256: null, pinned_sha256: null, engine_build: null });
     await installRustAddon({}, r.deps);
-    const status = rustAddonStatus({ GBRAIN_RUST_ENGINE_ADDON: '/x/y.node' }, r.deps);
+    const status = rustAddonStatus({ TENX_RUST_ENGINE_ADDON: '/x/y.node' }, r.deps);
     expect(status).toMatchObject({ installed: true, override: true, sha256: sha256(r.addon), pinned_sha256: sha256(r.addon), engine_build: BUILD });
     expect(rustAddonStatus({}, { ...r.deps, target: 'win32-x64' }).preview_target).toBe(false);
   });
@@ -299,12 +299,12 @@ describe('the post-upgrade refresh', () => {
     const lines: string[] = [];
     const warning = await refreshRustAddonAfterUpgrade(() => true, down.deps, (l) => lines.push(l));
     expect(warning).toContain('fetch_failed');
-    expect(warning).toContain('gbrain engine install rust');
+    expect(warning).toContain('tenxbrain engine install rust');
     expect(lines).toEqual([warning!]);
 
     const broken = fakeRelease();
     broken.deps.rustDir = join(broken.rustDir, '\0bad');
-    expect(await refreshRustAddonAfterUpgrade(() => true, broken.deps, () => {})).toContain('gbrain engine install rust');
+    expect(await refreshRustAddonAfterUpgrade(() => true, broken.deps, () => {})).toContain('tenxbrain engine install rust');
   });
 
   test('only a Rust brain counts as using Rust', () => {
@@ -333,7 +333,7 @@ describe('the addon install after a swap-only upgrade', () => {
   });
 });
 
-describe('gbrain engine install', () => {
+describe('tenxbrain engine install', () => {
   function io(install?: () => Promise<any>) {
     const out: string[] = [];
     const err: string[] = [];
@@ -357,27 +357,27 @@ describe('gbrain engine install', () => {
     expect(await runEngineInstall(['rust', '--json'], refused.io)).toBe(1);
     const doc = JSON.parse(refused.out.join('\n'));
     expect(doc).toMatchObject({ status: 'refused', code: 'rust_engine_addon_missing', reason: 'unsupported_target' });
-    expect(doc.suggestion).toContain('gbrain engine install rust');
+    expect(doc.suggestion).toContain('tenxbrain engine install rust');
   });
 });
 
 // The release addon `bun run rust:build` made, served as the release asset: after the install, the real loader opens it
-// from the gbrain home with no GBRAIN_RUST_ENGINE_ADDON. The Rust engine CI job builds the addon, so it runs there.
+// from the tenxbrain home with no TENX_RUST_ENGINE_ADDON. The Rust engine CI job builds the addon, so it runs there.
 const BUILT_TARGET = detectAddonTarget();
-const BUILT = BUILT_TARGET ? join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${BUILT_TARGET}.node`) : '';
+const BUILT = BUILT_TARGET ? join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${BUILT_TARGET}.node`) : '';
 const HAVE_ADDON = !!BUILT_TARGET && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT || 'no addon target'} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT || 'no addon target'} does not exist; run bun run rust:build`);
 }
 
-test.skipIf(!HAVE_ADDON)('the real addon installed from a release loads with no GBRAIN_RUST_ENGINE_ADDON', async () => {
+test.skipIf(!HAVE_ADDON)('the real addon installed from a release loads with no TENX_RUST_ENGINE_ADDON', async () => {
   const bytes = new Uint8Array(readFileSync(BUILT));
   const module = { exports: {} as Record<string, unknown> };
   process.dlopen(module as unknown as NodeJS.Module, BUILT);
   const engineBuild = String(module.exports.engineBuild);
   const r = fakeRelease({ addon: bytes, target: BUILT_TARGET });
   const manifest = new TextEncoder().encode(JSON.stringify({
-    gbrain_version: VERSION, engine_abi: RUST_ENGINE_ABI, engine_build: engineBuild,
+    tenxbrain_version: VERSION, engine_abi: RUST_ENGINE_ABI, engine_build: engineBuild,
     targets: { [BUILT_TARGET!]: { asset: rustAddonAssetName(BUILT_TARGET!), sha256: sha256(bytes), bytes: bytes.byteLength } },
   }));
   r.assets.clear();

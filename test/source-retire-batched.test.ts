@@ -38,9 +38,9 @@ const PAGES = SOURCE_RETIRE_BATCH_PAGES * 2 + 17;
 const source = 'retire-batched';
 
 async function fixture(run: () => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-retire-batched-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-retire-batched-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await registerLocalWriter(engine, 'cli');
       for (const id of [source, 'keep-other']) {
         const root = join(home, id); mkdirSync(root);

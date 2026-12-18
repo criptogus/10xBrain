@@ -3,7 +3,7 @@
  * notice, the resident's projection status and the drain preview read the queue by class through it. Its statement is composed
  * with `sqlFragment` (the scope's source clause is bound), so it lives apart from the constant statements of doctor-search.ts,
  * whose member list statement-deadline.ts imports early. The Rust engine answers it from the queue and page records
- * (rust/crates/gbrain-store/src/link_queries/projection_backlog.rs, rust/docs/store/cli-reads-doctor-search.md).
+ * (rust/crates/tenxbrain-store/src/link_queries/projection_backlog.rs, rust/docs/store/cli-reads-doctor-search.md).
  */
 import type { PageReadScope } from '../types.ts';
 import type { ProjectionBacklog } from '../page-state/projections.ts';

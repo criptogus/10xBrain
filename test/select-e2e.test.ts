@@ -56,7 +56,7 @@ describe("selectTests", () => {
 
 describe("selector CLI", () => {
   function run(args: string[], files: Record<string, string> = {}, input?: string) {
-    const dir = mkdtempSync(join(tmpdir(), "gbrain-select-e2e-"));
+    const dir = mkdtempSync(join(tmpdir(), "tenxbrain-select-e2e-"));
     try {
       const git = (...a: string[]) => expect(spawnSync("git", a, { cwd: dir, encoding: "utf8" }).status).toBe(0);
       git("init", "-q");

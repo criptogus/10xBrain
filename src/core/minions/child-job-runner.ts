@@ -225,7 +225,7 @@ async function runJobChildProcess(opts: RunJobInChildOpts): Promise<unknown> {
     if (isLocalConfigurationError(error)) opts.onExecutionStopped?.();
     throw error;
   }
-  const dir = mkdtempSync(join(tmpdir(), `gbrain-job-${opts.jobId}-`));
+  const dir = mkdtempSync(join(tmpdir(), `tenxbrain-job-${opts.jobId}-`));
   const resultPath = join(dir, 'outcome.json');
   const graceMs = opts.killGraceMs ?? CHILD_KILL_GRACE_MS;
   const signalGroup = opts.signalProcessGroup ?? killProcessGroup;
@@ -233,9 +233,9 @@ async function runJobChildProcess(opts: RunJobInChildOpts): Promise<unknown> {
   // Bound the child's pools: sockets die with the process (the isolation
   // win), but per-child footprint must stay small — read pool <= 3, direct
   // pool 1 (a child runs no claim/renewal heartbeats; codex-2 #6). An
-  // operator's own GBRAIN_POOL_SIZE is respected when STRICTER than the
+  // operator's own TENX_POOL_SIZE is respected when STRICTER than the
   // default (their pooler MaxClients tuning must not be silently raised);
-  // GBRAIN_JOB_CHILD_POOL_SIZE, when valid, is the explicit per-child knob
+  // TENX_JOB_CHILD_POOL_SIZE, when valid, is the explicit per-child knob
   // and wins outright. Invalid values fall through to the default.
   const parsePoolSize = (v: string | undefined): number | null => {
     if (v === undefined || v === '') return null;
@@ -243,7 +243,7 @@ async function runJobChildProcess(opts: RunJobInChildOpts): Promise<unknown> {
     return Number.isInteger(n) && n > 0 ? n : null;
   };
   const childOverride = parsePoolSize(base[CHILD_ENV.childPoolSize]);
-  const userPool = parsePoolSize(base.GBRAIN_POOL_SIZE);
+  const userPool = parsePoolSize(base.TENX_POOL_SIZE);
   const childPoolSize = childOverride ?? Math.min(userPool ?? CHILD_READ_POOL_MAX, CHILD_READ_POOL_MAX);
 
   const childEnv: Record<string, string | undefined> = {
@@ -253,8 +253,8 @@ async function runJobChildProcess(opts: RunJobInChildOpts): Promise<unknown> {
     [CHILD_ENV.isChild]: '1',
     [CHILD_ENV.parentPid]: String(process.pid),
     [CHILD_PARENT_BUILD_ENV]: parentBuildEnvValue(opts.spendAuthorized === true),
-    GBRAIN_POOL_SIZE: String(childPoolSize),
-    GBRAIN_DIRECT_POOL_SIZE: '1',
+    TENX_POOL_SIZE: String(childPoolSize),
+    TENX_DIRECT_POOL_SIZE: '1',
   };
 
   const inv = buildSpawnInvocation(opts.tiniPath, executable, [

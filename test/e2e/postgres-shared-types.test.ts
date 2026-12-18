@@ -17,7 +17,7 @@ import { withEnv } from '../helpers/with-env.ts';
 
 const url = process.env.DATABASE_URL;
 const run = url ? test : test.skip;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-shared-types-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-types-'));
 // The trace module opens its file once per process, so every test shares it and reads its own backends' rows.
 const traceFile = join(dir, 'trace.jsonl');
 const table = `shared_types_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
@@ -43,7 +43,7 @@ type TraceRow = { kind: string; sql: string; backend: number };
 /** Runs `body` with two reserved connections of one traced pool; returns the trace rows by backend. */
 async function traced(options: Record<string, unknown>, body: (a: postgres.ReservedSql, b: postgres.ReservedSql, sql: ReturnType<typeof postgres>) => Promise<void>) {
   let pids: number[] = [];
-  await withEnv({ GBRAIN_SQL_TRACE: traceFile, GBRAIN_SQL_TRACE_LABEL: 'shared-types' }, async () => {
+  await withEnv({ TENX_SQL_TRACE: traceFile, TENX_SQL_TRACE_LABEL: 'shared-types' }, async () => {
     const sql = postgres(url!, traceSqlOptions({ max: 2, onnotice: () => {}, ...options }, 'test') as Parameters<typeof postgres>[1]);
     try {
       const a = await sql.reserve(), b = await sql.reserve();
@@ -117,7 +117,7 @@ run('a new process with the saved types for this database runs its first stateme
   const scope = `e2e-${randomUUID()}`;
   const runAs = async (persist: string | undefined) => {
     _resetSharedParameterTypesForTests();
-    return await withEnv({ GBRAIN_HOME: dir, GBRAIN_PG_TYPE_CACHE_PERSIST: persist }, async () => {
+    return await withEnv({ TENX_HOME: dir, TENX_PG_TYPE_CACHE_PERSIST: persist }, async () => {
       const store = sharedParameterTypes(url!);
       loadSharedParameterTypes(url!, '0', scope);
       const trace = await traced({ shared_types: store }, async (a) => {

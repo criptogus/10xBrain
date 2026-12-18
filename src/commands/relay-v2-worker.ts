@@ -1,5 +1,5 @@
 /**
- * Standalone CLI command group: `gbrain relay worker <start|probe|repo>`.
+ * Standalone CLI command group: `tenxbrain relay worker <start|probe|repo>`.
  *
  * Strictly pre-connect and engine-free: NEVER touches BrainEngine or the owner
  * brain DB. Manages mode-0600 worker-v2.config.json repo handles, probes the
@@ -57,11 +57,11 @@ function resolveEcosystemDriversFromFlags(
     ocUrl || ocUser || ocPassFile || hgUrl || hgTokenFile || hgAttach || clawUrl || clawTokenFile || clawKeyFile,
   );
   if (!hasAnyFlag) return base;
-  const priorOcUrl = base?.opencode_v2?.base_url ?? process.env.GBRAIN_RELAY_V2_OPENCODE_URL?.trim();
+  const priorOcUrl = base?.opencode_v2?.base_url ?? process.env.TENX_RELAY_V2_OPENCODE_URL?.trim();
   const ocEndpointChanged = Boolean(ocUrl && priorOcUrl !== ocUrl);
-  const priorHgUrl = base?.hermes_gateway?.url ?? process.env.GBRAIN_RELAY_V2_HERMES_GATEWAY_URL?.trim();
+  const priorHgUrl = base?.hermes_gateway?.url ?? process.env.TENX_RELAY_V2_HERMES_GATEWAY_URL?.trim();
   const hgEndpointChanged = Boolean(hgUrl && priorHgUrl !== hgUrl);
-  const priorClawUrl = base?.openclaw_gateway?.url ?? process.env.GBRAIN_RELAY_V2_OPENCLAW_GATEWAY_URL?.trim();
+  const priorClawUrl = base?.openclaw_gateway?.url ?? process.env.TENX_RELAY_V2_OPENCLAW_GATEWAY_URL?.trim();
   const clawEndpointChanged = Boolean(clawUrl && priorClawUrl !== clawUrl);
   return {
     ...(base ?? {}),
@@ -137,7 +137,7 @@ async function emitOutput(jsonMode: boolean, data: unknown, humanText: string): 
 async function printWorkerHelp(): Promise<void> {
   await writeStdoutFinal(
     [
-      'Usage: gbrain relay worker <start|probe|repo> [options]',
+      'Usage: tenxbrain relay worker <start|probe|repo> [options]',
       '',
       'Manage and run an Agent Relay v2 execution worker (ACP stdio harnesses).',
       '',
@@ -150,7 +150,7 @@ async function printWorkerHelp(): Promise<void> {
       '',
       'Start options:',
       '  --socket <path>            Local UDS socket path (default: resolved <=96B worker-v2.sock)',
-      '  --secret-file <path>       Mode-0600 local worker bearer secret (default: ~/.gbrain/relay/worker-v2.secret)',
+      '  --secret-file <path>       Mode-0600 local worker bearer secret (default: ~/.tenxbrain/relay/worker-v2.secret)',
       '  --core-url <url>           Remote Relay v2 Core URL (e.g. https://host.ts.net:8720)',
       '  --grant-id <id>            Ed25519 worker grant_id (with --key-file)',
       '  --key-file <path>          Mode-0600 Ed25519 private key PEM file for remote worker auth',
@@ -240,7 +240,7 @@ async function runWorkerRepo(args: string[]): Promise<void> {
 
   if (!sub || sub === '--help' || sub === '-h' || sub === 'help') {
     await writeStdoutFinal(
-      'Usage: gbrain relay worker repo <add <handle> [<path>|--path PATH] [--push-remote <name>=<url>] [--description TEXT] | list | remove <handle>> [--config PATH] [--json]\n',
+      'Usage: tenxbrain relay worker repo <add <handle> [<path>|--path PATH] [--push-remote <name>=<url>] [--description TEXT] | list | remove <handle>> [--config PATH] [--json]\n',
     );
     return;
   }
@@ -249,7 +249,7 @@ async function runWorkerRepo(args: string[]): Promise<void> {
     const repos = listWorkerRepos({ configPath });
     const lines =
       repos.length === 0
-        ? 'No worker workspace repos configured. Add one with: gbrain relay worker repo add <handle> <path>'
+        ? 'No worker workspace repos configured. Add one with: tenxbrain relay worker repo add <handle> <path>'
         : repos.map((r) => `${r.handle}  ${r.root}${r.description ? '  (' + r.description + ')' : ''}`).join('\n');
     await emitOutput(jsonMode, { repos }, lines);
     return;
@@ -260,7 +260,7 @@ async function runWorkerRepo(args: string[]): Promise<void> {
     const handle = pos[0];
     const rootPath = readFlagValue(rest, '--path') ?? pos[1];
     if (!handle || !rootPath) {
-      throw new Error('gbrain relay worker repo add requires <handle> <path>');
+      throw new Error('tenxbrain relay worker repo add requires <handle> <path>');
     }
     const pinnedPushRemotes: Record<string, string> = {};
     for (let i = 0; i < rest.length; i++) {
@@ -310,7 +310,7 @@ async function runWorkerRepo(args: string[]): Promise<void> {
     const pos = readPositionals(rest, new Set(['--config']));
     const handle = pos[0];
     if (!handle) {
-      throw new Error('gbrain relay worker repo remove requires <handle>');
+      throw new Error('tenxbrain relay worker repo remove requires <handle>');
     }
     const removed = removeWorkerRepo(handle, { configPath });
     await emitOutput(
@@ -449,7 +449,7 @@ async function runWorkerStart(args: string[]): Promise<void> {
   await emitOutput(
     jsonMode,
     info,
-    `gbrain relay worker running (target=${daemon.targetId}, incarnation=${daemon.workerIncarnationId}, harnesses=${info.available_harnesses.join(',') || 'none'})`,
+    `tenxbrain relay worker running (target=${daemon.targetId}, incarnation=${daemon.workerIncarnationId}, harnesses=${info.available_harnesses.join(',') || 'none'})`,
   );
 
   await waitForShutdownSignal(async () => {
@@ -480,7 +480,7 @@ export async function runRelayV2Worker(args: string[]): Promise<void> {
       await runWorkerRepo(rest);
       return;
     default:
-      throw new Error(`Unknown relay worker subcommand '${sub}'. Run 'gbrain relay worker --help'.`);
+      throw new Error(`Unknown relay worker subcommand '${sub}'. Run 'tenxbrain relay worker --help'.`);
   }
 }
 

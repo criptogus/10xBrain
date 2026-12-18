@@ -22,14 +22,14 @@ const params = { query: 'zebra telescope', budget_tokens: 75, budget_policy: 'qu
 
 beforeAll(async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
-  home = mkdtempSync(join(tmpdir(), 'gbrain-recall-budget-transport-'));
-  const brain = join(home, '.gbrain');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-budget-transport-'));
+  const brain = join(home, '.tenxbrain');
   mkdirSync(brain, { recursive: true });
   const databasePath = join(brain, 'brain.pglite');
   writeFileSync(join(brain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath }));
   env = keylessBrainEnv(process.env, home, {
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined,
-    GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_MODEL_DISCOVERY: 'off',
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined,
+    TENX_REMOTE_CLIENT_SECRET: undefined, TENX_SKIP_STARTUP_HOOKS: '1', TENX_MODEL_DISCOVERY: 'off',
   });
   engine = new PGLiteEngine();
   await engine.connect({ database_path: databasePath });
@@ -80,7 +80,7 @@ describe('recall policy through actual CLI and stdio MCP', () => {
   });
 
   test('local policy refuses an unknown ambient source instead of falling back to default', () => {
-    const result = call(['recall', '--budget-policy', 'query_first', '--json'], { GBRAIN_SOURCE: 'ghost-example' });
+    const result = call(['recall', '--budget-policy', 'query_first', '--json'], { TENX_SOURCE: 'ghost-example' });
     expect(result.status).not.toBe(0);
     const error = JSON.parse(result.stdout);
     expect(error).toMatchObject({ error: 'not_found', detail: 'unknown_source', protocol_version: 1 });
@@ -90,7 +90,7 @@ describe('recall policy through actual CLI and stdio MCP', () => {
   test.each(['__all__', 'Bad Source'])('local policy renders invalid explicit and ambient selector %s as v1 JSON', source => {
     for (const result of [
       call(['recall', '--budget-policy', 'query_first', '--source', source, '--json']),
-      call(['recall', '--budget-policy', 'query_first', '--json'], { GBRAIN_SOURCE: source }),
+      call(['recall', '--budget-policy', 'query_first', '--json'], { TENX_SOURCE: source }),
     ]) {
       expect(result.status).not.toBe(0);
       const error = JSON.parse(result.stdout);
@@ -101,7 +101,7 @@ describe('recall policy through actual CLI and stdio MCP', () => {
   });
 
   test('local fallback source failures are v1 JSON while omitted-policy fallback stays unchanged', async () => {
-    const database_path = join(home, '.gbrain', 'brain.pglite');
+    const database_path = join(home, '.tenxbrain', 'brain.pglite');
     await engine.connect({ database_path });
     await engine.setConfig('sources.default', 'archived-example');
     await engine.disconnect();
@@ -124,7 +124,7 @@ describe('recall policy through actual CLI and stdio MCP', () => {
 
   test('local policy explicit default overrides an ambient peer for both arms', () => {
     const result = call(['recall', '--query', 'zebra telescope', '--budget-policy', 'query_first', '--source', 'default', '--json'],
-      { GBRAIN_SOURCE: 'peer' });
+      { TENX_SOURCE: 'peer' });
     expect(result.status).toBe(0);
     const body = JSON.parse(result.stdout);
     expect(body.facts).toHaveLength(4);
@@ -132,7 +132,7 @@ describe('recall policy through actual CLI and stdio MCP', () => {
     expect(body.results.map((row: any) => row.chunk)).toEqual(['The zebra telescope calibration code is QX-17. Store it in the blue case.']);
   });
 
-  test('gbrain protocol --json advertises optional recall input and response policy fields', () => {
+  test('tenxbrain protocol --json advertises optional recall input and response policy fields', () => {
     const result = call(['protocol', '--json']);
     expect(result.status).toBe(0);
     const document = JSON.parse(result.stdout);
@@ -227,7 +227,7 @@ describe('recall policy through actual CLI and stdio MCP', () => {
     expect(JSON.parse(result.stdout)).toMatchObject({ error: 'invalid_params', protocol_version: 1 });
   });
 
-  test('gbrain call forwards query_first and preserves the legacy control on the same stored corpus', () => {
+  test('tenxbrain call forwards query_first and preserves the legacy control on the same stored corpus', () => {
     const legacy = call(['call', 'recall', JSON.stringify({ ...params, budget_policy: 'facts_first' })]);
     expect(legacy.status).toBe(0);
     const baseline = JSON.parse(legacy.stdout);

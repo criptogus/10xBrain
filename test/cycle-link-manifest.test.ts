@@ -135,17 +135,17 @@ describe('one-liner privacy strip (untrusted-reader boundary)', () => {
     // serves — whole takes fence dropped, private facts dropped, world
     // facts kept.
     const body = [
-      '<!--- gbrain:takes:begin -->',
+      '<!--- tenxbrain:takes:begin -->',
       '| # | take |',
       '|---|------|',
       '| 1 | SECRET-TAKE-NEVER-LEAK about a sensitive deal. |',
-      '<!--- gbrain:takes:end -->',
-      '<!--- gbrain:facts:begin -->',
+      '<!--- tenxbrain:takes:end -->',
+      '<!--- tenxbrain:facts:begin -->',
       '| # | claim | visibility |',
       '|---|-------|------------|',
       '| 1 | PRIVATE-FACT-NEVER-LEAK net worth detail. | private |',
       '| 2 | Bob Example is a public speaker. | world |',
-      '<!--- gbrain:facts:end -->',
+      '<!--- tenxbrain:facts:end -->',
       'Bob Example is a founder. He works on widget scaling.',
     ].join('\n');
     await importFromContent(engine, 'people/bob-example', body, { noEmbed: true });

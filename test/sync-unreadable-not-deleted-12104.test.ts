@@ -107,7 +107,7 @@ async function createFixture() {
     concurrency: 1,
   };
   const sync = (extra: Record<string, unknown> = {}) =>
-    withEnv({ GBRAIN_HOME: homeDir }, () => performSync(engine, { ...baseOpts, ...extra } as never));
+    withEnv({ TENX_HOME: homeDir }, () => performSync(engine, { ...baseOpts, ...extra } as never));
 
   const first = await sync({});
   expect(first.added).toBe(16);
@@ -130,7 +130,7 @@ async function createFixture() {
 }
 
 beforeAll(async () => {
-  homeDir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-12104-home-')));
+  homeDir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-12104-home-')));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -502,7 +502,7 @@ describe('#12104: unreadable directory does not soft-delete live pages', () => {
     expect(holdsBefore[0]?.holds.some(h => h.path === 'locked/conflict.md')).toBe(true);
     expect(await f.livePaths()).toContain('people/note-1.md');
 
-    await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+    await withEnv({ TENX_HOME: homeDir }, async () => {
       recordFailures(f.sourceId, [{ path: 'locked/note-0.md', error: 'bad yaml' }], 'deadbeef');
     });
 
@@ -515,7 +515,7 @@ describe('#12104: unreadable directory does not soft-delete live pages', () => {
       const holdsAfter = await readGitSourceHolds(engine, { sourceIds: [f.sourceId] });
       expect(holdsAfter[0]?.holds.some(h => h.path === 'locked/conflict.md')).toBe(true);
       expect(await f.livePaths()).toContain('people/note-1.md');
-      const failuresAfter = await withEnv({ GBRAIN_HOME: homeDir }, () => loadSyncFailures());
+      const failuresAfter = await withEnv({ TENX_HOME: homeDir }, () => loadSyncFailures());
       const lockedFail = failuresAfter.find(e => e.source_id === f.sourceId && e.path === 'locked/note-0.md');
       expect(lockedFail).toBeDefined();
       expect(lockedFail?.state).toBe('open');

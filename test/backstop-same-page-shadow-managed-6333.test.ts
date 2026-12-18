@@ -32,7 +32,7 @@ const ENTITY = 'people/alice-example';
 const LONG_BODY = 'this is a real meeting note longer than 80 chars '.repeat(3);
 
 const engines: BrainEngine[] = [];
-const dbDir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-managed-db-'));
+const dbDir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-managed-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let calls = 0;
 
@@ -114,9 +114,9 @@ async function managedSource(engine: BrainEngine, seeds: Seed[] = []) {
 
 async function onEachEngine(body: (engine: BrainEngine) => Promise<void>) {
   for (const engine of engines) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-managed-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-managed-'));
     calls = 0;
-    try { await withEnv({ GBRAIN_HOME: home }, () => body(engine)); }
+    try { await withEnv({ TENX_HOME: home }, () => body(engine)); }
     finally {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');

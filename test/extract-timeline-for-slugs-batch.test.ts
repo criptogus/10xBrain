@@ -39,7 +39,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-timeline-6805-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-timeline-6805-'));
 });
 
 afterEach(() => rmSync(repo, { recursive: true, force: true }));

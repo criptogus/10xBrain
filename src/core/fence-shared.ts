@@ -63,34 +63,34 @@ export function parseRowCells(line: string): string[] | null {
  */
 export function decodeFenceCell(cell: string): string {
   return cell.replace(/<br\s*\/?>/gi, '\n').replace(ENCODED_MARKER_RE, (_m, amps: string, kind: string, edge: string) =>
-    amps === '' ? `gbrain:${kind}:${edge}` : `gbrain&${amps.slice('amp;'.length)}#58;${kind}:${edge}`);
+    amps === '' ? `tenxbrain:${kind}:${edge}` : `tenxbrain&${amps.slice('amp;'.length)}#58;${kind}:${edge}`);
 }
 
 /**
  * Fence-marker text inside a cell (#5395). A claim that quotes
- * `gbrain:facts:begin` outside code would otherwise be written as a live
+ * `tenxbrain:facts:begin` outside code would otherwise be written as a live
  * marker inside the table: the fence scanner pairs with it, the row and
  * every row after it vanish with no warning, and the remote boundary cuts
  * the body at the section. The encoding lengthens the ampersand run in
  * front of `#58;` (`&#58;` is the HTML entity for `:`; GFM renders it as a
  * colon, and no marker regex matches it):
  *
- *   gbrain:facts:begin          → gbrain&#58;facts:begin
- *   gbrain&#58;facts:begin      → gbrain&amp;#58;facts:begin
- *   gbrain&amp;#58;facts:begin  → gbrain&amp;amp;#58;facts:begin
+ *   tenxbrain:facts:begin          → tenxbrain&#58;facts:begin
+ *   tenxbrain&#58;facts:begin      → tenxbrain&amp;#58;facts:begin
+ *   tenxbrain&amp;#58;facts:begin  → tenxbrain&amp;amp;#58;facts:begin
  *
  * Decoding removes exactly one level, so the codec is injective: a claim
- * that literally held `gbrain&#58;facts:begin` reads back as that literal,
+ * that literally held `tenxbrain&#58;facts:begin` reads back as that literal,
  * never as a live marker. A `&#58;` not followed by `(facts|takes):(begin|end)`
  * is left alone in both directions, and the transcript renderer's
- * `gbrain\:facts:begin` form contains no bare marker and passes through.
+ * `tenxbrain\:facts:begin` form contains no bare marker and passes through.
  */
-const BARE_OR_ENCODED_MARKER_RE = /gbrain(:|&(?:amp;)*#58;)(facts|takes):(begin|end)/g;
-const ENCODED_MARKER_RE = /gbrain&((?:amp;)*)#58;(facts|takes):(begin|end)/g;
+const BARE_OR_ENCODED_MARKER_RE = /tenxbrain(:|&(?:amp;)*#58;)(facts|takes):(begin|end)/g;
+const ENCODED_MARKER_RE = /tenxbrain&((?:amp;)*)#58;(facts|takes):(begin|end)/g;
 
 function encodeFenceMarkers(s: string): string {
   return s.replace(BARE_OR_ENCODED_MARKER_RE, (_m, mid: string, kind: string, edge: string) =>
-    mid === ':' ? `gbrain&#58;${kind}:${edge}` : `gbrain&amp;${mid.slice(1)}${kind}:${edge}`);
+    mid === ':' ? `tenxbrain&#58;${kind}:${edge}` : `tenxbrain&amp;${mid.slice(1)}${kind}:${edge}`);
 }
 
 /**

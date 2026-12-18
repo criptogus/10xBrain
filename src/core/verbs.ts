@@ -10,7 +10,7 @@
  *
  * These are ordinary Operations: they inherit trust-boundary fail-closed
  * semantics (ctx.remote), scope enforcement, and source isolation like every
- * other op. `gbrain serve --surface verbs` exposes exactly the ops marked
+ * other op. `tenxbrain serve --surface verbs` exposes exactly the ops marked
  * `verb: true`.
  *
  * Import-cycle note: operations.ts spreads these into its `operations` array
@@ -273,7 +273,7 @@ const entity: Operation = {
     names: { type: 'array', items: { type: 'string' }, description: 'Up to 50 names/codes: compact rows.' },
     include_meta: ENTITY_INCLUDE_META_PARAM,
     source_id: { type: 'string', description: 'Read only this source. Default: your source first, then every source you can read.', fullSurfaceOnly: true },
-    prefer_source_id: { type: 'string', description: 'Source to try first (thin clients send .gbrain-source here); never narrows.', fullSurfaceOnly: true },
+    prefer_source_id: { type: 'string', description: 'Source to try first (thin clients send .tenxbrain-source here); never narrows.', fullSurfaceOnly: true },
     variants: { type: 'boolean', description: 'false: exact names only. Default true: with no exact match, one unambiguous name variant (card.match says which).', fullSurfaceOnly: true },
   },
   scope: 'read',
@@ -321,7 +321,7 @@ const entity: Operation = {
       omitQuarantined: ctx.remote !== false, // #5575: like get_page, a remote reader never gets a quarantined page's card
       emitNotice: n => ctx.emitNotice?.(n),
     });
-    // A failed lookup read rides _meta.retrieval.degraded: the call is marked `[gbrain degraded: entity_lookup_failed]`
+    // A failed lookup read rides _meta.retrieval.degraded: the call is marked `[tenxbrain degraded: entity_lookup_failed]`
     // (MCP `_meta.degraded`, CLI `degraded` key or stderr line), and the body stays the unchanged found:false shape.
     if (result.degraded?.length) ctx.emitResponseMeta?.('retrieval', { degraded: result.degraded });
     const coverage = result.card?.coverage ?? result.coverage;
@@ -565,7 +565,7 @@ const forget: Operation = {
     recordFunnelEvent('withdrawal');
     return out;
   },
-  // NO cliHints: `gbrain forget` is a CLI_ONLY command (recall.ts runForget)
+  // NO cliHints: `tenxbrain forget` is a CLI_ONLY command (recall.ts runForget)
   // that dispatches BEFORE cliOps — a cliHint here would be silently
   // shadowed. The CLI surface for forgetting stays the existing command;
   // this verb is the MCP/protocol surface.

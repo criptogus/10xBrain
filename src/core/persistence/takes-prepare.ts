@@ -1,5 +1,5 @@
 import type { BrainEngine, TakeBatchInput } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { OperationError, opError, type OperationContext } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
 import type { RegistryCode } from '../error-registry.ts';
@@ -56,7 +56,7 @@ export async function normalizeTakesIntent(ctx: OperationContext, params: Record
 function takesRefusal(code: RegistryCode, message: string, row: WriteRequest, cause: string): OperationError {
   return opError(code, message, `${cause} Takes request ${row.request_id} on ${row.slug} in source ${row.source_id} failed before anything was written; correct it and submit it as a new request with a new request_id.`,
     { fix: readFix(`Shows page ${row.slug} in source ${row.source_id} as it is now, with its takes table and revision, read-only.`,
-      { argv: ['gbrain', 'get', '--source', row.source_id, '--', row.slug], mcp: { tool: 'get_page', arguments: { slug: row.slug, source_id: row.source_id } } }) });
+      { argv: ['tenxbrain', 'get', '--source', row.source_id, '--', row.slug], mcp: { tool: 'get_page', arguments: { slug: row.slug, source_id: row.source_id } } }) });
 }
 
 /**
@@ -87,9 +87,9 @@ async function takeRemovalRequiresOwner(engine: BrainEngine, row: WriteRequest, 
     table: 'takes', proposer: 'takes_remove', writer, rows: [{ id: take.id, tier: take.tier, change: 'removed' }] }),
   (tx, run) => withWriteAttribution(tx, { ...requestAttribution(row), trust: requestChannelTrust(row) ?? undefined }, run));
   const error = opError('forget_requires_owner', `Take row #${take.rowNum} on ${row.slug} is ${take.tier}; this write cannot remove it. Proposal ${ref} asks the owner.`,
-    `Do not retry. Tell the user take row #${take.rowNum} on ${row.slug} needs their decision: they can remove it with gbrain trust confirm ${ref} on the brain host.`);
-  error.fix = tierRaiseFix(['gbrain', 'trust', 'confirm', ref!], 'Removing a take the owner confirmed or curated is their decision; the confirm prompt applies the removal.',
-    `Run on the brain host, in a terminal: gbrain trust confirm ${ref}`);
+    `Do not retry. Tell the user take row #${take.rowNum} on ${row.slug} needs their decision: they can remove it with tenxbrain trust confirm ${ref} on the brain host.`);
+  error.fix = tierRaiseFix(['tenxbrain', 'trust', 'confirm', ref!], 'Removing a take the owner confirmed or curated is their decision; the confirm prompt applies the removal.',
+    `Run on the brain host, in a terminal: tenxbrain trust confirm ${ref}`);
   return error;
 }
 
@@ -117,10 +117,10 @@ export async function heldTakeRows(engine: BrainEngine, sourceId: string, slug: 
  * `editBody`: a same-page edit published with the takes change (consolidation closes its fenced facts here).
  * `declared` (GST-3612): a maintenance writer's derived tier, which the write gate and the supersession guard see instead of the request channel's.
  */
-export async function prepareTakesMutation(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, editBody?: (body: string) => string, declared?: WriteTrust): Promise<PreparedMutation> {
+export async function prepareTakesMutation(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, editBody?: (body: string) => string, declared?: WriteTrust): Promise<PreparedMutation> {
   try { return await prepare(engine,row,config,editBody,declared); } catch (error) { return fail(error); }
 }
-async function prepare(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, editBody?: (body: string) => string, declared?: WriteTrust): Promise<PreparedMutation> {
+async function prepare(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, editBody?: (body: string) => string, declared?: WriteTrust): Promise<PreparedMutation> {
   const stored = await engine.readPageSnapshot(row.slug, { sourceId: row.source_id });
   if (!stored || stored.page.id !== row.page_id) throw takesRefusal('page_identity_changed','The accepted page no longer exists.',row,
     `Page ${row.slug} was deleted or replaced after the takes request was accepted.`);
@@ -185,8 +185,8 @@ async function prepare(engine: BrainEngine, row: WriteRequest, config: GBrainCon
       if (citing) throw takesRefusal('invalid_params',`Row #${number} replaces row #${citing.rowNum}.`,row,
         `Row #${citing.rowNum} on ${row.slug} cites row #${number} as "superseded by #${number}"; remove row #${citing.rowNum} first, or keep both.`);
       const [stored]=await engine.executeRaw<{id:number;claim:string;trust_tier:string}>('SELECT id,claim,trust_tier FROM takes WHERE page_id=$1 AND row_num=$2',[snapshot.page.id,number]);
-      if (stored && stored.claim!==target.claim) throw takesRefusal('invalid_params',`Row #${number}'s database copy disagrees with the page's takes fence; run gbrain takes rebuild ${row.slug} --source-id ${row.source_id} first.`,row,
-        `Rebuild the page's takes index from its fence first with gbrain takes rebuild ${row.slug} --source-id ${row.source_id}, check the row, then remove it again.`);
+      if (stored && stored.claim!==target.claim) throw takesRefusal('invalid_params',`Row #${number}'s database copy disagrees with the page's takes fence; run tenxbrain takes rebuild ${row.slug} --source-id ${row.source_id} first.`,row,
+        `Rebuild the page's takes index from its fence first with tenxbrain takes rebuild ${row.slug} --source-id ${row.source_id}, check the row, then remove it again.`);
       // W1 #6783 §12 (a): a lower-tier writer never removes a more trusted take; a `forget` proposal asks the owner.
       acceptedRemoval=stored ? await ownerAcceptedRemoval(engine,row,Number(stored.id)) : null;
       if (stored && acceptedRemoval===null && supersessionGuarded(trust.tier,stored.trust_tier)) throw await takeRemovalRequiresOwner(engine,row,

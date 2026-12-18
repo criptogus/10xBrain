@@ -1,11 +1,11 @@
 /**
- * LC-1 (audit decision E1): a file restored after `gbrain delete` comes back only through the file-drift step that asks the
+ * LC-1 (audit decision E1): a file restored after `tenxbrain delete` comes back only through the file-drift step that asks the
  * user first, never silently, and never stays out of the brain for good.
- *   - `gbrain delete` removes the page's file (write-through); a person restores the same bytes (`git checkout -- <path>`);
+ *   - `tenxbrain delete` removes the page's file (write-through); a person restores the same bytes (`git checkout -- <path>`);
  *     the next managed sync holds the file `file_drift` on the deleted side (`tombstone_edited`, `restored: true`) instead
- *     of settling it as "Already up to date", and the page stays deleted until `gbrain repair file-drift --held --side
+ *     of settling it as "Already up to date", and the page stays deleted until `tenxbrain repair file-drift --held --side
  *     deleted --state tombstone_edited --prefer file` (preview, then --apply --expect) restores it;
- *   - the same after the retention purge (`gbrain pages purge-deleted`), restored before or after it: the file is held
+ *   - the same after the retention purge (`tenxbrain pages purge-deleted`), restored before or after it: the file is held
  *     `purged_differs` and imports as a new page only on the user's yes, so purged content never comes back without
  *     consent, and the hold is what `sources status` and doctor list;
  *   - a deletion that stands is unchanged: the delete's own removal not committed yet, a delete that left the file
@@ -213,7 +213,7 @@ for (const backend of testBackends()) describe(`[${backend}] LC-1: a file restor
     const converged = "completed_keys->0->'obligations'->'converged'";
     const [stamp] = await engine.executeRaw<{ pending: unknown }>(`SELECT ${converged}->'removal_pending' AS pending FROM op_checkpoints WHERE op='managed-sync-pass'`);
     expect(stamp!.pending).toEqual([expect.objectContaining({ path: `${slug}.md`, stat: 'absent' })]);
-    // The shape an older gbrain stamped: no removal_pending, and the selection fingerprint of a classifier without this hold.
+    // The shape an older tenxbrain stamped: no removal_pending, and the selection fingerprint of a classifier without this hold.
     await engine.executeRaw(`UPDATE op_checkpoints SET completed_keys = jsonb_set(completed_keys #- '{0,obligations,converged,removal_pending}',
       '{0,obligations,converged,selection_fp}', '"pre-lc1"'::jsonb) WHERE op='managed-sync-pass'`);
     git(root, 'checkout', '--', `${slug}.md`);
@@ -226,7 +226,7 @@ for (const backend of testBackends()) describe(`[${backend}] LC-1: a file restor
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
     const receipt = (slug: string, operation: string, o: { pageId?: number | null; state?: string; outcome?: unknown; intent?: unknown }) => engine.transaction(async tx => {
       // The brain's writer floor is protocol 2: each fixture row is written in a transaction that declares it.
-      await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
       await tx.executeRaw(
       `INSERT INTO persistence_requests(principal_kind, principal_id, request_id, operation, source_id, source_incarnation, slug, page_id, digest, authority, intent_bytes,
          terminal_reservation, state, intent, outcome)

@@ -17,14 +17,14 @@
  *    row once, hand back only the due ones in order, and clear or defer a row that exists.
  *  - Regression: an engine that lets a conflicting insert through, forgets the claim-pair index, reads a REAL as its
  *    float expansion, overwrites a stored state with null, transitions from the wrong status, lists the wrong status or
- *    order, counts a status in the wrong rate, or hands out a deferred row before it is due — `gbrain decide proposals`
+ *    order, counts a status in the wrong rate, or hands out a deferred row before it is due — `tenxbrain decide proposals`
  *    listing the wrong rows, the doctor's review-rate check misreporting, and the sweep skipping or repeating a fact.
  *  - Why existing coverage misses it: test/decide/*.test.ts and test/claim-conflicts.test.ts run on PGLite only; a Rust
  *    engine has no raw SQL.
  *  - Seam: none. Real engines, typed methods only (no executeRaw: D18). Ids are compared relative to the case's first
  *    row (sequences keep counting across resets on Postgres), fact ids relative to its first fact. The 30-day windows,
  *    the retry back-off and the attempt limit need a clock the harness cannot move: cargo tests of the store
- *    (rust/crates/gbrain-store/tests/decide_proposals.rs) cover them with a fake clock. Generated timestamps are checked
+ *    (rust/crates/tenxbrain-store/tests/decide_proposals.rs) cover them with a fake clock. Generated timestamps are checked
  *    for their shape and never returned.
  */
 import { describe, expect } from 'bun:test';

@@ -18,7 +18,7 @@ import type { DoctorContext } from '../src/commands/doctor/context.ts';
 import type { Check } from '../src/commands/doctor.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-projection-resident-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-projection-resident-'));
 const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
 let engine: PGLiteEngine;
 
@@ -32,8 +32,8 @@ beforeAll(async () => {
   await engine.executeRaw(`INSERT INTO page_projection_jobs(source_incarnation,slug,revision,reason)
     SELECT s.incarnation,p.slug,p.knowledge_revision,'test_backlog' FROM pages p JOIN sources s ON s.id=p.source_id WHERE p.source_id='resident-example'
     ON CONFLICT(source_incarnation,slug) DO UPDATE SET revision=EXCLUDED.revision`);
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
 }, 120_000);
 afterAll(async () => {
   await engine.disconnect();
@@ -44,7 +44,7 @@ const provider = (status?: PersistenceIpcProvider['projectionStatus']): Persiste
   brainId: randomUUID(), dispatch: async () => { throw new Error('not used'); }, ...(status ? { projectionStatus: status } : {}),
 });
 const doctorContext = (overrides: Partial<DoctorContext> = {}) => ({ engine: null, fastMode: false, ...overrides }) as DoctorContext;
-const runEntry = (ctx: DoctorContext) => withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+const runEntry = (ctx: DoctorContext) => withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
   async () => await projectionResidentEntry.run(ctx) as Check[]);
 
 test('the resident answers projection_status with counts only; an owner without it refuses', async () => {
@@ -98,7 +98,7 @@ test('doctor reports the resident backlog, its pid and the stop-drain-restart pa
   expect(draining[0]).toMatchObject({ name: 'text_projection_readiness', status: 'warn',
     details: { readiness: 'projection_pending', ready: false, pending: 3, failed: 0, owner_pid: process.pid } });
   expect(draining[0].message).toContain(`(pid ${process.pid}) holds this PGLite brain and is draining 3 queued text projections`);
-  expect(draining[0].message).toContain('systemctl --user stop gbrain-serve.service && { gbrain projections drain; systemctl --user start gbrain-serve.service; }');
+  expect(draining[0].message).toContain('systemctl --user stop tenxbrain-serve.service && { tenxbrain projections drain; systemctl --user start tenxbrain-serve.service; }');
   expect(draining[0].message).toContain(`kill ${process.pid}`);
 
   const silent = await runEntry(doctorContext());

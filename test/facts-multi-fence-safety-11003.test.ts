@@ -170,8 +170,8 @@ test('chunkJsonRows splits by row count and exact UTF-8 JSON bytes and refuses o
 
 for (const backend of testBackends()) {
   describe(`multi-fence safety and chunked withdrawal discovery (#11003, ${backend})`, () => {
-    const home = mkdtempSync(join(tmpdir(), `gbrain-11003-${backend}-`));
-    const env = { GBRAIN_HOME: home };
+    const home = mkdtempSync(join(tmpdir(), `tenxbrain-11003-${backend}-`));
+    const env = { TENX_HOME: home };
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
     const putPage = operationsByName.put_page!;
@@ -389,7 +389,7 @@ for (const backend of testBackends()) {
         WHERE m.page_id=$1 AND m.gen_to IS NULL AND m.staging_id IS NULL AND s ? 'open_start'`, [pageRow.id]);
       expect(split!.n).toBeGreaterThan(1);
 
-      const [{ hash }] = await engine.executeRaw<{ hash: string }>('SELECT gbrain_fact_fingerprint($1) AS hash', [SECRET]);
+      const [{ hash }] = await engine.executeRaw<{ hash: string }>('SELECT tenxbrain_fact_fingerprint($1) AS hash', [SECRET]);
       const targets = await discoverWithdrawalTargets(engine, 'default', [{ visibility: 'private', fact_hash: hash, claim: SECRET }]);
       expect(targets.map(t => t.slug)).toEqual([slug]);
 
@@ -415,7 +415,7 @@ for (const backend of testBackends()) {
       } finally {
         await engine.setConfig('fences.normalize', 'true');
       }
-      const [{ hash: badHash }] = await engine.executeRaw<{ hash: string }>('SELECT gbrain_fact_fingerprint($1) AS hash', [BAD_CLAIM]);
+      const [{ hash: badHash }] = await engine.executeRaw<{ hash: string }>('SELECT tenxbrain_fact_fingerprint($1) AS hash', [BAD_CLAIM]);
       let badErr: unknown;
       try {
         await discoverWithdrawalTargets(engine, 'default', [{ visibility: 'private', fact_hash: badHash, claim: BAD_CLAIM }]);

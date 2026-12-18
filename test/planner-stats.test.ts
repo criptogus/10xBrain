@@ -170,7 +170,7 @@ describe('first relevant read (O-ENG-12, decision 5)', () => {
 
 describe('7. planner.auto_analyze=false', () => {
   test('disables every call site; doctor still reports', async () => {
-    await withEnv({ GBRAIN_PLANNER_AUTO_ANALYZE: 'false' }, async () => {
+    await withEnv({ TENX_PLANNER_AUTO_ANALYZE: 'false' }, async () => {
       await insertFacts(800);
       for (const reason of ['first_read', 'import', 'managed_sync', 'cycle', 'idle'] as PlannerRefreshReason[]) {
         __testing.reset(engine);
@@ -193,8 +193,8 @@ describe('7. planner.auto_analyze=false', () => {
       const check = await runDoctorCheck();
       expect(check.status).toBe('warn');
       expect(check.message).toContain('facts (800 rows changed since ANALYZE');
-      expect(check.message).toContain('gbrain repair planner-stats --apply');
-      expect(check.message).toContain('gbrain config set planner.auto_analyze true');
+      expect(check.message).toContain('tenxbrain repair planner-stats --apply');
+      expect(check.message).toContain('tenxbrain config set planner.auto_analyze true');
     });
   });
 
@@ -202,7 +202,7 @@ describe('7. planner.auto_analyze=false', () => {
     await insertFacts(800);
     await engine.setConfig('planner.auto_analyze', 'false');
     expect((await maybeRefreshPlannerStats(engine, 'cycle', { throttle: false })).skipped).toBe('disabled');
-    await withEnv({ GBRAIN_PLANNER_AUTO_ANALYZE: '1' }, async () => {
+    await withEnv({ TENX_PLANNER_AUTO_ANALYZE: '1' }, async () => {
       expect((await maybeRefreshPlannerStats(engine, 'cycle', { throttle: false })).analyzed.map(a => a.table)).toEqual(['facts']);
     });
   });
@@ -214,11 +214,11 @@ describe('doctor planner_stats_stale and repair planner-stats', () => {
     expect(categorizeCheck('planner_stats_stale')).toBe('ops');
 
     await insertFacts(900);
-    await withEnv({ GBRAIN_PLANNER_AUTO_ANALYZE: '0' }, async () => {
+    await withEnv({ TENX_PLANNER_AUTO_ANALYZE: '0' }, async () => {
       const check = await runDoctorCheck();
       expect(check.status).toBe('warn');
       expect(check.message).toContain('facts (900 rows changed since ANALYZE, threshold 500');
-      expect(check.details?.fix).toBe('gbrain repair planner-stats --apply');
+      expect(check.details?.fix).toBe('tenxbrain repair planner-stats --apply');
 
       expect(REPAIR_KINDS).toContain('planner-stats');
       const plan = await plannerStatsRepair.plan(engine, { brain_id: 'host', source_ids: [] }, null);

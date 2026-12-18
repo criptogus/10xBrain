@@ -1,17 +1,17 @@
 /**
  * Shared harness for the Lane H agent journeys (docs/designs/AGENT_OPERATOR_WAVE.md
  * "Lane H"): the real CLI as a subprocess and real stdio MCP sessions against a
- * keyless PGLite brain in a hermetic HOME, the way an agent harness drives gbrain.
+ * keyless PGLite brain in a hermetic HOME, the way an agent harness drives tenxbrain.
  *
  * - `gb()` runs `bun --no-env-file run src/cli.ts …` with stdin either closed
  *   (`</dev/null`) or an open pipe that never writes (a harness that forgot to
  *   close stdin), under a hard SIGKILL timeout, and times the run.
- * - `mcp()` opens a real `gbrain serve` over stdio with the MCP SDK client.
+ * - `mcp()` opens a real `tenxbrain serve` over stdio with the MCP SDK client.
  * - `journeyGolden()` freezes a normalised wire value under
  *   test/fixtures/agent-contract/v1/journey/ (paths, pids, ids and times become
  *   placeholders; `next` is never stored, like the A0 goldens). The protocol
  *   page's journey transcripts are generated from these files
- *   (scripts/build-agent-protocol.ts). Regenerate: GBRAIN_TEST_UPDATE_GOLDENS=1.
+ *   (scripts/build-agent-protocol.ts). Regenerate: TENX_TEST_UPDATE_GOLDENS=1.
  */
 import { expect } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -34,16 +34,16 @@ export type StdinMode = 'devnull' | 'silent';
 const AMBIENT_HARNESS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'OPENCODE', 'OPENCODE_PID',
   'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME'];
 
-/** Hermetic keyless env: no provider keys, no database URLs, no agent markers or harness config homes, no ambient GBRAIN_* routing (brain, source, surface…). */
+/** Hermetic keyless env: no provider keys, no database URLs, no agent markers or harness config homes, no ambient TENX_* routing (brain, source, surface…). */
 export function journeyEnv(home: string, extra: Record<string, string | undefined> = {}): Record<string, string> {
   const env = keylessBrainEnv(process.env, home);
   for (const key of Object.keys(env)) {
-    if (key.startsWith('GBRAIN_') || key === 'DATABASE_URL' || key === 'LLMS_REPO_BASE' || AMBIENT_HARNESS.includes(key)) delete env[key];
+    if (key.startsWith('TENX_') || key === 'DATABASE_URL' || key === 'LLMS_REPO_BASE' || AMBIENT_HARNESS.includes(key)) delete env[key];
   }
   env.HOME = home;
-  env.GBRAIN_HOME = home;
-  env.GBRAIN_SKIP_STARTUP_HOOKS = '1';
-  env.GBRAIN_TEST_BLOCK_LIVE_TELEMETRY = '1';
+  env.TENX_HOME = home;
+  env.TENX_SKIP_STARTUP_HOOKS = '1';
+  env.TENX_TEST_BLOCK_LIVE_TELEMETRY = '1';
   for (const [k, v] of Object.entries(extra)) {
     if (v === undefined) delete env[k];
     else env[k] = v;
@@ -68,7 +68,7 @@ export async function gb(home: string, args: string[], opts: { stdin?: StdinMode
   try {
     const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
     const res = { exitCode, stdout, stderr, ms: Math.round(performance.now() - t0), killed };
-    expect(killed, `gbrain ${args.join(' ')} hung (stdin ${opts.stdin ?? 'devnull'}) and was killed:\n${stderr.slice(-2000)}`).toBe(false);
+    expect(killed, `tenxbrain ${args.join(' ')} hung (stdin ${opts.stdin ?? 'devnull'}) and was killed:\n${stderr.slice(-2000)}`).toBe(false);
     return res;
   } finally {
     clearTimeout(killer);
@@ -95,7 +95,7 @@ export interface McpSession {
   close: () => Promise<void>;
 }
 
-/** A real `gbrain serve` on stdio, initialised (handshake done) with the SDK client. */
+/** A real `tenxbrain serve` on stdio, initialised (handshake done) with the SDK client. */
 export async function mcp(home: string, serveArgs: string[] = [], opts: { cwd?: string; env?: Record<string, string | undefined> } = {}): Promise<McpSession> {
   const transport = new StdioClientTransport({
     command: 'bun', args: ['--no-env-file', 'run', CLI, 'serve', ...serveArgs],
@@ -124,7 +124,7 @@ export function body(r: ToolResult): any {
   return JSON.parse(r.content[0].text);
 }
 
-export const NOTICE_PREFIX = '[gbrain notice ';
+export const NOTICE_PREFIX = '[tenxbrain notice ';
 
 /** The prefixed notice blocks after content[0]. */
 export function noticeBlocks(r: ToolResult): string[] {
@@ -155,7 +155,7 @@ export async function waitFor(pred: () => Promise<boolean> | boolean, ms = 30_00
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 const ISO = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}(?::?\d{2})?)?/g;
-const DOCS = /https:\/\/github\.com\/garrytan\/gbrain\/blob\/[^/\s"]+/g;
+const DOCS = /https:\/\/github\.com\/garrytan\/tenxbrain\/blob\/[^/\s"]+/g;
 const VOLATILE_KEYS = new Set(['duration_s', 'elapsed_ms', 'root_identity', 'plan_hash', 'doctor_run_id']);
 
 export interface GoldenVars { home: string; pids?: number[] }
@@ -190,13 +190,13 @@ export function normaliseWire(value: unknown, v: GoldenVars): unknown {
   return value;
 }
 
-/** Compare (or, with GBRAIN_TEST_UPDATE_GOLDENS=1, rewrite) one journey golden. */
+/** Compare (or, with TENX_TEST_UPDATE_GOLDENS=1, rewrite) one journey golden. */
 export function journeyGolden(name: string, actual: unknown, vars: GoldenVars): void {
   const path = join(JOURNEY_GOLDENS, name);
   const text = `${JSON.stringify(normaliseWire(actual, vars), null, 2)}\n`;
-  if (process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1') {
+  if (process.env.TENX_TEST_UPDATE_GOLDENS === '1') {
     mkdirSync(JOURNEY_GOLDENS, { recursive: true });
     writeFileSync(path, text);
   }
-  expect(text, `journey golden ${name} drifted; if the change is intended, regenerate with GBRAIN_TEST_UPDATE_GOLDENS=1 and run bun run build:agent-protocol`).toBe(readFileSync(path, 'utf8'));
+  expect(text, `journey golden ${name} drifted; if the change is intended, regenerate with TENX_TEST_UPDATE_GOLDENS=1 and run bun run build:agent-protocol`).toBe(readFileSync(path, 'utf8'));
 }

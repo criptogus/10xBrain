@@ -26,7 +26,7 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
   // Pin the publish gates OFF on the DB plane (which wins over the file
-  // plane) so the developer's real ~/.gbrain/config.json can't flip the
+  // plane) so the developer's real ~/.tenxbrain/config.json can't flip the
   // gated-op visibility assertions below.
   await engine.setConfig('mcp.publish_skills', 'false');
   await engine.setConfig('mcp.publish_advisor', 'false');
@@ -317,15 +317,15 @@ describe('request_tools catalog (no args)', () => {
   });
 
   test('GST-4958: legacyBridgeCatalog serves {name, one_line}[] by default while upgraded bridges and direct MCP stay compact', async () => {
-    expect(isLegacyBridgeCatalogClient('gbrain-stdio-bridge/0.60.750.0')).toBe(true);
-    expect(isLegacyBridgeCatalogClient('gbrain-stdio-bridge')).toBe(true);
-    expect(isLegacyBridgeCatalogClient(`gbrain-stdio-bridge/0.60.750.0+${COMPACT_CATALOG_CAP}`)).toBe(false);
-    expect(isLegacyBridgeCatalogClient('gbrain-remote-cli/0.60.750.0')).toBe(false);
+    expect(isLegacyBridgeCatalogClient('tenxbrain-stdio-bridge/0.60.750.0')).toBe(true);
+    expect(isLegacyBridgeCatalogClient('tenxbrain-stdio-bridge')).toBe(true);
+    expect(isLegacyBridgeCatalogClient(`tenxbrain-stdio-bridge/0.60.750.0+${COMPACT_CATALOG_CAP}`)).toBe(false);
+    expect(isLegacyBridgeCatalogClient('tenxbrain-remote-cli/0.60.750.0')).toBe(false);
     expect(isLegacyBridgeCatalogClient(undefined)).toBe(false);
     expect(isLegacyBridgeCatalogClient(null)).toBe(false);
     expect(isLegacyBridgeCatalogClient('')).toBe(false);
 
-    // Pre-PR gbrain-stdio-bridge without +compact-catalog receives {name, one_line}[] when detail is omitted.
+    // Pre-PR tenxbrain-stdio-bridge without +compact-catalog receives {name, one_line}[] when detail is omitted.
     const legacyRes = await dispatchToolCall(engine, 'request_tools', {}, { ...HTTP, legacyBridgeCatalog: true });
     expect(legacyRes.isError ?? false).toBe(false);
     const legacyBody = parsed(legacyRes);

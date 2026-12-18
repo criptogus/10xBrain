@@ -94,7 +94,7 @@ export class SqlSeedTarget implements SeedTarget {
 
   /** The copy skips its triggers while it loads, so it sets the held flag the way a mark write does. */
   async holdOwnerOnly(_seedId: string): Promise<boolean> {
-    await this.engine.executeRaw('SELECT gbrain_owner_only_hold()');
+    await this.engine.executeRaw('SELECT tenxbrain_owner_only_hold()');
     return true;
   }
 
@@ -178,7 +178,7 @@ export class FanOutSeedTarget implements SeedTarget {
  * The Postgres replay arm is not in this release (it needs a database-scoped lock around its scratch ownership; see
  * docs/guides/shadow-replay.md). Setting this variable is refused by name, never silently ignored.
  */
-export const REPLAY_POSTGRES_ENV = 'GBRAIN_SHADOW_REPLAY_POSTGRES_URL';
+export const REPLAY_POSTGRES_ENV = 'TENX_SHADOW_REPLAY_POSTGRES_URL';
 export function refusePostgresArm(env: Record<string, string | undefined>): void {
   if (env[REPLAY_POSTGRES_ENV]) throw new ReplayError('shadow_replay_postgres_unavailable', `${REPLAY_POSTGRES_ENV} is set`);
 }

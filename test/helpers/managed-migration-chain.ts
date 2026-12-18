@@ -28,7 +28,7 @@ export interface ManagedChainFixture {
   seed: LegacySeed;
   /** Open a fresh engine on the fixture's database; the caller closes it before the next runner. */
   open(): Promise<BrainEngine>;
-  /** The real `gbrain apply-migrations` runner in a child process: keyless, no service install. */
+  /** The real `tenxbrain apply-migrations` runner in a child process: keyless, no service install. */
   applyMigrations(): Promise<ChainRun>;
   ledger(): CompletedMigrationEntry[];
   close(): Promise<void>;
@@ -41,36 +41,36 @@ export interface ManagedChainFixture {
  * activation. The seed engine is closed before any runner starts.
  */
 export async function managedChainFixture(databaseUrl?: string, opts: { config?: Record<string, string> } = {}): Promise<ManagedChainFixture> {
-  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-managed-chain-')));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-managed-chain-')));
   const root = join(home, 'content');
   const bin = join(home, 'bin');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(root);
   mkdirSync(bin);
-  writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nexec bun run ${REPO}/src/cli.ts "$@"\n`);
-  chmodSync(join(bin, 'gbrain'), 0o755);
+  writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nexec bun run ${REPO}/src/cli.ts "$@"\n`);
+  chmodSync(join(bin, 'tenxbrain'), 0o755);
 
   let admin: ReturnType<typeof postgres> | null = null;
   let database: string | null = null;
   let config: Record<string, unknown>;
   if (databaseUrl) {
     assertSafeE2eDatabaseUrl(databaseUrl);
-    database = `gbrain_test_persistence_${randomUUID().replace(/-/g, '')}`;
+    database = `tenxbrain_test_persistence_${randomUUID().replace(/-/g, '')}`;
     admin = postgres(databaseUrl, { max: 1, prepare: false });
     await admin.unsafe(`CREATE DATABASE ${database}`);
     const url = new URL(databaseUrl); url.pathname = `/${database}`;
     config = { engine: 'postgres', database_url: url.toString() };
   } else {
-    config = { engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') };
+    config = { engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') };
   }
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ ...config, embedding_disabled: true }) + '\n', { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ ...config, embedding_disabled: true }) + '\n', { mode: 0o600 });
 
   const open = async (): Promise<BrainEngine> => {
     const engine = config.engine === 'postgres' ? new PostgresEngine() : new PGLiteEngine();
     await engine.connect(config as never);
     return engine;
   };
-  const env = { GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+  const env = { TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
   const close = async () => {
     if (admin && database) {
       await admin.unsafe(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
@@ -87,7 +87,7 @@ export async function managedChainFixture(databaseUrl?: string, opts: { config?:
         await engine.initSchema();
         await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [root]);
         seed = await seedLegacyManagedContent(engine, root);
-        durableGitRepo(root, [`${LEGACY_FILE_SLUG}.md`, 'gbrain.yml']);
+        durableGitRepo(root, [`${LEGACY_FILE_SLUG}.md`, 'tenxbrain.yml']);
         await claimWorktree(engine, 'default', root);
         await activateSharedSkillPersistence(engine, { confirmQuiesced: true });
         for (const [key, value] of Object.entries(opts.config ?? {})) await engine.setConfig(key, value);
@@ -103,10 +103,10 @@ export async function managedChainFixture(databaseUrl?: string, opts: { config?:
 
   const childEnv: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
-    if (value === undefined || PROVIDER_KEYS.includes(key) || key === 'DATABASE_URL' || key === 'GBRAIN_DATABASE_URL') continue;
+    if (value === undefined || PROVIDER_KEYS.includes(key) || key === 'DATABASE_URL' || key === 'TENX_DATABASE_URL') continue;
     childEnv[key] = value;
   }
-  Object.assign(childEnv, { HOME: home, GBRAIN_HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}`, GBRAIN_NO_AUTOPILOT_INSTALL: '1' });
+  Object.assign(childEnv, { HOME: home, TENX_HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}`, TENX_NO_AUTOPILOT_INSTALL: '1' });
 
   return {
     home, root, seed, open, close,
@@ -118,7 +118,7 @@ export async function managedChainFixture(databaseUrl?: string, opts: { config?:
     },
     ledger: () => {
       try {
-        return readFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), 'utf8')
+        return readFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), 'utf8')
           .split('\n').filter(Boolean).map(line => JSON.parse(line) as CompletedMigrationEntry);
       } catch { return []; }
     },

@@ -281,7 +281,7 @@ describe('turn_context over a real socket', () => {
 describe('stale-serve detection [A9]', () => {
   test('response without protocol echo → typed { degraded: stale_serve }', async () => {
     const dir = tmpDir();
-    const sock = join(dir, '.gbrain-resolve.sock');
+    const sock = join(dir, '.tenxbrain-resolve.sock');
     // Simulate a v1 server: answers EVERY request in the v1 resolve shape.
     const v1 = net.createServer((conn) => {
       conn.on('data', () => {

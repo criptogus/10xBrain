@@ -1,11 +1,11 @@
 /**
- * Claude Code wiring for `gbrain setup claude-code`: the MCP entry in
+ * Claude Code wiring for `tenxbrain setup claude-code`: the MCP entry in
  * Claude Code's own config (`~/.claude.json`, user scope, or that file's
  * `projects[<dir>]` block for project scope) and the hook entries in its
  * settings file, owned by exact hash through a connection receipt.
  *
- * The receipt is the connection receipt `gbrain connect --install` already
- * writes next to the harness config (`.gbrain-connection-claude-code-<name>.json`,
+ * The receipt is the connection receipt `tenxbrain connect --install` already
+ * writes next to the harness config (`.tenxbrain-connection-claude-code-<name>.json`,
  * `entry_hash` / `pending_entry_hash`, `status: prepared | installed`), with a
  * `connection: 'local-stdio'` marker and the hook hashes added. A hosted
  * receipt (it carries `client_id`) is never adopted.
@@ -30,8 +30,8 @@ import {
   CLAUDE_HOOK_DEFAULT_TIMEOUT_SECS,
   CLAUDE_HOOK_EVENTS,
   CLAUDE_SETTINGS_FILE_RELPATH,
-  GBRAIN_HOOK_MARKER_KEY,
-  GBRAIN_SETUP_MARKER_VALUE,
+  TENX_HOOK_MARKER_KEY,
+  TENX_SETUP_MARKER_VALUE,
   claudeUserMcpConfigPath,
   claudeUserSettingsPath,
   type ClaudeHookEvent,
@@ -62,12 +62,12 @@ export interface ClaudeSetupReceipt {
   setup_receipt_version: 1;
   status: 'prepared' | 'installed' | 'removed';
   name: string;
-  gbrain_home: string;
+  tenxbrain_home: string;
   launcher: string;
   scope: WiringScope;
   project_dir?: string;
   source_id: string | null;
-  /** GST-4069: the brain the entry pins with GBRAIN_BRAIN_ID (absent: the session's directory picks it). */
+  /** GST-4069: the brain the entry pins with TENX_BRAIN_ID (absent: the session's directory picks it). */
   brain_id?: string;
   surface: McpSurface;
   /** The registration's `--advertise` (absent: tools/list shows the whole surface). */
@@ -77,7 +77,7 @@ export interface ClaudeSetupReceipt {
   pending_entry_hash: string | null;
   /** The entry existed byte-identical before setup ran; `--remove` keeps it. */
   mcp_adopted?: boolean;
-  /** The gbrain plugin serves the MCP name; setup wrote no MCP entry. */
+  /** The tenxbrain plugin serves the MCP name; setup wrote no MCP entry. */
   mcp_plugin?: string;
   hooks: { settings_path: string; owned: HookHashes; pending: HookHashes; edited: HookHashes };
   consent: SetupConsent & { recorded_at: string };
@@ -94,10 +94,10 @@ export interface ClaudeSetupPlan {
   launcher: string;
   /** `configDir()` of the install: the receipt's identity. */
   brainHome: string;
-  /** GBRAIN_HOME as set in this environment, rendered into the entry and the hooks. */
-  gbrainHomeEnv?: string;
+  /** TENX_HOME as set in this environment, rendered into the entry and the hooks. */
+  tenxbrainHomeEnv?: string;
   sourceId: string | null;
-  /** GST-4069: GBRAIN_BRAIN_ID in the entry, so its sessions open this brain wherever they start; unset leaves it to the session's directory. */
+  /** GST-4069: TENX_BRAIN_ID in the entry, so its sessions open this brain wherever they start; unset leaves it to the session's directory. */
   brainId?: string;
   surface: McpSurface;
   /** `serve --advertise`; null lists the whole surface. */
@@ -114,11 +114,11 @@ export interface ClaudeInspection {
   settingsPath: string;
   receiptPath: string;
   prior: ClaudeSetupReceipt | null;
-  /** A hosted `gbrain connect --install` receipt sits at this name. */
+  /** A hosted `tenxbrain connect --install` receipt sits at this name. */
   hostedReceipt: { mcp_url?: string } | null;
-  /** stdioMember: the --stdio-member of an entry setup owns (current or owned), which a rewrite carries forward. adoptable: a plain `gbrain serve` entry of this install that another tool wrote (isPlainServeEntryOf). */
+  /** stdioMember: the --stdio-member of an entry setup owns (current or owned), which a rewrite carries forward. adoptable: a plain `tenxbrain serve` entry of this install that another tool wrote (isPlainServeEntryOf). */
   mcp: { state: 'absent' | 'current' | 'owned' | 'remote' | 'adoptable' | 'unowned'; url?: string; stdioMember?: string };
-  /** Events wired by another gbrain lane in this settings file. */
+  /** Events wired by another tenxbrain lane in this settings file. */
   otherLaneEvents: string[];
   /** Owned events whose entry the user edited: preserved, never rewritten. */
   edited: HookHashes;
@@ -127,24 +127,24 @@ export interface ClaudeInspection {
 }
 
 /**
- * A plain \`gbrain serve\` registration of this same install that another tool wrote: \`claude mcp add gbrain -- <gbrain> serve\`
- * or \`codex mcp add gbrain -- <gbrain> serve\`, as an agent's setup skill does. It is stdio, starts this install's gbrain
- * binary (the absolute path, or \`gbrain\` resolving to it on PATH) with \`serve\` and nothing else, and carries no env but
- * this install's GBRAIN_HOME. \`gbrain setup\` adopts such an entry instead of refusing it as another owner's: it is the
+ * A plain \`tenxbrain serve\` registration of this same install that another tool wrote: \`claude mcp add tenxbrain -- <tenxbrain> serve\`
+ * or \`codex mcp add tenxbrain -- <tenxbrain> serve\`, as an agent's setup skill does. It is stdio, starts this install's tenxbrain
+ * binary (the absolute path, or \`tenxbrain\` resolving to it on PATH) with \`serve\` and nothing else, and carries no env but
+ * this install's TENX_HOME. \`tenxbrain setup\` adopts such an entry instead of refusing it as another owner's: it is the
  * same server setup would register, which setup rewrites into its own form (started through the hook launcher, out of
  * the session's directory) and records as adopted, so \`--remove\` keeps a working entry. Anything else stays unowned.
  */
 const real = (path: string): string | null => { try { return realpathSync(path); } catch { return null; } };
 
-export function isPlainServeEntryOf(entry: unknown, install: { launcher: string; gbrainHomeEnv?: string }): boolean {
+export function isPlainServeEntryOf(entry: unknown, install: { launcher: string; tenxbrainHomeEnv?: string }): boolean {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
   const { type, command, args, env, ...rest } = entry as Record<string, unknown>;
   if (Object.keys(rest).length || (type !== undefined && type !== 'stdio') || typeof command !== 'string') return false;
   if (!Array.isArray(args) || args.length !== 1 || args[0] !== 'serve') return false;
   const vars = env ?? {};
-  if (typeof vars !== 'object' || Array.isArray(vars) || Object.keys(vars).some((key) => key !== 'GBRAIN_HOME')) return false;
-  if ((vars as Record<string, unknown>).GBRAIN_HOME !== install.gbrainHomeEnv) return false;
-  const resolved = isAbsolute(command) ? command : command === 'gbrain' ? Bun.which('gbrain') : null;
+  if (typeof vars !== 'object' || Array.isArray(vars) || Object.keys(vars).some((key) => key !== 'TENX_HOME')) return false;
+  if ((vars as Record<string, unknown>).TENX_HOME !== install.tenxbrainHomeEnv) return false;
+  const resolved = isAbsolute(command) ? command : command === 'tenxbrain' ? Bun.which('tenxbrain') : null;
   const ours = real(install.launcher);
   return !!resolved && !!ours && real(resolved) === ours;
 }
@@ -157,7 +157,7 @@ export function claudeSetupPaths(plan: Pick<ClaudeSetupPlan, 'name' | 'scope' | 
   return {
     configPath,
     settingsPath: plan.scope === 'project' ? join(plan.projectDir!, CLAUDE_SETTINGS_FILE_RELPATH) : claudeUserSettingsPath(),
-    receiptPath: join(dirname(configPath), `.gbrain-connection-claude-code-${plan.name}${suffix}.json`),
+    receiptPath: join(dirname(configPath), `.tenxbrain-connection-claude-code-${plan.name}${suffix}.json`),
   };
 }
 
@@ -179,7 +179,7 @@ export function readSetupReceipt(receiptPath: string): { setup: ClaudeSetupRecei
   try { raw = readJsonObject(receiptPath); } catch { throw new Error(`the connection receipt ${receiptPath} is unreadable; move it aside only if you know which install wrote it, then run setup again.`); }
   if (raw.client_id) return { setup: null, hosted: { mcp_url: typeof raw.mcp_url === 'string' ? raw.mcp_url : undefined } };
   if (raw.connection === 'local-stdio' && raw.setup_receipt_version === 1) return { setup: raw as unknown as ClaudeSetupReceipt, hosted: null };
-  throw new Error(`the connection receipt ${receiptPath} was not written by gbrain setup; it is left untouched. Choose another --name.`);
+  throw new Error(`the connection receipt ${receiptPath} was not written by tenxbrain setup; it is left untouched. Choose another --name.`);
 }
 
 function writeSetupReceipt(path: string, receipt: ClaudeSetupReceipt): void {
@@ -204,14 +204,14 @@ function mcpServers(config: Record<string, unknown>, plan: Pick<ClaudeSetupPlan,
 }
 
 function hookEnv(plan: ClaudeSetupPlan) {
-  return { ...(plan.sourceId ? { GBRAIN_SOURCE: plan.sourceId } : {}), ...(plan.gbrainHomeEnv ? { GBRAIN_HOME: plan.gbrainHomeEnv } : {}), GBRAIN_SEAT: '' };
+  return { ...(plan.sourceId ? { TENX_SOURCE: plan.sourceId } : {}), ...(plan.tenxbrainHomeEnv ? { TENX_HOME: plan.tenxbrainHomeEnv } : {}), TENX_SEAT: '' };
 }
 
 export function desiredMcpEntry(plan: ClaudeSetupPlan, platform: NodeJS.Platform = process.platform, bash?: () => string | null): Record<string, unknown> {
   const env: Record<string, string> = {};
-  if (plan.gbrainHomeEnv) env.GBRAIN_HOME = plan.gbrainHomeEnv;
-  if (plan.sourceId) env.GBRAIN_SOURCE = plan.sourceId;
-  if (plan.brainId) env.GBRAIN_BRAIN_ID = plan.brainId;
+  if (plan.tenxbrainHomeEnv) env.TENX_HOME = plan.tenxbrainHomeEnv;
+  if (plan.sourceId) env.TENX_SOURCE = plan.sourceId;
+  if (plan.brainId) env.TENX_BRAIN_ID = plan.brainId;
   // The harness starts stdio servers in the session's directory, so serve starts through the launcher too (#8426).
   const start = launcherStdioCommand(hookLauncherPath(plan.brainHome), platform, bash);
   return { type: 'stdio', command: start.command, args: [...start.args, ...stdioServeArgv(plan.launcher, plan.surface, plan.advertise, plan.stdioMember)], env };
@@ -243,14 +243,14 @@ function hookCensus(settingsPath: string): HookCensus {
       const entries = (group as { hooks?: unknown })?.hooks;
       if (!Array.isArray(entries)) continue;
       for (const entry of entries) {
-        const marker = (entry as Record<string, unknown> | null)?.[GBRAIN_HOOK_MARKER_KEY];
+        const marker = (entry as Record<string, unknown> | null)?.[TENX_HOOK_MARKER_KEY];
         if (isTurnRuleEntry(entry) || isSkillResolverEntry(entry)) continue;
-        if ((typeof marker === 'string' && marker !== GBRAIN_SETUP_MARKER_VALUE) || classifyHarnessHook(entry, event, 'any')) {
+        if ((typeof marker === 'string' && marker !== TENX_SETUP_MARKER_VALUE) || classifyHarnessHook(entry, event, 'any')) {
           if ((CLAUDE_HOOK_EVENTS as readonly string[]).includes(event)) otherLane.add(event);
           continue;
         }
         const hash = hookEntryHash(entry);
-        if (hash) byEvent.set(event, [...(byEvent.get(event) ?? []), { hash, marked: marker === GBRAIN_SETUP_MARKER_VALUE }]);
+        if (hash) byEvent.set(event, [...(byEvent.get(event) ?? []), { hash, marked: marker === TENX_SETUP_MARKER_VALUE }]);
       }
     }
   }
@@ -311,7 +311,7 @@ export async function applyClaudeSetup(
   const paths = claudeSetupPaths(plan);
   const lock = await acquireBootstrapLock(dirname(paths.configPath));
   try {
-    // The MCP entry and every hook command start gbrain through the launcher, so it goes down before anything names it (#8424, #8426).
+    // The MCP entry and every hook command start tenxbrain through the launcher, so it goes down before anything names it (#8424, #8426).
     ensureHookLauncher(hookLauncherPath(plan.brainHome));
     const found = inspectClaudeSetup(plan);
     // post-upgrade's refresh: it rewrites only the install it planned from, and the MCP entry only while it is still setup's, both read again under the lock (#8426).
@@ -335,7 +335,7 @@ export async function applyClaudeSetup(
     }
     const receipt: ClaudeSetupReceipt = {
       harness: 'claude-code', connection: 'local-stdio', setup_receipt_version: 1, status: 'prepared',
-      name: plan.name, gbrain_home: plan.brainHome, launcher: plan.launcher, scope: plan.scope,
+      name: plan.name, tenxbrain_home: plan.brainHome, launcher: plan.launcher, scope: plan.scope,
       ...(plan.projectDir ? { project_dir: plan.projectDir } : {}),
       source_id: plan.sourceId, ...(plan.brainId && !opts.pluginOwner ? { brain_id: plan.brainId } : {}), surface: plan.surface, ...(plan.advertise ? { advertise: plan.advertise } : {}), config_path: paths.configPath,
       entry_hash: prior?.entry_hash ?? null, pending_entry_hash: opts.pluginOwner ? null : desiredHash,
@@ -365,7 +365,7 @@ export async function applyClaudeSetup(
       atomicWriteTextFile(paths.configPath, `${JSON.stringify(config, null, 2)}\n`, { freshMode: 0o600 });
       receipt.entry_hash = desiredHash;
       if (found.mcp.state === 'adoptable') receipt.mcp_adopted = true; else if (found.mcp.state !== 'owned') delete receipt.mcp_adopted;
-      steps.push({ step: 'mcp', action: 'write', detail: `'${plan.name}' in ${paths.configPath}${found.mcp.state === 'adoptable' ? ' (adopted: it was a plain gbrain serve entry of this install, now started through the launcher; --remove keeps it)' : ''}` });
+      steps.push({ step: 'mcp', action: 'write', detail: `'${plan.name}' in ${paths.configPath}${found.mcp.state === 'adoptable' ? ' (adopted: it was a plain tenxbrain serve entry of this install, now started through the launcher; --remove keeps it)' : ''}` });
     }
     receipt.pending_entry_hash = null;
     save();
@@ -376,7 +376,7 @@ export async function applyClaudeSetup(
     } else {
       const ownedHashes = new Set([...values(prior?.hooks.owned), ...values(prior?.hooks.pending), ...values(receipt.hooks.pending)]);
       writeClaudeHooksAt(paths.settingsPath, {
-        gbrainBin: hookShellPath(plan.launcher), hookLauncher: hookShellPath(hookLauncherPath(plan.brainHome)), env: hookEnv(plan), events: writeEvents, marker: GBRAIN_SETUP_MARKER_VALUE,
+        tenxbrainBin: hookShellPath(plan.launcher), hookLauncher: hookShellPath(hookLauncherPath(plan.brainHome)), env: hookEnv(plan), events: writeEvents, marker: TENX_SETUP_MARKER_VALUE,
         ownedEntryHashes: ownedHashes, freshMode: 0o600,
       });
       steps.push({ step: 'hooks', action: 'write', detail: writeEvents.length ? `${writeEvents.join(', ')} in ${paths.settingsPath}` : `removed setup's hooks from ${paths.settingsPath}` });
@@ -429,7 +429,7 @@ export async function removeClaudeSetup(receipt: ClaudeSetupReceipt, receiptPath
     const owned = new Set([...values(receipt.hooks.owned), ...values(receipt.hooks.pending)]);
     let before: HookCensus['byEvent'] = new Map();
     try { before = hookCensus(receipt.hooks.settings_path).byEvent; } catch { /* removeClaudeHooksAt reports an unparseable file */ }
-    const r = removeClaudeHooksAt(receipt.hooks.settings_path, GBRAIN_SETUP_MARKER_VALUE, { ownedEntryHashes: owned, dryRun: opts.dryRun });
+    const r = removeClaudeHooksAt(receipt.hooks.settings_path, TENX_SETUP_MARKER_VALUE, { ownedEntryHashes: owned, dryRun: opts.dryRun });
     steps.push({ step: 'hooks', action: r.removed > 0 ? 'remove' : 'skip', detail: r.removed > 0 ? `${r.removed} hook entr${r.removed === 1 ? 'y' : 'ies'} from ${r.settingsPath}` : (r.notes[0] ?? 'no owned hook entries present') });
     const edited: HookHashes = {};
     for (const p of r.preserved) {
@@ -463,7 +463,7 @@ export async function removeClaudeSetup(receipt: ClaudeSetupReceipt, receiptPath
 
 export class SetupAbortInjected extends Error {
   constructor(readonly phase: string) {
-    super(`setup aborted after ${phase} (GBRAIN_SETUP_ABORT_AFTER test seam)`);
+    super(`setup aborted after ${phase} (TENX_SETUP_ABORT_AFTER test seam)`);
     this.name = 'SetupAbortInjected';
   }
 }

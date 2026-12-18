@@ -100,7 +100,7 @@ function parseMerged(value: unknown): MergedFenceReceipt[] | null {
   return out;
 }
 
-/** `gbrain: repair fence in <path> (<classes>)`, the subject of a repaired file's commit. */
+/** `tenxbrain: repair fence in <path> (<classes>)`, the subject of a repaired file's commit. */
 export function fenceRepairCommitSubject(path: string, classes: readonly string[]): string {
-  return `gbrain: repair fence in ${path.replace(/[\u0000-\u001f\u007f]/g, '?')} (${classes.join(', ')})`;
+  return `tenxbrain: repair fence in ${path.replace(/[\u0000-\u001f\u007f]/g, '?')} (${classes.join(', ')})`;
 }

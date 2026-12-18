@@ -5,7 +5,7 @@ import type { Migration } from './types.ts';
 //
 // GBRA-217: page history carries why a page changed (docs/guides/page-history.md).
 // - page_versions.change_reason: the reason for the write that replaced this
-//   snapshot, mirrored from the write's Git trailer (`gbrain-reason: <path>: <text>`)
+//   snapshot, mirrored from the write's Git trailer (`tenxbrain-reason: <path>: <text>`)
 //   or, on a page that never reaches Git, the database's own record of it.
 // - page_versions.successor_pruned: set on a retained snapshot whose next
 //   snapshot was pruned, so a remote reader cannot check the successor's

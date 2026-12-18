@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { operationsByName } from '../src/core/operations.ts';
@@ -124,7 +124,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, { id: string; token: string }> = {};
-    const provider = () => new GBrainOAuthProvider({
+    const provider = () => new TenxBrainOAuthProvider({
       sql: sqlQueryForEngine(engine),
       transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
     });
@@ -438,7 +438,7 @@ for (const kind of testBackends()) {
         counts: { items: 3, readable: 2, above: 1, unknown: 0 },
         by_reason: { readers: 1 },
       });
-      expect(marked.blocks.some(b => b.startsWith('[gbrain notice room_above_level kind=safety]'))).toBe(true);
+      expect(marked.blocks.some(b => b.startsWith('[tenxbrain notice room_above_level kind=safety]'))).toBe(true);
 
       // 2. content_only and partial shapes get identical room marks on timeline_entries
       for (const extra of [{ include_content: true, content_only: true }, { body: 'outline' }, { body: 'none' }]) {
@@ -543,7 +543,7 @@ for (const kind of testBackends()) {
         expect(capRes.text).not.toContain('room_access');
         expect(capRes.text).not.toContain(ECHO_TOKEN);
         expect(capRes.meta?.room).toEqual({ complete: false, unavailable: 'response_cap' });
-        expect(capRes.blocks.some(b => b.startsWith('[gbrain notice room_hints_unavailable kind=degraded]') && b.includes('[reason: response_cap]'))).toBe(true);
+        expect(capRes.blocks.some(b => b.startsWith('[tenxbrain notice room_hints_unavailable kind=degraded]') && b.includes('[reason: response_cap]'))).toBe(true);
       } finally {
         await engine.unsetConfig('mcp.max_result_bytes_http');
       }

@@ -22,7 +22,7 @@ import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 import { makeGitFixture } from './helpers/git-fixture.ts';
 import * as verification from '../src/core/company-brain/verification.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-company-runtime-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-company-runtime-'));
 const engines: BrainEngine[] = [];
 let closePg: (() => Promise<void>) | undefined;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-C', root, ...args], { encoding: 'utf8' }).trim();
@@ -42,7 +42,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePg = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); }
     await closePg?.();
   });
@@ -50,7 +50,7 @@ afterAll(async () => {
 });
 
 for (const managed of [false, true]) describe(`company source lifecycle ${managed ? 'managed' : 'legacy'}`, () => {
-  test('admission is local-only, atomic and replayable without repository or host schema edits', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('admission is local-only, atomic and replayable without repository or host schema edits', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const root = await fixture();
@@ -72,7 +72,7 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
       expect(existsSync(join(home, 'config.json'))).toBe(false);
     }
   }), 120_000);
-  test('connect verifies content and ownership, preserves history, and ordinary sync reconciles new targets', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('connect verifies content and ownership, preserves history, and ordinary sync reconciles new targets', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const root = await fixture();
@@ -103,7 +103,7 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
       expect(await engine.executeRaw('SELECT slug FROM pages WHERE source_id=$1 AND deleted_at IS NULL AND text_projection_revision IS DISTINCT FROM knowledge_revision', [sourceId])).toEqual([]);
     }
   }), 120_000);
-  test('graph failure retains real cursors beyond GC and zero-diff resume completes only missing phases', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('graph failure retains real cursors beyond GC and zero-diff resume completes only missing phases', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const root = await fixture();
@@ -130,7 +130,7 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
       expect((await resumeCompanyBrain(engine, input)).ok).toBe(true);
     }
   }), 120_000);
-  test('interrupted content reads the approved commit after detached HEAD and missing working files', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('interrupted content reads the approved commit after detached HEAD and missing working files', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       await engine.setConfig('sync.include_working_tree', 'true');
@@ -152,7 +152,7 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
       await engine.setConfig('sync.include_working_tree', 'false');
     }
   }), 120_000);
-  test('verification catches missing explicit edges and repairs them on zero-diff retry', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('verification catches missing explicit edges and repairs them on zero-diff retry', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const root = await fixture();
@@ -170,7 +170,7 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
       expect((await resumeCompanyBrain(engine, input)).ok).toBe(true);
     }
   }), 120_000);
-  test('same-source frontmatter reattribution cannot cross the completion fence', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('same-source frontmatter reattribution cannot cross the completion fence', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const root = await fixture();
@@ -196,7 +196,7 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
       expect((await resumeCompanyBrain(engine, input)).ok).toBe(true);
     }
   }), 120_000);
-  test('canonical tag overlays refuse source writeback instead of changing approved bytes', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('canonical tag overlays refuse source writeback instead of changing approved bytes', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const root = await fixture();
@@ -214,7 +214,7 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
       expect(existsSync(join(root, '.gitignore'))).toBe(false);
     }
   }), 120_000);
-  test('private audience and incompatible destination schema never register a source', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('private audience and incompatible destination schema never register a source', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const root = await fixture();
@@ -226,14 +226,14 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
       await expect(admitCompanyBrain(engine, input)).rejects.toMatchObject({ code: 'destination_not_ready' });
       expect(await engine.executeRaw('SELECT id FROM sources WHERE id=$1', [input.sourceId])).toHaveLength(0);
       const schemaBefore = await engine.getConfig('schema_pack');
-      await engine.setConfig('schema_pack.source.conflict', 'gbrain-base-v2');
+      await engine.setConfig('schema_pack.source.conflict', 'tenxbrain-base-v2');
       const clean = await fixture();
       try { await expect(admitCompanyBrain(engine, { ...input, path: clean, plan: await inspectCompanyBrain({ path: clean, profile: 'company-brain' }) })).rejects.toMatchObject({ code: 'schema_identity_mismatch' }); }
       finally { await engine.executeRaw("DELETE FROM config WHERE key='schema_pack.source.conflict'"); }
       expect(await engine.getConfig('schema_pack')).toBe(schemaBefore);
     }
   }), 120_000);
-  test('unchanged origins gain newly resolvable edges and lose edges after target retyping or deletion', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('unchanged origins gain newly resolvable edges and lose edges after target retyping or deletion', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);
       const root = await fixture();
@@ -266,10 +266,10 @@ for (const managed of [false, true]) describe(`company source lifecycle ${manage
 describe('#8014: a company source keeps database-only pages its manifest lacks', () => {
   const cases: Array<[string, string, { kept: boolean; stray: boolean }]> = [
     ['a declared db_only page stays and a stray page outside db_only is deleted', 'storage:\n  db_only: [archive/]\n', { kept: true, stray: false }],
-    ['an invalid gbrain.yml (tiers that overlap) keeps every page whose file is missing', 'storage:\n  db_only:\n    - archive/\n  db_tracked:\n    - archive/\n', { kept: true, stray: true }],
-    ['an uncommitted gbrain.yml does not count: the approved commit decides', 'storage:\n  db_only: [archive/]\n', { kept: false, stray: false }],
+    ['an invalid tenxbrain.yml (tiers that overlap) keeps every page whose file is missing', 'storage:\n  db_only:\n    - archive/\n  db_tracked:\n    - archive/\n', { kept: true, stray: true }],
+    ['an uncommitted tenxbrain.yml does not count: the approved commit decides', 'storage:\n  db_only: [archive/]\n', { kept: false, stray: false }],
   ];
-  for (const [name, yml, expected] of cases) test(name, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  for (const [name, yml, expected] of cases) test(name, async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       const root = await fixture();
@@ -281,7 +281,7 @@ describe('#8014: a company source keeps database-only pages its manifest lacks',
         await engine.executeRaw('UPDATE pages SET source_path=$1 WHERE source_id=$2 AND slug=$3', [`${slug}.md`, sourceId, slug]);
       }
       const live = async (slug: string) => (await engine.executeRaw<{ live: boolean }>('SELECT deleted_at IS NULL AS live FROM pages WHERE source_id=$1 AND slug=$2', [sourceId, slug]))[0]?.live;
-      writeFileSync(join(root, 'gbrain.yml'), yml);
+      writeFileSync(join(root, 'tenxbrain.yml'), yml);
       if (name.startsWith('an uncommitted')) writeFileSync(join(root, 'README.md'), '# Excluded scaffolding, edited\n');
       git(root, 'add', name.startsWith('an uncommitted') ? 'README.md' : '.'); git(root, 'commit', '-qm', 'Synthetic storage tiers');
       await performSync(engine, { sourceId });

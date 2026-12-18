@@ -1,9 +1,9 @@
 /**
  * Retrieval feedback through the real CLI on a keyless PGLite brain: off by
- * default (no answer id); once enabled, search prints an answer id, `gbrain rate` records the rating, and the next
+ * default (no answer id); once enabled, search prints an answer id, `tenxbrain rate` records the rating, and the next
  * `search --explain` shows the feedback multiplier on the rated pages.
  *
- * Spawns the CLI against a temporary GBRAIN_HOME; no process-wide state.
+ * Spawns the CLI against a temporary TENX_HOME; no process-wide state.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,15 +11,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runCli } from './helpers/cli-spawn.ts';
 
-const env = { GBRAIN_SOURCE: undefined, GBRAIN_NO_BANNER: '1', GBRAIN_MODEL_DISCOVERY: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1',
+const env = { TENX_SOURCE: undefined, TENX_NO_BANNER: '1', TENX_MODEL_DISCOVERY: 'off', TENX_SKIP_STARTUP_HOOKS: '1',
   ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined,
-  DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+  DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
 
 let home: string;
 const cli = (args: string[]) => runCli(args, { home, cwd: home, env, timeoutMs: 120_000 });
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-feedback-cli-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-feedback-cli-'));
   const notes = join(home, 'notes');
   mkdirSync(join(notes, 'people'), { recursive: true });
   writeFileSync(join(notes, 'people', 'alice-example.md'), '---\ntitle: Alice Example\ntype: person\n---\nAlice Example leads the widget project at Acme.\n');
@@ -46,7 +46,7 @@ test('search → rate → search --explain shows the learned boost', async () =>
   expect(search.exitCode).toBe(0);
   const answerId = (JSON.parse(search.stdout) as Array<{ answer_id?: string }>)[0]?.answer_id;
   expect(answerId).toMatch(/^ans_[0-9A-Z]{26}$/);
-  expect(search.stderr).toContain(`gbrain rate ${answerId} 1-5`);
+  expect(search.stderr).toContain(`tenxbrain rate ${answerId} 1-5`);
 
   const rate = await cli(['rate', answerId!, '5']);
   expect(rate.exitCode).toBe(0);

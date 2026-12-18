@@ -44,7 +44,7 @@ export interface WriteComparerDeps {
 }
 
 /**
- * Scratch stores hold copies of primary page content, which may be private: they live in the gbrain data home (the same disk and owner as the brain),
+ * Scratch stores hold copies of primary page content, which may be private: they live in the tenxbrain data home (the same disk and owner as the brain),
  * in a `scratch/` directory beside `shadow/`, never in a shared system temp directory and never under the shadow directory (so `stop --delete` and a
  * store that is still opening cannot undo each other, and a replay needs no drill lock). Shadow evidence itself holds no page content.
  */

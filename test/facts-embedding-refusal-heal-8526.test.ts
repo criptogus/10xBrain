@@ -6,7 +6,7 @@
  */
 import { expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { FactsBackstopCtx } from '../src/core/facts/backstop.ts';
 import type { ExtractedFact } from '../src/core/facts/extract.ts';
 import { recordFactWithdrawal } from '../src/core/facts/withdrawal.ts';
@@ -39,7 +39,7 @@ async function refusedBatch({ engine, ctx }: ManagedBrain, facts: ExtractedFact[
   }
   const snapshot = (await engine.readPageSnapshot(ORIGIN, { sourceId: 'default' }))!;
   const [write] = await engine.executeRaw<{ id: string }>('SELECT id FROM persistence_requests WHERE request_id=$1::uuid', [requestId]);
-  const worker = { engine: engine.kind, embedding_disabled: false } as GBrainConfig;
+  const worker = { engine: engine.kind, embedding_disabled: false } as TenxBrainConfig;
   const backstop: FactsBackstopCtx = { engine, sourceId: 'default', source: 'mcp:put_page', sessionId: null, persistenceRequestId: write!.id, config: worker };
   const input = { turnText: snapshot.page.compiled_truth, pageSlug: ORIGIN };
   const session = (await prepareManagedFactsSession(backstop, input))!;

@@ -1,5 +1,5 @@
 /**
- * Authenticated Level 1 Scoped Grant & Handoff Admin Plane for `gbrain serve --http`
+ * Authenticated Level 1 Scoped Grant & Handoff Admin Plane for `tenxbrain serve --http`
  * (MR-279104 M1B / GST-6802):
  *   POST/GET              /admin/grants
  *   GET/DELETE            /admin/grants/:grantId
@@ -8,9 +8,9 @@
  *   GET/DELETE            /admin/handoff/:handoffId
  *   POST                  /admin/handoff/:handoffId/revoke
  *
- * Auth accepts EITHER an active owner cookie session (`gbrain_admin`, with
+ * Auth accepts EITHER an active owner cookie session (`tenxbrain_admin`, with
  * same-origin CSRF enforcement on state-changing methods) OR a dedicated
- * `GBRAIN_ADMIN_TOKEN` Bearer credential (`ADMIN_TOKEN_SHAPE`, at least 32
+ * `TENX_ADMIN_TOKEN` Bearer credential (`ADMIN_TOKEN_SHAPE`, at least 32
  * `[A-Za-z0-9_-]` chars, `safeHexEqual`, NEVER accepted on `/mcp`, NEVER
  * accepting OAuth or worker scoped tokens, NEVER accepting query-string tokens).
  * Every route is rate-limited via the shared `adminLimits.failures` store and
@@ -74,7 +74,7 @@ export function resolveRelayAdminToken(raw: string | undefined): RelayAdminToken
   if (!ADMIN_TOKEN_SHAPE.test(trimmed)) {
     return {
       kind: 'invalid',
-      message: 'GBRAIN_ADMIN_TOKEN must be at least 32 chars and match [A-Za-z0-9_-]+.',
+      message: 'TENX_ADMIN_TOKEN must be at least 32 chars and match [A-Za-z0-9_-]+.',
     };
   }
   return {
@@ -132,10 +132,10 @@ export function buildRelayAdminContext(
 } {
   const scopedGrants = opts.scopedGrants ?? opts.relayStore?.grantStore;
   const relayAudit = opts.relayAudit ?? opts.relayStore?.auditSink;
-  const tokenRes = resolveRelayAdminToken(opts.relayAdminToken ?? process.env.GBRAIN_ADMIN_TOKEN);
+  const tokenRes = resolveRelayAdminToken(opts.relayAdminToken ?? process.env.TENX_ADMIN_TOKEN);
   if (tokenRes.kind === 'invalid') {
     if (opts.relayAdminToken !== undefined) throw new Error(tokenRes.message);
-    console.warn(`[serve-http] ignoring invalid GBRAIN_ADMIN_TOKEN env var: ${tokenRes.message}`);
+    console.warn(`[serve-http] ignoring invalid TENX_ADMIN_TOKEN env var: ${tokenRes.message}`);
   }
   const relayAdminTokenHash = tokenRes.kind === 'ok' ? tokenRes.tokenSha256 : undefined;
   return {
@@ -364,7 +364,7 @@ async function readBoundedJsonObject(
 
 /**
  * Named middleware verifying owner cookie (with same-origin CSRF enforcement on
- * state-changing methods) OR `GBRAIN_ADMIN_TOKEN` Bearer credential.
+ * state-changing methods) OR `TENX_ADMIN_TOKEN` Bearer credential.
  * Fails closed when an Authorization header is present and invalid (never
  * falling back to cookie). Rejects query-string tokens outright and logs only
  * the parameterized Express route template on auth/CSRF denials.
@@ -421,7 +421,7 @@ export function createRequireRelayAdmin(
       return;
     }
 
-    const sessionId = (req.cookies as Record<string, string> | undefined)?.gbrain_admin;
+    const sessionId = (req.cookies as Record<string, string> | undefined)?.tenxbrain_admin;
     if (!sessionId || !adminSessions.has(sessionId)) {
       failAuth('UNAUTHORIZED');
       return;

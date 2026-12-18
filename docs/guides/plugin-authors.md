@@ -1,7 +1,7 @@
 # Plugin authors guide — subagent definitions
 
-`gbrain` discovers subagent definitions from outside this repo via
-`GBRAIN_PLUGIN_PATH`. If you maintain a downstream agent (your OpenClaw
+`10xbrain` discovers subagent definitions from outside this repo via
+`TENX_PLUGIN_PATH`. If you maintain a downstream agent (your OpenClaw
 deployment, a workflow host, a private tool) and want to ship custom
 subagents alongside it, drop a plugin directory on that env path.
 
@@ -16,18 +16,18 @@ This guide is for plugin authors. The CLI user doesn't need to read it.
 
 ```
 /path/to/my-plugin/
-├── gbrain.plugin.json
+├── 10xbrain.plugin.json
 └── subagents/
     └── my-summarizer.md
 ```
 
-`gbrain.plugin.json`:
+`10xbrain.plugin.json`:
 
 ```json
 {
   "name": "my-plugin",
   "version": "1.0.0",
-  "plugin_version": "gbrain-plugin-v1"
+  "plugin_version": "10xbrain-plugin-v1"
 }
 ```
 
@@ -49,25 +49,25 @@ a 3-sentence summary.
 ## Turning it on
 
 ```bash
-export GBRAIN_PLUGIN_PATH="/path/to/my-plugin"
-gbrain jobs work           # worker startup prints the plugin load line
-gbrain agent run --subagent-def my-summarizer "summarize meetings/2026-04-20"
+export TENX_PLUGIN_PATH="/path/to/my-plugin"
+10xbrain jobs work           # worker startup prints the plugin load line
+10xbrain agent run --subagent-def my-summarizer "summarize meetings/2026-04-20"
 ```
 
 Multiple plugins: colon-separated, just like `$PATH`.
 
 ```bash
-export GBRAIN_PLUGIN_PATH="/path/to/plugin-a:/path/to/plugin-b"
+export TENX_PLUGIN_PATH="/path/to/plugin-a:/path/to/plugin-b"
 ```
 
 ## Rules (strict by design)
 
 **Path policy.** Absolute paths only. Relative paths, `~`-prefixed paths,
 and URL-style paths (`https://`, `file://`) are rejected with a warning.
-You control where your plugin lives on disk; `gbrain` doesn't guess.
+You control where your plugin lives on disk; `10xbrain` doesn't guess.
 
 **Collision policy.** If two plugins ship a subagent with the same `name`,
-the one listed FIRST in `GBRAIN_PLUGIN_PATH` wins. The other is dropped
+the one listed FIRST in `TENX_PLUGIN_PATH` wins. The other is dropped
 with a warning naming both sources.
 
 **Trust policy.** Plugins ship subagent definitions ONLY:
@@ -82,15 +82,15 @@ with a warning naming both sources.
   fires" at 3am.
 
 Plugin-declared tools would require a new `plugin_version` contract;
-nothing under `gbrain-plugin-v1` opens that up.
+nothing under `10xbrain-plugin-v1` opens that up.
 
-## `gbrain.plugin.json`
+## `10xbrain.plugin.json`
 
 | field            | type   | required | notes                                                              |
 |------------------|--------|----------|--------------------------------------------------------------------|
 | `name`           | string | yes      | Human-readable plugin id. Shows up in warnings and collision logs. |
 | `version`        | string | yes      | Your plugin's semver. Informational.                               |
-| `plugin_version` | string | yes      | Contract lock. Must equal `"gbrain-plugin-v1"`.                    |
+| `plugin_version` | string | yes      | Contract lock. Must equal `"10xbrain-plugin-v1"`.                    |
 | `subagents`      | string | no       | Subdir name (default `subagents`). Escape-attempts are rejected.   |
 | `description`    | string | no       | Informational; appears in load/collision warnings.                 |
 
@@ -117,8 +117,8 @@ Unknown frontmatter fields are preserved but ignored by the handler.
    effect until you restart the worker. This is deliberate — live
    reloads would break crash-resumable replay.
 
-2. **`~/.gbrain/audit/subagent-jobs-*.jsonl` is local only.** If your
-   worker runs on a different host than the `gbrain agent logs` caller,
+2. **`~/.tenxbrain/audit/subagent-jobs-*.jsonl` is local only.** If your
+   worker runs on a different host than the `10xbrain agent logs` caller,
    the CLI won't see heartbeats from that worker. Assume worker + CLI
    share a filesystem.
 
@@ -138,21 +138,21 @@ Unknown frontmatter fields are preserved but ignored by the handler.
 
 ```
 ~/your-openclaw/
-└── gbrain-plugin/
-    ├── gbrain.plugin.json
+└── 10xbrain-plugin/
+    ├── 10xbrain.plugin.json
     └── subagents/
         ├── meeting-ingestion.md
         ├── signal-detector.md
         └── daily-task-prep.md
 ```
 
-`~/your-openclaw/gbrain-plugin/gbrain.plugin.json`:
+`~/your-openclaw/10xbrain-plugin/10xbrain.plugin.json`:
 
 ```json
 {
   "name": "your-openclaw",
   "version": "2026.4.20",
-  "plugin_version": "gbrain-plugin-v1",
+  "plugin_version": "10xbrain-plugin-v1",
   "description": "Your OpenClaw's personal-brain subagents"
 }
 ```
@@ -160,8 +160,8 @@ Unknown frontmatter fields are preserved but ignored by the handler.
 Environment:
 
 ```bash
-export GBRAIN_PLUGIN_PATH="$HOME/your-openclaw/gbrain-plugin"
+export TENX_PLUGIN_PATH="$HOME/your-openclaw/10xbrain-plugin"
 ```
 
-Then your OpenClaw calls `gbrain agent run --subagent-def meeting-ingestion
+Then your OpenClaw calls `10xbrain agent run --subagent-def meeting-ingestion
 --fanout-by transcript ...` and its definitions load automatically.

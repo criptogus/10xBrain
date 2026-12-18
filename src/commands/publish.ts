@@ -1,15 +1,15 @@
 /**
- * gbrain publish — Generate shareable HTML from brain markdown pages.
+ * tenxbrain publish — Generate shareable HTML from brain markdown pages.
  *
  * Deterministic: zero LLM calls. The skill (skills/publish/SKILL.md)
  * tells the agent when and how to use this. This code does the work.
  *
  * Usage:
- *   gbrain publish <page-path>                         # local HTML file
- *   gbrain publish <page-path> --password              # auto-generated pw
- *   gbrain publish <page-path> --password "secret"     # custom pw
- *   gbrain publish <page-path> --out /tmp/share.html   # custom output
- *   gbrain publish <page-path> --title "Custom Title"  # override title
+ *   tenxbrain publish <page-path>                         # local HTML file
+ *   tenxbrain publish <page-path> --password              # auto-generated pw
+ *   tenxbrain publish <page-path> --password "secret"     # custom pw
+ *   tenxbrain publish <page-path> --out /tmp/share.html   # custom output
+ *   tenxbrain publish <page-path> --title "Custom Title"  # override title
  */
 
 import { readFileSync, writeFileSync, mkdirSync, realpathSync, statSync, type BigIntStats } from 'fs';
@@ -29,8 +29,8 @@ import { MARKED_JS } from '../../vendor/marked/marked-source.ts';
 
 const TIMELINE_MARKER = /<!--+\s*timeline\s*-*-->/i;
 const TIMELINE_LINE = /^(?:[^\S\n]*-{3,}[^\S\n]*timeline[^\S\n]*-{3,}[^\S\n]*$|[ \t]*#{1,6}[ \t][^A-Za-z0-9\n]*(?:timelines?|history)\b|[^A-Za-z0-9\n]*(?:timelines?|history)\b[^\n]*\n[ \t]*(?:=+|-+)[ \t]*$)/im;
-const MANAGED_BLOCK_END = /<!--+\s*gbrain:([a-z0-9_-]+):end\b[^>]*>/gi;
-const MANAGED_BLOCK_BEGIN = /^(?:[ \t]*#{1,6}[ \t]+(?:facts|takes)[ \t]*\n(?:[ \t]*\n)*)?[^\n]*?<!--+\s*gbrain:([a-z0-9_-]+):begin\b[^>]*>/im;
+const MANAGED_BLOCK_END = /<!--+\s*tenxbrain:([a-z0-9_-]+):end\b[^>]*>/gi;
+const MANAGED_BLOCK_BEGIN = /^(?:[ \t]*#{1,6}[ \t]+(?:facts|takes)[ \t]*\n(?:[ \t]*\n)*)?[^\n]*?<!--+\s*tenxbrain:([a-z0-9_-]+):begin\b[^>]*>/im;
 
 const WRAPPED_FRONTMATTER_WINDOW = 5;
 const LEADING_BLANK_OR_COMMENT_LINES = /^(?:[ \t]*(?:#[^\n]*)?\n)*/;
@@ -89,10 +89,10 @@ function before(text: string, pattern: RegExp): string {
 /**
  * Strip private/internal data from brain markdown before publishing. Fails closed (#10020): the page is cut at the
  * first line that could start its timeline (any timeline sentinel, or a Timeline or History heading at any level,
- * with or without a --- rule before it), a gbrain fence or HTML comment that never closes drops the rest of the
- * page, and frontmatter that never closes refuses to publish. A guest page saved from `gbrain get` starts with its
+ * with or without a --- rule before it), a tenxbrain fence or HTML comment that never closes drops the rest of the
+ * page, and frontmatter that never closes refuses to publish. A guest page saved from `tenxbrain get` starts with its
  * warning line; when frontmatter opens right after it, the line is dropped and the frontmatter stripped as usual. Any
- * other text above frontmatter (the quote fence a paged `gbrain get` prints, a wrapper line) refuses to publish.
+ * other text above frontmatter (the quote fence a paged `tenxbrain get` prints, a wrapper line) refuses to publish.
  */
 export function makeShareable(content: string): string {
   let clean = content.replace(/\r\n?/g, '\n');
@@ -107,13 +107,13 @@ export function makeShareable(content: string): string {
     if (offset === 0) throw opError('invalid_frontmatter', 'The page opens a frontmatter block with --- and never closes it, so nothing was published.', 'Close the frontmatter with a --- line that starts at the beginning of the line (an indented --- does not close it), then publish again.', { why: 'Publishing cannot tell where the private frontmatter ends, so it publishes nothing rather than guess.' });
     clean = clean.slice(offset);
   } else if (startsFrontmatterPair(clean)) {
-    throw opError('invalid_frontmatter', 'The page has frontmatter below other text, such as the quote fence a paged gbrain get prints, so nothing was published.', 'Save the page again with plain gbrain get, or delete the lines above the opening --- so the frontmatter starts the file, then publish again.', { why: 'Publishing strips frontmatter only where it starts the file; it refuses rather than share frontmatter it did not strip.' });
+    throw opError('invalid_frontmatter', 'The page has frontmatter below other text, such as the quote fence a paged tenxbrain get prints, so nothing was published.', 'Save the page again with plain tenxbrain get, or delete the lines above the opening --- so the frontmatter starts the file, then publish again.', { why: 'Publishing strips frontmatter only where it starts the file; it refuses rather than share frontmatter it did not strip.' });
   }
 
   // Remove the Timeline section and everything after it
   clean = before(before(clean, TIMELINE_MARKER), TIMELINE_LINE);
 
-  // Remove gbrain fences (facts, takes and other machine blocks) with their Facts/Takes headings
+  // Remove tenxbrain fences (facts, takes and other machine blocks) with their Facts/Takes headings
   for (let match = MANAGED_BLOCK_BEGIN.exec(clean); match; match = MANAGED_BLOCK_BEGIN.exec(clean)) {
     const rest = clean.slice(match.index + match[0].length);
     const end = [...rest.matchAll(MANAGED_BLOCK_END)].find(candidate => candidate[1]!.toLowerCase() === match![1]!.toLowerCase());
@@ -655,7 +655,7 @@ export async function runPublish(args: string[]) {
   const markdownOnly = args.includes('--markdown');
 
   if (!inputPath) {
-    console.error('Usage: gbrain publish <page.md> [--password ["secret"]] [--title "Title"] [--out path]');
+    console.error('Usage: tenxbrain publish <page.md> [--password ["secret"]] [--title "Title"] [--out path]');
     console.error('');
     console.error('  Generates a shareable HTML page from brain markdown.');
     console.error('  Strips private data (frontmatter, citations, timeline, brain links).');

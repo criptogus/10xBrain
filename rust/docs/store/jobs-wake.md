@@ -8,7 +8,7 @@ brain delivers that wake from a background drainer. Five tables hold the state: 
 `wake_crons` and `wake_cron_runs` (the cron names an owner registers and the runs they report), `wake_terms_acceptances`
 (who accepted the operator's terms) and `wake_forgets` (users to forget at Wakeshift). The SQL engines run the
 statements in `src/core/engine-sql/jobs-wake.ts`; this store runs the same rules on its own records
-(`rust/crates/gbrain-store/src/jobs/wake.rs`). The members are in `src/core/rust-engine/store-members/jobs-wake.ts`,
+(`rust/crates/10xbrain-store/src/jobs/wake.rs`). The members are in `src/core/rust-engine/store-members/jobs-wake.ts`,
 which turns the ISO strings into `Date`s as PGLite returns them. The cases are in
 `test/engine-parity/jobs-wake.test.ts` (all three arms) and `tests/jobs_wake.rs` (the clock, the lease windows and the
 write request journal, which a parity case cannot move or write).

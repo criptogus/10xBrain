@@ -2,7 +2,7 @@
  * `bun run release:restamp` (scripts/release-restamp.ts) against throwaway git
  * repositories: a bare origin, a master clone that lands competing releases,
  * and a work clone holding the branch. The generator and drift-check commands
- * are replaced through GBRAIN_RESTAMP_STEPS / GBRAIN_RESTAMP_CHECKS with the
+ * are replaced through TENX_RESTAMP_STEPS / TENX_RESTAMP_CHECKS with the
  * real schema-migration registry generator, registry freshness check and
  * migration-order guard, pointed at the fixture.
  *
@@ -73,7 +73,7 @@ function stamps(version: string): Record<string, string> {
     'openclaw.plugin.json': json('openclaw-fixture'),
     '.codex-plugin/plugin.json': json('codex-fixture'),
     '.claude-plugin/plugin.json': json('claude-fixture'),
-    'BOOTSTRAP_FOR_AGENTS.md': `<!-- gbrain-runbook-stamp: ${version} -->\n# Bootstrap\n`,
+    'BOOTSTRAP_FOR_AGENTS.md': `<!-- tenxbrain-runbook-stamp: ${version} -->\n# Bootstrap\n`,
   };
 }
 
@@ -94,7 +94,7 @@ interface Fixture { origin: string; master: string; work: string }
 
 /** origin (bare) seeded with v0.1.0.0 and migrations 207-208; `master` lands releases; `work` holds the branch. */
 function fixture(): Fixture {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-restamp-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-restamp-'));
   roots.push(root);
   const origin = join(root, 'origin.git');
   const master = join(root, 'master');
@@ -163,7 +163,7 @@ function restamp(cwd: string, args: string[] = [], env: Record<string, string> =
   const code = main(args, {
     cwd,
     log: (l) => lines.push(l),
-    env: { ...process.env, GBRAIN_RESTAMP_STEPS: STEPS, GBRAIN_RESTAMP_CHECKS: CHECKS, GBRAIN_RESTAMP_DATE: '2026-10-05', GBRAIN_RESTAMP_PR_TITLE: 'v0.1.1.0 feat(sync): faster widgets', ...env },
+    env: { ...process.env, TENX_RESTAMP_STEPS: STEPS, TENX_RESTAMP_CHECKS: CHECKS, TENX_RESTAMP_DATE: '2026-10-05', TENX_RESTAMP_PR_TITLE: 'v0.1.1.0 feat(sync): faster widgets', ...env },
   });
   return { code, out: lines.join('\n') };
 }
@@ -172,7 +172,7 @@ const head = (r: string) => git(r, 'rev-parse', 'HEAD').trim();
 const subject = (r: string, rev = 'HEAD') => git(r, 'log', '-1', '--format=%s', rev).trim();
 const parents = (r: string, rev: string) => git(r, 'log', '-1', '--format=%P', rev).trim().split(' ').filter(Boolean).length;
 const status = (r: string) => git(r, 'status', '--porcelain').trim();
-const stateFile = (r: string) => join(r, '.git', 'gbrain-restamp.json');
+const stateFile = (r: string) => join(r, '.git', 'tenxbrain-restamp.json');
 
 describe('release:restamp end to end', () => {
   test('collision-heavy branch: concurrent CHANGELOG entry, colliding version and migration, finishes within 5 minutes', () => {
@@ -532,7 +532,7 @@ const BRANCH_ROW = "  { since: '0.1.1.0', id: 'faster_sync_abc', text: 'Sync is 
 const MASTER_ROW = "  { since: '0.1.1.0', id: 'master_row_abc', text: 'Master change.' },";
 const noticeFile = (...rows: string[]) => ['export const BEHAVIOR_CHANGES: Array<{ since: string; id?: string; text: string | (() => string) }> = [', SEED_ROW, ...rows, '];', ''].join('\n');
 const limitsFile = (n: number) => `path\tlimit\tkind\tnote\nsrc/shared.ts\t10\tratchet\tshared\n${NOTICE}\t${n}\tratchet\tthe notice table\n`;
-const QUIET = { GBRAIN_RESTAMP_STEPS: '[]', GBRAIN_RESTAMP_CHECKS: '[]' };
+const QUIET = { TENX_RESTAMP_STEPS: '[]', TENX_RESTAMP_CHECKS: '[]' };
 
 /** fixture() plus the BEHAVIOR_CHANGES table and its size row on master, fast-forwarded into the feature branch. */
 function noticeFixture(): Fixture {
@@ -547,21 +547,21 @@ function noticeFixture(): Fixture {
 
 describe('release-restamp --stamp-only', () => {
   function stampTree(): string {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-stamp-only-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-stamp-only-'));
     roots.push(root);
     put(root, {
       ...stamps('0.1.0.0'),
       'CHANGELOG.md': changelog(release('0.1.0.0', '2026-01-01', 'First release 0.1.0.0.')),
       [NOTICE]: "export const BEHAVIOR_CHANGES = [\n  { since: '0.1.0.0', id: 'seed_row_abc', text: 'Seed.' },\n];\n",
-      'docs/notes.md': '"version": "0.1.0.0"\n<!-- gbrain-plugin-tree-stamp: 0.1.0.0 -->\n',
-      'plugin/README.md': '<!-- gbrain-plugin-tree-stamp: 0.1.0.0 -->\n# Plugin\n\nSince v0.1.0.0.\n',
+      'docs/notes.md': '"version": "0.1.0.0"\n<!-- tenxbrain-plugin-tree-stamp: 0.1.0.0 -->\n',
+      'plugin/README.md': '<!-- tenxbrain-plugin-tree-stamp: 0.1.0.0 -->\n# Plugin\n\nSince v0.1.0.0.\n',
       'plugin/skills/rules.json': '{\n  "version": "0.1.0.0",\n  "since": "0.1.0.0"\n}\n',
       'plugin/skills/other.json': '{\n  "version": "2.0.0"\n}\n',
       'plugin/skills/helper.ts': 'export const v = { "version": "0.1.0.0" };\n',
-      'plugin-variants/daily/README.md': '<!-- gbrain-plugin-tree-stamp: 0.1.0.0 -->\n',
+      'plugin-variants/daily/README.md': '<!-- tenxbrain-plugin-tree-stamp: 0.1.0.0 -->\n',
       'plugin-variants/daily/.claude-plugin/plugin.json': '{\n  "name": "daily",\n  "version": "0.1.0.0"\n}\n',
       'plugin-variants/daily/.codex-plugin/plugin.json': '{\n  "name": "daily",\n  "version": "0.1.0.0"\n}\n',
-      'templates/bootstrap/template-repo/README.md': '# Brain\n\n<!-- gbrain-template-stamp: 0.1.0.0 -->\nBuilt with 0.1.0.0.\n',
+      'templates/bootstrap/template-repo/README.md': '# Brain\n\n<!-- tenxbrain-template-stamp: 0.1.0.0 -->\nBuilt with 0.1.0.0.\n',
     });
     return root;
   }
@@ -580,10 +580,10 @@ describe('release-restamp --stamp-only', () => {
       'plugin/README.md', 'plugin/skills/rules.json', 'templates/bootstrap/template-repo/README.md',
     ].sort());
     for (const s of STAMPS) expect(s.read(read(root, s.file))).toBe('0.1.1.0');
-    expect(read(root, 'plugin/README.md')).toBe('<!-- gbrain-plugin-tree-stamp: 0.1.1.0 -->\n# Plugin\n\nSince v0.1.0.0.\n');
+    expect(read(root, 'plugin/README.md')).toBe('<!-- tenxbrain-plugin-tree-stamp: 0.1.1.0 -->\n# Plugin\n\nSince v0.1.0.0.\n');
     expect(read(root, 'plugin/skills/rules.json')).toBe('{\n  "version": "0.1.1.0",\n  "since": "0.1.0.0"\n}\n');
     expect(read(root, 'plugin-variants/daily/.codex-plugin/plugin.json')).toContain('"version": "0.1.1.0"');
-    expect(read(root, 'templates/bootstrap/template-repo/README.md')).toBe('# Brain\n\n<!-- gbrain-template-stamp: 0.1.1.0 -->\nBuilt with 0.1.0.0.\n');
+    expect(read(root, 'templates/bootstrap/template-repo/README.md')).toBe('# Brain\n\n<!-- tenxbrain-template-stamp: 0.1.1.0 -->\nBuilt with 0.1.0.0.\n');
     for (const p of untouched) expect(read(root, p)).toBe(snapshot[p]!);
 
     const again = restamp(root, ['--stamp-only', '0.1.1.0']);

@@ -10,7 +10,7 @@
  * `skipIf` so a CI run without secrets stays green while the path runs for
  * real when the key / DATABASE_URL is present.
  *
- * Serial: mutates process.env.GBRAIN_HOME and the process-global AI gateway.
+ * Serial: mutates process.env.TENX_HOME and the process-global AI gateway.
  * Deliberately does NOT strip DATABASE_URL (the Postgres describe needs it).
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -44,7 +44,7 @@ import type { CapabilityReport } from '../../src/core/capability.ts';
 
 // Cold-path opt-out (conservative): runs runSchemaTransition (embedding-width
 // schema migration) on top of a fresh engine — the base must be cold-built.
-delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+delete process.env.TENX_PGLITE_SNAPSHOT;
 
 const OPENAI = process.env.OPENAI_API_KEY;
 const VOYAGE = process.env.VOYAGE_API_KEY;
@@ -58,7 +58,7 @@ const KEYLESS: CapabilityReport = {
   mode: 'keyless',
 };
 
-/** Resolve the embedding provider the same way `gbrain init` would from env.
+/** Resolve the embedding provider the same way `tenxbrain init` would from env.
  * OpenAI (1536d) matches the committed `embedding` column width, so no schema
  * transition is needed; Voyage (1024d) requires resizing the column exactly
  * the way the provider-agnostic migration does. */
@@ -110,7 +110,7 @@ describe.skipIf(!OPENAI && !VOYAGE)('keyed semantic recall (real embeddings)', (
   beforeAll(async () => {
     const prov = resolveEmbedProvider()!;
     root = mkdtempSync(join(tmpdir(), 'gb-keyed-'));
-    home = join(root, '.gbrain');
+    home = join(root, '.tenxbrain');
     mkdirSync(home, { recursive: true });
     writeFileSync(
       join(home, 'config.json'),
@@ -121,8 +121,8 @@ describe.skipIf(!OPENAI && !VOYAGE)('keyed semantic recall (real embeddings)', (
         ...prov.cfg,
       }),
     );
-    prevHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = root;
+    prevHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = root;
 
     engine = new PGLiteEngine();
     await engine.connect({});
@@ -144,8 +144,8 @@ describe.skipIf(!OPENAI && !VOYAGE)('keyed semantic recall (real embeddings)', (
   afterAll(async () => {
     try { await engine.disconnect(); } catch { /* noop */ }
     resetGateway();
-    if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = prevHome;
+    if (prevHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = prevHome;
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -215,11 +215,11 @@ describe.skipIf(!OPENAI && !ANTHROPIC)('keyed auto fact-extraction (LLM takes)',
 
   beforeAll(async () => {
     root = mkdtempSync(join(tmpdir(), 'gb-extract-'));
-    home = join(root, '.gbrain');
+    home = join(root, '.tenxbrain');
     mkdirSync(home, { recursive: true });
     writeFileSync(join(home, 'config.json'), JSON.stringify({ engine: 'pglite' }));
-    prevHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = root;
+    prevHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = root;
 
     engine = new PGLiteEngine();
     await engine.connect({});
@@ -240,8 +240,8 @@ describe.skipIf(!OPENAI && !ANTHROPIC)('keyed auto fact-extraction (LLM takes)',
   afterAll(async () => {
     try { await engine.disconnect(); } catch { /* noop */ }
     resetGateway();
-    if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = prevHome;
+    if (prevHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = prevHome;
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -250,7 +250,7 @@ describe.skipIf(!OPENAI && !ANTHROPIC)('keyed auto fact-extraction (LLM takes)',
     // NOT resetGateway(): since #3554 that re-applies the preload's test
     // baseline, whose factory captures env: { ...process.env } — including
     // the very ANTHROPIC/OPENAI key this describe is gated on (run-e2e.sh
-    // keeps provider keys via GBRAIN_TEST_KEEP_PROVIDER_KEYS=1). The gateway
+    // keeps provider keys via TENX_TEST_KEEP_PROVIDER_KEYS=1). The gateway
     // would come back chat-available and llm_unavailable could never be true.
     // __unconfigureGatewayForTests() is the #3554 seam for asserting genuine
     // no-gateway behavior; the preload's beforeEach restores the baseline
@@ -299,13 +299,13 @@ describe.skipIf(!DATABASE_URL)('Postgres bootstrap verify (real Postgres)', () =
 
   beforeAll(async () => {
     root = mkdtempSync(join(tmpdir(), 'gb-pg-verify-'));
-    home = join(root, '.gbrain');
+    home = join(root, '.tenxbrain');
     mkdirSync(join(home, 'bootstrap'), { recursive: true });
     writeFileSync(join(home, 'config.json'), JSON.stringify({ engine: 'postgres' }));
     ws = mkdtempSync(join(tmpdir(), 'gb-pg-verify-ws-'));
     mkdirSync(join(ws, 'brain'), { recursive: true });
-    prevHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = root;
+    prevHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = root;
 
     // Source deletion retains durable owner/incarnation bindings. Give this
     // bootstrap workspace its own brain instead of reusing the shard's owner.
@@ -319,8 +319,8 @@ describe.skipIf(!DATABASE_URL)('Postgres bootstrap verify (real Postgres)', () =
     try {
       await database?.close();
     } finally {
-      if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prevHome;
+      if (prevHome === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prevHome;
       rmSync(root, { recursive: true, force: true });
       rmSync(ws, { recursive: true, force: true });
     }
@@ -329,7 +329,7 @@ describe.skipIf(!DATABASE_URL)('Postgres bootstrap verify (real Postgres)', () =
   test('roundtrip + graph_floor + magic_moment pass on Postgres; probes cleaned up', async () => {
     const res = await verifyWorkspace(engine, ws, {
       sourceId: 'workspace',
-      gbrainHomeDir: home,
+      tenxbrainHomeDir: home,
       capabilities: KEYLESS,
       skipHooksSmoke: true,
       sweepBudgetMs: 20_000,

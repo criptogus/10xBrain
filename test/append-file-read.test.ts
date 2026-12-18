@@ -1,5 +1,5 @@
 /**
- * `gbrain append --file` sizes the file before reading it (spec 6.2): a file
+ * `tenxbrain append --file` sizes the file before reading it (spec 6.2): a file
  * over the page ceiling is refused unread, one over the part cap is never read
  * whole (it streams into an upload session, or its upload-only flags are
  * refused first), and only a file within one call's cap is read as a string.
@@ -15,7 +15,7 @@ import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-f
 import { withEnv } from './helpers/with-env.ts';
 import type { CliDispatchContext } from '../src/cli/command-table.ts';
 
-describe('gbrain append --file reads by size', () => {
+describe('tenxbrain append --file reads by size', () => {
   let dir: string;
   const reads: string[] = [];
   const original = appendFileIo.readFileSync;
@@ -28,7 +28,7 @@ describe('gbrain append --file reads by size', () => {
     let stderr = '';
     const write = process.stderr.write.bind(process.stderr);
     process.stderr.write = ((chunk: string | Uint8Array) => { stderr += String(chunk); return true; }) as typeof process.stderr.write;
-    try { await withEnv({ GBRAIN_HOME: dir, HOME: dir }, () => run(args, ctx)); } finally { process.stderr.write = write; }
+    try { await withEnv({ TENX_HOME: dir, HOME: dir }, () => run(args, ctx)); } finally { process.stderr.write = write; }
     const code = currentExitCode();
     _resetCliExitVerdictForTests();
     process.exitCode = priorExitCode ?? 0;
@@ -36,7 +36,7 @@ describe('gbrain append --file reads by size', () => {
   }
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-append-file-read-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-append-file-read-'));
     appendFileIo.readFileSync = (path: string) => { reads.push(path); return original(path); };
   });
   afterEach(() => { reads.length = 0; connects = 0; });

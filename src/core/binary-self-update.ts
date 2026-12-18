@@ -1,10 +1,10 @@
 /**
  * Real atomic self-update for the compiled-`binary` install method
- * (v0.42 self-upgrading-gbrain wave, eng-review Finding 2 — "make the atomic
+ * (v0.42 self-upgrading-tenxbrain wave, eng-review Finding 2 — "make the atomic
  * swap claim true for the one method we own").
  *
  * `bun` / `bun-link` delegate their swap to those package managers.
- * The compiled standalone binary is the only method gbrain itself writes, so
+ * The compiled standalone binary is the only method tenxbrain itself writes, so
  * it's the only place we can (and now do) guarantee atomicity:
  *
  *   resolve published asset → verify offline ML-DSA-65 signed SHA256SUMS →
@@ -43,8 +43,8 @@
  * integrity failure is fail-closed.
  *
  * Published asset matrix mirrors `.github/workflows/release.yml`:
- *   darwin-arm64 → gbrain-darwin-arm64 (+ gbrain-darwin-arm64.tar.xz)
- *   linux-x64    → gbrain-linux-x64    (+ gbrain-linux-x64.tar.xz)
+ *   darwin-arm64 → tenxbrain-darwin-arm64 (+ tenxbrain-darwin-arm64.tar.xz)
+ *   linux-x64    → tenxbrain-linux-x64    (+ tenxbrain-linux-x64.tar.xz)
  */
 
 import { chmodSync, closeSync, constants as fsConstants, fchmodSync, fchownSync, fstatSync, fsyncSync, lstatSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmdirSync, rmSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
@@ -104,14 +104,14 @@ export {
  * test/release-workflow.test.ts.
  */
 export const EXPECTED_BUILDER_ID_PREFIX =
-  'https://github.com/garrytan/gbrain/.github/workflows/release.yml@';
+  'https://github.com/garrytan/tenxbrain/.github/workflows/release.yml@';
 export const EXPECTED_BUILDER_IDS: readonly string[] = [
   `${EXPECTED_BUILDER_ID_PREFIX}refs/heads/master`,
 ];
 
 /** Base for the GitHub attestation REST endpoint (per-subject-digest lookup). */
 const ATTESTATION_API_BASE =
-  'https://api.github.com/repos/garrytan/gbrain/attestations/sha256:';
+  'https://api.github.com/repos/garrytan/tenxbrain/attestations/sha256:';
 
 /** Hard byte cap for downloaded release binaries/archives (512 MiB). */
 const MAX_BINARY_DOWNLOAD_BYTES = 512 * 1024 * 1024;
@@ -158,11 +158,11 @@ export interface BinarySelfUpdateResult {
   targetVersion?: string;
 }
 
-/** The release asset basename gbrain publishes for this platform/arch, or null
+/** The release asset basename tenxbrain publishes for this platform/arch, or null
  * when no asset is published (degrade to notify-only). */
 export function expectedAssetName(platform: NodeJS.Platform, arch: NodeJS.Architecture): string | null {
-  if (platform === 'darwin' && arch === 'arm64') return 'gbrain-darwin-arm64';
-  if (platform === 'linux' && arch === 'x64') return 'gbrain-linux-x64';
+  if (platform === 'darwin' && arch === 'arm64') return 'tenxbrain-darwin-arm64';
+  if (platform === 'linux' && arch === 'x64') return 'tenxbrain-linux-x64';
   return null;
 }
 
@@ -173,9 +173,9 @@ export function expectedArchiveName(platform: NodeJS.Platform, arch: NodeJS.Arch
 }
 
 /** The command that upgrades a Homebrew install; the self-updater never replaces a binary Homebrew owns. */
-export const HOMEBREW_UPGRADE_COMMAND = 'brew upgrade gbrain && gbrain post-upgrade';
+export const HOMEBREW_UPGRADE_COMMAND = 'brew upgrade tenxbrain && tenxbrain post-upgrade';
 
-/** True when `path` resolves into a Homebrew Cellar keg for gbrain. */
+/** True when `path` resolves into a Homebrew Cellar keg for tenxbrain. */
 export function isHomebrewManaged(path: string): boolean {
   let real: string;
   try {
@@ -183,7 +183,7 @@ export function isHomebrewManaged(path: string): boolean {
   } catch {
     return false;
   }
-  return /\/Cellar\/gbrain\//.test(real);
+  return /\/Cellar\/tenxbrain\//.test(real);
 }
 
 /** Pick the download URL for this platform/arch from a release's asset list. */
@@ -205,7 +205,7 @@ export interface BinarySelfUpdateDeps {
   download?: (url: string, destPath: string) => Promise<void>;
   /** Fetch a small release metadata asset (SHA256SUMS / .sig) with a strict byte cap. */
   fetchTextAsset?: (url: string, maxBytes: number) => Promise<Buffer>;
-  /** Smoke-test the staged binary; returns true if `<path> --version` looks like gbrain. */
+  /** Smoke-test the staged binary; returns true if `<path> --version` looks like tenxbrain. */
   smoke?: (stagedPath: string) => boolean;
   /**
    * Confirm the staged binary actually IS the release it claims to be — its
@@ -236,7 +236,7 @@ export interface BinarySelfUpdateDeps {
   currentVersion?: string;
   /** Whether this machine can unpack a `.tar.xz`. Default: `tar` on PATH, plus `xz` on Linux (GNU tar shells out to it). */
   archiveSupported?: (platform: NodeJS.Platform) => boolean;
-  /** Unpack the archive's single `gbrain` entry to `destPath`. Default runs the system tar. Throws on failure. */
+  /** Unpack the archive's single `tenxbrain` entry to `destPath`. Default runs the system tar. Throws on failure. */
   extractArchive?: (archivePath: string, destPath: string) => void;
   /** Whether `targetPath` belongs to a Homebrew install. Default: `isHomebrewManaged`. */
   homebrewManaged?: (targetPath: string) => boolean;
@@ -261,15 +261,15 @@ async function defaultFetchRelease(): Promise<{ tag: string; assets: ReleaseAsse
  */
 export async function fetchAlphaRelease(fetchImpl: typeof fetch = fetch): Promise<{ tag: string; assets: ReleaseAsset[] } | null> {
   try {
-    const res = await fetchImpl('https://raw.githubusercontent.com/garrytan/gbrain/latest-stable/VERSION', {
-      headers: { 'User-Agent': 'gbrain-self-upgrade' },
+    const res = await fetchImpl('https://raw.githubusercontent.com/garrytan/tenxbrain/latest-stable/VERSION', {
+      headers: { 'User-Agent': 'tenxbrain-self-upgrade' },
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) return null;
     const version = /^v?(\d+\.\d+\.\d+(?:\.\d+)?)(?:[-+][0-9A-Za-z.-]+)?$/.exec(((await res.text()).slice(0, 256).trim().split('\n')[0] ?? '').trim())?.[1];
     if (!version) return null;
     const expectedTag = `v${version}`;
-    return fetchReleaseJson(`https://api.github.com/repos/garrytan/gbrain/releases/tags/${expectedTag}`, fetchImpl, expectedTag);
+    return fetchReleaseJson(`https://api.github.com/repos/garrytan/tenxbrain/releases/tags/${expectedTag}`, fetchImpl, expectedTag);
   } catch {
     return null;
   }
@@ -278,7 +278,7 @@ export async function fetchAlphaRelease(fetchImpl: typeof fetch = fetch): Promis
 /** GBRA-175: one named release (the stable channel's), in the same shape as the latest release. */
 export function fetchReleaseByTag(tag: string, fetchImpl: typeof fetch = fetch): Promise<{ tag: string; assets: ReleaseAsset[] } | null> {
   if (!isValidReleaseTag(tag)) return Promise.resolve(null);
-  return fetchReleaseJson(`https://api.github.com/repos/garrytan/gbrain/releases/tags/${encodeURIComponent(tag)}`, fetchImpl, tag);
+  return fetchReleaseJson(`https://api.github.com/repos/garrytan/tenxbrain/releases/tags/${encodeURIComponent(tag)}`, fetchImpl, tag);
 }
 
 async function fetchReleaseJson(
@@ -288,7 +288,7 @@ async function fetchReleaseJson(
 ): Promise<{ tag: string; assets: ReleaseAsset[] } | null> {
   try {
     const res = await fetchImpl(url, {
-      headers: { 'User-Agent': 'gbrain-self-upgrade' },
+      headers: { 'User-Agent': 'tenxbrain-self-upgrade' },
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) return null;
@@ -341,7 +341,7 @@ async function readResponseBounded(res: Response, maxBytes: number): Promise<Buf
 
 export async function defaultFetchTextAsset(url: string, maxBytes: number): Promise<Buffer> {
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'gbrain-self-upgrade' },
+    headers: { 'User-Agent': 'tenxbrain-self-upgrade' },
     redirect: 'follow',
     signal: AbortSignal.timeout(30_000),
   });
@@ -353,7 +353,7 @@ export async function defaultFetchTextAsset(url: string, maxBytes: number): Prom
 
 export async function defaultDownload(url: string, destPath: string, maxBytes: number = MAX_BINARY_DOWNLOAD_BYTES): Promise<void> {
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'gbrain-self-upgrade' },
+    headers: { 'User-Agent': 'tenxbrain-self-upgrade' },
     redirect: 'follow',
     signal: AbortSignal.timeout(120_000),
   });
@@ -415,7 +415,7 @@ function defaultSmoke(stagedPath: string): boolean {
       timeout: VERSION_PROBE_TIMEOUT_MS,
       killSignal: 'SIGKILL',
     });
-    return /gbrain\s/i.test(out);
+    return /tenxbrain\s/i.test(out);
   } catch {
     return false;
   }
@@ -429,8 +429,8 @@ export function defaultCheckVersion(stagedPath: string, expectedVersion: string)
       killSignal: 'SIGKILL',
     });
     // Exact version token match: prevents prefix collisions such as
-    // "gbrain 0.42.67.0" falsely matching expected version "0.42.6".
-    const match = /\bgbrain\s+v?(\d+\.\d+\.\d+(?:\.\d+)?)\b/i.exec(out);
+    // "tenxbrain 0.42.67.0" falsely matching expected version "0.42.6".
+    const match = /\btenxbrain\s+v?(\d+\.\d+\.\d+(?:\.\d+)?)\b/i.exec(out);
     return match !== null && match[1] === expectedVersion.replace(/^v/, '');
   } catch {
     return false;
@@ -442,17 +442,17 @@ function defaultArchiveSupported(platform: NodeJS.Platform): boolean {
 }
 
 /**
- * Unpack only the `gbrain` entry into a private directory beside `destPath`, require a single-link regular file,
+ * Unpack only the `tenxbrain` entry into a private directory beside `destPath`, require a single-link regular file,
  * lock mode to 0600 before fsync, then move it to `destPath`. -o (no-same-owner in both GNU tar and bsdtar) keeps a
  * root-run update from taking the build runner's uid.
  */
 export function defaultExtractArchive(archivePath: string, destPath: string): void {
-  const dir = mkdtempSync(join(dirname(destPath), '.gbrain-unpack.'));
+  const dir = mkdtempSync(join(dirname(destPath), '.tenxbrain-unpack.'));
   try {
-    execFileSync('tar', ['-xJof', archivePath, '-C', dir, 'gbrain'], { stdio: 'ignore', timeout: 120_000 });
-    const out = join(dir, 'gbrain');
+    execFileSync('tar', ['-xJof', archivePath, '-C', dir, 'tenxbrain'], { stdio: 'ignore', timeout: 120_000 });
+    const out = join(dir, 'tenxbrain');
     const st = lstatSync(out);
-    if (!st.isFile() || st.nlink !== 1) throw new Error('archive entry gbrain is not a single-link regular file');
+    if (!st.isFile() || st.nlink !== 1) throw new Error('archive entry tenxbrain is not a single-link regular file');
     chmodSync(out, 0o600);
     const fd = openSync(out, 'r+');
     try {
@@ -536,7 +536,7 @@ export async function defaultFetchAttestation(
     try {
       const res = await fetch(`${ATTESTATION_API_BASE}${digest}`, {
         headers: {
-          'User-Agent': 'gbrain-self-upgrade',
+          'User-Agent': 'tenxbrain-self-upgrade',
           Accept: 'application/vnd.github+json',
           ...(auth ? { Authorization: `Bearer ${token}` } : {}),
         },
@@ -659,7 +659,7 @@ function probeInstalledBinaryVersion(
       timeout: timeoutMs,
       killSignal: 'SIGKILL',
     });
-    const version = /\bgbrain\s+v?(\d+\.\d+\.\d+(?:\.\d+)?)\b/i.exec(out)?.[1] ?? null;
+    const version = /\btenxbrain\s+v?(\d+\.\d+\.\d+(?:\.\d+)?)\b/i.exec(out)?.[1] ?? null;
     if (version) return { ok: true, version };
     return { ok: false, timedOut: false, detail: 'unrecognized --version output' };
   } catch (err) {
@@ -897,7 +897,7 @@ export async function runBinarySelfUpdate(
   // be symlink-hijacked, and stale cleanup never touches operator directories.
   let stageDir: string;
   try {
-    stageDir = mkdtempSync(join(dirname(swapTarget), '.gbrain-stage-'));
+    stageDir = mkdtempSync(join(dirname(swapTarget), '.tenxbrain-stage-'));
     const markerFd = openSync(join(stageDir, STAGE_OWNER_MARKER), 'wx', 0o600);
     try {
       writeFileSync(markerFd, STAGE_OWNER_CONTENT, 'utf8');
@@ -1074,7 +1074,7 @@ async function commitStagedBinaryWithLock(params: {
       return {
         ok: false,
         reason: 'replace_failed',
-        error: 'Another gbrain upgrade is currently replacing this binary; retry shortly',
+        error: 'Another tenxbrain upgrade is currently replacing this binary; retry shortly',
         asset: assetName,
         targetVersion,
       };
@@ -1125,7 +1125,7 @@ async function commitStagedBinaryWithLock(params: {
         return {
           ok: false,
           reason: 'replace_failed',
-          error: 'Another gbrain upgrade is currently replacing this binary; retry shortly',
+          error: 'Another tenxbrain upgrade is currently replacing this binary; retry shortly',
           asset: assetName,
           targetVersion,
         };
@@ -1206,10 +1206,10 @@ async function commitStagedBinaryWithLock(params: {
 }
 
 const STALE_STAGE_MAX_AGE_MS = 60 * 60 * 1000;
-const STAGE_OWNER_MARKER = '.gbrain-self-update-stage';
-const STAGE_OWNER_CONTENT = '{"owner":"gbrain-binary-self-update","v":1}\n';
-const STAGE_OWNED_FILE_RE = /^gbrain-[a-z0-9-]+(?:\.tar\.xz)?$/;
-const STAGE_OWNED_UNPACK_DIR_RE = /^\.gbrain-unpack\.[A-Za-z0-9._-]+$/;
+const STAGE_OWNER_MARKER = '.tenxbrain-self-update-stage';
+const STAGE_OWNER_CONTENT = '{"owner":"tenxbrain-binary-self-update","v":1}\n';
+const STAGE_OWNED_FILE_RE = /^tenxbrain-[a-z0-9-]+(?:\.tar\.xz)?$/;
+const STAGE_OWNED_UNPACK_DIR_RE = /^\.tenxbrain-unpack\.[A-Za-z0-9._-]+$/;
 
 function canonicalTargetForLock(swapTarget: string): { dir: string; canonicalPath: string } {
   const resolved = resolveSwapTarget(swapTarget);
@@ -1234,11 +1234,11 @@ function canonicalTargetForLock(swapTarget: string): { dir: string; canonicalPat
 export function swapLockPathForTarget(swapTarget: string): string {
   const { dir, canonicalPath } = canonicalTargetForLock(swapTarget);
   const digest = createHash('sha256').update(basename(canonicalPath)).digest('hex').slice(0, 32);
-  return join(dir, `.gbrain-swap-${digest}.lock`);
+  return join(dir, `.tenxbrain-swap-${digest}.lock`);
 }
 
 /**
- * Legacy pre-GST-5160 swap lock path under `~/.gbrain/locks/`. Acquired after
+ * Legacy pre-GST-5160 swap lock path under `~/.tenxbrain/locks/`. Acquired after
  * the co-located primary lock during rollout so an older in-flight updater and
  * a newly installed updater still serialize their version-check-and-rename
  * critical section when `HOME` is writable; silently skipped on read-only `HOME`.
@@ -1247,7 +1247,7 @@ export function legacyHomeSwapLockPathForTarget(swapTarget: string): string {
   const canonical = resolveSwapTarget(swapTarget);
   const digest = createHash('sha256').update(canonical).digest('hex').slice(0, 32);
   const home = homedir();
-  const baseDir = home ? join(home, '.gbrain') : join(tmpdir(), 'gbrain');
+  const baseDir = home ? join(home, '.tenxbrain') : join(tmpdir(), 'tenxbrain');
   return resolve(baseDir, 'locks', `binary-swap-${digest}.lock`);
 }
 
@@ -1320,7 +1320,7 @@ function formatLockPermissionError(lockPath: string, osError: string): string {
   if (dirGroupWritable && dirGid !== null && st.gid !== dirGid) {
     return `Cannot open upgrade lock ${lockPath} (${osError}${ownerDetail}): lock group (${st.gid}) does not match shared directory group (${dirGid}); re-run as uid ${st.uid} or align group/permissions on ${lockPath} (do not unlink an active lock)`;
   }
-  return `Cannot open upgrade lock ${lockPath} (${osError}${ownerDetail}): re-run as uid ${st.uid} or fix permissions on ${lockPath} once no other gbrain upgrade is running`;
+  return `Cannot open upgrade lock ${lockPath} (${osError}${ownerDetail}): re-run as uid ${st.uid} or fix permissions on ${lockPath} once no other tenxbrain upgrade is running`;
 }
 
 function isLegacyHomeLockIgnorableError(err: unknown): boolean {
@@ -1386,7 +1386,7 @@ function sweepStaleStageDirs(dir: string): void {
   }
   const now = Date.now();
   for (const entry of entries) {
-    if (!entry.startsWith('.gbrain-stage-')) continue;
+    if (!entry.startsWith('.tenxbrain-stage-')) continue;
     const full = join(dir, entry);
     try {
       const st = lstatSync(full);
@@ -1410,7 +1410,7 @@ function sweepStaleStageDirs(dir: string): void {
           const unpackEntries = readdirSync(childPath);
           const unpackFiles: string[] = [];
           for (const unpackChild of unpackEntries) {
-            if (unpackChild !== 'gbrain') {
+            if (unpackChild !== 'tenxbrain') {
               allOwned = false;
               break;
             }

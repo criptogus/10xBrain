@@ -28,7 +28,7 @@ afterEach(() => {
 
 /** Build a fixture procDir: { pid: statLine } (plus junk entries). */
 function makeProcDir(entries: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-pid1-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-pid1-'));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   for (const [pid, stat] of Object.entries(entries)) {
     mkdirSync(join(dir, pid));
@@ -46,7 +46,7 @@ const stat = (pid: number, comm: string, state: string, ppid: number) =>
 describe('scanZombieChildren', () => {
   test('finds only Z-state children of self', () => {
     const dir = makeProcDir({
-      '1': stat(1, 'gbrain', 'S', 0),
+      '1': stat(1, 'tenxbrain', 'S', 0),
       '42': stat(42, 'dead-worker', 'Z', 1),   // zombie child of pid 1 ✓
       '43': stat(43, 'live-worker', 'S', 1),   // alive
       '44': stat(44, 'other-zombie', 'Z', 99), // zombie of someone else
@@ -122,8 +122,8 @@ describe('installPid1OrphanReaper — gates', () => {
     expect(installPid1OrphanReaper({ platform: 'linux', selfPid: 4242 })).toBe(false);
   });
 
-  test('GBRAIN_PID1_REAP=0 off-switch wins', async () => {
-    await withEnv({ GBRAIN_PID1_REAP: '0' }, () => {
+  test('TENX_PID1_REAP=0 off-switch wins', async () => {
+    await withEnv({ TENX_PID1_REAP: '0' }, () => {
       expect(installPid1OrphanReaper({ platform: 'linux', selfPid: 1 })).toBe(false);
     });
   });

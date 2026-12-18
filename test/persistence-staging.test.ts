@@ -31,8 +31,8 @@ let hostId: string;
 let home: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
-  home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-staging-tests-')));
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-staging-tests-')));
+  await withEnv({ TENX_HOME: home }, async () => {
     hostId = localHostId();
     const engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); engines.push(engine);
     if (process.env.DATABASE_URL) {
@@ -83,7 +83,7 @@ async function bytes(f: Fixture) {
   return Number(row.recovery_bytes);
 }
 
-test('journaled flush failure removes owned stage and releases accounting only after rollback', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('journaled flush failure removes owned stage and releases accounting only after rollback', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const cases of fixtures) {
     const f = cases[0]; const { row, prepared } = await accepted(f);
     let stage: string | undefined;
@@ -107,7 +107,7 @@ test('journaled flush failure removes owned stage and releases accounting only a
 }));
 
 for (const [index, suffix] of [[7, ['page.md']], [8, ['missing', 'page.md']]] as const) {
-  test(`blocked file ancestor settles failed publication and releases its worktree (${index})`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test(`blocked file ancestor settles failed publication and releases its worktree (${index})`, async () => withEnv({ TENX_HOME: home }, async () => {
     for (const cases of fixtures) {
       const f = cases[index]; const { row, prepared } = await accepted(f);
       const blocker = join(f.root, 'blocked'); writeFileSync(blocker, 'preserved blocker');
@@ -136,7 +136,7 @@ for (const [index, suffix] of [[7, ['page.md']], [8, ['missing', 'page.md']]] as
 }
 
 for (const [index, unexpected] of [[1, 'rep'], [2, 'unknown bytes']] as const) {
-  test(`unexpected/partial staging is retained without releasing recovery capacity (${index})`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test(`unexpected/partial staging is retained without releasing recovery capacity (${index})`, async () => withEnv({ TENX_HOME: home }, async () => {
     for (const cases of fixtures) {
       const f = cases[index]; const { row, prepared } = await accepted(f); let stage = '';
       const done = await publishMutation(f.engine, row, prepared, hostId, { boundary: async name => {
@@ -156,7 +156,7 @@ for (const [index, unexpected] of [[1, 'rep'], [2, 'unknown bytes']] as const) {
   }));
 }
 
-test('terminal recovery survives index upgrade and fences its worktree until staging cleanup completes', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('terminal recovery survives index upgrade and fences its worktree until staging cleanup completes', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const cases of fixtures) {
     const f = cases[3]; const { row, prepared } = await accepted(f); let stage = '';
     const done = await publishMutation(f.engine, row, prepared, hostId, { boundary: async name => {
@@ -234,7 +234,7 @@ test('terminal recovery survives index upgrade and fences its worktree until sta
   }
 }));
 
-test('legacy recovery gains durable restoration staging before rewriting the old file', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('legacy recovery gains durable restoration staging before rewriting the old file', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const cases of fixtures) {
     const f = cases[4]; const { row } = await accepted(f);
     await prepareRecovery(f.engine, row, { version: 1, path: f.path, root: f.root, before: Buffer.from('original').toString('base64'),
@@ -247,7 +247,7 @@ test('legacy recovery gains durable restoration staging before rewriting the old
   }
 }));
 
-test('withdrawal mirror staging preserves unexpected bytes and only finishes forward', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('withdrawal mirror staging preserves unexpected bytes and only finishes forward', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const cases of fixtures) {
     const f = cases[5]; const { row } = await accepted(f);
     await f.engine.transaction(tx => withCoordinatedWrite(tx, [f.sourceId], () => tx.putPage('page',
@@ -278,7 +278,7 @@ test('withdrawal mirror staging preserves unexpected bytes and only finishes for
   }
 }));
 
-test('journaled long target name commits file and page and releases recovery accounting (#5861)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('journaled long target name commits file and page and releases recovery accounting (#5861)', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const cases of fixtures) {
     const f = cases[9];
     f.path = join(f.root, 'm'.repeat(212) + '.md');
@@ -294,7 +294,7 @@ test('journaled long target name commits file and page and releases recovery acc
   }
 }));
 
-test('populated legacy deletion journal reserves a short restoration stage before restoring (#5861)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('populated legacy deletion journal reserves a short restoration stage before restoring (#5861)', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const cases of fixtures) {
     const f = cases[10];
     f.path = join(f.root, 'm'.repeat(212) + '.md');
@@ -320,7 +320,7 @@ test('populated legacy deletion journal reserves a short restoration stage befor
   }
 }));
 
-test('populated legacy withdrawal journal reserves a short stage and finishes only forward (#5861)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('populated legacy withdrawal journal reserves a short stage and finishes only forward (#5861)', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const cases of fixtures) {
     const f = cases[11];
     f.path = join(f.root, 'm'.repeat(212) + '.md'); writeFileSync(f.path, 'original');

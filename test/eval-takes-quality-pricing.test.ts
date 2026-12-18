@@ -37,13 +37,13 @@ describe('getPricing — canonical table', () => {
     expect(getPricing('openai:gpt-4o', overrides)).toEqual({ input_per_1m: 0.5, output_per_1m: 0.5 });
   });
 
-  test('opus 4.7 priced at $5/$25 (regression: was a stale $15/$75) — gbrain#1819', () => {
+  test('opus 4.7 priced at $5/$25 (regression: was a stale $15/$75) — tenxbrain#1819', () => {
     const p = getPricing('anthropic:claude-opus-4-7')!;
     expect(p.input_per_1m).toBeCloseTo(5.0, 5);
     expect(p.output_per_1m).toBeCloseTo(25.0, 5);
   });
 
-  test('opus 4.8 is supported and priced $5/$25 — gbrain#1819', () => {
+  test('opus 4.8 is supported and priced $5/$25 — tenxbrain#1819', () => {
     const p = getPricing('anthropic:claude-opus-4-8')!;
     expect(p.input_per_1m).toBeCloseTo(5.0, 5);
     expect(p.output_per_1m).toBeCloseTo(25.0, 5);
@@ -57,22 +57,22 @@ describe('getPricing — canonical table', () => {
 });
 
 describe('unpriced models', () => {
-  test('under a user cap: no_pricing refusal whose fix registers the rate with gbrain pricing set', () => {
+  test('under a user cap: no_pricing refusal whose fix registers the rate with tenxbrain pricing set', () => {
     const e = unpricedUnderCapError('foo:bar', 2);
     expect(e.code).toBe('no_pricing');
     expect(e.message).toContain('foo:bar');
     expect(e.message).toContain('$2.00 cost cap');
     expect(e.fix!.argv).toEqual([
-      'gbrain', 'pricing', 'set', 'foo:bar',
+      'tenxbrain', 'pricing', 'set', 'foo:bar',
       '--input', '<usd-per-1M-input-tokens>', '--output', '<usd-per-1M-output-tokens>',
       '--source', '<pricing-page-url>',
     ]);
     expect(e.fix!.inputs!.map(i => i.name)).toEqual(['usd-per-1M-input-tokens', 'usd-per-1M-output-tokens', 'pricing-page-url']);
-    expect(e.fix!.verify).toEqual({ argv: ['gbrain', 'pricing', 'list'] });
+    expect(e.fix!.verify).toEqual({ argv: ['tenxbrain', 'pricing', 'list'] });
   });
 
   test('without a cap: the warning names the registration command', () => {
-    expect(unpricedWarning('foo:bar')).toContain('gbrain pricing set foo:bar --input');
+    expect(unpricedWarning('foo:bar')).toContain('tenxbrain pricing set foo:bar --input');
   });
 });
 

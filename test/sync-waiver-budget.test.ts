@@ -27,7 +27,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-waiver-budget-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-waiver-budget-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -69,7 +69,7 @@ test('syncPreparationBudgetMs: the documented default, a configured value, a mal
   expect(await syncPreparationBudgetMs(failing)).toBe(SYNC_PREPARATION_DEFAULT_MS);
 });
 
-test('forced probe: under a 1 ms budget the waiver screen cannot decide, so a full re-sync admits every unchanged file instead of waiving it', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('forced probe: under a 1 ms budget the waiver screen cannot decide, so a full re-sync admits every unchanged file instead of waiving it', () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) await probe(engine);
 }), 240_000);
 

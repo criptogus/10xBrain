@@ -18,9 +18,9 @@ import { importFromContent } from '../src/core/import-file.ts';
 import { extractPageLinks, makeResolver } from '../src/core/link-extraction.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-// A brain that boosts transcripts (GBRAIN_SOURCE_BOOST) lets a transcript that
+// A brain that boosts transcripts (TENX_SOURCE_BOOST) lets a transcript that
 // repeats a term clear the live keyword step's 0.8 score bar, as in the report.
-const BOOSTED = { GBRAIN_SOURCE_BOOST: 'conversations/:2.5' };
+const BOOSTED = { TENX_SOURCE_BOOST: 'conversations/:2.5' };
 
 let engine: PGLiteEngine;
 

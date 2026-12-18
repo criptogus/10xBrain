@@ -1,5 +1,5 @@
 /**
- * GBRA-156: the next command `gbrain sources add` prints when a new
+ * GBRA-156: the next command `tenxbrain sources add` prints when a new
  * non-federated source leaves the no-grant floor holding no page.
  *
  * A remote token or agent connection with no source grant reads the default
@@ -29,7 +29,7 @@ export async function noGrantFloorNext(engine: BrainEngine, id: string): Promise
   const [row] = await engine.executeRaw<{ holds: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM pages p WHERE p.source_id = ANY($1::text[]) AND p.deleted_at IS NULL${visible}) AS holds`, [floor]);
   if (row?.holds) return null;
-  const argv = ['gbrain', 'sources', 'federate', id];
+  const argv = ['tenxbrain', 'sources', 'federate', id];
   return {
     command: argv.join(' '),
     argv,
@@ -44,21 +44,21 @@ export function notInDefaultSearchNotice(id: string, shared: boolean, ask = shar
     kind: 'info',
     why: `The source "${id}" is not federated, so it is not in default search: a search, query or recall that names no source leaves its pages out, and a remote token or agent connection with no source grant cannot read them.`
       + (shared ? ' This brain serves several people or is not marked personal, so a new source stays out until someone chooses to add it.' : '')
-      + ` To share it with every connection that reads default search, run \`gbrain sources federate ${id}\`; to share it with one token, \`gbrain auth rescope --token <name> --sources ${id}\`. A source meant to stay private needs nothing.`,
+      + ` To share it with every connection that reads default search, run \`tenxbrain sources federate ${id}\`; to share it with one token, \`tenxbrain auth rescope --token <name> --sources ${id}\`. A source meant to stay private needs nothing.`,
     fix: {
-      argv: ['gbrain', 'sources', 'federate', id],
+      argv: ['tenxbrain', 'sources', 'federate', id],
       consent: [],
       actor: 'agent',
       ...(ask ? { ask_user: true as const } : {}),
       requires_exclusive: false,
       why: 'Adds the source to default search and to what connections with no source grant can read.',
-      verify: { argv: ['gbrain', 'sources', 'list', '--json'] },
+      verify: { argv: ['tenxbrain', 'sources', 'list', '--json'] },
     },
     ...(ask ? { user_message: `Should the source "${id}" be shared with every connection that reads this brain's default search? If yes, the command shown adds it. If it is meant for one person or a few connections, leave it as it is.` } : {}),
   };
 }
 
-/** After `gbrain sync --source <id>`: the same notice when that source holds pages and its federated setting is unset. */
+/** After `tenxbrain sync --source <id>`: the same notice when that source holds pages and its federated setting is unset. */
 export async function syncOutOfSearchNotice(engine: BrainEngine, args: string[]): Promise<Notice | null> {
   if (args[0] === 'status' || args[0] === 'unblock' || args.includes('--dry-run')) return null;
   const id = args.find((_, i) => args[i - 1] === '--source');
@@ -91,7 +91,7 @@ export async function reportAddOutcome(input: { id: string; chosen: boolean | nu
   }
   if (input.chosen != null) return undefined;
   if (input.federated) {
-    input.say(`  this brain serves one person, so a new source joins default search; \`gbrain sources unfederate ${input.id}\` takes it out`);
+    input.say(`  this brain serves one person, so a new source joins default search; \`tenxbrain sources unfederate ${input.id}\` takes it out`);
     return undefined;
   }
   const notice = notInDefaultSearchNotice(input.id, true);

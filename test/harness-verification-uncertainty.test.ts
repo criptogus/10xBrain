@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { verifyHarnessConnection, type VerificationPeer } from '../src/core/harness/verify.ts';
 import type { HarnessCredentials } from '../src/core/harness/credentials.ts';
 
-const credentials: HarnessCredentials = { version: 1, client_id: 'gbrain_cl_verifier_fixture', mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', access_token: 'fixture-token', source_id: 'default', profile: 'delegating-agent' };
+const credentials: HarnessCredentials = { version: 1, client_id: 'tenxbrain_cl_verifier_fixture', mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', access_token: 'fixture-token', source_id: 'default', profile: 'delegating-agent' };
 function peer(mode: 'lost_submission' | 'stalled_write' | 'pending_write' | 'cancel_not_terminal') {
   const calls: string[] = [];
   let fact: string | undefined;

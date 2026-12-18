@@ -1,6 +1,6 @@
 /**
  * #9888 / #10236: a per-source opt-out from provider-based atom extraction. `sources.config.extract_atoms = false`
- * (`gbrain sources set-extract-atoms <id> off`) keeps every page and transcript of that source away from the chat model:
+ * (`tenxbrain sources set-extract-atoms <id> off`) keeps every page and transcript of that source away from the chat model:
  * page discovery and the backlog count skip the source (so autopilot's auto-drain, `dream --drain` and doctor never
  * queue it), and the phase itself skips before it reads any input. The pages stay synced, indexed and searchable.
  * Unset or true is today's behavior. A per-page `extract_atoms: false` in frontmatter (connector-atoms.ts) still works
@@ -26,7 +26,7 @@ export async function sourceAtomPolicySkip(engine: Pick<BrainEngine, 'getSource'
   try {
     const row = await engine.getSource(sourceId);
     if (!row || !extractAtomsOffConfig(row.config)) return null;
-    return { summary: `source ${sourceId} has extract_atoms off (gbrain sources set-extract-atoms ${sourceId} on includes it)`,
+    return { summary: `source ${sourceId} has extract_atoms off (tenxbrain sources set-extract-atoms ${sourceId} on includes it)`,
       details: { reason: 'source_extract_atoms_off', source_id: sourceId } };
   } catch (err) {
     rethrowCapabilityRefusal(err);
@@ -56,6 +56,6 @@ export async function withSourcePolicyNote(engine: BrainEngine, check: Check, so
   }
   if (!excluded.length) return check;
   const total = excluded.reduce((sum, row) => sum + row.backlog, 0);
-  const note = `${total} page(s) in a source with extract_atoms off are not counted (${excluded.map(row => row.source_id).join(', ')}; gbrain sources set-extract-atoms <id> on includes one)`;
+  const note = `${total} page(s) in a source with extract_atoms off are not counted (${excluded.map(row => row.source_id).join(', ')}; tenxbrain sources set-extract-atoms <id> on includes one)`;
   return { ...check, message: `${check.message}; ${note}`, details: { ...check.details, policy_excluded: total, policy_excluded_by_source: excluded } };
 }

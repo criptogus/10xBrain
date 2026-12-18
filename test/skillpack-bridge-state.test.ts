@@ -37,7 +37,7 @@ const KEY = {
   dest: '/tmp/fake-skills',
   persona: 'coding-agent',
   mode: 'full' as const,
-  gbrainVersion: '0.0.0-test',
+  tenxbrainVersion: '0.0.0-test',
   nowIso: '2026-08-16T00:00:00Z',
 };
 
@@ -64,7 +64,7 @@ describe('load/save', () => {
     const path = tmpState();
     writeFileSync(path, '{not json');
     expect(loadBridgeState({ statePath: path }).entries).toEqual([]);
-    writeFileSync(path, JSON.stringify({ schema_version: 'gbrain-skillpack-bridge-v999', entries: [{}] }));
+    writeFileSync(path, JSON.stringify({ schema_version: 'tenxbrain-skillpack-bridge-v999', entries: [{}] }));
     expect(loadBridgeState({ statePath: path }).entries).toEqual([]);
   });
 });
@@ -128,7 +128,7 @@ describe('per-entry fail-open (shape-corrupt entries degrade, never crash)', () 
           { harness: 'claude-code', dest: '/x' }, // missing written
           { harness: 'claude-code', dest: '/y', written: [] }, // written not an object
           { harness: 'claude-code', dest: '/z', written: { alpha: { mode: 'full' } } }, // record missing files
-          { harness: 'claude-code', dest: '/ok', written: { alpha: { mode: 'full', files: { a: 'h' } } }, last_persona: null, last_mode: 'full', gbrain_version: 'v', installed_at: 't', updated_at: 't' },
+          { harness: 'claude-code', dest: '/ok', written: { alpha: { mode: 'full', files: { a: 'h' } } }, last_persona: null, last_mode: 'full', tenxbrain_version: 'v', installed_at: 't', updated_at: 't' },
         ],
       }),
     );

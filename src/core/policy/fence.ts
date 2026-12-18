@@ -1,5 +1,5 @@
 /**
- * The `gbrain:policy v1` fence: one rules table in an agent_policy page body. Parsing is strict:
+ * The `tenxbrain:policy v1` fence: one rules table in an agent_policy page body. Parsing is strict:
  * an unknown verb, decision, recipient class, window or a malformed limit makes the whole fence
  * malformed, reported with its line and column, and a malformed fence's own rules are never served.
  * The canonical form (renderPolicyFence) is what the approval digest covers.
@@ -8,8 +8,8 @@ import { createHash } from 'node:crypto';
 import { isAgentVerb, isRecipientClass, type AgentVerb, type RecipientClass } from '../agent-verbs.ts';
 import { escapeFenceCell, isSeparatorRow, parseRowCells } from '../fence-shared.ts';
 
-export const POLICY_FENCE_BEGIN = '<!--- gbrain:policy:v1:begin -->';
-export const POLICY_FENCE_END = '<!--- gbrain:policy:v1:end -->';
+export const POLICY_FENCE_BEGIN = '<!--- tenxbrain:policy:v1:begin -->';
+export const POLICY_FENCE_END = '<!--- tenxbrain:policy:v1:end -->';
 export const POLICY_COLUMNS = ['id', 'verb', 'decision', 'when', 'limit', 'window', 'merchant', 'note'] as const;
 /**
  * The optional ninth column: `none` on an allow rule means the owner lets the agent act without asking each time, the
@@ -66,8 +66,8 @@ export function parsePolicyFence(body: string): PolicyParse & { present: boolean
   const begin = body.indexOf(POLICY_FENCE_BEGIN);
   const end = body.indexOf(POLICY_FENCE_END);
   if (begin === -1 && end === -1) {
-    const near = body.indexOf('gbrain:policy');
-    if (near !== -1) return { ok: false, present: true, error: { ...lineColumn(body, near), message: `found "gbrain:policy" but not the exact markers ${POLICY_FENCE_BEGIN} … ${POLICY_FENCE_END}` } };
+    const near = body.indexOf('tenxbrain:policy');
+    if (near !== -1) return { ok: false, present: true, error: { ...lineColumn(body, near), message: `found "tenxbrain:policy" but not the exact markers ${POLICY_FENCE_BEGIN} … ${POLICY_FENCE_END}` } };
     return { ok: true, present: false, rules: [] };
   }
   if (begin === -1 || end === -1 || end < begin) {

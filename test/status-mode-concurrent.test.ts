@@ -1,5 +1,5 @@
 /**
- * Roadmap PR 2: gbrain_status for lock_held (src/mcp/status-mode.ts). A second stdio serve on a brain another agent
+ * Roadmap PR 2: tenxbrain_status for lock_held (src/mcp/status-mode.ts). A second stdio serve on a brain another agent
  * session's stdio serve holds (Claude Code and Codex open at once) is the ordinary case: the answer names the owner's
  * PID and start time, says nothing needs fixing and carries expected: true. A shared HTTP server or a non-serve
  * process holding the brain keeps the plain answer, with no expected flag. The decisions are unchanged.

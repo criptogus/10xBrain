@@ -47,7 +47,7 @@ export const LEDGER_RAW_SCAN_MAX = LEDGER_SCAN_MAX * 10;
 const SCAN_BATCH = 500;
 /** The earliest a ledger read reaches back, in days; an older since is clamped to it. */
 export const MAX_SINCE_DAYS = 3660;
-const RESERVE_LOCK_ID = 'gbrain-ledger-reserve';
+const RESERVE_LOCK_ID = 'tenxbrain-ledger-reserve';
 const RESERVE_WAIT_MS = 10_000;
 
 export type LedgerReader = { kind: 'brain' } | { kind: 'member'; identities: readonly (readonly string[])[] } | { kind: 'none' };
@@ -310,8 +310,8 @@ async function entryReaders(engine: BrainEngine, actor: string, ownerOnly?: bool
   if (ownerOnly !== true && !['true', 'on'].includes((await engine.getConfig(LEDGER_OWNER_ONLY_KEY))?.trim().toLowerCase() ?? '')) return undefined;
   if (!ownerMember) {
     throw opError('ledger_owner_member_missing', 'An owner-only entry needs the brain\'s owner member to label it for, and none is named, so nothing was recorded.',
-      'Record it without owner_only, or ask the brain owner to name their member on the brain host (gbrain access owner set <member>).',
-      { fix: { argv: ['gbrain', 'access', 'serves'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the members and whether an owner member is named; changes nothing.' } });
+      'Record it without owner_only, or ask the brain owner to name their member on the brain host (tenxbrain access owner set <member>).',
+      { fix: { argv: ['tenxbrain', 'access', 'serves'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the members and whether an owner member is named; changes nothing.' } });
   }
   return [ownerMember];
 }
@@ -332,7 +332,7 @@ async function writeAction(ctx: OperationContext, slug: string, fm: Record<strin
 }
 
 /**
- * The request ids gbrain's policy hook writes under (hook:<tool_use_id>, hook-late:, hook-settle:, hook-superseded:). Only
+ * The request ids tenxbrain's policy hook writes under (hook:<tool_use_id>, hook-late:, hook-settle:, hook-superseded:). Only
  * the hook (withHookWrite) may use them, so a caller cannot pre-write or shadow the hook's record of a tool call.
  */
 const HOOK_REQUEST_RE = /^hook(-[a-z]+)?:/i;
@@ -341,7 +341,7 @@ export function withHookWrite<T>(fn: () => Promise<T>): Promise<T> {
   return hookWrites.run(true, fn);
 }
 function assertRequestIdAllowed(requestId: string | undefined): void {
-  if (requestId && HOOK_REQUEST_RE.test(requestId) && !hookWrites.getStore()) throw invalid('request_id', 'request_id values that start with hook are written only by gbrain\'s policy hook; pass a UUID of your own');
+  if (requestId && HOOK_REQUEST_RE.test(requestId) && !hookWrites.getStore()) throw invalid('request_id', 'request_id values that start with hook are written only by tenxbrain\'s policy hook; pass a UUID of your own');
 }
 
 /**
@@ -360,7 +360,7 @@ async function hookRecordFor(ctx: OperationContext, toolUseId: string): Promise<
 
 /**
  * The amount a done record replacing `slug` must at least carry when the supersedes chain from `slug` reaches a record
- * gbrain's policy hook wrote (request_id hook:*): the first amount on the chain, a live hold or a done spend. null when
+ * tenxbrain's policy hook wrote (request_id hook:*): the first amount on the chain, a live hold or a done spend. null when
  * the chain reaches no hook record within a few steps.
  */
 async function hookFloor(engine: BrainEngine, slug: string): Promise<{ hook: { slug: string; stored: NonNullable<Awaited<ReturnType<typeof readStored>>> }; amount?: { amount: number; currency: string }; counterparty?: string } | null> {
@@ -494,7 +494,7 @@ export async function logAction(ctx: OperationContext, input: LogActionInput, no
   const money = moneyOf(input) ?? prior?.money ?? settledHold;
   const evidenced = checks.some(c => c.resolved);
   if (money && (money.spent !== undefined || money.saved !== undefined) && !evidenced && money.estimated !== true && status === 'done') {
-    throw opError('money_unevidenced', 'An amount was logged with no evidence gbrain could read and without estimated: true, so nothing was logged.',
+    throw opError('money_unevidenced', 'An amount was logged with no evidence tenxbrain could read and without estimated: true, so nothing was logged.',
       'Add evidence (the slug of a page that shows the amount, such as the saved receipt) or pass estimated: true.', { detail: checks.map(c => c.ref).join(', ') || 'no evidence' });
   }
   // A settled dispatched hold keeps the time it was let through, so the spend stays in the window it happened in.
@@ -556,7 +556,7 @@ export interface ReserveResult extends PolicyCheckAnswer { reservation: { action
 const reserveChains = new WeakMap<object, Promise<unknown>>();
 
 /**
- * The ledger's one reservation lock (an in-process chain plus the gbrain-ledger-reserve db lock): policy_reserve checks
+ * The ledger's one reservation lock (an in-process chain plus the tenxbrain-ledger-reserve db lock): policy_reserve checks
  * and holds under it, and enforcement at dispatch (policy/dispatch-guard.ts) checks caps and claims approvals under it.
  */
 export async function withReservationLock<T>(engine: BrainEngine, fn: () => Promise<T>): Promise<T> {
@@ -637,21 +637,21 @@ export async function policyReserve(ctx: OperationContext, input: ReserveInput, 
 export interface ConfirmResult { action_id: string; claim_basis: 'user_confirmed'; minutes_saved?: number; minutes_confirmed: boolean; unchanged: boolean }
 
 /**
- * gbrain ledger confirm: the owner marks a done action's amounts as confirmed (claim_basis user_confirmed). Its minutes
+ * tenxbrain ledger confirm: the owner marks a done action's amounts as confirmed (claim_basis user_confirmed). Its minutes
  * count as confirmed only when the owner also passes the exact minutes the action records (`minutes`), so a number
  * the owner never saw is never confirmed. Local only.
  */
 export async function confirmAction(ctx: OperationContext, slug: string, opts: { minutes?: number } = {}): Promise<ConfirmResult> {
   const stored = await readStored(ctx.engine, slug);
-  if (!stored) throw opError('action_not_found', `No action ${slug} was found, so nothing was confirmed.`, 'List actions with gbrain ledger entries and pass one action_id.');
+  if (!stored) throw opError('action_not_found', `No action ${slug} was found, so nothing was confirmed.`, 'List actions with tenxbrain ledger entries and pass one action_id.');
   const r = stored.record;
   if (r.action.status !== 'done') throw opError('action_transition_invalid', `${slug} is ${r.action.status}; only a done action is confirmed.`, 'Confirm the action after it is logged done.');
   if (opts.minutes !== undefined && r.minutes_saved === undefined) {
-    throw opError('invalid_params', `${slug} records no minutes saved, so nothing was confirmed.`, `Run gbrain ledger confirm ${slug} without --minutes to confirm its amounts.`);
+    throw opError('invalid_params', `${slug} records no minutes saved, so nothing was confirmed.`, `Run tenxbrain ledger confirm ${slug} without --minutes to confirm its amounts.`);
   }
   if (opts.minutes !== undefined && opts.minutes !== r.minutes_saved) {
     throw opError('invalid_params', `${slug} records ${r.minutes_saved} minutes saved, not ${opts.minutes}, so nothing was confirmed.`,
-      `Check the number with gbrain ledger get ${slug}, then run gbrain ledger confirm ${slug} --minutes ${r.minutes_saved} if it is right.`);
+      `Check the number with tenxbrain ledger get ${slug}, then run tenxbrain ledger confirm ${slug} --minutes ${r.minutes_saved} if it is right.`);
   }
   const minutesConfirmed = r.minutes_confirmed === true || opts.minutes !== undefined;
   const result = { action_id: slug, claim_basis: 'user_confirmed' as const, ...(r.minutes_saved !== undefined ? { minutes_saved: r.minutes_saved } : {}), minutes_confirmed: minutesConfirmed };
@@ -669,9 +669,9 @@ export type LedgerReport =
   | { state: 'complete'; scope: 'brain' | 'yours' | 'none'; since: string; until: string; totals: LedgerTotals; note: string }
   | { state: 'partial'; scope: 'brain' | 'yours'; since: string; until: string; totals: null; code: 'ledger_scan_too_large'; scanned: number; fix: Action };
 
-const TOTALS_NOTE = 'Amounts are split by claim basis: evidenced (a readable page backs it, not checked against the amount), user_confirmed (the user ran gbrain ledger confirm) and estimated. Minutes saved are split into confirmed (the user confirmed that number with gbrain ledger confirm --minutes) and estimated; one action adds at most 480 minutes, and capped says how many were cut.';
+const TOTALS_NOTE = 'Amounts are split by claim basis: evidenced (a readable page backs it, not checked against the amount), user_confirmed (the user ran tenxbrain ledger confirm) and estimated. Minutes saved are split into confirmed (the user confirmed that number with tenxbrain ledger confirm --minutes) and estimated; one action adds at most 480 minutes, and capped says how many were cut.';
 
-/** gbrain ledger and the ledger op: totals for a window over the caller's readable actions, or a partial state with the narrowing fix. */
+/** tenxbrain ledger and the ledger op: totals for a window over the caller's readable actions, or a partial state with the narrowing fix. */
 export async function ledgerReport(engine: BrainEngine, reader: LedgerReader, q: LedgerQuery, now = new Date()): Promise<LedgerReport> {
   const scope = reader.kind === 'brain' ? 'brain' : reader.kind === 'member' ? 'yours' : 'none';
   const window = { since: q.since.toISOString(), until: q.until.toISOString() };
@@ -680,7 +680,7 @@ export async function ledgerReport(engine: BrainEngine, reader: LedgerReader, q:
   if (scan.partial) {
     const days = Math.max(1, Math.floor((q.until.getTime() - q.since.getTime()) / 86_400_000 / 2));
     return { state: 'partial', scope: scope as 'brain' | 'yours', ...window, totals: null, code: 'ledger_scan_too_large', scanned: scan.scanned,
-      fix: { argv: ['gbrain', 'ledger', '--since', `${days}d`, '--json'], mcp: { tool: 'ledger', arguments: { since: `${days}d` } }, consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'ledger', '--since', `${days}d`, '--json'], mcp: { tool: 'ledger', arguments: { since: `${days}d` } }, consent: [], actor: 'agent', requires_exclusive: false,
         why: `More than ${max} actions fall in this window; a shorter since window fits in one read.` } };
   }
   const party = q.counterparty?.trim().toLowerCase();
@@ -730,7 +730,7 @@ export function ledgerEntry(slug: string, r: ActionRecord): LedgerEntry {
 function actionNotFound(what: string): OperationError {
   return opError('ledger_action_not_found', `No action ${what} that you can read was found.`,
     'Pass the action_id log_action or policy_reserve returned, or the request_id you sent with that call; list what you can read with ledger_entries.',
-    { fix: { argv: ['gbrain', 'ledger', 'entries', '--json'], mcp: { tool: 'ledger_entries', arguments: { since: '30d' } }, consent: [], actor: 'agent', requires_exclusive: false,
+    { fix: { argv: ['tenxbrain', 'ledger', 'entries', '--json'], mcp: { tool: 'ledger_entries', arguments: { since: '30d' } }, consent: [], actor: 'agent', requires_exclusive: false,
       why: 'ledger_entries lists the actions you can read, with their action_id.' } });
 }
 
@@ -803,7 +803,7 @@ export async function listLedgerEntries(engine: BrainEngine, reader: LedgerReade
   if (scan.partial) {
     const days = Math.max(1, Math.floor((q.until.getTime() - q.since.getTime()) / 86_400_000 / 2));
     return { state: 'partial', scope: scope as 'brain' | 'yours', ...window, entries: null, code: 'ledger_scan_too_large', scanned: scan.scanned,
-      fix: { argv: ['gbrain', 'ledger', 'entries', '--since', `${days}d`, ...filterArgv(q), '--json'], mcp: { tool: 'ledger_entries', arguments: { since: `${days}d`, ...filterArgs(q) } }, consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'ledger', 'entries', '--since', `${days}d`, ...filterArgv(q), '--json'], mcp: { tool: 'ledger_entries', arguments: { since: `${days}d`, ...filterArgs(q) } }, consent: [], actor: 'agent', requires_exclusive: false,
         why: `More than ${max} actions fall in this window; a shorter since window fits in one read.` } };
   }
   const party = q.counterparty?.trim().toLowerCase();

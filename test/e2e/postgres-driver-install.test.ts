@@ -5,19 +5,19 @@ import { tmpdir } from 'node:os';
 import { keylessBrainEnv } from '../helpers/provider-env.ts';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 
-const enabled = process.env.GBRAIN_TEST_PACKAGE_SMOKE === '1' && !!process.env.DATABASE_URL;
+const enabled = process.env.TENX_TEST_PACKAGE_SMOKE === '1' && !!process.env.DATABASE_URL;
 
 test.skipIf(!enabled)('packed, global, upgraded and compiled distributions use vendored cancellation bytes and complete a harmless job', async () => {
   const root = resolve(import.meta.dir, '../..');
-  const scratch = await mkdtemp(join(tmpdir(), 'gbrain-driver-package-'));
+  const scratch = await mkdtemp(join(tmpdir(), 'tenxbrain-driver-package-'));
   const url = process.env.DATABASE_URL!;
   assertSafeE2eDatabaseUrl(url);
   const started = performance.now();
   const env = keylessBrainEnv(process.env, join(scratch, 'home'), {
     DATABASE_URL: url,
-    GBRAIN_DATABASE_URL: undefined,
-    GBRAIN_DIRECT_DATABASE_URL: undefined,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    TENX_DATABASE_URL: undefined,
+    TENX_DIRECT_DATABASE_URL: undefined,
+    TENX_SKIP_STARTUP_HOOKS: '1',
     BUN_INSTALL: join(scratch, 'bun'),
     BUN_INSTALL_CACHE_DIR: join(scratch, 'cache'),
   });
@@ -32,12 +32,12 @@ test.skipIf(!enabled)('packed, global, upgraded and compiled distributions use v
   };
   try {
     await mkdir(env.HOME, { recursive: true });
-    const packed = join(scratch, 'gbrain.tgz');
+    const packed = join(scratch, 'tenxbrain.tgz');
     await run([process.execPath, 'pm', 'pack', '--ignore-scripts', '--quiet', '--filename', packed], root);
     const install = join(scratch, 'install');
     await mkdir(install);
     await run([process.execPath, 'add', '--ignore-scripts', packed], install);
-    const installed = join(install, 'node_modules/gbrain');
+    const installed = join(install, 'node_modules/tenxbrain');
     expect(await readFile(join(installed, 'vendor/postgres/src/index.js'), 'utf8')).toBe(await readFile(join(root, 'vendor/postgres/src/index.js'), 'utf8'));
     expect(JSON.parse(await readFile(join(installed, 'package.json'), 'utf8')).dependencies.postgres).toBeUndefined();
     for (const [mode, cwd] of [['checkout', root], ['packed', installed]]) {
@@ -45,12 +45,12 @@ test.skipIf(!enabled)('packed, global, upgraded and compiled distributions use v
       expect(output).toContain('"job_status":"completed"');
       console.log(`${mode}: ${output.trim()}`);
     }
-    const globalPackage = process.env.GBRAIN_TEST_GITHUB_PACKAGE ?? packed;
+    const globalPackage = process.env.TENX_TEST_GITHUB_PACKAGE ?? packed;
     await run([process.execPath, 'add', '--ignore-scripts', '--global', globalPackage], install);
-    const globalRoot = join(env.BUN_INSTALL, 'install/global/node_modules/gbrain');
+    const globalRoot = join(env.BUN_INSTALL, 'install/global/node_modules/tenxbrain');
     const globalOutput = await run([process.execPath, '--no-env-file', 'test/fixtures/postgres-package-smoke.ts'], globalRoot);
     expect(globalOutput).toContain('"job_status":"completed"');
-    console.log(`${process.env.GBRAIN_TEST_GITHUB_PACKAGE ? 'github-global' : 'tarball-global'}: ${globalOutput.trim()}`);
+    console.log(`${process.env.TENX_TEST_GITHUB_PACKAGE ? 'github-global' : 'tarball-global'}: ${globalOutput.trim()}`);
     await run([process.execPath, 'add', '--ignore-scripts', 'postgres@3.4.9'], install);
     expect(await run([process.execPath, '--no-env-file', '-e', `
       import assert from 'node:assert/strict';

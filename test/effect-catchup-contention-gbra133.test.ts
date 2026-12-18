@@ -32,7 +32,7 @@ async function contend(engine: BrainEngine, home: string, source: string) {
   const binding = await getWorktreeBinding(engine, source, localHostId());
   const stop = join(home, 'contender.stop'), stats = join(home, 'contender.json');
   const child = spawn(process.execPath, [join(import.meta.dir, 'fixtures', 'worktree-contender.ts'), JSON.stringify(binding), stop, stats],
-    { env: { ...process.env, GBRAIN_HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] });
+    { env: { ...process.env, TENX_HOME: home }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise<void>((resolve, reject) => {
     child.stdout.on('data', chunk => { if (String(chunk).includes('ready')) resolve(); });
     child.on('exit', code => reject(new Error(`the contender exited (${code}) before it held the lock`)));
@@ -97,7 +97,7 @@ describe('GBRA-133 Git effect catch-up under cross-process worktree contention',
       // The streak began 11 minutes ago: the backlog is not progressing.
       await effectSql(engine, `UPDATE persistence_effects SET data=data||jsonb_build_object('busy_since', (now()-interval '11 minutes')::text) WHERE kind='git'`);
       expect(await readStalledCatchups(engine)).toMatchObject([{ source_id: 'default', stalled_effects: 3, busy_effects: 3, busy_retries: 3,
-        fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'] } }]);
+        fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'] } }]);
       const doctor = await checkParkedEffects(engine);
       expect(doctor.status).toBe('warn');
       expect(doctor.message).toContain('Catch-up not progressing: default 3 effect(s) have waited on a busy canonical worktree');

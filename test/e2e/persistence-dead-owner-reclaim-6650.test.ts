@@ -47,16 +47,16 @@ afterAll(() => { live?.kill('SIGKILL'); });
 
 async function withBrain(run: (ctx: { engine: PostgresEngine; config: HarnessConfig; sources: FixtureSource[] }) => Promise<void>) {
   assertSafeE2eDatabaseUrl(DATABASE_URL);
-  const name = `gbrain_test_dead_owner_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_dead_owner_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(DATABASE_URL, { max: 1, prepare: false, onnotice: () => {} });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   const url = new URL(DATABASE_URL); url.pathname = `/${name}`;
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-dead-owner-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-dead-owner-'));
   const config: HarnessConfig = { kind: 'postgres', root, dataDir: join(root, 'unused'), hostId: randomUUID(),
     seed: 6650, schedules: 0, operations: 0, sourceIds: ['dead-a', 'dead-b', 'dead-c'], principalIds: [randomUUID(), randomUUID(), randomUUID(), randomUUID()] };
   const engine = new PostgresEngine();
   try {
-    await withEnv({ GBRAIN_HOME: root, GBRAIN_PERSISTENCE_FIXTURE_HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root, TENX_PERSISTENCE_FIXTURE_HOME: root }, async () => {
       await engine.connect({ database_url: url.toString(), poolSize: 6 });
       await engine.initSchema();
       selectFixtureHost(config.hostId);

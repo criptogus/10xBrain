@@ -3,7 +3,7 @@
  *
  * Protects: doctor reports every malformed facts or takes fence that waits
  * (held file, stored page, unsynced file) per source, split by planned tier,
- * with the oldest hold and the `gbrain repair fences --source <id>` preview as
+ * with the oldest hold and the `tenxbrain repair fences --source <id>` preview as
  * the fix for every bucket (#6188 PR4); what the next maintenance run repairs
  * is described as "repaired automatically by the next maintenance run" only
  * while one is active, otherwise the preview then the apply; model-tier
@@ -46,9 +46,9 @@ import { LAST_GLOBAL_MAINTENANCE_KEY } from '../src/core/fence-repair/hold-fix.t
 import { LAST_GLOBAL_AT_KEY } from '../src/core/cycle.ts';
 import { cliRenderContext, renderAction } from '../src/core/agent-output.ts';
 
-const T = '<!--- gbrain:takes:begin -->', TE = '<!--- gbrain:takes:end -->';
+const T = '<!--- tenxbrain:takes:begin -->', TE = '<!--- tenxbrain:takes:end -->';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
-const FB = '<!--- gbrain:facts:begin -->', FE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const CLAIM = 'Sentinelclaimzq6 renews yearly', HOLDER = 'Sentinelholderzq6 Example', KIND = 'sentinelkindzq6';
 const SECRETS = [CLAIM, HOLDER, KIND, 'Sentinelclaimzq6', 'Sentinelholderzq6'];
@@ -123,9 +123,9 @@ describe('fence_integrity doctor check', () => {
     expect(check.message).toContain('Model repair caps: $0.30 per page, $1.00 per day ($0.00 spent today).');
     // No maintenance run has completed on this brain: never "repaired automatically", the preview then the apply.
     expect(check.message).toContain('not repaired automatically (no maintenance run has completed in the last 24 h)');
-    expect(check.message).toContain(`Preview: gbrain repair fences --source ${s.id}`);
-    expect(check.fix).toMatchObject({ argv: ['gbrain', 'repair', 'fences', '--source', s.id], actor: 'agent',
-      then: { argv: ['gbrain', 'repair', 'fences', '--source', s.id, '--apply'] } });
+    expect(check.message).toContain(`Preview: tenxbrain repair fences --source ${s.id}`);
+    expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'fences', '--source', s.id], actor: 'agent',
+      then: { argv: ['tenxbrain', 'repair', 'fences', '--source', s.id, '--apply'] } });
     expect(check.fix!.why).toContain('--expect <hash>');
     expect(check.fix!.why).toContain('1 need a manual edit');
     expect(details.auto_repair).toMatchObject({ enabled: true, llm: true, active: false, last_maintenance_at: null });
@@ -140,17 +140,17 @@ describe('fence_integrity doctor check', () => {
     await stored(s.id, 'notes/db-only', DETERMINISTIC);
     const check = await result();
     expect(check.status).toBe('warn');
-    expect(check.fix!.argv).toEqual(['gbrain', 'repair', 'fences', '--source', s.id]);
+    expect(check.fix!.argv).toEqual(['tenxbrain', 'repair', 'fences', '--source', s.id]);
     await engine.setConfig(LAST_GLOBAL_AT_KEY, new Date(NOW.getTime() - 3_600_000).toISOString());
     const active = await result();
     expect(active.message).toContain('The deterministic, resolver and model-tier ones are repaired automatically by the next maintenance run');
-    expect(active.fix).toMatchObject({ argv: ['gbrain', 'repair', 'fences', '--source', s.id] });
+    expect(active.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'fences', '--source', s.id] });
     expect(active.fix!.then).toBeUndefined();
     expect(active.fix!.why).toContain('no action is needed');
     // The maintenance stamp is cycle.ts's key; a stamp older than a day is not an active job, and the pause switch wins.
     expect(LAST_GLOBAL_MAINTENANCE_KEY).toBe(LAST_GLOBAL_AT_KEY);
     await engine.setConfig(LAST_GLOBAL_AT_KEY, new Date(NOW.getTime() - 25 * 3_600_000).toISOString());
-    expect((await result()).fix!.then?.argv).toEqual(['gbrain', 'repair', 'fences', '--source', s.id, '--apply']);
+    expect((await result()).fix!.then?.argv).toEqual(['tenxbrain', 'repair', 'fences', '--source', s.id, '--apply']);
     await engine.setConfig(LAST_GLOBAL_AT_KEY, NOW.toISOString());
     await engine.setConfig('fences.repair.enabled', 'false');
     expect((await result()).message).toContain('not repaired automatically (fences.repair.enabled is false)');
@@ -162,7 +162,7 @@ describe('fence_integrity doctor check', () => {
     await engine.setConfig('fences.repair.llm', 'false');
     const off = await result();
     expect(off.message).toContain('Model repair (Tier 3) is off (fences.repair.llm false), so 1 model-tier fence(s) wait');
-    expect(off.message).toContain('gbrain config set fences.repair.llm true');
+    expect(off.message).toContain('tenxbrain config set fences.repair.llm true');
     expect(off.message).toContain('The deterministic and resolver ones are');
     await engine.unsetConfig('fences.repair.llm');
     await engine.setConfig('fences.repair.max_usd_per_day', '0.1');
@@ -174,7 +174,7 @@ describe('fence_integrity doctor check', () => {
     await ledger.settle(held.reservation.id, 0.1);
     const spent = await fenceIntegrityResult(engine, { timeoutMs: 60_000, now: () => day });
     expect(spent.message).toContain('Today\'s model repair budget is spent ($0.10 of $0.10), so 1 model-tier fence(s) wait until after 00:00 UTC');
-    expect(spent.message).toContain('gbrain config set fences.repair.max_usd_per_day <usd>');
+    expect(spent.message).toContain('tenxbrain config set fences.repair.max_usd_per_day <usd>');
   });
 
   test('the WAVE_CHECKS entry counts details.total, routes to the fences kind and its banner and remote lines say who repairs it, with no path or claim', async () => {
@@ -187,10 +187,10 @@ describe('fence_integrity doctor check', () => {
     const check = await spec.run(engine, { sourceIds: [s.id] });
     expect(spec.count(check.details ?? {})).toBe(2);
     const line = bannerFindingLine({ spec, check, state: 'finding' });
-    expect(line).toBe('[AGENT]   fence_integrity: 2 (not repaired automatically (no maintenance run is active); preview with: gbrain repair fences)');
+    expect(line).toBe('[AGENT]   fence_integrity: 2 (not repaired automatically (no maintenance run is active); preview with: tenxbrain repair fences)');
     await engine.setConfig(LAST_GLOBAL_AT_KEY, new Date().toISOString());
     const active = await spec.run(engine, { sourceIds: [s.id] });
-    expect(bannerFindingLine({ spec, check: active, state: 'finding' })).toBe('[AGENT]   fence_integrity: 2 (repaired automatically by the next maintenance run, except 1 that need a manual edit; preview with: gbrain repair fences)');
+    expect(bannerFindingLine({ spec, check: active, state: 'finding' })).toBe('[AGENT]   fence_integrity: 2 (repaired automatically by the next maintenance run, except 1 that need a manual edit; preview with: tenxbrain repair fences)');
     const remote = (await remoteWaveHandoff(engine, [s.id])).find(entry => entry.name === 'fence_integrity')!;
     expect(remote).toMatchObject({ status: 'warn', details: { host_action: { check_id: 'fence_integrity', state: 'action_required' } } });
     const text = JSON.stringify(remote);
@@ -221,7 +221,7 @@ describe('fence_integrity doctor check', () => {
     const rendered = renderAction(check.fix!, cliRenderContext());
     expect(rendered.next).toBe('report');
     expect(rendered.command).toBeUndefined();
-    expect(rendered.verify).toEqual({ argv: ['gbrain', 'doctor', '--only', 'fence_integrity', '--json'] });
+    expect(rendered.verify).toEqual({ argv: ['tenxbrain', 'doctor', '--only', 'fence_integrity', '--json'] });
     expect(rendered.docs).toContain('write-refusals.md#fence_unrenderable');
     const text = JSON.stringify(check);
     for (const leak of ['Sentinelstruckzq6', 'Sentineltrailingzq6', 'left the board', 'keeps bees', ...SECRETS]) expect(text).not.toContain(leak);
@@ -247,12 +247,12 @@ describe('fence_integrity doctor check', () => {
     expect(check.status).toBe('warn');
     expect((check.details as any).unrenderable_legacy_facts).toEqual({ total: 1, complete: true, pages: [{ source_id: s.id, slug: 'people/alice-example',
       rows: [{ fact_id: Number(legacy.id), reason: 'duplicate_claim', class: 'duplicate_claim' }] }] });
-    expect(check.message).toContain(`1 of them copy a claim their page's facts table already carries (duplicate_claim): gbrain repair duplicate-facts --source ${s.id} previews`);
+    expect(check.message).toContain(`1 of them copy a claim their page's facts table already carries (duplicate_claim): tenxbrain repair duplicate-facts --source ${s.id} previews`);
     expect(check.message).not.toContain('For the other rows there is no safe automatic fix');
     expect(check.message).not.toContain('forget_fact');
     const rendered = renderAction(check.fix!, cliRenderContext());
     expect(rendered.next).toBe('run');
-    expect(rendered.command).toBe(`gbrain repair duplicate-facts --source ${s.id} --json`);
+    expect(rendered.command).toBe(`tenxbrain repair duplicate-facts --source ${s.id} --json`);
     expect(rendered.docs).toContain('repair.md#duplicate-facts');
     expect(JSON.stringify(check)).not.toContain('Clean synthetic fact');
     await engine.executeRaw('DELETE FROM facts WHERE source_id = $1', [s.id]);
@@ -267,7 +267,7 @@ describe('fence_integrity doctor check', () => {
     expect(partial.details).toMatchObject({ total: 0, partial: true });
     expect((partial.details as any).partial_sources).toContain(s.id);
     expect(partial.message).toContain('PARTIAL CENSUS');
-    expect(partial.fix!.argv).toEqual(['gbrain', 'doctor', '--only', 'fence_integrity', '--json']);
+    expect(partial.fix!.argv).toEqual(['tenxbrain', 'doctor', '--only', 'fence_integrity', '--json']);
     expect((await result()).status).toBe('ok');
     // A finished census goes stale when a later scan cannot catch up: still never ok.
     await stored(s.id, 'notes/later', CLEAN);

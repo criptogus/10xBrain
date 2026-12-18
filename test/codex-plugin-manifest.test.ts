@@ -30,7 +30,7 @@ const claudeMarketplace = json('.claude-plugin/marketplace.json');
 const openclawPlugin = json('openclaw.plugin.json');
 const lanes = json('skills/plugin-lanes.json');
 
-const LAUNCHER = './.agents/gbrain-launcher';
+const LAUNCHER = './.agents/tenxbrain-launcher';
 const EXPECTED_ARGS = ['serve', '--surface', 'full', '--source-guard'];
 
 describe('version lockstep (the merge-drift catcher)', () => {
@@ -43,7 +43,7 @@ describe('version lockstep (the merge-drift catcher)', () => {
 
 describe('codex plugin.json', () => {
   test('skill tree and mcp pointers', () => {
-    expect(codexPlugin.name).toBe('gbrain');
+    expect(codexPlugin.name).toBe('tenxbrain');
     expect(codexPlugin.skills).toBe('./plugin/skills/');
     expect(codexPlugin.mcpServers).toBe('./.codex-plugin/mcp.json');
   });
@@ -57,16 +57,16 @@ describe('codex plugin.json', () => {
     expect(i.longDescription.length).toBeGreaterThan(100);
     // The longDescription is the recovery path's storefront: it must carry
     // the pinned install ref and the init requirement.
-    expect(i.longDescription).toContain('github:garrytan/gbrain#stable');
-    expect(i.longDescription).toContain('gbrain init');
+    expect(i.longDescription).toContain('github:garrytan/tenxbrain#stable');
+    expect(i.longDescription).toContain('tenxbrain init');
   });
 });
 
 describe('codex mcp.json', () => {
-  const server = codexMcp.mcpServers?.gbrain;
+  const server = codexMcp.mcpServers?.tenxbrain;
 
   test('exactly one server, exact command/args/cwd', () => {
-    expect(Object.keys(codexMcp.mcpServers)).toEqual(['gbrain']);
+    expect(Object.keys(codexMcp.mcpServers)).toEqual(['tenxbrain']);
     expect(server.command).toBe(LAUNCHER);
     expect(server.args).toEqual(EXPECTED_ARGS);
     expect(server.cwd).toBe('.');
@@ -100,7 +100,7 @@ describe('codex mcp.json', () => {
       for (const match of text.matchAll(/\b([A-Z][A-Z0-9_]*_(?:API_KEY|BASE_URL))\b/g)) derived.add(match[1]);
     }
     // Routing + launcher names the plugin lane depends on.
-    for (const extra of ['GBRAIN_BIN', 'GBRAIN_SOURCE', 'GBRAIN_BRAIN_ID', 'GBRAIN_SURFACE', 'GBRAIN_MCP_FORCE_SURFACE', 'PATH', 'HOME']) {
+    for (const extra of ['TENX_BIN', 'TENX_SOURCE', 'TENX_BRAIN_ID', 'TENX_SURFACE', 'TENX_MCP_FORCE_SURFACE', 'PATH', 'HOME']) {
       derived.add(extra);
     }
     // Bare-token false positives: ALL-CAPS identifiers that match the env
@@ -116,9 +116,9 @@ describe('codex mcp.json', () => {
 
 describe('claude plugin.json', () => {
   test('inline mcpServers with the shared launcher via ${CLAUDE_PLUGIN_ROOT}', () => {
-    const server = claudePlugin.mcpServers?.gbrain;
-    expect(Object.keys(claudePlugin.mcpServers)).toEqual(['gbrain']);
-    expect(server.command).toBe('${CLAUDE_PLUGIN_ROOT}/.agents/gbrain-launcher');
+    const server = claudePlugin.mcpServers?.tenxbrain;
+    expect(Object.keys(claudePlugin.mcpServers)).toEqual(['tenxbrain']);
+    expect(server.command).toBe('${CLAUDE_PLUGIN_ROOT}/.agents/tenxbrain-launcher');
     expect(server.args).toEqual(EXPECTED_ARGS);
     // cwd pinned to the plugin root for guard-premise parity with codex —
     // both lanes' serve cwd is the (source-routing-meaningless) snapshot dir,
@@ -128,27 +128,27 @@ describe('claude plugin.json', () => {
 
   test('skill tree pointer matches the codex lane', () => {
     expect(claudePlugin.skills).toBe('./plugin/skills/');
-    expect(claudePlugin.name).toBe('gbrain');
+    expect(claudePlugin.name).toBe('tenxbrain');
   });
 });
 
 describe('marketplace shape (deliberately asymmetric — prove-before-publish)', () => {
   test('claude marketplace: full plugin + the two persona variants', () => {
-    expect(claudeMarketplace.name).toBe('gbrain');
+    expect(claudeMarketplace.name).toBe('tenxbrain');
     expect(claudeMarketplace.plugins).toHaveLength(3);
     const byName = Object.fromEntries(claudeMarketplace.plugins.map((p: { name: string }) => [p.name, p]));
-    expect(byName['gbrain'].source).toBe('./');
-    expect(byName['gbrain-coding'].source).toBe('./plugin-variants/gbrain-coding');
-    expect(byName['gbrain-daily'].source).toBe('./plugin-variants/gbrain-daily');
+    expect(byName['tenxbrain'].source).toBe('./');
+    expect(byName['tenxbrain-coding'].source).toBe('./plugin-variants/tenxbrain-coding');
+    expect(byName['tenxbrain-daily'].source).toBe('./plugin-variants/tenxbrain-daily');
   });
 
   test('codex marketplace stays at ONE plugin until its multi-plugin observation run', () => {
     // Codex's installer handling of multi-entry marketplaces is unverified —
     // a doc "provisional" flag gates nothing once an entry is installable, so
     // the entries themselves wait for the observation-run follow-up.
-    expect(codexMarketplace.name).toBe('gbrain');
+    expect(codexMarketplace.name).toBe('tenxbrain');
     expect(codexMarketplace.plugins).toHaveLength(1);
-    expect(codexMarketplace.plugins[0].name).toBe('gbrain');
+    expect(codexMarketplace.plugins[0].name).toBe('tenxbrain');
     expect(codexMarketplace.plugins[0].source).toEqual({ source: 'local', path: './' });
   });
 
@@ -160,7 +160,7 @@ describe('marketplace shape (deliberately asymmetric — prove-before-publish)',
       .sort();
     const claudeVariantNames = claudeMarketplace.plugins
       .map((p: { name: string }) => p.name)
-      .filter((n: string) => n !== 'gbrain')
+      .filter((n: string) => n !== 'tenxbrain')
       .sort();
     expect(claudeVariantNames).toEqual(personaPluginNames);
   });
@@ -187,10 +187,10 @@ describe('persona variant trees (committed, generated, self-contained)', () => {
         expect(claudeVariant.skills).toBe('./skills/');
         expect(codexVariant.skills).toBe('./skills/');
         // Same MCP server name as the full plugin (tool names stay
-        // mcp__gbrain__*) — docs say install exactly one gbrain plugin.
-        expect(Object.keys(claudeVariant.mcpServers)).toEqual(['gbrain']);
-        expect(claudeVariant.mcpServers.gbrain.command).toBe('${CLAUDE_PLUGIN_ROOT}/.agents/gbrain-launcher');
-        expect(claudeVariant.mcpServers.gbrain.args).toEqual(EXPECTED_ARGS);
+        // mcp__tenxbrain__*) — docs say install exactly one tenxbrain plugin.
+        expect(Object.keys(claudeVariant.mcpServers)).toEqual(['tenxbrain']);
+        expect(claudeVariant.mcpServers.tenxbrain.command).toBe('${CLAUDE_PLUGIN_ROOT}/.agents/tenxbrain-launcher');
+        expect(claudeVariant.mcpServers.tenxbrain.args).toEqual(EXPECTED_ARGS);
       });
 
       test('mcp.json is byte-identical to the root lane manifest', () => {
@@ -198,9 +198,9 @@ describe('persona variant trees (committed, generated, self-contained)', () => {
       });
 
       test('self-contained launcher, executable', () => {
-        const p = join(ROOT, root, '.agents', 'gbrain-launcher');
+        const p = join(ROOT, root, '.agents', 'tenxbrain-launcher');
         expect(statSync(p).mode & 0o111).toBeGreaterThan(0);
-        expect(readFileSync(p, 'utf8')).toBe(read('.agents/gbrain-launcher'));
+        expect(readFileSync(p, 'utf8')).toBe(read('.agents/tenxbrain-launcher'));
       });
 
       test('skills dirs == persona slugs + shared conventions', () => {
@@ -214,15 +214,15 @@ describe('persona variant trees (committed, generated, self-contained)', () => {
 
       test('README carries the version stamp and the one-plugin rule', () => {
         const readme = read(`${root}/README.md`);
-        expect(readme).toContain(`<!-- gbrain-plugin-tree-stamp: ${pkg.version} -->`);
-        expect(readme).toContain('exactly ONE gbrain plugin');
+        expect(readme).toContain(`<!-- tenxbrain-plugin-tree-stamp: ${pkg.version} -->`);
+        expect(readme).toContain('exactly ONE tenxbrain plugin');
       });
     });
   }
 });
 
 describe('launcher (static)', () => {
-  const launcherPath = join(ROOT, '.agents/gbrain-launcher');
+  const launcherPath = join(ROOT, '.agents/tenxbrain-launcher');
   const text = readFileSync(launcherPath, 'utf8');
 
   test('exists, executable, /bin/sh', () => {
@@ -231,33 +231,33 @@ describe('launcher (static)', () => {
   });
 
   test('carries the sanctioned install ref, never the squatted npm name', () => {
-    expect(text).toContain('github:garrytan/gbrain#stable');
-    expect(text).not.toMatch(/npm install -g gbrain(?!['\w-])(?![^\n]*unrelated)/);
+    expect(text).toContain('github:garrytan/tenxbrain#stable');
+    expect(text).not.toMatch(/npm install -g tenxbrain(?!['\w-])(?![^\n]*unrelated)/);
   });
 
   test('all three manifests reference the shared launcher (#4841)', () => {
-    expect(codexMcp.mcpServers.gbrain.command).toBe(LAUNCHER);
-    expect(claudePlugin.mcpServers.gbrain.command).toBe('${CLAUDE_PLUGIN_ROOT}/.agents/gbrain-launcher');
-    expect(openclawPlugin.mcpServers.gbrain.command).toBe(LAUNCHER);
-    expect(openclawPlugin.mcpServers.gbrain.args).toEqual(['serve']);
+    expect(codexMcp.mcpServers.tenxbrain.command).toBe(LAUNCHER);
+    expect(claudePlugin.mcpServers.tenxbrain.command).toBe('${CLAUDE_PLUGIN_ROOT}/.agents/tenxbrain-launcher');
+    expect(openclawPlugin.mcpServers.tenxbrain.command).toBe(LAUNCHER);
+    expect(openclawPlugin.mcpServers.tenxbrain.args).toEqual(['serve']);
   });
 
   test('the OpenClaw command is a TRACKED file, never a build artifact (#4841)', () => {
     // OpenClaw resolves a `./`-prefixed command against the plugin root; a
-    // gitignored `bin/gbrain` is never in any install layout, so the server
+    // gitignored `bin/tenxbrain` is never in any install layout, so the server
     // silently never spawns. existsSync would pass on any dev box that ran
     // `bun run build` — only git's index tells the truth.
-    const rel = (openclawPlugin.mcpServers.gbrain.command as string).replace(/^\.\//, '');
+    const rel = (openclawPlugin.mcpServers.tenxbrain.command as string).replace(/^\.\//, '');
     const r = spawnSync('git', ['ls-files', '--error-unmatch', rel], { cwd: ROOT, encoding: 'utf8' });
     expect(r.status, `${rel} is not tracked: ${r.stderr}`).toBe(0);
   });
 });
 
 describe('launcher (behavioral — every resolver branch, hermetic HOME)', () => {
-  const launcher = join(ROOT, '.agents/gbrain-launcher');
+  const launcher = join(ROOT, '.agents/tenxbrain-launcher');
 
   // HOME is pinned to a tempdir in EVERY case: without it the ~/.bun/bin
-  // fallback would exec the dev machine's real gbrain against their brain.
+  // fallback would exec the dev machine's real tenxbrain against their brain.
   function run(env: Record<string, string>, args: string[], home: string) {
     return spawnSync(launcher, args, {
       encoding: 'utf8',
@@ -267,30 +267,30 @@ describe('launcher (behavioral — every resolver branch, hermetic HOME)', () =>
   }
 
   function stubDir(): { dir: string; stub: string } {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-launcher-test-'));
-    const stub = join(dir, 'gbrain');
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-test-'));
+    const stub = join(dir, 'tenxbrain');
     writeFileSync(stub, '#!/bin/sh\nprintf \'%s\\n\' "$@"\n');
     chmodSync(stub, 0o755);
     return { dir, stub };
   }
 
   test('(a) miss → exit 127 with the recovery copy', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-launcher-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-home-'));
     try {
       const r = run({}, ['serve'], home);
       expect(r.status).toBe(127);
-      expect(r.stderr).toContain('bun install -g github:garrytan/gbrain#stable');
+      expect(r.stderr).toContain('bun install -g github:garrytan/tenxbrain#stable');
       expect(r.stderr).toContain('setup');
-      expect(r.stderr).toContain('GBRAIN_BIN');
+      expect(r.stderr).toContain('TENX_BIN');
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
-  test('(b) GBRAIN_BIN → exec with the manifest argv + resolution line', () => {
+  test('(b) TENX_BIN → exec with the manifest argv + resolution line', () => {
     const { dir, stub } = stubDir();
     try {
-      const r = run({ GBRAIN_BIN: stub }, EXPECTED_ARGS, dir);
+      const r = run({ TENX_BIN: stub }, EXPECTED_ARGS, dir);
       expect(r.status).toBe(0);
       expect(r.stdout.trim().split('\n')).toEqual(EXPECTED_ARGS);
       expect(r.stderr).toContain(`using ${stub}`);
@@ -299,12 +299,12 @@ describe('launcher (behavioral — every resolver branch, hermetic HOME)', () =>
     }
   });
 
-  test('(c) non-executable GBRAIN_BIN → exit 127 named error', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-launcher-test-'));
+  test('(c) non-executable TENX_BIN → exit 127 named error', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-test-'));
     try {
       const notExec = join(dir, 'notexec');
       writeFileSync(notExec, '');
-      const r = run({ GBRAIN_BIN: notExec }, ['serve'], dir);
+      const r = run({ TENX_BIN: notExec }, ['serve'], dir);
       expect(r.status).toBe(127);
       expect(r.stderr).toContain('not an executable file');
     } finally {
@@ -312,27 +312,27 @@ describe('launcher (behavioral — every resolver branch, hermetic HOME)', () =>
     }
   });
 
-  test('(d) GBRAIN_SURFACE substitutes an existing --surface value', () => {
+  test('(d) TENX_SURFACE substitutes an existing --surface value', () => {
     const { dir, stub } = stubDir();
     try {
-      const r = run({ GBRAIN_BIN: stub, GBRAIN_SURFACE: 'starter' }, EXPECTED_ARGS, dir);
+      const r = run({ TENX_BIN: stub, TENX_SURFACE: 'starter' }, EXPECTED_ARGS, dir);
       expect(r.stdout.trim().split('\n')).toEqual(['serve', '--surface', 'starter', '--source-guard']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  test('(e) GBRAIN_SURFACE appends when argv lacks --surface', () => {
+  test('(e) TENX_SURFACE appends when argv lacks --surface', () => {
     const { dir, stub } = stubDir();
     try {
-      const r = run({ GBRAIN_BIN: stub, GBRAIN_SURFACE: 'verbs' }, ['serve'], dir);
+      const r = run({ TENX_BIN: stub, TENX_SURFACE: 'verbs' }, ['serve'], dir);
       expect(r.stdout.trim().split('\n')).toEqual(['serve', '--surface', 'verbs']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  test('(f) PATH resolution (no GBRAIN_BIN)', () => {
+  test('(f) PATH resolution (no TENX_BIN)', () => {
     const { dir, stub } = stubDir();
     try {
       const r = spawnSync(launcher, ['serve'], {
@@ -348,11 +348,11 @@ describe('launcher (behavioral — every resolver branch, hermetic HOME)', () =>
   });
 
   test('(g) ~/.bun/bin fallback via temp HOME (empty PATH hit)', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-launcher-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-home-'));
     try {
       const bunBin = join(home, '.bun', 'bin');
       spawnSync('mkdir', ['-p', bunBin]);
-      const stub = join(bunBin, 'gbrain');
+      const stub = join(bunBin, 'tenxbrain');
       writeFileSync(stub, '#!/bin/sh\nprintf \'%s\\n\' "$@"\n');
       chmodSync(stub, 0o755);
       const r = run({}, ['serve'], home);
@@ -428,7 +428,7 @@ describe('curated tree membership + scanner guard', () => {
   });
 
   test('generator round-trip: curation record valid + starter_gaps snapshot fresh', () => {
-    const out = mkdtempSync(join(tmpdir(), 'gbrain-plugin-tree-'));
+    const out = mkdtempSync(join(tmpdir(), 'tenxbrain-plugin-tree-'));
     try {
       const r = spawnSync('bun', ['run', join(ROOT, 'scripts/generate-plugin-tree.ts'), '--out', join(out, 'plugin')], {
         encoding: 'utf8',
@@ -470,7 +470,7 @@ describe('generator negative fixtures (a guard that cannot fail is not coverage)
     return spawnSync('bun', ['run', join(ROOT, 'scripts/generate-plugin-tree.ts'), '--out', out], {
       encoding: 'utf8',
       timeout: 60_000,
-      env: { ...process.env, GBRAIN_PLUGIN_TREE_ROOT: root },
+      env: { ...process.env, TENX_PLUGIN_TREE_ROOT: root },
     });
   }
 
@@ -516,7 +516,7 @@ describe('generator negative fixtures (a guard that cannot fail is not coverage)
   // ── Persona negative fixtures (validation shared with the CLI) ──────────
   const validPersona = {
     description: 'a fixture persona description long enough',
-    plugin_name: 'gbrain-fixture',
+    plugin_name: 'tenxbrain-fixture',
     skills: { alpha: 'a fixture reason long enough to pass' },
   };
 
@@ -580,7 +580,7 @@ describe('generator negative fixtures (a guard that cannot fail is not coverage)
       const r = spawnSync(
         'bun',
         ['run', join(ROOT, 'scripts/generate-plugin-tree.ts'), '--out', out, '--write-gaps'],
-        { encoding: 'utf8', timeout: 60_000, env: { ...process.env, GBRAIN_PLUGIN_TREE_ROOT: root } },
+        { encoding: 'utf8', timeout: 60_000, env: { ...process.env, TENX_PLUGIN_TREE_ROOT: root } },
       );
       expect(r.status, r.stderr).toBe(0);
       const after = JSON.stringify(
@@ -601,7 +601,7 @@ describe('generator negative fixtures (a guard that cannot fail is not coverage)
       const r = spawnSync(
         'bun',
         ['run', join(ROOT, 'scripts/generate-plugin-tree.ts'), '--out', join(root, 'out'), '--variants-out', precious],
-        { encoding: 'utf8', timeout: 60_000, env: { ...process.env, GBRAIN_PLUGIN_TREE_ROOT: root } },
+        { encoding: 'utf8', timeout: 60_000, env: { ...process.env, TENX_PLUGIN_TREE_ROOT: root } },
       );
       expect(r.status).toBe(2);
       expect(r.stderr).toContain('refusing --variants-out');

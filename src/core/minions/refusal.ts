@@ -14,7 +14,7 @@ import { codeClass, codeRetryable, isRegistryCode } from '../error-catalogue.ts'
 
 const DETERMINISTIC_CLASSES = new Set(['caller', 'consent', 'host_only']);
 const CONCURRENCY_CODES = new Set(['revision_conflict', 'page_identity_changed', 'concurrent_write']);
-const FACTS_REFUSAL_ATTRIBUTION = Symbol.for('gbrain.factsRefusalAttribution');
+const FACTS_REFUSAL_ATTRIBUTION = Symbol.for('tenxbrain.factsRefusalAttribution');
 
 interface AttachedFactsRefusal {
   origin_slug: string | null;
@@ -56,7 +56,7 @@ export function jobRefusal(err: unknown): JobRefusal | null {
       ...(attached?.target_request_id ? { target_request_id: attached.target_request_id } : {}),
       ...(destinations ? { destinations } : {}),
       ...(fix !== undefined ? { fix } : {}),
-      docs_cmd: ['gbrain', 'errors', code],
+      docs_cmd: ['tenxbrain', 'errors', code],
     };
   }
   return null;

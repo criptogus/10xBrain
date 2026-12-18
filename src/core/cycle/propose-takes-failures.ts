@@ -11,7 +11,7 @@
  * prompt version gets a failure tombstone in take_proposals: a `rejected` row
  * whose claim text names the code, so the idempotency check skips the page
  * until its content or the prompt version changes, and which stays distinct
- * from a successful empty extraction. `gbrain takes propose --retry-failed`
+ * from a successful empty extraction. `tenxbrain takes propose --retry-failed`
  * deletes the tombstones and records so the next run re-extracts.
  *
  * A run's failures count only when the run is not systemic (most fresh pages
@@ -52,10 +52,10 @@ export const failureTombstoneText = (code: string) => `${TOMBSTONE_PREFIX}${code
 /** The command that releases a tombstoned page so the next propose_takes run re-extracts it (one extractor call). */
 export function retryFailedAction(sourceId: string, slug: string): Action {
   return {
-    argv: ['gbrain', 'takes', 'propose', '--retry-failed', '--slug', slug, '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
+    argv: ['tenxbrain', 'takes', 'propose', '--retry-failed', '--slug', slug, '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
     why: `Deletes the failure tombstone of ${slug} in source ${sourceId}; the next propose_takes run calls the extractor on it again, and `
       + `it is tombstoned again after ${PROPOSE_TAKES_HOLD_RUNS} counted runs failing the same way.`,
-    verify: { argv: ['gbrain', 'takes', 'propose', '--failed', '--json', '--source', sourceId] },
+    verify: { argv: ['tenxbrain', 'takes', 'propose', '--failed', '--json', '--source', sourceId] },
   };
 }
 

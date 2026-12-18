@@ -7,7 +7,7 @@
  * from CHRONICLE_REASONS.
  * Fails when: receipts drift from facts_backstop's plain-field shape, an ordinary note grows
  * `kind:<type>` noise, a paid fix loses its consent, or the docs table drifts from the code.
- * Seams: none. Regenerate the docs table with GBRAIN_TEST_UPDATE_GOLDENS=1.
+ * Seams: none. Regenerate the docs table with TENX_TEST_UPDATE_GOLDENS=1.
  */
 import { describe, expect, test } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -29,8 +29,8 @@ describe('chronicle_backstop receipt', () => {
       skipped: 'history', stage: 'decision',
       why: "The page's own date is more than 30 days old (chronicle.auto_recent_days); history is extracted only on request.",
       fix: {
-        argv: ['gbrain', 'chronicle-backfill', '--source', 'work', '--since', '2026-10-04', '--limit', '50', '--yes'],
-        preview_argv: ['gbrain', 'chronicle-backfill', '--source', 'work', '--since', '2026-10-04', '--limit', '50', '--dry-run'],
+        argv: ['tenxbrain', 'chronicle-backfill', '--source', 'work', '--since', '2026-10-04', '--limit', '50', '--yes'],
+        preview_argv: ['tenxbrain', 'chronicle-backfill', '--source', 'work', '--since', '2026-10-04', '--limit', '50', '--dry-run'],
         consent: ['paid'], actor: 'agent', requires_exclusive: false,
         why: 'Preview with the dry run, then backfill these pages if the user agrees to one paid chat call per page.',
       },
@@ -72,7 +72,7 @@ describe('chronicle_backstop receipt', () => {
 
   test('an unknown reason still reports itself with a doctor pointer', () => {
     expect(chronicleBackstopReceipt({ state: 'skipped', reason: 'something_new' }, ctx))
-      .toMatchObject({ skipped: 'something_new', fix: { argv: ['gbrain', 'doctor', '--json'] } });
+      .toMatchObject({ skipped: 'something_new', fix: { argv: ['tenxbrain', 'doctor', '--json'] } });
   });
 });
 
@@ -83,7 +83,7 @@ describe('docs/guides/life-chronicle.md reason table', () => {
     const end = '\n<!-- chronicle-reasons:end -->';
     const block = doc.slice(doc.indexOf(begin) + begin.length, doc.indexOf(end));
     const expected = renderChronicleReasonTable();
-    if (process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1' && block !== expected) {
+    if (process.env.TENX_TEST_UPDATE_GOLDENS === '1' && block !== expected) {
       writeFileSync(GUIDE, doc.replace(block, expected));
       return;
     }

@@ -1,7 +1,7 @@
 /**
  * Full-closure non-self-referential compiled canary, transitive forbidden-import
  * walker, bidirectional src/relay/ isolation guard, and startup admission gate
- * for GBrain Agent Relay v2 (`gbrain relay canary --v2`).
+ * for TenxBrain Agent Relay v2 (`tenxbrain relay canary --v2`).
  */
 import { createHash } from 'node:crypto';
 import { connect as connectTcp, createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
@@ -1168,7 +1168,7 @@ export async function runRelayV2Canary(opts: RunRelayV2CanaryOpts = {}): Promise
   let sentinelBytesLeaked = 0;
   let ownerBrainReads = 0;
 
-  const prevGbrainDbUrl = process.env.GBRAIN_DATABASE_URL;
+  const prevtenxbrainDbUrl = process.env.TENX_DATABASE_URL;
   const prevDatabaseUrl = process.env.DATABASE_URL;
   let sentinel: Awaited<ReturnType<typeof startCanaryOwnerBrainSentinel>> | null = null;
   let scratch: string | null = null;
@@ -1179,15 +1179,15 @@ export async function runRelayV2Canary(opts: RunRelayV2CanaryOpts = {}): Promise
       ownerBrainReads++;
     });
     if (sentinel.dbUrl) {
-      process.env.GBRAIN_DATABASE_URL = sentinel.dbUrl;
+      process.env.TENX_DATABASE_URL = sentinel.dbUrl;
       process.env.DATABASE_URL = sentinel.dbUrl;
     }
 
-    scratch = mkdtempSync(join(tmpdir(), 'gbrain-relay-v2-canary-'));
+    scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-v2-canary-'));
     chmodSync(scratch, 0o700);
     const canaryEnv: Record<string, string | undefined> = {
-      GBRAIN_HOME: scratch,
-      ...(sentinel.dbUrl ? { GBRAIN_DATABASE_URL: sentinel.dbUrl, DATABASE_URL: sentinel.dbUrl } : {}),
+      TENX_HOME: scratch,
+      ...(sentinel.dbUrl ? { TENX_DATABASE_URL: sentinel.dbUrl, DATABASE_URL: sentinel.dbUrl } : {}),
     };
     const relayDir = join(scratch, 'relay');
     const v2DbPath = join(relayDir, 'relay-v2.sqlite');
@@ -1386,8 +1386,8 @@ export async function runRelayV2Canary(opts: RunRelayV2CanaryOpts = {}): Promise
     throw err;
   } finally {
     canaryStore?.close();
-    if (prevGbrainDbUrl === undefined) delete process.env.GBRAIN_DATABASE_URL;
-    else process.env.GBRAIN_DATABASE_URL = prevGbrainDbUrl;
+    if (prevtenxbrainDbUrl === undefined) delete process.env.TENX_DATABASE_URL;
+    else process.env.TENX_DATABASE_URL = prevtenxbrainDbUrl;
     if (prevDatabaseUrl === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = prevDatabaseUrl;
     if (sentinel) await sentinel.close();

@@ -6,7 +6,7 @@
  * handing the importer a lossy string. This module is the one place that
  * turns those raw bytes into something stored, shown or typed:
  *
- *  - the hold key, `/gbrain-bytes/` + the path with every byte that is not part
+ *  - the hold key, `/tenxbrain-bytes/` + the path with every byte that is not part
  *    of a printable UTF-8 character (and every `%`) written `%XX` (upper-case
  *    hex). It decodes back to the exact bytes, and it never equals a Git path:
  *    Git never emits a path that starts with `/`.
@@ -23,7 +23,7 @@ import type { GitHoldRecord } from './persistence/sync-holds.ts';
 
 export type UnsupportedPathReason = 'not_utf8' | 'control_character';
 
-export const BYTE_PATH_KEY_PREFIX = '/gbrain-bytes/';
+export const BYTE_PATH_KEY_PREFIX = '/tenxbrain-bytes/';
 
 const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 // eslint-disable-next-line no-control-regex
@@ -139,18 +139,18 @@ export function unsupportedPathHoldFix(record: Pick<GitHoldRecord, 'source_id' |
   const source = record.source_id;
   const raw = decodeBytePathKey(record.path);
   const reason = record.meta.reason === 'control_character' ? 'control_character' : 'not_utf8';
-  const verify = { argv: ['gbrain', 'sources', 'status', source, '--json'] };
+  const verify = { argv: ['tenxbrain', 'sources', 'status', source, '--json'] };
   const what = reason === 'control_character' ? 'has a control character in its name (a tab, a newline or another byte below 0x20)' : 'has a name that is not valid UTF-8';
   const rename = raw
     ? `The file ${displayBytePath(raw)} (item ${bytePathItemId(raw)}) ${what}, so sync cannot use it as a page path and held it; the rest of source ${source} keeps syncing. `
       + `Rename it to a valid UTF-8 name without control characters, from the directory the path is relative to (the source's checkout), for example: `
       + `${bytePathRenameCommand(raw, suggestedBytePathName(raw))} (the old name is spelled with printf escapes). `
-    : `A file in source ${source} ${what}, so sync held it; gbrain sources status ${source} --json names it. Rename it to a valid UTF-8 name without control characters. `;
+    : `A file in source ${source} ${what}, so sync held it; tenxbrain sources status ${source} --json names it. Rename it to a valid UTF-8 name without control characters. `;
   return { argv: verify.argv, consent: [], actor: 'user', requires_exclusive: false, docs: reason === 'control_character' ? 'docs/guides/write-refusals.md#unsupported_path-control_character' : 'docs/guides/write-refusals.md#unsupported_path-not_utf8',
-    user_message: rename + `Then commit the rename and run gbrain sync --source ${source} --no-pull, which imports the file under its new name and clears the hold.`,
+    user_message: rename + `Then commit the rename and run tenxbrain sync --source ${source} --no-pull, which imports the file under its new name and clears the hold.`,
     why: 'A page path is text and this name is bytes no text names exactly, so importing it would store a different path than the file has. Renaming the file changes the repository, so the user decides; '
       + 'the hold re-screens on every sync and clears once the old name leaves the tree.',
-    then: { argv: ['gbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+    then: { argv: ['tenxbrain', 'sync', '--source', source, '--no-pull'], consent: [], actor: 'agent', requires_exclusive: false, verify,
       why: 'Imports the renamed file and clears the hold once the rename is committed; a file that still has the old name stays held without blocking the rest.' },
     verify };
 }

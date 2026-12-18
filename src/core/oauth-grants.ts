@@ -29,7 +29,7 @@ function grantScopes(row: ClientRow, requested?: string[]): string[] {
 
 /**
  * What an owner's consent grants. A self-registered connector repeats its registration scope on every
- * /authorize, so once the owner changes its grant (`gbrain auth rescope --client <id> --scopes ...`) a
+ * /authorize, so once the owner changes its grant (`tenxbrain auth rescope --client <id> --scopes ...`) a
  * request that overlaps that grant takes the whole of it, as shown on the consent page. The grant stays
  * the ceiling, a request naming nothing in it still gets nothing, and operator-registered clients keep
  * the requested subset. Refresh never widens (RFC 6749 §6): only a new consent picks up a widening.
@@ -123,7 +123,7 @@ interface SealedPair { tokens: OAuthTokens; resource: string | null; accessExpir
 
 /** The replacement pair is sealed with a key only the holder of the rotated token can derive; the database keeps only its hash. */
 function graceKey(token: string): Buffer {
-  return Buffer.from(hkdfSync('sha256', token, Buffer.alloc(0), 'gbrain-oauth-refresh-grace-v1', 32));
+  return Buffer.from(hkdfSync('sha256', token, Buffer.alloc(0), 'tenxbrain-oauth-refresh-grace-v1', 32));
 }
 
 function sealPair(token: string, pair: SealedPair): string {
@@ -305,7 +305,7 @@ export class OAuthGrants {
             throw error;
           }
         }
-        const code = generateToken('gbrain_code_');
+        const code = generateToken('tenxbrain_code_');
         await sql`
           INSERT INTO oauth_codes (code_hash, client_id, scopes, code_challenge,
             code_challenge_method, redirect_uri, state, resource, expires_at)
@@ -499,11 +499,11 @@ export class OAuthGrants {
           VALUES (${hashToken(token)}, ${type}, ${clientId}, ${oauthPgArray(scopes)}, ${expiresAt}, ${resource?.toString() ?? null}, to_timestamp(${now}), ${grant})`
       : sql`INSERT INTO oauth_tokens (token_hash, token_type, client_id, scopes, expires_at, resource, created_at)
           VALUES (${hashToken(token)}, ${type}, ${clientId}, ${oauthPgArray(scopes)}, ${expiresAt}, ${resource?.toString() ?? null}, to_timestamp(${now}))`;
-    const access = generateToken('gbrain_at_');
+    const access = generateToken('tenxbrain_at_');
     await insert(access, 'access', now + ttl);
     const result: OAuthTokens = { access_token: access, token_type: 'bearer', expires_in: ttl, scope: scopes.join(' ') };
     if (refresh) {
-      const token = generateToken('gbrain_rt_');
+      const token = generateToken('tenxbrain_rt_');
       await insert(token, 'refresh', now + this.options.refreshTtl);
       result.refresh_token = token;
     }

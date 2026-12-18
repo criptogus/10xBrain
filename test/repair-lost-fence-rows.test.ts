@@ -1,5 +1,5 @@
 /**
- * `gbrain repair lost-fence-rows` brings back fact and take rows an older gbrain retired after a page rewrite dropped
+ * `tenxbrain repair lost-fence-rows` brings back fact and take rows an older tenxbrain retired after a page rewrite dropped
  * their section and a later write re-created the section without them. The lost state is built with page writes:
  * a section with the rows, a rewrite without it (the rows stay held), then a section holding only a new row (what
  * remember or takes_add used to write), which retires them. A row removed by an edit inside a section that stayed, or by
@@ -27,7 +27,7 @@ import { requirePostgresTestDatabase, testBackends } from './helpers/test-backen
 const gitSetup = ({ root }: { root: string }) => { writeFileSync(join(root, '.gitignore'), '\n'); durableGitRepo(root, ['.gitignore']); };
 const HEADER = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n';
 const ROW = (n: number, claim: string) => `| ${n} | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | user said so |  |`;
-const FACTS = (...rows: string[]) => `## Facts\n\n<!--- gbrain:facts:begin -->\n\n${HEADER}${rows.join('\n')}\n<!--- gbrain:facts:end -->\n`;
+const FACTS = (...rows: string[]) => `## Facts\n\n<!--- tenxbrain:facts:begin -->\n\n${HEADER}${rows.join('\n')}\n<!--- tenxbrain:facts:end -->\n`;
 const TAKES = (...rows: Array<[number, string]>) => `## Takes\n\n${renderTakesFence(rows.map(([rowNum, claim]) => ({ rowNum, claim, kind: 'bet', holder: 'world', weight: 0.5, active: true })))}\n`;
 const PAGE = (body: string) => `---\ntype: person\ntitle: Alice Example\n---\n\n# Alice Example\n\n${body}`;
 const SLUG = 'people/alice-example';
@@ -65,7 +65,7 @@ for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
   for (const storage of ['repo-less', 'git'] as const) {
     const opts = { databaseUrl, ...(storage === 'git' ? { setup: gitSetup } : {}) };
-    describe(`gbrain repair lost-fence-rows (${backend}, ${storage})`, () => {
+    describe(`tenxbrain repair lost-fence-rows (${backend}, ${storage})`, () => {
       test('lists the rows a re-created section retired, writes nothing on preview, and restores exactly that set on apply', () => managedBrain(async ({ engine, ctx, root }) => {
         await loseRows(ctx);
         const revision = (await engine.readPageSnapshot(SLUG, { sourceId: 'default' }))!.revision;
@@ -163,7 +163,7 @@ for (const backend of testBackends()) {
       test('an apply whose page write is left pending lowers the restored tiers when it is rerun', () => managedBrain(async ({ engine, ctx }) => {
         await loseRows(ctx);
         const preview = await repair(engine);
-        const first = await withEnv({ GBRAIN_WRITE_WAIT_MS: '0' }, () => repair(engine, preview.preview_hash));
+        const first = await withEnv({ TENX_WRITE_WAIT_MS: '0' }, () => repair(engine, preview.preview_hash));
         await settleManagedGitEffects(engine);
         for (let i = 0; i < 100 && !(await live(engine)).facts.includes(A); i++) await Bun.sleep(100);
         const now = await live(engine);

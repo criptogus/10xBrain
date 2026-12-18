@@ -121,10 +121,10 @@ describe('the nested-transaction gate on a PGLite handle', () => {
     await new Promise((r) => setTimeout(r, 0));
     const outer = tx.query('OUTER');
     await new Promise((r) => setTimeout(r, 10));
-    expect(sent).toEqual(['SAVEPOINT gbrain_nested_1', 'INSIDE']);
+    expect(sent).toEqual(['SAVEPOINT tenxbrain_nested_1', 'INSIDE']);
     finish();
     await nested; await outer;
-    expect(sent).toEqual(['SAVEPOINT gbrain_nested_1', 'INSIDE', 'RELEASE SAVEPOINT gbrain_nested_1', 'OUTER']);
+    expect(sent).toEqual(['SAVEPOINT tenxbrain_nested_1', 'INSIDE', 'RELEASE SAVEPOINT tenxbrain_nested_1', 'OUTER']);
   });
 
   test('a held statement is never sent inside the next queued nested transaction', async () => {
@@ -152,17 +152,17 @@ describe('the nested-transaction gate on a PGLite handle', () => {
     await new Promise((r) => setTimeout(r, 0));
     const listening = (tx as unknown as { listen(channel: string): Promise<unknown> }).listen('LISTEN');
     await new Promise((r) => setTimeout(r, 10));
-    expect(sent).toEqual(['SAVEPOINT gbrain_nested_1']);
+    expect(sent).toEqual(['SAVEPOINT tenxbrain_nested_1']);
     finish();
     await nested; await listening;
-    expect(sent).toEqual(['SAVEPOINT gbrain_nested_1', 'RELEASE SAVEPOINT gbrain_nested_1', 'LISTEN']);
+    expect(sent).toEqual(['SAVEPOINT tenxbrain_nested_1', 'RELEASE SAVEPOINT tenxbrain_nested_1', 'LISTEN']);
   });
 
   test('the captured outer handle used inside the nested callback is not held (no deadlock)', async () => {
     const { sent, handle } = recordingHandle();
     const tx = composablePgliteTransaction(handle);
     await tx.transaction(async () => { await tx.query('THROUGH OUTER'); });
-    expect(sent).toEqual(['SAVEPOINT gbrain_nested_1', 'THROUGH OUTER', 'RELEASE SAVEPOINT gbrain_nested_1']);
+    expect(sent).toEqual(['SAVEPOINT tenxbrain_nested_1', 'THROUGH OUTER', 'RELEASE SAVEPOINT tenxbrain_nested_1']);
   });
 
   test('a statement held past the warning delay logs one line naming the hang pattern, once, and is still sent after the release', async () => {
@@ -182,7 +182,7 @@ describe('the nested-transaction gate on a PGLite handle', () => {
       await nested; await first; await second;
       const warned = lines.filter((l) => l.includes('waits for a later call on its enclosing transaction'));
       expect(warned.length).toBe(1);
-      expect(sent).toEqual(['SAVEPOINT gbrain_nested_1', 'RELEASE SAVEPOINT gbrain_nested_1', 'HELD 1', 'HELD 2']);
+      expect(sent).toEqual(['SAVEPOINT tenxbrain_nested_1', 'RELEASE SAVEPOINT tenxbrain_nested_1', 'HELD 1', 'HELD 2']);
     } finally {
       stderr.mockRestore();
       setHeldStatementWarningForTest(30_000);
@@ -221,7 +221,7 @@ describe('the nested-transaction gate on a PGLite handle', () => {
       await nestedB;
     });
     expect(outcome).toBe('sent');
-    expect(b.sent).toEqual(['SAVEPOINT gbrain_nested_1', 'RELEASE SAVEPOINT gbrain_nested_1']);
+    expect(b.sent).toEqual(['SAVEPOINT tenxbrain_nested_1', 'RELEASE SAVEPOINT tenxbrain_nested_1']);
   });
 
   test('a write a nested transaction sends through the outer handle is dropped when that nested transaction rolls back first', async () => {
@@ -268,7 +268,7 @@ describe('the nested-transaction gate on a PGLite handle', () => {
       new Promise((r) => setTimeout(r, 200)).then(() => 'stuck'),
     ]);
     expect(outcome).toBeInstanceOf(NestedTransactionUnsafeError);
-    expect(sent).toEqual(['SAVEPOINT gbrain_nested_1', 'ROLLBACK TO SAVEPOINT gbrain_nested_1', 'RELEASE SAVEPOINT gbrain_nested_1']);
+    expect(sent).toEqual(['SAVEPOINT tenxbrain_nested_1', 'ROLLBACK TO SAVEPOINT tenxbrain_nested_1', 'RELEASE SAVEPOINT tenxbrain_nested_1']);
   });
 
   test('a top-level transaction whose callback returns with nested transactions open waits for them and sends what they hold', async () => {
@@ -291,7 +291,7 @@ describe('the nested-transaction gate on a PGLite handle', () => {
     finish();
     await done;
     expect(await held).toBe('sent');
-    expect(sent).toEqual(['SAVEPOINT gbrain_nested_1', 'SAVEPOINT gbrain_nested_2', 'RELEASE SAVEPOINT gbrain_nested_2', 'HELD IN CHILD', 'RELEASE SAVEPOINT gbrain_nested_1']);
+    expect(sent).toEqual(['SAVEPOINT tenxbrain_nested_1', 'SAVEPOINT tenxbrain_nested_2', 'RELEASE SAVEPOINT tenxbrain_nested_2', 'HELD IN CHILD', 'RELEASE SAVEPOINT tenxbrain_nested_1']);
   });
 
   test('a handle that wraps a nested transaction\'s handle is refused (its statements would pass the gate)', async () => {

@@ -1,5 +1,5 @@
 /**
- * The stock base pack (gbrain-base-v2, the init default) and packs extending it (company-brain) declare
+ * The stock base pack (tenxbrain-base-v2, the init default) and packs extending it (company-brain) declare
  * `stored-object`, the type the storage verbs stamp on every storage shelf card.
  *
  * Protects: registering a card on a default brain never trips doctor `schema_pack_consistency`
@@ -26,7 +26,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
 }, 120_000);
 
 afterAll(async () => {
@@ -35,8 +35,8 @@ afterAll(async () => {
 }, 60_000);
 
 describe('stored-object page type in the stock base pack', () => {
-  test('gbrain-base-v2 declares stored-object as a non-extractable annotation, and company-brain inherits it', () => {
-    const base = loadPackFromFile(bundledPackPath('gbrain-base-v2')!);
+  test('tenxbrain-base-v2 declares stored-object as a non-extractable annotation, and company-brain inherits it', () => {
+    const base = loadPackFromFile(bundledPackPath('tenxbrain-base-v2')!);
     expect(classifyStoredType(STORED_OBJECT_TYPE, base)).toEqual({ kind: 'canonical' });
     expect(base.page_types.find(t => t.name === STORED_OBJECT_TYPE)).toMatchObject({
       primitive: 'annotation', path_prefixes: [], extractable: false, expert_routing: false,

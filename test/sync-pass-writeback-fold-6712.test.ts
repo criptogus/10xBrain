@@ -63,7 +63,7 @@ const effectSettled = (engine: BrainEngine) => waitFor(async () => ['committed',
   { timeoutMs: 60_000, label: 'the writeback Git effect settles' });
 /** An effect-row update as the persistence writer makes it (protocol 2, which the writer guard requires). */
 const asWriter = (engine: BrainEngine, sql: string, params: unknown[] = []) => engine.transaction(async tx => {
-  await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+  await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
   await tx.executeRaw(sql, params);
 });
 /** Parks the writeback's Git effect as five consecutive failures leave it (effects.ts `parkEffectTarget`). */
@@ -276,11 +276,11 @@ for (const backend of testBackends()) {
   });
 
   describe(`#6712 PR 4b writeback fold against a tracking remote, durability on (${backend})`, () => {
-    // The keep-checkout publish runs this checkout's own CLI as a child (GBRAIN_JOB_CHILD_CLI), over the file transport.
+    // The keep-checkout publish runs this checkout's own CLI as a child (TENX_JOB_CHILD_CLI), over the file transport.
     const tracked = (run: Parameters<typeof managedBrain>[0]) => {
-      const bin = mkdtempSync(join(tmpdir(), 'gbrain-wb-cli-')), cli = join(bin, 'gbrain-child');
+      const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-wb-cli-')), cli = join(bin, 'tenxbrain-child');
       writeFileSync(cli, `#!/bin/sh\nexec '${process.execPath}' '${resolve(import.meta.dir, '../src/cli.ts')}' "$@"\n`); chmodSync(cli, 0o700);
-      return withEnv({ GBRAIN_JOB_CHILD_CLI: cli, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' },
+      return withEnv({ TENX_JOB_CHILD_CLI: cli, TENX_GIT_ALLOW_FILE_TRANSPORT: '1' },
         () => managedBrain(run, { ...(databaseUrl ? { databaseUrl } : {}), setup: trackedSetup })).finally(() => rmSync(bin, { recursive: true, force: true }));
     };
 
@@ -295,7 +295,7 @@ for (const backend of testBackends()) {
       expect(resolved.state).toBe('committed');
       // The keep-checkout publish (#7010) merged the remote in memory and pushed the merge; the checkout did not move.
       const writeback = git(root, 'rev-parse', 'HEAD'), tip = remoteTip(root);
-      expect(git(root, 'log', '-1', '--format=%s')).toBe('gbrain: persist canonical memory update');
+      expect(git(root, 'log', '-1', '--format=%s')).toBe('tenxbrain: persist canonical memory update');
       expect(git(root, 'status', '--porcelain')).toBe('');
       expect(existsSync(join(root, 'notes/c.md'))).toBe(false);
       expect(git(root, '--git-dir', remoteDir(root), 'rev-list', '--parents', '-n', '1', tip).split(' ').slice(1).sort()).toEqual([writeback, foreign].sort());

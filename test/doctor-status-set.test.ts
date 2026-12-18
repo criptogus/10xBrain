@@ -25,7 +25,7 @@ import { backupCoachingDue } from '../src/core/backup/status-file.ts';
 import type { ProgressReporter } from '../src/core/progress.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const fix = { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent' as const, why: 'diagnose', requires_exclusive: false, docs: 'docs/guides/troubleshooting.md' };
+const fix = { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent' as const, why: 'diagnose', requires_exclusive: false, docs: 'docs/guides/troubleshooting.md' };
 
 describe('doctor report status set (E2)', () => {
   test('info checks are ok, keep the health score, and keyless brains report capped_by', () => {
@@ -51,9 +51,9 @@ describe('doctor report status set (E2)', () => {
   test('fixes render for the transport: next, shell-quoted command, absolute docs; top_issues gain action', () => {
     const report = computeDoctorReport([{ name: 'sync_failures', status: 'warn', message: 'x', fix }]);
     const rendered = report.checks[0].fix as unknown as Record<string, unknown>;
-    expect(rendered).toMatchObject({ next: 'run', command: 'gbrain doctor --json', actor: 'agent' });
+    expect(rendered).toMatchObject({ next: 'run', command: 'tenxbrain doctor --json', actor: 'agent' });
     expect(String(rendered.docs)).toMatch(/^https:\/\//);
-    expect(report.top_issues?.[0]).toMatchObject({ name: 'sync_failures', fix: 'x', action: { next: 'run', command: 'gbrain doctor --json' } });
+    expect(report.top_issues?.[0]).toMatchObject({ name: 'sync_failures', fix: 'x', action: { next: 'run', command: 'tenxbrain doctor --json' } });
   });
 
   test('an MCP render context rewrites a CLI-only agent fix to tell_user_to_run', () => {
@@ -86,7 +86,7 @@ describe('checkError (E1)', () => {
   test('a database access error gets the read-only db-repair diagnosis as fix', () => {
     const err = Object.assign(new Error('password authentication failed for user "x"'), { code: '28P01' });
     const c = checkError('rls', 'check RLS status', err);
-    expect(c.fix).toMatchObject({ argv: ['gbrain', 'db-repair'], consent: [], verify: { argv: ['gbrain', 'doctor', '--only', 'rls', '--json'] } });
+    expect(c.fix).toMatchObject({ argv: ['tenxbrain', 'db-repair'], consent: [], verify: { argv: ['tenxbrain', 'doctor', '--only', 'rls', '--json'] } });
   });
 });
 
@@ -105,9 +105,9 @@ describe('doctor --only (E1)', () => {
   });
 
   test('engine-free run returns exactly the requested checks', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-only-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-only-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, HOME: home, CLAUDECODE: undefined, CLAUDE_CODE_ENTRYPOINT: undefined, CODEX_SANDBOX: undefined, CODEX_CI: undefined, CODEX_HOME: undefined, OPENCODE: undefined, OPENCODE_PID: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, HOME: home, CLAUDECODE: undefined, CLAUDE_CODE_ENTRYPOINT: undefined, CODEX_SANDBOX: undefined, CODEX_CI: undefined, CODEX_HOME: undefined, OPENCODE: undefined, OPENCODE_PID: undefined }, async () => {
         const checks = await buildChecks(null, ['--only', 'agent_contract,harness_wiring', '--json']);
         expect(checks.map(c => c.name).sort()).toEqual(['agent_contract', 'harness_wiring']);
       });
@@ -159,7 +159,7 @@ describe('agent_contract check (E11)', () => {
     ], now);
     expect(c.status).toBe('warn');
     expect(c.details).toMatchObject({ consent_refused: 1, derived_cap_exhausted: 1 });
-    expect(c.fix).toMatchObject({ argv: ['gbrain', 'config', 'set', 'consent.preapprove.paid.max_usd_per_run', '<usd>'], actor: 'user', consent: ['paid'] });
+    expect(c.fix).toMatchObject({ argv: ['tenxbrain', 'config', 'set', 'consent.preapprove.paid.max_usd_per_run', '<usd>'], actor: 'user', consent: ['paid'] });
   });
   test('internal errors warn without a fabricated fix; old events age out', () => {
     const c = agentContractCheck([
@@ -175,9 +175,9 @@ describe('keyless brain: capability checks are information, not warnings (E2)', 
   let home: string;
   let engine: PGLiteEngine;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-keyless-info-'));
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-keyless-info-'));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -188,13 +188,13 @@ describe('keyless brain: capability checks are information, not warnings (E2)', 
   });
 
   test('embeddings / embedding_provider / embed_staleness / takes_count / fact_take_vectors / cycle_freshness are ok + info', async () => {
-    await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       const checks = await buildChecks(engine, ['--only', 'embeddings,embedding_provider,embed_staleness,takes_count,fact_take_vectors,cycle_freshness']);
       const byName = new Map(checks.map(c => [c.name, c]));
       for (const name of ['embeddings', 'embedding_provider', 'embed_staleness', 'fact_take_vectors']) {
         expect(byName.get(name), name).toMatchObject({ status: 'ok', severity: 'info', readiness_state: 'disabled_by_choice' });
       }
-      expect(byName.get('embeddings')!.fix).toMatchObject({ argv: expect.arrayContaining(['gbrain', 'init', '--force', '--embedding-model']) });
+      expect(byName.get('embeddings')!.fix).toMatchObject({ argv: expect.arrayContaining(['tenxbrain', 'init', '--force', '--embedding-model']) });
       expect(byName.get('embedding_provider')!.message).not.toMatch(/migrate embeddings/);
       expect(byName.get('takes_count')).toMatchObject({ status: 'ok', severity: 'info', fix: { consent: ['paid'] } });
       expect(byName.get('cycle_freshness')!.status).toBe('ok');
@@ -203,13 +203,13 @@ describe('keyless brain: capability checks are information, not warnings (E2)', 
 });
 
 describe('connection errors name their source; brain score unknown when DB checks did not run (E10)', () => {
-  test('describeUrlSource names the env var or the config file under GBRAIN_HOME', async () => {
+  test('describeUrlSource names the env var or the config file under TENX_HOME', async () => {
     const { describeUrlSource } = await import('../src/commands/doctor/checks/db-connection.ts');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-url-source-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-url-source-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
-        expect(describeUrlSource('env:GBRAIN_DATABASE_URL')).toBe('the GBRAIN_DATABASE_URL environment variable');
-        expect(describeUrlSource('config-file')).toBe(`database_url in ${join(home, '.gbrain', 'config.json')}`);
+      await withEnv({ TENX_HOME: home }, async () => {
+        expect(describeUrlSource('env:TENX_DATABASE_URL')).toBe('the TENX_DATABASE_URL environment variable');
+        expect(describeUrlSource('config-file')).toBe(`database_url in ${join(home, '.tenxbrain', 'config.json')}`);
         expect(describeUrlSource(null)).toBeNull();
       });
     } finally {
@@ -243,7 +243,7 @@ describe('#6758 agent_contract: events from other builds are history, counted ap
     expect(c.status).toBe('warn');
     expect(c.details).toMatchObject({ internal_errors: 3, builds: { this_build: 0, other_builds: 2, unknown_build: 1, versions: ['0.60.100.0', '0.60.200.0'] },
       incident: { scope: 'historical', since: older } });
-    expect(c.message).toContain('2 of 3 were recorded by another gbrain build (0.60.100.0 to 0.60.200.0)');
+    expect(c.message).toContain('2 of 3 were recorded by another tenxbrain build (0.60.100.0 to 0.60.200.0)');
     expect(c.message).toContain('1 by a build that did not record its version');
   });
   test('a fault from this build is current', () => {
@@ -254,9 +254,9 @@ describe('#6758 agent_contract: events from other builds are history, counted ap
     expect(c.details).toMatchObject({ builds: { this_build: 1, other_builds: 1, unknown_build: 0 }, incident: { scope: 'current', since: older } });
   });
   test('recordAgentContractEvent stamps the build that wrote the event', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-agent-contract-version-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-contract-version-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         recordAgentContractEvent({ transport: 'cli', command: 'embed', code: 'internal_error', outcome: 'failed' });
         recordAgentContractEvent({ transport: 'cli', command: 'embed', code: 'internal_error', version: '0.1.0.0' });
         expect(readAgentContractEvents().map(e => e.version)).toEqual([VERSION, '0.1.0.0']);
@@ -267,9 +267,9 @@ describe('#6758 agent_contract: events from other builds are history, counted ap
 
 
 test('#7145: agent_contract judges the whole 7-day window, not only the newest 500 events', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-agent-contract-window-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-contract-window-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       recordAgentContractEvent({ transport: 'cli', command: 'example-op', code: 'internal_error' });
       for (let i = 0; i < 600; i++) recordAgentContractEvent({ transport: 'cli', command: 'example-op', code: 'not_found', has_suggestion: true });
       const [check] = await agentContractEntry.run({} as never) as Check[];
@@ -279,9 +279,9 @@ test('#7145: agent_contract judges the whole 7-day window, not only the newest 5
 });
 
 test('#10447: a torn or non-event line in the agent-contract log hides none of the complete events around it', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-agent-contract-torn-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-contract-torn-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       recordAgentContractEvent({ transport: 'cli', command: 'example-op', code: 'internal_error' });
       appendFileSync(agentContractLogPath(), '{"ts":"2026-01-01T00:00\n42\n');
       recordAgentContractEvent({ transport: 'cli', command: 'example-read', code: 'not_found', has_suggestion: true });

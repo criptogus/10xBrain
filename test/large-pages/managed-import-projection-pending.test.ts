@@ -41,8 +41,8 @@ import { testBackends } from '../helpers/test-backends.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-projection-pending-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-projection-pending-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const streamed = conversationPage(PAGE_MAX_BYTES + 1024 * 1024, { seed: 81 });
 const midsize = conversationPage(SEGMENTED_CREATE_SEAL_MAX_BYTES + 512 * 1024, { seed: 82 });
 const small = conversationPage(2 * 1024 * 1024, { seed: 83 });

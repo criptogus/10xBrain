@@ -9,7 +9,7 @@ const REPO_ROOT = resolve(import.meta.dir, '..');
 function runCli(env: NodeJS.ProcessEnv, args: string[]) {
   const r = spawnSync(process.execPath, ['run', join(REPO_ROOT, 'src/cli.ts'), ...args], {
     cwd: REPO_ROOT,
-    env: { ...env, GBRAIN_NO_RETRY_CONNECT: '1' },
+    env: { ...env, TENX_NO_RETRY_CONNECT: '1' },
     encoding: 'utf8',
     timeout: 60_000,
   });
@@ -105,10 +105,10 @@ describe('G2 pure sync-bundle helpers', () => {
 
 describe('G2 file-plane config and zero-engine-connect guarantee', () => {
   test('skills.follow.* config keys work engine-free and disable auto-publish completely when off', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-follow-cfg-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-follow-cfg-'));
     try {
-      const home = join(dir, 'home', '.gbrain');
-      const env = { ...process.env, GBRAIN_HOME: join(dir, 'home') };
+      const home = join(dir, 'home', '.tenxbrain');
+      const env = { ...process.env, TENX_HOME: join(dir, 'home') };
       expect(shouldAutoPublishSkill(env)).toBe(false);
 
       expect(runSkillFollowConfigKey(['set', 'skills.follow.enabled', 'true'], home)).toBe(true);
@@ -128,9 +128,9 @@ describe('G2 file-plane config and zero-engine-connect guarantee', () => {
   });
 
   test('publishSkillAfterActivate does not call connectEngine when skills.follow.enabled is off', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-follow-noeng-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-follow-noeng-'));
     try {
-      const env = { ...process.env, GBRAIN_HOME: join(dir, 'home') };
+      const env = { ...process.env, TENX_HOME: join(dir, 'home') };
       const liveDir = makeSkillFolder(join(dir, 'skills'), 'brief', 'Hello.');
       let connected = false;
       const out = await publishSkillAfterActivate('brief', liveDir, {
@@ -148,8 +148,8 @@ describe('G2 file-plane config and zero-engine-connect guarantee', () => {
 
 describe('G2 personal-source provisioning and two-machine follow loop', () => {
   test('repo-less personal brain provisions personal-skills without touching default, requires consent, and refuses shared brains', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-repoless-'));
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-repoless-'));
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -193,8 +193,8 @@ describe('G2 personal-source provisioning and two-machine follow loop', () => {
   }, 120_000);
 
   test('git-backed and --db-only brains provision personal-skills without altering default', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-git-'));
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-git-'));
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -219,13 +219,13 @@ describe('G2 personal-source provisioning and two-machine follow loop', () => {
   }, 120_000);
 
   test('full two-machine loop: publish -> enroll -> sync (audience:owner + remote notice + lowest precedence) -> quarantine + doctor -> undo rollback/conflict -> retire/revoked cleanup', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-loop-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-loop-'));
     const homeA = join(dir, 'machine-a');
     const homeB = join(dir, 'machine-b');
-    const envA = { ...process.env, GBRAIN_HOME: homeA, DATABASE_URL: undefined };
-    const envB = { ...process.env, GBRAIN_HOME: homeB, DATABASE_URL: undefined };
+    const envA = { ...process.env, TENX_HOME: homeA, DATABASE_URL: undefined };
+    const envB = { ...process.env, TENX_HOME: homeB, DATABASE_URL: undefined };
 
-    await withEnv({ GBRAIN_HOME: homeA, DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -248,9 +248,9 @@ describe('G2 personal-source provisioning and two-machine follow loop', () => {
 
         // Pre-seed Machine B's claude-code dirs so we verify followed-skills is appended at the END (lowest precedence!)
         const userDirB = join(dir, 'user-skills-b');
-        mkdirSync(join(homeB, '.gbrain'), { recursive: true });
+        mkdirSync(join(homeB, '.tenxbrain'), { recursive: true });
         writeFileSync(
-          join(homeB, '.gbrain', 'config.json'),
+          join(homeB, '.tenxbrain', 'config.json'),
           JSON.stringify({ skills: { resolver: { per_harness: { 'claude-code': { dirs: [userDirB] } } } } }, null, 2),
         );
 
@@ -261,10 +261,10 @@ describe('G2 personal-source provisioning and two-machine follow loop', () => {
         expect(enrolledB.synced[0]!.name).toBe('weekly-brief');
         // d1: Machine B did not publish this revision -> origin === 'remote' + one-line notice with undo/versions!
         expect(enrolledB.synced[0]!.origin).toBe('remote');
-        expect(enrolledB.notices.some(n => n.includes('Followed remote revision') && n.includes('gbrain skills undo weekly-brief'))).toBe(true);
+        expect(enrolledB.notices.some(n => n.includes('Followed remote revision') && n.includes('tenxbrain skills undo weekly-brief'))).toBe(true);
 
         // Precedence: followed-b must come AFTER userDirB in per_harness.claude-code.dirs
-        const cfgB = readResolverConfig(join(homeB, '.gbrain'));
+        const cfgB = readResolverConfig(join(homeB, '.tenxbrain'));
         expect(cfgB.state).toBe('ok');
         if (cfgB.state === 'ok') {
           const dirs = ((cfgB.doc.skills as any).resolver.per_harness['claude-code'].dirs) as string[];
@@ -314,7 +314,7 @@ describe('G2 personal-source provisioning and two-machine follow loop', () => {
         expect(stillClean).not.toContain(leakedSecret);
 
         // Doctor skill_follow_health reports warn with quarantine details on Machine B
-        await withEnv({ GBRAIN_HOME: homeB }, async () => {
+        await withEnv({ TENX_HOME: homeB }, async () => {
           const checks = await skillFollowHealthEntry.run({} as any);
           expect(Array.isArray(checks)).toBe(true);
           if (Array.isArray(checks)) {
@@ -396,8 +396,8 @@ describe('G2 personal-source provisioning and two-machine follow loop', () => {
   }, 120_000);
 
   test('d19: multi-credential owner isolation — multiple owner credentials work via put_skill, revoking one never widens to non-owners', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-d19-'));
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-d19-'));
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -503,8 +503,8 @@ describe('G2 personal-source provisioning and two-machine follow loop', () => {
 
 describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit codes', () => {
   test('--db-only brain (sync.write_through=false with unclaimed default repo path) provisions personal-skills without claiming default', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-dbonly-'));
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-dbonly-'));
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -527,7 +527,7 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
   }, 120_000);
 
   test('CLI subprocess: personal-source --enable and follow-dir --enroll exit 3 without --yes, and activate/undo/retire work end-to-end on a keyless repo-less PGLite brain', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-cli-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-cli-'));
     try {
       const gh = join(dir, 'gh');
       const home = join(dir, 'home');
@@ -538,7 +538,7 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
       mkdirSync(skillsDir, { recursive: true });
       const env: NodeJS.ProcessEnv = {
         ...process.env,
-        GBRAIN_HOME: gh,
+        TENX_HOME: gh,
         HOME: home,
         DATABASE_URL: undefined,
         CLAUDE_CONFIG_DIR: join(home, '.claude'),
@@ -566,7 +566,7 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
 
       const draftDir = makeSkillFolder(join(dir, 'drafts'), 'cli-sync-demo', 'Initial synced instructions.');
       writeFileSync(
-        join(draftDir, '.gbrain-examples.json'),
+        join(draftDir, '.tenxbrain-examples.json'),
         JSON.stringify({ examples: ['run weekly status brief', 'prepare status summary', 'write weekly status brief'] }),
       );
       const act = runCli(env, ['skills', 'activate', draftDir, '--skills-dir', skillsDir, '--json']);
@@ -596,7 +596,7 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
   }, 120_000);
 
   test('thin-client mode routes list_skills over remote MCP without opening a local engine', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-thin-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-thin-'));
     const calls: Array<{ name: string; args: unknown }> = [];
     let serverPort = 0;
     const server = Bun.serve({
@@ -667,7 +667,7 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
     };
     serverPort = server.port ?? 0;
     try {
-      const env = { ...process.env, GBRAIN_HOME: join(dir, 'home') };
+      const env = { ...process.env, TENX_HOME: join(dir, 'home') };
       const base = `http://127.0.0.1:${serverPort}`;
       const thinCfg = {
         engine: 'pglite' as const,
@@ -746,8 +746,8 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
     expect(unEnforcedRes.ok).toBe(false);
 
     // 2. Remote owner_only fail-closed when access.owner_member is unset or disabled, and attested non-owner / room audience refusal
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-p1-auth-'));
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-p1-auth-'));
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -874,9 +874,9 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
   }, 120_000);
 
   test('Pass 1 regressions: unmanaged git refusal leaves zero orphans, enclosing git worktree refused, default locked down before mcp.publish_skills, leave_brain deactivates member, and doctor matrix + stale quarantine sweep', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-p1-life-'));
-    const env = { ...process.env, GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined };
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-p1-life-'));
+    const env = { ...process.env, TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined };
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -923,7 +923,7 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
         const enrolledB = await enrollFollowDir({ engine, dir: dirB, yes: true, env });
         expect(existsSync(join(dirA, 'matrix-skill'))).toBe(false);
         expect(existsSync(join(dirB, 'matrix-skill', 'SKILL.md'))).toBe(true);
-        const cfg = readResolverConfig(join(dir, 'home', '.gbrain'));
+        const cfg = readResolverConfig(join(dir, 'home', '.tenxbrain'));
         expect(cfg.state).toBe('ok');
         const dirs = cfg.state === 'ok' ? (((cfg.doc.skills as any).resolver.per_harness['claude-code'].dirs) as string[]) : [];
         expect(dirs).not.toContain(dirA);
@@ -1028,8 +1028,8 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
   }, 120_000);
 
   test('Pass 1 regressions (thin client): >64 files pre-fetch cap, mid-sync error isolation, quarantine path confinement, and tombstone retry without local SQL', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-p1-thin-'));
-    const env = { ...process.env, GBRAIN_HOME: join(dir, 'home') };
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-p1-thin-'));
+    const env = { ...process.env, TENX_HOME: join(dir, 'home') };
     const assetCalls: string[] = [];
     const putExpectedRevs: Array<string | null> = [];
     const brainId = randomUUID();
@@ -1200,9 +1200,9 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
 
     // 2. Host inspect/enable surfaces owner_member/remote_access_ready, live bound_slug_prefixes blocks owner_only reads,
     //    enrollFollowDir cleans + persists unenrolled before join_brain, and retire/undo scoped by liveDir.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-p2-'));
-    const env = { ...process.env, GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined };
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-p2-'));
+    const env = { ...process.env, TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined };
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -1306,7 +1306,7 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
 
     // 3. Malformed remote get_skill metadata (non-string body, null size) is quarantined instead of aborting sync (p2/red-team#7)
     //    AND failed join_brain on source-switch leaves state.json cleanly unenrolled with prior quarantine cleared (p2/red-team#2)
-    const dirM = mkdtempSync(join(tmpdir(), 'gbrain-g2-malformed-'));
+    const dirM = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-malformed-'));
     let mPort = 0;
     let failJoin = false;
     const mServer = Bun.serve({
@@ -1359,7 +1359,7 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
     });
     mPort = mServer.port ?? 0;
     try {
-      const mEnv = { ...process.env, GBRAIN_HOME: join(dirM, 'home') };
+      const mEnv = { ...process.env, TENX_HOME: join(dirM, 'home') };
       const base = `http://127.0.0.1:${mPort}`;
       const thinCfg = { engine: 'pglite' as const, remote_mcp: { issuer_url: base, mcp_url: `${base}/mcp`, oauth_client_id: 'c', oauth_client_secret: 's' } };
       const res = await enrollFollowDir({ config: thinCfg, dir: join(dirM, 'follow'), yes: true, env: mEnv });
@@ -1381,9 +1381,9 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
   }, 120_000);
 
   test('Pass 3 regressions: policy/membership owner_only isolation, source_status, default/shared fail-closed, bundle hardening, thin-client pagination/pending/401-revoke, script 0o755, untracked dir & root safety', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g2-p3-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-p3-'));
     const home = join(dir, 'home');
-    const env = { ...process.env, GBRAIN_HOME: home, HOME: join(dir, 'user-home'), DATABASE_URL: undefined };
+    const env = { ...process.env, TENX_HOME: home, HOME: join(dir, 'user-home'), DATABASE_URL: undefined };
     mkdirSync(join(dir, 'user-home', '.claude', 'skills'), { recursive: true });
 
     // Group 5: validateFollowedBundle rejects case collisions, nested SKILL.md, file/dir prefix collisions, and binary/NUL files
@@ -1394,11 +1394,11 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
     expect(validateFollowedBundle('bundle-sec', new Map([['SKILL.md', goodMd], ['bin/data.bin', Buffer.from([0x00, 0x01, 0x02])]])).ok).toBe(false);
 
     // Group 3: config set skills.follow.source default rejected (exit 2)
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    expect(runSkillFollowConfigKey(['set', 'skills.follow.source', 'default'], join(home, '.gbrain'))).toBe(true);
-    expect(readSkillFollowConfig(join(home, '.gbrain')).source).toBeUndefined();
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    expect(runSkillFollowConfigKey(['set', 'skills.follow.source', 'default'], join(home, '.tenxbrain'))).toBe(true);
+    expect(readSkillFollowConfig(join(home, '.tenxbrain')).source).toBeUndefined();
 
-    await withEnv({ GBRAIN_HOME: home, HOME: join(dir, 'user-home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, HOME: join(dir, 'user-home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -1539,8 +1539,8 @@ describe('G2 --db-only brain, thin-client bridge, and real CLI subprocess exit c
     // Groups 3, 6, 7 thin-client matrix: whoami.shared=null fails closed, source_status.owner_only=false fails closed,
     // pagination across next_cursor, brand-new source_incarnation, write_pending reconciliation, incomplete snapshot,
     // HTTP 401 fail-closed revocation, untracked dir preserved, script 0o755, symlink isolation.
-    const thinDir = mkdtempSync(join(tmpdir(), 'gbrain-g2-p3-thin-'));
-    const thinEnv = { ...process.env, GBRAIN_HOME: join(thinDir, 'home'), HOME: join(thinDir, 'u'), DATABASE_URL: undefined };
+    const thinDir = mkdtempSync(join(tmpdir(), 'tenxbrain-g2-p3-thin-'));
+    const thinEnv = { ...process.env, TENX_HOME: join(thinDir, 'home'), HOME: join(thinDir, 'u'), DATABASE_URL: undefined };
     const scriptBody = '#!/usr/bin/env sh\necho hi\n';
     const scriptMd = '---\nname: scripted-skill\ndescription: Skill with executable script\naudience: owner\n---\n# Script\n';
     const mdSha = createHash('sha256').update(scriptMd).digest('hex');

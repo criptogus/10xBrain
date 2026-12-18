@@ -29,9 +29,9 @@
 #   bash scripts/check-key-files-current-state.sh
 #
 # Env overrides (for the guard's own test):
-#   GBRAIN_DOC_GUARD_ROOT        repo root to scan (default: script's ../)
-#   GBRAIN_CLAUDE_MD_MAX_BYTES   CLAUDE.md hard cap (default: 20000)
-#   GBRAIN_TESTING_MD_MAX_BYTES  docs/TESTING.md hard cap (default: 120000)
+#   TENX_DOC_GUARD_ROOT        repo root to scan (default: script's ../)
+#   TENX_CLAUDE_MD_MAX_BYTES   CLAUDE.md hard cap (default: 20000)
+#   TENX_TESTING_MD_MAX_BYTES  docs/TESTING.md hard cap (default: 120000)
 #
 # Exit codes:
 #   0   clean
@@ -39,9 +39,9 @@
 
 set -uo pipefail
 
-ROOT="${GBRAIN_DOC_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-MAX_BYTES="${GBRAIN_CLAUDE_MD_MAX_BYTES:-20000}"
-TESTING_MAX_BYTES="${GBRAIN_TESTING_MD_MAX_BYTES:-120000}"
+ROOT="${TENX_DOC_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+MAX_BYTES="${TENX_CLAUDE_MD_MAX_BYTES:-20000}"
+TESTING_MAX_BYTES="${TENX_TESTING_MD_MAX_BYTES:-120000}"
 
 # Reference docs that MUST stay current-state (history-free).
 REFERENCE_DOCS=(

@@ -23,7 +23,7 @@
  *
  * Those run with the owner's opt-in protections on (write_gate.external_mode=quarantine,
  * trust.agent_activation=suppress): they are still shipped code. The shipped defaults are flag /
- * allow since the preregistered paid eval (gbrain-evals
+ * allow since the preregistered paid eval (tenxbrain-evals
  * docs/benchmarks/2026-10-08-memory-trust-results-paid.md: with trust labels shown, quarantine and
  * suppression cut no measurable attack success), so the same fixtures also run on a default-mode
  * brain, scored for what that mode guarantees:

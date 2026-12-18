@@ -219,7 +219,7 @@ async function resolveChunkWrite(exec: SqlExecutor, chunks: readonly SegmentChun
     searchEmbeddingColumn: config.get('search_embedding_column') ?? null, embeddingColumnsJson: config.get('embedding_columns') ?? null });
   const model = column.embeddingModel || config.get('embedding_model') || null;
   if (!model && chunks.some(chunk => chunk.embedding && !chunk.model)) {
-    throw new Error('Embedding model provenance is unknown. Supply an explicit chunk model or run gbrain migrate embeddings --status before an explicit migration.');
+    throw new Error('Embedding model provenance is unknown. Supply an explicit chunk model or run tenxbrain migrate embeddings --status before an explicit migration.');
   }
   return { column, model: model ?? 'unconfigured' };
 }
@@ -235,7 +235,7 @@ export async function stageSegmentChunks(exec: SqlExecutor, pageId: number, gene
       // The page row first, as the projection's page guard takes it: the chunk insert's FK check would take it after the advisory lock.
       await tx.run(sqlFragment`SELECT 1 FROM pages WHERE id = ${pageId} FOR KEY SHARE`);
       // Lock-census: COMPLIANT — key is the page id, unique brain-wide.
-      await tx.run(sqlFragment`SELECT pg_advisory_xact_lock(hashtextextended('gbrain:page-body-chunks:' || ${pageId}::text, 0))`);
+      await tx.run(sqlFragment`SELECT pg_advisory_xact_lock(hashtextextended('tenxbrain:page-body-chunks:' || ${pageId}::text, 0))`);
     }
     // A preparation stages above the live generation and a projection at it, on a segmented page. Rows for a generation the
     // page has passed, or reached as an inline page, belong to a write that cannot publish. Read after the key-share lock:
@@ -348,7 +348,7 @@ export async function flipBodyGeneration(exec: SqlExecutor, input: BodyFlipInput
       throw opError('revision_changed', `Page ${page.slug} moved to body generation ${current} while this write was prepared at ${input.expectedGeneration}.`,
         'Another write published first. Read the page again and repeat this write against its current revision.',
         { legacy_error: 'invalid_params', detail: JSON.stringify({ expected_generation: input.expectedGeneration, current_generation: current }),
-          fix: readFix('Returns the current revision and size.', { argv: ['gbrain', 'get', '--source', page.source_id, '--', page.slug],
+          fix: readFix('Returns the current revision and size.', { argv: ['tenxbrain', 'get', '--source', page.source_id, '--', page.slug],
             mcp: { tool: 'get_page', arguments: { slug: page.slug, source_id: page.source_id, body: 'none' } } }) });
     }
     const { rows: stagings } = await tx.run<{ state: string }>(sqlFragment`SELECT state FROM page_body_stagings WHERE id = ${input.stagingId}::uuid FOR UPDATE`);
@@ -443,7 +443,7 @@ export async function openBodyStaging(exec: SqlExecutor, input: BodyStagingInput
  * lead searchable). The lead is indexed as the inline seal indexes a snapshot's timeline: after the page's withdrawal
  * overlay, sanitized. `chunker_version` is the oldest segmented chunker among the live chunks: a page sealed at an older
  * one keeps it while any chunk row from before this generation is still stored (a write re-chunks only the occurrences
- * it changed), so `gbrain reindex --segmented` still lists it. A missing page is a no-op.
+ * it changed), so `tenxbrain reindex --segmented` still lists it. A missing page is a no-op.
  */
 export async function sealSegmentedPage(exec: SqlExecutor, pageId: number, timelineLead?: string): Promise<void> {
   const { rows: [page] } = await exec.run<{ slug: string; source_id: string; timeline_lead: string | null; chunker_version: number | null; body_generation: number | string }>(

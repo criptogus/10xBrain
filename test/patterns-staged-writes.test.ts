@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { OperationContext } from '../src/core/ops/contract.ts';
 import { runPhasePatterns } from '../src/core/cycle/patterns.ts';
 import { submitPageMutation } from '../src/core/persistence/page-mutations.ts';
@@ -73,7 +73,7 @@ for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
   describe('[' + backend + '] GBRA-60: staged patterns child writes', () => {
     test('a staged put_page writes nothing, and what put_page refuses is refused at staging', () => managedBrain(async ({ engine }) => {
-      const config = { engine: engine.kind } as GBrainConfig;
+      const config = { engine: engine.kind } as TenxBrainConfig;
       const stage = buildBrainTools({ engine, config, subagentId: 1, sourceId: 'default', allowedSlugPrefixes: [PREFIX + '/*'], stageWrites: true })
         .find(tool => tool.name === 'brain_put_page')!;
       const call = (input: Record<string, unknown>) => stage.execute(input, { engine, jobId: 1, remote: true });

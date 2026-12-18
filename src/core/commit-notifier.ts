@@ -2,23 +2,23 @@
  * GBRA-133 PR 2a: CommitNotifier, the one place a commit becomes a sync without anyone running one. Extracted from the
  * serve's on-commit watcher (serve-head-watcher.ts, #6858 ask 6), which is now the serve's adapter over this loop.
  *
- * Residents: `gbrain serve` (stdio and http), `gbrain jobs work` and the autopilot daemon start it (notifier/resident.ts).
+ * Residents: `tenxbrain serve` (stdio and http), `tenxbrain jobs work` and the autopilot daemon start it (notifier/resident.ts).
  * Ownership: one owner per host and brain. On Postgres the owner holds the host's row in sync_notifier_leases (atomic
  * claim, conditional renew, a fencing token re-checked before every start, takeover once a lease interval is missed);
  * a non-owner keeps its fs.watch and forwards a HEAD move as a freshness wanted marker. On PGLite the process holding
  * the database (the serve, whose IPC socket takes `sync_nudge`) is the owner; no lease row is written.
  *
  * What it watches: managed sources whose worktree this host owns, and classic sources whose last sync ran on this host
- * (sync_notifier_sources.syncer_host_id) or that GBRAIN_NOTIFIER_CLASSIC_SOURCES binds here; any other source is
+ * (sync_notifier_sources.syncer_host_id) or that TENX_NOTIFIER_CLASSIC_SOURCES binds here; any other source is
  * skipped with a reason. HEAD is watched while `sync.on_commit` is on and the source is not listed in
  * `sync.on_commit.sources` (the exclusion list) and its `config.syncEnabled` is not false; wanted markers (sync trigger, webhook, busy delegated syncs) are
  * drained regardless of the flag. It never pulls on its own: a commit-triggered run imports the checkout's HEAD.
  *
  * Detection: fs.watch on the git dirs (notifier/detect.ts) brings the next poll forward; the async rev-parse poll every
- * `GBRAIN_NOTIFIER_POLL_MS` (alias GBRAIN_SERVE_HEAD_POLL_MS, default 3 s) is the source of truth; a source whose dirs
+ * `TENX_NOTIFIER_POLL_MS` (alias TENX_SERVE_HEAD_POLL_MS, default 3 s) is the source of truth; a source whose dirs
  * cannot be watched runs in poll mode, and the mode is reported. Start rule: leading edge when the checkout is quiet
- * (no rebase/merge/cherry-pick state, no index.lock), then a trailing window `GBRAIN_NOTIFIER_QUIET_MS` (alias
- * GBRAIN_SERVE_HEAD_DEBOUNCE_MS, default 400 ms) before the next start of the same source.
+ * (no rebase/merge/cherry-pick state, no index.lock), then a trailing window `TENX_NOTIFIER_QUIET_MS` (alias
+ * TENX_SERVE_HEAD_DEBOUNCE_MS, default 400 ms) before the next start of the same source.
  *
  * Scheduling: per-source single flight, a host cap (1 on PGLite; the in-process runner is one job at a time), and fair
  * order (the source started least recently goes first), so a long or blocked source never starves another. Durable
@@ -170,9 +170,9 @@ export const bounded = (raw: string | undefined, fallback: number, min: number, 
 };
 const short = (sha: string | null) => sha ? sha.slice(0, 8) : 'none';
 
-/** GBRAIN_NOTIFIER=0 turns the notifier off for this process. */
+/** TENX_NOTIFIER=0 turns the notifier off for this process. */
 export function notifierDisabledByEnv(env: Record<string, string | undefined> = process.env): boolean {
-  return falsy(env.GBRAIN_NOTIFIER);
+  return falsy(env.TENX_NOTIFIER);
 }
 
 /** The one parser for `sync.on_commit` (watcher, doctor and status share it). */
@@ -186,10 +186,10 @@ export function parseExcludedSources(value: string | null | undefined): string[]
 }
 
 export function resolvePollMs(env: Record<string, string | undefined>): number {
-  return bounded(env.GBRAIN_NOTIFIER_POLL_MS ?? env.GBRAIN_SERVE_HEAD_POLL_MS, POLL_MS_DEFAULT, 1_000, 30_000);
+  return bounded(env.TENX_NOTIFIER_POLL_MS ?? env.TENX_SERVE_HEAD_POLL_MS, POLL_MS_DEFAULT, 1_000, 30_000);
 }
 export function resolveQuietMs(env: Record<string, string | undefined>): number {
-  return bounded(env.GBRAIN_NOTIFIER_QUIET_MS ?? env.GBRAIN_SERVE_HEAD_DEBOUNCE_MS, QUIET_MS_DEFAULT, 0, 60_000);
+  return bounded(env.TENX_NOTIFIER_QUIET_MS ?? env.TENX_SERVE_HEAD_DEBOUNCE_MS, QUIET_MS_DEFAULT, 0, 60_000);
 }
 
 /** The notifier's settings and its logging and decision helpers, resolved once from its options. */
@@ -197,13 +197,13 @@ function notifierKit(opts: CommitNotifierOptions) {
   const env = opts.env ?? process.env;
   const pollMs = opts.pollMs ?? resolvePollMs(env);
   const quietMs = opts.quietMs ?? resolveQuietMs(env);
-  const heartbeatMs = opts.heartbeatMs ?? bounded(env.GBRAIN_NOTIFIER_HEARTBEAT_MS, HEARTBEAT_MS_DEFAULT, 200, 120_000);
+  const heartbeatMs = opts.heartbeatMs ?? bounded(env.TENX_NOTIFIER_HEARTBEAT_MS, HEARTBEAT_MS_DEFAULT, 200, 120_000);
   const leaseMs = heartbeatMs * 2;
   const cap = Math.max(1, opts.maxConcurrent ?? 1);
   const now = opts.now ?? Date.now;
   const pid = opts.pid ?? process.pid;
   const ownerId = randomUUID();
-  const forcePoll = (env.GBRAIN_NOTIFIER_DETECTION ?? '').trim().toLowerCase() === 'poll';
+  const forcePoll = (env.TENX_NOTIFIER_DETECTION ?? '').trim().toLowerCase() === 'poll';
   const setTimer = opts.setTimeout ?? ((fn: () => void, ms: number) => { const t = setTimeout(fn, ms); t.unref?.(); return t; });
   const clearTimer = opts.clearTimeout ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
   const tag = opts.resident === 'serve' || opts.resident === 'serve-http' ? '[serve-sync] on-commit' : `[notifier:${opts.resident}]`;
@@ -301,7 +301,7 @@ async function readOwedMarkers(opts: CommitNotifierOptions, guard: ReturnType<ty
   if (!markers) return;
   const jobIds = markers.flatMap(m => m.job_id === null ? [] : [m.job_id]);
   const live = jobIds.length ? await guard('reading queued sync jobs', () => opts.store.liveJobs(jobIds), new Set<number>()) : new Set<number>();
-  // A managed source never pulls: its pull markers (a push webhook) wait for gbrain sources refresh, not for this loop.
+  // A managed source never pulls: its pull markers (a push webhook) wait for tenxbrain sources refresh, not for this loop.
   for (const rt of sources.values()) rt.markers = markers.filter(m => m.source_id === rt.sourceId && (m.job_id === null || !live.has(m.job_id))
     && !(m.intent === 'pull' && rt.kind === 'managed'));
 }
@@ -415,7 +415,7 @@ export function startCommitNotifier(opts: CommitNotifierOptions): CommitNotifier
     await transition(rt, { state: 'retry', reason: stalled ? 'notifier_stalled' : code, firstDue: 'keep', attempts, nextRetryInMs: wait, progress: progressed,
       error: { code: stalled ? 'notifier_stalled' : code, message, tracePath } });
     decide(rt.sourceId, stalled ? 'stalled' : 'retry', { waitMs: wait, detail: code });
-    if (stalled) logOnce(`stalled\u0000${rt.sourceId}`, `${rt.sourceId}: notifier_stalled: no progress after ${attempts} attempts (last: ${code}: ${message}); retrying every ${Math.round(wait / 1000)} s. Run gbrain sync --source ${rt.sourceId} --no-pull to see the error${tracePath ? `; trace: ${tracePath}` : ''}`);
+    if (stalled) logOnce(`stalled\u0000${rt.sourceId}`, `${rt.sourceId}: notifier_stalled: no progress after ${attempts} attempts (last: ${code}: ${message}); retrying every ${Math.round(wait / 1000)} s. Run tenxbrain sync --source ${rt.sourceId} --no-pull to see the error${tracePath ? `; trace: ${tracePath}` : ''}`);
     else logOnce(`fail\u0000${rt.sourceId}\u0000${code}\u0000${message}`, `${rt.sourceId}: ${code}: ${message}; the source stays due, retry in ${Math.round(wait / 1000)} s`);
     armFire(wait);
   };
@@ -434,7 +434,7 @@ export function startCommitNotifier(opts: CommitNotifierOptions): CommitNotifier
       await transition(rt, { state: 'operator_blocked', reason: st.reason ?? 'blocked', firstDue: 'keep', progress: progressed,
         error: { code: 'sync_blocked', message: `the sync stopped blocked (${st.reason ?? 'unknown'})`, tracePath } });
       decide(rt.sourceId, 'operator_blocked', { detail: st.reason });
-      logOnce(`job-blocked\u0000${rt.sourceId}\u0000${st.reason ?? ''}`, `${rt.sourceId}: the sync stopped blocked (${st.reason ?? 'unknown'}); see gbrain sync status --source ${rt.sourceId} (retried when HEAD moves or a new request arrives)`);
+      logOnce(`job-blocked\u0000${rt.sourceId}\u0000${st.reason ?? ''}`, `${rt.sourceId}: the sync stopped blocked (${st.reason ?? 'unknown'}); see tenxbrain sync status --source ${rt.sourceId} (retried when HEAD moves or a new request arrives)`);
       return;
     }
     if (st?.state === 'done' && st.outcome === 'resumable') {

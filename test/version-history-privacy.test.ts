@@ -53,7 +53,7 @@ test('complete versions filter timeline and body fences remotely while local his
       for (const [field, prefix] of [['compiled_truth', 'Body'], ['timeline', 'Timeline']] as const) {
         expect(version[field]).toContain(`${prefix} public prose`); expect(version[field]).toContain(`${prefix} world fact`);
         expect(version[field]).not.toContain(`${prefix} private fact`); expect(version[field]).not.toContain(`${prefix} private take`);
-        expect(version[field]).not.toContain(`${prefix} world take`); expect(version[field]).not.toContain('gbrain:takes');
+        expect(version[field]).not.toContain(`${prefix} world take`); expect(version[field]).not.toContain('tenxbrain:takes');
       }
       for (const field of ['id', 'page_id', 'title', 'type', 'tags', 'frontmatter', 'knowledge_revision', 'is_deleted', 'snapshot_at'] as const) {
         expect(version[field]).toEqual(stored[0][field]);

@@ -1,16 +1,16 @@
 /**
- * `gbrain migrate` engine graduation (PGLite -> Postgres): the CLI over the
+ * `tenxbrain migrate` engine graduation (PGLite -> Postgres): the CLI over the
  * orchestrator in src/core/persistence/engine-graduation.ts.
  *
  * Dispatched before connectEngine() (src/cli.ts routeEngineFreeSubcommands):
  * the orchestrator owns both connections, so `--plan` and `--status` migrate
  * neither schema, and the run holds the source's kernel lock itself.
  *
- *   gbrain migrate --to postgres|supabase [--url <url> | --url - | --url-env <VAR>]
+ *   tenxbrain migrate --to postgres|supabase [--url <url> | --url - | --url-env <VAR>]
  *     (no --yes)            the plan as a confirmation_required payload, exit 3
  *     --plan | --dry-run    the read-only plan, exit 0
  *     --yes --expect <hash> the run; ends with the target doctor result
- *   gbrain migrate --status | --resume | --rollback-to-source   (the run in the manifest)
+ *   tenxbrain migrate --status | --resume | --rollback-to-source   (the run in the manifest)
  *
  * Exit codes: 0 graduated / plan shown; 3 confirmation_required; 1 refusals;
  * 2 usage; 11 resumable drain stop; 75 graduation_in_progress; 130 SIGINT.
@@ -18,7 +18,7 @@
  */
 import { cliRenderContext, shellQuote, type Effect } from '../core/agent-output.ts';
 import { buildConsentRefusal, isConsentRefusal, printConsentRefusal, recordConfirmedDestructiveConsent, requireConsent, type ConsentRequest } from '../core/consent.ts';
-import { loadConfigFileOnly, type GBrainConfig } from '../core/config.ts';
+import { loadConfigFileOnly, type TenxBrainConfig } from '../core/config.ts';
 import { cliOptsToProgressOptions, getCliOptions } from '../core/cli-options.ts';
 import { setCliExitVerdict, writeJsonDocument } from '../core/cli-force-exit.ts';
 import { readStdinBounded } from '../core/interaction.ts';
@@ -77,11 +77,11 @@ export interface GraduationCliDeps {
 }
 
 export const GRADUATION_USAGE = [
-  'Usage: gbrain migrate --to postgres|supabase [--url <url> | --url - | --url-env <VAR>] [--plan | --dry-run] [--yes --expect <plan_hash>]',
+  'Usage: tenxbrain migrate --to postgres|supabase [--url <url> | --url - | --url-env <VAR>] [--plan | --dry-run] [--yes --expect <plan_hash>]',
   '         [--drain-timeout <seconds>] [--trigger-bypass replica|disable-trigger] [--batch-size <n>] [--force] [--json]',
-  '       gbrain migrate --status [--json]',
-  '       gbrain migrate --resume [--drain-timeout <seconds>] [--url-env <VAR>] [--json]',
-  '       gbrain migrate --rollback-to-source [--yes --expect <hash>] [--json]',
+  '       tenxbrain migrate --status [--json]',
+  '       tenxbrain migrate --resume [--drain-timeout <seconds>] [--url-env <VAR>] [--json]',
+  '       tenxbrain migrate --rollback-to-source [--yes --expect <hash>] [--json]',
 ].join('\n');
 
 const MODE_FLAGS: ReadonlyArray<[string, GraduationMode]> = [
@@ -90,7 +90,7 @@ const MODE_FLAGS: ReadonlyArray<[string, GraduationMode]> = [
 
 function usage(message: string, suggestion: string): OperationError {
   return opError('invalid_params', message, suggestion, {
-    fix: { argv: ['gbrain', 'migrate', '--help'], consent: [], actor: 'agent', requires_exclusive: false, why: 'The help lists every graduation flag.' },
+    fix: { argv: ['tenxbrain', 'migrate', '--help'], consent: [], actor: 'agent', requires_exclusive: false, why: 'The help lists every graduation flag.' },
   });
 }
 
@@ -122,16 +122,16 @@ export function parseGraduationArgs(args: readonly string[]): GraduationArgs {
   if (toRaw !== undefined && toRaw !== 'postgres' && toRaw !== 'supabase') {
     throw usage(`Engine graduation moves a PGLite brain to Postgres; --to ${toRaw} is not a graduation target.`,
       toRaw === 'pglite'
-        ? 'A Postgres -> PGLite move uses the legacy copier and has no plan, status, resume or rollback: run `gbrain migrate --to pglite` without them.'
+        ? 'A Postgres -> PGLite move uses the legacy copier and has no plan, status, resume or rollback: run `tenxbrain migrate --to pglite` without them.'
         : 'Use --to postgres (alias supabase).');
   }
   if ((mode === 'plan' || mode === 'run') && toRaw === undefined) throw usage('Name the target engine: --to postgres (alias supabase).',
-    `Preview first with gbrain migrate --to postgres --url-env ${DEFAULT_TARGET_URL_ENV} --plan.`);
+    `Preview first with tenxbrain migrate --to postgres --url-env ${DEFAULT_TARGET_URL_ENV} --plan.`);
   const urlRaw = flagValue(args, '--url');
   const urlEnv = flagValue(args, '--url-env');
   if (urlRaw !== undefined && urlEnv !== undefined) throw usage('--url and --url-env cannot be combined; prefer --url-env so the URL never appears in a command line.',
     `Keep --url-env (e.g. --url-env ${DEFAULT_TARGET_URL_ENV}) and drop --url.`);
-  if (mode === 'status' && (args.includes('--yes') || args.includes('--force'))) throw usage('--status is read-only; it takes no --yes or --force.', 'Run gbrain migrate --status (add --json for the machine form) without --yes or --force.');
+  if (mode === 'status' && (args.includes('--yes') || args.includes('--force'))) throw usage('--status is read-only; it takes no --yes or --force.', 'Run tenxbrain migrate --status (add --json for the machine form) without --yes or --force.');
   const bypass = flagValue(args, '--trigger-bypass');
   if (bypass !== undefined && bypass !== 'replica' && bypass !== 'disable-trigger') throw usage(`--trigger-bypass takes replica or disable-trigger (got "${bypass}").`,
     'Pass --trigger-bypass replica or --trigger-bypass disable-trigger, or omit the flag.');
@@ -154,18 +154,18 @@ export function parseGraduationArgs(args: readonly string[]): GraduationArgs {
 }
 
 /** `migrate.graduation` (file plane): only an explicit false opts out. */
-export function graduationOptedOut(cfg: GBrainConfig | null): boolean {
+export function graduationOptedOut(cfg: TenxBrainConfig | null): boolean {
   const v = (cfg as { migrate?: { graduation?: unknown } } | null)?.migrate?.graduation;
   return v === false || v === 'false' || v === '0' || v === 'off' || v === 'no';
 }
 
 /**
- * Whether this `gbrain migrate` invocation is graduation's. Run-scoped verbs
+ * Whether this `tenxbrain migrate` invocation is graduation's. Run-scoped verbs
  * and the plan always are; a bare `--to postgres|supabase` is when the
  * durable (file) config is PGLite, graduation is not opted out, and the host
  * is not Windows (history-free Windows brains keep the legacy copier).
  */
-export function routesToGraduation(args: readonly string[], fileCfg: GBrainConfig | null, platform: NodeJS.Platform = process.platform): boolean {
+export function routesToGraduation(args: readonly string[], fileCfg: TenxBrainConfig | null, platform: NodeJS.Platform = process.platform): boolean {
   if (args[0] === 'embeddings' || args.includes('--help') || args.includes('-h')) return false;
   if (MODE_FLAGS.some(([f]) => args.includes(f))) return true;
   const toIdx = args.indexOf('--to');
@@ -187,7 +187,7 @@ export const WHAT_STAYS: readonly string[] = [
 ];
 
 const CREDENTIALS_NOTE = 'Existing access tokens, OAuth clients and local writer credentials stay valid on Postgres.';
-const MCP_RESTART_NOTE = 'A gbrain serve handed the brain over during the move: restart your MCP client (or its gbrain server entry) so it reconnects to Postgres.';
+const MCP_RESTART_NOTE = 'A tenxbrain serve handed the brain over during the move: restart your MCP client (or its tenxbrain server entry) so it reconnects to Postgres.';
 
 function spellingOf(a: GraduationArgs): { to: GraduationTargetSpelling; urlEnv: string } {
   return { to: a.to ?? 'postgres', urlEnv: a.urlEnv ?? DEFAULT_TARGET_URL_ENV };
@@ -254,7 +254,7 @@ function consentRequest(a: GraduationArgs, plan: GraduationPlan, args: readonly 
     why: `The brain's database (${WHAT_MOVES.join('; ')}) is copied to ${host}, verified table by table, and only then made authoritative; the PGLite data dir is renamed aside and a tombstone takes its place.`,
     risk: `Data leaves this computer for ${host}. Until a rollback, the PGLite copy is read-only history; rolling back after the move drops what changed on Postgres.`,
     user_message: `Move this brain to Postgres at ${host}? That copies ${WHAT_MOVES.join(', ')}. Staying on this computer: ${WHAT_STAYS.join(', ')}.${before}`,
-    argv: ['gbrain', 'migrate', '--to', s.to, '--url-env', s.urlEnv, ...hatchArgs(a)],
+    argv: ['tenxbrain', 'migrate', '--to', s.to, '--url-env', s.urlEnv, ...hatchArgs(a)],
     preview_argv: planArgv(s, hatchArgs(a)),
     plan_hash: plan.planHash,
     args,
@@ -288,7 +288,7 @@ function successDoc(receipt: GraduationReceipt) {
     doctor: receipt.doctor ?? null,
     receipt: publicReceipt,
     credentials: CREDENTIALS_NOTE,
-    next_steps: [{ argv: ['gbrain', 'mcp', 'expose'], command: 'gbrain mcp expose', why: 'Share this brain with agents on other machines (multi-machine use).' }],
+    next_steps: [{ argv: ['tenxbrain', 'mcp', 'expose'], command: 'tenxbrain mcp expose', why: 'Share this brain with agents on other machines (multi-machine use).' }],
     ...(receipt.serveHandoff ? { mcp_client_restart: MCP_RESTART_NOTE } : {}),
   };
 }
@@ -301,9 +301,9 @@ function successLines(receipt: GraduationReceipt): string {
     `Graduated to Postgres${receipt.targetDisplayUrl ? ` at ${receipt.targetDisplayUrl}` : ''} (run ${receipt.runId}${seconds ? `, ${seconds.toFixed(0)}s` : ''}).`,
     `  Copied ${receipt.tables.length} tables, ${rows} rows; verify passed; replay probe: ${receipt.replay.status}.`,
     `  Target doctor: ${failing.length ? `failing checks: ${failing.join(', ')}` : 'no failing checks'}.`,
-    ...(receipt.retainedPath ? [`  Retained PGLite copy: ${receipt.retainedPath} (still holds private memory and token hashes; deleting it is your call; gbrain doctor reports it).`] : []),
+    ...(receipt.retainedPath ? [`  Retained PGLite copy: ${receipt.retainedPath} (still holds private memory and token hashes; deleting it is your call; tenxbrain doctor reports it).`] : []),
     `  ${CREDENTIALS_NOTE}`,
-    '  Next: share this brain with other machines: gbrain mcp expose',
+    '  Next: share this brain with other machines: tenxbrain mcp expose',
     ...(receipt.serveHandoff ? [`  ${MCP_RESTART_NOTE}`] : []),
   ].join('\n') + '\n';
 }
@@ -357,7 +357,7 @@ export async function runMigrateGraduation(args: readonly string[], deps: Gradua
     const a = parseGraduationArgs(args);
     if ((a.mode === 'plan' || a.mode === 'run') && graduationOptedOut(loadConfigFileOnly())) {
       throw usage('Engine graduation is turned off on this machine (migrate.graduation = false), so there is no plan to show.',
-        'Turn it back on with `gbrain config unset migrate.graduation`, or run the legacy copier with `gbrain migrate --to postgres --url <url>` (it refuses brains with write history).');
+        'Turn it back on with `tenxbrain config unset migrate.graduation`, or run the legacy copier with `tenxbrain migrate --to postgres --url <url>` (it refuses brains with write history).');
     }
     const api = deps.api ?? await import('../core/persistence/engine-graduation.ts');
     if (a.mode === 'status') {
@@ -369,7 +369,7 @@ export async function runMigrateGraduation(args: readonly string[], deps: Gradua
     const opts = orchestratorOptions(a, url, { progress: sink, signal });
     if (a.mode === 'plan') {
       const plan = await api.planGraduation(opts);
-      const next = shellQuote(['gbrain', 'migrate', '--to', spellingOf(a).to, '--url-env', spellingOf(a).urlEnv, ...hatchArgs(a), '--yes', '--expect', plan.planHash]);
+      const next = shellQuote(['tenxbrain', 'migrate', '--to', spellingOf(a).to, '--url-env', spellingOf(a).urlEnv, ...hatchArgs(a), '--yes', '--expect', plan.planHash]);
       emit({ schema_version: 1, status: 'plan', plan, what_moves: WHAT_MOVES, what_stays: WHAT_STAYS, next: { command: next } }, planLines(plan, next));
       return 0;
     }
@@ -417,7 +417,7 @@ function writeGraduationError(e: unknown, aborted: boolean, json: boolean,
   write: (e: unknown, opts: { json: boolean; legacy?: Record<string, unknown> }) => number): number {
   if (aborted && !(e instanceof OperationError && e.code === 'interrupted')) {
     const err = opError('interrupted', 'The move stopped at a batch boundary after an interrupt; it is resumable.',
-      'Ask the user whether to continue; `gbrain migrate --resume` picks up where it stopped.',
+      'Ask the user whether to continue; `tenxbrain migrate --resume` picks up where it stopped.',
       { why: 'SIGINT stops the copy between batches and records the checkpoint, so nothing is half-written.',
         fix: { argv: resumeArgv(), consent: [], actor: 'agent', requires_exclusive: true, verify: { argv: statusArgv() },
           why: 'Continues from the recorded checkpoint.', user_message: 'The move to Postgres was paused. Should I continue it?' } });

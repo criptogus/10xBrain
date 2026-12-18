@@ -1,4 +1,4 @@
-# Key files — per-file index (gbrain repo)
+# Key files — per-file index (10xbrain repo)
 
 Read a file's entry before editing it. This page routes to bounded subsystem
 references; **do not load the whole directory**.
@@ -37,8 +37,8 @@ from its last line; never raise the cap.
 | [Commands (6/6)](key-files/commands-6.md) | `sync.ts` to `whoknows.ts` |
 | [Core Ai](key-files/core-ai.md) | `src/core/ai/` gateway, embedding, dims, errors, fallbacks |
 | [Core Ai (continued)](key-files/core-ai-continued.md) | `src/core/ai/providers/*`, `recipes/*`, `voyage-gateway.ts` |
-| [Core Decide](key-files/core-decide.md) | `src/core/ai/decide/*`, `src/core/search/decide-stage.ts`, `gbrain decide`, `decide_health` (System One) |
-| [Core Questions](key-files/core-questions.md) | Pinned questions: `src/core/questions/*`, `gbrain questions`, `standing_questions` |
+| [Core Decide](key-files/core-decide.md) | `src/core/ai/decide/*`, `src/core/search/decide-stage.ts`, `10xbrain decide`, `decide_health` (System One) |
+| [Core Questions](key-files/core-questions.md) | Pinned questions: `src/core/questions/*`, `10xbrain questions`, `standing_questions` |
 | [Core Cycle](key-files/core-cycle.md) | `cycle/anomaly.ts` through `unindexed-files.ts`: atoms, facts, drains, probes, phase scope |
 | [Core Cycle (continued)](key-files/core-cycle-continued.md) | synthesis postprocess |
 | [Core Cycle (patterns)](key-files/core-cycle-patterns.md) | patterns, drift, synthesis |
@@ -64,7 +64,7 @@ from its last line; never raise the cap.
 | [Core Utilities (2/2)](key-files/core-utilities-2.md) | `src/core/repair/` through `src/core/utils.ts` |
 | [Engines (1/2)](key-files/engines-1.md) | `connection-manager.ts` to `pglite-repair.ts` |
 | [Engines (2/2)](key-files/engines-2.md) | `pglite-resetwal.ts` to `worker-pool.ts`; [seed](key-files/shadow-seed.md) |
-| [Entrypoints And Docs](key-files/entrypoints-and-docs.md) | `.agents/gbrain-launcher` through `templates/` |
+| [Entrypoints And Docs](key-files/entrypoints-and-docs.md) | `.agents/10xbrain-launcher` through `templates/` |
 | [Evaluation](key-files/evaluation.md) | `evals/brainbench/` through `src/eval/shared/judge-runner.ts` |
 | [Files And Sync (1/2)](key-files/files-and-sync-1.md) | `src/core/audit-week-file.ts` through `src/core/sync-embed-backfill.ts` |
 | [Files And Sync (2/2)](key-files/files-and-sync-2.md) | `src/core/sync-failure-ledger.ts` through `src/core/write-through.ts` |
@@ -89,5 +89,5 @@ from its last line; never raise the cap.
 | [Workspace push and backup coverage](key-files/workspace-push-and-backup.md) | Workspace push, hook push backstops, backup verdicts, git writer |
 | [Secret and sensitivity scanning](key-files/secret-scan.md) | `secret-scan*.ts`: detection, allowlist, scan counters |
 | [Ambient capture consent gate](key-files/ambient-capture.md) | `memory.auto_writeback` capture lanes |
-| [Belief ledger](key-files/belief-ledger.md) | `src/core/belief/`, `gbrain beliefs`, doctor coverage |
+| [Belief ledger](key-files/belief-ledger.md) | `src/core/belief/`, `10xbrain beliefs`, doctor coverage |
 | [Quarantine](key-files/quarantine.md) | Gate-marker strip; quarantined pages in facts, reads, writes |

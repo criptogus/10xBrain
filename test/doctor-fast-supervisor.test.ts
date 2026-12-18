@@ -8,10 +8,10 @@ import { buildChecks } from '../src/commands/doctor.ts';
 import { writeSupervisorEvent } from '../src/core/minions/handlers/supervisor-audit.ts';
 
 async function withIsolatedHome<T>(fn: (home: string) => T | Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-doctor-fast-sup-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-fast-sup-'));
   try {
     return await withEnv(
-      { GBRAIN_HOME: dir, GBRAIN_AUDIT_DIR: join(dir, 'audit') },
+      { TENX_HOME: dir, TENX_AUDIT_DIR: join(dir, 'audit') },
       () => fn(dir),
     );
   } finally {
@@ -87,7 +87,7 @@ describe('#4518: supervisor check under --fast with no default-path pidfile', ()
       `;
       const res = spawnSync(process.execPath, ['-e', script], {
         cwd: process.cwd(),
-        env: { ...process.env, GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: join(home, 'audit'), GBRAIN_SUPERVISOR_PID_FILE: pidFile },
+        env: { ...process.env, TENX_HOME: home, TENX_AUDIT_DIR: join(home, 'audit'), TENX_SUPERVISOR_PID_FILE: pidFile },
         encoding: 'utf8',
       });
       expect(res.status, res.stderr).toBe(0);

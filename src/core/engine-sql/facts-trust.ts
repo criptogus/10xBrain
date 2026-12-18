@@ -107,7 +107,7 @@ export function poolWhere(scope: FactPoolScope, filters: FactPoolFilters | undef
 function endedFactSql(): SqlFragment {
   return sqlFragment`(f.superseded_by IS NOT NULL OR (f.expired_at IS NULL AND f.valid_until <= now()))
   AND NOT EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id = f.source_id AND w.visibility = f.visibility
-    AND w.fact_hash IN (gbrain_fact_fingerprint(f.fact), gbrain_fact_fingerprint_v1(f.fact)) AND ${trustedSql(withdrawalCoversFactSql('w', 'f'))})
+    AND w.fact_hash IN (tenxbrain_fact_fingerprint(f.fact), tenxbrain_fact_fingerprint_v1(f.fact)) AND ${trustedSql(withdrawalCoversFactSql('w', 'f'))})
   AND (f.source_markdown_slug IS NULL OR (f.dimension IS NOT NULL AND NOT ${trustedSql(conversationSlotSql())})
     OR EXISTS (SELECT 1 FROM pages hp WHERE hp.source_id = f.source_id AND hp.slug = f.source_markdown_slug))
   AND (f.source_markdown_slug IS NOT NULL OR f.source <> ALL(${[...pageExtractionSources()]}::text[])
@@ -505,7 +505,7 @@ export interface CaptureDuplicateCandidateRow {
 }
 
 const CAPTURE_DUP_HEAD = `SELECT id,entity_slug,source,source_session,created_at FROM facts WHERE source_id=$1 AND visibility=ANY($2::text[])
-      AND gbrain_fact_fingerprint(fact)=gbrain_fact_fingerprint($3) AND expired_at IS NULL AND (valid_until IS NULL OR valid_until>now())
+      AND tenxbrain_fact_fingerprint(fact)=tenxbrain_fact_fingerprint($3) AND expired_at IS NULL AND (valid_until IS NULL OR valid_until>now())
       AND ($4::text IS NULL OR attributed_to IS NULL OR attributed_to=$4)
       AND ($5::text IS NULL OR source_markdown_slug IS DISTINCT FROM $5 OR source NOT LIKE 'cli:extract-conversation-facts%')
       AND NOT `;
@@ -525,10 +525,10 @@ export async function listCaptureDuplicateCandidates(raw: EngineRawRead,
   return raw<CaptureDuplicateCandidateRow>(text, [opts.sourceId, opts.visibilities, opts.fact, opts.attributedTo ?? null, opts.replacingPage ?? null]);
 }
 
-/** The fingerprint of each text, in order (`gbrain_fact_fingerprint`, the SQL function the dedup rule matches on). */
+/** The fingerprint of each text, in order (`tenxbrain_fact_fingerprint`, the SQL function the dedup rule matches on). */
 export async function computeFactFingerprints(raw: EngineRawRead, texts: string[]): Promise<string[]> {
   return (await raw<{ fp: string }>(
-    'SELECT gbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n', [texts])).map(r => r.fp);
+    'SELECT tenxbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n', [texts])).map(r => r.fp);
 }
 
 const ACTIVE_CLAIMS_HEAD = `WITH f AS (
@@ -748,10 +748,10 @@ function memberReadsSql(alias: string, q: Pick<MemberPageWithdrawalQuery, 'owner
 }
 
 const MEMBER_WITHDRAWAL_HEAD = `SELECT w.subject,w.visibility,w.withdrawn_at::text AS withdrawn_at FROM fact_withdrawals w
-    WHERE w.source_id=$1 AND w.visibility=$2 AND w.fact_hash IN (gbrain_fact_fingerprint($3),gbrain_fact_fingerprint_v1($3))
+    WHERE w.source_id=$1 AND w.visibility=$2 AND w.fact_hash IN (tenxbrain_fact_fingerprint($3),tenxbrain_fact_fingerprint_v1($3))
       AND (w.subject=$5::text OR ((w.subject='*' OR w.subject=$4::text) AND EXISTS (SELECT 1 FROM facts f
         WHERE f.source_id=w.source_id AND f.visibility=w.visibility AND f.expired_at IS NOT NULL
-          AND gbrain_fact_fingerprint(f.fact)=gbrain_fact_fingerprint($3) AND `;
+          AND tenxbrain_fact_fingerprint(f.fact)=tenxbrain_fact_fingerprint($3) AND `;
 const MEMBER_READABLE_HEAD = ` AND (f.source_markdown_slug = $5::text OR (`;
 const MEMBER_READABLE_OWNER = 'TRUE';
 const MEMBER_READABLE_WORLD = `f.visibility = 'world'`;
@@ -791,16 +791,16 @@ const CLAIM_BACKING_HIDDEN = `), false) AS visible,
         COALESCE(bool_or(NOT `;
 const CLAIM_BACKING_FROM = `), false) AS hidden
       FROM facts f JOIN fact_withdrawals w ON w.source_id=f.source_id AND w.visibility=f.visibility
-        AND w.fact_hash IN (gbrain_fact_fingerprint(f.fact),gbrain_fact_fingerprint_v1(f.fact))
+        AND w.fact_hash IN (tenxbrain_fact_fingerprint(f.fact),tenxbrain_fact_fingerprint_v1(f.fact))
         AND `;
 const CLAIM_BACKING_WHERE = `
       WHERE f.source_id=$1 AND f.visibility=$2 AND f.expired_at IS NOT NULL
-        AND gbrain_fact_fingerprint(f.fact)=gbrain_fact_fingerprint($3) AND (w.subject='*' OR w.subject=$4::text OR w.subject=$5::text)`;
+        AND tenxbrain_fact_fingerprint(f.fact)=tenxbrain_fact_fingerprint($3) AND (w.subject='*' OR w.subject=$4::text OR w.subject=$5::text)`;
 const CLAIM_LEDGER_HEAD = `SELECT w.subject,w.visibility,w.withdrawn_at::text AS withdrawn_at
     FROM fact_withdrawals w LEFT JOIN facts f ON f.source_id=w.source_id AND f.visibility=w.visibility AND f.expired_at IS NOT NULL
-      AND w.fact_hash IN (gbrain_fact_fingerprint(f.fact),gbrain_fact_fingerprint_v1(f.fact)) AND `;
+      AND w.fact_hash IN (tenxbrain_fact_fingerprint(f.fact),tenxbrain_fact_fingerprint_v1(f.fact)) AND `;
 const CLAIM_LEDGER_HAVING = `
-    WHERE w.source_id=$1 AND w.visibility=$2 AND w.fact_hash IN (gbrain_fact_fingerprint($3),gbrain_fact_fingerprint_v1($3))
+    WHERE w.source_id=$1 AND w.visibility=$2 AND w.fact_hash IN (tenxbrain_fact_fingerprint($3),tenxbrain_fact_fingerprint_v1($3))
       AND (w.subject='*' OR w.subject=$4::text OR w.subject=$6::text)
     GROUP BY w.subject,w.visibility,w.withdrawn_at
     HAVING $5::boolean=false OR COALESCE(bool_or(`;
@@ -835,7 +835,7 @@ export async function readFactVisibility(raw: EngineRawRead, id: number, sourceI
 
 const REPLACEMENT_HEAD = `SELECT f.*,
       EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id=f.source_id AND w.visibility=f.visibility
-        AND w.fact_hash IN (gbrain_fact_fingerprint(f.fact),gbrain_fact_fingerprint_v1(f.fact))
+        AND w.fact_hash IN (tenxbrain_fact_fingerprint(f.fact),tenxbrain_fact_fingerprint_v1(f.fact))
         AND `;
 const REPLACEMENT_FROM = `) AS withdrawn
     FROM facts f WHERE f.id=$1 AND f.source_id=$2`;
@@ -922,7 +922,7 @@ export async function expireFactAtDate(raw: EngineRawRead, factId: number, today
 /** Whether the withdrawal ledger covers this fact of the source, or null when the fact is not there. */
 export async function readWithdrawalAnchor(raw: EngineRawRead, factId: number, sourceId: string): Promise<{ withdrawn: boolean } | null> {
   const { text } = renderFragment(sqlFragment`SELECT EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id = f.source_id AND w.visibility = f.visibility
-        AND w.fact_hash IN (gbrain_fact_fingerprint(f.fact), gbrain_fact_fingerprint_v1(f.fact))
+        AND w.fact_hash IN (tenxbrain_fact_fingerprint(f.fact), tenxbrain_fact_fingerprint_v1(f.fact))
         AND ${trustedSql(withdrawalCoversFactSql('w', 'f'))}) AS withdrawn
        FROM facts f WHERE f.id = ${factId} AND f.source_id = ${sourceId}`);
   const [row] = await raw<{ withdrawn: boolean }>(text, [factId, sourceId]);

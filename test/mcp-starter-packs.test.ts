@@ -8,7 +8,7 @@
  *   - every moved op stays callable on 'full' and is discoverable/loadable via
  *     request_tools opt-in packs ('household', 'action-policy', 'skills');
  *   - stdio session pack loading respects read-only access, allow_session_widen,
- *     GBRAIN_MCP_FORCE_SURFACE, publish gates, required scopes, dry_run,
+ *     TENX_MCP_FORCE_SURFACE, publish gates, required scopes, dry_run,
  *     --advertise verbs reveal, and STARTER_OPS parameter confinement;
  *   - hiddenToolHint offers surgical request_tools {"pack": ...} fixes for
  *     pack tools on stdio;
@@ -49,7 +49,7 @@ import { stdioVisibleTools } from '../src/mcp/server.ts';
 import { hiddenToolHint } from '../src/mcp/hidden-tool-hint.ts';
 import { startRemoteStdioBridge } from '../src/mcp/remote-bridge.ts';
 import { registerLocalWriter } from '../src/core/persistence/identity.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { RemoteToolDefs } from '../src/core/mcp-client.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { keylessBrainEnv } from './helpers/provider-env.ts';
@@ -134,9 +134,9 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
   };
 
   beforeAll(async () => {
-    starterHome = mkdtempSync(join(tmpdir(), 'gbrain-starter-packs-'));
+    starterHome = mkdtempSync(join(tmpdir(), 'tenxbrain-starter-packs-'));
     await new Promise<void>(entered => {
-      homeEnvDone = withEnv({ GBRAIN_HOME: starterHome }, () => new Promise<void>(done => { releaseHomeEnv = done; entered(); }));
+      homeEnvDone = withEnv({ TENX_HOME: starterHome }, () => new Promise<void>(done => { releaseHomeEnv = done; entered(); }));
     });
     try {
       engine = new PGLiteEngine();
@@ -285,16 +285,16 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
   });
 
   test('thin-client stdio bridge loads household pack via request_tools { pack } without widening to full', async () => {
-    const bridgeHome = mkdtempSync(join(tmpdir(), 'gbrain-b2-bridge-'));
+    const bridgeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-b2-bridge-'));
     try {
       const cfg = { engine: 'postgres', remote_mcp: { issuer_url: 'https://host.example', mcp_url: 'https://host.example/mcp',
-        oauth_client_id: 'cl-b2', oauth_client_secret: 'sec-b2' } } as unknown as GBrainConfig;
+        oauth_client_id: 'cl-b2', oauth_client_secret: 'sec-b2' } } as unknown as TenxBrainConfig;
       const hostTools: RemoteToolDefs = {
-        server: { name: 'gbrain', version: '9.0.0.0' },
+        server: { name: 'tenxbrain', version: '9.0.0.0' },
         tools: ['get_page', 'query', 'whoami', 'request_tools', 'household_due', 'at_risk', 'run_doctor'].map(name => ({ name, inputSchema: { type: 'object' as const } })),
       };
       const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-      await withEnv({ GBRAIN_HOME: bridgeHome, GBRAIN_SURFACE: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined }, () => startRemoteStdioBridge(cfg, {
+      await withEnv({ TENX_HOME: bridgeHome, TENX_SURFACE: undefined, TENX_MCP_FORCE_SURFACE: undefined }, () => startRemoteStdioBridge(cfg, {
         installFatalHandlers: false, mcpStdio: false, eofDrainMs: 0, surface: 'starter',
         transport: () => serverSide,
         lifecycle: { stdin: Object.assign(new EventEmitter(), { isTTY: true }) as never, signals: new EventEmitter() as never, log: () => {}, exit: () => {}, getParentPid: () => 1, probeWatchdog: () => false },
@@ -342,8 +342,8 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
     }
   });
 
-  test('GBRAIN_MCP_FORCE_SURFACE=starter blocks request_tools { pack } from widening past the kill switch', async () => {
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'starter' }, async () => {
+  test('TENX_MCP_FORCE_SURFACE=starter blocks request_tools { pack } from widening past the kill switch', async () => {
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'starter' }, async () => {
       const s = makeStdioSession();
       const res = await s.call('request_tools', { pack: 'household' });
       expect(res.isError ?? false).toBe(false);
@@ -435,14 +435,14 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
     expect(grantedCompatOpsForAuth(followAuth, 'starter', 'starter').size).toBe(0);
     expect(grantedCompatOpsForAuth({ scopes: ['read', 'skills_member_self'], allowedOperations: null }, 'starter', 'full').size).toBe(0);
     expect(grantedCompatOpsForAuth({ scopes: ['read', 'skills_member_self'], allowedOperations: [...STARTER_OPS] }, 'starter', 'full').size).toBe(0);
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'starter' }, () => {
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'starter' }, () => {
       expect(grantedCompatOpsForAuth(followAuth, 'starter', 'full').size).toBe(0);
     });
     expect(grantedCompatOpsForAuth(plainAuth, 'starter', 'full').size).toBe(0);
     expect(grantedCompatOpsForAuth(followAuth, 'verbs', 'full').size).toBe(0);
     expect(grantedCompatOpsForAuth(followAuth, 'core', 'full').size).toBe(0);
 
-    const inst = await httpInstructionTools(engine, { engine: 'pglite' } as GBrainConfig, {
+    const inst = await httpInstructionTools(engine, { engine: 'pglite' } as TenxBrainConfig, {
       ops: filterOpsForSurface(operations, 'starter', undefined, granted),
       surface: 'starter', surfaceCeiling: 'full', auth: followAuth, allowedOps: new Set([...STARTER_OPS, ...followOps]),
     });
@@ -456,8 +456,8 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
     expect(isCallable(setPolicyOp, { transport: 'http', surface: 'starter', scopes: followAuth.scopes, publishGates: { 'mcp.publish_skills': true }, extraOps: granted })).toBe(false);
 
     // Capabilities resource respects surfaceCeiling ('starter' hides skills ops; 'full' exposes them)
-    const capsFull = await resolveAuthCapabilities(followAuth, engine, { engine: 'pglite' } as GBrainConfig, { surfaceCeiling: 'full' });
-    const capsStarter = await resolveAuthCapabilities(followAuth, engine, { engine: 'pglite' } as GBrainConfig, { surfaceCeiling: 'starter' });
+    const capsFull = await resolveAuthCapabilities(followAuth, engine, { engine: 'pglite' } as TenxBrainConfig, { surfaceCeiling: 'full' });
+    const capsStarter = await resolveAuthCapabilities(followAuth, engine, { engine: 'pglite' } as TenxBrainConfig, { surfaceCeiling: 'starter' });
     expect(capsFull.available_operations).toContain('join_brain');
     expect(capsFull.available_operations).not.toContain('set_skill_policy');
     expect(capsStarter.available_operations).not.toContain('join_brain');
@@ -513,7 +513,7 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
     expect([...narrowed].sort()).toEqual(['log_action', 'policy_check']);
     // Starter ceiling & kill switch still block compat ops
     expect(grantedCompatOpsForAuth(delegAuth, 'starter', 'starter').size).toBe(0);
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'starter' }, () => {
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'starter' }, () => {
       expect(grantedCompatOpsForAuth(delegAuth, 'starter', 'full').size).toBe(0);
     });
     // Non-agent operator-pinned starter client (e.g. memory-writer) stays strictly on STARTER_OPS
@@ -540,7 +540,7 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
     expect(afterRender.isCallable('household_due')).toBe(true);
     expect(afterRender.isCallable('get_page', { slug: 'a', include_deleted: true })).toBe(false);
     // sharedSkillToolAccess also derives stdioSurface.surface rather than defaulting to full
-    const stdioTools = await sharedSkillToolAccess({ engine, config: { engine: 'pglite' } as GBrainConfig, sourceId: 'default', remote: true, transport: 'stdio', dryRun: false, auth: { token: '', clientId: 'local-stdio', scopes: ['read', 'write'] }, stdioSurface: s.session, logger: { info() {}, warn() {}, error() {} } });
+    const stdioTools = await sharedSkillToolAccess({ engine, config: { engine: 'pglite' } as TenxBrainConfig, sourceId: 'default', remote: true, transport: 'stdio', dryRun: false, auth: { token: '', clientId: 'local-stdio', scopes: ['read', 'write'] }, stdioSurface: s.session, logger: { info() {}, warn() {}, error() {} } });
     expect(stdioTools).toContain('household_due');
     expect(stdioTools).not.toContain('policy_check');
   });
@@ -579,18 +579,18 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
   });
 
   test('thin-client bridge honors dry_run, preserves _meta on combined pack+tools, and discovers packs from --advertise verbs hosts', async () => {
-    const bridgeHome = mkdtempSync(join(tmpdir(), 'gbrain-b2-bridge-meta-'));
+    const bridgeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-b2-bridge-meta-'));
     try {
       const cfg = { engine: 'postgres', remote_mcp: { issuer_url: 'https://host.example', mcp_url: 'https://host.example/mcp',
-        oauth_client_id: 'cl-b2-m', oauth_client_secret: 'sec-b2-m' } } as unknown as GBrainConfig;
+        oauth_client_id: 'cl-b2-m', oauth_client_secret: 'sec-b2-m' } } as unknown as TenxBrainConfig;
       // Simulate remote HTTP host configured with --advertise verbs (only verbs + request_tools in listTools)
       const hostTools: RemoteToolDefs = {
-        server: { name: 'gbrain', version: '9.0.0.0' },
+        server: { name: 'tenxbrain', version: '9.0.0.0' },
         tools: ['recall', 'query', 'request_tools'].map(name => ({ name, inputSchema: { type: 'object' as const } })),
       };
       const seenForwardMeta: Array<{ name: string; args: Record<string, unknown>; meta: unknown }> = [];
       const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-      await withEnv({ GBRAIN_HOME: bridgeHome, GBRAIN_SURFACE: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined }, () => startRemoteStdioBridge(cfg, {
+      await withEnv({ TENX_HOME: bridgeHome, TENX_SURFACE: undefined, TENX_MCP_FORCE_SURFACE: undefined }, () => startRemoteStdioBridge(cfg, {
         installFatalHandlers: false, mcpStdio: false, eofDrainMs: 0, surface: 'starter',
         transport: () => serverSide,
         lifecycle: { stdin: Object.assign(new EventEmitter(), { isTTY: true }) as never, signals: new EventEmitter() as never, log: () => {}, exit: () => {}, getParentPid: () => 1, probeWatchdog: () => false },
@@ -655,13 +655,13 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
   });
 
   test('bridge: host enabled:false overrides host tools/list (minTrust), augments strict pre-pack schema, and rejects bogus pack before widen', async () => {
-    const bridgeHome = mkdtempSync(join(tmpdir(), 'gbrain-b2-bridge-edge-'));
+    const bridgeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-b2-bridge-edge-'));
     try {
       const cfg = { engine: 'postgres', remote_mcp: { issuer_url: 'https://host.example', mcp_url: 'https://host.example/mcp',
-        oauth_client_id: 'cl-b2-e', oauth_client_secret: 'sec-b2-e' } } as unknown as GBrainConfig;
+        oauth_client_id: 'cl-b2-e', oauth_client_secret: 'sec-b2-e' } } as unknown as TenxBrainConfig;
       // Full-surface host lists household_due/at_risk, and strict pre-pack request_tools schema has no `pack` property
       const hostTools: RemoteToolDefs = {
-        server: { name: 'gbrain', version: '9.0.0.0' },
+        server: { name: 'tenxbrain', version: '9.0.0.0' },
         tools: [
           { name: 'query', inputSchema: { type: 'object' as const } },
           { name: 'household_due', inputSchema: { type: 'object' as const } },
@@ -677,7 +677,7 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
         ],
       };
       const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-      await withEnv({ GBRAIN_HOME: bridgeHome, GBRAIN_SURFACE: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined }, () => startRemoteStdioBridge(cfg, {
+      await withEnv({ TENX_HOME: bridgeHome, TENX_SURFACE: undefined, TENX_MCP_FORCE_SURFACE: undefined }, () => startRemoteStdioBridge(cfg, {
         installFatalHandlers: false, mcpStdio: false, eofDrainMs: 0, surface: 'starter',
         transport: () => serverSide,
         lifecycle: { stdin: Object.assign(new EventEmitter(), { isTTY: true }) as never, signals: new EventEmitter() as never, log: () => {}, exit: () => {}, getParentPid: () => 1, probeWatchdog: () => false },
@@ -730,9 +730,9 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
     expect(s.session.enabledPacks.size).toBe(0);
 
     // Local stdio writer registered for skills_member_self with only join_brain approved (not leave_brain)
-    const regHome = mkdtempSync(join(tmpdir(), 'gbrain-b2-local-writer-'));
+    const regHome = mkdtempSync(join(tmpdir(), 'tenxbrain-b2-local-writer-'));
     try {
-      await withEnv({ GBRAIN_HOME: regHome }, async () => {
+      await withEnv({ TENX_HOME: regHome }, async () => {
         await registerLocalWriter(engine, 'stdio', {
           scopes: ['read', 'skills_member_self'],
           operations: ['join_brain'],
@@ -765,8 +765,8 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
   test('compat fails closed on unknown ceiling, legacy HTTP capabilities respect starter ceiling, and forced-cap bridge dry_run never reveals tools', async () => {
     const pinnedAgentAuth: AuthInfo = {
       token: 't',
-      clientId: 'gbrain_cl_agent_ceil_example',
-      principal: { kind: 'oauth_client', id: 'gbrain_cl_agent_ceil_example' },
+      clientId: 'tenxbrain_cl_agent_ceil_example',
+      principal: { kind: 'oauth_client', id: 'tenxbrain_cl_agent_ceil_example' },
       scopes: ['read', 'write', 'agent'],
       surface: 'starter',
       effectiveSurface: 'starter',
@@ -784,16 +784,16 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
       principal: { kind: 'legacy_token', id: 'legacy-token-example' },
       scopes: ['read', 'write'],
     };
-    const legacyCaps = await resolveAuthCapabilities(legacyHttpAuth, engine, { engine: 'pglite' } as GBrainConfig, { surfaceCeiling: 'starter' });
+    const legacyCaps = await resolveAuthCapabilities(legacyHttpAuth, engine, { engine: 'pglite' } as TenxBrainConfig, { surfaceCeiling: 'starter' });
     expect(legacyCaps.surface).toBe('starter');
     expect(legacyCaps.available_operations).not.toContain('household_due');
     expect(legacyCaps.available_operations).not.toContain('household_add');
     expect(legacyCaps.available_operations).not.toContain('get_versions');
 
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'starter' }, async () => {
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'starter' }, async () => {
       const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
       const hostTools: RemoteToolDefs = {
-        server: { name: 'gbrain', version: '9.0.0.0' },
+        server: { name: 'tenxbrain', version: '9.0.0.0' },
         tools: [
           { name: 'recall', description: 'Recall', inputSchema: { type: 'object' as const, properties: { query: { type: 'string' } } } },
           { name: 'get_page', description: 'Read page', inputSchema: { type: 'object' as const, properties: { slug: { type: 'string' } } } },
@@ -803,8 +803,8 @@ describe('request_tools opt-in packs on stdio and HTTP (B2)', () => {
       let forwardCount = 0;
       const bridgeCfg = {
         engine: 'postgres',
-        remote_mcp: { issuer_url: 'https://host.example', mcp_url: 'https://host.example/mcp', oauth_client_id: 'gbrain_cl_example', oauth_client_secret: 'secret-example' },
-      } as unknown as GBrainConfig;
+        remote_mcp: { issuer_url: 'https://host.example', mcp_url: 'https://host.example/mcp', oauth_client_id: 'tenxbrain_cl_example', oauth_client_secret: 'secret-example' },
+      } as unknown as TenxBrainConfig;
       const client = new Client({ name: 'bridge-dryrun-test', version: '1.0.0' });
       try {
         await startRemoteStdioBridge(bridgeCfg, {
@@ -852,13 +852,13 @@ describe('live stdio serve --surface starter in fresh keyless HOME (B2 E2E)', ()
   let home: string;
 
   const childEnv = (): Record<string, string> => keylessBrainEnv(process.env, home, {
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined,
-    GBRAIN_SURFACE: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined,
-    GBRAIN_NON_INTERACTIVE: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1', NO_COLOR: '1',
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined,
+    TENX_SURFACE: undefined, TENX_MCP_FORCE_SURFACE: undefined,
+    TENX_NON_INTERACTIVE: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1', NO_COLOR: '1',
   });
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-b2-e2e-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-b2-e2e-'));
     const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, 'init', '--pglite', '--no-embedding'], {
       cwd: home, env: childEnv(), stdin: Bun.file('/dev/null'), stdout: 'pipe', stderr: 'pipe',
     });

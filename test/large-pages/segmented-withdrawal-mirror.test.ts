@@ -94,8 +94,8 @@ const crossCutPage = () => {
   const rows = Array.from({ length: 11_000 }, (_, i) => factRow(i + 1, `Routine note number ${i} about the weekly planning meeting`));
   rows.splice(5_500, 0, factRow(11_001, CROSS_CLAIM));
   return '---\ntype: person\ntitle: Twin Example\n---\n\n# Twin Example\n\nA page whose facts fence is longer than a segment.\n\n'
-    + '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
-    + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n' + rows.join('\n') + '\n<!--- gbrain:facts:end -->\n';
+    + '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
+    + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n' + rows.join('\n') + '\n<!--- tenxbrain:facts:end -->\n';
 };
 
 const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -169,7 +169,7 @@ for (const kind of testBackends()) {
 
       // Git: each twin's file is committed by its purge's Git effect, under the purge's subject, and nothing is left dirty.
       for (const [slug, receipt] of [[INLINE, inline], [SEGMENTED, segmented]] as const) {
-        expect((await gitAsync(brain.root, 'log', '-1', '--format=%s', '--', slug + '.md')).trim()).toBe(`gbrain: purge fact ${receipt.hash8}`);
+        expect((await gitAsync(brain.root, 'log', '-1', '--format=%s', '--', slug + '.md')).trim()).toBe(`tenxbrain: purge fact ${receipt.hash8}`);
         expect(await gitAsync(brain.root, 'status', '--porcelain', '--', slug + '.md')).toBe('');
         expect(await gitAsync(brain.root, 'show', `HEAD:${slug}.md`)).toBe(readFileSync(fileOf(brain, slug), 'utf8'));
       }
@@ -589,8 +589,8 @@ for (const kind of testBackends()) {
 }
 
 const MB = 1024 * 1024;
-const BEGIN = '<!--- gbrain:facts:begin -->';
-const END = '<!--- gbrain:facts:end -->';
+const BEGIN = '<!--- tenxbrain:facts:begin -->';
+const END = '<!--- tenxbrain:facts:end -->';
 const HEADER = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
   + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n';
 const row = (n: number, claim: string, context = '') => `| ${n} | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat | ${context} |`;

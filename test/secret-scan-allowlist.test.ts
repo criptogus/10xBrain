@@ -18,14 +18,14 @@ describe('import surface', () => {
     for (const name of ['ALLOWLIST_FINGERPRINT_MIN_HEX', 'SCAN_ALLOW_FILENAME', 'globToRegExp', 'loadWorkspaceAllowlist', 'matchesGlob', 'pathAllowlisted', 'valueAllowlisted'] as const) {
       expect((scanner as Record<string, unknown>)[name], name).toBe((allowlist as Record<string, unknown>)[name]);
     }
-    expect(SCAN_ALLOW_FILENAME).toBe('.gbrain-scan-allow');
+    expect(SCAN_ALLOW_FILENAME).toBe('.tenxbrain-scan-allow');
     expect(ALLOWLIST_FINGERPRINT_MIN_HEX).toBe(16);
   });
 });
 
 describe('workspace allowlist file', () => {
   test('absent file is the empty default; entries parse with comments and blanks dropped; an unreadable root is empty', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-scan-allow-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-scan-allow-'));
     try {
       expect(loadWorkspaceAllowlist(root)).toEqual([]);
       writeFileSync(join(root, SCAN_ALLOW_FILENAME), '# comment\n\nfixtures/**\n  sha256:0123456789abcdef  \n\n*.pem\n');
@@ -57,8 +57,8 @@ describe('glob dialect', () => {
   test('gitignore flavour: a glob without `/` matches the basename at any depth; one with `/` is root-anchored', () => {
     expect(matchesGlob('*.pem', 'key.pem')).toBe(true);
     expect(matchesGlob('*.pem', 'sub/dir/key.pem')).toBe(true);
-    expect(matchesGlob('.gbrain/**', '.gbrain/config.json')).toBe(true);
-    expect(matchesGlob('.gbrain/**', 'nested/.gbrain/config.json')).toBe(false);
+    expect(matchesGlob('.tenxbrain/**', '.tenxbrain/config.json')).toBe(true);
+    expect(matchesGlob('.tenxbrain/**', 'nested/.tenxbrain/config.json')).toBe(false);
     expect(matchesGlob('sub/*.pem', ['sub', 'key.pem'].join('/'))).toBe(true);
   });
 });

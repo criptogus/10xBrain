@@ -12,7 +12,7 @@ call for multi-page (bulk) publication after the round-trip diet;
 pipelined admission alone cannot reach the target.
 
 With the drain loop, the diet and bulk publication (v0.60.48.0), one
-`gbrain sync` catches up at 13 to 16 pages/min at 57 ms (the 10k
+`10xbrain sync` catches up at 13 to 16 pages/min at 57 ms (the 10k
 backlog in about 11 h instead of 49 h) and 775 pages/min near the
 database, with foreground writes unharmed. See
 [Results on the #5984 branch](#results-on-the-5984-branch-v060480).
@@ -67,8 +67,8 @@ Docker one; it needs `pg_stat_statements` preloaded for the server
 totals), `--pg-port`, `--proxy-port`, `--api-port`, `--keep`.
 
 The command works against any branch: it drives the real CLI
-(`gbrain sync`, `gbrain sources writer claim/activate`,
-`gbrain serve --http`), `performSync` and `submitPageMutation`, and it
+(`10xbrain sync`, `10xbrain sources writer claim/activate`,
+`10xbrain serve --http`), `performSync` and `submitPageMutation`, and it
 reads `persistence_requests` and `op_checkpoints`.
 
 ## Method
@@ -81,7 +81,7 @@ reads `persistence_requests` and `op_checkpoints`.
   0.3 to 0.5 ms for the ~0 ms rows).
 - **Fresh brain per row.** Each row clones a database from a template
   that this checkout's `initSchema` built, with a temporary
-  `GBRAIN_HOME`. In classic mode the bench adds source `bench` from a
+  `TENX_HOME`. In classic mode the bench adds source `bench` from a
   git repository and syncs it, then soft-deletes the `--deletes` pages.
   It claims and activates through the real `sources writer` CLI (same
   host, so the CLI host is the owner host, ENG-A9) and optionally syncs
@@ -91,21 +91,21 @@ reads `persistence_requests` and `op_checkpoints`.
   (published first) and N imports, as in the issue. Setup talks to
   Postgres directly; only the measured run goes through the proxy.
 - **Drivers.** `cli` re-runs
-  `gbrain sync --source bench --no-pull --no-embed --json` until it
+  `10xbrain sync --source bench --no-pull --no-embed --json` until it
   reports `synced`, exactly like the reporter's workaround, and keeps
   looping after a failed run. `reentry` keeps one process calling
   `performSync` with a 250 ms pause, like the PGLite delegate.
   `unmanaged` runs one classic sync of the same corpus. `serve` is
-  `cli` with a resident `gbrain serve --http`. `effects` is `cli`
+  `cli` with a resident `10xbrain serve --http`. `effects` is `cli`
   without `--no-embed`, with a resident serve, against a loopback
   embeddings stub (200 ms per call, 4 concurrent, 429 beyond).
   `foreground` is `cli` with a second process submitting `put_page`
   once a second, after a 60 s idle foreground baseline. `all` runs
-  `gbrain sync --all` over two sources. `newcomer` measures a cold
+  `10xbrain sync --all` over two sources. `newcomer` measures a cold
   `--progress-json` sync of a 5-page backlog to a search hit.
-- **Trace (ENG-A15, CEO-A19).** Every gbrain process runs with
-  `GBRAIN_SQL_TRACE=<file>` and a per-process
-  `GBRAIN_SQL_TRACE_LABEL`. The hook (`src/core/sql-trace.ts`) wraps
+- **Trace (ENG-A15, CEO-A19).** Every 10xbrain process runs with
+  `TENX_SQL_TRACE=<file>` and a per-process
+  `TENX_SQL_TRACE_LABEL`. The hook (`src/core/sql-trace.ts`) wraps
   the postgres.js socket of all four pools, so `executeRaw`,
   `tx.unsafe`, the engine-sql adapter and the direct pool are covered.
   It writes one record per database round trip:
@@ -120,12 +120,12 @@ reads `persistence_requests` and `op_checkpoints`.
   variable is unset, the hook returns the pool options unchanged.
 - **Reconciliation.** The bench resets `pg_stat_statements` for the
   row's database. It excludes its own monitoring statements (tagged
-  `/* gbrain-bench */`) and transaction control, which
+  `/* 10xbrain-bench */`) and transaction control, which
   `pg_stat_statements` does not count reliably. Traced executions then
   match the server totals within 0.0 to 2.1% on every row.
 - **Locks (CEO-A4).** Every 100 ms, a separate admin connection samples
   `pg_stat_activity` joined to `pg_blocking_pids()` for the row's
-  database. `application_name` (`gbrain:<label>:<pid>:<pool>`) names
+  database. `application_name` (`10xbrain:<label>:<pid>:<pool>`) names
   the process holding the lock.
 - **Throughput.** Pages/min counts committed `managed_sync_import` and
   `managed_sync_delete` requests over the driver's wall time. Per-page
@@ -149,7 +149,7 @@ reads `persistence_requests` and `op_checkpoints`.
   publication is a transaction with the set-based completion
   (`WITH m AS (SELECT * FROM unnest(...)) ... UPDATE persistence_requests r
   SET state='committed'`), or with a member attribution
-  (`set_config('gbrain.write_request',...)`) and an `INSERT INTO pages` /
+  (`set_config('10xbrain.write_request',...)`) and an `INSERT INTO pages` /
   `UPDATE pages` (a lane group rolled back before its completion). A
   single publication has the ownership guard, the counter lock and the
   single completion. Admission, recovery record, claim, waiver (a
@@ -194,24 +194,24 @@ reads `persistence_requests` and `op_checkpoints`.
   p50/p95, failures by code (`write_pending` included), spans, and the
   catch-up rate during the row. The closed-loop `foreground` row is
   unchanged.
-- **Settings (`settings`).** `--pool-size N` sets `GBRAIN_POOL_SIZE`
-  for every gbrain process; unset, the product default of 10 applies.
+- **Settings (`settings`).** `--pool-size N` sets `TENX_POOL_SIZE`
+  for every 10xbrain process; unset, the product default of 10 applies.
   Each row records the effective pool size and its source,
-  `GBRAIN_SYNC_LANES` and `GBRAIN_SYNC_BULK` when set, the pooler, the
+  `TENX_SYNC_LANES` and `TENX_SYNC_BULK` when set, the pooler, the
   most lanes observed busy, and `default_settings` (true only when
   nothing was overridden).
 - **Pooler (`--pooler pgbouncer`, report-only).** A transaction-mode
   PgBouncer (`edoburu/pgbouncer`, pinned by digest, PgBouncer 1.26.0,
   `default_pool_size=50`, recreated each run) runs on loopback between toxiproxy and
-  Postgres, so the RTT stays between gbrain and the pooler. gbrain runs
-  with `GBRAIN_PREPARE=false`. Stock PgBouncer refuses the
+  Postgres, so the RTT stays between 10xbrain and the pooler. 10xbrain runs
+  with `TENX_PREPARE=false`. Stock PgBouncer refuses the
   `statement_timeout` and `idle_in_transaction_session_timeout` startup
-  parameters gbrain sends, so the pooler ignores them (listed in the
+  parameters 10xbrain sends, so the pooler ignores them (listed in the
   row's `settings.pooler_detail.ignore_startup_parameters`): those session timeouts do
   not reach the server. Setup still talks to Postgres directly.
   `--pooler-port` picks the listener (default 55434).
 
-## JSON schema (`gbrain.bench.managed-sync-catchup/v1`)
+## JSON schema (`10xbrain.bench.managed-sync-catchup/v1`)
 
 Top level: `schema`, `label`, `commit`, `started_at`, `finished_at`,
 `params` (every flag), `host`, `rerun`, `rows[]`. Each throughput row
@@ -278,7 +278,7 @@ Readings from the table and the traces:
 - **Network-bound (CEO-A26).** The same code runs 100x faster near
   the database (350 vs 3.4 pages/min). Until the fix ships, the
   workaround is to run the catch-up from a host near the database, or
-  to loop `gbrain sync --source <id> --no-pull` until `synced`.
+  to loop `10xbrain sync --source <id> --no-pull` until `synced`.
 - **Drain loop (CEO-A2).** Re-entering in one process is 4.2 vs 3.4
   pages/min. That gain is the removed CLI start: 110 round trips and
   6.9 s from first statement to first admission per run, including 8
@@ -356,7 +356,7 @@ committed page (487.5 total; 40% are describes):
 |---|---|---|
 | 59.8 | 29.9 | `SELECT * FROM persistence_requests WHERE id=$1::uuid` (waitForWrite poll, 50 ms) |
 | 20.0 | 10.0 | `SELECT c.* FROM persistence_topology_changes c JOIN persistence_worktrees ...` (consumer topology recovery) |
-| 17.3 | 0 | `SELECT set_config('gbrain.persistence_protocol','2',true)` |
+| 17.3 | 0 | `SELECT set_config('10xbrain.persistence_protocol','2',true)` |
 | 16.0 | 8.0 | `INSERT INTO persistence_counters(key) VALUES ($1) ON CONFLICT DO NOTHING` |
 | 16.0 | 8.0 | `SELECT * FROM persistence_counters WHERE key=$1 FOR UPDATE` |
 | 15.0 / 15.0 | 0 | `begin` / `commit` |
@@ -471,7 +471,7 @@ optional.
   57 ms, and the CLI's waiter still resolved by polling. Races cost
   nothing measurable, so no claim preference is needed (the 10% rule).
 - **ENG-A9.** `cli_is_owner_host` is `true` in every managed row. The
-  bench claims from the same `GBRAIN_HOME`, so the CLI host is the
+  bench claims from the same `TENX_HOME`, so the CLI host is the
   worktree owner host.
 
 ## Foreground writes during catch-up (ENG-A5, CEO-A23)
@@ -511,7 +511,7 @@ the rule to select 2.3. Skip 2.2 unless post-2.1 publication is
 ## Results on the #5984 branch (v0.60.48.0)
 
 Same bench, same 500-file backlog (534 entries), 57 ms rows time-boxed
-at 15 min. "This branch" is one `gbrain sync` run, which now drains the
+at 15 min. "This branch" is one `10xbrain sync` run, which now drains the
 whole backlog; master is the reporter's CLI loop.
 
 | Row | RTT | Master | This branch | Notes |
@@ -593,7 +593,7 @@ same tables for a kept trace.
 ### Pipelining spike
 
 `scripts/bench/managed-sync-pipeline-spike.ts` (57 ms, toxiproxy)
-issues `tx.executeRaw` calls inside one gbrain `engine.transaction`
+issues `tx.executeRaw` calls inside one 10xbrain `engine.transaction`
 without awaiting between them, on direct Postgres and through
 transaction-mode PgBouncer (`edoburu/pgbouncer`, `MAX_PREPARED_STATEMENTS=0`).
 Wall times include `BEGIN` and `COMMIT`.

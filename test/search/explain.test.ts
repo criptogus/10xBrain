@@ -142,7 +142,7 @@ describe('diagnoseProbe', () => {
     expect(diagnoseProbe({ slug: 's' }, [{ ...ok, chunker_version: 1 }], { requireSafeChunks: true, retry })!.code).toBe('target_safe_chunks_uncertified');
     expect(diagnoseProbe({ slug: 's' }, [ok], { requireSafeChunks: true, retry })).toBeNull();
     expect(diagnoseProbe({ slug: 's' }, [{ ...ok, embedded: 0 }], { requireSafeChunks: false, retry })!.code).toBe('target_not_embedded');
-    expect(amb.fix?.argv).toEqual(['gbrain', 'query', 'q', '--explain-target', 'default:s']);
+    expect(amb.fix?.argv).toEqual(['tenxbrain', 'query', 'q', '--explain-target', 'default:s']);
   });
 });
 
@@ -189,7 +189,7 @@ describe('search / query ops with explain (PGLite, keyless)', () => {
     expect(metas.at(-1)?.explain_target).toMatchObject({ state: 'dropped', code: 'target_beyond_limit', last_rank: 2 });
     expect(notices).toContainEqual(expect.objectContaining({ code: 'target_beyond_limit' }));
     // #7192: the local CLI keeps the fix (rendered into its --json object); a remote caller reads it from the notice only.
-    expect((metas.at(-1)?.explain_target as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['gbrain', 'search', 'quokka', '--limit', '7']);
+    expect((metas.at(-1)?.explain_target as { fix?: { argv?: string[] } }).fix?.argv).toEqual(['tenxbrain', 'search', 'quokka', '--limit', '7']);
     metas.length = 0;
     await operationsByName.search.handler(ctx(true), { query: 'quokka', limit: 1, explain_target: all[1].slug });
     expect(metas.at(-1)?.explain_target).toMatchObject({ code: 'target_beyond_limit' });

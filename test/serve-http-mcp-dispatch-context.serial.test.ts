@@ -139,7 +139,7 @@ describe('POST /mcp dispatch context', () => {
       await rpc(base, token, 'tools/call', { name: 'search', arguments: args });
     } finally { spy.mockRestore(); }
     const digest = createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0, 16);
-    const line = `[gbrain-serve] dispatch op=search args_sha256=${digest}\n`;
+    const line = `[tenxbrain-serve] dispatch op=search args_sha256=${digest}\n`;
     expect(calls[0].name).toBe('search');
     expect(calls[0].stderrBefore).toContain(line);
     expect(stderrLines.join('')).not.toContain('synthetic private phrase');

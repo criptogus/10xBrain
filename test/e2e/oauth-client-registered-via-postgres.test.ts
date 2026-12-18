@@ -12,7 +12,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { MIGRATIONS } from '../../src/core/migrate.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { TEST_PKCE_CHALLENGE } from '../helpers/oauth.ts';
@@ -23,13 +23,13 @@ const migration = MIGRATIONS.find(m => m.name === 'oauth_client_registered_via')
 
 const describePg = hasDatabase() ? describe : describe.skip;
 let engine: BrainEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 
 beforeAll(async () => {
   if (!hasDatabase()) return;
   engine = await setupDB();
   await engine.executeRaw(`DELETE FROM oauth_clients WHERE client_id IN ('constraint-example', 'pre-migration-example', 'old-server-after-example')`);
-  provider = new GBrainOAuthProvider({
+  provider = new TenxBrainOAuthProvider({
     sql: sqlQueryForEngine(engine),
     transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
   });

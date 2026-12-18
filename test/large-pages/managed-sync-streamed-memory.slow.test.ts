@@ -78,7 +78,7 @@ function syncInChild(mib: number, mode: 'peak' | 'retained'): { status: string; 
   git('init', '-q'); git('add', '-A'); git('-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'memory');
   const run = spawnSync(process.execPath, ['--no-env-file', '-e', CHILD, root, join(dir, `brain-${mib}-${mode}`), mode],
     { cwd: REPO, encoding: 'utf8', timeout: 300_000, maxBuffer: 1 << 22,
-      env: { ...process.env, GBRAIN_HOME: join(dir, `home-${mib}-${mode}`), OPENAI_API_KEY: '', VOYAGE_API_KEY: '', ANTHROPIC_API_KEY: '' } });
+      env: { ...process.env, TENX_HOME: join(dir, `home-${mib}-${mode}`), OPENAI_API_KEY: '', VOYAGE_API_KEY: '', ANTHROPIC_API_KEY: '' } });
   const line = run.stdout.trim().split('\n').pop() ?? '';
   if (run.status !== 0 || !line.startsWith('{')) throw new Error(`child sync of ${mib} MiB failed (${run.status}):\n${run.stderr.slice(-2000)}`);
   return JSON.parse(line);

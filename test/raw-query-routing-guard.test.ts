@@ -57,7 +57,7 @@ describe('raw-query routing guard', () => {
         ['traverse_graph', { slug: 'people/alice-example', link_type: payload }],
       ];
       for (const [name, args] of calls) {
-        const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name, args, REMOTE));
+        const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name, args, REMOTE));
         expect(Array.isArray(res.content)).toBe(true);
       }
     }

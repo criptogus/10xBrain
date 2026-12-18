@@ -8,7 +8,7 @@
  * are on by design and the fix is the optional chain-removal guidance.
  */
 import type { BrainEngine } from '../../../core/engine.ts';
-import { loadConfig, type GBrainConfig } from '../../../core/config.ts';
+import { loadConfig, type TenxBrainConfig } from '../../../core/config.ts';
 import {
   BEHAVIOR_NOTICE_SINCE,
   behaviorBrainKey,
@@ -23,7 +23,7 @@ import { checkError } from '../check-fix.ts';
 import { connectedEngine, type DoctorContext, type DoctorEntry } from '../context.ts';
 
 
-export async function checkBehaviorChanges(engine: BrainEngine | null, opts: { cfg?: GBrainConfig | null; brainKey?: string } = {}): Promise<Check> {
+export async function checkBehaviorChanges(engine: BrainEngine | null, opts: { cfg?: TenxBrainConfig | null; brainKey?: string } = {}): Promise<Check> {
   try {
     let cfg = opts.cfg;
     if (cfg === undefined) { try { cfg = loadConfig(); } catch { cfg = null; } }

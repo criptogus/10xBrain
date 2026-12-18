@@ -227,8 +227,8 @@ test('#6831: a connector source whose runs keep ending on an error reads as stop
     const sync = await readSyncStatus(engine, f.id);
     expect(sync.connector_last_error).toMatchObject({ code: 'invalid_fence', consecutive: CONNECTOR_STOPPED_RUNS, stopped: true });
     expect(sync.last_error).toBeNull();
-    expect(sync.connector_last_error?.fix.argv).toEqual(['gbrain', 'sources', 'status', f.id, '--json']);
-    expect(sync.next?.argv).not.toEqual(['gbrain', 'sources', 'status', f.id, '--json']);
+    expect(sync.connector_last_error?.fix.argv).toEqual(['tenxbrain', 'sources', 'status', f.id, '--json']);
+    expect(sync.next?.argv).not.toEqual(['tenxbrain', 'sources', 'status', f.id, '--json']);
     // A recent last_sync_at no longer hides the stop.
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw('UPDATE sources SET last_sync_at=now() WHERE id=$1', [f.id]);

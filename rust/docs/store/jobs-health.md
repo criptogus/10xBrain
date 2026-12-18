@@ -2,7 +2,7 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here. The rows are the ones in [jobs.md](jobs.md).
 
-The reads `gbrain doctor`'s queue checks (`queue_health`, `wedged_queue`, `orphaned_private_queue`), the advisor's stalled-jobs collector, the submit-time queue probe and the dream facts-drain phase's no-worker check make of `minion_jobs`. The TypeScript statements are in `src/core/engine-sql/jobs-health.ts`; the store module is `rust/crates/gbrain-store/src/jobs/health.rs`, the binding `rust/crates/gbrain-napi/src/families/jobs/health.rs` and the members `src/core/rust-engine/store-members/jobs-health.ts`. All of them are reported under the capability `minion_queue`.
+The reads `10xbrain doctor`'s queue checks (`queue_health`, `wedged_queue`, `orphaned_private_queue`), the advisor's stalled-jobs collector, the submit-time queue probe and the dream facts-drain phase's no-worker check make of `minion_jobs`. The TypeScript statements are in `src/core/engine-sql/jobs-health.ts`; the store module is `rust/crates/10xbrain-store/src/jobs/health.rs`, the binding `rust/crates/10xbrain-napi/src/families/jobs/health.rs` and the members `src/core/rust-engine/store-members/jobs-health.ts`. All of them are reported under the capability `minion_queue`.
 
 Every window and cut-off is an argument. The clock is the store's, read once per call. Counts cross the binding as numbers.
 

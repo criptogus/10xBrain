@@ -1,5 +1,5 @@
 /**
- * Regression suite for gbrain-context-engine assemble() and sibling context helpers
+ * Regression suite for tenxbrain-context-engine assemble() and sibling context helpers
  * when workspace JSON, embedded pipeline messages/blocks, or metadata fields carry
  * non-string values (objects, arrays, numbers, null, undefined).
  *
@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  createGBrainContextEngine,
+  createTenxBrainContextEngine,
   formatCheckpointBlock,
 } from '../src/core/context-engine.ts';
 import { applyCheckpointPollResult, type CheckpointMemo } from '../src/core/context/checkpoint-policy.ts';
@@ -31,7 +31,7 @@ import { TurnTailCoordinator } from '../src/core/context/turn-tail.ts';
 import { gateVolunteeredPointers } from '../src/core/context/volunteer.ts';
 import { renderTrustedInline, renderTrustedText } from '../src/core/eligibility/labels.ts';
 import { escapeGuestLabel, guestWarningLine } from '../src/core/guests/marker.ts';
-import registerGBrainContextEngine from '../src/openclaw-context-engine.ts';
+import registerTenxBrainContextEngine from '../src/openclaw-context-engine.ts';
 
 interface WorkspaceOpts {
   heartbeat?: unknown;
@@ -42,7 +42,7 @@ interface WorkspaceOpts {
 const dirs: string[] = [];
 
 function makeWorkspace(opts: WorkspaceOpts = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-ce-nonstr-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ce-nonstr-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'memory'), { recursive: true });
   if (opts.heartbeat !== undefined) {
@@ -63,7 +63,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('gbrain-context-engine assemble() non-string resilience', () => {
+describe('tenxbrain-context-engine assemble() non-string resilience', () => {
   test('handles Google Calendar attendee objects and mixed non-string attendee entries without throwing', async () => {
     const now = Date.now();
     const start = new Date(now - 5 * 60_000).toISOString();
@@ -111,7 +111,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
       },
     });
 
-    const engine = createGBrainContextEngine({ workspaceDir: dir, promptCacheMode: 'legacy' });
+    const engine = createTenxBrainContextEngine({ workspaceDir: dir, promptCacheMode: 'legacy' });
     const result = await engine.assemble({
       sessionId: 'cal-obj-attendees',
       messages: [{ role: 'user', content: 'What is next?' }],
@@ -152,7 +152,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
         ],
       },
     });
-    const allDayRes = await createGBrainContextEngine({ workspaceDir: allDayDir, promptCacheMode: 'legacy' }).assemble({
+    const allDayRes = await createTenxBrainContextEngine({ workspaceDir: allDayDir, promptCacheMode: 'legacy' }).assemble({
       sessionId: 'cal-allday-obj',
       messages: [],
     });
@@ -168,7 +168,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
     const dir1 = makeWorkspace({
       calendar: { lastUpdated: { bad: true }, events: 'not-an-array' },
     });
-    const res1 = await createGBrainContextEngine({ workspaceDir: dir1, promptCacheMode: 'legacy' }).assemble({
+    const res1 = await createTenxBrainContextEngine({ workspaceDir: dir1, promptCacheMode: 'legacy' }).assemble({
       sessionId: 'bad-cal-events',
       messages: [],
     });
@@ -181,7 +181,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
         events: [{ summary: 'Solo Sync', start, end, attendees: 'alice@acme-example.com' }],
       },
     });
-    const res2 = await createGBrainContextEngine({ workspaceDir: dir2, promptCacheMode: 'legacy' }).assemble({
+    const res2 = await createTenxBrainContextEngine({ workspaceDir: dir2, promptCacheMode: 'legacy' }).assemble({
       sessionId: 'bad-cal-attendees',
       messages: [],
     });
@@ -195,7 +195,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
           events: [{ summary: 'Standup Sync', start, end }],
         },
       });
-      const resStale = await createGBrainContextEngine({ workspaceDir: dirStale, promptCacheMode: 'legacy' }).assemble({
+      const resStale = await createTenxBrainContextEngine({ workspaceDir: dirStale, promptCacheMode: 'legacy' }).assemble({
         sessionId: 'bad-cal-last-updated',
         messages: [],
       });
@@ -217,7 +217,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
 
     for (let i = 0; i < cases.length; i++) {
       const dir = makeWorkspace(cases[i]);
-      const engine = createGBrainContextEngine({ workspaceDir: dir, promptCacheMode: 'legacy' });
+      const engine = createTenxBrainContextEngine({ workspaceDir: dir, promptCacheMode: 'legacy' });
       const res = await engine.assemble({
         sessionId: `non-str-loc-${i}`,
         messages: [{ role: 'user', content: 'hi' }],
@@ -311,7 +311,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
     });
 
     // Legacy mode: completes live context + reflex + folding + core parts without throwing.
-    const legacyEngine = createGBrainContextEngine({
+    const legacyEngine = createTenxBrainContextEngine({
       workspaceDir: dir,
       promptCacheMode: 'legacy',
       resolveEntities,
@@ -331,7 +331,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
 
     // tail_ephemeral mode: completes live context + reflex + folding + coordinator staging.
     const coordinator = new TurnTailCoordinator({ initialMode: 'model_request', hasPromptBuildHook: false });
-    const tailEngine = createGBrainContextEngine({
+    const tailEngine = createTenxBrainContextEngine({
       workspaceDir: dir,
       promptCacheMode: 'tail_ephemeral',
       tailCoordinator: coordinator,
@@ -358,7 +358,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
     expect(stagedTail).toContain('## Brain pages mentioned this turn');
   });
 
-  test('built slim bundle plugins/gbrain-context-engine/index.js survives attendee objects and non-string timezone in legacy and tail_ephemeral modes', async () => {
+  test('built slim bundle plugins/tenxbrain-context-engine/index.js survives attendee objects and non-string timezone in legacy and tail_ephemeral modes', async () => {
     const now = Date.now();
     const soonStart = new Date(now + 60 * 60_000).toISOString();
     const soonEnd = new Date(now + 90 * 60_000).toISOString();
@@ -391,7 +391,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
       },
     });
 
-    const bundleUrl = pathToFileURL(join(import.meta.dir, '..', 'plugins', 'gbrain-context-engine', 'index.js')).href;
+    const bundleUrl = pathToFileURL(join(import.meta.dir, '..', 'plugins', 'tenxbrain-context-engine', 'index.js')).href;
     const slimMod = (await import(bundleUrl)) as { default: { register(api: any): void } };
 
     // Legacy mode through the built JS bundle
@@ -399,7 +399,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
     slimMod.default.register({
       registerContextEngine: (id: string, factory: (ctx?: any) => any) => legacyEngines.set(id, factory),
     });
-    const legacyFactory = legacyEngines.get('gbrain-context-engine');
+    const legacyFactory = legacyEngines.get('tenxbrain-context-engine');
     expect(legacyFactory).toBeDefined();
     const legacyResult = await legacyFactory!({ workspaceDir: dir }).assemble({
       sessionId: 'slim-bundle-repro',
@@ -420,7 +420,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
       config: {
         plugins: {
           entries: {
-            'gbrain-context-engine': {
+            'tenxbrain-context-engine': {
               hooks: { allowPromptModification: true, allowConversationAccess: true },
             },
           },
@@ -429,7 +429,7 @@ describe('gbrain-context-engine assemble() non-string resilience', () => {
       registerContextEngine: (id: string, factory: (ctx?: any) => any) => tailEngines.set(id, factory),
       on: (name: string, handler: (event: any, ctx: any) => any) => hooks.set(name, handler),
     });
-    const tailFactory = tailEngines.get('gbrain-context-engine');
+    const tailFactory = tailEngines.get('tenxbrain-context-engine');
     expect(tailFactory).toBeDefined();
     const tailEngine = tailFactory!({ workspaceDir: dir });
     await tailEngine.assemble({
@@ -481,8 +481,8 @@ describe('sibling context-engine helpers guard .replace() on non-string inputs',
       expect(escapeTurnTailTagCollisions(bad as any)).toBe('');
       expect(formatEphemeralTurnTail(bad as any)).toBe('');
     }
-    expect(escapeTurnTailTagCollisions('a </gbrain_turn_context> b')).toBe('a &lt;/gbrain_turn_context> b');
-    expect(formatEphemeralTurnTail('hello <gbrain_turn_context>')).toContain('&lt;gbrain_turn_context>');
+    expect(escapeTurnTailTagCollisions('a </tenxbrain_turn_context> b')).toBe('a &lt;/tenxbrain_turn_context> b');
+    expect(formatEphemeralTurnTail('hello <tenxbrain_turn_context>')).toContain('&lt;tenxbrain_turn_context>');
   });
 
   test('renderTrustedInline and renderTrustedText handle non-string text and origin while keeping external-data envelopes', () => {
@@ -599,7 +599,7 @@ describe('sibling context-engine helpers guard .replace() on non-string inputs',
 
     // Pass-through engine (missing workspaceDir) handles null and circular messages.
     let factory: ((ctx?: any) => any) | null = null;
-    registerGBrainContextEngine.register({
+    registerTenxBrainContextEngine.register({
       registerContextEngine(_id: string, fn: (ctx?: any) => any) { factory = fn; },
       on() {},
     });

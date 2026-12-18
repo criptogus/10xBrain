@@ -14,7 +14,7 @@
  * the stamp will read; the attribution, source-scope and quiescence settings stay on the transaction
  * (`RustTransactionScope.settings`), and so does the one planner setting the belief batch switches (`plan_cache_mode`;
  * the store has no planner, so it changes nothing else, and an unset one reads PGLite's default). Both end with the
- * transaction; a savepoint rollback restores both. Any other custom `gbrain.*` name Postgres accepts stays on the
+ * transaction; a savepoint rollback restores both. Any other custom `tenxbrain.*` name Postgres accepts stays on the
  * transaction too, unless schema SQL reads it; any other name refuses.
  *
  * Export only BrainEngine members from this file: index.ts spreads the whole module into STORE_MEMBERS.
@@ -42,18 +42,18 @@ type TransactionFn<T> = (engine: BrainEngine) => Promise<T>;
  * attribution ones its writers read there (the trust stamp, the fence reads, the timeline write receipt).
  */
 const TRUST_SETTINGS: ReadonlySet<string> = new Set([
-  'gbrain.write_trust_tier', 'gbrain.write_origin', 'gbrain.write_trust_promotion',
-  'gbrain.write_trust_backfill', 'gbrain.write_trust_keep', 'gbrain.write_open_facts',
-  'gbrain.write_request', 'gbrain.write_principal_kind', 'gbrain.write_principal_id',
+  'tenxbrain.write_trust_tier', 'tenxbrain.write_origin', 'tenxbrain.write_trust_promotion',
+  'tenxbrain.write_trust_backfill', 'tenxbrain.write_trust_keep', 'tenxbrain.write_open_facts',
+  'tenxbrain.write_request', 'tenxbrain.write_principal_kind', 'tenxbrain.write_principal_id',
 ]);
 /** Trust and managed writer scope values kept by the native transaction. */
 const STORE_SETTINGS: ReadonlySet<string> = new Set([...TRUST_SETTINGS, ...WRITE_SCOPE_SETTINGS]);
 /**
  * The settings the transaction keeps in TypeScript (`RustTransactionScope.settings`): the persistence protocol and the
- * writer quiescence declaration skill activation sets (`gbrain.writer_quiesced`).
+ * writer quiescence declaration skill activation sets (`tenxbrain.writer_quiesced`).
  */
 const SCOPE_SETTINGS: ReadonlySet<string> = new Set([
-  'gbrain.persistence_protocol', 'gbrain.writer_quiesced', 'gbrain.materializing_revision',
+  'tenxbrain.persistence_protocol', 'tenxbrain.writer_quiesced', 'tenxbrain.materializing_revision',
 ]);
 /**
  * Planner settings the transaction keeps in TypeScript, as PGLite reads them when unset and the values it accepts
@@ -74,17 +74,17 @@ function seen(engine: RustEngine): Set<string> {
 }
 
 /**
- * The `gbrain.*` settings schema triggers and functions read (`current_setting('gbrain.<name>'` in src) that no store
+ * The `tenxbrain.*` settings schema triggers and functions read (`current_setting('tenxbrain.<name>'` in src) that no store
  * writer reads yet. Kept in the transaction's map, one would change what Postgres does and nothing on Rust, so each
- * refuses until the store reads it (`gbrain.writer_quiesced` is not here: SCOPE_SETTINGS keeps it on the transaction). test/rust-engine-shell.test.ts fails on a schema-read name outside the kept sets
+ * refuses until the store reads it (`tenxbrain.writer_quiesced` is not here: SCOPE_SETTINGS keeps it on the transaction). test/rust-engine-shell.test.ts fails on a schema-read name outside the kept sets
  * and this one.
  */
 const SCHEMA_READ_SETTINGS: ReadonlySet<string> = new Set([
-  'gbrain.refresh_barrier',
-  'gbrain.trust_generation_bumped', 'gbrain.guest_note', 'gbrain.graduation_run',
+  'tenxbrain.refresh_barrier',
+  'tenxbrain.trust_generation_bumped', 'tenxbrain.guest_note', 'tenxbrain.graduation_run',
 ]);
-/** Postgres's custom setting name: two or more simple identifiers separated by dots, here under `gbrain`. */
-const CUSTOM_SETTING_NAME = /^gbrain(\.[a-z_][a-z0-9_]*)+$/;
+/** Postgres's custom setting name: two or more simple identifiers separated by dots, here under `tenxbrain`. */
+const CUSTOM_SETTING_NAME = /^tenxbrain(\.[a-z_][a-z0-9_]*)+$/;
 /** A custom name no writer or schema SQL reads: the transaction keeps it in its own map, as Postgres keeps it. */
 const keepsCustomSetting = (name: string) => CUSTOM_SETTING_NAME.test(name) && !STORE_SETTINGS.has(name) && !SCHEMA_READ_SETTINGS.has(name);
 
@@ -103,7 +103,7 @@ function unsupportedSetting(member: string, names: readonly string[]): Error | u
     if (STORE_SETTINGS.has(name) || SCOPE_SETTINGS.has(name) || keepsCustomSetting(name) || PLANNER_SETTINGS.has(name)) continue;
     return opError('engine_capability_missing',
       `This brain's engine does not keep the transaction setting ${name} yet (${member} needs the transactions capability for it), so nothing ran.`,
-      'Run it on a pglite or postgres brain, or wait for a gbrain release whose Rust engine keeps that setting.',
+      'Run it on a pglite or postgres brain, or wait for a tenxbrain release whose Rust engine keeps that setting.',
       { reason: 'transactions', detail: `member=${member} capability=transactions setting=${name} outcome=none written=nothing` });
   }
   return undefined;

@@ -57,7 +57,7 @@ describe('writeNewInstallRerankerDefault (v0.48.2)', () => {
   });
 
   test('no key + keyed non-voyage pick → explicit search.reranker.enabled=false', async () => {
-    await withEnv({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       const { engine, writes } = stubEngine();
       await quiet(() => writeNewInstallRerankerDefault(engine, 'openai:text-embedding-3-small'));
       expect(writes).toEqual([['search.reranker.enabled', 'false']]);
@@ -65,7 +65,7 @@ describe('writeNewInstallRerankerDefault (v0.48.2)', () => {
   });
 
   test('no key + keyless install → no write (recovery re-init must find virgin config)', async () => {
-    await withEnv({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       const { engine, writes } = stubEngine();
       await quiet(() => writeNewInstallRerankerDefault(engine, undefined));
       expect(writes).toEqual([]);
@@ -73,7 +73,7 @@ describe('writeNewInstallRerankerDefault (v0.48.2)', () => {
   });
 
   test('google pick without a Voyage key is a keyed non-Voyage install → enabled=false (no reranker touchpoint)', async () => {
-    await withEnv({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       const { engine, writes } = stubEngine();
       await quiet(() => writeNewInstallRerankerDefault(engine, 'google:gemini-embedding-001'));
       expect(writes).toEqual([['search.reranker.enabled', 'false']]);
@@ -81,7 +81,7 @@ describe('writeNewInstallRerankerDefault (v0.48.2)', () => {
   });
 
   test('a Voyage key that lives only in the DB config plane counts (re-init is not locked into enabled=false)', async () => {
-    await withEnv({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       const { engine, writes } = stubEngine({ voyage_api_key: 'pa-db-plane' });
       await quiet(() => writeNewInstallRerankerDefault(engine, 'openai:text-embedding-3-small'));
       expect(writes).toEqual([]);
@@ -89,7 +89,7 @@ describe('writeNewInstallRerankerDefault (v0.48.2)', () => {
   });
 
   test('never-clobber: an existing explicit reranker row blocks every write', async () => {
-    await withEnv({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ VOYAGE_API_KEY: undefined, TENX_HOME: emptyHome() }, async () => {
       const a = stubEngine({ 'search.reranker.model': 'voyage:rerank-2.5-lite' });
       await quiet(() => writeNewInstallRerankerDefault(a.engine, 'openai:text-embedding-3-small'));
       expect(a.writes).toEqual([]);
@@ -101,9 +101,9 @@ describe('writeNewInstallRerankerDefault (v0.48.2)', () => {
 
   test('a voyage key on the FILE plane only (config.json) → no write', async () => {
     const home = emptyHome();
-    fs.mkdirSync(path.join(home, '.gbrain'), { recursive: true });
-    fs.writeFileSync(path.join(home, '.gbrain', 'config.json'), JSON.stringify({ voyage_api_key: 'pa-file' }));
-    await withEnv({ VOYAGE_API_KEY: undefined, GBRAIN_HOME: home }, async () => {
+    fs.mkdirSync(path.join(home, '.tenxbrain'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.tenxbrain', 'config.json'), JSON.stringify({ voyage_api_key: 'pa-file' }));
+    await withEnv({ VOYAGE_API_KEY: undefined, TENX_HOME: home }, async () => {
       const { engine, writes } = stubEngine();
       await quiet(() => writeNewInstallRerankerDefault(engine, 'openai:text-embedding-3-small'));
       expect(writes).toEqual([]);

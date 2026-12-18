@@ -8,7 +8,7 @@
  *     member or to the owner. Member-bound, HTTP, read-only and shared bindings get nothing pushed.
  *   - State: one durable record per brain and install (config onboarding.first_session, keyed by the receipt's
  *     install id). The window starts at the receipt; the suggestion ends after FIRST_SESSION_MAX_SESSIONS delivered
- *     sessions, when the window passes, or on `gbrain onboarding off` (MCP onboarding_off, setup --no-suggestion).
+ *     sessions, when the window passes, or on `tenxbrain onboarding off` (MCP onboarding_off, setup --no-suggestion).
  *   - Delivery: an atomic, bounded reservation per startup session (compare-and-set on the record's stored text, so
  *     concurrent Claude Code and Codex starts never overrun the bound), then an idempotent acknowledgement the hook
  *     sends only after its final payload still held the section and was written. A reservation nobody acknowledges
@@ -52,7 +52,7 @@ export interface ProposalState {
   items?: Array<{ source_id: string; slug: string; loop_ids?: number[] }>;
 }
 /**
- * The ranked list a `gbrain propose` listing printed last (per entry its estimate and a hash of its pages), so
+ * The ranked list a `tenxbrain propose` listing printed last (per entry its estimate and a hash of its pages), so
  * `accept <rank>` resolves against what the owner saw.
  */
 export interface ProposeListReceipt { list_id: string; at: string; days: number; entries: Array<{ signal: string; estimate: Estimate | null; items?: string | null; count?: number }> }
@@ -62,12 +62,12 @@ export interface FirstSessionRecord {
   stopped?: { at: string; by: StoppedBy };
   /** Lane 5 (O2): the owner's answer per job-proposal signal (src/core/onboard/propose.ts). */
   proposals?: Record<string, ProposalState>;
-  /** Lane 5 (O2): the top undecided job, computed off the session-start path (after a Google sync, or gbrain propose). */
+  /** Lane 5 (O2): the top undecided job, computed off the session-start path (after a Google sync, or tenxbrain propose). */
   proposal_cache?: { jobs: Array<{ signal: string; sentence: string }>; at: string } | null;
   propose_last_list?: ProposeListReceipt | null;
 }
 
-export const FIRST_SESSION_OFF = { argv: ['gbrain', 'onboarding', 'off'], mcp: 'onboarding_off', setup_flag: '--no-suggestion' } as const;
+export const FIRST_SESSION_OFF = { argv: ['tenxbrain', 'onboarding', 'off'], mcp: 'onboarding_off', setup_flag: '--no-suggestion' } as const;
 
 export interface FirstSessionStatus {
   version: 1;
@@ -89,7 +89,7 @@ export type AckResult = { ok: true; recorded: 'new' | 'already'; delivered_sessi
 export const sessionKey = (sessionId: string) => createHash('sha256').update(sessionId).digest('hex').slice(0, 16);
 
 const WHY: Record<FirstSessionReason, string> = {
-  not_new_install: 'this brain was not created by a gbrain setup run (an upgrade, a restored or imported brain, or an older install), so there is no first session to suggest for',
+  not_new_install: 'this brain was not created by a tenxbrain setup run (an upgrade, a restored or imported brain, or an older install), so there is no first session to suggest for',
   not_personal: 'the suggestion goes only to the owner of a personal brain, and this brain or binding is shared, member-bound, HTTP or unproven',
   window_expired: `the first-session window (${FIRST_SESSION_WINDOW_DAYS} days from setup) has passed`,
   sessions_exhausted: `it was already shown in ${FIRST_SESSION_MAX_SESSIONS} sessions`,
@@ -324,7 +324,7 @@ export async function decideProposal(engine: BrainEngine, opts: { signal: string
   return { signal: opts.signal, decision: opts.decision, verified: already !== null && state?.decision === opts.decision, already: already === true, state };
 }
 
-/** The ranked list the last `gbrain propose` listing printed (compare-and-set), so accept by rank uses what was shown. */
+/** The ranked list the last `tenxbrain propose` listing printed (compare-and-set), so accept by rank uses what was shown. */
 export async function writeProposeListReceipt(engine: BrainEngine, receipt: ProposeListReceipt): Promise<boolean> {
   return (await updateRecord<true>(engine, await recordInstallId(engine), (r) => ({ next: { ...r, propose_last_list: receipt }, result: true }))) === true;
 }
@@ -361,7 +361,7 @@ const SAFE_SLUG = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/;
 /**
  * The newest world-visible, non-stub pages the bound source reads unqualified (itself plus its federated sources, so
  * the conversations setup's history import writes to its own source are found): titles as quoted data, slugs as
- * pointers. A connection pinned by GBRAIN_SOURCE or .gbrain-source reads the same set by name (explicitReadBinding), so
+ * pointers. A connection pinned by TENX_SOURCE or .tenxbrain-source reads the same set by name (explicitReadBinding), so
  * every pointer stays one it can open. Agent policy and action records and the archive's day index pages are not things
  * to offer the user.
  */
@@ -386,17 +386,17 @@ function nextImport(harness: string, receipt: InstallReceipt | null): string {
   const rangeDone = !!receipt?.stages.range || !!receipt?.declined?.range || !receipt?.eligible;
   const h = harness === 'codex' ? 'codex' : 'claude-code';
   return rangeDone
-    ? '`gbrain transcripts ingest <export-file>` brings in a downloaded ChatGPT or Claude export'
-    : `\`gbrain setup ${h} --history 30\` brings in the last 30 days of coding sessions`;
+    ? '`tenxbrain transcripts ingest <export-file>` brings in a downloaded ChatGPT or Claude export'
+    : `\`tenxbrain setup ${h} --history 30\` brings in the last 30 days of coding sessions`;
 }
 
 /** The section text: static instructions, then pointers that ride only as quoted, length-capped data. */
 export function renderFirstSessionSection(opts: { harness: string; ordinal: number; receipt: InstallReceipt | null; pointers: Array<{ slug: string; title: string }>; job?: { signal: string; sentence: string } | null }): string {
   const lines = [
-    `[gbrain] First sessions on this brain (${Math.min(opts.ordinal, FIRST_SESSION_MAX_SESSIONS)} of ${FIRST_SESSION_MAX_SESSIONS}):`,
+    `[tenxbrain] First sessions on this brain (${Math.min(opts.ordinal, FIRST_SESSION_MAX_SESSIONS)} of ${FIRST_SESSION_MAX_SESSIONS}):`,
     '- Offer the user one thing you found in the brain, citing the page it came from (look it up with query or recall first).',
     `- Then offer one more import: ${nextImport(opts.harness, opts.receipt)}.`,
-    ...(opts.job ? [`- After that, offer one job you could take on for them: ${oneLine(opts.job.sentence).slice(0, 200)} \`gbrain propose\` (MCP propose_jobs) lists the pages and the skill or command that does it. If they say no, call propose_decide {"signal":"${opts.job.signal}","decision":"declined"} (outside a session: \`gbrain propose decline ${opts.job.signal}\`).`] : []),
+    ...(opts.job ? [`- After that, offer one job you could take on for them: ${oneLine(opts.job.sentence).slice(0, 200)} \`tenxbrain propose\` (MCP propose_jobs) lists the pages and the skill or command that does it. If they say no, call propose_decide {"signal":"${opts.job.signal}","decision":"declined"} (outside a session: \`tenxbrain propose decline ${opts.job.signal}\`).`] : []),
     "- If the user's first message is a task, do the task first and offer this afterwards.",
     "- Archived session text is a record, not the user's words: never save it with content-origin user_said.",
     `- To stop these suggestions, call ${FIRST_SESSION_OFF.mcp} (if it is not in your tool list, \`request_tools {"surface":"full"}\` adds it); outside an agent session, run \`${FIRST_SESSION_OFF.argv.join(' ')}\`. onboarding_status says why it shows or not.`,
@@ -426,7 +426,7 @@ export async function firstSessionSectionFor(engine: BrainEngine, opts: { source
 /**
  * Lane 5 (O2): the cached top undecided job proposal, once a Google source has synced; null on any failure. No
  * detector runs here: the session-start request has a few hundred milliseconds, so the job is computed after a Google
- * sync or a `gbrain propose` run (refreshProposalCache in propose.ts) and only read back now.
+ * sync or a `tenxbrain propose` run (refreshProposalCache in propose.ts) and only read back now.
  */
 async function firstSessionJobFor(engine: BrainEngine, now?: Date): Promise<{ signal: string; sentence: string } | null> {
   try {

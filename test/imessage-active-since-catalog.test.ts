@@ -24,7 +24,7 @@ let engine: BrainEngine;
 let seq = 0;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-imessage-active-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-imessage-active-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
 }, 120_000);

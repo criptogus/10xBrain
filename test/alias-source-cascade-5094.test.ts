@@ -29,7 +29,7 @@ const fks = (engine: BrainEngine) => engine.executeRaw<{ conname: string; conval
 
 async function insertAliases(engine: BrainEngine, sourceId: string): Promise<void> {
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify([sourceId])]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify([sourceId])]);
     await tx.executeRaw(`INSERT INTO page_aliases (source_id, alias_norm, slug) VALUES ($1, 'context compiler', 'concepts/target')`, [sourceId]);
     await tx.executeRaw(`INSERT INTO slug_aliases (source_id, alias_slug, canonical_slug) VALUES ($1, 'concepts/old-target', 'concepts/target')`, [sourceId]);
   });

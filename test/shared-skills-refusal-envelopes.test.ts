@@ -10,7 +10,7 @@ import type { OperationContext } from '../src/core/ops/contract.ts';
 import { caught, envelopeFor, expectFunnelSuggestions } from './helpers/agent-envelope.ts';
 
 const roots: string[] = [];
-const temp = () => { const root = mkdtempSync(join(tmpdir(), 'gbrain-shared-refusals-')); roots.push(root); return root; };
+const temp = () => { const root = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-refusals-')); roots.push(root); return root; };
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 const unreachable = async () => { throw new Error('no server call expected'); };
 
@@ -27,7 +27,7 @@ describe('shared-skills refusals name their own next step', () => {
     const mcp = envelopeFor(error, 'stdio', ['join_brain']);
     expect(mcp).toMatchObject({ code: 'follow_approval_required', docs: expect.stringContaining('approve-publication-following-and-editing-separately'),
       fix: { mcp: { tool: 'join_brain', arguments: { adapter: 'codex', follow_policy: { approved: true } } }, consent: ['persistent_install'], next: 'ask_user' } });
-    expect(envelopeFor(error).fix).toMatchObject({ argv: ['gbrain', 'join-brain', '--adapter', 'codex', '--follow-policy', '{"approved":true}', '--json'], next: 'ask_user' });
+    expect(envelopeFor(error).fix).toMatchObject({ argv: ['tenxbrain', 'join-brain', '--adapter', 'codex', '--follow-policy', '{"approved":true}', '--json'], next: 'ask_user' });
   });
 
   test('a refresh with no enrollment receipt names the state directory and the approval it needs', async () => {
@@ -38,19 +38,19 @@ describe('shared-skills refusals name their own next step', () => {
     expect(env.suggestion).toContain(root);
   });
 
-  test('joining into a directory gbrain did not create names the directory and never adopts it', async () => {
+  test('joining into a directory tenxbrain did not create names the directory and never adopts it', async () => {
     const root = temp();
     writeFileSync(join(root, 'notes.md'), 'user file');
     const env = envelopeFor(await caught(() => createSharedSkillsAdapter({ call: unreachable, root, adapter: 'codex' }).join({ approved: true })));
     expect(env.code).toBe('local_conflict');
-    expect(env.suggestion).toContain(`${root} already holds files gbrain did not create`);
+    expect(env.suggestion).toContain(`${root} already holds files tenxbrain did not create`);
   });
 
   test('an unexpected native router body is reported with the version', async () => {
     const root = temp();
     const env = envelopeFor(await caught(() => prepareNativeRouter({ brain_id: randomUUID(), installation_id: randomUUID(), adapter: 'codex',
-      state_root: join(root, 'state'), skills_dir: join(root, 'skills'), connection_name: 'gbrain', content: '# not a router' })));
+      state_root: join(root, 'state'), skills_dir: join(root, 'skills'), connection_name: 'tenxbrain', content: '# not a router' })));
     expect(env).toMatchObject({ code: 'local_conflict', docs: expect.stringContaining('docs/guides/shared-brain-skills.md#troubleshoot-leave-and-recover') });
-    expect(env.suggestion).toContain('gbrain --version');
+    expect(env.suggestion).toContain('tenxbrain --version');
   });
 });

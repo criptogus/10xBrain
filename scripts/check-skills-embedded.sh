@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# CI guard (GBRA-194): a `bun build --compile` binary serves gbrain's bundled
-# skills byte-identical to skills/. `gbrain bundled-skill` and the spring-loaded
+# CI guard (GBRA-194): a `bun build --compile` binary serves tenxbrain's bundled
+# skills byte-identical to skills/. `tenxbrain bundled-skill` and the spring-loaded
 # skills index read them from src/core/skills/bundled-skills.generated.ts, so a
 # compiled binary must carry every file as text: no host skills/ dir exists
 # beside a release binary. Fails when compile fails, a file is missing or not
@@ -12,7 +12,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-BUILD_DIR="$(mktemp -d /tmp/gbrain-skills-check.XXXXXX)"
+BUILD_DIR="$(mktemp -d /tmp/tenxbrain-skills-check.XXXXXX)"
 OUT_BIN="$BUILD_DIR/skills-embedded-smoketest"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 mkdir -p "$BUILD_DIR/scripts"
@@ -25,7 +25,7 @@ ln -s "$REPO_ROOT/node_modules" "$BUILD_DIR/node_modules"
 if ! (cd "$BUILD_DIR" && bun build --compile --no-compile-autoload-bunfig --outfile "$OUT_BIN" scripts/skills-embedded-smoketest.ts >"$BUILD_DIR/compile.log" 2>&1); then
   if grep -qiE 'not (found|available)|permission denied|Could not download|ETIMEDOUT|network' "$BUILD_DIR/compile.log"; then
     echo "[check-skills-embedded] SKIP: bun build --compile unavailable in this sandbox." >&2
-    echo "GBRAIN_CHECK_SKIPPED: bun build --compile unavailable"
+    echo "TENX_CHECK_SKIPPED: bun build --compile unavailable"
     exit 0
   fi
   echo "[check-skills-embedded] FAIL: bun could not compile the smoketest binary." >&2

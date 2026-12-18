@@ -57,7 +57,7 @@ async function route(engine: BrainEngine, files: string[], corpusDir: string, so
 
 async function brain(run: (engine: BrainEngine, dir: string, other: string) => Promise<void>): Promise<void> {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-corpus-realpath-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-corpus-realpath-'));
     const other = `source-b-${randomUUID().slice(0, 8)}`;
     try {
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [other]);

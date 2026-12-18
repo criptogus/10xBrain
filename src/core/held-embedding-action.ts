@@ -1,8 +1,8 @@
 /**
  * The one approval for large pages that wait for embedding (#6803 part 3,
  * #6847): the phrase every surface prints, the approval amount, and the
- * Action `gbrain embed --stale`, the embed-backfill job, doctor
- * `partial_embedding`, `gbrain embed --held --dry-run` and the per-page hold
+ * Action `tenxbrain embed --stale`, the embed-backfill job, doctor
+ * `partial_embedding`, `tenxbrain embed --held --dry-run` and the per-page hold
  * line in `meterPageBatch` all render.
  *
  * The approval is `--max-usd N`, which is both the run's hard cap (paid
@@ -69,11 +69,11 @@ export function approvalAmount(chars: number, basis: ApprovalBasis): { est_usd: 
 
 export interface HeldTarget { source_id: string; slug?: string; pending_chunks: number; est_usd: number; max_usd: number }
 
-const previewArgv = (sourceId: string) => ['gbrain', 'embed', '--held', '--dry-run', '--source', sourceId, '--json'];
+const previewArgv = (sourceId: string) => ['tenxbrain', 'embed', '--held', '--dry-run', '--source', sourceId, '--json'];
 
 /**
  * The approve Action for one source (or one page of it, `slug`): run
- * `gbrain embed --held --source S --max-usd N`, preview and verify with the
+ * `tenxbrain embed --held --source S --max-usd N`, preview and verify with the
  * same source-scoped dry run (held 0 for that source once it ran). Always
  * `ask_user`: the hold is the user's consent gate (no automatic release).
  */
@@ -85,7 +85,7 @@ export function heldApproveAction(target: HeldTarget, free: boolean): Action {
     ? 'the embedding provider bills nothing, so the run costs nothing'
     : `estimated $${target.est_usd.toFixed(2)}, spends at most $${n}`;
   return {
-    argv: ['gbrain', 'embed', ...scope, '--max-usd', n],
+    argv: ['tenxbrain', 'embed', ...scope, '--max-usd', n],
     preview_argv: previewArgv(target.source_id),
     consent: free ? [] : ['paid', 'egress'],
     actor: 'agent',
@@ -106,12 +106,12 @@ export function renderedCommand(action: Action, ctx: RenderContext = cliRenderCo
 }
 
 /**
- * `gbrain embed --held --dry-run [--source S]`, rendered. Without a source it
+ * `tenxbrain embed --held --dry-run [--source S]`, rendered. Without a source it
  * lists every source, so it opts out of routing's source pin (a pinned
  * `--source` would narrow the listing to the ambient source); the brain pin stays.
  */
 export function heldPreviewCommand(sourceId?: string, ctx: RenderContext = cliRenderContext()): string {
-  const argv = ['gbrain', 'embed', '--held', '--dry-run', ...(sourceId ? ['--source', sourceId] : [])];
+  const argv = ['tenxbrain', 'embed', '--held', '--dry-run', ...(sourceId ? ['--source', sourceId] : [])];
   const routing = sourceId ? ctx.routing : ctx.routing?.brain ? { brain: ctx.routing.brain } : undefined;
   return renderedCommand({ argv, consent: [], actor: 'agent', why: 'Lists the held and capped large pages with the cost to finish; read-only.', requires_exclusive: false },
     { ...ctx, routing });

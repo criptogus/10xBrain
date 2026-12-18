@@ -33,15 +33,15 @@ import { withEnv } from './helpers/with-env.ts';
 const TEA = 'Likes green tea';
 /** Each test purges its own claim: a '*' tombstone from one test would drop the next test's seed row. */
 const claimOf = (slug: string) => `Gate code of ${slug.split('/')[1]} is 7731`;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-global-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-global-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
-const fence = (rows: string[]) => `<!--- gbrain:facts:begin -->
+const fence = (rows: string[]) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows.join('\n')}
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const rowOf = (claim: string) => `| 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`;
 const ROW_TEA = `| 2 | ${TEA} | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |`;
 const pageBody = (slug: string) => {
@@ -72,7 +72,7 @@ async function purgedEverywhere(engine: BrainEngine, slug: string): Promise<stri
   return claim;
 }
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL);
@@ -83,7 +83,7 @@ beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
 afterAll(async () => { await engines[0]?.disconnect(); await closePostgres?.(); rmSync(home, { recursive: true, force: true }); });
 
 describe("subject-'*' purges resolve per overlay", () => {
-  test('the snapshot carries a marker, lists no unrelated tombstone, and drops a purged row still in stored text', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the snapshot carries a marker, lists no unrelated tombstone, and drops a purged row still in stored text', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await engine.executeRaw('DELETE FROM fact_purges');
       const slug = 'people/dana-example';
@@ -96,7 +96,7 @@ describe("subject-'*' purges resolve per overlay", () => {
       expect((await engine.readPageSnapshot(slug, { sourceId: 'default', excludePrivate: true }))!.globalPurges).toMatchObject({ count: 1, world_only: true });
 
       // A '*' tombstone naming a claim the stored text still holds: the snapshot drops the row and lists the tombstone.
-      await engine.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash) VALUES ('default','world','*',gbrain_fact_fingerprint($1))`, [TEA]);
+      await engine.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash) VALUES ('default','world','*',tenxbrain_fact_fingerprint($1))`, [TEA]);
       try {
         const after = (await engine.readPageSnapshot(slug, { sourceId: 'default' }))!;
         expect(after.globalPurges).toMatchObject({ count: 2 });
@@ -105,12 +105,12 @@ describe("subject-'*' purges resolve per overlay", () => {
         const [stored] = await engine.executeRaw<{ compiled_truth: string }>(`SELECT compiled_truth FROM pages WHERE source_id='default' AND slug=$1`, [slug]);
         expect(stored!.compiled_truth).toContain(TEA);
       } finally {
-        await engine.executeRaw(`DELETE FROM fact_purges WHERE fact_hash=gbrain_fact_fingerprint($1)`, [TEA]);
+        await engine.executeRaw(`DELETE FROM fact_purges WHERE fact_hash=tenxbrain_fact_fingerprint($1)`, [TEA]);
       }
     }
   }), 60_000);
 
-  test('a stale file still carrying the claim matches the snapshot (page-prepare overlay of incoming bytes); new prose does not', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a stale file still carrying the claim matches the snapshot (page-prepare overlay of incoming bytes); new prose does not', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/erin-example';
       await purgedEverywhere(engine, slug);
@@ -121,7 +121,7 @@ describe("subject-'*' purges resolve per overlay", () => {
     }
   }), 60_000);
 
-  test('a stale import drops the row; remember of the claim under another entity refuses with purged_content and put_page drops it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a stale import drops the row; remember of the claim under another entity refuses with purged_content and put_page drops it', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/finn-example';
       const claim = await purgedEverywhere(engine, slug);

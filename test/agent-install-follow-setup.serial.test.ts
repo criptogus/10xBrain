@@ -11,12 +11,12 @@ let installed: AgentSetupResult;
 const sourceRef = 'a'.repeat(40), repo = resolve(import.meta.dir, '..');
 
 beforeAll(async () => {
-  temporary = mkdtempSync(join(tmpdir(), 'gbrain-follow-setup-'));
+  temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-follow-setup-'));
   bundle = join(temporary, 'bundle'); fresh = join(temporary, 'fresh');
-  const pkg = join(bundle, 'app', 'node_modules', 'gbrain');
+  const pkg = join(bundle, 'app', 'node_modules', 'tenxbrain');
   mkdirSync(join(pkg, 'src', 'core', 'agent-install'), { recursive: true }); mkdirSync(join(pkg, 'scripts'));
   copyFileSync(process.execPath, join(bundle, 'bun')); chmodSync(join(bundle, 'bun'), 0o700);
-  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'gbrain', version: '0.0.0-test' }));
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'tenxbrain', version: '0.0.0-test' }));
   writeFileSync(join(pkg, 'src', 'cli.ts'), `const child=Bun.spawn([process.execPath,'--no-env-file',${JSON.stringify(join(repo, 'src', 'cli.ts'))},...process.argv.slice(2)],{stdin:'inherit',stdout:'inherit',stderr:'inherit'});process.exit(await child.exited);\n`);
   writeFileSync(join(pkg, 'src', 'core', 'agent-install', 'entry.ts'), '');
   copyFileSync(join(repo, 'scripts', 'setup-in-agent.sh'), join(pkg, 'scripts', 'setup-in-agent.sh'));
@@ -33,8 +33,8 @@ test('genuinely fresh setup follows packaged shared skills through the owned abs
   const instructions = readFileSync(installed.instructions, 'utf8');
   expect(instructions).toContain('Do not replace the agent');
   expect(instructions).toContain('sync-brain-skills');
-  expect(instructions).toContain(join(fresh, 'bin', 'gbrain'));
-  const active = JSON.parse(readFileSync(join(fresh, '.gbrain', 'agent-install', 'shared-skills', 'active.json'), 'utf8'));
+  expect(instructions).toContain(join(fresh, 'bin', 'tenxbrain'));
+  const active = JSON.parse(readFileSync(join(fresh, '.tenxbrain', 'agent-install', 'shared-skills', 'active.json'), 'utf8'));
   expect(Object.keys(active.skills).length).toBeGreaterThan(0);
   expect(readFileSync(join(temporary, 'SOUL.md'), 'utf8')).toBe('Existing personal agent identity');
 });
@@ -47,7 +47,7 @@ test('existing receipt without a prior choice stays pending until explicit appro
   delete receipt.skills_policy; writeInstallReceipt(receipt);
   const pending = await setupInAgent({ root, harness: 'muse', bundle, sourceRef });
   expect(pending.shared_skills.reason).toBe('follow_approval_required');
-  expect(existsSync(join(root, '.gbrain', 'agent-install', 'shared-skills', 'receipt.json'))).toBe(false);
+  expect(existsSync(join(root, '.tenxbrain', 'agent-install', 'shared-skills', 'receipt.json'))).toBe(false);
   const followed = await setupInAgent({ root, harness: 'muse', bundle, sourceRef, skills: 'follow' });
   expect(followed.shared_skills.catalog_delivery).toBe('advisory_refresh');
   const after = readInstallReceipt(root)!;
@@ -58,7 +58,7 @@ test('existing receipt without a prior choice stays pending until explicit appro
 test('adopted local brain stays memory-only pending approval and never acquires a new identity instruction', async () => {
   const root = join(temporary, 'adopted'); mkdirSync(root);
   const child = Bun.spawn([process.execPath, join(repo, 'src', 'cli.ts'), 'init', '--pglite', '--no-embedding', '--non-interactive'], {
-    cwd: root, env: { ...isolatedAgentEnv(root), GBRAIN_IN_AGENT_SETUP: '1' }, stdout: 'pipe', stderr: 'pipe',
+    cwd: root, env: { ...isolatedAgentEnv(root), TENX_IN_AGENT_SETUP: '1' }, stdout: 'pipe', stderr: 'pipe',
   });
   const [output, error, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect(code, `${output}\n${error}`).toBe(0);

@@ -27,9 +27,9 @@ describe('#11354 worker recovers committed claim after lost database reply', () 
   });
 
   test('worker runs a committed claim once under its original lock token after CONNECTION_STUCK', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-wave6-claim-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-wave6-claim-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_MINION_STALL_RECLAIM_GRACE_MS: '0' }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_MINION_STALL_RECLAIM_GRACE_MS: '0' }, async () => {
         const queue = new MinionQueue(engine);
         const submitted = await queue.add('claim-readback-job', {}, { queue: 'wave6-readback', max_stalled: 1, max_attempts: 1 });
         const origDirect = engine.executeRawDirect.bind(engine);

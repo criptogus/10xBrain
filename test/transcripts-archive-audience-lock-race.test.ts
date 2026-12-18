@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -46,7 +46,7 @@ function addMemberBeforeTheRunLock(engine: BrainEngine, home: string, change = (
     if (!fired && args[1] === 'transcripts-archive:' + SRC) {
       fired = true;
       const quiet = spyOn(console, 'error').mockImplementation(() => {});
-      try { await withEnv({ GBRAIN_HOME: home }, change); } finally { quiet.mockRestore(); }
+      try { await withEnv({ TENX_HOME: home }, change); } finally { quiet.mockRestore(); }
     }
     return original(...args);
   }) as typeof original);
@@ -65,7 +65,7 @@ for (const kind of testBackends()) {
 
     async function otherReads(slug: string): Promise<string[]> {
       __resetPrivateVisibilityCacheForTests();
-      const auth = await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }).verifyAccessToken(bearer) as unknown as AuthInfo;
+      const auth = await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }).verifyAccessToken(bearer) as unknown as AuthInfo;
       const sourceId = auth.sourceId ?? 'default';
       const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, sourceId);
       const leaks: string[] = [];
@@ -88,11 +88,11 @@ for (const kind of testBackends()) {
       await setArchiveEnabled(engine, true);
       await addMember(engine, OWNER);
       await setOwner(engine, OWNER);
-      const first = await withEnv({ GBRAIN_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [early('agent:main:main')], now: new Date('2026-10-05T00:00:00Z') }));
+      const first = await withEnv({ TENX_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [early('agent:main:main')], now: new Date('2026-10-05T00:00:00Z') }));
       expect(first.privacy).toBe('personal');
       const spy = addMemberBeforeTheRunLock(engine, home);
       try {
-        result = await withEnv({ GBRAIN_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-03', to: '2026-10-03', readers: [late('agent:main:other')], now: new Date('2026-10-05T00:00:00Z') }));
+        result = await withEnv({ TENX_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-03', to: '2026-10-03', readers: [late('agent:main:other')], now: new Date('2026-10-05T00:00:00Z') }));
       } finally { spy.mockRestore(); }
       const minted = await mintLegacyToken(engine, { name: 'tok-other', scopes: ['read'], takesHolders: ['world'], sourceGrant: [SRC] });
       bearer = minted.token;
@@ -152,8 +152,8 @@ for (const via of pgliteOnly ? ['run', 'maintenance'] as const : []) {
       let error: unknown = null;
       let outcome: Awaited<ReturnType<typeof runArchiveMaintenance>> | undefined;
       try {
-        if (via === 'run') await withEnv({ GBRAIN_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-03', to: '2026-10-03', readers: [late('agent:main:repo')], now }));
-        else outcome = await withEnv({ GBRAIN_HOME: home }, () => runArchiveMaintenance(engine, { runner: 'test', now, readers: [late('agent:main:repo')] }));
+        if (via === 'run') await withEnv({ TENX_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-03', to: '2026-10-03', readers: [late('agent:main:repo')], now }));
+        else outcome = await withEnv({ TENX_HOME: home }, () => runArchiveMaintenance(engine, { runner: 'test', now, readers: [late('agent:main:repo')] }));
       } catch (e) { error = e; } finally { spy.mockRestore(); }
       expect(readdirSync(dir).filter(f => f !== '.git')).toEqual([]);
       expect(await archivedPages(engine, SRC)).toEqual([]);
@@ -164,7 +164,7 @@ for (const via of pgliteOnly ? ['run', 'maintenance'] as const : []) {
         return;
       }
       expect((error as { code?: string } | null)?.code).toBe('archive_audience_changed');
-      const rerun = await withEnv({ GBRAIN_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-03', to: '2026-10-03', readers: [late('agent:main:repo')], now }));
+      const rerun = await withEnv({ TENX_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-03', to: '2026-10-03', readers: [late('agent:main:repo')], now }));
       expect(rerun.errors).toEqual([]);
       expect(rerun.source_id).toBe(SRC + '-owner');
       expect((await archivedPages(engine, SRC + '-owner')).find(p => p.body.includes(LATE))?.frontmatter.readable_by).toEqual([OWNER]);
@@ -190,13 +190,13 @@ if (pgliteOnly) describe('archive run with the archive switch unset, on a brain 
 
   test('the switch resolves off once the brain is shared, so the run archives nothing', async () => {
     const now = new Date('2026-10-05T00:00:00Z');
-    const first = await withEnv({ GBRAIN_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [early('agent:main:main')], now }));
+    const first = await withEnv({ TENX_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [early('agent:main:main')], now }));
     expect(first.written).toBeGreaterThan(0);
     const before = (await archivedPages(engine, SRC)).map(p => p.slug);
     const spy = addMemberBeforeTheRunLock(engine, home, () => runConfig(engine, ['set', 'brain.audience', 'shared']));
     let result: Awaited<ReturnType<typeof runTranscriptArchive>>;
     try {
-      result = await withEnv({ GBRAIN_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-03', to: '2026-10-03', readers: [late('agent:main:other')], now }));
+      result = await withEnv({ TENX_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-03', to: '2026-10-03', readers: [late('agent:main:other')], now }));
     } finally { spy.mockRestore(); }
     expect(result.enabled).toBe(false);
     expect(result.written).toBe(0);

@@ -1,5 +1,5 @@
 /**
- * Thin wrapper over @gskills/core/lane-worker preserving gbrain's compiled
+ * Thin wrapper over @gskills/core/lane-worker preserving tenxbrain's compiled
  * binary worker path (/$bunfs/root/ and ~BUN) and zero-arg start/status API.
  */
 import type { Worker } from 'node:worker_threads';

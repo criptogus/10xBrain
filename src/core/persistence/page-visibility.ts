@@ -154,7 +154,7 @@ export async function assertLabelledOnlyCreate(engine: MemberEngine, authority: 
   const named = new Set(identities.flat());
   const folder = await folderAccessForAll(engine, identities);
   // GST-3989: under folder rules a page is read only by whom every covering rule lists, so naming the writer in readable_by cannot let it read the page back.
-  const [row] = await engine.executeRaw<{ covered: boolean; held: boolean }>('SELECT cardinality(r) > 0 AS covered, r <@ $3::text[] AS held FROM (SELECT COALESCE(gbrain_access_folder_rules($1, $2), ARRAY[]::text[]) AS r) x',
+  const [row] = await engine.executeRaw<{ covered: boolean; held: boolean }>('SELECT cardinality(r) > 0 AS covered, r <@ $3::text[] AS held FROM (SELECT COALESCE(tenxbrain_access_folder_rules($1, $2), ARRAY[]::text[]) AS r) x',
     [authority.sourceId, slug, folder.satisfiedRuleIds]);
   if (row?.covered === true ? row.held === true : (normalizeReaders(frontmatter) ?? []).some(r => named.has(r))) return;
   if (row?.covered === true) {
@@ -167,7 +167,7 @@ export async function assertLabelledOnlyCreate(engine: MemberEngine, authority: 
   const ruleReaders = ownerId && ACCESS_ID_RE.test(ownerId) && ownerId !== reader ? `${reader},${ownerId}` : reader;
   throw opError('access_labelled_only_unnamed', `This connection is labelled-only, so a page it creates must name it: add readable_by: [${reader}] (or one of its groups) to the frontmatter of ${slug}, or ask the user for a page or folder rule over it that lists them; nothing was written.`,
     `Add readable_by: [${reader}] (or one of its groups) to the frontmatter and submit again with a new request_id, or ask the user to add a page or folder rule that lists it on the brain host.`,
-    { fix: hostFix({ remote: true, transport: 'http' }, ['gbrain', 'access', 'rule', 'add', '--slug', slug, '--readers', ruleReaders, '--source', authority.sourceId],
+    { fix: hostFix({ remote: true, transport: 'http' }, ['tenxbrain', 'access', 'rule', 'add', '--slug', slug, '--readers', ruleReaders, '--source', authority.sourceId],
       'A page rule over this slug that lists the labelled-only member, so the page it creates names it. Adding readable_by to the page itself needs no operator.') });
 }
 

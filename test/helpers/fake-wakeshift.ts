@@ -1,6 +1,6 @@
 /**
  * A fake Wakeshift (https://wakeshift.ai/docs/http-api) for the report-back tests: Bun.serve on a loopback port
- * with the endpoints gbrain calls (subscribe, unsubscribe, end, emit for any event, manifest merge, users/forget). Every request's assertion is verified against the key's public key (EdDSA,
+ * with the endpoints tenxbrain calls (subscribe, unsubscribe, end, emit for any event, manifest merge, users/forget). Every request's assertion is verified against the key's public key (EdDSA,
  * typ app+jwt, kid, aud, 120 s life, a jti never seen before), and every call is recorded. `respond` overrides an
  * endpoint's answer (status, body, headers) for failure tests.
  */
@@ -56,7 +56,7 @@ export function startFakeWakeshift(rawKey: string): FakeWakeshift {
         return Response.json(a.body, { status: a.status, headers: a.headers ?? {} });
       }
       switch (path) {
-        case '/app': return Response.json({ id: 'app_test', name: 'gbrain-test', key: { key_id: 'key_1', name: 'test key' } });
+        case '/app': return Response.json({ id: 'app_test', name: 'tenxbrain-test', key: { key_id: 'key_1', name: 'test key' } });
         case '/manifest/merge': {
           const extra = (body?.events ?? []).flatMap((e: Record<string, unknown>) => Object.keys(e).filter(k => !MANIFEST_EVENT_FIELDS.has(k)));
           if (extra.length) return Response.json({ error: { code: 'bad_request', message: `invalid JSON: json: unknown field "${extra[0]}"` } }, { status: 400 });

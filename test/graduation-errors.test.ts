@@ -3,8 +3,8 @@
  * GRADUATION_ERROR_CODES entry. Each refusal renders `why`, the expected
  * `fix.next`, a real argv (none only for `report`), a read-only
  * `fix.verify`, the registry row and exit code, and a docs anchor that
- * exists. Every emitted gbrain argv names a real command, uses only flags
- * that command accepts, and `gbrain migrate` argvs parse to the intended
+ * exists. Every emitted tenxbrain argv names a real command, uses only flags
+ * that command accepts, and `tenxbrain migrate` argvs parse to the intended
  * graduation mode.
  */
 import { describe, expect, test } from 'bun:test';
@@ -26,7 +26,7 @@ import {
 import { parseGraduationArgs, type GraduationMode } from '../src/commands/migrate-graduation.ts';
 
 const ROOT = join(import.meta.dir, '..');
-const tombstone = { targetDisplayUrl: 'postgresql://db.acme-example.test:5432/brain', movedTo: '/home/alice-example/.gbrain/brain.pglite.graduated-run1', runId: 'run1' };
+const tombstone = { targetDisplayUrl: 'postgresql://db.acme-example.test:5432/brain', movedTo: '/home/alice-example/.tenxbrain/brain.pglite.graduated-run1', runId: 'run1' };
 
 interface Row {
   code: GraduationErrorCode;
@@ -34,15 +34,15 @@ interface Row {
   build: () => OperationError;
   next: RenderedAction['next'];
   exit: number;
-  /** For `gbrain migrate` fix argvs: the mode it must parse to. */
+  /** For `tenxbrain migrate` fix argvs: the mode it must parse to. */
   mode?: GraduationMode;
 }
 
 const ROWS: Row[] = [
   { code: 'graduation_source_writer_held', label: 'live stdio serve', next: 'tell_user_to_run', exit: 1,
-    build: () => sourceWriterHeldError({ owner: { pid: 4242, transport: 'stdio', is_self: false }, rerun: ['gbrain', 'migrate', '--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL'] }) },
+    build: () => sourceWriterHeldError({ owner: { pid: 4242, transport: 'stdio', is_self: false }, rerun: ['tenxbrain', 'migrate', '--to', 'postgres', '--url-env', 'TENX_TARGET_URL'] }) },
   { code: 'graduation_source_writer_held', label: 'daemon, no serve owner', next: 'tell_user_to_run', exit: 1, mode: 'run',
-    build: () => sourceWriterHeldError({ owner: null, pid: 99, subcommand: 'autopilot', rerun: ['gbrain', 'migrate', '--to', 'supabase', '--url-env', 'GBRAIN_TARGET_URL'] }) },
+    build: () => sourceWriterHeldError({ owner: null, pid: 99, subcommand: 'autopilot', rerun: ['tenxbrain', 'migrate', '--to', 'supabase', '--url-env', 'TENX_TARGET_URL'] }) },
   { code: 'graduation_unclassified_table', label: 'newer target', next: 'tell_user_to_run', exit: 1,
     build: () => unclassifiedTableError({ relations: ['future_table'], side: 'target', cause: 'newer_schema' }) },
   { code: 'graduation_unclassified_table', label: 'missing inventory row', next: 'report', exit: 1,
@@ -52,7 +52,7 @@ const ROWS: Row[] = [
   { code: 'graduation_drain_timeout', label: 'blockers progressing', next: 'run', exit: 11, mode: 'resume',
     build: () => drainTimeoutError({ timeoutSec: 60, blockers: [{ kind: 'request', id: 'r1', detail: 'request r1 is running', needsUser: false }] }) },
   { code: 'graduation_drain_timeout', label: 'blocker needs a person', next: 'tell_user_to_run', exit: 11,
-    build: () => drainTimeoutError({ timeoutSec: 60, blockers: [{ kind: 'writer_admin_lock', id: 'lock', detail: 'The writer admin lock is set.', argv: ['gbrain', 'sources', 'writer', 'unlock'], needsUser: true }] }) },
+    build: () => drainTimeoutError({ timeoutSec: 60, blockers: [{ kind: 'writer_admin_lock', id: 'lock', detail: 'The writer admin lock is set.', argv: ['tenxbrain', 'sources', 'writer', 'unlock'], needsUser: true }] }) },
   { code: 'graduation_target_not_empty', label: 'foreign target', next: 'ask_user', exit: 1, mode: 'plan',
     build: () => targetNotEmptyError({ host: 'db.acme-example.test', tables: [{ relation: 'pages', rows: 12 }] }) },
   { code: 'graduation_foreign_host_binding', label: 'two-host transfer', next: 'tell_user_to_run', exit: 1,
@@ -95,10 +95,10 @@ function anchorsOf(path: string): Set<string> {
   return out;
 }
 
-const READ_ONLY_VERIFY = [/^gbrain migrate --status --json$/, /^gbrain migrate --to (postgres|supabase) --url-env \S+ --plan --json$/, /^gbrain doctor( |$)/, /^gbrain sources status /];
+const READ_ONLY_VERIFY = [/^tenxbrain migrate --status --json$/, /^tenxbrain migrate --to (postgres|supabase) --url-env \S+ --plan --json$/, /^tenxbrain doctor( |$)/, /^tenxbrain sources status /];
 
 function assertArgvRunnable(argv: readonly string[], label: string): void {
-  if (argv[0] !== 'gbrain') return;
+  if (argv[0] !== 'tenxbrain') return;
   const command = argv[1]!;
   expect(CLI_COMMANDS.some(c => c.name === command) || command === 'sources', `${label}: unknown command ${command}`).toBe(true);
   const accepted = CLI_FLAG_REGISTRY[command];
@@ -162,7 +162,7 @@ describe('graduation error contract', () => {
     const mcp = engineGraduatedError({ tombstone, dataDir: '/tmp/brain.pglite', graduatingHost: false, transport: 'stdio' });
     expect(mcp.fix!.why).toContain('restart');
     const cli = engineGraduatedError({ tombstone, dataDir: '/tmp/brain.pglite', graduatingHost: false, transport: 'cli' });
-    expect(cli.fix!.argv).toEqual(['gbrain', 'config', 'set', 'database_url', '<target_url>']);
+    expect(cli.fix!.argv).toEqual(['tenxbrain', 'config', 'set', 'database_url', '<target_url>']);
     expect(cli.fix!.inputs?.[0]?.name).toBe('target_url');
     expect(cli.fix!.then).toBeUndefined();
   });

@@ -2,7 +2,7 @@
 
 Status: **design, not built.** This note is wave 4a's first item (W1 in the
 10x memory-advantage plan, `docs/plans/2026-10-07-10x-memory-advantage/PLAN.md`
-in gbrain-evals, wave 4). No code ships with it. W1's implementation, W2's
+in 10xbrain-evals, wave 4). No code ships with it. W1's implementation, W2's
 page-at-time reads and W4's weekly change diff are built on what it settles.
 Every `file:line` below was read on master `ea93c770` (v0.60.249.0, latest
 migration v247).
@@ -129,7 +129,7 @@ Two lifetimes scope every key:
 | Subject | Logical key (always under `source_incarnation`) | Notes |
 |---|---|---|
 | page | `page_lifetime` | Slug is payload, resolved through the lifetime table. |
-| fact (claim) | `(subject, fp_version, fingerprint, visibility)` | `subject` is the page named by `source_markdown_slug` for fence rows and by `entity_slug` for database-only rows, serialized as its lifetime or, with no page, as the slug (rule below). Withdrawals already match on `(source_id, visibility, entity_slug, fingerprint)` (`src/core/facts/withdrawal.ts:77-82`). `fingerprint` is `gbrain_fact_fingerprint(fact)`, re-versioned once (`withdrawal-schema.ts:24-36`), hence `fp_version`. Two identical claims on one page are one belief whose value carries `count`, so reordering them emits nothing. |
+| fact (claim) | `(subject, fp_version, fingerprint, visibility)` | `subject` is the page named by `source_markdown_slug` for fence rows and by `entity_slug` for database-only rows, serialized as its lifetime or, with no page, as the slug (rule below). Withdrawals already match on `(source_id, visibility, entity_slug, fingerprint)` (`src/core/facts/withdrawal.ts:77-82`). `fingerprint` is `10xbrain_fact_fingerprint(fact)`, re-versioned once (`withdrawal-schema.ts:24-36`), hence `fp_version`. Two identical claims on one page are one belief whose value carries `count`, so reordering them emits nothing. |
 | fact (ontology observation) | `(entity_slug, dimension, value_hash, source_markdown_slug, valid_from)` | The stint identity the schema already enforces (`v188-facts-ontology-stint-dedup.ts:15-17`). Stints with identical claim text are distinct beliefs. |
 | take | `(page_lifetime, claim_hash, ordinal)` | `claim_hash` is over claim, kind and holder. `take_purges` hashes the claim alone, so events also carry the claim-only fingerprint for purge (section 6.5). `ordinal` separates identical claims on one page, ordered by `since_date` then row number at first sight, and stays fixed for the take's life. Row number is **not** identity: the collision check covers only new row numbers (`canonical-projections.ts:388`), and the upsert can replace a claim in place (`engine-sql/takes.ts:82-84`). A pure renumber emits nothing. An in-place claim edit at the same row is `take.retracted(old)` plus `take.asserted(new)` linked by `replaces`. |
 | link assertion | `(from_source_id, from_slug, to_source_id, to_slug, link_type, link_source, origin_source_id, origin_slug)` | Every endpoint qualified by source, as the derived-links diff already does (`derived-links.ts:282-284`) and storage resolves (`engine-sql/links.ts:117-119`). Each endpoint and the origin are serialized as page lifetimes where a page exists (rule below); the slugs are payload labels. The event belongs to the **origin** page's stream (lock and order), else to the from page. |
@@ -414,8 +414,8 @@ populate `recorded_at`. Backfill rows carry the backfill run's time in
 Built against #6396 (v0.60.139.0) as it exists. That PR shipped no event API.
 It shipped a declaration seam: the writer computes a `WriteTrust` once
 (`effectiveWriteTrust`, `src/core/trust/tier.ts:172-192`) and passes it
-through the transaction settings `gbrain.write_trust_tier` and
-`gbrain.write_origin` (`persistence/context.ts:11-16`). The BEFORE ROW trigger
+through the transaction settings `10xbrain.write_trust_tier` and
+`10xbrain.write_origin` (`persistence/context.ts:11-16`). The BEFORE ROW trigger
 `trust_tier_stamp` clamps it (`trust/schema.ts:106-146`). Tiers are stored on
 `facts`, `takes`, `timeline_entries` and `pages`, with a nullable snapshot on
 `page_versions` (`trust/schema.ts:42-43`, `:207-210`). **Links have no tier
@@ -559,7 +559,7 @@ say which belief's trust changed. A count alone cannot.
 
 **Policy.** Withdrawal (`forget`) is a recorded event and erases nothing; it
 removes a fact from active memory. Purge removes the content from the live
-stores gbrain manages and refuses its return. Neither promises physical
+stores 10xbrain manages and refuses its return. Neither promises physical
 erasure: #6396 and AGENTS.md say history, source material and private backups
 may remain, and the ledger keeps that promise unchanged. Purge's receipt
 separates what it removed from what it reports (`purge-verify.ts:391-395`);
@@ -758,7 +758,7 @@ The contract W1 adds for the ledger:
    is flagged** (section 8). The replay source is the ledger's own purge
    events, which carry fingerprints, scope and request ids but no text.
 
-`gbrain pages purge-deleted` hard-deletes old tombstones with no purge
+`10xbrain pages purge-deleted` hard-deletes old tombstones with no purge
 tombstone (`engine-sql/pages.ts:286-318`). It removes body text but not
 claims. It appends **`page.expired`**, a separate event type, and does not
 redact earlier events, because nothing was asked to be forgotten. Retention
@@ -806,7 +806,7 @@ latest watermark among the sources a read touches.
 
 **Coverage is a set of intervals, not one start.** Turning the flag off
 appends `coverage.stopped`; turning it on again runs a new baseline.
-`gbrain backup restore` appends `coverage.restored` naming the archive's
+`10xbrain backup restore` appends `coverage.restored` naming the archive's
 creation time, because the restored ledger does not know what happened
 between the backup and the restore: W2 refuses inside that gap.
 
@@ -866,11 +866,11 @@ is `run`; enabling the flag on a source is `ask_user`.
 
 | Path | Contract | Change in W1 |
 |---|---|---|
-| Graduation, `gbrain migrate --to postgres` (the default PGLite→Postgres route) | Copies every classified table verbatim with primary keys and sequence positions, triggers bypassed (`graduation-copy.ts:13-27`, `:255-282`); an unclassified table aborts the copy (`graduation-inventory.ts:222-254`) | `carry('belief_events')`. Event keys contain no ids, and the local `id` and its sequence are preserved, so the copied ledger is byte-identical. W1's probe asserts equal `event_key` sets and an identical replay. |
+| Graduation, `10xbrain migrate --to postgres` (the default PGLite→Postgres route) | Copies every classified table verbatim with primary keys and sequence positions, triggers bypassed (`graduation-copy.ts:13-27`, `:255-282`); an unclassified table aborts the copy (`graduation-inventory.ts:222-254`) | `carry('belief_events')`. Event keys contain no ids, and the local `id` and its sequence are preserved, so the copied ledger is byte-identical. W1's probe asserts equal `event_key` sets and an identical replay. |
 | Legacy copier, `migrate-engine` (to PGLite, or with graduation off) | Re-creates pages through `putPage` with new ids, copies no versions and no takes; already refuses any brain with rows in `persistence_requests`, `fact_withdrawals` or `persistence_worktrees` (`src/core/persistence/maintenance.ts:73-90`) | Add `belief_events` to that refusal list. A brain with a ledger always has journal rows, so in practice it is already refused; the explicit entry makes the refusal name the ledger. |
-| `gbrain backup create` / `restore` (PGLite) | Physical cluster tar under the writer lock; restore requires the same schema version and an absent target root, and quarantines execution in one transaction (`src/core/backup/snapshot.ts:129-200`, `:225-342`) | Restore appends one `coverage.restored` event naming the archive's time, and **replays newer purges** (below) in the same transaction. The ledger is in the cluster, so apart from those two a restore reproduces it byte for byte; W1's probe asserts it. |
+| `10xbrain backup create` / `restore` (PGLite) | Physical cluster tar under the writer lock; restore requires the same schema version and an absent target root, and quarantines execution in one transaction (`src/core/backup/snapshot.ts:129-200`, `:225-342`) | Restore appends one `coverage.restored` event naming the archive's time, and **replays newer purges** (below) in the same transaction. The ledger is in the cluster, so apart from those two a restore reproduces it byte for byte; W1's probe asserts it. |
 | Postgres | Operator-managed backups (`docs/ENGINES.md:345`) | `docs/ENGINES.md` and the system-of-record DR section name the ledger as state a Markdown rebuild cannot recover, and tell the operator to run the purge replay after a restore. |
-| `gbrain export` | Markdown snapshot, explicitly not a database backup (`commands/export.ts:28-31`); applies current tombstones (`export-snapshot.ts:15-19`) | None; the docs say the ledger is not exported. An export made before a purge stays out of reach (section 6.5). |
+| `10xbrain export` | Markdown snapshot, explicitly not a database backup (`commands/export.ts:28-31`); applies current tombstones (`export-snapshot.ts:15-19`) | None; the docs say the ledger is not exported. An export made before a purge stays out of reach (section 6.5). |
 | Fresh import / `reinit-pglite` + sync | Rebuilds file-backed state only | Starts a new ledger with a new watermark. The DR recipe in `system-of-record.md` says to restore the database backup first if recorded history matters. |
 
 **Restore replays newer purges, or flags that it could not.** A backup
@@ -922,7 +922,7 @@ id, recorded time), so reading them leaks nothing.
    purges made after the archive's time were not replayed and names the
    replay command to run when the original brain is available.
 
-Postgres restores happen outside gbrain, so the same replay is a CLI step
+Postgres restores happen outside 10xbrain, so the same replay is a CLI step
 pointed at the pre-restore database, and the docs name it.
 
 The PLAN text called for an explicit `belief_events` and `page_versions` copy
@@ -1100,7 +1100,7 @@ machine, median of 2 runs, after section 13 item 16:
 
 | Run | PGLite off → on | Postgres off → on |
 |---|---|---|
-| legacy `gbrain import` | 5.7 → 7.1 s (+1.4 ms/page) | 7.1 → 9.6 s (+2.6 ms/page) |
+| legacy `10xbrain import` | 5.7 → 7.1 s (+1.4 ms/page) | 7.1 → 9.6 s (+2.6 ms/page) |
 | re-import, every page edited | 6.3 → 7.6 s (+1.4 ms/page) | 7.4 → 9.4 s (+2.0 ms/page) |
 | managed sync, create | 24.8 → 27.6 s (+11%) | 15.1 → 18.7 s (+24%) |
 | managed sync, every page edited | 29.2 → 32.7 s (+12%) | within noise |
@@ -1155,7 +1155,7 @@ edit ≤10% and managed-sync create ≤10% of the write's time, ledger on
 against off. After this pass W1 meets none of them on Postgres (typical
 8.6–8.7%, large 10.4–11.3%, create +12.7%) and only the large-edit one on
 PGLite (typical 6.4–6.6%, large 6.7–6.8%, create +10.8%), so recording stays
-opt-in per source (`gbrain beliefs enable`).
+opt-in per source (`10xbrain beliefs enable`).
 
 **Storage** (section 12, question 7, decided). A second free bench inserted
 the creation events of 2,000 typical pages into a PGLite table with the full
@@ -1354,11 +1354,11 @@ reconstructed state, not counts**, on PGLite and Postgres:
 `n1-knowledge-update-gen@1`, 897 tasks) ran against the lane C overlay
 `b3db5af98` (CLI 0.60.253.0, harness pin `77cf8e11`), three PGLite and three
 Postgres cells per arm. The ledger-on arm (`EVAL_BELIEF_LEDGER=1`) runs
-`gbrain beliefs enable --source vault` before the cell writes any page, so the
+`10xbrain beliefs enable --source vault` before the cell writes any page, so the
 ledger records every write. Both arms, on both engines: current value 388/388
 with 0 stale served, history retained 385/385, negative controls 124/124, 0
 private value leaks, 0 acknowledged writes lost, 0 system errors. Receipts and
-report: gbrain-evals `docs/benchmarks/2026-10-16-belief-ledger-n1.md`.
+report: 10xbrain-evals `docs/benchmarks/2026-10-16-belief-ledger-n1.md`.
 
 Each assertion gets a forced probe, a deliberately broken emitter that must
 fail it, per the shipping rules.
@@ -1487,7 +1487,7 @@ Garry accepted those answers. Questions 5, 6, 7 and 8 are decided.
    ordinal is not fixed at first sight.
 6. **`belief_page_lifetimes.page_id` is a hint:** it ends a lifetime whose page
    an untracked writer replaced.
-7. **The ledger is off per source** until `gbrain beliefs enable` baselines it;
+7. **The ledger is off per source** until `10xbrain beliefs enable` baselines it;
    a publication on a source without coverage pays one source read.
 8. **Segmented pages (#6787):** a page over 1 MiB takes the per-subject
    creation path; segmented pages project no fence facts, takes or links, so
@@ -1571,7 +1571,7 @@ Garry accepted those answers. Questions 5, 6, 7 and 8 are decided.
     keying them again.
 19. **Process-local fingerprint cache.** Each stream read hashes claim texts
     (SHA-256, in SQL) and fingerprints only those whose hash the process has
-    not fingerprinted before; `gbrain_fact_fingerprint` costs about 27 µs per
+    not fingerprinted before; `10xbrain_fact_fingerprint` costs about 27 µs per
     claim on Postgres, the SHA-256 under 1 µs. The cache maps text hash to
     fingerprint only, never claim text, and is bounded (20,000 fingerprints,
     2,000 streams, oldest out first). A forced probe compares cached and SQL
@@ -1662,7 +1662,7 @@ Garry accepted those answers. Questions 5, 6, 7 and 8 are decided.
      revision moved and fails the transaction when no version of
      `revision_before` exists (`preimages.ts`, `missingPreimages`), so a
      writer that breaks the rule fails its own tests. It runs only under
-     `NODE_ENV=test` (`GBRAIN_BELIEF_PREIMAGE_CHECK=0` turns it off for a
+     `NODE_ENV=test` (`TENX_BELIEF_PREIMAGE_CHECK=0` turns it off for a
      probe that breaks the rule on purpose): in production it would add one
      indexed lookup per revision-moving publication to the write path the
      W1 overhead work is cutting.
@@ -1683,7 +1683,7 @@ Garry accepted those answers. Questions 5, 6, 7 and 8 are decided.
 
 1. **Surface.** One reader, two doors. `delta {beliefs: true}` (full surface
    only, so the served starter schema is unchanged) adds `beliefs` for the
-   same window as the rest of the wake, and `gbrain beliefs changes
+   same window as the rest of the wake, and `10xbrain beliefs changes
    [<entity>...] [--since 7d]` prints it from the CLI. Both call
    `beliefChanges` (`src/core/belief/changes.ts`). On a thin client the CLI
    calls the host's `delta`, so it lists what a remote caller may see.
@@ -1761,7 +1761,7 @@ Garry accepted those answers. Questions 5, 6, 7 and 8 are decided.
    (`withoutOverriddenInferredEnds`), so a late correction from the page is
    the end the reader sees.
 3. **Correction to the plan: page versions are not copied between engines.**
-   `gbrain migrate --to <engine>` on a source brain that holds page versions and
+   `10xbrain migrate --to <engine>` on a source brain that holds page versions and
    no journal tables refuses `writer_coordinator_required` (reason
    `page_history`, "Engine migration would discard N page versions.")
    instead of copying them. The legacy copier re-creates pages with new ids,
@@ -1773,5 +1773,5 @@ Garry accepted those answers. Questions 5, 6, 7 and 8 are decided.
    no fix shipped for it; the probe stays as a regression pin
    (`test/belief-ledger-w5-time-model.test.ts`).
 5. **E2 moves to a custodian.** The rerun of the P1 E2 late-closure eval runs
-   on held-out text in owner custody, preregistered in gbrain-evals before any
+   on held-out text in owner custody, preregistered in 10xbrain-evals before any
    run; nothing in this repository reads the held-out set.

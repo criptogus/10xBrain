@@ -1,6 +1,6 @@
 /**
  * #5231 / #5893 (O-ENG-7) on real Postgres: `rescopeLegacyToken` (the
- * `gbrain auth rescope-token` core) stores real JSONB objects and arrays
+ * `tenxbrain auth rescope-token` core) stores real JSONB objects and arrays
  * (postgres.js double-encode class), binds its source list as text[], and the
  * explicit no-source grant is enforced by both HTTP auth paths and by
  * publication reauthorization. PGLite and the real CLI subprocess are covered
@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { getEngine, hasDatabase, setupDB, teardownDB } from './helpers.ts';
 import { mintLegacyToken } from '../../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../../src/core/grants/legacy-token.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { NO_SOURCES } from '../../src/core/source-id.ts';
 import type { AuthInfo, OperationContext } from '../../src/core/ops/contract.ts';
@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(async () => { if (hasDatabase()) await teardownDB(); });
 
 const rescope = (...args: string[]) => rescopeLegacyToken(getEngine(), parseRescopeTokenArgs(args));
-const provider = () => { const engine = getEngine(); return new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }); };
+const provider = () => { const engine = getEngine(); return new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }); };
 
 d('auth rescope-token on Postgres', () => {
   test('stores JSONB objects and arrays, preserving untouched keys', async () => {

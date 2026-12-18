@@ -25,7 +25,7 @@ const spies: Array<{ mockRestore(): void }> = [];
 afterEach(() => { for (const spy of spies.splice(0)) spy.mockRestore(); });
 
 isolatedTest(import.meta.path, 'the dirtiness probe yields between file reads; no stretch of reads passes the bound', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-probe-yield-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-probe-yield-'));
   try {
     const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     mkdirSync(join(root, 'notes'), { recursive: true }); git('init', '-q');

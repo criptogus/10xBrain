@@ -51,7 +51,7 @@ describe('planSingleValueClosures', () => {
 });
 
 describe('cardinality in the pack contract', () => {
-  const base = { api_version: 'gbrain-schema-pack-v1', name: 'sv-lint', version: '1.0.0', extends: null, page_types: [], frontmatter_links: [] };
+  const base = { api_version: 'tenxbrain-schema-pack-v1', name: 'sv-lint', version: '1.0.0', extends: null, page_types: [], frontmatter_links: [] };
   test('one_per_from parses; one_per_to and unknown values are rejected', () => {
     expect(parseSchemaPackManifest({ ...base, link_types: [{ name: 'works_at', cardinality: 'one_per_from' }] }).link_types[0]!.cardinality).toBe('one_per_from');
     expect(() => parseSchemaPackManifest({ ...base, link_types: [{ name: 'works_at', cardinality: 'one_per_to' }] })).toThrow();
@@ -69,7 +69,7 @@ describe('declared single-value closures in edge_contradictions', () => {
   let engine: PGLiteEngine;
   let root: string;
   const pack = {
-    api_version: 'gbrain-schema-pack-v1', name: 'single-value-fixture', version: '1.0.0', extends: 'gbrain-base',
+    api_version: 'tenxbrain-schema-pack-v1', name: 'single-value-fixture', version: '1.0.0', extends: 'tenxbrain-base',
     page_types: [], frontmatter_links: [], link_types: [{ name: 'works_at', cardinality: 'one_per_from' }],
   };
   const ctx = (): OperationContext => ({ engine, config: { engine: 'pglite' as const }, logger: { info: () => {}, warn: () => {}, error: () => {} }, dryRun: false, remote: false, sourceId: 'default' });
@@ -100,7 +100,7 @@ describe('declared single-value closures in edge_contradictions', () => {
   const noJudge = async () => { throw new Error('the judge must not be called for declared relations'); };
 
   beforeAll(async () => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-single-value-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-single-value-'));
     writeFileSync(join(root, 'pack.json'), JSON.stringify(pack));
     __setPackLocatorForTests(name => (name === pack.name ? join(root, 'pack.json') : bundledPackPath(name)));
     _resetPackCacheForTests();
@@ -121,7 +121,7 @@ describe('declared single-value closures in edge_contradictions', () => {
 
   test('the source pack declaration is read; the bundled default declares nothing', async () => {
     expect([...await declaredSingleValueTypes(engine, 'default')]).toEqual(['works_at']);
-    await engine.setConfig('schema_pack', 'gbrain-base');
+    await engine.setConfig('schema_pack', 'tenxbrain-base');
     expect([...await declaredSingleValueTypes(engine, 'default')]).toEqual([]);
   });
 

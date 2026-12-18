@@ -1,7 +1,7 @@
 /**
  * #5195 (T4, ENG-O11): every brain gets its own autopilot job name.
  *
- * The default brain (`~/.gbrain`) keeps the shared pre-#5195 names; any other
+ * The default brain (`~/.tenxbrain`) keeps the shared pre-#5195 names; any other
  * brain derives `<name>-<suffix>` names from a random install id recorded in
  * `<brain>/autopilot-install-id` as `{ id, realpath, created_at }`. These pin
  * the id's copy/move semantics, the concurrent first install, the default-brain
@@ -33,7 +33,7 @@ const REPO = resolve(import.meta.dir, '..');
 
 /**
  * Bun's os.homedir() is fixed at process start, so the default-brain rule
- * (which compares against homedir()/.gbrain, as configDir() does) is checked
+ * (which compares against homedir()/.tenxbrain, as configDir() does) is checked
  * in a child process started with the HOME under test.
  */
 function jobIn(env: Record<string, string | undefined>, mint = false): AutopilotJob & { isDefault: boolean } {
@@ -47,41 +47,41 @@ function jobIn(env: Record<string, string | undefined>, mint = false): Autopilot
 }
 
 async function withHosts(fn: (root: string) => Promise<void> | void): Promise<void> {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-5195-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-5195-')));
   mkdirSync(join(root, 'home'), { recursive: true });
   try {
-    await withEnv({ HOME: join(root, 'home'), GBRAIN_AUTOPILOT_LABEL: undefined }, () => fn(root));
+    await withEnv({ HOME: join(root, 'home'), TENX_AUTOPILOT_LABEL: undefined }, () => fn(root));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 }
 
 describe('#5195 default brain keeps the shared names', () => {
-  test('GBRAIN_HOME unset, or pointing at $HOME, is the default brain', async () => {
+  test('TENX_HOME unset, or pointing at $HOME, is the default brain', async () => {
     await withHosts(async (root) => {
       const home = join(root, 'home');
-      for (const gbrainHome of [undefined, home]) {
-        const job = jobIn({ HOME: home, GBRAIN_HOME: gbrainHome }, true);
+      for (const tenxbrainHome of [undefined, home]) {
+        const job = jobIn({ HOME: home, TENX_HOME: tenxbrainHome }, true);
         expect(job.isDefault).toBe(true);
         expect(job.kind).toBe('default');
-        expect(job.launchdLabel).toBe('com.gbrain.autopilot');
-        expect(job.systemdUnit).toBe('gbrain-autopilot.service');
-        expect(job.startScriptPath).toBe(join(home, '.gbrain', 'start-autopilot.sh'));
+        expect(job.launchdLabel).toBe('com.tenxbrain.autopilot');
+        expect(job.systemdUnit).toBe('tenxbrain-autopilot.service');
+        expect(job.startScriptPath).toBe(join(home, '.tenxbrain', 'start-autopilot.sh'));
         expect(job.cronMarker).toBeNull();
-        expect(job.logPath).toBe(join(home, '.gbrain', 'autopilot.log'));
+        expect(job.logPath).toBe(join(home, '.tenxbrain', 'autopilot.log'));
         expect(job.installIdPath).toBeNull();
-        expect(existsSync(join(home, '.gbrain', 'autopilot-install-id'))).toBe(false);
+        expect(existsSync(join(home, '.tenxbrain', 'autopilot-install-id'))).toBe(false);
       }
     });
   });
 
-  test('a symlinked GBRAIN_HOME that resolves to ~/.gbrain is still the default brain', async () => {
+  test('a symlinked TENX_HOME that resolves to ~/.tenxbrain is still the default brain', async () => {
     await withHosts(async (root) => {
-      mkdirSync(join(root, 'home', '.gbrain'), { recursive: true });
+      mkdirSync(join(root, 'home', '.tenxbrain'), { recursive: true });
       const { symlinkSync } = await import('fs');
       symlinkSync(join(root, 'home'), join(root, 'alias'));
-      expect(jobIn({ HOME: join(root, 'home'), GBRAIN_HOME: join(root, 'alias') }).isDefault).toBe(true);
-      expect(jobIn({ HOME: join(root, 'home'), GBRAIN_HOME: join(root, 'other') }).isDefault).toBe(false);
+      expect(jobIn({ HOME: join(root, 'home'), TENX_HOME: join(root, 'alias') }).isDefault).toBe(true);
+      expect(jobIn({ HOME: join(root, 'home'), TENX_HOME: join(root, 'other') }).isDefault).toBe(false);
     });
   });
 });
@@ -89,15 +89,15 @@ describe('#5195 default brain keeps the shared names', () => {
 describe('#5195 non-default brains get their own names from the install id', () => {
   test('two brains on one host get distinct suffixed names, all four targets', async () => {
     await withHosts(async (root) => {
-      const a = await withEnv({ GBRAIN_HOME: join(root, 'brain-a') }, () => resolveAutopilotJob({ mint: true }));
-      const b = await withEnv({ GBRAIN_HOME: join(root, 'brain-b') }, () => resolveAutopilotJob({ mint: true }));
+      const a = await withEnv({ TENX_HOME: join(root, 'brain-a') }, () => resolveAutopilotJob({ mint: true }));
+      const b = await withEnv({ TENX_HOME: join(root, 'brain-b') }, () => resolveAutopilotJob({ mint: true }));
       for (const job of [a, b]) {
         expect(job.kind).toBe('suffixed');
         expect(job.suffix).toMatch(/^[0-9a-f]{8}$/);
-        expect(job.launchdLabel).toBe(`com.gbrain.autopilot.${job.suffix}`);
-        expect(job.systemdUnit).toBe(`gbrain-autopilot-${job.suffix}.service`);
+        expect(job.launchdLabel).toBe(`com.tenxbrain.autopilot.${job.suffix}`);
+        expect(job.systemdUnit).toBe(`tenxbrain-autopilot-${job.suffix}.service`);
         expect(job.startScriptPath).toBe(join(job.homeDir, `start-autopilot-${job.suffix}.sh`));
-        expect(job.cronMarker).toBe(`# gbrain-autopilot:${job.suffix}`);
+        expect(job.cronMarker).toBe(`# tenxbrain-autopilot:${job.suffix}`);
         expect(job.logPath).toBe(join(job.homeDir, 'autopilot.log'));
       }
       expect(a.suffix).not.toBe(b.suffix);
@@ -108,11 +108,11 @@ describe('#5195 non-default brains get their own names from the install id', () 
 
   test('the record holds { id, realpath, created_at } and a reinstall reuses it', async () => {
     await withHosts(async (root) => {
-      await withEnv({ GBRAIN_HOME: join(root, 'brain-a') }, () => {
+      await withEnv({ TENX_HOME: join(root, 'brain-a') }, () => {
         const id = ensureAutopilotInstallId();
         const rec = JSON.parse(readFileSync(autopilotInstallIdPath(), 'utf-8'));
         expect(rec.id).toBe(id);
-        expect(rec.realpath).toBe(join(root, 'brain-a', '.gbrain'));
+        expect(rec.realpath).toBe(join(root, 'brain-a', '.tenxbrain'));
         expect(Number.isNaN(Date.parse(rec.created_at))).toBe(false);
         expect(ensureAutopilotInstallId()).toBe(id);
       });
@@ -121,7 +121,7 @@ describe('#5195 non-default brains get their own names from the install id', () 
 
   test('read-only resolution never mints: an uninstalled brain owns no named job', async () => {
     await withHosts(async (root) => {
-      await withEnv({ GBRAIN_HOME: join(root, 'never-installed') }, () => {
+      await withEnv({ TENX_HOME: join(root, 'never-installed') }, () => {
         const job = resolveAutopilotJob();
         expect(job.kind).toBe('unassigned');
         expect(job.suffix).toBeNull();
@@ -134,16 +134,16 @@ describe('#5195 non-default brains get their own names from the install id', () 
 
   test('cp -r of a brain mints a new id on install (the original still exists)', async () => {
     await withHosts(async (root) => {
-      const original = await withEnv({ GBRAIN_HOME: join(root, 'brain-a') }, () => ensureAutopilotInstallId());
+      const original = await withEnv({ TENX_HOME: join(root, 'brain-a') }, () => ensureAutopilotInstallId());
       cpSync(join(root, 'brain-a'), join(root, 'brain-copy'), { recursive: true });
-      await withEnv({ GBRAIN_HOME: join(root, 'brain-copy') }, () => {
+      await withEnv({ TENX_HOME: join(root, 'brain-copy') }, () => {
         expect(resolveAutopilotInstallId().relation).toBe('copied');
         expect(resolveAutopilotJob().kind).toBe('unassigned');
         const copy = ensureAutopilotInstallId();
         expect(copy).not.toBe(original);
-        expect(JSON.parse(readFileSync(autopilotInstallIdPath(), 'utf-8')).realpath).toBe(join(root, 'brain-copy', '.gbrain'));
+        expect(JSON.parse(readFileSync(autopilotInstallIdPath(), 'utf-8')).realpath).toBe(join(root, 'brain-copy', '.tenxbrain'));
       });
-      await withEnv({ GBRAIN_HOME: join(root, 'brain-a') }, () => {
+      await withEnv({ TENX_HOME: join(root, 'brain-a') }, () => {
         expect(ensureAutopilotInstallId()).toBe(original);
       });
     });
@@ -151,15 +151,15 @@ describe('#5195 non-default brains get their own names from the install id', () 
 
   test('mv of a brain keeps its id and job, and records the new path', async () => {
     await withHosts(async (root) => {
-      const before = await withEnv({ GBRAIN_HOME: join(root, 'brain-a') }, () => resolveAutopilotJob({ mint: true }));
+      const before = await withEnv({ TENX_HOME: join(root, 'brain-a') }, () => resolveAutopilotJob({ mint: true }));
       renameSync(join(root, 'brain-a'), join(root, 'brain-moved'));
-      await withEnv({ GBRAIN_HOME: join(root, 'brain-moved') }, () => {
+      await withEnv({ TENX_HOME: join(root, 'brain-moved') }, () => {
         expect(resolveAutopilotInstallId().relation).toBe('moved');
         expect(resolveAutopilotJob().suffix).toBe(before.suffix);
         const after = resolveAutopilotJob({ mint: true });
         expect(after.suffix).toBe(before.suffix);
         expect(after.launchdLabel).toBe(before.launchdLabel);
-        expect(JSON.parse(readFileSync(autopilotInstallIdPath(), 'utf-8')).realpath).toBe(join(root, 'brain-moved', '.gbrain'));
+        expect(JSON.parse(readFileSync(autopilotInstallIdPath(), 'utf-8')).realpath).toBe(join(root, 'brain-moved', '.tenxbrain'));
         expect(resolveAutopilotInstallId().relation).toBe('same');
       });
     });
@@ -167,12 +167,12 @@ describe('#5195 non-default brains get their own names from the install id', () 
 
   test('concurrent first installs agree on one id', async () => {
     await withHosts(async (root) => {
-      const gbrainHome = join(root, 'brain-race');
+      const tenxbrainHome = join(root, 'brain-race');
       const script = `import { ensureAutopilotInstallId } from ${JSON.stringify(join(REPO, 'src/core/autopilot-paths.ts'))};\nprocess.stdout.write(ensureAutopilotInstallId());\n`;
       const scriptPath = join(root, 'race.ts');
       writeFileSync(scriptPath, script);
       const runs = Array.from({ length: 6 }, () => new Promise<string>((done, fail) => {
-        const child = spawn(process.execPath, [scriptPath], { env: { ...process.env, GBRAIN_HOME: gbrainHome, HOME: join(root, 'home') } });
+        const child = spawn(process.execPath, [scriptPath], { env: { ...process.env, TENX_HOME: tenxbrainHome, HOME: join(root, 'home') } });
         let out = '';
         let err = '';
         child.stdout.on('data', (d) => { out += d; });
@@ -182,20 +182,20 @@ describe('#5195 non-default brains get their own names from the install id', () 
       const ids = await Promise.all(runs);
       expect(new Set(ids).size).toBe(1);
       expect(ids[0]).toMatch(/^[0-9a-f]{32}$/);
-      const leftovers = (await import('fs')).readdirSync(join(gbrainHome, '.gbrain')).filter(f => f.endsWith('.tmp'));
+      const leftovers = (await import('fs')).readdirSync(join(tenxbrainHome, '.tenxbrain')).filter(f => f.endsWith('.tmp'));
       expect(leftovers).toEqual([]);
     });
   }, 60_000);
 
   test('concurrent installs of a freshly copied brain settle on one new id', async () => {
     await withHosts(async (root) => {
-      const original = await withEnv({ GBRAIN_HOME: join(root, 'brain-a') }, () => ensureAutopilotInstallId());
+      const original = await withEnv({ TENX_HOME: join(root, 'brain-a') }, () => ensureAutopilotInstallId());
       cpSync(join(root, 'brain-a'), join(root, 'brain-copy'), { recursive: true });
       const script = `import { ensureAutopilotInstallId } from ${JSON.stringify(join(REPO, 'src/core/autopilot-paths.ts'))};\nprocess.stdout.write(ensureAutopilotInstallId());\n`;
       const scriptPath = join(root, 'race-copy.ts');
       writeFileSync(scriptPath, script);
       const ids = await Promise.all(Array.from({ length: 6 }, () => new Promise<string>((done, fail) => {
-        const child = spawn(process.execPath, [scriptPath], { env: { ...process.env, GBRAIN_HOME: join(root, 'brain-copy'), HOME: join(root, 'home') } });
+        const child = spawn(process.execPath, [scriptPath], { env: { ...process.env, TENX_HOME: join(root, 'brain-copy'), HOME: join(root, 'home') } });
         let out = '';
         let err = '';
         child.stdout.on('data', (d) => { out += d; });
@@ -204,29 +204,29 @@ describe('#5195 non-default brains get their own names from the install id', () 
       })));
       expect(new Set(ids).size).toBe(1);
       expect(ids[0]).not.toBe(original);
-      const recorded = JSON.parse(readFileSync(join(root, 'brain-copy', '.gbrain', 'autopilot-install-id'), 'utf-8'));
+      const recorded = JSON.parse(readFileSync(join(root, 'brain-copy', '.tenxbrain', 'autopilot-install-id'), 'utf-8'));
       expect(recorded.id).toBe(ids[0]);
-      expect(existsSync(join(root, 'brain-copy', '.gbrain', 'autopilot-install-id.lock'))).toBe(false);
+      expect(existsSync(join(root, 'brain-copy', '.tenxbrain', 'autopilot-install-id.lock'))).toBe(false);
     });
   }, 60_000);
 
-  test('the GBRAIN_AUTOPILOT_LABEL test seam still wins over the suffix', async () => {
+  test('the TENX_AUTOPILOT_LABEL test seam still wins over the suffix', async () => {
     await withHosts(async (root) => {
-      await withEnv({ GBRAIN_HOME: join(root, 'brain-a'), GBRAIN_AUTOPILOT_LABEL: 'com.gbrain.autopilot.test.seam' }, () => {
+      await withEnv({ TENX_HOME: join(root, 'brain-a'), TENX_AUTOPILOT_LABEL: 'com.tenxbrain.autopilot.test.seam' }, () => {
         const job = resolveAutopilotJob({ mint: true });
         expect(job.suffix).not.toBeNull();
-        expect(job.launchdLabel).toBe('com.gbrain.autopilot.test.seam');
-        expect(autopilotLaunchdLabel(job.suffix)).toBe('com.gbrain.autopilot.test.seam');
+        expect(job.launchdLabel).toBe('com.tenxbrain.autopilot.test.seam');
+        expect(autopilotLaunchdLabel(job.suffix)).toBe('com.tenxbrain.autopilot.test.seam');
       });
     });
   });
 
   test("the wrapper's self-disable lines name this brain's own label and unit", async () => {
     await withHosts(async (root) => {
-      await withEnv({ GBRAIN_HOME: join(root, 'brain-a') }, () => {
+      await withEnv({ TENX_HOME: join(root, 'brain-a') }, () => {
         const job = resolveAutopilotJob({ mint: true });
-        expect(generateSelfDisableGuard('/data/brain', 'macos', job)).toContain(`gui/$(id -u)/com.gbrain.autopilot.${job.suffix}`);
-        expect(generateSelfDisableGuard('/data/brain', 'linux-systemd', job)).toContain(`disable --now gbrain-autopilot-${job.suffix}.service`);
+        expect(generateSelfDisableGuard('/data/brain', 'macos', job)).toContain(`gui/$(id -u)/com.tenxbrain.autopilot.${job.suffix}`);
+        expect(generateSelfDisableGuard('/data/brain', 'linux-systemd', job)).toContain(`disable --now tenxbrain-autopilot-${job.suffix}.service`);
       });
     });
   });
@@ -236,15 +236,15 @@ describe('#5195 crontab line ownership', () => {
   test('marked lines belong to their suffix; unmarked lines to the brain whose wrapper they name, else the default brain', async () => {
     await withHosts(async (root) => {
       const home = join(root, 'home');
-      const def = jobIn({ HOME: home, GBRAIN_HOME: undefined });
+      const def = jobIn({ HOME: home, TENX_HOME: undefined });
       expect(def.kind).toBe('default');
-      const a = await withEnv({ GBRAIN_HOME: join(root, 'brain-a') }, () => resolveAutopilotJob({ mint: true }));
-      const b = await withEnv({ GBRAIN_HOME: join(root, 'brain-b') }, () => resolveAutopilotJob({ mint: true }));
+      const a = await withEnv({ TENX_HOME: join(root, 'brain-a') }, () => resolveAutopilotJob({ mint: true }));
+      const b = await withEnv({ TENX_HOME: join(root, 'brain-b') }, () => resolveAutopilotJob({ mint: true }));
       const marked = `*/5 * * * * '${a.wrapperPath}' >> '${a.logPath}' 2>&1 ${a.cronMarker}`;
-      const legacyA = `*/5 * * * * '${a.wrapperPath}' >> '${home}/.gbrain/autopilot.log' 2>&1`;
-      const legacyDefault = `*/5 * * * * '${home}/.gbrain/autopilot-run.sh' >> '${home}/.gbrain/autopilot.log' 2>&1`;
-      const direct = '*/5 * * * * gbrain autopilot --repo /data/brain';
-      const monitor = '*/10 * * * * gbrain autopilot --status --json >> health.log';
+      const legacyA = `*/5 * * * * '${a.wrapperPath}' >> '${home}/.tenxbrain/autopilot.log' 2>&1`;
+      const legacyDefault = `*/5 * * * * '${home}/.tenxbrain/autopilot-run.sh' >> '${home}/.tenxbrain/autopilot.log' 2>&1`;
+      const direct = '*/5 * * * * tenxbrain autopilot --repo /data/brain';
+      const monitor = '*/10 * * * * tenxbrain autopilot --status --json >> health.log';
 
       expect(cronLineBelongsToBrain(marked, a)).toBe(true);
       expect(cronLineBelongsToBrain(marked, b)).toBe(false);
@@ -267,13 +267,13 @@ describe('#5195 crontab line ownership', () => {
 
   test('wrapper ownership: own, dangling (moved brain), another live brain', async () => {
     await withHosts(async (root) => {
-      mkdirSync(join(root, 'brain-b', '.gbrain'), { recursive: true });
-      writeFileSync(join(root, 'brain-b', '.gbrain', 'autopilot-run.sh'), '#!/bin/sh\n');
-      const home = join(root, 'brain-a', '.gbrain');
+      mkdirSync(join(root, 'brain-b', '.tenxbrain'), { recursive: true });
+      writeFileSync(join(root, 'brain-b', '.tenxbrain', 'autopilot-run.sh'), '#!/bin/sh\n');
+      const home = join(root, 'brain-a', '.tenxbrain');
       expect(autopilotWrapperOwner(join(home, 'autopilot-run.sh'), home).owner).toBe('own');
-      expect(autopilotWrapperOwner(join(root, 'gone', '.gbrain', 'autopilot-run.sh'), home).owner).toBe('dangling');
-      expect(autopilotWrapperOwner(join(root, 'brain-b', '.gbrain', 'autopilot-run.sh'), home))
-        .toEqual({ owner: 'other', home: join(root, 'brain-b', '.gbrain') });
+      expect(autopilotWrapperOwner(join(root, 'gone', '.tenxbrain', 'autopilot-run.sh'), home).owner).toBe('dangling');
+      expect(autopilotWrapperOwner(join(root, 'brain-b', '.tenxbrain', 'autopilot-run.sh'), home))
+        .toEqual({ owner: 'other', home: join(root, 'brain-b', '.tenxbrain') });
       expect(autopilotWrapperOwner(null, home).owner).toBe('unknown');
     });
   });

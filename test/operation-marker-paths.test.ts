@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { operationMarkerPaths } from '../src/core/persistence/pending-import.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const base = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-op-markers-')));
+const base = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-op-markers-')));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));

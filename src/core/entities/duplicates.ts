@@ -1,6 +1,6 @@
 /**
  * Duplicate finder (plan autoplan-20261117192252, PR 1): read-only groups of person and company pages that are
- * likely one entity, each with its evidence and a class. Nothing here writes. The contract gbrain-evals scores is
+ * likely one entity, each with its evidence and a class. Nothing here writes. The contract tenxbrain-evals scores is
  * research/entity-resolution/finder-contract.md; test/entity-duplicates-finder.test.ts is its executable form.
  *
  * Pages: live, unretired person and company pages (canonical type through each source's schema pack) in sources
@@ -104,7 +104,7 @@ export interface FindDuplicatesOptions {
   identityKeys?: Partial<Record<EntityKind, string[]>>;
   matchers?: DuplicateMatcher[];
   /**
-   * The owner's recorded decisions (gbrain dedupe confirm and reject): every pair inside an `apart` set is kept out of every
+   * The owner's recorded decisions (tenxbrain dedupe confirm and reject): every pair inside an `apart` set is kept out of every
    * group, like `distinct_from`; a group whose members all sit in one `confirmed` set is decided and left out.
    */
   decided?: { apart: DuplicateMember[][]; confirmed: DuplicateMember[][]; apartEvidence?: string[][] };

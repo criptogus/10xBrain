@@ -8,7 +8,7 @@ const root = join(import.meta.dir, '..', '..');
 
 /** Runs scripts/ci-changed-files.sh with a fake gh that prints `answer` when its --jq filter keeps a renamed file's old path. */
 function changedFiles(env: Record<string, string>, answer: string) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-ci-changed-files-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ci-changed-files-'));
   try {
     writeFileSync(join(dir, 'gh'), [
       '#!/usr/bin/env bash',

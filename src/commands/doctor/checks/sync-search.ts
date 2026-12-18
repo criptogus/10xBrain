@@ -224,7 +224,7 @@ async function runGoogleOauth(ctx: DoctorContext): Promise<Check[]> {
   if (engine !== null) {
     // v0.47 google connector: credential-vault health incl. the day-6
     // Testing-mode expiry warning (zero-network; live probes live in
-    // `gbrain google status`).
+    // `tenxbrain google status`).
     progress.heartbeat('google_oauth');
     {
       const { computeGoogleOauthCheck } = await import('./google-oauth.ts');
@@ -284,7 +284,7 @@ async function runGraphSignalsCoverage(ctx: DoctorContext): Promise<Check[]> {
     // 5M — autopilot_lock_scope (PID-safe hint per codex CF11)
     progress.heartbeat('autopilot_lock_scope');
     checks.push(checkAutopilotLockScope());
-    // v0.41.6.0 D3 — stale_locks (gbrain_cycle_locks rows with ttl_expires_at < NOW())
+    // v0.41.6.0 D3 — stale_locks (tenxbrain_cycle_locks rows with ttl_expires_at < NOW())
     progress.heartbeat('stale_locks');
     checks.push(await checkStaleLocks(engine, { fix: doFix, dryRun }));
     // v0.38 — cycle_phase_scope (informational; no DB cost)

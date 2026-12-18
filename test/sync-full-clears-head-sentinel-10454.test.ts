@@ -1,5 +1,5 @@
 /**
- * #10454: a clean `gbrain sync --full` re-imports the whole tree at HEAD and re-anchors the source there, so an open
+ * #10454: a clean `tenxbrain sync --full` re-imports the whole tree at HEAD and re-anchors the source there, so an open
  * `<head>` (history rewrite) sentinel left by an earlier incremental run is resolved, the same as the incremental path
  * clears it once pin ancestry verifies (#2734). Before the fix the full path resolved only file rows, so doctor kept
  * reporting the sentinel after the reset an operator runs to clear it.
@@ -24,8 +24,8 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  ledger = mkdtempSync(join(tmpdir(), 'gbrain-10454-ledger-'));
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-10454-repo-'));
+  ledger = mkdtempSync(join(tmpdir(), 'tenxbrain-10454-ledger-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-10454-repo-'));
   git(repo, 'init', '-q');
   git(repo, 'config', 'user.email', 'test@example.com');
   git(repo, 'config', 'user.name', 'Test');
@@ -42,7 +42,7 @@ afterAll(async () => {
 
 describe('full sync and the <head> sentinel (#10454)', () => {
   test.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('a --full re-sync that blocks on a file it cannot read keeps the <head> row', async () => {
-    const kept = await withEnv({ GBRAIN_SYNC_FAILURES_DIR: ledger }, async () => {
+    const kept = await withEnv({ TENX_SYNC_FAILURES_DIR: ledger }, async () => {
       recordFailures('default', [{ path: '<head>', error: 'git history rewritten during sync' }], 'old-commit');
       writeFileSync(join(repo, 'unreadable.md'), '---\ntype: note\ntitle: Unreadable\n---\n\nBody.\n');
       git(repo, 'add', 'unreadable.md');
@@ -63,7 +63,7 @@ describe('full sync and the <head> sentinel (#10454)', () => {
   }, 60_000);
 
   test('a clean --full re-sync resolves an open <head> row', async () => {
-    const open = await withEnv({ GBRAIN_SYNC_FAILURES_DIR: ledger }, async () => {
+    const open = await withEnv({ TENX_SYNC_FAILURES_DIR: ledger }, async () => {
       recordFailures('default', [{ path: '<head>', error: 'git history rewritten during sync' }], 'old-commit');
       expect(loadSyncFailures().filter(e => e.source_id === 'default' && e.path === '<head>').length).toBe(1);
       await performSync(engine, { repoPath: repo, full: true, noPull: true, noEmbed: true });

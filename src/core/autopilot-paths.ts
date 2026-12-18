@@ -9,22 +9,22 @@
  * literal it finds. A single `await import()` of the autopilot command module inside
  * `migrate-engine.ts` therefore folded autopilot's ENTIRE flag surface (install,
  * uninstall, interval, no-worker, status, repo, ...) into the migrate command's
- * accepted-flag allowlist, which would have made `gbrain migrate` silently
+ * accepted-flag allowlist, which would have made `tenxbrain migrate` silently
  * accept and ignore any of them. Pinned by `test/cli-flag-validation.test.ts`.
  *
  * Flag names appear here WITHOUT leading dashes on purpose — the generator
  * scans comments too, so writing them literally recreates the very bug this
  * comment describes.
  *
- * Everything here resolves through `gbrainPath` (NOT raw `process.env.HOME`)
- * because that is where the daemon itself writes; a `GBRAIN_HOME` install
+ * Everything here resolves through `tenxbrainPath` (NOT raw `process.env.HOME`)
+ * because that is where the daemon itself writes; a `TENX_HOME` install
  * otherwise has readers looking in a different directory than the writer.
  */
 import { existsSync, linkSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'fs';
 import { homedir } from 'os';
 import { dirname, join, resolve } from 'path';
 import { randomBytes } from 'crypto';
-import { configDir, gbrainPath } from './config.ts';
+import { configDir, tenxbrainPath } from './config.ts';
 
 /**
  * The daemon's lock file. Its mtime IS the liveness heartbeat — the tick loop
@@ -32,7 +32,7 @@ import { configDir, gbrainPath } from './config.ts';
  * the expected interval, with no scheduler probing required.
  */
 export function autopilotLockPath(): string {
-  return gbrainPath('autopilot.lock');
+  return tenxbrainPath('autopilot.lock');
 }
 
 /**
@@ -41,7 +41,7 @@ export function autopilotLockPath(): string {
  * (src/core/autopilot-heartbeat.ts). The lock mtime stays the liveness signal.
  */
 export function autopilotHeartbeatPath(): string {
-  return gbrainPath('autopilot.heartbeat.json');
+  return tenxbrainPath('autopilot.heartbeat.json');
 }
 
 /**
@@ -50,12 +50,12 @@ export function autopilotHeartbeatPath(): string {
  * instead of looking merely idle.
  */
 export function autopilotDisabledMarkerPath(): string {
-  return join(gbrainPath(), 'autopilot-disabled');
+  return join(tenxbrainPath(), 'autopilot-disabled');
 }
 
 /** The pre-#5195 shared job names, still used by the default brain. */
-export const DEFAULT_AUTOPILOT_LAUNCHD_LABEL = 'com.gbrain.autopilot';
-export const DEFAULT_AUTOPILOT_SYSTEMD_UNIT = 'gbrain-autopilot.service';
+export const DEFAULT_AUTOPILOT_LAUNCHD_LABEL = 'com.tenxbrain.autopilot';
+export const DEFAULT_AUTOPILOT_SYSTEMD_UNIT = 'tenxbrain-autopilot.service';
 
 /**
  * The launchd job label / plist basename. `suffix` names a non-default brain's
@@ -75,10 +75,10 @@ export const DEFAULT_AUTOPILOT_SYSTEMD_UNIT = 'gbrain-autopilot.service';
  * dot-dot must be rejected here.
  */
 export function autopilotLaunchdLabel(suffix: string | null = null): string {
-  const label = process.env.GBRAIN_AUTOPILOT_LABEL
+  const label = process.env.TENX_AUTOPILOT_LABEL
     ?? (suffix ? `${DEFAULT_AUTOPILOT_LAUNCHD_LABEL}.${suffix}` : DEFAULT_AUTOPILOT_LAUNCHD_LABEL);
   if (!/^[A-Za-z0-9._-]+$/.test(label) || label.includes('..')) {
-    throw new Error(`invalid GBRAIN_AUTOPILOT_LABEL: ${JSON.stringify(label)}`);
+    throw new Error(`invalid TENX_AUTOPILOT_LABEL: ${JSON.stringify(label)}`);
   }
   return label;
 }
@@ -90,17 +90,17 @@ export function canonicalDir(path: string): string {
 }
 
 /**
- * #5195: the default brain is the one at `~/.gbrain` (GBRAIN_HOME unset, or
+ * #5195: the default brain is the one at `~/.tenxbrain` (TENX_HOME unset, or
  * pointing at the user's home). It keeps the shared job names so existing
  * installs need no migration; every other brain gets its own job.
  */
 export function isDefaultBrainHome(): boolean {
-  return canonicalDir(configDir()) === canonicalDir(join(homedir(), '.gbrain'));
+  return canonicalDir(configDir()) === canonicalDir(join(homedir(), '.tenxbrain'));
 }
 
 /** Where a non-default brain records the random id its job names derive from. */
 export function autopilotInstallIdPath(): string {
-  return gbrainPath('autopilot-install-id');
+  return tenxbrainPath('autopilot-install-id');
 }
 
 interface InstallIdRecord { id: string; realpath: string; created_at: string }
@@ -256,9 +256,9 @@ export function resolveAutopilotJob(opts: { mint?: boolean } = {}): AutopilotJob
     kind,
     suffix,
     launchdLabel: autopilotLaunchdLabel(suffix),
-    systemdUnit: suffix ? `gbrain-autopilot-${suffix}.service` : DEFAULT_AUTOPILOT_SYSTEMD_UNIT,
+    systemdUnit: suffix ? `tenxbrain-autopilot-${suffix}.service` : DEFAULT_AUTOPILOT_SYSTEMD_UNIT,
     startScriptPath: join(homeDir, suffix ? `start-autopilot-${suffix}.sh` : 'start-autopilot.sh'),
-    cronMarker: suffix ? `# gbrain-autopilot:${suffix}` : null,
+    cronMarker: suffix ? `# tenxbrain-autopilot:${suffix}` : null,
     wrapperPath: join(homeDir, 'autopilot-run.sh'),
     logPath: logs.logPath,
     errPath: logs.errPath,
@@ -270,9 +270,9 @@ export function resolveAutopilotJob(opts: { mint?: boolean } = {}): AutopilotJob
 
 /**
  * #8017: launchd's spawn helper opens a job's Program and its log files before the job runs, and ends the job with
- * EX_CONFIG (78) when they sit on a volume other than the user's home (a brain on an external GBRAIN_HOME). Such a
+ * EX_CONFIG (78) when they sit on a volume other than the user's home (a brain on an external TENX_HOME). Such a
  * brain gets launchd paths on the home volume: /bin/bash starts the wrapper, and the logs go to
- * ~/Library/Logs/gbrain/<label>.log and .err. A brain on the home volume, or one whose volume cannot be read, keeps
+ * ~/Library/Logs/tenxbrain/<label>.log and .err. A brain on the home volume, or one whose volume cannot be read, keeps
  * its logs in the brain home.
  */
 export function autopilotLaunchdHostPaths(
@@ -284,8 +284,8 @@ export function autopilotLaunchdHostPaths(
   let external = false;
   try { external = dev(homeDir) !== dev(hostHome); } catch { /* unreadable: keep the brain-home layout */ }
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- hostHome is this user's home directory and the rest are fixed segments.
-  const [logDir, base] = external ? [join(hostHome, 'Library', 'Logs', 'gbrain'), label] : [homeDir, 'autopilot'];
-  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- logDir is the brain's own config dir or ~/Library/Logs/gbrain; label passed autopilotLaunchdLabel's [A-Za-z0-9._-] grammar, which rejects separators and '..'.
+  const [logDir, base] = external ? [join(hostHome, 'Library', 'Logs', 'tenxbrain'), label] : [homeDir, 'autopilot'];
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- logDir is the brain's own config dir or ~/Library/Logs/tenxbrain; label passed autopilotLaunchdLabel's [A-Za-z0-9._-] grammar, which rejects separators and '..'.
   return { viaBash: external, logPath: join(logDir, `${base}.log`), errPath: join(logDir, `${base}.err`) };
 }
 
@@ -310,7 +310,7 @@ export function autopilotWrapperOwner(
 
 /**
  * Cooperative pause. While present the tick loop keeps heartbeating but does no
- * work. `gbrain migrate` uses it to quiesce the daemon for the
+ * work. `tenxbrain migrate` uses it to quiesce the daemon for the
  * duration of a cross-engine copy, so the daemon cannot keep writing into an
  * engine that is about to stop being the configured one.
  *
@@ -320,7 +320,7 @@ export function autopilotWrapperOwner(
  * across launchd / systemd / cron / container.
  */
 export function autopilotPausedMarkerPath(): string {
-  return join(gbrainPath(), 'autopilot-paused');
+  return join(tenxbrainPath(), 'autopilot-paused');
 }
 
 /**
@@ -329,7 +329,7 @@ export function autopilotPausedMarkerPath(): string {
  * maintenance is stalled without opening the database.
  */
 export function autopilotGlobalMaintenanceVerdictPath(): string {
-  return join(gbrainPath(), 'autopilot-global-maintenance.json');
+  return join(tenxbrainPath(), 'autopilot-global-maintenance.json');
 }
 
 /**
@@ -341,15 +341,15 @@ export function autopilotGlobalMaintenanceVerdictPath(): string {
  * file.
  */
 export function autopilotDisableStrikesPath(): string {
-  return join(gbrainPath(), 'autopilot-disable-strikes');
+  return join(tenxbrainPath(), 'autopilot-disable-strikes');
 }
 
 /**
- * First line of every pause marker written by `gbrain migrate` — the ownership
+ * First line of every pause marker written by `tenxbrain migrate` — the ownership
  * signature that separates a migrate-owned pause (safe to adopt when its pid
  * is dead) from an operator's manual hold (never touched).
  */
-export const MIGRATE_PAUSE_MARKER_PREFIX = 'paused by gbrain migrate';
+export const MIGRATE_PAUSE_MARKER_PREFIX = 'paused by tenxbrain migrate';
 
 /**
  * Is the pid recorded in a pause-marker body still a live process?
@@ -369,12 +369,12 @@ export function markerHolderAlive(body: string): 'alive' | 'dead' | 'unknown' {
 
 /**
  * The operator's own pause (the autopilot pause subcommand), kept apart from
- * the migration/restore hold above: installing autopilot and upgrading gbrain
+ * the migration/restore hold above: installing autopilot and upgrading tenxbrain
  * clear a leaked migration hold but never this marker, and resuming clears
  * only this marker, never a live migration's hold.
  */
 export function autopilotOperatorPauseMarkerPath(): string {
-  return join(gbrainPath(), 'autopilot-operator-paused');
+  return join(tenxbrainPath(), 'autopilot-operator-paused');
 }
 
 /** True while either pause marker is present; the daemon and workers do no new work. */

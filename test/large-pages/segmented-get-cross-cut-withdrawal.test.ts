@@ -1,7 +1,7 @@
 /**
- * #10589 Part 1: `gbrain get` of a segmented page whose facts fence crosses a forced cut, on a source with withdrawals.
+ * #10589 Part 1: `tenxbrain get` of a segmented page whose facts fence crosses a forced cut, on a source with withdrawals.
  *
- * 1. Protects: the trusted markdown view (local `gbrain get`'s stream, its digest, and its windows) measures and reads
+ * 1. Protects: the trusted markdown view (local `tenxbrain get`'s stream, its digest, and its windows) measures and reads
  *    the rows a forced cut splits a facts fence across as one run, as `trustedSegments` joins and overlays them, so
  *    the page streams whole: the stored body after the withdrawal overlay (the withdrawn row struck, the purged row
  *    gone), byte for byte. A window that starts after the cut, inside the fence, reads too.
@@ -11,7 +11,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { OperationError } from '../../src/core/ops/contract.ts';
@@ -39,11 +39,11 @@ function ownerPage(): string {
 }
 
 for (const kind of testBackends()) {
-  describe(`gbrain get of a cross-cut facts fence under withdrawals (${kind})`, () => {
+  describe(`tenxbrain get of a cross-cut facts fence under withdrawals (${kind})`, () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let pageId: number;
-    const ctx = (): OperationContext => ({ engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false,
+    const ctx = (): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false,
       sourceId: 'default' } as unknown as OperationContext);
     const get = async (params: Record<string, unknown>) => await getPage.handler(ctx(), params) as Record<string, any>;
     /** The trusted markdown view the stored body after the overlay frames: serializeMarkdown's head, the truth, a final newline. */
@@ -76,7 +76,7 @@ for (const kind of testBackends()) {
       expect(Math.max(...body.rows.map(row => row.byteLen))).toBeLessThanOrEqual(SEGMENT_MAX_BYTES);
     }, 120_000);
 
-    test('local gbrain get streams the overlaid page whole, the withdrawn row struck and the purged row gone', async () => {
+    test('local tenxbrain get streams the overlaid page whole, the withdrawn row struck and the purged row gone', async () => {
       let refusal: unknown;
       try { await get({ slug: SLUG }); } catch (e) { refusal = e; }
       expect(refusal).toBeInstanceOf(OperationError);
@@ -108,7 +108,7 @@ for (const kind of testBackends()) {
     }, 120_000);
   });
 
-  describe(`gbrain get of a facts fence whose opener a forced cut splits, under withdrawals (${kind})`, () => {
+  describe(`tenxbrain get of a facts fence whose opener a forced cut splits, under withdrawals (${kind})`, () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const rows = () => [factRow(`${PRIVATE.withdrawn} old employer`), factRow(`${PRIVATE.purged} old phone`), factRow(KEPT)];
@@ -135,7 +135,7 @@ for (const kind of testBackends()) {
     afterAll(async () => { await close(); });
 
     for (const slug of Object.keys(cases)) {
-      test(`${slug}: local gbrain get streams the overlaid page whole`, async () => {
+      test(`${slug}: local tenxbrain get streams the overlaid page whole`, async () => {
         const [split] = await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM page_body_manifest m JOIN pages p ON p.id=m.page_id
           WHERE p.source_id='default' AND p.slug=$1 AND m.gen_to IS NULL AND m.staging_id IS NULL AND coalesce(m.entry_state->'withdrawal'->>'carry','')<>''`, [slug]);
         expect(split!.n).toBe(1);
@@ -152,7 +152,7 @@ for (const kind of testBackends()) {
         expect(printed).not.toContain(PRIVATE.purged);
       }, 120_000);
     }
-    const ctx = (): OperationContext => ({ engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false,
+    const ctx = (): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false,
       sourceId: 'default' } as unknown as OperationContext);
   });
 }

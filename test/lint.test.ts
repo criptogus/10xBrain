@@ -149,7 +149,7 @@ describe('runLintCore exclude (takeover of #2649)', () => {
   const PAGE = '---\ntitle: T\ntype: note\ncreated: 2026-04-11\n---\n\n# T\n\nBody.\n';
 
   function makeRepo(): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-lint-excl-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-lint-excl-'));
     writeFileSync(join(dir, 'page.md'), PAGE);
     writeFileSync(join(dir, 'README.md'), PAGE);
     mkdirSync(join(dir, 'node_modules', 'dep'), { recursive: true });

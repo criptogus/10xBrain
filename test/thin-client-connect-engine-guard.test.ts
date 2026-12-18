@@ -1,7 +1,7 @@
 /**
  * Thin-client installs (remote_mcp set, no database_url) must never fall
  * through to the local engine (#5102). A command that does died with
- * "No database URL ... Fix: Run gbrain init --supabase", and following that
+ * "No database URL ... Fix: Run tenxbrain init --supabase", and following that
  * hint replaces the remote config; a PGLite-keyed thin client instead opened
  * an empty in-memory brain and answered from it.
  *
@@ -20,16 +20,16 @@ import { join } from 'node:path';
 import { CLI_COMMANDS } from '../src/cli/command-table.ts';
 import { runCliBatch, type CliResult } from './helpers/cli-spawn.ts';
 
-const ENV = { GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_NO_BANNER: '1', GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: 'host' };
+const ENV = { TENX_REMOTE_CLIENT_SECRET: undefined, TENX_NO_BANNER: '1', TENX_SOURCE: undefined, TENX_BRAIN_ID: 'host' };
 const NO_DATABASE = /No database URL|database_url is missing/;
 const SCRATCH_STORE = /Setting up brain schema|migration\(s\) applied/;
 const homes: string[] = [];
 
 function thinHome(engine: 'postgres' | 'pglite', base: string): string {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-thin-guard-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-guard-'));
   homes.push(home);
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine, remote_mcp: {
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine, remote_mcp: {
     issuer_url: base, mcp_url: `${base}/mcp`, oauth_client_id: 'fixture', oauth_client_secret: 'fixture',
   } }));
   return home;
@@ -113,7 +113,7 @@ describe('self-routing handlers reach their MCP op without opening an engine', (
 describe('commands with no engine-free path refuse with a pinpoint hint', () => {
   const refused: Array<[string[], string]> = [
     [['advisor'], '`advisor` MCP tool'],
-    [['export'], 'Run `gbrain export` on the host'],
+    [['export'], 'Run `tenxbrain export` on the host'],
     [['schema', 'stats'], 'schema_stats'],
   ];
 

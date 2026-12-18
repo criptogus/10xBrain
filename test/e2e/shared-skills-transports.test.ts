@@ -2,7 +2,7 @@ import { describe, test } from 'bun:test';
 import { sharedSkillsTransportCases } from '../fixtures/shared-skills-transport-cases.ts';
 import { sharedSkillsOAuthProcessCase } from '../fixtures/shared-skills-oauth-process.ts';
 
-const databaseUrl = process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL;
+const databaseUrl = process.env.TENX_DATABASE_URL || process.env.DATABASE_URL;
 
 (databaseUrl ? describe : describe.skip)('isolated Postgres shared skill transports', () => {
   sharedSkillsTransportCases(databaseUrl);

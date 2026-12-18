@@ -1,7 +1,7 @@
 /**
  * End-to-end test for the third-party skillpack scaffold flow.
  *
- * Spawns the actual `gbrain` CLI as a subprocess (not via in-process
+ * Spawns the actual `tenxbrain` CLI as a subprocess (not via in-process
  * imports), drives `init` -> `doctor` -> `pack` -> `scaffold` against a
  * local-path source. Covers the canonical publisher + consumer loop
  * without needing network or a real git remote.
@@ -59,7 +59,7 @@ afterAll(() => {
 
 describe('e2e: full publisher loop', () => {
   test.skipIf(SKIP_NO_GNU)('init -> doctor (10/10) -> pack -> tarball exists', () => {
-    const env = { GBRAIN_HOME: join(tmp, 'gbrain-home-1') };
+    const env = { TENX_HOME: join(tmp, 'tenxbrain-home-1') };
     const packDir = join(tmp, 'e2e-pack-1');
 
     // 1. init
@@ -86,7 +86,7 @@ describe('e2e: full publisher loop', () => {
 
 describe('e2e: full consumer loop (third-party scaffold from local path)', () => {
   test('init pack A -> scaffold pack A into workspace B -> files land', () => {
-    const env = { GBRAIN_HOME: join(tmp, 'gbrain-home-2') };
+    const env = { TENX_HOME: join(tmp, 'tenxbrain-home-2') };
     const packDir = join(tmp, 'pack-2');
     const workspace = join(tmp, 'ws-2');
 
@@ -102,7 +102,7 @@ describe('e2e: full consumer loop (third-party scaffold from local path)', () =>
     expect(r.pack.name).toBe('consumer-pack');
     expect(existsSync(join(workspace, 'skills/consumer-pack/SKILL.md'))).toBe(true);
     // state.json should record the install.
-    const statePath = join(env.GBRAIN_HOME, '.gbrain', 'skillpack-state.json');
+    const statePath = join(env.TENX_HOME, '.tenxbrain', 'skillpack-state.json');
     expect(existsSync(statePath)).toBe(true);
     const state = JSON.parse(readFileSync(statePath, 'utf-8'));
     expect(state.packs).toHaveLength(1);
@@ -110,7 +110,7 @@ describe('e2e: full consumer loop (third-party scaffold from local path)', () =>
   });
 
   test('second scaffold of same pack into same workspace refuses to overwrite', () => {
-    const env = { GBRAIN_HOME: join(tmp, 'gbrain-home-3') };
+    const env = { TENX_HOME: join(tmp, 'tenxbrain-home-3') };
     const packDir = join(tmp, 'pack-3');
     const workspace = join(tmp, 'ws-3');
     runCli(['skillpack', 'init', 'twicepack', '--target', packDir], env);
@@ -128,7 +128,7 @@ describe('e2e: full consumer loop (third-party scaffold from local path)', () =>
 
 describe('e2e: doctor --fix loop', () => {
   test('full init -> delete required artifacts -> doctor surfaces gaps -> --fix --yes restores them', () => {
-    const env = { GBRAIN_HOME: join(tmp, 'gbrain-home-4') };
+    const env = { TENX_HOME: join(tmp, 'tenxbrain-home-4') };
     const packDir = join(tmp, 'pack-fix');
     runCli(['skillpack', 'init', 'fix-target', '--target', packDir], env);
     // Knock out auto-fixable artifacts.
@@ -151,7 +151,7 @@ describe('e2e: doctor --fix loop', () => {
   });
 
   test('--minimal init scores 7/10 (3 missing badges that need manifest patches)', () => {
-    const env = { GBRAIN_HOME: join(tmp, 'gbrain-home-4b') };
+    const env = { TENX_HOME: join(tmp, 'tenxbrain-home-4b') };
     const packDir = join(tmp, 'pack-min');
     runCli(['skillpack', 'init', 'min-target', '--target', packDir, '--minimal'], env);
     const r = runCli(['skillpack', 'doctor', packDir, '--quick', '--json'], env);

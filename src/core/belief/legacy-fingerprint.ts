@@ -2,10 +2,10 @@
 import { factFingerprintV2Sql } from '../facts/withdrawal-schema.ts';
 
 export const legacySubjectKeysSql = (claims: string): string => `SELECT DISTINCT e.subject_key FROM unnest(${claims}) AS c
-  CROSS JOIN LATERAL (SELECT gbrain_fact_fingerprint(c) AS fp, ${factFingerprintV2Sql('c')} AS v2) x
+  CROSS JOIN LATERAL (SELECT tenxbrain_fact_fingerprint(c) AS fp, ${factFingerprintV2Sql('c')} AS v2) x
   JOIN belief_events e ON e.source_id = $1 AND e.claim_fp = x.v2
   WHERE x.v2 <> x.fp AND e.subject_kind IN ('fact','take') AND e.value IS NOT NULL
-    AND gbrain_fact_fingerprint(COALESCE(e.value->>'fact', e.value->>'claim')) = x.fp`;
+    AND tenxbrain_fact_fingerprint(COALESCE(e.value->>'fact', e.value->>'claim')) = x.fp`;
 
 /**
  * SQL: the purge's redaction of purged keys (engine-sql/belief-purge-ledger.ts redactPurgedBeliefKeys) when a purged

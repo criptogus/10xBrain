@@ -58,7 +58,7 @@ test('unsealed chunks stay hidden for local and remote reads until a verified re
 
 test('withdrawal commits revision, removes stale retrieval, and durably rebuilds without a filesystem owner', async () => {
   const claim = 'withdrawnsentinel example fact';
-  const fence = `<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 | | test | |\n<!--- gbrain:facts:end -->`;
+  const fence = `<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 | | test | |\n<!--- tenxbrain:facts:end -->`;
   for (const engine of engines) {
     await engine.putPage('withdraw', { ...page('Safe prose'), timeline: fence }, { sourceId });
     const before = (await engine.readPageSnapshot('withdraw', { sourceId }))!;

@@ -1,9 +1,9 @@
 /**
- * GST-2679: `gbrain wakeshift emit cron.finished` on a PGLite brain held by another gbrain process (serve, the job
- * worker) spools the run under the brain's own gbrain home, and the holder's wake drainer records it with its original
+ * GST-2679: `tenxbrain wakeshift emit cron.finished` on a PGLite brain held by another tenxbrain process (serve, the job
+ * worker) spools the run under the brain's own tenxbrain home, and the holder's wake drainer records it with its original
  * finished time. Repo-less PGLite brain on disk, fake Wakeshift (test/helpers/fake-wakeshift.ts).
  *
- * Serial: every test runs under withEnv with GBRAIN_HOME at a temporary home holding config.json and the 0600 key file.
+ * Serial: every test runs under withEnv with TENX_HOME at a temporary home holding config.json and the 0600 key file.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, symlinkSync } from 'node:fs';
@@ -30,13 +30,13 @@ let fake: FakeWakeshift;
 let home: string;
 let datastore: string;
 
-const inHome = <T>(fn: () => Promise<T> | T) => withEnv({ GBRAIN_HOME: home, WAKESHIFT_API_KEY: undefined }, async () => {
+const inHome = <T>(fn: () => Promise<T> | T) => withEnv({ TENX_HOME: home, WAKESHIFT_API_KEY: undefined }, async () => {
   resetWakeshiftEnvKeyForTests();
   return fn();
 });
 
 function writeConfig(config: Record<string, unknown>): void {
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config), { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config), { mode: 0o600 });
 }
 const pgliteOn = () => writeConfig({ engine: 'pglite', database_path: datastore, wakeshift: { enabled: true, url: fake.url, manifest_hash: wakeshiftManifestHash() } });
 const spoolDir = () => inHome(() => cronSpoolDir(datastore));
@@ -55,10 +55,10 @@ async function captured<T>(fn: () => Promise<T>): Promise<{ value: T; out: strin
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-spool-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
-  datastore = join(home, '.gbrain', 'brain.pglite');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-spool-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
+  datastore = join(home, '.tenxbrain', 'brain.pglite');
   fake = startFakeWakeshift(KEY);
   engine = new PGLiteEngine();
   await inHome(async () => {
@@ -79,17 +79,17 @@ beforeEach(async () => {
   pgliteOn();
   fake.calls.length = 0;
   fake.respond.clear();
-  rmSync(join(home, '.gbrain', 'wakeshift-spool'), { recursive: true, force: true });
+  rmSync(join(home, '.tenxbrain', 'wakeshift-spool'), { recursive: true, force: true });
   for (const table of ['wake_subscriptions', 'wake_crons', 'wake_cron_runs']) await engine.executeRaw(`DELETE FROM ${table}`);
 });
 
-describe('emit while another gbrain process holds the PGLite brain', () => {
+describe('emit while another tenxbrain process holds the PGLite brain', () => {
   test('the real CLI exits 0 and spools the run; the holder\'s drainer records it with its own time and wakes the watcher', async () => {
     await captured(() => runWakeshift(engine, ['cron', 'add', 'nightly-example']));
     const watch = await inHome(() => dispatchToolCall(engine, 'watch_cron', { name: 'nightly-example' }, stdio as never));
     expect(watch.isError).toBeFalsy();
     const before = Date.now();
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home, WAKESHIFT_API_KEY: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home, WAKESHIFT_API_KEY: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
     const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, 'wakeshift', 'emit', 'cron.finished', '--name', 'nightly-example', '--status', 'failed'], { cwd: REPO, env, stdout: 'pipe', stderr: 'pipe' });
     const [stderr, exitCode] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
     const after = Date.now();
@@ -99,7 +99,7 @@ describe('emit while another gbrain process holds the PGLite brain', () => {
     expect(files).toHaveLength(1);
     const file = join(await spoolDir(), files[0]!);
     expect(statSync(file).mode & 0o777).toBe(0o600);
-    expect(file.startsWith(join(home, '.gbrain', 'wakeshift-spool'))).toBe(true);
+    expect(file.startsWith(join(home, '.tenxbrain', 'wakeshift-spool'))).toBe(true);
     const spooledAt = Date.parse(JSON.parse(readFileSync(file, 'utf8')).finished_at);
     expect(spooledAt).toBeGreaterThanOrEqual(before);
     expect(spooledAt).toBeLessThanOrEqual(after);
@@ -214,6 +214,6 @@ describe('the spool', () => {
     writeConfig({ engine: 'postgres', database_url: 'postgresql://nobody@127.0.0.1:1/none', wakeshift: { enabled: true, url: fake.url, manifest_hash: wakeshiftManifestHash() } });
     const pg = await captured(() => reportEmitConnectFailure(['cron.finished', '--name', 'nightly-example', '--status', 'ok'], new Error('refused')));
     expect(pg.err).toBe('[wakeshift] could not record the nightly-example run: the brain could not be opened (refused).\n');
-    expect(existsSync(join(home, '.gbrain', 'wakeshift-spool'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'wakeshift-spool'))).toBe(false);
   });
 });

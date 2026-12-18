@@ -988,7 +988,7 @@ export class Reconciler {
 
   /**
    * Fingerprint-checks the `facts` rows an interval rewrote, as the follower checks the rows it applies: the primary's
-   * `gbrain_fact_fingerprint*` of each fact text against the store's (follow-child.ts `factCheck`). A primary without the
+   * `tenxbrain_fact_fingerprint*` of each fact text against the store's (follow-child.ts `factCheck`). A primary without the
    * functions (an older schema) checks nothing. A row the store only had (deleted by the rewrite) has nothing to check.
    */
   private async checkFacts(texts: string[]): Promise<void> {

@@ -17,7 +17,7 @@ const transpiler = new Bun.Transpiler({ loader: 'ts' });
 
 const COMPACTION_PATH = [
   'src/core/config.ts',
-  'src/core/gbrain-home.ts',
+  'src/core/tenxbrain-home.ts',
   'src/core/secret-scan.ts',
   'src/core/source-resolver.ts',
   'src/core/sweep.ts',

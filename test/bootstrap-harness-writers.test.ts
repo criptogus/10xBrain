@@ -21,9 +21,9 @@ import {
 } from '../src/core/bootstrap/hooks.ts';
 import {
   CLAUDE_HOOK_EVENTS,
-  GBRAIN_HARNESS_MARKER_VALUE,
-  GBRAIN_HOOK_MARKER_KEY,
-  GBRAIN_HOOK_MARKER_VALUE,
+  TENX_HARNESS_MARKER_VALUE,
+  TENX_HOOK_MARKER_KEY,
+  TENX_HOOK_MARKER_VALUE,
   claudeProjectsDir,
   codexConfigPath,
   mcpPermissionEntry,
@@ -37,7 +37,7 @@ import {
 } from '../src/core/bootstrap/format.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const BIN = '/opt/fake/gbrain';
+const BIN = '/opt/fake/tenxbrain';
 
 function tmp(): string {
   return mkdtempSync(join(tmpdir(), 'gb-harness-writers-'));
@@ -56,7 +56,7 @@ function markerEntries(settings: Record<string, unknown>, marker: string): numbe
       const entries = (g as { hooks?: unknown[] }).hooks;
       if (!Array.isArray(entries)) continue;
       for (const e of entries) {
-        if ((e as Record<string, unknown>)[GBRAIN_HOOK_MARKER_KEY] === marker) n++;
+        if ((e as Record<string, unknown>)[TENX_HOOK_MARKER_KEY] === marker) n++;
       }
     }
   }
@@ -68,58 +68,58 @@ describe('two-marker coexistence [C6]', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
 
-    writeClaudeHooksAt(path, { gbrainBin: BIN, env: { GBRAIN_SOURCE: 'ws' } });
+    writeClaudeHooksAt(path, { tenxbrainBin: BIN, env: { TENX_SOURCE: 'ws' } });
     writeClaudeHooksAt(path, {
-      gbrainBin: BIN,
-      env: { GBRAIN_SOURCE: 'default' },
-      marker: GBRAIN_HARNESS_MARKER_VALUE,
+      tenxbrainBin: BIN,
+      env: { TENX_SOURCE: 'default' },
+      marker: TENX_HARNESS_MARKER_VALUE,
     });
 
     let settings = readJson(path);
-    expect(markerEntries(settings, GBRAIN_HOOK_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
-    expect(markerEntries(settings, GBRAIN_HARNESS_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
+    expect(markerEntries(settings, TENX_HOOK_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
+    expect(markerEntries(settings, TENX_HARNESS_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
 
-    const removed = removeClaudeHooksAt(path, GBRAIN_HARNESS_MARKER_VALUE);
+    const removed = removeClaudeHooksAt(path, TENX_HARNESS_MARKER_VALUE);
     expect(removed.removed).toBe(CLAUDE_HOOK_EVENTS.length);
     settings = readJson(path);
-    expect(markerEntries(settings, GBRAIN_HOOK_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
-    expect(markerEntries(settings, GBRAIN_HARNESS_MARKER_VALUE)).toBe(0);
+    expect(markerEntries(settings, TENX_HOOK_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
+    expect(markerEntries(settings, TENX_HARNESS_MARKER_VALUE)).toBe(0);
   });
 
   test('harness re-run dedupes on the harness marker only', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
     const opts = {
-      gbrainBin: BIN,
-      env: { GBRAIN_SOURCE: 'default' },
-      marker: GBRAIN_HARNESS_MARKER_VALUE,
+      tenxbrainBin: BIN,
+      env: { TENX_SOURCE: 'default' },
+      marker: TENX_HARNESS_MARKER_VALUE,
     };
     writeClaudeHooksAt(path, opts);
     const second = writeClaudeHooksAt(path, opts);
     expect(second.removedPrior).toBe(CLAUDE_HOOK_EVENTS.length);
-    expect(markerEntries(readJson(path), GBRAIN_HARNESS_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
+    expect(markerEntries(readJson(path), TENX_HARNESS_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
   });
 
-  test('refuseOnForeignGbrainMarker: refuses when another gbrain marker wires a target event', () => {
+  test('refuseOnForeigntenxbrainMarker: refuses when another tenxbrain marker wires a target event', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
-    writeClaudeHooksAt(path, { gbrainBin: BIN, env: { GBRAIN_SOURCE: 'ws' } }); // bootstrap-v1
+    writeClaudeHooksAt(path, { tenxbrainBin: BIN, env: { TENX_SOURCE: 'ws' } }); // bootstrap-v1
 
     expect(() =>
       writeClaudeHooksAt(path, {
-        gbrainBin: BIN,
-        env: { GBRAIN_SOURCE: 'default' },
-        marker: GBRAIN_HARNESS_MARKER_VALUE,
-        refuseOnForeignGbrainMarker: true,
+        tenxbrainBin: BIN,
+        env: { TENX_SOURCE: 'default' },
+        marker: TENX_HARNESS_MARKER_VALUE,
+        refuseOnForeigntenxbrainMarker: true,
       }),
-    ).toThrow(/already wires hooks\..* under gbrain marker "bootstrap-v1"/);
+    ).toThrow(/already wires hooks\..* under tenxbrain marker "bootstrap-v1"/);
 
     // untouched: still exactly the bootstrap-v1 entries
-    expect(markerEntries(readJson(path), GBRAIN_HOOK_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
-    expect(markerEntries(readJson(path), GBRAIN_HARNESS_MARKER_VALUE)).toBe(0);
+    expect(markerEntries(readJson(path), TENX_HOOK_MARKER_VALUE)).toBe(CLAUDE_HOOK_EVENTS.length);
+    expect(markerEntries(readJson(path), TENX_HARNESS_MARKER_VALUE)).toBe(0);
   });
 
-  test('refuseOnForeignGbrainMarker: foreign UNMARKED hooks never trip the refusal', () => {
+  test('refuseOnForeigntenxbrainMarker: foreign UNMARKED hooks never trip the refusal', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
     writeFileSync(
@@ -127,10 +127,10 @@ describe('two-marker coexistence [C6]', () => {
       JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'echo hi' }] }] } }),
     );
     const res = writeClaudeHooksAt(path, {
-      gbrainBin: BIN,
-      env: { GBRAIN_SOURCE: 'default' },
-      marker: GBRAIN_HARNESS_MARKER_VALUE,
-      refuseOnForeignGbrainMarker: true,
+      tenxbrainBin: BIN,
+      env: { TENX_SOURCE: 'default' },
+      marker: TENX_HARNESS_MARKER_VALUE,
+      refuseOnForeigntenxbrainMarker: true,
     });
     expect(res.installed.length).toBe(CLAUDE_HOOK_EVENTS.length);
     const groups = (readJson(path).hooks as Record<string, unknown[]>).SessionStart;
@@ -147,9 +147,9 @@ describe('broken JSON is fail-closed', () => {
     writeFileSync(path, broken);
     expect(() =>
       writeClaudeHooksAt(path, {
-        gbrainBin: BIN,
-        env: { GBRAIN_SOURCE: 'default' },
-        marker: GBRAIN_HARNESS_MARKER_VALUE,
+        tenxbrainBin: BIN,
+        env: { TENX_SOURCE: 'default' },
+        marker: TENX_HARNESS_MARKER_VALUE,
       }),
     ).toThrow(/refusing to rewrite/);
     expect(readFileSync(path, 'utf8')).toBe(broken);
@@ -160,7 +160,7 @@ describe('broken JSON is fail-closed', () => {
     const path = join(dir, 'settings.json');
     const broken = 'not json at all';
     writeFileSync(path, broken);
-    expect(() => writeClaudeHooksAt(path, { gbrainBin: BIN, env: { GBRAIN_SOURCE: 'ws' } })).toThrow(
+    expect(() => writeClaudeHooksAt(path, { tenxbrainBin: BIN, env: { TENX_SOURCE: 'ws' } })).toThrow(
       /refusing to rewrite/,
     );
     expect(readFileSync(path, 'utf8')).toBe(broken);
@@ -171,10 +171,10 @@ describe('permissions.allow writers', () => {
   test('fresh file: permissions.allow created with exactly our entry', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
-    const res = addPermissionsAllowEntry(path, mcpPermissionEntry('gbrain'));
+    const res = addPermissionsAllowEntry(path, mcpPermissionEntry('tenxbrain'));
     expect(res.added).toBe(true);
     const settings = readJson(path);
-    expect((settings.permissions as { allow: string[] }).allow).toEqual(['mcp__gbrain']);
+    expect((settings.permissions as { allow: string[] }).allow).toEqual(['mcp__tenxbrain']);
   });
 
   test('foreign allow entries + other keys survive; re-add is a no-op', () => {
@@ -187,11 +187,11 @@ describe('permissions.allow writers', () => {
         model: 'opus',
       }),
     );
-    addPermissionsAllowEntry(path, 'mcp__gbrain');
-    const again = addPermissionsAllowEntry(path, 'mcp__gbrain');
+    addPermissionsAllowEntry(path, 'mcp__tenxbrain');
+    const again = addPermissionsAllowEntry(path, 'mcp__tenxbrain');
     expect(again.added).toBe(false);
     const settings = readJson(path);
-    expect((settings.permissions as { allow: string[] }).allow).toEqual(['Bash(ls:*)', 'mcp__gbrain']);
+    expect((settings.permissions as { allow: string[] }).allow).toEqual(['Bash(ls:*)', 'mcp__tenxbrain']);
     expect((settings.permissions as { deny: string[] }).deny).toEqual(['WebFetch']);
     expect(settings.model).toBe('opus');
   });
@@ -199,8 +199,8 @@ describe('permissions.allow writers', () => {
   test('removal removes exactly our string; foreign entries survive', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
-    writeFileSync(path, JSON.stringify({ permissions: { allow: ['Bash(ls:*)', 'mcp__gbrain'] } }));
-    const res = removePermissionsAllowEntry(path, 'mcp__gbrain');
+    writeFileSync(path, JSON.stringify({ permissions: { allow: ['Bash(ls:*)', 'mcp__tenxbrain'] } }));
+    const res = removePermissionsAllowEntry(path, 'mcp__tenxbrain');
     expect(res.removed).toBe(1);
     expect((readJson(path).permissions as { allow: string[] }).allow).toEqual(['Bash(ls:*)']);
   });
@@ -208,8 +208,8 @@ describe('permissions.allow writers', () => {
   test('removal drops keys only when OUR removal emptied them', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
-    writeFileSync(path, JSON.stringify({ permissions: { allow: ['mcp__gbrain'] } }));
-    removePermissionsAllowEntry(path, 'mcp__gbrain');
+    writeFileSync(path, JSON.stringify({ permissions: { allow: ['mcp__tenxbrain'] } }));
+    removePermissionsAllowEntry(path, 'mcp__tenxbrain');
     const settings = readJson(path);
     expect(settings.permissions).toBeUndefined();
   });
@@ -217,9 +217,9 @@ describe('permissions.allow writers', () => {
   test('removal of a missing entry / missing file is a calm no-op', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
-    expect(removePermissionsAllowEntry(path, 'mcp__gbrain').removed).toBe(0);
+    expect(removePermissionsAllowEntry(path, 'mcp__tenxbrain').removed).toBe(0);
     writeFileSync(path, JSON.stringify({ permissions: { allow: ['Bash(ls:*)'] } }));
-    expect(removePermissionsAllowEntry(path, 'mcp__gbrain').removed).toBe(0);
+    expect(removePermissionsAllowEntry(path, 'mcp__tenxbrain').removed).toBe(0);
   });
 
   test('broken JSON: add aborts, remove leaves untouched with a note', () => {
@@ -227,8 +227,8 @@ describe('permissions.allow writers', () => {
     const path = join(dir, 'settings.json');
     const broken = '{ broken';
     writeFileSync(path, broken);
-    expect(() => addPermissionsAllowEntry(path, 'mcp__gbrain')).toThrow(/refusing to rewrite/);
-    const res = removePermissionsAllowEntry(path, 'mcp__gbrain');
+    expect(() => addPermissionsAllowEntry(path, 'mcp__tenxbrain')).toThrow(/refusing to rewrite/);
+    const res = removePermissionsAllowEntry(path, 'mcp__tenxbrain');
     expect(res.removed).toBe(0);
     expect(res.notes.join(' ')).toMatch(/left untouched/);
     expect(readFileSync(path, 'utf8')).toBe(broken);
@@ -239,12 +239,12 @@ describe('permissions.allow writers', () => {
     const path = join(dir, 'settings.json');
     const weird = JSON.stringify({ permissions: 'weird' });
     writeFileSync(path, weird);
-    expect(() => addPermissionsAllowEntry(path, 'mcp__gbrain')).toThrow(/refusing to rewrite security policy/);
+    expect(() => addPermissionsAllowEntry(path, 'mcp__tenxbrain')).toThrow(/refusing to rewrite security policy/);
     expect(readFileSync(path, 'utf8')).toBe(weird); // untouched
 
     const badAllow = JSON.stringify({ permissions: { allow: 'not-an-array', deny: ['WebFetch'] } });
     writeFileSync(path, badAllow);
-    expect(() => addPermissionsAllowEntry(path, 'mcp__gbrain')).toThrow(/refusing to rewrite security policy/);
+    expect(() => addPermissionsAllowEntry(path, 'mcp__tenxbrain')).toThrow(/refusing to rewrite security policy/);
     expect(readFileSync(path, 'utf8')).toBe(badAllow);
   });
 });
@@ -254,7 +254,7 @@ describe('atomic-write hardening [C10]', () => {
     const dir = tmp();
     const path = join(dir, 'settings.json');
     writeFileSync(path, '{}', { mode: 0o600 });
-    addPermissionsAllowEntry(path, 'mcp__gbrain');
+    addPermissionsAllowEntry(path, 'mcp__tenxbrain');
     expect(statSync(path).mode & 0o777).toBe(0o600);
   });
 
@@ -266,11 +266,11 @@ describe('atomic-write hardening [C10]', () => {
     const link = join(dir, 'settings.json');
     symlinkSync(real, link);
 
-    addPermissionsAllowEntry(link, 'mcp__gbrain');
+    addPermissionsAllowEntry(link, 'mcp__tenxbrain');
 
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
     expect(realpathSync(link)).toBe(realpathSync(real));
-    expect((readJson(real).permissions as { allow: string[] }).allow).toEqual(['mcp__gbrain']);
+    expect((readJson(real).permissions as { allow: string[] }).allow).toEqual(['mcp__tenxbrain']);
     expect(readJson(real).model).toBe('opus');
   });
 
@@ -279,16 +279,16 @@ describe('atomic-write hardening [C10]', () => {
     const path = join(dir, 'settings.json');
     writeFileSync(path, '{}');
     const first = writeClaudeHooksAt(path, {
-      gbrainBin: BIN,
-      env: { GBRAIN_SOURCE: 'a' },
-      marker: GBRAIN_HARNESS_MARKER_VALUE,
+      tenxbrainBin: BIN,
+      env: { TENX_SOURCE: 'a' },
+      marker: TENX_HARNESS_MARKER_VALUE,
       backupStrategy: 'timestamped',
     });
     await new Promise((r) => setTimeout(r, 2));
     const second = writeClaudeHooksAt(path, {
-      gbrainBin: BIN,
-      env: { GBRAIN_SOURCE: 'b' },
-      marker: GBRAIN_HARNESS_MARKER_VALUE,
+      tenxbrainBin: BIN,
+      env: { TENX_SOURCE: 'b' },
+      marker: TENX_HARNESS_MARKER_VALUE,
       backupStrategy: 'timestamped',
     });
     expect(first.backupPath).not.toBeNull();
@@ -303,14 +303,14 @@ describe('harness receipt (format.ts, CX2-12 discipline)', () => {
     const receipt = {
       harness_receipt_version: 1 as const,
       created_at: '2026-08-12T00:00:00Z',
-      created_by: 'gbrain@test',
+      created_by: 'tenxbrain@test',
       url: 'http://127.0.0.1:3131/mcp',
       engine: 'postgres',
       serve_version: '0.45.7.0',
       source_id: 'default',
       token: { name: 'bootstrap-harness', id: '00000000-0000-0000-0000-000000000000', minted: true },
       targets: [
-        { host: 'claude-code' as const, kind: 'mcp' as const, state: 'pending' as const, scope: 'user', name: 'gbrain' },
+        { host: 'claude-code' as const, kind: 'mcp' as const, state: 'pending' as const, scope: 'user', name: 'tenxbrain' },
       ],
     };
     expect(readHarnessReceiptState(home)).toEqual({ state: 'absent' });
@@ -320,10 +320,10 @@ describe('harness receipt (format.ts, CX2-12 discipline)', () => {
     expect(state.state).toBe('ok');
     expect((state as { receipt: typeof receipt }).receipt.targets[0].state).toBe('pending');
 
-    // newer-format refusal (never silently clobber a newer gbrain's receipt)
+    // newer-format refusal (never silently clobber a newer tenxbrain's receipt)
     writeFileSync(harnessReceiptPath(home), JSON.stringify({ harness_receipt_version: 2 }));
     expect(readHarnessReceiptState(home).state).toBe('newer');
-    expect(() => guardHarnessReceiptOverwrite(home)).toThrow(/newer gbrain/);
+    expect(() => guardHarnessReceiptOverwrite(home)).toThrow(/newer tenxbrain/);
 
     // broken receipt → backed up aside, never silently discarded
     writeFileSync(harnessReceiptPath(home), 'not json');

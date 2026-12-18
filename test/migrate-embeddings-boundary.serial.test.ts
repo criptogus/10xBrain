@@ -17,7 +17,7 @@
  * boundary falls mid-page-2. Asserts exit 0 on the first run, every page
  * stamped, and ZERO embed work on the second run.
  *
- * Named `.serial.test.ts`: holds a temp GBRAIN_HOME + an installed fake embed
+ * Named `.serial.test.ts`: holds a temp TENX_HOME + an installed fake embed
  * transport for its whole beforeAll→afterAll lifecycle, which withEnv() can't
  * wrap.
  */
@@ -39,7 +39,7 @@ import { MIGRATION_STATE_KEY, MIGRATION_COMPLETED_KEY } from '../src/core/embedd
 const FROM_DIMS = 1024;
 const TO_DIMS = 1536;
 const PAGES = ['b-1', 'b-2', 'b-3'];
-const PROBE_TEXT = 'gbrain embedding migration probe';
+const PROBE_TEXT = 'tenxbrain embedding migration probe';
 
 let engine: PGLiteEngine;
 let tmpHome: string;
@@ -63,14 +63,14 @@ async function runMigrate(args: string[]): Promise<number> {
 }
 
 beforeAll(async () => {
-  for (const k of ['GBRAIN_HOME', 'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS', 'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL']) {
+  for (const k of ['TENX_HOME', 'TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS', 'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL']) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-boundary-'));
-  process.env.GBRAIN_HOME = tmpHome;
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-boundary-'));
+  process.env.TENX_HOME = tmpHome;
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite',
     embedding_model: 'voyage:voyage-4',
     embedding_dimensions: FROM_DIMS,

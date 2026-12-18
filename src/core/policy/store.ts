@@ -6,7 +6,7 @@
  * continues from the approval. Reads here are trusted internal reads that callers only ever see
  * through derived fields (decision, rule id, revision, state).
  *
- * Tamper-evident against agents writing through gbrain, not against someone with database access.
+ * Tamper-evident against agents writing through tenxbrain, not against someone with database access.
  */
 import type { BrainEngine } from '../engine.ts';
 import type { OperationContext } from '../ops/contract.ts';
@@ -45,7 +45,7 @@ export interface PolicyApproval {
   preset?: { name: string; version: string; rule_ids: string[] };
 }
 
-export type PolicyState = 'none' | 'ok' | 'malformed' | 'changed_outside_gbrain' | 'unapproved';
+export type PolicyState = 'none' | 'ok' | 'malformed' | 'changed_outside_tenxbrain' | 'unapproved';
 
 export interface ServedPolicy {
   scope: PolicyScope;
@@ -95,14 +95,14 @@ export async function resolvePolicy(engine: BrainEngine, scope: PolicyScope): Pr
   const approval = raw ? verifiedApproval(raw, scope) : null;
   const base = { scope, approval, page_revision: page?.revision ?? null, ...(raw && !approval ? { reapproval: true as const } : {}) };
   if (!page && !approval) return { ...base, state: 'none', authoritative: false, rules: [], served_revision: null };
-  if (!page) return { ...base, state: 'changed_outside_gbrain', authoritative: true, rules: approval!.rules, served_revision: approval!.revision, foreign: { revision: 'deleted', author: 'unrecorded' } };
+  if (!page) return { ...base, state: 'changed_outside_tenxbrain', authoritative: true, rules: approval!.rules, served_revision: approval!.revision, foreign: { revision: 'deleted', author: 'unrecorded' } };
   const parsed = parsePolicyFence(page.body);
   if (!parsed.ok) return approval
     ? { ...base, state: 'malformed', authoritative: true, rules: approval.rules, served_revision: approval.revision, parse_error: parsed.error }
     : { ...base, state: 'malformed', authoritative: false, rules: [], served_revision: null, parse_error: parsed.error };
   if (!approval) return { ...base, state: 'unapproved', authoritative: false, rules: [], served_revision: null };
   if (policyDigest(parsed.rules) === approval.digest) return { ...base, state: 'ok', authoritative: true, rules: approval.rules, served_revision: page.revision };
-  return { ...base, state: 'changed_outside_gbrain', authoritative: true, rules: approval.rules, served_revision: approval.revision, foreign: { revision: page.revision, author: page.author } };
+  return { ...base, state: 'changed_outside_tenxbrain', authoritative: true, rules: approval.rules, served_revision: approval.revision, foreign: { revision: page.revision, author: page.author } };
 }
 
 /** The page body the policy commands write: a short header and the canonical fence. */
@@ -110,7 +110,7 @@ export function renderPolicyPage(scope: PolicyScope, rules: readonly PolicyRule[
   const frontmatter = dumpFrontmatterYaml({ type: AGENT_POLICY_TYPE, title: scope === 'owner' ? 'Agent policy' : 'Company agent policy', visibility: 'private' });
   return `---\n${frontmatter.trimEnd()}\n---\n\n# ${scope === 'owner' ? 'Agent policy' : 'Company agent policy'}\n\n`
     + 'When an agent may send, spend, delete, sign up, call or publish on the user\'s behalf outside this brain. '
-    + 'Advisory: harnesses check it with policy_check and keep their own approvals. Change it with gbrain policy; a change made any other way is not served until the owner accepts it.\n\n'
+    + 'Advisory: harnesses check it with policy_check and keep their own approvals. Change it with tenxbrain policy; a change made any other way is not served until the owner accepts it.\n\n'
     + `${renderPolicyFence(rules)}\n`;
 }
 
@@ -123,7 +123,7 @@ async function writePage(engine: BrainEngine, scope: PolicyScope, rules: readonl
   await submitPageMutation(localCtx(engine), { operation: 'put_page', params: {
     slug: POLICY_SLUGS[scope], source_id: POLICY_SOURCE, content: renderPolicyPage(scope, rules), ...(expected ? { expected_revision: expected } : {}) } });
   const after = await readPolicyPage(engine, scope);
-  if (!after) throw opError('policy_malformed', 'The policy page was not found after writing it.', 'Run gbrain policy show --check.');
+  if (!after) throw opError('policy_malformed', 'The policy page was not found after writing it.', 'Run tenxbrain policy show --check.');
   return after.revision;
 }
 
@@ -151,7 +151,7 @@ export type PolicyWriteResult = { status: 'unchanged'; revision: string | null }
  * Write and approve a policy change. With owner authority (a terminal, no agent marker) the owner
  * confirms first, then the page and its approval are written. Without it the page is saved as a
  * pending revision that changes nothing served, and policy_confirm_required names the exact
- * `gbrain policy accept <revision>` the owner runs.
+ * `tenxbrain policy accept <revision>` the owner runs.
  */
 export async function applyPolicyChange(engine: BrainEngine, c: PolicyChange): Promise<PolicyWriteResult> {
   const current = await resolvePolicy(engine, c.scope);
@@ -170,10 +170,10 @@ export async function applyPolicyChange(engine: BrainEngine, c: PolicyChange): P
   const problem = terminalAuthorityProblem(c.probe);
   if (problem) {
     const revision = await writePage(engine, c.scope, c.rules, current.page_revision);
-    throw confirmRequiredError(['gbrain', 'policy', 'accept', revision, ...(c.scope === 'company' ? ['--scope', 'company'] : [])], problem,
+    throw confirmRequiredError(['tenxbrain', 'policy', 'accept', revision, ...(c.scope === 'company' ? ['--scope', 'company'] : [])], problem,
       `The change was saved as pending revision ${revision}; agents keep getting the last approved policy until the owner accepts it.`);
   }
-  const proof = await confirmOnTerminal({ argv: ['gbrain', 'policy', 'accept'], summary: [`Scope: ${c.scope}`, `Change: ${c.change}`, `Rules after the change: ${c.rules.length}`], digest, probe: c.probe });
+  const proof = await confirmOnTerminal({ argv: ['tenxbrain', 'policy', 'accept'], summary: [`Scope: ${c.scope}`, `Change: ${c.change}`, `Rules after the change: ${c.rules.length}`], digest, probe: c.probe });
   const revision = await writePage(engine, c.scope, c.rules, current.page_revision);
   await saveApproval(engine, { scope: c.scope, digest, revision, rules: c.rules, change: c.change, proof, ...(c.preset ? { preset: c.preset } : {}) });
   return { status: 'approved', revision, digest, proof };
@@ -184,20 +184,20 @@ export async function acceptRevision(engine: BrainEngine, scope: PolicyScope, re
   const page = await readPolicyPage(engine, scope);
   if (!page || page.revision !== revision) {
     throw opError('policy_revision_stale', `Revision ${revision} is not the current ${scope} policy page, so nothing was approved.`,
-      'Run gbrain policy show to see the current revision, then accept that one.');
+      'Run tenxbrain policy show to see the current revision, then accept that one.');
   }
   const parsed = parsePolicyFence(page.body);
   if (!parsed.ok) {
     throw opError('policy_malformed', `The ${scope} policy page is malformed at line ${parsed.error.line}, column ${parsed.error.column}: ${parsed.error.message}. Nothing was approved.`,
-      'Fix the fence (gbrain policy show --check names the problem), or set rules with gbrain policy allow|ask|deny.');
+      'Fix the fence (tenxbrain policy show --check names the problem), or set rules with tenxbrain policy allow|ask|deny.');
   }
   const digest = policyDigest(parsed.rules);
   const current = await readApproval(engine, scope);
   const change = `accepted revision ${revision} (${parsed.rules.length} rules${current ? `, was ${current.rules.length}` : ''})`;
   const proof = opts.proof ? opts.proof(digest)
-    : await confirmOnTerminal({ argv: ['gbrain', 'policy', 'accept', revision, ...(scope === 'company' ? ['--scope', 'company'] : [])],
+    : await confirmOnTerminal({ argv: ['tenxbrain', 'policy', 'accept', revision, ...(scope === 'company' ? ['--scope', 'company'] : [])],
       summary: [`Scope: ${scope}`, `Revision: ${revision}`, `Written by: ${page.author}`, ...renderPolicyFence(parsed.rules).split('\n').slice(1, -1)], digest, probe: opts.probe });
-  if (proof.digest !== digest) throw confirmRequiredError(['gbrain', 'policy', 'accept', revision], { reason: 'declined' });
+  if (proof.digest !== digest) throw confirmRequiredError(['tenxbrain', 'policy', 'accept', revision], { reason: 'declined' });
   const preset = current?.preset ? { ...current.preset, rule_ids: current.preset.rule_ids.filter(id => parsed.rules.some(r => r.id === id)) } : undefined;
   await saveApproval(engine, { scope, digest, revision, rules: parsed.rules, change, proof, ...(preset ? { preset } : {}) });
   return { status: 'approved', revision, digest, proof };

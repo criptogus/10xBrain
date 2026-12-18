@@ -15,7 +15,7 @@
  * 3. Why existing coverage misses it: brain-writer.test.ts and
  *    frontmatter-fix-slug-5053.test.ts back up files in ordinary folders only.
  * 4. Production seam: none. createFrontmatterBackup is exported; the backup
- *    root is passed in, so nothing is written under GBRAIN_HOME.
+ *    root is passed in, so nothing is written under TENX_HOME.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
@@ -29,7 +29,7 @@ let source: string;
 let backups: string;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), 'gbrain-backup-dotdot-'));
+  scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-backup-dotdot-'));
   source = join(scratch, 'brain');
   backups = join(scratch, 'backups');
   mkdirSync(source, { recursive: true });

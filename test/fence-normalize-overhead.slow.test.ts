@@ -32,8 +32,8 @@ const ROUNDS = Number(process.env.FENCE_BENCH_ROUNDS ?? 1);
 const TIER1_STATEMENT = (sql: string, params: unknown) => (Array.isArray(params) && params.includes('fences.normalize'))
   || sql === 'SELECT row_num, claim FROM takes WHERE page_id=$1' || sql === 'SELECT row_num FROM takes WHERE page_id=$1'
   || sql.startsWith('SELECT row_num, fact FROM facts WHERE source_id=$1 AND source_markdown_slug=$2 AND row_num IS NOT NULL');
-const home = mkdtempSync(join(tmpdir(), 'gbrain-fence-overhead-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fence-overhead-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
@@ -41,9 +41,9 @@ const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|-
 /** 90% plain notes, 10% pages with a clean facts and takes fence (the shape of a real catch-up). */
 function fixture(i: number): [string, string] {
   if (i % 10 !== 0) return [`notes/n${String(i).padStart(5, '0')}.md`, `---\ntitle: Note ${i}\n---\nA synthetic observation number ${i} about routine work.\n`];
-  return [`people/p${String(i).padStart(5, '0')}.md`, `---\ntitle: Person ${i}\n---\nA synthetic person page.\n\n<!--- gbrain:facts:begin -->\n${FH}\n`
-    + `| 1 | Synthetic fact ${i} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |\n<!--- gbrain:facts:end -->\n\n`
-    + `<!--- gbrain:takes:begin -->\n${TH}\n| 1 | Synthetic take ${i} | take | brain | 0.7 | 2026-01 | chat |\n<!--- gbrain:takes:end -->\n`];
+  return [`people/p${String(i).padStart(5, '0')}.md`, `---\ntitle: Person ${i}\n---\nA synthetic person page.\n\n<!--- tenxbrain:facts:begin -->\n${FH}\n`
+    + `| 1 | Synthetic fact ${i} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |\n<!--- tenxbrain:facts:end -->\n\n`
+    + `<!--- tenxbrain:takes:begin -->\n${TH}\n| 1 | Synthetic take ${i} | take | brain | 0.7 | 2026-01 | chat |\n<!--- tenxbrain:takes:end -->\n`];
 }
 
 let engine: PGLiteEngine;

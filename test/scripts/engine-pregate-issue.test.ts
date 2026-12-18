@@ -27,14 +27,14 @@ import { RUST_IMPORT_GAP } from '../../scripts/engine-pregate.ts';
 import type { GitHubClient, Issue } from '../../scripts/lib/gh-issue.ts';
 
 const ROOT = join(import.meta.dir, '../..');
-const REPO = 'garrytan/gbrain';
+const REPO = 'garrytan/tenxbrain';
 const ARMS = ['keyword', 'vector', 'hybrid'] as const;
 const metrics = { p_at_5: 0.2, r_at_5: 0.8, mrr: 0.7, ndcg_at_5: 0.7 };
 const step = { status: 'pass', detail: '' };
 
 /** A PGLite or Postgres engine as a clean master run reports it (run 47457037333): 48 questions, 44 scoreable. */
 const cleanEngine = (engine: string) => ({
-  engine, ran: true, init_path: `gbrain init --${engine}`, init: step,
+  engine, ran: true, init_path: `tenxbrain init --${engine}`, init: step,
   import_smoke: { import: step, get: step, search: step, list: step, pages_listed: 20, ms: 4000 },
   verbs: {
     cli: { seeded: true, ms: 1, cases: [...Array.from({ length: 31 }, (_, i) => ({ case: `c${i}`, verb: 'recall', status: 'pass', detail: '' })), { case: 'fence', verb: 'recall', status: 'expected-difference', detail: 'CLI transport is trusted' }] },
@@ -69,7 +69,7 @@ const knownReport = () => ({
     cleanEngine('pglite'),
     cleanEngine('postgres'),
     // Rust verb checks refuse where the engine lacks a capability (master run 47500605365: 16 pass, 14 refuse, 2 skip).
-    { engine: 'rust', ran: true, init: step, verbs: rustVerbs(), lme: { questions: 48, answered: 1, errors: 1, first_error: 'gbrain import: engine_capability_missing persistence_journal', stopped_early: 'stopped after question 1: the engine refused the import', degraded: {}, arms: {} }, ms: 1 },
+    { engine: 'rust', ran: true, init: step, verbs: rustVerbs(), lme: { questions: 48, answered: 1, errors: 1, first_error: 'tenxbrain import: engine_capability_missing persistence_journal', stopped_early: 'stopped after question 1: the engine refused the import', degraded: {}, arms: {} }, ms: 1 },
   ],
 });
 const knownRun = (report: unknown = knownReport()): RunFacts => ({ result: 'failure', build: 'success', rustcheck: 'failure', report });

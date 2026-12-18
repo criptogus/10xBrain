@@ -10,9 +10,9 @@ const ID_A = '11111111-1111-4111-8111-111111111111';
 const ID_B = '22222222-2222-4222-8222-222222222222';
 
 async function inHome(run: (hostFile: string) => void | Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-host-cache-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-host-cache-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       mkdirSync(persistenceHome(), { recursive: true, mode: 0o700 });
       await run(join(persistenceHome(), 'host.json'));
     });

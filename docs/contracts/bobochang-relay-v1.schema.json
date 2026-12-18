@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bobochang.dev/schemas/bobochang-relay-v1.schema.json",
-  "title": "Bobochang Stateless GBrain MCP Relay Contract v1",
-  "description": "Frozen 6-tool stateless GBrain MCP surface ('relay') and typed bobochang.*.v1 workflow intents shared between garrytan/bobochang (PR 3) and garrytan/gbrain (GBRA-108). Bobochang has zero access to GBrain retrieval tools.",
+  "title": "Bobochang Stateless TenxBrain MCP Relay Contract v1",
+  "description": "Frozen 6-tool stateless TenxBrain MCP surface ('relay') and typed bobochang.*.v1 workflow intents shared between garrytan/bobochang (PR 3) and garrytan/tenxbrain (GBRA-108). Bobochang has zero access to TenxBrain retrieval tools.",
   "type": "object",
   "required": [
     "contract_version",

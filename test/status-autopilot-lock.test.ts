@@ -8,7 +8,7 @@ let tmp: string;
 let lockPath: string;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-status-autopilot-lock-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-status-autopilot-lock-'));
   lockPath = join(tmp, 'autopilot.lock');
 });
 
@@ -32,11 +32,11 @@ describe('buildAutopilotStatus', () => {
     });
   });
 
-  test('reports a live gbrain autopilot process as running', () => {
+  test('reports a live tenxbrain autopilot process as running', () => {
     writeFileSync(lockPath, '1234');
     const status = buildAutopilotStatus(lockPath, {
       isPidAlive: (pid) => pid === 1234,
-      readProcessCommand: () => 'gbrain autopilot --repo repo',
+      readProcessCommand: () => 'tenxbrain autopilot --repo repo',
     });
 
     expect(status.running).toBe(true);

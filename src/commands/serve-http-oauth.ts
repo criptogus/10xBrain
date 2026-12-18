@@ -1,5 +1,5 @@
 /**
- * OAuth surface of `gbrain serve --http`: CORS / preflight gates, the DCR TTL
+ * OAuth surface of `tenxbrain serve --http`: CORS / preflight gates, the DCR TTL
  * hook, hash-only confidential client credentials, the MCP SDK auth router with
  * its discovery patches, the owner login-link handoff and owner consent.
  */
@@ -9,7 +9,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { OAuthError, InvalidClientError, InvalidRequestError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 import { OAuthTokenRevocationRequestSchema } from '@modelcontextprotocol/sdk/shared/auth.js';
-import { dcrRegistrationContext, type GBrainOAuthProvider } from '../core/oauth-provider.ts';
+import { dcrRegistrationContext, type TenxBrainOAuthProvider } from '../core/oauth-provider.ts';
 import { OAuthConsentError } from '../core/oauth-grants.ts';
 import { safeHexEqual } from '../core/timing-safe.ts';
 import { isRetryableError } from '../core/retry-matcher.ts';
@@ -18,12 +18,12 @@ import { GRANT_PROFILES } from '../core/grants/model.ts';
 import { publicHarnessMetadata } from '../core/harness/registry.ts';
 import { mcpAdministrationGuidance } from '../mcp/capabilities.ts';
 import { AGENT_LABEL_HEADER } from '../core/persistence/attribution.ts';
-import { GBRAIN_CLIENT_HEADER } from '../mcp/result-rows.ts';
+import { TENX_CLIENT_HEADER } from '../mcp/result-rows.ts';
 import { VERSION } from '../version.ts';
 import type { ServeHttpContext } from './serve-http.ts';
 
 /**
- * Parse `GBRAIN_HTTP_CORS_ORIGIN` into a Set of allowed origins for OAuth
+ * Parse `TENX_HTTP_CORS_ORIGIN` into a Set of allowed origins for OAuth
  * endpoints. Mirrors `src/mcp/http-transport.ts:parseCorsAllowlist`. Single
  * env var so operators don't need to maintain two allowlists.
  *
@@ -32,7 +32,7 @@ import type { ServeHttpContext } from './serve-http.ts';
  * already takes).
  */
 export function parseCorsAllowlistOAuth(): Set<string> | null {
-  const v = process.env.GBRAIN_HTTP_CORS_ORIGIN;
+  const v = process.env.TENX_HTTP_CORS_ORIGIN;
   if (!v) return null;
   const origins = v.split(',').map(s => s.trim()).filter(Boolean);
   return origins.length === 0 ? null : new Set(origins);
@@ -112,7 +112,7 @@ export function mountOAuth(app: Express, ctx: ServeHttpContext): void {
   // Pre-v0.41.3 every OAuth endpoint used bare `cors()` which defaults to
   // `Access-Control-Allow-Origin: *` — any web origin could complete a token
   // exchange from a logged-in operator's browser. The fix parses
-  // GBRAIN_HTTP_CORS_ORIGIN the same way the legacy transport already does
+  // TENX_HTTP_CORS_ORIGIN the same way the legacy transport already does
   // (src/mcp/http-transport.ts:parseCorsAllowlist) and gates every OAuth
   // surface behind the allowlist. When the env var is unset the OAuth
   // endpoints reject all cross-origin requests (default deny). Same-origin
@@ -124,14 +124,14 @@ export function mountOAuth(app: Express, ctx: ServeHttpContext): void {
   const corsAllowlistOAuth = parseCorsAllowlistOAuth();
   if (!corsAllowlistOAuth && bind === '0.0.0.0') {
     console.error(
-      '[serve-http] WARNING: --bind 0.0.0.0 is set but GBRAIN_HTTP_CORS_ORIGIN is unset. OAuth endpoints will reject ALL cross-origin requests until you set the env var (comma-separated origins).',
+      '[serve-http] WARNING: --bind 0.0.0.0 is set but TENX_HTTP_CORS_ORIGIN is unset. OAuth endpoints will reject ALL cross-origin requests until you set the env var (comma-separated origins).',
     );
   }
   const corsOAuthOptions: cors.CorsOptions = {
     origin: resolveCorsOrigin(corsAllowlistOAuth),
     credentials: false,
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', AGENT_LABEL_HEADER, GBRAIN_CLIENT_HEADER],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', AGENT_LABEL_HEADER, TENX_CLIENT_HEADER],
   };
   app.use('/mcp', cors(corsOAuthOptions));
   app.use('/authorize', cors(corsOAuthOptions));
@@ -171,7 +171,7 @@ export function mountOAuth(app: Express, ctx: ServeHttpContext): void {
     provider: oauthProvider,
     issuerUrl,
     scopesSupported: scopesSupportedForDiscovery({ enableDcr }),
-    resourceName: 'GBrain MCP Server',
+    resourceName: 'TenxBrain MCP Server',
     // Advertise /mcp as the protected resource (see mcpResourceUrl above).
     resourceServerUrl: mcpResourceUrl,
   };
@@ -211,7 +211,7 @@ export function mountOAuth(app: Express, ctx: ServeHttpContext): void {
 
   // Back-compat alias: with resourceServerUrl set the SDK mounts the PRM only
   // at the path-based URL, so clients that still probe the bare root (what
-  // gbrain advertised before) would 404 mid-flight. Rewrite the root onto the
+  // tenxbrain advertised before) would 404 mid-flight. Rewrite the root onto the
   // SDK's own handler — one document, same cors()/allowedMethods, no copy.
   const legacyPrmPath = '/.well-known/oauth-protected-resource';
   app.all(legacyPrmPath, (req: Request, _res: Response, next: NextFunction) => {
@@ -220,9 +220,9 @@ export function mountOAuth(app: Express, ctx: ServeHttpContext): void {
   });
 
   app.use(authRouter);
-  app.get('/.well-known/gbrain', (_req, res) => {
+  app.get('/.well-known/tenxbrain', (_req, res) => {
     res.json({ version: VERSION, protocol: 'mcp', endpoint: mcpResourceUrl.toString(), profiles: GRANT_PROFILES,
-      adapters: publicHarnessMetadata(), administration: mcpAdministrationGuidance(mcpResourceUrl.toString()), documentation: 'https://github.com/garrytan/gbrain/blob/master/docs/mcp/README.md' });
+      adapters: publicHarnessMetadata(), administration: mcpAdministrationGuidance(mcpResourceUrl.toString()), documentation: 'https://github.com/garrytan/tenxbrain/blob/master/docs/mcp/README.md' });
   });
 }
 
@@ -319,7 +319,7 @@ export function mountOwnerLoginLinks(app: Express, ctx: ServeHttpContext): void 
     if (!isValid) {
       res.status(401).send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GBrain</title>
+<title>TenxBrain</title>
 <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:#0a0a0f;color:#e0e0e0;min-height:100vh;display:flex;align-items:center;justify-content:center}
 .box{max-width:400px;padding:32px;text-align:left}
 .logo{font-size:28px;font-weight:600;margin-bottom:24px}
@@ -328,10 +328,10 @@ export function mountOwnerLoginLinks(app: Express, ctx: ServeHttpContext): void 
 .hint b{color:#e0e0e0}
 .prompt{background:rgba(0,0,0,0.3);border-radius:6px;padding:8px 12px;margin-top:8px;font-family:monospace;font-size:12px;color:#88aaff}
 </style></head><body><div class="box">
-<div class="logo">GBrain</div>
+<div class="logo">TenxBrain</div>
 <div class="msg">⚠️ This admin link has expired, was already used, or the server has restarted.</div>
 <div class="hint"><b>If this is your brain, run this in your own terminal on the computer that runs it, then open the new link in this browser (never in a chat with an assistant):</b>
-<div class="prompt">gbrain mcp admin login-link --url &#39;${mcpResourceUrl.toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}&#39; --admin-token-file ~/.gbrain/serve/admin-token</div>
+<div class="prompt">tenxbrain mcp admin login-link --url &#39;${mcpResourceUrl.toString().replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}&#39; --admin-token-file ~/.tenxbrain/serve/admin-token</div>
 If a connector is waiting, restart it from its Add step first and add its new --oauth-request ID. If someone else runs the brain host, ask them for the link.
 </div></div></body></html>`);
       return;
@@ -347,7 +347,7 @@ If a connector is waiting, restart it from its Add step first and add its new --
     const sessionExpiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000; // 7 days for magic link
     adminSessions.set(sessionId, sessionExpiresAt);
 
-    res.cookie('gbrain_admin', sessionId, adminCookie(req, 7 * 24 * 60 * 60 * 1000));
+    res.cookie('tenxbrain_admin', sessionId, adminCookie(req, 7 * 24 * 60 * 60 * 1000));
     const pendingId = req.query.oauth_request;
     if (pendingId !== undefined && !oauthProvider.grants.hasPending(pendingId)) {
       res.status(410).send('This OAuth request expired, completed, or the server restarted. Restart authorization in the native client and ask the server administrator for a new login link with the new pending-request ID.');
@@ -429,7 +429,7 @@ function stringParam(req: Request, name: string, required = false): string | und
   return value;
 }
 
-export function mountConfidentialOAuth(app: Express, provider: GBrainOAuthProvider, rateLimiter: RequestHandler): void {
+export function mountConfidentialOAuth(app: Express, provider: TenxBrainOAuthProvider, rateLimiter: RequestHandler): void {
   app.post('/token', rateLimiter, express.urlencoded({ extended: false }), async (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Pragma', 'no-cache');
@@ -468,16 +468,16 @@ export function mountConfidentialOAuth(app: Express, provider: GBrainOAuthProvid
       await provider.revokeToken(client, parsed.data);
       res.status(200).end();
     } catch (error) {
-      if (error instanceof InvalidClientError && /^Basic\b/i.test(req.headers.authorization ?? '')) res.setHeader('WWW-Authenticate', 'Basic realm="gbrain"');
+      if (error instanceof InvalidClientError && /^Basic\b/i.test(req.headers.authorization ?? '')) res.setHeader('WWW-Authenticate', 'Basic realm="tenxbrain"');
       sendOAuthError(res, error);
     }
   });
 }
 
-export function mountOAuthConsent(app: Express, provider: GBrainOAuthProvider, requireAdmin: RequestHandler, rateLimiter: RequestHandler): void {
+export function mountOAuthConsent(app: Express, provider: TenxBrainOAuthProvider, requireAdmin: RequestHandler, rateLimiter: RequestHandler): void {
   const csrfKey = randomBytes(32);
   const csrfFor = (req: Request, id: string): string => createHmac('sha256', csrfKey)
-    .update(String(req.cookies?.gbrain_admin ?? '')).update('\0').update(id).digest('hex');
+    .update(String(req.cookies?.tenxbrain_admin ?? '')).update('\0').update(id).digest('hex');
   const handleError = (res: Response, error: unknown): void => {
     if (error instanceof OAuthConsentError) {
       res.status(error.status).json({ error: error.code, message: error.message });

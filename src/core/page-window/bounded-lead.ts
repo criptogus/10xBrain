@@ -8,7 +8,7 @@
  * (boundedProjectedPrefix in document.ts).
  *
  * Withdrawals: the forget overlay only rewrites facts-fence rows, so a raw
- * prefix with no `gbrain:facts:begin` marker is already what the overlaid
+ * prefix with no `tenxbrain:facts:begin` marker is already what the overlaid
  * body starts with. A prefix that holds a facts fence is replaced by the
  * prefix of the overlaid body, read once per page through the batched
  * snapshot read (the same overlay readPageSnapshot applies), so a withdrawn
@@ -52,7 +52,7 @@ export function boundedRawPrefix(body: string | null | undefined, maxBytes: numb
 
 /** Whether a raw prefix must be re-read with the withdrawal overlay before it is shown. */
 export function prefixNeedsOverlay(prefix: string | null | undefined): boolean {
-  return typeof prefix === 'string' && prefix.includes('gbrain:facts:begin');
+  return typeof prefix === 'string' && prefix.includes('tenxbrain:facts:begin');
 }
 
 /**

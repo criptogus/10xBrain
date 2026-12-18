@@ -1,7 +1,7 @@
 ---
 name: archive-crawler
 version: 0.1.0
-description: Universal archivist for personal file archives (Dropbox/B2/Gmail-takeout/local-mount/hard-drive-dump). Filters for high-value content (the user's own writing, ideas, relationships) and surfaces it interactively. REFUSES TO RUN without an explicit gbrain.yml `archive-crawler.scan_paths:` allow-list.
+description: Universal archivist for personal file archives (Dropbox/B2/Gmail-takeout/local-mount/hard-drive-dump). Filters for high-value content (the user's own writing, ideas, relationships) and surfaces it interactively. REFUSES TO RUN without an explicit tenxbrain.yml `archive-crawler.scan_paths:` allow-list.
 triggers:
   - "crawl my archive"
   - "find gold in my archive"
@@ -29,12 +29,12 @@ writes_to:
 ## Safety gate (REQUIRED, no exceptions)
 
 archive-crawler refuses to run unless `archive-crawler.scan_paths:` is
-explicitly set in `gbrain.yml`. This is a deliberate safety fence against
+explicitly set in `tenxbrain.yml`. This is a deliberate safety fence against
 the agent over-scoping a scan and ingesting sensitive content (tax PDFs,
 medical records, credentials).
 
 ```yaml
-# gbrain.yml — the allow-list is mandatory
+# tenxbrain.yml — the allow-list is mandatory
 archive-crawler:
   scan_paths:
     - ~/Documents/writing/
@@ -50,7 +50,7 @@ If `scan_paths` is empty or missing, the skill exits with:
 
 ```
 archive-crawler: refusing to run. No `archive-crawler.scan_paths:` allow-list
-in gbrain.yml. Add explicit paths the agent is permitted to scan, then re-run.
+in tenxbrain.yml. Add explicit paths the agent is permitted to scan, then re-run.
 This is a safety fence — the agent will not infer what's safe to read.
 ```
 
@@ -149,7 +149,7 @@ school or job). The user's filing rules from
 `_brain-filing-rules.json` are read at runtime; the agent decides per-page
 where content lands within those sanctioned directories.
 
-Brain page format for `originals/` on `gbrain-base-v2`. For `ideas/` on v2,
+Brain page format for `originals/` on `10xbrain-base-v2`. For `ideas/` on v2,
 use `type: concept` with `subtype: idea`. For other routes or packs, use the
 active source's declared type and the applicable subtype.
 
@@ -247,14 +247,14 @@ type: project
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 source_type: "[local|dropbox|...]"
-scan_paths: ["paths from gbrain.yml"]
+scan_paths: ["paths from tenxbrain.yml"]
 ---
 
 # [Archive Name] — Ingestion Status
 
 ## Source
 - **Type:** [local|dropbox|...]
-- **Allow-listed paths:** [from gbrain.yml]
+- **Allow-listed paths:** [from tenxbrain.yml]
 - **Total files:** [N]
 - **Total size:** [X GB]
 - **Date range:** [earliest] — [latest]
@@ -287,11 +287,11 @@ scan_paths: ["paths from gbrain.yml"]
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
 
 - No `archive-crawler.scan_paths:` allow-list: this is the skill's own hard refusal. Ask the user which directories may be scanned; never widen the list yourself to get past it.
 - An archive mount, takeout or bucket is unreadable (permission, expired token): report the exact path that failed and stop that source; do not fall back to scanning a parent directory.
-- Filing a find returns `write_pending` (exit 10) or `revision_conflict`: poll `gbrain write-request <request_id>` for the first; re-read the page and merge for the second. Never re-file under a new slug.
+- Filing a find returns `write_pending` (exit 10) or `revision_conflict`: poll `10xbrain write-request <request_id>` for the first; re-read the page and merge for the second. Never re-file under a new slug.
 
 ## Anti-Patterns
 

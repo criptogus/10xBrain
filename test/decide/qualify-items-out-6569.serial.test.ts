@@ -29,7 +29,7 @@ async function run(args: string[]): Promise<{ code: number; stdout: string; stde
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-decide-items-out-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-items-out-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();

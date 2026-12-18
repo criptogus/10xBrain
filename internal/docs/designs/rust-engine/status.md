@@ -63,11 +63,11 @@ Capabilities with no member in the table, so never reported: `entity_identities`
 | `readLedgerSource` | persistence_journal | yes | the source probe used by import on a fresh brain; its native binding now serves batch mode too, but this does not prove the enclosing import path succeeds |
 | `hasUnsealedPages` | chunks | no | the remote search and query gap check, which trusted CLI calls skip; where a remote call reaches it, the refusal is caught and read as false, so results can be silently incomplete |
 | `readManagedModeRows` | persistence_journal | yes | reading a brain's storage mode; every LongMemEval call in the counted v0.60.777.0 wave refused here |
-| capability `managed_persistence` | - | no | every write on a managed brain; gbrain init turns managed storage on, and the swap refuses a managed brain |
+| capability `managed_persistence` | - | no | every write on a managed brain; 10xbrain init turns managed storage on, and the swap refuses a managed brain |
 | `transaction` | transactions | yes | multi-statement writes; a second process that reaches the brain over the owner socket always refuses transaction callbacks, so the put_page, remember and import command paths stop there where they open a transaction (single forwarded calls such as putPage still run) |
-| `getLinks` | links | yes | graph reads: the get_links operation passes the keyset page option, and the page option and temporal reads still refuse with engine_capability_missing, so gbrain get_links stops even though the member is served |
-| `listPages` | pages | yes | gbrain list (the listColumnsOnly option still refuses) |
-| `readPageSnapshot` | pages | yes | gbrain get (the resolveAlias option still refuses) |
+| `getLinks` | links | yes | graph reads: the get_links operation passes the keyset page option, and the page option and temporal reads still refuse with engine_capability_missing, so 10xbrain get_links stops even though the member is served |
+| `listPages` | pages | yes | 10xbrain list (the listColumnsOnly option still refuses) |
+| `readPageSnapshot` | pages | yes | 10xbrain get (the resolveAlias option still refuses) |
 
 ## Parts landed
 
@@ -78,7 +78,7 @@ Capabilities with no member in the table, so never reported: `entity_identities`
 
 ## Latest eval gate file
 
-- File: `garrytan/gbrain-evals` `eval/results/engine-bench/eval-gates/v0.60.777.0/8e36959c52cf4f327d1a20f634cde2e20b9069ae.json` (FINAL, generated 2026-11-27, build v0.60.777.0 (d8eb3576))
+- File: `garrytan/10xbrain-evals` `eval/results/engine-bench/eval-gates/v0.60.777.0/8e36959c52cf4f327d1a20f634cde2e20b9069ae.json` (FINAL, generated 2026-11-27, build v0.60.777.0 (d8eb3576))
 - Verdicts: E1 FAIL, E2 FAIL, E3 FAIL; swap criterion 8 (speed) not_run
 - Headline: Rust answered 0 of 470 scored LongMemEval questions (every call refused readManagedModeRows) and passed 0 of 24 memory-verb cases; PGLite and Postgres passed 24 of 24
 

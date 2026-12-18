@@ -1,13 +1,13 @@
 /**
- * `gbrain engine status --json --probe` prints `brain_ref` (src/core/brain-ref.ts): a one-way reference to the brain
+ * `tenxbrain engine status --json --probe` prints `brain_ref` (src/core/brain-ref.ts): a one-way reference to the brain
  * that the engine swap's dated readiness override binds. Real CLI children against a real PGLite brain in a temp
- * GBRAIN_HOME.
+ * TENX_HOME.
  *
  * Pins:
  *   - the probe prints the brain_ref brainRefFor(persistence_brain.brain_id) gives (the shared function the swap
  *     override uses), in JSON and human output;
  *   - the persistence identity never appears in stdout or stderr, in any spelling;
- *   - while `gbrain serve` holds the brain, the probe reads the reference that serve recorded (0600, no identity in it)
+ *   - while `tenxbrain serve` holds the brain, the probe reads the reference that serve recorded (0600, no identity in it)
  *     and refuses a reference another holder wrote.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -29,12 +29,12 @@ let sharedRef: string | null;
 
 function childEnv(): Record<string, string> {
   return keylessBrainEnv(process.env, home, {
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_BRAIN_ID: undefined, GBRAIN_SOURCE: undefined,
-    GBRAIN_NON_INTERACTIVE: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1', NO_COLOR: '1',
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_BRAIN_ID: undefined, TENX_SOURCE: undefined,
+    TENX_NON_INTERACTIVE: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1', NO_COLOR: '1',
   });
 }
 
-async function gbrain(args: string[]): Promise<{ stdout: string; stderr: string; status: number }> {
+async function tenxbrain(args: string[]): Promise<{ stdout: string; stderr: string; status: number }> {
   const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], {
     cwd: home, env: childEnv(), stdin: Bun.file('/dev/null'), stdout: 'pipe', stderr: 'pipe',
   });
@@ -55,10 +55,10 @@ function expectNoIdentity(text: string): void {
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-brain-ref-'));
-  const init = await gbrain(['init', '--pglite', '--no-embedding', '--json']);
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-brain-ref-'));
+  const init = await tenxbrain(['init', '--pglite', '--no-embedding', '--json']);
   if (init.status !== 0) throw new Error(`init failed:\n${init.stdout}\n${init.stderr}`);
-  dataDir = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')).database_path;
+  dataDir = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')).database_path;
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path: dataDir });
   try {
@@ -82,9 +82,9 @@ describe('brainRefFor', () => {
   });
 });
 
-describe('gbrain engine status --probe prints brain_ref', () => {
+describe('tenxbrain engine status --probe prints brain_ref', () => {
   test('JSON: probe.brain_ref is the value the shared brainRefFor gives for this brain, and the identity never prints', async () => {
-    const r = await gbrain(['engine', 'status', '--json', '--probe']);
+    const r = await tenxbrain(['engine', 'status', '--json', '--probe']);
     expect(r.status).toBe(0);
     const report = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
     expect(report.probe.ok).toBe(true);
@@ -94,19 +94,19 @@ describe('gbrain engine status --probe prints brain_ref', () => {
   }, 120_000);
 
   test('human output names the reference and never the identity', async () => {
-    const r = await gbrain(['engine', 'status', '--probe']);
+    const r = await tenxbrain(['engine', 'status', '--probe']);
     expect(r.status).toBe(0);
     expect(r.stdout).toContain(`Ref:     ${brainRefFor(brainId)}`);
     expectNoIdentity(r.stdout + r.stderr);
   }, 120_000);
 
   test('without --probe the brain is not opened and no brain_ref is printed', async () => {
-    const r = await gbrain(['engine', 'status', '--json']);
+    const r = await tenxbrain(['engine', 'status', '--json']);
     expect(r.stdout.includes('brain_ref')).toBe(false);
   }, 120_000);
 });
 
-describe('while gbrain serve holds the brain', () => {
+describe('while tenxbrain serve holds the brain', () => {
   let serve: ChildProcess | null = null;
   let serveErr = '';
 
@@ -129,7 +129,7 @@ describe('while gbrain serve holds the brain', () => {
   });
 
   test('the probe reports locked_by_serve and the brain_ref the serve recorded', async () => {
-    const r = await gbrain(['engine', 'status', '--json', '--probe']);
+    const r = await tenxbrain(['engine', 'status', '--json', '--probe']);
     expect(r.status).toBe(0);
     const report = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
     expect(report.probe.note).toBe('locked_by_serve');
@@ -152,7 +152,7 @@ describe('while gbrain serve holds the brain', () => {
     const kept = readFileSync(path, 'utf8');
     try {
       writeFileSync(path, JSON.stringify({ version: 1, brain_ref: 'ffffffffffffffff', holder: '0000000000000000' }));
-      const r = await gbrain(['engine', 'status', '--json', '--probe']);
+      const r = await tenxbrain(['engine', 'status', '--json', '--probe']);
       const report = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
       expect(report.probe.brain_ref).toBeNull();
       expect(report.probe.brain_ref_note).toBe('serve_brain_ref_stale');

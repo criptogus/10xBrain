@@ -1,6 +1,6 @@
 # behavior-changes.d
 
-One file per behavior change that gbrain's one-time upgrade notice discloses
+One file per behavior change that 10xbrain's one-time upgrade notice discloses
 (`behavior_changes`, src/core/behavior-change-notice.ts). A PR adds its
 rows here instead of editing the table, so two PRs never touch the same
 line and nobody picks a version before the release.
@@ -36,7 +36,7 @@ line and nobody picks a version before the release.
    `#<number>`), or `deprecation: <id>` naming the
    [deprecations.d](../deprecations.d/) record whose `remove_after` date has
    passed. The front matter is not part of the notice text. The kind also
-   decides where the row shows in the short summary `gbrain post-upgrade`
+   decides where the row shows in the short summary `10xbrain post-upgrade`
    prints: `breaking` and `action` under "Needs you", `default` under
    "Behavior changes", `fix` and `add` as counts.
 

@@ -11,7 +11,7 @@
  * src/commands/doctor/registry.ts and src/core/doctor-categories.ts.
  */
 
-import { loadConfig, gbrainPath, configPath, getDbUrlSource, type DbUrlSource } from '../../../core/config.ts';
+import { loadConfig, tenxbrainPath, configPath, getDbUrlSource, type DbUrlSource } from '../../../core/config.ts';
 import type { Action } from '../../../core/agent-output.ts';
 import { agentFix, doctorVerify } from '../check-fix.ts';
 import { exclusiveFix, liveServeOwner } from '../../../core/exclusive-fix.ts';
@@ -41,9 +41,9 @@ async function runPgliteDataDir(ctx: DoctorContext): Promise<Check[]> {
   // Probe cost gate (a PGLite cold start is 5–20s): auto-runs ONLY when init
   // failed AND the disk diagnosis didn't already fully explain it — a live
   // lock or a missing dir needs no runtime probe (and 'locked' was exactly
-  // the reviewed false-positive: blaming the store while `gbrain serve` held
+  // the reviewed false-positive: blaming the store while `tenxbrain serve` held
   // it). Explicit --probe-pglite always runs it. A routine healthy
-  // `gbrain doctor` never pays it.
+  // `tenxbrain doctor` never pays it.
   {
     const probeRequested = args.includes('--probe-pglite');
     let cfgForProbe: ReturnType<typeof loadConfig> = null;
@@ -57,7 +57,7 @@ async function runPgliteDataDir(ctx: DoctorContext): Promise<Check[]> {
         const { resolve } = await import('node:path');
         // Absolutize: a RELATIVE database_path would make the sidecar/backup
         // lookups resolve against doctor's cwd instead of the engine's.
-        const pgliteDataDir = resolve(cfgForProbe!.database_path || gbrainPath('brain.pglite'));
+        const pgliteDataDir = resolve(cfgForProbe!.database_path || tenxbrainPath('brain.pglite'));
         const diagnosis = inspectPgliteDataDir(pgliteDataDir);
         dirVerdict = diagnosis.verdict;
         checks.push(computePgliteDataDirCheck(pgliteDataDir, diagnosis));
@@ -66,7 +66,7 @@ async function runPgliteDataDir(ctx: DoctorContext): Promise<Check[]> {
       }
     }
 
-    // #6649: a healthy PGLite brain nearing the backup-archive cap is warned before `gbrain backup create` refuses.
+    // #6649: a healthy PGLite brain nearing the backup-archive cap is warned before `tenxbrain backup create` refuses.
     if (engine && !fastMode && cfgForProbe?.engine === 'pglite' && cfgForProbe.database_path) {
       try {
         const { resolve } = await import('node:path');
@@ -116,7 +116,7 @@ export function backupSizeCheck(dataDir: string, estimatedBytes?: number): Check
     name: 'pglite_data_dir',
     status: 'warn',
     message: `backup_too_large: this PGLite brain needs about ${formatGiB(bytes)} in a backup archive, ${over ? 'over' : 'near'} the ${formatGiB(BACKUP_ARCHIVE_MAX_BYTES)} cap, ` +
-      `so \`gbrain backup create\` ${over ? 'refuses it' : 'will refuse it soon'}. Plan a quiesced physical copy (${PHYSICAL_COPY_RUNBOOK}).`,
+      `so \`tenxbrain backup create\` ${over ? 'refuses it' : 'will refuse it soon'}. Plan a quiesced physical copy (${PHYSICAL_COPY_RUNBOOK}).`,
     details: { code: 'backup_too_large', data_dir: dataDir, estimated_bytes: bytes, limit_bytes: BACKUP_ARCHIVE_MAX_BYTES, over_limit: over },
     fix: physicalCopyFix(),
   };
@@ -152,7 +152,7 @@ async function pgbouncerPrepareCheck(): Promise<Check | null> {
           message:
             'Port 6543 (PgBouncer transaction mode) detected but prepared statements are enabled. ' +
             'This causes "prepared statement does not exist" errors under concurrent load. ' +
-            'Fix: unset GBRAIN_PREPARE (or set =false), or add ?prepare=false to the connection URL.',
+            'Fix: unset TENX_PREPARE (or set =false), or add ?prepare=false to the connection URL.',
         };
       }
     } catch {
@@ -173,7 +173,7 @@ async function pgbouncerPrepareCheck(): Promise<Check | null> {
  * the very DB that's down (db-repair is the engine-free applier here).
  */
 function classifiedConnectionCheck(e: unknown, dbSource?: DbUrlSource): Check {
-  // A7: a live `gbrain serve` owns this PGLite brain (usually an agent session's stdio serve).
+  // A7: a live `tenxbrain serve` owns this PGLite brain (usually an agent session's stdio serve).
   // The brain is not broken; doctor needs it to itself: stop that serve, then re-run doctor.
   const owner = liveServeOwner(e);
   if (owner) {
@@ -181,7 +181,7 @@ function classifiedConnectionCheck(e: unknown, dbSource?: DbUrlSource): Check {
       name: 'connection', status: 'warn', readiness_state: 'unknown',
       message: `${e instanceof Error ? e.message : String(e)} The database checks did not run.`,
       details: { reason: 'live_serve', lock_owner_pid: owner.pid, lock_owner_transport: owner.transport },
-      fix: exclusiveFix(agentFix(['gbrain', 'doctor', '--json'], 'Runs the database checks once doctor has the brain to itself.', 'connection',
+      fix: exclusiveFix(agentFix(['tenxbrain', 'doctor', '--json'], 'Runs the database checks once doctor has the brain to itself.', 'connection',
         { requires_exclusive: true }), owner),
     };
   }
@@ -197,7 +197,7 @@ function classifiedConnectionCheck(e: unknown, dbSource?: DbUrlSource): Check {
     name: 'connection',
     status: 'fail',
     message: source ? `${d.message} (database URL from ${source})` : d.message,
-    details: { reason: d.reason, transient: d.transient, fix_hint: `${d.remediation} Run: gbrain db-repair`, ...(source ? { url_source: source } : {}) },
+    details: { reason: d.reason, transient: d.transient, fix_hint: `${d.remediation} Run: tenxbrain db-repair`, ...(source ? { url_source: source } : {}) },
     readiness_state: 'unknown',
     fix: dbRepairFix(d.remediation),
   };
@@ -205,10 +205,10 @@ function classifiedConnectionCheck(e: unknown, dbSource?: DbUrlSource): Check {
 
 /**
  * E10: where the database URL came from, in words an agent can act on: the
- * environment variable, or the key in the config file under GBRAIN_HOME.
+ * environment variable, or the key in the config file under TENX_HOME.
  */
 export function describeUrlSource(source: DbUrlSource | undefined): string | null {
-  if (source === 'env:GBRAIN_DATABASE_URL') return 'the GBRAIN_DATABASE_URL environment variable';
+  if (source === 'env:TENX_DATABASE_URL') return 'the TENX_DATABASE_URL environment variable';
   if (source === 'env:DATABASE_URL') return 'the DATABASE_URL environment variable';
   if (source === 'config-file') return `database_url in ${configPath()}`;
   if (source === 'config-file-path') return `database_path in ${configPath()}`;
@@ -216,7 +216,7 @@ export function describeUrlSource(source: DbUrlSource | undefined): string | nul
 }
 
 function dbRepairFix(why: string): Action {
-  return agentFix(['gbrain', 'db-repair'], `${why} \`gbrain db-repair\` diagnoses the database URL and access without changing anything (it prints the --yes command for a safe fix).`, 'connection',
+  return agentFix(['tenxbrain', 'db-repair'], `${why} \`tenxbrain db-repair\` diagnoses the database URL and access without changing anything (it prints the --yes command for a safe fix).`, 'connection',
     { docs: 'docs/ENGINES.md#engine-detection-and-access-repair' });
 }
 
@@ -244,17 +244,17 @@ async function runOfflineConnection(ctx: DoctorContext): Promise<Check[]> {
       } else if (!fastMode && dbSource) {
         msg = `Could not connect to configured DB (URL from ${dbSource}: ${describeUrlSource(dbSource)}); filesystem checks only`;
       } else {
-        msg = `No database configured (filesystem checks only; no URL in the environment or in ${configPath()}). Set GBRAIN_DATABASE_URL or run \`gbrain init\`.`;
+        msg = `No database configured (filesystem checks only; no URL in the environment or in ${configPath()}). Set TENX_DATABASE_URL or run \`tenxbrain init\`.`;
       }
       checks.push({
         name: 'connection', status: 'warn', message: msg, readiness_state: 'unknown',
         ...(fastMode && dbSource
-          ? { fix: agentFix(['gbrain', 'doctor', '--json'], 'Runs the database checks --fast skipped.', 'connection') }
+          ? { fix: agentFix(['tenxbrain', 'doctor', '--json'], 'Runs the database checks --fast skipped.', 'connection') }
           : dbSource
             ? { fix: dbRepairFix('The configured database did not accept the connection.') }
-            : { fix: { argv: ['gbrain', 'init', '--pglite'], consent: [], actor: 'agent', requires_exclusive: false, verify: doctorVerify('connection'),
+            : { fix: { argv: ['tenxbrain', 'init', '--pglite'], consent: [], actor: 'agent', requires_exclusive: false, verify: doctorVerify('connection'),
               why: 'No brain is configured on this machine; init creates a local PGLite brain (keyless unless the user adds a provider key).',
-              user_message: 'There is no gbrain brain on this machine yet. Shall I create a local one?' } as Action }),
+              user_message: 'There is no tenxbrain brain on this machine yet. Shall I create a local one?' } as Action }),
       });
     }
     // URL-only + engine-free checks still run on a dead DB — that is the

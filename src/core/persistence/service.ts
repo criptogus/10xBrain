@@ -4,7 +4,7 @@ import { withSupersedes } from './import-deferral.ts';
 import { withAdoptedLocalEdit } from './local-edit-adoption.ts';
 import { FAST_IMPORT_OPERATION, prepareFastImportHeadMutation, withFastImportedHead } from './fast-import-head.ts';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { OperationError } from '../ops/contract.ts';
 import { isPhysicalRootDirectoryChangedMessage, relocatedRootTransferFix } from './physical-root-record.ts';
 import { LANE_BUSY, PersistenceConsumer, type PersistenceConsumerLike, type PrepareMutation } from './consumer.ts';
@@ -87,21 +87,21 @@ export function registerMutationPreparer(operation: string, prepare: PrepareMuta
  * `signal` is the foreground (remember/put_page/edit_page) statement signal, as before; `clock` (#6278) is the claim's
  * phase clock, which carries the preparation's cancellation to every preparer's `enterClaimStep` boundaries.
  */
-export async function preparePersistedMutation(e: BrainEngine, row: WriteRequest, cfg: GBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock) {
+export async function preparePersistedMutation(e: BrainEngine, row: WriteRequest, cfg: TenxBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock) {
   // GST-1601 / GST-5715: a write prepared again after local-edit adoption or inline fast-import names it on its receipt.
   return await withFastImportedHead(e, row, withAdoptedLocalEdit(row, await prepareByOperation(e, row, cfg, signal, clock)));
 }
-async function prepareByOperation(e: BrainEngine, row: WriteRequest, cfg: GBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock) {
+async function prepareByOperation(e: BrainEngine, row: WriteRequest, cfg: TenxBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock) {
   assertMutationProtocol(row);
   enterClaimStep(clock, 'dispatch');
   const registered = preparers.get(row.operation);
   if (registered) {
-    if (registered.target !== (row.target_kind ?? 'page')) throw new OperationError('unsupported_mutation_protocol', 'The registered preparer does not support this mutation target.', `Request ${row.request_id} (${row.operation}) was accepted by a gbrain version whose preparer this one lacks, so it has not run. Run gbrain upgrade on every host that serves this brain; the request stays journaled and resumes after the upgrade.`);
+    if (registered.target !== (row.target_kind ?? 'page')) throw new OperationError('unsupported_mutation_protocol', 'The registered preparer does not support this mutation target.', `Request ${row.request_id} (${row.operation}) was accepted by a tenxbrain version whose preparer this one lacks, so it has not run. Run tenxbrain upgrade on every host that serves this brain; the request stays journaled and resumes after the upgrade.`);
     return registered.prepare(e, row, cfg, signal, clock);
   }
   if (row.target_kind === 'skill_bundle') {
     if (['put_skill', 'delete_skill', 'put_skill_git', 'delete_skill_git'].includes(row.operation)) return (await import('../shared-skills/publication.ts')).prepareSharedSkillMutation(e, row, cfg);
-    throw new OperationError('unsupported_mutation_protocol', 'No compatible skill mutation preparer is registered.', `Request ${row.request_id} (${row.operation}) was accepted by a gbrain version whose preparer this one lacks, so it has not run. Run gbrain upgrade on every host that serves this brain; the request stays journaled and resumes after the upgrade.`);
+    throw new OperationError('unsupported_mutation_protocol', 'No compatible skill mutation preparer is registered.', `Request ${row.request_id} (${row.operation}) was accepted by a tenxbrain version whose preparer this one lacks, so it has not run. Run tenxbrain upgrade on every host that serves this brain; the request stays journaled and resumes after the upgrade.`);
   }
   if (row.operation === 'submit_job' && String(row.intent?.kind).startsWith('managed_atom_')) return (await import('./atom-maintenance.ts')).prepareManagedAtomMutation(e, row, cfg);
   if (row.operation === 'submit_job' && row.intent?.kind === 'managed_generation_activate') return (await import('../generations/managed.ts')).prepareGenerationActivation(e, row);
@@ -132,7 +132,7 @@ async function prepareByOperation(e: BrainEngine, row: WriteRequest, cfg: GBrain
   if (row.operation === 'append_page') return (await import('./page-upload.ts')).withStagedBodyIf(e, row, async () => (await import('./page-append.ts')).prepareAppendMutation(e, row, cfg, signal, clock));
   if (['put_page','capture','delete_page','restore_page','revert_version','edit_page'].includes(row.operation)) return withValidTimeAdvisory(row, withChangeReason(row, await withSupersedes(row, await preparePageMutation(e, row, cfg, undefined, signal,
     { coordinated: await writeSwitchOn(e, 'single_write_group').catch(() => true), clock, boundedChunkWrites: true }))));
-  throw new OperationError('unsupported_mutation_protocol', 'No compatible mutation preparer is registered for this operation.', `Request ${row.request_id} (${row.operation}) was accepted by a gbrain version whose preparer this one lacks, so it has not run. Run gbrain upgrade on every host that serves this brain; the request stays journaled and resumes after the upgrade.`);
+  throw new OperationError('unsupported_mutation_protocol', 'No compatible mutation preparer is registered for this operation.', `Request ${row.request_id} (${row.operation}) was accepted by a tenxbrain version whose preparer this one lacks, so it has not run. Run tenxbrain upgrade on every host that serves this brain; the request stays journaled and resumes after the upgrade.`);
 }
 /**
  * #6317 (B1): starts this process's consumer, synchronously. A `serve` and every short-lived foreground command (`put`,
@@ -140,7 +140,7 @@ async function prepareByOperation(e: BrainEngine, row: WriteRequest, cfg: GBrain
  * `autopilot`, `mcp`) get a `WaiterOnlyConsumer` that probes the host's consumer rows on its first tick and settles to
  * full or waiter-only (consumer-election.ts). Either way the returned object has the consumer's whole surface.
  */
-export function startPersistenceConsumer(engine: BrainEngine, config: GBrainConfig): PersistenceConsumerLike {
+export function startPersistenceConsumer(engine: BrainEngine, config: TenxBrainConfig): PersistenceConsumerLike {
   const prior = services.get(engine);
   if (prior) {
     if (prior.stopping) {
@@ -225,7 +225,7 @@ export function foregroundWriteCompletions(engine: BrainEngine, worktreeId: stri
   return services.get(engine)?.consumer.foregroundCompletions(worktreeId) ?? 0;
 }
 /** The config this process's consumer prepares writes with (its first caller's); undefined when none is running. */
-export function persistenceConsumerConfig(engine: BrainEngine): GBrainConfig | undefined {
+export function persistenceConsumerConfig(engine: BrainEngine): TenxBrainConfig | undefined {
   const service = services.get(engine);
   return service && !service.stopping ? service.consumer.config : undefined;
 }
@@ -259,7 +259,7 @@ export type WriteWait =
  * classified (`read_failed`) instead of reading as a still-pending write.
  * The waiter never owns a provider, database connection, or kernel lock.
  */
-export async function awaitWrite(engine: BrainEngine, row: WriteRequest, config: GBrainConfig,
+export async function awaitWrite(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig,
   opts: { waitMs?: number; signal?: AbortSignal; whileHeldMs?: number } = {}): Promise<WriteWait> {
   if (isTerminal(row)) return { kind: 'terminal', row };
   // PR B: a write deferred behind a refresh still running (GST-1582: or an import not landed) cannot publish before it ends,
@@ -362,7 +362,7 @@ export async function awaitWrite(engine: BrainEngine, row: WriteRequest, config:
     if (owner) observedOwners.set(row, owner);
   }
   const cause = BLOCKED_WRITE_REASONS.find(reason => reason === row.blocked_reason);
-  if (cause) return { kind: 'blocked', row, request_id: row.request_id, cause, command: `gbrain sources writer status ${row.source_id} --json` };
+  if (cause) return { kind: 'blocked', row, request_id: row.request_id, cause, command: `tenxbrain sources writer status ${row.source_id} --json` };
   return { kind: 'pending', row };
 }
 /** At most four progress reads per engine; concurrent waiters on one request share a read. */
@@ -388,7 +388,7 @@ async function readProgress(engine: BrainEngine, id: string, remaining: number):
   })]).finally(() => { if (timer) clearTimeout(timer); });
 }
 /** Compatibility form of `awaitWrite`: the latest row, terminal or still pending. */
-export async function waitForWrite(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, waitMs = 5000, signal?: AbortSignal): Promise<WriteRequest> {
+export async function waitForWrite(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, waitMs = 5000, signal?: AbortSignal): Promise<WriteRequest> {
   return (await awaitWrite(engine, row, config, { waitMs, ...(signal ? { signal } : {}) })).row;
 }
 /**
@@ -396,7 +396,7 @@ export async function waitForWrite(engine: BrainEngine, row: WriteRequest, confi
  * before a grouped publication settles them together; waiting one after
  * another left all but the first to the progress polls.
  */
-export async function waitForWrites(engine: BrainEngine, rows: readonly WriteRequest[], config: GBrainConfig, waitMs = 5000): Promise<WriteRequest[]> {
+export async function waitForWrites(engine: BrainEngine, rows: readonly WriteRequest[], config: TenxBrainConfig, waitMs = 5000): Promise<WriteRequest[]> {
   return Promise.all(rows.map(row => waitForWrite(engine, row, config, waitMs)));
 }
 /** B4: what a terminal receipt means for the caller, without guessing a mutation. */
@@ -467,15 +467,15 @@ export function writeResponse(row: WriteRequest, hints: { retryAfterMs?: number 
   const trustRef = isTerminal(row) && reason === 'trust_lowering_refused' ? storedTrustLoweringRefusal(row) : undefined;
   if (trustRef) Object.assign(error, { suggestion: trustRef.suggestion, why: trustRef.why, docs: trustRef.docs, ...(trustRef.detail ? { detail: trustRef.detail } : {}), ...(trustRef.fix ? { fix: trustRef.fix } : {}) });
   // GST-2462 (D2): a page whose file left git can still be narrowed: name the page rule, not only the ghost-page repair (which deletes it).
-  if (isTerminal(row) && reason === 'source_changed' && (row.error_detail as { origin?: unknown } | null | undefined)?.origin === 'canonical_file_missing') error.suggestion = `${error.suggestion} The page's file is gone, so a visibility edit cannot publish; to narrow who reads it without restoring the file, add a page rule on the brain host: gbrain access rule add --slug ${row.slug} --readers <member> --source ${row.source_id} (it previews; --yes applies, and removing the rule undoes it). See docs/guides/write-refusals.md#canonical_file_missing.`;
+  if (isTerminal(row) && reason === 'source_changed' && (row.error_detail as { origin?: unknown } | null | undefined)?.origin === 'canonical_file_missing') error.suggestion = `${error.suggestion} The page's file is gone, so a visibility edit cannot publish; to narrow who reads it without restoring the file, add a page rule on the brain host: tenxbrain access rule add --slug ${row.slug} --readers <member> --source ${row.source_id} (it previews; --yes applies, and removing the rule undoes it). See docs/guides/write-refusals.md#canonical_file_missing.`;
   // #6317 (B1b): a waiter-only process names the owner that publishes for it, so the caller is told who holds the write instead of polling blind.
   if (!isTerminal(row) && hints.waiterOnlyOwner) {
     const owner = hints.waiterOnlyOwner;
     const claim = receipt.diagnostic as { claim?: { stall?: { step?: string | null } } } | undefined;
     error.why = `${error.why} This process runs no consumer of its own: the ${owner.kind} process (pid ${owner.pid}) on this host owns publication${claim?.claim?.stall?.step ? `, and its claim is stalled on step ${claim.claim.stall.step}` : ''}.`;
-    error.fix = { argv: ['gbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    error.fix = { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Read-only: names the owner process, the running claim\'s step and every write waiting behind it.',
-      verify: { argv: ['gbrain', 'doctor', '--json'] } };
+      verify: { argv: ['tenxbrain', 'doctor', '--json'] } };
   }
   if (content) {
     if (content.code !== reason) error.canonical = content.code;

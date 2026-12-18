@@ -31,7 +31,7 @@ describe.skipIf(!url)('Postgres acquisition tokens and short control transaction
     const first = (await tryAcquireDbLock(engine, 'fixture-pg-cleanup-aba'))!;
     const snapshot = (await inspectLock(engine, first.id))!;
     try {
-      await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquisition_token = gen_random_uuid(), last_refreshed_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, [first.id]);
+      await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquisition_token = gen_random_uuid(), last_refreshed_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, [first.id]);
       expect((await deleteLockRow(engine, first.id, snapshot.holder_pid, snapshot.acquisition_token)).deleted).toBe(false);
       expect((await deleteLockRowExact(engine, first.id, snapshot.holder_pid, snapshot.acquisition_token)).deleted).toBe(false);
       expect((await deleteLockRowIfStale(engine, first.id, snapshot.holder_pid, 1, snapshot.acquisition_token)).deleted).toBe(false);
@@ -40,7 +40,7 @@ describe.skipIf(!url)('Postgres acquisition tokens and short control transaction
       expect((await inspectLock(engine, first.id))!.acquisition_token).not.toBe(snapshot.acquisition_token);
     } finally {
       await first.release();
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id = $1', [first.id]);
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [first.id]);
     }
   });
 });

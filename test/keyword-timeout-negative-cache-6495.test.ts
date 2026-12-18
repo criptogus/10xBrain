@@ -276,11 +276,11 @@ describe('keyword timeout negative cache: the hybrid keyword arm', () => {
     const notice = degradedRecallNotice([{ stage: 'keyword_arm_failed', reason: 'skipped_after_timeout' }], { transport: 'stdio' })!;
     expect(notice.why).toContain('keyword_arm_failed: skipped_after_timeout');
     expect(notice.why).toContain(KEYWORD_TIMEOUT_NEGATIVE_CACHE_KEY);
-    expect(notice.fix?.argv).toEqual(['gbrain', 'doctor', '--only', 'keyword_plan', '--json']);
-    expect(notice.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'keyword_plan', '--json']);
+    expect(notice.fix?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'keyword_plan', '--json']);
+    expect(notice.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'keyword_plan', '--json']);
     const plain = degradedRecallNotice([{ stage: 'keyword_arm_failed', reason: 'timeout' }], { transport: 'stdio' })!;
     expect(plain.why).not.toContain('skipped');
-    expect(plain.fix?.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(plain.fix?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
   });
 });
 
@@ -292,7 +292,7 @@ describe('keyword timeout negative cache: config, registry and doctor', () => {
       expect(keywordTimeoutNegativeCacheValueProblem(bad)).toBe(
         `${KEYWORD_TIMEOUT_NEGATIVE_CACHE_KEY} must be an integer number of seconds from 0 (off) to 86400 (got '${bad}'). Nothing was written.`);
     }
-    expect(CODES.keyword_skipped_after_timeout.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'keyword_plan', '--json']);
+    expect(CODES.keyword_skipped_after_timeout.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'keyword_plan', '--json']);
   });
 
   test('doctor keyword_plan reads the counter row into details.negative_cache and names it', async () => {

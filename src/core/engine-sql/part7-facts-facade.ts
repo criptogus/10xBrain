@@ -66,7 +66,7 @@ export class Part7FactsSqlMembers {
   lockApprovedFacts(sourceId: string, factIds: readonly number[]) { return repairApplies.lockApprovedFacts(this.factsPurgeRaw, sourceId, factIds); }
   expireApprovedFacts(sourceId: string, factIds: readonly number[]) { return repairApplies.expireApprovedFacts(this.factsPurgeRaw, sourceId, factIds); }
   replaceVersionChangeReasons(sourceId: string, rows: ReadonlyArray<{ id: number; reason: string }>, replacement: string) { return versionReasons.replaceVersionChangeReasons(this.factsPurgeRaw, sourceId, rows, replacement); }
-  // Exact-21 (7.4): the repair members the gbrain repair applies close.
+  // Exact-21 (7.4): the repair members the tenxbrain repair applies close.
   supersedeDuplicateFacts(sourceId: string, factIds: readonly number[], keptId: number, visibility: string, fingerprint: string) { return repairApplies.supersedeDuplicateFacts(this.factsPurgeRaw, sourceId, factIds, keptId, visibility, fingerprint); }
   linkStruckDuplicateFacts(sourceId: string, factIds: readonly number[], keptId: number) { return repairApplies.linkStruckDuplicateFacts(this.factsPurgeRaw, sourceId, factIds, keptId); }
   restoreExtractorFact(sourceId: string, id: number, rowNum: number, expiredAt: string) { return repairApplies.restoreExtractorFact(this.factsPurgeRaw, sourceId, id, rowNum, expiredAt); }

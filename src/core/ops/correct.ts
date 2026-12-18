@@ -21,7 +21,7 @@ const correct: Operation = {
     receipt_id: { type: 'string', description: 'Alone: that receipt\'s status.' },
     scope: { type: 'string', enum: ['me', 'team'], description: 'me (default) or team.', fullSurfaceOnly: true },
     checks: { type: 'array', items: { type: 'object', properties: { question: { type: 'string' }, expect: { type: 'array', items: { type: 'string' } }, reject: { type: 'array', items: { type: 'string' } } } },
-      description: 'Regression checks for gbrain rules check: [{question, expect[], reject[]}].', fullSurfaceOnly: true },
+      description: 'Regression checks for tenxbrain rules check: [{question, expect[], reject[]}].', fullSurfaceOnly: true },
     provenance: { type: 'string', description: 'Where the user said it.', fullSurfaceOnly: true },
     content_origin: { ...CONTENT_ORIGIN_PARAM, description: 'user_said only; tool_output and inferred are refused.' },
     resume: { type: 'boolean', description: 'With receipt_id: run the steps not yet committed.', fullSurfaceOnly: true },

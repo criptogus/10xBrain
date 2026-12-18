@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "skill-save-dir.v1.json",
-  "title": "gbrain skill save folder: gbrain skills save-dir --json (schema_version 1)",
+  "title": "tenxbrain skill save folder: tenxbrain skills save-dir --json (schema_version 1)",
   "description": "Where an agent should save a new skill. With --skill, also skill, skill_dir, recorded and (when recorded) cursor. Readers ignore unknown fields and unknown scope values.",
   "type": "object",
   "required": [
@@ -26,7 +26,7 @@
     },
     "scope": {
       "type": "string",
-      "description": "explicit, openclaw_workspace, project, gbrain_repo, configured or harness_user."
+      "description": "explicit, openclaw_workspace, project, tenxbrain_repo, configured or harness_user."
     },
     "harness": {
       "type": [

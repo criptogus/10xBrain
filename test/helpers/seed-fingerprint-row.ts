@@ -1,4 +1,4 @@
-import fixture from '../../rust/crates/gbrain-store/tests/fixtures/fact_fingerprints.json' with { type: 'json' };
+import fixture from '../../rust/crates/tenxbrain-store/tests/fixtures/fact_fingerprints.json' with { type: 'json' };
 
 /**
  * The row a C.UTF-8 primary with this build's fingerprint functions returns for SEED_FINGERPRINT_CONTEXT_SQL.
@@ -28,5 +28,5 @@ export function foldTableRows(ref: { lower: Array<[number, number]>; space: numb
  */
 export function fingerprintRow(sql: string, row: Record<string, string> = NATIVE_FINGERPRINT_ROW): Record<string, unknown>[] | null {
   if (/generate_series\(1, 1114111\)/.test(sql)) return foldTableRows();
-  return /gbrain_fact_fingerprint/.test(sql) ? [row] : null;
+  return /tenxbrain_fact_fingerprint/.test(sql) ? [row] : null;
 }

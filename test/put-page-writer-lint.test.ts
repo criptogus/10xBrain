@@ -226,9 +226,9 @@ describe('put_page writer_lint payload (PGLite e2e)', () => {
   test('findings past the cap → errors-first top 5, truncation flag, histogram, hints', async () => {
     await engine.setConfig('writer.lint_on_put_page', 'true');
     // 6 uncited factual paragraphs (citation errors) + 1 mailto bullet (link
-    // warning). The local lint log writes under GBRAIN_HOME — point it at tmp.
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-lint-home-'));
-    const r = await withEnv({ GBRAIN_HOME: home }, async () =>
+    // warning). The local lint log writes under TENX_HOME — point it at tmp.
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-lint-home-'));
+    const r = await withEnv({ TENX_HOME: home }, async () =>
       await put_page.handler(makeCtx(), {
         slug: 'notes/dirty',
         content: page(`${SIX_UNCITED_PARAGRAPHS}\n\n- [contact](mailto:someone@example.com)`),

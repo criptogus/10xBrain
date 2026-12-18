@@ -8,7 +8,7 @@
  *    test/engine-parity/harness.ts).
  *  - Regression: an engine that drifts on config upsert/unset/prefix-listing
  *    (LIKE escaping), on counter arithmetic in getStats/getHealth, or on
- *    ingest-log scoping — the surfaces `gbrain stats`, `doctor` and every
+ *    ingest-log scoping — the surfaces `tenxbrain stats`, `doctor` and every
  *    config-driven feature read.
  *  - Why existing coverage misses it: test/e2e/engine-parity.test.ts skips
  *    entirely without Postgres and does not exercise config or ingest log;

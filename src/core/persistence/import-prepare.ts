@@ -5,7 +5,7 @@ import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { tagImportOriginUri } from '../duplicate-import-check.ts';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { Page } from '../types.ts';
 import { ownerGateInput, ownerImportTrust } from '../trust/channel.ts';
 import { importCodeFile, importFromContent, importImageFile, isImageFilePath, MAX_IMAGE_BYTES, verifyPageReadable } from '../import-file.ts';
@@ -58,12 +58,12 @@ export interface ManagedImportIntent extends Record<string, unknown> {
 }
 
 const reimportFix = (inputPath: string, sourceId: string): Action => ({
-  argv: ['gbrain', 'import', inputPath, '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
+  argv: ['tenxbrain', 'import', inputPath, '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
   why: `Re-reads the file as it is now and imports it into source ${sourceId} under a new request through its canonical owner.`,
 });
 /** A Markdown file over the single-string ceiling imports only from its place in the source root: the user moves it there, then imports it. */
 const moveIntoSourceFix = (inputPath: string, target: string, sourceId: string): Action => ({
-  argv: ['gbrain', 'import', target, '--source', sourceId], consent: [], actor: 'user', requires_exclusive: false,
+  argv: ['tenxbrain', 'import', target, '--source', sourceId], consent: [], actor: 'user', requires_exclusive: false,
   user_message: `Move ${inputPath} to ${target}, inside source ${sourceId}'s root, then run this command.`,
   why: `A file over the single-string import limit imports only from its place inside the source root, since its canonical file is never rewritten; this imports it from ${target}.`,
 });
@@ -73,9 +73,9 @@ function outsideRootTooLarge(inputPath: string, target: string, sourceId: string
     suggestion, { fix });
 }
 const receiptFix = (row: WriteRequest): Action => readFix('Reads the import request\'s durable receipt: its state and recorded error, read-only.',
-  { argv: ['gbrain', 'write-request', '--', row.request_id] });
+  { argv: ['tenxbrain', 'write-request', '--', row.request_id] });
 const ownerStatusFix = (sourceId: string): Action => readFix(`Shows source ${sourceId}'s canonical owner and its state, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 
 export function readImportBytes(path: string): Buffer {
   if (realpathSync(path) !== resolve(path) || !lstatSync(path).isFile()) {
@@ -101,7 +101,7 @@ function managedImportRefusal(refusal: ContentRefusal, sourcePath: string): Oper
     : refusal.code === 'readers_noncanonical' ? `Write the readers key of ${sourcePath} as readable_by (lowercase, with an underscore) on its own frontmatter line, remove any other spelling, then import it again. ${READERS_FIX_EFFECT}`
     : refusal.code === 'tag_too_long' ? `Shorten the tag the message names in ${sourcePath}, or split it into shorter tags, then import it again.`
     : refusal.code === 'slug_too_long' ? `Move ${sourcePath} to a shorter path (or give it a shorter slug: line) so its slug is at most 255 characters, then import it again.`
-    : `Fix line ${refusal.line ?? '?'} of ${sourcePath}${refusal.key ? ` (key "${refusal.key}")` : ''}: one line per key with its whole value quoted. Run gbrain frontmatter validate on the file to see every problem, then import it again.`;
+    : `Fix line ${refusal.line ?? '?'} of ${sourcePath}${refusal.key ? ` (key "${refusal.key}")` : ''}: one line per key with its whole value quoted. Run tenxbrain frontmatter validate on the file to see every problem, then import it again.`;
   return contentRefusalError(refusal, suggestion, { legacy_error: 'invalid_params' });
 }
 
@@ -119,7 +119,7 @@ function managedImportPathChecks(sourcePath: string): void {
 export function reservedSkillPathRefusal(path: string): OperationError | null {
   if (!isReservedSkillBundlePath(path)) return null;
   return opError('skill_bundle_required', 'Import cannot publish skill paths. Use the shared skill publisher.',
-    `${path} is a reserved skill path, so import skipped it. Publish skills with put_skill (CLI: gbrain put-skill) and the catalog expected_revision; skill text imported as knowledge is never published as instructions.`);
+    `${path} is a reserved skill path, so import skipped it. Publish skills with put_skill (CLI: tenxbrain put-skill) and the catalog expected_revision; skill text imported as knowledge is never published as instructions.`);
 }
 
 export function managedImportContent(sourcePath: string, bytes: Buffer, activePack?: ImportPack): { slug: string; content: string; frontmatter_recovery?: { quoted: boolean; comment_value: boolean } } {
@@ -179,9 +179,9 @@ export async function managedStreamedIdentity(sourcePath: string, input: string,
 export async function assertImportPaths(engine: BrainEngine, sourceId: string, root: string, input: string, target: string): Promise<void> {
   if (await getCompanyBrainProfile(engine, sourceId)) throw opError('profile_incompatible', 'Company-brain sources require approved committed ingestion and never accept ordinary import writeback.',
     `Source ${sourceId} ingests only committed content under its approved company-brain profile. Commit the file to that source's repository and sync it, or import it into a different source.`,
-    { fix: { argv: ['gbrain', 'sync', '--no-pull', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
+    { fix: { argv: ['tenxbrain', 'sync', '--no-pull', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
       why: `Imports source ${sourceId}'s committed checkout through its approved ingestion; uncommitted files are not read.`,
-      verify: { argv: ['gbrain', 'sources', 'status', '--json'] } } });
+      verify: { argv: ['tenxbrain', 'sources', 'status', '--json'] } } });
   if (!isWriteTargetContained(target, root)) throw opError('source_changed', 'The import target escapes its canonical source root.',
     `The file would land outside source ${sourceId}'s canonical root (a symlinked directory or a path with ".."), so nothing was imported. Import it from a real path inside the source.`,
     { fix: ownerStatusFix(sourceId) });
@@ -200,7 +200,7 @@ export async function assertImportPaths(engine: BrainEngine, sourceId: string, r
         if (rel === '' || !isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`)) {
           throw opError('source_changed', 'The import path belongs to a different registered source. Select that source explicitly.',
             `${path === input ? 'The file' : 'Its target'} sits inside source ${source.id}'s root, not ${sourceId}'s; nothing was imported. Import it into ${source.id} with --source ${source.id}.`,
-            { fix: { argv: ['gbrain', 'import', input, '--source', source.id], consent: [], actor: 'agent', requires_exclusive: false,
+            { fix: { argv: ['tenxbrain', 'import', input, '--source', source.id], consent: [], actor: 'agent', requires_exclusive: false,
               why: `Imports the file into source ${source.id}, which owns its path.` } });
         }
       }
@@ -215,7 +215,7 @@ export async function assertImportPaths(engine: BrainEngine, sourceId: string, r
  * no-op kernel re-checks the page revision, so a skip still rests on all of them; anything else is admitted
  * and prepared again in full by its publication.
  */
-export async function prepareManagedImportMutation(engine: BrainEngine, row: WriteRequest, _config: GBrainConfig,
+export async function prepareManagedImportMutation(engine: BrainEngine, row: WriteRequest, _config: TenxBrainConfig,
   screen?: { snapshot: PageSnapshot | null }): Promise<PreparedMutation> {
   const p = row.intent as ManagedImportIntent | null;
   if (row.authority.remote || row.principal_kind !== 'local_cli') throw trustedCliRequired('Filesystem import requires a trusted local CLI writer.');
@@ -223,7 +223,7 @@ export async function prepareManagedImportMutation(engine: BrainEngine, row: Wri
   const refValid = !!bodyRef && bodyRef.kind === 'input_file' && bodyRef.input_path === p!.inputPath && typeof bodyRef.sha256 === 'string' && Number.isSafeInteger(bodyRef.bytes);
   if (!p || p.kind !== 'managed_file_import' || (typeof p.content === 'string' ? bodyRef !== undefined : !refValid) || typeof p.inputPath !== 'string' || typeof p.sourcePath !== 'string') {
     throw opError('invalid_params', 'The durable file import intent is incomplete.',
-      `Import request ${row.request_id} in source ${row.source_id} has no complete file intent, so it published nothing. Read its receipt, then import the file again with gbrain import --source ${row.source_id}.`,
+      `Import request ${row.request_id} in source ${row.source_id} has no complete file intent, so it published nothing. Read its receipt, then import the file again with tenxbrain import --source ${row.source_id}.`,
       { fix: receiptFix(row) });
   }
   const binding = await getWorktreeBinding(engine, row.source_id);
@@ -345,7 +345,7 @@ function assertImportBaseSnapshot(row: WriteRequest, p: ManagedImportIntent, sna
     throw opError('page_identity_changed', 'The imported path no longer names the accepted page.',
       `Page ${row.slug} in source ${row.source_id} was replaced, removed, or now maps to a different file than ${p.sourcePath}, so import request ${row.request_id} published nothing. Read the page before importing the file again.`,
       { fix: readFix(`Shows which page holds ${row.slug} in source ${row.source_id} now, with its source path and revision.`,
-        { argv: ['gbrain', 'get', '--source', row.source_id, '--', row.slug] }) });
+        { argv: ['tenxbrain', 'get', '--source', row.source_id, '--', row.slug] }) });
   }
 }
 

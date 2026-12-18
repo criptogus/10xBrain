@@ -18,7 +18,7 @@
 // This walker counts BOTH static and dynamic relative imports, so those
 // lazy seams are reachable by construction.
 //
-// Self-test seam: argv[2] (or GBRAIN_GUARD_ROOT) points at a fixture tree;
+// Self-test seam: argv[2] (or TENX_GUARD_ROOT) points at a fixture tree;
 // in fixture mode the entries are `src/entry*.ts`, the hard-orphan
 // allowlist is empty, and the permitted test-only set is read from
 // `<root>/permitted-test-only.json` (absent = empty), so
@@ -31,8 +31,8 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 
-const root = process.argv[2] || process.env.GBRAIN_GUARD_ROOT || '.';
-const fixtureMode = !!(process.argv[2] || process.env.GBRAIN_GUARD_ROOT);
+const root = process.argv[2] || process.env.TENX_GUARD_ROOT || '.';
+const fixtureMode = !!(process.argv[2] || process.env.TENX_GUARD_ROOT);
 
 const RERUN = 'bun run check:orphan-modules';
 const DOCS = 'docs/TESTING.md#orphan-module-guard';
@@ -66,7 +66,7 @@ const PERMITTED_TEST_ONLY = [
   { path: 'src/core/oidc/jwt.ts', reason: 'held: external OIDC library (GST-6451 PR 1) lands inert ahead of PR 2 POST /mcp and HTTP routing wiring; PR 2 removes these entries when wiring the first caller' },
   { path: 'src/core/oidc/verifier.ts', reason: 'held: external OIDC library (GST-6451 PR 1) lands inert ahead of PR 2 POST /mcp and HTTP routing wiring; PR 2 removes these entries when wiring the first caller' },
   { path: 'src/eval/longmemeval/diagnostics.ts', reason: 'script-reachable' },
-  { path: 'src/eval/longmemeval/evidence-brief.ts', reason: 'held: eval-only wave 1 brief builder (10x memory advantage plan A3), loaded by path from gbrain-evals eval/runner/pilot; product wiring is plan item A8, conditional on the A5 pilot' },
+  { path: 'src/eval/longmemeval/evidence-brief.ts', reason: 'held: eval-only wave 1 brief builder (10x memory advantage plan A3), loaded by path from tenxbrain-evals eval/runner/pilot; product wiring is plan item A8, conditional on the A5 pilot' },
   { path: 'src/eval/longmemeval/evidence-packet.ts', reason: 'script-reachable' },
   { path: 'src/eval/longmemeval/locomo.ts', reason: 'script-reachable' },
   { path: 'src/core/write-gate-scan.ts', reason: 'script-reachable' },
@@ -78,7 +78,7 @@ const PERMITTED_TEST_ONLY = [
   { path: 'src/core/progressive-batch/retrofit-wrap.ts', reason: 'held: progressive-batch re-compose item still open in TODOS.md' },
   { path: 'src/core/progressive-batch/stage-report.ts', reason: 'held: progressive-batch re-compose item still open in TODOS.md' },
   { path: 'src/commands/sources-writer-movement.ts', reason: 'held: released updaters from about v0.60.150 to v0.60.248 import this path into the old process after the swap, so it stays a leaf no current runtime imports (GST-2688, test/upgrade-old-updater-leaf.test.ts)' },
-  { path: 'src/core/ingestion/daemon.ts', reason: 'held: ingestion cluster awaits a wire-up vs delete product decision (public gbrain/ingestion export, docs/guides/data-ingestion.md)' },
+  { path: 'src/core/ingestion/daemon.ts', reason: 'held: ingestion cluster awaits a wire-up vs delete product decision (public tenxbrain/ingestion export, docs/guides/data-ingestion.md)' },
   { path: 'src/core/ingestion/dedup.ts', reason: 'held: ingestion cluster awaits a wire-up vs delete product decision' },
   { path: 'src/core/ingestion/skillpack-load.ts', reason: 'held: ingestion cluster awaits a wire-up vs delete product decision' },
   { path: 'src/core/ingestion/sources/file-watcher.ts', reason: 'held: ingestion cluster awaits a wire-up vs delete product decision' },

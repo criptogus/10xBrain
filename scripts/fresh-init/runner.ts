@@ -21,7 +21,7 @@ const STEPS = [
 
 export async function runReport(out: string): Promise<ProbeRow[]> {
   const start = Date.now();
-  const scratch = mkdtempSync('/var/tmp/gbrain-fresh-init-');
+  const scratch = mkdtempSync('/var/tmp/tenxbrain-fresh-init-');
   const corpus = join(scratch, 'corpus');
   const rows: ProbeRow[] = [];
   const publish = () => {
@@ -36,9 +36,9 @@ export async function runReport(out: string): Promise<ProbeRow[]> {
     const inputs = Array.isArray(body.input) ? body.input : [body.input];
     return Response.json({ model: 'all-minilm', data: inputs.map((text, index) => ({ index, embedding: fixedVector(text) })), usage: { prompt_tokens: inputs.length, total_tokens: inputs.length } });
   } });
-  const env = (home: string): Record<string, string> => ({ HOME: home, GBRAIN_HOME: '', TMPDIR: join(home, 'tmp'), PATH: process.env.PATH ?? '', LANG: 'C.UTF-8', TZ: 'UTC',
-    OLLAMA_BASE_URL: `http://127.0.0.1:${embedder.port}/v1`, GBRAIN_NO_ONBOARD_NUDGE: '1',
-    ...(process.env.GBRAIN_RUST_ENGINE_ADDON ? { GBRAIN_RUST_ENGINE_ADDON: process.env.GBRAIN_RUST_ENGINE_ADDON } : {}) });
+  const env = (home: string): Record<string, string> => ({ HOME: home, TENX_HOME: '', TMPDIR: join(home, 'tmp'), PATH: process.env.PATH ?? '', LANG: 'C.UTF-8', TZ: 'UTC',
+    OLLAMA_BASE_URL: `http://127.0.0.1:${embedder.port}/v1`, TENX_NO_ONBOARD_NUDGE: '1',
+    ...(process.env.TENX_RUST_ENGINE_ADDON ? { TENX_RUST_ENGINE_ADDON: process.env.TENX_RUST_ENGINE_ADDON } : {}) });
   type Run = { code: number; stdout: string; stderr: string };
   /** Classify on all output, judge known answers on stdout, and publish only the final outcome. */
   const record = (arm: string, surface: ProbeRow['surface'], verb: string, run: Run, ms: number, home: string, problem?: (stdout: string) => string | undefined) => {

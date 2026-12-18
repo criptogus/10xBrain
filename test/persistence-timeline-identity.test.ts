@@ -11,7 +11,7 @@ import { withCoordinatedWrite } from '../src/core/persistence/context.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-timeline-identity-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-timeline-identity-'));
 const sourceId = 'timeline-identity-test';
 let engine: PGLiteEngine;
 let ctx: OperationContext;

@@ -16,7 +16,7 @@ const DOC_PATH = join(REPO_ROOT, CLI_REFERENCE_PATH);
 
 const tempDirs: string[] = [];
 function makeTmpDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-cli-ref-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-ref-test-'));
   tempDirs.push(dir);
   return dir;
 }
@@ -79,23 +79,23 @@ describe('docs/CLI_REFERENCE.md generator', () => {
     const doc = readFileSync(DOC_PATH, 'utf8');
     expect(doc).not.toContain('\\`');
     for (const cmd of [
-      'gbrain setup',
-      'gbrain telemetry',
-      'gbrain export',
-      'gbrain reindex-search-vector',
-      'gbrain code-callers',
-      'gbrain code-callees',
-      'gbrain batch',
+      'tenxbrain setup',
+      'tenxbrain telemetry',
+      'tenxbrain export',
+      'tenxbrain reindex-search-vector',
+      'tenxbrain code-callers',
+      'tenxbrain code-callees',
+      'tenxbrain batch',
     ]) {
       const row = doc.split('\n').find((l) => l.startsWith('| `' + cmd + '` |'));
       expect(row).toBeDefined();
       expect(row!).not.toContain('Run `' + cmd + ' --help`');
     }
-    const setupRow = doc.split('\n').find((l) => l.startsWith('| `gbrain setup` |'));
+    const setupRow = doc.split('\n').find((l) => l.startsWith('| `tenxbrain setup` |'));
     expect(setupRow).toContain('claude-code');
     expect(setupRow).toContain('codex');
     expect(setupRow).toContain('verify');
-    const batchRow = doc.split('\n').find((l) => l.startsWith('| `gbrain batch` |'));
+    const batchRow = doc.split('\n').find((l) => l.startsWith('| `tenxbrain batch` |'));
     expect(batchRow).toContain('—');
   });
 
@@ -108,8 +108,8 @@ describe('docs/CLI_REFERENCE.md generator', () => {
   test('supports short flags and rejects malformed or unmatched cli-flag entries', () => {
     const validSurface: PublicSurface = {
       version: 1,
-      'cli-command': ['gbrain status'],
-      'cli-flag': ['gbrain status -q', 'gbrain status --json'],
+      'cli-command': ['tenxbrain status'],
+      'cli-flag': ['tenxbrain status -q', 'tenxbrain status --json'],
       'mcp-tool': [],
       'mcp-param': [],
       'json-field': [],
@@ -122,21 +122,21 @@ describe('docs/CLI_REFERENCE.md generator', () => {
     expect(() =>
       renderCliReferenceMarkdown({
         ...validSurface,
-        'cli-flag': ['gbrain status json'],
+        'cli-flag': ['tenxbrain status json'],
       }),
     ).toThrow(/Malformed or unmatched cli-flag/);
 
     expect(() =>
       renderCliReferenceMarkdown({
         ...validSurface,
-        'cli-flag': ['gbrain nonexistent --json'],
+        'cli-flag': ['tenxbrain nonexistent --json'],
       }),
     ).toThrow(/Malformed or unmatched cli-flag/);
 
     expect(() =>
       renderCliReferenceMarkdown({
         ...validSurface,
-        'cli-flag': ['gbrain status --bad flag'],
+        'cli-flag': ['tenxbrain status --bad flag'],
       }),
     ).toThrow(/Malformed flag token/);
   });
@@ -150,11 +150,11 @@ describe('docs/CLI_REFERENCE.md generator', () => {
 
     const surface: PublicSurface = {
       version: 1,
-      'cli-command': ['gbrain status', 'gbrain query'],
-      'cli-flag': ['gbrain query --json'],
+      'cli-command': ['tenxbrain status', 'tenxbrain query'],
+      'cli-flag': ['tenxbrain query --json'],
       'mcp-tool': [],
       'mcp-param': [],
-      'json-field': ['gbrain status --json .healthy'],
+      'json-field': ['tenxbrain status --json .healthy'],
       'config-key': ['search.mode', 'engine'],
       'exit-code': { invalid_params: 2, not_found: 4 },
     };

@@ -87,7 +87,7 @@ export interface SyncStatusError extends SyncFaultVerdict {
   slug?: string;
   path?: string;
   /**
-   * The write request the failure's receipt belongs to (`gbrain write-request <id>`). GBRA-287: null when the run stopped
+   * The write request the failure's receipt belongs to (`tenxbrain write-request <id>`). GBRA-287: null when the run stopped
    * in its discovery, freeze or admission phase before any request was admitted, so there is no receipt, root request
    * (`root_cause`) or `write_error_detail` to read; `phase`, `code` and `message` name the error.
    */
@@ -145,9 +145,9 @@ export interface SyncStatus {
   last_sync_at: string | null;
   last_committed_at: string | null;
   /**
-   * GST-3329: whether autopilot's per-source cycle, the freshness loop and `gbrain sync --all` sync this source. Off when
-   * `config.syncEnabled` is false (`gbrain sources set-sync <id> off`): they skip it without a log line, and only an explicit
-   * `gbrain sync --source <id>` runs it. When off, `why` says so and `fix` is the read-only preview that turns it back on.
+   * GST-3329: whether autopilot's per-source cycle, the freshness loop and `tenxbrain sync --all` sync this source. Off when
+   * `config.syncEnabled` is false (`tenxbrain sources set-sync <id> off`): they skip it without a log line, and only an explicit
+   * `tenxbrain sync --source <id>` runs it. When off, `why` says so and `fix` is the read-only preview that turns it back on.
    */
   automatic_sync: { enabled: boolean; why?: string; fix?: Action };
   /**
@@ -175,7 +175,7 @@ export interface SyncStatus {
   carried?: CarriedHolds[];
   /**
    * #6729: renames whose page identity was not kept and whose pair has no disposition yet (old page soft-deleted with its
-   * facts and links, held from the purge), each with its remedy: `gbrain repair rename-identity` preview and apply argv,
+   * facts and links, held from the purge), each with its remedy: `tenxbrain repair rename-identity` preview and apply argv,
    * consent and when the purge hold releases.
    */
   identity_downgrades: import('../sync-identity-downgrades.ts').IdentityDowngradeEntry[];
@@ -185,7 +185,7 @@ export interface SyncStatus {
   human_reason?: string;
   /** #7189: what `needs_human` comes from: a hold (named, so a `last_error.needs_human: false` beside it is not a contradiction) or the last error. */
   needs_human_from: { kind: 'hold'; path: string; slug: string | null; code: string } | { kind: 'last_error'; code: string } | null;
-  /** The resume arguments after `gbrain sync` for this source's cursor (its stored options when one exists). */
+  /** The resume arguments after `tenxbrain sync` for this source's cursor (its stored options when one exists). */
   resume_argv: string[];
   /**
    * #6643: for a cursor whose checkpoint has not committed, every receipt that would block it now (empty: the next sync
@@ -211,7 +211,7 @@ export interface SyncStatus {
    */
   fence_holds: import('../generations/fence.ts').FenceHoldEntry[];
   /**
-   * #7679: the active `gbrain sources refresh` of the source's worktree, or null: its state, the process recorded as its
+   * #7679: the active `tenxbrain sources refresh` of the source's worktree, or null: its state, the process recorded as its
    * holder, whether that process still holds the refresh lock (`orphaned`; null when the lock is on another host), and the
    * fix. An orphaned refresh's fix names `--resume`, and `next` takes it unless a person's decision comes first.
    */
@@ -292,7 +292,7 @@ async function terminalSummary(engine: BrainEngine, sourceId: string, blockers: 
     unresolved: { rows: s?.unresolved.rows ?? 0, distinct_slugs: s?.unresolved.distinct_slugs ?? 0, distinct_intents: s?.unresolved.distinct_intents ?? 0, oldest_age_seconds: s?.unresolved.oldest_age_seconds ?? null },
     historical_rows: s?.historical_rows ?? 0, new_last_24h: s?.new_last_24h ?? 0, defects: (s?.defects ?? []).reduce((sum, d) => sum + d.rows, 0),
     categories: (s?.categories ?? []).slice(0, 10).map(c => ({ category: c.category, public_category: c.public_category, code: c.code, origin: c.origin, rows: c.rows, unresolved: c.unresolved })),
-    drill_down: ['gbrain', 'sources', 'writer', 'failures', sourceId, '--group-by', 'category', '--json'] };
+    drill_down: ['tenxbrain', 'sources', 'writer', 'failures', sourceId, '--group-by', 'category', '--json'] };
 }
 
 interface CursorHeader { runId: string; index: number; total: number; target: string | null; done?: boolean;
@@ -342,7 +342,7 @@ export function holdVerdict(record: GitHoldRecord, auto: FenceAutoRepair | undef
   if (verdict.needs_human) return verdict;
   const reason = disposition.state === 'paid'
     ? `Model repair of ${record.path} waits on a setting only the user changes (${disposition.reason}); the hold's fix names it.`
-    : `gbrain will not repair ${record.path} by itself (${disposition.reason}); the hold's fix names the exact edit or decision.`;
+    : `tenxbrain will not repair ${record.path} by itself (${disposition.reason}); the hold's fix names the exact edit or decision.`;
   return { ...verdict, safe_actions: ['none'], needs_human: true, human_reason: reason };
 }
 
@@ -374,7 +374,7 @@ export async function readSyncStatus(engine: BrainEngine, sourceId: string, opts
   const [source] = await engine.executeRaw<{ incarnation: string; last_commit: string | null; last_sync_at: Date | string | null; drain_lock: boolean; pass_value: PassRow['value'] | null; pass_updated_at: Date | string | null; pass_read_at: Date | string; withheld: DeletesWithheld | null;
     admission_stored: string | null; admission_row_value: string | null; admission_set_at: string | null; admission_pinned: boolean | null; admission_destructive: boolean | null;
     writeback_failed: string | null; refresh: RefreshProbeRow | string | null; identity_reviews: unknown; held_deletes: unknown; config: unknown }>(
-    `SELECT s.incarnation::text AS incarnation, s.last_commit, s.last_sync_at, EXISTS (SELECT 1 FROM gbrain_cycle_locks l WHERE l.id=$7) AS drain_lock,
+    `SELECT s.incarnation::text AS incarnation, s.last_commit, s.last_sync_at, EXISTS (SELECT 1 FROM tenxbrain_cycle_locks l WHERE l.id=$7) AS drain_lock,
       p.completed_keys->0 AS pass_value, p.updated_at AS pass_updated_at, now() AS pass_read_at, w.completed_keys->0 AS withheld, ${admissionSql.columns}, ${syncAdmissionEffectSql(7, 's')},
       (SELECT r.request_id::text FROM persistence_effects e JOIN persistence_requests r ON r.id=e.request_id WHERE e.kind='git' AND e.state='failed' AND NOT (e.data ? 'settled')
         AND e.request_id IN (SELECT id::uuid FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p.completed_keys->0->'obligations'->'converged'->'writeback')='array'
@@ -416,7 +416,7 @@ export async function readSyncStatus(engine: BrainEngine, sourceId: string, opts
       ?? (rootCause && failure && ['cancelled', 'revision_conflict'].includes(failure.code) ? 'knock_on' : null)
       ?? (failure?.code === 'cancelled' ? laneFaultInMessage(failure.message) : null) ?? reason;
   const retired = failure || header ? null : await retiredCursorStands(engine, sourceId, source.incarnation);
-  const repairPreview: Action = { argv: ['gbrain', 'repair', 'managed-sync-orphans', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
+  const repairPreview: Action = { argv: ['tenxbrain', 'repair', 'managed-sync-orphans', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false,
     why: 'Previews the sync bookkeeping nothing current can resume or clear (an old incarnation\'s cursor and failure rows, stale mirror rows) with the hash its --apply takes; writes nothing.' };
   const recorded = failure ? classifyRecordedFault({ source_id: sourceId, code: failure.code, request_id: failure.request_id, error_detail: failure.write_error_detail ?? null, message: failure.message }) : null;
   const lastError: SyncStatusError | null = failure ? { code: failure.code, category: recorded!.category, public_category: recorded!.public_category,
@@ -482,31 +482,31 @@ export async function readSyncStatus(engine: BrainEngine, sourceId: string, opts
   // #6643: a knock-on or a superseded run is not a failure of its page: the resume re-freezes the entry.
   const selfHealing = liveError?.detail === 'knock_on' || liveError?.detail === 'run_replaced';
   const actionable = holds.filter(hold => !hold.needs_human && hold.safe_actions[0] !== 'none');
-  const verify = { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'] };
+  const verify = { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'] };
   // #6706: a live sync job already drains this cursor; the agent watches it instead of starting a second drainer beside it.
   const holderJob = holder?.kind === 'job' && holder.id && /^\d+$/.test(holder.id) ? Number(holder.id) : null;
   const liveJob = unfinished && !human ? holderJob ?? await (await import('./sync-movement.ts')).liveSyncJob(engine, sourceId, lease === undefined ? undefined : holder) : null;
   const next: Action | null = liveJob !== null
-    ? { argv: ['gbrain', 'jobs', 'get', String(liveJob), '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+    ? { argv: ['tenxbrain', 'jobs', 'get', String(liveJob), '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
       why: `Sync job #${liveJob} is draining this cursor (${header!.index}/${header!.total}); it resumes the frozen manifest on its own, so watch it rather than running a second sync beside it.` }
     : human
-    ? { ...('fix' in human ? human.fix : { argv: ['gbrain', 'sources', 'status', sourceId, '--json'], consent: [], actor: 'host_admin' as const, requires_exclusive: false, why: human.human_reason ?? '' }),
+    ? { ...('fix' in human ? human.fix : { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'], consent: [], actor: 'host_admin' as const, requires_exclusive: false, why: human.human_reason ?? '' }),
       user_message: `Sync of source ${sourceId} needs a decision: ${'slug' in human && human.slug ? `page ${human.slug} (${('path' in human ? human.path : undefined) ?? ''})` : `code ${human.code}`}: ${human.human_reason ?? 'see the hold'}` }
     : refreshFix ? refreshFix
     : actionable.length
-      ? { argv: ['gbrain', 'sync', 'unblock', '--source', sourceId, '--apply', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+      ? { argv: ['tenxbrain', 'sync', 'unblock', '--source', sourceId, '--apply', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
         why: `${actionable.length} held file(s) have a safe action: unblock schedules each one whose condition holds (a committed edit, a stalled preparation) for a re-screen`
           + `${repairable ? `, repairs the ${repairable} content hold(s) the content-repair lane clears (hash-bound repairs under the fences.repair caps, one receipt per file, then the re-screen)` : ''}`
           + ' and names the sync to run; it refuses the rest by name and drops nothing.' }
       : retired ? { ...repairPreview, verify }
       : unfinished || liveError
-        ? { argv: ['gbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify,
+        ? { argv: ['tenxbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify,
           why: liveError && selfHealing ? `The last run stopped on a page that only waited on another page of the same sync (${liveError.detail}); the same sync re-freezes it under a fresh request${liveError.root_cause?.request_id ? `, and request ${liveError.root_cause.request_id} is what it waited on` : ''}.`
             : liveError ? `The last run recorded ${liveError.code} (${liveError.class}); the same sync retries it: it holds or re-freezes the stopped entry in place, or rediscovers the source from HEAD.`
             : `The cursor stands at ${header!.index}/${header!.total}; the same command resumes it against the frozen manifest.` }
         : null;
   const [oldest, recovery] = await Promise.all([oldestBlocker(engine, sourceId), recoveryProbe(engine, sourceId)]);
-  const notRead = (field: string): { status: 'not_read'; fix: Action } => ({ status: 'not_read', fix: { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--detail', '--json'], consent: [], actor: 'agent',
+  const notRead = (field: string): { status: 'not_read'; fix: Action } => ({ status: 'not_read', fix: { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--detail', '--json'], consent: [], actor: 'agent',
     requires_exclusive: false, why: `This status skipped the ${field} read (a heavy read); --detail runs it. Read-only.` } });
   const blockers = detail ? await checkpointBlockers(engine, header) : { checkpoint_blockers: [] };
   // #6650: a receipt still holding a recovery record holds its root, so a source with nothing else to do names it as `next`.
@@ -529,9 +529,9 @@ export async function readSyncStatus(engine: BrainEngine, sourceId: string, opts
   const passLeads = passNext !== null && liveJob === null && !moving && (!!human || (!refreshFix && actionable.length > 0));
   return { source_id: sourceId, last_commit: source.last_commit, last_sync_at: iso(source.last_sync_at), last_committed_at: iso(committed?.last_committed_at),
     automatic_sync: isSyncDisabledConfig(source.config) ? { enabled: false,
-      why: `config.syncEnabled is false for ${sourceId}, so autopilot's per-source cycle, the freshness loop and gbrain sync --all skip it; only an explicit gbrain sync --source ${sourceId} syncs it, and commits wait until one runs.`,
-      fix: { argv: ['gbrain', 'sources', 'set-sync', sourceId, 'on', '--dry-run'], consent: [], actor: 'user', requires_exclusive: false, verify,
-        why: `Whether gbrain syncs a source automatically is the owner's setting; this preview writes nothing, and the same command without --dry-run turns it on.` } } : { enabled: true },
+      why: `config.syncEnabled is false for ${sourceId}, so autopilot's per-source cycle, the freshness loop and tenxbrain sync --all skip it; only an explicit tenxbrain sync --source ${sourceId} syncs it, and commits wait until one runs.`,
+      fix: { argv: ['tenxbrain', 'sources', 'set-sync', sourceId, 'on', '--dry-run'], consent: [], actor: 'user', requires_exclusive: false, verify,
+        why: `Whether tenxbrain syncs a source automatically is the owner's setting; this preview writes nothing, and the same command without --dry-run turns it on.` } } : { enabled: true },
     live: holder ? { ...holder, job_id: holderJob, stalled: holderStalled(holder, lease?.db_now) } : null,
     interrupted: interrupted && passRow ? { pass_id: passRow.value.telemetry.pass_id, since: passRow.updated_at, holder: lease?.holder ?? null } : null, run_id: header?.runId ?? null,
     cursor: header ? { index: Number(header.index), total: Number(header.total), pinned_target: header.target ?? null, last_advance_at: p ? new Date(p.lastAt).toISOString() : null, done: !!header.done } : null,
@@ -539,12 +539,12 @@ export async function readSyncStatus(engine: BrainEngine, sourceId: string, opts
     ...(human ? { human_reason: human.human_reason } : reviewWaiting ? { human_reason: reviewWaiting.human_reason } : {}), ...(identityReviews.length ? { identity_reviews: identityReviews } : {}), ...(heldDeletes ? { held_deletes: heldDeletes } : {}),
     needs_human_from: !human ? null : 'path' in human && 'held_since' in human ? { kind: 'hold', path: human.path, slug: human.slug, code: human.code } : { kind: 'last_error', code: human.code },
     resume_argv: resume, ...blockers, cursors: detail ? await liveCursors(engine, sourceId, source.incarnation, selected?.key ?? null, failures) : [],
-    terminal_failures: terminal, connector_last_error: connectorLastError, git_push_holds: gitPushHolds, fence_holds: fenceHolds, worktree_refresh: worktreeRefresh, next: (passLeads && passNext ? passNext : next) ?? recovery_next ?? passNext ?? (stateReason === 'request_pending' && oldest.status === 'ok' && oldest.request ? { argv: ['gbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify,
+    terminal_failures: terminal, connector_last_error: connectorLastError, git_push_holds: gitPushHolds, fence_holds: fenceHolds, worktree_refresh: worktreeRefresh, next: (passLeads && passNext ? passNext : next) ?? recovery_next ?? passNext ?? (stateReason === 'request_pending' && oldest.status === 'ok' && oldest.request ? { argv: ['tenxbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify,
       why: `Write request ${oldest.request.request_id} of this source is still ${oldest.request.state}${oldest.request.step ? ` (step ${oldest.request.step})` : ''}; a running owner finishes it on its own, and the next sync of this source drains it.` } satisfies Action
-      : stateReason === 'commits_waiting' ? { argv: ['gbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify,
+      : stateReason === 'commits_waiting' ? { argv: ['tenxbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify,
       why: `The checkout's HEAD is ${waiting} commit(s) past the last synced commit ${source.last_commit?.slice(0, 12)}; this sync imports them.` } satisfies Action
-      : stateReason === 'status_unknown' ? { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
-      why: `The oldest-blocker or recovery probe did not answer within ${SYNC_STATUS_PROBE_MS / 1000} s, so this status does not know the state (it is not reported synced). Rerun it after a short wait; gbrain doctor --json checks the database if it keeps timing out.` } satisfies Action
+      : stateReason === 'status_unknown' ? { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+      why: `The oldest-blocker or recovery probe did not answer within ${SYNC_STATUS_PROBE_MS / 1000} s, so this status does not know the state (it is not reported synced). Rerun it after a short wait; tenxbrain doctor --json checks the database if it keeps timing out.` } satisfies Action
       : gitPushHolds.find(hold => hold.conflict || hold.parked)?.fix ?? fenceHolds[0]?.fix ?? (worktreeRefresh?.liveness === 'unknown' ? worktreeRefresh.fix : null)),
     state, reason: stateReason,
     oldest_blocker: oldest, recovery, checkpoint_blockers_read: detail ? { status: 'read' } : notRead('checkpoint blocker list'),
@@ -788,8 +788,8 @@ export async function unblockSync(engine: BrainEngine, sourceId: string, opts: U
   const auto = await fenceAutoRepairFor(engine, holds);
   const applied: UnblockOutcome['applied'] = [], refused: UnblockOutcome['refused'] = [];
   const repairs = new Map<RepairKind, GitHoldRecord[]>();
-  const verify = { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'] };
-  const unblockApply: Action = { argv: ['gbrain', 'sync', 'unblock', '--source', sourceId, '--apply', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+  const verify = { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'] };
+  const unblockApply: Action = { argv: ['tenxbrain', 'sync', 'unblock', '--source', sourceId, '--apply', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
     why: 'Runs the lane kind on this path as a hash-bound apply under the fences.repair caps and schedules the re-screen.' };
   for (const hold of holds) {
     if (settledOrphans.has(hold.path)) {
@@ -819,7 +819,7 @@ export async function unblockSync(engine: BrainEngine, sourceId: string, opts: U
     if (disposition.action === 'unsupported') { refuse(`${status.safe_actions[0]}: not something unblock performs; run the fix it names`); continue; }
     repairs.set(disposition.kind, [...(repairs.get(disposition.kind) ?? []), hold]);
     if (!opts.apply) {
-      applied.push({ path: hold.path, slug: hold.slug, code: hold.code, action: 'repair', detail: `would run gbrain repair ${disposition.kind} on this path under the fences.repair caps; --apply repairs it and schedules the re-screen`,
+      applied.push({ path: hold.path, slug: hold.slug, code: hold.code, action: 'repair', detail: `would run tenxbrain repair ${disposition.kind} on this path under the fences.repair caps; --apply repairs it and schedules the re-screen`,
         repair: { kind: disposition.kind, outcome: 'skipped', reason: 'preview', next: unblockApply } });
     }
   }
@@ -831,7 +831,7 @@ export async function unblockSync(engine: BrainEngine, sourceId: string, opts: U
     const lane = await runContentLane(engine, await resolveRepairScope(engine, sourceId), { apply: true, kinds, only: paths, noLlm: opts.noLlm, maxLlmUsd: opts.maxLlmUsd,
       deadline: Date.now() + UNBLOCK_REPAIR_BUDGET_MS, sourceFlag: sourceId, logger: quiet, ...(opts.registry ? { registry: opts.registry } : {}) });
     const after = new Map((((await readGitSourceHolds(engine, { sourceIds: [sourceId] }))[0]?.holds ?? [])).map(hold => [hold.path, hold]));
-    const syncNext: Action = { argv: ['gbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify, why: 'Re-imports the repaired file and clears or re-screens its hold.' };
+    const syncNext: Action = { argv: ['tenxbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify, why: 'Re-imports the repaired file and clears or re-screens its hold.' };
     for (const [kind, records] of repairs) {
       const result: RepairResult | undefined = lane.results.find(r => r.kind === kind);
       const stop = lane.stopped.find(s => s.kind === kind);
@@ -852,7 +852,7 @@ export async function unblockSync(engine: BrainEngine, sourceId: string, opts: U
         if (outcome === 'repaired') retry.push(hold.path);
         else if (outcome === 'held') await recordHoldAttempt(engine, { sourceId, incarnation: source.incarnation, path: hold.path, code: hold.code });
         applied.push({ path: hold.path, slug: hold.slug, code: hold.code, action: 'repair',
-          detail: outcome === 'repaired' ? `repaired by gbrain repair ${kind}${typeof detail?.tier === 'string' ? ` (${detail.tier})` : ''}; scheduled for a re-screen`
+          detail: outcome === 'repaired' ? `repaired by tenxbrain repair ${kind}${typeof detail?.tier === 'string' ? ` (${detail.tier})` : ''}; scheduled for a re-screen`
             : `${outcome} (${reason})${message ? `: ${message}` : !item && stop ? `: ${stop.message}` : ''}`,
           repair: { kind, outcome, ...(reason ? { reason } : {}), ...(typeof detail?.tier === 'string' ? { tier: detail.tier } : {}), ...(llmUsd !== undefined ? { llm_usd: llmUsd } : {}),
             ...(receiptOf(detail) ? { receipt: receiptOf(detail) } : {}), next: outcome === 'repaired' ? syncNext : outcome === 'skipped' && (!item || stop) ? unblockApply : fix } });
@@ -864,10 +864,10 @@ export async function unblockSync(engine: BrainEngine, sourceId: string, opts: U
   const next: Action | null = applied.length
     ? opts.apply
       ? retry.length
-        ? { argv: ['gbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify,
+        ? { argv: ['tenxbrain', 'sync', ...resume], consent: [], actor: 'agent', requires_exclusive: false, verify,
           why: `${retry.length} held file(s) are scheduled for a re-screen${repaired ? ` (${repaired} repaired by the content-repair lane, each with its receipt above)` : ''}; the sync imports each one that now passes and holds again what still fails, without blocking the rest.` }
         : (applied.find((entry): entry is Extract<UnblockApplied, { action: 'repair' }> => entry.action === 'repair')?.repair.next ?? refused[0]?.fix ?? null)
-      : { argv: ['gbrain', 'sync', 'unblock', '--source', sourceId, '--apply', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
+      : { argv: ['tenxbrain', 'sync', 'unblock', '--source', sourceId, '--apply', '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify,
         why: `${applied.length} held file(s) would be ${repairs.size ? 'repaired or ' : ''}scheduled for a re-screen; nothing was written. --apply ${repairs.size ? 'runs the hash-bound repairs under the fences.repair caps, ' : ''}schedules the re-screens and prints the sync to run.` }
     : refused[0]?.fix ?? null;
   return { source_id: sourceId, apply: opts.apply, applied, refused, next };

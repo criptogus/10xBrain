@@ -13,7 +13,7 @@
  *    or the journal's state lists change.
  * 3. Existing coverage: test/qm-memory-tools.test.ts (memory_write), test/access-qm-actor.test.ts (F9 deferred ops).
  * 4. Real seams: OAuth client-credentials tokens verified by the provider and dispatched through MCP dispatch on a
- *    repo-less brain; owner actions through the library and the gbrain memory-proposals command module; publication
+ *    repo-less brain; owner actions through the library and the tenxbrain memory-proposals command module; publication
  *    through the persistence consumer.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall, type ToolResult } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -66,7 +66,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let qmClient: string;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const tokens: Record<string, string> = {};
     const verify = async (bearer: string) => await provider().verifyAccessToken(bearer) as unknown as AuthInfo;
     type Who = { token: string; actor?: string };
@@ -500,9 +500,9 @@ for (const kind of testBackends()) {
       const token = 'ghp_' + 'Qr7Ws1Ex3Dc5Rv7Tg9Yh1Uj3Ik5Ol7Pz9Ma2';
       const withOnWrite = async <T>(mode: string, fn: () => Promise<T>) => {
         const home = mkdtempSync(join(tmpdir(), 'qm-on-write-'));
-        mkdirSync(join(home, '.gbrain'), { recursive: true });
-        writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ secrets: { on_write: mode } }));
-        try { return await withEnv({ GBRAIN_HOME: home }, fn); } finally { rmSync(home, { recursive: true, force: true }); }
+        mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+        writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ secrets: { on_write: mode } }));
+        try { return await withEnv({ TENX_HOME: home }, fn); } finally { rmSync(home, { recursive: true, force: true }); }
       };
       const blocked = await withOnWrite('block', () => timeline(carol, 'Deploy key canaryonwriteblock ' + token));
       expect(blocked.isError).toBe(true);
@@ -523,7 +523,7 @@ for (const kind of testBackends()) {
       expect(recall.all).not.toContain('canaryneverout');
       const search = await call(bob, 'search', { query: 'canaryneverout' });
       expect(search.all).not.toContain('canaryneverout');
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-propose-export-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-propose-export-'));
       try {
         const { runExport } = await import('../src/commands/export.ts');
         const log = console.log; console.log = () => {};
@@ -538,13 +538,13 @@ for (const kind of testBackends()) {
       const { runMemoryProposalsDoctor } = await import('../src/commands/doctor/checks/memory-proposals.ts');
       const [check] = await runMemoryProposalsDoctor({ engine } as never);
       expect(check).toMatchObject({ name: 'memory_proposals_pending', status: 'warn' });
-      expect(String(check!.message)).toContain('gbrain memory-proposals list');
+      expect(String(check!.message)).toContain('tenxbrain memory-proposals list');
       const { runStatus } = await import('../src/commands/status.ts');
       let human = '';
       const status = await runStatus(engine, [], { stdout: (s) => { human += s; }, stderr: () => {} });
       expect(status.report!.memory_proposals).toMatchObject({ pending: summary.pending });
       expect(human).toContain(`Memory proposals: ${summary.pending} awaiting the owner`);
-      expect(human).toContain('review: gbrain memory-proposals list');
+      expect(human).toContain('review: tenxbrain memory-proposals list');
       expect(human).not.toContain('canaryneverout');
       await call(bob, 'cancel_write_request', { request_id: id });
       let after = '';
@@ -632,7 +632,7 @@ for (const backend of testBackends()) {
       await put(GLOBEX, 'Globex Example');
       await settleManagedGitEffects(engine);
       await addMember(engine, 'alice-example');
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const c = await provider.registerClientManual('p-qm-git-' + randomUUID().slice(0, 8), ['client_credentials'], 'read write', [], 'default');
       await bindCredential(engine, { kind: 'client', id: c.clientId }, { attestActor: 'qm', attestOps: ATTEST_OPS });
       await linkMember(engine, 'alice-example', 'qm', ALICE_ID);

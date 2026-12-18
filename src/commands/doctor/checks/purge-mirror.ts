@@ -1,6 +1,6 @@
 /**
  * #9469: doctor `purge_mirror`. A restore replays every purge newer than the backup from the purge mirror, a text-free
- * file in this process's config directory (`GBRAIN_HOME`, else the home directory). A host that runs each writer in a home
+ * file in this process's config directory (`TENX_HOME`, else the home directory). A host that runs each writer in a home
  * of its own that it removes after the run loses the mirror, and a restore from an older backup then brings the purged
  * text back. This check compares the purges the database's tombstones record over the last ${WINDOW_DAYS} days with the
  * requests this mirror holds, and warns when the mirror lacks any. It reads only the three tombstone tables (bounded by
@@ -52,10 +52,10 @@ export async function checkPurgeMirror(engine: BrainEngine, home = configDir()):
     name: NAME, status: 'warn', details,
     message: `${missing} of the ${capped ? 'first ' : ''}${requests.length} purge(s) this brain recorded in the last ${WINDOW_DAYS} days have no line in the purge mirror at ${path}`
       + `${lines === null ? ' (the mirror is missing or unreadable)' : ''}, so a restore from a backup older than them would not replay them and could bring the purged text back. `
-      + 'This happens when gbrain runs in a home directory that is removed after the run, or on another machine. Run every gbrain writer with GBRAIN_HOME set to one durable directory, so all of them append to the same mirror.',
-    fix: { argv: ['gbrain', 'doctor', '--only', NAME, '--json'], consent: [], actor: 'host_admin', requires_exclusive: false, verify: doctorVerify(NAME), docs: DOCS,
-      why: 'Read-only: shows which purge mirror this process uses and how many recent purges it lacks; the fix is setting GBRAIN_HOME on the brain host.',
-      user_message: 'Set GBRAIN_HOME to one durable directory for every gbrain process that writes to this brain, so restores can replay purges.' },
+      + 'This happens when tenxbrain runs in a home directory that is removed after the run, or on another machine. Run every tenxbrain writer with TENX_HOME set to one durable directory, so all of them append to the same mirror.',
+    fix: { argv: ['tenxbrain', 'doctor', '--only', NAME, '--json'], consent: [], actor: 'host_admin', requires_exclusive: false, verify: doctorVerify(NAME), docs: DOCS,
+      why: 'Read-only: shows which purge mirror this process uses and how many recent purges it lacks; the fix is setting TENX_HOME on the brain host.',
+      user_message: 'Set TENX_HOME to one durable directory for every tenxbrain process that writes to this brain, so restores can replay purges.' },
   };
 }
 

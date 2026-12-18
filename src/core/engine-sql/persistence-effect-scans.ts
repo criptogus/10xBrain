@@ -6,7 +6,7 @@
  * (persistence/segmented-mirror-gate.ts `resumeGatedMirrors`), and the effects with a recovery due
  * (persistence/effect-recovery-scan.ts `selectEffectRecoveries`), and the claim's candidate read
  * (persistence/effect-journal.ts `claimPersistenceEffect`), a write receipt's read of its effects (`readRequestEffects`), and the
- * stale and failed embedding effects `gbrain repair embedding-effects` settles (`listEmbeddingCandidates`). Each text is the one its caller has always sent, byte
+ * stale and failed embedding effects `tenxbrain repair embedding-effects` settles (`listEmbeddingCandidates`). Each text is the one its caller has always sent, byte
  * for byte, written out in full so this module imports no persistence code; the codes it matches arrive as arguments.
  * Decisions stay with the callers.
  */
@@ -45,7 +45,7 @@ const EMBEDDING_CANDIDATE_HEAD = `e.kind='embedding' AND r.state='committed' AND
 /**
  * Stale queued (over an hour, or re-queued by a repair and not yet settled) and failed embedding effects of committed
  * writes, leaving out a failed effect whose code is one of `neverRetried` (parked targets, a zero-norm refusal). The
- * predicate `gbrain repair embedding-effects` and doctor's `stale_embedding_effects` share; codes are plain identifiers.
+ * predicate `tenxbrain repair embedding-effects` and doctor's `stale_embedding_effects` share; codes are plain identifiers.
  */
 export function embeddingCandidateWhere(neverRetried: readonly string[]): string {
   assertCandidateCodes(neverRetried);
@@ -62,7 +62,7 @@ function assertCandidateCodes(neverRetried: readonly string[]): void {
   for (const code of neverRetried) if (!/^[a-z0-9_]+$/.test(code)) throw new Error(`embedding candidate code must be an identifier: ${code}`);
 }
 
-/** One embedding effect `gbrain repair embedding-effects` may settle, with the characters its retry would embed. */
+/** One embedding effect `tenxbrain repair embedding-effects` may settle, with the characters its retry would embed. */
 export interface EmbeddingCandidate {
   effect_id: string; source_id: string; slug: string; request_id: string; state: 'queued' | 'failed'; attempts: number; chars: number;
 }

@@ -45,10 +45,10 @@ import { join } from 'path';
 
 let engine: PGLiteEngine;
 let brainDir: string;
-let gbrainHome: string;
+let tenxbrainHome: string;
 
 function makeGitRepo(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-2540-enabled-phases-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-2540-enabled-phases-'));
   execSync('git init', { cwd: dir, stdio: 'pipe' });
   execSync('git config user.email t@t.co', { cwd: dir, stdio: 'pipe' });
   execSync('git config user.name t', { cwd: dir, stdio: 'pipe' });
@@ -70,7 +70,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   brainDir = makeGitRepo();
-  gbrainHome = emptyHome();
+  tenxbrainHome = emptyHome();
 });
 
 async function seedSource(id: string): Promise<void> {
@@ -92,7 +92,7 @@ async function readLastFullCycleAt(sourceId: string): Promise<string | null> {
 
 describe('#2540 (i) — pack omitting optional phases, all enabled phases complete', () => {
   test('implicit source freshness cycle excludes background phases and stamps last_full_cycle_at', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       await seedSource('no-pack');
       expect(await readLastFullCycleAt('no-pack')).toBeNull();
 
@@ -138,7 +138,7 @@ describe('#2540 (i) — pack omitting optional phases, all enabled phases comple
 
 describe('#2540 (ii) — an enabled phase that never completes still prevents the stamp', () => {
   test('every selected phase failing reports status=failed and does NOT stamp last_full_cycle_at', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       await seedSource('always-fails');
       expect(await readLastFullCycleAt('always-fails')).toBeNull();
 

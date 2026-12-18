@@ -14,8 +14,8 @@ import { claimWorktree } from '../src/core/persistence/ownership.ts';
 import { activateSharedSkillPersistence } from '../src/core/persistence/skill-activation.ts';
 
 async function fixture(run: (ctx: OperationContext, home: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-content-export-'));
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-content-export-'));
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const engine = new PGLiteEngine();
     try {
       await engine.connect({}); await engine.initSchema();
@@ -107,7 +107,7 @@ test('existing owned root gains packaged skills while preserving knowledge and o
 }), 120_000);
 
 test('DB export uses the selected source schema and retains its custom types', () => fixture(async (ctx, home) => {
-  await ctx.engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await ctx.engine.setConfig('schema_pack', 'tenxbrain-base-v2');
   await ctx.engine.setConfig('schema_pack.source.default', 'company-brain');
   for (const [slug, type] of [['products/widget-example', 'product'], ['customers/account-example', 'customer']]) {
     await ctx.engine.putPage(slug, { type, title: 'Schema fixture', compiled_truth: 'Source-specific schema content.', timeline: '', frontmatter: { audience: 'internal' } }, { sourceId: 'default' });
@@ -119,7 +119,7 @@ test('DB export uses the selected source schema and retains its custom types', (
   expect(result.schema_policy?.source_config_sha256).toMatch(/^[a-f0-9]{64}$/);
   expect(parseMarkdown(readFileSync(join(result.root, 'products/widget-example.md'), 'utf8')).type).toBe('product');
   expect(parseMarkdown(readFileSync(join(result.root, 'customers/account-example.md'), 'utf8')).type).toBe('customer');
-  expect(await ctx.engine.getConfig('schema_pack')).toBe('gbrain-base-v2');
+  expect(await ctx.engine.getConfig('schema_pack')).toBe('tenxbrain-base-v2');
   expect(await ctx.engine.getConfig('schema_pack.source.default')).toBe('company-brain');
 }), 120_000);
 
@@ -131,7 +131,7 @@ test('a source schema change during export refuses binding and remains a checkpo
     await original(key, value);
     if (!changed && key.startsWith('shared_skills.export.')) {
       changed = true;
-      await original('schema_pack.source.default', 'gbrain-base-v2');
+      await original('schema_pack.source.default', 'tenxbrain-base-v2');
     }
   };
   const options = { sourceId: 'default', root: join(home, 'content'), confirmQuiesced: true, backup: 'operator_verified' as const };
@@ -246,13 +246,13 @@ test('#8528: a move removes the earlier staging directory only once it holds not
   let changed = false;
   ctx.engine.setConfig = async (key, value) => {
     await original(key, value);
-    if (!changed && key.startsWith('shared_skills.export.')) { changed = true; await original('schema_pack.source.default', 'gbrain-base-v2'); }
+    if (!changed && key.startsWith('shared_skills.export.')) { changed = true; await original('schema_pack.source.default', 'tenxbrain-base-v2'); }
   };
   const options = { sourceId: 'default', confirmQuiesced: true, backup: 'operator_verified' as const };
   await expect(exportDatabaseContent(ctx, { ...options, root: join(home, 'first') })).rejects.toMatchObject({ code: 'local_conflict' });
   ctx.engine.setConfig = original;
   await original('schema_pack.source.default', 'company-brain');
-  const staged = readdirSync(home).filter(name => name.startsWith('first.gbrain-export-'));
+  const staged = readdirSync(home).filter(name => name.startsWith('first.tenxbrain-export-'));
   expect(staged).toHaveLength(1);
   expect(existsSync(join(home, staged[0]!, 'notes/example.md'))).toBe(true);
   writeFileSync(join(home, staged[0]!, 'notes/unowned.md'), 'A file the export did not write.');
@@ -263,7 +263,7 @@ test('#8528: a move removes the earlier staging directory only once it holds not
   rmSync(join(home, staged[0]!, 'notes/unowned.md'));
   const result = await exportDatabaseContent(ctx, { ...options, root: join(home, 'second') });
   expect(result.status).toBe('complete');
-  expect(readdirSync(home).filter(name => name.includes('.gbrain-export-'))).toEqual([]);
+  expect(readdirSync(home).filter(name => name.includes('.tenxbrain-export-'))).toEqual([]);
   expect(result.earlier_roots).toBeUndefined();
 }), 120_000);
 
@@ -285,7 +285,7 @@ test('#8528: a resumed export refuses when another run moved its checkpoint befo
     const value = await getConfig(key);
     if (!raced && value && key.startsWith('shared_skills.export.')) {
       raced = true;
-      await setConfig(key, JSON.stringify({ ...JSON.parse(value), root: second, staging_root: `${second}.gbrain-export-${randomUUID()}`, request_id: randomUUID(), stage: 'inventory', root_identity: undefined }));
+      await setConfig(key, JSON.stringify({ ...JSON.parse(value), root: second, staging_root: `${second}.tenxbrain-export-${randomUUID()}`, request_id: randomUUID(), stage: 'inventory', root_identity: undefined }));
     }
     return value;
   };

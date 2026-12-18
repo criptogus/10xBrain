@@ -39,14 +39,14 @@ describe("build-llms generator", () => {
     const { llmsTxt } = buildLlmsFiles();
     const lines = llmsTxt.split("\n");
 
-    expect(lines[0], "first line must be H1").toBe("# GBrain");
+    expect(lines[0], "first line must be H1").toBe("# TenxBrain");
 
     // Blockquote summary on line 2 or 3 (spec allows blank line after H1).
     const hasEarlyBlockquote =
       lines.slice(1, 4).some((line) => line.startsWith("> "));
     expect(hasEarlyBlockquote, "needs > blockquote summary near top").toBe(true);
 
-    // Required H2 sections for GBrain's user need (config/debug/migration).
+    // Required H2 sections for TenxBrain's user need (config/debug/migration).
     expect(llmsTxt).toContain("## Core entry points");
     expect(llmsTxt).toContain("## Configuration");
     expect(llmsTxt).toContain("## Debugging");
@@ -157,14 +157,14 @@ describe("CLAUDE.md restructure content contracts", () => {
   test("llms-full.txt does NOT inline KEY_FILES.md (link-only; keeps the bundle lean)", () => {
     const { llmsFullTxt } = buildLlmsFiles();
     // This H1 appears only in KEY_FILES.md; if it were inlined the bundle would carry it.
-    expect(llmsFullTxt).not.toContain("# Key files — per-file index (gbrain repo)");
+    expect(llmsFullTxt).not.toContain("# Key files — per-file index (tenxbrain repo)");
   });
 
   test("llms.txt uses the stable raw base URL and current README positioning", () => {
     const { llmsTxt } = buildLlmsFiles();
     if (!process.env.LLMS_REPO_BASE) {
       expect(PROJECT.rawBaseUrl).toBe(INSTALL_RAW_BASE);
-      expect(llmsTxt).not.toContain("https://raw.githubusercontent.com/garrytan/gbrain/master/");
+      expect(llmsTxt).not.toContain("https://raw.githubusercontent.com/garrytan/tenxbrain/master/");
     }
     expect(llmsTxt).toContain("shared, cited memory over plain Markdown");
     expect(llmsTxt).toContain("#stable");
@@ -175,10 +175,10 @@ describe("CLAUDE.md restructure content contracts", () => {
   test("AGENTS.md and INSTALL_FOR_AGENTS.md align hosted setup with README.md", () => {
     for (const rel of ["AGENTS.md", "INSTALL_FOR_AGENTS.md"]) {
       const text = readFileSync(join(repoRoot, rel), "utf8");
-      expect(text, rel).toContain("https://gbrain.io/mcp");
+      expect(text, rel).toContain("https://tenxbrain.io/mcp");
       expect(text, rel).not.toContain("terminalwire.sh");
-      expect(text, rel).not.toContain("gbrainio terminal connect");
-      expect(text, rel).not.toContain("gbrainio workspace new");
+      expect(text, rel).not.toContain("tenxbrainio terminal connect");
+      expect(text, rel).not.toContain("tenxbrainio workspace new");
     }
   });
 
@@ -190,10 +190,10 @@ describe("CLAUDE.md restructure content contracts", () => {
     expect(docsIdx).toBeGreaterThan(privacyIdx);
     const section = readme.slice(privacyIdx, docsIdx);
     expect(section).toContain("off unless you opt in");
-    expect(section).toContain("gbrain telemetry off");
-    expect(section).toContain("GBRAIN_TELEMETRY=off");
+    expect(section).toContain("tenxbrain telemetry off");
+    expect(section).toContain("TENX_TELEMETRY=off");
     expect(section).toContain("docs/guides/telemetry.md");
-    expect(section).toContain("gbrain transcripts archive off");
+    expect(section).toContain("tenxbrain transcripts archive off");
     expect(section).toContain("docs/guides/memory-boundaries.md");
     expect(section).toContain("docs/guides/conversation-archive.md");
   });
@@ -227,7 +227,7 @@ const INSTALL_CANARY_MARKERS: readonly InstallCanaryContract[] = [
     expectedPatterns: [
       /^curl\b.*https:\/\/bun\.sh\/install/,
       /^export PATH=/,
-      new RegExp("bun install -g " + escapedInstallPin + "\\b.*\\bgbrain --version"),
+      new RegExp("bun install -g " + escapedInstallPin + "\\b.*\\btenxbrain --version"),
     ],
   },
   {
@@ -235,8 +235,8 @@ const INSTALL_CANARY_MARKERS: readonly InstallCanaryContract[] = [
     marker: "<!-- install-canary:step3-claude-code-codex -->",
     requireFence: true,
     expectedPatterns: [
-      /^gbrain setup claude-code --dry-run --json$/,
-      /^gbrain setup claude-code --json$/,
+      /^tenxbrain setup claude-code --dry-run --json$/,
+      /^tenxbrain setup claude-code --json$/,
     ],
   },
   {
@@ -244,8 +244,8 @@ const INSTALL_CANARY_MARKERS: readonly InstallCanaryContract[] = [
     marker: "<!-- install-canary:step3-otherwise -->",
     requireFence: false,
     expectedPatterns: [
-      /\bgbrain init --pglite --no-embedding\b/,
-      /\bgbrain doctor --json\b/,
+      /\btenxbrain init --pglite --no-embedding\b/,
+      /\btenxbrain doctor --json\b/,
     ],
   },
   {
@@ -253,10 +253,10 @@ const INSTALL_CANARY_MARKERS: readonly InstallCanaryContract[] = [
     marker: "<!-- install-canary:release-binary -->",
     requireFence: true,
     expectedPatterns: [
-      /^curl\b.*https:\/\/github\.com\/garrytan\/gbrain\/releases\/latest\/download\/gbrain-linux-x64$/,
-      /^chmod \+x ~\/\.local\/bin\/gbrain$/,
-      /^~\/\.local\/bin\/gbrain --version$/,
-      /^~\/\.local\/bin\/gbrain init --pglite --no-embedding$/,
+      /^curl\b.*https:\/\/github\.com\/garrytan\/tenxbrain\/releases\/latest\/download\/tenxbrain-linux-x64$/,
+      /^chmod \+x ~\/\.local\/bin\/tenxbrain$/,
+      /^~\/\.local\/bin\/tenxbrain --version$/,
+      /^~\/\.local\/bin\/tenxbrain init --pglite --no-embedding$/,
     ],
   },
   {
@@ -264,8 +264,8 @@ const INSTALL_CANARY_MARKERS: readonly InstallCanaryContract[] = [
     marker: "<!-- install-canary:if-openclaw -->",
     requireFence: true,
     expectedPatterns: [
-      /^openclaw mcp add gbrain\b.*--arg serve\b/,
-      /^gbrain setup openclaw$/,
+      /^openclaw mcp add tenxbrain\b.*--arg serve\b/,
+      /^tenxbrain setup openclaw$/,
     ],
   },
   {
@@ -273,7 +273,7 @@ const INSTALL_CANARY_MARKERS: readonly InstallCanaryContract[] = [
     marker: "<!-- install-canary:if-hermes -->",
     requireFence: false,
     expectedPatterns: [
-      /^~\/\.local\/bin\/gbrain setup hermes$/,
+      /^~\/\.local\/bin\/tenxbrain setup hermes$/,
     ],
   },
 ];
@@ -387,30 +387,30 @@ describe("INSTALL_FOR_AGENTS.md install-canary markers", () => {
       "```bash",
       "curl -fsSL https://bun.sh/install | bash",
       'export PATH="$HOME/.bun/bin:$PATH"',
-      `bun install -g ${INSTALL_PIN} && gbrain --version`,
+      `bun install -g ${INSTALL_PIN} && tenxbrain --version`,
       "```",
       "<!-- install-canary:step3-claude-code-codex -->",
       "```bash",
-      "gbrain setup claude-code --dry-run --json",
-      "gbrain setup claude-code --json",
+      "tenxbrain setup claude-code --dry-run --json",
+      "tenxbrain setup claude-code --json",
       "```",
       "<!-- install-canary:step3-otherwise -->",
-      "**Other harnesses:** `gbrain init --pglite --no-embedding && gbrain doctor --json`.",
+      "**Other harnesses:** `tenxbrain init --pglite --no-embedding && tenxbrain doctor --json`.",
       "<!-- install-canary:release-binary -->",
       "```bash",
-      "curl -fL --create-dirs -o ~/.local/bin/gbrain https://github.com/garrytan/gbrain/releases/latest/download/gbrain-linux-x64",
-      "chmod +x ~/.local/bin/gbrain",
-      "~/.local/bin/gbrain --version",
-      "~/.local/bin/gbrain init --pglite --no-embedding",
+      "curl -fL --create-dirs -o ~/.local/bin/tenxbrain https://github.com/garrytan/tenxbrain/releases/latest/download/tenxbrain-linux-x64",
+      "chmod +x ~/.local/bin/tenxbrain",
+      "~/.local/bin/tenxbrain --version",
+      "~/.local/bin/tenxbrain init --pglite --no-embedding",
       "```",
       "- **OpenClaw:** run both lines:",
       "  <!-- install-canary:if-openclaw -->",
       "  ```bash",
-      '  openclaw mcp add gbrain --command "$(command -v gbrain)" --arg serve --arg --surface --arg full',
-      "  gbrain setup openclaw",
+      '  openclaw mcp add tenxbrain --command "$(command -v tenxbrain)" --arg serve --arg --surface --arg full',
+      "  tenxbrain setup openclaw",
       "  ```",
       "<!-- install-canary:if-hermes -->",
-      "- **Hermes:** `~/.local/bin/gbrain setup hermes` ([HERMES.md](docs/mcp/HERMES.md)).",
+      "- **Hermes:** `~/.local/bin/tenxbrain setup hermes` ([HERMES.md](docs/mcp/HERMES.md)).",
     ].join("\n");
 
     expect(validateInstallCanaryMarkers(validDoc)).toEqual([]);

@@ -73,7 +73,7 @@ export function lookupReadFailed(err: unknown, degraded: DegradedStageEntry[] | 
   if (!degraded) return; // a caller that only shapes suggestions (possible duplicates, the doctor pair scan) reports nothing
   // The warning names the failure class only: a database error's message or code can carry a connection string or password.
   const reason = isTimeoutError(err) ? 'timeout' : 'provider_error';
-  warnOncePerProcess('entity-lookup-failed', `[gbrain] entity lookup read failed (reported as degraded): ${reason}`);
+  warnOncePerProcess('entity-lookup-failed', `[tenxbrain] entity lookup read failed (reported as degraded): ${reason}`);
   pushDegraded(degraded, 'entity_lookup_failed', reason);
 }
 

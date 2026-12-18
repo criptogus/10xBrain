@@ -15,7 +15,7 @@ import { isBooleanLiteral } from '../core/op-flag-tokens.ts';
 export function opParamValue(op: OperationMeta, key: string, def: ParamDef | undefined, raw: string, positional = false): unknown {
   if (!def) return raw;
   const name = positional ? `<${key}>` : `--${key.replace(/_/g, '-')}`;
-  const usage = `gbrain ${op.cliHints?.name ?? op.name}`;
+  const usage = `tenxbrain ${op.cliHints?.name ?? op.name}`;
   if (def.type === 'number' || def.type === 'integer') {
     const n = Number(raw);
     if (raw.trim() !== '' && (def.type === 'integer' ? Number.isInteger(n) : Number.isFinite(n))) return n;
@@ -40,7 +40,7 @@ export function opBooleanValue(op: OperationMeta, key: string, raw: string): boo
   if (isBooleanLiteral(raw)) return raw === 'true';
   const flag = `--${key.replace(/_/g, '-')}`;
   throw usageError(`${flag}=… takes only true or false; nothing ran.`,
-    `Write ${flag}=true or ${flag}=false (e.g. gbrain ${op.cliHints?.name ?? op.name} ${flag}=false).`);
+    `Write ${flag}=true or ${flag}=false (e.g. tenxbrain ${op.cliHints?.name ?? op.name} ${flag}=false).`);
 }
 
 /**
@@ -55,7 +55,7 @@ export function missingOpFlagValue(op: OperationMeta, key: string, flag: string)
   if (key === 'source_id' || (key === 'source' && !opOwnsSource(op))) {
     return usageError(`${flag} requires a value.`, `Pass a source ID after ${flag}, or omit ${flag} to use the current source.`);
   }
-  return usageError(`${flag} requires a value.`, `Pass a value after ${flag} (see \`gbrain ${op.cliHints?.name ?? op.name} --help\`).`);
+  return usageError(`${flag} requires a value.`, `Pass a value after ${flag} (see \`tenxbrain ${op.cliHints?.name ?? op.name} --help\`).`);
 }
 
 export function opFlagValue(op: OperationMeta, key: string, def: ParamDef | undefined, raw: string, prev: unknown): unknown {
@@ -65,12 +65,12 @@ export function opFlagValue(op: OperationMeta, key: string, def: ParamDef | unde
   if (op.name === 'get_backlinks' && key === 'type' && raw.trim() === '') {
     throw usageError(
       'get_backlinks: --type must not be blank (use --type untyped for untyped pages, or omit --type for all types).',
-      'Pass a page type after --type (e.g. `gbrain backlinks notes/example --type person` or `--type untyped`), or omit `--type`.',
+      'Pass a page type after --type (e.g. `tenxbrain backlinks notes/example --type person` or `--type untyped`), or omit `--type`.',
     );
   }
   if (op.name === 'put_pages' && key === 'pages' && Buffer.byteLength(raw, 'utf8') > CLI_PUT_PAGES_ARG_MAX_BYTES) {
     throw opError('request_too_large', `CLI --pages argument exceeds ${CLI_PUT_PAGES_ARG_MAX_BYTES} bytes (Linux MAX_ARG_STRLEN safety cap).`,
-      'Split the batch into smaller CLI --pages calls (<= 64 KiB each), use gbrain put --file per page, or call put_pages over MCP/HTTP (up to 8 MiB).');
+      'Split the batch into smaller CLI --pages calls (<= 64 KiB each), use tenxbrain put --file per page, or call put_pages over MCP/HTTP (up to 8 MiB).');
   }
   if (def?.cliKeyValue) return [...(Array.isArray(prev) ? prev : []), raw];
   return opParamValue(op, key, def, raw);

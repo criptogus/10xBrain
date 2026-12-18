@@ -85,7 +85,7 @@ const SUBJECT_ALICE = 'people/alice-example';
 const SUBJECT_BOB = 'people/bob-example';
 
 const LEGACY_WITHDRAWAL_DATES_SQL = `WITH incoming AS MATERIALIZED (
-  SELECT i.visibility, gbrain_fact_fingerprint(i.claim) AS fp, gbrain_fact_fingerprint_v1(i.claim) AS fp_v1, i.row_num
+  SELECT i.visibility, tenxbrain_fact_fingerprint(i.claim) AS fp, tenxbrain_fact_fingerprint_v1(i.claim) AS fp_v1, i.row_num
   FROM jsonb_to_recordset($2::text::jsonb) AS i(row_num integer,claim text,visibility text)
 )
 SELECT incoming.row_num, min(w.withdrawn_at)::text AS withdrawn_at FROM incoming
@@ -135,7 +135,7 @@ for (const backend of testBackends()) describe(`withdrawal lookup plan #11477 ($
     const insertWithdrawal = async (claim: string, opts: { visibility?: string; subject?: string; at?: string; legacy?: boolean } = {}) => {
       await engine.executeRaw(
         `INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash, withdrawn_at)
-         VALUES ($1, $2, $3, ${opts.legacy ? 'gbrain_fact_fingerprint_v1($4)' : 'gbrain_fact_fingerprint($4)'}, $5::timestamptz)
+         VALUES ($1, $2, $3, ${opts.legacy ? 'tenxbrain_fact_fingerprint_v1($4)' : 'tenxbrain_fact_fingerprint($4)'}, $5::timestamptz)
          ON CONFLICT DO NOTHING`,
         [SOURCE, opts.visibility ?? 'world', opts.subject ?? SUBJECT_ALICE, claim, opts.at ?? '2026-03-01T00:00:00Z'],
       );
@@ -153,7 +153,7 @@ for (const backend of testBackends()) describe(`withdrawal lookup plan #11477 ($
 
     await engine.executeRaw(
       `INSERT INTO fact_purges (source_id, visibility, subject, fact_hash)
-       VALUES ($1, 'world', $2, gbrain_fact_fingerprint('Purged secret milestone'))
+       VALUES ($1, 'world', $2, tenxbrain_fact_fingerprint('Purged secret milestone'))
        ON CONFLICT DO NOTHING`,
       [SOURCE, SUBJECT_ALICE],
     );
@@ -243,7 +243,7 @@ for (const backend of testBackends()) describe(`withdrawal lookup plan #11477 ($
   });
 
   test('ambiguousFenceMatchesWithdrawal joins on fact_hash equality (no OR join filter)', async () => {
-    const malformedNoMatch = `# Alice Example\n\n<!--- gbrain:facts:begin -->\n`
+    const malformedNoMatch = `# Alice Example\n\n<!--- tenxbrain:facts:begin -->\n`
       + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
       + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n'
       + Array.from({ length: 40 }, (_, i) => `| ${i + 1} | Unmatched malformed claim ${i + 1} | fact | 1.0 | ${i % 3 === 0 ? '' : 'world'} | medium | 2026-01-01 |  | notes |  |`).join('\n')
@@ -313,7 +313,7 @@ for (const backend of testBackends()) describe(`withdrawal lookup plan #11477 ($
   });
 
   test('assertPreparedFactWithdrawals enforces malformed-fence withdrawal, v1, null-visibility, subject and purge semantics within 5s transaction timeout', async () => {
-    const malformed = (claim: string, visibility: string) => `# Alice Example\n\n<!--- gbrain:facts:begin -->\n`
+    const malformed = (claim: string, visibility: string) => `# Alice Example\n\n<!--- tenxbrain:facts:begin -->\n`
       + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
       + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n'
       + `| 1 | ${claim} | fact | 1.0 | ${visibility} | medium | 2026-01-01 |  | notes |  |\n`;

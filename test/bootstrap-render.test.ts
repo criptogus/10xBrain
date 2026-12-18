@@ -47,7 +47,7 @@ const REQUIRED_ANSWERS: Record<string, string> = {
 };
 
 function makeWs(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-render-test-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-render-test-'));
 }
 
 function answeredWs(): string {
@@ -62,7 +62,7 @@ function answeredWs(): string {
 describe('renderWorkspace — happy path', () => {
   test('renders all templates, resolves every token, writes the manifest', () => {
     const ws = answeredWs();
-    const result = renderWorkspace(ws, { createdBy: 'gbrain-test' });
+    const result = renderWorkspace(ws, { createdBy: 'tenxbrain-test' });
     expect(result.written.sort()).toEqual([...ALL_DESTS].sort());
     expect(result.skipped).toEqual([]);
     expect(result.backups).toEqual([]);
@@ -80,7 +80,7 @@ describe('renderWorkspace — happy path', () => {
     expect(m.state).toBe('initialized');
     if (m.state === 'initialized') {
       expect(m.manifest.agent_name).toBe('Trenton');
-      expect(m.manifest.created_by).toBe('gbrain-test');
+      expect(m.manifest.created_by).toBe('tenxbrain-test');
       expect(Number.isNaN(Date.parse(m.manifest.created_at))).toBe(false);
       expect(m.manifest.created_at).not.toBe(TEMPLATE_PLACEHOLDER_MANIFEST.created_at);
     }
@@ -213,7 +213,7 @@ describe('renderWorkspace — no-clobber + force backups', () => {
     expect(result.backups.length).toBe(ALL_DESTS.length);
     const soulBackup = result.backups.find((b) => b.endsWith('SOUL.md'));
     expect(soulBackup).toBeDefined();
-    expect(soulBackup!.startsWith('.gbrain-bootstrap-backups/')).toBe(true);
+    expect(soulBackup!.startsWith('.tenxbrain-bootstrap-backups/')).toBe(true);
     expect(readFileSync(join(ws, soulBackup!), 'utf8')).toBe('CUSTOM CONTENT — hands off');
     expect(readFileSync(join(ws, 'SOUL.md'), 'utf8')).toContain('Trenton');
   });
@@ -457,7 +457,7 @@ describe('renderWorkspace — machine-specific wiring stays out of the repo [B8]
     expect(gi).toContain('.mcp.json');
     expect(gi).toContain('.claude/settings.local.json');
     // #5186 (W14 P1.5a): ownership markers and the bootstrap lock never reach the remote.
-    for (const pattern of ['.gbrain-owner.json', '.gbrain-owner-*.json', '.gbrain-owner.json.*.tmp', '.gbrain-bootstrap.lock/']) {
+    for (const pattern of ['.tenxbrain-owner.json', '.tenxbrain-owner-*.json', '.tenxbrain-owner.json.*.tmp', '.tenxbrain-bootstrap.lock/']) {
       expect(gi.split('\n')).toContain(pattern);
     }
     const gh = readFileSync(join(ws, 'GITHUB.md'), 'utf8');

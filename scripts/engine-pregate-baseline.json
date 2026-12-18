@@ -2,8 +2,8 @@
   "schema": "engine-pregate-baseline/1",
   "recorded": {
     "at": "2026-12-03T05:02:44.250Z",
-    "gbrain_version": "0.60.798.0",
-    "gbrain_commit": "abab19078fe19ed99558579b09170c39d6400e51"
+    "tenxbrain_version": "0.60.798.0",
+    "tenxbrain_commit": "abab19078fe19ed99558579b09170c39d6400e51"
   },
   "sample": {
     "per_type": 8,

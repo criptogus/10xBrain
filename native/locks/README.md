@@ -83,8 +83,8 @@ empty/dot/parent components, and reject Windows device names, alternate streams,
 backslashes, control characters, and trailing dots/spaces on every platform.
 Components are limited to 255 UTF-8 bytes and walks to 256 components.
 
-Begin exclusively creates `.gbrain-export-status` and writes and flushes
-`GBRAIN EXPORT INCOMPLETE\n`. Existing markers are never removed or overwritten.
+Begin exclusively creates `.tenxbrain-export-status` and writes and flushes
+`TENX EXPORT INCOMPLETE\n`. Existing markers are never removed or overwritten.
 Each file is fully written and flushed to a same-directory exclusive temporary
 file before publication. POSIX uses `linkat(..., 0)` followed by temporary-name
 removal and directory `fsync`; Windows uses `SetFileInformationByHandle` with
@@ -115,7 +115,7 @@ or completion, without modifying a replacement tree or marker. This detects
 topology changes between calls; it does not eliminate the race after the last
 identity check against a hostile equally privileged process.
 
-Staging names are `.gbrain-export-<128-bit-random-run-id>.tmp`. Ordinary failures
+Staging names are `.tenxbrain-export-<128-bit-random-run-id>.tmp`. Ordinary failures
 remove only the staging file just created by the call. Synchronous publication
 allows at most one outstanding staging file per export; a crash can leave that
 one file (possibly partially written), plus completed output and the incomplete
@@ -196,8 +196,8 @@ restarted-turn saved-page pointer retrieval and same-slug source isolation with
 a deterministic loopback provider:
 
 ```bash
-GBRAIN_TEST_OPENCLAW_BIN=<absolute-installed-cli> \
-GBRAIN_TEST_OPENCLAW_DATABASE_URL=<isolated-postgres-test-db> \
+TENX_TEST_OPENCLAW_BIN=<absolute-installed-cli> \
+TENX_TEST_OPENCLAW_DATABASE_URL=<isolated-postgres-test-db> \
 bun test test/openclaw-context-engine-native.serial.test.ts
 ```
 

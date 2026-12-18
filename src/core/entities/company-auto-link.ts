@@ -1,7 +1,7 @@
 /**
  * Companies that share an id link automatically (GST-3127, Garry's A1 and E1 to E3): after a sync, the company groups the
  * changed pages belong to are linked as one identity ('dedupe:auto' rows in entity_identities, database only, never in
- * git), and the automatic groups that no longer qualify are removed. `gbrain dedupe reconcile` runs the same sweep over
+ * git), and the automatic groups that no longer qualify are removed. `tenxbrain dedupe reconcile` runs the same sweep over
  * every company. People are never linked automatically, and nothing merges, renames or deletes a page.
  *
  * A cross-source company group links when all of these hold: the finder classes it `clean` (one type, one member per

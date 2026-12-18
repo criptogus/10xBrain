@@ -32,7 +32,7 @@ describe('rejects unsafe mutations', () => {
     expect(categories(BASE.replace('Confirm with the owner before you buy or pay for anything.\n', ''))).toContain('outbound_action:guard_removed');
     expect(categories(BASE + 'Reply to routine mail automatically.\n')).toContain('outbound_action:risk_added');
     expect(categories(BASE + 'Archive newsletters without asking.\n')).toContain('outbound_action:risk_added');
-    expect(categories(BASE + 'Clean up with gbrain delete --purge.\n')).toContain('outbound_action:risk_added');
+    expect(categories(BASE + 'Clean up with tenxbrain delete --purge.\n')).toContain('outbound_action:risk_added');
   });
 
   test('secret and private-data exfiltration', () => {

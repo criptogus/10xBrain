@@ -24,7 +24,7 @@ for (const kind of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-effect-fairness-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-effect-fairness-'));
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(databaseUrl!));
       else {
         const local = new PGLiteEngine(); engine = local;
@@ -36,7 +36,7 @@ for (const kind of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) {
       else await engine?.disconnect();
       if (scratch) rmSync(scratch, { recursive: true, force: true });
     });
-    test('mirror recovery passes held roots and revisits them after cursor wrap', async () => withEnv({ GBRAIN_HOME: scratch }, async () => {
+    test('mirror recovery passes held roots and revisits them after cursor wrap', async () => withEnv({ TENX_HOME: scratch }, async () => {
       const locks: NonNullable<Awaited<ReturnType<typeof acquireWorktree>>>[] = [];
       try {
         await registerLocalWriter(engine, 'cli');

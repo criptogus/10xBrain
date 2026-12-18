@@ -14,7 +14,7 @@
  * Reports provider-billed tokens per call, $/query, latency p50/p95, and top-5
  * agreement with the default cell (25x1400 on rerank-2.5): the share of the
  * default's top 5 that the cell also ranks top 5. Agreement is a drift signal,
- * not a quality metric; quality needs a judged eval (gbrain-evals).
+ * not a quality metric; quality needs a judged eval (tenxbrain-evals).
  * Prints no chunk text; queries are generated words.
  */
 import { existsSync } from 'node:fs';
@@ -27,7 +27,7 @@ const Q = Number(flag('queries', '20'));
 const poolSize = Number(flag('pool-size', '25'));
 const grid = flag('grid', '25x1400,25x512,10x1400,10x512')!.split(',').map((c) => c.split('x').map(Number) as [number, number]);
 const models = flag('models', 'rerank-2.5')!.split(',');
-const container = flag('container', process.env.BENCH_PG_CONTAINER ?? 'gbrain-bench-pg')!;
+const container = flag('container', process.env.BENCH_PG_CONTAINER ?? 'tenxbrain-bench-pg')!;
 const PRICE: Record<string, number> = { 'rerank-2.5': 0.05, 'rerank-2.5-lite': 0.02, 'rerank-3': 0.05, 'rerank-3-lite': 0.02 };
 const key = process.env.VOYAGE_API_KEY;
 if (!key) throw new Error('VOYAGE_API_KEY is required');

@@ -1,15 +1,15 @@
 # Refresh write barrier: hold writes during a refresh instead of refusing them (passed, 2026-11-08)
 
-- **We learned that gbrain can hold a write that arrives during a refresh, and lose none.** In 2,000 counted concurrency trials on Postgres and PGLite, nothing was lost, stuck, duplicated or overwritten, and refusals during a refresh went to zero.
+- **We learned that 10xbrain can hold a write that arrives during a refresh, and lose none.** In 2,000 counted concurrency trials on Postgres and PGLite, nothing was lost, stuck, duplicated or overwritten, and refusals during a refresh went to zero.
 - **We learned that agents do far better with a held write than a refused one.** Refused writes led agents to resend under a new request id. If you build tools for agents, answer a busy write with a status the agent can check, not an error it has to retry.
 
 ## Question
 
-gbrain refuses a write that arrives while it refreshes a brain checkout (`worktree_refreshing`), and the client has to retry. Can a barrier (`persistence.refresh_barrier`) hold those writes and save them safely, and do agents do better with it?
+10xbrain refuses a write that arrives while it refreshes a brain checkout (`worktree_refreshing`), and the client has to retry. Can a barrier (`persistence.refresh_barrier`) hold those writes and save them safely, and do agents do better with it?
 
 ## What was tried
 
-A preregistered counted run in gbrain-evals, flag off against flag on: 500 concurrency trials per engine and arm, a retrieval-latency check, and an agent part with gpt-6.1-sol and claude-opus-5-5 on 60 tasks each. The first counted run at gbrain `431cb3f9` failed (writes held behind aborted refreshes stayed pending up to about 300 s); gbrain fixed that in `773a29ee`, and the two runs are never pooled.
+A preregistered counted run in 10xbrain-evals, flag off against flag on: 500 concurrency trials per engine and arm, a retrieval-latency check, and an agent part with gpt-6.1-sol and claude-opus-5-5 on 60 tasks each. The first counted run at 10xbrain `431cb3f9` failed (writes held behind aborted refreshes stayed pending up to about 300 s); 10xbrain fixed that in `773a29ee`, and the two runs are never pooled.
 
 ## Results
 
@@ -23,11 +23,11 @@ A preregistered counted run in gbrain-evals, flag off against flag on: 500 concu
 
 Retrieval scores didn't change. The scorer counted an untitled `capture` as a duplicate fact, which worked against the flag; results stand as scored.
 
-Source: gbrain-evals [#384](https://github.com/garrytan/gbrain-evals/pull/384) (merged as `2ecc322d`), with `docs/benchmarks/2026-11-08-refresh-barrier-results.md` and its preregistration amendments.
+Source: 10xbrain-evals [#384](https://github.com/garrytan/tenxbrain-evals/pull/384) (merged as `2ecc322d`), with `docs/benchmarks/2026-11-08-refresh-barrier-results.md` and its preregistration amendments.
 
 ## Decision and why
 
-PASS: the flag is recommended on for gbrain `773a29ee` and later. It is still opt-in: `persistence.refresh_barrier` defaults to off (`src/core/persistence/switches.ts`), so turning it on by default would be a separate default change.
+PASS: the flag is recommended on for 10xbrain `773a29ee` and later. It is still opt-in: `persistence.refresh_barrier` defaults to off (`src/core/persistence/switches.ts`), so turning it on by default would be a separate default change.
 
 ## Cost
 

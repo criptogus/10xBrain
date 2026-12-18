@@ -3,14 +3,14 @@
  *
  * Proves three invariants:
  *   1. A real child process killed with SIGKILL (exit 137) while holding
- *      gbrain_cycle_locks (gbrain-fs:* and gbrain-sync:*) on a persistent
- *      PGLite datastore does not block an immediate retry of `gbrain sync`
+ *      tenxbrain_cycle_locks (tenxbrain-fs:* and tenxbrain-sync:*) on a persistent
+ *      PGLite datastore does not block an immediate retry of `tenxbrain sync`
  *      — even within the 60s PID-reuse grace, across container hostnames, or
  *      when the dead PID is reused.
  *   2. A real child process killed with SIGKILL while holding a kernel-v1
- *      `gbrain serve` lock leaves `.gbrain-lock/lock` behind; even when its
+ *      `tenxbrain serve` lock leaves `.tenxbrain-lock/lock` behind; even when its
  *      PID is reused by a live unrelated process, `inspectLockHolder`,
- *      `probeLivePgliteHolder`, `gbrain sources list`, and `gbrain sync
+ *      `probeLivePgliteHolder`, `tenxbrain sources list`, and `tenxbrain sync
  *      --strategy code` verify the OS kernel lock is free and succeed.
  *   3. Mutual exclusion is preserved when a LIVE process genuinely holds the
  *      PGLite kernel lock or when the SAME running process holds a DB lock.
@@ -56,7 +56,7 @@ async function runCli(
   timeoutMs = 120_000,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const base = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !k.startsWith('GBRAIN_')),
+    Object.entries(process.env).filter(([k]) => !k.startsWith('TENX_')),
   ) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], {
     cwd,
@@ -90,11 +90,11 @@ async function seedCodeRepo(root: string): Promise<string> {
 }
 
 function writePgliteConfig(home: string): string {
-  const gbrainDir = join(home, '.gbrain');
-  const dataDir = join(gbrainDir, 'brain.pglite');
-  mkdirSync(gbrainDir, { recursive: true });
+  const tenxbrainDir = join(home, '.tenxbrain');
+  const dataDir = join(tenxbrainDir, 'brain.pglite');
+  mkdirSync(tenxbrainDir, { recursive: true });
   writeFileSync(
-    join(gbrainDir, 'config.json'),
+    join(tenxbrainDir, 'config.json'),
     JSON.stringify({
       engine: 'pglite',
       database_path: dataDir,
@@ -105,12 +105,12 @@ function writePgliteConfig(home: string): string {
 }
 
 describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite', () => {
-  test('immediate gbrain sync retry recovers after SIGKILL leaves stranded gbrain_cycle_locks rows (young, cross-host, reused PID)', async () => {
-    const root = makeRoot('gbrain-sigkill-sync-');
+  test('immediate tenxbrain sync retry recovers after SIGKILL leaves stranded tenxbrain_cycle_locks rows (young, cross-host, reused PID)', async () => {
+    const root = makeRoot('tenxbrain-sigkill-sync-');
     const home = join(root, 'home');
     const dataDir = writePgliteConfig(home);
     const repo = await seedCodeRepo(root);
-    const env = { HOME: home, GBRAIN_HOME: home };
+    const env = { HOME: home, TENX_HOME: home };
 
     expect((await runCli(['init', '--migrate-only'], env)).exitCode).toBe(0);
     expect((await runCli(['sources', 'add', 'code-src', '--path', repo, '--federated'], env)).exitCode).toBe(0);
@@ -130,10 +130,10 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
       await engine.connect({ engine: 'pglite', database_path: ${JSON.stringify(dataDir)} });
       const syncLock = await tryAcquireDbLock(engine, syncLockId('code-src'), 30);
       if (!syncLock) throw new Error('expected sync lock');
-      const fsKey = 'gbrain-fs:' + createHash('sha256').update(JSON.stringify(realpathSync(${JSON.stringify(repo)}))).digest('hex');
+      const fsKey = 'tenxbrain-fs:' + createHash('sha256').update(JSON.stringify(realpathSync(${JSON.stringify(repo)}))).digest('hex');
       // Simulate a foreign container hostname + reused PID on the fs lock too.
       await engine.executeRaw(
-        \`INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+        \`INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
          VALUES ($1, $2, 'previous-container-host', NOW(), NOW() + INTERVAL '30 minutes', NOW())\`,
         [fsKey, ${process.pid}],
       );
@@ -149,7 +149,7 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
     child.kill('SIGKILL');
     expect(await child.exited).toBe(137);
 
-    // Retry immediately (<2s after SIGKILL) with the exact gstack-gbrain-sync command.
+    // Retry immediately (<2s after SIGKILL) with the exact gstack-tenxbrain-sync command.
     const retry = await runCli(['sync', '--strategy', 'code', '--source', 'code-src', '--no-pull', '--full', '--yes', '--no-embed'], env);
     if (retry.exitCode !== 0) {
       console.error('retry stdout:', retry.stdout);
@@ -161,7 +161,7 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
     const engine = new PGLiteEngine();
     await engine.connect({ engine: 'pglite', database_path: dataDir });
     try {
-      expect(await inspectLock(engine, 'gbrain-sync:code-src')).toBeNull();
+      expect(await inspectLock(engine, 'tenxbrain-sync:code-src')).toBeNull();
       const pages = await engine.executeRaw<{ slug: string }>(
         `SELECT slug FROM pages WHERE source_id = 'code-src' AND deleted_at IS NULL`,
       );
@@ -172,11 +172,11 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
   }, 180_000);
 
   test('post-SIGKILL stale kernel-v1 serve metadata with reused PID does not block inspection, sources list, or sync --strategy code', async () => {
-    const root = makeRoot('gbrain-sigkill-serve-');
+    const root = makeRoot('tenxbrain-sigkill-serve-');
     const home = join(root, 'home');
     const dataDir = writePgliteConfig(home);
     const repo = await seedCodeRepo(root);
-    const env = { HOME: home, GBRAIN_HOME: home };
+    const env = { HOME: home, TENX_HOME: home };
 
     expect((await runCli(['init', '--migrate-only'], env)).exitCode).toBe(0);
     expect((await runCli(['sources', 'add', 'code-src', '--path', repo, '--federated'], env)).exitCode).toBe(0);
@@ -194,10 +194,10 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
     child.kill('SIGKILL');
     expect(await child.exited).toBe(137);
 
-    // Simulate container PID reuse: stale .gbrain-lock/lock still exists with
+    // Simulate container PID reuse: stale .tenxbrain-lock/lock still exists with
     // protocol='kernel-v1' and subcommand='serve', and its PID now matches a
     // live unrelated process (this test runner's PID).
-    const metaPath = join(dataDir, '.gbrain-lock', 'lock');
+    const metaPath = join(dataDir, '.tenxbrain-lock', 'lock');
     const stale = JSON.parse(readFileSync(metaPath, 'utf8'));
     expect(stale.protocol).toBe('kernel-v1');
     writeFileSync(metaPath, JSON.stringify({ ...stale, pid: process.pid }));
@@ -215,7 +215,7 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
   }, 180_000);
 
   test('mutual exclusion is preserved while a live process holds the PGLite kernel lock or this process holds a DB lock', async () => {
-    const root = makeRoot('gbrain-live-lock-');
+    const root = makeRoot('tenxbrain-live-lock-');
     const dataDir = join(root, 'brain.pglite');
     const ready = join(root, 'live-ready');
 
@@ -239,13 +239,13 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
     // 2. Explicit --break-lock also clears an abandoned pre-open lock on persistent PGLite.
     const brHome = join(root, 'break-home');
     const brDataDir = writePgliteConfig(brHome);
-    const brEnv = { HOME: brHome, GBRAIN_HOME: brHome };
+    const brEnv = { HOME: brHome, TENX_HOME: brHome };
     expect((await runCli(['init', '--migrate-only'], brEnv)).exitCode).toBe(0);
     const seedBreak = new PGLiteEngine();
     await seedBreak.connect({ engine: 'pglite', database_path: brDataDir });
     await seedBreak.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
-       VALUES ('gbrain-sync:default', $1, 'prior-container', NOW(), NOW() + INTERVAL '30 minutes', NOW())`,
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+       VALUES ('tenxbrain-sync:default', $1, 'prior-container', NOW(), NOW() + INTERVAL '30 minutes', NOW())`,
       [process.pid],
     );
     await seedBreak.disconnect();
@@ -255,15 +255,15 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
 
     // 3. A migrated directory with an explicit legacy holder (no protocol: 'kernel-v1')
     //    must NOT let a free kernel lock disprove a live legacy PID (protects uninstall).
-    const legacyLockFile = join(dataDir, '.gbrain-lock', 'lock');
+    const legacyLockFile = join(dataDir, '.tenxbrain-lock', 'lock');
     const savedKernelLockMeta = readFileSync(legacyLockFile, 'utf8');
     try {
       writeFileSync(legacyLockFile, JSON.stringify({
         pid: process.pid,
         acquired_at: Date.now(),
         refreshed_at: Date.now(),
-        command: 'gbrain serve',
-        argv: ['gbrain', 'serve'],
+        command: 'tenxbrain serve',
+        argv: ['tenxbrain', 'serve'],
         subcommand: 'serve',
       }));
       expect(inspectLockHolder(dataDir)).toMatchObject({ held: true, pid: process.pid, serve: true });
@@ -272,9 +272,9 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
       writeFileSync(legacyLockFile, savedKernelLockMeta);
     }
 
-    // 4. Opening a brand-new persistent PGLite datastore before initSchema (no gbrain_cycle_locks table)
-    //    must not scribble process.exitCode, and non-sync lock families (company-brain:*, gbrain-embedding-migration)
-    //    must keep their explicit grace/TTL contract on reopen while gbrain-sync:* reclaims immediately.
+    // 4. Opening a brand-new persistent PGLite datastore before initSchema (no tenxbrain_cycle_locks table)
+    //    must not scribble process.exitCode, and non-sync lock families (company-brain:*, tenxbrain-embedding-migration)
+    //    must keep their explicit grace/TTL contract on reopen while tenxbrain-sync:* reclaims immediately.
     const engine = new PGLiteEngine();
     try {
       process.exitCode = 0;
@@ -282,35 +282,35 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
       expect(Number(process.exitCode ?? 0)).toBe(0);
       await engine.initSchema();
       await engine.executeRaw(
-        `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+        `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
          VALUES ('company-brain:wiki', $1, 'prior-container', NOW(), NOW() + INTERVAL '30 minutes', NOW()),
-                ('gbrain-embedding-migration', $1, 'prior-container', NOW(), NOW() + INTERVAL '30 minutes', NOW()),
-                ('gbrain-sync:reopen-check', $1, 'prior-container', NOW(), NOW() + INTERVAL '30 minutes', NOW())`,
+                ('tenxbrain-embedding-migration', $1, 'prior-container', NOW(), NOW() + INTERVAL '30 minutes', NOW()),
+                ('tenxbrain-sync:reopen-check', $1, 'prior-container', NOW(), NOW() + INTERVAL '30 minutes', NOW())`,
         [process.pid],
       );
       await engine.disconnect();
       await engine.connect({ engine: 'pglite', database_path: dataDir });
       try {
         expect(await tryAcquireDbLock(engine, 'company-brain:wiki', 30)).toBeNull();
-        expect(await tryAcquireDbLock(engine, 'gbrain-embedding-migration', 30)).toBeNull();
-        const reclaimedSync = await tryAcquireDbLock(engine, 'gbrain-sync:reopen-check', 30);
+        expect(await tryAcquireDbLock(engine, 'tenxbrain-embedding-migration', 30)).toBeNull();
+        const reclaimedSync = await tryAcquireDbLock(engine, 'tenxbrain-sync:reopen-check', 30);
         expect(reclaimedSync).not.toBeNull();
         await reclaimedSync!.release();
       } finally {
-        await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id IN ('company-brain:wiki', 'gbrain-embedding-migration')`);
+        await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id IN ('company-brain:wiki', 'tenxbrain-embedding-migration')`);
       }
 
       // 5. Once open on a persistent PGLite engine, an active in-process DB lock is NEVER stolen,
       //    even across engine.reconnect().
-      const first = await tryAcquireDbLock(engine, 'gbrain-sync:live-inproc', 30);
+      const first = await tryAcquireDbLock(engine, 'tenxbrain-sync:live-inproc', 30);
       expect(first).not.toBeNull();
-      const contender = await tryAcquireDbLock(engine, 'gbrain-sync:live-inproc', 30);
+      const contender = await tryAcquireDbLock(engine, 'tenxbrain-sync:live-inproc', 30);
       expect(contender).toBeNull();
       await engine.reconnect();
       expect(await first!.refresh()).toBe(true);
-      expect(await tryAcquireDbLock(engine, 'gbrain-sync:live-inproc', 30)).toBeNull();
+      expect(await tryAcquireDbLock(engine, 'tenxbrain-sync:live-inproc', 30)).toBeNull();
       await first!.release();
-      const afterRelease = await tryAcquireDbLock(engine, 'gbrain-sync:live-inproc', 30);
+      const afterRelease = await tryAcquireDbLock(engine, 'tenxbrain-sync:live-inproc', 30);
       expect(afterRelease).not.toBeNull();
       await afterRelease!.release();
     } finally {
@@ -319,7 +319,7 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
   }, 120_000);
 
   test('persistent PGLite reconnect handles concurrency, close timeout, re-entrant stops, and close failure without leaking ownership', async () => {
-    const root = makeRoot('gbrain-reconnect-edge-');
+    const root = makeRoot('tenxbrain-reconnect-edge-');
 
     // A. Two concurrent reconnect() calls share one retained-lock cycle and both resolve with a usable DB.
     const concDir = join(root, 'conc.pglite');
@@ -336,10 +336,10 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
       await concEngine.disconnect();
     }
 
-    // B. A stalled retained close or re-entrant before-disconnect stop rejects at GBRAIN_PGLITE_CLOSE_TIMEOUT_MS
+    // B. A stalled retained close or re-entrant before-disconnect stop rejects at TENX_PGLITE_CLOSE_TIMEOUT_MS
     //    while keeping the kernel lock held until the underlying close settles, and never reopens after timeout.
-    const prevTimeout = process.env.GBRAIN_PGLITE_CLOSE_TIMEOUT_MS;
-    process.env.GBRAIN_PGLITE_CLOSE_TIMEOUT_MS = '1000';
+    const prevTimeout = process.env.TENX_PGLITE_CLOSE_TIMEOUT_MS;
+    process.env.TENX_PGLITE_CLOSE_TIMEOUT_MS = '1000';
     try {
       const stallDir = join(root, 'stall.pglite');
       const stallEngine = new PGLiteEngine();
@@ -379,8 +379,8 @@ describe('GST-5088 Bug 2: post-SIGKILL stale lock recovery on persistent PGLite'
       while (inspectLockHolder(reentDir).held && performance.now() < reentDeadline) await delay(20);
       expect(inspectLockHolder(reentDir).held).toBe(false);
     } finally {
-      if (prevTimeout === undefined) delete process.env.GBRAIN_PGLITE_CLOSE_TIMEOUT_MS;
-      else process.env.GBRAIN_PGLITE_CLOSE_TIMEOUT_MS = prevTimeout;
+      if (prevTimeout === undefined) delete process.env.TENX_PGLITE_CLOSE_TIMEOUT_MS;
+      else process.env.TENX_PGLITE_CLOSE_TIMEOUT_MS = prevTimeout;
     }
 
     // C. A disconnect racing a failed native close during reconnect propagates _closePoison and retains the kernel lock.

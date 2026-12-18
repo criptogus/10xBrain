@@ -12,7 +12,7 @@ let engine: PGLiteEngine;
 const dirs: string[] = [];
 
 function mkHome(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-health-10947-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-health-10947-'));
   dirs.push(dir);
   return dir;
 }
@@ -31,7 +31,7 @@ afterAll(async () => {
 describe('get_health migrations with host ledger applicability (#10947)', () => {
   test('current-schema brain with absent ledger reports empty pending and preserves all six keys', async () => {
     const home = mkHome();
-    const out = await withEnv({ GBRAIN_HOME: home }, () => dispatchToolCall(engine, 'get_health', {}, { remote: false }));
+    const out = await withEnv({ TENX_HOME: home }, () => dispatchToolCall(engine, 'get_health', {}, { remote: false }));
     const health = JSON.parse(out.content.map(c => c.text).join('\n'));
     expect(health.migrations.pending).toEqual([]);
     expect(Object.keys(health.migrations).sort()).toEqual(
@@ -41,12 +41,12 @@ describe('get_health migrations with host ledger applicability (#10947)', () => 
 
   test('non-empty host ledger still reports remaining pending upgrades', async () => {
     const home = mkHome();
-    mkdirSync(join(home, '.gbrain', 'migrations'), { recursive: true });
+    mkdirSync(join(home, '.tenxbrain', 'migrations'), { recursive: true });
     writeFileSync(
-      join(home, '.gbrain', 'migrations', 'completed.jsonl'),
+      join(home, '.tenxbrain', 'migrations', 'completed.jsonl'),
       JSON.stringify({ ts: '2026-08-16T00:00:00Z', version: '0.11.0', status: 'complete' }) + '\n',
     );
-    const out = await withEnv({ GBRAIN_HOME: home }, () => dispatchToolCall(engine, 'get_health', {}, { remote: false }));
+    const out = await withEnv({ TENX_HOME: home }, () => dispatchToolCall(engine, 'get_health', {}, { remote: false }));
     const health = JSON.parse(out.content.map(c => c.text).join('\n'));
     expect(health.migrations.pending.length).toBeGreaterThan(0);
     expect(health.migrations.pending).not.toContain('0.11.0');
@@ -60,7 +60,7 @@ describe('get_health migrations with host ledger applicability (#10947)', () => 
     await olderEngine.initSchema();
     const home = mkHome();
     try {
-      const out = await withEnv({ GBRAIN_HOME: home }, () => dispatchToolCall(olderEngine, 'get_health', {}, { remote: false }));
+      const out = await withEnv({ TENX_HOME: home }, () => dispatchToolCall(olderEngine, 'get_health', {}, { remote: false }));
       const health = JSON.parse(out.content.map(c => c.text).join('\n'));
       expect(health.migrations.pending.length).toBeGreaterThan(0);
     } finally {

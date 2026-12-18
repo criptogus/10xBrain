@@ -17,7 +17,7 @@
  * `invalid_fence` hold, the two reads that say whether the maintenance run
  * repairs it). Remote callers get codes, counts and flags, never paths, and a
  * fix addressed to the brain host operator; the repair commands come from the
- * hold router (D6): `gbrain repair fences` for fence holds, `gbrain repair
+ * hold router (D6): `tenxbrain repair fences` for fence holds, `tenxbrain repair
  * frontmatter` for the rest.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -38,14 +38,14 @@ export interface HeldPage { record: GitHoldRecord; revision: string | null; fenc
 
 /**
  * Held files of the sources in a read scope: new files with no page (`missing`) and pages whose newer file is held (`stale`);
- * `fences` (present only when some are) counts the #6188 `invalid_fence` holds among them, which route to `gbrain repair fences` instead of frontmatter repair.
+ * `fences` (present only when some are) counts the #6188 `invalid_fence` holds among them, which route to `tenxbrain repair fences` instead of frontmatter repair.
  */
 export interface HeldCoverage { source_id: string; missing: number; stale: number; fences?: number; concurrent?: number;
   /** #6278 `preparation_stalled` holds: the writer stalled, not the file; they route to writer status and a re-screen. */
   stalled?: number;
   /** #6340 `worktree_dirty` holds: an uncommitted local edit; they clear once the file is committed and re-screened. */
   dirty?: number;
-  /** #6712 `file_drift` holds: a database edit sync would have overwritten; they route to `gbrain repair file-drift`. */
+  /** #6712 `file_drift` holds: a database edit sync would have overwritten; they route to `tenxbrain repair file-drift`. */
   drift?: number }
 
 /** `get_page.file_held`. */
@@ -195,7 +195,7 @@ export function coverageRoute(source: HeldCoverage): HoldRepairRoute {
  * itself when it runs. No path.
  */
 export function hostOperatorFix(sources: ReadonlyArray<{ source_id: string; route?: HoldRepairRoute }>, why: string): Action {
-  const frontmatter = sources.filter(source => !source.route || source.route.others > 0).map(source => `'gbrain repair frontmatter --source ${source.source_id}'`);
+  const frontmatter = sources.filter(source => !source.route || source.route.others > 0).map(source => `'tenxbrain repair frontmatter --source ${source.source_id}'`);
   const fences = sources.filter(source => source.route && (source.route.fences > 0 || (source.route.slug_conflicts ?? 0) > 0)).map(source => `'${contentRepairArgv(source.source_id).join(' ')}'`);
   const concurrent = sources.filter(source => source.route?.concurrent).map(source => source.source_id);
   const stalled = sources.filter(source => source.route?.stalled).map(source => source.source_id);
@@ -205,13 +205,13 @@ export function hostOperatorFix(sources: ReadonlyArray<{ source_id: string; rout
   const first = sources[0]!;
   const parts = [
     ...(frontmatter.length ? [`Please run ${frontmatter.join(', ')} on the brain host to preview the fixes, then apply them.`] : []),
-    ...(fences.length ? [`Some held files have a facts or takes table, or a slug line naming another page, that gbrain could not import. The brain host's maintenance run repairs most of these by itself when it is running; `
+    ...(fences.length ? [`Some held files have a facts or takes table, or a slug line naming another page, that tenxbrain could not import. The brain host's maintenance run repairs most of these by itself when it is running; `
       + `to see each one's state and repair the rest now, run ${fences.join(', ')} on the brain host (a read-only preview that prints the apply command).`] : []),
-    ...(concurrent.length ? [`Some notes changed in their files while an agent saved a different version to the brain, so both were kept: on the brain host run ${concurrent.map(id => `'gbrain sources status ${id}'`).join(', ')} and reconcile each named note with 'gbrain sources reconcile <source> <slug> --preview'.`] : []),
-    ...(stalled.length ? [`Some files are held because the brain's write owner could not finish preparing them (the files themselves are fine): on the brain host run ${stalled.map(id => `'gbrain sources writer status --source ${id} --json'`).join(', ')} to see what the owner was stuck on, fix that or upgrade gbrain, then 'gbrain sources retry-held <source>' and the same sync.`] : []),
-    ...(drift.length ? [`Some notes differ from their files and sync could not prove which side changed, so it kept the brain's version instead of overwriting it: on the brain host run ${drift.map(id => `'gbrain repair file-drift --source ${id} --held'`).join(', ')}, a preview that writes nothing and lists each note with what settles it (a re-screen with 'gbrain sources retry-held <source>' when the note equals an earlier version of its file, else the user's choice of side); the apply asks for the user's consent.`] : []),
-    ...(readers.length ? [`Some files name their readers with a key page access does not read, which no repair rewrites: on the brain host edit each so the key is readable_by with its readers listed, commit, then run ${readers.map(id => `'gbrain sync --source ${id} --no-pull'`).join(', ')} (${readers.map(id => `'gbrain sources status ${id}'`).join(', ')} names each file). ${READERS_FIX_EFFECT}`] : []),
-    ...(dirty.length ? [`Some files have uncommitted edits in the brain's checkout that sync would not overwrite: on the brain host commit them, then run ${dirty.map(id => `'gbrain sync unblock --source ${id} --apply'`).join(', ')} (or 'gbrain sources retry-held <source>') and the same sync.`] : []),
+    ...(concurrent.length ? [`Some notes changed in their files while an agent saved a different version to the brain, so both were kept: on the brain host run ${concurrent.map(id => `'tenxbrain sources status ${id}'`).join(', ')} and reconcile each named note with 'tenxbrain sources reconcile <source> <slug> --preview'.`] : []),
+    ...(stalled.length ? [`Some files are held because the brain's write owner could not finish preparing them (the files themselves are fine): on the brain host run ${stalled.map(id => `'tenxbrain sources writer status --source ${id} --json'`).join(', ')} to see what the owner was stuck on, fix that or upgrade tenxbrain, then 'tenxbrain sources retry-held <source>' and the same sync.`] : []),
+    ...(drift.length ? [`Some notes differ from their files and sync could not prove which side changed, so it kept the brain's version instead of overwriting it: on the brain host run ${drift.map(id => `'tenxbrain repair file-drift --source ${id} --held'`).join(', ')}, a preview that writes nothing and lists each note with what settles it (a re-screen with 'tenxbrain sources retry-held <source>' when the note equals an earlier version of its file, else the user's choice of side); the apply asks for the user's consent.`] : []),
+    ...(readers.length ? [`Some files name their readers with a key page access does not read, which no repair rewrites: on the brain host edit each so the key is readable_by with its readers listed, commit, then run ${readers.map(id => `'tenxbrain sync --source ${id} --no-pull'`).join(', ')} (${readers.map(id => `'tenxbrain sources status ${id}'`).join(', ')} names each file). ${READERS_FIX_EFFECT}`] : []),
+    ...(dirty.length ? [`Some files have uncommitted edits in the brain's checkout that sync would not overwrite: on the brain host commit them, then run ${dirty.map(id => `'tenxbrain sync unblock --source ${id} --apply'`).join(', ')} (or 'tenxbrain sources retry-held <source>') and the same sync.`] : []),
   ];
   return { argv: holdRepairSteps(first.source_id, first.route ?? { fences: 0, others: 1 }).argv, consent: [], actor: 'host_admin', requires_exclusive: false, why,
     user_message: `Some files in your brain could not be imported, so answers from it can miss or show outdated notes. ${parts.join(' ')}` };
@@ -299,7 +299,7 @@ export async function stampHeldHits(engine: Exec, hits: Array<{ page_id?: number
   return { coverage, couldAffect: Number.isFinite(couldAffect) ? couldAffect : null };
 }
 
-const HELD_UNAVAILABLE_WHY = 'GBrain could not check for held files. Results may be missing or out of date. Retry this search before concluding a note is absent.';
+const HELD_UNAVAILABLE_WHY = 'TenxBrain could not check for held files. Results may be missing or out of date. Retry this search before concluding a note is absent.';
 
 /**
  * The `held_files` notice for a read whose scope has held files, (#7165) pages held
@@ -322,7 +322,7 @@ export function heldFilesNotice(coverage: HeldCoverage[], remote: boolean, could
   if (!coverage.length) {
     if (!embedding) return { code: 'held_files', kind: 'degraded', why: HELD_UNAVAILABLE_WHY };
     const why = `${unavailable ? `${HELD_UNAVAILABLE_WHY} ` : ''}Coverage is partial: ${embeddingWhy}${absent}`;
-    const preview = ['gbrain', 'embed', '--held', '--dry-run'];
+    const preview = ['tenxbrain', 'embed', '--held', '--dry-run'];
     const fix: Action = remote
       ? { argv: preview, consent: [], actor: 'host_admin', requires_exclusive: false, why: 'Lists the held and capped large pages with the cost to finish embedding them; read-only.',
         user_message: `Some large pages in your brain are waiting for embedding approval, so semantic search cannot find them. Please run '${preview.join(' ')}' on the brain host to see them and the cost to finish.` }
@@ -339,11 +339,11 @@ export function heldFilesNotice(coverage: HeldCoverage[], remote: boolean, could
     fix: hostOperatorFix(coverage.map(source => ({ source_id: source.source_id, route: coverageRoute(source) })), 'The repair preview on the brain host proposes each fix and writes nothing until the operator applies it.') };
   const single = coverage.length === 1 ? holdRepairSteps(ids[0]!, coverageRoute(coverage[0]!)) : null;
   const fix: Action = single
-    ? { argv: single.argv, consent: [], actor: 'agent', requires_exclusive: false, verify: { argv: ['gbrain', 'sources', 'status', ids[0]!, '--json'] },
+    ? { argv: single.argv, consent: [], actor: 'agent', requires_exclusive: false, verify: { argv: ['tenxbrain', 'sources', 'status', ids[0]!, '--json'] },
       why: coverageRoute(coverage[0]!).fences
-        ? `gbrain sources status ${ids[0]} lists each held file; ${single.text}.`
-        : `Previews the fix for each held file in source ${ids[0]} (gbrain sources status ${ids[0]} lists them); nothing is written until a hash-bound apply.` }
-    : { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+        ? `tenxbrain sources status ${ids[0]} lists each held file; ${single.text}.`
+        : `Previews the fix for each held file in source ${ids[0]} (tenxbrain sources status ${ids[0]} lists them); nothing is written until a hash-bound apply.` }
+    : { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: `Doctor lists the held files of each source with its next step (${coverage.map(source => holdRepairSteps(source.source_id, coverageRoute(source)).commands.join(', ')).join('; ')}).` };
   return { code: 'held_files', kind: 'degraded', why, fix, ...escalation };
 }

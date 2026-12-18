@@ -53,7 +53,7 @@ beforeEach(async () => {
   // behavior, not embedding. Reset the gateway so isAvailable returns
   // false → noEmbed=true → no network call.
   resetGateway();
-  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-wt-'));
+  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-wt-'));
   brainDir = path.join(tmpRoot, 'brain');
   fs.mkdirSync(brainDir, { recursive: true });
   // Wire sync.repo_path so write-through can find the repo.
@@ -93,7 +93,7 @@ function makeCtx(overrides: Partial<OperationContext> = {}): OperationContext {
 const putPageOperation = operations.find((o) => o.name === 'put_page')!;
 const putPage = { ...putPageOperation,
   handler: (ctx: OperationContext, params: Record<string, unknown>) =>
-    withEnv({ GBRAIN_HOME: path.join(tmpRoot, 'home') }, () => putPageOperation.handler(ctx, params)),
+    withEnv({ TENX_HOME: path.join(tmpRoot, 'home') }, () => putPageOperation.handler(ctx, params)),
 };
 
 describe('put_page write-through — happy path', () => {
@@ -141,17 +141,17 @@ describe('put_page write-through — happy path', () => {
     const packDir = path.join(
       tmpRoot,
       "home",
-      ".gbrain",
+      ".tenxbrain",
       "schema-packs",
       "route-test",
     );
     fs.mkdirSync(packDir, { recursive: true });
     fs.writeFileSync(
       path.join(packDir, "pack.yaml"),
-      `api_version: gbrain-schema-pack-v1
+      `api_version: tenxbrain-schema-pack-v1
 name: route-test
 version: 1.0.0
-extends: gbrain-base-v2
+extends: tenxbrain-base-v2
 page_types:
   - name: goal
     primitive: concept
@@ -161,7 +161,7 @@ page_types:
     expert_routing: false
 `,
     );
-    await withEnv({ GBRAIN_SCHEMA_PACK: "route-test" }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: "route-test" }, async () => {
       const ctx = makeCtx({ remote: true });
       const slug = "goals/learn-guitar";
       const content = "---\ntitle: Learn guitar\n---\n\nPractice regularly.";
@@ -205,12 +205,12 @@ page_types:
   });
 
   test('remote writes infer path subtypes and preserve explicit or stored subtypes', async () => {
-    const packDir = path.join(tmpRoot, 'home', '.gbrain', 'schema-packs', 'meeting-test');
+    const packDir = path.join(tmpRoot, 'home', '.tenxbrain', 'schema-packs', 'meeting-test');
     fs.mkdirSync(packDir, { recursive: true });
-    fs.writeFileSync(path.join(packDir, 'pack.yaml'), `api_version: gbrain-schema-pack-v1
+    fs.writeFileSync(path.join(packDir, 'pack.yaml'), `api_version: tenxbrain-schema-pack-v1
 name: meeting-test
 version: 1.0.0
-extends: gbrain-base-v2
+extends: tenxbrain-base-v2
 page_types:
   - name: meeting
     primitive: temporal
@@ -226,7 +226,7 @@ page_types:
         when:
           path_pattern: '^relationship-meetings/'
 `);
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'meeting-test' }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'meeting-test' }, async () => {
       const ctx = makeCtx({ remote: true });
       const slug = 'therapy-meetings/session';
       const content = '---\ntitle: Session\n---\n\nFirst discussion.';
@@ -258,12 +258,12 @@ page_types:
 
   test('a page stored before its pack subtype rule existed accepts edits and gains the subtype (#5928)', async () => {
     const writePack = (name: string, subtypes: string) => {
-      const packDir = path.join(tmpRoot, 'home', '.gbrain', 'schema-packs', name);
+      const packDir = path.join(tmpRoot, 'home', '.tenxbrain', 'schema-packs', name);
       fs.mkdirSync(packDir, { recursive: true });
-      fs.writeFileSync(path.join(packDir, 'pack.yaml'), `api_version: gbrain-schema-pack-v1
+      fs.writeFileSync(path.join(packDir, 'pack.yaml'), `api_version: tenxbrain-schema-pack-v1
 name: ${name}
 version: 1.0.0
-extends: gbrain-base-v2
+extends: tenxbrain-base-v2
 page_types:
   - name: meeting
     primitive: temporal
@@ -283,12 +283,12 @@ ${subtypes}`);
     const slug = 'therapy-meetings/session';
     const file = path.join(brainDir, `${slug}.md`);
     const content = '---\ntitle: Session\n---\n\nFirst discussion.';
-    const first = await withEnv({ GBRAIN_SCHEMA_PACK: 'before-rule' }, () => putPage.handler(ctx, { slug, content })) as { revision: string };
+    const first = await withEnv({ TENX_SCHEMA_PACK: 'before-rule' }, () => putPage.handler(ctx, { slug, content })) as { revision: string };
     expect((await engine.readPageSnapshot(slug, { sourceId: 'default' }))?.page.frontmatter).not.toHaveProperty('subtype');
     expect(fs.readFileSync(file, 'utf8')).not.toContain('subtype:');
 
     // The canonical file is unchanged since that write; only the active pack gained a rule.
-    const edited = await withEnv({ GBRAIN_SCHEMA_PACK: 'after-rule' }, () =>
+    const edited = await withEnv({ TENX_SCHEMA_PACK: 'after-rule' }, () =>
       putPage.handler(ctx, { slug, content: content.replace('First', 'Second'), expected_revision: first.revision }));
     expect(edited).toMatchObject({ state: 'committed' });
     expect((await engine.readPageSnapshot(slug, { sourceId: 'default' }))?.page).toMatchObject({
@@ -297,12 +297,12 @@ ${subtypes}`);
   });
 
   test('a type-less file whose stored type is not its pack path type keeps the stored subtype in the file check (#5521)', async () => {
-    const packDir = path.join(tmpRoot, 'home', '.gbrain', 'schema-packs', 'typed-meetings');
+    const packDir = path.join(tmpRoot, 'home', '.tenxbrain', 'schema-packs', 'typed-meetings');
     fs.mkdirSync(packDir, { recursive: true });
-    fs.writeFileSync(path.join(packDir, 'pack.yaml'), `api_version: gbrain-schema-pack-v1
+    fs.writeFileSync(path.join(packDir, 'pack.yaml'), `api_version: tenxbrain-schema-pack-v1
 name: typed-meetings
 version: 1.0.0
-extends: gbrain-base-v2
+extends: tenxbrain-base-v2
 page_types:
   - name: meeting
     primitive: temporal
@@ -318,7 +318,7 @@ page_types:
     const ctx = makeCtx({ remote: true });
     const slug = 'therapy-meetings/review';
     const file = path.join(brainDir, `${slug}.md`);
-    const write = (params: Record<string, unknown>) => withEnv({ GBRAIN_SCHEMA_PACK: 'typed-meetings' }, () => putPage.handler(ctx, { slug, ...params }));
+    const write = (params: Record<string, unknown>) => withEnv({ TENX_SCHEMA_PACK: 'typed-meetings' }, () => putPage.handler(ctx, { slug, ...params }));
     const first = await write({ content: '---\ntitle: Review\ntype: note\nsubtype: weekly\n---\n\nFirst discussion.' }) as { revision: string };
     expect((await engine.readPageSnapshot(slug, { sourceId: 'default' }))?.page).toMatchObject({ type: 'note', frontmatter: { subtype: 'weekly' } });
 
@@ -350,7 +350,7 @@ page_types:
     // A memory write renders the stored page, so it publishes the stamp to the file instead of refusing.
     await engine.executeRaw(`UPDATE pages SET frontmatter=jsonb_set(COALESCE(frontmatter,'{}'::jsonb),'{validate}','false'::jsonb) WHERE slug=$1 AND source_id='default'`, [slug]);
     const remember = operations.find((o) => o.name === 'remember')!;
-    const saved = await withEnv({ GBRAIN_HOME: path.join(tmpRoot, 'home') }, () => remember.handler(ctx,
+    const saved = await withEnv({ TENX_HOME: path.join(tmpRoot, 'home') }, () => remember.handler(ctx,
       { fact: 'Acme Example moved to Austin', provenance: 'user told me, 2026-10-10', entity: slug, visibility: 'world', request_id: randomUUID() })) as { state?: string; status?: string };
     expect(saved.state ?? saved.status).toMatch(/committed|inserted/);
     const onDisk = fs.readFileSync(file, 'utf8');
@@ -678,7 +678,7 @@ describe('put_page suffixed slugs (#4807)', () => {
       expect(error).toBeInstanceOf(OperationError);
       expect(error.code).toBe('invalid_params');
       expect(error.message).toBe('put_page slugs must not end in .md or .mdx.');
-      expect(error.suggestion).toBe('Write the page as inbox/report: gbrain put inbox/report (the .md file name is added for you).');
+      expect(error.suggestion).toBe('Write the page as inbox/report: tenxbrain put inbox/report (the .md file name is added for you).');
     }
     expect(await writeRequests()).toBe(before);
     expect(await engine.getPage('inbox/report.md', { sourceId: 'default' })).toBeNull();
@@ -701,7 +701,7 @@ describe('put_page suffixed slugs (#4807)', () => {
       { transport: 'cli', command: 'put', render: cliRenderContext() });
     expect(cli).toMatchObject({ code: 'invalid_params', class: 'caller', contract_version: 1 });
     expect(cli.why).toContain('<slug>.md.md');
-    expect(cli.fix).toMatchObject({ argv: ['gbrain', 'get', 'inbox/report'], next: 'run', verify: { argv: ['gbrain', 'get', 'inbox/report'] } });
+    expect(cli.fix).toMatchObject({ argv: ['tenxbrain', 'get', 'inbox/report'], next: 'run', verify: { argv: ['tenxbrain', 'get', 'inbox/report'] } });
     const remote = await refusalOf(putPage.handler(makeCtx({ remote: true }), { slug: 'inbox/report.md', content }));
     expect(remote.suggestion).toBe('Call put_page again with slug "inbox/report" and the same content (the .md file name is added for you).');
     expect(remote.fix?.mcp).toEqual({ tool: 'get_page', arguments: { slug: 'inbox/report' } });

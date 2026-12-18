@@ -23,7 +23,7 @@ import { managedBrain, type ManagedBrain } from './helpers/managed-brain.ts';
 import { requirePostgresTestDatabase } from './helpers/test-backends.ts';
 
 /** PGLite in the unit lane; the e2e wrapper reruns every case on an isolated Postgres database. */
-const databaseUrl = process.env.GBRAIN_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
+const databaseUrl = process.env.TENX_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
 const brain = (run: (b: ManagedBrain) => Promise<void>) => managedBrain(run, { databaseUrl });
 
 const day = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);

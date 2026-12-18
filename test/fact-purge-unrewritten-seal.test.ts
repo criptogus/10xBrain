@@ -19,14 +19,14 @@ import { operations } from '../src/core/operations.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const CLAIM = 'Gate code is 7731';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-seal-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-seal-'));
 let engine: PGLiteEngine;
 
-const fence = (rows: string[]) => `<!--- gbrain:facts:begin -->
+const fence = (rows: string[]) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows.join('\n')}
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const ROW_TEA = '| 1 | Likes green tea | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |';
 const ROW_CLAIM = `| 2 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`;
 const body = (rows: string[]) => `---\ntitle: Bob\ntype: person\n---\n# Bob\n\nProse about bob-example and the garden.\n\n## Facts\n\n${fence(rows)}\n`;
@@ -34,7 +34,7 @@ const body = (rows: string[]) => `---\ntitle: Bob\ntype: person\n---\n# Bob\n\nP
 let ctx: OperationContext;
 const purge = operations.find(o => o.name === 'purge_fact')!;
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
   await registerLocalWriter(engine, 'cli');
   ctx = { engine, sourceId: 'default', remote: false, dryRun: false,
@@ -42,7 +42,7 @@ beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
 }), 120_000);
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-test('an unrewritten page whose chunks a purge deletes stays healable', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('an unrewritten page whose chunks a purge deletes stays healable', async () => withEnv({ TENX_HOME: home }, async () => {
   const slug = 'people/bob-example';
   await importFromContent(engine, slug, body([ROW_TEA, ROW_CLAIM]), { noEmbed: true, sourceId: 'default' });
   await runExtractFacts(engine, { slugs: [slug] });

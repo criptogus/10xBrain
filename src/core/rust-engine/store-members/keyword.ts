@@ -181,7 +181,7 @@ export const searchKeywordChunks: StoreMember<[query: string, opts?: SearchOpts]
   const options = await keywordOptions(brain, 'searchKeywordChunks', query, opts);
   const cap = searchLimitCap();
   if (opts?.limit && opts.limit > cap) {
-    console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${cap}`);
+    console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${cap}`);
   }
   options.limit = clampSearchLimit(opts?.limit, 20, cap);
   options.offset = wholeCount('searchKeywordChunks', opts?.offset || 0, 'an offset');
@@ -242,7 +242,7 @@ export const searchKeyword: StoreMember<[query: string, opts?: SearchOpts], Sear
   const limit = clampSearchLimit(opts?.limit, 20, cap);
   const offset = wholeCount('searchKeyword', opts?.offset || 0, 'an offset')!;
   if (opts?.limit && opts.limit > cap) {
-    console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${cap}`);
+    console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${cap}`);
   }
   options.limit = limit;
   options.innerLimit = Math.min((offset + limit) * 3, cap * 3);
@@ -294,7 +294,7 @@ export const searchTitles: StoreMember<[query: string, opts?: SearchOpts], Searc
   await refuseUnmodelledLineage(brain, 'searchTitles', options.excludePrivate as StorePrivacyPolicy | undefined);
   const cap = searchLimitCap();
   if (opts?.limit && opts.limit > cap) {
-    console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${cap}`);
+    console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${cap}`);
   }
   const limit = clampSearchLimit(opts?.limit, 20, cap);
   const offset = wholeCount('searchTitles', opts?.offset || 0, 'an offset')!;

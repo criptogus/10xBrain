@@ -1,5 +1,5 @@
 /**
- * gbrain-evals A4-2, end to end on the keyword path (hermetic PGLite, no
+ * tenxbrain-evals A4-2, end to end on the keyword path (hermetic PGLite, no
  * embedding provider): a question about a company no page names only
  * reaches the OR-relaxed fallback, and CRAG must grade that weak instead of
  * moderate. A question the corpus answers strictly stays moderate.

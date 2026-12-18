@@ -43,7 +43,7 @@ import { resetPgliteState } from './helpers/reset-pglite.ts';
 const SILENT_REMOTE_SECONDS = 25;
 const PROMPT_STOP_MS = 12_000;
 
-const workdir = mkdtempSync(join(tmpdir(), 'gbrain-pull-stop-'));
+const workdir = mkdtempSync(join(tmpdir(), 'tenxbrain-pull-stop-'));
 const brain = join(workdir, 'brain');
 const silentPidFile = join(workdir, 'silent-remote.pid');
 const silentRemote = join(workdir, 'silent-remote.sh');
@@ -239,7 +239,7 @@ describe('performSync stop routes during the pull', () => {
     const job = await queue.add('sync', { repoPath: brain, sourceId: 'default', pull: true, auto_embed_backfill: false });
     const worker = new MinionWorker(engine, { pollInterval: 20, healthCheckInterval: 0, stalledInterval: 600_000 });
     worker.register('sync', makeSyncHandler(engine));
-    // `gbrain jobs work` owns SIGTERM, so the cleanup pass never runs and only
+    // `tenxbrain jobs work` owns SIGTERM, so the cleanup pass never runs and only
     // the worker's shutdown signal can reach the pull.
     const dropOwner = registerSignalOwner('pull-stop-worker', () => worker.requestShutdown());
     const workerDone = worker.start();

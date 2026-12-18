@@ -1,5 +1,5 @@
 /**
- * `gbrain dream retriage` (#4152) — re-score the corpus and reconcile the
+ * `tenxbrain dream retriage` (#4152) — re-score the corpus and reconcile the
  * synth-v2 job backlog against the triage gate.
  *
  * Two halves, both optional:
@@ -163,10 +163,10 @@ function parseRetriageArgs(args: string[]): RetriageArgs {
 }
 
 function printRetriageHelp(args: string[]): Promise<void> {
-  return printHelpText('dream retriage', `gbrain dream retriage — re-score the corpus, reconcile the synth backlog
+  return printHelpText('dream retriage', `tenxbrain dream retriage — re-score the corpus, reconcile the synth backlog
 
 USAGE
-  gbrain dream retriage [flags]
+  tenxbrain dream retriage [flags]
 
 FLAGS
   --threshold <0..1>   Gate override for this sweep (default: dream.triage.threshold)
@@ -279,8 +279,8 @@ async function retriageConsent(engine: BrainEngine | null, args: string[], json:
     why: 'Re-runs the dream triage verdicts so transcripts judged under an older model or threshold get current verdicts.',
     risk: `Spends ${cost} with the model provider${e.auditSuffix}. Verdicts are cached; nothing is deleted.`,
     user_message: `Re-judge ${e.missCount} transcript file(s) for ${cost}?`,
-    argv: ['gbrain', 'dream', 'retriage', ...args.filter(a => a !== '--yes')],
-    preview_argv: ['gbrain', 'dream', 'retriage', ...args.filter(a => a !== '--yes' && a !== '--json'), '--dry-run'],
+    argv: ['tenxbrain', 'dream', 'retriage', ...args.filter(a => a !== '--yes')],
+    preview_argv: ['tenxbrain', 'dream', 'retriage', ...args.filter(a => a !== '--yes' && a !== '--json'), '--dry-run'],
     est_usd: e.estimateUsd,
     args,
   }, { json, env: engineConsentEnv(engine) });
@@ -297,7 +297,7 @@ export async function runDreamRetriage(engine: BrainEngine | null, args: string[
     parsed = parseRetriageArgs(args);
   } catch (e) {
     if (e instanceof UsageError) {
-      refuse(args, usageError(`dream retriage: ${e.message} (see: gbrain dream retriage --help)`, 'Run `gbrain dream retriage --help` for the accepted flags.'));
+      refuse(args, usageError(`dream retriage: ${e.message} (see: tenxbrain dream retriage --help)`, 'Run `tenxbrain dream retriage --help` for the accepted flags.'));
       return;
     }
     throw e;
@@ -308,15 +308,15 @@ export async function runDreamRetriage(engine: BrainEngine | null, args: string[
     return;
   }
   if (engine === null) {
-    refuse(args, opError('database_error', 'gbrain dream retriage requires a connected brain; run `gbrain init` first',
-      'Fix the brain connection (`gbrain doctor --json` names the cause), or run `gbrain init` first.'));
+    refuse(args, opError('database_error', 'tenxbrain dream retriage requires a connected brain; run `tenxbrain init` first',
+      'Fix the brain connection (`tenxbrain doctor --json` names the cause), or run `tenxbrain init` first.'));
     return;
   }
 
   const config = await loadSynthConfig(engine);
   if (!config.corpusDir && !(await conversationPagesOptedIn(engine))) {
     refuse(args, opError('config_error', 'dream retriage: dream.synthesize.session_corpus_dir is unset and dream.synthesize.conversation_pages is not true — nothing to retriage',
-      'Ask the user where their session transcripts live, then: gbrain config set dream.synthesize.session_corpus_dir <dir> (or, for imported conversation pages: gbrain config set dream.synthesize.conversation_pages true)'));
+      'Ask the user where their session transcripts live, then: tenxbrain config set dream.synthesize.session_corpus_dir <dir> (or, for imported conversation pages: tenxbrain config set dream.synthesize.conversation_pages true)'));
     return;
   }
   const threshold = parsed.threshold ?? config.triage.threshold;
@@ -394,7 +394,7 @@ export async function runDreamRetriage(engine: BrainEngine | null, args: string[
     if (parsed.maxUsd !== null && perFileUsd === null) {
       refuse(args, usageError(
         `dream retriage: --max-usd requires a priced model; "${triageModel}" has no CANONICAL_PRICING entry`,
-        'Drop --max-usd, or register the model\'s price with `gbrain pricing set` (look up its per-token rate first).'));
+        'Drop --max-usd, or register the model\'s price with `tenxbrain pricing set` (look up its per-token rate first).'));
       return;
     }
     // The frontier audit spends too (security review): fold its worst case
@@ -411,7 +411,7 @@ export async function runDreamRetriage(engine: BrainEngine | null, args: string[
       refuse(args, usageError(
         `dream retriage: --max-usd with --audit-rejects requires a priced synthesis model; ` +
         `"${config.model}" has no CANONICAL_PRICING entry`,
-        'Drop --max-usd, or register the model\'s price with `gbrain pricing set` (look up its per-token rate first).'));
+        'Drop --max-usd, or register the model\'s price with `tenxbrain pricing set` (look up its per-token rate first).'));
       return;
     }
     const auditEstimateUsd = parsed.auditRejects !== null && auditPerFileUsd !== null
@@ -545,15 +545,15 @@ export async function runDreamRetriage(engine: BrainEngine | null, args: string[
     const stealGraceSecs = resolveStealGraceSeconds(LOCK_TTL_MINUTES);
     const liveLocks = await engine.executeRaw<{ id: string; acquired_epoch_ms: string | number | null }>(
       `SELECT id, EXTRACT(EPOCH FROM acquired_at) * 1000 AS acquired_epoch_ms
-         FROM gbrain_cycle_locks
+         FROM tenxbrain_cycle_locks
         WHERE (ttl_expires_at > NOW()
                OR last_refreshed_at > NOW() - make_interval(secs => ${Number(stealGraceSecs)}))
-          AND id LIKE 'gbrain-cycle%'`,
+          AND id LIKE 'tenxbrain-cycle%'`,
     );
     // Structured-review round 2 P2: cycle locks are per-source
-    // (`gbrain-cycle:<source>`) — a cycle running for source A must not
+    // (`tenxbrain-cycle:<source>`) — a cycle running for source A must not
     // suppress conversions for source B indefinitely. Only the legacy bare
-    // `gbrain-cycle` lock is global.
+    // `tenxbrain-cycle` lock is global.
     //
     // #4250 ownership correlation (mirrors doctor's orphaned_private_queue):
     // lock existence is NOT queue ownership. A dream-inline queue whose
@@ -564,10 +564,10 @@ export async function runDreamRetriage(engine: BrainEngine | null, args: string[
     const lockAcquiredMs = new Map<string, number>(
       liveLocks.map(l => [l.id, Number(l.acquired_epoch_ms ?? Number.NaN)]),
     );
-    const globalLockLive = liveLocks.some(l => l.id === 'gbrain-cycle');
+    const globalLockLive = liveLocks.some(l => l.id === 'tenxbrain-cycle');
     const liveLockSources = new Set(
       liveLocks
-        .map(l => (l.id.startsWith('gbrain-cycle:') ? l.id.slice('gbrain-cycle:'.length) : null))
+        .map(l => (l.id.startsWith('tenxbrain-cycle:') ? l.id.slice('tenxbrain-cycle:'.length) : null))
         .filter((s): s is string => s !== null),
     );
     const nowMsForBirth = Date.now();
@@ -617,8 +617,8 @@ export async function runDreamRetriage(engine: BrainEngine | null, args: string[
       // sequential children can outlive the grace; round 2: per-source, so a
       // busy source A never suppresses source B's cleanup indefinitely).
       const lockLiveForRow =
-        (globalLockLive && lockCouldOwnQueue('gbrain-cycle', inlineQueueAge))
-        || (liveLockSources.has(row.source_id) && lockCouldOwnQueue(`gbrain-cycle:${row.source_id}`, inlineQueueAge));
+        (globalLockLive && lockCouldOwnQueue('tenxbrain-cycle', inlineQueueAge))
+        || (liveLockSources.has(row.source_id) && lockCouldOwnQueue(`tenxbrain-cycle:${row.source_id}`, inlineQueueAge));
       const possiblyLiveQueue = isInlineQueue
         && (lockLiveForRow || inlineQueueAge === null || inlineQueueAge <= DREAM_INLINE_LIVE_GRACE_MS);
       if (possiblyLiveQueue) {

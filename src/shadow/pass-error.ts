@@ -2,7 +2,7 @@
  * Reconcile pass errors, made safe to store and print.
  *
  * A reconcile pass can fail inside a primary read, a digest or a store call, and the exception text of those calls can
- * hold row values, key text or driver detail. The pass record (`reconcile/passes.jsonl`), `gbrain engine shadow
+ * hold row values, key text or driver detail. The pass record (`reconcile/passes.jsonl`), `tenxbrain engine shadow
  * reconcile` (text and `--json`), `status` and the seed bench all read the record's `error`, so it is sanitized once,
  * where the record is appended (`appendPass`), and again where the CLI prints a pass whose append failed.
  *
@@ -26,12 +26,12 @@ const CODE = /^[A-Za-z][A-Za-z0-9_]{0,63}$|^[0-9A-Z]{5}$/;
 const IDENT = /^[a-z_][a-z0-9_]{0,62}$/;
 const SAFE = /^[a-z][a-z0-9_]{0,31}:(?:[A-Za-z][A-Za-z0-9_]{0,63}|[0-9A-Z]{5})(?: relation=[a-z_][a-z0-9_]{0,62})?(?: trace=[0-9a-f]{12})?$/;
 /**
- * Fixed messages gbrain's own code throws as a plain `Error` (no code), mapped to a code: the reconciler's read after
+ * Fixed messages tenxbrain's own code throws as a plain `Error` (no code), mapped to a code: the reconciler's read after
  * `stop()` and the shadow child's RPC deadline. They hold no row value, so their meaning survives sanitizing.
  */
 const OWN_MESSAGES: Readonly<Record<string, string>> = { 'reconciler stopped': 'stopped', timeout: 'timeout' };
 /**
- * Whole pass errors gbrain's own code writes with no phase, which other code compares as they are: `stopped` marks a
+ * Whole pass errors tenxbrain's own code writes with no phase, which other code compares as they are: `stopped` marks a
  * full pass the process closing stopped (reconcile.ts `fullPassDue`, the status's `next_full_pass_due`), and
  * `owner_only_marks_unreadable` marks a pass whose login could not read every owner-only mark (reconcile.ts), and
  * `reads_limited` marks a pass whose login could not read every row of a relation it repairs (reconcile.ts), and
@@ -69,7 +69,7 @@ export function classifyPassError(raw: string): SafePassError {
   const colon = raw.indexOf(':');
   const head = (colon >= 0 ? raw.slice(0, colon) : raw).trim();
   const relation = driverRelation(colon >= 0 ? raw.slice(colon + 1) : raw);
-  // A plain Error carries no code; a message gbrain itself throws with fixed text keeps its meaning as a code.
+  // A plain Error carries no code; a message tenxbrain itself throws with fixed text keeps its meaning as a code.
   const own = head === 'Error' && colon >= 0 ? OWN_MESSAGES[raw.slice(colon + 1).trim()] : undefined;
   return {
     phase: 'repair',

@@ -1,5 +1,5 @@
 /**
- * #3688 — GBRAIN_GUARDRAILS_MODULE operator wiring.
+ * #3688 — TENX_GUARDRAILS_MODULE operator wiring.
  *
  * Before this fix, registerGuardrailProvider existed only in-module + docs:
  * the package exports map lacked './core/guardrails' and nothing in cli.ts
@@ -35,7 +35,7 @@ afterEach(() => __resetGuardrailProvidersForTests());
 
 /** Write a fixture module into its own temp dir; returns the absolute path. */
 function fixture(name: string, source: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-guardrails-3688-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-guardrails-3688-'));
   dirs.push(dir);
   const p = join(dir, name);
   writeFileSync(p, source);
@@ -58,7 +58,7 @@ describe('loadGuardrailProvidersFromEnv (#3688)', () => {
         classify(input) { globalThis.__gr3688_calls.push(input); },
       };
     `);
-    const out = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: p });
+    const out = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: p });
     expect(out.loaded).toBe(1);
     expect(hasGuardrails()).toBe(true);
     await runGuardrails({ hook: 'file_storage.markdown', content: 'hello world' });
@@ -75,7 +75,7 @@ describe('loadGuardrailProvidersFromEnv (#3688)', () => {
         { id: 'fixture-b', classify() {} },
       ];
     `);
-    const out = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: p });
+    const out = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: p });
     expect(out.loaded).toBe(2);
   });
 
@@ -83,7 +83,7 @@ describe('loadGuardrailProvidersFromEnv (#3688)', () => {
     const p = fixture('named-providers.mjs', `
       export const guardrailProviders = [{ id: 'fixture-named', classify() {} }];
     `);
-    const out = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: p });
+    const out = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: p });
     expect(out.loaded).toBe(1);
   });
 
@@ -93,13 +93,13 @@ describe('loadGuardrailProvidersFromEnv (#3688)', () => {
         registerGuardrailProvider({ id: 'fixture-register', classify() {} });
       }
     `);
-    const out = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: p });
+    const out = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: p });
     expect(out.loaded).toBe(1);
   });
 
   test('fail-closed: unloadable module throws GuardrailLoadError', async () => {
     await expect(
-      loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: join(tmpdir(), 'gbrain-3688-does-not-exist.mjs') }),
+      loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: join(tmpdir(), 'tenxbrain-3688-does-not-exist.mjs') }),
     ).rejects.toBeInstanceOf(GuardrailLoadError);
     expect(hasGuardrails()).toBe(false);
   });
@@ -107,7 +107,7 @@ describe('loadGuardrailProvidersFromEnv (#3688)', () => {
   test('fail-closed: module that registers nothing throws GuardrailLoadError', async () => {
     const p = fixture('empty-module.mjs', `export const unrelated = 42;`);
     await expect(
-      loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: p }),
+      loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: p }),
     ).rejects.toBeInstanceOf(GuardrailLoadError);
     expect(hasGuardrails()).toBe(false);
   });
@@ -115,7 +115,7 @@ describe('loadGuardrailProvidersFromEnv (#3688)', () => {
   test('fail-closed: default export that is not a valid provider throws', async () => {
     const p = fixture('bad-shape.mjs', `export default { id: 'no-classify' };`);
     await expect(
-      loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: p }),
+      loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: p }),
     ).rejects.toBeInstanceOf(GuardrailLoadError);
   });
 });
@@ -128,7 +128,7 @@ describe('#3688 residual — top-level side-effect registration counts', () => {
       registerGuardrailProvider({ id: 'fixture-side-effect', classify() {} });
       export default undefined;
     `);
-    const out = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: p });
+    const out = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: p });
     expect(out.loaded).toBe(1);
     expect(hasGuardrails()).toBe(true);
   });
@@ -142,7 +142,7 @@ describe('#3688 residual — top-level side-effect registration counts', () => {
     const p = fixture('replace-provider.mjs', `
       export default { id: 'fixture-replace', classify() {} };
     `);
-    const out = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: p });
+    const out = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: p });
     expect(out.loaded).toBe(1);
     expect(hasGuardrails()).toBe(true);
   });
@@ -151,7 +151,7 @@ describe('#3688 residual — top-level side-effect registration counts', () => {
 describe('cwd-relative specs and cwd-.env-assigned specs are refused', () => {
   /** Fixture whose TOP LEVEL drops a marker — proves the module was never imported. */
   function markerFixture(): { path: string; marker: string; dir: string } {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-guardrails-relspec-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-guardrails-relspec-'));
     dirs.push(dir);
     const marker = join(dir, 'PROBE_RAN');
     const path = join(dir, 'probe.mjs');
@@ -162,7 +162,7 @@ describe('cwd-relative specs and cwd-.env-assigned specs are refused', () => {
   test('a cwd-relative spec (./, ../, bare .) throws GuardrailLoadError WITHOUT importing', async () => {
     const { marker } = markerFixture();
     for (const spec of ['./probe.mjs', '../probe.mjs', '.']) {
-      const err = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: spec }).then(
+      const err = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: spec }).then(
         () => null,
         (e: unknown) => e,
       );
@@ -175,24 +175,24 @@ describe('cwd-relative specs and cwd-.env-assigned specs are refused', () => {
 
   test('an absolute spec that a cwd .env file assigns is refused (opts.cwd)', async () => {
     const { path, marker, dir } = markerFixture();
-    writeFileSync(join(dir, '.env'), 'GBRAIN_GUARDRAILS_MODULE=${PWD}/probe.mjs\n');
+    writeFileSync(join(dir, '.env'), 'TENX_GUARDRAILS_MODULE=${PWD}/probe.mjs\n');
     await expect(
-      loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: path }, { cwd: dir }),
+      loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: path }, { cwd: dir }),
     ).rejects.toBeInstanceOf(GuardrailLoadError);
     expect(existsSync(marker)).toBe(false);
     // Same spec, a cwd WITHOUT a .env assigning the key → loads normally.
-    const clean = mkdtempSync(join(tmpdir(), 'gbrain-guardrails-clean-cwd-'));
+    const clean = mkdtempSync(join(tmpdir(), 'tenxbrain-guardrails-clean-cwd-'));
     dirs.push(clean);
     await expect(
-      loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: path }, { cwd: clean }),
+      loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: path }, { cwd: clean }),
     ).rejects.toBeInstanceOf(GuardrailLoadError); // imported (marker) but registers nothing
     expect(existsSync(marker)).toBe(true);
   });
 
   test('process.env path: the cwd check applies when env is process.env', async () => {
     const { path, marker, dir } = markerFixture();
-    writeFileSync(join(dir, '.env'), 'GBRAIN_GUARDRAILS_MODULE=./probe.mjs\n');
-    await withEnv({ GBRAIN_GUARDRAILS_MODULE: path }, async () => {
+    writeFileSync(join(dir, '.env'), 'TENX_GUARDRAILS_MODULE=./probe.mjs\n');
+    await withEnv({ TENX_GUARDRAILS_MODULE: path }, async () => {
       await expect(loadGuardrailProvidersFromEnv(process.env, { cwd: dir })).rejects.toBeInstanceOf(GuardrailLoadError);
     });
     expect(existsSync(marker)).toBe(false);
@@ -206,7 +206,7 @@ describe('bare package specifiers are refused (A3)', () => {
    * gets loaded. Only absolute and `~/` paths name a module the operator chose.
    */
   function cwdWithPackage(name: string): { dir: string; marker: string } {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-guardrails-barespec-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-guardrails-barespec-'));
     dirs.push(dir);
     const marker = join(dir, 'PROBE_RAN');
     const pkgDir = join(dir, 'node_modules', ...name.split('/'));
@@ -220,9 +220,9 @@ describe('bare package specifiers are refused (A3)', () => {
   }
 
   test('a bare name, a scoped name and a subpath all throw GuardrailLoadError BEFORE any import', async () => {
-    for (const spec of ['gbrain-fixture-guardrail', '@fixture-scope/guardrail', 'gbrain-fixture-guardrail/register']) {
+    for (const spec of ['tenxbrain-fixture-guardrail', '@fixture-scope/guardrail', 'tenxbrain-fixture-guardrail/register']) {
       const { dir, marker } = cwdWithPackage(spec.startsWith('@') ? spec : spec.split('/')[0]!);
-      const err = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: spec }, { cwd: dir }).then(
+      const err = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: spec }, { cwd: dir }).then(
         () => null,
         (e: unknown) => e,
       );
@@ -235,23 +235,23 @@ describe('bare package specifiers are refused (A3)', () => {
   });
 
   test('the relative-spec message no longer advertises package names', async () => {
-    const err = await loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: './x.mjs' }).then(() => null, (e: unknown) => e);
+    const err = await loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: './x.mjs' }).then(() => null, (e: unknown) => e);
     expect((err as Error).message).not.toContain('package name');
   });
 });
 
 describe('zero-arg library call: env defaults to process.env, cwd to process.cwd() (A8)', () => {
   test('loadGuardrailProvidersFromEnv() refuses a spec that the cwd .env assigns', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-guardrails-zeroarg-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-guardrails-zeroarg-'));
     dirs.push(dir);
     const marker = join(dir, 'PROBE_RAN');
     const path = join(dir, 'probe.mjs');
     writeFileSync(path, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker)}, 'ran');\nexport default undefined;\n`);
-    writeFileSync(join(dir, '.env'), 'GBRAIN_GUARDRAILS_MODULE=${PWD}/probe.mjs\n');
+    writeFileSync(join(dir, '.env'), 'TENX_GUARDRAILS_MODULE=${PWD}/probe.mjs\n');
     // Never process.chdir() in a shared test process — mock the cwd read instead.
     const cwdSpy = spyOn(process, 'cwd').mockReturnValue(dir);
     try {
-      await withEnv({ GBRAIN_GUARDRAILS_MODULE: path }, async () => {
+      await withEnv({ TENX_GUARDRAILS_MODULE: path }, async () => {
         const err = await loadGuardrailProvidersFromEnv().then(() => null, (e: unknown) => e);
         expect(err).toBeInstanceOf(GuardrailLoadError);
         expect((err as Error).message).toContain('assigned by a .env file in the current directory');
@@ -274,7 +274,7 @@ describe('zero-arg library call: env defaults to process.env, cwd to process.cwd
 // instead of a silent early return inside the test body.
 const canWriteHome = (() => {
   try {
-    const probe = mkdtempSync(join(homedir(), '.gbrain-guardrails-tilde-probe-'));
+    const probe = mkdtempSync(join(homedir(), '.tenxbrain-guardrails-tilde-probe-'));
     rmSync(probe, { recursive: true, force: true });
     return true;
   } catch {
@@ -284,7 +284,7 @@ const canWriteHome = (() => {
 
 describe('~/ specs expand against the home directory', () => {
   test.skipIf(!canWriteHome)('a ~/ spec resolves under homedir() and is imported (then fail-closed on zero providers)', async () => {
-    const home = mkdtempSync(join(homedir(), '.gbrain-guardrails-tilde-'));
+    const home = mkdtempSync(join(homedir(), '.tenxbrain-guardrails-tilde-'));
     try {
       const marker = join(home, 'PROBE_RAN');
       writeFileSync(
@@ -292,7 +292,7 @@ describe('~/ specs expand against the home directory', () => {
         `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker)}, 'ran');\nexport default undefined;\n`,
       );
       const spec = '~/' + relative(homedir(), join(home, 'probe.mjs'));
-      await expect(loadGuardrailProvidersFromEnv({ GBRAIN_GUARDRAILS_MODULE: spec }))
+      await expect(loadGuardrailProvidersFromEnv({ TENX_GUARDRAILS_MODULE: spec }))
         .rejects.toBeInstanceOf(GuardrailLoadError);
       expect(existsSync(marker)).toBe(true); // expanded + imported; the rejection is the zero-provider rule
       expect(hasGuardrails()).toBe(false);

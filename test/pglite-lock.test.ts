@@ -7,7 +7,7 @@ import { acquireLock, releaseLock, peekLock, inspectLockHolder, getPgliteKernelL
   isProcessAlive, msSinceLastReap, LiveServeLockError, PgliteBusyError, type LockHandle } from '../src/core/pglite-lock.ts';
 
 const roots: string[] = [], locks: LockHandle[] = [], children: Bun.Subprocess[] = [];
-function temporary(): string { const root = mkdtempSync(join(tmpdir(), 'gbrain-pglite-kernel-')); roots.push(root); return root; }
+function temporary(): string { const root = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-kernel-')); roots.push(root); return root; }
 async function take(path?: string): Promise<LockHandle> { const lock = await acquireLock(path, { timeoutMs: 100 }); locks.push(lock); return lock; }
 async function holder(root: string, command = 'other') {
   const dataDir = join(root, 'store'), ready = join(root, 'ready');
@@ -59,7 +59,7 @@ describe('PGLite datastore kernel ownership', () => {
     const root = temporary(), dataDir = join(root, 'store');
     const child = await holder(root);
     if (process.platform !== 'win32') child.kill('SIGSTOP');
-    writeFileSync(join(dataDir, '.gbrain-lock/lock'), '{corrupt');
+    writeFileSync(join(dataDir, '.tenxbrain-lock/lock'), '{corrupt');
     await expect(acquireLock(dataDir, { timeoutMs: 40 })).rejects.toBeInstanceOf(PgliteBusyError);
     child.kill(9); await child.exited;
     const successor = await take(dataDir);
@@ -68,7 +68,7 @@ describe('PGLite datastore kernel ownership', () => {
   test('a dead or reused diagnostic PID cannot override the live kernel owner', async () => {
     const root = temporary(), dataDir = join(root, 'store');
     const child = await holder(root);
-    const metadataPath = join(dataDir, '.gbrain-lock/lock');
+    const metadataPath = join(dataDir, '.tenxbrain-lock/lock');
     const metadata = JSON.parse(readFileSync(metadataPath, 'utf8'));
     for (const pid of [99999999, process.pid]) {
       writeFileSync(metadataPath, JSON.stringify({ ...metadata, pid, refreshed_at: 1,
@@ -109,13 +109,13 @@ describe('PGLite datastore kernel ownership', () => {
     expect(inspectLockHolder(dataDir).held).toBe(false);
     expect(peekLock(undefined).held).toBe(false);
     expect(existsSync(dataDir)).toBe(false);
-    mkdirSync(join(dataDir, '.gbrain-lock'), { recursive: true });
-    writeFileSync(join(dataDir, '.gbrain-lock/lock'), '{corrupt');
+    mkdirSync(join(dataDir, '.tenxbrain-lock'), { recursive: true });
+    writeFileSync(join(dataDir, '.tenxbrain-lock/lock'), '{corrupt');
     expect(inspectLockHolder(dataDir).held).toBe(true);
     expect(peekLock(dataDir).held).toBe(true);
   });
   test.each(['live', 'corrupt', 'missing'])('refuses ambiguous %s legacy ownership instead of TTL reaping', async mode => {
-    const dataDir = join(temporary(), 'store'), dir = join(dataDir, '.gbrain-lock');
+    const dataDir = join(temporary(), 'store'), dir = join(dataDir, '.tenxbrain-lock');
     mkdirSync(dir, { recursive: true });
     if (mode !== 'missing') writeFileSync(join(dir, 'lock'), mode === 'corrupt' ? '{corrupt' : JSON.stringify({ pid: process.pid, acquired_at: 1, refreshed_at: 1 }));
     await expect(acquireLock(dataDir, { timeoutMs: 30 })).rejects.toBeInstanceOf(PgliteBusyError);
@@ -123,7 +123,7 @@ describe('PGLite datastore kernel ownership', () => {
   });
   test.each(['/Users/Example User/project/src/cli.ts', 'C:\\Users\\Example User\\project\\src\\CLI.TS'])(
     'structured legacy argv preserves serve diagnostics for %s without authorizing takeover', async script => {
-      const dataDir = join(temporary(), 'store'), dir = join(dataDir, '.gbrain-lock');
+      const dataDir = join(temporary(), 'store'), dir = join(dataDir, '.tenxbrain-lock');
       mkdirSync(dir, { recursive: true });
       const metadata = { pid: process.pid, command: `${script} serve --http`,
         argv: [script, 'serve', '--http'], subcommand: 'serve', acquired_at: 1, refreshed_at: 1 };
@@ -133,7 +133,7 @@ describe('PGLite datastore kernel ownership', () => {
       expect(JSON.parse(readFileSync(join(dir, 'lock'), 'utf8'))).toEqual(metadata);
     });
   test('legacy death migration requires same namespace proof and quarantines repair once', async () => {
-    const dataDir = join(temporary(), 'store'), dir = join(dataDir, '.gbrain-lock');
+    const dataDir = join(temporary(), 'store'), dir = join(dataDir, '.tenxbrain-lock');
     mkdirSync(dir, { recursive: true });
     const metadata = { pid: 99999999, acquired_at: 1,
       pid_ns: process.platform === 'linux' ? readlinkSync('/proc/self/ns/pid') : null,

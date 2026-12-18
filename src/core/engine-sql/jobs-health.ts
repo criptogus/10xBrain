@@ -1,5 +1,5 @@
 /**
- * Queue health reads (lane 5, group A): what `gbrain doctor`'s queue checks, the advisor's stalled-jobs collector and
+ * Queue health reads (lane 5, group A): what `tenxbrain doctor`'s queue checks, the advisor's stalled-jobs collector and
  * the submit-time queue probe ask of `minion_jobs`. SQL once for both engines; a store that is not SQL serves the same
  * members (rust/docs/store/jobs-health.md).
  *

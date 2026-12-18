@@ -154,7 +154,7 @@ export const INDEX_WALK_SETTINGS: Readonly<Record<string, string>> = { enable_so
 export const JOINED_STATEMENT_SETTINGS: Readonly<Record<string, string>> = { enable_material: 'off' };
 
 /**
- * GST-4006 / #9817 (gbrain-evals#671): a relaxed joined statement with a date
+ * GST-4006 / #9817 (tenxbrain-evals#671): a relaxed joined statement with a date
  * bound, alone or with a type filter, also runs its ANN attempts with
  * JOINED_STATEMENT_SETTINGS once the brain holds this many chunks
  * (`content_chunks` reltuples). On 1,490 Postgres 15-18 cells and 252 more on a

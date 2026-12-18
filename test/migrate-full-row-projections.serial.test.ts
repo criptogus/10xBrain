@@ -61,11 +61,11 @@ describe('copyPageToTarget forwards the full row (#6286)', () => {
 
 describe('runMigrateEngine drains the target before the flip (#6286)', () => {
   test('a clean legacy migration leaves the target sealed with nothing queued, and flips the config', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-6286-home-'));
-    const targetPath = join(mkdtempSync(join(tmpdir(), 'gbrain-6286-target-')), 'brain.pglite');
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6286-home-'));
+    const targetPath = join(mkdtempSync(join(tmpdir(), 'tenxbrain-6286-target-')), 'brain.pglite');
     const source = await fresh();
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         saveConfig({ engine: 'postgres', database_url: 'postgresql://unused/guard-only' });
         for (const n of ['a', 'b', 'c']) await importFromContent(source, `notes/${n}`, body(n.toUpperCase()), { sourcePath: `notes/${n}.md`, noEmbed: true });
         await runMigrateEngine(source, ['--to', 'pglite', '--path', targetPath]);

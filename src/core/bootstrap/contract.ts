@@ -11,23 +11,23 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-export const WRITEBACK_CONTRACT_BEGIN = '<!-- gbrain:writeback-contract:begin -->';
-export const WRITEBACK_CONTRACT_END = '<!-- gbrain:writeback-contract:end -->';
+export const WRITEBACK_CONTRACT_BEGIN = '<!-- tenxbrain:writeback-contract:begin -->';
+export const WRITEBACK_CONTRACT_END = '<!-- tenxbrain:writeback-contract:end -->';
 
 const INTEGRATED_HARD_GATE = 'WRITE IT DOWN — SAME TURN, THROUGH THE BRAIN';
 const INTEGRATED_TURN_GATE = 'Gate 7 — Write-back';
 
 export const WRITEBACK_CONTRACT_BLOCK = `${WRITEBACK_CONTRACT_BEGIN}
 
-## GBrain same-turn write-back
+## TenxBrain same-turn write-back
 
 Context injection is the read side of memory. Before ending any turn where
-something durable was learned, write it through GBrain in the same turn:
+something durable was learned, write it through TenxBrain in the same turn:
 
 - Atomic facts, preferences, decisions, and commitments → \`remember\` with
   explicit provenance.
 - Richer entity or project knowledge → \`put_page\` / \`add_timeline_entry\`
-  through the brain tools; never edit indexed brain files behind GBrain's back.
+  through the brain tools; never edit indexed brain files behind TenxBrain's back.
 - Verify the write with \`recall\`, \`entity\`, or \`get_page\` before claiming it
   was stored.
 
@@ -55,7 +55,7 @@ function hasIntegratedWritebackContract(content: string): boolean {
   return (
     /same[- ]turn/.test(normalized) &&
     /write[- ]back/.test(normalized) &&
-    (normalized.includes('gbrain remember') || normalized.includes('`remember`')) &&
+    (normalized.includes('tenxbrain remember') || normalized.includes('`remember`')) &&
     normalized.includes('provenance')
   );
 }
@@ -103,7 +103,7 @@ export function repairWritebackContract(workspaceDir: string): WritebackContract
 
   const original = readFileSync(audit.agentsPath, 'utf8');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const backupPath = join(workspaceDir, '.gbrain-bootstrap-backups', stamp, 'AGENTS.md');
+  const backupPath = join(workspaceDir, '.tenxbrain-bootstrap-backups', stamp, 'AGENTS.md');
   mkdirSync(dirname(backupPath), { recursive: true });
   writeFileSync(backupPath, original, { flag: 'wx' });
 

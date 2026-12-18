@@ -15,11 +15,11 @@ import { withEnv } from './helpers/with-env.ts';
 const stubEngine = { getConfig: async () => null } as unknown as BrainEngine;
 
 async function runWithoutCredentials(args: string[]): Promise<void> {
-  const testHome = mkdtempSync(join(tmpdir(), 'gbrain-connectors-sync-flags-'));
+  const testHome = mkdtempSync(join(tmpdir(), 'tenxbrain-connectors-sync-flags-'));
   return withEnv({
-    GBRAIN_HOME: testHome,
-    GBRAIN_CONNECTOR_CHATGPT_COOKIE: undefined,
-    GBRAIN_CONNECTOR_CHATGPT_TOKEN: undefined,
+    TENX_HOME: testHome,
+    TENX_CONNECTOR_CHATGPT_COOKIE: undefined,
+    TENX_CONNECTOR_CHATGPT_TOKEN: undefined,
   }, async () => {
     try {
       await runConnectorSyncCmd(stubEngine, args);

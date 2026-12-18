@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -47,7 +47,7 @@ for (const kind of testBackends()) {
   describe('GST-2891 held rows on write-back (' + kind + ')', () => {
     let engine: BrainEngine; let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     async function call(who: Who, op: string, params: Record<string, unknown>): Promise<string> {
       __resetPrivateVisibilityCacheForTests();
       if (who === 'local') return (await dispatchToolCall(engine, op, { ...params }, { remote: false, sourceId: 'default' })).content.map(c => c.text).join('\n');
@@ -155,7 +155,7 @@ for (const kind of testBackends()) {
       }
     }, 240_000);
 
-    test('an enforced member (GBRAIN_ENFORCED_MEMBER) reads without the held row, and its put_page and edit_page keep it and leave it out of the diff', async () => {
+    test('an enforced member (TENX_ENFORCED_MEMBER) reads without the held row, and its put_page and edit_page keep it and leave it out of the diff', async () => {
       // The held row is the page's only copy of the claim in the fence (a remote put_page restating private row 2 as world), so no private fence row makes the member's write refuse.
       const h = { slug: 'people/jon-example', title: 'Jon Example', claim: 'Jon keeps bees jonheldcanary', canary: 'jonheldcanary', turin: 'Jon lives in Turin' };
       await call('local', 'put_page', { slug: h.slug, content: pageText(h.title, [row(1, h.turin), row(2, h.claim, 'private')]), request_id: randomUUID() });
@@ -248,7 +248,7 @@ for (const kind of testBackends()) {
       const edit = async (remote: boolean, from: string, to: string) => {
         __resetPrivateVisibilityCacheForTests();
         const { revision } = JSON.parse((await dispatchToolCall(engine, 'get_page', { slug, body: 'none' }, { remote: false, sourceId: 'default' })).content.map(c => c.text).join('\n')) as { revision: string };
-        const auth = remote ? await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }).verifyAccessToken(token) as unknown as AuthInfo : undefined;
+        const auth = remote ? await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }).verifyAccessToken(token) as unknown as AuthInfo : undefined;
         const ctx = remote ? { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'] } : { remote: false, sourceId: 'default' };
         return (await dispatchToolCall(engine, 'edit_page', { slug, expected_revision: revision, edits: [{ old_text: from, new_text: to }], request_id: randomUUID() }, ctx as never)).content.map(c => c.text).join('\n');
       };

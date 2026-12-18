@@ -30,9 +30,9 @@ beforeEach(async () => { await resetPgliteState(engine); await engine.setConfig(
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
 
 async function fixture(run: (root: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-admin-intent-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-intent-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const root = join(home, 'canonical'); mkdirSync(root);
       await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=$2', [root, 'default']);
       try { await run(root); } finally { await disposePersistenceConsumer(engine); }
@@ -43,7 +43,7 @@ async function fixture(run: (root: string) => Promise<void>) {
 async function expectRacedTopologyRejection(operation: 'writer_claim' | 'writer_transfer_prepare' | 'writer_transfer_accept',
   params: Record<string, unknown>, roots: string[]) {
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw("INSERT INTO sources(id,name) VALUES('unrelated-example','Unrelated example')");
   });
   const intent = await reviewedWriterIntent(engine, operation);
@@ -52,7 +52,7 @@ async function expectRacedTopologyRejection(operation: 'writer_claim' | 'writer_
     bindings: await engine.executeRaw('SELECT * FROM persistence_source_bindings ORDER BY source_id'),
     hosts: await engine.executeRaw('SELECT * FROM persistence_host_bindings ORDER BY worktree_id,host_id'),
     receipts: await engine.executeRaw('SELECT * FROM persistence_topology_changes ORDER BY id'),
-    markers: roots.flatMap(root => [join(root, PHYSICAL_ROOT_MARKER), physicalRootReservationPath(root), join(root, '.gbrain-managed')])
+    markers: roots.flatMap(root => [join(root, PHYSICAL_ROOT_MARKER), physicalRootReservationPath(root), join(root, '.tenxbrain-managed')])
       .map(path => ({ path, contents: existsSync(path) ? readFileSync(path, 'utf8') : null })),
   });
   const before = await snapshot();
@@ -64,7 +64,7 @@ async function expectRacedTopologyRejection(operation: 'writer_claim' | 'writer_
         raced = true;
         expect(await writerAdminState(target)).toBe(intent.expected_state);
         await target.transaction(async tx => {
-          await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
           await tx.executeRaw("UPDATE sources SET archived=true WHERE id='unrelated-example'");
         });
         racedState = await writerAdminState(target);
@@ -171,7 +171,7 @@ test('transfer acceptance rechecks raced topology despite an unchanged prepared 
   const prepared = await runPersistenceAdministration(engine, 'writer_transfer_prepare', { source_id: 'default', ...await reviewedWriterIntent(engine, 'writer_transfer_prepare') }) as { owner_epoch: string; manifest: { digest: string } };
   expect(await engine.executeRaw("SELECT owner_host_id,owner_epoch::text,state,manifest->>'digest' AS digest FROM persistence_worktrees"))
     .toEqual([{ owner_host_id: localHostId(), owner_epoch: prepared.owner_epoch, state: 'draining', digest: prepared.manifest.digest }]);
-  for (const path of [join(successor, PHYSICAL_ROOT_MARKER), physicalRootReservationPath(successor), join(successor, '.gbrain-managed')]) expect(existsSync(path)).toBe(false);
+  for (const path of [join(successor, PHYSICAL_ROOT_MARKER), physicalRootReservationPath(successor), join(successor, '.tenxbrain-managed')]) expect(existsSync(path)).toBe(false);
   const params = { source_id: 'default', path: successor, expected_epoch: prepared.owner_epoch, manifest: prepared.manifest.digest };
   await expectRacedTopologyRejection('writer_transfer_accept', params, [root, successor]);
   expect(await runPersistenceAdministration(engine, 'writer_transfer_accept', { ...params, ...await reviewedWriterIntent(engine, 'writer_transfer_accept') }))
@@ -185,7 +185,7 @@ test('managed claim rechecks raced topology before creating ownership, a receipt
   await runPersistenceAdministration(engine, 'writer_claim', { source_id: 'default', path: root, ...await reviewedWriterIntent(engine, 'writer_claim') });
   expect(await runPersistenceAdministration(engine, 'writer_activate', { confirm_quiesced: true, ...await reviewedWriterIntent(engine, 'writer_activate') })).toMatchObject({ activated: true });
   expect(await engine.executeRaw("SELECT source_id FROM persistence_source_bindings WHERE source_id='candidate-example'")).toEqual([]);
-  for (const path of [join(candidate, PHYSICAL_ROOT_MARKER), physicalRootReservationPath(candidate), join(candidate, '.gbrain-managed')]) expect(existsSync(path)).toBe(false);
+  for (const path of [join(candidate, PHYSICAL_ROOT_MARKER), physicalRootReservationPath(candidate), join(candidate, '.tenxbrain-managed')]) expect(existsSync(path)).toBe(false);
   await expectRacedTopologyRejection('writer_claim', { source_id: 'candidate-example', path: candidate }, [root, candidate]);
   expect(await runPersistenceAdministration(engine, 'writer_claim', { source_id: 'candidate-example', path: candidate, ...await reviewedWriterIntent(engine, 'writer_claim') }))
     .toMatchObject({ claimed: true, binding: { source_id: 'candidate-example', owner_host_id: localHostId(), local_path: candidate } });

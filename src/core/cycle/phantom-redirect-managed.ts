@@ -15,7 +15,7 @@
  * them replays the merge and completes the delete.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { Page } from '../types.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
@@ -74,7 +74,7 @@ export async function redirectManagedPhantom(engine: BrainEngine, page: Page, ca
 }
 
 /** Preparer for `managed_maintenance_phantom_merge`: the canonical page publication plus the phantom's row moves. */
-export async function preparePhantomMerge(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function preparePhantomMerge(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const p = row.intent!;
   const phantomSlug = String(p.phantom_slug);
   const phantomId = Number(p.phantom_page_id);
@@ -84,7 +84,7 @@ export async function preparePhantomMerge(engine: BrainEngine, row: WriteRequest
     if (!phantom || phantom.page.id !== phantomId || phantom.revision !== p.phantom_revision || await phantomHasResidue(db, phantom.page)) {
       throw opError('revision_conflict', 'The phantom page changed before its redirect.',
         `Phantom page ${phantomSlug} in source ${row.source_id} changed before request ${row.request_id} could redirect it, so nothing was merged. Review the page; the next cycle re-evaluates it.`,
-        { fix: readFix(`Shows page ${phantomSlug} as it is now, read-only.`, { argv: ['gbrain', 'get', '--source', row.source_id, '--', phantomSlug] }) });
+        { fix: readFix(`Shows page ${phantomSlug} as it is now, read-only.`, { argv: ['tenxbrain', 'get', '--source', row.source_id, '--', phantomSlug] }) });
     }
   };
   await phantomUnchanged(engine);
@@ -117,13 +117,13 @@ export async function preparePhantomMerge(engine: BrainEngine, row: WriteRequest
  * after the merge (they advance no revision) move in the same transaction;
  * timeline rows added since then defer the delete.
  */
-export async function preparePhantomDelete(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function preparePhantomDelete(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const canonicalSlug = String(row.intent!.canonical_slug);
   const noTimeline = async (db: BrainEngine) => {
     if ((await db.executeRaw('SELECT 1 FROM timeline_entries WHERE page_id=$1 LIMIT 1', [row.page_id])).length) {
       throw opError('revision_conflict', 'The phantom gained timeline rows after its merge.',
         `Phantom page ${row.slug} in source ${row.source_id} gained timeline entries after its merge, so request ${row.request_id} did not delete it. Review those entries; the next cycle re-evaluates the phantom.`,
-        { fix: readFix(`Shows page ${row.slug} with its timeline, read-only.`, { argv: ['gbrain', 'get', '--source', row.source_id, '--', row.slug] }) });
+        { fix: readFix(`Shows page ${row.slug} with its timeline, read-only.`, { argv: ['tenxbrain', 'get', '--source', row.source_id, '--', row.slug] }) });
     }
   };
   await noTimeline(engine);

@@ -87,7 +87,7 @@ describe('graduation inventory', () => {
         const error = await expectCode(assertRelationSet(engine, kind), 'graduation_unclassified_table');
         expect(error.message).toContain('graduation_probe_unlisted');
         expect(error.reason).toBe('missing_inventory_row');
-        expect(error.fix?.verify?.argv).toEqual(['gbrain', 'migrate', '--to', 'postgres', '--plan', '--url-env', 'GBRAIN_TARGET_URL', '--json']);
+        expect(error.fix?.verify?.argv).toEqual(['tenxbrain', 'migrate', '--to', 'postgres', '--plan', '--url-env', 'TENX_TARGET_URL', '--json']);
       } finally { await engine.executeRaw('DROP TABLE graduation_probe_unlisted'); }
       const extra = { ...GRADUATION_INVENTORY, entries: [...GRADUATION_INVENTORY.entries, { ...GRADUATION_INVENTORY.entries[0]!, relation: 'graduation_probe_absent' }] };
       expect((await expectCode(assertRelationSet(engine, kind, extra), 'graduation_unclassified_table')).message).toContain('missing: graduation_probe_absent');
@@ -102,7 +102,7 @@ describe('graduation inventory', () => {
     try {
       const error = await expectCode(assertRelationSet(engine, kind), 'graduation_unclassified_table');
       expect(error.reason).toBe('newer_schema');
-      expect(error.fix?.argv).toEqual(['gbrain', 'upgrade']);
+      expect(error.fix?.argv).toEqual(['tenxbrain', 'upgrade']);
     } finally {
       await engine.executeRaw('DROP TABLE graduation_probe_future');
       await engine.executeRaw("UPDATE config SET value=$1 WHERE key='version'", [version!.value]);

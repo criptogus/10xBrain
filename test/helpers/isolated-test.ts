@@ -8,17 +8,17 @@ import { expect, test } from 'bun:test';
  * process and 47 ms in a fresh one (2 of 2 each); a collection's pause on a 4M-object heap read 45-64 ms
  * (test/loop-lag-cpu-clock.test.ts). The parent waits for the child, so the shard runs nothing else on that thread.
  *
- * The child finds its test by `GBRAIN_TEST_ISOLATED_NAME` (under `GBRAIN_TEST_`, so the operator-env scrub keeps it).
+ * The child finds its test by `TENX_TEST_ISOLATED_NAME` (under `TENX_TEST_`, so the operator-env scrub keeps it).
  */
 export function isolatedTest(file: string, name: string, body: () => unknown, timeoutMs: number): void {
-  const isolated = process.env.GBRAIN_TEST_ISOLATED_NAME;
+  const isolated = process.env.TENX_TEST_ISOLATED_NAME;
   if (isolated !== undefined) {
     if (isolated === name) test(name, body as () => Promise<void>, timeoutMs);
     return;
   }
   test(name, async () => {
     const child = Bun.spawn([process.execPath, 'test', `--timeout=${timeoutMs}`, file, '-t', name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')], {
-      env: { ...process.env, GBRAIN_TEST_ISOLATED_NAME: name }, stdout: 'pipe', stderr: 'pipe',
+      env: { ...process.env, TENX_TEST_ISOLATED_NAME: name }, stdout: 'pipe', stderr: 'pipe',
     });
     const [out, err] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     const output = out + err;

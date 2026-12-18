@@ -10,11 +10,11 @@
  *     crontab round-trips a state file (`-l` prints it; `crontab <file>`
  *     replaces it), the fake systemctl appends its argv to a recorder file.
  *     The real machine's cron table and systemd are NEVER touched.
- *   - HOME (and XDG_CONFIG_HOME) point at a temp root; GBRAIN_HOME is
- *     deleted so gbrainHomePath() and the raw-$HOME paths autopilot.ts uses
+ *   - HOME (and XDG_CONFIG_HOME) point at a temp root; TENX_HOME is
+ *     deleted so tenxbrainHomePath() and the raw-$HOME paths autopilot.ts uses
  *     (systemdUnitPath, installCrontab's log path) resolve into the SAME
  *     temp tree.
- *   - No DATABASE_URL / provider keys: `gbrain init --pglite` seeds the
+ *   - No DATABASE_URL / provider keys: `tenxbrain init --pglite` seeds the
  *     brain `--install` needs (cli.ts connects an engine before dispatching
  *     `autopilot --install`; `--status`/`--uninstall` are engine-free).
  *
@@ -30,18 +30,18 @@
  *      contract under test.
  *
  * Real argv sequences pinned here (read from the code, asserted end-to-end):
- *   install linux-cron:    crontab -l   → crontab <home>/.gbrain/crontab.tmp
+ *   install linux-cron:    crontab -l   → crontab <home>/.tenxbrain/crontab.tmp
  *   reinstall linux-cron:  crontab -l   (no table write — idempotent)
  *   install linux-systemd: systemctl --user daemon-reload
- *                          → systemctl --user enable --now gbrain-autopilot.service
- *                          → systemctl --user try-restart gbrain-autopilot.service
- *   uninstall:             systemctl --user disable --now gbrain-autopilot.service
+ *                          → systemctl --user enable --now tenxbrain-autopilot.service
+ *                          → systemctl --user try-restart tenxbrain-autopilot.service
+ *   uninstall:             systemctl --user disable --now tenxbrain-autopilot.service
  *                          → systemctl --user daemon-reload
- *                          → crontab -l → crontab <home>/.gbrain/crontab.tmp
+ *                          → crontab -l → crontab <home>/.tenxbrain/crontab.tmp
  *
  * The autopilot cron line carries no comment marker: it is identified by the
  * wrapper filename `autopilot-run.sh` (uninstall filters lines containing
- * 'gbrain autopilot' OR 'autopilot-run.sh'; crontabIndicatesAutopilotInstall
+ * 'tenxbrain autopilot' OR 'autopilot-run.sh'; crontabIndicatesAutopilotInstall
  * matches the same). That identification-by-substring is exactly why the
  * destructive-filter assertion (foreign lines survive byte-identical) matters.
  *
@@ -123,13 +123,13 @@ function parseStatusJson(stdout: string): Record<string, unknown> {
   return JSON.parse(line) as Record<string, unknown>;
 }
 
-const wrapperPath = () => join(home, '.gbrain', 'autopilot-run.sh');
-const unitPath = () => join(home, '.config', 'systemd', 'user', 'gbrain-autopilot.service');
+const wrapperPath = () => join(home, '.tenxbrain', 'autopilot-run.sh');
+const unitPath = () => join(home, '.config', 'systemd', 'user', 'tenxbrain-autopilot.service');
 const autopilotCronLine = () =>
-  `*/5 * * * * '${wrapperPath()}' >> '${home}/.gbrain/autopilot.log' 2>&1`;
+  `*/5 * * * * '${wrapperPath()}' >> '${home}/.tenxbrain/autopilot.log' 2>&1`;
 
 beforeAll(() => {
-  tmpRoot = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-linux-'));
+  tmpRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-linux-'));
   home = join(tmpRoot, 'home');
   repoDir = join(tmpRoot, 'brain-repo');
   shimDir = join(tmpRoot, 'shims');
@@ -144,7 +144,7 @@ beforeAll(() => {
   writeShim(
     join(shimDir, 'crontab'),
     `#!/bin/sh
-# PATH-shim crontab for gbrain e2e — round-trips a state file.
+# PATH-shim crontab for tenxbrain e2e — round-trips a state file.
 printf '%s\\n' "$*" >> '${cronArgvLog}'
 if [ "$1" = "-l" ]; then
   if [ -f '${cronState}' ]; then cat '${cronState}'; exit 0; else exit 1; fi
@@ -159,41 +159,41 @@ exit 0
   writeShim(
     join(shimDir, 'systemctl'),
     `#!/bin/sh
-# PATH-shim systemctl for gbrain e2e — argv recorder only.
+# PATH-shim systemctl for tenxbrain e2e — argv recorder only.
 printf '%s\\n' "$*" >> '${sysctlLog}'
 exit 0
 `,
   );
 
-  // Fake gbrain: writeWrapperScript resolves the CLI via `which gbrain` and
+  // Fake tenxbrain: writeWrapperScript resolves the CLI via `which tenxbrain` and
   // bakes the resolved path into the wrapper; it is never EXECUTED by these
   // tests, it just has to resolve deterministically.
-  writeShim(join(shimDir, 'gbrain'), '#!/bin/sh\nexit 0\n');
+  writeShim(join(shimDir, 'tenxbrain'), '#!/bin/sh\nexit 0\n');
 
   runEnv = {
     ...process.env,
     HOME: home,
     XDG_CONFIG_HOME: join(home, '.config'),
     PATH: `${shimDir}:${process.env.PATH ?? ''}`,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    TENX_SKIP_STARTUP_HOOKS: '1',
   };
-  // HOME (not GBRAIN_HOME) must drive path resolution: autopilot.ts mixes
-  // gbrainHomePath() with raw process.env.HOME joins, and the two only agree
-  // when GBRAIN_HOME is unset.
-  delete runEnv.GBRAIN_HOME;
+  // HOME (not TENX_HOME) must drive path resolution: autopilot.ts mixes
+  // tenxbrainHomePath() with raw process.env.HOME joins, and the two only agree
+  // when TENX_HOME is unset.
+  delete runEnv.TENX_HOME;
   // Hermetic: no shared Postgres, no provider keys (init's multi-provider
   // ambiguity check refuses when several are ambient).
   delete runEnv.DATABASE_URL;
-  delete runEnv.GBRAIN_DATABASE_URL;
-  delete runEnv.GBRAIN_PGBOUNCER_URL;
-  delete runEnv.GBRAIN_PGBOUNCER_DIRECT_URL;
+  delete runEnv.TENX_DATABASE_URL;
+  delete runEnv.TENX_PGBOUNCER_URL;
+  delete runEnv.TENX_PGBOUNCER_DIRECT_URL;
   delete runEnv.VOYAGE_API_KEY;
   delete runEnv.OPENAI_API_KEY;
   delete runEnv.ANTHROPIC_API_KEY;
   delete runEnv.GOOGLE_API_KEY;
   delete runEnv.OPENCLAW_HOME;
 
-  // Sanity: the shims MUST shadow any real binaries before a single gbrain
+  // Sanity: the shims MUST shadow any real binaries before a single tenxbrain
   // command runs — fail loud here rather than touching the real machine.
   for (const bin of ['crontab', 'systemctl']) {
     const which = spawnSync('sh', ['-c', `command -v ${bin}`], {
@@ -218,7 +218,7 @@ exit 0
   );
   if (init.status !== 0) {
     throw new Error(
-      `gbrain init failed (code=${init.status}):\nSTDOUT:\n${init.stdout}\nSTDERR:\n${init.stderr}`,
+      `tenxbrain init failed (code=${init.status}):\nSTDOUT:\n${init.stdout}\nSTDERR:\n${init.stderr}`,
     );
   }
 }, 150_000);
@@ -236,7 +236,7 @@ describe('autopilot linux lifecycle (PATH-shimmed crontab/systemctl)', () => {
   // byte-identity against it.
   let stateAfterInstall = '';
 
-  test('PGLite refusal: install without --force exits 1 recommending `gbrain serve` (single-writer lock)', () => {
+  test('PGLite refusal: install without --force exits 1 recommending `tenxbrain serve` (single-writer lock)', () => {
     // Master's db-availability wave: a daemonized autopilot on a PGLite
     // brain would hold the exclusive DB lock 24/7, so install refuses
     // without --force. Pin the refusal (exit 1, serve recommendation, no
@@ -252,7 +252,7 @@ describe('autopilot linux lifecycle (PATH-shimmed crontab/systemctl)', () => {
   test('install --target linux-cron adds ONE autopilot line; foreign lines survive byte-identical', () => {
     const r = runCli(['autopilot', '--install', '--force', '--yes', '--target', 'linux-cron', '--repo', repoDir]);
     expect(r.status, `install failed:\nSTDOUT:\n${r.stdout}\nSTDERR:\n${r.stderr}`).toBe(0);
-    expect(r.stdout).toContain('Installed crontab entry for gbrain autopilot (every 5 minutes)');
+    expect(r.stdout).toContain('Installed crontab entry for tenxbrain autopilot (every 5 minutes)');
 
     // Exact table: foreign block byte-identical, autopilot line appended.
     // The line's "marker" is the wrapper filename autopilot-run.sh — that
@@ -263,9 +263,9 @@ describe('autopilot linux lifecycle (PATH-shimmed crontab/systemctl)', () => {
     // Real argv sequence: read-modify-write through a temp file.
     const calls = readLines(cronArgvLog);
     expect(calls[calls.length - 2]).toBe('-l');
-    expect(calls[calls.length - 1]).toBe(join(home, '.gbrain', 'crontab.tmp'));
+    expect(calls[calls.length - 1]).toBe(join(home, '.tenxbrain', 'crontab.tmp'));
     // The temp file is cleaned up after `crontab <file>` succeeds.
-    expect(existsSync(join(home, '.gbrain', 'crontab.tmp'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'crontab.tmp'))).toBe(false);
 
     // Wrapper written where the cron line points, owner-executable, not
     // group/world-writable; env template exists with no group/other bits.
@@ -273,8 +273,8 @@ describe('autopilot linux lifecycle (PATH-shimmed crontab/systemctl)', () => {
     expect(wMode & 0o700).toBe(0o700);
     expect(wMode & 0o022).toBe(0);
     const wrapper = readFileSync(wrapperPath(), 'utf-8');
-    expect(wrapper).toContain(`exec '${join(shimDir, 'gbrain')}' autopilot --repo '${repoDir}'`);
-    expect((statSync(join(home, '.gbrain', 'env')).mode & 0o077)).toBe(0);
+    expect(wrapper).toContain(`exec '${join(shimDir, 'tenxbrain')}' autopilot --repo '${repoDir}'`);
+    expect((statSync(join(home, '.tenxbrain', 'env')).mode & 0o077)).toBe(0);
   }, 120_000);
 
   test('reinstall is idempotent: exactly one autopilot line, no table rewrite, foreign intact', () => {
@@ -312,25 +312,25 @@ describe('autopilot linux lifecycle (PATH-shimmed crontab/systemctl)', () => {
     rmSync(sysctlLog, { force: true });
     const r = runCli(['autopilot', '--install', '--force', '--yes', '--target', 'linux-systemd', '--repo', repoDir]);
     expect(r.status, `systemd install failed:\nSTDOUT:\n${r.stdout}\nSTDERR:\n${r.stderr}`).toBe(0);
-    expect(r.stdout).toContain('Installed systemd user service: gbrain-autopilot.service');
+    expect(r.stdout).toContain('Installed systemd user service: tenxbrain-autopilot.service');
 
     // Unit file where the code writes it, 0644 exactly (writeFileSync mode +
     // unconditional chmodSync normalization — umask-independent).
     expect(existsSync(unitPath())).toBe(true);
     expect(statSync(unitPath()).mode & 0o777).toBe(0o644);
     const unit = readFileSync(unitPath(), 'utf-8');
-    expect(unit).toContain('Description=GBrain Autopilot');
+    expect(unit).toContain('Description=TenxBrain Autopilot');
     expect(unit).toContain(`ExecStart=${wrapperPath()}`);
     expect(unit).toContain('Restart=always');
     expect(unit).toContain('RestartSec=30');
-    expect(unit).toContain('StandardOutput=append:%h/.gbrain/autopilot.log');
+    expect(unit).toContain('StandardOutput=append:%h/.tenxbrain/autopilot.log');
 
     // The documented command sequence, in order (try-restart is the #2608
     // reload guarantee: enable --now does not restart an already-active unit).
     expect(readLines(sysctlLog)).toEqual([
       '--user daemon-reload',
-      '--user enable --now gbrain-autopilot.service',
-      '--user try-restart gbrain-autopilot.service',
+      '--user enable --now tenxbrain-autopilot.service',
+      '--user try-restart tenxbrain-autopilot.service',
     ]);
 
     // Detection precedence: with both a unit and a crontab entry present,
@@ -344,13 +344,13 @@ describe('autopilot linux lifecycle (PATH-shimmed crontab/systemctl)', () => {
     const callsBefore = readLines(cronArgvLog).length;
     const r = runCli(['autopilot', '--uninstall'], 60_000);
     expect(r.status, `uninstall failed:\nSTDOUT:\n${r.stdout}\nSTDERR:\n${r.stderr}`).toBe(0);
-    expect(r.stdout).toContain('Removed systemd user service: gbrain-autopilot.service');
-    expect(r.stdout).toContain('Removed crontab entry for gbrain autopilot');
+    expect(r.stdout).toContain('Removed systemd user service: tenxbrain-autopilot.service');
+    expect(r.stdout).toContain('Removed crontab entry for tenxbrain autopilot');
 
     // systemd arm: disable --now, unlink the unit, then daemon-reload.
     expect(existsSync(unitPath())).toBe(false);
     expect(readLines(sysctlLog)).toEqual([
-      '--user disable --now gbrain-autopilot.service',
+      '--user disable --now tenxbrain-autopilot.service',
       '--user daemon-reload',
     ]);
 
@@ -361,7 +361,7 @@ describe('autopilot linux lifecycle (PATH-shimmed crontab/systemctl)', () => {
 
     // The rewrite went through the same -l → temp-file replace sequence.
     const appended = readLines(cronArgvLog).slice(callsBefore);
-    expect(appended).toEqual(['-l', join(home, '.gbrain', 'crontab.tmp')]);
+    expect(appended).toEqual(['-l', join(home, '.tenxbrain', 'crontab.tmp')]);
 
     // The shared wrapper is removed too.
     expect(existsSync(wrapperPath())).toBe(false);

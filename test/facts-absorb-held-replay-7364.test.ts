@@ -25,7 +25,7 @@ afterAll(async () => { await engine.disconnect(); });
 test('write-triggered facts recover after a preparation hold clears, preserving old receipts', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'facts-held-replay-'));
   try {
-    await withEnv({ GBRAIN_COORDINATION_HOME: join(dir, "coordination"), GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+    await withEnv({ TENX_COORDINATION_HOME: join(dir, "coordination"), TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
       const root = join(dir, "checkout"); mkdirSync(root);
       const sourceId = 'held-example';
       const slug = 'companies/example';

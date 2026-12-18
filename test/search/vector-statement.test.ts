@@ -398,14 +398,14 @@ describe('vector legacy guard setting', () => {
   afterEach(() => _resetVectorLegacyGuardForTests());
 
   test('env wins over config, and config enables it when env is unset', async () => {
-    await withEnv({ GBRAIN_VECTOR_LEGACY_GUARD: undefined }, async () => {
+    await withEnv({ TENX_VECTOR_LEGACY_GUARD: undefined }, async () => {
       expect(readVectorLegacyGuard(null)).toEqual({ enabled: false, via: null });
       expect(readVectorLegacyGuard({ search: { vector_legacy_guard: true } })).toEqual({ enabled: true, via: 'config' });
     });
-    await withEnv({ GBRAIN_VECTOR_LEGACY_GUARD: '1' }, async () => {
+    await withEnv({ TENX_VECTOR_LEGACY_GUARD: '1' }, async () => {
       expect(readVectorLegacyGuard(null)).toEqual({ enabled: true, via: 'env' });
     });
-    await withEnv({ GBRAIN_VECTOR_LEGACY_GUARD: '0' }, async () => {
+    await withEnv({ TENX_VECTOR_LEGACY_GUARD: '0' }, async () => {
       expect(readVectorLegacyGuard({ search: { vector_legacy_guard: true } })).toEqual({ enabled: false, via: 'env' });
     });
   });
@@ -416,17 +416,17 @@ describe('vector legacy guard setting', () => {
     const engineB = {};
     const engineC = {};
     try {
-      await withEnv({ GBRAIN_VECTOR_LEGACY_GUARD: 'true' }, async () => {
+      await withEnv({ TENX_VECTOR_LEGACY_GUARD: 'true' }, async () => {
         expect(resolveVectorLegacyGuard(engineA, null)).toBe(true);
         expect(resolveVectorLegacyGuard(engineA, null)).toBe(true);
         expect(resolveVectorLegacyGuard(engineB, null)).toBe(true);
       });
-      await withEnv({ GBRAIN_VECTOR_LEGACY_GUARD: undefined }, async () => {
+      await withEnv({ TENX_VECTOR_LEGACY_GUARD: undefined }, async () => {
         expect(resolveVectorLegacyGuard(engineA, null)).toBe(true);
         expect(resolveVectorLegacyGuard(engineC, null)).toBe(false);
       });
       expect(stderr).toHaveBeenCalledTimes(1);
-      expect(String(stderr.mock.calls[0][0])).toStartWith('[gbrain] vector legacy guard active');
+      expect(String(stderr.mock.calls[0][0])).toStartWith('[tenxbrain] vector legacy guard active');
     } finally {
       stderr.mockRestore();
     }

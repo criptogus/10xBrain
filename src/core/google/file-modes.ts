@@ -1,12 +1,12 @@
 /**
- * Group/world-readable files that gbrain wrote under a Google source
- * directory outside `~/.gbrain` (the home is forced 0700, so files inside it
+ * Group/world-readable files that tenxbrain wrote under a Google source
+ * directory outside `~/.tenxbrain` (the home is forced 0700, so files inside it
  * are already private). Releases before the security fix wave wrote pages
  * and cursor state with the process umask, typically 0644, and only a
  * rewrite tightens them, so historical mail can stay readable by other local
  * users.
  *
- * Only gbrain's own layout is considered: the cursor state file and its
+ * Only tenxbrain's own layout is considered: the cursor state file and its
  * siblings (`.google-source.json*`), page files recorded for the source
  * under `emails/`, `calendar/` and `people/`, their stale `.tmp` files, and
  * the directories between the source root and those pages. The root the
@@ -35,7 +35,7 @@ export interface GoogleDirScan {
 }
 
 /** The source dir is outside the brain home, where its own permissions are the only protection. */
-export function outsideGbrainHome(dir: string): boolean {
+export function outsidetenxbrainHome(dir: string): boolean {
   const resolve = (path: string) => { try { return realpathSync(path); } catch { return path; } };
   return !isPathContained(resolve(dir), resolve(configDir()));
 }
@@ -79,7 +79,7 @@ export async function scanGoogleFileModes(engine: BrainEngine, opts: { sourceIds
   for (const source of sources) {
     if (opts.sourceIds && !opts.sourceIds.includes(source.id)) continue;
     const dir = parseGoogleSourceConfig(source.config, source.local_path ?? '').dir;
-    if (!dir || !outsideGbrainHome(dir)) continue;
+    if (!dir || !outsidetenxbrainHome(dir)) continue;
     const scan: GoogleDirScan = { sourceId: source.id, dir, loose: [], skipped: { symlink: 0, foreign_owner: 0, not_regular: 0 } };
     const candidates = new Map<string, LooseEntry['kind']>();
     let names: string[] = [];
@@ -134,9 +134,9 @@ export function tightenGoogleEntry(root: string, entry: Pick<LooseEntry, 'rel' |
 }
 
 export function googleFileModesPreviewCommand(sourceId: string): string {
-  return `gbrain repair google-file-modes --source ${sourceId}`;
+  return `tenxbrain repair google-file-modes --source ${sourceId}`;
 }
 
 export function googleFileModesApplyCommand(sourceId: string): string {
-  return `gbrain repair google-file-modes --source ${sourceId} --apply`;
+  return `tenxbrain repair google-file-modes --source ${sourceId} --apply`;
 }

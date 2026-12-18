@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import { resolveBrainId } from '../core/brain-resolver.ts';
 import { loadMounts } from '../core/brain-registry.ts';
 import { getCliOptions } from '../core/cli-options.ts';
@@ -23,7 +23,7 @@ import { resolveStallAbortSeconds, resolveSyncHardDeadline, syncDeadlineStallNot
 import { noteCommittedProgress } from '../core/forward-progress.ts';
 
 const invalid=(message:string,suggestion:string)=>opError('invalid_params',message,suggestion,
-  {fix:readFix('Prints the gbrain sync flags.',{argv:['gbrain','sync','--help']})});
+  {fix:readFix('Prints the tenxbrain sync flags.',{argv:['tenxbrain','sync','--help']})});
 
 export async function parsePersistenceSyncArgs(args:string[],cwd=process.cwd()) {
   const options:Record<string,unknown>={};
@@ -45,8 +45,8 @@ export async function parsePersistenceSyncArgs(args:string[],cwd=process.cwd()) 
   }
   const source=resolveSourceIdEngineFree(typeof options.sourceId==='string'?options.sourceId:null,cwd);
   if(source==='__all__')throw opError('invalid_params','Owner-delegated sync requires one explicit source.',
-    'Name one source with --source while the running serve holds the brain (repeat the command per source); gbrain sources list --json lists them.',
-    {fix:readFix('Lists the source ids to sync one at a time, read-only.',{argv:['gbrain','sources','list','--json']})});
+    'Name one source with --source while the running serve holds the brain (repeat the command per source); tenxbrain sources list --json lists them.',
+    {fix:readFix('Lists the source ids to sync one at a time, read-only.',{argv:['tenxbrain','sources','list','--json']})});
   if(source)options.sourceId=source;
   const softTimeout=parseDurationSeconds(args.find((_,i)=>args[i-1]==='--timeout'),'--timeout');
   const hardTimeout=await deriveDelegatedTimeoutSeconds(args);
@@ -56,7 +56,7 @@ export async function parsePersistenceSyncArgs(args:string[],cwd=process.cwd()) 
 
 /**
  * The delegated sync's progress window: the default and env deadlines extend
- * while the owner keeps committing pages, exactly as a local `gbrain sync`
+ * while the owner keeps committing pages, exactly as a local `tenxbrain sync`
  * does; `--timeout` and `--hard-deadline` stay strict wall-clock caps.
  */
 export function delegatedProgressWindowMs(args:string[],env:Record<string,string|undefined>=process.env,isTty=Boolean(process.stdout.isTTY)):number|undefined {
@@ -147,9 +147,9 @@ export class DelegatedSyncDeadline {
   }
 }
 /** Any resident native owner may proxy; its durable registration, not a process label, authorizes work. */
-export async function maybeDelegateSyncToPersistence(hostConfig:GBrainConfig|null,args:string[]):Promise<boolean> {
+export async function maybeDelegateSyncToPersistence(hostConfig:TenxBrainConfig|null,args:string[]):Promise<boolean> {
   if(await (await import('./sync/autopilot-guard.ts')).maybeHandlePreconnectLiveAutopilotBareSync(hostConfig,args))return true;
-  if(args.includes('--no-delegate')||process.env.GBRAIN_SYNC_NO_DELEGATE==='1')return false;
+  if(args.includes('--no-delegate')||process.env.TENX_SYNC_NO_DELEGATE==='1')return false;
   const brainId=resolveBrainId(getCliOptions().brain,process.cwd());
   const config=persistenceConfigForBrain(hostConfig,brainId,brainId==='host'?[]:loadMounts());
   const owner=config?await persistenceResidentOwner(config):null;
@@ -166,7 +166,7 @@ export async function maybeDelegateSyncToPersistence(hostConfig:GBrainConfig|nul
         const delegated=await maybeDelegateLocalAdministration('writer_sync',{...params,timeoutSeconds:sliceSeconds} as unknown as Record<string,unknown>,config,
           {timeoutMs:sliceSeconds>0?Math.min(86_400_000,Math.max(30_000,sliceSeconds*1000+30_000)):86_400_000});
         if(!delegated.handled)throw opError('owner_unavailable','The observed owner stopped before sync admission.','Retry the same sync options to resume its durable cursor.',
-          {fix:{argv:['gbrain','sync',...args],consent:[],actor:'agent',requires_exclusive:false,why:'The owner stopped before admission; the same options resume the durable cursor.'}});
+          {fix:{argv:['tenxbrain','sync',...args],consent:[],actor:'agent',requires_exclusive:false,why:'The owner stopped before admission; the same options resume the durable cursor.'}});
         const slice=delegated.result as SyncResult;
         deadline.noteSlice(slice);
         return slice;

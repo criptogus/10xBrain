@@ -7,7 +7,7 @@ transitions a page's timeline or a manual `--valid-from`/`--valid-until` records
 read scope (`all`, `world`) that the entity card, the relationship notes and `doctor` edge_validity read. PGLite and
 Postgres keep them in `link_transitions` and `link_relationships` and run the SQL in
 `src/core/engine-sql/link-temporal.ts`. The store keeps one record per row
-(`crates/gbrain-store/src/link_queries/link_temporal.rs`). On every engine the state itself (stints, status, evidence
+(`crates/10xbrain-store/src/link_queries/link_temporal.rs`). On every engine the state itself (stints, status, evidence
 hash) is built by the same TypeScript builder in `src/core/link-relationships.ts`; the store only reads the evidence and
 writes the rows the builder returns.
 
@@ -88,7 +88,7 @@ image whose body holds a protected fence (`by_design`). The pending count matche
 
 ## The keyword index rebuild is a no-op
 
-`gbrain reindex-search-vector` rebuilds the SQL engines' `tsvector` columns and triggers for a new text search
+`10xbrain reindex-search-vector` rebuilds the SQL engines' `tsvector` columns and triggers for a new text search
 language. The store has no `search_vector` column: its keyword index (`R`, `TRIGRAM`) is built from page text at write
 time and is the same for every language the store supports. So under `english` (the default, and the only language the
 store indexes) `replaceSearchVectorTriggerFunction`, `backfillSearchVectors` and `ensureFactsKeywordIndex` do nothing,
@@ -120,7 +120,7 @@ language is refused with `engine_capability_missing` (`keyword_search`) at the f
   (`health`): the store runs no POSIX regex.
 - The store does not tell an image page that a seal fixes (`sealable`) from one a re-import fixes (`reimport`): both
   count as `could_affect_images`, as on the SQL engines.
-- `gbrain reindex-search-vector` for a language other than `english` refuses (`keyword_search`): see "The keyword
+- `10xbrain reindex-search-vector` for a language other than `english` refuses (`keyword_search`): see "The keyword
   index rebuild is a no-op".
 - The store has no `graph_generation_seq`: a relationship write does not bump a graph generation.
 - `lineGrammar` publication checks the generation config value but takes no `FOR SHARE` lock: the store's write

@@ -38,13 +38,13 @@ describeE2E('migration lease lost under this runner (#6028, Postgres)', () => {
   beforeAll(async () => { await setupDB(); });
   afterAll(async () => { await teardownDB(); });
   beforeEach(async () => {
-    await getConn().unsafe('DELETE FROM gbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+    await getConn().unsafe('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
   });
 
   test('own row with a rewritten acquisition token: migration_lease_lost, token mismatch, fence match', async () => {
     const lock = await heldLock();
     try {
-      await getConn().unsafe('UPDATE gbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+      await getConn().unsafe('UPDATE tenxbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
       const lost = await caught(lock.assertHeld()) as LeaseLost;
       expect(lost.code).toBe('migration_lease_lost');
       expect(lost.details).toMatchObject({ holder_pid: process.pid, holder_host: hostname(), token_match: false, fence_match: true });
@@ -60,9 +60,9 @@ describeE2E('migration lease lost under this runner (#6028, Postgres)', () => {
   test('own row with a moved acquisition time alone stays held; moved time plus a rotated token reports both', async () => {
     const lock = await heldLock();
     try {
-      await getConn().unsafe(`UPDATE gbrain_cycle_locks SET acquired_at = acquired_at - interval '1 second' WHERE id = $1`, [MIGRATION_ORCHESTRATION_LOCK_ID]);
+      await getConn().unsafe(`UPDATE tenxbrain_cycle_locks SET acquired_at = acquired_at - interval '1 second' WHERE id = $1`, [MIGRATION_ORCHESTRATION_LOCK_ID]);
       await lock.assertHeld();
-      await getConn().unsafe('UPDATE gbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+      await getConn().unsafe('UPDATE tenxbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
       const lost = await caught(lock.assertHeld()) as LeaseLost;
       expect(lost.code).toBe('migration_lease_lost');
       expect(lost.details).toMatchObject({ token_match: false, fence_match: false });
@@ -74,13 +74,13 @@ describeE2E('migration lease lost under this runner (#6028, Postgres)', () => {
   test('a row that names another holder still refuses as migrations_running', async () => {
     const lock = await heldLock();
     try {
-      await getConn().unsafe(`UPDATE gbrain_cycle_locks SET holder_pid = 4242, holder_host = 'host-b', acquisition_token = gen_random_uuid() WHERE id = $1`, [MIGRATION_ORCHESTRATION_LOCK_ID]);
+      await getConn().unsafe(`UPDATE tenxbrain_cycle_locks SET holder_pid = 4242, holder_host = 'host-b', acquisition_token = gen_random_uuid() WHERE id = $1`, [MIGRATION_ORCHESTRATION_LOCK_ID]);
       const error = await caught(lock.assertHeld());
       expect(error).toBeInstanceOf(MigrationsRunningError);
       expect((error as Error).message).toContain('host host-b, pid 4242');
     } finally {
       await lock.release();
-      await getConn().unsafe('DELETE FROM gbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+      await getConn().unsafe('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
     }
   });
 
@@ -93,7 +93,7 @@ describeE2E('migration lease lost under this runner (#6028, Postgres)', () => {
       expect(run.stderr).not.toContain('another apply-migrations is running');
       expect(logHas(home, 'start')).toBe(false);
     } finally {
-      await getConn().unsafe('DELETE FROM gbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
+      await getConn().unsafe('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [MIGRATION_ORCHESTRATION_LOCK_ID]);
       rmSync(home, { recursive: true, force: true });
     }
   }, 120_000);

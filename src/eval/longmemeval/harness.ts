@@ -60,7 +60,7 @@ const PRESERVE_TABLES: ReadonlySet<string> = new Set([
   // Key-value config; empty in a benchmark run, but config is infrastructure.
   'config',
   // Coordination locks; not content.
-  'gbrain_cycle_locks',
+  'tenxbrain_cycle_locks',
   'subagent_rate_leases',
   // System One eval arms insert calibrations once per brain (configureDecideBrain); empty otherwise.
   'decide_calibrations',
@@ -111,10 +111,10 @@ async function defaultAddonLoader(): Promise<RustEngineAddonLoad> {
 async function createRustBenchmarkBrain(loadAddon: BenchmarkAddonLoader): Promise<BrainEngine> {
   const load = await loadAddon();
   if (!load.ok) throw new RustEngineAddonUnavailableError(load);
-  const store = mkdtempSync(join(tmpdir(), 'gbrain-bench-rust-'));
+  const store = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-rust-'));
   const engine = openRustEngine({ addon: load.addon, databasePath: store });
   // The store directory and the owner lock the engine keeps beside it.
-  const cleanup = (): void => { rmSync(store, { recursive: true, force: true }); rmSync(`${store}.gbrain-owner.lock`, { force: true }); };
+  const cleanup = (): void => { rmSync(store, { recursive: true, force: true }); rmSync(`${store}.tenxbrain-owner.lock`, { force: true }); };
   engine.registerBeforeDisconnect(async () => cleanup());
   try {
     await engine.connect({ database_path: store });

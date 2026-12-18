@@ -105,7 +105,7 @@ for (const connector of ['github', 'google'] as const) {
         delayed.resolve();
         try { await command; } finally { globalThis.fetch = originalFetch; }
       }
-      expect(await engine.executeRaw('SELECT id FROM gbrain_cycle_locks WHERE id=$1', [syncLockId(f.id)])).toHaveLength(0);
+      expect(await engine.executeRaw('SELECT id FROM tenxbrain_cycle_locks WHERE id=$1', [syncLockId(f.id)])).toHaveLength(0);
     }
   }), 120_000);
 
@@ -134,7 +134,7 @@ for (const connector of ['github', 'google'] as const) {
       old.catch(() => {});
       await entered.promise;
       try {
-        await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [syncLockId(f.id)]);
+        await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [syncLockId(f.id)]);
         await run(false);
         const checkpoint = await sourceCheckpoint(engine, f.id);
         const receipts = await engine.executeRaw('SELECT id FROM persistence_requests WHERE source_id=$1 ORDER BY id', [f.id]);

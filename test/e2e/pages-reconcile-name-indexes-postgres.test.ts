@@ -72,12 +72,12 @@ test('a failed second build leaves the first index valid, and a rerun finishes t
   expect(await states()).toEqual(['valid', 'valid']);
 });
 
-const pooled = process.env.GBRAIN_PGBOUNCER_URL;
-const pooledAdmin = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('v219 pooler coverage requires the configured CI PgBouncer fixture.');
+const pooled = process.env.TENX_PGBOUNCER_URL;
+const pooledAdmin = process.env.TENX_PGBOUNCER_DIRECT_URL;
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('v219 pooler coverage requires the configured CI PgBouncer fixture.');
 test.skipIf(!pooled || !pooledAdmin)('a fresh schema through a transaction-mode PgBouncer builds both indexes valid', async () => {
   assertSafeE2eDatabaseUrl(pooledAdmin!);
-  const name = `gbrain_test_v219_pool_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_v219_pool_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(pooledAdmin!, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   const url = new URL(pooled!); url.pathname = `/${name}`;

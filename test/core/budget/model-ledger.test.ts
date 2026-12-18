@@ -26,7 +26,7 @@ let tmp: string;
 let auditPath: string;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-model-ledger-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-model-ledger-'));
   auditPath = join(tmp, 'budget.jsonl');
 });
 

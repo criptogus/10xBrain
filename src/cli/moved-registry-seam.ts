@@ -1,5 +1,5 @@
 /**
- * Tests only: GBRAIN_TEST_SKILLS_MOVED_REGISTRY holds a moved-skills registry
+ * Tests only: TENX_TEST_SKILLS_MOVED_REGISTRY holds a moved-skills registry
  * document (the shape of skills/moved-skills.json) as JSON. When set and
  * valid it replaces the committed registry for this process, so a CLI test
  * can give the moved skills a destination; unset or invalid, nothing changes.
@@ -9,7 +9,7 @@
 import { parseMovedRegistry, setMovedRegistryForTests } from '../core/skillpack/moved.ts';
 
 export function applyMovedRegistryTestSeam(env: NodeJS.ProcessEnv = process.env): void {
-  const raw = env.GBRAIN_TEST_SKILLS_MOVED_REGISTRY;
+  const raw = env.TENX_TEST_SKILLS_MOVED_REGISTRY;
   if (!raw) return;
   try {
     setMovedRegistryForTests(parseMovedRegistry(JSON.parse(raw)));

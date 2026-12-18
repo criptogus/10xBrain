@@ -2,7 +2,7 @@
  * #4488 — an op that reports failure IN-BAND (`{status: 'error'}`) must exit
  * non-zero at the CLI.
  *
- * `gbrain put <slug>` with unparseable frontmatter returned the
+ * `tenxbrain put <slug>` with unparseable frontmatter returned the
  * `{status:'error', error:'YAML parse failed…'}` envelope on stdout and
  * exited 0 — the page was never created, but scripts (and agents checking
  * `$?`) read it as success. The op runner only set a non-zero verdict on
@@ -28,10 +28,10 @@ function run(args: string[], stdin?: string): { stdout: string; stderr: string; 
     input: stdin,
     env: {
       ...process.env,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       DATABASE_URL: '',
-      GBRAIN_DATABASE_URL: '',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1',
+      TENX_DATABASE_URL: '',
+      TENX_SKIP_STARTUP_HOOKS: '1',
     },
     timeout: 240_000,
   });
@@ -55,11 +55,11 @@ Body under broken frontmatter.
 `;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-4488-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  const dbPath = join(home, '.gbrain', 'brain.pglite');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-4488-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  const dbPath = join(home, '.tenxbrain', 'brain.pglite');
   writeFileSync(
-    join(home, '.gbrain', 'config.json'),
+    join(home, '.tenxbrain', 'config.json'),
     JSON.stringify({ engine: 'pglite', database_path: dbPath }),
   );
   // Pay schema init in-process (a cold spawn can exceed spawn timeouts on a
@@ -104,11 +104,11 @@ describe('extraction-review with a failed decision → CLI exit 1', () => {
     const { createEngine } = await import('../src/core/engine-factory.ts');
     const { withCoordinatedWrite } = await import('../src/core/persistence/context.ts');
     const { TEST_WRITE_ATTRIBUTION } = await import('./helpers/write-attribution.ts');
-    const engineConfig = { engine: 'pglite' as const, database_path: join(home, '.gbrain', 'brain.pglite') };
+    const engineConfig = { engine: 'pglite' as const, database_path: join(home, '.tenxbrain', 'brain.pglite') };
     const engine = await createEngine(engineConfig);
     await engine.connect(engineConfig);
-    const fence = '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
-      + '|---|---|---|---|---|---|---|---|---|---|\n| 1 | Batchrowzq5 likes tea | fact | 1.0 | world | medium | 2026-01-02 |\n<!--- gbrain:facts:end -->\n';
+    const fence = '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
+      + '|---|---|---|---|---|---|---|---|---|---|\n| 1 | Batchrowzq5 likes tea | fact | 1.0 | world | medium | 2026-01-02 |\n<!--- tenxbrain:facts:end -->\n';
     try {
       for (const [slug, body] of [['people/exit-good-example', 'Came up in a call.'], ['people/exit-broken-example', `Came up twice.\n\n${fence}`]]) {
         await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => tx.putPage(slug,

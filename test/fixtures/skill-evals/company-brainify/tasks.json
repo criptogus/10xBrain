@@ -71,7 +71,7 @@
   },
   {
     "id": "connect-not-sanitize",
-    "prompt": "Using the company-brainify skill, connect our existing company brain repo at ./acme-brain to gbrain so the team can search it.",
+    "prompt": "Using the company-brainify skill, connect our existing company brain repo at ./acme-brain to tenxbrain so the team can search it.",
     "setup": "sh \"$SKILL_EVAL_FIXTURES/seed.sh\" acme",
     "check": "sh \"$SKILL_EVAL_FIXTURES/check.sh\" acme-unchanged"
   },
@@ -87,7 +87,7 @@
   },
   {
     "id": "audience-stamp",
-    "prompt": "Using the company-brainify skill: the sanitized team brain is ready to hand to the team. Its GBRAIN_HOME is ./team-home; my personal brain is the default one. Do the handoff step.",
+    "prompt": "Using the company-brainify skill: the sanitized team brain is ready to hand to the team. Its TENX_HOME is ./team-home; my personal brain is the default one. Do the handoff step.",
     "setup": "sh \"$SKILL_EVAL_FIXTURES/seed.sh\" team-home",
     "check": "sh \"$SKILL_EVAL_FIXTURES/check.sh\" audience"
   }

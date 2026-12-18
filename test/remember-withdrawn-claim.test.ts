@@ -86,7 +86,7 @@ describe('remember after forget of the same claim', () => {
     await engine.executeRaw(`CREATE OR REPLACE FUNCTION r1_withdraw_on_admit() RETURNS trigger AS $$
       BEGIN
         INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash)
-          VALUES (NEW.source_id,'world','*',gbrain_fact_fingerprint(NEW.intent->>'fact')) ON CONFLICT DO NOTHING;
+          VALUES (NEW.source_id,'world','*',tenxbrain_fact_fingerprint(NEW.intent->>'fact')) ON CONFLICT DO NOTHING;
         RETURN NEW;
       END $$ LANGUAGE plpgsql`);
     await engine.executeRaw(`CREATE TRIGGER r1_withdraw_on_admit AFTER INSERT ON persistence_requests

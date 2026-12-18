@@ -1,5 +1,5 @@
 /**
- * Phase D — `gbrain eval longmemeval --judge` end-to-end on the mixed-case
+ * Phase D — `tenxbrain eval longmemeval --judge` end-to-end on the mixed-case
  * fixture (3 questions: mc-1 single-session-user, mc-2 multi-session,
  * mc-3_abs abstention), with a canned reader (ThinkLLMClient) and a canned
  * judge (JudgeChatFn). Hermetic: in-memory PGLite, --keyword-only, no

@@ -1,5 +1,5 @@
 /**
- * #6188 PR4: `gbrain repair fences`, end to end on managed, legacy,
+ * #6188 PR4: `tenxbrain repair fences`, end to end on managed, legacy,
  * database-only and mirror sources, with the model behind the gateway's chat
  * transport seam.
  *
@@ -65,22 +65,22 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-fences-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-fences-'));
 const engines: BrainEngine[] = [];
 let legacyEngine: PGLiteEngine;
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: 'sk-test-not-used', GBRAIN_FENCE_REPAIR_SCAN_MS: '60000' };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: 'sk-test-not-used', TENX_FENCE_REPAIR_SCAN_MS: '60000' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 const quiet = { info() {}, warn() {}, error() {} };
 
 // Unique strings that must never leave a file through a hold, receipt, result field or commit message.
 const CLAIM = 'Sentinelclaimzr4 ships quarterly', HOLDER = 'Alice Example', MCLAIM = 'Sentinelmanualzr4 opens an office';
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const NARROW = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |';
 const SEP = '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|';
-const T = '<!--- gbrain:takes:begin -->', TE = '<!--- gbrain:takes:end -->';
+const T = '<!--- tenxbrain:takes:begin -->', TE = '<!--- tenxbrain:takes:end -->';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
 const row = (claim: string) => `| 1 | ${claim} | fact | 0.9 | private | high | 2026-01-01 |  | chat | ctx |`;
 const md = (title: string, body: string, extra = '') => `---\ntitle: ${title}\n${extra}---\nA synthetic page.\n\n${body}`;
@@ -128,7 +128,7 @@ function newRoot(prefix: string, files: Record<string, string>) {
 
 async function managed(engine: BrainEngine, files: Record<string, string>, opts: { mirror?: boolean } = {}) {
   const r = newRoot('fen', files);
-  writeFileSync(join(r.root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(r.root, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(r.root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(r.root, '.git', 'hooks', 'post-commit'), 0o755);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw(`INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)`, [r.id, r.root, JSON.stringify(opts.mirror ? { mirror_read_only: true } : {})]);
   await claimWorktree(engine, r.id, r.root);
@@ -147,7 +147,7 @@ function helpers(engine: BrainEngine, id: string) {
   return { sync, holds, run };
 }
 
-/** Prints of `gbrain repair` with these args. */
+/** Prints of `tenxbrain repair` with these args. */
 async function cli(engine: BrainEngine, args: string[]): Promise<string> {
   const out: string[] = [];
   const log = console.log;
@@ -199,7 +199,7 @@ test('preview lists every tier with its cost and calls no model; the printed app
   expect(details(result).samples.deterministic!.diff).toContain(`+${FBE}`);
   expect(details(result).samples.resolver!.diff).toContain('people/alice-example');
   expect(details(result).held[0]!.resolution).toContain('visibility');
-  expect(result.apply_command).toBe(`gbrain repair fences --source ${s.id} --apply --expect ${hashOf(result)}`);
+  expect(result.apply_command).toBe(`tenxbrain repair fences --source ${s.id} --apply --expect ${hashOf(result)}`);
   expect(s.read('people/model.md')).toBe(md('Model', noHeader()));
   // The printed command runs exactly as printed.
   const applied = (JSON.parse(await cli(engine, [...result.apply_command.split(' ').slice(2), '--json'])) as { results: RepairResult[] }).results[0]!;
@@ -222,7 +222,7 @@ test('preview lists every tier with its cost and calls no model; the printed app
   expect((await s.holds())[0]!.meta.fence_repair).toMatchObject({ reason: 'enum_unmapped', tier: 'manual', next_attempt_after: null });
   // Commits name the path and the classes; receipts carry the fence-repair actor, tier, model, hashes and cost; nothing carries a cell value.
   await gitEffectsSettled(engine, s.id);
-  // One commit per file reads `gbrain: repair fence in <path> (<classes>)`; a batched commit lists `<path> (<classes>)` per body line.
+  // One commit per file reads `tenxbrain: repair fence in <path> (<classes>)`; a batched commit lists `<path> (<classes>)` per body line.
   const log = git(s.root, 'log', '--format=%B');
   expect(log).toContain('people/model.md (no_header)');
   expect(log).toContain('people/holder.md (holder_verified)');
@@ -281,12 +281,12 @@ test('a transient provider error keeps the memo; model repair off and --no-llm h
   await engine.setConfig('fences.repair.max_usd_per_page', '0.05');
   const refused = await s.run();
   expect(details(refused).held[0]).toMatchObject({ reason: 'no_pricing' });
-  expect(details(refused).held[0]!.resolution).toContain('gbrain pricing set');
+  expect(details(refused).held[0]!.resolution).toContain('tenxbrain pricing set');
   expect(calls).toHaveLength(0);
   // Under the default caps an unpriced model warns and runs, metered at the ceiling rate.
   await engine.executeRaw("DELETE FROM config WHERE key='fences.repair.max_usd_per_page'");
   const warned = await s.run();
-  expect(warned.warnings?.join(' ')).toContain('gbrain pricing set anthropic:claude-unpriced-zr4');
+  expect(warned.warnings?.join(' ')).toContain('tenxbrain pricing set anthropic:claude-unpriced-zr4');
   expect(warned.cost.llm_usd).toBeGreaterThan(0);
   const ran = await s.run({ apply: true });
   expect(ran).toMatchObject({ repaired: 1 });
@@ -304,7 +304,7 @@ test('the daily ledger refusing the next call stops the run with the reset time,
   const result = out.results[0]!;
   expect(currentExitCode()).toBe(1);
   expect(calls).toHaveLength(0);
-  expect(result.stopped).toMatchObject({ reason: 'budget_exhausted', fix: { argv: ['gbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<usd>'], consent: ['paid'], actor: 'agent' } });
+  expect(result.stopped).toMatchObject({ reason: 'budget_exhausted', fix: { argv: ['tenxbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<usd>'], consent: ['paid'], actor: 'agent' } });
   expect(result.stopped!.message).toMatch(/resets at \d{4}-\d{2}-\d{2}T00:00:00\.000Z/);
   expect(result.stopped!.message).toContain('1 page(s) wait');
   expect((await s.holds())[0]!.meta.fence_repair).toMatchObject({ reason: 'budget_exhausted' });
@@ -335,23 +335,23 @@ test('a file changed since the preview, an unfinished sync whose manifest cannot
   expect(approved.affected).toBe(1);
   const stranger = randomUUID();
   const worktree = async (sql: string, params: unknown[]) => engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw(sql, [...params, s.id]);
   });
   await worktree('UPDATE persistence_worktrees SET owner_host_id=$1::uuid WHERE id=(SELECT worktree_id FROM persistence_source_bindings WHERE source_id=$2 LIMIT 1)', [stranger]);
   // An approved set applied after the owner changed: the item is skipped with the reason, the read-only fix and retryable false.
   const skip = (await s.run({ apply: true, expect: hashOf(approved) })).outcome_items![0]!;
-  expect(skip).toMatchObject({ outcome: 'skipped', reason: 'host_mismatch', detail: { retryable: false, fix: ['gbrain', 'sources', 'writer', 'status', '--source', s.id, '--json'] } });
+  expect(skip).toMatchObject({ outcome: 'skipped', reason: 'host_mismatch', detail: { retryable: false, fix: ['tenxbrain', 'sources', 'writer', 'status', '--source', s.id, '--json'] } });
   expect(skip.detail!.message).toContain(stranger.slice(0, 8));
   expect(skip.detail!.message).toContain(localHostId().slice(0, 8));
-  expect(skip.detail!.why).toContain(join(home, '.gbrain', 'persistence', 'host.json'));
+  expect(skip.detail!.why).toContain(join(home, '.tenxbrain', 'persistence', 'host.json'));
   const elsewhere = await s.run({ apply: true });
   expect(elsewhere).toMatchObject({ applied: 0, remaining: { host_mismatch: 1 } });
   expect((await s.holds())[0]!.meta.fence_repair).toMatchObject({ reason: 'host_mismatch' });
   expect(fenceHoldStatus((await s.holds())[0]!.meta).state).toBe('owner');
   const local = (await s.run()).listing!.find(entry => entry.class === 'host_mismatch')!;
   expect(local.detail).toContain(stranger.slice(0, 8));
-  expect(local.detail).toContain(join(home, '.gbrain', 'persistence', 'host.json'));
+  expect(local.detail).toContain(join(home, '.tenxbrain', 'persistence', 'host.json'));
   // A plan for a remote caller gets both ids but never the identity path.
   const remote = (await fencesRepair.plan(engine, await resolveRepairScope(engine, s.id), null, { apply: false, remote: true })).listing!.find(entry => entry.class === 'host_mismatch')!;
   expect(remote.detail).toContain(stranger.slice(0, 8));
@@ -509,15 +509,15 @@ test('legacy sources: backup, import and an uncommitted-repair notice that clear
   expect(doctor).toMatchObject({ status: 'warn', details: { uncommitted_repairs: 2 } });
   expect(doctor.message).toContain('written and imported but not committed');
   const step = notices.find(n => n.path === 'notes/model.md')!.commit_step;
-  expect(step).toBe(`gbrain git commit-push --path ${r.root} -m 'gbrain: repair fence in notes/model.md (no_header)' -m 'gbrain-repair: invalid_fence llm high' -- notes/model.md`);
-  expect(doctor.message).toContain('gbrain git commit-push step');
+  expect(step).toBe(`tenxbrain git commit-push --path ${r.root} -m 'tenxbrain: repair fence in notes/model.md (no_header)' -m 'tenxbrain-repair: invalid_fence llm high' -- notes/model.md`);
+  expect(doctor.message).toContain('tenxbrain git commit-push step');
   const bare = join(home, `${r.id}.git`);
   execFileSync('git', ['init', '-q', '--bare', bare]);
   git(r.root, 'remote', 'add', 'origin', bare);
   git(r.root, 'push', '-q', '-u', 'origin', 'HEAD');
-  expect(await withEnv({ GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, () => runGit(argvFromCommand(step)!.slice(2)))).toBe(0);
-  expect(git(r.root, 'log', '-1', '--format=%s')).toBe('gbrain: repair fence in notes/model.md (no_header)');
-  expect(git(r.root, 'log', '-1', '--format=%(trailers:key=gbrain-repair,valueonly)')).toBe('invalid_fence llm high');
+  expect(await withEnv({ TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, () => runGit(argvFromCommand(step)!.slice(2)))).toBe(0);
+  expect(git(r.root, 'log', '-1', '--format=%s')).toBe('tenxbrain: repair fence in notes/model.md (no_header)');
+  expect(git(r.root, 'log', '-1', '--format=%(trailers:key=tenxbrain-repair,valueonly)')).toBe('invalid_fence llm high');
   expect(git(r.root, 'show', '--name-only', '--format=', 'HEAD')).toBe('notes/model.md');
   expect(git(bare, 'rev-parse', 'HEAD')).toBe(git(r.root, 'rev-parse', 'HEAD'));
   expect((await readUncommittedFenceRepairs(engine, [r.id])).map(n => n.path)).toEqual(['notes/later.md']);
@@ -552,7 +552,7 @@ test('--slug reaches a page the census has not judged and binds it into the hash
   transport(() => answer('Slug claim one'));
   const one = await h.run({ slugs: ['notes/one'] });
   expect(one.listing!.map(entry => entry.item)).toEqual(['slugged:notes/one']);
-  expect(one.apply_command).toBe(`gbrain repair fences --source slugged --slug notes/one --apply --expect ${hashOf(one)}`);
+  expect(one.apply_command).toBe(`tenxbrain repair fences --source slugged --slug notes/one --apply --expect ${hashOf(one)}`);
   expect(hashOf(one)).not.toBe(hashOf(await h.run()));
   let refused: unknown;
   try { await h.run({ apply: true, expect: hashOf(one) }); } catch (error) { refused = error; }
@@ -576,7 +576,7 @@ test('doctor --remediate: the plan counts the fences model estimate as paid, and
   expect(s.read('people/model.md')).toBe(md('Model', noHeader()));
 }), 240_000);
 
-test('models.fence_repair: unset, the first measured model with a key (else none); set, it always runs; gbrain models reports which', async () => withEnv(env, async () => {
+test('models.fence_repair: unset, the first measured model with a key (else none); set, it always runs; tenxbrain models reports which', async () => withEnv(env, async () => {
   const engine = legacyEngine;
   const report = async () => {
     const chunks: string[] = [];
@@ -606,7 +606,7 @@ test('no measured model has a key and models.fence_repair is unset: model candid
   await withEnv({ ANTHROPIC_API_KEY: undefined }, async () => {
     const preview = await s.run();
     expect(details(preview).held[0]).toMatchObject({ reason: 'no_measured_model', tier: 'llm' });
-    expect(details(preview).held[0]!.resolution).toContain('gbrain config set models.fence_repair <provider:model>');
+    expect(details(preview).held[0]!.resolution).toContain('tenxbrain config set models.fence_repair <provider:model>');
     expect(await s.run({ apply: true })).toMatchObject({ repaired: 0, remaining: { no_measured_model: 1 } });
     expect((await s.holds())[0]!.meta.fence_repair).toMatchObject({ reason: 'no_measured_model', tier: 'llm' });
   });

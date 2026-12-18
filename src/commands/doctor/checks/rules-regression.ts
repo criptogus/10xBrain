@@ -1,6 +1,6 @@
 /**
- * rules_regression (C2): the keyless check of confirmed active standing rules (gbrain rules check), in every source.
- * ok when no rule is confirmed or every check passes; warn naming the failing rules, with gbrain rules check as the
+ * rules_regression (C2): the keyless check of confirmed active standing rules (tenxbrain rules check), in every source.
+ * ok when no rule is confirmed or every check passes; warn naming the failing rules, with tenxbrain rules check as the
  * next step. It also notes pages remote writers can no longer change: pages under rules/ that correct did not write
  * and pages of type rule outside rules/ (rule_owner_only). Read-only: nothing here changes a rule or a fact.
  */
@@ -45,7 +45,7 @@ export async function runRulesRegressionDoctor(ctx: DoctorContext): Promise<Chec
     : '';
   const details = owned.length ? { owner_only_pages: owned.slice(0, NOTE_SHOWN), owner_only_count: owned.length } : undefined;
   if (!failing.length) {
-    checks.push({ name: 'rules_regression', status: 'ok', message: (checked ? `Every standing-rule check passed (${checked}).` : 'No confirmed standing rules to check (gbrain correct saves one).') + note,
+    checks.push({ name: 'rules_regression', status: 'ok', message: (checked ? `Every standing-rule check passed (${checked}).` : 'No confirmed standing rules to check (tenxbrain correct saves one).') + note,
       ...(details ? { details } : {}) });
     return checks;
   }
@@ -53,7 +53,7 @@ export async function runRulesRegressionDoctor(ctx: DoctorContext): Promise<Chec
   checks.push({ name: 'rules_regression', status: 'warn',
     message: `${failedRows.length} of ${checked} standing-rule checks failed (${failing.slice(0, 5).join(', ')}${failing.length > 5 ? ', …' : ''}): search no longer returns the rule or the corrected page, or returns a rejected answer.${note}`,
     details: { failed: failedRows.slice(0, 20), ...details },
-    fix: { argv: ['gbrain', 'rules', 'check', ...(sources.length === 1 && sources[0] !== 'default' ? ['--source', sources[0]!] : []), '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    fix: { argv: ['tenxbrain', 'rules', 'check', ...(sources.length === 1 && sources[0] !== 'default' ? ['--source', sources[0]!] : []), '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Shows each failing check and what is missing; changes nothing.', verify: doctorVerify('rules_regression') } });
   return checks;
 }

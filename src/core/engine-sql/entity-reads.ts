@@ -15,7 +15,7 @@ export type RetirementPrivacy = 'none' | 'caller' | 'floor' | 'member_access';
 
 /**
  * Live pages of one source, by slug (`slugs`) or updated since a database timestamp (`since`), that carry a privacy
- * label gbrain does not recognize and no visibility key (ignored-privacy-labels.ts `ignoredPrivacyLabelSql`), at most
+ * label tenxbrain does not recognize and no visibility key (ignored-privacy-labels.ts `ignoredPrivacyLabelSql`), at most
  * `limit` (default SCAN_CAP) of them, in no particular order.
  */
 export async function readIgnoredPrivacyLabelPages(exec: TimedRawRead, sourceId: string,

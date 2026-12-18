@@ -13,7 +13,7 @@ const CHILD = join(import.meta.dir, 'helpers', 'planner-stats-child.ts');
 
 function child(dataDir: string, ...args: string[]) {
   const proc = Bun.spawnSync(['bun', CHILD, dataDir, ...args], {
-    env: { ...process.env, GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'planner-home-')), GBRAIN_PGLITE_SNAPSHOT: '' },
+    env: { ...process.env, TENX_HOME: mkdtempSync(join(tmpdir(), 'planner-home-')), TENX_PGLITE_SNAPSHOT: '' },
     stdout: 'pipe', stderr: 'pipe',
   });
   return { exitCode: proc.exitCode, signal: proc.signalCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };

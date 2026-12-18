@@ -24,7 +24,7 @@ const FACTS = 12;
 const local = async (params: Record<string, unknown>) =>
   await handleToolCall(engine, 'query', { query: Q, expand: false, use_cache: false, source_id: sourceId, ...params }) as Row[];
 const remote = async (params: Record<string, unknown>) => {
-  const auth = { token: 't', clientId: 'gbrain-8411-probe', scopes: ['read'], sourceId, allowedSources: [sourceId] };
+  const auth = { token: 't', clientId: 'tenxbrain-8411-probe', scopes: ['read'], sourceId, allowedSources: [sourceId] };
   const res = await dispatchToolCall(engine, 'query', { query: Q, expand: false, ...params },
     { remote: true, transport: 'stdio', sourceId, auth, config: { engine: engine.kind } as never, logger: { info() {}, warn() {}, error() {} } });
   return JSON.parse((res.content[0] as { text: string }).text) as Row[];

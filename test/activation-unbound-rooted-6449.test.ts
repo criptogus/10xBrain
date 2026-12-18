@@ -42,7 +42,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 const logger = { info() {}, warn() {}, error() {} };
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-6449-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-6449-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -81,26 +81,26 @@ test('a rooted unbound source activates database-only when write_through is off;
 }, 240_000);
 
 async function databaseOnlyActivation(engine: BrainEngine): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-6449-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6449-'));
   const root = join(dir, 'vault'); mkdirSync(root);
   const sourceId = `vault-${randomUUID().slice(0, 8)}`;
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: engine.kind === 'postgres' ? process.env.DATABASE_URL : undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: engine.kind === 'postgres' ? process.env.DATABASE_URL : undefined, TENX_DATABASE_URL: undefined }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       const bindings = async () => engine.executeRaw('SELECT source_id FROM persistence_source_bindings WHERE source_id=$1', [sourceId]);
       const sourceStatus = async () => (await writerOnboardingPreflight(engine)).sources.find(s => s.source_id === sourceId)?.state;
-      // Managed mode fences every recorded source path from unmanaged writers with its `.gbrain-managed` marker (filesystem-guard.ts); that
+      // Managed mode fences every recorded source path from unmanaged writers with its `.tenxbrain-managed` marker (filesystem-guard.ts); that
       // marker is the only thing that may ever appear under a database-only root. No page file does.
-      const filesUnderRoot = () => readdirSync(root).filter(name => name !== '.gbrain-managed');
+      const filesUnderRoot = () => readdirSync(root).filter(name => name !== '.tenxbrain-managed');
 
       // write_through on: the refusal stands, and now names the claim (preview first) and the database-only alternative.
       await engine.setConfig('sync.write_through', 'true');
       expect(await sourceStatus()).toBe('claim_required');
       const refused = await outcome(activatePersistence(engine, { confirmQuiesced: true, dryRun: true }));
       expect(refused).toMatchObject({ state: 'refused', code: 'writer_registration_required' });
-      expect(refused.suggestion).toContain(`gbrain sources writer claim ${sourceId} --path ${root} --dry-run --json`);
-      expect(refused.suggestion).toContain('gbrain config set sync.write_through false');
+      expect(refused.suggestion).toContain(`tenxbrain sources writer claim ${sourceId} --path ${root} --dry-run --json`);
+      expect(refused.suggestion).toContain('tenxbrain config set sync.write_through false');
       expect(await managedPersistenceEnabled(engine)).toBe(false);
 
       // write_through off: status says database_only and activation now agrees (before the fix: writer_registration_required).
@@ -127,7 +127,7 @@ async function databaseOnlyActivation(engine: BrainEngine): Promise<void> {
       expect(await sourceStatus()).toBe('claim_required');
       const flipped = await put('notes/after-flip', content('Written after the flip.'));
       expect(flipped).toMatchObject({ state: 'refused', code: 'owner_unavailable', detail: 'unbound_source' });
-      expect(flipped.suggestion).toContain(`gbrain sources writer claim ${sourceId}`);
+      expect(flipped.suggestion).toContain(`tenxbrain sources writer claim ${sourceId}`);
       expect(await bindings()).toEqual([]);
       expect(filesUnderRoot()).toEqual([]);
       expect(await engine.executeRaw('SELECT slug FROM pages WHERE source_id=$1 AND slug=$2', [sourceId, 'notes/after-flip'])).toEqual([]);
@@ -142,7 +142,7 @@ async function databaseOnlyActivation(engine: BrainEngine): Promise<void> {
       // Managed sync on the unbound source refuses as before, and the hint names the claim instead of forbidding it.
       const sync = await outcome(resolveManagedSyncContext(engine, { sourceId, noPull: true } as never));
       expect(sync).toMatchObject({ state: 'refused', code: 'owner_unavailable' });
-      expect(sync.suggestion).toContain(`gbrain sources writer claim ${sourceId} --path ${root} --dry-run --json`);
+      expect(sync.suggestion).toContain(`tenxbrain sources writer claim ${sourceId} --path ${root} --dry-run --json`);
       expect(sync.suggestion).not.toContain('do not claim');
       expect(existsSync(root)).toBe(true);
 

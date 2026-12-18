@@ -43,7 +43,7 @@ beforeEach(async () => {
 const auth = (cap: number, source: Authorization['cap_source'] = 'derived'): Authorization =>
   ({ consented_effects: ['paid'], cap_usd: cap, cap_source: source, via: 'yes' });
 const record = (cap = 10, source: Authorization['cap_source'] = 'derived', of = 2) =>
-  jobSpendAuthorization(auth(cap, source), { command: 'book-mirror', est_usd: cap / 1.5, of, argv: ['gbrain', 'book-mirror', '--slug', 'a-book'] });
+  jobSpendAuthorization(auth(cap, source), { command: 'book-mirror', est_usd: cap / 1.5, of, argv: ['tenxbrain', 'book-mirror', '--slug', 'a-book'] });
 const ctxFor = (job: MinionJob) => ({ id: job.id, name: job.name, data: job.data, attempts_made: 0 }) as unknown as MinionJobContext;
 
 /** A priced provider attempt: maximum `maxCents`, actual `actualCents` (claude-sonnet-5 input at $2/Mtok, reserved at 2x). */
@@ -143,9 +143,9 @@ describe('coalesce compare-and-set', () => {
     const kept = await queue.add('subagent', { prompt: 'x' }, { idempotency_key: key }, { allowProtectedSubmit: true, spendAuthorization: second });
     expect(kept.spend_authorization?.group_id).toBe(first.group_id);
     expect((await queue.getJob(legacy.id))!.spend_authorization?.group_id).toBe(first.group_id);
-    const { summary, lines } = spendSubmitSummary(second, [kept], ['gbrain', 'book-mirror', '--slug', 'b-book']);
+    const { summary, lines } = spendSubmitSummary(second, [kept], ['tenxbrain', 'book-mirror', '--slug', 'b-book']);
     expect(summary.kept).toEqual([{ group_id: first.group_id, cap_usd: 10, job_ids: [legacy.id] }]);
-    expect(lines.join('\n')).toContain(`gbrain jobs cancel --group ${first.group_id}`);
+    expect(lines.join('\n')).toContain(`tenxbrain jobs cancel --group ${first.group_id}`);
   });
 
   test('a stamped legacy_default row is re-authorized by a rerun', async () => {
@@ -242,8 +242,8 @@ test('a priced model with no context ceiling refuses as no_context_ceiling under
     expect(envelope.message).toContain(model);
     expect(envelope.message).toContain('No provider call was made');
     expect(envelope.docs).toBe('docs/guides/write-refusals.md#no_context_ceiling');
-    expect(envelope.fix).toMatchObject({ argv: ['gbrain', 'book-mirror', '--slug', 'a-book', '--yes'], consent: ['paid'], next: 'ask_user',
-      verify: { argv: ['gbrain', 'jobs', 'list', '--group', job.spend_authorization!.group_id, '--json'] } });
+    expect(envelope.fix).toMatchObject({ argv: ['tenxbrain', 'book-mirror', '--slug', 'a-book', '--yes'], consent: ['paid'], next: 'ask_user',
+      verify: { argv: ['tenxbrain', 'jobs', 'list', '--group', job.spend_authorization!.group_id, '--json'] } });
     const fix = envelope.fix as { user_message?: string; inputs?: Array<{ name: string }> };
     expect(fix.user_message).toContain(model);
     expect(fix.inputs!.map(i => i.name)).toEqual(['context_tokens']);

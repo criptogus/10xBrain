@@ -3,8 +3,8 @@
  * not verify, and never attribute another workspace's push state to this one.
  *
  *   - multi_source_drift: an unreadable source root or subdirectory is
- *     "not verified" (warn), not an empty source; GBRAIN_DRIFT_LIMIT /
- *     GBRAIN_DRIFT_TIMEOUT_MS bound the walk; a failed check is reported.
+ *     "not verified" (warn), not an empty source; TENX_DRIFT_LIMIT /
+ *     TENX_DRIFT_TIMEOUT_MS bound the walk; a failed check is reported.
  *   - onboard embed_staleness: counts with engine.countStaleChunks (the embed
  *     worker's predicate); a failed count warns "not verified".
  *   - bootstrap_push_health / bootstrap status last_push: scoped to the
@@ -29,7 +29,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 
 const dirs: string[] = [];
 const tmp = (label: string) => {
-  const d = mkdtempSync(join(tmpdir(), `gbrain-5432-${label}-`));
+  const d = mkdtempSync(join(tmpdir(), `tenxbrain-5432-${label}-`));
   dirs.push(d);
   return d;
 };
@@ -54,7 +54,7 @@ describe('#5432 multi_source_drift is not verified when it could not read', () =
   test('missing root -> root_unreadable; an empty dir is clean', async () => {
     const empty = tmp('empty');
     const result = await findMisroutedPages(engine, [
-      { id: 'src-missing', local_path: join(tmpdir(), 'gbrain-5432-does-not-exist') },
+      { id: 'src-missing', local_path: join(tmpdir(), 'tenxbrain-5432-does-not-exist') },
       { id: 'src-empty', local_path: empty },
     ]);
     expect(result.unreadable_sources).toEqual([{ source_id: 'src-missing', reason: 'root_unreadable', dirs: 1 }]);
@@ -82,10 +82,10 @@ describe('#5432 multi_source_drift is not verified when it could not read', () =
     }
   });
 
-  test('GBRAIN_DRIFT_LIMIT bounds the walk when opts do not', async () => {
+  test('TENX_DRIFT_LIMIT bounds the walk when opts do not', async () => {
     const root = tmp('limit');
     for (let i = 0; i < 12; i++) writeFileSync(join(root, `p-${i}.md`), 'x\n');
-    const result = await withEnv({ GBRAIN_DRIFT_LIMIT: '5', GBRAIN_DRIFT_TIMEOUT_MS: '4000' },
+    const result = await withEnv({ TENX_DRIFT_LIMIT: '5', TENX_DRIFT_TIMEOUT_MS: '4000' },
       () => findMisroutedPages(engine, [{ id: 'src-limit', local_path: root }]));
     expect(result.walk_truncated).toBe(true);
     expect(result.limit).toBe(5);
@@ -93,7 +93,7 @@ describe('#5432 multi_source_drift is not verified when it could not read', () =
     const check = multiSourceDriftCheck(result, 1, 'local');
     expect(check.status).toBe('warn');
     expect(check.message).toContain('5 files / 4000 ms');
-    expect(check.message).toContain('GBRAIN_DRIFT_LIMIT=<files>');
+    expect(check.message).toContain('TENX_DRIFT_LIMIT=<files>');
   });
 
   test('a failed drift check is reported as not verified', () => {
@@ -134,7 +134,7 @@ describe('#5432 push status is scoped to this workspace', () => {
 
   function home(): { parent: string; home: string } {
     const parent = tmp('home');
-    const h = join(parent, '.gbrain');
+    const h = join(parent, '.tenxbrain');
     mkdirSync(join(h, 'bootstrap'), { recursive: true });
     return { parent, home: h };
   }
@@ -162,7 +162,7 @@ describe('#5432 push status is scoped to this workspace', () => {
     receipt(h, ws);
     pushStatus(h, ws, { ts: FRESH, ok: true });
     pushStatus(h, other, { ts: STALE, ok: true });
-    const checks = await withEnv({ GBRAIN_HOME: parent }, () => bootstrapDoctorChecks(null));
+    const checks = await withEnv({ TENX_HOME: parent }, () => bootstrapDoctorChecks(null));
     const c = checks.find((x) => x.name === 'bootstrap_push_health');
     expect(c?.status).toBe('warn');
     expect(c?.message).toContain('2 tracked workspace');
@@ -175,7 +175,7 @@ describe('#5432 push status is scoped to this workspace', () => {
     receipt(h, ws);
     pushStatus(h, ws, { ts: STALE, ok: true });
     pushStatus(h, other, { ts: FRESH, ok: true });
-    const checks = await withEnv({ GBRAIN_HOME: parent }, () => bootstrapDoctorChecks(null));
+    const checks = await withEnv({ TENX_HOME: parent }, () => bootstrapDoctorChecks(null));
     const c = checks.find((x) => x.name === 'bootstrap_push_health');
     expect(c?.status).toBe('fail');
     expect(c?.message).toContain(STALE);
@@ -188,12 +188,12 @@ describe('#5432 push status is scoped to this workspace', () => {
     const other = tmp('status-other');
     pushStatus(h, ws, { ts: FRESH, ok: true });
     pushStatus(h, other, { ts: FRESH, ok: false, reason: 'remote rejected' });
-    const a = await withEnv({ GBRAIN_HOME: parent }, () => statusReport(ws, { gbrainHomeDir: h }));
+    const a = await withEnv({ TENX_HOME: parent }, () => statusReport(ws, { tenxbrainHomeDir: h }));
     expect(a.support.last_push).toEqual({ ts: FRESH, ok: true });
 
     const { parent: p2, home: h2 } = home();
     pushStatus(h2, other, { ts: FRESH, ok: true });
-    const b = await withEnv({ GBRAIN_HOME: p2 }, () => statusReport(ws, { gbrainHomeDir: h2 }));
+    const b = await withEnv({ TENX_HOME: p2 }, () => statusReport(ws, { tenxbrainHomeDir: h2 }));
     expect(b.support.last_push).toBeNull();
   });
 });

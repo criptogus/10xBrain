@@ -1,4 +1,4 @@
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { BrainEngine, FactAttribution } from '../engine.ts';
 import type { Page } from '../types.ts';
 import type { FactVisibility } from './visibility.ts';
@@ -46,7 +46,7 @@ const COLUMNS = `f.id, f.source_markdown_slug AS page, f.entity_slug, f.fact, f.
       f.superseded_by,f.dimension,f.value_hash,extract(epoch FROM f.valid_from),extract(epoch FROM f.valid_until))::text,'UTF8')),'hex') AS revision`;
 type SkipCounts = Record<string, number>;
 const skip = (counts: SkipCounts, reason: string, n = 1) => { counts[reason] = (counts[reason] ?? 0) + n; };
-const gbrainCmd = (brainFlag?: string) => brainFlag ? ['gbrain', '--brain', brainFlag] : ['gbrain'];
+const tenxbrainCmd = (brainFlag?: string) => brainFlag ? ['tenxbrain', '--brain', brainFlag] : ['tenxbrain'];
 
 interface Candidate {
   id: number | string; page: string; entity_slug: string | null; fact: string; context: string | null;
@@ -58,7 +58,7 @@ interface Batch extends Target { rows: Item[]; approval?: string }
 interface MoveOpts { sourceId: string; brainId?: string; brainFlag?: string; from?: string; apply?: boolean; expect?: string; limit?: number }
 const asItem = (r: Candidate): Item => ({ id: Number(r.id), page: r.page, revision: r.revision, next: r.superseded_by === null ? null : Number(r.superseded_by), slot: null });
 const pagesOf = (rows: Item[]) => [...new Set(rows.map(r => r.page))];
-const moveArgv = (opts: MoveOpts) => [...gbrainCmd(opts.brainFlag), 'facts', 'relink', '--owner', '--move-entity', '--source', opts.sourceId,
+const moveArgv = (opts: MoveOpts) => [...tenxbrainCmd(opts.brainFlag), 'facts', 'relink', '--owner', '--move-entity', '--source', opts.sourceId,
   ...(opts.from === undefined ? [] : ['--from', opts.from]), ...(opts.limit === undefined ? [] : ['--limit', String(opts.limit)])];
 const previewFix = (argv: string[]) => readFix('Preview the rows again without changing them.', { argv });
 const changed = (expect: string, argv: string[]) => Object.assign(previewChangedError(expect, argv.join(' ')), { fix: previewFix(argv) });
@@ -71,8 +71,8 @@ function movedContext(context: string | null): string {
 function writerFailure(error: unknown, sourceId: string, brainFlag?: string): never {
   if (error instanceof OperationError && error.code === 'writer_coordinator_required' || error instanceof Error && error.message.startsWith('writer_coordinator_required:')) {
     const failure = error instanceof OperationError ? error : new OperationError('writer_coordinator_required', error.message,
-      `Run gbrain sources writer status --source ${sourceId} --json, then resume through the source's canonical writer.`);
-    failure.fix ??= readFix('Inspect the source writer and its canonical owner.', { argv: [...gbrainCmd(brainFlag), 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+      `Run tenxbrain sources writer status --source ${sourceId} --json, then resume through the source's canonical writer.`);
+    failure.fix ??= readFix('Inspect the source writer and its canonical owner.', { argv: [...tenxbrainCmd(brainFlag), 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
     throw failure;
   }
   throw error;
@@ -80,11 +80,11 @@ function writerFailure(error: unknown, sourceId: string, brainFlag?: string): ne
 
 async function resolveTarget(db: BrainEngine, sourceId: string, brainFlag?: string) {
   const [source] = await db.executeRaw<{ incarnation: string }>('SELECT incarnation FROM sources WHERE id=$1 AND archived IS NOT TRUE', [sourceId]);
-  if (!source) throw opError('invalid_params', 'The source is missing or archived.', 'Choose an active source.', { fix: previewFix([...gbrainCmd(brainFlag), 'sources', 'list', '--json']) });
+  if (!source) throw opError('invalid_params', 'The source is missing or archived.', 'Choose an active source.', { fix: previewFix([...tenxbrainCmd(brainFlag), 'sources', 'list', '--json']) });
   const identity = await sourceIdentity(db, sourceId);
   if (identity.degraded) throw Object.assign(new OperationError('owner_degraded', 'The owner entity could not be resolved reliably. No facts were changed.',
-    'Run gbrain identity --json and fix the reported owner identity issue before retrying.'),
-    { fix: readFix('Inspect the owner identity before retrying.', { argv: [...gbrainCmd(brainFlag), 'identity', '--json'] }) });
+    'Run tenxbrain identity --json and fix the reported owner identity issue before retrying.'),
+    { fix: readFix('Inspect the owner identity before retrying.', { argv: [...tenxbrainCmd(brainFlag), 'identity', '--json'] }) });
   const owner = ownerOf(identity, sourceId);
   const target: Target = { source_id: sourceId, source_incarnation: source.incarnation, member: identity.member, to_entity: owner.entity, to_basis: ownerEntityBasis(identity, sourceId, owner.entity) };
   return { identity, owner, target };
@@ -157,7 +157,7 @@ async function provenRows(db: BrainEngine, sourceId: string, rows: Candidate[], 
   return { eligible, fallback: [...fallback] };
 }
 
-export async function runOwnerFactRelink(engine: BrainEngine, config: GBrainConfig,
+export async function runOwnerFactRelink(engine: BrainEngine, config: TenxBrainConfig,
   opts: { sourceId: string; slugs?: string[]; apply?: boolean; limit?: number; brainFlag?: string }) {
   const { owner, target } = await resolveTarget(engine, opts.sourceId, opts.brainFlag);
   const limit = checkedLimit(opts.limit, 50);
@@ -197,7 +197,7 @@ export async function runOwnerFactRelink(engine: BrainEngine, config: GBrainConf
       linked += await publish(engine, config, authority, { ...target, rows: group.map(asItem) }, opts.brainFlag);
     }
   }
-  const cmd = gbrainCmd(opts.brainFlag);
+  const cmd = tenxbrainCmd(opts.brainFlag);
   const argv = [...cmd, 'facts', 'relink', '--owner', '--source', opts.sourceId,
     ...(opts.slugs ? ['--slugs', opts.slugs.join(',')] : []), ...(opts.limit ? ['--limit', String(opts.limit)] : [])];
   return { ...target, dry_run: opts.apply !== true, estimated_spend_usd: 0, eligible: eligible.length, linked, changed: eligible.length - linked,
@@ -326,7 +326,7 @@ function moveGroups(rows: Item[]): Item[][] {
   return [...Map.groupBy(rows, r => root(r.page)).values()];
 }
 
-export async function runOwnerMoveEntity(engine: BrainEngine, config: GBrainConfig, opts: MoveOpts) {
+export async function runOwnerMoveEntity(engine: BrainEngine, config: TenxBrainConfig, opts: MoveOpts) {
   const argv = moveArgv(opts);
   if (opts.apply === true && !opts.expect) throw opError('invalid_params', 'Moving owner facts requires the preview hash.', 'Preview first, then use --apply --expect with its hash.', { fix: previewFix(argv) });
   const resolved = await resolveTarget(engine, opts.sourceId, opts.brainFlag);
@@ -408,12 +408,12 @@ async function applyBatch(db: BrainEngine, batch: Batch): Promise<number> {
   return moving.length + already;
 }
 
-async function publish(engine: BrainEngine, config: GBrainConfig, authority: MaintenanceAuthority | null, batch: Batch, brainFlag?: string): Promise<number> {
+async function publish(engine: BrainEngine, config: TenxBrainConfig, authority: MaintenanceAuthority | null, batch: Batch, brainFlag?: string): Promise<number> {
   const pages = [...new Set([...pagesOf(batch.rows), batch.to_entity])];
   if (!authority) return writeDerivedFacts(engine, batch.source_id, batch.rows[0]?.page ?? batch.to_entity, async tx => {
     await lockPageKeys(tx, pages.map(slug => ({ sourceId: batch.source_id, slug, incarnation: batch.source_incarnation })));
     if (await managedPersistenceEnabled(tx)) throw new OperationError('writer_coordinator_required', 'Managed owner facts must be updated through the coordinator.',
-      `Run gbrain sources writer status --source ${batch.source_id} --json, then rerun through the canonical writer.`);
+      `Run tenxbrain sources writer status --source ${batch.source_id} --json, then rerun through the canonical writer.`);
     return applyBatch(tx, batch);
   }).catch(e => writerFailure(e, batch.source_id, brainFlag));
   const kind = batch.approval ? OWNER_MOVE_INTENT : OWNER_RELINK_INTENT;
@@ -430,7 +430,7 @@ async function publish(engine: BrainEngine, config: GBrainConfig, authority: Mai
       return Number(receipt.updated);
     } catch (error) {
       if (error instanceof OperationError && error.code === 'write_pending') {
-        error.fix = readFix('Read the pending receipt, then resume the same repair.', { argv: [...gbrainCmd(brainFlag), 'write-request', '--', id] });
+        error.fix = readFix('Read the pending receipt, then resume the same repair.', { argv: [...tenxbrainCmd(brainFlag), 'write-request', '--', id] });
         error.requestId = id;
       }
       writerFailure(error, batch.source_id, brainFlag);

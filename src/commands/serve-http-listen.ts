@@ -1,5 +1,5 @@
 /**
- * `gbrain serve --http`'s listen step (agent operator wave H2): a taken port
+ * `tenxbrain serve --http`'s listen step (agent operator wave H2): a taken port
  * fails the start with `serve_port_in_use` and a next step, instead of the
  * server announcing itself and holding the brain lock while serving nothing
  * (Bun runs a listen callback with `listening: false` and then emits `error`
@@ -46,11 +46,11 @@ export async function listenOrRefuse(app: HttpRequestHandler & { listen(port: nu
   if (!failure) return server;
   try { server.close(); } catch { /* never listened */ }
   const nextPort = port < 65535;
-  throw opError('serve_port_in_use', `gbrain serve --http could not listen on ${bind}:${port}: ${failure.message}`,
+  throw opError('serve_port_in_use', `tenxbrain serve --http could not listen on ${bind}:${port}: ${failure.message}`,
     'Nothing was started and the brain is free again. Stop the process holding the port, or pass another --port (and point the harnesses at that URL).', {
-      why: 'Another process (often an earlier gbrain serve --http) already listens on that address.',
+      why: 'Another process (often an earlier tenxbrain serve --http) already listens on that address.',
       fix: {
-        argv: ['gbrain', 'serve', '--http', '--bind', bind, '--port', nextPort ? String(port + 1) : '<port>'], consent: ['persistent_install'], actor: 'user', requires_exclusive: true,
+        argv: ['tenxbrain', 'serve', '--http', '--bind', bind, '--port', nextPort ? String(port + 1) : '<port>'], consent: ['persistent_install'], actor: 'user', requires_exclusive: true,
         ...(nextPort ? {} : { inputs: [{ name: 'port', how: 'A free port from 1 to 65535.' }] }),
         why: `Starts the shared server on ${nextPort ? 'the next' : 'a free'} port; every harness must then use that URL.`,
       },

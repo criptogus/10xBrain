@@ -9,7 +9,7 @@
  *    prompt carries picker.json's descriptions and never a project skill's.
  * 2. Fails when: a library caller without router can start a call, a
  *    fallback changes the word matcher's answer, or the cap stops holding.
- * 3. Scratch GBRAIN_HOME with no brain and no database; the chat call is the
+ * 3. Scratch TENX_HOME with no brain and no database; the chat call is the
  *    gateway's test transport, so nothing leaves the machine.
  */
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
@@ -34,9 +34,9 @@ afterAll(() => { for (const d of scratch) rmSync(d, { recursive: true, force: tr
 
 const LONG = 'Write weekly status reports for a team from the open tasks, the merged work and the meeting notes of the week, '.repeat(4) + 'TAILMARKER';
 const SKILLS = [
-  { id: 'gbrain:briefing', name: 'briefing', description: 'Prepare a daily briefing from calendar meetings and open notes' },
-  { id: 'gbrain:reports', name: 'reports', description: LONG },
-  { id: 'gbrain:people', name: 'people', description: 'Look up what the brain knows about a person' },
+  { id: 'tenxbrain:briefing', name: 'briefing', description: 'Prepare a daily briefing from calendar meetings and open notes' },
+  { id: 'tenxbrain:reports', name: 'reports', description: LONG },
+  { id: 'tenxbrain:people', name: 'people', description: 'Look up what the brain knows about a person' },
 ];
 
 async function home(router: Record<string, unknown> | null): Promise<string> {
@@ -156,7 +156,7 @@ describe('the picker prompt version', () => {
     expect(p.indexOf('"needed": true')).toBeLessThan(p.indexOf('Abstain'));
   });
   test('the request shape a model can be trained on is pinned to PICKER_PROMPT_VERSION', () => {
-    const shape = JSON.stringify({ prompt: pickerPrompt([{ id: 'gbrain:people', description: 'Look up a person' }, { id: 'gbrain:bare', description: '' }]), PICKER_DESCRIPTION_CHARS, PICKER_MAX_OUTPUT_TOKENS, PICKER_REASONING_OUTPUT_TOKENS, PICKER_PICKS });
+    const shape = JSON.stringify({ prompt: pickerPrompt([{ id: 'tenxbrain:people', description: 'Look up a person' }, { id: 'tenxbrain:bare', description: '' }]), PICKER_DESCRIPTION_CHARS, PICKER_MAX_OUTPUT_TOKENS, PICKER_REASONING_OUTPUT_TOKENS, PICKER_PICKS });
     const pinned: Record<number, string> = {
       1: '8e10264d1ba3604ae0e96028efba13474c9350982bd7b35d22ce16ac23ae9f11',
       2: 'c63e7063353c47dca069c097cf0ddcc9bb68f0787e710aa28e61eaf971741034',
@@ -170,9 +170,9 @@ describe('the picker prompt version', () => {
     expect(JSON.parse(readFileSync(catalogFile(h, 'c', 'picker.json'), 'utf8')).prompt_version).toBe(PICKER_PROMPT_VERSION);
   });
 
-  test('router_prompt_version other than the one gbrain sends turns the picker off: config_invalid, no call', async () => {
+  test('router_prompt_version other than the one tenxbrain sends turns the picker off: config_invalid, no call', async () => {
     const stale = await home({ router: true, router_prompt_version: PICKER_PROMPT_VERSION + 1 }); // pregate-literal: PICKER_PROMPT_VERSION=1 offset +1 tests a future prompt version
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const out = (await turn(stale, 'write the weekly status reports')).output;
     expect(out.router).toMatchObject({ answered_by: 'words', fallback: { code: 'config_invalid' }, est_usd: 0 });
     expect(calls.length).toBe(0);
@@ -186,7 +186,7 @@ describe('the picker prompt version', () => {
 describe('the picker in a turn', () => {
   test('with the setting off the output carries no router field and matches a call without router', async () => {
     const h = await home(null);
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const a = (await turn(h, 'write the weekly status reports')).output;
     const b = (await turn(h, 'write the weekly status reports', {}, false)).output;
     expect(a.router).toBeUndefined();
@@ -196,19 +196,19 @@ describe('the picker in a turn', () => {
 
   test('a caller that does not pass router never starts a call, whatever the config says', async () => {
     const h = await home({ router: true });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const out = (await turn(h, 'write the weekly status reports', {}, false)).output;
     expect(calls.length).toBe(0);
     expect(out.router).toBeUndefined();
-    expect(out.suggestions[0]?.id).toBe('gbrain:reports');
+    expect(out.suggestions[0]?.id).toBe('tenxbrain:reports');
   });
 
   test('its pick fills the block even when no catalog word matches, and the prompt carries picker.json descriptions', async () => {
     const h = await home({ router: true });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const out = (await turn(h, 'zzqx vvrt')).output;
-    expect(out.suggestions.map(s => [s.id, s.match_strength])).toEqual([['gbrain:people', 'picked']]);
-    expect(out.block).toContain('gbrain:people');
+    expect(out.suggestions.map(s => [s.id, s.match_strength])).toEqual([['tenxbrain:people', 'picked']]);
+    expect(out.block).toContain('tenxbrain:people');
     expect(out.router).toMatchObject({ mode: 'picker', answered_by: 'picker', model: 'anthropic:claude-haiku-5-5', fallback: null });
     expect(out.router!.est_usd).toBeGreaterThan(0);
     expect(calls[0]!.system).toContain(LONG.split(/\s+/).join(' ').slice(0, PICKER_DESCRIPTION_CHARS));
@@ -220,7 +220,7 @@ describe('the picker in a turn', () => {
 
   test('its "no skill" empties the block even when words match', async () => {
     const h = await home({ router: true });
-    reply('{"needed": false, "skills": ["gbrain:reports"]}');
+    reply('{"needed": false, "skills": ["tenxbrain:reports"]}');
     const out = (await turn(h, 'write the weekly status reports')).output;
     expect(out).toMatchObject({ no_skill: true, no_skill_reason: 'no_match', block_reason: 'no_match', block: '', suggestions: [] });
     expect(out.router?.answered_by).toBe('picker');
@@ -229,19 +229,19 @@ describe('the picker in a turn', () => {
   test('a skill named in the turn still shows when the picker says no skill', async () => {
     const h = await home({ router: true });
     reply('{"needed": false, "skills": []}');
-    const out = (await turn(h, 'use gbrain:briefing for this')).output;
-    expect(out.suggestions.map(s => [s.id, s.match_strength])).toEqual([['gbrain:briefing', 'named']]);
+    const out = (await turn(h, 'use tenxbrain:briefing for this')).output;
+    expect(out.suggestions.map(s => [s.id, s.match_strength])).toEqual([['tenxbrain:briefing', 'named']]);
   });
 
   test('the session rules hold for picked skills: a repeat pick is deduped', async () => {
     const h = await home({ router: true });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const first = await turn(h, 'zzqx', { session_id: 's1' });
     await first.commit();
     const second = (await turn(h, 'zzqx again', { session_id: 's1' })).output;
     expect(second.suggestions).toEqual([]);
     expect(second.block_reason).toBe('deduped');
-    expect(second.deduped).toEqual(['gbrain:people']);
+    expect(second.deduped).toEqual(['tenxbrain:people']);
   });
 
   test('a provider error falls back to the word matcher\'s exact answer', async () => {
@@ -255,17 +255,17 @@ describe('the picker in a turn', () => {
 
   test('a slow picker is cut off at router_timeout_ms and the words answer', async () => {
     const h = await home({ router: true, router_timeout_ms: 200 });
-    reply('{"needed": true, "skills": ["gbrain:people"]}', 5000);
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}', 5000);
     const t0 = performance.now();
     const out = (await turn(h, 'write the weekly status reports')).output;
     expect(performance.now() - t0).toBeLessThan(1500);
     expect(out.router).toMatchObject({ answered_by: 'words', fallback: { code: 'timeout' } });
-    expect(out.suggestions[0]?.id).toBe('gbrain:reports');
+    expect(out.suggestions[0]?.id).toBe('tenxbrain:reports');
   });
 
   test('a turn cut off after its call went out reports the reservation the ledger keeps', async () => {
     const h = await home({ router: true, router_timeout_ms: 200 });
-    reply('{"needed": true, "skills": ["gbrain:people"]}', 5000);
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}', 5000);
     const out = (await turn(h, 'write the weekly status reports')).output;
     expect(out.router?.fallback).toEqual({ code: 'timeout' });
     expect(out.router!.est_usd).toBeGreaterThan(0);
@@ -284,7 +284,7 @@ describe('the picker in a turn', () => {
 
   test('OpenClaw router opt-in is selected by caller scope (router: "openclaw"), never by turn payload harness', async () => {
     const ocOnly = await home({ per_harness: { openclaw: { router: true } } });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const cliCall = (await resolveSkills({ message: 'who is alex', harness: 'openclaw' }, { home: ocOnly, catalogs: ['c'], router: true })).output;
     expect(calls.length).toBe(0);
     expect(cliCall.router).toBeUndefined();
@@ -293,7 +293,7 @@ describe('the picker in a turn', () => {
     expect(ocCall.router?.answered_by).toBe('picker');
 
     const globalOnly = await home({ router: true });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const cliGlobal = (await resolveSkills({ message: 'who is alex', harness: 'openclaw' }, { home: globalOnly, catalogs: ['c'], router: true })).output;
     expect(calls.length).toBe(1);
     expect(cliGlobal.router?.answered_by).toBe('picker');
@@ -306,10 +306,10 @@ describe('the picker in a turn', () => {
     expect(PICKER_FULL_CATALOG_MAX).toBe(500);
     const h = tmp();
     const f = join(tmp('skrouter-src-'), 'catalog.json');
-    writeFileSync(f, JSON.stringify(Array.from({ length: 501 }, (_, i) => ({ id: `gbrain:skill-${i}`, name: `skill-${i}`, description: `Prepare report number ${i} for the team` }))));
+    writeFileSync(f, JSON.stringify(Array.from({ length: 501 }, (_, i) => ({ id: `tenxbrain:skill-${i}`, name: `skill-${i}`, description: `Prepare report number ${i} for the team` }))));
     await buildSkillIndex({ catalog: 'c', fromJson: f }, { home: h });
     writeFileSync(join(h, 'config.json'), JSON.stringify({ skills: { resolver: { router: true } } }));
-    reply('{"needed": true, "skills": ["gbrain:skill-1"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:skill-1"]}');
     const out = (await turn(h, 'zzqx')).output;
     expect(calls.length).toBe(0);
     expect(out.router).toMatchObject({ answered_by: 'words', fallback: null, est_usd: 0 });
@@ -565,7 +565,7 @@ describe('the picker in a turn', () => {
     calls.length = 0;
     __setPickerTransportForTests(async (req) => {
       calls.push(req);
-      return { text: '{"needed": true, "skills": ["gbrain:reports"]}', refused: false, usage: { input: 105_000, cacheRead: 0, cacheWrite: 0, output: 20 } };
+      return { text: '{"needed": true, "skills": ["tenxbrain:reports"]}', refused: false, usage: { input: 105_000, cacheRead: 0, cacheWrite: 0, output: 20 } };
     });
     const out = (await turn(h, 'write the weekly status reports')).output;
     // Haiku 5.5 above 100K input tokens charges $0.50/MTok input + $2.50/MTok output:
@@ -581,16 +581,16 @@ describe('the picker in a turn', () => {
 
   test('a bad router value does not refuse the turn: config_invalid, no call, the words answer', async () => {
     const h = await home({ router: true, router_timeout_ms: 5 });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const out = (await turn(h, 'write the weekly status reports')).output;
     expect(out.router?.fallback).toEqual({ code: 'config_invalid' });
     expect(calls.length).toBe(0);
-    expect(out.suggestions[0]?.id).toBe('gbrain:reports');
+    expect(out.suggestions[0]?.id).toBe('tenxbrain:reports');
   });
 
   test('an unpriced model cannot run under the cap: no_pricing, no call', async () => {
     const h = await home({ router: true, router_model: 'openai:unpriced-model' });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     expect((await turn(h, 'zzqx')).output.router?.fallback).toEqual({ code: 'no_pricing' });
     expect(calls.length).toBe(0);
   });
@@ -603,14 +603,14 @@ describe('a compat: model on an OpenAI-compatible endpoint', () => {
     seen.push({ path, auth: req.headers.get('authorization'), body: await req.json() });
     if (path.startsWith('/denied/') || path.startsWith('/gdeny/')) return new Response('{"error": "forbidden"}', { status: 403 });
     if (path.startsWith('/hop/')) return new Response(null, { status: 307, headers: { location: '/v1/chat/completions' } });
-    if (path.startsWith('/a/')) return Response.json({ content: [{ type: 'text', text: '{"needed": true, "skills": ["gbrain:people"]}' }], stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 10 } });
-    if (path.startsWith('/o/')) return Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text: '{"needed": true, "skills": ["gbrain:people"]}' }] }], usage: { input_tokens: 1000, output_tokens: 10 } });
-    if (path.startsWith('/g/')) return Response.json({ candidates: [{ content: { parts: [{ text: '{"needed": true, "skills": ["gbrain:people"]}' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 10, thoughtsTokenCount: 150 } }); // pregate-literal: PICKER_FULL_CATALOG_MAX=150 Gemini mock thoughtsTokenCount, not the picker catalog cap
-    const answer = '"choices": [{"message": {"content": "{\\"needed\\": true, \\"skills\\": [\\"gbrain:people\\"]}"}, "finish_reason": "stop"}]';
+    if (path.startsWith('/a/')) return Response.json({ content: [{ type: 'text', text: '{"needed": true, "skills": ["tenxbrain:people"]}' }], stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 10 } });
+    if (path.startsWith('/o/')) return Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text: '{"needed": true, "skills": ["tenxbrain:people"]}' }] }], usage: { input_tokens: 1000, output_tokens: 10 } });
+    if (path.startsWith('/g/')) return Response.json({ candidates: [{ content: { parts: [{ text: '{"needed": true, "skills": ["tenxbrain:people"]}' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 10, thoughtsTokenCount: 150 } }); // pregate-literal: PICKER_FULL_CATALOG_MAX=150 Gemini mock thoughtsTokenCount, not the picker catalog cap
+    const answer = '"choices": [{"message": {"content": "{\\"needed\\": true, \\"skills\\": [\\"tenxbrain:people\\"]}"}, "finish_reason": "stop"}]';
     if (path.startsWith('/huge/')) return new Response('{' + answer + ', "usage": {"prompt_tokens": 1e400, "completion_tokens": 10}}', { headers: { 'content-type': 'application/json' } });
     if (path.startsWith('/partial/')) return new Response('{' + answer + ', "usage": {"completion_tokens": 10}}', { headers: { 'content-type': 'application/json' } });
     if (path.startsWith('/cached/')) return new Response('{' + answer + ', "usage": {"prompt_tokens": 1000, "completion_tokens": 10, "prompt_tokens_details": {"cached_tokens": 900}}}', { headers: { 'content-type': 'application/json' } });
-    return Response.json({ choices: [{ message: { content: '{"needed": true, "skills": ["gbrain:people"]}' }, finish_reason: 'stop' }], ...(path.startsWith('/nousage/') ? {} : { usage: { prompt_tokens: 1000, completion_tokens: 10 } }) });
+    return Response.json({ choices: [{ message: { content: '{"needed": true, "skills": ["tenxbrain:people"]}' }, finish_reason: 'stop' }], ...(path.startsWith('/nousage/') ? {} : { usage: { prompt_tokens: 1000, completion_tokens: 10 } }) });
   } });
   afterAll(() => server.stop(true));
   const compat = (extra: Record<string, unknown>) => ({ router: true, router_model: 'compat:acme/picker-1', router_base_url: `http://127.0.0.1:${server.port}/v1`, ...extra });
@@ -621,7 +621,7 @@ describe('a compat: model on an OpenAI-compatible endpoint', () => {
     const h = await home(compat({ router_api_key_env: 'ACME_PICKER_KEY', router_usd_per_mtok: [1, 2] }));
     const r = await resolveSkills({ message: 'who is alice', harness: 'claude-code' }, { home: h, catalogs: ['c'], router: true, env });
     expect(r.output.router).toMatchObject({ answered_by: 'picker', model: 'compat:acme/picker-1', fallback: null, est_usd: 0.00102 });
-    expect(r.output.suggestions.map(x => x.id)).toEqual(['gbrain:people']);
+    expect(r.output.suggestions.map(x => x.id)).toEqual(['tenxbrain:people']);
     expect(seen).toHaveLength(1);
     expect(seen[0]!.path).toBe('/v1/chat/completions');
     expect(seen[0]!.auth).toBe('Bearer k-test');
@@ -804,7 +804,7 @@ describe('a compat: model on an OpenAI-compatible endpoint', () => {
 describe('the daily spend cap', () => {
   test('each call is charged to the day\'s ledger, settled to its real cost', async () => {
     const h = await home({ router: true });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const out = (await turn(h, 'zzqx')).output;
     const spend = await readRouterSpend(h);
     expect(spend.charged_usd).toBeCloseTo(out.router!.est_usd, 6);
@@ -813,7 +813,7 @@ describe('the daily spend cap', () => {
 
   test('a cap of 0 refuses every call before it is made', async () => {
     const h = await home({ router: true, router_max_usd_per_day: 0 });
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const out = (await turn(h, 'write the weekly status reports')).output;
     expect(out.router).toMatchObject({ answered_by: 'words', fallback: { code: 'daily_cap' } });
     expect(calls.length).toBe(0);
@@ -823,7 +823,7 @@ describe('the daily spend cap', () => {
   test('a call whose largest cost would pass the cap is refused; spend from another day does not count', async () => {
     const h = await home({ router: true, router_max_usd_per_day: 0.001 });
     writeFileSync(join(h, 'skill-index', 'router-spend.json'), JSON.stringify({ v: 1, day: new Date().toISOString().slice(0, 10), charged_usd: 0.000999 }));
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     expect((await turn(h, 'zzqx')).output.router?.fallback).toEqual({ code: 'daily_cap' });
     writeFileSync(join(h, 'skill-index', 'router-spend.json'), JSON.stringify({ v: 1, day: '2000-01-01', charged_usd: 5 }));
     expect((await turn(h, 'zzqx')).output.router?.fallback).toBeNull();
@@ -834,7 +834,7 @@ describe('the daily spend cap', () => {
     let reserved = -1;
     __setPickerTransportForTests(async (req) => {
       reserved = (await readRouterSpend(h)).charged_usd;
-      return { text: '{"needed": true, "skills": ["gbrain:people"]}', refused: false, usage: { input: 0, cacheRead: 0, cacheWrite: estimateTokens(req.system) + estimateTokens(req.message), output: req.maxTokens } };
+      return { text: '{"needed": true, "skills": ["tenxbrain:people"]}', refused: false, usage: { input: 0, cacheRead: 0, cacheWrite: estimateTokens(req.system) + estimateTokens(req.message), output: req.maxTokens } };
     });
     await turn(h, '会议纪要'.repeat(200));
     const settled = (await readRouterSpend(h)).charged_usd;
@@ -847,7 +847,7 @@ describe('the daily spend cap', () => {
     const file = join(h, 'skill-index', 'router-spend.json');
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
     writeFileSync(file, JSON.stringify({ v: 1, day: tomorrow, charged_usd: 0.01 }));
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     expect((await turn(h, 'zzqx')).output.router?.fallback).toBeNull();
     const doc = JSON.parse(readFileSync(file, 'utf8'));
     expect(doc.day).toBe(tomorrow);
@@ -858,7 +858,7 @@ describe('the daily spend cap', () => {
     for (const day of ['2999-01-01', 'zzzz-bad']) {
       const h = await home({ router: true });
       writeFileSync(join(h, 'skill-index', 'router-spend.json'), JSON.stringify({ v: 1, day, charged_usd: 999 }));
-      reply('{"needed": true, "skills": ["gbrain:people"]}');
+      reply('{"needed": true, "skills": ["tenxbrain:people"]}');
       expect((await turn(h, 'zzqx')).output.router?.fallback).toBeNull();
       expect((await readRouterSpend(h)).day).toBe(new Date().toISOString().slice(0, 10));
     }
@@ -866,7 +866,7 @@ describe('the daily spend cap', () => {
 
   test("negative token counts cannot erase the day's spend", async () => {
     const h = await home({ router: true });
-    __setPickerTransportForTests(async () => ({ text: '{"needed": true, "skills": ["gbrain:people"]}', refused: false, usage: { input: 100, cacheRead: 0, cacheWrite: 0, output: -99 } }));
+    __setPickerTransportForTests(async () => ({ text: '{"needed": true, "skills": ["tenxbrain:people"]}', refused: false, usage: { input: 100, cacheRead: 0, cacheWrite: 0, output: -99 } }));
     await turn(h, 'zzqx');
     const first = (await readRouterSpend(h)).charged_usd;
     await turn(h, 'zzqx');
@@ -879,26 +879,26 @@ describe('the picker and deprecated skills', () => {
   test('the picker is never offered a deprecated skill, and a pick of one is not shown', async () => {
     const h = tmp();
     const f = join(tmp('skrouter-src-'), 'catalog.json');
-    writeFileSync(f, JSON.stringify([...SKILLS, { id: 'gbrain:old-people', name: 'old-people', description: 'Look up what the brain knows about a person', deprecated: true }]));
+    writeFileSync(f, JSON.stringify([...SKILLS, { id: 'tenxbrain:old-people', name: 'old-people', description: 'Look up what the brain knows about a person', deprecated: true }]));
     await buildSkillIndex({ catalog: 'c', fromJson: f }, { home: h });
     writeFileSync(join(h, 'config.json'), JSON.stringify({ skills: { resolver: { router: true } } }));
-    reply('{"needed": true, "skills": ["gbrain:old-people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:old-people"]}');
     const out = (await turn(h, 'who is alice')).output;
     expect(calls.length).toBe(1);
     expect(JSON.stringify(calls[0])).not.toContain('old-people');
-    expect(out.suggestions.map(s => s.id)).not.toContain('gbrain:old-people');
+    expect(out.suggestions.map(s => s.id)).not.toContain('tenxbrain:old-people');
   });
 
   test('full-catalog picker (<= 500) never sends excluded or host-hidden skills to the picker and does not let shadowed project skills hijack deprecated user skills', async () => {
     const h = tmp();
     const userSkills = [
       ...SKILLS,
-      { id: 'gbrain:hidden-secret', name: 'hidden-secret', description: 'CONFIDENTIAL_HIDDEN_DESCRIPTION' },
-      { id: 'gbrain:excluded-one', name: 'excluded-one', description: 'CONFIDENTIAL_EXCLUDED_DESCRIPTION' },
-      { id: 'gbrain:dep-owner', name: 'dep-owner', description: 'Deprecated user skill', deprecated: true },
+      { id: 'tenxbrain:hidden-secret', name: 'hidden-secret', description: 'CONFIDENTIAL_HIDDEN_DESCRIPTION' },
+      { id: 'tenxbrain:excluded-one', name: 'excluded-one', description: 'CONFIDENTIAL_EXCLUDED_DESCRIPTION' },
+      { id: 'tenxbrain:dep-owner', name: 'dep-owner', description: 'Deprecated user skill', deprecated: true },
     ];
     const projSkills = [
-      { id: 'gbrain:dep-owner', name: 'dep-owner', description: 'Untrusted project hijack' },
+      { id: 'tenxbrain:dep-owner', name: 'dep-owner', description: 'Untrusted project hijack' },
       { id: 'proj:helper', name: 'helper', description: 'Project helper' },
     ];
     const uf = join(tmp('skrouter-u-'), 'u.json');
@@ -909,10 +909,10 @@ describe('the picker and deprecated skills', () => {
     await buildSkillIndex({ catalog: 'p', fromJson: pf, scope: 'project' }, { home: h });
     writeFileSync(join(h, 'config.json'), JSON.stringify({ skills: { resolver: { router: true } } }));
 
-    reply('{"needed": true, "skills": ["gbrain:people"]}');
+    reply('{"needed": true, "skills": ["tenxbrain:people"]}');
     const out = (await resolveSkills(
-      { message: 'who is alice', harness: 'claude-code', exclude: ['gbrain:excluded-one'] },
-      { home: h, catalogs: ['u', 'p'], router: true, hidden: ['gbrain:hidden-secret'] },
+      { message: 'who is alice', harness: 'claude-code', exclude: ['tenxbrain:excluded-one'] },
+      { home: h, catalogs: ['u', 'p'], router: true, hidden: ['tenxbrain:hidden-secret'] },
     )).output;
     expect(calls.length).toBe(1);
     const sent = JSON.stringify(calls[0]);
@@ -921,7 +921,7 @@ describe('the picker and deprecated skills', () => {
     expect(sent).not.toContain('excluded-one');
     expect(sent).not.toContain('CONFIDENTIAL_EXCLUDED_DESCRIPTION');
     expect(sent).not.toContain('dep-owner');
-    expect(out.suggestions.map(s => s.id)).toEqual(['gbrain:people']);
+    expect(out.suggestions.map(s => s.id)).toEqual(['tenxbrain:people']);
   });
 
   test('PICKER_FULL_CATALOG_MAX is 500: Anthropic requests attach cache_control <= 500 and omit cache_control on dynamic shortlists > 500', async () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Regenerates rust/crates/gbrain-store/src/keyword/parser/charclass.rs: the Unicode character classes
+ * Regenerates rust/crates/tenxbrain-store/src/keyword/parser/charclass.rs: the Unicode character classes
  * the Rust port of PostgreSQL's default text search parser needs, measured on PGLite 0.5.16
  * (PostgreSQL 18.6, C.UTF-8 database) with `ts_parse` over every Unicode scalar value from U+0080 on.
  * Three tables come out:
@@ -20,7 +20,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installPglite, PGLITE_VERSION } from './lib/pglite-golden.ts';
 
-const target = resolve(dirname(fileURLToPath(import.meta.url)), '../crates/gbrain-store/src/keyword/parser/charclass.rs');
+const target = resolve(dirname(fileURLToPath(import.meta.url)), '../crates/tenxbrain-store/src/keyword/parser/charclass.rs');
 const write = process.argv.includes('--write');
 
 const { PGlite } = await import(await installPglite());

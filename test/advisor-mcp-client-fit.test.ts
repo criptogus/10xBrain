@@ -14,7 +14,7 @@
  *     usage fingerprint re-surfaces them
  *
  * Hermetic in-memory PGLite + a tmpdir nag-state path (test seam — never
- * touches ~/.gbrain).
+ * touches ~/.tenxbrain).
  */
 
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
@@ -78,7 +78,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  nagDir = mkdtempSync(join(tmpdir(), 'gbrain-fit-nag-'));
+  nagDir = mkdtempSync(join(tmpdir(), 'tenxbrain-fit-nag-'));
 
   // fit-client: full surface (NULL row), 12 calls all inside STARTER_OPS.
   await seedClient('fit-client', null);
@@ -131,7 +131,7 @@ describe('per-client starter fit (local)', () => {
     expect(fit).toBeDefined();
     expect(fit!.severity).toBe('info');
     expect(fit!.fix.command_argv).toEqual([
-      'gbrain', 'auth', 'rescope-client', 'fit-client', '--surface', 'starter',
+      'tenxbrain', 'auth', 'rescope-client', 'fit-client', '--surface', 'starter',
     ]);
   });
 
@@ -152,7 +152,7 @@ describe('remote redaction (amendment 29)', () => {
     const agg = findings.find((f) => f.id === 'mcp_starter_fit_aggregate');
     expect(agg).toBeDefined();
     expect(agg!.title).toContain('1 MCP client');
-    expect(agg!.title).toContain('run `gbrain advisor` on the host');
+    expect(agg!.title).toContain('run `tenxbrain advisor` on the host');
     expect(agg!.fix.command_argv).toBeNull();
     // No per-client finding, and no client identifier anywhere in the output.
     const serialized = JSON.stringify(findings);

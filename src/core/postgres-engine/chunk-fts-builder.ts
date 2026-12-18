@@ -5,7 +5,7 @@
  *
  * Design guards:
  * - Runs outside advisory lock 42 under its own auto-refreshed
- *   `gbrain_cycle_locks` lease (`chunk-fts-builder`, via `withRefreshingLock`).
+ *   `tenxbrain_cycle_locks` lease (`chunk-fts-builder`, via `withRefreshingLock`).
  * - Lock-free keyset backfill (`INSERT ... ON CONFLICT DO NOTHING`, zero
  *   `FOR SHARE` locks on `content_chunks` or `pages`).
  * - Resumable two-pass full-column `IS DISTINCT FROM` reconciliation (persisting
@@ -133,7 +133,7 @@ export interface ChunkFtsBuildOpts {
   batchSize?: number;
   budgetMs?: number;
   signal?: AbortSignal;
-  /** Skip `gbrain_cycle_locks` acquisition when caller already holds schema lock 42 (v354 inline path). */
+  /** Skip `tenxbrain_cycle_locks` acquisition when caller already holds schema lock 42 (v354 inline path). */
   skipLock?: boolean;
   /** Optional progress callback for CLI output. */
   onProgress?: (msg: string) => void;
@@ -232,7 +232,7 @@ async function runDirectConcurrentDdl(
   // Treat any pool configured with prepare === false as a transaction-mode pooler (Supabase or generic PgBouncer).
   const isTxPooler = pool.options?.prepare === false;
   if (isTxPooler) {
-    const warn = 'direct_pool_unavailable: transaction-mode pooler cannot set session statement_timeout; set GBRAIN_DIRECT_DATABASE_URL for multi-million-chunk index builds';
+    const warn = 'direct_pool_unavailable: transaction-mode pooler cannot set session statement_timeout; set TENX_DIRECT_DATABASE_URL for multi-million-chunk index builds';
     if (!warnings.includes(warn)) warnings.push(warn);
     try {
       await pool.unsafe(sql);
@@ -362,7 +362,7 @@ async function resolveDesiredIndexMode(
   } catch (error) {
     const code = getCode(error);
     if (code && BTREE_GIN_FALLBACK_CODES.has(code)) {
-      warnings.push(`btree_gin_unavailable (${code}): falling back to gin_only index; run CREATE EXTENSION IF NOT EXISTS btree_gin as a superuser then gbrain repair chunk-fts --apply for composite (source_id, page_type, search_vector) pruning`);
+      warnings.push(`btree_gin_unavailable (${code}): falling back to gin_only index; run CREATE EXTENSION IF NOT EXISTS btree_gin as a superuser then tenxbrain repair chunk-fts --apply for composite (source_id, page_type, search_vector) pruning`);
       return 'gin_only';
     }
     throw error;
@@ -1112,7 +1112,7 @@ async function ensureChunkFtsIndexAndPublish(
       });
     }
     // On bounded ticks (maintain/upkeep/graduation kickoff), avoid blocking indefinitely on a huge table's
-    // unbounded CREATE INDEX CONCURRENTLY; defer large builds to unbounded `gbrain repair chunk-fts --apply`.
+    // unbounded CREATE INDEX CONCURRENTLY; defer large builds to unbounded `tenxbrain repair chunk-fts --apply`.
     if (budgetMs !== undefined) {
       const [probe] = await engine.executeRaw<{ exceeds: boolean }>(
         // chunk-visibility-ok: bounded existence probe at inline index threshold; no chunk rows returned
@@ -1120,7 +1120,7 @@ async function ensureChunkFtsIndexAndPublish(
         [CHUNK_FTS_INLINE_THRESHOLD],
       );
       if (probe?.exceeds) {
-        const warn = `index_requires_repair: chunk_fts exceeds ${CHUNK_FTS_INLINE_THRESHOLD} rows; run gbrain repair chunk-fts --apply to build ${CHUNK_FTS_INDEX_NAME} without a tick budget`;
+        const warn = `index_requires_repair: chunk_fts exceeds ${CHUNK_FTS_INLINE_THRESHOLD} rows; run tenxbrain repair chunk-fts --apply to build ${CHUNK_FTS_INDEX_NAME} without a tick budget`;
         if (!warnings.includes(warn)) warnings.push(warn);
         return makeResult({
           status: 'in_progress',
@@ -1182,7 +1182,7 @@ async function ensureChunkFtsIndexAndPublish(
 
   const idxAfter = await readIndexCatalogState(engine);
   if (!idxAfter.valid) {
-    throw new Error(`Index ${CHUNK_FTS_INDEX_NAME} is not valid after concurrent build; rerun gbrain repair chunk-fts --apply`);
+    throw new Error(`Index ${CHUNK_FTS_INDEX_NAME} is not valid after concurrent build; rerun tenxbrain repair chunk-fts --apply`);
   }
 
   const actualMode: ChunkFtsIndexMode = idxAfter.isComposite ? 'btree_gin' : 'gin_only';
@@ -1222,7 +1222,7 @@ async function ensureChunkFtsIndexAndPublish(
     await engine.setConfig(CHUNK_FTS_STATE_KEY, 'building');
     invalidateChunkFtsReadiness(engine);
   }
-  warnings.push(`reconciliation_remaining_drift=${reconcile.remainingDrift}: rerun gbrain repair chunk-fts --apply once write burst settles`);
+  warnings.push(`reconciliation_remaining_drift=${reconcile.remainingDrift}: rerun tenxbrain repair chunk-fts --apply once write burst settles`);
   return makeResult({
     status: 'in_progress',
     reason: 'remaining_drift',
@@ -1237,8 +1237,8 @@ async function ensureChunkFtsIndexAndPublish(
  * Build, resume, or reconcile the Postgres `chunk_fts` projection and its
  * single composite partial `idx_chunk_fts_l8b` index online.
  *
- * Safe to invoke from `v354` (inline for `<= 25k` chunks), `gbrain repair
- * chunk-fts --apply`, `gbrain maintain --safe`, resident idle upkeep, and
+ * Safe to invoke from `v354` (inline for `<= 25k` chunks), `tenxbrain repair
+ * chunk-fts --apply`, `tenxbrain maintain --safe`, resident idle upkeep, and
  * PGLite -> Postgres graduation post-copy.
  */
 // engine-sql-ok: Postgres-only online builder and index creator for chunk_fts

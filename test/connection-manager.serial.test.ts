@@ -30,7 +30,7 @@ describe('isSupabasePoolerUrl', () => {
   });
 
   test('rejects self-hosted on standard port', () => {
-    expect(isSupabasePoolerUrl('postgresql://u:p@localhost:5432/gbrain_test')).toBe(false);
+    expect(isSupabasePoolerUrl('postgresql://u:p@localhost:5432/tenxbrain_test')).toBe(false);
   });
 
   test('handles malformed URL gracefully', () => {
@@ -122,65 +122,65 @@ describe('normalizeDirectUrl', () => {
 
 describe('readKillSwitchEnv', () => {
   let original: string | undefined;
-  beforeEach(() => { original = process.env.GBRAIN_DISABLE_DIRECT_POOL; });
+  beforeEach(() => { original = process.env.TENX_DISABLE_DIRECT_POOL; });
   afterEach(() => {
-    if (original === undefined) delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    else process.env.GBRAIN_DISABLE_DIRECT_POOL = original;
+    if (original === undefined) delete process.env.TENX_DISABLE_DIRECT_POOL;
+    else process.env.TENX_DISABLE_DIRECT_POOL = original;
   });
 
   test('false when unset', () => {
-    delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
+    delete process.env.TENX_DISABLE_DIRECT_POOL;
     expect(readKillSwitchEnv()).toBe(false);
   });
 
   test('true when "1"', () => {
-    process.env.GBRAIN_DISABLE_DIRECT_POOL = '1';
+    process.env.TENX_DISABLE_DIRECT_POOL = '1';
     expect(readKillSwitchEnv()).toBe(true);
   });
 
   test('true when "true"', () => {
-    process.env.GBRAIN_DISABLE_DIRECT_POOL = 'true';
+    process.env.TENX_DISABLE_DIRECT_POOL = 'true';
     expect(readKillSwitchEnv()).toBe(true);
   });
 
   test('false for any other value', () => {
-    process.env.GBRAIN_DISABLE_DIRECT_POOL = '0';
+    process.env.TENX_DISABLE_DIRECT_POOL = '0';
     expect(readKillSwitchEnv()).toBe(false);
-    process.env.GBRAIN_DISABLE_DIRECT_POOL = 'false';
+    process.env.TENX_DISABLE_DIRECT_POOL = 'false';
     expect(readKillSwitchEnv()).toBe(false);
   });
 });
 
 describe('resolveDirectPoolSize', () => {
   let original: string | undefined;
-  beforeEach(() => { original = process.env.GBRAIN_DIRECT_POOL_SIZE; });
+  beforeEach(() => { original = process.env.TENX_DIRECT_POOL_SIZE; });
   afterEach(() => {
-    if (original === undefined) delete process.env.GBRAIN_DIRECT_POOL_SIZE;
-    else process.env.GBRAIN_DIRECT_POOL_SIZE = original;
+    if (original === undefined) delete process.env.TENX_DIRECT_POOL_SIZE;
+    else process.env.TENX_DIRECT_POOL_SIZE = original;
   });
 
   test('default to 3', () => {
-    delete process.env.GBRAIN_DIRECT_POOL_SIZE;
+    delete process.env.TENX_DIRECT_POOL_SIZE;
     expect(resolveDirectPoolSize()).toBe(DEFAULT_DIRECT_POOL_SIZE);
     expect(DEFAULT_DIRECT_POOL_SIZE).toBe(3);
   });
 
   test('explicit overrides env', () => {
-    process.env.GBRAIN_DIRECT_POOL_SIZE = '5';
+    process.env.TENX_DIRECT_POOL_SIZE = '5';
     expect(resolveDirectPoolSize(7)).toBe(7);
   });
 
   test('env overrides default', () => {
-    process.env.GBRAIN_DIRECT_POOL_SIZE = '5';
+    process.env.TENX_DIRECT_POOL_SIZE = '5';
     expect(resolveDirectPoolSize()).toBe(5);
   });
 
   test('rejects invalid env values', () => {
-    process.env.GBRAIN_DIRECT_POOL_SIZE = 'abc';
+    process.env.TENX_DIRECT_POOL_SIZE = 'abc';
     expect(resolveDirectPoolSize()).toBe(DEFAULT_DIRECT_POOL_SIZE);
-    process.env.GBRAIN_DIRECT_POOL_SIZE = '0';
+    process.env.TENX_DIRECT_POOL_SIZE = '0';
     expect(resolveDirectPoolSize()).toBe(DEFAULT_DIRECT_POOL_SIZE);
-    process.env.GBRAIN_DIRECT_POOL_SIZE = '999';
+    process.env.TENX_DIRECT_POOL_SIZE = '999';
     expect(resolveDirectPoolSize()).toBe(DEFAULT_DIRECT_POOL_SIZE);
   });
 });
@@ -189,16 +189,16 @@ describe('ConnectionManager — describeMode + dual-pool routing', () => {
   let originalKillSwitch: string | undefined;
   let originalDirectUrl: string | undefined;
   beforeEach(() => {
-    originalKillSwitch = process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    originalDirectUrl = process.env.GBRAIN_DIRECT_DATABASE_URL;
-    delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    delete process.env.GBRAIN_DIRECT_DATABASE_URL;
+    originalKillSwitch = process.env.TENX_DISABLE_DIRECT_POOL;
+    originalDirectUrl = process.env.TENX_DIRECT_DATABASE_URL;
+    delete process.env.TENX_DISABLE_DIRECT_POOL;
+    delete process.env.TENX_DIRECT_DATABASE_URL;
   });
   afterEach(() => {
-    if (originalKillSwitch === undefined) delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    else process.env.GBRAIN_DISABLE_DIRECT_POOL = originalKillSwitch;
-    if (originalDirectUrl === undefined) delete process.env.GBRAIN_DIRECT_DATABASE_URL;
-    else process.env.GBRAIN_DIRECT_DATABASE_URL = originalDirectUrl;
+    if (originalKillSwitch === undefined) delete process.env.TENX_DISABLE_DIRECT_POOL;
+    else process.env.TENX_DISABLE_DIRECT_POOL = originalKillSwitch;
+    if (originalDirectUrl === undefined) delete process.env.TENX_DIRECT_DATABASE_URL;
+    else process.env.TENX_DIRECT_DATABASE_URL = originalDirectUrl;
   });
 
   test('non-Supabase URL → single mode', () => {
@@ -209,8 +209,8 @@ describe('ConnectionManager — describeMode + dual-pool routing', () => {
   });
 
   test('explicit direct route on a custom pooler port creates the separate control pool', async () => {
-    const directUrl = 'postgresql://fixture:fixture@localhost:55432/gbrain_test';
-    const cm = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55433/gbrain_test', directUrl });
+    const directUrl = 'postgresql://fixture:fixture@localhost:55432/tenxbrain_test';
+    const cm = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55433/tenxbrain_test', directUrl });
     type Pool = ReturnType<typeof cm.read>;
     const ordinary = {} as Pool; const control = {} as Pool; cm.setReadPool(ordinary);
     let initialized = 0;
@@ -221,9 +221,9 @@ describe('ConnectionManager — describeMode + dual-pool routing', () => {
   });
 
   test('generic Postgres honors the env override and children inherit that route', async () => {
-    await withEnv({ GBRAIN_DIRECT_DATABASE_URL: 'postgresql://fixture:fixture@localhost:55432/gbrain_test' }, async () => {
-      const parent = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55433/gbrain_test' });
-      const child = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55433/gbrain_test', parent });
+    await withEnv({ TENX_DIRECT_DATABASE_URL: 'postgresql://fixture:fixture@localhost:55432/tenxbrain_test' }, async () => {
+      const parent = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55433/tenxbrain_test' });
+      const child = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55433/tenxbrain_test', parent });
       expect(parent.isDualPoolActive()).toBe(true); expect(child.isDualPoolActive()).toBe(true);
       expect(child.resolveDirectUrl()).toBe(parent.resolveDirectUrl());
     });
@@ -231,14 +231,14 @@ describe('ConnectionManager — describeMode + dual-pool routing', () => {
 
   test('malformed or non-Postgres overrides do not activate an inferred generic route', () => {
     for (const directUrl of ['not a URL', 'https://example.invalid/database']) {
-      const cm = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55432/gbrain_test', directUrl });
+      const cm = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55432/tenxbrain_test', directUrl });
       expect(cm.isDualPoolActive()).toBe(false); expect(cm.describeMode().mode).toBe('single (non-supabase)');
     }
   });
 
   test('the direct-pool kill switch still wins over a valid generic override', async () => {
-    await withEnv({ GBRAIN_DISABLE_DIRECT_POOL: '1', GBRAIN_DIRECT_DATABASE_URL: 'postgresql://fixture:fixture@localhost:55432/gbrain_test' }, async () => {
-      const cm = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55433/gbrain_test' });
+    await withEnv({ TENX_DISABLE_DIRECT_POOL: '1', TENX_DIRECT_DATABASE_URL: 'postgresql://fixture:fixture@localhost:55432/tenxbrain_test' }, async () => {
+      const cm = new ConnectionManager({ url: 'postgresql://fixture:fixture@localhost:55433/tenxbrain_test' });
       expect(cm.isDualPoolActive()).toBe(false); expect(cm.describeMode().mode).toBe('single (kill-switch)');
     });
   });
@@ -254,7 +254,7 @@ describe('ConnectionManager — describeMode + dual-pool routing', () => {
   });
 
   test('kill-switch active → single mode (kill-switch)', () => {
-    process.env.GBRAIN_DISABLE_DIRECT_POOL = '1';
+    process.env.TENX_DISABLE_DIRECT_POOL = '1';
     const cm = new ConnectionManager({
       url: 'postgresql://postgres.abc:p@aws.pooler.supabase.com:6543/db',
     });
@@ -282,7 +282,7 @@ describe('ConnectionManager — describeMode + dual-pool routing', () => {
   });
 
   test('env transaction-pooler directUrl override is normalized to direct host', () => {
-    process.env.GBRAIN_DIRECT_DATABASE_URL =
+    process.env.TENX_DIRECT_DATABASE_URL =
       'postgresql://postgres.abc:p@aws.pooler.supabase.com:6543/db';
     const cm = new ConnectionManager({
       url: 'postgresql://postgres.abc:p@aws.pooler.supabase.com:6543/db',
@@ -302,14 +302,14 @@ describe('ConnectionManager — describeMode + dual-pool routing', () => {
 
 describe('ConnectionManager — parent inheritance (A2)', () => {
   test('child inherits kill-switch from parent', () => {
-    const original = process.env.GBRAIN_DISABLE_DIRECT_POOL;
+    const original = process.env.TENX_DISABLE_DIRECT_POOL;
     try {
-      process.env.GBRAIN_DISABLE_DIRECT_POOL = '1';
+      process.env.TENX_DISABLE_DIRECT_POOL = '1';
       const parent = new ConnectionManager({
         url: 'postgresql://postgres.abc:p@aws.pooler.supabase.com:6543/db',
       });
       // Child constructed AFTER env reset — parent's snapshot is what matters.
-      delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
+      delete process.env.TENX_DISABLE_DIRECT_POOL;
       const child = new ConnectionManager({
         url: 'postgresql://postgres.abc:p@aws.pooler.supabase.com:6543/db',
         parent,
@@ -317,25 +317,25 @@ describe('ConnectionManager — parent inheritance (A2)', () => {
       expect(child.isKillSwitchActive()).toBe(true);
       expect(child.isDualPoolActive()).toBe(false);
     } finally {
-      if (original === undefined) delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-      else process.env.GBRAIN_DISABLE_DIRECT_POOL = original;
+      if (original === undefined) delete process.env.TENX_DISABLE_DIRECT_POOL;
+      else process.env.TENX_DISABLE_DIRECT_POOL = original;
     }
   });
 
   test('child without parent reads env at construction', () => {
-    const original = process.env.GBRAIN_DISABLE_DIRECT_POOL;
+    const original = process.env.TENX_DISABLE_DIRECT_POOL;
     try {
-      delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
+      delete process.env.TENX_DISABLE_DIRECT_POOL;
       const cm = new ConnectionManager({
         url: 'postgresql://postgres.abc:p@aws.pooler.supabase.com:6543/db',
       });
       expect(cm.isKillSwitchActive()).toBe(false);
       // Mutating env after construction does NOT change the manager's state.
-      process.env.GBRAIN_DISABLE_DIRECT_POOL = '1';
+      process.env.TENX_DISABLE_DIRECT_POOL = '1';
       expect(cm.isKillSwitchActive()).toBe(false); // snapshot semantics
     } finally {
-      if (original === undefined) delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-      else process.env.GBRAIN_DISABLE_DIRECT_POOL = original;
+      if (original === undefined) delete process.env.TENX_DISABLE_DIRECT_POOL;
+      else process.env.TENX_DISABLE_DIRECT_POOL = original;
     }
   });
 });
@@ -364,16 +364,16 @@ describe('ConnectionManager — direct-pool fallback on unreachable host (#1641)
   let originalError: typeof console.error;
   let errLines: string[];
   beforeEach(() => {
-    originalKillSwitch = process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
+    originalKillSwitch = process.env.TENX_DISABLE_DIRECT_POOL;
+    delete process.env.TENX_DISABLE_DIRECT_POOL;
     originalError = console.error;
     errLines = [];
     console.error = (...args: unknown[]) => { errLines.push(args.join(' ')); };
   });
   afterEach(() => {
     console.error = originalError;
-    if (originalKillSwitch === undefined) delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    else process.env.GBRAIN_DISABLE_DIRECT_POOL = originalKillSwitch;
+    if (originalKillSwitch === undefined) delete process.env.TENX_DISABLE_DIRECT_POOL;
+    else process.env.TENX_DISABLE_DIRECT_POOL = originalKillSwitch;
   });
 
   test('ddl() falls back to the read pool when the direct host is unreachable', async () => {
@@ -393,12 +393,12 @@ describe('ConnectionManager — direct-pool fallback on unreachable host (#1641)
     expect(cm.isDualPoolActive()).toBe(false);
     expect(cm.describeMode().mode).toBe('single (kill-switch)');
     // One stderr line mentioning the power-user override.
-    const warning = errLines.filter(l => l.includes('GBRAIN_DIRECT_DATABASE_URL'));
+    const warning = errLines.filter(l => l.includes('TENX_DIRECT_DATABASE_URL'));
     expect(warning.length).toBe(1);
 
     const again = await cm.ddl();
     expect(again).toBe(fakeReadPool);
-    expect(errLines.filter(l => l.includes('GBRAIN_DIRECT_DATABASE_URL')).length).toBe(1);
+    expect(errLines.filter(l => l.includes('TENX_DIRECT_DATABASE_URL')).length).toBe(1);
   }, 20000);
 });
 
@@ -441,16 +441,16 @@ describe('ConnectionManager — session-pooler retry on unreachable direct host 
   let originalError: typeof console.error;
   let errLines: string[];
   beforeEach(() => {
-    originalKillSwitch = process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
+    originalKillSwitch = process.env.TENX_DISABLE_DIRECT_POOL;
+    delete process.env.TENX_DISABLE_DIRECT_POOL;
     originalError = console.error;
     errLines = [];
     console.error = (...args: unknown[]) => { errLines.push(args.join(' ')); };
   });
   afterEach(() => {
     console.error = originalError;
-    if (originalKillSwitch === undefined) delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    else process.env.GBRAIN_DISABLE_DIRECT_POOL = originalKillSwitch;
+    if (originalKillSwitch === undefined) delete process.env.TENX_DISABLE_DIRECT_POOL;
+    else process.env.TENX_DISABLE_DIRECT_POOL = originalKillSwitch;
   });
 
   const POOLER_URL = 'postgresql://postgres.abc:p@aws-0-us-east-1.pooler.supabase.com:6543/db';
@@ -544,7 +544,7 @@ describe('ConnectionManager — session-pooler retry on unreachable direct host 
     expect(attempts.length).toBe(2); // direct, then session — exactly once each
     expect(cm.isKillSwitchActive()).toBe(true);
     expect(cm.isDualPoolActive()).toBe(false);
-    expect(errLines.filter(l => l.includes('GBRAIN_DIRECT_DATABASE_URL')).length).toBe(1);
+    expect(errLines.filter(l => l.includes('TENX_DIRECT_DATABASE_URL')).length).toBe(1);
     // Subsequent calls stay on the read pool without new attempts.
     expect(await cm.ddl()).toBe(fakeReadPool);
     expect(attempts.length).toBe(2);
@@ -576,15 +576,15 @@ describe('ConnectionManager — a direct pool that opens after retire()/disconne
   let originalKillSwitch: string | undefined;
   let originalError: typeof console.error;
   beforeEach(() => {
-    originalKillSwitch = process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
+    originalKillSwitch = process.env.TENX_DISABLE_DIRECT_POOL;
+    delete process.env.TENX_DISABLE_DIRECT_POOL;
     originalError = console.error;
     console.error = () => {};
   });
   afterEach(() => {
     console.error = originalError;
-    if (originalKillSwitch === undefined) delete process.env.GBRAIN_DISABLE_DIRECT_POOL;
-    else process.env.GBRAIN_DISABLE_DIRECT_POOL = originalKillSwitch;
+    if (originalKillSwitch === undefined) delete process.env.TENX_DISABLE_DIRECT_POOL;
+    else process.env.TENX_DISABLE_DIRECT_POOL = originalKillSwitch;
   });
 
   const POOLER_URL = 'postgresql://postgres.abc:PASSWORD@aws-0-us-east-1.pooler.supabase.com:6543/db';

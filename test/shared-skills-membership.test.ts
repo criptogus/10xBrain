@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { SHARED_SKILLS_SCHEMA_STATEMENTS } from '../src/core/shared-skills/schema.ts';
 import { SHARED_SKILLS_MEMBERSHIP_SCHEMA_STATEMENTS } from '../src/core/shared-skills/membership-schema.ts';
@@ -30,7 +30,7 @@ beforeAll(async () => {
   for (const statement of [...SHARED_SKILLS_SCHEMA_STATEMENTS, ...SHARED_SKILLS_MEMBERSHIP_SCHEMA_STATEMENTS]) await engine.executeRaw(statement);
   await engine.transaction(async tx => {
     await declarePersistenceProtocol(tx);
-    await tx.executeRaw("SELECT set_config('gbrain.writer_quiesced','true',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.writer_quiesced','true',true)");
     await tx.executeRaw('UPDATE persistence_brain SET enabled=true,skill_bundles_enabled=true,writer_protocol_floor=2 WHERE singleton=1');
   });
   await engine.setConfig('mcp.publish_skills', 'true');
@@ -59,8 +59,8 @@ async function publish(requirements: string[] = []) {
 async function projectFixture(sql: string, params: unknown[] = []) {
   await engine.transaction(async tx => {
     await declarePersistenceProtocol(tx);
-    await tx.executeRaw("SELECT set_config('gbrain.write_sources',$1,true)", [JSON.stringify(['default'])]);
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.write_sources',$1,true)", [JSON.stringify(['default'])]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw(sql, params);
     await tx.executeRaw(`INSERT INTO shared_skill_revisions(source_id,source_incarnation,pack_id,name,revision,metadata,files,policy_epoch,request_id)
       SELECT source_id,source_incarnation,pack_id,name,revision,metadata,'[]'::jsonb,policy_epoch,gen_random_uuid() FROM shared_skill_heads
@@ -68,7 +68,7 @@ async function projectFixture(sql: string, params: unknown[] = []) {
   });
 }
 async function context(scopes = ['read', 'skills_member_self']): Promise<OperationContext> {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const created = await provider.registerClientManual(`membership-example-${randomUUID()}`, ['client_credentials'], scopes.join(' '), [], 'default');
   await engine.executeRaw('UPDATE oauth_clients SET allowed_operations=$2::text[] WHERE client_id=$1', [created.clientId, operations]);
   return { engine, config: { engine: 'pglite' }, remote: true, sourceId: 'default', dryRun: false, logger: { info() {}, warn() {}, error() {} },
@@ -329,7 +329,7 @@ test('a revision removed before lease issuance returns typed unavailable without
   const nextRevision = await publish();
   await engine.transaction(async tx => {
     await declarePersistenceProtocol(tx);
-    await tx.executeRaw("SELECT set_config('gbrain.write_sources',$1,true)", [JSON.stringify(['default'])]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.write_sources',$1,true)", [JSON.stringify(['default'])]);
     await tx.executeRaw('DELETE FROM shared_skill_revisions WHERE revision=$1::uuid', [nextRevision]);
   });
   await expect(syncBrain(ctx, params(first))).rejects.toMatchObject({ code: 'catalog_unavailable' });

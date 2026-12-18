@@ -80,7 +80,7 @@ for (const databaseUrl of process.env.DATABASE_URL ? [undefined, process.env.DAT
     expect(first.status).not.toBe('blocked_by_failures');
     expect(first.held?.map(hold => ({ path: hold.path, code: hold.code }))).toEqual([{ path: 'people/alice-example.md', code: 'concurrent_write' }]);
     const item = first.held![0]!;
-    expect(item.fix.argv).toEqual(['gbrain', 'sources', 'reconcile', 'default', SLUG, '--preview']);
+    expect(item.fix.argv).toEqual(['tenxbrain', 'sources', 'reconcile', 'default', SLUG, '--preview']);
     expect(item.fix.why).toContain(requestId);
     expect((await engine.getPage(SLUG, { sourceId: 'default' }))?.compiled_truth).toContain('the database-only edit');
     const [source] = await engine.executeRaw<{ incarnation: string }>("SELECT incarnation::text FROM sources WHERE id='default'");
@@ -118,7 +118,7 @@ for (const databaseUrl of process.env.DATABASE_URL ? [undefined, process.env.DAT
     expect(first.managedWrite).toBeUndefined();
     expect(first.held?.map(hold => hold.code)).toEqual(['concurrent_write']);
     expect(first.held![0]!.fix.why).toContain(`changed in the database`);
-    expect(first.held![0]!.fix.argv).toEqual(['gbrain', 'sources', 'reconcile', 'default', SLUG, '--preview']);
+    expect(first.held![0]!.fix.argv).toEqual(['tenxbrain', 'sources', 'reconcile', 'default', SLUG, '--preview']);
     expect((await engine.getPage(SLUG, { sourceId: 'default' }))?.compiled_truth).toContain('An unattributed database edit.');
   }, { databaseUrl, setup }), 120_000);
 });

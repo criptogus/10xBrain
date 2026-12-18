@@ -3,7 +3,7 @@ import { authorizeAsOwner, pgliteOAuthTransaction, TEST_PKCE_VERIFIER, TEST_PKCE
  * v0.37.7.0 #1166 — OAuth confidential clients regression test.
  *
  * The MCP SDK's clientAuth middleware does `client.client_secret !==
- * presented_secret` plaintext compare. gbrain stores SHA-256 hashes,
+ * presented_secret` plaintext compare. tenxbrain stores SHA-256 hashes,
  * so the SDK's compare always failed for confidential authorization_code
  * and refresh_token grants. v0.34.1.0 fixed PUBLIC PKCE clients
  * (client_secret = undefined); confidential clients regressed.
@@ -18,17 +18,17 @@ import { authorizeAsOwner, pgliteOAuthTransaction, TEST_PKCE_VERIFIER, TEST_PKCE
 
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  provider = new GBrainOAuthProvider({ transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))), sql: sqlQueryForEngine(engine) });
+  provider = new TenxBrainOAuthProvider({ transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))), sql: sqlQueryForEngine(engine) });
 });
 
 afterAll(async () => {

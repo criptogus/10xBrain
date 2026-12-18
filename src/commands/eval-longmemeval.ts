@@ -1,5 +1,5 @@
 /**
- * `gbrain eval longmemeval <dataset.jsonl>` — public LongMemEval benchmark
+ * `tenxbrain eval longmemeval <dataset.jsonl>` — public LongMemEval benchmark
  * adapter and the repo's receipt producer for the strict retrieval metric.
  * Spins up an in-memory PGLite, imports each question's haystack, runs
  * hybridSearch, optionally generates an answer via the configured gateway
@@ -7,7 +7,7 @@
  * `by_type_summary`) for downstream `evaluate_qa.py` / replay tooling.
  *
  * Hermetic by design: cli.ts skips connectEngine() when this subcommand is
- * invoked, so the user's ~/.gbrain brain is never opened. Tests stub the
+ * invoked, so the user's ~/.tenxbrain brain is never opened. Tests stub the
  * ThinkLLMClient / expandFn / readiness / embed transport seams so the full
  * pipeline runs without any API key.
  *
@@ -162,7 +162,7 @@ export { emitByTypeSummary } from '../eval/longmemeval/emit.ts';
 
 const HUGGINGFACE_URL = 'https://huggingface.co/datasets/xiaowu0162/longmemeval';
 
-const DEFAULT_EMBED_CACHE_PATH = join(homedir(), '.cache', 'gbrain-eval', 'longmemeval-embed.sqlite');
+const DEFAULT_EMBED_CACHE_PATH = join(homedir(), '.cache', 'tenxbrain-eval', 'longmemeval-embed.sqlite');
 
 type FloorMetric = 'recall_all' | 'recall_any';
 
@@ -354,7 +354,7 @@ const LME_FLAGS: LmeFlag[] = [
     apply: (o) => { o.includeAbstention = true; } },
   { name: '--embed-cache', arg: 'FILE', help: [
       `Content-addressed embedding cache (bun:sqlite). Default:`,
-      `~/.cache/gbrain-eval/longmemeval-embed.sqlite. Hits/misses land in`,
+      `~/.cache/tenxbrain-eval/longmemeval-embed.sqlite. Hits/misses land in`,
       `run_config.cache; misses must be 0 for a like-for-like arm.`],
     apply: (o, v) => { o.embedCachePath = v; o.embedCache = true; } },
   { name: '--no-embed-cache', help: ['Disable the embedding cache for this run.'],
@@ -366,7 +366,7 @@ const LME_FLAGS: LmeFlag[] = [
     apply: (o) => { o.capturePool = true; } },
   { name: '--record', help: [
       'Append an EvalRunRecord (suite longmemeval, params = run_config) to',
-      '.gbrain-evals/eval-results.jsonl. Error text is secret-redacted.'],
+      '.tenxbrain-evals/eval-results.jsonl. Error text is secret-redacted.'],
     apply: (o) => { o.record = true; } },
   { name: '--judge', help: [
       'LLM-judge each answer against the gold with the official LongMemEval',
@@ -441,7 +441,7 @@ function parseArgs(args: string[]): ParsedArgs {
       const eq = a.indexOf('=');
       const name = eq >= 0 ? a.slice(0, eq) : a;
       const flag = byName.get(name);
-      if (!flag) throw new Error(`unknown flag ${name} for 'gbrain eval longmemeval' (see --help)`);
+      if (!flag) throw new Error(`unknown flag ${name} for 'tenxbrain eval longmemeval' (see --help)`);
       if (flag.arg === undefined && eq >= 0) throw new Error(`${name} is a switch and takes no value (write ${name} on its own)`);
       let value = '';
       if (flag.arg !== undefined) {
@@ -464,9 +464,9 @@ function parseArgs(args: string[]): ParsedArgs {
 
 function printHelp(): void {
   const lines: string[] = [
-    `gbrain eval longmemeval <dataset.jsonl> [options]`,
+    `tenxbrain eval longmemeval <dataset.jsonl> [options]`,
     ``,
-    `Run the LongMemEval benchmark against gbrain's hybrid retrieval. Spins up an`,
+    `Run the LongMemEval benchmark against tenxbrain's hybrid retrieval. Spins up an`,
     `in-memory PGLite per benchmark run; the user's brain is never opened.`,
     ``,
     `Arguments:`,
@@ -533,7 +533,7 @@ export interface RunOpts {
   embedTransport?: EmbedTransportFn | null;
   /** Test seam: reranker readiness probe behind `--reranker on` (default rerankerReadinessForEngine). */
   rerankerReadiness?: (engine: BrainEngine, model: string) => Promise<EngineReadiness>;
-  /** Test seam: directory for the `--record` ledger (default <repo>/.gbrain-evals/). */
+  /** Test seam: directory for the `--record` ledger (default <repo>/.tenxbrain-evals/). */
   recordDir?: string;
   /** Test seam: the judge chat client behind `--judge` (default: the gateway `chat`). */
   judgeClient?: JudgeChatFn;
@@ -716,7 +716,7 @@ export async function runEvalLongMemEval(args: string[], runOpts: RunOpts = {}):
   const model = await resolveModel(null, {
     cliFlag: opts.model,
     configKey: 'models.eval.longmemeval',
-    envVar: 'GBRAIN_MODEL',
+    envVar: 'TENX_MODEL',
     fallback: 'sonnet',
   });
   const extractorModel = trajectoryEnabled
@@ -778,7 +778,7 @@ export async function runEvalLongMemEval(args: string[], runOpts: RunOpts = {}):
     errors: st.errorCount,
     reader: { mode: readerConfig.mode, prompt_version: readerConfig.promptVersion, prompt_sha: readerConfig.promptSha, max_tokens: readerConfig.maxTokens, model: normalizeModelId(model), config_hash: readerHash },
     ...(decideRun ? { decide_summary: decideLane.summarizeDecideReceipts(st.qaRows.map((r) => r.decide as never)) } : {}),
-    ...(opts.viaOp.op ? { via_operation_summary: viaOperation.summarizeViaOperation(st.qaRows as never, viaOperation.gbrainBuild()) } : {}),
+    ...(opts.viaOp.op ? { via_operation_summary: viaOperation.summarizeViaOperation(st.qaRows as never, viaOperation.tenxbrainBuild()) } : {}),
   });
 
   /**
@@ -1290,7 +1290,7 @@ export async function runEvalLongMemEval(args: string[], runOpts: RunOpts = {}):
           qaRows.push(errorRow);
           progress.tick(1, `${q.question_id} (error)`);
         }
-        if (process.env.GBRAIN_LME_DEBUG === '1') {
+        if (process.env.TENX_LME_DEBUG === '1') {
           process.stderr.write(`[longmemeval] ${q.question_id} ${Date.now() - qStart}ms\n`);
         }
         if (synopsis?.spend.exhausted()) { synopsis.stoppedAtCap = true; break; }

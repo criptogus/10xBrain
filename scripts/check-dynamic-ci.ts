@@ -40,7 +40,7 @@
  *     on every run, so nothing breaks and Trunk silently learns nothing.
  *
  * Fix: copy the form of an existing gated job in .github/workflows/test.yml.
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -50,7 +50,7 @@ type Step = { id?: string; uses?: string; with?: Record<string, unknown>; 'conti
 type Job = { 'continue-on-error'?: unknown; 'timeout-minutes'?: unknown; if?: unknown; needs?: string | string[]; outputs?: Record<string, unknown>; steps?: Step[]; uses?: string; secrets?: unknown; permissions?: unknown };
 type Workflow = { on?: unknown; permissions?: unknown; jobs?: Record<string, Job> };
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const ACTION = 'trunk-io/dynamic-ci@';
 const NEVER_GATED = new Set(['full-suite', 'e2e-full-suite', 'test-status', 'e2e-status', 'executed-receipts', 'reused-full-suite', 'cheap-tier']);
 

@@ -1,14 +1,14 @@
 /**
  * Regression: MCP file_upload must use the connected OperationContext engine.
  *
- * A long-running `gbrain serve` owns the PGLite connection. The handler must not
+ * A long-running `tenxbrain serve` owns the PGLite connection. The handler must not
  * reach for the module-global db singleton, which is intentionally uninitialized
  * in the MCP dispatch path and throws "connect() has not been called".
  *
  * #4302: file_upload is now fail-closed on storage — with no backend it
  * refuses BEFORE inserting a row (the old path recorded a phantom upload).
  * This suite therefore runs against a real `local` backend in a sandboxed
- * GBRAIN_HOME, and pins the no-backend refusal explicitly.
+ * TENX_HOME, and pins the no-backend refusal explicitly.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -32,14 +32,14 @@ beforeAll(async () => {
   // Remote MCP uploads are intentionally confined to the server working tree.
   fixtureDir = mkdtempSync(join(process.cwd(), '.file-upload-engine-context-'));
 
-  // #4302: dispatch reads ctx.config via loadConfig() → $GBRAIN_HOME/.gbrain/
-  // config.json. Point GBRAIN_HOME at a sandbox carrying a `local` storage
+  // #4302: dispatch reads ctx.config via loadConfig() → $TENX_HOME/.tenxbrain/
+  // config.json. Point TENX_HOME at a sandbox carrying a `local` storage
   // backend so uploads land in a real (temp) backend.
   sandboxHome = mkdtempSync(join(tmpdir(), 'gb-fuec-home-'));
   storageDir = mkdtempSync(join(tmpdir(), 'gb-fuec-storage-'));
-  mkdirSync(join(sandboxHome, '.gbrain'), { recursive: true });
+  mkdirSync(join(sandboxHome, '.tenxbrain'), { recursive: true });
   writeFileSync(
-    join(sandboxHome, '.gbrain', 'config.json'),
+    join(sandboxHome, '.tenxbrain', 'config.json'),
     JSON.stringify({
       engine: 'pglite',
       storage: { backend: 'local', bucket: 'test-bucket', localPath: storageDir },
@@ -56,7 +56,7 @@ afterAll(async () => {
 
 describe('file_upload engine ownership', () => {
   test('uses the MCP context engine instead of the module-global DB singleton', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome }, async () => {
     const fixture = join(fixtureDir, 'capture.json');
     writeFileSync(fixture, '{"source":"camofox"}\n');
 
@@ -91,7 +91,7 @@ describe('file_upload engine ownership', () => {
     ]);
 
     // #4302: file_url now resolves through the backend (exists + getUrl),
-    // not the old `gbrain:files/<path>` placeholder that pointed at nothing.
+    // not the old `tenxbrain:files/<path>` placeholder that pointed at nothing.
     const url = await dispatchToolCall(engine, 'file_url', {
       storage_path: 'concepts/example-board/capture.json',
     }, { remote: true, transport: 'stdio', sourceId: 'default' });

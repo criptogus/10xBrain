@@ -38,7 +38,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { CREATOR_ACTOR, asCreator, revisionActor, rowActors, unmanagedBrain, type Actor, type UnmanagedBrain } from './helpers/unmanaged-attribution.ts';
 
 const engines: BrainEngine[] = [];
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-write-attribution-facts-takes-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-write-attribution-facts-takes-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const VECTOR = [1, ...new Array(1535).fill(0)];
 const FIXED_EMBEDDING = (async (opts: { values: string[] }) => ({ embeddings: opts.values.map(() => VECTOR) })) as never;

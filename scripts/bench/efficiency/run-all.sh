@@ -9,9 +9,9 @@
 #   BENCH_ENGINES   "pglite postgres" (default)
 #   BENCH_N         samples per hot path (default 20)
 #   BENCH_EMBED     1 = embed during import (default 1); BENCH_EMBED_SKIP="pglite:synth-full" skips pairs
-#   BENCH_MAX_USD   per-embed cap passed to gbrain embed --max-usd (default 2)
+#   BENCH_MAX_USD   per-embed cap passed to tenxbrain embed --max-usd (default 2)
 #   BENCH_PG_PORT   host port of the pgvector container (default 5440)
-#   BENCH_PG_CONTAINER  pgvector container name (default gbrain-bench-pg)
+#   BENCH_PG_CONTAINER  pgvector container name (default tenxbrain-bench-pg)
 #   BUN             bun >= 1.4.4 binary (default: bun on PATH)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +20,7 @@ W="${BENCH_WORK:-$HOME/.capy/work/brain}"
 ENGINES="${BENCH_ENGINES:-pglite postgres}"
 N="${BENCH_N:-20}"
 PORT="${BENCH_PG_PORT:-5440}"
-PG="${BENCH_PG_CONTAINER:-gbrain-bench-pg}"
+PG="${BENCH_PG_CONTAINER:-tenxbrain-bench-pg}"
 export BENCH_PG_CONTAINER="$PG"
 DATASETS=("$@")
 [ ${#DATASETS[@]} -eq 0 ] && DATASETS=(default-pull synth-1x synth-full)

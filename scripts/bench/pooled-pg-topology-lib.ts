@@ -126,20 +126,20 @@ export function topologyProfileFromEnv(
   };
   const overrides: Partial<PooledPgTopologyProfile> = {};
   const map: Array<[keyof Omit<PooledPgTopologyProfile, 'queryMix'>, string]> = [
-    ['seed', 'GBRAIN_TEST_POOLED_PG_SEED'],
-    ['pages', 'GBRAIN_TEST_POOLED_PG_PAGES'],
-    ['chunksPerPage', 'GBRAIN_TEST_POOLED_PG_CHUNKS_PER_PAGE'],
-    ['dims', 'GBRAIN_TEST_POOLED_PG_DIMS'],
-    ['sources', 'GBRAIN_TEST_POOLED_PG_SOURCES'],
-    ['privateRatio', 'GBRAIN_TEST_POOLED_PG_PRIVATE_RATIO'],
-    ['queries', 'GBRAIN_TEST_POOLED_PG_QUERIES'],
-    ['searchConcurrency', 'GBRAIN_TEST_POOLED_PG_SEARCH_CONCURRENCY'],
-    ['txPoolMax', 'GBRAIN_TEST_POOLED_PG_TX_POOL_MAX'],
-    ['directPoolMax', 'GBRAIN_TEST_POOLED_PG_DIRECT_POOL_MAX'],
-    ['jobWorkers', 'GBRAIN_TEST_POOLED_PG_JOB_WORKERS'],
-    ['workerPauseMs', 'GBRAIN_TEST_POOLED_PG_WORKER_PAUSE_MS'],
-    ['schemaColdStarts', 'GBRAIN_TEST_POOLED_PG_SCHEMA_COLD_STARTS'],
-    ['keywordTimeoutMs', 'GBRAIN_TEST_POOLED_PG_KEYWORD_TIMEOUT_MS'],
+    ['seed', 'TENX_TEST_POOLED_PG_SEED'],
+    ['pages', 'TENX_TEST_POOLED_PG_PAGES'],
+    ['chunksPerPage', 'TENX_TEST_POOLED_PG_CHUNKS_PER_PAGE'],
+    ['dims', 'TENX_TEST_POOLED_PG_DIMS'],
+    ['sources', 'TENX_TEST_POOLED_PG_SOURCES'],
+    ['privateRatio', 'TENX_TEST_POOLED_PG_PRIVATE_RATIO'],
+    ['queries', 'TENX_TEST_POOLED_PG_QUERIES'],
+    ['searchConcurrency', 'TENX_TEST_POOLED_PG_SEARCH_CONCURRENCY'],
+    ['txPoolMax', 'TENX_TEST_POOLED_PG_TX_POOL_MAX'],
+    ['directPoolMax', 'TENX_TEST_POOLED_PG_DIRECT_POOL_MAX'],
+    ['jobWorkers', 'TENX_TEST_POOLED_PG_JOB_WORKERS'],
+    ['workerPauseMs', 'TENX_TEST_POOLED_PG_WORKER_PAUSE_MS'],
+    ['schemaColdStarts', 'TENX_TEST_POOLED_PG_SCHEMA_COLD_STARTS'],
+    ['keywordTimeoutMs', 'TENX_TEST_POOLED_PG_KEYWORD_TIMEOUT_MS'],
   ];
   for (const [field, envKey] of map) {
     const val = num(envKey);
@@ -628,7 +628,7 @@ export function assertDistinctPgBouncerEndpoints(
     throw new Error('Pooled-PG topology regression requires the configured CI PgBouncer fixture.');
   }
   if (normalizePgEndpoint(pooledUrl) === normalizePgEndpoint(directUrl)) {
-    throw new Error('Pooled-PG topology regression requires distinct pooled and direct endpoints when GBRAIN_CI_REQUIRE_PGBOUNCER=1.');
+    throw new Error('Pooled-PG topology regression requires distinct pooled and direct endpoints when TENX_CI_REQUIRE_PGBOUNCER=1.');
   }
 }
 
@@ -640,19 +640,19 @@ export function buildIsolatedBenchE2eEnv(
   const env: NodeJS.ProcessEnv = {
     ...baseEnv,
     DATABASE_URL: directAdminUrl,
-    GBRAIN_TEST_ALLOW_DATABASE_URL: '1',
-    GBRAIN_PGBOUNCER_URL: pooledBaseUrl,
-    GBRAIN_PGBOUNCER_DIRECT_URL: directAdminUrl,
-    GBRAIN_CI_REQUIRE_PGBOUNCER: '1',
+    TENX_TEST_ALLOW_DATABASE_URL: '1',
+    TENX_PGBOUNCER_URL: pooledBaseUrl,
+    TENX_PGBOUNCER_DIRECT_URL: directAdminUrl,
+    TENX_CI_REQUIRE_PGBOUNCER: '1',
   };
-  delete env.GBRAIN_HOME;
-  delete env.GBRAIN_DATABASE_URL;
-  delete env.GBRAIN_DIRECT_DATABASE_URL;
-  delete env.GBRAIN_DISABLE_DIRECT_POOL;
-  delete env.GBRAIN_PREPARE;
+  delete env.TENX_HOME;
+  delete env.TENX_DATABASE_URL;
+  delete env.TENX_DIRECT_DATABASE_URL;
+  delete env.TENX_DISABLE_DIRECT_POOL;
+  delete env.TENX_PREPARE;
   delete env.PGMAX_PIPELINE;
-  delete env.GBRAIN_AUDIT_DIR;
-  delete env.GBRAIN_SYNC_FAILURES_DIR;
+  delete env.TENX_AUDIT_DIR;
+  delete env.TENX_SYNC_FAILURES_DIR;
   return env;
 }
 
@@ -665,18 +665,18 @@ export function buildIsolatedBenchWorkerEnv(
 ): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...baseEnv,
-    GBRAIN_HOME: tempDir,
-    GBRAIN_BENCH_WORKER_DB_URL: pooledDbUrl,
-    GBRAIN_DIRECT_DATABASE_URL: directDbUrl,
-    GBRAIN_DIRECT_POOL_SIZE: String(directPoolMax),
+    TENX_HOME: tempDir,
+    TENX_BENCH_WORKER_DB_URL: pooledDbUrl,
+    TENX_DIRECT_DATABASE_URL: directDbUrl,
+    TENX_DIRECT_POOL_SIZE: String(directPoolMax),
   };
   delete env.DATABASE_URL;
-  delete env.GBRAIN_DATABASE_URL;
-  delete env.GBRAIN_DISABLE_DIRECT_POOL;
-  delete env.GBRAIN_PREPARE;
+  delete env.TENX_DATABASE_URL;
+  delete env.TENX_DISABLE_DIRECT_POOL;
+  delete env.TENX_PREPARE;
   delete env.PGMAX_PIPELINE;
-  delete env.GBRAIN_AUDIT_DIR;
-  delete env.GBRAIN_SYNC_FAILURES_DIR;
+  delete env.TENX_AUDIT_DIR;
+  delete env.TENX_SYNC_FAILURES_DIR;
   return env;
 }
 

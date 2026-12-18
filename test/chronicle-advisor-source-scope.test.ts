@@ -58,7 +58,7 @@ describe('#11294: chronicle_coverage_gap source scoping', () => {
     expect(gaps[0]!.title).toContain('2 recent meeting, conversation or calendar page(s)');
     expect(gaps[0]!.title).toContain('in source team-notes');
     expect(gaps[0]!.fix.command_argv).toEqual([
-      'gbrain', 'chronicle-backfill', '--source', 'team-notes', '--since', '2026-11-08', '--limit', '50', '--dry-run',
+      'tenxbrain', 'chronicle-backfill', '--source', 'team-notes', '--since', '2026-11-08', '--limit', '50', '--dry-run',
     ]);
 
     // Real seam check: running backfill with the default source scans 0, while running with the emitted --source
@@ -68,7 +68,7 @@ describe('#11294: chronicle_coverage_gap source scoping', () => {
     expect(defaultDryRun.scanned).toBe(0);
     expect(scopedDryRun.scanned).toBe(2);
     expect(scopedDryRun.queued).toBe(2);
-    expect(scopedDryRun.next_command).toBe('gbrain chronicle-backfill --source team-notes --since 2026-11-08 --limit 50 --yes');
+    expect(scopedDryRun.next_command).toBe('tenxbrain chronicle-backfill --source team-notes --since 2026-11-08 --limit 50 --yes');
   });
 
   test('multi-source backfill dry-run does not emit an unscoped --yes command', async () => {
@@ -79,7 +79,7 @@ describe('#11294: chronicle_coverage_gap source scoping', () => {
     const multiDryRun = await runChronicleBackfill(engine, { sourceIds: ['source-a', 'source-b'], since: '2026-11-08', limit: 25, maxUsd: 10, model: 'anthropic:claude-sonnet-4-6', dryRun: true, now: fixedNow });
     expect(multiDryRun.queued).toBe(2);
     expect(multiDryRun.next_command).toBe('');
-    expect(multiDryRun.message).toContain('gbrain chronicle-backfill --source <id> --since 2026-11-08 --limit 25 --dry-run');
+    expect(multiDryRun.message).toContain('tenxbrain chronicle-backfill --source <id> --since 2026-11-08 --limit 25 --dry-run');
     expect(multiDryRun.message).toContain('allocating your $10.00 --max-usd budget per source');
 
     // Archived source pages must be skipped by backfill just like advisor coverage.
@@ -100,7 +100,7 @@ describe('#11294: chronicle_coverage_gap source scoping', () => {
     expect(allSourcesDryRun.queued).toBe(2);
     expect(allSourcesDryRun.next_command).toBe('');
     expect(allSourcesDryRun.message).toContain('all sources');
-    expect(allSourcesDryRun.message).toContain('gbrain chronicle-backfill --source <id> --since 2026-11-08 --limit 25 --dry-run');
+    expect(allSourcesDryRun.message).toContain('tenxbrain chronicle-backfill --source <id> --since 2026-11-08 --limit 25 --dry-run');
   });
 
   test('multiple sources emit deterministic per-source findings with explicit --source default and skip archived sources', async () => {
@@ -118,18 +118,18 @@ describe('#11294: chronicle_coverage_gap source scoping', () => {
       'chronicle_coverage_gap:source-a',
       'chronicle_coverage_gap:source-b',
     ]);
-    // On a multi-source brain, default carries explicit --source default so ambient GBRAIN_SOURCE/.gbrain-source cannot redirect it.
+    // On a multi-source brain, default carries explicit --source default so ambient TENX_SOURCE/.tenxbrain-source cannot redirect it.
     expect(gaps[0]!.title).toBe("1 recent meeting, conversation or calendar page(s) aren't in the timeline yet (1 meeting) in source default");
     expect(gaps[0]!.fix.command_argv).toEqual([
-      'gbrain', 'chronicle-backfill', '--source', 'default', '--since', '2026-11-08', '--limit', '50', '--dry-run',
+      'tenxbrain', 'chronicle-backfill', '--source', 'default', '--since', '2026-11-08', '--limit', '50', '--dry-run',
     ]);
     expect(gaps[1]!.title).toBe("2 recent meeting, conversation or calendar page(s) aren't in the timeline yet (2 meeting) in source source-a");
     expect(gaps[1]!.fix.command_argv).toEqual([
-      'gbrain', 'chronicle-backfill', '--source', 'source-a', '--since', '2026-11-08', '--limit', '50', '--dry-run',
+      'tenxbrain', 'chronicle-backfill', '--source', 'source-a', '--since', '2026-11-08', '--limit', '50', '--dry-run',
     ]);
     expect(gaps[2]!.title).toBe("1 recent meeting, conversation or calendar page(s) aren't in the timeline yet (1 calendar-event) in source source-b");
     expect(gaps[2]!.fix.command_argv).toEqual([
-      'gbrain', 'chronicle-backfill', '--source', 'source-b', '--since', '2026-11-08', '--limit', '50', '--dry-run',
+      'tenxbrain', 'chronicle-backfill', '--source', 'source-b', '--since', '2026-11-08', '--limit', '50', '--dry-run',
     ]);
   });
 

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { runRuntimeMatrix } from '../../scripts/persistence/matrix.ts';
 
-const directUrl = process.env.GBRAIN_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL;
-const pooledUrl = process.env.GBRAIN_PGBOUNCER_URL;
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && (!directUrl || !pooledUrl)) {
+const directUrl = process.env.TENX_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL;
+const pooledUrl = process.env.TENX_PGBOUNCER_URL;
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && (!directUrl || !pooledUrl)) {
   throw new Error('Required persistence matrix needs real direct and transaction-mode PgBouncer URLs');
 }
 describe.skipIf(!directUrl || !pooledUrl)('persistence runtime deployment matrix', () => {

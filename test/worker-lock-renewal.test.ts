@@ -556,9 +556,9 @@ describe('resolveLockRenewalKnobs', () => {
 
   test('case 12b — valid env values parse cleanly', () => {
     const knobs = resolveLockRenewalKnobs({
-      GBRAIN_LOCK_RENEWAL_MAX_FAILURES: '5',
-      GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS: '15000',
-      GBRAIN_LOCK_RENEWAL_SAFETY_MARGIN_MS: '8000',
+      TENX_LOCK_RENEWAL_MAX_FAILURES: '5',
+      TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS: '15000',
+      TENX_LOCK_RENEWAL_SAFETY_MARGIN_MS: '8000',
     }, 30_000);
     expect(knobs.maxFailuresForAudit).toBe(5);
     expect(knobs.callTimeoutMs).toBe(15_000);
@@ -576,20 +576,20 @@ describe('resolveLockRenewalKnobs', () => {
       _resetKnobWarningsForTests();
 
       // Each bad value falls back.
-      let knobs = resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_MAX_FAILURES: 'abc' }, 30_000);
+      let knobs = resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_MAX_FAILURES: 'abc' }, 30_000);
       expect(knobs.maxFailuresForAudit).toBe(3);
 
-      knobs = resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_MAX_FAILURES: '-5' }, 30_000);
+      knobs = resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_MAX_FAILURES: '-5' }, 30_000);
       expect(knobs.maxFailuresForAudit).toBe(3);
 
-      knobs = resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_MAX_FAILURES: '0' }, 30_000);
+      knobs = resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_MAX_FAILURES: '0' }, 30_000);
       expect(knobs.maxFailuresForAudit).toBe(3);
 
-      knobs = resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_MAX_FAILURES: '1.5' }, 30_000);
+      knobs = resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_MAX_FAILURES: '1.5' }, 30_000);
       expect(knobs.maxFailuresForAudit).toBe(3);
 
       // Despite 4 bad invocations, only ONE stderr warn per env-name fired.
-      const warnLines = captured.filter((c) => c.includes('GBRAIN_LOCK_RENEWAL_MAX_FAILURES'));
+      const warnLines = captured.filter((c) => c.includes('TENX_LOCK_RENEWAL_MAX_FAILURES'));
       expect(warnLines).toHaveLength(1);
       expect(warnLines[0]).toContain('not a positive integer');
       expect(warnLines[0]).toContain('falling back to default 3');
@@ -608,9 +608,9 @@ describe('resolveLockRenewalKnobs', () => {
     try {
       _resetKnobWarningsForTests();
       resolveLockRenewalKnobs({
-        GBRAIN_LOCK_RENEWAL_MAX_FAILURES: 'bad1',
-        GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS: 'bad2',
-        GBRAIN_LOCK_RENEWAL_SAFETY_MARGIN_MS: 'bad3',
+        TENX_LOCK_RENEWAL_MAX_FAILURES: 'bad1',
+        TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS: 'bad2',
+        TENX_LOCK_RENEWAL_SAFETY_MARGIN_MS: 'bad3',
       }, 30_000);
       const warnLines = captured.filter((c) => c.includes('not a positive integer'));
       expect(warnLines).toHaveLength(3);
@@ -628,22 +628,22 @@ describe('resolveLockRenewalKnobs', () => {
   test('case 15a — hardEvictMs defaults to 2×lockDuration; env override + floor to soft deadline (#4145)', () => {
     _resetKnobWarningsForTests();
     expect(resolveLockRenewalKnobs({}, 30_000).hardEvictMs).toBe(60_000);
-    expect(resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_HARD_EVICT_MS: '120000' }, 30_000).hardEvictMs).toBe(120_000);
+    expect(resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_HARD_EVICT_MS: '120000' }, 30_000).hardEvictMs).toBe(120_000);
     // Below the soft deadline (25000) → warn-and-floor to the deadline.
-    const floored = resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_HARD_EVICT_MS: '1000' }, 30_000);
+    const floored = resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_HARD_EVICT_MS: '1000' }, 30_000);
     expect(floored.hardEvictMs).toBe(25_000);
   });
 
   test('case 15b — CDX-10 relational validation: margin >= lease/2 and callTimeout > cadence are clamped', () => {
     _resetKnobWarningsForTests();
     // Margin 20000 >= 30000/2 → clamped back to the default (5000).
-    const m = resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_SAFETY_MARGIN_MS: '20000' }, 30_000);
+    const m = resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_SAFETY_MARGIN_MS: '20000' }, 30_000);
     expect(m.safetyMarginMs).toBe(5_000);
     // Call timeout 20000 > cadence 15000 → clamped to the cadence.
-    const c = resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS: '20000' }, 30_000, 15_000);
+    const c = resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS: '20000' }, 30_000, 15_000);
     expect(c.callTimeoutMs).toBe(15_000);
     // A valid env override still wins untouched (env-beats-default, passes validation).
-    const ok = resolveLockRenewalKnobs({ GBRAIN_LOCK_RENEWAL_CALL_TIMEOUT_MS: '12000' }, 30_000, 15_000);
+    const ok = resolveLockRenewalKnobs({ TENX_LOCK_RENEWAL_CALL_TIMEOUT_MS: '12000' }, 30_000, 15_000);
     expect(ok.callTimeoutMs).toBe(12_000);
   });
 

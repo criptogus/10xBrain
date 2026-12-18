@@ -1,13 +1,13 @@
 # link_queries: derived links, provenance reads, graph signals and relational walks
 
-Code: `rust/crates/gbrain-store/src/link_queries.rs`, the napi methods in
-`rust/crates/gbrain-napi/src/families/link_queries.rs` and the members in
+Code: `rust/crates/10xbrain-store/src/link_queries.rs`, the napi methods in
+`rust/crates/10xbrain-napi/src/families/link_queries.rs` and the members in
 `src/core/rust-engine/store-members/link-queries.ts`. The references are `src/core/engine-sql/links.ts`
 (derived-link replacement, `removeLinksByPagesAndSource`, `listLinkSources`, `findOrphanPages`) and
 `src/core/search/read-enrichment.ts` (`readBacklinkCounts`, `readAdjacencyBoosts`, `readRelationalFanout`,
 `readChainHop`), `src/core/engine-sql/search-reads.ts` (`hasSupersedeEdges`, `supersedingPageSlugs`, `supersedingPageEdges`,
 `pagesLinkingTo`) and `src/core/engine-sql/link-reads.ts` (the site reads below, in
-`rust/crates/gbrain-store/src/link_queries/site_reads.rs`).
+`rust/crates/10xbrain-store/src/link_queries/site_reads.rs`).
 
 ## Members
 
@@ -166,7 +166,7 @@ alone unless the statement also applies `pageReadFilter(.., live)`.
 - `countEntityPages`: live entity pages. With `excludeQuarantined` it counts the unquarantined ones in every source
   (the SQL ignores `sourceId` there); otherwise a non-empty `sourceId` filters.
 - `entityGraphCoverage`: `{ entities, connected, withTimeline }` over live, unquarantined entity pages that are not test
-  fixtures (`tools/gbrain/test/`) or the person template. `withTimeline` counts pages with a timeline row.
+  fixtures (`tools/10xbrain/test/`) or the person template. `withTimeline` counts pages with a timeline row.
 - `entityFeatureCoverage`: `{ sampleSize, matched }` over live, unquarantined entity pages in every source: the page
   count, and how many are the target of a link (`links`) or have a timeline row (`timeline`). PGLite and Postgres take
   an optional `TABLESAMPLE BERNOULLI` percent. The store reads every page: a `samplePercent` of 100 draws every row,

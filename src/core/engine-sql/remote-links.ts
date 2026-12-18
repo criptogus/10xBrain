@@ -94,6 +94,6 @@ export async function rearmLinksEffects(exec: EffectExec, opts: LinksRearm): Pro
   const rows = await exec.executeRaw(`UPDATE persistence_effects SET state='queued',execution_token=NULL,claim_expires_at=NULL,claim_owner=NULL,
     next_attempt_at=now(),error_code=NULL,outcome=NULL,updated_at=now(),data=data||'{"batch_reconciled":true}'::jsonb
     WHERE kind='links' AND source_id=$1 AND request_id=ANY($2::uuid[]) AND ($3::text[] IS NULL OR data->>'slug'=ANY($3::text[]))
-    AND NOT (data ? 'batch_reconciled') AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING id`, [opts.sourceId, [...opts.requestIds], opts.slugs ? [...opts.slugs] : null]);
+    AND NOT (data ? 'batch_reconciled') AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING id`, [opts.sourceId, [...opts.requestIds], opts.slugs ? [...opts.slugs] : null]);
   return rows.length;
 }

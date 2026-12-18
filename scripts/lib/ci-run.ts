@@ -89,7 +89,7 @@ export function verdictOf(conclusion: string | null): RunEvidence['verdict'] {
 }
 
 /** `bun run test:stress <file> --iterations 10 [--postgres]`, or undefined when the path fails validation. */
-export const EXEMPTION_MARKER = 'gbrain-stress-exemption';
+export const EXEMPTION_MARKER = 'tenxbrain-stress-exemption';
 export const EXEMPTION_OWNER = 'agent on release duty';
 export const EXEMPTION_DAYS = 14;
 export interface ExemptionRow { file: string; test: string; backend: string; signature: string; owner: string; expires: string }

@@ -403,8 +403,8 @@ function mapThrough(edits: Edit[], pos: number, isEnd: boolean): number {
 }
 
 /**
- * Whether a leading date header line on this row is gbrain's: the delivery wrote one (DeliveryMeta.date_header), or the row is a
- * fact, whose text gbrain composes whole (facts-arm.ts factRow and the fact reserve, evidence-date.ts), so a first line that
+ * Whether a leading date header line on this row is tenxbrain's: the delivery wrote one (DeliveryMeta.date_header), or the row is a
+ * fact, whose text tenxbrain composes whole (facts-arm.ts factRow and the fact reserve, evidence-date.ts), so a first line that
  * matches is its date header and never the fact's own words.
  */
 function rowHeader(row: Row, header: boolean): boolean {
@@ -455,7 +455,7 @@ const SUMMARY_RE = /\[tool calls?(?:: [^\]\n]*)?, arguments omitted\]/g;
  */
 function summaryTally(s: string): { literal: Map<string, number>; calls: Map<string, number> } {
   const add = (counts: Map<string, number>, summary: string) => counts.set(summary, (counts.get(summary) ?? 0) + 1);
-  const mark = `gbrainsummary${Math.random().toString(36).slice(2)}x`;
+  const mark = `tenxbrainsummary${Math.random().toString(36).slice(2)}x`;
   const literals: string[] = [];
   const read = neutralizeToolCalls(s.replace(SUMMARY_RE, summary => `${mark}${literals.push(summary) - 1}${mark}`));
   const literal = new Map<string, number>();

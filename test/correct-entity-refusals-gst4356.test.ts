@@ -23,7 +23,7 @@ let tripwire: Tripwire;
 let home = '';
 
 const stdio = async (op: string, params: Record<string, unknown>) => {
-  const out = await withEnv({ GBRAIN_HOME: home, GBRAIN_BACKUP_CHECK: '0' }, () =>
+  const out = await withEnv({ TENX_HOME: home, TENX_BACKUP_CHECK: '0' }, () =>
     dispatchToolCall(engine, op, params, { remote: true, transport: 'stdio', sourceId: 'default' } as never),
   );
   expect(out.content[0]?.text).toBeDefined();
@@ -38,7 +38,7 @@ const resetNoticeState = () => {
 };
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-correct-refusals-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-correct-refusals-'));
   tripwire = installTripwire();
   engine = new PGLiteEngine();
   await engine.connect({});

@@ -9,7 +9,7 @@ import type { Migration } from './types.ts';
 // `FOREIGN KEY (source_id) REFERENCES sources(id) ON DELETE CASCADE` to both.
 //
 // Managed brains: both tables carry managed_writer_guard, which refuses a
-// delete unless the row's source is in gbrain.write_sources, so the GC grants
+// delete unless the row's source is in tenxbrain.write_sources, so the GC grants
 // exactly the orphan rows' source ids for this transaction and restores the
 // previous value. The FK is added NOT VALID (no full scan under the ADD lock)
 // and validated by the handler in its own statement. entity_identities needs
@@ -30,11 +30,11 @@ export const v191: Migration = {
         SELECT a.source_id FROM slug_aliases a WHERE NOT EXISTS (SELECT 1 FROM sources s WHERE s.id = a.source_id)
       ) o;
       IF orphan_sources <> '[]'::jsonb THEN
-        previous := current_setting('gbrain.write_sources', true);
-        PERFORM set_config('gbrain.write_sources', orphan_sources::text, true);
+        previous := current_setting('tenxbrain.write_sources', true);
+        PERFORM set_config('tenxbrain.write_sources', orphan_sources::text, true);
         DELETE FROM page_aliases a WHERE NOT EXISTS (SELECT 1 FROM sources s WHERE s.id = a.source_id);
         DELETE FROM slug_aliases a WHERE NOT EXISTS (SELECT 1 FROM sources s WHERE s.id = a.source_id);
-        PERFORM set_config('gbrain.write_sources', COALESCE(previous, ''), true);
+        PERFORM set_config('tenxbrain.write_sources', COALESCE(previous, ''), true);
       END IF;
       IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'page_aliases_source_fk' AND conrelid = 'page_aliases'::regclass) THEN
         ALTER TABLE page_aliases ADD CONSTRAINT page_aliases_source_fk

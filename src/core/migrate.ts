@@ -70,7 +70,7 @@ export class MigrationRetryExhausted extends Error {
     const lastB = lastBlockers[0];
     const hint = lastB
       ? `PID ${lastB.pid} idle since ${lastB.query_start} likely holds the lock; run: psql ... -c "SELECT pg_terminate_backend(${lastB.pid})"`
-      : 'No idle-in-transaction blockers detected; check pg_locks for active waiters and ~/.gbrain/audit/connection-events-*.jsonl';
+      : 'No idle-in-transaction blockers detected; check pg_locks for active waiters and ~/.tenxbrain/audit/connection-events-*.jsonl';
     super(
       `Migration v${version} (${migrationName}) failed after ${attempts} attempts. ${hint}. Original: ${lastError.message}`
     );
@@ -92,7 +92,7 @@ export const registeredLatestVersion = (): number => Math.max(1, ...MIGRATIONS.m
 
 /**
  * Row returned by `getIdleBlockers`. The shape is the public contract
- * for both `gbrain doctor --locks` output and the internal DDL pre-flight.
+ * for both `tenxbrain doctor --locks` output and the internal DDL pre-flight.
  */
 export interface IdleBlocker {
   pid: number;
@@ -110,7 +110,7 @@ export interface IdleBlocker {
  *
  * Single source of truth shared by:
  *   - `checkForBlockingConnections` (DDL pre-flight warning)
- *   - `gbrain doctor --locks` (CLI diagnostic)
+ *   - `tenxbrain doctor --locks` (CLI diagnostic)
  *   - any future `--exclusive` drain-wait logic
  */
 export async function getIdleBlockers(engine: BrainEngine): Promise<IdleBlocker[]> {
@@ -162,9 +162,9 @@ async function runMigrationSQLWithRetry(
   m: Migration,
   sql: string,
 ): Promise<void> {
-  // GBRAIN_MIGRATE_BACKOFF_MS lets tests skip the 5s/15s/45s backoff. In
+  // TENX_MIGRATE_BACKOFF_MS lets tests skip the 5s/15s/45s backoff. In
   // production the env var is unset and the default cadence applies.
-  const fastBackoff = process.env.GBRAIN_MIGRATE_BACKOFF_MS;
+  const fastBackoff = process.env.TENX_MIGRATE_BACKOFF_MS;
   const backoffs = fastBackoff !== undefined
     ? [parseInt(fastBackoff, 10) || 0, parseInt(fastBackoff, 10) || 0, parseInt(fastBackoff, 10) || 0]
     : [5000, 15000, 45000];
@@ -423,7 +423,7 @@ async function runMigrationsLocked(engine: BrainEngine): Promise<{ applied: numb
       console.error(
         `[migrate] cannot restore pages_source_slug_key: ${p.duplicateGroups} duplicate ` +
         `(source_id, slug) group(s) exist — page upserts will keep failing until the ` +
-        `duplicates are resolved (#550). See \`gbrain doctor\`.`,
+        `duplicates are resolved (#550). See \`tenxbrain doctor\`.`,
       );
     }
   } catch { /* best-effort; doctor reports the drift if this couldn't run */ }
@@ -441,7 +441,7 @@ async function runMigrationsLocked(engine: BrainEngine): Promise<{ applied: numb
       } else if (l.reason === 'violations') {
         console.error(
           `[migrate] cannot restore links_link_source_check: ${l.violations} links row(s) have a ` +
-          `non-kebab link_source — fix or delete them, then re-run (#4613). See \`gbrain doctor\`.`,
+          `non-kebab link_source — fix or delete them, then re-run (#4613). See \`tenxbrain doctor\`.`,
         );
       }
     } catch (e) {
@@ -450,7 +450,7 @@ async function runMigrationsLocked(engine: BrainEngine): Promise<{ applied: numb
   }
 
   const backfill = () => resumePageRevisionBackfill(engine).catch(e => console.error(`[migrate] page revision backfill paused (#5216): ${e instanceof Error ? e.message : String(e)}`));
-  // #7632: a migration that re-creates a gbrain function from a historical body resets its search_path, a failing
+  // #7632: a migration that re-creates a tenxbrain function from a historical body resets its search_path, a failing
   // migration can stop the run before v277, and a failed earlier attempt leaves one behind; put pg_temp back on every
   // run. At head (nothing pending) it still runs, for a function a failed earlier run left (e2e case 9), but does not
   // name functions another role owns: doctor's function_search_path does, so a non-owner role is not told on every
@@ -459,10 +459,10 @@ async function runMigrationsLocked(engine: BrainEngine): Promise<{ applied: numb
     try {
       const left = await hardenFunctionSearchPaths(engine);
       if (left === null) {
-        process.stderr.write('  search_path: pg_temp put back on gbrain functions, but listing any left without it failed; gbrain doctor (function_search_path) names them\n');
+        process.stderr.write('  search_path: pg_temp put back on tenxbrain functions, but listing any left without it failed; tenxbrain doctor (function_search_path) names them\n');
       } else if (nameLeftovers && left.length > 0) {
         process.stderr.write(`  search_path: ${left.length} function(s) left without pg_temp on their search_path (${left.join(', ')}): `
-          + 'ALTER FUNCTION needs the owner. Run gbrain doctor for the SQL to run as that role.\n');
+          + 'ALTER FUNCTION needs the owner. Run tenxbrain doctor for the SQL to run as that role.\n');
       }
     } catch (e) {
       process.stderr.write(hardenFailureLine(e));
@@ -482,17 +482,17 @@ async function runMigrationsLocked(engine: BrainEngine): Promise<{ applied: numb
   // implies the brand-new install was 124 versions stale). Fresh installs get
   // one summary line; EXISTING brains keep the full per-migration detail
   // (upgrades are where the names carry diagnostic value).
-  // GBRAIN_MIGRATE_VERBOSE=1 is the incident escape hatch (env-first, matching
-  // the GBRAIN_SYNC_*/GBRAIN_PACE_* pattern).
+  // TENX_MIGRATE_VERBOSE=1 is the incident escape hatch (env-first, matching
+  // the TENX_SYNC_*/TENX_PACE_* pattern).
   const freshInstall = current <= 1 && pending.length === sorted.length;
-  const quietReplay = freshInstall && process.env.GBRAIN_MIGRATE_VERBOSE !== '1';
+  const quietReplay = freshInstall && process.env.TENX_MIGRATE_VERBOSE !== '1';
   // Suppress per-migration explanatory notices during a fresh-install replay
   // (they are upgrade diagnostics, noise on a new user's first run). Restored
   // in the finally so an in-process upgrade after a fresh init still narrates.
   setQuietMigrationNotices(quietReplay);
 
   // Progress messages route to stderr so callers parsing stdout (e.g.
-  // `gbrain jobs submit --json | jq`) aren't polluted by migration noise.
+  // `tenxbrain jobs submit --json | jq`) aren't polluted by migration noise.
   if (quietReplay) {
     process.stderr.write(`  Setting up brain schema (v${LATEST_VERSION})...\n`);
   } else {
@@ -535,7 +535,7 @@ async function runMigrationsLocked(engine: BrainEngine): Promise<{ applied: numb
     // covers every exit path from here on (incl. the pre-flight probe).
     setQuietMigrationNotices(false);
     // A run stopped by a lock it could not take would wait a second lock_timeout here before its own error surfaced.
-    if (lockRefused) process.stderr.write('  search_path: not put back on gbrain functions after the lock refusal; the next migration run does it, and gbrain doctor (function_search_path) names what is left\n');
+    if (lockRefused) process.stderr.write('  search_path: not put back on tenxbrain functions after the lock refusal; the next migration run does it, and tenxbrain doctor (function_search_path) names what is left\n');
     else await harden(true);
   }
   await clearMigrationTimeout(engine);
@@ -575,13 +575,13 @@ async function applyOneMigration(engine: BrainEngine, m: Migration): Promise<voi
             console.error('   A plain rerun with this release repeats the failure (#7108).');
             console.error('');
             console.error('   Fix:');
-            console.error('     1. gbrain doctor --locks    # confirm no session holds a lock on the table');
-            console.error('     2. If a newer release exists: gbrain upgrade, then gbrain apply-migrations --yes');
-            console.error("     3. Otherwise, with the user's agreement: gbrain apply-migrations --yes --statement-timeout 120, and report it");
+            console.error('     1. tenxbrain doctor --locks    # confirm no session holds a lock on the table');
+            console.error('     2. If a newer release exists: tenxbrain upgrade, then tenxbrain apply-migrations --yes');
+            console.error("     3. Otherwise, with the user's agreement: tenxbrain apply-migrations --yes --statement-timeout 120, and report it");
             console.error('');
           }
           console.error('   Verify:');
-          console.error('     gbrain doctor              # schema_version should match latest');
+          console.error('     tenxbrain doctor              # schema_version should match latest');
           console.error('');
         }
         throw err;
@@ -611,7 +611,7 @@ async function applyOneMigration(engine: BrainEngine, m: Migration): Promise<voi
           throw new MigrationDriftError(
             m.version,
             m.name,
-            `Schema does not match expected post-condition. Run gbrain doctor --json and repair the drifted schema before retrying.`,
+            `Schema does not match expected post-condition. Run tenxbrain doctor --json and repair the drifted schema before retrying.`,
           );
         }
       }

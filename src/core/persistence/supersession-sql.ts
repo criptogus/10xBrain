@@ -6,7 +6,7 @@
 import { PAGE_REMOVAL_OPERATIONS, CONNECTOR_RETRY_LINEAGE_MAX_DEPTH, CONNECTOR_WRITE_KIND_LIST } from './terminal-constants.ts';
 
 /**
- * The supersession rule of `gbrain repair failed-writes`, as a predicate over a candidate later request `c` of the
+ * The supersession rule of `tenxbrain repair failed-writes`, as a predicate over a candidate later request `c` of the
  * failed request `r` (both `persistence_requests` aliases): the same intent committed, failed or still pending; a later
  * page removal committed or pending; for a `put_page`, any later write committed or pending, or a later caller
  * `put_page` that failed (the newer content); #6834: for a refused sync checkpoint, any later committed checkpoint of the

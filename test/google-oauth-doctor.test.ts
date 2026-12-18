@@ -2,9 +2,9 @@
  * google_oauth doctor check (src/commands/doctor/checks/google-oauth.ts) —
  * credential-vault health, zero-network.
  *
- * Each test points GBRAIN_HOME at a fresh temp dir (via withEnv, restored in
+ * Each test points TENX_HOME at a fresh temp dir (via withEnv, restored in
  * finally) and writes a synthetic credentials.json vault there, so the check
- * reads exactly the fixture and never the developer's real ~/.gbrain vault.
+ * reads exactly the fixture and never the developer's real ~/.tenxbrain vault.
  *
  * Covers: no accounts → ok; healthy fresh account → ok; expired access token
  * with a stale last refresh → fail naming the account; non-production consent
@@ -57,10 +57,10 @@ function entry(over: {
   };
 }
 
-/** Fresh GBRAIN_HOME with a vault holding `entries`; returns the home dir. */
+/** Fresh TENX_HOME with a vault holding `entries`; returns the home dir. */
 function homeWithVault(entries: CredentialEntry[]): string {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-oauth-doctor-'));
-  const dir = join(home, '.gbrain');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-oauth-doctor-'));
+  const dir = join(home, '.tenxbrain');
   mkdirSync(dir, { recursive: true });
   const credentials: Record<string, CredentialEntry> = {};
   for (const e of entries) credentials[e.id] = e;
@@ -74,8 +74,8 @@ function homeWithVault(entries: CredentialEntry[]): string {
 
 describe('computeGoogleOauthCheck', () => {
   test('no accounts connected → ok (the connector is optional)', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-oauth-doctor-empty-'));
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-oauth-doctor-empty-'));
+    await withEnv({ TENX_HOME: home }, async () => {
       const r = await computeGoogleOauthCheck();
       expect(r.name).toBe('google_oauth');
       expect(r.status).toBe('ok');
@@ -87,7 +87,7 @@ describe('computeGoogleOauthCheck', () => {
     const home = homeWithVault([
       entry({ expiryMsFromNow: HOUR_MS, lastRefreshOkDaysAgo: 0, consent: 'unknown' }),
     ]);
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const r = await computeGoogleOauthCheck();
       expect(r.status).toBe('ok');
       expect(r.message).toContain('1 Google account(s) connected');
@@ -100,13 +100,13 @@ describe('computeGoogleOauthCheck', () => {
     const home = homeWithVault([
       entry({ expiryMsFromNow: -HOUR_MS, lastRefreshOkDaysAgo: 3 }),
     ]);
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const r = await computeGoogleOauthCheck();
       expect(r.status).toBe('fail');
       expect(r.message).toContain('a@example.com');
       expect(r.message).toContain('3d ago');
       // Actionable fix in the message.
-      expect(r.message).toContain('gbrain google connect --reauth');
+      expect(r.message).toContain('tenxbrain google connect --reauth');
     });
   });
 
@@ -114,7 +114,7 @@ describe('computeGoogleOauthCheck', () => {
     const home = homeWithVault([
       entry({ expiryMsFromNow: HOUR_MS, lastRefreshOkDaysAgo: 6, consent: 'unknown' }),
     ]);
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const r = await computeGoogleOauthCheck();
       expect(r.status).toBe('warn');
       expect(r.message).toContain('a@example.com');
@@ -127,7 +127,7 @@ describe('computeGoogleOauthCheck', () => {
     const home = homeWithVault([
       entry({ expiryMsFromNow: HOUR_MS, lastRefreshOkDaysAgo: 6, consent: 'production' }),
     ]);
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const r = await computeGoogleOauthCheck();
       expect(r.status).toBe('ok');
       expect(r.message).toContain('not probed online');
@@ -136,11 +136,11 @@ describe('computeGoogleOauthCheck', () => {
   });
 
   test('unreadable (corrupt) vault file → warn, never a crash', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-oauth-doctor-corrupt-'));
-    const dir = join(home, '.gbrain');
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-oauth-doctor-corrupt-'));
+    const dir = join(home, '.tenxbrain');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'credentials.json'), '{ this is not json', 'utf-8');
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const r = await computeGoogleOauthCheck();
       expect(r.status).toBe('warn');
       expect(r.message).toContain('credential vault unreadable');

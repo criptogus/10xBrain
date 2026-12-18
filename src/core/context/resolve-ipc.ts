@@ -2,12 +2,12 @@
  * Retrieval Reflex — resolve IPC (issue #1981, D9=C) + turn-context IPC v2
  * (agent-bootstrap plan: ENG-3, A9, S3#6, G11, CX2-10).
  *
- * PGLite is single-connection: `gbrain serve` holds the one connection for its
+ * PGLite is single-connection: `tenxbrain serve` holds the one connection for its
  * lifetime, so the context engine cannot open its own and must NOT shell out to
  * a subprocess (that would force-steal the lock past the 5-min staleness window
  * and crash the brain — see plan D9 rejected option). Instead, `serve`
  * optionally listens on a local unix-domain socket and answers NARROW requests
- * using the connection it already owns. Both ends are gbrain code; raw SQL
+ * using the connection it already owns. Both ends are tenxbrain code; raw SQL
  * never crosses the wire (closes the trust hole).
  *
  * Protocol: newline-delimited JSON. One request line, one response line.
@@ -29,7 +29,7 @@
  * typed { degraded: 'stale_serve' } instead of trusting the empty block.
  *
  *   sync_start / sync_status / sync_abort (secret-gated, protocol:2):
- *     serve-delegated sync — a `gbrain sync` CLI that finds a live serve
+ *     serve-delegated sync — a `tenxbrain sync` CLI that finds a live serve
  *     holding the PGLite lock delegates the run through these kinds instead
  *     of failing on LiveServeLockError. Wire shapes + option validation live
  *     in sync-ipc.ts; execution lives in serve-sync-runner.ts. Start+poll
@@ -86,8 +86,8 @@ import type {
   SweepStatusResponse,
 } from './sweep-ipc.ts';
 
-const SOCK_NAME = '.gbrain-resolve.sock';
-const SECRET_NAME = '.gbrain-ipc-secret';
+const SOCK_NAME = '.tenxbrain-resolve.sock';
+const SECRET_NAME = '.tenxbrain-ipc-secret';
 /** Per-kind budgets [G11]: resolve keeps its legacy 250ms client timeout. */
 const CLIENT_TIMEOUT_MS = 250;
 /** turn_context does real assembly work — wider client budget (still <1s). */
@@ -174,7 +174,7 @@ export interface TurnContextRequest {
   kind: 'turn_context';
   /** Protocol version claim; the server echoes it so clients can detect a stale serve [A9]. */
   protocol: 2;
-  /** Shared secret from `<dataDir>/.gbrain-ipc-secret` [S3#6]. resolve stays secret-free. */
+  /** Shared secret from `<dataDir>/.tenxbrain-ipc-secret` [S3#6]. resolve stays secret-free. */
   secret: string;
   /** Recent conversation turns, oldest → newest (trimmed oldest-first to fit the message cap [G11]). */
   window: WindowTurn[];
@@ -389,7 +389,7 @@ export function resolveSocketPath(dataDir: string): string {
 // -- Engine-uniform paths (#4245, TODOS "engine-uniform IPC listener") --
 
 /**
- * IPC home for brains with no data dir: `~/.gbrain/run` (GBRAIN_HOME
+ * IPC home for brains with no data dir: `~/.tenxbrain/run` (TENX_HOME
  * honored via configDir). Created 0700 by the server bind / secret
  * provision paths — never world-visible.
  */
@@ -414,7 +414,7 @@ export interface IpcPathConfig {
  * Canonical socket path for a brain CONFIG (engine-uniform, #4245).
  * PGLite keeps the data-dir socket when it fits the Unix byte budget;
  * longer paths use the shared private fallback. Postgres gets
- * `~/.gbrain/run/resolve-<hash12(database_url)>.sock` so two brains on one
+ * `~/.tenxbrain/run/resolve-<hash12(database_url)>.sock` so two brains on one
  * machine never share a socket. Returns null when the config carries no
  * keying material (no config at all, thin-client remote, or a postgres
  * config with no URL) — callers degrade, never guess.
@@ -524,7 +524,7 @@ export function hookBudgetsForConfig(
 
 export function resolveSocketPathForConfig(cfg: IpcPathConfig | null | undefined, kind: 'resolve' | 'persistence' | 'read' = 'resolve', sourceId?: string): string | null {
   if (!cfg) return null;
-  if ((cfg.engine === 'pglite' || cfg.engine === 'rust') && cfg.database_path) return kind === 'read' ? null : localIpcSocketPath(join(cfg.database_path, `.gbrain-${kind}.sock`));
+  if ((cfg.engine === 'pglite' || cfg.engine === 'rust') && cfg.database_path) return kind === 'read' ? null : localIpcSocketPath(join(cfg.database_path, `.tenxbrain-${kind}.sock`));
   if (cfg.engine === 'postgres' && cfg.database_url) {
     const sourceKey = kind !== 'persistence' && sourceId ? `-${hash12(sourceId)}` : '';
     return localIpcSocketPath(join(ipcRunDir(), `${kind}-${hash12(cfg.database_url)}${sourceKey}.sock`));
@@ -534,7 +534,7 @@ export function resolveSocketPathForConfig(cfg: IpcPathConfig | null | undefined
 
 /**
  * The resolve socket a hook calls (#5042): its own source's socket
- * (`GBRAIN_SOURCE`, else `default`) when a serve listens there, then a lean
+ * (`TENX_SOURCE`, else `default`) when a serve listens there, then a lean
  * serve's read socket for that source (#7612), else the legacy URL-only
  * socket (an older serve, or a serve bound to a source the hook does not
  * name). A delegation client (`delegation: true`) skips the read socket: a
@@ -597,7 +597,7 @@ export function ipcSecretPath(dataDir: string): string {
 
 /**
  * Server-side: read the shared secret, creating a fresh 32-byte random hex
- * secret at `<dataDir>/.gbrain-ipc-secret` (mode 0600) if absent. Throws only
+ * secret at `<dataDir>/.tenxbrain-ipc-secret` (mode 0600) if absent. Throws only
  * when the file can neither be read nor created (callers treat that as
  * "turn_context disabled", never as "skip auth").
  */
@@ -1103,7 +1103,7 @@ export async function startResolveIpcServer(
     let listened = false;
     server.once('close', () => { void binding.release(); });
     server.on('error', (e: NodeJS.ErrnoException) => {
-      if (processEnv().GBRAIN_DEBUG === '1') {
+      if (processEnv().TENX_DEBUG === '1') {
         process.stderr.write(`[resolve-ipc] listen failed (${e.code ?? 'unknown'}) at ${socketPath}\n`);
       }
       if (server.listening) server.close();

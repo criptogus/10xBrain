@@ -1,19 +1,19 @@
 #!/usr/bin/env bun
 /**
- * GBrain token management.
+ * TenxBrain token management.
  *
  * Wired into the CLI as of v0.22.5:
- *   gbrain auth create "claude-desktop"
- *   gbrain auth list
- *   gbrain auth revoke "claude-desktop"
- *   gbrain auth test <url> --token <token>
+ *   tenxbrain auth create "claude-desktop"
+ *   tenxbrain auth list
+ *   tenxbrain auth revoke "claude-desktop"
+ *   tenxbrain auth test <url> --token <token>
  *
  * Also runs standalone (no compiled binary required):
  *   DATABASE_URL=... bun run src/commands/auth.ts create "claude-desktop"
  *
  * DB-backed commands route through the active BrainEngine (PGLite or
  * Postgres), so they work regardless of which engine the user's brain is
- * configured for. The env-var DATABASE_URL / GBRAIN_DATABASE_URL still
+ * configured for. The env-var DATABASE_URL / TENX_DATABASE_URL still
  * picks Postgres via loadConfig() (config.ts DbUrlSource inference),
  * but the SQL itself goes through engine.executeRaw — never through a
  * postgres.js singleton. `test` only hits a remote URL and doesn't need
@@ -59,7 +59,7 @@ async function withConfiguredSql<T>(
 ): Promise<T> {
   const config = loadConfig();
   if (!config) {
-    console.error('No GBrain config found. Run `gbrain init` first, or set DATABASE_URL / GBRAIN_DATABASE_URL.');
+    console.error('No TenxBrain config found. Run `tenxbrain init` first, or set DATABASE_URL / TENX_DATABASE_URL.');
     process.exit(1);
   }
   const engineConfig = toEngineConfig(config);
@@ -116,8 +116,8 @@ async function create(name: string, opts: { takesHolders?: string[]; scopes?: st
       if (bound) console.log(`${bindingLine(bound)}\n`);
       console.log(`  ${token}\n`);
       console.log('Save this token — it will not be shown again.');
-      console.log(`Revoke with: gbrain auth revoke "${name}" (or gbrain auth revoke --id <id> from auth list)`);
-      console.log(`Change its grants: gbrain auth rescope --token "${name}" --takes-holders world,garry (or --sources, --operations)`);
+      console.log(`Revoke with: tenxbrain auth revoke "${name}" (or tenxbrain auth revoke --id <id> from auth list)`);
+      console.log(`Change its grants: tenxbrain auth rescope --token "${name}" --takes-holders world,garry (or --sources, --operations)`);
       const grant = { principal: { kind: 'legacy_token' as const, id }, scopes: opts.scopes ?? ['read', 'write', 'admin'], sources: sources ?? { kind: 'default' as const }, readShared: opts.readShared === true };
       if (sources) for (const line of await readSetLines(engine, grant, bound?.member ?? opts.binding?.member ?? null)) console.log(line);
       if (!opts.binding?.mayActFor?.length) writeExposureNotice(sharedTokenNotice({ kind: 'legacy_token', name }, { census: await credentialCensus(engine, grant), serves: await exposureServes(engine) }));
@@ -156,7 +156,7 @@ async function setMinTrustCmd(rest: string[]) {
 /** `auth permissions <name> set-takes-holders <list>`: alias of `auth rescope --token <name> --takes-holders <list>`. */
 async function permissions(name: string, action: string, value: string | undefined) {
   if (!name || action !== 'set-takes-holders' || !value) {
-    console.error('Usage: auth permissions <name> set-takes-holders world,garry,brain  (alias of: gbrain auth rescope --token <name> --takes-holders <list>)');
+    console.error('Usage: auth permissions <name> set-takes-holders world,garry,brain  (alias of: tenxbrain auth rescope --token <name> --takes-holders <list>)');
     process.exit(1);
   }
   await runRescope(['--token', name, '--takes-holders', value]);
@@ -190,7 +190,7 @@ async function list(json: boolean) {
       return;
     }
     if (rows.length === 0) {
-      console.log('No tokens found. Create one: gbrain auth create "my-client"');
+      console.log('No tokens found. Create one: tenxbrain auth create "my-client"');
       return;
     }
     console.log('ID                                    Name                  Scopes                 Created              Last Used            Status   Private facts    Private pages');
@@ -239,7 +239,7 @@ async function revoke(name: string) {
  * RETURN the name for the confirmation line — keep the two in lockstep. */
 async function revokeById(id: string) {
   if (!id || !TOKEN_ID_RE.test(id)) {
-    console.error('Usage: auth revoke --id <uuid>   (ids are shown by `gbrain auth list`)');
+    console.error('Usage: auth revoke --id <uuid>   (ids are shown by `tenxbrain auth list`)');
     process.exit(1);
   }
   await withConfiguredSql(async (sql) => {
@@ -281,7 +281,7 @@ async function test(url: string, token: string) {
         params: {
           protocolVersion: '2025-03-26',
           capabilities: {},
-          clientInfo: { name: 'gbrain-smoke-test', version: '1.0' },
+          clientInfo: { name: 'tenxbrain-smoke-test', version: '1.0' },
         },
         id: 1,
       }),
@@ -406,7 +406,7 @@ async function revokeClient(clientId: string) {
 }
 
 /**
- * Parse `gbrain auth register-client` argv. Walks the array once instead of
+ * Parse `tenxbrain auth register-client` argv. Walks the array once instead of
  * the prior `indexOf`-based pattern which (a) silently took only the FIRST
  * occurrence of a repeatable flag (defeated `--redirect-uri https://a
  * --redirect-uri https://b` — only `https://a` made it through), and (b)
@@ -683,8 +683,8 @@ export async function registerScopedClient(
       budgetUsdPerDay: parsed.budgetUsdPerDay,
     }
     : undefined;
-  const { GBrainOAuthProvider } = await import('../core/oauth-provider.ts');
-  const provider = new GBrainOAuthProvider({ sql, transaction: opts.transaction });
+  const { TenxBrainOAuthProvider } = await import('../core/oauth-provider.ts');
+  const provider = new TenxBrainOAuthProvider({ sql, transaction: opts.transaction });
   const { clientId, clientSecret } = await provider.registerClientManual(
     name, grantTypes, scopes, redirectUris, sourceId, federatedRead, tokenEndpointAuthMethod, agentBindings, opts.grant,
   );
@@ -782,7 +782,7 @@ export function formatRegisterClientOutput(name: string, r: RegisteredClient, pa
   } else {
     lines.push('Public client (PKCE-only) — no secret needed.');
   }
-  lines.push(`Revoke with: gbrain auth revoke-client "${r.clientId}"`);
+  lines.push(`Revoke with: tenxbrain auth revoke-client "${r.clientId}"`);
   return lines;
 }
 
@@ -815,7 +815,7 @@ async function registerClient(name: string, args: string[]) {
       // GST-2898: the switch is a grant write after registration, so it is stamped at the client's revision like any rescope.
       if (parsed.readShared) await rescopeClientGrant(engine, registered.clientId, { readShared: true }, { actor: 'operator:cli' });
       if (registered.skipped?.tokenTtl) {
-        console.error('Note: this brain predates the token_ttl column; run `gbrain apply-migrations --yes`, then rescope. The server default TTL applies.');
+        console.error('Note: this brain predates the token_ttl column; run `tenxbrain apply-migrations --yes`, then rescope. The server default TTL applies.');
       }
       for (const line of formatRegisterClientOutput(name, registered, parsed)) {
         console.log(line);
@@ -852,17 +852,17 @@ export function parseRescopeSurfaceValue(value: string): 'verbs' | 'core' | 'sta
 }
 
 async function rescopeClient(clientId: string, args: string[]) {
-  if (!clientId) { console.error('Usage: auth rescope-client <client_id> [--profile PROFILE] [grant flags] [--repair] [--dry-run] [--json]  (alias of: gbrain auth rescope --client <client_id>)'); process.exit(1); }
+  if (!clientId) { console.error('Usage: auth rescope-client <client_id> [--profile PROFILE] [grant flags] [--repair] [--dry-run] [--json]  (alias of: tenxbrain auth rescope --client <client_id>)'); process.exit(1); }
   await runRescope(['--client', clientId, ...args], parseRescopeGrantArgs);
 }
 
-/** `gbrain auth rescope-token`: alias of `gbrain auth rescope --token` (src/core/grants/legacy-token.ts). */
+/** `tenxbrain auth rescope-token`: alias of `tenxbrain auth rescope --token` (src/core/grants/legacy-token.ts). */
 async function rescopeToken(args: string[]) {
   await runRescope(args, undefined, true);
 }
 
 /**
- * F3 `gbrain auth rescope`: one grant editor for legacy tokens and OAuth
+ * F3 `tenxbrain auth rescope`: one grant editor for legacy tokens and OAuth
  * clients (src/core/grants/cli.ts splits the target). Refusals print the
  * reason and the next command; with --json they also print a JSON error on
  * stdout so an agent never has to read stderr.
@@ -912,20 +912,20 @@ async function runRescope(rawArgs: string[], clientParser?: (args: string[]) => 
     if (json) console.log(JSON.stringify({ error: { code: grantError?.code ?? 'rescope_failed', reasons: grantError?.reasons ?? [], message, inactive_sources: grantError?.inactiveSources, ...(fix ? { fix, docs: 'docs/guides/error-codes.md#client_not_found' } : {}) } }, null, 2));
     console.error('Error:', message);
     if (grantError?.inactiveSources) console.error(formatInactiveGrantSources(grantError.inactiveSources));
-    if (fix) console.error('Fix: Run gbrain auth clients --json on this brain, then retry with an existing client id. No grants or tokens changed.');
+    if (fix) console.error('Fix: Run tenxbrain auth clients --json on this brain, then retry with an existing client id. No grants or tokens changed.');
     process.exit(1);
   }
 }
 
 /** GST-363: every grant or removal of --reads-unscoped lands in the access-reads-unscoped audit trail. */
 function auditReadsUnscoped(b: BindingResult, credential: string, dryRun: boolean): void {
-  if (b.reads_unscoped !== undefined && b.changed && !dryRun) logReadsUnscopedChange({ credential, reads_unscoped: b.reads_unscoped, by: 'gbrain auth' });
+  if (b.reads_unscoped !== undefined && b.changed && !dryRun) logReadsUnscopedChange({ credential, reads_unscoped: b.reads_unscoped, by: 'tenxbrain auth' });
 }
 
 const CLIENT_NOT_FOUND_FIX = {
-  argv: ['gbrain', 'auth', 'clients', '--json'], consent: [], actor: 'agent' as const, requires_exclusive: false,
+  argv: ['tenxbrain', 'auth', 'clients', '--json'], consent: [], actor: 'agent' as const, requires_exclusive: false,
   why: 'Read-only: lists the OAuth clients registered on this brain so the call can be retried with an existing client id. No grants or tokens changed.',
-  verify: { argv: ['gbrain', 'auth', 'clients', '--json'] },
+  verify: { argv: ['tenxbrain', 'auth', 'clients', '--json'] },
 };
 
 async function rescopeClientWith(engine: BrainEngine, clientId: string, parsed: RescopeGrantArgs, bind?: () => Promise<BindingResult>) {
@@ -942,7 +942,7 @@ async function rescopeClientWith(engine: BrainEngine, clientId: string, parsed: 
     printClientGrantAxes(existing);
     if (inactive) console.log(`  ${formatInactiveGrantSources(inactive)}`);
     if (bound) { console.log(bindingLine(bound, parsed.dryRun)); return; }
-    console.log(`No change made. To change a grant, pass a grant flag, for example: gbrain auth rescope --client ${clientId} --sources default --dry-run`);
+    console.log(`No change made. To change a grant, pass a grant flag, for example: tenxbrain auth rescope --client ${clientId} --sources default --dry-run`);
     return;
   }
   const profile = parsed.profile ? resolveGrantProfile({
@@ -998,12 +998,12 @@ function printTokenRescope(result: RescopeTokenResult, json: boolean, bound?: Bi
   if (bound) console.log(bindingLine(bound, result.dryRun));
   if (result.drift.length && !result.written) {
     console.log(`  Drift: ${result.drift.join(', ')} deny every request (the permissions JSON disagrees with the grant columns). `
-      + `Ask the user which grant is intended, then run gbrain auth rescope --token ${result.name} --adopt-permissions or --adopt-columns.`);
+      + `Ask the user which grant is intended, then run tenxbrain auth rescope --token ${result.name} --adopt-permissions or --adopt-columns.`);
   }
   if (result.shape === 'legacy_permissions' && !result.written) {
-    console.log(`  Shape: legacy permissions JSON (still enforced). The next grant edit migrates it, or run gbrain auth rescope --migrate-legacy.`);
+    console.log(`  Shape: legacy permissions JSON (still enforced). The next grant edit migrates it, or run tenxbrain auth rescope --migrate-legacy.`);
   }
-  if (result.migrated) console.log('  Migrated to the unified grant columns; the permissions JSON is kept as a mirror for older gbrain binaries.');
+  if (result.migrated) console.log('  Migrated to the unified grant columns; the permissions JSON is kept as a mirror for older tenxbrain binaries.');
   if (result.refresh) {
     const { available, added, unregistered, materialized } = result.refresh;
     if (materialized) {
@@ -1015,7 +1015,7 @@ function printTokenRescope(result: RescopeTokenResult, json: boolean, bound?: Bi
     if (added.length) console.log(`  Added: ${added.join(', ')}`);
     else if (available.length) {
       const add = available.length <= 8 ? `--add ${available.join(',')}` : '--add <op,...>';
-      console.log(`  Nothing widened. Grant them with: gbrain auth rescope --token ${result.name} --refresh-operations ${add}${materialized ? '' : ' (or --all-new)'}`);
+      console.log(`  Nothing widened. Grant them with: tenxbrain auth rescope --token ${result.name} --refresh-operations ${add}${materialized ? '' : ' (or --all-new)'}`);
     }
   }
   if (result.changed && !result.dryRun) console.log('Grants apply on the next request; the token secret is unchanged.');
@@ -1029,11 +1029,11 @@ function printMigrateLegacy(result: MigrateLegacyResult, json: boolean) {
     console.log(`  ${t.name} (${t.id}): sources ${renderLegacyGrantAxis(t.grant.sources)}; takes holders ${renderLegacyGrantAxis(t.grant.takesHolders)}; operations ${renderLegacyGrantAxis(t.grant.operations)}`);
   }
   for (const t of result.skipped) console.log(`  Skipped ${t.name} (${t.id}): ${t.reason}. Fix: ${t.fix}`);
-  if (result.dryRun && result.migrated.length) console.log('Apply with: gbrain auth rescope --migrate-legacy');
+  if (result.dryRun && result.migrated.length) console.log('Apply with: tenxbrain auth rescope --migrate-legacy');
 }
 
 /**
- * E4 (WP4 expansion): `gbrain auth clients [--usage] [--days N] [--json]`.
+ * E4 (WP4 expansion): `tenxbrain auth clients [--usage] [--days N] [--json]`.
  *
  * Lists OAuth clients with their scopes + per-client MCP tool surface
  * (`surface` / `surface_set_by`, WP4), and with `--usage` joins the
@@ -1110,11 +1110,11 @@ export function clientOperationsView(row: ClientRow): ClientOperationsView {
     const view: ClientOperationsView = { operations: 'all', operations_state: 'all', includes_future_operations: true, revoked };
     if (revoked) return view;
     view.fix = renderAction({
-      argv: ['gbrain', 'auth', 'rescope', '--client', row.client_id, '--operations', '<OPERATIONS>'],
-      inputs: [{ name: 'OPERATIONS', how: `Ask the user which operations this client should keep (comma-separated, e.g. search,get_page,remember), or pin a profile instead: gbrain auth rescope --client ${row.client_id} --profile <profile> (${GRANT_PROFILES.join(', ')}).` }],
+      argv: ['tenxbrain', 'auth', 'rescope', '--client', row.client_id, '--operations', '<OPERATIONS>'],
+      inputs: [{ name: 'OPERATIONS', how: `Ask the user which operations this client should keep (comma-separated, e.g. search,get_page,remember), or pin a profile instead: tenxbrain auth rescope --client ${row.client_id} --profile <profile> (${GRANT_PROFILES.join(', ')}).` }],
       consent: [], actor: 'agent', requires_exclusive: false,
       why: 'This client has no operation snapshot, so it reaches every operation its scopes and surface allow, including operations later upgrades add. A pinned list or profile keeps new operations from arriving without a regrant.',
-      verify: { argv: ['gbrain', 'auth', 'clients', '--json'] },
+      verify: { argv: ['tenxbrain', 'auth', 'clients', '--json'] },
     }, cliRenderContext());
     return view;
   }
@@ -1133,7 +1133,7 @@ export function clientOperationsLines(row: ClientRow): string[] {
     lines.push(`  operations: ${ops.length} pinned (${ops.slice(0, 8).join(', ')}${ops.length > 8 ? ', ...' : ''})`);
   } else {
     lines.push('  operations: all (no snapshot; includes operations later upgrades add; scopes, surface and source limits still apply)');
-    if (view.fix) lines.push(`    re-pin: gbrain auth rescope --client ${row.client_id} --operations <op,...>  (or --profile <profile>)`);
+    if (view.fix) lines.push(`    re-pin: tenxbrain auth rescope --client ${row.client_id} --operations <op,...>  (or --profile <profile>)`);
   }
   return lines;
 }
@@ -1202,7 +1202,7 @@ async function clientsCmd(args: string[]) {
       }
 
       if (clients.length === 0 && legacyUsage.length === 0) {
-        console.log('No OAuth clients registered. Register one: gbrain auth register-client "my-client"');
+        console.log('No OAuth clients registered. Register one: tenxbrain auth register-client "my-client"');
         return;
       }
       if (windowNote) console.log(`${windowNote}\n`);
@@ -1247,7 +1247,7 @@ async function clientsCmd(args: string[]) {
 }
 
 /**
- * Entry point for the `gbrain auth` CLI subcommand. Also reused by the
+ * Entry point for the `tenxbrain auth` CLI subcommand. Also reused by the
  * direct-script path (see bottom of file) so `bun run src/commands/auth.ts`
  * still works.
  */
@@ -1258,7 +1258,7 @@ async function clientsCmd(args: string[]) {
  * excludes flag VALUES from the positional search when their flag is
  * present — the pre-v0.41 inline version used `rest[takesIdx + 1]` which
  * resolved to `rest[0]` when `takesIdx === -1`, silently dropping the name on
- * the bare `gbrain auth create <name>` form.
+ * the bare `tenxbrain auth create <name>` form.
  *
  * --scopes accepts comma- and/or whitespace-separated input (the
  * register-client #3990 normalization precedent). Validation against the
@@ -1297,17 +1297,17 @@ export function parseAuthCreateArgs(rest: string[]): { name: string; takesHolder
     ...(shared.sources ? { sources: shared.sources } : {}), ...(shared.readShared ? { readShared: true } : {}) };
 }
 
-const AUTH_USAGE = `GBrain Token Management
+const AUTH_USAGE = `TenxBrain Token Management
 
 Admin dashboard login (running HTTP server):
-  For "Give me the GBrain admin login link", use POST /admin/api/issue-magic-link
+  For "Give me the TenxBrain admin login link", use POST /admin/api/issue-magic-link
   with the server bootstrap credential through the host's protected credential flow.
   It returns a five-minute, single-use owner login link. Deliver it privately;
   do not GET the generated link to check it. A static /admin/ URL only opens the login page.
   This does not create an MCP bearer token. See docs/mcp/DEPLOY.md.
 
 Usage:
-  gbrain auth create <name> [--takes-holders world,garry,brain] [--scopes read,write] [--min-trust <tier>] [--sources <id,...>] [--read-shared on|off] [--member <id>] [--reads-unscoped --yes]
+  tenxbrain auth create <name> [--takes-holders world,garry,brain] [--scopes read,write] [--min-trust <tier>] [--sources <id,...>] [--read-shared on|off] [--member <id>] [--reads-unscoped --yes]
                                                           Create a legacy bearer token. v0.28: --takes-holders
                                                           sets the per-token allow-list for the takes.holder
                                                           field (default: ["world"]). MCP-bound calls to
@@ -1325,12 +1325,12 @@ Usage:
                                                           --sources names the write source first (and any other
                                                           sources it reads); --read-shared on also reads every
                                                           shared source (see auth rescope)
-  gbrain auth set-min-trust <client|token> <tier|none>    Set or clear the read floor of an OAuth client (id)
+  tenxbrain auth set-min-trust <client|token> <tier|none>    Set or clear the read floor of an OAuth client (id)
                                                           or legacy token (id or name). Local CLI only.
-  gbrain auth list [--json]                                List all tokens (id, scopes, usage, private facts and pages)
-  gbrain auth revoke <name>                                Revoke a legacy token (ALL active rows with that name)
-  gbrain auth revoke --id <uuid>                           Revoke exactly one token by id (names are not unique)
-  gbrain auth rescope --token <name>|--id <uuid>|--client <client_id>|<name> [options]
+  tenxbrain auth list [--json]                                List all tokens (id, scopes, usage, private facts and pages)
+  tenxbrain auth revoke <name>                                Revoke a legacy token (ALL active rows with that name)
+  tenxbrain auth revoke --id <uuid>                           Revoke exactly one token by id (names are not unique)
+  tenxbrain auth rescope --token <name>|--id <uuid>|--client <client_id>|<name> [options]
                                                           Change a legacy token's or OAuth client's grants in
                                                           place. Only the flags you pass change; the secret is
                                                           unchanged. With no grant flag it prints the stored
@@ -1347,12 +1347,12 @@ Usage:
      --scopes <read,write,...>                            Replace the scopes
      --member <id|none>                                   Bind the token or client to a member: remote reads of
                                                           pages naming readers (readable_by) see what that member
-                                                          may read; 'none' unbinds (see gbrain access --help)
+                                                          may read; 'none' unbinds (see tenxbrain access --help)
      --may-act-for <list|none>                            Shared agents: member ids, group:<id>, guest or * the
                                                           harness may name as a request's audience
-                                                          (X-Gbrain-On-Behalf-Of or _meta.on_behalf_of)
+                                                          (X-tenxbrain-On-Behalf-Of or _meta.on_behalf_of)
      --attest-actor <qm|none> [--attest-ops <op,...>]     A client-credentials client or member-less token may name
-                                                          the person a QM call serves (x-qm-actor; linked with gbrain
+                                                          the person a QM call serves (x-qm-actor; linked with tenxbrain
                                                           access member link); ops default get_write_request,
                                                           memory_recall,memory_write
      --attest-read <person|scope|none>                    How an attested call that names sources reads them:
@@ -1372,17 +1372,17 @@ ${PRIVATE_FACTS_HELP}
                                                           widen only by the ones --add names (or all with --all-new)
      --if-version <N>                                     Refuse unless the stored grant revision is N
      --adopt-permissions | --adopt-columns                Token only: resolve grant drift by keeping the permissions
-                                                          JSON (an older gbrain's edit) or restoring the columns
+                                                          JSON (an older tenxbrain's edit) or restoring the columns
      --dry-run / --json                                   Preview without writing / machine-readable output
                                                           (--json also prints refusals as JSON on stdout)
      Client-only flags of rescope-client (--surface, --bound-*, --profile, ...) pass through.
-  gbrain auth rescope --migrate-legacy [--dry-run] [--json]
+  tenxbrain auth rescope --migrate-legacy [--dry-run] [--json]
                                                           Write the unified grant columns for every token still on
                                                           the permissions-JSON shape; changes no effective grant
-  gbrain auth rescope-token <name>|--id <uuid> [options]  Alias of: auth rescope --token <name> [options]
-  gbrain auth permissions <name> set-takes-holders <h1,h2,h3>
+  tenxbrain auth rescope-token <name>|--id <uuid> [options]  Alias of: auth rescope --token <name> [options]
+  tenxbrain auth permissions <name> set-takes-holders <h1,h2,h3>
                                                           Alias of: auth rescope --token <name> --takes-holders
-  gbrain auth register-client <name> [options]             Register an OAuth 2.1 client (v0.26+)
+  tenxbrain auth register-client <name> [options]             Register an OAuth 2.1 client (v0.26+)
      --grant-types <client_credentials,authorization_code>  (default: client_credentials;
                                                             auto-set to authorization_code,refresh_token
                                                             when --redirect-uri is passed)
@@ -1409,7 +1409,7 @@ ${PRIVATE_FACTS_HELP}
                                                           unavailable to a bound client. Omit = full-source writes.
      --bound-max-concurrent <n>                            Bound submit_agent concurrency (default: 1)
      --budget-usd-per-day <usd>                            Bound submit_agent daily spend cap
-  gbrain auth rescope-client <client_id> [options]        Alias of: auth rescope --client <client_id>, with these
+  tenxbrain auth rescope-client <client_id> [options]        Alias of: auth rescope --client <client_id>, with these
                                                           legacy flags. Change an existing client's source scope
                                                           (e.g. a DCR client stuck on the 'default' source). Only
                                                           the flags you pass change; the other axes are left as-is.
@@ -1420,7 +1420,7 @@ ${PRIVATE_FACTS_HELP}
                                                           request_tools cannot override; 'clear' removes the pin
                                                           so server/config resolution applies again). Always
                                                           bounded by the server's --surface ceiling.
-  gbrain auth clients [--usage] [--days N] [--json]       List OAuth clients with scopes, write source, federated
+  tenxbrain auth clients [--usage] [--days N] [--json]       List OAuth clients with scopes, write source, federated
                                                           reads, tool surface + operation snapshot ('all' = no
                                                           snapshot, includes future operations; re-pin with
                                                           auth rescope --client <id> --operations|--profile). --usage
@@ -1429,9 +1429,9 @@ ${PRIVATE_FACTS_HELP}
                                                           only — stdio use is not logged). Automation-shaped
                                                           clients (>90% context_pack/delta) are flagged. A window
                                                           reaching past pruned request-log history says so.
-  gbrain auth revoke-client <client_id>                   Hard-delete an OAuth 2.1 client (cascades to tokens + codes)
-  gbrain auth local-writer list|register|revoke            Manage durable local CLI/stdio writers (see --help)
-  gbrain auth test <url> --token <token>                  Smoke-test a remote MCP server
+  tenxbrain auth revoke-client <client_id>                   Hard-delete an OAuth 2.1 client (cascades to tokens + codes)
+  tenxbrain auth local-writer list|register|revoke            Manage durable local CLI/stdio writers (see --help)
+  tenxbrain auth test <url> --token <token>                  Smoke-test a remote MCP server
 `;
 
 export async function runAuth(args: string[]): Promise<void> {
@@ -1441,7 +1441,7 @@ export async function runAuth(args: string[]): Promise<void> {
   }
   // #4083 follow-up: print usage whenever --help/-h appears ANYWHERE in
   // args, before dispatching to a subcommand. Without this early return,
-  // `gbrain auth create foo --help` (or revoke/register-client/... +
+  // `tenxbrain auth create foo --help` (or revoke/register-client/... +
   // --help) actually EXECUTES the subcommand instead of showing help,
   // once `auth` joined CLI_ONLY_SELF_HELP and the generic --help
   // short-circuit in cli.ts stopped intercepting it first. Same pattern
@@ -1474,7 +1474,7 @@ export async function runAuth(args: string[]): Promise<void> {
       return;
     }
     case 'permissions': {
-      // gbrain auth permissions <name> set-takes-holders world,garry
+      // tenxbrain auth permissions <name> set-takes-holders world,garry
       await permissions(rest[0] || '', rest[1] || '', rest[2]);
       return;
     }

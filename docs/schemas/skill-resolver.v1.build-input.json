@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "skill-resolver.v1.build-input.json",
-  "title": "gbrain skill resolver: catalog snapshot for `skills index build --from-json` (schema_version 1)",
+  "title": "tenxbrain skill resolver: catalog snapshot for `skills index build --from-json` (schema_version 1)",
   "description": "An adapter's skill list: an array of skills, {\"skills\": [...]}, or OpenClaw's `skills list --json` document as is (its entries have no id: the name is the id, and an entry that is not eligible, is disabled, blocked by the allowlist or the agent filter, or not model-visible is skipped as ineligible). At most 10,000 entries and 64 MB; bodies are trimmed to the 4 KB the ranker reads, and a snapshot over 8 MB is kept trimmed. A stdin snapshot is kept as source.json beside the index and is never rebuilt automatically.",
   "$defs": {
     "skill": {
@@ -64,9 +64,9 @@
           "type": "string",
           "description": "The skill to use instead of a deprecated one; shown in the reason when the deprecated skill is named."
         },
-        "gbrain_jobs": {
+        "tenxbrain_jobs": {
           "type": "array",
-          "description": "The jobs the skill does for gbrain propose, like gbrain_jobs in SKILL.md. An entry that does not fit is left out (gbrain skills check lists why); at most 16, one per signal.",
+          "description": "The jobs the skill does for tenxbrain propose, like tenxbrain_jobs in SKILL.md. An entry that does not fit is left out (tenxbrain skills check lists why); at most 16, one per signal.",
           "items": {
             "type": "object",
             "required": ["signal", "job"],
@@ -74,7 +74,7 @@
               "signal": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
               "job": { "type": "string", "description": "One line, at most 80 characters after escape, control and bidi characters are removed." },
               "requires": { "type": "array", "items": { "enum": ["gmail", "calendar", "transcripts"] } },
-              "est_minutes_per_unit": { "type": "number", "exclusiveMinimum": 0, "maximum": 600, "description": "The skill's own estimate; shown beside gbrain's and never ranked on." },
+              "est_minutes_per_unit": { "type": "number", "exclusiveMinimum": 0, "maximum": 600, "description": "The skill's own estimate; shown beside tenxbrain's and never ranked on." },
               "install": { "type": "string", "description": "Accepted and never kept or shown." }
             }
           }

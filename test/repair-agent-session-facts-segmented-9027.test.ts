@@ -1,5 +1,5 @@
 /**
- * #9027: `gbrain repair agent-session-facts --apply` on a page stored in segments (`body_storage = 'segmented'`).
+ * #9027: `tenxbrain repair agent-session-facts --apply` on a page stored in segments (`body_storage = 'segmented'`).
  *
  * Protects: the fenced facts of a segmented page are re-attributed (`attributed_to: other` plus the speaker note) and
  * its fenced `kind: fact` / `holder: self` takes retired, as on an inline page: the page is read back whole and
@@ -28,14 +28,14 @@ import { testBackends } from './helpers/test-backends.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 
 const ALICE = 'people/alice-example';
-const FACTS = ['<!--- gbrain:facts:begin -->',
+const FACTS = ['<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|---|---|---|---|---|---|---|---|---|',
   '| 1 | Prefers terse status updates | preference | 0.9 | private | low | 2026-10-01 | | hook:writeback | |',
   '| 2 | Prefers async standups | preference | 0.9 | private | low | 2026-10-01 | | hook:writeback | |',
-  '<!--- gbrain:facts:end -->'].join('\n');
-const TAKES = ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |', '|---|---|---|---|---|---|---|',
-  '| 1 | Prefers terse async updates | fact | self | 0.8 | 2026-10-01 | hook:writeback |', '<!--- gbrain:takes:end -->'].join('\n');
+  '<!--- tenxbrain:facts:end -->'].join('\n');
+const TAKES = ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |', '|---|---|---|---|---|---|---|',
+  '| 1 | Prefers terse async updates | fact | self | 0.8 | 2026-10-01 | hook:writeback |', '<!--- tenxbrain:takes:end -->'].join('\n');
 const page = (fence: string) => `---\ntitle: Alice Example\ntype: person\n---\n\n# Alice Example\n\n## Notes\n\n${fence}\n\n${conversationBody(1_200_000, { seed: 9027 })}\n`;
 
 interface RepairJson { results: Array<{ apply_command: string; residuals: Record<string, number>; outcomes?: Record<string, number> }> }
@@ -105,7 +105,7 @@ async function expectRetired(engine: BrainEngine, take: number) {
 let base: string;
 let corpus: string;
 beforeAll(() => {
-  base = mkdtempSync(join(tmpdir(), 'gbrain-agent-session-segmented-'));
+  base = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-session-segmented-'));
   corpus = join(base, 'corpus');
   mkdirSync(join(corpus, 'sourced'), { recursive: true });
   writeFileSync(join(corpus, 'sess-sidecar.txt'), '[user]\nPlease triage the open issues for the docs lane.\n\n[assistant]\nOn it.');

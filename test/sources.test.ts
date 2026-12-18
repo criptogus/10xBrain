@@ -181,7 +181,7 @@ describe('sources add — #2707 --force flag wiring', () => {
   let plainDir: string;
 
   beforeEach(() => {
-    plainDir = mkdtempSync(join(tmpdir(), 'gbrain-sources-cli-2707-'));
+    plainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-sources-cli-2707-'));
     // GST-2732: a folder outside any repository registers as plain; the refusal is for a repository with nothing committed.
     execFileSync('git', ['-C', plainDir, 'init', '-q']);
   });

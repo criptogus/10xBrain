@@ -1,5 +1,5 @@
 /**
- * #4350 — `gbrain migrate` must carry the WHOLE brain, not just pages.
+ * #4350 — `tenxbrain migrate` must carry the WHOLE brain, not just pages.
  *
  * Pre-fix, the engine migration copied pages/chunks/tags/timeline/links/
  * sources plus exactly three config keys. Everything else was silently
@@ -39,11 +39,11 @@ describe('runMigrateEngine — facts + config completeness (#4350)', () => {
   });
 
   test('facts (chains, embeddings, sequence) and non-engine-local config rows arrive on the target', async () => {
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-home-'));
-    const targetDbPath = join(mkdtempSync(join(tmpdir(), 'gbrain-migrate-target-')), 'brain.pglite');
-    const prevGbrainHome = process.env.GBRAIN_HOME;
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-home-'));
+    const targetDbPath = join(mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-target-')), 'brain.pglite');
+    const prevtenxbrainHome = process.env.TENX_HOME;
     const prevDatabaseUrl = process.env.DATABASE_URL;
-    const prevGbrainDatabaseUrl = process.env.GBRAIN_DATABASE_URL;
+    const prevtenxbrainDatabaseUrl = process.env.TENX_DATABASE_URL;
     const prevExitCode = process.exitCode;
     const originalLog = console.log;
 
@@ -54,8 +54,8 @@ describe('runMigrateEngine — facts + config completeness (#4350)', () => {
       // #427-style hermeticity: no live DATABASE_URL must leak into config
       // engine inference.
       delete process.env.DATABASE_URL;
-      delete process.env.GBRAIN_DATABASE_URL;
-      process.env.GBRAIN_HOME = gbrainHome;
+      delete process.env.TENX_DATABASE_URL;
+      process.env.TENX_HOME = tenxbrainHome;
       saveConfig({ engine: 'postgres', database_url: 'postgresql://unused/guard-only' });
 
       source = new PGLiteEngine();
@@ -156,10 +156,10 @@ describe('runMigrateEngine — facts + config completeness (#4350)', () => {
       if (target) await target.disconnect();
       _resetCliExitVerdictForTests();
       process.exitCode = prevExitCode ?? 0;
-      if (prevGbrainHome !== undefined) process.env.GBRAIN_HOME = prevGbrainHome; else delete process.env.GBRAIN_HOME;
+      if (prevtenxbrainHome !== undefined) process.env.TENX_HOME = prevtenxbrainHome; else delete process.env.TENX_HOME;
       if (prevDatabaseUrl !== undefined) process.env.DATABASE_URL = prevDatabaseUrl;
-      if (prevGbrainDatabaseUrl !== undefined) process.env.GBRAIN_DATABASE_URL = prevGbrainDatabaseUrl;
-      rmSync(gbrainHome, { recursive: true, force: true });
+      if (prevtenxbrainDatabaseUrl !== undefined) process.env.TENX_DATABASE_URL = prevtenxbrainDatabaseUrl;
+      rmSync(tenxbrainHome, { recursive: true, force: true });
       rmSync(join(targetDbPath, '..'), { recursive: true, force: true });
     }
   }, 60000);
@@ -171,11 +171,11 @@ describe('runMigrateEngine — facts-only foreign target guard', () => {
   });
 
   test('a facts-only target (zero pages, no manifest) refuses instead of wiping facts', async () => {
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-home-'));
-    const targetDbPath = join(mkdtempSync(join(tmpdir(), 'gbrain-migrate-target-')), 'brain.pglite');
-    const prevGbrainHome = process.env.GBRAIN_HOME;
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-home-'));
+    const targetDbPath = join(mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-target-')), 'brain.pglite');
+    const prevtenxbrainHome = process.env.TENX_HOME;
     const prevDatabaseUrl = process.env.DATABASE_URL;
-    const prevGbrainDatabaseUrl = process.env.GBRAIN_DATABASE_URL;
+    const prevtenxbrainDatabaseUrl = process.env.TENX_DATABASE_URL;
     const prevExitCode = process.exitCode;
     const originalLog = console.log;
     const originalError = console.error;
@@ -185,8 +185,8 @@ describe('runMigrateEngine — facts-only foreign target guard', () => {
 
     try {
       delete process.env.DATABASE_URL;
-      delete process.env.GBRAIN_DATABASE_URL;
-      process.env.GBRAIN_HOME = gbrainHome;
+      delete process.env.TENX_DATABASE_URL;
+      process.env.TENX_HOME = tenxbrainHome;
       saveConfig({ engine: 'postgres', database_url: 'postgresql://unused/guard-only' });
 
       // Target: a DB-only remember corpus — zero pages, one conversation
@@ -252,10 +252,10 @@ describe('runMigrateEngine — facts-only foreign target guard', () => {
       if (target) await target.disconnect();
       _resetCliExitVerdictForTests();
       process.exitCode = prevExitCode ?? 0;
-      if (prevGbrainHome !== undefined) process.env.GBRAIN_HOME = prevGbrainHome; else delete process.env.GBRAIN_HOME;
+      if (prevtenxbrainHome !== undefined) process.env.TENX_HOME = prevtenxbrainHome; else delete process.env.TENX_HOME;
       if (prevDatabaseUrl !== undefined) process.env.DATABASE_URL = prevDatabaseUrl;
-      if (prevGbrainDatabaseUrl !== undefined) process.env.GBRAIN_DATABASE_URL = prevGbrainDatabaseUrl;
-      rmSync(gbrainHome, { recursive: true, force: true });
+      if (prevtenxbrainDatabaseUrl !== undefined) process.env.TENX_DATABASE_URL = prevtenxbrainDatabaseUrl;
+      rmSync(tenxbrainHome, { recursive: true, force: true });
       rmSync(join(targetDbPath, '..'), { recursive: true, force: true });
     }
   }, 60000);

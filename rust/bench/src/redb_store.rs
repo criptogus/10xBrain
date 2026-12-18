@@ -1,7 +1,7 @@
 //! redb as a plain ordered key-value store. Durability::Immediate = one fsync per commit.
 
 use crate::kv::*;
-use gbrain_sim::SimFile;
+use tenxbrain_sim::SimFile;
 use redb::{
     Database, Durability, ReadTransaction, ReadableDatabase, StorageBackend, TableDefinition,
 };

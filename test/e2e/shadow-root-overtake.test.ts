@@ -113,15 +113,15 @@ const paths: Record<string, (e: BrainEngine) => Promise<unknown>> = {
     async function twoEngines(rate: 0 | 1): Promise<{ saved: number; events: string[] }> {
       const c = await tpl.clone();
       const e = c.engine as unknown as BrainEngine;
-      const was = process.env.GBRAIN_POOL_SIZE;
+      const was = process.env.TENX_POOL_SIZE;
       const first = new PostgresEngine(); const second = new PostgresEngine();
       try {
         await fillSeedFixture(e, 'member_of');
         const [{ d }] = await e.executeRaw<{ d: string }>('SELECT current_database() AS d');
-        if (!d.startsWith('gbrain_test_')) throw new Error('refusing to touch a database that is not a test clone');
+        if (!d.startsWith('tenxbrain_test_')) throw new Error('refusing to touch a database that is not a test clone');
         const url = new URL(process.env.DATABASE_URL!); url.pathname = `/${d}`;
         // Both engines use the module pool (one connection): the second one borrows the pool the first one made.
-        process.env.GBRAIN_POOL_SIZE = '1';
+        process.env.TENX_POOL_SIZE = '1';
         await first.connect({ database_url: url.toString() });
         await second.connect({ database_url: url.toString() });
         const a = prod(first as unknown as BrainEngine, rate); const b = prod(second as unknown as BrainEngine, rate);
@@ -135,7 +135,7 @@ const paths: Record<string, (e: BrainEngine) => Promise<unknown>> = {
         const events = sampled().map((x) => `${x.outcome}:${(x as { reason?: string }).reason ?? ''}`).sort();
         return { saved: Number(rows[0]!.w), events };
       } finally {
-        if (was === undefined) delete process.env.GBRAIN_POOL_SIZE; else process.env.GBRAIN_POOL_SIZE = was;
+        if (was === undefined) delete process.env.TENX_POOL_SIZE; else process.env.TENX_POOL_SIZE = was;
         await second.disconnect().catch(() => undefined); await first.disconnect().catch(() => undefined); await c.close();
       }
     }

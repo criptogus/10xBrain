@@ -610,7 +610,7 @@ async function tryAliasExact(engine: BrainEngine, source_id: string, raw: string
     rethrowCapabilityRefusal(err);
     if (!isMissingSchemaObject(err, 'table', 'page_aliases') && !aliasExactWarned) {
       aliasExactWarned = true;
-      console.error(`[gbrain] alias-exact resolution degraded (falling through to fuzzy): ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[tenxbrain] alias-exact resolution degraded (falling through to fuzzy): ${err instanceof Error ? err.message : String(err)}`);
     }
     return null;
   }
@@ -1049,7 +1049,7 @@ export async function findPrefixCandidates(
  * The sole prefix candidate, or, when every candidate sits in one entity
  * directory, the one page whose title is exactly the bare name: "Acme" is
  * `companies/acme-0` titled "Acme", not `companies/acme-labs-50` titled
- * "Acme Labs" (gbrain-evals N9-5). A collision across directories (a person
+ * "Acme Labs" (tenxbrain-evals N9-5). A collision across directories (a person
  * and a host) or two exact titles stays ambiguous.
  */
 async function tryUnambiguousPrefixExpansion(

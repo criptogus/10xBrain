@@ -34,7 +34,7 @@ import {
 } from '../core/published-works/works-ops.ts';
 import { runWorksImport, type ImportArchiveFormat } from '../core/published-works/import-archive.ts';
 
-export const WORKS_HELP = `Usage: gbrain works <subcommand> [options]   (alias: gbrain published-works)
+export const WORKS_HELP = `Usage: tenxbrain works <subcommand> [options]   (alias: tenxbrain published-works)
 
 Manage your deterministic, keyless first-party published-works catalog.
 
@@ -60,13 +60,13 @@ Subcommands:
 
 Docs: docs/guides/published-works.md`;
 
-export const WORKS_FEEDS_HELP = `Usage: gbrain works feeds <add|list|remove> --source <id> [options]
+export const WORKS_FEEDS_HELP = `Usage: tenxbrain works feeds <add|list|remove> --source <id> [options]
 
   add    Register a YouTube channel/playlist, podcast RSS / Apple Podcasts URL, or blog RSS/homepage
   list   List registered feeds (redacted: public display_url only)
   remove Remove a feed with explicit --keep-pages or --remove-pages`;
 
-export const WORKS_IMPORT_HELP = `Usage: gbrain works import <file> [--source <id>] [options]
+export const WORKS_IMPORT_HELP = `Usage: tenxbrain works import <file> [--source <id>] [options]
 
 Formats (--format urls|jsonl|csv; auto-detected from extension):
   urls   One public URL per line (# comments ignored)
@@ -92,13 +92,13 @@ function parseFlags(args: readonly string[], valued: ReadonlySet<string>, boolea
     if (tok === '--') { positionals.push(...args.slice(i + 1)); break; }
     if (!tok.startsWith('-')) { positionals.push(tok); continue; }
     if (tok === '-h') { flags.add('help'); continue; }
-    if (!tok.startsWith('--')) throw opError('invalid_params', `Unknown option ${tok}.`, 'Run gbrain works --help to see supported flags.');
+    if (!tok.startsWith('--')) throw opError('invalid_params', `Unknown option ${tok}.`, 'Run tenxbrain works --help to see supported flags.');
     const key = tok.slice(2);
     if (booleans.has(key)) {
       flags.add(key);
       continue;
     }
-    if (!valued.has(key)) throw opError('invalid_params', `Unknown option --${key}.`, 'Run gbrain works --help to see supported flags.');
+    if (!valued.has(key)) throw opError('invalid_params', `Unknown option --${key}.`, 'Run tenxbrain works --help to see supported flags.');
     const val = args[++i];
     if (val === undefined || val === '' || val.startsWith('--')) throw opError('invalid_params', `--${key} requires a value.`, `Pass a value after --${key}.`);
     values.set(key, val);
@@ -137,7 +137,7 @@ export async function runWorks(engine: BrainEngine | null, args: string[], opts:
     return;
   }
   if (!engine) {
-    throw opError('no_brain', 'No brain engine is connected.', 'Run gbrain works --help for usage, or initialize a brain first.');
+    throw opError('no_brain', 'No brain engine is connected.', 'Run tenxbrain works --help for usage, or initialize a brain first.');
   }
 
   const rest = args.slice(1);
@@ -153,7 +153,7 @@ export async function runWorks(engine: BrainEngine | null, args: string[], opts:
   if (sub === 'list') return runWorksList(engine, rest, opts.allowedSourceIds);
   if (sub === 'status') return runWorksStatus(engine, rest, opts.allowedSourceIds);
 
-  throw opError('invalid_params', `Unknown works subcommand "${sub}".`, 'Run gbrain works --help to see supported subcommands.');
+  throw opError('invalid_params', `Unknown works subcommand "${sub}".`, 'Run tenxbrain works --help to see supported subcommands.');
 }
 
 async function runWorksFeeds(engine: BrainEngine, args: string[]): Promise<void> {
@@ -201,7 +201,7 @@ async function runWorksFeeds(engine: BrainEngine, args: string[]): Promise<void>
       console.log(`Dry run: feed ${res.feed.feed_id} (${res.feed.display_url}) resolved ${'item_count' in res ? res.item_count : 0} item(s); nothing was saved.`);
     } else {
       console.log(`Added feed ${res.feed.feed_id} (${res.feed.display_url}) to source "${sourceId}".`);
-      console.log(`  next: gbrain sync --source ${sourceId}`);
+      console.log(`  next: tenxbrain sync --source ${sourceId}`);
     }
     return;
   }
@@ -218,7 +218,7 @@ async function runWorksFeeds(engine: BrainEngine, args: string[]): Promise<void>
     console.log(`Removed feed ${feedId} from "${sourceId}" (mode: ${res.mode}, removed pages: ${res.removed_pages}).`);
     return;
   }
-  throw opError('invalid_params', `Unknown works feeds subcommand "${verb ?? ''}".`, 'Use gbrain works feeds add|list|remove.');
+  throw opError('invalid_params', `Unknown works feeds subcommand "${verb ?? ''}".`, 'Use tenxbrain works feeds add|list|remove.');
 }
 
 async function runWorksAdd(engine: BrainEngine, args: string[]): Promise<void> {
@@ -415,7 +415,7 @@ async function runWorksStatus(engine: BrainEngine, args: string[], allowedSource
     }
     if (p.flags.has('candidates') && 'review_candidates' in s && Array.isArray(s.review_candidates)) {
       for (const c of s.review_candidates) {
-        console.log(`  candidate ${c.work_key}: "${c.title}" (matched "${c.matched_host}") — confirm with: gbrain works confirm-role ${c.work_key} --source ${s.source_id} --role ${c.suggested_role}`);
+        console.log(`  candidate ${c.work_key}: "${c.title}" (matched "${c.matched_host}") — confirm with: tenxbrain works confirm-role ${c.work_key} --source ${s.source_id} --role ${c.suggested_role}`);
       }
     }
   }

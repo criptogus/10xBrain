@@ -31,7 +31,7 @@ beforeEach(async () => {
   await engine.executeRaw('DELETE FROM mcp_spend_reservations');
   await engine.executeRaw('DELETE FROM minion_inbox');
   await engine.executeRaw('DELETE FROM minion_jobs');
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
 });
 
 function ctx(over: Partial<OperationContext> = {}): OperationContext {
@@ -62,11 +62,11 @@ async function reservation(jobId: number, cents: number | null, status = 'settle
 async function holdSyncLock(source: string, holderJobId: number) {
   const token = '00000000-0000-4000-8000-' + String(holderJobId).padStart(12, '0');
   await engine.executeRaw(
-    `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, ttl_expires_at, acquisition_token)
-     VALUES ($1, 4242, 'host-example', now() + interval '10 minutes', $2::uuid)`, [`gbrain-sync:${source}`, token]);
+    `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, ttl_expires_at, acquisition_token)
+     VALUES ($1, 4242, 'host-example', now() + interval '10 minutes', $2::uuid)`, [`tenxbrain-sync:${source}`, token]);
   await engine.executeRaw(
     `INSERT INTO minion_jobs (name, queue, status, submission_authority, data, max_attempts, max_stalled, lock_token, lock_until, started_at)
-     VALUES ('sync', 'gbrain-drain-lease', 'active', '{"version":1,"kind":"application"}'::jsonb, $1::text::jsonb, 1, 0, $2, now() + interval '10 minutes', now())`,
+     VALUES ('sync', 'tenxbrain-drain-lease', 'active', '{"version":1,"kind":"application"}'::jsonb, $1::text::jsonb, 1, 0, $2, now() + interval '10 minutes', now())`,
     [JSON.stringify({ sourceId: source, drain_lease_beacon: { kind: 'job', id: String(holderJobId), version: 'test' } }), token]);
 }
 
@@ -133,7 +133,7 @@ describe('blocked_by', () => {
     const [row] = await queue.getJobs({ status: 'waiting' }).then(rows => rows.filter(r => r.id === job.id));
     const insight = await describeJobs(engine, [row]);
     expect(insight.get(job.id)!.blocked_by![0]).toMatchObject({ kind: 'unreviewed_authority',
-      fix: { argv: ['gbrain', 'jobs', 'authorize-legacy', '--ids', String(job.id)], actor: 'user', consent: [] } });
+      fix: { argv: ['tenxbrain', 'jobs', 'authorize-legacy', '--ids', String(job.id)], actor: 'user', consent: [] } });
     expect(insight.get(job.id)!.submitted_by).toEqual({ kind: 'unreviewed' });
   });
 
@@ -154,7 +154,7 @@ describe('blocked_by', () => {
     await holdSyncLock('source-a', holder.id);
     const waiting = await add('sync', { sourceId: 'source-a' });
     const lock = (await describeJobs(engine, [waiting])).get(waiting.id)!.blocked_by!.find(r => r.kind === 'lock');
-    expect(lock).toMatchObject({ kind: 'lock', held: true, lock: 'gbrain-sync:source-a', holder_job_id: holder.id, holder: { kind: 'job', pid: 4242 } });
+    expect(lock).toMatchObject({ kind: 'lock', held: true, lock: 'tenxbrain-sync:source-a', holder_job_id: holder.id, holder: { kind: 'job', pid: 4242 } });
   });
 
   test('running and finished jobs are not blocked', async () => {
@@ -214,7 +214,7 @@ describe('owner fence (remote agent callers)', () => {
 
     await engine.executeRaw(`UPDATE minion_jobs SET data = data || '{"__owner_client_id":"agent-a"}'::jsonb WHERE id = $1`, [foreignHolder.id]);
     const owned = await get_job.handler(agentCtx('agent-a'), { id: mine.id }) as { blocked_by: Array<Record<string, unknown>> };
-    expect(owned.blocked_by.find(r => r.kind === 'lock')).toEqual({ kind: 'lock', held: true, lock: 'gbrain-sync:source-a', holder_job_id: foreignHolder.id });
+    expect(owned.blocked_by.find(r => r.kind === 'lock')).toEqual({ kind: 'lock', held: true, lock: 'tenxbrain-sync:source-a', holder_job_id: foreignHolder.id });
   });
 
   test('a foreign parent is redacted to its kind, and foreign children never reach a fenced spend rollup', async () => {

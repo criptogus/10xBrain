@@ -22,7 +22,7 @@ describe.skipIf(!NPM)('scripts/ci-install-openclaw.sh', () => {
   afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
 
   async function run(options: Omit<StubRegistryOptions, 'dir'>) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-openclaw-install-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-openclaw-install-'));
     const registry = await startStubRegistry({ dir, ...options });
     cleanups.push(() => { registry.stop(); rmSync(dir, { recursive: true, force: true }); });
     const proc = Bun.spawn(['bash', SCRIPT], { stdout: 'pipe', stderr: 'pipe', env: {

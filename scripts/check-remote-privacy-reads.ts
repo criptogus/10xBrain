@@ -4,15 +4,15 @@
  * its documentation; `bun run check:remote-privacy-reads`, in `bun run verify`.
  *
  * The operator relaxations of remote privacy (the env hatch
- * GBRAIN_REMOTE_PRIVATE_PAGES and the config key search.remote_private_pages)
+ * TENX_REMOTE_PRIVATE_PAGES and the config key search.remote_private_pages)
  * are read in exactly one file, src/core/search/private-visibility.ts, whose
  * resolver keeps the member-access part mandatory on a restricted brain. A
  * second reader would relax privacy without it. This guard parses every
  * src/ TypeScript file (compiler API) except that one and fails on:
  *
- *   1. a property access `<x>.GBRAIN_REMOTE_PRIVATE_PAGES`, an element access
- *      `<x>['GBRAIN_REMOTE_PRIVATE_PAGES']`, or a destructured binding of it;
- *   2. the string 'GBRAIN_REMOTE_PRIVATE_PAGES' anywhere but as an element of
+ *   1. a property access `<x>.TENX_REMOTE_PRIVATE_PAGES`, an element access
+ *      `<x>['TENX_REMOTE_PRIVATE_PAGES']`, or a destructured binding of it;
+ *   2. the string 'TENX_REMOTE_PRIVATE_PAGES' anywhere but as an element of
  *      a declared array literal (name lists such as env-trust.ts are not
  *      reads; an array passed straight to a call, such as query parameters, is);
  *   3. the string 'search.remote_private_pages' (exactly, or quoted inside
@@ -21,15 +21,15 @@
  *
  * Prose that merely mentions the key (a message telling an operator which
  * key to set) is not flagged. There is no baseline: the count is zero.
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const RESOLVER = 'src/core/search/private-visibility.ts';
-const ENV = 'GBRAIN_REMOTE_PRIVATE_PAGES';
+const ENV = 'TENX_REMOTE_PRIVATE_PAGES';
 const KEY = 'search.remote_private_pages';
 const KEY_CONST = 'REMOTE_PRIVATE_PAGES_KEY';
 

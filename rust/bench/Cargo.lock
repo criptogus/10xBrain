@@ -249,11 +249,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-bakeoff"
+name = "10xbrain-bakeoff"
 version = "0.1.0"
 dependencies = [
  "fjall",
- "gbrain-sim",
+ "10xbrain-sim",
  "heed",
  "libc",
  "rayon",
@@ -264,7 +264,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-sim"
+name = "10xbrain-sim"
 version = "0.0.0"
 
 [[package]]

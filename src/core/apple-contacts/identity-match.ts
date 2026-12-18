@@ -8,13 +8,13 @@
  *     are one person, and all of them join the group, with the default source's copy as canonical. Only entity_identities rows are written; the person page
  *     itself, its file and its frontmatter, are never touched.
  *   - no person: no link (a link this source made earlier is removed).
- *   - two or more: no link. The case is recorded as an identity review for the owner, which gbrain sync status lists
+ *   - two or more: no link. The case is recorded as an identity review for the owner, which tenxbrain sync status lists
  *     as needing a person. It settles itself on a later run once the owner confirms the candidates are one person
- *     (gbrain dedupe confirm: they then share one identity group) or records them as different people (gbrain dedupe
+ *     (tenxbrain dedupe confirm: they then share one identity group) or records them as different people (tenxbrain dedupe
  *     reject: the review stays, marked decided, and the contact stays unlinked).
- *   - a candidate the owner recorded as a different person from the contact (gbrain dedupe reject or decide) is dropped,
+ *   - a candidate the owner recorded as a different person from the contact (tenxbrain dedupe reject or decide) is dropped,
  *     pair by pair: with none left there is no link (outcome different); with some left the contact waits on them.
- *   - a contact the owner marked as not a person (a one-member "different" decision, gbrain dedupe decide ignore): no
+ *   - a contact the owner marked as not a person (a one-member "different" decision, tenxbrain dedupe decide ignore): no
  *     link and no review (outcome ignored).
  *
  * The Google Contacts linker (google/contact-identity.ts) uses the same rule under its own link origin, and also holds
@@ -48,7 +48,7 @@ export interface IdentityReview {
   candidates: IdentityMemberRef[];
   /** The one matching person's page names someone else (LinkOptions.contactName); absent when two or more people match. */
   reason?: 'name_disagrees';
-  /** The owner recorded the candidates as different people (gbrain dedupe reject): nothing is waiting on them. */
+  /** The owner recorded the candidates as different people (tenxbrain dedupe reject): nothing is waiting on them. */
   decided?: 'different';
 }
 

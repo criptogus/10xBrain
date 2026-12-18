@@ -33,7 +33,7 @@ import { resolveAdmissionPolicy, _resetAdmissionCacheForTest } from '../../src/c
 import { bumpLastRetrievedAt, awaitPendingLastRetrievedWrites, _resetTrackRetrievalCacheForTests } from '../../src/core/last-retrieved.ts';
 import { sourceGuardBlocksWrite } from '../../src/core/source-resolver.ts';
 import { acquirePageLock } from '../../src/core/page-lock.ts';
-import { gbrainPath } from '../../src/core/config.ts';
+import { tenxbrainPath } from '../../src/core/config.ts';
 import { MinionQueue } from '../../src/core/minions/queue.ts';
 import type { HybridSearchMeta } from '../../src/core/types.ts';
 
@@ -278,7 +278,7 @@ export const CASES: IsolationCase[] = [
     id: 'files: a brain\'s local files resolve under its own home',
     async run(pair) {
       for (const b of both(pair)) {
-        const path = await b.within(() => gbrainPath('isolation-probe'));
+        const path = await b.within(() => tenxbrainPath('isolation-probe'));
         expect(path.startsWith(b.settings.home + sep)).toBe(true);
       }
     },
@@ -332,7 +332,7 @@ export function twoEngineIsolationSuite(kind: EngineKind, databaseUrls?: [string
       beforeAll(async () => {
         const brains: TestBrain[] = [];
         for (const name of order) {
-          const home = mkdtempSync(join(tmpdir(), 'gbrain-two-engine-' + name + '-'));
+          const home = mkdtempSync(join(tmpdir(), 'tenxbrain-two-engine-' + name + '-'));
           homes.push(home);
           brains.push(await openTestBrain(kind, {
             name,

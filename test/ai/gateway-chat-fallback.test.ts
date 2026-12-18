@@ -216,7 +216,7 @@ describe('chat() with chat_fallback_chain (#5490)', () => {
     expect(err.apiErrorStatus).toBe(429);
   });
 
-  test('a gbrain policy refusal is never retried on another model', async () => {
+  test('a tenxbrain policy refusal is never retried on another model', async () => {
     configureGateway({ chat_model: PRIMARY, chat_fallback_chain: [FALLBACK], env: ENV });
     installTransport({});
     const denied: string[] = [];
@@ -326,11 +326,11 @@ describe('toolLoop() and judge flows with chat_fallback_chain (#5490)', () => {
 });
 
 describe('chain sources and budget refusals (#5490)', () => {
-  /** A throwaway GBRAIN_HOME whose config.json names the claude-cli primary and, optionally, a chain. */
+  /** A throwaway TENX_HOME whose config.json names the claude-cli primary and, optionally, a chain. */
   function homeWith(fileChain?: unknown): string {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-chat-fallback-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-chat-fallback-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'pglite',
       database_path: join(home, 'brain.pglite'),
       chat_model: PRIMARY,
@@ -340,16 +340,16 @@ describe('chain sources and budget refusals (#5490)', () => {
   }
 
   test.each([
-    { name: 'GBRAIN_CHAT_FALLBACK_CHAIN', fileChain: undefined, envChain: FALLBACK },
+    { name: 'TENX_CHAT_FALLBACK_CHAIN', fileChain: undefined, envChain: FALLBACK },
     { name: 'a config.json array', fileChain: [FALLBACK], envChain: undefined },
     { name: 'a hand-written config.json string', fileChain: ` ${FALLBACK} `, envChain: undefined },
   ])('a chain from $name reaches chat() through loadConfig and buildGatewayConfig', async ({ fileChain, envChain }) => {
     await withEnv({
-      GBRAIN_HOME: homeWith(fileChain),
-      GBRAIN_CHAT_FALLBACK_CHAIN: envChain,
-      GBRAIN_CHAT_MODEL: undefined,
+      TENX_HOME: homeWith(fileChain),
+      TENX_CHAT_FALLBACK_CHAIN: envChain,
+      TENX_CHAT_MODEL: undefined,
       DATABASE_URL: undefined,
-      GBRAIN_DATABASE_URL: undefined,
+      TENX_DATABASE_URL: undefined,
       OPENAI_API_KEY: 'fake-openai',
     }, async () => {
       configureGateway(buildGatewayConfig(loadConfig()!));
@@ -475,7 +475,7 @@ describe('fallback safety audit (fix wave 9 lane B, #6012)', () => {
     expect(err).toBeInstanceOf(BudgetExhausted);
     expect(err.reason).toBe('no_pricing');
     expect(err.modelId).toBe('deepseek:deepseek-unpriced-example');
-    expect(String(err.message)).toContain('gbrain pricing set');
+    expect(String(err.message)).toContain('tenxbrain pricing set');
   });
 
   test('an unpriced chain entry under a default cap warns and runs', async () => {

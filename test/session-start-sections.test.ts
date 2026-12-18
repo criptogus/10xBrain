@@ -23,9 +23,9 @@ import { OWNER_MEMBER_KEY } from '../src/core/search/private-visibility.ts';
 import { stdioFirstSessionLane } from '../src/mcp/server.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const first: SessionStartSection = { name: 'first_session', text: '[gbrain] First sessions on this brain (1 of 3):\n- Offer one thing.', receipt: 'tok' };
-const learned: SessionStartSection = { name: 'nightly_learning', text: '[gbrain] Learned overnight: 2 facts.' };
-const COACH = '[gbrain] Backups: none yet. Run gbrain backup.';
+const first: SessionStartSection = { name: 'first_session', text: '[tenxbrain] First sessions on this brain (1 of 3):\n- Offer one thing.', receipt: 'tok' };
+const learned: SessionStartSection = { name: 'nightly_learning', text: '[tenxbrain] Learned overnight: 2 facts.' };
+const COACH = '[tenxbrain] Backups: none yet. Run tenxbrain backup.';
 
 describe('fitSessionStartSections', () => {
   test('priority order, whole sections, one shared budget', () => {
@@ -92,7 +92,7 @@ describe('first-session outcome log', () => {
   afterAll(() => rmSync(home, { recursive: true, force: true }));
 
   test('hashes the session id, drops a malformed reason, keeps the newest 50 lines, mode 0600', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       recordFirstSessionOutcome({ harness: 'codex', sessionId: 'raw-session-id-canary', outcome: 'not_due', reason: 'Bad Reason With Spaces' });
       const [one] = readFirstSessionOutcomes();
       expect(one).toMatchObject({ harness: 'codex', outcome: 'not_due' });

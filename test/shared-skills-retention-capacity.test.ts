@@ -47,7 +47,7 @@ test.skipIf(!process.env.DATABASE_URL)('Postgres capacity and target-lease index
 async function checkPrunePreview(databaseUrl?: string) {
   const home = mkdtempSync(join(tmpdir(), 'skill-prune-preview-'));
   try {
-    await withEnv({ HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(home, 'db') };
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl, config.database_path);
       try {

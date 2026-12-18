@@ -2,7 +2,7 @@
  * Cross-process disk cache for capacity snapshots (#11380).
  *
  * One-shot CLI processes (`put`, `sync`, `sync status`, `cycle`, etc.) share a
- * single `0600` JSON file under `GBRAIN_HOME` (`capacity-snapshot.json`), keyed
+ * single `0600` JSON file under `TENX_HOME` (`capacity-snapshot.json`), keyed
  * by a SHA-256 digest of the brain's normalized database identity (never storing
  * raw URLs or credentials, and working identically on repo-less brains). Fails
  * open on every filesystem or parse error; never caches `status: 'unknown'`;
@@ -12,7 +12,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, closeSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { gbrainPath } from '../core/config.ts';
+import { tenxbrainPath } from '../core/config.ts';
 import { engineKey } from '../core/engine-key.ts';
 import { isReadOnlyEngine } from '../core/read-only-state.ts';
 import { managedFilesystemDatastorePath } from '../core/persistence/filesystem-guard.ts';
@@ -25,7 +25,7 @@ import {
   type SharedCapacityCacheEntry,
 } from '../core/persistence/capacity-snapshot.ts';
 
-export const CAPACITY_SHARED_TTL_ENV = 'GBRAIN_CAPACITY_SHARED_TTL_MS';
+export const CAPACITY_SHARED_TTL_ENV = 'TENX_CAPACITY_SHARED_TTL_MS';
 export const DEFAULT_CAPACITY_SHARED_TTL_MS = 300_000;
 const CAPACITY_SHARED_MAX_BRAINS = 64;
 const CAPACITY_SHARED_MAX_FILE_BYTES = 256 * 1024;
@@ -53,7 +53,7 @@ export function capacitySharedTtlMs(env: Record<string, string | undefined> = pr
 }
 
 export function capacitySharedCachePath(): string {
-  return gbrainPath('capacity-snapshot.json');
+  return tenxbrainPath('capacity-snapshot.json');
 }
 
 export function isCapacityConfigKey(key: string): boolean {

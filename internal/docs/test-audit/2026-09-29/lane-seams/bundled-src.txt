@@ -665,8 +665,8 @@ src/core/filing-audit.ts
 src/core/friction.ts
 src/core/frontmatter-inference.ts
 src/core/fts-language.ts
-src/core/gbrain-env-file.ts
-src/core/gbrain-home.ts
+src/core/tenxbrain-env-file.ts
+src/core/tenxbrain-home.ts
 src/core/git-head.ts
 src/core/git-remote.ts
 src/core/git-visible-files.ts

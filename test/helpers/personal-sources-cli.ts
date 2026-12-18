@@ -35,8 +35,8 @@ export async function personalSourcesBrain(opts: { tokens: boolean }): Promise<P
   const env = (): Record<string, string> => {
     const out: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
-    for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GBRAIN_ENFORCED_MEMBER']) delete out[key];
-    return { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0' };
+    for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'TENX_ENFORCED_MEMBER']) delete out[key];
+    return { ...out, HOME: home, TENX_HOME: home, TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0' };
   };
 
   const cli = async (args: string[], stdin?: string): Promise<CliResult> => {
@@ -47,7 +47,7 @@ export async function personalSourcesBrain(opts: { tokens: boolean }): Promise<P
 
   const must = async (args: string[], stdin?: string): Promise<CliResult> => {
     const r = await cli(args, stdin);
-    if (r.exitCode !== 0) throw new Error(`gbrain ${args.join(' ')} failed (${r.exitCode}):\n${r.stdout}\n${r.stderr}`);
+    if (r.exitCode !== 0) throw new Error(`tenxbrain ${args.join(' ')} failed (${r.exitCode}):\n${r.stdout}\n${r.stderr}`);
     return r;
   };
 
@@ -82,7 +82,7 @@ export async function personalSourcesBrain(opts: { tokens: boolean }): Promise<P
       for (const [name, member, sources] of [['owner-key', OWNER_MEMBER, null], ['pat-key', 'pat-example', null], ['quin-key', 'quin-example', null],
         ['quin-named', 'quin-example', `${PERSONAL_PAGES.team.source},${PERSONAL_PAGES.pat.source}`]] as const) {
         const r = await must(['auth', 'create', name, '--member', member, ...(sources ? ['--sources', sources] : [])]);
-        const token = /gbrain_[A-Za-z0-9_-]+/.exec(r.stdout + r.stderr)?.[0];
+        const token = /tenxbrain_[A-Za-z0-9_-]+/.exec(r.stdout + r.stderr)?.[0];
         if (!token) throw new Error(`auth create ${name} printed no token`);
         tokens[name] = token;
       }

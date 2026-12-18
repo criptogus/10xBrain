@@ -1,5 +1,5 @@
 /**
- * `gbrain schema detect --fields` reads its page samples through a typed engine member, never `engine.executeRaw`.
+ * `tenxbrain schema detect --fields` reads its page samples through a typed engine member, never `engine.executeRaw`.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: runFieldUsage reads the page type counts and the per-type samples through `readFieldUsageSamples`. It

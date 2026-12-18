@@ -24,7 +24,7 @@ describe('retrieval-reflex recipe health check (#9228)', () => {
   test('runs only its own doctor check, a name doctor --only can select', async () => {
     const recipe = parseRecipe(readFileSync(join(RECIPES_DIR, 'retrieval-reflex.md'), 'utf8'), 'retrieval-reflex.md')!;
     expect(recipe.frontmatter.health_checks).toEqual([
-      expect.objectContaining({ type: 'command', argv: ['gbrain', 'doctor', '--only', 'retrieval_reflex_health', '--json'] }),
+      expect.objectContaining({ type: 'command', argv: ['tenxbrain', 'doctor', '--only', 'retrieval_reflex_health', '--json'] }),
     ]);
     const { DOCTOR_CHECK_REGISTRY } = await import('../src/commands/doctor/registry.ts');
     expect(DOCTOR_CHECK_REGISTRY.some((entry) => entry.emits.includes('retrieval_reflex_health'))).toBe(true);
@@ -290,7 +290,7 @@ describe('all recipes', () => {
 
   function findRecipePersonalRefs(
     content: string,
-    extraTermsRaw: string | undefined = process.env.GBRAIN_PRIVACY_EXTRA_TERMS,
+    extraTermsRaw: string | undefined = process.env.TENX_PRIVACY_EXTRA_TERMS,
   ): string[] {
     const hits: string[] = [];
 
@@ -853,7 +853,7 @@ describe('getRecipeDirs (B1 trust boundary)', () => {
     // when it is not the package-bundled one. This test asserts the tier ordering at minimum.)
     // The trust flag is the only source of truth — never assume by path name.
     for (const d of dirs) {
-      if (d.dir === process.env.GBRAIN_RECIPES_DIR) {
+      if (d.dir === process.env.TENX_RECIPES_DIR) {
         expect(d.trusted).toBe(false);
       }
     }
@@ -868,24 +868,24 @@ describe('secret resolution folds config plane (#2789)', () => {
   let savedKey: string | undefined;
 
   beforeEach(() => {
-    savedHome = process.env.GBRAIN_HOME;
+    savedHome = process.env.TENX_HOME;
     savedKey = process.env.OPENAI_API_KEY;
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-integrations-2789-'));
-    mkdirSync(join(dir, '.gbrain'), { recursive: true });
-    process.env.GBRAIN_HOME = dir;
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-integrations-2789-'));
+    mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+    process.env.TENX_HOME = dir;
     delete process.env.OPENAI_API_KEY;
   });
 
   afterEach(() => {
-    if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = savedHome;
+    if (savedHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = savedHome;
     if (savedKey === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = savedKey;
     rmSync(dir, { recursive: true, force: true });
   });
 
   function writeConfig(cfg: Record<string, unknown>) {
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(cfg));
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
   }
 
   const secret = { name: 'OPENAI_API_KEY', description: 'test key', where: 'https://example.com' };
@@ -927,7 +927,7 @@ describe('secret resolution folds config plane (#2789)', () => {
   });
 
   test('falls back to process.env when no config file exists (pre-init)', () => {
-    // No config.json written — pre-`gbrain init` shape.
+    // No config.json written — pre-`tenxbrain init` shape.
     process.env.OPENAI_API_KEY = 'sk-env-only';
     const { set } = checkSecrets([secret]);
     expect(set).toEqual(['OPENAI_API_KEY']);

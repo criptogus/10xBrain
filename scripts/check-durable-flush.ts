@@ -15,13 +15,13 @@
  * Fix: flush the descriptor you wrote through before closing it, or call
  * flushFile / flushDirectory from src/core/fs-durable.ts.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const ANCHOR = 'docs/ci-guards.md#durable-flush-guard';
 const HELPER = 'src/core/fs-durable.ts';
 

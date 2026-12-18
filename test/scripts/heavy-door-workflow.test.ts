@@ -18,10 +18,10 @@ const opencode = workflow.jobs['opencode-door'];
 describe('heavy door supply chain and coverage gates', () => {
   test('isolated sync logs are retained in heavy artifacts', () => {
     const steps = workflow.jobs.heavy.steps;
-    expect(steps.find(step => step.name === 'Run heavy tests')?.env?.GBRAIN_HEAVY_LOG_DIR)
-      .toBe('${{ runner.temp }}/gbrain-heavy-logs');
+    expect(steps.find(step => step.name === 'Run heavy tests')?.env?.TENX_HEAVY_LOG_DIR)
+      .toBe('${{ runner.temp }}/tenxbrain-heavy-logs');
     expect(steps.find(step => step.name === 'Stage heavy-test logs into workspace')?.run)
-      .toContain('cp -R "$RUNNER_TEMP/gbrain-heavy-logs"/. heavy-artifacts/');
+      .toContain('cp -R "$RUNNER_TEMP/tenxbrain-heavy-logs"/. heavy-artifacts/');
   });
 
   test('Hermes fetches the reviewed immutable installer and verifies it before execution', () => {
@@ -31,7 +31,7 @@ describe('heavy door supply chain and coverage gates', () => {
     expect(install.indexOf('sha256sum -c -')).toBeLessThan(install.indexOf('bash hermes-install.sh'));
     expect(install).toContain('--commit "$HERMES_GIT_COMMIT"');
     expect(install).toContain('actual_commit');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-hermes-digest-test-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-hermes-digest-test-'));
     try {
       writeFileSync(join(home, 'hermes-install.sh'), 'unreviewed generic installer fixture\n');
       const verification = install.slice(install.indexOf('if ! echo'), install.indexOf('for attempt'));
@@ -47,8 +47,8 @@ describe('heavy door supply chain and coverage gates', () => {
 
   test('OpenCode defaults to keyless and explicitly requests a separate credentialed lane', () => {
     expect(workflow.on.workflow_dispatch.inputs.run_opencode_paid.default).toBe(false);
-    // The credentialed lane is requested by the nightly schedule (#6049), per dispatch or by GBRAIN_OPENCODE_PAID_E2E, and the repository-wide switch GBRAIN_PAID_LANES=0 keeps it off either way (#5903).
-    expect(opencode.strategy?.matrix.lane).toBe('${{ fromJSON((github.event_name == \'schedule\' || inputs.run_opencode_paid || vars.GBRAIN_OPENCODE_PAID_E2E == \'1\') && format(\'{0}\', vars.GBRAIN_PAID_LANES) != \'0\' && \'["keyless","credentialed"]\' || \'["keyless"]\') }}');
+    // The credentialed lane is requested by the nightly schedule (#6049), per dispatch or by TENX_OPENCODE_PAID_E2E, and the repository-wide switch TENX_PAID_LANES=0 keeps it off either way (#5903).
+    expect(opencode.strategy?.matrix.lane).toBe('${{ fromJSON((github.event_name == \'schedule\' || inputs.run_opencode_paid || vars.TENX_OPENCODE_PAID_E2E == \'1\') && format(\'{0}\', vars.TENX_PAID_LANES) != \'0\' && \'["keyless","credentialed"]\' || \'["keyless"]\') }}');
     expect(opencode.strategy?.['fail-fast']).toBe(false);
     expect(opencode.env.ANTHROPIC_API_KEY).toBeUndefined();
     const keyless = opencode.steps.find(step => step.name?.startsWith('Run opencode door tests (keyless'))!;
@@ -56,17 +56,17 @@ describe('heavy door supply chain and coverage gates', () => {
     expect(keyless.env?.ANTHROPIC_API_KEY).toBeUndefined();
     expect(keyless.run).toContain('[ "$pass_count" != "4" ]');
     // #6049: the free-tier SMOKE never gates; only the non-gating canary requests it.
-    expect(opencode.env.GBRAIN_REAL_OPENCODE_FREE_TIER_E2E).toBeUndefined();
-    expect(keyless.env?.GBRAIN_REAL_OPENCODE_FREE_TIER_E2E).toBeUndefined();
+    expect(opencode.env.TENX_REAL_OPENCODE_FREE_TIER_E2E).toBeUndefined();
+    expect(keyless.env?.TENX_REAL_OPENCODE_FREE_TIER_E2E).toBeUndefined();
     const canary = workflow.jobs['opencode-door-canary'] as Job & { 'continue-on-error'?: boolean };
     expect(canary['continue-on-error']).toBe(true);
-    expect(canary.env.GBRAIN_REAL_OPENCODE_FREE_TIER_E2E).toBe('1');
+    expect(canary.env.TENX_REAL_OPENCODE_FREE_TIER_E2E).toBe('1');
     const paid = opencode.steps.find(step => step.name === 'Run opencode door tests (credentialed tier only)')!;
     expect(paid.if).toBe("steps.paidgate.outputs.paid == 'true'");
-    expect(paid.env?.GBRAIN_REAL_OPENCODE_PAID_E2E).toBe('1');
+    expect(paid.env?.TENX_REAL_OPENCODE_PAID_E2E).toBe('1');
     // test/helpers/provider-keys-preload.ts strips ANTHROPIC_API_KEY otherwise, and the paid tier then refuses to run.
-    expect(paid.env?.GBRAIN_TEST_KEEP_PROVIDER_KEYS).toBe('1');
-    expect(keyless.env?.GBRAIN_TEST_KEEP_PROVIDER_KEYS).toBeUndefined();
+    expect(paid.env?.TENX_TEST_KEEP_PROVIDER_KEYS).toBe('1');
+    expect(keyless.env?.TENX_TEST_KEEP_PROVIDER_KEYS).toBeUndefined();
     expect(paid.run).toContain("--test-name-pattern 'paid tier'");
     expect(paid.run).toContain('[ "$pass_count" != "1" ]');
     expect(opencode.steps.find(step => step.name === 'Upload opencode door evidence')?.with?.name).toContain('${{ matrix.lane }}');
@@ -97,7 +97,7 @@ describe('heavy door supply chain and coverage gates', () => {
 
   test('Hermes with an empty ANTHROPIC_API_KEY is a visible, tracked skip on a scheduled run', () => {
     const gate = hermes.steps.find(step => step.id === 'paidgate')!;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-hermes-gate-test-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-hermes-gate-test-'));
     try {
       const bin = join(home, 'bin');
       mkdirSync(bin);
@@ -124,7 +124,7 @@ describe('heavy door supply chain and coverage gates', () => {
   test('real-agent e2e without provider secrets warns that 0 live tests ran and names the fix', () => {
     const job = workflow.jobs['real-agent-e2e'];
     const gate = job.steps.find(step => step.id === 'keys')!;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-real-agent-gate-test-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-real-agent-gate-test-'));
     try {
       const output = join(home, 'output');
       const summary = join(home, 'summary');
@@ -143,7 +143,7 @@ describe('heavy door supply chain and coverage gates', () => {
       rmSync(home, { recursive: true, force: true });
     }
     const run = job.steps.find(step => step.name === 'Run real-agent door tests')!;
-    expect(run.env?.GBRAIN_TEST_KEEP_PROVIDER_KEYS).toContain("'1'");
+    expect(run.env?.TENX_TEST_KEEP_PROVIDER_KEYS).toContain("'1'");
     expect(run.env?.CODEX_API_KEY).toContain('secrets.OPENAI_API_KEY');
     expect(run.run).toContain("'bootstrap real Claude Code door' 'bootstrap real-codex door'");
   });

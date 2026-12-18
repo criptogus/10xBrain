@@ -53,15 +53,15 @@ export const DEFAULT_EMBED_STALL_ABORT_SEC = 900;
 export const EMBED_STALL_CLEANUP_DEADLINE_MS = 10_000;
 
 /**
- * Resolve `GBRAIN_EMBED_STALL_ABORT_SECONDS` (env-only incident knob, mirroring
- * `GBRAIN_SYNC_STALL_ABORT_SECONDS`). Unset/empty/garbage → default 900;
+ * Resolve `TENX_EMBED_STALL_ABORT_SECONDS` (env-only incident knob, mirroring
+ * `TENX_SYNC_STALL_ABORT_SECONDS`). Unset/empty/garbage → default 900;
  * `0` (or any value <= 0) disables the watchdog.
  */
 export function resolveEmbedStallAbortSeconds(
   env: Record<string, string | undefined> = process.env,
 ): number {
   return resolveStallAbortSecondsFromEnv(
-    'GBRAIN_EMBED_STALL_ABORT_SECONDS', DEFAULT_EMBED_STALL_ABORT_SEC, env,
+    'TENX_EMBED_STALL_ABORT_SECONDS', DEFAULT_EMBED_STALL_ABORT_SEC, env,
   );
 }
 
@@ -185,7 +185,7 @@ export function assertEmbedNotStalled(result: {
   if (result.reason !== 'stall_timeout') return;
   throw new Error(
     `embed stall watchdog aborted the drain (reason: stall_timeout): no successful embed progress ` +
-      `within GBRAIN_EMBED_STALL_ABORT_SECONDS; partial progress banked (embedded=${result.embedded}), ` +
+      `within TENX_EMBED_STALL_ABORT_SECONDS; partial progress banked (embedded=${result.embedded}), ` +
       `single-flight locks released — re-run (or re-submit the job) to resume.`,
   );
 }

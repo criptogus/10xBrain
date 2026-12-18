@@ -33,7 +33,7 @@ export function pushDegraded(
  * Two distinct stages so consumers can tell "empty" from "clipped":
  * budget_truncated when the minKeep failsafe kept one truncated copy
  * (results non-empty); budget_dropped_all when the strict packer returned
- * [] (kept 0 with drops, under GBRAIN_SEARCH_SALVAGE=off).
+ * [] (kept 0 with drops, under TENX_SEARCH_SALVAGE=off).
  */
 export function stampBudgetStage(list: DegradedStageEntry[], meta: TokenBudgetMeta): void {
   if (meta.truncated) pushDegraded(list, 'budget_truncated', 'first_result_truncated');

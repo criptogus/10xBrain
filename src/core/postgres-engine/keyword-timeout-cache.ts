@@ -27,7 +27,7 @@
  * Background re-runs (#7082): a timeout on a cold cache is often gone a
  * minute later, while the TTL kept every search keyword-less for its whole
  * length. A serving process turns re-runs on (`setKeywordTimeoutReruns`,
- * from `gbrain serve`); each recorded timeout then re-runs the same statement, scope, settings and bound
+ * from `tenxbrain serve`); each recorded timeout then re-runs the same statement, scope, settings and bound
  * in the background KEYWORD_TIMEOUT_RERUN_FIRST_MS after the timeout, doubling
  * the wait after every failed or skipped re-run and never scheduling one past
  * the entry's expiry, so the TTL stays the longest skip. The first re-run that
@@ -45,7 +45,7 @@
  * is created; each timeout then writes one bounded counter row
  * (`search.keyword_timeout_stats`: timeouts, skips counted since the previous
  * write, last timeout time), never one per search. Doctor `keyword_plan`
- * reads it. The cache lives in process memory, so `gbrain serve` and MCP
+ * reads it. The cache lives in process memory, so `tenxbrain serve` and MCP
  * sessions benefit; a one-shot CLI command starts empty.
  *
  * Postgres only: PGLite runs keyword search with no statement timeout.

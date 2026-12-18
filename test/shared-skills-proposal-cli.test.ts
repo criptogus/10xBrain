@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { sha256 } from '../src/core/persistence/digest.ts';
 
 test('generic local CLI imports reviewed human skill edits through durable publication', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-proposal-cli-'));
-  const env = { ...process.env, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_BRAIN_ID', 'GBRAIN_IN_AGENT_SETUP']) delete env[key as keyof typeof env];
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-proposal-cli-'));
+  const env = { ...process.env, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_BRAIN_ID', 'TENX_IN_AGENT_SETUP']) delete env[key as keyof typeof env];
   const run = async (args: string[]) => {
     const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], { cwd: home, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);

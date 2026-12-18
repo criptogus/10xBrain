@@ -27,7 +27,7 @@ import {
 } from '../src/core/facts/meta-hook.ts';
 import { buildOperationContext } from '../src/mcp/dispatch.ts';
 import type { OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import type { WindowTurn } from '../src/core/context/entity-salience.ts';
 import {
@@ -335,7 +335,7 @@ describe('session cache isolation [CX2-11]', () => {
   function metaCtx(sessionId?: string): OperationContext {
     return {
       engine,
-      config: {} as GBrainConfig,
+      config: {} as TenxBrainConfig,
       logger: { info: () => {}, warn: () => {}, error: () => {} },
       dryRun: false,
       remote: true,

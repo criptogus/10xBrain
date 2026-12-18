@@ -1,17 +1,17 @@
 -- #6650: read-only census of failed fact-fence adoptions in the writer table.
 --
--- Answers: how many failed adoption requests exist, which gbrain builds
+-- Answers: how many failed adoption requests exist, which tenxbrain builds
 -- admitted them, whether any are still being minted, and how many of their
 -- pages still hold legacy (unfenced) facts. It writes nothing.
 --
 -- Postgres brains only (a PGLite brain has no managed writer table to census).
 -- Run it with psql against the same database the brain uses: the URL is the
--- `database_url` in the brain host's gbrain config (`gbrain doctor --json`
+-- `database_url` in the brain host's tenxbrain config (`tenxbrain doctor --json`
 -- names the config file; it prints the URL redacted, so read the file). From
--- a gbrain checkout:
+-- a tenxbrain checkout:
 --   psql "<database url>" -v source=default -f scripts/diagnose/fence-adoption-census.sql
--- Without a checkout, fetch the file from the gbrain repository first:
---   curl -fsSLO https://raw.githubusercontent.com/garrytan/gbrain/master/scripts/diagnose/fence-adoption-census.sql
+-- Without a checkout, fetch the file from the tenxbrain repository first:
+--   curl -fsSLO https://raw.githubusercontent.com/garrytan/tenxbrain/master/scripts/diagnose/fence-adoption-census.sql
 --
 -- Compacted receipts (older than the receipt retention window) keep their
 -- code but lose their message and intent. A compacted `fence_unrenderable`
@@ -21,7 +21,7 @@
 -- unattributed. The refusal sub-reason (missing / struck / empty /
 -- visibility / text) was never stored on the row, so this census cannot
 -- reconstruct it; re-run the facts backfill on the current build and read
--- `gbrain doctor` fence_integrity for today's reasons.
+-- `tenxbrain doctor` fence_integrity for today's reasons.
 
 BEGIN READ ONLY;
 

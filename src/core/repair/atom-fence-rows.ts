@@ -1,5 +1,5 @@
 /**
- * `gbrain repair atom-fence-rows`: world atoms that carry text of a fence row
+ * `tenxbrain repair atom-fence-rows`: world atoms that carry text of a fence row
  * their source page shows only to the owner.
  *
  * Atoms extracted before the extraction input was the page as a world reader
@@ -91,7 +91,7 @@ export async function findAtomFenceRows(engine: BrainEngine, sourceIds: string[]
          JOIN pages o ON o.source_id=a.source_id AND o.slug=a.frontmatter->>'source_slug' AND o.deleted_at IS NULL
         WHERE a.source_id=ANY($1::text[]) AND a.type='atom' AND a.deleted_at IS NULL AND a.frontmatter->>'visibility'='world'
           AND ($2::int IS NULL OR a.id=$2::int) AND a.id>$3
-          AND (o.compiled_truth IS NULL OR strpos(o.compiled_truth, 'gbrain:facts:begin')>0 OR strpos(o.compiled_truth, 'gbrain:takes:begin')>0)
+          AND (o.compiled_truth IS NULL OR strpos(o.compiled_truth, 'tenxbrain:facts:begin')>0 OR strpos(o.compiled_truth, 'tenxbrain:takes:begin')>0)
         ORDER BY a.id LIMIT $4`, [sourceIds, opts.atomId ?? null, after, BATCH], opts.timeoutMs ? { timeoutMs: opts.timeoutMs } : undefined);
     if (!rows.length) break;
     const unseen = [...new Set(rows.filter(r => !r.origin_unread).map(r => Number(r.origin_id)))].filter(id => !origins.has(id));
@@ -114,7 +114,7 @@ export async function findAtomFenceRows(engine: BrainEngine, sourceIds: string[]
 }
 
 export function atomFenceRowsPreviewCommand(sourceIds: string[]): string {
-  return `gbrain repair atom-fence-rows${sourceIds.length === 1 ? ` --source ${sourceIds[0]}` : ''}`;
+  return `tenxbrain repair atom-fence-rows${sourceIds.length === 1 ? ` --source ${sourceIds[0]}` : ''}`;
 }
 
 interface AtomFenceRowItem extends RepairItem { atom: AtomFenceRow; hash: string; last: boolean }
@@ -152,7 +152,7 @@ export const atomFenceRowsRepair: RepairHandler = {
           detail: `source page ${atom.origin_slug}: ${rowLabel(atom)}` })) };
     }
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair atom-fence-rows --apply narrows only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair atom-fence-rows --apply narrows only the set a preview printed.',
         `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash>`,
         'docs/guides/repair.md#atom-fence-rows');
     }

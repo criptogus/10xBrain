@@ -30,11 +30,11 @@ test('runConnectorSync passes its context to every ingest batch, and the import 
     id: 'c-9124', title: 'Synthetic topic', createTime: T0 - 100, updateTime: T0,
     turns: [{ role: 'user', text: 'q' }, { role: 'assistant', text: 'a' }],
   }]));
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-connectors-9124-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-connectors-9124-'));
   const context = { remote: false, sourceId: 'default' } as unknown as OperationContext;
   const seen: Array<OperationContext | undefined> = [];
   try {
-    const result = await withEnv({ GBRAIN_HOME: home }, async () => {
+    const result = await withEnv({ TENX_HOME: home }, async () => {
       saveCredential({ provider: 'chatgpt', strategy: 'browser-session', cookie: 'sessionKey=fixture', savedAt: new Date(0).toISOString() });
       return runConnectorSync(engine, {
         provider: 'chatgpt',

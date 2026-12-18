@@ -27,7 +27,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 const SOURCE = 'archive-example';
 const REPORT_KEY = 'shared_skills.migration.v1';
-const work = mkdtempSync(join(tmpdir(), 'gbrain-10640-'));
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-10640-'));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
 
 const ctxOf = (engine: BrainEngine): OperationContext => ({ engine, config: { engine: engine.kind, embedding_disabled: true }, sourceId: 'default',
@@ -36,14 +36,14 @@ const ctxOf = (engine: BrainEngine): OperationContext => ({ engine, config: { en
 /** A report as an earlier build stored it: the rootless source's inventory stage still asks for the export. */
 const staleReport = JSON.stringify({ version: 1, status: 'action_required', pending_actions: [], permission_changes: [], sources: [{ source_id: SOURCE,
   source_incarnation: '00000000-0000-4000-8000-000000000000', root: null, publication: 'prose_only', status: 'action_required',
-  stages: [{ stage: 'inventory', status: 'action_required', reason: `db_only_export_required: preview gbrain apply-migrations --migration 0.53.0 --export-db-only --content-root <new-root> --export-source ${SOURCE} --dry-run --json` }] }] });
+  stages: [{ stage: 'inventory', status: 'action_required', reason: `db_only_export_required: preview tenxbrain apply-migrations --migration 0.53.0 --export-db-only --content-root <new-root> --export-source ${SOURCE} --dry-run --json` }] }] });
 
 async function hostWorkChecks(engine: BrainEngine): Promise<Check[]> {
   const home = mkdtempSync(join(work, 'doctor-'));
-  mkdirSync(join(home, '.gbrain', 'migrations'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), JSON.stringify({ version: '0.53.0', status: 'complete', apply_migrations_pending: true }) + '\n');
+  mkdirSync(join(home, '.tenxbrain', 'migrations'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), JSON.stringify({ version: '0.53.0', status: 'complete', apply_migrations_pending: true }) + '\n');
   const ctx = { engine, progress: { heartbeat() {}, finish() {} }, args: [] } as unknown as DoctorContext;
-  return withEnv({ GBRAIN_HOME: home }, async () => (await minionsMigrationEntry.run(ctx) as Check[])
+  return withEnv({ TENX_HOME: home }, async () => (await minionsMigrationEntry.run(ctx) as Check[])
     .filter(c => (c.details as { code?: string } | undefined)?.code === 'migration_host_work_pending'));
 }
 
@@ -60,14 +60,14 @@ for (const { backend, databaseUrl } of arms) {
     let close: () => Promise<void>;
     const home = join(work, `home-${backend}`);
     beforeAll(async () => {
-      ({ engine, close } = await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(databaseUrl)));
+      ({ engine, close } = await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => isolatedSharedSkillsEngine(databaseUrl)));
       await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,NULL,$2::jsonb)', [SOURCE, '{}']);
     }, 120_000);
     afterAll(async () => { await close(); });
 
     const stored = (row: object) => engine.setConfig(REPORT_KEY, JSON.stringify({ version: 1, status: 'complete', pending_actions: [], permission_changes: [], sources: [row] }));
     let recorded: object;
-    const migrate = async () => (await withEnv({ GBRAIN_HOME: home }, () => runSharedSkillsMigration(ctxOf(engine)))).sources.find(s => s.source_id === SOURCE)!;
+    const migrate = async () => (await withEnv({ TENX_HOME: home }, () => runSharedSkillsMigration(ctxOf(engine)))).sources.find(s => s.source_id === SOURCE)!;
 
     test('owes no export, and a stored report from before the fix no longer warns', async () => {
       const row = await migrate();

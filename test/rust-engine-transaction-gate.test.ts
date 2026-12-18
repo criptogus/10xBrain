@@ -28,7 +28,7 @@
  *  - `disconnect` bounds a transaction called before it began even when that transaction's writer opens after, while a
  *    stop hook waits for it. Before the fix `disconnect` and the owner lock waited forever.
  *
- * The test needs the addon `bun run rust:build` writes and skips without it. GBRAIN_TEST_REQUIRE_RUST_ADDON=1 makes a
+ * The test needs the addon `bun run rust:build` writes and skips without it. TENX_TEST_REQUIRE_RUST_ADDON=1 makes a
  * missing addon an error: the rust-store lane in .github/workflows/rust-engine.yml sets it and fails when no test ran,
  * so the stress gate does not stress this file where no addon exists (as test/rust-engine-withdrawn-lead.test.ts).
  */
@@ -39,8 +39,8 @@ import { openRustBrain, removeBrainDir, rustArmAddonPath, type RustBrainDir } fr
 
 const TARGET = detectAddonTarget();
 const HAVE_ADDON = TARGET !== null && existsSync(rustArmAddonPath());
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${rustArmAddonPath()} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${rustArmAddonPath()} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -326,7 +326,7 @@ describe('Rust engine writer gate', () => {
   withAddon('a nested transaction\'s rollback leaves unset trust settings unset', async () => {
     const brain = await openRustBrain();
     brains.push(brain);
-    const names = ['gbrain.write_request', 'gbrain.write_principal_id'];
+    const names = ['tenxbrain.write_request', 'tenxbrain.write_principal_id'];
     const read = await brain.engine.transaction(async (tx) => {
       const before = await tx.readTransactionSettings(names);
       await tx.transaction(async () => { throw new Error('child fails'); }).catch(() => undefined);

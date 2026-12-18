@@ -71,7 +71,7 @@ grant. On the plain CLI none of them is asked for a policy.
 
 | Step | File | Reached from | Stops when | Owner |
 | --- | --- | --- | --- | --- |
-| `managed_source_clone` | `src/core/persistence/topology-stop.ts` (`requireTopologyRawSql`), the first statement of `runManagedSourceClone` in `src/core/persistence/topology-clone.ts` | `gbrain sources add --url` and `sources reclone` (guarded first at `src/core/persistence/source-lifecycle.ts:155`, then `topology-clone.ts:43`) | always on a Rust brain: the clone needs `raw_sql`. The refusal names the step and reports `written=nothing` | lane 7 |
+| `managed_source_clone` | `src/core/persistence/topology-stop.ts` (`requireTopologyRawSql`), the first statement of `runManagedSourceClone` in `src/core/persistence/topology-clone.ts` | `10xbrain sources add --url` and `sources reclone` (guarded first at `src/core/persistence/source-lifecycle.ts:155`, then `topology-clone.ts:43`) | always on a Rust brain: the clone needs `raw_sql`. The refusal names the step and reports `written=nothing` | lane 7 |
 
 ## Served, not stops
 

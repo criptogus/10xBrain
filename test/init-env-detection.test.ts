@@ -30,7 +30,7 @@ describe('groupReadyByProvider — embedding touchpoint', () => {
 
   test('v0.46.3: file-plane voyage_api_key folds into readiness (buildGatewayConfig env)', async () => {
     // init's resolveEmbeddingByEnv builds its effective env via
-    // buildGatewayConfig(fileCfg).env so keys placed in ~/.gbrain/config.json
+    // buildGatewayConfig(fileCfg).env so keys placed in ~/.tenxbrain/config.json
     // (the documented alternative to shell env) select a provider too. This
     // pins the mechanism end-to-end: file key → gateway env fold → ready.
     // buildEnv reads the REAL process.env (env wins over file), so scrub the
@@ -164,12 +164,12 @@ describe('findEnvKeyTypos', () => {
 });
 
 describe('seedAIOptionsFromConfig — #1058 cold-install env fallback', () => {
-  test('null config (no config.json, no DATABASE_URL) falls back to GBRAIN_* env vars', () => {
+  test('null config (no config.json, no DATABASE_URL) falls back to TENX_* env vars', () => {
     const got = seedAIOptionsFromConfig(null, {
-      GBRAIN_EMBEDDING_MODEL: 'voyage:voyage-3-large',
-      GBRAIN_EMBEDDING_DIMENSIONS: '1024',
-      GBRAIN_EXPANSION_MODEL: 'openai:gpt-5-mini',
-      GBRAIN_CHAT_MODEL: 'anthropic:claude-sonnet-4-6',
+      TENX_EMBEDDING_MODEL: 'voyage:voyage-3-large',
+      TENX_EMBEDDING_DIMENSIONS: '1024',
+      TENX_EXPANSION_MODEL: 'openai:gpt-5-mini',
+      TENX_CHAT_MODEL: 'anthropic:claude-sonnet-4-6',
     });
     expect(got.embedding_model).toBe('voyage:voyage-3-large');
     expect(got.embedding_dimensions).toBe(1024);
@@ -185,7 +185,7 @@ describe('seedAIOptionsFromConfig — #1058 cold-install env fallback', () => {
   test('persisted config wins (loadConfig already merged env when non-null)', () => {
     const got = seedAIOptionsFromConfig(
       { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536 } as any,
-      { GBRAIN_EMBEDDING_MODEL: 'voyage:voyage-3-large' },
+      { TENX_EMBEDDING_MODEL: 'voyage:voyage-3-large' },
     );
     expect(got.embedding_model).toBe('openai:text-embedding-3-small');
     expect(got.embedding_dimensions).toBe(1536);
@@ -197,10 +197,10 @@ describe('seedAIOptionsFromConfig — #1058 cold-install env fallback', () => {
     expect(got.embedding_model).toBeUndefined();
   });
 
-  test('non-numeric GBRAIN_EMBEDDING_DIMENSIONS ignored, model still seeds', () => {
+  test('non-numeric TENX_EMBEDDING_DIMENSIONS ignored, model still seeds', () => {
     const got = seedAIOptionsFromConfig(null, {
-      GBRAIN_EMBEDDING_MODEL: 'voyage:voyage-3-large',
-      GBRAIN_EMBEDDING_DIMENSIONS: 'not-a-number',
+      TENX_EMBEDDING_MODEL: 'voyage:voyage-3-large',
+      TENX_EMBEDDING_DIMENSIONS: 'not-a-number',
     });
     expect(got.embedding_model).toBe('voyage:voyage-3-large');
     expect(got.embedding_dimensions).toBeUndefined();

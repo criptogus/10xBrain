@@ -106,7 +106,7 @@ type Retry = { tool: 'search' | 'query'; arguments: Record<string, unknown> };
 /** A complete retry: the MCP call and the CLI argv for the same arguments (#7192: a fix always names its command). */
 function retryAction(tool: 'search' | 'query', args: Record<string, unknown>, why: string, consent: Effect[] = []): Action {
   const { json, ...mcpArgs } = args;
-  const argv = ['gbrain', tool, String(args.query ?? '')];
+  const argv = ['tenxbrain', tool, String(args.query ?? '')];
   for (const [key, value] of Object.entries(mcpArgs)) {
     if (key === 'query' || value === undefined || value === null) continue;
     const flag = key.replace(/_/g, '-');
@@ -141,7 +141,7 @@ export function diagnoseTrace(
   const arms = armsOf(trace);
   const getPage: Action = {
     mcp: { tool: 'get_page', arguments: { slug: trace.target.slug, ...(trace.target.sourceId ? { source_id: trace.target.sourceId } : {}) } },
-    argv: ['gbrain', 'get', trace.target.slug],
+    argv: ['tenxbrain', 'get', trace.target.slug],
     consent: [], actor: 'agent', requires_exclusive: false,
     why: 'Read the page directly; search ranking does not limit a direct read.',
   };
@@ -242,25 +242,25 @@ export function diagnoseProbe(
   if (row.chunks === 0) {
     return { target: withSource, state: 'not_retrieved', code: 'target_not_indexed', arms: [], stages: [],
       why: 'The page has no indexed chunks, so no search arm can return it.',
-      fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Doctor reports pages missing chunks or embeddings and the command that re-indexes them.' } };
   }
   if (!row.current) {
     return { target: withSource, state: 'not_retrieved', code: 'target_projection_stale', arms: [], stages: [],
       why: 'The page changed and its searchable text has not been rebuilt yet; search reads only the current revision.',
-      fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Doctor shows the projection backlog and whether a worker is draining it; retry the search after it catches up.' } };
   }
   if (row.embedded === 0) {
     return { target: withSource, state: 'not_retrieved', code: 'target_not_embedded', arms: [], stages: [],
       why: `None of the page's ${row.chunks} chunks has a vector (held from embedding or not embedded yet), so the semantic arm cannot return it; only an exact keyword or title match can.`,
-      fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Doctor reports pages held from embedding or missing vectors and the command that embeds them.' } };
   }
   if (opts.requireSafeChunks && belowSafeChunkFence(row.chunker_version)) {
     return { target: withSource, state: 'not_retrieved', code: 'target_safe_chunks_uncertified', arms: [], stages: [],
       why: 'The page was indexed before the current safe-chunk format; remote reads withhold it until it is re-sealed.',
-      fix: { argv: ['gbrain', 'repair', 'safe-chunks'], consent: [], actor: 'host_admin', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'repair', 'safe-chunks'], consent: [], actor: 'host_admin', requires_exclusive: false,
         why: 'The brain host operator re-seals older pages; the page becomes searchable remotely afterwards.' } };
   }
   return null;

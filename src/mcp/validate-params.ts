@@ -14,7 +14,7 @@
 
 import type { Operation, ParamDef } from '../core/operations.ts';
 import type { BrainEngine } from '../core/engine.ts';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import { suggestNearest } from '../core/levenshtein.ts';
 import { engineKey } from '../core/engine-key.ts';
 import type { OperationError } from '../core/ops/contract.ts';
@@ -328,7 +328,7 @@ export function parseStrictParamsMode(v: unknown): StrictParamsMode | null {
  * to the file plane — a transient config outage on a reject-mode server must
  * not silently re-open the warn-mode grace period. Validation posture never
  * takes a tool call down. Resolved once per dispatch (amendment 12);
- * serve-http's tools/list also reads it per request so `gbrain config set
+ * serve-http's tools/list also reads it per request so `tenxbrain config set
  * mcp.strict_params reject` flips the advertised schema without a restart
  * (stdio + the legacy bearer transport resolve once at startup — restart to
  * flip there, deliberate).
@@ -342,7 +342,7 @@ export function resetStrictParamsModeCache(): void {
 
 export async function resolveStrictParamsMode(
   engine: BrainEngine,
-  config: GBrainConfig | null | undefined,
+  config: TenxBrainConfig | null | undefined,
 ): Promise<StrictParamsMode> {
   try {
     const dbMode = parseStrictParamsMode(await engine.getConfig('mcp.strict_params'));

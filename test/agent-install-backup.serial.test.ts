@@ -27,7 +27,7 @@ const repo = resolve(import.meta.dir, '..');
 
 async function withBrain<T>(at: string, fn: (engine: PGLiteEngine) => Promise<T>): Promise<T> {
   const engine = new PGLiteEngine();
-  await engine.connect({ engine: 'pglite', database_path: join(at, '.gbrain', 'brain.pglite') });
+  await engine.connect({ engine: 'pglite', database_path: join(at, '.tenxbrain', 'brain.pglite') });
   try { return await fn(engine); } finally { await engine.disconnect(); }
 }
 
@@ -36,8 +36,8 @@ async function withFixtureWrite<T>(at: string, sourceIds: string[], fn: (engine:
 }
 
 async function launched(args: string[], at = root): Promise<string> {
-  const child = Bun.spawn([join(at, 'bin', 'gbrain'), ...args], {
-    cwd: '/', env: { ...process.env, DATABASE_URL: 'postgres://foreign.invalid/wrong', GBRAIN_HOME: join(temporary, 'wrong-home'), GBRAIN_SOURCE: 'wrong-source' }, stdout: 'pipe', stderr: 'pipe',
+  const child = Bun.spawn([join(at, 'bin', 'tenxbrain'), ...args], {
+    cwd: '/', env: { ...process.env, DATABASE_URL: 'postgres://foreign.invalid/wrong', TENX_HOME: join(temporary, 'wrong-home'), TENX_SOURCE: 'wrong-source' }, stdout: 'pipe', stderr: 'pipe',
   });
   const timer = setTimeout(() => child.kill('SIGKILL'), 45_000);
   try {
@@ -48,19 +48,19 @@ async function launched(args: string[], at = root): Promise<string> {
 }
 
 beforeAll(async () => {
-  temporary = mkdtempSync(join(tmpdir(), 'gbrain-agent-recovery-'));
-  root = join(temporary, 'brain'); bundle = join(temporary, 'bundle'); archive = join(temporary, 'brain.gbrain-backup');
-  const pkg = join(bundle, 'app', 'node_modules', 'gbrain');
+  temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-recovery-'));
+  root = join(temporary, 'brain'); bundle = join(temporary, 'bundle'); archive = join(temporary, 'brain.tenxbrain-backup');
+  const pkg = join(bundle, 'app', 'node_modules', 'tenxbrain');
   mkdirSync(join(pkg, 'src', 'core', 'agent-install'), { recursive: true });
   mkdirSync(join(pkg, 'scripts'));
   // A tiny bundle forwards to the REAL CLI under the test checkout. It tests
   // installed executable handoff without copying the whole checkout/deps.
   copyFileSync(process.execPath, join(bundle, 'bun')); chmodSync(join(bundle, 'bun'), 0o700);
-  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'gbrain', version: '0.0.0-test' }));
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'tenxbrain', version: '0.0.0-test' }));
   writeFileSync(join(pkg, 'src', 'cli.ts'), `const c=Bun.spawn([process.execPath,'--no-env-file',${JSON.stringify(join(repo, 'src', 'cli.ts'))},...process.argv.slice(2)],{stdin:'inherit',stdout:'inherit',stderr:'inherit'});process.exit(await c.exited);\n`);
   writeFileSync(join(pkg, 'src', 'core', 'agent-install', 'entry.ts'), '// Fixture entrypoint; service is exercised directly.\n');
   copyFileSync(join(repo, 'scripts', 'setup-in-agent.sh'), join(pkg, 'scripts', 'setup-in-agent.sh'));
-  await withEnv({ DATABASE_URL: 'postgres://wrong.invalid/foreign', GBRAIN_DATABASE_URL: 'postgres://wrong.invalid/foreign', OPENAI_API_KEY: 'must-not-persist', GBRAIN_BRAIN_ID: 'foreign', GBRAIN_SOURCE: 'foreign' }, () => setupInAgent({ root, harness: 'grok-bot', bundle, sourceRef }));
+  await withEnv({ DATABASE_URL: 'postgres://wrong.invalid/foreign', TENX_DATABASE_URL: 'postgres://wrong.invalid/foreign', OPENAI_API_KEY: 'must-not-persist', TENX_BRAIN_ID: 'foreign', TENX_SOURCE: 'foreign' }, () => setupInAgent({ root, harness: 'grok-bot', bundle, sourceRef }));
   await withFixtureWrite(root, ['default', 'external'], async engine => {
     await engine.executeRaw(`INSERT INTO facts (fact, source, source_id) VALUES ($1, 'fixture', 'default')`, ['unique DB-only durable fact']);
     const queue = new MinionQueue(engine);
@@ -73,7 +73,7 @@ beforeAll(async () => {
         [status, job.id],
       );
     }
-    await engine.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await engine.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await engine.executeRaw(`INSERT INTO sources (id, name, local_path) VALUES ('external', 'External fixture', $1)`, [join(temporary, 'outside')]);
     await engine.executeRaw(`INSERT INTO pages (slug, type, title, compiled_truth, timeline, frontmatter, content_hash, source_id, source_path) VALUES ('recovery-note', 'note', 'Recovery fixture', '', '', '{}', 'fixture', 'default', $1)`, [join(root, 'memory', 'note.md')]);
   });
@@ -105,11 +105,11 @@ test('restored configuration never traverses or copies inherited path fields', (
 });
 
 test('real keyless initialization stays local, and repair preserves facts/configuration', async () => {
-  const configPath = join(root, '.gbrain', 'config.json');
+  const configPath = join(root, '.tenxbrain', 'config.json');
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
-  expect(config.engine).toBe('pglite'); expect(config.database_path).toBe(join(root, '.gbrain', 'brain.pglite'));
+  expect(config.engine).toBe('pglite'); expect(config.database_path).toBe(join(root, '.tenxbrain', 'brain.pglite'));
   expect(config.openai_api_key).toBeUndefined(); expect(config.database_url).toBeUndefined();
-  config.embedding_disabled = false; config.schema_pack = 'gbrain-base';
+  config.embedding_disabled = false; config.schema_pack = 'tenxbrain-base';
   writeFileSync(configPath, JSON.stringify(config));
   const before = readFileSync(configPath, 'utf8');
   const first = readInstallReceipt(root)!;
@@ -128,7 +128,7 @@ test('a failed upgrade resumes its migration before reporting the existing brain
   const failure = join(temporary, 'migration-failure');
   const attempts = join(temporary, 'migration-attempts');
   cpSync(bundle, upgradingBundle, { recursive: true });
-  writeFileSync(join(upgradingBundle, 'app', 'node_modules', 'gbrain', 'src', 'cli.ts'), `
+  writeFileSync(join(upgradingBundle, 'app', 'node_modules', 'tenxbrain', 'src', 'cli.ts'), `
 import { appendFileSync, existsSync } from 'node:fs';
 if (process.argv.includes('--migrate-only')) {
   appendFileSync(${JSON.stringify(attempts)}, 'attempt\\n');
@@ -140,7 +140,7 @@ process.exit(await child.exited);
   await setupInAgent({ root: upgradingRoot, harness: 'muse', bundle: upgradingBundle, sourceRef });
   await withFixtureWrite(upgradingRoot, ['default'], e => e.executeRaw(`INSERT INTO facts (fact, source, source_id) VALUES ('upgrade recovery fixture', 'fixture', 'default')`));
   const original = readInstallReceipt(upgradingRoot)!;
-  const configBefore = readFileSync(join(upgradingRoot, '.gbrain', 'config.json'), 'utf8');
+  const configBefore = readFileSync(join(upgradingRoot, '.tenxbrain', 'config.json'), 'utf8');
   writeFileSync(failure, 'fail once');
   const upgradedRef = 'b'.repeat(40);
   await expect(setupInAgent({ root: upgradingRoot, harness: 'muse', bundle: upgradingBundle, sourceRef: upgradedRef, upgrade: true })).rejects.toThrow('exit 43');
@@ -149,7 +149,7 @@ process.exit(await child.exited);
   expect(pending.pending_runtime_migration).toBe(true);
   expect(pending.state).toBe('installing');
   expect(pending.last_failure?.code).toBe('setup_command_failed');
-  expect(pending.recovery?.command).toContain(join(upgradingRoot, 'bin', 'gbrain-setup'));
+  expect(pending.recovery?.command).toContain(join(upgradingRoot, 'bin', 'tenxbrain-setup'));
   expect(pending.pending_steps).toContain('migrate_database');
   rmSync(failure);
   const repaired = await setupInAgent({ root: upgradingRoot, harness: 'muse', bundle: upgradingBundle, sourceRef: upgradedRef });
@@ -165,7 +165,7 @@ process.exit(await child.exited);
   expect(complete.pending_steps).toContain('verify_new_conversation');
   expect(complete.installation_id).toBe(original.installation_id);
   expect(complete.native).toEqual(original.native);
-  expect(readFileSync(join(upgradingRoot, '.gbrain', 'config.json'), 'utf8')).toBe(configBefore);
+  expect(readFileSync(join(upgradingRoot, '.tenxbrain', 'config.json'), 'utf8')).toBe(configBefore);
   expect(await withBrain(upgradingRoot, e => e.executeRaw('SELECT fact FROM facts'))).toContainEqual({ fact: 'upgrade recovery fixture' });
 });
 
@@ -201,7 +201,7 @@ test('separate installed CLI processes remember, recall and forget despite hosti
 });
 
 test('user-modified instructions and unowned roots are never overwritten', async () => {
-  const path = join(root, 'instructions', 'gbrain-skill.md'); const original = readFileSync(path, 'utf8');
+  const path = join(root, 'instructions', 'tenxbrain-skill.md'); const original = readFileSync(path, 'utf8');
   writeFileSync(path, 'My personal edits');
   await expect(setupInAgent({ root, harness: 'grok-bot', bundle, sourceRef })).rejects.toThrow('will not be overwritten');
   expect(readFileSync(path, 'utf8')).toBe('My personal edits');
@@ -213,7 +213,7 @@ test('user-modified instructions and unowned roots are never overwritten', async
 
 test('write-ahead generated-file state resumes across a killed write', async () => {
   const receipt = readInstallReceipt(root)!;
-  const path = 'instructions/gbrain-skill.md';
+  const path = 'instructions/tenxbrain-skill.md';
   receipt.pending_files = { [path]: { before: receipt.owned_files[path], after: receipt.owned_files[path] } };
   writeInstallReceipt(receipt);
   await setupInAgent({ root, harness: 'grok-bot', bundle, sourceRef });
@@ -221,7 +221,7 @@ test('write-ahead generated-file state resumes across a killed write', async () 
 });
 
 test('full backup restores DB-only facts/files, rebases sources, quarantines all unfinished jobs', async () => {
-  const cfgPath = join(root, '.gbrain', 'config.json');
+  const cfgPath = join(root, '.tenxbrain', 'config.json');
   const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')); cfg.openai_api_key = 'fixture-private';
   cfg.storage = { backend: 'local', bucket: 'fixture', localPath: join(root, 'memory', 'attachments') };
   cfg.mcp = { skills_dir: join(temporary, 'external-skills') };
@@ -229,11 +229,11 @@ test('full backup restores DB-only facts/files, rebases sources, quarantines all
   writeFileSync(cfgPath, JSON.stringify(cfg));
   mkdirSync(join(root, 'memory', 'attachments'));
   writeFileSync(join(root, 'memory', 'attachments', 'fixture.txt'), 'managed attachment');
-  mkdirSync(join(root, '.gbrain', 'credential-deliveries'));
-  writeFileSync(join(root, '.gbrain', 'credential-deliveries', 'fixture.json'), '{"client_secret":"excluded-file"}');
+  mkdirSync(join(root, '.tenxbrain', 'credential-deliveries'));
+  writeFileSync(join(root, '.tenxbrain', 'credential-deliveries', 'fixture.json'), '{"client_secret":"excluded-file"}');
   const excludedManaged = ['memory/credentials.json', 'memory/auth.json', 'memory/token.txt', 'instructions/.env.local',
-    'memory/cache/cache.json', 'memory/browser-profile/Cookies', 'memory/backups/old.gbrain-backup',
-    'memory/prior.gbrain-backup', 'memory/renamed-prior-snapshot'];
+    'memory/cache/cache.json', 'memory/browser-profile/Cookies', 'memory/backups/old.tenxbrain-backup',
+    'memory/prior.tenxbrain-backup', 'memory/renamed-prior-snapshot'];
   for (const path of excludedManaged) {
     mkdirSync(join(root, path, '..'), { recursive: true });
     writeFileSync(join(root, path), 'sensitive-excluded-fixture');
@@ -242,12 +242,12 @@ test('full backup restores DB-only facts/files, rebases sources, quarantines all
   // Neither may recursively include an older installation's private payload.
   const renamedArchive = join(root, 'memory', 'renamed-prior-snapshot');
   rmSync(renamedArchive);
-  await writeBackupArchive(renamedArchive, {}, [{ path: 'private-record', file: join(root, 'memory', 'prior.gbrain-backup') }]);
+  await writeBackupArchive(renamedArchive, {}, [{ path: 'private-record', file: join(root, 'memory', 'prior.tenxbrain-backup') }]);
   writeFileSync(join(root, 'memory', 'credentials.md'), '# Remembered credential rotation procedure\nNo actual credential.\n');
   const connectorCommandMarker = join(temporary, 'connector-command-ran');
   const webhookSecret = `whsec-sentinel-${crypto.randomUUID()}`;
   await withFixtureWrite(root, ['google-fixture'], async engine => {
-    await engine.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await engine.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await engine.executeRaw('INSERT INTO sources (id, name, local_path, config) VALUES ($1, $2, $3, $4::text::jsonb)', [
       'google-fixture', 'Google fixture', join(root, 'memory', 'google'),
       JSON.stringify({ kind: 'google', federated: true, g_account: 'fixture-account', g_services: 'gmail', g_access: 'command', g_token_command: `touch '${connectorCommandMarker}'`, syncEnabled: true, webhook_secret: webhookSecret }),
@@ -268,8 +268,8 @@ test('full backup restores DB-only facts/files, rebases sources, quarantines all
   expect(created.manifest.entries.some(e => e.path === 'files/memory/credentials.md')).toBe(true);
   expect((created.manifest.omitted as string[]).some(line => line.includes('instructions/.env.local'))).toBe(true);
   expect((created.manifest.omitted as string[]).some(line => line.includes('memory/browser-profile'))).toBe(true);
-  for (const path of ['memory/prior.gbrain-backup', 'memory/renamed-prior-snapshot']) {
-    expect(created.manifest.omitted).toContain(`Excluded managed path ${path}: previous GBrain backup archive.`);
+  for (const path of ['memory/prior.tenxbrain-backup', 'memory/renamed-prior-snapshot']) {
+    expect(created.manifest.omitted).toContain(`Excluded managed path ${path}: previous TenxBrain backup archive.`);
   }
   const restored = join(temporary, 'restored');
   const result = await restorePgliteBackup({ archive, into: restored });
@@ -279,8 +279,8 @@ test('full backup restores DB-only facts/files, rebases sources, quarantines all
   expect(readFileSync(join(restored, 'memory', 'note.md'), 'utf8')).toContain('must survive');
   for (const path of excludedManaged) expect(existsSync(join(restored, path))).toBe(false);
   expect(readFileSync(join(restored, 'memory', 'credentials.md'), 'utf8')).toContain('Remembered credential rotation');
-  const restoredCfg = JSON.parse(readFileSync(join(restored, '.gbrain', 'config.json'), 'utf8'));
-  expect(restoredCfg.database_path).toBe(join(restored, '.gbrain', 'brain.pglite'));
+  const restoredCfg = JSON.parse(readFileSync(join(restored, '.tenxbrain', 'config.json'), 'utf8'));
+  expect(restoredCfg.database_path).toBe(join(restored, '.tenxbrain', 'brain.pglite'));
   expect(restoredCfg.openai_api_key).toBeUndefined();
   expect(restoredCfg.storage.localPath).toBe(join(restored, 'memory', 'attachments'));
   expect(restoredCfg.mcp.skills_dir).toBeUndefined();
@@ -309,13 +309,13 @@ test('full backup restores DB-only facts/files, rebases sources, quarantines all
     await expect(performSync(e, { sourceId: 'google-fixture', repoPath: join(restored, 'memory'), noPull: true })).rejects.toMatchObject({ code: 'owner_unavailable' });
     expect(existsSync(connectorCommandMarker)).toBe(false);
   });
-  const detached = JSON.parse(readFileSync(join(restored, '.gbrain', 'restore-detached.json'), 'utf8'));
+  const detached = JSON.parse(readFileSync(join(restored, '.tenxbrain', 'restore-detached.json'), 'utf8'));
   expect(detached.sources.find((s: { id: string }) => s.id === 'google-fixture').config.g_account).toBe('fixture-account');
-  expect(statSync(join(restored, '.gbrain', 'restore-detached.json')).mode & 0o777).toBe(0o600);
-  expect(readFileSync(join(restored, '.gbrain', 'autopilot-paused'), 'utf8')).toContain('backup restore');
-  expect(existsSync(join(restored, 'bin', 'gbrain'))).toBe(false);
+  expect(statSync(join(restored, '.tenxbrain', 'restore-detached.json')).mode & 0o777).toBe(0o600);
+  expect(readFileSync(join(restored, '.tenxbrain', 'autopilot-paused'), 'utf8')).toContain('backup restore');
+  expect(existsSync(join(restored, 'bin', 'tenxbrain'))).toBe(false);
   await setupInAgent({ root: restored, harness: 'grok-bot', bundle, sourceRef });
-  expect(readFileSync(join(restored, 'instructions', 'gbrain-skill.md'), 'utf8')).toContain(join(restored, 'bin', 'gbrain'));
+  expect(readFileSync(join(restored, 'instructions', 'tenxbrain-skill.md'), 'utf8')).toContain(join(restored, 'bin', 'tenxbrain'));
   expect(readInstallReceipt(restored)!.native.verification).toBe('unverified');
   const restoredCanary = `restored-installation-canary-${crypto.randomUUID()}`;
   const written = JSON.parse(await launched(['remember', restoredCanary, '--provenance', 'explicit restore verification', '--entity', 'projects/restore-test', '--json'], restored));
@@ -333,7 +333,7 @@ test('restore rejects existing targets and corrupt archives without touching the
   await expect(restorePgliteBackup({ archive: corrupt, into })).rejects.toThrow();
   expect(JSON.parse(readFileSync(join(into, 'restore-receipt.json'), 'utf8')).state).toBe('failed');
   await expect(setupInAgent({ root: into, harness: 'grok-bot', bundle, sourceRef, adopt: true })).rejects.toThrow('incomplete restore');
-  expect(existsSync(join(into, '.gbrain', 'config.json'))).toBe(false);
+  expect(existsSync(join(into, '.tenxbrain', 'config.json'))).toBe(false);
   expect(await withBrain(root, e => e.executeRaw('SELECT fact FROM facts'))).toContainEqual({ fact: 'unique DB-only durable fact' });
 });
 
@@ -345,12 +345,12 @@ test('restore rejects a valid payload with a false schema version in its archive
   metadata.schema_version -= 1;
   const changed = Buffer.from(JSON.stringify(metadata));
   const length = Buffer.alloc(4); length.writeUInt32BE(changed.length);
-  const alteredArchive = join(temporary, 'false-schema.gbrain-backup');
+  const alteredArchive = join(temporary, 'false-schema.tenxbrain-backup');
   writeFileSync(alteredArchive, Buffer.concat([bytes.subarray(0, prefixSize), length, changed, bytes.subarray(prefixSize + 4 + manifestSize)]));
   const into = join(temporary, 'false-schema-restore');
   await expect(restorePgliteBackup({ archive: alteredArchive, into })).rejects.toMatchObject({ code: 'backup_schema_mismatch' });
   expect(JSON.parse(readFileSync(join(into, 'restore-receipt.json'), 'utf8')).state).toBe('failed');
-  expect(existsSync(join(into, '.gbrain', 'config.json'))).toBe(false);
+  expect(existsSync(join(into, '.tenxbrain', 'config.json'))).toBe(false);
   expect(await withBrain(root, e => e.executeRaw('SELECT fact FROM facts'))).toContainEqual({ fact: 'unique DB-only durable fact' });
 });
 
@@ -365,7 +365,7 @@ test('interrupted publication preserves private recovery staging and refuses an 
   const rename = fs.renameSync;
   const publication = spyOn(fs, 'renameSync').mockImplementation((from, to) => {
     const source = String(from); const destination = String(to);
-    const child = ['.gbrain', 'instructions', 'memory'].find(name => destination === join(into, name)
+    const child = ['.tenxbrain', 'instructions', 'memory'].find(name => destination === join(into, name)
       && source.startsWith(join(into, '.restore-')) && source.endsWith(`/restored/${name}`));
     if (child && moved.length === 1) throw new Error('injected restore publication interruption');
     rename(from, to);
@@ -388,7 +388,7 @@ test('interrupted publication preserves private recovery staging and refuses an 
 });
 
 test('a changing managed file inventory prevents backup publication and preserves the brain', async () => {
-  const output = join(temporary, 'changing-files.gbrain-backup');
+  const output = join(temporary, 'changing-files.tenxbrain-backup');
   const added = join(root, 'memory', 'concurrent-writer.md');
   const connect = PGLiteEngine.prototype.connect;
   const probe = spyOn(PGLiteEngine.prototype, 'connect').mockImplementation(async function (this: PGLiteEngine, config) {
@@ -411,7 +411,7 @@ test('PGLite busy failures are typed and preserve the live lock', async () => {
   try {
     try { await acquireLock(dir, { timeoutMs: 20 }); throw new Error('unexpected lock acquisition'); }
     catch (error) { expect(error).toBeInstanceOf(PgliteBusyError); expect((error as PgliteBusyError).code).toBe('pglite_busy'); }
-    expect(existsSync(join(dir, '.gbrain-lock', 'lock'))).toBe(true);
+    expect(existsSync(join(dir, '.tenxbrain-lock', 'lock'))).toBe(true);
   } finally { await releaseLock(lock); }
 });
 
@@ -427,7 +427,7 @@ test('setup JSON preserves retryable busy classification and never recommends de
     expect(readFileSync(join(setupLock.dir, 'meta.json'), 'utf8')).toBe(before);
   } finally { setupLock.release(); output.mockRestore(); }
 
-  const lock = await acquireLock(join(root, '.gbrain', 'brain.pglite'));
+  const lock = await acquireLock(join(root, '.tenxbrain', 'brain.pglite'));
   const lockPath = join(lock.lockDir!, 'lock');
   const prior = JSON.parse(readFileSync(lockPath, 'utf8'));
   writeFileSync(lockPath, JSON.stringify({ ...prior, subcommand: 'serve' }));

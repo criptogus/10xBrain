@@ -1,5 +1,5 @@
 /**
- * `gbrain doctor`: pre-connect dispatch (opens its own engine), run by
+ * `tenxbrain doctor`: pre-connect dispatch (opens its own engine), run by
  * handleCliOnly before the connectEngine() terminator. Moved verbatim from
  * src/cli.ts (refactor wave 1, W4 cli); the record lives in src/cli/command-table.ts.
  */
@@ -18,7 +18,7 @@ export async function run(args: string[], ctx: CliDispatchContext): Promise<void
   // W4: --alert runs the page class alone (the alert tier) under its own budget unless --tier / --only / --budget-ms say otherwise.
   const alert = args.includes('--alert');
   if (alert) args = (await import('../../commands/doctor/alert.ts')).alertRunArgs(args);
-  // Multi-topology v1: thin-client doctor. When `~/.gbrain/config.json`
+  // Multi-topology v1: thin-client doctor. When `~/.tenxbrain/config.json`
   // has remote_mcp set, every DB-bound check is irrelevant. Route to the
   // outbound-HTTP probe set in `src/core/doctor-remote.ts` and return
   // before any local-engine work.
@@ -40,7 +40,7 @@ export async function run(args: string[], ctx: CliDispatchContext): Promise<void
     return;
   }
 
-  // A configured PGLite brain (the host's, or the mounted one --brain / GBRAIN_BRAIN_ID selects) that is not
+  // A configured PGLite brain (the host's, or the mounted one --brain / TENX_BRAIN_ID selects) that is not
   // there (unmounted drive, moved folder) or is an empty mount point is refused before any connect:
   // connecting would create a new empty brain and report it healthy. Host probe is serve's status-only missing_brain. Runs that never connect (--fast, filesystem-only --only) keep running.
   // The connect waits for the datastore's lock, and the folder can move meanwhile, so the same test runs again under the held lock.
@@ -141,7 +141,7 @@ async function runLocalDoctor(args: string[], ctx: CliDispatchContext): Promise<
       try {
         const d = classifyDbAccessError(e, { url: loadConfig()?.database_url ?? null, brainId: dbMarkerBrainId() });
         if (d.reason !== 'unknown' && shouldEmitDbAccessMarker()) {
-          console.error(`${formatDbMarker(d)}\n${d.remediation} Run: gbrain db-repair`);
+          console.error(`${formatDbMarker(d)}\n${d.remediation} Run: tenxbrain db-repair`);
         }
       } catch { /* marker is best-effort */ }
       await runDoctor(null, args, getDbUrlSource(), e, deadline);
@@ -203,7 +203,7 @@ async function runDoctorWithDeadline(
 }
 
 /**
- * `gbrain doctor --only <check>[,…] [--json]` — the default `fix.verify`:
+ * `tenxbrain doctor --only <check>[,…] [--json]` — the default `fix.verify`:
  * read-only, observational startup (probeOnly: no migrations or maintenance),
  * engine-free when every requested check is a filesystem check. Unknown names
  * exit 2 with the valid list. Returns false when `--only` is absent.
@@ -226,7 +226,7 @@ async function runDoctorOnly(
     const nearest = unknown[0] ? suggestNearest(unknown[0], [...known]) : null;
     const err = opError('invalid_params', `Unknown doctor check: ${unknown.join(', ') || '(none given)'}`,
       `${nearest ? `Did you mean "${nearest}"? ` : ''}Valid names: ${[...known].sort().join(', ')}.`,
-      { fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'The full report lists every check name this brain emits.' } });
+      { fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'The full report lists every check name this brain emits.' } });
     const out = renderCliError(err, { json: args.includes('--json'), command: 'doctor', tty: !!process.stderr.isTTY });
     if (out.stdout) process.stdout.write(out.stdout);
     if (out.stderr) process.stderr.write(out.stderr);

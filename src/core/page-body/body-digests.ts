@@ -19,7 +19,7 @@ import { FACTS_FENCE_BEGIN, FACTS_FENCE_END } from '../facts-fence.ts';
 import { FENCE_MAX_BYTES, SEGMENT_MAX_BYTES } from './limits.ts';
 import type { BodyRegion } from './types.ts';
 
-const FACTS_MARKER = Buffer.from('gbrain:facts:begin', 'utf8');
+const FACTS_MARKER = Buffer.from('tenxbrain:facts:begin', 'utf8');
 const REGIONS: readonly BodyRegion[] = ['truth', 'timeline'];
 
 /**
@@ -128,7 +128,7 @@ export async function overlaidFileBodyDigests(bytes: ByteSource, reading: FileRe
     };
     const emit = async (text: string) => {
       if (text.length > bodyDigestWork.largestHeld) bodyDigestWork.largestHeld = text.length;
-      update(text.includes('gbrain:facts:begin') ? await overlay(text) : text);
+      update(text.includes('tenxbrain:facts:begin') ? await overlay(text) : text);
     };
     const decoder = new TextDecoder('utf-8');
     let pending = '';

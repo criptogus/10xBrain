@@ -1,5 +1,5 @@
 /**
- * #4888 — `gbrain sync --json` must keep stdout pure JSON. Every human line
+ * #4888 — `tenxbrain sync --json` must keep stdout pure JSON. Every human line
  * performSync emits through slog() used to land on stdout AHEAD of the
  * envelope, so the documented `--json | jq` contract failed on the success
  * path. Under --json those lines route to stderr; the final envelope is the
@@ -31,8 +31,8 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-4888-home-'));
-  repoPath = mkdtempSync(join(tmpdir(), 'gbrain-4888-repo-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-4888-home-'));
+  repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-4888-repo-'));
   execSync('git init', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });
@@ -71,7 +71,7 @@ async function run(args: string[], expectedExit?: number): Promise<{ stdout: str
   process.exit = ((code?: number) => { exitCode = code; throw new Error(`__exit__${code}`); }) as typeof process.exit;
   try {
     await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined },
+      { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined },
       () => runSync(engine, args),
     );
   } catch (error) {
@@ -194,7 +194,7 @@ describe('#4888: sync --json keeps stdout pure JSON', () => {
 
   test('managed failures keep one clean JSON receipt with scoped diagnostics even without a ledger', async () => {
     await run(['--no-pull', '--no-embed']);
-    await withEnv({ GBRAIN_HOME: home }, () => claimWorktree(engine, 'default', repoPath));
+    await withEnv({ TENX_HOME: home }, () => claimWorktree(engine, 'default', repoPath));
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     try {
       writeFileSync(join(repoPath, 'topics/foo.md'), FOO('A new committed source observation.'));
@@ -225,7 +225,7 @@ describe('#4888: sync --json keeps stdout pure JSON', () => {
       expect(all.stderr.join('')).toContain(body.managed_write.write_request.request_id);
     } finally {
       _resetCliExitVerdictForTests(); process.exitCode = 0;
-      await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+      await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
       await engine.executeRaw("DELETE FROM config WHERE key='sync.holds'");
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     }

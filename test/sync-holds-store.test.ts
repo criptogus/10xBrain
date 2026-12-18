@@ -57,7 +57,7 @@ describe('git hold store', () => {
     const item = gitHoldItem(listed[0].holds[0]);
     expect(item).toMatchObject({ path: 'notes/a.md', code: 'invalid_frontmatter', reason: 'needs_interpretation', key: 'title', line: 2,
       docs: 'docs/guides/write-refusals.md#invalid_frontmatter-needs_interpretation' });
-    expect(item.fix.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', 'holds-a', '--include-ambiguous']);
+    expect(item.fix.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', 'holds-a', '--include-ambiguous']);
     const big = gitHoldItem({ ...listed[0].holds[0], code: 'file_too_large', meta: { recovery_version: 1 } });
     expect(big.fix.why).toContain('size limit is fixed');
     expect(big.fix.why).toContain('sync.exclude');
@@ -104,11 +104,11 @@ describe('git hold store', () => {
   test('policy defaults, overrides and escalation thresholds (count, and percentage only from 40 screened)', async () => {
     expect(await readSyncHoldPolicy(engine)).toEqual({ mode: 'hold', cap: 500, escalateCount: 50, escalatePct: 5, parserRegression: 'hold' });
     // #6712 PR 2: sync.holds stays a brain key; the cap, the thresholds and the parser-regression stop are tuned by their
-    // GBRAIN_SYNC_* environment variables, and the retired keys stored on a brain are not applied.
+    // TENX_SYNC_* environment variables, and the retired keys stored on a brain are not applied.
     await engine.setConfig('sync.holds', 'fail'); await engine.setConfig('sync.hold_cap', '2'); await engine.setConfig('sync.parser_regression', 'stop');
     await engine.setConfig('sync.hold_escalate_count', '10'); await engine.setConfig('sync.hold_escalate_pct', '20');
     expect(await readSyncHoldPolicy(engine, {})).toEqual({ mode: 'fail', cap: 500, escalateCount: 50, escalatePct: 5, parserRegression: 'hold' });
-    expect(await readSyncHoldPolicy(engine, { GBRAIN_SYNC_HOLD_CAP: '2', GBRAIN_SYNC_PARSER_REGRESSION: 'stop', GBRAIN_SYNC_HOLD_ESCALATE_COUNT: '10', GBRAIN_SYNC_HOLD_ESCALATE_PCT: '20' }))
+    expect(await readSyncHoldPolicy(engine, { TENX_SYNC_HOLD_CAP: '2', TENX_SYNC_PARSER_REGRESSION: 'stop', TENX_SYNC_HOLD_ESCALATE_COUNT: '10', TENX_SYNC_HOLD_ESCALATE_PCT: '20' }))
       .toEqual({ mode: 'fail', cap: 2, escalateCount: 10, escalatePct: 20, parserRegression: 'stop' });
     const defaults = { escalateCount: 50, escalatePct: 5 };
     expect(holdsEscalated(defaults, 51, { held: 0, screened: 0 })).toBe(true);
@@ -124,8 +124,8 @@ describe('git hold store', () => {
     const local = await buildHoldReport(engine, { sourceId: 'holds-a', incarnation, runId: 'run-1', remote: false, policy, screened: 10 });
     expect(local.held).toHaveLength(1);
     expect(local).toMatchObject({ held_count: 4, holds_outstanding: 4, holds_truncated: true });
-    expect(local.holds_fix!.why).toContain('gbrain sources status holds-a');
-    expect(local.holds_fix!.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', 'holds-a']);
+    expect(local.holds_fix!.why).toContain('tenxbrain sources status holds-a');
+    expect(local.holds_fix!.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', 'holds-a']);
     const remote = await buildHoldReport(engine, { sourceId: 'holds-a', incarnation, runId: 'run-1', remote: true, policy, screened: 10 });
     expect(Object.keys(remote).sort()).toEqual(['held_count', 'holds_fix']);
     expect(remote.holds_fix).toMatchObject({ actor: 'host_admin' });
@@ -162,7 +162,7 @@ describe('git hold store', () => {
   });
 
   test('import provenance round-trips and the common prefix names the generator directory', async () => {
-    await recordSyncImportProvenance(engine, { source_id: 'holds-a', incarnation, page_id: 7, origin: 'notes/a.md', raw_sha256: 'abc', gbrain_version: '0.0.0' });
+    await recordSyncImportProvenance(engine, { source_id: 'holds-a', incarnation, page_id: 7, origin: 'notes/a.md', raw_sha256: 'abc', tenxbrain_version: '0.0.0' });
     expect(await readSyncImportProvenance(engine, 'holds-a', incarnation, 7)).toMatchObject({ raw_sha256: 'abc', validated: true });
     expect(commonPathPrefix(['tweets/2026/a.md', 'tweets/2026/b.md'])).toBe('tweets/2026');
     expect(commonPathPrefix(['a.md', 'tweets/b.md'])).toBe('');

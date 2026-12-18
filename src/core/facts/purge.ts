@@ -16,7 +16,7 @@
  * from every page_versions snapshot, chunks deleted for rebuild, carried
  * request intents redacted, legacy query cache rows and the fact's P8 review
  * rows dropped. Post-commit effects rewrite the canonical file and commit it
- * as `gbrain: purge fact <hash8>`; verification then probes each store.
+ * as `tenxbrain: purge fact <hash8>`; verification then probes each store.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -95,20 +95,20 @@ export interface PurgePlan {
 export function purgeHostOnly(id: unknown): OperationError {
   const ref = typeof id === 'string' || typeof id === 'number' ? String(id) : '<fact-id>';
   return opError('trusted_local_only', 'purge_fact runs only from the trusted local CLI on the brain host, not over MCP.',
-    `Ask the user to run \`gbrain forget ${ref} --purge\` on the brain host. It prints a dry-run receipt first and asks before removing anything.`,
-    { legacy_error: 'permission_denied', fix: { argv: ['gbrain', 'forget', ref, '--purge'], consent: ['destructive'], actor: 'user', requires_exclusive: false,
+    `Ask the user to run \`tenxbrain forget ${ref} --purge\` on the brain host. It prints a dry-run receipt first and asks before removing anything.`,
+    { legacy_error: 'permission_denied', fix: { argv: ['tenxbrain', 'forget', ref, '--purge'], consent: ['destructive'], actor: 'user', requires_exclusive: false,
       why: 'Purge removes text from the brain and cannot be undone, so only the owner on the brain host may run it.' } });
 }
 
 function notFound(rawId: string): OperationError {
   return opError('fact_not_found', `No fact with id "${rawId}" in this source.`,
     'Ids come from remember or recall. A purged fact no longer exists; check an earlier purge by its request id with --status.',
-    { fix: readFix('Lists recent facts with their ids, read-only.', { argv: ['gbrain', 'recall', '--json'] }) });
+    { fix: readFix('Lists recent facts with their ids, read-only.', { argv: ['tenxbrain', 'recall', '--json'] }) });
 }
 
 async function loadTarget(engine: BrainEngine, id: number, sourceId: string): Promise<PurgeTarget | null> {
   const [row] = await engine.executeRaw<PurgeTarget>(`SELECT id,source_id,visibility,fact,entity_slug,source_markdown_slug,
-      gbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model
+      tenxbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model
     FROM facts WHERE id=$1 AND source_id=$2 AND NOT ${outcomeMarkerSql('facts')}`, [id, sourceId]);
   return row ? { ...row, id: Number(row.id) } : null;
 }
@@ -178,7 +178,7 @@ export async function planFactPurge(engine: BrainEngine, target: PurgeTarget, al
   const factIds = facts.map(f => Number(f.id));
   const takes = (await engine.executeRaw<{ id: number; page_id: number }>(`SELECT DISTINCT k.id,k.page_id FROM takes k JOIN pages p ON p.id=k.page_id
     WHERE p.source_id=$1 AND (k.id IN (SELECT consolidated_into FROM facts WHERE id=ANY($2::bigint[]) AND consolidated_into IS NOT NULL)
-      OR (gbrain_fact_fingerprint(k.claim)=$3 AND ($4='*' OR p.slug=$4))) ORDER BY k.id`,
+      OR (tenxbrain_fact_fingerprint(k.claim)=$3 AND ($4='*' OR p.slug=$4))) ORDER BY k.id`,
   [target.source_id, factIds, target.fact_hash, subject])).map(t => ({ id: Number(t.id), page_id: Number(t.page_id) }));
   const discovered = await discoverWithdrawalTargets(engine, target.source_id,
     [{ visibility: target.visibility, fact_hash: target.fact_hash, subject, claim: target.fact }]).catch(withdrawalDiscoveryFailure);
@@ -197,8 +197,8 @@ export async function planFactPurge(engine: BrainEngine, target: PurgeTarget, al
     if ((error as { code?: unknown } | null)?.code !== '57014') throw error;
     throw opError('purge_lookup_timeout', 'This purge could not finish; nothing was purged. Do not assume the requested content was erased.',
       `The lookup of historical write requests carrying fact ${target.id} in source ${target.source_id} exceeded its statement budget while the purge was planned, so no plan was made and nothing was removed, tombstoned or redacted. `
-      + 'Run the dry run again later (a smaller or compacted journal finishes it); if it times out again, report it with the persistence_request_indexes and persistence_request_growth entries of gbrain doctor --json.',
-      { fix: readFix('Lists the request-table indexes and their state, read-only.', { argv: ['gbrain', 'repair', 'request-indexes', '--json'] }) });
+      + 'Run the dry run again later (a smaller or compacted journal finishes it); if it times out again, report it with the persistence_request_indexes and persistence_request_growth entries of tenxbrain doctor --json.',
+      { fix: readFix('Lists the request-table indexes and their state, read-only.', { argv: ['tenxbrain', 'repair', 'request-indexes', '--json'] }) });
   });
   const inputs: DerivationRef[] = [...factIds.map(id => ({ table: 'facts', id })), ...takes.map(t => ({ table: 'takes', id: t.id }))];
   const derived = await derivedRowsFrom(engine, inputs);
@@ -229,8 +229,8 @@ async function ledgerLookup<T>(fn: () => Promise<T>, factId: number, sourceId: s
     if ((error as { code?: unknown } | null)?.code !== '57014') throw error;
     throw opError('purge_lookup_timeout', 'This purge could not finish; nothing was purged. Do not assume the requested content was erased.',
       `The belief ledger's redaction scan for fact ${factId} in source ${sourceId} exceeded the purge transaction's statement budget, so the transaction rolled back and nothing was removed, tombstoned or redacted. `
-      + 'Run the purge again with a new request id; if it times out again, report it with the belief_ledger_coverage entry of gbrain doctor --json.',
-    { fix: readFix('Lists the request-table indexes and their state, read-only.', { argv: ['gbrain', 'repair', 'request-indexes', '--json'] }) });
+      + 'Run the purge again with a new request id; if it times out again, report it with the belief_ledger_coverage entry of tenxbrain doctor --json.',
+    { fix: readFix('Lists the request-table indexes and their state, read-only.', { argv: ['tenxbrain', 'repair', 'request-indexes', '--json'] }) });
   }
 }
 
@@ -240,8 +240,8 @@ async function derivationSweep(fn: () => Promise<void>, factId: number, sourceId
     if ((error as { code?: unknown } | null)?.code !== '57014') throw error;
     throw opError('purge_lookup_timeout', 'This purge could not finish; nothing was purged. Do not assume the requested content was erased.',
       `Recording the sweep of stored derivation results holding fact ${factId} in source ${sourceId} exceeded the purge transaction's statement budget, so the transaction rolled back and nothing was removed, tombstoned or redacted. `
-      + 'Run the purge again with a new request id; if it times out again, report it with the output of gbrain doctor --json.',
-    { fix: readFix('Reports the brain\'s health, read-only.', { argv: ['gbrain', 'doctor', '--json'] }) });
+      + 'Run the purge again with a new request id; if it times out again, report it with the output of tenxbrain doctor --json.',
+    { fix: readFix('Reports the brain\'s health, read-only.', { argv: ['tenxbrain', 'doctor', '--json'] }) });
   }
 }
 
@@ -256,7 +256,7 @@ export async function assertNoPendingPublication(tx: BrainEngine, sourceId: stri
     LIMIT 1`, [sourceId, pages.map(p => p.slug), ownRequest]);
   if (blocked) throw opError('purge_blocked_pending_recovery', 'A page this purge rewrites has a pending write or recovery, so nothing was purged.',
     `Request ${blocked.request_id} on ${blocked.slug} is ${blocked.state} or still recovering; its publication must finish first. Retry the purge with the same request id once it is final.`,
-    { fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    { fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Shows the source\'s pending and recovering writes, read-only.' } });
 }
 
@@ -308,7 +308,7 @@ export async function rewritePageBodies(
     const preimage = shouldVersion ? await tx.readPageSnapshot(page.slug, { sourceId, includeDeleted: true }) : null;
     if (preimage) await createPageVersion(tx, page.slug, sourceId, preimage);
     const hash = contentHash({ ...page, compiled_truth: compiled, timeline, tags: row.purge_tags as string[] });
-    // #5575 ENG-1: dropping a fence row is a gbrain-managed fence edit, not authorship: the page keeps its tier and origin.
+    // #5575 ENG-1: dropping a fence row is a tenxbrain-managed fence edit, not authorship: the page keeps its tier and origin.
     await withPageTierKept(tx, { sourceId, slug: page.slug }, () => tx.executeRaw(`UPDATE pages SET compiled_truth=$3,timeline=$4,content_hash=$5,updated_at=now(),text_projection_revision=NULL,embedding_signature=NULL
       WHERE source_id=$1 AND id=$2`, [sourceId, page.id, compiled, timeline, hash]));
     out.rewritten.push(page.slug);
@@ -475,7 +475,7 @@ async function matchCandidates(engine: BrainEngine, sourceId: string, text: stri
   const rows = await engine.executeRaw<{ id: number; entity_slug: string | null; visibility: string; expired: boolean; fact: string }>(`SELECT id,entity_slug,visibility,
     expired_at IS NOT NULL AS expired,left(fact,160) AS fact FROM facts WHERE source_id=$1 AND strpos(lower(fact),lower($2))>0 ORDER BY id LIMIT 25`, [sourceId, text]);
   return { action: 'purge_fact', match: true, candidates: rows.map(r => ({ ...r, id: Number(r.id) })),
-    next: rows.length ? 'Pick one id and run gbrain forget <id> --purge; --match never purges.' : 'No fact in this source contains that text.' };
+    next: rows.length ? 'Pick one id and run tenxbrain forget <id> --purge; --match never purges.' : 'No fact in this source contains that text.' };
 }
 
 /**
@@ -543,8 +543,8 @@ export async function submitPurgeFactMutation(ctx: OperationContext, params: Rec
   const token = purgeConfirmToken(target);
   const plan = await planFactPurge(ctx.engine, target, p.allSubjects);
   if (!dryRun && params.confirm !== token) throw opError('confirmation_required', 'Purge needs a confirmation bound to this fact.',
-    `Run the dry run first (gbrain forget ${p.rawId} --purge --dry-run), review its receipt with the user, then confirm with the fact's token (the first 8 characters of its fingerprint).`,
-    { fix: { argv: ['gbrain', 'forget', p.rawId, '--purge', '--dry-run', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    `Run the dry run first (tenxbrain forget ${p.rawId} --purge --dry-run), review its receipt with the user, then confirm with the fact's token (the first 8 characters of its fingerprint).`,
+    { fix: { argv: ['tenxbrain', 'forget', p.rawId, '--purge', '--dry-run', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Prints what the purge would remove and the confirmation token, without changing anything.' } });
   // GBRA-217 (A7) / #8634: run checkout/history trailer scan before issuing a dry-run confirmation receipt.
   const trailers = await scanPurgeTrailers(ctx.engine, { sourceId: p.sourceId, claim: target.fact, rawId: p.rawId, ...(p.reasonScanLimit ? { limit: p.reasonScanLimit } : {}) });
@@ -627,11 +627,11 @@ export async function submitPurgeFactMutation(ctx: OperationContext, params: Rec
       const loops = (await tx.executeRaw('DELETE FROM open_loops WHERE source_id=$1 AND fact_id=ANY($2::bigint[]) RETURNING 1', [p.sourceId, ids])).length;
       // #5575: held writes carrying the claim (fact text or take claim) and the gate receipts naming purged rows or those holds.
       const holdIds = (await tx.executeRaw<{ id: string }>(`DELETE FROM write_gate_holds WHERE source_id=$1
-          AND gbrain_fact_fingerprint(COALESCE(payload->>'fact', payload->>'claim', ''))=$2 RETURNING id::text AS id`, [p.sourceId, current.fact_hash])).map(r => r.id);
+          AND tenxbrain_fact_fingerprint(COALESCE(payload->>'fact', payload->>'claim', ''))=$2 RETURNING id::text AS id`, [p.sourceId, current.fact_hash])).map(r => r.id);
       const gateReceipts = (await tx.executeRaw(`DELETE FROM write_gate_receipts WHERE (target_table='facts' AND target_id=ANY($1::text[]))
           OR (target_table='takes' AND target_id=ANY($2::text[])) OR (target_table='write_gate_holds' AND target_id=ANY($3::text[])) RETURNING 1`,
         [ids.map(String), plan.takes.map(t => String(t.id)), holdIds])).length;
-      const proposals = (await tx.executeRaw('DELETE FROM take_proposals WHERE source_id=$1 AND gbrain_fact_fingerprint(claim_text)=$2 RETURNING 1', [p.sourceId, current.fact_hash])).length;
+      const proposals = (await tx.executeRaw('DELETE FROM take_proposals WHERE source_id=$1 AND tenxbrain_fact_fingerprint(claim_text)=$2 RETURNING 1', [p.sourceId, current.fact_hash])).length;
       const notices = (await tx.executeRaw(`UPDATE core_edit_notices SET base_text=NULL WHERE source_id=$1 AND strpos(lower(base_text),$2)>0 RETURNING 1`,
         [p.sourceId, current.fact.toLowerCase()])).length;
       const facts = (await tx.executeRaw('DELETE FROM facts WHERE id=ANY($1::bigint[]) AND source_id=$2 RETURNING id', [ids, p.sourceId])).length;
@@ -661,7 +661,7 @@ export async function submitPurgeFactMutation(ctx: OperationContext, params: Rec
         FROM sources s LEFT JOIN persistence_source_bindings b ON b.source_id=s.id AND b.source_incarnation=s.incarnation
         CROSS JOIN (VALUES ('withdrawal-mirror'),('git'),('embedding')) AS k(kind)
         WHERE s.id=$2 ON CONFLICT(request_id,kind) DO NOTHING`, [admitted.id, p.sourceId, JSON.stringify({ version: 2, mode: 'purge',
-        commit_subject: `gbrain: purge fact ${token}`, commit_line: `purge fact ${token}`,
+        commit_subject: `tenxbrain: purge fact ${token}`, commit_line: `purge fact ${token}`,
         targets: pages.map(page => ({ slug: page.slug, page_id: Number(page.id), revision: page.knowledge_revision })) })]);
       counts = { facts, takes, chunks, page_versions: versions.redacted, pages: rewritten.length, persistence_requests: intents, persistence_effects: effectReasons,
         reason_purge_tombstones: reasonTombstones,

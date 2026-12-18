@@ -16,13 +16,13 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { VERSION } from '../src/version.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-build-drift-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-build-drift-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 const row = (over: { kind?: string; pid?: number; version?: string; renewedAgoMs?: number; mode?: string } = {}) => ({
   host_id: '00000000-0000-4000-8000-000000000001', pid: over.pid ?? 4242, nonce: `n-${over.pid ?? 4242}`, pid_ns: null, kind: over.kind ?? 'serve', mode: over.mode ?? 'full',
   started_at: '2026-10-14 05:00:00+00', renewed_at: '2026-10-14 12:00:00+00', restart_required: false, root_barrier_age_ms: null, pool: null,
-  host_json_path: '/srv/acme-example/.gbrain/persistence/host.json', persistence_home: '/srv/acme-example/.gbrain/persistence', minted_under: null,
+  host_json_path: '/srv/acme-example/.tenxbrain/persistence/host.json', persistence_home: '/srv/acme-example/.tenxbrain/persistence', minted_under: null,
   version: over.version ?? VERSION, boot_id: null, process_start: null, renewed_age_ms: String(over.renewedAgoMs ?? 2_000), age_ms: '25200000' });
 function stub(rows: unknown[], kind: 'postgres' | 'pglite' = 'postgres') {
   const sql: string[] = [];
@@ -32,7 +32,7 @@ function stub(rows: unknown[], kind: 'postgres' | 'pglite' = 'postgres') {
 async function runEntry(engine: BrainEngine): Promise<Check> {
   const entry = DOCTOR_CHECK_REGISTRY.find(e => e.emits.includes('serve_build_drift'));
   expect(entry).toBeDefined();
-  const checks = await withEnv({ GBRAIN_HOME: home }, () => entry!.run({ engine, args: [], only: null } as unknown as DoctorContext));
+  const checks = await withEnv({ TENX_HOME: home }, () => entry!.run({ engine, args: [], only: null } as unknown as DoctorContext));
   const check = (checks as Check[]).find(c => c.name === 'serve_build_drift');
   expect(check).toBeDefined();
   return check!;
@@ -51,7 +51,7 @@ describe('doctor serve_build_drift', () => {
     const fix = check.fix as { argv: string[]; verify: { argv: string[] }; actor: string };
     expect(fix.argv.length).toBeGreaterThan(0);
     expect(fix.actor).toBe('user');
-    expect(fix.verify.argv).toEqual(['gbrain', 'doctor', '--only', 'serve_build_drift', '--json']);
+    expect(fix.verify.argv).toEqual(['tenxbrain', 'doctor', '--only', 'serve_build_drift', '--json']);
     expect(sql).toHaveLength(1);
   });
 
@@ -87,12 +87,12 @@ describe('doctor serve_build_drift', () => {
     const older = () => stub([row({ version: '0.60.209.0' })]).engine;
     const linuxHome = join(home, 'linux'), macHome = join(home, 'mac');
     mkdirSync(join(linuxHome, '.config', 'systemd', 'user'), { recursive: true });
-    writeFileSync(join(linuxHome, '.config', 'systemd', 'user', 'gbrain-serve.service'), '[Unit]\n');
+    writeFileSync(join(linuxHome, '.config', 'systemd', 'user', 'tenxbrain-serve.service'), '[Unit]\n');
     mkdirSync(join(macHome, 'Library', 'LaunchAgents'), { recursive: true });
-    writeFileSync(join(macHome, 'Library', 'LaunchAgents', 'com.gbrain.serve.plist'), '<plist/>');
+    writeFileSync(join(macHome, 'Library', 'LaunchAgents', 'com.tenxbrain.serve.plist'), '<plist/>');
     const argv = async (service: { platform: string; home: string; uid: number }) => ((await serveBuildDriftCheck(older(), 'host', service)).fix as { argv: string[] }).argv;
-    expect(await argv({ platform: 'linux', home: linuxHome, uid: 1000 })).toEqual(['systemctl', '--user', 'restart', 'gbrain-serve.service']);
-    expect(await argv({ platform: 'darwin', home: macHome, uid: 501 })).toEqual(['launchctl', 'kickstart', '-k', 'gui/501/com.gbrain.serve']);
+    expect(await argv({ platform: 'linux', home: linuxHome, uid: 1000 })).toEqual(['systemctl', '--user', 'restart', 'tenxbrain-serve.service']);
+    expect(await argv({ platform: 'darwin', home: macHome, uid: 501 })).toEqual(['launchctl', 'kickstart', '-k', 'gui/501/com.tenxbrain.serve']);
     expect(await argv({ platform: 'linux', home: join(home, 'none'), uid: 1000 })).toEqual(['kill', '4242']);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * #7098: `gbrain sources mirror-readonly <id>` (#5409) was honored by managed
+ * #7098: `tenxbrain sources mirror-readonly <id>` (#5409) was honored by managed
  * publication but not by the legacy disk writers. On an unmanaged brain,
  * `sync --full` re-exported never-committed database pages into the mirror's
  * checkout, `brainstorm --save` wrote its page file there, and the fact fence,
@@ -7,7 +7,7 @@
  * gained local changes and its `git pull --ff-only` could stop.
  *
  * Protects: every legacy writer treats a mirror-readonly source like a clone
- * gbrain owns (#6946): the database write lands, the checkout is untouched
+ * tenxbrain owns (#6946): the database write lands, the checkout is untouched
  * (no modified or untracked file), and the outcome names `mirror_read_only`.
  * Seams: a plain git checkout registered as a source on an unmanaged brain,
  * imported with the real sync, then flagged with the real `mirror-readonly`
@@ -62,9 +62,9 @@ for (const flavor of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) 
 
   interface Mirror { root: string; alice: string; status(): string; sync(full?: boolean): Promise<string>; readOnly(): Promise<void> }
   async function withMirror(run: (m: Mirror) => Promise<void>): Promise<void> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-mirror-7098-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mirror-7098-'));
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         _resetWriteThroughCacheForTest();
         await resetPgliteState(engine as PGLiteEngine);
         const root = join(dir, 'mirror');

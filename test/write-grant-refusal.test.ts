@@ -1,5 +1,5 @@
 /**
- * GBRA-200 (HARN-1 gbrain-memory run): a write naming a source outside the caller's write grant used to answer
+ * GBRA-200 (HARN-1 tenxbrain-memory run): a write naming a source outside the caller's write grant used to answer
  * `scope_denied` with prose only, so a harness gave up. The refusal now names the sources the caller's own grant lets
  * it write (`writable_source_ids`) and, for remember, carries the same call aimed there as its fix. It never names a
  * source outside the grant (a federated read source included), and it is identical whether the named source exists.

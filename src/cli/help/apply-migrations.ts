@@ -1,12 +1,12 @@
-/** D3 curated help for `gbrain apply-migrations` (flags read by src/commands/apply-migrations.ts parseArgs). */
+/** D3 curated help for `tenxbrain apply-migrations` (flags read by src/commands/apply-migrations.ts parseArgs). */
 import type { CliHelpSpec } from '../command-table.ts';
 
 export const help: CliHelpSpec = {
   summary: 'Run pending migration orchestrators (schema, data and host-file migrations).',
   usage: [
-    'gbrain apply-migrations [--yes | --non-interactive] [--dry-run [--json]] [--list] [--mode always|pain_triggered|off]',
-    'gbrain apply-migrations --migration <vX.Y.Z> | --force-retry <vX.Y.Z> | --force-orchestrator | --force-schema | --force',
-    'gbrain apply-migrations --migration 0.53.0 --export-db-only --content-root <path> [--export-source <id>] --dry-run --json',
+    'tenxbrain apply-migrations [--yes | --non-interactive] [--dry-run [--json]] [--list] [--mode always|pain_triggered|off]',
+    'tenxbrain apply-migrations --migration <vX.Y.Z> | --force-retry <vX.Y.Z> | --force-orchestrator | --force-schema | --force',
+    'tenxbrain apply-migrations --migration 0.53.0 --export-db-only --content-root <path> [--export-source <id>] --dry-run --json',
   ].join('\n'),
   flags: [
     { name: '--yes', type: 'boolean', desc: 'Run without prompting (default mode pain_triggered); authorizes the Phase F autopilot install.', consent: ['persistent_install'] },
@@ -23,7 +23,7 @@ export const help: CliHelpSpec = {
     { name: '--force-all', type: 'boolean', desc: 'Both --force-orchestrator and --force-schema.' },
     { name: '--require-db', type: 'boolean', desc: 'Exit 1 when the database is unreachable instead of running the filesystem-only plan.' },
     { name: '--host-dir', type: 'string', desc: 'Include this directory in the host-file walk (default $HOME/.claude and $HOME/.openclaw).' },
-    { name: '--no-autopilot-install', type: 'boolean', desc: 'Skip the Phase F autopilot install (also GBRAIN_NO_AUTOPILOT_INSTALL=1).' },
+    { name: '--no-autopilot-install', type: 'boolean', desc: 'Skip the Phase F autopilot install (also TENX_NO_AUTOPILOT_INSTALL=1).' },
     { name: '--export-db-only', type: 'boolean', desc: 'Export DB-only content to markdown (needs --content-root and one backup choice).' },
     { name: '--content-root', type: 'string', desc: 'Directory the DB-only export writes into.' },
     { name: '--export-source', type: 'string', desc: 'Source id to export (default default).' },
@@ -33,9 +33,9 @@ export const help: CliHelpSpec = {
     { name: '--accept-reviewed-inventory', type: 'string', desc: 'With --migration 0.53.0: accept a skill-pack change the user reviewed, as <source>=<digest> from the conflict message (repeatable; a later edit changes the digest).' },
   ],
   examples: [
-    'gbrain apply-migrations --dry-run --json',
-    'gbrain apply-migrations --yes',
-    'gbrain apply-migrations --yes --no-autopilot-install',
-    'gbrain apply-migrations --force-retry 0.53.0',
+    'tenxbrain apply-migrations --dry-run --json',
+    'tenxbrain apply-migrations --yes',
+    'tenxbrain apply-migrations --yes --no-autopilot-install',
+    'tenxbrain apply-migrations --force-retry 0.53.0',
   ],
 };

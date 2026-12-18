@@ -24,23 +24,23 @@ describe('keyless fixture environment', () => {
     expect(env.UNRELATED_API_KEY).toBe('preserve');
     expect(env.PATH).toBe('/fixture/bin');
     expect(env.HOME).toBe('/fixture/home');
-    expect(env.GBRAIN_HOME).toBe('/fixture/home');
+    expect(env.TENX_HOME).toBe('/fixture/home');
   });
 
   test('explicit overrides are last and database policy belongs to the fixture', () => {
-    const parent = { OPENAI_API_KEY: 'ambient', DATABASE_URL: 'test-url', GBRAIN_DATABASE_URL: 'other-url' };
-    const env = keylessBrainEnv(parent, '/fixture/home', { OPENAI_API_KEY: 'explicit-test-key', GBRAIN_DATABASE_URL: undefined });
+    const parent = { OPENAI_API_KEY: 'ambient', DATABASE_URL: 'test-url', TENX_DATABASE_URL: 'other-url' };
+    const env = keylessBrainEnv(parent, '/fixture/home', { OPENAI_API_KEY: 'explicit-test-key', TENX_DATABASE_URL: undefined });
     expect(env.OPENAI_API_KEY).toBe('explicit-test-key');
     expect(env.DATABASE_URL).toBe('test-url');
-    expect(env.GBRAIN_DATABASE_URL).toBeUndefined();
-    expect(parent.GBRAIN_DATABASE_URL).toBe('other-url');
+    expect(env.TENX_DATABASE_URL).toBeUndefined();
+    expect(parent.TENX_DATABASE_URL).toBe('other-url');
   });
 
   test('no-env-file prevents cwd .env from restoring stripped provider state in children', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-provider-env-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-provider-env-'));
     try {
       writeFileSync(join(home, '.env'), 'OPENAI_API_KEY=synthetic-cwd-key\n');
-      const env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined });
+      const env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined });
       const probe = 'process.stdout.write(String(Boolean(process.env.OPENAI_API_KEY)))';
       const ordinary = spawnSync(process.execPath, ['--eval', probe], { cwd: home, env, encoding: 'utf8' });
       const isolated = spawnSync(process.execPath, ['--no-env-file', '--eval', probe], { cwd: home, env, encoding: 'utf8' });
@@ -60,7 +60,7 @@ describe('keyless fixture environment', () => {
     for (const keep of ['0', '1']) {
       const result = spawnSync(process.execPath, ['--no-env-file', '--eval', probe], {
         cwd: tmpdir(), encoding: 'utf8',
-        env: { ...process.env, ...synthetic, GBRAIN_TEST_KEEP_PROVIDER_KEYS: keep },
+        env: { ...process.env, ...synthetic, TENX_TEST_KEEP_PROVIDER_KEYS: keep },
       });
       expect(result.status).toBe(0);
       expect(JSON.parse(result.stdout)).toEqual(PROVIDER_ENV_KEYS.map(() => keep === '1'));
@@ -70,7 +70,7 @@ describe('keyless fixture environment', () => {
 
 describe('fixture failure diagnostics', () => {
   test('keeps operation, exit and error code while redacting credentials before truncation', () => {
-    const detail = 'code=permission_denied gbrain_cs_syntheticsecret Bearer synthetic-bearer ' +
+    const detail = 'code=permission_denied tenxbrain_cs_syntheticsecret Bearer synthetic-bearer ' +
       'client_secret=synthetic-secret {"access_token":"synthetic-token"} explicit-fixture-secret sk-synthetic-provider';
     const diagnostic = cliDiagnostic('put', { exitCode: 1, stdout: detail, stderr: '' }, ['explicit-fixture-secret']);
     expect(diagnostic).toContain('put: exit=1');

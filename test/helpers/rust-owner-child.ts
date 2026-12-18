@@ -1,5 +1,5 @@
 /**
- * A second process that OWNS a Rust brain, for test/backup-rust-roundtrip.test.ts: `gbrain backup create` in the test
+ * A second process that OWNS a Rust brain, for test/backup-rust-roundtrip.test.ts: `tenxbrain backup create` in the test
  * process then reaches the brain as a client of this owner. It answers one command per stdin line with `ok`:
  * `put <slug>` writes a page, `admit <uuid>` leaves a queued write request, `finish <uuid>` cancels it, `quit` exits.
  * Arguments: <addon path> <brain dir>.
@@ -9,7 +9,7 @@ import { openRustEngine } from '../../src/core/rust-engine.ts';
 import type { RustStore } from '../../src/core/rust-engine/store.ts';
 
 const [addonPath, dir] = process.argv.slice(2) as [string, string];
-const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: addonPath } });
+const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: addonPath } });
 const engine = openRustEngine({ addon, databasePath: dir });
 await engine.connect({ engine: 'rust', database_path: dir } as never);
 if (engine.ownerRole !== 'owner') throw new Error(`expected to own the brain, got ${engine.ownerRole}`);

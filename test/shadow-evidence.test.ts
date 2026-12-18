@@ -35,7 +35,7 @@ manifestIsRunningBuild();
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-shadow-evidence-agg-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-evidence-agg-')); dirs.push(d); return d; };
 
 const NOW = new Date('2026-11-30T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -127,14 +127,14 @@ describe('evidence epoch manifest', () => {
   });
 });
 
-const BUILD: EpochBuild = { gbrain_commit: 'a'.repeat(40), gbrain_version: '1.2.3', addon_target: 'linux-x64-glibc' };
+const BUILD: EpochBuild = { tenxbrain_commit: 'a'.repeat(40), tenxbrain_version: '1.2.3', addon_target: 'linux-x64-glibc' };
 
 describe('epoch build fields', () => {
   test('recorded when the epoch starts, kept by an unrelated update, replaced only by a new epoch', () => {
     const dir = tmp();
     const first = ensureEpoch(dir, INPUTS, STARTED, BUILD);
     expect(first.build).toEqual(BUILD);
-    const updated = { gbrain_commit: 'b'.repeat(40), gbrain_version: '1.2.4', addon_target: 'linux-x64-glibc' };
+    const updated = { tenxbrain_commit: 'b'.repeat(40), tenxbrain_version: '1.2.4', addon_target: 'linux-x64-glibc' };
     expect(ensureEpoch(dir, INPUTS, STARTED + DAY, updated)).toEqual(first); // the same epoch: its build is not rewritten
     expect(readEpoch(dir)!.build).toEqual(BUILD);
     const next = ensureEpoch(dir, { ...INPUTS, comparator_version: 2 }, STARTED + 2 * DAY, updated);
@@ -151,26 +151,26 @@ describe('epoch build fields', () => {
     expect(status(b, { epoch: readEpoch(b) }).evidence!.build).toBeUndefined();
     expect(renderEvidenceStatus(status(b)).join('\n')).toContain('build: not recorded');
     expect(status(a).evidence!.build).toEqual(BUILD);
-    expect(renderEvidenceStatus(status(a)).join('\n')).toContain(`commit ${'a'.repeat(40)}, gbrain 1.2.3, addon target linux-x64-glibc`);
+    expect(renderEvidenceStatus(status(a)).join('\n')).toContain(`commit ${'a'.repeat(40)}, tenxbrain 1.2.3, addon target linux-x64-glibc`);
   });
 
   test('a malformed build in the manifest reads as no build', () => {
     const dir = tmp();
     ensureEpoch(dir, INPUTS, STARTED, BUILD);
     const path = join(dir, 'evidence', 'epoch.json');
-    writeFileSync(path, readFileSync(path, 'utf8').replace('"gbrain_version": "1.2.3"', '"gbrain_version": 7'));
+    writeFileSync(path, readFileSync(path, 'utf8').replace('"tenxbrain_version": "1.2.3"', '"tenxbrain_version": 7'));
     expect(readEpoch(dir)!.build).toBeUndefined();
   });
 
-  test('the commit is the one a release build stamps with --define GBRAIN_BUILD_COMMIT; an unstamped run, or a malformed stamp, has none', () => {
+  test('the commit is the one a release build stamps with --define TENX_BUILD_COMMIT; an unstamped run, or a malformed stamp, has none', () => {
     const script = join(tmp(), 'build.ts');
     writeFileSync(script, `import { currentBuild } from ${JSON.stringify(join(import.meta.dir, '..', 'src', 'shadow', 'evidence-epoch.ts'))};\nconsole.log(JSON.stringify(currentBuild()));\n`);
     const run = (define: string[]) => spawnSync(process.execPath, ['run', ...define, script], { encoding: 'utf8' });
-    const stamped = run(['--define', `GBRAIN_BUILD_COMMIT="${'f'.repeat(40)}"`]);
-    expect(JSON.parse(stamped.stdout).gbrain_commit).toBe('f'.repeat(40));
-    expect(JSON.parse(run([]).stdout).gbrain_commit).toBeNull();
-    expect(JSON.parse(run(['--define', 'GBRAIN_BUILD_COMMIT="not-a-sha"']).stdout).gbrain_commit).toBeNull();
-    expect(currentBuild().gbrain_commit).toBeNull(); // this test process is unstamped
+    const stamped = run(['--define', `TENX_BUILD_COMMIT="${'f'.repeat(40)}"`]);
+    expect(JSON.parse(stamped.stdout).tenxbrain_commit).toBe('f'.repeat(40));
+    expect(JSON.parse(run([]).stdout).tenxbrain_commit).toBeNull();
+    expect(JSON.parse(run(['--define', 'TENX_BUILD_COMMIT="not-a-sha"']).stdout).tenxbrain_commit).toBeNull();
+    expect(currentBuild().tenxbrain_commit).toBeNull(); // this test process is unstamped
   });
 });
 
@@ -494,7 +494,7 @@ describe('through the status command, the report and the readiness evaluator', (
   test('status --json carries the manifest epoch and the evidence fields, no recall before it is scored; the text status prints the dates', async () => {
     const home = tmp();
     const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const dir = shadowDirFor(shadowBrainKey(config)!);
       mkdirSync(dir, { recursive: true });
       writeShadowState(dir, { version: SHADOW_STATE_VERSION, enabled: true, started_at: 'x', sample_rate: 0.1, queue_bound: 1, plan_hash: 'h', brain: 'b', primary_engine: 'pglite' });

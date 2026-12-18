@@ -1,9 +1,9 @@
 /**
- * GBRA-431: the /mcp rate limits and body cap SECURITY.md documents are enforced by `gbrain serve --http`.
+ * GBRA-431: the /mcp rate limits and body cap SECURITY.md documents are enforced by `tenxbrain serve --http`.
  *
- * 1. Protects: with GBRAIN_HTTP_RATE_LIMIT_IP set, POST /mcp answers 429 with Retry-After once an address spends its
- *    bucket, before any token lookup; with GBRAIN_HTTP_RATE_LIMIT_TOKEN set, an authenticated token is throttled the
- *    same way; GBRAIN_HTTP_MAX_BODY_BYTES caps the request body (413). With none set the server keeps its unlimited
+ * 1. Protects: with TENX_HTTP_RATE_LIMIT_IP set, POST /mcp answers 429 with Retry-After once an address spends its
+ *    bucket, before any token lookup; with TENX_HTTP_RATE_LIMIT_TOKEN set, an authenticated token is throttled the
+ *    same way; TENX_HTTP_MAX_BODY_BYTES caps the request body (413). With none set the server keeps its unlimited
  *    rate and 4 MiB body default.
  * 2. Fails when: a set limit is ignored (the settings only reached the legacy transport, which no command starts), or
  *    an unset one starts throttling.
@@ -15,7 +15,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { legacyToken, rpc, startServeHttp } from './helpers/live-mcp-servers.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const UNSET = { GBRAIN_HTTP_RATE_LIMIT_IP: undefined, GBRAIN_HTTP_RATE_LIMIT_TOKEN: undefined, GBRAIN_HTTP_MAX_BODY_BYTES: undefined };
+const UNSET = { TENX_HTTP_RATE_LIMIT_IP: undefined, TENX_HTTP_RATE_LIMIT_TOKEN: undefined, TENX_HTTP_MAX_BODY_BYTES: undefined };
 
 describe('serve --http enforces the /mcp limits the operator sets', () => {
   let engine: PGLiteEngine;
@@ -28,8 +28,8 @@ describe('serve --http enforces the /mcp limits the operator sets', () => {
   });
   const listTools = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
 
-  test('GBRAIN_HTTP_RATE_LIMIT_IP throttles an address before the token lookup', async () => {
-    await withEnv({ ...UNSET, GBRAIN_HTTP_RATE_LIMIT_IP: '5' }, async () => {
+  test('TENX_HTTP_RATE_LIMIT_IP throttles an address before the token lookup', async () => {
+    await withEnv({ ...UNSET, TENX_HTTP_RATE_LIMIT_IP: '5' }, async () => {
       const app = await startServeHttp(engine);
       try {
         const statuses: number[] = [];
@@ -42,8 +42,8 @@ describe('serve --http enforces the /mcp limits the operator sets', () => {
     });
   }, 120_000);
 
-  test('GBRAIN_HTTP_RATE_LIMIT_TOKEN throttles one token and leaves another alone', async () => {
-    await withEnv({ ...UNSET, GBRAIN_HTTP_RATE_LIMIT_TOKEN: '5' }, async () => {
+  test('TENX_HTTP_RATE_LIMIT_TOKEN throttles one token and leaves another alone', async () => {
+    await withEnv({ ...UNSET, TENX_HTTP_RATE_LIMIT_TOKEN: '5' }, async () => {
       const app = await startServeHttp(engine);
       try {
         const [busy, quiet] = [await legacyToken(engine, ['read']), await legacyToken(engine, ['read'])];
@@ -55,8 +55,8 @@ describe('serve --http enforces the /mcp limits the operator sets', () => {
     });
   }, 120_000);
 
-  test('GBRAIN_HTTP_MAX_BODY_BYTES caps the request body', async () => {
-    await withEnv({ ...UNSET, GBRAIN_HTTP_MAX_BODY_BYTES: String(1024 * 1024) }, async () => {
+  test('TENX_HTTP_MAX_BODY_BYTES caps the request body', async () => {
+    await withEnv({ ...UNSET, TENX_HTTP_MAX_BODY_BYTES: String(1024 * 1024) }, async () => {
       const app = await startServeHttp(engine);
       try {
         const token = await legacyToken(engine, ['read']);
@@ -68,7 +68,7 @@ describe('serve --http enforces the /mcp limits the operator sets', () => {
   }, 120_000);
 
   test('a body cap that is not a whole number of bytes is ignored, not read as a tiny cap', async () => {
-    await withEnv({ ...UNSET, GBRAIN_HTTP_MAX_BODY_BYTES: '4MiB' }, async () => {
+    await withEnv({ ...UNSET, TENX_HTTP_MAX_BODY_BYTES: '4MiB' }, async () => {
       const app = await startServeHttp(engine);
       try {
         const token = await legacyToken(engine, ['read']);

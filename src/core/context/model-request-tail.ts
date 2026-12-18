@@ -9,8 +9,8 @@
  * model fields, and fails safe (applied: false, zero throw) on unknown shapes.
  */
 
-export const TURN_TAIL_OPEN_TAG = '<gbrain_turn_context>';
-export const TURN_TAIL_CLOSE_TAG = '</gbrain_turn_context>';
+export const TURN_TAIL_OPEN_TAG = '<tenxbrain_turn_context>';
+export const TURN_TAIL_CLOSE_TAG = '</tenxbrain_turn_context>';
 
 /** Protected request keys OpenClaw before_model_request forbids mutating. */
 export const MODEL_REQUEST_PROTECTED_FIELDS = [
@@ -62,10 +62,10 @@ function isPlainRecord(value: unknown): value is PlainRecord {
  */
 export function escapeTurnTailTagCollisions(raw: string): string {
   if (typeof raw !== 'string') return '';
-  return raw.replace(/<(\/?gbrain_turn_context)(?=[\s>/]|$)/gi, '&lt;$1');
+  return raw.replace(/<(\/?tenxbrain_turn_context)(?=[\s>/]|$)/gi, '&lt;$1');
 }
 
-/** Wrap non-empty dynamic turn context in escaped <gbrain_turn_context> tags. */
+/** Wrap non-empty dynamic turn context in escaped <tenxbrain_turn_context> tags. */
 export function formatEphemeralTurnTail(rawBody: string): string {
   if (typeof rawBody !== 'string') return '';
   const trimmed = rawBody.trim();

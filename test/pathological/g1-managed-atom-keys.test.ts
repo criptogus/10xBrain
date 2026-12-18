@@ -51,7 +51,7 @@ const said = (label: string) => (label + ': the team ships small changes, measur
 for (const { backend, databaseUrl } of pathologicalArms()) {
   describe('GBRA-161 PR 1b managed atom keys and adoption (' + backend + ')', () => {
     test('probe 5: one file name in two folders is two keys; re-extracting one leaves the other alone', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-g1-keys-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g1-keys-'));
       try {
         const corpus = join(dir, 'corpus');
         const a = join(corpus, 'team-a', '2026-09-07-standup.txt');
@@ -74,7 +74,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
     }, 240_000);
 
     test('probe 6: a transcript moved between runs keeps its key and its next re-extraction retires the old atoms', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-g1-rename-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g1-rename-'));
       try {
         const corpus = join(dir, 'corpus');
         const before = join(corpus, '2026-09-07-standup.txt');

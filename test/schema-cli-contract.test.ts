@@ -4,7 +4,7 @@
 // --json; the experimental-tier verbs tag that envelope `tier:
 // 'experimental'`; the engine-backed verbs honor --source, --source-id and
 // their `=` forms. Each case runs the real dispatcher against a temporary
-// GBRAIN_HOME with a file-backed PGLite brain.
+// TENX_HOME with a file-backed PGLite brain.
 
 import { describe, test, expect, spyOn, beforeAll, afterAll } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,8 +17,8 @@ import { withEnv } from './helpers/with-env.ts';
 let home: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-schema-contract-'));
-  const brain = join(home, '.gbrain');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-contract-'));
+  const brain = join(home, '.tenxbrain');
   mkdirSync(brain, { recursive: true });
   const databasePath = join(brain, 'brain.pglite');
   writeFileSync(join(brain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath }));
@@ -43,7 +43,7 @@ async function runJson(args: string[]): Promise<{ json: Record<string, unknown>;
   const err = spyOn(console, 'error').mockImplementation(() => {});
   const exit = spyOn(process, 'exit').mockImplementation(((code?: number) => { exitCode = code; throw new Error('__exit__'); }) as never);
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined }, () => runSchema(args));
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined }, () => runSchema(args));
   } catch (e) {
     if ((e as Error).message !== '__exit__') throw e;
   } finally {
@@ -60,14 +60,14 @@ describe('v0.39 T6 — schema CLI contract', () => {
     { args: ['suggest'], experimental: false },
     { args: ['review-candidates'], experimental: false },
     { args: ['init', 'contract-pack'], experimental: true },
-    { args: ['fork', 'gbrain-base', 'contract-fork'], experimental: true },
+    { args: ['fork', 'tenxbrain-base', 'contract-fork'], experimental: true },
     { args: ['edit', 'contract-fork'], experimental: true },
-    { args: ['diff', 'gbrain-base', 'contract-fork'], experimental: true },
+    { args: ['diff', 'tenxbrain-base', 'contract-fork'], experimental: true },
     { args: ['graph'], experimental: true },
     { args: ['lint'], experimental: false },
     { args: ['explain', 'writing'], experimental: true },
     { args: ['review-orphans'], experimental: false },
-    { args: ['downgrade', '--to', 'gbrain-base'], experimental: false },
+    { args: ['downgrade', '--to', 'tenxbrain-base'], experimental: false },
     { args: ['usage'], experimental: false },
   ];
 
@@ -91,7 +91,7 @@ describe('v0.39 T6 — schema CLI contract', () => {
   }, 60_000);
 
   test('schema usage reports and tags exactly the D14 experimental verbs', async () => {
-    const auditDir = mkdtempSync(join(tmpdir(), 'gbrain-schema-usage-'));
+    const auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-usage-'));
     try {
       const ts = new Date().toISOString();
       writeFileSync(join(auditDir, 'schema-events-fixture.jsonl'), ['init', 'explain', 'lint', 'detect']
@@ -99,7 +99,7 @@ describe('v0.39 T6 — schema CLI contract', () => {
       const lines: string[] = [];
       const spy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => { lines.push(args.map(String).join(' ')); });
       try {
-        await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+        await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
           await runSchema(['usage', '--json']);
           const json = JSON.parse(lines.join('\n'));
           expect([...json.experimental_verbs].sort()).toEqual(['diff', 'edit', 'explain', 'fork', 'graph', 'init']);

@@ -156,7 +156,7 @@ describe('a sampled typed member outside the write map is counted under the tabl
 describe('a family named for a table is counted as its own number, whatever the table is called', () => {
   const dirs: string[] = [];
   afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
-  const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-write-family-')); dirs.push(d); return d; };
+  const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-write-family-')); dirs.push(d); return d; };
 
   // A raw statement can name any table, including one called like an Object property; its count must start at 0 and the
   // saved tally must stay readable, or every later replay stops and criterion 5 never reads a count.

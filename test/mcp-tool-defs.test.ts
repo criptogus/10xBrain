@@ -178,27 +178,27 @@ describe('buildToolDefs', () => {
     }
   });
 
-  test('GBRAIN_MCP_INSTRUCTIONS carries the same put_page contract phrases (triple-home tie)', async () => {
+  test('TENX_MCP_INSTRUCTIONS carries the same put_page contract phrases (triple-home tie)', async () => {
     // The whole-page-replacement contract lives in THREE client-visible homes:
     // the put_page tool description, its content-param description (both
     // pinned above), and the initialize-handshake instructions. A client that
     // reads only the instructions must get the same guidance — this ties the
     // third home to the same phrase set so they cannot drift apart.
-    const { GBRAIN_MCP_INSTRUCTIONS } = await import('../src/mcp/instructions.ts');
+    const { TENX_MCP_INSTRUCTIONS } = await import('../src/mcp/instructions.ts');
     for (const phrase of [
       'REPLACES the entire page',
       'not a partial edit',
       'get_page',
       'include_content:true',
     ]) {
-      expect(GBRAIN_MCP_INSTRUCTIONS).toContain(phrase);
+      expect(TENX_MCP_INSTRUCTIONS).toContain(phrase);
     }
   });
 
   test('delete_page / restore_page descriptions disclose the on-disk file side effect (#4829)', async () => {
     // delete_page unlinks the page's markdown file from the source working tree
     // (#4022, so a sync can't resurrect it) and restore_page re-renders it.
-    // op.description is the single home for the MCP tool def, `gbrain delete
+    // op.description is the single home for the MCP tool def, `tenxbrain delete
     // --help`, and the TOOL_CATALOG cell (first sentence only) — so the side
     // effect must be in the description AND lead it.
     const { firstSentence } = await import('../src/mcp/tool-catalog.ts');

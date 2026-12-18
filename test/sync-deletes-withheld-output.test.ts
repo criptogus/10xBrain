@@ -39,7 +39,7 @@ function renderHoldNotes(result: SyncResult): string[] {
   return lines;
 }
 
-describe('gbrain sync surfaces deletes_withheld in human output and JSON envelopes (#9878)', () => {
+describe('tenxbrain sync surfaces deletes_withheld in human output and JSON envelopes (#9878)', () => {
   test('first trip, idle tick, changed withheld set, and valve release', () => managedBrain(async ({ engine, root }) => {
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
     await engine.setConfig('sync.max_deletes', '1');
@@ -60,8 +60,8 @@ describe('gbrain sync surfaces deletes_withheld in human output and JSON envelop
 
     const firstHuman = renderSync(first);
     expect(firstHuman).toContain('Withheld 2 delete(s) of 6 file-backed page(s)');
-    expect(firstHuman).toContain('GBRAIN_ALLOW_MASS_RECONCILE=1 gbrain sync --source default');
-    expect(firstHuman).toContain('gbrain sync status --source default');
+    expect(firstHuman).toContain('TENX_ALLOW_MASS_RECONCILE=1 tenxbrain sync --source default');
+    expect(firstHuman).toContain('tenxbrain sync status --source default');
 
     const firstAll = renderHoldNotes(first);
     expect(firstAll.some(l => l.includes('Withheld 2 delete(s)'))).toBe(true);
@@ -77,8 +77,8 @@ describe('gbrain sync surfaces deletes_withheld in human output and JSON envelop
     });
     expect(envWithheld.fix).toMatchObject({
       next: 'ask_user',
-      argv: ['gbrain', 'sync', '--source', 'default', '--dry-run', '--json'],
-      verify: { argv: ['gbrain', 'sync', 'status', '--source', 'default', '--json'] },
+      argv: ['tenxbrain', 'sync', '--source', 'default', '--dry-run', '--json'],
+      verify: { argv: ['tenxbrain', 'sync', 'status', '--source', 'default', '--json'] },
     });
 
     // 2. Follow-up idle tick while the same set stays withheld.
@@ -100,7 +100,7 @@ describe('gbrain sync surfaces deletes_withheld in human output and JSON envelop
     expect(changed.deletes_withheld?.set_hash).not.toBe(first.deletes_withheld?.set_hash);
 
     // 4. Release the valve -> deletes land and deletes_withheld clears.
-    const released = await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, () => performManagedSync(engine, OPTS));
+    const released = await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, () => performManagedSync(engine, OPTS));
     expect(released.deleted).toBe(3);
     expect(released.deletes_withheld).toBeUndefined();
     const statusAfter = await readSyncStatus(engine, 'default');
@@ -119,7 +119,7 @@ describe('gbrain sync surfaces deletes_withheld in human output and JSON envelop
       trip: 'max_deletes' as const,
       caps: { maxDeletes: 1, maxDeleteRatio: 0.5 },
       newly_withheld: true,
-      fix: { ask_user: true as const, argv: ['gbrain', 'sync', '--source', 'default', '--dry-run', '--json'], consent: [], actor: 'user' as const, requires_exclusive: false, why: 'test' },
+      fix: { ask_user: true as const, argv: ['tenxbrain', 'sync', '--source', 'default', '--dry-run', '--json'], consent: [], actor: 'user' as const, requires_exclusive: false, why: 'test' },
     };
     const first: SyncResult = {
       status: 'synced', fromCommit: 'aaa', toCommit: 'bbb', added: 0, modified: 1, deleted: 0, renamed: 0,

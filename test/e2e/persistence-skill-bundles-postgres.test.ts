@@ -7,9 +7,9 @@ import { requirePostgresTestDatabase } from '../helpers/test-backends.ts';
 requirePostgresTestDatabase();
 
 test('shared skill persistence parity and independent crash recovery on Postgres', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-bundle-parity-e2e-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-bundle-parity-e2e-'));
   const child = Bun.spawn([process.execPath, 'test', 'test/persistence-skill-bundles.serial.test.ts', 'test/persistence-skill-crash.slow.test.ts'], {
-    cwd: join(import.meta.dir, '../..'), env: { ...process.env, GBRAIN_HOME: home, GBRAIN_TEST_ALLOW_DATABASE_URL: '1', GBRAIN_TEST_BACKEND: 'postgres' },
+    cwd: join(import.meta.dir, '../..'), env: { ...process.env, TENX_HOME: home, TENX_TEST_ALLOW_DATABASE_URL: '1', TENX_TEST_BACKEND: 'postgres' },
     stdout: 'pipe', stderr: 'pipe',
   });
   const timer = setTimeout(() => child.kill('SIGKILL'), 360_000);

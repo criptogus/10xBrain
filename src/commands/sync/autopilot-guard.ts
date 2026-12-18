@@ -1,6 +1,6 @@
 /**
- * Non-blocking guard for bare `gbrain sync` (and lock-contended `--source` runs)
- * when a live `gbrain autopilot` daemon is already keeping the brain synced.
+ * Non-blocking guard for bare `tenxbrain sync` (and lock-contended `--source` runs)
+ * when a live `tenxbrain autopilot` daemon is already keeping the brain synced.
  *
  * Fails open on every non-live or uncertain state (no autopilot, dead/foreign PID,
  * stale heartbeat, paused/disabled daemon, mounted brain host-lock check,
@@ -25,8 +25,8 @@ import {
   readProcessCommand,
   type AutopilotLockProbeDeps,
 } from '../../core/autopilot-lock.ts';
-import { configDir, loadConfig, loadConfigFileOnly, type GBrainConfig } from '../../core/config.ts';
-import { readGbrainEnvFileValues } from '../../core/gbrain-env-file.ts';
+import { configDir, loadConfig, loadConfigFileOnly, type TenxBrainConfig } from '../../core/config.ts';
+import { readtenxbrainEnvFileValues } from '../../core/tenxbrain-env-file.ts';
 import { databaseUrlFingerprint } from '../../core/autopilot-heartbeat.ts';
 import { resolveBrainId } from '../../core/brain-resolver.ts';
 import { getCliOptions } from '../../core/cli-options.ts';
@@ -150,7 +150,7 @@ export interface PreconnectGuardDeps {
 }
 
 /**
- * True only for bare unscoped `gbrain sync` (zero flags, or `--json` only).
+ * True only for bare unscoped `tenxbrain sync` (zero flags, or `--json` only).
  * Any scoping, execution-mode, recovery, deadline, or `--foreground` flag
  * returns false so explicit caller intent is always honored.
  */
@@ -194,21 +194,21 @@ function formatAutopilotNextCommands(
 } {
   const b = brainFlagPrefix(brain);
   const statusCmd = hasSourceTarget && sourceId
-    ? `gbrain ${b}sync status --source ${sourceId} --json`
-    : `gbrain ${b}status --section sync --json`;
+    ? `tenxbrain ${b}sync status --source ${sourceId} --json`
+    : `tenxbrain ${b}status --section sync --json`;
   const statusShort = hasSourceTarget && sourceId
-    ? `gbrain ${b}sync status --source ${sourceId}`
-    : `gbrain ${b}status --section sync`;
-  const jobsCmd = `gbrain ${b}jobs list --name sync --json`;
-  const jobsShort = `gbrain ${b}jobs list --name sync`;
-  const verifyCmd = `gbrain ${b}get <slug>`;
+    ? `tenxbrain ${b}sync status --source ${sourceId}`
+    : `tenxbrain ${b}status --section sync`;
+  const jobsCmd = `tenxbrain ${b}jobs list --name sync --json`;
+  const jobsShort = `tenxbrain ${b}jobs list --name sync`;
+  const verifyCmd = `tenxbrain ${b}get <slug>`;
   const foregroundCmd = hasSourceTarget && sourceId
-    ? `gbrain ${b}sync --foreground --source ${sourceId}`
-    : `gbrain ${b}sync --foreground`;
+    ? `tenxbrain ${b}sync --foreground --source ${sourceId}`
+    : `tenxbrain ${b}sync --foreground`;
   const checkLine = `  Check fast:   ${statusShort}  |  ${jobsShort}  |  ${verifyCmd}`;
   const overrideLine = hasSourceTarget && sourceId
-    ? `  Run inline:   gbrain ${b}sync --foreground  (or target one source: gbrain ${b}sync --foreground --source ${sourceId})`
-    : `  Run inline:   gbrain ${b}sync --foreground  (or target one source: gbrain ${b}sync --foreground --source <id>)`;
+    ? `  Run inline:   tenxbrain ${b}sync --foreground  (or target one source: tenxbrain ${b}sync --foreground --source ${sourceId})`
+    : `  Run inline:   tenxbrain ${b}sync --foreground  (or target one source: tenxbrain ${b}sync --foreground --source <id>)`;
   return { statusCmd, jobsCmd, verifyCmd, foregroundCmd, checkLine, overrideLine };
 }
 
@@ -240,9 +240,9 @@ function resolvePersistedPostgresHostConfig(deps: LiveAutopilotGuardDeps): {
   const fileCfg = deps.hostFileConfig !== undefined ? deps.hostFileConfig : loadConfigFileOnly();
   const envFileValues = deps.hostEnvFile !== undefined
     ? deps.hostEnvFile
-    : (deps.hostFileConfig !== undefined ? null : readGbrainEnvFileValues(configDir));
+    : (deps.hostFileConfig !== undefined ? null : readtenxbrainEnvFileValues(configDir));
   const envFileUrl = envFileValues
-    ? (envFileValues.GBRAIN_DATABASE_URL?.trim() || envFileValues.DATABASE_URL?.trim() || null)
+    ? (envFileValues.TENX_DATABASE_URL?.trim() || envFileValues.DATABASE_URL?.trim() || null)
     : null;
   const fileUrl = fileCfg?.database_url?.trim() || null;
   const configuredEngine = fileCfg?.engine as BrainEngine['kind'] | undefined;
@@ -358,7 +358,7 @@ async function localAutopilotMatchesPostgresEngine(
     return Boolean(brainIdProbe.ok && brainIdProbe.value && brainIdProbe.value === localResult.brain_id);
   }
 
-  // Tier 2: Persisted host config (~/.gbrain/.env + ~/.gbrain/config.json) for pre-restart/legacy daemons.
+  // Tier 2: Persisted host config (~/.tenxbrain/.env + ~/.tenxbrain/config.json) for pre-restart/legacy daemons.
   const persisted = resolvePersistedPostgresHostConfig(deps);
   if (persisted.conflictingEngine) return false;
   if (persisted.url) {
@@ -409,7 +409,7 @@ async function resolveLocalAutopilotForEngine(
   }
 
   // Always preserve non-live local status (paused/disabled/stale_heartbeat/dead_pid) so
-  // isRejectedLocalResident blocks this GBRAIN_HOME's own DB notifier row even on
+  // isRejectedLocalResident blocks this TENX_HOME's own DB notifier row even on
   // env-overridden Postgres hosts where config.json holds another engine or URL.
   if (!localResult.live) {
     return { applicable: true, localResult };
@@ -605,9 +605,9 @@ export async function detectLiveAutopilotForSync(
 
 /**
  * Pre-connect fast path for PGLite host brains whose exclusive DB lock is
- * currently held by a live local `gbrain autopilot` daemon. Runs before
+ * currently held by a live local `tenxbrain autopilot` daemon. Runs before
  * `maybeDelegateSyncToPersistence` / `connectEngine` in `src/cli/main.ts` so
- * bare `gbrain sync` returns immediately instead of blocking in `runDrain` or
+ * bare `tenxbrain sync` returns immediately instead of blocking in `runDrain` or
  * failing on the exclusive PGLite file lock.
  */
 function extractAutopilotRepoFromCommand(command: string | null): string | null {
@@ -639,16 +639,16 @@ function cwdMatchesAutopilotRepoRoot(cwd: string, repoPath: string): boolean {
 }
 
 export async function maybeHandlePreconnectLiveAutopilotBareSync(
-  hostConfig: GBrainConfig | null,
+  hostConfig: TenxBrainConfig | null,
   args: string[],
   deps: PreconnectGuardDeps = {},
 ): Promise<boolean> {
   if (!isBareSyncArgs(args)) return false;
   const env = deps.env ?? process.env;
-  if (env.GBRAIN_SOURCE) return false;
+  if (env.TENX_SOURCE) return false;
   const cwd = deps.cwd ?? process.cwd();
   try {
-    const engineFreeSource = resolveSourceIdEngineFree(null, cwd, { env: env.GBRAIN_SOURCE });
+    const engineFreeSource = resolveSourceIdEngineFree(null, cwd, { env: env.TENX_SOURCE });
     if (engineFreeSource) return false;
   } catch { // silent-read-ok: fail open to normal CLI path so invalid source env/dotfile surfaces its refusal
     return false;
@@ -666,7 +666,7 @@ export async function maybeHandlePreconnectLiveAutopilotBareSync(
 
   // Confirm cwd is the exact repo root this PGLite autopilot syncs.
   // Subdirectories could be separately registered scoped sources (#4342) without a
-  // .gbrain-source file, and separate checkouts/unknown daemon repos cannot be verified
+  // .tenxbrain-source file, and separate checkouts/unknown daemon repos cannot be verified
   // without opening the DB; fail open on all of them instead of exiting 0.
   const autopilotRepoPath = local.repo_path
     ?? extractAutopilotRepoFromCommand((deps.lockProbeDeps?.readProcessCommand ?? readProcessCommand)(local.pid));
@@ -761,7 +761,7 @@ async function hasQueueWorkerForAutopilot(
     return true;
   }
 
-  // 2. Local worker registry confirms a live `gbrain jobs work` process on queue 'default'
+  // 2. Local worker registry confirms a live `tenxbrain jobs work` process on queue 'default'
   //    for this brain (covers standalone, supervised, and autopilot-spawned workers).
   if (
     deps.readWorkers !== undefined
@@ -803,7 +803,7 @@ const toIso = (v: Date | string | null | undefined): string | null => {
 };
 
 /**
- * Intercepts bare `gbrain sync` (with optional `--json`) when a live autopilot
+ * Intercepts bare `tenxbrain sync` (with optional `--json`) when a live autopilot
  * daemon or autopilot notifier resident is actively syncing the resolved source.
  * Returns true when handled (caller returns exit 0); false falls through to normal sync.
  */
@@ -816,7 +816,7 @@ export async function maybeHandleLiveAutopilotBareSync(
   // Engines without raw_sql (e.g., Rust) cannot read SQL notifier/source tables; fail open cleanly.
   if (!hasCapability(engine, 'raw_sql')) return false;
 
-  // Fail open on source resolution errors (e.g., invalid GBRAIN_SOURCE) so the
+  // Fail open on source resolution errors (e.g., invalid TENX_SOURCE) so the
   // normal CLI path surfaces its canonical refusal instead of substituting 'default'.
   const resolvedProbe = await probeRead(async () => {
     const { resolveSourceWithTier } = await import('../../core/source-resolver.ts');
@@ -1181,11 +1181,11 @@ export async function maybeHandleAutopilotLeaseContention(
   serr(
     `[sync] source ${input.sourceId} is already being synced by ${who} while autopilot is live; `
     + 'recorded a wanted marker and returning immediately instead of waiting. '
-    + `Check gbrain ${b}sync status --source ${input.sourceId}, or pass --foreground or --timeout <dur> to wait.`,
+    + `Check tenxbrain ${b}sync status --source ${input.sourceId}, or pass --foreground or --timeout <dur> to wait.`,
   );
 
   const brainArgv = activeBrain ? ['--brain', activeBrain] : [];
   return leaseHeldResult(input.sourceId, holder, {
-    resumeArgv: ['gbrain', ...brainArgv, 'sync', '--foreground', '--source', input.sourceId],
+    resumeArgv: ['tenxbrain', ...brainArgv, 'sync', '--foreground', '--source', input.sourceId],
   });
 }

@@ -4,17 +4,17 @@
  * (doctor, onboard, features, jobs): the file-plane `embedding_disabled`
  * sentinel, or the DB-plane row init also writes. Never throws.
  */
-import { loadConfig, type GBrainConfig } from './config.ts';
+import { loadConfig, type TenxBrainConfig } from './config.ts';
 import type { BrainEngine } from './engine.ts';
 
-let readConsumerConfig: ((engine: BrainEngine) => GBrainConfig | undefined) | null = null;
+let readConsumerConfig: ((engine: BrainEngine) => TenxBrainConfig | undefined) | null = null;
 
 /**
  * persistence/service.ts registers its consumer-config reader as it loads. A
  * process that never loaded it runs no persistence consumer, so a read-only
  * command (search, query) never pays for that module graph here.
  */
-export function registerPersistenceConsumerConfig(read: (engine: BrainEngine) => GBrainConfig | undefined): void {
+export function registerPersistenceConsumerConfig(read: (engine: BrainEngine) => TenxBrainConfig | undefined): void {
   readConsumerConfig = read;
 }
 
@@ -46,7 +46,7 @@ export function embeddingSendBlocked(engine?: { getConfig(key: string): Promise<
  * (file or DB plane). A brain keyless by choice never sends fact text to a
  * provider, even when a key sits in the environment. Never throws.
  */
-export async function factEmbeddingDisabled(engine: BrainEngine | null | undefined, config?: GBrainConfig | null): Promise<boolean> {
+export async function factEmbeddingDisabled(engine: BrainEngine | null | undefined, config?: TenxBrainConfig | null): Promise<boolean> {
   let effective = config ?? null;
   if (!effective && engine && readConsumerConfig) effective = readConsumerConfig(engine) ?? null;
   if (effective?.embedding_disabled === true) return true;

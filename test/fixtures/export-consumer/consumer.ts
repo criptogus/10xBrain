@@ -8,40 +8,40 @@
  * checks it covers every subpath. Downstream users need zero import edits.
  */
 
-import { ALL_PAGE_TYPES as e00 } from 'gbrain';
-import { ALL_FACT_KINDS as e01 } from 'gbrain/engine';
-import { ALL_PAGE_TYPES as e02 } from 'gbrain/types';
-import { CLIENT_FENCED_WRITE_OPS as e03 } from 'gbrain/operations';
-import { MinionQueue as e04 } from 'gbrain/minions';
-import { createEngine as e05 } from 'gbrain/engine-factory';
-import { PGLiteEngine as e06 } from 'gbrain/pglite-engine';
-import { FRONTMATTER_LINK_MAP as e07 } from 'gbrain/link-extraction';
-import { MAX_FILE_SIZE as e08 } from 'gbrain/import-file';
-import { transcribe as e09 } from 'gbrain/transcription';
-import { EMBEDDING_COST_PER_1K_TOKENS as e10 } from 'gbrain/embedding';
-import { CWD_DOTENV_FILES as e11 } from 'gbrain/config';
-import { coerceFrontmatterString as e12 } from 'gbrain/markdown';
-import { _resetForTest as e13 } from 'gbrain/backoff';
-import { AUTO_LOW_COMPILED_TRUTH_TILT as e14 } from 'gbrain/search/hybrid';
-import { expandQuery as e15 } from 'gbrain/search/expansion';
-import { READER_MAX_SESSION_CHARS as e16 } from 'gbrain/eval/longmemeval/reader';
-import { __thinkAdapter as e17 } from 'gbrain/think';
-import { DEFAULT_EMBEDDING_DIMENSIONS as e18 } from 'gbrain/ai/gateway';
-import { hasAIInvocationGuard as e19 } from 'gbrain/ai/invocation-guard';
-import { ANTHROPIC_CACHE_READ_MULT as e20 } from 'gbrain/core/model-pricing';
-import { STALE_TIME_BUDGET_MS as e21 } from 'gbrain/extract';
-import { INGESTION_CONTENT_TYPES as e22 } from 'gbrain/ingestion';
-import { IngestionTestHarness as e23 } from 'gbrain/ingestion/test-harness';
-import { GuardrailLoadError as e24 } from 'gbrain/core/guardrails';
-import { loadHeldOut as e25 } from 'gbrain/core/skillopt';
-import { LiveServeLockError as e26 } from 'gbrain/pglite-lock';
-import { assembleEvidenceForHits as e27 } from 'gbrain/search/evidence-delivery';
-import { VERSION as e28 } from 'gbrain/version';
-import { openEngine as e29 } from 'gbrain/engine-open';
-import { resolveSkills as e30 } from 'gbrain/skill-resolver';
-import type { BrainEngine } from 'gbrain/engine';
-import type { PageInput, SearchResult } from 'gbrain/types';
-import { PGLiteEngine } from 'gbrain/pglite-engine';
+import { ALL_PAGE_TYPES as e00 } from 'tenxbrain';
+import { ALL_FACT_KINDS as e01 } from 'tenxbrain/engine';
+import { ALL_PAGE_TYPES as e02 } from 'tenxbrain/types';
+import { CLIENT_FENCED_WRITE_OPS as e03 } from 'tenxbrain/operations';
+import { MinionQueue as e04 } from 'tenxbrain/minions';
+import { createEngine as e05 } from 'tenxbrain/engine-factory';
+import { PGLiteEngine as e06 } from 'tenxbrain/pglite-engine';
+import { FRONTMATTER_LINK_MAP as e07 } from 'tenxbrain/link-extraction';
+import { MAX_FILE_SIZE as e08 } from 'tenxbrain/import-file';
+import { transcribe as e09 } from 'tenxbrain/transcription';
+import { EMBEDDING_COST_PER_1K_TOKENS as e10 } from 'tenxbrain/embedding';
+import { CWD_DOTENV_FILES as e11 } from 'tenxbrain/config';
+import { coerceFrontmatterString as e12 } from 'tenxbrain/markdown';
+import { _resetForTest as e13 } from 'tenxbrain/backoff';
+import { AUTO_LOW_COMPILED_TRUTH_TILT as e14 } from 'tenxbrain/search/hybrid';
+import { expandQuery as e15 } from 'tenxbrain/search/expansion';
+import { READER_MAX_SESSION_CHARS as e16 } from 'tenxbrain/eval/longmemeval/reader';
+import { __thinkAdapter as e17 } from 'tenxbrain/think';
+import { DEFAULT_EMBEDDING_DIMENSIONS as e18 } from 'tenxbrain/ai/gateway';
+import { hasAIInvocationGuard as e19 } from 'tenxbrain/ai/invocation-guard';
+import { ANTHROPIC_CACHE_READ_MULT as e20 } from 'tenxbrain/core/model-pricing';
+import { STALE_TIME_BUDGET_MS as e21 } from 'tenxbrain/extract';
+import { INGESTION_CONTENT_TYPES as e22 } from 'tenxbrain/ingestion';
+import { IngestionTestHarness as e23 } from 'tenxbrain/ingestion/test-harness';
+import { GuardrailLoadError as e24 } from 'tenxbrain/core/guardrails';
+import { loadHeldOut as e25 } from 'tenxbrain/core/skillopt';
+import { LiveServeLockError as e26 } from 'tenxbrain/pglite-lock';
+import { assembleEvidenceForHits as e27 } from 'tenxbrain/search/evidence-delivery';
+import { VERSION as e28 } from 'tenxbrain/version';
+import { openEngine as e29 } from 'tenxbrain/engine-open';
+import { resolveSkills as e30 } from 'tenxbrain/skill-resolver';
+import type { BrainEngine } from 'tenxbrain/engine';
+import type { PageInput, SearchResult } from 'tenxbrain/types';
+import { PGLiteEngine } from 'tenxbrain/pglite-engine';
 
 export const RUNTIME_IMPORTS: readonly unknown[] = [
   e00,

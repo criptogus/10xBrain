@@ -2,7 +2,7 @@
  * #11492: historical pure PAGE_OVERSIZE_WARN audit rows settle in
  * `content_sanity_audit_recent` once the live page shrinks to <= bytes_warn
  * or is deleted/purged on this brain, while preserving hard/soft/bypass/mixed
- * and malformed warnings, shared GBRAIN_AUDIT_DIR safety, SQL octet_length D2
+ * and malformed warnings, shared TENX_AUDIT_DIR safety, SQL octet_length D2
  * parity (never shrunk by withdrawal overlays), segmented `body_bytes`
  * (fail-closed when NULL), batched metadata reads, and Postgres statement
  * deadline cancellation.
@@ -79,10 +79,10 @@ for (const kind of testBackends()) describe(`#11492 content_sanity_audit_recent 
     const dir = mkdtempSync(join(tmpdir(), 'cs-audit-11492-'));
     try {
       return await withEnv({
-        GBRAIN_HOME: dir,
-        GBRAIN_AUDIT_DIR: dir,
-        GBRAIN_NO_SANITY: undefined,
-        GBRAIN_PAGE_WARN_BYTES: undefined,
+        TENX_HOME: dir,
+        TENX_AUDIT_DIR: dir,
+        TENX_NO_SANITY: undefined,
+        TENX_PAGE_WARN_BYTES: undefined,
       }, () => fn(dir));
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -122,7 +122,7 @@ for (const kind of testBackends()) describe(`#11492 content_sanity_audit_recent 
     );
     expect((await runAuditRecent(engine)).status).toBe('ok');
     await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-      VALUES ('default', 'world', 'notes/shrunk', gbrain_fact_fingerprint('Example claim'))`);
+      VALUES ('default', 'world', 'notes/shrunk', tenxbrain_fact_fingerprint('Example claim'))`);
     expect((await runAuditRecent(engine)).status).toBe('warn');
   }));
 
@@ -149,7 +149,7 @@ for (const kind of testBackends()) describe(`#11492 content_sanity_audit_recent 
     expect(check.message).toMatch(/13 historical oversize warn/i);
   }));
 
-  test('empty source_id and unregistered sources (shared GBRAIN_AUDIT_DIR) stay unsettled', () => withAuditDir(async () => {
+  test('empty source_id and unregistered sources (shared TENX_AUDIT_DIR) stay unsettled', () => withAuditDir(async () => {
     logPureOversizeWarns('notes/no-source', '', 6);
     logPureOversizeWarns('notes/other-brain', 'other-brain-source', 6);
 
@@ -158,7 +158,7 @@ for (const kind of testBackends()) describe(`#11492 content_sanity_audit_recent 
     expect(check.message).toMatch(/^12 events /);
   }));
 
-  test('raising content_sanity.bytes_warn settles warn rows; GBRAIN_NO_SANITY=1 preserves otherwise settleable warnings', () => withAuditDir(async () => {
+  test('raising content_sanity.bytes_warn settles warn rows; TENX_NO_SANITY=1 preserves otherwise settleable warnings', () => withAuditDir(async () => {
     logPureOversizeWarns('notes/still-big', 'default', 12, 70_000);
     await engine.executeRaw(
       `INSERT INTO pages (slug, source_id, title, type, compiled_truth, timeline, content_hash)
@@ -169,9 +169,9 @@ for (const kind of testBackends()) describe(`#11492 content_sanity_audit_recent 
     expect((await runAuditRecent(engine)).status).toBe('warn');
 
     // Raise threshold above 70_000 so the events ARE settleable when enabled;
-    // GBRAIN_NO_SANITY=1 must keep them unsettled (warn) while active.
+    // TENX_NO_SANITY=1 must keep them unsettled (warn) while active.
     await engine.setConfig('content_sanity.bytes_warn', '80000');
-    await withEnv({ GBRAIN_NO_SANITY: '1' }, async () => {
+    await withEnv({ TENX_NO_SANITY: '1' }, async () => {
       const whileDisabled = await runAuditRecent(engine);
       expect(whileDisabled.status).toBe('warn');
       expect(whileDisabled.message).toMatch(/^12 events /);
@@ -215,7 +215,7 @@ for (const kind of testBackends()) describe(`#11492 content_sanity_audit_recent 
 
   test('env and file settings win per key, including explicit false and config-less env', () => withAuditDir(async () => {
     await seedCustomWarning();
-    await withEnv({ DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_PAGE_WARN_BYTES: '40000' }, async () => {
+    await withEnv({ DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_PAGE_WARN_BYTES: '40000' }, async () => {
       expect((await runAuditRecent(engine)).status).toBe('ok');
       await engine.setConfig('content_sanity.disabled', 'true');
       expect((await runAuditRecent(engine)).status).toBe('warn');
@@ -223,10 +223,10 @@ for (const kind of testBackends()) describe(`#11492 content_sanity_audit_recent 
     mkdirSync(configDir(), { recursive: true });
     writeFileSync(configPath(), JSON.stringify({ content_sanity: { bytes_warn: 40_000, disabled: false } }));
     expect((await runAuditRecent(engine)).status).toBe('ok');
-    await withEnv({ GBRAIN_PAGE_WARN_BYTES: '25000' }, async () => {
+    await withEnv({ TENX_PAGE_WARN_BYTES: '25000' }, async () => {
       expect((await runAuditRecent(engine)).status).toBe('warn');
     });
-    await withEnv({ GBRAIN_NO_SANITY: '1' }, async () => {
+    await withEnv({ TENX_NO_SANITY: '1' }, async () => {
       expect((await runAuditRecent(engine)).status).toBe('warn');
     });
   }));
@@ -424,7 +424,7 @@ describe('#11492 doctor settlement typed reads respect the Postgres statement de
   ] as const) test(`contentSanityEntry stalled ${read} aborts, marks scope expired, and discards its connection`, async () => {
     const dir = mkdtempSync(join(tmpdir(), 'cs-audit-deadline-'));
     try {
-      await withEnv({ GBRAIN_HOME: dir, GBRAIN_AUDIT_DIR: dir, GBRAIN_NO_SANITY: undefined, GBRAIN_PAGE_WARN_BYTES: undefined }, async () => {
+      await withEnv({ TENX_HOME: dir, TENX_AUDIT_DIR: dir, TENX_NO_SANITY: undefined, TENX_PAGE_WARN_BYTES: undefined }, async () => {
         logPureOversizeWarns('notes/stalled', 'default', 12, 60_000);
         const counts = { reserved: 0, discards: 0, releases: 0 };
         const fake = makeFakeSql((stmt) => {

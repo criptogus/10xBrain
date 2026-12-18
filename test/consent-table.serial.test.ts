@@ -1,7 +1,7 @@
 /**
  * C9 (agent operator wave): the consent table.
  *
- * Part 1 runs the real CLI, non-interactively (GBRAIN_NON_INTERACTIVE=1,
+ * Part 1 runs the real CLI, non-interactively (TENX_NON_INTERACTIVE=1,
  * stdin </dev/null), against one keyless PGLite brain, once per consent-gated
  * command that can reach its gate there, without authorization. Every row
  * must exit 3 with a `confirmation_required` document and leave the brain's
@@ -14,7 +14,7 @@
  * cap, per-run preapproval, the `--non-interactive` mapping, and a library
  * path (brainstorm) proceeding unattended under its printed cap.
  *
- * Serial: spawns the CLI and writes GBRAIN_HOME.
+ * Serial: spawns the CLI and writes TENX_HOME.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -34,10 +34,10 @@ let chapters: string;
 
 async function cli(args: string[], extraEnv: Record<string, string> = {}) {
   const base = Object.fromEntries(Object.entries(process.env)
-    .filter(([k]) => !k.startsWith('GBRAIN_') && !k.endsWith('_API_KEY') && k !== 'DATABASE_URL')) as Record<string, string>;
+    .filter(([k]) => !k.startsWith('TENX_') && !k.endsWith('_API_KEY') && k !== 'DATABASE_URL')) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], {
     cwd: home,
-    env: { ...base, HOME: home, GBRAIN_HOME: home, GBRAIN_NON_INTERACTIVE: '1', GBRAIN_NO_RETRY_CONNECT: '1', ...extraEnv },
+    env: { ...base, HOME: home, TENX_HOME: home, TENX_NON_INTERACTIVE: '1', TENX_NO_RETRY_CONNECT: '1', ...extraEnv },
     stdin: Bun.file('/dev/null'), stdout: 'pipe', stderr: 'pipe',
   });
   const killer = setTimeout(() => { try { proc.kill('SIGKILL'); } catch { /* gone */ } }, 90_000);
@@ -97,15 +97,15 @@ const ROWS: Row[] = [
   // D6 (#6114): the hard purge is brain-wide and irreversible; `idea` is soft-deleted in beforeAll.
   { name: 'pages purge-deleted --json', argv: () => ['pages', 'purge-deleted', '--older-than', '0h', '--json'], effects: ['destructive'],
     today_non_tty: 'ran: hard-purged every soft-deleted page past the cutoff with no confirmation (exit 0)' },
-  { name: 'connect --install (opencode)', argv: () => ['connect', 'https://brain.example.invalid/mcp', '--token', 'gbrain_tok_example', '--agent', 'opencode', '--install', '--json'],
+  { name: 'connect --install (opencode)', argv: () => ['connect', 'https://brain.example.invalid/mcp', '--token', 'tenxbrain_tok_example', '--agent', 'opencode', '--install', '--json'],
     effects: ['credentials', 'persistent_install'], today_non_tty: 'refused: "--install in a non-interactive shell requires --yes", exit 1' },
 ];
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-consent-table-'));
-  brainPath = join(home, '.gbrain', 'brain.pglite');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brainPath, embedding_disabled: true }, null, 2));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-consent-table-'));
+  brainPath = join(home, '.tenxbrain', 'brain.pglite');
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brainPath, embedding_disabled: true }, null, 2));
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path: brainPath });
   await engine.initSchema();
@@ -142,7 +142,7 @@ describe('C9 part 1: every consent-gated command, non-interactive without author
 
 const req = (effects: ConsentRequest['effects'], args: string[], extra: Partial<ConsentRequest> = {}): ConsentRequest => ({
   command: 'table-row', effects, actor: 'agent', what: 'Table row', why: 'why', risk: 'risk', user_message: 'ok?',
-  argv: ['gbrain', 'table-row'], args, ...extra,
+  argv: ['tenxbrain', 'table-row'], args, ...extra,
 });
 const quiet = { interactive: false, preapprovals: {}, note: () => {} };
 

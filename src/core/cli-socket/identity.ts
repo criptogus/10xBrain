@@ -3,43 +3,43 @@
  * when it binds; the CLI computes it per call and sends it in the request. The
  * serve answers only a CLI whose identity matches its own part by part
  * (`cliSocketIdentityMismatch`), so a CLI aimed at another database, another
- * GBRAIN_HOME, another brain (mount), an edited config file, a different
- * read-behavior environment or another gbrain release always takes its own
+ * TENX_HOME, another brain (mount), an edited config file, a different
+ * read-behavior environment or another tenxbrain release always takes its own
  * cold path, and the refusal names the part that differed. The socket path
  * alone never decides.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { listRecipes } from '../ai/recipes/index.ts';
 import { mergedProviderEnv } from '../ai/provider-env.ts';
 
 /**
- * The GBRAIN_* variables that can change what a socket read (search, query,
+ * The TENX_* variables that can change what a socket read (search, query,
  * get, recall) answers or where its text goes. An explicit allow-list:
- * connection sizing and driver tuning (GBRAIN_POOL_SIZE, GBRAIN_PREPARE, ...)
+ * connection sizing and driver tuning (TENX_POOL_SIZE, TENX_PREPARE, ...)
  * never change an answer, so a serve and a CLI may differ there. Variables that
  * only choose a location are compared by what they resolve to, never by whether
- * they are set: GBRAIN_HOME as the config home, GBRAIN_BRAIN_ID as the brain id,
- * the database URL variables as the database target (`DatabaseTarget`). GBRAIN_SOURCE
+ * they are set: TENX_HOME as the config home, TENX_BRAIN_ID as the brain id,
+ * the database URL variables as the database target (`DatabaseTarget`). TENX_SOURCE
  * travels in every request and is resolved per call.
- * test/cli-socket.test.ts classifies every GBRAIN_* name in src, so a new one
+ * test/cli-socket.test.ts classifies every TENX_* name in src, so a new one
  * cannot skip this decision.
  */
 export const READ_BEHAVIOR_ENV: readonly string[] = [
-  'GBRAIN_SEARCH_EXCLUDE', 'GBRAIN_SEARCH_SALVAGE', 'GBRAIN_SEARCH_DEBUG', 'GBRAIN_SEARCH_SUPERSESSION_PROMOTE', 'GBRAIN_SOURCE_BOOST', 'GBRAIN_RECENCY_DECAY',
-  'GBRAIN_FTS_LANGUAGE', 'GBRAIN_HNSW_ITERATIVE_SCAN', 'GBRAIN_VECTOR_LEGACY_GUARD', 'GBRAIN_PROJECTION_READINESS_CACHE',
-  'GBRAIN_REMOTE_PRIVATE_PAGES', 'GBRAIN_RLS_SCOPE_BINDING', 'GBRAIN_STALENESS_CEILING_HOURS', 'GBRAIN_SERVE_DEGRADED',
-  'GBRAIN_STATEMENT_TIMEOUT', 'GBRAIN_MAX_REGEX_INPUT_CHARS', 'GBRAIN_SCHEMA_PACK',
-  'GBRAIN_CONTENT_SANITY_DISABLED', 'GBRAIN_NO_SANITY', 'GBRAIN_MAX_MARKUP_RATIO',
-  'GBRAIN_RETRIEVAL_REFLEX', 'GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS', 'GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER', 'GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS',
-  'GBRAIN_DECIDE_SLOTS', 'GBRAIN_MEMORABLE', 'GBRAIN_MEMORABLE_CONFIG', 'GBRAIN_SYNOPSIS_DOC_MAX_CHARS',
-  'GBRAIN_MODEL', 'GBRAIN_MODEL_DISCOVERY', 'GBRAIN_CHAT_MODEL', 'GBRAIN_CHAT_FALLBACK_CHAIN', 'GBRAIN_CHAT_FALLBACK_ON_REFUSAL',
-  'GBRAIN_EXPANSION_MODEL', 'GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL',
-  'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS', 'GBRAIN_EMBEDDING_MULTIMODAL', 'GBRAIN_EMBEDDING_MULTIMODAL_MODEL',
-  'GBRAIN_EMBEDDING_IMAGE_OCR', 'GBRAIN_EMBEDDING_IMAGE_OCR_MODEL', 'GBRAIN_MAX_CHUNK_TOKENS',
-  'GBRAIN_QUERY_EMBED_TIMEOUT_MS', 'GBRAIN_AI_EMBED_TIMEOUT_MS', 'GBRAIN_AI_CHAT_TIMEOUT_MS', 'GBRAIN_AI_MULTIMODAL_TIMEOUT_MS',
-  'GBRAIN_RECIPES_DIR', 'GBRAIN_PLUGIN_PATH', 'GBRAIN_GUARDRAILS_MODULE', 'GBRAIN_AI_CALL_LOG', 'GBRAIN_CONTRIBUTOR_MODE',
+  'TENX_SEARCH_EXCLUDE', 'TENX_SEARCH_SALVAGE', 'TENX_SEARCH_DEBUG', 'TENX_SEARCH_SUPERSESSION_PROMOTE', 'TENX_SOURCE_BOOST', 'TENX_RECENCY_DECAY',
+  'TENX_FTS_LANGUAGE', 'TENX_HNSW_ITERATIVE_SCAN', 'TENX_VECTOR_LEGACY_GUARD', 'TENX_PROJECTION_READINESS_CACHE',
+  'TENX_REMOTE_PRIVATE_PAGES', 'TENX_RLS_SCOPE_BINDING', 'TENX_STALENESS_CEILING_HOURS', 'TENX_SERVE_DEGRADED',
+  'TENX_STATEMENT_TIMEOUT', 'TENX_MAX_REGEX_INPUT_CHARS', 'TENX_SCHEMA_PACK',
+  'TENX_CONTENT_SANITY_DISABLED', 'TENX_NO_SANITY', 'TENX_MAX_MARKUP_RATIO',
+  'TENX_RETRIEVAL_REFLEX', 'TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS', 'TENX_RETRIEVAL_REFLEX_VOLUNTEER', 'TENX_RETRIEVAL_REFLEX_WINDOW_TURNS',
+  'TENX_DECIDE_SLOTS', 'TENX_MEMORABLE', 'TENX_MEMORABLE_CONFIG', 'TENX_SYNOPSIS_DOC_MAX_CHARS',
+  'TENX_MODEL', 'TENX_MODEL_DISCOVERY', 'TENX_CHAT_MODEL', 'TENX_CHAT_FALLBACK_CHAIN', 'TENX_CHAT_FALLBACK_ON_REFUSAL',
+  'TENX_EXPANSION_MODEL', 'TENX_CONTEXTUAL_SYNOPSIS_MODEL',
+  'TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS', 'TENX_EMBEDDING_MULTIMODAL', 'TENX_EMBEDDING_MULTIMODAL_MODEL',
+  'TENX_EMBEDDING_IMAGE_OCR', 'TENX_EMBEDDING_IMAGE_OCR_MODEL', 'TENX_MAX_CHUNK_TOKENS',
+  'TENX_QUERY_EMBED_TIMEOUT_MS', 'TENX_AI_EMBED_TIMEOUT_MS', 'TENX_AI_CHAT_TIMEOUT_MS', 'TENX_AI_MULTIMODAL_TIMEOUT_MS',
+  'TENX_RECIPES_DIR', 'TENX_PLUGIN_PATH', 'TENX_GUARDRAILS_MODULE', 'TENX_AI_CALL_LOG', 'TENX_CONTRIBUTOR_MODE',
 ];
 /** Provider credentials: only whether each is set enters the identity. Every other provider variable (endpoints, deployments, versions, org/project/group ids) enters with its value. */
 const SECRET_PROVIDER_ENV = /(_API_KEY|_TOKEN|_SECRET)$/;
@@ -103,7 +103,7 @@ export interface BehaviorEnv {
 }
 
 /** `fileConfig`: the config file's contents, whose provider fields (keys, the Azure endpoint and deployment) can make a provider callable. */
-export function behaviorEnv(env: Record<string, string | undefined>, fileConfig: GBrainConfig | null = null): BehaviorEnv {
+export function behaviorEnv(env: Record<string, string | undefined>, fileConfig: TenxBrainConfig | null = null): BehaviorEnv {
   const values: Record<string, string> = {};
   for (const name of READ_BEHAVIOR_ENV) if (env[name] !== undefined) values[name] = sha256(env[name]!);
   const set = providerEnv().filter(name => env[name] !== undefined && env[name] !== '');
@@ -143,17 +143,17 @@ function realpathOr(path: string): string {
   try { return realpathSync(path); } catch { return `absent:${path}`; }
 }
 
-function readConfigFile(path: string): { digest: string; config: GBrainConfig | null } {
+function readConfigFile(path: string): { digest: string; config: TenxBrainConfig | null } {
   let text: string;
   try { text = readFileSync(path, 'utf8'); } catch { return { digest: 'absent', config: null }; }
-  let config: GBrainConfig | null = null;
-  try { const parsed: unknown = JSON.parse(text); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) config = parsed as GBrainConfig; } catch { /* the digest still compares it */ }
+  let config: TenxBrainConfig | null = null;
+  try { const parsed: unknown = JSON.parse(text); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) config = parsed as TenxBrainConfig; } catch { /* the digest still compares it */ }
   return { digest: sha256(text), config };
 }
 
 export interface CliSocketIdentityInput {
   /** The serve's: the config its engine connected with. The CLI's: the config it would connect with. */
-  config: Pick<GBrainConfig, 'engine' | 'database_url'>;
+  config: Pick<TenxBrainConfig, 'engine' | 'database_url'>;
   /** The resolved brain id (src/core/brain-resolver.ts resolveBrainId). */
   brainId: string;
   configDir: string;
@@ -173,7 +173,7 @@ export interface CliSocketIdentity {
   env: BehaviorEnv;
 }
 
-/** The brain id, the database target, the config home and file (realpath and content), the read-behavior env and the gbrain version. */
+/** The brain id, the database target, the config home and file (realpath and content), the read-behavior env and the tenxbrain version. */
 export function cliSocketIdentity(input: CliSocketIdentityInput): CliSocketIdentity {
   const file = readConfigFile(input.configFile);
   return {
@@ -190,7 +190,7 @@ export function cliSocketIdentity(input: CliSocketIdentityInput): CliSocketIdent
 
 /**
  * Null when `cli` may be answered by the serve bound to `serve`; otherwise the
- * first part that differs (`version`, `database port`, `env GBRAIN_MODEL`,
+ * first part that differs (`version`, `database port`, `env TENX_MODEL`,
  * `provider key VOYAGE_API_KEY`, ...), named without its value. The database
  * port may differ only on a Supavisor pooler host (POOLER_HOST), where host and
  * user already name the database.

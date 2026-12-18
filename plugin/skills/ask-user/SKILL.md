@@ -31,7 +31,7 @@ when_to_use: "Use when the user asks: \"present options\", \"ask before proceedi
 
 A **formalized pattern** for presenting users with 2-4 options and **stopping
 execution** until they respond. This is the canonical way to gate on user input
-in any GBrain-powered agent.
+in any 10xBrain-powered agent.
 
 This is NOT a traditional async/await. In an LLM agent, "gating" means:
 1. Present the choices (buttons or numbered options)
@@ -262,10 +262,10 @@ Reply with 1, 2, or 3.
 ## When it fails
 
 Follow the [agent operator protocol](../conventions/agent-operator-protocol.md)
-for any gbrain error `code`, exit code, `[AGENT]` block, or notice block.
+for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block.
 Specific to this skill:
 
-- **`gbrain` exits 3 (`confirmation_required`) or returns `fix.next: "ask_user"`:**
+- **`10xbrain` exits 3 (`confirmation_required`) or returns `fix.next: "ask_user"`:**
   relay the `[SHOW USER]` block or `user_message` verbatim and halt the turn
   until the user answers.
 - **No user response or non-interactive session:** stay halted (fail closed);
@@ -281,5 +281,5 @@ Specific to this skill:
   before checking audience visibility.
 - Never interpolate unsanitized external titles with newlines into numbered
   options.
-- Never summarize or rewrite a GBrain `[SHOW USER]` confirmation prompt instead
+- Never summarize or rewrite a 10xBrain `[SHOW USER]` confirmation prompt instead
   of relaying it verbatim.

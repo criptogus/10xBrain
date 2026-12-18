@@ -35,7 +35,7 @@ beforeEach(async () => {
   await resetPgliteState(engine);
   _resetPackCacheForTests();
   _resetPackLocatorForTests();
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-stats-test-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-stats-test-'));
 });
 
 function ctxOf(remote = false): OperationContext {
@@ -73,7 +73,7 @@ function seedTinyPack(packName: string, types: Array<{ name: string; prefix: str
   const dir = join(tmpDir, packName);
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'pack.yaml');
-  let body = `api_version: gbrain-schema-pack-v1\nname: ${packName}\nversion: 1.0.0\ndescription: ""\ngbrain_min_version: 0.38.0\nextends: null\nborrow_from: []\npage_types:\n`;
+  let body = `api_version: tenxbrain-schema-pack-v1\nname: ${packName}\nversion: 1.0.0\ndescription: ""\ntenxbrain_min_version: 0.38.0\nextends: null\nborrow_from: []\npage_types:\n`;
   for (const t of types) {
     body += `  - name: ${t.name}\n    primitive: entity\n    path_prefixes:\n      - ${t.prefix}\n    aliases: []\n    extractable: false\n    expert_routing: false\n`;
   }
@@ -84,7 +84,7 @@ function seedTinyPack(packName: string, types: Array<{ name: string; prefix: str
 
 describe('runStatsCore — empty brain', () => {
   it('reports coverage:1.0 (vacuous truth)', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await runStatsCore(ctxOf());
       expect(result.aggregate.total_pages).toBe(0);
       expect(result.aggregate.coverage).toBe(1.0);
@@ -95,7 +95,7 @@ describe('runStatsCore — empty brain', () => {
 
 describe('runStatsCore — single source', () => {
   it('counts typed + untyped pages and computes coverage', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       await seedPage('a', { type: 'person' });
       await seedPage('b', { type: 'person' });
       await seedPage('c', { type: 'company' });
@@ -113,7 +113,7 @@ describe('runStatsCore — single source', () => {
   });
 
   it('excludes soft-deleted pages', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       await seedPage('a', { type: 'person' });
       await seedPage('b', { type: 'person', deleted: true });
       const result = await runStatsCore(ctxOf());
@@ -122,7 +122,7 @@ describe('runStatsCore — single source', () => {
   });
 
   it('respects sourceId scoping', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       await seedPage('a', { type: 'person', sourceId: 'src-a' });
       await seedPage('b', { type: 'person', sourceId: 'src-b' });
       const result = await runStatsCore(ctxOf(), { sourceId: 'src-a' });
@@ -135,7 +135,7 @@ describe('runStatsCore — single source', () => {
 
 describe('runStatsCore — federated', () => {
   it('aggregates across sourceIds array', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       await seedPage('a', { type: 'person', sourceId: 'src-a' });
       await seedPage('b', { type: 'person', sourceId: 'src-b' });
       await seedPage('c', { type: 'person', sourceId: 'src-c' });
@@ -148,7 +148,7 @@ describe('runStatsCore — federated', () => {
   });
 
   it('per-source breakdown sorted alphabetically', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       await seedPage('a', { type: 'person', sourceId: 'src-zzz' });
       await seedPage('b', { type: 'person', sourceId: 'src-aaa' });
       const result = await runStatsCore(ctxOf());
@@ -159,7 +159,7 @@ describe('runStatsCore — federated', () => {
 
 describe('runStatsCore — dead-prefix detection', () => {
   it('flags pack-declared prefixes with zero matching pages', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: 'tiny' }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: 'tiny' }, async () => {
       seedTinyPack('tiny', [
         { name: 'person', prefix: 'people/' },
         { name: 'company', prefix: 'companies/' },
@@ -173,7 +173,7 @@ describe('runStatsCore — dead-prefix detection', () => {
   });
 
   it('no dead-prefix hints when every declared prefix has pages', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: 'tiny' }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: 'tiny' }, async () => {
       seedTinyPack('tiny', [{ name: 'person', prefix: 'people/' }]);
       await seedPage('people/alice', { type: 'person', sourcePath: 'people/alice.md' });
       const result = await runStatsCore(ctxOf());
@@ -182,7 +182,7 @@ describe('runStatsCore — dead-prefix detection', () => {
   });
 
   it('matches declared prefixes by slug even when source_path is NULL (#2664)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: 'tiny' }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: 'tiny' }, async () => {
       seedTinyPack('tiny', [{ name: 'ops', prefix: 'ops/' }]);
       await seedPage('ops/tasks', { type: 'ops', sourcePath: null });
       const result = await runStatsCore(ctxOf());
@@ -191,7 +191,7 @@ describe('runStatsCore — dead-prefix detection', () => {
   });
 
   it('returns empty dead_prefixes when pack load fails', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: 'never-installed' }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: 'never-installed' }, async () => {
       __setPackLocatorForTests(() => null);
       const result = await runStatsCore(ctxOf());
       expect(result.pack_identity).toBeNull();
@@ -202,14 +202,14 @@ describe('runStatsCore — dead-prefix detection', () => {
 
 describe('runStatsCore — JSON envelope shape', () => {
   it('schema_version stays 1 (stable contract)', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       const result = await runStatsCore(ctxOf());
       expect(result.schema_version).toBe(1);
     });
   });
 
   it('aggregate fields match the per-source merge', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       await seedPage('a', { type: 'person', sourceId: 'src-a' });
       await seedPage('b', { sourceId: 'src-b' });  // untyped
       const result = await runStatsCore(ctxOf());
@@ -219,7 +219,7 @@ describe('runStatsCore — JSON envelope shape', () => {
   });
 
   it('by_type sorted by count desc, ties by name asc', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       await seedPage('a', { type: 'company' });
       await seedPage('b', { type: 'person' });
       await seedPage('c', { type: 'person' });
@@ -232,7 +232,7 @@ describe('runStatsCore — JSON envelope shape', () => {
 });
 
 describe('runStatsCore — #2466 catch-narrowing (real count + error surfacing)', () => {
-  // #2466: `gbrain schema stats` reported "Total pages: 0" on a populated
+  // #2466: `tenxbrain schema stats` reported "Total pages: 0" on a populated
   // PGLite brain. The bug was a bare `catch {}` in fetchCountRows (and a
   // sibling in detectDeadPrefixes) that converted ANY engine error into 0
   // rows. The COUNT query itself is valid on PGLite (proven below), so the
@@ -241,7 +241,7 @@ describe('runStatsCore — #2466 catch-narrowing (real count + error surfacing)'
   // table engine error is rethrown, not masked into a fake zero.
 
   it('reports the real non-zero count on a populated PGLite brain (no false 0)', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       // Seed a realistic mix: typed, untyped, multiple types — like the
       // 169-page brain in the bug report (scaled down).
       for (let i = 0; i < 12; i++) {
@@ -259,7 +259,7 @@ describe('runStatsCore — #2466 catch-narrowing (real count + error surfacing)'
   });
 
   it('fetchCountRows rethrows a non-missing-table engine error instead of masking it as 0 pages', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       // No pack → detectDeadPrefixes is skipped, isolating the throw to the
       // fetchCountRows catch we narrowed. The count query (the GROUP BY one)
       // throws a column-level error (SQLSTATE 42703) — the exact class the
@@ -278,7 +278,7 @@ describe('runStatsCore — #2466 catch-narrowing (real count + error surfacing)'
   });
 
   it('fetchCountRows still degrades to empty (no throw) on a genuine missing pages table', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       // Pre-init brain shape: the count query hits a missing pages table
       // (SQLSTATE 42P01). This is the ONLY case the narrowed catch swallows.
       __setPackLocatorForTests(() => null);
@@ -297,7 +297,7 @@ describe('runStatsCore — #2466 catch-narrowing (real count + error surfacing)'
   });
 
   it('detectDeadPrefixes rethrows a non-missing-table error (sibling catch)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: 'tiny' }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: 'tiny' }, async () => {
       seedTinyPack('tiny', [{ name: 'person', prefix: 'people/' }]);
       // fetchCountRows (the GROUP BY query) succeeds → []; the per-prefix
       // dead-prefix LIKE query then throws a non-missing-table error, which
@@ -317,7 +317,7 @@ describe('runStatsCore — #2466 catch-narrowing (real count + error surfacing)'
 
 describe('runStatsCore — type/untyped split', () => {
   it('treats empty-string type as untyped (not its own bucket)', async () => {
-    await withEnv({ GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_PACK: undefined }, async () => {
       // Some legacy rows might have type='' rather than NULL.
       await engine.executeRaw(
         `INSERT INTO pages (slug, source_id, source_path, type, title, compiled_truth, timeline, content_hash)
@@ -335,11 +335,11 @@ describe('runStatsCore — type/untyped split', () => {
 
 describe('runStatsCore — #4653 DB-plane schema_pack tier', () => {
   it('pack_identity follows the brain-wide DB config schema_pack (tier 4)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
-      await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
+      await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
       const result = await runStatsCore(ctxOf());
-      // Pre-fix: loadActivePackBestEffort never read the engine → 'gbrain-base@1.0.0+…'.
-      expect(result.pack_identity).toStartWith('gbrain-base-v2@1.8.0');
+      // Pre-fix: loadActivePackBestEffort never read the engine → 'tenxbrain-base@1.0.0+…'.
+      expect(result.pack_identity).toStartWith('tenxbrain-base-v2@1.8.0');
     });
   });
 });

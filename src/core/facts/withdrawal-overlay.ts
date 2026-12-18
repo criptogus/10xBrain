@@ -146,7 +146,7 @@ export function hasAmbiguousWithdrawalFence(body: string): boolean {
 export function fenceClaimHashes(normalizedTexts: readonly string[]): string[] {
   const hashes = new Set<string>();
   for (const text of normalizedTexts) {
-    if (!text.includes('gbrain:facts:begin')) continue;
+    if (!text.includes('tenxbrain:facts:begin')) continue;
     for (const block of withdrawalFenceBlocks(text)) {
       for (const f of block.parsed.facts) {
         hashes.add(createHash('sha256').update(normalizeLoweredClaim(f.claim)).digest('hex'));
@@ -181,7 +181,7 @@ export function partialFenceRuns(text: string, entryOpen: boolean): { head: numb
 
 /** Apply hashes from DB-normalized companion text to the original Markdown. */
 export function overlayWithdrawalBody(body: string, normalizedBody: string, withdrawals: PageWithdrawal[]): string {
-  if (!withdrawals.length || !body.includes('gbrain:facts:begin')) return body;
+  if (!withdrawals.length || !body.includes('tenxbrain:facts:begin')) return body;
   const ledger = new Map<string, PageWithdrawal>();
   for (const w of withdrawals) {
     const key = `${w.visibility}:${w.fact_hash}`;

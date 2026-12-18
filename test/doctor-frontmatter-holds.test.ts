@@ -3,7 +3,7 @@
  * (Git-source holds) and `frontmatter_repairable` (files the repair can fix)
  * are wave findings the explicit-only `frontmatter` repair kind clears:
  * `doctor --remediation-plan --json` classifies them `explicit_kind_required`
- * with `gbrain repair frontmatter --source <id>`, and `--remediate
+ * with `tenxbrain repair frontmatter --source <id>`, and `--remediate
  * --include-repairs` never runs the kind. A deadline-partial scan is pending,
  * an outdated pre-commit hook is an operator finding, and the post-upgrade
  * banner tells the agent the next sync unblocks a source a file blocked.
@@ -37,16 +37,16 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-holds-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-holds-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string) => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'content'); };
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation.\n`;
 const FOLDED = '---\ntitle: alice-example first line\nalice-example second line\n---\nA synthetic post.\n';
 const AUTHOR = '---\ntitle: Payments roundup\nauthor: acme-example (citing fund-a / fund-b) (original: https://example.com/a/1)\n---\nA synthetic roundup.\n';
-const OLD_HOOK = '#!/bin/sh\n# gbrain frontmatter pre-commit hook (v0.22.4+)\ngbrain frontmatter validate "$f"\n';
+const OLD_HOOK = '#!/bin/sh\n# tenxbrain frontmatter pre-commit hook (v0.22.4+)\ntenxbrain frontmatter validate "$f"\n';
 
 beforeAll(async () => {
   if (backends.includes('pglite')) { const engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); engines.push(engine); }
@@ -127,15 +127,15 @@ test('holds and repairable files: the plan says explicit_kind_required with the 
   const s = await source(engine, { 'notes/a.md': note('A'), 'notes/held-one.md': FOLDED, 'notes/held-two.md': FOLDED, 'notes/roundup.md': AUTHOR });
   const synced = await s.sync();
   expect(synced).toMatchObject({ status: 'first_sync', held_count: 2 });
-  const preview = `gbrain repair frontmatter --source ${s.id}`;
+  const preview = `tenxbrain repair frontmatter --source ${s.id}`;
 
   const held = await gitHeldFilesCheck(engine);
   expect(held).toMatchObject({ status: 'warn', details: { held: 2, source_ids: [s.id] },
-    fix: { argv: ['gbrain', 'repair', 'frontmatter', '--source', s.id] } });
+    fix: { argv: ['tenxbrain', 'repair', 'frontmatter', '--source', s.id] } });
   expect(held.message).toContain(`${s.id}: 2 held (0 page(s) keep an older revision, 2 file(s) have no page)`);
   expect(held.message).toContain('notes/held-one.md [invalid_frontmatter/needs_interpretation]');
   expect(held.message).toContain('read-only for put_page until the file is repaired');
-  expect(held.message).toContain(`gbrain sources status ${s.id}`);
+  expect(held.message).toContain(`tenxbrain sources status ${s.id}`);
   expect(held.message).toContain(preview);
   expect((held.details as { sources: Array<{ first: Array<{ why: string }> }> }).sources[0]!.first[0]!.why).toContain('needs an interpretation');
 
@@ -166,7 +166,7 @@ test('holds and repairable files: the plan says explicit_kind_required with the 
   expect(banner).toContain(`[AGENT]   git_held_files: 2 (explicit_kind_required; preview with: ${preview})`);
   expect(banner).not.toMatch(/--apply|--yes/);
 
-  const escalated = await withEnv({ GBRAIN_SYNC_HOLD_ESCALATE_COUNT: '1' }, () => gitHeldFilesCheck(engine));
+  const escalated = await withEnv({ TENX_SYNC_HOLD_ESCALATE_COUNT: '1' }, () => gitHeldFilesCheck(engine));
   expect(escalated.status).toBe('fail');
   expect(escalated.message).toContain(`Escalated: ${s.id} hold more than 1 files`);
 }), 240_000);
@@ -181,7 +181,7 @@ test('a deadline-partial frontmatter scan reports pending, never clean or explic
   const spec = WAVE_CHECKS.find(s => s.id === 'frontmatter_repairable')!;
   const now: WaveFinding = { spec, check, state: 'finding' };
   expect(classifyWaveFindings([now], [now], { repairs: [], repairs_skipped: [] })).toEqual([expect.objectContaining({
-    check_id: 'frontmatter_repairable', class: 'pending', repair_kind: 'frontmatter', instruction: expect.stringContaining('GBRAIN_DOCTOR_FM_TIMEOUT_MS') })]);
+    check_id: 'frontmatter_repairable', class: 'pending', repair_kind: 'frontmatter', instruction: expect.stringContaining('TENX_DOCTOR_FM_TIMEOUT_MS') })]);
 
   const clean = frontmatterRepairableFromReport({ ...report, per_source: [{ ...report.per_source[0]!, repairable: { files: 0, by_code: {}, sample: [] } }] }, 1000);
   expect(clean.status).toBe('warn');
@@ -193,13 +193,13 @@ test('an older installed pre-commit hook is an operator finding naming install-h
   mkdirSync(join(s.root, '.githooks'), { recursive: true });
   writeFileSync(join(s.root, '.githooks', 'pre-commit'), OLD_HOOK);
   const check = await frontmatterHookCheck(engine);
-  expect(check).toMatchObject({ status: 'warn', details: { count: 1 }, fix: { argv: ['gbrain', 'frontmatter', 'install-hook', '--source', s.id, '--force'] } });
-  expect(check.message).toContain(`gbrain frontmatter install-hook --source ${s.id} --force`);
+  expect(check).toMatchObject({ status: 'warn', details: { count: 1 }, fix: { argv: ['tenxbrain', 'frontmatter', 'install-hook', '--source', s.id, '--force'] } });
+  expect(check.message).toContain(`tenxbrain frontmatter install-hook --source ${s.id} --force`);
   const waves = (await runWaveChecks(engine)).filter(f => f.spec.id === 'frontmatter_hook');
   expect(classifyWaveFindings(waves, waves, { repairs: [], repairs_skipped: [] })).toEqual([expect.objectContaining({
-    check_id: 'frontmatter_hook', class: 'operator_required', instruction: expect.stringContaining('gbrain frontmatter install-hook --force') })]);
+    check_id: 'frontmatter_hook', class: 'operator_required', instruction: expect.stringContaining('tenxbrain frontmatter install-hook --force') })]);
   const banner = (await postUpgradeRecoveryBanner(engine, 'host')).join('\n');
-  expect(banner).toContain(`refresh it with gbrain frontmatter install-hook --source ${s.id} --force`);
+  expect(banner).toContain(`refresh it with tenxbrain frontmatter install-hook --source ${s.id} --force`);
 }), 120_000);
 
 test('post-upgrade: a source a file blocked is told the next sync recovers it, with the unblock and repair commands', () => each(async engine => {
@@ -213,10 +213,10 @@ test('post-upgrade: a source a file blocked is told the next sync recovers it, w
     [failed!.request_id, 'Invalid YAML frontmatter: bad indentation of a mapping entry (3:1)']);
 
   const banner = (await postUpgradeRecoveryBanner(engine, 'host')).join('\n');
-  expect(banner).toContain(`[AGENT]   frontmatter_holds: 1 source(s) are blocked by a file gbrain could not import (${s.id}).`);
+  expect(banner).toContain(`[AGENT]   frontmatter_holds: 1 source(s) are blocked by a file tenxbrain could not import (${s.id}).`);
   expect(banner).toContain('The next scheduled or manual sync recovers a blocked source automatically; '
-    + `to do it now run gbrain sync --source ${s.id} --no-pull.`);
-  expect(banner).toContain(`gbrain repair frontmatter --source ${s.id}`);
+    + `to do it now run tenxbrain sync --source ${s.id} --no-pull.`);
+  expect(banner).toContain(`tenxbrain repair frontmatter --source ${s.id}`);
 
   // #6712 PR 4b: no cursor converts in place; the next pass holds the file, imports the rest and leaves the old receipt as it was.
   expect(await s.sync()).toMatchObject({ status: 'first_sync', held_count: 1, held: [{ code: 'invalid_frontmatter' }] });

@@ -6,7 +6,7 @@ import type { Migration } from './types.ts';
 // GST-363: a brain that serves several people refuses remote reads from a
 // connection bound to nobody (src/core/access/requester-scope.ts). The request
 // reads whom the brain serves from config, never by counting members:
-// gbrain_access_refresh_serves() keeps config access.serves_derived (`several`
+// tenxbrain_access_refresh_serves() keeps config access.serves_derived (`several`
 // while two or more members are enabled, `one` otherwise; absent, which reads
 // as `one`, until the brain first serves several people) and, the first time
 // the brain serves several people (that, or an explicit access.serves =
@@ -20,7 +20,7 @@ import type { Migration } from './types.ts';
 // the derived key is derived again at once. The one call below
 // derives both keys for an existing brain (a brain that already serves several
 // people starts its 14-day grace at this upgrade). reads_unscoped records when
-// the brain operator let one credential read unscoped on purpose (gbrain auth
+// the brain operator let one credential read unscoped on purpose (tenxbrain auth
 // rescope --reads-unscoped --yes); NULL, with no backfill. Nothing else is
 // rewritten. No schema.sql mirror: like v282, these exist only through
 // migrations. The number is a placeholder restamped at the merge slot.
@@ -31,13 +31,13 @@ export const v309: Migration = {
   sql: `
 ALTER TABLE access_tokens ADD COLUMN IF NOT EXISTS reads_unscoped TIMESTAMPTZ;
 ALTER TABLE oauth_clients ADD COLUMN IF NOT EXISTS reads_unscoped TIMESTAMPTZ;
-CREATE OR REPLACE FUNCTION gbrain_access_refresh_serves() RETURNS void
+CREATE OR REPLACE FUNCTION tenxbrain_access_refresh_serves() RETURNS void
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE
   derived TEXT;
   explicit TEXT;
 BEGIN
-  PERFORM pg_advisory_xact_lock(hashtextextended('gbrain:access-serves', 0));
+  PERFORM pg_advisory_xact_lock(hashtextextended('tenxbrain:access-serves', 0));
   SELECT CASE WHEN count(*) >= 2 THEN 'several' ELSE 'one' END INTO derived
     FROM access_members WHERE disabled_at IS NULL AND tombstoned_at IS NULL;
   IF derived = 'several' THEN
@@ -53,22 +53,22 @@ BEGIN
   END IF;
 END
 $fn$;
-CREATE OR REPLACE FUNCTION gbrain_access_refresh_serves_trigger() RETURNS trigger
+CREATE OR REPLACE FUNCTION tenxbrain_access_refresh_serves_trigger() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 BEGIN
-  PERFORM gbrain_access_refresh_serves();
+  PERFORM tenxbrain_access_refresh_serves();
   RETURN NULL;
 END
 $fn$;
 DROP TRIGGER IF EXISTS access_members_refresh_serves ON access_members;
 CREATE TRIGGER access_members_refresh_serves AFTER INSERT OR DELETE OR UPDATE OF disabled_at, tombstoned_at ON access_members
-  FOR EACH STATEMENT EXECUTE FUNCTION gbrain_access_refresh_serves_trigger();
+  FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_access_refresh_serves_trigger();
 DROP TRIGGER IF EXISTS config_serves_refresh ON config;
 CREATE TRIGGER config_serves_refresh AFTER INSERT OR UPDATE ON config
-  FOR EACH ROW WHEN (NEW.key IN ('access.serves', 'access.serves_derived')) EXECUTE FUNCTION gbrain_access_refresh_serves_trigger();
+  FOR EACH ROW WHEN (NEW.key IN ('access.serves', 'access.serves_derived')) EXECUTE FUNCTION tenxbrain_access_refresh_serves_trigger();
 DROP TRIGGER IF EXISTS config_serves_refresh_delete ON config;
 CREATE TRIGGER config_serves_refresh_delete AFTER DELETE ON config
-  FOR EACH ROW WHEN (OLD.key IN ('access.serves', 'access.serves_derived')) EXECUTE FUNCTION gbrain_access_refresh_serves_trigger();
-SELECT gbrain_access_refresh_serves();
+  FOR EACH ROW WHEN (OLD.key IN ('access.serves', 'access.serves_derived')) EXECUTE FUNCTION tenxbrain_access_refresh_serves_trigger();
+SELECT tenxbrain_access_refresh_serves();
 `,
 };

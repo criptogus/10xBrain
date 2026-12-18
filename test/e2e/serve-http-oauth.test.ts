@@ -1,7 +1,7 @@
 /**
  * E2E tests for serve-http.ts OAuth 2.1 fixes (v0.26.1).
  *
- * Spins up a real `gbrain serve --http` against real Postgres, registers an
+ * Spins up a real `tenxbrain serve --http` against real Postgres, registers an
  * OAuth client, mints tokens, and exercises the full MCP JSON-RPC pipeline
  * end-to-end. Catches the three bugs fixed in v0.26.1:
  *
@@ -9,7 +9,7 @@
  *   2. OAuth metadata missing client_credentials grant type
  *   3. Express 5 trust proxy + admin SPA wildcard
  *
- * Run: GBRAIN_DATABASE_URL=... bun test test/e2e/serve-http-oauth.test.ts
+ * Run: TENX_DATABASE_URL=... bun test test/e2e/serve-http-oauth.test.ts
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -24,7 +24,7 @@ const skip = !hasDatabase();
 // and runs DROP TRIGGER/FUNCTION + DELETE cleanups — refuse non-test-shaped
 // database names before any connection is made.
 if (!skip) {
-  assertSafeE2eDatabaseUrl(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL || '');
+  assertSafeE2eDatabaseUrl(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL || '');
 }
 const describeE2E = skip ? describe.skip : describe;
 
@@ -68,8 +68,8 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
       'bun run src/cli.ts auth register-client e2e-oauth-test --grant-types client_credentials --scopes "read write admin"',
       { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env } }
     );
-    const idMatch = regOutput.match(/Client ID:\s+(gbrain_cl_\S+)/);
-    const secretMatch = regOutput.match(/Client Secret:\s+(gbrain_cs_\S+)/);
+    const idMatch = regOutput.match(/Client ID:\s+(tenxbrain_cl_\S+)/);
+    const secretMatch = regOutput.match(/Client Secret:\s+(tenxbrain_cs_\S+)/);
     if (!idMatch || !secretMatch) throw new Error('Failed to register test client:\n' + regOutput);
     clientId = idMatch[1];
     clientSecret = secretMatch[1];
@@ -83,7 +83,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
       '--enable-dcr',
     ], {
       cwd: process.cwd(),
-      env: { ...process.env, GBRAIN_ADMIN_BOOTSTRAP_TOKEN: ADMIN_BOOTSTRAP_TOKEN },
+      env: { ...process.env, TENX_ADMIN_BOOTSTRAP_TOKEN: ADMIN_BOOTSTRAP_TOKEN },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -160,9 +160,9 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
       body: JSON.stringify({ token: ADMIN_BOOTSTRAP_TOKEN }),
     });
     expect(login.ok).toBe(true);
-    const match = (login.headers.get('set-cookie') || '').match(/gbrain_admin=([^;]+)/);
+    const match = (login.headers.get('set-cookie') || '').match(/tenxbrain_admin=([^;]+)/);
     expect(match).toBeTruthy();
-    return `gbrain_admin=${match![1]}`;
+    return `tenxbrain_admin=${match![1]}`;
   }
 
   // ── C4/C5/C6 helpers ──────────────────────────────────────────────────
@@ -210,8 +210,8 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
         ...(scopes.split(' ').includes('agent') ? ['--bound-tools', 'search', '--bound-source', 'default', '--delegated-namespace', 'job'] : [])],
       { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env } },
     );
-    const id = reg.match(/Client ID:\s+(gbrain_cl_\S+)/)?.[1];
-    const secret = reg.match(/Client Secret:\s+(gbrain_cs_\S+)/)?.[1];
+    const id = reg.match(/Client ID:\s+(tenxbrain_cl_\S+)/)?.[1];
+    const secret = reg.match(/Client Secret:\s+(tenxbrain_cs_\S+)/)?.[1];
     if (!id || !secret) throw new Error(`Failed to register ${name}:\n` + reg);
     dcrClientIds.push(id); // afterAll cleanup
     return { id, secret };
@@ -229,7 +229,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
 
   async function withSql<T>(fn: (sql: any) => Promise<T>): Promise<T> {
     const postgres = (await import('#postgres')).default;
-    const sql = postgres(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
+    const sql = postgres(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
     try {
       return await fn(sql);
     } finally {
@@ -269,7 +269,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
     test(`MCP enforces the ${label} persisted resource audience`, async () => {
       const { access_token } = await mintToken('read');
       const { default: postgres } = await import('#postgres');
-      const sql = postgres(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL!, { max: 1 });
+      const sql = postgres(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL!, { max: 1 });
       try {
         await sql`UPDATE oauth_tokens SET resource = ${resource}
           WHERE token_hash = ${createHash('sha256').update(access_token).digest('hex')}`;
@@ -284,7 +284,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
 
   test('mint token via client_credentials grant', async () => {
     const data = await mintToken('read write');
-    expect(data.access_token).toMatch(/^gbrain_at_/);
+    expect(data.access_token).toMatch(/^tenxbrain_at_/);
     expect(data.expires_in).toBe(3600);
     expect(data.scope).toContain('read');
   });
@@ -306,7 +306,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
     const { access_token } = await mintToken('read');
     const res = await mcpCall(access_token, 'tools/call', {
       name: 'search',
-      arguments: { query: 'gbrain', limit: 1 },
+      arguments: { query: 'tenxbrain', limit: 1 },
     });
 
     expect(res.status).not.toBe(401);
@@ -317,7 +317,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
   }, 15_000);
 
   test('expired/invalid token is rejected at /mcp', async () => {
-    const res = await mcpCall('gbrain_at_totally_fake_token', 'tools/list');
+    const res = await mcpCall('tenxbrain_at_totally_fake_token', 'tools/list');
     // Invalid tokens should not return 200 with tool results
     const body = await res.text();
     expect(body).not.toContain('"tools"');
@@ -413,7 +413,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
 
   // Setting resourceServerUrl moves the SDK's document to the path-inserted
   // location only. Clients that probe the bare root (the pre-RFC-9728
-  // convention, and what gbrain advertised before this fix) must keep
+  // convention, and what tenxbrain advertised before this fix) must keep
   // discovering us instead of getting a 404 mid-flight.
   test('legacy root protected-resource path serves the same resource value', async () => {
     const res = await fetch(`${BASE}/.well-known/oauth-protected-resource`);
@@ -523,7 +523,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
       headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '192.0.2.52' },
       body: JSON.stringify({ token: ADMIN_BOOTSTRAP_TOKEN }) });
     expect(login.status).toBe(200);
-    const cookie = `gbrain_admin=${login.headers.get('set-cookie')!.match(/gbrain_admin=([^;]+)/)![1]}`;
+    const cookie = `tenxbrain_admin=${login.headers.get('set-cookie')!.match(/tenxbrain_admin=([^;]+)/)![1]}`;
     const details = await (await fetch(`${BASE}/admin/api/oauth-requests/${requestId}`, {
       headers: { Cookie: cookie, 'X-Forwarded-For': '192.0.2.52' } })).json() as any;
     expect(details.resource).toBe(`${BASE}/mcp`);
@@ -582,9 +582,9 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
         headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '192.0.2.51' },
         body: JSON.stringify({ token: ADMIN_BOOTSTRAP_TOKEN }) });
       expect(login.status).toBe(200);
-      const session = login.headers.get('set-cookie')?.match(/gbrain_admin=([^;]+)/);
+      const session = login.headers.get('set-cookie')?.match(/tenxbrain_admin=([^;]+)/);
       expect(session).toBeTruthy();
-      const cookie = `gbrain_admin=${session![1]}`;
+      const cookie = `tenxbrain_admin=${session![1]}`;
       const detailsResponse = await fetch(`${BASE}/admin/api/oauth-requests/${requestId}`, {
         headers: { Cookie: cookie, 'X-Forwarded-For': '192.0.2.51' } });
       expect(detailsResponse.status).toBe(200);
@@ -619,14 +619,14 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
   test('admin dashboard serves SPA index.html (not Express error)', async () => {
     const res = await fetch(`${BASE}/admin/`);
     const html = await res.text();
-    expect(html).toContain('GBrain Admin');
+    expect(html).toContain('TenxBrain Admin');
     expect(html).not.toContain('<pre>Cannot GET');
   });
 
   test('admin sub-routes serve SPA fallback', async () => {
     const res = await fetch(`${BASE}/admin/agents`);
     const html = await res.text();
-    expect(html).toContain('GBrain Admin');
+    expect(html).toContain('TenxBrain Admin');
   });
 
   test('admin source access APIs enumerate sources and rescope an OAuth client', async () => {
@@ -803,7 +803,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
     const res = await fetch(`${BASE}/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `grant_type=client_credentials&client_id=${clientId}&client_secret=gbrain_cs_wrong_secret&scope=read`,
+      body: `grant_type=client_credentials&client_id=${clientId}&client_secret=tenxbrain_cs_wrong_secret&scope=read`,
     });
     expect(res.ok).toBe(false);
     const data = await res.json() as any;
@@ -816,7 +816,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
     const wrongSecret = await fetch(`${BASE}/revoke`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `token=${encodeURIComponent(access_token)}&client_id=${clientId}&client_secret=gbrain_cs_wrong_secret`,
+      body: `token=${encodeURIComponent(access_token)}&client_id=${clientId}&client_secret=tenxbrain_cs_wrong_secret`,
     });
     expect(wrongSecret.status).toBe(401);
     expect((await wrongSecret.json() as any).error).toBe('invalid_client');
@@ -910,8 +910,8 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
       `bun run src/cli.ts auth register-client e2e-revoke-attacker-${Date.now()} --grant-types client_credentials --scopes read`,
       { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env } },
     );
-    const attackerId = attackerRegistration.match(/Client ID:\s+(gbrain_cl_\S+)/)?.[1];
-    const attackerSecret = attackerRegistration.match(/Client Secret:\s+(gbrain_cs_\S+)/)?.[1];
+    const attackerId = attackerRegistration.match(/Client ID:\s+(tenxbrain_cl_\S+)/)?.[1];
+    const attackerSecret = attackerRegistration.match(/Client Secret:\s+(tenxbrain_cs_\S+)/)?.[1];
     expect(attackerId).toBeTruthy();
     expect(attackerSecret).toBeTruthy();
     dcrClientIds.push(attackerId!);
@@ -932,14 +932,14 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
       `bun run src/cli.ts auth register-client e2e-revoke-public-${Date.now()} --grant-types authorization_code --scopes read --token-endpoint-auth-method none`,
       { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env } },
     );
-    const publicClientId = registration.match(/Client ID:\s+(gbrain_cl_\S+)/)?.[1];
+    const publicClientId = registration.match(/Client ID:\s+(tenxbrain_cl_\S+)/)?.[1];
     expect(publicClientId).toBeTruthy();
     dcrClientIds.push(publicClientId!);
 
-    const publicToken = `gbrain_at_public_${Date.now()}`;
+    const publicToken = `tenxbrain_at_public_${Date.now()}`;
     const tokenHash = createHash('sha256').update(publicToken).digest('hex');
     const postgres = (await import('#postgres')).default;
-    const sql = postgres(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
+    const sql = postgres(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
     try {
       // Plain-array bind, NOT `sql.array([...])`: sql.array resolves its
       // array OID (and serializer) through postgres.js's typeArrayMap, which
@@ -980,7 +980,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
     const functionName = `e2e_fail_revoke_${suffix}`;
     const triggerName = `e2e_fail_revoke_trigger_${suffix}`;
     const postgres = (await import('#postgres')).default;
-    const sql = postgres(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
+    const sql = postgres(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
     try {
       await sql.unsafe(`
         CREATE FUNCTION ${functionName}() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -1127,8 +1127,8 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
       'bun run src/cli.ts auth register-client e2e-revoke-cli --grant-types client_credentials --scopes read',
       { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env } }
     );
-    const idMatch = regOutput.match(/Client ID:\s+(gbrain_cl_\S+)/);
-    const secretMatch = regOutput.match(/Client Secret:\s+(gbrain_cs_\S+)/);
+    const idMatch = regOutput.match(/Client ID:\s+(tenxbrain_cl_\S+)/);
+    const secretMatch = regOutput.match(/Client Secret:\s+(tenxbrain_cs_\S+)/);
     expect(idMatch).not.toBeNull();
     expect(secretMatch).not.toBeNull();
     const id = idMatch![1];
@@ -1195,7 +1195,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
 
   test('v0.26.3: /mcp request persists agent_name + params + error_message', async () => {
     const postgres = (await import('#postgres')).default;
-    const sql = postgres(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
+    const sql = postgres(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
     try {
       // Wipe any prior log rows for our test client so we can assert exact counts.
       await sql`DELETE FROM mcp_request_log WHERE token_name = ${clientId!}`;
@@ -1306,7 +1306,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
 
   test('v0.26.3: per-client token_ttl is honored on token mint', async () => {
     const postgres = (await import('#postgres')).default;
-    const sql = postgres(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
+    const sql = postgres(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
     try {
       // Register a client + set a custom token_ttl (24 hours = 86400 seconds).
       const { execSync } = await import('child_process');
@@ -1314,8 +1314,8 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
         'bun run src/cli.ts auth register-client e2e-test-ttl --grant-types client_credentials --scopes read',
         { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env } }
       );
-      const idMatch = regOutput.match(/Client ID:\s+(gbrain_cl_\S+)/);
-      const secretMatch = regOutput.match(/Client Secret:\s+(gbrain_cs_\S+)/);
+      const idMatch = regOutput.match(/Client ID:\s+(tenxbrain_cl_\S+)/);
+      const secretMatch = regOutput.match(/Client Secret:\s+(tenxbrain_cs_\S+)/);
       expect(idMatch).not.toBeNull();
       expect(secretMatch).not.toBeNull();
       const id = idMatch![1];
@@ -1379,7 +1379,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
     expect(ct).toContain('text/html');
     const body = await res.text();
     expect(body).toContain('expired');
-    expect(body).toContain('GBrain');
+    expect(body).toContain('TenxBrain');
   });
 
   test('v0.26.3: magic-link nonce is single-use (second click fails)', async () => {
@@ -1397,13 +1397,13 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
     const first = await fetch(url, { redirect: 'manual' });
     expect(first.status).toBe(302);
     const cookie = first.headers.get('set-cookie') || '';
-    expect(cookie).toContain('gbrain_admin=');
+    expect(cookie).toContain('tenxbrain_admin=');
 
     // Second click on the same URL — must fail (single-use consumed).
     const second = await fetch(url, { redirect: 'manual' });
     expect(second.status).toBe(401);
     const secondBody = await second.text();
-    expect(secondBody).toContain('GBrain');
+    expect(secondBody).toContain('TenxBrain');
   }, 15_000);
 
   // =========================================================================
@@ -1417,7 +1417,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
 
   test('v0.26.3: agent_name resolves correctly for OAuth + legacy paths', async () => {
     const postgres = (await import('#postgres')).default;
-    const sql = postgres(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
+    const sql = postgres(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL || '', { prepare: false });
     try {
       // Make an OAuth-authenticated request — agent_name should be the OAuth client_name.
       const tokenRes = await fetch(`${BASE}/token`, {
@@ -1470,7 +1470,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
   // operations.ts:1391's protected-job-name guard (`if (ctx.remote && ...)`)
   // saw a falsy undefined and skipped. An HTTP MCP caller with a write-scoped
   // token could then submit `{name: "shell", params: {cmd: "id"}}` over /mcp
-  // and execute arbitrary commands on the gbrain host.
+  // and execute arbitrary commands on the tenxbrain host.
   //
   // The fix is two-layered:
   //   1) F7  — serve-http.ts sets `remote: true` explicitly.
@@ -1556,7 +1556,7 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
       // B5: the exact grant command, run by the brain host's operator.
       why: `Client ${id} has scopes [read]; put_page needs 'write'.`,
       fix: {
-        argv: ['gbrain', 'auth', 'rescope', '--client', id, '--scopes', 'read,write'],
+        argv: ['tenxbrain', 'auth', 'rescope', '--client', id, '--scopes', 'read,write'],
         consent: ['credentials'], actor: 'host_admin', next: 'tell_user_to_run',
       },
     });
@@ -1729,14 +1729,14 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
   // drains the bucket, so any admin-route request after it would 429.
 
   test('C6: wrong admin credentials get 401 with no session artifacts; correct credentials still succeed (control)', async () => {
-    // (a) Wrong token on /admin/login → 401 and NO gbrain_admin cookie.
+    // (a) Wrong token on /admin/login → 401 and NO tenxbrain_admin cookie.
     const badLogin = await fetch(`${BASE}/admin/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token: 'definitely-not-the-bootstrap-token' }),
     });
     expect(badLogin.status).toBe(401);
-    expect(badLogin.headers.get('set-cookie') || '').not.toContain('gbrain_admin=');
+    expect(badLogin.headers.get('set-cookie') || '').not.toContain('tenxbrain_admin=');
     expect(((await badLogin.json()) as any).error).toBe('Owner credential rejected. Use the protected bootstrap credential configured for this running server; an OAuth token cannot administer it.');
 
     // (a) Wrong bearer on /admin/api/issue-magic-link → 401, no URL minted.
@@ -1752,8 +1752,8 @@ describeE2E('serve-http OAuth 2.1 E2E (v0.26.1 + v0.26.2 + v0.26.3)', () => {
 
     // (c) HAPPY PATH controls — a correct token below the limit keeps its
     // normal success (the regression the limiter could introduce).
-    const cookie = await adminCookie(); // asserts 200 + gbrain_admin cookie
-    expect(cookie).toContain('gbrain_admin=');
+    const cookie = await adminCookie(); // asserts 200 + tenxbrain_admin cookie
+    expect(cookie).toContain('tenxbrain_admin=');
 
     const issue = await fetch(`${BASE}/admin/api/issue-magic-link`, {
       method: 'POST',

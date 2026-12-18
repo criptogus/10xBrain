@@ -1,5 +1,5 @@
 /**
- * `gbrain decide dataset --slot recall_needed --from know-to-ask <dir>` over
+ * `tenxbrain decide dataset --slot recall_needed --from know-to-ask <dir>` over
  * two committed BrainBench fixtures (copied to a temp corpus dir).
  *
  * Protects: one item per gold user turn with the gold label, the reflex state
@@ -16,7 +16,7 @@ import { datasetAdapter, datasetBuilder, parseDatasetJsonl, stableSplit, toJsonl
 import '../../src/core/ai/decide/recall-needed.ts';
 
 const corpus = join(import.meta.dir, '../../evals/brainbench');
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-kta-dataset-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-kta-dataset-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('know-to-ask dataset builder', () => {

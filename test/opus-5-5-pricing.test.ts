@@ -28,7 +28,7 @@ describe('#5359 / #5494 Claude Opus 5.5', () => {
   });
 
   test('a --max-cost reservation is estimated instead of refused with no_pricing', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-opus55-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-opus55-'));
     try {
       const tracker = new BudgetTracker({ label: 'opus55-test', maxCostUsd: 1, auditPath: join(dir, 'audit.jsonl') });
       // 100k in + 10k out = $0.40 + $0.20 = $0.60, inside the $1 cap.

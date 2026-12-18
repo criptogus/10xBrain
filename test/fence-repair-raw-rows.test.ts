@@ -123,14 +123,14 @@ describe('markers and regions', () => {
   });
 
   test('a two-dash takes marker alone on its line is a near-miss fence; in prose it is reported, not a fence', () => {
-    const fence = only(['<!-- gbrain:takes:begin -->', TH, '| 1 | Near | take | brain | 0.5 | 2026 | x |', '<!--gbrain:takes:end-->'].join('\n'), 'takes');
+    const fence = only(['<!-- tenxbrain:takes:begin -->', TH, '| 1 | Near | take | brain | 0.5 | 2026 | x |', '<!--tenxbrain:takes:end-->'].join('\n'), 'takes');
     expect([fence.begin.nearMiss, fence.end?.nearMiss, fence.rows.length, fence.rows[0]!.accepted]).toEqual([true, true, 1, false]);
-    const prose = extractRawRows('See the gbrain:takes:begin marker docs.');
+    const prose = extractRawRows('See the tenxbrain:takes:begin marker docs.');
     expect([prose.fences.length, prose.issues.map(i => i.reason)]).toEqual([0, ['marker_near_miss']]);
   });
 
   test('a two-dash facts marker is not a fence (it parses clean today)', () => {
-    expect(extractRawRows(['<!-- gbrain:facts:begin -->', FH, '<!-- gbrain:facts:end -->'].join('\n')).fences).toEqual([]);
+    expect(extractRawRows(['<!-- tenxbrain:facts:begin -->', FH, '<!-- tenxbrain:facts:end -->'].join('\n')).fences).toEqual([]);
   });
 
   test('CRLF line endings: spans exclude the carriage return and lines are numbered', () => {

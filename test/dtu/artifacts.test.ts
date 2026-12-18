@@ -36,7 +36,7 @@ describe('DTU artifact emitter and scenario recorder', () => {
     expect(outcomes[1]!.contractViolations).toBe(1);
     expect(outcomes[1]!.error).toContain('simulated assertion failure');
 
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-dtu-art-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-dtu-art-'));
     try {
       const { jsonPath, artifact } = emitDtuArtifact(dir, 'unit-fail-check', outcomes);
       expect(artifact.totals.scenarios).toBe(2);
@@ -50,7 +50,7 @@ describe('DTU artifact emitter and scenario recorder', () => {
   });
 
   test('deterministicDigest ignores elapsed timings, metrics, and failure error text while reflecting stable assertion changes', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-dtu-digest-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-dtu-digest-'));
     try {
       const runA = emitDtuArtifact(dir, 'digest-a', [
         {

@@ -20,7 +20,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import { buildGatewayConfig } from '../../src/cli/main.ts';
-import { KNOWN_CONFIG_KEYS, type GBrainConfig } from '../../src/core/config.ts';
+import { KNOWN_CONFIG_KEYS, type TenxBrainConfig } from '../../src/core/config.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const PASSTHROUGHS: Array<{ envVar: string; recipeId: string }> = [
@@ -33,7 +33,7 @@ const PASSTHROUGHS: Array<{ envVar: string; recipeId: string }> = [
 
 const TEST_VALUE = 'http://proxy.example.test/v1';
 
-const baseConfig: GBrainConfig = {} as unknown as GBrainConfig;
+const baseConfig: TenxBrainConfig = {} as unknown as TenxBrainConfig;
 
 /**
  * Build an env-override object that clears every passthrough and sets one.
@@ -79,7 +79,7 @@ describe('buildGatewayConfig env-baseURL passthrough', () => {
       async () => {
         const cfg = buildGatewayConfig({
           provider_base_urls: { openrouter: 'http://config.example/v1' },
-        } as unknown as GBrainConfig);
+        } as unknown as TenxBrainConfig);
         expect(cfg.base_urls?.openrouter).toBe('http://config.example/v1');
       },
     );
@@ -93,7 +93,7 @@ describe('buildGatewayConfig env-baseURL passthrough', () => {
       };
       const cfg = buildGatewayConfig({
         provider_chat_options: options,
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.provider_chat_options).toBe(options);
     });
   });
@@ -104,7 +104,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ OPENROUTER_API_KEY: undefined }, async () => {
       const cfg = buildGatewayConfig({
         openrouter_api_key: 'sk-or-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.OPENROUTER_API_KEY).toBe('sk-or-config-plane');
     });
   });
@@ -113,7 +113,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ OPENROUTER_API_KEY: 'sk-or-env-plane' }, async () => {
       const cfg = buildGatewayConfig({
         openrouter_api_key: 'sk-or-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.OPENROUTER_API_KEY).toBe('sk-or-env-plane');
     });
   });
@@ -126,7 +126,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ VOYAGE_API_KEY: undefined }, async () => {
       const cfg = buildGatewayConfig({
         voyage_api_key: 'pa-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.VOYAGE_API_KEY).toBe('pa-config-plane');
     });
   });
@@ -135,7 +135,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ VOYAGE_API_KEY: 'pa-env-plane' }, async () => {
       const cfg = buildGatewayConfig({
         voyage_api_key: 'pa-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.VOYAGE_API_KEY).toBe('pa-env-plane');
     });
   });
@@ -147,7 +147,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ DASHSCOPE_API_KEY: undefined }, async () => {
       const cfg = buildGatewayConfig({
         dashscope_api_key: 'sk-ds-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.DASHSCOPE_API_KEY).toBe('sk-ds-config-plane');
     });
   });
@@ -156,7 +156,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ DASHSCOPE_API_KEY: 'sk-ds-env-plane' }, async () => {
       const cfg = buildGatewayConfig({
         dashscope_api_key: 'sk-ds-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.DASHSCOPE_API_KEY).toBe('sk-ds-env-plane');
     });
   });
@@ -169,7 +169,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ LITELLM_API_KEY: undefined }, async () => {
       const cfg = buildGatewayConfig({
         litellm_api_key: 'sk-llm-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.LITELLM_API_KEY).toBe('sk-llm-config-plane');
     });
   });
@@ -178,7 +178,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ LITELLM_API_KEY: 'sk-llm-env-plane' }, async () => {
       const cfg = buildGatewayConfig({
         litellm_api_key: 'sk-llm-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.LITELLM_API_KEY).toBe('sk-llm-env-plane');
     });
   });
@@ -187,7 +187,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ TOGETHER_API_KEY: undefined }, async () => {
       const cfg = buildGatewayConfig({
         together_api_key: 'sk-tg-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.TOGETHER_API_KEY).toBe('sk-tg-config-plane');
     });
   });
@@ -196,7 +196,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ TOGETHER_API_KEY: 'sk-tg-env-plane' }, async () => {
       const cfg = buildGatewayConfig({
         together_api_key: 'sk-tg-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.TOGETHER_API_KEY).toBe('sk-tg-env-plane');
     });
   });
@@ -209,7 +209,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
       async () => {
         const cfg = buildGatewayConfig({
           google_api_key: 'AIza-config-plane',
-        } as unknown as GBrainConfig);
+        } as unknown as TenxBrainConfig);
         expect(cfg.env.GOOGLE_GENERATIVE_AI_API_KEY).toBe('AIza-config-plane');
       },
     );
@@ -219,14 +219,14 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
     await withEnv({ DEEPSEEK_API_KEY: undefined }, async () => {
       const cfg = buildGatewayConfig({
         deepseek_api_key: 'sk-deepseek-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.DEEPSEEK_API_KEY).toBe('sk-deepseek-config-plane');
     });
   });
 
   // Recurring-class guard: EVERY *_api_key field declared in
   // KNOWN_CONFIG_KEYS must reach the gateway env dict. Adding a new
-  // provider key field to GBrainConfig without folding it in
+  // provider key field to TenxBrainConfig without folding it in
   // buildGatewayConfig fails here — the #121/#2662/#3500 bug class.
   test('every KNOWN_CONFIG_KEYS *_api_key field reaches the gateway env', async () => {
     const keyFields = KNOWN_CONFIG_KEYS.filter((k) => k.endsWith('_api_key'));
@@ -241,7 +241,7 @@ describe('buildGatewayConfig config-plane API-key folding', () => {
           GEMINI_API_KEY: undefined,
         },
         async () => {
-          const cfg = buildGatewayConfig({ [field]: sentinel } as unknown as GBrainConfig);
+          const cfg = buildGatewayConfig({ [field]: sentinel } as unknown as TenxBrainConfig);
           expect(
             Object.values(cfg.env).includes(sentinel),
             `config field "${field}" never reaches the gateway env — add a fold in buildGatewayConfig`,
@@ -282,7 +282,7 @@ describe('buildGatewayConfig GEMINI_API_KEY alias (#3500)', () => {
       async () => {
         const cfg = buildGatewayConfig({
           google_api_key: 'AIza-config-plane',
-        } as unknown as GBrainConfig);
+        } as unknown as TenxBrainConfig);
         expect(cfg.env.GOOGLE_GENERATIVE_AI_API_KEY).toBe('AIza-gemini-env');
       },
     );
@@ -295,7 +295,7 @@ describe('buildGatewayConfig env empty-string clobber guard (#1249)', () => {
     await withEnv({ ANTHROPIC_API_KEY: '' }, async () => {
       const cfg = buildGatewayConfig({
         anthropic_api_key: 'sk-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.ANTHROPIC_API_KEY).toBe('sk-config-plane');
     });
   });
@@ -304,18 +304,18 @@ describe('buildGatewayConfig env empty-string clobber guard (#1249)', () => {
     await withEnv({ ANTHROPIC_API_KEY: 'sk-env-plane' }, async () => {
       const cfg = buildGatewayConfig({
         anthropic_api_key: 'sk-config-plane',
-      } as unknown as GBrainConfig);
+      } as unknown as TenxBrainConfig);
       expect(cfg.env.ANTHROPIC_API_KEY).toBe('sk-env-plane');
     });
   });
 
   test("legitimate falsy-but-present values ('0' / 'false') are preserved, not dropped", async () => {
     await withEnv(
-      { GBRAIN_TEST_ZERO_VAL: '0', GBRAIN_TEST_FALSE_VAL: 'false' },
+      { TENX_TEST_ZERO_VAL: '0', TENX_TEST_FALSE_VAL: 'false' },
       async () => {
         const cfg = buildGatewayConfig(baseConfig);
-        expect(cfg.env.GBRAIN_TEST_ZERO_VAL).toBe('0');
-        expect(cfg.env.GBRAIN_TEST_FALSE_VAL).toBe('false');
+        expect(cfg.env.TENX_TEST_ZERO_VAL).toBe('0');
+        expect(cfg.env.TENX_TEST_FALSE_VAL).toBe('false');
       },
     );
   });
@@ -327,7 +327,7 @@ describe('buildGatewayConfig OCR-model threading (#4107)', () => {
   test('embedding_image_ocr_model reaches the gateway config', () => {
     const cfg = buildGatewayConfig({
       embedding_image_ocr_model: 'deepseek:deepseek-v4-pro',
-    } as unknown as GBrainConfig);
+    } as unknown as TenxBrainConfig);
     expect(cfg.embedding_image_ocr_model).toBe('deepseek:deepseek-v4-pro');
   });
 
@@ -376,7 +376,7 @@ describe('buildGatewayConfig import side effect guard', () => {
   test('direct CLI entry --help still prints help to stdout (regression guard)', () => {
     const { stdout, status } = runCliHelp();
     expect(status).toBe(0);
-    expect(stdout).toContain('gbrain');
+    expect(stdout).toContain('tenxbrain');
     expect(stdout.toLowerCase()).toMatch(/usage|commands|search|init/);
   });
 
@@ -391,10 +391,10 @@ describe('buildGatewayConfig import side effect guard', () => {
     // Build a synthetic config and call it. Pre-fix behavior: importing the
     // module executed `main()` which read argv and called printHelp(). The
     // printHelp output landed on stdout during test bootstrap — observable
-    // as a leading "gbrain" banner before the test runner's own output.
+    // as a leading "tenxbrain" banner before the test runner's own output.
     // Post-fix: the import is silent; only the call below produces output,
     // and the helper itself writes nothing.
-    const cfg = mod.buildGatewayConfig({} as unknown as GBrainConfig);
+    const cfg = mod.buildGatewayConfig({} as unknown as TenxBrainConfig);
     expect(cfg).toBeDefined();
   });
 
@@ -421,6 +421,6 @@ describe('buildGatewayConfig import side effect guard', () => {
       },
     );
     expect(result.status).toBe(0);
-    expect(result.stdout).not.toMatch(/usage|commands available|gbrain v?\\d/);
+    expect(result.stdout).not.toMatch(/usage|commands available|tenxbrain v?\\d/);
   });
 });

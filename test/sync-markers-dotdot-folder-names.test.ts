@@ -25,9 +25,9 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, 
 
 /** A managed brain whose default source is the folder `folder` inside a Git checkout, with `kept.md` committed there and `draft.md` never committed. */
 async function withSourceFolder(folder: string, run: (engine: Awaited<ReturnType<typeof isolatedSharedSkillsEngine>>['engine'], repo: string) => Promise<void>): Promise<void> {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-dotdot-origin-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-dotdot-origin-')));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine();
       try {
         const repo = join(home, 'repo');

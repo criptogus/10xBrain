@@ -1,19 +1,19 @@
 /**
- * The consent shape of `gbrain pglite-repair` (agent operator contract v1,
+ * The consent shape of `tenxbrain pglite-repair` (agent operator contract v1,
  * A4/C2), shared by the command itself and by the repair-failed gate in
  * `PGLiteEngine.connect()`: the same plan (data dir, WAL segments, stale
  * postmaster.pid) and plan_hash, so the fix the gate prints
- * (`gbrain pglite-repair --yes --expect <plan_hash>`) is exactly the command
+ * (`tenxbrain pglite-repair --yes --expect <plan_hash>`) is exactly the command
  * the repair accepts once the user agrees.
  */
 import { buildConsentRefusal, computePlanHash, type ConsentRefusal, type PlanSelection } from './consent.ts';
-import { gbrainPath, loadConfig } from './config.ts';
+import { tenxbrainPath, loadConfig } from './config.ts';
 import { HANDS_OFF_BRAIN_FILES, inspectPgliteDataDir, type RepairFailedMarker } from './pglite-repair.ts';
 
 export const WAL_REPAIR_BACKUP_SUFFIX = '.wal-repair-backup-';
 
 export const WAL_REPAIR_RISK = 'Data files are preserved; transactions not checkpointed before the corruption may be lost, and indexes are '
-  + 'not rebuilt (run gbrain reindex --vectors afterwards). Before the reset the current pg_wal and postmaster.pid are moved, '
+  + 'not rebuilt (run tenxbrain reindex --vectors afterwards). Before the reset the current pg_wal and postmaster.pid are moved, '
   + `and pg_control copied, into a sibling <data-dir>${WAL_REPAIR_BACKUP_SUFFIX}<timestamp> folder (or this incident's existing backup); nothing is deleted.`;
 
 export { HANDS_OFF_BRAIN_FILES } from './pglite-repair.ts';
@@ -33,7 +33,7 @@ function pathArgs(dataDir: string): string[] {
   let configured: string | null = null;
   try {
     const cfg = loadConfig();
-    configured = cfg?.engine === 'pglite' ? cfg.database_path || gbrainPath('brain.pglite') : null;
+    configured = cfg?.engine === 'pglite' ? cfg.database_path || tenxbrainPath('brain.pglite') : null;
   } catch { configured = null; }
   return configured === dataDir ? [] : ['--path', dataDir];
 }
@@ -55,15 +55,15 @@ export function repairFailedRefusal(dataDir: string, marker: RepairFailedMarker,
     effects: ['destructive'],
     actor: 'agent',
     what: `Opening the damaged PGLite brain at ${dataDir}`,
-    why: `gbrain's automatic WAL repair of this brain failed${when} (${marker.repair}${detail || marker.detail ? `: ${(detail ?? marker.detail)!.split('\n')[0]}` : ''}), `
+    why: `tenxbrain's automatic WAL repair of this brain failed${when} (${marker.repair}${detail || marker.detail ? `: ${(detail ?? marker.detail)!.split('\n')[0]}` : ''}), `
       + `so every command now refuses to open it and nothing writes to it until the user decides how to recover.${backup} ${HANDS_OFF_BRAIN_FILES}`,
     risk: `The repair rewrites the brain's write-ahead log. ${WAL_REPAIR_RISK} If the damage is in the catalog, WAL repair may not be enough; `
-      + 'the other recoveries (restoring a backup the user has, or `gbrain reinit-pglite`, which rebuilds the brain and can lose database-only pages and facts) are also the user\'s decision.',
-    user_message: `Your gbrain brain at ${dataDir} is damaged and gbrain's automatic repair did not fix it, so gbrain has stopped opening it to keep it from getting worse. `
-      + 'I can run gbrain\'s repair (it keeps a backup, but changes from just before the crash may be lost), or you can restore it from a backup you have. '
+      + 'the other recoveries (restoring a backup the user has, or `tenxbrain reinit-pglite`, which rebuilds the brain and can lose database-only pages and facts) are also the user\'s decision.',
+    user_message: `Your tenxbrain brain at ${dataDir} is damaged and tenxbrain's automatic repair did not fix it, so tenxbrain has stopped opening it to keep it from getting worse. `
+      + 'I can run tenxbrain\'s repair (it keeps a backup, but changes from just before the crash may be lost), or you can restore it from a backup you have. '
       + 'I won\'t copy, move or edit the brain files myself. Which do you want?',
-    argv: ['gbrain', 'pglite-repair', ...path],
-    preview_argv: ['gbrain', 'pglite-repair', ...path, '--dry-run', '--json'],
+    argv: ['tenxbrain', 'pglite-repair', ...path],
+    preview_argv: ['tenxbrain', 'pglite-repair', ...path, '--dry-run', '--json'],
     plan_hash: plan.plan_hash,
     args: [],
   });

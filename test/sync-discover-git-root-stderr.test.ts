@@ -4,7 +4,7 @@
  * own probe). Node's `execFileSync` writes the child's stderr straight
  * through to the parent's real stderr by default, so every one of these
  * *expected* misses used to dump git's raw `fatal: not a git repository
- * (or any of the parent directories): .git` line onto gbrain's own stderr —
+ * (or any of the parent directories): .git` line onto tenxbrain's own stderr —
  * indistinguishable, to an operator grepping logs for `fatal:` as a crash
  * signature, from an actual crash. `discoverGitRoot` already handles the
  * failure (throws a friendlier `Error`, or `sync.ts`'s `#2964` auto-recovery
@@ -49,7 +49,7 @@ function runDiscoverGitRootProbe(targetDir: string) {
 
 describe('discoverGitRoot probe stderr hygiene', () => {
   test('an expected probe failure (non-git dir) never leaks git\'s raw "fatal:" line to stderr', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-nogit-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-nogit-'));
     try {
       const res = runDiscoverGitRootProbe(dir);
       expect(res.status).toBe(0);
@@ -64,7 +64,7 @@ describe('discoverGitRoot probe stderr hygiene', () => {
   });
 
   test('a successful probe (real git repo) still returns the toplevel and prints nothing to stderr', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-git-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-git-'));
     try {
       spawnSync('git', ['init', '--quiet'], { cwd: dir });
       const res = runDiscoverGitRootProbe(dir);

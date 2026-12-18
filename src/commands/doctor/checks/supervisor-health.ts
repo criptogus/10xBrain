@@ -16,8 +16,8 @@ async function runSupervisor(ctx: DoctorContext): Promise<Check[]> {
   const checks: Check[] = [];
 
   // 3b-bis. Supervisor health (filesystem-only: PID liveness + audit log).
-  // Reads the default PID file (`~/.gbrain/supervisor.pid` unless the user
-  // overrode with GBRAIN_SUPERVISOR_PID_FILE) and the latest audit file
+  // Reads the default PID file (`~/.tenxbrain/supervisor.pid` unless the user
+  // overrode with TENX_SUPERVISOR_PID_FILE) and the latest audit file
   // written by src/core/minions/handlers/supervisor-audit.ts. Surfaces
   // supervisor_running / last_start / crashes_24h / max_crashes_exceeded.
   // Does NOT run the supervisor itself — this is a read-only health check.
@@ -57,7 +57,7 @@ async function runSupervisor(ctx: DoctorContext): Promise<Check[]> {
 
     const events = readSupervisorEvents({ sinceMs: 24 * 60 * 60 * 1000 });
     const lastStart = events.filter(e => e.event === 'started').pop()?.ts ?? null;
-    // Shared classifier — same code path runs in `gbrain jobs supervisor
+    // Shared classifier — same code path runs in `tenxbrain jobs supervisor
     // status` (src/commands/jobs.ts). Counts only events whose `likely_cause`
     // is NOT in the clean denylist (clean_exit, graceful_shutdown). Pre-v0.34
     // entries lacking `likely_cause` fall back to `code !== 0`. Supersedes
@@ -80,7 +80,7 @@ async function runSupervisor(ctx: DoctorContext): Promise<Check[]> {
         checks.push({
           name: 'supervisor',
           status: 'fail',
-          message: `Supervisor gave up at ${maxCrashesEvent.ts} (max_crashes_exceeded). Restart with: gbrain jobs supervisor start --detach`,
+          message: `Supervisor gave up at ${maxCrashesEvent.ts} (max_crashes_exceeded). Restart with: tenxbrain jobs supervisor start --detach`,
         });
       } else if (!running && dbLockCheckSkippedUnderFast && supervisorPid === null && events.length > 0) {
         // #4518: pidfile check found nothing at the HOME-derived default
@@ -91,13 +91,13 @@ async function runSupervisor(ctx: DoctorContext): Promise<Check[]> {
         checks.push({
           name: 'supervisor',
           status: 'ok',
-          message: `Not found at the default pidfile path (last_start=${lastStart ?? 'unknown'}) — inconclusive under --fast (DB-lock fallback needs a connection). Run \`gbrain doctor\` without --fast to verify a per-queue --pid-file supervisor.`,
+          message: `Not found at the default pidfile path (last_start=${lastStart ?? 'unknown'}) — inconclusive under --fast (DB-lock fallback needs a connection). Run \`tenxbrain doctor\` without --fast to verify a per-queue --pid-file supervisor.`,
         });
       } else if (!running) {
         checks.push({
           name: 'supervisor',
           status: 'warn',
-          message: `Supervisor not running (last_start=${lastStart ?? 'unknown'}). Restart with: gbrain jobs supervisor start --detach`,
+          message: `Supervisor not running (last_start=${lastStart ?? 'unknown'}). Restart with: tenxbrain jobs supervisor start --detach`,
         });
       } else if (crashes24h >= 1) {
         // Threshold dropped from `>3` (pre-fix, inflated by clean exits being
@@ -106,7 +106,7 @@ async function runSupervisor(ctx: DoctorContext): Promise<Check[]> {
         checks.push({
           name: 'supervisor',
           status: 'warn',
-          message: `Worker crashed ${crashes24h}x in last 24h (${causeStr}). Check ~/.gbrain/audit/supervisor-*.jsonl for context.`,
+          message: `Worker crashed ${crashes24h}x in last 24h (${causeStr}). Check ~/.tenxbrain/audit/supervisor-*.jsonl for context.`,
         });
       } else {
         checks.push({
@@ -163,7 +163,7 @@ async function runSupervisor(ctx: DoctorContext): Promise<Check[]> {
       // Read the DB singleton lock holder for this queue.
       const lockRows = await engine.executeRaw<{ holder_pid: number; holder_host: string; live: boolean }>(
         `SELECT holder_pid, holder_host, ttl_expires_at > now() AS live
-           FROM gbrain_cycle_locks WHERE id = $1`,
+           FROM tenxbrain_cycle_locks WHERE id = $1`,
         [supervisorLockId(queue)],
       );
       const lock = lockRows[0] ?? null;
@@ -187,7 +187,7 @@ async function runSupervisor(ctx: DoctorContext): Promise<Check[]> {
             `Queue '${queue}' singleton lock is held by ${lock!.holder_host}:${lock!.holder_pid}, and the local pidfile names the same pid ` +
             `${localPid} on this machine, whose hostname is now ${localHost}. Either this machine's hostname changed since the supervisor ` +
             `started (a restart records the new label and clears this), or a supervisor on another machine holds this queue. ` +
-            `Check with gbrain jobs supervisor status; stop the extra one only if there are two: gbrain jobs supervisor stop (effective cap here: ${rssStr}).`,
+            `Check with tenxbrain jobs supervisor status; stop the extra one only if there are two: tenxbrain jobs supervisor stop (effective cap here: ${rssStr}).`,
           details: { queue, lock_holder: `${lock!.holder_host}:${lock!.holder_pid}`, local: `${localHost}:${localPid}`, same_pid_host_label_differs: true,
             effective_max_rss_mb: effectiveMaxRss },
         });
@@ -199,7 +199,7 @@ async function runSupervisor(ctx: DoctorContext): Promise<Check[]> {
             `Queue '${queue}' singleton lock is held by ${lock!.holder_host}:${lock!.holder_pid}, ` +
             `but the local pidfile points to ${localHost}:${localPid ?? 'none'}. A second supervisor may be ` +
             `running with a different --max-rss (effective cap here: ${rssStr}). Stop the extra one ` +
-            `and keep a single supervisor per queue: gbrain jobs supervisor stop.`,
+            `and keep a single supervisor per queue: tenxbrain jobs supervisor stop.`,
           details: { queue, lock_holder: `${lock!.holder_host}:${lock!.holder_pid}`, local: `${localHost}:${localPid ?? 'none'}`, effective_max_rss_mb: effectiveMaxRss },
         });
       } else if (verdict === 'single') {

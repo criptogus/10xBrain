@@ -97,7 +97,7 @@ describe('synthesize_concepts wires the cap into the narrative call', () => {
     expect(new Set(thinking)).toEqual(new Set([THINKING_MODEL_MAX_OUTPUT_TOKENS]));
 
     // An explicit non-thinking model (not "unset"): resolveModel's unset path
-    // falls through to GBRAIN_MODEL and a key-aware tier default, so the 500
+    // falls through to TENX_MODEL and a key-aware tier default, so the 500
     // pin would otherwise depend on which provider keys the runner has.
     await engine.setConfig('models.dream.synthesize', 'anthropic:claude-sonnet-4-6');
     const plain: Array<number | undefined> = [];

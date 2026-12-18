@@ -7,7 +7,7 @@
  */
 import { join } from 'node:path';
 import type { BrainEngine, PageSnapshot } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { heldDiskBytes, prepareManagedSyncMutation, type SyncIntent } from './sync-prepare.ts';
 import { heldGitPaths, readSyncImportProvenances, syncImportParserFor, recordSyncImportProvenances, syncDiskProvenance, type SyncImportProvenance, type SyncImportProvenanceBase } from './sync-holds.ts';
 import { sameParser } from './sync-prescreen.ts';
@@ -93,8 +93,8 @@ export function raceSyncBudget<T>(work: Promise<T>, budgetMs: number, signal?: A
 }
 const rethrowAbort = (error: unknown, signal?: AbortSignal) => { if (signal?.aborted) throw error; };
 
-/** DX-A15: `GBRAIN_SYNC_WAIVE_NOOP=0` admits every entry, for triage. */
-export function noopWaiversEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.GBRAIN_SYNC_WAIVE_NOOP !== '0'; }
+/** DX-A15: `TENX_SYNC_WAIVE_NOOP=0` admits every entry, for triage. */
+export function noopWaiversEnabled(env: NodeJS.ProcessEnv = process.env): boolean { return env.TENX_SYNC_WAIVE_NOOP !== '0'; }
 
 const PAGE_MATCH = `r.source_id=$3 AND (r.slug=$4 OR r.page_id=$5::bigint OR r.intent->'renameFrom'->>'slug'=$4 OR r.intent->'renameFrom'->>'pageId'=$6
   OR ($7::text IS NOT NULL AND (r.intent->>'path'=$7 OR r.intent->>'sourcePath'=$8 OR r.intent->'renameFrom'->>'sourcePath'=$8)))`;
@@ -123,7 +123,7 @@ export function unfinishedPageRequestParams(cursor: Pick<WaiverCursor, 'sourceId
  * inside the waiver transaction. A revoked sync authority throws before any
  * waiver decision.
  */
-export async function waiveNoopEntry<C extends WaiverCursor>(engine: BrainEngine, cursor: C, pending: WaiverEntry, config: GBrainConfig, key: string,
+export async function waiveNoopEntry<C extends WaiverCursor>(engine: BrainEngine, cursor: C, pending: WaiverEntry, config: TenxBrainConfig, key: string,
   advance: (tx: BrainEngine, waived: NoopWaiver) => Promise<C>, reread: (tx: BrainEngine) => Promise<C>, signal?: AbortSignal): Promise<C | null> {
   const waived = await screenWaiver(engine, cursor, pending, config, signal);
   if (!waived) return null;
@@ -157,12 +157,12 @@ export async function waiveNoopEntry<C extends WaiverCursor>(engine: BrainEngine
  * for a waiver run uses it instead of reading both again. The run's waiver
  * transaction re-validates every entry under its locks either way.
  */
-export async function screenWaiver(engine: BrainEngine, cursor: WaiverCursor, pending: WaiverEntry, config: GBrainConfig, signal?: AbortSignal,
+export async function screenWaiver(engine: BrainEngine, cursor: WaiverCursor, pending: WaiverEntry, config: TenxBrainConfig, signal?: AbortSignal,
   frozen?: { snapshot: PageSnapshot | null }): Promise<NoopWaiver | null> {
   if (!noopWaiversEnabled() || pending.pageId === null) return null;
   return withScreeningPaths(() => screenWaiverEntry(engine, cursor, pending, config, signal, frozen));
 }
-async function screenWaiverEntry(engine: BrainEngine, cursor: WaiverCursor, pending: WaiverEntry, config: GBrainConfig, signal?: AbortSignal,
+async function screenWaiverEntry(engine: BrainEngine, cursor: WaiverCursor, pending: WaiverEntry, config: TenxBrainConfig, signal?: AbortSignal,
   frozen?: { snapshot: PageSnapshot | null }): Promise<NoopWaiver | null> {
   const intent = pending.intent;
   if (intent.kind === 'managed_sync_delete') {
@@ -178,9 +178,9 @@ async function screenWaiverEntry(engine: BrainEngine, cursor: WaiverCursor, pend
   return { kind: 'import', ...unchanged };
 }
 
-/** #5984: `GBRAIN_SYNC_WAIVE_BATCH=0` (or `sync.waive_batch=false`) waives one entry per transaction, as before. */
+/** #5984: `TENX_SYNC_WAIVE_BATCH=0` (or `sync.waive_batch=false`) waives one entry per transaction, as before. */
 export async function waiverBatchEnabled(engine: BrainEngine, env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
-  const value = env.GBRAIN_SYNC_WAIVE_BATCH ?? await engine.getConfig('sync.waive_batch').catch(() => null);
+  const value = env.TENX_SYNC_WAIVE_BATCH ?? await engine.getConfig('sync.waive_batch').catch(() => null);
   return !(value === '0' || value === 'false');
 }
 export interface WaiverRunEntry { pending: WaiverEntry; waived: NoopWaiver }
@@ -324,7 +324,7 @@ export async function waivePrescreenedRun<C extends WaiverCursor & { binding: { 
 }
 
 /** #5984: whether `waiveNoopEntry` would waive this frozen entry now (read-only; the bulk group stops before such an entry). */
-export async function wouldWaiveEntry(engine: BrainEngine, cursor: WaiverCursor, pending: WaiverEntry, config: GBrainConfig, signal?: AbortSignal): Promise<boolean> {
+export async function wouldWaiveEntry(engine: BrainEngine, cursor: WaiverCursor, pending: WaiverEntry, config: TenxBrainConfig, signal?: AbortSignal): Promise<boolean> {
   if (!noopWaiversEnabled() || pending.pageId === null) return false;
   const intent = pending.intent;
   if (intent.kind === 'managed_sync_delete') {
@@ -378,7 +378,7 @@ function softDeletedAt(snapshot: Awaited<ReturnType<BrainEngine['readPageSnapsho
  * #6278: the preparation races the sync budget (`raceSyncBudget`); past it
  * nothing is waived, and a cancelled run propagates.
  */
-export async function unchangedSyncImport(engine: BrainEngine, cursor: WaiverCursor, pending: WaiverEntry, config: GBrainConfig, signal?: AbortSignal,
+export async function unchangedSyncImport(engine: BrainEngine, cursor: WaiverCursor, pending: WaiverEntry, config: TenxBrainConfig, signal?: AbortSignal,
   frozenSnapshot?: PageSnapshot | null): Promise<Pick<NoopWaiver, 'kernel' | 'provenance'> | null> {
   const intent = pending.intent;
   if (intent.kind !== 'managed_sync_import' || intent.renameFrom || pending.pageId === null || typeof intent.path !== 'string' || typeof intent.content !== 'string') return null;

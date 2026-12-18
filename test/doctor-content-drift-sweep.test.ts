@@ -53,7 +53,7 @@ describe('content_drift_sweep doctor check', () => {
     const failing = await check();
     expect(failing.status).toBe('warn');
     expect(failing.message).toContain('drift writes refused for this test');
-    expect(failing.fix?.argv).toEqual(['gbrain', 'embed', '--stale']);
+    expect(failing.fix?.argv).toEqual(['tenxbrain', 'embed', '--stale']);
     expect(failing.fix?.consent).toEqual(['paid']);
 
     expect((await runContentDriftSweep(engine)).state).toBe('complete');

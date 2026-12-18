@@ -37,7 +37,7 @@ function git(root: string, ...args: string[]): string { return execFileSync('git
 function commit(root: string): void { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'test content'); }
 
 export function defineSegmentedSyncReplaceCases(opts: { getEngine: () => BrainEngine; home: string }): void {
-  const env = () => ({ GBRAIN_HOME: opts.home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
+  const env = () => ({ TENX_HOME: opts.home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
 
   async function fixture(name: string, body = conversationBody(2000 * 1024, { seed: 3 }), sync: { noEmbed?: boolean; noExtract?: boolean } = {}) {
     const engine = opts.getEngine();

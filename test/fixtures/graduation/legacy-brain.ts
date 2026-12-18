@@ -26,7 +26,7 @@
  *    can resubmit it.
  *
  * Preconditions: the engine is connected and `initSchema()`d but not
- * activated, and the process runs under an isolated `GBRAIN_HOME` (the host
+ * activated, and the process runs under an isolated `TENX_HOME` (the host
  * identity and worktree locks live there). Synthetic data only.
  */
 import assert from 'node:assert/strict';
@@ -34,7 +34,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../../src/core/engine.ts';
-import type { GBrainConfig } from '../../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../../src/core/config.ts';
 import { claimWorktree, getWorktreeBinding } from '../../../src/core/persistence/ownership.ts';
 import { activatePersistence } from '../../../src/core/persistence/activation.ts';
 import { admitWrite, type WriteAdmission } from '../../../src/core/persistence/journal.ts';
@@ -50,10 +50,10 @@ export const EXPECTED_PATH = join(import.meta.dir, 'expected.json');
 
 /** Synthetic bearer secrets, valid only inside a scratch fixture brain. */
 export const LEGACY_SECRETS = {
-  liveToken: 'gbrain-legacy-fixture-live-token',
-  revokedToken: 'gbrain-legacy-fixture-revoked-token',
-  oauthAccess: 'gbrain-legacy-fixture-oauth-access',
-  oauthClientSecret: 'gbrain-legacy-fixture-oauth-client-secret',
+  liveToken: 'tenxbrain-legacy-fixture-live-token',
+  revokedToken: 'tenxbrain-legacy-fixture-revoked-token',
+  oauthAccess: 'tenxbrain-legacy-fixture-oauth-access',
+  oauthClientSecret: 'tenxbrain-legacy-fixture-oauth-client-secret',
 } as const;
 
 export const LEGACY_IDS = {
@@ -136,7 +136,7 @@ function gitRepo(dir: string): void {
   writeFileSync(join(dir, 'README.md'), '# Legacy fixture wiki\n');
   git('add', 'README.md'); git('commit', '-q', '-m', 'Initial');
   const hook = join(dir, '.git', 'hooks', 'post-commit');
-  writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+  writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
   chmodSync(hook, 0o755);
 }
 
@@ -167,7 +167,7 @@ export function heavyJson(size: number, salt: string): unknown {
 
 /** Build the legacy brain. See the module comment for preconditions. */
 export async function buildLegacyBrain(engine: BrainEngine, { root }: { root: string }): Promise<LegacyBrainFixture> {
-  assert(process.env.GBRAIN_HOME, 'legacy fixture: run under an isolated GBRAIN_HOME');
+  assert(process.env.TENX_HOME, 'legacy fixture: run under an isolated TENX_HOME');
   const [brain] = await engine.executeRaw<{ enabled: boolean }>('SELECT enabled FROM persistence_brain WHERE singleton=1');
   assert.equal(brain.enabled, false, 'legacy fixture: start from a fresh, not yet activated schema');
   const sql = (text: string, params: unknown[] = []) => engine.executeRaw(text, params);
@@ -194,12 +194,12 @@ export async function buildLegacyBrain(engine: BrainEngine, { root }: { root: st
       opts.deleted ? '2026-01-15T00:00:00Z' : null]);
     return Number(row.id);
   };
-  const aliceBody = ['Alice-example is a fixture person.', '', '## Facts', '', '<!--- gbrain:facts:begin -->', '',
+  const aliceBody = ['Alice-example is a fixture person.', '', '## Facts', '', '<!--- tenxbrain:facts:begin -->', '',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
     '| 1 | Alice-example works at acme-example. | fact | 1.0 | private | medium | 2025-11-05 |  | legacy-import |  |',
     '| 2 | Alice-example prefers green tea. | fact | 1.0 | private | medium | 2025-11-05 |  | legacy-import |  |',
-    '<!--- gbrain:facts:end -->', ''].join('\n');
+    '<!--- tenxbrain:facts:end -->', ''].join('\n');
   const alice = await page(1, 'default', 'people/alice-example', 'Alice Example', aliceBody);
   await page(2, 'default', 'people/alice_example', 'Alice Example (underscore)', 'A second page whose slug differs only by underscore.\n');
   await page(3, 'default', 'people/älice-example', 'Älice Example', 'A page whose slug differs only by a non-ASCII letter.\n');
@@ -227,11 +227,11 @@ export async function buildLegacyBrain(engine: BrainEngine, { root }: { root: st
   // Withdrawals first, so facts_preserve_withdrawal stamps the matching fact on insert (the overlay case).
   const withdrawn = 'Alice-example prefers green tea.';
   await sql(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash,withdrawn_at) VALUES
-    ('default','private','people/alice-example',gbrain_fact_fingerprint($1),'2026-02-01T00:00:00Z'),
-    ('default','private','People/Alice-Example',gbrain_fact_fingerprint('Case-variant subject withdrawal.'),'2026-02-02T00:00:00Z'),
-    ('default','private','people/alice_example',gbrain_fact_fingerprint('Underscore subject withdrawal.'),'2026-02-03T00:00:00Z'),
-    ('default','private','people/älice-example',gbrain_fact_fingerprint('Non-ASCII subject withdrawal.'),'2026-02-04T00:00:00Z'),
-    ('default','world','*',gbrain_fact_fingerprint('A world-wide withdrawal.'),'2026-02-05T00:00:00Z')`, [withdrawn]);
+    ('default','private','people/alice-example',tenxbrain_fact_fingerprint($1),'2026-02-01T00:00:00Z'),
+    ('default','private','People/Alice-Example',tenxbrain_fact_fingerprint('Case-variant subject withdrawal.'),'2026-02-02T00:00:00Z'),
+    ('default','private','people/alice_example',tenxbrain_fact_fingerprint('Underscore subject withdrawal.'),'2026-02-03T00:00:00Z'),
+    ('default','private','people/älice-example',tenxbrain_fact_fingerprint('Non-ASCII subject withdrawal.'),'2026-02-04T00:00:00Z'),
+    ('default','world','*',tenxbrain_fact_fingerprint('A world-wide withdrawal.'),'2026-02-05T00:00:00Z')`, [withdrawn]);
   const fact = async (text: string, entity: string | null, visibility: string, embedding: string | null) => {
     const [row] = await engine.executeRaw<{ id: number }>(`INSERT INTO facts(source_id,entity_slug,fact,visibility,source,valid_from,created_at,embedding,embedded_at)
       VALUES('default',$1,$2,$3,'legacy-import','2025-11-05T00:00:00Z','2025-11-05T00:00:00Z',$4::halfvec,$5::timestamptz) RETURNING id`,
@@ -283,7 +283,7 @@ export async function buildLegacyBrain(engine: BrainEngine, { root }: { root: st
     VALUES($1::uuid,'stdio',$2,$3::text::jsonb,'2026-03-02T00:00:00Z','2025-12-01T00:00:00Z')`,
   [LEGACY_IDS.revokedWriterId, sha256('legacy-fixture-revoked-writer'), JSON.stringify({ sourceIds: ['managed-wiki'], scopes: ['read', 'write'], operations: null, slugPrefixes: null })]);
 
-  const world: World = { engine, config: { engine: engine.kind, embedding_disabled: true } as GBrainConfig, remotes: [], auth: new Map(), observations: new Map() };
+  const world: World = { engine, config: { engine: engine.kind, embedding_disabled: true } as TenxBrainConfig, remotes: [], auth: new Map(), observations: new Map() };
   try {
     for (const [i, requestId] of LEGACY_IDS.managedRequestIds.entries()) {
       const d = descriptor(`managed-${i}`, 'put_page', 'local', 'managed-wiki',
@@ -330,7 +330,7 @@ export async function buildLegacyBrain(engine: BrainEngine, { root }: { root: st
     lock_until='2026-03-10T00:00:00Z',started_at='2026-03-09T23:59:00Z',attempts_started=1 WHERE id=$1`, [stale.id]);
   await sql(`UPDATE persistence_worktrees SET heartbeat_at='2026-03-10T00:00:00Z'`);
   // An orphan run lock: unexpired, its holder pid long gone (activation refuses while it stands, so it comes last).
-  await sql(`INSERT INTO gbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at) VALUES('gbrain-cycle',2147483646,'legacy-host','2026-01-01T00:00:00Z','2099-01-01T00:00:00Z')`);
+  await sql(`INSERT INTO tenxbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at) VALUES('tenxbrain-cycle',2147483646,'legacy-host','2026-01-01T00:00:00Z','2099-01-01T00:00:00Z')`);
 
   // ── 4. A queued request accepted with no owner running ──────────────────────
   const ctx = contextFor(world, 'local', 'managed-wiki');
@@ -459,7 +459,7 @@ export async function legacySourceMismatches(engine: BrainEngine, expected = loa
   for (const key of ['raw_data', 'files_metadata', 'minion_data', 'frontmatter'] as const) {
     if (!(Number(bytes[key]) >= s.bytes[`${key}_min`])) m.push(`bytes ${key}: ${bytes[key]} < ${s.bytes[`${key}_min`]}`);
   }
-  compare(m, 'cycle locks', await count(engine, 'gbrain_cycle_locks'), s.cycle_locks);
+  compare(m, 'cycle locks', await count(engine, 'tenxbrain_cycle_locks'), s.cycle_locks);
   const [vectors] = await engine.executeRaw<{ chunks: number; facts: number }>(`SELECT
     (SELECT count(*) FROM content_chunks WHERE embedding IS NOT NULL)::int AS chunks, (SELECT count(*) FROM facts WHERE embedding IS NOT NULL)::int AS facts`);
   compare(m, 'embeddings', { chunks: Number(vectors.chunks), facts: Number(vectors.facts) }, s.embeddings);
@@ -484,7 +484,7 @@ export async function snapshotLegacySource(engine: BrainEngine, expected = loadL
 /**
  * Every expectation in expected.json's `target` block that differs on the
  * graduated target. `verifyToken` is the production verifier bound to the
- * target (`new GBrainOAuthProvider({ sql }).verifyAccessToken`).
+ * target (`new TenxBrainOAuthProvider({ sql }).verifyAccessToken`).
  */
 export async function legacyTargetMismatches(target: BrainEngine, before: LegacySourceSnapshot,
   verifyToken: (token: string) => Promise<unknown>, expected = loadLegacyExpected()): Promise<string[]> {

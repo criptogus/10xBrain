@@ -7,33 +7,33 @@ behavior only; release history lives in `CHANGELOG.md` + git. Companion referenc
 scope/starter/gate), `docs/protocol/MEMORY_VERBS_v1.md` (surface modes),
 `docs/protocol/MCP_META_CHANNELS.md` (`_meta` conventions).
 
-The moves below assume `gbrain serve --http` (the OAuth transport); stdio
+The moves below assume `10xbrain serve --http` (the OAuth transport); stdio
 surfaces come first.
 tools/list is recomputed **per request** — none of these moves needs a
 server restart unless it says so.
 
 ## Stdio surfaces (the owner's pipe)
 
-A stdio `gbrain serve` resolves its surface once at start, then a session may
+A stdio `10xbrain serve` resolves its surface once at start, then a session may
 widen it:
 
 | Precedence | Source | `surface_source` |
 |---|---|---|
-| 1 | `GBRAIN_SURFACE` in the server's env (`verbs`, `core`, `starter` or `full`) | `env` |
+| 1 | `TENX_SURFACE` in the server's env (`verbs`, `core`, `starter` or `full`) | `env` |
 | 2 | `--surface <verbs\|core\|starter\|full>` | `flag` |
 | 3 | config `mcp_surface` | `config` |
 | 4 | `full` (emits a stderr warning naming `--surface core`) | `default` |
 
 `serve` logs `surface=<x> (source: …)` on stderr (bare `serve` also warns that
 `full` loads ~200 tools (~40K+ tokens) and recommends `--surface core`, 25 tools under 5K tokens; upgrade HTTP `serve` before pinning OAuth clients to `core`);
-`whoami`, `gbrain://capabilities`, and `gbrain_status` report `surface` and
-`surface_source`. Invalid `GBRAIN_SURFACE` logs to stderr and emits one
-`surface_env_invalid` notice. `serve --http` ignores `GBRAIN_SURFACE`.
+`whoami`, `10xbrain://capabilities`, and `10xbrain_status` report `surface` and
+`surface_source`. Invalid `TENX_SURFACE` logs to stderr and emits one
+`surface_env_invalid` notice. `serve --http` ignores `TENX_SURFACE`.
 
 **Registrations.** Every stdio registration uses `registrationProfile(harness)`
 in `src/core/mcp-registration.ts`: Codex pins `core` (25 pure memory tools,
 <5K tokens); Claude Code, opencode, and others pin `starter --advertise verbs`;
-the plugins keep `full`. `gbrain config set mcp.default_surface_<claude_code|codex|hermes> core|starter|full`
+the plugins keep `full`. `10xbrain config set mcp.default_surface_<claude_code|codex|hermes> core|starter|full`
 overrides one harness's default (`config unset` restores it). `bootstrap hooks`
 never narrows an existing entry; the OpenClaw bundle runs bare `serve`.
 
@@ -42,8 +42,8 @@ that `starter` lacks, with their CLI equivalents:
 
 | Tool | CLI equivalent |
 |---|---|
-| `get_timeline` | `gbrain timeline <slug>` |
-| `extract_facts` | `gbrain call extract_facts '<params_json>'` |
+| `get_timeline` | `10xbrain timeline <slug>` |
+| `extract_facts` | `10xbrain call extract_facts '<params_json>'` |
 
 A call to either on a starter session gets the hidden-tool hint below.
 
@@ -74,12 +74,12 @@ advertise uncallable tools.
 **Session widening and opt-in packs.** On the owner's stdio pipe,
 `request_tools {pack}` loads an opt-in pack (`household`, `action-policy`,
 `skills`) and `request_tools {surface}` widens the surface (never past
-`--access read-only` or `GBRAIN_MCP_FORCE_SURFACE`), sending `tools/list_changed`. Codex and OpenClaw never take a new tool in the turn that asked
+`--access read-only` or `TENX_MCP_FORCE_SURFACE`), sending `tools/list_changed`. Codex and OpenClaw never take a new tool in the turn that asked
 for it ([client behaviour](../protocol/AGENT_OPERATOR_v1.md#tool-catalog-changes-toolslist_changed)),
 so for those clients the note says so and names the lasting route instead.
 Nothing is written; a new session starts at the registered surface. Each widen
 writes a `surface_widened from=<x> to=<y> op=request_tools` line on stderr.
-`gbrain config set mcp.allow_session_widen false` turns widening off; the
+`10xbrain config set mcp.allow_session_widen false` turns widening off; the
 hidden-tool hint then names the lasting route instead.
 
 ```text
@@ -94,10 +94,10 @@ hidden-tool hint then names the lasting route instead.
 ← { …health report… }
 ```
 
-For a lasting change, put `GBRAIN_SURFACE=full` in the harness's per-server
-env block (`claude mcp add gbrain -e GBRAIN_SURFACE=full -- …`, the `env`
-table of the Codex server entry, or the plugin's `GBRAIN_SURFACE` setting),
-never a shell profile: an inherited `GBRAIN_SURFACE` overrides every pinned
+For a lasting change, put `TENX_SURFACE=full` in the harness's per-server
+env block (`claude mcp add 10xbrain -e TENX_SURFACE=full -- …`, the `env`
+table of the Codex server entry, or the plugin's `TENX_SURFACE` setting),
+never a shell profile: an inherited `TENX_SURFACE` overrides every pinned
 `--surface` on the machine.
 
 ## Move 1 — flip a publish gate
@@ -110,7 +110,7 @@ advisor defaults ON for the owner's local stdio server (an explicit `false`
 hides it there too).
 
 ```bash
-gbrain config set mcp.publish_skills true      # or mcp.publish_advisor
+10xbrain config set mcp.publish_skills true      # or mcp.publish_advisor
 ```
 
 **Expected outcome:** the very next tools/list from any token includes the
@@ -123,15 +123,15 @@ resolves to hidden (fail-closed consent posture), never a failed list.
 ## Move 2 — rescope a client's surface
 
 ```bash
-gbrain auth clients --usage            # who needs it? (op counts, surface, last seen)
-gbrain auth rescope-client <client_id> --surface starter   # verbs | core | starter | full | clear
+10xbrain auth clients --usage            # who needs it? (op counts, surface, last seen)
+10xbrain auth rescope-client <client_id> --surface starter   # verbs | core | starter | full | clear
 ```
 
 Usage counts only successful calls (`success` / `success_with_warnings`) —
 a client flooding denials or errors shows zero usage, so denied traffic can
 never argue its way into a wider surface or the starter derivation.
 
-A memory or coding grant from `gbrain mcp provision` or a `gbrain agent register`
+A memory or coding grant from `10xbrain mcp provision` or a `10xbrain agent register`
 preset stores `full` with `surface_set_by = install`: it calls the full surface
 but lists only the memory verbs, `correct` (when it can write) and `request_tools`. An operator rescope (any
 surface) lists that surface in full.
@@ -163,7 +163,7 @@ SELECT created_at, params FROM mcp_request_log
 self-registrations):
 
 ```bash
-gbrain config set mcp.default_surface_dcr starter   # verbs | core | starter | full
+10xbrain config set mcp.default_surface_dcr starter   # verbs | core | starter | full
 ```
 
 Dual-plane read (DB > file), applied on each client's next request,
@@ -196,7 +196,7 @@ SELECT count(*) FROM mcp_request_log
 When that count is ~0, clients have adapted; flip:
 
 ```bash
-gbrain config set mcp.strict_params reject
+10xbrain config set mcp.strict_params reject
 ```
 
 **Expected outcome (schema emission change):** besides rejecting unknown
@@ -251,18 +251,18 @@ enumerates private slugs.
 Facts are separate: a fact stamped `private` (as every fact was before
 `facts.default_visibility` became `world`) stays hidden from remote callers
 that are not the owner until the operator opens it with
-`gbrain repair open-facts` (docs/guides/repair.md); no remote path opens it.
+`10xbrain repair open-facts` (docs/guides/repair.md); no remote path opens it.
 
 Single-user brains where every connected agent is equally trusted can opt
 out:
 
 ```bash
-gbrain config set search.remote_private_pages visible   # also accepts true / 1
+10xbrain config set search.remote_private_pages visible   # also accepts true / 1
 ```
 
 **Expected outcome:** remote reads of private pages resolve again within
 ~30s (the trust resolver caches the config per engine for 30s; no restart).
-Clearing the key (`gbrain config set search.remote_private_pages ''`)
+Clearing the key (`10xbrain config set search.remote_private_pages ''`)
 restores enforcement on the same schedule. Resolver:
 `src/core/search/private-visibility.ts`; a failed config read counts as
 "not opted out" (enforce).
@@ -299,7 +299,7 @@ windows and in a segmented page's markdown view are not marked, as before this
 PR. The local CLI's `--room` marks
 pages the same way. The mark is judged with the caller's own fact grant, so a
 caller with a private-facts grant gets the same mark as before this PR for held
-rows it can read (GST-3066). Owner tokens minted with `gbrain auth create` store
+rows it can read (GST-3066). Owner tokens minted with `10xbrain auth create` store
 `['world']`, so they read world takes unless the list is changed. History
 also checks snapshot visibility while page privacy is enforced. Malformed
 protected sections are omitted; unterminated or interleaved sections discard
@@ -318,7 +318,7 @@ leaves (docs/contradictions.md, "Trust posture").
 
 Three brain config keys change the text of the initialize instructions. Every
 transport reads them when a client initializes (a read error serves the
-defaults); the static contract, bootstrap's GBRAIN-INSTRUCTIONS.md and the SDK
+defaults); the static contract, bootstrap's TENX-INSTRUCTIONS.md and the SDK
 constructor fallback are always the defaults rendering.
 
 | Key | Default | Effect on the instructions |
@@ -328,33 +328,33 @@ constructor fallback are always the defaults rendering.
 | `mcp.instructions_governing_rule` | `in_effect` | Instruction 7: the record whose terms are in effect on the date asked about governs, and a page's `date`/`effective_date` is when it was written. `newest` serves the earlier "prefer the newest governing source" sentence, for measuring the rule. |
 
 ```bash
-gbrain config set entity.record_types contract,amendment
-gbrain config set mcp.instructions_governing_rule newest   # measurement arm only
+10xbrain config set entity.record_types contract,amendment
+10xbrain config set mcp.instructions_governing_rule newest   # measurement arm only
 ```
 
 Clients read the new text at their next initialize (reconnect the harness).
 
 ## Incident levers
 
-- **`GBRAIN_REMOTE_PRIVATE_PAGES=1`** — operator escape hatch for the
+- **`TENX_REMOTE_PRIVATE_PAGES=1`** — operator escape hatch for the
   private-pages gate (Move 5): the serving process exposes private pages to
   remote callers regardless of config. Env wins over the config key; unset
   it to restore the fail-closed default. Use it when the gate itself
   misbehaves (e.g. a probe error blanking legitimate remote reads) while
   you diagnose.
-- **`GBRAIN_MCP_FORCE_SURFACE=verbs|core|starter|full`** — narrow-only clamp
+- **`TENX_MCP_FORCE_SURFACE=verbs|core|starter|full`** — narrow-only clamp
   (FOV-6a): it `min()`s into every resolved surface and can NEVER widen
   past the configured ceiling; widening requires an explicit `--surface`
   restart. Use it to clamp a misbehaving deployment down to verbs without
   touching client rows.
-- **`GBRAIN_SEARCH_SALVAGE=off`** — switches to all-or-nothing
+- **`TENX_SEARCH_SALVAGE=off`** — switches to all-or-nothing
   retrieval (no allSettled salvage, strict budget, no minKeep failsafe)
   if the fail-loud retrieval behavior itself misbehaves.
 
 **Total embed outage, what to expect (ENG-6):** semantic result caching
 remains disabled for both complete and partial degradations; neither reads
 nor writes a cached response. New searches report caching as disabled, while
-`gbrain search stats` can retain historical hits within its reporting window.
+`10xbrain search stats` can retain historical hits within its reporting window.
 Expect keyword-only degraded results carrying `_meta.retrieval.degraded`
 stages plus the model-visible block on empty results.
 
@@ -399,14 +399,14 @@ Post-deploy checks, in order:
 
 ### As a smoke-tests.d drop-in
 
-The smoke-test skill runs user scripts from `~/.gbrain/smoke-tests.d/*.sh`.
+The smoke-test skill runs user scripts from `~/.tenxbrain/smoke-tests.d/*.sh`.
 Save the four checks as a drop-in (fill in URL + token):
 
 ```bash
 #!/usr/bin/env bash
-# ~/.gbrain/smoke-tests.d/check-remote-mcp.sh — truthful-surface deploy checks
+# ~/.tenxbrain/smoke-tests.d/check-remote-mcp.sh — truthful-surface deploy checks
 set -euo pipefail
-URL="${GBRAIN_MCP_URL:?set GBRAIN_MCP_URL}"; TOK="${GBRAIN_MCP_TOKEN:?set GBRAIN_MCP_TOKEN}"
+URL="${TENX_MCP_URL:?set TENX_MCP_URL}"; TOK="${TENX_MCP_TOKEN:?set TENX_MCP_TOKEN}"
 call() { curl -sf "$URL" -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' -d "$1"; }
 # 1. tools/list responds and reports a sane count

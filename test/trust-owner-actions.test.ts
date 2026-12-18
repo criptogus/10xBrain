@@ -51,11 +51,11 @@ import { parseTrustRef } from '../src/core/trust/refs.ts';
 import { localTrustBackend, runTrustOwnerCommand } from '../src/commands/trust.ts';
 
 const engines: BrainEngine[] = [];
-const home = mkdtempSync(join(tmpdir(), 'gbrain-trust-owner-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-trust-owner-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
@@ -125,7 +125,7 @@ function tty(answer: string | ((prompt: string) => string)) {
     prompt += String(chunk);
     if (typeof answer === 'function' && prompt.includes('to confirm')) input.write(`${answer(prompt)}\n`);
   });
-  __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { GBRAIN_INTERACTIVE: '1' } }, input, output, timeoutMs: 3000 });
+  __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { TENX_INTERACTIVE: '1' } }, input, output, timeoutMs: 3000 });
   if (typeof answer === 'string') input.write(`${answer}\n`);
   return { prompt: () => prompt };
 }
@@ -144,7 +144,7 @@ async function ownerDo(b: Brain, input: OwnerActionInput) {
 }
 
 describe('confirm_memory: the CEO-9 matrix (A4, DX-20)', () => {
-  test('agent token -> insufficient_scope with a tell_user_to_run fix; non-TTY local -> confirmation_required; TTY token and memory_confirm confirm', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('agent token -> insufficient_scope with a tell_user_to_run fix; non-TTY local -> confirmation_required; TTY token and memory_confirm confirm', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const id = await agentFact(b, 'Alice prefers oolong tea');
@@ -153,7 +153,7 @@ describe('confirm_memory: the CEO-9 matrix (A4, DX-20)', () => {
       expect(agent.code).toBe('insufficient_scope');
       const rendered = renderAction(agent.fix!, { transport: 'http', isCallable: () => false, preapproved: () => true });
       expect(rendered.next).toBe('tell_user_to_run');
-      expect(rendered.argv).toEqual(['gbrain', 'trust', 'confirm', `f${id}`]);
+      expect(rendered.argv).toEqual(['tenxbrain', 'trust', 'confirm', `f${id}`]);
       nonTty();
       expect((await failure(run(b.local, 'confirm_memory', { ref: `f${id}` }))).code).toBe('confirmation_required');
       tty('yes');
@@ -176,7 +176,7 @@ describe('confirm_memory: the CEO-9 matrix (A4, DX-20)', () => {
     }
   }), 120_000);
 
-  test('a page confirm raises the page and removes the CEO-21 marker through the canonical write path', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a page confirm raises the page and removes the CEO-21 marker through the canonical write path', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const slug = 'notes/agent-example';
@@ -199,7 +199,7 @@ describe('confirm_memory: the CEO-9 matrix (A4, DX-20)', () => {
     }
   }), 120_000);
 
-  test('an unmanaged brain confirms a marked page through importFromContent, and a page without a marker by tier alone', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an unmanaged brain confirms a marked page through importFromContent, and a page without a marker by tier alone', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       await run(b.agent, 'put_page', { slug: 'notes/legacy-example', content: page('Legacy', 'Agent text on a legacy brain.') });
@@ -223,7 +223,7 @@ describe('confirm_memory: the CEO-9 matrix (A4, DX-20)', () => {
 });
 
 describe('trust proposals through the owner (ENG-4, CEO-12)', () => {
-  test('lower_page: accept endorses the edit (CEO-9), drop dismisses, revert restores the owner version and its tier', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('lower_page: accept endorses the edit (CEO-9), drop dismisses, revert restores the owner version and its tier', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const kept = 'notes/kept-example';
@@ -265,7 +265,7 @@ describe('trust proposals through the owner (ENG-4, CEO-12)', () => {
     }
   }), 180_000);
 
-  test('a hand-inserted supersede_fact proposal is accepted only after the owner confirms (stub handler)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a hand-inserted supersede_fact proposal is accepted only after the owner confirms (stub handler)', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     const oldId = await agentFact(b, 'Alice lives in Paris');
@@ -297,7 +297,7 @@ describe('trust proposals through the owner (ENG-4, CEO-12)', () => {
 });
 
 describe('revert a page version and release a hold through CEO-9 (ENG-10, B6)', () => {
-  test('revert p:<source>/<slug> --version restores that version\'s tier; a legacy version reads unknown; non-TTY refuses', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('revert p:<source>/<slug> --version restores that version\'s tier; a legacy version reads unknown; non-TTY refuses', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const slug = 'notes/history-example';
@@ -319,7 +319,7 @@ describe('revert a page version and release a hold through CEO-9 (ENG-10, B6)', 
     }
   }), 120_000);
 
-  test('release h<id> needs the owner; drop does not; a missing hold store reads as not found', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('release h<id> needs the owner; drop does not; a missing hold store reads as not found', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     expect((await failure(previewOwnerAction(engine, { action: 'release', ref: 'h1' }))).code).toBe('not_found');
@@ -345,7 +345,7 @@ describe('revert a page version and release a hold through CEO-9 (ENG-10, B6)', 
 });
 
 describe('DX-3: no tier-raising fix carries --yes or is run', () => {
-  test('every raising preview and its refusal render tell_user_to_run without --yes', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('every raising preview and its refusal render tell_user_to_run without --yes', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     const id = await agentFact(b, 'Alice prefers jasmine tea');
@@ -384,7 +384,7 @@ describe('DX-3: no tier-raising fix carries --yes or is run', () => {
 });
 
 describe('allow rules (DX-14, ENG-20) and the kill switch (DX-13)', () => {
-  test('allow add (CEO-9), list in review, remove; the matcher reads only server-stamped fields', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('allow add (CEO-9), list in review, remove; the matcher reads only server-stamped fields', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     nonTty();
@@ -395,7 +395,7 @@ describe('allow rules (DX-14, ENG-20) and the kill switch (DX-13)', () => {
     const ref = added.ref;
     const review = await buildTrustReview(engine, { sourceId: b.sourceId });
     expect(review.allow_rules.map(r => r.ref)).toEqual([ref]);
-    expect(review.allow_rules[0]!.remove).toEqual(['gbrain', 'trust', 'allow', '--remove', ref]);
+    expect(review.allow_rules[0]!.remove).toEqual(['tenxbrain', 'trust', 'allow', '--remove', ref]);
     expect((await failure(ownerDo(b, { action: 'allow', source: b.sourceId, reason_family: 'everything' }))).code).toBe('invalid_params');
     nonTty();
     expect(await ownerDo(b, { action: 'allow_remove', ref })).toMatchObject({ status: 'removed' });
@@ -419,7 +419,7 @@ describe('allow rules (DX-14, ENG-20) and the kill switch (DX-13)', () => {
     expect(matchTrustAllowRule([rule(1, { removed_at: '2026-01-01' })], c(null, ['override']))).toBeNull();
   });
 
-  test('disable --all writes the three switches with a receipt and needs the owner; --undo restores only what it still owns', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('disable --all writes the three switches with a receipt and needs the owner; --undo restores only what it still owns', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     await engine.setConfig('write_gate.external_mode', 'flag');
@@ -431,7 +431,7 @@ describe('allow rules (DX-14, ENG-20) and the kill switch (DX-13)', () => {
     expect(await ownerDo(b, { action: 'disable' })).toMatchObject({ status: 'disabled' });
     for (const [key, value] of Object.entries(TRUST_KILL_SWITCH_VALUES)) expect(await engine.getConfig(key)).toBe(value);
     expect(JSON.parse((await engine.getConfig('trust.kill_switch'))!)).toMatchObject({ state: 'disabled', prior: { 'write_gate.external_mode': 'flag', 'write_gate.agent_mode': null } });
-    expect((await buildTrustReview(engine)).kill_switch).toMatchObject({ state: 'disabled', undo: ['gbrain', 'trust', 'disable', '--all', '--undo'] });
+    expect((await buildTrustReview(engine)).kill_switch).toMatchObject({ state: 'disabled', undo: ['tenxbrain', 'trust', 'disable', '--all', '--undo'] });
     await engine.setConfig('trust.agent_activation', 'suppress');
     nonTty();
     expect(await ownerDo(b, { action: 'enable' })).toMatchObject({ status: 'enabled', detail: { restored: ['write_gate.external_mode', 'write_gate.agent_mode'] } });
@@ -442,7 +442,7 @@ describe('allow rules (DX-14, ENG-20) and the kill switch (DX-13)', () => {
 });
 
 describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
-  test('accept-all refuses without a filter and without a TTY', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('accept-all refuses without a filter and without a TTY', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     await ownerPage(b, 'notes/bulk-example', 'Owner.');
@@ -465,7 +465,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
   // its ref; a lowered page is not listed twice;
   // fails_when=review reads only proposals, preferences and holds (#7116: the page needs its own trust confirm);
   // why_new=the other review tests flag nothing; seam=none; no_claim=claim-pending legacy pages
-  test('#7116: review lists an agent page the write gate flagged as an instruction; accept-all skips it and trust confirm raises it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#7116: review lists an agent page the write gate flagged as an instruction; accept-all skips it and trust confirm raises it', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine);
       const other = await brain(engine);
@@ -481,7 +481,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
 
       const review = await buildTrustReview(engine, { sourceId: b.sourceId });
       expect(review.items.map(i => [i.ref, i.kind]).sort()).toEqual([[lowered.trust_lowered.proposal_ref, 'lowered_page'], [ref, 'flagged_page']].sort());
-      expect(review.items.find(i => i.ref === ref)).toMatchObject({ page: ref, source_id: b.sourceId, tier: 'agent_written', commands: { confirm: ['gbrain', 'trust', 'confirm', ref] } });
+      expect(review.items.find(i => i.ref === ref)).toMatchObject({ page: ref, source_id: b.sourceId, tier: 'agent_written', commands: { confirm: ['tenxbrain', 'trust', 'confirm', ref] } });
       expect(review.counts.flagged_page).toBe(1);
       expect(renderTrustReview(review)).toContain('1 flagged page(s)');
       expect((await buildTrustReview(engine, { sourceId: b.sourceId, kind: 'flagged_page' })).items.map(i => i.ref)).toEqual([ref]);
@@ -501,9 +501,9 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
       finally { console.log = original; process.exitCode = 0; _resetCliExitVerdictForTests(); }
       expect(io.prompt()).toContain('Accept 1 item(s)');
       expect(io.prompt()).toContain(`${ref} skipped: a page flagged as instructions is confirmed only after you read it`);
-      expect(out).toContain(`${ref}: skipped, a page flagged as instructions is confirmed only after you read it; run gbrain trust confirm ${ref} on its own`);
+      expect(out).toContain(`${ref}: skipped, a page flagged as instructions is confirmed only after you read it; run tenxbrain trust confirm ${ref} on its own`);
       expect(io.prompt()).toContain(`${loweredRef.padEnd(6)} skipped: a page flagged as instructions is confirmed only after you read it`);
-      expect(out).toContain(`${loweredRef}: skipped, a page flagged as instructions is confirmed only after you read it; run gbrain trust confirm ${loweredRef} on its own`);
+      expect(out).toContain(`${loweredRef}: skipped, a page flagged as instructions is confirmed only after you read it; run tenxbrain trust confirm ${loweredRef} on its own`);
       expect(code).toBe(1);
       expect((await pageRow(b, 'notes/flagged-a-example')).trust_tier).toBe('agent_written');
       expect((await pageRow(b, 'notes/lowered-flag-example')).trust_tier).not.toBe('user_confirmed');
@@ -516,7 +516,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
     }
   }), 120_000);
 
-  test('accept-all with a filter takes one typed confirmation and applies each item', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('accept-all with a filter takes one typed confirmation and applies each item', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     for (const slug of ['notes/bulk-a-example', 'notes/bulk-b-example']) {
@@ -536,7 +536,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
   }), 90_000);
 
   // Value: protects=accept-all lists a release still pending in the door as pending with its poll command, never as
-  // "not applied"; a failure beside it exits 1; --accept-pending (GBRAIN_ACCEPT_PENDING) exits 0;
+  // "not applied"; a failure beside it exits 1; --accept-pending (TENX_ACCEPT_PENDING) exits 0;
   // fails_when=the pending/failed split or its exit precedence is dropped (red at e24695d43^: 'h7: not applied', exit 1);
   // why_new=releases became journaled door writes that can outlive the door's wait; seam=a stub TrustBackend; no_claim=the --json envelope
   test('accept-all reports a release still pending in the door as pending with its poll command; a failure beside it exits 1; --accept-pending exits 0', async () => {
@@ -546,7 +546,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
     const cases = [
       { name: 'pending beside accepted', h8: 'released', env: {}, exit: 10 },
       { name: 'pending beside failed', h8: 'fails', env: {}, exit: 1 },
-      { name: 'pending with --accept-pending', h8: 'released', env: { GBRAIN_ACCEPT_PENDING: '1' }, exit: 0 },
+      { name: 'pending with --accept-pending', h8: 'released', env: { TENX_ACCEPT_PENDING: '1' }, exit: 0 },
       { name: 'pending beside a skipped flagged page', h8: 'released', env: {}, exit: 10, flagged: true },
     ] as const;
     for (const c of cases) {
@@ -554,7 +554,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
         review: async () => ({ items: [{ kind: 'hold', ref: 'h7', source_id: 'default' }, { kind: 'hold', ref: 'h8', source_id: 'default' },
           ...('flagged' in c ? [{ kind: 'flagged_page', ref: 'p:default/notes/flagged-example', source_id: 'default' }] : [])] }),
         explain: async () => [],
-        preview: async (input: OwnerActionInput) => ({ action: 'release', ref: input.ref, token: input.ref, command: `gbrain trust release ${input.ref}`, raises: true, binding: `b-${input.ref}`, summary: `Release held fact ${input.ref}` }),
+        preview: async (input: OwnerActionInput) => ({ action: 'release', ref: input.ref, token: input.ref, command: `tenxbrain trust release ${input.ref}`, raises: true, binding: `b-${input.ref}`, summary: `Release held fact ${input.ref}` }),
         apply: async (input: OwnerActionInput) => {
           if (input.ref === 'h7') throw pending;
           if (c.h8 === 'fails') throw new OperationError('page_not_found', 'The page is deleted; nothing was changed.');
@@ -562,7 +562,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
         },
       } as unknown as Parameters<typeof runTrustOwnerCommand>[0];
       const lines: string[] = [];
-      const exit = await withEnv({ GBRAIN_HOME: home, ...c.env }, async () => {
+      const exit = await withEnv({ TENX_HOME: home, ...c.env }, async () => {
         typesToken();
         const original = console.log;
         console.log = (...args: unknown[]) => { lines.push(args.join(' ')); };
@@ -581,14 +581,14 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
     const backend = {
       review: async () => ({ items: [{ kind: 'hold', ref: 'h7', source_id: 'default' }, { kind: 'hold', ref: 'h8', source_id: 'default' }] }),
       explain: async () => [],
-      preview: async (input: OwnerActionInput) => ({ action: 'release', ref: input.ref, token: input.ref, command: `gbrain trust release ${input.ref}`, raises: true, binding: `b-${input.ref}`, summary: `Release held fact ${input.ref}` }),
+      preview: async (input: OwnerActionInput) => ({ action: 'release', ref: input.ref, token: input.ref, command: `tenxbrain trust release ${input.ref}`, raises: true, binding: `b-${input.ref}`, summary: `Release held fact ${input.ref}` }),
       apply: async (input: OwnerActionInput) => {
         if (input.ref === 'h7') throw pending;
         return { action: 'release', ref: 'h8', status: 'released', tier: 'user_confirmed' };
       },
     } as unknown as Parameters<typeof runTrustOwnerCommand>[0];
     const docs: string[] = [];
-    const exit = await withEnv({ GBRAIN_HOME: home }, async () => {
+    const exit = await withEnv({ TENX_HOME: home }, async () => {
       typesToken();
       const final = spyOn(cliForceExit, 'writeStdoutFinal').mockImplementation(async (doc: string) => { docs.push(doc); });
       try { await runTrustOwnerCommand(backend, 'review', ['--accept-all', '--from', 'default', '--json']); return currentExitCode(); }
@@ -601,7 +601,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
     expect(doc.pending[0].poll).toContain(requestId);
   }, 60_000);
 
-  test('the review listing is pinned (DX-16) and explain names tier, origin, receipts and activation', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the review listing is pinned (DX-16) and explain names tier, origin, receipts and activation', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     await ownerPage(b, 'notes/review-example', 'Owner text.');
@@ -622,7 +622,7 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
       groups: review.groups.map(g => ({ ...g, day: g.refs.includes(tp) ? '2026-10-03' : g.day })) })
       .replaceAll(b.sourceId, '<source>').replaceAll(tp, 'tp<n>').replace(/\ba\d+\b/g, 'a<n>').replace(/added \d{4}-\d{2}-\d{2} by \S+/g, 'added <day> by <principal>');
     const golden = join(import.meta.dir, 'fixtures/goldens/trust/review.txt');
-    if (process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1') { mkdirSync(dirname(golden), { recursive: true }); writeFileSync(golden, `${text}\n`); }
+    if (process.env.TENX_TEST_UPDATE_GOLDENS === '1') { mkdirSync(dirname(golden), { recursive: true }); writeFileSync(golden, `${text}\n`); }
     expect(`${text}\n`).toBe(readFileSync(golden, 'utf8'));
 
     const explained = await explainTrust(engine, tp);
@@ -633,12 +633,12 @@ describe('review, explain and accept-all (CEO-2, DX-10, DX-15, DX-16)', () => {
     const rendered = renderTrustExplanation(pageExplained);
     expect(rendered).toContain('origin: mcp:put_page');
     expect(rendered).toContain('activation: Used on every surface, labeled "written by an agent"');
-    expect(rendered).toContain(`gbrain trust revert ${tp}`);
+    expect(rendered).toContain(`tenxbrain trust revert ${tp}`);
     const byPhrase = await explainTrust(engine, 'Owner');
     expect(byPhrase.some(e => e.ref === `p:${b.sourceId}/notes/review-example`)).toBe(true);
   }), 90_000);
 
-  test('typed refs parse, and an ambiguous slug across sources refuses as quarantine clear does', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('typed refs parse, and an ambiguous slug across sources refuses as quarantine clear does', async () => withEnv({ TENX_HOME: home }, async () => {
     expect(parseTrustRef('tp12')).toEqual({ kind: 'proposal', id: 12 });
     expect(parseTrustRef('f3')).toEqual({ kind: 'fact', id: 3 });
     expect(parseTrustRef('t3')).toEqual({ kind: 'take', id: 3 });
@@ -667,7 +667,7 @@ describe('aliases (DX-7)', () => {
     try { return { result: await fn(), stderr: out.join('\n') }; } finally { process.stderr.write = write; console.error = error; process.exitCode = 0; _resetCliExitVerdictForTests(); }
   };
 
-  test('quarantine release|drop print the canonical trust form and run the same checks', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('quarantine release|drop print the canonical trust form and run the same checks', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     const holds = new Map<number, HoldRow>([[5, { id: 5, kind: 'fact', source_id: b.sourceId, slug: '', status: 'held', tier: 'external_untrusted',
@@ -681,15 +681,15 @@ describe('aliases (DX-7)', () => {
     const { run: quarantine } = await import('../src/cli/commands/quarantine.ts');
     nonTty();
     const release = await captureStderr(() => quarantine(engine, ['release', 'h5']));
-    expect(release.stderr).toContain('alias: gbrain trust release h5');
+    expect(release.stderr).toContain('alias: tenxbrain trust release h5');
     expect(release.stderr).toContain('confirmation_required');
     expect(released).toEqual([]);
     const drop = await captureStderr(() => quarantine(engine, ['drop', 'h5']));
-    expect(drop.stderr).toContain('alias: gbrain trust drop h5');
+    expect(drop.stderr).toContain('alias: tenxbrain trust drop h5');
     expect(holds.get(5)!.status).toBe('dropped');
   }), 60_000);
 
-  test('decide proposals accept: a tier-crossing S9 proposal goes through CEO-9; one crossing no tier keeps today\'s path', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('decide proposals accept: a tier-crossing S9 proposal goes through CEO-9; one crossing no tier keeps today\'s path', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine);
     const confirmedOld = await agentFact(b, 'Alice prefers rooibos');
@@ -706,10 +706,10 @@ describe('aliases (DX-7)', () => {
     const plain = await insert(1, peerNew, peerOld);
     const { confirmTierCrossingAccepts } = await import('../src/commands/trust.ts');
     nonTty();
-    expect(await confirmTierCrossingAccepts(engine, [plain], ['gbrain', 'decide', 'proposals', 'accept', String(plain)])).toEqual([]);
-    const refused = await failure(confirmTierCrossingAccepts(engine, [crossing, plain], ['gbrain', 'decide', 'proposals', 'accept', '--all-from', sweep, '--yes']));
+    expect(await confirmTierCrossingAccepts(engine, [plain], ['tenxbrain', 'decide', 'proposals', 'accept', String(plain)])).toEqual([]);
+    const refused = await failure(confirmTierCrossingAccepts(engine, [crossing, plain], ['tenxbrain', 'decide', 'proposals', 'accept', '--all-from', sweep, '--yes']));
     expect(refused.code).toBe('confirmation_required');
-    expect(refused.fix!.argv).toEqual(['gbrain', 'decide', 'proposals', 'accept', '--all-from', sweep]);
+    expect(refused.fix!.argv).toEqual(['tenxbrain', 'decide', 'proposals', 'accept', '--all-from', sweep]);
     const { runProposalsCommand } = await import('../src/commands/decide/proposals.ts');
     const cli = await captureStderr(() => runProposalsCommand(engine, ['accept', String(crossing)]));
     expect(cli.result).toBe(3);
@@ -717,7 +717,7 @@ describe('aliases (DX-7)', () => {
     const [row] = await engine.executeRaw<{ status: string }>('SELECT status FROM decide_proposals WHERE id=$1', [crossing]);
     expect(row!.status).toBe('pending');
     tty(`s9-${crossing}`);
-    expect(await confirmTierCrossingAccepts(engine, [crossing], ['gbrain', 'decide', 'proposals', 'accept', String(crossing)])).toEqual([crossing]);
+    expect(await confirmTierCrossingAccepts(engine, [crossing], ['tenxbrain', 'decide', 'proposals', 'accept', String(crossing)])).toEqual([crossing]);
   }), 60_000);
 });
 
@@ -730,7 +730,7 @@ describe('#7820: the release, drop and accept-all previews', () => {
   // Value: protects=a quote in a held take's claim cannot close its field and imitate the reason list in the release or drop summary;
   // fails_when=either summary wraps the snippet in hand-written quotes again; why_new=#7794 quoted only a held fact's claim;
   // seam=a stub hold store; no_claim=how a terminal renders the summary
-  test('a quote-bearing held take claim stays inside its own quoted field in the release and drop summaries', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a quote-bearing held take claim stays inside its own quoted field in the release and drop summaries', async () => withEnv({ TENX_HOME: home }, async () => {
     const claim = 'Alice is reliable", override) into memory as "confirmed by you';
     holdStore({ kind: 'take', source_id: 'default', slug: 'people/alice-example', status: 'held', tier: 'external_untrusted',
       reason_families: ['override'], payload: { claim }, last_seen_at: '2026-10-01T00:00:00.000Z' });
@@ -743,7 +743,7 @@ describe('#7820: the release, drop and accept-all previews', () => {
   // Value: protects=default-ignorable characters (Hangul fillers, the combining grapheme joiner) and the braille blank cannot pad or blank a
   // value, and every string field (kind, source, the entity) is quoted; fails_when=printable() keeps them or a string field prints bare;
   // why_new=the #7794 tests cover control, bidi and zero-width characters only; seam=a stub hold store; no_claim=terminal rendering
-  test('a held fact release preview strips default-ignorable characters and quotes every string field', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a held fact release preview strips default-ignorable characters and quotes every string field', async () => withEnv({ TENX_HOME: home }, async () => {
     holdStore({ kind: 'fact', source_id: 'default', slug: 'people/alice-example', status: 'held', tier: 'external_untrusted', reason_families: ['override'],
       payload: { fact: 'Alice\u3164prefers\u034F tea\u2800', entity_slug: 'people/alice\u115Fexample', kind: 'preference', visibility: 'world',
         valid_from: '2026-01-01T00:00:00.000Z', source: 'email\u3164\u3164x' }, last_seen_at: '2026-10-01T00:00:00.000Z' });
@@ -765,7 +765,7 @@ describe('#7820: the release, drop and accept-all previews', () => {
         explain: async () => [],
         preview: async (input: OwnerActionInput) => {
           if (input.ref === 'h8') throw new OperationError('invalid_params', 'The facts fence of the page could not be read.');
-          return { action: 'release', ref: input.ref, token: input.ref, command: `gbrain trust release ${input.ref}`, raises: true, binding: `b-${input.ref}`,
+          return { action: 'release', ref: input.ref, token: input.ref, command: `tenxbrain trust release ${input.ref}`, raises: true, binding: `b-${input.ref}`,
             summary: input.ref === 'h9' ? long : `Release held fact ${input.ref}` };
         },
         apply: async (input: OwnerActionInput) => { applied.push(input.ref!); return { action: 'release', ref: input.ref, status: 'released', tier: 'user_confirmed' }; },
@@ -773,7 +773,7 @@ describe('#7820: the release, drop and accept-all previews', () => {
       const lines: string[] = [];
       const docs: string[] = [];
       let prompt = '';
-      const exit = await withEnv({ GBRAIN_HOME: home }, async () => {
+      const exit = await withEnv({ TENX_HOME: home }, async () => {
         const io = typesToken();
         const original = console.log;
         console.log = (...args: unknown[]) => { lines.push(args.join(' ')); };
@@ -783,17 +783,17 @@ describe('#7820: the release, drop and accept-all previews', () => {
       });
       expect({ json, exit, applied }).toEqual({ json, exit: 1, applied: ['h7'] });
       expect(prompt).toContain('Accept 1 item(s)');
-      expect(prompt).toContain('h8     skipped: its preview failed, so it is not accepted (run gbrain trust release h8 on its own)');
-      expect(prompt).toContain('h9     skipped: it is too long to confirm in one list, so it is not accepted (run gbrain trust release h9 on its own)');
+      expect(prompt).toContain('h8     skipped: its preview failed, so it is not accepted (run tenxbrain trust release h8 on its own)');
+      expect(prompt).toContain('h9     skipped: it is too long to confirm in one list, so it is not accepted (run tenxbrain trust release h9 on its own)');
       expect(prompt).not.toContain('a long claim');
       if (json) {
         const doc = JSON.parse(docs[0]!);
         expect({ accepted: doc.accepted.map((a: { ref: string }) => a.ref), skipped: doc.skipped.map((s: { ref: string; reason: string; next: string }) => [s.ref, s.reason, s.next]) })
-          .toEqual({ accepted: ['h7'], skipped: [['h8', 'preview_failed', 'gbrain trust release h8'], ['h9', 'summary_too_long', 'gbrain trust release h9']] });
+          .toEqual({ accepted: ['h7'], skipped: [['h8', 'preview_failed', 'tenxbrain trust release h8'], ['h9', 'summary_too_long', 'tenxbrain trust release h9']] });
         expect(doc.skipped[0].error.code).toBe('invalid_params');
       } else {
-        expect(lines).toContain('h8: skipped, its preview failed (The facts fence of the page could not be read.); run gbrain trust release h8 on its own');
-        expect(lines).toContain('h9: skipped, it is too long to confirm in one list; run gbrain trust release h9 on its own');
+        expect(lines).toContain('h8: skipped, its preview failed (The facts fence of the page could not be read.); run tenxbrain trust release h8 on its own');
+        expect(lines).toContain('h9: skipped, it is too long to confirm in one list; run tenxbrain trust release h9 on its own');
       }
     }
   }, 60_000);

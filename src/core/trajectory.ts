@@ -2,7 +2,7 @@
  * v0.35.4 — trajectory derived metrics.
  *
  * Pure functions over `TrajectoryPoint[]` (engine output). Both the
- * `find_trajectory` MCP op and the `gbrain eval trajectory` CLI consume
+ * `find_trajectory` MCP op and the `tenxbrain eval trajectory` CLI consume
  * this module so the regression + drift_score definitions stay in one
  * place.
  *
@@ -12,7 +12,7 @@
  *     consecutive comparable pair (same metric, unit and period, strictly
  *     later; see comparablePairs) where the newer value is at least
  *     10% lower than the prior value. Threshold is configurable via the
- *     env var `GBRAIN_TRAJECTORY_REGRESSION_THRESHOLD` (default 0.10).
+ *     env var `TENX_TRAJECTORY_REGRESSION_THRESHOLD` (default 0.10).
  *     Only points with `claim_value !== null` participate. A lower-is-better
  *     metric (the LOWER_IS_BETTER constant / isLowerIsBetter) flips it: a rise of at
  *     least the threshold is the regression and a drop is an improvement.
@@ -88,12 +88,12 @@ export interface TrajectoryStats {
 }
 
 /**
- * Read the regression threshold from `GBRAIN_TRAJECTORY_REGRESSION_THRESHOLD`
+ * Read the regression threshold from `TENX_TRAJECTORY_REGRESSION_THRESHOLD`
  * with fallback to the locked default. Invalid input falls back silently —
  * the threshold is a soft tuning knob, not a correctness gate.
  */
 export function resolveRegressionThreshold(): number {
-  const raw = process.env.GBRAIN_TRAJECTORY_REGRESSION_THRESHOLD;
+  const raw = process.env.TENX_TRAJECTORY_REGRESSION_THRESHOLD;
   if (!raw) return DEFAULT_REGRESSION_THRESHOLD;
   const n = parseFloat(raw);
   if (!Number.isFinite(n) || n <= 0 || n >= 1) return DEFAULT_REGRESSION_THRESHOLD;

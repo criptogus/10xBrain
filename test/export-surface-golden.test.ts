@@ -70,7 +70,7 @@ describe('export-surface golden', () => {
     const specifiers = sf.statements
       .filter(ts.isImportDeclaration)
       .map((d) => (d.moduleSpecifier as ts.StringLiteral).text);
-    for (const s of specifiers) expect(s === 'gbrain' || s.startsWith('gbrain/')).toBe(true);
+    for (const s of specifiers) expect(s === 'tenxbrain' || s.startsWith('tenxbrain/')).toBe(true);
     for (const { specifier } of exportSubpaths()) expect(specifiers).toContain(specifier);
     const consumer = (await import(CONSUMER)) as { RUNTIME_IMPORTS: readonly unknown[] };
     expect(consumer.RUNTIME_IMPORTS.length).toBe(exportSubpaths().length);

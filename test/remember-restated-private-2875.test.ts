@@ -37,12 +37,12 @@ import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 
 const engines: BrainEngine[] = [];
 const urls = new Map<BrainEngine, string>();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-open-facts-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-open-facts-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 /** Every fact the fixtures write is older than this instant (--created-before is required). */
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
@@ -104,7 +104,7 @@ async function remoteSees(b: Brain, slug: string, claim: string) {
 
 describe('GST-2875: a remote remember restating a confirmed private claim', () => {
   for (const managed of [true, false]) {
-    test(`is stored private with a widening proposal, hidden from remote reads, and the owner accept makes it world (${managed ? 'managed' : 'unmanaged'})`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test(`is stored private with a widening proposal, hidden from remote reads, and the owner accept makes it world (${managed ? 'managed' : 'unmanaged'})`, async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const slug = 'people/lia-example', claim = 'Lia Example keeps bees';
         const b = await seeded(engine, managed, slug, claim);
@@ -128,7 +128,7 @@ describe('GST-2875: a remote remember restating a confirmed private claim', () =
     }), 180_000);
   }
 
-  test('a later page write keeps the held restatement private until the accept', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a later page write keeps the held restatement private until the accept', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/mae-example', claim = 'Mae Example keeps bees';
       const b = await seeded(engine, true, slug, claim);
@@ -139,7 +139,7 @@ describe('GST-2875: a remote remember restating a confirmed private claim', () =
     }
   }), 180_000);
 
-  test('unchanged: no private copy, a world copy already present, or an explicit private remember', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('unchanged: no private copy, a world copy already present, or an explicit private remember', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const fresh = await seeded(engine, true, 'people/ned-example', 'Ned Example keeps bees');
       const plain = await run(fresh.remote, 'remember', { fact: 'Ned Example rides a bike', provenance: 'chat', entity: 'people/ned-example' });
@@ -159,7 +159,7 @@ describe('GST-2875: a remote remember restating a confirmed private claim', () =
       expect((await listTrustProposals(engine, { status: 'pending' })).filter(p => (p.before_state as { visibility?: unknown }).visibility && p.source_id === kept.sourceId)).toEqual([]);
     }
   }), 180_000);
-  test('the hold pairs with the private copy on the remembered entity, so the owner accept makes it world (review fix)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the hold pairs with the private copy on the remembered entity, so the owner accept makes it world (review fix)', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const claim = 'Keeps bees on the roof';
       const b = await seeded(engine, true, 'people/ada-example', claim);
@@ -178,7 +178,7 @@ describe('GST-2875: a remote remember restating a confirmed private claim', () =
     }
   }), 180_000);
 
-  test('a GST-2511 widening whose fence row was detached later is not applied by the accept (review fix)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a GST-2511 widening whose fence row was detached later is not applied by the accept (review fix)', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/yan-example', claim = 'Yan Example keeps bees';
       const b = await seeded(engine, true, slug, claim);
@@ -197,7 +197,7 @@ describe('GST-2875: a remote remember restating a confirmed private claim', () =
     }
   }), 180_000);
 
-  test('a database-only restatement (an entity with no page) is held and the owner accept makes it world', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a database-only restatement (an entity with no page) is held and the owner accept makes it world', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const claim = 'Zoe Example ships on Fridays', entity = 'people/zoe-example';
       const b = await brain(engine, true);

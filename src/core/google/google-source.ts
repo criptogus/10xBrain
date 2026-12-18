@@ -26,7 +26,7 @@ import { connectorDryRunResult } from '../connectors/api-source.ts';
  *    restarting. historyId is captured BEFORE the backfill starts, so the
  *    delta lane takes over with zero gap (overlap re-renders are idempotent).
  *
- * Credentials come from the vault (gbrain google connect) — never from
+ * Credentials come from the vault (tenxbrain google connect) — never from
  * sources.config, which stores only the account pointer.
  */
 
@@ -57,7 +57,7 @@ import {
   type FetchImpl,
   type GmailReader,
 } from './google-clients.ts';
-import { GbrainioGmailReader } from './gbrainio-gmail.ts';
+import { tenxbrainioGmailReader } from './tenxbrainio-gmail.ts';
 import { applyTierFrontmatter, classifyThreadTier, entryHash, isPrivateThread, type IngestTier, type PrivateSenders } from './ingest-tiers.ts';
 import { renderThreadPage, threadRelPath, withPrivateVisibility } from './google-render.ts';
 import { isPrivatePage } from '../search/private-visibility.ts';
@@ -375,7 +375,7 @@ function threadFailureMessage(tid: string, notCounted: boolean, usageLimit: bool
   );
 }
 
-/** GST-3452: a provider usage or rate limit (gbrain.io's allowance, Google's quota): the sweep stops and the next sync resumes. */
+/** GST-3452: a provider usage or rate limit (tenxbrain.io's allowance, Google's quota): the sweep stops and the next sync resumes. */
 
 /**
  * #5581: current mail must be imported down to this far below the newest
@@ -558,7 +558,7 @@ async function walkGmailWindow(g: GmailSweep, floorKey: 'gmail_backfill_floor_ms
     // from one second early, as every listing does, so mail below that floor can fail it; it then proves the next second,
     // which asks only that mail from that floor up be settled (the next listing names the oldest thread's second again).
     // A proof only spares the next sweep a re-walk, so a listing that fails or is cut short proves nothing and the walk
-    // goes on; a usage limit ends the sweep instead. After a usage limit it gets ABORT_PROOF_MS, and none on gbrain.io, whose allowance is spent for the account.
+    // goes on; a usage limit ends the sweep instead. After a usage limit it gets ABORT_PROOF_MS, and none on tenxbrain.io, whose allowance is spent for the account.
     const bank = async (oldestMs: number): Promise<boolean> => {
       if (limited && !gmail.supportsHistory) return false;
       const bounded = signal?.aborted || limited;
@@ -638,7 +638,7 @@ async function walkGmailWindow(g: GmailSweep, floorKey: 'gmail_backfill_floor_ms
  * #5581: returns true when CURRENT mail is complete: the history delta
  * drained, no history-expired gap remains, and the recent inbox is
  * imported (backfill done or its floor past GMAIL_RECENT_HORIZON_MS). Held
- * threads never block it; `gbrain waiting` reports them as partial coverage.
+ * threads never block it; `tenxbrain waiting` reports them as partial coverage.
  * False = the caller must NOT stamp `last_sync_at`. The deep historical
  * backfill runs AFTER current mail and does not gate freshness; its failures
  * still mark the run partial.
@@ -676,7 +676,7 @@ async function sweepGmail(g: GmailSweep, onCurrent?: () => Promise<void>): Promi
     await saveGoogleState(deps, state);
   }
   if (!state.gmail_history_id) {
-    // A finished backfill with no change-feed anchor is a window-mode cursor (a gbrain.io source moved to vault): anchor
+    // A finished backfill with no change-feed anchor is a window-mode cursor (a tenxbrain.io source moved to vault): anchor
     // history now and drain from the newest landed message by window, as an expired history id does.
     const profile = await gmail.getProfile({ ...(deps.opts.signal ? { signal: deps.opts.signal } : {}) });
     state.gmail_gap_floor_ms = null;
@@ -1061,7 +1061,7 @@ async function runExtractAndEmbed(
       const linksResult = await extractLinksForSlugs(deps.engine, deps.cfg.dir, pagesAffected, extractOpts);
       const timelineResult = await extractTimelineForSlugs(deps.engine, deps.cfg.dir, pagesAffected, extractOpts);
       // Stamp only the slugs both hooks actually read from disk; a page the
-      // extractor skipped stays stale for 'gbrain extract --stale'.
+      // extractor skipped stays stale for 'tenxbrain extract --stale'.
       await stampExtracted(
         deps.engine,
         slugsSafeToStamp(linksResult, timelineResult)
@@ -1069,7 +1069,7 @@ async function runExtractAndEmbed(
       );
     } catch { /* extraction is best-effort */ }
   } else if (totalChanges > 100 && !deps.opts.noExtract) {
-    process.stderr.write(`[google] large sync (${totalChanges} pages); extraction deferred to 'gbrain extract --stale --source-id ${deps.sourceId}'\n`);
+    process.stderr.write(`[google] large sync (${totalChanges} pages); extraction deferred to 'tenxbrain extract --stale --source-id ${deps.sourceId}'\n`);
   }
 
   if (!deps.opts.noEmbed && totalChanges <= 100 && pagesAffected.length > 0) {
@@ -1079,7 +1079,7 @@ async function runExtractAndEmbed(
       summary.embedded = pagesAffected.length;
     } catch { /* embed is best-effort */ }
   } else if (!deps.opts.noEmbed && totalChanges > 100) {
-    const drainHint = `run 'gbrain embed --stale --source ${deps.sourceId}' to drain now`;
+    const drainHint = `run 'tenxbrain embed --stale --source ${deps.sourceId}' to drain now`;
     try {
       const { submitEmbedBackfill } = await import('../embed-backfill-submit.ts');
       const sub = await submitEmbedBackfill(deps.engine, deps.sourceId, { reason: 'google_sync_defer' });
@@ -1112,20 +1112,20 @@ export async function runGoogleSync(
 
 /**
  * Access resolution: the vault is the default; command/env modes let a stack that already holds Google access drive
- * the source without gbrain's own OAuth flow, and gbrainio reads Gmail through a gbrain.io terminal with no Google
+ * the source without tenxbrain's own OAuth flow, and tenxbrainio reads Gmail through a tenxbrain.io terminal with no Google
  * token at all. Non-vault modes synthesize a minimal identity entry (no meta.scopes, so the scope preflight trusts
  * cfg.services; sendas aliases best-effort; account from the source config).
  */
 async function resolveSyncAccess(cfg: GoogleSourceConfig, opts: SyncOpts, log: (msg: string) => void, fetchImpl?: FetchImpl,
-  vaultOverride?: CredentialVault): Promise<{ entry: CredentialEntry; tokens: GoogleAccessProvider; reader: GbrainioGmailReader | null }> {
+  vaultOverride?: CredentialVault): Promise<{ entry: CredentialEntry; tokens: GoogleAccessProvider; reader: tenxbrainioGmailReader | null }> {
   let entry: CredentialEntry;
   let tokens: GoogleAccessProvider;
-  let reader: GbrainioGmailReader | null = null;
-  if (cfg.access === 'gbrainio') {
-    // gbrain.io holds the mailbox grant; gbrain holds no Google token, so any Google API call is refused.
-    const noToken = async (): Promise<string> => { throw new CredentialError('gbrainio_unsupported', ' (no Google token on a gbrain.io source)'); };
+  let reader: tenxbrainioGmailReader | null = null;
+  if (cfg.access === 'tenxbrainio') {
+    // tenxbrain.io holds the mailbox grant; tenxbrain holds no Google token, so any Google API call is refused.
+    const noToken = async (): Promise<string> => { throw new CredentialError('tenxbrainio_unsupported', ' (no Google token on a tenxbrain.io source)'); };
     tokens = { getAccessToken: noToken, forceRefresh: noToken };
-    reader = new GbrainioGmailReader(cfg.gbrainioCommand ?? 'gbrainio', cfg.account, log);
+    reader = new tenxbrainioGmailReader(cfg.tenxbrainioCommand ?? 'tenxbrainio', cfg.account, log);
     entry = {
       id: credentialId(GOOGLE_PROVIDER, cfg.account),
       provider: GOOGLE_PROVIDER,
@@ -1159,7 +1159,7 @@ async function resolveSyncAccess(cfg: GoogleSourceConfig, opts: SyncOpts, log: (
     const vault = vaultOverride ?? openVault();
     const vaultEntry = await vault.get(credentialId(GOOGLE_PROVIDER, cfg.account));
     if (!vaultEntry) {
-      throw new CredentialError('not_connected', ` for ${cfg.account} — run: gbrain google connect --account ${cfg.account}`);
+      throw new CredentialError('not_connected', ` for ${cfg.account} — run: tenxbrain google connect --account ${cfg.account}`);
     }
     entry = vaultEntry;
     tokens = new GoogleTokenProvider(vault, entry.id, fetchImpl ?? fetch);
@@ -1171,13 +1171,13 @@ async function runGoogleSyncInner(engine: BrainEngine, sourceId: string, cfg: Go
   managed: ManagedConnectorSync | null, fetchImpl?: FetchImpl, vaultOverride?: CredentialVault): Promise<SyncResult> {
   if (!cfg.account) {
     throw new Error(
-      `Google source "${sourceId}" has no account configured. Re-add it: gbrain sources add ${sourceId} --kind google --account <email>`,
+      `Google source "${sourceId}" has no account configured. Re-add it: tenxbrain sources add ${sourceId} --kind google --account <email>`,
     );
   }
   const log = (msg: string): void => {
     process.stderr.write(msg + '\n');
   };
-  // GST-3452: a usage limit already spent before any mail is read (gbrain.io answers the identity reads too) stops the run
+  // GST-3452: a usage limit already spent before any mail is read (tenxbrain.io answers the identity reads too) stops the run
   // as a usage limit with nothing written, so the next sync resumes; any other failure here still throws.
   const usageLimitStop = (e: unknown): SyncResult => {
     log(`[google] stopped at a usage limit before reading mail: ${e instanceof Error ? e.message : String(e)}; the next sync resumes`);
@@ -1249,7 +1249,7 @@ async function runGoogleSyncInner(engine: BrainEngine, sourceId: string, cfg: Go
   const activeServices = grantedScopes.length > 0 ? grantedServices : cfg.services;
   // #5686: every enabled service reads as the pinned account; checked before any service runs.
   if (managed && reader) {
-    // Every gbrain.io answer names its mailbox and the reader refuses a mismatch; the profile read proves the terminal answers.
+    // Every tenxbrain.io answer names its mailbox and the reader refuses a mismatch; the profile read proves the terminal answers.
     try {
       await reader.getProfile(opts.signal ? { signal: opts.signal } : {});
     } catch (e) {
@@ -1334,8 +1334,8 @@ async function runGoogleSyncInner(engine: BrainEngine, sourceId: string, cfg: Go
         });
         reached.add('gmail');
         if (summary.ingestTiers) log(`[google] ingest tiers: ${Object.entries(summary.ingestTiers).map(([tier, n]) => `${tier}=${n}`).join(' ')}`);
-        // A delete scan lists the whole window in one go; gbrain.io sources read by window and keep pages of deleted mail.
-        if (opts.full && !gmail.supportsHistory) log('[google] --full delete reconcile skipped: this source reads mail through gbrain.io');
+        // A delete scan lists the whole window in one go; tenxbrain.io sources read by window and keep pages of deleted mail.
+        if (opts.full && !gmail.supportsHistory) log('[google] --full delete reconcile skipped: this source reads mail through tenxbrain.io');
         else if (opts.full) await reconcileGmailDeletes(deps, gmail, summary);
       } catch (e) {
         if (managed) rethrowConnectorWriteError(e);
@@ -1415,7 +1415,7 @@ async function runGoogleSyncInner(engine: BrainEngine, sourceId: string, cfg: Go
       await markStaleLoops(engine, sourceId);
     } catch { /* best-effort */ }
 
-    // last_sync_at feeds the trust-critical staleness gate (`gbrain waiting`
+    // last_sync_at feeds the trust-critical staleness gate (`tenxbrain waiting`
     // refuses on stale sources). A sync whose GMAIL sweep failed did not
     // refresh the loops' data — stamping it would let a revoked token +
     // frequent cron keep the gate green forever (red-team F2 bypass).

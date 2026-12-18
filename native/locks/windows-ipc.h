@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
  * Windows-only IPC operations. Included after the opaque lock registry. */
-#ifndef GBRAIN_WINDOWS_IPC_H
-#define GBRAIN_WINDOWS_IPC_H
+#ifndef TENX_WINDOWS_IPC_H
+#define TENX_WINDOWS_IPC_H
 #include <bcrypt.h>
 
 static char *ipc_argument(napi_env env, napi_callback_info info, lock_state **state, bool require_lock) {
@@ -10,7 +10,7 @@ static char *ipc_argument(napi_env env, napi_callback_info info, lock_state **st
   if (napi_get_cb_info(env, info, &argc, argv, NULL, (void **)state) != napi_ok ||
       argc != expected || napi_get_value_string_utf8(env, argv[expected - 1], NULL, 0, &length) != napi_ok ||
       length == 0 || length > 131072) {
-    napi_throw_type_error(env, "GBRAIN_NATIVE_IPC_PATH", "Expected a nonempty IPC name or path");
+    napi_throw_type_error(env, "TENX_NATIVE_IPC_PATH", "Expected a nonempty IPC name or path");
     return NULL;
   }
   if ((*state)->closing) { fail(env, "IPC during shutdown", 0); return NULL; }
@@ -29,7 +29,7 @@ static char *ipc_argument(napi_env env, napi_callback_info info, lock_state **st
   if (napi_get_value_string_utf8(env, argv[expected - 1], text, length + 1, &length) != napi_ok ||
       memchr(text, 0, length) != NULL) {
     free(text);
-    napi_throw_type_error(env, "GBRAIN_NATIVE_IPC_PATH", "IPC names and paths must not contain NUL");
+    napi_throw_type_error(env, "TENX_NATIVE_IPC_PATH", "IPC names and paths must not contain NUL");
     return NULL;
   }
   return text;
@@ -48,7 +48,7 @@ static napi_value open_ipc_mutex(napi_env env, napi_callback_info info) {
       name[9] != '\\' && name[9] != '/';
   if (!valid) {
     free(name);
-    napi_throw_type_error(env, "GBRAIN_NATIVE_IPC_PATH", "Expected a Windows named-pipe address");
+    napi_throw_type_error(env, "TENX_NATIVE_IPC_PATH", "Expected a Windows named-pipe address");
     return NULL;
   }
   int wide_count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name + 9, -1, NULL, 0);
@@ -81,7 +81,7 @@ static napi_value open_ipc_mutex(napi_env env, napi_callback_info info) {
   name[64] = 0;
   /* A global kernel name is independent of HOME, TMPDIR and logon session.
    * Default object security remains in force; inaccessible collisions refuse. */
-  wchar_t full_name[96] = L"Global\\gbrain-ipc-";
+  wchar_t full_name[96] = L"Global\\tenxbrain-ipc-";
   size_t prefix = wcslen(full_name);
   for (size_t i = 0; i < 64; i++) full_name[prefix + i] = (wchar_t)name[i];
   full_name[prefix + 64] = 0;
@@ -90,7 +90,7 @@ static napi_value open_ipc_mutex(napi_env env, napi_callback_info info) {
   /* File mappings are kernel-backed, with no mutable filesystem pathname.
    * Same-thread copies share a Local record; cross-session exclusion is still
    * the Global mutex, so no Global file-mapping privilege is required. */
-  wchar_t record_name[112] = L"Local\\gbrain-ipc-owner-";
+  wchar_t record_name[112] = L"Local\\tenxbrain-ipc-owner-";
   prefix = wcslen(record_name);
   for (size_t i = 0; i < 64; i++) record_name[prefix + i] = (wchar_t)name[i];
   record_name[prefix + 64] = 0;

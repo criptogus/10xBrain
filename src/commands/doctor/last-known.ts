@@ -5,7 +5,7 @@
  * non-interactive default budget, and the quick tier does not run the slow
  * checks at all. Every completed standard or deep entry records the checks it
  * emitted in `op_checkpoints` (op `doctor-last-known`, one row per entry, so
- * the jobs worker and the CLI share it whatever GBRAIN_HOME each has). A later
+ * the jobs worker and the CLI share it whatever TENX_HOME each has). A later
  * run that did not finish an entry, or a quick-tier run that did not run it,
  * reports that entry's last known checks with their age instead of nothing or
  * an unknown. A result older than LAST_KNOWN_MAX_AGE_MS is not served: those
@@ -141,8 +141,8 @@ export function unmeasuredCheck(stale: readonly EntryOutcome[], cache: ReadonlyM
   if (!stale.length) return null;
   const names = [...new Set(stale.flatMap(o => o.entry.emits))].sort();
   const old = stale.filter(o => cache.has(o.entry.name)).length;
-  const argv = ['gbrain', 'doctor', '--tier', 'standard', '--budget-ms', '0', '--json'];
-  const queued = refreshJob ? ` A background refresh is queued (job #${refreshJob.id}); it needs a running jobs worker${engineKind === 'pglite' ? ' (gbrain jobs work)' : ''}.` : '';
+  const argv = ['tenxbrain', 'doctor', '--tier', 'standard', '--budget-ms', '0', '--json'];
+  const queued = refreshJob ? ` A background refresh is queued (job #${refreshJob.id}); it needs a running jobs worker${engineKind === 'pglite' ? ' (tenxbrain jobs work)' : ''}.` : '';
   return {
     name: 'doctor_last_known', status: 'warn',
     message: `${names.length} check(s) have no result from the last ${LAST_KNOWN_MAX_AGE_MS / 3_600_000} h (${old === stale.length ? 'their last results are too old' : old ? `${old} of ${stale.length} entries have only an older result, the rest were never measured` : 'never measured'}); their health is unknown, not clear.${queued} Measure them now with: ${argv.join(' ')}`,

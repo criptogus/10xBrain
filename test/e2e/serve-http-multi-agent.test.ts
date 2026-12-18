@@ -1,8 +1,8 @@
 /**
  * E2E: multi-agent shared brain — continuity + isolation (cathedral-6, T7).
  *
- * Spins up a real `gbrain serve --http` against real Postgres, mints scoped
- * agent clients through the NEW `gbrain agent register` CLI (presets,
+ * Spins up a real `tenxbrain serve --http` against real Postgres, mints scoped
+ * agent clients through the NEW `tenxbrain agent register` CLI (presets,
  * --json --show-token, --url probe, --reissue), and exercises the full
  * cross-agent story end-to-end:
  *
@@ -37,7 +37,7 @@ const skip = !hasDatabase();
 // DELETE cleanups — refuse non-test-shaped database names before any
 // connection is made.
 if (!skip) {
-  assertSafeE2eDatabaseUrl(process.env.GBRAIN_DATABASE_URL || process.env.DATABASE_URL || '');
+  assertSafeE2eDatabaseUrl(process.env.TENX_DATABASE_URL || process.env.DATABASE_URL || '');
 }
 const describeE2E = skip ? describe.skip : describe;
 
@@ -149,8 +149,8 @@ describeE2E('serve-http multi-agent E2E (cathedral-6)', () => {
       cwd: process.cwd(),
       env: {
         ...process.env,
-        GBRAIN_POOL_SIZE: '16',
-        GBRAIN_ADMIN_BOOTSTRAP_TOKEN: ADMIN_BOOTSTRAP_TOKEN,
+        TENX_POOL_SIZE: '16',
+        TENX_ADMIN_BOOTSTRAP_TOKEN: ADMIN_BOOTSTRAP_TOKEN,
         ...NO_EMBED_ENV,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -256,7 +256,7 @@ describeE2E('serve-http multi-agent E2E (cathedral-6)', () => {
     return { status: res.status, isError, payload, text, raw };
   }
 
-  /** Run `gbrain agent register <args>` as a subprocess. spawnSync (not
+  /** Run `tenxbrain agent register <args>` as a subprocess. spawnSync (not
    * execSync) so stdout and stderr assert separately — same ambient-env
    * passthrough idiom as the model file's execSync calls (the CLI reaches
    * the serve's brain via the ambient DATABASE_URL). */
@@ -293,9 +293,9 @@ describeE2E('serve-http multi-agent E2E (cathedral-6)', () => {
       body: JSON.stringify({ token: ADMIN_BOOTSTRAP_TOKEN }),
     });
     expect(login.ok).toBe(true);
-    const match = (login.headers.get('set-cookie') || '').match(/gbrain_admin=([^;]+)/);
+    const match = (login.headers.get('set-cookie') || '').match(/tenxbrain_admin=([^;]+)/);
     expect(match).toBeTruthy();
-    return `gbrain_admin=${match![1]}`;
+    return `tenxbrain_admin=${match![1]}`;
   }
 
   const pageBody = (title: string, body: string) => `---\ntitle: ${title}\n---\n${body}`;
@@ -323,8 +323,8 @@ describeE2E('serve-http multi-agent E2E (cathedral-6)', () => {
     expect(doc.preset_resolved.write_source).toBe(A_SOURCE);
     expect(doc.created_workspace_source).toBe(true);
     expect(doc.preset_resolved.federated_read).toEqual([A_SOURCE, 'proj-widget']);
-    expect(doc.client_id).toMatch(/^gbrain_cl_/);
-    expect(doc.access_token).toMatch(/^gbrain_at_/);
+    expect(doc.client_id).toMatch(/^tenxbrain_cl_/);
+    expect(doc.access_token).toMatch(/^tenxbrain_at_/);
     expect(doc.token_redacted).toBe(false);
     expect(doc.mcp_url).toBe(`http://localhost:${PORT}/mcp`);
 
@@ -357,7 +357,7 @@ describeE2E('serve-http multi-agent E2E (cathedral-6)', () => {
     expect(doc.ok).toBe(true);
     expect(doc.preset_resolved.write_source).toBe(B_SOURCE);
     tokenB = doc.access_token;
-    expect(tokenB).toMatch(/^gbrain_at_/);
+    expect(tokenB).toMatch(/^tenxbrain_at_/);
 
     // B writes the handoff page (lands in proj-widget, B's write source).
     const put = await callTool(tokenB!, 'put_page', {
@@ -661,7 +661,7 @@ describeE2E('serve-http multi-agent E2E (cathedral-6)', () => {
     });
     expect(res.ok).toBe(true);
     const created = await res.json() as { clientId: string };
-    expect(created.clientId).toMatch(/^gbrain_cl_/);
+    expect(created.clientId).toMatch(/^tenxbrain_cl_/);
     registeredClientIds.push(created.clientId);
 
     // The stored binding is visible through the admin listing route.
@@ -746,7 +746,7 @@ describeE2E('serve-http multi-agent E2E (cathedral-6)', () => {
       body: `grant_type=client_credentials&client_id=${clientId}&client_secret=${encodeURIComponent(newSecret)}&scope=read`,
     });
     expect(newMint.ok).toBe(true);
-    expect(((await newMint.json()) as any).access_token).toMatch(/^gbrain_at_/);
+    expect(((await newMint.json()) as any).access_token).toMatch(/^tenxbrain_at_/);
   }, 45_000);
 
   // =========================================================================
@@ -768,8 +768,8 @@ describeE2E('serve-http multi-agent E2E (cathedral-6)', () => {
         cwd: process.cwd(),
         env: {
           ...process.env,
-          GBRAIN_POOL_SIZE: '16',
-          GBRAIN_ADMIN_BOOTSTRAP_TOKEN: ADMIN_BOOTSTRAP_TOKEN,
+          TENX_POOL_SIZE: '16',
+          TENX_ADMIN_BOOTSTRAP_TOKEN: ADMIN_BOOTSTRAP_TOKEN,
           ...NO_EMBED_ENV,
         },
         stdio: ['ignore', 'pipe', 'pipe'],

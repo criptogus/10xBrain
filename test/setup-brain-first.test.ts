@@ -6,11 +6,11 @@
  *    upgrade and removal; the identity/persona text is never touched;
  *  - idempotence: a second run keeps the file byte-for-byte;
  *  - upgrade in place: a stale block is replaced, never duplicated;
- *  - opt-out: --no-instructions (or GBRAIN_AGENT_INSTRUCTIONS=0) removes the
+ *  - opt-out: --no-instructions (or TENX_AGENT_INSTRUCTIONS=0) removes the
  *    block and is remembered; --instructions opts back in;
- *  - removal: --remove strips the block and deletes only a file gbrain created;
+ *  - removal: --remove strips the block and deletes only a file tenxbrain created;
  *  - dry-run writes nothing.
- * Spawns \`bun src/cli.ts setup\` against a temp HOME / GBRAIN_HOME.
+ * Spawns \`bun src/cli.ts setup\` against a temp HOME / TENX_HOME.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -38,20 +38,20 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 interface Box { root: string; home: string; project: string; bin: string; env: Record<string, string | undefined> }
 
 function box(): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-brain-first-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-brain-first-'));
   roots.push(root);
   const home = join(root, 'home');
   const project = join(root, 'project');
   mkdirSync(home, { recursive: true });
   mkdirSync(project, { recursive: true });
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   mkdirSync(join(root, 'bin'));
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   return { root, home, project, bin, env: {
-    HOME: home, GBRAIN_HOME: home, CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
+    HOME: home, TENX_HOME: home, CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
     OPENCLAW_STATE_DIR: undefined, OPENCLAW_WORKSPACE_DIR: undefined, OPENCLAW_PROFILE: undefined, HERMES_HOME: undefined,
-    GBRAIN_AGENT_INSTRUCTIONS: undefined, GBRAIN_SURFACE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_HOOKS: undefined,
+    TENX_AGENT_INSTRUCTIONS: undefined, TENX_SURFACE: undefined, TENX_SOURCE: undefined, TENX_HOOKS: undefined,
   } };
 }
 
@@ -64,7 +64,7 @@ async function setup(b: Box, args: string[], env: Record<string, string | undefi
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const blocks = (text: string) => text.split('\n').filter((l) => l === BRAIN_FIRST_BEGIN).length;
-const ledger = (b: Box) => JSON.parse(read(join(b.home, '.gbrain', 'agent-instructions.json'))).entries as any[];
+const ledger = (b: Box) => JSON.parse(read(join(b.home, '.tenxbrain', 'agent-instructions.json'))).entries as any[];
 
 /** refusesCreate: a missing file is never created (Hermes uses a non-empty SOUL.md instead of its default identity). */
 interface Lane { harness: string; file: (b: Box) => string; args?: string[]; prepare?: (b: Box) => void; existing: string; refusesCreate?: boolean }
@@ -75,7 +75,7 @@ const LANES: Lane[] = [
   { harness: 'opencode', file: (b) => join(b.home, '.config', 'opencode', 'AGENTS.md'), existing: 'Prefer small diffs.\n' },
   { harness: 'openclaw', file: (b) => join(b.home, '.openclaw', 'workspace', 'AGENTS.md'), existing: '# AGENTS.md\n\n## Tools\nUse the calendar skill.\n' },
   { harness: 'hermes', file: (b) => join(b.home, '.hermes', 'SOUL.md'), existing: 'You are Hermes, a careful assistant named alice-example.\n', refusesCreate: true },
-  { harness: 'cursor', file: (b) => join(b.project, '.cursor', 'rules', 'gbrain-brain-first.mdc'), existing: '---\ndescription: team rule\nalwaysApply: true\n---\nUse tabs.\n' },
+  { harness: 'cursor', file: (b) => join(b.project, '.cursor', 'rules', 'tenxbrain-brain-first.mdc'), existing: '---\ndescription: team rule\nalwaysApply: true\n---\nUse tabs.\n' },
 ];
 
 for (const lane of LANES) {
@@ -93,7 +93,7 @@ for (const lane of LANES) {
       const text = read(path);
       expect(text.startsWith(lane.existing)).toBe(true);
       expect(blocks(text)).toBe(1);
-      expect(text).toContain('Before answering any turn, check GBrain first, before files, mail or other sources');
+      expect(text).toContain('Before answering any turn, check TenxBrain first, before files, mail or other sources');
       expect(text).toContain('apply your own access rules');
       expect(text).toContain('finish the whole task');
       expect(ledger(b)).toEqual([expect.objectContaining({ harness: lane.harness, path, status: 'installed', created_file: false })]);
@@ -108,7 +108,7 @@ for (const lane of LANES) {
       const path = lane.file(b);
       mkdirSync(dirname(path), { recursive: true });
       const tail = '\n## Notes after the block\nkeep me\n';
-      writeFileSync(path, `${lane.existing}${BRAIN_FIRST_BEGIN}\n<!-- gbrain brain-first v0 -->\nold advice\n${BRAIN_FIRST_END}\n${tail}`);
+      writeFileSync(path, `${lane.existing}${BRAIN_FIRST_BEGIN}\n<!-- tenxbrain brain-first v0 -->\nold advice\n${BRAIN_FIRST_END}\n${tail}`);
       const r = await run(b);
       expect(r.doc.instructions).toMatchObject({ action: 'write', state_before: 'stale' });
       const text = read(path);
@@ -118,7 +118,7 @@ for (const lane of LANES) {
       expect(text.endsWith(tail)).toBe(true);
     });
 
-    test('--no-instructions removes the block and is remembered; GBRAIN_AGENT_INSTRUCTIONS=0 never writes; --instructions opts back in', async () => {
+    test('--no-instructions removes the block and is remembered; TENX_AGENT_INSTRUCTIONS=0 never writes; --instructions opts back in', async () => {
       const b = box();
       const path = lane.file(b);
       mkdirSync(dirname(path), { recursive: true });
@@ -135,12 +135,12 @@ for (const lane of LANES) {
       expect(back.doc.instructions).toMatchObject({ action: 'write', decision: { value: 'accepted', source: 'flag' } });
 
       const fresh = box();
-      const env = await run(fresh, [], { GBRAIN_AGENT_INSTRUCTIONS: '0' });
+      const env = await run(fresh, [], { TENX_AGENT_INSTRUCTIONS: '0' });
       expect(env.doc.instructions).toMatchObject({ action: 'skip', decision: { value: 'declined', source: 'opt_out' } });
       expect(existsSync(lane.file(fresh))).toBe(false);
     });
 
-    test('--remove strips the block, leaves the user text exactly as it was, and deletes only a file gbrain created', async () => {
+    test('--remove strips the block, leaves the user text exactly as it was, and deletes only a file tenxbrain created', async () => {
       const b = box();
       const path = lane.file(b);
       mkdirSync(dirname(path), { recursive: true });
@@ -169,7 +169,7 @@ for (const lane of LANES) {
       expect(r.exitCode).toBe(0);
       expect(r.doc.instructions).toMatchObject({ action: lane.refusesCreate ? 'skip' : 'write', state_before: 'no_file' });
       expect(existsSync(lane.file(b))).toBe(false);
-      expect(existsSync(join(b.home, '.gbrain', 'agent-instructions.json'))).toBe(false);
+      expect(existsSync(join(b.home, '.tenxbrain', 'agent-instructions.json'))).toBe(false);
     });
   });
 }
@@ -240,16 +240,16 @@ describe('brain-first block: placement rules', () => {
     writeFileSync(join(b.home, '.hermes', 'SOUL.md'), 'You are Hermes.\n');
     writeFileSync(join(b.home, '.hermes', 'config.yaml'), 'model:\n  default: x\n');
     const config = () => read(join(b.home, '.hermes', 'config.yaml'));
-    const first = await setup(b, ['hermes', '--gbrain-bin', b.bin]);
+    const first = await setup(b, ['hermes', '--tenxbrain-bin', b.bin]);
     expect(first.doc.turn_hook).toMatchObject({ action: 'write', path: join(b.home, '.hermes', 'config.yaml') });
     const hook = (load(config()) as any).hooks.pre_llm_call[0];
     expect(hook.command.startsWith("/bin/echo '")).toBe(true);
-    expect(JSON.parse(hook.command.slice("/bin/echo '".length, -1)).context).toContain('check GBrain first');
+    expect(JSON.parse(hook.command.slice("/bin/echo '".length, -1)).context).toContain('check TenxBrain first');
     expect(read(join(b.home, '.hermes', 'SOUL.md'))).toContain(BRAIN_FIRST_BEGIN);
     const declined = await setup(b, ['hermes', '--no-instructions']);
     expect(declined.doc.turn_hook.action).toBe('remove');
     expect(config()).toBe('model:\n  default: x\n');
-    await setup(b, ['hermes', '--instructions', '--gbrain-bin', b.bin]);
+    await setup(b, ['hermes', '--instructions', '--tenxbrain-bin', b.bin]);
     expect(config()).toContain('pre_llm_call');
     expect((await setup(b, ['hermes', '--remove'])).doc.turn_hook.action).toBe('remove');
     expect(config()).toBe('model:\n  default: x\n');
@@ -262,32 +262,32 @@ describe('brain-first block: placement rules', () => {
     writeFileSync(join(b.root, 'bin', 'openclaw'), `#!/bin/sh\necho "$*" >> '${log}'\n`);
     chmodSync(join(b.root, 'bin', 'openclaw'), 0o755);
     const path = { PATH: `${join(b.root, 'bin')}:${process.env.PATH ?? ''}` };
-    const dir = join(b.home, '.openclaw', 'gbrain', 'gbrain-turn-rule');
+    const dir = join(b.home, '.openclaw', 'tenxbrain', 'tenxbrain-turn-rule');
     const first = await setup(b, ['openclaw'], path);
     expect(first.doc.turn_hook).toMatchObject({ action: 'write', path: dir });
     expect(read(join(dir, 'index.js'))).toContain('before_prompt_build');
     expect(read(log).trim().split('\n')).toEqual([
       `plugins install --link ${dir} --force --accept-capabilities`,
-      'plugins enable gbrain-turn-rule',
-      'config set plugins.entries.gbrain-turn-rule.hooks.allowConversationAccess true',
+      'plugins enable tenxbrain-turn-rule',
+      'config set plugins.entries.tenxbrain-turn-rule.hooks.allowConversationAccess true',
     ]);
     const declined = await setup(b, ['openclaw', '--no-instructions'], path);
     expect(declined.doc.turn_hook.action).toBe('remove');
     expect(existsSync(dir)).toBe(false);
-    expect(read(log).trim().split('\n').at(-1)).toBe('plugins uninstall gbrain-turn-rule --force');
+    expect(read(log).trim().split('\n').at(-1)).toBe('plugins uninstall tenxbrain-turn-rule --force');
     await setup(b, ['openclaw', '--instructions'], path);
     expect(existsSync(dir)).toBe(true);
     expect((await setup(b, ['openclaw', '--remove'], path)).doc.turn_hook.action).toBe('remove');
-    expect(existsSync(join(b.home, '.openclaw', 'gbrain'))).toBe(false);
+    expect(existsSync(join(b.home, '.openclaw', 'tenxbrain'))).toBe(false);
   });
 
   /** A fake openclaw CLI: `config set` enables the plugin in openclaw.json (as enable + config set do), `plugins inspect` reports it loaded. */
   function fakeOpenclaw(b: Box): Record<string, string> {
     const cfg = join(b.home, '.openclaw', 'openclaw.json');
-    const enabled = JSON.stringify({ plugins: { entries: { 'gbrain-turn-rule': { enabled: true, hooks: { allowConversationAccess: true } } } } });
+    const enabled = JSON.stringify({ plugins: { entries: { 'tenxbrain-turn-rule': { enabled: true, hooks: { allowConversationAccess: true } } } } });
     writeFileSync(join(b.root, 'bin', 'openclaw'), [
       '#!/bin/sh',
-      `case "$*" in "config set"*) printf '%s' '${enabled}' > '${cfg}';; "plugins inspect"*) echo '{"id":"gbrain-turn-rule","status":"loaded","imported":true,"hooks":["before_prompt_build"]}';; esac`,
+      `case "$*" in "config set"*) printf '%s' '${enabled}' > '${cfg}';; "plugins inspect"*) echo '{"id":"tenxbrain-turn-rule","status":"loaded","imported":true,"hooks":["before_prompt_build"]}';; esac`,
       'exit 0',
       '',
     ].join('\n'));
@@ -299,17 +299,17 @@ describe('brain-first block: placement rules', () => {
     const b = box();
     mkdirSync(join(b.home, '.openclaw', 'workspace'), { recursive: true });
     const path = fakeOpenclaw(b);
-    const dir = join(b.home, '.openclaw', 'gbrain', 'gbrain-turn-rule');
+    const dir = join(b.home, '.openclaw', 'tenxbrain', 'tenxbrain-turn-rule');
     const first = await setup(b, ['openclaw'], path);
     expect(first.exitCode).toBe(0);
     expect(first.doc.turn_hook_check.ok).toBe(true);
     const index = read(join(dir, 'index.js'));
     const ws = join(b.home, 'ws-a');
     mkdirSync(ws);
-    const renamed = await setup(b, ['openclaw', '--workspace', ws, '--name', 'gbrain-a', '--instructions-only'], path);
+    const renamed = await setup(b, ['openclaw', '--workspace', ws, '--name', 'tenxbrain-a', '--instructions-only'], path);
     expect(renamed.exitCode).toBe(0);
     expect(renamed.doc.turn_hook.action).toBe('print');
-    expect(renamed.doc.turn_hook.commands).toEqual([`gbrain setup openclaw --remove --workspace ${ws}`]);
+    expect(renamed.doc.turn_hook.commands).toEqual([`tenxbrain setup openclaw --remove --workspace ${ws}`]);
     expect(read(join(dir, 'index.js'))).toBe(index);
     const declined = await setup(b, ['openclaw', '--workspace', ws, '--no-instructions'], path);
     expect(declined.exitCode).toBe(0);
@@ -319,19 +319,19 @@ describe('brain-first block: placement rules', () => {
     expect(read(join(b.home, '.openclaw', 'workspace', 'AGENTS.md'))).toContain(BRAIN_FIRST_BEGIN);
   });
 
-  test('openclaw --workspace on a disabled plugin an older gbrain wrote: another server exits 0 with the way out, the same server rewrites and enables it', async () => {
+  test('openclaw --workspace on a disabled plugin an older tenxbrain wrote: another server exits 0 with the way out, the same server rewrites and enables it', async () => {
     const b = box();
     mkdirSync(join(b.home, '.openclaw', 'workspace'), { recursive: true });
     const path = fakeOpenclaw(b);
-    const dir = join(b.home, '.openclaw', 'gbrain', 'gbrain-turn-rule');
+    const dir = join(b.home, '.openclaw', 'tenxbrain', 'tenxbrain-turn-rule');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'gbrain-turn-rule', version: '1.0.0', private: true, type: 'module', openclaw: { extensions: ['./index.js'] } }, null, 2)}\n`);
-    writeFileSync(join(dir, 'index.js'), [`const RULE = ${JSON.stringify(renderBrainFirstTurnRule({ kind: 'mcp', server: 'gbrain' }, 'openclaw'))};`, 'export default {', "  id: 'gbrain-turn-rule',", '  register(api) {', "    api.on('before_prompt_build', () => ({ prependContext: RULE }));", '  },', '};', ''].join('\n'));
-    writeFileSync(join(b.home, '.openclaw', 'openclaw.json'), JSON.stringify({ plugins: { entries: { 'gbrain-turn-rule': { enabled: false } } } }));
+    writeFileSync(join(dir, 'package.json'), `${JSON.stringify({ name: 'tenxbrain-turn-rule', version: '1.0.0', private: true, type: 'module', openclaw: { extensions: ['./index.js'] } }, null, 2)}\n`);
+    writeFileSync(join(dir, 'index.js'), [`const RULE = ${JSON.stringify(renderBrainFirstTurnRule({ kind: 'mcp', server: 'tenxbrain' }, 'openclaw'))};`, 'export default {', "  id: 'tenxbrain-turn-rule',", '  register(api) {', "    api.on('before_prompt_build', () => ({ prependContext: RULE }));", '  },', '};', ''].join('\n'));
+    writeFileSync(join(b.home, '.openclaw', 'openclaw.json'), JSON.stringify({ plugins: { entries: { 'tenxbrain-turn-rule': { enabled: false } } } }));
     const ws = join(b.home, 'ws-a');
     mkdirSync(ws);
     for (let i = 0; i < 2; i++) {
-      const other = await setup(b, ['openclaw', '--workspace', ws, '--name', 'gbrain-a', '--instructions-only'], path);
+      const other = await setup(b, ['openclaw', '--workspace', ws, '--name', 'tenxbrain-a', '--instructions-only'], path);
       expect(other.exitCode).toBe(0);
       expect(other.doc.turn_hook.action).toBe('print');
     }
@@ -339,7 +339,7 @@ describe('brain-first block: placement rules', () => {
     expect(same.exitCode).toBe(0);
     expect(same.doc.turn_hook.action).toBe('write');
     expect(same.doc.turn_hook_check.ok).toBe(true);
-    expect(JSON.parse(read(join(dir, 'package.json'))).gbrain).toEqual({ access: { kind: 'mcp', server: 'gbrain' } });
+    expect(JSON.parse(read(join(dir, 'package.json'))).tenxbrain).toEqual({ access: { kind: 'mcp', server: 'tenxbrain' } });
   });
 
   test('a damaged block is preserved and reported, never guessed through', async () => {
@@ -360,11 +360,11 @@ describe('brain-first block: placement rules', () => {
     expect(r.exitCode).toBe(0);
     expect(r.doc.instructions.action).toBe('print');
     // Nothing on disk to remove, so the opt-out is deleting the pasted block.
-    expect(r.doc.instructions.snippet).toBe(renderBrainFirstSnippet('chatgpt', { kind: 'mcp', server: 'gbrain' }, 'delete this block'));
+    expect(r.doc.instructions.snippet).toBe(renderBrainFirstSnippet('chatgpt', { kind: 'mcp', server: 'tenxbrain' }, 'delete this block'));
     // A thin-CLI client gets the CLI-flavored block with the launcher it calls.
-    const bot = await setup(b, ['grok-bot', '--instructions-only', '--gbrain-bin', '/opt/example/bin/gbrain']);
+    const bot = await setup(b, ['grok-bot', '--instructions-only', '--tenxbrain-bin', '/opt/example/bin/tenxbrain']);
     expect(bot.exitCode).toBe(0);
-    expect(bot.doc.instructions.snippet).toBe(renderBrainFirstSnippet('grok-bot', { kind: 'cli', launcher: '/opt/example/bin/gbrain' }, 'delete this block'));
+    expect(bot.doc.instructions.snippet).toBe(renderBrainFirstSnippet('grok-bot', { kind: 'cli', launcher: '/opt/example/bin/tenxbrain' }, 'delete this block'));
   });
 });
 
@@ -373,7 +373,7 @@ describe('brain-first block: hardening', () => {
     const b = box();
     const path = join(b.home, '.claude', 'CLAUDE.md');
     mkdirSync(dirname(path), { recursive: true });
-    const stale = renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'gbrain' }).replace('finish the whole task', 'stop');
+    const stale = renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'tenxbrain' }).replace('finish the whole task', 'stop');
     writeFileSync(path, `\uFEFFrules\r\n${stale.replace(/\n/g, '\r\n')}tail\r\n`);
     const up = await setup(b, ['claude-code', '--instructions-only']);
     expect(up.doc.instructions).toMatchObject({ action: 'write', state_before: 'stale' });
@@ -418,59 +418,59 @@ describe('brain-first block: hardening', () => {
   test('doctor\'s repair names the recorded connection and surface; a project file is the user\'s to run in place', () => {
     const views: InstructionBlockView[] = [{ harness: 'codex', path: '/x/.codex/AGENTS.md', state: 'stale', from: 'ledger', access: { kind: 'mcp', server: 'work-brain', surface: 'verbs' } }];
     const c = withInstructionBlocks({ name: 'harness_wiring', status: 'ok', message: 'wired.' }, views);
-    expect(c.fix?.argv).toEqual(['gbrain', 'setup', 'codex', '--instructions-only', '--name', 'work-brain', '--surface', 'verbs']);
-    const project = withInstructionBlocks({ name: 'harness_wiring', status: 'ok', message: 'wired.' }, [{ harness: 'cursor', path: '/repo/.cursor/rules/gbrain-brain-first.mdc', state: 'missing', from: 'ledger' }]);
+    expect(c.fix?.argv).toEqual(['tenxbrain', 'setup', 'codex', '--instructions-only', '--name', 'work-brain', '--surface', 'verbs']);
+    const project = withInstructionBlocks({ name: 'harness_wiring', status: 'ok', message: 'wired.' }, [{ harness: 'cursor', path: '/repo/.cursor/rules/tenxbrain-brain-first.mdc', state: 'missing', from: 'ledger' }]);
     expect(project.fix?.argv).toBeUndefined();
-    expect(project.fix?.user_message).toContain('From /repo, run: gbrain setup cursor --instructions-only');
+    expect(project.fix?.user_message).toContain('From /repo, run: tenxbrain setup cursor --instructions-only');
   });
 });
 
 describe('doctor harness_wiring: a full registration is information only', () => {
-  test('a stdio registration pinned to --surface full gets a note; status and fix are unchanged; core, starter, or a GBRAIN_SURFACE override gets none', () => {
+  test('a stdio registration pinned to --surface full gets a note; status and fix are unchanged; core, starter, or a TENX_SURFACE override gets none', () => {
     const ok = { name: 'harness_wiring', status: 'ok' as const, message: 'wired.' };
-    const full = withSurfaceNote(ok, [{ harness: 'claude-code', source: '/x/.claude.json', kind: 'stdio', command: '/bin/gbrain', args: ['serve', '--surface', 'full'] }]);
+    const full = withSurfaceNote(ok, [{ harness: 'claude-code', source: '/x/.claude.json', kind: 'stdio', command: '/bin/tenxbrain', args: ['serve', '--surface', 'full'] }]);
     expect(full.status).toBe('ok');
     expect(full.fix).toBeUndefined();
     expect(String(full.details?.surface_note)).toContain('Claude Code registered with --surface full, which stays supported');
     expect(withSurfaceNote(ok, [{ harness: 'claude-code', source: '/x', kind: 'stdio', args: ['serve', '--surface', 'starter'] }])).toEqual(ok);
-    expect(withSurfaceNote(ok, [{ harness: 'claude-code', source: '/x', kind: 'stdio', args: ['serve', '--surface', 'full'], env: { GBRAIN_SURFACE: 'starter' } }])).toEqual(ok);
-    const codexFull = withSurfaceNote(ok, [{ harness: 'codex', source: '/x/config.toml', kind: 'stdio', command: '/bin/gbrain', args: ['serve', '--surface', 'full'] }]);
+    expect(withSurfaceNote(ok, [{ harness: 'claude-code', source: '/x', kind: 'stdio', args: ['serve', '--surface', 'full'], env: { TENX_SURFACE: 'starter' } }])).toEqual(ok);
+    const codexFull = withSurfaceNote(ok, [{ harness: 'codex', source: '/x/config.toml', kind: 'stdio', command: '/bin/tenxbrain', args: ['serve', '--surface', 'full'] }]);
     expect(String(codexFull.details?.surface_note)).toContain('Codex registered with --surface full, which stays supported');
-    expect(withSurfaceNote(ok, [{ harness: 'codex', source: '/x/config.toml', kind: 'stdio', command: '/bin/gbrain', args: ['serve', '--surface', 'core'] }])).toEqual(ok);
+    expect(withSurfaceNote(ok, [{ harness: 'codex', source: '/x/config.toml', kind: 'stdio', command: '/bin/tenxbrain', args: ['serve', '--surface', 'core'] }])).toEqual(ok);
   });
 });
 
 describe('brain-first block: text', () => {
   test('names the tools the surface lists: search/query/get_page, recall/entity on verbs, the CLI on a thin client', () => {
-    const full = renderBrainFirstBlock('codex', { kind: 'mcp', server: 'gbrain', surface: 'full' });
+    const full = renderBrainFirstBlock('codex', { kind: 'mcp', server: 'tenxbrain', surface: 'full' });
     expect(full).toContain('`search`');
     expect(full).toContain('`get_page`');
-    const verbs = renderBrainFirstBlock('codex', { kind: 'mcp', server: 'gbrain', surface: 'verbs' });
+    const verbs = renderBrainFirstBlock('codex', { kind: 'mcp', server: 'tenxbrain', surface: 'verbs' });
     expect(verbs).toContain('`recall`');
     expect(verbs).not.toContain('get_page');
-    const cli = renderBrainFirstBlock('openclaw', { kind: 'cli', launcher: '/opt/agent/bin/gbrain' });
-    expect(cli).toContain('`/opt/agent/bin/gbrain search');
-    expect(cli).toContain('`/opt/agent/bin/gbrain get <slug>`');
+    const cli = renderBrainFirstBlock('openclaw', { kind: 'cli', launcher: '/opt/agent/bin/tenxbrain' });
+    expect(cli).toContain('`/opt/agent/bin/tenxbrain search');
+    expect(cli).toContain('`/opt/agent/bin/tenxbrain get <slug>`');
   });
 
   test('stays short: it loads into every turn', () => {
-    const block = renderBrainFirstBlock('claude-code', { kind: 'mcp', server: 'gbrain', surface: 'full' });
+    const block = renderBrainFirstBlock('claude-code', { kind: 'mcp', server: 'tenxbrain', surface: 'full' });
     expect(block).not.toContain('- Outside actions:');
     expect(block.split(/\s+/).length).toBeLessThan(160);
   });
 
   const REMOVED_POLICY_LINE_MODULE = '../src/core/setup/policy-line.ts';
   test(`legacy brain_first.policy_line=on in config.json is ignored after removing ${REMOVED_POLICY_LINE_MODULE}`, async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-legacy-policy-block-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-legacy-policy-block-'));
     try {
       const targetFile = join(home, '.codex', 'AGENTS.md');
       mkdirSync(join(home, '.codex'), { recursive: true });
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(targetFile, '# house rules\n');
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', brain_first: { policy_line: 'on' } }));
-      await withEnv({ HOME: home, GBRAIN_HOME: home }, async () => {
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', brain_first: { policy_line: 'on' } }));
+      await withEnv({ HOME: home, TENX_HOME: home }, async () => {
         const { installerBrainFirst, brainFirstTargetAt } = await import('../src/core/setup/brain-first.ts');
-        installerBrainFirst({ target: brainFirstTargetAt('codex', targetFile), access: { kind: 'mcp', server: 'gbrain', surface: 'full' }, writer: 'test' });
+        installerBrainFirst({ target: brainFirstTargetAt('codex', targetFile), access: { kind: 'mcp', server: 'tenxbrain', surface: 'full' }, writer: 'test' });
       });
       const written = readFileSync(targetFile, 'utf8');
       expect(written).toContain('# house rules');
@@ -482,40 +482,40 @@ describe('brain-first block: text', () => {
 });
 
 describe('brain-first block: full setup and the installer lanes', () => {
-  test('gbrain setup claude-code writes the block by default; --remove takes it out with the MCP entry', async () => {
+  test('tenxbrain setup claude-code writes the block by default; --remove takes it out with the MCP entry', async () => {
     const b = box();
-    const first = await runCli(['setup', 'claude-code', '--json', '--gbrain-bin', b.bin], { env: b.env });
+    const first = await runCli(['setup', 'claude-code', '--json', '--tenxbrain-bin', b.bin], { env: b.env });
     expect(first.exitCode).toBe(0);
     const doc = JSON.parse(first.stdout);
     expect(doc.instructions).toMatchObject({ action: 'write', path: join(b.home, '.claude', 'CLAUDE.md') });
-    expect(read(join(b.home, '.claude', 'CLAUDE.md'))).toContain('the `gbrain` MCP server');
+    expect(read(join(b.home, '.claude', 'CLAUDE.md'))).toContain('the `tenxbrain` MCP server');
     expect(read(join(b.home, '.claude', 'CLAUDE.md'))).toContain('`recall` for what was said or decided');
-    const second = JSON.parse((await runCli(['setup', 'claude-code', '--json', '--gbrain-bin', b.bin], { env: b.env })).stdout);
+    const second = JSON.parse((await runCli(['setup', 'claude-code', '--json', '--tenxbrain-bin', b.bin], { env: b.env })).stdout);
     expect(second.steps.map((s: any) => s.action)).toEqual(['keep', 'keep', 'keep']);
     expect(second.instructions.action).toBe('keep');
-    const rm = JSON.parse((await runCli(['setup', 'claude-code', '--remove', '--json', '--gbrain-bin', b.bin], { env: b.env })).stdout);
+    const rm = JSON.parse((await runCli(['setup', 'claude-code', '--remove', '--json', '--tenxbrain-bin', b.bin], { env: b.env })).stdout);
     expect(rm.instructions.action).toBe('remove');
     expect(existsSync(join(b.home, '.claude', 'CLAUDE.md'))).toBe(false);
   });
 
   test('the block names the tools the registration lists: search on the Codex default full surface, recall on the starter verbs listing', async () => {
     const b = box();
-    expect((await runCli(['setup', 'codex', '--json', '--gbrain-bin', b.bin], { env: b.env })).exitCode).toBe(0);
+    expect((await runCli(['setup', 'codex', '--json', '--tenxbrain-bin', b.bin], { env: b.env })).exitCode).toBe(0);
     expect(read(join(b.home, '.codex', 'AGENTS.md'))).toContain('`search` for names and phrases');
     const c = box();
-    expect((await runCli(['setup', 'codex', '--surface', 'starter', '--advertise', 'verbs', '--json', '--gbrain-bin', c.bin], { env: c.env })).exitCode).toBe(0);
+    expect((await runCli(['setup', 'codex', '--surface', 'starter', '--advertise', 'verbs', '--json', '--tenxbrain-bin', c.bin], { env: c.env })).exitCode).toBe(0);
     expect(read(join(c.home, '.codex', 'AGENTS.md'))).toContain('`recall` for what was said or decided');
   });
 
-  test('gbrain setup codex --no-instructions wires MCP and hooks but no block', async () => {
+  test('tenxbrain setup codex --no-instructions wires MCP and hooks but no block', async () => {
     const b = box();
-    const r = await runCli(['setup', 'codex', '--no-instructions', '--json', '--gbrain-bin', b.bin], { env: b.env });
+    const r = await runCli(['setup', 'codex', '--no-instructions', '--json', '--tenxbrain-bin', b.bin], { env: b.env });
     expect(r.exitCode).toBe(0);
     expect(JSON.parse(r.stdout).instructions).toMatchObject({ action: 'skip', decision: { value: 'declined' } });
     expect(existsSync(join(b.home, '.codex', 'AGENTS.md'))).toBe(false);
   });
 
-  const credentials: HarnessCredentials = { version: 1, mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', client_id: 'gbrain_cl_fixture', client_secret: 'fixture-secret-not-real', access_token: 'fixture-token-not-real' };
+  const credentials: HarnessCredentials = { version: 1, mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', client_id: 'tenxbrain_cl_fixture', client_secret: 'fixture-secret-not-real', access_token: 'fixture-token-not-real' };
 
   for (const [harness, config, instructions] of [
     ['claude-code', '.claude.json', join('.claude', 'CLAUDE.md')],
@@ -559,38 +559,38 @@ describe('brain-first block: full setup and the installer lanes', () => {
     });
   });
 
-  test('thin-client opt-out: GBRAIN_AGENT_INSTRUCTIONS=0 writes no block, and --no-instructions is kept on the next install', async () => {
+  test('thin-client opt-out: TENX_AGENT_INSTRUCTIONS=0 writes no block, and --no-instructions is kept on the next install', async () => {
     const b = box();
     const envRoot = join(b.root, 'thin-env');
-    await withEnv({ ...b.env, GBRAIN_AGENT_INSTRUCTIONS: '0' }, async () => {
+    await withEnv({ ...b.env, TENX_AGENT_INSTRUCTIONS: '0' }, async () => {
       await installHarnessConnection(credentials, { harness: 'openclaw', root: envRoot });
     });
-    expect(read(join(envRoot, 'GBRAIN-INSTRUCTIONS.md'))).not.toContain(BRAIN_FIRST_BEGIN);
+    expect(read(join(envRoot, 'TENX-INSTRUCTIONS.md'))).not.toContain(BRAIN_FIRST_BEGIN);
     const root = join(b.root, 'thin-flag');
     await withEnv(b.env, async () => {
       await installHarnessConnection(credentials, { harness: 'openclaw', root, instructions: false });
       await installHarnessConnection(credentials, { harness: 'openclaw', root });
     });
-    expect(read(join(root, 'GBRAIN-INSTRUCTIONS.md'))).not.toContain(BRAIN_FIRST_BEGIN);
+    expect(read(join(root, 'TENX-INSTRUCTIONS.md'))).not.toContain(BRAIN_FIRST_BEGIN);
   });
 
-  test('thin-client install (OpenClaw) puts the CLI-flavored block first in GBRAIN-INSTRUCTIONS.md', async () => {
+  test('thin-client install (OpenClaw) puts the CLI-flavored block first in TENX-INSTRUCTIONS.md', async () => {
     const b = box();
     const root = join(b.root, 'thin');
     await withEnv(b.env, async () => {
       await installHarnessConnection(credentials, { harness: 'openclaw', root });
     });
-    const text = read(join(root, 'GBRAIN-INSTRUCTIONS.md'));
+    const text = read(join(root, 'TENX-INSTRUCTIONS.md'));
     expect(text.startsWith(BRAIN_FIRST_BEGIN)).toBe(true);
-    expect(text).toContain(`\`${join(root, 'bin', 'gbrain')} search`);
+    expect(text).toContain(`\`${join(root, 'bin', 'tenxbrain')} search`);
   });
 });
 
 describe('doctor harness_wiring reports the block', () => {
-  /** A current stdio registration: serve behind gbrain's hook launcher, the shape setup writes (#8426). */
+  /** A current stdio registration: serve behind tenxbrain's hook launcher, the shape setup writes (#8426). */
   function stdioRegistration(b: Box): void {
-    const launcher = ensureHookLauncher(hookLauncherPath(join(b.home, '.gbrain')));
-    writeFileSync(join(b.home, '.claude.json'), JSON.stringify({ mcpServers: { gbrain: { type: 'stdio', command: launcher, args: [b.bin, 'serve'] } } }));
+    const launcher = ensureHookLauncher(hookLauncherPath(join(b.home, '.tenxbrain')));
+    writeFileSync(join(b.home, '.claude.json'), JSON.stringify({ mcpServers: { tenxbrain: { type: 'stdio', command: launcher, args: [b.bin, 'serve'] } } }));
   }
   const env = (b: Box) => ({ ...b.env, CLAUDECODE: undefined, CLAUDE_CODE_ENTRYPOINT: undefined, CODEX_SANDBOX: undefined, CODEX_CI: undefined, OPENCODE: undefined, OPENCODE_PID: undefined });
 
@@ -601,9 +601,9 @@ describe('doctor harness_wiring reports the block', () => {
       const missing = await harnessWiringCheck({ smoke: false });
       expect(missing.status).toBe('warn');
       expect(missing.details?.instructions).toEqual([{ harness: 'claude-code', path: join(b.home, '.claude', 'CLAUDE.md'), state: 'missing', from: 'default_path' }]);
-      expect(missing.fix?.argv).toEqual(['gbrain', 'setup', 'claude-code', '--instructions-only']);
+      expect(missing.fix?.argv).toEqual(['tenxbrain', 'setup', 'claude-code', '--instructions-only']);
     });
-    await setup(b, ['claude-code', '--instructions-only', '--gbrain-bin', b.bin]);
+    await setup(b, ['claude-code', '--instructions-only', '--tenxbrain-bin', b.bin]);
     await withEnv(env(b), async () => {
       const current = await harnessWiringCheck({ smoke: false });
       expect(current.status).toBe('ok');
@@ -621,10 +621,10 @@ describe('doctor harness_wiring reports the block', () => {
       expect(c.status).toBe('warn');
       expect(c.details).toMatchObject({ code: 'turn_hook_not_loaded', turn_hook_reason: 'missing' });
       expect(c.message).toContain('/hooks (inside a Claude Code session)');
-      expect(c.fix?.argv).toEqual(['gbrain', 'setup', 'claude-code', '--instructions-only']);
-      expect(c.fix?.verify).toEqual({ argv: ['gbrain', 'doctor', '--only', 'harness_wiring', '--json'] });
+      expect(c.fix?.argv).toEqual(['tenxbrain', 'setup', 'claude-code', '--instructions-only']);
+      expect(c.fix?.verify).toEqual({ argv: ['tenxbrain', 'doctor', '--only', 'harness_wiring', '--json'] });
     });
-    await setup(b, ['claude-code', '--instructions-only', '--gbrain-bin', b.bin]);
+    await setup(b, ['claude-code', '--instructions-only', '--tenxbrain-bin', b.bin]);
     await withEnv(env(b), async () => {
       const c = await harnessWiringCheck({ smoke: false });
       expect(c.status).toBe('ok');

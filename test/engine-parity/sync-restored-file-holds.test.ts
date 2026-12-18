@@ -1,14 +1,14 @@
 /**
- * BrainEngine parity — a file restored after `gbrain delete` is held for the file-drift consent step (LC-1, decision E1).
+ * BrainEngine parity — a file restored after `tenxbrain delete` is held for the file-drift consent step (LC-1, decision E1).
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
- *  - Contract: on a managed Git source, `gbrain delete` removes the page's file; when a person restores the same bytes
+ *  - Contract: on a managed Git source, `tenxbrain delete` removes the page's file; when a person restores the same bytes
  *    (a commit that re-adds it), the next managed sync holds the file `file_drift` on the deleted side
  *    (`tombstone_edited`, `restored: true`) and the page stays deleted; after the retention purge the hold re-screens to
- *    `purged_differs`; `gbrain repair file-drift --held --side deleted --state purged_differs --prefer file` previews
+ *    `purged_differs`; `tenxbrain repair file-drift --held --side deleted --state purged_differs --prefer file` previews
  *    importing it as a new page, and its apply brings the page back. Every engine arm returns the same holds and pages.
  *  - Regression: sync settled the restored file as "Already up to date", the retention purge then dropped the page for
- *    good, and doctor's `sources retry-held --unindexed` imported nothing (LC-1 in docs/research/gbrain-behavior-audit.md).
+ *    good, and doctor's `sources retry-held --unindexed` imported nothing (LC-1 in docs/research/tenxbrain-behavior-audit.md).
  *  - Why existing coverage misses it: test/sync-restored-deleted-file-lc1.test.ts checks each SQL arm against fixed
  *    expectations, never one arm against another, and has no Rust arm.
  *  - Seam: none. Real managed sync, the delete intent, the retention purge and the repair, as the CLI runs them.
@@ -64,16 +64,16 @@ describe('engine parity: a file restored after a delete asks first', () => {
     'a restored file is held tombstone_edited, re-screened purged_differs after the retention purge, and comes back only on repair file-drift --prefer file',
     { methods: ['executeRaw', 'readPageSnapshot'], timeout: 240_000 },
     async (engine) => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-parity-lc1-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-parity-lc1-'));
       try {
-        return await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+        return await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
           try {
             const root = join(home, SOURCE);
             mkdirSync(join(root, 'notes'), { recursive: true });
             git(root, 'init', '-q');
-            // gbrain's own Git effect commits with the checkout's identity; a CI runner has no global one.
+            // tenxbrain's own Git effect commits with the checkout's identity; a CI runner has no global one.
             git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
-            writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+            writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
             chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
             writeFileSync(join(root, 'notes', 'ivy.md'), note('Ivy', 'Ivy private note. Okapi keyword.'));
             writeFileSync(join(root, 'notes', 'jon.md'), note('Jon', 'Jon note.'));
@@ -92,7 +92,7 @@ describe('engine parity: a file restored after a delete asks first', () => {
             const snapshot = (await engine.readPageSnapshot('notes/ivy', { sourceId: SOURCE }))!;
             await submitPageMutation(ctx, { operation: 'delete_page', params: { slug: 'notes/ivy', source_id: SOURCE, request_id: randomUUID(), expected_revision: snapshot.revision }, waitMs: 30_000 });
             await gitEffectsSettled(engine);
-            // The delete committed the file's removal (the source has gbrain's post-commit hook); a person restores it in a commit.
+            // The delete committed the file's removal (the source has tenxbrain's post-commit hook); a person restores it in a commit.
             git(root, 'checkout', 'HEAD~1', '--', 'notes/ivy.md');
             commit(root, 'restore ivy');
             await sync();

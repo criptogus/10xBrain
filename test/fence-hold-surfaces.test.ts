@@ -3,7 +3,7 @@
  * tells an agent on every surface.
  *
  * Protects: one hold-repair router: a fence-only source names
- * `gbrain repair fences --source <id>` and never frontmatter, a
+ * `tenxbrain repair fences --source <id>` and never frontmatter, a
  * frontmatter-only source never names the fence repair, a mixed source names
  * both; a single fence hold's fix is that file's preview
  * (`--only <path>`). The fix follows the hold's state: auto-repair pending
@@ -58,9 +58,9 @@ const LLM_OFF: FenceAutoRepair = { ...ACTIVE, llm: false };
 const cli = { transport: 'cli' as const, isCallable: () => false, preapproved: () => false, routing: {} } as never;
 const http = { transport: 'http' as const, isCallable: () => false, preapproved: () => false, routing: {} } as never;
 const next = (fix: Action, ctx: never) => renderAction(fix, ctx).next;
-const preview = (path?: string) => ['gbrain', 'repair', 'fences', '--source', 'notes-example', ...(path ? ['--only', path] : [])];
+const preview = (path?: string) => ['tenxbrain', 'repair', 'fences', '--source', 'notes-example', ...(path ? ['--only', path] : [])];
 // #6377: the source-level route names the content-repair lane; one hold's own fix stays that file's fence preview.
-const lane = ['gbrain', 'repair', 'content', '--source', 'notes-example'];
+const lane = ['tenxbrain', 'repair', 'content', '--source', 'notes-example'];
 
 describe('one fence hold: the fix by state (D17, E35)', () => {
   test('auto-repair pending with an active maintenance run: no action needed, the read-only preview of that file', () => {
@@ -87,9 +87,9 @@ describe('one fence hold: the fix by state (D17, E35)', () => {
   test('manual-only reasons, gate rejections and model failures name the exact edit through the preview, then the sync', () => {
     const manual = gitHoldFix(manualHold(), ACTIVE);
     expect(manual.argv).toEqual(preview('people/alice-example.md'));
-    expect(manual.why).toContain('gbrain will not guess this repair');
+    expect(manual.why).toContain('tenxbrain will not guess this repair');
     expect(manual.why).toContain('Column `kind` of row(s) 2 in the takes fence');
-    expect(manual.then?.argv).toEqual(['gbrain', 'sync', '--source', 'notes-example', '--no-pull']);
+    expect(manual.then?.argv).toEqual(['tenxbrain', 'sync', '--source', 'notes-example', '--no-pull']);
     expect(next(manual, cli)).toBe('run');
     const gate = gitHoldFix(withMeta({ fence_repair: repaired('cell_changed', null, { gate: 'f', rows: [3] }) }), ACTIVE);
     expect(fenceHoldStatus(withMeta({ fence_repair: repaired('cell_changed', null, { gate: 'f', rows: [3] }) }).meta, ACTIVE)).toMatchObject({ state: 'manual', reason: 'cell_changed' });
@@ -99,9 +99,9 @@ describe('one fence hold: the fix by state (D17, E35)', () => {
 
   test('budget, model switch and pricing waits: the exact command with consent paid, which renders ask_user', () => {
     const cases: Array<[string, Partial<GitHoldRecord['meta']>, FenceAutoRepair, string[]]> = [
-      ['budget_exhausted', { fence_repair: repaired('budget_exhausted', '2026-10-07T00:00:00.000Z') }, ACTIVE, ['gbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<usd>']],
-      ['llm_disabled', {}, LLM_OFF, ['gbrain', 'config', 'set', 'fences.repair.llm', 'true']],
-      ['no_pricing', { fence_repair: repaired('no_pricing', null) }, ACTIVE, ['gbrain', 'pricing', 'set', '<model>', '--input', '<usd>', '--output', '<usd>']],
+      ['budget_exhausted', { fence_repair: repaired('budget_exhausted', '2026-10-07T00:00:00.000Z') }, ACTIVE, ['tenxbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<usd>']],
+      ['llm_disabled', {}, LLM_OFF, ['tenxbrain', 'config', 'set', 'fences.repair.llm', 'true']],
+      ['no_pricing', { fence_repair: repaired('no_pricing', null) }, ACTIVE, ['tenxbrain', 'pricing', 'set', '<model>', '--input', '<usd>', '--output', '<usd>']],
     ];
     for (const [reason, meta, auto, argv] of cases) {
       const record = reason === 'llm_disabled' ? tier3Hold() : withMeta(meta);
@@ -139,17 +139,17 @@ describe('structured location (D16)', () => {
         auto_retry: true, next_attempt_after: '2026-10-06T09:00:00.000Z' } });
     expect(holdLine(item, 'Held')).toBe('  Held people/alice-example.md: invalid_fence (holder_unresolved) in the takes fence (body), row 3, column who, at line 12; '
       + 'its page keeps its last good revision and is read-only for put_page until the file is repaired. No action needed: the next maintenance run repairs it. '
-      + 'Preview: gbrain repair fences --source notes-example --only people/alice-example.md (docs/guides/write-refusals.md#fence-holder_unresolved)');
-    expect(holdLine(gitHoldItem(fenceHold(), INACTIVE), 'Held')).toContain('Next: gbrain repair fences --source notes-example --only people/alice-example.md, '
-      + 'then gbrain repair fences --source notes-example --only people/alice-example.md --apply');
-    expect(holdLine(gitHoldItem(tier3Hold(), LLM_OFF), 'Held')).toContain('Ask the user first, then: gbrain config set fences.repair.llm true');
+      + 'Preview: tenxbrain repair fences --source notes-example --only people/alice-example.md (docs/guides/write-refusals.md#fence-holder_unresolved)');
+    expect(holdLine(gitHoldItem(fenceHold(), INACTIVE), 'Held')).toContain('Next: tenxbrain repair fences --source notes-example --only people/alice-example.md, '
+      + 'then tenxbrain repair fences --source notes-example --only people/alice-example.md --apply');
+    expect(holdLine(gitHoldItem(tier3Hold(), LLM_OFF), 'Held')).toContain('Ask the user first, then: tenxbrain config set fences.repair.llm true');
     expect(gitHoldItem(fenceHold(), INACTIVE).fence).toMatchObject({ auto_retry: false, next_attempt_after: null });
     expect(gitHoldDocs('invalid_fence', 'prepare_time')).toBe('docs/guides/write-refusals.md#fence-prepare_time');
     expect(gitHoldDocs('invalid_frontmatter', 'yaml_parse')).toBe('docs/guides/write-refusals.md#invalid_frontmatter-yaml_parse');
   });
 
   test('fenceFileLine adds the section start to the section line, for the body and the timeline', () => {
-    const content = '---\ntitle: Example\n---\n\n# Example\n\nIntro.\n\n<!--- gbrain:takes:begin -->\n| # | claim |\n<!--- gbrain:takes:end -->\n\n<!-- timeline -->\n\n- 2026-01-01: an event\n';
+    const content = '---\ntitle: Example\n---\n\n# Example\n\nIntro.\n\n<!--- tenxbrain:takes:begin -->\n| # | claim |\n<!--- tenxbrain:takes:end -->\n\n<!-- timeline -->\n\n- 2026-01-01: an event\n';
     const page = parseMarkdown(content, 'people/example.md');
     const lines = content.split('\n');
     const bodyLine = page.compiled_truth.split('\n').indexOf('| # | claim |') + 1;
@@ -173,13 +173,13 @@ describe('source-level routing on every surface (D6)', () => {
   test('fence-only, frontmatter-only and mixed sources name the right repair commands', () => {
     const fences = holdRepairSteps('notes-example', { fences: 2, others: 0 });
     expect(fences.argv).toEqual(lane);
-    expect(fences.commands).toEqual(['gbrain repair content --source notes-example']);
+    expect(fences.commands).toEqual(['tenxbrain repair content --source notes-example']);
     expect(fences.text).not.toContain('frontmatter');
     const frontmatter = holdRepairSteps('notes-example', { fences: 0, others: 2 });
-    expect(frontmatter.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', 'notes-example']);
+    expect(frontmatter.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', 'notes-example']);
     expect(frontmatter.text).not.toContain('fence');
     const mixed = holdRepairSteps('notes-example', { fences: 1, others: 1 });
-    expect(mixed.commands).toEqual(['gbrain repair frontmatter --source notes-example', 'gbrain repair content --source notes-example']);
+    expect(mixed.commands).toEqual(['tenxbrain repair frontmatter --source notes-example', 'tenxbrain repair content --source notes-example']);
     // #6377: slug-conflict holds take the same lane route as fence holds.
     const slugs = holdRepairSteps('notes-example', { fences: 0, others: 0, slug_conflicts: 1 });
     expect(slugs.argv).toEqual(lane);
@@ -197,19 +197,19 @@ describe('source-level routing on every surface (D6)', () => {
     expect(local.fix!.why).not.toContain('frontmatter');
     const remote = heldFilesNotice(fenceOnly, true)!;
     expect(remote.fix).toMatchObject({ actor: 'host_admin', argv: lane });
-    expect(remote.fix!.user_message).toContain("'gbrain repair content --source notes-example'");
+    expect(remote.fix!.user_message).toContain("'tenxbrain repair content --source notes-example'");
     expect(remote.fix!.user_message).not.toContain('frontmatter');
     expect(deriveNext(remote.fix!, http)).toBe('tell_user_to_run');
-    expect(heldFilesNotice([{ source_id: 'notes-example', missing: 1, stale: 0 }], false)!.fix!.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', 'notes-example']);
+    expect(heldFilesNotice([{ source_id: 'notes-example', missing: 1, stale: 0 }], false)!.fix!.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', 'notes-example']);
     const mixed = hostOperatorFix([{ source_id: 'notes-example', route: { fences: 1, others: 1 } }], 'Held.');
-    expect(mixed.user_message).toContain("'gbrain repair frontmatter --source notes-example'");
-    expect(mixed.user_message).toContain("'gbrain repair content --source notes-example'");
+    expect(mixed.user_message).toContain("'tenxbrain repair frontmatter --source notes-example'");
+    expect(mixed.user_message).toContain("'tenxbrain repair content --source notes-example'");
     const frontmatter = hostOperatorFix([{ source_id: 'notes-example' }], 'Held.');
-    expect(frontmatter.user_message).toContain("'gbrain repair frontmatter --source notes-example' on the brain host");
+    expect(frontmatter.user_message).toContain("'tenxbrain repair frontmatter --source notes-example' on the brain host");
     expect(frontmatter.user_message).not.toContain('repair content');
     expect(recordRoute(fenceHold())).toEqual({ fences: 1, others: 0 });
     expect(recordRoute({ code: 'frontmatter_slug_conflict' })).toEqual({ fences: 0, others: 0, slug_conflicts: 1 });
-    expect(hostOperatorFix([{ source_id: 'notes-example', route: recordRoute({ code: 'frontmatter_slug_conflict' }) }], 'Held.').user_message).toContain("'gbrain repair content --source notes-example'");
+    expect(hostOperatorFix([{ source_id: 'notes-example', route: recordRoute({ code: 'frontmatter_slug_conflict' }) }], 'Held.').user_message).toContain("'tenxbrain repair content --source notes-example'");
   });
 
   test('get_page file_held: the local fix is that file\'s preview; the remote read gets tell_user_to_run saying whether it clears by itself (Codex CEO #7)', () => {
@@ -224,9 +224,9 @@ describe('source-level routing on every surface (D6)', () => {
     const inactive = fileHeldField({ record: fenceHold(), revision: 'r1', fenceAuto: INACTIVE }, true);
     expect(inactive.fix.user_message).toContain('It does not clear by itself because no maintenance run is active on the brain host');
     const manual = fileHeldField({ record: manualHold(), revision: 'r1', fenceAuto: ACTIVE }, true);
-    expect(manual.fix.user_message).toContain('needs an edit gbrain will not guess');
+    expect(manual.fix.user_message).toContain('needs an edit tenxbrain will not guess');
     const paid = fileHeldField({ record: tier3Hold(), revision: 'r1', fenceAuto: LLM_OFF }, true);
-    expect(paid.fix).toMatchObject({ argv: ['gbrain', 'config', 'set', 'fences.repair.llm', 'true'], consent: ['paid'], actor: 'host_admin' });
+    expect(paid.fix).toMatchObject({ argv: ['tenxbrain', 'config', 'set', 'fences.repair.llm', 'true'], consent: ['paid'], actor: 'host_admin' });
     expect(next(paid.fix, http)).toBe('tell_user_to_run');
     expect(paid.fix.user_message).toContain('your call');
     for (const field of [auto, inactive, manual, paid]) expect(JSON.stringify(field)).not.toContain('alice-example.md');
@@ -234,14 +234,14 @@ describe('source-level routing on every surface (D6)', () => {
 
   test('write refusals over a held fence file name the fence repair, never frontmatter; a blocked fence receipt names both the edit and the preview', () => {
     const held = heldFileDiagnostic(heldFileMessage('drift', 'invalid_fence'), 'notes-example')!;
-    expect(held.suggestion).toContain('gbrain repair fences --source notes-example');
+    expect(held.suggestion).toContain('tenxbrain repair fences --source notes-example');
     expect(held.suggestion).not.toContain('repair frontmatter');
-    expect(heldFileDiagnostic(heldFileMessage('drift', 'invalid_frontmatter'), 'notes-example')!.suggestion).toContain('gbrain repair frontmatter --source notes-example');
+    expect(heldFileDiagnostic(heldFileMessage('drift', 'invalid_frontmatter'), 'notes-example')!.suggestion).toContain('tenxbrain repair frontmatter --source notes-example');
     expect(heldFileDiagnostic(heldFileMessage('drift', 'invalid_frontmatter'), 'notes-example')!.suggestion).not.toContain('repair fences');
     const blocked = writeFailureDiagnostic('invalid_params', fenceHold().message);
     expect(blocked).toMatchObject({ reason: 'invalid_fence', message: fenceHold().message });
     expect(blocked.suggestion).toContain('the takes fence (body), row 3');
-    expect(blocked.suggestion).toContain('gbrain repair fences');
+    expect(blocked.suggestion).toContain('tenxbrain repair fences');
     expect(writeFailureDiagnostic('invalid_params', 'The value is invalid.').reason).toBe('invalid_params');
   });
 });

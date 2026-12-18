@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 /**
  * CI gate (Prompt 1 E5): runs the literal self-hosted quick-start commands from
- * README.md in a clean, keyless temporary HOME + GBRAIN_HOME against this
+ * README.md in a clean, keyless temporary HOME + TENX_HOME against this
  * checkout's CLI and asserts:
  *   1. Every documented self-hosted quick-start command exits 0 with zero API keys.
- *   2. Setup writes both ~/.gbrain and Claude Code MCP/hook config files.
+ *   2. Setup writes both ~/.tenxbrain and Claude Code MCP/hook config files.
  *   3. Search returns at least one fresh cited search hit from the imported notes.
  *   4. Backlinks returns at least one typed graph edge (not an untyped mention).
  *
@@ -29,7 +29,7 @@ const PLACEHOLDER_TOKEN_RE = /^<[a-z][a-z0-9_-]*>(?=$|\s)/i;
 const UNRESOLVED_PLACEHOLDER_RE = /<[a-z][a-z0-9_-]*>/i;
 const FORBIDDEN_UNQUOTED_SHELL_RE = /[;|&>`$()\n\r]/;
 const FORBIDDEN_ENV_KEY_RE =
-  /(API_KEY|ACCESS_KEY|SECRET|TOKEN|DATABASE_URL|GBRAIN_BRAIN_ID|GBRAIN_SOURCE|GBRAIN_EMBEDDING_|GBRAIN_CHAT_|OLLAMA_|LITELLM_|LMSTUDIO_|LLAMA_SERVER_|OPENROUTER_|^PG(?:HOST|PORT|USER|PASSWORD|DATABASE|PASSFILE|SERVICE)$)/i;
+  /(API_KEY|ACCESS_KEY|SECRET|TOKEN|DATABASE_URL|TENX_BRAIN_ID|TENX_SOURCE|TENX_EMBEDDING_|TENX_CHAT_|OLLAMA_|LITELLM_|LMSTUDIO_|LLAMA_SERVER_|OPENROUTER_|^PG(?:HOST|PORT|USER|PASSWORD|DATABASE|PASSFILE|SERVICE)$)/i;
 
 const BOOLEAN_SEARCH_FLAGS = new Set([
   '--json',
@@ -268,7 +268,7 @@ export function splitShellComment(line: string): { code: string; comment: string
   return { code: line.trimEnd(), comment: '' };
 }
 
-export function tokenizeGbrainCommand(
+export function tokenizetenxbrainCommand(
   rawCommand: string,
   opts: { allowPlaceholders?: boolean } = {},
 ): string[] {
@@ -378,20 +378,20 @@ export function tokenizeGbrainCommand(
   }
   if (hasToken) tokens.push(current);
 
-  if (tokens.length === 0 || tokens[0] !== 'gbrain') {
-    throw new Error(`Unexpected non-gbrain command in README quickstart: ${rawCommand}`);
+  if (tokens.length === 0 || tokens[0] !== 'tenxbrain') {
+    throw new Error(`Unexpected non-tenxbrain command in README quickstart: ${rawCommand}`);
   }
   return tokens;
 }
 
 function isSearchCommandTokens(tokens: readonly string[]): boolean {
-  if (tokens[0] !== 'gbrain') return false;
+  if (tokens[0] !== 'tenxbrain') return false;
   if (tokens[1] === 'query') return true;
   return tokens[1] === 'search' && tokens[2] !== 'modes';
 }
 
 function isBacklinksCommandTokens(tokens: readonly string[]): boolean {
-  return tokens[0] === 'gbrain' && tokens[1] === 'backlinks';
+  return tokens[0] === 'tenxbrain' && tokens[1] === 'backlinks';
 }
 
 function extractPositionalArg(
@@ -489,7 +489,7 @@ export function extractReadmeQuickstart(readmeText: string): ReadmeQuickstartSpe
   let backlinksEntry: { tokens: string[]; comment: string; raw: string } | null = null;
 
   for (const raw of commands) {
-    const tokens = tokenizeGbrainCommand(raw, { allowPlaceholders: true });
+    const tokens = tokenizetenxbrainCommand(raw, { allowPlaceholders: true });
     const { comment } = splitShellComment(raw);
 
     if (tokens[1] === 'setup' || tokens[1] === 'init') hasSetupOrInit = true;
@@ -499,16 +499,16 @@ export function extractReadmeQuickstart(readmeText: string): ReadmeQuickstartSpe
   }
 
   if (!hasSetupOrInit) {
-    throw new Error('README quickstart is missing a "gbrain setup" or "gbrain init" command.');
+    throw new Error('README quickstart is missing a "tenxbrain setup" or "tenxbrain init" command.');
   }
   if (!hasImport) {
-    throw new Error('README quickstart is missing a "gbrain import" command.');
+    throw new Error('README quickstart is missing a "tenxbrain import" command.');
   }
   if (!searchEntry) {
-    throw new Error('README quickstart is missing a "gbrain search" or "gbrain query" command.');
+    throw new Error('README quickstart is missing a "tenxbrain search" or "tenxbrain query" command.');
   }
   if (!backlinksEntry) {
-    throw new Error('README quickstart is missing a "gbrain backlinks" command.');
+    throw new Error('README quickstart is missing a "tenxbrain backlinks" command.');
   }
 
   const searchQuery = extractSearchQuery(searchEntry.tokens, searchEntry.raw);
@@ -543,7 +543,7 @@ export function renderQuickstartCommand(
   substitutions: { notesDir: string; targetSlug: string },
 ): RenderedCommand {
   const { comment } = splitShellComment(rawCommand);
-  const rawTokens = tokenizeGbrainCommand(rawCommand, { allowPlaceholders: true });
+  const rawTokens = tokenizetenxbrainCommand(rawCommand, { allowPlaceholders: true });
 
   const renderedTokens = rawTokens.map((tok) => {
     const substituted = tok
@@ -572,8 +572,8 @@ export function buildCleanEnv(opts: {
   const dedupedPath = [...new Set(pathEntries.filter(Boolean))].join(':');
   return {
     HOME: opts.cleanHome,
-    GBRAIN_HOME: opts.cleanHome,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    TENX_HOME: opts.cleanHome,
+    TENX_SKIP_STARTUP_HOOKS: '1',
     PATH: dedupedPath,
     TMPDIR: opts.tmpDir,
     TERM: 'dumb',
@@ -583,8 +583,8 @@ export function buildCleanEnv(opts: {
 }
 
 export function assertKeylessEnv(env: Record<string, string>): void {
-  if (!env.HOME || env.HOME !== env.GBRAIN_HOME) {
-    throw new Error(`Clean env must set HOME === GBRAIN_HOME (got HOME=${env.HOME ?? 'unset'}, GBRAIN_HOME=${env.GBRAIN_HOME ?? 'unset'}).`);
+  if (!env.HOME || env.HOME !== env.TENX_HOME) {
+    throw new Error(`Clean env must set HOME === TENX_HOME (got HOME=${env.HOME ?? 'unset'}, TENX_HOME=${env.TENX_HOME ?? 'unset'}).`);
   }
   const leaked = Object.keys(env).filter((key) => FORBIDDEN_ENV_KEY_RE.test(key));
   if (leaked.length > 0) {
@@ -809,15 +809,15 @@ function assertClaudeCodeWiring(cleanHome: string, commandLabel: string): void {
   if (!existsSync(claudeJsonPath)) {
     throw new Error(`Expected Claude Code MCP config at ${claudeJsonPath} after "${commandLabel}".`);
   }
-  let claudeJson: { mcpServers?: { gbrain?: { command?: unknown } } };
+  let claudeJson: { mcpServers?: { tenxbrain?: { command?: unknown } } };
   try {
     claudeJson = JSON.parse(readFileSync(claudeJsonPath, 'utf8'));
   } catch (err) {
     throw new Error(`Claude Code MCP config at ${claudeJsonPath} is not valid JSON: ${String(err)}`);
   }
-  const gbrainCmd = claudeJson?.mcpServers?.gbrain?.command;
-  if (typeof gbrainCmd !== 'string' || gbrainCmd.trim().length === 0) {
-    throw new Error(`Expected mcpServers.gbrain.command in ${claudeJsonPath} after "${commandLabel}".`);
+  const tenxbrainCmd = claudeJson?.mcpServers?.tenxbrain?.command;
+  if (typeof tenxbrainCmd !== 'string' || tenxbrainCmd.trim().length === 0) {
+    throw new Error(`Expected mcpServers.tenxbrain.command in ${claudeJsonPath} after "${commandLabel}".`);
   }
 
   const settingsPath = join(cleanHome, '.claude', 'settings.json');
@@ -847,7 +847,7 @@ function withJsonOption(args: readonly string[]): string[] {
   return [...args.slice(0, ddIdx), '--json', ...args.slice(ddIdx)];
 }
 
-function runGbrainCommand(
+function runtenxbrainCommand(
   shimPath: string,
   args: readonly string[],
   opts: { cwd: string; env: Record<string, string>; timeoutMs: number; label: string },
@@ -897,7 +897,7 @@ export async function runReadmeQuickstart(opts: QuickstartRunOptions = {}): Prom
   const readmeText = readFileSync(readmePath, 'utf8');
   const spec = extractReadmeQuickstart(readmeText);
 
-  const workDir = mkdtempSync(join(tmpdir(), 'gbrain-qs-'));
+  const workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-qs-'));
   try {
     const cleanHome = join(workDir, 'home');
     const tmpDir = join(workDir, 'tmp');
@@ -908,7 +908,7 @@ export async function runReadmeQuickstart(opts: QuickstartRunOptions = {}): Prom
     mkdirSync(tmpDir, { recursive: true });
     mkdirSync(binDir, { recursive: true });
 
-    const shimPath = join(binDir, 'gbrain');
+    const shimPath = join(binDir, 'tenxbrain');
     const resolvedCli = opts.cliExecutable ? resolve(opts.cliExecutable) : null;
     const shimBody = resolvedCli
       ? `#!/bin/sh\nexec ${shellQuote(resolvedCli)} "$@"\n`
@@ -937,9 +937,9 @@ export async function runReadmeQuickstart(opts: QuickstartRunOptions = {}): Prom
         notesDir,
         targetSlug: spec.targetSlug,
       });
-      const fullTokens = ['gbrain', ...args];
+      const fullTokens = ['tenxbrain', ...args];
       log(`[readme-quickstart] $ ${codeWithoutComment}`);
-      const res = runGbrainCommand(shimPath, args, {
+      const res = runtenxbrainCommand(shimPath, args, {
         cwd: workDir,
         env: cleanEnv,
         timeoutMs,
@@ -948,11 +948,11 @@ export async function runReadmeQuickstart(opts: QuickstartRunOptions = {}): Prom
       commandsRun.push(codeWithoutComment);
 
       if (args[0] === '--version') {
-        if (!/^gbrain\s+\d+\.\d+\.\d+/m.test(res.stdout)) {
-          throw new Error(`gbrain --version did not print a version string: ${res.stdout.trim()}`);
+        if (!/^tenxbrain\s+\d+\.\d+\.\d+/m.test(res.stdout)) {
+          throw new Error(`tenxbrain --version did not print a version string: ${res.stdout.trim()}`);
         }
       } else if (args[0] === 'setup' || args[0] === 'init') {
-        const brainDir = join(cleanHome, '.gbrain');
+        const brainDir = join(cleanHome, '.tenxbrain');
         if (!existsSync(brainDir)) {
           throw new Error(`Expected clean HOME brain directory at ${brainDir} after "${codeWithoutComment}".`);
         }
@@ -966,7 +966,7 @@ export async function runReadmeQuickstart(opts: QuickstartRunOptions = {}): Prom
       } else if (isSearchCommandTokens(fullTokens)) {
         const jsonStdout = hasJsonOption(args)
           ? res.stdout
-          : runGbrainCommand(shimPath, withJsonOption(args), {
+          : runtenxbrainCommand(shimPath, withJsonOption(args), {
               cwd: workDir,
               env: cleanEnv,
               timeoutMs,
@@ -982,7 +982,7 @@ export async function runReadmeQuickstart(opts: QuickstartRunOptions = {}): Prom
       } else if (isBacklinksCommandTokens(fullTokens)) {
         const jsonStdout = hasJsonOption(args)
           ? res.stdout
-          : runGbrainCommand(shimPath, withJsonOption(args), {
+          : runtenxbrainCommand(shimPath, withJsonOption(args), {
               cwd: workDir,
               env: cleanEnv,
               timeoutMs,

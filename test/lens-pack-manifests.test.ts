@@ -9,7 +9,7 @@
 //   - Each pack registered in BUNDLED (loadPackManifestByName resolves)
 //   - Each pack declares the expected page_types, phases, calibration_domains
 //   - extends chain resolves through registry without depth error
-//   - gbrain-everything unions all three lens packs' contributions
+//   - tenxbrain-everything unions all three lens packs' contributions
 //   - Calibration domain aggregator is the closed AggregatorKind enum on every entry
 
 import { describe, test, expect } from 'bun:test';
@@ -24,10 +24,10 @@ import {
 } from '../src/core/schema-pack/index.ts';
 
 const PACK_NAMES = [
-  'gbrain-creator',
-  'gbrain-investor',
-  'gbrain-engineer',
-  'gbrain-everything',
+  'tenxbrain-creator',
+  'tenxbrain-investor',
+  'tenxbrain-engineer',
+  'tenxbrain-everything',
 ] as const;
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -49,7 +49,7 @@ describe('v0.41 T4: all 4 bundled lens packs parse cleanly', () => {
       const pack = loadPack(name);
       expect(pack.name).toBe(name);
       expect(pack.version).toMatch(/^\d+\.\d+\.\d+$/);
-      expect(pack.api_version).toBe('gbrain-schema-pack-v1');
+      expect(pack.api_version).toBe('tenxbrain-schema-pack-v1');
     });
   }
 });
@@ -66,11 +66,11 @@ describe('v0.41 T4: bundled registry includes lens packs', () => {
   });
 });
 
-describe('v0.41 T4: gbrain-creator manifest shape', () => {
-  const pack = loadPack('gbrain-creator');
+describe('v0.41 T4: tenxbrain-creator manifest shape', () => {
+  const pack = loadPack('tenxbrain-creator');
 
-  test('extends gbrain-base', () => {
-    expect(pack.extends).toBe('gbrain-base');
+  test('extends tenxbrain-base', () => {
+    expect(pack.extends).toBe('tenxbrain-base');
   });
 
   test('declares atom page type (NEW to base)', () => {
@@ -102,12 +102,12 @@ describe('v0.41 T4: gbrain-creator manifest shape', () => {
   });
 });
 
-describe('v0.41 T4: gbrain-investor manifest shape', () => {
-  const pack = loadPack('gbrain-investor');
+describe('v0.41 T4: tenxbrain-investor manifest shape', () => {
+  const pack = loadPack('tenxbrain-investor');
 
-  test('extends gbrain-base + borrows deal/person/company/yc', () => {
-    expect(pack.extends).toBe('gbrain-base');
-    const borrowEntry = pack.borrow_from.find((b) => b.pack === 'gbrain-base');
+  test('extends tenxbrain-base + borrows deal/person/company/yc', () => {
+    expect(pack.extends).toBe('tenxbrain-base');
+    const borrowEntry = pack.borrow_from.find((b) => b.pack === 'tenxbrain-base');
     expect(borrowEntry).toBeDefined();
     expect(borrowEntry?.types).toEqual(expect.arrayContaining(['deal', 'person', 'company', 'yc']));
   });
@@ -149,12 +149,12 @@ describe('v0.41 T4: gbrain-investor manifest shape', () => {
   });
 });
 
-describe('v0.41 T4: gbrain-engineer manifest shape', () => {
-  const pack = loadPack('gbrain-engineer');
+describe('v0.41 T4: tenxbrain-engineer manifest shape', () => {
+  const pack = loadPack('tenxbrain-engineer');
 
-  test('extends gbrain-base + borrows code/project', () => {
-    expect(pack.extends).toBe('gbrain-base');
-    const borrowEntry = pack.borrow_from.find((b) => b.pack === 'gbrain-base');
+  test('extends tenxbrain-base + borrows code/project', () => {
+    expect(pack.extends).toBe('tenxbrain-base');
+    const borrowEntry = pack.borrow_from.find((b) => b.pack === 'tenxbrain-base');
     expect(borrowEntry?.types).toEqual(expect.arrayContaining(['code', 'project']));
   });
 
@@ -185,22 +185,22 @@ describe('v0.41 T4: gbrain-engineer manifest shape', () => {
   });
 });
 
-describe('v0.41 T4: gbrain-everything meta-pack shape', () => {
-  const pack = loadPack('gbrain-everything');
+describe('v0.41 T4: tenxbrain-everything meta-pack shape', () => {
+  const pack = loadPack('tenxbrain-everything');
 
-  test('extends gbrain-investor (chain head)', () => {
-    expect(pack.extends).toBe('gbrain-investor');
+  test('extends tenxbrain-investor (chain head)', () => {
+    expect(pack.extends).toBe('tenxbrain-investor');
   });
 
-  test('borrows from gbrain-creator + gbrain-engineer', () => {
+  test('borrows from tenxbrain-creator + tenxbrain-engineer', () => {
     const borrowedPacks = pack.borrow_from.map((b) => b.pack).sort();
-    expect(borrowedPacks).toEqual(['gbrain-creator', 'gbrain-engineer']);
+    expect(borrowedPacks).toEqual(['tenxbrain-creator', 'tenxbrain-engineer']);
   });
 
   test('borrows atom from creator and learning from engineer', () => {
-    const creatorBorrow = pack.borrow_from.find((b) => b.pack === 'gbrain-creator');
+    const creatorBorrow = pack.borrow_from.find((b) => b.pack === 'tenxbrain-creator');
     expect(creatorBorrow?.types).toContain('atom');
-    const engineerBorrow = pack.borrow_from.find((b) => b.pack === 'gbrain-engineer');
+    const engineerBorrow = pack.borrow_from.find((b) => b.pack === 'tenxbrain-engineer');
     expect(engineerBorrow?.types).toContain('learning');
   });
 
@@ -246,14 +246,14 @@ describe('v0.41 T4: gbrain-everything meta-pack shape', () => {
   });
 });
 
-// #2117 — gbrain-base-v2 must ship the NER inference regexes. gbrain-base
+// #2117 — tenxbrain-base-v2 must ship the NER inference regexes. tenxbrain-base
 // (v1) ships 4 (founded/invested_in/advises/works_at); pre-fix v2 shipped
 // ZERO, so extract-ner returned pack_unavailable and NER was inert for any
 // brain on the default successor pack. The explicit `phases: []` documents
 // that lens-pack cycle phases (extract_atoms, synthesize_concepts) stay
 // opt-in via lens packs or a manifest edit.
-describe('#2117: gbrain-base-v2 ships link-inference regexes + explicit phases', () => {
-  const pack = loadPack('gbrain-base-v2');
+describe('#2117: tenxbrain-base-v2 ships link-inference regexes + explicit phases', () => {
+  const pack = loadPack('tenxbrain-base-v2');
 
   test('version bumped to 1.8.0 (household page type; 1.7.0 facts, 1.6.0 stored-object, 1.5.0 code + extract_receipt, 1.4.0 question, 1.3.0 account, 1.2.0 open-loop link verbs)', () => {
     expect(pack.version).toBe('1.8.0');

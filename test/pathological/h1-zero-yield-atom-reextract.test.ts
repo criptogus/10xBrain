@@ -4,7 +4,7 @@
  * Protects: on a managed brain, a page whose atoms were published once is edited and re-extracted; the model
  * honestly returns `[]`. The prior atom stays live (no `retired_by`), the scan state advances for the new
  * content (the completed `managed-atoms` checkpoint and the page state, so the next run makes no model call), and
- * `gbrain repair stale-atoms` does not list the kept atom. A later non-empty extraction still retires it, and an
+ * `tenxbrain repair stale-atoms` does not list the kept atom. A later non-empty extraction still retires it, and an
  * unmanaged brain agrees with the managed one. A partial publish retires nothing either: when the batch's re-written
  * atom conflicts (it was edited between admission and publication), the batch's retirement of another atom is
  * refused and that atom stays live.
@@ -24,7 +24,7 @@ import type { BrainEngine } from '../../src/core/engine.ts';
 import { runPhaseExtractAtoms } from '../../src/core/cycle/extract-atoms.ts';
 import { disposePersistenceConsumer, waitForWrites } from '../../src/core/persistence/service.ts';
 import type { WriteRequest } from '../../src/core/persistence/model.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { installFaultHook } from '../../src/core/persistence/fault-points.ts';
 import { staleAtomsRepair } from '../../src/core/repair/stale-atoms.ts';
 import { operations } from '../../src/core/operations.ts';
@@ -124,7 +124,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         finally { installFaultHook(undefined); }
         expect(fired).toBe(true);
         const pending = await engine.executeRaw<WriteRequest>("SELECT * FROM persistence_requests WHERE source_id='default' AND state IN ('queued','running')");
-        await waitForWrites(engine, pending, { engine: engine.kind } as GBrainConfig, 60_000);
+        await waitForWrites(engine, pending, { engine: engine.kind } as TenxBrainConfig, 60_000);
         await disposePersistenceConsumer(engine);
         const after = await atoms(engine);
         expect(after.find(row => row.slug === retiring)).toEqual({ slug: retiring, live: true, retired_by: null });
@@ -135,9 +135,9 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
     }, 240_000);
 
     test('H-1 unmanaged: the same [] re-extraction keeps the prior atom, matching the managed path', async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-h1-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-h1-'));
       try {
-        await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
           try {
             await engine.putPage(NOTE, { type: 'note', title: 'Acme example launch', compiled_truth: body('first'), timeline: '' }, { sourceId: 'default' });

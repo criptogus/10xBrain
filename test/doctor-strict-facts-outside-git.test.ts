@@ -2,7 +2,7 @@
  * GST-2492 PR 2: the doctor check `strict_facts_outside_git`.
  *
  * 1. Protects: a brain with no strict source is told so (ok). On a strict source, a fact the git-gap census counts with
- *    no Git home warns, names the count by group and gives the read-only `gbrain repair facts-home` preview as its fix.
+ *    no Git home warns, names the count by group and gives the read-only `tenxbrain repair facts-home` preview as its fix.
  *    A source that is not strict is never judged, whatever its database holds.
  * 2. Fails when: a strict source's database-only fact goes unreported, the fix is not the preview, or a mixed source warns.
  * 3. Existing coverage: test/held-bare-name-move-gst2492.test.ts pins the held-row candidates in the message.
@@ -23,7 +23,7 @@ import { withEnv } from './helpers/with-env.ts';
 const gitRepo = ({ root }: { root: string }) => { writeFileSync(join(root, '.gitignore'), '\n'); durableGitRepo(root, ['.gitignore']); };
 const check = async (engine: BrainEngine) => ((await strictFactsOutsideGitEntry.run({ engine, progress: { heartbeat() {} }, args: [] } as unknown as DoctorContext)) as Array<Record<string, any>>)
   .find(c => c.name === 'strict_facts_outside_git')!;
-/** A database-only fact row an older gbrain left, written outside the write guards. */
+/** A database-only fact row an older tenxbrain left, written outside the write guards. */
 async function legacyFact(engine: BrainEngine, claim: string): Promise<void> {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   try { await engine.insertFact({ fact: claim, kind: 'fact', entity_slug: 'notes/kitchen-remodel', visibility: 'world', source: 'legacy import' } as never, { source_id: 'default' }); }
@@ -45,13 +45,13 @@ for (const backend of testBackends()) describe(`[${backend}] doctor strict_facts
     expect(result.status).toBe('warn');
     expect(result.message).toContain('default: 1 fact(s) without a Git home');
     expect(result.message).toContain('entity_page_missing 1');
-    expect(result.fix).toMatchObject({ argv: ['gbrain', 'repair', 'facts-home', '--source', 'default', '--json'], consent: [], actor: 'agent' });
+    expect(result.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'facts-home', '--source', 'default', '--json'], consent: [], actor: 'agent' });
     expect(result.details.sources).toMatchObject([{ source_id: 'default', outside_git: 1, groups: { entity_page_missing: 1 } }]);
   }, { databaseUrl, setup: gitRepo }), 180_000);
 
   test('GBRA-541: a strict source whose census the budget stopped is health unknown, never ok', () => managedBrain(async ({ engine }) => {
     await engine.executeRaw(`UPDATE sources SET config = config || '{"canonical":"git"}'::jsonb WHERE id='default'`);
-    const result = (await withEnv({ GBRAIN_DOCTOR_GIT_GAP_TIMEOUT_MS: '1' }, () => strictFactsOutsideGitEntry.run({ engine, progress: { heartbeat() {} }, args: [],
+    const result = (await withEnv({ TENX_DOCTOR_GIT_GAP_TIMEOUT_MS: '1' }, () => strictFactsOutsideGitEntry.run({ engine, progress: { heartbeat() {} }, args: [],
       entryDeadlineAt: Date.now() } as unknown as DoctorContext)) as Array<Record<string, any>>).find(c => c.name === 'strict_facts_outside_git')!;
     expect(result.status).toBe('warn');
     expect(result.details).toMatchObject({ health: 'unknown', reason: 'bound', bound: 'git_gap_timeout' });

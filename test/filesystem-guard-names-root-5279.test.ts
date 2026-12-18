@@ -12,7 +12,7 @@ import { assertManagedFilesystemWrite } from '../src/core/persistence/filesystem
 import { canonicalFilesystemPath, recordManagedRoots } from '../src/core/persistence/root-registry.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-guard-5279-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-guard-5279-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 function refusal(path: string): { code?: string; message: string; detail?: string } {
@@ -22,19 +22,19 @@ function refusal(path: string): { code?: string; message: string; detail?: strin
 
 describe('managed worktree refusal names its root (#5279)', () => {
   test('a stray ownership marker: the error names the marked root and the marker file', () =>
-    withEnv({ GBRAIN_HOME: join(dir, 'home-a') }, () => {
+    withEnv({ TENX_HOME: join(dir, 'home-a') }, () => {
       const root = join(dir, 'stray');
       mkdirSync(join(root, 'notes'), { recursive: true });
-      writeFileSync(join(root, '.gbrain-owner.json'), '{}');
+      writeFileSync(join(root, '.tenxbrain-owner.json'), '{}');
       const error = refusal(join(root, 'notes', 'a.md'));
       const canonical = canonicalFilesystemPath(root);
       expect(error.code).toBe('writer_coordinator_required');
       expect(error.message).toContain(canonical);
-      expect(error.detail).toBe(`root=${canonical} source=unknown evidence=${join(canonical, '.gbrain-owner.json')}`);
+      expect(error.detail).toBe(`root=${canonical} source=unknown evidence=${join(canonical, '.tenxbrain-owner.json')}`);
     }));
 
   test('a registered root: the error names the source the registry recorded', () =>
-    withEnv({ GBRAIN_HOME: join(dir, 'home-b') }, () => {
+    withEnv({ TENX_HOME: join(dir, 'home-b') }, () => {
       const root = join(dir, 'registered');
       mkdirSync(root, { recursive: true });
       recordManagedRoots('00000000-0000-4000-8000-000000000001', [{ local_path: root, source_id: 'source-example' }]);

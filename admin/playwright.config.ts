@@ -15,6 +15,6 @@ export default defineConfig({
     headless: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    launchOptions: process.env.GBRAIN_TEST_CHROME_PATH ? { executablePath: process.env.GBRAIN_TEST_CHROME_PATH } : {},
+    launchOptions: process.env.TENX_TEST_CHROME_PATH ? { executablePath: process.env.TENX_TEST_CHROME_PATH } : {},
   },
 });

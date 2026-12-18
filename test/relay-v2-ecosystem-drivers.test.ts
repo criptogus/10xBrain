@@ -206,7 +206,7 @@ function startMockOpenCodeServer(opts: {
           setTimeout(() => pushSse('message.part.updated', { type: 'message.part.updated', properties: { sessionID: id, turn_id: turnId, delta: 'Working on task...' } }), 10);
         } else if (promptText === 'EMIT_SECRET_SPLIT') {
           setTimeout(() => {
-            pushSse('message.part.updated', { type: 'message.part.updated', properties: { sessionID: id, turn_id: turnId, delta: 'prefix gbrain_rs_' + 'a'.repeat(32) } });
+            pushSse('message.part.updated', { type: 'message.part.updated', properties: { sessionID: id, turn_id: turnId, delta: 'prefix tenxbrain_rs_' + 'a'.repeat(32) } });
             pushSse('message.part.updated', { type: 'message.part.updated', properties: { sessionID: id, turn_id: turnId, delta: 'b'.repeat(32) + ' suffix' } });
             sess.status = 'idle';
             pushSse('message.completed', { type: 'message.completed', properties: { sessionID: id, turn_id: turnId, stopReason: 'end_turn' } });
@@ -487,7 +487,7 @@ function startMockOpenClawGatewayServer(opts: {
   let sesCounter = 0;
 
   const fullMessages = new Map<string, string>();
-  fullMessages.set('msg_40k', opts.pagedMessageBody ?? ('A'.repeat(20 * 1024) + '<gbrain-context-envelope>INTERNAL_DO_NOT_LEAK</gbrain-context-envelope>' + 'B'.repeat(20 * 1024)));
+  fullMessages.set('msg_40k', opts.pagedMessageBody ?? ('A'.repeat(20 * 1024) + '<tenxbrain-context-envelope>INTERNAL_DO_NOT_LEAK</tenxbrain-context-envelope>' + 'B'.repeat(20 * 1024)));
   // Multi-byte UTF-8 (3-byte CJK char) repeated well past 64 KiB (65,536 bytes)
   fullMessages.set('msg_96k_utf8', opts.oversizedUtf8Body ?? ('\u6f22'.repeat(32 * 1024)));
   fullMessages.set('msg_live_trunc', 'LIVE_HYDRATED:' + 'Z'.repeat(18 * 1024));
@@ -551,7 +551,7 @@ function startMockOpenClawGatewayServer(opts: {
             status: 'idle',
             activeRunId: null,
             history: [
-              { id: 'msg_short', role: 'assistant', text: 'short reply [[gbrain-internal:dropme]]', truncated: false },
+              { id: 'msg_short', role: 'assistant', text: 'short reply [[tenxbrain-internal:dropme]]', truncated: false },
               { id: 'msg_40k', role: 'assistant', text: 'A'.repeat(OPENCLAW_CHAT_HISTORY_TRUNCATION_BYTES), truncated: true },
               { id: 'msg_96k_utf8', role: 'assistant', text: 'X'.repeat(OPENCLAW_CHAT_HISTORY_TRUNCATION_BYTES), truncated: false },
             ],
@@ -796,7 +796,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
       pinnedGatewayHttpRequest({ url: 'http://127.0.0.1:' + redirServer.port + '/api/info' }),
     ).rejects.toThrow(NetGuardV2Error);
 
-    // 6. All 10 new GBRAIN_RELAY_V2_* env vars are registered in CWD_DOTENV_PROTECTED_KEYS
+    // 6. All 10 new TENX_RELAY_V2_* env vars are registered in CWD_DOTENV_PROTECTED_KEYS
     const protectedSet = new Set<string>(CWD_DOTENV_PROTECTED_KEYS);
     for (const k of [
       OPENCODE_V2_URL_ENV_VAR,
@@ -851,7 +851,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
   });
 
   test('OpenCode V2 contract: Basic Auth, SSE streaming, /interrupt?resume=true & ?resume=false, diff sanitization, and ACP approval fallback', async () => {
-    const root = makeTmpDir('gbrain-rv2-ocv2-');
+    const root = makeTmpDir('tenxbrain-rv2-ocv2-');
     const wsDir = join(root, 'repo');
     mkdirSync(wsDir, { recursive: true });
     const pwFile = join(root, 'oc.pw');
@@ -921,11 +921,11 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     expect(session.resolveApprovalDetailed().ok).toBe(false);
     expect(session.resolveApprovalDetailed().error).toBe('opencode_v2_rest_approvals_unsupported_use_acp');
 
-    // 16 KiB sanitizer blocks split gbrain_rs_ token across SSE deltas
+    // 16 KiB sanitizer blocks split tenxbrain_rs_ token across SSE deltas
     await session.steer('EMIT_SECRET_SPLIT', 'auto');
     await waitFor(() => events.filter((e) => e.kind === 'message.complete').length >= 3);
     const allText = JSON.stringify(events);
-    expect(allText).not.toContain('gbrain_rs_' + 'a'.repeat(32));
+    expect(allText).not.toContain('tenxbrain_rs_' + 'a'.repeat(32));
     expect(allText).not.toContain(password);
 
     // Diff snapshot rewrites workspace path cleanly, and blocks secret-bearing diffs
@@ -933,7 +933,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     expect(diff).toContain('<workspace>/src/index.ts');
     expect(diff).not.toContain(wsDir);
 
-    const secretMock = startMockOpenCodeServer({ mode: 'v2', diffText: 'token=gbrain_rs_' + 'f'.repeat(64) });
+    const secretMock = startMockOpenCodeServer({ mode: 'v2', diffText: 'token=tenxbrain_rs_' + 'f'.repeat(64) });
     const secretSes = await startOpenCodeV2Session({ sessionId: 'ses_ocv2_sec', cwd: wsDir, baseUrl: secretMock.baseUrl, onEvent: () => {} });
     cleanups.push(() => secretSes.stopGraceful());
     await expect(secretSes.fetchDiffSnapshot()).rejects.toThrow(RelayV2Error);
@@ -944,13 +944,13 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
   });
 
   test('Hermes Gateway WS contract: idempotent session.create, attach-ticket env scrub, form-only elicitation, once-only approvals, and token scrubbing', async () => {
-    const root = makeTmpDir('gbrain-rv2-hermes-');
+    const root = makeTmpDir('tenxbrain-rv2-hermes-');
     const wsDir = join(root, 'repo');
     mkdirSync(wsDir, { recursive: true });
     const ticket = 'hermes_attach_ticket_abcdef123456';
     const mock = startMockHermesGatewayServer({ expectedToken: ticket });
 
-    // Fake hermes CLI verifying buildCleanHarnessEnv strips GBRAIN_RELAY_V2_* secrets when minting attach ticket
+    // Fake hermes CLI verifying buildCleanHarnessEnv strips TENX_RELAY_V2_* secrets when minting attach ticket
     const fakeHermes = join(root, 'fake-hermes.js');
     const leakedEnvLog = join(root, 'hermes-env.json');
     writeFileSync(
@@ -967,14 +967,14 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
       env: {
         PATH: process.env.PATH,
         HOME: root,
-        GBRAIN_RELAY_V2_DB_PATH: '/should/be/stripped.sqlite',
+        TENX_RELAY_V2_DB_PATH: '/should/be/stripped.sqlite',
         [HERMES_ATTACH_BIN_ENV_VAR]: process.execPath + ' ' + fakeHermes,
       },
     });
     expect(minted.url).toBe(mock.url);
     expect(minted.ticket).toBe(ticket);
     const seenEnvKeys = JSON.parse(await Bun.file(leakedEnvLog).text()) as string[];
-    expect(seenEnvKeys).not.toContain('GBRAIN_RELAY_V2_DB_PATH');
+    expect(seenEnvKeys).not.toContain('TENX_RELAY_V2_DB_PATH');
 
     // Idempotent session.create(request_id) returns the same native_session_id on retry
     const events1: RelayV2DriverEmittedEvent[] = [];
@@ -1079,7 +1079,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
   });
 
   test('OpenClaw Gateway WS v4 contract: connect.challenge Ed25519 auth, non-v4 refusal, 64 KiB chat.message.get hydration/truncation, chat.steerNow, and ambiguous disconnect reconcile', async () => {
-    const root = makeTmpDir('gbrain-rv2-ocgw-');
+    const root = makeTmpDir('tenxbrain-rv2-ocgw-');
     const wsDir = join(root, 'repo');
     mkdirSync(wsDir, { recursive: true });
 
@@ -1119,10 +1119,10 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     // 3. 64 KiB chat.message.get framing, multi-page hydration, UTF-8 codepoint-safe clamp, and envelope stripping
     const history = await session.fetchHydratedHistory();
     expect(history.length).toBe(3);
-    // Short message stays un-hydrated and has [[gbrain-internal:...]] stripped
+    // Short message stays un-hydrated and has [[tenxbrain-internal:...]] stripped
     expect(history[0]!.hydratedViaMessageGet).toBe(false);
     expect(history[0]!.text).toBe('short reply ');
-    expect(history[0]!.text).not.toContain('gbrain-internal');
+    expect(history[0]!.text).not.toContain('tenxbrain-internal');
 
     // 40 KiB truncated history entry hydrated across 3 paginated chat.message.get calls with internal envelope stripped
     expect(history[1]!.hydratedViaMessageGet).toBe(true);
@@ -1136,7 +1136,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     expect(history[2]!.bytes).toBeLessThanOrEqual(OPENCLAW_CHAT_MESSAGE_GET_MAX_BYTES);
     expect(history[2]!.bytes).toBe(65535); // 21845 * 3-byte CJK chars = 65535 <= 65536
     expect(history[2]!.text.includes('\ufffd')).toBe(false);
-    expect(stripOpenClawInternalContextEnvelopes('a<gbrain-context-envelope>x</gbrain-context-envelope>b')).toBe('ab');
+    expect(stripOpenClawInternalContextEnvelopes('a<tenxbrain-context-envelope>x</tenxbrain-context-envelope>b')).toBe('ab');
 
     // 4. Live truncated chat.complete automatically hydrates via chat.message.get before emitting message.complete
     await session.steer('LIVE_TRUNCATED', 'auto');
@@ -1185,7 +1185,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
   });
 
   test('RelayV2DriverRegistry + worker-v2.config.json + end-to-end Core & UDS worker run all 3 ecosystem drivers cleanly', async () => {
-    const root = makeTmpDir('gbrain-rv2-eco-e2e-');
+    const root = makeTmpDir('tenxbrain-rv2-eco-e2e-');
     const wsDir = join(root, 'repo');
     mkdirSync(wsDir, { recursive: true });
 
@@ -1336,9 +1336,9 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
 
     // 2. StatefulEnvelopeStripper withholds split & unclosed internal envelopes across chunk boundaries
     const stripper = new StatefulEnvelopeStripper();
-    const sOut1 = stripper.push('Hello <gbrain-cont');
+    const sOut1 = stripper.push('Hello <tenxbrain-cont');
     const sOut2 = stripper.push('ext-envelope>SECRET_INTERNAL_NOTES');
-    const sOut3 = stripper.push('</gbrain-context-envelope> World [[gbrain-internal:unclosed');
+    const sOut3 = stripper.push('</tenxbrain-context-envelope> World [[tenxbrain-internal:unclosed');
     const sOut4 = stripper.flush();
     expect(sOut1 + sOut2 + sOut3 + sOut4).toBe('Hello  World ');
 
@@ -1396,7 +1396,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     expect(String((chunkErr as Error | null)?.message)).toMatch(/4 KiB|chunk/i);
 
     // 5. OpenCode V2: strict nested session isolation, clean non-fenced SSE disconnect, fresh sanitizer across turns, unconfirmed stop on failed interrupt
-    const ocDir = makeTmpDir('gbrain-rv2-oc-reg-');
+    const ocDir = makeTmpDir('tenxbrain-rv2-oc-reg-');
     let failInterrupt = true;
     const ocSseControllers: ReadableStreamDefaultController<Uint8Array>[] = [];
     const ocEnc = new TextEncoder();
@@ -1481,7 +1481,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     expect(ocSess.reconcile().outcome).toBe('native_unconfirmable');
 
     // 6. Hermes Gateway: attach URL mismatch refused, mandatory 64-hex hash, allow_session rejected, conflict invalidation, rejected session.close -> stopped=false
-    const hgDir = makeTmpDir('gbrain-rv2-hg-reg-');
+    const hgDir = makeTmpDir('tenxbrain-rv2-hg-reg-');
     let rejectHgClose = true;
     const hgCustomSrv = Bun.serve({
       hostname: '127.0.0.1',
@@ -1532,7 +1532,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     expect((await hgSess.stopGraceful(500)).stopped).toBe(true);
 
     // 7. OpenClaw Gateway v4: async approval RPC rejection surfaced, elicitation_url declined safely, truncated history -> native_unconfirmable, rejected chat.abort -> stopped=false
-    const clawDir = makeTmpDir('gbrain-rv2-claw-reg-');
+    const clawDir = makeTmpDir('tenxbrain-rv2-claw-reg-');
     let rejectClawApr = true;
     let rejectClawAbort = true;
     const clawCustomSrv = Bun.serve({
@@ -1596,14 +1596,14 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
   });
 
   test('Pass-2 cross-family regressions: Unicode-safe envelopes, SSE EOF discard, contradictory SSE SIDs, uncertain stop/start/approval, early-delta & queued hydration races, graceful close, quiesce retention & CLI credential override', async () => {
-    const tmpDir = makeTmpDir('gbrain-p2-reg-');
+    const tmpDir = makeTmpDir('tenxbrain-p2-reg-');
 
     // 1. StatefulEnvelopeStripper: length-changing Unicode lowercase ('İ' -> 2 UTF-16 code units)
     const s1 = new StatefulEnvelopeStripper();
     const prefix = 'İ'.repeat(30);
-    expect(s1.push(prefix + '<gbrain-context-envelope>SECRET-XYZ</gbrain-context-envelope>after') + s1.flush()).toBe(prefix + 'after');
+    expect(s1.push(prefix + '<tenxbrain-context-envelope>SECRET-XYZ</tenxbrain-context-envelope>after') + s1.flush()).toBe(prefix + 'after');
     const s2 = new StatefulEnvelopeStripper();
-    expect(s2.push('<gbrain-context-envelope>İİİ</gbrain-context-envelope>visible') + s2.flush()).toBe('visible');
+    expect(s2.push('<tenxbrain-context-envelope>İİİ</tenxbrain-context-envelope>visible') + s2.flush()).toBe('visible');
 
     // 2. SSE EOF before blank line must discard unterminated event (WHATWG SSE spec)
     const eofSrv = createNetServer((sock) => {
@@ -1761,7 +1761,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     expect(hgSess.reconcile().outcome).toBe('native_not_found');
 
     // 5. OpenClaw Gateway:
-    //    (a) early delta opening <gbrain-context-envelope> before steer await continuation does NOT leak envelope,
+    //    (a) early delta opening <tenxbrain-context-envelope> before steer await continuation does NOT leak envelope,
     //    (b) stale hydration from run 1 does NOT clobber gateway-started queued run 2,
     //    (c) approval timeout returns outcomeUnknown: true; concurrent stopGraceful rejects pending approval instead of hanging,
     //    (d) graceful stop does NOT emit transportOnly or corrupt subsequent stop/reconcile
@@ -1786,8 +1786,8 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
             const msg = String(f.params?.message ?? '');
             if (msg === 'EARLY_ENVELOPE') {
               ws.send(JSON.stringify({ type: 'res', id: f.id, ok: true, payload: { runId: 'run_env_1', status: 'running' } }));
-              ws.send(JSON.stringify({ type: 'event', event: 'chat.delta', payload: { sessionKey: 'cl_p2_1', runId: 'run_env_1', messageId: 'm_env_1', delta: '<gbrain-context-envelope>PRIVATE_' } }));
-              ws.send(JSON.stringify({ type: 'event', event: 'chat.delta', payload: { sessionKey: 'cl_p2_1', runId: 'run_env_1', messageId: 'm_env_1', delta: 'DATA</gbrain-context-envelope>CLEAN_TEXT' } }));
+              ws.send(JSON.stringify({ type: 'event', event: 'chat.delta', payload: { sessionKey: 'cl_p2_1', runId: 'run_env_1', messageId: 'm_env_1', delta: '<tenxbrain-context-envelope>PRIVATE_' } }));
+              ws.send(JSON.stringify({ type: 'event', event: 'chat.delta', payload: { sessionKey: 'cl_p2_1', runId: 'run_env_1', messageId: 'm_env_1', delta: 'DATA</tenxbrain-context-envelope>CLEAN_TEXT' } }));
               ws.send(JSON.stringify({ type: 'event', event: 'chat.complete', payload: { sessionKey: 'cl_p2_1', runId: 'run_env_1', messageId: 'm_env_1', stopReason: 'end_turn' } }));
               return;
             }
@@ -1900,7 +1900,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
 
     // 7. End-to-end Worker + Core: uncertain OpenCode initial prompt delivery acks outcome_unknown (preserving native_session_id,
     //    not start_failed) AND passes command idempotency_key as turn_id; gateway transportOnly exit does NOT confirm subsequent stop.
-    const e2eDir = makeTmpDir('gbrain-p2-e2e-');
+    const e2eDir = makeTmpDir('tenxbrain-p2-e2e-');
     const repoDir = join(e2eDir, 'repo');
     mkdirSync(repoDir, { recursive: true });
     let seenPromptTurnId: string | null = null;
@@ -1974,7 +1974,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
   });
 
   test('Pass-3 R12 regressions: fail-closed WS session filter, fence transportOnly, resumed running stop, env-cred override, daemon reconcileWithServer, OpenCode HTTP/SSE race, approval whitespace, boot buffer cap, create idempotency & mcpPassthrough refusal, Hermes approval receipt', async () => {
-    const tmpDir = makeTmpDir('gbrain-p3-reg-');
+    const tmpDir = makeTmpDir('tenxbrain-p3-reg-');
 
     // 1. Approval command fingerprint preserves exact shell whitespace (no split(/\s+/) collapse)
     const a1 = normalizeGatewayApprovalAction('command', { command: "echo 'a  b'" });
@@ -2219,7 +2219,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
     }, probed)).rejects.toThrow(/mcp_passthrough_unsupported_on_gateway_driver/);
 
     // 4d. End-to-end daemon execReconcileCommand invokes reconcileWithServer and settles reconciling -> idle!
-    const e2eDir = makeTmpDir('gbrain-p3-rec-');
+    const e2eDir = makeTmpDir('tenxbrain-p3-rec-');
     const repoDir = join(e2eDir, 'repo');
     mkdirSync(repoDir, { recursive: true });
     const e2eCfg = join(e2eDir, 'worker-v2.config.json');
@@ -2268,7 +2268,7 @@ describe('Agent Relay v2 PR 6a — Ecosystem Drivers (OpenCode V2, Hermes GW, Op
   });
 
   test('Daemon transportOnly gateway recovery: OpenClaw disconnect->reconcile->steer->stop, idle disconnect->stop, Hermes not_applied->rejected, and handoff_activate recovery', async () => {
-    const tmpDir = makeTmpDir('gbrain-gw-recovery-');
+    const tmpDir = makeTmpDir('tenxbrain-gw-recovery-');
     const repoDir = join(tmpDir, 'repo');
     mkdirSync(repoDir, { recursive: true });
     const cfgPath = join(tmpDir, 'worker-v2.config.json');

@@ -1,5 +1,5 @@
 /**
- * Universal ACP stdio subprocess driver for all 7 ACP harnesses in GBrain
+ * Universal ACP stdio subprocess driver for all 7 ACP harnesses in TenxBrain
  * Agent Relay v2 (Sections 1.1, 2.3, 6.1, 7.1–7.3, 9.2):
  *   claude-code, codex, gemini-cli, antigravity, opencode, hermes, openclaw
  *
@@ -60,7 +60,7 @@ export const ACP_HARNESS_SPECS: Readonly<Record<RelayV2AcpHarnessId, AcpHarnessS
   'claude-code': {
     harness_id: 'claude-code',
     driver_id: 'acp-stdio:claude-code',
-    env_bin_var: 'GBRAIN_RELAY_V2_CLAUDE_CODE_BIN',
+    env_bin_var: 'TENX_RELAY_V2_CLAUDE_CODE_BIN',
     default_bin: 'claude-agent-acp',
     default_args: [],
     allowed_provider_env_keys: ['ANTHROPIC_API_KEY', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX'],
@@ -69,7 +69,7 @@ export const ACP_HARNESS_SPECS: Readonly<Record<RelayV2AcpHarnessId, AcpHarnessS
   codex: {
     harness_id: 'codex',
     driver_id: 'acp-stdio:codex',
-    env_bin_var: 'GBRAIN_RELAY_V2_CODEX_BIN',
+    env_bin_var: 'TENX_RELAY_V2_CODEX_BIN',
     default_bin: 'codex-acp',
     default_args: [],
     allowed_provider_env_keys: ['OPENAI_API_KEY', 'OPENAI_BASE_URL', 'CODEX_HOME'],
@@ -78,7 +78,7 @@ export const ACP_HARNESS_SPECS: Readonly<Record<RelayV2AcpHarnessId, AcpHarnessS
   'gemini-cli': {
     harness_id: 'gemini-cli',
     driver_id: 'acp-stdio:gemini-cli',
-    env_bin_var: 'GBRAIN_RELAY_V2_GEMINI_CLI_BIN',
+    env_bin_var: 'TENX_RELAY_V2_GEMINI_CLI_BIN',
     default_bin: 'gemini',
     default_args: ['--acp'],
     allowed_provider_env_keys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_CLOUD_PROJECT'],
@@ -87,7 +87,7 @@ export const ACP_HARNESS_SPECS: Readonly<Record<RelayV2AcpHarnessId, AcpHarnessS
   antigravity: {
     harness_id: 'antigravity',
     driver_id: 'acp-stdio:antigravity',
-    env_bin_var: 'GBRAIN_RELAY_V2_ANTIGRAVITY_BIN',
+    env_bin_var: 'TENX_RELAY_V2_ANTIGRAVITY_BIN',
     default_bin: 'antigravity',
     default_args: ['--acp'],
     allowed_provider_env_keys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'ANTIGRAVITY_API_KEY'],
@@ -96,7 +96,7 @@ export const ACP_HARNESS_SPECS: Readonly<Record<RelayV2AcpHarnessId, AcpHarnessS
   opencode: {
     harness_id: 'opencode',
     driver_id: 'acp-stdio:opencode',
-    env_bin_var: 'GBRAIN_RELAY_V2_OPENCODE_BIN',
+    env_bin_var: 'TENX_RELAY_V2_OPENCODE_BIN',
     default_bin: 'opencode',
     default_args: ['acp'],
     allowed_provider_env_keys: ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY'],
@@ -105,7 +105,7 @@ export const ACP_HARNESS_SPECS: Readonly<Record<RelayV2AcpHarnessId, AcpHarnessS
   hermes: {
     harness_id: 'hermes',
     driver_id: 'acp-stdio:hermes',
-    env_bin_var: 'GBRAIN_RELAY_V2_HERMES_BIN',
+    env_bin_var: 'TENX_RELAY_V2_HERMES_BIN',
     default_bin: 'hermes',
     default_args: ['acp'],
     allowed_provider_env_keys: ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY'],
@@ -114,7 +114,7 @@ export const ACP_HARNESS_SPECS: Readonly<Record<RelayV2AcpHarnessId, AcpHarnessS
   openclaw: {
     harness_id: 'openclaw',
     driver_id: 'acp-stdio:openclaw',
-    env_bin_var: 'GBRAIN_RELAY_V2_OPENCLAW_BIN',
+    env_bin_var: 'TENX_RELAY_V2_OPENCLAW_BIN',
     default_bin: 'openclaw',
     default_args: ['acp'],
     allowed_provider_env_keys: ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'OPENCLAW_HOME'],
@@ -157,7 +157,7 @@ const BASE_CLEAN_ENV_ALLOWLIST: readonly string[] = [
 ];
 
 const FORBIDDEN_HARNESS_ENV_PATTERNS: readonly RegExp[] = [
-  /^GBRAIN_(?!RELAY_V2_SESSION_(?:TOKEN|ID)$|RELAY_V2_MCP_URL$)/i,
+  /^TENX_(?!RELAY_V2_SESSION_(?:TOKEN|ID)$|RELAY_V2_MCP_URL$)/i,
   /^DATABASE_URL$/i,
   /^SUPABASE_/i,
   /^AWS_/i,
@@ -221,9 +221,9 @@ export function buildCleanHarnessEnv(opts: BuildCleanHarnessEnvOptions): Record<
 
   if (opts.mcpPassthrough) {
     const pt = opts.mcpPassthrough;
-    out['GBRAIN_RELAY_V2_SESSION_ID'] = pt.sessionId;
-    out['GBRAIN_RELAY_V2_' + 'SESSION_TOKEN'] = pt.sessionToken;
-    out['GBRAIN_RELAY_V2_MCP_URL'] = pt.mcpUrl;
+    out['TENX_RELAY_V2_SESSION_ID'] = pt.sessionId;
+    out['TENX_RELAY_V2_' + 'SESSION_TOKEN'] = pt.sessionToken;
+    out['TENX_RELAY_V2_MCP_URL'] = pt.mcpUrl;
   }
 
   return out;
@@ -583,7 +583,7 @@ export class AcpStdioSession implements RelayV2ManagedSession {
           fs: { readTextFile: false, writeTextFile: false },
           terminal: false,
         },
-        clientInfo: { name: 'gbrain-relay-v2', version: '2.0.0' },
+        clientInfo: { name: 'tenxbrain-relay-v2', version: '2.0.0' },
       },
       timeoutMs,
     )) as Record<string, unknown> | null;

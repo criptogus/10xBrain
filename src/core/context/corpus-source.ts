@@ -9,8 +9,8 @@
  * the session's spool files: later captures of the same session reuse it even
  * when the environment, dotfile or brain config changed in between.
  *
- * Resolution order at write time (engine-free): GBRAIN_SOURCE, then the
- * `.gbrain-source` dotfile walked up from the session's cwd. When neither
+ * Resolution order at write time (engine-free): TENX_SOURCE, then the
+ * `.tenxbrain-source` dotfile walked up from the session's cwd. When neither
  * fires, the record stays unresolved (it keeps the cwd) and files are stamped
  * CORPUS_UNRESOLVED_STAMP; a lane that holds the brain may freeze it later:
  * the serve's own bound source when the hook reaches it over IPC (what an
@@ -152,7 +152,7 @@ function freshRecord(sessionId: string, cwd: string | null, harness: string): Se
   };
 }
 
-/** The engine-free tiers (GBRAIN_SOURCE, then the cwd's dotfile walk); null when neither names a real source. */
+/** The engine-free tiers (TENX_SOURCE, then the cwd's dotfile walk); null when neither names a real source. */
 async function engineFreeSessionSource(cwd: string | null): Promise<{ sourceId: string; tier: SessionSourceTier } | null> {
   const { resolveSourceIdEngineFree } = await import('../source-resolver.ts');
   let id: string | null;
@@ -162,7 +162,7 @@ async function engineFreeSessionSource(cwd: string | null): Promise<{ sourceId: 
     return null;
   }
   if (!isValidRealSource(id)) return null;
-  const env = process.env.GBRAIN_SOURCE;
+  const env = process.env.TENX_SOURCE;
   return { sourceId: id, tier: env && env === id ? 'env' : 'dotfile' };
 }
 
@@ -363,7 +363,7 @@ export function listCorpusSourceHolds(corpusDir: string, soleSource: boolean, op
 }
 
 /**
- * Operator mapping (`gbrain sweep --assign-corpus`): freeze every held
+ * Operator mapping (`tenxbrain sweep --assign-corpus`): freeze every held
  * session (or one) to `sourceId`. Frozen records are never changed.
  * Returns the sessions that now name `sourceId` because of this call.
  */

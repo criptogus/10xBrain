@@ -20,7 +20,7 @@ const dir = join(import.meta.dir, 'fixtures', 'crash-robot');
 for (const file of readdirSync(dir).filter(name => name.endsWith('.json')).sort()) {
   const fixture = JSON.parse(readFileSync(join(dir, file), 'utf8')) as { engine: 'pglite' | 'postgres'; failing_runs: RobotRun[] };
   test(`${fixture.engine}: ${file.replace(/\.json$/, '')} stays fixed`, async () => {
-    const scratch = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-regression-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-regression-'));
     const home = join(scratch, 'home'); mkdirSync(home);
     const children: ReturnType<typeof spawnWorker>[] = [];
     try {

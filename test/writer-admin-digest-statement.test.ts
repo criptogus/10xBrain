@@ -1,5 +1,5 @@
 /**
- * The writer-admin digest has one statement. `gbrain sources writer status` hands out `writerAdminState`'s digest as the
+ * The writer-admin digest has one statement. `tenxbrain sources writer status` hands out `writerAdminState`'s digest as the
  * reviewed `--expected-state`, and every administrative request checks it against `readWriterAdminState`
  * (engine-sql/writer-admin.ts, via `assertWriterAdminState`). That statement orders sources, bindings and locks in byte
  * order (`COLLATE "C"`), so the digest does not depend on the server's locale. If the status digest came from another

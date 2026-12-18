@@ -1,13 +1,13 @@
 /**
  * GST-1943: the storage shelf on a brain with a Git checkout (managed persistence, PGLite). Git stays the parent: the
- * shelf is a hosted git-canonical repository that `gbrain storage init` creates after its preview, and every card is
+ * shelf is a hosted git-canonical repository that `tenxbrain storage init` creates after its preview, and every card is
  * committed there before the database indexes it. Protects:
  *   - register refuses storage_manifest_missing until init runs; init previews without creating anything, a stale
  *     plan_hash refuses, and the apply hosts the repository and marks the source with the storage role, not federated;
  *   - a registered card is one commit on the hosted branch, and its file holds the card;
  *   - put_page into the hosted shelf is refused storage_source_managed;
  *   - an update with its revision commits again.
- * .serial: real git subprocesses and a GBRAIN_HOME swap.
+ * .serial: real git subprocesses and a TENX_HOME swap.
  */
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -31,7 +31,7 @@ describe('storage shelf on a brain with a Git checkout', () => {
     const dir = join(dirname(root), 'shelf');
     const preview = await initStorageSource(engine, { dir, dryRun: true });
     expect(preview).toMatchObject({ action: 'host_repo', dry_run: true, repo_brain: true });
-    expect(preview.apply).toEqual(['gbrain', 'storage', 'init', '--dir', dir, '--expect', preview.plan!.plan_hash]);
+    expect(preview.apply).toEqual(['tenxbrain', 'storage', 'init', '--dir', dir, '--expect', preview.plan!.plan_hash]);
     expect(await engine.executeRaw("SELECT 1 FROM sources WHERE id='storage'")).toEqual([]);
     expect(await refusal(initStorageSource(engine, { dir, dryRun: false, expect: 'f'.repeat(64) }))).toBe('preview_changed');
 

@@ -1,20 +1,20 @@
 /**
- * `gbrain doctor --only harness_wiring --json` (agent-first operator wave G5
+ * `tenxbrain doctor --only harness_wiring --json` (agent-first operator wave G5
  * step 2, Lane E): engine-free, read-only smoke of the harness registration.
  *
- * Hermetic HOME + GBRAIN_HOME on a keyless PGLite brain:
+ * Hermetic HOME + TENX_HOME on a keyless PGLite brain:
  * - no harness and no registration → ok + severity:info with the install fix;
  * - a Claude Code registration (~/.claude.json) whose argv starts a real
- *   `gbrain serve --surface verbs` → the smoke spawns it and runs initialize +
+ *   `tenxbrain serve --surface verbs` → the smoke spawns it and runs initialize +
  *   tools/list + recall → ok, reason wired_running / smoke_passed;
- * - a live `gbrain serve` already holding the brain lock → ok without spawning
+ * - a live `tenxbrain serve` already holding the brain lock → ok without spawning
  *   (doctor runs only after that serve answers the MCP handshake, which it does
  *   after taking the lock; polling earlier let doctor's own smoke serve win the
  *   lock and leave the live serve in status-only mode);
  * - a registration whose binary does not exist → warn with a fix or reason;
  * - doctor seeds nothing: the brain holds no pages afterwards.
  *
- * Serial: spawns `gbrain serve` subprocesses against one PGLite brain.
+ * Serial: spawns `tenxbrain serve` subprocesses against one PGLite brain.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,23 +24,23 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { peekLock } from '../src/core/pglite-lock.ts';
 import { renderBrainFirstSnippet } from '../src/core/setup/brain-first.ts';
 import { ensureHookLauncher, hookLauncherPath } from '../src/core/setup/hook-launcher.ts';
-import { makeDoctorHome, runGbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain, type DoctorHome } from './helpers/doctor-json-golden.ts';
 
 const CLI = join(import.meta.dir, '..', 'src', 'cli.ts');
 let h: DoctorHome;
 
 function register(command: string, args: string[]): void {
   writeFileSync(join(h.home, '.claude.json'), JSON.stringify({
-    mcpServers: { gbrain: { type: 'stdio', command, args, env: { GBRAIN_HOME: h.home, GBRAIN_SKIP_STARTUP_HOOKS: '1' } } },
+    mcpServers: { tenxbrain: { type: 'stdio', command, args, env: { TENX_HOME: h.home, TENX_SKIP_STARTUP_HOOKS: '1' } } },
   }));
   // A complete wiring also carries the brain-first block, or harness_wiring warns on it.
   mkdirSync(join(h.home, '.claude'), { recursive: true });
-  writeFileSync(join(h.home, '.claude', 'CLAUDE.md'), renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'gbrain' }));
+  writeFileSync(join(h.home, '.claude', 'CLAUDE.md'), renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'tenxbrain' }));
 }
 
-/** The entry gbrain setup writes: serve starts through the hook launcher, never in the session's directory (#8426). */
+/** The entry tenxbrain setup writes: serve starts through the hook launcher, never in the session's directory (#8426). */
 function registerThroughLauncher(args: string[]): void {
-  const launcher = hookLauncherPath(join(h.home, '.gbrain'));
+  const launcher = hookLauncherPath(join(h.home, '.tenxbrain'));
   ensureHookLauncher(launcher);
   register(launcher, [process.execPath, ...args]);
 }
@@ -54,8 +54,8 @@ function harnessCheck(run: { json: unknown; stdout: string }): Record<string, un
 
 beforeAll(async () => {
   h = makeDoctorHome('doctor-harness-smoke');
-  const init = await runGbrain(h, ['init', '--pglite', '--no-embedding']);
-  if (init.exitCode !== 0) throw new Error(`gbrain init failed (${init.exitCode}): ${init.stderr}`);
+  const init = await runtenxbrain(h, ['init', '--pglite', '--no-embedding']);
+  if (init.exitCode !== 0) throw new Error(`tenxbrain init failed (${init.exitCode}): ${init.stderr}`);
 }, 120_000);
 
 afterAll(() => h?.cleanup());
@@ -63,7 +63,7 @@ afterAll(() => h?.cleanup());
 describe('doctor --only harness_wiring', () => {
   test('no harness and no registration: information with the install fix', async () => {
     rmSync(join(h.home, '.claude.json'), { force: true });
-    const run = await runGbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
+    const run = await runtenxbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
     expect(run.exitCode).toBe(0);
     const report = run.json as { checks: unknown[] };
     expect(report.checks).toHaveLength(1);
@@ -72,7 +72,7 @@ describe('doctor --only harness_wiring', () => {
 
   test('a registered stdio serve answers initialize + tools/list + recall', async () => {
     registerThroughLauncher(['--no-env-file', CLI, 'serve', '--surface', 'verbs']);
-    const run = await runGbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
+    const run = await runtenxbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
     const check = harnessCheck(run);
     expect(check, run.stderr).toMatchObject({ status: 'ok', details: { reason: 'wired_running', smoke: 'smoke_passed', harness: 'claude-code' } });
     expect(String(check.message)).toContain('recall answered');
@@ -80,29 +80,29 @@ describe('doctor --only harness_wiring', () => {
 
   test('a registration that starts serve in the session directory answers, and warns hook_session_cwd (#8426)', async () => {
     register(process.execPath, ['--no-env-file', CLI, 'serve', '--surface', 'verbs']);
-    const run = await runGbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
+    const run = await runtenxbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
     const check = harnessCheck(run);
     expect(check, run.stderr).toMatchObject({ status: 'warn', details: { code: 'hook_session_cwd', hook_launcher_reason: 'session_cwd', smoke: 'smoke_passed' }, fix: { actor: 'user' } });
-    expect(String((check.fix as Record<string, unknown>).user_message)).toContain(`the 'gbrain' MCP server in ${join(h.home, '.claude.json')} starts gbrain in the session's directory`);
-    expect(String((check.fix as Record<string, unknown>).user_message)).toContain('run: gbrain setup claude-code');
+    expect(String((check.fix as Record<string, unknown>).user_message)).toContain(`the 'tenxbrain' MCP server in ${join(h.home, '.claude.json')} starts tenxbrain in the session's directory`);
+    expect(String((check.fix as Record<string, unknown>).user_message)).toContain('run: tenxbrain setup claude-code');
   }, 60_000);
 
   test('a live serve holding the brain lock passes without spawning a second one', async () => {
     registerThroughLauncher(['--no-env-file', CLI, 'serve', '--surface', 'verbs']);
     const env: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
-    Object.assign(env, { HOME: h.home, GBRAIN_HOME: h.home, GBRAIN_SKIP_STARTUP_HOOKS: '1' });
+    Object.assign(env, { HOME: h.home, TENX_HOME: h.home, TENX_SKIP_STARTUP_HOOKS: '1' });
     const transport = new StdioClientTransport({ command: process.execPath, args: ['--no-env-file', CLI, 'serve', '--surface', 'verbs'], env, stderr: 'pipe' });
     let serveStderr = '';
     transport.stderr?.on('data', (chunk) => { serveStderr += String(chunk); });
     const client = new Client({ name: 'doctor-harness-smoke-live-serve', version: '1' }, { capabilities: {} });
     try {
       await client.connect(transport);
-      const dataDir = join(h.home, '.gbrain', 'brain.pglite');
+      const dataDir = join(h.home, '.tenxbrain', 'brain.pglite');
       const owner = peekLock(dataDir);
-      const run = await runGbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
+      const run = await runtenxbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
       const check = harnessCheck(run);
-      const lockFile = join(dataDir, '.gbrain-lock', 'lock');
+      const lockFile = join(dataDir, '.tenxbrain-lock', 'lock');
       const diagnostics = [
         `live serve pid ${transport.pid}; observed owner ${JSON.stringify(owner)}`,
         `lock record: ${existsSync(lockFile) ? readFileSync(lockFile, 'utf8') : '(missing)'}`,
@@ -119,8 +119,8 @@ describe('doctor --only harness_wiring', () => {
   }, 90_000);
 
   test('a registration whose binary is missing warns with a next step', async () => {
-    register(join(h.home, 'missing', 'gbrain'), ['serve', '--surface', 'verbs']);
-    const run = await runGbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
+    register(join(h.home, 'missing', 'tenxbrain'), ['serve', '--surface', 'verbs']);
+    const run = await runtenxbrain(h, ['doctor', '--only', 'harness_wiring', '--json']);
     const check = harnessCheck(run);
     expect(check.status).toBe('warn');
     expect(check.fix !== undefined || check.fix_unavailable_reason !== undefined).toBe(true);
@@ -129,7 +129,7 @@ describe('doctor --only harness_wiring', () => {
 
   test('doctor seeds nothing into the brain', async () => {
     rmSync(join(h.home, '.claude.json'), { force: true });
-    const run = await runGbrain(h, ['doctor', '--only', 'connection', '--json']);
+    const run = await runtenxbrain(h, ['doctor', '--only', 'connection', '--json']);
     const conn = (run.json as { checks: Array<{ name: string; message: string }> }).checks.find(c => c.name === 'connection');
     expect(conn?.message).toMatch(/Connected, 0 pages/);
   }, 60_000);

@@ -45,7 +45,7 @@ function makeShareSkill(parent: string, name: string, body: string, extraFile?: 
     'utf8',
   );
   writeFileSync(
-    join(dir, '.gbrain-examples.json'),
+    join(dir, '.tenxbrain-examples.json'),
     JSON.stringify({ examples: ['run our sprint retrospective', 'create a retro checklist', 'facilitate team retro'] }, null, 2) + '\n',
   );
   if (extraFile) {
@@ -109,9 +109,9 @@ describe('G6 + G8 known-names scanning in checkSkill', () => {
   });
 
   test('checkSkill --target shared fails closed when G8 known_names is unavailable, fails on name hits, and passes when clean', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g6-check-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g6-check-'));
     try {
-      const env = { ...process.env, GBRAIN_HOME: join(dir, 'home') };
+      const env = { ...process.env, TENX_HOME: join(dir, 'home') };
       const cleanDir = makeShareSkill(dir, 'sprint-retro', 'Ask each teammate for wins and blockers.');
       const leakyDir = makeShareSkill(dir, 'leaky-retro', 'Always copy Alice Example and @alice_ex on the summary.');
 
@@ -142,9 +142,9 @@ describe('G6 + G8 known-names scanning in checkSkill', () => {
 
 describe('G6 end-to-end team share proposal and publisher approval', () => {
   test('fails closed when G8 known_names cannot reach a brain', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g6-nobrain-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g6-nobrain-'));
     try {
-      const env = { ...process.env, GBRAIN_HOME: join(dir, 'empty-home') };
+      const env = { ...process.env, TENX_HOME: join(dir, 'empty-home') };
       const skillDir = makeShareSkill(dir, 'sprint-retro', 'Keep notes concise.');
       let caught: unknown;
       try {
@@ -161,8 +161,8 @@ describe('G6 end-to-end team share proposal and publisher approval', () => {
   });
 
   test('G8 name scrub, --dry-run preview, exit-3 confirmation_required (uc11), non-publishing proposal (d13/d25), tamper refusal, reject, and repo-less approve', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g6-e2e-'));
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g6-e2e-'));
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -300,11 +300,11 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
     const { spawnSync } = await import('node:child_process');
     const { resolve } = await import('node:path');
     const REPO_ROOT = resolve(import.meta.dir, '..');
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g6-cli-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g6-cli-'));
     const runCli = (env: NodeJS.ProcessEnv, args: string[]) => {
       const r = spawnSync(process.execPath, ['run', join(REPO_ROOT, 'src/cli.ts'), ...args], {
         cwd: REPO_ROOT,
-        env: { ...env, GBRAIN_NO_RETRY_CONNECT: '1' },
+        env: { ...env, TENX_NO_RETRY_CONNECT: '1' },
         encoding: 'utf8',
         timeout: 60_000,
       });
@@ -315,7 +315,7 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
       const home = join(dir, 'home');
       mkdirSync(gh, { recursive: true });
       mkdirSync(home, { recursive: true });
-      const env: NodeJS.ProcessEnv = { ...process.env, GBRAIN_HOME: gh, HOME: home, DATABASE_URL: undefined };
+      const env: NodeJS.ProcessEnv = { ...process.env, TENX_HOME: gh, HOME: home, DATABASE_URL: undefined };
 
       expect(runCli(env, ['init', '--pglite', '--no-embedding', '--json']).code).toBe(0);
       const skillDir = makeShareSkill(dir, 'cli-retro', 'Run a clean team retrospective.');
@@ -352,9 +352,9 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
   }, 120_000);
 
   test('Pass 1 regressions: refuses --to default and --to owner_only, shares live skill with skillopt/, never widens disabled policy, and serializes concurrent approves', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g6-p1-'));
-    const env = { ...process.env, GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined };
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g6-p1-'));
+    const env = { ...process.env, TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined };
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -441,9 +441,9 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
   }, 120_000);
 
   test('Pass 2 regressions: ShareProposal pending 6-cell state matrix (committed/inflight/failed/missing x approve/reject), cross-host reconciliation, and resident-PGLite dry-run safety', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g6-p2-'));
-    const env = { ...process.env, GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined };
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g6-p2-'));
+    const env = { ...process.env, TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined };
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -467,7 +467,7 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
           await engine.setConfig('skill_share.proposal.v1.' + prop.proposal_id, JSON.stringify(updated));
           if (reqState !== 'missing') {
             await engine.transaction(async tx => {
-              await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol', '2', true)");
+              await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol', '2', true)");
               await tx.executeRaw(
                 `INSERT INTO persistence_requests(id, request_id, operation, target_kind, protocol_version, source_id, source_incarnation, slug, worktree_id, digest, intent_bytes, terminal_reservation, principal_kind, principal_id, authority, intent, state, outcome)
                  VALUES($1::uuid, $2::uuid, 'put_skill', 'skill_bundle', 2, 'team-matrix', $3::uuid, $4, $5::uuid, $6, 2, 0, 'local_cli', $7, '{}'::jsonb, '{}'::jsonb, $8, $9::jsonb)`,
@@ -516,7 +516,7 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
 
         // Unblock the synthetic in-flight row + queued test row so subsequent real approvals drain cleanly to committed!
         await engine.transaction(async tx => {
-          await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol', '2', true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol', '2', true)");
           await tx.executeRaw(
             "UPDATE persistence_requests SET state='cancelled', completed_at=now() WHERE request_id IN ($1::uuid, $2::uuid)",
             [inflightReqId, pendingReqId],
@@ -595,8 +595,8 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
   }, 120_000);
 
   test('Pass 3 regressions: scanKnownNames path/NFKC/line-wrap, live approve-time G8 re-scan, target_source_incarnation drift, claim lease protection, conflict terminal state, and CLI --dry-run/--skills-dir precedence', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-g6-p3-'));
-    const env = { ...process.env, GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined };
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-g6-p3-'));
+    const env = { ...process.env, TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined };
 
     // Group 5: scanKnownNames catches path names (line: 0), NFKC full-width text, and line-wrapped multi-word names
     const roster: KnownPerson[] = [
@@ -618,7 +618,7 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
     expect(contentHits.some(h => h.line === 2 && h.slug === 'people/alice-example')).toBe(true);
     expect(contentHits.some(h => h.line === 3 && h.slug === 'people/alice-example')).toBe(true);
 
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const { engine } = isolated;
       try {
@@ -684,7 +684,7 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
         const conflictReqId = randomUUID();
         const [wtRow] = await engine.executeRaw<{ worktree_id: string }>('SELECT worktree_id FROM persistence_source_bindings WHERE source_id=$1 LIMIT 1', ['team-p3-share']);
         await engine.transaction(async tx => {
-          await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol', '2', true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol', '2', true)");
           await tx.executeRaw(
             `INSERT INTO persistence_requests(id, request_id, operation, target_kind, protocol_version, source_id, source_incarnation, slug, worktree_id, digest, intent_bytes, terminal_reservation, principal_kind, principal_id, authority, intent, state, outcome)
              VALUES($1::uuid, $2::uuid, 'put_skill', 'skill_bundle', 2, 'team-p3-share', $3::uuid, 'p3-clean-retro', $4::uuid, 'd', 2, 0, 'local_cli', 'other-host', '{}'::jsonb, '{}'::jsonb, 'conflict', NULL)`,
@@ -718,7 +718,7 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
 
     // Group 9: CLI refuses --dry-run with --approve/--reject (exit 2) and prefers explicit --skills-dir over stale draft
     const cliHome = join(dir, 'cli-home');
-    const cliEnv = { ...process.env, GBRAIN_HOME: cliHome, DATABASE_URL: undefined, GBRAIN_NO_RETRY_CONNECT: '1' };
+    const cliEnv = { ...process.env, TENX_HOME: cliHome, DATABASE_URL: undefined, TENX_NO_RETRY_CONNECT: '1' };
     const init = Bun.spawnSync([process.execPath, 'run', join(import.meta.dir, '..', 'src/cli.ts'), 'init', '--pglite', '--no-embedding'], { env: cliEnv, stdout: 'pipe', stderr: 'pipe' });
     expect(init.exitCode).toBe(0);
     const badDryApprove = Bun.spawnSync([process.execPath, 'run', join(import.meta.dir, '..', 'src/cli.ts'), 'skills', 'share', '--approve', randomUUID(), '--dry-run', '--json'], { env: cliEnv, stdout: 'pipe', stderr: 'pipe' });
@@ -728,7 +728,7 @@ describe('G6 CLI subprocess: --dry-run, exit-3 confirmation_required, proposal, 
 
     // Seed BOTH a stale draft (with a secret!) and a clean live --skills-dir of the same name -> --skills-dir MUST win!
     const leaked = ['sk', 'proj', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v2W3x4'].join('-');
-    makeShareSkill(join(cliHome, '.gbrain', 'skill-drafts'), 'shared-precedence', `Stale draft with ${leaked}`);
+    makeShareSkill(join(cliHome, '.tenxbrain', 'skill-drafts'), 'shared-precedence', `Stale draft with ${leaked}`);
     const liveParent = join(dir, 'live-skills');
     makeShareSkill(liveParent, 'shared-precedence', 'Clean live skill instructions.');
     const dryLive = Bun.spawnSync([process.execPath, 'run', join(import.meta.dir, '..', 'src/cli.ts'), 'skills', 'share', 'shared-precedence', '--skills-dir', liveParent, '--to', 'team-live', '--dry-run', '--json'], { env: cliEnv, stdout: 'pipe', stderr: 'pipe' });

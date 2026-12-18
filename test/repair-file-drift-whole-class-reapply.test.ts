@@ -1,5 +1,5 @@
 /**
- * Whole-class apply, rerun cases (`gbrain repair file-drift --held --side unknown --prefer file --whole-class --apply --expect <hash> --yes`):
+ * Whole-class apply, rerun cases (`tenxbrain repair file-drift --held --side unknown --prefer file --whole-class --apply --expect <hash> --yes`):
  *   - an apply that finished without applying a page (every pin refused, here changed_since_preview) leaves no progress record, so the
  *     same class previewed again under the same hash applies its pages instead of reporting complete with nothing applied;
  *   - a database error while reading the saved approval surfaces as that error, not class_manifest_stale: the approval stands
@@ -69,7 +69,7 @@ afterEach(() => { classWindow.pages = 200; classLock.ttlMs = 120_000; });
 
 describe('whole-class apply reruns', () => {
   const pgliteClone = async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-whole-class-reapply-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-whole-class-reapply-'));
     const engine = await connectTemplateBrain(join(dir, 'brain'));
     return { engine, close: async () => { await engine.disconnect(); rmSync(dir, { recursive: true, force: true }); } };
   };

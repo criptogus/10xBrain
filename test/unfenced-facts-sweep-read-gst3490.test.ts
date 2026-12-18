@@ -1,7 +1,7 @@
 /**
  * GST-3490 (#10005): the maintenance sweep's unfenced-facts read transfers only rows it can fence.
  *
- * Protects: `planUnfencedFacts` (run by every `gbrain serve` maintenance sweep
+ * Protects: `planUnfencedFacts` (run by every `tenxbrain serve` maintenance sweep
  * through extract_facts) returns no fact row whose entity is NULL, whose entity
  * has no live page, or whose source the plan skips as a whole, while its outcome
  * counters (`scanned`, `skipped_no_entity`, `skipped_no_page`,

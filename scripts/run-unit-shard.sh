@@ -16,18 +16,18 @@ set -euo pipefail
 
 RUNNER_SHARD="${SHARD:-}"
 unset SHARD
-SHARD_WEIGHTS_DIR="${GBRAIN_SHARD_WEIGHTS_DIR:-}"
-unset GBRAIN_SHARD_WEIGHTS_DIR
+SHARD_WEIGHTS_DIR="${TENX_SHARD_WEIGHTS_DIR:-}"
+unset TENX_SHARD_WEIGHTS_DIR
 
 # #3485: unit/slow tests need no database — strip ambient DB URLs at this
 # wrapper boundary so the bunfig preload guard passes and nothing can reach a
 # real brain. The e2e wrapper (run-e2e.sh) is the only lane that keeps them.
-unset DATABASE_URL GBRAIN_DATABASE_URL
-# An ambient GBRAIN_HOME (a dev shell configured for a real brain) must not
-# reach unit tests either: the gbrain-home-preload respects a pre-set value
+unset DATABASE_URL TENX_DATABASE_URL
+# An ambient TENX_HOME (a dev shell configured for a real brain) must not
+# reach unit tests either: the tenxbrain-home-preload respects a pre-set value
 # (the e2e wrapper needs that), so strip it at this boundary and let the
 # preload allocate per-run scratch instead.
-unset GBRAIN_HOME
+unset TENX_HOME
 
 cd "$(dirname "$0")/.."
 . scripts/lib/test-env.sh
@@ -75,7 +75,7 @@ if [ -n "$RUNNER_SHARD" ]; then
     echo "ERROR: invalid SHARD=$RUNNER_SHARD (expected N/M with 1<=N<=M, both integers)" >&2
     exit 1
   fi
-  selected=$(printf '%s\n' "${all_files[@]}" | GBRAIN_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun scripts/sharding.ts "$shard_n" "$shard_m" --lane unit)
+  selected=$(printf '%s\n' "${all_files[@]}" | TENX_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun scripts/sharding.ts "$shard_n" "$shard_m" --lane unit)
   while IFS= read -r f; do
     [ -n "$f" ] && files+=("$f")
   done <<< "$selected"
@@ -106,9 +106,9 @@ fi
 # #4479: per-shard timeout multiplier. 4-way shard contention in the CI
 # container makes subprocess/PGLite tests ~6x slower per file than native,
 # producing timeout-class failures that pass natively. The 60s per-test
-# ceiling scales by GBRAIN_TEST_TIMEOUT_MULTIPLIER (integer, default 1;
+# ceiling scales by TENX_TEST_TIMEOUT_MULTIPLIER (integer, default 1;
 # ci-local's container lane sets it). Non-integer values fall back to 1.
-MULT="${GBRAIN_TEST_TIMEOUT_MULTIPLIER:-1}"
+MULT="${TENX_TEST_TIMEOUT_MULTIPLIER:-1}"
 if ! printf '%s' "$MULT" | grep -qE '^[0-9]+$' || [ "$MULT" -lt 1 ]; then
   MULT=1
 fi
@@ -119,7 +119,7 @@ echo "[unit-shard ${RUNNER_SHARD:-(unsharded)}] running ${#files[@]} files (time
 # worker count and attempt every selected file after ordinary failures.
 GROUP_SIZE=1
 GROUPS_TOTAL=$(( (${#files[@]} + GROUP_SIZE - 1) / GROUP_SIZE ))
-GROUP_LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gbrain-unit-groups.XXXXXX")
+GROUP_LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-unit-groups.XXXXXX")
 trap 'rm -rf "$GROUP_LOG_DIR"' EXIT
 TEST_ARGS=(test)
 [ -z "$MAX_CONC" ] || TEST_ARGS+=("--max-concurrency=$MAX_CONC")
@@ -134,7 +134,7 @@ for ((offset=0, group=1; offset<${#files[@]}; offset+=GROUP_SIZE, group++)); do
   group_files=("${files[@]:offset:GROUP_SIZE}")
   log="$GROUP_LOG_DIR/$group.log"
   printf '%s\n' "${group_files[@]}" > "$GROUP_LOG_DIR/$group.assigned"
-  echo "__gbrain_unit_group_start__ group=$group/$GROUPS_TOTAL files=${#group_files[@]}"
+  echo "__tenxbrain_unit_group_start__ group=$group/$GROUPS_TOTAL files=${#group_files[@]}"
   receipt_begin primary "$RECEIPT_TAG-g$group" "$RECEIPT_SHARD" "$RECEIPT_OF" "" "${group_files[@]}"
   set +e
   bun "${TEST_ARGS[@]}" ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} "${group_files[@]}" 2>&1 | tee "$log"
@@ -179,8 +179,8 @@ for ((offset=0, group=1; offset<${#files[@]}; offset+=GROUP_SIZE, group++)); do
   else
     echo "[unit-shard] group $group/$GROUPS_TOTAL incomplete: missing or mismatched Bun summary/file census; missing_headers=$missing_count" >&2
   fi
-  echo "__gbrain_unit_group__ group=$group/$GROUPS_TOTAL files=${#group_files[@]} bun_rc=$bun_rc tee_rc=$tee_rc complete=$summary_ok pass=$pass_count fail=$fail_count skip=$skip_count rc=$group_rc"
+  echo "__tenxbrain_unit_group__ group=$group/$GROUPS_TOTAL files=${#group_files[@]} bun_rc=$bun_rc tee_rc=$tee_rc complete=$summary_ok pass=$pass_count fail=$fail_count skip=$skip_count rc=$group_rc"
 done
 # Distinct from native Bun summary syntax: consumers must not count these twice.
-echo "__gbrain_unit_shard__ groups=$GROUPS_TOTAL complete_groups=$COMPLETE_GROUPS files=${#files[@]} pass=$TOTAL_PASS fail=$TOTAL_FAIL skip=$TOTAL_SKIP rc=$TOTAL_RC"
+echo "__tenxbrain_unit_shard__ groups=$GROUPS_TOTAL complete_groups=$COMPLETE_GROUPS files=${#files[@]} pass=$TOTAL_PASS fail=$TOTAL_FAIL skip=$TOTAL_SKIP rc=$TOTAL_RC"
 exit "$TOTAL_RC"

@@ -1,6 +1,6 @@
 /**
- * `gbrain setup verify` — install verification for standard `gbrain setup` and
- * `gbrain init` brains (repo-less or repo-backed, keyless or keyed, works from
+ * `tenxbrain setup verify` — install verification for standard `tenxbrain setup` and
+ * `tenxbrain init` brains (repo-less or repo-backed, keyless or keyed, works from
  * `$HOME` or any directory).
  *
  * Reuses the real write → sweep → graph → read → search → magic-moment → cleanup
@@ -11,10 +11,10 @@
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { gbrainPath, loadConfig, toEngineConfig, type GBrainConfig } from '../core/config.ts';
+import { tenxbrainPath, loadConfig, toEngineConfig, type TenxBrainConfig } from '../core/config.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import { createEngine } from '../core/engine-factory.ts';
-import { resolveGbrainHome } from '../core/gbrain-home.ts';
+import { resolvetenxbrainHome } from '../core/tenxbrain-home.ts';
 import { peekLock } from '../core/pglite-lock.ts';
 import { resolveSourceId } from '../core/source-resolver.ts';
 import { detectCapabilities, renderCapabilityReport, type CapabilityReport } from '../core/capability.ts';
@@ -34,9 +34,9 @@ import {
   type ReceiptExtras,
 } from './setup-verify-harness.ts';
 
-export const SETUP_VERIFY_HELP = `gbrain setup verify — verify a gbrain setup or init install
+export const SETUP_VERIFY_HELP = `tenxbrain setup verify — verify a tenxbrain setup or init install
 
-Usage: gbrain setup verify [--json] [--source <id>] [--brain <id>]
+Usage: tenxbrain setup verify [--json] [--source <id>] [--brain <id>]
 
 Checks the configured brain from any directory (including $HOME): engine health,
 active embedding plane, real write/sweep/graph/recall/magic-moment round-trip
@@ -46,14 +46,14 @@ surface, verified MCP stdio/HTTP wiring smoke, and the per-turn hook.
 Flags:
   --json         One JSON document on stdout (ok, mode, checks, capability).
   --source ID    Source to exercise for the round-trip (default: receipt source, else active source).
-  --brain ID     Mounted brain id to verify (default: GBRAIN_BRAIN_ID, receipt brain_id, else host).
+  --brain ID     Mounted brain id to verify (default: TENX_BRAIN_ID, receipt brain_id, else host).
   --help, -h     Print this help.
 `;
 
 export interface SetupVerifyOpts {
   sourceId?: string;
   brainId?: string;
-  gbrainHomeDir?: string;
+  tenxbrainHomeDir?: string;
   capabilities?: CapabilityReport;
   sweepBudgetMs?: number;
 }
@@ -72,18 +72,18 @@ const BOOTSTRAP_WORKSPACE_MARKERS = ['SOUL.md', 'USER.md', 'brain', join('state'
  * True when this install has setup connection receipt(s), NO bootstrap receipt
  * (including unreadable/newer receipts), and `ws` is not a bootstrap workspace.
  */
-export function isSetupOnlyInstall(ws: string, gbrainHomeDir: string = resolveGbrainHome()): boolean {
-  if (localSetupRecords(gbrainHomeDir).length === 0) return false;
+export function isSetupOnlyInstall(ws: string, tenxbrainHomeDir: string = resolvetenxbrainHome()): boolean {
+  if (localSetupRecords(tenxbrainHomeDir).length === 0) return false;
   if (readManifest(ws).state !== 'absent') return false;
-  if (readReceiptState(gbrainHomeDir).state !== 'absent') return false;
+  if (readReceiptState(tenxbrainHomeDir).state !== 'absent') return false;
   return !BOOTSTRAP_WORKSPACE_MARKERS.some((rel) => existsSync(join(ws, rel)));
 }
 
-function pgliteLockFor(cfg: Pick<GBrainConfig, 'engine' | 'database_url' | 'database_path'>): ReturnType<typeof peekLock> | null {
+function pgliteLockFor(cfg: Pick<TenxBrainConfig, 'engine' | 'database_url' | 'database_path'>): ReturnType<typeof peekLock> | null {
   if (cfg.database_url) return null;
   const kind = cfg.engine;
   switch (kind) {
-    case 'pglite': return peekLock(cfg.database_path ?? gbrainPath('brain.pglite'));
+    case 'pglite': return peekLock(cfg.database_path ?? tenxbrainPath('brain.pglite'));
     case 'postgres':
     case 'rust':
       return null;
@@ -103,7 +103,7 @@ export function resolveRequestedBrainId(
   receipts: LocalSetupRecord[],
   extrasByPath: Map<string, ReceiptExtras | null>,
 ): { brainId: string | null; conflict: string | null } {
-  const explicit = opts.brainId ?? chosenBrainEnv().GBRAIN_BRAIN_ID ?? process.env.GBRAIN_BRAIN_ID?.trim() ?? null;
+  const explicit = opts.brainId ?? chosenBrainEnv().TENX_BRAIN_ID ?? process.env.TENX_BRAIN_ID?.trim() ?? null;
   if (explicit) return { brainId: explicit === HOST_BRAIN_ID ? null : explicit, conflict: null };
   const pins = [...new Set(receipts.filter((r) => r.status === 'installed').map((r) => receiptBrainPin(extrasByPath.get(r.path))))];
   if (pins.length > 1) {
@@ -129,12 +129,12 @@ export function receiptSourceForBrain(
 
 async function runEngineChecks(
   engine: BrainEngine,
-  cfg: GBrainConfig | null,
+  cfg: TenxBrainConfig | null,
   caps: CapabilityReport,
   declinedProviders: boolean,
   receiptSource: string | undefined,
   opts: SetupVerifyOpts,
-  gbrainHomeDir: string,
+  tenxbrainHomeDir: string,
   checks: VerifyCheck[],
 ): Promise<void> {
   const doctor = await checkDoctorGreen(engine);
@@ -164,7 +164,7 @@ async function runEngineChecks(
     checks.push({
       id: 'roundtrip',
       ok: false,
-      detail: `source '${sourceId}' is not registered in this brain — pass --source <id> or register it with \`gbrain sources add\``,
+      detail: `source '${sourceId}' is not registered in this brain — pass --source <id> or register it with \`tenxbrain sources add\``,
     });
     return;
   }
@@ -178,7 +178,7 @@ async function runEngineChecks(
   }
   const localPath = sourceRow.local_path ?? null;
   const rt = await runRoundtrip(engine, localPath ?? '', sourceId, {
-    gbrainHomeDir,
+    tenxbrainHomeDir,
     capabilities: caps,
     repoLess: !localPath,
     brainDir: localPath,
@@ -188,13 +188,13 @@ async function runEngineChecks(
 }
 
 async function probeLocalOrMountedEngine(
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   brainId: string | null,
   caps: CapabilityReport,
   declinedProviders: boolean,
   receiptSource: string | undefined,
   opts: SetupVerifyOpts,
-  gbrainHomeDir: string,
+  tenxbrainHomeDir: string,
   checks: VerifyCheck[],
 ): Promise<number | null> {
   if (brainId) {
@@ -206,13 +206,13 @@ async function probeLocalOrMountedEngine(
       if (mount) {
         const lock = pgliteLockFor({ engine: mount.engine, database_url: mount.database_url, database_path: mount.database_path });
         if (lock?.held && lock.isServe && lock.pid !== undefined) {
-          checks.push({ id: 'doctor_green', ok: true, warn: true, detail: `live gbrain serve (PID ${lock.pid}) holds mounted brain '${brainId}'` });
-          checks.push({ id: 'roundtrip', ok: false, detail: `skipped — live gbrain serve (PID ${lock.pid}) holds the PGLite lock on '${brainId}'; close agent sessions and re-run \`gbrain setup verify --brain ${brainId}\`` });
+          checks.push({ id: 'doctor_green', ok: true, warn: true, detail: `live tenxbrain serve (PID ${lock.pid}) holds mounted brain '${brainId}'` });
+          checks.push({ id: 'roundtrip', ok: false, detail: `skipped — live tenxbrain serve (PID ${lock.pid}) holds the PGLite lock on '${brainId}'; close agent sessions and re-run \`tenxbrain setup verify --brain ${brainId}\`` });
           return lock.pid;
         }
       }
       const handle = await registry.getBrain(brainId);
-      await runEngineChecks(handle.engine, cfg, caps, declinedProviders, receiptSource, opts, gbrainHomeDir, checks);
+      await runEngineChecks(handle.engine, cfg, caps, declinedProviders, receiptSource, opts, tenxbrainHomeDir, checks);
     } catch (e) {
       checks.push({ id: 'doctor_green', ok: false, detail: `mounted brain '${brainId}' connect failed: ${(e as Error).message}` });
       checks.push({ id: 'roundtrip', ok: false, detail: `skipped — mounted brain '${brainId}' connect failed` });
@@ -230,12 +230,12 @@ async function probeLocalOrMountedEngine(
       id: 'doctor_green',
       ok: true,
       warn: true,
-      detail: `live gbrain serve (PID ${pgliteLock.pid}) holds the PGLite lock — close agent sessions to run the direct DB round-trip`,
+      detail: `live tenxbrain serve (PID ${pgliteLock.pid}) holds the PGLite lock — close agent sessions to run the direct DB round-trip`,
     });
     checks.push({
       id: 'roundtrip',
       ok: false,
-      detail: `skipped — live gbrain serve (PID ${pgliteLock.pid}) holds the PGLite lock; close agent sessions and re-run \`gbrain setup verify\``,
+      detail: `skipped — live tenxbrain serve (PID ${pgliteLock.pid}) holds the PGLite lock; close agent sessions and re-run \`tenxbrain setup verify\``,
     });
     return pgliteLock.pid;
   }
@@ -247,7 +247,7 @@ async function probeLocalOrMountedEngine(
     engine = await createEngine(engineConfig);
     await engine.connect(engineConfig);
     connected = true;
-    await runEngineChecks(engine, cfg, caps, declinedProviders, receiptSource, opts, gbrainHomeDir, checks);
+    await runEngineChecks(engine, cfg, caps, declinedProviders, receiptSource, opts, tenxbrainHomeDir, checks);
   } catch (e) {
     checks.push({ id: 'doctor_green', ok: false, detail: `engine connect failed: ${(e as Error).message}` });
     checks.push({ id: 'roundtrip', ok: false, detail: 'skipped — engine connect failed' });
@@ -260,9 +260,9 @@ async function probeLocalOrMountedEngine(
 }
 
 export async function verifySetupInstall(opts: SetupVerifyOpts = {}): Promise<SetupVerifyReport> {
-  const gbrainHomeDir = opts.gbrainHomeDir ?? resolveGbrainHome();
+  const tenxbrainHomeDir = opts.tenxbrainHomeDir ?? resolvetenxbrainHome();
   const checks: VerifyCheck[] = [];
-  let cfg: GBrainConfig | null = null;
+  let cfg: TenxBrainConfig | null = null;
   let configError: string | null = null;
   try {
     cfg = loadConfig();
@@ -270,9 +270,9 @@ export async function verifySetupInstall(opts: SetupVerifyOpts = {}): Promise<Se
     configError = (e as Error).message;
   }
 
-  const declinedProviders = providerDeclineRecord(gbrainHomeDir) !== null;
+  const declinedProviders = providerDeclineRecord(tenxbrainHomeDir) !== null;
   const caps = opts.capabilities ?? detectCapabilities({ config: cfg, env: declinedProviders ? {} : process.env });
-  const receipts = localSetupRecords(gbrainHomeDir);
+  const receipts = localSetupRecords(tenxbrainHomeDir);
   const extrasByPath = new Map<string, ReceiptExtras | null>(receipts.map((r) => [r.path, readReceiptExtras(r.path)]));
   const resolved = resolveSetupRegistrations(receipts, extrasByPath);
   const { brainId, conflict: brainConflict } = resolveRequestedBrainId(opts, receipts, extrasByPath);
@@ -289,7 +289,7 @@ export async function verifySetupInstall(opts: SetupVerifyOpts = {}): Promise<Se
     checks.push({
       id: 'doctor_green',
       ok: false,
-      detail: 'no brain configured — run `gbrain setup claude-code`, `gbrain setup codex`, or `gbrain init --pglite --no-embedding` first',
+      detail: 'no brain configured — run `tenxbrain setup claude-code`, `tenxbrain setup codex`, or `tenxbrain init --pglite --no-embedding` first',
     });
     checks.push({ id: 'roundtrip', ok: false, detail: 'skipped — no brain configured' });
   } else if (cfg.remote_mcp && !brainId) {
@@ -306,19 +306,19 @@ export async function verifySetupInstall(opts: SetupVerifyOpts = {}): Promise<Se
     });
   } else {
     const receiptSource = receiptSourceForBrain(receipts, extrasByPath, brainId);
-    liveServePid = await probeLocalOrMountedEngine(cfg, brainId, caps, declinedProviders, receiptSource, opts, gbrainHomeDir, checks);
+    liveServePid = await probeLocalOrMountedEngine(cfg, brainId, caps, declinedProviders, receiptSource, opts, tenxbrainHomeDir, checks);
   }
 
   checks.push({ id: 'capability_report', ok: true, detail: `${caps.mode} mode / ${caps.search} search` });
   checks.push(checkSetupMcpSurface(resolved));
   if (cfg) {
-    checks.push(await checkSetupHarnessWiring(resolved, cfg, liveServePid, gbrainHomeDir));
+    checks.push(await checkSetupHarnessWiring(resolved, cfg, liveServePid, tenxbrainHomeDir));
     checks.push(checkSetupTurnHooks(resolved));
   }
 
   const ok = checks.every((c) => c.ok || c.warn === true);
   const ts = new Date().toISOString();
-  const lines: string[] = [`gbrain setup verify — ${ok ? 'PASS' : 'FAIL'} (${ts})`];
+  const lines: string[] = [`tenxbrain setup verify — ${ok ? 'PASS' : 'FAIL'} (${ts})`];
   for (const c of checks) {
     const mark = c.ok && !c.warn ? 'ok  ' : c.warn ? 'warn' : 'FAIL';
     lines.push(`  [${mark}] ${c.id}: ${c.detail}`);
@@ -327,7 +327,7 @@ export async function verifySetupInstall(opts: SetupVerifyOpts = {}): Promise<Se
   lines.push(renderCapabilityReport(caps));
   if (!ok) {
     lines.push('');
-    lines.push('Fix the FAIL checks above and re-run `gbrain setup verify`.');
+    lines.push('Fix the FAIL checks above and re-run `tenxbrain setup verify`.');
   }
 
   return { ok, mode: 'setup', checks, capability: caps, report: lines.join('\n') };
@@ -355,7 +355,7 @@ function parseVerifyArgs(args: string[]): { help: boolean; json: boolean; source
       brainId = next;
       i++;
     } else {
-      return `unknown argument '${a}' (usage: gbrain setup verify [--json] [--source <id>] [--brain <id>])`;
+      return `unknown argument '${a}' (usage: tenxbrain setup verify [--json] [--source <id>] [--brain <id>])`;
     }
   }
   return { help, json, sourceId, brainId };
@@ -367,7 +367,7 @@ export async function runSetupVerify(
 ): Promise<number> {
   const parsed = parseVerifyArgs(args);
   if (typeof parsed === 'string') {
-    process.stderr.write(`gbrain setup verify: ${parsed}\n`);
+    process.stderr.write(`tenxbrain setup verify: ${parsed}\n`);
     return 2;
   }
   if (parsed.help) {
@@ -382,7 +382,7 @@ export async function runSetupVerify(
     );
   } else {
     if (opts.delegatedFromBootstrap) {
-      console.log('Setup install detected (no bootstrap workspace) — running `gbrain setup verify`.');
+      console.log('Setup install detected (no bootstrap workspace) — running `tenxbrain setup verify`.');
     }
     console.log(result.report);
   }

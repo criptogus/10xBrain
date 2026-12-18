@@ -1,5 +1,5 @@
 /**
- * gbrain integrity — scan, report, and repair brain-integrity issues.
+ * tenxbrain integrity — scan, report, and repair brain-integrity issues.
  *
  * The user-visible shipping milestone for the Knowledge Runtime delta.
  * Uses PR 1's resolver SDK + PR 2's BrainWriter to target two known pain
@@ -10,16 +10,16 @@
  *   2. Dead or rotted URLs in existing citations
  *
  * Subcommands:
- *   gbrain integrity check              Read-only report to stdout
- *   gbrain integrity auto               Three-bucket repair with confidence
- *   gbrain integrity auto --dry-run     Same as auto, no writes
+ *   tenxbrain integrity check              Read-only report to stdout
+ *   tenxbrain integrity auto               Three-bucket repair with confidence
+ *   tenxbrain integrity auto --dry-run     Same as auto, no writes
  *
  * Three-bucket confidence (contract with x_handle_to_tweet resolver):
  *   >= 0.8 → auto-repair through BrainWriter transaction
- *   0.5–0.8 → append to ~/.gbrain/integrity-review.md for human review
- *   < 0.5 → skip, log to ~/.gbrain/integrity.log.jsonl
+ *   0.5–0.8 → append to ~/.tenxbrain/integrity-review.md for human review
+ *   < 0.5 → skip, log to ~/.tenxbrain/integrity.log.jsonl
  *
- * Progress is durable at ~/.gbrain/integrity-progress.jsonl. Re-running
+ * Progress is durable at ~/.tenxbrain/integrity-progress.jsonl. Re-running
  * after a kill resumes from the last processed slug; already-repaired pages
  * are not revisited.
  */
@@ -27,7 +27,7 @@
 import { appendFileSync, existsSync, readFileSync, mkdirSync, writeFileSync } from 'fs';
 import { dirname } from 'path';
 
-import { loadConfig, toEngineConfig, gbrainPath } from '../core/config.ts';
+import { loadConfig, toEngineConfig, tenxbrainPath } from '../core/config.ts';
 import { createEngine } from '../core/engine-factory.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import { BrainWriter } from '../core/output/writer.ts';
@@ -50,10 +50,10 @@ import { HANDLE_FRONTMATTER_KEYS } from '../core/by-mention.ts';
 // Paths
 // ---------------------------------------------------------------------------
 
-// Lazy: GBRAIN_HOME may be set after module load.
-const getReviewFile = () => gbrainPath('integrity-review.md');
-const getLogFile = () => gbrainPath('integrity.log.jsonl');
-const getProgressFile = () => gbrainPath('integrity-progress.jsonl');
+// Lazy: TENX_HOME may be set after module load.
+const getReviewFile = () => tenxbrainPath('integrity-review.md');
+const getLogFile = () => tenxbrainPath('integrity.log.jsonl');
+const getProgressFile = () => tenxbrainPath('integrity-progress.jsonl');
 
 // ---------------------------------------------------------------------------
 // Bare-tweet detection
@@ -368,8 +368,8 @@ export interface IntegrityScanResult {
 
 /**
  * Read-only integrity scan over the engine's pages. No network, no writes,
- * no resolver calls. Called by `gbrain integrity check` for the full report
- * and by `gbrain doctor` (non-fast) for a sampled health signal.
+ * no resolver calls. Called by `tenxbrain integrity check` for the full report
+ * and by `tenxbrain doctor` (non-fast) for a sampled health signal.
  *
  * Caller owns the engine lifecycle.
  */
@@ -387,10 +387,10 @@ export async function scanIntegrity(
     try {
       return await scanIntegrityBatch(engine, limit, typeFilter);
     } catch (err) {
-      // GBRAIN_DEBUG=1 surfaces real Postgres errors (deadlock, connection
+      // TENX_DEBUG=1 surfaces real Postgres errors (deadlock, connection
       // drop, SQL bug) that would otherwise vanish into the sequential
       // fallback. Quiet by default since the fallback is harmless.
-      if (process.env.GBRAIN_DEBUG) {
+      if (process.env.TENX_DEBUG) {
         console.error(
           '[integrity] batch path failed, falling back to sequential:',
           err instanceof Error ? err.message : err,
@@ -453,7 +453,7 @@ async function scanIntegrityBatch(
   const typeCondition = typeFilter ? `AND slug LIKE $${params.push(`${typeFilter}/%`)}` : '';
   // Boolean validate is the documented contract; stringly-typed 'false' (quoted
   // YAML) diverges from the sequential path's strict === false check. Intentional
-  // — gbrain lint should reject stringly-typed validate at write time.
+  // — tenxbrain lint should reject stringly-typed validate at write time.
   const validateCondition = `AND (frontmatter->>'validate' IS NULL OR frontmatter->>'validate' != 'false')`;
 
   // v0.32.8: scan ONE row per (source_id, slug) pair, not one per slug.
@@ -518,7 +518,7 @@ async function cmdAuto(args: string[]): Promise<void> {
     process.exit(1);
   }
 
-  ensureDir(gbrainPath());
+  ensureDir(tenxbrainPath());
 
   const engine = await connect();
   const registry = getDefaultRegistry();
@@ -670,7 +670,7 @@ async function cmdAuto(args: string[]): Promise<void> {
               // bare-tweet path above) — they land in the skip log via
               // logSkip() a few lines up. Count them separately so the
               // printed "Review queue" total only ever reflects what's
-              // actually in ~/.gbrain/integrity-review.md.
+              // actually in ~/.tenxbrain/integrity-review.md.
               bucketDeadLink++;
             }
           } catch {
@@ -709,7 +709,7 @@ async function cmdAuto(args: string[]): Promise<void> {
 
 function cmdReview(): void {
   if (!existsSync(getReviewFile())) {
-    console.log(`No review queue yet. Run: gbrain integrity auto --confidence 0.8`);
+    console.log(`No review queue yet. Run: tenxbrain integrity auto --confidence 0.8`);
     return;
   }
   const content = readFileSync(getReviewFile(), 'utf-8');
@@ -768,7 +768,7 @@ async function repairBareTweet(args: RepairArgs): Promise<void> {
     // until a more thorough repair pass removes the bare phrase.
     await tx.appendTimeline(slug, {
       date: dateISO,
-      source: 'gbrain integrity --auto',
+      source: 'tenxbrain integrity --auto',
       summary: `Bare-tweet reference repaired (line ${hit.line}): "${truncate(hit.rawLine, 80)}"`,
       detail: cite,
     });
@@ -846,7 +846,7 @@ export function extractXHandleFromFrontmatter(fm: Record<string, unknown> | unde
 async function connect(): Promise<BrainEngine> {
   const config = loadConfig();
   if (!config) {
-    console.error('No brain configured. Run: gbrain init');
+    console.error('No brain configured. Run: tenxbrain init');
     process.exit(1);
   }
   const engine = await createEngine(toEngineConfig(config));
@@ -881,7 +881,7 @@ function truncate(s: string, n: number): string {
 }
 
 export function printUsage(): void {
-  console.log(`Usage: gbrain integrity <subcommand> [options]
+  console.log(`Usage: tenxbrain integrity <subcommand> [options]
 
 Subcommands:
   check                         Read-only report (pages scanned, bare tweets found)
@@ -898,11 +898,11 @@ Subcommands:
     --skip-urls                 Skip dead-link detection
 
   review                        Print review-queue path + entry count
-  reset-progress                Clear ~/.gbrain/integrity-progress.jsonl
+  reset-progress                Clear ~/.tenxbrain/integrity-progress.jsonl
 
 Paths:
-  Review queue: ~/.gbrain/integrity-review.md
-  Skip log:     ~/.gbrain/integrity.log.jsonl
-  Progress:     ~/.gbrain/integrity-progress.jsonl
+  Review queue: ~/.tenxbrain/integrity-review.md
+  Skip log:     ~/.tenxbrain/integrity.log.jsonl
+  Progress:     ~/.tenxbrain/integrity-progress.jsonl
 `);
 }

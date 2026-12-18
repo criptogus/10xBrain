@@ -28,10 +28,10 @@ export function grantCatalog(): Pick<GrantValidationContext, 'operationNames' | 
  * tell operations added after the snapshot from ones left out of it. Grants
  * written before this existed have none, and none is ever synthesized for them.
  */
-export interface CatalogProvenance { version: 1; gbrain_version: string; operations: string[] }
+export interface CatalogProvenance { version: 1; tenxbrain_version: string; operations: string[] }
 
 export function catalogProvenance(): CatalogProvenance {
-  return { version: 1, gbrain_version: VERSION, operations: [...grantCatalog().operationNames].sort() };
+  return { version: 1, tenxbrain_version: VERSION, operations: [...grantCatalog().operationNames].sort() };
 }
 
 /** Explicit profile application is a regrant; ordinary repair does not call this. */

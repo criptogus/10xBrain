@@ -16,12 +16,12 @@
  *
  * Baseline: docs/architecture/derived-census.tsv, rows `path<TAB>ceiling<TAB>class<TAB>note`. Ceilings only shrink.
  * `--prune` lowers each ceiling to the current count and drops rows that reached zero; nothing ever adds rows.
- * GBRAIN_GUARD_ROOT points the scan at a fixture tree (scripts/guard-self-test.sh).
+ * TENX_GUARD_ROOT points the scan at a fixture tree (scripts/guard-self-test.sh).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const root = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const root = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const BASELINE = 'docs/architecture/derived-census.tsv';
 /** primitive: the generation primitive and its retirement helper; engine: the storage method itself; canonical: deletes
  *  of canonical pages a user or sync asked for; pending:inventory: a derived or mixed writer not yet reviewed onto the primitive. */

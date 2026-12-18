@@ -2,7 +2,7 @@
  * E2E plugin-shape test for `src/openclaw-context-engine.ts`.
  *
  * The 21-test unit suite at `test/context-engine.test.ts` exercises
- * `createGBrainContextEngine` directly — that's the ENGINE, not the PLUGIN.
+ * `createTenxBrainContextEngine` directly — that's the ENGINE, not the PLUGIN.
  * This file tests the plugin discovery + registration path that OpenClaw
  * will actually walk at runtime.
  *
@@ -43,8 +43,8 @@ describe('openclaw-context-engine plugin entry', () => {
   it('default export has the expected plugin-entry shape', () => {
     const entry = pluginEntry as PluginEntryShape;
     expect(entry).toBeDefined();
-    expect(entry.id).toBe('gbrain-context-engine');
-    expect(entry.name).toBe('GBrain Context Engine');
+    expect(entry.id).toBe('tenxbrain-context-engine');
+    expect(entry.name).toBe('TenxBrain Context Engine');
     expect(typeof entry.description).toBe('string');
     expect(entry.description.length).toBeGreaterThan(0);
     expect(typeof entry.register).toBe('function');
@@ -64,7 +64,7 @@ describe('openclaw-context-engine plugin entry', () => {
     expect(calls).toHaveLength(2);
     expect(calls[0].id).toBe(ENGINE_ID);
     expect(typeof calls[0].factory).toBe('function');
-    expect(calls[1].id).toBe('gbrain-context-engine');
+    expect(calls[1].id).toBe('tenxbrain-context-engine');
     expect(typeof calls[1].factory).toBe('function');
   });
 
@@ -81,7 +81,7 @@ describe('openclaw-context-engine plugin entry', () => {
       },
     });
 
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-plugin-e2e-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-plugin-e2e-'));
     try {
       mkdirSync(join(tmp, 'memory'), { recursive: true });
       writeFileSync(join(tmp, 'memory', 'heartbeat-state.json'), '{}');
@@ -112,7 +112,7 @@ describe('openclaw-context-engine plugin entry', () => {
   });
 
   it('zero-argument factories construct without guessing the gateway workspace', async () => {
-    const factories = new Map<string, (ctx?: { workspaceDir?: string }) => ReturnType<typeof import('../../src/core/context-engine.ts').createGBrainContextEngine>>();
+    const factories = new Map<string, (ctx?: { workspaceDir?: string }) => ReturnType<typeof import('../../src/core/context-engine.ts').createTenxBrainContextEngine>>();
     const warnings: string[] = [];
     pluginEntry.register({
       registerContextEngine: (id, factory) => { factories.set(id, factory); },
@@ -134,7 +134,7 @@ describe('openclaw-context-engine plugin entry', () => {
   });
 
   it('uses explicit legacy workspace configuration but never a multi-agent default or empty context', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-plugin-legacy-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-plugin-legacy-'));
     try {
       mkdirSync(join(tmp, 'ops'));
       writeFileSync(join(tmp, 'ops', 'tasks.md'), '## Today\n- [ ] workspace-bound-canary\n');
@@ -167,7 +167,7 @@ describe('openclaw-context-engine plugin entry', () => {
   });
 
   it('does not log spurious workspaceDir warnings on multi-agent prepareSubagentSpawn probes while preserving main-turn diagnostics (GST-6162)', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-plugin-multiagent-spawn-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-plugin-multiagent-spawn-'));
     try {
       mkdirSync(join(tmp, 'ops'));
       writeFileSync(join(tmp, 'ops', 'tasks.md'), '## Today\n- [ ] multi-agent-turn-canary\n');
@@ -204,7 +204,7 @@ describe('openclaw-context-engine plugin entry', () => {
       expect(warnings).toHaveLength(0);
 
       // Normal main turn supplying per-agent workspaceDir works with 0 warnings.
-      const mainFactory = factories.get('gbrain-context-engine')!;
+      const mainFactory = factories.get('tenxbrain-context-engine')!;
       const normalTurn = await mainFactory({ workspaceDir: tmp }).assemble({
         sessionId: 'main-normal',
         messages: [{ role: 'user', content: 'hello' }],

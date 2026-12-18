@@ -40,6 +40,6 @@ describe('startPgbouncer container ownership', () => {
     const rms = calls.filter(c => c[0] === 'rm');
     expect(rms.length).toBeGreaterThan(0);
     for (const rm of rms) { expect(rm.slice(0, 2)).toEqual(['rm', '-f']); expect(rm.slice(2)).toEqual(['mine1']); }
-    expect(calls.some(c => c[0] === 'rm' && c.includes('gbrain-seedbench-pgb-r2'))).toBe(false);
+    expect(calls.some(c => c[0] === 'rm' && c.includes('tenxbrain-seedbench-pgb-r2'))).toBe(false);
   });
 });

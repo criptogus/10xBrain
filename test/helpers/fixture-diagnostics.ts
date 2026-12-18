@@ -6,7 +6,7 @@ function redactFixtureText(text: string, secrets: readonly string[]): string {
     safe = safe.split(secret).join('[REDACTED]');
   }
   safe = safe
-    .replace(/\bgbrain_(?:cs_|cl_)?[A-Za-z0-9_-]+/g, '[REDACTED:credential]')
+    .replace(/\btenxbrain_(?:cs_|cl_)?[A-Za-z0-9_-]+/g, '[REDACTED:credential]')
     .replace(/\bBearer\s+[^\s"'<>]+/gi, 'Bearer [REDACTED]')
     .replace(/((?:["']?(?:access_token|refresh_token|client_secret|api_key|authorization)["']?)\s*[:=]\s*["']?)[^\s,"'&}]+/gi, '$1[REDACTED]')
     .replace(/\b(?:sk|sk-ant)-[A-Za-z0-9_-]+/g, '[REDACTED:provider-key]');

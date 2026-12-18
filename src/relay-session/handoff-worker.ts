@@ -332,7 +332,7 @@ export async function execWorkerHandoffExport(ctx: HandoffWorkerContext, cmd: Pu
         ? cmd.payload.transcript_summary
         : null;
     const transcriptDoc = JSON.stringify({
-      schema: 'gbrain.relay.v2.transcript_snapshot.v1',
+      schema: 'tenxbrain.relay.v2.transcript_snapshot.v1',
       session_id: cmd.session_id,
       handoff_id: handoffId,
       from_target_id: ctx.targetId,

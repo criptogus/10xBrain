@@ -21,9 +21,9 @@ export interface ManagedBrain { engine: BrainEngine; ctx: OperationContext; root
  */
 export async function managedBrain(run: (brain: ManagedBrain) => Promise<void>,
   opts: { databaseUrl?: string; open?: () => Promise<{ engine: BrainEngine; close(): Promise<void> }>; setup?: (brain: { engine: BrainEngine; root: string }) => Promise<void> | void; sourceDir?: string } = {}): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-brain-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-brain-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await (opts.open ?? (() => isolatedSharedSkillsEngine(opts.databaseUrl)))();
       try {
         const root = join(home, 'content'); mkdirSync(root);

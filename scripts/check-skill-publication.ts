@@ -6,14 +6,14 @@
  * the 0.53 adoption run. A bundled skill that fails it (the capture skill's
  * list-valued `writes_pages:` did) blocks every brain that adopts the pack.
  *
- * GBRAIN_GUARD_ROOT points the scan at a fixture tree (guard self-test).
+ * TENX_GUARD_ROOT points the scan at a fixture tree (guard self-test).
  * Exit 0 clean, 1 on any violation.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { normalizeSkillFiles, skillMetadata } from '../src/core/shared-skills/manifest.ts';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ? resolve(process.env.GBRAIN_GUARD_ROOT) : resolve(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ? resolve(process.env.TENX_GUARD_ROOT) : resolve(import.meta.dir, '..');
 const variants = existsSync(join(ROOT, 'plugin-variants')) ? readdirSync(join(ROOT, 'plugin-variants')).map(v => join('plugin-variants', v, 'skills')) : [];
 const lanes = ['skills', join('plugin', 'skills'), ...variants].map(dir => join(ROOT, dir)).filter(dir => existsSync(dir));
 

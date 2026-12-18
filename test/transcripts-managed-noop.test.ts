@@ -40,7 +40,7 @@ afterAll(async () => {
   await engine.disconnect();
 });
 
-const env = () => ({ GBRAIN_HOME: dir, GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+const env = () => ({ TENX_HOME: dir, TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
   OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
 
 beforeEach(async () => {

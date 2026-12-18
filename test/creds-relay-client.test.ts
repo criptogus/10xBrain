@@ -1,9 +1,9 @@
 /**
- * creds-relay-client — tests for the gbrain.io OAuth consent relay CLIENT
+ * creds-relay-client — tests for the tenxbrain.io OAuth consent relay CLIENT
  * (src/core/creds/relay-client.ts).
  *
  * ★ CONFORMANCE SPEC ★
- * The fake relay below is the executable contract for the future gbrain.io
+ * The fake relay below is the executable contract for the future tenxbrain.io
  * relay server (docs/designs/HOSTED_OAUTH_RELAY.md points here). A real
  * server that behaves exactly like `startFakeRelay` is compatible with this
  * client. The load-bearing behaviors, spelled out:
@@ -206,15 +206,15 @@ function instantSleep(): { sleep: (ms: number) => Promise<void>; delays: number[
 describe('relayUrl', () => {
   it('returns null when the env var is unset or blank (fast path off)', () => {
     expect(relayUrl({})).toBeNull();
-    expect(relayUrl({ GBRAIN_OAUTH_RELAY_URL: '' })).toBeNull();
-    expect(relayUrl({ GBRAIN_OAUTH_RELAY_URL: '   ' })).toBeNull();
+    expect(relayUrl({ TENX_OAUTH_RELAY_URL: '' })).toBeNull();
+    expect(relayUrl({ TENX_OAUTH_RELAY_URL: '   ' })).toBeNull();
   });
 
   it('strips trailing slashes', () => {
-    expect(relayUrl({ GBRAIN_OAUTH_RELAY_URL: 'https://relay.example.com///' })).toBe(
+    expect(relayUrl({ TENX_OAUTH_RELAY_URL: 'https://relay.example.com///' })).toBe(
       'https://relay.example.com',
     );
-    expect(relayUrl({ GBRAIN_OAUTH_RELAY_URL: ' https://relay.example.com/ ' })).toBe(
+    expect(relayUrl({ TENX_OAUTH_RELAY_URL: ' https://relay.example.com/ ' })).toBe(
       'https://relay.example.com',
     );
   });

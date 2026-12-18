@@ -1,6 +1,6 @@
 /**
  * All 4 explicit route-specific transactional fences (A/B/C/D) and ACK state
- * transitions for GBrain Agent Relay v2 Worker Wire RPC (Section 5.4).
+ * transitions for TenxBrain Agent Relay v2 Worker Wire RPC (Section 5.4).
  *
  * Strictly engine-free; zero imports from src/relay/** or external npm deps.
  */

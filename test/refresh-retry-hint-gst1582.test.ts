@@ -1,5 +1,5 @@
 /**
- * GST-1582: a write refused because `gbrain sources refresh` holds its checkout (`worktree_refreshing`, the barrier off or
+ * GST-1582: a write refused because `tenxbrain sources refresh` holds its checkout (`worktree_refreshing`, the barrier off or
  * a consumer without it) is told when to retry from the refresh's actual state, never a fixed 1 s, and the CLI says on
  * one line that nothing was saved and when to retry.
  *
@@ -49,7 +49,7 @@ afterAll(async () => {
 });
 afterEach(() => _setRefreshFenceWaitForTests(null));
 
-const each = (fn: (f: RefreshFixture) => Promise<void>) => withEnv({ GBRAIN_REFRESH_BARRIER: '0' }, async () => {
+const each = (fn: (f: RefreshFixture) => Promise<void>) => withEnv({ TENX_REFRESH_BARRIER: '0' }, async () => {
   for (const engine of engines) await withRefreshFixture(engine, fn);
 });
 
@@ -127,13 +127,13 @@ test('a managed sync the refresh refused gets the same derived hint', () => each
 
 test('CLI text output ends with one line saying nothing was saved and when to retry', async () => {
   if (!backends.includes('pglite')) return;
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst1582-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst1582-'));
   const home = join(dir, 'home');
   try {
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    const cfg = { engine: 'pglite' as const, database_path: join(home, '.gbrain', 'brain.pglite') };
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(cfg));
-    const alpha = await withEnv({ GBRAIN_HOME: home }, async () => {
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    const cfg = { engine: 'pglite' as const, database_path: join(home, '.tenxbrain', 'brain.pglite') };
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
+    const alpha = await withEnv({ TENX_HOME: home }, async () => {
       const engine = await createEngine(cfg);
       await engine.connect(cfg); await engine.initSchema();
       try {
@@ -144,7 +144,7 @@ test('CLI text output ends with one line saying nothing was saved and when to re
       } finally { await disposePersistenceConsumer(engine); await engine.disconnect(); }
     });
     const out = spawnSync('bun', ['run', 'src/cli.ts', 'put', 'notes/refused', '--source-id', alpha], { cwd: process.cwd(), encoding: 'utf8', input: page('Refused', 'body'), timeout: 120_000,
-      env: { ...process.env, GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_REFRESH_BARRIER: '0' } });
+      env: { ...process.env, TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_SKIP_STARTUP_HOOKS: '1', TENX_REFRESH_BARRIER: '0' } });
     expect(out.status).toBe(1);
     const last = out.stderr.trimEnd().split('\n').at(-1)!;
     expect(last).toMatch(/^Nothing was saved; retry the same command in about \d+ s \(retry_after_ms=\d+\)\.$/);

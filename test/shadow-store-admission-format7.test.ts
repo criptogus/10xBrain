@@ -16,11 +16,11 @@ import { SEED_RECORD_VERSION, writeSeedRecord, type SeedRecord } from '../src/sh
 import { storeAdmissionPath, storeGuard } from '../src/shadow/store-admission.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = process.env.GBRAIN_RUST_ENGINE_ADDON ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = process.env.TENX_RUST_ENGINE_ADDON ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
 // The lock-holder case holds the store with util-linux `flock`, which stock macOS lacks: there it is reported skipped, by name.
 const HAVE_FLOCK = Bun.which('flock') !== null;
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1')) {
+if (!HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1')) {
   throw new Error(`a Rust addon is required here but ${BUILT} does not exist; run bun run rust:build`);
 }
 
@@ -48,7 +48,7 @@ async function shadowWith(seedId: string, fixture = FIXTURE): Promise<{ shadow: 
 function assertRecovery(error: { code?: string; message?: string }): void {
   if (error.code !== 'shadow_reseed_required') return;
   expect(error.message).toContain('Nothing was read or changed');
-  expect(error.message).toContain('gbrain engine shadow reseed --plan');
+  expect(error.message).toContain('tenxbrain engine shadow reseed --plan');
   expect(error.message).toContain('--yes --expect <plan_hash>');
   expect(error.message).toContain('rust/docs/store/seed.md#shadow_reseed_required');
 }
@@ -89,8 +89,8 @@ const askRejects = (code: string): RustAddon => {
 
 (HAVE_ADDON ? describe : describe.skip)('historical format-7 seed admission refuses missing text rules without rewriting the store', () => {
   beforeAll(async () => {
-    temporary = mkdtempSync(join(tmpdir(), 'gbrain-admission-f7-'));
-    addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-admission-f7-'));
+    addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   });
   afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 

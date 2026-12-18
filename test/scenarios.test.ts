@@ -8,17 +8,17 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 import { listScenarios, loadScenario, readBrief } from '../src/core/claw-test/scenarios.ts';
 
-const ORIG_ROOT = process.env.GBRAIN_CLAW_SCENARIOS_DIR;
+const ORIG_ROOT = process.env.TENX_CLAW_SCENARIOS_DIR;
 let root: string;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'scenarios-'));
-  process.env.GBRAIN_CLAW_SCENARIOS_DIR = root;
+  process.env.TENX_CLAW_SCENARIOS_DIR = root;
 });
 
 afterEach(() => {
-  if (ORIG_ROOT !== undefined) process.env.GBRAIN_CLAW_SCENARIOS_DIR = ORIG_ROOT;
-  else delete process.env.GBRAIN_CLAW_SCENARIOS_DIR;
+  if (ORIG_ROOT !== undefined) process.env.TENX_CLAW_SCENARIOS_DIR = ORIG_ROOT;
+  else delete process.env.TENX_CLAW_SCENARIOS_DIR;
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -125,7 +125,7 @@ describe('loadScenario — oracle validation', () => {
     expect(() => loadScenario('o-empty')).toThrow(/oracle\.query must be a non-empty string/);
     scaffoldScenario('o-num', base('{"query":7}'));
     expect(() => loadScenario('o-num')).toThrow(/oracle\.query must be a non-empty string/);
-    // The query lands in gbrain argv — a dash-leading value would parse as a flag.
+    // The query lands in tenxbrain argv — a dash-leading value would parse as a flag.
     scaffoldScenario('o-dash', base('{"query":"--json"}'));
     expect(() => loadScenario('o-dash')).toThrow(/must not start with a dash/);
   });
@@ -179,7 +179,7 @@ describe('readBrief', () => {
 
 describe('every shipped fixture loads (exhaustive guard)', () => {
   // The shipped fixtures root, addressed directly — NOT through the
-  // GBRAIN_CLAW_SCENARIOS_DIR override this file's beforeEach installs.
+  // TENX_CLAW_SCENARIOS_DIR override this file's beforeEach installs.
   const SHIPPED_ROOT = join(import.meta.dir, 'fixtures', 'claw-test-scenarios');
 
   // Ratchet: fixtures whose scenario.json declares a kind the loader does not
@@ -251,24 +251,24 @@ describe('every shipped fixture loads (exhaustive guard)', () => {
 
 describe('shipped scenarios load cleanly', () => {
   test('fresh-install loads from default fixtures root', () => {
-    delete process.env.GBRAIN_CLAW_SCENARIOS_DIR;
+    delete process.env.TENX_CLAW_SCENARIOS_DIR;
     try {
       const cfg = loadScenario('fresh-install');
       expect(cfg.kind).toBe('fresh-install');
       expect(cfg.expectedPhases.length).toBeGreaterThan(0);
     } finally {
-      process.env.GBRAIN_CLAW_SCENARIOS_DIR = root;
+      process.env.TENX_CLAW_SCENARIOS_DIR = root;
     }
   });
 
   test('upgrade-from-v0.18 loads from default fixtures root', () => {
-    delete process.env.GBRAIN_CLAW_SCENARIOS_DIR;
+    delete process.env.TENX_CLAW_SCENARIOS_DIR;
     try {
       const cfg = loadScenario('upgrade-from-v0.18');
       expect(cfg.kind).toBe('upgrade');
       expect(cfg.fromVersion).toBe('0.18.0');
     } finally {
-      process.env.GBRAIN_CLAW_SCENARIOS_DIR = root;
+      process.env.TENX_CLAW_SCENARIOS_DIR = root;
     }
   });
 });

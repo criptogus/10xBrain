@@ -5,7 +5,7 @@
  * the founder of X") parsed as non-relational, so the arm never ran.
  *
  * These are DEVELOPMENT paraphrases written for this test. The frozen
- * held-out paraphrase split in gbrain-evals is deliberately not mirrored.
+ * held-out paraphrase split in tenxbrain-evals is deliberately not mirrored.
  */
 import { describe, test, expect } from 'bun:test';
 import { parseRelationalQuery, KNOWN_LINK_TYPES, type RelationalKind, type RelationDirection } from '../src/core/search/relational-intent.ts';

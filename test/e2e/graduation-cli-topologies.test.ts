@@ -7,22 +7,22 @@
  */
 import { describe, expect, test } from 'bun:test';
 import postgres from '#postgres';
-import { DATABASE_URL, emptyTarget, gbrain, graduationTest, graduationTestIf, hostedRoleTarget, passwordOf, pooledUrl } from '../helpers/graduation-e2e.ts';
+import { DATABASE_URL, emptyTarget, tenxbrain, graduationTest, graduationTestIf, hostedRoleTarget, passwordOf, pooledUrl } from '../helpers/graduation-e2e.ts';
 import { useGraduationCases } from '../helpers/graduation-cli-cases.ts';
 import { expectGraduated, planAndRun } from '../helpers/graduation-scenarios.ts';
 
 const { cleanups, fresh } = useGraduationCases();
 
 describe.skipIf(!DATABASE_URL)('graduation: connection topologies', () => {
-  graduationTestIf(!process.env.GBRAIN_PGBOUNCER_URL)('through transaction-mode PgBouncer with DDL on the direct route', async () => {
+  graduationTestIf(!process.env.TENX_PGBOUNCER_URL)('through transaction-mode PgBouncer with DDL on the direct route', async () => {
     // #10430: the pooler may front another server than DATABASE_URL (ci-local shards 2-4), so the target lives behind
     // it: created on its direct route, reached pooled for traffic and direct for DDL.
-    const target = await emptyTarget(process.env.GBRAIN_PGBOUNCER_DIRECT_URL || DATABASE_URL);
+    const target = await emptyTarget(process.env.TENX_PGBOUNCER_DIRECT_URL || DATABASE_URL);
     cleanups.push(() => target.close());
     const c = await fresh('pgbouncer', target);
     const pooled = pooledUrl(c.target)!;
-    const { argv, env } = await planAndRun(c, { url: pooled, env: { GBRAIN_DIRECT_DATABASE_URL: c.target.url } });
-    const run = await gbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
+    const { argv, env } = await planAndRun(c, { url: pooled, env: { TENX_DIRECT_DATABASE_URL: c.target.url } });
+    const run = await tenxbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
     expect({ code: run.code, stderr: run.code === 0 ? '' : run.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
     await expectGraduated(c, 'pgbouncer');
   }, 900_000);
@@ -53,7 +53,7 @@ describe.skipIf(!DATABASE_URL)('graduation: connection topologies', () => {
     const hosted = await hostedRoleTarget();
     const c = await fresh('hosted-role', hosted);
     const { argv, env } = await planAndRun(c, { url: hosted.url });
-    const run = await gbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
+    const run = await tenxbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
     expect({ code: run.code, stderr: run.code === 0 ? '' : run.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
     expect(JSON.stringify(run.json)).toContain('disable_trigger');
     await expectGraduated(c, 'hosted role');
@@ -68,7 +68,7 @@ describe.skipIf(!DATABASE_URL)('graduation: connection topologies', () => {
   graduationTest('--trigger-bypass disable-trigger is honoured on a superuser target and recorded', async () => {
     const c = await fresh('forced-bypass');
     const { argv, env } = await planAndRun(c, { extra: ['--trigger-bypass', 'disable-trigger'] });
-    const run = await gbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
+    const run = await tenxbrain(argv, { home: c.fx.home, env, timeoutMs: 900_000 });
     expect(run.code).toBe(0);
     expect(JSON.stringify(run.json)).toContain('disable_trigger');
     await expectGraduated(c, 'forced disable-trigger');

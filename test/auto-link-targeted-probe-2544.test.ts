@@ -106,7 +106,7 @@ describe('#2544 — auto-link behavior through put_page (targeted probe)', () =>
     // Real writable dir: #3935 (absorbed this wave) makes put_page throw
     // storage_error on a failed write-through, so a fake path would fail the
     // put before scoped resolution is ever exercised.
-    const sourceBDir = mkdtempSync(join(tmpdir(), 'gbrain-2544-source-b-'));
+    const sourceBDir = mkdtempSync(join(tmpdir(), 'tenxbrain-2544-source-b-'));
     await engine.executeRaw(
       `INSERT INTO sources (id, name, local_path, config, created_at)
        VALUES ('source-b', 'source-b', '${sourceBDir.replace(/'/g, "''")}', '{}'::jsonb, NOW())

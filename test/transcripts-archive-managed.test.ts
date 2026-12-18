@@ -41,7 +41,7 @@ beforeEach(async () => {
   await engine.setConfig(ARCHIVE_TIMEZONE_KEY, 'UTC');
   await setArchiveEnabled(engine, true);
   await engine.executeRaw('UPDATE persistence_brain SET enabled = true WHERE singleton = 1');
-  await withEnv({ GBRAIN_HOME: dir }, () => registerLocalWriter(engine, 'cli'));
+  await withEnv({ TENX_HOME: dir }, () => registerLocalWriter(engine, 'cli'));
   return () => rmSync(dir, { recursive: true, force: true });
 });
 
@@ -51,7 +51,7 @@ const readers = () => [staticReader('codex', [conversation('codex', 'rollout-man
 ])])];
 
 async function archive() {
-  return withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  return withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     return runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-03', readers: readers(),
       makeContext: source => makeContext(engine, { source, dry_run: false }), now: new Date('2026-10-10T00:00:00Z') });
   });

@@ -4,5 +4,5 @@
   "scenario": "pure-routine",
   "expected_triage": "low",
   "label_source": "upstream-gold",
-  "upstream": "garrytan/gbrain-evals eval/data/transcript-distill-v1 (MIT; synthetic, generator claude-opus-4-5)"
+  "upstream": "garrytan/tenxbrain-evals eval/data/transcript-distill-v1 (MIT; synthetic, generator claude-opus-4-5)"
 }

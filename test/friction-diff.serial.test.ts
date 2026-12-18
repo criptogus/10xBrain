@@ -1,8 +1,8 @@
 /**
- * gbrain friction diff — cross-run comparison tests (Phase E).
+ * tenxbrain friction diff — cross-run comparison tests (Phase E).
  *
  * Zero-binary: exercises runFriction dispatch + the exported diff helpers
- * directly against a tmp GBRAIN_HOME, same conventions as friction-cli.test.ts.
+ * directly against a tmp TENX_HOME, same conventions as friction-cli.test.ts.
  *
  * Spec anchors (plan Phase E + adversarial gate): identity is (kind, phase,
  * normalized message prefix — digits collapsed) with severity EXCLUDED (it is
@@ -20,8 +20,8 @@ import { runFriction, computeFrictionDiff, resolveRunSpec } from '../src/command
 import { logFriction, frictionFile } from '../src/core/friction.ts';
 import type { FrictionSeverity } from '../src/core/friction.ts';
 
-const ORIG_HOME = process.env.GBRAIN_HOME;
-const ORIG_RUN_ID = process.env.GBRAIN_FRICTION_RUN_ID;
+const ORIG_HOME = process.env.TENX_HOME;
+const ORIG_RUN_ID = process.env.TENX_FRICTION_RUN_ID;
 let tmp: string;
 let stdoutLines: string[];
 let stderrLines: string[];
@@ -31,8 +31,8 @@ let origConsoleError: typeof console.error;
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'friction-diff-'));
-  process.env.GBRAIN_HOME = tmp;
-  delete process.env.GBRAIN_FRICTION_RUN_ID;
+  process.env.TENX_HOME = tmp;
+  delete process.env.TENX_FRICTION_RUN_ID;
   stdoutLines = [];
   stderrLines = [];
   origStdoutWrite = process.stdout.write.bind(process.stdout);
@@ -44,8 +44,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  process.env.GBRAIN_HOME = ORIG_HOME;
-  if (ORIG_RUN_ID !== undefined) process.env.GBRAIN_FRICTION_RUN_ID = ORIG_RUN_ID;
+  process.env.TENX_HOME = ORIG_HOME;
+  if (ORIG_RUN_ID !== undefined) process.env.TENX_FRICTION_RUN_ID = ORIG_RUN_ID;
   rmSync(tmp, { recursive: true, force: true });
   process.stdout.write = origStdoutWrite;
   console.log = origConsoleLog;
@@ -270,14 +270,14 @@ describe('compatibility banner', () => {
     expect(out).toContain('upgrade-from-v0.18');
   });
 
-  test('banner carries agent, scenario, and gbrain version from the start markers', () => {
+  test('banner carries agent, scenario, and tenxbrain version from the start markers', () => {
     startMarker('meta-a', { agent: 'hermes', scenario: 'fresh-install' });
     startMarker('meta-b', { agent: 'openclaw', scenario: 'fresh-install' });
     const { parsed } = diffJson('meta-a', 'meta-b');
     expect(parsed.banner.base.agent).toBe('hermes');
     expect(parsed.banner.compare.agent).toBe('openclaw');
     expect(parsed.banner.base.scenario).toBe('fresh-install');
-    expect(typeof parsed.banner.base.gbrain_version).toBe('string');
+    expect(typeof parsed.banner.base.tenxbrain_version).toBe('string');
     // Same version on both sides (same process) → no version warning.
     expect(parsed.banner.warnings).toEqual([]);
   });

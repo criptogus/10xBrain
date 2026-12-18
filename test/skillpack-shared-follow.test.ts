@@ -8,17 +8,17 @@ import { declarePersistenceProtocol } from '../src/core/persistence/protocol.ts'
 import { setSharedSkillPolicy } from '../src/core/shared-skills/policy.ts';
 import { privateWrite, sha256 } from '../src/core/agent-install/state.ts';
 import { withEnv } from './helpers/with-env.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
-let root: string, engine: PGLiteEngine, config: GBrainConfig;
-const env = () => ({ GBRAIN_HOME: root, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: 'default', DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined });
+let root: string, engine: PGLiteEngine, config: TenxBrainConfig;
+const env = () => ({ TENX_HOME: root, TENX_BRAIN_ID: 'host', TENX_SOURCE: 'default', DATABASE_URL: undefined, TENX_DATABASE_URL: undefined });
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-bridge-follow-'));
-  config = { engine: 'pglite', database_path: join(root, '.gbrain', 'brain.pglite'), mcp: { publish_skills: true } };
-  privateWrite(join(root, '.gbrain', 'config.json'), JSON.stringify(config));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-bridge-follow-'));
+  config = { engine: 'pglite', database_path: join(root, '.tenxbrain', 'brain.pglite'), mcp: { publish_skills: true } };
+  privateWrite(join(root, '.tenxbrain', 'config.json'), JSON.stringify(config));
   engine = new PGLiteEngine(); await engine.connect(config); await engine.initSchema();
   await engine.transaction(async tx => {
-    await declarePersistenceProtocol(tx); await tx.executeRaw("SELECT set_config('gbrain.writer_quiesced','true',true)");
+    await declarePersistenceProtocol(tx); await tx.executeRaw("SELECT set_config('tenxbrain.writer_quiesced','true',true)");
     await tx.executeRaw('UPDATE persistence_brain SET enabled=true,skill_bundles_enabled=true,writer_protocol_floor=2 WHERE singleton=1');
   });
   await withEnv(env(), () => setSharedSkillPolicy({ engine, config, sourceId: 'default', remote: false, dryRun: false,
@@ -36,7 +36,7 @@ test('new managed bridge installs the common native router after explicit follow
   expect(installed.native).toBe('unverified'); expect(installed.source_id).toBe('default');
   expect(readFileSync(installed.native_router_path, 'utf8')).toContain(installed.launcher);
   expect(readFileSync(installed.native_router_path, 'utf8')).toContain('sync-brain-skills');
-  expect(readFileSync(installed.launcher, 'utf8')).toContain("export GBRAIN_SOURCE=default");
+  expect(readFileSync(installed.launcher, 'utf8')).toContain("export TENX_SOURCE=default");
   expect(readFileSync(join(dest, 'unrelated', 'SKILL.md'), 'utf8')).toBe('User identity and unrelated skill');
   const again = await withEnv(env(), () => installSharedBrainBridge({ engine, config, harness: 'codex', dest }));
   expect(again?.status).toBe('restart_required');
@@ -58,7 +58,7 @@ test('copied legacy bodies require safe explicit migration even with follow appr
   const dest = join(root, 'old-copy'); mkdirSync(join(dest, 'recall'), { recursive: true });
   writeFileSync(join(dest, 'recall', 'SKILL.md'), 'owned legacy content');
   const statePath = join(root, 'legacy-ledger.json');
-  writeFileSync(statePath, JSON.stringify({ schema_version: 'gbrain-skillpack-bridge-v1', entries: [{ harness: 'opencode', dest,
+  writeFileSync(statePath, JSON.stringify({ schema_version: 'tenxbrain-skillpack-bridge-v1', entries: [{ harness: 'opencode', dest,
     written: { recall: { mode: 'stub', files: { 'recall/SKILL.md': sha256('owned legacy content') } } } }] }));
   const result = await withEnv(env(), () => installSharedBrainBridge({ engine, config, harness: 'opencode', dest, statePath, policy: 'follow' }));
   expect(result?.reason).toBe('legacy_skill_migration_required');

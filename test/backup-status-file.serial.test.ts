@@ -7,7 +7,7 @@
  * spawn debounce, and the CLI startup-rail helper.
  *
  * Uses the module's __set...ForTests seams pointed at files under a mkdtemp
- * dir; never touches the real ~/.gbrain. No engine.
+ * dir; never touches the real ~/.tenxbrain. No engine.
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -50,11 +50,11 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 const ENV_KEYS = [
-  'GBRAIN_HOME',
-  'GBRAIN_BACKUP_CHECK',
-  'GBRAIN_BACKUP_CHECK_DAYS',
-  'GBRAIN_SKIP_STARTUP_HOOKS',
-  'GBRAIN_FORCE_BACKUP_NAG',
+  'TENX_HOME',
+  'TENX_BACKUP_CHECK',
+  'TENX_BACKUP_CHECK_DAYS',
+  'TENX_SKIP_STARTUP_HOOKS',
+  'TENX_FORCE_BACKUP_NAG',
   'NODE_ENV',
 ] as const;
 
@@ -68,11 +68,11 @@ beforeEach(() => {
   saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   // Clear the backup knobs; leave NODE_ENV as-is (bun test sets it).
-  delete process.env.GBRAIN_BACKUP_CHECK;
-  delete process.env.GBRAIN_BACKUP_CHECK_DAYS;
-  delete process.env.GBRAIN_SKIP_STARTUP_HOOKS;
-  delete process.env.GBRAIN_FORCE_BACKUP_NAG;
-  process.env.GBRAIN_HOME = tmp; // config reads resolve to <tmp>/.gbrain/config.json
+  delete process.env.TENX_BACKUP_CHECK;
+  delete process.env.TENX_BACKUP_CHECK_DAYS;
+  delete process.env.TENX_SKIP_STARTUP_HOOKS;
+  delete process.env.TENX_FORCE_BACKUP_NAG;
+  process.env.TENX_HOME = tmp; // config reads resolve to <tmp>/.tenxbrain/config.json
   statusPath = join(tmp, 'backup-status.json');
   nagPath = join(tmp, 'backup-nag-state.json');
   __setBackupStatusPathForTests(statusPath);
@@ -92,7 +92,7 @@ afterEach(() => {
 });
 
 function writeConfig(cfg: Record<string, unknown>): void {
-  const dir = join(tmp, '.gbrain');
+  const dir = join(tmp, '.tenxbrain');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ engine: 'pglite', ...cfg }));
 }
@@ -111,7 +111,7 @@ function makeStatus(overrides: Partial<BackupStatus> = {}): BackupStatus {
   const base: BackupStatus = {
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: '2026-01-05T12:00:00.000Z',
-    gbrain_version: '0.0.0-test',
+    tenxbrain_version: '0.0.0-test',
     interval_days: 30,
     computed_by: 'cli',
     overall: no_remote > 0 ? 'warn' : 'ok',
@@ -166,7 +166,7 @@ describe('loadBackupStatus / saveBackupStatus', () => {
 
   test('unknown schema_version -> null', () => {
     const s = makeStatus();
-    writeFileSync(statusPath, JSON.stringify({ ...s, schema_version: 'gbrain-backup-status-v999' }));
+    writeFileSync(statusPath, JSON.stringify({ ...s, schema_version: 'tenxbrain-backup-status-v999' }));
     expect(loadBackupStatus()).toBeNull();
   });
 
@@ -183,7 +183,7 @@ describe('loadBackupStatus / saveBackupStatus', () => {
   test('missing or malformed totals block -> null (renderers dereference totals un-guarded)', () => {
     const s = makeStatus();
     // Schema-valid JSON with the totals block REMOVED must read as absent,
-    // not crash `gbrain backup status`.
+    // not crash `tenxbrain backup status`.
     const { totals: _dropped, ...withoutTotals } = s;
     writeFileSync(statusPath, JSON.stringify(withoutTotals));
     expect(loadBackupStatus()).toBeNull();
@@ -263,13 +263,13 @@ describe('backupIntervalMs', () => {
     expect(backupIntervalMs()).toBe(30 * DAY);
   });
 
-  test('env GBRAIN_BACKUP_CHECK_DAYS=7 -> 7 days', () => {
-    process.env.GBRAIN_BACKUP_CHECK_DAYS = '7';
+  test('env TENX_BACKUP_CHECK_DAYS=7 -> 7 days', () => {
+    process.env.TENX_BACKUP_CHECK_DAYS = '7';
     expect(backupIntervalMs()).toBe(7 * DAY);
   });
 
   test('DAYS=0 is clamped to the default (invalid, NOT always-stale)', () => {
-    process.env.GBRAIN_BACKUP_CHECK_DAYS = '0';
+    process.env.TENX_BACKUP_CHECK_DAYS = '0';
     expect(backupIntervalMs()).toBe(30 * DAY);
     // A fresh cache stays fresh under DAYS=0 — the clamp prevents always-stale.
     const now = Date.parse('2026-06-15T00:00:00.000Z');
@@ -280,7 +280,7 @@ describe('backupIntervalMs', () => {
   test('config backup.check_interval_days honored; env wins over config', () => {
     writeConfig({ backup: { check_interval_days: 2 } });
     expect(backupIntervalMs()).toBe(2 * DAY);
-    process.env.GBRAIN_BACKUP_CHECK_DAYS = '7';
+    process.env.TENX_BACKUP_CHECK_DAYS = '7';
     expect(backupIntervalMs()).toBe(7 * DAY);
   });
 });
@@ -292,21 +292,21 @@ describe('backupCheckDisabled', () => {
     expect(backupCheckDisabled()).toBe(false);
   });
 
-  test('env GBRAIN_BACKUP_CHECK=0 -> true', () => {
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+  test('env TENX_BACKUP_CHECK=0 -> true', () => {
+    process.env.TENX_BACKUP_CHECK = '0';
     expect(backupCheckDisabled()).toBe(true);
   });
 
-  test("env GBRAIN_BACKUP_CHECK 'false' / 'off' (case-insensitive, trimmed) -> true", () => {
+  test("env TENX_BACKUP_CHECK 'false' / 'off' (case-insensitive, trimmed) -> true", () => {
     for (const v of ['false', 'off', 'FALSE', 'Off', ' false ']) {
-      process.env.GBRAIN_BACKUP_CHECK = v;
+      process.env.TENX_BACKUP_CHECK = v;
       expect(backupCheckDisabled()).toBe(true);
     }
   });
 
-  test("env GBRAIN_BACKUP_CHECK '1' / 'true' / '' do NOT disable", () => {
+  test("env TENX_BACKUP_CHECK '1' / 'true' / '' do NOT disable", () => {
     for (const v of ['1', 'true', 'on', '']) {
-      process.env.GBRAIN_BACKUP_CHECK = v;
+      process.env.TENX_BACKUP_CHECK = v;
       expect(backupCheckDisabled()).toBe(false);
     }
   });
@@ -401,7 +401,7 @@ describe('backupVerdictVersion', () => {
 describe('backupNagGate', () => {
   test('ok verdict -> hidden; disabled -> hidden even on warn', () => {
     expect(backupNagGate('cli', okStatus(), Date.parse('2026-03-01T00:00:00Z')).show).toBe(false);
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_BACKUP_CHECK = '0';
     expect(backupNagGate('cli', makeStatus(), Date.parse('2026-03-01T00:00:00Z')).show).toBe(false);
   });
 
@@ -521,7 +521,7 @@ describe('backupNagReadOnlyConsult', () => {
 
   test('ok verdict / disabled -> false', () => {
     expect(backupNagReadOnlyConsult(okStatus(), now)).toBe(false);
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_BACKUP_CHECK = '0';
     expect(backupNagReadOnlyConsult(makeStatus(), now)).toBe(false);
   });
 
@@ -580,13 +580,13 @@ describe('backupSpawnDue / recordBackupSpawn', () => {
 
 describe('maybeEmitBackupNag', () => {
   test('warn cache + non-skip command emits the machine marker + human line and records', () => {
-    process.env.GBRAIN_FORCE_BACKUP_NAG = '1';
+    process.env.TENX_FORCE_BACKUP_NAG = '1';
     saveBackupStatus(makeStatus());
     const c = collect();
     maybeEmitBackupNag('search', {}, c.write);
     // stderr is not a TTY under redirected test runs -> machine marker first.
     expect(c.lines.some((l) => l === 'BACKUP_LOCAL_ONLY 2\n')).toBe(true);
-    const human = c.lines.find((l) => l.startsWith('gbrain backup check: '));
+    const human = c.lines.find((l) => l.startsWith('tenxbrain backup check: '));
     expect(human).toBeDefined();
     expect(human!).toContain("aren't on any git remote");
     // Recorded: nag state exists and counted one impression.
@@ -600,7 +600,7 @@ describe('maybeEmitBackupNag', () => {
   });
 
   test('skip-set commands emit nothing and record nothing', () => {
-    process.env.GBRAIN_FORCE_BACKUP_NAG = '1';
+    process.env.TENX_FORCE_BACKUP_NAG = '1';
     saveBackupStatus(makeStatus());
     for (const cmd of ['serve', 'backup', 'doctor', 'advisor', 'call', 'jobs', 'hook', 'upgrade']) {
       expect(BACKUP_CLI_NAG_SKIP.has(cmd)).toBe(true);
@@ -616,7 +616,7 @@ describe('maybeEmitBackupNag', () => {
   });
 
   test('quiet opt emits nothing', () => {
-    process.env.GBRAIN_FORCE_BACKUP_NAG = '1';
+    process.env.TENX_FORCE_BACKUP_NAG = '1';
     saveBackupStatus(makeStatus());
     const c = collect();
     maybeEmitBackupNag('search', { quiet: true }, c.write);
@@ -624,9 +624,9 @@ describe('maybeEmitBackupNag', () => {
     expect(existsSync(nagPath)).toBe(false);
   });
 
-  test('GBRAIN_SKIP_STARTUP_HOOKS set -> nothing', () => {
-    process.env.GBRAIN_FORCE_BACKUP_NAG = '1';
-    process.env.GBRAIN_SKIP_STARTUP_HOOKS = '1';
+  test('TENX_SKIP_STARTUP_HOOKS set -> nothing', () => {
+    process.env.TENX_FORCE_BACKUP_NAG = '1';
+    process.env.TENX_SKIP_STARTUP_HOOKS = '1';
     saveBackupStatus(makeStatus());
     const c = collect();
     maybeEmitBackupNag('search', {}, c.write);
@@ -634,8 +634,8 @@ describe('maybeEmitBackupNag', () => {
   });
 
   test('disabled -> nothing (stale warn cache goes silent)', () => {
-    process.env.GBRAIN_FORCE_BACKUP_NAG = '1';
-    process.env.GBRAIN_BACKUP_CHECK = '0';
+    process.env.TENX_FORCE_BACKUP_NAG = '1';
+    process.env.TENX_BACKUP_CHECK = '0';
     saveBackupStatus(makeStatus());
     const c = collect();
     maybeEmitBackupNag('search', {}, c.write);
@@ -643,7 +643,7 @@ describe('maybeEmitBackupNag', () => {
   });
 
   test('ok cache -> nothing; missing cache -> nothing', () => {
-    process.env.GBRAIN_FORCE_BACKUP_NAG = '1';
+    process.env.TENX_FORCE_BACKUP_NAG = '1';
     saveBackupStatus(okStatus());
     const c = collect();
     maybeEmitBackupNag('search', {}, c.write);
@@ -654,9 +654,9 @@ describe('maybeEmitBackupNag', () => {
     expect(c2.lines).toEqual([]);
   });
 
-  test("NODE_ENV=test without GBRAIN_FORCE_BACKUP_NAG -> early return (test-suite guard)", () => {
+  test("NODE_ENV=test without TENX_FORCE_BACKUP_NAG -> early return (test-suite guard)", () => {
     process.env.NODE_ENV = 'test';
-    delete process.env.GBRAIN_FORCE_BACKUP_NAG;
+    delete process.env.TENX_FORCE_BACKUP_NAG;
     saveBackupStatus(makeStatus());
     const c = collect();
     maybeEmitBackupNag('search', {}, c.write);
@@ -681,7 +681,7 @@ describe('fail-open + atomicity', () => {
   });
 
   test('unknown nag-state schema -> empty state (fail-open load)', () => {
-    writeFileSync(nagPath, JSON.stringify({ schema_version: 'gbrain-backup-nag-v999', entries: [{}] }));
+    writeFileSync(nagPath, JSON.stringify({ schema_version: 'tenxbrain-backup-nag-v999', entries: [{}] }));
     const state = loadBackupNagState();
     expect(state.entries).toEqual([]);
   });
@@ -690,7 +690,7 @@ describe('fail-open + atomicity', () => {
     const s = makeStatus();
     saveBackupStatus(s);
     // Simulate a writer killed between writeFileSync(tmp) and renameSync.
-    writeFileSync(`${statusPath}.tmp-99999`, '{"schema_version":"gbrain-ba'); // truncated JSON
+    writeFileSync(`${statusPath}.tmp-99999`, '{"schema_version":"tenxbrain-ba'); // truncated JSON
     expect(loadBackupStatus()).toEqual(s); // real file wins; tmp never consulted
     // And with ONLY the orphaned partial present, load sees a missing file.
     rmSync(statusPath);

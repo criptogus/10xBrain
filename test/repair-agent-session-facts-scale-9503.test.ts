@@ -1,10 +1,10 @@
 /**
- * #9503: `gbrain repair agent-session-facts` and doctor `agent_session_facts` on a brain whose facts table is large.
+ * #9503: `tenxbrain repair agent-session-facts` and doctor `agent_session_facts` on a brain whose facts table is large.
  *
  * Protects: owner twins are looked up only for facts of suspect sessions, each through the fingerprint index, so the
  * fingerprint work stays the same when the brain gains facts the preview never lists (on a brain with about 140k facts
  * the old per-fact table scan ran past the 5 minute statement timeout); the owner-twin classification is unchanged.
- * The test counts fingerprint evaluations with a counting copy of gbrain_fact_fingerprint that returns the same hash, and
+ * The test counts fingerprint evaluations with a counting copy of tenxbrain_fact_fingerprint that returns the same hash, and
  * prices sequential scans out so a table this small takes the index path the planner picks on a real-size brain. The
  * take lookup groups contributing facts in one pass over the table instead of scanning it once per take, and reads only
  * the listed sources' facts, so its cost does not grow with facts in other sources.
@@ -34,9 +34,9 @@ describe('agent-session-facts classification cost follows the suspect facts (#95
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw('CREATE SEQUENCE fingerprint_calls');
     await engine.executeRaw('SET enable_seqscan = off');
-    await engine.executeRaw(`CREATE OR REPLACE FUNCTION gbrain_fact_fingerprint(claim TEXT) RETURNS TEXT LANGUAGE plpgsql IMMUTABLE STRICT AS $fn$
-      BEGIN PERFORM nextval('public.fingerprint_calls'); RETURN pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(public.gbrain_fact_normalize(claim), 'UTF8')), 'hex'); END $fn$`);
-    base = mkdtempSync(join(tmpdir(), 'gbrain-agent-session-scale-'));
+    await engine.executeRaw(`CREATE OR REPLACE FUNCTION tenxbrain_fact_fingerprint(claim TEXT) RETURNS TEXT LANGUAGE plpgsql IMMUTABLE STRICT AS $fn$
+      BEGIN PERFORM nextval('public.fingerprint_calls'); RETURN pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(public.tenxbrain_fact_normalize(claim), 'UTF8')), 'hex'); END $fn$`);
+    base = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-session-scale-'));
     corpus = join(base, 'corpus');
     mkdirSync(join(corpus, 'sourced'), { recursive: true });
     writeFileSync(join(corpus, 'sess-agent.txt'), '[user]\nPlease triage the open issues for the docs lane.\n\n[assistant]\nOn it.');

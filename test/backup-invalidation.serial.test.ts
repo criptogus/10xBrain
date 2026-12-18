@@ -15,9 +15,9 @@
  *      is infeasible here. Pinned as an explicit SOURCE-TEXT contract instead
  *      (see the last describe block for why).
  *
- * Isolation: tmp HOME + GBRAIN_HOME per test, env save/restore, and the
- * __setBackupStatusPathForTests seam so the real ~/.gbrain is never touched.
- * GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1 lets the SSRF-flagged push use the file
+ * Isolation: tmp HOME + TENX_HOME per test, env save/restore, and the
+ * __setBackupStatusPathForTests seam so the real ~/.tenxbrain is never touched.
+ * TENX_GIT_ALLOW_FILE_TRANSPORT=1 lets the SSRF-flagged push use the file
  * transport (same knob as workspace-push.serial.test.ts).
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -41,7 +41,7 @@ import {
 const T = 60_000; // explicit per-test timeout — bun ignores bunfig.toml's key
 
 // #2943: env: process.env is REQUIRED — Bun snapshots env at startup, so
-// spawned git would otherwise be blind to beforeEach's HOME/GBRAIN_HOME swap.
+// spawned git would otherwise be blind to beforeEach's HOME/TENX_HOME swap.
 function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', ['-C', cwd, '-c', 'protocol.file.allow=always', ...args], {
     stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf-8', env: process.env,
@@ -50,11 +50,11 @@ function git(cwd: string, ...args: string[]): string {
 
 const ENV_KEYS = [
   'HOME',
-  'GBRAIN_HOME',
-  'GBRAIN_GIT_ALLOW_FILE_TRANSPORT',
-  'GBRAIN_ALLOW_UNVERIFIED_REMOTE',
-  'GBRAIN_GITHUB_PAT',
-  'GBRAIN_BACKUP_CHECK',
+  'TENX_HOME',
+  'TENX_GIT_ALLOW_FILE_TRANSPORT',
+  'TENX_ALLOW_UNVERIFIED_REMOTE',
+  'TENX_GITHUB_PAT',
+  'TENX_BACKUP_CHECK',
 ] as const;
 
 let root: string;
@@ -85,7 +85,7 @@ function warnStatus(): BackupStatus {
   return {
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: new Date().toISOString(),
-    gbrain_version: '0.0.0-test',
+    tenxbrain_version: '0.0.0-test',
     interval_days: 30,
     computed_by: 'cli',
     overall: 'warn',
@@ -107,7 +107,7 @@ function okStatus(over: Partial<BackupStatus['totals']> = {}): BackupStatus {
   return {
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: new Date().toISOString(),
-    gbrain_version: '0.0.0-test',
+    tenxbrain_version: '0.0.0-test',
     interval_days: 30,
     computed_by: 'cli',
     overall: 'ok',
@@ -139,12 +139,12 @@ beforeEach(() => {
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   savedExitCode = process.exitCode;
   process.env.HOME = mkdtempSync(join(root, 'home-'));
-  // CX2-8: GBRAIN_HOME is a PARENT dir → effective home is $HOME/.gbrain.
-  process.env.GBRAIN_HOME = process.env.HOME;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
-  delete process.env.GBRAIN_ALLOW_UNVERIFIED_REMOTE;
-  delete process.env.GBRAIN_GITHUB_PAT;
-  delete process.env.GBRAIN_BACKUP_CHECK;
+  // CX2-8: TENX_HOME is a PARENT dir → effective home is $HOME/.tenxbrain.
+  process.env.TENX_HOME = process.env.HOME;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
+  delete process.env.TENX_ALLOW_UNVERIFIED_REMOTE;
+  delete process.env.TENX_GITHUB_PAT;
+  delete process.env.TENX_BACKUP_CHECK;
   statusPath = join(root, 'backup-status.json');
   __setBackupStatusPathForTests(statusPath);
   makePair();
@@ -282,7 +282,7 @@ describe('sources harden — invalidation after the harden loop', () => {
 describe('bootstrap repo — recordRepoInReceipt contract (source-text pin)', () => {
   // WHY source-text and not behavior: recordRepoInReceipt is module-private
   // to src/core/bootstrap/repo.ts, and the only public path to it is the full
-  // `gbrain bootstrap repo` flow — which requires a gh binary, a GitHub-shaped
+  // `tenxbrain bootstrap repo` flow — which requires a gh binary, a GitHub-shaped
   // origin, and a repo-privacy verification ladder that cannot run in this
   // sandbox (the git shim also swallows subprocess exit codes). The REAL
   // behavior (invalidateBackupStatus deleting the cache file) is pinned above

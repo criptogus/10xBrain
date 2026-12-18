@@ -23,7 +23,7 @@ const blobOid = (content: string | Buffer) => createHash('sha1').update(`blob ${
 const sha256 = (content: string | Buffer) => createHash('sha256').update(content).digest('hex');
 
 function repo(files: Record<string, string | Buffer>, attributes?: string): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-working-level-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-working-level-'));
   dirs.push(root);
   git(root, 'init', '-q');
   git(root, 'config', 'user.email', 'writer@example.invalid');

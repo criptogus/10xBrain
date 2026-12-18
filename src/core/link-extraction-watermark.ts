@@ -2,7 +2,7 @@
  * The link-extraction freshness watermark every stale-page selector, counter
  * and publisher uses: the later of the code's `LINK_EXTRACTOR_VERSION_TS` and
  * the time the effective line-grammar behavior last changed
- * (`_internal.link_extraction_generation`, written by `gbrain config` in the
+ * (`_internal.link_extraction_generation`, written by `tenxbrain config` in the
  * same transaction as the setting). A page extracted before the watermark is
  * stale, so turning the grammar on or off re-extracts every page once and the
  * graph converges to what the current settings derive.
@@ -15,14 +15,14 @@ import { LINK_EXTRACTION_GENERATION_KEY } from './line-grammar.ts';
 
 /**
  * #6803 (D5): every `LINK_EXTRACTOR_VERSION_TS` value carries its release note, written with the code and copied into
- * the CHANGELOG at ship. A bump re-stales every page brain-wide, and a plain `gbrain extract --stale` drains a large
+ * the CHANGELOG at ship. A bump re-stales every page brain-wide, and a plain `tenxbrain extract --stale` drains a large
  * brain only a few percent per 30-minute run, so the note names the re-extraction and the command that finishes it.
  * Pinned by test/link-extractor-bump-notes.test.ts.
  */
 export const EXTRACTOR_BUMP_NOTES: Readonly<Record<string, string>> = {
   '2026-10-08T00:00:00Z': 'Link typing picks up the held-out-confirmed Q2 units (U1, U3, U4), so every page re-extracts its links once, brain-wide (zero model calls). ' +
-    'Plain `gbrain extract --stale` drains it 30 minutes per run and resumes (the cron default); `gbrain extract --stale --catch-up` finishes it in one run on the brain host ' +
-    '(about 6 h at 290K pages and 10 ms RTT; each page commits alone, safe to interrupt). `gbrain extract --stale --dry-run --json` reports `actionable: 0` when done.',
+    'Plain `tenxbrain extract --stale` drains it 30 minutes per run and resumes (the cron default); `tenxbrain extract --stale --catch-up` finishes it in one run on the brain host ' +
+    '(about 6 h at 290K pages and 10 ms RTT; each page commits alone, safe to interrupt). `tenxbrain extract --stale --dry-run --json` reports `actionable: 0` when done.',
 };
 
 /** The later of two ISO-8601 instants, returned as written (a microsecond stamp keeps its precision). */
@@ -43,11 +43,11 @@ export function linkExtractorWatermarkFor(generation: string | null | undefined)
 }
 
 /** Follow-up command for finishing link extraction with frontmatter edges enabled. */
-export const STALE_EXTRACT_WITH_FRONTMATTER_CMD = 'gbrain extract --stale --include-frontmatter';
+export const STALE_EXTRACT_WITH_FRONTMATTER_CMD = 'tenxbrain extract --stale --include-frontmatter';
 
 /** Format doctor's small-brain link-extraction backlog note from an already-computed actionable count. */
 export function formatSmallBrainBacklogNote(pending: number): string {
-  return pending ? `; ${pending} page(s) pending link extraction (gbrain extract --stale finishes them)` : '';
+  return pending ? `; ${pending} page(s) pending link extraction (tenxbrain extract --stale finishes them)` : '';
 }
 
 /** Doctor's note for a brain too small to grade: the exact link-extraction backlog, or '' when there is none. */

@@ -1,5 +1,5 @@
 /**
- * What `gbrain engine shadow start` and `gbrain engine shadow seed` record about managed storage (`start` keeps it in `state.json`, `seed` in `seed.json`).
+ * What `tenxbrain engine shadow start` and `tenxbrain engine shadow seed` record about managed storage (`start` keeps it in `state.json`, `seed` in `seed.json`).
  *
  * Shadow mode gathers evidence on managed brains too; only the swap refuses them (`engine_swap_refused` / `managed_storage`,
  * src/core/engine-swap/refusals.ts). Nothing here refuses: it reads the brain's mode once, best-effort, and returns a record

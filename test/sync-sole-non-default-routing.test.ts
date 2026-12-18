@@ -6,7 +6,7 @@
  * `sole_non_default` tier to source-resolver.ts is dead code unless
  * `runSync` actually calls the resolver in the no-explicit-source case.
  * Pre-fix at commands/sync.ts:1500-1505, the resolver was skipped when
- * neither --source nor GBRAIN_SOURCE was set, leaving sourceId undefined.
+ * neither --source nor TENX_SOURCE was set, leaving sourceId undefined.
  *
  * This test proves the wiring works end-to-end on PGLite: register one
  * non-default source, call performSync with no source arg, assert pages
@@ -25,7 +25,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
 let repoPath: string;
-// runSync records the monthly backup check under GBRAIN_HOME; a file-local home keeps that
+// runSync records the monthly backup check under TENX_HOME; a file-local home keeps that
 // (and every other state file sync writes) out of the shared per-run test home.
 let home: string;
 
@@ -40,7 +40,7 @@ async function pageCountBySource(): Promise<Record<string, number>> {
 
 describe('#1434 — runSync auto-routes to sole_non_default source', () => {
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-snd-home-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-snd-home-'));
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -53,7 +53,7 @@ describe('#1434 — runSync auto-routes to sole_non_default source', () => {
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-snd-routing-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-snd-routing-'));
     execSync('git init', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });
@@ -73,7 +73,7 @@ describe('#1434 — runSync auto-routes to sole_non_default source', () => {
     if (repoPath) rmSync(repoPath, { recursive: true, force: true });
   });
 
-  test('sole non-default source: performSync without --source routes there', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('sole non-default source: performSync without --source routes there', () => withEnv({ TENX_HOME: home }, async () => {
     // local_path is required for tier 5.5 to fire — point at the synthetic
     // git repo so resolveSourceWithTier sees one non-default source with
     // a local_path AND falls through brain_default (unset).
@@ -132,7 +132,7 @@ describe('#1434 — runSync auto-routes to sole_non_default source', () => {
     expect(stderrText).toContain('sole non-default source registered');
   }), 60_000);
 
-  test('explicit --source overrides auto-routing (no nudge)', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('explicit --source overrides auto-routing (no nudge)', () => withEnv({ TENX_HOME: home }, async () => {
     await runSources(engine, ['add', 'studiovault', '--path', repoPath, '--no-federated']);
     const { runSync } = await import('../src/commands/sync.ts');
 
@@ -170,7 +170,7 @@ describe('#1434 — runSync auto-routes to sole_non_default source', () => {
     expect(counts['default']).toBeGreaterThan(0);
   }), 60_000);
 
-  test('2+ non-default sources: no auto-route, no nudge, falls through to default', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('2+ non-default sources: no auto-route, no nudge, falls through to default', () => withEnv({ TENX_HOME: home }, async () => {
     // Both need local_path to be counted by the sole_non_default helper.
     // Pre-existing helper filters local_path IS NOT NULL.
     // secondRepo is a bare temp dir (no git init) — its content is
@@ -182,8 +182,8 @@ describe('#1434 — runSync auto-routes to sole_non_default source', () => {
     // belongs to a registered source, so this test's --repo must point at an
     // UNREGISTERED repo — otherwise the repo tier (correctly) routes to
     // studiovault and the seed_default fall-through under test never runs.
-    const secondRepo = mkdtempSync(join(tmpdir(), 'gbrain-snd-routing-second-'));
-    const unregisteredRepo = mkdtempSync(join(tmpdir(), 'gbrain-snd-routing-unreg-'));
+    const secondRepo = mkdtempSync(join(tmpdir(), 'tenxbrain-snd-routing-second-'));
+    const unregisteredRepo = mkdtempSync(join(tmpdir(), 'tenxbrain-snd-routing-unreg-'));
     execSync('git init', { cwd: unregisteredRepo, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: unregisteredRepo, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: unregisteredRepo, stdio: 'pipe' });

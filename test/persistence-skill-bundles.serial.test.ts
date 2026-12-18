@@ -29,14 +29,14 @@ import { makeGitFixture } from './helpers/git-fixture.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-skill-persistence-'));
-const oldHome = process.env.GBRAIN_HOME;
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-persistence-'));
+const oldHome = process.env.TENX_HOME;
 const fixtures: Array<{ engine: BrainEngine; root: string; binding: WorktreeBinding; close(): Promise<void> }> = [];
 const sourceId = 'bundle-example';
 let hostId: string;
 
 beforeAll(async () => {
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_HOME = home;
   hostId = localHostId();
   const engines: Array<{ engine: BrainEngine; close(): Promise<void> }> = [];
   if (backends.includes('pglite')) {
@@ -62,7 +62,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const fixture of fixtures) await fixture.close();
-  if (oldHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = oldHome;
+  if (oldHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = oldHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -223,8 +223,8 @@ describe('typed skill bundle persistence', () => {
       const effect = (await claimPersistenceEffect(f.engine, hostId))!;
       expect(effect.request_id).toBe(row.id);
       await completeEffect(f.engine, effect);
-      await expect(f.engine.executeRaw("SELECT gbrain_require_persistence_protocol(2)")).rejects.toThrow('writer_upgrade_required');
-      await f.engine.transaction(async tx => { await declarePersistenceProtocol(tx); await tx.executeRaw('SELECT gbrain_require_persistence_protocol(2)'); });
+      await expect(f.engine.executeRaw("SELECT tenxbrain_require_persistence_protocol(2)")).rejects.toThrow('writer_upgrade_required');
+      await f.engine.transaction(async tx => { await declarePersistenceProtocol(tx); await tx.executeRaw('SELECT tenxbrain_require_persistence_protocol(2)'); });
     }
   });
 
@@ -251,7 +251,7 @@ describe('typed skill bundle persistence', () => {
       expect(await renewPersistenceEffectClaim(f.engine, effect, { direct: true })).toBe(true);
       expect(await f.engine.executeRaw("SELECT claim_expires_at>now()+interval '1 minute' AS renewed FROM persistence_effects WHERE id=$1", [effect.id]))
         .toEqual([{ renewed: true }]);
-      await expect(f.engine.executeRaw('SELECT gbrain_require_persistence_protocol(2)')).rejects.toThrow('writer_upgrade_required');
+      await expect(f.engine.executeRaw('SELECT tenxbrain_require_persistence_protocol(2)')).rejects.toThrow('writer_upgrade_required');
       await advanceEffectCursor(f.engine, effect, 'notes/next');
       expect(await f.engine.executeRaw('SELECT state,execution_token,data FROM persistence_effects WHERE id=$1', [effect.id]))
         .toEqual([{ state: 'queued', execution_token: null, data: { source_scan: true, after_slug: 'notes/next', embedding_attempt_base: effect.attempts } }]);
@@ -261,7 +261,7 @@ describe('typed skill bundle persistence', () => {
       expect(await renewPersistenceEffectClaim(f.engine, effect, { direct: true })).toBe(false);
       expect(await renewPersistenceEffectClaim(f.engine, next, { direct: true })).toBe(true);
       await completeEffect(f.engine, next);
-      await expect(f.engine.executeRaw('SELECT gbrain_require_persistence_protocol(2)')).rejects.toThrow('writer_upgrade_required');
+      await expect(f.engine.executeRaw('SELECT tenxbrain_require_persistence_protocol(2)')).rejects.toThrow('writer_upgrade_required');
     }
   });
 

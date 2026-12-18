@@ -8,7 +8,7 @@
  *    install path via scripts/install.sh + #stable (never unpinned default-branch bun reinstall).
  * 4. digest-streaming-memory: defaultComputeDigest streams in bounded chunks and
  *    runBinarySelfUpdate reuses digests across attestation + signed manifest checks.
- * 5. unpack-subdir-sweep: sweepStaleStageDirs reclaims stale updater-owned .gbrain-unpack.*
+ * 5. unpack-subdir-sweep: sweepStaleStageDirs reclaims stale updater-owned .tenxbrain-unpack.*
  *    subdirectories safely (lstatSync, zero symlink traversal, preserves fresh/unexpected dirs).
  * 6. readInstalledBinaryVersion: 10s probe timeout aligned with defaultSmoke/defaultCheckVersion,
  *    distinguishing timeouts in the replace_failed error message.
@@ -58,7 +58,7 @@ import { binaryKeyRecoveryHint } from '../src/commands/upgrade.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
-const VALID_BUILDER = 'https://github.com/garrytan/gbrain/.github/workflows/release.yml@refs/heads/master';
+const VALID_BUILDER = 'https://github.com/garrytan/tenxbrain/.github/workflows/release.yml@refs/heads/master';
 
 function sha256Hex(data: string | Buffer): string {
   return createHash('sha256').update(data).digest('hex');
@@ -84,7 +84,7 @@ function makeEphemeralKey(notBeforeVersion = '0.60.810.0'): { key: ReleaseMlDsa6
 }
 
 async function withTmp<T>(fn: (dir: string) => Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst5160-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst5160-'));
   const isolatedHome = join(dir, '_isolated-home');
   mkdirSync(isolatedHome, { recursive: true });
   try {
@@ -95,9 +95,9 @@ async function withTmp<T>(fn: (dir: string) => Promise<T>): Promise<T> {
 }
 
 function buildSignedFixture(tag: string, k: { key: ReleaseMlDsa65Key; privateKeyPem: string }, rawBytes: string, archiveBytes?: string) {
-  const entries = [{ name: 'gbrain-linux-x64', sha256: sha256Hex(rawBytes) }];
+  const entries = [{ name: 'tenxbrain-linux-x64', sha256: sha256Hex(rawBytes) }];
   if (archiveBytes !== undefined) {
-    entries.push({ name: 'gbrain-linux-x64.tar.xz', sha256: sha256Hex(archiveBytes) });
+    entries.push({ name: 'tenxbrain-linux-x64.tar.xz', sha256: sha256Hex(archiveBytes) });
   }
   const sums = formatSha256Sums(entries);
   const sig = Buffer.from(
@@ -112,9 +112,9 @@ function buildSignedFixture(tag: string, k: { key: ReleaseMlDsa65Key; privateKey
     'utf8',
   );
   const assets: ReleaseAsset[] = [
-    { name: 'gbrain-linux-x64', url: 'https://example.test/gbrain-linux-x64' },
+    { name: 'tenxbrain-linux-x64', url: 'https://example.test/tenxbrain-linux-x64' },
     ...(archiveBytes !== undefined
-      ? [{ name: 'gbrain-linux-x64.tar.xz', url: 'https://example.test/gbrain-linux-x64.tar.xz' }]
+      ? [{ name: 'tenxbrain-linux-x64.tar.xz', url: 'https://example.test/tenxbrain-linux-x64.tar.xz' }]
       : []),
     { name: SHA256SUMS_ASSET_NAME, url: 'https://example.test/SHA256SUMS' },
     { name: SHA256SUMS_SIG_ASSET_NAME, url: 'https://example.test/SHA256SUMS.mldsa65.sig' },
@@ -124,7 +124,7 @@ function buildSignedFixture(tag: string, k: { key: ReleaseMlDsa65Key; privateKey
     {
       subjects: [
         {
-          name: archiveBytes !== undefined && digest === sha256Hex(archiveBytes) ? 'gbrain-linux-x64.tar.xz' : 'gbrain-linux-x64',
+          name: archiveBytes !== undefined && digest === sha256Hex(archiveBytes) ? 'tenxbrain-linux-x64.tar.xz' : 'tenxbrain-linux-x64',
           sha256: digest,
         },
       ],
@@ -147,13 +147,13 @@ describe('GST-5160 item 1: swap-lock-home-scope', () => {
       mkdirSync(homeB, { recursive: true });
       mkdirSync(roHome, { recursive: true });
       symlinkSync(binDir, linkBinDir);
-      const target = join(binDir, 'gbrain');
-      writeFileSync(target, '#!/bin/sh\necho "gbrain 0.60.810.0"\n', { mode: 0o755 });
+      const target = join(binDir, 'tenxbrain');
+      writeFileSync(target, '#!/bin/sh\necho "tenxbrain 0.60.810.0"\n', { mode: 0o755 });
 
       // Lock path must live inside the canonical target binary directory, never under HOME.
       const lockFromA = await withEnv({ HOME: homeA }, () => swapLockPathForTarget(target));
       const lockFromB = await withEnv({ HOME: homeB }, () => swapLockPathForTarget(target));
-      const lockFromLink = await withEnv({ HOME: homeB }, () => swapLockPathForTarget(join(linkBinDir, 'gbrain')));
+      const lockFromLink = await withEnv({ HOME: homeB }, () => swapLockPathForTarget(join(linkBinDir, 'tenxbrain')));
 
       expect(dirname(lockFromA)).toBe(realpathSync(binDir));
       expect(lockFromA).toBe(lockFromB);
@@ -163,7 +163,7 @@ describe('GST-5160 item 1: swap-lock-home-scope', () => {
 
       // Mutual exclusion across distinct HOME values: a lock held under HOME=homeA blocks HOME=homeB.
       const k1 = makeEphemeralKey('0.60.810.0');
-      const rawPayload = '#!/bin/sh\necho "gbrain 0.60.811.0"\n';
+      const rawPayload = '#!/bin/sh\necho "tenxbrain 0.60.811.0"\n';
       const rel = buildSignedFixture('v0.60.811.0', k1, rawPayload);
 
       const held = await acquireNativeLock(lockFromA, { timeoutMs: 500 });
@@ -231,21 +231,21 @@ describe('GST-5160 item 1: swap-lock-home-scope', () => {
       mkdirSync(home, { recursive: true });
 
       // Mount-path independence: same binary basename in two different directory paths shares the same lock basename.
-      expect(basename(swapLockPathForTarget(join(mountA, 'gbrain')))).toBe(
-        basename(swapLockPathForTarget(join(mountB, 'gbrain'))),
+      expect(basename(swapLockPathForTarget(join(mountA, 'tenxbrain')))).toBe(
+        basename(swapLockPathForTarget(join(mountB, 'tenxbrain'))),
       );
-      expect(basename(swapLockPathForTarget(join(mountA, 'gbrain')))).not.toBe(
-        basename(swapLockPathForTarget(join(mountA, 'gbrain-beta'))),
+      expect(basename(swapLockPathForTarget(join(mountA, 'tenxbrain')))).not.toBe(
+        basename(swapLockPathForTarget(join(mountA, 'tenxbrain-beta'))),
       );
 
       const k1 = makeEphemeralKey('0.60.810.0');
-      const rawPayload = '#!/bin/sh\necho "gbrain 0.60.811.0"\n';
+      const rawPayload = '#!/bin/sh\necho "tenxbrain 0.60.811.0"\n';
       const rel = buildSignedFixture('v0.60.811.0', k1, rawPayload);
 
       // Group-writable non-sticky shared prefix pre-creates lock with 0660 so co-writers in the group do not hit EACCES.
       chmodSync(sharedBin, 0o775);
-      const sharedTarget = join(sharedBin, 'gbrain');
-      writeFileSync(sharedTarget, '#!/bin/sh\necho "gbrain 0.60.810.0"\n', { mode: 0o755 });
+      const sharedTarget = join(sharedBin, 'tenxbrain');
+      writeFileSync(sharedTarget, '#!/bin/sh\necho "tenxbrain 0.60.810.0"\n', { mode: 0o755 });
       const resShared = await withEnv({ HOME: home }, () =>
         runBinarySelfUpdate(sharedTarget, {
           platform: 'linux',
@@ -274,8 +274,8 @@ describe('GST-5160 item 1: swap-lock-home-scope', () => {
       const privateBin = join(dir, 'private-bin');
       mkdirSync(privateBin, { recursive: true, mode: 0o700 });
       chmodSync(privateBin, 0o700);
-      const privateTarget = join(privateBin, 'gbrain');
-      writeFileSync(privateTarget, '#!/bin/sh\necho "gbrain 0.60.810.0"\n', { mode: 0o755 });
+      const privateTarget = join(privateBin, 'tenxbrain');
+      writeFileSync(privateTarget, '#!/bin/sh\necho "tenxbrain 0.60.810.0"\n', { mode: 0o755 });
       const privateLock = swapLockPathForTarget(privateTarget);
       writeFileSync(privateLock, '', { mode: 0o600 });
       if (process.platform !== 'win32' && typeof process.getuid === 'function' && process.getuid() !== 0) {
@@ -310,8 +310,8 @@ describe('GST-5160 item 1: swap-lock-home-scope', () => {
         // Missing lock inside an unwritable binary directory names the directory, not a nonexistent lock owner.
         const roMidBin = join(dir, 'ro-mid-bin');
         mkdirSync(roMidBin, { recursive: true, mode: 0o700 });
-        const roMidTarget = join(roMidBin, 'gbrain');
-        writeFileSync(roMidTarget, '#!/bin/sh\necho "gbrain 0.60.810.0"\n', { mode: 0o755 });
+        const roMidTarget = join(roMidBin, 'tenxbrain');
+        writeFileSync(roMidTarget, '#!/bin/sh\necho "tenxbrain 0.60.810.0"\n', { mode: 0o755 });
         try {
           const blockedDir = await withEnv({ HOME: home }, () =>
             runBinarySelfUpdate(roMidTarget, {
@@ -342,7 +342,7 @@ describe('GST-5160 item 1: swap-lock-home-scope', () => {
         }
       }
 
-      // Rollout cut-over coordination: holding the legacy ~/.gbrain/locks/binary-swap-*.lock serializes the new updater.
+      // Rollout cut-over coordination: holding the legacy ~/.tenxbrain/locks/binary-swap-*.lock serializes the new updater.
       const legacyLockPath = await withEnv({ HOME: home }, () => legacyHomeSwapLockPathForTarget(privateTarget));
       const legacyHeld = await acquireNativeLock(legacyLockPath, { timeoutMs: 500 });
       expect(legacyHeld).not.toBeNull();
@@ -366,7 +366,7 @@ describe('GST-5160 item 1: swap-lock-home-scope', () => {
         );
         expect(blockedByLegacy.ok).toBe(false);
         expect(blockedByLegacy.reason).toBe('replace_failed');
-        expect(blockedByLegacy.error).toContain('Another gbrain upgrade is currently replacing this binary');
+        expect(blockedByLegacy.error).toContain('Another tenxbrain upgrade is currently replacing this binary');
       } finally {
         await legacyHeld!.release();
       }
@@ -413,7 +413,7 @@ describe('GST-5160 item 2: --verify-published exit 2 on corrupt/incomplete publi
       writeFileSync(
         assetsJson,
         JSON.stringify({
-          assets: [{ name: 'gbrain-linux-x64', digest: `sha256:${sha256Hex('payload')}` }],
+          assets: [{ name: 'tenxbrain-linux-x64', digest: `sha256:${sha256Hex('payload')}` }],
         }),
       );
 
@@ -428,14 +428,14 @@ describe('GST-5160 item 2: --verify-published exit 2 on corrupt/incomplete publi
           '--keyring', krPath,
           '--sums', zeroSums,
           '--digests-json', assetsJson,
-          '--expected-assets', 'gbrain-linux-x64',
+          '--expected-assets', 'tenxbrain-linux-x64',
         ],
         { encoding: 'utf8' },
       );
       expect(rZeroSums.status).toBe(2);
 
       const goodSums = join(dir, 'SHA256SUMS.good');
-      writeFileSync(goodSums, formatSha256Sums([{ name: 'gbrain-linux-x64', sha256: sha256Hex('payload') }]));
+      writeFileSync(goodSums, formatSha256Sums([{ name: 'tenxbrain-linux-x64', sha256: sha256Hex('payload') }]));
       const zeroSig = join(dir, 'SHA256SUMS.mldsa65.sig.zero');
       writeFileSync(zeroSig, '');
       const rZeroSig = spawnSync(
@@ -448,7 +448,7 @@ describe('GST-5160 item 2: --verify-published exit 2 on corrupt/incomplete publi
           '--sums', goodSums,
           '--sig', zeroSig,
           '--digests-json', assetsJson,
-          '--expected-assets', 'gbrain-linux-x64',
+          '--expected-assets', 'tenxbrain-linux-x64',
         ],
         { encoding: 'utf8' },
       );
@@ -465,20 +465,20 @@ describe('GST-5160 item 2: --verify-published exit 2 on corrupt/incomplete publi
           '--keyring', krPath,
           '--sums', goodSums,
           '--digests-json', badJson,
-          '--expected-assets', 'gbrain-linux-x64',
+          '--expected-assets', 'tenxbrain-linux-x64',
         ],
         { encoding: 'utf8' },
       );
       expect(rBadJson.status).toBe(1);
 
       // Corrupt CDN download: local SHA256SUMS is 0 bytes while assets.json reports non-zero healthy SHA256SUMS -> exit 1 (abort, never repair healthy release)
-      const goodSumsBytes = formatSha256Sums([{ name: 'gbrain-linux-x64', sha256: sha256Hex('payload') }]);
+      const goodSumsBytes = formatSha256Sums([{ name: 'tenxbrain-linux-x64', sha256: sha256Hex('payload') }]);
       const healthyMetaJson = join(dir, 'healthy-meta-assets.json');
       writeFileSync(
         healthyMetaJson,
         JSON.stringify({
           assets: [
-            { name: 'gbrain-linux-x64', digest: `sha256:${sha256Hex('payload')}` },
+            { name: 'tenxbrain-linux-x64', digest: `sha256:${sha256Hex('payload')}` },
             { name: 'SHA256SUMS', size: goodSumsBytes.length, digest: `sha256:${sha256Hex(goodSumsBytes)}` },
           ],
         }),
@@ -492,7 +492,7 @@ describe('GST-5160 item 2: --verify-published exit 2 on corrupt/incomplete publi
           '--keyring', krPath,
           '--sums', zeroSums,
           '--digests-json', healthyMetaJson,
-          '--expected-assets', 'gbrain-linux-x64',
+          '--expected-assets', 'tenxbrain-linux-x64',
         ],
         { encoding: 'utf8' },
       );
@@ -505,7 +505,7 @@ describe('GST-5160 item 2: --verify-published exit 2 on corrupt/incomplete publi
         zeroMetaJson,
         JSON.stringify({
           assets: [
-            { name: 'gbrain-linux-x64', digest: `sha256:${sha256Hex('payload')}` },
+            { name: 'tenxbrain-linux-x64', digest: `sha256:${sha256Hex('payload')}` },
             { name: 'SHA256SUMS', size: 0, digest: `sha256:${sha256Hex('')}` },
           ],
         }),
@@ -519,7 +519,7 @@ describe('GST-5160 item 2: --verify-published exit 2 on corrupt/incomplete publi
           '--keyring', krPath,
           '--sums', zeroSums,
           '--digests-json', zeroMetaJson,
-          '--expected-assets', 'gbrain-linux-x64',
+          '--expected-assets', 'tenxbrain-linux-x64',
         ],
         { encoding: 'utf8' },
       );
@@ -540,10 +540,10 @@ describe('GST-5160 item 3: key-recovery-hint points at actual install path + #st
       mkdirSync(linkDir, { recursive: true });
       mkdirSync(toolsDir, { recursive: true });
 
-      const teamExe = join(teamBin, 'gbrain');
-      const stdExe = join(stdBin, 'gbrain');
-      const linkedExe = join(linkDir, 'gbrain');
-      const altExe = join(toolsDir, 'gbrain-linux-x64');
+      const teamExe = join(teamBin, 'tenxbrain');
+      const stdExe = join(stdBin, 'tenxbrain');
+      const linkedExe = join(linkDir, 'tenxbrain');
+      const altExe = join(toolsDir, 'tenxbrain-linux-x64');
       writeFileSync(teamExe, '#!/bin/sh\n', { mode: 0o755 });
       writeFileSync(stdExe, '#!/bin/sh\n', { mode: 0o755 });
       symlinkSync(stdExe, linkedExe);
@@ -561,11 +561,11 @@ describe('GST-5160 item 3: key-recovery-hint points at actual install path + #st
         reason: 'pq_key_unknown',
         targetVersion: '0.60.810.0',
       });
-      expect(stableUnknown).toContain('https://raw.githubusercontent.com/garrytan/gbrain/stable/scripts/install.sh');
+      expect(stableUnknown).toContain('https://raw.githubusercontent.com/garrytan/tenxbrain/stable/scripts/install.sh');
       expect(stableUnknown).toContain(`--no-init --prefix '${resolvedTeamBin}'`);
       expect(stableUnknown).not.toContain('--version');
-      expect(stableUnknown).toContain('github:garrytan/gbrain#stable');
-      expect(stableUnknown).not.toMatch(/github:garrytan\/gbrain(?![#])/);
+      expect(stableUnknown).toContain('github:garrytan/tenxbrain#stable');
+      expect(stableUnknown).not.toMatch(/github:garrytan\/tenxbrain(?![#])/);
 
       // Alpha unknown key resolves symlinks, never pins the rejected alpha tag, never advises raw mv/downgrade,
       // discloses install.sh's newer-alpha preservation, and quotes the exact resolved binary path on follow-up.
@@ -575,14 +575,14 @@ describe('GST-5160 item 3: key-recovery-hint points at actual install path + #st
         reason: 'pq_key_unknown',
         targetVersion: '0.60.811.0',
       });
-      expect(alphaUnknown).toContain('https://raw.githubusercontent.com/garrytan/gbrain/stable/scripts/install.sh');
+      expect(alphaUnknown).toContain('https://raw.githubusercontent.com/garrytan/tenxbrain/stable/scripts/install.sh');
       expect(alphaUnknown).toContain(`--no-init --prefix '${resolvedStdBin}'`);
       expect(alphaUnknown).toContain('keeps a newer alpha binary intact');
       expect(alphaUnknown).toContain(`'${resolvedStdExe}' upgrade --channel alpha`);
       expect(alphaUnknown).not.toContain('--version');
       expect(alphaUnknown).not.toContain('mv -f');
-      expect(alphaUnknown).toContain('github:garrytan/gbrain#stable');
-      expect(alphaUnknown).not.toMatch(/github:garrytan\/gbrain(?![#])/);
+      expect(alphaUnknown).toContain('github:garrytan/tenxbrain#stable');
+      expect(alphaUnknown).not.toMatch(/github:garrytan\/tenxbrain(?![#])/);
 
       // Revoked key must NEVER tell the user to install --version v<revoked-tag>
       const alphaRevoked = binaryKeyRecoveryHint({
@@ -593,9 +593,9 @@ describe('GST-5160 item 3: key-recovery-hint points at actual install path + #st
       });
       expect(alphaRevoked).toContain(`--no-init --prefix '${resolvedStdBin}'`);
       expect(alphaRevoked).not.toContain('--version');
-      expect(alphaRevoked).toContain('github:garrytan/gbrain#stable');
+      expect(alphaRevoked).toContain('github:garrytan/tenxbrain#stable');
 
-      // Non-canonical executable basename (gbrain-linux-x64 and gbrain.exe on Unix) is handled explicitly on both channels
+      // Non-canonical executable basename (tenxbrain-linux-x64 and tenxbrain.exe on Unix) is handled explicitly on both channels
       const nonCanonicalAlpha = binaryKeyRecoveryHint({
         execPath: altExe,
         channel: 'alpha',
@@ -603,7 +603,7 @@ describe('GST-5160 item 3: key-recovery-hint points at actual install path + #st
         targetVersion: '0.60.811.0',
       });
       expect(nonCanonicalAlpha).toContain(resolvedAltExe);
-      expect(nonCanonicalAlpha).toContain(`install ${join(resolvedToolsDir, 'gbrain')}`);
+      expect(nonCanonicalAlpha).toContain(`install ${join(resolvedToolsDir, 'tenxbrain')}`);
       expect(nonCanonicalAlpha).toContain(`'${resolvedAltExe}' upgrade --channel alpha`);
       expect(nonCanonicalAlpha).not.toContain('--version');
       expect(nonCanonicalAlpha).not.toContain('mv -f');
@@ -615,10 +615,10 @@ describe('GST-5160 item 3: key-recovery-hint points at actual install path + #st
         targetVersion: '0.60.810.0',
       });
       expect(nonCanonicalStable).toContain(resolvedAltExe);
-      expect(nonCanonicalStable).toContain('will not replace gbrain-linux-x64');
+      expect(nonCanonicalStable).toContain('will not replace tenxbrain-linux-x64');
       expect(nonCanonicalStable).not.toContain('--version');
 
-      const exeFile = join(toolsDir, 'gbrain.exe');
+      const exeFile = join(toolsDir, 'tenxbrain.exe');
       writeFileSync(exeFile, '#!/bin/sh\n', { mode: 0o755 });
       const resolvedExeFile = realpathSync(exeFile);
       const exeStable = binaryKeyRecoveryHint({
@@ -627,7 +627,7 @@ describe('GST-5160 item 3: key-recovery-hint points at actual install path + #st
         reason: 'pq_key_unknown',
         targetVersion: '0.60.810.0',
       });
-      expect(exeStable).toContain('will not replace gbrain.exe');
+      expect(exeStable).toContain('will not replace tenxbrain.exe');
       expect(exeStable).toContain(resolvedExeFile);
       const exeAlpha = binaryKeyRecoveryHint({
         execPath: exeFile,
@@ -692,7 +692,7 @@ describe('GST-5160 item 4: digest-streaming-memory', () => {
 
   test('runBinarySelfUpdate reuses computed digest across attestation and signed manifest checks (once per file, never twice)', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const k1 = makeEphemeralKey('0.60.810.0');
       const rawBytes = 'RAW_BINARY_BYTES';
@@ -747,69 +747,69 @@ describe('GST-5160 item 4: digest-streaming-memory', () => {
 });
 
 describe('GST-5160 item 5: unpack-subdir-sweep', () => {
-  test('reclaims stale updater-owned .gbrain-unpack.* subdirectories while refusing symlinks, unexpected files, and fresh unpack dirs', async () => {
+  test('reclaims stale updater-owned .tenxbrain-unpack.* subdirectories while refusing symlinks, unexpected files, and fresh unpack dirs', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-      const marker = '{"owner":"gbrain-binary-self-update","v":1}\n';
+      const marker = '{"owner":"tenxbrain-binary-self-update","v":1}\n';
 
-      // 1. Stale stage dir left by SIGKILL mid-extract with .gbrain-unpack.abc123/gbrain -> MUST be reclaimed
-      const staleMidExtract = join(dir, '.gbrain-stage-mid-extract');
-      const unpackWithBin = join(staleMidExtract, '.gbrain-unpack.abc123');
+      // 1. Stale stage dir left by SIGKILL mid-extract with .tenxbrain-unpack.abc123/tenxbrain -> MUST be reclaimed
+      const staleMidExtract = join(dir, '.tenxbrain-stage-mid-extract');
+      const unpackWithBin = join(staleMidExtract, '.tenxbrain-unpack.abc123');
       mkdirSync(unpackWithBin, { recursive: true });
-      writeFileSync(join(staleMidExtract, '.gbrain-self-update-stage'), marker);
-      writeFileSync(join(staleMidExtract, 'gbrain-linux-x64.tar.xz'), 'partial-archive');
-      writeFileSync(join(unpackWithBin, 'gbrain'), 'partial-binary');
-      utimesSync(join(unpackWithBin, 'gbrain'), twoHoursAgo, twoHoursAgo);
+      writeFileSync(join(staleMidExtract, '.tenxbrain-self-update-stage'), marker);
+      writeFileSync(join(staleMidExtract, 'tenxbrain-linux-x64.tar.xz'), 'partial-archive');
+      writeFileSync(join(unpackWithBin, 'tenxbrain'), 'partial-binary');
+      utimesSync(join(unpackWithBin, 'tenxbrain'), twoHoursAgo, twoHoursAgo);
       utimesSync(unpackWithBin, twoHoursAgo, twoHoursAgo);
       utimesSync(staleMidExtract, twoHoursAgo, twoHoursAgo);
 
-      // 2. Stale stage dir with empty .gbrain-unpack.empty1 -> MUST be reclaimed
-      const staleEmptyUnpack = join(dir, '.gbrain-stage-empty-unpack');
-      const unpackEmpty = join(staleEmptyUnpack, '.gbrain-unpack.empty1');
+      // 2. Stale stage dir with empty .tenxbrain-unpack.empty1 -> MUST be reclaimed
+      const staleEmptyUnpack = join(dir, '.tenxbrain-stage-empty-unpack');
+      const unpackEmpty = join(staleEmptyUnpack, '.tenxbrain-unpack.empty1');
       mkdirSync(unpackEmpty, { recursive: true });
-      writeFileSync(join(staleEmptyUnpack, '.gbrain-self-update-stage'), marker);
+      writeFileSync(join(staleEmptyUnpack, '.tenxbrain-self-update-stage'), marker);
       utimesSync(unpackEmpty, twoHoursAgo, twoHoursAgo);
       utimesSync(staleEmptyUnpack, twoHoursAgo, twoHoursAgo);
 
-      // 3. Stale stage dir with SYMLINKED .gbrain-unpack.evil -> outsideDir -> MUST NOT sweep & outsideDir untouched!
+      // 3. Stale stage dir with SYMLINKED .tenxbrain-unpack.evil -> outsideDir -> MUST NOT sweep & outsideDir untouched!
       const outsideDir = join(dir, 'outside-precious');
       mkdirSync(outsideDir);
-      writeFileSync(join(outsideDir, 'gbrain'), 'DO-NOT-DELETE');
-      const symlinkUnpackStage = join(dir, '.gbrain-stage-symlink-unpack');
+      writeFileSync(join(outsideDir, 'tenxbrain'), 'DO-NOT-DELETE');
+      const symlinkUnpackStage = join(dir, '.tenxbrain-stage-symlink-unpack');
       mkdirSync(symlinkUnpackStage);
-      writeFileSync(join(symlinkUnpackStage, '.gbrain-self-update-stage'), marker);
-      symlinkSync(outsideDir, join(symlinkUnpackStage, '.gbrain-unpack.evil'));
+      writeFileSync(join(symlinkUnpackStage, '.tenxbrain-self-update-stage'), marker);
+      symlinkSync(outsideDir, join(symlinkUnpackStage, '.tenxbrain-unpack.evil'));
       utimesSync(symlinkUnpackStage, twoHoursAgo, twoHoursAgo);
 
-      // 4. Stale stage dir with symlinked gbrain INSIDE .gbrain-unpack.symfile -> MUST NOT sweep & target untouched!
+      // 4. Stale stage dir with symlinked tenxbrain INSIDE .tenxbrain-unpack.symfile -> MUST NOT sweep & target untouched!
       const outsideTarget = join(dir, 'outside-file');
       writeFileSync(outsideTarget, 'KEEP-ME');
-      const symlinkGrandchildStage = join(dir, '.gbrain-stage-symlink-grandchild');
-      const unpackSymFile = join(symlinkGrandchildStage, '.gbrain-unpack.symfile');
+      const symlinkGrandchildStage = join(dir, '.tenxbrain-stage-symlink-grandchild');
+      const unpackSymFile = join(symlinkGrandchildStage, '.tenxbrain-unpack.symfile');
       mkdirSync(unpackSymFile, { recursive: true });
-      writeFileSync(join(symlinkGrandchildStage, '.gbrain-self-update-stage'), marker);
-      symlinkSync(outsideTarget, join(unpackSymFile, 'gbrain'));
+      writeFileSync(join(symlinkGrandchildStage, '.tenxbrain-self-update-stage'), marker);
+      symlinkSync(outsideTarget, join(unpackSymFile, 'tenxbrain'));
       utimesSync(unpackSymFile, twoHoursAgo, twoHoursAgo);
       utimesSync(symlinkGrandchildStage, twoHoursAgo, twoHoursAgo);
 
-      // 5. Stale stage dir with unexpected file inside .gbrain-unpack.extra -> MUST NOT sweep
-      const extraFileStage = join(dir, '.gbrain-stage-extra-in-unpack');
-      const unpackExtra = join(extraFileStage, '.gbrain-unpack.extra');
+      // 5. Stale stage dir with unexpected file inside .tenxbrain-unpack.extra -> MUST NOT sweep
+      const extraFileStage = join(dir, '.tenxbrain-stage-extra-in-unpack');
+      const unpackExtra = join(extraFileStage, '.tenxbrain-unpack.extra');
       mkdirSync(unpackExtra, { recursive: true });
-      writeFileSync(join(extraFileStage, '.gbrain-self-update-stage'), marker);
-      writeFileSync(join(unpackExtra, 'not-gbrain.txt'), 'keep');
-      utimesSync(join(unpackExtra, 'not-gbrain.txt'), twoHoursAgo, twoHoursAgo);
+      writeFileSync(join(extraFileStage, '.tenxbrain-self-update-stage'), marker);
+      writeFileSync(join(unpackExtra, 'not-tenxbrain.txt'), 'keep');
+      utimesSync(join(unpackExtra, 'not-tenxbrain.txt'), twoHoursAgo, twoHoursAgo);
       utimesSync(unpackExtra, twoHoursAgo, twoHoursAgo);
       utimesSync(extraFileStage, twoHoursAgo, twoHoursAgo);
 
-      // 6. Stale outer stage dir with a FRESH .gbrain-unpack.active (mtime = now) -> MUST NOT sweep
-      const freshUnpackStage = join(dir, '.gbrain-stage-fresh-unpack');
-      const unpackFresh = join(freshUnpackStage, '.gbrain-unpack.active');
+      // 6. Stale outer stage dir with a FRESH .tenxbrain-unpack.active (mtime = now) -> MUST NOT sweep
+      const freshUnpackStage = join(dir, '.tenxbrain-stage-fresh-unpack');
+      const unpackFresh = join(freshUnpackStage, '.tenxbrain-unpack.active');
       mkdirSync(unpackFresh, { recursive: true });
-      writeFileSync(join(freshUnpackStage, '.gbrain-self-update-stage'), marker);
-      writeFileSync(join(unpackFresh, 'gbrain'), 'actively-unpacking');
+      writeFileSync(join(freshUnpackStage, '.tenxbrain-self-update-stage'), marker);
+      writeFileSync(join(unpackFresh, 'tenxbrain'), 'actively-unpacking');
       utimesSync(freshUnpackStage, twoHoursAgo, twoHoursAgo);
 
       // Trigger sweepStaleStageDirs via runBinarySelfUpdate (fetchRelease returns null so no download occurs)
@@ -825,30 +825,30 @@ describe('GST-5160 item 5: unpack-subdir-sweep', () => {
       expect(existsSync(staleEmptyUnpack)).toBe(false);
 
       expect(existsSync(symlinkUnpackStage)).toBe(true);
-      expect(readFileSync(join(outsideDir, 'gbrain'), 'utf8')).toBe('DO-NOT-DELETE');
+      expect(readFileSync(join(outsideDir, 'tenxbrain'), 'utf8')).toBe('DO-NOT-DELETE');
 
       expect(existsSync(symlinkGrandchildStage)).toBe(true);
       expect(readFileSync(outsideTarget, 'utf8')).toBe('KEEP-ME');
 
       expect(existsSync(extraFileStage)).toBe(true);
-      expect(readFileSync(join(unpackExtra, 'not-gbrain.txt'), 'utf8')).toBe('keep');
+      expect(readFileSync(join(unpackExtra, 'not-tenxbrain.txt'), 'utf8')).toBe('keep');
 
       expect(existsSync(freshUnpackStage)).toBe(true);
-      expect(readFileSync(join(unpackFresh, 'gbrain'), 'utf8')).toBe('actively-unpacking');
+      expect(readFileSync(join(unpackFresh, 'tenxbrain'), 'utf8')).toBe('actively-unpacking');
 
       // 7. Group-writable shared prefix (0775) -> MUST NOT sweep stale unpack trees (prevents cross-user symlink-swap unlink)
       if (process.platform !== 'win32') {
         const sharedDir = join(dir, 'shared-prefix');
         mkdirSync(sharedDir, { recursive: true });
         chmodSync(sharedDir, 0o775);
-        const sharedTarget = join(sharedDir, 'gbrain');
-        writeFileSync(sharedTarget, '#!/bin/sh\necho "gbrain 0.60.810.0"\n', { mode: 0o755 });
-        const sharedStage = join(sharedDir, '.gbrain-stage-shared-stale');
-        const sharedUnpack = join(sharedStage, '.gbrain-unpack.abc');
+        const sharedTarget = join(sharedDir, 'tenxbrain');
+        writeFileSync(sharedTarget, '#!/bin/sh\necho "tenxbrain 0.60.810.0"\n', { mode: 0o755 });
+        const sharedStage = join(sharedDir, '.tenxbrain-stage-shared-stale');
+        const sharedUnpack = join(sharedStage, '.tenxbrain-unpack.abc');
         mkdirSync(sharedUnpack, { recursive: true });
-        writeFileSync(join(sharedStage, '.gbrain-self-update-stage'), marker);
-        writeFileSync(join(sharedUnpack, 'gbrain'), 'keep-in-shared');
-        utimesSync(join(sharedUnpack, 'gbrain'), twoHoursAgo, twoHoursAgo);
+        writeFileSync(join(sharedStage, '.tenxbrain-self-update-stage'), marker);
+        writeFileSync(join(sharedUnpack, 'tenxbrain'), 'keep-in-shared');
+        utimesSync(join(sharedUnpack, 'tenxbrain'), twoHoursAgo, twoHoursAgo);
         utimesSync(sharedUnpack, twoHoursAgo, twoHoursAgo);
         utimesSync(sharedStage, twoHoursAgo, twoHoursAgo);
 
@@ -858,7 +858,7 @@ describe('GST-5160 item 5: unpack-subdir-sweep', () => {
           fetchRelease: async () => null,
         });
         expect(existsSync(sharedStage)).toBe(true);
-        expect(readFileSync(join(sharedUnpack, 'gbrain'), 'utf8')).toBe('keep-in-shared');
+        expect(readFileSync(join(sharedUnpack, 'tenxbrain'), 'utf8')).toBe('keep-in-shared');
       }
     });
   });
@@ -871,11 +871,11 @@ describe('GST-5160 item 6: readInstalledBinaryVersion 10s probe timeout & timeou
 
     await withTmp(async (dir) => {
       const k1 = makeEphemeralKey('0.60.810.0');
-      const rawPayload = '#!/bin/sh\necho "gbrain 0.60.811.0"\n';
+      const rawPayload = '#!/bin/sh\necho "tenxbrain 0.60.811.0"\n';
       const rel = buildSignedFixture('v0.60.811.0', k1, rawPayload);
 
       // Hanging existing binary that ignores SIGTERM -> MUST be hard-killed by SIGKILL before writing sentinel
-      const slowTarget = join(dir, 'gbrain-slow');
+      const slowTarget = join(dir, 'tenxbrain-slow');
       const survivedSentinel = join(dir, 'term-ignored-survived');
       writeFileSync(
         slowTarget,
@@ -903,8 +903,8 @@ describe('GST-5160 item 6: readInstalledBinaryVersion 10s probe timeout & timeou
       expect(existsSync(survivedSentinel)).toBe(false);
 
       // Broken (non-timeout) existing binary -> replace_failed WITHOUT claiming a timeout
-      const brokenTarget = join(dir, 'gbrain-broken');
-      writeFileSync(brokenTarget, '#!/bin/sh\necho "not gbrain"\n', { mode: 0o755 });
+      const brokenTarget = join(dir, 'tenxbrain-broken');
+      writeFileSync(brokenTarget, '#!/bin/sh\necho "not tenxbrain"\n', { mode: 0o755 });
       const resBroken = await runBinarySelfUpdate(brokenTarget, {
         platform: 'linux',
         arch: 'x64',

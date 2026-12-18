@@ -29,18 +29,18 @@ const CLI = join(REPO, 'src', 'cli.ts');
 let root: string;
 let fixtures: string;
 let gold: string;
-let cliSnapshot = process.env.GBRAIN_TEST_DEFAULT_SNAPSHOT;
+let cliSnapshot = process.env.TENX_TEST_DEFAULT_SNAPSHOT;
 
 type RunResult = { exitCode: number; stdout: string; stderr: string };
 
 function brainBenchEnv(): NodeJS.ProcessEnv {
-  const snapshot = process.env.GBRAIN_NO_SNAPSHOT === '1' ? undefined : cliSnapshot;
+  const snapshot = process.env.TENX_NO_SNAPSHOT === '1' ? undefined : cliSnapshot;
   return {
     ...process.env,
-    GBRAIN_QUIET: '1',
+    TENX_QUIET: '1',
     // Bare CLI defaults are voyage-4/1024; its parent bun test uses legacy/1536.
     // An absent default fixture falls back to cold init without a wrong-shape tar.
-    GBRAIN_PGLITE_SNAPSHOT: snapshot ? resolve(REPO, snapshot) : '',
+    TENX_PGLITE_SNAPSHOT: snapshot ? resolve(REPO, snapshot) : '',
   };
 }
 
@@ -117,7 +117,7 @@ async function runBatch(jobs: Array<[string, string[], string?]>, width = 2): Pr
 
 beforeAll(async () => {
   // Direct `bun test` invocations need the same profile as the slow-lane runner.
-  if (!cliSnapshot && process.env.GBRAIN_NO_SNAPSHOT !== '1') {
+  if (!cliSnapshot && process.env.TENX_NO_SNAPSHOT !== '1') {
     const build = Bun.spawnSync([
       process.execPath, join(REPO, 'scripts/build-pglite-snapshot.ts'), '--profile', 'default',
     ], { cwd: REPO, env: { ...process.env }, stdout: 'pipe', stderr: 'pipe' });
@@ -204,7 +204,7 @@ describe('exit contract over a multi-brain run (PGLite exitCode-hijack guard)', 
     expect(doc.cells.length).toBeGreaterThan(0);
     expect(doc.seed_failures).toEqual([]);
     expect(r.stderr).not.toContain('not a git repository');
-    if (process.env.GBRAIN_TEST_DEFAULT_SNAPSHOT && process.env.GBRAIN_NO_SNAPSHOT !== '1') {
+    if (process.env.TENX_TEST_DEFAULT_SNAPSHOT && process.env.TENX_NO_SNAPSHOT !== '1') {
       expect(r.stderr).not.toContain('embedding shape mismatch');
       expect(r.stderr).not.toContain('migration(s) applied');
     }
@@ -275,7 +275,7 @@ describe('anti-vacuous-pass + error paths (always exit 2, never 0)', () => {
   test('usage error (unknown flag): exit 2 with usage', () => {
     const r = batch['usage-error'];
     expect(r.exitCode).toBe(2);
-    expect(r.stderr).toContain('Usage: gbrain eval brainbench');
+    expect(r.stderr).toContain('Usage: tenxbrain eval brainbench');
   }, 30_000);
 
   test('seed failure (duplicate slug across seed pages in one source): exit 2, fixture named', () => {

@@ -1,7 +1,7 @@
 /**
  * #5880 — put_page warns (never rejects) when its explicit page type is not
  * declared by the write source's active schema pack. Pre-fix an ordinary
- * put_page (MCP, `gbrain put`, `gbrain call put_page`) stored any type
+ * put_page (MCP, `tenxbrain put`, `tenxbrain call put_page`) stored any type
  * silently, while capture rejected it and subagent writes normalized it.
  * The committed result now carries `type_warning` (stable code, cause, fix,
  * docs) and the caller's logger gets the same line; the page is still
@@ -19,7 +19,7 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { _resetPackCacheForTests } from '../src/core/schema-pack/registry.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-5880-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-5880-'));
 const put = operations.find((o) => o.name === 'put_page')!;
 let engine: PGLiteEngine;
 
@@ -50,7 +50,7 @@ beforeEach(async () => {
   await disposePersistenceConsumer(engine);
   await resetPgliteState(engine);
   _resetPackCacheForTests();
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
 });
 
 function ctxWithLog(remote: boolean, warns: string[]): OperationContext {
@@ -65,7 +65,7 @@ function ctxWithLog(remote: boolean, warns: string[]): OperationContext {
 }
 
 const putPage = (ctx: OperationContext, slug: string, type: string) =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, () => put.handler(ctx, {
+  withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, () => put.handler(ctx, {
     slug,
     content: `---\ntype: ${type}\ntitle: Example\n---\n\nBody text.`,
   })) as Promise<Record<string, any>>;
@@ -77,10 +77,10 @@ describe('#5880 put_page undeclared type warning', () => {
     expect(result.type_warning).toMatchObject({
       code: 'page_type_undeclared',
       type: 'meeting-transcript',
-      pack: 'gbrain-base-v2',
+      pack: 'tenxbrain-base-v2',
       docs: 'docs/architecture/schema-packs.md#undeclared-page-types',
     });
-    expect(result.type_warning.fix).toContain('gbrain schema add-type meeting-transcript');
+    expect(result.type_warning.fix).toContain('tenxbrain schema add-type meeting-transcript');
     expect(warns.some((w) => w.includes('page_type_undeclared') && w.includes('meeting-transcript'))).toBe(true);
     const [row] = await engine.executeRaw<{ type: string }>(`SELECT type FROM pages WHERE slug = 'notes/undeclared-local'`);
     expect(row.type).toBe('meeting-transcript');

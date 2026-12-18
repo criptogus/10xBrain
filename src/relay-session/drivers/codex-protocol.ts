@@ -19,8 +19,8 @@ import { RELAY_V2_MAX_UDS_PATH_BYTES, ensureVerifiedUdsDir } from '../worker-uds
 import { buildCleanHarnessEnv } from './acp-stdio.ts';
 import { locateExecutableBinary, type LocatedBinary } from './stream-helpers.ts';
 
-export const CODEX_APP_SERVER_BIN_ENV_VAR = 'GBRAIN_RELAY_V2_CODEX_APP_SERVER_BIN' as const;
-export const CODEX_APP_SERVER_SCHEMA_HASH_ENV_VAR = 'GBRAIN_RELAY_V2_CODEX_SCHEMA_HASH' as const;
+export const CODEX_APP_SERVER_BIN_ENV_VAR = 'TENX_RELAY_V2_CODEX_APP_SERVER_BIN' as const;
+export const CODEX_APP_SERVER_SCHEMA_HASH_ENV_VAR = 'TENX_RELAY_V2_CODEX_SCHEMA_HASH' as const;
 export const CODEX_APP_SERVER_DRIVER_ID = 'codex-app-server' as const;
 
 const REQUIRED_CODEX_SCHEMA_METHODS = ['thread/start', 'turn/start', 'turn/steer', 'turn/interrupt'] as const;
@@ -120,7 +120,7 @@ export function probeCodexAppServerSchema(opts: {
   timeoutMs?: number;
 }): CodexSchemaProbeResult {
   if (!opts.binary.available) return { ok: false, schemaHash: null, error: 'binary_missing' };
-  const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-codex-schema-'));
+  const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-codex-schema-'));
   try {
     if (process.platform !== 'win32') chmodSync(tmpDir, 0o700);
     const cleanEnv = buildCleanHarnessEnv({ harnessId: 'codex', baseEnv: opts.env });

@@ -40,7 +40,7 @@ let archivedChild: string;
 let archivedOnly: string;
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-3880-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-3880-'));
   activeParent = join(root, 'vault');
   archivedChild = join(activeParent, 'sub');
   archivedOnly = join(root, 'graveyard');
@@ -54,7 +54,7 @@ afterAll(() => {
 
 describe('#3880 tier-4 cwd resolution vs archived sources', () => {
   test('archived deeper registration does NOT shadow an active parent source', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const engine = stubEngine([
         { id: 'vault', local_path: activeParent },
         { id: 'old-sub', local_path: archivedChild, archived: true },
@@ -70,7 +70,7 @@ describe('#3880 tier-4 cwd resolution vs archived sources', () => {
   });
 
   test('cwd ONLY inside an archived tree still throws (explicit unavailable target)', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const engine = stubEngine([
         { id: 'vault', local_path: activeParent },
         { id: 'graveyard', local_path: archivedOnly, archived: true },

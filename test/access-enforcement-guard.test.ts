@@ -1,6 +1,6 @@
 /**
  * GBRA-218: scripts/check-remote-privacy-reads.ts fails on any read of the
- * remote-privacy hatch (GBRAIN_REMOTE_PRIVATE_PAGES) or opt-out
+ * remote-privacy hatch (TENX_REMOTE_PRIVATE_PAGES) or opt-out
  * (search.remote_private_pages) outside the resolver, and passes the live tree.
  */
 import { describe, expect, test } from 'bun:test';
@@ -16,9 +16,9 @@ describe('check-remote-privacy-reads', () => {
 
   test('every read shape outside the resolver is flagged', () => {
     const reads = [
-      "const on = process.env.GBRAIN_REMOTE_PRIVATE_PAGES === '1';",
-      "const on = process.env['GBRAIN_REMOTE_PRIVATE_PAGES'];",
-      'const { GBRAIN_REMOTE_PRIVATE_PAGES } = process.env;',
+      "const on = process.env.TENX_REMOTE_PRIVATE_PAGES === '1';",
+      "const on = process.env['TENX_REMOTE_PRIVATE_PAGES'];",
+      'const { TENX_REMOTE_PRIVATE_PAGES } = process.env;',
       "const v = await engine.getConfig('search.remote_private_pages');",
       "await engine.executeRaw(\"SELECT value FROM config WHERE key = 'search.remote_private_pages'\");",
       "await engine.executeRaw(`SELECT value FROM config WHERE key = 'search.remote_private_pages' AND ${'$'}{x}`);",
@@ -30,7 +30,7 @@ describe('check-remote-privacy-reads', () => {
 
   test('name lists, imports and prose are not reads', () => {
     const fine = [
-      "export const NAMES: readonly string[] = ['GBRAIN_REMOTE_PRIVATE_PAGES', 'GBRAIN_OTHER'];",
+      "export const NAMES: readonly string[] = ['TENX_REMOTE_PRIVATE_PAGES', 'TENX_OTHER'];",
       "import { REMOTE_PRIVATE_PAGES_KEY } from './private-visibility.ts';\nexport const KEYS = ['a', REMOTE_PRIVATE_PAGES_KEY];",
       "throw new Error('An operator sets search.remote_private_pages=visible to show private pages.');",
     ];
@@ -38,11 +38,11 @@ describe('check-remote-privacy-reads', () => {
   });
 
   test('a fixture tree with a second reader fails, and the resolver itself is exempt', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-privacy-reads-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-privacy-reads-'));
     mkdirSync(join(root, 'src/core/search'), { recursive: true });
-    writeFileSync(join(root, 'src/core/search/private-visibility.ts'), "export const on = process.env.GBRAIN_REMOTE_PRIVATE_PAGES === '1';");
+    writeFileSync(join(root, 'src/core/search/private-visibility.ts'), "export const on = process.env.TENX_REMOTE_PRIVATE_PAGES === '1';");
     expect(scan(root)).toEqual([]);
-    writeFileSync(join(root, 'src/core/page-visibility.ts'), "export const on = process.env.GBRAIN_REMOTE_PRIVATE_PAGES === '1';");
-    expect(scan(root)).toEqual([{ path: 'src/core/page-visibility.ts', line: 1, what: 'reads the env hatch GBRAIN_REMOTE_PRIVATE_PAGES' }]);
+    writeFileSync(join(root, 'src/core/page-visibility.ts'), "export const on = process.env.TENX_REMOTE_PRIVATE_PAGES === '1';");
+    expect(scan(root)).toEqual([{ path: 'src/core/page-visibility.ts', line: 1, what: 'reads the env hatch TENX_REMOTE_PRIVATE_PAGES' }]);
   });
 });

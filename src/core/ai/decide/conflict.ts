@@ -47,7 +47,7 @@ export const DEFAULT_S9_CONFLICT_BAND: Readonly<S9ConflictBand> = {
 
 /**
  * Live-calibrated S9-only cosine bands keyed by `<provider:model>@<dims>`
- * (gbrain-evals#759, 50x2 explicit + implicit contradiction benchmark:
+ * (tenxbrain-evals#759, 50x2 explicit + implicit contradiction benchmark:
  * voyage-4@1024 -> 100.0% recall, 87.0% precision, 0.971 F2;
  * text-embedding-3-large@1536 -> 100.0% recall, 95.2% precision, 0.990 F2).
  * Uncalibrated/unknown models and other widths fall back to DEFAULT_S9_CONFLICT_BAND.
@@ -215,7 +215,7 @@ function timeEvidence(f: DatedConflictFact): EvidenceItem {
 /**
  * True when `a` is older than `b`: valid_from (created_at when unknown), then created_at, then id. The sweep presents the newer fact of a pair
  * as `fact`, so a proposal always retires the older one, even when the older fact is the one being swept (a fact
- * that just gained an entity through `gbrain facts relink`).
+ * that just gained an entity through `tenxbrain facts relink`).
  */
 export function isOlderFact(a: DatedConflictFact, b: DatedConflictFact): boolean {
   const ms = (v: Date | string) => new Date(v).getTime();

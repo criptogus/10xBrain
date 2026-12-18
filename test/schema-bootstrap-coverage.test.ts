@@ -9,7 +9,7 @@
  * automatically covered on the other (dream_verdicts exists only in the
  * Postgres blob).
  *
- * Background: gbrain ships an "embedded latest schema" blob
+ * Background: tenxbrain ships an "embedded latest schema" blob
  * (`pglite-schema.ts`) for fast bootstraps, alongside a numbered migration
  * chain (`migrate.ts`) for incremental upgrades. Across 2 years and 6 schema
  * versions, every release that added a column-with-index in the schema blob
@@ -54,12 +54,12 @@ import { surfaceFileSource } from './helpers/source-surface.ts';
 // this shape).
 let savedSnapshot: string | undefined;
 beforeAll(() => {
-  savedSnapshot = process.env.GBRAIN_PGLITE_SNAPSHOT;
-  delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+  savedSnapshot = process.env.TENX_PGLITE_SNAPSHOT;
+  delete process.env.TENX_PGLITE_SNAPSHOT;
 });
 afterAll(() => {
-  if (savedSnapshot === undefined) delete process.env.GBRAIN_PGLITE_SNAPSHOT;
-  else process.env.GBRAIN_PGLITE_SNAPSHOT = savedSnapshot;
+  if (savedSnapshot === undefined) delete process.env.TENX_PGLITE_SNAPSHOT;
+  else process.env.TENX_PGLITE_SNAPSHOT = savedSnapshot;
 });
 
 // Single home for the bootstrap's source path (moved twice: #4477, then E1
@@ -218,7 +218,7 @@ const REQUIRED_BOOTSTRAP_COVERAGE: ForwardReference[] = [
   // v0.42.7 (v112) — forward-referenced by `CREATE INDEX
   // pages_links_extracted_at_idx ON pages (source_id, links_extracted_at)`.
   // Pre-v112 brains have pages without this column; bootstrap adds it before
-  // SCHEMA_SQL replay creates the index. Powers `gbrain extract --stale` + the
+  // SCHEMA_SQL replay creates the index. Powers `tenxbrain extract --stale` + the
   // `links_extraction_lag` doctor check.
   { kind: 'column', table: 'pages', column: 'links_extracted_at' },
   // v121 — referenced by the timeline event lookup and dedup indexes before
@@ -1086,7 +1086,7 @@ const COLUMN_EXEMPTIONS = new Set<string>([
   // facts.claim_metric et al: no forward-reference index in
   // PGLITE_SCHEMA_SQL, no downstream filter breaks on old brains
   // (existing callers — founder-scorecard, eval-trajectory,
-  // gbrain think trajectory injection — all defensively skip
+  // tenxbrain think trajectory injection — all defensively skip
   // NULL-metric rows in per-metric math, so event_type=NULL on old
   // brains is invisible to them). Migration is column-only, no FK,
   // no index — bootstrap probe would be pure overhead.
@@ -1113,7 +1113,7 @@ const COLUMN_EXEMPTIONS = new Set<string>([
   // inline canonical closure snapshot on every eval_candidates row. NULL by
   // default; no index in PGLITE_SCHEMA_SQL references it. Migration handles
   // both fresh installs and pre-existing brains via ADD COLUMN IF NOT EXISTS.
-  // Schema-pack codegen (scripts/generate-gbrain-base.ts) consumes the value
+  // Schema-pack codegen (scripts/generate-tenxbrain-base.ts) consumes the value
   // only via the eval-replay CLI, not via SQL filters that would force a
   // bootstrap probe.
   'eval_candidates.schema_pack_per_source',
@@ -1300,7 +1300,7 @@ const COLUMN_EXEMPTIONS = new Set<string>([
   // both schema blobs so fresh and upgraded brains share their ordinals; no
   // index in either blob references them (content_chunks_occurrence_idx is
   // migration-built), and the blob functions that read them
-  // (bump_page_generation_fn, gbrain_advance_page_revision,
+  // (bump_page_generation_fn, tenxbrain_advance_page_revision,
   // update_page_search_vector) reach them only when compiled_truth/timeline is
   // NULL, which no brain before v248 can hold; the writer guard reads
   // body_generation by key.

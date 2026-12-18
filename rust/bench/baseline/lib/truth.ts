@@ -2,7 +2,7 @@
  * Exact top-10 ground truth for the corpus queries, shared with the Rust harness through
  * `<corpus>/truth_top10.json`. The file is one JSON object:
  *
- *   { "format": "gbrain-bench-truth/1",
+ *   { "format": "tenxbrain-bench-truth/1",
  *     "fingerprint": { "k": 10, "dims": D,
  *                      "vectors": { "bytes": N, "sha256": "<hex>" },
  *                      "queries": { "bytes": N, "sha256": "<hex>" } },
@@ -22,7 +22,7 @@ import type { Corpus } from './corpus.ts';
 
 export interface TruthResult { top10: number[][]; source: 'file' | 'computed'; computeSeconds?: number; persisted: boolean }
 
-export const TRUTH_FORMAT = 'gbrain-bench-truth/1';
+export const TRUTH_FORMAT = 'tenxbrain-bench-truth/1';
 export const TRUTH_K = 10;
 
 export interface FileIdentity { bytes: number; sha256: string }

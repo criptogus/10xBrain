@@ -20,7 +20,7 @@ serves the same members, and the spend ledger reads the same record ([spend-log.
 | `brain.updateOauthClientBudget(clientId, usd)` | whether the client exists; `usd` null clears the cap. The rewritten row is checked again |
 | `brain.deleteOauthClient(clientId)` | `{ client_id, client_name }` of the row it removed in one write, or null (the engine member is `deleteOAuthClient`). It also removes the client's authorization codes ([oauth-codes.md](oauth-codes.md)) and its OAuth tokens in the same write ([oauth-tokens.md](oauth-tokens.md)), as the foreign key does on PostgreSQL |
 | `brain.oauthClientLive(clientId)` | whether a client not deleted (`deleted_at IS NULL`) has this id |
-| `brain.listUnboundClientIds()` | the ids of the clients not deleted and bound to no member (`member_id` NULL), in byte order (`ORDER BY client_id COLLATE "C"`); `gbrain access serves --owner` offers to bind each |
+| `brain.listUnboundClientIds()` | the ids of the clients not deleted and bound to no member (`member_id` NULL), in byte order (`ORDER BY client_id COLLATE "C"`); `10xbrain access serves --owner` offers to bind each |
 | `brain.setOauthClientTokenTtl(clientId, ttl)` | whether the client exists after setting its `token_ttl`; the row is checked again |
 
 TypeScript-only members: `readOauthClientColumns(probe)` in
@@ -42,7 +42,7 @@ Grant members (`src/jobs/client_grants.rs`, NAPI `families/jobs/grants.rs`; the 
 | `brain.oauthClientHoldsAuthorization(clientId)` | whether the client holds an OAuth token or an authorization code, expired ones included (first consent's check, the `EXISTS` pair of `CLIENT_GRANT_SQL.holds_authorization`) |
 
 The member binding of a client (`member_id`, `may_act_for`, the four attest columns and `reads_unscoped`, columns of the
-whole row) is read and written by the credential binding members (gbrain-store `jobs::credential_binding`), as for a
+whole row) is read and written by the credential binding members (10xbrain-store `jobs::credential_binding`), as for a
 token ([access-tokens.md](access-tokens.md) "Member binding"): `readCredentialBindingForUpdate` also returns
 `grant_types` and `confidential` (a secret hash is stored); `readLiveMember('oauth_client', id)` and
 `readMayActFor('oauth_client', id)` read the client not deleted with this id; `readAccessCredentials({ memberId })`
@@ -66,7 +66,7 @@ and `grant_repair_reasons` `{}`, `bound_max_concurrent` 1, `delegated_namespace`
 `persistence/page-visibility.ts` (`defaultSourceMemberWriter`, the client's `member_id`). The separate grant re-check in
 `authorizeWrite` calls `readOAuthClientWriteGrant`, which still refuses on Rust; it does not fall back to
 `readOauthClient` ([journal.md](journal.md)).
-`listOauthClients` serves `listClientRows` (`commands/auth-client-rows.ts`, behind `gbrain auth clients`), which picks the
+`listOauthClients` serves `listClientRows` (`commands/auth-client-rows.ts`, behind `10xbrain auth clients`), which picks the
 columns it shows out of each row, and the duplicate-name check of `src/commands/agent-register.ts`, which filters the rows by
 `client_name` and `deleted_at`; a brain from before a column returns rows without it, so the old six-step projection
 ladder is gone and the surface and source columns read as null there, as before. The listing's order is now byte order
@@ -77,7 +77,7 @@ raises the undefined-column error (42703) a SELECT of a missing column raises. `
 `rotateClientSecret` names the hash it read in `client_secret_hash_is`, so it needs no advisory lock (rotation changes no
 name) and two concurrent reissues end with one winner and one `reissue_conflict` on every engine. `setMinTrust` on a
 token target goes through the `access_tokens` members ([access-tokens.md](access-tokens.md)). A function that also runs a
-raw statement keeps refusing on a Rust brain at that statement. `gbrain auth register-client` registers through `planManualClient` (`oauth-provider.ts`) and
+raw statement keeps refusing on a Rust brain at that statement. `10xbrain auth register-client` registers through `planManualClient` (`oauth-provider.ts`) and
 `insertOauthClientGrant` when the engine has every grant column (`registerScopedClient` in `src/commands/auth.ts`), then
 `setOauthClientTokenTtl`; a grant that reads a named source runs `assertScopeSourceGrant` through the engine's typed
 `readScopeSourceConfigs`, so that check is served on Rust. `auth revoke-client` calls `deleteOAuthClient`, and the Wakeshift drain calls `oauthClientLive`.

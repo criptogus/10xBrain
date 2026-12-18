@@ -1,14 +1,14 @@
 # Engine shadow drill (criterion 10)
 
-How `gbrain engine shadow drill` runs the restore drill on the shadow store and the eval-gates fetch, and what `status` and the swap read from them. This page is the full reference for the drill. [Rust engine shadow mode](../ENGINES.md) does not list it, so `llms-full.txt`, which inlines the engines page, stays under its size cap.
+How `10xbrain engine shadow drill` runs the restore drill on the shadow store and the eval-gates fetch, and what `status` and the swap read from them. This page is the full reference for the drill. [Rust engine shadow mode](../ENGINES.md) does not list it, so `llms-full.txt`, which inlines the engines page, stays under its size cap.
 
 The command:
 
 ```
-gbrain engine shadow drill [--backup] [--evals] [--json]   # restore drill on the shadow store and eval-gates fetch (swap criterion 10); both without a flag
+10xbrain engine shadow drill [--backup] [--evals] [--json]   # restore drill on the shadow store and eval-gates fetch (swap criterion 10); both without a flag
 ```
 
-- **Drill (swap criterion 10).** `gbrain engine shadow drill` runs on the shadow's host and never pauses the shadow.
+- **Drill (swap criterion 10).** `10xbrain engine shadow drill` runs on the shadow's host and never pauses the shadow.
   `--backup` asks the shadow's owner for one copy of the Rust store at one committed generation under
   `drills/scratch-<id>/` (the shadow keeps following), checks the copy without opening it normally, opens it once, runs
   a keyword search on a word the copy stores (up to 24 words are tried until one gets a hit), deletes the copy and writes
@@ -16,7 +16,7 @@ gbrain engine shadow drill [--backup] [--evals] [--json]   # restore drill on th
   otherwise). A copy that has pages passes only after a keyword search ran on it, and while the copy's keyword index is
   complete that search must get a hit (`no_probe_term` otherwise); the probe drops the engine's stop words before it
   counts its 24 tries and leaves out pages under search-excluded slug prefixes. A shadow deleted or replaced during
-  the drill is `shadow_gone` and nothing is written. `--evals` downloads the release's `gbrain-eval-gates.pin.json` and the eval-gates
+  the drill is `shadow_gone` and nothing is written. `--evals` downloads the release's `10xbrain-eval-gates.pin.json` and the eval-gates
   file it names into `drills/` (the only network use of the command; `status` and the swap never fetch). With neither
   flag both run, and the exit code is 1 unless every half that ran passed. `status --json` carries them as `drills`:
   `backup_restore_passed` is true only for a passed record of the current evidence epoch whose scratch space was seen deleted and while no `drills/pending.json` marker exists,
@@ -38,6 +38,6 @@ gbrain engine shadow drill [--backup] [--evals] [--json]   # restore drill on th
   before the copy until the result is written and the marker removed, on every path, so a second drill meanwhile is
   refused with `drill_running` and cannot overwrite a slower drill's result. A lock whose process is dead is taken over; a
   lock that cannot be read, or a `drills/drill.lock.takeover` left by a crash, keeps the drill refused until you remove it
-  by hand. `gbrain engine shadow stop --delete` takes the same lock first (it makes `drills/` for the purpose when no drill has run yet, so a first drill cannot start under the delete): while a drill holds it, the stop refuses (exit 1,
+  by hand. `10xbrain engine shadow stop --delete` takes the same lock first (it makes `drills/` for the purpose when no drill has run yet, so a first drill cannot start under the delete): while a drill holds it, the stop refuses (exit 1,
   `drill_running`) and stops and deletes nothing, so run it again once the drill ends. The delete holds the lock until the rest of the shadow directory is gone, then removes `drills/` last. The drill also never opens a store
   that is gone: before each open (the shadow's own store, then the copy) it checks the shadow and the store still exist, and again after the imports that come right before the open.

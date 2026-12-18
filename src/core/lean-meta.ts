@@ -5,7 +5,7 @@
  * and lean `_meta` (only active safety/degraded/access/paging/room signals) by
  * default. Passing `include_meta: true` (tool arg on entity/search/query/recall
  * or `_meta.include_meta: true` on any MCP request) restores the full verbose
- * payload. Trusted local CLI callers (`remote: false`) and gbrain's own thin
+ * payload. Trusted local CLI callers (`remote: false`) and tenxbrain's own thin
  * client (`thinClient: true`) default to full unless they pass `include_meta: false`.
  *
  * Runtime leaf: imports types only from verbs/entity-card.ts and one Set from
@@ -47,7 +47,7 @@ export function hotMemoryOnIn(params: unknown): boolean {
 /**
  * Resolve whether this call returns full verbose metadata and card/delivery
  * diagnostics. Explicit per-call `include_meta` / `_meta.include_meta` wins;
- * then `ctx.includeMeta`; then local CLI (`remote: false`) and gbrain's thin
+ * then `ctx.includeMeta`; then local CLI (`remote: false`) and tenxbrain's thin
  * client (`thinClient: true`) default to full; remote MCP callers default to lean.
  */
 export function includeFullMeta(ctx: LeanMetaContext, params?: Record<string, unknown>): boolean {

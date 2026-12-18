@@ -2,7 +2,7 @@ import { isValidSourceId } from './source-id.ts';
 import { validateSlug } from './utils.ts';
 import type { PageKey } from './page-state/types.ts';
 
-const NAMESPACE = 'gbrain-page:';
+const NAMESPACE = 'tenxbrain-page:';
 const PREFIX = `${NAMESPACE}v1:`;
 
 /**
@@ -57,5 +57,5 @@ export function decodeDeepResearchAnchor(id: string): DeepResearchAnchor | null 
 }
 
 export function deepResearchPageUrl(sourceId: string, slug: string): string {
-  return `gbrain://page/${encodeURIComponent(sourceId)}/${slug.split('/').map(encodeURIComponent).join('/')}`;
+  return `tenxbrain://page/${encodeURIComponent(sourceId)}/${slug.split('/').map(encodeURIComponent).join('/')}`;
 }

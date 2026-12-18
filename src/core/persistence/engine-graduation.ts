@@ -9,7 +9,7 @@
  * database from step 4), during step 7 neither, after it only the target.
  * Every state change is driven by the transition tables in
  * engine-graduation.types.ts and recorded in the 0600 manifest
- * (`<GBRAIN_HOME>/graduation-manifest.json`), the sibling intent marker and
+ * (`<TENX_HOME>/graduation-manifest.json`), the sibling intent marker and
  * the `persistence_graduation` rows; restart reconciliation continues from the
  * first incomplete step using the recorded identities, never current routing.
  *
@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import type { BrainEngine } from '../engine.ts';
 import type { EngineConfig } from '../types.ts';
-import { configDir, loadConfigFileOnly, saveConfig, type GBrainConfig } from '../config.ts';
+import { configDir, loadConfigFileOnly, saveConfig, type TenxBrainConfig } from '../config.ts';
 import { noBrainError } from '../engine-connect.ts';
 import { liveServeOwner } from '../exclusive-fix.ts';
 import { opError, type OperationError } from '../ops/contract.ts';
@@ -114,7 +114,7 @@ export interface GraduationDeps {
   /** Target schema bootstrap, sized from the source's embedding layout. */
   initTargetSchema(target: BrainEngine, source: BrainEngine): Promise<void>;
   claimAutopilotPause(): Promise<(() => void) | null>;
-  /** Failing check names of `gbrain doctor --no-migrate --json` against the fenced target. */
+  /** Failing check names of `tenxbrain doctor --no-migrate --json` against the fenced target. */
   runTargetDoctor(runId: string, mainUrl: string, sourcePersistenceEnabled: boolean): Promise<{ failing: readonly string[]; exempted: readonly string[] }>;
   /** Failing source checks, measured with the source open under the run's lock. */
   runSourceDoctor(source: BrainEngine): Promise<readonly string[]>;
@@ -159,19 +159,19 @@ export function defaultGraduationDeps(): GraduationDeps {
     claimAutopilotPause: () => withStdoutOnStderr(() => quiesceAutopilot()),
     async runTargetDoctor(runId, mainUrl, sourcePersistenceEnabled) { return spawnTargetDoctor(runId, mainUrl, sourcePersistenceEnabled); },
     async runSourceDoctor(source) {
-      // In process, on the engine this run (or plan) already opened; GBRAIN_GRADUATION_RUN keeps doctor read-only.
+      // In process, on the engine this run (or plan) already opened; TENX_GRADUATION_RUN keeps doctor read-only.
       const { buildChecks } = await import('../../commands/doctor.ts');
-      const prior = process.env.GBRAIN_GRADUATION_RUN;
-      process.env.GBRAIN_GRADUATION_RUN = prior || 'source-doctor';
+      const prior = process.env.TENX_GRADUATION_RUN;
+      process.env.TENX_GRADUATION_RUN = prior || 'source-doctor';
       try {
         const checks = await buildChecks(source, ['--json', '--scope=brain']);
         return checks.filter(c => c.status === 'fail').map(c => c.name);
       } finally {
-        if (prior === undefined) delete process.env.GBRAIN_GRADUATION_RUN; else process.env.GBRAIN_GRADUATION_RUN = prior;
+        if (prior === undefined) delete process.env.TENX_GRADUATION_RUN; else process.env.TENX_GRADUATION_RUN = prior;
       }
     },
     hostId: () => localHostId(),
-    mountsPath: () => process.env.GBRAIN_MOUNTS_PATH || join(configDir(), 'mounts.json'),
+    mountsPath: () => process.env.TENX_MOUNTS_PATH || join(configDir(), 'mounts.json'),
   };
 }
 
@@ -190,8 +190,8 @@ async function withStdoutOnStderr<T>(fn: () => Promise<T>): Promise<T> {
 function spawnTargetDoctor(runId: string, mainUrl: string, sourcePersistenceEnabled: boolean): { failing: readonly string[]; exempted: readonly string[] } {
   const script = process.argv[1] && /\.(ts|js|mjs)$/.test(process.argv[1]) ? [process.argv[1]] : [];
   const child = spawnSync(process.execPath, [...script, 'doctor', '--no-migrate', '--json', '--scope=brain'], {
-    env: { ...process.env, GBRAIN_DATABASE_URL: mainUrl, GBRAIN_GRADUATION_RUN: runId,
-      GBRAIN_GRADUATION_SOURCE_PERSISTENCE: sourcePersistenceEnabled ? 'enabled' : 'disabled' },
+    env: { ...process.env, TENX_DATABASE_URL: mainUrl, TENX_GRADUATION_RUN: runId,
+      TENX_GRADUATION_SOURCE_PERSISTENCE: sourcePersistenceEnabled ? 'enabled' : 'disabled' },
     encoding: 'utf8', timeout: 600_000, maxBuffer: 64 * 1024 * 1024,
   });
   try {
@@ -209,7 +209,7 @@ function mapTargetConnectError(error: unknown, routes: Routes): unknown {
   }
   if (/unsupported startup parameter/i.test(e?.message ?? '')) {
     return targetUnsupportedError({ requirement: 'pooler_startup_parameters', host: routes.main,
-      detail: 'the connection pooler refuses the statement_timeout and idle_in_transaction_session_timeout startup parameters gbrain sends; add both to ignore_startup_parameters in pgbouncer.ini, or point --url-env (and GBRAIN_DIRECT_DATABASE_URL) at a direct or session-mode connection',
+      detail: 'the connection pooler refuses the statement_timeout and idle_in_transaction_session_timeout startup parameters tenxbrain sends; add both to ignore_startup_parameters in pgbouncer.ini, or point --url-env (and TENX_DIRECT_DATABASE_URL) at a direct or session-mode connection',
       ...(routes.urlEnv ? { spelling: { urlEnv: routes.urlEnv } } : {}) });
   }
   return error;
@@ -261,12 +261,12 @@ export interface GraduationProgressEvent {
 /** Seams beyond the CLI surface: tests and embedders. The CLI passes `GraduationCommandOptions` only. */
 export interface GraduationInternals {
   /** The source brain config; defaults to the config file (never env overrides). */
-  config?: GBrainConfig;
+  config?: TenxBrainConfig;
   env?: NodeJS.ProcessEnv;
   manifestPath?: string;
   deps?: Partial<GraduationDeps>;
   onProgress?: (event: GraduationProgressEvent) => void;
-  /** Crash-test seam; defaults to GBRAIN_GRADUATION_PAUSE_AT. */
+  /** Crash-test seam; defaults to TENX_GRADUATION_PAUSE_AT. */
   pauseAt?: string;
   /** In-process tests: awaited at the pause seam instead of blocking. */
   pauseHook?: (step: string) => Promise<void>;
@@ -338,7 +338,7 @@ function save(run: Run): void {
 
 /**
  * A custody boundary: announced right after the step's durable write
- * (test hooks may SIGKILL here), then the GBRAIN_GRADUATION_PAUSE_AT seam
+ * (test hooks may SIGKILL here), then the TENX_GRADUATION_PAUSE_AT seam
  * under the same name.
  */
 async function boundary(run: Run, name: GraduationBoundary, detail: GraduationBoundaryDetail = {}): Promise<void> {
@@ -349,11 +349,11 @@ async function boundary(run: Run, name: GraduationBoundary, detail: GraduationBo
 
 async function pauseSeam(run: Pick<Run, 'opts'>, step: string): Promise<void> {
   const env = run.opts.env ?? process.env;
-  if ((run.opts.pauseAt ?? env.GBRAIN_GRADUATION_PAUSE_AT) !== step) return;
+  if ((run.opts.pauseAt ?? env.TENX_GRADUATION_PAUSE_AT) !== step) return;
   progress(run, { phase: 'paused', message: step });
   if (run.opts.pauseHook) { await run.opts.pauseHook(step); return; }
-  process.stderr.write(`[graduation] paused at ${step} (GBRAIN_GRADUATION_PAUSE_AT)\n`);
-  const release = env.GBRAIN_GRADUATION_PAUSE_RELEASE;
+  process.stderr.write(`[graduation] paused at ${step} (TENX_GRADUATION_PAUSE_AT)\n`);
+  const release = env.TENX_GRADUATION_PAUSE_RELEASE;
   for (;;) {
     if (release && existsSync(release)) return;
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -388,7 +388,7 @@ function hatchArgs(input: Pick<PlanInputs, 'force' | 'triggerBypassOverride' | '
 // ── plan ───────────────────────────────────────────────────────────────────
 
 interface PlanInputs {
-  config: GBrainConfig;
+  config: TenxBrainConfig;
   env: NodeJS.ProcessEnv;
   routes: Routes;
   target: TargetIdentity;
@@ -398,18 +398,18 @@ interface PlanInputs {
   batchBytes?: number;
 }
 
-function sourceConfig(opts: RunOptions): GBrainConfig {
+function sourceConfig(opts: RunOptions): TenxBrainConfig {
   const config = opts.config ?? loadConfigFileOnly();
   if (!config) throw noBrainError();
   return config;
 }
 
-function sourceDataDir(config: GBrainConfig): string {
+function sourceDataDir(config: TenxBrainConfig): string {
   if (config.engine !== 'pglite' || !config.database_path) {
     throw opError('invalid_params', 'Engine graduation moves a PGLite brain; this brain is not configured as PGLite.',
-      'Run graduation only from a PGLite brain (`gbrain engine status --json` shows the configured engine).',
+      'Run graduation only from a PGLite brain (`tenxbrain engine status --json` shows the configured engine).',
       { why: 'Graduation copies a PGLite datastore into Postgres; other directions use the legacy copier.',
-        fix: { argv: ['gbrain', 'engine', 'status', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the configured engine and datastore.' } });
+        fix: { argv: ['tenxbrain', 'engine', 'status', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the configured engine and datastore.' } });
   }
   return graduationDataDir(config.database_path);
 }
@@ -453,7 +453,7 @@ async function countTables(source: BrainEngine, inventory: Inventory): Promise<G
 }
 
 function envOverrideBlockers(env: NodeJS.ProcessEnv, routes: Routes): GraduationBlocker[] {
-  return (['GBRAIN_DATABASE_URL', 'DATABASE_URL'] as const)
+  return (['TENX_DATABASE_URL', 'DATABASE_URL'] as const)
     .filter(name => env[name] && env[name] !== routes.mainUrl)
     .map(name => ({ kind: 'env_override' as const, id: name, needsUser: true,
       detail: `${name} is set in this environment and would override the routing flip; unset it (or point it at the target) before graduating.` }));
@@ -474,7 +474,7 @@ async function assemblePlan(deps: GraduationDeps, input: PlanInputs, source: Bra
     catch (error) { blockers.push({ kind: 'unclassified_relation', id: 'source', needsUser: false, detail: (error as Error).message }); }
     blockers.push(...await deps.graduationBlockers(source, hostId));
     for (const failing of await deps.runSourceDoctor(source)) {
-      blockers.push({ kind: 'source_doctor', id: failing, needsUser: true, detail: `Doctor check ${failing} fails on the source; fix it before graduating.`, argv: ['gbrain', 'doctor', '--json'] });
+      blockers.push({ kind: 'source_doctor', id: failing, needsUser: true, detail: `Doctor check ${failing} fails on the source; fix it before graduating.`, argv: ['tenxbrain', 'doctor', '--json'] });
     }
     const [brain] = await source.executeRaw<{ brain_id: string }>('SELECT brain_id::text AS brain_id FROM persistence_brain WHERE singleton = 1');
     brainId = brain?.brain_id ?? '';
@@ -483,7 +483,7 @@ async function assemblePlan(deps: GraduationDeps, input: PlanInputs, source: Bra
   const probe = await deps.probeTarget(input.routes);
   assertTargetReachable(probe, input.routes);
   const layout = source ? await sourceEmbeddingLayout(source) : { columns: [] };
-  const userConfig = main && probe.gbrainSchema && !targetOurs ? await userConfigKeys(main) : [];
+  const userConfig = main && probe.tenxbrainSchema && !targetOurs ? await userConfigKeys(main) : [];
   const targetAcceptable = targetOurs || (probe.empty && !userConfig.length);
   for (const blocker of targetProbeBlockers(probe, input.routes, layout.columns)) {
     if (blocker.kind === 'target_not_empty' && (targetOurs || input.force)) continue;
@@ -683,7 +683,7 @@ async function quiesceResume(run: Run): Promise<void> {
 }
 
 async function recheckApproval(run: Run): Promise<void> {
-  const config = run.opts.config ?? loadConfigFileOnly() ?? ({ engine: 'pglite', database_path: run.dataDir } as GBrainConfig);
+  const config = run.opts.config ?? loadConfigFileOnly() ?? ({ engine: 'pglite', database_path: run.dataDir } as TenxBrainConfig);
   const row = await readGraduationRow(run.main!);
   const input: PlanInputs = {
     config: { ...config, engine: 'pglite', database_path: run.dataDir }, env: run.opts.env ?? process.env,
@@ -933,9 +933,9 @@ function writeRunTombstone(run: Run): void {
   if (existing && existing.runId === run.m.runId) return;
   try {
     writeTombstone(run.dataDir, {
-      kind: 'gbrain-engine-graduated', runId: run.m.runId, brainId: run.m.source.brainId, movedTo, target: run.m.target,
+      kind: 'tenxbrain-engine-graduated', runId: run.m.runId, brainId: run.m.source.brainId, movedTo, target: run.m.target,
       targetDisplayUrl: run.m.routes.main, graduatedAt: run.m.graduatedAt ?? new Date().toISOString(),
-      fixArgv: ['gbrain', 'config', 'set', 'database_url', '<GBRAIN_TARGET_URL>'],
+      fixArgv: ['tenxbrain', 'config', 'set', 'database_url', '<TENX_TARGET_URL>'],
     });
   } catch (error) {
     if (error instanceof TombstonePathOccupiedError) throw splitBrainFor(inspectGraduationPath(run.dataDir));
@@ -958,7 +958,7 @@ async function ensureGraduatedTombstone(run: Run): Promise<void> {
   if (row?.role !== 'target' || row.run_id !== run.m.runId || row.state !== 'authoritative') {
     throw opError('graduation_interrupted',
       `Graduation run ${run.m.runId} is missing its tombstone at ${run.dataDir}, and the target database is not authoritative for this run (${row?.state ?? 'missing'}).`,
-      'Run `gbrain migrate --status --json` to inspect both sides before deciding whether to roll back or re-run.',
+      'Run `tenxbrain migrate --status --json` to inspect both sides before deciding whether to roll back or re-run.',
       { why: 'A tombstone is written only once the target database confirms authoritative ownership of this graduation run.',
         fix: { argv: STATUS_ARGV, consent: [], actor: 'agent', requires_exclusive: false, why: 'Inspects the manifest, source path, and target state.' } });
   }
@@ -985,10 +985,10 @@ async function stepAuthority(run: Run): Promise<void> {
 /** Step 8: routing flip, registry/mount rewrite, manifest `graduated`, then the caller releases lock and pause marker. */
 async function stepFlip(run: Run): Promise<void> {
   phase(run, 'flip');
-  const file = loadConfigFileOnly() ?? run.opts.config ?? ({ engine: 'pglite' } as GBrainConfig);
+  const file = loadConfigFileOnly() ?? run.opts.config ?? ({ engine: 'pglite' } as TenxBrainConfig);
   const next = { ...file, engine: 'postgres' as const, database_url: run.m.targetUrls!.main };
   delete (next as { database_path?: string }).database_path;
-  saveConfig(next as GBrainConfig);
+  saveConfig(next as TenxBrainConfig);
   await boundary(run, 'config_flipped');
   const mounts = rewriteMounts(run.deps.mountsPath(), mount => mount.engine === 'pglite' && !!mount.database_path && graduationDataDir(mount.database_path) === run.dataDir,
     mount => { const { database_path: _p, ...rest } = mount; return { ...rest, engine: 'postgres', database_url: run.m.targetUrls!.main }; });
@@ -1022,7 +1022,7 @@ async function receiptOf(run: Run): Promise<GraduationReceipt> {
 async function takeKernelLock(run: Run): Promise<void> {
   if (run.lock) return;
   const movedTo = graduatedPath(run.dataDir, run.m.runId);
-  run.lock = await acquireKernelLockOnly(run.dataDir, { lockDir: join(existsSync(movedTo) ? movedTo : run.dataDir, '.gbrain-lock'), timeoutMs: run.opts.handoffTimeoutMs ?? HANDOFF_TIMEOUT_MS });
+  run.lock = await acquireKernelLockOnly(run.dataDir, { lockDir: join(existsSync(movedTo) ? movedTo : run.dataDir, '.tenxbrain-lock'), timeoutMs: run.opts.handoffTimeoutMs ?? HANDOFF_TIMEOUT_MS });
 }
 
 /** Continue a run from its recorded state to `graduated`. */
@@ -1139,9 +1139,9 @@ function loadRun(opts: RunOptions): Run {
   const m = readGraduationManifest(path);
   if (!m) {
     throw opError('not_found', 'No graduation run is recorded on this machine.',
-      'Start one with the plan command: `gbrain migrate --to postgres --url-env GBRAIN_TARGET_URL --plan --json`.',
+      'Start one with the plan command: `tenxbrain migrate --to postgres --url-env TENX_TARGET_URL --plan --json`.',
       { why: 'Resume, rollback and reconcile act on the run recorded in the graduation manifest.',
-        fix: { argv: ['gbrain', 'migrate', '--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL', '--plan', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the read-only graduation plan.' } });
+        fix: { argv: ['tenxbrain', 'migrate', '--to', 'postgres', '--url-env', 'TENX_TARGET_URL', '--plan', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the read-only graduation plan.' } });
   }
   const run = newRun(m, path, opts);
   if (opts.url || opts.urlEnv) {
@@ -1374,7 +1374,7 @@ async function finishRollback(run: Run): Promise<void> {
   if (file && file.engine === 'postgres') {
     const next = { ...file, engine: 'pglite' as const, database_path: run.dataDir };
     delete (next as { database_url?: string }).database_url;
-    saveConfig(next as GBrainConfig);
+    saveConfig(next as TenxBrainConfig);
   }
   const ids = new Set(run.m.rewrittenMounts ?? []);
   rewriteMounts(run.deps.mountsPath(), mount => ids.has(mount.id) && mount.engine === 'postgres',
@@ -1426,7 +1426,7 @@ async function detectRollbackLosses(run: Run): Promise<RollbackLoss[]> {
 // ── status ─────────────────────────────────────────────────────────────────
 
 /**
- * `gbrain migrate --status`: never reconciles, migrates, repairs fences,
+ * `tenxbrain migrate --status`: never reconciles, migrates, repairs fences,
  * rewrites routing or touches graduation markers. It reads the manifest, the
  * marker and tombstone, and the target row through a read-only session; for
  * split brain it also opens both datastores read-only for their row counts.
@@ -1439,7 +1439,7 @@ export async function graduationStatus(opts: Pick<GraduationInternals, 'manifest
   const liveRun = path?.marker && path.liveness === 'alive' ? { pid: path.marker.pid } : null;
   if (!m) {
     return { schema_version: 1, state: 'none', runId: path?.marker?.runId ?? null, to: 'postgres', source: null, sourcePath: path, target: null, receipt: null,
-      liveRun, tables: [], nextArgv: path?.state === 'graduated' ? ['gbrain', 'config', 'set', 'database_url', '<target_url>'] : null };
+      liveRun, tables: [], nextArgv: path?.state === 'graduated' ? ['tenxbrain', 'config', 'set', 'database_url', '<target_url>'] : null };
   }
   const deps = { ...defaultGraduationDeps(), ...opts.deps };
   let row: Awaited<ReturnType<typeof readGraduationRow>> = null;
@@ -1462,7 +1462,7 @@ export async function graduationStatus(opts: Pick<GraduationInternals, 'manifest
   const nextArgv = (TERMINAL_STATES.has(m.state) && !missingTombstone) ? null
     : path?.state === 'split_brain' ? resumeArgv(['--yes'])
       : liveRun ? STATUS_ARGV
-        : STATE_RANK[m.state] >= STATE_RANK.rollback_fenced ? ['gbrain', 'migrate', '--rollback-to-source'] : resumeArgv();
+        : STATE_RANK[m.state] >= STATE_RANK.rollback_fenced ? ['tenxbrain', 'migrate', '--rollback-to-source'] : resumeArgv();
   return {
     schema_version: 1, state: m.state, runId: m.runId, to, source: m.source, sourcePath: path,
     target: { identity: m.target, displayUrl: m.routes.main, row: (ours?.state ?? null) as TargetRowState | null, reachable },

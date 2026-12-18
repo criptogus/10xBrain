@@ -189,7 +189,7 @@ describe('never-cut zones', () => {
   const after = '\n## after the zone\n';
   const zones: Array<[string, string]> = [
     ['open code fence', '```\n' + ('## heading inside the fence\n\n' + filler(2_000)).repeat(40) + '```\n'],
-    ['takes region', '<!--- gbrain:takes:begin -->\n' + ('## heading inside takes\n\n' + filler(2_000)).repeat(40) + '<!--- gbrain:takes:end -->\n'],
+    ['takes region', '<!--- tenxbrain:takes:begin -->\n' + ('## heading inside takes\n\n' + filler(2_000)).repeat(40) + '<!--- tenxbrain:takes:end -->\n'],
     ['facts / withdrawal fence block', FACTS_BLOCK.replace('|---|', '\n## heading in facts\n\n|---|') + FACTS_BLOCK],
     ['private key plus margin', PEM_BLOCK + ('\n## heading after a key\n\n' + 'tail words\n').repeat(Math.floor((PEM_CONTEXT_CHARS - 100) / 36))],
     ['timeline entry detail run', '- **2024-01-02** | src — entry\n\nplain detail text that continues the entry\n'],
@@ -241,7 +241,7 @@ describe('forced cuts with open state', () => {
 
   test('an unterminated protected region: open takes runs, the truncated tail at EOF, later segments project nothing', () => {
     const lead = filler(200_000);
-    const body = lead + '<!--- gbrain:takes:begin -->\n' + ('## secret heading\n\n' + filler(1_000)).repeat(3_000);
+    const body = lead + '<!--- tenxbrain:takes:begin -->\n' + ('## secret heading\n\n' + filler(1_000)).repeat(3_000);
     const segs = segmentString(body, truthEntry(), segmentOptions('trusted'));
     const flags = regionFlags(segs[segs.length - 1]!.exitState, 'trusted');
     expect(flags.protectedTailFrom).toBe(Buffer.byteLength(lead));
@@ -257,7 +257,7 @@ describe('forced cuts with open state', () => {
 
   test('after a truncated tail, closed segments are released without waiting for EOF', () => {
     const lead = filler(200_000);
-    const body = lead + '<!--- gbrain:takes:begin -->\nsecret\n<!--- gbrain:facts:begin -->\n' + filler(4 * MAX);
+    const body = lead + '<!--- tenxbrain:takes:begin -->\nsecret\n<!--- tenxbrain:facts:begin -->\n' + filler(4 * MAX);
     const seg = new Segmenter(truthEntry(), segmentOptions('trusted'));
     const early: SegmentOut[] = [];
     for (let i = 0; i < body.length; i += 256 * 1024) early.push(...seg.push(body.slice(i, i + 256 * 1024)));
@@ -268,9 +268,9 @@ describe('forced cuts with open state', () => {
   });
 
   for (const [name, open, close] of [
-    ['an unterminated takes block', '<!--- gbrain:takes:begin -->\n', ''],
-    ['a closed takes block', '<!--- gbrain:takes:begin -->\n', '<!--- gbrain:takes:end -->\n'],
-    ['a giant facts fence', '<!--- gbrain:facts:begin -->\n', '<!--- gbrain:facts:end -->\n'],
+    ['an unterminated takes block', '<!--- tenxbrain:takes:begin -->\n', ''],
+    ['a closed takes block', '<!--- tenxbrain:takes:begin -->\n', '<!--- tenxbrain:takes:end -->\n'],
+    ['a giant facts fence', '<!--- tenxbrain:facts:begin -->\n', '<!--- tenxbrain:facts:end -->\n'],
   ] as const) {
     test(`${name} longer than the hold bound: segments leave as they close, the same for any feed chunking`, () => {
       const body = filler(200_000) + KEY_BODY + '\n' + open + filler(12 * MAX) + close + '## after\n' + filler(300_000);
@@ -297,8 +297,8 @@ describe('forced cuts with open state', () => {
     const r = mulberry32(91);
     const keyish = [`${KEY_BODY}\n`, `  ${KEY_BODY.slice(0, 40)}\n`, 'prose line here\n', '\n', `${PEM_BEGIN_RSA}\n`,
       `${PEM_END_RSA}\n`, `"k": "${KEY_BODY}\\n${KEY_BODY}\\n`, 'é😀\n', '## heading\n'];
-    const regions = [['<!--- gbrain:takes:begin -->\n', '<!--- gbrain:takes:end -->\n'], ['<!--- gbrain:takes:begin -->\n', ''],
-      ['<!--- gbrain:facts:begin -->\n', '<!--- gbrain:facts:end -->\n']];
+    const regions = [['<!--- tenxbrain:takes:begin -->\n', '<!--- tenxbrain:takes:end -->\n'], ['<!--- tenxbrain:takes:begin -->\n', ''],
+      ['<!--- tenxbrain:facts:begin -->\n', '<!--- tenxbrain:facts:end -->\n']];
     let guarded = 0;
     for (let t = 0; t < 12; t++) {
       const around = (n: number) => Array.from({ length: n }, () => pick(r, keyish)).join('');
@@ -319,7 +319,7 @@ describe('forced cuts with open state', () => {
 
   test('a protected region crossing a forced cut: its start on both sides, its end where it ends', () => {
     const lead = filler(900_000);
-    const region = '<!--- gbrain:takes:begin -->\n' + filler(400_000) + '<!--- gbrain:takes:end -->\n';
+    const region = '<!--- tenxbrain:takes:begin -->\n' + filler(400_000) + '<!--- tenxbrain:takes:end -->\n';
     const body = lead + region + filler(10_000);
     const segs = segmentString(body, truthEntry(), segmentOptions('trusted'));
     const start = Buffer.byteLength(lead);
@@ -340,7 +340,7 @@ describe('per-segment projection', () => {
       expect(segmentShapeErrors(bytes, segs, MAX)).toEqual([]);
       const want = credentialSafeProjection(sanitizeRemoteBody(body));
       const got = joinedProjection(bytes, segs);
-      if (body.includes('gbrain:facts:begin') && body.includes('PRIVATE KEY-----')) {
+      if (body.includes('tenxbrain:facts:begin') && body.includes('PRIVATE KEY-----')) {
         mixed++;
         expect(KEY_COUNT(got)).toBeLessThanOrEqual(KEY_COUNT(want));
       } else {

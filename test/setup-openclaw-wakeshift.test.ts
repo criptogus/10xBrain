@@ -1,5 +1,5 @@
 /**
- * \`gbrain setup openclaw --wakeshift\` (Wakeshift plan D11) with an injected command runner: no test runs openclaw.
+ * \`tenxbrain setup openclaw --wakeshift\` (Wakeshift plan D11) with an injected command runner: no test runs openclaw.
  * After consent (persistent install, egress) it runs exactly OpenClaw's pinned npm install and enable, then
  * inspects; a gateway that listens beyond this computer gets Wakeshift's allowNetworkHooks question printed and
  * never answered; no openclaw on PATH refuses with a fix line. Doctor's wakeshift_openclaw check compares the
@@ -14,7 +14,7 @@ import { WAKESHIFT_OPENCLAW_VERSION, wakeshiftOpenclawInstallArgv } from '../src
 import { runWakeshiftOpenclawCheck } from '../src/commands/doctor/checks/wakeshift-openclaw.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const sandbox = mkdtempSync(join(tmpdir(), 'gbrain-openclaw-wakeshift-'));
+const sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-openclaw-wakeshift-'));
 const stateDir = join(sandbox, 'openclaw');
 const BIN = '/opt/example/bin/openclaw';
 const INSTALL = [BIN, 'plugins', 'install', 'npm:@wakeshift/openclaw@1.4.31', '--force', '--accept-capabilities'];
@@ -26,7 +26,7 @@ let out = '';
 let err = '';
 let ran: string[][] = [];
 const orig = { log: console.log, error: console.error, out: process.stdout.write.bind(process.stdout), err: process.stderr.write.bind(process.stderr) };
-const env = { HOME: join(sandbox, 'home'), GBRAIN_HOME: join(sandbox, 'home'), CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, OPENCLAW_STATE_DIR: stateDir, OPENCLAW_CONFIG_PATH: undefined, OPENCLAW_PROFILE: undefined, GBRAIN_CONSENT_PREAPPROVE: undefined };
+const env = { HOME: join(sandbox, 'home'), TENX_HOME: join(sandbox, 'home'), CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, OPENCLAW_STATE_DIR: stateDir, OPENCLAW_CONFIG_PATH: undefined, OPENCLAW_PROFILE: undefined, TENX_CONSENT_PREAPPROVE: undefined };
 
 function runner(answers: Record<string, { ok: boolean; output: string }> = {}) {
   return (argv: string[]) => { ran.push(argv); return answers[argv.slice(1, 3).join(' ')] ?? { ok: true, output: argv[2] === 'inspect' ? LOADED : '' }; };
@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 afterEach(() => { console.log = orig.log; console.error = orig.error; process.stdout.write = orig.out; process.stderr.write = orig.err; });
 
-describe('gbrain setup openclaw --wakeshift', () => {
+describe('tenxbrain setup openclaw --wakeshift', () => {
   test('the pinned version lives in one constant and the commands are exactly OpenClaw\'s documented install', () => {
     expect(WAKESHIFT_OPENCLAW_VERSION).toBe('1.4.31');
     expect(wakeshiftOpenclawInstallArgv(BIN)).toEqual([INSTALL, ENABLE]);
@@ -67,7 +67,7 @@ describe('gbrain setup openclaw --wakeshift', () => {
     expect(out + err).toContain('confirmation_required');
   });
 
-  test('a gateway that listens beyond this computer gets Wakeshift\'s question, and gbrain never sets allowNetworkHooks', async () => {
+  test('a gateway that listens beyond this computer gets Wakeshift\'s question, and tenxbrain never sets allowNetworkHooks', async () => {
     writeFileSync(join(stateDir, 'openclaw.json'), '{ gateway: { bind: "lan" } }');
     const code = await setup(['--yes'], { openclaw: { bin: BIN, run: runner() } });
     expect(code).toBe(0);
@@ -85,7 +85,7 @@ describe('gbrain setup openclaw --wakeshift', () => {
     expect(code).not.toBe(0);
     expect(ran).toEqual([]);
     expect(err).toContain('openclaw_not_found');
-    expect(err).toContain('Fix: gbrain setup openclaw --wakeshift');
+    expect(err).toContain('Fix: tenxbrain setup openclaw --wakeshift');
   });
 
   test('--dry-run lists the commands and runs nothing; a failed install exits 1 and stops before enable', async () => {
@@ -103,7 +103,7 @@ describe('gbrain setup openclaw --wakeshift', () => {
     const code = await withEnv(env, () => runSetup(['claude-code', '--wakeshift', '--yes'], { openclaw: { bin: BIN, run: runner() } }));
     expect(code).not.toBe(0);
     expect(ran).toEqual([]);
-    expect(err).toContain('applies to gbrain setup openclaw only');
+    expect(err).toContain('applies to tenxbrain setup openclaw only');
   });
 });
 
@@ -113,7 +113,7 @@ describe('doctor wakeshift_openclaw', () => {
   test('warns on drift from the pinned version, ok when it matches, info when not installed, silent without openclaw', async () => {
     const [drift] = await runWakeshiftOpenclawCheck(null, { bin: BIN, run: inspect('1.4.30') });
     expect(drift).toMatchObject({ name: 'wakeshift_openclaw', status: 'warn' });
-    expect(drift!.message).toContain('gbrain setup openclaw --wakeshift');
+    expect(drift!.message).toContain('tenxbrain setup openclaw --wakeshift');
     expect((await runWakeshiftOpenclawCheck(null, { bin: BIN, run: inspect('1.4.31') }))[0]).toMatchObject({ status: 'ok' });
     expect((await runWakeshiftOpenclawCheck(null, { bin: BIN, run: inspect(null) }))[0]).toMatchObject({ status: 'ok', severity: 'info' });
     expect(await runWakeshiftOpenclawCheck(null, { bin: null, run: inspect('1.4.30') })).toEqual([]);

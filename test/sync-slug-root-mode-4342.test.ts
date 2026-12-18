@@ -3,7 +3,7 @@
  *
  * A source whose local_path is a SUBDIRECTORY of a bigger git repo used to
  * get git-root-PREFIXED slugs implicitly (`notes/foo` instead of `foo`),
- * diverging from `gbrain import <dir>` naming. The mode is now decided once
+ * diverging from `tenxbrain import <dir>` naming. The mode is now decided once
  * and pinned per source:
  *
  *   1. fresh subdir source (no --src-subpath, no prefixed pages) →
@@ -54,7 +54,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  repoRoot = mkdtempSync(join(tmpdir(), 'gbrain-4342-'));
+  repoRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-4342-'));
   subdir = join(repoRoot, 'notes');
   git('git init');
   git('git config user.email "t@t.com"');

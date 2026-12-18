@@ -24,7 +24,7 @@ const NUL = String.fromCharCode(0);
 const LONE_HI = String.fromCharCode(0xd83c);
 const PRIVATE = 'PRIVATE_CANONICAL_BODY_CANARY';
 const WORLD = 'WORLD_CANONICAL_BODY_CONTROL';
-const obscure = (marker: string) => marker.replace('gbrain:', `gbrain:${NUL}`);
+const obscure = (marker: string) => marker.replace('tenxbrain:', `tenxbrain:${NUL}`);
 
 for (const kind of ['pglite', 'postgres'] as const) {
   const suite = kind === 'postgres' && !process.env.DATABASE_URL ? describe.skip : describe;
@@ -39,7 +39,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
       await engine.connect(kind === 'postgres' ? { database_url: process.env.DATABASE_URL! } : {});
       await engine.initSchema();
       await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING', [SOURCE]);
-      fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-canonical-chunks-'));
+      fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-canonical-chunks-'));
     }, 120_000);
 
     beforeEach(async () => {
@@ -179,7 +179,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
       const embed = spyOn(gateway, 'embedMultimodal').mockResolvedValue([vector]);
       try {
         const slug = 'images/canonical.png';
-        const result = await withEnv({ GBRAIN_EMBEDDING_IMAGE_OCR: 'true' },
+        const result = await withEnv({ TENX_EMBEDDING_IMAGE_OCR: 'true' },
           () => importImageFile(engine, path, slug, { sourceId: SOURCE }));
         expect(result.status).toBe('imported');
         expect(ocr).toHaveBeenCalledTimes(1);

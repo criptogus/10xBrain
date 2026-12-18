@@ -45,8 +45,8 @@ const PAGES = 3_000;
 const column = { name: 'embedding', type: 'vector' as const, dimensions: DIM, embeddingModel: MODEL };
 const query = new Float32Array(DIM).map((_, i) => Math.sin(i * 1.7) * 0.5);
 
-const adminUrl = process.env.GBRAIN_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL ?? '';
-const dbName = `gbrain_test_chunk_stats_${randomUUID().replaceAll('-', '')}`;
+const adminUrl = process.env.TENX_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL ?? '';
+const dbName = `tenxbrain_test_chunk_stats_${randomUUID().replaceAll('-', '')}`;
 let admin: ReturnType<typeof postgres> | undefined;
 let engine: PostgresEngine;
 

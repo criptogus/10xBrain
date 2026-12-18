@@ -149,4 +149,4 @@ export async function readFailedLedger(engine: BrainEngine, provider: ConnectorP
 
 /** The full-repair command a held or pruned failure needs (it re-downloads the whole history; ask first). */
 export const fullSyncArgv = (provider: ConnectorProviderName, sourceId: string): string[] =>
-  ['gbrain', 'connectors', 'sync', provider, '--full', '--source', sourceId];
+  ['tenxbrain', 'connectors', 'sync', provider, '--full', '--source', sourceId];

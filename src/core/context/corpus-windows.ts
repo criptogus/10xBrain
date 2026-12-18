@@ -46,7 +46,7 @@ export { parseCorpusTurns, type CorpusTurn };
 
 /** Per-file window cap per sweep; longer files converge over later sweeps. */
 export const CORPUS_WINDOWS_PER_SWEEP = 8;
-/** Cross-file window total per sweep (override: GBRAIN_CORPUS_WINDOWS_PER_SWEEP). */
+/** Cross-file window total per sweep (override: TENX_CORPUS_WINDOWS_PER_SWEEP). */
 export const CORPUS_WINDOWS_PER_SWEEP_TOTAL = 32;
 /** A lease older than this belongs to a dead extractor (matches the claim's hour). */
 export const CORPUS_PROGRESS_LEASE_STALE_MS = 60 * 60 * 1000;
@@ -124,7 +124,7 @@ export interface CorpusWindowRun {
 let invalidKnobWarned = false;
 
 /**
- * The cross-file window total for one sweep. `GBRAIN_CORPUS_WINDOWS_PER_SWEEP`
+ * The cross-file window total for one sweep. `TENX_CORPUS_WINDOWS_PER_SWEEP`
  * overrides it with a positive integer; anything else falls back to the
  * default with one warning per process.
  */
@@ -132,13 +132,13 @@ export function resolveCorpusWindowsPerSweepTotal(
   env: Record<string, string | undefined> = process.env,
   warn: (msg: string) => void = () => {},
 ): number {
-  const raw = env.GBRAIN_CORPUS_WINDOWS_PER_SWEEP;
+  const raw = env.TENX_CORPUS_WINDOWS_PER_SWEEP;
   if (raw === undefined || raw.trim() === '') return CORPUS_WINDOWS_PER_SWEEP_TOTAL;
   const n = Number(raw.trim());
   if (Number.isSafeInteger(n) && n > 0) return n;
   if (!invalidKnobWarned) {
     invalidKnobWarned = true;
-    warn(`[sweep] GBRAIN_CORPUS_WINDOWS_PER_SWEEP=${JSON.stringify(raw)} is not a positive integer; using ${CORPUS_WINDOWS_PER_SWEEP_TOTAL}`);
+    warn(`[sweep] TENX_CORPUS_WINDOWS_PER_SWEEP=${JSON.stringify(raw)} is not a positive integer; using ${CORPUS_WINDOWS_PER_SWEEP_TOTAL}`);
   }
   return CORPUS_WINDOWS_PER_SWEEP_TOTAL;
 }
@@ -476,7 +476,7 @@ function windowKey(turns: CorpusTurn[], at: { turn: number; offset: number }): s
  * another window or another source incarnation does not apply. A capped
  * window stays stopped, except once when the extraction-config fingerprint
  * changed since its last failure. #9279: a window stopped by a deterministic
- * failure runs once on a gbrain build other than the one that recorded it
+ * failure runs once on a tenxbrain build other than the one that recorded it
  * (a record from before #9279 carries no build), so an upgrade that fixes the
  * refusal extracts it with no command. That automatic retry happens once per
  * record (upgrade_retried); after it only an operator retry runs the window.

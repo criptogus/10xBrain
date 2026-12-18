@@ -26,14 +26,14 @@ const PRELUDE = [
 ].join('\n');
 
 function run(body: string, extra: Record<string, string> = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-engine-sql-dynamic-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-sql-dynamic-'));
   dirs.push(root);
   const files = { 'src/core/engine-sql/domain.ts': PRELUDE + body + '\n', ...extra };
   for (const [rel, text] of Object.entries(files)) {
     mkdirSync(join(root, rel, '..'), { recursive: true });
     writeFileSync(join(root, rel), text);
   }
-  const r = spawnSync('bun', [GUARD], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: root } });
+  const r = spawnSync('bun', [GUARD], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: root } });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 

@@ -1,7 +1,7 @@
 /**
  * #10892 (part 1): an active provider_auth extraction outage (repeated provider_auth halts
  * with zero completed rounds in the recent window) escalates extract_health to fail (P0) so
- * `gbrain doctor --alert` pages, while ordinary halt-rate warnings and recovered/historical
+ * `tenxbrain doctor --alert` pages, while ordinary halt-rate warnings and recovered/historical
  * outages stay non-paging warn.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -64,7 +64,7 @@ for (const kind of backends) {
       const failing = await computeExtractHealthCheck(engine);
       expect(failing.status).toBe('fail');
       expect(failing.details?.code).toBe('extract_provider_auth_outage');
-      expect(failing.fix?.argv).toEqual(['gbrain', 'models', 'doctor', '--json']);
+      expect(failing.fix?.argv).toEqual(['tenxbrain', 'models', 'doctor', '--json']);
 
       const alertReport = await runAlert();
       expect(alertReport.alert?.level).toBe('act');

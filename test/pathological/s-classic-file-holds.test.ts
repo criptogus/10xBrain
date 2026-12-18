@@ -43,7 +43,7 @@ interface HoldCase {
   skip?: string | false;
 }
 
-const exclude = ['gbrain', 'config', 'get', 'sync.exclude'];
+const exclude = ['tenxbrain', 'config', 'get', 'sync.exclude'];
 const regular = (r: ProbeRepo, path: string, title: string) => { unlinkSync(join(r.root, path)); writeFileSync(join(r.root, path), md(title)); };
 
 const HOLD_CASES: HoldCase[] = [
@@ -96,7 +96,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
             const item = gitHoldItem(hold);
             const fix = renderAction(item.fix, cliRenderContext());
             return { path: hold.path, code: hold.code, reason: hold.meta.reason, argv: fix.argv, next: fix.next, docs: item.docs, verify: fix.verify?.argv };
-          })).toEqual(c.holds.map(h => ({ ...h, docs: 'docs/guides/write-refusals.md#' + h.code + '-' + h.reason, verify: ['gbrain', 'sources', 'status', r.sourceId, '--json'] })));
+          })).toEqual(c.holds.map(h => ({ ...h, docs: 'docs/guides/write-refusals.md#' + h.code + '-' + h.reason, verify: ['tenxbrain', 'sources', 'status', r.sourceId, '--json'] })));
 
           // A quiet run keeps the hold, writes no ledger row, and is never blocked.
           const third = await observe(r, 'ok/healthy-1');
@@ -132,7 +132,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         .toEqual({ thrown: null, cursorAtHead: true, ledger: [], held: [], page: false });
     })), 180_000);
 
-    test('an unknown per-file error is not a hold: it keeps the three-run auto-skip (GBRAIN_SYNC_AUTOSKIP_AFTER=3)', () => withProbeEngine(databaseUrl, (engine, home) => withProbeRepo(engine, 'classic', home, async r => {
+    test('an unknown per-file error is not a hold: it keeps the three-run auto-skip (TENX_SYNC_AUTOSKIP_AFTER=3)', () => withProbeEngine(databaseUrl, (engine, home) => withProbeRepo(engine, 'classic', home, async r => {
       expect((await r.sync()).status).toBe('first_sync');
       r.write('ok/healthy-1.md', md('healthy-1'));
       r.write('notes/odd.md', md('odd'));

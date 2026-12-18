@@ -22,8 +22,8 @@ let engine: PGLiteEngine;
 
 beforeAll(async () => {
   home = emptyHome();
-  mkdirSync(join(home, '.gbrain', 'migrations'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'),
+  mkdirSync(join(home, '.tenxbrain', 'migrations'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'),
     JSON.stringify({ version: '0.60.31', status: 'complete', ts: '2026-01-01T00:00:00Z' }) + '\n');
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -31,7 +31,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-const pendingChecks = (engineOrNull: PGLiteEngine | null) => withEnv({ GBRAIN_HOME: home }, async () => {
+const pendingChecks = (engineOrNull: PGLiteEngine | null) => withEnv({ TENX_HOME: home }, async () => {
   const ctx = { engine: engineOrNull, progress: { heartbeat() {}, finish() {} }, args: engineOrNull ? [] : ['--fast'] } as unknown as DoctorContext;
   return (await minionsMigrationEntry.run(ctx) as Check[]).filter(c => c.name === 'minions_migration' && c.status === 'warn');
 });

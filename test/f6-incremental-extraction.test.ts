@@ -1,5 +1,5 @@
 /**
- * Regression suite for GST-4655: strictly opt-in (GBRAIN_F6=1) incremental
+ * Regression suite for GST-4655: strictly opt-in (TENX_F6=1) incremental
  * conversation fact extraction across all incremental page write doors
  * (put_page, edit_page, capture, append_page, put_pages, and incremental sync),
  * on both unmanaged/repo-less and managed/git-backed brains, across PGLite and
@@ -96,9 +96,9 @@ async function withUnmanagedBrain(
   databaseUrl: string | undefined,
   run: (brain: { engine: BrainEngine; home: string; ctx: (overrides?: Partial<OperationContext>) => OperationContext }) => Promise<void>,
 ) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-f6-unmanaged-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-f6-unmanaged-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         await engine.setConfig('facts.default_visibility', 'world');
@@ -139,14 +139,14 @@ function commitFile(dir: string, relPath: string, content: string, message: stri
 for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
 
-  test(`${backend}: GBRAIN_F6 unset or falsy makes zero LLM calls across incremental writes`, async () => {
+  test(`${backend}: TENX_F6 unset or falsy makes zero LLM calls across incremental writes`, async () => {
     await withUnmanagedBrain(databaseUrl, async ({ engine, home, ctx }) => {
       const counter = { calls: 0 };
       installStubChat(() => 'Acme Example moved launch to November 4.', counter);
 
       for (const flag of [undefined, '', '0', 'false', 'off']) {
         const label = flag === '' ? 'empty' : (flag ?? 'unset');
-        await withEnv({ GBRAIN_F6: flag }, async () => {
+        await withEnv({ TENX_F6: flag }, async () => {
           const slug = `conversations/2026-10-12/off-${label}`;
           const putRes = await operationsByName.put_page.handler(ctx({ remote: true }), {
             slug,
@@ -188,7 +188,7 @@ for (const backend of testBackends()) {
       mkdirSync(repoDir, { recursive: true });
       initGitRepo(repoDir);
       commitFile(repoDir, 'conversations/2026-10-12/sync-off.md', CONVERSATION_BODY('Sync off.'), 'add conv');
-      await withEnv({ GBRAIN_F6: undefined }, async () => {
+      await withEnv({ TENX_F6: undefined }, async () => {
         await performSync(engine, { repoPath: repoDir, sourceId: 'default', noPull: true, noEmbed: true });
       });
 
@@ -201,13 +201,13 @@ for (const backend of testBackends()) {
     });
   }, 60_000);
 
-  test(`${backend}: GBRAIN_F6=1 extracts inline on put_page (local stdio MCP), query finds it immediately, unchanged body skips re-extraction, and no receipt page pollutes pages`, async () => {
+  test(`${backend}: TENX_F6=1 extracts inline on put_page (local stdio MCP), query finds it immediately, unchanged body skips re-extraction, and no receipt page pollutes pages`, async () => {
     await withUnmanagedBrain(databaseUrl, async ({ engine, ctx }) => {
       const counter = { calls: 0 };
       installStubChat(() => 'Acme Example rescheduled its quarterly launch to November 4 with zero-downtime cutover windows.', counter);
 
       const slug = 'conversations/2026-10-12/sess-01';
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         const stdioReg = await registerLocalWriter(engine, 'stdio');
         const firstRequestId = randomUUID();
         const putRes = await withVerifiedLocalRegistration(engine, stdioReg, () =>
@@ -286,7 +286,7 @@ for (const backend of testBackends()) {
     });
   }, 60_000);
 
-  test(`${backend}: GBRAIN_F6=1 extracts on edit_page, append_page, capture, and put_pages`, async () => {
+  test(`${backend}: TENX_F6=1 extracts on edit_page, append_page, capture, and put_pages`, async () => {
     await withUnmanagedBrain(databaseUrl, async ({ engine, ctx }) => {
       const counter = { calls: 0 };
       installStubChat((prompt) => {
@@ -298,7 +298,7 @@ for (const backend of testBackends()) {
         return 'Acme Example moved launch to November 4.';
       }, counter);
 
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         const slug = 'conversations/2026-10-12/editable';
         const putRes = await operationsByName.put_page.handler(ctx(), {
           slug,
@@ -351,7 +351,7 @@ for (const backend of testBackends()) {
     });
   }, 60_000);
 
-  test(`${backend}: GBRAIN_F6=1 extracts on unmanaged incremental git sync and respects noExtract / dryRun / no-op sync`, async () => {
+  test(`${backend}: TENX_F6=1 extracts on unmanaged incremental git sync and respects noExtract / dryRun / no-op sync`, async () => {
     await withUnmanagedBrain(databaseUrl, async ({ engine, home }) => {
       const counter = { calls: 0 };
       installStubChat((prompt) => {
@@ -364,7 +364,7 @@ for (const backend of testBackends()) {
       initGitRepo(repoDir);
       commitFile(repoDir, 'conversations/2026-10-12/sync-1.md', CONVERSATION_BODY('telemetry collector'), 'initial conv');
 
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         await performSync(engine, { repoPath: repoDir, sourceId: 'default', noPull: true, noEmbed: true, dryRun: true });
         expect(counter.calls).toBe(0);
 
@@ -391,7 +391,7 @@ for (const backend of testBackends()) {
     });
   }, 60_000);
 
-  test(`${backend}: GBRAIN_F6=1 extracts on managed git-backed brain for CLI put_page and managed incremental sync, while managed local_stdio skips without LLM calls`, async () => {
+  test(`${backend}: TENX_F6=1 extracts on managed git-backed brain for CLI put_page and managed incremental sync, while managed local_stdio skips without LLM calls`, async () => {
     await managedBrain(async ({ engine, ctx, root }) => {
       initGitRepo(root);
       commitFile(root, 'README.md', '# Managed brain\n', 'init repo');
@@ -403,7 +403,7 @@ for (const backend of testBackends()) {
         return 'Acme Example runs managed persistence cleanly.';
       }, counter);
 
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         const cliSlug = 'conversations/2026-10-12/managed-cli';
         await operationsByName.put_page.handler(ctx, {
           slug: cliSlug,
@@ -441,7 +441,7 @@ for (const backend of testBackends()) {
     await withUnmanagedBrain(databaseUrl, async ({ engine, ctx }) => {
       const errCounter = { calls: 0 };
       installStubChat(() => '', errCounter, { throwError: new Error('upstream 503') });
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         const slug = 'conversations/2026-10-12/llm-error';
         const res = await operationsByName.put_page.handler(ctx(), {
           slug,
@@ -455,7 +455,7 @@ for (const backend of testBackends()) {
 
       __setChatTransportForTests(null);
       resetGateway();
-      await withEnv({ GBRAIN_F6: '1', ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, GEMINI_API_KEY: undefined }, async () => {
+      await withEnv({ TENX_F6: '1', ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, GEMINI_API_KEY: undefined }, async () => {
         const slug = 'conversations/2026-10-12/keyless';
         const res = await operationsByName.put_page.handler(ctx(), {
           slug,
@@ -468,7 +468,7 @@ for (const backend of testBackends()) {
 
       const capCounter = { calls: 0 };
       installStubChat(() => 'Should never be extracted.', capCounter);
-      await withEnv({ GBRAIN_F6: '1', GBRAIN_F6_EXTRACT_CAP_USD: '0' }, async () => {
+      await withEnv({ TENX_F6: '1', TENX_F6_EXTRACT_CAP_USD: '0' }, async () => {
         const slug = 'conversations/2026-10-12/cap-zero';
         const res = await operationsByName.put_page.handler(ctx(), {
           slug,
@@ -478,7 +478,7 @@ for (const backend of testBackends()) {
         expect(res.state ?? 'committed').toBe('committed');
         expect(await engine.getPage(slug, { sourceId: 'default' })).not.toBeNull();
       });
-      await withEnv({ GBRAIN_F6: '1', GBRAIN_F6_EXTRACT_CAP_USD: '0.0000001' }, async () => {
+      await withEnv({ TENX_F6: '1', TENX_F6_EXTRACT_CAP_USD: '0.0000001' }, async () => {
         const slug = 'conversations/2026-10-12/cap-tiny';
         const res = await operationsByName.put_page.handler(ctx(), {
           slug,
@@ -491,7 +491,7 @@ for (const backend of testBackends()) {
       expect(capCounter.calls).toBe(0);
 
       await engine.setConfig('facts.extraction_enabled', 'false');
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         const slug = 'conversations/2026-10-12/kill-switch';
         const res = await operationsByName.put_page.handler(ctx(), {
           slug,
@@ -510,7 +510,7 @@ for (const backend of testBackends()) {
       const counter = { calls: 0 };
       installStubChat(() => 'Acme Example private milestone.', counter);
 
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         await engine.executeRaw(
           `INSERT INTO oauth_clients (client_id, client_secret_hash, client_name, redirect_uris, grant_types, scope, token_endpoint_auth_method, client_id_issued_at, source_id)
            VALUES ('client-http-f6', 'x', 'HTTP Client', '{}', '{client_credentials}', 'read write', 'client_secret_post', 0, 'default')`,
@@ -625,7 +625,7 @@ for (const backend of testBackends()) {
         scopes: ['read', 'write'],
         slugPrefixes: null,
       }, true);
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         const slug = 'conversations/2026-10-12/unmanaged-stdio';
         await withVerifiedLocalRegistration(engine, stdioReg, () =>
           operationsByName.put_page.handler(ctx({ remote: true, transport: 'stdio' }), {
@@ -696,7 +696,7 @@ for (const backend of testBackends()) {
     }, { databaseUrl });
   }, 60_000);
 
-  test(`${backend}: respects exhausted wait budget and GBRAIN_F6_INCREMENTAL_MAX_SYNC_SLUGS cap`, async () => {
+  test(`${backend}: respects exhausted wait budget and TENX_F6_INCREMENTAL_MAX_SYNC_SLUGS cap`, async () => {
     await withUnmanagedBrain(databaseUrl, async ({ engine, ctx }) => {
       const counter = { calls: 0 };
       installStubChat(
@@ -707,7 +707,7 @@ for (const backend of testBackends()) {
       );
 
       // 1. Exhausted remainingWaitMs skips before any LLM call.
-      await withEnv({ GBRAIN_F6: '1', GBRAIN_F6_EXTRACT_CAP_USD: '0.50' }, async () => {
+      await withEnv({ TENX_F6: '1', TENX_F6_EXTRACT_CAP_USD: '0.50' }, async () => {
         const dummyRow = {
           operation: 'put_page',
           state: 'committed',
@@ -733,7 +733,7 @@ for (const backend of testBackends()) {
       });
 
       // 2. Sync slug cap bounds how many changed pages are inspected and extracted per sync.
-      await withEnv({ GBRAIN_F6: '0' }, async () => {
+      await withEnv({ TENX_F6: '0' }, async () => {
         for (const n of [1, 2, 3]) {
           await operationsByName.put_page.handler(ctx(), {
             slug: `conversations/2026-10-12/cap-slug-${n}`,
@@ -744,7 +744,7 @@ for (const backend of testBackends()) {
       });
       expect(counter.calls).toBe(0);
 
-      await withEnv({ GBRAIN_F6: '1', GBRAIN_F6_EXTRACT_CAP_USD: '0.50', GBRAIN_F6_INCREMENTAL_MAX_SYNC_SLUGS: '1' }, async () => {
+      await withEnv({ TENX_F6: '1', TENX_F6_EXTRACT_CAP_USD: '0.50', TENX_F6_INCREMENTAL_MAX_SYNC_SLUGS: '1' }, async () => {
         const syncRes = await extractIncrementalF6ForSync(engine, {
           sourceId: 'default',
           pagesAffected: [
@@ -764,9 +764,9 @@ for (const backend of testBackends()) {
   }, 60_000);
 
   test(`${backend}: Astra security/correctness invariants (sidecar block, stale revision, guest source, malformed cap, CLI sync grant, noEmbed, budget cost, managed dry-run preflight)`, async () => {
-    // 1. Malformed GBRAIN_F6_EXTRACT_CAP_USD fails closed.
+    // 1. Malformed TENX_F6_EXTRACT_CAP_USD fails closed.
     for (const bad of ['abc', '-1', '0.1usd', 'NaN', 'Infinity']) {
-      expect(resolveF6IncrementalMaxCostUsd({ GBRAIN_F6_EXTRACT_CAP_USD: bad })).toEqual({
+      expect(resolveF6IncrementalMaxCostUsd({ TENX_F6_EXTRACT_CAP_USD: bad })).toEqual({
         cap: 0,
         explicit: true,
         invalid: true,
@@ -794,7 +794,7 @@ for (const backend of testBackends()) {
         slugPrefixes: null,
       }, true);
 
-      await withEnv({ GBRAIN_F6: '1', GBRAIN_F6_EXTRACT_CAP_USD: '0.50' }, async () => {
+      await withEnv({ TENX_F6: '1', TENX_F6_EXTRACT_CAP_USD: '0.50' }, async () => {
         await withVerifiedLocalRegistration(engine, stdioReg, () =>
           operationsByName.put_page.handler(ctx({ remote: true, transport: 'stdio' }), {
             slug: 'conversations/2026-10-12/sidecar-attempt',
@@ -824,14 +824,14 @@ for (const backend of testBackends()) {
       //    and skips on revision mismatch; lockPageGuard also rejects stale revision under lock;
       //    findFreshExtractionOutcomes({ allowSidecar: false }) never follows sidecars;
       //    internal put_page intents (managed_file_repair / fence_repair) and expired sync deadlines skip with 0 LLM calls.
-      await withEnv({ GBRAIN_F6: '0' }, async () => {
+      await withEnv({ TENX_F6: '0' }, async () => {
         await operationsByName.put_page.handler(ctx(), {
           slug: 'conversations/2026-10-12/rev-check',
           content: CONVERSATION_BODY('rev-check'),
           request_id: randomUUID(),
         });
       });
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         const snap = await engine.readPageSnapshot('conversations/2026-10-12/rev-check', { sourceId: 'default' });
         const [committedRow] = await engine.executeRaw<WriteRequest>(
           `SELECT * FROM persistence_requests WHERE source_id='default' AND slug=$1 AND state='committed' ORDER BY sequence DESC LIMIT 1`,
@@ -892,8 +892,8 @@ for (const backend of testBackends()) {
         expect(counter.calls).toBe(0);
       });
 
-      // 4. Malformed GBRAIN_F6_EXTRACT_CAP_USD skips with invalid_cap and 0 LLM calls.
-      await withEnv({ GBRAIN_F6: '1', GBRAIN_F6_EXTRACT_CAP_USD: '0.1usd' }, async () => {
+      // 4. Malformed TENX_F6_EXTRACT_CAP_USD skips with invalid_cap and 0 LLM calls.
+      await withEnv({ TENX_F6: '1', TENX_F6_EXTRACT_CAP_USD: '0.1usd' }, async () => {
         const res = await extractIncrementalF6ForSync(engine, {
           sourceId: 'default',
           pagesAffected: ['conversations/2026-10-12/rev-check'],
@@ -908,7 +908,7 @@ for (const backend of testBackends()) {
       // 5. Canonical guest source (config.guest=true, not config.role='guest') is skipped on sync.
       await engine.updateSourceConfig('default', { guest: true });
       try {
-        await withEnv({ GBRAIN_F6: '1' }, async () => {
+        await withEnv({ TENX_F6: '1' }, async () => {
           const res = await extractIncrementalF6ForSync(engine, {
             sourceId: 'default',
             pagesAffected: ['conversations/2026-10-12/rev-check'],
@@ -930,7 +930,7 @@ for (const backend of testBackends()) {
         scopes: ['read', 'write'],
         slugPrefixes: null,
       }, true);
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         const res = await withVerifiedLocalRegistration(engine, opBoundCli, () =>
           extractIncrementalF6ForSync(engine, {
             sourceId: 'default',
@@ -965,12 +965,12 @@ for (const backend of testBackends()) {
       expect(extFacts.every(r => r.has_emb === false)).toBe(true);
     });
 
-    // 8. Managed dry-run preflight enforces active source even when GBRAIN_F6 is off,
+    // 8. Managed dry-run preflight enforces active source even when TENX_F6 is off,
     //    AND managed sync fallback ignores non-sync HTTP writes (only extracts managed_sync_import rows).
     await managedBrain(async ({ engine, ctx, root }) => {
       initGitRepo(root);
       commitFile(root, 'README.md', '# Managed dry-run preflight\n', 'init');
-      await withEnv({ GBRAIN_F6: '0' }, async () => {
+      await withEnv({ TENX_F6: '0' }, async () => {
         await expect(
           runExtractConversationFactsCore(engine, { sourceId: 'nonexistent-source', dryRun: true }),
         ).rejects.toThrow(/not active|missing or archived/i);
@@ -979,7 +979,7 @@ for (const backend of testBackends()) {
       const counter = { calls: 0 };
       installStubChat(() => 'Acme Example isolated managed sync receipts.', counter);
       const since = new Date(Date.now() - 5000).toISOString();
-      await withEnv({ GBRAIN_F6: '1' }, async () => {
+      await withEnv({ TENX_F6: '1' }, async () => {
         // Put a conversation page as a remote HTTP caller (must NOT be extracted by HTTP hook or by managed sync fallback).
         await operationsByName.put_page.handler({ ...ctx, remote: true, transport: 'http' }, {
           slug: 'conversations/2026-10-12/http-concurrent',

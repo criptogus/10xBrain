@@ -312,7 +312,7 @@ export class SqliteRelayMessages {
   }
 
   private hashIdempotencyKey(child: string, key: string): string {
-    return createHash('sha256').update('gbrain-relay-idem-v1\0').update(child).update('\0').update(key).digest('hex');
+    return createHash('sha256').update('tenxbrain-relay-idem-v1\0').update(child).update('\0').update(key).digest('hex');
   }
 
   createMessage(input: CreateRelayMessageInput, nowMs: number = Date.now()): CreateRelayMessageOutcome {

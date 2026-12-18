@@ -1,6 +1,6 @@
 /**
  * #6543 C1: managed sync never pulls (the managed path read `noPull` only to refuse), so the CLI implies
- * `--no-pull` on a managed brain and prints one stderr line naming `gbrain sources refresh <id>`. Covers the
+ * `--no-pull` on a managed brain and prints one stderr line naming `tenxbrain sources refresh <id>`. Covers the
  * single-source and `--all` CLI paths here; the serve-delegated path is pinned in serve-sync-handoff.serial.test.ts.
  * The library refusal of an explicit pull (`performSync({ noPull: false })`) stays.
  *
@@ -20,7 +20,7 @@ import { claimWorktree } from '../src/core/persistence/ownership.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-implied-no-pull-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-implied-no-pull-'));
 let engine: PGLiteEngine;
 const sources: string[] = [];
 const out: string[] = [], err: string[] = [];
@@ -51,14 +51,14 @@ async function fixture(): Promise<{ id: string; root: string }> {
   return { id, root };
 }
 
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, GBRAIN_SYNC_NO_DELEGATE: '1' };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, TENX_SYNC_NO_DELEGATE: '1' };
 
 beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
 }, 120_000);
 afterEach(() => release());
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine);
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
@@ -67,18 +67,18 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('single-source `gbrain sync --source <id>` on a managed brain imports without --no-pull and names sources refresh on stderr', async () => withEnv(env, async () => {
+test('single-source `tenxbrain sync --source <id>` on a managed brain imports without --no-pull and names sources refresh on stderr', async () => withEnv(env, async () => {
   const f = await fixture();
   capture();
   try { await runSyncInner(engine, ['--source', f.id, '--no-embed', '--no-extract', '--json']); } finally { release(); }
   const notice = err.find(line => line.includes('--no-pull is implied'));
   expect(notice).toBeDefined();
-  expect(notice).toContain(`gbrain sources refresh ${f.id}`);
+  expect(notice).toContain(`tenxbrain sources refresh ${f.id}`);
   expect(out.join('')).not.toContain('--no-pull is implied');
   expect((await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM pages WHERE source_id=$1', [f.id]))[0].n).toBe(1);
 }), 120_000);
 
-test('`gbrain sync --all` on a managed brain implies --no-pull once for every source', async () => withEnv(env, async () => {
+test('`tenxbrain sync --all` on a managed brain implies --no-pull once for every source', async () => withEnv(env, async () => {
   const f = await fixture();
   capture();
   // The --all path ends a failed run with process.exit(1); trap it so a regression fails this test instead of the runner.

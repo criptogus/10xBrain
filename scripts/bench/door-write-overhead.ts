@@ -3,7 +3,7 @@
  * Per-write cost of the git door (src/core/persistence/git-door.ts) on a large checkout. Opt-in, never run in CI.
  *
  *   bun scripts/bench/door-write-overhead.ts [--files 15000,155000] [--writes 300] [--warmup 10] [--phases door,trace,e2e]
- *     [--database-url postgres://postgres:postgres@localhost:5434/gbrain_test] [--work ~/.capy/work/door-bench] [--label <name>] [--out <file.json>]
+ *     [--database-url postgres://postgres:postgres@localhost:5434/tenxbrain_test] [--work ~/.capy/work/door-bench] [--label <name>] [--out <file.json>]
  *
  * For each checkout size it builds (once, then resets and reuses under --work) a synthetic Git checkout of N markdown
  * files in nested directories with a realistic set of ignore rules (a root .gitignore with a negation, nested
@@ -36,7 +36,7 @@ const SIZES = flag('files', '15000,155000').split(',').map(Number);
 const WRITES = Number(flag('writes', '300'));
 const WARMUP = Number(flag('warmup', '10'));
 const PHASES = new Set(flag('phases', 'door,trace,e2e').split(','));
-const DATABASE_URL = flag('database-url', process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5434/gbrain_test');
+const DATABASE_URL = flag('database-url', process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5434/tenxbrain_test');
 const WORK = resolve(flag('work', join(homedir(), '.capy', 'work', 'door-bench')));
 const LABEL = flag('label', `${gitOut(REPO, 'rev-parse', '--short', 'HEAD')}-bun${Bun.version}`);
 const OUT = resolve(flag('out', join(WORK, `door-write-overhead-${LABEL.replace(/[^\w.-]/g, '_')}.json`)));
@@ -62,12 +62,12 @@ const pageBody = (title: string, body: string) => `---\ntype: note\ntitle: ${tit
  */
 function checkout(files: number): string {
   const root = join(WORK, `checkout-${files}`);
-  const marker = join(root, '.git', 'gbrain-bench-base');
+  const marker = join(root, '.git', 'tenxbrain-bench-base');
   if (existsSync(marker)) {
     gitOut(root, 'reset', '-q', '--hard', readFileSync(marker, 'utf8').trim());
     gitOut(root, 'clean', '-fdqx');
-    for (const name of readdirSync(WORK)) if (name.startsWith('.gbrain-owner-')) rmSync(join(WORK, name), { force: true });
-    rmSync(join(root, '.git', 'gbrain-managed.json'), { force: true });
+    for (const name of readdirSync(WORK)) if (name.startsWith('.tenxbrain-owner-')) rmSync(join(WORK, name), { force: true });
+    rmSync(join(root, '.git', 'tenxbrain-managed.json'), { force: true });
     writeFileSync(join(root, '.git', 'info', 'exclude'), EXCLUDE);
   } else {
     rmSync(root, { recursive: true, force: true });
@@ -92,7 +92,7 @@ function checkout(files: number): string {
     gitOut(root, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Initial');
     const hook = join(root, '.git', 'hooks', 'post-commit');
     mkdirSync(dirname(hook), { recursive: true });
-    writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+    writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
     chmodSync(hook, 0o755);
     writeFileSync(marker, gitOut(root, 'rev-parse', 'HEAD') + '\n');
   }
@@ -199,8 +199,8 @@ async function e2ePhase(files: number, traced: boolean) {
   const home = join(WORK, `home-${process.pid}`);
   rmSync(home, { recursive: true, force: true });
   mkdirSync(home, { recursive: true });
-  const saved = { GBRAIN_HOME: process.env.GBRAIN_HOME, DATABASE_URL: process.env.DATABASE_URL, GBRAIN_DATABASE_URL: process.env.GBRAIN_DATABASE_URL };
-  process.env.GBRAIN_HOME = home; delete process.env.DATABASE_URL; delete process.env.GBRAIN_DATABASE_URL;
+  const saved = { TENX_HOME: process.env.TENX_HOME, DATABASE_URL: process.env.DATABASE_URL, TENX_DATABASE_URL: process.env.TENX_DATABASE_URL };
+  process.env.TENX_HOME = home; delete process.env.DATABASE_URL; delete process.env.TENX_DATABASE_URL;
   const { engine, close } = await isolatedPersistencePostgres(DATABASE_URL);
   const samples = { strict: [] as number[], mixed: [] as number[] };
   const perCmd = { strict: new Map<string, { ms: number[]; calls: number[] }>(), mixed: new Map<string, { ms: number[]; calls: number[] }>() };
@@ -254,7 +254,7 @@ async function e2ePhase(files: number, traced: boolean) {
 }
 
 mkdirSync(WORK, { recursive: true });
-process.env.GBRAIN_HOME ??= join(WORK, 'gbrain-home');
+process.env.TENX_HOME ??= join(WORK, 'tenxbrain-home');
 const results: { label: string; bun: string; git: string; writes: number; warmup: number; sizes: Record<string, Record<string, any>> } =
   { label: LABEL, bun: Bun.version, git: gitOut(REPO, '--version'), writes: WRITES, warmup: WARMUP, sizes: {} };
 for (const files of SIZES) {

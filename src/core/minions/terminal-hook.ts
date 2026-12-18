@@ -1,20 +1,20 @@
 /**
  * #7242: the terminal hook. A command from LOCAL file-plane config (`minions.terminal_hook` in
- * ~/.gbrain/config.json, set with `gbrain config set minions.terminal_hook '["/abs/path", "arg"]'`) that the
+ * ~/.tenxbrain/config.json, set with `tenxbrain config set minions.terminal_hook '["/abs/path", "arg"]'`) that the
  * worker runs once each job it ran reaches completed, failed, dead or cancelled. It is off by default and is
  * never read from the database config plane, MCP or job data, so nobody who can only submit jobs or write DB
  * config can choose what runs.
  *
  * The command is an argv array spawned without a shell; job data is never interpolated into it. The job
- * arrives in a fixed set of env vars (GBRAIN_JOB_ID, GBRAIN_JOB_NAME, GBRAIN_JOB_QUEUE, GBRAIN_JOB_STATUS)
- * and as one JSON object on stdin (TERMINAL_HOOK_FIELDS, never data or result). It runs as the gbrain process
+ * arrives in a fixed set of env vars (TENX_JOB_ID, TENX_JOB_NAME, TENX_JOB_QUEUE, TENX_JOB_STATUS)
+ * and as one JSON object on stdin (TERMINAL_HOOK_FIELDS, never data or result). It runs as the tenxbrain process
  * user with that process's environment, is killed after timeout_ms (default 10 s), and a failure is logged
  * once and never retried, never changing the job.
  */
 import { spawn } from '../spawn.ts';
 import { isAbsolute } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { isTerminalJobStatus } from './wait-for-completion.ts';
 import { rowToMinionJob, type MinionJob } from './types.ts';
 
@@ -44,21 +44,21 @@ export function parseTerminalHook(raw: unknown): TerminalHook {
 }
 
 /** The configured hook, or null when none is set. A malformed value logs once and disables the hook. */
-export function resolveTerminalHook(cfg: GBrainConfig | null): TerminalHook | null {
+export function resolveTerminalHook(cfg: TenxBrainConfig | null): TerminalHook | null {
   const raw = (cfg as { minions?: { terminal_hook?: unknown } } | null)?.minions?.terminal_hook;
   if (raw == null) return null;
   try { return parseTerminalHook(raw); }
   catch (e) { console.warn(`[worker] terminal hook disabled: ${(e as Error).message}`); return null; }
 }
 
-/** `gbrain config set minions.terminal_hook <json>`: validate, then write the file plane only. */
-export function setTerminalHookConfig(cfg: GBrainConfig, value: string, save: (cfg: GBrainConfig) => void): void {
+/** `tenxbrain config set minions.terminal_hook <json>`: validate, then write the file plane only. */
+export function setTerminalHookConfig(cfg: TenxBrainConfig, value: string, save: (cfg: TenxBrainConfig) => void): void {
   let hook: TerminalHook;
   try { hook = parseTerminalHook(value); }
   catch (e) { console.error(`[config] ${e instanceof SyntaxError ? `${TERMINAL_HOOK_CONFIG_KEY} is not valid JSON` : (e as Error).message}. Nothing was written.`); process.exit(1); }
   const stored = hook.timeout_ms === TERMINAL_HOOK_DEFAULT_TIMEOUT_MS ? hook.argv : hook;
-  save({ ...cfg, minions: { ...((cfg as { minions?: object }).minions ?? {}), terminal_hook: stored } } as GBrainConfig);
-  console.log(`Set ${TERMINAL_HOOK_CONFIG_KEY} (file plane: ~/.gbrain/config.json). Workers started after this run it, as the gbrain process user, when a job they ran finishes; restart the worker or supervisor to apply.`);
+  save({ ...cfg, minions: { ...((cfg as { minions?: object }).minions ?? {}), terminal_hook: stored } } as TenxBrainConfig);
+  console.log(`Set ${TERMINAL_HOOK_CONFIG_KEY} (file plane: ~/.tenxbrain/config.json). Workers started after this run it, as the tenxbrain process user, when a job they ran finishes; restart the worker or supervisor to apply.`);
 }
 
 function hookPayload(job: MinionJob): Record<string, unknown> {
@@ -88,7 +88,7 @@ export function runTerminalHook(hook: TerminalHook, job: MinionJob): Promise<Ter
       child = spawn(hook.argv[0], hook.argv.slice(1), {
         shell: false,
         stdio: ['pipe', 'ignore', 'pipe'],
-        env: { ...process.env, GBRAIN_JOB_ID: String(job.id), GBRAIN_JOB_NAME: job.name, GBRAIN_JOB_QUEUE: job.queue, GBRAIN_JOB_STATUS: job.status },
+        env: { ...process.env, TENX_JOB_ID: String(job.id), TENX_JOB_NAME: job.name, TENX_JOB_QUEUE: job.queue, TENX_JOB_STATUS: job.status },
       });
     } catch (e) {
       done('spawn_error', (e as Error).message);

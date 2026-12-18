@@ -49,7 +49,7 @@ const COMPANY = { slug: 'companies/widget-co', title: 'Widget Co', type: 'compan
 const PERSON = { slug: 'people/charlie-example', title: 'Charlie Example', type: 'person' };
 
 const engines: BrainEngine[] = [];
-const dbDir = mkdtempSync(join(tmpdir(), 'gbrain-refused-window-db-'));
+const dbDir = mkdtempSync(join(tmpdir(), 'tenxbrain-refused-window-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let extractions = 0;
 let named: Array<typeof COMPANY> = [];
@@ -142,10 +142,10 @@ async function refusedWindow(engine: BrainEngine, dir: string, pages: Array<type
 
 async function onEachEngine(label: string, body: (engine: BrainEngine, dir: string) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), `gbrain-refused-window-${label}-`));
+    const dir = mkdtempSync(join(tmpdir(), `tenxbrain-refused-window-${label}-`));
     extractions = 0;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, () => body(engine, dir));
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, () => body(engine, dir));
     } finally {
       installFaultHook(undefined);
       await disposePersistenceConsumer(engine);

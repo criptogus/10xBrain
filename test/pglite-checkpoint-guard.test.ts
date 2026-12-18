@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { CHECKPOINT_GUARD_MAX_BYTES, CHECKPOINT_PROBE_REUSE_MS, PGLITE_WAL_BYTES_PER_SECOND_BOUND, PgliteCheckpointGuard, checkpointGuardThreshold, writesWal } from '../src/core/pglite-engine/checkpoint-guard.ts';
-import { GBrainError } from '../src/core/types.ts';
+import { TenxBrainError } from '../src/core/types.ts';
 import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 
@@ -104,8 +104,8 @@ describe('PGLite outermost transaction guard', () => {
       entered = true;
       await tx.executeRaw("INSERT INTO guard_probe VALUES (7, 'never')");
     }).catch(error => error);
-    expect(refused).toBeInstanceOf(GBrainError);
-    expect(String(refused.message)).toContain('gbrain pglite-repair');
+    expect(refused).toBeInstanceOf(TenxBrainError);
+    expect(String(refused.message)).toContain('tenxbrain pglite-repair');
     expect(entered).toBe(false);
     expect(await engine.executeRaw('SELECT id FROM guard_probe WHERE id=7')).toEqual([]);
   });
@@ -158,7 +158,7 @@ describe('guard checkpoint durability', () => {
   let reopened: PGLiteEngine;
   let checkpoints = 0;
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-checkpoint-guard-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-checkpoint-guard-'));
     const path = join(dir, 'brain.pglite');
     const first = new PGLiteEngine();
     await first.connect({ engine: 'pglite', database_path: path } as never);
@@ -256,7 +256,7 @@ describe('autocommit write statements take the guard', () => {
   });
 
   test('about 200 MB of autocommit WAL past a 64 MB max_wal_size completes instead of wedging', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-autocommit-wal-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-autocommit-wal-'));
     try {
       const child = Bun.spawn([process.execPath, join(import.meta.dir, 'fixtures', 'pglite-autocommit-wal-worker.ts'), dir], { stdout: 'pipe', stderr: 'pipe' });
       const timer = setTimeout(() => child.kill('SIGKILL'), 90_000);
@@ -268,7 +268,7 @@ describe('autocommit write statements take the guard', () => {
   }, 120_000);
 
   test('engine-sql autocommit writes (the extraction watermark stamp) past a 64 MB max_wal_size complete instead of wedging', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-engine-sql-wal-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-sql-wal-'));
     try {
       const child = Bun.spawn([process.execPath, join(import.meta.dir, 'fixtures', 'pglite-engine-sql-wal-worker.ts'), dir], { stdout: 'pipe', stderr: 'pipe' });
       const timer = setTimeout(() => child.kill('SIGKILL'), 90_000);

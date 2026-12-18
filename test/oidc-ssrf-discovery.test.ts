@@ -191,11 +191,11 @@ describe('OIDC net-guard real TLS transport: proxy bypass, decompression caps, r
   let deadPort = 0;
 
   beforeAll(async () => {
-    certDir = mkdtempSync(join(tmpdir(), 'gbrain-oidc-tls-'));
+    certDir = mkdtempSync(join(tmpdir(), 'tenxbrain-oidc-tls-'));
     const good = generateSelfSignedFixture(certDir, 'idp.acme-example.test');
     caCert = good.cert;
     serverKey = good.key;
-    const wrongDir = mkdtempSync(join(tmpdir(), 'gbrain-oidc-tls-bad-'));
+    const wrongDir = mkdtempSync(join(tmpdir(), 'tenxbrain-oidc-tls-bad-'));
     const wrong = generateSelfSignedFixture(wrongDir, 'wrong.acme-example.test');
     wrongCaCert = wrong.cert;
     rmSync(wrongDir, { recursive: true, force: true });
@@ -457,7 +457,7 @@ describe('OIDC net-guard real TLS transport: proxy bypass, decompression caps, r
         JSON.stringify({
           issuer: issuerOrigin,
           groups_from: 'userinfo',
-          mappings: [{ group: 'team-writers', client: 'gbrain_cl_writers' }],
+          mappings: [{ group: 'team-writers', client: 'tenxbrain_cl_writers' }],
         }),
         { mcpResourceUrl: mcpResource },
       );
@@ -467,7 +467,7 @@ describe('OIDC net-guard real TLS transport: proxy bypass, decompression caps, r
         JSON.stringify({
           issuer: 'https://127.0.0.1:' + idpPort,
           allowed_private_cidrs: ['0.0.0.0/0'],
-          mappings: [{ group: 'team-writers', client: 'gbrain_cl_writers' }],
+          mappings: [{ group: 'team-writers', client: 'tenxbrain_cl_writers' }],
         }),
         { mcpResourceUrl: mcpResource },
       );
@@ -528,7 +528,7 @@ describe('OIDC net-guard real TLS transport: proxy bypass, decompression caps, r
       expect(id.issuer).toBe(issuerOrigin);
       expect(id.subject).toBe('alice-tls');
       expect(id.matchedGroup).toBe('team-writers');
-      expect(id.clientId).toBe('gbrain_cl_writers');
+      expect(id.clientId).toBe('tenxbrain_cl_writers');
       expect(id.subjectKey.startsWith('oidc:')).toBe(true);
       expect(id.actorTag.startsWith('oidc:')).toBe(true);
       expect(OidcConfigError.name).toBe('OidcConfigError');

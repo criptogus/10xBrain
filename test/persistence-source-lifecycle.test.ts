@@ -36,8 +36,8 @@ beforeAll(async()=>{
 },120_000);
 afterAll(async()=>{if(!engine)return;await disposePersistenceConsumer(engine);if(closePostgres)await closePostgres();else await engine.disconnect();});
 async function fixture(run:(home:string,source:string,root:string)=>Promise<void>){
-  const home=mkdtempSync(join(tmpdir(),'gbrain-topology-'));
-  try{await withEnv({GBRAIN_HOME:home,DATABASE_URL:undefined,GBRAIN_DATABASE_URL:undefined},async()=>{
+  const home=mkdtempSync(join(tmpdir(),'tenxbrain-topology-'));
+  try{await withEnv({TENX_HOME:home,DATABASE_URL:undefined,TENX_DATABASE_URL:undefined},async()=>{
     await resetPgliteState(engine as PGLiteEngine);await registerLocalWriter(engine,'cli');
     const source='lifecycle-source',root=join(home,'canonical');mkdirSync(root);
     writeFileSync(join(root,'example.md'),'---\ntitle: Example\ntype: note\n---\n\nCanonical\n');
@@ -91,7 +91,7 @@ test('running publication refuses lifecycle before metadata or generation change
 test('set-path at the bound checkout repairs a stale sources.local_path instead of no-oping (#5569)',()=>fixture(async(home,source,root)=>{
   const stale=join(home,'old-location');
   await engine.transaction(async tx=>{
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw('UPDATE sources SET local_path=$2 WHERE id=$1',[source,stale]);
   });
   const result=await runManagedSourceLifecycle(engine,{operation:'rebind',sourceId:source,path:root}) as {noop?:boolean};
@@ -105,7 +105,7 @@ test('set-path at the bound checkout repairs a stale sources.local_path instead 
 test('a local_path that is an alias (symlink) of the bound root is current: claim and rebind through it are no-ops',()=>fixture(async(home,source,root)=>{
   const alias=join(home,'alias-root');symlinkSync(realpathSync(root),alias);
   await engine.transaction(async tx=>{
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw('UPDATE sources SET local_path=$2 WHERE id=$1',[source,alias]);
   });
   for(const operation of ['claim','rebind'] as const){
@@ -137,7 +137,7 @@ test('clone publication rolls forward after the directory rename and retains exa
   expect(result).toMatchObject({state:'committed',cloned:true});expect(providerCalls).toBe(1);
   expect(await runManagedSourceLifecycle(engine,input)).toEqual(result);
   expect(readFileSync(join(root,'example.md'),'utf8')).toContain('Canonical');
-  expect(readdirSync(home).some(name=>name.includes('gbrain-old')||name.startsWith('.gbrain-clone'))).toBe(false);
+  expect(readdirSync(home).some(name=>name.includes('tenxbrain-old')||name.startsWith('.tenxbrain-clone'))).toBe(false);
   expect((await engine.executeRaw<{recovery_bytes:string}>("SELECT recovery_bytes::text FROM persistence_counters WHERE key='brain'"))[0].recovery_bytes).toBe('0');
 }),60_000);
 
@@ -218,7 +218,7 @@ test('expiry sweep rechecks restored sources under the topology guard',()=>fixtu
 }),60_000);
 
 
-test('gbrain#5452 managed purge refuses missing/epoch archive stamps and still purges a real expiry',()=>fixture(async(_home,source)=>{
+test('tenxbrain#5452 managed purge refuses missing/epoch archive stamps and still purges a real expiry',()=>fixture(async(_home,source)=>{
   await runManagedSourceLifecycle(engine,{operation:'archive',sourceId:source});
   const purge=()=>runManagedSourceLifecycle(engine,{operation:'purge',sourceId:source,confirmDestructive:true,expiredOnly:true});
   const survives=async()=>expect(await engine.executeRaw('SELECT id FROM sources WHERE id=$1',[source])).toHaveLength(1);

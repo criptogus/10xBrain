@@ -50,12 +50,12 @@ async function withBrain(kind: Kind, fn: (fixture: {
   resumeInFreshProcess: () => Promise<{ status: string; schema_transitioned: boolean }>;
   reinit: (skipEmbedCheck?: boolean) => Promise<void>;
 }) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-companion-identity-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-companion-identity-'));
   try {
     await withEnv({
-      GBRAIN_HOME: home, GBRAIN_PGLITE_SNAPSHOT: undefined,
-      GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined,
-      VOYAGE_API_KEY: 'fixture-key', GBRAIN_NO_AUTO_SYNC: '1',
+      TENX_HOME: home, TENX_PGLITE_SNAPSHOT: undefined,
+      TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined,
+      VOYAGE_API_KEY: 'fixture-key', TENX_NO_AUTO_SYNC: '1',
     }, async () => {
       configureGateway({ embedding_model: OLD, embedding_dimensions: DIMS, env: {} });
       const pg = kind === 'postgres' ? await isolatedPersistencePostgres(process.env.DATABASE_URL!) : null;
@@ -72,8 +72,8 @@ async function withBrain(kind: Kind, fn: (fixture: {
         await engine.initSchema();
       }
       const connection = pg ? { database_url: databaseUrl!, poolSize: 4 } : { database_path: databasePath };
-      const file = join(home, '.gbrain', 'config.json');
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      const file = join(home, '.tenxbrain', 'config.json');
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(file, JSON.stringify({ engine: kind, ...connection }));
       try {
         for (const table of ['facts', 'query_cache']) {
@@ -108,7 +108,7 @@ async function withBrain(kind: Kind, fn: (fixture: {
                 } finally { await engine.disconnect(); }
               `;
               const child = spawnSync(process.execPath, ['--eval', code], {
-                env: { PATH: process.env.PATH, HOME: home, GBRAIN_HOME: home, GBRAIN_NO_AUTO_SYNC: '1' },
+                env: { PATH: process.env.PATH, HOME: home, TENX_HOME: home, TENX_NO_AUTO_SYNC: '1' },
                 encoding: 'utf8', timeout: 30_000,
               });
               expect(child.error).toBeUndefined();

@@ -2,7 +2,7 @@
  * .github/workflows/fix-wave-gate.yml + scripts/fix-wave-gate.ts — the contributor gate.
  *
  * Protects: PRs into master pass ONLY when head.repo is unambiguously
- * garrytan/gbrain (matching positive integer repo id with base.repo and
+ * garrytan/tenxbrain (matching positive integer repo id with base.repo and
  * fork !== true); no label (including the retired `maintainer-override` label),
  * allowlist, doc/typo label, or outside author can admit an external PR;
  * missing/null/empty/ambiguous repository metadata fails closed; a PR cannot
@@ -133,28 +133,28 @@ describe('fix-wave gate decision', () => {
     expect(deleted.summary).toContain('head_repo_missing');
     expect(decide({})).toMatchObject({ pass: false, reason: 'not_a_pull_request' });
 
-    const baseTrusted = { id: 1001, full_name: 'garrytan/gbrain' };
+    const baseTrusted = { id: 1001, full_name: 'garrytan/tenxbrain' };
     const missingCases: Array<[string, GateEvent]> = [
       ['missing head', { pull_request: { number: 1, base: { repo: baseTrusted } } }],
       ['empty head.repo', { pull_request: { number: 2, head: { repo: {} }, base: { repo: baseTrusted } } }],
       ['empty full_name', { pull_request: { number: 3, head: { repo: { id: 1001, full_name: '' } }, base: { repo: baseTrusted } } }],
       ['whitespace full_name', { pull_request: { number: 4, head: { repo: { id: 1001, full_name: '   ' } }, base: { repo: baseTrusted } } }],
-      ['missing head id', { pull_request: { number: 5, head: { repo: { full_name: 'garrytan/gbrain' } }, base: { repo: baseTrusted } } }],
-      ['zero head id', { pull_request: { number: 6, head: { repo: { id: 0, full_name: 'garrytan/gbrain' } }, base: { repo: baseTrusted } } }],
-      ['negative head id', { pull_request: { number: 7, head: { repo: { id: -5, full_name: 'garrytan/gbrain' } }, base: { repo: baseTrusted } } }],
+      ['missing head id', { pull_request: { number: 5, head: { repo: { full_name: 'garrytan/tenxbrain' } }, base: { repo: baseTrusted } } }],
+      ['zero head id', { pull_request: { number: 6, head: { repo: { id: 0, full_name: 'garrytan/tenxbrain' } }, base: { repo: baseTrusted } } }],
+      ['negative head id', { pull_request: { number: 7, head: { repo: { id: -5, full_name: 'garrytan/tenxbrain' } }, base: { repo: baseTrusted } } }],
       ['null base.repo', { pull_request: { number: 8, head: { repo: { ...baseTrusted, fork: false } }, base: { repo: null } } }],
-      ['missing base id', { pull_request: { number: 9, head: { repo: { ...baseTrusted, fork: false } }, base: { repo: { full_name: 'garrytan/gbrain' } } } }],
+      ['missing base id', { pull_request: { number: 9, head: { repo: { ...baseTrusted, fork: false } }, base: { repo: { full_name: 'garrytan/tenxbrain' } } } }],
     ];
     for (const [label, ev] of missingCases) {
       expect(decide(ev), label).toMatchObject({ pass: false, reason: 'head_repo_missing' });
     }
 
     const ambiguousCases: Array<[string, GateEvent]> = [
-      ['spoofed name different id', { pull_request: { number: 10, head: { repo: { id: 2002, full_name: 'garrytan/gbrain', fork: false } }, base: { repo: baseTrusted } } }],
-      ['trusted name with fork=true', { pull_request: { number: 11, head: { repo: { id: 1001, full_name: 'garrytan/gbrain', fork: true } }, base: { repo: baseTrusted } } }],
-      ['matching id different name', { pull_request: { number: 12, head: { repo: { id: 1001, full_name: 'alice-example/gbrain', fork: true } }, base: { repo: baseTrusted } } }],
-      ['case mismatch on trusted name', { pull_request: { number: 13, head: { repo: { id: 1001, full_name: 'GARRYTAN/GBRAIN', fork: false } }, base: { repo: baseTrusted } } }],
-      ['untrusted base repo', { pull_request: { number: 14, head: { repo: { id: 1001, full_name: 'other-org/gbrain', fork: false } }, base: { repo: { id: 1001, full_name: 'other-org/gbrain' } } } }],
+      ['spoofed name different id', { pull_request: { number: 10, head: { repo: { id: 2002, full_name: 'garrytan/tenxbrain', fork: false } }, base: { repo: baseTrusted } } }],
+      ['trusted name with fork=true', { pull_request: { number: 11, head: { repo: { id: 1001, full_name: 'garrytan/tenxbrain', fork: true } }, base: { repo: baseTrusted } } }],
+      ['matching id different name', { pull_request: { number: 12, head: { repo: { id: 1001, full_name: 'alice-example/tenxbrain', fork: true } }, base: { repo: baseTrusted } } }],
+      ['case mismatch on trusted name', { pull_request: { number: 13, head: { repo: { id: 1001, full_name: 'GARRYTAN/TENX', fork: false } }, base: { repo: baseTrusted } } }],
+      ['untrusted base repo', { pull_request: { number: 14, head: { repo: { id: 1001, full_name: 'other-org/tenxbrain', fork: false } }, base: { repo: { id: 1001, full_name: 'other-org/tenxbrain' } } } }],
     ];
     for (const [label, ev] of ambiguousCases) {
       expect(decide(ev), label).toMatchObject({ pass: false, reason: 'head_repo_ambiguous' });

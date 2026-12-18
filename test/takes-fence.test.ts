@@ -69,16 +69,16 @@ describe('parseTakesFence', () => {
   });
 
   // #3769 — a fence written with the standard TWO-dash HTML comment form
-  // (`<!-- gbrain:takes:begin -->`) is a fence the author MEANT to write;
+  // (`<!-- tenxbrain:takes:begin -->`) is a fence the author MEANT to write;
   // pre-fix it parsed as "no fence at all" with zero warnings.
   test('warns TAKES_FENCE_NEAR_MISS on the two-dash comment form', () => {
     const body = `## Takes
 
-<!-- gbrain:takes:begin -->
+<!-- tenxbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | Some claim | fact | world | 1.0 | 2026-01 | source |
-<!-- gbrain:takes:end -->
+<!-- tenxbrain:takes:end -->
 `;
     const { takes, warnings } = parseTakesFence(body);
     expect(takes).toEqual([]);
@@ -282,7 +282,7 @@ describe('stripTakesFence', () => {
 // ============================================================
 // v0.30.0 (Slice A1): resolution columns + round-trip preservation.
 // The round-trip preservation tests are the codex-F3 regression gate.
-// Without these, every `gbrain takes update` after a resolve silently
+// Without these, every `tenxbrain takes update` after a resolve silently
 // deletes the resolution data on the next render.
 // ============================================================
 
@@ -357,7 +357,7 @@ ${TAKES_FENCE_END}\n`;
   // ============================================================
   // CODEX F3 REGRESSION GATE — DATA-LOSS BUG GUARD
   // ============================================================
-  // Without these tests, `gbrain takes update --row 2` on a page where row 1
+  // Without these tests, `tenxbrain takes update --row 2` on a page where row 1
   // is resolved would render only the 7-column shape on parse + render,
   // silently deleting row 1's resolution cells on the next disk write.
   // ============================================================
@@ -463,11 +463,11 @@ ${TAKES_FENCE_END}\n`;
 });
 
 describe('takes fence weight cell is parsed strictly (#9736)', () => {
-  const fence = (weight: string) => `<!--- gbrain:takes:begin -->
+  const fence = (weight: string) => `<!--- tenxbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | Acme-example wins the market | bet | world | ${weight} | 2026-01 | call |
-<!--- gbrain:takes:end -->`;
+<!--- tenxbrain:takes:end -->`;
 
   test('a percent weight is read as a fraction', () => {
     const r = parseTakesFence(fence('50%'));

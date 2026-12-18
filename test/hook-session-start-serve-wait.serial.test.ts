@@ -1,9 +1,9 @@
 /**
  * Cat 41 first push (wave 2): in a fresh Claude Code session the harness
- * spawns the stdio `gbrain serve` alongside SessionStart, and the serve binds
+ * spawns the stdio `tenxbrain serve` alongside SessionStart, and the serve binds
  * its IPC socket about 2s later. Before this fix the hook found no socket,
  * skipped the context pack, and printed nothing (3/3 runs). Now, for a fresh
- * process (source startup/resume) whose install has a `gbrain setup
+ * process (source startup/resume) whose install has a `tenxbrain setup
  * claude-code` receipt, SessionStart waits for that serve within
  * SESSION_START_SERVE_WAIT_DEADLINE_MS.
  *
@@ -34,7 +34,7 @@ const FACT = 'The team locker code is 4417-QX.';
 const SERVE_DELAY_MS = 800;
 /** Past SESSION_START_DEADLINE_MS: a hook that does not wait can never reach this serve. */
 const LATE_SERVE_DELAY_MS = 2500;
-const ENV_KEYS = ['GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_HOOK_LANE', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME'] as const;
+const ENV_KEYS = ['TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_HOOKS', 'TENX_HOOK_LANE', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME'] as const;
 
 let engine: PGLiteEngine;
 let tmp: string;
@@ -62,7 +62,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
   process.env.CLAUDE_CONFIG_DIR = join(tmp, 'claude');
   process.env.CODEX_HOME = join(tmp, 'codex');
   mkdirSync(join(tmp, 'claude'), { recursive: true });
@@ -85,8 +85,8 @@ afterEach(() => {
 });
 
 function writeConfig(cfg: IpcPathConfig): void {
-  mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+  mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 }
 
 function pgliteConfig(): IpcPathConfig {
@@ -95,15 +95,15 @@ function pgliteConfig(): IpcPathConfig {
   return { engine: 'pglite', database_path: dataDir };
 }
 
-/** What `gbrain setup claude-code` leaves beside ~/.claude.json. */
+/** What `tenxbrain setup claude-code` leaves beside ~/.claude.json. */
 function writeSetupReceipt(overrides: Record<string, unknown> = {}): void {
-  writeFileSync(join(tmp, 'claude', '.gbrain-connection-claude-code-gbrain.json'), JSON.stringify({
+  writeFileSync(join(tmp, 'claude', '.tenxbrain-connection-claude-code-tenxbrain.json'), JSON.stringify({
     harness: 'claude-code',
     connection: 'local-stdio',
     setup_receipt_version: 1,
     status: 'installed',
-    name: 'gbrain',
-    gbrain_home: configDir(),
+    name: 'tenxbrain',
+    tenxbrain_home: configDir(),
     scope: 'user',
     consent: { providers: { value: 'declined', source: 'default' }, capture: { value: 'declined', source: 'default' } },
     ...overrides,
@@ -212,7 +212,7 @@ describe('SessionStart does not wait when no serve is being started', () => {
     const cfg = pgliteConfig();
     writeConfig(cfg);
     startServeLater(cfg, LATE_SERVE_DELAY_MS);
-    for (const overrides of [{ gbrain_home: join(tmp, 'other-install') }, { status: 'removed' }, { scope: 'project', project_dir: join(tmp, 'elsewhere') }]) {
+    for (const overrides of [{ tenxbrain_home: join(tmp, 'other-install') }, { status: 'removed' }, { scope: 'project', project_dir: join(tmp, 'elsewhere') }]) {
       writeSetupReceipt(overrides);
       const { out, ms } = await sessionStart('startup');
       expect(out).not.toContain(FACT);

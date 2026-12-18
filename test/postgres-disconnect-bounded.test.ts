@@ -1,5 +1,5 @@
 /**
- * #1972 — gbrain-owned hard bound on pool teardown.
+ * #1972 — tenxbrain-owned hard bound on pool teardown.
  *
  * The bug: `pool.end()` against PgBouncer transaction-mode never drains, so
  * disconnect blocked until the CLI's 10s force-exit fired and truncated stdout.
@@ -23,7 +23,7 @@ describe('endPoolBounded', () => {
     expect(calledWith).toEqual({ timeout: POOL_END_TIMEOUT_SECONDS });
   });
 
-  test('resolves within the gbrain bound even when .end() NEVER settles', async () => {
+  test('resolves within the tenxbrain bound even when .end() NEVER settles', async () => {
     // This is the PgBouncer hang: .end() returns a promise that never resolves.
     // The bare `await pool.end()` would hang until the CLI's 10s force-exit.
     const pool = { end: () => new Promise<void>(() => { /* never resolves */ }) };
@@ -46,7 +46,7 @@ describe('endPoolBounded', () => {
   test('a child process awaiting the bound against a never-settling .end() settles and exits on its own (#5332)', async () => {
     const wall = POOL_END_TIMEOUT_SECONDS * 1000 + 10_000;
     const child = Bun.spawn([process.execPath, '--no-env-file', join(import.meta.dir, 'helpers', 'end-pool-bounded-probe.ts')], {
-      stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GBRAIN_NO_BANNER: '1' },
+      stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, TENX_NO_BANNER: '1' },
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const expiry = new Promise<never>((_, reject) => {

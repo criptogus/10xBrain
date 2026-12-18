@@ -1,16 +1,16 @@
 /**
- * GST-2886: change reasons leaked before the #8635 fix stay leaked until `gbrain repair purged-change-reasons` clears them.
+ * GST-2886: change reasons leaked before the #8635 fix stay leaked until `tenxbrain repair purged-change-reasons` clears them.
  *
- * 1. Protects: before #8635 a sync could read a page's `gbrain-reason` trailer, a fact purge could commit and tombstone
+ * 1. Protects: before #8635 a sync could read a page's `tenxbrain-reason` trailer, a fact purge could commit and tombstone
  *    that (commit, path), and the import could then store the purged text as the snapshot's `change_reason`. Brains
- *    upgraded past the fix keep those rows. `gbrain repair purged-change-reasons` (explicit-only, preview-bound,
+ *    upgraded past the fix keep those rows. `tenxbrain repair purged-change-reasons` (explicit-only, preview-bound,
  *    destructive) lists every stored reason whose text is the trailer of a tombstoned (source, commit, path), with a
  *    per-brain count, and `--apply --expect <hash> --yes` sets exactly those to '[purged]'.
  * 2. Fails when: the leaked row is not listed, the count is wrong, the apply clears anything else (the sibling reason from
  *    the same commit, a reason already '[purged]'), a second apply changes anything, or a repo-less brain refuses.
  * 3. Real temp Git repositories, the real classic and managed sync racing the real purge_fact handler (which writes the
  *    real tombstone and version row; since #8635 that row stores NULL, so the test writes back the text a brain from
- *    before the fix holds), and the real `gbrain repair` command; PGLite, plus Postgres when DATABASE_URL is set.
+ *    before the fix holds), and the real `tenxbrain repair` command; PGLite, plus Postgres when DATABASE_URL is set.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -37,7 +37,7 @@ import { runRepairCommand } from '../src/commands/repair.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purged-reason-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purged-reason-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 let serial = 0;
@@ -54,7 +54,7 @@ function write(root: string, files: Record<string, string>): void {
 function commit(root: string, message: string, reasons: string[] = []): string {
   git(root, 'add', '-A');
   git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-q', '-m', message,
-    ...reasons.flatMap(reason => ['--trailer', `gbrain-reason: ${reason}`]));
+    ...reasons.flatMap(reason => ['--trailer', `tenxbrain-reason: ${reason}`]));
   return git(root, 'rev-parse', 'HEAD');
 }
 function newRepo(files: Record<string, string>): string {
@@ -71,11 +71,11 @@ const ctx = (engine: BrainEngine, sourceId: string): OperationContext => ({ engi
 const run = (engine: BrainEngine, sourceId: string, name: string, params: Record<string, unknown>) =>
   operations.find(o => o.name === name)!.handler(ctx(engine, sourceId), params) as Promise<Record<string, any>>;
 
-const factFence = (claim: string) => `<!--- gbrain:facts:begin -->
+const factFence = (claim: string) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 /** A database-only page holding the claim as a fact, so purge_fact has a target in the source. */
 async function seedFact(engine: BrainEngine, sourceId: string, slug: string, claim: string): Promise<number> {
   await importFromContent(engine, slug, `---\ntitle: Holder\ntype: person\n---\n# Holder\n\nProse.\n\n## Facts\n\n${factFence(claim)}\n`, { noEmbed: true, sourceId });
@@ -112,7 +112,7 @@ function purgeOncePrepared(engine: BrainEngine, slug: string, purgeNow: () => Pr
 }
 
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 
 async function leakedRows(engine: BrainEngine, sourceId: string, claim: string): Promise<Array<{ id: number; reason: string }>> {
   return (await engine.executeRaw<{ id: number; reason: string }>(`SELECT v.id, v.change_reason AS reason FROM page_versions v JOIN pages p ON p.id = v.page_id

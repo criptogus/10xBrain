@@ -47,8 +47,8 @@ describe.skipIf(!ip)('postgres_tls_required', () => {
     expect(env.suggestion).toContain('sslmode=verify-full');
     expect(env.why).toBeTruthy();
     expect(env.fix?.next).toBe('ask_user');
-    expect(env.fix?.argv).toEqual(['gbrain', 'engine', 'status', '--probe', '--json']);
-    expect(env.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'postgres_tls', '--json']);
+    expect(env.fix?.argv).toEqual(['tenxbrain', 'engine', 'status', '--probe', '--json']);
+    expect(env.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'postgres_tls', '--json']);
     expect(classifyPgAccessError(e).reason).toBe('tls_required_default');
   }, 30_000);
 

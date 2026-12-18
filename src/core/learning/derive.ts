@@ -21,7 +21,7 @@
  * Idempotent on the (kind, target_table, target_id) key. Never throws: a failure is a `warn` result, so it never fails
  * the cycle. A pending or expired pointer whose target row is gone (a purge) is pruned; a decided one stays for stats.
  * Pending items never shown expire after seven days, except duplicate questions, which stay open until answered. A claim
- * conflict answered through gbrain decide proposals is marked answered.
+ * conflict answered through tenxbrain decide proposals is marked answered.
  */
 
 import type { BrainEngine } from '../engine.ts';
@@ -103,7 +103,7 @@ const PRUNE_SQL = `DELETE FROM learning_items li WHERE li.state IN ('pending', '
  */
 const EXPIRE_SQL = `UPDATE learning_items SET state = 'expired', decided_at = now(), decided_by = 'expiry'
   WHERE state = 'pending' AND shown_at IS NULL AND created_at < $1::timestamptz AND kind <> 'duplicate_to_confirm' RETURNING id`;
-/** A claim conflict answered through gbrain decide proposals (accepted, rejected or gone stale) is answered here too. */
+/** A claim conflict answered through tenxbrain decide proposals (accepted, rejected or gone stale) is answered here too. */
 const ANSWERED_CONFLICTS_SQL = `UPDATE learning_items li SET state = 'answered', decided_at = now(), decided_by = 'decide'
   FROM decide_proposals d WHERE li.kind = 'conflict_found' AND li.state = 'pending' AND li.target_table = 'decide_proposals'
     AND d.id = li.target_id AND d.status <> 'pending' RETURNING li.id`;
@@ -115,7 +115,7 @@ export async function runPhaseLearningDerive(engine: BrainEngine, opts: { runId:
     ({ phase: 'learning_derive', status: 'skipped', duration_ms: 0, summary, details: { reason, run_id: opts.runId } });
   if (!hasCapability(engine, 'raw_sql')) return skipped('engine_capability_missing', "skipped: this brain's engine has no learning ledger yet");
   try {
-    if (!await learningTablePresent(engine)) return skipped('learning_table_missing', 'skipped: the learning_items table is missing (run gbrain apply-migrations)');
+    if (!await learningTablePresent(engine)) return skipped('learning_table_missing', 'skipped: the learning_items table is missing (run tenxbrain apply-migrations)');
     const now = opts.now ?? new Date();
     const watermark = Date.parse(await engine.getConfig(LEARNING_WATERMARK_KEY) ?? '');
     const floor = now.getTime() - LEARNING_WINDOW_MAX_MS;

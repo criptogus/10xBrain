@@ -7,7 +7,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { mountAdminGrantDiscovery, mountAdminGrantEdits } from '../src/commands/serve-http-grants.ts';
 import { mountAdminRegistration } from '../src/commands/serve-http-registration.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { readClientGrant } from '../src/core/grants/service.ts';
 import { provisionHarnessGrant } from '../src/commands/mcp-provision.ts';
@@ -15,11 +15,11 @@ import { recoverClientSetup } from '../src/core/harness/client-setup.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 test('committed grant with lost acknowledgement reports unknown and recovers the original registration', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-admin-outcome-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-outcome-'));
   const engine = new PGLiteEngine();
   try {
     await engine.connect({}); await engine.initSchema();
-    await withEnv({ GBRAIN_HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root }, async () => {
       const uncertain = new Proxy(engine, { get(target, key) {
         if (key === 'transaction') return async (fn: Parameters<BrainEngine['transaction']>[0]) => {
           await target.transaction(fn); throw new Error('synthetic commit acknowledgement lost');
@@ -41,18 +41,18 @@ test('committed grant with lost acknowledgement reports unknown and recovers the
         expect(rows).toHaveLength(1);
         const recovered = await recoverClientSetup(engine, rows[0].client_id, 'https://brain.example/mcp');
         expect(recovered.credentials?.client_id).toBe(rows[0].client_id);
-        expect(recovered.credentials?.client_secret).toStartWith('gbrain_cs_');
+        expect(recovered.credentials?.client_secret).toStartWith('tenxbrain_cs_');
       } finally { server.closeAllConnections(); await new Promise<void>(r => server.close(() => r())); }
     });
   } finally { await engine.disconnect(); rmSync(root, { recursive: true, force: true }); }
 }, 60_000);
 
 test('native registration distinguishes refused input and preflight failure from a lost commit acknowledgement', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-register-outcome-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-register-outcome-'));
   const engine = new PGLiteEngine();
   try {
     await engine.connect({}); await engine.initSchema();
-    await withEnv({ GBRAIN_HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root }, async () => {
       let transactions = 0;
       let failPreflight = false;
       const uncertain = new Proxy(engine, { get(target, key) {
@@ -96,18 +96,18 @@ test('native registration distinguishes refused input and preflight failure from
         expect(rows).toHaveLength(1);
         const recovered = await recoverClientSetup(engine, rows[0].client_id, 'https://brain.example/mcp');
         expect(recovered.oauthSetup?.client.client_id).toBe(rows[0].client_id);
-        expect(recovered.oauthSetup?.client.client_secret).toStartWith('gbrain_cs_');
+        expect(recovered.oauthSetup?.client.client_secret).toStartWith('tenxbrain_cs_');
       } finally { server.closeAllConnections(); await new Promise<void>(r => server.close(() => r())); }
     });
   } finally { await engine.disconnect(); rmSync(root, { recursive: true, force: true }); }
 }, 60_000);
 
 test('permission edits report unknown after lost commit acknowledgement and preserve refused preview revisions', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-rescope-outcome-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-rescope-outcome-'));
   const engine = new PGLiteEngine();
   try {
     await engine.connect({}); await engine.initSchema();
-    await withEnv({ GBRAIN_HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root }, async () => {
       const created = await provisionHarnessGrant(engine, { name: 'rescope-uncertain-example', harness: 'generic', url: 'https://brain.example/mcp', profile: 'memory-reader' }, 'test');
       const clientId = created.grant.clientId;
       const uncertain = new Proxy(engine, { get(target, key) {
@@ -116,7 +116,7 @@ test('permission edits report unknown after lost commit acknowledgement and pres
         };
         const value = Reflect.get(target, key); return typeof value === 'function' ? value.bind(target) : value;
       } });
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
       const app = express();
       mountAdminGrantEdits(app, (_req, _res, next) => next(), uncertain, provider);
       const server = app.listen(0, '127.0.0.1');

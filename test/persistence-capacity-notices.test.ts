@@ -41,7 +41,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-capacity-notices-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-capacity-notices-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -51,7 +51,7 @@ for (const kind of testBackends()) {
     beforeEach(() => __resetCapacityNoticesForTests());
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => fn(engine));
+      await withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => fn(engine));
     }, 120_000);
 
     check('a fresh brain carries no capacity notice', async engine => {
@@ -68,7 +68,7 @@ for (const kind of testBackends()) {
       const first = await capacityNotices(engine, { throttle: true, now: t0 });
       expect(codes(first)).toEqual(['write_capacity_low']);
       // GST-2107: the notice rides a write that succeeded, so its last lines name a read-only check, never a cap raise for the user.
-      expect(first[0]).toMatchObject({ kind: 'info', fix: { actor: 'agent', argv: ['gbrain', 'doctor', '--only', 'persistence_capacity', '--json'] } });
+      expect(first[0]).toMatchObject({ kind: 'info', fix: { actor: 'agent', argv: ['tenxbrain', 'doctor', '--only', 'persistence_capacity', '--json'] } });
       expect(first[0]!.why).toContain('81%');
       expect(first[0]!.why).toContain('This notice is not a refusal');
       expect(first[0]!.why).not.toContain('config set');
@@ -209,9 +209,9 @@ for (const kind of testBackends()) {
       const after = await cachedCapacitySnapshot(engine, t0 + CAPACITY_SNAPSHOT_TTL_MS);
       expect(after.low.map(row => row.resource)).toEqual(['lifetime_ids']);
       const metrics = renderCapacityMetrics(after);
-      expect(metrics).toContain('# TYPE gbrain_write_capacity_used gauge');
-      expect(metrics).toMatch(/gbrain_write_capacity_used\{scope="principal:[^"]+",resource="lifetime_ids"\} 900/);
-      expect(metrics).toMatch(/gbrain_write_capacity_limit\{scope="principal:[^"]+",resource="lifetime_ids"\} 1000/);
+      expect(metrics).toContain('# TYPE tenxbrain_write_capacity_used gauge');
+      expect(metrics).toMatch(/tenxbrain_write_capacity_used\{scope="principal:[^"]+",resource="lifetime_ids"\} 900/);
+      expect(metrics).toMatch(/tenxbrain_write_capacity_limit\{scope="principal:[^"]+",resource="lifetime_ids"\} 1000/);
     });
   });
 }

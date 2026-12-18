@@ -1,23 +1,23 @@
 /**
- * skillpack/harvest.ts — `gbrain skillpack harvest <slug> --from <host-repo-root>`.
+ * skillpack/harvest.ts — `tenxbrain skillpack harvest <slug> --from <host-repo-root>`.
  *
  * Inverse of scaffold: lifts a skill from a host agent repo into
- * gbrain's tree so other clients can scaffold it via the normal path.
+ * tenxbrain's tree so other clients can scaffold it via the normal path.
  *
  * Source contract (D11): `--from` points at the host repo root.
  * `<from>/skills/<slug>/` is the skill dir. Paired source files
  * declared in the host skill's frontmatter `sources:` array land at
- * the mirror path inside gbrain.
+ * the mirror path inside tenxbrain.
  *
  * Security (D13): every harvested file goes through canonical-path
  * validation and symlink rejection. `realpath(file).startsWith
  * (realpath(host-skill-dir))`. Mirrors `validateUploadPath` from
  * `src/core/operations.ts`. Without this gate, a malicious or careless
- * symlink could leak secrets into gbrain's source tree.
+ * symlink could leak secrets into tenxbrain's source tree.
  *
  * Privacy (D4, T7): after copying but before declaring success, the
  * harvested files are scanned against a regex allowlist of "private
- * patterns" (defaults + user-maintained `~/.gbrain/harvest-private-patterns.txt`).
+ * patterns" (defaults + user-maintained `~/.tenxbrain/harvest-private-patterns.txt`).
  * Any match → rollback (delete harvested files) and exit non-zero.
  * `--no-lint` bypasses the linter (used by the editorial workflow
  * skill after a manual scrub).
@@ -46,15 +46,15 @@ export interface HarvestOptions {
   slug: string;
   /** Absolute path to the host agent repo root. */
   hostRepoRoot: string;
-  /** Absolute path to gbrain repo root (destination). */
-  gbrainRoot: string;
+  /** Absolute path to tenxbrain repo root (destination). */
+  tenxbrainRoot: string;
   /** Skip the privacy linter. */
   noLint?: boolean;
   /** Dry-run: preview, no writes. */
   dryRun?: boolean;
-  /** Custom private-patterns file (defaults to ~/.gbrain/harvest-private-patterns.txt). */
+  /** Custom private-patterns file (defaults to ~/.tenxbrain/harvest-private-patterns.txt). */
   privatePatternsPath?: string;
-  /** Allow overwriting an existing gbrain/skills/<slug>/ tree. */
+  /** Allow overwriting an existing tenxbrain/skills/<slug>/ tree. */
   overwriteLocal?: boolean;
 }
 
@@ -64,7 +64,7 @@ export interface HarvestResult {
   status: HarvestStatus;
   slug: string;
   hostSkillDir: string;
-  /** Files written under gbrain/. */
+  /** Files written under tenxbrain/. */
   filesCopied: string[];
   /** Paired source files (from frontmatter) included. */
   pairedSources: string[];
@@ -93,13 +93,13 @@ export class HarvestError extends Error {
 const PLUGIN_JSON = 'openclaw.plugin.json';
 const DEFAULT_PRIVATE_PATTERNS_PATH = join(
   homedir(),
-  '.gbrain',
+  '.tenxbrain',
   'harvest-private-patterns.txt',
 );
 
 export function runHarvest(opts: HarvestOptions): HarvestResult {
   const dryRun = opts.dryRun ?? false;
-  if (!dryRun) assertLegacySkillFilesystemWrite(opts.gbrainRoot);
+  if (!dryRun) assertLegacySkillFilesystemWrite(opts.tenxbrainRoot);
   const hostSkillDir = join(opts.hostRepoRoot, 'skills', opts.slug);
   const hostSkillMd = join(hostSkillDir, 'SKILL.md');
 
@@ -110,10 +110,10 @@ export function runHarvest(opts: HarvestOptions): HarvestResult {
     );
   }
 
-  const gbrainSkillDir = join(opts.gbrainRoot, 'skills', opts.slug);
-  if (existsSync(gbrainSkillDir) && !opts.overwriteLocal) {
+  const tenxbrainSkillDir = join(opts.tenxbrainRoot, 'skills', opts.slug);
+  if (existsSync(tenxbrainSkillDir) && !opts.overwriteLocal) {
     throw new HarvestError(
-      `Slug collision: gbrain already has skills/${opts.slug}/. Pass --overwrite-local to replace.`,
+      `Slug collision: tenxbrain already has skills/${opts.slug}/. Pass --overwrite-local to replace.`,
       'slug_collision',
     );
   }
@@ -124,16 +124,16 @@ export function runHarvest(opts: HarvestOptions): HarvestResult {
   const pairedSources = readHostSkillSources(opts.hostRepoRoot, opts.slug);
 
   // Build items list:
-  //   - skill dir → gbrain/skills/<slug>/
-  //   - paired sources → gbrain/<source-path>
+  //   - skill dir → tenxbrain/skills/<slug>/
+  //   - paired sources → tenxbrain/<source-path>
   const items: Array<{ source: string; target: string }> = [];
-  for (const item of walkSourceDir(hostSkillDir, gbrainSkillDir)) {
+  for (const item of walkSourceDir(hostSkillDir, tenxbrainSkillDir)) {
     items.push(item);
   }
   for (const src of pairedSources) {
     items.push({
       source: join(opts.hostRepoRoot, src),
-      target: join(opts.gbrainRoot, src),
+      target: join(opts.tenxbrainRoot, src),
     });
   }
 
@@ -196,7 +196,7 @@ export function runHarvest(opts: HarvestOptions): HarvestResult {
     } catch (err) {
       if (err instanceof PrivacyLintError) {
         // Rollback: remove every file we just wrote.
-        rollbackHarvest(gbrainSkillDir, pairedItems.map(i => i.target));
+        rollbackHarvest(tenxbrainSkillDir, pairedItems.map(i => i.target));
         return {
           status: 'lint_failed',
           slug: opts.slug,
@@ -215,7 +215,7 @@ export function runHarvest(opts: HarvestOptions): HarvestResult {
   // Update openclaw.plugin.json — add slug to "skills" array if missing.
   let manifestUpdated = false;
   if (!dryRun) {
-    manifestUpdated = addToBundleManifest(opts.gbrainRoot, opts.slug);
+    manifestUpdated = addToBundleManifest(opts.tenxbrainRoot, opts.slug);
   }
 
   return {
@@ -232,7 +232,7 @@ export function runHarvest(opts: HarvestOptions): HarvestResult {
 
 /**
  * Read a host skill's frontmatter `sources:` without using the bundler
- * (the bundler resolves paths against gbrainRoot, not the host). Mirrors
+ * (the bundler resolves paths against tenxbrainRoot, not the host). Mirrors
  * `loadSkillSources`'s validation but resolves against the host root.
  */
 function readHostSkillSources(hostRoot: string, slug: string): string[] {
@@ -244,11 +244,11 @@ function readHostSkillSources(hostRoot: string, slug: string): string[] {
 }
 
 /** Delete everything we just wrote. */
-function rollbackHarvest(gbrainSkillDir: string, pairedTargets: string[]): void {
-  for (const target of [gbrainSkillDir, ...pairedTargets]) assertLegacySkillFilesystemWrite(target);
+function rollbackHarvest(tenxbrainSkillDir: string, pairedTargets: string[]): void {
+  for (const target of [tenxbrainSkillDir, ...pairedTargets]) assertLegacySkillFilesystemWrite(target);
   try {
-    if (existsSync(gbrainSkillDir)) {
-      rmSync(gbrainSkillDir, { recursive: true, force: true });
+    if (existsSync(tenxbrainSkillDir)) {
+      rmSync(tenxbrainSkillDir, { recursive: true, force: true });
     }
   } catch {}
   for (const p of pairedTargets) {
@@ -264,8 +264,8 @@ function rollbackHarvest(gbrainSkillDir: string, pairedTargets: string[]): void 
  *
  * Returns true if the manifest was modified.
  */
-export function addToBundleManifest(gbrainRoot: string, slug: string): boolean {
-  const manifestPath = join(gbrainRoot, PLUGIN_JSON);
+export function addToBundleManifest(tenxbrainRoot: string, slug: string): boolean {
+  const manifestPath = join(tenxbrainRoot, PLUGIN_JSON);
   if (!existsSync(manifestPath)) return false;
   const raw = readFileSync(manifestPath, 'utf-8');
   let manifest;

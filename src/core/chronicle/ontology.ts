@@ -71,4 +71,4 @@ export function isBackdatedObservation(validFrom: string | null, currentValidFro
  * tier, `unknown` when undeclared). Appended to the closing UPDATE in both
  * engines; a guarded stint stays open and the caller files a contested proposal.
  */
-export const ONTOLOGY_SUPERSEDE_GUARD = ` AND ${trustRankSql('trust_tier')} <= ${trustRankSql(`COALESCE(NULLIF(current_setting('gbrain.write_trust_tier', true), ''), 'unknown')`)}`;
+export const ONTOLOGY_SUPERSEDE_GUARD = ` AND ${trustRankSql('trust_tier')} <= ${trustRankSql(`COALESCE(NULLIF(current_setting('tenxbrain.write_trust_tier', true), ''), 'unknown')`)}`;

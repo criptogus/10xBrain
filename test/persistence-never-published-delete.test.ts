@@ -11,7 +11,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 // #5336: a subagent-sandbox page is published to the database only and never
 // gets a canonical file. A trusted local delete of it must not fail closed as
-// if the file had been removed outside gbrain, and its receipt must not claim
+// if the file had been removed outside tenxbrain, and its receipt must not claim
 // a file or Git effect it did not perform; a trusted edit keeps refusing.
 let engine: PGLiteEngine;
 let home: string;
@@ -21,17 +21,17 @@ const quiet = { info() {}, warn() {}, error() {} };
 const cli = (): OperationContext => ({ engine, sourceId, remote: false, dryRun: false, config: { engine: 'pglite' }, logger: quiet });
 const sandbox = (): OperationContext => ({ ...cli(), remote: true, viaSubagent: true, subagentId: 42 });
 const submit = (ctx: OperationContext, operation: string, params: Record<string, unknown>) =>
-  withEnv({ GBRAIN_HOME: home }, () => submitPageMutation(ctx, { operation, params: { request_id: randomUUID(), ...params }, waitMs: 30_000 }));
+  withEnv({ TENX_HOME: home }, () => submitPageMutation(ctx, { operation, params: { request_id: randomUUID(), ...params }, waitMs: 30_000 }));
 
 beforeAll(async () => {
-  home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-never-published-')));
+  home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-never-published-')));
   root = join(home, 'source'); mkdirSync(root);
   engine = new PGLiteEngine();
-  await withEnv({ GBRAIN_HOME: home }, async () => { await engine.connect({}); await engine.initSchema(); });
+  await withEnv({ TENX_HOME: home }, async () => { await engine.connect({}); await engine.initSchema(); });
   await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -48,7 +48,7 @@ test('a trusted delete of a never-published sandbox page soft-deletes it; a trus
   await engine.executeRaw("INSERT INTO sources(id,name) VALUES('never-published-other','never-published-other') ON CONFLICT DO NOTHING");
   await engine.putPage(deleted, { type: 'note', title: 'Other source', compiled_truth: 'Other source body.' }, { sourceId: 'never-published-other' });
   const versionsBefore = await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM page_versions v JOIN pages p ON p.id=v.page_id WHERE p.source_id=$1 AND p.slug=$2`, [sourceId, deleted]);
-  const disk = () => readdirSync(home, { recursive: true }).map(String).filter(entry => !entry.includes('.gbrain')).sort();
+  const disk = () => readdirSync(home, { recursive: true }).map(String).filter(entry => !entry.includes('.tenxbrain')).sort();
   const diskBefore = disk();
 
   const result = await submit(cli(), 'delete_page', { slug: deleted, force: true });

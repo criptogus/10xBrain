@@ -20,7 +20,7 @@ import { repairSpec } from '../src/core/repair/registry.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-repair-per-item-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-per-item-'));
 const quiet = { info() {}, warn() {}, error() {} };
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
@@ -34,7 +34,7 @@ const page = (body: string) => `---\ntype: note\ntitle: Example\n---\n${body}\n`
 async function markOnePage(count: number) {
   const dir = mkdtempSync(join(dataDir, 'case-'));
   const source = `repair-${randomUUID().slice(0, 8)}`;
-  return withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+  return withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
     const releaseFirst = Promise.withResolvers<void>();
     try {
       const root = join(dir, source); mkdirSync(root);

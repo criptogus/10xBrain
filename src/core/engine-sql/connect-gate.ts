@@ -47,7 +47,7 @@ export async function listManagedRootBindings(exec: LegacyUnscopedRead, hostId: 
 
 /**
  * The graduation custody row as the gate reads it, plus `run`: the run the current transaction declares
- * (`gbrain.graduation_run`, null when unset), read only with `withRunSetting`.
+ * (`tenxbrain.graduation_run`, null when unset), read only with `withRunSetting`.
  */
 export interface GraduationGateRow {
   role: string;
@@ -65,7 +65,7 @@ export interface GraduationGateRow {
 export async function readGraduationGateRow(exec: LegacyUnscopedRead, opts: { withRunSetting?: boolean } = {}): Promise<GraduationGateRow | null> {
   const [row] = opts.withRunSetting
     ? await exec.executeRaw<GraduationGateRow>(
-      `SELECT role, run_id::text AS run_id, state, source_data_dir, NULLIF(current_setting('gbrain.graduation_run', true), '') AS run
+      `SELECT role, run_id::text AS run_id, state, source_data_dir, NULLIF(current_setting('tenxbrain.graduation_run', true), '') AS run
      FROM persistence_graduation WHERE singleton = 1`)
     : await exec.executeRaw<GraduationGateRow>(
       `SELECT role, run_id::text AS run_id, state, source_data_dir FROM persistence_graduation WHERE singleton = 1`);

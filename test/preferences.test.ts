@@ -14,28 +14,28 @@ import {
 } from '../src/core/preferences.ts';
 
 let origHome: string | undefined;
-let origGbrainHome: string | undefined;
+let origtenxbrainHome: string | undefined;
 let tmp: string;
 
 beforeEach(() => {
   origHome = process.env.HOME;
-  origGbrainHome = process.env.GBRAIN_HOME;
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-prefs-test-'));
-  // preferences.ts's gbrainDir() delegates to config.ts's gbrainPath():
-  // GBRAIN_HOME is a PARENT dir and '.gbrain' is appended, so
-  // GBRAIN_HOME=$tmp routes prefs + the migration ledger to
-  // `$tmp/.gbrain/...`, matching the fixture layout. (HOME alone doesn't
-  // isolate: the unset-GBRAIN_HOME fallback uses os.homedir(), which Bun
+  origtenxbrainHome = process.env.TENX_HOME;
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-prefs-test-'));
+  // preferences.ts's tenxbrainDir() delegates to config.ts's tenxbrainPath():
+  // TENX_HOME is a PARENT dir and '.tenxbrain' is appended, so
+  // TENX_HOME=$tmp routes prefs + the migration ledger to
+  // `$tmp/.tenxbrain/...`, matching the fixture layout. (HOME alone doesn't
+  // isolate: the unset-TENX_HOME fallback uses os.homedir(), which Bun
   // caches at first call and ignores in-process HOME mutation.)
   process.env.HOME = tmp;
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
 });
 
 afterEach(() => {
   if (origHome === undefined) delete process.env.HOME;
   else process.env.HOME = origHome;
-  if (origGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = origGbrainHome;
+  if (origtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = origtenxbrainHome;
   try { rmSync(tmp, { recursive: true, force: true }); } catch { /* best-effort */ }
 });
 
@@ -63,17 +63,17 @@ describe('loadPreferences', () => {
   });
 
   test('parses existing JSON file', () => {
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(tmp, '.gbrain', 'preferences.json'),
+      join(tmp, '.tenxbrain', 'preferences.json'),
       JSON.stringify({ minion_mode: 'always', set_in_version: '0.11.0' }),
     );
     expect(loadPreferences()).toEqual({ minion_mode: 'always', set_in_version: '0.11.0' });
   });
 
   test('throws on malformed JSON so callers can surface it', () => {
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'preferences.json'), '{not json');
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'preferences.json'), '{not json');
     expect(() => loadPreferences()).toThrow();
   });
 });
@@ -103,11 +103,11 @@ describe('savePreferences', () => {
     expect(() => savePreferences({ minion_mode: 'bogus' as any })).toThrow();
   });
 
-  test('creates ~/.gbrain directory if missing', () => {
-    // Confirm .gbrain doesn't exist yet
-    expect(existsSync(join(tmp, '.gbrain'))).toBe(false);
+  test('creates ~/.tenxbrain directory if missing', () => {
+    // Confirm .tenxbrain doesn't exist yet
+    expect(existsSync(join(tmp, '.tenxbrain'))).toBe(false);
     savePreferences({ minion_mode: 'off' });
-    expect(existsSync(join(tmp, '.gbrain'))).toBe(true);
+    expect(existsSync(join(tmp, '.tenxbrain'))).toBe(true);
   });
 
   test('concurrent save + load: reader never sees a half-written file', () => {
@@ -124,11 +124,11 @@ describe('savePreferences', () => {
 
   test('cleans up temp directory used for atomic write', () => {
     savePreferences({ minion_mode: 'off' });
-    const gbrainDir = join(tmp, '.gbrain');
+    const tenxbrainDir = join(tmp, '.tenxbrain');
     // Walk children; nothing should remain except preferences.json (plus maybe subdirs
     // created by other code, but for this test the only thing we wrote is prefs).
     const { readdirSync } = require('fs');
-    const entries = readdirSync(gbrainDir);
+    const entries = readdirSync(tenxbrainDir);
     // Only preferences.json should remain; no .prefs-tmp-* directories left over.
     expect(entries.filter((e: string) => e.startsWith('.prefs-tmp-'))).toEqual([]);
     expect(entries).toContain('preferences.json');
@@ -195,7 +195,7 @@ describe('loadCompletedMigrations', () => {
   });
 
   test('tolerates malformed lines with a warning, continuing past them', () => {
-    const dir = join(tmp, '.gbrain', 'migrations');
+    const dir = join(tmp, '.tenxbrain', 'migrations');
     mkdirSync(dir, { recursive: true });
     // Write a file with a good line, a malformed line, and another good line.
     writeFileSync(
@@ -214,10 +214,10 @@ describe('loadCompletedMigrations', () => {
   });
 });
 
-describe('legacy $GBRAIN_HOME-direct layout copy-forward', () => {
-  // Before gbrainDir() delegated to gbrainPath(), a GBRAIN_HOME install kept
-  // prefs at $GBRAIN_HOME/preferences.json and the ledger at
-  // $GBRAIN_HOME/migrations/completed.jsonl (no '.gbrain' segment). The shim
+describe('legacy $TENX_HOME-direct layout copy-forward', () => {
+  // Before tenxbrainDir() delegated to tenxbrainPath(), a TENX_HOME install kept
+  // prefs at $TENX_HOME/preferences.json and the ledger at
+  // $TENX_HOME/migrations/completed.jsonl (no '.tenxbrain' segment). The shim
   // copies them forward on first read so an upgrade can't silently re-run
   // completed migrations or drop an explicit minion_mode opt-out.
 
@@ -230,7 +230,7 @@ describe('legacy $GBRAIN_HOME-direct layout copy-forward', () => {
     const entries = loadCompletedMigrations();
     expect(entries.some((e) => e.version === '0.11.0' && e.status === 'complete')).toBe(true);
     // Copied to the new path; legacy file retained for binary rollback.
-    expect(existsSync(join(tmp, '.gbrain', 'migrations', 'completed.jsonl'))).toBe(true);
+    expect(existsSync(join(tmp, '.tenxbrain', 'migrations', 'completed.jsonl'))).toBe(true);
     expect(existsSync(join(tmp, 'migrations', 'completed.jsonl'))).toBe(true);
   });
 
@@ -238,13 +238,13 @@ describe('legacy $GBRAIN_HOME-direct layout copy-forward', () => {
     writeFileSync(join(tmp, 'preferences.json'), JSON.stringify({ minion_mode: 'off' }) + '\n');
     const prefs = loadPreferences();
     expect(prefs.minion_mode).toBe('off');
-    expect(existsSync(join(tmp, '.gbrain', 'preferences.json'))).toBe(true);
+    expect(existsSync(join(tmp, '.tenxbrain', 'preferences.json'))).toBe(true);
     expect(existsSync(join(tmp, 'preferences.json'))).toBe(true);
   });
 
   test('an existing new-path file wins — legacy is never copied over it', () => {
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'preferences.json'), JSON.stringify({ minion_mode: 'always' }) + '\n');
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'preferences.json'), JSON.stringify({ minion_mode: 'always' }) + '\n');
     writeFileSync(join(tmp, 'preferences.json'), JSON.stringify({ minion_mode: 'off' }) + '\n');
     expect(loadPreferences().minion_mode).toBe('always');
   });

@@ -3,10 +3,10 @@
  * Install-ref lint (GBRA-224): every install surface names INSTALL_REF (src/core/install-ref.ts).
  *
  * Checked in every tracked file except CHANGELOG.md and test/:
- *   - `github:garrytan/gbrain#<ref>` install pins with a named ref (a `v<version>`, a commit or a template is an exact pin,
+ *   - `github:garrytan/tenxbrain#<ref>` install pins with a named ref (a `v<version>`, a commit or a template is an exact pin,
  *     not a channel ref, and is left alone) must name INSTALL_REF; `#master` is never an install ref;
  *   - raw fetches of the install artifacts (BOOTSTRAP_FOR_AGENTS.md, scripts/setup-in-agent.sh) must use INSTALL_REF;
- *   - the setup helper's `gbrain_install_ref=` must equal INSTALL_REF;
+ *   - the setup helper's `tenxbrain_install_ref=` must equal INSTALL_REF;
  *   - TypeScript sources never spell the ref: they import INSTALL_PIN / INSTALL_RAW_BASE. behavior-changes.d rows
  *     count as TypeScript, because the release folds their text into src/core/behavior-change-notice.ts.
  *
@@ -20,9 +20,9 @@ import { INSTALL_REF } from '../src/core/install-ref.ts';
 
 export interface InstallRefDrift { file: string; line: number; found: string; why: string }
 
-const PIN = /github:garrytan\/gbrain#([A-Za-z][A-Za-z0-9._-]*)/g;
-const ARTIFACT = /raw\.githubusercontent\.com\/garrytan\/gbrain\/([A-Za-z0-9._-]+)\/(BOOTSTRAP_FOR_AGENTS\.md|scripts\/setup-in-agent\.sh)/g;
-const HELPER_REF = /^gbrain_install_ref=([A-Za-z0-9._-]+)$/gm;
+const PIN = /github:garrytan\/tenxbrain#([A-Za-z][A-Za-z0-9._-]*)/g;
+const ARTIFACT = /raw\.githubusercontent\.com\/garrytan\/tenxbrain\/([A-Za-z0-9._-]+)\/(BOOTSTRAP_FOR_AGENTS\.md|scripts\/setup-in-agent\.sh)/g;
+const HELPER_REF = /^tenxbrain_install_ref=([A-Za-z0-9._-]+)$/gm;
 const EXACT_PIN = /^v|^[0-9]|^[0-9a-f]{7,40}$/;
 const OWNER = 'src/core/install-ref.ts';
 
@@ -55,15 +55,15 @@ export function driftIn(file: string, text: string, ref: string = INSTALL_REF): 
 export function rewriteText(file: string, text: string, ref: string = INSTALL_REF): string {
   if (skipped(file) || foldedIntoTs(file)) return text;
   return text
-    .replace(PIN, (all, r: string) => (EXACT_PIN.test(r) ? all : `github:garrytan/gbrain#${ref}`))
-    .replace(ARTIFACT, (all, r: string, path: string) => (/^[0-9a-f]{40}$/.test(r) ? all : `raw.githubusercontent.com/garrytan/gbrain/${ref}/${path}`))
-    .replace(HELPER_REF, `gbrain_install_ref=${ref}`);
+    .replace(PIN, (all, r: string) => (EXACT_PIN.test(r) ? all : `github:garrytan/tenxbrain#${ref}`))
+    .replace(ARTIFACT, (all, r: string, path: string) => (/^[0-9a-f]{40}$/.test(r) ? all : `raw.githubusercontent.com/garrytan/tenxbrain/${ref}/${path}`))
+    .replace(HELPER_REF, `tenxbrain_install_ref=${ref}`);
 }
 
 function trackedFiles(root: string): string[] {
   const r = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`git ls-files failed: ${r.stderr}`);
-  return r.stdout.split('\0').filter(f => f && /\.(md|txt|ts|sh|json|yml|yaml)$|gbrain-launcher$/.test(f));
+  return r.stdout.split('\0').filter(f => f && /\.(md|txt|ts|sh|json|yml|yaml)$|tenxbrain-launcher$/.test(f));
 }
 
 export function findInstallRefDrift(root: string, write = false): InstallRefDrift[] {
@@ -82,7 +82,7 @@ export function findInstallRefDrift(root: string, write = false): InstallRefDrif
 }
 
 if (import.meta.main) {
-  const root = process.env.GBRAIN_GUARD_ROOT || join(import.meta.dir, '..');
+  const root = process.env.TENX_GUARD_ROOT || join(import.meta.dir, '..');
   const drift = findInstallRefDrift(root, process.argv.includes('--write'));
   for (const d of drift) console.error(`FAIL: ${d.file}:${d.line} ${d.found} (${d.why})`);
   if (drift.length) {

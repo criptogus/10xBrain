@@ -37,7 +37,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-7052-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-7052-'));
 }, 120_000);
 
 afterAll(async () => {

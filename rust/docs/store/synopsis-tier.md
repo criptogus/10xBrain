@@ -3,9 +3,9 @@
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
 The configuration read of the per-chunk synopsis tier (`src/core/synopsis-sweep.ts` readSynopsisTierConfig, reached by
-`gbrain doctor` and `gbrain search modes`). The TypeScript statement is in `src/core/engine-sql/synopsis-tier.ts`; the
-store module is `rust/crates/gbrain-store/src/synopsis_tier.rs`; the addon method is in
-`rust/crates/gbrain-napi/src/families/synopsis_tier.rs`.
+`10xbrain doctor` and `10xbrain search modes`). The TypeScript statement is in `src/core/engine-sql/synopsis-tier.ts`; the
+store module is `rust/crates/10xbrain-store/src/synopsis_tier.rs`; the addon method is in
+`rust/crates/10xbrain-napi/src/families/synopsis_tier.rs`.
 
 Keys: none of its own. The read scans the core page rows (`all_pages`), the source rows (`all_sources`) and the source
 modes (`source_cr_mode.rs`).

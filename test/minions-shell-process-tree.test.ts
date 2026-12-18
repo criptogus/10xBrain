@@ -87,7 +87,7 @@ describePosix('#5062 shell handler process tree', () => {
       'trap "" TERM',
       'sleep 21',
     ].join('\n');
-    await withEnv({ GBRAIN_ALLOW_SHELL_JOBS: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_SHELL_JOBS: '1' }, async () => {
       const ac = new AbortController();
       const run = shellHandler(makeCtx({ cmd, cwd: d }, ac.signal));
       const tree = await waitForPids([`${d}/leader.pid`, `${d}/grandchild.pid`]);
@@ -105,7 +105,7 @@ describePosix('#5062 shell handler process tree', () => {
       `echo $$ > ${d}/leader.pid`,
       'sleep 21',
     ].join('\n');
-    await withEnv({ GBRAIN_ALLOW_SHELL_JOBS: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_SHELL_JOBS: '1' }, async () => {
       const ac = new AbortController();
       const run = shellHandler(makeCtx({ cmd, cwd: d }, ac.signal));
       const [, grandchild] = await waitForPids([`${d}/leader.pid`, `${d}/grandchild.pid`]);
@@ -119,7 +119,7 @@ describePosix('#5062 shell handler process tree', () => {
   test('a leader that exits before its descendant: the job settles only after the descendant is gone', async () => {
     const d = scratch();
     const cmd = `sleep 20 &\necho $! > ${d}/bg.pid\necho done`;
-    await withEnv({ GBRAIN_ALLOW_SHELL_JOBS: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_SHELL_JOBS: '1' }, async () => {
       const result = await shellHandler(makeCtx({ cmd, cwd: d }, new AbortController().signal)) as { exit_code: number; stdout_tail: string };
       const bg = pid(`${d}/bg.pid`);
       leftovers.push(bg);
@@ -134,7 +134,7 @@ describePosix('#5062 shell handler process tree', () => {
     const d = scratch();
     // The writer leaves the job's process group first (so the reap cannot take it), then writes after the leader exits.
     const cmd = `setsid sh -c 'touch ${d}/left; sleep 0.3; echo late' &\nwhile [ ! -f ${d}/left ]; do sleep 0.01; done\necho early`;
-    await withEnv({ GBRAIN_ALLOW_SHELL_JOBS: '1' }, async () => {
+    await withEnv({ TENX_ALLOW_SHELL_JOBS: '1' }, async () => {
       const result = await shellHandler(makeCtx({ cmd, cwd: d }, new AbortController().signal)) as { exit_code: number; stdout_tail: string };
       expect(result.exit_code).toBe(0);
       expect(result.stdout_tail).toBe('early\nlate\n');

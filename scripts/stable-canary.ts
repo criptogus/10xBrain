@@ -17,7 +17,7 @@
  * No dependencies beyond node: stable-daily.yml and promote-stable.yml install none.
  */
 
-export const CANARY_CONTEXT = 'gbrain/install-canary';
+export const CANARY_CONTEXT = 'tenxbrain/install-canary';
 export const DEFAULT_CANARY_POSTERS = ['capy-ai[bot]'] as const;
 
 export interface CommitStatus {

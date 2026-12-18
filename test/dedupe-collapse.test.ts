@@ -56,7 +56,7 @@ for (const backend of testBackends()) describe(`C7 collapse without a repository
   let template: Awaited<ReturnType<typeof persistencePostgresTemplate>> | undefined;
   let clone: { close: () => Promise<void> } | undefined;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-dedupe-collapse-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-dedupe-collapse-'));
     if (backend === 'postgres') {
       template = await persistencePostgresTemplate(requirePostgresTestDatabase());
       const c = await template.clone();
@@ -108,10 +108,10 @@ for (const backend of testBackends()) describe(`C7 collapse without a repository
   test('the doctor line leads with reject, and the weekly sample reads the collapse', async () => {
     const line = await h.doctorLine();
     expect(line).toMatchObject({ name: 'dedupe_auto_links', details: { links: 1 } });
-    expect(line.message).toContain(`C7 1 (a wrong one for good: gbrain dedupe reject <collapse id>; undo: gbrain dedupe undo ${collapse}; all of them: gbrain dedupe auto --off C7)`);
+    expect(line.message).toContain(`C7 1 (a wrong one for good: tenxbrain dedupe reject <collapse id>; undo: tenxbrain dedupe undo ${collapse}; all of them: tenxbrain dedupe auto --off C7)`);
     const sample = await h.json(['sample', '--class', 'C7', '--since', '7d']);
     expect(sample).toMatchObject({ class: 'C7', total: 1, corrected: 0 });
-    expect(sample.links[0]).toMatchObject({ decision: collapse, reject: `gbrain dedupe reject ${collapse}` });
+    expect(sample.links[0]).toMatchObject({ decision: collapse, reject: `tenxbrain dedupe reject ${collapse}` });
   });
 
   test('undo removes exactly what the collapse added, and the pair is proposed again', async () => {
@@ -241,7 +241,7 @@ describe('with a repository', () => {
     await hasPendingMigrations(pglite);
     engine = pglite;
     await engine.executeRaw("INSERT INTO sources(id,name) VALUES('people-b','people-b') ON CONFLICT DO NOTHING");
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-dedupe-collapse-git-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-dedupe-collapse-git-'));
     root = join(dir, 'repo');
     mkdirSync(join(root, 'people'), { recursive: true });
     git(root, 'init', '-q', '-b', 'main');
@@ -406,7 +406,7 @@ for (const backend of testBackends()) describe(`db-only and non-git source file 
   const pageB = '---\ntype: person\ntitle: Clara Example\nemail: clara@acme-example.invalid\n---\nMet Clara Example again at the offsite.\n';
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-dedupe-dbonly-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-dedupe-dbonly-'));
     if (backend === 'postgres') {
       template = await persistencePostgresTemplate(requirePostgresTestDatabase());
       const c = await template.clone();
@@ -415,7 +415,7 @@ for (const backend of testBackends()) describe(`db-only and non-git source file 
     } else {
       engine = await connectTemplateBrain(join(home, 'database'));
     }
-    // Keep persistence_brain enabled (the real default for gbrain init --db-only).
+    // Keep persistence_brain enabled (the real default for tenxbrain init --db-only).
     const [def] = await engine.executeRaw<{ incarnation: number }>("SELECT incarnation FROM sources WHERE id = 'default'");
     const inc = def?.incarnation ?? 1;
     await engine.setConfig(`shared_skills.content.v1.default.${inc}`, JSON.stringify({
@@ -706,7 +706,7 @@ for (const backend of testBackends()) describe(`db-only and non-git source file 
     const dbPrefixSrcId = 'bound-plain-db-prefix';
     const dbPrefixDir = join(home, 'bound-plain-db-prefix-dir');
     mkdirSync(join(dbPrefixDir, 'people'), { recursive: true });
-    writeFileSync(join(dbPrefixDir, 'gbrain.yml'), 'storage:\n  db_only:\n    - people/\n');
+    writeFileSync(join(dbPrefixDir, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - people/\n');
     await engine.executeRaw('INSERT INTO sources(id, name, local_path) VALUES($1, $1, $2) ON CONFLICT (id) DO UPDATE SET local_path = EXCLUDED.local_path', [dbPrefixSrcId, dbPrefixDir]);
     await claimWorktree(engine, dbPrefixSrcId, dbPrefixDir);
     await engine.putPage('people/pref-a', { title: 'Pref Example', type: 'person', frontmatter: { email: 'pref@acme-example.invalid' }, compiled_truth: 'One.' }, { sourceId: dbPrefixSrcId });

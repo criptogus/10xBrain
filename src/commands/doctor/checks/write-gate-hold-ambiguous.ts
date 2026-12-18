@@ -3,8 +3,8 @@
  * page's permanent id, so a rename cannot lift it; on upgrade each older hold was classified from the page that held its
  * slug and the rename history, and one that fits several pages (a page created after the hold now has the slug, the name
  * moved, or two pages qualify) was left unbound with its candidate pages recorded. Such a hold stays held for every
- * candidate, so nothing it quarantined is shown, but a person has to decide it: `gbrain trust review` lists it, and
- * `gbrain trust drop` removes it (a release is refused until it is bound). Read-only; this check changes nothing.
+ * candidate, so nothing it quarantined is shown, but a person has to decide it: `tenxbrain trust review` lists it, and
+ * `tenxbrain trust drop` removes it (a release is refused until it is bound). Read-only; this check changes nothing.
  */
 import type { Check } from '../../doctor.ts';
 import { agentFix, checkError } from '../check-fix.ts';
@@ -29,8 +29,8 @@ async function runWriteGateHoldAmbiguous(ctx: DoctorContext): Promise<Check[]> {
     }
     checks.push({ name: 'write_gate_hold_ambiguous', status: 'warn', details,
       message: `${total} held write(s) could not be tied to one page when the brain was upgraded: ${items.slice(0, 5).map(i => `${i.hold_ref} (${i.source_id}/${i.slug}, ${i.candidate_pages} candidate page(s))`).join('; ')}${total > 5 ? `; and ${total - 5} more` : ''}. `
-        + 'Each stays held for every candidate page, so nothing it quarantined is shown. Ask the user to review each one (gbrain trust review) and drop it (gbrain trust drop <ref>); a release is refused until the hold is tied to a page. Nothing was changed.',
-      fix: agentFix(['gbrain', 'trust', 'review'], 'Lists the held writes for the owner to decide, read-only.', 'write_gate_hold_ambiguous') });
+        + 'Each stays held for every candidate page, so nothing it quarantined is shown. Ask the user to review each one (tenxbrain trust review) and drop it (tenxbrain trust drop <ref>); a release is refused until the hold is tied to a page. Nothing was changed.',
+      fix: agentFix(['tenxbrain', 'trust', 'review'], 'Lists the held writes for the owner to decide, read-only.', 'write_gate_hold_ambiguous') });
   } catch (error) {
     rethrowCapabilityRefusal(error);
     if (isMissingSchemaObject(error, 'table', 'write_gate_holds') || isMissingSchemaObject(error, 'column', ['page_id', 'page_candidates'])) {

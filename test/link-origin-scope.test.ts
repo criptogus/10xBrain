@@ -25,7 +25,7 @@ import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import type { GraphNode, GraphPath, Link } from '../src/core/types.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -190,7 +190,7 @@ for (const kind of testBackends()) {
         await bindCredential(engine, { kind: 'token', id: m.id }, { member });
       }
       await setOwner(engine, 'owner-example');
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const read = async (who: string, op: string, params: Record<string, unknown>) => {
         __resetPrivateVisibilityCacheForTests();
         const tokenAuth = who === 'local' ? null : await provider.verifyAccessToken(tokens[who]!) as unknown as AuthInfo;

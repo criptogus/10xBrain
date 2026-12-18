@@ -1,7 +1,7 @@
 /**
  * #6858 ask 6: commit→searchable and commit→embedded latency (src/core/persistence/sync-freshness.ts), doctor
  * `managed_sync_latency` (src/commands/doctor/checks/managed-sync-latency.ts) and the additive `freshness` block of
- * `gbrain sync status --json`. Fixtures: a claimed managed worktree whose commit carries a chosen committer time, and
+ * `tenxbrain sync status --json`. Fixtures: a claimed managed worktree whose commit carries a chosen committer time, and
  * committed `managed_sync_import` receipts stamped at chosen `completed_at` values, with pages and chunks for the
  * embedded side. PGLite always; Postgres when DATABASE_URL is set (test/postgres-unit-arms.txt).
  */
@@ -23,7 +23,7 @@ import { renderHuman, type StatusReport } from '../src/commands/status.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-freshness-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-freshness-'));
 const engines: Array<{ name: string; engine: BrainEngine }> = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const FROM = 'f'.repeat(40);
@@ -81,7 +81,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push({ name: 'postgres', engine: pg.engine }); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const { engine } of engines) {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -93,7 +93,7 @@ afterAll(async () => {
 });
 
 describe('sync freshness (#6858 ask 6)', () => {
-  test('no receipts: no samples; doctor ok; a brain that is not managed is skipped', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('no receipts: no samples; doctor ok; a brain that is not managed is skipped', () => withEnv({ TENX_HOME: home }, async () => {
     for (const { engine } of engines) {
       await reset(engine);
       const f = await managedSource(engine, 60);
@@ -109,7 +109,7 @@ describe('sync freshness (#6858 ask 6)', () => {
     }
   }), 120_000);
 
-  test('receipts give p50/p95 commit→searchable and commit→embedded; first syncs, working-tree entries and deletes are not samples', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('receipts give p50/p95 commit→searchable and commit→embedded; first syncs, working-tree entries and deletes are not samples', () => withEnv({ TENX_HOME: home }, async () => {
     for (const { name, engine } of engines) {
       await reset(engine);
       const f = await managedSource(engine, 3600);
@@ -129,7 +129,7 @@ describe('sync freshness (#6858 ask 6)', () => {
     }
   }), 120_000);
 
-  test('a later revision of the page does not rewrite an earlier receipt\'s commit→embedded; an embed before the write is no sample', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a later revision of the page does not rewrite an earlier receipt\'s commit→embedded; an embed before the write is no sample', () => withEnv({ TENX_HOME: home }, async () => {
     for (const { name, engine } of engines) {
       await reset(engine);
       const f = await managedSource(engine, 7200);
@@ -164,7 +164,7 @@ describe('sync freshness (#6858 ask 6)', () => {
     }
   }), 120_000);
 
-  test('#7604: a killed pass\'s receipts are read in one pass, not once per receipt', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#7604: a killed pass\'s receipts are read in one pass, not once per receipt', () => withEnv({ TENX_HOME: home }, async () => {
     const N = 300;
     for (const { name, engine } of engines) {
       await reset(engine);
@@ -196,7 +196,7 @@ describe('sync freshness (#6858 ask 6)', () => {
     }
   }), 120_000);
 
-  test('a commit this checkout cannot date is counted unresolved, not sampled', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a commit this checkout cannot date is counted unresolved, not sampled', () => withEnv({ TENX_HOME: home }, async () => {
     for (const { engine } of engines) {
       await reset(engine);
       const f = await managedSource(engine, 60);
@@ -206,7 +206,7 @@ describe('sync freshness (#6858 ask 6)', () => {
     }
   }), 120_000);
 
-  test('doctor warns when grading is on and synced commits cannot be dated; ok only when there was nothing to measure', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('doctor warns when grading is on and synced commits cannot be dated; ok only when there was nothing to measure', () => withEnv({ TENX_HOME: home }, async () => {
     for (const { name, engine } of engines) {
       await reset(engine);
       const f = await managedSource(engine, 60);
@@ -219,13 +219,13 @@ describe('sync freshness (#6858 ask 6)', () => {
       const warn = await doctor(engine, { sourceIds: [f.id] });
       expect(warn, name).toMatchObject({ status: 'warn', details: { graded: true, sources: [{ source_id: f.id, unresolved_commits: 2 }] } });
       expect(warn.message).toBe(`Commit→searchable latency could not be measured for 2 commit(s) synced in the last 24 h: ${f.id} (2). The commit is not in this host's local git checkout, so its commit time is unknown.`);
-      expect(warn.fix.argv).toEqual(['gbrain', 'sync', 'status', '--source', f.id, '--json']);
+      expect(warn.fix.argv).toEqual(['tenxbrain', 'sync', 'status', '--source', f.id, '--json']);
       await engine.executeRaw('DELETE FROM persistence_requests');
       expect(await doctor(engine, { sourceIds: [f.id] }), name).toMatchObject({ status: 'ok', message: expect.stringContaining('no managed sync imported a new commit') });
     }
   }), 120_000);
 
-  test('doctor --source grades only that source', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('doctor --source grades only that source', () => withEnv({ TENX_HOME: home }, async () => {
     for (const { name, engine } of engines) {
       await reset(engine);
       const scoped = await managedSource(engine, 3600);
@@ -245,7 +245,7 @@ describe('sync freshness (#6858 ask 6)', () => {
     }
   }), 120_000);
 
-  test('doctor grades only with sync.on_commit on or a target set: warn over the target, fail over 1 h', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('doctor grades only with sync.on_commit on or a target set: warn over the target, fail over 1 h', () => withEnv({ TENX_HOME: home }, async () => {
     for (const { engine } of engines) {
       await reset(engine);
       const slow = await managedSource(engine, 3600);
@@ -257,7 +257,7 @@ describe('sync freshness (#6858 ask 6)', () => {
       const warn = await doctor(engine);
       expect(warn).toMatchObject({ status: 'warn', details: { graded: true, on_commit: true, target_seconds: 300, fail_seconds: 3600 } });
       expect(warn.message).toContain(slow.id);
-      expect(warn.fix.argv).toEqual(['gbrain', 'sync', 'status', '--source', slow.id, '--json']);
+      expect(warn.fix.argv).toEqual(['tenxbrain', 'sync', 'status', '--source', slow.id, '--json']);
       await engine.setConfig('sync.on_commit', 'false');
       await engine.setConfig('sync.freshness_target_seconds', '900');
       expect(await doctor(engine)).toMatchObject({ status: 'ok', details: { graded: true, on_commit: false, target_seconds: 900 } });
@@ -270,7 +270,7 @@ describe('sync freshness (#6858 ask 6)', () => {
     }
   }), 120_000);
 
-  test('sync status --json gains only the freshness block; the human view prints one freshness line', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+  test('sync status --json gains only the freshness block; the human view prints one freshness line', () => withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
     for (const { engine } of engines) {
       await reset(engine);
       const f = await managedSource(engine, 600);
@@ -294,7 +294,7 @@ describe('sync freshness (#6858 ask 6)', () => {
     }
   }), 120_000);
 
-  test('gbrain status prints one freshness line per managed source with samples, and none for a source without', () => {
+  test('tenxbrain status prints one freshness line per managed source with samples, and none for a source without', () => {
     const sampled = { source_id: 'acme-example', window_hours: 24, commits: 2, unresolved_commits: 0, waiting_commits: null,
       commit_to_searchable: { samples: 3, p50_seconds: 8, p95_seconds: 14 }, commit_to_embedded: { samples: 3, p50_seconds: 15, p95_seconds: 31, pending: 0 } };
     const quiet = { ...sampled, source_id: 'alice-example', commits: 0, commit_to_searchable: { samples: 0, p50_seconds: null, p95_seconds: null },

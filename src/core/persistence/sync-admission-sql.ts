@@ -11,7 +11,7 @@
 /** `effective`'s two probes as SQL: `e` names the expressions they read (binds, or columns of an enclosing read). */
 export function effectProbes(e: { lock: string; passOp: string; passKey: string; setAt: string; sourceId: string; incarnation: string; kinds: string }) {
   return {
-    pinned: `EXISTS (SELECT 1 FROM op_checkpoints p JOIN gbrain_cycle_locks l ON l.id=${e.lock} AND l.ttl_expires_at > now()
+    pinned: `EXISTS (SELECT 1 FROM op_checkpoints p JOIN tenxbrain_cycle_locks l ON l.id=${e.lock} AND l.ttl_expires_at > now()
           AND l.acquisition_token::text = p.completed_keys->0->>'lease_token'
         WHERE p.op=${e.passOp} AND p.fingerprint=${e.passKey} AND p.completed_keys->0->'telemetry'->>'outcome'='open'
           AND (${e.setAt} IS NULL OR (p.completed_keys->0->'telemetry'->>'started_at')::timestamptz < ${e.setAt}))`,

@@ -6,7 +6,7 @@
  *   - parseCodexJsonl against a captured `codex exec --json` JSONL fixture
  *     (command_execution → toolCalls, agent_message → finalText, reasoning).
  *   - hermeticChildEnv: drops CONDUCTOR_* / CLAUDE_* / GSTACK_* / MCP_* /
- *     GBRAIN_*, promotes GSTACK_ANTHROPIC_API_KEY, honors extraAllow, and lets
+ *     TENX_*, promotes GSTACK_ANTHROPIC_API_KEY, honors extraAllow, and lets
  *     overrides win.
  *
  * The env test mutates process.env and restores it in finally so it never
@@ -44,11 +44,11 @@ describe('fixture MCP approvals', () => {
     expect(codexMcpApprovalArgs()).toEqual([]);
     const args = codexMcpApprovalArgs([
       { server: 'fixture', tools: ['query', 'query'] },
-      { plugin: 'fixture@marketplace', server: 'gbrain', tools: ['recall'] },
+      { plugin: 'fixture@marketplace', server: 'tenxbrain', tools: ['recall'] },
     ]);
     expect(args).toEqual([
       '-c', 'mcp_servers.fixture.tools.query.approval_mode="approve"',
-      '-c', 'plugins.fixture@marketplace.mcp_servers.gbrain.tools.recall.approval_mode="approve"',
+      '-c', 'plugins.fixture@marketplace.mcp_servers.tenxbrain.tools.recall.approval_mode="approve"',
     ]);
     expect(() => codexMcpApprovalArgs([{ server: 'fixture.tools', tools: ['query'] }])).toThrow('single config-path segments');
     expect(() => codexMcpApprovalArgs([{ server: 'fixture', tools: ['query.approval_mode'] }])).toThrow('single config-path segments');
@@ -60,8 +60,8 @@ describe('fixture MCP approvals', () => {
 // terminal result line. Trailing blank + one malformed line prove the parser
 // tolerates both.
 const CLAUDE_NDJSON = [
-  '{"type":"system","subtype":"init","session_id":"abc","tools":["mcp__gbrain__recall"]}',
-  '{"type":"assistant","message":{"content":[{"type":"text","text":"Let me search the brain."},{"type":"tool_use","id":"tu_1","name":"mcp__gbrain__recall","input":{"query":"fulfillment center"}}]}}',
+  '{"type":"system","subtype":"init","session_id":"abc","tools":["mcp__tenxbrain__recall"]}',
+  '{"type":"assistant","message":{"content":[{"type":"text","text":"Let me search the brain."},{"type":"tool_use","id":"tu_1","name":"mcp__tenxbrain__recall","input":{"query":"fulfillment center"}}]}}',
   '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu_1","content":"Summit Robotics runs the Rivermouth fulfillment center."}]}}',
   '{"type":"assistant","message":{"content":[{"type":"text","text":"Summit Robotics runs the Rivermouth fulfillment center."}]}}',
   '',
@@ -85,7 +85,7 @@ const CODEX_JSONL = [
 describe('parseClaudeStream', () => {
   test('extracts tool_use names and the final result text', () => {
     const parsed = parseClaudeStream(CLAUDE_NDJSON);
-    expect(parsed.toolCalls).toEqual(['mcp__gbrain__recall']);
+    expect(parsed.toolCalls).toEqual(['mcp__tenxbrain__recall']);
     expect(parsed.finalText).toBe('Summit Robotics runs the Rivermouth fulfillment center.');
   });
 
@@ -93,7 +93,7 @@ describe('parseClaudeStream', () => {
     const noResult = CLAUDE_NDJSON.filter((l) => !l.includes('"type":"result"'));
     const parsed = parseClaudeStream(noResult);
     expect(parsed.finalText).toBe('Summit Robotics runs the Rivermouth fulfillment center.');
-    expect(parsed.toolCalls).toEqual(['mcp__gbrain__recall']);
+    expect(parsed.toolCalls).toEqual(['mcp__tenxbrain__recall']);
   });
 
   test('empty input yields empty result, never throws', () => {
@@ -116,24 +116,24 @@ describe('parseCodexJsonl', () => {
   test('mcp_tool_call items extract {server, tool} from top-level fields', () => {
     const line = JSON.stringify({
       type: 'item.completed',
-      item: { type: 'mcp_tool_call', server: 'gbrain', tool: 'recall' },
+      item: { type: 'mcp_tool_call', server: 'tenxbrain', tool: 'recall' },
     });
-    expect(parseCodexJsonl([line]).mcpToolCalls).toEqual([{ server: 'gbrain', tool: 'recall' }]);
+    expect(parseCodexJsonl([line]).mcpToolCalls).toEqual([{ server: 'tenxbrain', tool: 'recall' }]);
   });
 
   test('mcp_tool_call falls back to invocation.{server,tool} and name', () => {
     const nested = JSON.stringify({
       type: 'item.completed',
-      item: { type: 'mcp_tool_call', invocation: { server: 'gbrain', tool: 'search' } },
+      item: { type: 'mcp_tool_call', invocation: { server: 'tenxbrain', tool: 'search' } },
     });
     const named = JSON.stringify({
       type: 'item.completed',
-      item: { type: 'mcp_tool_call', server: 'gbrain', name: 'context_pack' },
+      item: { type: 'mcp_tool_call', server: 'tenxbrain', name: 'context_pack' },
     });
     const parsed = parseCodexJsonl([nested, named]);
     expect(parsed.mcpToolCalls).toEqual([
-      { server: 'gbrain', tool: 'search' },
-      { server: 'gbrain', tool: 'context_pack' },
+      { server: 'tenxbrain', tool: 'search' },
+      { server: 'tenxbrain', tool: 'context_pack' },
     ]);
   });
 });
@@ -154,7 +154,7 @@ describe('promotedEnv', () => {
 });
 
 describe('hermeticChildEnv', () => {
-  test('drops CONDUCTOR_*/CLAUDE_*/GSTACK_*/MCP_*/GBRAIN_*, keeps PATH/HOME, promotes GSTACK key', async () => {
+  test('drops CONDUCTOR_*/CLAUDE_*/GSTACK_*/MCP_*/TENX_*, keeps PATH/HOME, promotes GSTACK key', async () => {
     // Contaminate the process env with everything a real Conductor + Claude
     // Code session would carry (ANTHROPIC_API_KEY unset so promotion shows).
     await withEnv(
@@ -162,14 +162,14 @@ describe('hermeticChildEnv', () => {
         CONDUCTOR_WORKSPACE_PATH: '/should/drop',
         CLAUDE_CODE_ENTRYPOINT: 'cli',
         CLAUDECODE: '1',
-        MCP_SERVER: 'gbrain',
-        GBRAIN_HOME: '/operator/.gbrain',
+        MCP_SERVER: 'tenxbrain',
+        TENX_HOME: '/operator/.tenxbrain',
         GSTACK_HOME: '/operator/.gstack',
         ANTHROPIC_API_KEY: undefined,
         GSTACK_ANTHROPIC_API_KEY: 'sk-promote-me',
       },
       () => {
-        const env = hermeticChildEnv({ HOME: '/tmp/hermetic-home', GBRAIN_HOME: '/tmp/hermetic-gbrain' });
+        const env = hermeticChildEnv({ HOME: '/tmp/hermetic-home', TENX_HOME: '/tmp/hermetic-tenxbrain' });
 
         // Dropped.
         expect(env.CONDUCTOR_WORKSPACE_PATH).toBeUndefined();
@@ -184,10 +184,10 @@ describe('hermeticChildEnv', () => {
 
         // Kept.
         expect(env.PATH).toBe(process.env.PATH);
-        // Overrides win — HOME is the temp one, and a GBRAIN_HOME override is
-        // honored even though the bare GBRAIN_ prefix is dropped.
+        // Overrides win — HOME is the temp one, and a TENX_HOME override is
+        // honored even though the bare TENX_ prefix is dropped.
         expect(env.HOME).toBe('/tmp/hermetic-home');
-        expect(env.GBRAIN_HOME).toBe('/tmp/hermetic-gbrain');
+        expect(env.TENX_HOME).toBe('/tmp/hermetic-tenxbrain');
       },
     );
   });
@@ -542,7 +542,7 @@ describe('opencodeChildEnv — XDG redirection + explicit anthropic re-admission
     });
   });
 
-  test('binDir PATH-prepends (staged bare-`gbrain` registrations must resolve in every spawn)', async () => {
+  test('binDir PATH-prepends (staged bare-`tenxbrain` registrations must resolve in every spawn)', async () => {
     await withEnv({}, () => {
       const env = opencodeChildEnv('/tmp/opencode-child-test', { binDir: '/tmp/staged-bin' });
       expect(env.PATH?.startsWith('/tmp/staged-bin:')).toBe(true);
@@ -623,7 +623,7 @@ describe('parseOpencodeJsonl (pure — fixtures pinned to observed v1.18.18 shap
   test('collects text parts and tool names; skips malformed lines and unknown types', () => {
     const lines = [
       JSON.stringify({ type: 'step_start', timestamp: 1, sessionID: 's', part: {} }),
-      JSON.stringify({ type: 'tool_use', timestamp: 2, sessionID: 's', part: { type: 'tool', tool: 'gbrain_recall', callID: 'c1', state: { status: 'completed', input: { query: 'door codeword' }, output: '{}' } } }),
+      JSON.stringify({ type: 'tool_use', timestamp: 2, sessionID: 's', part: { type: 'tool', tool: 'tenxbrain_recall', callID: 'c1', state: { status: 'completed', input: { query: 'door codeword' }, output: '{}' } } }),
       'NOT JSON {{{',
       JSON.stringify({ type: 'mystery_event', part: { text: 'must-not-count' } }),
       JSON.stringify({ type: 'text', timestamp: 3, sessionID: 's', part: { id: 'p1', text: 'kestrel-3f82e013', time: {} } }),
@@ -631,7 +631,7 @@ describe('parseOpencodeJsonl (pure — fixtures pinned to observed v1.18.18 shap
     ];
     const parsed = parseOpencodeJsonl(lines);
     expect(parsed.finalText).toBe('kestrel-3f82e013');
-    expect(parsed.toolCalls).toEqual(['gbrain_recall']);
+    expect(parsed.toolCalls).toEqual(['tenxbrain_recall']);
   });
 
   test('empty/garbage input → empty result, never throws', () => {

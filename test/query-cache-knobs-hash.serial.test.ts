@@ -26,7 +26,7 @@ import { configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
 let engine: PGLiteEngine;
 
 /**
- * Run `fn` with GBRAIN_FTS_LANGUAGE pinned, then restore this process's
+ * Run `fn` with TENX_FTS_LANGUAGE pinned, then restore this process's
  * original value. getFtsLanguage() memoizes, so the cache is reset on both
  * edges — otherwise the pin would leak into the mode hashes computed below
  * (and, for an operator who runs the suite with the env set, flip them).
@@ -34,15 +34,15 @@ let engine: PGLiteEngine;
  * (isolation guard R1).
  */
 function withFtsLanguage<T>(language: string | undefined, fn: () => T): T {
-  const saved = process.env.GBRAIN_FTS_LANGUAGE;
-  if (language === undefined) delete process.env.GBRAIN_FTS_LANGUAGE;
-  else process.env.GBRAIN_FTS_LANGUAGE = language;
+  const saved = process.env.TENX_FTS_LANGUAGE;
+  if (language === undefined) delete process.env.TENX_FTS_LANGUAGE;
+  else process.env.TENX_FTS_LANGUAGE = language;
   resetFtsLanguageCache();
   try {
     return fn();
   } finally {
-    if (saved === undefined) delete process.env.GBRAIN_FTS_LANGUAGE;
-    else process.env.GBRAIN_FTS_LANGUAGE = saved;
+    if (saved === undefined) delete process.env.TENX_FTS_LANGUAGE;
+    else process.env.TENX_FTS_LANGUAGE = saved;
     resetFtsLanguageCache();
   }
 }
@@ -258,7 +258,7 @@ describe('SemanticQueryCache cross-mode isolation (CDX-4 hotfix)', () => {
 describe('hard-exclude cache isolation (#2825)', () => {
   // Hashes computed the way hybridSearchCached does: same resolved mode, ctx
   // carrying the resolved hard-exclude list. A row written by a process
-  // WITHOUT GBRAIN_SEARCH_EXCLUDE (defaults only) must not be served to a
+  // WITHOUT TENX_SEARCH_EXCLUDE (defaults only) must not be served to a
   // process WITH it, and vice versa.
   const noEnvHash = knobsHash(resolveSearchMode({ mode: 'balanced' }), {
     hardExcludes: resolveHardExcludes(undefined, undefined, undefined),
@@ -337,7 +337,7 @@ describe('detail cache isolation (#3515)', () => {
 });
 
 describe('FTS language cache isolation', () => {
-  // GBRAIN_FTS_LANGUAGE retokenizes BOTH sides of the keyword arm (the
+  // TENX_FTS_LANGUAGE retokenizes BOTH sides of the keyword arm (the
   // trigger-built search_vector and the query-side websearch_to_tsquery), so
   // rows written under one language describe a different index than the one a
   // post-`reindex-search-vector` process queries. knobsHash folds the resolved

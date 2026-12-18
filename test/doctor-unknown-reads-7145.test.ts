@@ -77,14 +77,14 @@ describe('#7145 unknown reads', () => {
   });
 
   test('a partial frontmatter walk carries its time bound in details', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-7145-fm-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-7145-fm-'));
     try {
       for (let n = 0; n < 400; n++) {
         mkdirSync(join(dir, `d${n % 20}`), { recursive: true });
         writeFileSync(join(dir, `d${n % 20}`, `note-${n}.md`), '---\ntitle: [unclosed\n---\nBody.\n');
       }
       await engine.executeRaw("INSERT INTO sources(id,name,local_path) VALUES('fm-src','fm-src',$1)", [dir]);
-      await withEnv({ GBRAIN_DOCTOR_FM_TIMEOUT_MS: '1' }, async () => {
+      await withEnv({ TENX_DOCTOR_FM_TIMEOUT_MS: '1' }, async () => {
         const [check] = (await frontmatterEntry.run({ engine, progress, args: [] } as never) as Array<Record<string, any>>).filter(c => c.name === 'frontmatter_integrity');
         expect(check).toMatchObject({ status: 'warn', details: { partial: true, exact: false, health: 'unknown', reason: 'bound', bound: 'time' } });
       });

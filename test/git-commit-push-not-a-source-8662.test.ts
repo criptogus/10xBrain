@@ -1,10 +1,10 @@
 /**
- * #8662: `gbrain git commit-push` resolves its checkout from the working directory, so a wrapper that cd'd into some other
+ * #8662: `tenxbrain git commit-push` resolves its checkout from the working directory, so a wrapper that cd'd into some other
  * repository made it act there: a path outside that repository was refused as `commit_paths_invalid` with nothing saying
  * the checkout was the wrong one, and a path that also existed there was committed and pushed to it. On a host whose brain
- * records source checkouts, a checkout that is none of them (and carries no gbrain source marker) is now refused
+ * records source checkouts, a checkout that is none of them (and carries no tenxbrain source marker) is now refused
  * `checkout_not_a_source`, naming the resolved path and the registered checkouts, before anything is staged.
- * Seams: none; the real CLI against temp repositories and a managed-root registry under a temp GBRAIN_HOME.
+ * Seams: none; the real CLI against temp repositories and a managed-root registry under a temp TENX_HOME.
  */
 import { afterAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -15,7 +15,7 @@ import { canonicalFilesystemPath, recordManagedRoots } from '../src/core/persist
 import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-8662-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-8662-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
@@ -34,7 +34,7 @@ function otherRepo(name: string): string {
   return root;
 }
 
-/** A GBRAIN_HOME whose managed-root registry records one brain checkout (source-a) with an uncommitted page. */
+/** A TENX_HOME whose managed-root registry records one brain checkout (source-a) with an uncommitted page. */
 function brainHome(name: string): { home: string; brain: string } {
   const home = join(dir, `${name}-home`), brain = join(dir, `${name}-brain`);
   mkdirSync(join(brain, 'people'), { recursive: true });
@@ -42,7 +42,7 @@ function brainHome(name: string): { home: string; brain: string } {
   writeFileSync(join(brain, 'README.md'), 'brain\n');
   git(brain, 'add', 'README.md'); git(brain, 'commit', '-qm', 'init');
   writeFileSync(join(brain, 'people', 'alice-example.md'), '---\ntitle: Alice\n---\nA page.\n');
-  withEnv({ GBRAIN_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000008662', [{ local_path: brain, source_id: 'source-a' }]); });
+  withEnv({ TENX_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000008662', [{ local_path: brain, source_id: 'source-a' }]); });
   return { home, brain };
 }
 
@@ -70,19 +70,19 @@ test('a checkout that is not a registered source is refused checkout_not_a_sourc
   expect(JSON.parse(dry.stdout)).toMatchObject({ dry_run: true, paths: [] });
 }, 60_000);
 
-test('the registered checkout still commits, a gbrain source marker admits its checkout, and an explicit --path is not checked', async () => {
+test('the registered checkout still commits, a tenxbrain source marker admits its checkout, and an explicit --path is not checked', async () => {
   const { home, brain } = brainHome('admitted');
   const result = await commitPush(dir, home, '--path', brain, '--', 'people/alice-example.md');
   expect(result.exitCode).toBe(0);
   expect(JSON.parse(result.stdout)).toMatchObject({ outcome: 'committed_local', paths: ['people/alice-example.md'] });
   expect(git(brain, 'log', '-1', '--format=%s')).toBe('add page');
   const marked = otherRepo('admitted-marked');
-  git(marked, 'config', '--local', 'gbrain.sourceRoot', 'notes');
+  git(marked, 'config', '--local', 'tenxbrain.sourceRoot', 'notes');
   const published = await commitPush(marked, home, '--', 'notes/a.md');
   expect(published.exitCode).toBe(0);
   expect(JSON.parse(published.stdout)).toMatchObject({ outcome: 'pushed', paths: ['notes/a.md'] });
-  // A legacy source checkout hardened by gbrain (its committed helper calls commit-push from the checkout with no --path).
-  for (const [name, mark] of [['admitted-clipath', (root: string) => git(root, 'config', '--local', 'gbrain.cliPath', '/usr/local/bin/gbrain')],
+  // A legacy source checkout hardened by tenxbrain (its committed helper calls commit-push from the checkout with no --path).
+  for (const [name, mark] of [['admitted-clipath', (root: string) => git(root, 'config', '--local', 'tenxbrain.cliPath', '/usr/local/bin/tenxbrain')],
     ['admitted-helper', (root: string) => { mkdirSync(join(root, 'scripts')); writeFileSync(join(root, 'scripts', 'brain-commit-push.sh'), '#!/bin/sh\n'); }]] as const) {
     const hardened = otherRepo(name);
     mark(hardened);
@@ -111,7 +111,7 @@ test('GST-1623: a repository that only encloses a registered checkout is refused
   execFileSync('git', ['init', '-q', '-b', 'main', brain]);
   writeFileSync(join(brain, 'README.md'), 'brain\n');
   git(brain, 'add', 'README.md'); git(brain, 'commit', '-qm', 'init');
-  withEnv({ GBRAIN_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000001623', [{ local_path: brain, source_id: 'source-a' }]); });
+  withEnv({ TENX_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000001623', [{ local_path: brain, source_id: 'source-a' }]); });
   const before = git(outer, 'rev-parse', 'HEAD');
   const refused = await commitPush(outer, home, '--', 'notes/a.md');
   expect(refused.exitCode).toBe(1);
@@ -119,7 +119,7 @@ test('GST-1623: a repository that only encloses a registered checkout is refused
   expect(git(outer, 'rev-parse', 'HEAD')).toBe(before);
   const tracked = otherRepo('subdir-source');
   const subHome = join(dir, 'subdir-home');
-  withEnv({ GBRAIN_HOME: subHome }, () => { recordManagedRoots('00000000-0000-4000-8000-000000001624', [{ local_path: join(tracked, 'notes'), source_id: 'source-a' }]); });
+  withEnv({ TENX_HOME: subHome }, () => { recordManagedRoots('00000000-0000-4000-8000-000000001624', [{ local_path: join(tracked, 'notes'), source_id: 'source-a' }]); });
   git(tracked, 'add', 'notes/a.md'); git(tracked, 'commit', '-qm', 'track notes');
   writeFileSync(join(tracked, 'notes', 'a.md'), 'an edited page\n');
   const admitted = await commitPush(tracked, subHome, '--', 'notes/a.md');
@@ -127,16 +127,16 @@ test('GST-1623: a repository that only encloses a registered checkout is refused
   expect(JSON.parse(admitted.stdout)).toMatchObject({ outcome: 'committed_local', paths: ['notes/a.md'] });
 }, 60_000);
 
-test('GST-1623: a stale gbrain-managed.json an older gbrain left in the enclosing repository does not admit it', async () => {
+test('GST-1623: a stale tenxbrain-managed.json an older tenxbrain left in the enclosing repository does not admit it', async () => {
   const outer = otherRepo('stale-marker-code');
   const home = join(dir, 'stale-marker-home'), brain = join(outer, 'brain');
   mkdirSync(join(brain, 'people'), { recursive: true });
   execFileSync('git', ['init', '-q', '-b', 'main', brain]);
   writeFileSync(join(brain, 'README.md'), 'brain\n');
   git(brain, 'add', 'README.md'); git(brain, 'commit', '-qm', 'init');
-  withEnv({ GBRAIN_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000001625', [{ local_path: brain, source_id: 'source-a' }]); });
-  // The marker gbrain before #7988 wrote into an enclosing repository for a root it does not track (filesystem-guard.ts: stale).
-  writeFileSync(join(outer, '.git', 'gbrain-managed.json'), JSON.stringify({ root: canonicalFilesystemPath(brain) }));
+  withEnv({ TENX_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000001625', [{ local_path: brain, source_id: 'source-a' }]); });
+  // The marker tenxbrain before #7988 wrote into an enclosing repository for a root it does not track (filesystem-guard.ts: stale).
+  writeFileSync(join(outer, '.git', 'tenxbrain-managed.json'), JSON.stringify({ root: canonicalFilesystemPath(brain) }));
   const before = git(outer, 'rev-parse', 'HEAD');
   const refused = await commitPush(outer, home, '--', 'notes/a.md');
   expect(refused.exitCode).toBe(1);
@@ -148,8 +148,8 @@ test('GST-1623: a stale gbrain-managed.json an older gbrain left in the enclosin
 test('GST-1623: a managed-root registry that cannot be listed is refused with a typed error, not a raw one', async () => {
   const other = otherRepo('registry-unreadable');
   const home = join(dir, 'registry-unreadable-home');
-  mkdirSync(join(home, '.gbrain', 'persistence'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'persistence', 'managed-roots'), 'not a directory\n');
+  mkdirSync(join(home, '.tenxbrain', 'persistence'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'persistence', 'managed-roots'), 'not a directory\n');
   const before = git(other, 'rev-parse', 'HEAD');
   const result = await commitPush(other, home, '--', 'notes/a.md');
   expect(result.exitCode).toBe(1);
@@ -179,12 +179,12 @@ test('GST-7048: secondary sparse clone sharing origin with a registered canonica
 
   execFileSync('git', ['clone', '-q', '--sparse', remote, secondary], { stdio: 'ignore' });
   git(secondary, 'sparse-checkout', 'set', '--cone', 'docs', 'scripts');
-  git(secondary, 'config', '--local', 'gbrain.sourceRoot', 'people');
+  git(secondary, 'config', '--local', 'tenxbrain.sourceRoot', 'people');
   mkdirSync(join(secondary, 'people'), { recursive: true });
   writeFileSync(join(secondary, 'people', 'alice-example.md'), '---\ntitle: Alice\n---\nOut-of-cone tracked edit.\n');
   writeFileSync(join(secondary, 'people', 'new-example.md'), '---\ntitle: New\n---\nOut-of-cone untracked write.\n');
 
-  withEnv({ GBRAIN_HOME: home }, () => {
+  withEnv({ TENX_HOME: home }, () => {
     recordManagedRoots('00000000-0000-4000-8000-000000007048', [{ local_path: canonical, source_id: 'source-canon' }]);
   });
 

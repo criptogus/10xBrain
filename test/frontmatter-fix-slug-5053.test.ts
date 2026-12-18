@@ -31,7 +31,7 @@ afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 function validateFix(target: string): string {
   const result = spawnSync(process.execPath, ['run', 'src/cli.ts', 'frontmatter', 'validate', target, '--fix'], {
     encoding: 'utf8', cwd: process.cwd(),
-    env: { ...process.env, GBRAIN_HOME: join(scratch, 'home'), DATABASE_URL: '', GBRAIN_DATABASE_URL: '' },
+    env: { ...process.env, TENX_HOME: join(scratch, 'home'), DATABASE_URL: '', TENX_DATABASE_URL: '' },
   });
   return (result.stdout ?? '') + (result.stderr ?? '');
 }

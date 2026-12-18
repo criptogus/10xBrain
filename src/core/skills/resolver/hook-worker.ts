@@ -1,5 +1,5 @@
 /**
- * Second bun build --compile entrypoint for gbrain's skill-resolver hook worker.
+ * Second bun build --compile entrypoint for tenxbrain's skill-resolver hook worker.
  * Kept free of bundledSource so the hook-worker module graph never reaches build/index.
  */
 import { startHookWorker } from '@gskills/core/hook-worker';

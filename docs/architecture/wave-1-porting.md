@@ -38,7 +38,7 @@ If the method's domain is migrated (a `migrated` row in `scripts/engine-sql-base
 the SQL now lives once in `src/core/engine-sql/<domain>.ts` and both engines delegate to it. Apply
 the fix there once, not in `pglite-engine.ts` and `postgres-engine.ts`. Keep master's
 Postgres text byte for byte unless the fix changes SQL on purpose, then refresh the SQL-text golden
-(`GBRAIN_TEST_UPDATE_GOLDENS=1 bun test --timeout=60000 test/engine-sql-sql-text.test.ts`) and say why in the PR.
+(`TENX_TEST_UPDATE_GOLDENS=1 bun test --timeout=60000 test/engine-sql-sql-text.test.ts`) and say why in the PR.
 Run `bun test --timeout=60000 test/engine-sql-*.test.ts` and the domain's parity E2E. If the domain is not migrated,
 fix both engines as before; a new SQL-bearing engine member fails `check:engine-sql-ratchet`.
 
@@ -67,7 +67,7 @@ The `handleCliOnly` switch became `src/cli/command-table.ts` plus one dispatch m
 command in `src/cli/commands/`. A new command is one record plus its module; a new flag on an
 existing command is an edit to the command's implementation. Then `bun run build:flag-registry`
 and `bun test --timeout=60000 test/cli-command-table.test.ts test/cli-flag-validation.test.ts`. A new command
-changes the membership and dispatch goldens: regenerate them with `GBRAIN_TEST_UPDATE_GOLDENS=1`
+changes the membership and dispatch goldens: regenerate them with `TENX_TEST_UPDATE_GOLDENS=1`
 and review the diff.
 
 ### serve-http route
@@ -99,7 +99,7 @@ is a module plus one registration line, and changes `test/fixtures/goldens/jobs/
 `hybridSearch` and `hybridSearchCached` run as named stages under
 `src/core/search/hybrid/` (request, arms, rank, cache stages, keyword-only, degraded). Apply the
 fix in the stage that owns the code. The deterministic output is pinned exactly:
-`bun test --timeout=60000 test/hybrid-golden.test.ts`. A retrieval change also needs `gbrain eval replay`.
+`bun test --timeout=60000 test/hybrid-golden.test.ts`. A retrieval change also needs `10xbrain eval replay`.
 
 ### Generated-file conflicts: regenerate, never hand-merge
 

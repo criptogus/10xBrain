@@ -28,7 +28,7 @@ export function atomOriginSlugsSql(a: string): string {
 
 /**
  * SQL: true when a page slug_rename_history moved atom `a`'s `source_slug` to is private (#8920). A later rename onto the
- * old slug drops the alias, so atomOriginSlugsSql alone misses that origin (GBRA-218, as gbrain_access_origin_restricted
+ * old slug drops the alias, so atomOriginSlugsSql alone misses that origin (GBRA-218, as tenxbrain_access_origin_restricted
  * reads it). A separate probe keeps the read rule's planner cost under jit_above_cost.
  */
 export function atomMovedOriginPrivateSql(a: string): string {

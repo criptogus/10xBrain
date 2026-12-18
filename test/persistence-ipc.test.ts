@@ -79,7 +79,7 @@ describe('dedicated persistence IPC', () => {
     expect(capabilities.operations).toContain('fetch');
     expect(capabilities.max_frame_bytes).toBe(PERSISTENCE_IPC_MAX_BYTES);
     if (process.platform !== 'win32') expect(statSync(path).mode & 0o777).toBe(0o600);
-    expect(persistenceSocketPathForConfig({ engine: 'pglite', database_path: tmpdir() })).toBe(join(tmpdir(), '.gbrain-persistence.sock'));
+    expect(persistenceSocketPathForConfig({ engine: 'pglite', database_path: tmpdir() })).toBe(join(tmpdir(), '.tenxbrain-persistence.sock'));
   });
 
   test('G8: the operations list stays what an older CLI knows; the new reads and the read env ride beside it', async () => {
@@ -256,7 +256,7 @@ describe('dedicated persistence IPC', () => {
     const path = socketPath();
     const refusal = () => {
       const error = new OperationError('refresh_diverged', 'The checkout HEAD is not an ancestor of origin/main.', 'Publish the local commits first.');
-      error.fix = { argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--path', '/tmp/brain-example', '--json'], consent: [], actor: 'user',
+      error.fix = { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--path', '/tmp/brain-example', '--json'], consent: [], actor: 'user',
         ask_user: true, requires_exclusive: false, why: 'HEAD has a local commit the upstream lacks.', user_message: 'Push the local commit of source-a?',
         docs: 'docs/guides/write-refusals.md#refresh_diverged' };
       error.why = 'The checkout holds a commit the upstream lacks.';

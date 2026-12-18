@@ -1,6 +1,6 @@
 /**
  * #7013 / #10922 `atom_retirements_restorable`: atoms a managed re-extraction retired (`retired_by: managed-reextract`)
- * with no live replacement that `gbrain repair atoms-restore` can bring back, using the exact same `atomRetirementsSql`
+ * with no live replacement that `tenxbrain repair atoms-restore` can bring back, using the exact same `atomRetirementsSql`
  * rule the repair and the purge hold share (both legacy and generation-ledger-recorded retirements, so doctor and
  * `atoms-restore` always report the same count and origin set). A `WAVE_CHECKS` entry: `ok` when none; `warn` with
  * the full count, origins, ledger-covered subset, oldest/newest retirement, earliest hold end, and read-only preview fix.
@@ -36,7 +36,7 @@ export async function atomRetirementsRestorableCheck(engine: BrainEngine, source
         message: 'No atom retired by an empty re-extraction is waiting to be restored.' };
     }
     const first = bySource[0]!;
-    const preview = ['gbrain', 'repair', 'atoms-restore', '--source', first.source_id, '--json'];
+    const preview = ['tenxbrain', 'repair', 'atoms-restore', '--source', first.source_id, '--json'];
     const ledgerNote = ledgerCovered ? ` (including ${ledgerCovered} recorded in the generation ledger)` : '';
     return { name: 'atom_retirements_restorable', status: 'warn', details,
       message: `${count} atom(s) from ${details.origins} origin(s) were retired by managed re-extraction with no live replacement${ledgerNote}, between `

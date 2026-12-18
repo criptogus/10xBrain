@@ -1,6 +1,6 @@
 import type { PageReadPolicy } from '../core/types.ts';
 /**
- * gbrain whoknows — "Who should I talk to about X?"
+ * tenxbrain whoknows — "Who should I talk to about X?"
  *
  * v0.33 wedge: expertise + relationship-proximity routing query.
  * Returns ranked person/company candidates from the brain that
@@ -32,16 +32,16 @@ import type { PageReadPolicy } from '../core/types.ts';
  * raw relevance score).
  *
  * Usage:
- *   gbrain whoknows "lab automation"
- *   gbrain whoknows "fintech compliance" --explain
- *   gbrain whoknows "ai agents" --limit 10 --json
+ *   tenxbrain whoknows "lab automation"
+ *   tenxbrain whoknows "fintech compliance" --explain
+ *   tenxbrain whoknows "ai agents" --limit 10 --json
  */
 
 import type { BrainEngine } from '../core/engine.ts';
 import type { HybridSearchMeta, PageType, SearchResult } from '../core/types.ts';
 import { hybridSearch } from '../core/search/hybrid.ts';
 import { INTERNAL_BREADTH_SEARCH_OPTS } from '../core/search/internal-breadth.ts';
-import { loadConfig, loadConfigWithEngine, isThinClient, MERGED_CONFIG_BY_ENGINE, type GBrainConfig } from '../core/config.ts';
+import { loadConfig, loadConfigWithEngine, isThinClient, MERGED_CONFIG_BY_ENGINE, type TenxBrainConfig } from '../core/config.ts';
 import type { OperationContext } from '../core/ops/contract.ts';
 import { callRemoteTool, unpackToolResult } from '../core/mcp-client.ts';
 import { rethrowCapabilityRefusal } from '../core/engine-capability-refusal.ts';
@@ -305,7 +305,7 @@ function parseArgs(args: string[]): CliOpts | { help: true } | { error: string }
   return opts as CliOpts;
 }
 
-const HELP = `Usage: gbrain whoknows <topic> [options]
+const HELP = `Usage: tenxbrain whoknows <topic> [options]
 
 Ask your brain who knows about a topic. Returns ranked person/company
 pages by expertise depth, relationship recency, and salience.
@@ -317,9 +317,9 @@ Options:
   --help, -h          Show this help
 
 Examples:
-  gbrain whoknows "lab automation"
-  gbrain whoknows fintech compliance --explain
-  gbrain whoknows "ai agents" --limit 10 --json
+  tenxbrain whoknows "lab automation"
+  tenxbrain whoknows fintech compliance --explain
+  tenxbrain whoknows "ai agents" --limit 10 --json
 `;
 
 export async function runWhoknows(
@@ -334,9 +334,9 @@ export async function runWhoknows(
   if ('error' in parsed) {
     if (args.includes('--json')) {
       const { exitCliError, usageError } = await import('../cli/cli-error.ts');
-      exitCliError(usageError(`gbrain whoknows: ${parsed.error}`, 'Pass the topic as the positional argument, e.g. gbrain whoknows "lab automation" --json.'), 'whoknows', { json: true });
+      exitCliError(usageError(`tenxbrain whoknows: ${parsed.error}`, 'Pass the topic as the positional argument, e.g. tenxbrain whoknows "lab automation" --json.'), 'whoknows', { json: true });
     }
-    console.error(`gbrain whoknows: ${parsed.error}`);
+    console.error(`tenxbrain whoknows: ${parsed.error}`);
     console.error(HELP);
     process.exit(2);
     return;
@@ -407,7 +407,7 @@ export async function resolveLocalExpertOpts(
     import('../core/ops/context.ts'),
     import('../core/schema-pack/index.ts'),
   ]);
-  const baseCfg = loadConfig() ?? ({ engine: engine.kind } as GBrainConfig);
+  const baseCfg = loadConfig() ?? ({ engine: engine.kind } as TenxBrainConfig);
   const config = MERGED_CONFIG_BY_ENGINE.get(engine)
     ?? (await loadConfigWithEngine(engine, baseCfg).catch(() => baseCfg))
     ?? baseCfg;

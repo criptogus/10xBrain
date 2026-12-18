@@ -1,5 +1,5 @@
 /**
- * `gbrain policy`: post-connect dispatch (the owner's agent policy, L1). The record lives in
+ * `tenxbrain policy`: post-connect dispatch (the owner's agent policy, L1). The record lives in
  * src/cli/command-table.ts.
  */
 import type { BrainEngine } from '../../core/engine.ts';

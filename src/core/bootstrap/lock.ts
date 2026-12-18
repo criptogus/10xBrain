@@ -2,9 +2,9 @@
  * Bootstrap-run mutex [G9, CX2-16] + the bootstrap family's typed-error
  * machinery.
  *
- * Two concurrent `gbrain bootstrap` runs against the same workspace would
+ * Two concurrent `tenxbrain bootstrap` runs against the same workspace would
  * interleave renders, gh calls, and receipt writes. The mutex is an atomic
- * `mkdir` at `<workspace>/.gbrain-bootstrap.lock` with a `meta.json`
+ * `mkdir` at `<workspace>/.tenxbrain-bootstrap.lock` with a `meta.json`
  * ({pid, acquired_at, token}) written tmp+rename so a concurrent reader never
  * sees a torn file.
  *
@@ -79,7 +79,7 @@ export type BootstrapErrorCode =
   | 'LIVE_SERVE'
   /** --delete-brain requested but bootstrap did not create this brain [G2]. */
   | 'DELETE_BRAIN_REFUSED'
-  /** GBRAIN_HOME guard tripped: not explicit / bad signature / symlink [S3#5]. */
+  /** TENX_HOME guard tripped: not explicit / bad signature / symlink [S3#5]. */
   | 'HOME_GUARD'
   /** The resolved --workspace (or its cwd default) is the user's home
    * directory — refuse before any home-directory-scale git operation runs. */
@@ -111,7 +111,7 @@ export class BootstrapError extends Error {
 // The bootstrap-run mutex
 // ---------------------------------------------------------------------------
 
-export const BOOTSTRAP_LOCK_DIRNAME = '.gbrain-bootstrap.lock';
+export const BOOTSTRAP_LOCK_DIRNAME = '.tenxbrain-bootstrap.lock';
 const META_FILE = 'meta.json';
 
 /** A dead-PID holder younger than this is NOT stolen (pid-reuse + mkdir-then-

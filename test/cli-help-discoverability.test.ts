@@ -1,14 +1,14 @@
 /**
  * v0.39.3.0 WARN-5 + WARN-6 — CLI help discoverability.
  *
- * WARN-5: `gbrain capture --help` was showing only the generic
- * `Usage: gbrain capture` line because `capture` was missing from
+ * WARN-5: `tenxbrain capture --help` was showing only the generic
+ * `Usage: tenxbrain capture` line because `capture` was missing from
  * CLI_ONLY_SELF_HELP (src/cli.ts:34-53). Fix added it to the set AND
  * added a pre-engine-bind `--help` short-circuit at handleCliOnly so
  * the HELP constant is reachable on a fresh tmpdir with no config.
  *
  * WARN-6: `capture`, `brainstorm`, `lsd` were missing from the main
- * `gbrain --help` text. Added a BRAIN section to printHelp.
+ * `tenxbrain --help` text. Added a BRAIN section to printHelp.
  *
  * These tests spawn `bun src/cli.ts` as a subprocess so they exercise
  * the real dispatcher flow end-to-end (no mocking of cli.ts internals).
@@ -26,13 +26,13 @@ import { join } from 'node:path';
 import { runCli, runCliMemo } from './helpers/cli-spawn.ts';
 
 // Hermetic no-brain environment, matching cli-help-without-brain.test.ts:
-// GBRAIN_HOME alone is not enough — loadConfig also honours GBRAIN_DATABASE_URL
+// TENX_HOME alone is not enough — loadConfig also honours TENX_DATABASE_URL
 // and DATABASE_URL, so a developer or CI runner exporting either would let the
 // CLI connect anyway and these assertions would go inert. cli-spawn strips both
-// from every child env; opts.home points HOME + GBRAIN_HOME at a nonexistent
+// from every child env; opts.home points HOME + TENX_HOME at a nonexistent
 // dir. The helper also spawns with `bun --no-env-file` (as the old local
 // wrapper did) so a repo-root .env cannot re-add the stripped vars.
-const NO_BRAIN_HOME = '/tmp/gbrain-test-help-nonexistent';
+const NO_BRAIN_HOME = '/tmp/tenxbrain-test-help-nonexistent';
 
 // Memoized: identical argv returns the cached CliResult without respawning.
 // Safe here because every invocation is a pure --help/-h read.
@@ -40,7 +40,7 @@ function help(args: string[]) {
   return runCliMemo(args, { home: NO_BRAIN_HOME });
 }
 
-describe('WARN-5 — `gbrain capture --help` reaches the detailed HELP constant', () => {
+describe('WARN-5 — `tenxbrain capture --help` reaches the detailed HELP constant', () => {
   test('output contains every documented flag', async () => {
     const { stdout, exitCode } = await help(['capture', '--help']);
     expect(exitCode).toBe(0);
@@ -55,11 +55,11 @@ describe('WARN-5 — `gbrain capture --help` reaches the detailed HELP constant'
 
   test('output is NOT the generic short-circuit fallback', async () => {
     const { stdout } = await help(['capture', '--help']);
-    // Pre-fix output was: "Usage: gbrain capture\n\ngbrain capture - run gbrain --help ..."
+    // Pre-fix output was: "Usage: tenxbrain capture\n\ntenxbrain capture - run tenxbrain --help ..."
     // Post-fix HELP is much longer and includes Examples.
     expect(stdout).toContain('Examples:');
     expect(stdout.split('\n').length).toBeGreaterThan(10);
-    expect(stdout).not.toMatch(/^Usage: gbrain capture\s*$/m);
+    expect(stdout).not.toMatch(/^Usage: tenxbrain capture\s*$/m);
   });
 
   test('-h short flag also works', async () => {
@@ -69,7 +69,7 @@ describe('WARN-5 — `gbrain capture --help` reaches the detailed HELP constant'
   });
 });
 
-describe('WARN-6 — main `gbrain --help` lists capture/brainstorm/lsd', () => {
+describe('WARN-6 — main `tenxbrain --help` lists capture/brainstorm/lsd', () => {
   test('output mentions all three commands by name', async () => {
     const { stdout, exitCode } = await help(['--help']);
     expect(exitCode).toBe(0);
@@ -108,10 +108,10 @@ describe('WARN-6 — main `gbrain --help` lists capture/brainstorm/lsd', () => {
 });
 
 describe('#2795 — `sync --install-cron` help line no longer promises an unbuilt feature', () => {
-  test('main `gbrain --help` does not advertise install-cron', async () => {
+  test('main `tenxbrain --help` does not advertise install-cron', async () => {
     // Pre-fix: `sync --install-cron  Install persistent sync daemon` was
     // listed in the top-level help with no flag parsing or handler behind
-    // it anywhere in src/commands/sync.ts — `gbrain sync --install-cron`
+    // it anywhere in src/commands/sync.ts — `tenxbrain sync --install-cron`
     // silently ran an ordinary sync instead of installing anything.
     const { stdout, exitCode } = await help(['--help']);
     expect(exitCode).toBe(0);
@@ -119,7 +119,7 @@ describe('#2795 — `sync --install-cron` help line no longer promises an unbuil
     expect(stdout).not.toContain('Install persistent sync daemon');
   });
 
-  test('main `gbrain --help` points sync users at the real continuous-daemon command', async () => {
+  test('main `tenxbrain --help` points sync users at the real continuous-daemon command', async () => {
     const { stdout } = await help(['--help']);
     // autopilot --install already runs sync+extract+embed on a schedule
     // (docs/architecture/KEY_FILES.md); point discoverability there instead
@@ -127,14 +127,14 @@ describe('#2795 — `sync --install-cron` help line no longer promises an unbuil
     expect(stdout).toMatch(/sync --watch \[--interval N\][^\n]*\n\s*See also: autopilot --install/);
   });
 
-  test('`gbrain sync --help` never listed install-cron either', async () => {
+  test('`tenxbrain sync --help` never listed install-cron either', async () => {
     const { stdout, exitCode } = await help(['sync', '--help']);
     expect(exitCode).toBe(0);
     expect(stdout).not.toContain('install-cron');
   });
 });
 
-describe('#1175 — main `gbrain --help` SOURCES block matches the real subcommand set', () => {
+describe('#1175 — main `tenxbrain --help` SOURCES block matches the real subcommand set', () => {
   test('archive and its lifecycle siblings are listed', async () => {
     const { stdout, exitCode } = await help(['--help']);
     expect(exitCode).toBe(0);
@@ -150,16 +150,16 @@ describe('#1175 — main `gbrain --help` SOURCES block matches the real subcomma
   });
 });
 
-describe('#4003 — `gbrain auth --help` reaches the detailed usage block', () => {
+describe('#4003 — `tenxbrain auth --help` reaches the detailed usage block', () => {
   test('output contains the real auth subcommand usage, not the generic stub', async () => {
     const { stdout, exitCode } = await help(['auth', '--help']);
     expect(exitCode).toBe(0);
     // Pre-fix: `auth` was missing from CLI_ONLY_SELF_HELP, so this printed
-    // only "gbrain auth - run gbrain --help for the full command list."
-    expect(stdout).toContain('GBrain Token Management');
-    expect(stdout).toContain('gbrain auth create <name>');
-    expect(stdout).toContain('gbrain auth register-client');
-    expect(stdout).not.toContain('run gbrain --help for the full command list');
+    // only "tenxbrain auth - run tenxbrain --help for the full command list."
+    expect(stdout).toContain('TenxBrain Token Management');
+    expect(stdout).toContain('tenxbrain auth create <name>');
+    expect(stdout).toContain('tenxbrain auth register-client');
+    expect(stdout).not.toContain('run tenxbrain --help for the full command list');
   });
 
   test('auth help points at the owner login flow without inventing a CLI command', async () => {
@@ -174,10 +174,10 @@ describe('#4003 — `gbrain auth --help` reaches the detailed usage block', () =
   test('-h short flag also works', async () => {
     const { stdout, exitCode } = await help(['auth', '-h']);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('GBrain Token Management');
+    expect(stdout).toContain('TenxBrain Token Management');
   });
 
-  test('main `gbrain --help` lists auth', async () => {
+  test('main `tenxbrain --help` lists auth', async () => {
     const { stdout, exitCode } = await help(['--help']);
     expect(exitCode).toBe(0);
     expect(stdout).toMatch(/^\s*auth </m);
@@ -188,34 +188,34 @@ describe('#4003 — `gbrain auth --help` reaches the detailed usage block', () =
 describe('#4083 follow-up — auth subcommand + --help shows usage, never executes', () => {
   // Caught by automated PR review on #4083: once `auth` joined
   // CLI_ONLY_SELF_HELP, the generic --help short-circuit in cli.ts stopped
-  // intercepting `gbrain auth <subcommand> --help` before it reached
+  // intercepting `tenxbrain auth <subcommand> --help` before it reached
   // runAuth. Without an early --help check inside runAuth itself, a
   // trailing --help on a real subcommand fell through to that
-  // subcommand's real handler instead of showing help — e.g. `gbrain auth
+  // subcommand's real handler instead of showing help — e.g. `tenxbrain auth
   // create foo --help` would mint a real token named "foo".
-  test('`gbrain auth create <name> --help` shows usage, does not create a token', async () => {
+  test('`tenxbrain auth create <name> --help` shows usage, does not create a token', async () => {
     const { stdout, exitCode } = await help(['auth', 'create', 'definitely-not-a-real-token-name', '--help']);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('GBrain Token Management');
+    expect(stdout).toContain('TenxBrain Token Management');
     expect(stdout).not.toContain('Token created for');
   });
 
-  test('`gbrain auth revoke <name> --help` shows usage, does not attempt a revoke', async () => {
+  test('`tenxbrain auth revoke <name> --help` shows usage, does not attempt a revoke', async () => {
     const { stdout, exitCode } = await help(['auth', 'revoke', 'definitely-not-a-real-token-name', '--help']);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('GBrain Token Management');
+    expect(stdout).toContain('TenxBrain Token Management');
   });
 
-  test('`gbrain auth register-client <name> --help` shows usage, does not register a client', async () => {
+  test('`tenxbrain auth register-client <name> --help` shows usage, does not register a client', async () => {
     const { stdout, exitCode } = await help(['auth', 'register-client', 'definitely-not-a-real-client', '--help']);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('GBrain Token Management');
+    expect(stdout).toContain('TenxBrain Token Management');
   });
 
   test('-h works the same way as --help on a subcommand', async () => {
     const { stdout, exitCode } = await help(['auth', 'create', 'definitely-not-a-real-token-name', '-h']);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('GBrain Token Management');
+    expect(stdout).toContain('TenxBrain Token Management');
     expect(stdout).not.toContain('Token created for');
   });
 });
@@ -235,23 +235,23 @@ describe('#3834 — extract flags are discoverable from both help surfaces', () 
     '--workers',
   ];
 
-  test('`gbrain extract --help` reaches detailed command help without a configured brain', async () => {
+  test('`tenxbrain extract --help` reaches detailed command help without a configured brain', async () => {
     const { stdout, stderr, exitCode } = await help(['extract', '--help']);
     expect(exitCode).toBe(0);
     expect(stderr).toBe('');
-    expect(stdout).toContain('Usage: gbrain extract');
-    expect(stdout).not.toContain('run gbrain --help for the full command list');
+    expect(stdout).toContain('Usage: tenxbrain extract');
+    expect(stdout).not.toContain('run tenxbrain --help for the full command list');
     for (const flag of implementedFlags) expect(stdout).toContain(flag);
   });
 
-  test('`gbrain extract -h` reaches the same detailed command help', async () => {
+  test('`tenxbrain extract -h` reaches the same detailed command help', async () => {
     const { stdout, exitCode } = await help(['extract', '-h']);
     expect(exitCode).toBe(0);
     expect(stdout).toContain('--stale');
     expect(stdout).toContain('--include-frontmatter');
   });
 
-  test('main `gbrain --help` documents every implemented extract flag', async () => {
+  test('main `tenxbrain --help` documents every implemented extract flag', async () => {
     const { stdout, exitCode } = await help(['--help']);
     expect(exitCode).toBe(0);
     const extractStart = stdout.indexOf('  extract <links|timeline|all>');
@@ -264,16 +264,16 @@ describe('#3834 — extract flags are discoverable from both help surfaces', () 
 });
 
 describe('sources --help reaches its own usage block instead of the circular generic stub', () => {
-  test('`gbrain sources --help` reaches detailed command help without a configured brain', async () => {
+  test('`tenxbrain sources --help` reaches detailed command help without a configured brain', async () => {
     const { stdout, stderr, exitCode } = await help(['sources', '--help']);
     expect(exitCode).toBe(0);
     expect(stderr).toBe('');
     expect(stdout).toContain('Subcommands:');
     // Pre-fix output was the generic short-circuit, which itself points back
-    // at `gbrain --help` — a circular pointer, since the top-level help's own
+    // at `tenxbrain --help` — a circular pointer, since the top-level help's own
     // SOURCES block promises `sources --help` as the place to find these.
-    expect(stdout).not.toContain('run gbrain --help for the full command list');
-    // Subcommands the top-level `gbrain --help` SOURCES block does NOT list
+    expect(stdout).not.toContain('run tenxbrain --help for the full command list');
+    // Subcommands the top-level `tenxbrain --help` SOURCES block does NOT list
     // (it only lists list/add/remove/archive/restore/archived/purge/status)
     // and instead defers to `sources --help` for.
     expect(stdout).toContain('rename');
@@ -283,11 +283,11 @@ describe('sources --help reaches its own usage block instead of the circular gen
     expect(stdout).toContain('harden');
   });
 
-  test('`gbrain sources -h` reaches the same detailed command help', async () => {
+  test('`tenxbrain sources -h` reaches the same detailed command help', async () => {
     const { stdout, exitCode } = await help(['sources', '-h']);
     expect(exitCode).toBe(0);
     expect(stdout).toContain('set-cr-mode');
-    expect(stdout).not.toContain('run gbrain --help for the full command list');
+    expect(stdout).not.toContain('run tenxbrain --help for the full command list');
   });
 });
 
@@ -304,16 +304,16 @@ describe('regression: nested `sources <sub> --help` must print help, not dispatc
     const { stdout, stderr, exitCode } = await help(['sources', 'list', '--help']);
     expect(exitCode).toBe(0);
     expect(stdout).toContain('Subcommands:');
-    expect(stdout).not.toContain('run gbrain --help for the full command list');
+    expect(stdout).not.toContain('run tenxbrain --help for the full command list');
     // Pre-fix this crashed inside runList with something like
     // "null is not an object (evaluating 'engine.executeRaw')".
     expect(stderr).not.toContain('executeRaw');
     expect(stderr).not.toContain('TypeError');
   });
 
-  test('`sources detach --help` prints help and does NOT delete .gbrain-source', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-sources-detach-help-'));
-    const dotfile = join(dir, '.gbrain-source');
+  test('`sources detach --help` prints help and does NOT delete .tenxbrain-source', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sources-detach-help-'));
+    const dotfile = join(dir, '.tenxbrain-source');
     writeFileSync(dotfile, 'example-source\n');
     try {
       // Un-memoized on purpose: the spawned process's cwd must point at the
@@ -326,7 +326,7 @@ describe('regression: nested `sources <sub> --help` must print help, not dispatc
       expect(exitCode).toBe(0);
       expect(stdout).toContain('Subcommands:');
       // The regression: runDetach() takes no engine and unconditionally
-      // unlinks .gbrain-source — with no guard, `detach --help` silently
+      // unlinks .tenxbrain-source — with no guard, `detach --help` silently
       // deletes the caller's dotfile instead of showing usage.
       expect(existsSync(dotfile)).toBe(true);
     } finally {
@@ -339,21 +339,21 @@ describe('`sources webhook --help` reaches its own detailed help, not the genera
   test('`sources webhook --help` prints the webhook-specific usage (set/show/rotate/clear), not the general SOURCES block', async () => {
     const { stdout, exitCode } = await help(['sources', 'webhook', '--help']);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('Usage: gbrain sources webhook');
+    expect(stdout).toContain('Usage: tenxbrain sources webhook');
     expect(stdout).toContain('rotate <id>');
     expect(stdout).toContain('clear <id>');
     expect(stdout).toContain('One-time reveal');
     // The general block's opening line + a subcommand only it lists —
     // absence of both confirms this reached SOURCES_WEBHOOK_HELP, not
     // printHelp().
-    expect(stdout).not.toContain('gbrain sources — manage multi-source brain configuration');
+    expect(stdout).not.toContain('tenxbrain sources — manage multi-source brain configuration');
     expect(stdout).not.toContain('add <id> --path');
   });
 
   test('`sources webhook set x --help` prints webhook help and does NOT reach runWebhookSet', async () => {
     const { stdout, stderr, exitCode } = await help(['sources', 'webhook', 'set', 'x', '--help']);
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('Usage: gbrain sources webhook');
+    expect(stdout).toContain('Usage: tenxbrain sources webhook');
     // runWebhookSet's own usage-error / not-found text must never appear —
     // its presence would mean the guard let dispatch fall through to it.
     expect(stdout).not.toContain('Source "x" not found');
@@ -363,7 +363,7 @@ describe('`sources webhook --help` reaches its own detailed help, not the genera
   });
 });
 
-describe('`gbrain takes --help` reaches the detailed subcommand block', () => {
+describe('`tenxbrain takes --help` reaches the detailed subcommand block', () => {
   test('every mutate + read subcommand is listed', async () => {
     const { stdout, exitCode } = await help(['takes', '--help']);
     expect(exitCode).toBe(0);
@@ -380,16 +380,16 @@ describe('`gbrain takes --help` reaches the detailed subcommand block', () => {
 
   test('output is NOT the generic short-circuit fallback', async () => {
     const { stdout } = await help(['takes', '--help']);
-    // Pre-fix output was exactly: "Usage: gbrain takes\n\ngbrain takes - run
-    // gbrain --help for the full command list."
-    expect(stdout).not.toContain('run gbrain --help for the full command list');
-    expect(stdout).not.toMatch(/^Usage: gbrain takes\s*$/m);
+    // Pre-fix output was exactly: "Usage: tenxbrain takes\n\ntenxbrain takes - run
+    // tenxbrain --help for the full command list."
+    expect(stdout).not.toContain('run tenxbrain --help for the full command list');
+    expect(stdout).not.toMatch(/^Usage: tenxbrain takes\s*$/m);
     expect(stdout.split('\n').length).toBeGreaterThan(10);
   });
 
   test('help works with no brain configured (pre-engine-bind branch)', async () => {
-    // `help` points GBRAIN_HOME at a nonexistent dir. Without the pre-engine
-    // branch this printed "No brain configured. Run: gbrain init".
+    // `help` points TENX_HOME at a nonexistent dir. Without the pre-engine
+    // branch this printed "No brain configured. Run: tenxbrain init".
     const { stdout, exitCode } = await help(['takes', '--help']);
     expect(exitCode).toBe(0);
     expect(stdout).not.toContain('No brain configured');
@@ -401,23 +401,23 @@ describe('D3: shadowed handler help and curated help are reachable', () => {
   // Each printed its own usage but was hidden behind the generic one-line
   // stub (record lacked selfHelp). One distinctive line per handler.
   const SELF_HELP_MARKERS: Record<string, string> = {
-    advisor: 'gbrain advisor [--json] [--apply <finding-id>]',
-    backfill: 'gbrain backfill',
-    'book-mirror': 'gbrain book-mirror',
-    'claw-test': 'gbrain claw-test',
-    founder: 'Usage: gbrain founder scorecard <entity-slug>',
-    'graph-query': 'Usage: gbrain graph-query <slug>',
-    mounts: 'gbrain mounts',
-    profile: 'Usage: gbrain profile [--json] [--budget-tokens <n>]',
-    recall: 'Usage: gbrain recall [<entity>] [options]',
-    think: 'Usage: gbrain think',
+    advisor: 'tenxbrain advisor [--json] [--apply <finding-id>]',
+    backfill: 'tenxbrain backfill',
+    'book-mirror': 'tenxbrain book-mirror',
+    'claw-test': 'tenxbrain claw-test',
+    founder: 'Usage: tenxbrain founder scorecard <entity-slug>',
+    'graph-query': 'Usage: tenxbrain graph-query <slug>',
+    mounts: 'tenxbrain mounts',
+    profile: 'Usage: tenxbrain profile [--json] [--budget-tokens <n>]',
+    recall: 'Usage: tenxbrain recall [<entity>] [options]',
+    think: 'Usage: tenxbrain think',
   };
   for (const [command, marker] of Object.entries(SELF_HELP_MARKERS)) {
     test(`\`${command} --help\` prints the handler's own usage, not the stub`, async () => {
       const { stdout, exitCode } = await help([command, '--help']);
       expect(exitCode).toBe(0);
       expect(stdout).toContain(marker);
-      expect(stdout).not.toContain('run gbrain --help for the full command list');
+      expect(stdout).not.toContain('run tenxbrain --help for the full command list');
     });
   }
 
@@ -431,7 +431,7 @@ describe('D3: shadowed handler help and curated help are reachable', () => {
   });
 });
 
-describe('#6606 — `gbrain --help` lists the memory verbs agents save facts with', () => {
+describe('#6606 — `tenxbrain --help` lists the memory verbs agents save facts with', () => {
   test('remember, recall and forget have their own section; capture points at remember for facts', async () => {
     const { stdout, exitCode } = await help(['--help']);
     expect(exitCode).toBe(0);

@@ -4,7 +4,7 @@ import { existsSync, linkSync, mkdirSync, readFileSync, realpathSync, renameSync
 import { dirname, join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { serializePageToMarkdown } from '../src/core/markdown.ts';
 import { recordedPathFromFileUri } from '../src/core/write-through.ts';
@@ -31,11 +31,11 @@ let engine: BrainEngine;
 let closePostgres: (() => Promise<void>) | undefined;
 const fixtures: ReturnType<typeof gitFixture>[] = [];
 const hostId = localHostId();
-const config: GBrainConfig = { engine: 'pglite', embedding_disabled: true };
+const config: TenxBrainConfig = { engine: 'pglite', embedding_disabled: true };
 const page = (body: string) => ({ type: 'note', title: 'Example', compiled_truth: body, timeline: '', frontmatter: {} });
 beforeAll(async () => {
   const f = gitFixture(); fixtures.push(f);
-  if (process.env.GBRAIN_TEST_REQUIRE_CASE_INSENSITIVE === '1') expect(f.caseInsensitive).toBe(true);
+  if (process.env.TENX_TEST_REQUIRE_CASE_INSENSITIVE === '1') expect(f.caseInsensitive).toBe(true);
   console.log(`Native publication fixture: platform=${process.platform} caseInsensitive=${f.caseInsensitive}`);
   if (process.env.DATABASE_URL) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL);

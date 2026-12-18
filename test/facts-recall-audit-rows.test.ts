@@ -1,5 +1,5 @@
 /**
- * recall (MCP op) + `gbrain recall` (CLI) — audit checkpoint rows are
+ * recall (MCP op) + `tenxbrain recall` (CLI) — audit checkpoint rows are
  * excluded from output.
  *
  * extract-conversation-facts writes durable audit checkpoint rows — source
@@ -18,7 +18,7 @@
  * This exercises the fix at BOTH trusted read surfaces:
  *   - the MCP `recall` op handler (src/core/operations.ts) via
  *     dispatchToolCall, and
- *   - the `gbrain recall` CLI's local (non-thin-client) path
+ *   - the `tenxbrain recall` CLI's local (non-thin-client) path
  *     (src/commands/recall.ts `fetchRowsLocal`), which calls the engine
  *     directly and does NOT go through the op handler — so it needed its
  *     own excludeAuditRows wiring, not just operations.ts.
@@ -190,7 +190,7 @@ describe('recall op excludes extract-conversation-facts audit rows', () => {
   });
 });
 
-describe('gbrain recall CLI (local, non-thin-client path) excludes audit rows', () => {
+describe('tenxbrain recall CLI (local, non-thin-client path) excludes audit rows', () => {
   const origWrite = process.stdout.write.bind(process.stdout);
 
   test('runRecall --json --limit 3 surfaces the real fact, not the audit rows', async () => {
@@ -200,10 +200,10 @@ describe('gbrain recall CLI (local, non-thin-client path) excludes audit rows', 
     // Critical-severity gap this test pins.
     //
     // runRecall's local-vs-thin-client branch depends on loadConfig() /
-    // isThinClient(), which reads the REAL ~/.gbrain/config.json (via
-    // configDir(), GBRAIN_HOME-overridable) — on a dev machine configured as
+    // isThinClient(), which reads the REAL ~/.tenxbrain/config.json (via
+    // configDir(), TENX_HOME-overridable) — on a dev machine configured as
     // a thin client (remote_mcp set), this test would silently switch to
-    // callRemoteTool() and never exercise fetchRowsLocal at all. GBRAIN_HOME
+    // callRemoteTool() and never exercise fetchRowsLocal at all. TENX_HOME
     // -> emptyHome() forces loadConfig() to see no config file, so
     // isThinClient() is deterministically false here. Canonical isolation
     // pattern for this repo (test/helpers/with-env.ts).
@@ -213,7 +213,7 @@ describe('gbrain recall CLI (local, non-thin-client path) excludes audit rows', 
       return true;
     }) as typeof process.stdout.write;
     try {
-      await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+      await withEnv({ TENX_HOME: emptyHome() }, async () => {
         await runRecall(engine, ['--json', '--limit', '3']);
       });
     } finally {
@@ -275,7 +275,7 @@ describe('post-review fix: legacy (pre-v2) terminal audit rows are also excluded
   });
 });
 
-// #4394: countUnconsolidatedFacts feeds `gbrain recall --pending` and the
+// #4394: countUnconsolidatedFacts feeds `tenxbrain recall --pending` and the
 // recall op's pending_consolidation_count. Audit checkpoint rows are written
 // without consolidated_at (extract-conversation-facts never consolidates its
 // own progress markers), so a bare `consolidated_at IS NULL AND expired_at

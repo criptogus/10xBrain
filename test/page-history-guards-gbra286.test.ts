@@ -58,7 +58,7 @@ for (const backend of testBackends()) {
     /** Sets the page's (and with `versions`, its snapshots') stored tier as an owner-confirmed promotion does. */
     async function setTier(slug: string, tier: string, versions = false): Promise<void> {
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.write_trust_promotion', $1, true)", [tier]);
+        await tx.executeRaw("SELECT set_config('tenxbrain.write_trust_promotion', $1, true)", [tier]);
         await tx.executeRaw(versions ? 'UPDATE page_versions SET trust_tier = $2 WHERE page_id = (SELECT id FROM pages WHERE slug = $1)'
           : 'UPDATE pages SET trust_tier = $2 WHERE slug = $1', [slug, tier]);
       });

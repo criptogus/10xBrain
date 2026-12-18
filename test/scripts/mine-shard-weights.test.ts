@@ -16,7 +16,7 @@ import {
   sourceE2ECorpus,
 } from "../../scripts/mine-shard-weights.ts";
 
-/** A checkout tracking `files`, the set the miner bounds its output by (GBRAIN_MINE_ROOT). */
+/** A checkout tracking `files`, the set the miner bounds its output by (TENX_MINE_ROOT). */
 function trackedCheckout(dir: string, files: string[]): NodeJS.ProcessEnv {
   const root = join(dir, 'checkout');
   mkdirSync(root, { recursive: true });
@@ -25,7 +25,7 @@ function trackedCheckout(dir: string, files: string[]): NodeJS.ProcessEnv {
     writeFileSync(join(root, file), '');
   }
   for (const args of [['init', '-q'], ['add', '-A']]) expect(spawnSync('git', args, { cwd: root, encoding: 'utf8' }).status).toBe(0);
-  return { ...process.env, GBRAIN_MINE_ROOT: root };
+  return { ...process.env, TENX_MINE_ROOT: root };
 }
 
 const SAMPLE = `test (1)\tUNKNOWN STEP\t2026-05-25T11:26:40.000000Z ##[group]test/alpha.test.ts:
@@ -242,8 +242,8 @@ describe('complete CI timing extraction', () => {
     // rendered GitHub log rewrites ::group:: into ##[group].
     const captured = unitLog.replaceAll('\tstep\t', '\tcapture\t').replaceAll('##[group]', '::group::');
     const marker = (seconds: number, text: string) => line('test (1)', seconds, text).replace('\tstep\t', '\tcapture\t');
-    const start = marker(0, '##[gbrain-capture-start]');
-    const complete = marker(7, '##[gbrain-capture-complete] exit=0');
+    const start = marker(0, '##[tenxbrain-capture-start]');
+    const complete = marker(7, '##[tenxbrain-capture-complete] exit=0');
     expect(Object.fromEntries(mineWeights(start + captured + complete, 'unit'))).toEqual({ 'test/one.test.ts': 2000, 'evals/two.test.ts': 3000 });
     for (const raw of [captured, start + captured, captured + complete, start + captured + complete.replace('exit=0', 'exit=7'), start + captured + complete + start, start + start + captured + complete]) {
       expect(() => mineWeights(raw, 'unit')).toThrow('capture completion');
@@ -278,7 +278,7 @@ describe('complete CI timing extraction', () => {
 });
 
 it('a failed CLI refresh leaves the existing output untouched', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-failure-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-failure-'));
   try {
     const out = join(dir, 'weights');
     const input = join(dir, 'truncated.log');
@@ -299,7 +299,7 @@ it('a failed CLI refresh leaves the existing output untouched', () => {
 });
 
 it('partial serial artifacts preserve unobserved files; malformed durations cannot replace either output', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-serial-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-serial-'));
   try {
     const out = join(dir, 'weights.json');
     const meta = join(dir, 'weights.metadata.json');
@@ -321,7 +321,7 @@ it('partial serial artifacts preserve unobserved files; malformed durations cann
 });
 
 it('GitHub refresh verifies every eligible job before replacing the complete lane', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-github-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-github-'));
   try {
     const bin = join(dir, 'bin');
     const artifacts = join(dir, 'artifacts');
@@ -334,8 +334,8 @@ it('GitHub refresh verifies every eligible job before replacing the complete lan
     const out = join(dir, 'weights.json');
     const meta = join(dir, 'weights.metadata.json');
     const line = (job: string, text: string) => `${job}\tcapture\t2026-05-25T11:26:50.000Z ${text}\n`;
-    const complete = (job: string, file: string) => line(job, '##[gbrain-capture-start]') + line(job, `::group::${file}:`) + line(job, '0 fail')
-      + line(job, 'Ran 1 test across 1 file. [1ms]') + line(job, '##[gbrain-capture-complete] exit=0');
+    const complete = (job: string, file: string) => line(job, '##[tenxbrain-capture-start]') + line(job, `::group::${file}:`) + line(job, '0 fail')
+      + line(job, 'Ran 1 test across 1 file. [1ms]') + line(job, '##[tenxbrain-capture-complete] exit=0');
     const artifact = (shard: number, body: string | null) => {
       const path = join(artifacts, `timings-unit-${shard}.log`);
       if (body === null) rmSync(path, { force: true }); else writeFileSync(path, body);
@@ -346,7 +346,7 @@ it('GitHub refresh verifies every eligible job before replacing the complete lan
     writeFileSync(meta, '{"existing":true}\n');
     const args = [join(import.meta.dir, '../../scripts/mine-shard-weights.ts'), '--run', '123', '--out', out];
     const env = { ...trackedCheckout(dir, ['test/one.test.ts', 'test/two.test.ts']), PATH: `${bin}:${process.env.PATH}`, FIXTURE_GH_INFO: info, FIXTURE_GH_ARTIFACTS: artifacts };
-    for (const partial of [null, line('test (2)', '##[gbrain-capture-start]') + line('test (2)', 'snapshot setup started') + line('test (2)', '##[gbrain-capture-complete] exit=0')]) {
+    for (const partial of [null, line('test (2)', '##[tenxbrain-capture-start]') + line('test (2)', 'snapshot setup started') + line('test (2)', '##[tenxbrain-capture-complete] exit=0')]) {
       artifact(2, partial);
       expect(spawnSync(process.execPath, args, { env, encoding: 'utf8' }).status).not.toBe(0);
       expect(readFileSync(out, 'utf8')).toBe('{"test/old.test.ts":42}\n');
@@ -366,16 +366,16 @@ it('GitHub unit refresh requires each shard capture artifact to record a success
   const captured = (text: string) => `${job}\tcapture\t2026-10-10T06:00:01.000Z ${text}\n`;
   const body = (line: (text: string) => string) => line('::group::test/one.test.ts:') + line(' 0 fail') + line('Ran 1 test across 1 file. [1ms]');
   const opts = { expectedJobs: [job], requireCapture: true };
-  for (const raw of [body(github), body(captured), captured('##[gbrain-capture-start]') + body(captured),
-    captured('##[gbrain-capture-start]') + body(captured) + captured('##[gbrain-capture-complete] exit=1')]) {
+  for (const raw of [body(github), body(captured), captured('##[tenxbrain-capture-start]') + body(captured),
+    captured('##[tenxbrain-capture-start]') + body(captured) + captured('##[tenxbrain-capture-complete] exit=1')]) {
     expect(() => mineWeights(raw, 'unit', opts)).toThrow('capture completion');
   }
-  expect([...mineWeights(captured('##[gbrain-capture-start]') + body(captured) + captured('##[gbrain-capture-complete] exit=0'), 'unit', opts).keys()]).toEqual(['test/one.test.ts']);
+  expect([...mineWeights(captured('##[tenxbrain-capture-start]') + body(captured) + captured('##[tenxbrain-capture-complete] exit=0'), 'unit', opts).keys()]).toEqual(['test/one.test.ts']);
   expect(mineWeights(body(github), 'unit', { expectedJobs: [job] }).size).toBe(1);
 });
 
 it('GitHub serial refresh reads each job log by id instead of the whole-run log', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-serial-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-serial-'));
   try {
     const bin = join(dir, 'bin');
     mkdirSync(bin);
@@ -398,7 +398,7 @@ it('GitHub serial refresh reads each job log by id instead of the whole-run log'
 });
 
 it('full-profile CLI pins source, attempt and job provenance and preserves both outputs on refused evidence', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-full-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-full-'));
   try {
     const repo = join(import.meta.dir, '../..');
     const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout.trim();
@@ -462,7 +462,7 @@ esac
 }, 30000);
 
 it('GitHub refresh mines every shard of a packed unit job (test.yml runs two per runner)', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-packed-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-packed-'));
   try {
     const bin = join(dir, 'bin');
     const artifacts = join(dir, 'artifacts');
@@ -473,8 +473,8 @@ it('GitHub refresh mines every shard of a packed unit job (test.yml runs two per
     const info = join(dir, 'run.json');
     const out = join(dir, 'weights.json');
     const line = (job: string, text: string) => `${job}\tcapture\t2026-05-25T11:26:50.000Z ${text}\n`;
-    const complete = (job: string, file: string) => line(job, '##[gbrain-capture-start]') + line(job, `::group::${file}:`) + line(job, '0 fail')
-      + line(job, 'Ran 1 test across 1 file. [1ms]') + line(job, '##[gbrain-capture-complete] exit=0');
+    const complete = (job: string, file: string) => line(job, '##[tenxbrain-capture-start]') + line(job, `::group::${file}:`) + line(job, '0 fail')
+      + line(job, 'Ran 1 test across 1 file. [1ms]') + line(job, '##[tenxbrain-capture-complete] exit=0');
     writeFileSync(join(artifacts, 'timings-unit-1.log'), complete('test (1)', 'test/one.test.ts'));
     writeFileSync(join(artifacts, 'timings-unit-3.log'), complete('test (3)', 'test/three.test.ts'));
     writeFileSync(join(artifacts, 'timings-unit-4.log'), complete('test (4)', 'test/four.test.ts'));
@@ -492,7 +492,7 @@ it('GitHub refresh mines every shard of a packed unit job (test.yml runs two per
 });
 
 it('a refresh from several GitHub runs takes each file\'s median, so one fast or slow run or runner cannot set the weights', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-runs-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-runs-'));
   try {
     const bin = join(dir, 'bin');
     const fixtures = join(dir, 'fixtures');
@@ -503,9 +503,9 @@ it('a refresh from several GitHub runs takes each file\'s median, so one fast or
     const line = (job: string, ms: number, text: string) => `${job}\tcapture\t${at(ms)} ${text}\n`;
     const shard = (job: string, files: [string, number][]) => {
       let t = 0;
-      let body = line(job, t, '##[gbrain-capture-start]');
+      let body = line(job, t, '##[tenxbrain-capture-start]');
       for (const [file, ms] of files) { body += line(job, t, `::group::${file}:`); t += ms; }
-      return body + line(job, t, ' 0 fail') + line(job, t, `Ran ${files.length} tests across ${files.length} files. [1ms]`) + line(job, t, '##[gbrain-capture-complete] exit=0');
+      return body + line(job, t, ' 0 fail') + line(job, t, `Ran ${files.length} tests across ${files.length} files. [1ms]`) + line(job, t, '##[tenxbrain-capture-complete] exit=0');
     };
     const run = (id: string, commit: string, files: [string, number][], conclusion = 'success') => {
       writeFileSync(join(fixtures, `${id}.json`), JSON.stringify({ conclusion, headSha: commit, jobs: [{ name: 'test (1, 2)', conclusion }] }));
@@ -542,7 +542,7 @@ it('a refresh from several GitHub runs takes each file\'s median, so one fast or
 });
 
 it('--latest N mines the newest N master runs whose lane jobs all passed, paging past runs that skipped it, and --coverage-only adds only the files the map lacks', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-latest-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-latest-'));
   try {
     const bin = join(dir, 'bin');
     const fixtures = join(dir, 'fixtures');
@@ -553,9 +553,9 @@ it('--latest N mines the newest N master runs whose lane jobs all passed, paging
     const line = (job: string, ms: number, text: string) => `${job}\tcapture\t${at(ms)} ${text}\n`;
     const shard = (job: string, files: [string, number][]) => {
       let t = 0;
-      let body = line(job, t, '##[gbrain-capture-start]');
+      let body = line(job, t, '##[tenxbrain-capture-start]');
       for (const [file, ms] of files) { body += line(job, t, `::group::${file}:`); t += ms; }
-      return body + line(job, t, ' 0 fail') + line(job, t, `Ran ${files.length} tests across ${files.length} files. [1ms]`) + line(job, t, '##[gbrain-capture-complete] exit=0');
+      return body + line(job, t, ' 0 fail') + line(job, t, `Ran ${files.length} tests across ${files.length} files. [1ms]`) + line(job, t, '##[tenxbrain-capture-complete] exit=0');
     };
     const run = (id: string, files: [string, number][], conclusion = 'success') => {
       writeFileSync(join(fixtures, `${id}.json`), JSON.stringify({ conclusion, headSha: `commit-${id}`, jobs: [{ name: 'test (1, 2)', conclusion: 'success' }] }));
@@ -607,7 +607,7 @@ it('--latest N mines the newest N master runs whose lane jobs all passed, paging
 });
 
 it('--coverage-only on a full-profile E2E map marks the output merged and keeps the full run\'s hashes as its baseline only', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-e2e-baseline-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-e2e-baseline-'));
   try {
     const out = join(dir, 'e2e-weights.json');
     const meta = join(dir, 'e2e-weights.metadata.json');
@@ -631,7 +631,7 @@ it('--coverage-only on a full-profile E2E map marks the output merged and keeps 
 });
 
 it('selected E2E from several runs keeps the median of a file only an older run selected', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-e2e-runs-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-e2e-runs-'));
   try {
     const bin = join(dir, 'bin');
     const fixtures = join(dir, 'fixtures');
@@ -657,7 +657,7 @@ it('selected E2E from several runs keeps the median of a file only an older run 
 });
 
 it('a merging source drops the existing entry of a test file git no longer tracks (#8103)', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-merge-prune-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-merge-prune-'));
   try {
     const out = join(dir, 'weights.json');
     const input = join(dir, 'serial.log');
@@ -682,18 +682,18 @@ describe('medianWeights', () => {
 
 describe('default shard weight output path', () => {
   it('writes mined weights under .context/shard-weights/ (gitignored) instead of scripts/', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-mine-default-out-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mine-default-out-'));
     try {
       const env = trackedCheckout(dir, ['test/alpha.test.ts']);
-      const root = env.GBRAIN_MINE_ROOT!;
+      const root = env.TENX_MINE_ROOT!;
       const logPath = join(dir, 'unit.log');
       writeFileSync(
         logPath,
-        'test (1)\tcapture\t2026-05-25T11:26:50.000Z ##[gbrain-capture-start]\n'
+        'test (1)\tcapture\t2026-05-25T11:26:50.000Z ##[tenxbrain-capture-start]\n'
           + 'test (1)\tcapture\t2026-05-25T11:26:50.000Z ::group::test/alpha.test.ts:\n'
           + 'test (1)\tcapture\t2026-05-25T11:26:51.500Z  0 fail\n'
           + 'test (1)\tcapture\t2026-05-25T11:26:51.500Z Ran 1 test across 1 file. [1500ms]\n'
-          + 'test (1)\tcapture\t2026-05-25T11:26:51.500Z ##[gbrain-capture-complete] exit=0\n',
+          + 'test (1)\tcapture\t2026-05-25T11:26:51.500Z ##[tenxbrain-capture-complete] exit=0\n',
       );
       const r = spawnSync(process.execPath, [join(import.meta.dir, '../../scripts/mine-shard-weights.ts'), '--lane', 'unit', '--from-file', logPath], {
         env,

@@ -10,7 +10,7 @@
  * used to rebuild the gateway from the file plane).
  * Fails when: the probe's LongMemEval call installs the embed cache, or the
  * cross-modal call reconfigures the gateway.
- * Seams: gateway test transports for chat and embed, an empty GBRAIN_HOME,
+ * Seams: gateway test transports for chat and embed, an empty TENX_HOME,
  * the committed 5-question mini fixture; no network.
  */
 
@@ -81,7 +81,7 @@ afterEach(() => {
 
 describe('the probe leaves the daemon gateway as it found it (C-N5)', () => {
   test('LongMemEval stage: embeds use the daemon transport during and after the run', async () => {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_MODEL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), TENX_MODEL: undefined }, async () => {
       await runLongMemEvalForProbe({
         fixturePath: join(import.meta.dir, 'fixtures', 'longmemeval-mini.jsonl'),
         outputPath: join(dir, 'lme.jsonl'),
@@ -99,7 +99,7 @@ describe('the probe leaves the daemon gateway as it found it (C-N5)', () => {
     const before = requireConfig();
     const batchPath = join(dir, 'lme.jsonl');
     writeFileSync(batchPath, JSON.stringify({ question_id: 'q1', question: 'Where?', hypothesis: 'widget-co', answer: 'widget-co' }) + '\n');
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, () => runCrossModalBatchForProbe({
+    await withEnv({ TENX_HOME: join(dir, 'home') }, () => runCrossModalBatchForProbe({
       batchPath,
       summaryPath: join(dir, 'summary.json'),
       maxUsd: 1,

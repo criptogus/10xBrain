@@ -20,11 +20,11 @@ import { withEnv } from './helpers/with-env.ts';
 let root: string;
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, '-c', 'protocol.file.allow=always', ...args],
   { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const publish = (repo: string, paths: string[]) => withEnv({ GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' },
+const publish = (repo: string, paths: string[]) => withEnv({ TENX_GIT_ALLOW_FILE_TRANSPORT: '1' },
   () => commitAndPush({ repo, paths, message: 'publish', cwd: repo }));
 const flag = (repo: string, path: string) => git(repo, 'ls-files', '-v', '--', path).slice(0, 1);
 
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'gbrain-flags-')); });
+beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'tenxbrain-flags-')); });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 /** A pushed checkout with notes/a.md, priv/local.env and priv/b.md. */

@@ -152,7 +152,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
   let fakeHome: string;
   let cwd: string;
   let prevHome: string | undefined;
-  let prevGbrainHome: string | undefined;
+  let prevtenxbrainHome: string | undefined;
 
   const localCtx = (e: BrainEngine, sourceId = 'default') => makeLocalCtx(e, kind, sourceId);
   const remoteCtx = (e: BrainEngine, sourceId = 'default', remote: boolean | undefined = true) => makeRemoteCtx(e, kind, sourceId, remote);
@@ -172,20 +172,20 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
 
   beforeEach(() => {
     prevHome = process.env.HOME;
-    prevGbrainHome = process.env.GBRAIN_HOME;
-    fakeHome = mkdtempSync(join(tmpdir(), 'gbrain-sb201-home-'));
-    cwd = mkdtempSync(join(tmpdir(), 'gbrain-sb201-cwd-'));
+    prevtenxbrainHome = process.env.TENX_HOME;
+    fakeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-sb201-home-'));
+    cwd = mkdtempSync(join(tmpdir(), 'tenxbrain-sb201-cwd-'));
     process.env.HOME = fakeHome;
-    process.env.GBRAIN_HOME = fakeHome;
-    mkdirSync(join(fakeHome, '.gbrain'), { recursive: true });
+    process.env.TENX_HOME = fakeHome;
+    mkdirSync(join(fakeHome, '.tenxbrain'), { recursive: true });
     execFileSync('git', ['init', '-q'], { cwd });
   });
 
   afterEach(() => {
     if (prevHome === undefined) delete process.env.HOME;
     else process.env.HOME = prevHome;
-    if (prevGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = prevGbrainHome;
+    if (prevtenxbrainHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = prevtenxbrainHome;
     rmSync(fakeHome, { recursive: true, force: true });
     rmSync(cwd, { recursive: true, force: true });
   });
@@ -254,7 +254,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
     const writeRes = await runCompile(engine, ['--target', 'claude-code', '--include-core'], cwd);
     expect(writeRes.code).toBe(0);
 
-    const outPath = resolve(cwd, '.claude', 'gbrain-context.md');
+    const outPath = resolve(cwd, '.claude', 'tenxbrain-context.md');
     const writtenText = readFileSync(outPath, 'utf8');
     expect(writtenText).toBe(stdoutRes.stdout);
     expect(compiledHeaderInfo(writtenText)?.target).toBe('claude-code');
@@ -308,7 +308,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
 
     // Compile to claude-code (core) and verify doctor is clean before forget
     expect((await runCompile(engine, ['--target', 'claude-code', '--include-core'], cwd)).code).toBe(0);
-    const outPath = resolve(cwd, '.claude', 'gbrain-context.md');
+    const outPath = resolve(cwd, '.claude', 'tenxbrain-context.md');
     const beforeDisk = readFileSync(outPath, 'utf8');
     const cleanDoc = await compiledContextWithdrawalChecks(engine);
     expect(cleanDoc.stale.status).toBe('ok');
@@ -319,7 +319,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
     expect(Array.isArray(forgetOut.stale_compiled_views)).toBe(true);
     const staleList = forgetOut.stale_compiled_views as Array<{ path: string; command: string; cwd: string }>;
     expect(staleList.some(s => s.path === outPath)).toBe(true);
-    expect(staleList[0]!.command).toContain('gbrain compile-context');
+    expect(staleList[0]!.command).toContain('tenxbrain compile-context');
     // Internal _affected_withdrawal must never leak into public response or write_request
     expect('_affected_withdrawal' in forgetOut).toBe(false);
     expect('_affected_withdrawal' in ((forgetOut.write_request as Record<string, unknown>) ?? {})).toBe(false);
@@ -429,7 +429,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
     });
 
     expect((await runCompile(engine, ['--target', 'claude-code', '--include-core'], cwd)).code).toBe(0);
-    const outPath = resolve(cwd, '.claude', 'gbrain-context.md');
+    const outPath = resolve(cwd, '.claude', 'tenxbrain-context.md');
 
     // Dry run never returns stale_compiled_views
     const dry = await submitPurgeFactMutation(localCtx(engine), { id: factId, dry_run: true });
@@ -484,7 +484,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
 
     // Compile non-core summary (no --include-core!) -> tracked in v2 registry!
     expect((await runCompile(engine, ['--target', 'claude-code'], cwd)).code).toBe(0);
-    const nonCorePath = resolve(cwd, '.claude', 'gbrain-context.md');
+    const nonCorePath = resolve(cwd, '.claude', 'tenxbrain-context.md');
     expect(readFileSync(nonCorePath, 'utf8')).toContain(synopsisClaim);
 
     // Forget Alice's world fact AND remove it from page body so fresh compile drops it
@@ -701,14 +701,14 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
 
       // Pass-2 #1: running refresh with Brain A's absolute --out from another workspace with Brain B MUST refuse
       // so Brain B cannot overwrite Brain A's tracked summary file.
-      const cwdB = mkdtempSync(join(tmpdir(), 'gbrain-sb201-wsb-'));
+      const cwdB = mkdtempSync(join(tmpdir(), 'tenxbrain-sb201-wsb-'));
       try {
-        const outA = join(cwd, '.claude', 'gbrain-context.md');
+        const outA = join(cwd, '.claude', 'tenxbrain-context.md');
         const beforeA = readFileSync(outA, 'utf8');
         const crossWrite = await runCompile(engineB, ['--target', 'claude-code', '--out', outA], cwdB);
         expect(crossWrite.code).toBe(2);
         expect(readFileSync(outA, 'utf8')).toBe(beforeA);
-        // Same workspace (e.g. --brain / GBRAIN_DATABASE_URL switch in same cwd): MUST ALSO refuse!
+        // Same workspace (e.g. --brain / TENX_DATABASE_URL switch in same cwd): MUST ALSO refuse!
         const crossWriteSameCwd = await runCompile(engineB, ['--target', 'claude-code'], cwd);
         expect(crossWriteSameCwd.code).toBe(2);
         expect(readFileSync(outA, 'utf8')).toBe(beforeA);
@@ -746,11 +746,11 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
 
     // 2. Legacy v1 record (no withdrawal_fp / rendered_refs) -> stale=warn(health='unknown'), hygiene=warn(legacy_record), never P0 fail
     const legacyFile = join(cwd, 'legacy-context.md');
-    writeFileSync(legacyFile, '<!-- gbrain:compiled-context digest=sha256:0000 target=claude-code budget=4000 core_revision=abc -->\n');
+    writeFileSync(legacyFile, '<!-- tenxbrain:compiled-context digest=sha256:0000 target=claude-code budget=4000 core_revision=abc -->\n');
     writeFileSync(
       compiledViewsRegistryPath(),
       JSON.stringify({
-        files: [{ path: legacyFile, target: 'claude-code', source_id: 'default', revision: 'abc', command: 'gbrain compile-context --target claude-code --include-core', compiled_at: '2026-01-01T00:00:00Z' }],
+        files: [{ path: legacyFile, target: 'claude-code', source_id: 'default', revision: 'abc', command: 'tenxbrain compile-context --target claude-code --include-core', compiled_at: '2026-01-01T00:00:00Z' }],
       }),
       { mode: 0o600 },
     );
@@ -777,9 +777,9 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
       JSON.stringify({
         schema_version: 2,
         files: [
-          { schema_version: 2, path: symPath, target: 'claude-code', brain_ref: null, source_id: 'default', source_incarnation: null, revision: null, withdrawal_fp: 'sha256:00', rendered_refs: [], refresh_argv: ['gbrain', 'compile-context', '--target', 'claude-code'], cwd, command: 'gbrain compile-context --target claude-code', compiled_at: '2026-01-01T00:00:00Z' },
-          { schema_version: 2, path: bigPath, target: 'claude-code', brain_ref: null, source_id: 'default', source_incarnation: null, revision: null, withdrawal_fp: 'sha256:00', rendered_refs: [], refresh_argv: ['gbrain', 'compile-context', '--target', 'claude-code'], cwd, command: 'gbrain compile-context --target claude-code', compiled_at: '2026-01-01T00:00:00Z' },
-          { schema_version: 2, path: damagedPath, target: 'codex', brain_ref: null, source_id: 'default', source_incarnation: null, revision: null, withdrawal_fp: 'sha256:00', rendered_refs: [], refresh_argv: ['gbrain', 'compile-context', '--target', 'codex'], cwd, command: 'gbrain compile-context --target codex', compiled_at: '2026-01-01T00:00:00Z' },
+          { schema_version: 2, path: symPath, target: 'claude-code', brain_ref: null, source_id: 'default', source_incarnation: null, revision: null, withdrawal_fp: 'sha256:00', rendered_refs: [], refresh_argv: ['tenxbrain', 'compile-context', '--target', 'claude-code'], cwd, command: 'tenxbrain compile-context --target claude-code', compiled_at: '2026-01-01T00:00:00Z' },
+          { schema_version: 2, path: bigPath, target: 'claude-code', brain_ref: null, source_id: 'default', source_incarnation: null, revision: null, withdrawal_fp: 'sha256:00', rendered_refs: [], refresh_argv: ['tenxbrain', 'compile-context', '--target', 'claude-code'], cwd, command: 'tenxbrain compile-context --target claude-code', compiled_at: '2026-01-01T00:00:00Z' },
+          { schema_version: 2, path: damagedPath, target: 'codex', brain_ref: null, source_id: 'default', source_incarnation: null, revision: null, withdrawal_fp: 'sha256:00', rendered_refs: [], refresh_argv: ['tenxbrain', 'compile-context', '--target', 'codex'], cwd, command: 'tenxbrain compile-context --target codex', compiled_at: '2026-01-01T00:00:00Z' },
         ],
       }),
       { mode: 0o600 },
@@ -842,17 +842,17 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
 
   test('B1: CLI stderr formatting caps at 3 paths with overflow notice and runForget/runForgetPurge print it in human mode only', async () => {
     const sample = [
-      { path: '/a/1.md', command: 'gbrain compile-context --target claude-code', cwd: '/a' },
-      { path: '/a/2.md', command: 'gbrain compile-context --target codex', cwd: '/a' },
-      { path: '/a/3.md', command: 'gbrain compile-context --target openclaw', cwd: '/a' },
-      { path: '/a/4.md', command: 'gbrain compile-context --target hermes', cwd: '/a' },
-      { path: '/a/5.md', command: 'gbrain compile-context --target codex-global', cwd: '/a' },
+      { path: '/a/1.md', command: 'tenxbrain compile-context --target claude-code', cwd: '/a' },
+      { path: '/a/2.md', command: 'tenxbrain compile-context --target codex', cwd: '/a' },
+      { path: '/a/3.md', command: 'tenxbrain compile-context --target openclaw', cwd: '/a' },
+      { path: '/a/4.md', command: 'tenxbrain compile-context --target hermes', cwd: '/a' },
+      { path: '/a/5.md', command: 'tenxbrain compile-context --target codex-global', cwd: '/a' },
     ];
     const formatted = formatStaleCompiledViewsWarning(sample);
     expect(formatted).toContain('/a/1.md');
     expect(formatted).toContain('/a/3.md');
     expect(formatted).not.toContain('/a/4.md');
-    expect(formatted).toContain('... and 2 more saved summary files (run gbrain doctor)');
+    expect(formatted).toContain('... and 2 more saved summary files (run tenxbrain doctor)');
 
     // End-to-end CLI runForget human stderr warning vs --json clean stdout
     await resetBrainTables();
@@ -871,7 +871,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
       rowNum: 1,
     });
     expect((await runCompile(engine, ['--target', 'claude-code', '--include-core'], cwd)).code).toBe(0);
-    const outPath = resolve(cwd, '.claude', 'gbrain-context.md');
+    const outPath = resolve(cwd, '.claude', 'tenxbrain-context.md');
 
     let stdout = '';
     let stderr = '';
@@ -891,7 +891,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
     }
     expect(stdout).toContain(`Forgot fact id=${factId}`);
     expect(stderr).toContain(outPath);
-    expect(stderr).toContain('gbrain compile-context');
+    expect(stderr).toContain('tenxbrain compile-context');
 
     // End-to-end CLI runForgetPurge human stderr warning
     const claim2 = 'CLI purge stderr warning claim Mu-34';
@@ -930,7 +930,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
     }
     expect(purgeOut.length).toBeGreaterThan(0);
     expect(purgeErr).toContain(outPath);
-    expect(purgeErr).toContain('gbrain compile-context');
+    expect(purgeErr).toContain('tenxbrain compile-context');
   });
 
   test('Pass-1 review pins: restored old file (block_sha256), per-record error isolation, verbatim prose (disk===live), subject scoping, corrupt/lock preservation, cwd-bound refresh, and ordinary edit stale_reason', async () => {
@@ -952,7 +952,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
 
     // Compile in cwd -> refresh_argv binds absolute --out and --source from any cwd
     expect((await runCompile(engine, ['--target', 'claude-code', '--include-core'], cwd)).code).toBe(0);
-    const outPath = resolve(cwd, '.claude', 'gbrain-context.md');
+    const outPath = resolve(cwd, '.claude', 'tenxbrain-context.md');
     const preForgetBytes = readFileSync(outPath, 'utf8');
     const regAfterCompile = readCompiledViewsState();
     expect(regAfterCompile.ok).toBe(true);
@@ -989,13 +989,13 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
 
     // 2. Per-record error isolation: adding a second drifted record whose workspace fails sensitivity config load
     //    must NOT discard record 1's confirmed P0 fail!
-    const badCwd = mkdtempSync(join(tmpdir(), 'gbrain-sb201-badws-'));
+    const badCwd = mkdtempSync(join(tmpdir(), 'tenxbrain-sb201-badws-'));
     try {
-      const badFile = join(badCwd, '.claude', 'gbrain-context.md');
+      const badFile = join(badCwd, '.claude', 'tenxbrain-context.md');
       mkdirSync(join(badCwd, '.claude'), { recursive: true });
-      writeFileSync(badFile, '<!-- gbrain:compiled-context digest=sha256:0000 target=claude-code budget=4000 -->\nold\n');
-      mkdirSync(join(badCwd, '.gbrain'), { recursive: true });
-      writeFileSync(join(badCwd, '.gbrain', 'sensitivity.json'), '{ invalid json');
+      writeFileSync(badFile, '<!-- tenxbrain:compiled-context digest=sha256:0000 target=claude-code budget=4000 -->\nold\n');
+      mkdirSync(join(badCwd, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(badCwd, '.tenxbrain', 'sensitivity.json'), '{ invalid json');
       const curState = readCompiledViewsState();
       if (curState.ok) {
         writeFileSync(
@@ -1015,9 +1015,9 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
                 withdrawal_fp: 'sha256:abcdef0123456789',
                 block_sha256: 'sha256:1111111111111111111111111111111111111111111111111111111111111111',
                 rendered_refs: [{ source_id: 'default', slug: 'concepts/core-profile', revision: null }],
-                refresh_argv: ['gbrain', 'compile-context', '--target', 'claude-code', '--source', 'default', '--out', badFile],
+                refresh_argv: ['tenxbrain', 'compile-context', '--target', 'claude-code', '--source', 'default', '--out', badFile],
                 cwd: badCwd,
-                command: `gbrain compile-context --target claude-code --source default --out ${badFile}`,
+                command: `tenxbrain compile-context --target claude-code --source default --out ${badFile}`,
                 compiled_at: new Date().toISOString(),
               },
             ],
@@ -1204,9 +1204,9 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
       withdrawal_fp: 'sha256:abcdef0123456789',
       block_sha256: 'sha256:00',
       rendered_refs: [],
-      refresh_argv: ['gbrain', 'compile-context', '--target', 'claude-code'],
+      refresh_argv: ['tenxbrain', 'compile-context', '--target', 'claude-code'],
       cwd,
-      command: 'gbrain compile-context --target claude-code',
+      command: 'tenxbrain compile-context --target claude-code',
     });
     expect(corruptUpsert.ok).toBe(true);
     if (corruptUpsert.ok) {
@@ -1245,7 +1245,7 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
     // 2. Dangling registry lock symlink is cleaned up immediately (never spins past deadline)
     const lockPath = `${compiledViewsRegistryPath()}.lock`;
     mkdirSync(dirname(lockPath), { recursive: true });
-    symlinkSync('/nonexistent-gbrain-dangling-lock-target', lockPath);
+    symlinkSync('/nonexistent-tenxbrain-dangling-lock-target', lockPath);
     const lockRes = updateCompiledCoreRecord(join(cwd, 'lock-test.md'), {
       target: 'claude-code',
       brain_ref: null,
@@ -1255,9 +1255,9 @@ for (const kind of testBackends()) describe(`sb2-01 compiled summary withdrawal 
       withdrawal_fp: 'sha256:abcdef0123456789',
       block_sha256: 'sha256:00',
       rendered_refs: [],
-      refresh_argv: ['gbrain', 'compile-context', '--target', 'claude-code'],
+      refresh_argv: ['tenxbrain', 'compile-context', '--target', 'claude-code'],
       cwd,
-      command: 'gbrain compile-context --target claude-code',
+      command: 'tenxbrain compile-context --target claude-code',
     });
     expect(lockRes.ok).toBe(true);
     expect(existsSync(lockPath)).toBe(false);

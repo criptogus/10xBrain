@@ -1,5 +1,5 @@
 /**
- * `gbrain repair slug-spelling --source <id>`: move pages stored under an older spelling of their name to the normal
+ * `tenxbrain repair slug-spelling --source <id>`: move pages stored under an older spelling of their name to the normal
  * slug (`normalizeSlug`: lowercase, then Unicode NFC).
  *
  * Writes store slugs in the normal form, so a page saved before that (capitals, or a decomposed `café`) still opens by
@@ -151,14 +151,14 @@ export const SLUG_SPELLING_CONSENT_TEXT = {
   what: 'Move each previewed page stored under an older spelling of its name to its normal slug',
   why: 'The preview listed each page with its id, revision and file evidence; moving it lets a replace by its name and an import of its file work again.',
   risk: 'Each page keeps its id, versions, tags, timeline, links, facts and attachments; only its slug (and the attachment rows\' page name) changes, and its old spelling keeps resolving through an alias. '
-    + 'A page whose normal slug is taken, or whose file is not at the normal path, is never moved. Undo with the page\'s old spelling only by moving it back by hand; gbrain has no undo for this repair.',
+    + 'A page whose normal slug is taken, or whose file is not at the normal path, is never moved. Undo with the page\'s old spelling only by moving it back by hand; tenxbrain has no undo for this repair.',
   user_message: 'Move the previewed pages to their normal slugs? Each keeps its id, history and attachments, and the old spelling keeps resolving',
 };
 
 const previewCommand = (sourceId: string) => slugSpellingPreviewArgv(sourceId).join(' ');
 const previewAction = (sourceId: string, why = 'Previews the pages of the source stored under an older spelling again; writes nothing.'): Action =>
   ({ ...readFix(why, { argv: [...slugSpellingPreviewArgv(sourceId), '--json'] }), verify: { argv: [...slugSpellingPreviewArgv(sourceId), '--json'] } });
-const getArgv = (sourceId: string, slug: string) => ['gbrain', 'get', '--source', sourceId, '--', slug];
+const getArgv = (sourceId: string, slug: string) => ['tenxbrain', 'get', '--source', sourceId, '--', slug];
 
 function refuse(code: string, message: string, suggestion: string, fix: Action, detail?: Record<string, unknown>): OperationError {
   const error = new OperationError(code, message, suggestion, DOCS);
@@ -180,7 +180,7 @@ export function managedRemedyRefusal(sourceId: string): OperationError {
   const suggestion = 'A person has to decide how to rename each page: it stays readable and editable by its stored spelling, but a replace by that spelling is refused until the page is renamed through the managed route, which does not exist yet.';
   const fix: Action = { consent: [], actor: 'user', why: 'Page tables on a managed brain change only through coordinated publications, so this repair cannot move a page there; the owner decides how to rename it.',
     user_message: `Pages of source ${sourceId} stored under an older spelling cannot be moved automatically on a managed brain. A person has to decide how to rename them; until then each stays readable and editable by its stored spelling.`,
-    verify: { argv: ['gbrain', 'doctor', '--only', 'legacy_slug_spellings', '--json'] }, requires_exclusive: false };
+    verify: { argv: ['tenxbrain', 'doctor', '--only', 'legacy_slug_spellings', '--json'] }, requires_exclusive: false };
   return refuse(MANAGED_REMEDY_UNAVAILABLE, message, suggestion, fix, { reason: 'needs_human' });
 }
 
@@ -242,7 +242,7 @@ const SOURCE_SQL = "SELECT local_path, incarnation::text AS incarnation, CASE WH
 /** One source's pages whose slug is not normal, classified; bounded by `SLUG_SPELLING_LIMIT` listed and `SLUG_SPELLING_SCAN_LIMIT` read. */
 export async function scanSlugSpellings(engine: Pick<BrainEngine, 'executeRaw'>, sourceId: string): Promise<SpellingScan> {
   const [source] = await engine.executeRaw<{ local_path: string | null; incarnation: string; slug_root_mode: SlugRootMode | null }>(SOURCE_SQL, [sourceId]);
-  if (!source) throw new OperationError('invalid_params', `Source '${sourceId}' does not exist.`, 'Run `gbrain sources list` and pass an active source id.');
+  if (!source) throw new OperationError('invalid_params', `Source '${sourceId}' does not exist.`, 'Run `tenxbrain sources list` and pass an active source id.');
   const candidates: PageRow[] = [];
   let inspected = 0, truncated = false, after = 0;
   for (;;) {
@@ -281,7 +281,7 @@ async function assertUtf8(db: Pick<BrainEngine, 'executeRaw'>, sourceId: string)
   if (encoding === 'UTF8') return;
   throw new OperationError('slug_spelling_encoding',
     `Pages of source ${sourceId} were not moved: the database encoding is ${encoding}, not UTF8, so the repair cannot find every stored spelling of a name; nothing was written.`,
-    'Move the brain to a database created with UTF8 encoding (gbrain doctor reports database_encoding), then preview again.', DOCS);
+    'Move the brain to a database created with UTF8 encoding (tenxbrain doctor reports database_encoding), then preview again.', DOCS);
 }
 
 /**
@@ -335,7 +335,7 @@ const entryMessage = (sourceId: string, entry: SpellingEntry): string => {
     const names = entry.holders!.map(h => `${h.slug} (id ${h.page_id})`).join(', ');
     return `Page ${entry.slug} (id ${entry.page_id}) prints the same name as ${names}; moving one would merge two pages, so nothing moves. `
       + `Compare them (${shellQuote(getArgv(sourceId, entry.slug))} and ${entry.holders!.map(h => shellQuote(getArgv(sourceId, h.slug))).join(', ')}), keep the content you want in one, `
-      + `soft-delete the other with gbrain delete ${shellQuote([entry.slug])} --source-id ${sourceId}, then preview again.`;
+      + `soft-delete the other with tenxbrain delete ${shellQuote([entry.slug])} --source-id ${sourceId}, then preview again.`;
   }
   if (entry.code === 'rename_file_first') {
     return `Page ${entry.slug} (id ${entry.page_id}) is not moved because ${entry.reason}. git mv the file to ${entry.evidence.to_path ?? `${entry.normal}${extname(entry.source_path ?? '') || '.md'}`}, commit and sync (sync carries the page identity), then preview again.`;
@@ -358,10 +358,10 @@ export const slugSpellingRepair: RepairHandler = {
   kind: 'slug-spelling',
   embeds: false,
   async plan(engine, scope, after, opts): Promise<RepairPlan> {
-    if (opts?.remote === true) throw trustedCliRequired('gbrain repair slug-spelling runs only from the trusted local CLI on the brain host.');
+    if (opts?.remote === true) throw trustedCliRequired('tenxbrain repair slug-spelling runs only from the trusted local CLI on the brain host.');
     if (scope.source_ids.length !== 1) {
-      throw new OperationError('invalid_params', 'gbrain repair slug-spelling needs --source <id>.',
-        'Pages are moved one source at a time; name it, e.g. gbrain repair slug-spelling --source default.', DOCS);
+      throw new OperationError('invalid_params', 'tenxbrain repair slug-spelling needs --source <id>.',
+        'Pages are moved one source at a time; name it, e.g. tenxbrain repair slug-spelling --source default.', DOCS);
     }
     const sourceId = scope.source_ids[0]!;
     const command = previewCommand(sourceId);
@@ -392,7 +392,7 @@ export const slugSpellingRepair: RepairHandler = {
         listing: scan.entries.map(listing), details: { items: detailItems, truncated: scan.truncated, docs: DOCS } };
     }
     if (!opts.expect) {
-      throw refuse('invalid_params', 'gbrain repair slug-spelling --apply moves only the pages a preview printed.',
+      throw refuse('invalid_params', 'tenxbrain repair slug-spelling --apply moves only the pages a preview printed.',
         `Preview first: ${command} — then, after the owner agrees, run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`, previewAction(sourceId));
     }
     const approved = await loadApprovedSet<SpellingPage & { incarnation: string }>(engine, { command: 'slug-spelling', hash: opts.expect, previewCommand: command,

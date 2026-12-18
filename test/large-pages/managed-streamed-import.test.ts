@@ -46,10 +46,10 @@ import { withEnv } from '../helpers/with-env.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 import { reconstructedPage } from '../helpers/segmented-page-checks.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-streamed-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-streamed-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const content = conversationPage(PAGE_MAX_BYTES + 2 * 1024 * 1024, { seed: 51 });
 
 beforeAll(async () => {

@@ -28,7 +28,7 @@ export function containerPathPreflight(paths: Record<string, string>, mountinfo?
     const ephemeral = !!mount && (['tmpfs', 'ramfs'].includes(mount.type) || container && ['overlay', 'aufs'].includes(mount.type));
     return { role, path, backing: ephemeral ? 'ephemeral' : mount ? 'mounted_unverified' : 'unknown', mount_path: mount?.path ?? null, filesystem: mount?.type ?? null };
   }), next_action: 'Verify that the canonical checkout, its parent (which holds the sibling reservation), and the persistence home/coordination lock survive container recreation together. A mounted path is not proof of durability. '
-    + 'When GBRAIN_HOME lies inside the checkout, the lock is placed under GBRAIN_COORDINATION_HOME (else ~/.gbrain/persistence) instead, so set GBRAIN_COORDINATION_HOME to a mounted directory outside the checkout. '
+    + 'When TENX_HOME lies inside the checkout, the lock is placed under TENX_COORDINATION_HOME (else ~/.tenxbrain/persistence) instead, so set TENX_COORDINATION_HOME to a mounted directory outside the checkout. '
     + 'A reservation an older release wrote with its lock inside the checkout (coordination_lock.old_path_wedge, "must live outside the canonical checkout") is repaired by the next claim on the host that reserved it. Do not delete ownership or lock files.' };
 }
 

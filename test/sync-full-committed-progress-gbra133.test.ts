@@ -19,7 +19,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-full-progress-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-full-progress-'));
 const engines = new Map<string, BrainEngine>();
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -38,7 +38,7 @@ afterAll(async () => {
 
 for (const backend of testBackends()) {
   describe(`a classic full sync notes committed progress per imported page (${backend})`, () => {
-    test('a first sync of 12 files notes 12 commits; a full re-sync of the unchanged checkout notes none', () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('a first sync of 12 files notes 12 commits; a full re-sync of the unchanged checkout notes none', () => withEnv({ TENX_HOME: home }, async () => {
       const engine = engines.get(backend)!;
       const repoPath = mkdtempSync(join(home, `repo-${backend}-`));
       mkdirSync(join(repoPath, 'notes'), { recursive: true });

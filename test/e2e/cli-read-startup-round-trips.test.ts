@@ -1,9 +1,9 @@
 /**
  * #7147: a one-shot read verb through a transaction-mode pooler pays one
  * network round trip per statement, so startup statements are the wall clock
- * of every `gbrain entity` / `gbrain get` call. This pins the statements a cold
+ * of every `tenxbrain entity` / `tenxbrain get` call. This pins the statements a cold
  * read spends on the config table and on managed-writer maintenance, counted
- * at the socket by the wire trace (`GBRAIN_SQL_TRACE`), never in milliseconds.
+ * at the socket by the wire trace (`TENX_SQL_TRACE`), never in milliseconds.
  *
  * Protects: a read verb reads the config table through one snapshot per phase
  * (startup, then the context build and the operation) instead of one
@@ -38,7 +38,7 @@ let home: string;
 
 async function tracedRead(args: string[], name: string): Promise<{ stderr: string; statements: StatementRecord[] }> {
   const trace = join(home, `${name}.ndjson`);
-  const r = await runCli(args, { home, cwd: home, timeoutMs: 90_000, env: { GBRAIN_SQL_TRACE: trace } });
+  const r = await runCli(args, { home, cwd: home, timeoutMs: 90_000, env: { TENX_SQL_TRACE: trace } });
   expect(r.exitCode, r.stderr).toBe(0);
   return { stderr: r.stderr, statements: readSqlTrace(trace).filter(s => s.kind === 'execute' || s.kind === 'simple' || s.kind === 'describe') };
 }
@@ -53,9 +53,9 @@ describeDatabase('cold read verb startup through a transaction pooler (#7147)', 
     await getEngine().putPage('people/alice-example', {
       type: 'person', title: 'Alice Example', compiled_truth: 'Alice Example works at Acme Example.', timeline: '',
     });
-    home = mkdtempSync(join(tmpdir(), 'gbrain-cold-read-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: poolerUrl(), embedding_disabled: true }));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-cold-read-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: poolerUrl(), embedding_disabled: true }));
   });
   afterAll(async () => {
     await teardownDB();
@@ -70,7 +70,7 @@ describeDatabase('cold read verb startup through a transaction pooler (#7147)', 
   }, 180_000);
 
   for (const args of [['entity', 'Alice Example'], ['get', 'people/alice-example']]) {
-    test(`gbrain ${args[0]}: config reads come from snapshots, and no retired-marker cleanup runs`, async () => {
+    test(`tenxbrain ${args[0]}: config reads come from snapshots, and no retired-marker cleanup runs`, async () => {
       const { statements } = await tracedRead(args, `budget-${args[0]}`);
       const config = configStatements(statements);
       expect(config.length, config.map(s => s.sql).join('\n')).toBeLessThanOrEqual(2);
@@ -87,7 +87,7 @@ describeDatabase('cold read verb startup through a transaction pooler (#7147)', 
   const sql = (s: StatementRecord) => s.sql.replace(/\s+/g, ' ').trim();
   const show = (rows: StatementRecord[]) => rows.map(sql).join('\n');
   for (const args of [['search', 'Acme'], ['query', 'who works at Acme'], ['get', 'people/alice-example'], ['entity', 'Alice Example'], ['recall', 'Alice Example']]) {
-    test(`gbrain ${args[0]}: one config read, one sources read, one custody read, two connections`, async () => {
+    test(`tenxbrain ${args[0]}: one config read, one sources read, one custody read, two connections`, async () => {
       const { statements } = await tracedRead(args, `folded-${args[0]}`);
       const config = configStatements(statements);
       expect(config.map(sql), show(config)).toEqual(["SELECT key, value FROM config WHERE key NOT LIKE 'transcripts.archive.ledger.%'"]);
@@ -101,15 +101,15 @@ describeDatabase('cold read verb startup through a transaction pooler (#7147)', 
     }, 120_000);
   }
 
-  test('gbrain search: the search-statistics guard is one statement', async () => {
+  test('tenxbrain search: the search-statistics guard is one statement', async () => {
     const { statements } = await tracedRead(['search', 'Acme'], 'folded-statistics');
     const probes = statements.filter(s => s.sql.includes('pg_stats') || /reltuples::float8 AS reltuples FROM pg_class WHERE oid = 'pages'/.test(s.sql) || s.sql.includes('pg_statistic_ext'));
     expect(probes.length, show(probes)).toBe(1);
   }, 120_000);
 
-  test('GBRAIN_POOL_SIZE still sizes a one-shot read pool', async () => {
+  test('TENX_POOL_SIZE still sizes a one-shot read pool', async () => {
     const trace = join(home, 'pool-size-1.ndjson');
-    const r = await runCli(['search', 'Acme'], { home, cwd: home, timeoutMs: 90_000, env: { GBRAIN_SQL_TRACE: trace, GBRAIN_POOL_SIZE: '1' } });
+    const r = await runCli(['search', 'Acme'], { home, cwd: home, timeoutMs: 90_000, env: { TENX_SQL_TRACE: trace, TENX_POOL_SIZE: '1' } });
     expect(r.exitCode, r.stderr).toBe(0);
     expect(readSqlTrace(trace).filter(s => s.kind === 'connect').length).toBe(1);
   }, 120_000);

@@ -1,10 +1,10 @@
 /**
- * GST-4183: an agent's CLI call that a resident `gbrain serve` runs is checked against the agent policy as the agent's.
+ * GST-4183: an agent's CLI call that a resident `tenxbrain serve` runs is checked against the agent policy as the agent's.
  *
  * 1. Protects: the CLI names its agent marker on a delegated operation, so the owner runs the call under that marker
  *    (interaction.ts withDelegatedAgentMarker) and the enforced policy guard refuses what it refuses on the cold path.
  * 2. Fails when: the delegated request leaves the marker out, and the guard reads only the serve's own environment, so
- *    an agent's `gbrain delete --purge` hard-deletes a page the owner's policy denies.
+ *    an agent's `tenxbrain delete --purge` hard-deletes a page the owner's policy denies.
  * 3. Real seams: maybeDelegateLocalOperation against a real persistence IPC socket (its request validator) and a serve
  *    lock holder. The older-serve case puts a proxy in front of that socket that drops `agent_marker` from the
  *    capabilities answer, as a serve from before this release answers.
@@ -24,15 +24,15 @@ import { withEnv } from './helpers/with-env.ts';
 const BRAIN = '10000000-0000-4000-8000-000000004183';
 
 async function servePolicyFixture(olderServe: boolean) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-delegated-marker-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-delegated-marker-'));
   const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
-  mkdirSync(join(dir, '.gbrain', 'persistence'), { recursive: true });
+  mkdirSync(join(dir, '.tenxbrain', 'persistence'), { recursive: true });
   mkdirSync(config.database_path, { recursive: true });
   const lock = await acquireLock(config.database_path);
-  const metadataPath = lock.lockPath ?? join(config.database_path, '.gbrain-lock', 'lock');
+  const metadataPath = lock.lockPath ?? join(config.database_path, '.tenxbrain-lock', 'lock');
   writeFileSync(metadataPath, JSON.stringify({ ...JSON.parse(readFileSync(metadataPath, 'utf8')), subcommand: 'serve' }));
-  writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
-  writeFileSync(join(dir, '.gbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'b'.repeat(64), lane: 'cli' }), { mode: 0o600 });
+  writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
+  writeFileSync(join(dir, '.tenxbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'b'.repeat(64), lane: 'cli' }), { mode: 0o600 });
   const calls: PersistenceIpcRequest[] = [];
   const discovery = persistenceSocketPathForConfig(config)!;
   const ownerPath = olderServe ? join(dir, 'owner.sock') : discovery;
@@ -62,7 +62,7 @@ async function servePolicyFixture(olderServe: boolean) {
     });
   }) : undefined;
   if (proxy) { proxy.listen(discovery); await once(proxy, 'listening'); }
-  const base = { GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined };
+  const base = { TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined };
   return {
     dir, config, calls, base,
     async close() {

@@ -1,8 +1,8 @@
 /**
- * `gbrain db-repair` — engine-free Postgres-access repair. In-process tests
+ * `tenxbrain db-repair` — engine-free Postgres-access repair. In-process tests
  * against runDbRepair via the exported DbRepairDeps seam: probes are queued
  * fake diagnoses (built with the real classifier so shapes never drift),
- * docker is absent, sleep is a no-op, now is frozen. GBRAIN_HOME points at a
+ * docker is absent, sleep is a no-op, now is frozen. TENX_HOME points at a
  * fresh temp dir per test so config/receipts/undo/lock files stay hermetic.
  *
  * Pins the consent ladder end to end:
@@ -34,7 +34,7 @@ import { deriveSessionPoolerUrl } from '../src/core/connection-manager.ts';
 const FIXED_NOW = Date.now();
 const HOUR = 3600_000;
 
-const PLAIN_PG_URL = 'postgresql://u:pw@localhost:5432/gbrain';
+const PLAIN_PG_URL = 'postgresql://u:pw@localhost:5432/tenxbrain';
 const POOLER_URL = 'postgresql://postgres.abc123:pw@aws-0-us-east-1.pooler.supabase.com:6543/postgres';
 const SESSION_URL = deriveSessionPoolerUrl(POOLER_URL)!;
 
@@ -103,7 +103,7 @@ function makeDeps(
 // Hermetic home + console capture
 // ---------------------------------------------------------------------------
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_MOUNTS_PATH'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_MOUNTS_PATH'] as const;
 const envSnapshot: Record<string, string | undefined> = {};
 
 let home: string;
@@ -114,13 +114,13 @@ let errSpy: ReturnType<typeof spyOn>;
 
 beforeEach(() => {
   for (const k of ENV_KEYS) envSnapshot[k] = process.env[k];
-  home = mkdtempSync(join(tmpdir(), 'gbrain-db-repair-'));
-  process.env.GBRAIN_HOME = home;
-  delete process.env.GBRAIN_DATABASE_URL;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-db-repair-'));
+  process.env.TENX_HOME = home;
+  delete process.env.TENX_DATABASE_URL;
   delete process.env.DATABASE_URL;
-  delete process.env.GBRAIN_BRAIN_ID;
-  delete process.env.GBRAIN_MOUNTS_PATH;
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  delete process.env.TENX_BRAIN_ID;
+  delete process.env.TENX_MOUNTS_PATH;
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   logs = [];
   errs = [];
   logSpy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { logs.push(a.map(String).join(' ')); });
@@ -138,7 +138,7 @@ afterEach(() => {
 });
 
 function configPath(): string {
-  return join(home, '.gbrain', 'config.json');
+  return join(home, '.tenxbrain', 'config.json');
 }
 
 function writeConfig(cfg: Record<string, unknown>): void {
@@ -150,11 +150,11 @@ function readConfig(): Record<string, unknown> {
 }
 
 function undoFile(): string {
-  return join(home, '.gbrain', 'db-repair-undo.json');
+  return join(home, '.tenxbrain', 'db-repair-undo.json');
 }
 
 function lockFile(): string {
-  return join(home, '.gbrain', 'db-repair.lock');
+  return join(home, '.tenxbrain', 'db-repair.lock');
 }
 
 function receipt(overrides: Partial<RepairReceipt>): RepairReceipt {
@@ -181,7 +181,7 @@ describe('db-repair flag gating', () => {
 
   test('--help → exit 0', async () => {
     expect(await runDbRepair(['--help'], makeDeps().deps)).toBe(0);
-    expect(logs.join('\n')).toContain('gbrain db-repair');
+    expect(logs.join('\n')).toContain('tenxbrain db-repair');
   });
 });
 
@@ -196,7 +196,7 @@ describe('db-repair refusal paths', () => {
   });
 
   test('pglite config → exit 1 with the pglite-repair redirect', async () => {
-    writeConfig({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+    writeConfig({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
     expect(await runDbRepair([], makeDeps().deps)).toBe(1);
     expect(errs.join('\n')).toContain('pglite-repair');
   });
@@ -369,8 +369,8 @@ describe('db-repair rewrite tier', () => {
   });
 
   test('env-source URL: rewrite REFUSED (an env var cannot be rewritten), exit 1', async () => {
-    // No config file — the URL comes from GBRAIN_DATABASE_URL alone.
-    process.env.GBRAIN_DATABASE_URL = POOLER_URL;
+    // No config file — the URL comes from TENX_DATABASE_URL alone.
+    process.env.TENX_DATABASE_URL = POOLER_URL;
     const { deps } = makeDeps({ access: [netUnreachDiag()] });
     expect(await runDbRepair(['--yes', '--apply-rewrites'], deps)).toBe(1);
     expect(existsSync(configPath())).toBe(false); // nothing persisted
@@ -380,7 +380,7 @@ describe('db-repair rewrite tier', () => {
     const refused = rows.filter((r) => r.outcome === 'refused');
     expect(refused.length).toBe(1);
     expect(refused[0].action).toBe('rewrite_to_session_pooler');
-    expect(logs.join('\n')).toContain('env:GBRAIN_DATABASE_URL');
+    expect(logs.join('\n')).toContain('env:TENX_DATABASE_URL');
   });
 });
 
@@ -509,7 +509,7 @@ describe('db-repair undo — JSON envelope, reversibility, lock', () => {
 
 describe('db-repair docker arm + healthy-path bonus + rewrite restart note', () => {
   test('conn_refused: the docker arm matches the container REAL port via deps.docker.hostPort', async () => {
-    // Port drifted from the 5434 default (init reuse path) — isGbrainDockerUrl
+    // Port drifted from the 5434 default (init reuse path) — istenxbrainDockerUrl
     // is false, so only the hostPort probe can match it.
     const url = 'postgresql://postgres:x@localhost:59999/postgres';
     writeConfig({ engine: 'postgres', database_url: url });
@@ -524,7 +524,7 @@ describe('db-repair docker arm + healthy-path bonus + rewrite restart note', () 
     });
     expect(await runDbRepair(['--yes'], deps)).toBe(0);
     const applied = readReceipts().filter((r) => r.outcome === 'applied');
-    expect(applied.map((r) => r.action)).toContain('docker_start_gbrain-postgres');
+    expect(applied.map((r) => r.action)).toContain('docker_start_tenxbrain-postgres');
     expect(applied[0].reason).toBe('conn_refused');
   });
 
@@ -542,7 +542,7 @@ describe('db-repair docker arm + healthy-path bonus + rewrite restart note', () 
     });
     expect(await runDbRepair([], deps)).toBe(0);
     expect(logs.join('\n')).toContain('stale DB-plane config row');
-    expect(logs.join('\n')).toContain('gbrain config unset');
+    expect(logs.join('\n')).toContain('tenxbrain config unset');
     expect(executed.some((s) => s.includes('FROM config'))).toBe(true);
   });
 
@@ -559,7 +559,7 @@ describe('db-repair docker arm + healthy-path bonus + rewrite restart note', () 
 
 describe('db-repair --yes that could not fix the access failure (#7137)', () => {
   // Value: protects=an agent following the operator contract stops after one failed --yes instead of looping on it;
-  // fails_when=an exhausted conn_refused --yes run hands back fix argv [gbrain, db-repair, --yes] with next run;
+  // fails_when=an exhausted conn_refused --yes run hands back fix argv [tenxbrain, db-repair, --yes] with next run;
   // why_new=no test read the --json fix of an unfixed --yes run; seam=runDbRepair deps in a child process (the
   // envelope is written to fd 1); no_claim=diagnosing why the local server refuses connections.
   function runJson(args: string[], probes: number): { status: number | null; doc: Record<string, any>; accessCalls: number } {
@@ -581,8 +581,8 @@ describe('db-repair --yes that could not fix the access failure (#7137)', () => 
       process.stderr.write('ACCESS_CALLS=' + calls + '\\n');
       process.exitCode = code;
     `;
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home };
-    for (const k of ['GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_MOUNTS_PATH']) delete env[k];
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home };
+    for (const k of ['TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_MOUNTS_PATH']) delete env[k];
     const r = spawnSync(process.execPath, ['--no-env-file', '-e', script], { cwd: repo, env, encoding: 'utf-8' });
     const calls = Number(/ACCESS_CALLS=(\d+)/.exec(r.stderr)?.[1] ?? -1);
     return { status: r.status, doc: JSON.parse(r.stdout), accessCalls: calls };
@@ -599,7 +599,7 @@ describe('db-repair --yes that could not fix the access failure (#7137)', () => 
     expect(doc.fix.argv).toBeUndefined();
     expect(doc.fix.next).toBe('report');
     expect(doc.fix.user_message).toContain('status and its startup log');
-    expect(doc.fix.verify.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(doc.fix.verify.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     expect(readReceipts().filter((r) => r.outcome === 'applied').length).toBe(0);
   });
 
@@ -607,7 +607,7 @@ describe('db-repair --yes that could not fix the access failure (#7137)', () => 
     writeConfig({ engine: 'postgres', database_url: PLAIN_PG_URL });
     const diagnose = runJson(['--json'], 99);
     expect(diagnose.status).toBe(1);
-    expect(diagnose.doc.fix.argv).toEqual(['gbrain', 'db-repair', '--yes']);
+    expect(diagnose.doc.fix.argv).toEqual(['tenxbrain', 'db-repair', '--yes']);
     expect(diagnose.doc.fix.next).toBe('run');
     const healed = runJson(['--yes', '--json'], 1);
     expect(healed.status).toBe(0);

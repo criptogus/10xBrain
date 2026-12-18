@@ -66,7 +66,7 @@ function normalizeSlash(p: string): string {
 }
 
 /**
- * True when an unreadable directory is pruned by gbrain's walker rules
+ * True when an unreadable directory is pruned by tenxbrain's walker rules
  * (`PRUNE_DIR_NAMES`, `OWNED_FOLDER_ROOT`, `*.raw`, or hidden/retired dirs
  * when `includeHidden` is unset). Stays fail-closed on dot/retired dirs when
  * `includeHidden` is non-empty because an unreadable child could match it.

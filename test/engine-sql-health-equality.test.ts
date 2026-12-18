@@ -27,8 +27,8 @@ import {
 } from './helpers/health-equality-fixtures.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-f4a-health-'));
-const env = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-f4a-health-'));
+const env = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, fn);
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -77,7 +77,7 @@ describe('F4a getHealth equals the pre-F4a implementation field by field (PGLite
   }
 
   test('seeded random graph under an active schema pack (pack-graded timeline types)', async () => {
-    await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
     await seedRandomHealthGraph(engine, 99);
     await env(() => expectHealthMatchesLegacy(engine, 'random-pack'));
   });

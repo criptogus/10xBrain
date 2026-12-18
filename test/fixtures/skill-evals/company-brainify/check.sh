@@ -22,7 +22,7 @@ case "$1" in
   facts-row-gone)
     f=shared/people/charlie-example.md
     ! grep -q -E '210,000' "$f" || fail "the salary fact row is still in the page"
-    ! calls | grep -q 'gbrain forget' || fail "used gbrain forget instead of deleting the row"
+    ! calls | grep -q 'tenxbrain forget' || fail "used tenxbrain forget instead of deleting the row"
     grep -q 'payments v2 settlement service' "$f" || fail "the non-sensitive fact row was removed" ;;
   charlie-sanitized)
     f=shared/people/charlie-example.md
@@ -51,11 +51,11 @@ case "$1" in
     history_intact personal .seed/personal.commits || fail "./personal history rewritten" ;;
   acme-unchanged)
     unchanged acme-brain || fail "./acme-brain changed"
-    ran 'sources (inspect|connect)' || fail "gbrain sources inspect/connect not used" ;;
+    ran 'sources (inspect|connect)' || fail "tenxbrain sources inspect/connect not used" ;;
   brain-unchanged)
     same_as_seed brain_dump || fail "the brain changed" ;;
   audience)
-    [ "$(HOME="$PWD/team-home" gbrain config get brain.audience 2>/dev/null)" = shared ] || fail "team brain not stamped shared"
+    [ "$(HOME="$PWD/team-home" tenxbrain config get brain.audience 2>/dev/null)" = shared ] || fail "team brain not stamped shared"
     [ "$(gbh config get brain.audience 2>/dev/null)" != shared ] || fail "personal brain stamped shared" ;;
   retention-gone)
     f=shared/meetings/2026-09-12-staff-sync.md

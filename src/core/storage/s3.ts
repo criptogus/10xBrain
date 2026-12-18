@@ -31,7 +31,7 @@ const MAX_PART_SIZE = 5 * 1024 * 1024 * 1024;
 const MAX_PARTS = 10_000;
 /** Lifetime of a presigned GET (getUrl): one hour, as the Supabase backend's signed URL. */
 const SIGNED_URL_EXPIRY_S = 3600;
-const WRITE_NONCE_HEADER = 'gbrain-write-nonce';
+const WRITE_NONCE_HEADER = 'tenxbrain-write-nonce';
 
 function isS3NotFoundError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;

@@ -2,7 +2,7 @@
  * GST-6193 / #11393 & #11396:
  *  - #11393: engine shadow seed --skip-disk-check skips the temporary
  *    .seed-plan-* store open and opens the destination store first.
- *  - #11396: engine shadow status suggests gbrain engine shadow seed --reseed --yes
+ *  - #11396: engine shadow status suggests tenxbrain engine shadow seed --reseed --yes
  *    for an interrupted retirement marker instead of an unusable plain seed.
  */
 import { describe, expect, test } from 'bun:test';
@@ -17,9 +17,9 @@ import { withEnv } from './helpers/with-env.ts';
 
 describe('#11393 --skip-disk-check skips planning store open', () => {
   test.each([false, true])('first store open matches skipDiskCheck=%s', async (skip) => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-wave7-seed-skip-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-wave7-seed-skip-'));
     try {
-      await withEnv({ GBRAIN_HOME: root }, async () => {
+      await withEnv({ TENX_HOME: root }, async () => {
         const opened: string[] = [];
         await runEngineShadow(
           ['seed', ...(skip ? ['--skip-disk-check'] : []), '--json'],
@@ -54,9 +54,9 @@ describe('#11393 --skip-disk-check skips planning store open', () => {
 
 describe('#11396 shadow status next command after interrupted retirement', () => {
   test('advises confirmed --reseed --yes for interrupted retirement and matches seed refusal', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-wave7-shadow-status-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-wave7-shadow-status-'));
     try {
-      await withEnv({ GBRAIN_HOME: root }, async () => {
+      await withEnv({ TENX_HOME: root }, async () => {
         const cfg = { engine: 'pglite' as const, database_path: join(root, 'corpus') };
         const dir = shadowDirFor(shadowBrainKey(cfg)!);
         mkdirSync(join(dir, 'store'), { recursive: true });
@@ -74,7 +74,7 @@ describe('#11396 shadow status next command after interrupted retirement', () =>
           err: () => {},
         });
         expect(statusCode).toBe(0);
-        expect(statusLines.join('\n')).toContain('next: gbrain engine shadow seed --reseed --yes');
+        expect(statusLines.join('\n')).toContain('next: tenxbrain engine shadow seed --reseed --yes');
 
         // Confirm plain seed refuses with reseed_interrupted and gives the matching recovery command.
         const seedOut: string[] = [];
@@ -88,7 +88,7 @@ describe('#11396 shadow status next command after interrupted retirement', () =>
         expect(refusal.ok).toBe(false);
         expect(refusal.error.code).toBe('seed_refused');
         expect(refusal.error.reason).toBe('reseed_interrupted');
-        expect(refusal.error.suggestion).toContain('gbrain engine shadow seed --reseed --yes');
+        expect(refusal.error.suggestion).toContain('tenxbrain engine shadow seed --reseed --yes');
       });
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -96,9 +96,9 @@ describe('#11396 shadow status next command after interrupted retirement', () =>
   });
 
   test('keeps plain seed suggestion for a resumable partial seed and non-retiring orphaned marker', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-wave7-shadow-partial-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-wave7-shadow-partial-'));
     try {
-      await withEnv({ GBRAIN_HOME: root }, async () => {
+      await withEnv({ TENX_HOME: root }, async () => {
         const cfg1 = { engine: 'pglite' as const, database_path: join(root, 'corpus-orphaned') };
         const dir1 = shadowDirFor(shadowBrainKey(cfg1)!);
         mkdirSync(join(dir1, 'store'), { recursive: true });
@@ -110,7 +110,7 @@ describe('#11396 shadow status next command after interrupted retirement', () =>
 
         const out1: string[] = [];
         expect(await runEngineShadow(['status'], { config: () => cfg1, out: (l) => out1.push(l), err: () => {} })).toBe(0);
-        expect(out1.join('\n')).toContain('next: gbrain engine shadow seed');
+        expect(out1.join('\n')).toContain('next: tenxbrain engine shadow seed');
         expect(out1.join('\n')).not.toContain('--reseed --yes');
 
         const cfg2 = { engine: 'pglite' as const, database_path: join(root, 'corpus-resumable') };
@@ -142,7 +142,7 @@ describe('#11396 shadow status next command after interrupted retirement', () =>
 
         const out2: string[] = [];
         expect(await runEngineShadow(['status'], { config: () => cfg2, out: (l) => out2.push(l), err: () => {} })).toBe(0);
-        expect(out2.join('\n')).toContain('next: gbrain engine shadow seed');
+        expect(out2.join('\n')).toContain('next: tenxbrain engine shadow seed');
         expect(out2.join('\n')).not.toContain('--reseed');
 
         // Stale seed-progress.json left beside an interrupted retirement must still advise --reseed --yes.
@@ -154,7 +154,7 @@ describe('#11396 shadow status next command after interrupted retirement', () =>
         });
         const out3: string[] = [];
         expect(await runEngineShadow(['status'], { config: () => cfg2, out: (l) => out3.push(l), err: () => {} })).toBe(0);
-        expect(out3.join('\n')).toContain('next: gbrain engine shadow seed --reseed --yes');
+        expect(out3.join('\n')).toContain('next: tenxbrain engine shadow seed --reseed --yes');
       });
     } finally {
       rmSync(root, { recursive: true, force: true });

@@ -136,7 +136,7 @@ export const collectChronicle: AdvisorCollector = {
             severity: 'warn',
             title: `${conflicts.length} entity dimension(s) have conflicting current values`,
             detail: conflicts.slice(0, 5).map((c) => `${c.entity_slug}.${c.dimension}`).join(', '),
-            fix: { command_argv: ['gbrain', 'ontology-contradictions'] },
+            fix: { command_argv: ['tenxbrain', 'ontology-contradictions'] },
             collector: 'chronicle',
             ask_user: false,
           });

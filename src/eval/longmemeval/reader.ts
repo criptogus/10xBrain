@@ -46,7 +46,7 @@ export const READER_MAX_TOKENS = 512;
  */
 export const READER_MAX_SESSION_CHARS = 60_000;
 
-export const READER_PROMPT_VERSION = 'gbrain-lme-reader-v3-abstention-fullsessions';
+export const READER_PROMPT_VERSION = 'tenxbrain-lme-reader-v3-abstention-fullsessions';
 
 export const READER_SYSTEM_TEXT =
   `You are answering a question about a long-running conversation between you (the assistant) ` +
@@ -65,7 +65,7 @@ export const READER_NOTES_SYSTEM_TEXT = READER_SYSTEM_TEXT.replace(
   'Answer concisely with only the information needed to answer the question.',
   'First extract all the relevant information, then reason over the information to get the answer. Keep the notes brief and end with a concise final answer.',
 );
-export const READER_NOTES_PROMPT_VERSION = 'gbrain-lme-reader-v4-notes-fullsessions';
+export const READER_NOTES_PROMPT_VERSION = 'tenxbrain-lme-reader-v4-notes-fullsessions';
 export type ReaderMode = 'direct' | 'notes';
 
 export interface ReaderConfig {
@@ -165,8 +165,8 @@ export function readerUsageFromGateway(u: ChatResult['usage']): ReaderUsage {
  * present, else the Anthropic Messages convention (input_tokens excludes the
  * separate cache buckets). Null when the client reported no usage.
  */
-export function readerUsageFromMessage(message: Anthropic.Message & { gbrain_usage?: ReaderUsage }): ReaderUsage | null {
-  if (message.gbrain_usage) return message.gbrain_usage;
+export function readerUsageFromMessage(message: Anthropic.Message & { tenxbrain_usage?: ReaderUsage }): ReaderUsage | null {
+  if (message.tenxbrain_usage) return message.tenxbrain_usage;
   const u = message.usage as (Anthropic.Usage & { cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null }) | undefined;
   if (!u) return null;
   const read = u.cache_read_input_tokens ?? 0;

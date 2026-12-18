@@ -1,5 +1,5 @@
 /**
- * #6317 (T1, T1b on Postgres): two processes, one brain. A real `gbrain serve
+ * #6317 (T1, T1b on Postgres): two processes, one brain. A real `tenxbrain serve
  * --http` subprocess (a full consumer with its heartbeat row) and this
  * process's managed drain (`performSync` as the `sync` kind) share one
  * isolated Postgres, a 100-page git fixture and lanes 4.
@@ -46,14 +46,14 @@ import { withEnv } from '../helpers/with-env.ts';
 import { waitFor } from '../helpers/wait-for.ts';
 
 const REPO = join(import.meta.dir, '..', '..');
-const home = mkdtempSync(join(tmpdir(), 'gbrain-two-consumers-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-two-consumers-'));
 let engine: BrainEngine;
 let databaseUrl = '';
 let close: (() => Promise<void>) | undefined;
 let hostId = '';
 const original = consumerIdentity();
 const originalOwner = claimOwner();
-const PROVIDER_KEYS = /(ANTHROPIC|OPENAI|GEMINI|GOOGLE|VOYAGE|TYPESAFE)_API_KEY|^GBRAIN_(DATABASE_URL|DIRECT_DATABASE_URL)$|^DATABASE_URL$/;
+const PROVIDER_KEYS = /(ANTHROPIC|OPENAI|GEMINI|GOOGLE|VOYAGE|TYPESAFE)_API_KEY|^TENX_(DATABASE_URL|DIRECT_DATABASE_URL)$|^DATABASE_URL$/;
 
 function git(root: string, ...args: string[]): string { return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
 const pad = (i: number) => String(i).padStart(3, '0');
@@ -77,11 +77,11 @@ function freePort(): Promise<number> {
 function serveEnv(): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !PROVIDER_KEYS.test(k)) env[k] = v;
-  for (const k of ['GBRAIN_TEST_ALLOW_DATABASE_URL', 'GBRAIN_SOURCE', 'CLAUDECODE', 'CODEX_HOME']) delete env[k];
-  Object.assign(env, { HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1', GBRAIN_NO_RETRY_CONNECT: '1', GBRAIN_ADMIN_BOOTSTRAP_TOKEN: 'two-consumers-test-token-0123456789abcdef' });
+  for (const k of ['TENX_TEST_ALLOW_DATABASE_URL', 'TENX_SOURCE', 'CLAUDECODE', 'CODEX_HOME']) delete env[k];
+  Object.assign(env, { HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1', TENX_NO_RETRY_CONNECT: '1', TENX_ADMIN_BOOTSTRAP_TOKEN: 'two-consumers-test-token-0123456789abcdef' });
   return env;
 }
-/** A real `gbrain serve --http` against the isolated brain; resolves once /health answers. */
+/** A real `tenxbrain serve --http` against the isolated brain; resolves once /health answers. */
 async function spawnServe() {
   const port = await freePort();
   const child = Bun.spawn([process.execPath, '--no-env-file', join(REPO, 'src', 'cli.ts'), 'serve', '--http', '--port', String(port)], { cwd: REPO, env: serveEnv(), stdout: 'pipe', stderr: 'pipe' });
@@ -98,16 +98,16 @@ beforeAll(async () => {
   if (!hasDatabase()) return;
   const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!, 'instance', 12);
   engine = pg.engine; close = pg.close; databaseUrl = pg.databaseUrl;
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: databaseUrl, embedding_disabled: true }));
-  await withEnv({ GBRAIN_HOME: home }, () => { hostId = localHostIdentity().id; });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: databaseUrl, embedding_disabled: true }));
+  await withEnv({ TENX_HOME: home }, () => { hostId = localHostIdentity().id; });
   // This process plays the sync CLI: a resident kind that defers to a live owner.
   setClaimOwnerForTest({ ...originalOwner, kind: 'sync' });
 }, 180_000);
 afterAll(async () => {
   setClaimOwnerForTest(undefined);
   resetConsumerIdentityForTest(original);
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); });
+  if (engine) await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); });
   resetWriteSwitches();
   await close?.();
   rmSync(home, { recursive: true, force: true });
@@ -115,7 +115,7 @@ afterAll(async () => {
 
 describe.skipIf(!hasDatabase())('two consumers on one host (Postgres, #6317)', () => {
   for (const single of [true, false]) {
-    test(`a serve subprocess plus the CLI drain, lanes 4, 100 pages, persistence.single_consumer=${single}: the group finishes${single ? ' and only the serve publishes' : ' with both consumers full'}`, async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_BULK_SIZE: '8' }, async () => {
+    test(`a serve subprocess plus the CLI drain, lanes 4, 100 pages, persistence.single_consumer=${single}: the group finishes${single ? ' and only the serve publishes' : ' with both consumers full'}`, async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_BULK_SIZE: '8' }, async () => {
       await engine.setConfig('persistence.single_consumer', String(single));
       resetWriteSwitches();
       await disposePersistenceConsumer(engine);
@@ -162,7 +162,7 @@ describe.skipIf(!hasDatabase())('two consumers on one host (Postgres, #6317)', (
     }), 300_000);
   }
 
-  test('#6543: --no-delegate with single_consumer on, beside a heartbeating serve that claims nothing: the sync runs its own consumer and drains its own rows', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_BULK_SIZE: '8' }, async () => {
+  test('#6543: --no-delegate with single_consumer on, beside a heartbeating serve that claims nothing: the sync runs its own consumer and drains its own rows', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_BULK_SIZE: '8' }, async () => {
     await engine.setConfig('persistence.single_consumer', 'true');
     resetWriteSwitches();
     await disposePersistenceConsumer(engine);
@@ -196,7 +196,7 @@ describe.skipIf(!hasDatabase())('two consumers on one host (Postgres, #6317)', (
     }
   }), 180_000);
 
-  test('T1b: two starters within one renewal both start full; doctor reports the persistent overlap once both are over 30 s old', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('T1b: two starters within one renewal both start full; doctor reports the persistent overlap once both are over 30 s old', async () => withEnv({ TENX_HOME: home }, async () => {
     await engine.setConfig('persistence.single_consumer', 'true');
     resetWriteSwitches();
     await engine.executeRaw('DELETE FROM persistence_consumers');
@@ -242,7 +242,7 @@ describe.skipIf(!hasDatabase())('two consumers on one host (Postgres, #6317)', (
     expect(await listHostConsumers(engine, hostId)).toEqual([]);
   }), 60_000);
 
-  test('T1b: a waiter beside a live owner claims nothing; when the owner goes it promotes after the restart grace, and drains back after the owner is live for three ticks', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('T1b: a waiter beside a live owner claims nothing; when the owner goes it promotes after the restart grace, and drains back after the owner is live for three ticks', async () => withEnv({ TENX_HOME: home }, async () => {
     await engine.setConfig('persistence.single_consumer', 'true');
     resetWriteSwitches();
     await engine.executeRaw('DELETE FROM persistence_consumers');
@@ -287,7 +287,7 @@ describe.skipIf(!hasDatabase())('two consumers on one host (Postgres, #6317)', (
     } finally { await waiter.stop(); await heartbeat.stop(); }
   }), 60_000);
 
-  test('GST-4230: a serve restart inside the grace hands over with no promotion; an autopilot under the operator pause never promotes', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('GST-4230: a serve restart inside the grace hands over with no promotion; an autopilot under the operator pause never promotes', async () => withEnv({ TENX_HOME: home }, async () => {
     await engine.setConfig('persistence.single_consumer', 'true');
     resetWriteSwitches();
     await disposePersistenceConsumer(engine);
@@ -321,7 +321,7 @@ describe.skipIf(!hasDatabase())('two consumers on one host (Postgres, #6317)', (
       heartbeat = serveAs(process.pid + 300_002, 'serve-lapsing');
       await heartbeat.renew();
       setClaimOwnerForTest({ ...originalOwner, kind: 'autopilot' });
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(marker, 'Paused by the operator for an upgrade\n');
       const resident = startPersistenceConsumer(engine, { engine: 'postgres' }) as WaiterOnlyConsumer;
       await waitFor(async () => resident.mode === 'waiter_only', { timeoutMs: 30_000, intervalMs: 50, label: 'the autopilot consumer defers to the serve' });

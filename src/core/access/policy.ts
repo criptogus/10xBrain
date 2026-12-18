@@ -5,8 +5,8 @@
  * append-only access_policy_revisions log of desired rulebooks, and the
  * applied rulebook in access_rules, which page writes stamp folder_rule_ids
  * from (migration v283). The store (`sources.config.access_store`, git or
- * database) only decides where desired revisions come from: `gbrain access rule`
- * on a database store, the committed `.gbrain/access.yml` on a git store
+ * database) only decides where desired revisions come from: `tenxbrain access rule`
+ * on a database store, the committed `.tenxbrain/access.yml` on a git store
  * (policy-git.ts). From there the lifecycle is the same:
  *
  *  - proposeRevision records the desired rulebook and installs the narrowing
@@ -15,7 +15,7 @@
  *    pass under the source lock restamps anything written meanwhile, and only
  *    then does the pending coverage go and the revision count as applied.
  *  - the widening part is held: the applied rules stay until
- *    applyApproved (`gbrain access apply --yes --expect <plan_hash>`) installs a
+ *    applyApproved (`tenxbrain access apply --yes --expect <plan_hash>`) installs a
  *    previewed revision; a plan hash over the desired and applied digests
  *    refuses `preview_changed` when either moved.
  *  - resume finishes an interrupted narrowing; it is idempotent and only ever
@@ -59,7 +59,7 @@ export interface ProposalResult {
   source_id: string;
   operation_id: string | null;
   revision: number | null;
-  /** applied: everything in force; recorded: the narrowing part is in force and a widening waits for gbrain access apply; pending: a narrowing is still being stamped (gbrain access resume finishes it); unchanged: the desired rulebook already matched. */
+  /** applied: everything in force; recorded: the narrowing part is in force and a widening waits for tenxbrain access apply; pending: a narrowing is still being stamped (tenxbrain access resume finishes it); unchanged: the desired rulebook already matched. */
   state: ProposalState;
   change_kind: Classification['kind'];
   changes: RuleChange[];
@@ -90,11 +90,11 @@ function toRevision(row: Record<string, unknown>): RevisionRow {
 /** The persisted store of a source, or null when it has never had a rule. Refuses an unknown source. */
 export async function readAccessStore(engine: Exec, sourceId: string): Promise<AccessStore | null> {
   const [row] = await engine.executeRaw<{ store: string | null }>(`SELECT config->>'access_store' AS store FROM sources WHERE id = $1`, [sourceId]);
-  if (!row) throw opError('unknown_source', `No source "${sourceId}".`, 'List sources with gbrain sources list.');
+  if (!row) throw opError('unknown_source', `No source "${sourceId}".`, 'List sources with tenxbrain sources list.');
   return row.store === 'git' || row.store === 'database' ? row.store : null;
 }
 
-/** Persists the store (set with the first rule, changed only by gbrain access rule migrate). */
+/** Persists the store (set with the first rule, changed only by tenxbrain access rule migrate). */
 export async function writeAccessStore(engine: Exec, sourceId: string, store: AccessStore): Promise<void> {
   await engine.executeRaw(`UPDATE sources SET config = jsonb_set(COALESCE(config, '{}'::jsonb), '{access_store}', to_jsonb($2::text)) WHERE id = $1`, [sourceId, store]);
 }
@@ -148,7 +148,7 @@ const sameRule = (a: FolderRule, b: FolderRule) => a.prefix === b.prefix && a.re
  */
 /** Refuses when row-level security keeps this database role from reading the folder access tables (they would read as empty). */
 async function requireReadableAccessState(engine: Exec): Promise<void> {
-  const [row] = await engine.executeRaw<{ unreadable: boolean }>('SELECT gbrain_access_state_unreadable() AS unreadable');
+  const [row] = await engine.executeRaw<{ unreadable: boolean }>('SELECT tenxbrain_access_state_unreadable() AS unreadable');
   if (row?.unreadable) {
     throw opError('permission_denied', 'This database role cannot read the folder access tables (row-level security hides them), so no folder rule was changed, applied or cleared.',
       'Run it as the owner of the access tables, or give this role the policies in docs/ENGINES.md ("Folder access tables").', { docs: 'docs/ENGINES.md#folder-access-tables' });
@@ -209,8 +209,8 @@ export async function restampSource(engine: BrainEngine, sourceId: string, opts:
   for (;;) {
     const [row] = await engine.executeRaw<{ last: number | null; scanned: number; changed: number }>(
       `WITH w AS (SELECT id FROM pages WHERE source_id = $1 AND id > $2 ORDER BY id LIMIT $3),
-        u AS (UPDATE pages p SET folder_rule_ids = gbrain_access_folder_rules(p.source_id, p.slug) FROM w
-              WHERE p.id = w.id AND p.folder_rule_ids IS DISTINCT FROM gbrain_access_folder_rules(p.source_id, p.slug) RETURNING p.id)
+        u AS (UPDATE pages p SET folder_rule_ids = tenxbrain_access_folder_rules(p.source_id, p.slug) FROM w
+              WHERE p.id = w.id AND p.folder_rule_ids IS DISTINCT FROM tenxbrain_access_folder_rules(p.source_id, p.slug) RETURNING p.id)
       SELECT (SELECT max(id) FROM w) AS last, (SELECT count(*) FROM w)::int AS scanned, (SELECT count(*) FROM u)::int AS changed`,
       [sourceId, after, batch]);
     if (!row || row.last === null || row.last === undefined) break;
@@ -222,8 +222,8 @@ export async function restampSource(engine: BrainEngine, sourceId: string, opts:
   await engine.transaction(async tx => {
     await lockSource(tx, sourceId);
     const changed = await tx.executeRaw<{ id: number }>(
-      `UPDATE pages SET folder_rule_ids = gbrain_access_folder_rules(source_id, slug)
-        WHERE source_id = $1 AND folder_rule_ids IS DISTINCT FROM gbrain_access_folder_rules(source_id, slug) RETURNING id`, [sourceId]);
+      `UPDATE pages SET folder_rule_ids = tenxbrain_access_folder_rules(source_id, slug)
+        WHERE source_id = $1 AND folder_rule_ids IS DISTINCT FROM tenxbrain_access_folder_rules(source_id, slug) RETURNING id`, [sourceId]);
     progress.pages_restamped += changed.length;
     await tx.executeRaw(`DELETE FROM access_pending_coverage WHERE source_id = $1 AND reason = 'pending'`, [sourceId]);
     await tx.executeRaw('UPDATE access_policy_revisions SET applied_at = now() WHERE source_id = $1 AND applied_at IS NULL', [sourceId]);
@@ -261,7 +261,7 @@ export async function proposeRevision(engine: BrainEngine, sourceId: string, des
     const latest = await getRevision(tx as BrainEngine, sourceId);
     if (meta.expectDesired !== undefined && (latest?.revision ?? 0) !== meta.expectDesired) {
       throw opError('preview_changed', `Source ${sourceId}'s folder rules changed since the preview (previewed revision ${meta.expectDesired}, now ${latest?.revision ?? 0}); nothing was written.`,
-        `Preview again (gbrain access rule list --source ${sourceId}) and rerun with the new --expect value.`);
+        `Preview again (tenxbrain access rule list --source ${sourceId}) and rerun with the new --expect value.`);
     }
     const current = await appliedRules(tx, sourceId);
     const cls = meta.approved ? { ...classifyRulebook(current, rules), target: rules, held: [] } : classifyRulebook(current, rules);
@@ -338,13 +338,13 @@ function planHash(sourceId: string, revision: number, desiredDigest: string, app
   return createHash('sha256').update(JSON.stringify({ sourceId, revision, desiredDigest, appliedDigest })).digest('hex').slice(0, 16);
 }
 
-/** What `gbrain access apply` would install: each held widening with the pages and members gaining access, and the plan hash binding it. */
+/** What `tenxbrain access apply` would install: each held widening with the pages and members gaining access, and the plan hash binding it. */
 export async function previewApply(engine: BrainEngine, sourceId: string, revision?: number): Promise<ApplyPreview> {
   const store = await readAccessStore(engine, sourceId);
   const current = await appliedRules(engine, sourceId);
   const appliedDigest = rulebookDigest(current);
   const desired = await getRevision(engine, sourceId, revision);
-  if (revision !== undefined && !desired) throw opError('not_found', `Source ${sourceId} has no folder-rule revision ${revision}.`, `List revisions with gbrain access rule history --source ${sourceId}.`);
+  if (revision !== undefined && !desired) throw opError('not_found', `Source ${sourceId} has no folder-rule revision ${revision}.`, `List revisions with tenxbrain access rule history --source ${sourceId}.`);
   const proposals = (await listRevisions(engine, sourceId, 200)).filter(r => !r.approved_at).reverse()
     .map(r => ({ revision: r.revision, change_kind: r.change_kind, proposed_by: r.proposed_by, created_at: r.created_at }));
   const base = { source_id: sourceId, store, applied_digest: appliedDigest, proposals };
@@ -392,7 +392,7 @@ export async function applyApproved(engine: BrainEngine, sourceId: string, opts:
     const hash = desired ? planHash(sourceId, desired.revision, desired.digest, rulebookDigest(current)) : null;
     if (!desired || hash !== opts.expect) {
       throw opError('preview_changed', `Source ${sourceId}'s folder rules changed since the preview (approved plan ${opts.expect}, current plan ${hash ?? 'none'}); nothing was applied.`,
-        `Preview again with gbrain access apply --source ${sourceId}${opts.revision ? ` --revision ${opts.revision}` : ''} and approve the new plan_hash.`);
+        `Preview again with tenxbrain access apply --source ${sourceId}${opts.revision ? ` --revision ${opts.revision}` : ''} and approve the new plan_hash.`);
     }
     const cls = classifyRulebook(current, desired.rules);
     const needs = await installRulebook(tx, sourceId, desired.rules, desired.revision, actor);
@@ -449,7 +449,7 @@ export async function policyStatus(engine: BrainEngine, sourceId: string, operat
   return status;
 }
 
-/** A new idempotency key for one rule edit (printed so a lost reply can be reconciled with gbrain access rule status --operation). */
+/** A new idempotency key for one rule edit (printed so a lost reply can be reconciled with tenxbrain access rule status --operation). */
 export function newOperationId(): string {
   return `acc_${randomUUID()}`;
 }

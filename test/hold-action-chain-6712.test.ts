@@ -2,7 +2,7 @@
  * #6712 PR 2 (L4): every hold code's printed exit, driven the way an agent drives it under AGENT_OPERATOR_v1.
  *
  * Protects: for each of the 13 Git hold codes on master plus `file_drift`, a real managed sync of a fixture holds the
- * file; the agent reads `gbrain sync status --source <id> --json` and then either
+ * file; the agent reads `tenxbrain sync status --source <id> --json` and then either
  *  - relays the one decision sentence: the hold `needs_human`, `next.user_message` carries its `human_reason` (one
  *    sentence), and the first printed step writes nothing; or
  *  - runs the hold's fix chain step by step (`next: run` only; a repair preview, then the apply command it printed,
@@ -54,11 +54,11 @@ import { waitFor } from './helpers/wait-for.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-hold-chain-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-hold-chain-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: 'sk-test-not-used', VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, GBRAIN_EMBEDDING_MULTIMODAL: undefined };
-const REGRESSION_HOLD = { GBRAIN_SYNC_PARSER_REGRESSION: 'hold' };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: 'sk-test-not-used', VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, TENX_EMBEDDING_MULTIMODAL: undefined };
+const REGRESSION_HOLD = { TENX_SYNC_PARSER_REGRESSION: 'hold' };
 const CONFIG = ['sync.write_through', 'sync.exclude', 'content_sanity.junk_disposition', 'write_gate.external_mode'];
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, 'commit', '-qm', message); };
@@ -67,8 +67,8 @@ const LONG = Array.from({ length: 40 }, (_, i) => `Line ${i} of a long synthetic
 const long = (title: string) => note(title, LONG);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const FOLDED = '---\ntitle: alice-example first line\nalice-example second line\n---\nA synthetic post.\n';
-const TAKES = (who: string) => `---\ntitle: Holder\n---\nA synthetic page.\n\n<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n`
-  + `| 1 | Synthetic take | take | ${who} | 0.7 | 2026-01 | chat |\n<!--- gbrain:takes:end -->\n`;
+const TAKES = (who: string) => `---\ntitle: Holder\n---\nA synthetic page.\n\n<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n`
+  + `| 1 | Synthetic take | take | ${who} | 0.7 | 2026-01 | chat |\n<!--- tenxbrain:takes:end -->\n`;
 
 beforeAll(async () => {
   if (backends.includes('pglite')) { const engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); engines.push(engine); }
@@ -85,7 +85,7 @@ async function managed(engine: BrainEngine, files: Record<string, string | Buffe
   mkdirSync(root, { recursive: true }); git(root, 'init', '-q');
   git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
   // Git target effects (a repair's commit) run only in a durability-hardened checkout.
-  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
   const write = (path: string, content: string | Buffer) => { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); };
   for (const [path, content] of Object.entries(files)) write(path, content);
   commit(root, 'fixture');
@@ -102,7 +102,7 @@ async function managed(engine: BrainEngine, files: Record<string, string | Buffe
 async function each(run: (engine: BrainEngine) => Promise<void>) {
   await withEnv(env, async () => {
     for (const engine of engines) {
-      // A printed plain `gbrain sync` embeds: the transport answers locally, so no provider is called.
+      // A printed plain `tenxbrain sync` embeds: the transport answers locally, so no provider is called.
       __setEmbedTransportForTests((async (args: { values: unknown[] }) => ({ embeddings: args.values.map(() => Array.from({ length: 1536 }, () => 0.01)) })) as never);
       try { await run(engine); }
       finally { __setEmbedTransportForTests(null); installFaultHook(undefined); await disposePersistenceConsumer(engine); for (const key of CONFIG) await engine.unsetConfig(key); }
@@ -121,9 +121,9 @@ const oneSentence = (text: string) => /[.!?]$/.test(text) && !/[.!?]\s+[A-Z]/.te
 
 class CliExit extends Error { constructor(readonly code: number) { super(`process.exit(${code})`); } }
 
-/** Runs one printed gbrain argv in process through the entry point the CLI dispatches it to; stdout and the exit code. */
+/** Runs one printed tenxbrain argv in process through the entry point the CLI dispatches it to; stdout and the exit code. */
 async function cli(engine: BrainEngine, argv: string[]): Promise<{ out: string; err: string; exit: number }> {
-  expect(argv[0]).toBe('gbrain');
+  expect(argv[0]).toBe('tenxbrain');
   const [verb, ...rest] = argv.slice(1);
   const out: string[] = [], err: string[] = [];
   const spies = [spyOn(console, 'log').mockImplementation((...parts: unknown[]) => { out.push(parts.map(String).join(' ')); }),
@@ -169,7 +169,7 @@ type Outcome = { ran: string[] } & ({ outcome: 'cleared' | 'still_held' } | { ou
 
 /** The agent: read status; relay a person's decision, or run the hold's chain and report whether the hold cleared. */
 async function agent(engine: BrainEngine, sourceId: string, path: string): Promise<Outcome & { hold: Hold }> {
-  const status = JSON.parse((await cli(engine, ['gbrain', 'sync', 'status', '--source', sourceId, '--json'])).out) as { holds: Hold[]; needs_human: boolean; next: Step | null };
+  const status = JSON.parse((await cli(engine, ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'])).out) as { holds: Hold[]; needs_human: boolean; next: Step | null };
   const hold = status.holds.find(item => item.path === path)!;
   expect(hold).toBeDefined();
   const ran: string[] = [];
@@ -228,8 +228,8 @@ test('invalid_frontmatter: the preview, then its hash-bound apply, clears the ho
   await s.sync();
   expect(await s.held()).toEqual([{ path: 'notes/folded.md', code: 'invalid_frontmatter' }]);
   const result = await agent(engine, s.id, 'notes/folded.md');
-  expect(result.ran[0]).toBe(`gbrain repair frontmatter --source ${s.id} --include-ambiguous`);
-  expect(result.ran[1]).toMatch(new RegExp(`^gbrain repair frontmatter --source ${s.id} --include-ambiguous --apply --expect \\S+ --yes$`));
+  expect(result.ran[0]).toBe(`tenxbrain repair frontmatter --source ${s.id} --include-ambiguous`);
+  expect(result.ran[1]).toMatch(new RegExp(`^tenxbrain repair frontmatter --source ${s.id} --include-ambiguous --apply --expect \\S+ --yes$`));
   expect(result.outcome).toBe('cleared');
 }), 180_000);
 
@@ -247,7 +247,7 @@ test('rename_held: re-binding the rename to the current page clears the hold', (
   await s.sync();
   expect(await s.held()).toEqual([{ path: 'notes/y.md', code: 'rename_held' }]);
   const result = await agent(engine, s.id, 'notes/y.md');
-  expect(result.ran[0]).toBe(`gbrain repair frontmatter --source ${s.id} --include-ambiguous`);
+  expect(result.ran[0]).toBe(`tenxbrain repair frontmatter --source ${s.id} --include-ambiguous`);
   expect(result.outcome).toBe('cleared');
   expect((await engine.getPage('notes/y', { sourceId: s.id }))?.id).toBe(x.id);
 }), 180_000);
@@ -257,7 +257,7 @@ test('frontmatter_slug_conflict: the content lane preview for the file, then its
   await s.sync();
   expect(await s.held()).toEqual([{ path: 'notes/stray.md', code: 'frontmatter_slug_conflict' }]);
   const result = await agent(engine, s.id, 'notes/stray.md');
-  expect(result.ran[0]).toBe(`gbrain repair content --source ${s.id} --only notes/stray.md`);
+  expect(result.ran[0]).toBe(`tenxbrain repair content --source ${s.id} --only notes/stray.md`);
   expect(result.outcome).toBe('cleared');
 }), 180_000);
 
@@ -266,7 +266,7 @@ test('invalid_fence: the file\'s fence repair preview, then its apply, resolves 
   await s.sync();
   expect(await s.held()).toEqual([{ path: 'people/holder.md', code: 'invalid_fence' }]);
   const result = await agent(engine, s.id, 'people/holder.md');
-  expect(result.ran[0]).toBe(`gbrain repair fences --source ${s.id} --only people/holder.md`);
+  expect(result.ran[0]).toBe(`tenxbrain repair fences --source ${s.id} --only people/holder.md`);
   expect(result.outcome).toBe('cleared');
 }), 180_000);
 
@@ -282,7 +282,7 @@ test('worktree_dirty: once the editor commits, unblock schedules the file and th
   commit(s.root, 'the editor commits');
   const result = await agent(engine, s.id, 'notes/b.md');
   // #6712 PR 4b: the pass that held b converged and closed its opt-out episode, so the printed sync carries no inherited flags.
-  expect(result.ran).toEqual([`gbrain sync unblock --source ${s.id} --apply --json`, `gbrain sync --source ${s.id} --no-pull`]);
+  expect(result.ran).toEqual([`tenxbrain sync unblock --source ${s.id} --apply --json`, `tenxbrain sync --source ${s.id} --no-pull`]);
   expect(result.outcome).toBe('cleared');
   expect((await engine.getPage('notes/b', { sourceId: s.id }))?.compiled_truth).toContain('A private edit still in progress.');
 }), 180_000);
@@ -330,21 +330,21 @@ test('preparation_stalled: writer status, retry-held and the stored sync clear t
   installFaultHook(undefined);
   expect(await s.held()).toEqual([{ path: 'notes/stalled.md', code: 'preparation_stalled' }]);
   const result = await agent(engine, s.id, 'notes/stalled.md');
-  expect(result.ran.slice(0, 2)).toEqual([`gbrain sources writer status --source ${s.id} --json`, `gbrain sources retry-held ${s.id}`]);
-  expect(result.ran[2]).toStartWith(`gbrain sync --source ${s.id}`);
+  expect(result.ran.slice(0, 2)).toEqual([`tenxbrain sources writer status --source ${s.id} --json`, `tenxbrain sources retry-held ${s.id}`]);
+  expect(result.ran[2]).toStartWith(`tenxbrain sync --source ${s.id}`);
   expect(result.outcome).toBe('cleared');
 }), 180_000);
 
 test('managed_image_sync_unsupported: never escalates and is nobody\'s next step; the user\'s exclude decision clears it', () => each(async engine => {
   const s = await managed(engine, { 'notes/a.md': note('A'), 'images/photo.png': PNG });
   await s.sync();
-  // Multimodal is off, so the image is not an entry; a gbrain that held images at freeze left this hold.
+  // Multimodal is off, so the image is not an entry; a tenxbrain that held images at freeze left this hold.
   const [source] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation::text AS incarnation FROM sources WHERE id=$1', [s.id]);
   await writeGitHold(engine, { source_id: s.id, incarnation: source!.incarnation, path: 'images/photo.png', source_path: 'images/photo.png', slug: 'images/photo.png', page_id: null,
-    code: 'managed_image_sync_unsupported', message: 'images/photo.png is an image, and managed sync imports images only with GBRAIN_EMBEDDING_MULTIMODAL=true.', upstream_version: sha256(PNG.toString('utf8')),
+    code: 'managed_image_sync_unsupported', message: 'images/photo.png is an image, and managed sync imports images only with TENX_EMBEDDING_MULTIMODAL=true.', upstream_version: sha256(PNG.toString('utf8')),
     observed_at: new Date().toISOString(), run_id: null, mode: 'managed', meta: { recovery_version: 1, blob_oid: git(s.root, 'rev-parse', 'HEAD:images/photo.png') } });
   expect(await s.held()).toEqual([{ path: 'images/photo.png', code: 'managed_image_sync_unsupported' }]);
-  const status = JSON.parse((await cli(engine, ['gbrain', 'sync', 'status', '--source', s.id, '--json'])).out) as { needs_human: boolean; next: unknown };
+  const status = JSON.parse((await cli(engine, ['tenxbrain', 'sync', 'status', '--source', s.id, '--json'])).out) as { needs_human: boolean; next: unknown };
   expect(status).toMatchObject({ needs_human: false, next: null });
   const result = await agent(engine, s.id, 'images/photo.png');
   expect(result.hold).toMatchObject({ needs_human: false, safe_actions: ['none'], fix: { next: 'tell_user_to_run', actor: 'user' } });
@@ -352,7 +352,7 @@ test('managed_image_sync_unsupported: never escalates and is nobody\'s next step
   expect((result as { message: string }).message).toContain('sync.exclude');
   // The user decides to leave images out: the next sync releases the hold although no commit changed anything.
   await engine.setConfig('sync.exclude', 'images/photo.png');
-  expect((await cli(engine, ['gbrain', 'sync', '--source', s.id, '--no-pull'])).exit).toBe(0);
+  expect((await cli(engine, ['tenxbrain', 'sync', '--source', s.id, '--no-pull'])).exit).toBe(0);
   expect(await s.held()).toEqual([]);
 }), 180_000);
 
@@ -373,7 +373,7 @@ test('file_drift: a person picks the side of a page that moved on both sides; th
   expect((await engine.getPage('notes/a', { sourceId: s.id }))?.compiled_truth).toContain('The database-only edit.');
   const asked = await agent(engine, s.id, 'notes/a.md');
   expect(expectAsked(asked)).toContain('a person chooses which version wins');
-  expect(asked.hold.fix.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', s.id, '--slug', 'notes/a', '--prefer', 'database']);
+  expect(asked.hold.fix.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', s.id, '--slug', 'notes/a', '--prefer', 'database']);
   // The person keeps the database version: the agent runs the printed chain.
   const ran: string[] = [];
   const preview = JSON.parse((await cli(engine, asked.hold.fix.argv!)).out) as { results: Array<{ apply_command: string }> };
@@ -433,15 +433,15 @@ test('file_too_large, content_rejected, write_gate_rejected, purged_content and 
   s.write('notes/regressed.md', FOLDED);
   await engine.executeRaw(`UPDATE op_checkpoints SET completed_keys=jsonb_set(completed_keys,'{0,raw_sha256}',to_jsonb($3::text)) WHERE op=$1 AND fingerprint LIKE $2`,
     [SYNC_IMPORT_PROVENANCE_OP, `${s.id}:%:${(await engine.getPage('notes/regressed', { sourceId: s.id }))!.id}`, sha256(FOLDED)]);
-  // #6712 PR 2: the parser-regression policy is the syncing process's GBRAIN_SYNC_PARSER_REGRESSION (sync.parser_regression is retired).
+  // #6712 PR 2: the parser-regression policy is the syncing process's TENX_SYNC_PARSER_REGRESSION (sync.parser_regression is retired).
   commit(s.root, 'copy and regress');
   await withEnv(REGRESSION_HOLD, () => s.sync());
   const expected: Record<string, [string, string]> = {
     'notes/big.md': ['file_too_large', 'over the page size limit'],
     'notes/junk.md': ['content_rejected', 'content-sanity gate'],
     'notes/vendor.md': ['write_gate_rejected', 'write_gate.external_mode=reject'],
-    'notes/leaked-copy.md': ['purged_content', 'gbrain pages unpurge'],
-    'notes/regressed.md': ['parser_regression', 'Report the file and gbrain version'],
+    'notes/leaked-copy.md': ['purged_content', 'tenxbrain pages unpurge'],
+    'notes/regressed.md': ['parser_regression', 'Report the file and tenxbrain version'],
   };
   expect(Object.fromEntries((await s.held()).map(hold => [hold.path, hold.code as string]))).toEqual(Object.fromEntries(Object.entries(expected).map(([path, [code]]) => [path, code])));
   for (const [path, [, says]] of Object.entries(expected)) expect(expectAsked(await agent(engine, s.id, path))).toContain(says);
@@ -453,7 +453,7 @@ test('file_too_large, content_rejected, write_gate_rejected, purged_content and 
   // The user's other exits are a setting or a tombstone, not a commit: each clears its hold on the next sync.
   await engine.setConfig('write_gate.external_mode', 'quarantine');
   await engine.setConfig('content_sanity.junk_disposition', 'quarantine');
-  expect((await cli(engine, ['gbrain', 'pages', 'unpurge', 'notes/leaked', '--source', s.id])).exit).toBe(0);
+  expect((await cli(engine, ['tenxbrain', 'pages', 'unpurge', 'notes/leaked', '--source', s.id])).exit).toBe(0);
   await withEnv(REGRESSION_HOLD, () => s.sync());
   expect(await s.held()).toEqual([{ path: 'notes/regressed.md', code: 'parser_regression' }]);
   expect(await engine.getPage('notes/vendor', { sourceId: s.id })).not.toBeNull();

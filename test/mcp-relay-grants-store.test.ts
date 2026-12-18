@@ -28,12 +28,12 @@ import {
   ScopedAttemptBudget,
 } from '../src/mcp/scope-middleware.ts';
 
-const L1_PREFIX = 'gbrain_l1_';
+const L1_PREFIX = 'tenxbrain_l1_';
 const tmpDirs: string[] = [];
 const openStores: RelayStore[] = [];
 
 function makeTmpDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-relay-l1-grants-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-l1-grants-'));
   tmpDirs.push(dir);
   return dir;
 }
@@ -76,7 +76,7 @@ describe('RelayStore hardened SQLite lifecycle, permissions, and isolation', () 
       allowed_source_ids: ['synth-botany'],
       ttl_ms: 120_000,
     });
-    expect(issued.token).toMatch(/^gbrain_l1_[0-9a-f]{64}$/);
+    expect(issued.token).toMatch(/^tenxbrain_l1_[0-9a-f]{64}$/);
     expect(issued.grant.grant_id).toMatch(/^[0-9a-f]{32}$/);
     expect(issued.grant.status).toBe('active');
 
@@ -278,7 +278,7 @@ describe('Fail-closed L1 secret scanning (B1a) and sanitized SECRET_BLOCKED audi
     // Normal shallow clean object passes
     expect(containsRelayL1Token({ namespace_id: 'ns1', allowed_source_ids: ['src-a'], count: 3 })).toBe(false);
 
-    // RelayStore.assertCleanPayload rejects depth-34 gbrain_l1_ with SECRET_BLOCKED
+    // RelayStore.assertCleanPayload rejects depth-34 tenxbrain_l1_ with SECRET_BLOCKED
     const store = trackStore(createRelayStore({ dbPath: ':memory:' }));
     let blocked = false;
     try {

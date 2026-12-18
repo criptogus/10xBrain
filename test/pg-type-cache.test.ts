@@ -24,16 +24,16 @@ const KEY = '23,25SELECT id FROM pages WHERE source_id=$1 AND slug=$2';
 afterEach(() => _resetSharedParameterTypesForTests());
 
 async function withHome<T>(body: (home: string) => Promise<T> | T): Promise<T> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-type-cache-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-type-cache-'));
   try {
-    return await withEnv({ GBRAIN_HOME: home, GBRAIN_PG_TYPE_CACHE: undefined, GBRAIN_PG_TYPE_CACHE_PERSIST: undefined }, () => body(home));
+    return await withEnv({ TENX_HOME: home, TENX_PG_TYPE_CACHE: undefined, TENX_PG_TYPE_CACHE_PERSIST: undefined }, () => body(home));
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
 }
 
 function cacheFiles(home: string): string[] {
-  const dir = join(home, '.gbrain', 'cache', 'pg-types');
+  const dir = join(home, '.tenxbrain', 'cache', 'pg-types');
   return existsSync(dir) ? readdirSync(dir).map(name => join(dir, name)) : [];
 }
 
@@ -79,17 +79,17 @@ test('a different server version or schema version ignores and then replaces the
   expect(processRun(['160004', '113'])).toEqual({ loaded: 0, before: undefined });
 }));
 
-test('with no schema version (a database gbrain has not initialized) nothing is loaded or saved', () => withHome(home => {
+test('with no schema version (a database tenxbrain has not initialized) nothing is loaded or saved', () => withHome(home => {
   processRun(['160004', null as unknown as string], [25, 25]);
   expect(cacheFiles(home)).toEqual([]);
 }));
 
-test('GBRAIN_PG_TYPE_CACHE_PERSIST=0 keeps the types in this process', () => withHome(async home => {
-  await withEnv({ GBRAIN_PG_TYPE_CACHE_PERSIST: '0' }, () => processRun(['160004', '112'], [25, 25]));
+test('TENX_PG_TYPE_CACHE_PERSIST=0 keeps the types in this process', () => withHome(async home => {
+  await withEnv({ TENX_PG_TYPE_CACHE_PERSIST: '0' }, () => processRun(['160004', '112'], [25, 25]));
   expect(cacheFiles(home)).toEqual([]);
 }));
 
-test('GBRAIN_PG_TYPE_CACHE=0 turns sharing off entirely', () => withEnv({ GBRAIN_PG_TYPE_CACHE: '0' }, () => {
+test('TENX_PG_TYPE_CACHE=0 turns sharing off entirely', () => withEnv({ TENX_PG_TYPE_CACHE: '0' }, () => {
   expect(sharedParameterTypes(URL_A)).toBe(false);
 }));
 

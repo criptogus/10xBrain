@@ -41,7 +41,7 @@
  * 5e-6, other scores 2e-6). Rows may change order only among rows whose scores
  * are within tolerance. Statement counts per call are reported as deltas.
  *
- * Isolation: temporary GBRAIN_HOME, provider keys removed, the stub embedder
+ * Isolation: temporary TENX_HOME, provider keys removed, the stub embedder
  * and reranker from bench-refactor-wave-1, fetch disabled, TZ=UTC.
  */
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -95,11 +95,11 @@ async function adminSql(admin: string) {
 /** A private copy of the template for one pass; returns where to open it and how to drop it. */
 async function restoreClone(m: TemplateManifest): Promise<{ target: string; drop: () => Promise<void> }> {
   if (m.engine === 'pglite') {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-parity-clone-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-parity-clone-'));
     cpSync(m.data_dir!, join(dir, 'brain.pglite'), { recursive: true });
     return { target: join(dir, 'brain.pglite'), drop: async () => rmSync(dir, { recursive: true, force: true }) };
   }
-  const name = `gbrain_parity_clone_${randomBytes(4).toString('hex')}`;
+  const name = `tenxbrain_parity_clone_${randomBytes(4).toString('hex')}`;
   const sql = await adminSql(m.admin_url!);
   try { await sql.unsafe(`CREATE DATABASE ${name} TEMPLATE ${m.database}`); } finally { await sql.end(); }
   return {
@@ -126,17 +126,17 @@ async function withRealFetch<T>(fn: () => Promise<T> | T): Promise<T> {
 }
 
 function isolateProcess(home: string): void {
-  for (const key of [...PROVIDER_KEYS, 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_PGLITE_SNAPSHOT', 'GBRAIN_PREPARE', 'GBRAIN_SOURCE']) delete process.env[key];
+  for (const key of [...PROVIDER_KEYS, 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_PGLITE_SNAPSHOT', 'TENX_PREPARE', 'TENX_SOURCE']) delete process.env[key];
   Object.assign(process.env, {
-    HOME: home, GBRAIN_HOME: home, XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, '.local/share'),
-    GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_UPDATE_CHECK: '1', GBRAIN_MODEL_DISCOVERY: 'off', TZ: 'UTC',
+    HOME: home, TENX_HOME: home, XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, '.local/share'),
+    TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_UPDATE_CHECK: '1', TENX_MODEL_DISCOVERY: 'off', TZ: 'UTC',
   });
 }
 
 async function installStubs(): Promise<number> {
   const { DEFAULT_EMBEDDING_DIMENSIONS, DEFAULT_EMBEDDING_MODEL } = await import('../../src/core/ai/defaults.ts');
-  mkdirSync(join(process.env.GBRAIN_HOME!, '.gbrain'), { recursive: true });
-  writeFileSync(join(process.env.GBRAIN_HOME!, '.gbrain', 'config.json'),
+  mkdirSync(join(process.env.TENX_HOME!, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(process.env.TENX_HOME!, '.tenxbrain', 'config.json'),
     JSON.stringify({ embedding_model: DEFAULT_EMBEDDING_MODEL, embedding_dimensions: DEFAULT_EMBEDDING_DIMENSIONS }));
   const gw = await import('../../src/core/ai/gateway.ts');
   gw.configureGateway({ embedding_model: DEFAULT_EMBEDDING_MODEL, embedding_dimensions: DEFAULT_EMBEDDING_DIMENSIONS, env: { VOYAGE_API_KEY: 'bench-stub-not-a-key' } });
@@ -224,21 +224,21 @@ function fixturePages(): FixturePage[] {
 }
 
 async function buildTemplate(): Promise<void> {
-  const out = resolve(arg('--out') ?? join(tmpdir(), `gbrain-parity-template-${randomBytes(3).toString('hex')}`));
+  const out = resolve(arg('--out') ?? join(tmpdir(), `tenxbrain-parity-template-${randomBytes(3).toString('hex')}`));
   const kind = (arg('--engine') ?? 'pglite') as 'pglite' | 'postgres';
   const pages = Number(arg('--pages') ?? 400);
   if (existsSync(join(out, 'template.json'))) throw new Error(`parity: ${out} already holds a template`);
   mkdirSync(out, { recursive: true });
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-parity-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-parity-home-'));
   isolateProcess(home);
   const dims = await installStubs();
   const m: TemplateManifest = { engine: kind, pages, dims, built_by: gitHead() };
   let target: string;
   if (kind === 'pglite') { m.data_dir = join(out, 'brain.pglite'); target = m.data_dir; }
   else {
-    m.admin_url = arg('--admin-url') ?? process.env.GBRAIN_PARITY_ADMIN_URL;
+    m.admin_url = arg('--admin-url') ?? process.env.TENX_PARITY_ADMIN_URL;
     if (!m.admin_url) throw new Error('parity: --admin-url is required for postgres');
-    m.database = `gbrain_parity_tmpl_${randomBytes(4).toString('hex')}`;
+    m.database = `tenxbrain_parity_tmpl_${randomBytes(4).toString('hex')}`;
     const sql = await adminSql(m.admin_url);
     try { await sql.unsafe(`CREATE DATABASE ${m.database}`); } finally { await sql.end(); }
     target = dbUrl(m.admin_url, m.database);
@@ -280,7 +280,7 @@ async function buildTemplate(): Promise<void> {
         [`[${stubVector(text, dims).join(',')}]`, DEFAULT_EMBEDDING_MODEL, id]);
     }
     for (const f of savedFactFixtures()) {
-      await engine.insertFact({ // gbrain-allow-direct-insert: bench fixture brain, built once and cloned per pass
+      await engine.insertFact({ // tenxbrain-allow-direct-insert: bench fixture brain, built once and cloned per pass
         fact: f.fact, entity_slug: f.entity_slug ?? null, kind: 'fact', visibility: f.visibility ?? 'world', source: 'mcp:extract_facts',
         valid_from: FIXED_DAY(f.day), expired_at: f.expired ? FIXED_DAY(f.day + 1) : null,
         embedding: Float32Array.from(stubVector(f.fact, dims)), embedding_model: DEFAULT_EMBEDDING_MODEL,
@@ -401,12 +401,12 @@ export function normalizeResponse(result: { content: Array<{ text: string }>; _m
     blocks.push(normalizeValue(p, answerIds));
   }
   let meta = result._meta ? normalizeValue(result._meta, answerIds) as Record<string, unknown> : null;
-  if (meta && Array.isArray(meta.gbrain_notices)) {
-    const notices = meta.gbrain_notices as unknown[];
+  if (meta && Array.isArray(meta.tenxbrain_notices)) {
+    const notices = meta.tenxbrain_notices as unknown[];
     const keep = notices.filter(n => !DISCLOSURE.test(JSON.stringify(n)));
     for (const n of notices) if (!keep.includes(n)) disclosures.push(JSON.stringify(n));
-    const { gbrain_notices: _all, ...rest } = meta;
-    meta = keep.length || notices.length === 0 ? { ...rest, gbrain_notices: keep } : rest;
+    const { tenxbrain_notices: _all, ...rest } = meta;
+    meta = keep.length || notices.length === 0 ? { ...rest, tenxbrain_notices: keep } : rest;
   }
   return { blocks, meta, disclosures, is_error: result.isError === true };
 }
@@ -517,7 +517,7 @@ async function maybeDelay(m: TemplateManifest, target: string, rttMs: number): P
   const { startHarness } = await import('./managed-sync-catchup-lib.ts');
   const proxyPort = 20000 + Math.floor(Math.random() * 20000);
   const harness = await withRealFetch(async () => {
-    const h = await startHarness({ pgPort: 0, proxyPort, apiPort: Number(process.env.GBRAIN_PARITY_TOXI_API ?? 8474), adminUrl: m.admin_url, keep: true });
+    const h = await startHarness({ pgPort: 0, proxyPort, apiPort: Number(process.env.TENX_PARITY_TOXI_API ?? 8474), adminUrl: m.admin_url, keep: true });
     await h.setRtt(rttMs);
     return h;
   });
@@ -570,7 +570,7 @@ async function runPassChild(): Promise<void> {
 
 /** Runs one child (a fresh process) and reads its result file. */
 function runChild(args: string[]): unknown {
-  const result = join(mkdtempSync(join(tmpdir(), 'gbrain-parity-result-')), 'result.json');
+  const result = join(mkdtempSync(join(tmpdir(), 'tenxbrain-parity-result-')), 'result.json');
   const r = spawnSync(process.execPath, [import.meta.path, ...args, '--result', result], {
     cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: process.env,
   });
@@ -793,8 +793,8 @@ function contention(): void {
 if (import.meta.main) {
   const cmd = process.argv[2];
   if (cmd === 'child' || cmd === 'contention-child') {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-parity-child-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-parity-child-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     isolateProcess(home);
     try { await (cmd === 'child' ? runPassChild() : contentionChild()); } finally { rmSync(home, { recursive: true, force: true }); }
     process.exit(0);

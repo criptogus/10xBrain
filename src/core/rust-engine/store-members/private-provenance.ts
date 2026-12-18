@@ -25,7 +25,7 @@
  * `ownerOnly` names that form, and a text that holds neither refuses. The canonical records are non-owner records, so
  * the part always applies; an owner caller renders other text and refuses.
  *
- * The concept-input test is rendered either inline or as a call of `gbrain_concept_inputs_private` (migration v311),
+ * The concept-input test is rendered either inline or as a call of `tenxbrain_concept_inputs_private` (migration v311),
  * by the schema version the context carries. The two forms are the same test, so the comparison reads both as one.
  */
 import { ownerOnlyPageSql } from '../../access/owner-only.ts';
@@ -54,7 +54,7 @@ import type { RetirementPrivacy } from '../../engine-sql/entity-reads.ts';
 import type { StoreBrain } from '../store.ts';
 import { refuseMember, storeCall } from './common.ts';
 
-/** The policy flags the store reads (`PrivacyPolicy` in rust/crates/gbrain-store/src/facts/privacy.rs). */
+/** The policy flags the store reads (`PrivacyPolicy` in rust/crates/tenxbrain-store/src/facts/privacy.rs). */
 export interface StorePrivacyPolicy {
   honorAliases: boolean;
   entityPrivacy: boolean;
@@ -262,9 +262,9 @@ export async function callerTiers(brain: StoreBrain, excludePrivate: unknown, ti
  * handle per process. A failed read fails closed for that call only and is retried on the next: a transient
  * failure never pins the store as a copy.
  */
-const NATIVE_FLAG = Symbol.for('gbrain.rust-engine.nativeStore');
-const SEED_GENERATION = Symbol.for('gbrain.rust-engine.seedGeneration');
-const NATIVE_ROOT = Symbol.for('gbrain.rust-engine.nativeRoot');
+const NATIVE_FLAG = Symbol.for('tenxbrain.rust-engine.nativeStore');
+const SEED_GENERATION = Symbol.for('tenxbrain.rust-engine.seedGeneration');
+const NATIVE_ROOT = Symbol.for('tenxbrain.rust-engine.nativeRoot');
 /**
  * A transaction's Brain resolves its native flags on the root store that owns the data (rust-engine.ts binds it at
  * transaction open). The binding rides on the handle itself (a hidden property, no module-level collection), the

@@ -19,13 +19,13 @@
  * A SyncRun value is a variable or parameter annotated `SyncRun` or
  * initialized from `createSyncRun(...)`, or any binding named `run`.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture root).
+ * Seam: TENX_GUARD_ROOT (fixture root).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const DIR = 'src/commands/sync';
 const TYPE_FILE = `${DIR}/sync-run.ts`;
 const SEE = 'docs/TESTING.md#syncrun-state-guard';

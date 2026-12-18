@@ -59,7 +59,7 @@ describe('sync working-tree drift (untracked gap)', () => {
     await engine.initSchema();
     await runSources(engine, ['add', SOURCE_ID, '--no-federated']);
 
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-wtree-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-wtree-'));
     execSync('git init', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });

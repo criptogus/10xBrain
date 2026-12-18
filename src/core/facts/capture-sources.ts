@@ -51,6 +51,6 @@ export async function assertAmbientCaptureAdmissible(engine: BrainEngine, source
     `memory.auto_writeback no longer allows the ${lane} capture lane (${decision.reason}), so facts extracted from captured session text were dropped before admission. Nothing needs to be done: this is the off switch working. Explicit remember and extract_facts calls are unaffected.`,
     {
       reason: decision.reason,
-      fix: readFix('Shows the setting and which capture lanes it stops, read-only.', { argv: ['gbrain', 'config', 'get', 'memory.auto_writeback'] }),
+      fix: readFix('Shows the setting and which capture lanes it stops, read-only.', { argv: ['tenxbrain', 'config', 'get', 'memory.auto_writeback'] }),
     });
 }

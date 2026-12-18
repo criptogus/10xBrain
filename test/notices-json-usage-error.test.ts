@@ -1,5 +1,5 @@
 /**
- * Regression test for #12077: `gbrain notices` missing/invalid argument paths
+ * Regression test for #12077: `tenxbrain notices` missing/invalid argument paths
  * emit a structured JSON usage error envelope under `--json` while preserving
  * explicit help, human output, and valid JSON subcommands.
  */
@@ -16,20 +16,20 @@ let tmpHome: string;
 function runNotices(args: string[]) {
   return spawnSync('bun', ['run', 'src/cli.ts', 'notices', ...args], {
     cwd: REPO_ROOT,
-    env: { ...process.env, GBRAIN_HOME: tmpHome, NODE_ENV: 'production' },
+    env: { ...process.env, TENX_HOME: tmpHome, NODE_ENV: 'production' },
     encoding: 'utf8',
   });
 }
 
 beforeEach(() => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-notices-usage-test-'));
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-notices-usage-test-'));
 });
 
 afterEach(() => {
   rmSync(tmpHome, { recursive: true, force: true });
 });
 
-describe('gbrain notices --json usage errors (#12077)', () => {
+describe('tenxbrain notices --json usage errors (#12077)', () => {
   const invalidJsonCases: Array<{ label: string; args: string[]; messageMatch: RegExp }> = [
     { label: 'missing subcommand', args: ['--json'], messageMatch: /missing notices subcommand/i },
     { label: 'missing week1 action', args: ['week1', '--json'], messageMatch: /missing week1 action/i },
@@ -48,13 +48,13 @@ describe('gbrain notices --json usage errors (#12077)', () => {
       const doc = JSON.parse(res.stdout);
       expect(doc.error).toBe('invalid_params');
       expect(doc.code).toBe('invalid_params');
-      expect(doc.suggestion).toBe('Run: gbrain notices --help');
+      expect(doc.suggestion).toBe('Run: tenxbrain notices --help');
       expect(doc.class).toBe('caller');
       expect(doc.retryable).toBe(false);
       expect(doc.contract_version).toBe(1);
       expect(doc.message).toMatch(messageMatch);
       expect(res.stderr).toContain('Error [invalid_params]:');
-      expect(res.stderr).toContain('Fix: Run: gbrain notices --help');
+      expect(res.stderr).toContain('Fix: Run: tenxbrain notices --help');
     });
   }
 
@@ -63,7 +63,7 @@ describe('gbrain notices --json usage errors (#12077)', () => {
       const res = runNotices(args);
       expect(res.status).toBe(0);
       expect(res.stdout).toContain('Usage:');
-      expect(res.stdout).toContain('gbrain notices <mute|unmute> <code> [--json]');
+      expect(res.stdout).toContain('tenxbrain notices <mute|unmute> <code> [--json]');
     }
   });
 

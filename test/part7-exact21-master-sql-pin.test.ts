@@ -66,7 +66,7 @@ test('selectFactsReconcileDrain retains its master statements, predicates and bi
       LIMIT $4
      ON CONFLICT (page_id) DO UPDATE SET
        reconciled_revision = EXCLUDED.reconciled_revision, reconciled_at = EXCLUDED.reconciled_at,
-       outcome = EXCLUDED.outcome, attempted_revision = EXCLUDED.attempted_revision, attempted_at = EXCLUDED.attempted_at`, params: ['src', '%<!--- gbrain:facts:begin -->%', '%<!--- gbrain:facts:begin -->%', 10_000] });
+       outcome = EXCLUDED.outcome, attempted_revision = EXCLUDED.attempted_revision, attempted_at = EXCLUDED.attempted_at`, params: ['src', '%<!--- tenxbrain:facts:begin -->%', '%<!--- tenxbrain:facts:begin -->%', 10_000] });
   expect(calls[1]).toEqual({ text: `SELECT p.slug FROM pages p LEFT JOIN page_facts_reconcile r ON r.page_id = p.id
       WHERE p.source_id = $1 AND p.deleted_at IS NULL AND (r.page_id IS NULL OR r.reconciled_revision IS DISTINCT FROM p.knowledge_revision) AND NOT COALESCE(r.outcome = 'invalid' AND r.attempted_revision IS NOT DISTINCT FROM p.knowledge_revision, false)
       ORDER BY r.attempted_at ASC NULLS FIRST, p.id ASC
@@ -106,8 +106,8 @@ test('heldMoveDue retains its master rendered EXISTS and bind vector', async () 
   expect(calls).toEqual([{ text: `SELECT EXISTS (SELECT 1 FROM facts f WHERE f.source_id = $1
       AND f.source_markdown_slug IN (SELECT hp.slug FROM pages hp WHERE hp.source_id = $1 AND (hp.slug = 'memory/unattributed' OR hp.slug LIKE '%/memory/unattributed'))
       AND f.row_num IS NOT NULL AND f.dimension IS NULL AND f.entity_slug IS NOT NULL AND NOT (f.entity_slug = 'memory/unattributed' OR f.entity_slug LIKE '%/memory/unattributed')
-      AND (NOT COALESCE(gbrain_access_folder_rules(f.source_id, f.entity_slug), '{}') <@ COALESCE(gbrain_access_folder_rules(f.source_id, f.source_markdown_slug), '{}')
-        OR (gbrain_access_pending_covers(f.source_id, f.entity_slug) AND NOT gbrain_access_pending_covers(f.source_id, f.source_markdown_slug)))) AS due`, params: ['src'] }]);
+      AND (NOT COALESCE(tenxbrain_access_folder_rules(f.source_id, f.entity_slug), '{}') <@ COALESCE(tenxbrain_access_folder_rules(f.source_id, f.source_markdown_slug), '{}')
+        OR (tenxbrain_access_pending_covers(f.source_id, f.entity_slug) AND NOT tenxbrain_access_pending_covers(f.source_id, f.source_markdown_slug)))) AS due`, params: ['src'] }]);
 });
 
 test('lockSourceShared and lockAgentWritebackSetting retain their master lock statements and bind vectors', async () => {
@@ -130,7 +130,7 @@ test('expireFactsByWithdrawal retains its master statement, splices and bind vec
   const expired = await factsPurge.expireFactsByWithdrawal(raw, 'src', 'world', 'claim text', 'people/alice');
   expect(expired).toEqual([{ id: 3 }]);
   expect(calls).toEqual([{ text: `UPDATE facts SET expired_at=now(),valid_until=LEAST(COALESCE(valid_until,now()),now()) FROM (SELECT $1::text AS subject) q
-    WHERE facts.source_id=$2 AND facts.visibility=$3 AND gbrain_fact_fingerprint(facts.fact)=gbrain_fact_fingerprint($4)
+    WHERE facts.source_id=$2 AND facts.visibility=$3 AND tenxbrain_fact_fingerprint(facts.fact)=tenxbrain_fact_fingerprint($4)
       AND (q.subject='*' OR facts.entity_slug=q.subject OR (COALESCE(strpos(facts.entity_slug, '/') = 0 AND NOT EXISTS (SELECT 1 FROM pages unbacked_page
     WHERE unbacked_page.source_id = facts.source_id AND unbacked_page.slug = facts.entity_slug AND unbacked_page.deleted_at IS NULL), false) AND NOT (starts_with(q.subject, 'memory/members/') OR q.subject = 'memory/scope')) OR ((starts_with(COALESCE(facts.source_markdown_slug, ''), 'memory/members/') OR COALESCE(facts.source_markdown_slug, '') = 'memory/scope') AND facts.source_markdown_slug=q.subject)) AND facts.expired_at IS NULL RETURNING facts.id`,
     params: ['people/alice', 'src', 'world', 'claim text'] }]);
@@ -138,7 +138,7 @@ test('expireFactsByWithdrawal retains its master statement, splices and bind vec
 
 test('setPurgeEffectData keeps the JSONB trap: the data binds as JSON text into $2::text::jsonb, never stringified twice', async () => {
   const { raw, calls } = recorder([[]]);
-  const data = { slug: 'notes/a', commit_line: '[purged]', commit_trailers: ['gbrain-reason: x'] };
+  const data = { slug: 'notes/a', commit_line: '[purged]', commit_trailers: ['tenxbrain-reason: x'] };
   await factsPurge.setPurgeEffectData(raw, '42', data);
   expect(calls).toEqual([{ text: 'UPDATE persistence_effects SET data = $2::text::jsonb WHERE id = $1::bigint', params: ['42', JSON.stringify(data)] }]);
 });
@@ -171,7 +171,7 @@ test('supersedeDuplicateFacts retains its master statement and bind vector', asy
   await repairApplies.supersedeDuplicateFacts(raw, 'src', [3, 5], 9, 'private', 'fp');
   expect(calls).toEqual([{ text: `UPDATE facts SET expired_at = now(), superseded_by = $3
         WHERE source_id = $1 AND id = ANY($2::bigint[]) AND expired_at IS NULL AND superseded_by IS NULL
-          AND visibility = $4 AND gbrain_fact_fingerprint(fact) = $5
+          AND visibility = $4 AND tenxbrain_fact_fingerprint(fact) = $5
           AND EXISTS (SELECT 1 FROM facts k WHERE k.source_id = $1 AND k.id = $3 AND k.expired_at IS NULL)
         RETURNING id`, params: ['src', [3, 5], 9, 'private', 'fp'] }]);
 });

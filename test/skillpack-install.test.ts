@@ -19,7 +19,7 @@ import { tmpdir } from 'os';
 
 import {
   bundledSkillSlugs,
-  findGbrainRoot,
+  findtenxbrainRoot,
   loadBundleManifest,
   enumerateBundle,
   BundleError,
@@ -37,8 +37,8 @@ import {
 
 const created: string[] = [];
 
-function scratchGbrain(): { gbrainRoot: string; skillsDir: string } {
-  const root = mkdtempSync(join(tmpdir(), 'skillpack-gbrain-'));
+function scratchtenxbrain(): { tenxbrainRoot: string; skillsDir: string } {
+  const root = mkdtempSync(join(tmpdir(), 'skillpack-tenxbrain-'));
   created.push(root);
   mkdirSync(join(root, 'src'), { recursive: true });
   writeFileSync(join(root, 'src', 'cli.ts'), '// stub');
@@ -82,7 +82,7 @@ function scratchGbrain(): { gbrainRoot: string; skillsDir: string } {
     join(root, 'openclaw.plugin.json'),
     JSON.stringify(
       {
-        name: 'gbrain-test',
+        name: 'tenxbrain-test',
         version: '0.17.0-test',
         skills: ['skills/alpha', 'skills/beta'],
         shared_deps: ['skills/conventions', 'skills/_output-rules.md'],
@@ -92,7 +92,7 @@ function scratchGbrain(): { gbrainRoot: string; skillsDir: string } {
     ),
   );
 
-  return { gbrainRoot: root, skillsDir };
+  return { tenxbrainRoot: root, skillsDir };
 }
 
 function scratchTarget(): { workspace: string; skillsDir: string } {
@@ -115,26 +115,26 @@ afterEach(() => {
   }
 });
 
-describe('findGbrainRoot', () => {
+describe('findtenxbrainRoot', () => {
   it('walks up to find openclaw.plugin.json + src/cli.ts', () => {
-    const { gbrainRoot } = scratchGbrain();
-    const nested = join(gbrainRoot, 'a', 'b', 'c');
+    const { tenxbrainRoot } = scratchtenxbrain();
+    const nested = join(tenxbrainRoot, 'a', 'b', 'c');
     mkdirSync(nested, { recursive: true });
-    expect(findGbrainRoot(nested)).toBe(gbrainRoot);
+    expect(findtenxbrainRoot(nested)).toBe(tenxbrainRoot);
   });
-  it('returns null when no gbrain root above', () => {
-    expect(findGbrainRoot('/tmp/definitely-not-a-gbrain-repo-XYZ')).toBeNull();
+  it('returns null when no tenxbrain root above', () => {
+    expect(findtenxbrainRoot('/tmp/definitely-not-a-tenxbrain-repo-XYZ')).toBeNull();
   });
   it('falls back to the module location when cwd has no markers (#1917)', () => {
     // Simulate a bun-global install: cwd is an unrelated directory with no
-    // gbrain markers anywhere above it. The no-arg call must still resolve
+    // tenxbrain markers anywhere above it. The no-arg call must still resolve
     // via bundle.ts's own location (which lives in the real repo).
     const elsewhere = mkdtempSync(join(tmpdir(), 'skillpack-elsewhere-'));
     created.push(elsewhere);
     const prevCwd = process.cwd();
     try {
       process.chdir(elsewhere);
-      const root = findGbrainRoot();
+      const root = findtenxbrainRoot();
       expect(root).not.toBeNull();
       expect(existsSync(join(root!, 'openclaw.plugin.json'))).toBe(true);
       expect(existsSync(join(root!, 'src', 'cli.ts'))).toBe(true);
@@ -146,8 +146,8 @@ describe('findGbrainRoot', () => {
 
 describe('loadBundleManifest', () => {
   it('loads + validates a valid manifest', () => {
-    const { gbrainRoot } = scratchGbrain();
-    const m = loadBundleManifest(gbrainRoot);
+    const { tenxbrainRoot } = scratchtenxbrain();
+    const m = loadBundleManifest(tenxbrainRoot);
     expect(m.skills).toEqual(['skills/alpha', 'skills/beta']);
     expect(m.shared_deps.length).toBe(2);
   });
@@ -157,17 +157,17 @@ describe('loadBundleManifest', () => {
     expect(() => loadBundleManifest(root)).toThrow(BundleError);
   });
   it('throws BundleError on malformed JSON', () => {
-    const { gbrainRoot } = scratchGbrain();
-    writeFileSync(join(gbrainRoot, 'openclaw.plugin.json'), '{ nope');
-    expect(() => loadBundleManifest(gbrainRoot)).toThrow(BundleError);
+    const { tenxbrainRoot } = scratchtenxbrain();
+    writeFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), '{ nope');
+    expect(() => loadBundleManifest(tenxbrainRoot)).toThrow(BundleError);
   });
 });
 
 describe('enumerateBundle (D-CX-10 dependency closure)', () => {
   it('includes skill files AND shared_deps for a single-skill install', () => {
-    const { gbrainRoot } = scratchGbrain();
-    const m = loadBundleManifest(gbrainRoot);
-    const entries = enumerateBundle({ gbrainRoot, skillSlug: 'alpha', manifest: m });
+    const { tenxbrainRoot } = scratchtenxbrain();
+    const m = loadBundleManifest(tenxbrainRoot);
+    const entries = enumerateBundle({ tenxbrainRoot, skillSlug: 'alpha', manifest: m });
     const targets = entries.map(e => e.relTarget).sort();
     // relTarget carries native separators — build expectations with join()/sep
     // so the positives match and the `beta` exclusion below stays meaningful
@@ -181,16 +181,16 @@ describe('enumerateBundle (D-CX-10 dependency closure)', () => {
     expect(targets.find(t => t.startsWith('beta' + sep))).toBeUndefined();
   });
   it('throws BundleError for unknown skill slug', () => {
-    const { gbrainRoot } = scratchGbrain();
-    const m = loadBundleManifest(gbrainRoot);
+    const { tenxbrainRoot } = scratchtenxbrain();
+    const m = loadBundleManifest(tenxbrainRoot);
     expect(() =>
-      enumerateBundle({ gbrainRoot, skillSlug: 'nope', manifest: m }),
+      enumerateBundle({ tenxbrainRoot, skillSlug: 'nope', manifest: m }),
     ).toThrow(BundleError);
   });
   it('enumerates everything when skillSlug is undefined (--all)', () => {
-    const { gbrainRoot } = scratchGbrain();
-    const m = loadBundleManifest(gbrainRoot);
-    const entries = enumerateBundle({ gbrainRoot, manifest: m });
+    const { tenxbrainRoot } = scratchtenxbrain();
+    const m = loadBundleManifest(tenxbrainRoot);
+    const entries = enumerateBundle({ tenxbrainRoot, manifest: m });
     const targets = entries.map(e => e.relTarget).sort();
     expect(targets.some(t => t.startsWith('alpha' + sep))).toBe(true);
     expect(targets.some(t => t.startsWith('beta' + sep))).toBe(true);
@@ -199,21 +199,21 @@ describe('enumerateBundle (D-CX-10 dependency closure)', () => {
 
 describe('buildManagedBlock + updateManagedBlock', () => {
   it('builds a block with all installed slugs as rows', () => {
-    const m = loadBundleManifest(scratchGbrain().gbrainRoot);
+    const m = loadBundleManifest(scratchtenxbrain().tenxbrainRoot);
     const block = buildManagedBlock(m, ['alpha', 'beta']);
-    expect(block).toContain('gbrain:skillpack:begin');
-    expect(block).toContain('gbrain:skillpack:end');
+    expect(block).toContain('tenxbrain:skillpack:begin');
+    expect(block).toContain('tenxbrain:skillpack:end');
     expect(block).toContain('`skills/alpha/SKILL.md`');
     expect(block).toContain('`skills/beta/SKILL.md`');
   });
   it('appends block when none exists', () => {
-    const block = buildManagedBlock(loadBundleManifest(scratchGbrain().gbrainRoot), ['alpha']);
+    const block = buildManagedBlock(loadBundleManifest(scratchtenxbrain().tenxbrainRoot), ['alpha']);
     const updated = updateManagedBlock('# AGENTS\n\nSome prose.\n', block);
-    expect(updated).toContain('gbrain:skillpack:begin');
+    expect(updated).toContain('tenxbrain:skillpack:begin');
     expect(updated).toContain('Some prose.');
   });
   it('replaces existing block in place, keeping surrounding content', () => {
-    const m = loadBundleManifest(scratchGbrain().gbrainRoot);
+    const m = loadBundleManifest(scratchtenxbrain().tenxbrainRoot);
     const original =
       '# AGENTS\n\nBefore\n\n' +
       buildManagedBlock(m, ['alpha']) +
@@ -224,7 +224,7 @@ describe('buildManagedBlock + updateManagedBlock', () => {
     expect(replaced).toContain('`skills/beta/SKILL.md`');
   });
   it('extractManagedSlugs roundtrips with buildManagedBlock', () => {
-    const m = loadBundleManifest(scratchGbrain().gbrainRoot);
+    const m = loadBundleManifest(scratchtenxbrain().tenxbrainRoot);
     const block = buildManagedBlock(m, ['alpha', 'beta']);
     expect(extractManagedSlugs(block).sort()).toEqual(['alpha', 'beta']);
   });
@@ -235,16 +235,16 @@ describe('buildManagedBlock + updateManagedBlock', () => {
 
 describe('planInstall + applyInstall', () => {
   it('dry-run: plans file writes but does not touch target', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     const plan = planInstall({
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
     });
     const result = applyInstall(plan, {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -256,16 +256,16 @@ describe('planInstall + applyInstall', () => {
   });
 
   it('installs a fresh skill and its shared deps', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     const plan = planInstall({
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
     });
     const result = applyInstall(plan, {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -278,10 +278,10 @@ describe('planInstall + applyInstall', () => {
   });
 
   it('re-install is idempotent (skipped_identical on unchanged files)', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -293,10 +293,10 @@ describe('planInstall + applyInstall', () => {
   });
 
   it('skips locally-modified files without --overwrite-local', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -313,10 +313,10 @@ describe('planInstall + applyInstall', () => {
   });
 
   it('--overwrite-local replaces locally-modified files', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -332,12 +332,12 @@ describe('planInstall + applyInstall', () => {
   });
 
   it('D-CX-11: concurrent install attempt fails with lock_held', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     // Simulate a peer holding the lock.
-    writeFileSync(join(workspace, '.gbrain-skillpack.lock'), '99999');
+    writeFileSync(join(workspace, '.tenxbrain-skillpack.lock'), '99999');
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -347,14 +347,14 @@ describe('planInstall + applyInstall', () => {
   });
 
   it('D-CX-11: --force-unlock overrides a stale lock', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     // Stale lock is handled by setting lockStaleMs small and sleeping
     // — simulate by writing the lock and passing lockStaleMs=0 so
     // any age looks stale.
-    writeFileSync(join(workspace, '.gbrain-skillpack.lock'), '99999');
+    writeFileSync(join(workspace, '.tenxbrain-skillpack.lock'), '99999');
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -372,14 +372,14 @@ describe('planInstall + applyInstall', () => {
     // negative age. If acquireLock does not clamp, stale=false and the
     // forceUnlock path is unreachable. Simulate deterministically by pushing
     // the lock's mtime 10ms into the future.
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
-    const lockFile = join(workspace, '.gbrain-skillpack.lock');
+    const lockFile = join(workspace, '.tenxbrain-skillpack.lock');
     writeFileSync(lockFile, '99999');
     const future = (Date.now() + 10) / 1000;
     utimesSync(lockFile, future, future);
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -392,28 +392,28 @@ describe('planInstall + applyInstall', () => {
   });
 
   it('managed block is written atomically (tmp then rename)', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: null,
     };
     applyInstall(planInstall(opts), opts);
     const resolver = readFileSync(join(skillsDir, 'RESOLVER.md'), 'utf-8');
-    expect(resolver).toContain('gbrain:skillpack:begin');
-    expect(resolver).toContain('gbrain:skillpack:end');
+    expect(resolver).toContain('tenxbrain:skillpack:begin');
+    expect(resolver).toContain('tenxbrain:skillpack:end');
     expect(resolver).toContain('`skills/alpha/SKILL.md`');
     expect(resolver).toContain('`skills/beta/SKILL.md`');
   });
 
   it('managed block accumulates across separate single-skill installs', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
 
     const alphaOpts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -421,7 +421,7 @@ describe('planInstall + applyInstall', () => {
     applyInstall(planInstall(alphaOpts), alphaOpts);
 
     const betaOpts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'beta',
@@ -434,7 +434,7 @@ describe('planInstall + applyInstall', () => {
   });
 
   it('works against AGENTS.md-at-workspace-root layout', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const workspace = mkdtempSync(join(tmpdir(), 'skillpack-root-agents-'));
     created.push(workspace);
     const skillsDir = join(workspace, 'skills');
@@ -445,7 +445,7 @@ describe('planInstall + applyInstall', () => {
       '# AGENTS\n\n| Trigger | Skill |\n|---------|-------|\n',
     );
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
@@ -466,13 +466,13 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
    * design again.
    */
   it('install alpha, then install beta (separately) → both rows survive AND receipt lists both', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
 
-    const alphaOpts = { gbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: 'alpha' };
+    const alphaOpts = { tenxbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: 'alpha' };
     applyInstall(planInstall(alphaOpts), alphaOpts);
 
-    const betaOpts = { gbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: 'beta' };
+    const betaOpts = { tenxbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: 'beta' };
     applyInstall(planInstall(betaOpts), betaOpts);
 
     const resolver = readFileSync(join(skillsDir, 'RESOLVER.md'), 'utf-8');
@@ -489,10 +489,10 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
    * bundle and running install --all silently drops the row.
    */
   it('install --all then remove a slug from bundle and re-install --all → removed slug pruned silently', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
 
-    const allOpts = { gbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: null };
+    const allOpts = { tenxbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: null };
     applyInstall(planInstall(allOpts), allOpts);
     let resolver = readFileSync(join(skillsDir, 'RESOLVER.md'), 'utf-8');
     expect(resolver).toContain('`skills/alpha/SKILL.md`');
@@ -500,11 +500,11 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
 
     // Simulate "alpha removed from bundle" by rewriting the manifest.
     const pluginManifest = JSON.parse(
-      readFileSync(join(gbrainRoot, 'openclaw.plugin.json'), 'utf-8'),
+      readFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), 'utf-8'),
     );
     pluginManifest.skills = ['skills/beta'];
     writeFileSync(
-      join(gbrainRoot, 'openclaw.plugin.json'),
+      join(tenxbrainRoot, 'openclaw.plugin.json'),
       JSON.stringify(pluginManifest, null, 2),
     );
 
@@ -516,7 +516,7 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
       stderrLines.push(args.map(String).join(' '));
     };
     try {
-      const allOpts2 = { gbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: null };
+      const allOpts2 = { tenxbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: null };
       applyInstall(planInstall(allOpts2), allOpts2);
     } finally {
       console.error = origErr;
@@ -537,18 +537,18 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
    * notices.
    */
   it('user hand-adds an unknown row → preserved on reinstall AND stderr warning fires', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
 
-    const allOpts = { gbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: null };
+    const allOpts = { tenxbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: null };
     applyInstall(planInstall(allOpts), allOpts);
 
     // Inject a hand-added row inside the fence (between begin/end).
     // We splice right before the fence end marker so the row is
-    // unambiguously within gbrain's managed block.
+    // unambiguously within tenxbrain's managed block.
     const path = join(skillsDir, 'RESOLVER.md');
     const orig = readFileSync(path, 'utf-8');
-    const endMarker = '<!-- gbrain:skillpack:end -->';
+    const endMarker = '<!-- tenxbrain:skillpack:end -->';
     const endIdx = orig.indexOf(endMarker);
     expect(endIdx).toBeGreaterThan(-1);
     const splice =
@@ -564,7 +564,7 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
       stderrLines.push(args.map(String).join(' '));
     };
     try {
-      const allOpts2 = { gbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: null };
+      const allOpts2 = { tenxbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: null };
       applyInstall(planInstall(allOpts2), allOpts2);
     } finally {
       console.error = origErr;
@@ -582,11 +582,11 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
   /**
    * Pre-v0.19 fence (no receipt comment): the first install on it
    * must not destroy data and must not fire warnings (rows were
-   * gbrain-written before the receipt feature existed). Receipt is
+   * tenxbrain-written before the receipt feature existed). Receipt is
    * present after the rebuild.
    */
   it('pre-v0.19 fence (no receipt) → clean rebuild, receipt now present, no warnings', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
 
     // Hand-write a v0.18-style fence with rows but NO receipt comment.
@@ -596,15 +596,15 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
       [
         '# Target RESOLVER',
         '',
-        '<!-- gbrain:skillpack:begin -->',
+        '<!-- tenxbrain:skillpack:begin -->',
         '',
-        '<!-- Installed by gbrain 0.18.2 — do not hand-edit between markers. -->',
+        '<!-- Installed by tenxbrain 0.18.2 — do not hand-edit between markers. -->',
         '',
         '| Trigger | Skill |',
         '|---------|-------|',
         '| "alpha" | `skills/alpha/SKILL.md` |',
         '',
-        '<!-- gbrain:skillpack:end -->',
+        '<!-- tenxbrain:skillpack:end -->',
         '',
       ].join('\n'),
     );
@@ -616,7 +616,7 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
       stderrLines.push(args.map(String).join(' '));
     };
     try {
-      const opts = { gbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: 'beta' };
+      const opts = { tenxbrainRoot, targetWorkspace: workspace, targetSkillsDir: skillsDir, skillSlug: 'beta' };
       applyInstall(planInstall(opts), opts);
     } finally {
       console.error = origErr;
@@ -635,36 +635,36 @@ describe('managed-block receipt + cumulative semantics (v0.19)', () => {
 
 describe('diffSkill', () => {
   it('reports missing files', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { skillsDir } = scratchTarget();
-    const diffs = diffSkill(gbrainRoot, 'alpha', skillsDir);
+    const diffs = diffSkill(tenxbrainRoot, 'alpha', skillsDir);
     expect(diffs.every(d => !d.existing)).toBe(true);
   });
   it('reports identical after install', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
     };
     applyInstall(planInstall(opts), opts);
-    const diffs = diffSkill(gbrainRoot, 'alpha', skillsDir);
+    const diffs = diffSkill(tenxbrainRoot, 'alpha', skillsDir);
     expect(diffs.every(d => d.existing && d.identical)).toBe(true);
   });
   it('reports differs after local edit', () => {
-    const { gbrainRoot } = scratchGbrain();
+    const { tenxbrainRoot } = scratchtenxbrain();
     const { workspace, skillsDir } = scratchTarget();
     const opts = {
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace: workspace,
       targetSkillsDir: skillsDir,
       skillSlug: 'alpha',
     };
     applyInstall(planInstall(opts), opts);
     writeFileSync(join(skillsDir, 'alpha', 'SKILL.md'), 'edited locally');
-    const diffs = diffSkill(gbrainRoot, 'alpha', skillsDir);
+    const diffs = diffSkill(tenxbrainRoot, 'alpha', skillsDir);
     expect(diffs.some(d => !d.identical && d.existing)).toBe(true);
   });
 });

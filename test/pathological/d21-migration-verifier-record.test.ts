@@ -28,9 +28,9 @@ const fence = (rowNum: number) => '# Example\n\n' + renderFactsTable([{ rowNum, 
   visibility: 'private', notability: 'medium', validFrom: '2026-01-01', source: 'manual', active: true }]);
 
 async function withBrain(databaseUrl: string | undefined, run: (engine: BrainEngine, root: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d21-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d21-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         _resetWriteThroughCacheForTest();
@@ -74,7 +74,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
             const f = await seed(engine, root, { db, file: mode === 'off' || mode === 'declared' ? (db === 1 ? 2 : 1) : undefined,
               origin: mode === 'off' || mode === 'declared' ? 'path' : undefined });
             if (mode === 'off') await engine.setConfig('sync.write_through', 'off');
-            if (mode === 'declared') writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
+            if (mode === 'declared') writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
             if (mode === 'no-root') await engine.executeRaw("UPDATE sources SET local_path=NULL WHERE id='default'");
             const before = await state(engine, f.path);
             const items = await snapshotItems(engine, 'default');

@@ -37,7 +37,7 @@ function cjkCorpus(count: number): Array<{ compiled_truth: string; timeline: str
   const r = rng(73);
   const han = () => String.fromCharCode(0x4e00 + Math.floor(r() * 0x5200));
   const kana = () => String.fromCharCode(0x3041 + Math.floor(r() * 0xbe));
-  const words = ['gbrain', 'search', 'API', 'v0.60', 'memory', 'note', '😀', '🚀'];
+  const words = ['tenxbrain', 'search', 'API', 'v0.60', 'memory', 'note', '😀', '🚀'];
   const pages: Array<{ compiled_truth: string; timeline: string }> = [];
   for (let p = 0; p < count; p++) {
     const density = [0.2, 0.5, 0.9][p % 3]!;
@@ -60,7 +60,7 @@ function cjkProseCorpus(count: number): Array<{ compiled_truth: string; timeline
   const r = rng(74);
   const common = '的一是不了人我在有他这为之大来以个中上们到说国和地也子时道出而要于就下得可你年生自会那后能对着事其里所去行过家十用发天如然作方成者多日都三小军二无同么经法当起与好看学进种将还分此心前面又定见只主没公从知全己体点长回正但现明问因外由意文重已加战度机位数门理被开位产话样表通无路论系最';
   const kana = ['です', 'ます', 'した', 'ない', 'という', 'から', 'まで', 'こと', 'もの', 'ように'];
-  const terms = ['gbrain', 'API', 'v0.60', 'PostgreSQL', 'MCP'];
+  const terms = ['tenxbrain', 'API', 'v0.60', 'PostgreSQL', 'MCP'];
   const pages: Array<{ compiled_truth: string; timeline: string }> = [];
   for (let p = 0; p < count; p++) {
     let body = '';

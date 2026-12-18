@@ -55,7 +55,7 @@ beforeEach(async () => {
 
 const auth = (cap: number, source: Authorization['cap_source']): Authorization => ({ consented_effects: ['paid'], cap_usd: cap, cap_source: source, via: 'yes' });
 const group = (cap: number, source: Authorization['cap_source'] = 'derived', of = 2) =>
-  jobSpendAuthorization(auth(cap, source), { command: 'book-mirror', of, argv: ['gbrain', 'book-mirror', '--slug', 'a-book'] });
+  jobSpendAuthorization(auth(cap, source), { command: 'book-mirror', of, argv: ['tenxbrain', 'book-mirror', '--slug', 'a-book'] });
 
 /** One provider attempt: maximum `maxCents`, actual `actualCents` (claude-sonnet-5 input at $2/Mtok). */
 const attempt = (maxCents: number, actualCents: number, model = 'anthropic:claude-sonnet-5', gate?: Promise<void>) => invokeAI(
@@ -110,7 +110,7 @@ describe('one approved total per group', () => {
     expect(second!.error_text).toStartWith('cost_cap_exceeded:');
     const refusal = (second!.result as { spend_refusal: Record<string, any> }).spend_refusal;
     expect(refusal).toMatchObject({ code: 'cost_cap_exceeded', group: { group_id: spend.group_id, cap_usd: 10, spent_usd: 10, remaining_usd: 0 } });
-    expect(refusal.fix.argv).toEqual(['gbrain', 'book-mirror', '--slug', 'a-book', '--max-usd', '20.00', '--yes']);
+    expect(refusal.fix.argv).toEqual(['tenxbrain', 'book-mirror', '--slug', 'a-book', '--max-usd', '20.00', '--yes']);
     expect(refusal.fix.next).toBe('ask_user');
   });
 
@@ -179,7 +179,7 @@ describe('operator pricing under a user cap', () => {
 
 describe('enrich under a spend authorization', () => {
   test('an exhausted enrich job dies instead of completing, and a rerun with a higher cap inserts a fresh group', async () => {
-    const spend = jobSpendAuthorization(auth(0.75, 'derived'), { command: 'enrich', of: 1, argv: ['gbrain', 'enrich', '--background', '--source', 'default'] });
+    const spend = jobSpendAuthorization(auth(0.75, 'derived'), { command: 'enrich', of: 1, argv: ['tenxbrain', 'enrich', '--background', '--source', 'default'] });
     const key = 'cli:enrich:feedbeef';
     const added = await queue.add('enrich', { sourceId: 'default' }, { idempotency_key: key }, { spendAuthorization: spend });
     const worker = new MinionWorker(engine, { pollInterval: 30, healthCheckInterval: 0 });

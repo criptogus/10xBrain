@@ -19,7 +19,7 @@ import { MARKER, expectJsonContract, seedTimelineFinding, writeNotes } from './h
 describe('H1b: --json parses, every WARN has an executable fix, every plan command runs', () => {
   let home = '';
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-tier2-json-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-tier2-json-'));
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
     expect((await gb(home, ['import', writeNotes(join(home, 'notes'), 3), '--no-embed', '--json'])).exitCode).toBe(0);
     await seedTimelineFinding(home, 'tier2-note-1');
@@ -41,7 +41,7 @@ describe('H1b: --json parses, every WARN has an executable fix, every plan comma
     const bad: string[] = [];
     for (const args of commands) {
       const r = await gb(home, [...args, '--json'], { timeoutMs: 90_000 });
-      try { expectJsonContract(r, `gbrain ${args.join(' ')} --json`); } catch (e) { bad.push(`${args.join(' ')} (exit ${r.exitCode}): ${String(e).slice(0, 300)}`); }
+      try { expectJsonContract(r, `tenxbrain ${args.join(' ')} --json`); } catch (e) { bad.push(`${args.join(' ')} (exit ${r.exitCode}): ${String(e).slice(0, 300)}`); }
     }
     expect(bad).toEqual([]);
   }, 900_000);

@@ -1,17 +1,17 @@
 /**
- * #4364: `gbrain doctor --no-migrate` must be observational. Pre-fix, the
+ * #4364: `tenxbrain doctor --no-migrate` must be observational. Pre-fix, the
  * doctor branch called connectEngine() WITHOUT probeOnly, whose auto-migrate
  * block ran pending schema migrations — so doctor pointed at a clean DB
  * migrated it 1→latest before the health report, destroying the very
  * pre-migration state it was asked to report on.
  *
  * Spawns `doctor --no-migrate --json` against an UNINITIALIZED PGLite brain,
- * then opens the datadir in-process and asserts the gbrain schema was NOT
+ * then opens the datadir in-process and asserts the tenxbrain schema was NOT
  * created. Red pre-fix: the flag was ignored and connectEngine's
  * tryRunPendingMigrations built the full schema.
  *
  * Serial because it spawns a subprocess and writes a tmpdir. Skippable via
- * `GBRAIN_TEST_SKIP_SUBPROCESS=1` for fast-loop budget control.
+ * `TENX_TEST_SKIP_SUBPROCESS=1` for fast-loop budget control.
  */
 import { describe, test, expect } from 'bun:test';
 import { PGlite } from '@electric-sql/pglite';
@@ -23,7 +23,7 @@ import { tmpdir } from 'os';
 import { fileURLToPath } from 'node:url';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
-const SKIP = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 
 async function runCli(
   args: string[],
@@ -53,26 +53,26 @@ async function runCli(
 
 async function makeHome(prefix: string): Promise<{ home: string; dataDir: string; env: Record<string, string> }> {
   const home = mkdtempSync(join(tmpdir(), prefix));
-  const dataDir = join(home, '.gbrain', 'brain.pglite');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  // Raw pgdata with no gbrain schema: an initialized but never-migrated brain. A configured folder that
+  const dataDir = join(home, '.tenxbrain', 'brain.pglite');
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  // Raw pgdata with no tenxbrain schema: an initialized but never-migrated brain. A configured folder that
   // does not exist at all is a missing brain, which doctor refuses (brain_missing) before it connects.
   const raw = await PGlite.create({ dataDir, extensions: { vector, pg_trgm } });
   await raw.close();
   writeFileSync(
-    join(home, '.gbrain', 'config.json'),
+    join(home, '.tenxbrain', 'config.json'),
     JSON.stringify({
       engine: 'pglite',
       database_path: dataDir,
       embedding_dimensions: 1536,
     }) + '\n',
   );
-  return { home, dataDir, env: { HOME: home, GBRAIN_HOME: home } };
+  return { home, dataDir, env: { HOME: home, TENX_HOME: home } };
 }
 
 /**
  * Open the datadir directly: connectEngine's connect() creates raw pgdata
- * either way, but the gbrain schema (pages et al) only appears if migrations
+ * either way, but the tenxbrain schema (pages et al) only appears if migrations
  * ran. `null` from to_regclass = schema never created.
  */
 async function pagesRegclass(dataDir: string): Promise<string | null> {
@@ -89,7 +89,7 @@ async function pagesRegclass(dataDir: string): Promise<string | null> {
 
 describe('doctor --no-migrate keeps a clean DB unmigrated (#4364)', () => {
   test.skipIf(SKIP)('schema is NOT created by doctor when --no-migrate is passed', async () => {
-    const { home, dataDir, env } = await makeHome('gbrain-doctor-nomigrate-');
+    const { home, dataDir, env } = await makeHome('tenxbrain-doctor-nomigrate-');
     try {
       // Deliberately NO `init --migrate-only` first: the point is observing
       // what doctor does to a never-initialized brain.
@@ -109,7 +109,7 @@ describe('doctor --no-migrate keeps a clean DB unmigrated (#4364)', () => {
   }, 300_000);
 
   test.skipIf(SKIP)('contrast: plain doctor still auto-migrates (detection harness is live)', async () => {
-    const { home, dataDir, env } = await makeHome('gbrain-doctor-migrate-');
+    const { home, dataDir, env } = await makeHome('tenxbrain-doctor-migrate-');
     try {
       const doctor = await runCli(['doctor', '--json'], env, 180_000);
       expect(doctor.stdout + doctor.stderr).not.toContain('brain_missing');

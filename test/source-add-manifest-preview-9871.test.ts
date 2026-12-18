@@ -20,7 +20,7 @@ function git(root: string, ...args: string[]): void {
 }
 
 for (const backend of testBackends()) describe(`#9871 managed sources add --dry-run manifest preview (${backend})`, () => {
-  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-add-preview-')));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-add-preview-')));
   let engine: BrainEngine;
   let close: (() => Promise<void>) | undefined;
 
@@ -32,14 +32,14 @@ for (const backend of testBackends()) describe(`#9871 managed sources add --dry-
       await engine.connect({});
       await engine.initSchema();
     }
-    await withEnv({ GBRAIN_HOME: dir }, async () => {
+    await withEnv({ TENX_HOME: dir }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       await registerLocalWriter(engine, 'cli');
     });
   }, 120_000);
 
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: dir }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: dir }, () => disposePersistenceConsumer(engine));
     if (close) await close();
     else await engine.disconnect();
     rmSync(dir, { recursive: true, force: true });
@@ -57,7 +57,7 @@ for (const backend of testBackends()) describe(`#9871 managed sources add --dry-
     git(repo, 'add', '.');
     git(repo, 'commit', '-qm', 'initial');
 
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host' }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host' }, async () => {
       await registerLocalWriter(engine, 'cli');
       const sourceId = `nested-${randomUUID().slice(0, 8)}`;
       const dryInput = { ...managedSourceAddInput({ id: sourceId, localPath: nested, force: true, federated: false }), dryRun: true };
@@ -67,7 +67,7 @@ for (const backend of testBackends()) describe(`#9871 managed sources add --dry-
       expect(preview.manifest_scope).toBe('git');
       expect(String(preview.warning ?? '')).toContain(repo);
       expect(String(preview.warning ?? '')).toContain('--force does not detach');
-      expect(existsSync(join(repo, '.gbrain-worktree-root'))).toBe(false);
+      expect(existsSync(join(repo, '.tenxbrain-worktree-root'))).toBe(false);
 
       // Replace a tracked regular file outside notes/ with a symlink -> manifest must refuse in BOTH dry-run and apply.
       unlinkSync(join(repo, 'outside.txt'));
@@ -79,7 +79,7 @@ for (const backend of testBackends()) describe(`#9871 managed sources add --dry-
         expect(err?.code).toBe('writer_manifest_unsafe');
         expect(err?.message).toContain(repo);
         expect(err?.suggestion).toContain('--force does not detach');
-        expect(existsSync(join(repo, '.gbrain-worktree-root'))).toBe(false);
+        expect(existsSync(join(repo, '.tenxbrain-worktree-root'))).toBe(false);
         expect(await engine.executeRaw('SELECT id FROM sources WHERE id=$1', [sourceId])).toEqual([]);
       }
     });
@@ -99,7 +99,7 @@ for (const backend of testBackends()) describe(`#9871 managed sources add --dry-
     git(outer, 'add', '.');
     git(outer, 'commit', '-qm', 'outer');
 
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host' }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host' }, async () => {
       await registerLocalWriter(engine, 'cli');
       const oldId = `outer-${randomUUID().slice(0, 8)}`;
       await runManagedSourceLifecycle(engine, { operation: 'add', sourceId: oldId, path: first });

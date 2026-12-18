@@ -95,8 +95,8 @@ interface ReadOnlyCensusOverlay {
   cleared: Map<string, Set<'page' | 'file'>>;
 }
 
-const CENSUS_OVERLAY_SCOPE_SYM = Symbol.for('gbrain.fenceCensusOverlayScope');
-const CENSUS_OVERLAY_AUX_KEY = Symbol.for('gbrain.fenceCensusOverlayAux');
+const CENSUS_OVERLAY_SCOPE_SYM = Symbol.for('tenxbrain.fenceCensusOverlayScope');
+const CENSUS_OVERLAY_AUX_KEY = Symbol.for('tenxbrain.fenceCensusOverlayAux');
 
 function emptyOverlay(): ReadOnlyCensusOverlay {
   return { scans: new Map(), upserts: new Map(), cleared: new Map() };

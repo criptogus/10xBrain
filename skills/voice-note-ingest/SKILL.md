@@ -50,7 +50,7 @@ audio > 25MB via ffmpeg first).
 ## The pipeline
 
 ```
-1. STORE       → Upload original audio to gbrain storage backend
+1. STORE       → Upload original audio to 10xbrain storage backend
                  (S3 / Supabase Storage / local — pluggable per
                  src/core/storage.ts).
 2. TRANSCRIBE  → Use the agent-provided transcript verbatim, OR
@@ -102,7 +102,7 @@ originals/ page AND update the person's timeline.
 ## Brain page format
 
 Keep the voice-note metadata in this skeleton for every route. The shown type
-and subtype are for `originals/` on `gbrain-base-v2`; for `ideas/` on v2,
+and subtype are for `originals/` on `10xbrain-base-v2`; for `ideas/` on v2,
 keep `type: concept` and use `subtype: idea`. For other routes or packs, use
 the active source's declared type and the applicable subtype.
 
@@ -117,7 +117,7 @@ tags: [voice-note, relevant-tags]
 sources:
   voice-note:
     type: voice_note
-    storage_path: "[gbrain storage URL or relative path]"
+    storage_path: "[10xbrain storage URL or relative path]"
     acquired: YYYY-MM-DD
     acquired_via: "voice note from <channel>"
 ---
@@ -131,7 +131,7 @@ sources:
 > "Exact transcript, verbatim, preserving every word, hesitation, and verbal
 > tic. This is the primary source material. Do not edit."
 
-🔊 [Audio]([gbrain storage URL or relative path])
+🔊 [Audio]([10xbrain storage URL or relative path])
 
 ## Analysis
 
@@ -155,8 +155,8 @@ Read [hardening.md](hardening.md) for the full `#11257` eval-loop hardened opera
 
 ### Remote / Thin-Client Mode
 
-- **Bind discovery, filing, and read-back to one connection:** check transport once via `<root>/bin/gbrain whoami --json` (or MCP `whoami`), and run all reads, writes, and read-back checks on that **same** MCP connection or verified absolute `<root>/bin/gbrain` launcher — never mix MCP `whoami` with ambient `gbrain` on `PATH` (which can silently file a private voice note into a different local or shared brain). When `transport` is `"oauth"` or `"legacy"` (a `gbrain connect` thin client), treat the CLI like Hosted MCP for storage and config: `gbrain storage`, `gbrain files upload-raw`, and `gbrain config set` are **host-only** (`requires_local_engine`, `fix.actor: "host_admin"`).
-- **Degraded remote workflow & personal-visibility gate:** transcribe and redact locally in a `0700` temp dir (never touching `~/.gbrain`). Before filing private reflections (e.g. `personal/`), `whoami.shared === false` alone cannot guarantee personal-only access (a new team brain with no other members yet returns `shared: false`, `whoami.shared` omits unbound tokens/OAuth clients without a `member_id`, and path `personal/` adds no reader restriction without a folder rule): require **both** `whoami.shared === false` and independent confirmation of effective destination readers (including unbound tokens/OAuth clients) and personal audience (or verified folder reader restrictions, or explicit user consent to shared/team visibility); otherwise stop or stage locally. Verify effective write permission (`"write"` or `"admin"` in `scopes`), `write_source !== null`, `direct_write.prefixes`, and required ops in `available_operations` (falling back to `gbrain://capabilities` / MCP `capabilities` or `scopes` on `legacy`/older hosts), file text on that same bound connection (`put_page` / `append_page` / `add_timeline_entry`, polling `get_write_request` on exit `10`, falling back from `voice-notes/` on `folder_not_allowed`), skip raw-audio upload (omit `storage_path`), and report `Raw Audio: skipped (remote thin-client / hosted transport)`. See [hardening.md](hardening.md).
+- **Bind discovery, filing, and read-back to one connection:** check transport once via `<root>/bin/tenxbrain whoami --json` (or MCP `whoami`), and run all reads, writes, and read-back checks on that **same** MCP connection or verified absolute `<root>/bin/tenxbrain` launcher — never mix MCP `whoami` with ambient `10xbrain` on `PATH` (which can silently file a private voice note into a different local or shared brain). When `transport` is `"oauth"` or `"legacy"` (a `10xbrain connect` thin client), treat the CLI like Hosted MCP for storage and config: `10xbrain storage`, `10xbrain files upload-raw`, and `10xbrain config set` are **host-only** (`requires_local_engine`, `fix.actor: "host_admin"`).
+- **Degraded remote workflow & personal-visibility gate:** transcribe and redact locally in a `0700` temp dir (never touching `~/.tenxbrain`). Before filing private reflections (e.g. `personal/`), `whoami.shared === false` alone cannot guarantee personal-only access (a new team brain with no other members yet returns `shared: false`, `whoami.shared` omits unbound tokens/OAuth clients without a `member_id`, and path `personal/` adds no reader restriction without a folder rule): require **both** `whoami.shared === false` and independent confirmation of effective destination readers (including unbound tokens/OAuth clients) and personal audience (or verified folder reader restrictions, or explicit user consent to shared/team visibility); otherwise stop or stage locally. Verify effective write permission (`"write"` or `"admin"` in `scopes`), `write_source !== null`, `direct_write.prefixes`, and required ops in `available_operations` (falling back to `10xbrain://capabilities` / MCP `capabilities` or `scopes` on `legacy`/older hosts), file text on that same bound connection (`put_page` / `append_page` / `add_timeline_entry`, polling `get_write_request` on exit `10`, falling back from `voice-notes/` on `folder_not_allowed`), skip raw-audio upload (omit `storage_path`), and report `Raw Audio: skipped (remote thin-client / hosted transport)`. See [hardening.md](hardening.md).
 
 ## Contract
 
@@ -176,14 +176,14 @@ Report:
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
 
 - **`folder_not_allowed` on `voice-notes/` (Hosted MCP):** ask an admin to enable `voice-notes/` or file into an approved built-in folder (`ideas/`, `daily/`, or `personal/` on a personal brain).
-- **`write_pending` (exit 10):** poll `gbrain write-request` / `get_write_request` before running dependent timeline or audio-attach steps.
+- **`write_pending` (exit 10):** poll `10xbrain write-request` / `get_write_request` before running dependent timeline or audio-attach steps.
 
 ## Anti-Patterns
 
-- Uploading raw audio to a cloud transcriber or calling `gbrain files upload-raw` before the target page exists (orphans audio in `unsorted/`).
+- Uploading raw audio to a cloud transcriber or calling `10xbrain files upload-raw` before the target page exists (orphans audio in `unsorted/`).
 - Hashing post-redaction text instead of raw input bytes for `source_id`.
 - Filing private reflections under `personal/` on a shared workspace without explicit confirmation.
 - Calling local-only `file_upload` on Hosted MCP or leaving unredacted temporary transcript files on disk.

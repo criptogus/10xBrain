@@ -410,7 +410,7 @@ describe('parseReplayNdjson', () => {
 
 describe('scripts/replay-autocut-floor.ts (CLI)', () => {
   test('validate-live passes on a consistent capture and fails (exit 1) on a tampered one', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-autocut-replay-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-autocut-replay-'));
     try {
       const rows: ReplayRow[] = [
         liveRow('q1', ['S0', 'S2'], 'temporal-reasoning'),
@@ -491,7 +491,7 @@ describe('scripts/replay-autocut-floor.ts (CLI)', () => {
   });
 
   test('gold join refuses MIXED gold-less captures, usage-errors on bad floors, and treats a non-array dataset gold as missing', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-autocut-replay-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-autocut-replay-'));
     const run = (args: string[]) => spawnSync('bun', ['run', 'scripts/replay-autocut-floor.ts', ...args], { cwd: process.cwd(), encoding: 'utf-8' });
     try {
       const withGold = liveRow('q1', ['S0', 'S2'], 'temporal-reasoning');

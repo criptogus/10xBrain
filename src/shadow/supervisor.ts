@@ -1,7 +1,7 @@
 /**
  * Supervises the shadow child from the serving process (plan PR S1; decision D13 s3).
  *
- * The child is spawned lazily, on the first line to send, as `gbrain engine shadow __child <dir>`, with stdin as the
+ * The child is spawned lazily, on the first line to send, as `tenxbrain engine shadow __child <dir>`, with stdin as the
  * NDJSON pipe and stdout as the control channel (heartbeats, pause). Every handle is unref'd, so the child never keeps
  * a CLI process alive, and nothing here is awaited by a caller.
  *
@@ -9,7 +9,7 @@
  * no heartbeat for `hangMs` is killed and counts as an exit. After `maxRestarts` exits within `restartWindowMs`
  * mirroring stops for this process, and the reason is recorded in faults.jsonl. A `pause` from the child (a privacy
  * divergence) stops mirroring the same way. The state file is re-read at most every `stateCheckMs`, on a send and on the
- * watchdog's beat, so `gbrain engine shadow stop` reaches long-running processes, idle ones included. `send` returns false whenever a line was not
+ * watchdog's beat, so `tenxbrain engine shadow stop` reaches long-running processes, idle ones included. `send` returns false whenever a line was not
  * accepted (no child yet, backoff, pipe over its byte budget); the queue counts it as shed.
  *
  * Write samples are owed before they are sent: `send()` stages a sample line in memory, and one `setImmediate` flush per event-loop turn first writes `write-owed.<session>.json` (what this process has accepted for the
@@ -39,7 +39,7 @@ export const OWED_WINDOW_SAMPLES = 256;
 
 export interface ShadowSupervisorOptions {
   dir: string;
-  /** argv of the child: `[...gbrain argv, 'engine', 'shadow', '__child', dir]`. */
+  /** argv of the child: `[...tenxbrain argv, 'engine', 'shadow', '__child', dir]`. */
   argv: string[];
   spawn?: (command: string, args: string[], options: Record<string, unknown>) => ChildProcess;
   now?: () => number;
@@ -585,7 +585,7 @@ export class ShadowSupervisor implements MirrorTransport {
       const child = (this.o.spawn ?? (defaultSpawn as unknown as NonNullable<ShadowSupervisorOptions['spawn']>))(command, args, {
         stdio: ['pipe', 'pipe', errFd],
         detached: false,
-        env: { ...process.env, GBRAIN_SHADOW_CHILD: '1', GBRAIN_SHADOW_SESSION: session },
+        env: { ...process.env, TENX_SHADOW_CHILD: '1', TENX_SHADOW_SESSION: session },
       });
       this.child = child;
       this.stdinRef = child.stdin as never;

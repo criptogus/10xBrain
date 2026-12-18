@@ -1,5 +1,5 @@
 /**
- * onboard-propose.ts: `gbrain onboard --propose` (onboarding roadmap PR 1b, GST-4184). One run takes a new brain from
+ * onboard-propose.ts: `tenxbrain onboard --propose` (onboarding roadmap PR 1b, GST-4184). One run takes a new brain from
  * blank to a priced list of jobs it could take over: it syncs the Google sources already connected, offers (or, with
  * consent, runs) the import of this machine's recent agent sessions, then ranks jobs from what landed.
  *
@@ -21,7 +21,7 @@ import { recordProposeList } from './propose-accept.ts';
 import type { EstimateSettings } from './propose-estimate.ts';
 import { HISTORY_MAX_DAYS, onboardBlocker, offerOnboardImport, previewOnboardImport, runOnboardImport, type OnboardPreview } from './history-import.ts';
 
-export const ONBOARD_PROPOSE_SCHEMA = 'gbrain.onboard_propose';
+export const ONBOARD_PROPOSE_SCHEMA = 'tenxbrain.onboard_propose';
 export const ONBOARD_PROPOSE_BUDGET_MS = 120_000;
 /** Time kept back from the Google sync for the session import and the ranking. */
 const AFTER_GOOGLE_MS = 30_000;
@@ -100,7 +100,7 @@ async function googleStage(engine: BrainEngine, opts: OnboardProposeOpts, deadli
   if (!opts.google) return { stage: { name: 'google', status: 'skipped', reason: 'no_google' }, coverage: [] };
   const sources = await googleSources(engine);
   if (!sources.length) {
-    return { stage: { name: 'google', status: 'skipped', reason: 'not_connected', next: { argv: ['gbrain', 'google', 'setup'], why: 'Connects Gmail and Calendar (asks before it reads anything), then run gbrain onboard --propose again.' } }, coverage: [] };
+    return { stage: { name: 'google', status: 'skipped', reason: 'not_connected', next: { argv: ['tenxbrain', 'google', 'setup'], why: 'Connects Gmail and Calendar (asks before it reads anything), then run tenxbrain onboard --propose again.' } }, coverage: [] };
   }
   const sync = opts.sync ?? (await import('../../commands/sync.ts')).performSync;
   const per: Array<Record<string, unknown>> = [];
@@ -124,9 +124,9 @@ async function googleStage(engine: BrainEngine, opts: OnboardProposeOpts, deadli
   const first = per.find(p => p.status === 'failed');
   const status: StageStatus = failed === sources.length ? 'failed' : busy === sources.length ? 'skipped' : failed || partial || busy ? 'partial' : 'done';
   const stage: StageReport = { name: 'google', status, detail: { sources: per } };
-  if (status === 'failed') Object.assign(stage, { code: 'onboard_ingest_google_failed', reason: first!.reason, message: first!.message, next: { argv: ['gbrain', 'sync', '--source', sources[0]!.id], why: 'Syncs the source again and prints the error in full.' } });
-  else if (status === 'skipped') Object.assign(stage, { reason: 'sync_running', next: { argv: ['gbrain', 'sync', 'status', '--source', sources[0]!.id, '--json'], why: 'Read-only: shows the sync already running for this source.' } });
-  else if (status === 'partial') Object.assign(stage, { reason: failed ? 'some_failed' : partial ? 'budget' : 'sync_running', next: { argv: ['gbrain', 'sync', '--source', sources.find((_, i) => per[i]!.status !== 'done')!.id], why: 'Picks the backfill up where this run stopped; autopilot also does it on its interval.' } });
+  if (status === 'failed') Object.assign(stage, { code: 'onboard_ingest_google_failed', reason: first!.reason, message: first!.message, next: { argv: ['tenxbrain', 'sync', '--source', sources[0]!.id], why: 'Syncs the source again and prints the error in full.' } });
+  else if (status === 'skipped') Object.assign(stage, { reason: 'sync_running', next: { argv: ['tenxbrain', 'sync', 'status', '--source', sources[0]!.id, '--json'], why: 'Read-only: shows the sync already running for this source.' } });
+  else if (status === 'partial') Object.assign(stage, { reason: failed ? 'some_failed' : partial ? 'budget' : 'sync_running', next: { argv: ['tenxbrain', 'sync', '--source', sources.find((_, i) => per[i]!.status !== 'done')!.id], why: 'Picks the backfill up where this run stopped; autopilot also does it on its interval.' } });
   return { stage, coverage };
 }
 
@@ -137,7 +137,7 @@ function failedStage(name: 'google' | 'sessions', e: unknown, fallback: string):
   return { name, status: 'failed', code: typeof code === 'string' ? code : fallback, ...(name === 'google' ? { reason: 'error' } : {}), message: e instanceof Error ? e.message : String(e) };
 }
 
-const acceptArgv = (id: string) => ['gbrain', 'onboard', '--propose', '--history-decision', id];
+const acceptArgv = (id: string) => ['tenxbrain', 'onboard', '--propose', '--history-decision', id];
 
 async function sessionsStage(engine: BrainEngine, opts: OnboardProposeOpts, deadlineAtMs: number): Promise<StageReport> {
   if (!opts.ingest) return { name: 'sessions', status: 'skipped', reason: 'no_ingest' };
@@ -168,7 +168,7 @@ async function sessionsStage(engine: BrainEngine, opts: OnboardProposeOpts, dead
       const status: StageStatus = r.status === 'accepted' ? 'pending' : r.status === 'partial' ? 'partial' : r.status === 'nothing_found' ? 'skipped' : 'done';
       return {
         name: 'sessions', status, ...(r.status === 'nothing_found' ? { reason: 'nothing_found' } : r.status === 'consumed' ? { reason: 'already_answered' } : {}),
-        ...(status === 'partial' ? { next: { argv: ['gbrain', 'onboard', '--propose', '--import-history', '--days', String(agreed.days), ...(agreed.dir ? ['--history-dir', agreed.dir] : [])], why: 'Runs the import again: days already written stay unchanged, and the sessions this run did not reach are read.' } } : {}),
+        ...(status === 'partial' ? { next: { argv: ['tenxbrain', 'onboard', '--propose', '--import-history', '--days', String(agreed.days), ...(agreed.dir ? ['--history-dir', agreed.dir] : [])], why: 'Runs the import again: days already written stay unchanged, and the sessions this run did not reach are read.' } } : {}),
         detail: { sessions_imported: r.sessions_imported, days_written: r.days_written, days_accepted: r.days_accepted, from: r.from, to: r.to, ...(r.receipts.length ? { receipts: r.receipts } : {}), ...(r.decision_id ? { decision_id: r.decision_id } : {}) },
       };
     } catch (e) {

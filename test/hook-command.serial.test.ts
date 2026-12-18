@@ -1,5 +1,5 @@
 /**
- * `gbrain hook <event>` (agent-bootstrap D5, A3, A9, G3, G4, G15, B3, B4,
+ * `tenxbrain hook <event>` (agent-bootstrap D5, A3, A9, G3, G4, G15, B3, B4,
  * ENG-1, S3#2, S3#7, S3#8): in-process stdin→stdout contract against an
  * in-process IPC server (never a spawned serve — the hook-under-serve e2e is
  * a separate task). Fail-open everywhere, heartbeat schema allowlist, digest
@@ -44,12 +44,12 @@ import { STARTUP_HOOK_SKIP_COMMANDS } from '../src/cli/command-table.ts';
 
 const FIXTURE = join(import.meta.dir, 'fixtures', 'conversation-formats', 'claude-code.jsonl');
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_HOOK_LANE',
+  'TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_HOOKS', 'TENX_HOOK_LANE',
   // stop-push [D3/D17/D20] + banner [D5] + cloud detection knobs
-  'GBRAIN_STOP_PUSH', 'GBRAIN_STOP_PUSH_DEBOUNCE_MIN', 'CLAUDE_CODE_REMOTE',
+  'TENX_STOP_PUSH', 'TENX_STOP_PUSH_DEBOUNCE_MIN', 'CLAUDE_CODE_REMOTE',
   'CLAUDE_CODE_REMOTE_SESSION_ID', 'GH_TOKEN', 'GITHUB_TOKEN',
   // optional Memorable integration: config gate + env kill switch
-  'GBRAIN_MEMORABLE',
+  'TENX_MEMORABLE',
 ] as const;
 
 let tmp: string;
@@ -73,7 +73,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp; // config/heartbeat/corpus all under tmp/.gbrain
+  process.env.TENX_HOME = tmp; // config/heartbeat/corpus all under tmp/.tenxbrain
 });
 
 afterEach(async () => {
@@ -96,8 +96,8 @@ afterEach(async () => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const home = () => join(tmp, '.gbrain');
-/** #6268: where the hook writes a session file (the spool; no GBRAIN_SOURCE or serve here, so the stamp is unresolved). */
+const home = () => join(tmp, '.tenxbrain');
+/** #6268: where the hook writes a session file (the spool; no TENX_SOURCE or serve here, so the stamp is unresolved). */
 const spooled = (name: string): string => join(home(), 'transcripts', 'corpus', 'sourced', name.replace(/\.txt(?=$|\.)/, '.src-_unresolved.txt'));
 
 function writePgliteConfig(dataDir: string): void {
@@ -155,15 +155,15 @@ async function startServer(opts: {
 
 describe('user-prompt source routing (#5941)', () => {
   // Adapted from PR #6409 (@benswinney). Codex hooks.json is machine-global, so its context hooks bake no
-  // GBRAIN_SOURCE; the hook resolves the source the way capture does (the session's frozen record, then the cwd walk).
+  // TENX_SOURCE; the hook resolves the source the way capture does (the session's frozen record, then the cwd walk).
   function repoWithDotfile(source: string): string {
     const repo = join(tmp, 'repo');
     mkdirSync(join(repo, 'sub'), { recursive: true });
-    writeFileSync(join(repo, '.gbrain-source'), `${source}\n`);
+    writeFileSync(join(repo, '.tenxbrain-source'), `${source}\n`);
     return join(repo, 'sub');
   }
 
-  test('no GBRAIN_SOURCE: the .gbrain-source walk from the payload cwd sets sourceId', async () => {
+  test('no TENX_SOURCE: the .tenxbrain-source walk from the payload cwd sets sourceId', async () => {
     const dataDir = join(tmp, 'data');
     writePgliteConfig(dataDir);
     const seen: TurnContextRequest[] = [];
@@ -177,12 +177,12 @@ describe('user-prompt source routing (#5941)', () => {
     expect(seen[0].sourceId).toBe('wiki');
   });
 
-  test('GBRAIN_SOURCE still wins over the dotfile', async () => {
+  test('TENX_SOURCE still wins over the dotfile', async () => {
     const dataDir = join(tmp, 'data');
     writePgliteConfig(dataDir);
     const seen: TurnContextRequest[] = [];
     await startServer({ dataDir, blockText: 'ok', onRequest: (r) => { seen.push(r); } });
-    process.env.GBRAIN_SOURCE = 'pinned';
+    process.env.TENX_SOURCE = 'pinned';
     const out = collectStdout();
     await runHook(['user-prompt'], {
       ...out.io,
@@ -198,12 +198,12 @@ describe('user-prompt source routing (#5941)', () => {
     await startServer({ dataDir, blockText: 'ok', onRequest: (r) => { seen.push(r); } });
     const cwd = repoWithDotfile('wiki');
     await runHook(['user-prompt', '--harness', 'codex'], { ...collectStdout().io, stdin: JSON.stringify({ prompt: 'hi', session_id: 'sess-frz', cwd }) });
-    writeFileSync(join(tmp, 'repo', '.gbrain-source'), 'notes\n');
+    writeFileSync(join(tmp, 'repo', '.tenxbrain-source'), 'notes\n');
     await runHook(['user-prompt', '--harness', 'codex'], { ...collectStdout().io, stdin: JSON.stringify({ prompt: 'hi again', session_id: 'sess-frz', cwd }) });
     expect(seen.map(r => r.sourceId)).toEqual(['wiki', 'wiki']);
   });
 
-  test('no GBRAIN_SOURCE and no dotfile: no sourceId (the serve binding), as before', async () => {
+  test('no TENX_SOURCE and no dotfile: no sourceId (the serve binding), as before', async () => {
     const dataDir = join(tmp, 'data');
     writePgliteConfig(dataDir);
     const seen: TurnContextRequest[] = [];
@@ -239,8 +239,8 @@ describe('serve backstop (GBRA-95 row)', () => {
 });
 
 describe('dispatch', () => {
-  test('GBRAIN_HOOKS=0 short-circuits every event: exit 0, no output, no heartbeat', async () => {
-    process.env.GBRAIN_HOOKS = '0';
+  test('TENX_HOOKS=0 short-circuits every event: exit 0, no output, no heartbeat', async () => {
+    process.env.TENX_HOOKS = '0';
     for (const event of ['session-start', 'user-prompt', 'stop', 'session-end']) {
       const out = collectStdout();
       expect(await runHook([event], { ...out.io, stdin: '{}' })).toBe(0);
@@ -262,7 +262,7 @@ describe('dispatch', () => {
     // (user-scope) entry plus a workspace bootstrap-v1 entry would fire the
     // same event twice. The workspace install wins — the harness lane must
     // yield SILENTLY on every event.
-    process.env.GBRAIN_HOOK_LANE = 'harness';
+    process.env.TENX_HOOK_LANE = 'harness';
     try {
       const ws = mkdtempSync(join(tmpdir(), 'gb-lane-ws-'));
       mkdirSync(join(ws, '.claude'), { recursive: true });
@@ -270,7 +270,7 @@ describe('dispatch', () => {
       // PER-EVENT (an event the workspace does not wire must run normally),
       // so the fixture mirrors the full install.
       const entry = (sub: string) => [
-        { hooks: [{ type: 'command', command: `env GBRAIN_SOURCE=ws /opt/g hook ${sub}`, _gbrain: 'bootstrap-v1' }] },
+        { hooks: [{ type: 'command', command: `env TENX_SOURCE=ws /opt/g hook ${sub}`, _tenxbrain: 'bootstrap-v1' }] },
       ];
       writeFileSync(
         join(ws, '.claude', 'settings.local.json'),
@@ -291,12 +291,12 @@ describe('dispatch', () => {
       }
       expect(existsSync(join(home(), 'integrations', 'hooks', 'heartbeat.jsonl'))).toBe(false);
     } finally {
-      delete process.env.GBRAIN_HOOK_LANE;
+      delete process.env.TENX_HOOK_LANE;
     }
   });
 
   test('harness lane runs normally when the cwd has no workspace install (fail-open both ways)', async () => {
-    process.env.GBRAIN_HOOK_LANE = 'harness';
+    process.env.TENX_HOOK_LANE = 'harness';
     try {
       // plain dir: no .claude/settings.local.json at all
       const plain = mkdtempSync(join(tmpdir(), 'gb-lane-plain-'));
@@ -314,7 +314,7 @@ describe('dispatch', () => {
         join(harnessOnly, '.claude', 'settings.local.json'),
         JSON.stringify({
           hooks: {
-            SessionStart: [{ hooks: [{ type: 'command', command: 'env GBRAIN_SOURCE=default /opt/g hook session-start', _gbrain: 'bootstrap-harness-v1' }] }],
+            SessionStart: [{ hooks: [{ type: 'command', command: 'env TENX_SOURCE=default /opt/g hook session-start', _tenxbrain: 'bootstrap-harness-v1' }] }],
           },
         }),
       );
@@ -324,7 +324,7 @@ describe('dispatch', () => {
       const hb = readFileSync(join(home(), 'integrations', 'hooks', 'heartbeat.jsonl'), 'utf8').trim().split('\n');
       expect(hb.length).toBeGreaterThanOrEqual(2);
     } finally {
-      delete process.env.GBRAIN_HOOK_LANE;
+      delete process.env.TENX_HOOK_LANE;
     }
   });
 
@@ -333,7 +333,7 @@ describe('dispatch', () => {
     // .claude/settings.json (the local writer skips carried events). Checking
     // settings.local.json alone would double-fire those events against the
     // user-scope harness wiring.
-    process.env.GBRAIN_HOOK_LANE = 'harness';
+    process.env.TENX_HOOK_LANE = 'harness';
     try {
       const ws = mkdtempSync(join(tmpdir(), 'gb-lane-committed-'));
       mkdirSync(join(ws, '.claude'), { recursive: true });
@@ -341,7 +341,7 @@ describe('dispatch', () => {
         join(ws, '.claude', 'settings.json'),
         JSON.stringify({
           hooks: {
-            SessionStart: [{ hooks: [{ type: 'command', command: 'gbrain hook session-start', _gbrain: 'bootstrap-v1' }] }],
+            SessionStart: [{ hooks: [{ type: 'command', command: 'tenxbrain hook session-start', _tenxbrain: 'bootstrap-v1' }] }],
           },
         }),
       );
@@ -350,7 +350,7 @@ describe('dispatch', () => {
       expect(out.get()).toBe('');
       expect(existsSync(join(home(), 'integrations', 'hooks', 'heartbeat.jsonl'))).toBe(false);
     } finally {
-      delete process.env.GBRAIN_HOOK_LANE;
+      delete process.env.TENX_HOOK_LANE;
     }
   });
 });
@@ -674,11 +674,11 @@ describe('user-prompt', () => {
     expect((await lastHeartbeat())?.reason).toBe('unauthorized');
   });
 
-  test('source_mismatch when GBRAIN_SOURCE differs from the bound source [CX2-10]', async () => {
+  test('source_mismatch when TENX_SOURCE differs from the bound source [CX2-10]', async () => {
     const dataDir = join(tmp, 'data');
     writePgliteConfig(dataDir);
     await startServer({ dataDir, blockText: 'x', boundSourceId: 'other-source' });
-    process.env.GBRAIN_SOURCE = 'mine';
+    process.env.TENX_SOURCE = 'mine';
     const out = collectStdout();
     await runHook(['user-prompt'], { ...out.io, stdin: JSON.stringify({ prompt: 'hi' }) });
     expect(out.get()).toBe('');
@@ -780,7 +780,7 @@ describe('session-start', () => {
     mkdirSync(ws, { recursive: true });
     const out = collectStdout();
     await runHook(['session-start'], { ...out.io, stdin: '', cwd: ws });
-    expect(out.get()).toContain('run gbrain doctor');
+    expect(out.get()).toContain('run tenxbrain doctor');
   });
 
   test('degraded-only history does NOT trigger the notice (designed fallbacks)', async () => {
@@ -792,7 +792,7 @@ describe('session-start', () => {
     mkdirSync(ws, { recursive: true });
     const out = collectStdout();
     await runHook(['session-start'], { ...out.io, stdin: '', cwd: ws });
-    expect(out.get()).not.toContain('run gbrain doctor');
+    expect(out.get()).not.toContain('run tenxbrain doctor');
   });
 
   test('stale push-status surfaced; no buffered session text at session start [B4, #5558]', async () => {
@@ -929,14 +929,14 @@ describe('session-end', () => {
     expect(readFileSync(spooled('sess-dup.txt'), 'utf8')).toContain('resumed pass content');
   });
 
-  // #5413: a claude-cli scratch session (gbrain's own LLM call) must never
+  // #5413: a claude-cli scratch session (tenxbrain's own LLM call) must never
   // reach the dream corpus — path fingerprint OR payload cwd both refuse.
   test('claude-cli self-transcript is skipped, not written to the corpus (#5413)', async () => {
     const projRoot = join(tmp, 'projects');
-    const scratch = join(tmp, 'gbrain-claude-cli-cwd-4242');
+    const scratch = join(tmp, 'tenxbrain-claude-cli-cwd-4242');
     mkdirSync(scratch, { recursive: true });
     // The scratch session's rollout lives under the slugified scratch cwd.
-    const transcript = seedTranscript(join(projRoot, '-tmp-gbrain-claude-cli-cwd-4242'), 's.jsonl', [
+    const transcript = seedTranscript(join(projRoot, '-tmp-tenxbrain-claude-cli-cwd-4242'), 's.jsonl', [
       userLine('extract facts from this page'),
       assistantLine('{"facts": []}'),
     ]);
@@ -955,7 +955,7 @@ describe('session-end', () => {
   test('claude-cli scratch cwd alone refuses the corpus write even with a clean path (#5413)', async () => {
     const projRoot = join(tmp, 'projects');
     const transcript = seedTranscript(join(projRoot, 'p1'), 's.jsonl', [userLine('ordinary looking turn')]);
-    const scratch = join(tmp, 'gbrain-claude-cli-cwd-7777');
+    const scratch = join(tmp, 'tenxbrain-claude-cli-cwd-7777');
     mkdirSync(scratch, { recursive: true });
     expect(
       await runHook(['session-end'], {
@@ -1171,7 +1171,7 @@ describe('heartbeat', () => {
 
 // ── bootstrap-workspace push gate [G4] ──────────────────────────────────────
 //
-// The initialized agent.json manifest is THE security boundary: `gbrain hook
+// The initialized agent.json manifest is THE security boundary: `tenxbrain hook
 // <event>` run inside an arbitrary git repo must never spawn the workspace
 // push (which commits). Spawns are observed via the io.spawnPush seam.
 
@@ -1357,7 +1357,7 @@ describe('bootstrap push gate [G4]', () => {
       spawnPush: (root: string) => { spawned.push(root); },
       stdin: JSON.stringify({ session_id: 'sess-boot-end-pending', cwd: repo }),
     });
-    expect(spawned).toEqual([]); // deferred until `gbrain bootstrap repo`
+    expect(spawned).toEqual([]); // deferred until `tenxbrain bootstrap repo`
   });
 });
 
@@ -1417,7 +1417,7 @@ describe('stop-hook per-turn push [D3]', () => {
   });
 
   test('second stop inside the debounce window: push_debounced, no second spawn', async () => {
-    process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN = '5';
+    process.env.TENX_STOP_PUSH_DEBOUNCE_MIN = '5';
     const repo = bootRepo('stop-debounce');
     const spawned: string[] = [];
     await runHook(['stop'], stopIo(repo, spawned));
@@ -1426,8 +1426,8 @@ describe('stop-hook per-turn push [D3]', () => {
     expect((await lastHeartbeat())?.reason).toBe('push_debounced');
   });
 
-  test('GBRAIN_STOP_PUSH_DEBOUNCE_MIN=0 pushes every turn', async () => {
-    process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN = '0';
+  test('TENX_STOP_PUSH_DEBOUNCE_MIN=0 pushes every turn', async () => {
+    process.env.TENX_STOP_PUSH_DEBOUNCE_MIN = '0';
     const repo = bootRepo('stop-zero');
     const spawned: string[] = [];
     await runHook(['stop'], stopIo(repo, spawned));
@@ -1444,8 +1444,8 @@ describe('stop-hook per-turn push [D3]', () => {
     expect(spawned).toHaveLength(2);
   });
 
-  test('GBRAIN_STOP_PUSH=0 disables the per-turn push (buffer append still runs)', async () => {
-    process.env.GBRAIN_STOP_PUSH = '0';
+  test('TENX_STOP_PUSH=0 disables the per-turn push (buffer append still runs)', async () => {
+    process.env.TENX_STOP_PUSH = '0';
     const repo = bootRepo('stop-disabled');
     const spawned: string[] = [];
     await runHook(['stop'], stopIo(repo, spawned));
@@ -1515,7 +1515,7 @@ describe('stop-hook per-turn push [D3]', () => {
 
   test('#5371: tree whose only change is the managed ownership stamp: push_clean, no spawn', async () => {
     const repo = bootRepo('stop-stamp-only', { clean: true });
-    writeFileSync(join(repo, '.gbrain-owner.json'), '{}');
+    writeFileSync(join(repo, '.tenxbrain-owner.json'), '{}');
     const spawned: string[] = [];
     await runHook(['stop'], stopIo(repo, spawned));
     expect(spawned).toEqual([]);
@@ -1524,7 +1524,7 @@ describe('stop-hook per-turn push [D3]', () => {
 
   test('#5371: a real change beside the ownership stamp is still unpushed work (#6083: its persistence owner pushes it, so no detached push)', async () => {
     const repo = bootRepo('stop-stamp-dirty', { clean: true });
-    writeFileSync(join(repo, '.gbrain-owner.json'), '{}');
+    writeFileSync(join(repo, '.tenxbrain-owner.json'), '{}');
     writeFileSync(join(repo, 'note.md'), 'unpushed\n');
     const spawned: string[] = [];
     await runHook(['stop'], stopIo(repo, spawned));
@@ -1534,7 +1534,7 @@ describe('stop-hook per-turn push [D3]', () => {
 
   test('#6083: no hook spawns the refused sources push on a managed canonical worktree', async () => {
     const repo = bootRepo('managed-all-hooks');
-    writeFileSync(join(repo, '.gbrain-owner.json'), '{}');
+    writeFileSync(join(repo, '.tenxbrain-owner.json'), '{}');
     const spawned: string[] = [];
     await runHook(['session-start'], { write: () => {}, spawnPush: (root: string) => { spawned.push(root); }, stdin: '', cwd: repo });
     expect((await lastHeartbeat())?.reason).toBe('push_managed_coordinator');
@@ -1546,7 +1546,7 @@ describe('stop-hook per-turn push [D3]', () => {
   });
 
   test('corrupt per-root state file is treated as due (fail-open)', async () => {
-    process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN = '5';
+    process.env.TENX_STOP_PUSH_DEBOUNCE_MIN = '5';
     const repo = bootRepo('stop-corrupt');
     const spawned: string[] = [];
     await runHook(['stop'], stopIo(repo, spawned));
@@ -1557,7 +1557,7 @@ describe('stop-hook per-turn push [D3]', () => {
   });
 
   test('[D20] a failing push-status bypasses the debounce (retry next turn)', async () => {
-    process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN = '60';
+    process.env.TENX_STOP_PUSH_DEBOUNCE_MIN = '60';
     const repo = bootRepo('stop-retry');
     const toplevel = execFileSync('git', ['-C', repo, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
     const spawned: string[] = [];
@@ -1582,7 +1582,7 @@ describe('stop-hook per-turn push [D3]', () => {
   });
 
   test('[D3] two workspaces debounce independently (per-root state, no clobber)', async () => {
-    process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN = '60';
+    process.env.TENX_STOP_PUSH_DEBOUNCE_MIN = '60';
     const a = bootRepo('stop-ws-a');
     const b = join(tmp, 'stop-ws-b');
     initGitRepoWithDirtyTree(b);
@@ -1595,7 +1595,7 @@ describe('stop-hook per-turn push [D3]', () => {
     expect(spawned).toHaveLength(1);
     await runHook(['stop'], stopIo(b, spawned));
     expect(spawned).toHaveLength(1); // b is not the receipt's workspace — and does NOT clobber a's state
-    // #8427: a workspace the receipt does not name is not gbrain's, so no git runs there at all.
+    // #8427: a workspace the receipt does not name is not tenxbrain's, so no git runs there at all.
     expect((await lastHeartbeat())?.reason).toBe('push_skipped_not_bootstrap');
     await runHook(['stop'], stopIo(a, spawned));
     expect(spawned).toHaveLength(1); // a still debounced — b's activity didn't reset a

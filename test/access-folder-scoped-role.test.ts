@@ -19,7 +19,7 @@ import { folderRestricted, folderRulesAllowedSql, withCallerAccess } from '../sr
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const SCOPED = `gbrain_access_scoped_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+const SCOPED = `tenxbrain_access_scoped_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
 const ACCESS_TABLES = ['access_policy_state', 'access_rules', 'access_pending_coverage'];
 const UNREADABLE = /writer_coordinator_required: writer state is unreadable to this database role/;
 const ALICE = ['member:alice-example'];
@@ -28,7 +28,7 @@ const ALICE = ['member:alice-example'];
 function docsRecipe(role: string): string {
   // test-reads-source-ok[structural]: the operator recipe is applied verbatim, so the documented policies are the tested ones.
   const doc = readFileSync(new URL('../docs/reference/engines-internals.md', import.meta.url), 'utf8');
-  const block = /<!-- gbrain:access-rls-recipe:begin[^>]*-->\s*```sql\n([\s\S]*?)```\s*<!-- gbrain:access-rls-recipe:end -->/.exec(doc);
+  const block = /<!-- tenxbrain:access-rls-recipe:begin[^>]*-->\s*```sql\n([\s\S]*?)```\s*<!-- tenxbrain:access-rls-recipe:end -->/.exec(doc);
   if (!block) throw new Error('docs/ENGINES.md has no access-rls-recipe block');
   return block[1]!.replaceAll('<writer-role>', role);
 }
@@ -52,7 +52,7 @@ function docsRecipe(role: string): string {
     try {
       await engine.transaction(async tx => {
         await tx.executeRaw(`SET LOCAL ROLE ${SCOPED}`);
-        await tx.executeRaw(`SELECT set_config('gbrain.write_principal_kind','application',true), set_config('gbrain.write_principal_id','scoped-probe',true)`);
+        await tx.executeRaw(`SELECT set_config('tenxbrain.write_principal_kind','application',true), set_config('tenxbrain.write_principal_id','scoped-probe',true)`);
         value = await fn(tx);
         throw marker;
       });
@@ -104,7 +104,7 @@ function docsRecipe(role: string): string {
 
   test('the owner stamps the rule and reads the pending prefix as covered', async () => {
     const [row] = await engine.transaction(async tx => {
-      await tx.executeRaw(`SELECT set_config('gbrain.write_principal_kind','application',true), set_config('gbrain.write_principal_id','owner-probe',true)`);
+      await tx.executeRaw(`SELECT set_config('tenxbrain.write_principal_kind','application',true), set_config('tenxbrain.write_principal_id','owner-probe',true)`);
       return insertPage(tx, 'partners/a');
     });
     expect(row!.folder_rule_ids).toEqual(['default:r1']);

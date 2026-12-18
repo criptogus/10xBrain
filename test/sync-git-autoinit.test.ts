@@ -9,10 +9,10 @@
  * `doctor`'s sync checks reported "ok" (for an unrelated reason — they
  * only look at the `sources` table in a way this brain shape doesn't hit).
  *
- * gbrain owns that directory outright, so the fix self-heals by `git
+ * tenxbrain owns that directory outright, so the fix self-heals by `git
  * init`-ing it and capturing the current on-disk state as the sync
  * baseline. Ownership is proven by VALUE — the resolved `repoPath` must
- * realpath-equal gbrain's own anchor — not by whether
+ * realpath-equal tenxbrain's own anchor — not by whether
  * `opts.repoPath`/`opts.sourceId` happen to be set:
  *
  * - Gating on `!opts.repoPath` (round 3) would have made self-heal never
@@ -22,12 +22,12 @@
  *   practice: migration `sources_table_additive` seeds a `'default'`
  *   source row whose `local_path` mirrors `sync.repo_path` on every
  *   brain that's run it (i.e. virtually all installed brains today), so
- *   both the dream cycle and bare `gbrain sync` resolve
+ *   both the dream cycle and bare `tenxbrain sync` resolve
  *   `sourceId: 'default'`, never `undefined`, in reality — a fresh test
  *   brain's null `local_path` masked this (Codex review round 5).
  *
  * The actual boundary implemented by `isAnchorOwnedSyncPath`: `sourceId`
- * must be `undefined` OR exactly `'default'` (gbrain's own bootstrap
+ * must be `undefined` OR exactly `'default'` (tenxbrain's own bootstrap
  * identity — a DIFFERENT id is what an explicit `sources add <id> --path
  * <dir>` registration of a user's own external directory looks like),
  * AND the resolved `repoPath` must realpath-equal the LIVE anchor for
@@ -65,10 +65,10 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-2964-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-2964-'));
     writeFileSync(join(dir, 'page1.md'), mdPage('Page 1'));
     writeFileSync(join(dir, 'page2.md'), mdPage('Page 2'));
-    // The self-heal-eligible anchor: gbrain's own persisted config, not a
+    // The self-heal-eligible anchor: tenxbrain's own persisted config, not a
     // caller-supplied --repo / job.data.repoPath (those are proven by
     // VALUE against this anchor, not by mere absence — see file docstring).
     await engine.setConfig('sync.repo_path', dir);
@@ -91,7 +91,7 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     expect(await engine.getPage('page2')).not.toBeNull();
   });
 
-  test('explicit repoPath matching the anchor still auto-inits (mirrors gbrain dream\'s sync phase)', async () => {
+  test('explicit repoPath matching the anchor still auto-inits (mirrors tenxbrain dream\'s sync phase)', async () => {
     // cycle.ts's runPhaseSync (the actual dream-cycle call site this bug
     // was filed against) always passes `repoPath: brainDir` explicitly —
     // it already resolved the anchor itself upstream and threads it
@@ -126,7 +126,7 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     // Migration sources_table_additive seeds a 'default' source row with
     // local_path copied from sync.repo_path on every brain that's run it
     // — i.e. this, not a bare no-sourceId call, is what runPhaseSync/CLI
-    // `gbrain sync` actually resolve to on a real installed brain.
+    // `tenxbrain sync` actually resolve to on a real installed brain.
     await engine.executeRaw(`UPDATE sources SET local_path = $1 WHERE id = 'default'`, [dir]);
     const { performSync } = await import('../src/commands/sync.ts');
     expect(existsSync(join(dir, '.git'))).toBe(false);
@@ -166,10 +166,10 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     // Mirrors jobs.ts: submit_job({name:'sync', data:{repoPath}}) reaches
     // performSyncInner with sourceId left undefined whenever repoPath
     // doesn't match a registered source's local_path. Self-heal must not
-    // fire for a path that isn't gbrain's own anchor, even with no
+    // fire for a path that isn't tenxbrain's own anchor, even with no
     // sourceId set — only exact anchor-value equality (the previous test)
     // is eligible.
-    const other = mkdtempSync(join(tmpdir(), 'gbrain-2964-other-'));
+    const other = mkdtempSync(join(tmpdir(), 'tenxbrain-2964-other-'));
     writeFileSync(join(other, 'unrelated.md'), mdPage('Unrelated'));
     try {
       const { performSync } = await import('../src/commands/sync.ts');
@@ -223,14 +223,14 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     expect(execSync('git rev-parse HEAD', { cwd: dir }).toString().trim()).not.toBe('');
   });
 
-  test('db_only paths are excluded from the baseline commit even without gbrain.yml write support (P2: fail-closed exclusion)', async () => {
+  test('db_only paths are excluded from the baseline commit even without tenxbrain.yml write support (P2: fail-closed exclusion)', async () => {
     const { performSync } = await import('../src/commands/sync.ts');
     const { mkdirSync } = await import('fs');
     const { execSync } = await import('child_process');
     mkdirSync(join(dir, 'private-cache'));
     writeFileSync(join(dir, 'private-cache', 'secret.bin'), 'binary-ish content');
     writeFileSync(
-      join(dir, 'gbrain.yml'),
+      join(dir, 'tenxbrain.yml'),
       'storage:\n  db_only:\n    - private-cache\n',
     );
 
@@ -252,7 +252,7 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     const { execSync } = await import('child_process');
     mkdirSync(join(dir, 'private-cache'));
     writeFileSync(join(dir, 'private-cache', 'secret.bin'), 'binary-ish content');
-    writeFileSync(join(dir, 'gbrain.yml'), 'storage:\n  db_only:\n    - private-cache\n');
+    writeFileSync(join(dir, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private-cache\n');
     writeFileSync(join(dir, '.gitignore'), 'private-cache/\n');
 
     const result = await performSync(engine, { noPull: true, noEmbed: true, full: true });
@@ -266,7 +266,7 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     const { performSync } = await import('../src/commands/sync.ts');
     // No `storage:` section at all — just a comment mentioning the word.
     // A bare substring search would wrongly refuse this brain forever.
-    writeFileSync(join(dir, 'gbrain.yml'), '# db_only handling: TBD, not configured yet\n');
+    writeFileSync(join(dir, 'tenxbrain.yml'), '# db_only handling: TBD, not configured yet\n');
 
     const result = await performSync(engine, { noPull: true, noEmbed: true, full: true });
 
@@ -274,13 +274,13 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     expect(result.added).toBe(2);
   });
 
-  test('a gbrain.yml that mentions db_only but resolves no dirs refuses the baseline commit (round 6 P2: unsupported-syntax sniff test)', async () => {
+  test('a tenxbrain.yml that mentions db_only but resolves no dirs refuses the baseline commit (round 6 P2: unsupported-syntax sniff test)', async () => {
     const { performSync } = await import('../src/commands/sync.ts');
     const { execSync } = await import('child_process');
     // A flow-style array split over lines — valid YAML, but the narrow
     // custom parser reads block lists and one-line flow lists only (#8007),
     // so loadStorageConfig resolves an empty db_only list rather than throwing.
-    writeFileSync(join(dir, 'gbrain.yml'), 'storage:\n  db_only: [private-cache/,\n    archive/]\n');
+    writeFileSync(join(dir, 'tenxbrain.yml'), 'storage:\n  db_only: [private-cache/,\n    archive/]\n');
 
     await expect(
       performSync(engine, { noPull: true, noEmbed: true, full: true }),
@@ -289,7 +289,7 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     // guard (inside createSyncBaselineCommit) refused — that's fine, it's
     // the same "unborn repo" state the round-6-P1 index-rebuild test above
     // recovers from on a later retry, which would hit this same guard and
-    // refuse again until gbrain.yml is fixed. What must NOT happen is a
+    // refuse again until tenxbrain.yml is fixed. What must NOT happen is a
     // commit landing with unknown/unexcluded content.
     expect(existsSync(join(dir, '.git'))).toBe(true);
     let hasCommit = true;
@@ -307,9 +307,9 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
     const { execSync } = await import('child_process');
     mkdirSync(join(dir, 'private-cache'));
     writeFileSync(join(dir, 'private-cache', 'secret.bin'), 'binary-ish content');
-    writeFileSync(join(dir, 'gbrain.yml'), 'storage:\n  db_only:\n    - private-cache\n');
+    writeFileSync(join(dir, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private-cache\n');
     // Simulate an interrupted workflow that left this file staged in an
-    // unborn repo BEFORE gbrain's self-heal ever ran.
+    // unborn repo BEFORE tenxbrain's self-heal ever ran.
     execSync('git init -q', { cwd: dir });
     execSync('git add private-cache/secret.bin', { cwd: dir });
 
@@ -321,10 +321,10 @@ describe('#2964: sync auto-inits a never-git-initialized default brain dir', () 
 
   test('createSyncBaselineCommit REFUSES to run on a repo that already has commits (2026-08-10 auto-init incident)', async () => {
     // Live-incident regression. On 2026-08-10 a transient git-root probe
-    // failure (a concurrent gbrain-sync holding a git lock during a manual
+    // failure (a concurrent tenxbrain-sync holding a git lock during a manual
     // `sync --full`) drove the self-heal to `git init` (a no-op reinit on an
     // already-initialized repo) + baseline-commit ON TOP of a fully-populated
-    // ~/brain, stacking two `gbrain: initial commit (auto-init by sync)`
+    // ~/brain, stacking two `tenxbrain: initial commit (auto-init by sync)`
     // commits and re-casing projects/ -> Projects/ on the case-insensitive FS.
     // The chokepoint must fail closed: a born HEAD means "not empty", never
     // "snapshot me as the first commit".
@@ -383,7 +383,7 @@ describe('GST-2767: the self-heal never initializes a brain dir that sits inside
       await resetPgliteState(engine);
       const { performSync } = await import('../src/commands/sync.ts');
       const { mkdirSync, symlinkSync } = await import('fs');
-      outer = mkdtempSync(join(tmpdir(), 'gbrain-2767-outer-'));
+      outer = mkdtempSync(join(tmpdir(), 'tenxbrain-2767-outer-'));
       mkdirSync(join(outer, 'repo-a', 'brain'), { recursive: true });
       writeFileSync(join(outer, 'repo-a', '.git'), 'gitdir: /nonexistent-gitdir-2767\n');
       writeFileSync(join(outer, 'repo-a', 'brain', 'page1.md'), mdPage('Page 1'));

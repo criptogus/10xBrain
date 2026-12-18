@@ -2,7 +2,7 @@
 //
 // Pins the contract that `inferLinkTypeFromPack` consults pack-declared
 // verbs WITHOUT replacing legacy in-code inferLinkType. Two scenarios:
-//   1. Legacy gbrain-base routes (founded/invested_in/advises/works_at)
+//   1. Legacy tenxbrain-base routes (founded/invested_in/advises/works_at)
 //      stay reachable via the existing inferLinkType call.
 //   2. User packs can ADD new verbs via link_types[].inference.regex;
 //      the new verb resolves on the pack-aware path before the legacy
@@ -20,7 +20,7 @@ import { inferLinkType } from '../src/core/link-extraction.ts';
 describe('inferLinkTypeFromPack (T7b)', () => {
   const minimalPack = (link_types: Array<Record<string, unknown>>) =>
     parseSchemaPackManifest({
-      api_version: 'gbrain-schema-pack-v1',
+      api_version: 'tenxbrain-schema-pack-v1',
       name: 'test',
       version: '0.1.0',
       extends: null,
@@ -99,7 +99,7 @@ describe('inferLinkTypeFromPack (T7b)', () => {
 describe('frontmatterLinkTypeFromPack (T7b)', () => {
   test('person:company → works_at via pack declaration', () => {
     const pack = parseSchemaPackManifest({
-      api_version: 'gbrain-schema-pack-v1',
+      api_version: 'tenxbrain-schema-pack-v1',
       name: 'test',
       version: '0.1.0',
       extends: null,
@@ -122,7 +122,7 @@ describe('frontmatterLinkTypeFromPack (T7b)', () => {
 
   test('empty frontmatter_links returns null for every field', () => {
     const pack = parseSchemaPackManifest({
-      api_version: 'gbrain-schema-pack-v1',
+      api_version: 'tenxbrain-schema-pack-v1',
       name: 'test',
       version: '0.1.0',
       extends: null,
@@ -133,24 +133,24 @@ describe('frontmatterLinkTypeFromPack (T7b)', () => {
   });
 });
 
-// #2117 — the bundled gbrain-base-v2 pack routes the four legacy NER verbs
+// #2117 — the bundled tenxbrain-base-v2 pack routes the four legacy NER verbs
 // through pack-declared regexes. Pre-fix v2 declared zero inference regexes,
 // so extract-ner returned pack_unavailable for every v2 brain while the
-// same text routed fine on gbrain-base.
+// same text routed fine on tenxbrain-base.
 import { readFileSync } from 'node:fs';
 import { parseYamlMini } from '../src/core/schema-pack/index.ts';
 import { inferNerLinkType } from '../src/core/extract-ner.ts';
 import { extractPageLinks } from '../src/core/link-extraction.ts';
 import { bundledPackPath } from '../src/core/schema-pack/bundled-assets.ts';
 
-describe('#2117: gbrain-base-v2 NER verb routes', () => {
+describe('#2117: tenxbrain-base-v2 NER verb routes', () => {
   // The bundled packs, loaded from the asset path the runtime resolves.
   const bundled = (name: string) => {
     const path = bundledPackPath(name)!;
     return parseSchemaPackManifest(parseYamlMini(readFileSync(path, 'utf-8')), { path });
   };
-  const v2 = bundled('gbrain-base-v2');
-  const v1 = bundled('gbrain-base');
+  const v2 = bundled('tenxbrain-base-v2');
+  const v1 = bundled('tenxbrain-base');
 
   test('founded/invested_in/advises/works_at resolve via pack regexes for NER', () => {
     expect(inferNerLinkType(v2, 'person', 'co-founded Acme Corp last year')).toBe('founded');
@@ -166,7 +166,7 @@ describe('#2117: gbrain-base-v2 NER verb routes', () => {
   // #5882: the sketch regexes are NER-only, so markdown link typing falls
   // through to the tuned in-code matchers instead of labelling a bare
   // "started" founded or a bare "joined" works_at.
-  test('markdown extraction on gbrain-base-v2: a bare "started" or "joined" no longer types the link (#5882)', async () => {
+  test('markdown extraction on tenxbrain-base-v2: a bare "started" or "joined" no longer types the link (#5882)', async () => {
     const resolver = { resolve: async () => null };
     const note = await extractPageLinks('notes/kickoff-example',
       'The migration work [Acme](../companies/acme-example.md) started on Monday. [Alice](../people/alice-example.md) joined the call late.',

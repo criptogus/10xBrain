@@ -27,13 +27,13 @@
  *
  * Every `load` (and D3 curated `help`, `() => import('./help/<name>.ts')`) is
  * `() => import('<string literal>')` so `bun build --compile` bundles each
- * module and `gbrain --version` loads none of them
+ * module and `tenxbrain --version` loads none of them
  * (test/cli-command-table.test.ts; scripts/check-compile-autoload.sh).
  *
  * Adding a CLI-only command: add a record here plus its module under
  * src/cli/commands/, then `bun run build:flag-registry`.
  */
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import type { Effect, Notice } from '../core/agent-output.ts';
 import type { OperationContext } from '../core/ops/contract.ts';
@@ -49,7 +49,7 @@ export interface CliDispatchContext {
   /** Read-only DB-plane config hydration before consent (no migrations; skipped for mounted brains). */
   hydrateDbPlaneConfig?(engine: BrainEngine): Promise<void>;
   dbMarkerBrainId(): string | undefined;
-  SELECTED_CONFIG_BY_ENGINE: Pick<WeakMap<BrainEngine, GBrainConfig>, 'get'>;
+  SELECTED_CONFIG_BY_ENGINE: Pick<WeakMap<BrainEngine, TenxBrainConfig>, 'get'>;
   /** import.meta.url of src/cli.ts, for paths the moved bodies resolved relative to it. */
   cliModuleUrl: string;
   /** Agent contract v1 (A6): CLI notice channel (TTY stderr lines, non-TTY `[AGENT]` block, `--json` `notices`). */
@@ -111,7 +111,7 @@ interface CliCommandBase {
   end_of_options?: true;
   /**
    * A1: the command's target source resolves through the ambient chain
-   * (`--source` → GBRAIN_SOURCE → .gbrain-source → …), so a fix naming it
+   * (`--source` → TENX_SOURCE → .tenxbrain-source → …), so a fix naming it
    * carries `--source <id>` (src/core/fix-routing.ts). `'--source-id'` names that
    * flag instead for a command whose `--source` is a mode selector (extract:
    * fs|db). Requires consumption evidence in the generated registry
@@ -151,18 +151,18 @@ export type CliCommandRecord =
   });
 
 export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: dispatched by dispatchPreConnectCommand before the connectEngine() terminator.
-  // selfHelp: v0.40.6.0 Schema Cathedral v3 — `gbrain schema --help` should hit schema.ts
+  // selfHelp: v0.40.6.0 Schema Cathedral v3 — `tenxbrain schema --help` should hit schema.ts
   // printHelp() with the full 22+ verb taxonomy, not the generic short-circuit's one-line stub.
   { name: 'schema', phase: 'pre-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/schema.ts') },
   // selfHelp: MEMORY_VERBS v1 (Cathedral 1): protocol ships its own detailed HELP (subcommands,
   // conformance targets, the cost-gated --synthesize flag).
   { name: 'protocol', phase: 'pre-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/protocol.ts') },
   { name: 'errors', phase: 'pre-connect', thinClient: 'none', selfHelp: true, json: 'document', read_only: true, load: () => import('./commands/errors.ts') },
-  // gbrain telemetry: opt-in usage telemetry controls; engine-free, and the detached `telemetry sync` child skips startup hooks.
+  // tenxbrain telemetry: opt-in usage telemetry controls; engine-free, and the detached `telemetry sync` child skips startup hooks.
   { name: 'telemetry', phase: 'pre-connect', thinClient: 'none', selfHelp: true, json: 'document', skipStartupHooks: true, load: () => import('./commands/telemetry.ts') },
   // Standalone, engine-free MCP relay surface (surface: 'relay', POST /relay/mcp); never touches BrainEngine.
   { name: 'relay', phase: 'pre-connect', thinClient: 'none', selfHelp: true, skipStartupHooks: true, jsonSubcommands: { status: 'document', canary: 'document', 'catalog-refresh': 'document', token: 'document', grant: 'document', session: 'document', worker: 'document', webhook: 'document', mailbox: 'document', 'sync-decision': 'document', 'homework-push': 'document', 'digest-list': 'document' }, load: () => import('./commands/relay.ts') },
-  // GST-5756 (Wave 1B): standalone box-local usage/spend/prompt-cache ledger sidecar (~/.gbrain/usage.sqlite); engine-free.
+  // GST-5756 (Wave 1B): standalone box-local usage/spend/prompt-cache ledger sidecar (~/.tenxbrain/usage.sqlite); engine-free.
   { name: 'usage', phase: 'pre-connect', thinClient: 'none', selfHelp: true, json: 'document', skipStartupHooks: true, load: () => import('./commands/usage.ts') },
   { name: 'bundled-skill', phase: 'pre-connect', thinClient: 'none', selfHelp: true, json: 'document', read_only: true, skipStartupHooks: true, load: () => import('./commands/bundled-skill.ts') },
   // GBRA-377: `skills index|resolve` (routed by cli/command-route.ts); engine-free on every install shape.
@@ -170,7 +170,7 @@ export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: disp
   // `skills check|draft|activate` and any other positional after `skills` (routed by cli/command-route.ts); engine-free.
   { name: 'skills-loop', phase: 'pre-connect', thinClient: 'none', selfHelp: true, skipStartupHooks: true, load: () => import('./commands/skills-loop.ts') },
   { name: 'notices', phase: 'pre-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/notices.ts') },
-  // selfHelp: `gbrain init --help` prints its own usage from runInit; route around the generic
+  // selfHelp: `tenxbrain init --help` prints its own usage from runInit; route around the generic
   // one-line short-circuit (matches `connect`). Without this, `init` is in CLI_ONLY but not
   // CLI_ONLY_SELF_HELP, so the dispatcher's generic short-circuit fires and the printInitHelp()
   // guard in init.ts is dead code.
@@ -204,11 +204,11 @@ export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: disp
   { name: 'google', phase: 'pre-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/google.ts') },
   { name: 'creds', phase: 'pre-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/creds.ts') },
   { name: 'remote', phase: 'pre-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/remote.ts') },
-  // selfHelp: `gbrain connect --help` prints its own usage (flags + examples) from runConnect; route
+  // selfHelp: `tenxbrain connect --help` prints its own usage (flags + examples) from runConnect; route
   // around the generic one-line short-circuit.
   { name: 'connect', phase: 'pre-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/connect.ts') },
-  // D8: `gbrain setup <harness>` orchestrates init + harness wiring. Engine-free (a new brain is
-  // created by the `gbrain init` child it runs); thinClient 'none' because it resolves a hosted
+  // D8: `tenxbrain setup <harness>` orchestrates init + harness wiring. Engine-free (a new brain is
+  // created by the `tenxbrain init` child it runs); thinClient 'none' because it resolves a hosted
   // target itself and refuses with setup_hosted_connection instead of creating a local brain.
   { name: 'setup', phase: 'pre-connect', thinClient: 'none', selfHelp: true, json: 'document', load: () => import('./commands/setup.ts') },
   // CLI_ONLY: Agent-bootstrap family (ENG-2 three-touchpoint rule): `bootstrap` + `hook` are
@@ -266,7 +266,7 @@ export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: disp
   { name: 'compile-context', phase: 'pre-connect-own-engine', thinClient: 'refuse', selfHelp: true, routes_source: true, load: () => import('./commands/compile-context.ts') },
   { name: 'smoke-test', phase: 'pre-connect', thinClient: 'none', load: () => import('./commands/smoke-test.ts') },
   // selfHelp: #4152: dream ships its own printHelp AND the `dream retriage --help` subverb help
-  // (dispatched engine-free before parseArgs). The generic stub would hide both — `gbrain dream
+  // (dispatched engine-free before parseArgs). The generic stub would hide both — `tenxbrain dream
   // retriage --help` printed the one-line dream stub instead of the retriage contract (outside-voice
   // CX9).
   // thin client: v0.31.1 (CDX-2 op coverage matrix): more local-only commands
@@ -337,7 +337,7 @@ export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: disp
   { name: 'book-mirror', phase: 'post-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/book-mirror.ts') },
   // selfHelp: v0.37 fix wave (Lane D.4 + CDX2-12): sync's --no-embed flag was unreachable via help
   // because the dispatcher's generic CLI-only short-circuit fired before runSync could print its own
-  // usage block. Adding `sync` here routes `gbrain sync --help` into runSync.
+  // usage block. Adding `sync` here routes `tenxbrain sync --help` into runSync.
   { name: 'sync', phase: 'post-connect', thinClient: 'refuse', selfHelp: true, json: 'document', routes_source: true, slowRead: args => args.includes('status') ? `sync status for ${sourceArg(args) ? `source ${sourceArg(args)}` : 'the selected source'}` : null, load: () => import('./commands/sync.ts') },
   // selfHelp: #3834: extract ships detailed help for its mode-specific flags. Keep the generic
   // CLI-only stub from hiding that contract.
@@ -353,7 +353,7 @@ export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: disp
   { name: 'autopilot', phase: 'post-connect', thinClient: 'none', help: () => import('./help/autopilot.ts'), load: () => import('./commands/autopilot.ts') },
   { name: 'graph-query', phase: 'post-connect', thinClient: 'none', selfHelp: true, routes_source: true, load: () => import('./commands/graph-query.ts') },
   { name: 'reconcile-links', phase: 'post-connect', thinClient: 'none', load: () => import('./commands/reconcile-links.ts') },
-  // selfHelp: gbrain repair prints REPAIR_HELP (kinds + dry-run/apply contract).
+  // selfHelp: tenxbrain repair prints REPAIR_HELP (kinds + dry-run/apply contract).
   // thin client: Wave 2 repair core: repairs publish coordinated writes on the brain host.
   { name: 'repair', phase: 'post-connect', thinClient: 'refuse', selfHelp: true, load: () => import('./commands/repair.ts') },
   // GST-2988: the secret store (reveal, restore, keys); trusted local CLI on the brain host.
@@ -389,7 +389,7 @@ export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: disp
   // reader). Without this the generic stub hides both.
   { name: 'transcripts', phase: 'post-connect', thinClient: 'refuse', selfHelp: true, routes_source: true, load: () => import('./commands/transcripts.ts') },
   { name: 'models', phase: 'post-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/models.ts') },
-  // selfHelp: `gbrain takes --help` printed the generic one-line stub, so the nine subcommands
+  // selfHelp: `tenxbrain takes --help` printed the generic one-line stub, so the nine subcommands
   // (add/update/supersede/resolve/scorecard/calibration/revisit/ extract/search) were undiscoverable
   // from the CLI — the detailed usage block in runTakes (src/commands/takes.ts) was unreachable.
   // Same holdout pattern as `capture`, `sync`, and `schema` above.
@@ -412,8 +412,8 @@ export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: disp
   // at `case 'notability-eval'` but never dispatchable.
   { name: 'notability-eval', phase: 'post-connect', thinClient: 'none', load: () => import('./commands/notability-eval.ts') },
   // selfHelp: sources ships its own printHelp() (sources.ts, wired to `case '--help'`) covering all
-  // ~28 subcommands, but was missing from this set — so `gbrain sources --help` hit the generic
-  // one-line stub, which itself says "run gbrain --help for the full command list", and the
+  // ~28 subcommands, but was missing from this set — so `tenxbrain sources --help` hit the generic
+  // one-line stub, which itself says "run tenxbrain --help for the full command list", and the
   // top-level help's own SOURCES block promises `sources --help` as the place to find the long tail
   // (rename, default, attach, current, federate, set-cr-mode, webhook, harden, ...). That made the
   // pointer circular and those subcommands undiscoverable from the CLI in either direction.
@@ -442,7 +442,7 @@ export const CLI_COMMANDS: readonly CliCommandRecord[] = [  // Pre-connect: disp
   // selfHelp: connectors ships its own printHelp (commands/connectors/index.ts) with the
   // per-subcommand usage; keep the generic short-circuit from hiding it.
   { name: 'connectors', phase: 'post-connect', thinClient: 'none', selfHelp: true, load: () => import('./commands/connectors.ts') },
-  // selfHelp: Apple Contacts writes through GBrain Helper (commands/apple-contacts.ts HELP), docs/guides/apple-contacts.md. Thin client:
+  // selfHelp: Apple Contacts writes through TenxBrain Helper (commands/apple-contacts.ts HELP), docs/guides/apple-contacts.md. Thin client:
   // refused, because the owner signing key and the helper route live on the brain host, never behind a remote brain.
   { name: 'apple-contacts', phase: 'post-connect', thinClient: 'refuse', selfHelp: true, load: () => import('./commands/apple-contacts.ts') },
   // selfHelp: published-works catalog CLI (commands/works.ts WORKS_HELP), docs/guides/published-works.md.
@@ -528,6 +528,6 @@ export const THIN_CLIENT_REFUSED_COMMANDS: ReadonlySet<string> = new Set(
 /**
  * v0.42 self-upgrade: commands that must NOT trigger the startup update-check
  * (they ARE the update path, or are trivial/no-DB) and which set
- * GBRAIN_SKIP_STARTUP_HOOKS for any children they spawn.
+ * TENX_SKIP_STARTUP_HOOKS for any children they spawn.
  */
 export const STARTUP_HOOK_SKIP_COMMANDS: ReadonlySet<string> = new Set(CLI_COMMANDS.filter(c => c.skipStartupHooks).map(c => c.name));

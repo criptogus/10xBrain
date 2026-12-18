@@ -20,7 +20,7 @@
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -103,7 +103,7 @@ async function runCell(share: number, rules: number) {
     // operator lets the credential read unscoped; the unbound cell measures that opted-out read.
     await engine.executeRaw('UPDATE access_tokens SET reads_unscoped = now() WHERE id = $1::uuid', [unbound.id]);
   }
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
   async function remote(token: string, params: Record<string, unknown>, header?: string) {
     const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;

@@ -78,27 +78,27 @@ if [ "$DIFF" = "1" ]; then
 fi
 
 # Pre-flight: postgres host ports for 4 shards. Defaults to 5434-5437 (avoid
-# 5432 manual gbrain-test-pg, 5433 commonly held by sibling projects).
-# GBRAIN_CI_PG_PORT defines BASE; shards take BASE..BASE+3.
-PG_PORT_BASE="${GBRAIN_CI_PG_PORT:-5434}"
+# 5432 manual tenxbrain-test-pg, 5433 commonly held by sibling projects).
+# TENX_CI_PG_PORT defines BASE; shards take BASE..BASE+3.
+PG_PORT_BASE="${TENX_CI_PG_PORT:-5434}"
 for shard in 1 2 3 4; do
   port=$((PG_PORT_BASE + shard - 1))
   PORT_OWNER=$(docker ps --filter "publish=$port" --format "{{.Names}}" | head -1)
   if [ -n "$PORT_OWNER" ]; then
     echo "[ci-local] ERROR: host port $port (shard $shard) is already used by docker container '$PORT_OWNER'." >&2
-    echo "[ci-local] Either stop that container or run with: GBRAIN_CI_PG_PORT=NNNN bun run ci:local" >&2
+    echo "[ci-local] Either stop that container or run with: TENX_CI_PG_PORT=NNNN bun run ci:local" >&2
     exit 1
   fi
   if lsof -iTCP:"$port" -sTCP:LISTEN -P -n >/dev/null 2>&1; then
     echo "[ci-local] ERROR: host port $port (shard $shard) is held by a non-docker process." >&2
-    echo "[ci-local] Run with: GBRAIN_CI_PG_PORT=NNNN bun run ci:local" >&2
+    echo "[ci-local] Run with: TENX_CI_PG_PORT=NNNN bun run ci:local" >&2
     exit 1
   fi
 done
-export GBRAIN_CI_PG_PORT="$PG_PORT_BASE"
-export GBRAIN_CI_PG_PORT_2=$((PG_PORT_BASE + 1))
-export GBRAIN_CI_PG_PORT_3=$((PG_PORT_BASE + 2))
-export GBRAIN_CI_PG_PORT_4=$((PG_PORT_BASE + 3))
+export TENX_CI_PG_PORT="$PG_PORT_BASE"
+export TENX_CI_PG_PORT_2=$((PG_PORT_BASE + 1))
+export TENX_CI_PG_PORT_3=$((PG_PORT_BASE + 2))
+export TENX_CI_PG_PORT_4=$((PG_PORT_BASE + 3))
 
 # Step 0: gitleaks on the host (no docker, no postgres, no bun needed).
 # Mirrors test.yml's separate gitleaks job. Fail loudly if not installed.
@@ -160,21 +160,21 @@ if [ "$NO_SHARD" = "1" ]; then
 bash scripts/check-bun-test-timeout.sh
 bun run verify
 echo "[runner] serial tests (DATABASE_URL unset)"
-env -u DATABASE_URL -u GBRAIN_DATABASE_URL bun run test:serial
+env -u DATABASE_URL -u TENX_DATABASE_URL bun run test:serial
 echo "[runner] slow tests (DATABASE_URL unset)"
-env -u DATABASE_URL -u GBRAIN_DATABASE_URL bun run test:slow
+env -u DATABASE_URL -u TENX_DATABASE_URL bun run test:slow
 echo "[runner] unit (unsharded, DATABASE_URL unset)"
 env -u DATABASE_URL bash scripts/run-unit-shard.sh
-echo "[runner] PgBouncer admin database (gbrain_ci_admin_test on postgres-1)"
-bun scripts/lib/ensure-e2e-database.ts postgresql://postgres:postgres@postgres-1:5432/gbrain_test?sslmode=disable gbrain_ci_admin_test \
-  || { echo "[runner] ERROR: could not create gbrain_ci_admin_test; E2E not started" >&2; exit 1; }
+echo "[runner] PgBouncer admin database (tenxbrain_ci_admin_test on postgres-1)"
+bun scripts/lib/ensure-e2e-database.ts postgresql://postgres:postgres@postgres-1:5432/tenxbrain_test?sslmode=disable tenxbrain_ci_admin_test \
+  || { echo "[runner] ERROR: could not create tenxbrain_ci_admin_test; E2E not started" >&2; exit 1; }
 echo "[runner] e2e (unsharded)"
-DATABASE_URL=postgresql://postgres:postgres@postgres-1:5432/gbrain_test?sslmode=disable \
-GBRAIN_PGBOUNCER_URL=postgresql://postgres:postgres@pgbouncer:5432/gbrain_pgbouncer_test?sslmode=disable \
-GBRAIN_PGBOUNCER_DIRECT_URL=postgresql://postgres:postgres@postgres-1:5432/gbrain_ci_admin_test?sslmode=disable \
-GBRAIN_PGBOUNCER_E2E_DB=gbrain_test \
-GBRAIN_CI_REQUIRE_PGBOUNCER=1 \
-GBRAIN_TEST_DB=1 \
+DATABASE_URL=postgresql://postgres:postgres@postgres-1:5432/tenxbrain_test?sslmode=disable \
+TENX_PGBOUNCER_URL=postgresql://postgres:postgres@pgbouncer:5432/tenxbrain_pgbouncer_test?sslmode=disable \
+TENX_PGBOUNCER_DIRECT_URL=postgresql://postgres:postgres@postgres-1:5432/tenxbrain_ci_admin_test?sslmode=disable \
+TENX_PGBOUNCER_E2E_DB=tenxbrain_test \
+TENX_CI_REQUIRE_PGBOUNCER=1 \
+TENX_TEST_DB=1 \
 bash scripts/run-e2e.sh'
 else
   # Tier 1 sharded path. Each shard runs unit+E2E sequentially against its
@@ -183,28 +183,28 @@ else
 bash scripts/check-bun-test-timeout.sh
 bun run verify
 echo \"[runner] serial tests (DATABASE_URL unset)\"
-env -u DATABASE_URL -u GBRAIN_DATABASE_URL bun run test:serial
+env -u DATABASE_URL -u TENX_DATABASE_URL bun run test:serial
 echo \"[runner] slow tests (DATABASE_URL unset)\"
-env -u DATABASE_URL -u GBRAIN_DATABASE_URL bun run test:slow
+env -u DATABASE_URL -u TENX_DATABASE_URL bun run test:slow
 echo \"[runner] Tier 3: PGLite snapshot fixture (idempotent; rebuilds on hash drift)\"
 # W0 fix-wave (Tier-1 #16): unconditional call — the build script self-
 # short-circuits on a fresh hash and rebuilds STALE snapshots (the old
 # if-missing guard left a stale-but-present snapshot permanently on the
 # warn+slow path). Concurrency-safe via the script's mkdir lock (D5.8).
 bun run build:pglite-snapshot
-export GBRAIN_PGLITE_SNAPSHOT=test/fixtures/pglite-snapshot.tar
+export TENX_PGLITE_SNAPSHOT=test/fixtures/pglite-snapshot.tar
 # #4479: 4-way shard contention makes subprocess/PGLite tests ~6x slower per
 # file in the container than natively — timeout-class failures that pass on
 # the host. Scale the per-test ceiling for the container lane (overridable).
-export GBRAIN_TEST_TIMEOUT_MULTIPLIER=\${GBRAIN_TEST_TIMEOUT_MULTIPLIER:-6}
-# #6674: E2E files hold administrative sessions on GBRAIN_PGBOUNCER_DIRECT_URL
+export TENX_TEST_TIMEOUT_MULTIPLIER=\${TENX_TEST_TIMEOUT_MULTIPLIER:-6}
+# #6674: E2E files hold administrative sessions on TENX_PGBOUNCER_DIRECT_URL
 # across a file, while run-e2e.sh terminates every other session on its own
 # DATABASE_URL between files. The admin database is therefore no shard's
-# database (shard 1 uses postgres-1/gbrain_test), created once before any
+# database (shard 1 uses postgres-1/tenxbrain_test), created once before any
 # shard starts.
-echo \"[runner] PgBouncer admin database (gbrain_ci_admin_test on postgres-1)\"
-bun scripts/lib/ensure-e2e-database.ts postgresql://postgres:postgres@postgres-1:5432/gbrain_test?sslmode=disable gbrain_ci_admin_test \\
-  || { echo \"[runner] ERROR: could not create gbrain_ci_admin_test; shards not started\" >&2; exit 1; }
+echo \"[runner] PgBouncer admin database (tenxbrain_ci_admin_test on postgres-1)\"
+bun scripts/lib/ensure-e2e-database.ts postgresql://postgres:postgres@postgres-1:5432/tenxbrain_test?sslmode=disable tenxbrain_ci_admin_test \\
+  || { echo \"[runner] ERROR: could not create tenxbrain_ci_admin_test; shards not started\" >&2; exit 1; }
 mkdir -p /tmp/shard-logs
 echo \"[runner] Tier 1: 4-shard parallel unit + E2E (xargs -P4)\"
 set +e
@@ -223,12 +223,12 @@ printf '%s\\n' 1 2 3 4 | xargs -P4 -I{} sh -c '
   # Backend-matrix PgBouncer pass: the one pooler fronts postgres-1, so each
   # shard gets its own pooled database there (run-e2e.sh creates it).
   SHARD=\${shard}/4 \\
-  DATABASE_URL=postgresql://postgres:postgres@postgres-\${shard}:5432/gbrain_test?sslmode=disable \\
-  GBRAIN_PGBOUNCER_URL=postgresql://postgres:postgres@pgbouncer:5432/gbrain_pgbouncer_test?sslmode=disable \\
-  GBRAIN_PGBOUNCER_DIRECT_URL=postgresql://postgres:postgres@postgres-1:5432/gbrain_ci_admin_test?sslmode=disable \\
-  GBRAIN_PGBOUNCER_E2E_DB=gbrain_pooled_\${shard}_test \\
-  GBRAIN_CI_REQUIRE_PGBOUNCER=1 \\
-  GBRAIN_TEST_DB=1 \\
+  DATABASE_URL=postgresql://postgres:postgres@postgres-\${shard}:5432/tenxbrain_test?sslmode=disable \\
+  TENX_PGBOUNCER_URL=postgresql://postgres:postgres@pgbouncer:5432/tenxbrain_pgbouncer_test?sslmode=disable \\
+  TENX_PGBOUNCER_DIRECT_URL=postgresql://postgres:postgres@postgres-1:5432/tenxbrain_ci_admin_test?sslmode=disable \\
+  TENX_PGBOUNCER_E2E_DB=tenxbrain_pooled_\${shard}_test \\
+  TENX_CI_REQUIRE_PGBOUNCER=1 \\
+  TENX_TEST_DB=1 \\
   bash scripts/run-e2e.sh >> \$log 2>&1
   e2e_exit=\$?
   if [ \$e2e_exit -ne 0 ]; then

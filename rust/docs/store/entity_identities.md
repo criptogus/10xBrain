@@ -6,7 +6,7 @@ An identity group joins pages of different sources that are the same person or c
 `entity_id` (migration v137, `entity_identities`). Links are manual. `src/core/entity-identity.ts` links, unlinks and
 lists members, feeds the flag-gated link union and the referrer union (`src/core/mentions/referrers.ts`), and
 `src/core/google/counterparty.ts` reads a page's canonical twin. The TypeScript statements are in
-`src/core/engine-sql/entity-identities.ts`; the store module is `rust/crates/gbrain-store/src/entity_identities.rs`.
+`src/core/engine-sql/entity-identities.ts`; the store module is `rust/crates/10xbrain-store/src/entity_identities.rs`.
 
 Keys (tag `i`, `keys::ENTITY_IDENTITY`):
 
@@ -57,9 +57,9 @@ Differences from PGLite:
 ## Identity decisions
 
 The owner's "same person" and "different people" verdicts on a group of pages (migration v325,
-`entity_identity_reviews`; `gbrain dedupe`, `src/core/entities/identity-decisions.ts`) and the duplicate finder's read
+`entity_identity_reviews`; `10xbrain dedupe`, `src/core/entities/identity-decisions.ts`) and the duplicate finder's read
 (`src/core/entities/duplicates.ts`). The TypeScript statements are in `src/core/engine-sql/entity-keys.ts` and
-`src/core/engine-sql/identity-decisions.ts`; the store module is `rust/crates/gbrain-store/src/identity_reviews.rs`.
+`src/core/engine-sql/identity-decisions.ts`; the store module is `rust/crates/10xbrain-store/src/identity_reviews.rs`.
 
 Keys: `i 0x03 <decision_id>` holds one decision as JSON (`verdict`, `members` as given, `group_id`, `entity_id`,
 `canonical_source_id`, `canonical_slug`, `decided_by`, `decided_at_us`, `origin`, `home_source_id`, `git_blob`,
@@ -71,7 +71,7 @@ foreign key. An apply runs in one `Store::write`: the decision rows and the `ded
 or not at all, and applies run one at a time (the advisory lock of the SQL).
 
 The company sweep's automatic groups (`established_by` `dedupe:auto`, `src/core/entities/company-auto-link.ts`) are
-written by the same apply; the store module is `rust/crates/gbrain-store/src/identity_auto.rs`. The store keeps no
+written by the same apply; the store module is `rust/crates/10xbrain-store/src/identity_auto.rs`. The store keeps no
 per-page `pages.generation` counter: a row's `generation` is the first 13 hex digits of the page's `knowledge_revision`,
 which the store renews when the fields the generation trigger watches change. It is equal while the page is unchanged
 and differs after a change, which is all an automatic group's pin compares; unlike Postgres it does not grow.

@@ -83,12 +83,12 @@ set -euo pipefail
 
 . "$(dirname "$0")/lib/guard-candidates.sh"
 
-# GBRAIN_GUARD_ROOT (guard self-test): lint a fixture tree, whose unit files
+# TENX_GUARD_ROOT (guard self-test): lint a fixture tree, whose unit files
 # end in .test.fixture.ts so the real lint and `bun test` never collect them.
-ROOT="${GBRAIN_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+ROOT="${TENX_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$ROOT"
 TEST_SUFFIX='.test.ts'
-[ -n "${GBRAIN_GUARD_ROOT:-}" ] && TEST_SUFFIX='.test.fixture.ts'
+[ -n "${TENX_GUARD_ROOT:-}" ] && TEST_SUFFIX='.test.fixture.ts'
 
 AS_PARALLEL=0
 if [ "${1:-}" = "--as-parallel" ]; then

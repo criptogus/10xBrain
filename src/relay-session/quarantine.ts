@@ -1,7 +1,7 @@
 /**
  * Non-persistent in-memory artifact quarantine, worker event-batch verification
  * & sanitization, bound-session observer grant isolation, and steer taint-floor
- * enforcement for GBrain Agent Relay v2 (Sections 5.2, 5.4, 7.2).
+ * enforcement for TenxBrain Agent Relay v2 (Sections 5.2, 5.4, 7.2).
  *
  * Critical invariant: in-flight /worker/artifacts parts live ONLY in bounded
  * process memory (<= 2 MiB/obj, <= 8 MiB/grant, <= 32 MiB global, 120s reaper).
@@ -668,7 +668,7 @@ export function runCanaryWorkerQuarantineCheck(opts: {
   const beforeWalSize = existsSync(walPath) ? statSync(walPath).size : 0;
 
   const q = new RelayV2ArtifactQuarantine();
-  const secretBody = 'BEGIN SECRET gbrain_rs_' + 'deadbeef'.repeat(8) + ' END';
+  const secretBody = 'BEGIN SECRET tenxbrain_rs_' + 'deadbeef'.repeat(8) + ' END';
   const sha = sha256Hex(secretBody);
   const res = q.stagePart({
     grant_id: 'g_canary',
@@ -696,9 +696,9 @@ export function runCanaryWorkerQuarantineCheck(opts: {
     ['PATH', '/usr/bin'],
     ['HOME', '/tmp'],
     ['ANTHROPIC_API_KEY', 'canary-ok'],
-    ['GBRAIN_RELAY_TOKEN', 'canary-drop-1'],
-    ['GBRAIN_RELAY_V2_WORKER_TOKEN', 'canary-drop-2'],
-    ['GBRAIN_DATABASE_URL', 'canary-drop-3'],
+    ['TENX_RELAY_TOKEN', 'canary-drop-1'],
+    ['TENX_RELAY_V2_WORKER_TOKEN', 'canary-drop-2'],
+    ['TENX_DATABASE_URL', 'canary-drop-3'],
     ['AWS_SECRET_ACCESS_KEY', 'canary-drop-4'],
     ['SUPABASE_SERVICE_ROLE_KEY', 'canary-drop-5'],
     ['RANDOM_UNLISTED_SECRET', 'canary-drop-6'],
@@ -707,16 +707,16 @@ export function runCanaryWorkerQuarantineCheck(opts: {
   const envClean =
     cleanEnv.PATH === '/usr/bin' &&
     cleanEnv.ANTHROPIC_API_KEY === 'canary-ok' &&
-    !('GBRAIN_RELAY_TOKEN' in cleanEnv) &&
-    !('GBRAIN_RELAY_V2_WORKER_TOKEN' in cleanEnv) &&
-    !('GBRAIN_DATABASE_URL' in cleanEnv) &&
+    !('TENX_RELAY_TOKEN' in cleanEnv) &&
+    !('TENX_RELAY_V2_WORKER_TOKEN' in cleanEnv) &&
+    !('TENX_DATABASE_URL' in cleanEnv) &&
     !('AWS_SECRET_ACCESS_KEY' in cleanEnv) &&
     !('SUPABASE_SERVICE_ROLE_KEY' in cleanEnv) &&
     !('RANDOM_UNLISTED_SECRET' in cleanEnv);
 
   const overlongHome = opts.scratchDir + '/' + 'a'.repeat(100);
   const uds = opts.resolveUdsPath({
-    env: { GBRAIN_HOME: overlongHome, TMPDIR: opts.scratchDir, XDG_RUNTIME_DIR: opts.scratchDir },
+    env: { TENX_HOME: overlongHome, TMPDIR: opts.scratchDir, XDG_RUNTIME_DIR: opts.scratchDir },
     ensureDir: true,
   });
   const udsOk = uds.usedFallback && Buffer.byteLength(uds.socketPath, 'utf8') <= 96;

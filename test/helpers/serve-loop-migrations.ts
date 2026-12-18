@@ -34,7 +34,7 @@ export async function assertUpgradedServeLoopSchema(engine: BrainEngine): Promis
     SELECT 'people/upgrade-' || g, 'default', 'person', 'Upgrade ' || g, 'body', '', CASE WHEN g % 3 = 0 THEN NULL ELSE now() - g * interval '1 hour' END
       FROM generate_series(1, 9) g RETURNING id`)).map(r => Number(r.id));
   await engine.executeRaw('DROP TRIGGER IF EXISTS pages_forget_retrievals ON pages');
-  await engine.executeRaw('DROP FUNCTION IF EXISTS gbrain_forget_page_retrievals()');
+  await engine.executeRaw('DROP FUNCTION IF EXISTS tenxbrain_forget_page_retrievals()');
   await engine.executeRaw('DROP TABLE IF EXISTS page_retrievals');
   await engine.executeRaw('DROP INDEX IF EXISTS persistence_requests_sync_watermark');
   await engine.executeRaw('DROP INDEX IF EXISTS persistence_requests_compactable');

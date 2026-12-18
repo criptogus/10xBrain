@@ -24,7 +24,7 @@ import type { DoctorContext } from '../src/commands/doctor/context.ts';
 const CODE = 'unscoped_multi_user_token';
 let engine: PGLiteEngine;
 const roots: string[] = [];
-const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'gbrain-exposure-serves-')); roots.push(d); return d; };
+const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-exposure-serves-')); roots.push(d); return d; };
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -45,7 +45,7 @@ async function brainWithTwoChannels(serves: 'one' | 'several' | null) {
   }
   await insertUnifiedToken(engine, { name: 'team-bot', tokenHash: 'hash-team-bot', grant: { sources: { kind: 'default' }, takesHolders: ['world'], allowedOperations: null } });
 }
-const doctor = async (home = tmp()) => withEnv({ GBRAIN_HOME: home, HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude') }, async () =>
+const doctor = async (home = tmp()) => withEnv({ TENX_HOME: home, HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude') }, async () =>
   (await unscopedMultiUserTokenEntry.run({ engine, args: [] } as unknown as DoctorContext) as any[])[0]);
 const census = { sources: ['default'], chat_pages: 2, channels: 2, chat_sources: ['default'] };
 const across = { sources: ['a', 'b'], chat_pages: 2, channels: 2, chat_sources: ['a', 'b'] };
@@ -64,8 +64,8 @@ describe('one-person brain', () => {
     await brainWithTwoChannels('one');
     await engine.executeRaw("INSERT INTO access_members (id) VALUES ('owner-example'), ('bob-example')");
     const home = tmp();
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'agent-instructions.json'), JSON.stringify({ entries: [{ harness: 'openclaw', path: join(home, 'SOUL.md'), status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'gbrain' }, writer: 'gbrain setup openclaw' }] }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'agent-instructions.json'), JSON.stringify({ entries: [{ harness: 'openclaw', path: join(home, 'SOUL.md'), status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'tenxbrain setup openclaw' }] }));
     const check = await doctor(home);
     expect(check).toMatchObject({ status: 'ok', readiness_state: 'not_applicable' });
     expect(check.message).toContain('config access.serves is one');
@@ -83,29 +83,29 @@ describe('brain that serves several people', () => {
     await brainWithTwoChannels('several');
     const check = await doctor();
     expect(check.status).toBe('warn');
-    expect(check.fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'auth', 'rescope', '--token', 'team-bot', '--member', '<member>'] });
+    expect(check.fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'auth', 'rescope', '--token', 'team-bot', '--member', '<member>'] });
   });
 
   test('the fix text leads with binding and names a source rescope only as an unbound narrowing', () => {
     for (const c of [census, across]) {
       const n = sharedTokenNotice({ kind: 'legacy_token', name: 'team-bot' }, { census: c, serves: 'several' })!;
       const fix = n.why.slice(n.why.indexOf('Fix: '));
-      expect(fix.startsWith('Fix: bind the credential to the person who uses this agent (gbrain auth rescope --token team-bot --member <id>)')).toBe(true);
-      expect(fix).toContain('gbrain auth rescope --token team-bot --may-act-for <members>');
+      expect(fix.startsWith('Fix: bind the credential to the person who uses this agent (tenxbrain auth rescope --token team-bot --member <id>)')).toBe(true);
+      expect(fix).toContain('tenxbrain auth rescope --token team-bot --may-act-for <members>');
       expect(fix.indexOf('--member <id>')).toBeLessThan(fix.indexOf('--may-act-for'));
       if (c === across) {
-        expect(fix).toContain('narrowing only, which leaves the token unbound: gbrain auth rescope --token team-bot --sources <source>');
+        expect(fix).toContain('narrowing only, which leaves the token unbound: tenxbrain auth rescope --token team-bot --sources <source>');
         expect(fix.indexOf('--may-act-for')).toBeLessThan(fix.indexOf('--sources'));
       } else {
         expect(fix).not.toContain('--sources');
       }
-      expect(n.fix!.argv).toEqual(['gbrain', 'auth', 'rescope', '--token', 'team-bot', '--member', '<member>']);
+      expect(n.fix!.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--token', 'team-bot', '--member', '<member>']);
     }
     const client = sharedTokenNotice({ kind: 'oauth_client', id: 'c1' }, { census, serves: 'several' })!;
-    expect(client.fix!.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', 'c1', '--member', '<member>']);
+    expect(client.fix!.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', 'c1', '--member', '<member>']);
     const bot = sharedTokenNotice({ kind: 'stdio', harness: 'openclaw' }, { harness: 'openclaw', serves: 'several' })!;
-    expect(bot.why).toContain('Fix: let this harness\'s server act for each person it answers (gbrain config set mcp.stdio_may_act_for <members>, after labelling them with gbrain access serves several --members <id,...>');
-    expect(bot.why).not.toContain('gbrain setup openclaw --serves several');
+    expect(bot.why).toContain('Fix: let this harness\'s server act for each person it answers (tenxbrain config set mcp.stdio_may_act_for <members>, after labelling them with tenxbrain access serves several --members <id,...>');
+    expect(bot.why).not.toContain('tenxbrain setup openclaw --serves several');
   });
 });
 
@@ -116,8 +116,8 @@ describe('install routes on a one-person brain', () => {
     const home = join(root, 'home');
     mkdirSync(home, { recursive: true });
     const env = { CLAUDE_CONFIG_DIR: join(home, '.claude'), HERMES_HOME: undefined, OPENCLAW_STATE_DIR: undefined,
-      OPENCLAW_WORKSPACE_DIR: undefined, OPENCLAW_PROFILE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_AGENT_INSTRUCTIONS: undefined };
-    const bin = join(root, 'gbrain');
+      OPENCLAW_WORKSPACE_DIR: undefined, OPENCLAW_PROFILE: undefined, TENX_SOURCE: undefined, TENX_AGENT_INSTRUCTIONS: undefined };
+    const bin = join(root, 'tenxbrain');
     writeFileSync(bin, '#!/bin/sh\nexec \'' + process.execPath + '\' --no-env-file \'' + join(import.meta.dir, '..', 'src', 'cli.ts') + '\' "$@"\n');
     chmodSync(bin, 0o755);
     return { home, bin, cli: { cwd: root, home, env } };
@@ -126,18 +126,18 @@ describe('install routes on a one-person brain', () => {
   test('auth create and setup openclaw (a bot harness on the owner brain, R94) stay silent', async () => {
     const b = box();
     expect((await runCli(['init', '--pglite', '--no-embedding', '--non-interactive'], { ...b.cli, timeoutMs: 120_000 })).exitCode).toBe(0);
-    await withEnv({ DATABASE_URL: 'not-a-database-url', GBRAIN_DATABASE_URL: 'not-a-gbrain-database-url' }, async () => {
+    await withEnv({ DATABASE_URL: 'not-a-database-url', TENX_DATABASE_URL: 'not-a-tenxbrain-database-url' }, async () => {
       for (const [i, title] of ['#alpha-team, Jul 2', '#beta-team, Jul 3'].entries()) {
         const put = await runCli(['put', `chats/p${i}`], { ...b.cli, stdin: page(title) });
         expect(put.exitCode).toBe(0);
       }
     });
     const token = await runCli(['auth', 'create', 'owner-bot'], b.cli);
-    expect(token.stdout).toMatch(/gbrain_[0-9a-f]+/);
+    expect(token.stdout).toMatch(/tenxbrain_[0-9a-f]+/);
     expect(token.stderr).not.toContain(CODE);
     const ws = join(b.home, '.openclaw', 'workspace');
     mkdirSync(ws, { recursive: true });
-    const setup = JSON.parse((await runCli(['setup', 'openclaw', '--workspace', ws, '--gbrain-bin', b.bin, '--dry-run', '--json'], b.cli)).stdout);
+    const setup = JSON.parse((await runCli(['setup', 'openclaw', '--workspace', ws, '--tenxbrain-bin', b.bin, '--dry-run', '--json'], b.cli)).stdout);
     expect((setup.notices ?? []).map((n: any) => n.code)).not.toContain(CODE);
     const several = await runCli(['config', 'set', 'access.serves', 'several'], b.cli);
     expect(several.exitCode).toBe(0);

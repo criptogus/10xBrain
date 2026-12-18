@@ -136,7 +136,7 @@ describe('classifyCapabilities (D6 — three-tier capability verdict)', () => {
   it('allows OpenRouter Anthropic + DeepSeek routes for the subagent loop and refuses other OR families', () => {
     // Anthropic-via-OR and DeepSeek-via-OR each have a live abort/retry pin
     // (test/e2e/openrouter-*-subagent-replay.live.test.ts); replay keys off
-    // gbrain_tool_use_id. Other proxied families stay refused until they get
+    // tenxbrain_tool_use_id. Other proxied families stay refused until they get
     // their own pin (family list: src/core/ai/openrouter-families.ts).
     expect(classifyCapabilities('openrouter:anthropic/claude-sonnet-4.6')).toBe('ok');
     expect(classifyCapabilities('openrouter:anthropic/claude-haiku-4.5')).toBe('ok');

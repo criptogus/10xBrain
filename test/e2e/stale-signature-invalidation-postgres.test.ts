@@ -23,7 +23,7 @@ import { invalidateStaleSignatureEmbeddingsGuarded, hasSignatureDrift } from '..
 
 const d = hasDatabase() ? describe : describe.skip;
 const url = process.env.DATABASE_URL;
-const previousTimeout = process.env.GBRAIN_STATEMENT_TIMEOUT;
+const previousTimeout = process.env.TENX_STATEMENT_TIMEOUT;
 const PAGES = 30;
 const CHUNKS_PER_PAGE = 100;
 
@@ -51,22 +51,22 @@ d('#7148 stale-signature invalidation under statement_timeout (Postgres)', () =>
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(url!);
     engine = await setupDB();
-    await engine.executeRaw("CREATE OR REPLACE FUNCTION gbrain_test_row_cost() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.001); RETURN NEW; END $$");
-    process.env.GBRAIN_STATEMENT_TIMEOUT = '1500ms';
+    await engine.executeRaw("CREATE OR REPLACE FUNCTION tenxbrain_test_row_cost() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.001); RETURN NEW; END $$");
+    process.env.TENX_STATEMENT_TIMEOUT = '1500ms';
     slow = new PostgresEngine();
     await slow.connect({ engine: 'postgres', database_url: url!, poolSize: 2 });
   }, 60_000);
 
   afterAll(async () => {
-    if (previousTimeout === undefined) delete process.env.GBRAIN_STATEMENT_TIMEOUT; else process.env.GBRAIN_STATEMENT_TIMEOUT = previousTimeout;
-    await engine?.executeRaw('DROP TRIGGER IF EXISTS gbrain_test_row_cost ON content_chunks');
-    await engine?.executeRaw('DROP FUNCTION IF EXISTS gbrain_test_row_cost()');
+    if (previousTimeout === undefined) delete process.env.TENX_STATEMENT_TIMEOUT; else process.env.TENX_STATEMENT_TIMEOUT = previousTimeout;
+    await engine?.executeRaw('DROP TRIGGER IF EXISTS tenxbrain_test_row_cost ON content_chunks');
+    await engine?.executeRaw('DROP FUNCTION IF EXISTS tenxbrain_test_row_cost()');
     await slow?.disconnect();
     await teardownDB();
   });
 
   beforeEach(async () => {
-    await engine.executeRaw('DROP TRIGGER IF EXISTS gbrain_test_row_cost ON content_chunks');
+    await engine.executeRaw('DROP TRIGGER IF EXISTS tenxbrain_test_row_cost ON content_chunks');
     await engine.executeRaw('TRUNCATE pages CASCADE');
   });
 
@@ -74,7 +74,7 @@ d('#7148 stale-signature invalidation under statement_timeout (Postgres)', () =>
     await seed();
     expect(await counts()).toMatchObject({ embedded: PAGES * CHUNKS_PER_PAGE, total: PAGES * CHUNKS_PER_PAGE });
     expect(await hasSignatureDrift(slow, { signature: 'target:model:1' })).toBe(true);
-    await engine.executeRaw('CREATE TRIGGER gbrain_test_row_cost BEFORE UPDATE ON content_chunks FOR EACH ROW EXECUTE FUNCTION gbrain_test_row_cost()');
+    await engine.executeRaw('CREATE TRIGGER tenxbrain_test_row_cost BEFORE UPDATE ON content_chunks FOR EACH ROW EXECUTE FUNCTION tenxbrain_test_row_cost()');
     const invalidated = await invalidateStaleSignatureEmbeddingsGuarded(slow, { signature: 'target:model:1', pageBatch: 5 });
     expect(invalidated).toBe(PAGES * CHUNKS_PER_PAGE);
     expect(await counts()).toMatchObject({ embedded: 0, restamped: 0 });
@@ -83,7 +83,7 @@ d('#7148 stale-signature invalidation under statement_timeout (Postgres)', () =>
 
   test('a window that still outruns the timeout rolls every window back', async () => {
     await seed();
-    await engine.executeRaw('CREATE TRIGGER gbrain_test_row_cost BEFORE UPDATE ON content_chunks FOR EACH ROW EXECUTE FUNCTION gbrain_test_row_cost()');
+    await engine.executeRaw('CREATE TRIGGER tenxbrain_test_row_cost BEFORE UPDATE ON content_chunks FOR EACH ROW EXECUTE FUNCTION tenxbrain_test_row_cost()');
     const error = await invalidateStaleSignatureEmbeddingsGuarded(slow, { signature: 'target:model:1', pageBatch: PAGES }).then(() => null, (e: unknown) => e);
     expect(String((error as Error | null)?.message)).toMatch(/statement timeout/);
     expect(await counts()).toMatchObject({ embedded: PAGES * CHUNKS_PER_PAGE });

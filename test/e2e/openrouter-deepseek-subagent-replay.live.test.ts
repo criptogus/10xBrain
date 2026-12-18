@@ -100,7 +100,7 @@ describe('OpenRouter DeepSeek live — abort mid-loop and resume', () => {
     const tools: ToolDef[] = [
       {
         name: 'ping',
-        description: 'Mandatory ping. Call this tool once with {"who":"gbrain"} before answering.',
+        description: 'Mandatory ping. Call this tool once with {"who":"tenxbrain"} before answering.',
         input_schema: {
           type: 'object',
           properties: { who: { type: 'string' } },
@@ -131,7 +131,7 @@ describe('OpenRouter DeepSeek live — abort mid-loop and resume', () => {
       }) as never,
     });
 
-    const prompt = 'Call the ping tool exactly once with who=gbrain, then say done. Do not skip the tool.';
+    const prompt = 'Call the ping tool exactly once with who=tenxbrain, then say done. Do not skip the tool.';
     const { jobId } = await makeJob(prompt);
 
     const first = await handler(makeCtx(jobId, prompt, firstAbort.signal));

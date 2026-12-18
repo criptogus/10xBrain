@@ -92,7 +92,7 @@ for (const kind of testBackends()) {
 
     test('a takes block left open to the end of the body hides the rest of the page in every later segment', async () => {
       const r = mulberry32(107);
-      const tail = `<!--- gbrain:takes:begin -->\n${privacyText(r, 1_200_000, { keys: false }).replaceAll('zzpublic', `${PRIVATE.tail} `)}\n${PRIVATE.tail} last words\n`;
+      const tail = `<!--- tenxbrain:takes:begin -->\n${privacyText(r, 1_200_000, { keys: false }).replaceAll('zzpublic', `${PRIVATE.tail} `)}\n${PRIVATE.tail} last words\n`;
       const pageId = await importSegmented(engine, 'notes/tail', pageContent(privacyText(r, 1_200_000) + tail));
       const body = await expectNoLeak(pageId, r, [PRIVATE.tail]);
       const tailAt = await storedOffsets(engine, pageId, PRIVATE.tail);

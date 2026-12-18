@@ -1,17 +1,17 @@
 //! The SIGKILL simulation for fjall and LMDB, driven through the real binary.
 
-use gbrain_bakeoff::engine::Engine;
-use gbrain_bakeoff::simrun::{kill_seed, kill_seed_against, CHILD_TXNS};
+use tenxbrain_bakeoff::engine::Engine;
+use tenxbrain_bakeoff::simrun::{kill_seed, kill_seed_against, CHILD_TXNS};
 
 fn scratch(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("gbrain-sim-kill-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("tenxbrain-sim-kill-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
 }
 
 fn point_at_binary() {
     // SAFETY: set before any thread of this test starts a child.
-    unsafe { std::env::set_var("GBRAIN_BAKEOFF_EXE", env!("CARGO_BIN_EXE_gbrain-bakeoff")) };
+    unsafe { std::env::set_var("TENX_BAKEOFF_EXE", env!("CARGO_BIN_EXE_tenxbrain-bakeoff")) };
 }
 
 #[test]
@@ -23,7 +23,7 @@ fn killed_children_recover_to_a_committed_prefix() {
             let r = kill_seed(engine, seed, &dir, CHILD_TXNS).expect("harness");
             assert!(
                 r.violations.is_empty(),
-                "{} seed {seed}: {:?}\nrepro: GBRAIN_SIM_SEED={seed} cargo run --release -- sim --engine {} --kind crash",
+                "{} seed {seed}: {:?}\nrepro: TENX_SIM_SEED={seed} cargo run --release -- sim --engine {} --kind crash",
                 engine.name(),
                 r.violations,
                 engine.name()

@@ -34,26 +34,26 @@ async function seed({ engine }: { engine: BrainEngine }) {
 const types = (engine: BrainEngine) => engine.executeRaw<{ slug: string; type: string }>('SELECT slug, type FROM pages ORDER BY slug');
 
 test('managed apply refuses before any mutation; the dry run previews and names the limit', async () => {
-  const unifyHome = mkdtempSync(join(tmpdir(), 'gbrain-unify-managed-'));
+  const unifyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-unify-managed-'));
   try {
     await managedBrain(async ({ ctx, engine }) => {
       _resetPackCacheForTests();
       const before = await types(engine);
-      await withEnv({ GBRAIN_HOME: unifyHome }, async () => {
-        const dry = await runUnifyTypes(ctx, { target_pack: 'gbrain-base-v2', apply: false });
+      await withEnv({ TENX_HOME: unifyHome }, async () => {
+        const dry = await runUnifyTypes(ctx, { target_pack: 'tenxbrain-base-v2', apply: false });
         expect(dry.per_phase.retype_explicit.would_apply).toBeGreaterThan(0);
         expect(dry.warnings.join('\n')).toContain('apply is not supported on a managed brain');
 
-        await expect(runUnifyTypes(ctx, { target_pack: 'gbrain-base-v2', apply: true }))
+        await expect(runUnifyTypes(ctx, { target_pack: 'tenxbrain-base-v2', apply: true }))
           .rejects.toMatchObject({ code: 'writer_coordinator_required' });
         const handler = makeUnifyTypesHandler(engine);
-        const job = { data: { target_pack: 'gbrain-base-v2', apply: true }, updateProgress: async () => {} } as never;
+        const job = { data: { target_pack: 'tenxbrain-base-v2', apply: true }, updateProgress: async () => {} } as never;
         const error = await handler(job).catch((e: unknown) => e);
         expect(error).toBeInstanceOf(UnrecoverableError);
         expect(String((error as Error).message)).toContain('writer_coordinator_required');
       });
       expect(await types(engine)).toEqual(before);
-      expect(await engine.executeRaw("SELECT 1 FROM gbrain_cycle_locks WHERE id='gbrain-unify'")).toEqual([]);
+      expect(await engine.executeRaw("SELECT 1 FROM tenxbrain_cycle_locks WHERE id='tenxbrain-unify'")).toEqual([]);
     }, { setup: seed });
   } finally {
     rmSync(unifyHome, { recursive: true, force: true });
@@ -63,12 +63,12 @@ test('managed apply refuses before any mutation; the dry run previews and names 
 
 test('an unmanaged dry run carries no managed warning', async () => {
   const { engine, close } = await isolatedSharedSkillsEngine();
-  const unifyHome = mkdtempSync(join(tmpdir(), 'gbrain-unify-unmanaged-'));
+  const unifyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-unify-unmanaged-'));
   try {
     await seed({ engine });
     _resetPackCacheForTests();
     const ctx = { engine, config: {}, remote: false } as unknown as OperationContext;
-    const dry = await withEnv({ GBRAIN_HOME: unifyHome }, () => runUnifyTypes(ctx, { target_pack: 'gbrain-base-v2', apply: false }));
+    const dry = await withEnv({ TENX_HOME: unifyHome }, () => runUnifyTypes(ctx, { target_pack: 'tenxbrain-base-v2', apply: false }));
     expect(dry.warnings.join('\n')).not.toContain('managed brain');
   } finally {
     await close();
@@ -78,16 +78,16 @@ test('an unmanaged dry run carries no managed warning', async () => {
 }, 60_000);
 
 test('#6196: on a managed brain with nothing to retype, apply switches the pack without touching a page', async () => {
-  const unifyHome = mkdtempSync(join(tmpdir(), 'gbrain-unify-managed-empty-'));
+  const unifyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-unify-managed-empty-'));
   try {
     await managedBrain(async ({ ctx, engine }) => {
       _resetPackCacheForTests();
       const before = await types(engine);
-      await withEnv({ GBRAIN_HOME: unifyHome }, async () => {
-        const r = await runUnifyTypes(ctx, { target_pack: 'gbrain-base-v2', apply: true });
+      await withEnv({ TENX_HOME: unifyHome }, async () => {
+        const r = await runUnifyTypes(ctx, { target_pack: 'tenxbrain-base-v2', apply: true });
         expect(r.active_pack_flipped).toBe(true);
         expect(r.per_phase.retype_explicit.applied).toBe(0);
-        expect(await engine.getConfig('schema_pack')).toBe('gbrain-base-v2');
+        expect(await engine.getConfig('schema_pack')).toBe('tenxbrain-base-v2');
       });
       expect(await types(engine)).toEqual(before);
     });
@@ -98,15 +98,15 @@ test('#6196: on a managed brain with nothing to retype, apply switches the pack 
 }, 120_000);
 
 test('#6196: a managed refusal names what would change and how to preview it', async () => {
-  const unifyHome = mkdtempSync(join(tmpdir(), 'gbrain-unify-managed-counts-'));
+  const unifyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-unify-managed-counts-'));
   try {
     await managedBrain(async ({ ctx }) => {
       _resetPackCacheForTests();
-      await withEnv({ GBRAIN_HOME: unifyHome }, async () => {
-        const error = await runUnifyTypes(ctx, { target_pack: 'gbrain-base-v2', apply: true }).catch((e: unknown) => e) as { code?: string; message?: string; fix?: { argv?: string[] } };
+      await withEnv({ TENX_HOME: unifyHome }, async () => {
+        const error = await runUnifyTypes(ctx, { target_pack: 'tenxbrain-base-v2', apply: true }).catch((e: unknown) => e) as { code?: string; message?: string; fix?: { argv?: string[] } };
         expect(error.code).toBe('writer_coordinator_required');
         expect(error.message).toMatch(/\d+ page\(s\) to retype/);
-        expect(error.fix?.argv).toEqual(['gbrain', 'onboard', '--check', '--explain']);
+        expect(error.fix?.argv).toEqual(['tenxbrain', 'onboard', '--check', '--explain']);
       });
     }, { setup: seed });
   } finally {

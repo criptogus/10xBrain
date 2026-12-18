@@ -45,7 +45,7 @@ import { asOwner } from '../helpers/owner-tier.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const KEYLESS_ENV = {
-  GBRAIN_BACKUP_CHECK: '0',
+  TENX_BACKUP_CHECK: '0',
   OPENAI_API_KEY: undefined,
   VOYAGE_API_KEY: undefined,
   ANTHROPIC_API_KEY: undefined,
@@ -955,7 +955,7 @@ describe('hybrid vector-only semantic miss (PGLite)', () => {
 
   test('vector-only semantic hit with 0 literal query terms populates total missing_from_results on search and query', async () => {
     for (const op of ['search', 'query'] as const) {
-      const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(hybridEngine, op, { query: 'feline nutrition', ...(op === 'query' ? { expand: false } : {}) }, {
           remote: true,
           transport: 'stdio',

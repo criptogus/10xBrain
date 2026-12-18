@@ -13,7 +13,7 @@ import { loadPricingOverrides } from '../../../core/budget/budget-tracker.ts';
 import { reservationCostUsd } from '../../../core/budget/reservation-cost.ts';
 
 /** The command that registers `model`'s price in pricing.overrides (src/commands/pricing.ts merges it into the existing map). */
-export const pricingCommand = (model: string) => ['gbrain', 'pricing', 'set', model, '--input', '<inputUsdPer1M>', '--output', '<outputUsdPer1M>', '--source', '<pricingPageUrl>'];
+export const pricingCommand = (model: string) => ['tenxbrain', 'pricing', 'set', model, '--input', '<inputUsdPer1M>', '--output', '<outputUsdPer1M>', '--source', '<pricingPageUrl>'];
 
 async function runDerivationUnpricedModelCheck(ctx: DoctorContext): Promise<Check[]> {
   const checks: Check[] = [];

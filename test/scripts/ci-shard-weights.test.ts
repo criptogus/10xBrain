@@ -23,20 +23,20 @@ function makeTemp(prefix: string): string {
 function unitCaptureLog(job: string, files: Array<[string, number]>): string {
   let t = Date.UTC(2026, 11, 2, 12, 0, 0);
   const line = (text: string) => `${job}\tcapture\t${new Date(t).toISOString()} ${text}\n`;
-  let body = line('##[gbrain-capture-start]');
+  let body = line('##[tenxbrain-capture-start]');
   for (const [file, ms] of files) {
     body += line(`::group::${file}:`);
     t += ms;
   }
   body += line(' 0 fail');
   body += line(`Ran ${files.length} tests across ${files.length} files. [1ms]`);
-  body += line('##[gbrain-capture-complete] exit=0');
+  body += line('##[tenxbrain-capture-complete] exit=0');
   return body;
 }
 
 describe('scripts/ci-shard-weights.ts', () => {
   test('updates unit lane with 5-run sliding-window median, deduplicates reruns, and prunes untracked files', () => {
-    const root = makeTemp('gbrain-cw-unit-');
+    const root = makeTemp('tenxbrain-cw-unit-');
     const outDir = join(root, 'cache');
     const tracked = new Set(['test/a.test.ts', 'test/b.test.ts', 'test/c.test.ts']);
 
@@ -91,7 +91,7 @@ describe('scripts/ci-shard-weights.ts', () => {
   });
 
   test('collects and updates serial, e2e (log + json), pg-arms, and stress lanes', () => {
-    const root = makeTemp('gbrain-cw-lanes-');
+    const root = makeTemp('tenxbrain-cw-lanes-');
     const outDir = join(root, 'cache');
     const tracked = new Set([
       'test/s1.serial.test.ts',
@@ -130,19 +130,19 @@ describe('scripts/ci-shard-weights.ts', () => {
     }));
     mkdirSync(join(e2eDir, 'timings-e2e-2'), { recursive: true });
     writeFileSync(join(e2eDir, 'timings-e2e-2', 'e2e.log'), [
-      'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:00.000Z ##[gbrain-capture-start]',
+      'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:00.000Z ##[tenxbrain-capture-start]',
       'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:00.100Z === two.test.ts ===',
       'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:08.000Z  1 pass',
       'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:08.000Z  0 fail',
       'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:08.000Z Ran 1 tests across 1 file. [8.00s]',
       'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:08.100Z Files: 1 total, 1 passed, 0 failed',
-      'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:08.200Z ##[gbrain-capture-complete] exit=0',
+      'Selected E2E (diff-relevant) 2\tcapture\t2026-12-01T00:00:08.200Z ##[tenxbrain-capture-complete] exit=0',
     ].join('\n') + '\n');
     mkdirSync(join(e2eDir, 'timings-e2e-bad'), { recursive: true });
     writeFileSync(join(e2eDir, 'timings-e2e-bad', 'e2e.log'), [
-      'Selected E2E (diff-relevant) 3\tcapture\t2026-12-01T00:00:00.000Z ##[gbrain-capture-start]',
+      'Selected E2E (diff-relevant) 3\tcapture\t2026-12-01T00:00:00.000Z ##[tenxbrain-capture-start]',
       'Selected E2E (diff-relevant) 3\tcapture\t2026-12-01T00:00:00.100Z === one.test.ts ===',
-      'Selected E2E (diff-relevant) 3\tcapture\t2026-12-01T00:00:09.000Z ##[gbrain-capture-complete] exit=1',
+      'Selected E2E (diff-relevant) 3\tcapture\t2026-12-01T00:00:09.000Z ##[tenxbrain-capture-complete] exit=1',
     ].join('\n') + '\n');
     const e2eRes = updateLaneWeights({ lane: 'e2e', fromDir: e2eDir, outDir, runId: '2', sha: 'b', tracked });
     expect(e2eRes.updated).toBe(true);
@@ -181,7 +181,7 @@ describe('scripts/ci-shard-weights.ts', () => {
   });
 
   test('fails soft (exits 0, preserves existing weights) on empty or missing timing directory', () => {
-    const root = makeTemp('gbrain-cw-empty-');
+    const root = makeTemp('tenxbrain-cw-empty-');
     const outDir = join(root, 'cache');
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, 'test-weights.json'), '{"test/keep.test.ts": 1234}\n');
@@ -202,8 +202,8 @@ describe('scripts/ci-shard-weights.ts', () => {
     expect(collectLaneTimings('unit', join(root, 'missing')).size).toBe(0);
   });
 
-  test('cold cache fallback partitions deterministically and GBRAIN_SHARD_WEIGHTS_DIR overrides weight location', () => {
-    const root = makeTemp('gbrain-cw-cold-');
+  test('cold cache fallback partitions deterministically and TENX_SHARD_WEIGHTS_DIR overrides weight location', () => {
+    const root = makeTemp('tenxbrain-cw-cold-');
     const missing = defaultWeightsPath('unit', root);
     expect(existsSync(missing)).toBe(false);
     const cold = loadWeights(missing);
@@ -318,18 +318,18 @@ describe('workflow shard-weight caching and required check preservation', () => 
     expect(readWf('fix-wave-gate.yml').jobs['contributor-gate']).toBeDefined();
   });
 
-  test('run-e2e.sh writes GBRAIN_E2E_TIMINGS_OUT only when all files pass', () => {
-    const root = makeTemp('gbrain-cw-e2e-out-');
+  test('run-e2e.sh writes TENX_E2E_TIMINGS_OUT only when all files pass', () => {
+    const root = makeTemp('tenxbrain-cw-e2e-out-');
     const childEnv: Record<string, string | undefined> = { ...process.env, DATABASE_URL: '' };
     delete childEnv.COVERAGE_DIR;
-    delete childEnv.GBRAIN_TEST_RECEIPT_DIR;
+    delete childEnv.TENX_TEST_RECEIPT_DIR;
     delete childEnv.SHARD;
 
     const passOut = join(root, 'pass-timings.json');
     const passRes = spawnSync('bash', [join(REPO, 'scripts', 'run-e2e.sh'), 'test/scripts/check-no-committed-shard-weights.test.ts'], {
       cwd: REPO,
       encoding: 'utf8',
-      env: { ...childEnv, GBRAIN_E2E_TIMINGS_OUT: passOut },
+      env: { ...childEnv, TENX_E2E_TIMINGS_OUT: passOut },
     });
     expect(passRes.status, passRes.stdout + passRes.stderr).toBe(0);
     expect(existsSync(passOut)).toBe(true);
@@ -342,7 +342,7 @@ describe('workflow shard-weight caching and required check preservation', () => 
     const failRes = spawnSync('bash', [join(REPO, 'scripts', 'run-e2e.sh'), failFile], {
       cwd: REPO,
       encoding: 'utf8',
-      env: { ...childEnv, GBRAIN_E2E_TIMINGS_OUT: failOut },
+      env: { ...childEnv, TENX_E2E_TIMINGS_OUT: failOut },
     });
     expect(failRes.status).toBe(1);
     expect(existsSync(failOut)).toBe(false);

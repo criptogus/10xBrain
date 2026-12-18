@@ -29,7 +29,7 @@ import type { Check } from '../src/commands/doctor.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 
-const DRY_RUN = 'gbrain trust claim-sources --relower --dry-run';
+const DRY_RUN = 'tenxbrain trust claim-sources --relower --dry-run';
 
 for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;

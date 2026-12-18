@@ -5,7 +5,7 @@
  * push on), and initialize declares `tools.listChanged`. A client that
  * honours the notification re-lists, sees the widened tools, and calls one.
  *
- * Real `gbrain serve --http` against a hermetic PGLite brain, with an OAuth
+ * Real `tenxbrain serve --http` against a hermetic PGLite brain, with an OAuth
  * client_credentials client whose surface defaults to starter.
  *
  * Run: bash scripts/run-e2e.sh test/e2e/mcp-request-tools-http-list-changed.test.ts
@@ -32,25 +32,25 @@ describe('GST-3791 request_tools on HTTP: persist -> tools/list_changed -> tools
   let quietId = '';
   let quietSecret = '';
 
-  const gbrain = (args: string[], input?: string) =>
+  const tenxbrain = (args: string[], input?: string) =>
     execFileSync(process.execPath, ['--no-env-file', CLI, ...args], { cwd: process.cwd(), env, encoding: 'utf8', input });
 
   beforeAll(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-gst3791-'));
-    env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined });
-    gbrain(['init', '--pglite', '--no-embedding', '--non-interactive']);
-    gbrain(['put', 'people/alice-example', '--content-origin', 'user_said'], '---\ntitle: Alice Example\ntype: person\ntags: [example]\n---\nAlice works at Acme.\n');
-    const reg = gbrain(['auth', 'register-client', 'oauth-gst3791', '--grant-types', 'client_credentials', '--scopes', 'read write',
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-gst3791-'));
+    env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_MCP_FORCE_SURFACE: undefined });
+    tenxbrain(['init', '--pglite', '--no-embedding', '--non-interactive']);
+    tenxbrain(['put', 'people/alice-example', '--content-origin', 'user_said'], '---\ntitle: Alice Example\ntype: person\ntags: [example]\n---\nAlice works at Acme.\n');
+    const reg = tenxbrain(['auth', 'register-client', 'oauth-gst3791', '--grant-types', 'client_credentials', '--scopes', 'read write',
       '--token-endpoint-auth-method', 'client_secret_post']);
     clientId = /Client ID:\s+(\S+)/.exec(reg)?.[1] ?? '';
     clientSecret = /Client Secret:\s+(\S+)/.exec(reg)?.[1] ?? '';
     if (!clientId || !clientSecret) throw new Error(`register-client did not yield credentials:\n${reg}`);
-    const quiet = gbrain(['auth', 'register-client', 'oauth-gst3791-quiet', '--grant-types', 'client_credentials', '--scopes', 'read write',
+    const quiet = tenxbrain(['auth', 'register-client', 'oauth-gst3791-quiet', '--grant-types', 'client_credentials', '--scopes', 'read write',
       '--token-endpoint-auth-method', 'client_secret_post']);
     quietId = /Client ID:\s+(\S+)/.exec(quiet)?.[1] ?? '';
     quietSecret = /Client Secret:\s+(\S+)/.exec(quiet)?.[1] ?? '';
     if (!quietId || !quietSecret) throw new Error(`register-client did not yield credentials:\n${quiet}`);
-    gbrain(['config', 'set', 'mcp.default_surface_dcr', 'starter']);
+    tenxbrain(['config', 'set', 'mcp.default_surface_dcr', 'starter']);
   }, 120_000);
 
   afterAll(() => {
@@ -65,7 +65,7 @@ describe('GST-3791 request_tools on HTTP: persist -> tools/list_changed -> tools
       const transport = new StreamableHTTPClientTransport(new URL(`${server.base}/mcp`), {
         requestInit: { headers: { Authorization: `Bearer ${minted.token.access_token}` } },
       });
-      const client = new Client({ name: 'gbrain-gst3791-e2e', version: '1' }, { capabilities: {} });
+      const client = new Client({ name: 'tenxbrain-gst3791-e2e', version: '1' }, { capabilities: {} });
       let changed = 0;
       client.setNotificationHandler(ToolListChangedNotificationSchema, async () => { changed++; });
       await client.connect(transport);
@@ -103,7 +103,7 @@ describe('GST-3791 request_tools on HTTP: persist -> tools/list_changed -> tools
       const transport = new StreamableHTTPClientTransport(new URL(`${server.base}/mcp`), {
         requestInit: { headers: { Authorization: `Bearer ${minted.token.access_token}` } },
       });
-      const client = new Client({ name: 'gbrain-gst3791-e2e', version: '1' }, { capabilities: {} });
+      const client = new Client({ name: 'tenxbrain-gst3791-e2e', version: '1' }, { capabilities: {} });
       let changed = 0;
       client.setNotificationHandler(ToolListChangedNotificationSchema, async () => { changed++; });
       await client.connect(transport);

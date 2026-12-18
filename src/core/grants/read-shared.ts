@@ -5,7 +5,7 @@
  *
  * The shared set is what a key with no source list reads today, `default` plus every federated source
  * (noGrantFloorReads, source-resolver.ts), with two exclusions (D2-B, D6-A):
- *   - guest sources, which keep the owner's preview-then-confirm grant (gbrain guests grant);
+ *   - guest sources, which keep the owner's preview-then-confirm grant (tenxbrain guests grant);
  *   - for a key bound to a member other than the brain owner, every source bound in access_member_sources to someone
  *     else (another member's personal source), even when an admin federated it.
  * Archived sources are never shared. With `default` explicitly unfederated, the shared set is `default` alone.
@@ -119,9 +119,9 @@ export async function clientReadShared(sql: SqlQuery, row: { source_grant?: unkn
  */
 export function readSharedNoSourceRefusal(kind: 'token' | 'client', ref: string): GrantError {
   const flag = kind === 'token' ? '--token' : '--client';
-  const revoke = kind === 'token' ? 'gbrain auth revoke' : 'gbrain auth revoke-client';
+  const revoke = kind === 'token' ? 'tenxbrain auth revoke' : 'tenxbrain auth revoke-client';
   return new GrantError('invalid_grant', `${kind === 'token' ? 'Token' : 'OAuth client'} "${ref}" reads every shared source (--read-shared on), so it cannot also have no source (--sources none). `
-    + `To narrow it to no source, turn the switch off in the same command: gbrain auth rescope ${flag} ${ref} --sources none --read-shared off. `
+    + `To narrow it to no source, turn the switch off in the same command: tenxbrain auth rescope ${flag} ${ref} --sources none --read-shared off. `
     + `To stop it reading anything: ${revoke} "${ref}". `
-    + `Only if it should keep reading shared sources, give it a write source instead: gbrain auth rescope ${flag} ${ref} --sources <write-source>.`, ['read_shared_needs_source']);
+    + `Only if it should keep reading shared sources, give it a write source instead: tenxbrain auth rescope ${flag} ${ref} --sources <write-source>.`, ['read_shared_needs_source']);
 }

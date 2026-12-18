@@ -21,7 +21,7 @@ export const PERSISTENCE_SYNC_RUN_INDEXES = [
 /**
  * #6511: the page purge's lookup of stored intents for a slug (`findRequestsForSlugs`: source, slug, uncompacted rows
  * with an intent) ran as a sequential scan of the request table inside the 5 s purge transaction. Postgres builds it
- * CONCURRENTLY in the persistence_request_slug_intent_index migration (`transaction: false`); PGLite inline. `gbrain repair request-indexes` rebuilds it.
+ * CONCURRENTLY in the persistence_request_slug_intent_index migration (`transaction: false`); PGLite inline. `tenxbrain repair request-indexes` rebuilds it.
  */
 export const PERSISTENCE_REQUEST_SLUG_INTENT_INDEX_SQL = `CREATE INDEX IF NOT EXISTS persistence_requests_slug_intent
   ON persistence_requests(source_id,slug,sequence) WHERE intent IS NOT NULL AND NOT compacted`;
@@ -47,7 +47,7 @@ export const PERSISTENCE_FOREGROUND_COMMITTED_INDEX_SQL = `CREATE INDEX IF NOT E
   ON persistence_requests(worktree_id,sequence) WHERE state='committed' AND NOT COALESCE(intent->>'kind','') LIKE 'managed_sync_%'`;
 export const PERSISTENCE_FOREGROUND_COMMITTED_INDEX = { name: 'persistence_requests_foreground_committed', table: 'persistence_requests', sql: PERSISTENCE_FOREGROUND_COMMITTED_INDEX_SQL } as const;
 /**
- * #8707: `gbrain repair failed-writes` finds a refused write's replay attempts by request id alone (the id is derived
+ * #8707: `tenxbrain repair failed-writes` finds a refused write's replay attempts by request id alone (the id is derived
  * from the refused request, so neither the principal nor the source is known), and finds the later requests of its page
  * (supersession, recovered fact requests) by source, slug and sequence over every receipt, compacted ones included,
  * which the partial slug index above does not hold. Without these each lookup was a sequential scan of the request
@@ -68,7 +68,7 @@ export const PERSISTENCE_REQUEST_SLUG_SEQUENCE_INDEX = { name: 'persistence_requ
  * the receipts inside its window. The consumer index names `published_at`, which v178 adds, so it stays out of
  * PERSISTENCE_SCHEMA_STATEMENTS (v151 replays that list before v178 runs); a fresh install replays every migration, so
  * v344 builds both there too. Postgres builds them CONCURRENTLY in v344 (`transaction: false`); PGLite inline.
- * `gbrain repair request-indexes` rebuilds either.
+ * `tenxbrain repair request-indexes` rebuilds either.
  */
 export const PERSISTENCE_REQUEST_CREATED_INDEX = { name: 'persistence_requests_created', table: 'persistence_requests',
   sql: `CREATE INDEX IF NOT EXISTS persistence_requests_created
@@ -81,7 +81,7 @@ export const PERSISTENCE_COMMITTED_SEEN_INDEX = { name: 'persistence_requests_co
  * and an atom batch's rows (atom-maintenance.ts `atomBatchRows`) by source and `intent->>'runKey'`. Neither key had an index,
  * so both read every receipt of the source and its TOASTed intent (6 to 11 s each at 200k receipts). Each index holds only the
  * receipts that carry the key, and compaction (which drops the intent) removes them. Postgres builds both CONCURRENTLY in v345
- * (`transaction: false`); PGLite inline. `gbrain repair request-indexes` rebuilds either.
+ * (`transaction: false`); PGLite inline. `tenxbrain repair request-indexes` rebuilds either.
  */
 export const PERSISTENCE_REQUEST_PASS_INDEX = { name: 'persistence_requests_pass', table: 'persistence_requests',
   sql: `CREATE INDEX IF NOT EXISTS persistence_requests_pass
@@ -89,7 +89,7 @@ export const PERSISTENCE_REQUEST_PASS_INDEX = { name: 'persistence_requests_pass
 export const PERSISTENCE_REQUEST_ATOM_RUN_INDEX = { name: 'persistence_requests_atom_run', table: 'persistence_requests',
   sql: `CREATE INDEX IF NOT EXISTS persistence_requests_atom_run
   ON persistence_requests(source_id,(intent->>'runKey')) WHERE intent->>'kind' LIKE 'managed_atom_%'` } as const;
-/** Every request-table index built online (a migration, then `gbrain repair request-indexes` and doctor `persistence_request_indexes`). */
+/** Every request-table index built online (a migration, then `tenxbrain repair request-indexes` and doctor `persistence_request_indexes`). */
 export const PERSISTENCE_REQUEST_ONLINE_INDEXES = [...PERSISTENCE_SYNC_RUN_INDEXES, PERSISTENCE_REQUEST_SLUG_INTENT_INDEX, PERSISTENCE_REQUEST_ID_INDEX,
   PERSISTENCE_FOREGROUND_COMMITTED_INDEX, PERSISTENCE_REQUEST_REPLAY_ID_INDEX, PERSISTENCE_REQUEST_SLUG_SEQUENCE_INDEX,
   PERSISTENCE_REQUEST_CREATED_INDEX, PERSISTENCE_COMMITTED_SEEN_INDEX, PERSISTENCE_REQUEST_PASS_INDEX, PERSISTENCE_REQUEST_ATOM_RUN_INDEX] as const;

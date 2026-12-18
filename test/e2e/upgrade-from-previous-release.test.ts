@@ -28,7 +28,7 @@ describe.skipIf(!DATABASE_URL)('upgrade from the previous release on Postgres', 
   upgradeFromPreviousReleaseSuite('postgres', {
     async databaseUrl() {
       assertSafeE2eDatabaseUrl(DATABASE_URL!);
-      const name = 'gbrain_test_upgrade_' + randomUUID().replaceAll('-', '').slice(0, 16);
+      const name = 'tenxbrain_test_upgrade_' + randomUUID().replaceAll('-', '').slice(0, 16);
       const sql = admin();
       try {
         await sql.unsafe('CREATE DATABASE ' + name);

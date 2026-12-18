@@ -16,19 +16,19 @@
  * `*` or `/*`) are skipped. `startsWith('../')` and `startsWith(`..${sep}`)`
  * are component-aware and are not flagged.
  *
- * Opt-out: a `gbrain-allow-dotdot-prefix: <reason>` comment on the line or the
+ * Opt-out: a `tenxbrain-allow-dotdot-prefix: <reason>` comment on the line or the
  * line above, for a check that is not about path containment.
  *
  * Exit 0 = clean, 1 = violations. Runs under node or bun. The scan root is
- * argv[2], else GBRAIN_GUARD_ROOT, else `src` (the self-test points it at
+ * argv[2], else TENX_GUARD_ROOT, else `src` (the self-test points it at
  * test/fixtures/guards/check-relative-dotdot.mjs/{bad,good}).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const ROOT = process.argv[2] || process.env.GBRAIN_GUARD_ROOT || 'src';
+const ROOT = process.argv[2] || process.env.TENX_GUARD_ROOT || 'src';
 const PATTERN = /\.startsWith\(\s*(['"`])\.\.\1\s*\)/;
-const OPT_OUT = 'gbrain-allow-dotdot-prefix';
+const OPT_OUT = 'tenxbrain-allow-dotdot-prefix';
 
 // Temporary exception, paths relative to the scan root. Remove each entry when
 // its condition holds; a stale entry prints a note so the removal is not missed.

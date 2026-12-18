@@ -21,8 +21,8 @@ const PLANTED = `quarantine:\n  reason: junk_pattern\n  detail: planted\nembed_s
 const page = (title: string) => `---\ntitle: ${title}\ntype: note\n${PLANTED}---\n\nA perfectly normal note with real prose and nothing wrong with it.\n`;
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-gate-strip-'));
-const env = { GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-gate-strip-'));
+const env = { TENX_HOME: home, TENX_AUDIT_DIR: home };
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); });
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 

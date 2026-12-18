@@ -4,7 +4,7 @@
  * tail never holds the source or reads as a stalled pass. The checkpoint's own transaction records the obligation
  * (`recordSyncTail`), so a process that dies between the checkpoint commit and the tail leaves it for the next tail on the
  * source; the tail is bounded, and work it leaves undone stays durable (the obligation, and every unextracted page stays
- * stale for `gbrain extract --stale`). A failed or truncated tail attaches one degraded notice with its fix; the run's
+ * stale for `tenxbrain extract --stale`). A failed or truncated tail attaches one degraded notice with its fix; the run's
  * outcome stays synced.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -103,16 +103,16 @@ export function drainSyncTailBacklog(engine: BrainEngine, sourceId: string, shar
 }
 
 function tailNotice(sourceId: string, status: Exclude<SyncTailReport['status'], 'done'>, d: { statistics: SyncTailReport['statistics']; underived?: number; failure: string | null }): Notice {
-  const extract = { argv: ['gbrain', 'extract', '--stale', '--source-id', sourceId], consent: [], actor: 'agent' as const, requires_exclusive: false,
+  const extract = { argv: ['tenxbrain', 'extract', '--stale', '--source-id', sourceId], consent: [], actor: 'agent' as const, requires_exclusive: false,
     why: 'Derives links for the pages this sync imported that are still stale; it changes no page content.',
-    verify: { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'] } };
+    verify: { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'] } };
   if (status === 'truncated') {
     return { code: 'sync_tail_degraded', kind: 'degraded', fix: extract,
       why: `The sync of source ${sourceId} is synced, but link extraction stopped at its budget with ${d.underived} imported page(s) not yet derived; their links and backlinks are missing until they are extracted.` };
   }
   if (status === 'degraded') {
     return { code: 'sync_tail_degraded', kind: 'degraded',
-      fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Names the planner-statistics check and the database-owner step that fixes it; changes nothing.' },
+      fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Names the planner-statistics check and the database-owner step that fixes it; changes nothing.' },
       why: `The sync of source ${sourceId} is synced, but the search planner statistics could not be refreshed (database-owner maintenance is required), so searches may plan slowly.` };
   }
   const what = status === 'deferred' ? 'link extraction did not start (the run\'s deadline had passed)' : `the post-sync step failed (${d.failure ?? 'unknown error'})`;

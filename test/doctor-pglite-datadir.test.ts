@@ -89,13 +89,13 @@ describe('computePgliteDataDirCheck — verdict → Check mapping', () => {
     expect(check.status).toBe('fail');
     expect(check.message).toContain('pglite-repair --dry-run');
     expect(check.message).toContain('#223');
-    expect(check.message).toContain('gbrain pglite-repair');
+    expect(check.message).toContain('tenxbrain pglite-repair');
   });
 
-  test('looks-healthy (but connect failed) → fail, points at gbrain pglite-repair', () => {
+  test('looks-healthy (but connect failed) → fail, points at tenxbrain pglite-repair', () => {
     const check = computePgliteDataDirCheck(DIR, makeDiagnosis({ verdict: 'looks-healthy' }));
     expect(check.status).toBe('fail');
-    expect(check.message).toContain('gbrain pglite-repair');
+    expect(check.message).toContain('tenxbrain pglite-repair');
   });
 
   test('unsupported-layout → fail', () => {
@@ -175,21 +175,21 @@ describe('doctor-categories', () => {
 
 describe('inspectPgliteDataDir — synthetic on-disk layouts', () => {
   test('(a) nonexistent path → missing', () => {
-    const parent = tmp('gbrain-inspect-a-');
+    const parent = tmp('tenxbrain-inspect-a-');
     const diagnosis = inspectPgliteDataDir(join(parent, 'does-not-exist.pglite'));
     expect(diagnosis.verdict).toBe('missing');
     expect(diagnosis.exists).toBe(false);
   });
 
   test('(b) dir without PG_VERSION → unsupported-layout', () => {
-    const dir = tmp('gbrain-inspect-b-');
+    const dir = tmp('tenxbrain-inspect-b-');
     const diagnosis = inspectPgliteDataDir(dir);
     expect(diagnosis.verdict).toBe('unsupported-layout');
     expect(diagnosis.pgVersion).toBeNull();
   });
 
   test('(c) full fake layout + stale postmaster.pid → wal-corruption-likely', () => {
-    const dir = join(tmp('gbrain-inspect-c-'), 'brain.pglite');
+    const dir = join(tmp('tenxbrain-inspect-c-'), 'brain.pglite');
     makeFakeLayout(dir);
     writeFileSync(join(dir, 'postmaster.pid'), `${deadPid()}\n`); // a fixed 99999 can be a live process on a busy VM
     const diagnosis = inspectPgliteDataDir(dir);
@@ -200,7 +200,7 @@ describe('inspectPgliteDataDir — synthetic on-disk layouts', () => {
   });
 
   test('(d) full fake layout, no postmaster.pid → looks-healthy', () => {
-    const dir = join(tmp('gbrain-inspect-d-'), 'brain.pglite');
+    const dir = join(tmp('tenxbrain-inspect-d-'), 'brain.pglite');
     makeFakeLayout(dir);
     const diagnosis = inspectPgliteDataDir(dir);
     expect(diagnosis.verdict).toBe('looks-healthy');
@@ -208,17 +208,17 @@ describe('inspectPgliteDataDir — synthetic on-disk layouts', () => {
     expect(diagnosis.lockHeld).toBe(false);
   });
 
-  test('(e) fake layout + live .gbrain-lock holder → locked with the holder PID', () => {
-    const dir = join(tmp('gbrain-inspect-e-'), 'brain.pglite');
+  test('(e) fake layout + live .tenxbrain-lock holder → locked with the holder PID', () => {
+    const dir = join(tmp('tenxbrain-inspect-e-'), 'brain.pglite');
     makeFakeLayout(dir);
-    mkdirSync(join(dir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dir, '.tenxbrain-lock'), { recursive: true });
     writeFileSync(
-      join(dir, '.gbrain-lock', 'lock'),
+      join(dir, '.tenxbrain-lock', 'lock'),
       JSON.stringify({
         pid: process.pid, // this test process — provably alive
         acquired_at: Date.now(),
         refreshed_at: Date.now(),
-        command: 'gbrain embed',
+        command: 'tenxbrain embed',
         subcommand: 'embed',
       }),
     );
@@ -229,7 +229,7 @@ describe('inspectPgliteDataDir — synthetic on-disk layouts', () => {
   });
 
   test('(f) symlinked data dir → unsupported-layout (rename-based repair refuses symlinks)', () => {
-    const parent = tmp('gbrain-inspect-f-');
+    const parent = tmp('tenxbrain-inspect-f-');
     const real = join(parent, 'real.pglite');
     makeFakeLayout(real);
     const link = join(parent, 'link.pglite');

@@ -13,7 +13,7 @@ const RUN = resolve(import.meta.dir, '../../scripts/scale/run.ts');
 
 async function harness(args: string[]): Promise<{ code: number; stdout: string }> {
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== 'DATABASE_URL' && k !== 'GBRAIN_DATABASE_URL') env[k] = v;
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== 'DATABASE_URL' && k !== 'TENX_DATABASE_URL') env[k] = v;
   const child = Bun.spawn([process.execPath, RUN, ...args], { env, stdout: 'pipe', stderr: 'pipe' });
   const [stdout, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
   return { code, stdout };

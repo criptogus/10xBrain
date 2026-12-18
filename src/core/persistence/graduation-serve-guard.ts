@@ -3,7 +3,7 @@
  * the intent marker and tombstone through `inspectGraduationPath`, and the
  * durable config. Never a lock attempt, never a write.
  *
- * - `serveGraduationStartRefusal`: a `gbrain serve` (re)launched while a
+ * - `serveGraduationStartRefusal`: a `tenxbrain serve` (re)launched while a
  *   graduation run owns the brain exits with `graduation_in_progress`
  *   (exit 75) instead of entering status-only mode and later reconnecting to
  *   the abandoned path.
@@ -20,7 +20,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { renderCliError } from '../agent-output.ts';
-import { gbrainPath, loadConfig, type GBrainConfig } from '../config.ts';
+import { tenxbrainPath, loadConfig, type TenxBrainConfig } from '../config.ts';
 import type { OperationError } from '../ops/contract.ts';
 import { engineGraduatedFor, inspectGraduationPath } from './graduation-custody.ts';
 import { inProgressError } from './graduation-errors.ts';
@@ -29,25 +29,25 @@ import type { GraduationManifest, GraduationPathState, ManifestState } from './e
 export const GRADUATION_SERVE_EXIT = 75;
 
 /** The host brain's PGLite data dir, or null (Postgres, thin client, no config). */
-export function hostPgliteDataDir(cfg: GBrainConfig | null = loadConfig()): string | null {
+export function hostPgliteDataDir(cfg: TenxBrainConfig | null = loadConfig()): string | null {
   if (!cfg || cfg.database_url || (cfg.engine ?? 'pglite') !== 'pglite' || cfg.remote_mcp) return null;
-  return cfg.database_path ?? gbrainPath('brain.pglite');
+  return cfg.database_path ?? tenxbrainPath('brain.pglite');
 }
 
-function pathState(cfg: GBrainConfig | null): GraduationPathState | null {
+function pathState(cfg: TenxBrainConfig | null): GraduationPathState | null {
   const dataDir = hostPgliteDataDir(cfg);
   return dataDir ? inspectGraduationPath(dataDir) : null;
 }
 
 /** `graduation_in_progress` when another process is graduating the host brain; null otherwise. */
-export function serveGraduationStartRefusal(cfg: GBrainConfig | null = loadConfig()): OperationError | null {
+export function serveGraduationStartRefusal(cfg: TenxBrainConfig | null = loadConfig()): OperationError | null {
   const st = pathState(cfg);
   if (st?.state !== 'in_progress' || st.marker?.pid === process.pid) return null;
   return inProgressError({ runId: st.marker?.runId, state: st.marker?.state, pid: st.marker?.pid, dataDir: st.dataDir });
 }
 
 /** The status-only reason for a graduated (tombstoned) host path, with its refusal. */
-export function graduationStatusReason(cfg: GBrainConfig | null = loadConfig()): { reason: 'engine_graduated'; error: OperationError; dataDir: string } | null {
+export function graduationStatusReason(cfg: TenxBrainConfig | null = loadConfig()): { reason: 'engine_graduated'; error: OperationError; dataDir: string } | null {
   const st = pathState(cfg);
   if (st?.state !== 'graduated') return null;
   return { reason: 'engine_graduated', dataDir: st.dataDir, error: engineGraduatedFor(st, 'stdio') };
@@ -56,9 +56,9 @@ export function graduationStatusReason(cfg: GBrainConfig | null = loadConfig()):
 export { engineGraduatedFor };
 
 /** The engine a config routes to, hashed (the URL may carry a password; only its hash is kept); null without a config. */
-export function engineIdentity(cfg: GBrainConfig | null = loadConfig()): string | null {
+export function engineIdentity(cfg: TenxBrainConfig | null = loadConfig()): string | null {
   if (!cfg) return null;
-  const route = [cfg.engine ?? 'pglite', cfg.database_url ?? '', cfg.database_url ? '' : (cfg.database_path ?? gbrainPath('brain.pglite'))];
+  const route = [cfg.engine ?? 'pglite', cfg.database_url ?? '', cfg.database_url ? '' : (cfg.database_path ?? tenxbrainPath('brain.pglite'))];
   return createHash('sha256').update(JSON.stringify(route)).digest('hex');
 }
 
@@ -83,17 +83,17 @@ export function exitOnEngineIdentityChange(startIdentity: string | null, opts: {
   // No config at start (status-only no_brain) or now: F4 recovers in place; only a config that names another engine relaunches.
   if (startIdentity === null || cfg === null) return;
   if (engineIdentity(cfg) !== startIdentity) {
-    log('gbrain serve: the brain\'s engine changed (an engine graduation or rollback flipped the config); exiting so the server is relaunched on the new engine. Restart the MCP client if it does not relaunch servers.\n');
+    log('tenxbrain serve: the brain\'s engine changed (an engine graduation or rollback flipped the config); exiting so the server is relaunched on the new engine. Restart the MCP client if it does not relaunch servers.\n');
     exit(GRADUATION_SERVE_EXIT);
     return;
   }
   if (!opts.startedGraduated && pathState(cfg)?.state === 'graduated') {
-    log('gbrain serve: this PGLite brain was moved to Postgres; exiting so the server is relaunched on the new engine. Restart the MCP client if it does not relaunch servers.\n');
+    log('tenxbrain serve: this PGLite brain was moved to Postgres; exiting so the server is relaunched on the new engine. Restart the MCP client if it does not relaunch servers.\n');
     exit(GRADUATION_SERVE_EXIT);
   }
 }
 
-/** `gbrain serve` startup: exit 75 with the envelope on stderr when another live run owns the host brain. */
+/** `tenxbrain serve` startup: exit 75 with the envelope on stderr when another live run owns the host brain. */
 export function exitIfGraduationRunning(exit: (code: number) => void = (code) => { process.exit(code); }): void {
   const running = serveGraduationStartRefusal();
   if (running) exit(writeServeGraduationEnvelope(running));
@@ -106,7 +106,7 @@ export function engineIdentityGate(): () => void {
 }
 
 /** A resident PGLite serve should hand the brain over: a live graduation run (not this process) wrote its marker. */
-export function graduationHandoffRequested(cfg: GBrainConfig | null = loadConfig()): OperationError | null {
+export function graduationHandoffRequested(cfg: TenxBrainConfig | null = loadConfig()): OperationError | null {
   return serveGraduationStartRefusal(cfg);
 }
 
@@ -123,7 +123,7 @@ export interface GraduationManifestSummary {
   updatedAt: string;
 }
 
-export function readGraduationManifestSummary(home: string = gbrainPath()): GraduationManifestSummary | null {
+export function readGraduationManifestSummary(home: string = tenxbrainPath()): GraduationManifestSummary | null {
   try {
     const m = JSON.parse(readFileSync(`${home}/${GRADUATION_MANIFEST_FILE}`, 'utf8')) as Partial<GraduationManifest>;
     if (typeof m.runId !== 'string' || typeof m.state !== 'string' || !m.source?.dataDir || !m.target) return null;

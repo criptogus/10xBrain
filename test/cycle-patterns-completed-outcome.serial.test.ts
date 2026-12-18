@@ -72,7 +72,7 @@ async function seedReflections(): Promise<void> {
 
 describe('runPhasePatterns completed child outcome (#4026)', () => {
   test('completed child with zero writes is an ok no-op, not PATTERNS_CHILD_COMPLETED', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-completed-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-completed-'));
     try {
       await seedReflections();
 

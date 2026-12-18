@@ -176,7 +176,7 @@ const BASE_STORE_MEMBERS = {
   ...decideProposals, ...decideStore, ...openLoops, ...opCheckpoint,
   // Typed reads that CLI paths ran through executeRaw (docs/research/rust-cli-executeraw-map.md).
   ...cliReadsSearchPages,
-  // Queue health reads (rust/crates/gbrain-store/src/jobs/health.rs).
+  // Queue health reads (rust/crates/tenxbrain-store/src/jobs/health.rs).
   ...jobsHealth,
   // Import-path members: source and resolver reads, persistence identity and mode, cycle locks, the seal read.
   ...fileClaims, ...pageMutationReads, ...mentionPass, ...notifier,

@@ -547,7 +547,7 @@ internal-used	-	src/core/audit-skill-brain-first.ts:70	computeBrainFirstAuditFil
 internal-used	-	src/core/audit-synopsis.ts:76	computeSynopsisAuditFilename	2	test/audit-synopsis.serial.test.ts,test/contextual-retrieval-doctor.serial.test.ts
 internal-used	-	src/core/audit-week-file.ts:27	isoWeek	1	test/core/audit-week-file.serial.test.ts
 internal-used	-	src/core/audit/db-disconnect-audit.ts:72	captureCallerStack	1	test/db-disconnect-audit.test.ts
-internal-used	-	src/core/autopilot-lock.ts:80	looksLikeGbrainAutopilotCommand	1	test/autopilot-lock.test.ts
+internal-used	-	src/core/autopilot-lock.ts:80	looksLiketenxbrainAutopilotCommand	1	test/autopilot-lock.test.ts
 internal-used	-	src/core/backfill-base.ts:139	ensureBackfillIndex	1	test/backfill-base.test.ts
 internal-used	-	src/core/backup/coverage.ts:86	computeBackupCoverage	4	test/backup-cli.serial.test.ts,test/backup-coverage.serial.test.ts,test/backup-verification.serial.test.ts
 internal-used	-	src/core/backup/repository.ts:10	BACKUP_REMOTE_BUDGET_MS	1	test/backup-verification.serial.test.ts
@@ -825,7 +825,7 @@ internal-used	-	src/core/db-lock.ts:841	SYNC_LOCK_ID	4	test/db-lock-per-source.t
 internal-used	-	src/core/db-repair-receipts.ts:19	RECEIPTS_CAP	1	test/db-repair.serial.test.ts
 internal-used	-	src/core/db-repair-receipts.ts:30	receiptsPath	1	test/db-repair.serial.test.ts
 internal-used	-	src/core/db.ts:393	isRetryableDbConnectError	2	test/minions.test.ts,test/worker-conn-resilience-1720.test.ts
-internal-used	-	src/core/docker-postgres.ts:18	GBRAIN_PG_IMAGE	1	test/docker-postgres.test.ts
+internal-used	-	src/core/docker-postgres.ts:18	TENX_PG_IMAGE	1	test/docker-postgres.test.ts
 internal-used	-	src/core/doctor-cause-rank.ts:74	SYMPTOM_CHECKS	1	test/doctor-cause-rank.test.ts
 internal-used	-	src/core/doctor-remote.ts:269	runOrphanRatioCheck	1	test/doctor-orphan-ratio.test.ts
 internal-used	-	src/core/doctor-remote.ts:456	buildScopeCheck	2	test/doctor-remote.serial.test.ts,test/oauth-scope-probe.test.ts
@@ -1043,7 +1043,7 @@ internal-used	-	src/core/mounts-cache.ts:126	composeResolvers	1	test/mounts-cach
 internal-used	-	src/core/mounts-cache.ts:292	composeManifests	1	test/mounts-cache.test.ts
 internal-used	-	src/core/mounts-cache.ts:336	renderResolverMarkdown	1	test/mounts-cache.test.ts
 internal-used	-	src/core/mounts-cache.ts:395	renderManifestJson	1	test/mounts-cache.test.ts
-internal-used	-	src/core/npm-squat-check.ts:131	classifyGbrainBinary	1	test/npm-squat-check.test.ts
+internal-used	-	src/core/npm-squat-check.ts:131	classifytenxbrainBinary	1	test/npm-squat-check.test.ts
 internal-used	-	src/core/oauth-provider.ts:102	InvalidTokenEndpointAuthMethodError	1	test/oauth.test.ts
 internal-used	-	src/core/oauth-provider.ts:215	coerceTimestamp	1	test/oauth.test.ts
 internal-used	-	src/core/onboard/checks.ts:224	checkEntityLinkCoverage	2	test/onboard-coverage-invariants.test.ts,test/onboard-phantom-rec-gates.test.ts
@@ -1283,7 +1283,7 @@ internal-used	-	src/core/skillpack/state.ts:64	SkillpackStateError	1	test/skillp
 internal-used	-	src/core/skills-integrity.ts:40	computeSkillsManifest	2	test/doctor-skill-checks.test.ts,test/skills-integrity.test.ts
 internal-used	-	src/core/source-health.ts:104	resolvePriority	1	test/source-health.test.ts
 internal-used	-	src/core/source-health.ts:82	resolvePriorityLabel	1	test/source-health.test.ts
-internal-used	-	src/core/source-resolver.ts:419	GBRAIN_ALLOW_DEFAULT_WRITE_ENV	1	test/source-resolver-default-write-guard.test.ts
+internal-used	-	src/core/source-resolver.ts:419	TENX_ALLOW_DEFAULT_WRITE_ENV	1	test/source-resolver-default-write-guard.test.ts
 internal-used	-	src/core/spend-posture.ts:48	normalizeSpendPosture	1	test/sync-cost-preview.test.ts
 internal-used	-	src/core/ssrf-validate.ts:37	__setDnsLookupForTests	6	test/cross-modal-phase2.test.ts,test/guarded-http.test.ts,test/integrations.test.ts
 internal-used	-	src/core/storage-config.ts:291	normalizeAndValidateStorageConfig	1	test/storage-config.test.ts

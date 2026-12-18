@@ -83,7 +83,7 @@ describe('combineLeases', () => {
 
 describe('maintenanceLockBusySkip', () => {
   test('is a skipped phase with code, why, holder and a read-only verify', () => {
-    const r = maintenanceLockBusySkip('patterns', { id: 'gbrain-cycle', holder_pid: 42, holder_host: 'worker-1', age_ms: 1000 } as never);
+    const r = maintenanceLockBusySkip('patterns', { id: 'tenxbrain-cycle', holder_pid: 42, holder_host: 'worker-1', age_ms: 1000 } as never);
     expect(r.status).toBe('skipped');
     expect(r.phase).toBe('patterns');
     expect(r.summary).toContain('pid 42 on worker-1');
@@ -91,10 +91,10 @@ describe('maintenanceLockBusySkip', () => {
     expect(d.reason).toBe('maintenance_lock_busy');
     expect(d.code).toBe('maintenance_lock_busy');
     expect(d.phase_scope).toBe('mixed');
-    expect(d.lock_holder).toEqual({ id: 'gbrain-cycle', holder_pid: 42, holder_host: 'worker-1', age_ms: 1000 });
+    expect(d.lock_holder).toEqual({ id: 'tenxbrain-cycle', holder_pid: 42, holder_host: 'worker-1', age_ms: 1000 });
     expect(typeof d.why).toBe('string');
-    expect(d.fix.argv).toEqual(['gbrain', 'dream', '--phase', 'patterns']);
+    expect(d.fix.argv).toEqual(['tenxbrain', 'dream', '--phase', 'patterns']);
     expect(d.fix.consent).toEqual(['paid']);
-    expect(d.fix.verify.argv).toEqual(['gbrain', 'status', '--section', 'locks', '--json']);
+    expect(d.fix.verify.argv).toEqual(['tenxbrain', 'status', '--section', 'locks', '--json']);
   });
 });

@@ -1,6 +1,6 @@
 import { readSourceFileSync, writeSourceFileSync, hasSourceFilesystemLock, withSourceFilesystemLock, assertSourceFilesystemActive } from '../core/minions/source-filesystem.ts';
 /**
- * gbrain lint — Deterministic brain page quality checker.
+ * tenxbrain lint — Deterministic brain page quality checker.
  *
  * Zero LLM calls. Catches common quality issues:
  * - LLM preamble artifacts ("Of course! Here is...")
@@ -12,10 +12,10 @@ import { readSourceFileSync, writeSourceFileSync, hasSourceFilesystemLock, withS
  * - Page types the active schema pack does not declare (type-undeclared)
  *
  * Usage:
- *   gbrain lint <dir>              # report issues
- *   gbrain lint <dir> --fix        # auto-fix what's fixable
- *   gbrain lint <dir> --fix --dry-run  # preview fixes
- *   gbrain lint <file.md>          # lint single file
+ *   tenxbrain lint <dir>              # report issues
+ *   tenxbrain lint <dir> --fix        # auto-fix what's fixable
+ *   tenxbrain lint <dir> --fix --dry-run  # preview fixes
+ *   tenxbrain lint <file.md>          # lint single file
  */
 
 import { readdirSync, statSync, lstatSync, existsSync, realpathSync } from 'fs';
@@ -29,7 +29,7 @@ import {
   DEFAULT_BYTES_WARN,
 } from '../core/content-sanity.ts';
 import { loadOperatorLiterals } from '../core/content-sanity-literals.ts';
-import { loadConfig, loadConfigWithEngine, gbrainPath } from '../core/config.ts';
+import { loadConfig, loadConfigWithEngine, tenxbrainPath } from '../core/config.ts';
 import { isDurabilityHardened, commitWriteThroughFile } from '../core/brain-repo-durability.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import { loadActivePack } from '../core/schema-pack/load-active.ts';
@@ -83,7 +83,7 @@ const FRONTMATTER_RULE_NAMES: Record<ParseValidationCode, string> = {
   EMPTY_FRONTMATTER: 'frontmatter-empty',
 };
 
-/** Codes whose lint findings are fixable by `gbrain frontmatter validate --fix`. */
+/** Codes whose lint findings are fixable by `tenxbrain frontmatter validate --fix`. */
 const FRONTMATTER_FIXABLE: ReadonlySet<ParseValidationCode> = new Set<ParseValidationCode>([
   'MISSING_CLOSE',
   'NULL_BYTES',
@@ -192,11 +192,11 @@ export function lintContent(content: string, filePath: string, opts: LintContent
   // Rule: line-grammar near-misses (a relation or fact line that will not be
   // read as written). Read-only; the fix is in each message. Syntax-only: a
   // file check reads no brain settings or schema pack, so it never implies an
-  // edge will be stored; `gbrain get <slug> --grammar-diagnostics` is the
+  // edge will be stored; `tenxbrain get <slug> --grammar-diagnostics` is the
   // effective check against the brain.
   for (const d of parseLineGrammar(content).diagnostics) {
     issues.push({ file: filePath, line: d.line, rule: 'line-grammar',
-      message: `${d.message} (${d.reason}; syntax-only check: run \`gbrain get <slug> --grammar-diagnostics\` for what the brain reads)`, fixable: false });
+      message: `${d.message} (${d.reason}; syntax-only check: run \`tenxbrain get <slug> --grammar-diagnostics\` for what the brain reads)`, fixable: false });
   }
 
   // Rule: LLM preamble artifacts (only a leading run; see findLeadingPreamble)
@@ -268,7 +268,7 @@ export function lintContent(content: string, filePath: string, opts: LintContent
           line: content.slice(0, 3 + fm.search(/^type:/m)).split('\n').length,
           rule: 'type-undeclared',
           message: `Page type '${t}' is not declared in active schema pack '${opts.typePack.name}' (not a page type or alias). ` +
-            `Use a declared type, or declare it: gbrain schema add-type ${safeCliToken(parsed.type) ?? '<type>'} (with its primitive and prefix)`,
+            `Use a declared type, or declare it: tenxbrain schema add-type ${safeCliToken(parsed.type) ?? '<type>'} (with its primitive and prefix)`,
           fixable: false,
         });
       }
@@ -454,10 +454,10 @@ export function fixContent(content: string): string {
  * File/env path is sync via `loadConfig()`; DB-plane lift requires a
  * brief engine open. Best-effort: any engine failure (no brain
  * configured, connection refused, transient error) falls through to
- * the file/env values. CI without `~/.gbrain/` falls through
+ * the file/env values. CI without `~/.tenxbrain/` falls through
  * immediately since `loadConfig()` returns minimal config.
  *
- * Also loads the operator literals file (`~/.gbrain/junk-substrings.txt`)
+ * Also loads the operator literals file (`~/.tenxbrain/junk-substrings.txt`)
  * once per lint invocation so multi-file lint runs amortize the read.
  */
 async function resolveLintContentSanity(
@@ -489,7 +489,7 @@ async function resolveLintContentSanity(
     }
     await packFromEngine(sharedEngine);
   } else {
-    // Standalone path (CLI `gbrain lint`, which is CLI_ONLY and shares no
+    // Standalone path (CLI `tenxbrain lint`, which is CLI_ONLY and shares no
     // engine): only attempt when the file/env config suggests an engine is
     // configured. Avoids spinning up a fresh PGLite just to read 4 config
     // keys in a CI lint run that has no brain at all. Safe to create +
@@ -665,7 +665,7 @@ function pendingIssue(file: string, slug: string, reason: string, error: Operati
 function removedDuringScanIssue(file: string, target: string): LintIssue {
   return { file, line: 1, rule: 'file-removed-during-scan', fixable: false, code: 'file_removed_during_scan',
     message: `${file} was removed after lint listed it and before lint read it, so it was not linted. Re-run lint to check the files that exist now.`,
-    fix: renderAction({ argv: ['gbrain', 'lint', target], consent: [], actor: 'agent', requires_exclusive: false,
+    fix: renderAction({ argv: ['tenxbrain', 'lint', target], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Lists the tree again and lints the files present now.' }, cliRenderContext()),
     docs: docsUrl(ERROR_CATALOGUE.file_removed_during_scan.docs) };
 }
@@ -686,10 +686,10 @@ function writeLintFixOrRefusal(page: string, relPath: string, fixed: string): Li
     const errno = (e as NodeJS.ErrnoException | null)?.code;
     if (typeof errno !== 'string' || !UNWRITABLE_CODES.has(errno)) throw e;
     const envelope = toAgentError(opError('fix_not_writable', `fix not applied: ${relPath} is not writable (${errno}); the file was left unchanged.`,
-      'Make the file writable by the user running gbrain, or pass its directory or file name to `gbrain lint --exclude` (for the cycle, add it to `cycle.lint_exclude` with `gbrain config set`), then lint again.', {
+      'Make the file writable by the user running tenxbrain, or pass its directory or file name to `tenxbrain lint --exclude` (for the cycle, add it to `cycle.lint_exclude` with `tenxbrain config set`), then lint again.', {
         why: 'Lint repairs files in place, and this file refused the write (its permissions or a read-only mount).',
         fix: { consent: [], actor: 'user', requires_exclusive: false, why: 'Only the file owner can change its permissions or mount.',
-          user_message: `Make ${relPath} writable for gbrain, or exclude it from lint.` },
+          user_message: `Make ${relPath} writable for tenxbrain, or exclude it from lint.` },
       }), { transport: 'cli', command: 'lint', render: cliRenderContext() });
     return { file: relPath, line: 1, rule: 'fix-not-writable', fixable: false, code: 'fix_not_writable', reason: errno.toLowerCase(),
       message: envelope.message, ...(envelope.fix ? { fix: envelope.fix } : {}), docs: docsUrl(ERROR_CATALOGUE.fix_not_writable.docs) };
@@ -705,7 +705,7 @@ function refusalReason(error: OperationError): string {
 function changedWhileLinting(sourceId: string, slug: string): OperationError {
   return opError('revision_conflict', 'The page changed while lint ran.',
     `Page ${slug} in '${sourceId}' changed after lint read it, so its repair was not submitted; the next cycle lints the current revision.`,
-    { fix: readFix(`Shows page ${slug} in source ${sourceId} as it is now, with its revision.`, { argv: ['gbrain', 'get', '--source', sourceId, '--', slug] }) });
+    { fix: readFix(`Shows page ${slug} in source ${sourceId} as it is now, with its revision.`, { argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug] }) });
 }
 
 /**
@@ -836,7 +836,7 @@ export async function runLintCore(opts: LintOpts): Promise<LintResult> {
     typePack: opts.typePack !== undefined ? opts.typePack : runtime?.typePack ?? null,
   };
 
-  // Durability-hardened brains (`gbrain sources harden`) promise every write
+  // Durability-hardened brains (`tenxbrain sources harden`) promise every write
   // is committed AND pushed. An uncommitted lint repair would otherwise sit
   // as drift the cycle's sync phase flags and the post-commit hook never
   // pushes. Same gate + path-limited helper as put_page write-through
@@ -980,7 +980,7 @@ export async function runLint(args: string[]) {
   const dryRun = args.includes('--dry-run');
 
   if (!target) {
-    console.error('Usage: gbrain lint <dir|file.md> [--fix] [--dry-run] [--exclude a,b]');
+    console.error('Usage: tenxbrain lint <dir|file.md> [--fix] [--dry-run] [--exclude a,b]');
     console.error('  --fix      Auto-fix fixable issues (LLM preambles, code fences)');
     console.error('  --dry-run  Preview fixes without writing');
     console.error('  --exclude  Comma-separated dir/file basenames to skip (in addition to node_modules)');

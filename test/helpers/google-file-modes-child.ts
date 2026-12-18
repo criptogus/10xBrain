@@ -26,7 +26,7 @@ import type { OperationContext } from '../../src/core/ops/contract.ts';
 import { withGoogleAccount } from './connector-fixture.ts';
 
 process.umask(0);
-const input = JSON.parse(process.env.GBRAIN_TEST_FILE_MODES!) as { scenario: string; base: string; requestId?: string };
+const input = JSON.parse(process.env.TENX_TEST_FILE_MODES!) as { scenario: string; base: string; requestId?: string };
 const base = input.base;
 const mode = (path: string) => lstatSync(path).mode & 0o7777;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

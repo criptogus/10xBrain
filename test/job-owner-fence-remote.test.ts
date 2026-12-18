@@ -27,12 +27,12 @@ import { withCallerAccess } from '../src/core/search/private-visibility.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const sandbox = mkdtempSync(join(tmpdir(), 'gbrain-job-owner-fence-'));
+const sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-job-owner-fence-'));
 const repo = join(sandbox, 'repo');
 const home = join(sandbox, 'home');
 let engine: PGLiteEngine;
 let queue: MinionQueue;
-const isolated = <T>(fn: () => T | Promise<T>) => withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined }, fn);
+const isolated = <T>(fn: () => T | Promise<T>) => withEnv({ TENX_HOME: home, DATABASE_URL: undefined }, fn);
 const op = (name: string) => operationsByName[name]!;
 
 type Auth = NonNullable<OperationContext['auth']>;

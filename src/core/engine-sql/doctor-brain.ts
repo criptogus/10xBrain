@@ -1,5 +1,5 @@
 /**
- * Doctor brain reads: the statements `gbrain doctor` checks (storage manifest, conversation archive, backup coverage, git
+ * Doctor brain reads: the statements `tenxbrain doctor` checks (storage manifest, conversation archive, backup coverage, git
  * holds, connector checkpoints) ran through `executeRaw` over `pages`, `tags`, `facts`, `sources`, `op_checkpoints` and
  * `persistence_requests`, each with the same text and parameters, on the engine's own `executeRaw`; only their home
  * moved. PGLite and Postgres run these exact statements. The orphan-connector statement splices nothing:

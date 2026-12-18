@@ -10,7 +10,7 @@
 import { cliRenderContext, renderNotice, type Action, type Notice } from './agent-output.ts';
 import { renderCliNotices } from './agent-markers.ts';
 import { isHumanTerminal } from './interaction.ts';
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 import type { ExplicitReadBinding } from './ops/contract.ts';
 import { configReadiness } from './readiness.ts';
 import { affectsRecall, type DegradedStage } from './types.ts';
@@ -94,7 +94,7 @@ const RERANK_REASON_WHY: Readonly<Record<RerankFailedReason, string>> = {
 };
 /** Seconds to wait before repeating the call, for the transient reasons. */
 const RERANK_RETRY_AFTER_S: Partial<Record<RerankFailedReason, number>> = { timeout: 5, rate_limited: 20 };
-const RERANKER_HEALTH_VERIFY = { argv: ['gbrain', 'doctor', '--only', 'reranker_health', '--json'] };
+const RERANKER_HEALTH_VERIFY = { argv: ['tenxbrain', 'doctor', '--only', 'reranker_health', '--json'] };
 
 function rerankReason(reason: string | undefined): RerankFailedReason {
   return reason !== undefined && reason in RERANK_REASON_WHY ? reason as RerankFailedReason : 'provider_error';
@@ -111,13 +111,13 @@ function rerankFix(reason: RerankFailedReason, retry?: { op: string; args: Recor
   if (delay !== undefined && retry) {
     return {
       mcp: { tool: retry.op, arguments: retry.args }, consent: [], actor: 'provider', requires_exclusive: false,
-      why: `The results are complete but keep their fused order. If ranking matters, repeat this ${retry.op} call after about ${delay} seconds; if reranking keeps failing, \`gbrain doctor --only reranker_health --json\` on the brain host names the cause.`,
+      why: `The results are complete but keep their fused order. If ranking matters, repeat this ${retry.op} call after about ${delay} seconds; if reranking keeps failing, \`tenxbrain doctor --only reranker_health --json\` on the brain host names the cause.`,
     };
   }
   if (reason === 'auth') {
     return {
       argv: RERANKER_HEALTH_VERIFY.argv, consent: ['credentials'], actor: 'user', requires_exclusive: false, verify: RERANKER_HEALTH_VERIFY,
-      why: 'The reranker provider rejected its API key. The user replaces the key in the .env file in the gbrain home directory (never on a command line); doctor confirms the reranker afterwards.',
+      why: 'The reranker provider rejected its API key. The user replaces the key in the .env file in the tenxbrain home directory (never on a command line); doctor confirms the reranker afterwards.',
       user_message: 'Search results are not being reranked because the reranker rejected its API key. Can you check the reranker key (for example VOYAGE_API_KEY) on the brain host?',
     };
   }
@@ -131,7 +131,7 @@ function rerankFix(reason: RerankFailedReason, retry?: { op: string; args: Recor
 
 /** #6495: `keyword_arm_failed` with reason `skipped_after_timeout` (postgres-engine/keyword-timeout-cache.ts). */
 const KEYWORD_SKIPPED_WHY = 'the keyword arm was skipped: this exact keyword search hit the keyword statement timeout (search.keyword_statement_timeout_ms) within the last search.keyword_timeout_negative_cache_seconds (default 600 seconds), so the brain did not wait for the timeout again; a narrower query (source_id, types, since or until) runs keyword search, and the skip ends by itself when a background re-run in the serve of the statement answers or the entry expires';
-const KEYWORD_PLAN_VERIFY = { argv: ['gbrain', 'doctor', '--only', 'keyword_plan', '--json'] };
+const KEYWORD_PLAN_VERIFY = { argv: ['tenxbrain', 'doctor', '--only', 'keyword_plan', '--json'] };
 function keywordPlanFix(): Action {
   return {
     argv: KEYWORD_PLAN_VERIFY.argv, consent: [], actor: 'agent', requires_exclusive: false, verify: KEYWORD_PLAN_VERIFY,
@@ -139,12 +139,12 @@ function keywordPlanFix(): Action {
   };
 }
 
-const PROJECTION_READINESS_VERIFY = { argv: ['gbrain', 'doctor', '--only', 'text_projection_readiness', '--json'] };
+const PROJECTION_READINESS_VERIFY = { argv: ['tenxbrain', 'doctor', '--only', 'text_projection_readiness', '--json'] };
 /** #7492: pending image pages wait for an operator, not for indexing; doctor's readiness check names the fix per class. */
 function projectionReadinessFix(): Action {
   return {
     argv: PROJECTION_READINESS_VERIFY.argv, consent: [], actor: 'agent', requires_exclusive: false, verify: PROJECTION_READINESS_VERIFY,
-    why: "Read-only: doctor's text_projection_readiness counts the pending pages by class and names each fix: `gbrain projections drain` (it asks first) seals sealable images, and a paid re-import (`gbrain embed --stale --images`) seals the rest. Running either is the user's call.",
+    why: "Read-only: doctor's text_projection_readiness counts the pending pages by class and names each fix: `tenxbrain projections drain` (it asks first) seals sealable images, and a paid re-import (`tenxbrain embed --stale --images`) seals the rest. Running either is the user's call.",
   };
 }
 
@@ -157,15 +157,15 @@ function projectionPendingWhy(coverage: RetrievalCoverage, could: number, total:
   const images = coverage.could_affect.pending_images ?? 0;
   const rebuild = coverage.rebuild;
   const rate = rebuild?.pages_per_second ? `, at about ${rebuild.pages_per_second < 10 ? rebuild.pages_per_second.toFixed(1) : Math.round(rebuild.pages_per_second)} page(s) per second measured since it started` : '';
-  const progress = rebuild ? `; the search index rebuild an upgrade started is ${rebuild.done} of ${rebuild.total} page(s) done${rate}, and \`gbrain doctor --only text_projection_readiness\` shows its progress` : '';
+  const progress = rebuild ? `; the search index rebuild an upgrade started is ${rebuild.done} of ${rebuild.total} page(s) done${rate}, and \`tenxbrain doctor --only text_projection_readiness\` shows its progress` : '';
   if (images === 0) return `${rebuild ? 'pages wait for that rebuild' : 'recently written pages are being indexed'} and are not in the search index yet ${counted}${progress}`;
   const text = could - images;
-  return `${images} image page(s) that could match are not in the search index and will not be indexed on their own: sealable images wait for \`gbrain projections drain\` and the rest for a paid re-import (\`gbrain embed --stale --images\`), and doctor's text_projection_readiness check counts them by class${text > 0 ? `; ${text} recently written page(s) are being indexed` : ''} ${counted}${progress}`;
+  return `${images} image page(s) that could match are not in the search index and will not be indexed on their own: sealable images wait for \`tenxbrain projections drain\` and the rest for a paid re-import (\`tenxbrain embed --stale --images\`), and doctor's text_projection_readiness check counts them by class${text > 0 ? `; ${text} recently written page(s) are being indexed` : ''} ${counted}${progress}`;
 }
 
 /** Doctor on the brain host; `run_doctor` where callable (renderAction drops it otherwise). */
 export function doctorFix(why: string): Action {
-  return { argv: ['gbrain', 'doctor', '--json'], mcp: { tool: 'run_doctor', arguments: {} }, consent: [], actor: 'agent', why, requires_exclusive: false };
+  return { argv: ['tenxbrain', 'doctor', '--json'], mcp: { tool: 'run_doctor', arguments: {} }, consent: [], actor: 'agent', why, requires_exclusive: false };
 }
 
 /**
@@ -173,7 +173,7 @@ export function doctorFix(why: string): Action {
  * (`disabled_by_choice`) gets none: notices never coach on a choice; the why
  * says so and doctor still shows the enable command.
  */
-function embeddingsFix(cfg: GBrainConfig | null | undefined, transport: 'stdio' | 'http' | 'cli'): { fix?: Action; byChoice: boolean } {
+function embeddingsFix(cfg: TenxBrainConfig | null | undefined, transport: 'stdio' | 'http' | 'cli'): { fix?: Action; byChoice: boolean } {
   if (!cfg) return { fix: doctorFix('Doctor reports why semantic search is unavailable.'), byChoice: false };
   const entry = configReadiness(cfg, { transport }).entries.find(e => e.capability === 'embeddings');
   if (entry?.state === 'disabled_by_choice') return { byChoice: true };
@@ -193,7 +193,7 @@ function embeddingsFix(cfg: GBrainConfig | null | undefined, transport: 'stdio' 
  */
 export function degradedRecallNotice(
   stages: ReadonlyArray<{ stage?: string; reason?: string } | string>,
-  opts: { config?: GBrainConfig | null; transport: 'stdio' | 'http' | 'cli'; optedOut?: boolean; rerankDegradedCalls?: number; retry?: { op: string; args: Record<string, unknown> }; coverage?: RetrievalCoverage },
+  opts: { config?: TenxBrainConfig | null; transport: 'stdio' | 'http' | 'cli'; optedOut?: boolean; rerankDegradedCalls?: number; retry?: { op: string; args: Record<string, unknown> }; coverage?: RetrievalCoverage },
 ): Notice | null {
   const entries = stages.map(s => (typeof s === 'string' ? { stage: s } : s));
   const pendingTotal = opts.coverage?.pending_projection, pendingCould = opts.coverage?.could_affect?.pending_projection;
@@ -222,7 +222,7 @@ export function degradedRecallNotice(
   const fix = emb ? emb.fix
     : fixKind === 'doctor' ? (onlyKeywordNeedsDoctor ? keywordPlanFix() : onlyImagesNeedDoctor ? projectionReadinessFix() : doctorFix('Doctor names the failing retrieval dependency and its fix.'))
     : rerank ? rerankFix(rerank, opts.retry) : undefined;
-  const choice = emb?.byChoice ? ' This brain was set up keyword-only by the user\'s choice; mention it only if the user asks why something was not found. No query text was sent to an embedding provider. If the user wants semantic search, `gbrain doctor --json` names the enable command; turning it on needs their consent.' : '';
+  const choice = emb?.byChoice ? ' This brain was set up keyword-only by the user\'s choice; mention it only if the user asks why something was not found. No query text was sent to an embedding provider. If the user wants semantic search, `tenxbrain doctor --json` names the enable command; turning it on needs their consent.' : '';
   return {
     code: 'degraded_recall',
     kind: 'degraded',
@@ -246,7 +246,7 @@ export function emptyRead(op: string, result: unknown): boolean {
 }
 
 /**
- * A stdio connection bound by GBRAIN_SOURCE / `.gbrain-source` whose
+ * A stdio connection bound by TENX_SOURCE / `.tenxbrain-source` whose
  * unqualified read came back empty while other sources are readable: say the
  * binding narrowed it and name the explicit read that widens it.
  */
@@ -286,12 +286,12 @@ export function sourceBindingNarrowedNotice(
  */
 export function chatKeyFix(): Action {
   return {
-    argv: ['gbrain', 'providers', 'list'],
+    argv: ['tenxbrain', 'providers', 'list'],
     consent: ['credentials', 'paid'],
     actor: 'user',
-    why: 'Synthesis needs a chat-model API key, and every synthesized answer is a paid call. Either provider works: Anthropic (ANTHROPIC_API_KEY) or OpenAI (OPENAI_API_KEY). The user adds `NAME=<key>` to the .env file in the gbrain home directory (or exports it for every gbrain process); a key is never passed on a command line. `gbrain providers list` shows what each provider needs. Free fallback meanwhile: recall, search and get_page work without a key, so answer from their results.',
+    why: 'Synthesis needs a chat-model API key, and every synthesized answer is a paid call. Either provider works: Anthropic (ANTHROPIC_API_KEY) or OpenAI (OPENAI_API_KEY). The user adds `NAME=<key>` to the .env file in the tenxbrain home directory (or exports it for every tenxbrain process); a key is never passed on a command line. `tenxbrain providers list` shows what each provider needs. Free fallback meanwhile: recall, search and get_page work without a key, so answer from their results.',
     user_message: 'Synthesized answers need a chat-model API key (Anthropic or OpenAI), and each answer costs a little. Want to add one? Until then I can still answer from your notes directly.',
-    verify: { argv: ['gbrain', 'doctor', '--only', 'facts_extraction_health', '--json'] },
+    verify: { argv: ['tenxbrain', 'doctor', '--only', 'facts_extraction_health', '--json'] },
     requires_exclusive: false,
   };
 }
@@ -317,13 +317,13 @@ export function modelOverrideIgnoredNotice(reason: 'not_allowed' | 'unusable'): 
       : 'The requested model is allowed for remote callers on this brain but cannot run there right now, so it was not used; think ran on the host think model instead (modelUsed names it).',
     ...(reason === 'not_allowed' ? {
       fix: {
-        argv: ['gbrain', 'config', 'set', 'think.remote_models', '<models>'],
+        argv: ['tenxbrain', 'config', 'set', 'think.remote_models', '<models>'],
         consent: ['paid'],
         actor: 'host_admin',
         why: 'think.remote_models is a comma-separated list of models remote callers may pick for think; every think answer is a paid call on the host\'s key.',
-        user_message: 'This brain answers remote think calls with its own configured model. The owner can allow another model on the brain host with gbrain config set think.remote_models <models>.',
+        user_message: 'This brain answers remote think calls with its own configured model. The owner can allow another model on the brain host with tenxbrain config set think.remote_models <models>.',
         inputs: [{ name: 'models', how: 'The current think.remote_models value plus the requested model, comma-separated.' }],
-        verify: { argv: ['gbrain', 'config', 'get', 'think.remote_models'] },
+        verify: { argv: ['tenxbrain', 'config', 'get', 'think.remote_models'] },
         requires_exclusive: false,
       },
     } : {}),
@@ -335,12 +335,12 @@ export function thinkNotSavedNotice(): Notice {
   return {
     code: 'think_not_saved',
     kind: 'info',
-    why: 'save/take persist only for the local CLI caller, so this answer was not saved (saved_slug: null). To keep it, save the key facts with remember, or ask the user to run `gbrain think --save` with this question on the brain host.',
+    why: 'save/take persist only for the local CLI caller, so this answer was not saved (saved_slug: null). To keep it, save the key facts with remember, or ask the user to run `tenxbrain think --save` with this question on the brain host.',
   };
 }
 
 /** remember without an embedding provider: duplicate detection is exact-match only. */
-export function degradedDedupNotice(cfg?: GBrainConfig | null): Notice {
+export function degradedDedupNotice(cfg?: TenxBrainConfig | null): Notice {
   const fix = cfg ? embeddingsFix(cfg, 'stdio').fix : undefined;
   return {
     code: 'degraded_dedup',
@@ -383,7 +383,7 @@ export function crossEntityDuplicateNotice(opts: {
 
 /** Local CLI remember with visibility private: recall-only, never pushed into agent sessions (#6606). */
 export function privateFactNotice(factId?: string | number): Notice {
-  const forget = factId !== undefined ? ` (then \`gbrain forget ${factId}\` drops the private copy; replaces cannot change visibility)` : '';
+  const forget = factId !== undefined ? ` (then \`tenxbrain forget ${factId}\` drops the private copy; replaces cannot change visibility)` : '';
   return {
     code: 'private_fact_not_pushed',
     kind: 'info',
@@ -408,8 +408,8 @@ export function profilePrivateHiddenNotice(hidden?: number): Notice {
     ...(hidden === undefined ? { dedupe_key: 'remember' } : {}),
     why: `${what}: the credential is not bound to the brain owner, so it reads world-visible facts only (allergy facts are private by default). A missing allergy or constraint in its profile does not mean there is none. Tell the user; the owner lets this credential read them by naming an owner member and binding the credential to it.`,
     fix: {
-      argv: ['gbrain', 'access', 'owner', 'set', '<member>'],
-      inputs: [{ name: 'member', how: 'The brain owner\'s enabled member id; on a brain with no members, add one first with gbrain access member add <id>. Then bind this credential: gbrain auth rescope --token <name> --member <member>.' }],
+      argv: ['tenxbrain', 'access', 'owner', 'set', '<member>'],
+      inputs: [{ name: 'member', how: 'The brain owner\'s enabled member id; on a brain with no members, add one first with tenxbrain access member add <id>. Then bind this credential: tenxbrain auth rescope --token <name> --member <member>.' }],
       consent: [], actor: 'host_admin', requires_exclusive: false, docs: 'docs/guides/profile.md#who-a-profile-belongs-to',
       why: 'Names the brain owner; a credential bound to that member then reads the owner\'s private profile facts.',
     },
@@ -424,19 +424,19 @@ export function profilePrivateHiddenNotice(hidden?: number): Notice {
 export function entityPageMissingNotice(sourceId: string, entitySlug: string, held?: { slug: string; committed: boolean }): Notice {
   const base = { code: 'entity_page_missing', kind: 'info' as const, dedupe_key: `${sourceId}\0${entitySlug}` };
   if (held) return { ...base,
-    why: `${held.committed ? 'Saved and committed to Git' : 'Saved in the database only, as its folder keeps its pages out of Git'}; held on ${held.slug} until ${entitySlug} has a page. Say that when you report the save. Nothing needs to run: once the page exists, the next maintenance cycle (gbrain dream) moves the fact into the page's Facts table${held.committed ? ', in its file' : ''}.` };
+    why: `${held.committed ? 'Saved and committed to Git' : 'Saved in the database only, as its folder keeps its pages out of Git'}; held on ${held.slug} until ${entitySlug} has a page. Say that when you report the save. Nothing needs to run: once the page exists, the next maintenance cycle (tenxbrain dream) moves the fact into the page's Facts table${held.committed ? ', in its file' : ''}.` };
   const userMessage = `The fact is saved in the database only: ${entitySlug} has no page, so it is in no file in Git. Should I create a page for ${entitySlug}?`;
   return { ...base,
-    why: `Entity ${entitySlug} has no page in source ${sourceId}, so a fact saved for it is stored in the database only: recall returns it, but it is on no page and in no file in Git. Say that when you report the save, and ask the user whether to create the page; once it exists, the next maintenance cycle (gbrain dream) can move the facts saved for ${entitySlug} into the page's Facts table, in its file.`,
+    why: `Entity ${entitySlug} has no page in source ${sourceId}, so a fact saved for it is stored in the database only: recall returns it, but it is on no page and in no file in Git. Say that when you report the save, and ask the user whether to create the page; once it exists, the next maintenance cycle (tenxbrain dream) can move the facts saved for ${entitySlug} into the page's Facts table, in its file.`,
     user_message: userMessage,
     fix: {
       ask_user: true,
-      argv: ['gbrain', 'put', entitySlug],
+      argv: ['tenxbrain', 'put', entitySlug],
       mcp: { tool: 'put_page', arguments: { slug: entitySlug, content: '<content>' } },
       inputs: [{ name: 'content', how: `The page as Markdown: frontmatter with type and title, then what is known about ${entitySlug}. On the CLI, pass it on stdin.` }],
       consent: [], actor: 'agent', requires_exclusive: false,
       why: `Creates the page ${entitySlug}, so its facts have a file. Run it only after the user agrees.`,
-      verify: { argv: ['gbrain', 'get', entitySlug], mcp: { tool: 'get_page', arguments: { slug: entitySlug } } },
+      verify: { argv: ['tenxbrain', 'get', entitySlug], mcp: { tool: 'get_page', arguments: { slug: entitySlug } } },
     },
   };
 }
@@ -468,7 +468,7 @@ export function embeddingOptedOutFor(op: string, result: unknown, meta: Record<s
 }
 
 /** Recall-affecting stages of one successful call, from its result and the handler-emitted `retrieval` meta. */
-export function recallStagesFor(op: string, result: unknown, meta: Record<string, unknown>, cfg?: GBrainConfig | null): string[] {
+export function recallStagesFor(op: string, result: unknown, meta: Record<string, unknown>, cfg?: TenxBrainConfig | null): string[] {
   const r = (result && typeof result === 'object' ? result : {}) as Record<string, unknown>;
   const retrievalStages = ((meta.retrieval as { degraded?: Array<{ stage?: string; reason?: string }> } | undefined)?.degraded ?? [])
     .filter(affectsRecall).map(d => d.stage as string);
@@ -507,7 +507,7 @@ const KEYWORD_ONLY_STAGES: ReadonlySet<string> = new Set(['embed_unavailable', '
  */
 export function recallInteropNotices(
   op: string, result: unknown, meta: Record<string, unknown>, params: Record<string, unknown>,
-  opts: { config?: GBrainConfig | null; transport: 'stdio' | 'http' | 'cli'; binding?: ExplicitReadBinding; rerankDegradedCalls?: number },
+  opts: { config?: TenxBrainConfig | null; transport: 'stdio' | 'http' | 'cli'; binding?: ExplicitReadBinding; rerankDegradedCalls?: number },
 ): Notice[] {
   try {
     const out: Notice[] = [];
@@ -567,7 +567,7 @@ export function localTranscriptsNotice(presence: { dirs: string[]; count: number
     why: `This brain host keeps ${presence.count} recent session transcript file(s)${where} (from the last 7 days). They are raw host files, not pages, so search, query, recall and list_pages never return them, and get_recent_transcripts is not callable on this connection. `
       + 'Read them with the command in fix (from a shell on this machine; otherwise ask the user to run it), or read those .txt files directly if you have a shell here. Never answer "no transcripts" or "no notes" from a page search alone.',
     fix: localTranscriptsFix(),
-    user_message: 'Your recent session transcripts are on this machine but not in the searchable pages. I can read them with `gbrain transcripts recent --json`; want me to, or can you run it and share the output?',
+    user_message: 'Your recent session transcripts are on this machine but not in the searchable pages. I can read them with `tenxbrain transcripts recent --json`; want me to, or can you run it and share the output?',
   };
 }
 

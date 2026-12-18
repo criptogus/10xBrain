@@ -1,7 +1,7 @@
 /**
- * The Google-kind tuning flags of the legacy `gbrain sources add` parser
+ * The Google-kind tuning flags of the legacy `tenxbrain sources add` parser
  * (`--history-days`, `--future-days`, `--loops-exclude-labels`,
- * `--contacts-dir`, `--calendar-id`, `--gbrainio-command`, `--private-senders-file`): one value each, validated the moment they are read.
+ * `--contacts-dir`, `--calendar-id`, `--tenxbrainio-command`, `--private-senders-file`): one value each, validated the moment they are read.
  * The connected-source parser (sources-lifecycle-args.ts) validates the same
  * flags through the operation contract; this module keeps the legacy path's
  * exit-2 behaviour without growing runAdd.
@@ -19,7 +19,7 @@ export interface GoogleAddTuning {
   contactsDir?: string;
   futureDays?: number;
   loopsExcludeLabels?: string[];
-  gbrainioCommand?: string;
+  tenxbrainioCommand?: string;
   privateSendersFile?: string;
   ingestTiers?: boolean;
 }
@@ -60,14 +60,14 @@ export function parseGoogleAddFlag(flag: string, value: string | undefined, tuni
     }
     case '--calendar-id': {
       const v = (value ?? '').trim();
-      if (!v) refuse('--calendar-id needs a value (see: gbrain google calendars).');
+      if (!v) refuse('--calendar-id needs a value (see: tenxbrain google calendars).');
       tuning.calendarId = v;
       return true;
     }
-    case '--gbrainio-command': {
+    case '--tenxbrainio-command': {
       const v = (value ?? '').trim();
-      if (!v) refuse('--gbrainio-command needs the gbrainio command or its full path.');
-      tuning.gbrainioCommand = v;
+      if (!v) refuse('--tenxbrainio-command needs the tenxbrainio command or its full path.');
+      tuning.tenxbrainioCommand = v;
       return true;
     }
     case '--private-senders-file': {
@@ -99,18 +99,18 @@ export async function preflightGoogleAccess(o: { access: string | undefined; tok
   account: string; services: string[] | null; tuning: GoogleAddTuning }): Promise<void> {
   // Access-mode validation (default vault). command/env let a stack that
   // already holds Google access (gog, gcloud, a credential gateway) drive
-  // this source without gbrain's OAuth flow; --account stays required as
+  // this source without tenxbrain's OAuth flow; --account stays required as
   // the IDENTITY (From/To matching, deep-link authuser).
-  if (o.access !== undefined && !['vault', 'command', 'env', 'gbrainio'].includes(o.access)) {
-    console.error(`Error: unknown --access "${o.access}". Valid: vault, command, env, gbrainio.`);
+  if (o.access !== undefined && !['vault', 'command', 'env', 'tenxbrainio'].includes(o.access)) {
+    console.error(`Error: unknown --access "${o.access}". Valid: vault, command, env, tenxbrainio.`);
     process.exit(2);
   }
-  if (o.tuning.gbrainioCommand && o.access !== 'gbrainio') {
-    console.error('Error: --gbrainio-command requires --access gbrainio.');
+  if (o.tuning.tenxbrainioCommand && o.access !== 'tenxbrainio') {
+    console.error('Error: --tenxbrainio-command requires --access tenxbrainio.');
     process.exit(2);
   }
-  if (o.access === 'gbrainio' && (o.services ?? []).some((svc) => svc !== 'gmail')) {
-    console.error('Error: --access gbrainio reads Gmail only; pass --services gmail or leave --services out.');
+  if (o.access === 'tenxbrainio' && (o.services ?? []).some((svc) => svc !== 'gmail')) {
+    console.error('Error: --access tenxbrainio reads Gmail only; pass --services gmail or leave --services out.');
     process.exit(2);
   }
   if (o.tuning.privateSendersFile) {
@@ -130,7 +130,7 @@ export async function preflightGoogleAccess(o: { access: string | undefined; tok
     console.error('Error: --access env requires --token-env <ENV_VAR_NAME>.');
     process.exit(2);
   }
-  if ((o.tokenCommand || o.tokenEnv) && (o.access === undefined || o.access === 'vault' || o.access === 'gbrainio')) {
+  if ((o.tokenCommand || o.tokenEnv) && (o.access === undefined || o.access === 'vault' || o.access === 'tenxbrainio')) {
     console.error('Error: --token-command/--token-env require --access command or --access env.');
     process.exit(2);
   }
@@ -142,7 +142,7 @@ export async function preflightGoogleAccess(o: { access: string | undefined; tok
     if (!entry) {
       console.error(
         `Error: no connected Google account "${o.account}" in the credential vault.\n` +
-          `Connect it first: gbrain google connect --account ${o.account}\n` +
+          `Connect it first: tenxbrain google connect --account ${o.account}\n` +
           `(or use another access mode: --access command --token-command "<cmd>" | --access env --token-env <VAR>)`,
       );
       process.exit(2);
@@ -156,13 +156,13 @@ export async function preflightGoogleAccess(o: { access: string | undefined; tok
     } catch (e) {
       console.error(`Warning: token command probe failed (${e instanceof Error ? e.message.split('\n')[0] : String(e)}) — the source is registered, but sync will fail until the command works.`);
     }
-  } else if (o.access === 'gbrainio') {
+  } else if (o.access === 'tenxbrainio') {
     // Probe the terminal once so a missing client or an unapproved terminal shows HERE. Best-effort: a failure only warns.
     try {
-      const { GbrainioGmailReader } = await import('../core/google/gbrainio-gmail.ts');
-      await new GbrainioGmailReader(o.tuning.gbrainioCommand ?? 'gbrainio', o.account!).getProfile();
+      const { tenxbrainioGmailReader } = await import('../core/google/tenxbrainio-gmail.ts');
+      await new tenxbrainioGmailReader(o.tuning.tenxbrainioCommand ?? 'tenxbrainio', o.account!).getProfile();
     } catch (e) {
-      console.error(`Warning: gbrain.io probe failed (${e instanceof Error ? e.message.split('\n')[0] : String(e)}) — the source is registered, but sync will fail until the terminal can read this mailbox.`);
+      console.error(`Warning: tenxbrain.io probe failed (${e instanceof Error ? e.message.split('\n')[0] : String(e)}) — the source is registered, but sync will fail until the terminal can read this mailbox.`);
     }
   } else if (o.access === 'env' && !(process.env[o.tokenEnv!] ?? '').trim()) {
     console.error(`Warning: $${o.tokenEnv} is not set in this shell — sync will fail until it carries a live access token.`);

@@ -29,7 +29,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { asCreator, revisionActor, rowActors, unmanagedBrain, type UnmanagedBrain } from './helpers/unmanaged-attribution.ts';
 
 const engines: BrainEngine[] = [];
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-write-attribution-timeline-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-write-attribution-timeline-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const TIMELINE = '## Timeline\n\n- **2026-01-02** | test — Met acme-example\n- **2026-02-03** | test — Joined acme-example';
 const page = (title: string, body: string) => `---\ntype: note\ntitle: ${title}\n---\n${body}\n`;

@@ -528,7 +528,7 @@ export function renderMaterializedBullet(row: { date: string; source: string; su
   // Pre-#4277 backlink receipts are graph noise the extractors deliberately skip.
   if (/^Referenced in\s+\[/i.test(tuple.summary)) return null;
   // #6184: a row carrying HTML comment markup (a junk row the citation parser filed from a section END marker)
-  // would write a second copy of that marker into the page; it stays database-side until `gbrain repair timeline-comments`.
+  // would write a second copy of that marker into the page; it stays database-side until `tenxbrain repair timeline-comments`.
   if (TIMELINE_COMMENT_MARKUP.test(`${row.source}\n${row.summary}\n${row.detail ?? ''}`)) return null;
   const block = [materializedMarker(tuple), `- **${tuple.date}** | ${tuple.source} — ${tuple.summary}`, ...(detail ? [`  ${detail}`] : [])].join('\n');
   const extracted = [...canonicalTimeline({ compiled_truth: block, timeline: '' }, slug).values()];
@@ -740,7 +740,7 @@ export async function prepareCanonicalProjections(engine: BrainEngine, page: Par
     // Conversation-extractor rows share the page coordinate without a fence
     // (#1928, as in the extract_facts reconcile); their replay owns them. A
     // fence row that takes one of their row numbers wins that position.
-    // #8819: only the rows the fact generation found a fence held (`retireIds`) expire. #8194: never a row `gbrain repair
+    // #8819: only the rows the fact generation found a fence held (`retireIds`) expire. #8194: never a row `tenxbrain repair
     // open-facts` opens in place (context.ts openedFactRowSql); fence-guard moves it to world with its id.
     const incoming = JSON.stringify(factRows.map(f => ({ row_num: f.row_num, fact: f.fact, visibility: f.visibility })));
     const expireFacts = (ids: number[]) => () => tx.executeRaw(`UPDATE facts f SET expired_at=COALESCE(expired_at,now()),row_num=NULL
@@ -841,7 +841,7 @@ export async function prepareCanonicalProjections(engine: BrainEngine, page: Par
       const guard = factsHeld ? { rows: [] as typeof factRows, finish: async () => [] as string[] } : await step('timeline', () => guardFenceRows(tx, { sourceId, slug, pageId: id, incoming, rows: factRows, cfg: loadWriteGateConfig, kept },
         () => pipelined(tx, factGeneration.retiring ? [expireFacts(factGeneration.retireIds), ...timelineRows] : timelineRows)));
       if (factsHeld) await step('timeline', () => pipelined(tx, timelineRows));
-      if (guard.rows.length) await step('facts', () => tx.insertFacts(guard.rows, { source_id: sourceId })); // gbrain-allow-direct-insert: canonical fence projection shares the journal publication transaction
+      if (guard.rows.length) await step('facts', () => tx.insertFacts(guard.rows, { source_id: sourceId })); // tenxbrain-allow-direct-insert: canonical fence projection shares the journal publication transaction
       const contested = await step('fact_trust', () => guard.finish(tx));
       // W1 #6783 §12 (b): a fence row's field rewrite can lower a more trusted fact (the tier trigger); what was derived from it follows.
       const above = factRows.length ? await factsAboveWriter(tx, sourceId, slug) : [];

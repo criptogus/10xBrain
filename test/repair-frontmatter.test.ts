@@ -1,5 +1,5 @@
 /**
- * #5988 Lane 3: `gbrain repair frontmatter`. One previewed, hash-bound repair
+ * #5988 Lane 3: `tenxbrain repair frontmatter`. One previewed, hash-bound repair
  * per file: safe quoting by default, interpretations only with
  * --include-ambiguous, --only/--skip bound into the hash, needs_review never
  * written, and managed publication through `managed_file_repair` (exact
@@ -34,12 +34,12 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-frontmatter-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-frontmatter-'));
 const engines: BrainEngine[] = [];
 /** A brain whose persistence was never activated: legacy (unmanaged) writes. */
 let legacyEngine: PGLiteEngine;
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 const note = (title: string, body = 'A synthetic observation.') => `---\ntitle: ${title}\n---\n${body}\n`;
@@ -73,7 +73,7 @@ async function managed(engine: BrainEngine, files: Record<string, string>) {
   mkdirSync(root, { recursive: true }); git(root, 'init', '-q');
   git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
   // Git target effects commit only in a durability-hardened checkout.
-  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
   const write = (path: string, content: string) => { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); };
   for (const [path, content] of Object.entries(files)) write(path, content);
   commit(root, 'fixture');
@@ -132,7 +132,7 @@ test('safe preview quotes only, hashes its set, and the apply writes exactly the
   expect(details(preview).counts).toMatchObject({ safe: 1, interpretive: 0, needs_review: 0 });
   expect(details(preview).samples.safe!.diff).toContain('+author: "alice-example (citing acme-example) (original: https://example.invalid/a)"');
   const hash = preview.apply_command.split('--expect ')[1]!.split(' ')[0]!;
-  expect(preview.apply_command).toBe(`gbrain repair frontmatter --source ${s.id} --apply --expect ${hash} --yes`);
+  expect(preview.apply_command).toBe(`tenxbrain repair frontmatter --source ${s.id} --apply --expect ${hash} --yes`);
   expect((await s.run()).apply_command).toBe(preview.apply_command);
   expect(s.read('notes/roundup.md')).toBe(QUOTABLE);
   expect((await refusal(() => s.run({ apply: true, expect: 'f'.repeat(64) }))).code).toBe('preview_changed');
@@ -158,8 +158,8 @@ test('interpretations wait for --include-ambiguous (two-pass next_action), which
   expect(details(safe).counts).toMatchObject({ safe: 1, interpretive: 0, interpretive_pending: 2 });
   const safeHash = safe.apply_command.split('--expect ')[1]!.split(' ')[0]!;
   expect(details(safe).next_actions.map(action => action.argv)).toEqual([
-    ['gbrain', 'repair', 'frontmatter', '--source', s.id, '--apply', '--expect', safeHash, '--yes'],
-    ['gbrain', 'repair', 'frontmatter', '--source', s.id, '--include-ambiguous'],
+    ['tenxbrain', 'repair', 'frontmatter', '--source', s.id, '--apply', '--expect', safeHash, '--yes'],
+    ['tenxbrain', 'repair', 'frontmatter', '--source', s.id, '--include-ambiguous'],
   ]);
   expect(details(safe).next_actions[0]).toMatchObject({ consent: ['destructive'], plan_hash: safeHash });
   const wide = await s.run({ includeAmbiguous: true });
@@ -172,7 +172,7 @@ test('interpretations wait for --include-ambiguous (two-pass next_action), which
   const one = await s.run({ includeAmbiguous: true, only: ['notes/a.md'] });
   expect(details(one).counts).toMatchObject({ interpretive: 1 });
   const oneHash = one.apply_command.split('--expect ')[1]!.split(' ')[0]!;
-  expect(one.apply_command).toBe(`gbrain repair frontmatter --source ${s.id} --only notes/a.md --include-ambiguous --apply --expect ${oneHash} --yes`);
+  expect(one.apply_command).toBe(`tenxbrain repair frontmatter --source ${s.id} --only notes/a.md --include-ambiguous --apply --expect ${oneHash} --yes`);
   expect((await refusal(() => s.run({ apply: true, expect: oneHash, includeAmbiguous: true }))).code).toBe('preview_changed');
   const applied = await s.run({ apply: true, expect: oneHash, includeAmbiguous: true, only: ['notes/a.md'] });
   expect(applied.outcome_items?.[0]?.detail).toMatchObject({ path: 'notes/a.md', imported: 'created', hold_cleared: true });
@@ -227,16 +227,16 @@ test('a held modified file: put_page stays refused for drift, the repair writes 
   expect((await s.sync()).held_count ?? 0).toBe(0);
 }), 180_000);
 
-test('#6188: a held fence file is never rewritten by frontmatter repair; its resolution defers to that file\'s gbrain repair fences preview', () => each(async engine => {
-  const takes = '<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n'
-    + '| 1 | Sentinelclaimq93 renews | take | Sentinelholderq93 Example | 0.7 | 2026-01 | chat |\n<!--- gbrain:takes:end -->';
+test('#6188: a held fence file is never rewritten by frontmatter repair; its resolution defers to that file\'s tenxbrain repair fences preview', () => each(async engine => {
+  const takes = '<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n'
+    + '| 1 | Sentinelclaimq93 renews | take | Sentinelholderq93 Example | 0.7 | 2026-01 | chat |\n<!--- tenxbrain:takes:end -->';
   const s = await managed(engine, { 'notes/a.md': note('A'), 'people/fenced.md': note('Fenced', `A synthetic page.\n\n${takes}`) });
   await s.sync();
   expect((await s.holds()).map(hold => [hold.path, hold.code])).toEqual([['people/fenced.md', 'invalid_fence']]);
   const before = s.read('people/fenced.md');
   const review = details(await s.run()).needs_review.find(entry => entry.path === 'people/fenced.md');
   expect(review).toMatchObject({ code: 'invalid_fence' });
-  expect(review!.resolution).toContain(`gbrain repair fences --source ${s.id} --only people/fenced.md`);
+  expect(review!.resolution).toContain(`tenxbrain repair fences --source ${s.id} --only people/fenced.md`);
   expect(review!.resolution).toContain('frontmatter repair does not change fences');
   for (const secret of ['Sentinelclaimq93', 'Sentinelholderq93']) expect(JSON.stringify(review)).not.toContain(secret);
   expect(s.read('people/fenced.md')).toBe(before);
@@ -269,7 +269,7 @@ test('apply refuses while an unfinished managed sync cursor still names a select
   try {
     const error = await refusal(() => s.run({ apply: true, expect: hash }));
     expect(error.code).toBe('sync_in_progress');
-    expect(error.suggestion).toContain(`gbrain sync --source ${s.id} --no-pull`);
+    expect(error.suggestion).toContain(`tenxbrain sync --source ${s.id} --no-pull`);
     expect(s.read('notes/roundup.md')).toBe(QUOTABLE);
   } finally {
     await engine.executeRaw("DELETE FROM op_checkpoints WHERE (op='managed-sync' AND fingerprint=$1) OR (op='managed-sync-manifest' AND fingerprint=$2)", [`fixture-${runId}`, runId]);
@@ -393,7 +393,7 @@ test('legacy brain: the apply backs the file up, writes it, imports it, clears i
     expect((await engine.getPage('notes/post', { sourceId: id }))?.title).toBe('alice-example post 4\nsecond line of post 4');
     const detail = applied.outcome_items!.find(o => o.detail?.path === 'notes/roundup.md')!.detail!;
     expect(detail).toMatchObject({ path: 'notes/roundup.md', written: true, imported: 'imported', committed: 'commit_step' });
-    expect(detail.commit_step).toBe(`gbrain git commit-push --path ${root} -m 'fix(frontmatter): repair notes/roundup.md' -- notes/roundup.md`);
+    expect(detail.commit_step).toBe(`tenxbrain git commit-push --path ${root} -m 'fix(frontmatter): repair notes/roundup.md' -- notes/roundup.md`);
     expect(readFileSync(String(detail.backup), 'utf8')).toBe(QUOTABLE);
     expect(s.read('notes/roundup.md')).toContain('author: "alice-example');
     expect((await engine.getPage('notes/roundup', { sourceId: id }))?.frontmatter.author).toBe('alice-example (citing acme-example) (original: https://example.invalid/a)');
@@ -409,7 +409,7 @@ test('the CLI apply asks for destructive consent: without --yes a non-interactiv
   const original = console.log, write = process.stdout.write;
   console.log = (...parts: unknown[]) => { printed += parts.map(String).join(' '); };
   process.stdout.write = ((chunk: string | Uint8Array) => { printed += String(chunk); return true; }) as typeof process.stdout.write;
-  try { await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => runRepairCommand(engine, ['frontmatter', '--source', s.id, '--apply', '--expect', hash, '--json'])); }
+  try { await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => runRepairCommand(engine, ['frontmatter', '--source', s.id, '--apply', '--expect', hash, '--json'])); }
   finally { console.log = original; process.stdout.write = write; }
   expect(currentExitCode()).toBe(3);
   expect(JSON.parse(printed)).toMatchObject({ code: 'confirmation_required', effects: ['destructive'] });
@@ -438,7 +438,7 @@ test('database side: a slug-derived title under a file that names one is re-impo
   expect((await engine.getPage('notes/launch-plan', { sourceId: s.id }))?.title).toBe('The real launch plan');
 }), 180_000);
 
-/** LC-2 (decision E1): deletes a page the way `gbrain delete [--purge]` does, then lets its Git effect (the file's removal) settle. */
+/** LC-2 (decision E1): deletes a page the way `tenxbrain delete [--purge]` does, then lets its Git effect (the file's removal) settle. */
 async function deletePage(engine: BrainEngine, sourceId: string, slug: string, purge = false) {
   const snapshot = (await engine.readPageSnapshot(slug, { sourceId, includeDeleted: true }))!;
   const receipt = await submitPageMutation(localCtx(engine, sourceId), { operation: 'delete_page',
@@ -466,8 +466,8 @@ test('LC-2: held files of a purged and a soft-deleted page are needs_review rout
     expect(details(preview).counts).toMatchObject({ safe: 0, interpretive: 0, needs_review: 2 });
     expect(reviewCodes(preview)).toEqual([['notes/ivy.md', 'file_drift'], ['notes/jon.md', 'file_drift']]);
     const byPath = new Map(details(preview).needs_review.map(entry => [entry.path, entry.resolution]));
-    expect(byPath.get('notes/ivy.md')).toContain(`gbrain repair file-drift --source ${s.id} --held --side deleted --state purged_differs --only notes/ivy.md --prefer database`);
-    expect(byPath.get('notes/jon.md')).toContain(`gbrain repair file-drift --source ${s.id} --held --side deleted --state tombstone_edited --only notes/jon.md --prefer database`);
+    expect(byPath.get('notes/ivy.md')).toContain(`tenxbrain repair file-drift --source ${s.id} --held --side deleted --state purged_differs --only notes/ivy.md --prefer database`);
+    expect(byPath.get('notes/jon.md')).toContain(`tenxbrain repair file-drift --source ${s.id} --held --side deleted --state tombstone_edited --only notes/jon.md --prefer database`);
   }
   // Nothing came back: the purged page stays gone and the soft-deleted one stays deleted, both still held.
   expect(await engine.readPageSnapshot('notes/ivy', { sourceId: s.id, includeDeleted: true })).toBeNull();
@@ -501,7 +501,7 @@ test('LC-2: an unheld file whose page was soft-deleted or purged is needs_review
   const preview = await s.run({ includeAmbiguous: true });
   expect(details(preview).counts).toMatchObject({ safe: 0, interpretive: 0, needs_review: 2 });
   expect(reviewCodes(preview)).toEqual([['notes/kim.md', 'page_deleted'], ['notes/lee.md', 'page_purged']]);
-  expect(details(preview).needs_review.find(entry => entry.code === 'page_deleted')!.resolution).toContain(`gbrain restore notes/kim --source-id ${s.id} --force`);
+  expect(details(preview).needs_review.find(entry => entry.code === 'page_deleted')!.resolution).toContain(`tenxbrain restore notes/kim --source-id ${s.id} --force`);
   expect(await engine.readPageSnapshot('notes/lee', { sourceId: s.id, includeDeleted: true })).toBeNull();
   expect((await engine.readPageSnapshot('notes/kim', { sourceId: s.id, includeDeleted: true }))?.page.deleted_at).toBeTruthy();
 }), 240_000);
@@ -510,7 +510,7 @@ test('LC-2: a nested source that records Git-root origins keeps a purged page ou
   const id = `fm-${randomUUID().replace(/-/g, '').slice(0, 20)}`, repo = join(home, id), root = join(repo, 'wiki');
   mkdirSync(join(root, 'notes'), { recursive: true }); git(repo, 'init', '-q');
   git(repo, 'config', 'user.name', 'Example'); git(repo, 'config', 'user.email', 'example@example.invalid');
-  writeFileSync(join(repo, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(repo, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(repo, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(repo, '.git', 'hooks', 'post-commit'), 0o755);
   writeFileSync(join(repo, 'README.md'), 'Outside the source.\n');
   writeFileSync(join(root, 'notes', 'max.md'), note('Max'));
   commit(repo, 'fixture');

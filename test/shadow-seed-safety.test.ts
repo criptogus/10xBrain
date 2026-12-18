@@ -25,7 +25,7 @@
  * The publication states are rebuilt from files the real runner wrote (there is no fault seam inside publication);
  * a real SIGKILL there is test/e2e/shadow-seed-pieces.test.ts territory.
  *
- * Needs the addon `bun run rust:build` writes; skips without it (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes that an error).
+ * Needs the addon `bun run rust:build` writes; skips without it (TENX_TEST_RUST_ADDON_REQUIRED=1 makes that an error).
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -45,8 +45,8 @@ import {
 } from './helpers/shadow-seed-live-kit.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-// The shared kit throws on GBRAIN_TEST_RUST_ADDON_REQUIRED; the CI shadow lane also sets the other name, so this file checks it too.
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') throw new Error('GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but the Rust addon is not built; run bun run rust:build');
+// The shared kit throws on TENX_TEST_RUST_ADDON_REQUIRED; the CI shadow lane also sets the other name, so this file checks it too.
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') throw new Error('TENX_TEST_REQUIRE_RUST_ADDON=1 but the Rust addon is not built; run bun run rust:build');
 const withAddon = test.skipIf(!HAVE_ADDON);
 const SENTINEL = 'SENTINEL-c0ffee-9f3a';
 const SEED_ID = 'seed-safety';
@@ -64,7 +64,7 @@ beforeEach(async () => { await resetPgliteState(primary); });
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function tempDir(): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-seed-safety-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-safety-'));
   dirs.push(d);
   return d;
 }
@@ -653,11 +653,11 @@ describe('stop --delete and the publication of seed.json', () => {
   interface Run { code: number; out: string; err: string }
   type Deps = Parameters<typeof runEngineShadow>[1];
 
-  /** `gbrain engine shadow <args>` in a new GBRAIN_HOME, on the shared primary (disconnect is a no-op), with the real addon. */
+  /** `tenxbrain engine shadow <args>` in a new TENX_HOME, on the shared primary (disconnect is a no-op), with the real addon. */
   async function inHome<T>(fn: (dir: string, run: (args: string[], extra?: Partial<Deps>) => Promise<Run>) => Promise<T>): Promise<T> {
     const addon = await rustAddon();
     const home = tempDir();
-    return withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, () => {
+    return withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, () => {
       const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
       const dir = shadowDirFor(shadowBrainKey(config)!);
       const kept = Object.create(primary, { disconnect: { value: async () => undefined } }) as BrainEngine;

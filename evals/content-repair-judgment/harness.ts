@@ -22,7 +22,7 @@
  * with thinking off where the route allows, the production output ceiling,
  * no fallback model, the production parser). The harness adds nothing to
  * the call; it records the verdict, its grade, the tokens the provider
- * reported, the USD gbrain's own price table gives them, wall time and the
+ * reported, the USD tenxbrain's own price table gives them, wall time and the
  * answer text. `llm_unavailable` is retried up to twice after a pause, as
  * the next maintenance run would; every other outcome stands. No ledger and
  * no memo: every pair is asked in every run.
@@ -107,7 +107,7 @@ const selected = only ? fixtures.filter(f => only.includes(f.id)) : fixtures;
 const first = judgmentInput(selected[0]!);
 const systemText = buildJudgmentPrompt(first)[0]!.content;
 const commit = Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: here }).stdout.toString().trim();
-const meta = { model, run, started_at: new Date().toISOString(), gbrain_commit: commit, bun: Bun.version, prompt_version: JUDGMENT_PROMPT_VERSION,
+const meta = { model, run, started_at: new Date().toISOString(), tenxbrain_commit: commit, bun: Bun.version, prompt_version: JUDGMENT_PROMPT_VERSION,
   system_prompt_sha256: createHash('sha256').update(typeof systemText === 'string' ? systemText : '').digest('hex'),
   fixtures_sha256: createHash('sha256').update(readFileSync(FIXTURES_PATH)).digest('hex'),
   harness_sha256: createHash('sha256').update(['harness.ts', 'input.ts', 'score.ts', 'check.ts'].map(f => readFileSync(join(here, f), 'utf8')).join('\u0000')).digest('hex'),

@@ -7,9 +7,9 @@
    "code": "unknown_tool",
    "message": "Unknown tool: no_such_tool",
    "suggestion": "List the tools this connection can call (tools/list) and use one of those names.",
-   "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unknown_tool",
+   "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unknown_tool",
    "docs_cmd": [
-    "gbrain",
+    "tenxbrain",
     "errors",
     "unknown_tool"
    ],
@@ -29,9 +29,9 @@
    "code": "invalid_params",
    "message": "Parameter \"slug\" must be a string",
    "suggestion": "Pass `slug` as a string (Page slug). Example: get_page {\"slug\": \"value\"}.",
-   "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#invalid_params",
+   "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#invalid_params",
    "docs_cmd": [
-    "gbrain",
+    "tenxbrain",
     "errors",
     "invalid_params"
    ],
@@ -51,7 +51,7 @@
    "code": "invalid_params",
    "message": "Parameter \"match\" must be one of: hybrid, keyword",
    "suggestion": "Pass `match` as one of: hybrid, keyword. Example: search {\"match\": \"hybrid\"}. Next: search {\"query\":\"x\",\"match\":\"hybrid\"}",
-   "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#invalid_params",
+   "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#invalid_params",
    "fix": {
     "mcp": {
      "tool": "search",
@@ -67,7 +67,7 @@
     "requires_exclusive": false
    },
    "docs_cmd": [
-    "gbrain",
+    "tenxbrain",
     "errors",
     "invalid_params"
    ],
@@ -87,9 +87,9 @@
    "code": "invalid_params",
    "message": "1 unknown parameter not declared in the put_page tool schema (write operations always reject unknown parameters; nothing was written). See suggestion for the submitted name.",
    "suggestion": "Unknown parameter \"contentt\" — did you mean \"content\"?",
-   "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#invalid_params",
+   "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#invalid_params",
    "docs_cmd": [
-    "gbrain",
+    "tenxbrain",
     "errors",
     "invalid_params"
    ],
@@ -109,9 +109,9 @@
    "code": "invalid_params",
    "message": "1 unknown parameter not declared in the search tool schema (a read rejects an unknown scope or filter parameter, which would otherwise return unnarrowed results; nothing was read). See suggestion for the submitted name.",
    "suggestion": "Unknown parameter \"source\" — did you mean \"source_id\"?",
-   "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#invalid_params",
+   "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#invalid_params",
    "docs_cmd": [
-    "gbrain",
+    "tenxbrain",
     "errors",
     "invalid_params"
    ],
@@ -130,16 +130,16 @@
    "error": "permission_denied",
    "code": "trusted_local_only",
    "message": "purge_fact runs only from the trusted local CLI on the brain host, not over MCP.",
-   "suggestion": "Ask the user to run `gbrain forget <id> --purge` on the brain host. Next: gbrain forget '<id>' --purge",
-   "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#trusted_local_only",
+   "suggestion": "Ask the user to run `tenxbrain forget <id> --purge` on the brain host. Next: tenxbrain forget '<id>' --purge",
+   "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#trusted_local_only",
    "fix": {
     "argv": [
-     "gbrain",
+     "tenxbrain",
      "forget",
      "<id>",
      "--purge"
     ],
-    "command": "gbrain forget '<id>' --purge",
+    "command": "tenxbrain forget '<id>' --purge",
     "consent": [],
     "actor": "user",
     "next": "tell_user_to_run",
@@ -153,7 +153,7 @@
     ]
    },
    "docs_cmd": [
-    "gbrain",
+    "tenxbrain",
     "errors",
     "trusted_local_only"
    ],
@@ -173,9 +173,9 @@
    "code": "unknown_tool",
    "message": "Unknown tool: sync_brain",
    "suggestion": "List the tools this connection can call (tools/list) and use one of those names.",
-   "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unknown_tool",
+   "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unknown_tool",
    "docs_cmd": [
-    "gbrain",
+    "tenxbrain",
     "errors",
     "unknown_tool"
    ],

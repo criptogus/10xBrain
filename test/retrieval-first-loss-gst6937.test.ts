@@ -565,7 +565,7 @@ describe('GST-6937 Arm 2 general first-loss regression suite', () => {
     await engine.addLink('ops/digest-rollup', 'ops/source-note', 'rolled into digest', 'consolidated_into', 'frontmatter', 'ops/digest-rollup');
     await engine.executeRaw(
       `INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-       VALUES ('default', 'world', 'ops/source-note', gbrain_fact_fingerprint('withdrawn unrelated claim'))`,
+       VALUES ('default', 'world', 'ops/source-note', tenxbrain_fact_fingerprint('withdrawn unrelated claim'))`,
     );
 
     const q = 'ledger-sync retry jitter parameter jitter-window-ms';
@@ -661,7 +661,7 @@ describe('GST-6937 Arm 2 general first-loss regression suite', () => {
 
   test('9. Default-OFF invariance + clean non-superseded control (S5): zero promotion, zero echo collapse, zero tag overhead', async () => {
     await engine.executeRaw(`DELETE FROM config WHERE key = 'search.supersession_promote'`);
-    await withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: undefined }, async () => {
+    await withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: undefined }, async () => {
       await putSealedPage(
         'ops/clean-control',
         'Clean Control Policy',
@@ -872,7 +872,7 @@ describe('GST-6937 Arm 2 general first-loss regression suite', () => {
     expect(JSON.stringify(bobMix)).not.toContain('mix-v3-priv');
   });
 
-  test('12. COO Ruling 259119598612996096: cache isolation across OFF -> ON -> OFF via config and GBRAIN_SEARCH_SUPERSESSION_PROMOTE', async () => {
+  test('12. COO Ruling 259119598612996096: cache isolation across OFF -> ON -> OFF via config and TENX_SEARCH_SUPERSESSION_PROMOTE', async () => {
     await putSealedPage('ops/cache-v1', 'Probe Anchor V1', 'Probe token sapphiretoken515 baseline.', { date: '2026-01-01T00:00:00Z' });
     await putSealedPage('ops/cache-v2', 'Revision Two', 'Intermediate revision.', { date: '2026-01-05T00:00:00Z' });
     await putSealedPage('ops/cache-v3', 'Revision Three', 'Active canonical guidance.', { date: '2026-01-10T00:00:00Z' });
@@ -880,7 +880,7 @@ describe('GST-6937 Arm 2 general first-loss regression suite', () => {
     await engine.addLink('ops/cache-v3', 'ops/cache-v2', '', 'supersedes', 'frontmatter', 'ops/cache-v3');
 
     const q = 'sapphiretoken515 baseline';
-    await withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: undefined }, async () => {
+    await withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: undefined }, async () => {
       // 1. Config OFF (default): populates sp=0 cache entry
       await engine.setConfig('search.supersession_promote', 'false');
       const off1 = await hybridSearchCached(engine, q, { limit: 5, useCache: true, _embeddingOptedOut: true });
@@ -894,14 +894,14 @@ describe('GST-6937 Arm 2 general first-loss regression suite', () => {
     });
 
     // 3. Toggle env OFF (overriding config true): MUST NOT reuse ON cache row -> returns baseline
-    await withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: '0' }, async () => {
+    await withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: '0' }, async () => {
       const offEnv = await hybridSearchCached(engine, q, { limit: 5, useCache: true, _embeddingOptedOut: true });
       expect(offEnv.some((r) => r.slug === 'ops/cache-v3')).toBe(false);
     });
 
     // 4. Toggle config OFF + env ON: MUST NOT reuse OFF cache row -> returns promoted cache-v3
     await engine.setConfig('search.supersession_promote', 'false');
-    await withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: '1' }, async () => {
+    await withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: '1' }, async () => {
       const onEnv = await hybridSearchCached(engine, q, { limit: 5, useCache: true, _embeddingOptedOut: true });
       expect(onEnv[0]?.slug).toBe('ops/cache-v3');
     });

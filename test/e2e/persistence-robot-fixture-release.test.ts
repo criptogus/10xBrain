@@ -10,7 +10,7 @@
  * Fails before the fix: the passed run's database is still listed and still
  * exists when the phase returns. After: the list is empty, the database is
  * gone and no backend is attached to it, through the pooler too when
- * GBRAIN_PGBOUNCER_URL names one.
+ * TENX_PGBOUNCER_URL names one.
  */
 import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -25,7 +25,7 @@ import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { hasDatabase } from './helpers.ts';
 
 const direct = process.env.DATABASE_URL;
-const pooled = process.env.GBRAIN_PGBOUNCER_URL;
+const pooled = process.env.TENX_PGBOUNCER_URL;
 
 describe.skipIf(!hasDatabase())('crash robot fixture databases', () => {
   test(`a passed run's database is dropped before the next run starts${pooled ? ' (through the pooler)' : ''}`, async () => {
@@ -39,7 +39,7 @@ describe.skipIf(!hasDatabase())('crash robot fixture databases', () => {
         return (target.unsafe as (...args: unknown[]) => unknown)(query, ...rest);
       };
     } }) as typeof admin;
-    const scratch = mkdtempSync(join(tmpdir(), 'gbrain-robot-release-')); const home = join(scratch, 'home');
+    const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-robot-release-')); const home = join(scratch, 'home');
     const children: ReturnType<typeof spawnWorker>[] = []; const databases: string[] = [];
     const schedule = crossBoundarySequences(ROBOT_TOPOLOGY, 5105)[0];
     const replay: RobotRun[] = [{ schedule: schedule.label, seed: schedule.seed, length: schedule.ops.length, crashed: false, violations: [], duration_ms: 0 }];

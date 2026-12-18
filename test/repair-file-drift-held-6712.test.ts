@@ -1,5 +1,5 @@
 /**
- * #6712 PR 4b (design v3.2 §4, probe dx-native-1): `gbrain repair file-drift --held --side <side> [--state <state>]`
+ * #6712 PR 4b (design v3.2 §4, probe dx-native-1): `tenxbrain repair file-drift --held --side <side> [--state <state>]`
  * resolves the source's held `file_drift` pages of one Decision.
  *   - `--side deleted` without `--state` is refused (`file_drift_state_required`): in each deleted state --prefer file and
  *     --prefer database do opposite things;
@@ -61,12 +61,12 @@ for (const backend of testBackends()) describe(`#6712 PR 4b: repair file-drift -
 
   interface Fixture { root: string; sourceId: string; ctx: OperationContext; incarnation: string }
   async function fixture(run: (f: Fixture) => Promise<void>): Promise<void> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-6712-held-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6712-held-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     execFileSync('git', ['init', '-q'], { cwd: root });
     const sourceId = `held6712-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
         await claimWorktree(engine, sourceId, root);
@@ -189,7 +189,7 @@ for (const backend of testBackends()) describe(`#6712 PR 4b: repair file-drift -
     expect(refused.code).toBe('file_drift_state_required');
     for (const state of ['tombstone_edited', 'purged_differs', 'file_gone']) expect(refused.suggestion).toContain(`--held --side deleted --state ${state}`);
     expect(refused.suggestion).toContain('keep the deletion and remove the file');
-    expect(refused.fix?.argv).toEqual(['gbrain', 'sources', 'status', f.sourceId, '--json']);
+    expect(refused.fix?.argv).toEqual(['tenxbrain', 'sources', 'status', f.sourceId, '--json']);
     expect((await refusal(run(f.sourceId, { state: 'file_gone', prefer: 'file' }))).code).toBe('invalid_params');
     expect((await refusal(run(f.sourceId, { side: 'both', state: 'file_gone', prefer: 'file' }))).code).toBe('invalid_params');
   }), 240_000);
@@ -202,7 +202,7 @@ for (const backend of testBackends()) describe(`#6712 PR 4b: repair file-drift -
     const mixed = await refusal(run(f.sourceId, { prefer: 'file' }));
     expect(mixed.code).toBe('file_drift_mixed_selection');
     expect(mixed.message).toContain('3 different Decisions');
-    expect(mixed.suggestion).toContain(`gbrain repair file-drift --source ${f.sourceId} --held --side both --prefer file`);
+    expect(mixed.suggestion).toContain(`tenxbrain repair file-drift --source ${f.sourceId} --held --side both --prefer file`);
     expect(mixed.suggestion).toContain('--held --side deleted --state tombstone_edited --prefer file');
     expect(mixed.suggestion).toContain('--held --side deleted --state purged_differs --prefer file');
     const states = await refusal(run(f.sourceId, { prefer: 'file', only: ['notes/tomb.md', 'notes/purged.md'] }));
@@ -257,7 +257,7 @@ for (const backend of testBackends()) describe(`#6712 PR 4b: repair file-drift -
     const applied = await run(f.sourceId, { side: 'deleted', state: 'tombstone_edited', prefer: 'database', expect: preview.preview_hash! });
     expect(applied.outcomes).toEqual({ changed_since_preview: 1 });
     // GST-1555: the outcome carries the refusal's own next step.
-    expect((applied.outcome_items![0]!.detail!.fix as { argv: string[] }).argv).toEqual(['gbrain', 'sources', 'status', f.sourceId, '--json']);
+    expect((applied.outcome_items![0]!.detail!.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'sources', 'status', f.sourceId, '--json']);
     expect(readFileSync(join(f.root, path), 'utf8')).toContain('Edited again after the preview.');
     expect(await readGitHold(engine, f.sourceId, f.incarnation, path)).not.toBeNull();
   }), 240_000);
@@ -314,7 +314,7 @@ test('a deleted-side file_drift hold lists its side and state, and its Decision 
     message: 'held', upstream_version: null, observed_at: 't', held_at: 't', updated_at: 't', run_id: null, mode: 'managed' as const, version: 1 as const };
   const tomb = gitHoldItem({ ...base, meta: { recovery_version: RECOVERY_VERSION, side: 'deleted', state: 'tombstone_edited', page_revision: 'r1' } });
   expect(tomb).toMatchObject({ side: 'deleted', state: 'tombstone_edited' });
-  expect(tomb.fix.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', 'alpha', '--held', '--side', 'deleted', '--state', 'tombstone_edited', '--only', 'notes/a.md', '--prefer', 'database']);
+  expect(tomb.fix.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', 'alpha', '--held', '--side', 'deleted', '--state', 'tombstone_edited', '--only', 'notes/a.md', '--prefer', 'database']);
   expect(tomb.fix.why).toContain('keep the deletion and remove the file');
   expect(tomb.fix.why).toContain('restore and import');
   const purged = gitHoldItem({ ...base, page_id: null, meta: { recovery_version: RECOVERY_VERSION, side: 'deleted', state: 'purged_differs' } });

@@ -23,7 +23,7 @@ const SCRIPT = resolve(import.meta.dir, '../../../../scripts/eval-c2-candidate-f
 
 /** Calibrate (paid, ask first: embeds the fixture, then sweeps for free) → register the guarded pick. */
 function calibrationFix(model: string, dims: number, key: string, overrides: Record<string, unknown>): Action {
-  const out = join(tmpdir(), `gbrain-supersession-${key.replace(/[^a-z0-9]+/gi, '-')}.json.gz`);
+  const out = join(tmpdir(), `tenxbrain-supersession-${key.replace(/[^a-z0-9]+/gi, '-')}.json.gz`);
   const register = JSON.stringify({ ...overrides, [key]: '<THRESHOLD>' }).replace('"<THRESHOLD>"', 'THRESHOLD');
   return {
     argv: ['bun', SCRIPT, 'calibrate', model, String(dims), out],
@@ -34,10 +34,10 @@ function calibrationFix(model: string, dims: number, key: string, overrides: Rec
     docs: DOCS,
     requires_exclusive: false,
     then: {
-      argv: ['gbrain', 'config', 'set', 'facts.supersession_thresholds', register],
+      argv: ['tenxbrain', 'config', 'set', 'facts.supersession_thresholds', register],
       consent: [],
       actor: 'agent',
-      why: 'Registers the measured threshold for this model; the next fact write uses it. Remove it with gbrain config unset facts.supersession_thresholds.',
+      why: 'Registers the measured threshold for this model; the next fact write uses it. Remove it with tenxbrain config unset facts.supersession_thresholds.',
       inputs: [{ name: 'THRESHOLD', how: 'threshold_pick.guarded from the calibrate output. When it is null no threshold is safe for this model: skip this step and leave supersession off.' }],
       verify: doctorVerify('supersession_calibration'),
       requires_exclusive: false,

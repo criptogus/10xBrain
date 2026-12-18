@@ -15,7 +15,7 @@
  *                      runs only there; another location needs --lanes and
  *                      is a diagnostic run, never gate evidence
  *   --image IMAGE      boot image (default: UBI_CI_IMAGE, else stock Ubuntu 24.04);
- *                      gbrain-ci@latest is the prebaked machine image
+ *                      tenxbrain-ci@latest is the prebaked machine image
  *                      scripts/ubicloud/build-ci-image.sh builds
  *   --lanes a,b        subset of gitleaks,verify,serial,slow,unit,pg-arms,e2e (default all)
  *   --pg-image IMAGE   Postgres server image of every slot (default
@@ -102,9 +102,9 @@ import { UNIT_SHARD_BUDGET_MS, UNIT_SHARDS, defaultWeightsPath, loadWeights, uni
 
 const ROOT = resolve(import.meta.dir, "..");
 const RUNNER = join(ROOT, "scripts/ubicloud/ubi-runner.sh");
-const REMOTE_DIR = "work/gbrain";
+const REMOTE_DIR = "work/tenxbrain";
 // Written once the checkout is unpacked; setup-ci-vm.sh waits for it before the steps that need the checkout.
-const UNPACKED_MARKER = "work/gbrain.unpacked";
+const UNPACKED_MARKER = "work/tenxbrain.unpacked";
 const SETUP_SCRIPT = join(ROOT, "scripts/ubicloud/setup-ci-vm.sh");
 const LOCAL_WEIGHTS = join(ROOT, ".context/ci-ubicloud/weights.json");
 const ALL_LANES = ["gitleaks", "verify", "serial", "slow", "unit", "pg-arms", "e2e"] as const;
@@ -353,7 +353,7 @@ async function main() {
   log(`provisioning ${opts.vms} × ${opts.size} in ${opts.location} (${opts.image === "stock" ? "stock Ubuntu 24.04" : `image ${opts.image}`}), ${opts.slots} slots each, names expiring ${opts.ttlHours}h after creation; logs in ${runDir}`);
 
   // ── Checkout tarball, packed once while the VMs boot ─────────────────────
-  const tarball = join(tmpdir(), `gbrain-ci-ubicloud-${process.pid}.tgz`);
+  const tarball = join(tmpdir(), `tenxbrain-ci-ubicloud-${process.pid}.tgz`);
   const packed = runner(["pack", ROOT], { out: tarball, stdoutOnly: true });
   // verify's typecheck runs warm from a buildinfo of this tree, built while the VMs boot (scripts/ubicloud/typecheck-state.ts).
   const buildInfo = opts.lanes.has("verify") ? typecheckBuildInfo(ROOT) : null;
@@ -366,8 +366,8 @@ async function main() {
   // Faster create and SSH polling than the runner's interactive default.
   process.env.UBI_POLL_SECONDS ??= "2";
 
-  const bunVersion = process.env.GBRAIN_CI_BUN_TAG
-    ?? /oven\/bun:\$\{GBRAIN_CI_BUN_TAG:-([^}]+)\}/.exec(readFileSync(join(ROOT, "docker-compose.ci.yml"), "utf8"))?.[1]
+  const bunVersion = process.env.TENX_CI_BUN_TAG
+    ?? /oven\/bun:\$\{TENX_CI_BUN_TAG:-([^}]+)\}/.exec(readFileSync(join(ROOT, "docker-compose.ci.yml"), "utf8"))?.[1]
     ?? "1.4.4";
 
   // ── Teardown on every exit path ──────────────────────────────────────────

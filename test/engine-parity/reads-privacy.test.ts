@@ -478,7 +478,7 @@ describe('the read-policy options that the page, link and timeline reads never r
 });
 
 describe('who-can-read and the open-page count on a brain that has, or once had, an owner-only source', () => {
-  // The access reports (gbrain access who-can-read, gbrain access serves, doctor open_shared_pages) must name exactly the
+  // The access reports (tenxbrain access who-can-read, tenxbrain access serves, doctor open_shared_pages) must name exactly the
   // members the read path serves: the readable_by members of a page, the owner alone for an iMessage page, and every open
   // page in the open count, while the owner-only source exists and after it is removed. They once judged pages without the
   // brain's schema version, so the owner-only test took its closed form and every page read as owner-only.

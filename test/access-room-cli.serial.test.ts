@@ -38,8 +38,8 @@ const MINE = 'notes/owner-plan';
 function env(home: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
-  return { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0', GBRAIN_NO_BANNER: '1' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
+  return { ...out, HOME: home, TENX_HOME: home, TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0', TENX_NO_BANNER: '1' };
 }
 
 async function cli(root: string, home: string, args: string[], stdin?: string, extra: Record<string, string> = {}) {
@@ -70,8 +70,8 @@ describe('--room on the direct path (repo-less PGLite)', () => {
     root = mkdtempSync(join(tmpdir(), 'gb-room-cli-'));
     home = join(root, 'home');
     db = join(root, 'db');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
     await withBrain(async engine => { await engine.initSchema(); await seed(engine); });
   }, 180_000);
   afterAll(() => { rmSync(root, { recursive: true, force: true }); });
@@ -98,8 +98,8 @@ describe('--room on the direct path (repo-less PGLite)', () => {
     }
     const human = await run(['query', 'harbor ledger', '--room']);
     expect(human.exitCode).toBe(0);
-    expect(human.stderr).toContain('[gbrain degraded:');
-    expect(human.stderr).toContain('[gbrain room: no one readable] no item could be judged (invalid)');
+    expect(human.stderr).toContain('[tenxbrain degraded:');
+    expect(human.stderr).toContain('[tenxbrain room: no one readable] no item could be judged (invalid)');
   }, 180_000);
 
   test('search and query --json keep their own rendering (answer ids, --explain) inside the room document', async () => {
@@ -117,7 +117,7 @@ describe('--room on the direct path (repo-less PGLite)', () => {
     const roomed = await run(['list', '--room', 'alice-example']);
     expect(roomed.exitCode).toBe(0);
     expect(roomed.stdout).toBe(plain.stdout);
-    expect(roomed.stderr).toContain('[gbrain room: member:alice-example] 1 of 2 items readable by the room, 1 above its level, 0 unknown');
+    expect(roomed.stderr).toContain('[tenxbrain room: member:alice-example] 1 of 2 items readable by the room, 1 above its level, 0 unknown');
     expect(roomed.stderr).toContain('default:' + MINE + ' (readers)');
   }, 120_000);
 
@@ -139,10 +139,10 @@ describe('--room on the direct path (repo-less PGLite)', () => {
       const out = await run(['list', '--room', 'alice-example']);
       expect(out.exitCode).toBe(0);
       expect(out.stderr).toContain('no item could be judged (unbound)');
-      expect(out.stderr).toContain('gbrain access owner set');
+      expect(out.stderr).toContain('tenxbrain access owner set');
     } finally { await withBrain(engine => setOwner(engine, 'owner-example')); }
     const offline = await run(['errors', 'no_brain', '--room', 'alice-example']);
-    expect(offline.stderr).toContain('[gbrain room] gbrain errors does not mark its results for a room');
+    expect(offline.stderr).toContain('[tenxbrain room] tenxbrain errors does not mark its results for a room');
   }, 180_000);
 });
 
@@ -150,14 +150,14 @@ describe('--room under an enforced member', () => {
   test('a CLI held to one member may not ask what another room reads: every item unknown (not_permitted), the read unchanged', async () => {
     const root = mkdtempSync(join(tmpdir(), 'gb-room-enforced-'));
     const home = join(root, 'home'), db = join(root, 'db');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
     const config = { engine: 'pglite' as const, database_path: db };
     const engine = await createEngine(config);
     await engine.connect(config);
     try { await engine.initSchema(); await seed(engine); } finally { await disposePersistenceConsumer(engine); await engine.disconnect(); }
     try {
-      const out = await cli(root, home, ['list', '--json', '--room', 'owner-example'], undefined, { GBRAIN_ENFORCED_MEMBER: 'alice-example' });
+      const out = await cli(root, home, ['list', '--json', '--room', 'owner-example'], undefined, { TENX_ENFORCED_MEMBER: 'alice-example' });
       expect(out.exitCode).toBe(0);
       const doc = JSON.parse(out.stdout) as { results: Array<Record<string, unknown>>; _meta: { room: Record<string, unknown> } };
       expect(Object.keys(marks(doc.results))).toEqual([OPEN]);
@@ -174,13 +174,13 @@ describe('--room through a live PGLite owner', () => {
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'gb-room-owner-'));
     const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       engine = new PGLiteEngine();
       await engine.connect(config);
       await engine.initSchema();
       await seed(engine);
-      mkdirSync(join(dir, '.gbrain'), { recursive: true });
-      writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
+      mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
       const provider = await createPersistenceIpcProvider(engine, config);
       await runPersistenceAdministration(engine, 'writer_activate', { confirm_quiesced: true, ...await reviewedWriterIntent(engine, 'writer_activate') });
       binding = await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, provider);

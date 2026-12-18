@@ -1,6 +1,6 @@
 /**
  * Priced, ranked job proposals and answering them (onboard --propose PR 1a: src/core/onboard/propose-estimate.ts,
- * propose-accept.ts, `gbrain propose` and the MCP ops), on a repo-less in-memory PGLite brain with invented data.
+ * propose-accept.ts, `tenxbrain propose` and the MCP ops), on a repo-less in-memory PGLite brain with invented data.
  *
  * 1. Protects: every job carries an estimate whose arithmetic is printed and never summed; dollars appear only from the
  *    owner's own rate; jobs rank by estimated minutes and at most five are presented; accept by rank resolves against
@@ -159,7 +159,7 @@ describe('priced job proposals and answers (repo-less PGLite)', () => {
 
   test('accept returns a read-only first-unit brief: the three oldest owed threads, page refs only', async () => {
     const a = await answerProposal(engine, { signal: 'owe_reply', decision: 'accepted', by: 'cli', now: NOW });
-    expect(a.brief).toMatchObject({ preview: true, signal: 'owe_reply', command: 'gbrain loops list --type unanswered_inbound' });
+    expect(a.brief).toMatchObject({ preview: true, signal: 'owe_reply', command: 'tenxbrain loops list --type unanswered_inbound' });
     expect(a.brief!.items.map(i => i.slug)).toEqual(['email/r6', 'email/r5', 'email/r4']);
     expect(JSON.stringify(a.brief)).not.toMatch(/Secret summary|acme-example|Subject/);
     const decline = await answerProposal(engine, { signal: 'bulk_senders', decision: 'declined', by: 'cli', now: NOW });
@@ -182,8 +182,8 @@ describe('priced job proposals and answers (repo-less PGLite)', () => {
 
   test('an empty result names the next step: run it locally, tell the owner remotely', async () => {
     const far = new Date(NOW.getTime() + 400 * 86_400_000);
-    expect((await proposeJobs(engine, { now: far })).empty).toEqual({ code: 'propose_nothing_found', fix: { next: 'run', argv: ['gbrain', 'propose', '--days', '30'] } });
-    expect((await proposeJobs(engine, { now: far, forCaller: true })).empty).toMatchObject({ fix: { next: 'tell_user_to_run', command: 'gbrain propose --days 30' } });
+    expect((await proposeJobs(engine, { now: far })).empty).toEqual({ code: 'propose_nothing_found', fix: { next: 'run', argv: ['tenxbrain', 'propose', '--days', '30'] } });
+    expect((await proposeJobs(engine, { now: far, forCaller: true })).empty).toMatchObject({ fix: { next: 'tell_user_to_run', command: 'tenxbrain propose --days 30' } });
   });
 
   test('status measures only the accepted job\'s own items, and only loops closed as done', async () => {
@@ -267,7 +267,7 @@ describe('priced job proposals and answers (repo-less PGLite)', () => {
     await recordProposeList(engine, r, NOW);
     const text = renderProposeResult(r, null).join('\n');
     expect(text).not.toMatch(/propose accept [0-9]/);
-    expect(text).toContain('gbrain propose accept owe_reply');
+    expect(text).toContain('tenxbrain propose accept owe_reply');
     expect(await resolveProposeTarget(engine, 'owe_reply', undefined, NOW)).toMatchObject({ ok: true, estimate: null, list_id: null });
   });
 
@@ -416,7 +416,7 @@ describe('priced job proposals and answers (repo-less PGLite)', () => {
     expect(err.message).not.toContain('0 now');
   });
 
-  test('gbrain propose --json stores its list and prints its id, so a bare rank accept binds to that listing', async () => {
+  test('tenxbrain propose --json stores its list and prints its id, so a bare rank accept binds to that listing', async () => {
     const logs: string[] = [];
     const log = console.log;
     console.log = (s: unknown) => { logs.push(String(s)); };

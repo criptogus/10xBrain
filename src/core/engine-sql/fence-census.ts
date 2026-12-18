@@ -60,8 +60,8 @@ export async function readFencePassHorizon(raw: EngineRawRead, graceMs: number):
 
 const LIST_FENCE_CENSUS_PAGES_BY_ID_SQL = `SELECT id, slug, type, frontmatter, source_path, content_hash, updated_at::text AS updated_at,
   (deleted_at IS NULL AND page_kind='markdown') AS live,
-  CASE WHEN deleted_at IS NULL AND page_kind='markdown' AND ((strpos(compiled_truth,'gbrain:facts:')>0 OR strpos(compiled_truth,'gbrain:takes:')>0) OR (strpos(timeline,'gbrain:facts:')>0 OR strpos(timeline,'gbrain:takes:')>0)) THEN compiled_truth END AS compiled_truth,
-  CASE WHEN deleted_at IS NULL AND page_kind='markdown' AND ((strpos(compiled_truth,'gbrain:facts:')>0 OR strpos(compiled_truth,'gbrain:takes:')>0) OR (strpos(timeline,'gbrain:facts:')>0 OR strpos(timeline,'gbrain:takes:')>0)) THEN timeline END AS timeline FROM pages WHERE source_id=$1 AND id>$2 ORDER BY id LIMIT $3`;
+  CASE WHEN deleted_at IS NULL AND page_kind='markdown' AND ((strpos(compiled_truth,'tenxbrain:facts:')>0 OR strpos(compiled_truth,'tenxbrain:takes:')>0) OR (strpos(timeline,'tenxbrain:facts:')>0 OR strpos(timeline,'tenxbrain:takes:')>0)) THEN compiled_truth END AS compiled_truth,
+  CASE WHEN deleted_at IS NULL AND page_kind='markdown' AND ((strpos(compiled_truth,'tenxbrain:facts:')>0 OR strpos(compiled_truth,'tenxbrain:takes:')>0) OR (strpos(timeline,'tenxbrain:facts:')>0 OR strpos(timeline,'tenxbrain:takes:')>0)) THEN timeline END AS timeline FROM pages WHERE source_id=$1 AND id>$2 ORDER BY id LIMIT $3`;
 
 /** The source's pages after `afterId`, by id, at most `limit`. */
 export async function listFenceCensusPagesById(raw: EngineRawRead, sourceId: string, afterId: number, limit: number): Promise<FenceCensusPage[]> {
@@ -70,8 +70,8 @@ export async function listFenceCensusPagesById(raw: EngineRawRead, sourceId: str
 
 const LIST_FENCE_CENSUS_PAGES_UPDATED_SQL = `SELECT id, slug, type, frontmatter, source_path, content_hash, updated_at::text AS updated_at,
   (deleted_at IS NULL AND page_kind='markdown') AS live,
-  CASE WHEN deleted_at IS NULL AND page_kind='markdown' AND ((strpos(compiled_truth,'gbrain:facts:')>0 OR strpos(compiled_truth,'gbrain:takes:')>0) OR (strpos(timeline,'gbrain:facts:')>0 OR strpos(timeline,'gbrain:takes:')>0)) THEN compiled_truth END AS compiled_truth,
-  CASE WHEN deleted_at IS NULL AND page_kind='markdown' AND ((strpos(compiled_truth,'gbrain:facts:')>0 OR strpos(compiled_truth,'gbrain:takes:')>0) OR (strpos(timeline,'gbrain:facts:')>0 OR strpos(timeline,'gbrain:takes:')>0)) THEN timeline END AS timeline FROM pages WHERE source_id=$1 AND updated_at>=$2::timestamptz
+  CASE WHEN deleted_at IS NULL AND page_kind='markdown' AND ((strpos(compiled_truth,'tenxbrain:facts:')>0 OR strpos(compiled_truth,'tenxbrain:takes:')>0) OR (strpos(timeline,'tenxbrain:facts:')>0 OR strpos(timeline,'tenxbrain:takes:')>0)) THEN compiled_truth END AS compiled_truth,
+  CASE WHEN deleted_at IS NULL AND page_kind='markdown' AND ((strpos(compiled_truth,'tenxbrain:facts:')>0 OR strpos(compiled_truth,'tenxbrain:takes:')>0) OR (strpos(timeline,'tenxbrain:facts:')>0 OR strpos(timeline,'tenxbrain:takes:')>0)) THEN timeline END AS timeline FROM pages WHERE source_id=$1 AND updated_at>=$2::timestamptz
       AND ($3::timestamptz IS NULL OR (updated_at, id) > ($3::timestamptz, $4::int)) ORDER BY pages.updated_at, pages.id LIMIT $5`;
 
 /** The source's pages updated at or after `lower`, after `(after.at, after.id)` when given, by `(updated_at, id)`, at most `limit`. */

@@ -25,8 +25,8 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-dryrun-guard-home-'));
-  repoPath = mkdtempSync(join(tmpdir(), 'gbrain-dryrun-guard-repo-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-dryrun-guard-home-'));
+  repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-dryrun-guard-repo-'));
   execSync('git init', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });
@@ -83,7 +83,7 @@ async function runSyncCapturing(args: string[]): Promise<{ exitCode: number | un
   }) as typeof process.exit;
   try {
     await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_ALLOW_DEFAULT_WRITE: undefined, GBRAIN_SOURCE: undefined },
+      { TENX_HOME: home, TENX_ALLOW_DEFAULT_WRITE: undefined, TENX_SOURCE: undefined },
       () => runSync(engine, args),
     );
   } catch (e) {
@@ -110,7 +110,7 @@ describe('#4583 ship-review — unscoped sync refusal vs --dry-run', () => {
     // The warning survives, prefixed so the operator knows it is advisory here...
     expect(stderr).toContain('[dry-run] a real run would be refused');
     // ...and carries the same routing guidance as the refusal.
-    expect(stderr).toContain('gbrain sync --source <id>');
+    expect(stderr).toContain('tenxbrain sync --source <id>');
     const rows = await engine.executeRaw<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM pages WHERE source_id = 'default'`,
     );

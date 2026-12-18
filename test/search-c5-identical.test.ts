@@ -2,7 +2,7 @@
  * C5 (cost wave): search skips the saved-facts scan and the declared-name
  * scan cheaply when there is nothing to find, and changes nothing when there
  * is. The golden below was captured on the build before C5 (the cost wave's
- * C3+C4 commit) with GBRAIN_TEST_UPDATE_GOLDENS=1; it holds the full MCP
+ * C3+C4 commit) with TENX_TEST_UPDATE_GOLDENS=1; it holds the full MCP
  * result (content[0], every notice block and _meta.retrieval) for searches
  * and queries on a brain with active saved facts and declared other names,
  * including one that fans out to the other name, plus the same searches on a
@@ -93,7 +93,7 @@ function stripNonDeterministicTelemetry(raw: Record<string, unknown>): Record<st
 async function capture(engine: PGLiteEngine): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
   for (const [name, args] of CALLS) {
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name, { ...args, include_meta: true }, REMOTE));
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name, { ...args, include_meta: true }, REMOTE));
     const rawRetrieval = (res._meta?.retrieval ?? {}) as Record<string, unknown>;
     // Per-call stage timings and outcome telemetry vary run to run (pinned in
     // test/search/stage-timings-ops.test.ts and test/search/outcome-telemetry.test.ts);
@@ -128,7 +128,7 @@ afterAll(async () => { for (const engine of opened) await engine.disconnect().ca
 describe('byte-identical results before and after C5', () => {
   test('a brain with saved facts and declared names, and one with neither', async () => {
     const got = stable({ with: await capture(withBoth), without: await capture(withNeither) });
-    if (process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1') {
+    if (process.env.TENX_TEST_UPDATE_GOLDENS === '1') {
       mkdirSync(dirname(GOLDEN), { recursive: true });
       writeFileSync(GOLDEN, JSON.stringify(got, null, 2) + '\n');
     }
@@ -158,12 +158,12 @@ describe('a fresh fact is never hidden', () => {
   test('remember then search in the same process', async () => {
     const engine = await brain(false);
     try {
-      const before = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'Numbat Labs escalation owner' }, REMOTE));
+      const before = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'Numbat Labs escalation owner' }, REMOTE));
       expect(before.content.map(c => c.text).join('\n')).not.toContain('Saved facts');
-      const saved = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'remember',
+      const saved = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'remember',
         { fact: 'The Numbat Labs escalation owner is Alice Example.', provenance: 'test', entity: 'numbat-labs' }, { ...WRITER, writeWaitMs: 30_000 }));
       expect(saved.isError, saved.content[0].text).not.toBe(true);
-      const after = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'Numbat Labs escalation owner' }, REMOTE));
+      const after = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'Numbat Labs escalation owner' }, REMOTE));
       expect(after.content.map(c => c.text).join('\n')).toContain('escalation owner is Alice Example');
     } finally {
       await engine.disconnect();
@@ -171,12 +171,12 @@ describe('a fresh fact is never hidden', () => {
   }, 60_000);
 
   test('a fact saved by another process is found by the next search', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-c5-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-c5-'));
     const dataDir = join(dir, 'brain.pglite');
     try {
       let engine = await open(dataDir);
       await importFromContent(engine, 'crm/numbat-labs', serializeMarkdown({}, 'Account record for Numbat Labs.', '', { type: 'note', title: 'CRM record: Numbat Labs', tags: [] }), { noEmbed: true, forceRechunk: true });
-      const before = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'Numbat Labs escalation owner' }, REMOTE));
+      const before = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'Numbat Labs escalation owner' }, REMOTE));
       expect(before.content.map(c => c.text).join('\n')).not.toContain('Saved facts');
       await engine.disconnect();
       const child = spawnSync('bun', ['-e', `
@@ -184,10 +184,10 @@ describe('a fresh fact is never hidden', () => {
         const e = new engines.PGLiteEngine();
         await e.connect({ database_path: ${JSON.stringify(dataDir)} });
         await e.executeRaw("INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, source) VALUES ('default', 'numbat-labs', 'The Numbat Labs escalation owner is Alice Example.', 'fact', 'world', 'other process')");
-        await e.disconnect();`], { encoding: 'utf8', env: { ...process.env, GBRAIN_HOME: dir } });
+        await e.disconnect();`], { encoding: 'utf8', env: { ...process.env, TENX_HOME: dir } });
       expect(child.status, child.stderr).toBe(0);
       engine = await open(dataDir);
-      const after = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'Numbat Labs escalation owner' }, REMOTE));
+      const after = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'search', { query: 'Numbat Labs escalation owner' }, REMOTE));
       expect(after.content.map(c => c.text).join('\n')).toContain('escalation owner is Alice Example');
       await engine.disconnect();
     } finally {

@@ -1,5 +1,5 @@
 /**
- * gskills G8: `known_names` (CLI `gbrain known-names`): every name the brain
+ * gskills G8: `known_names` (CLI `tenxbrain known-names`): every name the brain
  * knows a person by (page title, frontmatter aliases, declared aliases, X
  * handles), for a caller that must keep those names out of text it is about to
  * publish. The caller compares on its own machine; the brain keeps no copy,
@@ -32,7 +32,7 @@ import { encodedFrameBytes, resultByteCap } from '../egress-budget.ts';
 import { resolveReadEligibility } from '../eligibility/policy.ts';
 import { assertUnscopedReadReachesPages } from '../sources-not-readable.ts';
 
-export const KNOWN_NAMES_SCHEMA = 'gbrain.known_names.v1';
+export const KNOWN_NAMES_SCHEMA = 'tenxbrain.known_names.v1';
 export const KNOWN_NAMES_SCOPE = 'known_names';
 /** In get_brain_identity.capabilities when the server has this op (a hidden tool and a missing one answer the same unknown_tool). */
 export const KNOWN_NAMES_CAPABILITY = 'known_names_v1';
@@ -130,7 +130,7 @@ function decodeCursor(raw: string): CursorState | null {
 function unavailable(reason: string, message: string, why: string): Error {
   return opError('known_names_unavailable', message,
     'Treat the brain as unable to check names right now: do not publish on the strength of this answer.',
-    { reason, why, fix: readFix('Read-only: shows the brain, engine and schema pack this connection reads.', { argv: ['gbrain', 'doctor', '--json'], mcp: { tool: 'get_brain_identity', arguments: {} } }) });
+    { reason, why, fix: readFix('Read-only: shows the brain, engine and schema pack this connection reads.', { argv: ['tenxbrain', 'doctor', '--json'], mcp: { tool: 'get_brain_identity', arguments: {} } }) });
 }
 
 /** A self-registered (dynamic client registration) OAuth client: a third-party app, never the owner's own credential. */
@@ -159,7 +159,7 @@ async function assertMayRead(ctx: OperationContext): Promise<string> {
     'Ask the brain owner to grant this connection the known_names scope; until then treat names as unchecked and do not publish.',
     {
       why: 'A member-bound credential could otherwise pull every readable person name in bulk; the owner grants that to the connections that need it.',
-      fix: { argv: ['gbrain', 'auth', 'rescope', ...(ctx.auth?.principal?.kind === 'oauth_client' ? ['--client', ctx.auth.clientId] : ['--token', '<token name>']), '--scopes', [...new Set([...scopes, KNOWN_NAMES_SCOPE])].join(',')],
+      fix: { argv: ['tenxbrain', 'auth', 'rescope', ...(ctx.auth?.principal?.kind === 'oauth_client' ? ['--client', ctx.auth.clientId] : ['--token', '<token name>']), '--scopes', [...new Set([...scopes, KNOWN_NAMES_SCOPE])].join(',')],
         consent: [], actor: 'user', requires_exclusive: false, ask_user: true,
         why: 'Run on the brain host by its owner: keeps this connection\'s scopes and adds known_names. An operation snapshot on the grant is unchanged.' },
     });

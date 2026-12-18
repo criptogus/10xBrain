@@ -23,14 +23,14 @@ async function withOwner(run: (dir: string, calls: PersistenceIpcRequest[], conn
   dirs.push(dir);
   const databasePath = join(dir, 'db');
   const config = { engine: 'pglite' as const, database_path: databasePath };
-  mkdirSync(join(dir, '.gbrain', 'persistence'), { recursive: true });
+  mkdirSync(join(dir, '.tenxbrain', 'persistence'), { recursive: true });
   mkdirSync(databasePath, { recursive: true });
   const lock = await acquireLock(databasePath);
   // Real ownership, with the same diagnostic command label a serve writes.
-  const metadataPath = lock.lockPath ?? join(databasePath, '.gbrain-lock', 'lock');
+  const metadataPath = lock.lockPath ?? join(databasePath, '.tenxbrain-lock', 'lock');
   writeFileSync(metadataPath, JSON.stringify({ ...JSON.parse(readFileSync(metadataPath, 'utf8')), subcommand: 'serve' }));
-  writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
-  writeFileSync(join(dir, '.gbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({
+  writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
+  writeFileSync(join(dir, '.tenxbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({
     id: BRAIN, credential: 'a'.repeat(64), lane: 'cli',
   }), { mode: 0o600 });
   const calls: PersistenceIpcRequest[] = [];
@@ -50,8 +50,8 @@ async function withOwner(run: (dir: string, calls: PersistenceIpcRequest[], conn
   });
   let connects = 0;
   try {
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: 'client-source',
-      GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: 'client-source',
+      TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
       await run(dir, calls, async () => { connects++; throw new Error('A delegated CLI must not connect an engine.'); });
     });
     expect(connects).toBe(0);
@@ -143,7 +143,7 @@ describe('CLI-only persistence delegation before engine connection', () => {
       ];
       for (const args of invocations) {
         const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], {
-          cwd: dir, env: { ...process.env, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' },
+          cwd: dir, env: { ...process.env, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' },
           stdout: 'pipe', stderr: 'pipe',
         });
         const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -165,7 +165,7 @@ describe('CLI-only persistence delegation before engine connection', () => {
       ];
       for (const args of invocations) {
         const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), 'takes', ...args, `--request-id=${ID}`, '--json'], {
-          cwd: dir, env: { ...process.env, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe',
+          cwd: dir, env: { ...process.env, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe',
         });
         const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
         expect({ code, stderr }).toMatchObject({ code: 0 });
@@ -185,7 +185,7 @@ describe('CLI-only persistence delegation before engine connection', () => {
     await withOwner(async (dir, calls) => {
       const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), 'takes', 'update', 'test/pending',
         '--row', '1', '--weight', '0.8', '--request-id', ID, '--json'], {
-        cwd: dir, env: { ...process.env, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_WRITE_WAIT_MS: '0' }, stdout: 'pipe', stderr: 'pipe',
+        cwd: dir, env: { ...process.env, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_WRITE_WAIT_MS: '0' }, stdout: 'pipe', stderr: 'pipe',
       });
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect(code).toBe(PENDING_WRITE_EXIT_CODE);

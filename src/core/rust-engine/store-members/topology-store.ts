@@ -1,6 +1,6 @@
 /**
  * The managed source topology statements (BrainEngine topologyStore; SQL in engine-sql/topology-store.ts), served from
- * the store's source, worktree, binding, request, effect, counter and topology-change records (gbrain-store
+ * the store's source, worktree, binding, request, effect, counter and topology-change records (tenxbrain-store
  * `persistence::topology_store`).
  *
  * Each read is one `topologyRows({ kind, ... })` call and each write one `topologyWrite({ kind, ... })` call, with the
@@ -12,8 +12,8 @@
  * - `lockWorktrees` and `lockChange` are plain reads for the same reason; the callers' compare-and-set checks (owner
  *   epoch, topology generation, incarnation, state) stay as they are.
  * - `bound` and `synchronousCommit` change nothing: the store commits durably and has no lock wait to bound.
- * - `markTopologyChange` sets `gbrain.topology_change` to `on` for the rest of the transaction, as its SQL does: the
- *   store's managed writer guard (gbrain-store `write_scope.rs`) reads it there.
+ * - `markTopologyChange` sets `tenxbrain.topology_change` to `on` for the rest of the transaction, as its SQL does: the
+ *   store's managed writer guard (tenxbrain-store `write_scope.rs`) reads it there.
  *
  * While the managed_persistence hold is on (every user's Rust brain), each call refuses exactly as the executeRaw it
  * replaced did (managed-hold.ts).

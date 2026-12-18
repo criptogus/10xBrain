@@ -21,11 +21,11 @@
 #
 # Run: bash scripts/check-retired-phrases.sh
 # Wired into `bun run verify` via package.json `check:retired-phrases`.
-# Self-test seam: GBRAIN_GUARD_ROOT points at a fixture tree.
+# Self-test seam: TENX_GUARD_ROOT points at a fixture tree.
 
 set -uo pipefail
 
-ROOT="${GBRAIN_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+ROOT="${TENX_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$ROOT" || exit 2
 
 SCAN=()

@@ -26,7 +26,7 @@ let baseTmpRoot: string;
 let savedCwd: string;
 
 beforeAll(() => {
-  baseTmpRoot = mkdtempSync(join(tmpdir(), 'gbrain-fuzz-fs-'));
+  baseTmpRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-fuzz-fs-'));
   // #4479: the `..`-probe expectations assume a cwd DEEP enough that
   // resolve('..') stays well below the filesystem root. In the CI container
   // the workdir is the depth-1 /app mount, where '..' resolves to '/' and
@@ -131,7 +131,7 @@ describe('validateUploadPath fuzz (fs-backed)', () => {
   // Probe via the OS tmpdir directly — baseTmpRoot isn't available until
   // beforeAll runs, and this expression evaluates at module load time.
   const symlinksAvailable = (() => {
-    const probeDir = mkdtempSync(join(tmpdir(), 'gbrain-symlink-probe-'));
+    const probeDir = mkdtempSync(join(tmpdir(), 'tenxbrain-symlink-probe-'));
     try {
       symlinkSync(tmpdir(), join(probeDir, 'probe-link'));
       return true;

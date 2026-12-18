@@ -1,5 +1,5 @@
 /**
- * Standalone SQLite sidecar store ($GBRAIN_HOME/.gbrain/usage.sqlite).
+ * Standalone SQLite sidecar store ($TENX_HOME/.tenxbrain/usage.sqlite).
  *
  * Enforces mode 0600, PRAGMA journal_mode = WAL, PRAGMA busy_timeout = 5000,
  * PRAGMA secure_delete = ON, and PRAGMA user_version = 1. Fails closed with

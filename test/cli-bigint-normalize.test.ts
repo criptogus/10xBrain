@@ -4,10 +4,10 @@
  *
  *  - bigintToStringReplacer: cli.ts JSON-normalizes a local op's return value
  *    so a bigint column (e.g. a BIGSERIAL `id`) round-trips to a string instead
- *    of crashing `JSON.stringify`. (garrytan/gbrain#2450)
+ *    of crashing `JSON.stringify`. (garrytan/tenxbrain#2450)
  *  - CLI_ONLY: `calibration` is reachable; it was missing from the set, so the
  *    dispatch fell through to "Unknown command" despite a `case 'calibration'`
- *    handler existing. (garrytan/gbrain#2035)
+ *    handler existing. (garrytan/tenxbrain#2035)
  *  - takeHitRowToHit: searchTakes/searchTakesVector coerce int8 driver rows
  *    (native BigInt) to the numeric TakeHit contract, so MCP `takes_search`
  *    doesn't crash the serializer the moment a query matches. (#2450 comments)
@@ -74,7 +74,7 @@ describe('takeHitRowToHit (#2450 — takes_search MCP path)', () => {
 
 describe('runCall output exit is bigint-safe (#2450)', () => {
   test('prints an op result carrying a bigint instead of crashing', async () => {
-    // `gbrain call` bypasses cli.ts's normalizer, so its own stringify must
+    // `tenxbrain call` bypasses cli.ts's normalizer, so its own stringify must
     // carry the replacer. Stub just the surface runCall touches: --source
     // resolution (assertSourceExists) + the get_stats handler pass-through.
     const stub = {
@@ -84,7 +84,7 @@ describe('runCall output exit is bigint-safe (#2450)', () => {
 
     const chunks: string[] = [];
     // --source pins tier 1 of resolveSourceId so the test is hermetic
-    // against GBRAIN_SOURCE / .gbrain-source on the host machine. The
+    // against TENX_SOURCE / .tenxbrain-source on the host machine. The
     // collector rides runCall's output seam (production uses the awaited
     // stdout writer, #3423).
     await runCall(stub, ['--source', 'default', 'get_stats'], async (p) => { chunks.push(p); });

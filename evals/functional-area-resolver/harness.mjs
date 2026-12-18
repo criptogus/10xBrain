@@ -3,12 +3,12 @@
  * Thin CLI shim for the functional-area-resolver A/B eval harness.
  *
  * Spawns the TypeScript runner via `bun` because the runner imports
- * gbrain's gateway from `src/core/ai/gateway.ts` directly. The runner
+ * tenxbrain's gateway from `src/core/ai/gateway.ts` directly. The runner
  * does the actual work; this file exists so users can invoke `node
  * harness.mjs` without remembering the bun incantation.
  *
- * If `bun` isn't on PATH (or this script is invoked outside the gbrain
- * repo), exit 2 with a clear message — the harness is a gbrain-side
+ * If `bun` isn't on PATH (or this script is invoked outside the tenxbrain
+ * repo), exit 2 with a clear message — the harness is a tenxbrain-side
  * proof-of-pattern, not a portable tool.
  */
 
@@ -27,22 +27,22 @@ function fail(message, code = 2) {
 }
 
 // Missing-binary fallback (F-E2): we need `bun` AND we need to be in
-// the gbrain repo so the runner can import the gateway.
+// the tenxbrain repo so the runner can import the gateway.
 try {
   execFileSync('which', ['bun'], { stdio: 'ignore' });
 } catch {
   fail(
     'harness.mjs: `bun` is not on PATH.\n' +
-    'This harness is a gbrain-maintainer-side tool — run it from a\n' +
-    'gbrain repo checkout with `bun` installed (https://bun.sh).',
+    'This harness is a tenxbrain-maintainer-side tool — run it from a\n' +
+    'tenxbrain repo checkout with `bun` installed (https://bun.sh).',
   );
 }
 
 if (!existsSync(gatewayPath)) {
   fail(
-    `harness.mjs: cannot find gbrain gateway at ${gatewayPath}.\n` +
-    'This harness is the gbrain-side A/B eval surface. Run it from a\n' +
-    'gbrain repo checkout, not from an installed skillpack.',
+    `harness.mjs: cannot find tenxbrain gateway at ${gatewayPath}.\n` +
+    'This harness is the tenxbrain-side A/B eval surface. Run it from a\n' +
+    'tenxbrain repo checkout, not from an installed skillpack.',
   );
 }
 

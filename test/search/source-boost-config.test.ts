@@ -1,6 +1,6 @@
 /**
  * Read-path audit #13: DEFAULT_SOURCE_BOOSTS fit one vault layout and were
- * only overridable per process (GBRAIN_SOURCE_BOOST). A brain can now carry
+ * only overridable per process (TENX_SOURCE_BOOST). A brain can now carry
  * its own map in `search.source_boosts` (same `prefix:factor,...` format;
  * a `none` entry drops the defaults). Existing brains keep the defaults.
  */
@@ -29,7 +29,7 @@ describe('resolveBoostMap with a per-brain config value', () => {
   test('the env override still wins over the brain config', () => {
     expect(resolveBoostMap('wiki/:2', 'wiki/:1.3')['wiki/']).toBe(2);
   });
-  test('#9876: a none entry in GBRAIN_SOURCE_BOOST drops the defaults too', () => {
+  test('#9876: a none entry in TENX_SOURCE_BOOST drops the defaults too', () => {
     expect(resolveBoostMap('none', undefined)).toEqual({});
     expect(resolveBoostMap('none,wiki/:1.3', undefined)).toEqual({ 'wiki/': 1.3 });
     expect(resolveBoostMap(' none , wiki/:1.3', null)).toEqual({ 'wiki/': 1.3 });

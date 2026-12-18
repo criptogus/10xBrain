@@ -146,7 +146,7 @@ describe('shadow privacy guard in the child', () => {
 
   for (const [name, op, args, leak] of cases) {
     test(`${name}: the child records privacy_diverged, writes the pause fault and asks the parent to pause`, async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-privacy-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-privacy-'));
       const input = new PassThrough();
       const control: string[] = [];
       const fake = { async connect() {}, async disconnect() {}, async [op]() { return leak; } };

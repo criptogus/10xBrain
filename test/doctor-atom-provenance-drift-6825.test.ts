@@ -1,10 +1,10 @@
 /**
  * #6825: atom_provenance_drift compared an atom's source_hash with the page's whole content_hash, so a
- * metadata-only frontmatter edit, or a gbrain fence write (takes or facts) that leaves the prose byte-identical, read
+ * metadata-only frontmatter edit, or a tenxbrain fence write (takes or facts) that leaves the prose byte-identical, read
  * as an edited source.
  *
  * 1. Protects: when the edition the atom was extracted from is recoverable (a page_versions row whose content hash
- *    carries the atom's source_hash) and its body without the gbrain-managed fence sections equals the current one,
+ *    carries the atom's source_hash) and its body without the tenxbrain-managed fence sections equals the current one,
  *    the atom is not drift; a real prose edit, and an edit whose extraction edition cannot be found, still are.
  * 2. Fails when: the check counts every content_hash move as drift again, or hides an edit it cannot prove unchanged.
  * 3. Why existing coverage misses it: doctor-atom-provenance-drift.test.ts edits the prose in every drift case.

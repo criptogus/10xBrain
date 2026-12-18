@@ -135,7 +135,7 @@ import {
 } from './background-work.ts';
 // Engine-live path: static top-level import (no lazy `import()`). The opt-in
 // out-of-band disconnect watchdog (#4284) reuses the worker_threads watchdog
-// `gbrain sync` already validated against starved event loops (#1633).
+// `tenxbrain sync` already validated against starved event loops (#1633).
 import { installProcessWatchdog } from './process-watchdog.ts';
 import type {
   BrainEngine,
@@ -398,13 +398,13 @@ import * as trustScan from './engine-sql/trust-scan.ts';
  * deadline); unset → default 30000; garbage warns once and uses the default.
  */
 function pgliteCloseWatchdogMs(): { deadlineMs: number; graceMs: number } {
-  const rawStr = process.env.GBRAIN_PGLITE_CLOSE_WATCHDOG_MS;
+  const rawStr = process.env.TENX_PGLITE_CLOSE_WATCHDOG_MS;
   if (rawStr === undefined || rawStr === '') return { deadlineMs: 0, graceMs: 0 }; // OFF (default)
   const raw = Number(rawStr);
   if (!Number.isFinite(raw)) {
     warnOncePerProcess(
       'pglite-close-watchdog-env-invalid',
-      `[pglite] GBRAIN_PGLITE_CLOSE_WATCHDOG_MS=${rawStr} is not a number — the disconnect watchdog is OFF, not armed. Use milliseconds (e.g. 30000).`,
+      `[pglite] TENX_PGLITE_CLOSE_WATCHDOG_MS=${rawStr} is not a number — the disconnect watchdog is OFF, not armed. Use milliseconds (e.g. 30000).`,
     );
     return { deadlineMs: 0, graceMs: 0 };
   }
@@ -421,11 +421,11 @@ function pgliteCloseWatchdogMs(): { deadlineMs: number; graceMs: number } {
     // the kill will land (#4284 red-team).
     warnOncePerProcess(
       `pglite-close-watchdog-floor:${deadlineMs}`,
-      `[pglite] GBRAIN_PGLITE_CLOSE_WATCHDOG_MS=${raw} is below this process's safe floor (drain budget + close timeout) — clamped up to ${deadlineMs}ms so a healthy slow teardown is never killed.`,
+      `[pglite] TENX_PGLITE_CLOSE_WATCHDOG_MS=${raw} is below this process's safe floor (drain budget + close timeout) — clamped up to ${deadlineMs}ms so a healthy slow teardown is never killed.`,
     );
   }
   let graceMs = 30_000;
-  const rawGraceStr = process.env.GBRAIN_PGLITE_CLOSE_WATCHDOG_GRACE_MS;
+  const rawGraceStr = process.env.TENX_PGLITE_CLOSE_WATCHDOG_GRACE_MS;
   if (rawGraceStr !== undefined && rawGraceStr !== '') {
     const g = Number(rawGraceStr);
     if (Number.isFinite(g) && g >= 0) {
@@ -433,7 +433,7 @@ function pgliteCloseWatchdogMs(): { deadlineMs: number; graceMs: number } {
     } else {
       warnOncePerProcess(
         'pglite-close-watchdog-grace-env-invalid',
-        `[pglite] Ignoring invalid GBRAIN_PGLITE_CLOSE_WATCHDOG_GRACE_MS=${rawGraceStr}; using default 30000ms.`,
+        `[pglite] Ignoring invalid TENX_PGLITE_CLOSE_WATCHDOG_GRACE_MS=${rawGraceStr}; using default 30000ms.`,
       );
     }
   }
@@ -471,7 +471,7 @@ export function tryLoadSnapshot(snapshotPath: string): Blob | null {
       if (!fs.existsSync(snapshotPath)) {
         if (!_snapshotWarnLogged) {
           // eslint-disable-next-line no-console
-          console.warn(`[pglite] GBRAIN_PGLITE_SNAPSHOT set but file missing: ${snapshotPath} — using normal init.`);
+          console.warn(`[pglite] TENX_PGLITE_SNAPSHOT set but file missing: ${snapshotPath} — using normal init.`);
           _snapshotWarnLogged = true;
         }
         _snapshotFileMemo.set(snapshotPath, null);
@@ -590,7 +590,7 @@ export function computeSnapshotSchemaHash(
  *
  * `corrupt` — catalog/pgvector corruption (#2348): 58P01 /
  *   internal_load_library / missing vector type or core relation.
- *   WAL reset cannot fix this class; routes to `gbrain reinit-pglite`.
+ *   WAL reset cannot fix this class; routes to `tenxbrain reinit-pglite`.
  *   MUST stay matched BEFORE the wasm arm — a `58P01 … Aborted()`
  *   message is catalog corruption, not a WAL tear.
  *
@@ -678,8 +678,8 @@ function repairContextLine(ctx: PgliteInitRepairContext): string {
       return '  This engine is in-memory (no data dir), so there is no stored state to\n' +
         '  repair — this is an environment/runtime failure, not data corruption.';
     case 'disabled':
-      return '  Auto-repair is disabled (GBRAIN_PGLITE_WAL_REPAIR=off). Run\n' +
-        '  `gbrain pglite-repair` to repair manually.';
+      return '  Auto-repair is disabled (TENX_PGLITE_WAL_REPAIR=off). Run\n' +
+        '  `tenxbrain pglite-repair` to repair manually.';
     case 'skipped-validation':
       return `  Auto-repair skipped: ${ctx.detail ?? 'the data dir did not validate as a PG17 pglite layout'}.`;
     case 'skipped-live-writer':
@@ -720,24 +720,24 @@ export function buildPgliteInitErrorMessage(
         '  This looks like a Bun vfs issue: `/$$bunfs/root` is read-only on\n' +
         '  your system, so PGLite cannot extract its pglite.data WASM payload.\n' +
         '  Fix: `bun upgrade` (newer Bun mounts the vfs writable). If that\n' +
-        '  does not help, run via Node: `node src/cli.ts` or install gbrain\n' +
+        '  does not help, run via Node: `node src/cli.ts` or install tenxbrain\n' +
         '  using the Node-based path. See #1340 for details.';
       break;
     case 'wasm-abort':
       hint =
         '  Most common cause: corrupt WAL/checkpoint state after an unclean\n' +
-        '  shutdown (often a macOS-upgrade reboot killing gbrain mid-write) —\n' +
+        '  shutdown (often a macOS-upgrade reboot killing tenxbrain mid-write) —\n' +
         '  NOT a macOS WASM bug, despite the historical diagnosis in\n' +
-        '  https://github.com/garrytan/gbrain/issues/223.\n' +
+        '  https://github.com/garrytan/tenxbrain/issues/223.\n' +
         repairContextLine(ctx ?? { repair: 'not-attempted' }) + '\n' +
         '  Recovery ladder:\n' +
-        '    1. gbrain pglite-repair --dry-run   (diagnose, mutates nothing; prints the\n' +
+        '    1. tenxbrain pglite-repair --dry-run   (diagnose, mutates nothing; prints the\n' +
         '       in-place WAL repair command to run once the user agrees, data preserved)\n' +
-        '    2. Last resort, only with the user\'s agreement: `gbrain reinit-pglite`\n' +
+        '    2. Last resort, only with the user\'s agreement: `tenxbrain reinit-pglite`\n' +
         '       (rebuilds from the brain repo; DB-only pages and facts are not carried over).\n' +
-        '    3. Switch engines (docs/ENGINES.md): `gbrain init --supabase` or\n' +
+        '    3. Switch engines (docs/ENGINES.md): `tenxbrain init --supabase` or\n' +
         '       native Postgres.\n' +
-        '  Run `gbrain doctor` for a full diagnosis.';
+        '  Run `tenxbrain doctor` for a full diagnosis.';
       break;
     case 'corrupt':
       hint =
@@ -745,13 +745,13 @@ export function buildPgliteInitErrorMessage(
         '  extension cannot load). This happens when two processes opened the\n' +
         '  same brain at once — now prevented (#2348), but an already-damaged\n' +
         '  store cannot be repaired in place (WAL repair does not fix catalog\n' +
-        '  corruption; `gbrain pglite-repair --dry-run` can still report the\n' +
+        '  corruption; `tenxbrain pglite-repair --dry-run` can still report the\n' +
         '  state of the data dir). Recover:\n' +
         '    1. Restore a backup of the brain.pglite directory if you have one, OR\n' +
         '    2. Rebuild from your brain repo:\n' +
-        '       gbrain reinit-pglite --embedding-model <id> --embedding-dimensions <N>\n' +
+        '       tenxbrain reinit-pglite --embedding-model <id> --embedding-dimensions <N>\n' +
         '       (wipes + re-inits + re-syncs; DB-only state is re-derived).\n' +
-        '  Deleting .gbrain-lock/ or postmaster.pid does NOT fix this.';
+        '  Deleting .tenxbrain-lock/ or postmaster.pid does NOT fix this.';
       break;
     case 'unknown':
     default:
@@ -761,14 +761,14 @@ export function buildPgliteInitErrorMessage(
       hint = platform === 'darwin'
         ? '  Possible cause: corrupt WAL/checkpoint state after an unclean\n' +
           '  shutdown — the failure class behind\n' +
-          '  https://github.com/garrytan/gbrain/issues/223.\n' +
-          '  Try `gbrain pglite-repair --dry-run` to diagnose the data dir, and\n' +
-          '  run `gbrain doctor` for a full diagnosis.'
-        : '  Possible causes: another gbrain process holding the database\n' +
+          '  https://github.com/garrytan/tenxbrain/issues/223.\n' +
+          '  Try `tenxbrain pglite-repair --dry-run` to diagnose the data dir, and\n' +
+          '  run `tenxbrain doctor` for a full diagnosis.'
+        : '  Possible causes: another tenxbrain process holding the database\n' +
           '  (lock contention), or a damaged PGLite data directory.\n' +
-          '  Try `gbrain pglite-repair --dry-run` to diagnose the data dir, and\n' +
-          '  run `gbrain doctor` for a full diagnosis; if the data dir is\n' +
-          '  damaged, `gbrain reinit-pglite` rebuilds it from your brain repo.';
+          '  Try `tenxbrain pglite-repair --dry-run` to diagnose the data dir, and\n' +
+          '  run `tenxbrain doctor` for a full diagnosis; if the data dir is\n' +
+          '  damaged, `tenxbrain reinit-pglite` rebuilds it from your brain repo.';
       break;
   }
   return `${header}\n${hint}\n  Original error: ${original}`;
@@ -779,16 +779,16 @@ export function buildPgliteInitErrorMessage(
  */
 export function buildWalRepairNotice(receipt: WalRepairReceipt): string {
   return [
-    '⚠️  gbrain repaired this brain\'s PGLite WAL in place.',
+    '⚠️  tenxbrain repaired this brain\'s PGLite WAL in place.',
     `    Data dir: ${receipt.dataDir}`,
     `    Cause: torn WAL/checkpoint state from an unclean shutdown (issue #223 class).`,
     `    Transactions not checkpointed before the corruption may be lost, and`,
     `    indexes are not rebuilt: pages written just before the crash can be`,
     `    missing from vector search while keyword search still finds them.`,
     `    Pre-repair backup: ${receipt.backupPath}`,
-    `    Next: rebuild the vector indexes with \`gbrain reindex --vectors\`,`,
-    `    then run \`gbrain doctor\` to verify brain integrity.`,
-    `    Disable auto-repair with GBRAIN_PGLITE_WAL_REPAIR=off.`,
+    `    Next: rebuild the vector indexes with \`tenxbrain reindex --vectors\`,`,
+    `    then run \`tenxbrain doctor\` to verify brain integrity.`,
+    `    Disable auto-repair with TENX_PGLITE_WAL_REPAIR=off.`,
   ].join('\n');
 }
 /**
@@ -856,7 +856,7 @@ export interface PgliteScratchProbeResult {
 export async function probePgliteScratchStore(
   realStorePath?: string,
 ): Promise<PgliteScratchProbeResult> {
-  const scratchDir = await mkdtemp(joinPath(tmpdir(), 'gbrain-pglite-probe-'));
+  const scratchDir = await mkdtemp(joinPath(tmpdir(), 'tenxbrain-pglite-probe-'));
   if (realStorePath) {
     const real = resolvePath(realStorePath);
     const scratch = resolvePath(scratchDir);
@@ -937,7 +937,7 @@ export class PGLiteEngine implements BrainEngine {
   // #2034: captured at connect() so reconnect() can restore the same data dir
   // after a drop, matching PostgresEngine's _savedConfig contract.
   private _savedConfig: EngineConfig | null = null;
-  // Tier 3: when GBRAIN_PGLITE_SNAPSHOT loaded a post-initSchema state into
+  // Tier 3: when TENX_PGLITE_SNAPSHOT loaded a post-initSchema state into
   // PGlite.create(loadDataDir), initSchema is a no-op (schema is already
   // present + migrations already applied). Saves ~1-3s per fresh test PGLite.
   private _snapshotLoaded = false;
@@ -1059,7 +1059,7 @@ export class PGLiteEngine implements BrainEngine {
     if (dataDir) assertPgliteGraduationOpenable(dataDir, 'pre_lock');
     // Acquire file lock to prevent concurrent PGLite access (crashes with Aborted())
     this._lock = this._adoptedLock ?? await acquireLock(dataDir, withPgliteClosingWaitCap({}, getPgliteClosingWaitCapMs(this)));
-    if (!this._lock.acquired) throw new Error('Could not acquire PGLite lock. Another gbrain process is using the database.');
+    if (!this._lock.acquired) throw new Error('Could not acquire PGLite lock. Another tenxbrain process is using the database.');
     registerPgliteClosingMarker(this, () => markPgliteClosing(this._lock));
     if (dataDir && this._lock !== this._adoptedLock) {
       try { assertPgliteGraduationOpenable(dataDir, 'locked'); }
@@ -1071,7 +1071,7 @@ export class PGLiteEngine implements BrainEngine {
     // hash, load the dump and skip the schema replay. Mismatch or missing
     // file silently falls back to normal init.
     let loadDataDir: Blob | undefined;
-    const snapPath = !dataDir && !isEmbeddedEngine(this) ? process.env.GBRAIN_PGLITE_SNAPSHOT : undefined;
+    const snapPath = !dataDir && !isEmbeddedEngine(this) ? process.env.TENX_PGLITE_SNAPSHOT : undefined;
     if (snapPath) {
       const snapshotResult = tryLoadSnapshot(snapPath);
       if (snapshotResult) {
@@ -1083,7 +1083,7 @@ export class PGLiteEngine implements BrainEngine {
     // proc_exit status into `process.exitCode` (initdb here at create-time,
     // the postmaster at close-time), and the writes land asynchronously —
     // a snapshot/restore around these awaits does NOT contain them. That is
-    // why the CLI's exit paths read gbrain's own verdict
+    // why the CLI's exit paths read tenxbrain's own verdict
     // (cli-force-exit.ts currentExitCode), never ambient process.exitCode.
     // Embedded WASM/fsBundle/extension assets (Bun vfs #1340). Resolved once
     // here so both the initial create and the WAL-repair retry below share the
@@ -1313,7 +1313,7 @@ export class PGLiteEngine implements BrainEngine {
     } catch { /* gateway not configured — use defaults */ } if (opts.embedding) ({ dimensions: dims, model } = opts.embedding); // a caller's explicit identity (shadow replay copies) wins
     const storedIdentity = await readStoredEmbeddingIdentity(this);
     if (storedIdentity) {
-      if (!storedIdentity.model) throw new Error('Stored embedding model is unknown. Run gbrain migrate embeddings --status and explicitly migrate before schema initialization.');
+      if (!storedIdentity.model) throw new Error('Stored embedding model is unknown. Run tenxbrain migrate embeddings --status and explicitly migrate before schema initialization.');
       if (embedded) assertEmbeddedEmbedding(embedded, storedIdentity);
       dims = storedIdentity.dimensions;
       model = storedIdentity.model;
@@ -1609,7 +1609,7 @@ export class PGLiteEngine implements BrainEngine {
     const detailFilter = opts?.detail === 'low' ? `AND cc.chunk_source = 'compiled_truth'` : '';
 
     if (opts?.limit && opts.limit > searchLimitCap()) {
-      console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
+      console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
     }
 
     // Fetch 3x the rows through this page (the pool is cut before OFFSET, #9922), then page-dedup + re-limit.
@@ -1808,7 +1808,7 @@ export class PGLiteEngine implements BrainEngine {
     const detailFilter = opts?.detail === 'low' ? `AND cc.chunk_source = 'compiled_truth'` : '';
 
     if (opts?.limit && opts.limit > searchLimitCap()) {
-      console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
+      console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
     }
 
     // Source-aware ranking applied here too — searchKeywordChunks is the
@@ -1889,7 +1889,7 @@ export class PGLiteEngine implements BrainEngine {
     const settle = await beforePlannerRead(this, this._pageTransaction);
     const limit = clampSearchLimit(opts?.limit, 20, searchLimitCap());
     if (opts?.limit && opts.limit > searchLimitCap()) {
-      console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
+      console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
     }
     // Same statement as postgres-engine (search/vector-statement.ts); the
     // PGLite dialect adds the timeline `stale` flag and has no exact fallback.

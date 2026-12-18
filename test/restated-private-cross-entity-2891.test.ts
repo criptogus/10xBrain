@@ -34,7 +34,7 @@ const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
@@ -79,7 +79,7 @@ async function remoteSees(b: Brain, slug: string, claim: string) {
 
 describe('GST-2891: a world copy on another entity does not lift the restatement hold', () => {
   for (const engineIndex of [0, 1]) for (const managed of [true, false]) {
-    test('remember on entity A after a world copy on entity B is still held (' + (engineIndex ? 'postgres' : 'pglite') + ', ' + (managed ? 'managed' : 'unmanaged') + ')', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('remember on entity A after a world copy on entity B is still held (' + (engineIndex ? 'postgres' : 'pglite') + ', ' + (managed ? 'managed' : 'unmanaged') + ')', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines.slice(engineIndex, engineIndex + 1)) {
         const b = await brain(engine, managed);
         const claim = 'Keeps bees on the roof walrusheld';

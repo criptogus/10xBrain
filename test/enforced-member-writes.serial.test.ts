@@ -1,11 +1,11 @@
 /**
- * GST-2476 G2: enforced member mode (GBRAIN_ENFORCED_MEMBER) as real CLI subprocesses against a repo-less brain on
+ * GST-2476 G2: enforced member mode (TENX_ENFORCED_MEMBER) as real CLI subprocesses against a repo-less brain on
  * disk (PGLite, and Postgres when DATABASE_URL is set): writes, and git commit-push and sync on a repo brain. Reads and
  * refusals live in test/enforced-member.serial.test.ts; each file seeds its own brain.
  *
  * 1. Protects: writes refuse a page the member cannot read and every label change, and an allowed write lands exactly
  *    as a trusted local write (an owner-bound key reads it); write-request shows only the member's own receipts;
- *    timeline-add refuses a gbrain fence; --source reads carry the scope; entity mentions leave a hidden page out;
+ *    timeline-add refuses a tenxbrain fence; --source reads carry the scope; entity mentions leave a hidden page out;
  *    commit-push refuses a hidden file, a label change and a policy file.
  * 2. Fails when: a write reaches a hidden page or changes a label, a mode write lands member-private, another
  *    member's receipt is distinguishable from an unknown id, or commit-push commits a refused path.
@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createEngine } from '../src/core/engine-factory.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { importFromContent } from '../src/core/import-file.ts';
@@ -77,7 +77,7 @@ for (const kind of testBackends()) {
         const fm = (typeof row!.frontmatter === 'string' ? JSON.parse(row!.frontmatter) : row!.frontmatter) as Record<string, unknown>;
         expect(fm.readable_by).toBeUndefined();
         expect(fm.visibility).toBeUndefined();
-        const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+        const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
         const auth = await provider.verifyAccessToken(brain.ownerToken) as unknown as AuthInfo;
         const call = async (op: string, params: Record<string, unknown>) => (await dispatchToolCall(engine, op, params, { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'] })).content.map(c => c.text).join('\n');
         expect(await call('get_page', { slug: 'notes/alice-example-draft' })).toContain('canaryemdraft');
@@ -109,14 +109,14 @@ for (const kind of testBackends()) {
       }
     }, 300_000);
 
-    test('timeline-add refuses a gbrain fence in its summary, detail or source', async () => {
-      const takes = '<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n| 1 | Injected take canaryemtake | take | owner-example | 0.9 | 2026-01 | test |\n<!--- gbrain:takes:end -->';
-      const facts = '<!-- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Injected canaryeminj | fact | 0.9 | private | high | 2026-01-05 |  | x |  |\n<!-- gbrain:facts:end -->';
+    test('timeline-add refuses a tenxbrain fence in its summary, detail or source', async () => {
+      const takes = '<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|\n| 1 | Injected take canaryemtake | take | owner-example | 0.9 | 2026-01 | test |\n<!--- tenxbrain:takes:end -->';
+      const facts = '<!-- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Injected canaryeminj | fact | 0.9 | private | high | 2026-01-05 |  | x |  |\n<!-- tenxbrain:facts:end -->';
       for (const args of [
         ['timeline-add', PAGES.open.slug, '2026-01-03', 'Event summary', '--detail', '\n' + takes + '\n'],
         ['timeline-add', PAGES.open.slug, '2026-01-04', 'Event two', '--detail', '\n' + facts + '\n'],
-        ['timeline-add', PAGES.open.slug, '2026-01-05', 'Event three <!--- gbrain:takes:begin -->'],
-        ['timeline-add', PAGES.open.slug, '2026-01-06', 'Event four', '--source', '<!---gbrain:facts:end -->'],
+        ['timeline-add', PAGES.open.slug, '2026-01-05', 'Event three <!--- tenxbrain:takes:begin -->'],
+        ['timeline-add', PAGES.open.slug, '2026-01-06', 'Event four', '--source', '<!---tenxbrain:facts:end -->'],
       ]) {
         const r = await cli(args);
         expect({ date: args[2], exit: r.exitCode, first: r.stderr.split('\n')[0] }).toEqual({ date: args[2], exit: 3, first: FIRST(MEMBER, 'timeline-add') });
@@ -180,9 +180,9 @@ for (const kind of testBackends()) {
     function env(member: string | null): Record<string, string> {
       const out: Record<string, string> = {};
       for (const [k, v] of Object.entries(process.env)) if (v !== undefined) out[k] = v;
-      for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY', 'GBRAIN_ENFORCED_MEMBER']) delete out[k];
-      return { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0', GBRAIN_CLI_SOCKET: '0',
-        GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid', ...(member === null ? {} : { GBRAIN_ENFORCED_MEMBER: member }) };
+      for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY', 'TENX_ENFORCED_MEMBER']) delete out[k];
+      return { ...out, HOME: home, TENX_HOME: home, TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0', TENX_CLI_SOCKET: '0',
+        GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid', ...(member === null ? {} : { TENX_ENFORCED_MEMBER: member }) };
     }
     async function cli(args: string[], member: string | null = MEMBER) {
       const proc = Bun.spawn(['bun', 'run', CLI, ...args], { cwd: checkout, env: env(member), stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
@@ -197,7 +197,7 @@ for (const kind of testBackends()) {
       home = join(root, 'home');
       checkout = join(root, 'checkout');
       const remote = join(root, 'remote.git');
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
       execFileSync('git', ['clone', '-q', remote, checkout], { stdio: 'ignore' });
       mkdirSync(join(checkout, 'notes'), { recursive: true });
@@ -215,7 +215,7 @@ for (const kind of testBackends()) {
       } else {
         config = { engine: 'pglite', database_path: join(root, 'db') };
       }
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
       const engine = await createEngine(config as never);
       await engine.connect(config as never);
       try {
@@ -235,13 +235,13 @@ for (const kind of testBackends()) {
     test('commit-push refuses a hidden file, a label change, a policy file and the refused modes', async () => {
       writeFileSync(join(checkout, 'notes', 'bob-git.md'), note('Bob git', 'readable_by: [bob-example]\n') + 'More.\n');
       writeFileSync(join(checkout, 'notes', 'open-git.md'), note('Open git', 'visibility: private\n'));
-      mkdirSync(join(checkout, '.gbrain'), { recursive: true });
-      writeFileSync(join(checkout, '.gbrain', 'access.yml'), 'rules: []\n');
+      mkdirSync(join(checkout, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(checkout, '.tenxbrain', 'access.yml'), 'rules: []\n');
       const cases: string[][] = [
         ['git', 'commit-push', '--path', checkout, '-m', 'x', '--', 'notes/bob-git.md'],
         ['git', 'commit-push', '--path', checkout, '-m', 'x', '--', 'notes/open-git.md'],
         ['git', 'commit-push', '--path', checkout, '-m', 'x', '--', 'notes'],
-        ['git', 'commit-push', '--path', checkout, '-m', 'x', '--', '.gbrain/access.yml'],
+        ['git', 'commit-push', '--path', checkout, '-m', 'x', '--', '.tenxbrain/access.yml'],
         ['git', 'commit-push', '--path', checkout, '--pending'],
         ['git', 'commit-push', '--path', checkout, '--push-only'],
         ['git', 'guard', '--install'],
@@ -253,16 +253,16 @@ for (const kind of testBackends()) {
       }
       expect(git('status', '--porcelain')).toContain('notes/bob-git.md');
       git('checkout', '-q', '--', 'notes');
-      rmSync(join(checkout, '.gbrain'), { recursive: true, force: true });
+      rmSync(join(checkout, '.tenxbrain'), { recursive: true, force: true });
     }, 300_000);
 
     test('commit-push of a readable new file and --pull run with their output withheld', async () => {
       writeFileSync(join(checkout, 'notes', 'alice-git.md'), note('Alice git'));
       const r = await cli(['git', 'commit-push', '--path', checkout, '-m', 'alice note', '--', 'notes/alice-git.md']);
-      expect({ exit: r.exitCode, out: r.stdout, err: r.stderr }).toEqual({ exit: 0, out: '', err: 'gbrain: git commit-push finished; its output is withheld under GBRAIN_ENFORCED_MEMBER\n' });
+      expect({ exit: r.exitCode, out: r.stdout, err: r.stderr }).toEqual({ exit: 0, out: '', err: 'tenxbrain: git commit-push finished; its output is withheld under TENX_ENFORCED_MEMBER\n' });
       expect(git('log', '--format=%s', '-1').trim()).toBe('alice note');
       const pull = await cli(['git', 'commit-push', '--path', checkout, '--pull']);
-      expect({ exit: pull.exitCode, out: pull.stdout, err: pull.stderr }).toEqual({ exit: 0, out: '', err: 'gbrain: git commit-push finished; its output is withheld under GBRAIN_ENFORCED_MEMBER\n' });
+      expect({ exit: pull.exitCode, out: pull.stdout, err: pull.stderr }).toEqual({ exit: 0, out: '', err: 'tenxbrain: git commit-push finished; its output is withheld under TENX_ENFORCED_MEMBER\n' });
     }, 300_000);
 
     test('access.enforced_member_writes: refuse closes named-path commit-push, refuse_pages keeps it; --pull, --dry-run and sync run under both', async () => {
@@ -270,7 +270,7 @@ for (const kind of testBackends()) {
         const r = await cli(['config', 'set', 'access.enforced_member_writes', value], null);
         expect({ value, exit: r.exitCode, err: r.exitCode === 0 ? '' : r.stderr }).toEqual({ value, exit: 0, err: '' });
       };
-      const WITHHELD = (command: string) => 'gbrain: ' + command + ' finished; its output is withheld under GBRAIN_ENFORCED_MEMBER\n';
+      const WITHHELD = (command: string) => 'tenxbrain: ' + command + ' finished; its output is withheld under TENX_ENFORCED_MEMBER\n';
       const stillRuns = async (mode: string) => {
         const pull = await cli(['git', 'commit-push', '--path', checkout, '--pull']);
         expect({ mode, exit: pull.exitCode, out: pull.stdout, err: pull.stderr }).toEqual({ mode, exit: 0, out: '', err: WITHHELD('git commit-push') });
@@ -309,9 +309,9 @@ for (const kind of testBackends()) {
 
     test('sync runs with its output withheld; sync status is refused', async () => {
       const r = await cli(['sync', '--source', 'repo-src', '--no-pull', '--no-embed']);
-      expect({ exit: r.exitCode, out: r.stdout, err: r.stderr }).toEqual({ exit: 0, out: '', err: 'gbrain: sync finished; its output is withheld under GBRAIN_ENFORCED_MEMBER\n' });
+      expect({ exit: r.exitCode, out: r.stdout, err: r.stderr }).toEqual({ exit: 0, out: '', err: 'tenxbrain: sync finished; its output is withheld under TENX_ENFORCED_MEMBER\n' });
       const json = await cli(['sync', '--source', 'repo-src', '--no-pull', '--no-embed', '--json']);
-      expect({ exit: json.exitCode, out: json.stdout, err: json.stderr }).toEqual({ exit: 0, out: '', err: 'gbrain: sync finished; its output is withheld under GBRAIN_ENFORCED_MEMBER\n' });
+      expect({ exit: json.exitCode, out: json.stdout, err: json.stderr }).toEqual({ exit: 0, out: '', err: 'tenxbrain: sync finished; its output is withheld under TENX_ENFORCED_MEMBER\n' });
       for (const args of [['sync', '--source', 'repo-src', '--repo', root, '--no-pull'], ['sync', '--repo', checkout], ['sync', '--source', 'repo-src', '--reset-checkpoint']]) {
         const refused = await cli(args);
         expect({ args: args.join(' '), exit: refused.exitCode, first: refused.stderr.split('\n')[0] }).toEqual({ args: args.join(' '), exit: 3, first: FIRST(MEMBER, 'sync') });

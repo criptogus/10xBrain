@@ -25,14 +25,14 @@ let _gitStderrLeads: boolean | undefined;
 /** True when a failing git command's stderr begins with git's own output. */
 export function gitStderrLeads(): boolean {
   if (_gitStderrLeads !== undefined) return _gitStderrLeads;
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-git-probe-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-git-probe-'));
   try {
     execFileSync('git', ['init', '-q', dir], { stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     try {
       execFileSync(
         'git',
-        ['-C', dir, '-c', 'protocol.file.allow=never', 'fetch', 'file:///nonexistent-gbrain-stderr-probe'],
+        ['-C', dir, '-c', 'protocol.file.allow=never', 'fetch', 'file:///nonexistent-tenxbrain-stderr-probe'],
         {
           stdio: ['ignore', 'pipe', 'pipe'],
           env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '/bin/false' },

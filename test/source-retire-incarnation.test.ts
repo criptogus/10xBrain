@@ -34,9 +34,9 @@ const seed = (id: string, n: number, from = 1) => engine.executeRaw(`INSERT INTO
   SELECT $1,'notes/p-'||g,'note','Page '||g,'Body '||g FROM generate_series($2::int,$3::int) g`, [id, from, from + n - 1]);
 
 async function fixture(count: number, run: (root: string) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-retire-again-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-retire-again-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await registerLocalWriter(engine, 'cli');
       const roots: Record<string, string> = {};
       for (const id of [source, 'keep-other']) {
@@ -152,7 +152,7 @@ test('a retry against the same incarnation resumes, finishes and settles its rec
     detail: `remove of ${source} (request ${requestId}) stopped before it finished`,
     exit: expect.stringMatching(new RegExp(`^ask the user .*--request-id ${requestId}`)) });
   expect((await graduationBlockers(engine, localHostId())).find(b => b.kind === 'topology_recovery')).toMatchObject({
-    argv: ['gbrain', 'sources', 'writer', 'status', source, '--json'], needsUser: true });
+    argv: ['tenxbrain', 'sources', 'writer', 'status', source, '--json'], needsUser: true });
   const receipt = await remove();
   expect(receipt).toMatchObject({ state: 'committed', operation: 'remove', source_incarnation: first });
   expect(await remove()).toEqual(receipt);
@@ -186,11 +186,11 @@ test('a stopped automatic expired-archive purge is left to the next automatic ru
   const deactivate = (await deactivationBlockers(engine)).find(b => b.kind === 'topology_recovery');
   expect(deactivate?.detail).toContain(`automatic expired-archive purge of ${source} (request ${requestId})`);
   expect(deactivate?.exit).toMatch(/^the next automatic expired-archive purge finishes it/);
-  expect(deactivate?.exit).toContain('or gbrain sources purge with no source id finishes it now');
+  expect(deactivate?.exit).toContain('or tenxbrain sources purge with no source id finishes it now');
   expect(deactivate?.exit).not.toContain('ask the user');
   const graduation = (await graduationBlockers(engine, localHostId())).find(b => b.kind === 'topology_recovery');
-  expect(graduation).toMatchObject({ needsUser: false, argv: ['gbrain', 'sources', 'writer', 'status', source, '--json'] });
-  expect(graduation?.detail).toContain('the next automatic expired-archive purge finishes it, or gbrain sources purge with no source id finishes it now');
+  expect(graduation).toMatchObject({ needsUser: false, argv: ['tenxbrain', 'sources', 'writer', 'status', source, '--json'] });
+  expect(graduation?.detail).toContain('the next automatic expired-archive purge finishes it, or tenxbrain sources purge with no source id finishes it now');
   expect(await runManagedSourceLifecycle(engine, { operation: 'purge', sourceId: source, confirmDestructive: true, expiredOnly: true, expectedIncarnation: first })).toMatchObject({ state: 'committed' });
   expect(await change(requestId)).toMatchObject({ state: 'failed' });
   expect((await deactivationBlockers(engine)).filter(b => b.kind === 'topology_recovery')).toEqual([]);
@@ -208,7 +208,7 @@ test('the superseded refusal points at a writer status that lists the stopped an
   });
   await readd(root, 2);
   const refusal = await remove().then(() => null, (e: { code?: string; fix?: { argv?: string[] } }) => e);
-  expect(refusal).toMatchObject({ code: 'source_retire_superseded', fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', source, '--json'] } });
+  expect(refusal).toMatchObject({ code: 'source_retire_superseded', fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', source, '--json'] } });
   expect(await status()).toEqual([expect.objectContaining({ request_id: requestId, operation: 'remove', state: 'failed', error: 'source_retire_superseded' })]);
 }), 60_000);
 

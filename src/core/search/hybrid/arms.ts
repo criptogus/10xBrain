@@ -83,7 +83,7 @@ export async function runLexicalArms(
   // an empty success. Capture access-class errors PER ARM; rethrow only when
   // BOTH lexical arms FAILED with one (an arm that succeeded — even with
   // zero rows — proves the DB is alive, and the vector arms may still
-  // serve). The classified database_error envelope (GBRAIN_DB_ACCESS
+  // serve). The classified database_error envelope (TENX_DB_ACCESS
   // marker) then reaches the caller instead of a silent [].
   let keywordAccessError: unknown = null;
   let titleAccessError: unknown = null;
@@ -99,13 +99,13 @@ export async function runLexicalArms(
             if (isKeywordSkippedAfterTimeout(err)) {
               pushDegraded(degraded, 'keyword_arm_failed', 'skipped_after_timeout');
               // Warnings in this file print the failure class only: an error's message or code can carry a connection string or password.
-              warnOncePerProcess('search-keyword-arm-skipped', '[gbrain] searchKeyword arm skipped (fail-open): skipped_after_timeout');
+              warnOncePerProcess('search-keyword-arm-skipped', '[tenxbrain] searchKeyword arm skipped (fail-open): skipped_after_timeout');
               return [] as SearchResult[];
             }
             if (isDbAccessFailure(err)) keywordAccessError = err;
             const reason = isTimeoutError(err) ? 'timeout' : 'provider_error';
             pushDegraded(degraded, 'keyword_arm_failed', reason);
-            warnOncePerProcess('search-keyword-arm-failed', `[gbrain] searchKeyword arm failed (fail-open, keyword candidates skipped): ${reason}`);
+            warnOncePerProcess('search-keyword-arm-failed', `[tenxbrain] searchKeyword arm failed (fail-open, keyword candidates skipped): ${reason}`);
             return [] as SearchResult[];
           }),
           req.timer.overlap('title_arm', trackSearchArm('title', () => engine.searchTitles(lexicalQuery, searchOpts))).catch((err: unknown) => {
@@ -114,7 +114,7 @@ export async function runLexicalArms(
             if (isDbAccessFailure(err)) titleAccessError = err;
             const reason = isTimeoutError(err) ? 'timeout' : 'provider_error';
             pushDegraded(degraded, 'title_arm_failed', reason);
-            warnOncePerProcess('search-titles-arm-failed', `[gbrain] searchTitles arm failed (fail-open, title candidates skipped): ${reason}`);
+            warnOncePerProcess('search-titles-arm-failed', `[tenxbrain] searchTitles arm failed (fail-open, title candidates skipped): ${reason}`);
             return [] as SearchResult[];
           }),
         ]);
@@ -592,7 +592,7 @@ export async function runVectorArms(
         ? Promise.resolve(opts.queryEmbedFn(q))
         : embedQueryBounded(q, embedOpts, embedDl());
     if (!searchSalvageEnabled()) {
-      // ENG-7 kill switch (GBRAIN_SEARCH_SALVAGE=off): pre-wave
+      // ENG-7 kill switch (TENX_SEARCH_SALVAGE=off): pre-wave
       // all-or-nothing fan-outs — one variant's failure abandons every
       // embedding and falls back to keyword-only.
       try {
@@ -604,7 +604,7 @@ export async function runVectorArms(
         const textTimedOut = textOutcomes.filter(o => o.timedOutEmpty).length;
         if (textTimedOut > 0) {
           pushDegraded(degraded, 'vector_arm_failed', 'timeout');
-          warnOncePerProcess('search-vector-arm-failed', `[gbrain] ${textTimedOut}/${textOutcomes.length} searchVector arms timed out empty (keyword fallback): timeout`);
+          warnOncePerProcess('search-vector-arm-failed', `[tenxbrain] ${textTimedOut}/${textOutcomes.length} searchVector arms timed out empty (keyword fallback): timeout`);
         } else {
           for (const { list } of textOutcomes) {
             for (const r of list) {
@@ -625,7 +625,7 @@ export async function runVectorArms(
         // stamped with an enumerated code; stderr names the class only (D6).
         const timedOut = isTimeoutError(err);
         pushDegraded(degraded, timedOut ? 'embed_timeout' : 'embed_unavailable', timedOut ? 'timeout' : 'provider_error');
-        warnOncePerProcess('search-embed-fanout-failed', `[gbrain] query embed/vector fan-out failed (keyword fallback): ${timedOut ? 'timeout' : 'provider_error'}`);
+        warnOncePerProcess('search-embed-fanout-failed', `[tenxbrain] query embed/vector fan-out failed (keyword fallback): ${timedOut ? 'timeout' : 'provider_error'}`);
       }
     } else {
       // WP2/T3 (ENG-15) salvage fan-outs: allSettled on BOTH the embed
@@ -642,7 +642,7 @@ export async function runVectorArms(
       if (embedFailures.length > 0) {
         warnOncePerProcess(
           'search-embed-fanout-failed',
-          `[gbrain] ${embedFailures.length}/${settled.length} query embeds failed (salvaging survivors): ${isTimeoutError(embedFailures[0]) ? 'timeout' : 'provider_error'}`,
+          `[tenxbrain] ${embedFailures.length}/${settled.length} query embeds failed (salvaging survivors): ${isTimeoutError(embedFailures[0]) ? 'timeout' : 'provider_error'}`,
         );
       }
       if (okEmbeds.length === 0) {
@@ -692,7 +692,7 @@ export async function runVectorArms(
             ? (isTimeoutError(vFirstErr) ? 'timeout' : 'provider_error')
             : 'timeout';
           pushDegraded(degraded, 'vector_arm_failed', reason);
-          warnOncePerProcess('search-vector-arm-failed', `[gbrain] ${vFailed + vTimedOutEmpty}/${vSettled.length} searchVector arms failed (salvaging survivors): ${reason}`);
+          warnOncePerProcess('search-vector-arm-failed', `[tenxbrain] ${vFailed + vTimedOutEmpty}/${vSettled.length} searchVector arms failed (salvaging survivors): ${reason}`);
         }
         for (const list of okLists) {
           for (const r of list) {

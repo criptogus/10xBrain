@@ -27,7 +27,7 @@ describe('published skill optional tool metadata', () => {
       { scopes: ['read', 'write', 'skill_editor'], operations: ['search'], expected: ['search'] },
     ])('registered stdio inventories honor the verified grant: %j', async ({ scopes, operations, expected }) => {
       const expectedTools: string[] = [...expected];
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-registered-skill-tools-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-registered-skill-tools-'));
       try {
         const registration = { id: '00000000-0000-4000-8000-000000000123', credential: 'synthetic-test-credential', lane: 'stdio' as const };
         await engine.executeRaw('INSERT INTO persistence_local_writers (id, lane, credential_hash, grant_ceiling) VALUES ($1, $2, $3, $4::jsonb)', [
@@ -89,7 +89,7 @@ describe('published skill optional tool metadata', () => {
     ['malformed YAML', 'name: portable\ndescription: [unfinished', false],
     ['no frontmatter', '', false],
   ] as const)('%s tool metadata agrees across list and detail', (_label, raw, inherits) => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-tools-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-tools-'));
     try {
       mkdirSync(join(dir, 'portable'));
       writeFileSync(join(dir, 'portable', 'SKILL.md'), raw ? `---\n${raw}\n---\n\nRead the brain.\n` : 'Read the brain.\n');
@@ -123,7 +123,7 @@ describe('published skill optional tool metadata', () => {
     { remote: true, auth: { token: 'test-token', clientId: 'test-client', scopes: ['admin'] } },
     { remote: true, auth: { token: 'test-token', clientId: 'test-client', scopes: [] } },
   ] as const)('omitted tools inherit only the effective caller inventory: %j', context => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-tools-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-tools-'));
     try {
       mkdirSync(join(dir, 'portable'));
       writeFileSync(join(dir, 'portable', 'SKILL.md'), '---\nname: portable\n---\nRead the brain.\n');

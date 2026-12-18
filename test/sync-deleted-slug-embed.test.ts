@@ -35,7 +35,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  repoPath = mkdtempSync(join(tmpdir(), 'gbrain-sync-del-embed-'));
+  repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-del-embed-'));
   execSync('git init', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.email "test@test.com"', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.name "Test"', { cwd: repoPath, stdio: 'pipe' });

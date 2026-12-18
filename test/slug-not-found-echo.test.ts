@@ -44,7 +44,7 @@ test('get_page by a missing mixed-case slug names that slug as typed, in the mes
   expect({ code: caught.code, message: caught.message, argv: caught.fix?.argv?.at(-1), mcp: caught.fix?.mcp?.arguments?.slug })
     .toEqual({ code: 'page_not_found', message: `Page not found: ${typed}`, argv: typed, mcp: typed });
 
-  expect(caught.fix?.argv).toEqual(['gbrain', 'get', '--include-deleted', '--', typed]);
+  expect(caught.fix?.argv).toEqual(['tenxbrain', 'get', '--include-deleted', '--', typed]);
   expect(caught.fix?.mcp?.arguments).toEqual({ slug: typed, include_deleted: true });
   expect(await get(ctx, caught.fix!.mcp!.arguments))
     .toMatchObject({ slug: typed.toLowerCase(), compiled_truth: 'body' });

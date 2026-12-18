@@ -1,7 +1,7 @@
 /**
  * The engine-bench speed receipt, read into the summary shadow status keeps (plan "Shadow status reports engine-bench
- * speed for swap readiness criterion 8"). `gbrain engine shadow bench --import <receipt>` calls `importBenchReceipt`;
- * `src/shadow/bench.ts` classifies the stored summary. The receipt is gbrain-evals' `eval/runner/engine-bench/perf.ts`
+ * speed for swap readiness criterion 8"). `tenxbrain engine shadow bench --import <receipt>` calls `importBenchReceipt`;
+ * `src/shadow/bench.ts` classifies the stored summary. The receipt is tenxbrain-evals' `eval/runner/engine-bench/perf.ts`
  * output (`benchmark: "engine-bench"`, `stage: "speed"`, `schema_version: 1`), a benchmark-corpus run and never this
  * brain's own samples.
  *
@@ -64,7 +64,7 @@ export interface BenchSummary {
   receipt_sha256: string;
   receipt: {
     schema_version: number; counted: boolean; generated_at: string | null; evals_commit: string | null; scale: number | null; attested: boolean; speed_verdict: string | null;
-    gbrain: { commit: string | null; version: string | null; ref: string | null; checkout_dirty: boolean; rust_addon: { sha256: string | null; target: string | null; engine_build: string | null } | null };
+    tenxbrain: { commit: string | null; version: string | null; ref: string | null; checkout_dirty: boolean; rust_addon: { sha256: string | null; target: string | null; engine_build: string | null } | null };
   };
   pairs: BenchPair[];
 }
@@ -150,13 +150,13 @@ export function validateSummary(s: unknown): string | null {
   for (const k of ['generated_at', 'evals_commit'] as const) if (r[k] !== null && !isSafeText(r[k])) return `receipt.${k} is not safe text`;
   if (r.scale !== null && !isNum(r.scale)) return 'receipt.scale must be null or a number';
   if (r.speed_verdict !== null && !SPEED_VERDICTS.includes(r.speed_verdict as string)) return `receipt.speed_verdict is ${show(r.speed_verdict)}`;
-  const g = r.gbrain;
-  if (!isObj(g) || typeof g.checkout_dirty !== 'boolean') return 'receipt.gbrain is missing or has no checkout_dirty';
-  for (const k of ['commit', 'version', 'ref'] as const) if (g[k] !== null && !isSafeText(g[k])) return `receipt.gbrain.${k} is not safe text`;
+  const g = r.tenxbrain;
+  if (!isObj(g) || typeof g.checkout_dirty !== 'boolean') return 'receipt.tenxbrain is missing or has no checkout_dirty';
+  for (const k of ['commit', 'version', 'ref'] as const) if (g[k] !== null && !isSafeText(g[k])) return `receipt.tenxbrain.${k} is not safe text`;
   if (g.rust_addon !== null) {
     const a = g.rust_addon;
-    if (!isObj(a) || (a.sha256 !== null && !(typeof a.sha256 === 'string' && /^[0-9a-f]{64}$/.test(a.sha256)))) return 'receipt.gbrain.rust_addon.sha256 is not a SHA-256';
-    for (const k of ['target', 'engine_build'] as const) if (a[k] !== null && !isSafeText(a[k])) return `receipt.gbrain.rust_addon.${k} is not safe text`;
+    if (!isObj(a) || (a.sha256 !== null && !(typeof a.sha256 === 'string' && /^[0-9a-f]{64}$/.test(a.sha256)))) return 'receipt.tenxbrain.rust_addon.sha256 is not a SHA-256';
+    for (const k of ['target', 'engine_build'] as const) if (a[k] !== null && !isSafeText(a[k])) return `receipt.tenxbrain.rust_addon.${k} is not safe text`;
   }
   if (!Array.isArray(s.pairs) || s.pairs.length === 0) return 'the summary has no Rust pair';
   const seen = new Set<unknown>();
@@ -194,7 +194,7 @@ export function validateSummary(s: unknown): string | null {
 // ─── receipt → summary ──────────────────────────────────────────────
 
 const refuse = (message: string, fix?: string): OperationError => new OperationError('invalid_params', `${message}; previous bench evidence unchanged`, fix ?? FIX_RECEIPT, BENCH_DOCS);
-const FIX_RECEIPT = 'Provide an engine-bench stage=speed schema_version=1 receipt with a Rust arm (the file eval/runner/engine-bench/perf.ts writes) and rerun gbrain engine shadow bench --import <receipt.json> --json. Do not edit the receipt to make it pass.';
+const FIX_RECEIPT = 'Provide an engine-bench stage=speed schema_version=1 receipt with a Rust arm (the file eval/runner/engine-bench/perf.ts writes) and rerun tenxbrain engine shadow bench --import <receipt.json> --json. Do not edit the receipt to make it pass.';
 
 type Raw = Record<string, any>;
 const pickRatio = (r: Raw | undefined): Ratio => ({ ratio: r?.ratio ?? null, ci95: r?.ci95 ?? null }) as Ratio;
@@ -259,15 +259,15 @@ export function summarizeReceipt(json: unknown, source: { file: string; sha256: 
     pairs.push({ against: ref, missing, latency, metrics });
   }
   if (pairs.length === 0) return no('the receipt has no Rust pair against PGLite or Postgres (it is a TypeScript-engines-only run)', 'This receipt has no Rust measurements. Run perf.ts with the pglite, postgres and rust engines at a build whose Rust arm opens, then import that receipt.');
-  const overlay: Raw = isObj(r.gbrain?.overlay) ? r.gbrain.overlay : {};
-  const addon: Raw | null = isObj(r.gbrain?.rust_addon) ? r.gbrain.rust_addon : null;
+  const overlay: Raw = isObj(r.tenxbrain?.overlay) ? r.tenxbrain.overlay : {};
+  const addon: Raw | null = isObj(r.tenxbrain?.rust_addon) ? r.tenxbrain.rust_addon : null;
   const summary: BenchSummary = {
     version: BENCH_SUMMARY_VERSION, imported_at: now.toISOString(), source_file: sanitizeText(basename(source.file), 120) || 'receipt.json', receipt_sha256: source.sha256,
     receipt: {
       schema_version: r.schema_version, counted: r.counted, generated_at: safeOrNull(r.generated_at), evals_commit: safeOrNull(r.evals_commit),
       scale: isNum(r.options?.scale) ? r.options.scale : null, attested: isObj(r.preregistration_attestation), speed_verdict: typeof r.speed?.verdict === 'string' ? r.speed.verdict : null,
-      gbrain: {
-        commit: safeOrNull(overlay.commit ?? r.gbrain?.product?.loaded_git_head), version: safeOrNull(r.gbrain?.version), ref: safeOrNull(overlay.ref),
+      tenxbrain: {
+        commit: safeOrNull(overlay.commit ?? r.tenxbrain?.product?.loaded_git_head), version: safeOrNull(r.tenxbrain?.version), ref: safeOrNull(overlay.ref),
         checkout_dirty: overlay.checkout_dirty === true,
         rust_addon: addon ? { sha256: typeof addon.sha256 === 'string' ? addon.sha256 : null, target: safeOrNull(addon.target), engine_build: safeOrNull(addon.engine_build) } : null,
       },
@@ -287,13 +287,13 @@ export function importBenchReceipt(dir: string, path: string, opts: { maxBytes?:
   const read = readBoundedFile(path, opts.maxBytes ?? MAX_RECEIPT_BYTES);
   if (!read.ok) {
     const fixes = {
-      symlink: 'Pass the real file path, not a symbolic link, then rerun gbrain engine shadow bench --import <receipt.json> --json.',
-      not_regular: 'Pass the path of a regular receipt file (a file perf.ts wrote), not a directory, pipe or device, then rerun gbrain engine shadow bench --import <receipt.json> --json.',
-      permission: 'Make the receipt readable to the account that runs gbrain, then rerun gbrain engine shadow bench --import <receipt.json> --json.',
+      symlink: 'Pass the real file path, not a symbolic link, then rerun tenxbrain engine shadow bench --import <receipt.json> --json.',
+      not_regular: 'Pass the path of a regular receipt file (a file perf.ts wrote), not a directory, pipe or device, then rerun tenxbrain engine shadow bench --import <receipt.json> --json.',
+      permission: 'Make the receipt readable to the account that runs tenxbrain, then rerun tenxbrain engine shadow bench --import <receipt.json> --json.',
       too_large: 'Pass the receipt perf.ts wrote (the published 10000-page receipt is about 5 MB), not a larger or growing file.',
-      io: 'Check that the path is readable, then rerun gbrain engine shadow bench --import <receipt.json> --json.',
+      io: 'Check that the path is readable, then rerun tenxbrain engine shadow bench --import <receipt.json> --json.',
     } as const;
-    if (read.failure === 'not_found') return { ok: false, error: new OperationError('not_found', `no receipt file at the path given (${sanitizeText(path, 120)}); previous bench evidence unchanged`, 'Give the path of an existing engine-bench speed receipt: gbrain engine shadow bench --import <receipt.json> --json.', BENCH_DOCS) };
+    if (read.failure === 'not_found') return { ok: false, error: new OperationError('not_found', `no receipt file at the path given (${sanitizeText(path, 120)}); previous bench evidence unchanged`, 'Give the path of an existing engine-bench speed receipt: tenxbrain engine shadow bench --import <receipt.json> --json.', BENCH_DOCS) };
     const what = read.failure === 'too_large' ? `the receipt is larger than ${opts.maxBytes ?? MAX_RECEIPT_BYTES} bytes` : read.failure === 'io' ? `the receipt could not be read (${read.detail})` : `the receipt path is ${read.detail}`;
     return { ok: false, error: refuse(what, fixes[read.failure]) };
   }
@@ -313,7 +313,7 @@ export function importBenchReceipt(dir: string, path: string, opts: { maxBytes?:
   } catch (e) {
     try { rmSync(tmp, { force: true }); } catch { /* the temp file is never read as evidence either way */ }
     const code = (e as NodeJS.ErrnoException).code ?? 'error';
-    return { ok: false, error: storage(`could not store the bench summary (${code}); the previous bench evidence is still active and no partial file was left`, 'Run gbrain engine shadow status --json to confirm the earlier bench evidence, fix the cause (permission, free space or a read-only disk), then rerun the same import once.') };
+    return { ok: false, error: storage(`could not store the bench summary (${code}); the previous bench evidence is still active and no partial file was left`, 'Run tenxbrain engine shadow status --json to confirm the earlier bench evidence, fix the cause (permission, free space or a read-only disk), then rerun the same import once.') };
   }
   return result;
 }

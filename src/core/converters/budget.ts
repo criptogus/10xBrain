@@ -86,7 +86,7 @@ export class ConversionBudget {
           new DocumentConversionError(
             'document_limit_exceeded',
             `Archive aggregate compression ratio (${Number.isFinite(ratio) ? ratio.toFixed(1) : 'infinite'}x) exceeded the ${this.limits.maxCompressionRatio}x limit after the ${this.limits.ratioGraceBytes}-byte grace floor.`,
-            'Verify the archive is not a compression bomb; if it is a known-safe repetitive workbook, raise ingestion.zip_max_ratio via gbrain config set ingestion.zip_max_ratio <number>.',
+            'Verify the archive is not a compression bomb; if it is a known-safe repetitive workbook, raise ingestion.zip_max_ratio via tenxbrain config set ingestion.zip_max_ratio <number>.',
             'zip_aggregate_ratio_limit',
           ),
         );

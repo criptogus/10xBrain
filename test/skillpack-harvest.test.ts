@@ -1,8 +1,8 @@
 /**
- * Tests for src/core/skillpack/harvest.ts — the host→gbrain lift.
+ * Tests for src/core/skillpack/harvest.ts — the host→tenxbrain lift.
  *
  * Pins:
- *   - happy path: skill files + paired sources land in gbrain's tree
+ *   - happy path: skill files + paired sources land in tenxbrain's tree
  *   - openclaw.plugin.json updated (sorted, idempotent)
  *   - slug collision refused unless --overwrite-local
  *   - symlinks in host source rejected
@@ -61,8 +61,8 @@ function scratchHost(opts: { withPairedSource?: boolean; contaminated?: boolean 
   return root;
 }
 
-function scratchGbrain(): string {
-  const root = mkdtempSync(join(tmpdir(), 'sp-h-gbrain-'));
+function scratchtenxbrain(): string {
+  const root = mkdtempSync(join(tmpdir(), 'sp-h-tenxbrain-'));
   created.push(root);
   mkdirSync(join(root, 'src', 'commands'), { recursive: true });
   writeFileSync(join(root, 'src', 'cli.ts'), '// stub');
@@ -71,7 +71,7 @@ function scratchGbrain(): string {
     join(root, 'openclaw.plugin.json'),
     JSON.stringify(
       {
-        name: 'gbrain',
+        name: 'tenxbrain',
         version: '0.33.0',
         skills: ['skills/existing-skill'],
         shared_deps: [],
@@ -92,21 +92,21 @@ function emptyPatternsFile(): string {
 }
 
 describe('runHarvest — happy path', () => {
-  it('copies a clean skill into gbrain, updates manifest', () => {
+  it('copies a clean skill into tenxbrain, updates manifest', () => {
     const hostRoot = scratchHost();
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
     const result = runHarvest({
       slug: 'my-fork-skill',
       hostRepoRoot: hostRoot,
-      gbrainRoot,
+      tenxbrainRoot,
     });
 
     expect(result.status).toBe('harvested');
-    expect(existsSync(join(gbrainRoot, 'skills', 'my-fork-skill', 'SKILL.md'))).toBe(true);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'my-fork-skill', 'SKILL.md'))).toBe(true);
     expect(result.manifestUpdated).toBe(true);
 
-    const manifest = JSON.parse(readFileSync(join(gbrainRoot, 'openclaw.plugin.json'), 'utf-8'));
+    const manifest = JSON.parse(readFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), 'utf-8'));
     expect(manifest.skills).toContain('skills/my-fork-skill');
     // sorted
     expect(manifest.skills).toEqual([...manifest.skills].sort());
@@ -114,16 +114,16 @@ describe('runHarvest — happy path', () => {
 
   it('copies paired source files declared in host frontmatter', () => {
     const hostRoot = scratchHost({ withPairedSource: true });
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
     const result = runHarvest({
       slug: 'my-fork-skill',
       hostRepoRoot: hostRoot,
-      gbrainRoot,
+      tenxbrainRoot,
     });
 
     expect(result.pairedSources).toEqual(['src/commands/my-fork-skill.ts']);
-    expect(existsSync(join(gbrainRoot, 'src', 'commands', 'my-fork-skill.ts'))).toBe(true);
+    expect(existsSync(join(tenxbrainRoot, 'src', 'commands', 'my-fork-skill.ts'))).toBe(true);
   });
 });
 
@@ -147,39 +147,39 @@ describe('runHarvest — paired source in a sibling folder that starts with the 
 
   it('harvests the skill and copies the sibling-folder source', () => {
     const hostRoot = hostWithSiblingSource();
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
-    const result = runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, gbrainRoot });
+    const result = runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, tenxbrainRoot });
 
     expect(result.status).toBe('harvested');
     expect(result.pairedSources).toEqual(['skills/foo-extra/x.ts']);
-    expect(readFileSync(join(gbrainRoot, 'skills', 'foo', 'SKILL.md'), 'utf-8')).toContain('# foo');
-    expect(readFileSync(join(gbrainRoot, 'skills', 'foo-extra', 'x.ts'), 'utf-8')).toBe(
+    expect(readFileSync(join(tenxbrainRoot, 'skills', 'foo', 'SKILL.md'), 'utf-8')).toContain('# foo');
+    expect(readFileSync(join(tenxbrainRoot, 'skills', 'foo-extra', 'x.ts'), 'utf-8')).toBe(
       'export const x = 1;\n',
     );
   });
 
   it('dry-run accepts the sibling-folder source and writes nothing', () => {
     const hostRoot = hostWithSiblingSource();
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
-    const result = runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, gbrainRoot, dryRun: true });
+    const result = runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, tenxbrainRoot, dryRun: true });
 
     expect(result.status).toBe('harvested');
-    expect(existsSync(join(gbrainRoot, 'skills', 'foo'))).toBe(false);
-    expect(existsSync(join(gbrainRoot, 'skills', 'foo-extra'))).toBe(false);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'foo'))).toBe(false);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'foo-extra'))).toBe(false);
   });
 
   it('privacy-lint rollback also removes the sibling-folder source', () => {
     const hostRoot = hostWithSiblingSource();
     writeFileSync(join(hostRoot, 'skills', 'foo-extra', 'x.ts'), '// contact: alice@example.com\n');
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
-    const result = runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, gbrainRoot });
+    const result = runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, tenxbrainRoot });
 
     expect(result.status).toBe('lint_failed');
-    expect(existsSync(join(gbrainRoot, 'skills', 'foo'))).toBe(false);
-    expect(existsSync(join(gbrainRoot, 'skills', 'foo-extra', 'x.ts'))).toBe(false);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'foo'))).toBe(false);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'foo-extra', 'x.ts'))).toBe(false);
   });
 
   it('a symlink in the sibling folder is still refused', () => {
@@ -189,11 +189,11 @@ describe('runHarvest — paired source in a sibling folder that starts with the 
     writeFileSync(join(outside, 'secret.txt'), 'PRIVATE\n');
     rmSync(join(hostRoot, 'skills', 'foo-extra', 'x.ts'));
     symlinkSync(join(outside, 'secret.txt'), join(hostRoot, 'skills', 'foo-extra', 'x.ts'));
-    const gbrainRoot = scratchGbrain();
-    const manifestBefore = readFileSync(join(gbrainRoot, 'openclaw.plugin.json'), 'utf-8');
+    const tenxbrainRoot = scratchtenxbrain();
+    const manifestBefore = readFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), 'utf-8');
 
     try {
-      runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, gbrainRoot, noLint: true });
+      runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, tenxbrainRoot, noLint: true });
       throw new Error('expected throw');
     } catch (err) {
       expect(err).toBeInstanceOf(HarvestError);
@@ -201,9 +201,9 @@ describe('runHarvest — paired source in a sibling folder that starts with the 
     }
     // Refused before any write: no half-copied skill dir blocks a retry
     // with slug_collision, and the manifest is untouched.
-    expect(existsSync(join(gbrainRoot, 'skills', 'foo'))).toBe(false);
-    expect(existsSync(join(gbrainRoot, 'skills', 'foo-extra', 'x.ts'))).toBe(false);
-    expect(readFileSync(join(gbrainRoot, 'openclaw.plugin.json'), 'utf-8')).toBe(manifestBefore);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'foo'))).toBe(false);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'foo-extra', 'x.ts'))).toBe(false);
+    expect(readFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), 'utf-8')).toBe(manifestBefore);
   });
 
   it('a sibling folder that links outside the host repo is refused', () => {
@@ -215,29 +215,29 @@ describe('runHarvest — paired source in a sibling folder that starts with the 
     writeFileSync(join(outside, 'x.ts'), 'PRIVATE\n');
     rmSync(join(hostRoot, 'skills', 'foo-extra'), { recursive: true });
     symlinkSync(outside, join(hostRoot, 'skills', 'foo-extra'));
-    const gbrainRoot = scratchGbrain();
-    const manifestBefore = readFileSync(join(gbrainRoot, 'openclaw.plugin.json'), 'utf-8');
+    const tenxbrainRoot = scratchtenxbrain();
+    const manifestBefore = readFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), 'utf-8');
 
     try {
-      runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, gbrainRoot, noLint: true });
+      runHarvest({ slug: 'foo', hostRepoRoot: hostRoot, tenxbrainRoot, noLint: true });
       throw new Error('expected throw');
     } catch (err) {
       expect(err).toBeInstanceOf(HarvestError);
       expect((err as HarvestError).code).toBe('path_traversal');
     }
-    expect(existsSync(join(gbrainRoot, 'skills', 'foo'))).toBe(false);
-    expect(existsSync(join(gbrainRoot, 'skills', 'foo-extra', 'x.ts'))).toBe(false);
-    expect(readFileSync(join(gbrainRoot, 'openclaw.plugin.json'), 'utf-8')).toBe(manifestBefore);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'foo'))).toBe(false);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'foo-extra', 'x.ts'))).toBe(false);
+    expect(readFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), 'utf-8')).toBe(manifestBefore);
   });
 });
 
 describe('runHarvest — error paths', () => {
   it('host_skill_missing when --from points at the wrong place', () => {
     const hostRoot = scratchHost();
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
     try {
-      runHarvest({ slug: 'nonexistent', hostRepoRoot: hostRoot, gbrainRoot });
+      runHarvest({ slug: 'nonexistent', hostRepoRoot: hostRoot, tenxbrainRoot });
       throw new Error('expected throw');
     } catch (err) {
       expect(err).toBeInstanceOf(HarvestError);
@@ -245,17 +245,17 @@ describe('runHarvest — error paths', () => {
     }
   });
 
-  it('slug_collision when gbrain already has skills/<slug>/ — without --overwrite-local', () => {
+  it('slug_collision when tenxbrain already has skills/<slug>/ — without --overwrite-local', () => {
     const hostRoot = scratchHost();
-    const gbrainRoot = scratchGbrain();
-    mkdirSync(join(gbrainRoot, 'skills', 'my-fork-skill'), { recursive: true });
-    writeFileSync(join(gbrainRoot, 'skills', 'my-fork-skill', 'SKILL.md'), '# already here\n');
+    const tenxbrainRoot = scratchtenxbrain();
+    mkdirSync(join(tenxbrainRoot, 'skills', 'my-fork-skill'), { recursive: true });
+    writeFileSync(join(tenxbrainRoot, 'skills', 'my-fork-skill', 'SKILL.md'), '# already here\n');
 
     try {
       runHarvest({
         slug: 'my-fork-skill',
         hostRepoRoot: hostRoot,
-        gbrainRoot,
+        tenxbrainRoot,
       });
       throw new Error('expected throw');
     } catch (err) {
@@ -266,7 +266,7 @@ describe('runHarvest — error paths', () => {
 
   it('symlinks in host skill dir are rejected (D13 security gate)', () => {
     const hostRoot = scratchHost();
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
     // Plant a symlink inside the skill dir pointing outside.
     const outside = mkdtempSync(join(tmpdir(), 'sp-h-outside-'));
@@ -281,7 +281,7 @@ describe('runHarvest — error paths', () => {
       runHarvest({
         slug: 'my-fork-skill',
         hostRepoRoot: hostRoot,
-        gbrainRoot,
+        tenxbrainRoot,
         noLint: true,
       });
       throw new Error('expected throw');
@@ -290,75 +290,75 @@ describe('runHarvest — error paths', () => {
       expect(['symlink_rejected', 'path_traversal']).toContain((err as HarvestError).code);
     }
     // Nothing landed.
-    expect(existsSync(join(gbrainRoot, 'skills', 'my-fork-skill'))).toBe(false);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'my-fork-skill'))).toBe(false);
   });
 });
 
 describe('runHarvest — privacy linter integration (T7)', () => {
   it('default Wintermute pattern triggers rollback (no manifest update)', () => {
     const hostRoot = scratchHost({ contaminated: true });
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
     const result = runHarvest({
       slug: 'my-fork-skill',
       hostRepoRoot: hostRoot,
-      gbrainRoot,
+      tenxbrainRoot,
     });
 
     expect(result.status).toBe('lint_failed');
     expect(result.lintHits.length).toBeGreaterThan(0);
     expect(result.lintHits[0]).toContain('Wintermute');
 
-    // Rollback: nothing in gbrain tree.
-    expect(existsSync(join(gbrainRoot, 'skills', 'my-fork-skill'))).toBe(false);
+    // Rollback: nothing in tenxbrain tree.
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'my-fork-skill'))).toBe(false);
     // Manifest NOT updated.
-    const manifest = JSON.parse(readFileSync(join(gbrainRoot, 'openclaw.plugin.json'), 'utf-8'));
+    const manifest = JSON.parse(readFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), 'utf-8'));
     expect(manifest.skills).not.toContain('skills/my-fork-skill');
   });
 
   it('--no-lint bypasses the linter (editorial workflow opt-out)', () => {
     const hostRoot = scratchHost({ contaminated: true });
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
     const result = runHarvest({
       slug: 'my-fork-skill',
       hostRepoRoot: hostRoot,
-      gbrainRoot,
+      tenxbrainRoot,
       noLint: true,
     });
 
     expect(result.status).toBe('harvested');
-    expect(existsSync(join(gbrainRoot, 'skills', 'my-fork-skill', 'SKILL.md'))).toBe(true);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'my-fork-skill', 'SKILL.md'))).toBe(true);
   });
 });
 
 describe('runHarvest — dry-run', () => {
   it('reports plan, writes nothing', () => {
     const hostRoot = scratchHost();
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
     const result = runHarvest({
       slug: 'my-fork-skill',
       hostRepoRoot: hostRoot,
-      gbrainRoot,
+      tenxbrainRoot,
       dryRun: true,
     });
 
     expect(result.status).toBe('harvested');
     expect(result.dryRun).toBe(true);
     expect(result.manifestUpdated).toBe(false);
-    expect(existsSync(join(gbrainRoot, 'skills', 'my-fork-skill'))).toBe(false);
+    expect(existsSync(join(tenxbrainRoot, 'skills', 'my-fork-skill'))).toBe(false);
   });
 });
 
 describe('addToBundleManifest', () => {
   it('adds a new slug, sorts skills array, idempotent', () => {
-    const gbrainRoot = scratchGbrain();
+    const tenxbrainRoot = scratchtenxbrain();
 
-    expect(addToBundleManifest(gbrainRoot, 'new-skill')).toBe(true);
-    expect(addToBundleManifest(gbrainRoot, 'new-skill')).toBe(false); // idempotent
+    expect(addToBundleManifest(tenxbrainRoot, 'new-skill')).toBe(true);
+    expect(addToBundleManifest(tenxbrainRoot, 'new-skill')).toBe(false); // idempotent
 
-    const manifest = JSON.parse(readFileSync(join(gbrainRoot, 'openclaw.plugin.json'), 'utf-8'));
+    const manifest = JSON.parse(readFileSync(join(tenxbrainRoot, 'openclaw.plugin.json'), 'utf-8'));
     expect(manifest.skills).toContain('skills/new-skill');
     expect(manifest.skills).toEqual([...manifest.skills].sort());
   });

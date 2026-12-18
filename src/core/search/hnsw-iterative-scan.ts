@@ -8,17 +8,17 @@
  * filtered query that strict order underfills finds more of its true
  * neighbours.
  *
- * Escape hatch, no release needed: `GBRAIN_HNSW_ITERATIVE_SCAN` (wins when
+ * Escape hatch, no release needed: `TENX_HNSW_ITERATIVE_SCAN` (wins when
  * set) or the config key `search.hnsw_iterative_scan`, one of
  * `relaxed_order | strict_order | off`. Resolved once per process by the
  * caller that builds search options (like `search.vector_legacy_guard`), so
  * the owning service picks a change up on restart and the hot path never
  * re-reads config. An unreadable value falls back to the default.
  */
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { engineKey } from '../engine-key.ts';
 
-export const HNSW_ITERATIVE_SCAN_ENV = 'GBRAIN_HNSW_ITERATIVE_SCAN';
+export const HNSW_ITERATIVE_SCAN_ENV = 'TENX_HNSW_ITERATIVE_SCAN';
 export const HNSW_ITERATIVE_SCAN_KEY = 'search.hnsw_iterative_scan';
 export const HNSW_ITERATIVE_SCAN_MODES = ['relaxed_order', 'strict_order', 'off'] as const;
 export type HnswIterativeScanMode = (typeof HNSW_ITERATIVE_SCAN_MODES)[number];
@@ -31,7 +31,7 @@ export function parseHnswIterativeScan(value: unknown): HnswIterativeScanMode | 
 
 /** What the setting says right now and where it came from. */
 export function readHnswIterativeScan(
-  cfg: Pick<GBrainConfig, 'search'> | null | undefined,
+  cfg: Pick<TenxBrainConfig, 'search'> | null | undefined,
   env: NodeJS.ProcessEnv = process.env,
 ): { mode: HnswIterativeScanMode; via: 'env' | 'config' | null } {
   const fromEnv = parseHnswIterativeScan(env[HNSW_ITERATIVE_SCAN_ENV]);
@@ -45,7 +45,7 @@ let resolved = new WeakMap<object, HnswIterativeScanMode>();
 const logged = new Set<HnswIterativeScanMode>();
 
 /** The first call for an engine decides for that engine; logs once per process per override mode. */
-export function resolveHnswIterativeScan(engine: object, cfg: Pick<GBrainConfig, 'search'> | null | undefined): HnswIterativeScanMode {
+export function resolveHnswIterativeScan(engine: object, cfg: Pick<TenxBrainConfig, 'search'> | null | undefined): HnswIterativeScanMode {
   const key = engineKey(engine);
   const known = resolved.get(key);
   if (known !== undefined) return known;
@@ -53,7 +53,7 @@ export function resolveHnswIterativeScan(engine: object, cfg: Pick<GBrainConfig,
   resolved.set(key, setting.mode);
   if (setting.via && setting.mode !== HNSW_ITERATIVE_SCAN_DEFAULT && !logged.has(setting.mode)) {
     logged.add(setting.mode);
-    console.error(`[gbrain] vector search uses hnsw.iterative_scan=${setting.mode} (${setting.via === 'env' ? HNSW_ITERATIVE_SCAN_ENV : HNSW_ITERATIVE_SCAN_KEY}); the default is ${HNSW_ITERATIVE_SCAN_DEFAULT}.`);
+    console.error(`[tenxbrain] vector search uses hnsw.iterative_scan=${setting.mode} (${setting.via === 'env' ? HNSW_ITERATIVE_SCAN_ENV : HNSW_ITERATIVE_SCAN_KEY}); the default is ${HNSW_ITERATIVE_SCAN_DEFAULT}.`);
   }
   return setting.mode;
 }

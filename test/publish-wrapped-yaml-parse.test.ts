@@ -1,5 +1,5 @@
 /**
- * gbrain publish refuses frontmatter that sits below other text. It used to decide "is this frontmatter" with a key-line
+ * tenxbrain publish refuses frontmatter that sits below other text. It used to decide "is this frontmatter" with a key-line
  * pattern, and every YAML key shape the pattern missed published its values. It now asks the YAML parser sync uses: a
  * wrapped block between two column-0 fences, or an unclosed one up to its first blank line, is refused when it parses as
  * a mapping or a sequence holding one, or when it fails to parse while holding a `key:` separator.
@@ -82,7 +82,7 @@ describe('pages that are not wrapped frontmatter still publish', () => {
     expect(makeShareable(`${FRONTMATTER}${BODY}`)).toBe(BODY.trim());
   });
 
-  test('a gbrain get guest page', () => {
+  test('a tenxbrain get guest page', () => {
     expect(makeShareable(`${guestWarningLine(GUEST)}\n${FRONTMATTER}${BODY}`)).toBe(BODY.trim());
   });
 });

@@ -52,7 +52,7 @@ function fakeGmail(account: string, world: { historyId: number; touch: boolean; 
   return withGoogleAccount(fetcher, account);
 }
 
-/** Every chunk embedded and no contextual mode recorded, as a `--no-embed` import followed by `gbrain embed` leaves a page. */
+/** Every chunk embedded and no contextual mode recorded, as a `--no-embed` import followed by `tenxbrain embed` leaves a page. */
 async function embedWithoutMode(engine: BrainEngine, sourceId: string) {
   const [{ dim }] = await engine.executeRaw<{ dim: number }>("SELECT atttypmod AS dim FROM pg_attribute WHERE attrelid='content_chunks'::regclass AND attname='embedding'");
   await engine.executeRaw('UPDATE content_chunks c SET embedding=$2::text::vector FROM pages p WHERE p.id=c.page_id AND p.source_id=$1',

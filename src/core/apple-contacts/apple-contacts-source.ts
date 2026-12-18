@@ -1,5 +1,5 @@
 /**
- * The apple-contacts source sweep (`sources.config.kind = 'apple-contacts'`): GBrain Helper's Contacts changes become
+ * The apple-contacts source sweep (`sources.config.kind = 'apple-contacts'`): TenxBrain Helper's Contacts changes become
  * owner-only contact pages under the source's contacts directory (default contacts/apple), one per contact, owned by its
  * id (`apple_contact_id`). Plan GST-3256, route contract with ALPH-138 (11-20).
  *
@@ -17,7 +17,7 @@
  * cursor is presented, so a held page is never re-sent); at the run's end the pending deletions pass the same floor
  * together, against the contacts the source owns, or stay pending and the run ends with apple_contacts_delete_floor. A
  * later upsert of a pending contact cancels its deletion; a complete snapshot settles them all.
- * GBRAIN_ALLOW_MASS_RECONCILE=1 takes a real large deletion through; it never applies to an empty snapshot or to every
+ * TENX_ALLOW_MASS_RECONCILE=1 takes a real large deletion through; it never applies to an empty snapshot or to every
  * contact the source owns.
  *
  * Identity (identity-match.ts) links a contact page to the one person page with the same email or phone; two or more
@@ -81,9 +81,9 @@ interface Summary extends PublishSummary { status: 'synced' | 'partial'; failedF
 
 function deleteFloor(sourceId: string, why: string, held = false): OperationError {
   return appleContactsError('apple_contacts_delete_floor',
-    `Apple Contacts source ${sourceId}: ${why} ${held ? 'No contact was deleted: the deletions are kept pending (gbrain sync status lists them) and apply on a later run once they are under the floor, or cancel when the contacts come back.'
+    `Apple Contacts source ${sourceId}: ${why} ${held ? 'No contact was deleted: the deletions are kept pending (tenxbrain sync status lists them) and apply on a later run once they are under the floor, or cancel when the contacts come back.'
       : 'Nothing was written and the saved cursor is unchanged.'} A revoked grant or a half-empty Contacts store cannot wipe the source.`,
-    `Check Contacts on the Mac (and that GBrain Helper can read it), then run gbrain sync --source ${sourceId} again. If the deletions are real, run it once with GBRAIN_ALLOW_MASS_RECONCILE=1 (it never lets an empty snapshot through).`);
+    `Check Contacts on the Mac (and that TenxBrain Helper can read it), then run tenxbrain sync --source ${sourceId} again. If the deletions are real, run it once with TENX_ALLOW_MASS_RECONCILE=1 (it never lets an empty snapshot through).`);
 }
 
 /** A failure that stops the whole run (the helper, the token, the floor, a shape drift, a cancel), never one contact. */
@@ -104,7 +104,7 @@ async function checkSnapshotFloor(sourceId: string, owned: number, live: number,
 export async function runAppleContactsSync(engine: BrainEngine, sourceId: string, cfg: AppleContactsSourceConfig, opts: SyncOpts, deps: AppleContactsSyncDeps = {}): Promise<SyncResult> {
   if ((opts as SyncOpts & { resetCheckpoint?: boolean }).resetCheckpoint) {
     throw new OperationError('invalid_params', '--reset-checkpoint does not apply to an Apple Contacts source.',
-      `Run gbrain sync --source ${sourceId} --full instead: it reads every contact from GBrain Helper again, under the delete floor.`);
+      `Run tenxbrain sync --source ${sourceId} --full instead: it reads every contact from TenxBrain Helper again, under the delete floor.`);
   }
   const result = await withConnectorSync(engine, sourceId, APPLE_CONTACTS_KIND, cfg, opts,
     async (managed, options) => options.dryRun ? connectorDryRunResult('Apple Contacts', sourceId) : runInner(engine, sourceId, cfg, options, managed, deps), pendingConnectorResult);
@@ -114,7 +114,7 @@ export async function runAppleContactsSync(engine: BrainEngine, sourceId: string
   try {
     const countryCode = parsePhoneCountryCode(await engine.getConfig(PHONE_COUNTRY_CODE_CONFIG_KEY).catch(() => null));
     const record = await runAppleContactsEnrichment(engine, sourceId, cfg, countryCode, { send: deps.enrichSend, now: deps.now });
-    if (record?.note) log('[apple-contacts] ' + sourceId + ': enrichment: ' + record.note + ': gbrain apple-contacts enrich status --source ' + sourceId);
+    if (record?.note) log('[apple-contacts] ' + sourceId + ': enrichment: ' + record.note + ': tenxbrain apple-contacts enrich status --source ' + sourceId);
   } catch (error) {
     if (runScoped(error)) throw error;
     log('[apple-contacts] ' + sourceId + ': enrichment did not run: ' + (error instanceof Error ? error.message : String(error)));
@@ -267,7 +267,7 @@ async function runInner(engine: BrainEngine, sourceId: string, cfg: AppleContact
     let meta = { nextCursor: null as string | null, more: true, full: false };
     for (let pages = 0; meta.more; pages++) {
       if (pages >= MAX_SNAPSHOT_PAGES) throw appleContactsError('apple_contacts_helper_error', `The Apple Contacts snapshot for ${sourceId} ran past ${MAX_SNAPSHOT_PAGES} pages. Nothing was written.`,
-        'Report this with gbrain doctor --json; the helper may be returning the same page again.');
+        'Report this with tenxbrain doctor --json; the helper may be returning the same page again.');
       const page = await helper.changes(cursor, signal);
       for (const item of page.items) items.set(item.id, item);
       meta = page.meta;
@@ -364,7 +364,7 @@ async function runInner(engine: BrainEngine, sourceId: string, cfg: AppleContact
     }
     await writeIdentityReviews(engine, sourceId, [...reviews.values()]);
     const waiting = [...reviews.values()].filter(r => !r.decided).length;
-    if (waiting) log(`[apple-contacts] ${sourceId}: ${waiting} contact(s) match two or more people and wait for the owner: gbrain sync status --source ${sourceId}`);
+    if (waiting) log(`[apple-contacts] ${sourceId}: ${waiting} contact(s) match two or more people and wait for the owner: tenxbrain sync status --source ${sourceId}`);
 
     // Person-page facts. A page another contact of this source already holds keeps its rows (first writer wins).
     const holderOf = new Map(Object.entries(holders));

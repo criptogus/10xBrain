@@ -5,11 +5,11 @@
  * SERIAL (own bun process), for two reasons:
  *
  *   1. No dir seam. Unlike every audit-writer.ts consumer, connection-audit
- *      does NOT honor GBRAIN_AUDIT_DIR and takes no path param — it resolves
- *      gbrainPath('audit') (GBRAIN_HOME-keyed) ONCE into a module-level
+ *      does NOT honor TENX_AUDIT_DIR and takes no path param — it resolves
+ *      tenxbrainPath('audit') (TENX_HOME-keyed) ONCE into a module-level
  *      `_auditDirCache` with no reset export. The first write in a process
  *      freezes the dir for every later caller, so this file needs its own
- *      process with one GBRAIN_HOME for the whole run (tests below share the
+ *      process with one TENX_HOME for the whole run (tests below share the
  *      module-scope HOME and run in declaration order on purpose).
  *   2. The ISO-week drift-guard tests mock the process clock via bun:test
  *      setSystemTime (process-global), because logConnectionEvent computes
@@ -46,10 +46,10 @@ import { computeIsoWeekFilename } from '../../src/core/audit/audit-writer.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 /** One home for the whole file — connection-audit freezes its dir on first use. */
-const HOME = mkdtempSync(join(tmpdir(), 'gbrain-connaudit-home-'));
-const AUDIT_DIR = join(HOME, '.gbrain', 'audit');
+const HOME = mkdtempSync(join(tmpdir(), 'tenxbrain-connaudit-home-'));
+const AUDIT_DIR = join(HOME, '.tenxbrain', 'audit');
 
-const env = { GBRAIN_HOME: HOME };
+const env = { TENX_HOME: HOME };
 
 function fileFor(d: Date): string {
   return join(AUDIT_DIR, computeIsoWeekFilename('connection-events', d));
@@ -246,10 +246,10 @@ describe('connection-audit — setAuditEnabled', () => {
   });
 });
 
-describe('connection-audit — audit dir follows GBRAIN_HOME', () => {
+describe('connection-audit — audit dir follows TENX_HOME', () => {
   test('a write after one under another home lands in the current home', async () => {
-    const other = mkdtempSync(join(tmpdir(), 'gbrain-connaudit-other-'));
-    await withEnv({ GBRAIN_HOME: other }, async () => {
+    const other = mkdtempSync(join(tmpdir(), 'tenxbrain-connaudit-other-'));
+    await withEnv({ TENX_HOME: other }, async () => {
       logConnectionEvent({ pool: 'ddl', op: 'acquire', caller: 'home.other' });
     });
     const now = new Date();
@@ -257,7 +257,7 @@ describe('connection-audit — audit dir follows GBRAIN_HOME', () => {
       logConnectionEvent({ pool: 'ddl', op: 'acquire', caller: 'home.current' });
     });
     expect(readLines(fileFor(now)).some(e => e.caller === 'home.current')).toBe(true);
-    expect(readLines(join(other, '.gbrain', 'audit', computeIsoWeekFilename('connection-events', now))).map(e => e.caller)).toEqual(['home.other']);
+    expect(readLines(join(other, '.tenxbrain', 'audit', computeIsoWeekFilename('connection-events', now))).map(e => e.caller)).toEqual(['home.other']);
   });
 });
 

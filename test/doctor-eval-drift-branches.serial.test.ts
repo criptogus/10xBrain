@@ -2,7 +2,7 @@
  * Pins the two degraded arms of `checkEvalDrift` (src/commands/doctor/checks/search-eval.ts)
  * that the PGLite-backed doctor tests can never reach from inside a source checkout:
  *
- *   (a) `resolveGbrainSourceRoot()` → null  (installed package / compiled binary):
+ *   (a) `resolvetenxbrainSourceRoot()` → null  (installed package / compiled binary):
  *       "Not applicable" — and the git probe is never attempted.
  *   (b) root present but `watchedFilesDrifted()` → null (git unavailable / not a
  *       work tree): "Could not probe" — the probe was attempted against that root.
@@ -16,13 +16,13 @@ import type { BrainEngine } from '../src/core/engine.ts';
 
 const real = await import('../src/core/eval/drift-watch.ts');
 
-const FAKE_ROOT = '/tmp/fake-gbrain-src-root';
+const FAKE_ROOT = '/tmp/fake-tenxbrain-src-root';
 let fakeRoot: string | null = null;
 let probedRoots: string[] = [];
 
 mock.module('../src/core/eval/drift-watch.ts', () => ({
   ...real,
-  resolveGbrainSourceRoot: (): string | null => fakeRoot,
+  resolvetenxbrainSourceRoot: (): string | null => fakeRoot,
   watchedFilesDrifted: (repoRoot: string): string[] | null => {
     probedRoots.push(repoRoot);
     return null;

@@ -3,15 +3,15 @@
  *
  *   - DATABASE_URL (the CI lane: a loopback server without TLS) still connects
  *     in plaintext, and the doctor finding reads ok.
- *   - GBRAIN_TEST_PG_TLS_REMOTE_URL: a TLS-enabled server reached through a
+ *   - TENX_TEST_PG_TLS_REMOTE_URL: a TLS-enabled server reached through a
  *     non-loopback address, with no sslmode in the URL. Both pool kinds connect
  *     encrypted (pg_stat_ssl.ssl = true).
- *   - GBRAIN_TEST_PG_PLAIN_REMOTE_URL: a server with ssl=off reached through a
+ *   - TENX_TEST_PG_PLAIN_REMOTE_URL: a server with ssl=off reached through a
  *     non-loopback address, no sslmode. connect() refuses with
  *     postgres_tls_required; the same URL plus sslmode=disable connects and the
  *     doctor finding warns; sslmode=prefer falls back to plaintext and the doctor
  *     says so.
- *   - GBRAIN_TEST_PG_TLS_POOLER_URL: a transaction pooler that takes TLS from the
+ *   - TENX_TEST_PG_TLS_POOLER_URL: a transaction pooler that takes TLS from the
  *     client and talks plaintext to the database. pg_stat_ssl reads unencrypted
  *     (the pooler's hop), and the doctor judges the client hop: ok, no fix.
  *
@@ -25,9 +25,9 @@ import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { postgresTlsCheck, postgresTlsEntry } from '../../src/commands/doctor/checks/postgres-tls.ts';
 
 const LOCAL = process.env.DATABASE_URL;
-const TLS_REMOTE = process.env.GBRAIN_TEST_PG_TLS_REMOTE_URL;
-const PLAIN_REMOTE = process.env.GBRAIN_TEST_PG_PLAIN_REMOTE_URL;
-const TLS_POOLER = process.env.GBRAIN_TEST_PG_TLS_POOLER_URL;
+const TLS_REMOTE = process.env.TENX_TEST_PG_TLS_REMOTE_URL;
+const PLAIN_REMOTE = process.env.TENX_TEST_PG_PLAIN_REMOTE_URL;
+const TLS_POOLER = process.env.TENX_TEST_PG_TLS_POOLER_URL;
 const SESSION_SSL = 'SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()';
 
 async function moduleSessionTls(url: string): Promise<{ ssl: boolean; version: string | null }> {

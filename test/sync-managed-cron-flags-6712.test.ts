@@ -1,5 +1,5 @@
 /**
- * #6712 PR 2: doctor's managed cron recipe (`gbrain sync --all --no-pull --hard-deadline 13m`) and the managed
+ * #6712 PR 2: doctor's managed cron recipe (`tenxbrain sync --all --no-pull --hard-deadline 13m`) and the managed
  * catch-up knobs `--no-bulk` / `--no-lanes` are never refused on a managed source, on any path a CLI sync takes:
  * the in-process run (single source and `--all`), the serve ladder's argv gate, and the PGLite owner lane (which
  * used to refuse `--no-lanes` / `--lanes N`; a PGLite owner runs no bulk lanes, so the CLI accepts and drops them).
@@ -19,13 +19,13 @@ import { parseDelegatedSyncArgs } from '../src/commands/sync-delegate.ts';
 import { parsePersistenceSyncArgs } from '../src/commands/sync-persistence-delegate.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-cron-flags-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-cron-flags-'));
 let engine: BrainEngine;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_BACKUP_CHECK: 'off', GBRAIN_SYNC_NO_EXTRACT_NUDGE: '1', OPENAI_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_BACKUP_CHECK: 'off', TENX_SYNC_NO_EXTRACT_NUDGE: '1', OPENAI_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 async function fixture(): Promise<string> {

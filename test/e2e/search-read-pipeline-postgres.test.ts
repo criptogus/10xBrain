@@ -3,7 +3,7 @@
  * direct (pipelining) pool too, so each scoped search read costs one round trip instead of two. The pooler case
  * (transaction_pipeline behind transaction-mode PgBouncer) is test/e2e/pgbouncer-transaction-pipeline-6930.test.ts.
  *
- * Reads the socket trace (GBRAIN_SQL_TRACE): a statement sent before BEGIN's answer arrived was pipelined, a client
+ * Reads the socket trace (TENX_SQL_TRACE): a statement sent before BEGIN's answer arrived was pipelined, a client
  * decision rather than a timing. Regression that fails it: the driver awaited BEGIN's answer before running the body.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -17,7 +17,7 @@ import { readSqlTrace, type StatementRecord } from '../helpers/statement-counter
 import { withEnv } from '../helpers/with-env.ts';
 
 const run = process.env.DATABASE_URL ? describe : describe.skip;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-search-read-pipeline-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-search-read-pipeline-'));
 const trace = join(dir, 'trace.jsonl');
 let databaseUrl = '';
 let close: () => Promise<void> = async () => {};
@@ -37,7 +37,7 @@ run('search read transactions pipeline their body behind BEGIN (direct pool)', (
 
   test('the title arm\'s settings and statement go out before BEGIN\'s answer, on BEGIN\'s connection', async () => {
     let rows = 0;
-    await withEnv({ GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'search-read-direct' }, async () => {
+    await withEnv({ TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'search-read-direct' }, async () => {
       const engine = new PostgresEngine();
       await engine.connect({ engine: 'postgres', database_url: databaseUrl, poolSize: 1 });
       try {

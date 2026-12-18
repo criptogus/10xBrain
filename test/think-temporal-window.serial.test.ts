@@ -137,9 +137,9 @@ describe('engine and gather enforcement', () => {
       await seed(`synthesis/floor-${i}`, 'quux previous synthesis', '2026-07-18T12:00:00Z');
     }
     await seed('test/default-excluded-floor', 'quux default excluded', '2026-07-18T12:00:00Z');
-    const prior = process.env.GBRAIN_SEARCH_EXCLUDE;
+    const prior = process.env.TENX_SEARCH_EXCLUDE;
     try {
-      process.env.GBRAIN_SEARCH_EXCLUDE = 'synthesis/';
+      process.env.TENX_SEARCH_EXCLUDE = 'synthesis/';
       const gathered = await runGather(engine, { question: 'unmatchedfloorquestion', window, remote: false });
       expect(gathered.warnings).not.toContain('GATHER_WINDOW_FLOOR_FAILED');
       expect(gathered.pages.map(page => page.slug)).toContain('reports/allowed-floor');
@@ -153,8 +153,8 @@ describe('engine and gather enforcement', () => {
       // This is search policy, not a global listing/visibility mutation.
       expect((await engine.listPages({ slugPrefix: 'synthesis/', limit: 100 })).length).toBe(51);
     } finally {
-      if (prior === undefined) delete process.env.GBRAIN_SEARCH_EXCLUDE;
-      else process.env.GBRAIN_SEARCH_EXCLUDE = prior;
+      if (prior === undefined) delete process.env.TENX_SEARCH_EXCLUDE;
+      else process.env.TENX_SEARCH_EXCLUDE = prior;
     }
   }, 60_000);
 });

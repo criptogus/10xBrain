@@ -26,9 +26,9 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: Array<{ name: string; engine: BrainEngine }> = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-7636-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-7636-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
-const ROLE = 'gbrain_fence_7636_' + randomUUID().replaceAll('-', '').slice(0, 12);
+const ROLE = 'tenxbrain_fence_7636_' + randomUUID().replaceAll('-', '').slice(0, 12);
 const LOOKUPS = ['persistence_brain', 'git_canonical_brain', 'sources', 'pages', 'persistence_requests', 'persistence_effects',
   'persistence_worktrees', 'persistence_source_bindings'];
 const UNREADABLE = /writer_coordinator_required: writer state is unreadable to this database role/;
@@ -38,7 +38,7 @@ const NOT_QUIESCED = /writer_not_quiesced/;
 const UPGRADE = /writer_upgrade_required/;
 const ROLLBACK = 'fence-probe-rollback';
 /** No persistence protocol declared (PGLite's engine declares protocol 2 for its own session). */
-const NO_PROTOCOL = { 'gbrain.persistence_protocol': '' };
+const NO_PROTOCOL = { 'tenxbrain.persistence_protocol': '' };
 
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -100,8 +100,8 @@ async function attempt(engine: BrainEngine, sql: string, params: unknown[] = [],
 
 const newPage = (source: string) => [`INSERT INTO pages(source_id,slug,type,title,compiled_truth) VALUES($1,$2,'note','Probe','body')`,
   [source, `notes/probe-${randomUUID().slice(0, 8)}`]] as [string, unknown[]];
-const coordinator = (sources: string[]) => ({ 'gbrain.write_sources': JSON.stringify(sources) });
-const QUIESCED = { 'gbrain.persistence_protocol': '2', 'gbrain.writer_quiesced': 'true' };
+const coordinator = (sources: string[]) => ({ 'tenxbrain.write_sources': JSON.stringify(sources) });
+const QUIESCED = { 'tenxbrain.persistence_protocol': '2', 'tenxbrain.writer_quiesced': 'true' };
 const ACTIVATE = 'UPDATE persistence_brain SET writer_protocol_floor=2 WHERE singleton=1';
 
 describe('owner behaviour is unchanged', () => {
@@ -117,7 +117,7 @@ describe('owner behaviour is unchanged', () => {
       expect(await attempt(engine, ...newPage('default'), { settings: coordinator(['default']) }), name).toBe('ok');
       expect(await attempt(engine, 'DELETE FROM pages WHERE id=$1', [pageId], { settings: coordinator(['default']) }), name).toBe('ok');
       expect(await attempt(engine, ...newPage('git-src'), { settings: coordinator(['git-src']) }), name).toMatch(GIT_PROTOCOL);
-      expect(await attempt(engine, ...newPage('git-src'), { settings: { ...coordinator(['git-src']), 'gbrain.git_protocol': '1' } }), name).toBe('ok');
+      expect(await attempt(engine, ...newPage('git-src'), { settings: { ...coordinator(['git-src']), 'tenxbrain.git_protocol': '1' } }), name).toBe('ok');
     }
   });
 
@@ -129,7 +129,7 @@ describe('owner behaviour is unchanged', () => {
       await singleton(engine, true, 2);
       expect(await attempt(engine, 'UPDATE persistence_effects SET updated_at=now() WHERE id=$1', [effectId], { settings: NO_PROTOCOL }), name).toMatch(UPGRADE);
       expect(await attempt(engine, 'UPDATE persistence_requests SET updated_at=now() WHERE id=$1::uuid', [requestId], { settings: NO_PROTOCOL }), name).toMatch(UPGRADE);
-      expect(await attempt(engine, 'UPDATE persistence_effects SET updated_at=now() WHERE id=$1', [effectId], { settings: { 'gbrain.persistence_protocol': '2' } }), name).toBe('ok');
+      expect(await attempt(engine, 'UPDATE persistence_effects SET updated_at=now() WHERE id=$1', [effectId], { settings: { 'tenxbrain.persistence_protocol': '2' } }), name).toBe('ok');
       await singleton(engine, false, 1);
       expect(await engine.executeRaw('SELECT strict_sources FROM git_canonical_brain'), name).toEqual([{ strict_sources: 1 }]);
       await engine.executeRaw(`INSERT INTO sources(id,name,config) VALUES('git-two','git-two','{"canonical":"git"}')`);
@@ -213,33 +213,33 @@ describe('owner behaviour is unchanged', () => {
     // The cascade to tags runs as their owner, so a deleted parent page still reads as a cascade, not as hidden state.
     expect(await attempt(engine, 'DELETE FROM pages WHERE id=$1', [pageId], { ...as, settings: coordinator(['default']) })).toBe('ok');
     expect(await attempt(engine, ...newPage('git-src'), { ...as, settings: coordinator(['git-src']) })).toMatch(GIT_PROTOCOL);
-    expect(await attempt(engine, ...newPage('git-src'), { ...as, settings: { ...coordinator(['git-src']), 'gbrain.git_protocol': '1' } })).toBe('ok');
+    expect(await attempt(engine, ...newPage('git-src'), { ...as, settings: { ...coordinator(['git-src']), 'tenxbrain.git_protocol': '1' } })).toBe('ok');
     await singleton(engine, true, 2);
     expect(await attempt(engine, 'UPDATE persistence_effects SET updated_at=now() WHERE id=$1', [effectId], { ...as, settings: NO_PROTOCOL })).toMatch(UPGRADE);
     expect(await attempt(engine, 'UPDATE persistence_requests SET updated_at=now() WHERE id=$1::uuid', [requestId], { ...as, settings: NO_PROTOCOL })).toMatch(UPGRADE);
   });
 
-  test('gbrain_require_managed_writer: a hidden persistence_brain no longer reads as an unmanaged brain', async () => {
+  test('tenxbrain_require_managed_writer: a hidden persistence_brain no longer reads as an unmanaged brain', async () => {
     await policies(['persistence_brain']);
     await singleton(engine, true, 1);
     expect(await attempt(engine, ...newPage('default'), as)).toMatch(UNREADABLE);
     expect(await attempt(engine, ...newPage('default'), { ...as, settings: coordinator(['default']) })).toMatch(UNREADABLE);
   });
 
-  test('gbrain_require_managed_writer: a hidden git_canonical_brain no longer switches the G7a fence off', async () => {
+  test('tenxbrain_require_managed_writer: a hidden git_canonical_brain no longer switches the G7a fence off', async () => {
     await policies(['git_canonical_brain']);
     await singleton(engine, true, 1);
     expect(await attempt(engine, ...newPage('git-src'), { ...as, settings: coordinator(['git-src']) })).toMatch(UNREADABLE);
-    expect(await attempt(engine, ...newPage('git-src'), { ...as, settings: { ...coordinator(['git-src']), 'gbrain.git_protocol': '1' } })).toBe('ok');
+    expect(await attempt(engine, ...newPage('git-src'), { ...as, settings: { ...coordinator(['git-src']), 'tenxbrain.git_protocol': '1' } })).toBe('ok');
   });
 
-  test('gbrain_require_managed_writer: a hidden git-canonical source no longer passes the G7a fence', async () => {
+  test('tenxbrain_require_managed_writer: a hidden git-canonical source no longer passes the G7a fence', async () => {
     await policies(['sources']);
     await singleton(engine, true, 1);
     expect(await attempt(engine, ...newPage('git-src'), { ...as, settings: coordinator(['git-src']) })).toMatch(UNREADABLE);
   });
 
-  test('gbrain_require_managed_writer: a page child whose page is hidden no longer reads as a cascaded delete', async () => {
+  test('tenxbrain_require_managed_writer: a page child whose page is hidden no longer reads as a cascaded delete', async () => {
     await policies(['pages']);
     await singleton(engine, true, 1);
     expect(await attempt(engine, 'DELETE FROM tags WHERE page_id=$1', [pageId], as)).toMatch(UNREADABLE);
@@ -249,7 +249,7 @@ describe('owner behaviour is unchanged', () => {
   // Value: protects=a page child moved off a page RLS hides is refused (the old-page lookup of an UPDATE); fails_when=the
   //   NOT FOUND check after the old_source lookup is dropped, so old_source stays NULL and the allowlist passes; why_new=only
   //   a DELETE (new-page lookup) was covered; seam=none; no_claim=timeline_entries and takes (same branch, tags stand in)
-  test('gbrain_require_managed_writer: moving a page child off a page row-level security hides is refused', async () => {
+  test('tenxbrain_require_managed_writer: moving a page child off a page row-level security hides is refused', async () => {
     await singleton(engine, false, 1);
     const [target] = await engine.executeRaw<{ id: number }>(`INSERT INTO pages(source_id,slug,type,title,compiled_truth)
       VALUES('default',$1,'note','Target','body') RETURNING id`, [`notes/target-${randomUUID().slice(0, 8)}`]);
@@ -270,7 +270,7 @@ describe('owner behaviour is unchanged', () => {
   // Value: protects=G7a counts both sources of a cross-source move, so a hidden git-canonical old source is refused;
   //   fails_when=the expected count CASE collapses to 1, letting a page leave a hidden git-canonical source without the git
   //   protocol; why_new=only single-source INSERTs were covered; seam=none; no_claim=the reverse move (same comparison)
-  test('gbrain_require_managed_writer: moving a page out of a git-canonical source row-level security hides is refused', async () => {
+  test('tenxbrain_require_managed_writer: moving a page out of a git-canonical source row-level security hides is refused', async () => {
     await singleton(engine, false, 1);
     const [moved] = await engine.executeRaw<{ id: number }>(`INSERT INTO pages(source_id,slug,type,title,compiled_truth)
       VALUES('git-src',$1,'note','Moved','body') RETURNING id`, [`notes/moved-${randomUUID().slice(0, 8)}`]);
@@ -288,14 +288,14 @@ describe('owner behaviour is unchanged', () => {
     }
   });
 
-  test('gbrain_guard_effect_protocol and gbrain_guard_request_protocol: a hidden floor no longer reads as no floor', async () => {
+  test('tenxbrain_guard_effect_protocol and tenxbrain_guard_request_protocol: a hidden floor no longer reads as no floor', async () => {
     await policies(['persistence_brain']);
     await singleton(engine, true, 2);
     expect(await attempt(engine, 'UPDATE persistence_effects SET updated_at=now() WHERE id=$1', [effectId], { ...as, settings: NO_PROTOCOL })).toMatch(UNREADABLE);
     expect(await attempt(engine, 'UPDATE persistence_requests SET updated_at=now() WHERE id=$1::uuid', [requestId], { ...as, settings: NO_PROTOCOL })).toMatch(UNREADABLE);
   });
 
-  test('gbrain_guard_protocol_activation: hidden pending requests no longer read as quiesced', async () => {
+  test('tenxbrain_guard_protocol_activation: hidden pending requests no longer read as quiesced', async () => {
     await policies(['persistence_requests']);
     await singleton(engine, true, 1);
     expect(await attempt(engine, ACTIVATE, [], { ...as, settings: QUIESCED })).toMatch(UNREADABLE);
@@ -305,7 +305,7 @@ describe('owner behaviour is unchanged', () => {
   // Value: protects=row-level security on any one of the five tables activation must see empty refuses it; fails_when=a
   //   table drops out of the row_security_active list, so activation reads that table filtered; why_new=RLS was on all five
   //   at once, so only the first operand was exercised; seam=none; no_claim=a policy that filters rows (RLS on, open policy)
-  test('gbrain_guard_protocol_activation: row-level security on any one table it must see empty refuses activation', async () => {
+  test('tenxbrain_guard_protocol_activation: row-level security on any one table it must see empty refuses activation', async () => {
     const watched = ['persistence_requests', 'persistence_effects', 'persistence_worktrees', 'persistence_source_bindings', 'sources'];
     await policies([]);
     await singleton(engine, true, 1);
@@ -322,7 +322,7 @@ describe('owner behaviour is unchanged', () => {
     }
   });
 
-  test('gbrain_count_git_canonical_sources: a recount over the sources RLS lets the role see is refused', async () => {
+  test('tenxbrain_count_git_canonical_sources: a recount over the sources RLS lets the role see is refused', async () => {
     await policies([], { sources: `id = 'scoped-src'` });
     await singleton(engine, false, 1);
     await engine.executeRaw(`INSERT INTO sources(id,name,config) VALUES('scoped-src','scoped-src','{"canonical":"git"}')`);

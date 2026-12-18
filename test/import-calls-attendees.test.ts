@@ -1,5 +1,5 @@
 /**
- * GST-2904 (GBRA-592, decisions K to O): `gbrain import --calls` keeps each call to the brain owner plus the teammates its
+ * GST-2904 (GBRA-592, decisions K to O): `tenxbrain import --calls` keeps each call to the brain owner plus the teammates its
  * header names, on a brain that serves two or more people, and imports open as before whenever an owner caller could
  * lose it (calls_not_scoped).
  *
@@ -23,7 +23,7 @@ import { runCallImport } from '../src/commands/import-calls.ts';
 import { callReadersFor, parseCallAttendees } from '../src/core/meetings/attendees.ts';
 import { callScopeGate, type UnboundStdio } from '../src/core/access/call-scope.ts';
 import { _resetCliExitVerdictForTests } from '../src/core/cli-force-exit.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -107,7 +107,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     let calls: string;
 
     async function remote(who: string, op: string, params: Record<string, unknown>, extra: Record<string, unknown> = {}): Promise<string> {
@@ -149,7 +149,7 @@ for (const kind of testBackends()) {
       tokens.qm = (await provider().exchangeClientCredentials(qm.clientId, qm.clientSecret ?? '')).access_token;
       await linkMember(engine, OWNER, 'qm', 'U0OWNEREXAMPLE');
       await setOwner(engine, OWNER);
-      calls = temp('gbrain-calls-attendees-');
+      calls = temp('tenxbrain-calls-attendees-');
       writeCalls(calls);
     }, 240_000);
     afterAll(async () => { await close?.(); }, 60_000);
@@ -189,7 +189,7 @@ for (const kind of testBackends()) {
     }, 240_000);
 
     test('a link out of a scoped call is hidden from a teammate who was not on it, and shown to an attendee and the owner', async () => {
-      const dir = temp('gbrain-calls-links-');
+      const dir = temp('tenxbrain-calls-links-');
       writeFileSync(join(dir, '2026-11-07 offer review.md'), 'Offer review\nAttendees: carol-example\n\ncarol-example: canaryoffer see [[people/dave-example]] for the reference check.\n');
       await dispatchToolCall(engine, 'put_page', { slug: 'people/dave-example', content: '---\ntype: person\ntitle: Dave Example\n---\n# Dave Example\n' }, { remote: false, sourceId: SRC });
       const doc = await importJson(engine, dir);
@@ -225,10 +225,10 @@ for (const kind of testBackends()) {
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
     const ids: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     let n = 0;
     let one: PGLiteEngine;
-    const fresh = () => { const d = temp('gbrain-calls-gate-'); writeCalls(d, ['2026-11-12 hiring debrief.md']); return d; };
+    const fresh = () => { const d = temp('tenxbrain-calls-gate-'); writeCalls(d, ['2026-11-12 hiring debrief.md']); return d; };
     const prefixOf = () => `company/calls`;
     async function importOnce(extra: string[] = [], unboundStdio = NO_STDIO): Promise<any> {
       n++;
@@ -282,7 +282,7 @@ for (const kind of testBackends()) {
       await setServesSince(new Date(Date.now() + 3600_000).toISOString());
       const doc = await importOnce();
       open(doc, 'unbound_readers');
-      expect(doc.notices[0].fix.command).toContain('gbrain auth rescope --token legacy-bot --member owner-example');
+      expect(doc.notices[0].fix.command).toContain('tenxbrain auth rescope --token legacy-bot --member owner-example');
       expect(doc.notices[0].why).toContain('token legacy-bot (grace)');
       __resetPrivateVisibilityCacheForTests();
       expect(await remote('legacy-bot', SLUG.debrief)).toContain('canaryhiringband');
@@ -304,10 +304,10 @@ for (const kind of testBackends()) {
 
     test('an unbound stdio connection in grace keeps the import open and still reads; bound by config it does not block', async () => {
       await setServesSince(new Date(Date.now() - 3600_000).toISOString());
-      const unbound = (): UnboundStdio[] => [{ harness: 'claude-code', name: 'gbrain', argv: ['gbrain', 'setup', 'claude-code'] }];
+      const unbound = (): UnboundStdio[] => [{ harness: 'claude-code', name: 'tenxbrain', argv: ['tenxbrain', 'setup', 'claude-code'] }];
       const doc = await importOnce([], unbound);
       open(doc, 'stdio_unbound');
-      expect(doc.notices[0].fix.command).toBe('gbrain setup claude-code --stdio-member owner-example');
+      expect(doc.notices[0].fix.command).toBe('tenxbrain setup claude-code --stdio-member owner-example');
       __resetPrivateVisibilityCacheForTests();
       expect((await dispatchToolCall(engine, 'get_page', { slug: SLUG.debrief }, { remote: true, transport: 'stdio', sourceId: SRC })).content.map(c => c.text).join('\n')).toContain('canaryhiringband');
       await engine.executeRaw("INSERT INTO config (key, value) VALUES ('mcp.stdio_member', $1)", [OWNER]);
@@ -321,12 +321,12 @@ for (const kind of testBackends()) {
       await clearOwner(engine);
       const unset = await importOnce();
       open(unset, 'owner_unset');
-      expect(unset.notices[0].fix.command).toBe("gbrain access owner set '<MEMBER>'");
+      expect(unset.notices[0].fix.command).toBe("tenxbrain access owner set '<MEMBER>'");
       await setOwner(engine, OWNER);
       await engine.executeRaw('UPDATE access_members SET disabled_at = now() WHERE id = $1', [OWNER]);
       const inactive = await importOnce();
       open(inactive, 'owner_inactive');
-      expect(inactive.notices[0].fix.command).toBe('gbrain access member enable owner-example');
+      expect(inactive.notices[0].fix.command).toBe('tenxbrain access member enable owner-example');
       await engine.executeRaw('UPDATE access_members SET disabled_at = NULL WHERE id = $1', [OWNER]);
     }, 120_000);
 
@@ -365,7 +365,7 @@ describe('call import keeps calls to their attendees (pglite, git-backed)', () =
   beforeAll(async () => { managed = new PGLiteEngine(); await managed.connect({}); await managed.initSchema(); }, 120_000);
   afterAll(async () => { await managed?.disconnect(); });
   test('the page file carries readable_by in the committed tree, and the guard is raised by the import even while the commit is queued', async () => {
-    const fixture = temp('gbrain-calls-repo-');
+    const fixture = temp('tenxbrain-calls-repo-');
     const brain = join(fixture, 'brain');
     const calls = join(fixture, 'calls');
     mkdirSync(brain);
@@ -375,7 +375,7 @@ describe('call import keeps calls to their attendees (pglite, git-backed)', () =
     await managed.setConfig('sync.repo_path', brain);
     for (const id of [OWNER, 'carol-example', 'alice-example']) await managed.executeRaw('INSERT INTO access_members (id) VALUES ($1)', [id]);
     await setOwner(managed, OWNER);
-    await withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
       startPersistenceConsumer(managed, { engine: 'pglite' });
       await new Promise(r => setTimeout(r, 50));
       await managed.executeRaw("UPDATE persistence_host_bindings SET git_durability='enabled'");

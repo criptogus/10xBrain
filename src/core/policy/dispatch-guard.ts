@@ -22,22 +22,22 @@ import { POLICY_EFFECTS } from './effects.ts';
 import type { PolicyQuery } from './evaluate.ts';
 import { APPROVAL_VALID_MS, claimApproval, createApprovalRequest, describeEffect, paramsDigest, type ApprovalBinding, type ApprovalRecord } from './approvals.ts';
 
-const SHOW: Action = { argv: ['gbrain', 'policy', 'show'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the policy agents are served, read-only.' };
+const SHOW: Action = { argv: ['tenxbrain', 'policy', 'show'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the policy agents are served, read-only.' };
 
 function policyDenied(op: string, effect: PolicyQuery, a: PolicyCheckAnswer): OperationError {
   return opError('policy_denied', `The user's agent policy denies ${describeEffect(effect)} (rule ${a.rule_id ?? 'none'}, ${a.scope} policy revision ${a.policy_revision ?? 'none'}), so ${op} did not run.`,
-    'Do not retry. Tell the user the policy refused it; only the owner can change the rule, with gbrain policy in their own terminal.',
+    'Do not retry. Tell the user the policy refused it; only the owner can change the rule, with tenxbrain policy in their own terminal.',
     { detail: `rule_id=${a.rule_id ?? ''}; policy_revision=${a.policy_revision ?? ''}`, retryable: false,
-      fix: { ...SHOW, user_message: `Your agent policy refused ${describeEffect(effect)} (rule ${a.rule_id}). To allow it, run gbrain policy allow ${effect.verb} in your own terminal; gbrain policy show lists the rules.` } });
+      fix: { ...SHOW, user_message: `Your agent policy refused ${describeEffect(effect)} (rule ${a.rule_id}). To allow it, run tenxbrain policy allow ${effect.verb} in your own terminal; tenxbrain policy show lists the rules.` } });
 }
 
 function approvalRequired(op: string, r: ApprovalRecord, a: PolicyCheckAnswer): OperationError {
   return opError('policy_approval_required', `The user's agent policy needs the owner's approval for ${describeEffect(r.effect)} (${a.decision === 'none' ? 'no policy is set' : `rule ${a.rule_id ?? 'none'}`}), so ${op} did not run. Approval request: ${r.id}.`,
     `Ask the user to approve it, then retry the same call with approval_id ${r.id} (CLI: --approval-id ${r.id}) within ${APPROVAL_VALID_MS / 60_000} minutes of their approval. Do not retry before they approve, and never replay it on your own. To make a retry after a lost response safe, give the approved call a request_id of your own (CLI: --request-id followed by a UUID you choose) and repeat it: the same request_id is answered without a second effect, any other is refused as a second use.`,
     { detail: `approval_id=${r.id}; rule_id=${a.rule_id ?? ''}; policy_revision=${a.policy_revision ?? ''}`, retryable: false,
-      fix: { argv: ['gbrain', 'policy', 'approve', r.id], consent: [], actor: 'user', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'policy', 'approve', r.id], consent: [], actor: 'user', requires_exclusive: false,
         why: `Only the owner approves an action: in their own terminal, or in the owner session (POST /admin/api/policy/approve). The approval covers this exact call once, for ${APPROVAL_VALID_MS / 60_000} minutes; then retry with approval_id ${r.id}.`,
-        user_message: `Your agent asked to run ${op} (${describeEffect(r.effect)}). To allow it once, run this in your own terminal: gbrain policy approve ${r.id}` } });
+        user_message: `Your agent asked to run ${op} (${describeEffect(r.effect)}). To allow it once, run this in your own terminal: tenxbrain policy approve ${r.id}` } });
 }
 
 /** Who executes the call: the stamped actor and the credential, so an approval never carries to another agent or key. */

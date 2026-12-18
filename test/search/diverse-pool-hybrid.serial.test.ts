@@ -3,7 +3,7 @@
  * with the knob set, the deduped pool holds one row per session, the reranker
  * reads at least N rows and every arm fetches at least N candidates; with it
  * off (every bundle) the pipeline is unchanged. Serial: it isolates
- * GBRAIN_HOME and stubs the process-wide gateway, as
+ * TENX_HOME and stubs the process-wide gateway, as
  * hybrid-reranker-integration.serial.test.ts does.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
@@ -22,7 +22,7 @@ const DIMS = 1536;
 const FAKE_EMB = Array.from({ length: DIMS }, (_, j) => (j === 0 ? 1 : 0.01));
 const SESSION = 'media/chat/2026-05-20-standup';
 let engine: PGLiteEngine;
-let prevGbrainHome: string | undefined;
+let prevtenxbrainHome: string | undefined;
 let isolatedHome: string;
 
 function rerankOpts(topNIn: number, seen: { docs: number }): SearchOpts {
@@ -39,9 +39,9 @@ function rerankOpts(topNIn: number, seen: { docs: number }): SearchOpts {
 }
 
 beforeAll(async () => {
-  prevGbrainHome = process.env.GBRAIN_HOME;
-  isolatedHome = mkdtempSync(join(tmpdir(), 'gbrain-diverse-pool-home-'));
-  process.env.GBRAIN_HOME = isolatedHome;
+  prevtenxbrainHome = process.env.TENX_HOME;
+  isolatedHome = mkdtempSync(join(tmpdir(), 'tenxbrain-diverse-pool-home-'));
+  process.env.TENX_HOME = isolatedHome;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -67,8 +67,8 @@ afterAll(async () => {
   __setEmbedTransportForTests(null);
   resetGateway();
   await engine.disconnect();
-  if (prevGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevGbrainHome;
+  if (prevtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevtenxbrainHome;
   rmSync(isolatedHome, { recursive: true, force: true });
 });
 

@@ -1,5 +1,5 @@
 /**
- * GBRA-161 PR 1a: `gbrain repair generations`, the preview-first undo and release path of the generation ledger. `--kind`
+ * GBRA-161 PR 1a: `tenxbrain repair generations`, the preview-first undo and release path of the generation ledger. `--kind`
  * names the ledger kind and `--mode` the operation (default restore); one selector (`--run`, `--since`, `--key`,
  * `--generation`, or `--held` for release-held) bounds the set.
  *
@@ -59,7 +59,7 @@ export function generationsSelectionArgv(selection: GenerationsSelection): strin
 /** The read-only preview a notice prints for a kind (and optionally one key): the restore window, or the held set. */
 export function generationsPreviewArgv(target: { kind: string; ownerKey?: string; sourceId?: string }, mode: GenerationMode = 'restore'): string[] {
   const useHeld = mode === 'release-held' || (mode === 'cleanup' && Boolean(generationAdapter(target.kind)?.fence));
-  return ['gbrain', 'repair', 'generations', '--kind', target.kind, '--mode', mode, ...(target.sourceId ? ['--source', target.sourceId] : []),
+  return ['tenxbrain', 'repair', 'generations', '--kind', target.kind, '--mode', mode, ...(target.sourceId ? ['--source', target.sourceId] : []),
     ...(target.ownerKey ? ['--key', target.ownerKey] : useHeld ? ['--held'] : ['--since', `${restoreDaysHint()}d`]), '--json'];
 }
 
@@ -71,14 +71,14 @@ const usage = (message: string, suggestion: string, selection: Partial<Generatio
 export function generationsSelectionRefusal(selection: Partial<GenerationsSelection>): OperationError | null {
   const kinds = generationKinds().join(', ');
   const example = (mode: 'restore' | 'release-held' = 'restore') => generationsPreviewArgv({ kind: selection.kind && generationAdapter(selection.kind) ? selection.kind : generationKinds()[0] ?? 'atom' }, mode).slice(0, -1).join(' ');
-  if (!selection.kind) return usage('gbrain repair generations needs --kind.', `Name the ledger kind (${kinds}), e.g. ${example()}.`, selection);
+  if (!selection.kind) return usage('tenxbrain repair generations needs --kind.', `Name the ledger kind (${kinds}), e.g. ${example()}.`, selection);
   if (!generationAdapter(selection.kind)) return usage(`--kind ${selection.kind} is not a generation kind this brain publishes (${kinds}).`, `Pass --kind ${generationKinds()[0] ?? 'atom'}.`, selection);
   if (!selection.mode || !GENERATION_MODES.includes(selection.mode)) {
     return usage(`--mode must be restore, release-held or cleanup (got "${selection.mode ?? ''}").`,
       'restore republishes the generation a key replaced; release-held publishes a held result once; cleanup lists pending members and orphan candidates.', selection);
   }
   if (!selection.run && !selection.since && !selection.key && selection.generation === undefined && !selection.held) {
-    return usage('gbrain repair generations needs a selector: --run, --since, --key, --generation or --held.', `Bound the set, e.g. ${example(selection.mode === 'release-held' ? 'release-held' : 'restore')}.`, selection);
+    return usage('tenxbrain repair generations needs a selector: --run, --since, --key, --generation or --held.', `Bound the set, e.g. ${example(selection.mode === 'release-held' ? 'release-held' : 'restore')}.`, selection);
   }
   const fenceCleanup = selection.mode === 'cleanup' && Boolean(generationAdapter(selection.kind)?.fence);
   if (selection.held && selection.mode !== 'release-held' && !fenceCleanup) return usage('--held selects held results, which only --mode release-held (or --mode cleanup for fence kinds) uses.', `Run ${example('release-held')}.`, selection);
@@ -251,7 +251,7 @@ async function hashParts(engine: BrainEngine, scope: RepairScope, selection: Gen
 }
 
 function previewCommand(scope: RepairScope, selection: GenerationsSelection): string {
-  return ['gbrain', 'repair', 'generations', ...(scope.source_ids.length === 1 ? ['--source', scope.source_ids[0]!] : []), ...generationsSelectionArgv(selection)].join(' ');
+  return ['tenxbrain', 'repair', 'generations', ...(scope.source_ids.length === 1 ? ['--source', scope.source_ids[0]!] : []), ...generationsSelectionArgv(selection)].join(' ');
 }
 
 function requireAdapter(selection: GenerationsSelection | undefined): { adapter: GenerationAdapter<unknown>; selection: GenerationsSelection } {
@@ -283,12 +283,12 @@ export const generationsRepair: RepairHandler = {
           class: entry.mode === 'cleanup' ? entry.state : entry.refused.length ? 'refused' : entry.mode, detail: describeEntry(entry) })) };
     }
     if (selection.mode === 'cleanup' && !adapter.publishesInPlace && !adapter.fence) {
-      throw new OperationError('invalid_params', `gbrain repair generations --mode cleanup only lists pending members and orphan candidates for --kind ${selection.kind}; there is nothing to apply.`,
+      throw new OperationError('invalid_params', `tenxbrain repair generations --mode cleanup only lists pending members and orphan candidates for --kind ${selection.kind}; there is nothing to apply.`,
         `Pending members resume on the next extraction run of their source. An orphan candidate is never retired automatically: show the user ${command} and delete one only if they decide to.`,
         'docs/guides/repair.md#generations');
     }
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair generations --apply applies only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair generations --apply applies only the set a preview printed.',
         `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`, 'docs/guides/repair.md#generations');
     }
     const approved = await loadApprovedSet<Approved>(engine, { command: 'generations', hash: opts.expect, previewCommand: command,
@@ -310,7 +310,7 @@ export const generationsRepair: RepairHandler = {
     const refused = (result.outcome_items ?? []).filter(item => item.outcome === 'refused');
     if (result.mode !== 'apply' || !refused.length || !opts.generations) return {};
     return { stopped: { reason: 'incomplete', message: `${refused.length} key(s) were refused and left unchanged: ${refused.map(item => item.reason).join('; ')}`,
-      fix: readFix('Previews the generations repair again, read-only.', { argv: ['gbrain', 'repair', 'generations', ...generationsSelectionArgv(opts.generations), '--json'] }) } };
+      fix: readFix('Previews the generations repair again, read-only.', { argv: ['tenxbrain', 'repair', 'generations', ...generationsSelectionArgv(opts.generations), '--json'] }) } };
   },
 };
 
@@ -339,7 +339,7 @@ async function applyEntry(ctx: OperationContext, adapter: GenerationAdapter<unkn
   let restored: Awaited<ReturnType<typeof restoreGeneration>>;
   if (await managedPersistenceEnabled(ctx.engine)) {
     if (!adapter.databaseOnly) {
-      return { applied: false, outcome: 'refused', reason: `${approved.owner_key}: a managed source restores retired atoms with gbrain repair atoms-restore; a generation restore here runs on unmanaged brains only` };
+      return { applied: false, outcome: 'refused', reason: `${approved.owner_key}: a managed source restores retired atoms with tenxbrain repair atoms-restore; a generation restore here runs on unmanaged brains only` };
     }
     restored = await submitManagedRestore(ctx.engine, adapter, key, approved);
   } else {
@@ -465,7 +465,7 @@ export async function prepareGenerationRestore(engine: BrainEngine, row: WriteRe
   const adapter = p?.key ? generationAdapter(p.key.kind) : undefined;
   if (!p || p.kind !== GENERATION_RESTORE_INTENT || row.authority.remote || !adapter?.databaseOnly || !p.approved || p.key!.sourceId !== row.source_id) {
     throw opError('permission_denied', 'Unsupported generation restore request.',
-      `Request ${row.request_id} in source ${row.source_id} is not a generation restore the trusted local writer admitted, so the coordinator refused it before any change. Restores run only from gbrain repair generations on the brain host.`);
+      `Request ${row.request_id} in source ${row.source_id} is not a generation restore the trusted local writer admitted, so the coordinator refused it before any change. Restores run only from tenxbrain repair generations on the brain host.`);
   }
   const key = p.key!;
   const approved = p.approved;

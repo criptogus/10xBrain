@@ -96,7 +96,7 @@ describe('fence_repair phase gates and budget', () => {
     expect(paused.status).toBe('skipped');
     expect(paused.details.reason).toBe('disabled');
     expect(paused.summary).toContain('nothing was repaired');
-    expect(paused.summary).toContain('gbrain config set fences.repair.enabled true');
+    expect(paused.summary).toContain('tenxbrain config set fences.repair.enabled true');
     expect(stub.plans).toHaveLength(0);
     expect(stub.applied).toHaveLength(0);
 
@@ -167,13 +167,13 @@ describe('fence_repair phase report', () => {
     expect(result.summary).toContain('3 still held (holder_unresolved 1, llm_disabled 1, missing_begin 1)');
     expect(result.summary).toContain('the oldest unresolved hold is 26 h old');
     expect(result.summary).toContain('Model (Tier 3) repair is off (fences.repair.llm false): 1 fence(s) wait for it');
-    expect(result.summary).toContain('gbrain config set fences.repair.llm true');
+    expect(result.summary).toContain('tenxbrain config set fences.repair.llm true');
     expect(result.summary).toContain('1 need a manual edit');
-    expect((result.details.fix as { argv?: string[] }).argv).toEqual(['gbrain', 'repair', 'fences']);
+    expect((result.details.fix as { argv?: string[] }).argv).toEqual(['tenxbrain', 'repair', 'fences']);
   });
 
   test('a stop other than the time budget reports warn with the kind fix', async () => {
-    const fix = { argv: ['gbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<n>'], consent: ['paid' as const], actor: 'user' as const, why: 'cap', requires_exclusive: false };
+    const fix = { argv: ['tenxbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<n>'], consent: ['paid' as const], actor: 'user' as const, why: 'cap', requires_exclusive: false };
     const stub = stubKind(3, { onApply: () => ({ stop: { reason: 'budget_exhausted', message: 'The daily fence repair cap is spent.', fix } }) });
     const result = await runFenceRepairPhase(engine, { dryRun: false, registry: [stub.spec] });
     expect(result.status).toBe('warn');
@@ -187,7 +187,7 @@ describe('fence_repair phase report', () => {
     const result = await runFenceRepairPhase(engine, { dryRun: false, registry: [failing.spec] });
     expect(result).toMatchObject({ status: 'warn', details: { reason: 'error', code: 'database_error' } });
     expect(JSON.stringify(result)).not.toContain('SENTINEL-CELL-VALUE');
-    expect(result.summary).toContain('gbrain repair fences');
+    expect(result.summary).toContain('tenxbrain repair fences');
 
     const controller = new AbortController();
     controller.abort();
@@ -224,7 +224,7 @@ describe('fence_repair scheduling lanes', () => {
   test('the maintenance job hands its deadline to the phase; a queued per-source payload drops it', async () => {
     const handlers = new Map<string, (job: unknown) => Promise<any>>();
     await registerBuiltinHandlers({ register(name: string, fn: (job: unknown) => Promise<any>) { handlers.set(name, fn); } } as never, engine);
-    const repoPath = mkdtempSync(join(tmpdir(), 'gbrain-fence-repair-maintenance-'));
+    const repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-fence-repair-maintenance-'));
     const startedAt = Date.now();
     const maintenance = await handlers.get('autopilot-global-maintenance')!({ id: 6188, data: { phases: ['fence_repair'], repoPath }, signal: undefined,
       deadlineAtMs: startedAt + 600_000 });

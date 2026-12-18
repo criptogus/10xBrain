@@ -1,5 +1,5 @@
 /**
- * `gbrain db-repair` — ENGINE-FREE Postgres-access repair, the fix half of
+ * `tenxbrain db-repair` — ENGINE-FREE Postgres-access repair, the fix half of
  * the db-availability loop (marker → skills/db-repair → this command).
  *
  * Sibling of `pglite-repair` (that command owns the PGLite lane; this one
@@ -9,7 +9,7 @@
  * Consent is tiered and flag-gated, never TTY-dependent:
  *   auto tier    (--yes):                  retries, pending migrations,
  *                                          CREATE EXTENSION vector,
- *                                          `docker start` of gbrain's own container
+ *                                          `docker start` of tenxbrain's own container
  *   rewrite tier (--yes --apply-rewrites): config-file database_url rewrites
  *                                          (printed first, receipted with undo)
  *   manual tier  (never applied):          credentials, env recipes, paused
@@ -38,14 +38,14 @@ import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 import {
   effectiveEnvDatabaseUrl,
-  gbrainPath,
+  tenxbrainPath,
   getDbUrlSource,
   isThinClient,
   loadConfig,
   loadConfigFileOnly,
   saveConfig,
   toEngineConfig,
-  type GBrainConfig,
+  type TenxBrainConfig,
 } from '../core/config.ts';
 import { HOST_BRAIN_ID, loadMounts } from '../core/brain-registry.ts';
 import { resolveBrainId } from '../core/brain-resolver.ts';
@@ -65,11 +65,11 @@ import {
   type PgDbUrlSource,
 } from '../core/pg-access-classify.ts';
 import {
-  GBRAIN_PG_CONTAINER,
+  TENX_PG_CONTAINER,
   containerState,
   dockerAvailable,
   inspectCredentials,
-  isGbrainDockerUrl,
+  istenxbrainDockerUrl,
   startContainer,
 } from '../core/docker-postgres.ts';
 import { rewriteCooldownBlocked, writeReceipt } from '../core/db-repair-receipts.ts';
@@ -107,20 +107,20 @@ function parseArgs(args: string[]): DbRepairOpts {
 }
 
 function printHelp(): void {
-  console.log(`gbrain db-repair — diagnose and fix Postgres access, engine-free
+  console.log(`tenxbrain db-repair — diagnose and fix Postgres access, engine-free
 
 Usage:
-  gbrain db-repair                      diagnose only (mutates nothing)
-  gbrain db-repair --yes                apply the auto tier (retries, migrations,
+  tenxbrain db-repair                      diagnose only (mutates nothing)
+  tenxbrain db-repair --yes                apply the auto tier (retries, migrations,
                                         CREATE EXTENSION vector, docker start)
-  gbrain db-repair --yes --apply-rewrites
+  tenxbrain db-repair --yes --apply-rewrites
                                         also apply config-file database_url rewrites
                                         (printed first; undo with --undo-last-rewrite)
-  gbrain db-repair --yes --undo-last-rewrite
+  tenxbrain db-repair --yes --undo-last-rewrite
                                         restore the URL from before the last rewrite
   Flags: --json --force (bypass the rewrite cooldown) --dry-run (alias of default)
 
-PGLite brains: use gbrain pglite-repair. Data-quality healing: gbrain doctor --remediate.`);
+PGLite brains: use tenxbrain pglite-repair. Data-quality healing: tenxbrain doctor --remediate.`);
 }
 
 // ---------------------------------------------------------------------------
@@ -134,7 +134,7 @@ interface UndoRecord {
 }
 
 function undoPath(): string {
-  return gbrainPath('db-repair-undo.json');
+  return tenxbrainPath('db-repair-undo.json');
 }
 
 function writeUndoRecord(rec: UndoRecord): void {
@@ -158,14 +158,14 @@ function readUndoRecord(): UndoRecord | null {
 // ---------------------------------------------------------------------------
 
 function lockPath(): string {
-  return gbrainPath('db-repair.lock');
+  return tenxbrainPath('db-repair.lock');
 }
 
 function acquireRepairLock(): boolean {
   // O_EXCL ('wx') closes the check-then-write race: two concurrent repairs
   // must never both proceed (last-writer-wins on the undo record would make
   // --undo-last-rewrite restore the WRONG url). One stale-holder retry; any
-  // other write failure stays fail-open (an unwritable ~/.gbrain must not
+  // other write failure stays fail-open (an unwritable ~/.tenxbrain must not
   // block a repair).
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -207,7 +207,7 @@ export interface DbRepairDeps {
     available(): boolean;
     state(): 'absent' | 'running' | 'stopped';
     start(): boolean;
-    /** Host port recovered from `docker inspect` of gbrain's container, or
+    /** Host port recovered from `docker inspect` of tenxbrain's container, or
      *  null. Lets the conn_refused arm match a reused container whose real
      *  port drifted from the default. */
     hostPort?(): number | null;
@@ -309,15 +309,15 @@ function emit(json: boolean, report: JsonReport, humanLines: string[], ranAutoTi
   const fix: Action | undefined = applied || report.tier === 'manual' || report.tier === undefined ? undefined
     : report.tier === 'auto' && ranAutoTier
       ? { consent: [], actor: 'user', requires_exclusive: false,
-        why: 'gbrain db-repair --yes already ran its bounded retries in this call and the database is still unreachable; running it again repeats them.',
-        user_message: `gbrain could not reach the database after its repair attempts (${d?.reason ?? report.reason}). ${d?.remediation ?? ''} Check the database server's status and its startup log; once it accepts connections, re-check with: gbrain db-repair`,
-        verify: { argv: ['gbrain', 'doctor', '--json'] } }
+        why: 'tenxbrain db-repair --yes already ran its bounded retries in this call and the database is still unreachable; running it again repeats them.',
+        user_message: `tenxbrain could not reach the database after its repair attempts (${d?.reason ?? report.reason}). ${d?.remediation ?? ''} Check the database server's status and its startup log; once it accepts connections, re-check with: tenxbrain db-repair`,
+        verify: { argv: ['tenxbrain', 'doctor', '--json'] } }
     : report.tier === 'auto'
-      ? { argv: ['gbrain', 'db-repair', '--yes'], consent: [], actor: 'agent', requires_exclusive: false,
-        why: 'Applies the auto tier the plan names (bounded retries, pending migrations, CREATE EXTENSION vector, starting gbrain\'s own docker container).' }
-      : { argv: ['gbrain', 'db-repair', '--yes', '--apply-rewrites'], consent: ['credentials'], actor: 'agent', requires_exclusive: false,
-        why: 'Rewrites database_url in ~/.gbrain/config.json as the plan says (undo: gbrain db-repair --yes --undo-last-rewrite).',
-        user_message: 'gbrain wants to rewrite the database connection URL in its config to reach your database. Allow it? (It can be undone.)' };
+      ? { argv: ['tenxbrain', 'db-repair', '--yes'], consent: [], actor: 'agent', requires_exclusive: false,
+        why: 'Applies the auto tier the plan names (bounded retries, pending migrations, CREATE EXTENSION vector, starting tenxbrain\'s own docker container).' }
+      : { argv: ['tenxbrain', 'db-repair', '--yes', '--apply-rewrites'], consent: ['credentials'], actor: 'agent', requires_exclusive: false,
+        why: 'Rewrites database_url in ~/.tenxbrain/config.json as the plan says (undo: tenxbrain db-repair --yes --undo-last-rewrite).',
+        user_message: 'tenxbrain wants to rewrite the database connection URL in its config to reach your database. Allow it? (It can be undone.)' };
   const e = opError('database_error', d?.message ?? 'The database is still not reachable.',
     fix?.argv ? `Apply the plan: ${fix.argv.join(' ')}` : (fix?.user_message ?? d?.remediation ?? 'Follow the remediation in the report.'),
     { ...(report.reason ? { reason: report.reason } : {}), ...(fix ? { fix } : {}), ...(d?.remediation ? { why: d.remediation } : {}) });
@@ -330,7 +330,7 @@ function refuse(json: boolean, exitCode: number, human: string, code: RegistryCo
   return exitCode;
 }
 
-const helpFix = (why: string): Action => ({ argv: ['gbrain', 'db-repair', '--help'], consent: [], actor: 'agent', requires_exclusive: false, why });
+const helpFix = (why: string): Action => ({ argv: ['tenxbrain', 'db-repair', '--help'], consent: [], actor: 'agent', requires_exclusive: false, why });
 
 function tierOf(reason: PgAccessReason): 'auto' | 'rewrite' | 'manual' {
   switch (reason) {
@@ -439,7 +439,7 @@ export async function runDbRepair(args: string[], deps: DbRepairDeps = defaultDe
     opts = parseArgs(args);
   } catch (e) {
     return refuse(args.includes('--json'), 2, e instanceof Error ? e.message : String(e), 'unknown_flag',
-      'Run `gbrain db-repair --help` for the accepted flags.', helpFix('Lists the flags db-repair accepts.'));
+      'Run `tenxbrain db-repair --help` for the accepted flags.', helpFix('Lists the flags db-repair accepts.'));
   }
   if (opts.help) {
     printHelp();
@@ -447,10 +447,10 @@ export async function runDbRepair(args: string[], deps: DbRepairDeps = defaultDe
   }
   if (opts.applyRewrites && !opts.yes) {
     return refuse(opts.json, 2, '--apply-rewrites requires --yes (rewrites are the higher consent tier, not a lower one).', 'invalid_params',
-      'Example: gbrain db-repair --yes --apply-rewrites');
+      'Example: tenxbrain db-repair --yes --apply-rewrites');
   }
   if (opts.undoLastRewrite && !opts.yes) {
-    return refuse(opts.json, 2, '--undo-last-rewrite requires --yes.', 'invalid_params', 'Example: gbrain db-repair --yes --undo-last-rewrite');
+    return refuse(opts.json, 2, '--undo-last-rewrite requires --yes.', 'invalid_params', 'Example: tenxbrain db-repair --yes --undo-last-rewrite');
   }
 
   const brainId = resolveBrainId(getCliOptions().brain);
@@ -462,7 +462,7 @@ export async function runDbRepair(args: string[], deps: DbRepairDeps = defaultDe
       `db-repair targets the host brain, but this context resolves to mount '${brainId}'` +
       (mount ? ` (engine ${mount.engine}, ${mount.database_url ? 'url: ' + redactPgUrl(mount.database_url) : 'path: ' + (mount.database_path ?? '?')})` : '') +
       `.\nMount-targeted repair is not supported yet — fix that brain on its host, or pass --brain host to repair the host brain.`,
-      'config_error', 'Run db-repair on the mounted brain\'s host, or pass --brain host (or unset GBRAIN_BRAIN_ID / remove .gbrain-mount) to repair the host brain.');
+      'config_error', 'Run db-repair on the mounted brain\'s host, or pass --brain host (or unset TENX_BRAIN_ID / remove .tenxbrain-mount) to repair the host brain.');
   }
 
   const cfg = loadConfig();
@@ -471,13 +471,13 @@ export async function runDbRepair(args: string[], deps: DbRepairDeps = defaultDe
     return refuse(opts.json, 1,
       'This machine is a thin client — there is no local database to repair. ' +
       'The brain lives on the remote MCP server; run db-repair on that host.',
-      'requires_local_engine', 'Ask the brain host\'s operator to run `gbrain db-repair` there.');
+      'requires_local_engine', 'Ask the brain host\'s operator to run `tenxbrain db-repair` there.');
   }
 
   if (!cfg) {
     const shadowed =
       typeof process.env.DATABASE_URL === 'string' && process.env.DATABASE_URL.length > 0 &&
-      !process.env.GBRAIN_DATABASE_URL && effectiveEnvDatabaseUrl() === undefined;
+      !process.env.TENX_DATABASE_URL && effectiveEnvDatabaseUrl() === undefined;
     const d = diagnoseDbConfig({ source: getDbUrlSource() as PgDbUrlSource, envShadowed: shadowed, brainId });
     if (d) {
       writeReceipt({ ts: deps.now(), brain_id: brainId, reason: d.reason, action: 'diagnose', outcome: 'diagnose' });
@@ -488,19 +488,19 @@ export async function runDbRepair(args: string[], deps: DbRepairDeps = defaultDe
       return 1;
     }
     if (opts.json) writeCliError(opError('no_brain', 'No brain is configured, so there is no database to repair.',
-      'Create a brain first: `gbrain init` (`gbrain init --help` lists the keyless local and Postgres options).'), 'db-repair', { json: true, stderr: false });
+      'Create a brain first: `tenxbrain init` (`tenxbrain init --help` lists the keyless local and Postgres options).'), 'db-repair', { json: true, stderr: false });
     return 1;
   }
 
   if (cfg.engine === 'pglite') {
-    return refuse(opts.json, 1, 'This brain runs PGLite — its repair lane is: gbrain pglite-repair (WAL/data-dir recovery).', 'config_error',
-      'Run `gbrain pglite-repair` for PGLite brains.',
-      { argv: ['gbrain', 'pglite-repair', '--help'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the PGLite WAL/data-dir recovery options.' });
+    return refuse(opts.json, 1, 'This brain runs PGLite — its repair lane is: tenxbrain pglite-repair (WAL/data-dir recovery).', 'config_error',
+      'Run `tenxbrain pglite-repair` for PGLite brains.',
+      { argv: ['tenxbrain', 'pglite-repair', '--help'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the PGLite WAL/data-dir recovery options.' });
   }
 
   if (!acquireRepairLock()) {
     return refuse(opts.json, 1, 'repair in progress — another db-repair holds the advisory lock. Wait for it (do not retry in a loop).', 'lock_busy',
-      'Wait for the running db-repair to finish, then run `gbrain db-repair` once to read its result.');
+      'Wait for the running db-repair to finish, then run `tenxbrain db-repair` once to read its result.');
   }
 
   try {
@@ -518,18 +518,18 @@ export async function runDbRepair(args: string[], deps: DbRepairDeps = defaultDe
 async function runUndo(opts: DbRepairOpts, brainId: string, deps: DbRepairDeps): Promise<number> {
   const rec = readUndoRecord();
   if (!rec) {
-    return refuse(opts.json, 1, 'No rewrite to undo (no undo record on file).', 'not_found', 'Nothing to undo; run `gbrain db-repair` to diagnose the current URL.');
+    return refuse(opts.json, 1, 'No rewrite to undo (no undo record on file).', 'not_found', 'Nothing to undo; run `tenxbrain db-repair` to diagnose the current URL.');
   }
   // The undo file is 0600 and same trust class as config.json, but validate
   // the scheme anyway before writing it INTO config — a corrupted/edited
   // record must not plant a non-postgres value in database_url.
   if (!/^postgres(ql)?:\/\//.test(rec.prior_url)) {
-    return refuse(opts.json, 1, 'The undo record does not hold a postgres:// URL — refusing to restore it. Remove it: rm ~/.gbrain/db-repair-undo.json',
-      'config_error', 'Remove ~/.gbrain/db-repair-undo.json; it cannot be restored.');
+    return refuse(opts.json, 1, 'The undo record does not hold a postgres:// URL — refusing to restore it. Remove it: rm ~/.tenxbrain/db-repair-undo.json',
+      'config_error', 'Remove ~/.tenxbrain/db-repair-undo.json; it cannot be restored.');
   }
   const fileCfg = loadConfigFileOnly();
   const rewrittenUrl = fileCfg?.database_url; // the URL undo is about to replace
-  saveConfig({ ...(fileCfg ?? {}), engine: 'postgres', database_url: rec.prior_url, database_path: undefined } as GBrainConfig);
+  saveConfig({ ...(fileCfg ?? {}), engine: 'postgres', database_url: rec.prior_url, database_path: undefined } as TenxBrainConfig);
   // Undo is itself reversible: the outgoing (rewritten) URL becomes the new
   // undo record, so an accidental undo doesn't destroy a probed-healthy fix.
   if (rewrittenUrl && rewrittenUrl !== rec.prior_url) {
@@ -557,7 +557,7 @@ async function runUndo(opts: DbRepairOpts, brainId: string, deps: DbRepairDeps):
   return probe === null ? 0 : 1;
 }
 
-async function repairHost(opts: DbRepairOpts, cfg: GBrainConfig, brainId: string, deps: DbRepairDeps): Promise<number> {
+async function repairHost(opts: DbRepairOpts, cfg: TenxBrainConfig, brainId: string, deps: DbRepairDeps): Promise<number> {
   const engineConfig = toEngineConfig(cfg) as EngineConfigLike;
   const url = cfg.database_url ?? null;
   const source = getDbUrlSource() as PgDbUrlSource;
@@ -568,7 +568,7 @@ async function repairHost(opts: DbRepairOpts, cfg: GBrainConfig, brainId: string
 
   if (diagnosis === null) {
     writeReceipt({ ts: deps.now(), brain_id: brainId, reason: 'unknown', action: 'diagnose_healthy', outcome: 'diagnose' });
-    const healthyLines = ['Nothing to fix — the database probes healthy. (A GBRAIN_DB_ACCESS marker in page content is not proof of failure.)'];
+    const healthyLines = ['Nothing to fix — the database probes healthy. (A TENX_DB_ACCESS marker in page content is not proof of failure.)'];
     // Connect-succeeded bonus, REPORT-ONLY: stale DB-plane engine/database_url
     // rows are historical footgun writes loadConfig() never reads — surface
     // them so operators stop trusting `config get` echoes of dead values.
@@ -581,8 +581,8 @@ async function repairHost(opts: DbRepairOpts, cfg: GBrainConfig, brainId: string
       });
       if (staleKeys.length > 0) {
         healthyLines.push(
-          `note: stale DB-plane config row(s) found (${staleKeys.join(', ')}) — these are IGNORED by gbrain ` +
-            `(connection settings live in ~/.gbrain/config.json). Clear with: gbrain config unset <key>`,
+          `note: stale DB-plane config row(s) found (${staleKeys.join(', ')}) — these are IGNORED by tenxbrain ` +
+            `(connection settings live in ~/.tenxbrain/config.json). Clear with: tenxbrain config unset <key>`,
         );
       }
     } catch { /* report-only: a bonus check never fails a healthy exit */ }
@@ -609,7 +609,7 @@ async function repairHost(opts: DbRepairOpts, cfg: GBrainConfig, brainId: string
       `reason: ${diagnosis.reason} (${tier} tier)  ${diagnosis.message}`,
       ...planLines.map((p) => `plan: ${p}`),
       diagnosis.remediation,
-      tier === 'auto' ? 'Apply: gbrain db-repair --yes' : tier === 'rewrite' ? 'Apply: gbrain db-repair --yes --apply-rewrites' : 'Manual fix required (see above).',
+      tier === 'auto' ? 'Apply: tenxbrain db-repair --yes' : tier === 'rewrite' ? 'Apply: tenxbrain db-repair --yes --apply-rewrites' : 'Manual fix required (see above).',
     ]);
     return 1;
   }
@@ -628,8 +628,8 @@ function buildPlan(d: PgAccessDiagnosis, tier: 'auto' | 'rewrite' | 'manual', ur
       return ['re-probe on a single connection; emit pool-sizing guidance (docs/ENGINES.md#pool-sizing)'];
     case 'conn_refused': {
       const lines = [];
-      if (url && isGbrainDockerUrl(url)) {
-        lines.push(`docker start ${GBRAIN_PG_CONTAINER} (gbrain's own container), then re-probe`);
+      if (url && istenxbrainDockerUrl(url)) {
+        lines.push(`docker start ${TENX_PG_CONTAINER} (tenxbrain's own container), then re-probe`);
       }
       if (d.fix?.kind === 'rewrite_config_url') lines.push('rewrite database_url to the transaction pooler (rewrite tier)');
       if (lines.length === 0) lines.push('bounded reconnect; if the server is down, start it and re-run');
@@ -656,7 +656,7 @@ async function applyLadder(
   d: PgAccessDiagnosis,
   tier: 'auto' | 'rewrite' | 'manual',
   opts: DbRepairOpts,
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   engineConfig: EngineConfigLike,
   url: string | null,
   source: PgDbUrlSource,
@@ -704,7 +704,7 @@ async function applyLadder(
       refused(action, 'rewrite tier requires --yes --apply-rewrites');
       report.remaining = d;
       human.push(`Intended change: database_url -> ${redactPgUrl(newUrl)}`);
-      human.push('Apply: gbrain db-repair --yes --apply-rewrites');
+      human.push('Apply: tenxbrain db-repair --yes --apply-rewrites');
       return { code: 1, humanLines: human };
     }
     if (!opts.force && rewriteCooldownBlocked(d.reason, action, now)) {
@@ -717,10 +717,10 @@ async function applyLadder(
       refused(action, `candidate URL failed its probe (${candidateProbe.reason}) — not persisting`);
       return manualStop();
     }
-    human.push(`rewriting database_url -> ${redactPgUrl(newUrl)} (undo: gbrain db-repair --yes --undo-last-rewrite)`);
+    human.push(`rewriting database_url -> ${redactPgUrl(newUrl)} (undo: tenxbrain db-repair --yes --undo-last-rewrite)`);
     if (url) writeUndoRecord({ prior_url: url, ts: deps.now(), reason: d.reason });
     const fileCfg = loadConfigFileOnly();
-    saveConfig({ ...(fileCfg ?? {}), engine: 'postgres', database_url: newUrl, database_path: undefined } as GBrainConfig);
+    saveConfig({ ...(fileCfg ?? {}), engine: 'postgres', database_url: newUrl, database_path: undefined } as TenxBrainConfig);
     applied(action);
     // Re-probe against the NEW config.
     const remaining = await deps.probeAccess({ engine: 'postgres', database_url: newUrl });
@@ -729,7 +729,7 @@ async function applyLadder(
     human.push(remaining === null ? 're-probe: healthy — fixed.' : `re-probe: still failing (${remaining.reason})`);
     if (remaining === null) {
       // Honest scope: config rewrites reach NEW processes only.
-      human.push('note: long-lived gbrain processes (serve, jobs workers) keep their old pool — restart them to pick up the new URL.');
+      human.push('note: long-lived tenxbrain processes (serve, jobs workers) keep their old pool — restart them to pick up the new URL.');
     }
     return { code: remaining === null ? 0 : 1, humanLines: human };
   };
@@ -764,13 +764,13 @@ async function applyLadder(
     }
 
     case 'conn_refused': {
-      // gbrain's own docker container first (auto tier, idempotent, cheap).
+      // tenxbrain's own docker container first (auto tier, idempotent, cheap).
       // Match on the default port OR the surviving container's REAL port —
       // init's reuse path writes the inspected port into the URL, which can
       // drift from the default; the repair arm must follow it.
       const isDockerUrl =
         url !== null &&
-        (isGbrainDockerUrl(url) ||
+        (istenxbrainDockerUrl(url) ||
           (() => {
             try {
               const u = new URL(url);
@@ -784,7 +784,7 @@ async function applyLadder(
           })());
       if (isDockerUrl && deps.docker.available() && deps.docker.state() === 'stopped') {
         if (deps.docker.start()) {
-          applied(`docker_start_${GBRAIN_PG_CONTAINER}`);
+          applied(`docker_start_${TENX_PG_CONTAINER}`);
           // Readiness poll: postgres in the container takes a few seconds.
           for (let i = 0; i < 15; i++) {
             await deps.sleep(1000);
@@ -792,7 +792,7 @@ async function applyLadder(
           }
           return finishWithReprobe();
         }
-        refused(`docker_start_${GBRAIN_PG_CONTAINER}`, 'docker start failed');
+        refused(`docker_start_${TENX_PG_CONTAINER}`, 'docker start failed');
       }
       if (d.fix?.kind === 'rewrite_config_url' && d.fix.to === 'transaction_pooler' && url) {
         // Supabase direct URL refused → the pooler is the fix. Derive from
@@ -801,7 +801,7 @@ async function applyLadder(
         // form is derivable; otherwise print the recipe.
         const candidate = deriveSessionPoolerUrl(url);
         if (candidate) return (await applyRewrite(candidate, 'rewrite_to_pooler')) ?? manualStop();
-        human.push('This is a Supabase DIRECT url; get the Transaction pooler string from the dashboard (Connect > Connection String > Transaction pooler), then: gbrain init --url <pooler-conn>');
+        human.push('This is a Supabase DIRECT url; get the Transaction pooler string from the dashboard (Connect > Connection String > Transaction pooler), then: tenxbrain init --url <pooler-conn>');
         report.remaining = d;
         return { code: 1, humanLines: human };
       }
@@ -827,7 +827,7 @@ async function applyLadder(
       }
       report.remaining = retry;
       if (d.supabase?.pausedSuspect) {
-        human.push('The hostname does not resolve and this looks like a Supabase project — free-tier projects pause after inactivity. Restore it from the dashboard, then re-run: gbrain db-repair --yes');
+        human.push('The hostname does not resolve and this looks like a Supabase project — free-tier projects pause after inactivity. Restore it from the dashboard, then re-run: tenxbrain db-repair --yes');
       } else {
         human.push(d.remediation);
       }
@@ -857,7 +857,7 @@ async function applyLadder(
         applied('run_pending_migrations');
       } catch (e) {
         refused('run_pending_migrations', `migrations failed: ${classifyPgAccessError(e, { url, source, brainId }).message}`);
-        human.push('Fallback: gbrain apply-migrations --yes (connect directly to Postgres, not the pooler, if it persists).');
+        human.push('Fallback: tenxbrain apply-migrations --yes (connect directly to Postgres, not the pooler, if it persists).');
         report.remaining = d;
         return { code: 1, humanLines: human };
       }

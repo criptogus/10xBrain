@@ -6,11 +6,11 @@
  * calls it yet for the imports, so a client's page and memory writes still stop at write admission
  * (persistence/admission-retry.ts), which opens a transaction, on `engine_capability_missing` reason `transactions`.
  * `snapshotStore` and `snapshotStatus` are the whole operations that are not imports: one copy of the whole brain at one
- * committed generation, and what became of it (store-snapshot.ts). Their caller is the shadow drill and `gbrain backup`.
+ * committed generation, and what became of it (store-snapshot.ts). Their caller is the shadow drill and `tenxbrain backup`.
  *
  * Only data crosses: an option that is a function (a coordinator `prepare` seam) refuses with
  * `engine_capability_missing`, and so does a caller that is not the trusted local CLI (a remote MCP caller of a second
- * `gbrain serve`), whose authority the owner would not see. File paths are sent absolute, because the owner has its own
+ * `tenxbrain serve`), whose authority the owner would not see. File paths are sent absolute, because the owner has its own
  * working directory.
  *
  * When the owner has gone and the engine registered an election rerun (client.ts `rejoin`), the operation waits for

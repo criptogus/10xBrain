@@ -23,7 +23,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -48,9 +48,9 @@ for (const kind of testBackends()) for (const managed of [false, true]) {
   describe('share: true about another member (' + kind + (managed ? ', managed' : '') + ', repo-less)', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-share-held-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-share-held-'));
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     async function call(who: string, op: string, params: Record<string, unknown>) {
       const out = await dispatchToolCall(engine, op, { ...params }, {
         remote: true, transport: 'http', auth: await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo, sourceId: SRC, takesHoldersAllowList: ['world'],
@@ -86,7 +86,7 @@ for (const kind of testBackends()) for (const managed of [false, true]) {
         await bindCredential(engine, { kind: 'client', id: c.clientId }, { member });
         tokens[name] = (await provider().exchangeClientCredentials(c.clientId, c.clientSecret ?? '')).access_token;
       }
-      if (managed) await withEnv({ GBRAIN_HOME: home }, async () => {
+      if (managed) await withEnv({ TENX_HOME: home }, async () => {
         await registerLocalWriter(engine, 'cli');
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       });

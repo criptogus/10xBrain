@@ -19,7 +19,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operations } from '../src/core/operations.ts';
 import type { OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { serializeMarkdown } from '../src/core/markdown.ts';
 
@@ -59,7 +59,7 @@ beforeEach(async () => {
   await (engine as any).db.exec('DELETE FROM eval_capture_failures');
 });
 
-function makeConfig(overrides: Partial<GBrainConfig['eval']> = {}): GBrainConfig {
+function makeConfig(overrides: Partial<TenxBrainConfig['eval']> = {}): TenxBrainConfig {
   return {
     engine: 'pglite',
     eval: { capture: true, scrub_pii: true, ...overrides },

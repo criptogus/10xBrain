@@ -42,7 +42,7 @@ export async function readExportPages(tx: BrainEngine, keys: ReadonlyArray<{ id:
     return { page: row.page, tags: row.tags };
   });
   const fenced = snapshots.flatMap(({ page }) => {
-    if (isSegmentedPage(page) || !(page.compiled_truth.includes('gbrain:facts:begin') || page.timeline.includes('gbrain:facts:begin'))) return [];
+    if (isSegmentedPage(page) || !(page.compiled_truth.includes('tenxbrain:facts:begin') || page.timeline.includes('tenxbrain:facts:begin'))) return [];
     const applicable = applicableWithdrawals(page.slug, withdrawals);
     return applicable.length ? [{ page, applicable }] : [];
   });

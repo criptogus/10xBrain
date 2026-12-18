@@ -27,15 +27,15 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
 });
 beforeEach(async () => {
   await resetPgliteState(engine);
   tmp = mkdtempSync(join(tmpdir(), 'gb-doctor-conn-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp;
-  delete process.env.GBRAIN_CONNECTOR_CHATGPT_COOKIE;
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp;
+  delete process.env.TENX_CONNECTOR_CHATGPT_COOKIE;
 });
 
 function saveCred(savedAt: string): void {
@@ -98,7 +98,7 @@ describe('connectorsHealthCheck', () => {
     const c = await connectorsHealthCheck(engine);
     expect(c.status).toBe('warn');
     expect(c.message).toContain('archive incomplete');
-    expect(c.fix?.argv).toEqual(['gbrain', 'connectors', 'sync', 'claude', '--full', '--source', 'default']);
+    expect(c.fix?.argv).toEqual(['tenxbrain', 'connectors', 'sync', 'claude', '--full', '--source', 'default']);
     expect(c.fix?.consent).toEqual(['credentials']);
 
     const lines: string[] = [];

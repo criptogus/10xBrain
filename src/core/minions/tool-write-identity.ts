@@ -13,7 +13,7 @@ export function retainToolWriteRequestId(input: unknown, jobId: number, messageI
   if (!isPersistenceIpcMutation(toolName.replace(/^brain_/, '')) || !input || typeof input !== 'object' || Array.isArray(input)) return;
   const params = input as Record<string, unknown>;
   if (params.request_id !== undefined || params.dry_run === true) return;
-  const hex = createHash('sha256').update(JSON.stringify(['gbrain-tool-write-v1', jobId, messageIdx, ordinal, toolUseId])).digest('hex');
+  const hex = createHash('sha256').update(JSON.stringify(['tenxbrain-tool-write-v1', jobId, messageIdx, ordinal, toolUseId])).digest('hex');
   // UUIDv8 uses the persisted execution coordinates as the application identity.
   params.request_id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${((parseInt(hex[16], 16) & 3) | 8).toString(16)}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
@@ -26,7 +26,7 @@ export function assertToolWriteCommitted(output: unknown, toolName: string): voi
   const error = opError(code, `Tool write ${output.request_id} is ${output.state}; inspect its durable receipt before retrying.`,
     pending ? `The tool write is accepted and still ${output.state}; read its receipt until it is terminal. Do not repeat the tool call: the same request id replays it.`
       : `The tool write ended ${output.state}; its receipt holds the recorded error. Read it before deciding whether a new write (with a new request id) is needed.`,
-    { fix: readFix(`Reads tool write ${output.request_id}'s durable receipt, read-only.`, { argv: ['gbrain', 'write-request', '--', output.request_id] }) });
+    { fix: readFix(`Reads tool write ${output.request_id}'s durable receipt, read-only.`, { argv: ['tenxbrain', 'write-request', '--', output.request_id] }) });
   error.writeRequest = output; error.writeError = code; throw error;
 }
 

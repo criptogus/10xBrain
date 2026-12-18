@@ -20,18 +20,18 @@ describe.skipIf(!databaseUrl)('sync lock overlap on Postgres', () => {
     assertSafeE2eDatabaseUrl(databaseUrl!);
     const count = Number(process.env.NUM_PARALLEL ?? 4);
     expect(Number.isInteger(count) && count >= 2 && count <= 32).toBe(true);
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-lock-test-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-lock-test-'));
     const repo = join(home, 'repo');
     mkdirSync(repo);
     const source = `lock-test-${crypto.randomUUID().slice(0, 8)}`;
-    const lockKey = `gbrain-sync:${source}`;
+    const lockKey = `tenxbrain-sync:${source}`;
     const sql = postgres(databaseUrl!, { max: 2, onnotice: () => {} });
     const children: ReturnType<typeof Bun.spawn>[] = [];
     let barrier: Awaited<ReturnType<typeof sql.reserve>> | undefined;
     const env = {
-      PATH: process.env.PATH!, HOME: home, GBRAIN_HOME: home,
-      DATABASE_URL: databaseUrl!, GBRAIN_DATABASE_URL: databaseUrl!,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_GITIGNORE: '1',
+      PATH: process.env.PATH!, HOME: home, TENX_HOME: home,
+      DATABASE_URL: databaseUrl!, TENX_DATABASE_URL: databaseUrl!,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_GITIGNORE: '1',
     };
     const spawn = (args: string[]) => {
       const proc = Bun.spawn([process.execPath, cli, ...args], {
@@ -52,8 +52,8 @@ describe.skipIf(!databaseUrl)('sync lock overlap on Postgres', () => {
       return result;
     };
     const locks = () => sql`
-      SELECT id, holder_pid, acquisition_token FROM gbrain_cycle_locks
-      WHERE id = ${lockKey} OR (holder_host = ${hostname()} AND holder_pid = ANY(${children.map(c => c.pid)}::int[]) AND id LIKE 'gbrain-%')
+      SELECT id, holder_pid, acquisition_token FROM tenxbrain_cycle_locks
+      WHERE id = ${lockKey} OR (holder_host = ${hostname()} AND holder_pid = ANY(${children.map(c => c.pid)}::int[]) AND id LIKE 'tenxbrain-%')
       ORDER BY id
     `;
     try {
@@ -123,11 +123,11 @@ describe.skipIf(!databaseUrl)('sync lock overlap on Postgres', () => {
         await barrier`ROLLBACK`;
         barrier.release();
       }
-      await sql`DELETE FROM gbrain_cycle_locks WHERE holder_host = ${hostname()} AND holder_pid = ANY(${children.map(c => c.pid)}::int[])`;
+      await sql`DELETE FROM tenxbrain_cycle_locks WHERE holder_host = ${hostname()} AND holder_pid = ANY(${children.map(c => c.pid)}::int[])`;
       // On a fresh database the CLI's init activates managed persistence, so
       // raw fixture cleanup must declare itself to the writer guard.
       await sql.begin(async tx => {
-        await tx`SELECT set_config('gbrain.topology_change', 'on', true), set_config('gbrain.write_sources', ${JSON.stringify([source])}, true)`;
+        await tx`SELECT set_config('tenxbrain.topology_change', 'on', true), set_config('tenxbrain.write_sources', ${JSON.stringify([source])}, true)`;
         await tx`DELETE FROM facts WHERE source_id = ${source}`;
         await tx`DELETE FROM sources WHERE id = ${source}`;
       });

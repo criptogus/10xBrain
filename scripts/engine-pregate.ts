@@ -1,27 +1,27 @@
 #!/usr/bin/env bun
 /**
  * Nightly engine pre-gate: a small, report-only check that each storage engine (PGLite, Postgres, Rust) still works
- * from a fresh `gbrain init`, so the counted engine-bench wave in gbrain-evals is never the first place a Rust engine
+ * from a fresh `tenxbrain init`, so the counted engine-bench wave in tenxbrain-evals is never the first place a Rust engine
  * break shows up. It sets no pass/fail threshold on quality; the workflow fails only when the Rust addon is missing or
  * this run did not build it.
  *
- * Per engine, from a fresh GBRAIN_HOME:
- *   1. `gbrain init` (`--pglite`, `--url <fresh database>` or `--rust`) with the init defaults and the local Ollama
+ * Per engine, from a fresh TENX_HOME:
+ *   1. `tenxbrain init` (`--pglite`, `--url <fresh database>` or `--rust`) with the init defaults and the local Ollama
  *      embedder (`--embedding-model ollama:all-minilm`). No config file is edited. When init refuses (master has no
  *      `--rust` yet), the engine's report holds the refusal and its other steps do not run. The steps below work
  *      whether or not init set up managed storage.
- *   2. Import smoke: `gbrain import` of test/fixtures/rust-cli-parity-brain, then `get`, `search` and `list`.
+ *   2. Import smoke: `tenxbrain import` of test/fixtures/rust-cli-parity-brain, then `get`, `search` and `list`.
  *   3. The 32 MEMORY_VERBS conformance checks of src/core/verbs/conformance.ts (8 tools/list checks and the 24 cases of
  *      conformance-fixtures.ts), run unchanged through runConformance, once
- *      over the CLI (`gbrain call <op> '<json>'`) and once over MCP (stdio `gbrain serve`). Each case is pass,
+ *      over the CLI (`tenxbrain call <op> '<json>'`) and once over MCP (stdio `tenxbrain serve`). Each case is pass,
  *      refuse (the call returned an error: its text is kept), differ (it answered, but not what the case expects),
  *      expected-difference (the one fence case written for remote callers, run over the trusted CLI) or skip.
  *   4. LongMemEval-S retrieval: a seeded stratified sample (default 8 per question type, 48 questions). Each question
  *      starts from the engine's freshly initialized brain (restored in place from a snapshot), imports its haystack
- *      sessions with `gbrain import`, and runs keyword, vector and hybrid search at top 5. P@5, R@5, MRR and nDCG@5 at session level, abstention
+ *      sessions with `tenxbrain import`, and runs keyword, vector and hybrid search at top 5. P@5, R@5, MRR and nDCG@5 at session level, abstention
  *      questions excluded, compared with scripts/engine-pregate-baseline.json. Report only.
  *
- * Reused from gbrain-evals (pass its checkout with --evals): eval/runner/metrics.ts (the cat13 and LongMemEval metric
+ * Reused from tenxbrain-evals (pass its checkout with --evals): eval/runner/metrics.ts (the cat13 and LongMemEval metric
  * primitives) and eval/runner/longmemeval-cache.ts (the content-addressed embedding cache). The sampling, session
  * rendering and per-question loop follow eval/runner/longmemeval.ts and eval/runner/engine-bench/lme-recall.ts.
  *
@@ -32,7 +32,7 @@
  * from a SQLite cache shared by every engine and kept between nights, and sends only misses to Ollama. The run
  * refuses an OLLAMA_BASE_URL that is not on this machine. No paid provider key is read or passed to any child.
  *
- *   bun scripts/engine-pregate.ts --evals <gbrain-evals checkout> [--pg-url <admin url>] [--dataset <path>]
+ *   bun scripts/engine-pregate.ts --evals <tenxbrain-evals checkout> [--pg-url <admin url>] [--dataset <path>]
  *     [--out <dir>] [--cache <path>] [--per-type 8] [--engines pglite,postgres,rust] [--write-baseline]
  */
 import { spawn } from 'node:child_process';
@@ -49,7 +49,7 @@ import { hybridSearch } from '../src/core/search/hybrid.ts';
 import { embedQuery } from '../src/core/embedding.ts';
 import { configureGateway } from '../src/core/ai/gateway.ts';
 import { buildGatewayConfig } from '../src/core/ai/build-gateway-config.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { runConformance, type ConformanceClient } from '../src/core/verbs/conformance.ts';
 import { CONFORMANCE_CASES } from '../src/core/verbs/conformance-fixtures.ts';
 import { detectAddonTarget } from '../src/core/rust-engine/addon-target.ts';
@@ -64,7 +64,7 @@ const EMBED_DIMS = 384;
 /** Seconds the embedding proxy keeps a connection open while it waits for Ollama. */
 export const PROXY_IDLE_S = 120;
 /** Environment names that could point the in-process embedding at another model or a paid provider. */
-export const PAID_ENV = /^GBRAIN_(EMBEDDING|CHAT|EXPANSION)_|_API_KEY$|_API_TOKEN$|_ACCESS_KEY|^AWS_|^AZURE_|^GOOGLE_APPLICATION_CREDENTIALS$/;
+export const PAID_ENV = /^TENX_(EMBEDDING|CHAT|EXPANSION)_|_API_KEY$|_API_TOKEN$|_ACCESS_KEY|^AWS_|^AZURE_|^GOOGLE_APPLICATION_CREDENTIALS$/;
 const TOP_K = 5;
 const ARMS = ['keyword', 'vector', 'hybrid'] as const;
 const ENGINES = ['pglite', 'postgres', 'rust'] as const;
@@ -77,7 +77,7 @@ export const LME_BUDGET_MS = 15 * 60_000;
 /** After this long, an engine that has not started is not run, so the report and the Rust check are written inside the 90-minute step. */
 export const RUN_BUDGET_MS = 60 * 60_000;
 /**
- * The run deadline, counted from the start of the run. Every gbrain call (init, the import smoke, both verb suites,
+ * The run deadline, counted from the start of the run. Every tenxbrain call (init, the import smoke, both verb suites,
  * the retrieval imports) and every question ends by it, so a run of slow calls that each stay under CALL_TIMEOUT_MS
  * can not use up the 90-minute step before the report and the Rust check are written.
  */
@@ -94,11 +94,11 @@ export const ADMIN_DDL_TIMEOUT_MS = 120_000;
 export const STORE_CLOSE_FAILED = 'store_close_failed';
 /** The error a database setup statement throws past ADMIN_DDL_TIMEOUT_MS; the engine's run stops on it, since every restore would wait the same. */
 export const ADMIN_DDL_TIMEOUT = 'admin_ddl_timeout';
-/** The error a gbrain call throws when it runs past CALL_TIMEOUT_MS and is killed; that engine's checks stop on it. */
+/** The error a tenxbrain call throws when it runs past CALL_TIMEOUT_MS and is killed; that engine's checks stop on it. */
 export const CLI_TIMEOUT = 'cli_timeout';
 /** How LongMemEval session pages are named. Part of the baseline key: a baseline taken with other names is not compared. */
 export const PAGE_NAMES = 'hashed-v1';
-/** SHA-256 of longmemeval_s_cleaned.json, the file every published LongMemEval-S run in gbrain-evals used. */
+/** SHA-256 of longmemeval_s_cleaned.json, the file every published LongMemEval-S run in tenxbrain-evals used. */
 const LME_S_SHA256 = 'd6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442';
 
 type Arm = (typeof ARMS)[number];
@@ -110,7 +110,7 @@ type CaseRow = { case: string; verb: string; status: 'pass' | 'refuse' | 'differ
 /** Whether init set up managed storage (a content root). Information only: engines differ here, pending a product decision. */
 export type ManagedStorage = { present: boolean; detail: string };
 
-/** The gbrain-evals modules this script reuses (both have no imports outside Bun and Node). */
+/** The tenxbrain-evals modules this script reuses (both have no imports outside Bun and Node). */
 interface EvalsModules {
   metrics: {
     uniqueInOrder(ids: readonly string[]): string[];
@@ -122,7 +122,7 @@ interface EvalsModules {
   cache: { EmbeddingCache: new (path: string, model: string) => EmbedCacheLike };
 }
 
-/** The part of gbrain-evals' EmbeddingCache this script uses. */
+/** The part of tenxbrain-evals' EmbeddingCache this script uses. */
 export interface EmbedCacheLike {
   get(text: string, inputType: 'query' | 'document'): number[] | null;
   put(text: string, vector: number[], inputType: 'query' | 'document'): void;
@@ -152,18 +152,18 @@ export interface Options {
 
 export function parseArgs(argv: string[], env: Record<string, string | undefined> = process.env): Options {
   const evals = flag(argv, '--evals');
-  if (!evals) throw new Error('--evals <gbrain-evals checkout> is required (metrics.ts and longmemeval-cache.ts come from it)');
+  if (!evals) throw new Error('--evals <tenxbrain-evals checkout> is required (metrics.ts and longmemeval-cache.ts come from it)');
   const engines = (flag(argv, '--engines') ?? ENGINES.join(',')).split(',').map(s => s.trim()).filter(Boolean);
   for (const e of engines) if (!(ENGINES as readonly string[]).includes(e)) throw new Error(`unknown engine ${e}; use ${ENGINES.join(',')}`);
   const target = detectAddonTarget();
-  const built = target ? join(REPO, 'rust/target/addon', `gbrain_engine.${target}.node`) : null;
-  const addon = env.GBRAIN_RUST_ENGINE_ADDON?.trim() || built;
+  const built = target ? join(REPO, 'rust/target/addon', `tenxbrain_engine.${target}.node`) : null;
+  const addon = env.TENX_RUST_ENGINE_ADDON?.trim() || built;
   return {
     evals: resolve(evals),
     pgUrl: flag(argv, '--pg-url') ?? env.ENGINE_PREGATE_PG_URL ?? null,
     dataset: resolve(flag(argv, '--dataset') ?? join(homedir(), 'datasets/longmemeval/longmemeval_s_cleaned.json')),
     out: resolve(flag(argv, '--out') ?? join(REPO, '.context/engine-pregate')),
-    cache: resolve(flag(argv, '--cache') ?? join(homedir(), '.cache/gbrain-engine-pregate/embed-all-minilm-384.sqlite')),
+    cache: resolve(flag(argv, '--cache') ?? join(homedir(), '.cache/tenxbrain-engine-pregate/embed-all-minilm-384.sqlite')),
     perType: Number(flag(argv, '--per-type') ?? 8),
     seed: Number(flag(argv, '--seed') ?? 42),
     engines: engines as EngineKind[],
@@ -186,19 +186,19 @@ export function localEndpoint(url: string): string {
 
 // ─── Child processes ───────────────────────────────────────────────
 
-/** A child environment built from nothing: no provider key, no DATABASE_URL, no inherited GBRAIN_* setting. */
+/** A child environment built from nothing: no provider key, no DATABASE_URL, no inherited TENX_* setting. */
 function childEnv(home: string, o: Options, rust: boolean, pgPassword?: string): Record<string, string> {
   return {
     PATH: process.env.PATH ?? '/usr/bin:/bin',
     HOME: home,
-    GBRAIN_HOME: home,
+    TENX_HOME: home,
     TZ: 'UTC',
     NO_COLOR: '1',
     OLLAMA_BASE_URL: o.ollamaUrl,
-    GBRAIN_SELF_UPGRADE_MODE: 'off',
-    GBRAIN_NO_ONBOARD_NUDGE: '1',
-    GBRAIN_SWEEP: '0',
-    ...(rust && o.addon ? { GBRAIN_RUST_ENGINE_ADDON: o.addon } : {}),
+    TENX_SELF_UPGRADE_MODE: 'off',
+    TENX_NO_ONBOARD_NUDGE: '1',
+    TENX_SWEEP: '0',
+    ...(rust && o.addon ? { TENX_RUST_ENGINE_ADDON: o.addon } : {}),
     // postgres.js takes a password the URL leaves out from PGPASSWORD, so it never appears in a child's argv or config.
     ...(pgPassword ? { PGPASSWORD: pgPassword } : {}),
   };
@@ -252,7 +252,7 @@ export function spawnBounded(argv: string[], label: string, o: { env: Record<str
 export const KILL_GRACE_MS = 5_000;
 
 /**
- * How long one gbrain call may take: CALL_TIMEOUT_MS, cut to what is left before the run deadline (a
+ * How long one tenxbrain call may take: CALL_TIMEOUT_MS, cut to what is left before the run deadline (a
  * performance.now() time). Past the deadline it throws `cli_timeout`, which stops that engine like a killed call does.
  */
 export function callBudgetMs(deadline: number, label: string, now = performance.now()): number {
@@ -262,7 +262,7 @@ export function callBudgetMs(deadline: number, label: string, now = performance.
 }
 
 function runCli(env: Record<string, string>, cwd: string, args: string[], deadline: number, signal?: AbortSignal): Promise<Run> {
-  const label = `gbrain ${args[0] === 'call' ? `call ${args[1]}` : args[0]}`;
+  const label = `tenxbrain ${args[0] === 'call' ? `call ${args[1]}` : args[0]}`;
   return spawnBounded([process.execPath, CLI, ...args], label, { env, cwd, signal, timeoutMs: callBudgetMs(deadline, label) });
 }
 
@@ -270,11 +270,11 @@ function parseJson(text: string): unknown {
   try { return JSON.parse(text); } catch { return undefined; }
 }
 
-/** The error a gbrain call printed: code and message from its JSON error body, else the last stderr lines. */
+/** The error a tenxbrain call printed: code and message from its JSON error body, else the last stderr lines. */
 export function errorText(r: { stdout: string; stderr: string; code?: number }): string {
   const body = parseJson(r.stdout.trim()) as { code?: string; error?: string; message?: string } | undefined;
   if (body && (body.code || body.error)) return `${body.code ?? body.error}: ${body.message ?? ''}`.trim();
-  const lines = r.stderr.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('[gbrain') && !l.startsWith('['));
+  const lines = r.stderr.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('[tenxbrain') && !l.startsWith('['));
   return (lines.slice(-3).join(' | ') || r.stdout.trim().slice(0, 300) || `exit ${r.code}`).slice(0, 500);
 }
 
@@ -289,15 +289,15 @@ export interface Brain {
   kind: EngineKind;
   home: string;
   env: Record<string, string>;
-  config: GBrainConfig & Record<string, unknown>;
+  config: TenxBrainConfig & Record<string, unknown>;
   /** The init command that made the brain. */
   init_path: string;
   init: Step;
   managed_storage?: ManagedStorage;
-  /** No embedding model: import runs with --no-embed (as gbrain asks) and only the keyword arm runs. */
+  /** No embedding model: import runs with --no-embed (as tenxbrain asks) and only the keyword arm runs. */
   keyless?: boolean;
   pgDatabase?: string;
-  /** The run deadline (a performance.now() time) every gbrain call on this brain ends by. */
+  /** The run deadline (a performance.now() time) every tenxbrain call on this brain ends by. */
   deadline: number;
 }
 
@@ -316,23 +316,23 @@ export function databaseUrlFor(serverUrl: string, database: string): { url: stri
 }
 
 /**
- * How a fresh Rust brain is made today. gbrain has no `init --rust`: a config.json with `"engine": "rust"` and an
+ * How a fresh Rust brain is made today. tenxbrain has no `init --rust`: a config.json with `"engine": "rust"` and an
  * absolute `database_path` selects the engine (a hand edit, docs/reference/engines-internals.md "The Rust engine shell"),
- * and `gbrain init` then keeps that brain and reports `engine: "rust"`. The store is created on the first open.
+ * and `tenxbrain init` then keeps that brain and reports `engine: "rust"`. The store is created on the first open.
  */
 export function rustInitPlan(home: string): { config: Record<string, unknown>; args: string[]; init_path: string } {
   return {
-    config: { engine: 'rust', database_path: join(home, '.gbrain', 'brain.rust'), embedding_model: EMBED_MODEL, embedding_dimensions: EMBED_DIMS },
+    config: { engine: 'rust', database_path: join(home, '.tenxbrain', 'brain.rust'), embedding_model: EMBED_MODEL, embedding_dimensions: EMBED_DIMS },
     args: ['init', '--non-interactive', '--json'],
-    init_path: 'config.json with engine "rust", then gbrain init',
+    init_path: 'config.json with engine "rust", then tenxbrain init',
   };
 }
 
-/** The init refusal when `gbrain init` did not keep the hand-written Rust config (another engine, a rewritten config). */
+/** The init refusal when `tenxbrain init` did not keep the hand-written Rust config (another engine, a rewritten config). */
 export function rustInitProblem(stdout: string, config: Record<string, unknown> | null, want: Record<string, unknown>): string | null {
   const body = parseJson(stdout.trim()) as { engine?: string } | undefined;
-  if (body?.engine !== 'rust') return `gbrain init reported engine ${JSON.stringify(body?.engine ?? null)}, not "rust"`;
-  if (config?.engine !== 'rust' || config.database_path !== want.database_path) return 'gbrain init rewrote the Rust config';
+  if (body?.engine !== 'rust') return `tenxbrain init reported engine ${JSON.stringify(body?.engine ?? null)}, not "rust"`;
+  if (config?.engine !== 'rust' || config.database_path !== want.database_path) return 'tenxbrain init rewrote the Rust config';
   return null;
 }
 
@@ -342,22 +342,22 @@ async function initBrain(kind: EngineKind, o: Options, work: string, admin: SQL 
   const pg = kind === 'postgres' && o.pgUrl ? databaseUrlFor(o.pgUrl, `pregate_${tag}_pg`) : null;
   const env = childEnv(home, o, kind === 'rust', pg?.password);
   const common = ['--non-interactive', '--embedding-model', EMBED_MODEL, '--json'];
-  const brain: Brain = { kind, home, env, config: {} as Brain['config'], init_path: 'gbrain init --pglite', init: { status: 'pass', detail: '' }, deadline };
+  const brain: Brain = { kind, home, env, config: {} as Brain['config'], init_path: 'tenxbrain init --pglite', init: { status: 'pass', detail: '' }, deadline };
   let r: Run;
   if (kind === 'postgres') {
     if (!admin || !pg) throw new Error('postgres needs --pg-url');
     brain.pgDatabase = `pregate_${tag}_pg`;
     await adminDdl(admin, `CREATE DATABASE "${brain.pgDatabase}"`, Math.min(ADMIN_DDL_TIMEOUT_MS, callBudgetMs(deadline, 'CREATE DATABASE')));
-    brain.init_path = 'gbrain init --url <fresh database>';
+    brain.init_path = 'tenxbrain init --url <fresh database>';
     r = await runCli(env, work, ['init', '--url', pg.url, ...common], deadline);
   } else if (kind === 'rust') {
     const plan = rustInitPlan(home);
     brain.init_path = plan.init_path;
-    mkdirSync(join(home, '.gbrain'), { recursive: true, mode: 0o700 });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(plan.config, null, 2) + '\n', { mode: 0o600 });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(plan.config, null, 2) + '\n', { mode: 0o600 });
     r = await runCli(env, work, plan.args, deadline);
     if (r.code === 0) {
-      const kept = existsSync(join(home, '.gbrain', 'config.json')) ? JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')) : null;
+      const kept = existsSync(join(home, '.tenxbrain', 'config.json')) ? JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')) : null;
       const problem = rustInitProblem(r.stdout, kept, plan.config);
       if (problem) { brain.init = { status: 'fail', detail: problem }; return brain; }
     }
@@ -373,7 +373,7 @@ async function initBrain(kind: EngineKind, o: Options, work: string, admin: SQL 
   brain.managed_storage = root && existsSync(root)
     ? { present: true, detail: `${content?.repository_kind ?? 'content root'} at <home>${root.slice(home.length)}` }
     : { present: false, detail: content?.repository_kind ?? 'init reported no content root' };
-  const configPath = join(home, '.gbrain', 'config.json');
+  const configPath = join(home, '.tenxbrain', 'config.json');
   brain.config = JSON.parse(readFileSync(configPath, 'utf8'));
   brain.keyless = brain.config.embedding_disabled === true;
   return brain;
@@ -412,7 +412,7 @@ async function importSmoke(b: Brain, work: string): Promise<ImportSmoke> {
 
 type CallRecord = { name: string; isError: boolean; text: string };
 
-/** Each `gbrain call` is one CLI process; isError is a non-zero exit or a JSON error body. */
+/** Each `tenxbrain call` is one CLI process; isError is a non-zero exit or a JSON error body. */
 function cliClient(b: Brain, work: string): ConformanceClient & { close(): Promise<void> } {
   let tools: Array<{ name: string; description?: string }> | null = null;
   return {
@@ -432,11 +432,11 @@ function cliClient(b: Brain, work: string): ConformanceClient & { close(): Promi
   };
 }
 
-/** One stdio `gbrain serve` per brain, as `gbrain protocol conformance` spawns it. */
+/** One stdio `tenxbrain serve` per brain, as `tenxbrain protocol conformance` spawns it. */
 async function mcpClient(b: Brain, work: string): Promise<ConformanceClient & { close(): Promise<void> }> {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
-  const client = new Client({ name: 'gbrain-engine-pregate', version: '1.0.0' }, { capabilities: {} });
+  const client = new Client({ name: 'tenxbrain-engine-pregate', version: '1.0.0' }, { capabilities: {} });
   const transport = new StdioClientTransport({ command: process.execPath, args: [CLI, 'serve'], env: b.env, cwd: work, stderr: 'ignore' });
   // Each request gets the same bound a CLI call has, cut to the run deadline; the SDK's request timeout becomes cli_timeout.
   const bounded = async <T>(label: string, call: (timeout: number) => Promise<T>): Promise<T> => {
@@ -580,7 +580,7 @@ interface Question {
   haystack_sessions: Turn[][];
 }
 
-/** mulberry32 and fnv1a as in gbrain-evals eval/runner/longmemeval.ts, so the same seed draws the same sample. */
+/** mulberry32 and fnv1a as in tenxbrain-evals eval/runner/longmemeval.ts, so the same seed draws the same sample. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -601,7 +601,7 @@ function fnv1a(s: string): number {
   return h >>> 0;
 }
 
-/** gbrain-evals stratifiedSample: N per question_type by a seeded Fisher-Yates shuffle per type, in dataset order. */
+/** tenxbrain-evals stratifiedSample: N per question_type by a seeded Fisher-Yates shuffle per type, in dataset order. */
 export function stratifiedSample<Q extends { question_type: string }>(questions: Q[], perType: number, seed: number): Q[] {
   const buckets: Record<string, Array<{ q: Q; idx: number }>> = {};
   questions.forEach((q, idx) => { (buckets[q.question_type] ??= []).push({ q, idx }); });
@@ -627,7 +627,7 @@ export function pageName(questionId: string, session: string): string {
   return 's' + createHash('sha256').update(`${questionId}\0${session}`).digest('hex').slice(0, 16);
 }
 
-/** One page per haystack session, rendered as gbrain-evals renderSession does, with no session id in the page. */
+/** One page per haystack session, rendered as tenxbrain-evals renderSession does, with no session id in the page. */
 export function sessionPages(q: Question): Array<{ slug: string; session: string; content: string }> {
   return q.haystack_sessions.map((turns, i) => {
     const session = q.haystack_session_ids?.[i] ?? `lme_${q.question_id}_${i}`;
@@ -642,7 +642,7 @@ const isAbs = (id: string) => id.includes('_abs');
 /**
  * A fresh store per question without a fresh init per question: the engine's freshly initialized home (and, for
  * Postgres, its database) is snapshotted once, and restored in place before each question, so the paths and the
- * directory stamps `gbrain init` recorded stay valid. Questions run one at a time.
+ * directory stamps `tenxbrain init` recorded stay valid. Questions run one at a time.
  */
 export interface Snapshot { restore(signal?: AbortSignal): Promise<void>; dispose(): Promise<void> }
 
@@ -758,12 +758,12 @@ export async function cleanup(what: string, step: () => Promise<unknown>, ms = C
   try { await withTimeout(Promise.resolve().then(step), ms, what); return null; } catch (e) { return `${what}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300); }
 }
 
-/** Why a question's error stops its engine's run: a store that may still be open, database setup or a gbrain call that timed out. */
+/** Why a question's error stops its engine's run: a store that may still be open, database setup or a tenxbrain call that timed out. */
 function stopCause(msg: string): string | undefined {
   if (msg.startsWith(STORE_CLOSE_FAILED)) return `its store did not close (${msg.slice(0, 300)}), so no restore runs over it`;
   if (msg.startsWith(ADMIN_DDL_TIMEOUT)) return `its database setup timed out (${msg.slice(0, 300)}), and every later restore would wait the same`;
   if (msg.startsWith(RESTORE_TIMEOUT)) return `its snapshot restore timed out (${msg.slice(0, 300)}), and every later restore would wait the same`;
-  if (msg.startsWith(CLI_TIMEOUT)) return `a gbrain call timed out (${msg.slice(0, 300)})`;
+  if (msg.startsWith(CLI_TIMEOUT)) return `a tenxbrain call timed out (${msg.slice(0, 300)})`;
   return undefined;
 }
 
@@ -815,7 +815,7 @@ export async function runQuestions<Q, R>(
 
 /** The engine config the brain's own config.json names, opened in this process for the search calls. */
 function engineConfigOf(b: Brain): EngineConfig {
-  const c = JSON.parse(readFileSync(join(b.home, '.gbrain', 'config.json'), 'utf8')) as Record<string, string>;
+  const c = JSON.parse(readFileSync(join(b.home, '.tenxbrain', 'config.json'), 'utf8')) as Record<string, string>;
   return b.kind === 'postgres' ? { engine: 'postgres', database_url: c.database_url, pool_max: 2 } : { engine: b.kind, database_path: c.database_path };
 }
 
@@ -841,8 +841,8 @@ export async function withStore<T>(engine: Pick<BrainEngine, 'connect' | 'discon
 }
 
 /**
- * One question: restore the fresh brain, import the question's haystack sessions with `gbrain import` and
- * `gbrain embed --stale` (the path a user takes), then run the three arms in process with the calls lme-recall.ts makes.
+ * One question: restore the fresh brain, import the question's haystack sessions with `tenxbrain import` and
+ * `tenxbrain embed --stale` (the path a user takes), then run the three arms in process with the calls lme-recall.ts makes.
  */
 async function lmeQuestion(b: Brain, snap: Snapshot, q: Question, work: string, m: EvalsModules['metrics'], signal: AbortSignal): Promise<QuestionRow> {
   const row: QuestionRow = { question_id: q.question_id, question_type: q.question_type, arms: {}, ms: { restore: 0, import: 0, embed: 0, search: 0 } };
@@ -860,17 +860,17 @@ async function lmeQuestion(b: Brain, snap: Snapshot, q: Question, work: string, 
   t = performance.now();
   const imp = await runCli(b.env, work, ['import', dir, ...(b.keyless ? ['--no-embed'] : []), '--json'], b.deadline, signal);
   row.ms.import = performance.now() - t;
-  if (isRefusal(imp)) throw new Error(`gbrain import: ${errorText(imp)}`);
+  if (isRefusal(imp)) throw new Error(`tenxbrain import: ${errorText(imp)}`);
   const impBody = parseJson(imp.stdout.trim()) as { imported?: number; errors?: number } | undefined;
   // One LongMemEval-S haystack lists a session id twice; both name one page, so count files, not sessions.
   const files = new Set(pages.map(p => p.slug)).size;
-  if ((impBody?.errors ?? 0) > 0 || impBody?.imported !== files) throw new Error(`gbrain import: ${impBody?.imported ?? '?'} of ${files} session pages imported, ${impBody?.errors ?? '?'} errors: ${errorText(imp)}`);
+  if ((impBody?.errors ?? 0) > 0 || impBody?.imported !== files) throw new Error(`tenxbrain import: ${impBody?.imported ?? '?'} of ${files} session pages imported, ${impBody?.errors ?? '?'} errors: ${errorText(imp)}`);
   // A managed brain's import writes pages and chunks; the vectors come from the embed pass, as on a user's brain.
   if (!b.keyless) {
     t = performance.now();
     const emb = await runCli(b.env, work, ['embed', '--stale', '--json'], b.deadline, signal);
     row.ms.embed = performance.now() - t;
-    if (isRefusal(emb)) throw new Error(`gbrain embed --stale: ${errorText(emb)}`);
+    if (isRefusal(emb)) throw new Error(`tenxbrain embed --stale: ${errorText(emb)}`);
   }
   const bySlug = new Map(pages.map(p => [p.slug, p.session]));
   const relevant = new Set(q.answer_session_ids);
@@ -928,12 +928,12 @@ export function meanMetrics(rows: QuestionRow[], arm: Arm): Metrics | undefined 
 
 async function lmeRetrieval(b: Brain, questions: Question[], admin: SQL | null, o: Options, work: string, mods: EvalsModules, log: (s: string) => void, budgetMs: number): Promise<LmeResult> {
   const t0 = performance.now();
-  // gbrain reads GBRAIN_HOME and OLLAMA_BASE_URL when it builds the gateway for the in-process query embedding.
-  process.env.GBRAIN_HOME = b.home;
+  // tenxbrain reads TENX_HOME and OLLAMA_BASE_URL when it builds the gateway for the in-process query embedding.
+  process.env.TENX_HOME = b.home;
   process.env.OLLAMA_BASE_URL = b.env.OLLAMA_BASE_URL;
   // The brain's database URL holds no password; the in-process search connection takes it from PGPASSWORD, as the children do.
   if (b.env.PGPASSWORD) process.env.PGPASSWORD = b.env.PGPASSWORD;
-  if (b.env.GBRAIN_RUST_ENGINE_ADDON) process.env.GBRAIN_RUST_ENGINE_ADDON = b.env.GBRAIN_RUST_ENGINE_ADDON;
+  if (b.env.TENX_RUST_ENGINE_ADDON) process.env.TENX_RUST_ENGINE_ADDON = b.env.TENX_RUST_ENGINE_ADDON;
   configureGateway(buildGatewayConfig(b.config));
   const snap = await snapshotBrain(b, admin);
   let run: { rows: QuestionRow[]; stopped?: string } = { rows: [] };
@@ -1052,7 +1052,7 @@ export function recordCacheRows(path: string, outputFile = process.env.GITHUB_OU
 
 /**
  * An OpenAI-compatible /v1/embeddings endpoint on loopback that answers from the shared embedding cache and sends
- * only misses to the local Ollama. Every gbrain child (init's embedding check, import, serve) and the in-process
+ * only misses to the local Ollama. Every tenxbrain child (init's embedding check, import, serve) and the in-process
  * query embedding go through it as OLLAMA_BASE_URL, so a text is embedded once across engines and nights.
  * Given the model's digest, it checks that digest before and after each miss batch and refuses the batch, caching
  * nothing, when the local model changed during the run: the cache namespace names that digest. It checks the whole
@@ -1121,8 +1121,8 @@ export function startEmbedProxy(ollamaUrl: string, cache: EmbedCacheLike, model?
 export type BaselineFile = { schema: string; recorded: Record<string, unknown>; sample: Record<string, unknown>; engines: Partial<Record<EngineKind, Partial<Record<Arm, Metrics>>>> };
 
 /**
- * Where the scratch brains go: outside any Git worktree. gbrain init refuses to create a content directory inside
- * another repository (local_conflict), and the report directory is inside the gbrain checkout in CI.
+ * Where the scratch brains go: outside any Git worktree. tenxbrain init refuses to create a content directory inside
+ * another repository (local_conflict), and the report directory is inside the tenxbrain checkout in CI.
  */
 export function workParent(env: Record<string, string | undefined> = process.env): string {
   return env.RUNNER_TEMP?.trim() || tmpdir();
@@ -1226,7 +1226,7 @@ export interface EngineReport {
 }
 
 /**
- * Runs each engine's checks in order. An error (a gbrain call past its timeout, a database statement past its bound)
+ * Runs each engine's checks in order. An error (a tenxbrain call past its timeout, a database statement past its bound)
  * stops that engine only: it is recorded as the engine's `error`, and the next engine and the report still run.
  */
 export async function checkEngines(kinds: readonly EngineKind[], check: (rep: EngineReport) => Promise<void>, log: (s: string) => void = () => {}): Promise<EngineReport[]> {
@@ -1321,10 +1321,10 @@ const fmt = (n: number | null | undefined) => (n === null || n === undefined || 
 const fmtDelta = (n: number | null) => (n === null ? 'no baseline' : (n >= 0 ? '+' : '') + n.toFixed(3));
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ').slice(0, 300);
 
-export function renderMarkdown(r: { started_at: string; gbrain: Record<string, unknown>; addon: Record<string, unknown>; embedding: Record<string, unknown>; sample: Record<string, unknown>; baseline?: { comparable: boolean; refused?: string }; engines: EngineReport[]; rust?: RustStatus; ms: number }): string {
+export function renderMarkdown(r: { started_at: string; tenxbrain: Record<string, unknown>; addon: Record<string, unknown>; embedding: Record<string, unknown>; sample: Record<string, unknown>; baseline?: { comparable: boolean; refused?: string }; engines: EngineReport[]; rust?: RustStatus; ms: number }): string {
   const L: string[] = [];
   L.push('# Engine pre-gate', '');
-  L.push(`Run ${r.started_at}, gbrain ${r.gbrain.version} at ${String(r.gbrain.commit).slice(0, 12)}, ${(r.ms / 60000).toFixed(1)} min. Report only: no quality threshold.`, '');
+  L.push(`Run ${r.started_at}, tenxbrain ${r.tenxbrain.version} at ${String(r.tenxbrain.commit).slice(0, 12)}, ${(r.ms / 60000).toFixed(1)} min. Report only: no quality threshold.`, '');
   L.push(`Rust addon: ${r.addon.present ? `present (${r.addon.path})` : '**missing**'}. Embedding: ${r.embedding.model}${r.embedding.digest ? ` (${String(r.embedding.digest).slice(0, 19)})` : ''}, ${r.embedding.cost}.`, '');
   if (r.rust?.status === 'fail' && r.rust.expected) L.push(`**${r.rust.expected}.** Rust engine: FAIL, so this run fails. ${cell(r.rust.detail)}`, '');
   else if (r.rust?.status === 'fail') L.push(`**Rust engine: FAIL.** ${cell(r.rust.detail)}. This run fails.`, '');
@@ -1445,7 +1445,7 @@ async function runInWork(o: Options, work: string, started: Date, t0: number, lo
   const sample = { per_type: o.perType, seed: o.seed, questions: questions.length, dataset_sha256: sha256, matches_published_sha256: sha256 === LME_S_SHA256, embedding: EMBED_MODEL, embedding_digest: embedDigest, embedding_dimensions: EMBED_DIMS, top_k: TOP_K, page_names: PAGE_NAMES };
   const baselineFile = existsSync(BASELINE) ? (JSON.parse(readFileSync(BASELINE, 'utf8')) as BaselineFile) : undefined;
   const baselineRefused = baselineMismatch(baselineFile?.sample, sample);
-  // Every gbrain call and question ends by this, so the report and the Rust check are written inside the step.
+  // Every tenxbrain call and question ends by this, so the report and the Rust check are written inside the step.
   const deadline = t0 + RUN_DEADLINE_MS;
   try {
     engines = await checkEngines(o.engines, async rep => {
@@ -1454,7 +1454,7 @@ async function runInWork(o: Options, work: string, started: Date, t0: number, lo
       if (kind === 'rust' && !o.addon) { rep.not_run_reason = 'the Rust addon is missing (build it with bun run rust:build)'; return; }
       if (performance.now() - t0 > RUN_BUDGET_MS) { rep.not_run_reason = `the run's ${RUN_BUDGET_MS / 60_000} min budget ran out before this engine started`; return; }
       try {
-        log(`${kind}: gbrain init`);
+        log(`${kind}: tenxbrain init`);
         const b = await initBrain(kind, o, work, admin, tag, deadline);
         rep.ran = true;
         rep.init_path = b.init_path;
@@ -1501,8 +1501,8 @@ async function runInWork(o: Options, work: string, started: Date, t0: number, lo
   const report = {
     schema: 'engine-pregate/1',
     started_at: started.toISOString(),
-    gbrain: { version: readFileSync(join(REPO, 'VERSION'), 'utf8').trim(), commit: git(['rev-parse', 'HEAD']) },
-    gbrain_evals: { commit: Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: o.evals }).stdout.toString().trim() || 'unknown', files: ['eval/runner/metrics.ts', 'eval/runner/longmemeval-cache.ts'] },
+    tenxbrain: { version: readFileSync(join(REPO, 'VERSION'), 'utf8').trim(), commit: git(['rev-parse', 'HEAD']) },
+    tenxbrain_evals: { commit: Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: o.evals }).stdout.toString().trim() || 'unknown', files: ['eval/runner/metrics.ts', 'eval/runner/longmemeval-cache.ts'] },
     addon: { present: !!o.addon, path: o.addon, target: detectAddonTarget() },
     embedding: { model: EMBED_MODEL, digest: embedDigest, dimensions: EMBED_DIMS, endpoint: `local Ollama at ${endpointLabel(ollamaUpstream)}`, cost: '$0 (local model, cached)', cache: { path: o.cache, ...cache.stats, sent_to_ollama: proxy.misses(), rows: cacheRows }, dimensions_seen: proxy.dims() },
     sample,
@@ -1518,7 +1518,7 @@ async function runInWork(o: Options, work: string, started: Date, t0: number, lo
   if (o.writeBaseline && complete.length === 0) log('baseline not written: no engine ran every question whole, without an error or an early stop');
   if (o.writeBaseline && complete.length > 0) {
     const baseline = nextBaseline(baselineFile,
-      { at: report.started_at, gbrain_version: report.gbrain.version, gbrain_commit: report.gbrain.commit },
+      { at: report.started_at, tenxbrain_version: report.tenxbrain.version, tenxbrain_commit: report.tenxbrain.commit },
       report.sample,
       Object.fromEntries(complete.map(e => [e.engine, e.lme!.arms])));
     writeFileSync(BASELINE, JSON.stringify(baseline, null, 2) + '\n');

@@ -20,7 +20,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -118,7 +118,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(who: string, op: string, params: Record<string, unknown>, ch: { header?: string; actor?: string } = {}): Promise<{ isError: boolean; text: string }> {
       const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
@@ -348,7 +348,7 @@ for (const kind of testBackends()) {
       const side = (o: Record<string, unknown>) => ({ slug: OPEN.slug, chunk_id: null, take_id: null, take_row_num: null, source_tier: 'curated', holder: null,
         effective_date: null, effective_date_source: null, ...o });
       const contradiction = { kind: 'intra_page_chunk_take', combined_score: 1, verdict: 'contradiction', severity: 'high', axis: 'harbor ledger', confidence: 0.9,
-        resolution_kind: 'manual_review', resolution_command: 'gbrain get notes/open-plan',
+        resolution_kind: 'manual_review', resolution_command: 'tenxbrain get notes/open-plan',
         a: side({ chunk_id: Number(chunk!.id), text: chunk!.chunk_text }),
         b: side({ take_id: Number(take!.id), take_row_num: Number(take!.row_num), holder: 'world', text: `Harbor ledger planning notes ${TAKE_DERIVED}` }) };
       await engine.writeContradictionsRun({ run_id: 'owner-only-run', judge_model: 'fixture', prompt_version: 'fixture', queries_evaluated: 1, queries_with_contradiction: 1,

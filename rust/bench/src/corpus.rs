@@ -1,4 +1,4 @@
-//! Reader for the `gbrain-bench-corpus/1` directory format (see the shared bake-off spec).
+//! Reader for the `tenxbrain-bench-corpus/1` directory format (see the shared bake-off spec).
 
 use crate::records::{Chunk, Page, DIMS};
 use serde::Deserialize;
@@ -44,7 +44,7 @@ impl Corpus {
             .map_err(|e| format!("cannot read {}/manifest.json: {e}", dir.display()))?;
         let manifest: Manifest =
             serde_json::from_str(&text).map_err(|e| format!("manifest.json: {e}"))?;
-        if manifest.format != "gbrain-bench-corpus/1" {
+        if manifest.format != "tenxbrain-bench-corpus/1" {
             return Err(format!("unsupported corpus format {}", manifest.format));
         }
         if manifest.dims != DIMS {

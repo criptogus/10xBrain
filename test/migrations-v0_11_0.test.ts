@@ -28,29 +28,29 @@ const {
 } = __testing;
 
 let tmp: string;
-let gbrainHome: string;
+let tenxbrainHome: string;
 let origHome: string | undefined;
-let origGbrainHome: string | undefined;
+let origtenxbrainHome: string | undefined;
 
 // HOME holds the host-agent scopes ($HOME/.claude, $HOME/.openclaw); the
-// gbrain home is a SEPARATE dir so every test also proves that migration
-// state follows GBRAIN_HOME, never $HOME/.gbrain (#5549).
+// tenxbrain home is a SEPARATE dir so every test also proves that migration
+// state follows TENX_HOME, never $HOME/.tenxbrain (#5549).
 beforeEach(() => {
   origHome = process.env.HOME;
-  origGbrainHome = process.env.GBRAIN_HOME;
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-v0_11_0-test-'));
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-v0_11_0-gbrain-home-'));
+  origtenxbrainHome = process.env.TENX_HOME;
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-v0_11_0-test-'));
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-v0_11_0-tenxbrain-home-'));
   process.env.HOME = tmp;
-  process.env.GBRAIN_HOME = gbrainHome;
+  process.env.TENX_HOME = tenxbrainHome;
 });
 
 afterEach(() => {
   if (origHome === undefined) delete process.env.HOME;
   else process.env.HOME = origHome;
-  if (origGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = origGbrainHome;
+  if (origtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = origtenxbrainHome;
   try { rmSync(tmp, { recursive: true, force: true }); } catch { /* best-effort */ }
-  try { rmSync(gbrainHome, { recursive: true, force: true }); } catch { /* best-effort */ }
+  try { rmSync(tenxbrainHome, { recursive: true, force: true }); } catch { /* best-effort */ }
 });
 
 function writeAgentsMd(dir: string, body: string) {
@@ -148,8 +148,8 @@ describe('AGENTS.md marker injection', () => {
   });
 });
 
-describe('cron manifest rewrite — gbrain builtins only', () => {
-  test('rewrites `agentTurn` entries whose skill is a gbrain builtin', () => {
+describe('cron manifest rewrite — tenxbrain builtins only', () => {
+  test('rewrites `agentTurn` entries whose skill is a tenxbrain builtin', () => {
     const dir = join(tmp, '.claude');
     const path = writeCronJson(dir, [
       { schedule: '*/5 * * * *', kind: 'agentTurn', skill: 'extract' },
@@ -162,10 +162,10 @@ describe('cron manifest rewrite — gbrain builtins only', () => {
 
     const after = JSON.parse(readFileSync(path, 'utf-8'));
     expect(after.jobs[0].kind).toBe('shell');
-    expect(after.jobs[0].cmd).toContain('gbrain jobs submit extract');
-    expect(after.jobs[0]._gbrain_migrated_by).toBe('v0.11.0');
+    expect(after.jobs[0].cmd).toContain('tenxbrain jobs submit extract');
+    expect(after.jobs[0]._tenxbrain_migrated_by).toBe('v0.11.0');
     expect(after.jobs[1].kind).toBe('shell');
-    expect(after.jobs[1].cmd).toContain('gbrain jobs submit backlinks');
+    expect(after.jobs[1].cmd).toContain('tenxbrain jobs submit backlinks');
   });
 
   test('emits JSONL TODO for non-builtin handlers (ea-inbox-sweep etc.)', () => {
@@ -270,26 +270,26 @@ describe('cron manifest rewrite — gbrain builtins only', () => {
   });
 });
 
-describe('GBRAIN_HOME resolution (#5549)', () => {
-  test('pending-host-work.jsonl lands under GBRAIN_HOME, not $HOME/.gbrain', () => {
+describe('TENX_HOME resolution (#5549)', () => {
+  test('pending-host-work.jsonl lands under TENX_HOME, not $HOME/.tenxbrain', () => {
     const path = writeCronJson(join(tmp, '.claude'), [
       { schedule: '0 */30 * * *', kind: 'agentTurn', skill: 'ea-inbox-sweep' },
     ]);
     rewriteCronManifest(path, DEFAULT_OPTS);
 
-    const expected = join(gbrainHome, '.gbrain', 'migrations', 'pending-host-work.jsonl');
+    const expected = join(tenxbrainHome, '.tenxbrain', 'migrations', 'pending-host-work.jsonl');
     expect(existsSync(expected)).toBe(true);
     expect(readFileSync(expected, 'utf-8')).toContain('ea-inbox-sweep');
-    expect(existsSync(join(tmp, '.gbrain'))).toBe(false);
+    expect(existsSync(join(tmp, '.tenxbrain'))).toBe(false);
   });
 
-  test('engine detection reads config.json from GBRAIN_HOME', () => {
-    // Only the GBRAIN_HOME brain is PGLite; $HOME/.gbrain says postgres.
+  test('engine detection reads config.json from TENX_HOME', () => {
+    // Only the TENX_HOME brain is PGLite; $HOME/.tenxbrain says postgres.
     // A PGLite brain needs --follow on rewritten builtin cron entries.
-    mkdirSync(join(gbrainHome, '.gbrain'), { recursive: true });
-    writeFileSync(join(gbrainHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres' }));
+    mkdirSync(join(tenxbrainHome, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tenxbrainHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres' }));
 
     const path = writeCronJson(join(tmp, '.claude'), [
       { schedule: '*/5 * * * *', kind: 'agentTurn', skill: 'sync' },

@@ -1,7 +1,7 @@
 /**
  * GST-5927 security boundary: get_stats over the live PGLite persistence IPC
  * socket is admitted for the trusted unrestricted local CLI (read scope,
- * sourceIds: ['*']) so `gbrain stats` never fails pglite_busy beside a live
+ * sourceIds: ['*']) so `tenxbrain stats` never fails pglite_busy beside a live
  * serve, while untrusted stdio registrations and restricted local_cli grants
  * remain refused with permission_denied.
  */
@@ -32,9 +32,9 @@ let cliReg: LocalRegistration;
 let stdioReg: LocalRegistration;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-gst5927-sec-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst5927-sec-'));
   const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
-  await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     engine = new PGLiteEngine();
     await engine.connect(config);
     await engine.initSchema();

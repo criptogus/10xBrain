@@ -1,14 +1,14 @@
-# Test audit — lane `seams` (gbrain @ 2ede415, v0.59.11.0)
+# Test audit — lane `seams` (10xbrain @ 2ede415, v0.59.11.0)
 
 Read-only discovery. Every probe edit was reverted with `git checkout -- .`; `git status --short` is empty at the end. Nothing was committed or pushed.
 
-Method: openclaw `test-audit` skill (evidence fields per candidate), gbrain `AGENTS.md`/`CLAUDE.md`, and `docs/TESTING.md` "Coverage responsibilities before consolidation". Cost comes from `scripts/ubicloud/weights.json` (ms per file per lane). Scratch artifacts sit next to this report: `seam-callers.tsv`, `test-only-exports.tsv`, `unreachable.tsv`, `dead-modules.txt`, `dead-tests.txt`, `bundled-src.txt`, plus the scripts `dead-exports.ts`, `reach.ts` and `modtable.py`.
+Method: openclaw `test-audit` skill (evidence fields per candidate), 10xbrain `AGENTS.md`/`CLAUDE.md`, and `docs/TESTING.md` "Coverage responsibilities before consolidation". Cost comes from `scripts/ubicloud/weights.json` (ms per file per lane). Scratch artifacts sit next to this report: `seam-callers.tsv`, `test-only-exports.tsv`, `unreachable.tsv`, `dead-modules.txt`, `dead-tests.txt`, `bundled-src.txt`, plus the scripts `dead-exports.ts`, `reach.ts` and `modtable.py`.
 
 ## TL;DR
 
 1. **The biggest lever is dead production modules kept alive only by tests, not `ForTests` seams.** 42 `src/` modules (9,261 prod LOC) are unreachable from every runtime entry point and every script. I confirmed this three ways: a static import walk, the repo's own `scripts/check-orphan-modules.mjs` (it reports "45/46 test-only-reachable"; 7 of those are script-used, and 4 more are allowlisted hard orphans), and a `bun build` of all runtime entries plus the package `exports`, where none of the 42 appear in the source maps. Then I poisoned all 42 with a top-level `throw`. The CLI (`--version`, `--help`, `doctor`, `upgrade/jobs/takes/recall --help`) and imports of every runtime entry (cli, mcp/server, openclaw engine, core/index, minions/index, ingestion/index, ingestion/test-harness, operations, extract) all still succeed. Only the dedicated test files fail. 37 test files (8,427 LOC; unit 18.1 s + serial 0.33 s + e2e 9.45 s) test nothing but these modules. 11 more are mixed and need a split.
 2. **Four of these dead modules claim shipped product behavior, so their tests give false assurance.** This needs a wire-or-delete product decision, not a silent deletion (details in §2.3).
-3. **The seam inventory itself is mostly legitimate.** There are 165 test-named exports in `src/` (75 reset/clear, 27 injector, 15 introspection, 48 `__testing`/private bundles). None has a production caller, and there are no `GBRAIN_TEST_*` reads in `src/`. High-confidence cleanups are small: 7 seams with zero callers anywhere, 3 compatibility or test-only wrappers, and 4 tests that only test a test seam. Together that's about 75 prod LOC and 60 test LOC.
+3. **The seam inventory itself is mostly legitimate.** There are 165 test-named exports in `src/` (75 reset/clear, 27 injector, 15 introspection, 48 `__testing`/private bundles). None has a production caller, and there are no `TENX_TEST_*` reads in `src/`. High-confidence cleanups are small: 7 seams with zero callers anywhere, 3 compatibility or test-only wrappers, and 4 tests that only test a test seam. Together that's about 75 prod LOC and 60 test LOC.
 4. **`test/scripts` and `test/helpers` protect real CI behavior.** Every script test's target is wired into `package.json`, `verify`, workflows, or a CI script. The helper self-tests guard corpus isolation. No deletions are recommended there.
 
 ## 1. Seam inventory (test-only exports / knobs in src)
@@ -21,7 +21,7 @@ Method: openclaw `test-audit` skill (evidence fields per candidate), gbrain `AGE
 | `__testing` / `__test__` / `_testHelpers` private bundles | 48 | none | They reach private functions from 52 test files. Not dead code. Review per file only if another lane flags the test. |
 | exported functions with **no** reference outside their own declaration except tests (non-public files) | 211 (136 excluding the seam names above) | none | Dead-in-prod exports. Largely subsumed by §2. The rest need per-symbol review (examples in §3). |
 | exported only so tests can reach an otherwise internally used function | 1,207 | none | Normal "export for test". Not a deletion signal. |
-| test-only env knobs | `GBRAIN_TEST_*` in src: **0**. `NODE_ENV==='test'` guards: 2 (`src/cli.ts:359` update-marker, `src/core/backup/status-file.ts:546` backup nag, with `GBRAIN_FORCE_BACKUP_NAG` as its test override) | — | Keep: they stop the corpus from spawning detached network refreshes and nags (see comment at cli.ts:355–358). |
+| test-only env knobs | `TENX_TEST_*` in src: **0**. `NODE_ENV==='test'` guards: 2 (`src/cli.ts:359` update-marker, `src/core/backup/status-file.ts:546` backup nag, with `TENX_FORCE_BACKUP_NAG` as its test override) | — | Keep: they stop the corpus from spawning detached network refreshes and nags (see comment at cli.ts:355–358). |
 
 Package-export note: `src/core/operations.ts` (a public `./operations` export) re-exports `__resetRequestToolsPersistLimiterForTests` (line 124), and `src/core/schema-pack/index.ts:95-96` re-exports `_cacheSizeForTests`/`_cacheNamesForTests`. A test seam leaking into a public barrel is a small API-hygiene follow-up.
 
@@ -72,7 +72,7 @@ Totals:
 ### 2.3 Wire-or-delete decisions (do not delete silently)
 
 - **`core/minions/budget-tracker.ts` / `self-fix.ts` / `lease-cap-controller.ts` / `batch-projection.ts`.** Their headers claim runtime `--budget-usd` enforcement, subagent self-fix and an adaptive lease cap. The live `--budget-usd` path uses a *different* module, `src/core/budget/budget-tracker.ts` (17 live src files). The minions twin is superseded. `self_fix_max_depth` and the lease-cap controller have no live references at all. Recommendation: delete, after the parent confirms these features aren't meant to be wired.
-- **`core/upgrade-checkpoint.ts`.** Its header promises `gbrain upgrade --resume`. That flag doesn't exist (`rg -- "--resume" src/commands/upgrade.ts` finds nothing, and no docs mention it). The 18 serial tests and E2E Lane E protect a feature users can't reach.
+- **`core/upgrade-checkpoint.ts`.** Its header promises `10xbrain upgrade --resume`. That flag doesn't exist (`rg -- "--resume" src/commands/upgrade.ts` finds nothing, and no docs mention it). The 18 serial tests and E2E Lane E protect a feature users can't reach.
 - **`core/calibration/nudge.ts`.** Migration `take_nudge_log_v0_36` (migrate.ts:3588) creates a table whose only writer is this dead module. Keep the migration (migration contract) even if nudge.ts goes.
 - **`core/source-config-redact.ts`: HOLD, route to the security lane.** `scripts/check-source-config-leak.sh` (a CI guard, passes today) names `redactSourceConfig()` as the required remediation and whitelists this file, but no serializer calls it. Deleting the module orphans the guard's advice. Wiring it may be the right fix. Either way the unit test is not what protects secrets today.
 
@@ -139,7 +139,7 @@ History: every one of these first appears in the squashed baseline `d9909cd` (20
 - **Action:** rewrite them to call `assessUnscopedDefaultWrite(...).warning`, then delete the wrapper (8 LOC). Risk: low.
 
 **H. `_maybeOcrGatedForTests`** (src/core/import-file.ts:1941-1948)
-- Bypasses the `GBRAIN_EMBEDDING_IMAGE_OCR` opt-in gate.
+- Bypasses the `TENX_EMBEDDING_IMAGE_OCR` opt-in gate.
 - **Probe:** inverted the gate (OCR runs when *not* opted in, a privacy and cost regression). `test/ocr-run-budget.test.ts` (7 tests, unit 1,854 ms) still passed. `test/persistence-image-import.serial.test.ts` still passed. Only `test/e2e/chunk-canonical-text-privacy.test.ts` › "successful OCR normalizes protected markers before image sealing" failed.
 - So the budget tests can't see the gate by construction, and the gate's only owner is one E2E case.
 - **Action:** rewrite ocr-run-budget at the import boundary (env set, real `maybeOcr` path) and delete the wrapper (8 LOC). Keep the budget contract. Risk: medium (cost contract), so this is a rewrite, not a delete.
@@ -163,7 +163,7 @@ History: every one of these first appears in the squashed baseline `d9909cd` (20
 - **Gateway transport injectors** (`__setChatTransportForTests` 77 files, `__setEmbedTransportForTests` 88, rerank 9, plus generateText/generateObject). They make the keyless unit corpus possible, and the alternative is live providers.
 - **`__setTestEngineOverride`** in migrations v0_22_4/v0_28_0/v0_31_0/v0_32_2. Migration contract tests (`migrations-v0_32_2`, `migration-orchestrator-v0_31_0`, e2e/frontmatter-migration) need an engine without a configured home. Keep.
 - **The 75 reset/clear seams** other than the 6 zero-caller ones. Each backs a real module-level memo or warn-once; removing a seam requires removing the memo.
-- **The `NODE_ENV==='test'` guards plus `GBRAIN_FORCE_BACKUP_NAG`.** They protect CI from detached network refreshes. The override lets `backup-status-file.serial` and `hook-backup-notice.serial` test the nag at the real boundary.
+- **The `NODE_ENV==='test'` guards plus `TENX_FORCE_BACKUP_NAG`.** They protect CI from detached network refreshes. The override lets `backup-status-file.serial` and `hook-backup-notice.serial` test the nag at the real boundary.
 - **`test/ai/gateway-reset-baseline.test.ts` › "__unconfigureGatewayForTests() gives a genuinely unconfigured gateway".** It tests a seam, but that seam's correctness is a corpus-isolation contract for 80+ files. Keep.
 - **The rest of `test/core/git-head.test.ts` (cases 1-9, 11+).** Predicate logic through DI, with the real boundary owned by `test/source-health.test.ts` (proven by probe).
 - **`test/ocr-run-budget.test.ts` budget assertions.** The cost-cap contract. Rewrite at the boundary (H), don't delete.

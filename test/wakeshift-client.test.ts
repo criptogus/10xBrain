@@ -70,7 +70,7 @@ describe('wakeshift url', () => {
 describe('wakeshift events', () => {
   test('the manifest routes by the job id and is personal and deleted on delivery', () => {
     const [ev] = wakeshiftManifest().events as any[];
-    expect(ev).toMatchObject({ name: JOB_FINISHED, topic: 'ev/gbrain.job.finished/{job}', personal: true, delete_on_delivery: true });
+    expect(ev).toMatchObject({ name: JOB_FINISHED, topic: 'ev/tenxbrain.job.finished/{job}', personal: true, delete_on_delivery: true });
     expect(ev.arguments.required).toEqual(['job']);
     expect(ev.payload.additionalProperties).toBe(false);
   });
@@ -78,7 +78,7 @@ describe('wakeshift events', () => {
   test('the wake is a pointer: ids, status, times and the next call; under 1000 bytes', () => {
     const job = { id: 812, name: 'subagent', status: 'completed', started_at: '2026-11-05T10:00:00.000Z', finished_at: '2026-11-05T10:04:12.000Z', finished_us: '1793872252000000' };
     const w = jobWake(812, job);
-    expect(w.text).toBe('gbrain: job 812 (subagent) finished ok in 4m12s. Call get_job 812 for the result.');
+    expect(w.text).toBe('tenxbrain: job 812 (subagent) finished ok in 4m12s. Call get_job 812 for the result.');
     expect(Object.keys(w.payload).sort()).toEqual(['duration_ms', 'finished_at', 'job', 'name', 'next', 'started_at', 'status']);
     expect(w.payload).toMatchObject({ job: 812, status: 'completed', duration_ms: 252000, next: 'get_job 812' });
     expect(Buffer.byteLength(w.text)).toBeLessThan(1000);

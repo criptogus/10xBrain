@@ -1,10 +1,10 @@
 /**
  * #3836 — pullRepo/fetchRemote build their global git flags via
- * durableSsrfFlags() so the documented GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1
+ * durableSsrfFlags() so the documented TENX_GIT_ALLOW_FILE_TRANSPORT=1
  * escape hatch reaches sync's pull. Pre-fix they hardcoded GIT_SSRF_FLAGS
  * (protocol.file.allow=never, unconditionally), so a self-hosted
  * local-filesystem remote could be CLONED (via the harden/durability paths)
- * but `gbrain sync` could never pull it again.
+ * but `tenxbrain sync` could never pull it again.
  *
  * Default posture stays never — asserted below.
  *
@@ -55,18 +55,18 @@ function pushSecondCommit(writer: string): void {
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-3836-'));
-  delete process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT;
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-3836-'));
+  delete process.env.TENX_GIT_ALLOW_FILE_TRANSPORT;
 });
 afterEach(() => {
-  delete process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT;
+  delete process.env.TENX_GIT_ALLOW_FILE_TRANSPORT;
   rmSync(root, { recursive: true, force: true });
 });
 
 describe('#3836 durableSsrfFlags env toggle (unit)', () => {
   test('default builds protocol.file.allow=never; env=1 flips it to always', () => {
     expect(durableSsrfFlags()).toContain('protocol.file.allow=never');
-    process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+    process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
     expect(durableSsrfFlags()).toContain('protocol.file.allow=always');
   });
 });
@@ -79,18 +79,18 @@ describe('#3836 pullRepo honors the file-transport escape hatch', () => {
     expect(existsSync(join(reader, 'NEW.md'))).toBe(false);
   });
 
-  test('GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1: sync-style pull succeeds and lands the new commit', async () => {
+  test('TENX_GIT_ALLOW_FILE_TRANSPORT=1: sync-style pull succeeds and lands the new commit', async () => {
     const { writer, reader } = makeTrio();
     pushSecondCommit(writer);
-    process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+    process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
     await pullRepo(reader);
     expect(readFileSync(join(reader, 'NEW.md'), 'utf-8')).toContain('second commit');
   });
 
-  test('GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1: fetchRemote (cost-estimator path) succeeds too', () => {
+  test('TENX_GIT_ALLOW_FILE_TRANSPORT=1: fetchRemote (cost-estimator path) succeeds too', () => {
     const { writer, reader } = makeTrio();
     pushSecondCommit(writer);
-    process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+    process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
     fetchRemote(reader, 'main');
     const fetched = git(reader, 'rev-parse', 'FETCH_HEAD');
     const pushed = git(writer, 'rev-parse', 'HEAD');

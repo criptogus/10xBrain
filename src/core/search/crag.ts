@@ -4,7 +4,7 @@
  *
  * Corrective-RAG's core move: GRADE what retrieval returned before acting on
  * it, and escalate when the evidence is weak instead of confidently handing
- * the caller noise. gbrain's grade is zero-LLM — it reads the honesty
+ * the caller noise. tenxbrain's grade is zero-LLM — it reads the honesty
  * signals the pipeline already stamps (T4 evidence, the reranker's
  * cross-encoder score, the autocut weak-top floor):
  *
@@ -129,7 +129,7 @@ function nameTerms(query: string): Set<string> {
 /**
  * An OR-relaxed keyword top means no single chunk matched every query term.
  * That happens for two different reasons, and the grade must tell them apart
- * (gbrain-evals A4, #5919):
+ * (tenxbrain-evals A4, #5919):
  *
  *   - the question uses a word the corpus never writes ("Which CITY is Acme
  *     Example headquartered in?" against "Acme Example is headquartered in
@@ -208,7 +208,7 @@ export function gradeRetrievalConfidence(
   }
 
   // No reranker: fall back to the T4 evidence contract. An OR-relaxed
-  // lexical top matched some query terms, not the query (gbrain-evals A4-2:
+  // lexical top matched some query terms, not the query (tenxbrain-evals A4-2:
   // 120 of 120 unanswerable questions had one at rank 1); it is moderate
   // only when the top rows corroborate it (#5919).
   if (top.keyword_relaxed === true) {

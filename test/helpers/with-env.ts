@@ -31,8 +31,8 @@ import { join } from 'node:path';
  *   });
  *
  *   // Delete a var (override is undefined):
- *   await withEnv({ GBRAIN_HOME: undefined }, async () => {
- *     expect(process.env.GBRAIN_HOME).toBeUndefined();
+ *   await withEnv({ TENX_HOME: undefined }, async () => {
+ *     expect(process.env.TENX_HOME).toBeUndefined();
  *   });
  *
  *   // Multiple keys:
@@ -89,7 +89,7 @@ export async function withEnv<T>(
 /**
  * `withEnv` for a whole file: the overrides apply from the file's first test to its last (beforeAll/afterAll), then
  * the prior values come back, so nothing leaks to the next file in the shard. For a setting every test in the file
- * shares, such as GBRAIN_SECRETS_ON_PUSH=refuse in the files that pin today's publish refusals (GST-2988).
+ * shares, such as TENX_SECRETS_ON_PUSH=refuse in the files that pin today's publish refusals (GST-2988).
  */
 export function envForFile(overrides: Record<string, string | undefined>): void {
   let release: (() => void) | undefined;
@@ -103,15 +103,15 @@ export function envForFile(overrides: Record<string, string | undefined>): void 
 }
 
 /**
- * A fresh empty temp dir for `GBRAIN_HOME`, so `loadConfig()` / `configDir()`
+ * A fresh empty temp dir for `TENX_HOME`, so `loadConfig()` / `configDir()`
  * resolve to a directory with no config.json. Pair with a `withEnv` override
- * (`GBRAIN_HOME: emptyHome()`) on any "no key" assertion: `hasAnthropicKey()`
- * and the Voyage/embedding key probes read BOTH the env var AND the gbrain config
+ * (`TENX_HOME: emptyHome()`) on any "no key" assertion: `hasAnthropicKey()`
+ * and the Voyage/embedding key probes read BOTH the env var AND the tenxbrain config
  * file, so clearing only the env var is NOT hermetic on a dev machine whose
- * real `~/.gbrain/config.json` holds a key — the assertion flips and the test
+ * real `~/.tenxbrain/config.json` holds a key — the assertion flips and the test
  * fails locally while passing in key-less CI. The dir is tiny and intentionally
  * leaked (test process is short-lived); the OS reaps tmp.
  */
 export function emptyHome(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-nokey-home-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-nokey-home-'));
 }

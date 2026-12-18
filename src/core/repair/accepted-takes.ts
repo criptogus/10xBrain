@@ -1,5 +1,5 @@
 /**
- * `gbrain repair accepted-takes` (v0.60.253.0 accept bug): restore takes that
+ * `tenxbrain repair accepted-takes` (v0.60.253.0 accept bug): restore takes that
  * an owner accept of a held strike-through or kind change removed.
  *
  * On v0.60.253.0, accepting a held `forget` proposal whose take the page's
@@ -45,7 +45,7 @@ import { compareTrust, storedTrustTier, type TrustTier } from '../trust/tier.ts'
 import { afterCursor, repairRequestId, type RepairHandler, type RepairItem, type RepairItemOutcome, type RepairScope } from './core.ts';
 
 const DOCS = 'docs/guides/repair.md#accepted-takes';
-const COMMAND = 'gbrain repair accepted-takes';
+const COMMAND = 'tenxbrain repair accepted-takes';
 
 /** One take the records prove an accept removed, with the fence row to restore. */
 export interface RemovedTake {
@@ -133,7 +133,7 @@ export const acceptedTakesRepair: RepairHandler = {
     if (!opts.expect) {
       throw opError('invalid_params', `${COMMAND} --apply restores only the set a preview printed.`,
         `Preview first: ${COMMAND} — then, after the user agrees, run the apply command it prints: ${COMMAND} --apply --expect <preview-hash>`,
-        { fix: readFix('Previews the takes the records prove an accept removed; writes nothing.', { argv: ['gbrain', 'repair', 'accepted-takes', '--json'] }), docs: DOCS });
+        { fix: readFix('Previews the takes the records prove an accept removed; writes nothing.', { argv: ['tenxbrain', 'repair', 'accepted-takes', '--json'] }), docs: DOCS });
     }
     const approved = await loadApprovedSet<RemovedTake>(engine, { command: 'accepted-takes', hash: opts.expect, previewCommand: COMMAND,
       emptyHash: async () => previewHash(hashParts(scope, [])) });

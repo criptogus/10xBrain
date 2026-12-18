@@ -1,7 +1,7 @@
 /**
  * Tests for the parser-probe audit trail + the 24h rate-limit gate.
  *
- * Uses GBRAIN_AUDIT_DIR override pointed at a tmpdir for hermeticity
+ * Uses TENX_AUDIT_DIR override pointed at a tmpdir for hermeticity
  * (same pattern as audit-slug-fallback.serial.test.ts). Serial because
  * the env override is process-global.
  */
@@ -23,13 +23,13 @@ let savedEnv: string | undefined;
 
 beforeEach(() => {
   auditDir = mkdtempSync(join(tmpdir(), 'parser-probe-audit-'));
-  savedEnv = process.env.GBRAIN_AUDIT_DIR;
-  process.env.GBRAIN_AUDIT_DIR = auditDir;
+  savedEnv = process.env.TENX_AUDIT_DIR;
+  process.env.TENX_AUDIT_DIR = auditDir;
 });
 
 afterEach(() => {
-  if (savedEnv === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-  else process.env.GBRAIN_AUDIT_DIR = savedEnv;
+  if (savedEnv === undefined) delete process.env.TENX_AUDIT_DIR;
+  else process.env.TENX_AUDIT_DIR = savedEnv;
   rmSync(auditDir, { recursive: true, force: true });
 });
 

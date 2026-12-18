@@ -26,7 +26,7 @@ import { currentSubmissionAuthority, withSubmissionAuthority, type SubmissionAut
 import { isRemoteCaller, withRemoteCaller } from '../src/core/remote-caller.ts';
 import { requestSignal, withRequestSignal } from '../src/core/request-signal.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-owner-context-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-owner-context-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** The signal of the request that loaded the module and started the election. */

@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -79,7 +79,7 @@ for (const kind of testBackends()) {
   describe('GST-2957 stored link context and the core block for world-only callers (' + kind + ')', () => {
     let engine: BrainEngine; let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     async function call(who: string, op: string, params: Record<string, unknown>): Promise<string> {
       __resetPrivateVisibilityCacheForTests();
       let out;
@@ -173,9 +173,9 @@ for (const kind of testBackends()) {
       // The extractor stores a body link with no origin page: each reader's leak case is such a row, read against its from page.
       const noOrigin = (await engine.executeRaw<{ context: string }>("SELECT context FROM links WHERE origin_page_id IS NULL AND link_source = 'markdown'")).map(r => r.context).join('\n');
       for (const canary of [PRIV, HELD, STALE_PRIV, CHAIN_PRIV]) expect(noOrigin).toContain(canary);
-      expect(NOTE_CONTEXT).toContain('<!--- gbrain:takes:begin -->');
+      expect(NOTE_CONTEXT).toContain('<!--- tenxbrain:takes:begin -->');
       const stale = await engine.executeRaw<{ compiled_truth: string }>('SELECT compiled_truth FROM pages WHERE slug = $1', [STALE]);
-      expect(stale[0]!.compiled_truth).not.toContain('gbrain:facts');
+      expect(stale[0]!.compiled_truth).not.toContain('tenxbrain:facts');
       const attendance = await engine.executeRaw<{ context: string }>(
         'SELECT l.context FROM links l JOIN pages f ON f.id = l.from_page_id JOIN pages o ON o.id = l.origin_page_id WHERE f.slug = $1 AND o.slug = $2', [KIM, MEET]);
       expect(attendance.map(r => r.context).join('\n')).toContain(MEET_PRIV);

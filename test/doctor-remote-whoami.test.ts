@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createServer, type Server } from 'node:http';
 import { buildWhoamiCapabilitiesCheck, collectRemoteDoctorReport, runWhoamiCapabilitiesCheck } from '../src/core/doctor-remote.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 const SECRET_MARKER = 'super-secret-oauth-client-value-998877';
 const TOKEN_MARKER = 'super-secret-bearer-access-token-665544';
@@ -13,7 +13,7 @@ let mcpAuthFail = false;
 let whoamiResult: { isError?: boolean; payload: unknown } = {
   payload: {
     transport: 'oauth',
-    client_id: 'gbrain_cl_doctor_fixture',
+    client_id: 'tenxbrain_cl_doctor_fixture',
     scopes: ['read', 'write'],
     profile: 'memory-writer',
     write_source: 'default',
@@ -111,13 +111,13 @@ afterAll(async () => {
   await new Promise<void>(r => server.close(() => r()));
 });
 
-function makeConfig(overrides: Partial<NonNullable<GBrainConfig['remote_mcp']>> = {}): GBrainConfig {
+function makeConfig(overrides: Partial<NonNullable<TenxBrainConfig['remote_mcp']>> = {}): TenxBrainConfig {
   return {
     engine: 'postgres',
     remote_mcp: {
       issuer_url: `http://127.0.0.1:${port}`,
       mcp_url: `http://127.0.0.1:${port}/mcp`,
-      oauth_client_id: 'gbrain_cl_doctor_fixture',
+      oauth_client_id: 'tenxbrain_cl_doctor_fixture',
       oauth_client_secret: SECRET_MARKER,
       ...overrides,
     },
@@ -163,7 +163,7 @@ describe('buildWhoamiCapabilitiesCheck', () => {
       write_source: null,
       read_sources: ['default'],
       available_operations: ['whoami', 'query'],
-      access: { requester_scope: { state: 'refused', reason: 'created_after', argv: ['gbrain', 'auth', 'rescope', '--client', 'cl_1', '--member', '<MEMBER>'] } },
+      access: { requester_scope: { state: 'refused', reason: 'created_after', argv: ['tenxbrain', 'auth', 'rescope', '--client', 'cl_1', '--member', '<MEMBER>'] } },
     });
     expect(check.status).toBe('fail');
     expect(check.message).toContain('requester_scope_required');
@@ -219,7 +219,7 @@ describe('runWhoamiCapabilitiesCheck & collectRemoteDoctorReport live HTTP probe
     whoamiResult = {
       payload: {
         transport: 'oauth',
-        client_id: 'gbrain_cl_doctor_fixture',
+        client_id: 'tenxbrain_cl_doctor_fixture',
         scopes: ['read', 'write'],
         profile: 'memory-writer',
         write_source: 'default',
@@ -266,7 +266,7 @@ describe('runWhoamiCapabilitiesCheck & collectRemoteDoctorReport live HTTP probe
     expect(check.name).toBe('whoami_capabilities');
     expect(check.status).toBe('fail');
     expect(check.message).toContain('client_id=other_unexpected_client');
-    expect(check.detail?.expected_client_id).toBe('gbrain_cl_doctor_fixture');
+    expect(check.detail?.expected_client_id).toBe('tenxbrain_cl_doctor_fixture');
   });
 
   test('unreachable host fails whoami_capabilities cleanly with zero secret leakage', async () => {

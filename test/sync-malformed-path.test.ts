@@ -44,7 +44,7 @@ function gitInit(repo: string): void {
   gitExec('git config user.name "Test"', repo);
 }
 
-/** Seed a page row as if a pre-fix gbrain had ingested the junk file. */
+/** Seed a page row as if a pre-fix tenxbrain had ingested the junk file. */
 async function seedPoisonedRow(slug: string, sourcePath: string): Promise<void> {
   await engine.putPage(slug, {
     type: 'note',
@@ -72,7 +72,7 @@ describe('malformed-path sync semantics (poisoned-filename incident)', () => {
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-malformed-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-malformed-'));
     gitInit(repoPath);
     mkdirSync(join(repoPath, 'topics'), { recursive: true });
     writeFileSync(join(repoPath, 'topics/foo.md'), [

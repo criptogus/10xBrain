@@ -1,5 +1,5 @@
 /**
- * GST-5592: Belief-ledger-safe fast path for `gbrain repair prune-noisy-mentions`
+ * GST-5592: Belief-ledger-safe fast path for `tenxbrain repair prune-noisy-mentions`
  * and explicit `--dry-run` preview alias.
  *
  * Coverage:
@@ -192,7 +192,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
         expect(details.stopped_incomplete_baselines).toEqual([b.sourceId]);
         const rendered = pruneNoisyMentionsRepair.render!(details, { diff: false }).join('\n');
         expect(rendered).toContain('stopped_incomplete_baselines');
-        expect(rendered).toContain('gbrain beliefs enable --source <id>');
+        expect(rendered).toContain('tenxbrain beliefs enable --source <id>');
 
         // Exactly 1 new belief_events row: canonical coverage.stopped (0 link.retracted!).
         const newEvents = await b.events(beforeId);
@@ -767,9 +767,9 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
   });
 }
 
-describe('gbrain repair --dry-run alias (GST-5592)', () => {
+describe('tenxbrain repair --dry-run alias (GST-5592)', () => {
   let engine: PGLiteEngine;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-prune-dry-run-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-prune-dry-run-'));
 
   beforeAll(async () => {
     engine = new PGLiteEngine();
@@ -814,11 +814,11 @@ describe('gbrain repair --dry-run alias (GST-5592)', () => {
     expect(err).toBeInstanceOf(OperationError);
     expect(err!.code).toBe('invalid_params');
     expect(err!.fix?.argv).toEqual([
-      'gbrain', 'repair', 'prune-noisy-mentions', '--limit', '1', '--batch-size', '500', '--source', 'default', '--dry-run', '--json',
+      'tenxbrain', 'repair', 'prune-noisy-mentions', '--limit', '1', '--batch-size', '500', '--source', 'default', '--dry-run', '--json',
     ]);
     expect(err!.suggestion).toContain('Drop --apply to preview');
     expect(err!.suggestion).toContain('without --dry-run to apply');
-    expect(err!.suggestion).not.toContain('gbrain repair ');
+    expect(err!.suggestion).not.toContain('tenxbrain repair ');
   });
 
   test('runRepairCommand prune-noisy-mentions --dry-run previews without mutating and refuses --dry-run --apply', async () => {
@@ -844,7 +844,7 @@ describe('gbrain repair --dry-run alias (GST-5592)', () => {
     const origLog = console.log;
     console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, ['prune-noisy-mentions', '--dry-run', '--json']));
+      await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, ['prune-noisy-mentions', '--dry-run', '--json']));
     } finally {
       console.log = origLog;
     }
@@ -859,16 +859,16 @@ describe('gbrain repair --dry-run alias (GST-5592)', () => {
 
     let caught: unknown;
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, ['prune-noisy-mentions', '--limit', '1', '--dry-run', '--apply']));
+      await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, ['prune-noisy-mentions', '--limit', '1', '--dry-run', '--apply']));
     } catch (err) {
       caught = err;
     }
     expect(caught).toBeInstanceOf(OperationError);
     expect((caught as OperationError).code).toBe('invalid_params');
     expect((caught as OperationError).fix?.argv).toEqual([
-      'gbrain', 'repair', 'prune-noisy-mentions', '--limit', '1', '--dry-run', '--json',
+      'tenxbrain', 'repair', 'prune-noisy-mentions', '--limit', '1', '--dry-run', '--json',
     ]);
-    expect((caught as OperationError).suggestion).not.toContain('gbrain repair ');
+    expect((caught as OperationError).suggestion).not.toContain('tenxbrain repair ');
     const stillRemaining = await engine.executeRaw<{ n: string }>("SELECT count(*)::text AS n FROM links WHERE link_source = 'mentions'");
     expect(Number(stillRemaining[0]!.n)).toBe(1);
   }, 60_000);

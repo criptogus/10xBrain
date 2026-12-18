@@ -1,5 +1,5 @@
 /**
- * #4198 — `gbrain eval synthesize-concepts` routing regression.
+ * #4198 — `tenxbrain eval synthesize-concepts` routing regression.
  *
  * Pre-fix there was NO dispatch branch for the subcommand: it fell through
  * to the generic qrels eval and died with "Error: --qrels <path|json> is
@@ -103,7 +103,7 @@ describe('subprocess smoke — end-to-end routing', () => {
     const r = spawnSync('bun', ['src/cli.ts', 'eval', 'synthesize-concepts', '--json'], {
       encoding: 'utf-8',
       timeout: 60_000,
-      env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+      env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' },
     });
     expect(r.status).toBe(1);
     expect(r.stderr).not.toContain('--qrels');

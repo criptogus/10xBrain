@@ -1,6 +1,6 @@
 /**
- * GST-1850 PR 2: `gbrain setup hermes --skill-loading resolve`. The lane's
- * `pre_llm_call` entry shares gbrain's one marked `hooks:` block in
+ * GST-1850 PR 2: `tenxbrain setup hermes --skill-loading resolve`. The lane's
+ * `pre_llm_call` entry shares tenxbrain's one marked `hooks:` block in
  * $HERMES_HOME/config.yaml with the brain-first turn rule, each entry with its
  * own approval in shell-hooks-allowlist.json.
  *
@@ -36,12 +36,12 @@ const approvals = (hermes: string) => (JSON.parse(read(join(hermes, 'shell-hooks
 const entries = (hermes: string) => ((load(read(join(hermes, 'config.yaml')) ?? '') as { hooks?: { pre_llm_call?: Array<{ command: string; timeout: number }> } } | undefined)?.hooks?.pre_llm_call ?? []);
 
 describe('one hooks: block, two lanes (hermes-turn-hook.ts)', () => {
-  const access: BrainFirstAccess = { kind: 'mcp', server: 'gbrain' };
+  const access: BrainFirstAccess = { kind: 'mcp', server: 'tenxbrain' };
   const rule = hermesTurnHookCommand(access);
-  const resolver = hermesResolverCommand('/opt/gbrain/bin/gbrain', undefined, '/opt/gbrain/hook-launcher/gbrain-hook');
+  const resolver = hermesResolverCommand('/opt/tenxbrain/bin/tenxbrain', undefined, '/opt/tenxbrain/hook-launcher/tenxbrain-hook');
   const mine = '# my config\nmodel:\n  default: alice-example-model\n';
   function hermes(config = mine): string {
-    const d = tmp('gbrain-hermes-two-lanes-');
+    const d = tmp('tenxbrain-hermes-two-lanes-');
     writeFileSync(join(d, 'config.yaml'), config);
     return d;
   }
@@ -93,7 +93,7 @@ describe('one hooks: block, two lanes (hermes-turn-hook.ts)', () => {
   });
 
   test('turn rule only: an install from before the resolver keeps its exact bytes', () => {
-    const before = `${mine}# gbrain:turn-rule:begin\nhooks:\n  pre_llm_call:\n    - command: ${JSON.stringify(rule)}\n      timeout: 10\n# gbrain:turn-rule:end\n`;
+    const before = `${mine}# tenxbrain:turn-rule:begin\nhooks:\n  pre_llm_call:\n    - command: ${JSON.stringify(rule)}\n      timeout: 10\n# tenxbrain:turn-rule:end\n`;
     const d = hermes(before);
     expect(syncHermesTurnHook({ hermesHome: d, access, dryRun: false }).action).toBe('keep');
     expect(read(join(d, 'config.yaml'))).toBe(before);
@@ -103,7 +103,7 @@ describe('one hooks: block, two lanes (hermes-turn-hook.ts)', () => {
     const d = hermes();
     syncHermesTurnHook({ hermesHome: d, access, dryRun: false });
     syncHermesHook({ hermesHome: d, lane: 'skill-resolver', command: resolver, dryRun: false });
-    const moved = hermesResolverCommand('/usr/local/bin/gbrain', '/srv/alice-example', '/srv/alice-example/.gbrain/hook-launcher/gbrain-hook');
+    const moved = hermesResolverCommand('/usr/local/bin/tenxbrain', '/srv/alice-example', '/srv/alice-example/.tenxbrain/hook-launcher/tenxbrain-hook');
     expect(syncHermesHook({ hermesHome: d, lane: 'skill-resolver', command: moved, dryRun: false }).action).toBe('write');
     expect(entries(d)).toEqual([{ command: rule, timeout: 10 }, { command: moved, timeout: 15 }]);
     expect(approvals(d).sort()).toEqual([moved, rule].sort());
@@ -131,27 +131,27 @@ describe('one hooks: block, two lanes (hermes-turn-hook.ts)', () => {
   });
 
   test.skipIf(!Bun.which('python3'))('the command splits the way Hermes splits it (shlex, no shell), /usr/bin/env first', () => {
-    const odd = hermesResolverCommand("/opt/it's here/gbrain", '/home/alice example', '/home/alice example/.gbrain/hook-launcher/gbrain-hook');
+    const odd = hermesResolverCommand("/opt/it's here/tenxbrain", '/home/alice example', '/home/alice example/.tenxbrain/hook-launcher/tenxbrain-hook');
     const split = Bun.spawnSync(['python3', '-c', 'import json, shlex, sys; print(json.dumps(shlex.split(sys.argv[1])))', odd]);
-    expect(JSON.parse(split.stdout.toString())).toEqual(['/usr/bin/env', 'GBRAIN_HOOK_LANE=skill-resolver', 'GBRAIN_HOME=/home/alice example',
-      '/home/alice example/.gbrain/hook-launcher/gbrain-hook', "/opt/it's here/gbrain", 'hook', 'user-prompt', '--harness', 'hermes']);
-    expect(resolver).toBe('/usr/bin/env GBRAIN_HOOK_LANE=skill-resolver /opt/gbrain/hook-launcher/gbrain-hook /opt/gbrain/bin/gbrain hook user-prompt --harness hermes');
+    expect(JSON.parse(split.stdout.toString())).toEqual(['/usr/bin/env', 'TENX_HOOK_LANE=skill-resolver', 'TENX_HOME=/home/alice example',
+      '/home/alice example/.tenxbrain/hook-launcher/tenxbrain-hook', "/opt/it's here/tenxbrain", 'hook', 'user-prompt', '--harness', 'hermes']);
+    expect(resolver).toBe('/usr/bin/env TENX_HOOK_LANE=skill-resolver /opt/tenxbrain/hook-launcher/tenxbrain-hook /opt/tenxbrain/bin/tenxbrain hook user-prompt --harness hermes');
   });
 });
 
 interface Box { home: string; hermes: string; project: string; bin: string; env: Record<string, string | undefined> }
 function box(opts: { soul?: boolean } = {}): Box {
-  const root = tmp('gbrain-setup-hermes-resolver-');
+  const root = tmp('tenxbrain-setup-hermes-resolver-');
   const home = join(root, 'home'), hermes = join(home, '.hermes'), project = join(root, 'project');
   for (const d of [home, hermes, project, join(root, 'bin')]) mkdirSync(d, { recursive: true });
   writeFileSync(join(hermes, 'config.yaml'), 'model: alice-example-model\n');
   if (opts.soul !== false) writeFileSync(join(hermes, 'SOUL.md'), 'You are a helpful agent.\n');
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   return { home, hermes, project, bin, env: {
-    HOME: home, GBRAIN_HOME: home, HERMES_HOME: hermes, PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
-    GBRAIN_SKILL_LOADING: undefined, GBRAIN_HOOK_LANE: undefined, GBRAIN_AGENT_INSTRUCTIONS: undefined, GBRAIN_HOOKS: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+    HOME: home, TENX_HOME: home, HERMES_HOME: hermes, PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
+    TENX_SKILL_LOADING: undefined, TENX_HOOK_LANE: undefined, TENX_AGENT_INSTRUCTIONS: undefined, TENX_HOOKS: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
   } };
 }
 function skill(dir: string, name: string, description: string): void {
@@ -159,13 +159,13 @@ function skill(dir: string, name: string, description: string): void {
   writeFileSync(join(dir, name, 'SKILL.md'), `---\nname: ${name}\ndescription: ${description}\n---\nSteps.\n`);
 }
 async function setup(b: Box, extra: string[]) {
-  const r = await runCli(['setup', 'hermes', '--gbrain-bin', b.bin, ...extra], { env: b.env, cwd: b.project });
+  const r = await runCli(['setup', 'hermes', '--tenxbrain-bin', b.bin, ...extra], { env: b.env, cwd: b.project });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc };
 }
-const configPath = (b: Box) => join(b.home, '.gbrain', 'config.json');
-const isResolver = (c: string) => c.includes('GBRAIN_HOOK_LANE=skill-resolver');
+const configPath = (b: Box) => join(b.home, '.tenxbrain', 'config.json');
+const isResolver = (c: string) => c.includes('TENX_HOOK_LANE=skill-resolver');
 const isRule = (c: string) => c.startsWith('/bin/echo ');
 
 describe('setup hermes --skill-loading resolve', () => {
@@ -176,7 +176,7 @@ describe('setup hermes --skill-loading resolve', () => {
     expect(on.exitCode, on.stderr + on.stdout).toBe(0);
     expect(on.stdout).toMatch(/skill resolver: on; 1 skills; fresh/);
     expect(JSON.parse(read(configPath(b))!)).toEqual({ skills: { resolver: { enabled: true, harnesses: ['hermes'] } } });
-    expect(existsSync(join(b.home, '.gbrain', 'skill-index', 'hermes-user', 'receipt.json'))).toBe(true);
+    expect(existsSync(join(b.home, '.tenxbrain', 'skill-index', 'hermes-user', 'receipt.json'))).toBe(true);
     const both = entries(b.hermes).map((e) => e.command);
     expect(both.length).toBe(2);
     expect(isRule(both[0]!) && isResolver(both[1]!)).toBe(true);
@@ -205,7 +205,7 @@ describe('setup hermes --skill-loading resolve', () => {
     expect((await setup(b, ['--no-instructions', '--skill-loading', 'resolve'])).exitCode).toBe(0);
     expect(JSON.parse(read(configPath(b))!)).toEqual({ skills: { resolver: { enabled: true, harnesses: ['hermes'] } } });
     expect(entries(b.hermes).map((e) => isResolver(e.command))).toEqual([true]);
-    expect(existsSync(join(b.home, '.gbrain', 'brain.pglite'))).toBe(false);
+    expect(existsSync(join(b.home, '.tenxbrain', 'brain.pglite'))).toBe(false);
   });
 
   test('no SOUL.md: the resolver is still installed and SOUL.md is never created', async () => {
@@ -225,13 +225,13 @@ describe('setup hermes --skill-loading resolve', () => {
     const add = await runCli(['skills', 'pin', 'add', 'deploy-widget', '--catalog', 'hermes-user', '--line', 'when shipping the widget'], { env: b.env, cwd: b.project });
     expect(add.exitCode, add.stderr).toBe(0);
     const soul = read(join(b.hermes, 'SOUL.md'))!;
-    expect(soul.startsWith('You are a helpful agent.\n<!-- gbrain:skill-pins:begin -->\n<pinned_skills>')).toBe(true);
+    expect(soul.startsWith('You are a helpful agent.\n<!-- tenxbrain:skill-pins:begin -->\n<pinned_skills>')).toBe(true);
     expect(soul).toContain('- id: "deploy-widget" when: "when shipping the widget"');
     expect((await setup(b, ['--json'])).doc.skill_resolver.steps.find((s: any) => s.step === 'pins')).toMatchObject({ action: 'keep' });
     expect((await runCli(['skills', 'pin', 'remove', 'deploy-widget', '--catalog', 'hermes-user'], { env: b.env, cwd: b.project })).exitCode).toBe(0);
     expect(read(join(b.hermes, 'SOUL.md'))).toBe('You are a helpful agent.\n');
     expect((await runCli(['skills', 'pin', 'add', 'deploy-widget', '--catalog', 'hermes-user'], { env: b.env, cwd: b.project })).exitCode).toBe(0);
-    expect(read(join(b.hermes, 'SOUL.md'))).toContain('gbrain:skill-pins:begin');
+    expect(read(join(b.hermes, 'SOUL.md'))).toContain('tenxbrain:skill-pins:begin');
     expect((await setup(b, ['--skill-loading', 'off'])).exitCode).toBe(0);
     expect(read(join(b.hermes, 'SOUL.md'))).toBe('You are a helpful agent.\n');
   });
@@ -268,6 +268,6 @@ describe('setup hermes --skill-loading resolve', () => {
     const warn = await doctor();
     expect(warn.status).toBe('warn');
     expect(warn.message).toContain('not approved');
-    expect(warn.fix.argv).toEqual(['gbrain', 'setup', 'hermes', '--skill-loading', 'resolve']);
+    expect(warn.fix.argv).toEqual(['tenxbrain', 'setup', 'hermes', '--skill-loading', 'resolve']);
   });
 });

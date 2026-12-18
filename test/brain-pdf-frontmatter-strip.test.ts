@@ -1,8 +1,8 @@
 /**
  * brain-pdf's invocation, run as written in skills/brain-pdf/SKILL.md (and its generated plugin copy) with a fake
- * `gbrain` whose `publish` is the real CLI and a fake make-pdf. #5772: the frontmatter strip keeps a body --- rule and
+ * `tenxbrain` whose `publish` is the real CLI and a fake make-pdf. #5772: the frontmatter strip keeps a body --- rule and
  * a page without frontmatter whole, and stops on a page with nothing to render. #10020: the PDF leaves out what
- * `gbrain publish` leaves out, the work files live in a private directory, and a failed render exits non-zero
+ * `tenxbrain publish` leaves out, the work files live in a private directory, and a failed render exits non-zero
  * without claiming success.
  */
 
@@ -31,8 +31,8 @@ function run(skillPath: string, page: string, opts: { renderFails?: boolean } = 
   const bin = join(root, 'bin');
   for (const dir of [home, tmp, bin]) mkdirSync(dir, { recursive: true });
   writeFileSync(join(root, 'page.md'), page);
-  const gbrain = join(bin, 'gbrain');
-  writeFileSync(gbrain, [
+  const tenxbrain = join(bin, 'tenxbrain');
+  writeFileSync(tenxbrain, [
     '#!/usr/bin/env bash',
     'case "$1" in',
     `  get) cat '${join(root, 'page.md')}' ;;`,
@@ -46,7 +46,7 @@ function run(skillPath: string, page: string, opts: { renderFails?: boolean } = 
   writeFileSync(pdf, opts.renderFails
     ? '#!/usr/bin/env bash\necho "render crashed" >&2\nexit 1\n'
     : '#!/usr/bin/env bash\ncp "$2" "$3"\n');
-  chmodSync(gbrain, 0o755);
+  chmodSync(tenxbrain, 0o755);
   chmodSync(pdf, 0o755);
   try {
     const r = spawnSync('bash', ['-c', invocation(skillPath)], {
@@ -87,7 +87,7 @@ for (const skill of ['skills/brain-pdf/SKILL.md', 'plugin/skills/brain-pdf/SKILL
     });
 
     test('#10020: the PDF leaves out the private Timeline and fact rows', () => {
-      const r = run(skill, '# X\n\nBody.\n\n<!--- gbrain:facts:begin -->\n| 1 | private fact |\n<!--- gbrain:facts:end -->\n\n## Timeline\n\n- 2026-01-01 private entry\n');
+      const r = run(skill, '# X\n\nBody.\n\n<!--- tenxbrain:facts:begin -->\n| 1 | private fact |\n<!--- tenxbrain:facts:end -->\n\n## Timeline\n\n- 2026-01-01 private entry\n');
       expect(r.status).toBe(0);
       expect(r.rendered).toBe('# X\n\nBody.\n');
     });

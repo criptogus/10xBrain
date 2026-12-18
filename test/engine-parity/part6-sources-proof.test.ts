@@ -61,7 +61,7 @@ async function createAdoptedPack(engine: Parameters<typeof createSource>[0], bac
     return;
   }
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true),set_config('gbrain.writer_quiesced','true',true),set_config('gbrain.topology_change','on',true),set_config('gbrain.write_sources',$1,true)", [JSON.stringify([sourceId])]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true),set_config('tenxbrain.writer_quiesced','true',true),set_config('tenxbrain.topology_change','on',true),set_config('tenxbrain.write_sources',$1,true)", [JSON.stringify([sourceId])]);
     await tx.executeRaw('UPDATE persistence_brain SET enabled=true,skill_bundles_enabled=true,writer_protocol_floor=2 WHERE singleton=1');
     await tx.executeRaw("INSERT INTO shared_skill_packs(source_id,source_incarnation,pack_id,revision,manifest,manifest_hash) VALUES ($1,$2::uuid,$3,$4::uuid,'{}'::jsonb,$5)", [sourceId, incarnation, PACK.packId, PACK.revision, 'source-proof-hash']);
     await tx.executeRaw("INSERT INTO shared_skill_revisions(source_id,source_incarnation,pack_id,name,revision,metadata,files,deleted,policy_epoch,request_id) VALUES ($1,$2::uuid,$3,'source-proof',$4::uuid,'{}'::jsonb,'[]'::jsonb,false,$5::uuid,$6::uuid)", [sourceId, incarnation, PACK.packId, PACK.headRevision, '33333333-2222-4333-8444-555555555555', '44444444-2222-4333-8444-555555555555']);

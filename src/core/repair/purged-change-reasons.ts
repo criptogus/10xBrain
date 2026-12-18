@@ -1,8 +1,8 @@
 /**
- * `gbrain repair purged-change-reasons` (GST-2886, #8635 follow-up): clear change reasons that a sync stored after a fact
+ * `tenxbrain repair purged-change-reasons` (GST-2886, #8635 follow-up): clear change reasons that a sync stored after a fact
  * purge had tombstoned them.
  *
- * Before #8635, a sync could read a page's `gbrain-reason` trailer, a fact purge could then commit and tombstone that
+ * Before #8635, a sync could read a page's `tenxbrain-reason` trailer, a fact purge could then commit and tombstone that
  * (source, commit, path), and the import would still store the purged text as the snapshot's `page_versions.change_reason`.
  * The fix stops new leaks; this repair finds the rows already stored. The purged claim is gone, so the match never uses it:
  * for each `reason_purge_tombstones` row the commit's trailers are read again from the source's checkout, with the same
@@ -96,7 +96,7 @@ export async function findLeakedChangeReasons(engine: BrainEngine, sourceId: str
 
 async function previewCommand(engine: BrainEngine, sourceIds: string[], includeAmbiguous: boolean): Promise<string> {
   const [{ n }] = await engine.executeRaw<{ n: number | string }>('SELECT count(*)::int AS n FROM sources WHERE archived IS NOT TRUE');
-  return `gbrain repair ${COMMAND}${sourceIds.length === 1 && Number(n) > 1 ? ` --source ${sourceIds[0]}` : ''}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
+  return `tenxbrain repair ${COMMAND}${sourceIds.length === 1 && Number(n) > 1 ? ` --source ${sourceIds[0]}` : ''}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
 }
 
 function batchItems(batches: Approved[], hash: string): BatchItem[] {
@@ -119,7 +119,7 @@ export const purgedChangeReasonsRepair: RepairHandler = {
       selection: { source_ids: scope.source_ids, include_ambiguous: includeAmbiguous }, rows });
     if (opts?.apply) {
       if (!opts.expect) {
-        throw new OperationError('invalid_params', `gbrain repair ${COMMAND} --apply clears only the set a preview printed.`,
+        throw new OperationError('invalid_params', `tenxbrain repair ${COMMAND} --apply clears only the set a preview printed.`,
           `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`, DOCS);
       }
       const approved = await loadApprovedSet<Approved>(engine, { command: COMMAND, hash: opts.expect, previewCommand: command, emptyHash: () => hashOf([]) });

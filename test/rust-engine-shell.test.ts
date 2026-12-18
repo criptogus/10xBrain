@@ -62,7 +62,7 @@ function deferredAddon() {
 }
 // Connect takes the owner lock and socket next to the brain file, so each
 // run uses its own temporary directory.
-const BRAIN_DIR = mkdtempSync(join(tmpdir(), 'gbrain-rust-shell-brain-'));
+const BRAIN_DIR = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-shell-brain-'));
 const BRAIN_PATH = join(BRAIN_DIR, 'test.rust');
 afterAll(() => rmSync(BRAIN_DIR, { recursive: true, force: true }));
 
@@ -124,7 +124,7 @@ describe('openRustEngine', () => {
   });
 
   test('connect, reconnect and disconnect run the lifecycle; disconnect runs every registered stop once', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-shell-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-shell-'));
     const engine = openRustEngine({ addon, databasePath: join(dir, 'brain.rust') });
     let stopped = 0;
     engine.registerBeforeDisconnect(async () => { stopped++; });
@@ -227,7 +227,7 @@ describe('openRustEngine', () => {
   // that is waiting for it, and the lock must be free for the next owner.
   for (const outcome of ['fails', 'is abandoned'] as const) {
     test(`an early client call ends when the open ${outcome}, and the owner role is given up`, async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-shell-early-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-shell-early-'));
       const db = join(dir, 'brain.rust');
       const gate = deferredAddon();
       const engine = openRustEngine({ addon: gate.addon, databasePath: db });
@@ -264,7 +264,7 @@ describe('openRustEngine', () => {
   }
 
   test('a disconnect during a pending open keeps the owner lock until the open has settled', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-shell-lock-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-shell-lock-'));
     const db = join(dir, 'brain.rust');
     const gate = deferredAddon();
     const engine = openRustEngine({ addon: gate.addon, databasePath: db });
@@ -290,7 +290,7 @@ describe('openRustEngine', () => {
   });
 
   test('a store close that rejects still releases the owner lock, and disconnect rethrows the close error', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-shell-close-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-shell-close-'));
     const db = join(dir, 'brain.rust');
     class BrokenCloseBrain extends FakeBrain {
       async close() { this.isOpen = false; throw Object.assign(new Error('store close failed'), { code: 'store_io' }); }
@@ -313,7 +313,7 @@ describe('openRustEngine', () => {
 
   // Value: protects=a client that takes over its brain but fails the store open ends disconnected, frees the owner lock and socket, and reconnects; fails_when=the failed takeover keeps the role or stays connected; why_new=only fresh connects and early calls covered, never a takeover whose open fails; seam=none; no_claim=owner success
   test('a client promoted to owner whose store open fails ends disconnected, gives up the owner role and lock, and an explicit reconnect succeeds', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-shell-takeover-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-shell-takeover-'));
     const db = join(dir, 'brain.rust');
     const config = { engine: 'pglite', database_path: db } as const;
     const first = openRustEngine({ addon, databasePath: db });
@@ -360,7 +360,7 @@ describe('openRustEngine', () => {
 
   // Value: protects=a call that finds the owner gone while disconnect runs does not start an election that outlives the disconnect; fails_when=the late call opens a store and takes the owner lock after disconnect resolved; why_new=failover tests never overlapped a call with disconnect; seam=none; no_claim=takeover success
   test('a call made while disconnect runs after the owner went away does not take the brain over', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-shell-late-call-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-shell-late-call-'));
     const db = join(dir, 'brain.rust');
     const config = { engine: 'pglite', database_path: db } as const;
     const first = openRustEngine({ addon, databasePath: db });
@@ -405,7 +405,7 @@ describe('Rust kind on SQL-only paths', () => {
     expect(isSqlEngineKind('pglite')).toBe(true);
     expect(isSqlEngineKind('rust')).toBe(false);
     expect(sqlEngineKind('postgres', 'x')).toBe('postgres');
-    const error = await refusal(() => sqlEngineKind('rust', 'gbrain migrate'));
+    const error = await refusal(() => sqlEngineKind('rust', 'tenxbrain migrate'));
     expect([error.code, error.reason]).toEqual(['engine_capability_missing', 'raw_sql']);
     expect(stageBatchBytes('pglite')).toBe(STAGE_BATCH_BYTES.pglite);
     const staged = await refusal(() => stageBatchBytes('rust'));

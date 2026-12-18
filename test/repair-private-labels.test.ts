@@ -1,5 +1,5 @@
 /**
- * gbrain repair private-labels: classify the privacy labels live pages carry
+ * tenxbrain repair private-labels: classify the privacy labels live pages carry
  * into KEEP (a real restriction) and CLEAR (an over-stamped access: private),
  * and clear the CLEAR ones through revision-bound page writes, reversibly.
  *
@@ -12,7 +12,7 @@
  *    ledger misses a line or an original value, or restore re-adds something
  *    other than the recorded value.
  * 3. Real seams: repo-less PGLite, the registered handler driven through the
- *    gbrain repair command entry (argument parse, runner, runRepair).
+ *    tenxbrain repair command entry (argument parse, runner, runRepair).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -42,7 +42,7 @@ import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-private-labels-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-private-labels-'));
 const GIT_SOURCE = 'source-a';
 const NL = String.fromCharCode(10);
 
@@ -66,9 +66,9 @@ async function capture(fn: () => Promise<void>): Promise<string> {
   return printed;
 }
 
-const run = (argv: string[]) => withEnv({ GBRAIN_HOME: dir, GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, argv)));
+const run = (argv: string[]) => withEnv({ TENX_HOME: dir, TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, argv)));
 const json = async (argv: string[]) => { const out = JSON.parse(await run([...argv, '--json'])).results[0]; _resetCliExitVerdictForTests(); return out; };
-const ledgerPath = (brainId: string) => join(dir, '.gbrain', 'repair', 'private-labels', brainId + '.jsonl');
+const ledgerPath = (brainId: string) => join(dir, '.tenxbrain', 'repair', 'private-labels', brainId + '.jsonl');
 const ledgerLines = (brainId: string) => readFileSync(ledgerPath(brainId), 'utf8').trim().split(NL).map(line => JSON.parse(line));
 
 async function refusal(fn: () => Promise<unknown>): Promise<OperationError> {
@@ -161,9 +161,9 @@ describe('repair private-labels', () => {
   test('a caller that passes no undo ledger cannot apply or restore', async () => {
     const scope = await resolveRepairScope(engine);
     const logger = { info() {}, warn() {}, error() {} };
-    const apply = await refusal(() => withEnv({ GBRAIN_HOME: dir }, async () => (await repairRunner(engine, { apply: true, logger })).run('private-labels', scope, { explicit: true, expect: firstHash })));
+    const apply = await refusal(() => withEnv({ TENX_HOME: dir }, async () => (await repairRunner(engine, { apply: true, logger })).run('private-labels', scope, { explicit: true, expect: firstHash })));
     expect(apply.code).toBe('invalid_params');
-    const restore = await refusal(() => withEnv({ GBRAIN_HOME: dir }, async () => (await repairRunner(engine, { apply: false, logger })).run('private-labels', scope, { explicit: true, driftClass: 'restore' })));
+    const restore = await refusal(() => withEnv({ TENX_HOME: dir }, async () => (await repairRunner(engine, { apply: false, logger })).run('private-labels', scope, { explicit: true, driftClass: 'restore' })));
     expect(restore.code).toBe('invalid_params');
   });
 
@@ -353,7 +353,7 @@ describe('repair private-labels keeps the trust tier', () => {
     await curated('source-c', 'notes/curated', { access: 'private', visibility: 'private', owner_note: 'kept' });
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     try {
-      await withEnv({ GBRAIN_HOME: dir }, () => clearAndRestore('source-c'));
+      await withEnv({ TENX_HOME: dir }, () => clearAndRestore('source-c'));
       const published = await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM persistence_requests WHERE source_id='source-c' AND state='committed' AND intent->>'kind'='managed_maintenance_page' AND intent->>'keep_trust'='true'");
       expect(published[0]!.n).toBe(2);
     }
@@ -384,7 +384,7 @@ describe('repair private-labels --class git-publish on a git-canonical source', 
     await engine.setConfig('sync.write_through', 'true');
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     try {
-      await withEnv({ GBRAIN_HOME: dir }, async () => {
+      await withEnv({ TENX_HOME: dir }, async () => {
         await registerLocalWriter(engine, 'cli');
         await claimWorktree(engine, source, root);
         const ctx = { engine, sourceId: source, remote: false, config: { engine: engine.kind, embedding_disabled: true } as never, dryRun: false,
@@ -429,10 +429,10 @@ describe('repair private-labels --class git-publish on a git-canonical source', 
 describe('repair private-labels when the undo ledger cannot record', () => {
   test('the intent line is written before the page: a ledger that cannot record refuses the clear and leaves the label; the same --expect resumes once it can (GST-2092, GST-2128 item 7)', async () => {
     const source = 'source-h';
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-private-labels-ledger-'));
-    mkdirSync(join(home, '.gbrain', 'repair'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'repair', 'private-labels'), 'a file where the ledger directory belongs');
-    const inHome = (argv: string[]) => withEnv({ GBRAIN_HOME: home, GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, [...argv, '--json'])));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-private-labels-ledger-'));
+    mkdirSync(join(home, '.tenxbrain', 'repair'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'repair', 'private-labels'), 'a file where the ledger directory belongs');
+    const inHome = (argv: string[]) => withEnv({ TENX_HOME: home, TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, [...argv, '--json'])));
     const runIn = async (argv: string[]) => { const out = JSON.parse(await inHome(argv)).results[0]; _resetCliExitVerdictForTests(); return out; };
     try {
       await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING', [source]);
@@ -443,7 +443,7 @@ describe('repair private-labels when the undo ledger cannot record', () => {
       expect(refused.code).toBe('storage_error');
       expect(refused.message).toContain('ledger');
       expect((await row('notes/h', source)).frontmatter.access).toBe('private');
-      rmSync(join(home, '.gbrain', 'repair', 'private-labels'));
+      rmSync(join(home, '.tenxbrain', 'repair', 'private-labels'));
       const applied = await runIn(['private-labels', '--source', source, '--apply', '--expect', preview.preview_hash]);
       expect(applied.failed).toEqual([]);
       expect(applied.applied).toBe(1);
@@ -454,9 +454,9 @@ describe('repair private-labels when the undo ledger cannot record', () => {
   });
 
   test('restore in a home whose ledger has no line for the brain says where to run it', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-private-labels-empty-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-private-labels-empty-'));
     try {
-      const out = JSON.parse(await withEnv({ GBRAIN_HOME: home, GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, ['private-labels', '--source', 'source-h', '--class', 'restore', '--json'])))).results[0];
+      const out = JSON.parse(await withEnv({ TENX_HOME: home, TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, ['private-labels', '--source', 'source-h', '--class', 'restore', '--json'])))).results[0];
       _resetCliExitVerdictForTests();
       expect(out.listing ?? []).toEqual([]);
       expect(out.warnings.some((w: string) => w.includes('has no line for brain') && w.includes(out.details.ledger))).toBe(true);
@@ -491,7 +491,7 @@ describe('repair private-labels write-ahead ledger', () => {
     const brain = preview.scope.brain_id;
     const scope = await resolveRepairScope(engine, source);
     const logger = { info() {}, warn() {}, error() {} };
-    const applied = await withEnv({ GBRAIN_HOME: dir }, async () => {
+    const applied = await withEnv({ TENX_HOME: dir }, async () => {
       const real = privateLabelsLedger(brain);
       const crashing = { ...real, record(line: PrivateLabelsLedgerLine) {
         if (line.phase !== 'intent') throw new Error('forced crash after the page write');
@@ -521,9 +521,9 @@ describe('repair private-labels write-ahead ledger', () => {
 describe('repair private-labels ledger with a torn last line', () => {
   test('the intent line after a torn tail stays readable, so a crash after the page write still restores', async () => {
     const source = 'source-t';
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-private-labels-torn-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-private-labels-torn-'));
     const runIn = async (argv: string[]) => {
-      const out = JSON.parse(await withEnv({ GBRAIN_HOME: home, GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, [...argv, '--json'])))).results[0];
+      const out = JSON.parse(await withEnv({ TENX_HOME: home, TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, [...argv, '--json'])))).results[0];
       _resetCliExitVerdictForTests();
       return out;
     };
@@ -532,12 +532,12 @@ describe('repair private-labels ledger with a torn last line', () => {
       await seed('notes/t', 'note', { access: 'private' }, source);
       const preview = await runIn(['private-labels', '--source', source]);
       const brain = preview.scope.brain_id;
-      const path = join(home, '.gbrain', 'repair', 'private-labels', brain + '.jsonl');
+      const path = join(home, '.tenxbrain', 'repair', 'private-labels', brain + '.jsonl');
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, '{"');
       const scope = await resolveRepairScope(engine, source);
       const logger = { info() {}, warn() {}, error() {} };
-      const applied = await withEnv({ GBRAIN_HOME: home }, async () => {
+      const applied = await withEnv({ TENX_HOME: home }, async () => {
         const real = privateLabelsLedger(brain);
         const crashing = { ...real, record(line: PrivateLabelsLedgerLine) {
           if (line.phase !== 'intent') throw new Error('forced crash after the page write');

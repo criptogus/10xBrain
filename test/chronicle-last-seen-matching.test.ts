@@ -4,7 +4,7 @@
  * of another slug does not inherit its sightings, and `_` in a slug is not a
  * wildcard. The newest sighting is picked by the calendar day the chronicle
  * projected (chronicle.tz local day), so a late-evening event never outranks
- * a row dated the next day. (gbrain-evals N3 temporal-asof, bugs 2 and 3.)
+ * a row dated the next day. (tenxbrain-evals N3 temporal-asof, bugs 2 and 3.)
  *
  * Synthetic data only.
  */

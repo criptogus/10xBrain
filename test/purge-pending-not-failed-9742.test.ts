@@ -1,5 +1,5 @@
 /**
- * #9742: a consented manual purge (gbrain pages purge-deleted --yes, the purge_deleted_pages op) whose delete_page was
+ * #9742: a consented manual purge (tenxbrain pages purge-deleted --yes, the purge_deleted_pages op) whose delete_page was
  * accepted but had not committed when its publish wait ended used to count that page as failed, report
  * managed_purge_failed and add a park strike, so after PURGE_PARK_LIMIT such runs the page was parked even though every
  * request commits later. A still-pending purge is now reported as pending with its request id: not a failure, no park.
@@ -31,7 +31,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-9742-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-9742-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -68,11 +68,11 @@ async function waitSettled(engine: BrainEngine, sourceId: string) {
 for (const [index, kind] of backends.entries()) for (const deferral of [true, false]) test(`a consented purge still pending after its wait is reported pending with its request id, never failed or parked (${kind}, deferral ${deferral ? 'on' : 'off'})`, async () => {
   {
     const engine = engines[index]!;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-9742-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-9742-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `p9742-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');

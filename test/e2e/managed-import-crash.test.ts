@@ -24,8 +24,8 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { editRequest } from '../helpers/persistence-request-fixture.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-import-crash-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-import-crash-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 const kinds = ['pglite', ...(process.env.DATABASE_URL ? ['postgres'] as const : [])] as const;
@@ -61,7 +61,7 @@ for (const kind of kinds) for (const boundary of ['admitted', 'closing_write'] a
     if (kind === 'pglite') { await disposePersistenceConsumer(brain.engine); await brain.close(); }
 
     const child = Bun.spawn([process.execPath, '--no-env-file', join(import.meta.dir, '../fixtures/managed-import-crash-worker.ts'),
-      kind, brain.target, file, 'crash.md', sourceId, boundary], { env: { ...process.env, GBRAIN_HOME: home }, stdout: 'pipe', stderr: 'inherit' });
+      kind, brain.target, file, 'crash.md', sourceId, boundary], { env: { ...process.env, TENX_HOME: home }, stdout: 'pipe', stderr: 'inherit' });
     const [stdout, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
     expect(stdout).toContain(`"boundary":"${boundary}"`);
     expect(child.signalCode ?? code).toBe('SIGKILL');

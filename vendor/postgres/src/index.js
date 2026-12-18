@@ -67,7 +67,7 @@ function Postgres(a, b) {
 
   const sql = Sql(handler)
 
-  // GBrain: the pool's own queue lengths, read-only, for the consumer's pool diagnostics (#6317). A property
+  // TenxBrain: the pool's own queue lengths, read-only, for the consumer's pool diagnostics (#6317). A property
   // getter, not an Object.assign member: Object.assign reads a getter once and copies its value, which froze
   // these numbers at construction (#6383). `inflight_oldest_ms` is the age of the oldest head statement across
   // the pool's connections and `completed` counts every ReadyForQuery that settled a statement.
@@ -86,14 +86,14 @@ function Postgres(a, b) {
         ended: ended.length,
         queued: queries.length,
         inflight_oldest_ms: connections.reduce((age, c) => c.inflightSince ? Math.max(age, Math.round(now - c.inflightSince)) : age, 0),
-        // GBrain (#6543 A4): the oldest head statement past its own budget (the cap the driver retires it at), 0 when none is.
+        // TenxBrain (#6543 A4): the oldest head statement past its own budget (the cap the driver retires it at), 0 when none is.
         inflight_over_budget_ms: connections.reduce((age, c) => c.inflightSince && c.inflightCap && now - c.inflightSince > c.inflightCap ? Math.max(age, Math.round(now - c.inflightSince)) : age, 0),
         completed: options.shared.completed
       }
     }
   })
 
-  // GBrain: the server backend pids of this pool's connections that have a live session (any queue but `closed`, and not
+  // TenxBrain: the server backend pids of this pool's connections that have a live session (any queue but `closed`, and not
   // while `connecting`, when the pid may still be the previous session's). Each is the pid the server sent over this
   // connection's own socket, so a caller can tell its own backends in pg_stat_activity from another client's that copies
   // its application_name. Read-only; a getter, so every read is current.
@@ -414,7 +414,7 @@ function Postgres(a, b) {
 
   async function begin(options, fn) {
     !fn && (fn = options, options = '')
-    // GBrain (#6930): `{ first }` opts one transaction in to sending its first statement right behind BEGIN, before
+    // TenxBrain (#6930): `{ first }` opts one transaction in to sending its first statement right behind BEGIN, before
     // BEGIN's answer, on a pool that pipelines inside transactions (transaction_pipeline). Only that one statement, and
     // only when `first(text)` accepts its text: if BEGIN fails it runs in autocommit, so the caller's test must accept
     // nothing but a read or a transaction-local set_config (a no-op outside a transaction), never a write. Every
@@ -423,7 +423,7 @@ function Postgres(a, b) {
     const first = typeof options === 'object' && options.first && sql.options.transaction_pipeline > sql.options.max_pipeline
       ? options.first
       : null
-    // GBrain (GBRA-156): `{ early }` sends every statement it accepts, in order, behind BEGIN before BEGIN's answer,
+    // TenxBrain (GBRA-156): `{ early }` sends every statement it accepts, in order, behind BEGIN before BEGIN's answer,
     // on any pool that pipelines inside a transaction (a pipelining pool, or transaction_pipeline behind a pooler that
     // does not). The first statement it refuses, and every later one, waits for the answer. If BEGIN fails the accepted
     // statements run in autocommit, so `early` must accept only reads and transaction-local set_config, never a write.
@@ -480,7 +480,7 @@ function Postgres(a, b) {
       signal && onAbort && signal.removeEventListener('abort', onAbort)
     }
 
-    // GBrain (#7358): the close handler leaves the connection when the transaction settles; left in place, it kept the
+    // TenxBrain (#7358): the close handler leaves the connection when the transaction settles; left in place, it kept the
     // transaction's result reachable from the pooled connection until its next transaction.
     async function raceClose(ran) {
       const c = connection
@@ -543,7 +543,7 @@ function Postgres(a, b) {
         q.catch(e => uncaughtError || (uncaughtError = e))
         if (!reservation || c.reserved !== reservation)
           return q.reject(Errors.generic('CONNECTION_CLOSED', 'Transaction connection is no longer owned'))
-        // GBrain (#6930, GBRA-156): while BEGIN is unanswered only accepted statements are sent (the first one for
+        // TenxBrain (#6930, GBRA-156): while BEGIN is unanswered only accepted statements are sent (the first one for
         // `first`; each one until one is refused for `early`); the rest wait, in order. A statement is accepted on its
         // text (`$n` for each argument, as statementText builds it) only when every argument is a parameter value: a
         // fragment (a query, a helper, an identifier) would carry SQL the test never saw.
@@ -599,7 +599,7 @@ function Postgres(a, b) {
     if (query.cancelled)
       return
 
-    // GBrain: the most recently idle connection takes the next statement, so a lightly used pool keeps one warm
+    // TenxBrain: the most recently idle connection takes the next statement, so a lightly used pool keeps one warm
     // connection and the rest close through idle_timeout instead of each being touched in turn.
     if (open.length)
       return go(open.pop(), query)
@@ -726,7 +726,7 @@ function Postgres(a, b) {
       : move(c, full)
   }
 
-  // GBrain (#6383): a connection the in-flight watchdog retired leaves rotation before its socket closes, so no
+  // TenxBrain (#6383): a connection the in-flight watchdog retired leaves rotation before its socket closes, so no
   // statement is routed to it in between; onclose then returns it to `closed` like any other dropped connection.
   function onstuck(c, info) {
     c.queue !== ended && move(c, ended)
@@ -735,7 +735,7 @@ function Postgres(a, b) {
     } catch (_) {}
   }
 
-  // GBrain: a connection whose answers no longer match its statements leaves rotation before its socket closes.
+  // TenxBrain: a connection whose answers no longer match its statements leaves rotation before its socket closes.
   function ondesync(c, info) {
     c.queue !== ended && move(c, ended)
     c.reserved && c.reserved.reject && c.reserved.reject(Errors.generic('CONNECTION_DESYNC', 'The connection was retired: an answer arrived for no statement'))
@@ -819,7 +819,7 @@ function parseSecurityOptions(o, query, env) {
   const channel_binding = nonEmpty(o.channel_binding) ?? nonEmpty(query.channel_binding) ?? nonEmpty(env.PGCHANNELBINDING) ?? 'prefer'
   if (!['prefer', 'require', 'disable'].includes(channel_binding))
     throw new Error('channel_binding must be prefer, require, or disable')
-  const md5 = nonEmpty(o.allow_md5_auth) ?? nonEmpty(query.allow_md5_auth) ?? nonEmpty(env.GBRAIN_PG_ALLOW_MD5_AUTH) ?? false
+  const md5 = nonEmpty(o.allow_md5_auth) ?? nonEmpty(query.allow_md5_auth) ?? nonEmpty(env.TENX_PG_ALLOW_MD5_AUTH) ?? false
   if (![true, false, 'true', 'false', '1', '0'].includes(md5))
     throw new Error('allow_md5_auth must be true, false, 1, or 0')
   return { source, ssl_explicit, ssl, sslrootcert, ssl_min_protocol_version, channel_binding, allow_md5_auth: [true, 'true', '1'].includes(md5) }

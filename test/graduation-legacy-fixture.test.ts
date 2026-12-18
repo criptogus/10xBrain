@@ -22,7 +22,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import {
@@ -32,7 +32,7 @@ import {
 
 let engine: PGLiteEngine;
 let fixture: LegacyBrainFixture;
-const root = mkdtempSync(join(tmpdir(), 'gbrain-legacy-fixture-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-legacy-fixture-'));
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -61,12 +61,12 @@ describe('graduation legacy fixture', () => {
   });
 
   test('the target checker reports exactly the graduation transforms when handed the untransformed source', async () => {
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
     const before = await snapshotLegacySource(engine);
     const mismatches = await legacyTargetMismatches(engine, before, token => provider.verifyAccessToken(token));
     const labels = mismatches.map(m => m.split(':')[0]).sort();
     expect(labels).toEqual([
-      'target count gbrain_cycle_locks', 'target count pages', 'target effect orphan_running', 'target gbrain_cycle_locks discarded',
+      'target count tenxbrain_cycle_locks', 'target count pages', 'target effect orphan_running', 'target tenxbrain_cycle_locks discarded',
       'target queued request', 'target stale job', 'target worktree heartbeat',
     ]);
   });

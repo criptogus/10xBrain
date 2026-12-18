@@ -10,7 +10,7 @@
 //   the new keychain instead of wedging reruns.
 // - Existing installed keychains skip minting completely and are never deleted even if
 //   codesign fails, preserving existing identities and macOS TCC grants.
-// - Tests isolate LaunchServices (GBRAIN_HELPER_LSREGISTER) and launchctl so running tests
+// - Tests isolate LaunchServices (TENX_HELPER_LSREGISTER) and launchctl so running tests
 //   on a developer Mac never registers temp fixtures or restarts the live helper.
 // - signing-probe.sh keeps $work/cert.pem intact for Attempt C cleanup.
 
@@ -71,7 +71,7 @@ describe("ECDSA P-384 certificate generation via local OpenSSL", () => {
       "x509_extensions = ext",
       "prompt = no",
       "[dn]",
-      "CN = GBrain Helper Local Signing",
+      "CN = TenxBrain Helper Local Signing",
       "[ext]",
       "basicConstraints = critical,CA:false",
       "keyUsage = critical,digitalSignature",
@@ -98,7 +98,7 @@ describe("ECDSA P-384 certificate generation via local OpenSSL", () => {
     expect(text).toContain("CA:FALSE");
     expect(text).toContain("Digital Signature");
     expect(text).toContain("Code Signing");
-    expect(text).toMatch(/CN\s*=\s*GBrain Helper Local Signing/);
+    expect(text).toMatch(/CN\s*=\s*TenxBrain Helper Local Signing/);
   });
 });
 
@@ -137,7 +137,7 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
       ].join("\n"),
     );
 
-    const helperBin = join(dir, "swift-bin", "gbrain-apple-helper");
+    const helperBin = join(dir, "swift-bin", "tenxbrain-apple-helper");
     writeStub("swift", [
       'if [[ "$*" == *"--show-bin-path"* ]]; then',
       "  mkdir -p " + JSON.stringify(join(dir, "swift-bin")),
@@ -160,7 +160,7 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
         ? 'if [[ "$1" == "--force" ]]; then echo "errSecInternalComponent" >&2; exit 1; fi'
         : "  :",
       'if [[ "$1" == "-d" ]]; then',
-      '  echo "designated => identifier \"io.gbrain.apple-helper\" and certificate leaf = H\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\""',
+      '  echo "designated => identifier \"io.tenxbrain.apple-helper\" and certificate leaf = H\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\""',
       "fi",
     ].join("\n"));
 
@@ -177,11 +177,11 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
     const findIdBody = opts.missingIdentity
       ? '    echo "     0 identities found"'
       : opts.preExistingLeaf
-        ? "    echo '  1) " + opts.preExistingLeaf + ' "GBrain Helper Local Signing" (CSSMERR_TP_NOT_TRUSTED)' + "'"
+        ? "    echo '  1) " + opts.preExistingLeaf + ' "TenxBrain Helper Local Signing" (CSSMERR_TP_NOT_TRUSTED)' + "'"
         : [
             "    if [ -f " + importedCert + " ]; then",
             "      h1=\"$(/usr/bin/openssl x509 -in " + importedCert + " -outform der | shasum -a 1 | awk '{print toupper($1)}')\"",
-            '      echo "  1) $h1 \"GBrain Helper Local Signing\" (CSSMERR_TP_NOT_TRUSTED)"',
+            '      echo "  1) $h1 \"TenxBrain Helper Local Signing\" (CSSMERR_TP_NOT_TRUSTED)"',
             "    fi",
           ].join("\n");
 
@@ -220,16 +220,16 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
     ].join("\n"));
 
     if (opts.preExistingLeaf) {
-      const support = join(fakeHome, "Library", "Application Support", "GBrain Helper");
+      const support = join(fakeHome, "Library", "Application Support", "TenxBrain Helper");
       mkdirSync(support, { recursive: true });
-      writeFileSync(join(fakeHome, "Library", "Keychains", "gbrain-helper-signing.keychain-db"), "existing-kc");
+      writeFileSync(join(fakeHome, "Library", "Keychains", "tenxbrain-helper-signing.keychain-db"), "existing-kc");
       writeFileSync(join(support, "signing-keychain-password"), "existing-pw\n", { mode: 0o600 });
     }
 
     const env = {
       PATH: fakeBin + ":" + (process.env.PATH ?? "/usr/bin:/bin"),
       HOME: fakeHome,
-      GBRAIN_HELPER_LSREGISTER: lsregisterStub,
+      TENX_HELPER_LSREGISTER: lsregisterStub,
     };
 
     return { fakeHome, fakeBin, logDir, env };
@@ -249,7 +249,7 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
     expect(secLog).toContain("find-certificate -a -Z");
     expect(secLog).not.toContain(".p12");
 
-    expect(readFileSync(join(logDir, "lsregister.log"), "utf8")).toContain("GBrain Helper.app");
+    expect(readFileSync(join(logDir, "lsregister.log"), "utf8")).toContain("TenxBrain Helper.app");
     expect(readFileSync(join(logDir, "launchctl.log"), "utf8")).toContain("launchctl print");
     expect(readFileSync(join(logDir, "launchctl.log"), "utf8")).not.toContain("kickstart");
 
@@ -273,7 +273,7 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
     const secLog = readFileSync(join(logDir, "security.log"), "utf8");
     expect(secLog).not.toContain("create-keychain");
     expect(secLog).not.toContain("import ");
-    expect(readFileSync(join(logDir, "lsregister.log"), "utf8")).toContain("GBrain Helper.app");
+    expect(readFileSync(join(logDir, "lsregister.log"), "utf8")).toContain("TenxBrain Helper.app");
   });
 
   it("rolls back the new keychain and password file if SHA-256 verification fails during minting", () => {
@@ -281,8 +281,8 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
     const res = Bun.spawnSync(["bash", INSTALL_SH], { env });
     expect(res.exitCode).not.toBe(0);
     expect(res.stderr.toString()).toContain("SHA-256");
-    expect(existsSync(join(fakeHome, "Library", "Keychains", "gbrain-helper-signing.keychain-db"))).toBe(false);
-    expect(existsSync(join(fakeHome, "Library", "Application Support", "GBrain Helper", "signing-keychain-password"))).toBe(false);
+    expect(existsSync(join(fakeHome, "Library", "Keychains", "tenxbrain-helper-signing.keychain-db"))).toBe(false);
+    expect(existsSync(join(fakeHome, "Library", "Application Support", "TenxBrain Helper", "signing-keychain-password"))).toBe(false);
     expect(readFileSync(join(logDir, "security.log"), "utf8")).toContain("delete-keychain");
   });
 
@@ -290,8 +290,8 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
     const { fakeHome, logDir, env } = setupMockDarwin({ missingIdentity: true });
     const res = Bun.spawnSync(["bash", INSTALL_SH], { env });
     expect(res.exitCode).not.toBe(0);
-    expect(existsSync(join(fakeHome, "Library", "Keychains", "gbrain-helper-signing.keychain-db"))).toBe(false);
-    expect(existsSync(join(fakeHome, "Library", "Application Support", "GBrain Helper", "signing-keychain-password"))).toBe(false);
+    expect(existsSync(join(fakeHome, "Library", "Keychains", "tenxbrain-helper-signing.keychain-db"))).toBe(false);
+    expect(existsSync(join(fakeHome, "Library", "Application Support", "TenxBrain Helper", "signing-keychain-password"))).toBe(false);
     expect(readFileSync(join(logDir, "security.log"), "utf8")).toContain("delete-keychain");
   });
 
@@ -300,8 +300,8 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
     const res = Bun.spawnSync(["bash", INSTALL_SH], { env });
     expect(res.exitCode).not.toBe(0);
     expect(res.stderr.toString()).toContain("codesign failed");
-    expect(existsSync(join(fakeHome, "Library", "Keychains", "gbrain-helper-signing.keychain-db"))).toBe(false);
-    expect(existsSync(join(fakeHome, "Library", "Application Support", "GBrain Helper", "signing-keychain-password"))).toBe(false);
+    expect(existsSync(join(fakeHome, "Library", "Keychains", "tenxbrain-helper-signing.keychain-db"))).toBe(false);
+    expect(existsSync(join(fakeHome, "Library", "Application Support", "TenxBrain Helper", "signing-keychain-password"))).toBe(false);
     expect(readFileSync(join(logDir, "security.log"), "utf8")).toContain("delete-keychain");
   });
 
@@ -311,8 +311,8 @@ describe("install.sh mocked Darwin minting, rollback, registration isolation, an
     const res = Bun.spawnSync(["bash", INSTALL_SH], { env });
     expect(res.exitCode).not.toBe(0);
     expect(res.stderr.toString()).toContain("codesign failed");
-    expect(existsSync(join(fakeHome, "Library", "Keychains", "gbrain-helper-signing.keychain-db"))).toBe(true);
-    expect(existsSync(join(fakeHome, "Library", "Application Support", "GBrain Helper", "signing-keychain-password"))).toBe(true);
+    expect(existsSync(join(fakeHome, "Library", "Keychains", "tenxbrain-helper-signing.keychain-db"))).toBe(true);
+    expect(existsSync(join(fakeHome, "Library", "Application Support", "TenxBrain Helper", "signing-keychain-password"))).toBe(true);
     expect(readFileSync(join(logDir, "security.log"), "utf8")).not.toContain("delete-keychain");
   });
 });

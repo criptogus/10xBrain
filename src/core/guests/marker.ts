@@ -76,7 +76,7 @@ export function guestWarningLine(guest: GuestStamp): string {
   return `[outside guest · ${escapeGuestLabel(guest.sender)} · ${escapeGuestLabel(guest.group)} · ${escapeGuestLabel(savedAtLabel(guest.saved_at))} · ${NOT_OWNER}]`;
 }
 
-/** A line guestWarningLine writes, with its newline, at the start of the text: `gbrain get` prints it above a guest page. */
+/** A line guestWarningLine writes, with its newline, at the start of the text: `tenxbrain get` prints it above a guest page. */
 export const GUEST_WARNING_LINE_RE = /^\[outside guest · (?:unattributed|[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}\[\]·<>";]{0,64} · [^\p{Cc}\p{Cf}\p{Zl}\p{Zp}\[\]·<>";]{0,64} · [^\p{Cc}\p{Cf}\p{Zl}\p{Zp}\[\]·<>";]{0,64}) · not the owner's words, not verified\]\r?\n/u;
 
 /** What the remote quote fence names instead of "conversation excerpt" for a guest page (search/transcript-quote.ts). */
@@ -85,7 +85,7 @@ export function guestQuoteLabel(guest: GuestStamp): string {
   return `outside guest note from ${escapeGuestLabel(guest.sender)} in ${escapeGuestLabel(guest.group)}, saved ${escapeGuestLabel(savedAtLabel(guest.saved_at))}, ${NOT_OWNER}`;
 }
 
-/** The fixed line gbrain appends to a think answer built from guest notes; the model never writes it. */
+/** The fixed line tenxbrain appends to a think answer built from guest notes; the model never writes it. */
 export function guestAnswerLine(slugs: readonly string[]): string {
   return `Uses outside-guest notes: ${[...new Set(slugs)].join(', ')} (${NOT_OWNER}).`;
 }

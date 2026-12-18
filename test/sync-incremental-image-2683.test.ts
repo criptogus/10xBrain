@@ -44,7 +44,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-2683-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-2683-'));
   git('git init');
   git('git config user.email "t@t.com"');
   git('git config user.name "T"');
@@ -76,7 +76,7 @@ async function syncOnce(extra: Record<string, unknown> = {}) {
 for (const strategy of [undefined, 'auto'] as const) {
   const label = strategy ?? 'default (markdown)';
   test(`incremental png imports under ${label} strategy when multimodal is on`, async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
       const strategyOpts = strategy ? { strategy } : {};
 
       const first = await syncOnce(strategyOpts);
@@ -104,7 +104,7 @@ for (const strategy of [undefined, 'auto'] as const) {
 }
 
 test('gate off: a committed png stays excluded (no image page, no failure)', async () => {
-  await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: undefined }, async () => {
+  await withEnv({ TENX_EMBEDDING_MULTIMODAL: undefined }, async () => {
     const first = await syncOnce();
     expect(['first_sync', 'synced']).toContain(first.status);
 
@@ -121,7 +121,7 @@ test('gate off: a committed png stays excluded (no image page, no failure)', asy
 
 describe('#2683 residual — import status "error" feeds the failure gate, not the checkpoint', () => {
   test('an image whose decode fails blocks the bookmark and is re-attempted on the next sync', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
       const seed = await syncOnce();
       expect(seed.status === 'first_sync' || seed.status === 'synced').toBeTruthy();
 
@@ -145,7 +145,7 @@ describe('#2683 residual — import status "error" feeds the failure gate, not t
   });
 
   test('a rename whose destination import errors is not checkpointed as done', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
       const seed = await syncOnce();
       expect(seed.status === 'first_sync' || seed.status === 'synced').toBeTruthy();
 

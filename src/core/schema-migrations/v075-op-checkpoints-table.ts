@@ -11,7 +11,7 @@ export const v075: Migration = {
   // hosts and silently fingerprint-collided across param variations
   // (extract links vs extract timeline shared one file). DB-backed primary;
   // PGLite engine falls back to file-backed at
-  // ~/.gbrain/checkpoints/<op>-<fingerprint>.json because it's single-host
+  // ~/.tenxbrain/checkpoints/<op>-<fingerprint>.json because it's single-host
   // by construction.
   //
   // Fingerprint = sha8 of canonical-JSON of relevant params per op

@@ -35,10 +35,10 @@ export async function readTransactionSettings(exec: LegacyUnscopedRead, names: r
 /**
  * The settings a coordinated write establishes (persistence/context.ts `withCoordinatedWrite`), in the order
  * `setWriteContext` reads them back as `previous`: the source scope, the actor, the trust declaration, and
- * `gbrain.git_protocol` (this build applies the git-canonical rules, git-declared.ts).
+ * `tenxbrain.git_protocol` (this build applies the git-canonical rules, git-declared.ts).
  */
-export const WRITE_CONTEXT_SETTINGS = ['gbrain.write_sources', 'gbrain.write_request', 'gbrain.write_principal_kind',
-  'gbrain.write_principal_id', 'gbrain.write_trust_tier', 'gbrain.write_origin', 'gbrain.git_protocol'] as const;
+export const WRITE_CONTEXT_SETTINGS = ['tenxbrain.write_sources', 'tenxbrain.write_request', 'tenxbrain.write_principal_kind',
+  'tenxbrain.write_principal_id', 'tenxbrain.write_trust_tier', 'tenxbrain.write_origin', 'tenxbrain.git_protocol'] as const;
 
 /** What `setWriteContext` declares: the sources written, the actor, and the trust tier and origin ('' when undeclared). */
 export interface WriteContextInput {
@@ -65,14 +65,14 @@ export interface WriteContextResult { brainId: string | null; previous: string[]
  * (trust/tier.ts) and the enclosing reads follow WRITE_CONTEXT_SETTINGS; test/write-context-sql-text.test.ts pins both.
  */
 export const SET_WRITE_CONTEXT_SQL = `SELECT b.brain_id,prev.*,
-      CASE WHEN b.brain_id IS NOT NULL THEN concat(set_config('gbrain.write_sources',$1,true),set_config('gbrain.git_protocol','1',true),
-        set_config('gbrain.write_request',CASE WHEN prev.s2<>'' THEN prev.s1 ELSE $2 END,true),
-        set_config('gbrain.write_principal_kind',CASE WHEN prev.s2<>'' THEN prev.s2 ELSE $3 END,true),
-        set_config('gbrain.write_principal_id',CASE WHEN prev.s2<>'' THEN prev.s3 ELSE $4 END,true),
+      CASE WHEN b.brain_id IS NOT NULL THEN concat(set_config('tenxbrain.write_sources',$1,true),set_config('tenxbrain.git_protocol','1',true),
+        set_config('tenxbrain.write_request',CASE WHEN prev.s2<>'' THEN prev.s1 ELSE $2 END,true),
+        set_config('tenxbrain.write_principal_kind',CASE WHEN prev.s2<>'' THEN prev.s2 ELSE $3 END,true),
+        set_config('tenxbrain.write_principal_id',CASE WHEN prev.s2<>'' THEN prev.s3 ELSE $4 END,true),
         CASE WHEN $5::text<>'' THEN concat(
-          set_config('gbrain.write_trust_tier',CASE WHEN (CASE prev.s4 WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END)>0 AND (CASE prev.s4 WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END)<(CASE $5::text WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END) THEN prev.s4 ELSE $5::text END,true),
-          set_config('gbrain.write_origin',CASE WHEN $6::text<>'' THEN $6::text ELSE prev.s5 END,true)) END) END AS applied
-    FROM (SELECT COALESCE(current_setting('gbrain.write_sources',true),'') AS s0,COALESCE(current_setting('gbrain.write_request',true),'') AS s1,COALESCE(current_setting('gbrain.write_principal_kind',true),'') AS s2,COALESCE(current_setting('gbrain.write_principal_id',true),'') AS s3,COALESCE(current_setting('gbrain.write_trust_tier',true),'') AS s4,COALESCE(current_setting('gbrain.write_origin',true),'') AS s5,COALESCE(current_setting('gbrain.git_protocol',true),'') AS s6 OFFSET 0) prev
+          set_config('tenxbrain.write_trust_tier',CASE WHEN (CASE prev.s4 WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END)>0 AND (CASE prev.s4 WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END)<(CASE $5::text WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END) THEN prev.s4 ELSE $5::text END,true),
+          set_config('tenxbrain.write_origin',CASE WHEN $6::text<>'' THEN $6::text ELSE prev.s5 END,true)) END) END AS applied
+    FROM (SELECT COALESCE(current_setting('tenxbrain.write_sources',true),'') AS s0,COALESCE(current_setting('tenxbrain.write_request',true),'') AS s1,COALESCE(current_setting('tenxbrain.write_principal_kind',true),'') AS s2,COALESCE(current_setting('tenxbrain.write_principal_id',true),'') AS s3,COALESCE(current_setting('tenxbrain.write_trust_tier',true),'') AS s4,COALESCE(current_setting('tenxbrain.write_origin',true),'') AS s5,COALESCE(current_setting('tenxbrain.git_protocol',true),'') AS s6 OFFSET 0) prev
     LEFT JOIN persistence_brain b ON b.singleton=1`;
 
 /** Establishes the coordinated write context on the current transaction and returns what it replaced. */
@@ -102,7 +102,7 @@ export async function setLocalStatementTimeout(tx: Pick<BrainEngine, 'executeRaw
   await tx.executeRaw(`SET LOCAL statement_timeout = ${ms}`);
 }
 
-export const CURRENT_WRITE_TRUST_SQL = `SELECT current_setting('gbrain.write_trust_tier',true) AS tier, current_setting('gbrain.write_origin',true) AS origin`;
+export const CURRENT_WRITE_TRUST_SQL = `SELECT current_setting('tenxbrain.write_trust_tier',true) AS tier, current_setting('tenxbrain.write_origin',true) AS origin`;
 
 export async function readCurrentWriteTrust(exec: LegacyUnscopedRead): Promise<{ tier: string | null; origin: string | null }> {
   const [row] = await exec.executeRaw<{ tier: string | null; origin: string | null }>(CURRENT_WRITE_TRUST_SQL);

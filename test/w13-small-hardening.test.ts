@@ -20,7 +20,7 @@ describe('P1.14 paid-consent lint wording', () => {
     const dir = mkdtempSync(join(tmpdir(), 'w13-lint-'));
     try {
       mkdirSync(join(dir, 'skills', 'alpha'), { recursive: true });
-      writeFileSync(join(dir, 'skills', 'alpha', 'SKILL.md'), '```bash\ngbrain reindex-code --yes\n```\n');
+      writeFileSync(join(dir, 'skills', 'alpha', 'SKILL.md'), '```bash\ntenxbrain reindex-code --yes\n```\n');
       writeFileSync(join(dir, 'allow.txt'), '');
       const res = spawnSync('bun', ['scripts/check-skill-refs.mjs', '--skills-dir', join(dir, 'skills'), '--allowlist', join(dir, 'allow.txt'), '--no-cli-refs'], { encoding: 'utf8' });
       const out = `${res.stdout}${res.stderr}`;
@@ -34,16 +34,16 @@ describe('P1.14 paid-consent lint wording', () => {
 describe('P1.15 pollCommand quoting', () => {
   test('a fix.argv element with a space or $(…) is single-quoted', () => {
     const id = 'req 1$(touch /tmp/pwned)';
-    expect(pollCommand(id, { argv: ['gbrain', 'write-request', '--brain', 'my brain', '--', id] }))
-      .toBe("gbrain write-request --brain 'my brain' -- 'req 1$(touch /tmp/pwned)'");
-    expect(pollCommand('0b1c-uuid')).toBe('gbrain write-request -- 0b1c-uuid');
+    expect(pollCommand(id, { argv: ['tenxbrain', 'write-request', '--brain', 'my brain', '--', id] }))
+      .toBe("tenxbrain write-request --brain 'my brain' -- 'req 1$(touch /tmp/pwned)'");
+    expect(pollCommand('0b1c-uuid')).toBe('tenxbrain write-request -- 0b1c-uuid');
   });
 });
 
 describe('P1.16 parseRepoBase returns the parsed URL', () => {
   test('a value the parser normalizes is emitted normalized', () => {
-    expect(parseRepoBase('https://Docs.Example.test:443/fork/./gbrain/x/../main/')).toBe('https://docs.example.test/fork/gbrain/main');
-    expect(parseRepoBase('https://raw.githubusercontent.com/fork-org/gbrain/main')).toBe('https://raw.githubusercontent.com/fork-org/gbrain/main');
+    expect(parseRepoBase('https://Docs.Example.test:443/fork/./tenxbrain/x/../main/')).toBe('https://docs.example.test/fork/tenxbrain/main');
+    expect(parseRepoBase('https://raw.githubusercontent.com/fork-org/tenxbrain/main')).toBe('https://raw.githubusercontent.com/fork-org/tenxbrain/main');
   });
   test('an empty query or fragment marker is refused rather than silently dropped', () => {
     expect(parseRepoBase('https://docs.example.test/x?')).toEqual({ invalid: 'https://docs.example.test/x?' });

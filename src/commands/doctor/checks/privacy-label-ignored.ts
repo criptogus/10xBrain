@@ -1,6 +1,6 @@
 /**
  * privacy_label_ignored doctor check (GST-2462): live pages with no `visibility` whose `access` or
- * `confidentiality` value gbrain does not honor, counted by key and value. Pages restricted by `readable_by` or a
+ * `confidentiality` value tenxbrain does not honor, counted by key and value. Pages restricted by `readable_by` or a
  * folder rule are excluded for remote-read exposure (and completely excluded on repo-less sources), while git-backed
  * sources still check restricted pages on those git-backed sources for labels that can reach git because member and
  * folder access do not govern git placement. A value whose plain meaning is private (plainlyPrivate: standalone, plain
@@ -8,7 +8,7 @@
  * off, remote reads honor no alias, so alias values count too (while canonical-git placement still keeps recognized
  * alias values out of git; ordinary non-canonical checkouts do not). The git sentence appears only when a source in
  * scope keeps a git checkout (a repo-less brain has none). Nothing is rewritten: the fix is the read-only listing of
- * the top warned value's pages (`gbrain list --where <key>=<value> --json`).
+ * the top warned value's pages (`tenxbrain list --where <key>=<value> --json`).
  *
  * Bounded for large brains: the initial scan goes through the GIN index on pages.frontmatter (the label keys' `?`
  * prefilter), stops after SCAN_CAP matching pages, and classifies up to CLASSIFY_ROWS distinct values. If that initial
@@ -44,7 +44,7 @@ export const STATEMENT_MS = 15_000;
 const CANDIDATE_BATCH_ROWS = 5_000;
 const REPO_CHECK_FLOOR_MS = 2_000;
 const MESSAGE_VALUES = 10;
-/** `gbrain list --where` takes a string value of at most this many characters, and a comma splits it into a list. */
+/** `tenxbrain list --where` takes a string value of at most this many characters, and a comma splits it into a list. */
 const WHERE_VALUE_CHARS = 256;
 
 interface LabelRow { key: string; raw: string; is_string: boolean; pages: number; scanned: number; groups: number }
@@ -450,7 +450,7 @@ export async function privacyLabelIgnoredCheck(
           message: overflowMsg,
         };
       }
-      return { name, status: 'ok', details, message: 'No page relies on an access or confidentiality value gbrain does not recognize.' };
+      return { name, status: 'ok', details, message: 'No page relies on an access or confidentiality value tenxbrain does not recognize.' };
     }
     Object.assign(details, { git: repo.hasRepo, canonical_git: repo.canonicalGit });
 
@@ -478,13 +478,13 @@ export async function privacyLabelIgnoredCheck(
         ? ` ${restrictedScanned}${restrictedCapped ? '+' : ''} additional page(s) have readable_by or a folder rule (limiting remote callers only, not git placement).`
         : '';
       lead = honorAliases
-        ? `${scanned}${capped ? '+' : ''} page(s) carry an access or confidentiality value gbrain does not recognize and no visibility: ${shown}${more}. `
-          + `gbrain ignores these values, so remote callers read these pages like unlabelled ones${gitSentence}.${restrictedNote} `
-        : `${scanned}${capped ? '+' : ''} page(s) carry an access or confidentiality value gbrain does not honor for remote reads and no visibility: ${shown}${more}. `
-          + 'visibility.honor_aliases is off, so gbrain reads no access or confidentiality value as private for remote callers, not even private, restricted, confidential or secret. '
+        ? `${scanned}${capped ? '+' : ''} page(s) carry an access or confidentiality value tenxbrain does not recognize and no visibility: ${shown}${more}. `
+          + `tenxbrain ignores these values, so remote callers read these pages like unlabelled ones${gitSentence}.${restrictedNote} `
+        : `${scanned}${capped ? '+' : ''} page(s) carry an access or confidentiality value tenxbrain does not honor for remote reads and no visibility: ${shown}${more}. `
+          + 'visibility.honor_aliases is off, so tenxbrain reads no access or confidentiality value as private for remote callers, not even private, restricted, confidential or secret. '
           + `Remote callers read these pages like unlabelled ones${gitSentence}.${restrictedNote} `;
     }
-    const message = `${lead}To keep a page private, add visibility: private to its frontmatter (gbrain rewrites no label itself).`;
+    const message = `${lead}To keep a page private, add visibility: private to its frontmatter (tenxbrain rewrites no label itself).`;
 
     if (!allWarned.length && candidateOverflow) {
       const overflowMsg = candidateOverflow === 'classify_cap'
@@ -502,7 +502,7 @@ export async function privacyLabelIgnoredCheck(
       return { name, status: 'ok', severity: 'info', readiness_state: 'ok', details, message: `${message} None of these values reads as private, so this is information.` };
     }
     const target = allWarned.find(l => l.listable !== undefined);
-    const listing = target ? agentFix(['gbrain', 'list', '--where', `${target.key}=${target.listable}`, '--json'],
+    const listing = target ? agentFix(['tenxbrain', 'list', '--where', `${target.key}=${target.listable}`, '--json'],
       `Lists the pages labelled ${target.key}: ${displayLabelValue(target.value)} (read-only); for each page that should stay private, ask the user before adding visibility: private (a page sync holds waits until its hold clears; nothing is rewritten or deleted).`, name) : undefined;
     return {
       name,

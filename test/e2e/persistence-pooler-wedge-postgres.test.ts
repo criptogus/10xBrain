@@ -30,7 +30,7 @@ import { resetWriteSwitches } from '../../src/core/persistence/switches.ts';
 import { hasDatabase } from './helpers.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pooler-wedge-e2e-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pooler-wedge-e2e-'));
 let engine: BrainEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
 const sources: string[] = [];
@@ -87,7 +87,7 @@ beforeAll(async () => {
   resetWriteSwitches();
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -98,7 +98,7 @@ afterAll(async () => {
 
 describe.skipIf(!hasDatabase())('#6278 PR 1.5: a wedged consumer round-trip settles client-side and the catch-up drains', () => {
   test('one expired_claims statement never completes: cancel is swallowed, the connection is discarded at the settle window, the phase ends deadline_exceeded and 60 pages still sync', async () =>
-    withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_CANCEL_SETTLE_MS: '300' }, async () => {
+    withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_CANCEL_SETTLE_MS: '300' }, async () => {
       if (!engine) return;
       const f = await fixture(engine, 60);
       const pool = (engine as unknown as { sql: Pool }).sql;

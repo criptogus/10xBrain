@@ -65,7 +65,7 @@ describe('OpenClaw skills list --json', () => {
     const rec = await buildSkillIndex({ catalog: 'oc', fromJson: file, dirs: [root], harness: 'openclaw' }, { home });
     expect(rec.catalog.skill_count).toBe(2);
     expect(rec.catalog.source).toMatchObject({ kind: 'json', dirs: [root] });
-    expect(rec.build.rebuild_argv).toEqual(['gbrain', 'skills', 'index', 'build', '--catalog', 'oc', '--dir', root, '--from-json', file, '--harness', 'openclaw']);
+    expect(rec.build.rebuild_argv).toEqual(['tenxbrain', 'skills', 'index', 'build', '--catalog', 'oc', '--dir', root, '--from-json', file, '--harness', 'openclaw']);
     const t = await resolveSkills({ message: 'zebrafinch rollout', top_gate: 0 }, { home, catalogs: ['oc'] });
     expect(t.output.suggestions.map((s) => [s.id, s.path])).toEqual([['deploy-widget', path]]);
     expect((await resolveSkills({ message: 'not listed skill' }, { home, catalogs: ['oc'] })).output.suggestions.map((s) => s.id)).not.toContain('not-listed');
@@ -114,7 +114,7 @@ describe('Claude Code plugin skills (--claude-plugins)', () => {
     const { dir } = claudeDir();
     const rec = await buildSkillIndex({ catalog: 'claude-code-plugins', claudePlugins: dir, harness: 'claude-code' }, { home });
     expect(rec.catalog.source).toEqual({ kind: 'claude_plugins', claude_dir: dir });
-    expect(rec.build.rebuild_argv).toEqual(['gbrain', 'skills', 'index', 'build', '--catalog', 'claude-code-plugins', '--claude-plugins', dir, '--harness', 'claude-code']);
+    expect(rec.build.rebuild_argv).toEqual(['tenxbrain', 'skills', 'index', 'build', '--catalog', 'claude-code-plugins', '--claude-plugins', dir, '--harness', 'claude-code']);
     const ids = (await resolveSkills({ message: 'deploy a service with the acme rollout, take meeting notes', top_k: 8 }, { home, catalogs: ['claude-code-plugins'] })).output.suggestions.map((s) => s.id).sort();
     expect(ids).toEqual(['acme-tools:deploy', 'beta:notes']);
     expect(rec.catalog.skill_count).toBe(2);
@@ -144,20 +144,20 @@ describe('Claude Code plugin skills (--claude-plugins)', () => {
 
 describe('setup claude-code --skill-loading resolve with plugins', () => {
   function box() {
-    const root = tmp('gbrain-skres-plugins-setup-');
+    const root = tmp('tenxbrain-skres-plugins-setup-');
     const home = join(root, 'home'), project = join(root, 'project');
     mkdirSync(project, { recursive: true });
     mkdirSync(join(root, 'bin'), { recursive: true });
-    const bin = join(root, 'bin', 'gbrain');
+    const bin = join(root, 'bin', 'tenxbrain');
     writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
     chmodSync(bin, 0o755);
     const claude = join(home, '.claude');
     mkdirSync(claude, { recursive: true });
-    const env = { HOME: home, GBRAIN_HOME: home, PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
-      GBRAIN_SKILL_LOADING: undefined, GBRAIN_HOOK_LANE: undefined, GBRAIN_AGENT_INSTRUCTIONS: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+    const env = { HOME: home, TENX_HOME: home, PATH: '/usr/bin:/bin', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined,
+      TENX_SKILL_LOADING: undefined, TENX_HOOK_LANE: undefined, TENX_AGENT_INSTRUCTIONS: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
     return { home, project, bin, claude, env };
   }
-  const index = (home: string) => { const d = join(home, '.gbrain', 'skill-index'); return existsSync(d) ? readdirSync(d).filter((n) => !n.startsWith('.') && n !== 'logs' && n !== 'sessions').sort() : []; };
+  const index = (home: string) => { const d = join(home, '.tenxbrain', 'skill-index'); return existsSync(d) ? readdirSync(d).filter((n) => !n.startsWith('.') && n !== 'logs' && n !== 'sessions').sort() : []; };
   function plugins(claude: string) {
     const p = join(claude, 'plugins', 'cache', 'market-a', 'acme', '1.0.0');
     mkdirSync(join(p, '.claude-plugin'), { recursive: true });
@@ -166,7 +166,7 @@ describe('setup claude-code --skill-loading resolve with plugins', () => {
     writeFileSync(join(claude, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'acme@market-a': [{ scope: 'user', installPath: p }] } }));
     writeFileSync(join(claude, 'settings.json'), JSON.stringify({ enabledPlugins: { 'acme@market-a': true } }));
   }
-  const run = (b: ReturnType<typeof box>, extra: string[]) => runCli(['setup', 'claude-code', '--instructions-only', '--gbrain-bin', b.bin, ...extra], { env: b.env, cwd: b.project });
+  const run = (b: ReturnType<typeof box>, extra: string[]) => runCli(['setup', 'claude-code', '--instructions-only', '--tenxbrain-bin', b.bin, ...extra], { env: b.env, cwd: b.project });
 
   test('plugins only (no ~/.claude/skills): turns on with claude-code-plugins; off removes it', async () => {
     const b = box();

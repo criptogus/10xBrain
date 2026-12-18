@@ -350,30 +350,30 @@ describe('search visibility (soft-deleted pages hidden from searchKeyword)', () 
     await engine.putPage('people/nora', {
       type: 'note' as any,
       title: 'Nora',
-      compiled_truth: 'gbrainquantum signature term occurs here',
+      compiled_truth: 'tenxbrainquantum signature term occurs here',
       timeline: '',
       frontmatter: {},
     });
     await engine.putPage('people/oscar', {
       type: 'note' as any,
       title: 'Oscar',
-      compiled_truth: 'gbrainquantum signature term occurs here too',
+      compiled_truth: 'tenxbrainquantum signature term occurs here too',
       timeline: '',
       frontmatter: {},
     });
     // Force chunk creation so search has something to index.
     await installFixtureChunks(engine, 'people/nora', [
-      { chunk_index: 0, chunk_text: 'gbrainquantum signature term occurs here', chunk_source: 'compiled_truth' as any },
+      { chunk_index: 0, chunk_text: 'tenxbrainquantum signature term occurs here', chunk_source: 'compiled_truth' as any },
     ]);
     await installFixtureChunks(engine, 'people/oscar', [
-      { chunk_index: 0, chunk_text: 'gbrainquantum signature term occurs here too', chunk_source: 'compiled_truth' as any },
+      { chunk_index: 0, chunk_text: 'tenxbrainquantum signature term occurs here too', chunk_source: 'compiled_truth' as any },
     ]);
 
-    const before = await engine.searchKeyword('gbrainquantum');
+    const before = await engine.searchKeyword('tenxbrainquantum');
     expect(before.length).toBe(2);
 
     await engine.softDeletePage('people/nora');
-    const after = await engine.searchKeyword('gbrainquantum');
+    const after = await engine.searchKeyword('tenxbrainquantum');
     const slugs = after.map((r) => r.slug);
     expect(slugs).not.toContain('people/nora');
     expect(slugs).toContain('people/oscar');
@@ -387,16 +387,16 @@ describe('search visibility (soft-deleted pages hidden from searchKeyword)', () 
       `INSERT INTO pages (source_id, slug, type, title) VALUES ('archived-src', 'archived-src/secret', 'note', 'Secret')`,
     );
     await installFixtureChunks(engine, 'archived-src/secret', [
-      { chunk_index: 0, chunk_text: 'gbrainsemaphore unique term', chunk_source: 'compiled_truth' },
+      { chunk_index: 0, chunk_text: 'tenxbrainsemaphore unique term', chunk_source: 'compiled_truth' },
     ], { sourceId: 'archived-src' });
-    const before = await engine.searchKeyword('gbrainsemaphore');
+    const before = await engine.searchKeyword('tenxbrainsemaphore');
     expect(before.length).toBe(1);
 
     // Archive the source.
     await engine.executeRaw(
       `UPDATE sources SET archived = true, archived_at = now(), archive_expires_at = now() + INTERVAL '72 hours' WHERE id = 'archived-src'`,
     );
-    const after = await engine.searchKeyword('gbrainsemaphore');
+    const after = await engine.searchKeyword('tenxbrainsemaphore');
     expect(after.length).toBe(0);
   });
 });

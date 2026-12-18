@@ -20,18 +20,18 @@ export function assertCycleConfigValue(key: string, value: string): void {
     throw opError('invalid_params', `Invalid ${ATTRIBUTION_CHECKS_KEY}: expected true or false.`,
       `Set ${ATTRIBUTION_CHECKS_KEY} to true or false (default: false), or unset it to use the default.`, {
         why: 'The dream phases read this switch on every run and would treat any other word as off. Nothing was written.',
-        fix: { argv: ['gbrain', 'config', 'set', ATTRIBUTION_CHECKS_KEY, '<VALUE>'],
+        fix: { argv: ['tenxbrain', 'config', 'set', ATTRIBUTION_CHECKS_KEY, '<VALUE>'],
           inputs: [{ name: 'VALUE', how: 'true or false; ask the user when unclear.' }], consent: [], actor: 'agent', requires_exclusive: false,
           why: 'Turns the mechanical attribution checks on or off for the next dream run.',
-          verify: { argv: ['gbrain', 'config', 'get', ATTRIBUTION_CHECKS_KEY] } },
+          verify: { argv: ['tenxbrain', 'config', 'get', ATTRIBUTION_CHECKS_KEY] } },
       });
   }
   if (key !== PATTERNS_LAST_RUN_KEY) return;
   throw opError('invalid_params', `${PATTERNS_LAST_RUN_KEY} is recorded by the patterns phase and cannot be set.`,
-    `To forget the recorded run cost, unset it: gbrain config unset ${PATTERNS_LAST_RUN_KEY}`, {
+    `To forget the recorded run cost, unset it: tenxbrain config unset ${PATTERNS_LAST_RUN_KEY}`, {
       why: 'The phase sizes in-cycle runs from the cost of the last child it ran; a hand-written value would mis-size them. Nothing was written.',
-      fix: { argv: ['gbrain', 'config', 'unset', PATTERNS_LAST_RUN_KEY], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'config', 'unset', PATTERNS_LAST_RUN_KEY], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Unsetting resets the record; the next in-cycle run submits a conservative first batch.',
-        verify: { argv: ['gbrain', 'config', 'get', PATTERNS_LAST_RUN_KEY] } },
+        verify: { argv: ['tenxbrain', 'config', 'get', PATTERNS_LAST_RUN_KEY] } },
     });
 }

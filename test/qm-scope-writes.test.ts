@@ -23,7 +23,7 @@ import { importFromContent } from '../src/core/import-file.ts';
 import { serializePageToMarkdown } from '../src/core/markdown.ts';
 import { lintContent } from '../src/commands/lint.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall, type ToolResult } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -96,7 +96,7 @@ for (const kind of testBackends()) {
   describe('scope writes (' + kind + ', repo-less)', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const tokens: Record<string, string> = {};
     const clients: Record<string, { id: string; secret: string }> = {};
     type Who = { token: string; actor?: string };
@@ -520,7 +520,7 @@ describe('scope writes (pglite, repo-backed)', () => {
     try {
       await addMember(engine, 'alice-example');
       await linkMember(engine, 'alice-example', 'qm', ALICE_ID);
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const c = await provider.registerClientManual('s-repo-' + randomUUID().slice(0, 8), ['client_credentials'], 'read write', [], 'default');
       await bindCredential(engine, { kind: 'client', id: c.clientId }, { attestActor: 'qm', attestOps: MEMORY_OPS, attestSources: ['scope-repo'] });
       await rescopeClientGrant(engine, c.clientId, { federatedRead: ['default', 'scope-repo'] }, { actor: 'test' });

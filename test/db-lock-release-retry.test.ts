@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { PostgresEngine } from '../src/core/postgres-engine.ts';
-import { GBrainError } from '../src/core/types.ts';
+import { TenxBrainError } from '../src/core/types.ts';
 import {
   inspectLock,
   tryAcquireDbLock,
@@ -147,7 +147,7 @@ describe('db-lock release transient retry (#12121)', () => {
       { label: '53300', make: () => codedError('too many clients already', '53300') },
       { label: 'Supavisor XX000 EMAXCONN', make: () => codedError('(EMAXCONN) max client connections reached, limit: 200', 'XX000') },
       { label: 'Supavisor XX000 MaxClientsInSessionMode', make: () => codedError('MaxClientsInSessionMode: max clients reached - in Session mode max clients are limited to pool_size', 'XX000') },
-      { label: 'GBrainError pool exhausted', make: () => new GBrainError('Cannot connect to database (pool exhausted)', 'pooler limit reached', 'retry') },
+      { label: 'TenxBrainError pool exhausted', make: () => new TenxBrainError('Cannot connect to database (pool exhausted)', 'pooler limit reached', 'retry') },
       { label: 'message-only too many clients', make: () => new Error('FATAL: sorry, too many clients already') },
       { label: 'message-only reserved slots', make: () => new Error('FATAL: remaining connection slots are reserved for non-replication superuser connections') },
       { label: 'vanished Unix socket', make: () => codedError('connect ENOENT /var/run/postgresql/.s.PGSQL.5432', 'ENOENT', { syscall: 'connect' }) },
@@ -250,13 +250,13 @@ describe('db-lock release transient retry (#12121)', () => {
       { label: 'mixed AggregateError ECONNRESET + CONNECTION_ENDED', make: () => new AggregateError([codedError('read ECONNRESET', 'ECONNRESET'), codedError('write CONNECTION_ENDED 127.0.0.1:5432', 'CONNECTION_ENDED')], 'mixed') },
       { label: 'cyclic cause non-transient', make: () => { const e = codedError('permission denied', '42501') as Error & { cause?: unknown }; e.cause = e; return e; } },
       { label: 'ended transaction CONNECTION_CLOSED', make: () => codedError('CONNECTION_CLOSED: Transaction has ended', 'CONNECTION_CLOSED') },
-      { label: 'No database connection GBrainError', make: () => new GBrainError('No database connection', 'connect() has not been called', 'connect first') },
+      { label: 'No database connection TenxBrainError', make: () => new TenxBrainError('No database connection', 'connect() has not been called', 'connect first') },
       { label: 'PGLite not connected', make: () => new Error('PGLite not connected. Call connect() first.') },
       { label: 'PGLite closing', make: () => new Error('PGLite not connected: datastore is closing') },
       { label: 'engine_closed', make: () => codedError('engine closed', 'engine_closed') },
       { label: 'engine_capability_missing', make: () => codedError('capability refused', 'engine_capability_missing') },
-      { label: 'SQLSTATE 42501 permission denied', make: () => codedError('permission denied for table gbrain_cycle_locks', '42501') },
-      { label: 'SQLSTATE 42P01 undefined table', make: () => codedError('relation "gbrain_cycle_locks" does not exist', '42P01') },
+      { label: 'SQLSTATE 42501 permission denied', make: () => codedError('permission denied for table tenxbrain_cycle_locks', '42501') },
+      { label: 'SQLSTATE 42P01 undefined table', make: () => codedError('relation "tenxbrain_cycle_locks" does not exist', '42P01') },
       { label: 'SQLSTATE 22P02 invalid uuid', make: () => codedError('invalid input syntax for type uuid', '22P02') },
       { label: 'filesystem ENOENT open', make: () => codedError('ENOENT: no such file, open /tmp/connection closed.md', 'ENOENT', { syscall: 'open', path: '/tmp/connection closed.md' }) },
       { label: 'path-quoting error', make: () => new Error('failed to read notes/connection closed.md') },
@@ -400,7 +400,7 @@ describe('db-lock release transient retry (#12121)', () => {
 
       // Simulate lease expiry + takeover by a new live holder.
       await engine.executeRaw(
-        `UPDATE gbrain_cycle_locks SET ttl_expires_at = NOW() - INTERVAL '1 hour', last_refreshed_at = NOW() - INTERVAL '1 hour' WHERE id = $1`,
+        `UPDATE tenxbrain_cycle_locks SET ttl_expires_at = NOW() - INTERVAL '1 hour', last_refreshed_at = NOW() - INTERVAL '1 hour' WHERE id = $1`,
         [lockId],
       );
       const successor = await tryAcquireDbLock(engine, lockId, 5);

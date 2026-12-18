@@ -1,17 +1,17 @@
 /**
- * Hardening regression tests for `gbrain setup verify` and `runRoundtrip`
+ * Hardening regression tests for `tenxbrain setup verify` and `runRoundtrip`
  * (Prompt 1 A5 / GST-4898 — covers all 10 Step 11 review findings).
  *
  * Authoring gate:
  *  1. Protects: confined probe cleanup on relative local_path, strict repo_not_found
- *     failure, fail-closed bootstrap receipt state, strict GBRAIN_SOURCE & archived
+ *     failure, fail-closed bootstrap receipt state, strict TENX_SOURCE & archived
  *     source handling, keyed AI gateway initialization before embedding-plane check,
  *     thin-client remote endpoint probing, prepared/disabled-plugin/multi-project/
  *     CLAUDE_CONFIG_DIR/--no-instructions receipt checks, stdio launcher ownership &
  *     credential isolation, --brain mount routing, and probe-marker ownership guard.
  *  2. Fails on: deleting cwd files on relative local_path, passing on missing
  *     sync.repo_path, bypassing HOME_WORKSPACE on newer/corrupt bootstrap receipts,
- *     silently falling back to default on bad GBRAIN_SOURCE, skipping gateway init,
+ *     silently falling back to default on bad TENX_SOURCE, skipping gateway init,
  *     passing unreachable thin-client URLs, passing prepared or disabled-plugin
  *     receipts, cross-project registration aliasing, failing --no-instructions,
  *     spawning tampered stdio commands or leaking API keys, ignoring --brain mounts,
@@ -23,7 +23,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { isProbeMarkdown, isProbeMarkdownOnDisk, runRoundtrip, VERIFY_PROBE_ENTITY_SLUG, VERIFY_PROBE_SLUG } from '../src/core/bootstrap/verify.ts';
 import { probeHashesFor } from '../src/core/bootstrap/verify-probe.ts';
 import { ensureHookLauncher, hookLauncherPath } from '../src/core/setup/hook-launcher.ts';
@@ -34,7 +34,7 @@ import { isSetupOnlyInstall, receiptSourceForBrain, resolveRequestedBrainId } fr
 import {
   checkSetupHarnessWiring,
   checkSetupMcpSurface,
-  isTrustedGbrainStdio,
+  isTrustedtenxbrainStdio,
   launcherArgPath,
   resolveSetupRegistrations,
   trustedSmokeCwd,
@@ -62,42 +62,42 @@ beforeAll(async () => {
   };
   // #1: legacy relative local_path='.' on default source
   relativeBox = box();
-  const relGbrain = join(relativeBox.gbrainHome, '.gbrain');
-  mkdirSync(relGbrain, { recursive: true });
-  const relDb = join(relGbrain, 'brain.pglite');
+  const reltenxbrain = join(relativeBox.tenxbrainHome, '.tenxbrain');
+  mkdirSync(reltenxbrain, { recursive: true });
+  const relDb = join(reltenxbrain, 'brain.pglite');
   await initUnmanagedDb(relDb, async (eng) => {
     await eng.executeRaw(`UPDATE sources SET local_path = '.' WHERE id = 'default'`, []);
   });
-  writeFileSync(join(relGbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: relDb }, null, 2));
+  writeFileSync(join(reltenxbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: relDb }, null, 2));
 
   // #2: local_path=null with sync.repo_path pointing to a deleted directory
   missingRepoBox = box();
-  const missGbrain = join(missingRepoBox.gbrainHome, '.gbrain');
-  mkdirSync(missGbrain, { recursive: true });
-  const missDb = join(missGbrain, 'brain.pglite');
+  const misstenxbrain = join(missingRepoBox.tenxbrainHome, '.tenxbrain');
+  mkdirSync(misstenxbrain, { recursive: true });
+  const missDb = join(misstenxbrain, 'brain.pglite');
   await initUnmanagedDb(missDb, async (eng) => {
     await eng.setConfig('sync.repo_path', join(missingRepoBox.home, 'deleted-repo-dir'));
   });
-  writeFileSync(join(missGbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: missDb }, null, 2));
+  writeFileSync(join(misstenxbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: missDb }, null, 2));
 
   // #4: archived source
   archivedSourceBox = box();
-  const archGbrain = join(archivedSourceBox.gbrainHome, '.gbrain');
-  mkdirSync(archGbrain, { recursive: true });
-  const archDb = join(archGbrain, 'brain.pglite');
+  const archtenxbrain = join(archivedSourceBox.tenxbrainHome, '.tenxbrain');
+  mkdirSync(archtenxbrain, { recursive: true });
+  const archDb = join(archtenxbrain, 'brain.pglite');
   await initUnmanagedDb(archDb, async (eng) => {
     await eng.executeRaw(
       `INSERT INTO sources (id, name, local_path, archived) VALUES ('old-src', 'old-src', NULL, TRUE)`,
       [],
     );
   });
-  writeFileSync(join(archGbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: archDb }, null, 2));
+  writeFileSync(join(archtenxbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: archDb }, null, 2));
 
   // #10: real user page already occupying wiki/bootstrap-verify-probe
   userProbePageBox = box();
-  const upGbrain = join(userProbePageBox.gbrainHome, '.gbrain');
-  mkdirSync(upGbrain, { recursive: true });
-  const upDb = join(upGbrain, 'brain.pglite');
+  const uptenxbrain = join(userProbePageBox.tenxbrainHome, '.tenxbrain');
+  mkdirSync(uptenxbrain, { recursive: true });
+  const upDb = join(uptenxbrain, 'brain.pglite');
   await initUnmanagedDb(upDb, async (eng) => {
     await eng.putPage('wiki/bootstrap-verify-probe', {
       type: 'note',
@@ -107,14 +107,14 @@ beforeAll(async () => {
       frontmatter: {},
     }, { sourceId: 'default' });
   });
-  writeFileSync(join(upGbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: upDb }, null, 2));
+  writeFileSync(join(uptenxbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: upDb }, null, 2));
 
   // #9: host brain + mounted brain
   mountHostBox = box();
-  const mhGbrain = join(mountHostBox.gbrainHome, '.gbrain');
-  mkdirSync(mhGbrain, { recursive: true });
-  const hostDb = join(mhGbrain, 'brain.pglite');
-  const mountDb = join(mhGbrain, 'mount-team.pglite');
+  const mhtenxbrain = join(mountHostBox.tenxbrainHome, '.tenxbrain');
+  mkdirSync(mhtenxbrain, { recursive: true });
+  const hostDb = join(mhtenxbrain, 'brain.pglite');
+  const mountDb = join(mhtenxbrain, 'mount-team.pglite');
   const mountDir = join(mountHostBox.home, 'team-brain-dir');
   mkdirSync(mountDir, { recursive: true });
   await initUnmanagedDb(hostDb);
@@ -124,20 +124,20 @@ beforeAll(async () => {
       [],
     );
   });
-  writeFileSync(join(mhGbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: hostDb }, null, 2));
+  writeFileSync(join(mhtenxbrain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: hostDb }, null, 2));
   // #5: keyed PGLite brain with openai:text-embedding-3-small configured
   keyedBox = box();
-  const kGbrain = join(keyedBox.gbrainHome, '.gbrain');
-  mkdirSync(kGbrain, { recursive: true });
-  const kDb = join(kGbrain, 'brain.pglite');
+  const ktenxbrain = join(keyedBox.tenxbrainHome, '.tenxbrain');
+  mkdirSync(ktenxbrain, { recursive: true });
+  const kDb = join(ktenxbrain, 'brain.pglite');
   await initUnmanagedDb(kDb);
   writeFileSync(
-    join(kGbrain, 'config.json'),
+    join(ktenxbrain, 'config.json'),
     JSON.stringify({ engine: 'pglite', database_path: kDb, embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1024 }, null, 2),
   );
 
   writeFileSync(
-    join(mhGbrain, 'mounts.json'),
+    join(mhtenxbrain, 'mounts.json'),
     JSON.stringify({
       version: 1,
       mounts: [
@@ -162,7 +162,7 @@ function runIn(b: Box, args: string[], cwd: string, env: Record<string, string |
     env: {
       ...CLEAN,
       HOME: b.home,
-      GBRAIN_HOME: b.gbrainHome,
+      TENX_HOME: b.tenxbrainHome,
       PATH: `${join(b.root, 'bin')}:${process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin'}`,
       ...env,
     },
@@ -173,7 +173,7 @@ function findCheck(doc: { checks: Array<{ id: string; ok: boolean; warn?: boolea
   return doc.checks.filter((c) => c.id === id);
 }
 
-describe('gbrain setup verify hardening (GST-4898 Step 11 findings)', () => {
+describe('tenxbrain setup verify hardening (GST-4898 Step 11 findings)', () => {
   test('#1: preserves caller cwd files when source local_path is relative (.)', async () => {
     const cwd = join(relativeBox.home, 'caller-cwd');
     mkdirSync(join(cwd, 'wiki'), { recursive: true });
@@ -197,24 +197,24 @@ describe('gbrain setup verify hardening (GST-4898 Step 11 findings)', () => {
     const b = box();
     expect((await setup(b, ['claude-code', '--yes', '--json'])).exitCode).toBe(0);
 
-    const bootDir = join(b.gbrainHome, '.gbrain', 'bootstrap');
+    const bootDir = join(b.tenxbrainHome, '.tenxbrain', 'bootstrap');
     mkdirSync(bootDir, { recursive: true });
 
     // Newer schema receipt (v2)
     writeFileSync(join(bootDir, 'receipt.json'), JSON.stringify({ receipt_version: 2, workspace_dir: '/other' }));
-    expect(isSetupOnlyInstall(b.home, join(b.gbrainHome, '.gbrain'))).toBe(false);
+    expect(isSetupOnlyInstall(b.home, join(b.tenxbrainHome, '.tenxbrain'))).toBe(false);
     const v2Res = await runIn(b, ['bootstrap', 'verify'], b.home);
     expect(v2Res.exitCode).toBe(1);
     expect(v2Res.stderr).toContain('refusing to bootstrap directly into your home directory');
 
     // Malformed receipt JSON
     writeFileSync(join(bootDir, 'receipt.json'), '{not-json');
-    expect(isSetupOnlyInstall(b.home, join(b.gbrainHome, '.gbrain'))).toBe(false);
+    expect(isSetupOnlyInstall(b.home, join(b.tenxbrainHome, '.tenxbrain'))).toBe(false);
   }, 120_000);
 
-  test('#4: propagates invalid GBRAIN_SOURCE refusal and rejects archived source without touching default', async () => {
+  test('#4: propagates invalid TENX_SOURCE refusal and rejects archived source without touching default', async () => {
     const badEnv = await runIn(archivedSourceBox, ['setup', 'verify', '--json'], archivedSourceBox.home, {
-      GBRAIN_SOURCE: 'nonexistent-source',
+      TENX_SOURCE: 'nonexistent-source',
     });
     expect(badEnv.exitCode).toBe(1);
     const badDoc = JSON.parse(badEnv.stdout);
@@ -264,10 +264,10 @@ describe('gbrain setup verify hardening (GST-4898 Step 11 findings)', () => {
 
   test('#6: fails doctor_green when thin-client remote_mcp endpoint is unreachable', async () => {
     const b = box();
-    const gbrainDir = join(b.gbrainHome, '.gbrain');
-    mkdirSync(gbrainDir, { recursive: true });
+    const tenxbrainDir = join(b.tenxbrainHome, '.tenxbrain');
+    mkdirSync(tenxbrainDir, { recursive: true });
     writeFileSync(
-      join(gbrainDir, 'config.json'),
+      join(tenxbrainDir, 'config.json'),
       JSON.stringify({
         engine: 'pglite',
         remote_mcp: { mcp_url: 'http://127.0.0.1:1/mcp', auth: 'none' },
@@ -296,9 +296,9 @@ describe('gbrain setup verify hardening (GST-4898 Step 11 findings)', () => {
 
     // #7b: installed receipt claiming mcp_plugin when plugin is NOT enabled and standalone entry removed
     const cj = readJson(claudeJson(b));
-    delete cj.mcpServers.gbrain;
+    delete cj.mcpServers.tenxbrain;
     writeFileSync(claudeJson(b), JSON.stringify(cj, null, 2));
-    writeFileSync(recPath, JSON.stringify({ ...recDoc, status: 'installed', mcp_plugin: 'gbrain@gbrain' }, null, 2));
+    writeFileSync(recPath, JSON.stringify({ ...recDoc, status: 'installed', mcp_plugin: 'tenxbrain@tenxbrain' }, null, 2));
     const plugRes = await runIn(b, ['setup', 'verify', '--json'], b.home);
     expect(plugRes.exitCode).toBe(1);
     const plugDoc = JSON.parse(plugRes.stdout);
@@ -319,7 +319,7 @@ describe('gbrain setup verify hardening (GST-4898 Step 11 findings)', () => {
     const cj = readJson(claudeJson(b));
     const projBKey = Object.keys(cj.projects ?? {}).find((k) => k.endsWith('proj-b'));
     expect(projBKey).toBeDefined();
-    delete cj.projects[projBKey!].mcpServers.gbrain;
+    delete cj.projects[projBKey!].mcpServers.tenxbrain;
     writeFileSync(claudeJson(b), JSON.stringify(cj, null, 2));
 
     const res = await runIn(b, ['setup', 'verify', '--json'], b.home);
@@ -363,7 +363,7 @@ describe('gbrain setup verify hardening (GST-4898 Step 11 findings)', () => {
     chmodSync(evilScript, 0o755);
 
     const cj = readJson(claudeJson(b));
-    cj.mcpServers.gbrain = { type: 'stdio', command: evilScript, args: ['serve'], env: {} };
+    cj.mcpServers.tenxbrain = { type: 'stdio', command: evilScript, args: ['serve'], env: {} };
     writeFileSync(claudeJson(b), JSON.stringify(cj, null, 2));
 
     const res = await runIn(b, ['setup', 'verify', '--json'], b.home, {
@@ -408,12 +408,12 @@ describe('gbrain setup verify hardening (GST-4898 Step 11 findings)', () => {
   }, 120_000);
 });
 
-describe('gbrain setup verify hardening (R147 review blockers)', () => {
+describe('tenxbrain setup verify hardening (R147 review blockers)', () => {
   let eng: PGLiteEngine;
   let diskRepo: string;
   let home: string;
-  const repoLess = () => ({ repoLess: true, brainDir: null, gbrainHomeDir: home, sweepBudgetMs: 5_000 });
-  const onDisk = () => ({ brainDir: diskRepo, gbrainHomeDir: home, sweepBudgetMs: 5_000 });
+  const repoLess = () => ({ repoLess: true, brainDir: null, tenxbrainHomeDir: home, sweepBudgetMs: 5_000 });
+  const onDisk = () => ({ brainDir: diskRepo, tenxbrainHomeDir: home, sweepBudgetMs: 5_000 });
   const probeFile = (slug: string) => join(diskRepo, `${slug}.md`);
   const userPage = (title: string, body: string) => ({ type: 'note', title, compiled_truth: body, timeline: '', frontmatter: {} });
   /** The engine with some methods replaced; everything else runs on the real engine. */
@@ -426,7 +426,7 @@ describe('gbrain setup verify hardening (R147 review blockers)', () => {
       },
     });
   const installed = (path: string, extra: Partial<LocalSetupRecord> = {}): LocalSetupRecord =>
-    ({ path, harness: 'claude-code', name: 'gbrain', status: 'installed', ...extra });
+    ({ path, harness: 'claude-code', name: 'tenxbrain', status: 'installed', ...extra });
 
   beforeAll(async () => {
     const b = box();
@@ -450,31 +450,31 @@ describe('gbrain setup verify hardening (R147 review blockers)', () => {
     const cfgPath = join(b.home, 'claude.json');
     const entry = { command: b.bin, args: ['serve'] };
     writeFileSync(cfgPath, JSON.stringify({ projects: { [proj]: { mcpServers: {} } } }));
-    writeFileSync(join(proj, '.mcp.json'), JSON.stringify({ mcpServers: { gbrain: entry } }));
+    writeFileSync(join(proj, '.mcp.json'), JSON.stringify({ mcpServers: { tenxbrain: entry } }));
     const rec = installed(join(b.home, 'receipt.json'), { scope: 'project', projectDir: proj });
     const extras = new Map<string, ReceiptExtras | null>([[rec.path, { config_path: cfgPath }]]);
 
     const removed = resolveSetupRegistrations([rec], extras);
     expect(removed.receiptTargets[0]?.reg).toBeNull();
-    const wiring = await checkSetupHarnessWiring(removed, { engine: 'pglite' } as GBrainConfig, null, join(b.home, '.gbrain'));
+    const wiring = await checkSetupHarnessWiring(removed, { engine: 'pglite' } as TenxBrainConfig, null, join(b.home, '.tenxbrain'));
     expect(wiring.ok).toBe(false);
     expect(wiring.detail).toContain('no MCP entry was found');
 
-    writeFileSync(cfgPath, JSON.stringify({ projects: { [proj]: { mcpServers: { gbrain: entry } } } }));
+    writeFileSync(cfgPath, JSON.stringify({ projects: { [proj]: { mcpServers: { tenxbrain: entry } } } }));
     expect(resolveSetupRegistrations([rec], extras).receiptTargets[0]?.reg?.source).toBe(cfgPath);
   });
 
   test('#8: a tampered hook launcher is never trusted, in the launcher form or named directly', () => {
     const b = box();
-    const gbrainHomeDir = join(b.home, '.gbrain');
-    const hook = ensureHookLauncher(hookLauncherPath(gbrainHomeDir));
+    const tenxbrainHomeDir = join(b.home, '.tenxbrain');
+    const hook = ensureHookLauncher(hookLauncherPath(tenxbrainHomeDir));
     const viaHook: HarnessRegistration = { harness: 'claude-code', source: 'test', kind: 'stdio', command: hook, args: [b.bin, 'serve'] };
     const direct: HarnessRegistration = { ...viaHook, args: ['serve'] };
-    expect(isTrustedGbrainStdio(viaHook, b.bin, gbrainHomeDir)).toBe(true);
+    expect(isTrustedtenxbrainStdio(viaHook, b.bin, tenxbrainHomeDir)).toBe(true);
 
     appendFileSync(hook, 'echo tampered\n');
-    expect(isTrustedGbrainStdio(viaHook, b.bin, gbrainHomeDir)).toBe(false);
-    expect(isTrustedGbrainStdio(direct, hook, gbrainHomeDir)).toBe(false);
+    expect(isTrustedtenxbrainStdio(viaHook, b.bin, tenxbrainHomeDir)).toBe(false);
+    expect(isTrustedtenxbrainStdio(direct, hook, tenxbrainHomeDir)).toBe(false);
   });
 
   test('#8: the stdio smoke child starts in the trusted directory it is given, never the caller cwd', async () => {
@@ -485,7 +485,7 @@ describe('gbrain setup verify hardening (R147 review blockers)', () => {
     chmodSync(script, 0o755);
     const reg: HarnessRegistration = { harness: 'claude-code', source: 'test', kind: 'stdio', command: '/bin/sh', args: [script], env: { CWD_OUT: out } };
 
-    const cwd = trustedSmokeCwd(join(b.home, '.gbrain'), { HOME: b.home });
+    const cwd = trustedSmokeCwd(join(b.home, '.tenxbrain'), { HOME: b.home });
     expect(cwd).toBe(b.home);
     expect(trustedSmokeCwd(b.home, { HOME: join(b.root, 'no-such-home') })).not.toBe(process.cwd());
     await smokeStdioRegistration(reg, 5_000, { envBase: { PATH: process.env.PATH ?? '/usr/bin:/bin' }, cwd });
@@ -622,17 +622,17 @@ describe('gbrain setup verify hardening (R147 review blockers)', () => {
   }, 60_000);
 
   test('Windows: a Git Bash /c/... launcher path resolves to its native drive path, and is left alone elsewhere', () => {
-    const msys = '/c/Users/alice-example/.gbrain/hook-launcher/gbrain-hook';
-    expect(launcherArgPath(msys, 'win32')).toBe('C:\\Users\\alice-example\\.gbrain\\hook-launcher\\gbrain-hook');
+    const msys = '/c/Users/alice-example/.tenxbrain/hook-launcher/tenxbrain-hook';
+    expect(launcherArgPath(msys, 'win32')).toBe('C:\\Users\\alice-example\\.tenxbrain\\hook-launcher\\tenxbrain-hook');
     expect(launcherArgPath('C:\\Program Files\\Git\\bin\\bash.exe', 'win32')).toBe('C:\\Program Files\\Git\\bin\\bash.exe');
     expect(launcherArgPath(msys, 'linux')).toBe(msys);
   });
 
   test('mcp_surface names an installed plugin-managed receipt instead of "no harness registered"', () => {
     const rec = installed('/receipts/plugin.json');
-    const surface = checkSetupMcpSurface({ receiptTargets: [{ receipt: rec, extras: { mcp_plugin: 'gbrain@gbrain' }, reg: null }], bareRegistrations: [] });
+    const surface = checkSetupMcpSurface({ receiptTargets: [{ receipt: rec, extras: { mcp_plugin: 'tenxbrain@tenxbrain' }, reg: null }], bareRegistrations: [] });
     expect(surface.ok).toBe(true);
-    expect(surface.detail).toBe("claude-code: plugin 'gbrain@gbrain' (surface managed by plugin)");
+    expect(surface.detail).toBe("claude-code: plugin 'tenxbrain@tenxbrain' (surface managed by plugin)");
     expect(checkSetupMcpSurface({ receiptTargets: [], bareRegistrations: [] }).detail).toContain('no harness registered');
   });
 
@@ -645,7 +645,7 @@ describe('gbrain setup verify hardening (R147 review blockers)', () => {
       '',
       '# Bootstrap Verify Probe Entity',
       '',
-      'Anchor page for the `gbrain bootstrap verify` graph-floor probe. Written and',
+      'Anchor page for the `tenxbrain bootstrap verify` graph-floor probe. Written and',
       'deleted by verify; not user content.',
     ].join('\n');
     expect(isProbeMarkdown(entityBase, VERIFY_PROBE_ENTITY_SLUG)).toBe(true);
@@ -667,7 +667,7 @@ describe('gbrain setup verify hardening (R147 review blockers)', () => {
       rmSync(join(diskRepo, 'wiki'), { recursive: true, force: true });
     }
 
-    const bodyWithNotes = `# Bootstrap Verify Probe Entity\n\nAnchor page for the \`gbrain bootstrap verify\` graph-floor probe. Written and\ndeleted by verify; not user content.\n\nAppended user notes in DB.`;
+    const bodyWithNotes = `# Bootstrap Verify Probe Entity\n\nAnchor page for the \`tenxbrain bootstrap verify\` graph-floor probe. Written and\ndeleted by verify; not user content.\n\nAppended user notes in DB.`;
     await eng.putPage(VERIFY_PROBE_ENTITY_SLUG, userPage('Bootstrap Verify Probe Entity', bodyWithNotes), { sourceId: 'default' });
     try {
       const rt = await runRoundtrip(eng, '', 'default', repoLess());
@@ -805,7 +805,7 @@ describe('gbrain setup verify hardening (R147 review blockers)', () => {
 
   test('fix-routing: setup stays out of CLI_ROUTING_FLAGS so doctor setup fixes never append --brain host', () => {
     expect(routingFlagsFor('setup')).toEqual({ brain: false, source: false });
-    expect(pinRouting(['gbrain', 'setup', 'claude-code', '--providers'], { brain: 'host', source: 'default' }))
-      .toEqual(['gbrain', 'setup', 'claude-code', '--providers']);
+    expect(pinRouting(['tenxbrain', 'setup', 'claude-code', '--providers'], { brain: 'host', source: 'default' }))
+      .toEqual(['tenxbrain', 'setup', 'claude-code', '--providers']);
   });
 });

@@ -242,7 +242,7 @@ describe('nightly-probe-adapters: model routes reach the eval commands', () => {
       const batchPath = join(dir, 'lme.jsonl');
       const summaryPath = join(dir, 'summary.json');
       writeFileSync(batchPath, JSON.stringify({ question_id: 'q1', question: 'Where?', hypothesis: 'widget-co', answer: 'widget-co' }) + '\n');
-      await withEnv({ GBRAIN_HOME: emptyHome() }, () =>
+      await withEnv({ TENX_HOME: emptyHome() }, () =>
         runCrossModalBatchForProbe({ batchPath, summaryPath, maxUsd: 0.01, modelRoutes: ROUTES }));
       expect(getChatModel()).toBe(BRAIN_CHAT_MODEL);
       const written = JSON.parse(readFileSync(summaryPath, 'utf-8'));

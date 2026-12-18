@@ -74,12 +74,12 @@ export function canonicalDatabasePath(databasePath: string): string {
 
 /** The owner lock: a kernel lock beside the store directory, dropped by the OS when the owner process dies. */
 export function ownerLockPath(databasePath: string): string {
-  return `${canonicalDatabasePath(databasePath)}.gbrain-owner.lock`;
+  return `${canonicalDatabasePath(databasePath)}.tenxbrain-owner.lock`;
 }
 
 /** The discovery path of the owner socket (ipc-path.ts maps a path over the socket byte budget to a private one). */
 export function ownerSocketPath(databasePath: string): string {
-  return join(canonicalDatabasePath(databasePath), '.gbrain-owner.sock');
+  return join(canonicalDatabasePath(databasePath), '.tenxbrain-owner.sock');
 }
 
 export interface OwnerHello {
@@ -88,7 +88,7 @@ export interface OwnerHello {
   pid: number;
   kind: string;
   capabilities: string[];
-  /** True when the owner is a `gbrain serve`, which also answers whole MCP operations on the persistence socket. */
+  /** True when the owner is a `tenxbrain serve`, which also answers whole MCP operations on the persistence socket. */
   serve: boolean;
 }
 
@@ -113,7 +113,7 @@ export function frameLine(frame: object, maxBytes = OWNER_IPC_MAX_FRAME_BYTES): 
 
 /**
  * Reads newline-delimited frames from a socket. A frame over the cap (partial or finished), or a line that is not JSON, calls
- * `onBad` once and the socket is destroyed: the peer is a different release or not a gbrain process. `onFrame` gets each
+ * `onBad` once and the socket is destroyed: the peer is a different release or not a tenxbrain process. `onFrame` gets each
  * frame with its size in bytes, newline included, so the owner can bound the bytes it holds.
  */
 export function readFrames(socket: Socket, onFrame: (frame: Record<string, unknown>, bytes: number) => void, onBad: (why: string) => void,

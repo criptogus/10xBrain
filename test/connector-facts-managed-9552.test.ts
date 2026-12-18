@@ -41,8 +41,8 @@ const workspace = (): FakeSlack => ({ teamId: 'TACME00001', users: { UALICE0001:
 const meetings = [{ id: 'mtg-9552a', title: 'Renewal review', date: NOW - DAY }];
 const fetchImpl = async (_url: string, init: RequestInit) => {
   const { query, variables } = JSON.parse(String(init.body)) as { query: string; variables: Record<string, unknown> };
-  if (query.includes('GbrainUser')) return json({ data: { user: { user_id: 'u-9552', email: OWNER, name: 'Owner Example' } } });
-  if (query.includes('GbrainTranscripts')) return json({ data: { transcripts: Number(variables.skip) > 0 ? [] : meetings.map(m => ({ id: m.id, title: m.title, date: m.date })) } });
+  if (query.includes('tenxbrainUser')) return json({ data: { user: { user_id: 'u-9552', email: OWNER, name: 'Owner Example' } } });
+  if (query.includes('tenxbrainTranscripts')) return json({ data: { transcripts: Number(variables.skip) > 0 ? [] : meetings.map(m => ({ id: m.id, title: m.title, date: m.date })) } });
   const m = meetings.find(x => x.id === variables.id)!;
   return json({ data: { transcript: { id: m.id, title: m.title, date: m.date, duration: 30, organizer_email: OWNER, participants: [OWNER],
     meeting_attendees: [{ email: OWNER, displayName: 'Owner Example' }], summary: { overview: `${CLAIM} The team agreed the pricing terms and the next review date.`, action_items: [], keywords: [] } } } });
@@ -78,13 +78,13 @@ test('managed brain: a Slack page and a meeting page a connector publishes are q
     const slackConfig = { kind: 'slack', s_channels: 'CGENERAL01', s_record: 'database', federated: false };
     await managedSource(engine, 'slack-9552', slackConfig);
     let stderr = await captureStderr(() => runSlackSync(engine, 'slack-9552', parseSlackSourceConfig(slackConfig, ''), extract,
-      { api: slackApi({ token: slackTestToken(), userAgent: 'gbrain-test', fetchImpl: slackFetch(workspace()), sleep: async () => {}, minDelayMs: 0 }) }));
+      { api: slackApi({ token: slackTestToken(), userAgent: 'tenxbrain-test', fetchImpl: slackFetch(workspace()), sleep: async () => {}, minDelayMs: 0 }) }));
     await settleConnectorWrites(engine, 'slack-9552');
 
     const meetingConfig = { kind: 'meetings', m_provider: 'fireflies', m_record: 'database', federated: false };
     await managedSource(engine, 'meet-9552', meetingConfig);
     stderr += await captureStderr(() => runMeetingsSync(engine, 'meet-9552', parseMeetingsSourceConfig(meetingConfig, ''), extract,
-      { provider: firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'gbrain-test', fetchImpl, sleep: async () => {} }) }));
+      { provider: firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'tenxbrain-test', fetchImpl, sleep: async () => {} }) }));
     await settleConnectorWrites(engine, 'meet-9552');
 
     for (const [id, type] of [['slack-9552', 'slack'], ['meet-9552', 'meeting']] as const) {
@@ -130,7 +130,7 @@ test('managed brain: a run with --no-extract queues no fact extraction', async (
     const config = { kind: 'meetings', m_provider: 'fireflies', m_record: 'database', federated: false };
     await managedSource(engine, 'meet-9552-noextract', config);
     await runMeetingsSync(engine, 'meet-9552-noextract', parseMeetingsSourceConfig(config, ''), options,
-      { provider: firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'gbrain-test', fetchImpl, sleep: async () => {} }) });
+      { provider: firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'tenxbrain-test', fetchImpl, sleep: async () => {} }) });
     await settleConnectorWrites(engine, 'meet-9552-noextract');
     const [receipt] = await engine.executeRaw<{ facts: unknown }>(
       `SELECT outcome->'facts_backstop' AS facts FROM persistence_requests WHERE source_id=$1 AND intent->>'kind'='connector_v2_import'`, ['meet-9552-noextract']);
@@ -151,7 +151,7 @@ test('unmanaged brain: a page whose fact extraction could not be queued is logge
       : Reflect.get(target, key, receiver) }) as BrainEngine;
     try {
       const stderr = await captureStderr(() => runMeetingsSync(failing, 'meet-9552-plain', parseMeetingsSourceConfig(config, ''), extract,
-        { provider: firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'gbrain-test', fetchImpl, sleep: async () => {} }) }));
+        { provider: firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'tenxbrain-test', fetchImpl, sleep: async () => {} }) }));
       expect(stderr).toContain('meet-9552-plain: fact extraction was not queued for 1 page(s): synthetic config read failure');
       const logged = await engine.executeRaw<{ summary: string }>(`SELECT summary FROM ingest_log WHERE source_id=$1 AND source_type='facts:absorb'`, ['meet-9552-plain']);
       expect(logged.map(r => r.summary)).toEqual(['pipeline_error: extraction failed (Error)']);
@@ -159,7 +159,7 @@ test('unmanaged brain: a page whose fact extraction could not be queued is logge
   }
 }), 120_000);
 
-test('Slack pages a connector published before the fix get their facts from gbrain extract-conversation-facts', async () => withEnv({ ...env, ...KEYS }, async () => {
+test('Slack pages a connector published before the fix get their facts from tenxbrain extract-conversation-facts', async () => withEnv({ ...env, ...KEYS }, async () => {
   const { runExtractConversationFacts } = await import('../src/commands/extract-conversation-facts.ts');
   const day = NOW - DAY;
   const conversation = (): FakeSlack => ({ teamId: 'TACME00001', users: { UALICE0001: { name: 'Alice Example' }, UBOB000001: { name: 'Bob Example' } }, calls: [], channels: [
@@ -175,7 +175,7 @@ test('Slack pages a connector published before the fix get their facts from gbra
     const config = { kind: 'slack', s_channels: 'CGENERAL01', s_record: 'database', federated: false };
     await managedSource(engine, 'slack-9552-before', config);
     await runSlackSync(engine, 'slack-9552-before', parseSlackSourceConfig(config, ''), options,
-      { api: slackApi({ token: slackTestToken(), userAgent: 'gbrain-test', fetchImpl: slackFetch(conversation()), sleep: async () => {}, minDelayMs: 0 }) });
+      { api: slackApi({ token: slackTestToken(), userAgent: 'tenxbrain-test', fetchImpl: slackFetch(conversation()), sleep: async () => {}, minDelayMs: 0 }) });
     await settleConnectorWrites(engine, 'slack-9552-before');
     expect(await queuedExtractions(engine, 'slack-9552-before')).toBe(0);
     expect(await factRows(engine, 'slack-9552-before')).toBe(0);

@@ -21,13 +21,13 @@
 #
 # Knobs:
 #   SHARD=N/M                    weighted shard; unset runs every file
-#   GBRAIN_SERIAL_POOL=N          pool width (default min(detect_cpus, 4),
+#   TENX_SERIAL_POOL=N          pool width (default min(detect_cpus, 4),
 #                                 then memory-adapted; 1 restores the old
 #                                 fully-sequential behavior)
-#   GBRAIN_SERIAL_FILE_TIMEOUT=S  wall-clock kill per file (default 300;
+#   TENX_SERIAL_FILE_TIMEOUT=S  wall-clock kill per file (default 300;
 #                                 needs timeout/gtimeout on PATH, else no wrap)
-#   GBRAIN_TEST_MEM_PER_FILE_MB   per-process memory budget (default 1536)
-#   GBRAIN_TEST_NO_MEM_ADAPT=1    skip the memory clamp
+#   TENX_TEST_MEM_PER_FILE_MB   per-process memory budget (default 1536)
+#   TENX_TEST_NO_MEM_ADAPT=1    skip the memory clamp
 
 set -euo pipefail
 
@@ -42,12 +42,12 @@ export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="commit.gpgsign" GIT_CONFIG_VALUE_0="
 # wrapper boundary (same four-layer guard as run-slow-tests.sh / the
 # parallel runner) so the bunfig preload guard passes and nothing can
 # reach a real brain.
-unset DATABASE_URL GBRAIN_DATABASE_URL
+unset DATABASE_URL TENX_DATABASE_URL
 SERIAL_SHARD="${SHARD:-}"
 # Routing belongs to this invocation, never to tests that start nested runners.
 unset SHARD
-SHARD_WEIGHTS_DIR="${GBRAIN_SHARD_WEIGHTS_DIR:-}"
-unset GBRAIN_SHARD_WEIGHTS_DIR
+SHARD_WEIGHTS_DIR="${TENX_SHARD_WEIGHTS_DIR:-}"
+unset TENX_SHARD_WEIGHTS_DIR
 shard_n=1
 shard_m=1
 LANE=serial
@@ -154,7 +154,7 @@ done
 # One scheduler owns membership AND heaviest-first dispatch. Bad weights are
 # advisory; a missing/broken scheduler is an execution error, never an empty run.
 if [ "${#pool_files[@]}" -gt 0 ]; then
-  selected=$(printf '%s\n' "${pool_files[@]}" | GBRAIN_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun scripts/sharding.ts \
+  selected=$(printf '%s\n' "${pool_files[@]}" | TENX_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun scripts/sharding.ts \
     "$shard_n" "$shard_m" --lane serial --fallback-on-error)
   pool_files=()
   if [ -n "$selected" ]; then
@@ -184,12 +184,12 @@ fi
 # PGLite WASM instance (~1.5GB) — then clamped by available memory (same
 # layer-1 doctrine as run-unit-parallel.sh, 4GB OS reserve).
 # ──────────────────────────────────────────────────────────────────────────
-POOL="${GBRAIN_SERIAL_POOL:-}"
+POOL="${TENX_SERIAL_POOL:-}"
 if [ -z "$POOL" ]; then
   POOL=$(detect_cpus)
   [ "$POOL" -gt 4 ] && POOL=4
-  if [ "${GBRAIN_TEST_NO_MEM_ADAPT:-0}" != "1" ]; then
-    MEM_PER_FILE_MB="${GBRAIN_TEST_MEM_PER_FILE_MB:-1536}"
+  if [ "${TENX_TEST_NO_MEM_ADAPT:-0}" != "1" ]; then
+    MEM_PER_FILE_MB="${TENX_TEST_MEM_PER_FILE_MB:-1536}"
     AVAIL_MB=$(detect_available_mem_mb)
     if [ "${AVAIL_MB:-0}" -gt 0 ] 2>/dev/null; then
       BUDGET_MB=$((AVAIL_MB - 4096))
@@ -209,12 +209,12 @@ fi
 # process that finishes its tests but never exits). SIGTERM first, SIGKILL
 # after a grace period (`timeout -k`). macOS without coreutils has neither
 # binary — run unwrapped there (CI is Linux and always wraps).
-PER_FILE_TIMEOUT="${GBRAIN_SERIAL_FILE_TIMEOUT:-300}"
+PER_FILE_TIMEOUT="${TENX_SERIAL_FILE_TIMEOUT:-300}"
 TIMEOUT_BIN=""
 command -v timeout >/dev/null 2>&1 && TIMEOUT_BIN="timeout"
 [ -z "$TIMEOUT_BIN" ] && command -v gtimeout >/dev/null 2>&1 && TIMEOUT_BIN="gtimeout"
 
-LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/gbrain-serial.XXXXXX")
+LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-serial.XXXXXX")
 RUN_SHA=$(git rev-parse HEAD 2>/dev/null || echo "${GITHUB_SHA:-unknown}")
 if [ "${#ordered_files[@]}" -gt 0 ]; then
   printf '%s\n' "${ordered_files[@]}" > "$LOG_DIR/selected.txt"

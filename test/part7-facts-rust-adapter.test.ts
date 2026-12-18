@@ -132,7 +132,7 @@ test('updateFenceFactCells sends only the permitted cells; extra properties cann
   expect(calls).toEqual([['updateFenceFactCells', [{ sourceId: 'src', id: 1, ...cells }]]]);
 });
 
-// The five repair writes the gbrain repair applies close: a repair cancelled while it waited for the writer must
+// The five repair writes the tenxbrain repair applies close: a repair cancelled while it waited for the writer must
 // change no fact, as the SQL arms' abort-refusing executor guarantees.
 const REPAIR_INVOCATIONS: Array<[keyof typeof repairAdapters, unknown[]]> = [
   ['supersedeDuplicateFacts', ['src', [1, 2], 1, 'world', 'fp']],

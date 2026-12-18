@@ -1,9 +1,9 @@
 /**
- * v0.32 — Per-source last-run cursor for `gbrain recall --since-last-run`.
+ * v0.32 — Per-source last-run cursor for `tenxbrain recall --since-last-run`.
  *
  * Two cursor variants per source (Codex round 2 #8):
- *   'briefing' → $GBRAIN_HOME/.gbrain/recall-cursors/<source>[.<conn>].json (via configDir())
- *   'watch'    → $GBRAIN_HOME/.gbrain/recall-cursors/<source>[.<conn>].watch.json (via configDir())
+ *   'briefing' → $TENX_HOME/.tenxbrain/recall-cursors/<source>[.<conn>].json (via configDir())
+ *   'watch'    → $TENX_HOME/.tenxbrain/recall-cursors/<source>[.<conn>].watch.json (via configDir())
  *
  * Local brains omit `<conn>` (`<source>.json`). Remote thin-client brains include
  * a 16-hex SHA-256 fingerprint of `mcp_url|oauth_client_id` so principal/host
@@ -24,7 +24,7 @@
  * #6945: the record stays schema_version 1. After a full --limit window it
  * also carries after_created_at/after_id, the keyset of the newest fact shown,
  * and last_run_iso holds that fact's created_at. Files without the keyset
- * (all older ones) read as an inclusive wall-clock cursor; an older gbrain
+ * (all older ones) read as an inclusive wall-clock cursor; an older tenxbrain
  * reading a keyset file uses last_run_iso. Either way the worst case is a
  * repeat, never a skipped fact.
  */
@@ -32,7 +32,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { assertNoSymlinks } from './agent-install/state.ts';
 
 export type CursorVariant = 'briefing' | 'watch';
@@ -43,7 +43,7 @@ interface CursorRecord {
   /** Written only after a full --limit window: the keyset of the newest delivered row (#6945). */
   after_created_at?: string;
   after_id?: number;
-  /** True when written by an explicitly pinned single-source recall (--source / GBRAIN_SOURCE). */
+  /** True when written by an explicitly pinned single-source recall (--source / TENX_SOURCE). */
   pinned?: true;
 }
 
@@ -65,7 +65,7 @@ export interface RecallCursor {
 const CURSOR_DIR_SEGMENT = 'recall-cursors';
 
 export function activeRemoteConnectionKey(): string | null {
-  const cfgPath = gbrainPath('config.json');
+  const cfgPath = tenxbrainPath('config.json');
   if (!existsSync(cfgPath)) return null;
   try {
     const parsed = JSON.parse(readFileSync(cfgPath, 'utf8')) as {
@@ -84,7 +84,7 @@ export function activeRemoteConnectionKey(): string | null {
 }
 
 function activeConnectionReplacedAtMs(): number | null {
-  const receiptPath = gbrainPath('harness-connection.json');
+  const receiptPath = tenxbrainPath('harness-connection.json');
   if (!existsSync(receiptPath)) return null;
   try {
     const parsed = JSON.parse(readFileSync(receiptPath, 'utf8')) as { replaced_at?: unknown };
@@ -100,7 +100,7 @@ function cursorPath(sourceId: string, variant: CursorVariant, connKey?: string |
   const key = connKey === undefined ? activeRemoteConnectionKey() : connKey;
   const stem = key ? `${sourceId}.${key}` : sourceId;
   const basename = variant === 'watch' ? `${stem}.watch.json` : `${stem}.json`;
-  return gbrainPath(CURSOR_DIR_SEGMENT, basename);
+  return tenxbrainPath(CURSOR_DIR_SEGMENT, basename);
 }
 
 /**
@@ -279,12 +279,12 @@ function writeRecord(sourceId: string, variant: CursorVariant, rec: CursorRecord
 }
 
 /**
- * Preflight check on `<gbrainStateDir>/recall-cursors` before any live
+ * Preflight check on `<tenxbrainStateDir>/recall-cursors` before any live
  * replacement mutation: rejects symlinks anywhere along the directory or its
  * cursor files so cleanup cannot fail mid-transaction.
  */
-export function preflightRecallCursorsAt(gbrainStateDir: string): void {
-  const dir = join(gbrainStateDir, CURSOR_DIR_SEGMENT);
+export function preflightRecallCursorsAt(tenxbrainStateDir: string): void {
+  const dir = join(tenxbrainStateDir, CURSOR_DIR_SEGMENT);
   assertNoSymlinks(dir);
   if (!existsSync(dir)) return;
   const dirStat = lstatSync(dir);
@@ -298,14 +298,14 @@ export function preflightRecallCursorsAt(gbrainStateDir: string): void {
 }
 
 /**
- * Clear stored recall cursor files inside a managed `.gbrain` state directory.
- * Used on principal/host replacement (`gbrain connect --replace`) so a previous
+ * Clear stored recall cursor files inside a managed `.tenxbrain` state directory.
+ * Used on principal/host replacement (`tenxbrain connect --replace`) so a previous
  * host's timestamps never silently skip records on the new host. Confines to
- * regular cursor files under `<gbrainStateDir>/recall-cursors` without
+ * regular cursor files under `<tenxbrainStateDir>/recall-cursors` without
  * following symlinks.
  */
-export function clearRecallCursorsAt(gbrainStateDir: string): number {
-  const dir = join(gbrainStateDir, CURSOR_DIR_SEGMENT);
+export function clearRecallCursorsAt(tenxbrainStateDir: string): number {
+  const dir = join(tenxbrainStateDir, CURSOR_DIR_SEGMENT);
   assertNoSymlinks(dir);
   if (!existsSync(dir)) return 0;
   const dirStat = lstatSync(dir);

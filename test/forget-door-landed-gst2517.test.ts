@@ -10,7 +10,7 @@
  *     submitted again with a new request_id records the withdrawal without a second commit;
  *   - a remember and a put_page in the same window are replayed the same way: one row, one commit;
  *   - a process killed in the window (Postgres: a SIGKILLed worker) is recovered by the owner and replayed the same way;
- *   - `gbrain repair failed-writes` lists a refused forget as a caller write to resubmit, not one the dream cycle produces.
+ *   - `tenxbrain repair failed-writes` lists a refused forget as a caller write to resubmit, not one the dream cycle produces.
  * PGLite here; with DATABASE_URL also Postgres (test/postgres-unit-arms.txt).
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -22,7 +22,7 @@ import type { OperationContext } from '../src/core/ops/contract.ts';
 import { operationsByName, type AuthInfo } from '../src/core/operations.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { installFaultHook } from '../src/core/persistence/fault-points.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
@@ -49,7 +49,7 @@ const call = (ctx: OperationContext, name: string, params: Record<string, unknow
 const commitsTouching = (root: string, rel: string) => git(root, 'log', '--format=%H', '--', rel).split('\n').filter(Boolean);
 
 async function bound(engine: BrainEngine, member: string): Promise<AuthInfo> {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const client = await provider.registerClientManual(`gst2517-${member}-${randomUUID().slice(0, 6)}`, ['client_credentials'], 'read write', [], 'default');
   await bindCredential(engine, { kind: 'client', id: client.clientId }, { member });
   const { access_token } = await provider.exchangeClientCredentials(client.clientId, client.clientSecret ?? '');
@@ -67,7 +67,7 @@ async function remote(engine: BrainEngine, auth: AuthInfo, op: string, params: R
 async function factState(engine: BrainEngine, claim: string) {
   const facts = await engine.executeRaw<{ active: boolean }>("SELECT expired_at IS NULL AS active FROM facts WHERE source_id='default' AND fact=$1 ORDER BY id", [claim]);
   const withdrawals = await engine.executeRaw<{ visibility: string; subject: string }>(
-    "SELECT visibility, subject FROM fact_withdrawals WHERE source_id='default' AND fact_hash=gbrain_fact_fingerprint($1)", [claim]);
+    "SELECT visibility, subject FROM fact_withdrawals WHERE source_id='default' AND fact_hash=tenxbrain_fact_fingerprint($1)", [claim]);
   return { facts: facts.map(fact => fact.active), withdrawals };
 }
 

@@ -105,10 +105,10 @@ for (const backend of testBackends()) describe(`employment role admission (${bac
   });
 
   test('a pack type aliasing person is a subject; an entity type without the alias is not', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-6953-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6953-'));
     try {
       writeEntityTypePacks(home);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, async () => {
         await engine.setConfig('schema_pack', PACKS.personAlias);
         await engine.setConfig('dream.edge_contradictions.max_subjects', '5');
         const researcher = await page('researchers/alice-example', 'researcher');

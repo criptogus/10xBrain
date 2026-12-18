@@ -1,5 +1,5 @@
 /**
- * The enforcement mode (decisions B and C). advisory (the default) answers advice only; enforced makes gbrain refuse its
+ * The enforcement mode (decisions B and C). advisory (the default) answers advice only; enforced makes tenxbrain refuse its
  * own outside actions the policy denies, asks about or has no budget left for (dispatch-guard.ts); host answers advice
  * only and names the owner's host as the authority, so an owner whose host already decides sends is never overridden
  * (R94), and the no-policy ask-first default (decision I) is off.
@@ -58,28 +58,28 @@ export async function enforcementMode(engine: Pick<BrainEngine, 'getConfig'>): P
 export function unverifiedFix(read: EnforcementRead): Action | null {
   if (!read.unverified) return null;
   const mode = read.unverified.stored_mode ?? 'enforced';
-  return { argv: ['gbrain', 'policy', 'enforce', mode], consent: [], actor: 'user', requires_exclusive: false,
-    why: `policy_upgrade_reapproval: the stored enforcement mode${read.unverified.stored_mode ? ` (${read.unverified.stored_mode})` : ''} no longer verifies, so gbrain treats it as ${read.mode}${read.mode === 'enforced' ? ' and every outside action asks' : ''} until the owner sets it again.`,
-    user_message: `Your agent policy's enforcement mode needs confirming again. Run this in your own terminal: gbrain policy enforce ${mode} (or POST ${OWNER_SESSION_ENFORCE_ROUTE.replace(/^POST /, '')} in the owner session).` };
+  return { argv: ['tenxbrain', 'policy', 'enforce', mode], consent: [], actor: 'user', requires_exclusive: false,
+    why: `policy_upgrade_reapproval: the stored enforcement mode${read.unverified.stored_mode ? ` (${read.unverified.stored_mode})` : ''} no longer verifies, so tenxbrain treats it as ${read.mode}${read.mode === 'enforced' ? ' and every outside action asks' : ''} until the owner sets it again.`,
+    user_message: `Your agent policy's enforcement mode needs confirming again. Run this in your own terminal: tenxbrain policy enforce ${mode} (or POST ${OWNER_SESSION_ENFORCE_ROUTE.replace(/^POST /, '')} in the owner session).` };
 }
 
 const MODE_LINES: Record<EnforcementMode, string> = {
-  advisory: 'advisory: policy_check answers advice; your harness keeps its own approvals and gbrain refuses nothing.',
-  enforced: 'enforced: gbrain refuses its own outside actions (a purge counts as delete) that the policy denies, asks about or has no budget left for, until you approve that one action.',
-  host: 'host: your host decides; gbrain answers advice only and never overrides it, and no policy means no gbrain opinion.',
+  advisory: 'advisory: policy_check answers advice; your harness keeps its own approvals and tenxbrain refuses nothing.',
+  enforced: 'enforced: tenxbrain refuses its own outside actions (a purge counts as delete) that the policy denies, asks about or has no budget left for, until you approve that one action.',
+  host: 'host: your host decides; tenxbrain answers advice only and never overrides it, and no policy means no tenxbrain opinion.',
 };
 
 export function describeMode(mode: EnforcementMode): string {
   return MODE_LINES[mode];
 }
 
-/** gbrain policy enforce: the owner confirms at the terminal, or `proof` comes from the owner session. */
+/** tenxbrain policy enforce: the owner confirms at the terminal, or `proof` comes from the owner session. */
 export async function setEnforcement(engine: BrainEngine, mode: EnforcementMode, opts: { proof?: (digest: string) => OwnerProof; probe?: TerminalProbe } = {}): Promise<{ status: 'unchanged' | 'changed'; mode: EnforcementMode; was: EnforcementMode }> {
   const read = await readEnforcement(engine);
   const was = read.mode;
   if (was === mode && !read.unverified) return { status: 'unchanged', mode, was };
   const digest = enforcementDigest(mode);
-  const argv = ['gbrain', 'policy', 'enforce', mode];
+  const argv = ['tenxbrain', 'policy', 'enforce', mode];
   const proof = opts.proof ? opts.proof(digest)
     : await confirmOnTerminal({ argv, digest, probe: opts.probe, subject: 'enforcement change', route: OWNER_SESSION_ENFORCE_ROUTE,
       summary: [`Enforcement: ${was}${read.unverified ? ' (its stored record no longer verifies)' : ''} → ${mode}`, describeMode(mode)] });

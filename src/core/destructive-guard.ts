@@ -3,7 +3,7 @@ import { managedPersistenceEnabled } from './persistence/ownership.ts';
 /**
  * Destructive operation guard — v0.26.5
  *
- * Protects against accidental data loss in gbrain by requiring explicit
+ * Protects against accidental data loss in tenxbrain by requiring explicit
  * confirmation for operations that cascade-delete pages, chunks, or embeddings.
  *
  * Three layers:
@@ -21,7 +21,7 @@ import { rmSync, lstatSync, realpathSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { isPathContained } from './path-confine.ts';
 import { defaultCloneDir } from './sources-ops.ts';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { isMissingSchemaObject } from './utils.ts';
 import { deleteSourceRow, EXPIRED_ARCHIVE_SQL, UNVERIFIED_ARCHIVE_SQL, unverifiedArchiveReason } from './source-delete.ts';
 import { ItemRun } from './item-failure.ts';
@@ -156,14 +156,14 @@ export function formatClientReferentsBlock(
     lines.push(``);
     lines.push(`Revoke each live client first (hard delete), then retry:`);
     for (const r of live) {
-      lines.push(`  gbrain auth revoke-client "${r.clientId}"`);
+      lines.push(`  tenxbrain auth revoke-client "${r.clientId}"`);
     }
   }
   if (dead.length > 0) {
     lines.push(``);
-    lines.push(`Revoked-but-retained rows still block the FK — \`gbrain auth revoke-client "<id>"\` hard-deletes them:`);
+    lines.push(`Revoked-but-retained rows still block the FK — \`tenxbrain auth revoke-client "<id>"\` hard-deletes them:`);
     for (const r of dead) {
-      lines.push(`  gbrain auth revoke-client "${r.clientId}"`);
+      lines.push(`  tenxbrain auth revoke-client "${r.clientId}"`);
     }
   }
   lines.push(``);
@@ -309,7 +309,7 @@ export function checkDestructiveConfirmation(
 
   return (
     `\n${impact.summary}\n\n` +
-    `To proceed, pass --confirm-destructive (or use soft-delete: gbrain sources archive ${impact.sourceId}).\n` +
+    `To proceed, pass --confirm-destructive (or use soft-delete: tenxbrain sources archive ${impact.sourceId}).\n` +
     `To preview without side effects: --dry-run`
   );
 }
@@ -320,7 +320,7 @@ export function checkDestructiveConfirmation(
  * Soft-delete a source: mark `archived = true` with a 72h TTL. Pages remain
  * in DB; the source is hidden from search via `buildVisibilityClause` and
  * federation is disabled via the existing `config.federated` JSONB key. After
- * TTL expires, the autopilot purge phase or manual `gbrain sources purge`
+ * TTL expires, the autopilot purge phase or manual `tenxbrain sources purge`
  * permanently removes the row (cascade delete to pages + chunks).
  *
  * v0.26.5: archive state moved from `config` JSONB keys to real columns
@@ -455,7 +455,7 @@ export interface PurgeExpiredResult {
  * Permanently purge sources whose 72h TTL has expired. Cascades to pages
  * (and content_chunks via existing FKs).
  *
- * v0.26.5 used a single set-based DELETE; gbrain#4115 showed one FK-blocked
+ * v0.26.5 used a single set-based DELETE; tenxbrain#4115 showed one FK-blocked
  * source (a revoked-but-retained oauth_client under v64's ON DELETE RESTRICT)
  * aborted the whole statement, wedging the nightly purge forever. The sweep is
  * now per-source: each DELETE re-checks the expiry predicate (no
@@ -501,14 +501,14 @@ export async function purgeExpiredSources(
   const purged: string[] = [];
   const blocked: PurgeExpiredResult['blocked'] = await unverifiedArchives(engine);
   if (opts?.dryRun) return { purged: candidates.map(c => c.id), blocked };
-  const cloneRoot = gbrainPath('clones');
+  const cloneRoot = tenxbrainPath('clones');
   const items = new ItemRun('retention.expired_sources');
   for (const candidate of candidates) {
     const { id } = candidate;
     try {
       if (await (await import('./owned-folder/remove.ts')).removeOwnedFolderThen(engine, id, {}, () => deleteSourceRow(engine, id, { expiredArchiveOnly: true }))) {
         purged.push(id);
-        // github-kind mirrors are gbrain-owned only when created at the
+        // github-kind mirrors are tenxbrain-owned only when created at the
         // default clone location. Never recursively delete an altered or
         // symlinked path outside the managed clone root.
         try {
@@ -552,7 +552,7 @@ export async function purgeExpiredSources(
           id,
           reason:
             'still referenced by a RESTRICT foreign key (revoked oauth_client not yet purged? the FK is physical, so soft-deleted clients also block) — ' +
-            'review with `gbrain auth clients`, revoke with `gbrain auth revoke-client "<client-id>"`, then retry',
+            'review with `tenxbrain auth clients`, revoke with `tenxbrain auth revoke-client "<client-id>"`, then retry',
         });
         continue;
       }
@@ -560,7 +560,7 @@ export async function purgeExpiredSources(
       blocked.push({
         id, code: failure.code,
         reason: `its delete failed (${failure.message}); the next retention sweep retries it`,
-        fix: renderAction({ argv: ['gbrain', 'sources', 'purge', id, '--confirm-destructive'], consent: ['destructive'], actor: 'user', requires_exclusive: false,
+        fix: renderAction({ argv: ['tenxbrain', 'sources', 'purge', id, '--confirm-destructive'], consent: ['destructive'], actor: 'user', requires_exclusive: false,
           why: 'Purges this expired archived source by hand, outside the nightly sweep.' }, cliRenderContext()),
       });
     }
@@ -596,7 +596,7 @@ export function formatImpact(impact: DestructiveImpact): string {
   // the box (variable-width padding inside would misalign the frame).
   if ((impact.oauthClientCount ?? 0) > 0) {
     lines.push(`⚠️  ${impact.oauthClientCount} OAuth client(s) reference this source — a hard delete is`);
-    lines.push(`   blocked (FK RESTRICT) until they are revoked: gbrain auth revoke-client "<client-id>"`);
+    lines.push(`   blocked (FK RESTRICT) until they are revoked: tenxbrain auth revoke-client "<client-id>"`);
     lines.push(``);
   }
   return lines.join('\n');
@@ -611,8 +611,8 @@ export function formatSoftDelete(sd: SoftDeletedSource): string {
     `  Expires: ${sd.expiresAt.toISOString()} (~${hours}h from now)`,
     `  Removed from search. Data intact.`,
     ``,
-    `  Restore:  gbrain sources restore ${sd.id}`,
-    `  Purge now: gbrain sources purge ${sd.id} --confirm-destructive`,
+    `  Restore:  tenxbrain sources restore ${sd.id}`,
+    `  Purge now: tenxbrain sources purge ${sd.id} --confirm-destructive`,
     ``,
   ].join('\n');
 }

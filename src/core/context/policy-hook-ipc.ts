@@ -1,6 +1,6 @@
 /**
  * The policy_hook IPC kind (GST-4183 3c-B, three-features plan PR 3 items 6 and 9; R2-E, R2-O, R2-P): the harness
- * pre-tool and post-tool hooks ask the running gbrain serve, which holds the database, for an authoritative answer.
+ * pre-tool and post-tool hooks ask the running tenxbrain serve, which holds the database, for an authoritative answer.
  * Secret-gated like the sync kinds; the request carries the tool call only, and the serve decides with its own copy of
  * the policy, tool map, budgets and approvals. A leaf module: types only, no engine import.
  */

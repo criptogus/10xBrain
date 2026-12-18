@@ -36,7 +36,7 @@ const EXPECTED_ARCHIVES = (
   ] as const
 ).map(([p, a]) => expectedArchiveName(p, a) as string);
 
-/** The Rust engine addon files `gbrain engine install rust` downloads from a release (addon-install.ts). */
+/** The Rust engine addon files `tenxbrain engine install rust` downloads from a release (addon-install.ts). */
 const RUST_ADDON_ASSETS = [...RELEASE_ADDON_TARGETS.map(rustAddonAssetName), RUST_ADDON_MANIFEST_ASSET];
 
 describe('release.yml ↔ binary-self-update asset contract', () => {
@@ -51,21 +51,21 @@ describe('release.yml ↔ binary-self-update asset contract', () => {
       expect(matrix[1]).toContain(`'${compiler}'`);
     }
     expect(native).toContain('scripts/native/cli-persistence-smoke.ts');
-    expect(native).toContain('GBRAIN_TEST_OPENCLAW_BIN:');
+    expect(native).toContain('TENX_TEST_OPENCLAW_BIN:');
     expect(native).toContain("job.services.postgres.ports['5432']");
     expect(native).toContain('openclaw@2026.9.4');
     expect(native).toContain('bun test --timeout=60000 test/openclaw-context-engine-native.serial.test.ts');
     expect(build).toContain('codesign --verify --strict --verbose=2');
     expect(build.indexOf('codesign --verify')).toBeLessThan(build.indexOf('Smoke-test the compiled binary'));
     expect(build).toContain('bun scripts/native/compiled-admin-smoke.ts --binary bin/${{ matrix.artifact }}');
-    expect(native).toContain('bun scripts/native/compiled-admin-smoke.ts --binary bin/gbrain-native-validation');
+    expect(native).toContain('bun scripts/native/compiled-admin-smoke.ts --binary bin/tenxbrain-native-validation');
   });
 
   test('the compiled admin smoke makes a fresh bootstrap token each run instead of committing one', () => {
     const smoke = readFileSync(join(ROOT, 'scripts/native/compiled-admin-smoke.ts'), 'utf8');
-    expect(smoke).not.toMatch(/GBRAIN_ADMIN_BOOTSTRAP_TOKEN:\s*['"`]/);
+    expect(smoke).not.toMatch(/TENX_ADMIN_BOOTSTRAP_TOKEN:\s*['"`]/);
     expect(smoke).toMatch(/const bootstrapToken = randomBytes\(\d+\)\.toString\('hex'\);/);
-    expect(smoke).toContain('GBRAIN_ADMIN_BOOTSTRAP_TOKEN: bootstrapToken,');
+    expect(smoke).toContain('TENX_ADMIN_BOOTSTRAP_TOKEN: bootstrapToken,');
   });
 
   test('workflow build matrix produces exactly the assets the updater requests', () => {
@@ -82,8 +82,8 @@ describe('release.yml ↔ binary-self-update asset contract', () => {
 
   test('every compressed archive is packed, attested on its own, uploaded and attached to the release', () => {
     const build = WORKFLOW.slice(WORKFLOW.indexOf('  build:'), WORKFLOW.indexOf('  release:'));
-    expect(build).toContain('-cJf "bin/$ARTIFACT.tar.xz" -C "$d" gbrain');
-    expect(build).toContain('cmp "$x/gbrain" "bin/$ARTIFACT"');
+    expect(build).toContain('-cJf "bin/$ARTIFACT.tar.xz" -C "$d" tenxbrain');
+    expect(build).toContain('cmp "$x/tenxbrain" "bin/$ARTIFACT"');
     expect(build).toMatch(/subject-path:\s*bin\/\$\{\{ matrix\.artifact \}\}\.tar\.xz/);
     expect(build).toContain('bin/${{ matrix.artifact }}.tar.xz\n');
     expect(build.indexOf('Pack the compressed install archive')).toBeLessThan(build.indexOf('Attest build provenance for the compressed archive'));
@@ -95,16 +95,16 @@ describe('release.yml ↔ binary-self-update asset contract', () => {
   test('scripts/install.sh checks the same builder id and asset names as the self-updater', () => {
     const script = readFileSync(join(ROOT, 'scripts/install.sh'), 'utf8');
     expect([...EXPECTED_BUILDER_IDS]).toEqual([script.match(/^BUILDER='([^']+)'$/m)?.[1] ?? '']);
-    expect(script).toContain('asset="gbrain-$target"');
+    expect(script).toContain('asset="tenxbrain-$target"');
     expect(script).toContain('"$asset.tar.xz"');
-    for (const name of EXPECTED_ASSETS) expect(script).toContain(`target=${name.replace(/^gbrain-/, '')}`);
+    for (const name of EXPECTED_ASSETS) expect(script).toContain(`target=${name.replace(/^tenxbrain-/, '')}`);
   });
 
   test('idempotency completeness check names every expected asset', () => {
     // The version job only skips when the existing release carries ALL assets;
     // its sorted-join comparison string must stay in sync with the matrix and
-    // with the Rust engine addon files `gbrain engine install rust` downloads.
-    const all = [...EXPECTED_ASSETS, ...EXPECTED_ARCHIVES, ...RUST_ADDON_ASSETS, 'gbrain-skill-resolver.mjs', 'gbrain-skill-resolver.mjs.sha256'];
+    // with the Rust engine addon files `tenxbrain engine install rust` downloads.
+    const all = [...EXPECTED_ASSETS, ...EXPECTED_ARCHIVES, ...RUST_ADDON_ASSETS, 'tenxbrain-skill-resolver.mjs', 'tenxbrain-skill-resolver.mjs.sha256'];
     // The check is a subset check (the eval-gates pin workflow attaches one more asset later), so the sorted-join string is
     // the `expected` list; test/eval-gates-pin.test.ts runs the check against each missing name.
     expect(WORKFLOW).toContain(`expected="${all.sort().join(',')}"`);
@@ -175,7 +175,7 @@ describe('release.yml ↔ binary-self-update asset contract', () => {
   });
 });
 
-describe('release.yml ↔ gbrain engine install rust', () => {
+describe('release.yml ↔ tenxbrain engine install rust', () => {
   const job = (name: string) => {
     const start = WORKFLOW.indexOf(`\n  ${name}:\n`);
     expect(start).toBeGreaterThan(-1);
@@ -198,9 +198,9 @@ describe('release.yml ↔ gbrain engine install rust', () => {
     expect(pkg).toContain('attest-build-provenance');
     for (const asset of RUST_ADDON_ASSETS) {
       expect(pkg).toContain(`rust-addon/${asset}`);
-      expect(job('release')).toContain(`artifacts/gbrain-engine-rust/${asset}`);
+      expect(job('release')).toContain(`artifacts/tenxbrain-engine-rust/${asset}`);
     }
-    // Carried-forward bytes must come from this workflow on master, the only builder gbrain trusts (EXPECTED_BUILDER_IDS).
+    // Carried-forward bytes must come from this workflow on master, the only builder tenxbrain trusts (EXPECTED_BUILDER_IDS).
     expect(pkg).toContain('--source-ref refs/heads/master');
     expect(pkg).toContain('--cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/heads/master"');
     expect(pkg).not.toContain('--signer-workflow');
@@ -213,10 +213,10 @@ describe('release.yml ↔ gbrain engine install rust', () => {
     const smoke = job('rust-addon-smoke');
     expect(smoke).toMatch(/needs: \[[^\]]*release[^\]]*\]/);
     for (const asset of EXPECTED_ASSETS) expect(smoke).toContain(`executable: ${asset}`);
-    expect(smoke).toContain('unset GBRAIN_RUST_ENGINE_ADDON');
+    expect(smoke).toContain('unset TENX_RUST_ENGINE_ADDON');
     expect(smoke).toContain('engine install rust --json');
     expect(smoke).toContain('.rust_addon.installed == true and .rust_addon.override == false and .probe.ok == true');
-    expect(smoke).toContain('"$gbrain" stats --json');
+    expect(smoke).toContain('"$tenxbrain" stats --json');
     // The attestation read sends the job's read-only token: keyless calls share 60 an hour per runner IP.
     expect(smoke).toContain('GH_TOKEN: ${{ github.token }}');
     expect(smoke).toMatch(/permissions:\n\s+contents: read\n\s+attestations: read\n/);
@@ -299,8 +299,8 @@ describe('release.yml ↔ ML-DSA-65 offline release signing (GST-5003)', () => {
     expect(stepsText).toContain('scripts/release-sign-mldsa65.ts');
     // Secret travels via step env, never inlined inside run: command text.
     const signStep = (sign.steps as any[]).find((s) => s.id === 'sign');
-    expect(signStep.env.GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY).toBe('${{ secrets.GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY }}');
-    expect(signStep.env.GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY).toBe('${{ secrets.GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY }}');
+    expect(signStep.env.TENX_RELEASE_MLDSA65_PRIVATE_KEY).toBe('${{ secrets.TENX_RELEASE_MLDSA65_PRIVATE_KEY }}');
+    expect(signStep.env.TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY).toBe('${{ secrets.TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY }}');
     expect(String(signStep.run)).not.toContain('secrets.');
   });
 
@@ -350,7 +350,7 @@ describe('release.yml ↔ ML-DSA-65 offline release signing (GST-5003)', () => {
     expect(versionRun).not.toContain('[ -s "$sums_tmp/SHA256SUMS" ]');
     expect(versionRun).not.toContain('[ -s "$sums_tmp/SHA256SUMS.mldsa65.sig" ]');
 
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rel-ver-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rel-ver-'));
     try {
       const bin = join(dir, 'bin');
       const repo = join(dir, 'repo');
@@ -359,15 +359,15 @@ describe('release.yml ↔ ML-DSA-65 offline release signing (GST-5003)', () => {
       writeFileSync(join(repo, 'VERSION'), '0.60.808.0\n');
       writeFileSync(join(bin, 'sleep'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
       const expected = [
-        'gbrain-darwin-arm64',
-        'gbrain-darwin-arm64.tar.xz',
-        'gbrain-engine-rust-darwin-arm64.node',
-        'gbrain-engine-rust-linux-x64-glibc.node',
-        'gbrain-engine-rust.sha256.json',
-        'gbrain-linux-x64',
-        'gbrain-linux-x64.tar.xz',
-        'gbrain-skill-resolver.mjs',
-        'gbrain-skill-resolver.mjs.sha256',
+        'tenxbrain-darwin-arm64',
+        'tenxbrain-darwin-arm64.tar.xz',
+        'tenxbrain-engine-rust-darwin-arm64.node',
+        'tenxbrain-engine-rust-linux-x64-glibc.node',
+        'tenxbrain-engine-rust.sha256.json',
+        'tenxbrain-linux-x64',
+        'tenxbrain-linux-x64.tar.xz',
+        'tenxbrain-skill-resolver.mjs',
+        'tenxbrain-skill-resolver.mjs.sha256',
       ];
       const digest = 'a'.repeat(64);
       const validSums = expected.map((n) => `${digest}  ${n}`).join('\n') + '\n';
@@ -476,7 +476,7 @@ exit 9
             PATH: `${bin}:${process.env.PATH}`,
             GITHUB_REPOSITORY: 'owner-example/repo-example',
             GITHUB_OUTPUT: ghOut,
-            GBRAIN_REQUIRE_MLDSA65_SIGNING: 'false',
+            TENX_REQUIRE_MLDSA65_SIGNING: 'false',
             FIXTURE_DIR: dir,
             MODE: mode,
           },
@@ -566,7 +566,7 @@ Release summary line.
 `;
 
   function run(version: string): { out: string; code: number } {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-chlog-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-chlog-'));
     const file = join(dir, 'CHANGELOG.md');
     writeFileSync(file, FIXTURE);
     try {
@@ -623,7 +623,7 @@ describe('scripts/changelog-entry.sh --pr-list', () => {
   }
   const section = (v: string, body: string) => `# Changelog\n\n## [${v}] - 2026-11-15\n\n${body}\n`;
   function fixture(): string {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-prlist-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-prlist-'));
     git(repo, 'init', '-q', '-b', 'master');
     git(repo, 'config', 'user.email', 't@t.co');
     git(repo, 'config', 'user.name', 't');
@@ -706,7 +706,7 @@ describe('release.yml publish-template skip is visible (D-10)', () => {
     const { load } = await import('js-yaml');
     const wf = load(WORKFLOW) as { jobs: Record<string, { steps: Array<{ id?: string; run?: string }> }> };
     const gate = wf.jobs['publish-template']!.steps.find(s => s.id === 'gate')!.run!;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-publish-template-gate-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-publish-template-gate-'));
     try {
       const output = join(dir, 'output');
       const summary = join(dir, 'summary');
@@ -769,7 +769,7 @@ describe('which release GitHub calls Latest', () => {
       expect({ file, reads: body.includes('releases/latest') }).toEqual({ file, reads: false });
     }
     const mac = readFileSync(join(dir, 'macos-validation.yml'), 'utf8');
-    expect(mac).toContain('https://raw.githubusercontent.com/garrytan/gbrain/latest-stable/VERSION');
+    expect(mac).toContain('https://raw.githubusercontent.com/garrytan/tenxbrain/latest-stable/VERSION');
   });
 });
 
@@ -802,7 +802,7 @@ describe('production soak cadence and sizing (GST-5050 / R148)', () => {
     const step = (SCHED_WF.jobs.schedule.steps as any[]).find(s => s.id === 'schedule-dispatch');
     expect(step?.run).toBeTruthy();
     const script: string = step.run;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-soak-sched-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-soak-sched-'));
     try {
       const repo = join(dir, 'repo');
       const bin = join(dir, 'bin');
@@ -1040,7 +1040,7 @@ describe('production soak cadence and sizing (GST-5050 / R148)', () => {
     const step = (soakJob.steps as any[]).find(s => String(s.name ?? '').toLowerCase().includes('dispatch'));
     expect(step?.run).toBeTruthy();
     const script: string = step.run;
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rel-soak-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rel-soak-'));
     try {
       const repo = join(dir, 'repo');
       const bin = join(dir, 'bin');

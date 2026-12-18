@@ -50,7 +50,7 @@ export interface ResidentPackEntry {
   schema_pack_match: boolean | null;
   skills: ResidentPackSkill[];
   /**
-   * Git-source spec a thin client can `gbrain skillpack scaffold <spec>` on its
+   * Git-source spec a thin client can `tenxbrain skillpack scaffold <spec>` on its
    * OWN machine. Null when the source has no git remote (local-only source —
    * the thin client cannot install it remotely; binary install is PR2 work).
    */
@@ -90,7 +90,7 @@ function readSkillDescription(packRoot: string, skillDir: string): string {
 
 /**
  * Source-aware active schema pack for the mismatch check (#7): per-source DB
- * config wins, then brain-wide, then the 'gbrain-base' default. Read-only.
+ * config wins, then brain-wide, then the 'tenxbrain-base' default. Read-only.
  */
 async function activeSchemaPackForSource(engine: BrainEngine, sourceId: string): Promise<string> {
   try {
@@ -105,7 +105,7 @@ async function activeSchemaPackForSource(engine: BrainEngine, sourceId: string):
   } catch {
     /* ignore */
   }
-  return 'gbrain-base';
+  return 'tenxbrain-base';
 }
 
 /**
@@ -168,7 +168,7 @@ export async function loadResidentPacksForServer(ctx: OperationContext): Promise
 }
 
 function listPacksFix(why: string): Action {
-  return readFix(why, { argv: ['gbrain', 'brain-skillpack'], mcp: { tool: 'list_brain_skillpack', arguments: {} } });
+  return readFix(why, { argv: ['tenxbrain', 'brain-skillpack'], mcp: { tool: 'list_brain_skillpack', arguments: {} } });
 }
 
 export interface ResidentSkillDetail {
@@ -213,7 +213,7 @@ export async function getResidentSkillDetail(
   } catch {
     throw opError('storage_error', 'Could not enumerate sources.',
       'The brain could not read its sources table; this is a server-side storage failure, not a caller mistake. Run the doctor check on the brain host; if it repeats, report it to the user.',
-      { fix: hostFix(ctx, ['gbrain', 'doctor', '--json'], 'Checks the brain\'s database connection and schema.') });
+      { fix: hostFix(ctx, ['tenxbrain', 'doctor', '--json'], 'Checks the brain\'s database connection and schema.') });
   }
   const src = sources.find((s) => s.id === sourceId);
   if (!src || !src.local_path) {

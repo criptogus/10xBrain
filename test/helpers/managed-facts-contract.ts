@@ -28,10 +28,10 @@ export const factContractCases = ['publication', 'confined', 'revoked', 'narrowe
 type Case = typeof factContractCases[number];
 
 export async function exerciseManagedFacts(engine: BrainEngine, scenario: Case): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-facts-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-facts-'));
   const sourceId = `facts-${scenario.replaceAll('_', '-')}`;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'test' } });
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -70,7 +70,7 @@ export async function exerciseManagedFacts(engine: BrainEngine, scenario: Case):
         if (scenario === 'narrowed') await engine.executeRaw("UPDATE oauth_clients SET bound_slug_prefixes=ARRAY['people/'] WHERE client_id=$1", [clientId]);
         if (scenario === 'deferred') await engine.executeRaw("UPDATE persistence_worktrees SET state='draining' WHERE id=$1::uuid", [binding.worktree_id]);
         if (scenario === 'source_replaced') await engine.transaction(async tx => {
-          await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
           await tx.executeRaw('DELETE FROM persistence_source_bindings WHERE source_id=$1', [sourceId]);
           await tx.executeRaw('DELETE FROM page_write_guards WHERE source_incarnation=(SELECT incarnation FROM sources WHERE id=$1)', [sourceId]);
           await tx.executeRaw('DELETE FROM page_projection_jobs WHERE source_incarnation=(SELECT incarnation FROM sources WHERE id=$1)', [sourceId]);
@@ -150,7 +150,7 @@ export async function exerciseManagedFacts(engine: BrainEngine, scenario: Case):
           const databaseUrl = new URL(process.env.DATABASE_URL!);
           databaseUrl.pathname = `/${database.name}`;
           const output = execFileSync(process.execPath, ['--no-env-file', join(import.meta.dir, '../fixtures/managed-facts-replay-child.ts'), JSON.stringify({ sourceId, auth: ctx.auth, params })],
-            { env: { ...process.env, GBRAIN_HOME: home, DATABASE_URL: databaseUrl.toString() }, encoding: 'utf8', timeout: 30_000 });
+            { env: { ...process.env, TENX_HOME: home, DATABASE_URL: databaseUrl.toString() }, encoding: 'utf8', timeout: 30_000 });
           expect(JSON.parse(output.trim().split('\n').at(-1)!)).toMatchObject({ result: { inserted: 2 }, providerCalls: 0 });
         }
       }

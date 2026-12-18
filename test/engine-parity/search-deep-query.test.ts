@@ -7,7 +7,7 @@
  *    of the tsquery but still counts as an operand while the tree is built).
  *  - Regression: the Rust keyword engine walked that tree recursively on the caller's thread, so a long enough query
  *    overflowed the stack and aborted the process. It now walks it on a deep stack and refuses a query past 131,072 items
- *    with `stack depth limit exceeded` (rust/crates/gbrain-store/src/keyword/tsearch.rs unit tests cover the refusal and
+ *    with `stack depth limit exceeded` (rust/crates/tenxbrain-store/src/keyword/tsearch.rs unit tests cover the refusal and
  *    a 1 MiB caller stack). PGLite 0.5.16 runs out of its 2 MB stack somewhere past 3,500 repeats and then answers an empty
  *    result with no error (4,000 repeats failed and 4,500 passed in one run, so its limit is not a fixed number); no Rust
  *    answer can match that. On macOS arm64 the same empty result already shows at 3,000 repeats (the darwin-arm64 addon smoke job),

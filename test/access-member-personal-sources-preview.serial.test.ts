@@ -1,7 +1,7 @@
 /**
  * GST-3747: the CLI and a real serve --http agree on personal sources: pat's and the owner's --as previews.
  *
- * 1. Protects: `gbrain <read> --as pat-example` reads pat's personal source and the shared one and never another member's,
+ * 1. Protects: `tenxbrain <read> --as pat-example` reads pat's personal source and the shared one and never another member's,
  *    over get (named and unnamed), search, query, find and --source __all__; `--as` the owner reads every source.
  * 2. Fails when: --as shows pat a personal source pat's key does not read (or hides one it does), or --as the owner hides a source.
  * 3. Existing coverage: test/access-member-personal-sources.test.ts (in-process dispatch, PGLite and Postgres),

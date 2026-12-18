@@ -41,7 +41,7 @@ writes_to:
 Ingest video, audio, PDF, book, screenshot, and GitHub repo content into the brain.
 
 > **Filing rule:** Read `skills/_brain-filing-rules.md` before creating any new page.
-> **First-party catalog:** If the user wants to catalog their OWN published YouTube channel, playlists, podcast RSS, talks, or archive continuously (keyless, deterministic, zero-AI), use `gbrain sources add <id> --kind published-works` and `gbrain works` instead of manual single-item scraping — see `docs/guides/published-works.md`.
+> **First-party catalog:** If the user wants to catalog their OWN published YouTube channel, playlists, podcast RSS, talks, or archive continuously (keyless, deterministic, zero-AI), use `10xbrain sources add <id> --kind published-works` and `10xbrain works` instead of manual single-item scraping — see `docs/guides/published-works.md`.
 > **Bulk third-party channels, playlists, or >20 media items:** Keep `media-ingest` as the per-item page template and extraction schema, and pair it with `bulk-ingestion` for manifest, trial, and shard orchestration instead of inventing a custom video schema.
 
 ## Input
@@ -58,7 +58,7 @@ This skill guarantees:
 - Every ingested media item has a brain page with analysis (not just a transcript dump)
 - Transcripts (video/audio) saved in raw and human-readable formats
 - Entity extraction: every person and company mentioned gets back-linked
-- Raw source files preserved via `gbrain files upload-raw`
+- Raw source files preserved via `10xbrain files upload-raw`
 - Filing by primary subject, not by media format
 
 > **Convention:** See `skills/conventions/quality.md` for Iron Law back-linking.
@@ -80,7 +80,7 @@ Every mention of a person or company with a brain page MUST create a back-link.
 
 ### Phase 2: Upload raw source
 
-Save the original file for provenance: `gbrain files upload-raw <file> --page <slug>`
+Save the original file for provenance: `10xbrain files upload-raw <file> --page <slug>`
 
 ### Phase 3: Create brain page
 
@@ -118,7 +118,7 @@ A media item is NOT fully ingested until entity propagation is complete.
 
 ### Phase 5: Sync
 
-When autopilot is live, verify with `gbrain get <slug>` or nudge with `gbrain sync trigger --source <id>`; otherwise run `gbrain sync --source <id> --no-pull` to update the index.
+When autopilot is live, verify with `10xbrain get <slug>` or nudge with `10xbrain sync trigger --source <id>`; otherwise run `10xbrain sync --source <id> --no-pull` to update the index.
 
 ## Output Format
 
@@ -143,7 +143,7 @@ Brain page created with summary, highlights, and entity cross-links. Report to u
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
 
 - Transcription fails: write `[transcript unavailable]` and continue with metadata; never fabricate content.
 - A transient API failure (network, `timeout`, `rate_limited`): retry once. On an auth failure, abort and tell the user which provider key is missing.

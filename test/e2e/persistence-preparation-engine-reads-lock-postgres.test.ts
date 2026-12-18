@@ -29,7 +29,7 @@ import { hasDatabase } from './helpers.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { waitFor } from '../helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-prep-engine-reads-e2e-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-prep-engine-reads-e2e-'));
 let engine: BrainEngine | undefined;
 let databaseUrl = '';
 let closePostgres: (() => Promise<void>) | undefined;
@@ -91,7 +91,7 @@ beforeAll(async () => {
   resetWriteSwitches();
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -101,7 +101,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!hasDatabase())('a lock-blocked engine read of a preparation ends at the budget (Postgres, #6318)', () => {
-  test('the page snapshot read ends on the server at the budget: no statement of the sync waits on the lock past it while the lock is held', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_BULK_SIZE: '1' }, async () => {
+  test('the page snapshot read ends on the server at the budget: no statement of the sync waits on the lock past it while the lock is held', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_BULK_SIZE: '1' }, async () => {
     if (!engine) return;
     const f = await fixture(engine, 30);
     const stuckSlug = 'notes/n012';

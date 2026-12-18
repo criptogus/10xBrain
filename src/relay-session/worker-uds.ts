@@ -2,7 +2,7 @@
  * Hardened Unix-domain socket (AF_UNIX) listener, client transport, <= 96B
  * sun_path fallback with O_NOFOLLOW/lstatSync owner verification, and
  * auto-seeded local_uds worker grant + mode-0600 worker-v2.secret for
- * GBrain Agent Relay v2 (Section 5.4).
+ * TenxBrain Agent Relay v2 (Section 5.4).
  *
  * Strictly engine-free; zero imports from src/relay/**.
  */
@@ -43,7 +43,7 @@ import { RELAY_V2_TOKEN_PREFIX, type RelayV2GrantRecord } from './types.ts';
 export const RELAY_V2_MAX_UDS_PATH_BYTES = 96 as const;
 export const RELAY_V2_LOCAL_UDS_TARGET_ID = 'local-uds' as const;
 
-const V2_BEARER_TOKEN_RE = /^gbrain_rs_[0-9a-f]{64}$/;
+const V2_BEARER_TOKEN_RE = /^tenxbrain_rs_[0-9a-f]{64}$/;
 
 export interface ResolvedWorkerUdsPath {
   socketPath: string;
@@ -164,7 +164,7 @@ function pickFallbackRuntimeBase(
 /**
  * Resolve the local worker Unix-domain socket path, guaranteeing UTF-8
  * sun_path <= 96 bytes. When the primary path exceeds 96 bytes, deterministically
- * falls back to $TMPDIR/gbrain-<uid>/ (macOS) or $XDG_RUNTIME_DIR/gbrain-<uid>/
+ * falls back to $TMPDIR/tenxbrain-<uid>/ (macOS) or $XDG_RUNTIME_DIR/tenxbrain-<uid>/
  * (Linux), verifying non-symlink owner-only mode-0700 directory ownership.
  */
 export function resolveWorkerUdsPath(opts: {
@@ -196,7 +196,7 @@ export function resolveWorkerUdsPath(opts: {
   const bases = pickFallbackRuntimeBase(env, platform);
   const candidates: Array<{ dir: string; candidate: string; byteLen: number }> = [];
   for (const base of bases) {
-    const dirCandidates = [join(base, `gbrain-${uid}`), join(base, `gbrain-${uid}-${tag.slice(0, 6)}`)];
+    const dirCandidates = [join(base, `tenxbrain-${uid}`), join(base, `tenxbrain-${uid}-${tag.slice(0, 6)}`)];
     for (const dir of dirCandidates) {
       const candidate = join(dir, `w-${tag}.sock`);
       const byteLen = Buffer.byteLength(candidate, 'utf8');
@@ -262,7 +262,7 @@ export function readPrivateWorkerSecretFile(secretPath: string): string {
 }
 
 /**
- * Auto-seed (or reuse) the mode-0600 <GBRAIN_HOME>/relay/worker-v2.secret file
+ * Auto-seed (or reuse) the mode-0600 <TENX_HOME>/relay/worker-v2.secret file
  * and its corresponding local_uds worker grant (token_sha256 = sha256(secret))
  * bound to targetId inside relay-v2.sqlite.
  */

@@ -2,10 +2,10 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-`gbrain engine swap --to rust` switches the config file to the Rust store, then waits for a fresh process to open the
+`10xbrain engine swap --to rust` switches the config file to the Rust store, then waits for a fresh process to open the
 brain there (the route probe). In that wait the config already names the store, so a process that starts then (a cron
 sync, a served writer) opens it and could write. When the probe fails, authority goes back to the old engine and that
-write would be lost. The swap run fences the store before the switch (`crates/gbrain-store/src/swap_fence.rs`,
+write would be lost. The swap run fences the store before the switch (`crates/10xbrain-store/src/swap_fence.rs`,
 user guide: [docs/guides/engine-swap.md](../../../docs/guides/engine-swap.md#write-fence)).
 
 ## The marker

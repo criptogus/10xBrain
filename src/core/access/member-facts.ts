@@ -62,7 +62,7 @@ export function memberFactPage(ctx: Pick<OperationContext, 'remote'>): string | 
   const slug = memberPageSlug(member);
   if (slugifyPath(slug) !== slug) {
     throw opError('invalid_params', `Member id ${member} cannot hold member facts: its page ${slug} would be stored as ${slugifyPath(slug)}.`,
-      'Nothing was saved. The brain host gives this person a member id without repeated, leading or trailing separators (gbrain access member add) and links it instead.');
+      'Nothing was saved. The brain host gives this person a member id without repeated, leading or trailing separators (tenxbrain access member add) and links it instead.');
   }
   return slug;
 }
@@ -178,7 +178,7 @@ export async function ownMemberFactIds(engine: Pick<BrainEngine, 'executeRaw'>, 
  * GBRA-575: the private facts the current caller's private-facts grant admits: a fact stamped private in a source the
  * grant lists by id (privateFactSources) whose holding, provenance and entity pages are none of member,
  * derivation-private (private, privacy alias, readable_by, folder rule), missing or quarantined (factPagesOpenSql, the
- * same pages `gbrain repair open-facts` refuses to open), and that has a page to check: never an unpaged or
+ * same pages `tenxbrain repair open-facts` refuses to open), and that has a page to check: never an unpaged or
  * transcript-lane fact (unpagedFactSql), conversation archive included. FALSE outside such a grant. Source ids passed
  * isValidSourceId, so they embed as literals. GST-2979: a held row (a restatement with a visibility proposal) is admitted
  * only when the grant also reads every copy its proposals name, and a copy that is itself a held row counts only when the

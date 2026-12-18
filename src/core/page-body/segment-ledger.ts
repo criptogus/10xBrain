@@ -37,11 +37,11 @@ export async function overlaySegmentText(engine: Pick<BrainEngine, 'executeRaw'>
   segment: { sourceId: string; byteStart: number; entryState: unknown }, raw: string, view: 'read' | 'trusted'): Promise<string> {
   if (!ledgerApplies(ledger)) return raw;
   const query = <T>(sql: string, params?: unknown[]) => engine.executeRaw<T>(sql, params);
-  const text = raw.includes('gbrain:facts:begin')
+  const text = raw.includes('tenxbrain:facts:begin')
     ? (await overlayCanonicalBodies(query, raw, '', ledger.withdrawals, { sourceId: segment.sourceId, marker: ledger.globalPurges })).compiled_truth
     : raw;
   const entryOpen = readEntryState(segment.entryState)?.withdrawal.open === true;
-  if (!entryOpen && !text.includes('gbrain:facts:')) return text;
+  if (!entryOpen && !text.includes('tenxbrain:facts:')) return text;
   const { head, tail } = partialFenceRuns(text, entryOpen);
   if (head === 0 && tail === text.length) return text;
   if (view === 'trusted') throw projectionStaleError(segment.byteStart, 'a facts fence block crosses a forced cut and the source has withdrawals');

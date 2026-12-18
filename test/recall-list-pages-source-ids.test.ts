@@ -27,7 +27,7 @@ import { operations } from '../src/core/operations.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const CANARY = 'canarybravo';
-const GRANTED_A = { token: 'gbrain_at_test', clientId: 'gbrain_cl_test', scopes: ['read'], allowedSources: ['source-a'] };
+const GRANTED_A = { token: 'tenxbrain_at_test', clientId: 'tenxbrain_cl_test', scopes: ['read'], allowedSources: ['source-a'] };
 const GRANTED_ABC = { ...GRANTED_A, allowedSources: ['source-a', 'source-b', 'source-c'] };
 
 for (const kind of testBackends()) {

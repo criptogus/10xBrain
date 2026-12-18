@@ -20,13 +20,13 @@ export type CredentialErrorCode =
   // non-vault access modes (--access command|env)
   | 'access_command_failed'
   | 'access_env_missing'
-  // gbrain.io terminal reads (--access gbrainio)
-  | 'gbrainio_not_connected'
-  | 'gbrainio_limit_reached'
-  | 'gbrainio_account_mismatch'
-  | 'gbrainio_command_missing'
-  | 'gbrainio_command_failed'
-  | 'gbrainio_unsupported'
+  // tenxbrain.io terminal reads (--access tenxbrainio)
+  | 'tenxbrainio_not_connected'
+  | 'tenxbrainio_limit_reached'
+  | 'tenxbrainio_account_mismatch'
+  | 'tenxbrainio_command_missing'
+  | 'tenxbrainio_command_failed'
+  | 'tenxbrainio_unsupported'
   | 'private_senders_unreadable'
   // consent flow
   | 'redirect_uri_mismatch'
@@ -55,7 +55,7 @@ export type CredentialErrorCode =
   | 'vault_lock_busy'
   | 'vault_generation_changed'
   | 'refresh_lease_busy'
-  // generic credential vault CLI (gbrain creds set / status)
+  // generic credential vault CLI (tenxbrain creds set / status)
   | 'creds_env_missing'
   | 'creds_secret_empty'
   | 'creds_stdin_tty'
@@ -75,11 +75,11 @@ export type CredentialErrorCode =
   | 'not_connected'
   | 'upstream';
 
-const DOC_BASE = 'https://github.com/garrytan/gbrain/blob/master/docs/guides/google-connect.md';
-const CREDS_DOC_BASE = 'https://github.com/garrytan/gbrain/blob/master/docs/guides/credential-vault.md';
+const DOC_BASE = 'https://github.com/garrytan/tenxbrain/blob/master/docs/guides/google-connect.md';
+const CREDS_DOC_BASE = 'https://github.com/garrytan/tenxbrain/blob/master/docs/guides/credential-vault.md';
 
 function credsCli(...args: string[]): string {
-  return ['gbrain', 'creds', ...args].join(' ');
+  return ['tenxbrain', 'creds', ...args].join(' ');
 }
 
 interface CatalogEntry {
@@ -100,7 +100,7 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
   client_json_wrong_type: {
     problem: 'This OAuth client is a Web application, but the loopback flow needs a Desktop app client.',
     cause: 'The downloaded client_secret.json has a top-level "web" key instead of "installed". Web clients only allow pre-registered redirect URIs, so the local loopback redirect is rejected.',
-    fix: 'In Google Cloud console → APIs & Services → Credentials, create a new OAuth client ID with application type "Desktop app", download its JSON, and re-run `gbrain google connect --client-json <path>`.',
+    fix: 'In Google Cloud console → APIs & Services → Credentials, create a new OAuth client ID with application type "Desktop app", download its JSON, and re-run `tenxbrain google connect --client-json <path>`.',
   },
   client_shape_invalid: {
     problem: 'The client ID or secret looks malformed.',
@@ -130,7 +130,7 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
   state_mismatch: {
     problem: 'The redirect did not match this connect attempt.',
     cause: 'The state parameter differs — the paste came from an older attempt, or something interfered with the flow.',
-    fix: 'Re-run `gbrain google connect` and use the freshly printed URL.',
+    fix: 'Re-run `tenxbrain google connect` and use the freshly printed URL.',
   },
   admin_policy_enforced: {
     problem: 'Your Google Workspace admin has blocked this app (Error 400: admin_policy_enforced).',
@@ -150,17 +150,17 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
   consent_timeout: {
     problem: 'Timed out waiting for the consent redirect.',
     cause: 'The consent URL was never opened, or the browser session stalled.',
-    fix: 'Re-run `gbrain google connect` and open the printed URL within 10 minutes. On a remote/SSH machine use --paste and paste the redirect URL back.',
+    fix: 'Re-run `tenxbrain google connect` and open the printed URL within 10 minutes. On a remote/SSH machine use --paste and paste the redirect URL back.',
   },
   invalid_grant_testing_expiry: {
     problem: 'Google revoked the refresh token (invalid_grant) — this looks like the 7-day Testing-mode expiry.',
     cause: 'Consent screens left in "Testing" with user type External expire refresh tokens after 7 days, every time.',
-    fix: 'Publish the app to Production at https://console.cloud.google.com/auth/audience (safe for personal use; you\'ll click through an "unverified app" warning once), then run `gbrain google connect --reauth <email>`. Workspace accounts can instead set the consent screen to "Internal", which never expires.',
+    fix: 'Publish the app to Production at https://console.cloud.google.com/auth/audience (safe for personal use; you\'ll click through an "unverified app" warning once), then run `tenxbrain google connect --reauth <email>`. Workspace accounts can instead set the consent screen to "Internal", which never expires.',
   },
   invalid_grant_revoked: {
     problem: 'Google rejected the refresh token (invalid_grant).',
     cause: 'Access was revoked — a password change, a security event, manual revocation at myaccount.google.com/permissions, or the OAuth client was deleted/rotated.',
-    fix: 'Run `gbrain google connect --reauth <email>` to re-authorize.',
+    fix: 'Run `tenxbrain google connect --reauth <email>` to re-authorize.',
   },
   invalid_grant_clock_skew: {
     problem: 'Token request rejected (invalid_grant) and this machine\'s clock is off.',
@@ -170,12 +170,12 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
   code_reused: {
     problem: 'The authorization code was already used.',
     cause: 'Authorization codes are single-use; the exchange ran twice (double paste, page reload).',
-    fix: 'Re-run `gbrain google connect` to start a fresh consent.',
+    fix: 'Re-run `tenxbrain google connect` to start a fresh consent.',
   },
   invalid_client: {
     problem: 'Google rejected the OAuth client credentials (invalid_client).',
     cause: 'The client secret was rotated or the client was deleted in Google Cloud console — the stored copy no longer matches.',
-    fix: 'Download the current client JSON from the Credentials page and re-run `gbrain google connect --client-json <path>`.',
+    fix: 'Download the current client JSON from the Credentials page and re-run `tenxbrain google connect --client-json <path>`.',
   },
   no_refresh_token: {
     problem: 'Google did not return a refresh token.',
@@ -184,18 +184,18 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
   },
   personal_account_required: {
     problem: 'Personal mode needs the Google account it is for.',
-    cause: 'A Personal-mode client only works for the one Google account that created it, so gbrain binds each client to one account before consent.',
-    fix: 'Re-run with the account: `gbrain google setup --personal --account <email>`.',
+    cause: 'A Personal-mode client only works for the one Google account that created it, so tenxbrain binds each client to one account before consent.',
+    fix: 'Re-run with the account: `tenxbrain google setup --personal --account <email>`.',
   },
   client_user_mismatch: {
     problem: 'This Personal-mode client belongs to a different Google account%s.',
     cause: 'Google lets only the account that created a Personal-mode client sign in with it. Each mailbox needs its own one-click client, created while signed in as that mailbox.',
-    fix: 'Open the Personal-mode link printed by `gbrain google setup --personal --account <email>` while signed in as that account, create the client there, and connect with its JSON.',
+    fix: 'Open the Personal-mode link printed by `tenxbrain google setup --personal --account <email>` while signed in as that account, create the client there, and connect with its JSON.',
   },
   client_record_mismatch: {
     problem: 'The OAuth client that minted this account\'s tokens is no longer on file%s.',
-    cause: 'Refresh tokens only work with the client that minted them. The stored client was replaced or removed without re-consenting this account, so gbrain refuses to refresh with a different client.',
-    fix: 'Re-consent the account with its own client: `gbrain google connect --reauth <email>` (or `gbrain google setup --personal --account <email>`).',
+    cause: 'Refresh tokens only work with the client that minted them. The stored client was replaced or removed without re-consenting this account, so tenxbrain refuses to refresh with a different client.',
+    fix: 'Re-consent the account with its own client: `tenxbrain google connect --reauth <email>` (or `tenxbrain google setup --personal --account <email>`).',
   },
   client_swap_refused: {
     problem: 'The new OAuth client was not saved because its consent did not finish%s.',
@@ -203,24 +203,24 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
     fix: 'Re-run the connect and finish the consent in the browser; nothing changed in the vault.',
   },
   identity_unproven: {
-    problem: 'gbrain could not prove which Google account these tokens belong to%s.',
+    problem: 'tenxbrain could not prove which Google account these tokens belong to%s.',
     cause: 'Before a grant replaces anything in the vault, its account must be proven by Google (a valid ID token or the OpenID userinfo answer) and must match --account.',
     fix: 'Check that the consent requested `openid email` and that --account names the account that consented, then retry. Nothing was written.',
   },
   write_scope_refused: {
-    problem: 'Google returned a token that can change your data, and gbrain refused to store it%s.',
-    cause: 'gbrain only persists read-only (ingest) access tokens. The grant on file includes a scope that can write (for example gmail.modify or calendar.events), and Google did not narrow the refreshed token to read-only.',
-    fix: 'Reconnect with read-only scopes: `gbrain google connect --reauth <email>` (gbrain requests only read-only scopes and does not merge earlier grants). Nothing was stored.',
+    problem: 'Google returned a token that can change your data, and tenxbrain refused to store it%s.',
+    cause: 'tenxbrain only persists read-only (ingest) access tokens. The grant on file includes a scope that can write (for example gmail.modify or calendar.events), and Google did not narrow the refreshed token to read-only.',
+    fix: 'Reconnect with read-only scopes: `tenxbrain google connect --reauth <email>` (tenxbrain requests only read-only scopes and does not merge earlier grants). Nothing was stored.',
   },
   import_invalid: {
     problem: 'The credential import was refused before anything was written%s.',
-    cause: '`gbrain google connect --import -` reads one JSON object on stdin: the client JSON (or client_id and client_secret), a refresh_token and the account. Every field is validated, and the refresh token is tried once, before the vault changes.',
+    cause: '`tenxbrain google connect --import -` reads one JSON object on stdin: the client JSON (or client_id and client_secret), a refresh_token and the account. Every field is validated, and the refresh token is tried once, before the vault changes.',
     fix: 'Fix the named field and pipe the JSON again; nothing changed in the vault.',
   },
   vault_lock_busy: {
-    problem: 'Another gbrain process is writing the credential vault%s.',
+    problem: 'Another tenxbrain process is writing the credential vault%s.',
     cause: 'Vault writes take a short lock and never proceed without it, so a token can never be written or handed out unlocked.',
-    fix: 'Retry in a few seconds. If it persists, check for a stuck gbrain process holding ~/.gbrain/credentials.json.lock.',
+    fix: 'Retry in a few seconds. If it persists, check for a stuck tenxbrain process holding ~/.tenxbrain/credentials.json.lock.',
   },
   vault_generation_changed: {
     problem: 'The account was reconnected or disconnected while this token write was in flight%s.',
@@ -228,7 +228,7 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
     fix: 'Nothing to do; retry the command to use the current grant.',
   },
   refresh_lease_busy: {
-    problem: 'Another gbrain process is refreshing this account\'s token%s.',
+    problem: 'Another tenxbrain process is refreshing this account\'s token%s.',
     cause: 'Refreshes of one grant are serialized so a rotated refresh token is never lost; the other refresh did not finish in time.',
     fix: 'Retry in a few seconds.',
   },
@@ -246,75 +246,75 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
   scope_missing: {
     problem: 'The stored credential is missing a required scope.',
     cause: 'The account was connected with --scopes narrower than what this operation needs.',
-    fix: 'Run `gbrain google connect --reauth <email>` to grant the full scope set (incremental auth keeps existing grants).',
+    fix: 'Run `tenxbrain google connect --reauth <email>` to grant the full scope set (incremental auth keeps existing grants).',
   },
   relay_unreachable: {
-    problem: 'The gbrain.io connect fast path is unreachable.',
+    problem: 'The tenxbrain.io connect fast path is unreachable.',
     cause: 'Network failure or a relay outage.',
-    fix: 'Retry later, or connect without the relay: `gbrain google connect` (BYO client) always works.',
+    fix: 'Retry later, or connect without the relay: `tenxbrain google connect` (BYO client) always works.',
   },
   relay_session_expired: {
     problem: 'The relay connect session expired before the consent completed.',
     cause: 'Relay sessions are valid for 10 minutes.',
-    fix: 'Re-run `gbrain google connect --via gbrain.io` and complete the consent within 10 minutes.',
+    fix: 'Re-run `tenxbrain google connect --via tenxbrain.io` and complete the consent within 10 minutes.',
   },
   claim_already_used: {
     problem: 'This relay session was already claimed.',
     cause: 'Tokens are handed over exactly once; a second claim is refused by design.',
-    fix: 'If you did not receive the tokens, re-run `gbrain google connect --via gbrain.io` for a fresh session.',
+    fix: 'If you did not receive the tokens, re-run `tenxbrain google connect --via tenxbrain.io` for a fresh session.',
   },
   relay_disabled: {
     problem: 'The hosted connect fast path is not enabled in this build.',
-    cause: 'GBRAIN_OAUTH_RELAY_URL is not set.',
-    fix: 'Use the standard flow: `gbrain google connect` (bring-your-own OAuth client).',
+    cause: 'TENX_OAUTH_RELAY_URL is not set.',
+    fix: 'Use the standard flow: `tenxbrain google connect` (bring-your-own OAuth client).',
   },
   not_connected: {
     problem: 'No Google account is connected%s.',
     cause: 'The credential vault has no matching entry.',
-    fix: 'Run `gbrain google connect` (or `gbrain google setup` for the full guided flow).',
+    fix: 'Run `tenxbrain google connect` (or `tenxbrain google setup` for the full guided flow).',
   },
   access_command_failed: {
     problem: 'The configured token command did not produce a Google access token%s.',
     cause:
-      'This source uses `--access command`: gbrain runs your command (e.g. a gog/gcloud/gateway CLI) and expects an access token on stdout. It exited non-zero, timed out, or printed nothing usable.',
-    fix: 'Run the command by hand and confirm it prints a bare token (or JSON with a `token`/`access_token` field). Update it: `gbrain sources add <id> --kind google --access command --token-command "<cmd>" ...`.',
+      'This source uses `--access command`: tenxbrain runs your command (e.g. a gog/gcloud/gateway CLI) and expects an access token on stdout. It exited non-zero, timed out, or printed nothing usable.',
+    fix: 'Run the command by hand and confirm it prints a bare token (or JSON with a `token`/`access_token` field). Update it: `tenxbrain sources add <id> --kind google --access command --token-command "<cmd>" ...`.',
   },
   access_env_missing: {
     problem: 'The configured token environment variable is empty%s.',
     cause:
-      'This source uses `--access env`: gbrain reads a Google access token from the named env var, refreshed by something outside gbrain. The variable is unset or blank in this process.',
-    fix: 'Export the variable with a live access token before running the sync (short-lived tokens: refresh them externally, e.g. via cron), or switch the source back to the vault flow: `gbrain google setup`.',
+      'This source uses `--access env`: tenxbrain reads a Google access token from the named env var, refreshed by something outside tenxbrain. The variable is unset or blank in this process.',
+    fix: 'Export the variable with a live access token before running the sync (short-lived tokens: refresh them externally, e.g. via cron), or switch the source back to the vault flow: `tenxbrain google setup`.',
   },
-  gbrainio_not_connected: {
-    problem: 'The gbrain.io terminal is not connected or may not read this mailbox%s.',
+  tenxbrainio_not_connected: {
+    problem: 'The tenxbrain.io terminal is not connected or may not read this mailbox%s.',
     cause:
-      'This source uses `--access gbrainio`: gbrain reads mail through the `gbrainio` command line. Its terminal has ended, was never approved, or does not have mail at Read on this account.',
-    fix: 'Run `gbrainio terminal show` to see the terminal and its end date. Approve or extend it on gbrain.io and give it Read on this account, then retry the sync.',
+      'This source uses `--access tenxbrainio`: tenxbrain reads mail through the `tenxbrainio` command line. Its terminal has ended, was never approved, or does not have mail at Read on this account.',
+    fix: 'Run `tenxbrainio terminal show` to see the terminal and its end date. Approve or extend it on tenxbrain.io and give it Read on this account, then retry the sync.',
   },
-  gbrainio_limit_reached: {
-    problem: 'gbrain.io refused the read because a usage limit was reached%s.',
-    cause: 'gbrain.io meters reads per day; the allowance for this terminal or account is used up. Nothing was lost: the unread range stays open and the next run resumes it.',
-    fix: 'Wait for the limit to reset, or lower how often this source syncs. The Limits tab on gbrain.io shows the allowance.',
+  tenxbrainio_limit_reached: {
+    problem: 'tenxbrain.io refused the read because a usage limit was reached%s.',
+    cause: 'tenxbrain.io meters reads per day; the allowance for this terminal or account is used up. Nothing was lost: the unread range stays open and the next run resumes it.',
+    fix: 'Wait for the limit to reset, or lower how often this source syncs. The Limits tab on tenxbrain.io shows the allowance.',
   },
-  gbrainio_account_mismatch: {
-    problem: 'gbrain.io answered for a different mailbox than this source names%s.',
+  tenxbrainio_account_mismatch: {
+    problem: 'tenxbrain.io answered for a different mailbox than this source names%s.',
     cause: 'The answer\'s account field did not match the source\'s account, so nothing from it was written.',
-    fix: 'Check that the source\'s --account and the mailbox the gbrain.io terminal reads are the same address.',
+    fix: 'Check that the source\'s --account and the mailbox the tenxbrain.io terminal reads are the same address.',
   },
-  gbrainio_command_missing: {
-    problem: 'The gbrainio command line was not found%s.',
-    cause: 'This source uses `--access gbrainio`, which runs the `gbrainio` command; it is not installed or not on PATH for this process.',
-    fix: 'Install the gbrain.io terminal client, or re-add the source with --gbrainio-command set to its full path.',
+  tenxbrainio_command_missing: {
+    problem: 'The tenxbrainio command line was not found%s.',
+    cause: 'This source uses `--access tenxbrainio`, which runs the `tenxbrainio` command; it is not installed or not on PATH for this process.',
+    fix: 'Install the tenxbrain.io terminal client, or re-add the source with --tenxbrainio-command set to its full path.',
   },
-  gbrainio_command_failed: {
-    problem: 'A gbrain.io read failed%s.',
-    cause: 'The `gbrainio` command exited with an error or printed an answer gbrain could not read. The range it was reading stays open for the next run.',
-    fix: 'Run the same `gbrainio tool gmail ...` command by hand to see the error; retry the sync once it works.',
+  tenxbrainio_command_failed: {
+    problem: 'A tenxbrain.io read failed%s.',
+    cause: 'The `tenxbrainio` command exited with an error or printed an answer tenxbrain could not read. The range it was reading stays open for the next run.',
+    fix: 'Run the same `tenxbrainio tool gmail ...` command by hand to see the error; retry the sync once it works.',
   },
-  gbrainio_unsupported: {
-    problem: 'This step is not available when mail is read through gbrain.io%s.',
-    cause: 'gbrain.io gives search, thread reads and labels; it has no change feed, raw attachment download or delete scan.',
-    fix: 'Nothing to fix: sources on `--access gbrainio` read by date window instead. Use a vault-connected source for this step.',
+  tenxbrainio_unsupported: {
+    problem: 'This step is not available when mail is read through tenxbrain.io%s.',
+    cause: 'tenxbrain.io gives search, thread reads and labels; it has no change feed, raw attachment download or delete scan.',
+    fix: 'Nothing to fix: sources on `--access tenxbrainio` read by date window instead. Use a vault-connected source for this step.',
   },
   private_senders_unreadable: {
     problem: 'The private-senders file for this source is missing, unreadable or empty%s.',
@@ -354,13 +354,13 @@ const CATALOG: Record<CredentialErrorCode, CatalogEntry> = {
   creds_internal: {
     problem: 'Unexpected credential vault error%s.',
     cause: 'An internal vault error occurred; all error output and any trace file were scrubbed so no secret value is exposed.',
-    fix: `Inspect the scrubbed trace file if present, verify permissions on ~/.gbrain/credentials.json (0600), and retry ${credsCli('status', '--json')}.`,
+    fix: `Inspect the scrubbed trace file if present, verify permissions on ~/.tenxbrain/credentials.json (0600), and retry ${credsCli('status', '--json')}.`,
     doc_url: `${CREDS_DOC_BASE}#creds_internal`,
   },
   upstream: {
     problem: 'Google returned an unexpected error%s.',
     cause: 'Transient upstream failure or an unhandled response shape.',
-    fix: 'Retry; if it persists, run `gbrain google status --json` and file the output.',
+    fix: 'Retry; if it persists, run `tenxbrain google status --json` and file the output.',
   },
 };
 

@@ -52,7 +52,7 @@ import { localHostId } from '../src/core/persistence/identity.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 
 let engine: PGLiteEngine;
-const PINNED = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GBRAIN_MODEL', 'GBRAIN_HOME'] as const;
+const PINNED = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TENX_MODEL', 'TENX_HOME'] as const;
 let saved: Record<string, string | undefined>;
 let tmpHome: string;
 let stderrCapture: string;
@@ -85,8 +85,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   saved = {};
   for (const k of PINNED) { saved[k] = process.env[k]; delete process.env[k]; }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-outcome-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-outcome-'));
+  process.env.TENX_HOME = tmpHome;
   resetGateway();
   __setChatTransportForTests(null);
   __resetBackstopWarningsForTests();
@@ -232,7 +232,7 @@ describe('transport-class failures throw typed', () => {
 
   test('classifyUnavailable: keyed when any chat key or servable model exists; keyless otherwise', async () => {
     const { classifyUnavailable } = await import('../src/core/facts/backstop.ts');
-    // Pinned env (beforeEach) + tmp GBRAIN_HOME → no keys anywhere → keyless.
+    // Pinned env (beforeEach) + tmp TENX_HOME → no keys anywhere → keyless.
     expect(await classifyUnavailable('anthropic:claude-sonnet-4-6')).toBe('keyless');
     process.env.OPENAI_API_KEY = 'sk-test';
     try {

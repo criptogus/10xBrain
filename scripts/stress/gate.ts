@@ -10,7 +10,7 @@
  * Plan env: EVENT, BASE_SHA/HEAD_SHA (pull_request, merge_group),
  * STRESS_FILES or STRESS_BASE/STRESS_HEAD (workflow_dispatch, validated:
  * paths match ^test/[\w./-]+\.test\.ts$, refs pass git check-ref-format or are
- * 40-hex SHAs), GBRAIN_RACE_HUNT_DAY (rotation override, tests only).
+ * 40-hex SHAs), TENX_RACE_HUNT_DAY (rotation override, tests only).
  * Report env: PLAN_RESULT, SHARDS_RESULT, GITHUB_REPOSITORY, GITHUB_RUN_ID,
  * GITHUB_RUN_ATTEMPT, GH_TOKEN, GATE_SINCE (exemptions must predate it).
  *
@@ -234,9 +234,9 @@ export interface GhIssue { number: number; html_url?: string; title?: string; bo
 interface GhComment { body?: string; user?: { login: string }; author_association?: string }
 interface GhEvent { event: string; label?: { name: string }; actor?: { login: string } }
 
-const MARKER = '<!-- gbrain-stress-exemption -->';
+const MARKER = '<!-- tenxbrain-stress-exemption -->';
 
-/** Every exemption block (`<!-- gbrain-stress-exemption -->` then a ```json object or array) in a text. */
+/** Every exemption block (`<!-- tenxbrain-stress-exemption -->` then a ```json object or array) in a text. */
 export function parseExemptionBlocks(text: string): Array<Omit<Exemption, 'issue' | 'url'>> {
   const out: Array<Omit<Exemption, 'issue' | 'url'>> = [];
   let at = text.indexOf(MARKER);
@@ -465,7 +465,7 @@ async function main(argv: string[]): Promise<number> {
       }
       plan = result;
     } else {
-      const day = Number(env.GBRAIN_RACE_HUNT_DAY ?? Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 1)) / 86_400_000));
+      const day = Number(env.TENX_RACE_HUNT_DAY ?? Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 1)) / 86_400_000));
       const extra = raceHuntHelperImporters(ROOT);
       plan = planRaceHunt(ROOT, { day, extra: extra.files, diagnostic: env.EVENT === 'workflow_dispatch' });
       if (extra.files.length) console.log(`race hunt: added ${extra.files.length} Postgres-arm importer(s) of ${extra.helpers.join(', ')} (changed on master since the last night)`);

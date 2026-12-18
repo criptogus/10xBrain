@@ -4,7 +4,7 @@
  * The phase now takes the cycle's signal, hands it to the model call and checks it before each concept's
  * spend and publication, so an abort stops it before the next page.
  *
- * runCycle on PGLite under the gbrain-creator pack (which declares the phase), with a stubbed chat transport.
+ * runCycle on PGLite under the tenxbrain-creator pack (which declares the phase), with a stubbed chat transport.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -22,7 +22,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-7986-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-7986-'));
 }, 60_000);
 afterAll(async () => { __setChatTransportForTests(null); await engine.disconnect(); rmSync(brainDir, { recursive: true, force: true }); });
 beforeEach(async () => {
@@ -52,7 +52,7 @@ async function cycleAbortedOnSecondCall(transport: (opts: ChatOpts, job: AbortCo
     return transport(opts, job);
   });
   try {
-    const outcome = await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: 'gbrain-creator', OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined },
+    const outcome = await withEnv({ TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: 'tenxbrain-creator', OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined },
       () => runCycle(engine, { brainDir, phases: ['synthesize_concepts'], signal: job.signal })).then(report => ({ report }), error => ({ error }));
     await Bun.sleep(300);
     return { outcome, calls, pages: await conceptPages() };

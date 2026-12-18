@@ -16,7 +16,7 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await engine.disconnect(); resetGateway(); }, 60_000);
 beforeEach(async () => {
   await resetPgliteState(engine); resetGateway();
-  root = mkdtempSync(join(tmpdir(), 'gbrain-verify-')); const brain = join(root, 'brain'); mkdirSync(brain);
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-verify-')); const brain = join(root, 'brain'); mkdirSync(brain);
   await engine.setConfig('sync.repo_path', brain);
 });
 afterEach(() => { rmSync(root, { recursive: true, force: true }); });

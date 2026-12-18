@@ -273,7 +273,7 @@ export async function writeSingleFact(
   }
 
   const inserted = await maintenanceTransaction(engine, async tx => {
-    const row = await tx.insertFact(newFact, { // gbrain-allow-direct-insert: writeSingleFact legacy path for unparented / thin-client / stub-guarded facts (mirrors the pipeline's fallback buckets)
+    const row = await tx.insertFact(newFact, { // tenxbrain-allow-direct-insert: writeSingleFact legacy path for unparented / thin-client / stub-guarded facts (mirrors the pipeline's fallback buckets)
       source_id: sourceId,
       ...(supersedeId !== null ? { supersedeId } : {}),
     });

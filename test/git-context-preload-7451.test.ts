@@ -26,7 +26,7 @@ function git(args: string[], cwd: string): string {
 }
 
 function outerRepo(spawnEnv = 'env: { ...process.env }, '): { root: string; outer: string; probe: string; inner: string } {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-git-context-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-git-context-'));
   dirs.push(root);
   const outer = join(root, 'outer');
   const inner = join(root, 'inner');

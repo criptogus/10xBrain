@@ -24,14 +24,14 @@ describe('bytecode release build', () => {
   });
 
   test('the check builds the release line itself, for this host, with our output path and commit', () => {
-    const args = releaseCompileArgs(RELEASE, '/out/gbrain', 'c0ffee');
+    const args = releaseCompileArgs(RELEASE, '/out/tenxbrain', 'c0ffee');
     expect(args.slice(0, 2)).toEqual(['build', '--compile']);
     expect(args).toContain('--bytecode');
     expect(args).toContain('--format=esm');
     expect(args).toContain('--no-compile-autoload-bunfig');
     expect(args.some(a => a.startsWith('--target'))).toBe(false);
-    expect(args[args.indexOf('--outfile') + 1]).toBe('/out/gbrain');
-    expect(args[args.indexOf('--define') + 1]).toBe('GBRAIN_BUILD_COMMIT="c0ffee"');
+    expect(args[args.indexOf('--outfile') + 1]).toBe('/out/tenxbrain');
+    expect(args[args.indexOf('--define') + 1]).toBe('TENX_BUILD_COMMIT="c0ffee"');
     expect(args.slice(-2)).toEqual(['src/cli.ts', 'src/core/skills/resolver/hook-worker.ts']);
   });
 
@@ -41,7 +41,7 @@ describe('bytecode release build', () => {
     expect(NORMALIZE(a, 4100)).toBe(NORMALIZE(b, 4100));
     expect(NORMALIZE('score 0.51533', 1)).not.toBe(NORMALIZE('score 0.51633', 1));
     expect(NORMALIZE('{"page_count":2}', 1)).not.toBe(NORMALIZE('{"page_count":3}', 1));
-    expect(NORMALIZE('Usage: gbrain put <slug>', 1)).toBe('Usage: gbrain put <slug>');
+    expect(NORMALIZE('Usage: tenxbrain put <slug>', 1)).toBe('Usage: tenxbrain put <slug>');
   });
 
   test('a clock-driven decimal that crosses a rounding boundary between the runs matches; a real difference fails and prints a bounded diff', () => {

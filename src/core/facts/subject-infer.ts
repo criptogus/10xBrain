@@ -5,7 +5,7 @@
  * by entity: the `## Facts` fence, entity-scoped recall and the System One
  * conflict sweep. This module names the entity a fact is about using identity
  * evidence only, so the write paths (remember, the facts backstop) and the
- * `gbrain facts relink` repair share one rule:
+ * `tenxbrain facts relink` repair share one rule:
  *
  *   - page: the fact came from a live fact-entity page (the page being written,
  *     or a recorded page provenance for relink), and the text names no other
@@ -94,7 +94,7 @@ const ROLE_AND_TERM_TOKENS = new Set([
   'eod', 'eow', 'pto', 'ooo', 'wfh', 'asap', 'faq', 'fyi', 'rsvp', 'tldr', 'etc', 'diy', 'tbd', 'n/a',
 ]);
 
-export const NON_NAME_TOKENS_ENV_VAR = 'GBRAIN_FACTS_NON_NAME_TOKENS';
+export const NON_NAME_TOKENS_ENV_VAR = 'TENX_FACTS_NON_NAME_TOKENS';
 
 /** Parse operator non-name tokens (JSON string array or comma/whitespace-separated list) into lowercased single tokens. */
 export function parseNonNameTokens(raw: string | null | undefined): ReadonlySet<string> {

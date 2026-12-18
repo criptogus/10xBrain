@@ -29,7 +29,7 @@ const line = (i: number) => '- ' + String(i).padStart(8, '0') + ' acme-example j
 const body = (bytes: number) => Array.from({ length: Math.ceil(bytes / line(0).length) }, (_, i) => line(i)).join('');
 /** A person page of about \`bytes\` body bytes with one timeline entry; twins share title and body. */
 export const twinPage = (bytes: number) => '---\ntype: person\ntitle: Twin Example\n---\n\n# Twin Example\n\n' + body(bytes) + '\n<!-- timeline -->\n- **2026-10-01** | manual — first entry\n';
-/** The file gbrain itself renders for twinPage(bytes), so a write that re-renders it changes only what the write changes. */
+/** The file tenxbrain itself renders for twinPage(bytes), so a write that re-renders it changes only what the write changes. */
 const canonical = (slug: string, bytes: number) => { const parsed = parseMarkdown(twinPage(bytes), slug + '.md'); return serializePageToMarkdown(parsed as never, parsed.tags); };
 const usage = { input_tokens: 1, output_tokens: 1, cache_read_tokens: 0, cache_creation_tokens: 0 };
 
@@ -73,10 +73,10 @@ export async function openTwinBrain(kind: 'pglite' | 'postgres', inlineSlugs: re
     const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema();
     engine = lite; closeEngine = () => lite.disconnect();
   }
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-segmented-twins-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-twins-'));
   const root = join(dir, 'brain'); mkdirSync(join(root, 'people'), { recursive: true });
   const sourceId = 'twins-' + kind;
-  const env = () => ({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') });
+  const env = () => ({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') });
   const setSwitch = (on: boolean) => engine.setConfig('pages.segmented_storage', on ? 'on' : 'off');
   const cli = await withEnv(env(), async () => {
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');

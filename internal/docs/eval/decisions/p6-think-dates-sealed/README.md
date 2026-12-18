@@ -2,7 +2,7 @@
 
 The custodian (P0) ran the preregistered sealed cell once on the frozen build
 (candidate `2815a8368cb38d2bbc8bf23bf2c3d2ca34aa6756`, baseline
-`67c4ff27bd0a5a8a02ccb66cd663d3aa1daf9969`), harness gbrain-evals
+`67c4ff27bd0a5a8a02ccb66cd663d3aa1daf9969`), harness 10xbrain-evals
 `p0-heldout-harness@cf270c2` (`memory-qa` think lane, `balanced`, reranker off,
 autocut off, top 10, official judge prompts; `referenceDate` = question date,
 or the conversation's latest session date for LoCoMo). Spec:

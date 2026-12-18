@@ -15,15 +15,15 @@ import { isNewerVersion, isValidVersionString } from './semver.ts';
 import type { Action } from './agent-output.ts';
 import { MATRIX_REQUIRED_FROM, channelSwitchCommand, type ChannelResolution, type StableLookupError } from './self-upgrade.ts';
 
-const REPO_SLUG = 'garrytan/gbrain';
-const GBRAIN_GIT_URL = `https://github.com/${REPO_SLUG}`;
+const REPO_SLUG = 'garrytan/tenxbrain';
+const TENX_GIT_URL = `https://github.com/${REPO_SLUG}`;
 export const STABLE_RECORD_BRANCH = 'stable-record';
 export const STABLE_RECORD_FILE = 'stable.json';
 export const STABLE_RECORD_URL = `https://raw.githubusercontent.com/${REPO_SLUG}/${STABLE_RECORD_BRANCH}/${STABLE_RECORD_FILE}`;
 export const RECORD_MAX_BYTES = 64 * 1024;
 const STABLE_ERRORS_DOCS = 'docs/guides/upgrades-auto-update.md#stable-channel-errors';
 const SHA_RE = /^[0-9a-f]{40}$/;
-const RUN_URL_RE = /^https:\/\/github\.com\/garrytan\/gbrain\/actions\/runs\/\d+(\/attempts\/\d+)?\/?$/;
+const RUN_URL_RE = /^https:\/\/github\.com\/garrytan\/tenxbrain\/actions\/runs\/\d+(\/attempts\/\d+)?\/?$/;
 
 export type StableCode = StableLookupError['code'];
 export type StableFailure = { ok: false; code: StableCode; cause: string };
@@ -115,7 +115,7 @@ export function parseStableRecord(body: string, matrixFrom: string | null = MATR
 }
 
 /** Fetch and validate the evidence record. 5 s timeout; 404 is stable_missing, any other failure to read is unreadable. */
-export async function fetchStableRecord(fetchImpl: typeof fetch = fetch, userAgent = 'gbrain'): Promise<{ ok: true; record: StableRecord } | StableFailure> {
+export async function fetchStableRecord(fetchImpl: typeof fetch = fetch, userAgent = 'tenxbrain'): Promise<{ ok: true; record: StableRecord } | StableFailure> {
   let res: Response;
   try {
     res = await fetchImpl(STABLE_RECORD_URL, { headers: { 'User-Agent': userAgent }, signal: AbortSignal.timeout(5_000) });
@@ -140,8 +140,8 @@ export async function fetchStableRecord(fetchImpl: typeof fetch = fetch, userAge
  * retry) and `v<version>` must be that commit (otherwise the record names no published release: invalid).
  */
 export async function resolveStableRelease(deps: { git?: GitRunner; fetch?: typeof fetch } = {}): Promise<{ ok: true; version: string; commit: string; record: StableRecord } | StableFailure> {
-  const { status, stdout } = (deps.git ?? runGit)(['ls-remote', '--tags', GBRAIN_GIT_URL]);
-  if (status !== 0) return { ok: false, code: 'stable_unreadable', cause: `git ls-remote --tags ${GBRAIN_GIT_URL} failed (offline, or no git)` };
+  const { status, stdout } = (deps.git ?? runGit)(['ls-remote', '--tags', TENX_GIT_URL]);
+  if (status !== 0) return { ok: false, code: 'stable_unreadable', cause: `git ls-remote --tags ${TENX_GIT_URL} failed (offline, or no git)` };
   const refs = new Map<string, string>();
   for (const line of stdout.split('\n')) {
     const [sha, ref] = line.trim().split('\t');
@@ -183,7 +183,7 @@ export function stableFailureMessage(f: { code: StableCode; cause: string }): st
  * promotion or move this install to alpha with the command that overrides what chose stable.
  */
 export function stableFailureFix(f: { code: StableCode }, res: ChannelResolution): string {
-  if (f.code === 'stable_unreadable') return 'Nothing was changed. Retry in a few minutes: gbrain self-upgrade --check-only';
+  if (f.code === 'stable_unreadable') return 'Nothing was changed. Retry in a few minutes: tenxbrain self-upgrade --check-only';
   return `Nothing was changed. Wait for a stable promotion, or follow every release on alpha: ${channelSwitchCommand('alpha', res)}`;
 }
 
@@ -193,13 +193,13 @@ export function stableFailureFix(f: { code: StableCode }, res: ChannelResolution
  * decides the channel (an env or flag override is changed where it is set).
  */
 export function stableFailureAction(f: { code: StableCode }, res: ChannelResolution): Action {
-  const verify = { argv: ['gbrain', 'self-upgrade', '--check-only', '--json'] };
+  const verify = { argv: ['tenxbrain', 'self-upgrade', '--check-only', '--json'] };
   if (f.code === 'stable_unreadable') {
     return { argv: verify.argv, consent: [], actor: 'agent', why: 'Read-only: looks up the stable channel again and reports the channel, its source and any error code.', requires_exclusive: false, verify, docs: STABLE_ERRORS_DOCS };
   }
   const userMessage = `Stable has no usable release right now (${f.code}). Wait for a promotion, or follow every release on alpha: ${channelSwitchCommand('alpha', res)}`;
   const common = { ask_user: true as const, consent: [], why: 'Changes which releases this install follows; the user decides.', user_message: userMessage, requires_exclusive: false, verify, docs: STABLE_ERRORS_DOCS };
   return res.source === 'config' || res.source === 'default'
-    ? { ...common, argv: ['gbrain', 'config', 'set', 'self_upgrade.channel', 'alpha'], actor: 'agent' }
+    ? { ...common, argv: ['tenxbrain', 'config', 'set', 'self_upgrade.channel', 'alpha'], actor: 'agent' }
     : { ...common, actor: 'user' };
 }

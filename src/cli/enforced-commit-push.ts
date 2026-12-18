@@ -1,5 +1,5 @@
 /**
- * GST-2476 G2: what gbrain git commit-push may do under GBRAIN_ENFORCED_MEMBER. Named-path commits, --dry-run and
+ * GST-2476 G2: what tenxbrain git commit-push may do under TENX_ENFORCED_MEMBER. Named-path commits, --dry-run and
  * --pull run (their output withheld by the caller); every other publishing mode is refused, and a named-path commit
  * refuses when the brain's access.enforced_member_writes is refuse. Each named path (a directory expands to its changed
  * files) must map to a source the member reads, must not be an access policy file, must not be a page the member cannot
@@ -78,7 +78,7 @@ export async function checkEnforcedCommitPush(engine: BrainEngine, args: readonl
     const owner = roots.find(r => abs === r.root || abs.startsWith(r.root + sep));
     if (!owner) return refuseEnforced(command, 'target_not_readable', { engine });
     const inSource = relative(owner.root, abs).split(sep).join('/');
-    if (inSource === '.gbrain' || inSource.startsWith('.gbrain/')) return refuseEnforced(command, 'label_change', { engine });
+    if (inSource === '.tenxbrain' || inSource.startsWith('.tenxbrain/')) return refuseEnforced(command, 'label_change', { engine });
     const slug = resolveSlugForPath(inSource);
     if (await memberPageView(engine, ea, owner.id, slug) === 'hidden') return refuseEnforced(command, 'target_not_readable', { engine });
     if (!/\.mdx?$/i.test(rel) || !existsSync(abs)) continue;

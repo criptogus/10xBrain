@@ -9,11 +9,11 @@
 #   serial   scripts/run-serial-tests.sh FILE  (DATABASE_URL unset)
 #   slow     scripts/run-slow-tests.sh FILE    (DATABASE_URL unset)
 #   pg-arms  FILE's PostgreSQL arm, exactly as persistence-validation's
-#            unit-postgres-arms step runs it, against this slot's gbrain_arms_test database
+#            unit-postgres-arms step runs it, against this slot's tenxbrain_arms_test database
 #   e2e      scripts/run-e2e.sh FILE against this slot's own postgres + pgbouncer
 #            (backend-matrix files also run through the slot's pgbouncer)
 #   verify   check-bun-test-timeout.sh + bun run verify (no FILE)
-#   heavy    bun run test:heavy against this slot's gbrain_test, as
+#   heavy    bun run test:heavy against this slot's tenxbrain_test, as
 #            heavy-tests.yml runs it (no FILE; .gstack/ubicloud.json's verify)
 #   gitleaks the ci:local host scans (no FILE)
 #
@@ -33,12 +33,12 @@ slot="${SLOT:?SLOT is required}"
 unset SLOT
 
 # The environment ci:local's runner container gives every lane.
-export GBRAIN_CI_DISABLE_TEST_ENV_FILE=1
-export GBRAIN_PGLITE_SNAPSHOT=test/fixtures/pglite-snapshot.tar
-export GBRAIN_TEST_TIMEOUT_MULTIPLIER="${GBRAIN_TEST_TIMEOUT_MULTIPLIER:-6}"
+export TENX_CI_DISABLE_TEST_ENV_FILE=1
+export TENX_PGLITE_SNAPSHOT=test/fixtures/pglite-snapshot.tar
+export TENX_TEST_TIMEOUT_MULTIPLIER="${TENX_TEST_TIMEOUT_MULTIPLIER:-6}"
 # Pull-request scale for export-scale.slow.test.ts; the 100,001-page run is master CI's.
-export GBRAIN_TEST_EXPORT_SCALE_PAGES="${GBRAIN_TEST_EXPORT_SCALE_PAGES:-10001}"
-unset DATABASE_URL GBRAIN_DATABASE_URL
+export TENX_TEST_EXPORT_SCALE_PAGES="${TENX_TEST_EXPORT_SCALE_PAGES:-10001}"
+unset DATABASE_URL TENX_DATABASE_URL
 
 # Throwaway password of the loopback-only slot servers setup-ci-vm.sh starts.
 pg_password=postgres
@@ -51,23 +51,23 @@ run_item() {
     serial) bash scripts/run-serial-tests.sh "$1" ;;
     slow) bash scripts/run-slow-tests.sh "$1" ;;
     pg-arms)
-      env -u GBRAIN_TEST_TIMEOUT_MULTIPLIER -u GBRAIN_TEST_EXPORT_SCALE_PAGES \
-        DATABASE_URL="$pg/gbrain_arms_test" GBRAIN_TEST_ALLOW_DATABASE_URL=1 \
+      env -u TENX_TEST_TIMEOUT_MULTIPLIER -u TENX_TEST_EXPORT_SCALE_PAGES \
+        DATABASE_URL="$pg/tenxbrain_arms_test" TENX_TEST_ALLOW_DATABASE_URL=1 \
         bun --no-env-file test --timeout=120000 "$1"
       ;;
     e2e)
-      DATABASE_URL="$pg/gbrain_test" \
-      GBRAIN_PGBOUNCER_URL="$pgb/gbrain_pgbouncer_test" \
-      GBRAIN_PGBOUNCER_DIRECT_URL="$pg/gbrain_test" \
-      GBRAIN_PGBOUNCER_E2E_URL="$pgb/gbrain_test?prepare=false" \
-      GBRAIN_CI_REQUIRE_PGBOUNCER=1 \
-      GBRAIN_TEST_DB=1 \
+      DATABASE_URL="$pg/tenxbrain_test" \
+      TENX_PGBOUNCER_URL="$pgb/tenxbrain_pgbouncer_test" \
+      TENX_PGBOUNCER_DIRECT_URL="$pg/tenxbrain_test" \
+      TENX_PGBOUNCER_E2E_URL="$pgb/tenxbrain_test?prepare=false" \
+      TENX_CI_REQUIRE_PGBOUNCER=1 \
+      TENX_TEST_DB=1 \
       bash scripts/run-e2e.sh "$1"
       ;;
     verify) bash scripts/check-bun-test-timeout.sh && bun run verify ;;
     heavy)
-      env -u GBRAIN_TEST_TIMEOUT_MULTIPLIER -u GBRAIN_TEST_EXPORT_SCALE_PAGES \
-        DATABASE_URL="$pg/gbrain_test" GBRAIN_TEST_ALLOW_DATABASE_URL=1 \
+      env -u TENX_TEST_TIMEOUT_MULTIPLIER -u TENX_TEST_EXPORT_SCALE_PAGES \
+        DATABASE_URL="$pg/tenxbrain_test" TENX_TEST_ALLOW_DATABASE_URL=1 \
         bun run test:heavy
       ;;
     gitleaks)

@@ -4,7 +4,7 @@
  * Pre-fix, PostgresEngine.initSchema ran a bare `SELECT pg_advisory_lock(42)`
  * that blocks forever when a leaked pooler session holds the lock
  * (transaction-mode poolers strip session lock state across checkouts), so
- * every gbrain invocation hung at connect with no output.
+ * every tenxbrain invocation hung at connect with no output.
  *
  * Hermetic: drives acquireInitSchemaAdvisoryLock with a fake query fn +
  * injected clock/sleep. Covers: immediate acquire, acquire-after-wait,
@@ -33,14 +33,14 @@ function makeClock() {
 
 describe('resolveInitSchemaLockTimeoutMs', () => {
   test('opts win over env; env (seconds) wins over the 10-min default', () => {
-    expect(resolveInitSchemaLockTimeoutMs({ timeoutMs: 1234 }, { GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '5' })).toBe(1234);
-    expect(resolveInitSchemaLockTimeoutMs({}, { GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '5' })).toBe(5000);
+    expect(resolveInitSchemaLockTimeoutMs({ timeoutMs: 1234 }, { TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '5' })).toBe(1234);
+    expect(resolveInitSchemaLockTimeoutMs({}, { TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '5' })).toBe(5000);
     expect(resolveInitSchemaLockTimeoutMs({}, {})).toBe(600_000);
   });
 
   test('invalid env values fall through to the default', () => {
-    expect(resolveInitSchemaLockTimeoutMs({}, { GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS: 'nope' })).toBe(600_000);
-    expect(resolveInitSchemaLockTimeoutMs({}, { GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '-3' })).toBe(600_000);
+    expect(resolveInitSchemaLockTimeoutMs({}, { TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS: 'nope' })).toBe(600_000);
+    expect(resolveInitSchemaLockTimeoutMs({}, { TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS: '-3' })).toBe(600_000);
   });
 });
 
@@ -110,7 +110,7 @@ describe('acquireInitSchemaAdvisoryLock', () => {
     expect(err!.message).toContain('timed out');
     expect(err!.message).toContain('pid 999');
     expect(err!.message).toContain('pg_terminate_backend(999)');
-    expect(err!.message).toContain('GBRAIN_INITSCHEMA_LOCK_TIMEOUT_SECONDS');
+    expect(err!.message).toContain('TENX_INITSCHEMA_LOCK_TIMEOUT_SECONDS');
     // Names the pooler failure mode so operators recognize the leak class.
     expect(err!.message.toLowerCase()).toContain('pooler');
   });

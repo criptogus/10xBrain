@@ -40,7 +40,7 @@ if [ -z "${MANIFEST:-}" ] || [ ! -s "$MANIFEST" ]; then
   problem="no ci-manifest.json from this run"
 else
   problem=$(jq -r --argjson id "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" --arg sha "$sha" --arg receipts "${EXECUTED_RECEIPTS:-}" '
-    if .schema != "gbrain-ci-manifest/v1" then "ci-manifest.json has schema \(.schema)"
+    if .schema != "tenxbrain-ci-manifest/v1" then "ci-manifest.json has schema \(.schema)"
     elif .run_id != $id then "ci-manifest.json belongs to run \(.run_id) attempt \(.run_attempt), not run \($id)"
     elif (.run_attempt | type) != "number" or .run_attempt < 1 then "ci-manifest.json has run_attempt \(.run_attempt | tojson), not an attempt number"
     elif .run_attempt > $attempt then "ci-manifest.json belongs to run \(.run_id) attempt \(.run_attempt), newer than this attempt \($attempt)"

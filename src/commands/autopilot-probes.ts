@@ -1,16 +1,16 @@
 /**
- * The nightly probes the `gbrain autopilot` daemon runs after every tick
+ * The nightly probes the `tenxbrain autopilot` daemon runs after every tick
  * (4.5 quality probe, 4.6 conversation-parser probe). Both own their gates and
  * never throw into the loop. Called by runAutopilotDaemon.
  */
 import type { BrainEngine } from '../core/engine.ts';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import type { NightlyProbeModelRoutes } from '../core/cycle/nightly-probe-routes.ts';
 import { logError } from './autopilot.ts';
 
 /**
  * The quality probe's model routes (#5872): refresh the daemon's gateway from
- * the brain the way queued jobs do, so a `gbrain config set models.*` made
+ * the brain the way queued jobs do, so a `tenxbrain config set models.*` made
  * after daemon start reaches the #4636 judge substitute, then resolve the
  * reader, extractor and judge-slot routes against the same brain.
  */
@@ -23,7 +23,7 @@ export async function resolveNightlyProbeModelRoutesForDaemon(engine: BrainEngin
   return resolveNightlyProbeModelRoutes(engine);
 }
 
-export async function runNightlyQualityProbeStep(engine: BrainEngine, cfg: GBrainConfig | null): Promise<void> {
+export async function runNightlyQualityProbeStep(engine: BrainEngine, cfg: TenxBrainConfig | null): Promise<void> {
   // 4.5 — Nightly quality probe (v0.41).
   // Per D10: trust the phase's internal 24h rate-limit (via shouldRunNightly
   // reading the audit JSONL). No scheduler-side precheck — one source of
@@ -36,8 +36,8 @@ export async function runNightlyQualityProbeStep(engine: BrainEngine, cfg: GBrai
       await import('../core/cycle/nightly-quality-probe.ts');
     const { resolveNightlyProbeSearchConfigSnapshot } =
       await import('../core/cycle/nightly-probe-search-config.ts');
-    // Dual-plane read: `gbrain config set` (what the doctor enable hint
-    // prints) writes the DB plane; ~/.gbrain/config.json is the fallback.
+    // Dual-plane read: `tenxbrain config set` (what the doctor enable hint
+    // prints) writes the DB plane; ~/.tenxbrain/config.json is the fallback.
     let dbEnabled: string | null = null;
     let dbMaxUsd: string | null = null;
     try {
@@ -72,7 +72,7 @@ export async function runNightlyQualityProbeStep(engine: BrainEngine, cfg: GBrai
   }
 }
 
-export async function runParserProbeStep(engine: BrainEngine, cfg: GBrainConfig | null): Promise<void> {
+export async function runParserProbeStep(engine: BrainEngine, cfg: TenxBrainConfig | null): Promise<void> {
   // 4.6 — Nightly conversation-parser probe (v0.41.16.0 phase module;
   // the scheduler wire-up was deferred at ship and is added here). Same
   // posture as 4.5: the phase owns its gates (enabled/mode-gate, LLM
@@ -84,8 +84,8 @@ export async function runParserProbeStep(engine: BrainEngine, cfg: GBrainConfig 
     const { logParserProbeEvent, parserProbeRanWithin } = await import('../core/audit-parser-probe.ts');
     const { isAvailable } = await import('../core/ai/gateway.ts');
     const { NIGHTLY_PROBE_FIXTURES } = await import('../core/cycle/nightly-probe-fixtures.ts');
-    // Flag reads dual-plane: the DB row (`gbrain config set …`) wins,
-    // ~/.gbrain/config.json is the fallback. search.mode lives on the
+    // Flag reads dual-plane: the DB row (`tenxbrain config set …`) wins,
+    // ~/.tenxbrain/config.json is the fallback. search.mode lives on the
     // DB plane only (mode.ts owns it).
     let parserDbEnabled: string | null = null;
     let dbSearchMode: string | null = null;

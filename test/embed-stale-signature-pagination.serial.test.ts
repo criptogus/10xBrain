@@ -77,8 +77,8 @@ function embeddedChunk(index: number, model = MODEL): ChunkInput {
 }
 
 beforeAll(async () => {
-  savedConcurrency = process.env.GBRAIN_EMBED_CONCURRENCY;
-  process.env.GBRAIN_EMBED_CONCURRENCY = '4';
+  savedConcurrency = process.env.TENX_EMBED_CONCURRENCY;
+  process.env.TENX_EMBED_CONCURRENCY = '4';
   configureGateway({
     embedding_model: MODEL,
     embedding_dimensions: DIMS,
@@ -95,8 +95,8 @@ afterAll(async () => {
   __setEmbedTransportForTests(null);
   resetGateway();
   await engine.disconnect();
-  if (savedConcurrency === undefined) delete process.env.GBRAIN_EMBED_CONCURRENCY;
-  else process.env.GBRAIN_EMBED_CONCURRENCY = savedConcurrency;
+  if (savedConcurrency === undefined) delete process.env.TENX_EMBED_CONCURRENCY;
+  else process.env.TENX_EMBED_CONCURRENCY = savedConcurrency;
 });
 
 beforeEach(async () => {

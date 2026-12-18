@@ -15,7 +15,7 @@ const [, , url, dir, mode, deadline, addonPath] = process.argv as [string, strin
 
 const engine = new PostgresEngine();
 await engine.connect({ engine: 'postgres', database_url: url, poolSize: 2 } as never);
-const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: addonPath } });
+const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: addonPath } });
 const store = await openRustStore(addon, join(dir, 'store')) as unknown as PieceTarget & { close(): Promise<void> };
 await runPieceSeed(engine, store, {
   dir, storePath: join(dir, 'store'), brain: 'host', primaryEngine: 'postgres', addonBuild: 'test-build', batchRows: 3, budgetMs: null, pieceMaxBytes: 4_000,

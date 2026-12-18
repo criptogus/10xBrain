@@ -8,7 +8,7 @@
  * Trust boundary: requireConsent runs only in trusted local CLI handlers, so
  * a `host_admin` action is never authorizable from MCP (no MCP path calls
  * it). User preapprovals live only in the host's file plane
- * (~/.gbrain/config.json), which no MCP or HTTP operation writes; a
+ * (~/.tenxbrain/config.json), which no MCP or HTTP operation writes; a
  * `consent.*` row in the DB plane is never read.
  *
  * Consent honesty: an agent can always pass `--yes`. This gate forces a stop
@@ -24,7 +24,7 @@ import { directiveBlock } from './agent-markers.ts';
 import { writeJsonDocument } from './cli-force-exit.ts';
 import { agentContractLogPath, appendBoundedJsonl, recordAgentContractEvent, type AgentContractEvent } from './agent-contract-log.ts';
 import { VERSION } from '../version.ts';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { PREAPPROVE_PAID_MAX_USD_PER_RUN, PREAPPROVE_PERSISTENT_INSTALL, preapprovalCommand, readConsentPreapprovals, type ConsentPreapprovals } from './consent-preapproval.ts';
 import { isHumanStdout, isInteractive, readLine, type LineRead } from './interaction.ts';
 import { OperationError, opError } from './ops/contract.ts';
@@ -276,7 +276,7 @@ export async function requireConsent(req: ConsentRequest, env: ConsentEnv = {}):
   if (via !== 'tty_prompt' && vias.includes('preapproval')) {
     const keys = req.effects.filter((_, i) => vias[i] === 'preapproval')
       .map(e => (e === 'paid' ? PREAPPROVE_PAID_MAX_USD_PER_RUN : PREAPPROVE_PERSISTENT_INSTALL));
-    (env.note ?? stderrLine)(`[consent] ${req.command}: proceeding under the user's preapproval ${keys.join(', ')} (remove with: gbrain config unset <key>).`);
+    (env.note ?? stderrLine)(`[consent] ${req.command}: proceeding under the user's preapproval ${keys.join(', ')} (remove with: tenxbrain config unset <key>).`);
     recordAgentContractEvent({ command: req.command, transport: 'cli', code: 'confirmation_required', effects: [...req.effects], outcome: 'preapproved' });
   }
   if (req.effects.includes('destructive')) {
@@ -331,7 +331,7 @@ export function consentFix(req: ConsentRequest): Action {
 /**
  * Destructive approvals bind the plan: the approved command already carries
  * `--yes --expect <plan_hash>`. Paid payloads offer a per-run preapproval
- * (`gbrain config set consent.preapprove.paid.max_usd_per_run <usd>`);
+ * (`tenxbrain config set consent.preapprove.paid.max_usd_per_run <usd>`);
  * destructive ones never do.
  */
 export function confirmationPayload(req: ConsentRequest, ctx: RenderContext): ConfirmationPayload {
@@ -354,7 +354,7 @@ export function confirmationPayload(req: ConsentRequest, ctx: RenderContext): Co
     preview: rendered.preview_argv ? { argv: rendered.preview_argv, command: shellQuote(rendered.preview_argv) } : null,
     ...(req.plan_hash ? { plan_hash: req.plan_hash } : {}),
     ...(paid && !destructive ? { preapprove_argv: preapprovalCommand(PREAPPROVE_PAID_MAX_USD_PER_RUN, '<usd>') } : {}),
-    docs_cmd: ['gbrain', 'errors', 'confirmation_required'],
+    docs_cmd: ['tenxbrain', 'errors', 'confirmation_required'],
     contract_version: CONTRACT_VERSION,
   };
 }
@@ -497,9 +497,9 @@ export interface StoredApproval {
 }
 
 const TOKEN_RE = /^apr_[0-9a-f]{32}$/;
-const approvalPath = (token: string) => gbrainPath('consent', 'approvals', `${token}.json`);
+const approvalPath = (token: string) => tenxbrainPath('consent', 'approvals', `${token}.json`);
 
-/** Persist the approved selection under GBRAIN_HOME; returns the approval token. */
+/** Persist the approved selection under TENX_HOME; returns the approval token. */
 export function persistApproval(selection: unknown, planHash: string): string {
   const token = `apr_${randomBytes(16).toString('hex')}`;
   const record: StoredApproval = { approval_token: token, plan_hash: planHash, selection, approved_at: new Date().toISOString() };

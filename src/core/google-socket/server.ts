@@ -1,8 +1,8 @@
 /**
  * The Google token socket: `configDir()/run/google.sock`, beside cli.sock,
- * started by `gbrain google mint serve` or by `gbrain serve` when
+ * started by `tenxbrain google mint serve` or by `tenxbrain serve` when
  * `google.mint_socket` is true. A Unix socket only (never TCP), bound 0600 in
- * the private run directory under GBRAIN_HOME. Every connection's peer uid is
+ * the private run directory under TENX_HOME. Every connection's peer uid is
  * read from the kernel (src/core/peer-cred.ts) and must be the owner (this
  * process's uid) or a configured peer; a platform where it cannot be read
  * never opens the socket. Only the owner may list or answer held prompts.
@@ -48,14 +48,14 @@ export interface GoogleSocketOptions {
 export interface GoogleSocketBinding { path: string; close(): void; broker: GoogleBroker }
 export type GoogleSocketStart = { ok: true; binding: GoogleSocketBinding } | { ok: false; reason: string };
 
-/** `gbrain serve`'s entry when `google.mint_socket` is true: logs (never throws) when the socket does not open. */
+/** `tenxbrain serve`'s entry when `google.mint_socket` is true: logs (never throws) when the socket does not open. */
 export async function startGoogleSocketForServe(log: (line: string) => void): Promise<GoogleSocketBinding | null> {
   const { readGoogleSocketConfig } = await import('./config.ts');
   try {
-    const started = await startGoogleSocket({ log: line => log(`[gbrain serve] ${line}`), config: readGoogleSocketConfig });
+    const started = await startGoogleSocket({ log: line => log(`[tenxbrain serve] ${line}`), config: readGoogleSocketConfig });
     return started.ok ? started.binding : null;
   } catch (error) {
-    log(`[gbrain serve] google socket: not started: ${(error as Error).message}`);
+    log(`[tenxbrain serve] google socket: not started: ${(error as Error).message}`);
     return null;
   }
 }
@@ -78,14 +78,14 @@ export async function startGoogleSocket(opts: GoogleSocketOptions): Promise<Goog
   const home = opts.home ?? configDir();
   const dir = cliSocketDir(home);
   const path = googleSocketPath(home);
-  if (!socketPathFits(path)) return no(`${path} is longer than a Unix socket address allows (move GBRAIN_HOME to a shorter path)`);
+  if (!socketPathFits(path)) return no(`${path} is longer than a Unix socket address allows (move TENX_HOME to a shorter path)`);
   try { ensurePrivateDir(dir); }
   catch (error) { return no((error as Error).message); }
 
   let lock: Awaited<ReturnType<typeof tryAcquireNativeLock>>;
   try { lock = await tryAcquireNativeLock(`${path}.bind.lock`); }
   catch (error) { return no(`the bind lock is unavailable (${(error as Error).message})`); }
-  if (!lock) return no('another process already serves the Google socket for this GBRAIN_HOME');
+  if (!lock) return no('another process already serves the Google socket for this TENX_HOME');
   const problem = privateSocketProblem(path);
   if (problem !== 'missing') {
     if (problem && problem !== 'open_permissions') { await lock.release(); return no(new CliSocketUnsafeError(problem, path).message); }
@@ -154,7 +154,7 @@ export async function startGoogleSocket(opts: GoogleSocketOptions): Promise<Goog
       case 'tools': return broker.tools(request);
       case 'pending':
       case 'verdict':
-        if (peer !== uid) return failure(crypto.randomUUID(), 'peer_refused', 'held prompts are listed and answered only by the owner (gbrain google approvals)');
+        if (peer !== uid) return failure(crypto.randomUUID(), 'peer_refused', 'held prompts are listed and answered only by the owner (tenxbrain google approvals)');
         return request.op === 'pending' ? broker.pending() : broker.verdict(request);
     }
   }

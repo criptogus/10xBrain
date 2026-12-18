@@ -14,8 +14,8 @@
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-# Self-test seam: GBRAIN_GUARD_ROOT points at a fixture tree.
-ROOT="${GBRAIN_GUARD_ROOT:-$ROOT}"
+# Self-test seam: TENX_GUARD_ROOT points at a fixture tree.
+ROOT="${TENX_GUARD_ROOT:-$ROOT}"
 cd "$ROOT"
 
 # Allowlist: SELECT shapes that legitimately don't need source_id (single-col

@@ -59,7 +59,7 @@ A rename first does what PGLite's `recordRenameAlias` does to `slug_rename_histo
 the new slug as a history row, deletes a row ending at the old slug that would repeat a row ending
 at the new one, moves every row ending at the old slug to the new one, and inserts `old -> new`.
 The private-provenance policy (`facts/privacy.rs`) reads these rows through `renamed_to`, as
-`gbrain_access_origin_restricted` and `atomMovedOriginPrivateSql` (#8920) do.
+`10xbrain_access_origin_restricted` and `atomMovedOriginPrivateSql` (#8920) do.
 
 Then the rename does what `recordRenameAlias` does to `slug_aliases`: it drops the alias spelled
 like the new slug, repoints every alias of the old slug at the new one, and upserts `old -> new`
@@ -100,7 +100,7 @@ Where this engine differs from PGLite:
   `EXISTS` does. On the other alias reads `excludePrivate`, `minTrust` and `suppressFlagged` refuse with
   `engine_capability_missing`. `requireSafeChunks` and `inline` change nothing.
 
-`crates/gbrain-store/tests/aliases.rs` covers what the parity cases in
+`crates/10xbrain-store/tests/aliases.rs` covers what the parity cases in
 `test/engine-parity/sync-aliases.test.ts` cannot show: state across a reopen, the hard-delete
 rules, the rename's alias bookkeeping, the visibility, trust and privacy filters of `resolveAliases`, the live and
 privacy filters of `aliasCanonicalRefs` and the refused inputs; the shadow rule for a private title

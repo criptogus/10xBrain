@@ -1,14 +1,14 @@
 /**
  * #7360: the thin client's OAuth access token, shared across CLI processes.
  *
- * Every `gbrain` command is its own process, so an in-memory cache alone
+ * Every `tenxbrain` command is its own process, so an in-memory cache alone
  * minted one client_credentials token per command, and a per-prompt caller
  * spent the host's /token budget. This file keeps the bearer the host issued
  * until shortly before it expires.
  *
  * Trust: an entry is keyed by a hash of the issuer, MCP URL, client id and
  * client secret, so another client or a rotated secret never reuses it. Each
- * key has its own file under `remote-tokens/` in the gbrain home, holding the
+ * key has its own file under `remote-tokens/` in the tenxbrain home, holding the
  * bearer and its expiry only (no secret, no client id). A file is written
  * 0600 by an atomic rename, which replaces a planted symlink instead of
  * writing through it, and read through a descriptor opened without following
@@ -20,7 +20,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 
 export interface CachedToken {
   access_token: string;
@@ -28,7 +28,7 @@ export interface CachedToken {
   expires_at_ms: number;
 }
 
-const cacheDir = (dir?: string) => dir ?? gbrainPath('remote-tokens');
+const cacheDir = (dir?: string) => dir ?? tenxbrainPath('remote-tokens');
 const entryPath = (key: string, dir?: string) => join(cacheDir(dir), `${key}.json`);
 
 export function tokenCacheKey(remote: { issuer_url: string; mcp_url: string; oauth_client_id: string }, secret: string): string {

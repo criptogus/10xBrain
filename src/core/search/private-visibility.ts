@@ -11,7 +11,7 @@
  * trust+config resolver:
  *
  *   ctx.remote === false          → see everything (trusted local CLI)
- *   GBRAIN_REMOTE_PRIVATE_PAGES=1 → operator escape hatch, see everything
+ *   TENX_REMOTE_PRIVATE_PAGES=1 → operator escape hatch, see everything
  *   config search.remote_private_pages ∈ {visible,true,1}
  *                                 → operator opt-out, see everything
  *   otherwise                     → exclude private pages (FAIL-CLOSED default)
@@ -40,14 +40,14 @@ import { readConfigRows, type ConfigReader } from '../config-values.ts';
 export const REMOTE_PRIVATE_PAGES_KEY = 'search.remote_private_pages';
 
 /**
- * GST-2059: the member who owns this brain (`gbrain access owner set <member>`). A remote credential or stdio server
+ * GST-2059: the member who owns this brain (`tenxbrain access owner set <member>`). A remote credential or stdio server
  * bound to that live member reads as the owner: its privacy is relaxed in every source its grant reads (CallerAccess.owner).
  * Written only by the trusted local CLI, like mcp.stdio_member; unset, ill-formed or unreadable names no owner.
  */
 export const OWNER_MEMBER_KEY = 'access.owner_member';
 
 /**
- * GST-2490 (G6 of GST-2476): the owner opt-in. Set to '1' only by the trusted local operator (`gbrain access owner
+ * GST-2490 (G6 of GST-2476): the owner opt-in. Set to '1' only by the trusted local operator (`tenxbrain access owner
  * reads-restricted on`); with it on, a read by a credential bound to the owner (CallerAccess.ownerReadsRestricted) reads
  * pages a readers list, folder rule or page rule would close to the owner, and their derived pages and facts, except
  * another member's own member page (memory/members/<id>) and anything derived from it. Off or unset changes nothing.
@@ -55,7 +55,7 @@ export const OWNER_MEMBER_KEY = 'access.owner_member';
 export const OWNER_READS_RESTRICTED_KEY = 'access.owner_reads_restricted';
 
 /**
- * GBRA-108 design 3: listed members read lineage. Set to '1' only by the trusted local operator (`gbrain access
+ * GBRA-108 design 3: listed members read lineage. Set to '1' only by the trusted local operator (`tenxbrain access
  * members-read-lineage on`, access/lineage.ts); with it on, a read by a credential bound to one member speaking for itself (or for an audience of that
  * one member) passes a derived page or fact when that member reads every origin of it, as an owner read does
  * (CallerAccess.lineage). Never an audience of several, an unbound credential or an attested call. Off or unset
@@ -101,7 +101,7 @@ export function privacyPartSql(pageAlias: string, shadowedPages = false): string
  * GBRA-218: the mandatory member-access predicate. A page that names readers
  * in frontmatter `readable_by` passes only for a caller whose identity
  * (`member:<id>` and its `group:<g>` entries) meets them, through the one SQL
- * normalization gbrain_access_readers() (malformed values read as nobody). A
+ * normalization tenxbrain_access_readers() (malformed values read as nobody). A
  * page derived from a page that names readers is readable by no remote caller
  * (originAllowedSql). No escape hatch, operator opt-out or granted source
  * relaxes this part; with an empty identity it hides every restricted page.
@@ -142,14 +142,14 @@ function ownerOnlyAllowedSql(pageAlias: string, access: Pick<CallerAccess, 'owne
  * entry that is not a valid qualified id empties it (fail closed). Prefixes under a narrowing still being stamped,
  * or touched by a policy file that does not validate, read as nobody (CallerAccess.folderCoverage). Column tests
  * lead, so a page under no rule costs one NULL test. With `derived` (a fact judged by its provenance page), only the
- * rules that cover derived pages count (gbrain_access_lineage_rules, v305): a raw-only rule keeps its pages, not what
+ * rules that cover derived pages count (tenxbrain_access_lineage_rules, v305): a raw-only rule keeps its pages, not what
  * was derived from them.
  */
 export function folderRulesAllowedSql(alias: string, satisfied: readonly string[], derived = false): string {
   const ids = satisfied.length && satisfied.every(validQualifiedRuleId) ? [...new Set(satisfied)].sort() : [];
   const array = ids.length ? `ARRAY[${ids.map(id => `'${id}'`).join(', ')}]::text[]` : 'ARRAY[]::text[]';
   const listed = ids.length ? ` OR ${alias}.folder_rule_ids <@ ${array}` : '';
-  const lineage = derived ? ` OR COALESCE(gbrain_access_lineage_rules(${alias}.source_id, ${alias}.folder_rule_ids) <@ ${array}, true)` : '';
+  const lineage = derived ? ` OR COALESCE(tenxbrain_access_lineage_rules(${alias}.source_id, ${alias}.folder_rule_ids) <@ ${array}, true)` : '';
   return `(${alias}.folder_rule_ids IS NULL${listed}${lineage})${coverageSql(alias)}`;
 }
 
@@ -159,7 +159,7 @@ export function folderRulesAllowedSql(alias: string, satisfied: readonly string[
  * a database role that row-level security keeps from reading them reads every page as covered.
  */
 function coverageSql(alias: string): string {
-  if (!callerAccessStore.getStore()) return ` AND NOT EXISTS (SELECT 1 FROM access_pending_coverage pc WHERE pc.source_id = ${alias}.source_id AND ${ruleCoversSql(`${alias}.slug`, 'pc.prefix')}) AND NOT (SELECT gbrain_access_state_unreadable())`;
+  if (!callerAccessStore.getStore()) return ` AND NOT EXISTS (SELECT 1 FROM access_pending_coverage pc WHERE pc.source_id = ${alias}.source_id AND ${ruleCoversSql(`${alias}.slug`, 'pc.prefix')}) AND NOT (SELECT tenxbrain_access_state_unreadable())`;
   const coverage = currentCallerAccess().folderCoverage;
   if (!coverage.length) return '';
   return coverage.map(c => !isValidSourceId(c.source_id) || (c.prefix !== '' && !validPrefix(c.prefix)) ? ' AND FALSE'
@@ -178,14 +178,14 @@ function satisfiedFor(identity: readonly string[]): readonly string[] {
 /**
  * The readers test alone, without lineage. On a pages row it reads the
  * derived `page_readers` column (a trigger keeps it equal to
- * gbrain_access_readers(frontmatter)); a row that names readers but has no
+ * tenxbrain_access_readers(frontmatter)); a row that names readers but has no
  * derived value yet (written before the migration, not yet repaired by
- * `gbrain repair access`) reads as nobody. `row: 'snapshot'` evaluates a
+ * `tenxbrain repair access`) reads as nobody. `row: 'snapshot'` evaluates a
  * version snapshot's own frontmatter directly (bounded to one page's versions).
  */
 export function readersAllowedSql(alias: string, identity: readonly string[], row: 'page' | 'snapshot' = 'page'): string {
   const ids = identity.length && validIdentity(identity) ? identity : [];
-  const readers = row === 'page' ? `${alias}.page_readers` : `gbrain_access_readers(${alias}.frontmatter)`;
+  const readers = row === 'page' ? `${alias}.page_readers` : `tenxbrain_access_readers(${alias}.frontmatter)`;
   const listed = ids.length ? ` OR ${readers} && ARRAY[${ids.map(id => `'${id}'`).join(', ')}]::text[]` : '';
   const none = row === 'page' ? `(${alias}.page_readers IS NULL AND NOT (${alias}.frontmatter ? 'readable_by'))` : `NOT (${alias}.frontmatter ? 'readable_by')`;
   return `(${none}${listed})`;
@@ -204,14 +204,14 @@ function namesReadersSql(alias: string): string {
  * declared `derived_from` names one. Read-time, so derivatives written before
  * the origin gained readers are covered; new derivations are stamped private
  * by isDerivationPrivate. The lineage test lives in the SQL function
- * gbrain_access_origin_restricted (migration v282) behind a cheap type and
+ * tenxbrain_access_origin_restricted (migration v282) behind a cheap type and
  * key guard, so a read plans one function call instead of four subplans. Both
  * parts lead with column tests (page_readers IS NULL, type) so the planner's
  * row estimate follows column statistics instead of a default guess.
  */
 function originAllowedSql(p: string): string {
   return `((${p}.type NOT IN ('atom', 'question', 'concept', 'event') AND NOT (${p}.frontmatter ? 'derived_from'))
-    OR NOT gbrain_access_origin_restricted(${p}.id, ${p}.source_id, ${p}.type, ${p}.frontmatter))`;
+    OR NOT tenxbrain_access_origin_restricted(${p}.id, ${p}.source_id, ${p}.type, ${p}.frontmatter))`;
 }
 
 /**
@@ -248,7 +248,7 @@ const textArraySql = (values: readonly string[]): string => values.length ? `ARR
 
 /**
  * GST-2490: originAllowedSql for a lineage read. A derived page passes when the reader reads every origin of it
- * (gbrain_access_origin_hidden_for with the reader's identity and satisfied rules, v304/v305), so a page whose readers or
+ * (tenxbrain_access_origin_hidden_for with the reader's identity and satisfied rules, v304/v305), so a page whose readers or
  * rule name the reader keeps its derivatives for it; under the owner opt-in every origin passes except another member's
  * own member page and pending coverage. GBRA-108: an owner read passes audience members' pages as origins naming the
  * owner. The identity, rule ids and member ids are validated on the record, so they embed as literals.
@@ -257,7 +257,7 @@ function lineageOriginAllowedSql(p: string, access: CallerAccess, ownPage: strin
   const identity = validIdentity(access.identity) ? access.identity : [];
   const satisfied = access.satisfiedRuleIds.every(validQualifiedRuleId) ? access.satisfiedRuleIds : [];
   return `((${p}.type NOT IN ('atom', 'question', 'concept', 'event') AND NOT (${p}.frontmatter ? 'derived_from'))
-    OR NOT gbrain_access_origin_hidden_for(${p}.id, ${p}.source_id, ${p}.type, ${p}.frontmatter, ${textArraySql(identity)}, ${textArraySql(satisfied)}, ${access.ownerReadsRestricted}, '${ownPage}', ${textArraySql(audiencePages(access))}))`;
+    OR NOT tenxbrain_access_origin_hidden_for(${p}.id, ${p}.source_id, ${p}.type, ${p}.frontmatter, ${textArraySql(identity)}, ${textArraySql(satisfied)}, ${access.ownerReadsRestricted}, '${ownPage}', ${textArraySql(audiencePages(access))}))`;
 }
 
 /**
@@ -323,7 +323,7 @@ export function privatePagesFilterFragmentFast(pageAlias: string): string {
  *    terms as privateReadableSources; empty for writes, audiences, attested
  *    actors and scope reads (privateFactSources());
  *  - hidePrivate: false only when an operator relaxed privacy for remote reads
- *    (GBRAIN_REMOTE_PRIVATE_PAGES=1 or search.remote_private_pages=visible),
+ *    (TENX_REMOTE_PRIVATE_PAGES=1 or search.remote_private_pages=visible),
  *    or the caller is the brain owner (owner);
  *  - owner: GST-2059, the caller's credential (or stdio server) is bound to the
  *    live member config access.owner_member names, and it asserts no audience
@@ -397,7 +397,7 @@ export interface CallerAccess {
    * credential bound to it reads only pages that name it: its member id or one of its groups in readable_by, or a folder
    * or page rule that lists it (labelledOnlySql). An unlabelled page its source grant would otherwise open is hidden; a
    * derived page or fact with no readers and no rule of its own is hidden too, except under access.members_read_lineage
-   * where every origin is labelled for the caller (gbrain_access_origin_labelled_for). Never on the owner.
+   * where every origin is labelled for the caller (tenxbrain_access_origin_labelled_for). Never on the owner.
    */
   labelledOnly: boolean;
   applyRemoteReadPolicy: boolean;
@@ -568,7 +568,7 @@ export function callerReadersAllowedSql(alias: string, row: 'page' | 'snapshot' 
     : callerIdentities().map(identity => readersAllowedSql(alias, identity, row)).join(' AND ');
   if (!access.labelledOnly) return readers;
   if (row === 'page') return `(${readers} AND ${labelledOnlySql(alias, access)})`;
-  return `(${readers} AND (COALESCE(gbrain_access_readers(${alias}.frontmatter) && ${textArraySql(labelledIdentity(access))}, false)
+  return `(${readers} AND (COALESCE(tenxbrain_access_readers(${alias}.frontmatter) && ${textArraySql(labelledIdentity(access))}, false)
     OR EXISTS (SELECT 1 FROM pages sp WHERE sp.id = ${alias}.page_id AND ${labelledOnlySql('sp', access, false)})))`;
 }
 
@@ -584,7 +584,7 @@ function labelledIdentity(access: LabelledRecord): string[] {
  * GBRA-108 design 1: `alias` names a labelled-only caller (CallerAccess.labelledOnly): its readable_by holds the caller's
  * member or one of its groups, or one of its folder or page rules lists them (a rule the caller satisfies). Under
  * access.members_read_lineage (a member read with lineage) a derived page with no label of its own passes only when it
- * has an origin and every origin names the caller (gbrain_access_origin_labelled_for, the labelled-only migration); with it off a derived page
+ * has an origin and every origin names the caller (tenxbrain_access_origin_labelled_for, the labelled-only migration); with it off a derived page
  * that names nobody is hidden, whatever its origins say. ANDed with the caller's ordinary access, so it only narrows.
  * `readers` false tests only the rules (a version snapshot carries its own readers). Ids embed as validated literals.
  */
@@ -594,7 +594,7 @@ function labelledOnlySql(alias: string, access: LabelledRecord, readers = true):
   const named = `(${readers ? `COALESCE(${alias}.page_readers && ${identity}, false) OR ` : ''}COALESCE(${alias}.folder_rule_ids && ${satisfied}, false))`;
   if (!access.lineage || access.owner) return named;
   return `(${named} OR ((${alias}.type IN ('atom', 'question', 'concept', 'event') OR ${alias}.frontmatter ? 'derived_from')
-    AND gbrain_access_origin_labelled_for(${alias}.id, ${alias}.source_id, ${alias}.type, ${alias}.frontmatter, ${identity}, ${satisfied})))`;
+    AND tenxbrain_access_origin_labelled_for(${alias}.id, ${alias}.source_id, ${alias}.type, ${alias}.frontmatter, ${identity}, ${satisfied})))`;
 }
 
 /**
@@ -771,19 +771,19 @@ export function privateSnapshotFilterFragment(alias: string): string {
  * before any repair runs: an atom whose origin page is explicitly private, and
  * a synthesized concept with a private input atom (or an input atom whose
  * origin is private), are private whatever their own field says.
- * `gbrain repair visibility` then stamps the stricter value on the rows.
+ * `tenxbrain repair visibility` then stamps the stricter value on the rows.
  * An atom whose origin a sync rename moved (#7462) is private when the page at
  * its `source_slug` or the page the rename moved it to is private, including a
  * move whose alias a later rename onto the old slug dropped (#8920). A concept's
  * inputs are judged the same way, moved origins included (GST-2687), by the SQL
- * function gbrain_concept_inputs_private (migration v311), one planned call per
+ * function tenxbrain_concept_inputs_private (migration v311), one planned call per
  * page instead of the subplans, when the read's schema version is at or above v311: the one its remote, scope or
  * attested caller record carries, or, with no remote policy, the one the engine in scope recorded at connect or
  * migration (schemaVersionSeen). Over a shadowed `pages` (privacyPartSql), outside an engine scope, and on a brain
- * whose schema predates v311 or whose version was not read, the same test runs inline, as gbrain_access_origin_restricted is
+ * whose schema predates v311 or whose version was not read, the same test runs inline, as tenxbrain_access_origin_restricted is
  * skipped inside a request on a brain that never set access.restrictions_present.
  */
-/** The schema version (migration v311) that creates gbrain_concept_inputs_private; a literal so the CLI dispatcher never loads a migration module. */
+/** The schema version (migration v311) that creates tenxbrain_concept_inputs_private; a literal so the CLI dispatcher never loads a migration module. */
 export const CONCEPT_INPUTS_PRIVATE_SINCE = 311;
 
 /** The read's schema version: the one its remote, scope or attested caller record carries, else the one the engine in scope recorded (schemaVersionSeen); undefined when neither. */
@@ -817,7 +817,7 @@ function derivedOriginPrivateSql(p: string, shadowedPages: boolean): string {
   const privateOrigin = (atom: string, alias: string) => `EXISTS (SELECT 1 FROM pages ${alias} WHERE ${alias}.source_id = ${atom}.source_id
       AND ${alias}.slug = ANY(${atomOriginSlugsSql(atom)}) AND ${alias}.frontmatter->>'visibility' = 'private')`;
   const schema = readSchemaVersion();
-  const conceptInputsPrivate = !shadowedPages && schema !== undefined && schema >= CONCEPT_INPUTS_PRIVATE_SINCE ? `gbrain_concept_inputs_private((${p}.id)::integer)`
+  const conceptInputsPrivate = !shadowedPages && schema !== undefined && schema >= CONCEPT_INPUTS_PRIVATE_SINCE ? `tenxbrain_concept_inputs_private((${p}.id)::integer)`
     : `EXISTS (SELECT 1 FROM links derived_input_link
       JOIN pages derived_input ON derived_input.id = derived_input_link.to_page_id
       WHERE derived_input_link.from_page_id = ${p}.id AND derived_input_link.link_source = 'concept-provenance'
@@ -913,7 +913,7 @@ const honorAliasEngines = new WeakObjectSet<object>();
 const aliasOptOutEngines = new WeakObjectSet<object>();
 const degradedRecoveryWatched = new WeakSet<object>();
 const isRecoveredRetryError = (err: unknown): boolean =>
-  typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 'GBRAIN_RECOVERED_RETRY';
+  typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 'TENX_RECOVERED_RETRY';
 function recordFailClosed(engine: BrainEngine, includeExpose: boolean): object | undefined {
   const key = engineKey(engine); cache.delete(key);
   const embedded = embeddedKey(engine);
@@ -1010,7 +1010,7 @@ export function derivationPrivateSql(alias: string): string {
  * this database role cannot read the folder access tables.
  */
 export function folderRestrictedSql(alias: string): string {
-  return `(${alias}.folder_rule_ids IS NOT NULL OR gbrain_access_pending_covers(${alias}.source_id, ${alias}.slug) OR (SELECT gbrain_access_state_unreadable()))`;
+  return `(${alias}.folder_rule_ids IS NOT NULL OR tenxbrain_access_pending_covers(${alias}.source_id, ${alias}.slug) OR (SELECT tenxbrain_access_state_unreadable()))`;
 }
 
 /**
@@ -1031,7 +1031,7 @@ export function pageReadsToReadersOfSql(p: string, t: string): string {
     AND ((${p}.page_readers IS NULL AND NOT ${namesReadersSql(p)}) OR ${readersWithin})
     AND (${p}.folder_rule_ids IS NULL OR ${rulesWithin})
     AND (${unlabelled(t)} OR (${t}.page_readers IS NOT NULL AND ${readersWithin}) OR (${t}.page_readers IS NULL AND NOT ${namesReadersSql(t)} AND ${rulesWithin}))
-    AND NOT gbrain_access_pending_covers(${p}.source_id, ${p}.slug) AND NOT (SELECT gbrain_access_state_unreadable())
+    AND NOT tenxbrain_access_pending_covers(${p}.source_id, ${p}.slug) AND NOT (SELECT tenxbrain_access_state_unreadable())
     AND ${ownerOnlyWithinSql(ownerOnlyPageSql, p, t)}))`;
 }
 
@@ -1206,8 +1206,8 @@ function sharedHeldRuledSql(factAlias: string): string {
   const ids = satisfied.length && satisfied.every(validQualifiedRuleId) ? [...new Set(satisfied)].sort() : [];
   const array = ids.length ? `ARRAY[${ids.map(id => `'${id}'`).join(', ')}]::text[]` : 'ARRAY[]::text[]';
   return ` AND NOT (${factAlias}.entity_slug IS NOT NULL AND ${holdingSlugSql(`${factAlias}.source_markdown_slug`)}`
-    + ` AND (NOT COALESCE(gbrain_access_folder_rules(${factAlias}.source_id, ${factAlias}.entity_slug) <@ ${array}, true)`
-    + ` OR gbrain_access_pending_covers(${factAlias}.source_id, ${factAlias}.entity_slug)))`;
+    + ` AND (NOT COALESCE(tenxbrain_access_folder_rules(${factAlias}.source_id, ${factAlias}.entity_slug) <@ ${array}, true)`
+    + ` OR tenxbrain_access_pending_covers(${factAlias}.source_id, ${factAlias}.entity_slug)))`;
 }
 
 /**
@@ -1307,11 +1307,11 @@ let cache = new WeakMap<object, { at: number; expose: boolean }>();
 const exposeEngines = new WeakObjectSet<object>();
 const strictEngines = new WeakObjectSet<object>();
 
-/** GBRA-218: set once a page names readers or a member exists (sticky; a trigger and `gbrain access` write it). */
+/** GBRA-218: set once a page names readers or a member exists (sticky; a trigger and `tenxbrain access` write it). */
 export const ACCESS_RESTRICTIONS_KEY = 'access.restrictions_present';
 
 /**
- * GST-363: whom the brain serves. SERVES_KEY is the explicit `one` or `several` (`gbrain setup --serves several`
+ * GST-363: whom the brain serves. SERVES_KEY is the explicit `one` or `several` (`tenxbrain setup --serves several`
  * writes it, and it wins); SERVES_DERIVED_KEY is `several` while two or more members are enabled, `one` otherwise;
  * SERVES_SINCE_KEY is when the brain first served several people, set once and never cleared. A trigger on
  * access_members and on config access.serves keeps the last two (migration v309), so a request reads them from its
@@ -1346,7 +1346,7 @@ export function __resetPrivateVisibilityCacheForTests(): void {
  * strict (the same lean-private rule as visibility.honor_aliases).
  */
 function processPrivacyRelaxed(): boolean {
-  if (process.env.GBRAIN_REMOTE_PRIVATE_PAGES === '1') return true;
+  if (process.env.TENX_REMOTE_PRIVATE_PAGES === '1') return true;
   const scoped = embeddedKeyInScope();
   if (scoped) return embeddedPolicy.get(scoped)?.expose === true;
   if (unscopedWithOpenEmbeddedEngines()) return false;
@@ -1355,13 +1355,13 @@ function processPrivacyRelaxed(): boolean {
 
 /**
  * Has an operator relaxed privacy for remote reads on this brain
- * (GBRAIN_REMOTE_PRIVATE_PAGES=1 or search.remote_private_pages=visible)?
+ * (TENX_REMOTE_PRIVATE_PAGES=1 or search.remote_private_pages=visible)?
  * The only reader of either switch: every privacy decision comes through here
  * or through resolveExcludePrivatePages. Config lookups are cached 30s per
  * engine; a failed lookup counts as "not relaxed" (fail-closed).
  */
 export async function remotePrivacyRelaxed(engine: BrainEngine): Promise<boolean> {
-  if (process.env.GBRAIN_REMOTE_PRIVATE_PAGES === '1') return true; // incident escape hatch
+  if (process.env.TENX_REMOTE_PRIVATE_PAGES === '1') return true; // incident escape hatch
   const hit = cache.get(engineKey(engine));
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.expose;
   let expose = false;
@@ -1426,7 +1426,7 @@ export async function readRemotePolicyNow(engine: ConfigReader): Promise<RemoteP
       SERVES_KEY, SERVES_DERIVED_KEY, SERVES_SINCE_KEY, REQUESTER_SCOPE_ENFORCE_KEY, SCHEMA_VERSION_KEY]);
     return remotePolicyFrom(Object.fromEntries(rows.map(r => [r.key, r.value])));
   } catch {
-    return { privacyRelaxed: process.env.GBRAIN_REMOTE_PRIVATE_PAGES === '1', restricted: true, ownerMember: null, ownerReadsRestricted: false, membersReadLineage: false, servesUnknown: true };
+    return { privacyRelaxed: process.env.TENX_REMOTE_PRIVATE_PAGES === '1', restricted: true, ownerMember: null, ownerReadsRestricted: false, membersReadLineage: false, servesUnknown: true };
   }
 }
 
@@ -1453,7 +1453,7 @@ export async function requestRemotePolicy(engine: BrainEngine): Promise<RemotePo
 }
 
 function remotePolicyFrom(config: Record<string, string>): RemotePolicy {
-  const hatch = process.env.GBRAIN_REMOTE_PRIVATE_PAGES === '1';
+  const hatch = process.env.TENX_REMOTE_PRIVATE_PAGES === '1';
   const owner = config[OWNER_MEMBER_KEY]?.trim();
   const schemaVersion = Number.parseInt(config[SCHEMA_VERSION_KEY] ?? '', 10);
   return { privacyRelaxed: hatch || ['visible', 'true', '1'].includes(config[REMOTE_PRIVATE_PAGES_KEY] ?? ''), restricted: config[ACCESS_RESTRICTIONS_KEY] === '1',

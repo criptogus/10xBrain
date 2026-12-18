@@ -1,6 +1,6 @@
 /**
  * PR 1 tests for Agent Relay v2 standalone SQLite WAL store (relay-v2.sqlite):
- *  - mode-0600 / 0700 hardening, WAL sidecars, GBRAIN_HOME & worktree root separation
+ *  - mode-0600 / 0700 hardening, WAL sidecars, TENX_HOME & worktree root separation
  *  - INSERT OR IGNORE + CAS UPDATE schema migration + downgrade/malformed refusal
  *  - path, symlink, hardlink (dev, ino), and real frozen Relay v1 fixture refusal
  *  - EXPLAIN QUERY PLAN covering-index verification (zero SCAN full-table scans)
@@ -50,7 +50,7 @@ import { spawnSync } from '../src/core/spawn.ts';
 let workDir: string;
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-v2-store-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-v2-store-'));
   chmodSync(workDir, 0o700);
 });
 
@@ -85,22 +85,22 @@ function seedWorkerAndTarget(store: RelayV2Store, principalId = 'alice-example',
 }
 
 describe('Relay v2 path layout, hardening & v1 alias refusal', () => {
-  test('honors GBRAIN_HOME and keeps worktrees strictly outside <GBRAIN_HOME>/relay/', () => {
-    const env = { GBRAIN_HOME: '/tmp/gbrain-home-v2-fixture' };
-    expect(resolveDefaultRelayV2Dir(env)).toBe('/tmp/gbrain-home-v2-fixture/relay');
-    expect(resolveDefaultRelayV2DbPath(env)).toBe('/tmp/gbrain-home-v2-fixture/relay/relay-v2.sqlite');
-    expect(resolveDefaultRelayV2WorktreeRoot(env)).toBe('/tmp/gbrain-home-v2-fixture/relay-worktrees');
+  test('honors TENX_HOME and keeps worktrees strictly outside <TENX_HOME>/relay/', () => {
+    const env = { TENX_HOME: '/tmp/tenxbrain-home-v2-fixture' };
+    expect(resolveDefaultRelayV2Dir(env)).toBe('/tmp/tenxbrain-home-v2-fixture/relay');
+    expect(resolveDefaultRelayV2DbPath(env)).toBe('/tmp/tenxbrain-home-v2-fixture/relay/relay-v2.sqlite');
+    expect(resolveDefaultRelayV2WorktreeRoot(env)).toBe('/tmp/tenxbrain-home-v2-fixture/relay-worktrees');
 
     expect(() =>
       resolveDefaultRelayV2WorktreeRoot({
-        GBRAIN_HOME: workDir,
-        GBRAIN_RELAY_V2_WORKTREE_ROOT: join(workDir, 'relay', 'nested-worktrees'),
+        TENX_HOME: workDir,
+        TENX_RELAY_V2_WORKTREE_ROOT: join(workDir, 'relay', 'nested-worktrees'),
       }),
     ).toThrow(RelayV2StoreSecurityError);
   });
 
   test('opens mode-0600 WAL store with private sidecars and refuses loose permissions without silent chmod', () => {
-    const env = { GBRAIN_HOME: workDir };
+    const env = { TENX_HOME: workDir };
     const dbPath = resolveDefaultRelayV2DbPath(env);
     const store = openRelayV2Store({ dbPath, env });
     try {
@@ -131,26 +131,26 @@ describe('Relay v2 path layout, hardening & v1 alias refusal', () => {
 
   test('refuses malformed or future schema_version without mutating the database', () => {
     const futurePath = join(workDir, 'relay', 'future-v2.sqlite');
-    const store = openRelayV2Store({ dbPath: futurePath, env: { GBRAIN_HOME: workDir } });
+    const store = openRelayV2Store({ dbPath: futurePath, env: { TENX_HOME: workDir } });
     store.db.run("UPDATE relay_v2_meta SET value = '99' WHERE key = 'schema_version'");
     store.close();
 
-    expect(() => openRelayV2Store({ dbPath: futurePath, env: { GBRAIN_HOME: workDir } })).toThrow(
-      /newer than this gbrain supports/,
+    expect(() => openRelayV2Store({ dbPath: futurePath, env: { TENX_HOME: workDir } })).toThrow(
+      /newer than this tenxbrain supports/,
     );
 
     const badPath = join(workDir, 'relay', 'malformed-v2.sqlite');
-    const store2 = openRelayV2Store({ dbPath: badPath, env: { GBRAIN_HOME: workDir } });
+    const store2 = openRelayV2Store({ dbPath: badPath, env: { TENX_HOME: workDir } });
     store2.db.run("UPDATE relay_v2_meta SET value = 'not-a-number' WHERE key = 'schema_version'");
     store2.close();
 
-    expect(() => openRelayV2Store({ dbPath: badPath, env: { GBRAIN_HOME: workDir } })).toThrow(
+    expect(() => openRelayV2Store({ dbPath: badPath, env: { TENX_HOME: workDir } })).toThrow(
       /malformed schema_version/,
     );
   });
 
   test('refuses direct path, symlink, symlinked parent, hardlink (dev, ino), and frozen real Relay v1 DB copy', () => {
-    const env = { GBRAIN_HOME: workDir };
+    const env = { TENX_HOME: workDir };
     const v1DbPath = join(workDir, 'relay', 'relay.sqlite');
 
     // Create a genuine frozen Relay v1 SQLite database via the real v1 CLI command (zero src/relay/ import).
@@ -174,7 +174,7 @@ describe('Relay v2 path layout, hardening & v1 alias refusal', () => {
       ],
       {
         cwd: join(import.meta.dir, '..'),
-        env: { ...process.env, GBRAIN_HOME: workDir, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+        env: { ...process.env, TENX_HOME: workDir, TENX_SKIP_STARTUP_HOOKS: '1' },
         encoding: 'utf8',
         timeout: 30_000,
       },
@@ -1167,7 +1167,7 @@ describe('Relay v2 schema constraints, EXPLAIN QUERY PLAN, dedupe, compaction & 
     if (process.platform !== 'win32') chmodSync(appDbPath, 0o600);
     const beforeBytes = readFileSync(appDbPath);
 
-    expect(() => openRelayV2Store({ dbPath: appDbPath, env: { GBRAIN_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
+    expect(() => openRelayV2Store({ dbPath: appDbPath, env: { TENX_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
 
     // Also refuse DB containing only a user VIEW or a table named sqliteData (LIKE '_' wildcard edge case)
     const viewDbPath = join(appDir, 'view-only.sqlite');
@@ -1175,14 +1175,14 @@ describe('Relay v2 schema constraints, EXPLAIN QUERY PLAN, dedupe, compaction & 
     viewDb.run('CREATE VIEW v_only AS SELECT 1 AS n');
     viewDb.close();
     if (process.platform !== 'win32') chmodSync(viewDbPath, 0o600);
-    expect(() => openRelayV2Store({ dbPath: viewDbPath, env: { GBRAIN_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
+    expect(() => openRelayV2Store({ dbPath: viewDbPath, env: { TENX_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
 
     const sqliteDataPath = join(appDir, 'sqlite-data.sqlite');
     const sdDb = new Database(sqliteDataPath, { create: true, readwrite: true });
     sdDb.run('CREATE TABLE sqliteData (id INTEGER PRIMARY KEY)');
     sdDb.close();
     if (process.platform !== 'win32') chmodSync(sqliteDataPath, 0o600);
-    expect(() => openRelayV2Store({ dbPath: sqliteDataPath, env: { GBRAIN_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
+    expect(() => openRelayV2Store({ dbPath: sqliteDataPath, env: { TENX_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
     const afterBytes = readFileSync(appDbPath);
     expect(Buffer.compare(beforeBytes, afterBytes)).toBe(0);
     const verifyApp = new Database(appDbPath, { readonly: true });
@@ -1907,8 +1907,8 @@ describe('Relay v2 schema constraints, EXPLAIN QUERY PLAN, dedupe, compaction & 
       const hlB = join(hlDir, 'alias-b.sqlite');
       writeFileSync(hlA, '', { mode: 0o600 });
       linkSync(hlA, hlB);
-      expect(() => openRelayV2Store({ dbPath: hlA, env: { GBRAIN_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
-      expect(() => openRelayV2Store({ dbPath: hlB, env: { GBRAIN_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
+      expect(() => openRelayV2Store({ dbPath: hlA, env: { TENX_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
+      expect(() => openRelayV2Store({ dbPath: hlB, env: { TENX_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
 
       // 20. Rejected stale-epoch append never overwrites cached session sanitizeOpts; hard-linked -shm refused before ro inspect
       expect(() =>
@@ -1931,13 +1931,13 @@ describe('Relay v2 schema constraints, EXPLAIN QUERY PLAN, dedupe, compaction & 
       expect(stillRedactedEv?.payload_json).toBeNull();
 
       const shmDb = join(hlDir, 'shm-hl.sqlite');
-      const shmSeed = openRelayV2Store({ dbPath: shmDb, env: { GBRAIN_HOME: workDir } });
+      const shmSeed = openRelayV2Store({ dbPath: shmDb, env: { TENX_HOME: workDir } });
       shmSeed.close();
       const shmPath = `${shmDb}-shm`;
       const shmLink = join(hlDir, 'shm-alias');
       writeFileSync(shmPath, 'UNCHANGED_SHM', { mode: 0o600 });
       linkSync(shmPath, shmLink);
-      expect(() => openRelayV2Store({ dbPath: shmDb, env: { GBRAIN_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
+      expect(() => openRelayV2Store({ dbPath: shmDb, env: { TENX_HOME: workDir } })).toThrow(RelayV2StoreSecurityError);
       expect(readFileSync(shmLink, 'utf8')).toBe('UNCHANGED_SHM');
     } finally {
       store.close();

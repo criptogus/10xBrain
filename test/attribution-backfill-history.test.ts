@@ -1,12 +1,12 @@
 /**
- * Foundations 2 (Lane C): `gbrain repair attribution-backfill` on a managed
+ * Foundations 2 (Lane C): `tenxbrain repair attribution-backfill` on a managed
  * brain with real journaled history (pages created, edited, deleted and
  * restored; facts remembered and forgotten), after the attribution of most
  * rows is reset to the pre-attribution state. Checks that the backfill fills
  * exactly the rows a committed request proves, back to the attribution the
  * coordinator wrote; leaves every other row `unrecorded`; and leaves canonical
  * content, revisions and rows that already carried attribution unchanged.
- * Prints the preview and apply counts (`GBRAIN_TEST_BACKFILL_FIXTURE_PAGES` sizes
+ * Prints the preview and apply counts (`TENX_TEST_BACKFILL_FIXTURE_PAGES` sizes
  * the fixture; 40 pages by default).
  *
  * #6000: the proofs join the journal on an outcome key no index covers
@@ -30,7 +30,7 @@ import { buildAttributionHistory } from './helpers/attribution-history-fixture.t
 import { managedBrain } from './helpers/managed-brain.ts';
 import { testBackends, requirePostgresTestDatabase } from './helpers/test-backends.ts';
 
-const PAGES = Number(process.env.GBRAIN_TEST_BACKFILL_FIXTURE_PAGES ?? 40);
+const PAGES = Number(process.env.TENX_TEST_BACKFILL_FIXTURE_PAGES ?? 40);
 
 interface RepairResult { affected: number; applied: number; complete: boolean; residuals: Record<string, number> }
 async function repair(engine: BrainEngine, args: string[]): Promise<RepairResult> {

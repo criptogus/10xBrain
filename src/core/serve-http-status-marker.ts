@@ -1,8 +1,8 @@
 /**
- * The per-instance marker a status-only `gbrain serve --http` writes while it
- * cannot open its brain: `GBRAIN_HOME/serve-http-status-<port>.json`. It holds
+ * The per-instance marker a status-only `tenxbrain serve --http` writes while it
+ * cannot open its brain: `TENX_HOME/serve-http-status-<port>.json`. It holds
  * the detailed reason the unauthenticated HTTP responses never state, so
- * readiness, doctor and `gbrain mcp expose` on the host can say why the
+ * readiness, doctor and `tenxbrain mcp expose` on the host can say why the
  * shared server answers 503 and give the reason's fix.
  *
  * Live means: the PID is alive and `since` is after the last boot (config
@@ -12,7 +12,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { uptime } from 'node:os';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 
 export interface HttpStatusMarker {
   pid: number;
@@ -30,12 +30,12 @@ const MARKER_RE = /^serve-http-status-(\d+)\.json$/;
 export const STATUS_MARKER_PROBE_MS = 500;
 
 export function statusMarkerPath(port: number): string {
-  return gbrainPath(`serve-http-status-${port}.json`);
+  return tenxbrainPath(`serve-http-status-${port}.json`);
 }
 
 export function writeStatusMarker(m: HttpStatusMarker): void {
   const path = statusMarkerPath(m.port);
-  mkdirSync(gbrainPath(), { recursive: true });
+  mkdirSync(tenxbrainPath(), { recursive: true });
   const tmp = `${path}.${process.pid}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(m, null, 2)}\n`, { mode: 0o600 });
   renameSync(tmp, path);
@@ -58,13 +58,13 @@ export function removeStatusMarker(port: number, nonce: string): void {
   try { rmSync(path, { force: true }); } catch { /* already gone */ }
 }
 
-/** Every marker file under GBRAIN_HOME, live or not. */
+/** Every marker file under TENX_HOME, live or not. */
 export function readStatusMarkers(): HttpStatusMarker[] {
-  const dir = gbrainPath();
+  const dir = tenxbrainPath();
   if (!existsSync(dir)) return [];
   let names: string[];
   try { names = readdirSync(dir); } catch { return []; }
-  return names.filter(n => MARKER_RE.test(n)).map(n => parseMarker(gbrainPath(n))).filter((m): m is HttpStatusMarker => m !== null);
+  return names.filter(n => MARKER_RE.test(n)).map(n => parseMarker(tenxbrainPath(n))).filter((m): m is HttpStatusMarker => m !== null);
 }
 
 function pidAlive(pid: number): boolean {
@@ -81,7 +81,7 @@ export function liveStatusMarkers(): HttpStatusMarker[] {
   return readStatusMarkers().filter(m => statusMarkerLive(m));
 }
 
-/** The marker for one port when it is live (`gbrain mcp expose` reads its own port). */
+/** The marker for one port when it is live (`tenxbrain mcp expose` reads its own port). */
 export function liveStatusMarkerFor(port: number): HttpStatusMarker | null {
   const m = parseMarker(statusMarkerPath(port));
   return m && statusMarkerLive(m) ? m : null;

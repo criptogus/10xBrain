@@ -28,7 +28,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-projection-statements-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-projection-statements-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -50,15 +50,15 @@ afterAll(async () => {
 
 function pageOf(size: number, prose: string): string {
   const day = (i: number) => new Date(Date.UTC(2020, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
-  const facts = ['<!--- gbrain:facts:begin -->',
+  const facts = ['<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
     ...Array.from({ length: size }, (_, i) => `| ${i + 1} | Example claim ${i + 1} | fact | 1.0 | world | medium | 2026-01-01 |  | remember |  |`),
-    '<!--- gbrain:facts:end -->'].join('\n');
-  const takes = ['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
+    '<!--- tenxbrain:facts:end -->'].join('\n');
+  const takes = ['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |',
     '|---|-------|------|-----|--------|-------|--------|',
     ...Array.from({ length: 25 }, (_, i) => `| ${i + 1} | Example take ${i + 1} | take | brain | 0.5 | 2026-07 | notes |`),
-    '<!--- gbrain:takes:end -->'].join('\n');
+    '<!--- tenxbrain:takes:end -->'].join('\n');
   const timeline = Array.from({ length: size }, (_, i) => `- **${day(i)}** | markdown — Example event ${i + 1}`).join('\n');
   return `---\ntype: company\ntitle: Example company\n---\n${prose}\n\n${facts}\n\n${takes}\n\n## Timeline\n\n${timeline}\n`;
 }
@@ -87,7 +87,7 @@ async function withSource(engine: BrainEngine, run: (sourceId: string, put: (slu
   const ctx = { engine, sourceId, remote: false as const, config: { engine: engine.kind, embedding_disabled: true },
     dryRun: false, logger: { info() {}, warn() {}, error() {} } };
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       await claimWorktree(engine, sourceId, root);
       await run(sourceId, (slug, content) => submitPageMutation(ctx, { operation: 'put_page', params: { slug, content, request_id: randomUUID() } }));

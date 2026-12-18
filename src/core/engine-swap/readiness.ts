@@ -1,6 +1,6 @@
 /**
  * The swap readiness evaluator (docs/designs/RUST_ENGINE.md "Swap readiness", D14): a pure function from the shadow
- * status document (`gbrain engine shadow status --json`, S3) to a verdict and one row per criterion.
+ * status document (`tenxbrain engine shadow status --json`, S3) to a verdict and one row per criterion.
  *
  * Fail closed: a missing or malformed field is `missing` and the verdict is NOT READY (a count that is negative or not an
  * integer, a negative lag, or a recall outside [0, 1] is malformed); a criterion is never omitted and

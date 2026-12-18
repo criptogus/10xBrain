@@ -1,13 +1,13 @@
 /**
  * #4023 operator-context hermeticity: a bare `bun test` must not inherit the
- * operator's ambient agent/workspace context. A stray GBRAIN_SOURCE
+ * operator's ambient agent/workspace context. A stray TENX_SOURCE
  * short-circuits source resolution at tier `env` before the tier under test;
- * a GBRAIN_CYCLE_FRESHNESS_WARN_HOURS moves the very threshold
+ * a TENX_CYCLE_FRESHNESS_WARN_HOURS moves the very threshold
  * doctor-cycle-freshness asserts; CONDUCTOR_/MCP_/OPENCLAW_ workspace vars
- * are one `gbrain init`-shaped test away from the same class. run-e2e.sh
+ * are one `tenxbrain init`-shaped test away from the same class. run-e2e.sh
  * already scrubs these for the E2E lane; test/helpers/operator-env-preload.ts
  * is the unit-lane equivalent, and the repo's own test machinery (the
- * GBRAIN_TEST_ / GBRAIN_CI_ / GBRAIN_E2E_ / GBRAIN_REAL_ prefixes + the exact
+ * TENX_TEST_ / TENX_CI_ / TENX_E2E_ / TENX_REAL_ prefixes + the exact
  * keeps) must survive it.
  *
  * Each case spawns a real `bun test` child on a probe fixture with a
@@ -33,10 +33,10 @@ function baseEnv(probed: string[]): Record<string, string> {
   const drop = new Set([
     ...probed,
     'DATABASE_URL',
-    'GBRAIN_DATABASE_URL',
-    'GBRAIN_TEST_ALLOW_DATABASE_URL',
-    'GBRAIN_TEST_KEEP_AMBIENT_ENV',
-    'GBRAIN_DEBUG_PRELOAD',
+    'TENX_DATABASE_URL',
+    'TENX_TEST_ALLOW_DATABASE_URL',
+    'TENX_TEST_KEEP_AMBIENT_ENV',
+    'TENX_DEBUG_PRELOAD',
   ]);
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) {
@@ -58,8 +58,8 @@ function runProbe(
       env: {
         ...baseEnv(probed),
         ...ambient,
-        GBRAIN_TEST_OPERATOR_ENV_PROBE_OUT: out,
-        GBRAIN_TEST_OPERATOR_ENV_PROBE_NAMES: probed.join(','),
+        TENX_TEST_OPERATOR_ENV_PROBE_OUT: out,
+        TENX_TEST_OPERATOR_ENV_PROBE_NAMES: probed.join(','),
       },
       stdout: 'pipe',
       stderr: 'pipe',
@@ -81,23 +81,23 @@ function runProbe(
 }
 
 describe('operator-env-preload (#4023)', () => {
-  test('strips ambient operator context: CONDUCTOR_/MCP_/OPENCLAW_ wholesale, GBRAIN_ config overrides', () => {
+  test('strips ambient operator context: CONDUCTOR_/MCP_/OPENCLAW_ wholesale, TENX_ config overrides', () => {
     const probed = [
       'CONDUCTOR_WORKSPACE_NAME',
       'MCP_SCOPE',
       'OPENCLAW_WORKSPACE',
-      'GBRAIN_SOURCE',
-      'GBRAIN_CYCLE_FRESHNESS_WARN_HOURS',
-      'GBRAIN_BRAIN_ID',
+      'TENX_SOURCE',
+      'TENX_CYCLE_FRESHNESS_WARN_HOURS',
+      'TENX_BRAIN_ID',
     ];
     const r = runProbe(
       {
         CONDUCTOR_WORKSPACE_NAME: 'ambient-leak',
         MCP_SCOPE: 'ambient-leak',
         OPENCLAW_WORKSPACE: 'ambient-leak',
-        GBRAIN_SOURCE: 'default',
-        GBRAIN_CYCLE_FRESHNESS_WARN_HOURS: '10',
-        GBRAIN_BRAIN_ID: 'ambient-leak',
+        TENX_SOURCE: 'default',
+        TENX_CYCLE_FRESHNESS_WARN_HOURS: '10',
+        TENX_BRAIN_ID: 'ambient-leak',
       },
       probed,
     );
@@ -107,34 +107,34 @@ describe('operator-env-preload (#4023)', () => {
 
   test('keeps the test machinery the runners and CI workflows export', () => {
     const probed = [
-      'GBRAIN_MODEL_DISCOVERY',
-      'GBRAIN_PGLITE_SNAPSHOT',
-      'GBRAIN_TEST_DEFAULT_SNAPSHOT',
-      'GBRAIN_NO_SNAPSHOT',
-      'GBRAIN_PGBOUNCER_URL',
-      'GBRAIN_PGBOUNCER_DIRECT_URL',
-      'GBRAIN_CI_REQUIRE_PGBOUNCER',
-      'GBRAIN_COMPILED_BIN',
-      'GBRAIN_TEST_SENTINEL',
-      'GBRAIN_CI_PG_PORT',
-      'GBRAIN_E2E_ALLOW_DB',
-      'GBRAIN_REAL_HERMES_E2E',
+      'TENX_MODEL_DISCOVERY',
+      'TENX_PGLITE_SNAPSHOT',
+      'TENX_TEST_DEFAULT_SNAPSHOT',
+      'TENX_NO_SNAPSHOT',
+      'TENX_PGBOUNCER_URL',
+      'TENX_PGBOUNCER_DIRECT_URL',
+      'TENX_CI_REQUIRE_PGBOUNCER',
+      'TENX_COMPILED_BIN',
+      'TENX_TEST_SENTINEL',
+      'TENX_CI_PG_PORT',
+      'TENX_E2E_ALLOW_DB',
+      'TENX_REAL_HERMES_E2E',
     ];
     const ambient: Record<string, string> = {
       // '1' (not 'off') so a strip is distinguishable from provider-keys-
       // preload's own default of 'off' when the var is absent.
-      GBRAIN_MODEL_DISCOVERY: '1',
-      GBRAIN_PGLITE_SNAPSHOT: 'probe-snapshot.tar',
-      GBRAIN_TEST_DEFAULT_SNAPSHOT: '/probe/default-snapshot.tar',
-      GBRAIN_NO_SNAPSHOT: '0',
-      GBRAIN_PGBOUNCER_URL: 'postgresql://pooler.example/gbrain_test',
-      GBRAIN_PGBOUNCER_DIRECT_URL: 'postgresql://direct.example/gbrain_test',
-      GBRAIN_CI_REQUIRE_PGBOUNCER: '1',
-      GBRAIN_COMPILED_BIN: '/probe/bin/gbrain',
-      GBRAIN_TEST_SENTINEL: 'kept',
-      GBRAIN_CI_PG_PORT: '5434',
-      GBRAIN_E2E_ALLOW_DB: 'gbrain_probe_db',
-      GBRAIN_REAL_HERMES_E2E: '0',
+      TENX_MODEL_DISCOVERY: '1',
+      TENX_PGLITE_SNAPSHOT: 'probe-snapshot.tar',
+      TENX_TEST_DEFAULT_SNAPSHOT: '/probe/default-snapshot.tar',
+      TENX_NO_SNAPSHOT: '0',
+      TENX_PGBOUNCER_URL: 'postgresql://pooler.example/tenxbrain_test',
+      TENX_PGBOUNCER_DIRECT_URL: 'postgresql://direct.example/tenxbrain_test',
+      TENX_CI_REQUIRE_PGBOUNCER: '1',
+      TENX_COMPILED_BIN: '/probe/bin/tenxbrain',
+      TENX_TEST_SENTINEL: 'kept',
+      TENX_CI_PG_PORT: '5434',
+      TENX_E2E_ALLOW_DB: 'tenxbrain_probe_db',
+      TENX_REAL_HERMES_E2E: '0',
     };
     const r = runProbe(ambient, probed);
     expect(r.exitCode).toBe(0);
@@ -143,45 +143,45 @@ describe('operator-env-preload (#4023)', () => {
 
   test('cold snapshot opt-out survives preload and clears both inherited snapshot paths', () => {
     const r = runProbe({
-      GBRAIN_NO_SNAPSHOT: '1',
-      GBRAIN_PGLITE_SNAPSHOT: '/probe/legacy.tar',
-      GBRAIN_TEST_DEFAULT_SNAPSHOT: '/probe/default.tar',
-    }, ['GBRAIN_NO_SNAPSHOT', 'GBRAIN_PGLITE_SNAPSHOT', 'GBRAIN_TEST_DEFAULT_SNAPSHOT']);
+      TENX_NO_SNAPSHOT: '1',
+      TENX_PGLITE_SNAPSHOT: '/probe/legacy.tar',
+      TENX_TEST_DEFAULT_SNAPSHOT: '/probe/default.tar',
+    }, ['TENX_NO_SNAPSHOT', 'TENX_PGLITE_SNAPSHOT', 'TENX_TEST_DEFAULT_SNAPSHOT']);
     expect(r.exitCode).toBe(0);
-    expect(r.report).toEqual({ GBRAIN_NO_SNAPSHOT: '1', GBRAIN_PGLITE_SNAPSHOT: null, GBRAIN_TEST_DEFAULT_SNAPSHOT: null });
+    expect(r.report).toEqual({ TENX_NO_SNAPSHOT: '1', TENX_PGLITE_SNAPSHOT: null, TENX_TEST_DEFAULT_SNAPSHOT: null });
   }, 30_000);
 
-  test('keeps GBRAIN_DATABASE_URL in the opted-in e2e lane', () => {
-    // The e2e wrappers export GBRAIN_DATABASE_URL as the lane's target; a
-    // blanket GBRAIN_* delete here would sever it AFTER the guard preload
+  test('keeps TENX_DATABASE_URL in the opted-in e2e lane', () => {
+    // The e2e wrappers export TENX_DATABASE_URL as the lane's target; a
+    // blanket TENX_* delete here would sever it AFTER the guard preload
     // approved the run.
-    const url = 'postgresql://localhost:5434/gbrain_probe';
+    const url = 'postgresql://localhost:5434/tenxbrain_probe';
     const r = runProbe(
-      { GBRAIN_DATABASE_URL: url, GBRAIN_TEST_ALLOW_DATABASE_URL: '1' },
-      ['GBRAIN_DATABASE_URL'],
+      { TENX_DATABASE_URL: url, TENX_TEST_ALLOW_DATABASE_URL: '1' },
+      ['TENX_DATABASE_URL'],
     );
     expect(r.exitCode).toBe(0);
-    expect(r.report.GBRAIN_DATABASE_URL).toBe(url);
+    expect(r.report.TENX_DATABASE_URL).toBe(url);
   }, 30_000);
 
-  test('GBRAIN_TEST_KEEP_AMBIENT_ENV=1 disables the scrub', () => {
+  test('TENX_TEST_KEEP_AMBIENT_ENV=1 disables the scrub', () => {
     const r = runProbe(
-      { GBRAIN_SOURCE: 'default', GBRAIN_TEST_KEEP_AMBIENT_ENV: '1' },
-      ['GBRAIN_SOURCE'],
+      { TENX_SOURCE: 'default', TENX_TEST_KEEP_AMBIENT_ENV: '1' },
+      ['TENX_SOURCE'],
     );
     expect(r.exitCode).toBe(0);
-    expect(r.report.GBRAIN_SOURCE).toBe('default');
+    expect(r.report.TENX_SOURCE).toBe('default');
   }, 30_000);
 
   test('a renamed test opt-in set under its old name stops the run with the rename line', () => {
     // Under the old names the scrub deleted these before any test read them,
     // so the gated tests skipped silently (D7). The preload now exits first.
     for (const [old, next] of [
-      ['GBRAIN_SKIP_SUBPROCESS_TESTS', 'GBRAIN_TEST_SKIP_SUBPROCESS'],
-      ['GBRAIN_BASH32_REQUIRE', 'GBRAIN_TEST_BASH32_REQUIRE'],
+      ['TENX_SKIP_SUBPROCESS_TESTS', 'TENX_TEST_SKIP_SUBPROCESS'],
+      ['TENX_BASH32_REQUIRE', 'TENX_TEST_BASH32_REQUIRE'],
     ]) {
       // Also with the scrub disabled: the old-name check runs before it.
-      const r = runProbe({ [old]: '1', GBRAIN_TEST_KEEP_AMBIENT_ENV: '1' }, [old]);
+      const r = runProbe({ [old]: '1', TENX_TEST_KEEP_AMBIENT_ENV: '1' }, [old]);
       expect(r.exitCode).toBe(2);
       expect(r.stderr).toContain(`${old} was renamed to ${next}.`);
       expect(r.stderr).toContain(`Fix: unset ${old} && export ${next}=1`);
@@ -191,20 +191,20 @@ describe('operator-env-preload (#4023)', () => {
   }, 60_000);
 
   test('the new opt-in names survive the scrub', () => {
-    const probed = ['GBRAIN_TEST_SKIP_SUBPROCESS', 'GBRAIN_TEST_BASH32_REQUIRE', 'GBRAIN_TEST_PERF_BUDGET_MULTIPLIER'];
-    const ambient = { GBRAIN_TEST_SKIP_SUBPROCESS: '1', GBRAIN_TEST_BASH32_REQUIRE: '1', GBRAIN_TEST_PERF_BUDGET_MULTIPLIER: '3' };
+    const probed = ['TENX_TEST_SKIP_SUBPROCESS', 'TENX_TEST_BASH32_REQUIRE', 'TENX_TEST_PERF_BUDGET_MULTIPLIER'];
+    const ambient = { TENX_TEST_SKIP_SUBPROCESS: '1', TENX_TEST_BASH32_REQUIRE: '1', TENX_TEST_PERF_BUDGET_MULTIPLIER: '3' };
     const r = runProbe(ambient, probed);
     expect(r.exitCode).toBe(0);
     expect(r.report).toEqual(ambient);
   }, 30_000);
 
-  test('GBRAIN_DEBUG_PRELOAD=1 logs removed names, never values', () => {
+  test('TENX_DEBUG_PRELOAD=1 logs removed names, never values', () => {
     const r = runProbe(
-      { GBRAIN_SOURCE: 'hunter2-not-for-logs', GBRAIN_DEBUG_PRELOAD: '1' },
-      ['GBRAIN_SOURCE'],
+      { TENX_SOURCE: 'hunter2-not-for-logs', TENX_DEBUG_PRELOAD: '1' },
+      ['TENX_SOURCE'],
     );
     expect(r.exitCode).toBe(0);
-    expect(r.stderr).toContain('GBRAIN_SOURCE');
+    expect(r.stderr).toContain('TENX_SOURCE');
     expect(r.stderr).not.toContain('hunter2-not-for-logs');
   }, 30_000);
 });

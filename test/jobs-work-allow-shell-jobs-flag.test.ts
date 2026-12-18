@@ -1,5 +1,5 @@
 /**
- * `gbrain jobs work --allow-shell-jobs` re-asserts GBRAIN_ALLOW_SHELL_JOBS=1
+ * `tenxbrain jobs work --allow-shell-jobs` re-asserts TENX_ALLOW_SHELL_JOBS=1
  * AFTER the startup cwd-.env quarantine (core/env-trust.ts drops that env var
  * whenever a .env in the worker's cwd assigns it), so a supervisor-spawned
  * worker (buildWorkerArgs pass-through) keeps its shell handler enabled.
@@ -28,7 +28,7 @@ let originalError: typeof console.error;
 let stderr: string[];
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-jobs-work-flag-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-jobs-work-flag-'));
   stderr = [];
   originalExit = process.exit;
   process.exit = ((code?: number) => {
@@ -49,20 +49,20 @@ afterEach(() => {
 /** Run `jobs work <args> --health-interval abc`; returns the env var as the flag line left it. */
 async function runWork(args: string[]): Promise<string> {
   return withEnv(
-    { GBRAIN_HOME: home, GBRAIN_ALLOW_SHELL_JOBS: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+    { TENX_HOME: home, TENX_ALLOW_SHELL_JOBS: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
     async () => {
       saveConfig({ engine: 'postgres', database_url: 'postgresql://worker.invalid/brain' } as never);
       const err = await runJobs({} as unknown as BrainEngine, ['work', ...args, '--health-interval', 'abc'])
         .then(() => null, (e: unknown) => e);
       expect((err as Error).message).toBe(`${EXIT}:1`);
       expect(stderr.join('\n')).toContain('--health-interval must be a non-negative integer');
-      return process.env.GBRAIN_ALLOW_SHELL_JOBS ?? '<unset>';
+      return process.env.TENX_ALLOW_SHELL_JOBS ?? '<unset>';
     },
   );
 }
 
 describe('jobs work --allow-shell-jobs', () => {
-  test('the flag re-asserts GBRAIN_ALLOW_SHELL_JOBS=1 after preflight (before any worker starts)', async () => {
+  test('the flag re-asserts TENX_ALLOW_SHELL_JOBS=1 after preflight (before any worker starts)', async () => {
     expect(await runWork(['--allow-shell-jobs'])).toBe('1');
   });
 
@@ -80,19 +80,19 @@ describe('jobs work --allow-shell-jobs', () => {
 describe('jobs run-child --allow-shell-jobs', () => {
   async function runChild(args: string[]): Promise<string> {
     return withEnv(
-      { GBRAIN_HOME: home, GBRAIN_ALLOW_SHELL_JOBS: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+      { TENX_HOME: home, TENX_ALLOW_SHELL_JOBS: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
       async () => {
         saveConfig({ engine: 'postgres', database_url: 'postgresql://worker.invalid/brain' } as never);
         const engine = { disconnect: async () => {} } as unknown as BrainEngine;
         const err = await runJobs(engine, ['run-child', ...args]).then(() => null, (e: unknown) => e);
         expect((err as Error).message).toBe(`${EXIT}:${JOB_CHILD_EXIT_USAGE}`);
         expect(stderr.join('\n')).toContain('[run-child] internal command');
-        return process.env.GBRAIN_ALLOW_SHELL_JOBS ?? '<unset>';
+        return process.env.TENX_ALLOW_SHELL_JOBS ?? '<unset>';
       },
     );
   }
 
-  test('the flag re-asserts GBRAIN_ALLOW_SHELL_JOBS=1 in the child after preflight', async () => {
+  test('the flag re-asserts TENX_ALLOW_SHELL_JOBS=1 in the child after preflight', async () => {
     expect(await runChild(['--allow-shell-jobs'])).toBe('1');
   });
 

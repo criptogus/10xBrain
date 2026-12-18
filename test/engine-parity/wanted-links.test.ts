@@ -3,9 +3,9 @@
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: lockRegisteredSourceIds and replaceWantedLinkRows return the same observable result on every engine arm
- *    (PGLite always; Postgres with DATABASE_URL; the Rust arm with GBRAIN_TEST_RUST_ARM=1), and the wanted rows they
+ *    (PGLite always; Postgres with DATABASE_URL; the Rust arm with TENX_TEST_RUST_ARM=1), and the wanted rows they
  *    leave read back the same through the store's `listWantedPages` read (SQL on the SQL arms).
- *  - Regression: an engine that writes wanted rows differently changes which missing targets `gbrain wanted` lists,
+ *  - Regression: an engine that writes wanted rows differently changes which missing targets `tenxbrain wanted` lists,
  *    how many pages reference each, which bare names match an existing page and which origins stale extraction
  *    re-reads; the Rust engine has no SQL, so the writes have to exist as typed methods it can implement.
  *  - Why existing coverage misses it: wanted-links-store.ts ran these statements through `executeRaw`, which the

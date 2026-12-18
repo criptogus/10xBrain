@@ -5,7 +5,7 @@
  *   - Fresh brain (version 1, all migrations pending) replays quietly: ONE
  *     "Setting up brain schema (vN)..." line, no per-migration "[N] name..."
  *     lines, and the v123/v124 handler notices are suppressed.
- *   - GBRAIN_MIGRATE_VERBOSE=1 escape hatch restores full verbose output on
+ *   - TENX_MIGRATE_VERBOSE=1 escape hatch restores full verbose output on
  *     a fresh brain.
  *   - Upgrades (current > 1) keep the full verbose "Schema version X → Y"
  *     narration — including an in-process upgrade AFTER a quiet fresh replay,
@@ -13,7 +13,7 @@
  *     the finally and does not leak.
  *   - A no-pending run applies nothing and stays silent.
  *
- * Serial: mutates process.env (GBRAIN_MIGRATE_VERBOSE, GBRAIN_PGLITE_SNAPSHOT)
+ * Serial: mutates process.env (TENX_MIGRATE_VERBOSE, TENX_PGLITE_SNAPSHOT)
  * and monkey-patches process.stderr.write; everything is saved in beforeAll /
  * restored in afterAll or per-test try/finally (repo rule R1).
  */
@@ -45,13 +45,13 @@ async function captureStderr(fn: () => Promise<void>): Promise<string> {
 }
 
 beforeAll(async () => {
-  prevVerbose = process.env.GBRAIN_MIGRATE_VERBOSE;
-  prevSnapshot = process.env.GBRAIN_PGLITE_SNAPSHOT;
+  prevVerbose = process.env.TENX_MIGRATE_VERBOSE;
+  prevSnapshot = process.env.TENX_PGLITE_SNAPSHOT;
   // Default state for the file: quiet mode active, and NO snapshot fast-path —
   // a snapshot-restored engine skips runMigrations entirely, which would make
   // every assertion below vacuous.
-  delete process.env.GBRAIN_MIGRATE_VERBOSE;
-  delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+  delete process.env.TENX_MIGRATE_VERBOSE;
+  delete process.env.TENX_PGLITE_SNAPSHOT;
 
   engineA = new PGLiteEngine();
   await engineA.connect({});
@@ -60,10 +60,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (prevVerbose === undefined) delete process.env.GBRAIN_MIGRATE_VERBOSE;
-  else process.env.GBRAIN_MIGRATE_VERBOSE = prevVerbose;
-  if (prevSnapshot === undefined) delete process.env.GBRAIN_PGLITE_SNAPSHOT;
-  else process.env.GBRAIN_PGLITE_SNAPSHOT = prevSnapshot;
+  if (prevVerbose === undefined) delete process.env.TENX_MIGRATE_VERBOSE;
+  else process.env.TENX_MIGRATE_VERBOSE = prevVerbose;
+  if (prevSnapshot === undefined) delete process.env.TENX_PGLITE_SNAPSHOT;
+  else process.env.TENX_PGLITE_SNAPSHOT = prevSnapshot;
 
   await engineA.disconnect();
   if (engineB) await engineB.disconnect();
@@ -90,8 +90,8 @@ describe('quiet fresh-install replay', () => {
     expect(await engineA.getConfig('version')).toBe(String(LATEST_VERSION));
   });
 
-  test('GBRAIN_MIGRATE_VERBOSE=1 keeps full output on a fresh brain', async () => {
-    process.env.GBRAIN_MIGRATE_VERBOSE = '1';
+  test('TENX_MIGRATE_VERBOSE=1 keeps full output on a fresh brain', async () => {
+    process.env.TENX_MIGRATE_VERBOSE = '1';
     try {
       engineB = new PGLiteEngine();
       await engineB.connect({});
@@ -103,7 +103,7 @@ describe('quiet fresh-install replay', () => {
       expect(out).toMatch(/\[\d+\] ✓ /);
       expect(out).not.toContain('Setting up brain schema');
     } finally {
-      delete process.env.GBRAIN_MIGRATE_VERBOSE;
+      delete process.env.TENX_MIGRATE_VERBOSE;
     }
   });
 

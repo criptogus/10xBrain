@@ -14,7 +14,7 @@ for (const kind of testBackends()) describe(`writer admin state and page embeddi
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }
   }, 120_000);
   afterAll(async () => { if (close) await close(); else await engine.disconnect(); });
-  const lockIds = async () => (await engine.executeRaw<{ id: string }>('SELECT id FROM gbrain_cycle_locks ORDER BY id')).map(row => row.id);
+  const lockIds = async () => (await engine.executeRaw<{ id: string }>('SELECT id FROM tenxbrain_cycle_locks ORDER BY id')).map(row => row.id);
 
   test('an embedding lease taken and released between review and apply leaves the reviewed state valid', async () => {
     const reviewed = await writerAdminState(engine);
@@ -29,10 +29,10 @@ for (const kind of testBackends()) describe(`writer admin state and page embeddi
 
   test('a writer lock row taken after review still refuses the reviewed state', async () => {
     const reviewed = await writerAdminState(engine);
-    const lock = await tryAcquireDbLock(engine, 'gbrain-sync');
+    const lock = await tryAcquireDbLock(engine, 'tenxbrain-sync');
     expect(lock).not.toBeNull();
     try {
-      expect(await lockIds()).toEqual(['gbrain-sync']);
+      expect(await lockIds()).toEqual(['tenxbrain-sync']);
       await expect(assertWriterAdminState(engine, reviewed, false)).rejects.toMatchObject({ code: 'writer_admin_state_changed' });
     } finally { await lock!.release(); }
     await assertWriterAdminState(engine, reviewed, false);

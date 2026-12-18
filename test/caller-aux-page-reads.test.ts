@@ -68,7 +68,7 @@ describe('#8395 auxiliary page reads follow the caller', () => {
   });
 
   test('local core reads keep the plain privacy fragment, even with the read hatch open', async () => {
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       __resetPrivateVisibilityCacheForTests();
       expect(await core(false)).toEqual([]);
       expect(await core(true)).toEqual([SECRET]);
@@ -93,7 +93,7 @@ describe('#8395 auxiliary page reads follow the caller', () => {
   });
 
   test('derived decisions without forCaller keep the plain privacy fragment, even with the read hatch open', async () => {
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       __resetPrivateVisibilityCacheForTests();
       expect((await resolveStrictEntityReference(engine, SRC, SECRET, { excludePrivate: true })).slug).toBeNull();
       expect(await entityReferenceCandidates(engine, SRC, 'Carol Example', { excludePrivate: true })).not.toContain(SECRET);
@@ -115,7 +115,7 @@ describe('#8395 auxiliary page reads follow the caller', () => {
   }, 30_000);
 
   test('local retrieval pointers, pull counterparties and briefs keep the plain privacy fragment, even with the read hatch open', async () => {
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       __resetPrivateVisibilityCacheForTests();
       const block = await resolveEntitiesToPointers(engine, SRC, [{ query: 'Carol Example', display: 'Carol Example' }] as never, { excludePrivate: true });
       expect(block?.pointers.some(p => p.slug === SECRET) ?? false).toBe(false);

@@ -18,12 +18,12 @@ import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 
 const caseInsensitive = (() => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-case-probe-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-case-probe-'));
   try { mkdirSync(join(dir, 'probe')); return existsSync(join(dir, 'PROBE')); } finally { rmSync(dir, { recursive: true, force: true }); }
 })();
 
 async function brain(backend: string, run: (engine: BrainEngine, home: string, tree: string) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-leak-guard-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-leak-guard-'));
   const { engine, close } = await isolatedSharedSkillsEngine(backend === 'pglite' ? undefined : requirePostgresTestDatabase());
   try {
     const tree = join(home, 'source-b-tree'); mkdirSync(tree);

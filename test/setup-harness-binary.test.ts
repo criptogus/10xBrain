@@ -1,5 +1,5 @@
 /**
- * Truthful reporting in `gbrain setup claude-code` and `gbrain setup codex`
+ * Truthful reporting in `tenxbrain setup claude-code` and `tenxbrain setup codex`
  * when the target harness CLI binary (`claude` / `codex`) is absent vs present
  * (Prompt 1 A6 / GST-4899).
  *
@@ -32,7 +32,7 @@ afterAll(() => {
 });
 
 function unitHome(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-harness-bin-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-harness-bin-'));
   unitRoots.push(dir);
   return dir;
 }
@@ -229,13 +229,13 @@ describe('detectHarnessBinary (unit)', () => {
     expect(codexWired.join('\n')).toContain('/mcp lists work.');
     expect(harnessFinishLines('claude-code', missing, { state: true, remove: true, dryRun: false })).toEqual([]);
     expect(harnessFinishLines('claude-code', present, { state: true, remove: false, dryRun: false })).toEqual([
-      'Next: open a new Claude Code session (config is read at session start) and check that /mcp lists gbrain.',
+      'Next: open a new Claude Code session (config is read at session start) and check that /mcp lists tenxbrain.',
     ]);
 
     const shapeFallback = withBrainShape([], brainShapeDecision('claude-code'));
     const [rewrittenShape] = rewriteMissingHarnessNotices(shapeFallback, 'claude-code', missing, { dryRun: false, wired: true });
     expect(rewrittenShape!.why).not.toContain('Setup is complete and memory works now.');
-    expect(rewrittenShape!.user_message).not.toContain('gbrain is set up, so memory works now.');
+    expect(rewrittenShape!.user_message).not.toContain('tenxbrain is set up, so memory works now.');
     expect(rewrittenShape!.user_message).toContain('no `claude` binary was found');
     expect(rewrittenShape!.user_message).toContain('Want a personal or company brain?');
     expect(rewriteMissingHarnessNotices(shapeFallback, 'claude-code', present)).toEqual(shapeFallback);
@@ -257,8 +257,8 @@ describe('detectHarnessBinary (unit)', () => {
         stage: 'latest',
         sessions: 1,
         expires_at: new Date(Date.now() + 86_400_000).toISOString(),
-        accept_argv: ['gbrain', 'setup', 'claude-code', '--history-decision', 'hist-1'],
-        decline_argv: ['gbrain', 'setup', 'claude-code', '--history', 'decline'],
+        accept_argv: ['tenxbrain', 'setup', 'claude-code', '--history-decision', 'hist-1'],
+        decline_argv: ['tenxbrain', 'setup', 'claude-code', '--history', 'decline'],
       },
       card: null,
       exit: 0,
@@ -267,7 +267,7 @@ describe('detectHarnessBinary (unit)', () => {
     const historyFallback = withHistoryDecision([], fakeHistory);
     const [rewrittenHistory] = rewriteMissingHarnessNotices(historyFallback, 'claude-code', missing, { dryRun: false, wired: true });
     expect(rewrittenHistory!.why).not.toContain('Setup is complete and memory works now.');
-    expect(rewrittenHistory!.user_message).not.toContain('gbrain is set up, so memory works now.');
+    expect(rewrittenHistory!.user_message).not.toContain('tenxbrain is set up, so memory works now.');
     expect(rewrittenHistory!.user_message).toContain('no `claude` binary was found');
 
     const initNotices = buildInitFirstRunNotices({ searchMode: { mode: 'conservative', reason: 'keyless' } });
@@ -279,7 +279,7 @@ describe('detectHarnessBinary (unit)', () => {
   });
 });
 
-describe('gbrain setup: harness binary detection (CLI)', () => {
+describe('tenxbrain setup: harness binary detection (CLI)', () => {
   test('setup claude-code without claude binary writes config, never claims Claude Code is wired now, and reports next install step', async () => {
     const b = box();
     const env = cleanEnvFor(b);
@@ -295,7 +295,7 @@ describe('gbrain setup: harness binary detection (CLI)', () => {
     expect(existsSync(claudeJson(b))).toBe(true);
     expect(existsSync(settings(b))).toBe(true);
     expect(human.stdout).not.toContain('Claude Code is wired, so memory works now');
-    expect(human.stdout).not.toContain('gbrain is set up and Claude Code is wired');
+    expect(human.stdout).not.toContain('tenxbrain is set up and Claude Code is wired');
     expect(human.stdout).toContain('Harness: Claude Code (`claude`) was not found');
     expect(human.stdout).toContain('Next: install Claude Code');
     expect(human.stdout).toContain('no `claude` binary was found');
@@ -344,7 +344,7 @@ describe('gbrain setup: harness binary detection (CLI)', () => {
     const human = await setup(b, ['claude-code'], env);
     expect(human.exitCode, human.stderr).toBe(0);
     expect(human.stdout).not.toContain('Claude Code is wired, so memory works now');
-    expect(human.stdout).not.toContain('gbrain is set up, so memory works now');
+    expect(human.stdout).not.toContain('tenxbrain is set up, so memory works now');
     expect(human.stdout).toContain('Harness: Claude Code (`claude`) was not found');
     expect(human.stdout).toContain('Next: install Claude Code');
 

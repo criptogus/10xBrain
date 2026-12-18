@@ -75,7 +75,7 @@ describe('sync.include_hidden config reaches non-CLI callers', () => {
     await engine.initSchema();
     await runSources(engine, ['add', SOURCE_ID, '--no-federated']);
 
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-inchid-cfg-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-inchid-cfg-'));
     execSync('git init', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });
@@ -199,7 +199,7 @@ describe('sync.include_hidden — first-sync full walk + getConfig throw', () =>
     await fsEngine.initSchema();
     await runSources(fsEngine, ['add', FS_SOURCE_ID, '--no-federated']);
 
-    fsRepoPath = mkdtempSync(join(tmpdir(), 'gbrain-inchid-first-'));
+    fsRepoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-inchid-first-'));
     execSync('git init', { cwd: fsRepoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: fsRepoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: fsRepoPath, stdio: 'pipe' });

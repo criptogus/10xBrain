@@ -53,7 +53,7 @@ export async function seedLegacyManagedContent(engine: BrainEngine, root: string
   const path = join(root, `${LEGACY_FILE_SLUG}.md`);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, serializePageToMarkdown(snapshot.page, snapshot.tags));
-  writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
+  writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
   await engine.putPage(LEGACY_DB_ONLY_SLUG, { type: 'person', title: 'Dana Example', compiled_truth: '# Dana Example\n\nDatabase-only notes.' });
 
   const legacyFactIds = [

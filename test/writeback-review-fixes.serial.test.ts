@@ -99,7 +99,7 @@ describe('strict gate semantics ({gate:true}) — an LKG bundle never enables ex
           return Reflect.get(target, prop, receiver);
         },
       }) as unknown as BrainEngine;
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const ack = scheduleCheckpointHarvest({
           engine: broken, sourceId: 'default', sessionId: 's-gate', corpusDir, file,
           capabilities: { ...KEYLESS, extraction: { available: true, provider: 'anthropic' }, mode: 'keyed' } as CapabilityReport,
@@ -124,7 +124,7 @@ describe('strict gate semantics ({gate:true}) — an LKG bundle never enables ex
       const g = gateWritebackTurn('I decided to move our retro to the first Friday of the month.');
       if (!g.ok) throw new Error('fixture gated');
 
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         // keyless
         const b1 = await bankWritebackTurn(corpusDir, 's-kl', g.normalized, g.hash24);
         scheduleCheckpointHarvest({
@@ -164,10 +164,10 @@ describe('brain.audience dual-plane + interview declaration (#31/#32)', () => {
       setConfig: async (k: string, v: string) => { db.set(k, v); },
       unsetConfig: async (k: string) => (db.delete(k) ? 1 : 0),
     } as unknown as BrainEngine;
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       const out = await captureLog(() => runConfig(fake, ['set', 'brain.audience', 'shared']));
       expect(out).toContain('Set brain.audience = shared (file + db planes)');
-      const cfg = JSON.parse(readFileSync(join(parent, '.gbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string } };
+      const cfg = JSON.parse(readFileSync(join(parent, '.tenxbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string } };
       expect(cfg.brain?.audience).toBe('shared');
       expect(db.get('brain.audience')).toBe('shared');
 
@@ -181,22 +181,22 @@ describe('brain.audience dual-plane + interview declaration (#31/#32)', () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-aud2-'));
     const ws = join(parent, 'ws');
     mkdirSync(join(ws, 'state'), { recursive: true });
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       initState(ws);
       // default (single-principal) → nothing declared
       applyDeclaredAudienceFromInterview(ws);
-      expect(existsSync(join(parent, '.gbrain', 'config.json'))).toBe(false);
+      expect(existsSync(join(parent, '.tenxbrain', 'config.json'))).toBe(false);
 
       setAnswer(ws, 'SURFACE_MULTIUSER', 'shared');
       await captureLog(async () => applyDeclaredAudienceFromInterview(ws));
-      const cfg = JSON.parse(readFileSync(join(parent, '.gbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string } };
+      const cfg = JSON.parse(readFileSync(join(parent, '.tenxbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string } };
       expect(cfg.brain?.audience).toBe('shared');
 
       // set-if-unset: an existing explicit declaration is never overwritten
       cfg.brain!.audience = 'personal';
-      writeFileSync(join(parent, '.gbrain', 'config.json'), JSON.stringify(cfg));
+      writeFileSync(join(parent, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
       applyDeclaredAudienceFromInterview(ws);
-      const cfg2 = JSON.parse(readFileSync(join(parent, '.gbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string } };
+      const cfg2 = JSON.parse(readFileSync(join(parent, '.tenxbrain', 'config.json'), 'utf8')) as { brain?: { audience?: string } };
       expect(cfg2.brain?.audience).toBe('personal');
     });
   });
@@ -209,9 +209,9 @@ describe('brain.audience dual-plane + interview declaration (#31/#32)', () => {
       setConfig: async (k: string, v: string) => { db.set(k, v); },
       unsetConfig: async () => 0,
     } as unknown as BrainEngine;
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       await captureLog(() => runConfig(fake, ['set', 'memory.auto_writeback', 'salient']));
-      const cfg = JSON.parse(readFileSync(join(parent, '.gbrain', 'config.json'), 'utf8')) as { memory?: { visibility_posture?: string } };
+      const cfg = JSON.parse(readFileSync(join(parent, '.tenxbrain', 'config.json'), 'utf8')) as { memory?: { visibility_posture?: string } };
       expect(cfg.memory?.visibility_posture).toBe('private');
     });
   });

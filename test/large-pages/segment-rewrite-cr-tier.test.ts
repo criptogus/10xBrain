@@ -28,13 +28,13 @@ import { TEST_WRITE_ATTRIBUTION } from '../helpers/write-attribution.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const CLAIM = 'Prefers the aisle seat';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-rewrite-cr-tier-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
-const fence = (rows: string[]) => `<!--- gbrain:facts:begin -->
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-rewrite-cr-tier-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const fence = (rows: string[]) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows.join('\n')}
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const row = (n: number, claim: string) => `| ${n} | ${claim} | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |`;
 function filler(tag: string, bytes: number): string {
   const parts: string[] = [];

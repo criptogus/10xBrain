@@ -20,7 +20,7 @@ import {
   DEFAULT_DIGEST_BATCH_ROWS, digestPlan, digestTable, quoteIdent, readDigestRows, tableColumns, withDigestSession,
 } from './graduation-digest.ts';
 
-export const GRADUATION_FENCE_TRIGGER = 'gbrain_graduation_fence';
+export const GRADUATION_FENCE_TRIGGER = 'tenxbrain_graduation_fence';
 /** Derived side tables the copy must reproduce exactly (they are carried, so the digest covers them). */
 export const DERIVED_SIDE_TABLES = ['page_projection_jobs', 'page_generation_clock'] as const;
 
@@ -31,9 +31,9 @@ export interface VerifyContext {
   replayRequestId?: string;
   /** The original caller input of the replay request (persistence_requests stores only the normalized intent). */
   replayCallerIntent?: Record<string, unknown>;
-  /** The graduation run id; the replay probe sets gbrain.graduation_run to it so the target fence admits its rolled-back writes. */
+  /** The graduation run id; the replay probe sets tenxbrain.graduation_run to it so the target fence admits its rolled-back writes. */
   runId?: string;
-  /** Verify runs before cutover, so the gbrain_graduation_fence triggers must be present and ENABLE ALWAYS (default true). */
+  /** Verify runs before cutover, so the tenxbrain_graduation_fence triggers must be present and ENABLE ALWAYS (default true). */
   expectFence?: boolean;
   batchRows?: number;
   runDoctor: () => Promise<readonly string[]>;
@@ -237,7 +237,7 @@ export async function replayProbe(target: BrainEngine, requestId: string, caller
   };
   try {
     await target.transaction(async tx => {
-      if (opts.runId) await tx.executeRaw("SELECT set_config('gbrain.graduation_run', $1, true)", [opts.runId]);
+      if (opts.runId) await tx.executeRaw("SELECT set_config('tenxbrain.graduation_run', $1, true)", [opts.runId]);
       if (opts.sourceEnabled !== undefined) await tx.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [opts.sourceEnabled]);
       const snapshot = async () => {
         const [count] = await tx.executeRaw<{ n: string }>('SELECT count(*)::text AS n FROM persistence_requests');

@@ -1,5 +1,5 @@
 /**
- * GST-2059 / GST-2476 (D1): gbrain repair visibility --readers sets a page's readable_by through the label-only door.
+ * GST-2059 / GST-2476 (D1): tenxbrain repair visibility --readers sets a page's readable_by through the label-only door.
  *
  * 1. Protects: the operator command that names a page's readers on one page (--slug) or a listed set (--slugs-file),
  *    preview-bound (--apply --expect <hash>, a changed plan refuses preview_changed). Every reader must be an enabled
@@ -13,7 +13,7 @@
  *    leaves page_readers stale, accepts an unknown member or group, drops the owner without the flag, applies a plan that
  *    changed since its preview, or writes a database label ahead of Git on a managed page with no file.
  * 3. Real seams: the managed-brain harness (claimed Git worktree, managed sync, the maintenance door, the Git effect), a
- *    repo-less brain, the gbrain repair command entry (remote:false), and tokens bound to members read through MCP dispatch
+ *    repo-less brain, the tenxbrain repair command entry (remote:false), and tokens bound to members read through MCP dispatch
  *    (remote:true, transport http). PGLite, and Postgres with DATABASE_URL.
  */
 import { describe, expect, test } from 'bun:test';
@@ -33,7 +33,7 @@ import { renderRepairResult, runRepairCommand } from '../src/commands/repair.ts'
 import { _resetCliExitVerdictForTests } from '../src/core/cli-force-exit.ts';
 import { addGroup, addMember, bindCredential, disableMember } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -67,7 +67,7 @@ async function capture(fn: () => Promise<void>): Promise<string> {
   return printed;
 }
 const runRepair = async (engine: BrainEngine, argv: string[]) => {
-  try { return await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, argv))); }
+  try { return await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, argv))); }
   finally { _resetCliExitVerdictForTests(); }
 };
 const repair = async (engine: BrainEngine, argv: string[]) => JSON.parse(await runRepair(engine, [...argv, '--json'])).results[0];
@@ -133,10 +133,10 @@ for (const backend of testBackends()) describe('[' + backend + '] repair visibil
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
   const setup = ({ root }: { root: string }) => {
     writeFileSync(join(root, '.gitignore'), 'archive/' + NL);
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:' + NL + '  db_only:' + NL + '    - email/' + NL);
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:' + NL + '  db_only:' + NL + '    - email/' + NL);
     mkdirSync(join(root, 'email'), { recursive: true });
     writeFileSync(join(root, 'email', '.keep'), '');
-    durableGitRepo(root, ['.gitignore', 'gbrain.yml', 'email/.keep']);
+    durableGitRepo(root, ['.gitignore', 'tenxbrain.yml', 'email/.keep']);
   };
   async function seed(engine: BrainEngine, root: string, files: Record<string, string>) {
     mkdirSync(join(root, 'notes'), { recursive: true });
@@ -161,8 +161,8 @@ for (const backend of testBackends()) describe('[' + backend + '] repair visibil
   /** The email/ folder stops being db_only and the page's local cache file is gone: a page with no file outside db_only. */
   function dropDbOnly(root: string, slug: string) {
     rmSync(join(root, slug + '.md'), { force: true });
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:' + NL + '  db_tracked:' + NL + '    - notes/' + NL);
-    git(root, 'add', '--', 'gbrain.yml');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:' + NL + '  db_tracked:' + NL + '    - notes/' + NL);
+    git(root, 'add', '--', 'tenxbrain.yml');
     git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'email is no longer db_only');
   }
 
@@ -302,9 +302,9 @@ for (const backend of testBackends()) describe('[' + backend + '] repair visibil
   const has = (text: string, canary: string) => new RegExp(canary + '(?![A-Za-z0-9])').test(text);
 
   async function repoless(fn: (engine: BrainEngine, home: string) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-readers-repoless-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-readers-repoless-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           __resetPrivateVisibilityCacheForTests();
@@ -330,7 +330,7 @@ for (const backend of testBackends()) describe('[' + backend + '] repair visibil
       tokens[member] = minted.token;
       await bindCredential(engine, { kind: 'token', id: minted.id }, { member });
     }
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const call = async (who: string, op: string, params: Record<string, unknown>) => {
       const auth = await provider.verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
       const sourceId = auth.sourceId ?? 'default';

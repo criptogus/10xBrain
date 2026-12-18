@@ -1,7 +1,7 @@
 /**
  * #11106 + #11023 (supersedes #11024):
  * 1. `trust_backfill`-classified (and previously `trust_relower`-ed) takes, timeline rows, and fenced facts
- *    follow a lowered parent page under `gbrain trust claim-sources --relower` (and doctor surfaces them),
+ *    follow a lowered parent page under `tenxbrain trust claim-sources --relower` (and doctor surfaces them),
  *    while preserving `owner_decision`, direct owner/sync provenance, and unlowered pages.
  * 2. Child rows (timeline entries, takes, fenced facts) inheriting a `user_confirmed` page's tier during
  *    `trust backfill` / `trust claim-sources` are capped at `operator_curated` (never `user_confirmed`),
@@ -33,7 +33,7 @@ import type { TrustTier } from '../src/core/trust/tier.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 
-const DRY_RUN = 'gbrain trust claim-sources --relower --dry-run';
+const DRY_RUN = 'tenxbrain trust claim-sources --relower --dry-run';
 
 for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
@@ -157,7 +157,7 @@ for (const backend of testBackends()) {
       const checkBefore = await doctor();
       expect(checkBefore.status).toBe('warn');
       expect(checkBefore.message).toContain(DRY_RUN);
-      expect(checkBefore.fix?.argv).toEqual(['gbrain', 'trust', 'claim-sources', '--relower']);
+      expect(checkBefore.fix?.argv).toEqual(['tenxbrain', 'trust', 'claim-sources', '--relower']);
 
       // Dry run is strictly read-only and predicts the exact child rows to lower.
       const preview = await relowerClaimedRows(engine, { dryRun: true, sources: ['demo-git'] });
@@ -640,7 +640,7 @@ for (const backend of testBackends()) {
       const page = await insertPage('refusal-src', 'notes/refusal-page');
       const entry = await insertTimeline(page, '2026-09-15', 'Refusal test timeline');
 
-      // Trigger a real database trust_raise_refused error from gbrain_stamp_trust_tier.
+      // Trigger a real database trust_raise_refused error from tenxbrain_stamp_trust_tier.
       const rawError = await engine.transaction(tx => withTrustBackfill(tx, () => tx.executeRaw(
         `UPDATE timeline_entries SET trust_tier = 'user_confirmed' WHERE id = $1`, [entry])))
         .then(() => null, (e: unknown) => e);

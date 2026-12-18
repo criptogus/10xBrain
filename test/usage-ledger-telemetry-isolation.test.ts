@@ -12,7 +12,7 @@ import ts from 'typescript';
 import { runCli } from './helpers/cli-spawn.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..');
-const TMP_ROOT = mkdtempSync(join(tmpdir(), 'gbrain-usage-iso-'));
+const TMP_ROOT = mkdtempSync(join(tmpdir(), 'tenxbrain-usage-iso-'));
 afterAll(() => rmSync(TMP_ROOT, { recursive: true, force: true }));
 
 function listTsFiles(dir: string): string[] {
@@ -215,7 +215,7 @@ describe('Wave 1B strict telemetry & engine isolation guard', () => {
 
     const show = await runCli(['telemetry', 'show', '--json'], { home });
     expect(show.exitCode).toBe(0);
-    const telemetryPayload = show.stdout + '\n' + readTree(join(home, '.gbrain', 'telemetry'));
+    const telemetryPayload = show.stdout + '\n' + readTree(join(home, '.tenxbrain', 'telemetry'));
 
     for (const canary of [canarySession, canaryModel, canaryError, 'canary-agent-7741', 'usage.sqlite', '"usage":']) {
       expect(telemetryPayload).not.toContain(canary);

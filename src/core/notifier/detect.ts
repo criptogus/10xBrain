@@ -5,7 +5,7 @@
  *   dir (HEAD, logs/HEAD, index.lock, rebase state) and the shared one (refs/heads, packed-refs).
  * - `watchGitDirs` registers a non-persistent fs.watch on the git dir, its logs/, the common dir and its refs/heads; an
  *   event only brings the next poll forward (the async rev-parse poll stays the source of truth). When no directory can
- *   be watched it returns null and the source runs in poll mode; `GBRAIN_NOTIFIER_DETECTION=poll` forces poll mode.
+ *   be watched it returns null and the source runs in poll mode; `TENX_NOTIFIER_DETECTION=poll` forces poll mode.
  * - `gitQuiet` is the quiet predicate: no rebase, merge, cherry-pick, revert or sequencer state (the list
  *   git/commit-push.ts refuses on) and no index.lock, so a sync never starts in the middle of a multi-commit operation.
  * Every git call runs with GIT_OPTIONAL_LOCKS=0 and never writes into the checkout.

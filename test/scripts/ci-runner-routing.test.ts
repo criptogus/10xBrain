@@ -183,7 +183,7 @@ describe('CI runner routing', () => {
     expect(load('e2e.yml').jobs['coverage-full-report']!['runs-on']).toBe(report);
   });
 
-  test('rust-engine.yml routes only the 3 long Linux jobs to ubicloud-standard-8 on trusted garrytan/gbrain runs and fails closed to ubuntu-latest on forks', () => {
+  test('rust-engine.yml routes only the 3 long Linux jobs to ubicloud-standard-8 on trusted garrytan/tenxbrain runs and fails closed to ubuntu-latest on forks', () => {
     const rustJobs = load('rust-engine.yml').jobs;
     const ghaNullSafe = (expr: string, ctx: Record<string, unknown>) => {
       const jsExpr = expr
@@ -193,14 +193,14 @@ describe('CI runner routing', () => {
     };
 
     const trustedContexts = [
-      { label: 'trusted push', github: { repository: 'garrytan/gbrain', event_name: 'push', event: {} } },
-      { label: 'trusted workflow_dispatch', github: { repository: 'garrytan/gbrain', event_name: 'workflow_dispatch', event: {} } },
+      { label: 'trusted push', github: { repository: 'garrytan/tenxbrain', event_name: 'push', event: {} } },
+      { label: 'trusted workflow_dispatch', github: { repository: 'garrytan/tenxbrain', event_name: 'workflow_dispatch', event: {} } },
       {
         label: 'trusted same-repo PR',
         github: {
-          repository: 'garrytan/gbrain',
+          repository: 'garrytan/tenxbrain',
           event_name: 'pull_request',
-          event: { pull_request: { head: { repo: { full_name: 'garrytan/gbrain' } } } },
+          event: { pull_request: { head: { repo: { full_name: 'garrytan/tenxbrain' } } } },
         },
       },
     ];
@@ -208,15 +208,15 @@ describe('CI runner routing', () => {
       {
         label: 'external fork PR',
         github: {
-          repository: 'garrytan/gbrain',
+          repository: 'garrytan/tenxbrain',
           event_name: 'pull_request',
-          event: { pull_request: { head: { repo: { full_name: 'contributor/gbrain' } } } },
+          event: { pull_request: { head: { repo: { full_name: 'contributor/tenxbrain' } } } },
         },
       },
       {
         label: 'deleted fork PR (head.repo null)',
         github: {
-          repository: 'garrytan/gbrain',
+          repository: 'garrytan/tenxbrain',
           event_name: 'pull_request',
           event: { pull_request: { head: { repo: null } } },
         },
@@ -224,23 +224,23 @@ describe('CI runner routing', () => {
       {
         label: 'empty fork full_name',
         github: {
-          repository: 'garrytan/gbrain',
+          repository: 'garrytan/tenxbrain',
           event_name: 'pull_request',
           event: { pull_request: { head: { repo: { full_name: '' } } } },
         },
       },
-      { label: 'fork repo push', github: { repository: 'contributor/gbrain', event_name: 'push', event: {} } },
-      { label: 'fork repo workflow_dispatch', github: { repository: 'contributor/gbrain', event_name: 'workflow_dispatch', event: {} } },
+      { label: 'fork repo push', github: { repository: 'contributor/tenxbrain', event_name: 'push', event: {} } },
+      { label: 'fork repo workflow_dispatch', github: { repository: 'contributor/tenxbrain', event_name: 'workflow_dispatch', event: {} } },
       {
         label: 'fork repo same-fork PR',
         github: {
-          repository: 'contributor/gbrain',
+          repository: 'contributor/tenxbrain',
           event_name: 'pull_request',
-          event: { pull_request: { head: { repo: { full_name: 'contributor/gbrain' } } } },
+          event: { pull_request: { head: { repo: { full_name: 'contributor/tenxbrain' } } } },
         },
       },
-      { label: 'schedule event', github: { repository: 'garrytan/gbrain', event_name: 'schedule', event: {} } },
-      { label: 'pull_request_target event', github: { repository: 'garrytan/gbrain', event_name: 'pull_request_target', event: {} } },
+      { label: 'schedule event', github: { repository: 'garrytan/tenxbrain', event_name: 'schedule', event: {} } },
+      { label: 'pull_request_target event', github: { repository: 'garrytan/tenxbrain', event_name: 'pull_request_target', event: {} } },
     ];
 
     for (const jobName of ['shadow-follow', 'shadow-follow-pg'] as const) {
@@ -280,7 +280,7 @@ describe('CI runner routing', () => {
     // scope emits only target identities (no dead runner field); addon's inline runs-on is the single source of truth.
     const scopeStep = rustJobs.scope!.steps!.find(s => s.id === 'scope')!;
     expect(scopeStep.env?.HEAD_REPO).toBeUndefined();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-scope-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-scope-'));
     try {
       writeFileSync(join(dir, 'gh'), '#!/usr/bin/env bash\nexit 1\n');
       chmodSync(join(dir, 'gh'), 0o755);
@@ -292,7 +292,7 @@ describe('CI runner routing', () => {
         env: {
           PATH: `${dir}:${process.env.PATH}`,
           EVENT: 'push',
-          REPO: 'garrytan/gbrain',
+          REPO: 'garrytan/tenxbrain',
           PR: '1',
           HEAD_SHA: 'a'.repeat(40),
           BASE_SHA: 'b'.repeat(40),
@@ -322,7 +322,7 @@ describe('CI runner routing', () => {
     const saveStep = linuxAddonSteps.find(s => s.uses?.startsWith('actions/cache/save@') && s.with?.key === '${{ steps.addonkey.outputs.value }}');
     expect(saveStep?.if).toContain("steps.addoncache.outputs.cache-hit != 'true'");
     expect(saveStep?.if).toContain("steps.smokecheck.outcome == 'success'");
-    expect(saveStep?.with?.path).toBe('rust/target/addon/gbrain_engine.linux-x64-glibc.node');
+    expect(saveStep?.with?.path).toBe('rust/target/addon/tenxbrain_engine.linux-x64-glibc.node');
 
     const addonSteps = rustJobs.addon!.steps!;
     const lookupStep = addonSteps.find(s => s.id === 'linuxcachecheck');
@@ -331,7 +331,7 @@ describe('CI runner routing', () => {
     expect(lookupStep?.['continue-on-error']).toBe(true);
     expect(lookupStep?.with?.key).toBe('${{ needs.linux-addon.outputs.key }}');
     expect(lookupStep?.with?.['lookup-only']).toBe(true);
-    const addonSaveStep = addonSteps.find(s => s.uses?.startsWith('actions/cache/save@') && s.with?.path === 'rust/target/addon/gbrain_engine.${{ matrix.target }}.node');
+    const addonSaveStep = addonSteps.find(s => s.uses?.startsWith('actions/cache/save@') && s.with?.path === 'rust/target/addon/tenxbrain_engine.${{ matrix.target }}.node');
     expect(addonSaveStep?.if).toContain("steps.linuxcachecheck.outputs.cache-hit != 'true'");
     expect(addonSaveStep?.if).not.toContain('needs.linux-addon.outputs.reused');
   });

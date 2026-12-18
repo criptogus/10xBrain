@@ -1,5 +1,5 @@
 /**
- * Network ingestion for `gbrain serve --http`: the OAuth-authenticated
+ * Network ingestion for `tenxbrain serve --http`: the OAuth-authenticated
  * POST /ingest webhook source (v0.38) and the HMAC-verified
  * POST /webhooks/github push / item-event sync trigger (v0.40, v0.46).
  */
@@ -269,7 +269,7 @@ async function handleGitHubItemEvent(
     if (!covered) {
       res.setHeader('Retry-After', '30');
       res.status(429).json({ error: 'webhook_backlog_full', source_id: source.id,
-        message: `${GITHUB_ITEM_MAX_WAITING} item refreshes are already waiting for this source; redeliver this event once they drain, or run gbrain sync --source ${source.id}.` });
+        message: `${GITHUB_ITEM_MAX_WAITING} item refreshes are already waiting for this source; redeliver this event once they drain, or run tenxbrain sync --source ${source.id}.` });
       return;
     }
     res.status(202).json({ job_id: job.id, source_id: source.id, item: ref });
@@ -283,16 +283,16 @@ async function handleGitHubItemEvent(
 /** Slugs near 2.7 KB exceed the page key index's row size, so a capture with one would be accepted and never land; 1024 bytes leaves a wide margin. */
 const MAX_INGEST_SLUG_BYTES = 1024;
 
-/** The normalized target slug for an X-Gbrain-Slug header; throws on an invalid slug or one over MAX_INGEST_SLUG_BYTES. */
+/** The normalized target slug for an X-tenxbrain-Slug header; throws on an invalid slug or one over MAX_INGEST_SLUG_BYTES. */
 function ingestTargetSlug(callerSlug: string): string {
   const bytes = Buffer.byteLength(callerSlug, 'utf8');
-  if (bytes > MAX_INGEST_SLUG_BYTES) throw new Error(`Invalid slug: X-Gbrain-Slug is ${bytes} bytes; the limit is ${MAX_INGEST_SLUG_BYTES}.`);
+  if (bytes > MAX_INGEST_SLUG_BYTES) throw new Error(`Invalid slug: X-tenxbrain-Slug is ${bytes} bytes; the limit is ${MAX_INGEST_SLUG_BYTES}.`);
   return validateSlug(callerSlug);
 }
 
 /**
  * The job a server before v0.60.609.0 recorded for this capture, or null. Its key had no slug part
- * (`ingest:webhook:<client>:<write source>:<content hash>`), and a job row keeps its key until `gbrain jobs prune`
+ * (`ingest:webhook:<client>:<write source>:<content hash>`), and a job row keeps its key until `tenxbrain jobs prune`
  * removes it, which nothing runs on a schedule, so such a row can answer a retry for as long as the brain keeps it. A
  * retry that missed it queued a second job, and that job wrote the old body over any edit made since. The row answers
  * only for the target slug it was queued with: the old key collapsed one body sent to two slugs, which is the dropped
@@ -380,7 +380,7 @@ function mountIngest(app: Express, ctx: ServeHttpContext): void {
 
   // Maximum payload bytes for POST /ingest. Configurable via env. Default 1 MB.
   const ingestMaxBytes = (() => {
-    const fromEnv = process.env.GBRAIN_INGEST_MAX_BYTES;
+    const fromEnv = process.env.TENX_INGEST_MAX_BYTES;
     if (!fromEnv) return 1_048_576;
     const n = parseInt(fromEnv, 10);
     return Number.isFinite(n) && n > 0 ? n : 1_048_576;
@@ -485,10 +485,10 @@ async function handleIngest(
     return;
   }
 
-  // Detect content_type. Caller can override via the X-Gbrain-Content-Type
+  // Detect content_type. Caller can override via the X-tenxbrain-Content-Type
   // header for the JSON case (since the request's Content-Type would say
   // application/json but the user might intend the body to be markdown).
-  const declared = (req.header('x-gbrain-content-type') || req.header('content-type') || '').toLowerCase();
+  const declared = (req.header('x-tenxbrain-content-type') || req.header('content-type') || '').toLowerCase();
   let contentType: IngestionContentType;
   if (declared.startsWith('text/markdown')) {
     contentType = 'text/markdown';
@@ -521,15 +521,15 @@ async function handleIngest(
 
   const content = body.toString('utf8');
   const contentHash = computeContentHash(content);
-  const sourceUri = (req.header('x-gbrain-source-uri') || `mcp-webhook:${authInfo.clientId}:${Date.now()}`).slice(0, 1024);
+  const sourceUri = (req.header('x-tenxbrain-source-uri') || `mcp-webhook:${authInfo.clientId}:${Date.now()}`).slice(0, 1024);
   const sourceId = `webhook-${authInfo.clientId}`.slice(0, 256);
-  const callerSlug = req.header('x-gbrain-slug');
+  const callerSlug = req.header('x-tenxbrain-slug');
 
   // Slug-bound clients cannot use /ingest at all. The route hands its
   // payload to the ingest_capture minion handler, which deliberately
   // bypasses the put_page op layer — so no OperationContext exists and
   // enforceClientSlugFence never runs. The caller-supplied
-  // X-Gbrain-Source-Id is still never honored, but the write source is now
+  // X-tenxbrain-Source-Id is still never honored, but the write source is now
   // resolved server-side from the client's own OAuth scope, so the write
   // does land inside the client's granted source. The fence gap is
   // therefore the SLUG axis alone: without this 403 a bound client could
@@ -544,7 +544,7 @@ async function handleIngest(
       message: authInfo.fenceProjectionDegraded
         ? 'POST /ingest is unavailable: this brain\'s oauth_clients projection is missing ' +
           'bound_slug_prefixes, so client write bindings cannot be evaluated. ' +
-          'Run `gbrain apply-migrations --yes` on the brain host.'
+          'Run `tenxbrain apply-migrations --yes` on the brain host.'
         : 'POST /ingest is not available to clients restricted to slug prefixes ' +
           `(bound_slug_prefixes: ${boundPrefixes!.join(', ')}). Write through the MCP put_page op, ` +
           'which enforces the prefix fence and your source scope.',
@@ -618,7 +618,7 @@ async function handleIngest(
         // Idempotency: the same content from the same client to the same
         // slug is one capture. While its job row exists the queue hands
         // back that job; the ingest_capture handler applies a capture once
-        // per key for 90 days, even after `gbrain jobs prune` removed its
+        // per key for 90 days, even after `tenxbrain jobs prune` removed its
         // job row (GST-1856), so a replay never rewrites the page. Different
         // content gets different jobs. Daemon-side dedup catches the 24h window.
         // The effective write source is part of the key: a client rescoped
@@ -823,7 +823,7 @@ function mountGitHubWebhook(app: Express, ctx: ServeHttpContext): void {
       const secret = cfg.webhook_secret;
       const verified = verifyWebhookSig(secret, sigHeader, payload);
       if (!source || !verified) {
-        if (source && !(typeof secret === 'string' && secret)) console.error(`webhook: push for source ${source.id} refused: no webhook secret is set (run: gbrain sources webhook set ${source.id})`);
+        if (source && !(typeof secret === 'string' && secret)) console.error(`webhook: push for source ${source.id} refused: no webhook secret is set (run: tenxbrain sources webhook set ${source.id})`);
         res.status(401).json({ error: 'signature_mismatch' });
         return;
       }
@@ -862,7 +862,7 @@ export interface PushAnswerSink { status(code: number): { json(body: unknown): u
  * it is never lost to coalescing: a classic source queues one sync (priority -10, single flight per source through
  * maxPending 1; this replaced the 30 s idempotency bucket, which dropped a second push inside the bucket while the
  * first job ran) and a later run re-checks the marker. A managed source never pulls, so instead of a 202 for a job
- * that cannot import the push it answers refresh_required (409) with the gbrain sources refresh fix, keeping the
+ * that cannot import the push it answers refresh_required (409) with the tenxbrain sources refresh fix, keeping the
  * marker until the source reaches that commit.
  */
 export async function submitGitHubPush(engine: BrainEngine, sourceId: string, after: unknown, res: PushAnswerSink): Promise<void> {
@@ -875,8 +875,8 @@ export async function submitGitHubPush(engine: BrainEngine, sourceId: string, af
   if (managed) {
     const { opError } = await import('../core/ops/contract.ts');
     const error = opError('refresh_required', `A push arrived for managed source ${sourceId}; a managed source never pulls, so the pushed commit waits for a refresh.`,
-      `Run gbrain sources refresh ${sourceId} on the brain host; the resident notifier then syncs the refreshed checkout.`,
-      { fix: { argv: ['gbrain', 'sources', 'refresh', sourceId], consent: [], actor: 'user', requires_exclusive: false,
+      `Run tenxbrain sources refresh ${sourceId} on the brain host; the resident notifier then syncs the refreshed checkout.`,
+      { fix: { argv: ['tenxbrain', 'sources', 'refresh', sourceId], consent: [], actor: 'user', requires_exclusive: false,
         why: 'Fast-forwards the managed checkout to its upstream under the writer lock and runs the managed --no-pull sync.' } });
     res.status(409).json({ ...error.toJSON(), ...base, status: 'refresh_required' });
     return;

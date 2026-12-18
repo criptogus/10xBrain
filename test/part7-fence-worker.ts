@@ -5,7 +5,7 @@ const e = new PGLiteEngine();
 const slug = 'people/fence-caller';
 const calls: Record<string, unknown[][]> = {};
 const header = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|';
-const fence = (rows: string[]) => `## Facts\n\n<!--- gbrain:facts:begin -->\n${header}\n${rows.join('\n')}\n<!--- gbrain:facts:end -->`;
+const fence = (rows: string[]) => `## Facts\n\n<!--- tenxbrain:facts:begin -->\n${header}\n${rows.join('\n')}\n<!--- tenxbrain:facts:end -->`;
 try {
   await e.connect({}); await e.initSchema();
   const body = scenario === 'detach-update' ? fence([

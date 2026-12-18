@@ -6,7 +6,7 @@
  * and a sentence of its body in `links.context`, and it must not be counted
  * in `backlink_count` either. get_backlinks already hides them; the card
  * must agree with it on every transport, while the trusted local caller
- * keeps seeing everything. (gbrain-evals N6 visibility-leak-fuzz, bug 1.)
+ * keeps seeing everything. (tenxbrain-evals N6 visibility-leak-fuzz, bug 1.)
  *
  * Synthetic data only.
  */

@@ -78,7 +78,7 @@ export async function upsertOpenLoop(exec: SqlExecutor, loop: OpenLoopUpsert): P
   // The DO UPDATE's WHERE is the manual-close guard: a closed (done/dropped/
   // stale) row only reopens on GENUINELY newer activity. Without it, any
   // re-render of an unchanged thread (label-only history touch, re-extraction
-  // of the same content) would silently revert `gbrain loops done`. #5012: a
+  // of the same content) would silently revert `tenxbrain loops done`. #5012: a
   // loop a mute closed never reopens for the same counterparty while muted,
   // and one an unmute queued for re-check reopens on the re-check's verdict.
   if (rows.length > 0) {

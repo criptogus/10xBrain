@@ -1,13 +1,13 @@
-/** D3 curated help for `gbrain onboard` (flags read by src/commands/onboard.ts runOnboard). */
+/** D3 curated help for `tenxbrain onboard` (flags read by src/commands/onboard.ts runOnboard). */
 import type { CliHelpSpec } from '../command-table.ts';
 
 export const help: CliHelpSpec = {
   summary: 'Onboarding plan for the brain: what to fix to reach the target score, and optionally run it; --propose brings mail, calendar and agent sessions in and ranks the jobs the brain could take over.',
   usage: [
-    'gbrain onboard [--check] [--target-score <n>] [--explain] [--json]',
-    'gbrain onboard --auto --max-usd <n|off> [--target-score <n>] [--json]',
-    'gbrain onboard --history [--json]',
-    'gbrain onboard --propose [--days <n>] [--import-history | --history-decision <id>] [--no-google] [--no-ingest] [--hourly-usd <n> | --no-usd] [--examples] [--yes] [--json]',
+    'tenxbrain onboard [--check] [--target-score <n>] [--explain] [--json]',
+    'tenxbrain onboard --auto --max-usd <n|off> [--target-score <n>] [--json]',
+    'tenxbrain onboard --history [--json]',
+    'tenxbrain onboard --propose [--days <n>] [--import-history | --history-decision <id>] [--no-google] [--no-ingest] [--hourly-usd <n> | --no-usd] [--examples] [--yes] [--json]',
   ].join('\n'),
   flags: [
     { name: '--check', type: 'boolean', desc: 'Print the plan; submit nothing (the default mode).' },
@@ -31,9 +31,9 @@ export const help: CliHelpSpec = {
     { name: '--yes', type: 'boolean', desc: 'With --propose: never prompt; take the safe default (offer the import, do not run it).' },
   ],
   examples: [
-    'gbrain onboard --json',
-    'gbrain onboard --auto --max-usd 5',
-    'gbrain onboard --propose',
-    'gbrain onboard --propose --import-history --yes --json',
+    'tenxbrain onboard --json',
+    'tenxbrain onboard --auto --max-usd 5',
+    'tenxbrain onboard --propose',
+    'tenxbrain onboard --propose --import-history --yes --json',
   ],
 };

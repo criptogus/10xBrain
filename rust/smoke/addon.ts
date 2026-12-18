@@ -1,6 +1,6 @@
 /**
  * Loads the Rust engine addon for the smoke tests. The path comes only from
- * GBRAIN_RUST_ENGINE_ADDON (printed by `bun run rust:build`); nothing is searched for.
+ * TENX_RUST_ENGINE_ADDON (printed by `bun run rust:build`); nothing is searched for.
  *
  * It uses process.dlopen with a path computed at run time. A literal `require('x.node')` would be
  * bundled by `bun build --compile`; a computed path is not, which is what the compiled-binary
@@ -67,7 +67,7 @@ export interface PageScope {
   includeDeleted?: boolean;
 }
 
-/** The store class (crates/gbrain-napi/src/store_binding.rs). Every method is documented in rust/README.md. */
+/** The store class (crates/tenxbrain-napi/src/store_binding.rs). Every method is documented in rust/README.md. */
 export interface Brain {
   readonly isOpen: boolean;
   open(path: string, options?: { schemaVersion?: number; createdBy?: string; concurrentWrites?: boolean }): Promise<BrainInfo>;
@@ -189,10 +189,10 @@ export interface Addon {
   Sink: new (callback: (value: number) => void) => Sink;
 }
 
-export function loadAddon(path: string | undefined = process.env.GBRAIN_RUST_ENGINE_ADDON): Addon {
+export function loadAddon(path: string | undefined = process.env.TENX_RUST_ENGINE_ADDON): Addon {
   if (!path) {
     throw new Error(
-      'GBRAIN_RUST_ENGINE_ADDON is not set. Run `bun run rust:build` and export the path it prints.',
+      'TENX_RUST_ENGINE_ADDON is not set. Run `bun run rust:build` and export the path it prints.',
     );
   }
   const module = { exports: {} as unknown };

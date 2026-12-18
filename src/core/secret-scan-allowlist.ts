@@ -1,16 +1,16 @@
 /**
  * The secret-scan allowlist (peeled from secret-scan.ts, wave 16 G4.1, so the scanner stays under the module-size
- * cap): `<workspaceRoot>/.gbrain-scan-allow` entries, the shared glob dialect, and the fingerprint / path checks.
+ * cap): `<workspaceRoot>/.tenxbrain-scan-allow` entries, the shared glob dialect, and the fingerprint / path checks.
  * `secret-scan.ts` re-exports every public name, so importers of either module see the same surface.
  */
 import { existsSync, readFileSync } from 'fs';
 import { join, sep } from 'path';
 
 /** Name of the per-workspace allowlist override file. */
-export const SCAN_ALLOW_FILENAME = '.gbrain-scan-allow';
+export const SCAN_ALLOW_FILENAME = '.tenxbrain-scan-allow';
 
 /**
- * Load `<workspaceRoot>/.gbrain-scan-allow`: one glob-or-fingerprint per
+ * Load `<workspaceRoot>/.tenxbrain-scan-allow`: one glob-or-fingerprint per
  * line, `#` comments and blank lines ignored. Absent/unreadable file → []
  * (the shipped default allowlist is EMPTY [CX2-15]).
  */
@@ -72,7 +72,7 @@ export function globToRegExp(glob: string): RegExp {
 /**
  * Gitignore-flavored match: a glob WITHOUT `/` matches the basename at any
  * depth (`*.pem` catches `sub/dir/key.pem`); a glob WITH `/` is anchored at
- * the workspace root (`.gbrain/**`). Paths are normalized to `/` separators.
+ * the workspace root (`.tenxbrain/**`). Paths are normalized to `/` separators.
  */
 export function matchesGlob(glob: string, relPath: string): boolean {
   const norm = relPath.split(sep).join('/');
@@ -99,7 +99,7 @@ export const ALLOWLIST_FINGERPRINT_MIN_HEX = 16;
 /**
  * True when the full sha256 hex of a matched value is allowlisted (≥16-hex
  * prefix). Exported so the sensitivity scan (context/sensitivity-scan.ts)
- * honors the SAME `.gbrain-scan-allow` fingerprint mechanics for its
+ * honors the SAME `.tenxbrain-scan-allow` fingerprint mechanics for its
  * non-secret families (PII, blocklist, pattern-file) — one escape hatch,
  * one dialect.
  */

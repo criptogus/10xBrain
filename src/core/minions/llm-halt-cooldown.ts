@@ -27,7 +27,7 @@
  *     clears the cooldown (and the rate-limit streak); another halt-class
  *     failure re-arms it with doubled backoff (capped).
  *
- * In-process state (one worker = one cooldown view); `GBRAIN_LLM_HALT_COOLDOWN=0`
+ * In-process state (one worker = one cooldown view); `TENX_LLM_HALT_COOLDOWN=0`
  * disables the whole mechanism (incident escape hatch).
  *
  * Tested in test/llm-halt-cooldown.test.ts.
@@ -83,7 +83,7 @@ export function llmHaltCooldownRemainingMs(key: string, now: number = Date.now()
 }
 
 function cooldownDisabled(): boolean {
-  const raw = (process.env.GBRAIN_LLM_HALT_COOLDOWN ?? '').toLowerCase();
+  const raw = (process.env.TENX_LLM_HALT_COOLDOWN ?? '').toLowerCase();
   return raw === '0' || raw === 'false' || raw === 'off';
 }
 
@@ -122,7 +122,7 @@ function armCooldown(key: string, cls: GlobalLlmErrorClass, now: number, escalat
   });
   console.error(
     `[llm-halt] provider "${key}" ${cls} halt — cooling down ${Math.round(durationMs / 1000)}s ` +
-      `(strike ${strikes}); queued jobs defer without burning attempts (GBRAIN_LLM_HALT_COOLDOWN=0 disables)`,
+      `(strike ${strikes}); queued jobs defer without burning attempts (TENX_LLM_HALT_COOLDOWN=0 disables)`,
   );
 }
 

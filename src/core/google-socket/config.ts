@@ -1,9 +1,9 @@
 /**
- * The socket's settings live on the file plane (~/.gbrain/config.json under
- * GBRAIN_HOME), which the broker's own uid owns, so an agent uid outside the
+ * The socket's settings live on the file plane (~/.tenxbrain/config.json under
+ * TENX_HOME), which the broker's own uid owns, so an agent uid outside the
  * wall can neither read nor change them. Read engine-free by both start paths.
  */
-import { loadConfigFileOnly, type GBrainConfig } from '../config.ts';
+import { loadConfigFileOnly, type TenxBrainConfig } from '../config.ts';
 import { parsePeerList, type GoogleSocketConfig } from './preconditions.ts';
 
 export const GOOGLE_SOCKET_CONFIG_KEYS = [
@@ -16,8 +16,8 @@ export function readGoogleSocketConfig(): GoogleSocketConfig {
 
 const truthy = (v: string): boolean | null => (/^(1|true|on|yes)$/i.test(v.trim()) ? true : /^(0|false|off|no)$/i.test(v.trim()) ? false : null);
 
-/** `gbrain config set google.<key> <value>`; returns the line to print, or throws with what is wrong (nothing written). */
-export function setGoogleSocketConfigKey(cfg: GBrainConfig, key: string, value: string, save: (cfg: GBrainConfig) => void): string {
+/** `tenxbrain config set google.<key> <value>`; returns the line to print, or throws with what is wrong (nothing written). */
+export function setGoogleSocketConfigKey(cfg: TenxBrainConfig, key: string, value: string, save: (cfg: TenxBrainConfig) => void): string {
   const leaf = key.slice('google.'.length) as keyof GoogleSocketConfig;
   const next: GoogleSocketConfig = { ...((cfg.google ?? {}) as GoogleSocketConfig) };
   if (leaf === 'socket_peers') next.socket_peers = parsePeerList(value);
@@ -32,9 +32,9 @@ export function setGoogleSocketConfigKey(cfg: GBrainConfig, key: string, value: 
   }
   save({ ...cfg, google: next });
   const notes: Partial<Record<keyof GoogleSocketConfig, string>> = {
-    mint_socket: 'gbrain serve opens the Google socket at its next start.',
-    broker_act: 'The write broker answers call only when every precondition holds: gbrain google mint status lists them.',
-    broker_allow_root_gateway: 'A uid 0 peer is admitted and the GBRAIN_HOME read check is skipped; every audit line records the opt-in.',
+    mint_socket: 'tenxbrain serve opens the Google socket at its next start.',
+    broker_act: 'The write broker answers call only when every precondition holds: tenxbrain google mint status lists them.',
+    broker_allow_root_gateway: 'A uid 0 peer is admitted and the TENX_HOME read check is skipped; every audit line records the opt-in.',
   };
-  return `Set ${key} = ${JSON.stringify(next[leaf])} (file plane: ~/.gbrain/config.json). ${notes[leaf] ?? 'Restart the socket to apply.'}`.trim();
+  return `Set ${key} = ${JSON.stringify(next[leaf])} (file plane: ~/.tenxbrain/config.json). ${notes[leaf] ?? 'Restart the socket to apply.'}`.trim();
 }

@@ -37,7 +37,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   resetGateway();
-  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-put-page-wt-'));
+  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-put-page-wt-'));
 });
 
 function makeCtx(overrides: Partial<OperationContext> = {}): OperationContext {

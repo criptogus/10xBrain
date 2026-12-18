@@ -40,7 +40,7 @@ const card = (given: string, email: string, extra: Partial<StubContact> = {}): S
 const ownerCtx = (remote = false) => ({ engine, config: { engine: engine.kind }, remote, dryRun: false, sourceId: 'default', logger: { info() {}, warn() {}, error() {} } }) as never;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-apple-enrich-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-apple-enrich-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   const tokenFile = join(home, 'read-token.json');

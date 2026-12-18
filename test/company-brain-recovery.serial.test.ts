@@ -45,16 +45,16 @@ test('a real SIGKILL after content commit resumes the same managed receipt on a 
     await connectCompanyBrain(engine, {brainId:'company-example',sourceId:'wiki',remote:false,path:${JSON.stringify(root)},
       requestId:${JSON.stringify(requestId)},plan:await inspectCompanyBrain({path:${JSON.stringify(root)},profile:'company-brain'})});
   `;
-  const child = Bun.spawn([process.execPath, '-e', script], { env: { ...process.env, GBRAIN_HOME: dir, DATABASE_URL: '', GBRAIN_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe' });
+  const child = Bun.spawn([process.execPath, '-e', script], { env: { ...process.env, TENX_HOME: dir, DATABASE_URL: '', TENX_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe' });
   const [code] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
   expect(code).not.toBe(0);
-  await withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const engine = new PGLiteEngine(); await engine.connect({ database_path: database });
     try {
       const [receipt] = await engine.executeRaw<{ phase: string; id: string }>('SELECT phase,id FROM source_ingestion_receipts WHERE id=$1::uuid', [requestId]);
       expect(receipt).toEqual({ phase: 'GRAPH', id: requestId });
       await expect(resumeCompanyBrain(engine, { brainId: 'company-example', sourceId: 'wiki', remote: false })).rejects.toHaveProperty('lockId', 'company-brain:wiki');
-      await engine.executeRaw("UPDATE gbrain_cycle_locks SET acquired_at=now()-interval '2 minutes' WHERE id='company-brain:wiki' AND holder_pid=$1", [child.pid]);
+      await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET acquired_at=now()-interval '2 minutes' WHERE id='company-brain:wiki' AND holder_pid=$1", [child.pid]);
       expect(await resumeCompanyBrain(engine, { brainId: 'company-example', sourceId: 'wiki', remote: false })).toMatchObject({ ok: true, receipt: { id: requestId, phase: 'COMPLETE' } });
       expect(existsSync(join(root, '.gitignore'))).toBe(false);
     } finally { await disposePersistenceConsumer(engine); await engine.disconnect(); }
@@ -64,7 +64,7 @@ test('a real SIGKILL after content commit resumes the same managed receipt on a 
 test('private administration delegates to the actual resident PGLite owner and refuses the stdio lane', async () => {
   const root = await fixture();
   const dir = mkdtempSync(join(home, 'resident-'));
-  await withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
     const engine = new PGLiteEngine(); await engine.connect(config); await engine.initSchema();
     const provider = await createPersistenceIpcProvider(engine, config);
@@ -103,7 +103,7 @@ test('mixed sync --all continues the keyless profile while reporting missing cre
   const missingPolicy = await fixture();
   const dir = mkdtempSync(join(home, 'all-'));
   const database = join(dir, 'db');
-  await withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const engine = new PGLiteEngine(); await engine.connect({ database_path: database }); await engine.initSchema();
     try {
       await admitCompanyBrain(engine, { brainId: 'company-example', sourceId: 'wiki', path: root,
@@ -121,9 +121,9 @@ test('mixed sync --all continues the keyless profile while reporting missing cre
     const engine=new PGLiteEngine(); await engine.connect({database_path:${JSON.stringify(database)}});
     try { await runSync(engine,['--all','--json','--serial']); } finally { await engine.disconnect(); }
   `;
-  const child = Bun.spawn([process.execPath, '-e', script], { cwd: dir, env: { ...process.env, GBRAIN_HOME: dir,
+  const child = Bun.spawn([process.execPath, '-e', script], { cwd: dir, env: { ...process.env, TENX_HOME: dir,
     OPENAI_API_KEY: '', VOYAGE_API_KEY: '', GEMINI_API_KEY: '', GOOGLE_API_KEY: '', OLLAMA_BASE_URL: '',
-    DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe' });
+    DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect({ code, stderr }).toMatchObject({ code: 1 });
   const result = JSON.parse(stdout);
@@ -155,7 +155,7 @@ for (const managed of [false, true]) test(`hostile Git scripts cannot execute th
   for (const [key, value] of Object.entries({ 'core.fsmonitor': script, 'diff.external': script, 'diff.hostile.command': script,
     'filter.hostile.clean': script, 'filter.hostile.smudge': script, 'filter.hostile.process': script,
     'core.hooksPath': hooks, 'core.sshCommand': script, 'remote.origin.url': 'ssh://git@example.invalid/fixture.git' })) git(root, 'config', key, value);
-  await withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
     try {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=$1 WHERE singleton=1', [managed]);

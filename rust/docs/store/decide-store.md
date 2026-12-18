@@ -2,10 +2,10 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-The decide store holds four tables of `gbrain decide` that used to run as raw SQL in `src/core/ai/decide/store.ts`:
+The decide store holds four tables of `10xbrain decide` that used to run as raw SQL in `src/core/ai/decide/store.ts`:
 `decide_state`, `decide_spend`, `decision_receipts` and `decide_calibrations`. It lives inside the eval_capture
-family (tag `Z`, sub-tags `0x10..=0x1F`, see [eval_capture.md](eval_capture.md)). Rust: `gbrain-store/src/eval_capture/decide_store.rs`
-plus `decide_store/receipts.rs` and `decide_store/calibrations.rs`; binding: `gbrain-napi/src/families/decide_store.rs`;
+family (tag `Z`, sub-tags `0x10..=0x1F`, see [eval_capture.md](eval_capture.md)). Rust: `10xbrain-store/src/eval_capture/decide_store.rs`
+plus `decide_store/receipts.rs` and `decide_store/calibrations.rs`; binding: `10xbrain-napi/src/families/decide_store.rs`;
 TypeScript members: `src/core/rust-engine/store-members/decide-store.ts`. The shared SQL module for PGLite and
 Postgres is `src/core/engine-sql/decide-store.ts`, and `src/core/ai/decide/store.ts` calls these engine members.
 Parity test: `test/engine-parity/decide-store.test.ts`.
@@ -65,7 +65,7 @@ number Postgres prints for it.
 - A negative or absent calibration id reads as absent; a fractional, `NaN`, infinite or out-of-range id is refused.
 - PGLite's clock has millisecond resolution, so rows of one millisecond tie; the parity test spaces batches by 20 ms.
 - Rust cannot backdate rows, so windows driven by the clock (the 24 hour spend window edge, receipt window edges, the 31
-  day spend floor) are pinned by the cargo tests in `gbrain-store/tests/decide_store.rs`, not by the parity file.
+  day spend floor) are pinned by the cargo tests in `10xbrain-store/tests/decide_store.rs`, not by the parity file.
 - An orphaned receipt record (a prune that removed the time index but not the record) would not be observable through any
   member; the prune removes both.
 
@@ -76,6 +76,6 @@ call loudly. `review-lane.ts` and `proposals-store.ts` read `decision_receipts` 
 
 ## Tests
 
-`gbrain-store/tests/decide_store.rs` (28 cases) covers the native store. The cross-engine parity file
+`10xbrain-store/tests/decide_store.rs` (28 cases) covers the native store. The cross-engine parity file
 `test/engine-parity/decide-store.test.ts` runs the members on PGLite, Postgres and the Rust store; the clock-window
 edges and the insertion-order sum have cargo coverage only (see above).

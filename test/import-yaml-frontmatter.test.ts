@@ -70,7 +70,7 @@ Body text.
   });
 
   test('importFile rejects invalid YAML before frontmatter inference can wrap it', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-invalid-yaml-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-invalid-yaml-'));
     try {
       const filePath = join(dir, 'reply.md');
       writeFileSync(filePath, `---
@@ -131,7 +131,7 @@ Body text.
   });
 
   test('importFile preserves leading thematic-break epigraphs as body content', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-thematic-epigraph-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-thematic-epigraph-'));
     try {
       const filePath = join(dir, 'epigraph.md');
       writeFileSync(filePath, `---

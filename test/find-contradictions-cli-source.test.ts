@@ -1,12 +1,12 @@
 /**
- * N2-2 — bare `gbrain find-contradictions` reads the latest run.
+ * N2-2 — bare `tenxbrain find-contradictions` reads the latest run.
  *
  * skills/correction-pipeline/SKILL.md documents the bare command as reading
  * the latest probe run. makeContext always populates ctx.sourceId (falling
  * back to 'default'), so the op's source-filter refusal fired for every local
  * CLI call. Driven through the real CLI seam (makeContext) so the implicit
  * source marker and the op handler are tested together; user-selected
- * sources (--source, GBRAIN_SOURCE) get the scoped view (D9): each side is
+ * sources (--source, TENX_SOURCE) get the scoped view (D9): each side is
  * re-read in that source, and this fixture's chunk ids name no row there.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -50,7 +50,7 @@ beforeEach(async () => {
 });
 
 const findContradictions = (params: Record<string, unknown>) =>
-  withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+  withEnv({ TENX_SOURCE: undefined }, async () => {
     const ctx = await makeContext(engine, params);
     return operationsByName['find_contradictions'].handler(ctx, {}) as Promise<{
       run_id?: string; ran_at?: unknown; contradictions: unknown[]; note?: string; total_visible?: number;
@@ -75,8 +75,8 @@ describe('find-contradictions through the local CLI context', () => {
     expect(res.run_id).toBe('cli-run-1');
   });
 
-  test('GBRAIN_SOURCE is user-selected scope: the scoped view', async () => {
-    const res = await withEnv({ GBRAIN_SOURCE: 'alpha' }, async () => {
+  test('TENX_SOURCE is user-selected scope: the scoped view', async () => {
+    const res = await withEnv({ TENX_SOURCE: 'alpha' }, async () => {
       const ctx = await makeContext(engine, {});
       return operationsByName['find_contradictions'].handler(ctx, {});
     });

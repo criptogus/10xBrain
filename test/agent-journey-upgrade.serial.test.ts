@@ -10,7 +10,7 @@
  * (2) scheduled jobs: cron/autopilot invocations, non-TTY, keep running; the
  *     only flip is the one the behavior table lists (`doctor --remediate`).
  * (3) harness configs: a pre-surface Claude Code registration, a Codex
- *     config.toml registration and a bare-`gbrain` registration answer
+ *     config.toml registration and a bare-`tenxbrain` registration answer
  *     initialize + tools/list + recall, and `doctor --only harness_wiring`
  *     reports each (the bare one with the rewire fix).
  * (4) an old thin client (the frozen v0.60.37 parser in
@@ -35,7 +35,7 @@
  *   (4) frozen old client against a live new serve --http                    → this file, "(4)"
  *   (5) pre-upgrade queued paid job under the configured cap                 → this file, "(5)"
  *
- * Keyless PGLite in hermetic HOME = GBRAIN_HOME; real subprocess CLI
+ * Keyless PGLite in hermetic HOME = TENX_HOME; real subprocess CLI
  * (`bun --no-env-file src/cli.ts`), real MCP sessions, hard timeouts.
  * Row (5) points the embedding provider at a local stub (no network, no key).
  *
@@ -47,7 +47,7 @@ import { delimiter, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { makeDoctorHome, runGbrain, type DoctorHome, type GbrainRun } from './helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain, type DoctorHome, type tenxbrainRun } from './helpers/doctor-json-golden.ts';
 import { PROVIDER_ENV_KEYS } from './helpers/provider-env.ts';
 import { startServeHttp, type ServeHttp } from './helpers/serve-http.ts';
 import { oldReadError, oldUnpack } from './fixtures/agent-contract/frozen-thin-client-v0.60.37.ts';
@@ -87,10 +87,10 @@ function childEnv(h: DoctorHome, extra: Record<string, string | undefined> = {})
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
   for (const k of PROVIDER_ENV_KEYS) delete env[k];
-  for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_REMOTE_CLIENT_SECRET', 'GBRAIN_PGLITE_SNAPSHOT', 'GBRAIN_SKILLS_DIR', 'GBRAIN_SOURCE',
-    'GBRAIN_SERVE_FAIL_FAST', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'CODEX_HOME', 'OPENCODE', 'OPENCODE_PID', 'XDG_CONFIG_HOME']) delete env[k];
+  for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_REMOTE_CLIENT_SECRET', 'TENX_PGLITE_SNAPSHOT', 'TENX_SKILLS_DIR', 'TENX_SOURCE',
+    'TENX_SERVE_FAIL_FAST', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'CODEX_HOME', 'OPENCODE', 'OPENCODE_PID', 'XDG_CONFIG_HOME']) delete env[k];
   Object.assign(env, {
-    HOME: h.home, GBRAIN_HOME: h.home, GBRAIN_AUDIT_DIR: join(h.home, 'audit'), GBRAIN_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1',
+    HOME: h.home, TENX_HOME: h.home, TENX_AUDIT_DIR: join(h.home, 'audit'), TENX_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1',
     PATH: [join(h.home, 'bin'), '/usr/bin', '/bin'].join(delimiter),
   });
   for (const [k, v] of Object.entries(extra)) {
@@ -100,8 +100,8 @@ function childEnv(h: DoctorHome, extra: Record<string, string | undefined> = {})
   return env;
 }
 
-function run(h: DoctorHome, args: string[], env: Record<string, string | undefined> = {}, timeoutMs = 120_000): Promise<GbrainRun> {
-  return runGbrain(h, args, env, timeoutMs);
+function run(h: DoctorHome, args: string[], env: Record<string, string | undefined> = {}, timeoutMs = 120_000): Promise<tenxbrainRun> {
+  return runtenxbrain(h, args, env, timeoutMs);
 }
 
 /** A CLI run with network allowed (row 5 talks to the local provider stub). */
@@ -137,7 +137,7 @@ function changelogSection(heading: string): string {
 
 /** Rows of the CHANGELOG "Exit code changes by command" table this file proves on the real CLI. */
 const RENUMBERED: Record<string, { now: number; docRow: string }> = {
-  'sources remove default --json': { now: 2, docRow: '`gbrain sources remove default` / `gbrain sources archive default`' },
+  'sources remove default --json': { now: 2, docRow: '`tenxbrain sources remove default` / `tenxbrain sources archive default`' },
 };
 
 describe('(1) existing scripts after the upgrade', () => {
@@ -147,7 +147,7 @@ describe('(1) existing scripts after the upgrade', () => {
   test('every --json document a v0.60.37 script parsed: same exit, same error value, every key path still there', async () => {
     const problems: string[] = [];
     for (const [command, old] of Object.entries(FROZEN.commands)) {
-      const r = await run(h, splitArgs(command), { GBRAIN_NON_INTERACTIVE: '1' });
+      const r = await run(h, splitArgs(command), { TENX_NON_INTERACTIVE: '1' });
       const expectedExit = RENUMBERED[command]?.now ?? old.exit;
       if (r.exitCode !== expectedExit) problems.push(`${command}: exit ${r.exitCode}, a v0.60.37 script expects ${expectedExit}`);
       if (r.json === null) { problems.push(`${command}: stdout is no longer one JSON document: ${r.stdout.slice(0, 200)}`); continue; }
@@ -164,18 +164,18 @@ describe('(1) existing scripts after the upgrade', () => {
   test('the renumbered exits are the documented ones, on every lane that reaches them', async () => {
     const changed = changelogSection('#### Exit code changes by command');
     for (const { now, docRow } of Object.values(RENUMBERED)) expect(changed).toContain(`| ${docRow} | 3 | ${now} |`);
-    expect(changed).toContain('| `gbrain call` invalid parameters | 1 | 2 |');
+    expect(changed).toContain('| `tenxbrain call` invalid parameters | 1 | 2 |');
 
     // Managed sources run through the persistence lane; its caller mistakes exit 2 like every other CLI lane.
     for (const args of [['sources', 'remove', 'default'], ['sources', 'archive', 'default'], ['sources', 'remove', 'default', '--json']]) {
-      const r = await run(h, args, { GBRAIN_NON_INTERACTIVE: '1' });
+      const r = await run(h, args, { TENX_NON_INTERACTIVE: '1' });
       expect(r.exitCode, `${args.join(' ')}: ${r.stderr}`).toBe(2);
       expect(r.stderr).toContain('Error [invalid_params]');
     }
-    const call = await run(h, ['call', 'get_page', '{}'], { GBRAIN_NON_INTERACTIVE: '1' });
+    const call = await run(h, ['call', 'get_page', '{}'], { TENX_NON_INTERACTIVE: '1' });
     expect(call.exitCode).toBe(2);
     expect(call.json).toMatchObject({ error: 'invalid_params', code: 'invalid_params', contract_version: 1 });
-    const notFound = await run(h, ['call', 'get_page', JSON.stringify({ slug: 'no-such-page' })], { GBRAIN_NON_INTERACTIVE: '1' });
+    const notFound = await run(h, ['call', 'get_page', JSON.stringify({ slug: 'no-such-page' })], { TENX_NON_INTERACTIVE: '1' });
     expect(notFound.exitCode).toBe(1);
   }, 180_000);
 
@@ -197,7 +197,7 @@ describe('(1) existing scripts after the upgrade', () => {
     expect(deleted.exitCode, deleted.stderr).toBe(0);
     const delErr = (await run(h, ['call', 'get_page', JSON.stringify({ slug: 'tombstone-legacy' })])).json as Record<string, any>;
     expect(delErr).toMatchObject({ error: 'page_not_found', code: 'page_not_found' });
-    expect(delErr.fix?.argv).toEqual(['gbrain', 'get', 'tombstone-legacy', '--include-deleted', '--brain', 'host', '--source', 'default']);
+    expect(delErr.fix?.argv).toEqual(['tenxbrain', 'get', 'tombstone-legacy', '--include-deleted', '--brain', 'host', '--source', 'default']);
   }, 120_000);
 });
 
@@ -206,7 +206,7 @@ describe('(2) scheduled jobs: cron and autopilot invocations, non-TTY', () => {
   beforeAll(async () => {
     h = await upgradedBrain('upgrade-cron');
     const engine = new PGLiteEngine();
-    await engine.connect({ engine: 'pglite', database_path: join(h.home, '.gbrain', 'brain.pglite') });
+    await engine.connect({ engine: 'pglite', database_path: join(h.home, '.tenxbrain', 'brain.pglite') });
     try {
       await engine.executeRaw('UPDATE pages SET links_extracted_at = NULL');
     } finally {
@@ -216,7 +216,7 @@ describe('(2) scheduled jobs: cron and autopilot invocations, non-TTY', () => {
 
   test('the one listed flip: doctor --remediate with runnable work now stops for consent (exit 3, nothing submitted)', async () => {
     const table = changelogSection('### Behavior changes for scripts and agents');
-    expect(table).toContain('| `gbrain doctor --remediate` without a terminal | ran paid and mutating work');
+    expect(table).toContain('| `tenxbrain doctor --remediate` without a terminal | ran paid and mutating work');
     const r = await run(h, ['doctor', '--remediate', '--target-score', '30', '--json']);
     expect(r.exitCode, r.stdout + r.stderr).toBe(3);
     expect(r.json).toMatchObject({ code: 'confirmation_required', fix: { next: 'ask_user' } });
@@ -233,7 +233,7 @@ describe('(2) scheduled jobs: cron and autopilot invocations, non-TTY', () => {
     { args: ['doctor', '--json'], json: true },
   ];
   for (const row of CRON) {
-    test(`gbrain ${row.args.join(' ')} still runs unattended (exit 0, no consent stop)`, async () => {
+    test(`tenxbrain ${row.args.join(' ')} still runs unattended (exit 0, no consent stop)`, async () => {
       const r = await run(h, row.args, {}, 180_000);
       expect(r.exitCode, `${r.stdout.slice(-1500)}\n${r.stderr.slice(-1500)}`).toBe(0);
       expect(r.stdout).not.toContain('confirmation_required');
@@ -268,8 +268,8 @@ describe('(3) harness configs registered before the upgrade', () => {
   let h: DoctorHome;
   beforeAll(async () => {
     h = await upgradedBrain('upgrade-harness');
-    writeFileSync(join(h.home, 'bin', 'gbrain'), `#!/bin/sh\nexec "${process.execPath}" --no-env-file "${CLI}" "$@"\n`);
-    chmodSync(join(h.home, 'bin', 'gbrain'), 0o755);
+    writeFileSync(join(h.home, 'bin', 'tenxbrain'), `#!/bin/sh\nexec "${process.execPath}" --no-env-file "${CLI}" "$@"\n`);
+    chmodSync(join(h.home, 'bin', 'tenxbrain'), 0o755);
   }, 180_000);
 
   const clear = () => {
@@ -282,7 +282,7 @@ describe('(3) harness configs registered before the upgrade', () => {
     try {
       const tools = (await s.client.listTools()).tools.map(t => t.name);
       expect(tools).toContain('recall');
-      expect(tools).not.toContain('gbrain_status');
+      expect(tools).not.toContain('tenxbrain_status');
       const res = await s.client.callTool({ name: 'recall', arguments: { query: MARKER } }) as { isError?: boolean };
       expect(res.isError).toBeFalsy();
       expect(JSON.stringify(body(res))).toContain(MARKER);
@@ -292,7 +292,7 @@ describe('(3) harness configs registered before the upgrade', () => {
     }
   }
 
-  function harnessCheck(r: GbrainRun): Record<string, any> {
+  function harnessCheck(r: tenxbrainRun): Record<string, any> {
     const check = (r.json as { checks?: Array<Record<string, any>> } | null)?.checks?.find(c => c.name === 'harness_wiring');
     if (!check) throw new Error(`no harness_wiring check: ${r.stdout.slice(0, 500)} ${r.stderr.slice(0, 500)}`);
     return check;
@@ -301,7 +301,7 @@ describe('(3) harness configs registered before the upgrade', () => {
   /** The registration still answers; the only warning is the brain-first block an older install never wrote, and its fix clears it. */
   async function expectWiredThenBlockFixed(harness: 'claude-code' | 'codex') {
     const before = harnessCheck(await run(h, ['doctor', '--only', 'harness_wiring', '--json']));
-    expect(before, JSON.stringify(before)).toMatchObject({ status: 'warn', details: { harness, reason: 'wired_running', smoke: 'smoke_passed', instructions: expect.arrayContaining([expect.objectContaining({ harness, state: 'missing' })]) }, fix: { argv: ['gbrain', 'setup', harness, '--instructions-only'] } });
+    expect(before, JSON.stringify(before)).toMatchObject({ status: 'warn', details: { harness, reason: 'wired_running', smoke: 'smoke_passed', instructions: expect.arrayContaining([expect.objectContaining({ harness, state: 'missing' })]) }, fix: { argv: ['tenxbrain', 'setup', harness, '--instructions-only'] } });
     const fixed = await run(h, ['setup', harness, '--instructions-only', '--json']);
     expect(fixed.exitCode, fixed.stderr).toBe(0);
     const after = harnessCheck(await run(h, ['doctor', '--only', 'harness_wiring', '--json']));
@@ -311,8 +311,8 @@ describe('(3) harness configs registered before the upgrade', () => {
 
   test('a pre-surface Claude Code registration (`serve`, no --surface) keeps the full catalog and recalls', async () => {
     clear();
-    const regEnv = { GBRAIN_HOME: h.home, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
-    writeFileSync(join(h.home, '.claude.json'), JSON.stringify({ mcpServers: { gbrain: { type: 'stdio', command: process.execPath, args: ['--no-env-file', CLI, 'serve'], env: regEnv } } }));
+    const regEnv = { TENX_HOME: h.home, TENX_SKIP_STARTUP_HOOKS: '1' };
+    writeFileSync(join(h.home, '.claude.json'), JSON.stringify({ mcpServers: { tenxbrain: { type: 'stdio', command: process.execPath, args: ['--no-env-file', CLI, 'serve'], env: regEnv } } }));
     const tools = await registeredRecall(process.execPath, ['--no-env-file', CLI, 'serve'], regEnv);
     expect(tools).toContain('search');
     await expectWiredThenBlockFixed('claude-code');
@@ -322,18 +322,18 @@ describe('(3) harness configs registered before the upgrade', () => {
     clear();
     mkdirSync(join(h.home, '.codex'), { recursive: true });
     writeFileSync(join(h.home, '.codex', 'config.toml'), [
-      'model = "gpt-example"', '', '[mcp_servers.gbrain]', `command = ${JSON.stringify(process.execPath)}`,
+      'model = "gpt-example"', '', '[mcp_servers.tenxbrain]', `command = ${JSON.stringify(process.execPath)}`,
       `args = ${JSON.stringify(['--no-env-file', CLI, 'serve', '--surface', 'verbs'])}`,
-      `env = { GBRAIN_HOME = ${JSON.stringify(h.home)}, GBRAIN_SKIP_STARTUP_HOOKS = "1" }`, '',
+      `env = { TENX_HOME = ${JSON.stringify(h.home)}, TENX_SKIP_STARTUP_HOOKS = "1" }`, '',
     ].join('\n'));
-    await registeredRecall(process.execPath, ['--no-env-file', CLI, 'serve', '--surface', 'verbs'], { GBRAIN_HOME: h.home, GBRAIN_SKIP_STARTUP_HOOKS: '1' });
+    await registeredRecall(process.execPath, ['--no-env-file', CLI, 'serve', '--surface', 'verbs'], { TENX_HOME: h.home, TENX_SKIP_STARTUP_HOOKS: '1' });
     await expectWiredThenBlockFixed('codex');
   }, 120_000);
 
-  test('a bare `gbrain serve` registration still answers on a PATH that has gbrain; doctor flags it with the rewire fix', async () => {
+  test('a bare `tenxbrain serve` registration still answers on a PATH that has tenxbrain; doctor flags it with the rewire fix', async () => {
     clear();
-    writeFileSync(join(h.home, '.claude.json'), JSON.stringify({ mcpServers: { gbrain: { command: 'gbrain', args: ['serve'] } } }));
-    await registeredRecall('gbrain', ['serve'], {});
+    writeFileSync(join(h.home, '.claude.json'), JSON.stringify({ mcpServers: { tenxbrain: { command: 'tenxbrain', args: ['serve'] } } }));
+    await registeredRecall('tenxbrain', ['serve'], {});
     const check = harnessCheck(await run(h, ['doctor', '--only', 'harness_wiring', '--json']));
     expect(check).toMatchObject({ status: 'warn', details: { harness: 'claude-code', reason: 'bare_binary' } });
     expect(check.fix?.argv?.[0] ?? check.fix_unavailable_reason, JSON.stringify(check)).toBeTruthy();
@@ -351,7 +351,7 @@ describe('(4) an old thin client against a real new serve --http', () => {
     const token = async (name: string, scopes: string) => {
       const r = await run(h, ['auth', 'create', name, '--scopes', scopes]);
       expect(r.exitCode, r.stderr).toBe(0);
-      return (r.stdout.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+      return (r.stdout.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     };
     rw = await token('old-thin-client', 'read,write');
     ro = await token('old-thin-reader', 'read');
@@ -365,7 +365,7 @@ describe('(4) an old thin client against a real new serve --http', () => {
 
   /** The old client's wire: SDK Client + StreamableHTTP with the bearer it minted. */
   async function oldClient(token: string): Promise<Client> {
-    const client = new Client({ name: 'gbrain-thin-client', version: '0.60.37.0' }, { capabilities: {} });
+    const client = new Client({ name: 'tenxbrain-thin-client', version: '0.60.37.0' }, { capabilities: {} });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${server!.base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }));
     return client;
   }
@@ -405,7 +405,7 @@ describe('(4) an old thin client against a real new serve --http', () => {
       expect(extractToolErrorDetail(unknown.content[0].text)).toMatchObject({ code: 'unknown_operation', canonical_code: 'unknown_tool' });
       const denied = JSON.parse((await reader.callTool({ name: 'remember', arguments: { fact: 'x' } }) as { content: Array<{ text: string }> }).content[0].text);
       expect(denied).toMatchObject({ error: 'insufficient_scope', code: 'insufficient_scope', your_scopes: ['read'] });
-      expect(denied.fix?.argv?.slice(0, 3)).toEqual(['gbrain', 'auth', 'rescope-token']);
+      expect(denied.fix?.argv?.slice(0, 3)).toEqual(['tenxbrain', 'auth', 'rescope-token']);
     } finally {
       await c.close();
       await reader.close();
@@ -449,13 +449,13 @@ describe('(5) jobs queued before the upgrade run under the configured budget', (
   afterAll(() => { provider?.stop(true); });
 
   /**
-   * The waiting row a v0.60.37 `gbrain jobs submit embed-backfill --follow` admitted on PGLite (its only queue
+   * The waiting row a v0.60.37 `tenxbrain jobs submit embed-backfill --follow` admitted on PGLite (its only queue
    * path there) and left behind when the process died before the inline claim: name and params only, no
    * submit-time authorization on it.
    */
   async function queuePreUpgradeRow(): Promise<number> {
     const engine = new PGLiteEngine();
-    await engine.connect({ engine: 'pglite', database_path: join(h.home, '.gbrain', 'brain.pglite') });
+    await engine.connect({ engine: 'pglite', database_path: join(h.home, '.tenxbrain', 'brain.pglite') });
     try {
       const job = await new MinionQueue(engine).add('embed-backfill', { sourceId: 'default' }, { queue: 'default' }, { allowPgliteInlineWorker: true });
       const [row] = await engine.executeRaw<{ data: Record<string, unknown> }>('SELECT data FROM minion_jobs WHERE id = $1', [job.id]);
@@ -468,7 +468,7 @@ describe('(5) jobs queued before the upgrade run under the configured budget', (
 
   async function jobRow(id: number): Promise<{ status: string; result: Record<string, any>; error_text: string | null }> {
     const engine = new PGLiteEngine();
-    await engine.connect({ engine: 'pglite', database_path: join(h.home, '.gbrain', 'brain.pglite') });
+    await engine.connect({ engine: 'pglite', database_path: join(h.home, '.tenxbrain', 'brain.pglite') });
     try {
       const [row] = await engine.executeRaw<{ status: string; result: Record<string, any>; error_text: string | null }>('SELECT status, result, error_text FROM minion_jobs WHERE id = $1', [id]);
       return row;

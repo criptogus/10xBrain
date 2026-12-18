@@ -3,14 +3,14 @@
  * compared relations into an UNLOGGED side table, in the writer's own transaction, so the sampler can read a write's before and after
  * pictures from the database after the write commits. Nothing is held or read before a write runs: the primary's write order never changes.
  *
- * `gbrain engine shadow start --yes` installs the tables, the function and the triggers in ONE transaction under the writer hooks' lock
+ * `tenxbrain engine shadow start --yes` installs the tables, the function and the triggers in ONE transaction under the writer hooks' lock
  * (a role that may not create them fails the whole install and nothing is left); `stop` drops the triggers, the function and the three
  * tables. There is no schema migration: the capture exists only while a shadow runs.
  *
- * The trigger function runs with the writer's own rights (no SECURITY DEFINER, as gbrain_note_writer, #7659). It never fails the writer:
+ * The trigger function runs with the writer's own rights (no SECURITY DEFINER, as tenxbrain_note_writer, #7659). It never fails the writer:
  * each capture insert runs in a plpgsql EXCEPTION block and takes its side table's lock with NOWAIT (a held lock is 55P03 at once, and a
  * function-scoped lock_timeout of 50 ms bounds any other wait), and an error becomes a row in engine_shadow_capture_gaps (or a WARNING when that
- * fails too). The side tables have row-level security on with an insert-only policy: writers record, only the owner reads. A block that writes takes a subtransaction, so the function counts its captures per transaction (`gbrain.shadow_capture_n`,
+ * fails too). The side tables have row-level security on with an insert-only policy: writers record, only the owner reads. A block that writes takes a subtransaction, so the function counts its captures per transaction (`tenxbrain.shadow_capture_n`,
  * a transaction-local setting that a rolled-back savepoint takes back) and stops after CAPTURE_STATEMENT_BUDGET of them: the next one
  * writes a 'C' marker (the transaction is not comparable) and later ones write nothing. The writer's own subtransactions are its own.
  *
@@ -39,19 +39,19 @@ export const CAPTURE_LOST = 'engine_shadow_capture_lost';
 const CAPTURE_OBJECTS: readonly string[] = [...CAPTURE_TABLES, CAPTURE_LOST];
 /** Drop order for removal: images first (clears retained page bodies immediately, signals capture_off to readers, and keeps state + retention trim intact if dropping images hits lock_timeout), then state, gaps, and lost sequence. */
 const CAPTURE_DROP_ORDER: readonly string[] = [CAPTURE_IMAGES, CAPTURE_STATE, CAPTURE_GAPS, CAPTURE_LOST];
-export const CAPTURE_FUNCTION = 'gbrain_shadow_capture';
+export const CAPTURE_FUNCTION = 'tenxbrain_shadow_capture';
 /** The insert-only policy on the image and gap tables: any role with INSERT may record a capture there, and no role but the owner (or one that bypasses row-level security) reads a row back. */
-export const CAPTURE_POLICY = 'gbrain_shadow_capture_insert';
+export const CAPTURE_POLICY = 'tenxbrain_shadow_capture_insert';
 /** The capture's own tables carry this comment (CAPTURE_TABLES_SQL): a table of the same name without it is not the capture's, and is never adopted or dropped. */
 /** Captures per transaction before the 'C' marker; with the marker, the capture adds at most this plus one subtransaction to a transaction (Condition C: 64). */
 export const CAPTURE_STATEMENT_BUDGET = 32;
 /** Oldest server: xid8, pg_current_xact_id, pg_current_snapshot and pg_visible_in_snapshot. */
 export const CAPTURE_MIN_SERVER = 130000;
 /** One key with the writer hooks (writer-hooks.ts HOOKS_LOCK): an install, repair or removal of either cannot interleave with the other's. */
-const HOOKS_LOCK = `pg_advisory_xact_lock(hashtext('gbrain_writer_hooks'))`;
+const HOOKS_LOCK = `pg_advisory_xact_lock(hashtext('tenxbrain_writer_hooks'))`;
 const SEP = 'chr(31)';
 
-export const CAPTURE_TRIGGERS = { ins: 'gbrain_shadow_capture_ins', upd: 'gbrain_shadow_capture_upd', del: 'gbrain_shadow_capture_del', trunc: 'gbrain_shadow_capture_trunc' } as const;
+export const CAPTURE_TRIGGERS = { ins: 'tenxbrain_shadow_capture_ins', upd: 'tenxbrain_shadow_capture_upd', del: 'tenxbrain_shadow_capture_del', trunc: 'tenxbrain_shadow_capture_trunc' } as const;
 
 /** How each captured relation keys its rows. `A` stands for the row alias. */
 interface RelationSpec { key: string; alt: string; old: string; n: string; join: string }
@@ -74,13 +74,13 @@ function relationBranch(rel: string, spec: RelationSpec): string {
   const oKey = firstKey(spec); const xKey = oKey.replace(/^o\./, 'x.');
   return `IF TG_TABLE_NAME = '${rel}' THEN
         IF TG_OP = 'INSERT' THEN
-          ${into} SELECT '${rel}', 'I', ${as(spec.key, 'x')}, array_remove(${as(spec.alt, 'x')}, NULL), NULL, ${as(spec.n, 'x')} FROM gbrain_new x;
+          ${into} SELECT '${rel}', 'I', ${as(spec.key, 'x')}, array_remove(${as(spec.alt, 'x')}, NULL), NULL, ${as(spec.n, 'x')} FROM tenxbrain_new x;
         ELSIF TG_OP = 'UPDATE' THEN
           ${into} SELECT '${rel}', 'U', coalesce(${as(spec.key, 'o')}, ${as(spec.key, 'x')}), array_remove(${as(spec.alt, 'o')} || ${as(spec.alt, 'x')}, NULL),
             CASE WHEN ${oKey} IS NULL THEN NULL ELSE ${as(spec.old, 'o')} END, CASE WHEN ${xKey} IS NULL THEN NULL ELSE ${as(spec.n, 'x')} END
-            FROM gbrain_old o FULL JOIN gbrain_new x ON ${spec.join};
+            FROM tenxbrain_old o FULL JOIN tenxbrain_new x ON ${spec.join};
         ELSE
-          ${into} SELECT '${rel}', 'D', ${as(spec.key, 'o')}, array_remove(${as(spec.alt, 'o')}, NULL), ${as(spec.old, 'o')}, NULL FROM gbrain_old o;
+          ${into} SELECT '${rel}', 'D', ${as(spec.key, 'o')}, array_remove(${as(spec.alt, 'o')}, NULL), ${as(spec.old, 'o')}, NULL FROM tenxbrain_old o;
         END IF;
       END IF;`;
 }
@@ -136,15 +136,15 @@ DECLARE
   n integer := 0;
 BEGIN
   -- A statement that changed no row adds nothing and takes no subtransaction.
-  IF TG_OP = 'INSERT' THEN IF NOT EXISTS (SELECT 1 FROM gbrain_new) THEN RETURN NULL; END IF;
-  ELSIF TG_OP IN ('UPDATE', 'DELETE') THEN IF NOT EXISTS (SELECT 1 FROM gbrain_old) THEN RETURN NULL; END IF;
+  IF TG_OP = 'INSERT' THEN IF NOT EXISTS (SELECT 1 FROM tenxbrain_new) THEN RETURN NULL; END IF;
+  ELSIF TG_OP IN ('UPDATE', 'DELETE') THEN IF NOT EXISTS (SELECT 1 FROM tenxbrain_old) THEN RETURN NULL; END IF;
   END IF;
   me := pg_current_xact_id()::text;
-  cur := coalesce(current_setting('gbrain.shadow_capture_n', true), '');
+  cur := coalesce(current_setting('tenxbrain.shadow_capture_n', true), '');
   IF split_part(cur, ':', 1) = me THEN n := split_part(cur, ':', 2)::integer; END IF;
   IF n > ${CAPTURE_STATEMENT_BUDGET} THEN RETURN NULL; END IF;
   -- Counted outside the block below, transaction-local: a savepoint the writer rolls back takes the count back with its subtransactions.
-  PERFORM set_config('gbrain.shadow_capture_n', me || ':' || (n + 1), true);
+  PERFORM set_config('tenxbrain.shadow_capture_n', me || ':' || (n + 1), true);
   BEGIN
     -- NOWAIT: a lock someone else holds on the side table is 55P03 at once (a gap), never a wait that a statement_timeout turns into a failed save.
     LOCK TABLE ${CAPTURE_IMAGES} IN ROW EXCLUSIVE MODE NOWAIT;
@@ -209,18 +209,18 @@ const createTriggers = (rel: string, schema: string, replace = false): string[] 
   const target = `${schema}.${quoted(rel)}`;
   const fn = `${schema}.${CAPTURE_FUNCTION}()`;
   return [
-    `${head} ${CAPTURE_TRIGGERS.ins} AFTER INSERT ON ${target} REFERENCING NEW TABLE AS gbrain_new FOR EACH STATEMENT EXECUTE FUNCTION ${fn}`,
-    `${head} ${CAPTURE_TRIGGERS.upd} AFTER UPDATE ON ${target} REFERENCING OLD TABLE AS gbrain_old NEW TABLE AS gbrain_new FOR EACH STATEMENT EXECUTE FUNCTION ${fn}`,
-    `${head} ${CAPTURE_TRIGGERS.del} AFTER DELETE ON ${target} REFERENCING OLD TABLE AS gbrain_old FOR EACH STATEMENT EXECUTE FUNCTION ${fn}`,
+    `${head} ${CAPTURE_TRIGGERS.ins} AFTER INSERT ON ${target} REFERENCING NEW TABLE AS tenxbrain_new FOR EACH STATEMENT EXECUTE FUNCTION ${fn}`,
+    `${head} ${CAPTURE_TRIGGERS.upd} AFTER UPDATE ON ${target} REFERENCING OLD TABLE AS tenxbrain_old NEW TABLE AS tenxbrain_new FOR EACH STATEMENT EXECUTE FUNCTION ${fn}`,
+    `${head} ${CAPTURE_TRIGGERS.del} AFTER DELETE ON ${target} REFERENCING OLD TABLE AS tenxbrain_old FOR EACH STATEMENT EXECUTE FUNCTION ${fn}`,
     `${head} ${CAPTURE_TRIGGERS.trunc} AFTER TRUNCATE ON ${target} FOR EACH STATEMENT EXECUTE FUNCTION ${fn}`,
     // ALWAYS: a session in replica mode (session_replication_role) is captured too.
     ...Object.values(CAPTURE_TRIGGERS).map((t) => `ALTER TABLE ${target} ENABLE ALWAYS TRIGGER ${t}`),
   ];
 };
 
-/** The capture's own function in the brain's schema: its name, no arguments, and the capture's body (only it counts captures in gbrain.shadow_capture_n). */
+/** The capture's own function in the brain's schema: its name, no arguments, and the capture's body (only it counts captures in tenxbrain.shadow_capture_n). */
 const OUR_FUNCTION_SQL = `SELECT p.oid FROM pg_proc p JOIN pg_namespace pn ON pn.oid = p.pronamespace
-  WHERE pn.nspname = current_schema() AND p.proname = '${CAPTURE_FUNCTION}' AND p.pronargs = 0 AND p.prosrc LIKE '%gbrain.shadow_capture_n%'`;
+  WHERE pn.nspname = current_schema() AND p.proname = '${CAPTURE_FUNCTION}' AND p.pronargs = 0 AND p.prosrc LIKE '%tenxbrain.shadow_capture_n%'`;
 /** The capture triggers in the brain's schema that call the capture's own function. */
 const OUR_TRIGGERS_SQL = `SELECT c.relname::text AS rel, t.tgname::text AS name FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace ns ON ns.oid = c.relnamespace
   WHERE ns.nspname = current_schema() AND t.tgname = ANY($1::text[]) AND NOT t.tgisinternal AND t.tgfoid IN (${OUR_FUNCTION_SQL})`;

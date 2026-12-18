@@ -1,8 +1,8 @@
 # 12. Performance, scale and operations map
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Reference: TypeScript gbrain v0.60.733.0 at garrytan/gbrain (read-only). Eval repo: garrytan/gbrain-evals (commit 9ecc5b20, read-only, only small-corpus latency checks found).
+Reference: TypeScript 10xbrain v0.60.733.0 at garrytan/10xbrain (read-only). Eval repo: garrytan/10xbrain-evals (commit 9ecc5b20, read-only, only small-corpus latency checks found).
 
 Evidence labels used below:
 
@@ -28,7 +28,7 @@ No benchmark or test was executed for this map. Counts come from rg or python ov
 | Postgres HNSW build under-provisioned | 4.3x slower at 250k chunks with 256 MB; 1M-chunk build 103 s on 16 vCPU with 12 GB and 8 workers [R] | pgvector `maintenance_work_mem` and parallel workers | docs/ENGINES.md "Vector index sizing" | Yes, no DB knob. Build time becomes an implementation benchmark. |
 | Index size | about 7.6 GiB per million 1024-dim chunks as `vector` (9.8 GiB at 1.28M chunks); halfvec is one third of that [R] | Vector and graph links stored together | docs/ENGINES.md "Vector index sizing" | Partly. Quantised vectors (f16 or int8) are a design choice to make. |
 | PGLite 20k-page vector phase stalls | 36 min before the WAL guard; 173 s after; per-batch time still rises from 2.1 s to 6.3 s; RSS about 2.5 GiB [R] | Nested checkpoint inside WASM; superlinear per-batch cost | TODOS.md:209 (open, P2) | Yes for the WASM part. The superlinear growth is unexplained, so it is an open question for Rust too. |
-| Autovacuum never finishes on a 10M-chunk brain | millions of dead rows kept in every index [R] | gbrain's own ANALYZE took the table lock; Postgres cancels autovacuum after one second of waiting | CHANGELOG.md:9814 (0.60.318.0) | Yes, if the store has no MVCC bloat (in-place updates with compaction, or append-only with compaction). Compaction must be designed. |
+| Autovacuum never finishes on a 10M-chunk brain | millions of dead rows kept in every index [R] | 10xbrain's own ANALYZE took the table lock; Postgres cancels autovacuum after one second of waiting | CHANGELOG.md:9814 (0.60.318.0) | Yes, if the store has no MVCC bloat (in-place updates with compaction, or append-only with compaction). Compaction must be designed. |
 | Postgres stats wait for churn | autovacuum analyses only after about 10% of a table changes | Autovacuum threshold | TODOS.md:46 (open, P2) | Yes for embedded storage. No for remote Postgres mode. |
 | MCP search slow on Postgres between 10k and 20k pages | 615 ms at 20k (v0.60.53.0), now 33.7 to 74.1 ms; PGLite 27 ms [R] | Plan growth, since fixed | TODOS.md:378, 379 (closed) | Historical. Shows plan instability is a real risk. |
 | JIT compilation on a common title lookup | 17 ms execution, 504 ms JIT (40k pages, Postgres) [R] | `jit_above_cost` crossed by visibility subplans | TODOS.md:457 (open, P3) | Yes, no JIT. |
@@ -46,7 +46,7 @@ No benchmark or test was executed for this map. Counts come from rg or python ov
 
 ### A.2 Recurring root causes [V]
 
-1. Planner statistics. PGLite has no autovacuum (TODOS.md:556). Postgres autovacuum waits for about 10% churn (TODOS.md:46). gbrain's own ANALYZE blocked autovacuum (CHANGELOG.md:9814). Stale statistics flip vector search to a full sort (docs/ENGINES.md search section, "Without those statistics the vector candidate statement sorts every eligible chunk").
+1. Planner statistics. PGLite has no autovacuum (TODOS.md:556). Postgres autovacuum waits for about 10% churn (TODOS.md:46). 10xbrain's own ANALYZE blocked autovacuum (CHANGELOG.md:9814). Stale statistics flip vector search to a full sort (docs/ENGINES.md search section, "Without those statistics the vector candidate statement sorts every eligible chunk").
 2. Filters versus ANN. A filter disables the walk (TODOS.md:50), and a post-filter over a global walk loses neighbours (CHANGELOG.md:14686).
 3. WASM runtime. A 2 GiB heap cap (docs/ENGINES.md), per-statement protocol overhead (research doc), and an automatic WAL checkpoint that could spin at 100% CPU inside one statement (src/core/pglite-engine/checkpoint-guard.ts:1 to 12).
 4. Remote round trips. Every remote pooler statement costs a round trip. The fixes in CHANGELOG.md:8445, 8582, 9275 are pipelining and fewer statements.
@@ -71,7 +71,7 @@ The CI fixture is not a real embedding. `SCALE_VECTOR_DIMS = 16` in `scripts/sca
 - `scripts/scale/budgets.json` holds p50 budgets at 3x the calibration run on Ubicloud standard-8. Postgres: `get_health` 597 ms, `search` (MCP path, remote) 151 ms, `query` hybrid 252 ms, `find_orphans` 86 ms, cold first query 1,326 ms. PGLite: `get_health` 463 ms, `search` (MCP path) 122 ms, `query` 74 ms, cold first query 2,172 ms. These are report-only until `trend.ts` reports stable ceilings.
 - `tests/heavy/rss-baseline.json` is an empty stub. No Linux peak-RSS baseline exists, so every RSS run is informational. A Rust port must create its own baseline.
 - `tests/heavy/read_latency_under_sync.sh` is informational unless `STRICT_LATENCY=1`.
-- `docs/eval-bench.md:256` sets the replay gate: mean latency within 50 ms of captured, and more than 2x anywhere is an alarm. The gbrain-evals repo has only small latency tables (for example 1.92 ms p50, docs/benchmarks/2026-04-19-knowledge-runtime-v0.13.md), so it is not a scale source.
+- `docs/eval-bench.md:256` sets the replay gate: mean latency within 50 ms of captured, and more than 2x anywhere is an alarm. The 10xbrain-evals repo has only small latency tables (for example 1.92 ms p50, docs/benchmarks/2026-04-19-knowledge-runtime-v0.13.md), so it is not a scale source.
 
 ## Part B: Operations
 
@@ -89,24 +89,24 @@ The CI fixture is not a real embedding. `SCALE_VECTOR_DIMS = 16` in `scripts/sca
 - 313 migration files (v2 to v318). Versions 1, 17, 18, 19 and 100 have no file. 242 declare `idempotent: true`; 76 have a `handler:`; 31 use `sqlFor`; 40 set `transaction: false`. Types: src/core/schema-migrations/types.ts:20 to 32.
 - Ledger: no migrations table. The ledger is one row, `config.version`, seeded to `'1'` in src/schema.sql:726. `runMigrations` reads it (src/core/migrate.ts:381) and advances it after each migration succeeds (migrate.ts:513). Migrations must run in version order (migrate.ts:385 to 389).
 - Runner: `tryRunPendingMigrations` (migrate.ts:303) waits up to 5 s for a lock with a 250 ms poll. Each migration runs under `SET LOCAL statement_timeout` and `lock_timeout` (migrate.ts:214 to 242). Retries on SQLSTATE 57014 use 5 s, 15 s and 45 s backoff (migrate.ts:149 to 167).
-- Timeouts: migration statement timeout 600,000 ms (src/core/migration-timeout.ts:19); schema lock timeout default 60 s (src/core/postgres-engine/schema-lock-timeout.ts:46), set by `GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS`.
+- Timeouts: migration statement timeout 600,000 ms (src/core/migration-timeout.ts:19); schema lock timeout default 60 s (src/core/postgres-engine/schema-lock-timeout.ts:46), set by `TENX_SCHEMA_LOCK_TIMEOUT_SECONDS`.
 - Lock: Postgres holds advisory key 42 across connections (src/core/schema-migration-lock.ts:5 to 9; postgres-engine/init-schema-lock.ts). PGLite is serialised in-process only, because its kernel lock admits one process.
 - Fresh install: the schema blob seeds version 1, so a new brain replays every migration and prints one summary line (migrate.ts:470 to 486).
 - Schema shape (src/schema.sql, 3,794 lines): about 134 table definitions, 177 `CREATE INDEX`, 32 `ENABLE ROW LEVEL SECURITY`, 26 `CREATE TRIGGER`, 3 `CREATE EXTENSION`, 3 `NOTIFY`, 9 `tsvector`. `src/core/pglite-schema.generated.ts` is 3,030 lines.
 
 ### B.3 Upgrade and engine switch [V]
 
-- `gbrain upgrade` (src/commands/upgrade.ts:51). Flags: `--channel stable|alpha`, `--dry-run`, `--stop-mcp`, `--no-restart`, `--swap-only`, `--restart-only`. Post-upgrade migrations run through `gbrain post-upgrade` (docs/UPGRADING_DOWNSTREAM_AGENTS.md:24); `apply-migrations --yes` is the explicit form.
+- `10xbrain upgrade` (src/commands/upgrade.ts:51). Flags: `--channel stable|alpha`, `--dry-run`, `--stop-mcp`, `--no-restart`, `--swap-only`, `--restart-only`. Post-upgrade migrations run through `10xbrain post-upgrade` (docs/UPGRADING_DOWNSTREAM_AGENTS.md:24); `apply-migrations --yes` is the explicit form.
 - Install methods: `bun`, `bun-link`, `binary`. `canSelfUpdate` returns true for bun and bun-link, and for binary only on darwin-arm64 and linux-x64 (src/core/self-upgrade.ts:302 to 313).
 - Binary swap (src/core/binary-self-update.ts:1 to 40): download to a sibling, verify SHA-256 against the SLSA attestation from the GitHub REST API (builder id pinned to this repo's release workflow on master, lines 53 to 58), smoke-test `--version`, check version against tag, then `rename`. Any failure leaves the old binary. The sigstore chain is not validated, and the header says so.
-- bun path: `bunReinstallCommand` runs `bun remove -g gbrain` then `bun add -g` the pinned tag, because an in-place tag swap corrupts the global package (src/commands/upgrade.ts:562 to 569).
-- Engine switch: `gbrain migrate --to postgres|supabase|pglite` (src/commands/migrate-engine.ts:6 to 8). PGLite to Postgres uses graduation (src/commands/migrate-graduation.ts), which needs a plan hash (`--yes --expect <hash>`) and refuses while a live `gbrain serve` holds the PGLite kernel lock (docs/ENGINES.md, "graduation-writer-held"). The legacy path re-creates pages through `putPage` and copies stored chunk embeddings with `upsertChunks` (src/commands/migrate-engine.ts:550), so it makes no embedding provider call.
+- bun path: `bunReinstallCommand` runs `bun remove -g 10xbrain` then `bun add -g` the pinned tag, because an in-place tag swap corrupts the global package (src/commands/upgrade.ts:562 to 569).
+- Engine switch: `10xbrain migrate --to postgres|supabase|pglite` (src/commands/migrate-engine.ts:6 to 8). PGLite to Postgres uses graduation (src/commands/migrate-graduation.ts), which needs a plan hash (`--yes --expect <hash>`) and refuses while a live `10xbrain serve` holds the PGLite kernel lock (docs/ENGINES.md, "graduation-writer-held"). The legacy path re-creates pages through `putPage` and copies stored chunk embeddings with `upsertChunks` (src/commands/migrate-engine.ts:550), so it makes no embedding provider call.
 
 ### B.4 Backups [V]
 
-- `gbrain backup status|check` (src/commands/backup.ts:1 to 20) is a coverage verdict, not a backup. It checks Git HEADs, remote readback, and the install receipt, and caches the verdict at `~/.gbrain/backup-status.json` (docs/operations/backup-check.md).
+- `10xbrain backup status|check` (src/commands/backup.ts:1 to 20) is a coverage verdict, not a backup. It checks Git HEADs, remote readback, and the install receipt, and caches the verdict at `~/.tenxbrain/backup-status.json` (docs/operations/backup-check.md).
 - The DB file is deliberately gitignored. Git evidence covers committed files only. DB-only pages, facts and config need a separate drill. PGLite DB-only pages warn; Postgres DB-only pages are info.
-- Markdown export (`gbrain export --source <id> --dir ...`) is not a full database backup (CLAUDE.md:221).
+- Markdown export (`10xbrain export --source <id> --dir ...`) is not a full database backup (CLAUDE.md:221).
 - Implication: the Rust store file is outside Git, so it needs its own backup story, or the design relies on re-sync from Markdown.
 
 ### B.5 Spend controls [V]
@@ -119,20 +119,20 @@ The CI fixture is not a real embedding. `SCALE_VECTOR_DIMS = 16` in `scripts/sca
 ### B.6 Distribution [V]
 
 - Release binaries: `bun build --compile` on release.yml, targets `bun-darwin-arm64` (macos-26) and `bun-linux-x64` (ubuntu-latest) (.github/workflows/release.yml:125 to 131, 170). Bun is pinned to 1.4.4 (release.yml:109). No Windows or Intel macOS asset.
-- Installer: `bun install -g github:garrytan/gbrain#stable` (README.md:40, 65). The docs forbid `npm install -g gbrain` and `bun add -g gbrain`. `package.json` `engines.bun` is `>=1.4.4` (package.json:261 to 262).
-- Plugin lane: `.agents/gbrain-launcher` resolves the binary from `$GBRAIN_BIN`, then PATH, then `~/.bun/bin/gbrain` (lines 9 to 11). The Claude and Codex manifests start `serve --surface full --source-guard` through the launcher.
-- OpenClaw: `openclaw.plugin.json` names the plugin `gbrain-context-engine`, and its config schema (lines 8 to 16) asks for a `database_url` (a PostgreSQL URL, "Supabase recommended") and an OpenAI key. This is Postgres-specific and must change.
+- Installer: `bun install -g github:garrytan/10xbrain#stable` (README.md:40, 65). The docs forbid `npm install -g 10xbrain` and `bun add -g 10xbrain`. `package.json` `engines.bun` is `>=1.4.4` (package.json:261 to 262).
+- Plugin lane: `.agents/10xbrain-launcher` resolves the binary from `$TENX_BIN`, then PATH, then `~/.bun/bin/tenxbrain` (lines 9 to 11). The Claude and Codex manifests start `serve --surface full --source-guard` through the launcher.
+- OpenClaw: `openclaw.plugin.json` names the plugin `10xbrain-context-engine`, and its config schema (lines 8 to 16) asks for a `database_url` (a PostgreSQL URL, "Supabase recommended") and an OpenAI key. This is Postgres-specific and must change.
 - Version stamps: `VERSION`, `package.json`, `openclaw.plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` all read 0.60.733.0 today. CLAUDE.md:329 calls this a five-file lockstep. CI fails when they drift.
 - Compiled binary embeds PGLite WASM; `scripts/check-pglite-embedded.sh` guards this (TODOS.md:8150 area). A Rust engine drops that lane.
 
 ### B.7 What a Rust engine must replicate for users to switch [I]
 
-1. The command name `gbrain` on PATH and in `~/.bun/bin`, because the launcher and manifests hard-code it.
+1. The command name `10xbrain` on PATH and in `~/.bun/bin`, because the launcher and manifests hard-code it.
 2. The agent operator contract: `--json` envelopes, error codes (docs/guides/error-codes.md), exit codes (3 for confirmation required), and the `ask_user`-style fix objects. Harnesses parse these.
 3. The MCP tool names and parameter schemas, with the schema budget tests as a guard.
-4. Config keys and file locations (`~/.gbrain/config.json`, `~/.gbrain/brain.pglite` for the old store, `GBRAIN_*` env vars with env-over-config precedence).
+4. Config keys and file locations (`~/.tenxbrain/config.json`, `~/.tenxbrain/brain.pglite` for the old store, `TENX_*` env vars with env-over-config precedence).
 5. Spend gate defaults and the `spend.posture` switch.
-6. An upgrade path: `gbrain upgrade --channel stable|alpha`, a verified asset per platform, and a rollback.
+6. An upgrade path: `10xbrain upgrade --channel stable|alpha`, a verified asset per platform, and a rollback.
 7. A reader for the old brain: either a dump from the TypeScript binary (graduation-style, with a plan hash) or a native PGLite data-dir reader. The data dir is Postgres on disk, so a Rust engine cannot read it without a Postgres-compatible reader [I].
 8. Doctor output shape (`checks[]` with `name`, `status`, `message`, `details.code`), since automation keys on check names.
 

@@ -6,7 +6,7 @@
  * Protects: an import whose request is cancelled after the last page is written sends no `getStats` and prints no warning,
  * and an uncancelled import still reads the stats once.
  * Fails when the warning reads `getStats` for a cancelled request.
- * Hermetic PGLite in-memory; GBRAIN_HOME is a temp directory.
+ * Hermetic PGLite in-memory; TENX_HOME is a temp directory.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'fs';
@@ -41,7 +41,7 @@ function spied(cancelAfterWrite: AbortController | null) {
 
 let page = 0;
 function importDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-warning-abort-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-warning-abort-'));
   writeFileSync(join(dir, 'a.md'), `---\ntype: note\n---\n# A${++page}\n\nbody ${page}\n`);
   return dir;
 }
@@ -49,7 +49,7 @@ function importDir(): string {
 test('an import cancelled after its last page does not read getStats for the schema warning', async () => {
   const controller = new AbortController();
   const { calls, view } = spied(controller);
-  await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-home-')) }, () =>
+  await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-home-')) }, () =>
     withRequestSignal(controller.signal, () => runImport(view, [importDir(), '--no-embed', '--json'])));
   expect(controller.signal.aborted).toBe(true);
   expect(calls.getStats).toBe(0);
@@ -57,7 +57,7 @@ test('an import cancelled after its last page does not read getStats for the sch
 
 test('an uncancelled import still reads getStats once for the schema warning', async () => {
   const { calls, view } = spied(null);
-  await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-home-')) }, () =>
+  await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-home-')) }, () =>
     runImport(view, [importDir(), '--no-embed', '--json']));
   expect(calls.getStats).toBe(1);
 });

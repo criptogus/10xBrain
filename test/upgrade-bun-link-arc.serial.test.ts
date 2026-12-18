@@ -6,24 +6,24 @@
  *
  *   1. Detection marker reality: `detectInstallMethod()` returns 'bun-link'
  *      when a `.git/config` within 6 parent hops of `process.argv[1]` contains
- *      the substring `garrytan/gbrain` (case-insensitive). There is NO bun-link
+ *      the substring `garrytan/tenxbrain` (case-insensitive). There is NO bun-link
  *      receipt file — the git remote URL text is the whole marker. The fixture
  *      manufactures it by hosting the bare origin at a local path that itself
- *      contains `garrytan/gbrain`, so the clone's `.git/config` carries the
+ *      contains `garrytan/tenxbrain`, so the clone's `.git/config` carries the
  *      marker while every git operation stays on the local filesystem.
  *   2. The upgrade sequence: REAL `git -C <root> pull --ff-only` against the
  *      local bare origin (one commit ahead), THEN `bun install` in the clone.
- *      Only `bun` and `gbrain` are PATH-shimmed (argv recorders that exit 0 and
+ *      Only `bun` and `tenxbrain` are PATH-shimmed (argv recorders that exit 0 and
  *      print nothing, except the `--version` reply verifyUpgrade needs). The
  *      bun recorder also notes `git rev-parse HEAD` at call time, so
  *      pull-BEFORE-install ordering is provable without shimming git.
  *   3. runPostUpgrade advances its checkpoint: the migration ledger at
- *      `$GBRAIN_HOME/.gbrain/migrations/completed.jsonl`
+ *      `$TENX_HOME/.tenxbrain/migrations/completed.jsonl`
  *      (src/core/preferences.ts:appendCompletedMigration, written by the
  *      runApplyMigrations tail of runPostUpgrade), plus the
  *      `self_upgrade.mode/mode_prompted` one-shot in config.json.
  *   4. `--swap-only` stops after the swap + verify + breadcrumb: no
- *      `gbrain post-upgrade`, no `gbrain features` child.
+ *      `tenxbrain post-upgrade`, no `tenxbrain features` child.
  *
  * Drive mode (and why nothing here is in-process except pure detection):
  *   - `detectInstallMethod` spawns nothing on the bun-link path, so test 1
@@ -42,7 +42,7 @@
  *     (exit(0) on "All migrations up to date"), which would kill an in-process
  *     test run.
  *
- * Safety: the dev checkout's own origin IS garrytan/gbrain, so the driver
+ * Safety: the dev checkout's own origin IS garrytan/tenxbrain, so the driver
  * carries a tripwire — if the "Upgrading bun-link source clone at ..." banner
  * ever names a root outside the fixture clone, it exits 3 BEFORE any git/bun
  * child runs. The real repo is never touched.
@@ -69,15 +69,15 @@ const REPO_ROOT = join(import.meta.dir, '..');
 const CLI_PATH = join(REPO_ROOT, 'src', 'cli.ts');
 const REAL_UPGRADE_TS = join(REPO_ROOT, 'src', 'commands', 'upgrade.ts');
 
-/** Version the gbrain shim reports, so verifyUpgrade's parse is deterministic. */
+/** Version the tenxbrain shim reports, so verifyUpgrade's parse is deterministic. */
 const SHIM_NEW_VERSION = '9.9.9.9';
 
 const cleanupDirs: string[] = [];
 
 // Isolated HOME for fixture git invocations (no user/system gitconfig).
-const GIT_HOME = mkdtempSync(join(tmpdir(), 'gbrain-bunlink-githome-'));
+const GIT_HOME = mkdtempSync(join(tmpdir(), 'tenxbrain-bunlink-githome-'));
 cleanupDirs.push(GIT_HOME);
-const GIT_IDENTITY = ['-c', 'user.name=gbrain-e2e', '-c', 'user.email=e2e@example.invalid', '-c', 'commit.gpgsign=false'];
+const GIT_IDENTITY = ['-c', 'user.name=tenxbrain-e2e', '-c', 'user.email=e2e@example.invalid', '-c', 'commit.gpgsign=false'];
 
 function git(args: string[], cwd?: string): string {
   return execFileSync('git', args, {
@@ -96,8 +96,8 @@ function git(args: string[], cwd?: string): string {
 
 interface BaseFixture {
   root: string;
-  home: string;    // temp HOME + GBRAIN_HOME parent (`.gbrain` appended by config resolution)
-  shimDir: string; // PATH-prepended recorder shims: bun, gbrain (+ crontab/systemctl containment)
+  home: string;    // temp HOME + TENX_HOME parent (`.tenxbrain` appended by config resolution)
+  shimDir: string; // PATH-prepended recorder shims: bun, tenxbrain (+ crontab/systemctl containment)
   argvLog: string;
 }
 
@@ -115,10 +115,10 @@ function writeShim(dir: string, name: string, body: string): void {
 }
 
 function makeBase(label: string): BaseFixture {
-  const root = mkdtempSync(join(tmpdir(), `gbrain-bunlink-${label}-`));
+  const root = mkdtempSync(join(tmpdir(), `tenxbrain-bunlink-${label}-`));
   cleanupDirs.push(root);
   const home = join(root, 'home');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   const argvLog = join(root, 'argv.log');
   writeFileSync(argvLog, '');
 
@@ -128,21 +128,21 @@ function makeBase(label: string): BaseFixture {
   // cwd repo's HEAD at call time so "git pull ran BEFORE bun install" is
   // provable without shimming git itself.
   // #5855: `bun --version` is the Bun-floor probe, answered (not recorded) with
-  // GBRAIN_TEST_BUN_VERSION; GBRAIN_TEST_ON_BUN_PROBE runs a script there, the
+  // TENX_TEST_BUN_VERSION; TENX_TEST_ON_BUN_PROBE runs a script there, the
   // moment between the floor check and the fast-forward.
   writeShim(
     shimDir,
     'bun',
-    `if [ "\${1:-}" = "--version" ]; then echo "\${GBRAIN_TEST_BUN_VERSION:-1.4.2}"; if [ -n "\${GBRAIN_TEST_ON_BUN_PROBE:-}" ]; then bash "$GBRAIN_TEST_ON_BUN_PROBE" >/dev/null 2>&1; fi; exit 0; fi\n`
+    `if [ "\${1:-}" = "--version" ]; then echo "\${TENX_TEST_BUN_VERSION:-1.4.2}"; if [ -n "\${TENX_TEST_ON_BUN_PROBE:-}" ]; then bash "$TENX_TEST_ON_BUN_PROBE" >/dev/null 2>&1; fi; exit 0; fi\n`
       + `printf 'bun %s ::head=%s\\n' "$*" "$(git rev-parse HEAD 2>/dev/null || echo none)" >> "${argvLog}"\nexit 0\n`,
   );
   // Recorder; answers --version so verifyUpgrade resolves a new version, and
-  // fails the post-swap `--help` smoke when GBRAIN_TEST_HELP_EXIT is set.
+  // fails the post-swap `--help` smoke when TENX_TEST_HELP_EXIT is set.
   writeShim(
     shimDir,
-    'gbrain',
-    `printf 'gbrain %s\\n' "$*" >> "${argvLog}"\nif [ "\${1:-}" = "--version" ]; then echo 'gbrain ${SHIM_NEW_VERSION}'; fi\n`
-      + `if [ "\${1:-}" = "--help" ] && [ -n "\${GBRAIN_TEST_HELP_EXIT:-}" ]; then echo 'GBrain requires Bun 1.4.0 or newer (found Bun 1.3.14).' >&2; exit "$GBRAIN_TEST_HELP_EXIT"; fi\nexit 0\n`,
+    'tenxbrain',
+    `printf 'tenxbrain %s\\n' "$*" >> "${argvLog}"\nif [ "\${1:-}" = "--version" ]; then echo 'tenxbrain ${SHIM_NEW_VERSION}'; fi\n`
+      + `if [ "\${1:-}" = "--help" ] && [ -n "\${TENX_TEST_HELP_EXIT:-}" ]; then echo 'TenxBrain requires Bun 1.4.0 or newer (found Bun 1.3.14).' >&2; exit "$TENX_TEST_HELP_EXIT"; fi\nexit 0\n`,
   );
   // Containment no-ops: nothing in these arcs should reach machine-global
   // schedulers; if a future regression does, it lands here, not in crontab.
@@ -153,7 +153,7 @@ function makeBase(label: string): BaseFixture {
 }
 
 function releasePackage(version: string, bunFloor: string): string {
-  return JSON.stringify({ name: 'gbrain', version, engines: { bun: bunFloor } }) + '\n';
+  return JSON.stringify({ name: 'tenxbrain', version, engines: { bun: bunFloor } }) + '\n';
 }
 
 /**
@@ -171,9 +171,9 @@ function buildFixture(label: string, aheadFloor = '>=1.4.0'): Fixture {
   git(['add', '-A'], seed);
   git([...GIT_IDENTITY, 'commit', '-q', '-m', 'c1'], seed);
 
-  // The bare origin lives at a path whose text contains `garrytan/gbrain`,
+  // The bare origin lives at a path whose text contains `garrytan/tenxbrain`,
   // so the clone's .git/config remote URL carries the detection marker.
-  const origin = join(base.root, 'remotes', 'garrytan', 'gbrain');
+  const origin = join(base.root, 'remotes', 'garrytan', 'tenxbrain');
   mkdirSync(join(base.root, 'remotes', 'garrytan'), { recursive: true });
   git(['clone', '-q', '--bare', seed, origin]);
 
@@ -196,7 +196,7 @@ function buildFixture(label: string, aheadFloor = '>=1.4.0'): Fixture {
   // Detection-marker reality check: no receipt file — the marker is the
   // remote URL text inside the clone's .git/config.
   const cloneGitConfig = readFileSync(join(clone, '.git', 'config'), 'utf-8');
-  expect(cloneGitConfig.toLowerCase()).toContain('garrytan/gbrain');
+  expect(cloneGitConfig.toLowerCase()).toContain('garrytan/tenxbrain');
 
   // UNTRACKED driver at the bun-link entry-point path. Mirrors a real
   // bun-link install: argv[1] lives inside the checkout, so detectBunLink
@@ -204,16 +204,16 @@ function buildFixture(label: string, aheadFloor = '>=1.4.0'): Fixture {
   // any git/bun child if detection ever names a root outside this clone.
   const driver = join(clone, 'src', 'upgrade-driver.ts');
   mkdirSync(join(clone, 'src'), { recursive: true });
-  // #10536: the checks after the swap run the checkout's own src/cli.ts with the running Bun, not a gbrain on PATH, so
+  // #10536: the checks after the swap run the checkout's own src/cli.ts with the running Bun, not a tenxbrain on PATH, so
   // the entry is the same recorder as the PATH shim.
   writeFileSync(
     join(clone, 'src', 'cli.ts'),
     [
       "import { appendFileSync } from 'node:fs';",
       'const args = process.argv.slice(2);',
-      'appendFileSync(' + JSON.stringify(base.argvLog) + ", 'gbrain ' + args.join(' ') + '\\n');",
-      `if (args[0] === '--version') console.log('gbrain ${SHIM_NEW_VERSION}');`,
-      "if (args[0] === '--help' && process.env.GBRAIN_TEST_HELP_EXIT) { console.error('GBrain requires Bun 1.4.0 or newer (found Bun 1.3.14).'); process.exit(Number(process.env.GBRAIN_TEST_HELP_EXIT)); }",
+      'appendFileSync(' + JSON.stringify(base.argvLog) + ", 'tenxbrain ' + args.join(' ') + '\\n');",
+      `if (args[0] === '--version') console.log('tenxbrain ${SHIM_NEW_VERSION}');`,
+      "if (args[0] === '--help' && process.env.TENX_TEST_HELP_EXIT) { console.error('TenxBrain requires Bun 1.4.0 or newer (found Bun 1.3.14).'); process.exit(Number(process.env.TENX_TEST_HELP_EXIT)); }",
       '',
     ].join('\n'),
   );
@@ -256,16 +256,16 @@ async function spawnWithShims(
   const env: Record<string, string> = {
     PATH: `${fx.shimDir}:${process.env.PATH ?? ''}`,
     HOME: fx.home,
-    GBRAIN_HOME: fx.home,
+    TENX_HOME: fx.home,
     // The install method's own path (alpha); the stable channel has its own suite (upgrade-stable-channel).
-    GBRAIN_RELEASE_CHANNEL: 'alpha',
+    TENX_RELEASE_CHANNEL: 'alpha',
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     NO_COLOR: '1',
     TERM: 'dumb',
     // GST-3604: the restart preflight reads each serve's systemd unit from its cgroup; a cgroup with no unit keeps a
     // runner's own unit (runner-script.service) out of the recorder.
-    GBRAIN_TEST_UPGRADE_CGROUP: '0::/\n',
+    TENX_TEST_UPGRADE_CGROUP: '0::/\n',
     ...extraEnv,
   };
   if (process.env.TMPDIR) env.TMPDIR = process.env.TMPDIR;
@@ -294,20 +294,20 @@ async function spawnWithShims(
 }
 
 /**
- * A long-running `gbrain serve --http` of another brain on this host, as a concurrent test on a CI runner leaves one:
+ * A long-running `tenxbrain serve --http` of another brain on this host, as a concurrent test on a CI runner leaves one:
  * the restart preflight looks up the systemd unit of every serve in `ps` before it filters by brain.
  */
 async function withHostServe<T>(run: () => Promise<T>): Promise<T> {
-  const otherHome = mkdtempSync(join(tmpdir(), 'gbrain-bunlink-otherbrain-'));
+  const otherHome = mkdtempSync(join(tmpdir(), 'tenxbrain-bunlink-otherbrain-'));
   cleanupDirs.push(otherHome);
-  const proc = Bun.spawn(['bash', '-c', 'exec -a "gbrain serve --http" sleep 300'], {
-    env: { HOME: otherHome, GBRAIN_HOME: otherHome, PATH: process.env.PATH ?? '' },
+  const proc = Bun.spawn(['bash', '-c', 'exec -a "tenxbrain serve --http" sleep 300'], {
+    env: { HOME: otherHome, TENX_HOME: otherHome, PATH: process.env.PATH ?? '' },
     stdin: 'ignore', stdout: 'ignore', stderr: 'ignore',
   });
   const shown = () => { try { return execFileSync('ps', ['-p', String(proc.pid), '-o', 'command='], { encoding: 'utf-8' }); } catch { return ''; } };
-  for (let i = 0; i < 100 && !shown().includes('gbrain serve --http'); i++) await Bun.sleep(50);
+  for (let i = 0; i < 100 && !shown().includes('tenxbrain serve --http'); i++) await Bun.sleep(50);
   try {
-    expect(shown()).toContain('gbrain serve --http');
+    expect(shown()).toContain('tenxbrain serve --http');
     return await run();
   } finally {
     try { proc.kill('SIGKILL'); } catch { /* gone */ }
@@ -316,11 +316,11 @@ async function withHostServe<T>(run: () => Promise<T>): Promise<T> {
 
 const ARC_CALLS = (head: string) => [
   `bun install ::head=${head}`,
-  'gbrain --version',
-  'gbrain --help',
-  'gbrain post-upgrade',
-  'gbrain features',
-  'gbrain upgrade --restart-only',
+  'tenxbrain --version',
+  'tenxbrain --help',
+  'tenxbrain post-upgrade',
+  'tenxbrain features',
+  'tenxbrain upgrade --restart-only',
 ];
 
 function assertExit0(label: string, r: SpawnResult): void {
@@ -345,7 +345,7 @@ afterAll(() => {
 // ── 1. detection (in-process: the bun-link path spawns nothing) ─────────────
 
 describe('detectInstallMethod — bun-link marker', () => {
-  test("a .git/config within the argv[1] walk containing 'garrytan/gbrain' → 'bun-link'", () => {
+  test("a .git/config within the argv[1] walk containing 'garrytan/tenxbrain' → 'bun-link'", () => {
     const fx = buildFixture('detect');
     try {
       process.argv[1] = fx.driver;
@@ -356,7 +356,7 @@ describe('detectInstallMethod — bun-link marker', () => {
   }, 60_000);
 
   test('a source checkout of some OTHER repo is NOT bun-link', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-bunlink-ctrl-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-bunlink-ctrl-'));
     cleanupDirs.push(root);
     const ctrl = join(root, 'other');
     mkdirSync(join(ctrl, 'src'), { recursive: true });
@@ -376,12 +376,12 @@ describe('detectInstallMethod — bun-link marker', () => {
 
 // ── 2 + 4. the upgrade arc (spawned fixture-entry driver; see header) ────────
 
-describe('runUpgrade — bun-link arc (real git vs local bare origin; bun/gbrain shimmed)', () => {
+describe('runUpgrade — bun-link arc (real git vs local bare origin; bun/tenxbrain shimmed)', () => {
   test('full arc: pull --ff-only THEN bun install; state + breadcrumb written; post-upgrade chained', async () => {
     const fx = buildFixture('full');
     // Pre-seed the update-check cache + snooze so the clear-on-upgrade step is observable.
-    writeFileSync(join(fx.home, '.gbrain', 'last-update-check'), 'stale\n');
-    writeFileSync(join(fx.home, '.gbrain', 'update-snoozed'), 'stale\n');
+    writeFileSync(join(fx.home, '.tenxbrain', 'last-update-check'), 'stale\n');
+    writeFileSync(join(fx.home, '.tenxbrain', 'update-snoozed'), 'stale\n');
 
     const run = await withHostServe(() => spawnWithShims(fx, [fx.driver]));
     assertExit0('upgrade driver (full arc)', run);
@@ -398,20 +398,20 @@ describe('runUpgrade — bun-link arc (real git vs local bare origin; bun/gbrain
     // then verify → post-upgrade → features → the new build's restart (GBRA-175), in order, and nothing else.
     expect(argvLines(fx)).toEqual(ARC_CALLS(fx.originHead));
 
-    // saveUpgradeState checkpoint: $HOME/.gbrain/upgrade-state.json.
-    const state = JSON.parse(readFileSync(join(fx.home, '.gbrain', 'upgrade-state.json'), 'utf-8'));
+    // saveUpgradeState checkpoint: $HOME/.tenxbrain/upgrade-state.json.
+    const state = JSON.parse(readFileSync(join(fx.home, '.tenxbrain', 'upgrade-state.json'), 'utf-8'));
     expect(state.last_upgrade.from).toBe(VERSION);
     expect(state.last_upgrade.to).toBe(SHIM_NEW_VERSION);
 
     // Self-upgrade breadcrumb written; update cache + snooze cleared.
-    expect(readFileSync(join(fx.home, '.gbrain', 'just-upgraded-from'), 'utf-8').trim()).toBe(VERSION);
-    expect(existsSync(join(fx.home, '.gbrain', 'last-update-check'))).toBe(false);
-    expect(existsSync(join(fx.home, '.gbrain', 'update-snoozed'))).toBe(false);
+    expect(readFileSync(join(fx.home, '.tenxbrain', 'just-upgraded-from'), 'utf-8').trim()).toBe(VERSION);
+    expect(existsSync(join(fx.home, '.tenxbrain', 'last-update-check'))).toBe(false);
+    expect(existsSync(join(fx.home, '.tenxbrain', 'update-snoozed'))).toBe(false);
   }, 120_000);
 
   test('GST-3604 probe: with a serve on the host, a cgroup naming a systemd unit reaches the recorder (the runner failure)', async () => {
     const fx = buildFixture('cgroup-probe');
-    const run = await withHostServe(() => spawnWithShims(fx, [fx.driver], { GBRAIN_TEST_UPGRADE_CGROUP: '0::/system.slice/runner-script.service\n' }));
+    const run = await withHostServe(() => spawnWithShims(fx, [fx.driver], { TENX_TEST_UPGRADE_CGROUP: '0::/system.slice/runner-script.service\n' }));
     assertExit0('upgrade driver (runner cgroup)', run);
     // One lookup per serve on the host: other serves of this uid (a pooled test's, a developer's) add identical lines.
     const lines = argvLines(fx);
@@ -432,15 +432,15 @@ describe('runUpgrade — bun-link arc (real git vs local bare origin; bun/gbrain
     // ...but the child chain stops after the version verify and runtime smoke.
     expect(argvLines(fx)).toEqual([
       `bun install ::head=${fx.originHead}`,
-      'gbrain --version',
-      'gbrain --help',
+      'tenxbrain --version',
+      'tenxbrain --help',
     ]);
 
     // State + breadcrumb still written (the next launch runs post-upgrade).
-    const state = JSON.parse(readFileSync(join(fx.home, '.gbrain', 'upgrade-state.json'), 'utf-8'));
+    const state = JSON.parse(readFileSync(join(fx.home, '.tenxbrain', 'upgrade-state.json'), 'utf-8'));
     expect(state.last_upgrade.from).toBe(VERSION);
     expect(state.last_upgrade.to).toBe(SHIM_NEW_VERSION);
-    expect(readFileSync(join(fx.home, '.gbrain', 'just-upgraded-from'), 'utf-8').trim()).toBe(VERSION);
+    expect(readFileSync(join(fx.home, '.tenxbrain', 'just-upgraded-from'), 'utf-8').trim()).toBe(VERSION);
   }, 120_000);
 });
 
@@ -451,20 +451,20 @@ describe('runUpgrade — bun-link Bun floor gate (#5855)', () => {
     const fx = buildFixture('floor-unmet', '>=9.9.9');
     const run = await spawnWithShims(fx, [fx.driver, '--swap-only']);
     expect(run.code).toBe(78);
-    expect(run.err).toContain(`gbrain ${SHIM_NEW_VERSION} requires Bun >=9.9.9; bun on PATH (${join(fx.shimDir, 'bun')}) is 1.4.2. `
-      + 'Fix: bun upgrade, then gbrain upgrade. Docs: docs/guides/upgrades-auto-update.md#bun-floor');
+    expect(run.err).toContain(`tenxbrain ${SHIM_NEW_VERSION} requires Bun >=9.9.9; bun on PATH (${join(fx.shimDir, 'bun')}) is 1.4.2. `
+      + 'Fix: bun upgrade, then tenxbrain upgrade. Docs: docs/guides/upgrades-auto-update.md#bun-floor');
     expect(run.err).toContain('Nothing was changed.');
     expect(git(['rev-parse', 'HEAD'], fx.clone).trim()).toBe(fx.cloneHeadBefore);
     expect(argvLines(fx)).toEqual([]);
-    expect(existsSync(join(fx.home, '.gbrain', 'upgrade-state.json'))).toBe(false);
-    expect(existsSync(join(fx.home, '.gbrain', 'just-upgraded-from'))).toBe(false);
+    expect(existsSync(join(fx.home, '.tenxbrain', 'upgrade-state.json'))).toBe(false);
+    expect(existsSync(join(fx.home, '.tenxbrain', 'just-upgraded-from'))).toBe(false);
   }, 120_000);
 
   test('an unreadable floor refuses and names the read and --no-bun-floor-check, which overrides it', async () => {
     const fx = buildFixture('floor-unreadable', '^1.4.0');
     const refused = await spawnWithShims(fx, [fx.driver, '--swap-only']);
     expect(refused.code).toBe(78);
-    expect(refused.err).toContain(`Could not read the Bun floor of gbrain ${SHIM_NEW_VERSION}: \`git show ${fx.originHead.slice(0, 12)}:package.json\` has no \`engines.bun\` floor of the form >=X.Y.Z.`);
+    expect(refused.err).toContain(`Could not read the Bun floor of tenxbrain ${SHIM_NEW_VERSION}: \`git show ${fx.originHead.slice(0, 12)}:package.json\` has no \`engines.bun\` floor of the form >=X.Y.Z.`);
     expect(refused.err).toContain('Re-run with --no-bun-floor-check to upgrade without this check.');
     expect(git(['rev-parse', 'HEAD'], fx.clone).trim()).toBe(fx.cloneHeadBefore);
 
@@ -483,7 +483,7 @@ describe('runUpgrade — bun-link Bun floor gate (#5855)', () => {
       `git ${GIT_IDENTITY.join(' ')} commit -q -m c3`,
       'git push -q origin HEAD',
     ].join('\n'));
-    const run = await spawnWithShims(fx, [fx.driver, '--swap-only'], { GBRAIN_TEST_ON_BUN_PROBE: advance });
+    const run = await spawnWithShims(fx, [fx.driver, '--swap-only'], { TENX_TEST_ON_BUN_PROBE: advance });
     assertExit0('upgrade driver (upstream advanced mid-upgrade)', run);
     const originNow = git(['rev-parse', 'HEAD'], fx.origin).trim();
     expect(originNow).not.toBe(fx.originHead);
@@ -492,24 +492,24 @@ describe('runUpgrade — bun-link Bun floor gate (#5855)', () => {
 
   test('a swapped release that fails the runtime smoke exits non-zero with per-method recovery', async () => {
     const fx = buildFixture('smoke');
-    const run = await spawnWithShims(fx, [fx.driver, '--swap-only'], { GBRAIN_TEST_HELP_EXIT: '1' });
+    const run = await spawnWithShims(fx, [fx.driver, '--swap-only'], { TENX_TEST_HELP_EXIT: '1' });
     expect(run.code).toBe(1);
-    expect(run.err).toContain(`gbrain ${SHIM_NEW_VERSION} was installed but does not start: \`gbrain --help\` failed (exit 1).`);
-    expect(run.err).toContain('GBrain requires Bun 1.4.0 or newer (found Bun 1.3.14).');
-    expect(run.err).toContain('If it names an old Bun: bun upgrade, then gbrain post-upgrade');
+    expect(run.err).toContain(`tenxbrain ${SHIM_NEW_VERSION} was installed but does not start: \`tenxbrain --help\` failed (exit 1).`);
+    expect(run.err).toContain('TenxBrain requires Bun 1.4.0 or newer (found Bun 1.3.14).');
+    expect(run.err).toContain('If it names an old Bun: bun upgrade, then tenxbrain post-upgrade');
     expect(run.err).toContain(`To return to ${VERSION}: git -C ${fx.clone} checkout ${fx.cloneHeadBefore} && bun install`);
-    const errors = readFileSync(join(fx.home, '.gbrain', 'upgrade-errors.jsonl'), 'utf-8').trim().split('\n').map((l) => JSON.parse(l));
+    const errors = readFileSync(join(fx.home, '.tenxbrain', 'upgrade-errors.jsonl'), 'utf-8').trim().split('\n').map((l) => JSON.parse(l));
     expect(errors.at(-1)).toMatchObject({ phase: 'post-swap-smoke', from_version: VERSION, to_version: SHIM_NEW_VERSION });
-    expect(existsSync(join(fx.home, '.gbrain', 'just-upgraded-from'))).toBe(false);
+    expect(existsSync(join(fx.home, '.tenxbrain', 'just-upgraded-from'))).toBe(false);
   }, 120_000);
 });
 
 // ── 3. runPostUpgrade checkpoint (spawned — runApplyMigrations owns exit(0)) ──
 
 describe('runPostUpgrade — migration-ledger checkpoint (spawned)', () => {
-  test('advances .gbrain/migrations/completed.jsonl for the pending migration, then no-ops on re-run', async () => {
+  test('advances .tenxbrain/migrations/completed.jsonl for the pending migration, then no-ops on re-run', async () => {
     const fx = makeBase('post');
-    const dotG = join(fx.home, '.gbrain');
+    const dotG = join(fx.home, '.tenxbrain');
     writeFileSync(
       join(dotG, 'config.json'),
       JSON.stringify({ engine: 'pglite', database_path: join(dotG, 'db') }, null, 2) + '\n',
@@ -536,9 +536,9 @@ describe('runPostUpgrade — migration-ledger checkpoint (spawned)', () => {
       JSON.stringify({ last_upgrade: { from: '0.45.0', to: VERSION, ts: new Date().toISOString() } }) + '\n',
     );
 
-    const postUpgradeEnv: Record<string, string> = { GBRAIN_SKIP_REFERENCE_SWEEP: '1' };
+    const postUpgradeEnv: Record<string, string> = { TENX_SKIP_REFERENCE_SWEEP: '1' };
     // Snapshot fast-path (when the runner exports it) — pure accelerant.
-    if (process.env.GBRAIN_PGLITE_SNAPSHOT) postUpgradeEnv.GBRAIN_PGLITE_SNAPSHOT = process.env.GBRAIN_PGLITE_SNAPSHOT;
+    if (process.env.TENX_PGLITE_SNAPSHOT) postUpgradeEnv.TENX_PGLITE_SNAPSHOT = process.env.TENX_PGLITE_SNAPSHOT;
 
     assertExit0('initialize installed fixture schema', await spawnWithShims(fx,
       [CLI_PATH, 'init', '--migrate-only'], postUpgradeEnv));

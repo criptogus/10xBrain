@@ -4,7 +4,7 @@
 // refuses a dotted leaf with the exact JSON-form command.
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { loadConfigWithEngine, type GBrainConfig } from '../src/core/config.ts';
+import { loadConfigWithEngine, type TenxBrainConfig } from '../src/core/config.ts';
 import { _resetDbPlaneMergeMemoForTests, assertProviderChatOptionsSetValue } from '../src/core/config-db-merge.ts';
 import { buildGatewayConfig } from '../src/core/ai/build-gateway-config.ts';
 import { __setGenerateTextTransportForTests, chat, configureGateway, resetGateway } from '../src/core/ai/gateway.ts';
@@ -36,7 +36,7 @@ afterEach(() => {
 describe('DB-plane provider_chat_options merge', () => {
   test('a JSON object row per selector reaches the gateway request (batched read, real PGLite)', async () => {
     await engine.setConfig('provider_chat_options.anthropic:claude-sonnet-4-6', '{"thinking":{"type":"disabled"}}');
-    const merged = await loadConfigWithEngine(engine, { engine: 'pglite', chat_model: 'anthropic:claude-sonnet-4-6', anthropic_api_key: 'fake' } as GBrainConfig);
+    const merged = await loadConfigWithEngine(engine, { engine: 'pglite', chat_model: 'anthropic:claude-sonnet-4-6', anthropic_api_key: 'fake' } as TenxBrainConfig);
     expect(merged?.provider_chat_options?.['anthropic:claude-sonnet-4-6']).toEqual({ thinking: { type: 'disabled' } });
     let captured: Record<string, unknown> | undefined;
     __setGenerateTextTransportForTests(async (args: any) => {
@@ -49,7 +49,7 @@ describe('DB-plane provider_chat_options merge', () => {
   });
 
   test('the file plane wins per leaf; the DB fills siblings', async () => {
-    const base = { engine: 'pglite', provider_chat_options: { anthropic: { thinking: { type: 'enabled', budget_tokens: 1024 } } } } as GBrainConfig;
+    const base = { engine: 'pglite', provider_chat_options: { anthropic: { thinking: { type: 'enabled', budget_tokens: 1024 } } } } as TenxBrainConfig;
     const merged = await loadConfigWithEngine(fakeEngine({
       'provider_chat_options.anthropic': '{"thinking":{"type":"disabled"},"temperature":0.2}',
     }), base);
@@ -60,7 +60,7 @@ describe('DB-plane provider_chat_options merge', () => {
     const merged = await loadConfigWithEngine(fakeEngine({
       'provider_chat_options.anthropic': '{"__proto__":{"polluted":true},"thinking":{"constructor":{"x":1},"type":"disabled"}}',
       'provider_chat_options.__proto__': '{"polluted":true}',
-    }), { engine: 'pglite' } as GBrainConfig);
+    }), { engine: 'pglite' } as TenxBrainConfig);
     expect(merged?.provider_chat_options?.anthropic).toEqual({ thinking: { type: 'disabled' } });
     expect(Object.keys(merged?.provider_chat_options ?? {})).toEqual(['anthropic']);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
@@ -70,7 +70,7 @@ describe('DB-plane provider_chat_options merge', () => {
     const merged = await loadConfigWithEngine(fakeEngine({
       'provider_chat_options.deepseek:deepseek-v4.thinking.type': 'disabled',
       'provider_chat_options.openai:gpt-5.4.reasoningEffort': 'low',
-    }), { engine: 'pglite' } as GBrainConfig);
+    }), { engine: 'pglite' } as TenxBrainConfig);
     expect(merged?.provider_chat_options?.['deepseek:deepseek-v4']).toEqual({ thinking: { type: 'disabled' } });
     expect(merged?.provider_chat_options?.['openai:gpt-5.4']).toBeUndefined();
     expect(merged?.provider_chat_options?.['openai:gpt-5']).toBeUndefined();
@@ -85,7 +85,7 @@ describe('config set provider_chat_options validation', () => {
 
   test('a dotted leaf is refused with the exact JSON-form command', () => {
     expect(() => assertProviderChatOptionsSetValue('provider_chat_options.deepseek:deepseek-v4.thinking.type', 'disabled'))
-      .toThrow(`gbrain config set provider_chat_options.deepseek:deepseek-v4 '{"thinking":{"type":"disabled"}}'`);
+      .toThrow(`tenxbrain config set provider_chat_options.deepseek:deepseek-v4 '{"thinking":{"type":"disabled"}}'`);
   });
 
   test('a non-object value is refused', () => {

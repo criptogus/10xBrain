@@ -51,7 +51,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-followups-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-followups-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const OTHER = 'companies/acme-example';
@@ -105,7 +105,7 @@ async function residue(engine: BrainEngine, sourceId: string, slug: string | nul
 }
 const NONE = { retrieval_event_pages: 0, retrieval_event_links: 0, retrieval_feedback: 0, retrieval_weights: 0, context_volunteer_events: 0, mention_gazetteer_entries: 0 };
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const backends = testBackends();
   if (backends.includes('pglite')) { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite); }
   if (backends.includes('postgres')) {
@@ -120,7 +120,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe('#9068 an eval capture does not write a purged slug back', () => {
-  test('a deferred capture that lands after delete_page purge:true keeps only live slugs', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a deferred capture that lands after delete_page purge:true keeps only live slugs', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/alice-capture';
       await page(engine, 'default', slug);
@@ -188,7 +188,7 @@ const volunteerRows = async (engine: BrainEngine, slug: string, name: string) =>
   (await engine.executeRaw<{ slug: string }>('SELECT slug FROM context_volunteer_events WHERE slug = $1 OR strpos(rationale, $2) > 0 ORDER BY id', [slug, name])).map(r => r.slug);
 
 describe('#9068 a late volunteer-log write does not restore a purged page', () => {
-  test('a volunteer write built before delete_page purge:true and landing after it keeps only live pages', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a volunteer write built before delete_page purge:true and landing after it keeps only live pages', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/alice-late-volunteer', name = 'Alice Late Volunteer';
       const live = `notes/live-volunteer-${engine.kind}`;
@@ -225,7 +225,7 @@ describe('#9068 a late volunteer-log write does not restore a purged page', () =
 });
 
 describe('#9068 the batch hard delete scrubs what names the page', () => {
-  test('the connector delete (deletePages) scrubs the source\'s rows and leaves other sources and pages', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the connector delete (deletePages) scrubs the source\'s rows and leaves other sources and pages', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'notes/connector-item';
       for (const sourceId of ['default', 'source-b']) await traced(engine, sourceId, slug);
@@ -260,7 +260,7 @@ function session(dir: string, id: string, count: number): string {
 }
 
 describe('#9068 the transcript stale-part delete scrubs what names the part', () => {
-  test('a re-ingest that shrinks a split session deletes its stale parts with their rows', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a re-ingest that shrinks a split session deletes its stale parts with their rows', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const dir = mkdtempSync(join(home, 'sessions-')), id = `shrink-${engine.kind}`;
       const ingest = (path: string) => runTranscriptsIngest(engine, { paths: [path], sourceId: 'default', userPatternsPath: '/nonexistent-patterns.txt' });
@@ -281,7 +281,7 @@ describe('#9068 the transcript stale-part delete scrubs what names the part', ()
 });
 
 describe('#9068 removing a source scrubs every row that names its pages', () => {
-  test('unmanaged removeSource drops the source\'s rows and strips its slugs from eval candidates', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('unmanaged removeSource drops the source\'s rows and strips its slugs from eval candidates', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const gone = 'source-gone', slug = 'notes/gone-page';
       await traced(engine, gone, slug);
@@ -300,7 +300,7 @@ describe('#9068 removing a source scrubs every row that names its pages', () => 
     }
   }), 120_000);
 
-  test('a source re-created between the delete and its second scrub keeps its rows', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a source re-created between the delete and its second scrub keeps its rows', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const id = 'source-reused', slug = 'notes/reused-page', query = `reused ${randomUUID()}`;
       await traced(engine, id, slug);
@@ -321,9 +321,9 @@ describe('#9068 removing a source scrubs every row that names its pages', () => 
 
   test('the managed lifecycle remove does the same', async () => {
     for (const engine of engines) {
-      const lifecycleHome = mkdtempSync(join(tmpdir(), 'gbrain-purge-followups-managed-'));
+      const lifecycleHome = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-followups-managed-'));
       try {
-        await withEnv({ GBRAIN_HOME: lifecycleHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: lifecycleHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const managed = 'source-managed', slug = 'notes/managed-page', root = join(lifecycleHome, 'canonical');
           mkdirSync(root);
           await registerLocalWriter(engine, 'cli');

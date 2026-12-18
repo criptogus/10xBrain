@@ -1,5 +1,5 @@
 /**
- * #1525 — `gbrain autopilot status` must not START the daemon.
+ * #1525 — `tenxbrain autopilot status` must not START the daemon.
  *
  * Positional args were never validated: runAutopilot branched only on
  * --help/--install/--uninstall/--status flags, so the natural spellings
@@ -86,9 +86,9 @@ describe('resolveAutopilotPositionals (#1525)', () => {
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 
 async function runCli(cliArgs: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-pos-'));
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home };
-  delete env.GBRAIN_DATABASE_URL;
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-pos-'));
+  const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home };
+  delete env.TENX_DATABASE_URL;
   delete env.DATABASE_URL;
   const proc = Bun.spawn(['bun', '--no-env-file', 'run', 'src/cli.ts', 'autopilot', ...cliArgs], {
     cwd: REPO,

@@ -15,11 +15,11 @@
  *     sync_status carries the drain's own lines (the `[sync] managed catch-up`
  *     start line), the DrainReport and `next`; the line cursor never resends;
  *   - the Postgres ladder: `--no-delegate` bypasses it before the classifier,
- *     an unsupported flag / a non-serve owner / no socket / GBRAIN_SERVE_SYNC_IPC=0
+ *     an unsupported flag / a non-serve owner / no socket / TENX_SERVE_SYNC_IPC=0
  *     / an older serve (`unknown_kind`, `stale_serve`) each keep the CLI's own
  *     consumer with ONE actionable line, and a live serve runs the drain and
  *     hands back the SyncResult the in-process printers take, with
- *     `gbrain sync --source <id> --no-pull --json` admitted unchanged.
+ *     `tenxbrain sync --source <id> --no-pull --json` admitted unchanged.
  *
  * Marked .serial.test.ts: the runner is a module singleton
  * (__resetDelegatedSyncForTests) and the tests bind local sockets.
@@ -53,7 +53,7 @@ import type { SyncOpts } from '../src/commands/sync.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { VERSION } from '../src/version.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-handoff-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-handoff-'));
 const sources: string[] = [];
 let engine: BrainEngine;
 const SECRET = randomBytes(32).toString('hex');
@@ -105,7 +105,7 @@ async function serveSocket(handlers?: Partial<IpcHandlers>, secret = SECRET): Pr
 async function forgetCliRegistration(id: string): Promise<void> {
   await engine.executeRaw('DELETE FROM persistence_local_writers WHERE id=$1::uuid', [id]);
   const [brain] = await engine.executeRaw<{ brain_id: string }>('SELECT brain_id FROM persistence_brain WHERE singleton=1');
-  rmSync(join(home, '.gbrain', 'persistence', `${brain.brain_id}.cli.json`), { force: true });
+  rmSync(join(home, '.tenxbrain', 'persistence', `${brain.brain_id}.cli.json`), { force: true });
 }
 
 const serveRow = (over: Partial<ConsumerRow> = {}): ConsumerRow => ({
@@ -140,7 +140,7 @@ beforeAll(async () => {
 afterEach(() => { __resetDelegatedSyncForTests(); releaseStderr(); });
 afterAll(async () => {
   for (const server of servers) { try { server.close(); } catch { /* noop */ } }
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine);
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
@@ -150,7 +150,7 @@ afterAll(async () => {
 });
 
 describe('sync_start authorization hand-off (serve half)', () => {
-  test('the shared-secret lane still refuses a managed brain: the gate is a hand-off, not a lift', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the shared-secret lane still refuses a managed brain: the gate is a hand-off, not a lift', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const start = startDelegatedSync(engine, { sourceId: f.id, noPull: true, timeoutSeconds: 60 }, randomUUID());
     expect(start.ok).toBe(true);
@@ -160,7 +160,7 @@ describe('sync_start authorization hand-off (serve half)', () => {
     expect(done.managed).toBeUndefined();
   }), 120_000);
 
-  test('a registration that never existed is refused at sync_start with permission_denied and the envelope', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a registration that never existed is refused at sync_start with permission_denied and the envelope', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const start = await startDelegatedSync(engine, { sourceId: f.id, noPull: true, timeoutSeconds: 60 }, randomUUID(),
       { registration: { id: randomUUID(), credential: randomBytes(32).toString('hex'), lane: 'cli' } });
@@ -168,14 +168,14 @@ describe('sync_start authorization hand-off (serve half)', () => {
     expect(start.error).toBe('permission_denied');
     expect(start.refusal).toMatchObject({ error: 'permission_denied', code: 'permission_denied' });
     expect(typeof start.refusal!.message).toBe('string');
-    expect((start.refusal!.fix as { argv: string[] }).argv).toEqual(['gbrain', 'auth', 'local-writer', 'list', '--json']);
+    expect((start.refusal!.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'auth', 'local-writer', 'list', '--json']);
     // The slot is retained terminal (a token retry attaches to the refusal, never a duplicate run), and the status says error.
     const status = getDelegatedSyncStatus(start.jobId!);
     expect(status.state).toBe('error');
     expect(status.jobErrorEnvelope).toMatchObject({ error: 'permission_denied' });
   }), 120_000);
 
-  test('a revoked cli registration is refused with permission_denied', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a revoked cli registration is refused with permission_denied', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const local = await registerLocalWriter(engine, 'cli');
     expect(await revokeLocalWriter(engine, local.id)).toBe(true);
@@ -192,7 +192,7 @@ describe('sync_start authorization hand-off (serve half)', () => {
     }
   }), 120_000);
 
-  test('a stdio-principal registration is refused: by shape (lane stdio) and by lane mismatch (a stdio row presented as cli)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a stdio-principal registration is refused: by shape (lane stdio) and by lane mismatch (a stdio row presented as cli)', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const stdio = await registerLocalWriter(engine, 'stdio');
     const shaped = await startDelegatedSync(engine, { sourceId: f.id, noPull: true, timeoutSeconds: 60 }, randomUUID(),
@@ -205,7 +205,7 @@ describe('sync_start authorization hand-off (serve half)', () => {
     expect(forged.refusal).toMatchObject({ error: 'permission_denied' });
   }), 120_000);
 
-  test('a verified cli registration runs the managed drain inside the serve; sync_status carries its lines, the DrainReport and next', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a verified cli registration runs the managed drain inside the serve; sync_status carries its lines, the DrainReport and next', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(4);
     const local = await registerLocalWriter(engine, 'cli');
     const start = await startDelegatedSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, timeoutSeconds: 120 }, randomUUID(),
@@ -229,7 +229,7 @@ describe('sync_start authorization hand-off (serve half)', () => {
     expect(rows.map(r => r.principal_id)).toEqual([local.id]);
   }), 180_000);
 
-  test('#6712: an older CLI\'s retired field is dropped and its notice reaches that CLI as the first job line', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#6712: an older CLI\'s retired field is dropped and its notice reaches that CLI as the first job line', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const local = await registerLocalWriter(engine, 'cli');
     const start = await startDelegatedSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, explicitProcessing: ['noEmbed'], timeoutSeconds: 120 }, randomUUID(),
@@ -238,7 +238,7 @@ describe('sync_start authorization hand-off (serve half)', () => {
     const done = await waitTerminal(start.jobId!);
     expect(done.state).toBe('done');
     const first = done.lines?.[0]?.text ?? '';
-    expect(first).toStartWith('[gbrain notice]');
+    expect(first).toStartWith('[tenxbrain notice]');
     expect(first).toContain('`explicitProcessing`');
   }), 180_000);
 });
@@ -246,7 +246,7 @@ describe('sync_start authorization hand-off (serve half)', () => {
 describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', () => {
   const baseOpts = (sourceId: string): SyncOpts => ({ sourceId, noPull: true, noEmbed: true, drain: true });
 
-  test('--no-delegate and GBRAIN_SYNC_NO_DELEGATE=1 bypass the ladder before anything is probed', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('--no-delegate and TENX_SYNC_NO_DELEGATE=1 bypass the ladder before anything is probed', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     let probed = 0;
     const d = { ...deps({}), probe: async () => { probed++; return serveRow(); } };
@@ -255,11 +255,11 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     // #6543: the opt-out makes this process a full consumer even under persistence.single_consumer.
     expect(ownConsumerForcedReason()).toBe('opted_out');
     resetOwnConsumerForTest();
-    expect(await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), { ...d, env: { GBRAIN_SYNC_NO_DELEGATE: '1' } })).toEqual({ kind: 'own_consumer', reason: 'opted_out', line: null });
+    expect(await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), { ...d, env: { TENX_SYNC_NO_DELEGATE: '1' } })).toEqual({ kind: 'own_consumer', reason: 'opted_out', line: null });
     expect(probed).toBe(0);
   }), 120_000);
 
-  test('no live owner, or a non-serve owner, keeps the CLI\'s own consumer (one line names a non-serve owner)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('no live owner, or a non-serve owner, keeps the CLI\'s own consumer (one line names a non-serve owner)', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     captureStderr();
     expect(await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), deps({ row: null }))).toEqual({ kind: 'own_consumer', reason: 'no_owner', line: null });
@@ -270,27 +270,27 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(captured.filter(l => l.includes('PID 777'))).toHaveLength(1);
   }), 120_000);
 
-  test('an unsupported flag, the kill switch and a missing socket each fall back with one actionable line, never a refusal', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an unsupported flag, the kill switch and a missing socket each fall back with one actionable line, never a refusal', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     resetOwnConsumerForTest();
     captureStderr();
     const flag = await maybeDelegateManagedSyncToServe(engine, ['--exclude', 'x'], baseOpts(f.id), deps({ sock: await serveSocket() }));
-    const kill = await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), { ...deps({ sock: await serveSocket() }), env: { GBRAIN_SERVE_SYNC_IPC: '0' } });
+    const kill = await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), { ...deps({ sock: await serveSocket() }), env: { TENX_SERVE_SYNC_IPC: '0' } });
     const noSock = await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), deps({ sock: null }));
     releaseStderr();
     expect(flag).toMatchObject({ kind: 'own_consumer', reason: 'unsupported_flag' });
     expect(flag.kind === 'own_consumer' && flag.line).toMatch(/`--exclude` isn't supported through serve-delegated sync; this run does not delegate to the serve \(PID 4242\): it admits its own writes, and with persistence.single_consumer on the serve's consumer publishes them/);
     expect(kill).toMatchObject({ kind: 'own_consumer', reason: 'kill_switch' });
-    expect(kill.kind === 'own_consumer' && kill.line).toMatch(/GBRAIN_SERVE_SYNC_IPC=0.*does not delegate to the serve \(PID 4242\)/);
+    expect(kill.kind === 'own_consumer' && kill.line).toMatch(/TENX_SERVE_SYNC_IPC=0.*does not delegate to the serve \(PID 4242\)/);
     expect(kill.kind === 'own_consumer' && kill.line).not.toContain('own consumer beside');
     expect(noSock).toMatchObject({ kind: 'own_consumer', reason: 'no_socket' });
-    expect(noSock.kind === 'own_consumer' && noSock.line).toMatch(/exposes no sync IPC socket.*Restart that serve on this gbrain version/);
+    expect(noSock.kind === 'own_consumer' && noSock.line).toMatch(/exposes no sync IPC socket.*Restart that serve on this tenxbrain version/);
     expect(captured).toHaveLength(3);
     // #6543: none of these rungs forces this process's own consumer beside the serve.
     expect(ownConsumerForcedReason()).toBeNull();
   }), 120_000);
 
-  test('a serve already on this gbrain version is never told to restart on this version; an older one still is', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a serve already on this tenxbrain version is never told to restart on this version; an older one still is', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const dead = join(home, `dead-${randomUUID().slice(0, 8)}.sock`);
     writeFileSync(dead, '');
@@ -304,15 +304,15 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     resetOwnConsumerForTest();
     for (const outcome of [noSock, silent]) {
       const line = outcome.kind === 'own_consumer' ? outcome.line ?? '' : '';
-      expect(line).not.toMatch(/[Rr]estart that serve on this gbrain version/);
-      expect(line).toContain(`already runs this gbrain version (v${VERSION})`);
+      expect(line).not.toMatch(/[Rr]estart that serve on this tenxbrain version/);
+      expect(line).toContain(`already runs this tenxbrain version (v${VERSION})`);
     }
-    expect(noSock.kind === 'own_consumer' && noSock.line).toMatch(/GBRAIN_SERVE_SYNC_IPC=0/);
+    expect(noSock.kind === 'own_consumer' && noSock.line).toMatch(/TENX_SERVE_SYNC_IPC=0/);
     expect(silent.kind === 'own_consumer' && silent.line).toMatch(/not answering its IPC socket.*may be wedged/);
-    expect(older.kind === 'own_consumer' && older.line).toMatch(/Restart that serve on this gbrain version/);
+    expect(older.kind === 'own_consumer' && older.line).toMatch(/Restart that serve on this tenxbrain version/);
   }), 120_000);
 
-  test('#7167: a dry run that is not delegated says it previews in this process and writes nothing, and never forces a consumer of its own', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#7167: a dry run that is not delegated says it previews in this process and writes nothing, and never forces a consumer of its own', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const dead = join(home, `dead-${randomUUID().slice(0, 8)}.sock`);
     writeFileSync(dead, '');
@@ -332,7 +332,7 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(ownConsumerForcedReason()).toBeNull();
   }), 120_000);
 
-  test('#6543: a serve whose IPC socket does not answer cannot take the run, so this process consumes itself (forced past single_consumer)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#6543: a serve whose IPC socket does not answer cannot take the run, so this process consumes itself (forced past single_consumer)', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const dead = join(home, `dead-${randomUUID().slice(0, 8)}.sock`);
     writeFileSync(dead, '');
@@ -346,11 +346,11 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     resetOwnConsumerForTest();
   }), 120_000);
 
-  test('skew (T1c): a stale serve without the protocol echo forces this process\'s own consumer; a current serve answering unsupported_kind (kinds absent or disabled) falls back without forcing', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('skew (T1c): a stale serve without the protocol echo forces this process\'s own consumer; a current serve answering unsupported_kind (kinds absent or disabled) falls back without forcing', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     // A pre-delegation serve answers `unknown_kind:sync_start` without a protocol echo → stale_serve (degraded) on the client.
     const legacy = await serveSocket({ sync_start: (() => ({ ok: false, error: 'unknown_kind:sync_start' })) as unknown as IpcHandlers['sync_start'] });
-    // A serve of this family without the sync kinds, or with them disabled (GBRAIN_SERVE_SYNC_IPC=0 on the serve) → `unsupported_kind` with the echo.
+    // A serve of this family without the sync kinds, or with them disabled (TENX_SERVE_SYNC_IPC=0 on the serve) → `unsupported_kind` with the echo.
     const absent = await serveSocket({ sync_start: undefined, sync_status: undefined, sync_abort: undefined });
     const disabled = await serveSocket({ sync_start: () => ({ ok: false, protocol: 2, error: 'unsupported_kind' }) });
     resetOwnConsumerForTest();
@@ -378,7 +378,7 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(n).toBe(0);
   }), 120_000);
 
-  test('#10537: a serve on an older build than this CLI is never handed the run: one line names both builds and the restart, and this process consumes itself', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#10537: a serve on an older build than this CLI is never handed the run: one line names both builds and the restart, and this process consumes itself', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const starts: string[] = [];
     const sock = await serveSocket({ sync_start: (req) => { starts.push(req.clientToken); return { ok: false, protocol: 2 as const, error: 'busy' }; } });
@@ -389,9 +389,9 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(starts).toEqual([]);
     expect(older).toMatchObject({ kind: 'own_consumer', reason: 'build_skew' });
     const line = older.kind === 'own_consumer' ? older.line ?? '' : '';
-    expect(line).toContain(`the running gbrain serve is v0.0.1.0 and this CLI is v${VERSION}`);
+    expect(line).toContain(`the running tenxbrain serve is v0.0.1.0 and this CLI is v${VERSION}`);
     expect(line).toContain('this run uses its own consumer beside the serve (PID 4242)');
-    expect(line).toContain('gbrain upgrade --restart-only');
+    expect(line).toContain('tenxbrain upgrade --restart-only');
     expect(captured).toEqual([line]);
     expect(ownConsumerForcedReason()).toBe('build_skew');
     resetOwnConsumerForTest();
@@ -405,14 +405,14 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(ownConsumerForcedReason()).toBeNull();
   }), 120_000);
 
-  test('#10537: a run that fails inside the serve on a missing export throws serve_build_skew naming both builds, the restart and GBRAIN_SYNC_NO_DELEGATE=1; any other failure is unchanged', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#10537: a run that fails inside the serve on a missing export throws serve_build_skew naming both builds, the restart and TENX_SYNC_NO_DELEGATE=1; any other failure is unchanged', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const failingServe = (message: string) => serveSocket({
       sync_start: () => ({ ok: true, protocol: 2 as const, jobId: 'job-10537' }),
       sync_status: () => ({ ok: true, protocol: 2 as const, state: 'error' as const, managed: true, lines: [],
         jobErrorEnvelope: { error: 'internal_error', code: 'internal_error', message, contract_version: 1 } }),
     });
-    const stale = "Export named 'hostIdFor' not found in module '/home/alice-example/.bun/install/global/node_modules/gbrain/src/core/persistence/identity.ts'.";
+    const stale = "Export named 'hostIdFor' not found in module '/home/alice-example/.bun/install/global/node_modules/tenxbrain/src/core/persistence/identity.ts'.";
     captureStderr();
     const skew = await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), deps({ sock: await failingServe(stale) })).catch(e => e);
     const other = await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), deps({ sock: await failingServe('disk full') })).catch(e => e);
@@ -420,18 +420,18 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(skew).toBeInstanceOf(OperationError);
     const json = (skew as OperationError).toJSON();
     expect(json.error).toBe('serve_build_skew');
-    expect(json.message).toContain('the running gbrain serve (PID 4242, vtest)');
+    expect(json.message).toContain('the running tenxbrain serve (PID 4242, vtest)');
     expect(json.message).toContain(`this CLI is v${VERSION}`);
     expect(json.message).toContain(stale);
-    expect(json.suggestion).toContain('gbrain upgrade --restart-only');
+    expect(json.suggestion).toContain('tenxbrain upgrade --restart-only');
     // The human renderer prints the fix's command instead of the suggestion, so the workaround rides in the message.
-    expect(json.message).toContain('GBRAIN_SYNC_NO_DELEGATE=1');
-    expect((skew as OperationError).fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'upgrade', '--restart-only'] });
+    expect(json.message).toContain('TENX_SYNC_NO_DELEGATE=1');
+    expect((skew as OperationError).fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'upgrade', '--restart-only'] });
     expect(other).toBeInstanceOf(OperationError);
     expect((other as OperationError).toJSON()).toMatchObject({ error: 'internal_error', message: 'disk full' });
   }), 120_000);
 
-  test('#6696 (A5): the CLI sends origin interactive in the delegation payload', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#6696 (A5): the CLI sends origin interactive in the delegation payload', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const origins: unknown[] = [];
     captureStderr();
@@ -444,7 +444,7 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(result).toMatchObject({ kind: 'own_consumer', reason: 'serve_refused' });
   }), 120_000);
 
-  test('a wrong IPC secret (unauthorized) falls back; the serve bound to another source (source_mismatch) falls back', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a wrong IPC secret (unauthorized) falls back; the serve bound to another source (source_mismatch) falls back', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     captureStderr();
     const unauthorized = await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), deps({ sock: await serveSocket(), secret: randomBytes(32).toString('hex') }));
@@ -456,7 +456,7 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(mismatch.kind === 'own_consumer' && mismatch.line).toMatch(/bound to a different source/);
   }), 120_000);
 
-  test('the hand-off refusal is terminal: a revoked CLI registration throws the permission_denied OperationError the in-process path throws', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the hand-off refusal is terminal: a revoked CLI registration throws the permission_denied OperationError the in-process path throws', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const local = await registerLocalWriter(engine, 'cli');
     await revokeLocalWriter(engine, local.id);
@@ -473,10 +473,10 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     }
   }), 120_000);
 
-  test('a refusal the serve answers (its verification lost the race with a revocation) is rethrown with the envelope\'s code, reason and fix', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a refusal the serve answers (its verification lost the race with a revocation) is rethrown with the envelope\'s code, reason and fix', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(1);
     const refusal = { error: 'permission_denied', code: 'permission_denied', message: 'Local writer registration is unavailable or revoked.', suggestion: 'Review it.',
-      reason: 'trusted_cli_required', why: 'The row was revoked.', fix: { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists registrations.' }, contract_version: 1 };
+      reason: 'trusted_cli_required', why: 'The row was revoked.', fix: { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists registrations.' }, contract_version: 1 };
     const sock = await serveSocket({ sync_start: () => ({ ok: false, protocol: 2, error: 'permission_denied', refusal }) });
     captureStderr();
     const thrown = await maybeDelegateManagedSyncToServe(engine, [], baseOpts(f.id), deps({ sock })).catch(e => e);
@@ -486,7 +486,7 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect((thrown as OperationError).fix?.argv).toEqual(refusal.fix.argv);
   }), 120_000);
 
-  test('`gbrain sync --source <id> --no-pull --json` delegates unchanged: the serve drains, the CLI prints the drain\'s lines and gets the SyncResult back', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('`tenxbrain sync --source <id> --no-pull --json` delegates unchanged: the serve drains, the CLI prints the drain\'s lines and gets the SyncResult back', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(5);
     const sock = await serveSocket();
     captureStderr();
@@ -508,7 +508,7 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     expect(rows.map(r => r.principal_id)).toEqual([local.id]);
   }), 180_000);
 
-  test('#6543 C1: `gbrain sync --source <id>` without --no-pull on a managed brain delegates with --no-pull implied and the serve drains it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('#6543 C1: `tenxbrain sync --source <id>` without --no-pull on a managed brain delegates with --no-pull implied and the serve drains it', async () => withEnv({ TENX_HOME: home }, async () => {
     const f = await fixture(2);
     const sock = await serveSocket();
     const flags = { noPull: false, dryRun: false };
@@ -516,7 +516,7 @@ describe('maybeDelegateManagedSyncToServe (the Postgres ladder, client half)', (
     await implyManagedNoPull(engine, flags, f.id);
     const outcome = await maybeDelegateManagedSyncToServe(engine, ['--source', f.id, '--json'], { ...baseOpts(f.id), noPull: flags.noPull, noEmbed: undefined }, deps({ sock }));
     releaseStderr();
-    expect(captured.some(l => l.includes('--no-pull is implied') && l.includes(`gbrain sources refresh ${f.id}`))).toBe(true);
+    expect(captured.some(l => l.includes('--no-pull is implied') && l.includes(`tenxbrain sources refresh ${f.id}`))).toBe(true);
     expect(outcome.kind).toBe('delegated');
     if (outcome.kind !== 'delegated') throw new Error('unreachable');
     expect(outcome.result).toMatchObject({ status: 'first_sync', added: 2 });

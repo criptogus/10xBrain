@@ -14,7 +14,7 @@ import { hostFix, invalidParam, paramUse } from './op-fix.ts';
 import { hookSessionCwd } from '../session-cwd.ts';
 
 // v0.41.18.0 (A7 + T16, codex finding #5): MCP op for federated / thin-client
-// brain installs to drive `gbrain onboard --auto` over MCP. Admin scope
+// brain installs to drive `tenxbrain onboard --auto` over MCP. Admin scope
 // (NOT localOnly) so remote agents authenticated via OAuth can probe
 // brain health + submit auto-eligible remediation handlers.
 //
@@ -180,7 +180,7 @@ const run_skillopt: Operation = {
       if (!allowed.includes(skillName)) {
         throw opError('permission_denied', `run_skillopt: skill '${skillName}' is not in skillopt.allowed_skills allowlist (default deny-all for remote callers)`,
           `Remote callers can optimize only skills the brain host's operator allow-lists (skillopt.allowed_skills, deny-all by default); ask them to add '${skillName}', or have the host run the optimizer itself.`,
-          { fix: hostFix(ctx, ['gbrain', 'skillopt', skillName], 'Runs the optimizer on the brain host, where no remote allowlist applies.', { consent: ['paid'] }) });
+          { fix: hostFix(ctx, ['tenxbrain', 'skillopt', skillName], 'Runs the optimizer on the brain host, where no remote allowlist applies.', { consent: ['paid'] }) });
       }
     }
     const maxCostUsd = p.max_cost_usd;
@@ -222,7 +222,7 @@ const run_skillopt: Operation = {
       : autoDetectSkillsDirReadOnly(hookSessionCwd()).dir;
     if (!skillsDir) {
       throw opError('config_error', 'run_skillopt: skills directory not found',
-        'The brain host has no skills directory to optimize. Run `gbrain doctor --json` on the host; it reports where gbrain looks for skills.');
+        'The brain host has no skills directory to optimize. Run `tenxbrain doctor --json` on the host; it reports where tenxbrain looks for skills.');
     }
     const models = await resolveSkillOptModels(ctx.engine);
     const skillName = p.skill_name as string;

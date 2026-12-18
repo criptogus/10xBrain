@@ -1,5 +1,5 @@
 //! The measured workload. One `Run` owns the store, runs the metrics in a fixed order and builds
-//! the `gbrain-bakeoff-result/1` JSON. A metric that cannot be measured, or a store that cannot
+//! the `tenxbrain-bakeoff-result/1` JSON. A metric that cannot be measured, or a store that cannot
 //! meet a requirement, is reported as a result (an `error` field or a failed check), never a crash.
 
 use crate::children::*;

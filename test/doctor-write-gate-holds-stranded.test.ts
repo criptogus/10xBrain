@@ -97,9 +97,9 @@ for (const backend of testBackends()) {
       const check = await run({ engine, entryDeadlineAt: Date.now() - 1 });
       expect(check.status).toBe('warn');
       expect(check.message).toContain('only detects and changes nothing');
-      expect(check.message).toContain('gbrain trust review');
+      expect(check.message).toContain('tenxbrain trust review');
       expect(check.message).not.toMatch(/does not fix|restores the quarantine|holds following a page id|renamed page/);
-      expect(check.fix).toMatchObject({ argv: ['gbrain', 'trust', 'review'], consent: [], actor: 'agent' });
+      expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'trust', 'review'], consent: [], actor: 'agent' });
     });
 
     test('a displaced alias with the old slug soft-deleted is still protected: the rename history leads to the live page', async () => {
@@ -148,7 +148,7 @@ for (const backend of testBackends()) {
       expect(check.severity).toBe('info');
       expect(details(check)).toMatchObject({ complete: true, stranded: { page_deleted: 0, no_page: 1 } });
       expect(details(check).items[0]).toMatchObject({ class: 'no_page' });
-      expect(check.fix).toMatchObject({ argv: ['gbrain', 'trust', 'review'] });
+      expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'trust', 'review'] });
     });
 
     test('a protected renamed hold beside an informational one is not counted; the informational one is', async () => {

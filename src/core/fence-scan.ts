@@ -21,11 +21,11 @@
  * Maximum code fences extracted from a single markdown page. Fence-bomb DOS
  * defense — a malicious markdown file with 10K ```ts blocks could generate
  * 10K chunks × embedding API calls. Override per-page via the
- * `GBRAIN_MAX_FENCES_PER_PAGE` env var if docs-heavy brains legitimately
+ * `TENX_MAX_FENCES_PER_PAGE` env var if docs-heavy brains legitimately
  * exceed 100 fences on a single page.
  */
 export const MAX_FENCES_PER_PAGE = Number.parseInt(
-  process.env.GBRAIN_MAX_FENCES_PER_PAGE || '100',
+  process.env.TENX_MAX_FENCES_PER_PAGE || '100',
   10,
 );
 

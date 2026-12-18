@@ -55,7 +55,7 @@ function pool(max: number, inflightTimeout: number | null, stucks: unknown[], ex
     prepare: false,
     onnotice: () => {},
     // No server-side statement_timeout on these connections: the watchdog is the only bound.
-    connection: { application_name: `gbrain-6383-stuck-${Math.random().toString(36).slice(2)}` },
+    connection: { application_name: `tenxbrain-6383-stuck-${Math.random().toString(36).slice(2)}` },
     inflight_timeout: inflightTimeout,
     onstuck: (info: unknown) => { stucks.push(info); },
     ...extra,
@@ -240,13 +240,13 @@ describe.skipIf(!url)('#6383 in-flight watchdog and live pool numbers', () => {
 
   test('engine: a stuck connection is counted once, logged as one pg_connection_stuck line, and seen by getPoolDiagnostics', async () => {
     assertSafeE2eDatabaseUrl(url!);
-    const previous = { grace: process.env.GBRAIN_PG_STUCK_GRACE_MS, timeout: process.env.GBRAIN_STATEMENT_TIMEOUT };
+    const previous = { grace: process.env.TENX_PG_STUCK_GRACE_MS, timeout: process.env.TENX_STATEMENT_TIMEOUT };
     // Budget = statement_timeout (500 ms) + grace (500 ms) = 1 s. The session below lifts its own server-side
     // statement_timeout first, so the sleep is only ever ended by the watchdog. It lifts it inside a DO body, which
     // the driver does not read (as a pooler that never applies the timeout would leave it): since #6543 a lift the
     // driver reads (`SET statement_timeout = 0`) also lifts the watchdog for that connection.
-    process.env.GBRAIN_STATEMENT_TIMEOUT = '500ms';
-    process.env.GBRAIN_PG_STUCK_GRACE_MS = '500';
+    process.env.TENX_STATEMENT_TIMEOUT = '500ms';
+    process.env.TENX_PG_STUCK_GRACE_MS = '500';
     const engine = new PostgresEngine();
     const warn = spyOn(console, 'warn').mockImplementation(() => {});
     try {
@@ -271,8 +271,8 @@ describe.skipIf(!url)('#6383 in-flight watchdog and live pool numbers', () => {
     } finally {
       warn.mockRestore();
       await engine.disconnect();
-      if (previous.grace === undefined) delete process.env.GBRAIN_PG_STUCK_GRACE_MS; else process.env.GBRAIN_PG_STUCK_GRACE_MS = previous.grace;
-      if (previous.timeout === undefined) delete process.env.GBRAIN_STATEMENT_TIMEOUT; else process.env.GBRAIN_STATEMENT_TIMEOUT = previous.timeout;
+      if (previous.grace === undefined) delete process.env.TENX_PG_STUCK_GRACE_MS; else process.env.TENX_PG_STUCK_GRACE_MS = previous.grace;
+      if (previous.timeout === undefined) delete process.env.TENX_STATEMENT_TIMEOUT; else process.env.TENX_STATEMENT_TIMEOUT = previous.timeout;
     }
   });
 });

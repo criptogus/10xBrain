@@ -105,7 +105,7 @@ describe('classic file writers keep the bytes, the stored facts and the row numb
     await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [brainDir]);
   });
 
-  test('a fence append refuses typed, writes no .tmp, inserts nothing and leaves the file as it was', () => withEnv({ GBRAIN_HOME: brainDir }, async () => {
+  test('a fence append refuses typed, writes no .tmp, inserts nothing and leaves the file as it was', () => withEnv({ TENX_HOME: brainDir }, async () => {
     const slug = 'people/alice-example';
     writeMd(slug, MALFORMED);
     const result = await writeFactsToFence(engine, target(slug), [input('Alice lives in Paris')]);
@@ -118,7 +118,7 @@ describe('classic file writers keep the bytes, the stored facts and the row numb
     expect(await factRows(slug)).toEqual([]);
   }));
 
-  test('an unsupported header column refuses the append instead of rewriting the header without its cells', () => withEnv({ GBRAIN_HOME: brainDir }, async () => {
+  test('an unsupported header column refuses the append instead of rewriting the header without its cells', () => withEnv({ TENX_HOME: brainDir }, async () => {
     const slug = 'people/alice-example';
     writeMd(slug, EVENT_TYPED);
     const result = await writeFactsToFence(engine, target(slug), [input('Alice lives in Paris')]);
@@ -126,7 +126,7 @@ describe('classic file writers keep the bytes, the stored facts and the row numb
     expect(readFileSync(file(slug), 'utf8')).toBe(EVENT_TYPED);
   }));
 
-  test('remember (writeSingleFact) fails instead of deleting the malformed row', () => withEnv({ GBRAIN_HOME: brainDir }, async () => {
+  test('remember (writeSingleFact) fails instead of deleting the malformed row', () => withEnv({ TENX_HOME: brainDir }, async () => {
     const slug = 'people/alice-example';
     await engine.putPage(slug, { type: 'person', title: 'Alice', compiled_truth: '# Alice', timeline: '', frontmatter: {} });
     writeMd(slug, MALFORMED);
@@ -136,7 +136,7 @@ describe('classic file writers keep the bytes, the stored facts and the row numb
     expect(await factRows(slug)).toEqual([]);
   }));
 
-  test('the facts backstop counts a group held on a fence that does not parse (fence_refused)', () => withEnv({ GBRAIN_HOME: brainDir }, async () => {
+  test('the facts backstop counts a group held on a fence that does not parse (fence_refused)', () => withEnv({ TENX_HOME: brainDir }, async () => {
     const slug = 'people/alice-example';
     await engine.putPage(slug, { type: 'person', title: 'Alice', compiled_truth: '# Alice', timeline: '', frontmatter: {} });
     writeMd(slug, MALFORMED);
@@ -152,7 +152,7 @@ describe('classic file writers keep the bytes, the stored facts and the row numb
     expect(await factRows(slug)).toEqual([]);
   }));
 
-  test('forget expires the fact in the database and leaves a fence it cannot re-render as it was', () => withEnv({ GBRAIN_HOME: brainDir }, async () => {
+  test('forget expires the fact in the database and leaves a fence it cannot re-render as it was', () => withEnv({ TENX_HOME: brainDir }, async () => {
     const slug = 'people/alice-example';
     writeMd(slug, page('Alice', facts(GOOD)));
     const first = await writeFactsToFence(engine, target(slug), [input('Alice lives in Paris')]);
@@ -166,7 +166,7 @@ describe('classic file writers keep the bytes, the stored facts and the row numb
     expect((await factRows(slug)).map(r => [r.row_num, r.expired_at !== null])).toEqual([[2, true]]);
   }));
 
-  test('phantom redirect: a canonical fence that does not parse moves nothing', () => withEnv({ GBRAIN_HOME: brainDir, GBRAIN_AUDIT_DIR: join(brainDir, 'audit') }, async () => {
+  test('phantom redirect: a canonical fence that does not parse moves nothing', () => withEnv({ TENX_HOME: brainDir, TENX_AUDIT_DIR: join(brainDir, 'audit') }, async () => {
     await engine.putPage('people/alice-example', { type: 'person', title: 'alice-example', compiled_truth: '# alice-example', timeline: '', frontmatter: {} });
     writeMd('people/alice-example', MALFORMED);
     const phantomBody = `# alice\n\n## Facts\n\n${facts('| 1 | Founded Acme | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |')}\n`;
@@ -179,7 +179,7 @@ describe('classic file writers keep the bytes, the stored facts and the row numb
     expect(await engine.getPage('alice', { sourceId: 'default' })).not.toBeNull();
   }));
 
-  test('phantom redirect: a phantom whose own fence does not parse is drift, not deleted', () => withEnv({ GBRAIN_HOME: brainDir, GBRAIN_AUDIT_DIR: join(brainDir, 'audit') }, async () => {
+  test('phantom redirect: a phantom whose own fence does not parse is drift, not deleted', () => withEnv({ TENX_HOME: brainDir, TENX_AUDIT_DIR: join(brainDir, 'audit') }, async () => {
     await engine.putPage('people/alice-example', { type: 'person', title: 'alice-example', compiled_truth: '# alice-example', timeline: '', frontmatter: {} });
     writeMd('people/alice-example', '# alice-example\n');
     const phantomBody = `# alice\n\n## Facts\n\n${facts(GOOD, BAD)}\n`;
@@ -210,10 +210,10 @@ describe('coordinated writers refuse typed and keep the stored page', () => {
   }
   const stored = async (slug: string) => (await engine.getPage(slug, { sourceId: 'default' }))!.compiled_truth;
 
-  beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }), 120_000);
+  beforeAll(async () => withEnv({ TENX_HOME: home }, async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }), 120_000);
   afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-  test('remember on an entity whose fence has an unsupported column refuses typed and changes nothing', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('remember on an entity whose fence has an unsupported column refuses typed and changes nothing', () => withEnv({ TENX_HOME: home }, async () => {
     const slug = 'people/remember-event-type';
     const body = `# Seed\n\nSynthetic prose.\n\n${FB}\n${EVENT_HEADER}\n${EVENT_ROW}\n${FE}\n`;
     await store(slug, body);
@@ -224,7 +224,7 @@ describe('coordinated writers refuse typed and keep the stored page', () => {
     expect(await engine.executeRaw("SELECT 1 FROM facts WHERE fact='Should not be saved'")).toEqual([]);
   }));
 
-  test('remember on an entity whose fence has a malformed row refuses typed and keeps the row', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('remember on an entity whose fence has a malformed row refuses typed and keeps the row', () => withEnv({ TENX_HOME: home }, async () => {
     const slug = 'people/remember-malformed';
     const body = `# Seed\n\nSynthetic prose.\n\n${facts(GOOD, BAD)}\n`;
     await store(slug, body);
@@ -233,7 +233,7 @@ describe('coordinated writers refuse typed and keep the stored page', () => {
     expect(await stored(slug)).toBe(body);
   }));
 
-  test('remember linking a fact saved without an entity refuses typed and keeps a malformed memory/unattributed row', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('remember linking a fact saved without an entity refuses typed and keeps a malformed memory/unattributed row', () => withEnv({ TENX_HOME: home }, async () => {
     const entity = 'people/linker-example';
     const claim = 'Keeps a rooftop beehive retirezq7';
     await op('put_page').handler(ctx(), { slug: entity, content: page('Linker', 'No facts yet.') });
@@ -250,7 +250,7 @@ describe('coordinated writers refuse typed and keep the stored page', () => {
     expect(await engine.executeRaw('SELECT expired_at FROM facts WHERE id=$1', [Number(unlinked.id)])).toEqual([{ expired_at: null }]);
   }));
 
-  test('managed phantom redirect: a fence that does not parse on either side is drift and both pages stay as they were', () => withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: join(home, 'audit') }, async () => {
+  test('managed phantom redirect: a fence that does not parse on either side is drift and both pages stay as they were', () => withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: join(home, 'audit') }, async () => {
     const cleanCanonical = `# Seed\n\nSynthetic prose.\n\n${facts(GOOD)}\n`;
     const brokenCanonical = `# Seed\n\nSynthetic prose.\n\n${facts(GOOD, BAD)}\n`;
     for (const [phantomSlug, canonicalBody, phantomBody] of [
@@ -269,7 +269,7 @@ describe('coordinated writers refuse typed and keep the stored page', () => {
     }
   }));
 
-  test('managed fact publication (writeFactsToFence on a managed brain) refuses typed and keeps the stored page', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('managed fact publication (writeFactsToFence on a managed brain) refuses typed and keeps the stored page', () => withEnv({ TENX_HOME: home }, async () => {
     const slug = 'people/managed-event-type';
     const body = `# Seed\n\nSynthetic prose.\n\n${FB}\n${EVENT_HEADER}\n${EVENT_ROW}\n${FE}\n`;
     await store(slug, body);

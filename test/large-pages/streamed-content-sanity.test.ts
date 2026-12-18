@@ -28,7 +28,7 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
   await engine.setConfig('pages.segmented_storage', 'on');
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-streamed-sanity-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-streamed-sanity-'));
 }, 120_000);
 
 afterAll(async () => {

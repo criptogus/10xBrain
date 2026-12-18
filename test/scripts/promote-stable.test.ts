@@ -30,7 +30,7 @@ import { RECORD_MAX_BYTES } from '../../src/core/stable-channel.ts';
 import { parseStableRecord } from '../../src/core/stable-channel.ts';
 
 const ROOT = join(import.meta.dir, '..', '..');
-const REPO = 'garrytan/gbrain';
+const REPO = 'garrytan/tenxbrain';
 const RUN_URL = `https://github.com/${REPO}/actions/runs/123456`;
 const SOAK = '.github/workflows/soak.yml';
 const sha = (c: string) => c.repeat(40);
@@ -222,8 +222,8 @@ describe('soak run URL parsing', () => {
   });
 
   test('refuses a run of another repository and anything that is not a run URL', () => {
-    refused(() => parseRunUrl('https://github.com/acme-example/gbrain/actions/runs/123456', REPO), /run of acme-example\/gbrain, not garrytan\/gbrain/);
-    for (const junk of ['', 'not a url', 'http://github.com/garrytan/gbrain/actions/runs/1', `${RUN_URL}/job/9`, 'https://github.com/garrytan/gbrain/actions/runs/abc', `${RUN_URL}?x=1`, 'https://example.com/garrytan/gbrain/actions/runs/1']) {
+    refused(() => parseRunUrl('https://github.com/acme-example/tenxbrain/actions/runs/123456', REPO), /run of acme-example\/tenxbrain, not garrytan\/tenxbrain/);
+    for (const junk of ['', 'not a url', 'http://github.com/garrytan/tenxbrain/actions/runs/1', `${RUN_URL}/job/9`, 'https://github.com/garrytan/tenxbrain/actions/runs/abc', `${RUN_URL}?x=1`, 'https://example.com/garrytan/tenxbrain/actions/runs/1']) {
       refused(() => parseRunUrl(junk, REPO), /is not a GitHub Actions run URL/);
     }
   });
@@ -287,7 +287,7 @@ describe('tag message and summary', () => {
 
   test('renders the exact key: value body', () => {
     expect(renderTagMessage(fields)).toBe([
-      'gbrain stable channel: v0.60.361.0',
+      'tenxbrain stable channel: v0.60.361.0',
       '',
       'version: 0.60.361.0',
       `commit: ${sha('b')}`,
@@ -589,7 +589,7 @@ describe('promote against real git', () => {
       expect(git(work, 'cat-file', '-t', 'refs/tags/stable')).toBe('tag');
       expect(git(work, 'cat-file', '-t', 'refs/tags/stable-v1.0.1')).toBe('tag');
       const body = git(work, 'for-each-ref', '--format=%(contents)', 'refs/tags/stable');
-      expect(body).toContain('gbrain stable channel: v1.0.1\n\nversion: 1.0.1\n');
+      expect(body).toContain('tenxbrain stable channel: v1.0.1\n\nversion: 1.0.1\n');
       expect(body).toContain('previous: 1.0.0\nrollback: false\nreason: -');
       const remote = git(work, 'ls-remote', '--tags', origin);
       expect(remote).toContain('refs/tags/stable-v1.0.0');
@@ -766,7 +766,7 @@ describe('promote: the upgrade matrix run (stability plan 3a)', () => {
   const HARNESS = sha('f');
   const greenRun = { id: 777, status: 'completed', conclusion: 'success', head_sha: HARNESS, head_branch: 'master', event: 'schedule', path: '.github/workflows/upgrade-matrix.yml' };
   const greenReceipt = (): MatrixReceipt => ({
-    schema: 'gbrain-upgrade-matrix-run/1', harness: { sha: HARNESS }, candidate: { tag: 'v0.60.361.0', sha: sha('b'), tree: sha('2') }, profile: 'full',
+    schema: 'tenxbrain-upgrade-matrix-run/1', harness: { sha: HARNESS }, candidate: { tag: 'v0.60.361.0', sha: sha('b'), tree: sha('2') }, profile: 'full',
     status: 'green', cells: [], red: [], holds: [], foreign_receipts: [], from: [{ tag: 'v0.60.360.0', roles: ['N-1', 'stable-window'] }], skipped: [],
   });
   function withMatrix(run: Record<string, unknown>, receipt: MatrixReceipt | null, setup: Parameters<typeof harness>[0] = {}) {
@@ -808,7 +808,7 @@ describe('promote: the upgrade matrix run (stability plan 3a)', () => {
       [greenRun, { ...greenReceipt(), profile: 'explicit' }, /ran the explicit profile/],
       [greenRun, { ...greenReceipt(), from: [{ tag: 'v0.60.360.0', roles: ['N-1'] }], skipped: [] }, /predates the stable-window from-versions/],
       [greenRun, null, /has no upgrade-matrix-receipt artifact/],
-      [greenRun, greenReceipt(), /matrix_run_url names a run of acme-example\/gbrain/, 'https://github.com/acme-example/gbrain/actions/runs/777'],
+      [greenRun, greenReceipt(), /matrix_run_url names a run of acme-example\/tenxbrain/, 'https://github.com/acme-example/tenxbrain/actions/runs/777'],
       [greenRun, greenReceipt(), /matrix_run_url names attempt 2/, `${MATRIX_URL}/attempts/2`],
     ];
     for (const [run, receipt, pattern, url] of cases) {
@@ -951,16 +951,16 @@ describe('GitHub Latest release', () => {
   });
 
   test('rolledUpNotes puts the behavior-change summary between the opening line and the entries', () => {
-    const notes = rolledUpNotes(CHANGELOG, '0.60.360.0', '0.60.361.0', REPO, ['What changed since v0.60.360.0: 1 change.', '', 'Needs you (1):', '- Run gbrain sync once.']);
+    const notes = rolledUpNotes(CHANGELOG, '0.60.360.0', '0.60.361.0', REPO, ['What changed since v0.60.360.0: 1 change.', '', 'Needs you (1):', '- Run tenxbrain sync once.']);
     expect(notes.split('\n').slice(0, 6)).toEqual([
       'Stable release v0.60.361.0: every change since the previous stable release, v0.60.360.0, newest first.',
       '',
       'What changed since v0.60.360.0: 1 change.',
       '',
       'Needs you (1):',
-      '- Run gbrain sync once.',
+      '- Run tenxbrain sync once.',
     ]);
-    expect(notes.indexOf('- Run gbrain sync once.')).toBeLessThan(notes.indexOf('## [0.60.361.0]'));
+    expect(notes.indexOf('- Run tenxbrain sync once.')).toBeLessThan(notes.indexOf('## [0.60.361.0]'));
   });
 
   test('rolledUpNotes leaves out a summary that alone would pass GitHub\'s size limit', () => {
@@ -987,7 +987,7 @@ describe('GitHub Latest release', () => {
     expect(h.writes).toHaveLength(1);
     expect(h.writes[0]).toMatchObject({ method: 'PATCH', path: `repos/${REPO}/releases/42`, body: { prerelease: false, make_latest: 'true' } });
     expect(h.writes[0]!.body.body).toBe(rolledUpNotes(CHANGELOG, '0.60.360.0', '0.60.361.0', REPO, upgradeSummary('0.60.360.0', '0.60.361.0')));
-    expect(h.writes[0]!.body.body).toContain('gbrain doctor --only behavior_changes');
+    expect(h.writes[0]!.body.body).toContain('tenxbrain doctor --only behavior_changes');
     expect(h.calls.findIndex(c => c.startsWith('push'))).toBeGreaterThanOrEqual(0);
     expect(h.logs.at(-1)).toContain('the GitHub release v0.60.361.0 is now Latest, with notes rolled up');
   });
@@ -1012,9 +1012,9 @@ describe('GitHub Latest release', () => {
   });
 
   test('rolledUpNotes keeps an entry\'s own ## sub-headings, like its upgrade steps', () => {
-    const changelog = ['## [0.60.361.0] - 2026-10-21', '', 'Lead.', '', '## To take advantage of v0.60.361.0', '', 'Run gbrain upgrade.', '', '### Itemized changes', '- one', '', '## [0.60.360.0] - 2026-10-20', 'old', ''].join('\n');
+    const changelog = ['## [0.60.361.0] - 2026-10-21', '', 'Lead.', '', '## To take advantage of v0.60.361.0', '', 'Run tenxbrain upgrade.', '', '### Itemized changes', '- one', '', '## [0.60.360.0] - 2026-10-20', 'old', ''].join('\n');
     const notes = rolledUpNotes(changelog, '0.60.360.0', '0.60.361.0', REPO);
-    expect(notes).toContain('## To take advantage of v0.60.361.0\n\nRun gbrain upgrade.');
+    expect(notes).toContain('## To take advantage of v0.60.361.0\n\nRun tenxbrain upgrade.');
     expect(notes).toContain('### Itemized changes\n- one');
     expect(notes).not.toContain('old');
   });

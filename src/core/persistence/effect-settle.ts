@@ -1,5 +1,5 @@
 /**
- * #7423 / #7378: `gbrain sources writer settle-effects <source> (--request-id <id> | --parked-code <code>) [--unsettle]
+ * #7423 / #7378: `tenxbrain sources writer settle-effects <source> (--request-id <id> | --parked-code <code>) [--unsettle]
  * [--dry-run | --apply --expect <plan_hash>]`, the operator exit for a parked or failed Git effect whose retry can never
  * succeed. A settlement is a disposition recorded on the effect row (`data.settled`, with every settle and unsettle
  * appended to `data.settlements`); the failure, its parked targets, the request, its intent and the target bytes are
@@ -7,7 +7,7 @@
  * own plan) restores it.
  *
  * An effect settles only on an exact-target proof, re-checked under row locks when the plan is applied:
- * - `db_only`: each target's slug falls under a `storage.db_only` directory of the current binding's gbrain.yml (not a
+ * - `db_only`: each target's slug falls under a `storage.db_only` directory of the current binding's tenxbrain.yml (not a
  *   push code: a commit that failed to push still owes its push);
  * - `superseded_remote`: the binding guard refuses the effect as `source_changed` because the source moved to a new
  *   worktree (same incarnation, this host owns the current binding), and for each target a later Git effect of the
@@ -18,7 +18,7 @@
  *   and nothing current owes its bytes: the source was archived, removed or re-created after it (`source_replaced`; the
  *   original writer is not re-checked, its source is gone), or each target's page is gone, deleted, replaced by another
  *   page or at a later revision than the one the effect owed (`page_moved`; a revision changes only when a write commits). A page still at that revision refuses `page_not_moved`
- *   (write it through gbrain, then preview again); an effect of the current binding refuses `not_former_binding`.
+ *   (write it through tenxbrain, then preview again); an effect of the current binding refuses `not_former_binding`.
  * Unknown targets, a withdrawal or other non-Git effect, a claimed effect, an open recovery record, a revoked original
  * writer, a replaced source and a binding this host does not own are refused. An effect of the current binding that is
  * not db_only is refused as `retry_instead`: `retry-effects` can still run it.
@@ -55,7 +55,7 @@ interface Entry {
 }
 
 const statusFix = (sourceId: string): Action => readFix(`Shows source ${sourceId}'s canonical owner with its retrying and parked effects, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 const GIT_ENV = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'Never', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' };
 const PUSH_CODES: readonly string[] = GIT_PUSH_CODES;
 
@@ -75,7 +75,7 @@ async function remoteProof(tx: BrainEngine, effect: PersistenceEffect, binding: 
     `SELECT r.request_id::text AS request_id,e.state,e.data,e.outcome FROM persistence_effects e JOIN persistence_requests r ON r.id=e.request_id
       WHERE e.kind='git' AND e.source_id=$1 AND e.worktree_id=$2::uuid AND e.id>$3 AND e.data->>'slug'=$4 AND e.data ? 'relative_path'
       ORDER BY e.id DESC LIMIT 1`, [effect.source_id, binding.worktree_id, effect.id, slug]);
-  if (!receipt) return { code: 'no_covering_receipt', message: `No later Git effect of source ${effect.source_id}'s current worktree committed page ${slug}, so nothing shows its current bytes were backed up. Write the page through gbrain (its Git effect commits and pushes it), then preview again.` };
+  if (!receipt) return { code: 'no_covering_receipt', message: `No later Git effect of source ${effect.source_id}'s current worktree committed page ${slug}, so nothing shows its current bytes were backed up. Write the page through tenxbrain (its Git effect commits and pushes it), then preview again.` };
   const path = receipt.data.relative_path!;
   if (effect.data.relative_path !== undefined && !effect.data.source_scan && effect.data.relative_path !== path) {
     return { code: 'unknown_target', message: `Page ${slug} is now filed at ${path}, not at ${effect.data.relative_path}, the path this effect owes; no exact target links them.` };
@@ -84,7 +84,7 @@ async function remoteProof(tx: BrainEngine, effect: PersistenceEffect, binding: 
   const page = await tx.readPageSnapshot(slug, { sourceId: effect.source_id });
   if (!page || !existsSync(file) || !statSync(file).isFile()) return { code: 'content_missing', message: `Page ${slug} or its canonical file ${path} is gone, so there are no current bytes to prove.` };
   if (persistenceFileHash(file) !== receipt.data.expected_hash) return { code: 'content_changed', message: `The canonical file ${path} no longer holds the bytes the latest Git effect of page ${slug} (request ${receipt.request_id}) wrote; inspect the checkout before preview again.` };
-  if (receipt.state !== 'committed' || receipt.outcome?.push !== 'committed') return { code: 'bytes_unpushed', message: `The latest Git effect of page ${slug} (request ${receipt.request_id}) has not pushed (state ${receipt.state}), so its bytes are on this host only. Let it push (gbrain sources writer status shows it), then preview again.` };
+  if (receipt.state !== 'committed' || receipt.outcome?.push !== 'committed') return { code: 'bytes_unpushed', message: `The latest Git effect of page ${slug} (request ${receipt.request_id}) has not pushed (state ${receipt.state}), so its bytes are on this host only. Let it push (tenxbrain sources writer status shows it), then preview again.` };
   const ref = await gitRead(binding.local_path, ['rev-parse', '--symbolic-full-name', '@{upstream}']);
   const commit = ref ? await gitRead(binding.local_path, ['rev-parse', '--verify', '-q', `${ref}^{commit}`]) : null;
   if (!ref || !commit) return { code: 'remote_ref_missing', message: `The checkout of source ${effect.source_id} has no fetched remote-tracking ref for its branch, so the remote cannot be read without fetching. Fetch in the checkout, then preview again.` };
@@ -101,7 +101,7 @@ async function retiredTarget(tx: BrainEngine, effect: PersistenceEffect, slug: s
   if (snapshot.page.deleted_at) return { slug, page: 'deleted', owed_revision: owed, current_revision: snapshot.revision };
   if (owed !== null && effect.data.page_id !== undefined && String(snapshot.page.id) !== String(effect.data.page_id)) return { slug, page: 'replaced', owed_revision: owed, current_revision: snapshot.revision };
   if (owed !== null && snapshot.revision !== owed) return { slug, page: 'moved', owed_revision: owed, current_revision: snapshot.revision };
-  return { code: 'page_not_moved', message: `Page ${slug} is still at the revision this effect owes (or the effect records no revision for it), so its bytes are still owed to Git and it is not retired. Write the page through gbrain (its Git effect commits and pushes it), then preview again.` };
+  return { code: 'page_not_moved', message: `Page ${slug} is still at the revision this effect owes (or the effect records no revision for it), so its bytes are still owed to Git and it is not retired. Write the page through tenxbrain (its Git effect commits and pushes it), then preview again.` };
 }
 
 /** The exact-target proof for one effect, or why it cannot settle. */
@@ -163,14 +163,14 @@ async function settleProof(tx: BrainEngine, row: Row, hostId: string, binding: W
 export async function settleEffects(engine: BrainEngine, input: SettleEffectsInput): Promise<Record<string, unknown> & { plan_hash: string; effects: Entry[] }> {
   const { sourceId, requestId, parkedCode, unsettle = false, retire = false, apply = false } = input;
   if ((requestId === undefined) === (parkedCode === undefined)) throw opError('invalid_params', 'settle-effects selects with exactly one of --request-id or --parked-code.',
-    `Preview with gbrain sources writer settle-effects ${sourceId} and one parked code doctor parked_effects names (--parked-code), or name one request with --request-id.`, { fix: statusFix(sourceId) });
+    `Preview with tenxbrain sources writer settle-effects ${sourceId} and one parked code doctor parked_effects names (--parked-code), or name one request with --request-id.`, { fix: statusFix(sourceId) });
   if (retire && unsettle) throw opError('invalid_params', 'settle-effects takes --retire or --unsettle, not both.',
     'A retired effect is un-settled like any other: preview --unsettle with the same selector, without --retire.', { fix: statusFix(sourceId) });
   if (apply && !input.expect) throw opError('invalid_params', 'settle-effects --apply needs --expect <plan_hash> from its preview.',
     'Run the preview (--dry-run), show the user the plan, and run the apply_command it prints after they agree.', { fix: statusFix(sourceId) });
   const hostId = existingHostIdFor(engine);
   if (!hostId) throw opError('permission_denied', 'Settling effects requires the registered local CLI host.',
-    `This machine has no registered gbrain host identity, so it cannot settle effects of source ${sourceId}; nothing changed. Run it on the brain host that owns ${sourceId}.`, { fix: statusFix(sourceId) });
+    `This machine has no registered tenxbrain host identity, so it cannot settle effects of source ${sourceId}; nothing changed. Run it on the brain host that owns ${sourceId}.`, { fix: statusFix(sourceId) });
   const selector = requestId !== undefined ? ['--request-id', requestId] : ['--parked-code', parkedCode!];
   const mode = unsettle ? 'unsettle' : retire ? 'retire' : 'settle';
   const modeFlags = unsettle ? ['--unsettle'] : retire ? ['--retire'] : [];
@@ -202,7 +202,7 @@ export async function settleEffects(engine: BrainEngine, input: SettleEffectsInp
     if (apply) {
       if (input.expect !== planHash) throw opError('preview_changed', `The settle plan changed since its preview (--expect ${input.expect}, current plan ${planHash}); nothing was changed.`,
         'Preview again, show the user the new plan, and run its apply_command only if they approve it.',
-        { fix: readFix('Shows the current settle plan and its plan_hash, read-only.', { argv: ['gbrain', 'sources', 'writer', 'settle-effects', sourceId, ...selector, ...modeFlags, '--dry-run', '--json'] }) });
+        { fix: readFix('Shows the current settle plan and its plan_hash, read-only.', { argv: ['tenxbrain', 'sources', 'writer', 'settle-effects', sourceId, ...selector, ...modeFlags, '--dry-run', '--json'] }) });
       const at = new Date().toISOString();
       for (const effect of actionable) {
         if (unsettle) {
@@ -218,7 +218,7 @@ export async function settleEffects(engine: BrainEngine, input: SettleEffectsInp
         effect.action = 'settled';
       }
     }
-    const applyCommand = ['gbrain', 'sources', 'writer', 'settle-effects', sourceId, ...selector, ...modeFlags, '--apply', '--expect', planHash];
+    const applyCommand = ['tenxbrain', 'sources', 'writer', 'settle-effects', sourceId, ...selector, ...modeFlags, '--apply', '--expect', planHash];
     const preview = !apply && actionable.length > 0;
     return { action: 'writer_settle_effects', source_id: sourceId, mode, dry_run: !apply, plan_hash: planHash, settleable: actionable.length,
       refused: effects.length - actionable.length, effects,
@@ -229,7 +229,7 @@ export async function settleEffects(engine: BrainEngine, input: SettleEffectsInp
         user_message: unsettle ? `Un-settle ${actionable.length} effect(s) of source ${sourceId}, so doctor reports them again?`
           : retire ? `Retire ${actionable.length} Git effect(s) of source ${sourceId} recorded under a former binding? The evidence shown says nothing current owes their Git backup: the old write stays committed in the database and in history, no Git backup of those old bytes will be made, and --unsettle reverses it.`
             : `Settle ${actionable.length} Git effect(s) of source ${sourceId} whose retry can never succeed? Each has the proof shown; their failures stay in history and --unsettle reverses it.`,
-        verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] } } satisfies Action } : {}),
+        verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] } } satisfies Action } : {}),
       next: preview ? 'Show the user each proof; run apply_command (bound to this plan_hash) only after they agree.'
         : apply ? `${actionable.length} effect(s) ${unsettle ? 'un-settled' : retire ? 'retired' : 'settled'}; doctor parked_effects and writer status reflect it now.`
           : effects.length ? 'No listed effect can settle; each refusal names its cause.' : `No ${unsettle ? 'settled' : 'unsettled parked or failed'} effect matches this selector.` };

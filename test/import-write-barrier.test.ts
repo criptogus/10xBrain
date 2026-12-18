@@ -9,7 +9,7 @@
  * its commit trailer and the commit ledger name the imported revision and commit it replaced (both stay in page history and git). A write admitted while a
  * refresh is in recovery_required waits behind it and lands once the refresh is released. A held write whose import never
  * lands ends `pending_import_expired`. With the barrier off the refusal is unchanged.
- * Seams: the real managed sync and refresh state machine; GBRAIN_REFRESH_BARRIER; the effect worker run in-process.
+ * Seams: the real managed sync and refresh state machine; TENX_REFRESH_BARRIER; the effect worker run in-process.
  */
 import postgres from '#postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test';
@@ -62,7 +62,7 @@ afterAll(async () => {
 beforeEach(() => { _setRefreshFenceWaitForTests(0); _resetRefreshBarrierCacheForTests(); });
 afterEach(() => { resetWriteSwitches(); _setRefreshFenceWaitForTests(null); });
 
-const each = (fn: (f: RefreshFixture) => Promise<void>, barrier = '1') => withEnv({ GBRAIN_REFRESH_BARRIER: barrier }, async () => {
+const each = (fn: (f: RefreshFixture) => Promise<void>, barrier = '1') => withEnv({ TENX_REFRESH_BARRIER: barrier }, async () => {
   resetWriteSwitches();
   for (const engine of engines) await withRefreshFixture(engine, async f => {
     git(f.root, 'config', 'user.name', 'Example'); git(f.root, 'config', 'user.email', 'example@example.invalid'); git(f.root, 'config', 'commit.gpgsign', 'false');
@@ -133,7 +133,7 @@ test('a blind put_page onto a file awaiting import is held pending, lands after 
   git(f.root, 'merge-base', '--is-ancestor', imported, 'HEAD');
   await gitEffectDone(f, done.id);
   const commit = git(f.root, 'log', '-1', '--format=%H', '--', 'alpha/one.md');
-  expect(git(f.root, 'log', '-1', '--format=%B', commit)).toContain(`gbrain-supersedes: one.md: revision ${supersedes!.revision} from ${imported}`);
+  expect(git(f.root, 'log', '-1', '--format=%B', commit)).toContain(`tenxbrain-supersedes: one.md: revision ${supersedes!.revision} from ${imported}`);
   const line = readLedger(join(f.root, '.git')).find(r => r.e === 'commit' && r.sha === commit) as { supersedes?: string[] } | undefined;
   expect(line?.supersedes).toEqual([`one.md: revision ${supersedes!.revision} from ${imported}`]);
   expect((await deferredBacklog(f.engine)).count).toBe(0);
@@ -427,7 +427,7 @@ test.skipIf(!backends.includes('postgres'))('a held write whose import lands whi
     // request row, so the expiry reads the old last_commit and then waits on the row lock.
     await other.unsafe('BEGIN');
     const [{ pid }] = await other.unsafe<Array<{ pid: number }>>('SELECT pg_backend_pid() AS pid');
-    await other.unsafe("SELECT set_config('gbrain.write_sources',$1,true)", [JSON.stringify([f.alpha])]);
+    await other.unsafe("SELECT set_config('tenxbrain.write_sources',$1,true)", [JSON.stringify([f.alpha])]);
     await other.unsafe('UPDATE sources SET last_commit=$1 WHERE id=$2', [f.head(), f.alpha]);
     await other.unsafe('SELECT 1 FROM persistence_requests WHERE id=$1::uuid FOR UPDATE', [held.id]);
     const expiry = expireDeferredWrites(f.engine, owner);

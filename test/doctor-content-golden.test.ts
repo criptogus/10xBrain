@@ -1,5 +1,5 @@
 /**
- * `gbrain doctor` goldens on a PGLite brain with content (GBRA-68).
+ * `tenxbrain doctor` goldens on a PGLite brain with content (GBRA-68).
  *
  * The W0 doctor goldens (test/doctor-json-golden.test.ts) run on an empty
  * brain, so the content-reading checks (frontmatter scan, timeline history
@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { defineNormalizer, expectGolden, expectNormalizerStable } from './helpers/golden.ts';
-import { doctorJsonNormalizer, makeDoctorHome, networkAttempts, runGbrain, type DoctorHome, type GbrainRun } from './helpers/doctor-json-golden.ts';
+import { doctorJsonNormalizer, makeDoctorHome, networkAttempts, runtenxbrain, type DoctorHome, type tenxbrainRun } from './helpers/doctor-json-golden.ts';
 
 const DOCTOR = doctorJsonNormalizer();
 const homes: DoctorHome[] = [];
@@ -81,7 +81,7 @@ function writeSource(dir: string): void {
   git('commit', '-q', '-m', 'fixture');
 }
 
-type Captures = Record<string, GbrainRun>;
+type Captures = Record<string, tenxbrainRun>;
 const ALL = defineNormalizer<Captures>(DOCTOR.name, (c) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, DOCTOR.apply(v)])));
 
 async function capture(): Promise<Captures> {
@@ -95,17 +95,17 @@ async function capture(): Promise<Captures> {
     ['import', src, '--no-embed', '--source-id', 'notes'],
     ['extract', 'all', '--source', 'db'],
   ]) {
-    const run = await runGbrain(h, args);
-    if (run.exitCode !== 0) throw new Error(`gbrain ${args.join(' ')} failed (${run.exitCode}): ${run.stderr}`);
+    const run = await runtenxbrain(h, args);
+    if (run.exitCode !== 0) throw new Error(`tenxbrain ${args.join(' ')} failed (${run.exitCode}): ${run.stderr}`);
   }
   writeFileSync(join(src, 'notes', 'broken-frontmatter.md'), BROKEN_PAGE);
-  const json = await runGbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
-  const human = await runGbrain(h, ['doctor', '--skills-dir', h.skillsDir]);
+  const json = await runtenxbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
+  const human = await runtenxbrain(h, ['doctor', '--skills-dir', h.skillsDir]);
   expect(networkAttempts(h)).toEqual([]);
   return { json, human };
 }
 
-describe('gbrain doctor goldens on a brain with content (PGLite)', () => {
+describe('tenxbrain doctor goldens on a brain with content (PGLite)', () => {
   test('doctor --json and human doctor match the master capture', async () => {
     const c = await expectNormalizerStable(capture, ALL);
     expect(c.json.json).not.toBeNull();

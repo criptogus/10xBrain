@@ -1,4 +1,4 @@
-/** `gbrain jobs prune` (dispatched by runJobs in src/commands/jobs.ts). */
+/** `tenxbrain jobs prune` (dispatched by runJobs in src/commands/jobs.ts). */
 import { assertBulkPurgeSafe } from '../../core/persistence/bulk-purge-breaker.ts';
 import { hasFlag, parseFlag, type JobsCommandContext } from './shared.ts';
 
@@ -28,7 +28,7 @@ export async function runJobsPrune({ args, queue }: JobsCommandContext): Promise
       storeName: 'minion_jobs',
       deleteCount: wouldDelete,
       totalCount: totalJobs,
-      command: 'gbrain jobs prune',
+      command: 'tenxbrain jobs prune',
       allowBulkPurge,
     });
   }

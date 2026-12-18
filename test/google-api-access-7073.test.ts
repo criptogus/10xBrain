@@ -143,8 +143,8 @@ describe('#7073 one probe names every disabled API and missing scope', () => {
     expect(fix.next).toBe('ask_user');
     expect(fix.user_message).toContain(`https://console.developers.google.com/apis/api/gmail.googleapis.com/overview?project=${PROJECT}`);
     expect(fix.user_message).toContain(`https://console.developers.google.com/apis/api/people.googleapis.com/overview?project=${PROJECT}`);
-    expect(fix.user_message).toContain(`gbrain google connect --reauth ${OWNER}`);
-    expect(fix.verify).toEqual({ argv: ['gbrain', 'google', 'status', '--json'] });
+    expect(fix.user_message).toContain(`tenxbrain google connect --reauth ${OWNER}`);
+    expect(fix.verify).toEqual({ argv: ['tenxbrain', 'google', 'status', '--json'] });
   });
 
   test('a missing scope alone is the reauth command for the user to run', async () => {
@@ -153,7 +153,7 @@ describe('#7073 one probe names every disabled API and missing scope', () => {
     expect(report.problems.map(p => p.code)).toEqual(['scope_missing']);
     const fix = renderAction(report.fix!, cliRenderContext());
     expect(fix.next).toBe('tell_user_to_run');
-    expect(fix.argv).toEqual(['gbrain', 'google', 'connect', '--reauth', OWNER]);
+    expect(fix.argv).toEqual(['tenxbrain', 'google', 'connect', '--reauth', OWNER]);
   });
 
   test('every service reachable: no problems and no fix', async () => {

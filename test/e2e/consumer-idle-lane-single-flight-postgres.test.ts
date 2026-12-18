@@ -18,7 +18,7 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { hasDatabase } from './helpers.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-idle-lane-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-idle-lane-'));
 let engine: PostgresEngine;
 let close: (() => Promise<void>) | undefined;
 
@@ -33,7 +33,7 @@ describe.skipIf(!hasDatabase())('acquireIdleLane single flight (#6352 residual)'
   }, 120_000);
   afterAll(async () => { await close?.(); rmSync(home, { recursive: true, force: true }); });
 
-  test('two concurrent first callers (probe and publication) share one reservation; stop() releases it', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('two concurrent first callers (probe and publication) share one reservation; stop() releases it', () => withEnv({ TENX_HOME: home }, async () => {
     const c = consumer();
     const seam = c as unknown as LaneSeam;
     expect(reserved()).toBe(0);
@@ -50,7 +50,7 @@ describe.skipIf(!hasDatabase())('acquireIdleLane single flight (#6352 residual)'
     expect(seam.idleLane).toBeUndefined();
   }), 60_000);
 
-  test('a caller that aborts while the reservation is in flight falls back, the lane stays tracked for the next caller, and stop() releases it', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a caller that aborts while the reservation is in flight falls back, the lane stays tracked for the next caller, and stop() releases it', () => withEnv({ TENX_HOME: home }, async () => {
     const c = consumer();
     const seam = c as unknown as LaneSeam;
     const abort = new AbortController();
@@ -64,7 +64,7 @@ describe.skipIf(!hasDatabase())('acquireIdleLane single flight (#6352 residual)'
     expect(reserved()).toBe(0);
   }), 60_000);
 
-  test('stop() during an in-flight reservation releases the connection the moment it arrives', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('stop() during an in-flight reservation releases the connection the moment it arrives', () => withEnv({ TENX_HOME: home }, async () => {
     const c = consumer();
     const seam = c as unknown as LaneSeam;
     const pending = seam.acquireIdleLane(undefined, false);
@@ -75,7 +75,7 @@ describe.skipIf(!hasDatabase())('acquireIdleLane single flight (#6352 residual)'
     expect(seam.idleLanePending).toBeUndefined();
   }), 60_000);
 
-  test('an acquisition failure leaves no reservation, no pending flight, and backs the lane off for a minute', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an acquisition failure leaves no reservation, no pending flight, and backs the lane off for a minute', () => withEnv({ TENX_HOME: home }, async () => {
     const c = consumer();
     const seam = c as unknown as LaneSeam & { idleLaneRetryAt: number };
     const real = engine.withReservedConnection.bind(engine);

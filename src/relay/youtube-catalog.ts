@@ -1,9 +1,9 @@
 /**
  * Parent-side signed YouTube catalog refresh companion helper
- * (`gbrain relay catalog-refresh`).
+ * (`tenxbrain relay catalog-refresh`).
  *
  * Fetches per-channel `UULF` long-form Atom RSS feeds, optionally enriches with
- * YouTube Data API `videos.list` (host-only `GBRAIN_RELAY_YOUTUBE_API_KEY` via
+ * YouTube Data API `videos.list` (host-only `TENX_RELAY_YOUTUBE_API_KEY` via
  * `x-goog-api-key` header), filters out Shorts / live / private / unembeddable /
  * age-restricted entries, serializes via strict RFC 8785 JCS canonical JSON,
  * signs with Ed25519 (parity with Swift CryptoKit and `src/core/apple/send-sign.ts`),
@@ -638,12 +638,12 @@ export async function refreshSignedCatalog(
   if (!opts.youtubeApiKey) {
     if (opts.requireMadeForKids === true) {
       throw new Error(
-        'GBRAIN_RELAY_YOUTUBE_API_KEY is required when --require-mfk is enabled; refusing to sign unverified feed',
+        'TENX_RELAY_YOUTUBE_API_KEY is required when --require-mfk is enabled; refusing to sign unverified feed',
       );
     }
     if (opts.minDurationSeconds !== undefined && opts.minDurationSeconds > 0) {
       throw new Error(
-        'GBRAIN_RELAY_YOUTUBE_API_KEY is required to enforce --min-duration > 0; refusing to sign unverified feed',
+        'TENX_RELAY_YOUTUBE_API_KEY is required to enforce --min-duration > 0; refusing to sign unverified feed',
       );
     }
   }

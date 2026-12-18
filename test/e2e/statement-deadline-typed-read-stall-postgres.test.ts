@@ -7,7 +7,7 @@
  * connection discarded at the deadline. A member that does not go through `this.executeRaw` (`readJournalLimitRows`
  * runs on the engine's `preparationRead`, so `runDeadlineRead`'s reserved connection) only takes that path when it
  * is handed a signal; the wrapper handed it none, so an unanswered connection held the read until the pool's
- * in-flight watchdog (`GBRAIN_PG_STUCK_GRACE_MS`, 30 s by default) retired it.
+ * in-flight watchdog (`TENX_PG_STUCK_GRACE_MS`, 30 s by default) retired it.
  *
  * Protects: such a member, called under the doctor's statement deadline on a reserved connection that never answers,
  * rejects with a deadline failure at the deadline (not at the watchdog), marks the scope expired, and leaves no

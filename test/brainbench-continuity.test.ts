@@ -63,11 +63,11 @@ describe('factKeywordProbe + the miss path', () => {
 
   beforeAll(async () => {
     engine = await createBenchmarkBrain();
-    await engine.insertFact( // gbrain-allow-direct-insert: keyword-probe semantics test in a throwaway benchmark brain
+    await engine.insertFact( // tenxbrain-allow-direct-insert: keyword-probe semantics test in a throwaway benchmark brain
       { fact: 'Decided to pass on the widget-co round', source: 'bench:test', embedding: null },
       { source_id: 'default' },
     );
-    const expired = await engine.insertFact( // gbrain-allow-direct-insert: expired-row exclusion probe in a throwaway benchmark brain
+    const expired = await engine.insertFact( // tenxbrain-allow-direct-insert: expired-row exclusion probe in a throwaway benchmark brain
       { fact: 'Decided to lead the acme-example round', source: 'bench:test', embedding: null },
       { source_id: 'default' },
     );

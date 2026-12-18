@@ -90,7 +90,7 @@ on:
 permissions:
   contents: write  # create and push the stable-v<version> and stable tags and the stable-record branch
   actions: read    # read the soak run and the upgrade matrix run's receipt
-  statuses: read   # read the install canary's gbrain/install-canary status on the release commit
+  statuses: read   # read the install canary's tenxbrain/install-canary status on the release commit
 
 concurrency:
   group: promote-stable
@@ -127,6 +127,6 @@ jobs:
           PROMOTE_NOT_PROMOTABLE_REMOVE: ${{ inputs.not_promotable_remove }}
           PROMOTE_CANARY_WAIVER: ${{ inputs.canary_waiver }}
         run: |
-          git config user.name "gbrain-release-bot"
+          git config user.name "tenxbrain-release-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           bun run scripts/promote-stable.ts

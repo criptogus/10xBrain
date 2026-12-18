@@ -54,6 +54,6 @@ d('chronicle ledger rollups on Postgres', () => {
     await insertChronicleLedgerRow(engine, { slug: 'meetings/f1', state: 'failed', reason: 'judge_truncated' });
     const checks = (await autoChronicleEntry.run({ engine, progress: { heartbeat() {} } } as unknown as DoctorContext)) as Check[];
     expect(checks.find((c) => c.name === 'auto_chronicle')).toMatchObject({ status: 'warn',
-      details: { code: 'judge_truncated', fix: { argv: ['gbrain', 'config', 'set', 'chronicle.judge_max_tokens', '8000'] } } });
+      details: { code: 'judge_truncated', fix: { argv: ['tenxbrain', 'config', 'set', 'chronicle.judge_max_tokens', '8000'] } } });
   });
 });

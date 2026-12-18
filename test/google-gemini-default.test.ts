@@ -1,6 +1,6 @@
 /**
  * Google retires gemini-2.5-flash on 2026-12-01 and routes its requests to
- * gemini-3.5-flash-lite (#9776). Every gbrain default that named 2.5-flash
+ * gemini-3.5-flash-lite (#9776). Every tenxbrain default that named 2.5-flash
  * names its replacement, the replacement is priced, and the retired id stays
  * priced (old usage rows) but leaves the recipe lists, so the default-slot
  * guards catch anything that still points at it. gemini-2.5-flash-lite is not

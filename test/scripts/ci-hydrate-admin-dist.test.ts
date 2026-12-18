@@ -1,5 +1,5 @@
 /**
- * #6756: ci:local mounts the named volume gbrain-ci-admin-dist over
+ * #6756: ci:local mounts the named volume tenxbrain-ci-admin-dist over
  * /app/admin/dist, and a new named volume starts empty, so a fresh checkout's
  * `bun run build` failed on the hashed admin bundles src/admin-embedded.ts
  * imports. The runner now copies the worktree's admin/dist (mounted read-only
@@ -27,7 +27,7 @@ function write(dir: string, files: Record<string, string>): string {
 }
 
 function tree(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-admin-dist-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-dist-'));
   homes.push(dir);
   return write(dir, files);
 }
@@ -105,7 +105,7 @@ describe('#6756 ci:local hydrates the admin/dist volume from the worktree', () =
   test('the runner mounts the worktree admin/dist read-only and hydrates after git setup, before the build', () => {
     const compose = Bun.YAML.parse(readFileSync(join(ROOT, 'docker-compose.ci.yml'), 'utf8')) as { services: { runner: { volumes: string[] } } };
     expect(compose.services.runner.volumes).toContain('./admin/dist:/ci-src/admin-dist:ro');
-    expect(compose.services.runner.volumes).toContain('gbrain-ci-admin-dist:/app/admin/dist');
+    expect(compose.services.runner.volumes).toContain('tenxbrain-ci-admin-dist:/app/admin/dist');
     const source = readFileSync(join(ROOT, 'scripts/ci-local.sh'), 'utf8');
     const template = source.slice(source.indexOf("INNER_CMD=$(cat <<'EOF'"), source.indexOf('__RUN_PHASES__'));
     const hydrateAt = template.indexOf('bash scripts/ci-hydrate-admin-dist.sh /ci-src/admin-dist admin/dist');

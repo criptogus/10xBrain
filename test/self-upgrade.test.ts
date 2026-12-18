@@ -38,9 +38,9 @@ function baseInputs(over: Partial<DecideSelfUpgradeInputs> = {}): DecideSelfUpgr
 }
 
 async function withTmpHome<T>(fn: () => T | Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-selfupgrade-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-selfupgrade-'));
   try {
-    return await withEnv({ GBRAIN_HOME: dir, GBRAIN_SELF_UPGRADE_MODE: undefined }, fn);
+    return await withEnv({ TENX_HOME: dir, TENX_SELF_UPGRADE_MODE: undefined }, fn);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -133,9 +133,9 @@ describe('decideSelfUpgrade — pure branches', () => {
         { target: floor('1.4.0'), host: bun('1.4.0'), action: 'apply' },
         { target: floor('1.4.0'), host: bun('1.4.0+5a1b2c3'), action: 'apply' },
         { target: floor('1.4.0'), host: bun('1.5.0-canary.2'), action: 'apply' },
-        { target: floor('1.4.0'), host: bun('1.4.0-canary.9'), action: 'unsupported_runtime', reason: ['gbrain 0.43.0 requires Bun >=1.4.0', 'bun on PATH is 1.4.0-canary.9'] },
-        { target: floor('1.4.0'), host: bun('1.3.14'), action: 'unsupported_runtime', reason: ['gbrain 0.43.0 requires Bun >=1.4.0', 'bun on PATH is 1.3.14', 'Fix: bun upgrade, then gbrain upgrade'] },
-        { target: { ok: false, failedRead: '`git fetch` in the source clone failed' }, host: bun('1.4.2'), action: 'unsupported_runtime', reason: ['Could not read the Bun floor of gbrain 0.43.0', 'The next quiet-hours tick retries'] },
+        { target: floor('1.4.0'), host: bun('1.4.0-canary.9'), action: 'unsupported_runtime', reason: ['tenxbrain 0.43.0 requires Bun >=1.4.0', 'bun on PATH is 1.4.0-canary.9'] },
+        { target: floor('1.4.0'), host: bun('1.3.14'), action: 'unsupported_runtime', reason: ['tenxbrain 0.43.0 requires Bun >=1.4.0', 'bun on PATH is 1.3.14', 'Fix: bun upgrade, then tenxbrain upgrade'] },
+        { target: { ok: false, failedRead: '`git fetch` in the source clone failed' }, host: bun('1.4.2'), action: 'unsupported_runtime', reason: ['Could not read the Bun floor of tenxbrain 0.43.0', 'The next quiet-hours tick retries'] },
         { target: floor('1.4.0'), host: null, action: 'unsupported_runtime', reason: ['could not run `bun --version` on PATH'] },
       ];
       for (const c of cases) {
@@ -229,11 +229,11 @@ describe('snooze', () => {
   test('corrupt snooze file → null', async () => {
     await withTmpHome(async () => {
       const { writeFileSync, mkdirSync } = await import('node:fs');
-      const { gbrainPath } = await import('../src/core/config.ts');
-      mkdirSync(gbrainPath(), { recursive: true });
-      writeFileSync(gbrainPath('update-snoozed'), 'garbage not three fields here');
+      const { tenxbrainPath } = await import('../src/core/config.ts');
+      mkdirSync(tenxbrainPath(), { recursive: true });
+      writeFileSync(tenxbrainPath('update-snoozed'), 'garbage not three fields here');
       expect(readSnooze()).toBeNull();
-      writeFileSync(gbrainPath('update-snoozed.stable.json'), '{"version":"0.43.0","level":"x"}');
+      writeFileSync(tenxbrainPath('update-snoozed.stable.json'), '{"version":"0.43.0","level":"x"}');
       expect(readSnooze('stable')).toBeNull();
     });
   });
@@ -262,9 +262,9 @@ describe('cache', () => {
   test('corrupt cache file → null (fail-open)', async () => {
     await withTmpHome(async () => {
       const { writeFileSync, mkdirSync } = await import('node:fs');
-      const { gbrainPath } = await import('../src/core/config.ts');
-      mkdirSync(gbrainPath(), { recursive: true });
-      writeFileSync(gbrainPath('last-update-check'), 'EVIL not a marker');
+      const { tenxbrainPath } = await import('../src/core/config.ts');
+      mkdirSync(tenxbrainPath(), { recursive: true });
+      writeFileSync(tenxbrainPath('last-update-check'), 'EVIL not a marker');
       expect(readUpdateCache()).toBeNull();
     });
   });
@@ -344,20 +344,20 @@ describe('reconcileBreadcrumb', () => {
 
 describe('resolveSelfUpgradeMode', () => {
   test('defaults to notify', async () => {
-    await withEnv({ GBRAIN_SELF_UPGRADE_MODE: undefined }, () => {
+    await withEnv({ TENX_SELF_UPGRADE_MODE: undefined }, () => {
       expect(resolveSelfUpgradeMode(null)).toBe('notify');
       expect(resolveSelfUpgradeMode({})).toBe('notify');
       expect(resolveSelfUpgradeMode({ self_upgrade: { mode: 'bogus' } })).toBe('notify');
     });
   });
   test('config plane honored', async () => {
-    await withEnv({ GBRAIN_SELF_UPGRADE_MODE: undefined }, () => {
+    await withEnv({ TENX_SELF_UPGRADE_MODE: undefined }, () => {
       expect(resolveSelfUpgradeMode({ self_upgrade: { mode: 'auto' } })).toBe('auto');
       expect(resolveSelfUpgradeMode({ self_upgrade: { mode: 'off' } })).toBe('off');
     });
   });
   test('env overrides config', async () => {
-    await withEnv({ GBRAIN_SELF_UPGRADE_MODE: 'off' }, () => {
+    await withEnv({ TENX_SELF_UPGRADE_MODE: 'off' }, () => {
       expect(resolveSelfUpgradeMode({ self_upgrade: { mode: 'auto' } })).toBe('off');
     });
   });

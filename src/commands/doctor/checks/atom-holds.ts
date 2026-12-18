@@ -12,7 +12,7 @@ import { shellQuote } from '../../../core/agent-output.ts';
 import { checkError, doctorVerify } from '../check-fix.ts';
 
 const retryArgv = (sourceId: string, requestId: string): string[] =>
-  ['gbrain', 'jobs', 'submit', 'extract-atoms-drain', '--params', JSON.stringify({ sourceId, retryRequestId: requestId })];
+  ['tenxbrain', 'jobs', 'submit', 'extract-atoms-drain', '--params', JSON.stringify({ sourceId, retryRequestId: requestId })];
 
 async function runAtomHeldFailedCheck(ctx: DoctorContext): Promise<Check[]> {
   const checks: Check[] = [];
@@ -20,7 +20,7 @@ async function runAtomHeldFailedCheck(ctx: DoctorContext): Promise<Check[]> {
     const held = await listHeldManagedAtoms(connectedEngine(ctx));
     const items = held.map(item => ({
       ...item,
-      receipt_command: `gbrain write-request -- ${item.request_id}`,
+      receipt_command: `tenxbrain write-request -- ${item.request_id}`,
       ...(item.receipt_expired ? {} : { retry_command: shellQuote(retryArgv(item.source_id, item.request_id)) }),
     }));
     const details = { held: items.length, items, code: 'held_failed' };
@@ -32,7 +32,7 @@ async function runAtomHeldFailedCheck(ctx: DoctorContext): Promise<Check[]> {
     const retryable = items.find(item => !item.receipt_expired);
     const expiredCount = items.filter(item => item.receipt_expired).length;
     const expiryNote = expiredCount === items.length
-      ? ' Their retained receipt payloads have expired, so batch retry cannot recover them; inspect each receipt with gbrain write-request or update the origin content to re-enter the backlog.'
+      ? ' Their retained receipt payloads have expired, so batch retry cannot recover them; inspect each receipt with tenxbrain write-request or update the origin content to re-enter the backlog.'
       : expiredCount > 0
         ? ` ${expiredCount} held item(s) have expired receipt payloads and cannot be recovered by batch retry; inspect their receipts or update their content.`
         : '';
@@ -42,7 +42,7 @@ async function runAtomHeldFailedCheck(ctx: DoctorContext): Promise<Check[]> {
         + `They are out of the atom backlog until their content changes or an explicit retry runs.${expiryNote}`,
       ...(retryable ? {
         fix: { argv: retryArgv(retryable.source_id, retryable.request_id), consent: ['paid'], actor: 'agent', requires_exclusive: false,
-          why: `Queues one reviewed paid retry of the held atom batch ${retryable.request_id} (${retryable.source_id}:${retryable.locator}); read its receipt first with gbrain write-request -- ${retryable.request_id}. Repeat per retryable held item in details.items.`,
+          why: `Queues one reviewed paid retry of the held atom batch ${retryable.request_id} (${retryable.source_id}:${retryable.locator}); read its receipt first with tenxbrain write-request -- ${retryable.request_id}. Repeat per retryable held item in details.items.`,
           verify: doctorVerify('extract_atoms_held_failed') },
       } : {}) });
   } catch (error) {

@@ -8,7 +8,7 @@
  * `readable: "unknown"` plus a degraded notice); with no room the result is untouched; and nothing here changes what
  * any caller reads. The decision per page is the same predicate an on_behalf_of read of the room applies
  * (privatePagesFilterForCaller under the room's own access record), so "readable: true" means exactly "a read as the
- * room would have returned it". Channels: request-level `_meta.room` or the X-Gbrain-Room header (the harness's,
+ * room would have returned it". Channels: request-level `_meta.room` or the X-tenxbrain-Room header (the harness's,
  * authoritative), or a `room` tool argument, which can only add people to the harness's room.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -27,7 +27,7 @@ import {
   type CallerAccess,
 } from '../search/private-visibility.ts';
 
-export const ROOM_HEADER = 'X-Gbrain-Room';
+export const ROOM_HEADER = 'X-tenxbrain-Room';
 export const ROOM_ARGUMENT = 'room';
 /** The per-item key. Namespaced so it never collides with a page field or frontmatter key named room. */
 export const ROOM_ACCESS_KEY = 'room_access';
@@ -214,8 +214,8 @@ class RoomUnavailable extends Error {
   constructor(readonly reason: RoomUnknownReason, readonly detail?: string, readonly fix?: Action) { super(reason); }
 }
 
-const OWNER_SET_FIX: Action = { ask_user: true, argv: ['gbrain', 'access', 'owner', 'set', '<MEMBER>'], consent: [], actor: 'user', requires_exclusive: false,
-  inputs: [{ name: 'MEMBER', how: 'Ask the user which enabled member is the brain owner (gbrain access member list), or pass --as <member> to mark that member\'s view instead.' }],
+const OWNER_SET_FIX: Action = { ask_user: true, argv: ['tenxbrain', 'access', 'owner', 'set', '<MEMBER>'], consent: [], actor: 'user', requires_exclusive: false,
+  inputs: [{ name: 'MEMBER', how: 'Ask the user which enabled member is the brain owner (tenxbrain access member list), or pass --as <member> to mark that member\'s view instead.' }],
   why: 'Names the brain owner, whose view the CLI compares with the room. Choosing the owner is the user\'s decision.' };
 
 async function roomAccessFor(engine: BrainEngine, caller: RoomCaller, principals: AudiencePrincipal[]): Promise<Partial<CallerAccess>> {

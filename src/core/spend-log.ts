@@ -62,7 +62,7 @@ export async function getTodaySpendCents(
  * Pre-flight budget gate.
  *
  * @deprecated Non-atomic under concurrent paid calls. New OAuth/MCP spend
- * callers must use `reserve()` / `settle()` from `gbrain/budget/mcp`.
+ * callers must use `reserve()` / `settle()` from `tenxbrain/budget/mcp`.
  *
  * Throws `BudgetExceededError` when the client has already spent at or above
  * the configured daily cap. Returns silently when there's room.

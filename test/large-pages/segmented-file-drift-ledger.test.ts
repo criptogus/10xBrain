@@ -45,10 +45,10 @@ import { withEnv } from '../helpers/with-env.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 import { ownerImportFile } from '../helpers/owner-import.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-file-drift-ledger-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-file-drift-ledger-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 // Over the single-string ceiling, under the 25 MiB pre-push scan cap a restored file must fit.
 const huge = conversationPage(PAGE_MAX_BYTES + 512 * 1024, { seed: 97, needles: [{ at: 0.5, word: 'midpointmarker' }] });
@@ -117,13 +117,13 @@ async function refusal(p: Promise<unknown>): Promise<{ code?: string; message: s
 
 
 const ROW = (n: number, claim: string) => `| ${n} | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`;
-const FENCE = (rows: string[]) => `<!--- gbrain:facts:begin -->
+const FENCE = (rows: string[]) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows.join('\n')}
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const withdraw = (engine: BrainEngine, sourceId: string, claim: string) => engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-  VALUES ($1, 'world', '*', gbrain_fact_fingerprint($2)) ON CONFLICT DO NOTHING`, [sourceId, claim]);
+  VALUES ($1, 'world', '*', tenxbrain_fact_fingerprint($2)) ON CONFLICT DO NOTHING`, [sourceId, claim]);
 
 test('a fenced file under withdrawals is overlaid block by block to the stored digests of the same body', async () => withEnv(env, async () => {
   for (const engine of engines) {
@@ -146,8 +146,8 @@ test('a fenced file under withdrawals is overlaid block by block to the stored d
     const bytes = Buffer.from(content, 'utf8');
     // The timeline fence straddles the file side's first 1 MiB read boundary in its region.
     const timeline = Buffer.from(parseMarkdown(content, `${slug}.md`).timeline, 'utf8');
-    expect(timeline.indexOf('gbrain:facts:begin')).toBeLessThan(SEGMENT_MAX_BYTES);
-    expect(timeline.indexOf('gbrain:facts:end')).toBeGreaterThan(SEGMENT_MAX_BYTES);
+    expect(timeline.indexOf('tenxbrain:facts:begin')).toBeLessThan(SEGMENT_MAX_BYTES);
+    expect(timeline.indexOf('tenxbrain:facts:end')).toBeGreaterThan(SEGMENT_MAX_BYTES);
     const reading = { prefix: new Uint8Array(0), skip: 0 };
     const file = fileBodyDigests(bytes, reading, `${slug}.md`, {});
     if (file.kind !== 'ok') throw new Error(file.reason);
@@ -166,7 +166,7 @@ test('a fenced file under withdrawals is overlaid block by block to the stored d
     expect(overlaid.truth).not.toBe(file.digests.truth);
     // Each overlay call saw complete fence blocks only, never the whole region.
     expect(overlays.length).toBeGreaterThanOrEqual(2);
-    for (const text of overlays) expect(text.split('gbrain:facts:begin').length).toBe(text.split('gbrain:facts:end').length);
+    for (const text of overlays) expect(text.split('tenxbrain:facts:begin').length).toBe(text.split('tenxbrain:facts:end').length);
     expect(Math.max(...overlays.map(text => Buffer.byteLength(text)))).toBeLessThan(bytes.length);
   }
 }), 600_000);

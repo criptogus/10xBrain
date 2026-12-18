@@ -18,8 +18,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" || exit 1
 if [ "$#" -gt 0 ]; then
   FILES=("$@")
 else
-  # Self-test seam: GBRAIN_GUARD_ROOT points at a fixture tree.
-  ROOT="${GBRAIN_GUARD_ROOT:-}"
+  # Self-test seam: TENX_GUARD_ROOT points at a fixture tree.
+  ROOT="${TENX_GUARD_ROOT:-}"
   [ -n "$ROOT" ] || ROOT="$(git -C "$SCRIPT_DIR/.." rev-parse --show-toplevel 2>/dev/null || true)"
   [ -n "$ROOT" ] || ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
   cd "$ROOT" || exit 1

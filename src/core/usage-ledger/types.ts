@@ -1,6 +1,6 @@
 /**
  * Wave 1B (--contract v1) types for the standalone box-local usage, spend,
- * prompt-cache, and run-status ledger sidecar ($GBRAIN_HOME/.gbrain/usage.sqlite).
+ * prompt-cache, and run-status ledger sidecar ($TENX_HOME/.tenxbrain/usage.sqlite).
  *
  * Strictly isolated from BrainEngine, schema.sql, migrations, remote MCP,
  * and src/core/telemetry/*.
@@ -20,10 +20,10 @@ export type UsageErrorCode =
   | 'usage_schema_too_new';
 
 export const USAGE_ERROR_SUGGESTIONS: Readonly<Record<UsageErrorCode, string>> = {
-  usage_ledger_unavailable: 'Check permissions and integrity of ~/.gbrain/usage.sqlite and inspect gbrain usage status.',
+  usage_ledger_unavailable: 'Check permissions and integrity of ~/.tenxbrain/usage.sqlite and inspect tenxbrain usage status.',
   usage_ledger_timeout: 'Retry the usage command after the active writer finishes.',
   usage_contract_mismatch: 'Use contract v1 and valid options for the requested usage subcommand.',
-  usage_schema_too_new: 'Upgrade gbrain to a version that supports the usage.sqlite schema version.',
+  usage_schema_too_new: 'Upgrade tenxbrain to a version that supports the usage.sqlite schema version.',
 };
 
 export interface UsageDegradedErrorEnvelope {
@@ -61,7 +61,7 @@ export class UsageLedgerError extends Error {
 }
 
 export interface UsageLedgerPathOptions {
-  gbrainHome?: string;
+  tenxbrainHome?: string;
   env?: Record<string, string | undefined>;
 }
 

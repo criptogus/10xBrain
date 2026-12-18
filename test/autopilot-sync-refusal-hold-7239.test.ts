@@ -27,10 +27,10 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.setConfig('version', String(LATEST_VERSION));
-  home = mkdtempSync(join(tmpdir(), 'gbrain-7239-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-7239-'));
 });
 
-const inHome = <T,>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const inHome = <T,>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 async function checkoutSource(id: string): Promise<void> {
   const dir = join(home, id);
   mkdirSync(dir, { recursive: true });
@@ -38,7 +38,7 @@ async function checkoutSource(id: string): Promise<void> {
   await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)', [id, dir, '{}']);
 }
 async function settledSync(sourceId: string, outcome: 'refused' | 'completed', minutesAgo = 0): Promise<number> {
-  const result = outcome === 'refused' ? { job_outcome: 'refused', refusal: { code: 'writer_coordinator_required', message: 'm', docs_cmd: ['gbrain', 'errors', 'writer_coordinator_required'] } } : { ok: true };
+  const result = outcome === 'refused' ? { job_outcome: 'refused', refusal: { code: 'writer_coordinator_required', message: 'm', docs_cmd: ['tenxbrain', 'errors', 'writer_coordinator_required'] } } : { ok: true };
   const [row] = await engine.executeRaw<{ id: number }>(
     `INSERT INTO minion_jobs (name, queue, status, data, result, finished_at, submission_authority)
      VALUES ('sync', 'default', $1, $2::text::jsonb, $3::text::jsonb, now() - ($4::int * interval '1 minute'), '{"kind":"trusted_local","version":1}'::jsonb) RETURNING id`,

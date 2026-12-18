@@ -33,14 +33,14 @@ import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-f
 /** Lock dir whose holder is a provably-alive serve (the PID is us). */
 function dirWithLiveServeLock(): string {
   const dir = mkdtempSync(join(tmpdir(), 'sdl-'));
-  mkdirSync(join(dir, '.gbrain-lock'), { recursive: true });
+  mkdirSync(join(dir, '.tenxbrain-lock'), { recursive: true });
   writeFileSync(
-    join(dir, '.gbrain-lock', 'lock'),
+    join(dir, '.tenxbrain-lock', 'lock'),
     JSON.stringify({
       pid: process.pid, // provably alive: it is us
       acquired_at: new Date().toISOString(),
       refreshed_at: new Date().toISOString(),
-      command: '/x/gbrain/src/cli.ts serve',
+      command: '/x/tenxbrain/src/cli.ts serve',
       subcommand: 'serve',
     }),
   );
@@ -144,7 +144,7 @@ describe('deriveDelegatedTimeoutSeconds', () => {
   });
   test('env knob applies when set', async () => {
     expect(
-      await deriveDelegatedTimeoutSeconds([], { isTty: true, env: { GBRAIN_SYNC_MAX_RUNTIME_SECONDS: '900' } }),
+      await deriveDelegatedTimeoutSeconds([], { isTty: true, env: { TENX_SYNC_MAX_RUNTIME_SECONDS: '900' } }),
     ).toBe(900);
   });
 });
@@ -162,9 +162,9 @@ describe('maybeDelegateSyncToServe short-circuits (no socket I/O)', () => {
 
   test('live NON-serve holder → false (existing bounded-wait behavior)', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'sdl-cli-'));
-    mkdirSync(join(dir, '.gbrain-lock'), { recursive: true });
+    mkdirSync(join(dir, '.tenxbrain-lock'), { recursive: true });
     writeFileSync(
-      join(dir, '.gbrain-lock', 'lock'),
+      join(dir, '.tenxbrain-lock', 'lock'),
       JSON.stringify({ pid: process.pid, subcommand: 'embed', command: 'cli.ts embed' }),
     );
     expect(await maybeDelegateSyncToServe(dir, [])).toBe(false);
@@ -233,8 +233,8 @@ describe('maybeDelegateSyncToServe brain + source gates (F3)', () => {
       expect(await maybeDelegateSyncToServe(dirWithLiveServeLock(), [])).toBe(true);
       const text = cap.lines.join('\n');
       expect(text).toContain('exposes no sync IPC');
-      expect(text).not.toContain('Restart that serve on this gbrain version.');
-      expect(text).toContain('If that serve runs an older gbrain, restart it on this version.');
+      expect(text).not.toContain('Restart that serve on this tenxbrain version.');
+      expect(text).toContain('If that serve runs an older tenxbrain, restart it on this version.');
     } finally {
       cap.restore();
       _resetCliExitVerdictForTests();
@@ -311,15 +311,15 @@ describe('maybeDelegateSyncToServe brain + source gates (F3)', () => {
 
 describe('#10537 serveBuildSkewError', () => {
   const stale = "Export named 'hostIdFor' not found in module '/x/src/core/persistence/identity.ts'.";
-  test('a missing named export (Bun or Node wording) becomes serve_build_skew; on a local brain it says to stop the serve instead of GBRAIN_SYNC_NO_DELEGATE=1', () => {
+  test('a missing named export (Bun or Node wording) becomes serve_build_skew; on a local brain it says to stop the serve instead of TENX_SYNC_NO_DELEGATE=1', () => {
     for (const message of [stale, "The requested module './identity.ts' does not provide an export named 'hostIdFor'"]) {
       const error = serveBuildSkewError(new Error(message), { pid: 99, canRunBeside: false });
       expect(error?.code).toBe('serve_build_skew');
-      expect(error?.message).toContain('the running gbrain serve (PID 99)');
+      expect(error?.message).toContain('the running tenxbrain serve (PID 99)');
       expect(error?.message).toContain(message);
-      expect(error?.suggestion).toContain('gbrain upgrade --restart-only');
+      expect(error?.suggestion).toContain('tenxbrain upgrade --restart-only');
       expect(error?.message).toContain('stop the serve (PID 99)');
-      expect(error?.message).not.toContain('GBRAIN_SYNC_NO_DELEGATE');
+      expect(error?.message).not.toContain('TENX_SYNC_NO_DELEGATE');
     }
   });
   test('any other failure is left alone', () => {

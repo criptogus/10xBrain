@@ -15,7 +15,7 @@ const roots: string[] = [];
 let pack: ResolvedPack;
 
 beforeAll(async () => {
-  const manifest = parseSchemaPackManifest({ api_version: 'gbrain-schema-pack-v1', name: 'company-brain', version: '0.2.0', extends: null,
+  const manifest = parseSchemaPackManifest({ api_version: 'tenxbrain-schema-pack-v1', name: 'company-brain', version: '0.2.0', extends: null,
     page_types: [
       { name: 'customer', primitive: 'entity', path_prefixes: ['customers/'] },
       { name: 'person', primitive: 'entity', path_prefixes: ['people/'] },

@@ -1,5 +1,5 @@
 /**
- * GBRA-156: a one-shot CLI write (`gbrain put`) on a brain with no resident process runs the consumer's housekeeping after
+ * GBRA-156: a one-shot CLI write (`tenxbrain put`) on a brain with no resident process runs the consumer's housekeeping after
  * its reply: the compaction pass records its run and compacts the receipts past retention. Runs the real CLI as
  * subprocesses on PGLite and on Postgres.
  */
@@ -24,14 +24,14 @@ for (const backend of testBackends()) {
     async function cli(args: string[], stdin?: string, env: Record<string, string> = {}) {
       const child = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], {
         cwd: home, stdout: 'pipe', stderr: 'pipe', stdin: stdin === undefined ? 'ignore' : new Blob([stdin]),
-        env: { PATH: process.env.PATH, HOME: home, GBRAIN_HOME: home, GBRAIN_DISABLE_UPDATE_CHECK: '1', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', ...env },
+        env: { PATH: process.env.PATH, HOME: home, TENX_HOME: home, TENX_DISABLE_UPDATE_CHECK: '1', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', ...env },
       });
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       return { stdout, stderr, code };
     }
     async function sql<T>(text: string, params: unknown[] = []): Promise<T[]> {
       if (pg) return pg.executeRaw<T>(text, params);
-      const { database_path } = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+      const { database_path } = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
       await pglite!.connect({ database_path });
       try { return await pglite!.executeRaw<T>(text, params); } finally { await pglite!.disconnect(); }
     }
@@ -39,7 +39,7 @@ for (const backend of testBackends()) {
     const compacted = async () => (await sql<{ n: number }>('SELECT count(*)::int AS n FROM persistence_requests WHERE compacted'))[0]!.n;
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), `gbrain-oneshot-housekeeping-${backend}-`));
+      home = mkdtempSync(join(tmpdir(), `tenxbrain-oneshot-housekeeping-${backend}-`));
       if (backend === 'postgres') {
         const isolated = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
         close = isolated.close;
@@ -64,7 +64,7 @@ for (const backend of testBackends()) {
       const records: string[] = [];
       for (let i = 0; i < 3; i++) {
         const put = await cli(['put', `notes/housekeeping-${i}`, '--content-origin', 'user_said'], `# Housekeeping ${i}\n\nbody ${i}\n`,
-          { GBRAIN_ONESHOT_HOUSEKEEPING_INTERVAL_MS: '0' });
+          { TENX_ONESHOT_HOUSEKEEPING_INTERVAL_MS: '0' });
         expect(put.code, put.stderr).toBe(0);
         const record = await lastCompaction();
         expect(record).toBeDefined();

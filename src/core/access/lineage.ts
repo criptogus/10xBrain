@@ -35,7 +35,7 @@ export async function setMembersReadLineage(engine: BrainEngine, on: boolean, ct
   if (ctx.remote !== false) {
     throw hostOnlyError({ remote: true, transport: 'http' }, 'permission_denied',
       'Only the brain operator on the brain host turns members-read-lineage on or off, so nothing was changed.',
-      ['gbrain', 'access', 'members-read-lineage', on ? 'on' : 'off'],
+      ['tenxbrain', 'access', 'members-read-lineage', on ? 'on' : 'off'],
       'Lets every member read the derived pages and facts of the pages listed to it. Whether summaries of a page reach everyone that page lists is the brain operator\'s decision, never an agent\'s.');
   }
   if (on) await engine.setConfig(MEMBERS_READ_LINEAGE_KEY, '1');

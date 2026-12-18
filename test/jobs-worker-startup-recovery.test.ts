@@ -1,11 +1,11 @@
 /**
  * maybeRunWorkerStartupRecovery (src/commands/jobs.ts) — the bare-worker
  * arm of the orphaned-private-queue recovery net. A deployment that starts
- * `gbrain jobs work` directly (no supervisor) must still recover crashed
- * dream-inline-* queues; supervised children (GBRAIN_SUPERVISED=1) skip it
+ * `tenxbrain jobs work` directly (no supervisor) must still recover crashed
+ * dream-inline-* queues; supervised children (TENX_SUPERVISED=1) skip it
  * because their supervisor already ran the scan. Pins:
  *   - unsupervised env → orphan cancelled with the worker-startup reason;
- *   - GBRAIN_SUPERVISED=1 → fixture untouched;
+ *   - TENX_SUPERVISED=1 → fixture untouched;
  *   - a throwing queue → resolves (recovery failure never kills the worker);
  *   - structurally: the 'work' handler awaits the recovery right after
  *     ensureSchema, before the worker/work loop is constructed.
@@ -75,7 +75,7 @@ async function childRow(id: number): Promise<{ status: string; error_text: strin
 }
 
 describe('maybeRunWorkerStartupRecovery', () => {
-  test('unsupervised (GBRAIN_SUPERVISED unset) cancels the orphan with the worker-startup reason', async () => {
+  test('unsupervised (TENX_SUPERVISED unset) cancels the orphan with the worker-startup reason', async () => {
     const { childId } = await seedOrphanQueue();
 
     await maybeRunWorkerStartupRecovery(queue, {});
@@ -86,10 +86,10 @@ describe('maybeRunWorkerStartupRecovery', () => {
     expect(row.error_text).toContain('worker startup recovery');
   });
 
-  test('GBRAIN_SUPERVISED=1 skips recovery entirely (supervisor already ran it)', async () => {
+  test('TENX_SUPERVISED=1 skips recovery entirely (supervisor already ran it)', async () => {
     const { childId } = await seedOrphanQueue();
 
-    await maybeRunWorkerStartupRecovery(queue, { GBRAIN_SUPERVISED: '1' });
+    await maybeRunWorkerStartupRecovery(queue, { TENX_SUPERVISED: '1' });
 
     const row = await childRow(childId);
     expect(row.status).toBe('waiting');
@@ -109,7 +109,7 @@ describe('maybeRunWorkerStartupRecovery', () => {
 
   test('verified readiness lets supervised workers recover orphaned queues on every start', async () => {
     const { childId } = await seedOrphanQueue();
-    await maybeRunWorkerStartupRecovery(queue, { GBRAIN_SUPERVISED: '1' }, true);
+    await maybeRunWorkerStartupRecovery(queue, { TENX_SUPERVISED: '1' }, true);
     const row = await childRow(childId);
     expect(row.status).toBe('cancelled');
     expect(row.error_text).toContain('worker startup recovery');

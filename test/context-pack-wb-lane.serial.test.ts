@@ -9,7 +9,7 @@
  * keyless/gate-off guards fire first; chat transport throws to prove zero
  * LLM either way).
  *
- * Serial: real PGLite + module-global harvest queue + GBRAIN_HOME env
+ * Serial: real PGLite + module-global harvest queue + TENX_HOME env
  * (checkpoint-harvest.serial.test.ts harness).
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
@@ -51,8 +51,8 @@ beforeEach(async () => {
   corpusDir = mkdtempSync(join(tmpdir(), 'gb-wblane-corpus-'));
   homeDir = mkdtempSync(join(tmpdir(), 'gb-wblane-home-'));
   tmpDirs.push(corpusDir, homeDir);
-  savedHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = homeDir;
+  savedHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = homeDir;
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
   await engine.unsetConfig('memory.auto_writeback');
   await engine.executeRaw('DELETE FROM facts').catch(() => {});
@@ -62,8 +62,8 @@ afterEach(() => {
   __setChatTransportForTests(null);
   resetGateway();
   __resetFactsQueueForTests();
-  if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedHome;
+  if (savedHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedHome;
 });
 
 describe('context_pack handler — wb basename → writeback lane', () => {

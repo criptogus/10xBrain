@@ -1,11 +1,11 @@
 /**
- * On a managed canonical worktree, `gbrain git commit-push` commits only the named paths and never pushes: the
+ * On a managed canonical worktree, `tenxbrain git commit-push` commits only the named paths and never pushes: the
  * persistence owner publishes. A commit that already existed (a script's bare commit, or one an earlier call made)
  * used to answer "nothing to commit; origin/main at -", exit 0, and log `[push] ok-already-on-remote`, which the
  * push-log reader counts as a push that landed, while the branch sat ahead of (or diverged from) its upstream. It now
  * reports how many commits the upstream lacks as last fetched, says nothing was pushed, and writes no push-log line.
  * Seams: none; the real CLI against temp repositories, a bare remote, a sibling clone and a managed-root registry under
- * a temp GBRAIN_HOME.
+ * a temp TENX_HOME.
  */
 import { afterAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ import { recordManagedRoots } from '../src/core/persistence/root-registry.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-managed-unpublished-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-managed-unpublished-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
@@ -35,7 +35,7 @@ function fixture(name: string): Fixture {
   writeFileSync(join(brain, 'people', 'alice-example.md'), page('Alice', 'First version.'));
   git(brain, 'add', '.'); git(brain, 'commit', '-qm', 'init'); git(brain, 'push', '-q', '-u', 'origin', 'main');
   execFileSync('git', ['clone', '-q', '-b', 'main', remote, sibling], { stdio: 'ignore' });
-  withEnv({ GBRAIN_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000000386', [{ local_path: brain, source_id: 'source-a' }]); });
+  withEnv({ TENX_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000000386', [{ local_path: brain, source_id: 'source-a' }]); });
   return { home, remote, brain, sibling };
 }
 
@@ -47,7 +47,7 @@ const siblingPush = (f: Fixture) => {
 };
 const commitPush = (f: Fixture, json: boolean, ...paths: string[]) =>
   runCli(['git', 'commit-push', ...(json ? ['--json'] : []), '--path', f.brain, '-m', 'add page', '--', ...paths], { cwd: dir, home: f.home, env: identity });
-const pushLog = (f: Fixture) => { try { return readFileSync(join(f.home, '.gbrain', 'brain-push.log'), 'utf8'); } catch { return ''; } };
+const pushLog = (f: Fixture) => { try { return readFileSync(join(f.home, '.tenxbrain', 'brain-push.log'), 'utf8'); } catch { return ''; } };
 
 test('a commit that already exists is reported as not on the upstream, not as nothing to commit already on the remote', async () => {
   const f = fixture('stranded');
@@ -65,7 +65,7 @@ test('a commit that already exists is reported as not on the upstream, not as no
   const text = await commitPush(f, false, 'companies/acme-example.md');
   expect(text.exitCode).toBe(0);
   expect(text.stdout).toContain('nothing to commit; not pushed: 1 commit(s) on main are not on origin/main as last fetched');
-  expect(text.stdout).toContain(`gbrain git commit-push --push-only --keep-checkout --scan-secrets --path ${f.brain} publishes them`);
+  expect(text.stdout).toContain(`tenxbrain git commit-push --push-only --keep-checkout --scan-secrets --path ${f.brain} publishes them`);
   expect(pushLog(f)).toBe('');
   expect(remoteTip(f)).toBe(before);
   expect(git(f.brain, 'rev-parse', 'HEAD')).toBe(ours);

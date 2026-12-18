@@ -12,7 +12,7 @@ import { operations, OperationError } from '../src/core/operations.ts';
 import type { OperationContext, AuthInfo } from '../src/core/operations.ts';
 import { STARTER_OPS } from '../src/mcp/surface.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { readClientGrant, rescopeClientGrant, resolveGrantProfile } from '../src/core/grants/service.ts';
 
@@ -49,7 +49,7 @@ describe('whoami op contract', () => {
         remote: false,
         auth: {
           token: 'x',
-          clientId: 'gbrain_cl_123',
+          clientId: 'tenxbrain_cl_123',
           scopes: ['admin'],
           expiresAt: 999999,
         } as AuthInfo,
@@ -62,8 +62,8 @@ describe('whoami op contract', () => {
 
   test('oauth transport returns client identity and exact source grants', async () => {
     const auth: AuthInfo = {
-      token: 'gbrain_at_xxx',
-      clientId: 'gbrain_cl_abc',
+      token: 'tenxbrain_at_xxx',
+      clientId: 'tenxbrain_cl_abc',
       clientName: 'gstack-test',
       scopes: ['read', 'sources_admin'],
       expiresAt: 1234567890,
@@ -76,7 +76,7 @@ describe('whoami op contract', () => {
     )) as any;
     expect(result).toMatchObject({
       transport: 'oauth',
-      client_id: 'gbrain_cl_abc',
+      client_id: 'tenxbrain_cl_abc',
       client_name: 'gstack-test',
       scopes: ['read', 'sources_admin'],
       expires_at: 1234567890,
@@ -87,8 +87,8 @@ describe('whoami op contract', () => {
 
   test('oauth transport uses fail-closed empty values when source grants are absent', async () => {
     const auth: AuthInfo = {
-      token: 'gbrain_at_pre_migration',
-      clientId: 'gbrain_cl_pre_migration',
+      token: 'tenxbrain_at_pre_migration',
+      clientId: 'tenxbrain_cl_pre_migration',
       scopes: ['read'],
     };
     const result = (await whoami.handler(
@@ -101,8 +101,8 @@ describe('whoami op contract', () => {
 
   test('oauth transport preserves an explicit empty federated grant', async () => {
     const auth: AuthInfo = {
-      token: 'gbrain_at_empty',
-      clientId: 'gbrain_cl_empty',
+      token: 'tenxbrain_at_empty',
+      clientId: 'tenxbrain_cl_empty',
       scopes: ['read', 'write'],
       sourceId: 'hot-memory',
       allowedSources: [],
@@ -117,8 +117,8 @@ describe('whoami op contract', () => {
 
   test('oauth transport does not widen federated_read with the write source', async () => {
     const auth: AuthInfo = {
-      token: 'gbrain_at_narrow',
-      clientId: 'gbrain_cl_narrow',
+      token: 'tenxbrain_at_narrow',
+      clientId: 'tenxbrain_cl_narrow',
       scopes: ['read', 'write'],
       sourceId: 'hot-memory',
       allowedSources: ['canonical-brain'],
@@ -132,11 +132,11 @@ describe('whoami op contract', () => {
   });
 
   // The verifier-set principal wins over the id prefix: hand-provisioned OAuth
-  // client ids need not start with gbrain_cl_, and a legacy token may be named
+  // client ids need not start with tenxbrain_cl_, and a legacy token may be named
   // like one. The prefix-only tests above/below pin the no-principal fallback.
-  test('principal oauth_client reports oauth even when the client id has no gbrain_cl_ prefix', async () => {
+  test('principal oauth_client reports oauth even when the client id has no tenxbrain_cl_ prefix', async () => {
     const auth: AuthInfo = {
-      token: 'gbrain_at_xxx',
+      token: 'tenxbrain_at_xxx',
       clientId: 'research-custom-client',
       principal: { kind: 'oauth_client', id: 'research-custom-client' },
       clientName: 'Research client',
@@ -160,19 +160,19 @@ describe('whoami op contract', () => {
   test('principal legacy_token reports legacy even when the token name looks like an OAuth client id', async () => {
     const auth: AuthInfo = {
       token: 'legacy-token',
-      clientId: 'gbrain_cl_lookalike',
+      clientId: 'tenxbrain_cl_lookalike',
       principal: { kind: 'legacy_token', id: '00000000-0000-4000-8000-000000000001' },
-      clientName: 'gbrain_cl_lookalike',
+      clientName: 'tenxbrain_cl_lookalike',
       scopes: ['read'],
       expiresAt: 999999999,
     };
     const result = (await whoami.handler(ctxWith({ remote: true, auth }), {})) as any;
     // Agent contract v1 (F2): additive config-plane `readiness`.
-    expect(result).toMatchObject({ transport: 'legacy', token_name: 'gbrain_cl_lookalike', scopes: ['read'], expires_at: null });
+    expect(result).toMatchObject({ transport: 'legacy', token_name: 'tenxbrain_cl_lookalike', scopes: ['read'], expires_at: null });
     expect(Array.isArray(result.readiness)).toBe(true);
   });
 
-  test('legacy transport (token name as clientId, no gbrain_cl_ prefix)', async () => {
+  test('legacy transport (token name as clientId, no tenxbrain_cl_ prefix)', async () => {
     const auth: AuthInfo = {
       token: 'legacy-token',
       clientId: 'my-personal-token',
@@ -210,8 +210,8 @@ describe('whoami op contract', () => {
         remote: true,
         transport: 'stdio',
         auth: {
-          token: 'gbrain_at_xxx',
-          clientId: 'gbrain_cl_abc',
+          token: 'tenxbrain_at_xxx',
+          clientId: 'tenxbrain_cl_abc',
           scopes: ['read'],
           expiresAt: 1,
         } as AuthInfo,
@@ -257,7 +257,7 @@ describe('whoami op metadata', () => {
     expect(whoami.scope).toBe('read');
   });
 
-  test('not localOnly (must work over HTTP MCP for gstack /setup-gbrain)', () => {
+  test('not localOnly (must work over HTTP MCP for gstack /setup-tenxbrain)', () => {
     expect(whoami.localOnly).toBeFalsy();
   });
 
@@ -279,8 +279,8 @@ async function diagnose(auth: AuthInfo, extra: Partial<OperationContext> = {}): 
 
 function oauthAuth(overrides: Partial<AuthInfo>): AuthInfo {
   return {
-    token: 'gbrain_at_diag', clientId: 'display-only-id', clientName: 'diag-example',
-    principal: { kind: 'oauth_client', id: 'gbrain_cl_diag_principal' },
+    token: 'tenxbrain_at_diag', clientId: 'display-only-id', clientName: 'diag-example',
+    principal: { kind: 'oauth_client', id: 'tenxbrain_cl_diag_principal' },
     scopes: ['read', 'write'], expiresAt: 1, sourceId: 'default', allowedSources: ['default'],
     ...overrides,
   } as AuthInfo;
@@ -302,8 +302,8 @@ describe('whoami grant_diagnosis', () => {
     expect(d.grant_age).toEqual({ state: 'intent_unknown', excluded_count: 2,
       statement: "This grant's snapshot excludes 2 currently eligible operations; original intent unknown." });
     expect(d.fix.next).toBe('tell_user_to_run');
-    expect(d.fix.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', 'gbrain_cl_diag_principal', '--operations', '<OPERATIONS>', '--dry-run']);
-    expect(d.fix.then_argv).toEqual(['gbrain', 'auth', 'rescope', '--client', 'gbrain_cl_diag_principal', '--operations', '<OPERATIONS>']);
+    expect(d.fix.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', 'tenxbrain_cl_diag_principal', '--operations', '<OPERATIONS>', '--dry-run']);
+    expect(d.fix.then_argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', 'tenxbrain_cl_diag_principal', '--operations', '<OPERATIONS>']);
     expect(d.fix.all_operations.argv).toContain('all');
     for (const name of EXCLUDED) expect(JSON.stringify(result)).not.toContain(name);
   });
@@ -315,7 +315,7 @@ describe('whoami grant_diagnosis', () => {
     expect(outsideStarter).toBeGreaterThan(0);
     expect(d.blockers).toEqual([{ blocker: 'client_pin', surface: 'starter', set_by: 'operator', excluded_count: outsideStarter }]);
     expect(d.grant_age).toEqual({ state: 'snapshot_complete', excluded_count: 0 });
-    expect(d.fix.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', 'gbrain_cl_diag_principal', '--surface', 'full', '--dry-run']);
+    expect(d.fix.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', 'tenxbrain_cl_diag_principal', '--surface', 'full', '--dry-run']);
     expect(d.fix.inputs).toBeUndefined();
     for (const name of EXCLUDED) expect(JSON.stringify(d)).not.toContain(name);
   });
@@ -329,7 +329,7 @@ describe('whoami grant_diagnosis', () => {
       { blocker: 'client_pin', surface: 'starter', set_by: 'operator', excluded_count: outsideStarter.length },
     ]);
     expect(d.unreachable_count).toBe(new Set([...outsideStarter, 'put_pages']).size);
-    expect(d.fix.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', 'gbrain_cl_diag_principal', '--operations', '<OPERATIONS>', '--surface', 'full', '--dry-run']);
+    expect(d.fix.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', 'tenxbrain_cl_diag_principal', '--operations', '<OPERATIONS>', '--surface', 'full', '--dry-run']);
     expect(JSON.stringify(d)).not.toContain('put_pages');
   });
 
@@ -362,7 +362,7 @@ describe('whoami grant_diagnosis', () => {
 
   test('legacy token: identity is the verifier principal id and the fix refreshes the snapshot', async () => {
     const eligible = await eligibleFor(['read', 'write']);
-    const auth = { token: 'gbrain_x', clientId: 'shared-token-name', clientName: 'shared-token-name',
+    const auth = { token: 'tenxbrain_x', clientId: 'shared-token-name', clientName: 'shared-token-name',
       principal: { kind: 'legacy_token', id: '00000000-0000-4000-8000-0000000000d4' }, scopes: ['read', 'write'],
       allowedOperations: eligible.filter(name => name !== 'put_pages'), expiresAt: 1 } as AuthInfo;
     const result = await diagnose(auth);
@@ -370,8 +370,8 @@ describe('whoami grant_diagnosis', () => {
     const d = result.grant_diagnosis;
     expect(d.blockers).toEqual([{ blocker: 'operation_snapshot', excluded_count: 1 }]);
     expect(d.grant_age.state).toBe('intent_unknown');
-    expect(d.fix.argv).toEqual(['gbrain', 'auth', 'rescope', '--id', '00000000-0000-4000-8000-0000000000d4', '--refresh-operations']);
-    expect(d.fix.then_argv).toEqual(['gbrain', 'auth', 'rescope', '--id', '00000000-0000-4000-8000-0000000000d4', '--refresh-operations', '--add', '<OPERATIONS>']);
+    expect(d.fix.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--id', '00000000-0000-4000-8000-0000000000d4', '--refresh-operations']);
+    expect(d.fix.then_argv).toEqual(['tenxbrain', 'auth', 'rescope', '--id', '00000000-0000-4000-8000-0000000000d4', '--refresh-operations', '--add', '<OPERATIONS>']);
     expect(JSON.stringify(result)).not.toContain('put_pages');
   });
 
@@ -385,12 +385,12 @@ describe('whoami grant_diagnosis', () => {
 
 describe('whoami grant_diagnosis grant age on a real grant record (PGLite)', () => {
   let engine: PGLiteEngine;
-  let provider: GBrainOAuthProvider;
+  let provider: TenxBrainOAuthProvider;
   beforeAll(async () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   }, 60_000);
   afterAll(async () => { await engine?.disconnect(); }, 15_000);
 

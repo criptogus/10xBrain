@@ -37,7 +37,7 @@ describe('#11390 git-gap census counts rederive-hidden live pages in live_pages'
   let root: string;
 
   beforeAll(async () => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-wave7-gitgap-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-wave7-gitgap-'));
     git(root, 'init', '-q', '-b', 'main');
     writeFileSync(join(root, 'README.md'), '# Fixture\n');
     git(root, 'add', 'README.md');

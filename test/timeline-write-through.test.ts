@@ -3,7 +3,7 @@
  *
  * Pre-fix, the op wrote ONLY the timeline_entries table: on a brain where
  * markdown on disk is the committable source of truth (`sync.repo_path` set),
- * every manual entry stranded — invisible to git and `gbrain get`, and
+ * every manual entry stranded — invisible to git and `tenxbrain get`, and
  * silently lost on any FS→DB rebuild. These tests pin the fix: the entry
  * reaches the canonical markdown through the same write-through seam pages
  * and facts use (resolvePageWriteTarget → writePageThrough), the stored DB
@@ -56,7 +56,7 @@ beforeEach(async () => {
   await resetPgliteState(engine);
   resetGateway();
   _resetWriteThroughCacheForTest();
-  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-timeline-wt-'));
+  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-timeline-wt-'));
   brainDir = path.join(tmpRoot, 'brain');
   fs.mkdirSync(brainDir, { recursive: true });
 });
@@ -125,7 +125,7 @@ describe('add_timeline_entry on an FS-canonical brain (#1856)', () => {
     expect(timeline[0].summary).toBe('Manual milestone added via timeline-add');
     expect(timeline[0].source).toBe('meetings/2026-07-15');
 
-    // The page row's timeline text gained the bullet (`gbrain get` shows it).
+    // The page row's timeline text gained the bullet (`tenxbrain get` shows it).
     const page = await engine.getPage(slug, { sourceId: 'default' });
     expect(page?.timeline ?? '').toContain('Manual milestone added via timeline-add');
   });
@@ -348,7 +348,7 @@ describe('wave-C review: splice-under-lock, never whole-file regeneration', () =
       [fenceFact('Founded Widget-Co in 2017')],
     );
     expect(fence.inserted).toBe(1);
-    expect(fs.readFileSync(filePath, 'utf8')).toContain('gbrain:facts:begin');
+    expect(fs.readFileSync(filePath, 'utf8')).toContain('tenxbrain:facts:begin');
 
     const res = await addTimelineEntryOp.handler(makeCtx(), {
       slug,
@@ -361,7 +361,7 @@ describe('wave-C review: splice-under-lock, never whole-file regeneration', () =
 
     const disk = fs.readFileSync(filePath, 'utf8');
     // THE blocker assertion: the fence (a file-only edit) is still there…
-    expect(disk).toContain('gbrain:facts:begin');
+    expect(disk).toContain('tenxbrain:facts:begin');
     expect(disk).toContain('Founded Widget-Co in 2017');
     // …AND the bullet landed.
     expect(disk).toContain('- **2026-07-15** | manual — Post-fence milestone');
@@ -382,11 +382,11 @@ describe('wave-C review: splice-under-lock, never whole-file regeneration', () =
       '## Timeline', '',
       '- **2026-07-01** | kickoff — Project kicked off.', '',
       '## Facts', '',
-      '<!--- gbrain:facts:begin -->', '',
+      '<!--- tenxbrain:facts:begin -->', '',
       '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
       '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
       '| 1 | Fence row that must stay last | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |',
-      '<!--- gbrain:facts:end -->', '',
+      '<!--- tenxbrain:facts:end -->', '',
     ].join('\n');
     const filePath = await seedPage(slug, body);
 
@@ -400,7 +400,7 @@ describe('wave-C review: splice-under-lock, never whole-file regeneration', () =
     const disk = fs.readFileSync(filePath, 'utf8');
     const bullet = disk.indexOf('- **2026-07-20** | manual — Latest milestone');
     const first = disk.indexOf('- **2026-07-01**');
-    const fenceBegin = disk.indexOf('gbrain:facts:begin');
+    const fenceBegin = disk.indexOf('tenxbrain:facts:begin');
     expect(bullet).toBeGreaterThan(first);
     // The bullet stays inside the timeline section — it must not be appended
     // past the trailing `## Facts` fence.

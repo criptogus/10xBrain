@@ -7,7 +7,7 @@
  *    fence's end, plus the row. The canonical file's drift check compares the file with the stored bytes before it
  *    overlays either copy, so a file holding the stored bytes is not overlaid at all. The result is the one the
  *    whole-body path gives (stored body, canonical file and facts rows of a twin written that way, `fenceAppendProbe`),
- *    and the page still reads whole with `gbrain get`. On a source with no withdrawals, a fence the splice opens is
+ *    and the page still reads whole with `tenxbrain get`. On a source with no withdrawals, a fence the splice opens is
  *    stored and written as that path writes it (trimmed regions), so the next save passes the file's drift check.
  * 2. Fails when: remember restages the whole page (no splice: spliceWork.segmented stays 0), or the drift check overlays
  *    the fence on a file that holds the stored bytes (bodyDigestWork.largestHeld), or the splice gives another body, file
@@ -35,9 +35,9 @@ const factRow = (n: number, claim: string) => `| ${n} | ${claim} | fact | 1.0 | 
 /** A person page whose one facts fence (about 1.6 MB, 8,600 rows) runs across a forced cut. */
 const personPage = (name: string) => {
   const rows = Array.from({ length: 8_600 }, (_, i) => factRow(i + 1, `Routine note number ${i} about the weekly planning meeting with acme-example`));
-  return `---\ntype: person\ntitle: ${name}\n---\n\n# ${name}\n\nThe owner of this brain.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n`
+  return `---\ntype: person\ntitle: ${name}\n---\n\n# ${name}\n\nThe owner of this brain.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n`
     + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
-    + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n' + rows.join('\n') + '\n<!--- gbrain:facts:end -->\n\nClosing notes.\n';
+    + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n' + rows.join('\n') + '\n<!--- tenxbrain:facts:end -->\n\nClosing notes.\n';
 };
 
 for (const kind of testBackends()) {
@@ -62,7 +62,7 @@ for (const kind of testBackends()) {
       }
       // The source has withdrawals, so the ledger applies to every page of it (one of them names a row of both fences).
       for (const claim of [WITHDRAWN, 'An unrelated claim withdrawn elsewhere']) {
-        await brain.engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', '*', gbrain_fact_fingerprint($2))
+        await brain.engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', '*', tenxbrain_fact_fingerprint($2))
           ON CONFLICT DO NOTHING`, [brain.sourceId, claim]);
       }
     }, 600_000);

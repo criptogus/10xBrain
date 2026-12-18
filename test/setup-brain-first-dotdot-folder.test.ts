@@ -16,7 +16,7 @@
  *    asserts user-scope installs; no test starts a session from a project
  *    subfolder or from outside the project.
  * 4. Production seam: none. brainFirstTurnRule is exported; the ledger is a
- *    real file under a private GBRAIN_HOME set with withEnv.
+ *    real file under a private TENX_HOME set with withEnv.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,25 +28,25 @@ import { brainFirstTurnRule, renderBrainFirstTurnRule } from '../src/core/setup/
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
-const RULE = renderBrainFirstTurnRule({ kind: 'mcp', server: 'gbrain' });
+const RULE = renderBrainFirstTurnRule({ kind: 'mcp', server: 'tenxbrain' });
 
-/** A GBRAIN_HOME whose ledger records one installed project-scope block, plus the project folder it names. */
+/** A TENX_HOME whose ledger records one installed project-scope block, plus the project folder it names. */
 function projectInstall(): { home: string; project: string; scratch: string } {
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-first-dotdot-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-first-dotdot-'));
   roots.push(scratch);
   const home = join(scratch, 'home');
   const project = join(scratch, 'project');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(project, { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'agent-instructions.json'), JSON.stringify({ version: 1, entries: [{
+  writeFileSync(join(home, '.tenxbrain', 'agent-instructions.json'), JSON.stringify({ version: 1, entries: [{
     harness: 'claude-code', status: 'installed', path: join(project, 'CLAUDE.local.md'), block_version: 2,
-    access: { kind: 'mcp', server: 'gbrain' }, writer: 'test', created_file: true, updated_at: new Date(Date.UTC(2026, 9, 25)).toISOString(),
+    access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'test', created_file: true, updated_at: new Date(Date.UTC(2026, 9, 25)).toISOString(),
   }] }));
   return { home, project, scratch };
 }
 
 const ruleFor = (home: string, cwd: string) =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_AGENT_INSTRUCTIONS: undefined }, async () => brainFirstTurnRule('claude-code', cwd));
+  withEnv({ TENX_HOME: home, TENX_AGENT_INSTRUCTIONS: undefined }, async () => brainFirstTurnRule('claude-code', cwd));
 
 describe('brain-first turn rule: a project-scope install and the session folder', () => {
   test('a session in the project folder gets the rule', async () => {

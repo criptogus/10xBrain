@@ -6,7 +6,7 @@
  * OpenClaw compaction spool): when the brain's own file plane says an explicit
  * `off`, the hook writes `<file>.capture-off.json` BEFORE the corpus file is
  * renamed into place. The record names the brain (its config directory, which
- * the hook command's GBRAIN_HOME selects) and the hashes of every turn banked
+ * the hook command's TENX_HOME selects) and the hashes of every turn banked
  * under off. A resumed session that later rewrites `<sid>.txt` under `on`
  * keeps the record, so those turns stay retired and only the new turns
  * extract; a later `on` never revives them.
@@ -33,7 +33,7 @@ import { readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'n
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { configDir, loadConfig } from '../config.ts';
 import { captureGateDecision, fileCaptureIsOff, resolveWritebackConfig, type CaptureGateDecision, type CaptureGateLane, type WritebackMode } from '../facts/writeback-config.ts';
 import { parseCorpusTurns } from './corpus-turns.ts';
@@ -102,7 +102,7 @@ function offTurns(file: string, brain: string): string[] | 'unreadable' {
  * the corpus file is renamed into place. Throws on a write failure, so the
  * caller banks nothing rather than banking text without its record.
  */
-export function recordCaptureIfOff(cfg: GBrainConfig | null | undefined, file: string, text: string, source?: string | null): boolean {
+export function recordCaptureIfOff(cfg: TenxBrainConfig | null | undefined, file: string, text: string, source?: string | null): boolean {
   if (!fileCaptureIsOff(cfg)) return false;
   const brain = brainIdentity();
   const path = captureOffRecordPath(file, brain);

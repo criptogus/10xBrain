@@ -19,10 +19,10 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { withEnv } from './helpers/with-env.ts';
-import { flagRejection, gbrainInvocations, liveCliVerbs } from './helpers/cli-command-surface.ts';
+import { flagRejection, tenxbrainInvocations, liveCliVerbs } from './helpers/cli-command-surface.ts';
 
 function expectRunnableFix(fix: string) {
-  const invocations = [...fix.matchAll(/gbrain [^,;()]+/g)].flatMap(m => gbrainInvocations(m[0].replace(/\.$/, '').trim()));
+  const invocations = [...fix.matchAll(/tenxbrain [^,;()]+/g)].flatMap(m => tenxbrainInvocations(m[0].replace(/\.$/, '').trim()));
   expect(invocations.length).toBeGreaterThan(1);
   for (const inv of invocations) {
     expect(liveCliVerbs().has(inv.verb)).toBe(true);
@@ -42,9 +42,9 @@ for (const flavor of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) 
 
   /** Claims each source at its own directory (or a shared Git root), seeds while classic, activates, then deletes the checkout. */
   async function fixture(sources: string[], opts: { shared?: boolean; seed?: (source: string) => Promise<void> }, run: (home: string, gone: string) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-retire-missing-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-retire-missing-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         if (flavor === 'pglite') await resetPgliteState(engine as PGLiteEngine);
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await registerLocalWriter(engine, 'cli');
@@ -94,8 +94,8 @@ for (const flavor of ['pglite', ...(databaseUrl ? ['postgres'] : [])] as const) 
     expect(error).toMatchObject({ code: 'recovery_required', docs: 'docs/guides/write-refusals.md#source_checkout_missing' });
     expect(error.message).toContain(`The canonical checkout ${gone} of source 'with-pages' is missing`);
     expect(error.message).toContain('(pages: 1, other sources on the checkout: 0)');
-    expect(error.suggestion).toContain('gbrain sources writer deactivate --dry-run');
-    expect(error.suggestion).toContain('gbrain sources archive with-pages');
+    expect(error.suggestion).toContain('tenxbrain sources writer deactivate --dry-run');
+    expect(error.suggestion).toContain('tenxbrain sources archive with-pages');
     expectRunnableFix(error.suggestion);
     expect((await engine.executeRaw<{ archived: boolean }>('SELECT archived FROM sources WHERE id=$1', ['with-pages']))[0].archived).toBe(false);
   }), 60_000);

@@ -137,7 +137,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
     }, 120_000);
 
     test('an edit with a protected fence keeps its unchanged rows, and the fence text reaches no row (#6961)', async () => {
-      const fence = '\n<!--- gbrain:takes:begin -->\nPRIVATE_CANARY\n<!--- gbrain:takes:end -->\n';
+      const fence = '\n<!--- tenxbrain:takes:begin -->\nPRIVATE_CANARY\n<!--- tenxbrain:takes:end -->\n';
       await write('notes/protected', page('Protected', ['mike', 'november', 'oscar'], fence));
       const before = await rows('notes/protected');
       await write('notes/protected', page('Protected', ['mike', 'november', 'papa'], fence), true);

@@ -13,7 +13,7 @@ import { admitWrite, claimNextWrite, prepareRecovery, getWriteRequestById } from
 import { sha256 } from '../src/core/persistence/digest.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-recovery-fairness-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-fairness-'));
 const roots: string[] = [];
 const hostId = randomUUID();
 let engine: PGLiteEngine;
@@ -25,13 +25,13 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('sixteen blocked recovery roots cannot starve a later recoverable root or release a blocked FIFO head', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('sixteen blocked recovery roots cannot starve a later recoverable root or release a blocked FIFO head', async () => withEnv({ TENX_HOME: home }, async () => {
   await registerLocalWriter(engine, 'cli');
   const requests: Array<{ id: string; path: string }> = [];
   let blockedFollower: string | undefined;
   for (let i = 0; i < 17; i++) {
     const sourceId = `recovery-${i}`;
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-recovery-root-')); roots.push(root);
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-root-')); roots.push(root);
     const path = join(root, 'page.md'); writeFileSync(path, 'Before');
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
     const binding = await claimWorktree(engine, sourceId, root, hostId);

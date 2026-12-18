@@ -33,10 +33,10 @@ import { runPersistenceEffects } from '../src/core/persistence/effects.ts';
 import { localHostId } from '../src/core/persistence/identity.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-failures-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-failures-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 function commit(root: string) { git(root, 'add', '.'); git(root, 'commit', '-qm', 'fixture content'); return git(root, 'rev-parse', 'HEAD'); }
 async function fixture(engine: BrainEngine, files: Record<string, string>) {
@@ -140,7 +140,7 @@ test('failed managed receipt stays diagnostic across replay and restart, and the
     expect((await engine.executeRaw<{ last_commit: string | null }>('SELECT last_commit FROM sources WHERE id=$1', [f.id]))[0].last_commit).toBeNull();
     expect(buildSingleSyncJsonEnvelope(f.id, failed)).toMatchObject({ failures: (failed as any).failures, failure_codes: failed.failureCodes });
     let output = ''; printSyncResult(failed, { write: (text: string) => { output += text; } } as any);
-    expect(output).toContain('bad.md'); expect(output).toContain(`After repair, run gbrain sync --source ${f.id} --no-pull to retry it under a new request.`);
+    expect(output).toContain('bad.md'); expect(output).toContain(`After repair, run tenxbrain sync --source ${f.id} --no-pull to retry it under a new request.`);
     expect(output).not.toContain('--retry-failed'); expect(output).not.toContain('--skip-failed');
     writeFileSync(join(f.root, 'bad.md'), 'Repaired useful second observation.\n');
     const repairedHead = commit(f.root);
@@ -281,7 +281,7 @@ async function captureCli(fn: () => unknown): Promise<string> {
   return out;
 }
 
-test('managed failure retry hints name the failed cursor options locally, shell-quoted, and stay redacted remotely', async () => withEnv({ ...env, GBRAIN_BACKUP_CHECK: 'off', GBRAIN_SYNC_NO_EXTRACT_NUDGE: '1' }, async () => {
+test('managed failure retry hints name the failed cursor options locally, shell-quoted, and stay redacted remotely', async () => withEnv({ ...env, TENX_BACKUP_CHECK: 'off', TENX_SYNC_NO_EXTRACT_NUDGE: '1' }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'bad.md': '---\ntitle: [broken\n---\nRetry hint fixture.\n' });
     const blocked = await performManagedSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, full: true, exclude: [QUOTED_EXCLUDE] });
@@ -289,7 +289,7 @@ test('managed failure retry hints name the failed cursor options locally, shell-
     const recorded = { full: true, workingTree: false, srcSubpath: null, exclude: [QUOTED_EXCLUDE], includeHidden: [], strategy: null };
     expect(blocked.failures).toEqual([expect.objectContaining({ syncOptions: recorded, processingOptions: expect.objectContaining({ noEmbed: true }) })]);
     expect(await readManagedSyncFailures(engine, [f.id])).toEqual([expect.objectContaining({ syncOptions: recorded })]);
-    const retry = `gbrain sync --source ${f.id} --no-pull --no-embed --full --exclude 'it'\\''s a dir/**'`;
+    const retry = `tenxbrain sync --source ${f.id} --no-pull --no-embed --full --exclude 'it'\\''s a dir/**'`;
 
     const local = await checkSyncFailures(engine, { sourceIds: [f.id], remote: false });
     expect(local?.message).toContain(`Fix the cause, then run ${retry}.`);
@@ -307,7 +307,7 @@ test('managed failure retry hints name the failed cursor options locally, shell-
     const legacy = { ...blocked.failures![0] };
     delete legacy.syncOptions; delete legacy.processingOptions;
     const printedLegacy = await captureCli(() => printSyncResult({ ...bare, failures: [legacy] }));
-    expect(printedLegacy).toContain(`Fix the cause, then run: gbrain sync --source ${f.id} --no-pull with the same options as the failed run (this receipt no longer records them)`);
+    expect(printedLegacy).toContain(`Fix the cause, then run: tenxbrain sync --source ${f.id} --no-pull with the same options as the failed run (this receipt no longer records them)`);
 
     const d = await fixture(engine, { 'note.md': 'A stable discovery observation.\n' });
     const execute = engine.executeRaw;
@@ -320,11 +320,11 @@ test('managed failure retry hints name the failed cursor options locally, shell-
     try { await performManagedSync(engine, { sourceId: d.id, noPull: true, exclude: [QUOTED_EXCLUDE] }); }
     catch (error) { thrown = error as Error; }
     finally { engine.executeRaw = execute; }
-    expect(thrown?.message).toContain(`Fix the cause, then run: gbrain sync --source ${d.id} --no-pull --exclude 'it'\\''s a dir/**'`);
+    expect(thrown?.message).toContain(`Fix the cause, then run: tenxbrain sync --source ${d.id} --no-pull --exclude 'it'\\''s a dir/**'`);
   }
 }), 120_000);
 
-test('--retry-failed counts every managed failure of the source, whatever options the failed run used (#6712 PR 1: one cursor key)', async () => withEnv({ ...env, GBRAIN_BACKUP_CHECK: 'off', GBRAIN_SYNC_NO_EXTRACT_NUDGE: '1' }, async () => {
+test('--retry-failed counts every managed failure of the source, whatever options the failed run used (#6712 PR 1: one cursor key)', async () => withEnv({ ...env, TENX_BACKUP_CHECK: 'off', TENX_SYNC_NO_EXTRACT_NUDGE: '1' }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'bad.md': '---\ntitle: [broken\n---\nRetry count fixture.\n' });
     await engine.executeRaw("UPDATE sources SET config=jsonb_set(config,'{syncEnabled}','false'::jsonb) WHERE id<>$1", [f.id]);
@@ -384,7 +384,7 @@ test('a pass that fails reading its level or freezing a changed page stays diagn
   }
 }), 120_000);
 
-test('local single and all-source CLI JSON carry durable diagnostics and fail the exit verdict', async () => withEnv({ ...env, GBRAIN_BACKUP_CHECK: 'off', GBRAIN_SYNC_NO_EXTRACT_NUDGE: '1' }, async () => {
+test('local single and all-source CLI JSON carry durable diagnostics and fail the exit verdict', async () => withEnv({ ...env, TENX_BACKUP_CHECK: 'off', TENX_SYNC_NO_EXTRACT_NUDGE: '1' }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'bad.md': '---\ntitle: [broken\n---\nCLI failure fixture.\n' });
     await engine.executeRaw("UPDATE sources SET config=jsonb_set(config,'{syncEnabled}','false'::jsonb) WHERE id<>$1", [f.id]);
@@ -401,7 +401,7 @@ test('local single and all-source CLI JSON carry durable diagnostics and fail th
       // #6712 PR 4b: the pass has no cursor run, so the envelope carries no run-cumulative counts (no run_id, no counts_scope).
       expect(single).toEqual(expect.objectContaining({ sync_status: 'blocked_by_failures', outcome: 'blocked', failures: [expect.objectContaining({ path: 'bad.md', source_id: f.id, request_id: expect.any(String), phase: 'receipt' })] }));
       expect(single).not.toHaveProperty('counts_scope');
-      expect(currentExitCode()).toBe(1); expect(stderr).toContain(`After repair, run gbrain sync --source ${f.id} --no-pull --no-embed --no-extract --no-schema-pack to retry it under a new request.`);
+      expect(currentExitCode()).toBe(1); expect(stderr).toContain(`After repair, run tenxbrain sync --source ${f.id} --no-pull --no-embed --no-extract --no-schema-pack to retry it under a new request.`);
       expect(stderr).not.toContain('--retry-failed'); expect(stderr).not.toContain('--skip-failed');
       stdout = ''; stderr = '';
       try { await runSync(engine, [...flags, '--all', '--serial']); } catch (error) { if ((error as Error).message !== 'fixture-cli-exit') throw error; }
@@ -437,7 +437,7 @@ test.skipIf(!backends.includes('pglite'))('a new process reads the same failed r
       console.log(JSON.stringify({result,receipts}));
     } finally { await disposePersistenceConsumer(engine); await engine.disconnect(); }
   `;
-  const child = Bun.spawn([process.execPath, '-e', script], { cwd: home, env: { ...process.env, ...env, DATABASE_URL: '', GBRAIN_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe' });
+  const child = Bun.spawn([process.execPath, '-e', script], { cwd: home, env: { ...process.env, ...env, DATABASE_URL: '', TENX_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect({ code, stderr }).toMatchObject({ code: 0 });
   expect(JSON.parse(stdout)).toEqual({ result: replayOf(expected!), receipts: [{ count: 1 }] });

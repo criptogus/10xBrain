@@ -7,7 +7,7 @@
  * explicit unfold(id) instruction. Recent active tool-calling steps stay whole.
  *
  * Full payloads live in a bounded, owner-only (0700/0600) per-session disk
- * store under `<gbrain-home>/context-folds/` so folded outputs survive across
+ * store under `<tenxbrain-home>/context-folds/` so folded outputs survive across
  * turns and gateway restarts, work identically on Postgres and repo-less PGLite
  * brains, isolate sessions strictly, and never leak memory or disk unboundedly.
  *
@@ -17,8 +17,8 @@
 import { randomBytes } from 'node:crypto';
 import { chmodSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { configPath, isEnvDisabled, type GBrainConfig } from '../config.ts';
-import { ensureGbrainHome, resolveGbrainHome } from '../gbrain-home.ts';
+import { configPath, isEnvDisabled, type TenxBrainConfig } from '../config.ts';
+import { ensuretenxbrainHome, resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { estimateMessageTokens } from './openclaw-core.ts';
 import {
   canonicalSessionDirKey,
@@ -88,7 +88,7 @@ export const DEFAULT_FOLD_MAX_SESSIONS = 64;
 export const DEFAULT_FOLD_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const MAX_FOLD_ID = 99_999_999;
-const SESSION_MARKER_FILE = '.gbrain-fold-session';
+const SESSION_MARKER_FILE = '.tenxbrain-fold-session';
 const PENDING_FOLD_FILE = 'pending-fold.json';
 const FELL_SHORT_FILE = 'fell-short.json';
 const SESSION_LOCK_DIR = '.lock';
@@ -109,11 +109,11 @@ interface FrozenToolBinding { kind: 'fixed' | 'key'; dirKey: string | null; sess
 
 type FileConfigRead =
   | { status: 'absent' }
-  | { status: 'ok'; config: GBrainConfig }
+  | { status: 'ok'; config: TenxBrainConfig }
   | { status: 'error'; reason: string };
 
 /**
- * Read ~/.gbrain/config.json directly without loading ~/.gbrain/.env into
+ * Read ~/.tenxbrain/config.json directly without loading ~/.tenxbrain/.env into
  * process.env. Distinguishes absent config (ENOENT -> defaults apply) from
  * corrupt/unreadable config (fail-closed so an unreadable opt-out never turns
  * persistence on silently).
@@ -131,7 +131,7 @@ function readFilePlaneConfig(): FileConfigRead {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return { status: 'error', reason: 'config.json root must be a JSON object' };
     }
-    return { status: 'ok', config: parsed as GBrainConfig };
+    return { status: 'ok', config: parsed as TenxBrainConfig };
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
       return { status: 'absent' };
@@ -142,15 +142,15 @@ function readFilePlaneConfig(): FileConfigRead {
 
 /**
  * Resolve effective context folding configuration across env > explicit options
- * > file-plane ~/.gbrain/config.json > defaults. Works without a database, git
- * repo, or ~/.gbrain/.env mutation, and never throws on invalid GBRAIN_HOME.
+ * > file-plane ~/.tenxbrain/config.json > defaults. Works without a database, git
+ * repo, or ~/.tenxbrain/.env mutation, and never throws on invalid TENX_HOME.
  */
 export function resolveContextFoldingConfig(
   opts?: boolean | ContextFoldingOptions,
-  cfg?: GBrainConfig | null,
+  cfg?: TenxBrainConfig | null,
 ): ResolvedContextFoldingConfig {
   const optObj = opts && typeof opts === 'object' ? opts : undefined;
-  const envRaw = process.env.GBRAIN_CONTEXT_FOLDING;
+  const envRaw = process.env.TENX_CONTEXT_FOLDING;
   const envExplicit = envRaw != null && envRaw.trim() !== '' ? !isEnvDisabled(envRaw) : undefined;
   const optExplicit = typeof opts === 'boolean' ? opts : typeof optObj?.enabled === 'boolean' ? optObj.enabled : undefined;
 
@@ -169,7 +169,7 @@ export function resolveContextFoldingConfig(
     return { enabled: false, ...baseFrom(undefined), storeDir: '' };
   }
 
-  let fileCfg: GBrainConfig | null = null;
+  let fileCfg: TenxBrainConfig | null = null;
   if (cfg !== undefined) {
     fileCfg = cfg;
   } else {
@@ -203,7 +203,7 @@ export function resolveContextFoldingConfig(
   let storeDir = safeAbsoluteDir(optObj?.storeDir) ?? safeAbsoluteDir(fileFoldObj?.dir);
   if (!storeDir) {
     try {
-      storeDir = join(resolveGbrainHome(), 'context-folds');
+      storeDir = join(resolvetenxbrainHome(), 'context-folds');
     } catch (err) {
       return {
         enabled: false,
@@ -606,7 +606,7 @@ export class ContextFoldStore {
 
   private ensureStoreRootAndPrune(activeDirKey: string): number {
     if (!this.rootEnsured) {
-      try { ensureGbrainHome(); } catch { /* custom storeDir outside GBRAIN_HOME still works */ }
+      try { ensuretenxbrainHome(); } catch { /* custom storeDir outside TENX_HOME still works */ }
       ensureStoreRootSafe(this.storeDir);
       this.rootEnsured = true;
     } else {
@@ -1259,7 +1259,7 @@ const sharedStores = new Map<string, ContextFoldStore>();
 /**
  * Shared process-wide store keyed by resolved `storeDir`, so the OpenClaw
  * context engine and the `unfold` tool share state for the same workspace/home
- * while respecting per-test `GBRAIN_HOME` isolation.
+ * while respecting per-test `TENX_HOME` isolation.
  */
 export function getSharedFoldStore(config: ResolvedContextFoldingConfig): ContextFoldStore | null {
   if (!config.enabled || !config.storeDir) return null;

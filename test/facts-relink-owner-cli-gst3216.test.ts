@@ -1,9 +1,9 @@
 /**
  * GST-3216 PR 2b: end-to-end CLI tests through the real src/cli.ts for:
- *   - gbrain identity backfill (preview, --expect guard, --apply, idempotency, usage errors)
- *   - gbrain facts relink --owner (preview, --apply)
- *   - gbrain doctor --only owner_identity --json (read-only flip detection + fix.argv)
- *   - gbrain facts relink --owner --move-entity (preview, --expect guard, --apply, doctor clear)
+ *   - tenxbrain identity backfill (preview, --expect guard, --apply, idempotency, usage errors)
+ *   - tenxbrain facts relink --owner (preview, --apply)
+ *   - tenxbrain doctor --only owner_identity --json (read-only flip detection + fix.argv)
+ *   - tenxbrain facts relink --owner --move-entity (preview, --expect guard, --apply, doctor clear)
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -30,17 +30,17 @@ function runCli(args: string[], extraHome = home): { stdout: string; stderr: str
   const r = spawnSync('bun', ['run', 'src/cli.ts', ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
-    env: { ...process.env, GBRAIN_HOME: extraHome, DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+    env: { ...process.env, TENX_HOME: extraHome, DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_SKIP_STARTUP_HOOKS: '1' },
     timeout: 60_000,
   });
   return { stdout: r.stdout ?? '', stderr: r.stderr ?? '', status: r.status ?? -1 };
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-gst3216-cli-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  dbPath = join(home, '.gbrain', 'brain.pglite');
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath }));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-gst3216-cli-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  dbPath = join(home, '.tenxbrain', 'brain.pglite');
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath }));
 
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path: dbPath } as never);
@@ -112,15 +112,15 @@ afterAll(() => {
 
 describe('GST-3216 PR 2b real CLI journey', () => {
   test('help and usage errors exit cleanly without mutating the brain', () => {
-    const emptyHome = mkdtempSync(join(tmpdir(), 'gbrain-gst3216-help-'));
+    const emptyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-gst3216-help-'));
     try {
       const idHelp = runCli(['identity', 'backfill', '--help'], emptyHome);
       expect(idHelp.status).toBe(0);
-      expect(idHelp.stdout).toContain('gbrain identity backfill --source <id>');
+      expect(idHelp.stdout).toContain('tenxbrain identity backfill --source <id>');
 
       const factsHelp = runCli(['facts', 'relink', '--help'], emptyHome);
       expect(factsHelp.status).toBe(0);
-      expect(factsHelp.stdout).toContain('gbrain facts relink --owner');
+      expect(factsHelp.stdout).toContain('tenxbrain facts relink --owner');
       expect(factsHelp.stdout).toContain('--move-entity');
     } finally {
       rmSync(emptyHome, { recursive: true, force: true });
@@ -158,7 +158,7 @@ describe('GST-3216 PR 2b real CLI journey', () => {
     expect(noExpect.status).toBeGreaterThan(0);
     expect(JSON.parse(noExpect.stdout)).toMatchObject({
       code: 'invalid_params',
-      fix: { argv: ['gbrain', 'identity', 'backfill', '--source', SOURCE_ID, '--json', '--brain', 'host'] },
+      fix: { argv: ['tenxbrain', 'identity', 'backfill', '--source', SOURCE_ID, '--json', '--brain', 'host'] },
     });
 
     // 3. Apply with wrong --expect refuses preview_changed with fix.argv
@@ -166,7 +166,7 @@ describe('GST-3216 PR 2b real CLI journey', () => {
     expect(badExpect.status).toBeGreaterThan(0);
     expect(JSON.parse(badExpect.stdout)).toMatchObject({
       code: 'preview_changed',
-      fix: { argv: ['gbrain', 'identity', 'backfill', '--source', SOURCE_ID, '--json', '--brain', 'host'] },
+      fix: { argv: ['tenxbrain', 'identity', 'backfill', '--source', SOURCE_ID, '--json', '--brain', 'host'] },
     });
 
     // 3b. Appending --dry-run to an approved apply command refuses and writes nothing.
@@ -225,7 +225,7 @@ describe('GST-3216 PR 2b real CLI journey', () => {
     expect(checkWarn.details.owner_entity_changed).toEqual([
       expect.objectContaining({ source_id: SOURCE_ID, from_entity: 'memory/owner', to_entity: 'people/alice-example' }),
     ]);
-    expect(checkWarn.fix.argv).toEqual(['gbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', SOURCE_ID, '--json', '--brain', 'host']);
+    expect(checkWarn.fix.argv).toEqual(['tenxbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', SOURCE_ID, '--json', '--brain', 'host']);
     expect(docWarnRes.stdout).not.toContain(ACCOUNT);
 
     // 9. Preview facts relink --owner --move-entity
@@ -246,7 +246,7 @@ describe('GST-3216 PR 2b real CLI journey', () => {
     expect(moveBad.status).toBeGreaterThan(0);
     expect(JSON.parse(moveBad.stdout)).toMatchObject({
       code: 'preview_changed',
-      fix: { argv: ['gbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', SOURCE_ID, '--brain', 'host'] },
+      fix: { argv: ['tenxbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', SOURCE_ID, '--brain', 'host'] },
     });
 
     // 10. Apply move with exact --expect

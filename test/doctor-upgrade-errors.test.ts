@@ -8,10 +8,10 @@ import { LATEST_VERSION } from '../src/core/migrate.ts';
 import { VERSION } from '../src/version.ts';
 
 async function withHome<T>(fn: (home: string) => T | Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-doctor-upgrade-errors-'));
-  mkdirSync(join(dir, '.gbrain'), { recursive: true });
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-upgrade-errors-'));
+  mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
   try {
-    return await withEnv({ GBRAIN_HOME: dir }, () => fn(dir));
+    return await withEnv({ TENX_HOME: dir }, () => fn(dir));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -20,7 +20,7 @@ async function withHome<T>(fn: (home: string) => T | Promise<T>): Promise<T> {
 function writeErrorRecord(home: string, rec: {
   ts: string; phase: string; from_version: string; to_version: string; hint: string;
 }) {
-  writeFileSync(join(home, '.gbrain', 'upgrade-errors.jsonl'), JSON.stringify(rec) + '\n');
+  writeFileSync(join(home, '.tenxbrain', 'upgrade-errors.jsonl'), JSON.stringify(rec) + '\n');
 }
 
 /** Minimal engine stub: checkUpgradeErrors only calls getConfig('version'). */
@@ -40,7 +40,7 @@ describe('checkUpgradeErrors', () => {
 
   test('empty jsonl file → null', async () => {
     await withHome(async (home) => {
-      writeFileSync(join(home, '.gbrain', 'upgrade-errors.jsonl'), '');
+      writeFileSync(join(home, '.tenxbrain', 'upgrade-errors.jsonl'), '');
       expect(await checkUpgradeErrors(null)).toBeNull();
     });
   });
@@ -56,7 +56,7 @@ describe('checkUpgradeErrors', () => {
         phase: 'post-upgrade',
         from_version: '0.1.0.0',
         to_version: '999.999.999.999',
-        hint: 'gbrain apply-migrations --yes',
+        hint: 'tenxbrain apply-migrations --yes',
       });
       const check = await checkUpgradeErrors(schemaCurrentEngine);
       expect(check).not.toBeNull();
@@ -65,7 +65,7 @@ describe('checkUpgradeErrors', () => {
       expect(check?.message).toContain('2026-08-22');
       expect(check?.message).toContain('0.1.0.0 → 999.999.999.999');
       expect(check?.message).toContain('post-upgrade');
-      expect(check?.message).toContain('gbrain apply-migrations --yes');
+      expect(check?.message).toContain('tenxbrain apply-migrations --yes');
     });
   });
 
@@ -79,7 +79,7 @@ describe('checkUpgradeErrors', () => {
         phase: 'post-upgrade',
         from_version: '0.1.0.0',
         to_version: VERSION,
-        hint: 'gbrain apply-migrations --yes',
+        hint: 'tenxbrain apply-migrations --yes',
       });
       const check = await checkUpgradeErrors(schemaCurrentEngine);
       expect(check).not.toBeNull();
@@ -97,7 +97,7 @@ describe('checkUpgradeErrors', () => {
         phase: 'post-upgrade',
         from_version: '0.1.0.0',
         to_version: VERSION,
-        hint: 'gbrain apply-migrations --yes',
+        hint: 'tenxbrain apply-migrations --yes',
       });
       const check = await checkUpgradeErrors(null);
       expect(check?.status).toBe('warn');
@@ -111,7 +111,7 @@ describe('checkUpgradeErrors', () => {
         phase: 'post-upgrade',
         from_version: '0.1.0.0',
         to_version: VERSION,
-        hint: 'gbrain apply-migrations --yes',
+        hint: 'tenxbrain apply-migrations --yes',
       });
       const check = await checkUpgradeErrors(schemaBehindEngine);
       expect(check?.status).toBe('warn');
@@ -125,7 +125,7 @@ describe('checkUpgradeErrors', () => {
         phase: 'post-upgrade',
         from_version: '0.1.0.0',
         to_version: VERSION,
-        hint: 'gbrain apply-migrations --yes',
+        hint: 'tenxbrain apply-migrations --yes',
       });
       const throwingEngine = {
         getConfig: async (): Promise<string | null> => { throw new Error('connection lost'); },
@@ -139,9 +139,9 @@ describe('checkUpgradeErrors', () => {
     await withHome(async (home) => {
       const lines = [
         { ts: '2026-08-20T10:00:00Z', phase: 'post-upgrade', from_version: '0.1.0.0', to_version: '0.2.0.0', hint: 'old, irrelevant' },
-        { ts: '2026-08-22T10:00:00Z', phase: 'post-upgrade', from_version: '0.2.0.0', to_version: '999.999.999.999', hint: 'gbrain apply-migrations --yes' },
+        { ts: '2026-08-22T10:00:00Z', phase: 'post-upgrade', from_version: '0.2.0.0', to_version: '999.999.999.999', hint: 'tenxbrain apply-migrations --yes' },
       ];
-      writeFileSync(join(home, '.gbrain', 'upgrade-errors.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+      writeFileSync(join(home, '.tenxbrain', 'upgrade-errors.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
       const check = await checkUpgradeErrors(null);
       expect(check?.message).toContain('2026-08-22');
       expect(check?.message).not.toContain('2026-08-20');
@@ -150,7 +150,7 @@ describe('checkUpgradeErrors', () => {
 
   test('malformed JSON on the last line → null (best-effort, does not throw)', async () => {
     await withHome(async (home) => {
-      writeFileSync(join(home, '.gbrain', 'upgrade-errors.jsonl'), 'not valid json\n');
+      writeFileSync(join(home, '.tenxbrain', 'upgrade-errors.jsonl'), 'not valid json\n');
       expect(await checkUpgradeErrors(null)).toBeNull();
     });
   });

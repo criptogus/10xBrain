@@ -1,12 +1,12 @@
 /**
  * Quiescence-first two-phase local<->remote handoff protocol for
- * GBrain Agent Relay v2 (Section 6).
+ * TenxBrain Agent Relay v2 (Section 6).
  *
  * Implements pre-quiesce secret/binary/upstream/sensitive-config preflight,
  * post-quiesce drift verification, merge-safe plain-text patch_bundle,
  * non-mutating GIT_INDEX_FILE git_ref stash-style export with destination-scoped
  * newly-disclosed commit/blob scanning, hardened unprivileged/isolated staging
- * into <GBRAIN_HOME>/relay-worktrees/<session_id>/ with owner-keyed abort
+ * into <TENX_HOME>/relay-worktrees/<session_id>/ with owner-keyed abort
  * safety, and exact-OID remote ref cleanup.
  *
  * Strictly engine-free; spawns git exclusively via src/core/spawn.ts with
@@ -179,7 +179,7 @@ export function sha256Text(text: string | Buffer): string {
 export function buildHandoffRemoteRefName(sessionId: string, toEpoch: number): string {
   if (!SESSION_ID_SAFE_RE.test(sessionId)) throw new Error('Invalid session_id for handoff ref');
   if (!Number.isInteger(toEpoch) || toEpoch < 1) throw new Error('Invalid to_epoch for handoff ref');
-  return 'refs/gbrain-handoff/' + sessionId + '/' + String(toEpoch);
+  return 'refs/tenxbrain-handoff/' + sessionId + '/' + String(toEpoch);
 }
 
 export function validateRemoteName(name: string): boolean {
@@ -196,7 +196,7 @@ export function isLoopbackHttpGitUrl(rawUrl: string): boolean {
   }
 }
 
-const EXACT_HANDOFF_REF_RE = /^refs\/gbrain-handoff\/[A-Za-z0-9_-]{1,128}\/[1-9][0-9]{0,9}$/;
+const EXACT_HANDOFF_REF_RE = /^refs\/tenxbrain-handoff\/[A-Za-z0-9_-]{1,128}\/[1-9][0-9]{0,9}$/;
 
 export function isValidHandoffRemoteRefName(refName: string): boolean {
   return EXACT_HANDOFF_REF_RE.test(refName);
@@ -331,9 +331,9 @@ export function buildHardenedGitEnv(opts: {
     GIT_TERMINAL_PROMPT: '0',
     GIT_ASKPASS: '/bin/false',
     SSH_ASKPASS_REQUIRE: 'never',
-    GIT_AUTHOR_NAME: 'gbrain-relay-handoff',
+    GIT_AUTHOR_NAME: 'tenxbrain-relay-handoff',
     GIT_AUTHOR_EMAIL: 'handoff@example.invalid',
-    GIT_COMMITTER_NAME: 'gbrain-relay-handoff',
+    GIT_COMMITTER_NAME: 'tenxbrain-relay-handoff',
     GIT_COMMITTER_EMAIL: 'handoff@example.invalid',
   };
   if (src.USER) out.USER = src.USER;
@@ -496,7 +496,7 @@ export function runIsolatedNetworkGit(
     baseEnv?: Record<string, string | undefined>;
   } = {},
 ): HardenedGitResult {
-  const tmpBare = mkdtempSync(join(tmpdir(), 'gbrain-ho-net-'));
+  const tmpBare = mkdtempSync(join(tmpdir(), 'tenxbrain-ho-net-'));
   try {
     const initRes = runHardenedGit(tmpBare, ['init', '--bare', '--quiet'], { baseEnv: opts.baseEnv });
     if (!initRes.ok) return initRes;
@@ -529,7 +529,7 @@ export async function runIsolatedNetworkGitAsync(
     baseEnv?: Record<string, string | undefined>;
   } = {},
 ): Promise<HardenedGitResult> {
-  const tmpBare = mkdtempSync(join(tmpdir(), 'gbrain-ho-net-'));
+  const tmpBare = mkdtempSync(join(tmpdir(), 'tenxbrain-ho-net-'));
   try {
     const initRes = await runHardenedGitAsync(tmpBare, ['init', '--bare', '--quiet'], { baseEnv: opts.baseEnv });
     if (!initRes.ok) return initRes;
@@ -578,7 +578,7 @@ export function createBoundedCommitBundleBase64(
   headCommit: string,
   baseEnv?: Record<string, string | undefined>,
 ): { ok: true; bundleBase64: string } | { ok: false; stderr: string } {
-  const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-ho-bnd-'));
+  const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ho-bnd-'));
   if (process.platform !== 'win32') chmodSync(tmpDir, 0o700);
   try {
     const bundlePath = join(tmpDir, 'commits.bundle');
@@ -619,7 +619,7 @@ export function restoreCommitBundleIntoWorktree(
   if (bundleBuf.byteLength === 0 || bundleBuf.byteLength > RELAY_V2_HANDOFF_MAX_MANIFEST_BYTES) {
     return { ok: false, error_code: 'handoff_bundle_invalid', message: 'Invalid patch_bundle commit bundle payload' };
   }
-  const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-ho-unbnd-'));
+  const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ho-unbnd-'));
   if (process.platform !== 'win32') chmodSync(tmpDir, 0o700);
   try {
     const bundlePath = join(tmpDir, 'commits.bundle');

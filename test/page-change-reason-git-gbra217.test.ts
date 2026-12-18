@@ -1,8 +1,8 @@
 /**
- * GBRA-217: a page write's reason reaches Git as a path-mapped trailer, `gbrain-reason: <path>: <text>`.
+ * GBRA-217: a page write's reason reaches Git as a path-mapped trailer, `tenxbrain-reason: <path>: <text>`.
  *
  * 1. Protects: the door (strict) and the effect commit (non-strict) put one trailer per path, beside a repair's
- *    `gbrain-repair:` trailer in the same block, so `git interpret-trailers --parse` returns every one; a write without
+ *    `tenxbrain-repair:` trailer in the same block, so `git interpret-trailers --parse` returns every one; a write without
  *    a reason commits the same message as before; a private page's reason is in no commit message, a group commit for
  *    other paths included; a non-strict write whose Git effect is superseded never lends its reason to the newer
  *    commit and its receipt says so (`reason_not_committed`); a message too large for the command line goes through
@@ -40,7 +40,7 @@ const parsed = (root: string, ref = 'HEAD') => execFileSync('git', ['-C', root, 
   .split('\n').filter(line => line && !line.startsWith('Co-authored-by:'));
 const roots: string[] = [];
 function repo(files: Record<string, string>): string {
-  const top = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-reason-git-')));
+  const top = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-reason-git-')));
   roots.push(top);
   git(top, 'init', '-q', '-b', 'main');
   git(top, 'config', 'user.name', 'Example Writer'); git(top, 'config', 'user.email', 'writer@example.invalid');
@@ -55,7 +55,7 @@ function put(root: string, path: string, body: string): void {
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 
 describe('reason trailers in commit messages', () => {
-  const repair: GitCommitNote = { subject: 'gbrain: repair notes/a.md', line: 'notes/a.md (invalid_fence)', trailers: ['gbrain-repair: invalid_fence deterministic high'] };
+  const repair: GitCommitNote = { subject: 'tenxbrain: repair notes/a.md', line: 'notes/a.md (invalid_fence)', trailers: ['tenxbrain-repair: invalid_fence deterministic high'] };
   const notes = new Map<string, GitCommitNote>([
     ['notes/a.md', withReasonNote('notes/a.md', 'Fence fixed: status: done', repair)],
     ['notes/b.md', withReasonNote('notes/b.md', 'Client asked for the 30-day window.')],
@@ -71,8 +71,8 @@ describe('reason trailers in commit messages', () => {
       await commitThroughDoor(plumbing, paths.map(path => ({ path: join(plumbing, path), planned: hashFile(join(plumbing, path)), note: noted.get(path) })));
       expect(unshimmed(raw(plumbing, 'log', '-1', '--format=%B'))).toBe(unshimmed(raw(porcelain, 'log', '-1', '--format=%B')));
       const want = [
-        ...(paths.includes('notes/a.md') ? ['gbrain-repair: invalid_fence deterministic high', 'gbrain-reason: notes/a.md: Fence fixed: status: done'] : []),
-        ...(paths.includes('notes/b.md') ? ['gbrain-reason: notes/b.md: Client asked for the 30-day window.'] : []),
+        ...(paths.includes('notes/a.md') ? ['tenxbrain-repair: invalid_fence deterministic high', 'tenxbrain-reason: notes/a.md: Fence fixed: status: done'] : []),
+        ...(paths.includes('notes/b.md') ? ['tenxbrain-reason: notes/b.md: Client asked for the 30-day window.'] : []),
       ];
       for (const root of [porcelain, plumbing]) expect(parsed(root)).toEqual(want);
     }
@@ -83,7 +83,7 @@ describe('reason trailers in commit messages', () => {
     const noted = new Map(paths.map(path => [path, withReasonNote(path, 'r'.repeat(480))] as const));
     const paragraphs = commitMessage(paths, noted);
     expect(Buffer.byteLength(paragraphs.join('\n\n'))).toBeGreaterThan(COMMIT_MESSAGE_ARG_BYTES);
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-reason-msg-')); roots.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-reason-msg-')); roots.push(dir);
     expect(commitMessageArgs(paragraphs, dir)[0]).toBe('-F');
     expect(commitMessageArgs(['small'], dir)).toEqual(['-m', 'small']);
     const seed = Object.fromEntries(paths.map(path => [path, 'x\n']));
@@ -118,7 +118,7 @@ for (const backend of testBackends()) {
         const result = outcomeOf(await call(ctx, 'put_page', { slug: SLUG, content: page('Edition two.'), expected_revision: await revision(ctx), request_id: randomUUID(), reason: 'Client asked for the 30-day window.' }));
         expect((result.reason_recorded as Record<string, unknown>).git).toBe(strict ? 'committed' : 'queued');
         await settleManagedGitEffects(engine);
-        expect(parsed(root)).toEqual([`gbrain-reason: ${SLUG}.md: Client asked for the 30-day window.`]);
+        expect(parsed(root)).toEqual([`tenxbrain-reason: ${SLUG}.md: Client asked for the 30-day window.`]);
         expect(unshimmed(raw(root, 'log', '-1', '--format=%B')).split('\n')[0]).toBe(plain.split('\n')[0]);
       }, { databaseUrl, setup }), 120_000);
 
@@ -134,7 +134,7 @@ for (const backend of testBackends()) {
         await call(ctx, 'put_page', { slug: 'notes/world-example', content: page('w3', 'visibility: private\n'), expected_revision: await revision(ctx, 'notes/world-example'), request_id: randomUUID(), reason: 'turned private reason' });
         await settleManagedGitEffects(engine);
         const history = raw(root, 'log', '--all', '--format=%B');
-        expect(history).toContain('gbrain-reason: notes/world-example.md: world reason');
+        expect(history).toContain('tenxbrain-reason: notes/world-example.md: world reason');
         expect(history).not.toContain('private-only reason');
         expect(history).not.toContain('turned private reason');
         const versions = await call(ctx, 'get_versions', { slug: 'notes/private-example' }) as unknown as Array<Record<string, unknown>>;

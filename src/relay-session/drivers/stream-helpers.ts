@@ -1,7 +1,7 @@
 /**
  * Shared zero-dep subprocess stream, UTF-8 boundary, payload-depth clamping,
  * binary resolution, process-tree termination, and unified driver session types
- * for GBrain Agent Relay v2 southbound drivers (ACP stdio, Claude CLI, Codex
+ * for TenxBrain Agent Relay v2 southbound drivers (ACP stdio, Claude CLI, Codex
  * app-server).
  *
  * Strictly engine-free; zero imports from src/relay/** or external npm deps.

@@ -29,7 +29,7 @@ const page = (text: string) => `---\ntitle: Refund policy\ntype: note\n---\n\n${
 
 describe('A-T10: reasons over MCP, remote=true', () => {
   test('put_page with a reason, a second edition, then get_versions', async () => {
-    await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbra217-mcp-')) }, async () => {
+    await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'gbra217-mcp-')) }, async () => {
       const registration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['policies'] });
       const auth = { token: 'fixture', clientId: 'fixture-client', scopes: ['read', 'write'], sourceId: 'default', boundSlugPrefixes: ['policies'] };
       const call = (name: string, params: Record<string, unknown>) => withVerifiedLocalRegistration(engine, registration, () => dispatchToolCall(engine, name, params,

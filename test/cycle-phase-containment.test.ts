@@ -25,7 +25,7 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-containment-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-containment-db-'));
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   engine = new PGLiteEngine();
@@ -41,7 +41,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await engine.executeRaw("DELETE FROM config WHERE key LIKE 'dream.breaker.%'");
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
 });
 
 const containment = () => ({ engine, sourceId: 'default' });
@@ -90,11 +90,11 @@ test('a contained failure after paid model calls counts in dream_paid_loop until
 });
 
 test('runCycle: a refused synthesize_concepts no longer kills the job; the next phase runs and the job reports the failure', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-containment-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-containment-'));
   const root = join(dir, 'brain'); mkdirSync(root);
   const sourceId = `contain-${randomUUID().slice(0, 8)}`;
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_SCHEMA_PACK: 'gbrain-creator', OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), TENX_SCHEMA_PACK: 'tenxbrain-creator', OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       await engine.setConfig('sync.write_through', 'false');

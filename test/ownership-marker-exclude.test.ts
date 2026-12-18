@@ -17,7 +17,7 @@ import {
 } from '../src/core/persistence/physical-root-record.ts';
 
 let dir: string;
-beforeEach(() => { dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-marker-exclude-'))); });
+beforeEach(() => { dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-marker-exclude-'))); });
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
 function git(cwd: string, ...args: string[]): string {
@@ -45,7 +45,7 @@ function countLines(body: string, pattern: string): number {
 }
 
 test('the marker globs name the stamp, the reservation and the staged stamp, nothing else', () => {
-  expect(OWNERSHIP_MARKER_GLOBS).toEqual(['.gbrain-owner.json', '.gbrain-owner-*.json', '.gbrain-owner.json.*.tmp']);
+  expect(OWNERSHIP_MARKER_GLOBS).toEqual(['.tenxbrain-owner.json', '.tenxbrain-owner-*.json', '.tenxbrain-owner.json.*.tmp']);
 });
 
 test('stamping a root nested in a checkout excludes the stamp and the reservation beside it', () => {
@@ -60,8 +60,8 @@ test('stamping a root nested in a checkout excludes the stamp and the reservatio
   for (const glob of OWNERSHIP_MARKER_GLOBS) expect(countLines(body, glob)).toBe(1);
   expect(body.endsWith('\n')).toBe(true);
   const porcelain = git(checkout, 'status', '--porcelain', '--untracked-files=all');
-  expect(porcelain).not.toContain('.gbrain-owner');
-  expect(git(checkout, 'check-ignore', 'brain/.gbrain-owner.json')).toBe('brain/.gbrain-owner.json');
+  expect(porcelain).not.toContain('.tenxbrain-owner');
+  expect(git(checkout, 'check-ignore', 'brain/.tenxbrain-owner.json')).toBe('brain/.tenxbrain-owner.json');
 });
 
 test('a rerun and an adopted stamp add nothing twice; a file without a trailing newline keeps its last pattern intact', () => {
@@ -77,7 +77,7 @@ test('a rerun and an adopted stamp add nothing twice; a file without a trailing 
   expect(countLines(once, 'scratch/')).toBe(1);
   expect(once.startsWith('*.log\nscratch/\n')).toBe(true);
 
-  rmSync(join(root, '.gbrain-owner.json'));
+  rmSync(join(root, '.tenxbrain-owner.json'));
   writePhysicalRootStamp(root, reservation);
   adoptTransferredRootStamp(root, reservation);
   expect(readFileSync(exclude, 'utf-8')).toBe(once);
@@ -95,7 +95,7 @@ test('a linked worktree writes the exclude file git names for it, not <root>/.gi
   const body = readFileSync(exclude, 'utf-8');
   for (const glob of OWNERSHIP_MARKER_GLOBS) expect(countLines(body, glob)).toBe(1);
   expect(existsSync(join(linked, '.git', 'info', 'exclude'))).toBe(false);
-  expect(git(linked, 'status', '--porcelain', '--untracked-files=all')).not.toContain('.gbrain-owner');
+  expect(git(linked, 'status', '--porcelain', '--untracked-files=all')).not.toContain('.tenxbrain-owner');
 });
 
 test('a root outside any checkout stamps as before and writes no exclude file', () => {
@@ -103,7 +103,7 @@ test('a root outside any checkout stamps as before and writes no exclude file', 
   mkdirSync(root);
   const reservation = reservePhysicalRootRecord(root, identity());
   writePhysicalRootStamp(root, reservation);
-  expect(existsSync(join(root, '.gbrain-owner.json'))).toBe(true);
+  expect(existsSync(join(root, '.tenxbrain-owner.json'))).toBe(true);
   expect(existsSync(join(root, '.git'))).toBe(false);
   expect(existsSync(join(dir, '.git'))).toBe(false);
 });

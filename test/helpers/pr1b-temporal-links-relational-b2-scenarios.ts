@@ -957,7 +957,7 @@ export async function scenarioRelationalRecallFindings4And5(engine: BrainEngine)
   await ensureSource(engine, protSrc);
   const pfAlice = await seedPage(engine, 'people/pf-alice', { sourceId: protSrc, type: 'person', title: 'PF Alice', effectiveDate: PRE_DATE });
   const pfCorp = await seedPage(engine, 'companies/pf-corp', { sourceId: protSrc, type: 'company', title: 'PF Corp', effectiveDate: PRE_DATE });
-  const pfOrig = await seedPage(engine, 'notes/pf-origin', { sourceId: protSrc, type: 'note', title: 'PF Origin', body: '<!-- gbrain:facts:begin -->\nsecret fence\n<!-- gbrain:facts:end -->', effectiveDate: PRE_DATE });
+  const pfOrig = await seedPage(engine, 'notes/pf-origin', { sourceId: protSrc, type: 'note', title: 'PF Origin', body: '<!-- tenxbrain:facts:begin -->\nsecret fence\n<!-- tenxbrain:facts:end -->', effectiveDate: PRE_DATE });
   await engine.executeRaw('UPDATE pages SET chunker_version = -1 WHERE id = $1', [pfOrig]);
   await engine.executeRaw(`INSERT INTO links (from_page_id, to_page_id, link_type, context, link_source, origin_page_id) VALUES ($1,$2,'founded','SECRET_FENCE_CTX','markdown',$3)`, [pfAlice, pfCorp, pfOrig]);
   const pfPlan = await buildRelationalArm(engine, 'Who founded PF Corp?', { sourceId: protSrc, planner: true, beforeDate: CUTOFF, beforeDateInclusive: true, excludePrivate: true, requireSafeChunks: true });

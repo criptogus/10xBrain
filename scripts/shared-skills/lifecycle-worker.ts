@@ -16,8 +16,8 @@ export interface LifecycleWorkerOptions {
 interface Receipt { request_id: string; state: string; revision?: string; outcome?: { revision?: string }; }
 
 export async function runLifecycleWorker(options: LifecycleWorkerOptions) {
-  assert.equal(process.env.GBRAIN_HOME, join(options.root, 'home'), 'Worker must use its isolated home');
-  assert.equal(readFileSync(join(options.root, '.lifecycle-owned'), 'utf8'), process.env.GBRAIN_TEST_LIFECYCLE_OWNERSHIP, 'Worker must own its synthetic fixture directory');
+  assert.equal(process.env.TENX_HOME, join(options.root, 'home'), 'Worker must use its isolated home');
+  assert.equal(readFileSync(join(options.root, '.lifecycle-owned'), 'utf8'), process.env.TENX_TEST_LIFECYCLE_OWNERSHIP, 'Worker must own its synthetic fixture directory');
   const result: Record<string, any> = { version: 1, corpus: options.size, engine: options.engine, runtime: Bun.version,
     machine: { architecture: process.arch, platform: process.platform, logical_cpus: availableParallelism(), cpu: cpus()[0]?.model,
       memory_bytes: totalmem(), load_average_start: loadavg() },

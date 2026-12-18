@@ -18,7 +18,7 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { performManagedSync } from '../src/core/persistence/sync-run.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'gbrain-7084-'));
+const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'tenxbrain-7084-'));
 const TYPED = '---\ntype: note\ntitle: Page\ntags: [alpha]\n---\n# Page\n\nBody.\n';
 const BARE = '# Page\n\nBody, edited upstream.\n';
 const LATER = '# Page\n\nBody, edited upstream again.\n';
@@ -56,7 +56,7 @@ async function storedPage(sourceId: string) {
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+  await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
   await engine.disconnect();
   rmSync(home, { recursive: true, force: true });
 });
@@ -66,7 +66,7 @@ afterAll(async () => {
 // why_new=the existing write-back tests run with write_through on and the mirror tests set mirror_read_only;
 // seam=performManagedSync on a claimed PGLite source; no_claim=Postgres engine, legacy (unmanaged) sync.
 test('write_through off: an upstream edit that drops frontmatter syncs without rewriting the checkout; a later edit syncs too', async () =>
-  withEnv({ GBRAIN_HOME: home }, async () => {
+  withEnv({ TENX_HOME: home }, async () => {
     const { sourceId, root } = await claimedSource();
     expect((await sync(sourceId)).status).toBe('first_sync');
     await engine.setConfig('sync.write_through', 'false');
@@ -90,7 +90,7 @@ test('write_through off: an upstream edit that drops frontmatter syncs without r
   }), 120_000);
 
 test('write_through on: the same upstream edit still gets its canonical correction written back', async () =>
-  withEnv({ GBRAIN_HOME: home }, async () => {
+  withEnv({ TENX_HOME: home }, async () => {
     const { sourceId, root } = await claimedSource();
     expect((await sync(sourceId)).status).toBe('first_sync');
     commitPage(root, BARE, 'drop frontmatter');
@@ -109,7 +109,7 @@ test('write_through on: the same upstream edit still gets its canonical correcti
 // why_new=the mirror tests only sync the mirror source itself; seam=performManagedSync of 'default' over a mirror's checkout;
 // no_claim=write_through on, where a non-mirror source sharing a mirror's tree is still a doctor default_source_local_path warning.
 test('#8118: the default source falling back to a read-only mirror checkout never rewrites it with write_through off', async () =>
-  withEnv({ GBRAIN_HOME: home }, async () => {
+  withEnv({ TENX_HOME: home }, async () => {
     const root = join(home, 'shared-checkout');
     mkdirSync(join(root, 'notes'), { recursive: true });
     git(root, 'init', '-q');

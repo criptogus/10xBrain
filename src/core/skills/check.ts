@@ -1,8 +1,8 @@
 /**
- * gbrain skills check: test a skill folder (a draft or a live skill) before it
+ * tenxbrain skills check: test a skill folder (a draft or a live skill) before it
  * goes live. Lint (frontmatter, size caps, placeholders), secrets
  * (secret-scan.ts; values are never printed), and routing: the draft's own
- * trigger phrases and its example requests (.gbrain-examples.json, worded
+ * trigger phrases and its example requests (.tenxbrain-examples.json, worded
  * differently from the triggers) run through resolveSkills over a transient
  * catalog of the draft plus the harness's skill folders, word ranking only
  * (offline: no text leaves the machine). The same catalog measures overlap:
@@ -34,8 +34,8 @@ export const INVENTORY_MAX_BYTES = 1024 * 1024;
 export const INVENTORY_MAX_DEPTH = 4;
 export const OVERLAP_ADVISORY = 0.75;
 export const STOLEN_SHARE_ADVISORY = 1 / 3;
-export const EXAMPLES_FILE = '.gbrain-examples.json';
-export const CHECK_RECEIPT_FILE = '.gbrain-check.json';
+export const EXAMPLES_FILE = '.tenxbrain-examples.json';
+export const CHECK_RECEIPT_FILE = '.tenxbrain-check.json';
 const EXAMPLES_MAX_BYTES = 64 * 1024;
 const NEAREST_MAX = 10;
 const PHRASES_PER_SKILL = 8;
@@ -132,9 +132,9 @@ function lintSkill(dir: string, files: readonly InventoryFile[], contents: Map<s
   const triggers = parseSkillDoc(text).triggers;
   if (triggers.length === 0) lint.push({ code: 'skill_triggers_missing', level: 'warn', message: 'No triggers; the skill can only be found by its description.' });
   if (/\bTODO\b/.test(description) || triggers.some(t => /\bTODO\b/.test(t))) lint.push({ code: 'skill_placeholder_left', level: 'error', message: 'A TODO placeholder is left in the description or triggers.' });
-  const declared = parseSkillJobs(fm.gbrain_jobs);
-  for (const p of declared.problems) lint.push({ code: 'skill_jobs_invalid', level: 'warn', message: p + ' gbrain propose ignores that entry.' });
-  for (const j of declared.jobs) if (!(PROPOSE_SIGNALS as readonly string[]).includes(j.signal)) lint.push({ code: 'skill_jobs_unknown_signal', level: 'warn', message: 'gbrain_jobs names the signal "' + j.signal + '", which this gbrain does not know (it knows ' + PROPOSE_SIGNALS.join(', ') + '); gbrain propose ignores it.' });
+  const declared = parseSkillJobs(fm.tenxbrain_jobs);
+  for (const p of declared.problems) lint.push({ code: 'skill_jobs_invalid', level: 'warn', message: p + ' tenxbrain propose ignores that entry.' });
+  for (const j of declared.jobs) if (!(PROPOSE_SIGNALS as readonly string[]).includes(j.signal)) lint.push({ code: 'skill_jobs_unknown_signal', level: 'warn', message: 'tenxbrain_jobs names the signal "' + j.signal + '", which this tenxbrain does not know (it knows ' + PROPOSE_SIGNALS.join(', ') + '); tenxbrain propose ignores it.' });
   return { lint, name, triggers, text };
 }
 
@@ -187,7 +187,7 @@ export async function checkSkill(dirArg: string, opts: CheckOptions): Promise<Ch
 /** The check plus the exact bytes it read, so activate stages what was scanned. */
 export async function checkSkillBytes(dirArg: string, opts: CheckOptions): Promise<{ result: CheckResult; contents: Map<string, Buffer> }> {
   const dir = resolvePath(dirArg);
-  if (!existsSync(dir) || !lstatSync(dir).isDirectory()) throw new SkillCheckError('skill_check_failed', dir + ' is not a skill folder.', 'Pass the folder that holds SKILL.md (gbrain skills draft <name> prints one).');
+  if (!existsSync(dir) || !lstatSync(dir).isDirectory()) throw new SkillCheckError('skill_check_failed', dir + ' is not a skill folder.', 'Pass the folder that holds SKILL.md (tenxbrain skills draft <name> prints one).');
   const home = opts.home ?? resolverHome(opts.env);
   const harness = opts.harness ?? null;
   const target = opts.target ?? 'local';

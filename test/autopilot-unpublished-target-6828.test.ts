@@ -1,15 +1,15 @@
 /**
  * #6828 / #6718: the auto channel targeted master's VERSION (unpublished,
- * ahead of the latest-stable tag the install follows), `bun update gbrain`
+ * ahead of the latest-stable tag the install follows), `bun update tenxbrain`
  * changed nothing, the swap still reported "swapped; exiting for supervisor
  * relaunch", and the relaunched (unchanged) binary recorded the never-installed
  * version known-bad, so the release it later became was never auto-installed.
  *
- * Drives the real `attemptAutopilotSelfUpgrade` and the real `gbrain upgrade
+ * Drives the real `attemptAutopilotSelfUpgrade` and the real `tenxbrain upgrade
  * --swap-only` (runUpgrade) in spawned drivers on a stock Bun global install
- * of `github:garrytan/gbrain#latest-stable`, then the relaunch's
+ * of `github:garrytan/tenxbrain#latest-stable`, then the relaunch's
  * `reconcileSelfUpgradeAtBoot`. Bun resolves child PATH at process start, so
- * the `bun`, `git` and `gbrain` shims sit on the driver's startup PATH (see
+ * the `bun`, `git` and `tenxbrain` shims sit on the driver's startup PATH (see
  * test/autopilot-bun-floor.test.ts).
  *
  * Protects: the update check reads the published release (the latest-stable
@@ -40,15 +40,15 @@ afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true 
 interface Harness { root: string; home: string; shims: string; argvLog: string; driver: string; bootDriver: string; bunInstall: string }
 
 /**
- * A stock Bun global install following `spec`. `installed` is what `gbrain
+ * A stock Bun global install following `spec`. `installed` is what `tenxbrain
  * --version` reports after `bun update` (VERSION = the no-op); `helpExit` is
  * the post-swap smoke's exit (non-zero = the installed release does not start).
  */
 function harness(label: string, opts: { spec?: string; cache?: string } = {}): Harness {
-  const root = mkdtempSync(join(tmpdir(), `gbrain-6828-${label}-`));
+  const root = mkdtempSync(join(tmpdir(), `tenxbrain-6828-${label}-`));
   dirs.push(root);
   const home = join(root, 'home');
-  const dotG = join(home, '.gbrain');
+  const dotG = join(home, '.tenxbrain');
   mkdirSync(dotG, { recursive: true });
   const hour = new Date().getUTCHours();
   writeFileSync(join(dotG, 'config.json'), JSON.stringify({
@@ -60,14 +60,14 @@ function harness(label: string, opts: { spec?: string; cache?: string } = {}): H
 
   const bunInstall = join(root, 'bunhome');
   const globalRoot = join(bunInstall, 'install', 'global');
-  const pkgDir = join(globalRoot, 'node_modules', 'gbrain');
+  const pkgDir = join(globalRoot, 'node_modules', 'tenxbrain');
   mkdirSync(join(pkgDir, 'src'), { recursive: true });
-  writeFileSync(join(globalRoot, 'package.json'), JSON.stringify({ dependencies: { gbrain: opts.spec ?? 'github:garrytan/gbrain#latest-stable' } }));
-  writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: 'gbrain', repository: { url: 'git+https://github.com/garrytan/gbrain.git' } }));
+  writeFileSync(join(globalRoot, 'package.json'), JSON.stringify({ dependencies: { tenxbrain: opts.spec ?? 'github:garrytan/tenxbrain#latest-stable' } }));
+  writeFileSync(join(pkgDir, 'package.json'), JSON.stringify({ name: 'tenxbrain', repository: { url: 'git+https://github.com/garrytan/tenxbrain.git' } }));
 
   // #10536: the upgrade's post-swap checks run the package's own src/cli.ts, so it stands in for the installed release by
-  // handing off to the gbrain recorder on PATH; the autopilot driver lives beside it.
-  writeFileSync(join(pkgDir, 'src', 'cli.ts'), "const r = Bun.spawnSync(['gbrain', ...process.argv.slice(2)], { stdio: ['inherit', 'inherit', 'inherit'] });\nprocess.exit(r.exitCode ?? 1);\n");
+  // handing off to the tenxbrain recorder on PATH; the autopilot driver lives beside it.
+  writeFileSync(join(pkgDir, 'src', 'cli.ts'), "const r = Bun.spawnSync(['tenxbrain', ...process.argv.slice(2)], { stdio: ['inherit', 'inherit', 'inherit'] });\nprocess.exit(r.exitCode ?? 1);\n");
   const driver = join(pkgDir, 'src', 'autopilot-driver.ts');
   writeFileSync(driver, [
     'const fetched: string[] = [];',
@@ -90,7 +90,7 @@ function harness(label: string, opts: { spec?: string; cache?: string } = {}): H
   // The supervisor's relaunch: the binary on disk boots and reconciles the breadcrumb.
   const bootDriver = join(pkgDir, 'src', 'boot.ts');
   writeFileSync(bootDriver, `const { reconcileSelfUpgradeAtBoot } = await import(${JSON.stringify(AUTOPILOT_TS)});\nreconcileSelfUpgradeAtBoot();\n`);
-  // The real `gbrain upgrade` the channel shells out to, run from inside the global install.
+  // The real `tenxbrain upgrade` the channel shells out to, run from inside the global install.
   const upgradeDriver = join(pkgDir, 'src', 'upgrade-driver.ts');
   writeFileSync(upgradeDriver, [
     `const { runUpgrade } = await import(${JSON.stringify(UPGRADE_TS)});`,
@@ -105,7 +105,7 @@ function harness(label: string, opts: { spec?: string; cache?: string } = {}): H
   mkdirSync(shims);
   const argvLog = join(root, 'argv.log');
   writeFileSync(argvLog, '');
-  // `bun update gbrain` on a moving tag whose head is already installed: exit 0, nothing changes.
+  // `bun update tenxbrain` on a moving tag whose head is already installed: exit 0, nothing changes.
   writeFileSync(join(shims, 'bun'), [
     '#!/usr/bin/env bash',
     `if [ "$1" = "update" ]; then printf 'bun %s\\n' "$*" >> "${argvLog}"; echo 'Checked 353 installs across 360 packages (no changes) [6.60s]'; exit 0; fi`,
@@ -113,16 +113,16 @@ function harness(label: string, opts: { spec?: string; cache?: string } = {}): H
     '',
   ].join('\n'), { mode: 0o755 });
   writeFileSync(join(shims, 'git'), `#!/usr/bin/env bash\ncase "$1" in ls-remote) echo "aaa\trefs/tags/v${VERSION}"; exit 0;; esac\nexit 1\n`, { mode: 0o755 });
-  writeFileSync(join(shims, 'gbrain'), [
+  writeFileSync(join(shims, 'tenxbrain'), [
     '#!/usr/bin/env bash',
-    `printf 'gbrain %s\\n' "$*" >> "${argvLog}"`,
+    `printf 'tenxbrain %s\\n' "$*" >> "${argvLog}"`,
     'case "$1" in',
-    '  --version) echo "gbrain ${FAKE_INSTALLED_VERSION}"; exit 0;;',
+    '  --version) echo "tenxbrain ${FAKE_INSTALLED_VERSION}"; exit 0;;',
     '  --help) exit "${FAKE_HELP_EXIT:-0}";;',
     `  upgrade) shift; exec "${process.execPath}" "${upgradeDriver}" "$@";;`,
     // The addon install records whether the swap receipt still exists: it does inside the swap, and settling the
     // swap deletes it. FAKE_ADDON_EXIT makes the install fail.
-    `  engine) if [ -e "$GBRAIN_HOME/.gbrain/swap-receipt.json" ]; then r=present; else r=absent; fi; printf 'addon-install swap-receipt=%s\\n' "$r" >> "${argvLog}"; exit "\${FAKE_ADDON_EXIT:-0}";;`,
+    `  engine) if [ -e "$TENX_HOME/.tenxbrain/swap-receipt.json" ]; then r=present; else r=absent; fi; printf 'addon-install swap-receipt=%s\\n' "$r" >> "${argvLog}"; exit "\${FAKE_ADDON_EXIT:-0}";;`,
     'esac',
     'exit 0',
     '',
@@ -136,8 +136,8 @@ async function run(h: Harness, script: string, env: Record<string, string> = {})
     env: {
       PATH: `${h.shims}:/usr/bin:/bin`,
       HOME: h.root,
-      GBRAIN_HOME: h.home,
-      GBRAIN_AUDIT_DIR: join(h.root, 'audit'),
+      TENX_HOME: h.home,
+      TENX_AUDIT_DIR: join(h.root, 'audit'),
       BUN_INSTALL: h.bunInstall,
       FAKE_INSTALLED_VERSION: VERSION,
       FAKE_TARGET_VERSION: VERSION,
@@ -154,16 +154,16 @@ async function run(h: Harness, script: string, env: Record<string, string> = {})
   const audit = existsSync(auditDir)
     ? readdirSync(auditDir).flatMap((f) => readFileSync(join(auditDir, f), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)))
     : [];
-  const config = JSON.parse(readFileSync(join(h.home, '.gbrain', 'config.json'), 'utf8'));
-  const cachePath = join(h.home, '.gbrain', 'update-check.alpha.json');
+  const config = JSON.parse(readFileSync(join(h.home, '.tenxbrain', 'config.json'), 'utf8'));
+  const cachePath = join(h.home, '.tenxbrain', 'update-check.alpha.json');
   return {
     code, out, err, audit,
     su: config.self_upgrade,
     calls: readFileSync(h.argvLog, 'utf8').split('\n').filter(Boolean),
     fetched: JSON.parse(/FETCHED (.*)/.exec(out)?.[1] ?? '[]') as string[],
     cache: existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, 'utf8')).marker : null,
-    upgradeState: existsSync(join(h.home, '.gbrain', 'upgrade-state.json')),
-    justUpgraded: existsSync(join(h.home, '.gbrain', 'just-upgraded-from')),
+    upgradeState: existsSync(join(h.home, '.tenxbrain', 'upgrade-state.json')),
+    justUpgraded: existsSync(join(h.home, '.tenxbrain', 'just-upgraded-from')),
   };
 }
 
@@ -178,7 +178,7 @@ describe('#6828: auto-update while master is ahead of latest-stable', () => {
     expect(tick.cache).toBe(`UP_TO_DATE ${VERSION}`);
     expect(tick.out).toContain('RETURNED');
     expect(tick.out).not.toContain('EXIT_CALLED');
-    expect(tick.calls.filter((c) => c.includes('update --backend=copyfile gbrain') || c.startsWith('gbrain upgrade'))).toEqual([]);
+    expect(tick.calls.filter((c) => c.includes('update --backend=copyfile tenxbrain') || c.startsWith('tenxbrain upgrade'))).toEqual([]);
     expect(tick.audit.some((e) => e.reason === 'swapped; exiting for supervisor relaunch')).toBe(false);
 
     const boot = await run(h, h.bootDriver);
@@ -194,7 +194,7 @@ describe('#6828: auto-update while master is ahead of latest-stable', () => {
     const h = harness('noop', { cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
     const tick = await run(h, h.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD });
     expect(tick.code, tick.err).toBe(0);
-    expect(tick.calls).toContain('bun update --backend=copyfile gbrain');
+    expect(tick.calls).toContain('bun update --backend=copyfile tenxbrain');
     expect(tick.out).toContain('RETURNED');
     expect(tick.out).not.toContain('EXIT_CALLED');
     expect(tick.out).not.toContain('Upgrade complete');
@@ -208,7 +208,7 @@ describe('#6828: auto-update while master is ahead of latest-stable', () => {
     expect(tick.audit.at(-1).reason).toContain('nothing newer was installed');
 
     const again = await run(h, h.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD });
-    expect(again.calls.filter((c) => c === 'bun update --backend=copyfile gbrain')).toHaveLength(1);
+    expect(again.calls.filter((c) => c === 'bun update --backend=copyfile tenxbrain')).toHaveLength(1);
     expect(again.su.failed_versions).toBeUndefined();
 
     const boot = await run(h, h.bootDriver);
@@ -216,7 +216,7 @@ describe('#6828: auto-update while master is ahead of latest-stable', () => {
   }, 90_000);
 
   test('an exact-tag pin in auto mode (bun update keeps the pin) is held, not known-bad', async () => {
-    const h = harness('pin', { spec: `github:garrytan/gbrain#v${VERSION}`, cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
+    const h = harness('pin', { spec: `github:garrytan/tenxbrain#v${VERSION}`, cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
     const tick = await run(h, h.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD });
     expect(tick.out).not.toContain('EXIT_CALLED');
     expect(tick.su.failed_versions).toBeUndefined();
@@ -246,29 +246,29 @@ describe('#6828: auto-update while master is ahead of latest-stable', () => {
 describe('Rust engine addon after an automatic upgrade', () => {
   test('a real swap on a Rust brain runs the new binary\'s addon install before the relaunch; a PGLite brain does not', async () => {
     const rust = harness('rust-addon', { cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
-    const cfgPath = join(rust.home, '.gbrain', 'config.json');
-    writeFileSync(cfgPath, JSON.stringify({ ...JSON.parse(readFileSync(cfgPath, 'utf8')), engine: 'rust', database_path: join(rust.home, '.gbrain', 'brain.rust') }));
+    const cfgPath = join(rust.home, '.tenxbrain', 'config.json');
+    writeFileSync(cfgPath, JSON.stringify({ ...JSON.parse(readFileSync(cfgPath, 'utf8')), engine: 'rust', database_path: join(rust.home, '.tenxbrain', 'brain.rust') }));
     const tick = await run(rust, rust.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD, FAKE_INSTALLED_VERSION: MASTER_AHEAD });
     expect(tick.out).toContain('EXIT_CALLED 0');
-    expect(tick.calls).toContain('gbrain engine install rust --json');
+    expect(tick.calls).toContain('tenxbrain engine install rust --json');
     // After the swap is settled (its receipt is gone), so the install never runs under the swap's own time limit.
     expect(tick.calls).toContain('addon-install swap-receipt=absent');
-    expect(tick.calls.indexOf('gbrain engine install rust --json')).toBeGreaterThan(tick.calls.findIndex((c) => c.startsWith('gbrain upgrade --swap-only')));
+    expect(tick.calls.indexOf('tenxbrain engine install rust --json')).toBeGreaterThan(tick.calls.findIndex((c) => c.startsWith('tenxbrain upgrade --swap-only')));
     expect(tick.audit.at(-1)).toMatchObject({ action: 'apply', outcome: 'applied' });
 
     const pglite = harness('pglite-addon', { cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
     const plain = await run(pglite, pglite.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD, FAKE_INSTALLED_VERSION: MASTER_AHEAD });
     expect(plain.out).toContain('EXIT_CALLED 0');
-    expect(plain.calls.filter((c) => c.startsWith('gbrain engine'))).toEqual([]);
+    expect(plain.calls.filter((c) => c.startsWith('tenxbrain engine'))).toEqual([]);
   }, 90_000);
 
   test('a failed addon install still relaunches and does not mark the installed release known-bad', async () => {
     const rust = harness('rust-addon-fail', { cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
-    const cfgPath = join(rust.home, '.gbrain', 'config.json');
-    writeFileSync(cfgPath, JSON.stringify({ ...JSON.parse(readFileSync(cfgPath, 'utf8')), engine: 'rust', database_path: join(rust.home, '.gbrain', 'brain.rust') }));
+    const cfgPath = join(rust.home, '.tenxbrain', 'config.json');
+    writeFileSync(cfgPath, JSON.stringify({ ...JSON.parse(readFileSync(cfgPath, 'utf8')), engine: 'rust', database_path: join(rust.home, '.tenxbrain', 'brain.rust') }));
     const tick = await run(rust, rust.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD, FAKE_INSTALLED_VERSION: MASTER_AHEAD, FAKE_ADDON_EXIT: '1' });
-    expect(tick.calls).toContain('gbrain engine install rust --json');
-    expect(tick.err).toContain('Run gbrain engine install rust');
+    expect(tick.calls).toContain('tenxbrain engine install rust --json');
+    expect(tick.err).toContain('Run tenxbrain engine install rust');
     expect(tick.out).toContain('EXIT_CALLED 0');
     expect(tick.audit.at(-1)).toMatchObject({ action: 'apply', outcome: 'applied', reason: 'swapped; exiting for supervisor relaunch' });
     expect(tick.su.failed_versions).toBeUndefined();
@@ -278,7 +278,7 @@ describe('Rust engine addon after an automatic upgrade', () => {
 
 describe('#6828 review replays', () => {
   const setConfig = (h: Harness, patch: Record<string, unknown>) => {
-    const p = join(h.home, '.gbrain', 'config.json');
+    const p = join(h.home, '.tenxbrain', 'config.json');
     const cfg = JSON.parse(readFileSync(p, 'utf8'));
     cfg.self_upgrade = { ...cfg.self_upgrade, ...patch };
     writeFileSync(p, JSON.stringify(cfg));
@@ -287,9 +287,9 @@ describe('#6828 review replays', () => {
   test('a swap whose receipt cannot be written is confirmed by the installed version: a no-op still holds', async () => {
     const h = harness('no-receipt', { cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
     // A directory where the receipt goes: the swap cannot write it and the channel cannot read one.
-    mkdirSync(join(h.home, '.gbrain', 'swap-receipt.json'));
+    mkdirSync(join(h.home, '.tenxbrain', 'swap-receipt.json'));
     const tick = await run(h, h.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD });
-    expect(tick.calls).toContain('bun update --backend=copyfile gbrain');
+    expect(tick.calls).toContain('bun update --backend=copyfile tenxbrain');
     expect(tick.out).not.toContain('EXIT_CALLED');
     expect(tick.su.attempting_version).toBeUndefined();
     expect(tick.su.failed_versions).toBeUndefined();
@@ -302,10 +302,10 @@ describe('#6828 review replays', () => {
     const h = harness('throttle', { cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
     setConfig(h, { last_check_ts: Date.now() - 25 * 60 * 60 * 1000 });
     const tick = await run(h, h.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD });
-    expect(tick.calls).toContain('bun update --backend=copyfile gbrain');
+    expect(tick.calls).toContain('bun update --backend=copyfile tenxbrain');
     setConfig(h, { last_check_ts: Date.now() - 23 * 60 * 60 * 1000 });
     const held = await run(h, h.driver, { FAKE_TARGET_VERSION: MASTER_AHEAD });
-    expect(held.calls.filter((c) => c === 'bun update --backend=copyfile gbrain')).toHaveLength(1);
+    expect(held.calls.filter((c) => c === 'bun update --backend=copyfile tenxbrain')).toHaveLength(1);
   }, 90_000);
 
   test('the version the install would get is checked against known-bad, not only the checked version', async () => {
@@ -313,7 +313,7 @@ describe('#6828 review replays', () => {
     const h = harness('gate-installed', { cache: `UPGRADE_AVAILABLE ${VERSION} ${MASTER_AHEAD}` });
     setConfig(h, { failed_versions: [delivered] });
     const tick = await run(h, h.driver, { FAKE_TARGET_VERSION: delivered });
-    expect(tick.calls.filter((c) => c === 'bun update --backend=copyfile gbrain')).toEqual([]);
+    expect(tick.calls.filter((c) => c === 'bun update --backend=copyfile tenxbrain')).toEqual([]);
     expect(tick.audit.at(-1)).toMatchObject({ action: 'known_bad', outcome: 'skipped', latest: MASTER_AHEAD });
     expect(tick.audit.at(-1).reason).toContain(delivered);
   }, 90_000);

@@ -1,7 +1,7 @@
 /**
  * GST-4957: Prevent and detect duplicate/stale pages when a user runs
- * `gbrain import <dir>` followed by `gbrain sources add <id> --path <dir>` +
- * `gbrain sync`, resolve stale unsynced-default copies in get/search/query/recall,
+ * `tenxbrain import <dir>` followed by `tenxbrain sources add <id> --path <dir>` +
+ * `tenxbrain sync`, resolve stale unsynced-default copies in get/search/query/recall,
  * and show the source on every search/query/recall hit.
  *
  * 1. Protects:
@@ -251,10 +251,10 @@ describe.each(backends.map(url => [engineName(url), url] as const))('GST-4957 du
       } finally {
         errSpy.mockRestore();
       }
-      expect(warnLines.join('')).toContain("[gbrain sync] Warning:");
+      expect(warnLines.join('')).toContain("[tenxbrain sync] Warning:");
       expect(warnLines.join('')).toContain("source 'default'");
-      expect(warnLines.join('')).toContain("gbrain get companies/acme-example --source notes");
-      expect(warnLines.join('')).not.toContain("gbrain delete");
+      expect(warnLines.join('')).toContain("tenxbrain get companies/acme-example --source notes");
+      expect(warnLines.join('')).not.toContain("tenxbrain delete");
 
       // collapseResults keeps scores monotonic when a lower-scored synced twin supersedes a higher-scored stale default twin
       const [defRow] = await engine.executeRaw<{ id: number }>("SELECT id FROM pages WHERE source_id = 'default' AND slug = 'people/alice-example'");
@@ -331,7 +331,7 @@ describe('GST-4957 unmanaged sources add duplicate import guard', () => {
   let dir: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-gst4957-unmanaged-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst4957-unmanaged-'));
     engine = new PGLiteEngine();
     await engine.connect({ engine: 'pglite' });
     await engine.initSchema();
@@ -593,7 +593,7 @@ describe('GST-4957 Pass 1 review hardening regressions', () => {
     let wtDir: string;
 
     beforeAll(async () => {
-      wtDir = mkdtempSync(join(tmpdir(), 'gbrain-gst4957-wt-'));
+      wtDir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst4957-wt-'));
       wtEngine = new PGLiteEngine();
       await wtEngine.connect({ engine: 'pglite' });
       await wtEngine.initSchema();
@@ -866,7 +866,7 @@ describe('GST-4957 Pass 2 review hardening regressions', () => {
       expect((codeErr as { code?: string })?.code).toBe('overlapping_path');
     }));
 
-  test('legacy raw file:// URIs with #, ?, and % decode without truncation and refusal/warning never recommend blind gbrain delete', () =>
+  test('legacy raw file:// URIs with #, ?, and % decode without truncation and refusal/warning never recommend blind tenxbrain delete', () =>
     managedBrain(async ({ engine, root }) => {
       expect(filePathFromSourceUri('file:///vault/C#/notes.md')).toBe('/vault/C#/notes.md');
       expect(filePathFromSourceUri('file:///vault/what?/notes.md')).toBe('/vault/what?/notes.md');
@@ -884,12 +884,12 @@ describe('GST-4957 Pass 2 review hardening regressions', () => {
       } catch (e) { hashErr = e; }
       expect((hashErr as { code?: string })?.code).toBe('overlapping_path');
 
-      // Refusal and warning wording never instruct running gbrain delete before syncing/verifying destination
+      // Refusal and warning wording never instruct running tenxbrain delete before syncing/verifying destination
       const sampleMatch = [{ source_id: 'default', source_ref: hashDir, live_page_count: 2, sample_slugs: ['people/alice-example'] }];
       const refusal = duplicateImportRefusal('hash-notes', hashDir, sampleMatch);
-      expect(refusal.message).not.toContain('gbrain delete');
-      expect(refusal.suggestion ?? '').not.toContain('gbrain delete');
-      expect(formatDuplicateImportWarning('hash-notes', sampleMatch)).not.toContain('gbrain delete');
+      expect(refusal.message).not.toContain('tenxbrain delete');
+      expect(refusal.suggestion ?? '').not.toContain('tenxbrain delete');
+      expect(formatDuplicateImportWarning('hash-notes', sampleMatch)).not.toContain('tenxbrain delete');
     }));
 
   test('Astra recheck regressions: remote attribution redaction, deferred append receipt hint, POSIX backslash + symlink confinement, 3-source order invariance, and plain-dir first-sync warning', () =>
@@ -947,7 +947,7 @@ describe('GST-4957 Pass 2 review hardening regressions', () => {
       try {
         await maybeDuplicateImportNotice(engine, 'copy-a', firstSyncRes.status, firstSyncRes.firstSync === true);
       } finally { spy1.mockRestore(); }
-      expect(firstWarnLines.join('\n')).toContain('[gbrain sync] Warning:');
+      expect(firstWarnLines.join('\n')).toContain('[tenxbrain sync] Warning:');
       expect(firstWarnLines.join('\n')).toContain("source 'default'");
 
       const secondSyncRes = await performSync(engine, { sourceId: 'copy-a', noPull: true, noEmbed: true });

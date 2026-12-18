@@ -3,7 +3,7 @@
 [`llama-server`](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 is the HTTP wrapper that ships with llama.cpp. With `--reranking`, it
 exposes an OpenAI-style `POST /v1/rerank` endpoint that returns
-`{results: [{index, relevance_score}]}` — exactly the wire shape gbrain
+`{results: [{index, relevance_score}]}` — exactly the wire shape 10xbrain
 supports for cross-encoder rerankers. The
 `llama-server-reranker` recipe routes
 `gateway.rerank()` at your local llama.cpp instance.
@@ -66,7 +66,7 @@ usual CPU choice).
 > score is meaningless (around 1e-28 in the llama.cpp issue tracker). List
 > the tensors with the dump script in llama.cpp's `gguf-py`
 > (`python gguf-py/gguf/scripts/gguf_dump.py ./models/<file>.gguf | grep cls.output`)
-> and expect a match. `gbrain models doctor` also catches it (step 5).
+> and expect a match. `10xbrain models doctor` also catches it (step 5).
 
 ### 3. Launch llama-server with --reranking AND --alias
 
@@ -81,7 +81,7 @@ usual CPU choice).
 
 The `--alias` matters: without it, llama-server's `/v1/models` (and the
 `model` field rerank requests echo) defaults to the full gguf file
-path, which makes the gbrain config string ugly and brittle. With
+path, which makes the 10xbrain config string ugly and brittle. With
 `--alias qwen3-reranker-0.6b`, your config string is short and stable.
 `--pooling rank` selects the reranking head explicitly.
 
@@ -89,7 +89,7 @@ Set the batch sizes explicitly with `-b 2048 -ub 2048` (logical and physical).
 A reranker scores each query and document pair in one physical batch, and
 some llama-server builds default the physical batch (`-ub`) to 512 tokens.
 Such a server answers any longer pair with HTTP 500 (`input (518 tokens) is
-too large to process. increase the physical batch size`). gbrain sends
+too large to process. increase the physical batch size`). 10xbrain sends
 documents of up to about 1,400 tokens (see [Document size](#document-size)),
 so most real searches fail, and search keeps working on the un-reranked order
 (see [Fail-open contract preserved](#fail-open-contract-preserved)). A server
@@ -100,18 +100,18 @@ the flags and restart only the reranker process.
 launch. If you also run a local embedder via the
 [`llama-server`](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 recipe, run two separate llama-server processes on two different ports
-(typically 8080 for embeddings, 8081 for reranking — gbrain's defaults
+(typically 8080 for embeddings, 8081 for reranking — 10xbrain's defaults
 match that convention).
 
-### 4. Wire gbrain at your server
+### 4. Wire 10xbrain at your server
 
 ```bash
-# Point gbrain at the llama.cpp host (skip if running locally on default port)
-gbrain config set provider_base_urls.llama-server-reranker http://your-host:8081/v1
+# Point 10xbrain at the llama.cpp host (skip if running locally on default port)
+10xbrain config set provider_base_urls.llama-server-reranker http://your-host:8081/v1
 
 # Tell search to use this reranker
-gbrain config set search.reranker.model llama-server-reranker:qwen3-reranker-0.6b
-gbrain config set search.reranker.enabled true
+10xbrain config set search.reranker.model llama-server-reranker:qwen3-reranker-0.6b
+10xbrain config set search.reranker.enabled true
 ```
 
 The `qwen3-reranker-0.6b` after the colon is your `--alias` value from
@@ -128,11 +128,11 @@ export LLAMA_SERVER_RERANKER_API_KEY=your-bearer-token
 ### 5. Verify
 
 ```bash
-gbrain models doctor
+10xbrain models doctor
 # Expect: ✔ reranker_config llama-server-reranker:qwen3-reranker-0.6b ok
 #         ✔ reranker_config llama-server-reranker:qwen3-reranker-0.6b ok (reachable; ranks a relevant passage above an unrelated one)
 
-gbrain search "some query" --json | jq '.[].rerank_score'
+10xbrain search "some query" --json | jq '.[].rerank_score'
 # Expect: rerank_score on every row
 ```
 
@@ -154,7 +154,7 @@ unrelated passage. If it reports `config` ("scores an unrelated passage as
 high as a relevant one"), the server answers but the model can't rank:
 usually a broken conversion. Replace the GGUF (step 2).
 
-If `gbrain models doctor` reports the reachability probe as `network`
+If `10xbrain models doctor` reports the reachability probe as `network`
 status, two common causes:
 
 1. The server is reachable but in embedding mode, not reranking mode.
@@ -173,7 +173,7 @@ search-mode resolution unless you override it:
 
 ```bash
 # Tighten or loosen per-search timeout (overrides recipe default):
-gbrain config set search.reranker.timeout_ms 60000
+10xbrain config set search.reranker.timeout_ms 60000
 ```
 
 Per-call overrides in `SearchOpts.reranker_timeout_ms` still win for
@@ -202,7 +202,7 @@ hard-fail when configured for local rerank. Local rerank costs
 electricity, not API tokens.
 
 ```bash
-GBRAIN_MAX_USD=0.01 gbrain search "..." --reranker llama-server-reranker:qwen3-reranker-0.6b
+TENX_MAX_USD=0.01 10xbrain search "..." --reranker llama-server-reranker:qwen3-reranker-0.6b
 # Works: rerank fires, recorded at $0, cumulative cap untouched.
 ```
 
@@ -210,7 +210,7 @@ GBRAIN_MAX_USD=0.01 gbrain search "..." --reranker llama-server-reranker:qwen3-r
 
 `applyReranker` in `src/core/search/rerank.ts` still has the
 fail-open posture: any error class (network, timeout, malformed
-response) logs to `~/.gbrain/audit/rerank-failures-*.jsonl` and
+response) logs to `~/.tenxbrain/audit/rerank-failures-*.jsonl` and
 returns the original RRF order unchanged. Search reliability beats
 reranker quality. If your llama.cpp host goes down, your searches keep
 working — they just stop ranking against the cross-encoder until you

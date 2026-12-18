@@ -27,7 +27,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-links-fence-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-links-fence-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -66,11 +66,11 @@ async function putPage(engine: BrainEngine, sourceId: string, slug: string, cont
 async function managedFixture(run: (engine: BrainEngine, sourceId: string, root: string) => Promise<void>,
   seed?: (engine: BrainEngine, sourceId: string) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-links-fence-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-links-fence-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `lf-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
@@ -122,7 +122,7 @@ test('add_link writes a links fence row into the from page (canonical file and s
     const ctx = ctxFor(engine, sourceId);
     expect(await addLink.handler(ctx, { from: ALICE, to: ACME, link_type: 'works_at', context: 'met at a conference' })).toEqual({ status: 'ok' });
     const row = `| ${ACME} | works_at | manual |  |  | met at a conference |`;
-    expect(await body(engine, sourceId)).toContain('<!--- gbrain:links:begin -->');
+    expect(await body(engine, sourceId)).toContain('<!--- tenxbrain:links:begin -->');
     expect(await body(engine, sourceId)).toContain(row);
     expect(file(root)).toContain('## Links');
     expect(file(root)).toContain(row);
@@ -174,7 +174,7 @@ test('removing a row from the fence by a put_page removes its edge; a row whose 
     expect(await edgesFrom(engine, sourceId)).toEqual([fenced(ACME, 'works_at'), fenced(BETA, '')]);
     const ghost = '| companies/ghost-example |  | manual |  |  |  |';
     const edited = (await body(engine, sourceId)).replace(`| ${ACME} | works_at | manual |  |  |  |\n`, '')
-      .replace('<!--- gbrain:links:end -->', `${ghost}\n<!--- gbrain:links:end -->`);
+      .replace('<!--- tenxbrain:links:end -->', `${ghost}\n<!--- tenxbrain:links:end -->`);
     await putPage(engine, sourceId, ALICE, edited);
     expect(await edgesFrom(engine, sourceId)).toEqual([fenced(BETA, '')]);
     expect(file(root)).not.toContain(`| ${ACME} |`);
@@ -214,7 +214,7 @@ test('a legacy database-only manual edge survives re-imports (with and without a
     expect(await edgesFrom(engine, sourceId)).toEqual([fenced(BETA, '')]);
     expect(file(root)).toContain(`| ${BETA} |`);
   }, async (engine, sourceId) => {
-    await engine.addLink(ALICE, ACME, 'legacy', 'works_at', 'manual', undefined, undefined, // gbrain-allow-direct-insert: legacy database-only manual edge fixture, written before managed persistence
+    await engine.addLink(ALICE, ACME, 'legacy', 'works_at', 'manual', undefined, undefined, // tenxbrain-allow-direct-insert: legacy database-only manual edge fixture, written before managed persistence
       { fromSourceId: sourceId, toSourceId: sourceId, originSourceId: sourceId });
   });
 });
@@ -230,7 +230,7 @@ test('a fenced add_link replaces the database-only twin of its edge; a body that
     expect(await removeLink.handler(ctx, { from: ALICE, to: ACME })).toEqual({ status: 'ok', removed: 1 });
     expect(await edgesFrom(engine, sourceId)).toEqual([]);
   }, async (engine, sourceId) => {
-    await engine.addLink(ALICE, ACME, 'legacy', 'works_at', 'manual', undefined, undefined, // gbrain-allow-direct-insert: legacy database-only manual edge fixture, written before managed persistence
+    await engine.addLink(ALICE, ACME, 'legacy', 'works_at', 'manual', undefined, undefined, // tenxbrain-allow-direct-insert: legacy database-only manual edge fixture, written before managed persistence
       { fromSourceId: sourceId, toSourceId: sourceId, originSourceId: sourceId });
   });
 });

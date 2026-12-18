@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { ChatResult } from '../src/core/ai/gateway.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { runPhaseExtractAtoms } from '../src/core/cycle/extract-atoms.ts';
 import { withWriteTrust } from '../src/core/persistence/context.ts';
@@ -49,7 +49,7 @@ async function extractRound(engine: BrainEngine, file: string, round: number, ti
   };
   await runPhaseExtractAtoms(engine, { sourceId: 'default', _pages: [], _chat: chat, _transcripts: [{ filePath: file, content, contentHash: sha256(content) }] });
   const pending = await engine.executeRaw<WriteRequest>("SELECT * FROM persistence_requests WHERE source_id='default' AND state IN ('queued','running','recovering')");
-  if (pending.length) await waitForWrites(engine, pending, { engine: engine.kind } as GBrainConfig, 60_000);
+  if (pending.length) await waitForWrites(engine, pending, { engine: engine.kind } as TenxBrainConfig, 60_000);
   await disposePersistenceConsumer(engine);
 }
 

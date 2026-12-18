@@ -18,8 +18,8 @@ describe('resolveOAuthTokenRateLimit', () => {
 
   test('env overrides allow a busy host to use 200 requests per minute', () => {
     expect(resolveOAuthTokenRateLimit({
-      GBRAIN_OAUTH_TOKEN_RATE_LIMIT_WINDOW_MS: '60000',
-      GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX: '200',
+      TENX_OAUTH_TOKEN_RATE_LIMIT_WINDOW_MS: '60000',
+      TENX_OAUTH_TOKEN_RATE_LIMIT_MAX: '200',
     })).toEqual({
       windowMs: 60_000,
       max: 200,
@@ -28,16 +28,16 @@ describe('resolveOAuthTokenRateLimit', () => {
 
   test('blank, non-numeric, zero, and negative values fall back safely', () => {
     expect(resolveOAuthTokenRateLimit({
-      GBRAIN_OAUTH_TOKEN_RATE_LIMIT_WINDOW_MS: '',
-      GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX: 'nope',
+      TENX_OAUTH_TOKEN_RATE_LIMIT_WINDOW_MS: '',
+      TENX_OAUTH_TOKEN_RATE_LIMIT_MAX: 'nope',
     })).toEqual({
       windowMs: 15 * 60 * 1000,
       max: 50,
     });
 
     expect(resolveOAuthTokenRateLimit({
-      GBRAIN_OAUTH_TOKEN_RATE_LIMIT_WINDOW_MS: '0',
-      GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX: '-10',
+      TENX_OAUTH_TOKEN_RATE_LIMIT_WINDOW_MS: '0',
+      TENX_OAUTH_TOKEN_RATE_LIMIT_MAX: '-10',
     })).toEqual({
       windowMs: 15 * 60 * 1000,
       max: 50,

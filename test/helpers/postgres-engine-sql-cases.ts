@@ -49,7 +49,7 @@ const OOS = {
   importWrites: 'out-of-scope:import-writes (born in engine-sql/chunks.ts, tags.ts, pages.ts; pinned by test/engine-parity/import-writes.test.ts)',
   largePage: 'out-of-scope:large-page (born in engine-sql/large-page.ts; pinned by test/engine-parity/large-page.test.ts and test/large-page-sql-pin.test.ts)',
   pageBody: 'out-of-scope:page-body (Wave B segmented storage, born in engine-sql/page-body.ts; pinned by test/engine-sql-page-body.test.ts)',
-  cycleLocks: 'out-of-scope:cycle-locks (gbrain_cycle_locks leases, born in engine-sql/cycle-locks.ts; pinned by test/engine-parity/cycle-locks.test.ts)',
+  cycleLocks: 'out-of-scope:cycle-locks (tenxbrain_cycle_locks leases, born in engine-sql/cycle-locks.ts; pinned by test/engine-parity/cycle-locks.test.ts)',
   withdrawalFence: 'out-of-scope:withdrawal-fence (born in engine-sql/withdrawal-fence.ts; pinned by test/withdrawal-fence-sql-pin.test.ts)',
   withdrawalPages: 'out-of-scope:withdrawal-pages (born in engine-sql/withdrawal-pages.ts; pinned by test/withdrawal-pages-sql-pin.test.ts)',
   fieldUsage: 'out-of-scope:field-usage (born in engine-sql/field-usage.ts; pinned by test/engine-parity/field-usage.test.ts and test/schema-field-usage-typed-members.test.ts)',
@@ -1384,11 +1384,11 @@ export interface CaseCapture {
  */
 export async function withPinnedSqlEnvironment<T>(rlsScopeBinding: '1' | undefined, fn: () => Promise<T>): Promise<T> {
   return withEnv({
-    GBRAIN_RLS_SCOPE_BINDING: rlsScopeBinding,
-    GBRAIN_FTS_LANGUAGE: undefined,
-    GBRAIN_SOURCE_BOOST: undefined,
-    GBRAIN_SEARCH_EXCLUDE: undefined,
-    GBRAIN_REMOTE_PRIVATE_PAGES: undefined,
+    TENX_RLS_SCOPE_BINDING: rlsScopeBinding,
+    TENX_FTS_LANGUAGE: undefined,
+    TENX_SOURCE_BOOST: undefined,
+    TENX_SEARCH_EXCLUDE: undefined,
+    TENX_REMOTE_PRIVATE_PAGES: undefined,
   }, async () => {
     resetFtsLanguageCache();
     configureGateway({ embedding_model: LEGACY_EMBEDDING_CONFIG.embedding_model, embedding_dimensions: LEGACY_EMBEDDING_CONFIG.embedding_dimensions, env: {} });
@@ -2016,8 +2016,8 @@ export const EXTRA_READ_CASES: SqlCase[] = [
   ...variants('insertLocalWriterRow', [
     ['default', (e) => e.insertLocalWriterRow({ id: 'writer-1', lane: 'maintenance', credentialHash: 'hash', grant: { sourceIds: ['default'], operations: null, scopes: [], slugPrefixes: null } })],
   ]),
-  ...variants('readTransactionSettings', [['default', (e) => e.transaction((tx: any) => tx.readTransactionSettings(['gbrain.write_attribution']))]]),
-  ...variants('applyTransactionSettings', [['default', (e) => e.transaction((tx: any) => tx.applyTransactionSettings(['gbrain.write_attribution'], ['x']))]]),
+  ...variants('readTransactionSettings', [['default', (e) => e.transaction((tx: any) => tx.readTransactionSettings(['tenxbrain.write_attribution']))]]),
+  ...variants('applyTransactionSettings', [['default', (e) => e.transaction((tx: any) => tx.applyTransactionSettings(['tenxbrain.write_attribution'], ['x']))]]),
   ...variants('readLedgerSource', [
     ['default', (e) => e.readLedgerSource(SRC)],
     ['batch', (e) => e.readLedgerSource(SRC, { batch: true })],

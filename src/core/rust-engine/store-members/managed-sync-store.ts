@@ -1,7 +1,7 @@
 /**
  * The managed sync's named statements (BrainEngine `runSyncStatement`; the text PGLite and Postgres run is in
  * engine-sql/managed-sync-store.ts), served from the store's source, page, request, effect, config and checkpoint records
- * (gbrain-store `persistence::managed_sync_store`).
+ * (tenxbrain-store `persistence::managed_sync_store`).
  *
  * Each statement is one `syncStoreRows(name, params)` call (a read) or one `syncStoreWrite(name, params)` call (a write), with the rows
  * the SQL returns. The row locks the SQL takes become stated guarantees (the module doc of managed_sync_store.rs): an explicit

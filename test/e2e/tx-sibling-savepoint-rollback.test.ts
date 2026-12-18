@@ -203,7 +203,7 @@ d('a delete beside a nested transaction that rolls back (Postgres)', () => {
   }, 60_000);
   (process.platform === 'win32' ? test.skip : test)('a file statement whose file is still being read when a nested transaction opens is not sent into it', async () => {
     await engine.setConfig('outer.k', 'before');
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-tx-file-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-tx-file-'));
     const path = join(dir, 'unset.sql');
     execFileSync('mkfifo', [path]); // the read finishes only when the test writes the pipe, after the nested transaction opened
     try {
@@ -322,7 +322,7 @@ d('a delete beside a nested transaction that rolls back (Postgres)', () => {
     expect(await engine.getConfig('second.k')).toBeNull(); // it starts at the outer level and commits
   }, 60_000);
   (process.platform === 'win32' ? test.skip : test)('a file statement whose savepoint rolled back while the file was read is never sent', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-tx-file-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-tx-file-'));
     const path = join(dir, 'insert.sql');
     try { execFileSync('mkfifo', [path]); } catch { rmSync(dir, { recursive: true, force: true }); return; } // no mkfifo here
     let write: Promise<string> = Promise.resolve('unset');

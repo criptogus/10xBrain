@@ -19,7 +19,7 @@ held-out verdict from the custodian does.
 
 ## Development results (kit verdict `blocked`: two guardrail sources have kit-template errors, below)
 
-Primary source `temporal-edges` (gbrain-evals branch `p1-temporal-edges-dev` at `7323f2f`, `eval/runner/temporal-edges.ts`,
+Primary source `temporal-edges` (10xbrain-evals branch `p1-temporal-edges-dev` at `7323f2f`, `eval/runner/temporal-edges.ts`,
 development phrasing set A, seeds 3 and 5, zero LLM):
 
 | Metric | Baseline | Candidate | Gate | Result |
@@ -49,7 +49,7 @@ Guardrails:
 - N4 entity resolution: the kit blocked the comparison (no eligible rows).
   Read from the receipts: identical headline (B³-F1 0.771, accuracy 0.706, 0
   wrong merges) and identical rows apart from one result ordering.
-- Link type accuracy was not compared: its runner reads the installed gbrain
+- Link type accuracy was not compared: its runner reads the installed 10xbrain
   package rather than the build under test.
 
 ## Held-out preregistration (for the custodian)

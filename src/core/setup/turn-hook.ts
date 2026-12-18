@@ -1,24 +1,24 @@
 /**
  * turn-hook.ts — the per-turn brain-first rule on install paths that do not
- * run `gbrain setup`'s own hooks: `gbrain connect --install` (a remote brain),
- * `gbrain connect --harness … --install` (a hosted grant),
- * `gbrain bootstrap harness` (Codex, and Claude Code when its own hooks are off) and
- * `gbrain setup <claude-code|codex> --instructions-only` (a bare `mcp add`
- * registration gbrain did not write).
+ * run `tenxbrain setup`'s own hooks: `tenxbrain connect --install` (a remote brain),
+ * `tenxbrain connect --harness … --install` (a hosted grant),
+ * `tenxbrain bootstrap harness` (Codex, and Claude Code when its own hooks are off) and
+ * `tenxbrain setup <claude-code|codex> --instructions-only` (a bare `mcp add`
+ * registration tenxbrain did not write).
  *
- * Why: harness evals found the brain is used when "check gbrain first" reaches
+ * Why: harness evals found the brain is used when "check tenxbrain first" reaches
  * the model on every turn (a per-turn hook: 80 of 80) and almost never when it
  * rides only the MCP tool list (2 of 99) or a startup file (0 of 80).
  *
  * The hook is one UserPromptSubmit entry running
- * `env GBRAIN_HOOK_LANE=turn-rule <launcher> <gbrain> hook user-prompt`, where
- * <launcher> starts gbrain from its own directory so the session directory's
+ * `env TENX_HOOK_LANE=turn-rule <launcher> <tenxbrain> hook user-prompt`, where
+ * <launcher> starts tenxbrain from its own directory so the session directory's
  * bunfig.toml and .env never load (#8424, hook-launcher.ts). In that lane the
  * hook adds only the rule (read from the brain-first ledger, so an opt-out or
- * GBRAIN_AGENT_INSTRUCTIONS=0 silences it) and never reads local context: the
- * connection may point at another brain. It yields when another gbrain lane
+ * TENX_AGENT_INSTRUCTIONS=0 silences it) and never reads local context: the
+ * connection may point at another brain. It yields when another tenxbrain lane
  * (setup, bootstrap) wires the same event, so a turn gets the rule once; a
- * gbrain plugin yields to it the same way.
+ * tenxbrain plugin yields to it the same way.
  *
  * Ownership: Claude Code entries carry the `turn-rule-v1` marker, and the
  * command (lane token + `hook user-prompt`) identifies them when Claude Code
@@ -37,13 +37,13 @@ import { ownedEntryFingerprint } from '../bootstrap/adopted-connections.ts';
 import { codexHookCensus, codexHookGroupRuns, codexHookTrustHash, codexSetupHookGroup, codexSetupTrustEntry, writeCodexSetupHooks, type CodexHookGroup } from '../bootstrap/codex-hooks.ts';
 import { appendCodexTomlTable, readCodexTomlTable, removeCodexTomlTable } from '../bootstrap/codex-toml.ts';
 import { buildClaudeHookCommand, classifyHarnessHook, hookEntryHash, removeClaudeHooksAt, writeClaudeHooksAt } from '../bootstrap/hooks.ts';
-import { CLAUDE_HOOK_DEFAULT_TIMEOUT_SECS, GBRAIN_HOOK_MARKER_KEY, claudeManagedSettingsPaths, claudeUserSettingsPath, codexConfigPath, codexHooksPath } from '../bootstrap/host-specs.ts';
+import { CLAUDE_HOOK_DEFAULT_TIMEOUT_SECS, TENX_HOOK_MARKER_KEY, claudeManagedSettingsPaths, claudeUserSettingsPath, codexConfigPath, codexHooksPath } from '../bootstrap/host-specs.ts';
 import { ensureHookLauncher, hookLauncherPath, hookLauncherState, hookShellPath } from './hook-launcher.ts';
 import { isSkillResolverEntry } from './skill-resolver-lane.ts';
 
 export const TURN_RULE_LANE = 'turn-rule';
 export const TURN_RULE_MARKER = 'turn-rule-v1';
-export const TURN_RULE_LANE_TOKEN = 'GBRAIN_HOOK_LANE=turn-rule';
+export const TURN_RULE_LANE_TOKEN = 'TENX_HOOK_LANE=turn-rule';
 const EVENT = 'UserPromptSubmit';
 const TRUST_STATE = 'user_prompt_submit';
 
@@ -72,20 +72,20 @@ export interface TurnHookOutcome {
 const claudePath = (p: TurnHookPaths) => p.claudeSettings ?? claudeUserSettingsPath();
 const codexPaths = (p: TurnHookPaths) => ({ hooks: p.codexHooks ?? codexHooksPath(), config: p.codexConfig ?? codexConfigPath() });
 
-export function claudeTurnRuleCommand(gbrainBin: string, gbrainHome: string | undefined, launcher: string): string {
-  return buildClaudeHookCommand(hookShellPath(gbrainBin), EVENT, { ...(gbrainHome ? { GBRAIN_HOME: gbrainHome } : {}), GBRAIN_HOOK_LANE: TURN_RULE_LANE }, hookShellPath(launcher));
+export function claudeTurnRuleCommand(tenxbrainBin: string, tenxbrainHome: string | undefined, launcher: string): string {
+  return buildClaudeHookCommand(hookShellPath(tenxbrainBin), EVENT, { ...(tenxbrainHome ? { TENX_HOME: tenxbrainHome } : {}), TENX_HOOK_LANE: TURN_RULE_LANE }, hookShellPath(launcher));
 }
 
-export function codexTurnRuleGroup(gbrainBin: string, gbrainHome: string | undefined, launcher: string): CodexHookGroup {
-  return codexSetupHookGroup(gbrainBin, EVENT, gbrainHome ? { GBRAIN_HOME: gbrainHome } : {}, TURN_RULE_LANE, launcher);
+export function codexTurnRuleGroup(tenxbrainBin: string, tenxbrainHome: string | undefined, launcher: string): CodexHookGroup {
+  return codexSetupHookGroup(tenxbrainBin, EVENT, tenxbrainHome ? { TENX_HOME: tenxbrainHome } : {}, TURN_RULE_LANE, launcher);
 }
 
 /** A Claude Code hook entry that is this lane's: marked, or (marker dropped) its command shape. */
 export function isTurnRuleEntry(entry: unknown): boolean {
   if (!entry || typeof entry !== 'object') return false;
   const e = entry as Record<string, unknown>;
-  if (e[GBRAIN_HOOK_MARKER_KEY] === TURN_RULE_MARKER) return true;
-  return !Object.prototype.hasOwnProperty.call(e, GBRAIN_HOOK_MARKER_KEY) && typeof e.command === 'string'
+  if (e[TENX_HOOK_MARKER_KEY] === TURN_RULE_MARKER) return true;
+  return !Object.prototype.hasOwnProperty.call(e, TENX_HOOK_MARKER_KEY) && typeof e.command === 'string'
     && e.command.includes(TURN_RULE_LANE_TOKEN) && /\shook user-prompt(?:\s|$)/.test(e.command);
 }
 
@@ -105,14 +105,14 @@ function claudePromptEntries(path: string): Array<Record<string, unknown>> {
     .filter((e): e is Record<string, unknown> => !!e && typeof e === 'object');
 }
 
-/** An entry another gbrain lane owns (setup, workspace bootstrap, bootstrap harness). A repo's committed settings.json counts only a command that parses as gbrain's hook, never a bare marker. */
-export function isOtherGbrainEntry(e: Record<string, unknown>, committed = false): boolean {
+/** An entry another tenxbrain lane owns (setup, workspace bootstrap, bootstrap harness). A repo's committed settings.json counts only a command that parses as tenxbrain's hook, never a bare marker. */
+export function isOthertenxbrainEntry(e: Record<string, unknown>, committed = false): boolean {
   if (isTurnRuleEntry(e) || isSkillResolverEntry(e)) return false;
-  return (!committed && typeof e[GBRAIN_HOOK_MARKER_KEY] === 'string') || !!classifyHarnessHook(e, EVENT, 'any');
+  return (!committed && typeof e[TENX_HOOK_MARKER_KEY] === 'string') || !!classifyHarnessHook(e, EVENT, 'any');
 }
 
 /**
- * Runtime dedupe for the turn-rule lane: another gbrain lane already wires
+ * Runtime dedupe for the turn-rule lane: another tenxbrain lane already wires
  * UserPromptSubmit for this harness, and that hook adds the same rule.
  * Fail-open (an unreadable file counts as not wired).
  */
@@ -121,26 +121,26 @@ export function turnRuleHookYields(harness: string, cwd: string, managedDir?: st
     // Only a group Codex actually runs (trusted, enabled) carries the rule.
     try { return codexHookCensus(codexHooksPath()).some((g) => g.event === EVENT && (g.lane === 'setup' || g.lane === 'bootstrap') && codexHookGroupRuns(codexHooksPath(), codexConfigPath(), g)); } catch { return false; }
   }
-  return claudePromptEntries(claudeUserSettingsPath()).some((e) => isOtherGbrainEntry(e))
-    || claudePromptEntries(join(cwd, '.claude', 'settings.local.json')).some((e) => isOtherGbrainEntry(e))
-    || claudePromptEntries(join(cwd, '.claude', 'settings.json')).some((e) => isOtherGbrainEntry(e, true))
-    || claudeManagedSettingsPaths(managedDir).some((path) => claudePromptEntries(path).some((e) => isOtherGbrainEntry(e)));
+  return claudePromptEntries(claudeUserSettingsPath()).some((e) => isOthertenxbrainEntry(e))
+    || claudePromptEntries(join(cwd, '.claude', 'settings.local.json')).some((e) => isOthertenxbrainEntry(e))
+    || claudePromptEntries(join(cwd, '.claude', 'settings.json')).some((e) => isOthertenxbrainEntry(e, true))
+    || claudeManagedSettingsPaths(managedDir).some((path) => claudePromptEntries(path).some((e) => isOthertenxbrainEntry(e)));
 }
 
 /** Install or refresh the turn-rule hook. Never throws; anything it cannot write safely comes back as `print` with the command that wires it. */
-export function syncTurnRuleHook(opts: { harness: TurnRuleHarness; gbrainBin: string | null; gbrainHome?: string; paths?: TurnHookPaths; dryRun?: boolean; rerun: string }): TurnHookOutcome {
+export function syncTurnRuleHook(opts: { harness: TurnRuleHarness; tenxbrainBin: string | null; tenxbrainHome?: string; paths?: TurnHookPaths; dryRun?: boolean; rerun: string }): TurnHookOutcome {
   const paths = opts.paths ?? {};
   const where = opts.harness === 'codex' ? codexPaths(paths).hooks : claudePath(paths);
   const print = (why: string): TurnHookOutcome => ({ harness: opts.harness, action: 'print', path: where, detail: `per-turn rule hook not installed: ${why}`, next: opts.rerun });
-  if (!opts.gbrainBin || !(opts.gbrainBin.startsWith('/') || win32.isAbsolute(opts.gbrainBin))) return print('no absolute gbrain binary was found (harnesses inherit no PATH); install gbrain globally or pass --gbrain-bin');
-  if (opts.harness === 'codex' && !opts.gbrainBin.startsWith('/')) return print('Codex runs hook commands on Windows without a POSIX shell, so it cannot run gbrain\'s hook launcher');
+  if (!opts.tenxbrainBin || !(opts.tenxbrainBin.startsWith('/') || win32.isAbsolute(opts.tenxbrainBin))) return print('no absolute tenxbrain binary was found (harnesses inherit no PATH); install tenxbrain globally or pass --tenxbrain-bin');
+  if (opts.harness === 'codex' && !opts.tenxbrainBin.startsWith('/')) return print('Codex runs hook commands on Windows without a POSIX shell, so it cannot run tenxbrain\'s hook launcher');
   try {
     const launcher = paths.hookLauncher ?? hookLauncherPath();
     // The launcher goes down first: a hook that names it must find it.
     const launcherFresh = hookLauncherState(launcher).state === 'current';
     if (!opts.dryRun) ensureHookLauncher(launcher);
-    const outcome = opts.harness === 'codex' ? syncCodex(opts.gbrainBin, opts.gbrainHome, launcher, codexPaths(paths), !!opts.dryRun, print)
-      : syncClaude(opts.gbrainBin, opts.gbrainHome, launcher, claudePath(paths), !!opts.dryRun);
+    const outcome = opts.harness === 'codex' ? syncCodex(opts.tenxbrainBin, opts.tenxbrainHome, launcher, codexPaths(paths), !!opts.dryRun, print)
+      : syncClaude(opts.tenxbrainBin, opts.tenxbrainHome, launcher, claudePath(paths), !!opts.dryRun);
     return outcome.action === 'keep' && !launcherFresh ? { ...outcome, action: 'write', detail: `${outcome.detail}; hook launcher ${launcher}` } : outcome;
   } catch (e) {
     return print((e as Error).message);
@@ -157,7 +157,7 @@ function syncClaude(bin: string, home: string | undefined, launcher: string, pat
   if (dryRun) return { harness: 'claude-code', action: 'write', path, detail };
   mkdirSync(dirname(path), { recursive: true });
   const owned = new Set([wantHash, ...ours.map((e) => hookEntryHash(e)).filter((h): h is string => !!h)]);
-  writeClaudeHooksAt(path, { gbrainBin: hookShellPath(bin), hookLauncher: hookShellPath(launcher), env: { ...(home ? { GBRAIN_HOME: home } : {}), GBRAIN_HOOK_LANE: TURN_RULE_LANE, GBRAIN_SEAT: '' },
+  writeClaudeHooksAt(path, { tenxbrainBin: hookShellPath(bin), hookLauncher: hookShellPath(launcher), env: { ...(home ? { TENX_HOME: home } : {}), TENX_HOOK_LANE: TURN_RULE_LANE, TENX_SEAT: '' },
     events: [EVENT], marker: TURN_RULE_MARKER, ownedEntryHashes: owned, freshMode: 0o600 });
   return { harness: 'claude-code', action: 'write', path, detail };
 }
@@ -195,8 +195,8 @@ function syncCodex(bin: string, home: string | undefined, launcher: string, path
   if (index === undefined) return print(`${paths.hooks} did not take the hook`);
   const entry = codexSetupTrustEntry(paths.hooks, EVENT, index, group);
   const existing = readCodexTomlTable(paths.config, trustPath(entry.key)) as { trusted_hash?: unknown } | undefined;
-  if (existing === undefined) appendCodexTomlTable(paths.config, trustPath(entry.key), { trusted_hash: entry.trusted_hash }, 'gbrain setup (turn-rule): trusts the per-turn brain-first rule hook; owned by its hash');
-  else if (existing.trusted_hash !== entry.trusted_hash) return print(`${paths.config} already has a different [hooks.state."${entry.key}"]; trust gbrain's UserPromptSubmit hook in Codex's /hooks`);
+  if (existing === undefined) appendCodexTomlTable(paths.config, trustPath(entry.key), { trusted_hash: entry.trusted_hash }, 'tenxbrain setup (turn-rule): trusts the per-turn brain-first rule hook; owned by its hash');
+  else if (existing.trusted_hash !== entry.trusted_hash) return print(`${paths.config} already has a different [hooks.state."${entry.key}"]; trust tenxbrain's UserPromptSubmit hook in Codex's /hooks`);
   return { harness: 'codex', action: 'write', path: paths.hooks, detail };
 }
 

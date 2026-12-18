@@ -1,5 +1,5 @@
 /**
- * E2E — garrytan/gbrain#12266 & garrytan/gbrain#10681 on REAL PostgreSQL 16 (pgvector).
+ * E2E — garrytan/tenxbrain#12266 & garrytan/tenxbrain#10681 on REAL PostgreSQL 16 (pgvector).
  *
  * Verifies on real PostgresEngine (not just PGLite):
  *   1. listFactsSince / listFactsKeyset / listFactsBySession omit embedding while listFactsByEntity preserves it.
@@ -120,10 +120,10 @@ describePg('#12266 & #10681 on real Postgres', () => {
     const engine = getEngine();
     const tmp = mkdtempSync(join(tmpdir(), 'gb-pg-ipc-'));
     try {
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
       const dbUrl = process.env.DATABASE_URL!;
       const cfg = { engine: 'postgres' as const, database_url: dbUrl };
-      writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+      writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 
       // Instrument the underlying postgres.js tagged-template sql handle so we count actual wire SQL queries
       // while preserving PostgresEngine instance identity for activeSnapshot(this).
@@ -144,7 +144,7 @@ describePg('#12266 & #10681 on real Postgres', () => {
       Object.defineProperty(engine, 'sql', { get: () => proxiedSql, configurable: true });
 
       try {
-        await withEnv({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: dbUrl, DATABASE_URL: dbUrl }, async () => {
+        await withEnv({ TENX_HOME: tmp, TENX_DATABASE_URL: dbUrl, DATABASE_URL: dbUrl }, async () => {
           // Arm install receipt while the brain has zero pages so first-session CAS tests exercise real reservations.
           await engine.setConfig('brain.audience', 'personal');
           await engine.setConfig('brain.audience.origin', 'explicit');
@@ -293,7 +293,7 @@ describePg('#12266 & #10681 on real Postgres', () => {
       await engine.putPage(slug, {
         type: 'person',
         title,
-        compiled_truth: `${title} works at Acme Example.\n<!-- gbrain:facts:begin -->\n- ${title} is an engineer\n<!-- gbrain:facts:end -->`,
+        compiled_truth: `${title} works at Acme Example.\n<!-- tenxbrain:facts:begin -->\n- ${title} is an engineer\n<!-- tenxbrain:facts:end -->`,
         timeline: '',
       });
     }

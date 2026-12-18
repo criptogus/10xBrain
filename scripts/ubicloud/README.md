@@ -25,7 +25,7 @@ the integrator runs the full gate.
 ## Ownership and teardown
 
 `scripts/ubicloud/ubi-runner.sh` is gstack's runner, vendored (synced at gstack
-5532345a); its header lists gbrain's additions, which a sync keeps. Every VM
+5532345a); its header lists 10xbrain's additions, which a sync keeps. Every VM
 the runner names is `ubirun-<owner>-<epoch>-<suffix>-t<H>`, gstack's runner
 grammar: its TTL ends H hours (1 to 999) after the creation epoch. The owner
 is `UBI_OWNER` (lowercased, letters and digits only, at most 12 characters,
@@ -36,7 +36,7 @@ to your thread code (`UBI_OWNER=gbra41 bun run ci:ubicloud`). Ubicloud names
 allow 63 characters of `[a-z0-9-]`, so a full name stays under 50.
 
 Ubicloud has no VM tags, so the TTL lives in the name, and gstack's
-`ubi-runner.sh reap` reads the TTL of every name gbrain generates the same way. `ci:ubicloud` gives every gate VM a
+`ubi-runner.sh reap` reads the TTL of every name 10xbrain generates the same way. `ci:ubicloud` gives every gate VM a
 two-hour TTL (`--ttl-hours N` changes it, up to 999). `ubi-runner.sh up` and
 `run` take the same `--ttl-hours H`; without it their VMs get `UBI_TTL_HOURS`
 (gstack's default, 3 hours), so give a long dev, benchmark or eval VM
@@ -46,10 +46,10 @@ two-hour TTL (`--ttl-hours N` changes it, up to 999). `ubi-runner.sh up` and
 VMs whose TTL ended over ten minutes ago, and its TTL-less ones once they are
 `UBI_LEGACY_HOURS` (4) old. Another owner's expired VM, including one this machine
 created under a different tag (which `list --mine` and `gc` do cover), is only counted in reap's
-log; `reap-expired.ts` is the operator reaper that destroys expired VMs of every owner. gstack's `up` runs that reap first; gbrain's copy
+log; `reap-expired.ts` is the operator reaper that destroys expired VMs of every owner. gstack's `up` runs that reap first; 10xbrain's copy
 does only with `UBI_REAP=1` (or `true`, `yes`, `on`; `0`, `false`, `no` and `off`
 turn it off, and any other value is refused), and logs one `reap skipped` line otherwise, until
-gbrain's TTL-less VMs older than four hours are gone. `run`, `verify` and
+10xbrain's TTL-less VMs older than four hours are gone. `run`, `verify` and
 `ci:ubicloud` end with gstack's leftover line, `UBICLOUD: left=<n> owner=<owner> ...`
 (also appended to `UBI_LEFT_FILE`), counting their own VMs still in the
 project's list after teardown; anything but `left=0` fails a run that would
@@ -126,9 +126,9 @@ reach, plus the branch, index and config, so a checkout that fetched many
 branches uploads about 80 MB instead of 250 MB. The critical path is now apt's
 package installs (about 23 seconds of dpkg work); downloads take two seconds.
 
-`scripts/ubicloud/build-ci-image.sh` builds the `gbrain-ci` machine image
+`scripts/ubicloud/build-ci-image.sh` builds the `10xbrain-ci` machine image
 (apt packages and both database images baked in), and `--image
-gbrain-ci@latest` or `UBI_CI_IMAGE` boots it, which cuts the setup script from
+10xbrain-ci@latest` or `UBI_CI_IMAGE` boots it, which cuts the setup script from
 about 40 seconds to 18. It is opt-in until image boots prove as reliable as
 stock ones: on its first full gate five of eight VMs sat in `waiting for
 capacity`. Stock VMs hit the same wait later (six of ten in one burst), so
@@ -152,7 +152,7 @@ machine-exclusive files and the slow lane's latency contracts
 (`run-slow-tests.sh --dry-run-list-exclusive`, the files GitHub CI runs on a
 dedicated perf runner) one at a time with nothing else on that VM. After that
 it joins the pool. Before `verify`, it uploads the incremental typecheck state
-(`node_modules/.cache/gbrain-typecheck.tsbuildinfo`, which the checkout
+(`node_modules/.cache/10xbrain-typecheck.tsbuildinfo`, which the checkout
 tarball never carries). The orchestrator builds that state with
 `bun run typecheck` on the local checkout while the VMs boot
 (`scripts/ubicloud/typecheck-state.ts`). Cold, verify's typecheck took 81-84 s
@@ -171,8 +171,8 @@ build's output is in `logs/local-typecheck.log`. Items run through the `ci:local
 unit, serial and slow lanes run with database URLs unset. The `pg-arms` lane
 runs every file in `test/postgres-unit-arms.txt` the way persistence-validation's
 `unit-postgres-arms` step does (`bun --no-env-file test --timeout=120000`,
-`GBRAIN_TEST_ALLOW_DATABASE_URL=1`, no timeout multiplier) against the slot's
-own empty `gbrain_arms_test` database. The summary takes the two-worker makespan of its
+`TENX_TEST_ALLOW_DATABASE_URL=1`, no timeout multiplier) against the slot's
+own empty `10xbrain_arms_test` database. The summary takes the two-worker makespan of its
 measured durations over that job's `ARM_SHARDS` partition (40 shards, `ARM_WORKERS` = 2
 files at a time), and a shard over the step's 20-minute timeout
 fails the run, since GitHub would cut that shard off mid-list. When cached weights exist, they must also fit each shard twice over with a
@@ -219,7 +219,7 @@ to provision and the run continues on the VMs that did start, so a busy
 project shrinks the fleet instead of failing. The runner prints the refusal
 (needed, used and maximum vCPUs) with the project's VMs and vCPUs per owner;
 used vCPUs beyond that table are other usage, such as managed GitHub runners. Slow-lane items run `test/export-scale.slow.test.ts`
-at the pull-request scale (`GBRAIN_TEST_EXPORT_SCALE_PAGES=10001`). `--lanes` runs a
+at the pull-request scale (`TENX_TEST_EXPORT_SCALE_PAGES=10001`). `--lanes` runs a
 subset, `--keep` leaves the VMs up for debugging, and `--diff` follows
 `ci:local:diff` (a doc-only diff runs the doc checks and gitleaks alone).
 

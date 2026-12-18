@@ -1,5 +1,5 @@
 /**
- * imessage source kind: a repo-less PGLite brain and a brain with a Git checkout, against a synthetic GBrain Helper
+ * imessage source kind: a repo-less PGLite brain and a brain with a Git checkout, against a synthetic TenxBrain Helper
  * (test/helpers/imessage-helper-fixture.ts; no network, no Mac, no real messages).
  *
  * Covers one private page per chat per day with no directory, file or Git command and the cursor in the database; a
@@ -59,7 +59,7 @@ function mac(): FakeHelper {
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-imessage-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-imessage-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
 }, 120_000);
@@ -223,7 +223,7 @@ for (const kind of testBackends()) describe(`repo-less brain (${kind})`, () => {
     await engine.unsetConfig('apple.helper.port').catch(() => undefined);
     await expect(runIMessageSync(engine, id, cfg, options)).rejects.toMatchObject({ code: 'apple_helper_not_running' });
     await engine.setConfig('apple.helper.port', '47001');
-    await withEnv({ GBRAIN_CONNECTOR_IMESSAGE_TOKEN: undefined, GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_CONNECTOR_IMESSAGE_TOKEN: undefined, TENX_HOME: home }, async () => {
       await expect(runIMessageSync(engine, id, cfg, options)).rejects.toMatchObject({ code: 'apple_helper_unauthorized' });
     });
     await engine.unsetConfig('apple.helper.port');

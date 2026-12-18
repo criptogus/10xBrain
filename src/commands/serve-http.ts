@@ -1,5 +1,5 @@
 /**
- * GBrain HTTP MCP server with OAuth 2.1.
+ * TenxBrain HTTP MCP server with OAuth 2.1.
  *
  * Combines:
  * - MCP SDK's mcpAuthRouter (OAuth endpoints: /authorize, /token, /register, /revoke)
@@ -36,7 +36,7 @@ import { createWebhookLimiters, mountWebhooks } from './serve-http-webhooks.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import { operations, type Operation } from '../core/operations.ts';
 import {
-  GBrainOAuthProvider,
+  TenxBrainOAuthProvider,
   DEFAULT_DCR_TTL_MIN_SECONDS,
 } from '../core/oauth-provider.ts';
 import { canonicalOAuthResource } from '../core/oauth-grants.ts';
@@ -44,7 +44,7 @@ import type { McpSurface } from '../mcp/surface.ts';
 import { bindResolveIpcForServe } from '../mcp/resolve-ipc-binding.ts';
 import { servePersistenceIpcProvider, residentPersistenceConfig } from '../core/persistence/provider.ts';
 import { resolveMcpStdioSourceScope } from '../mcp/server.ts';
-import { type GBrainConfig } from '../core/config.ts';
+import { type TenxBrainConfig } from '../core/config.ts';
 import { loadServeConfigs } from '../mcp/serve-config.ts';
 import { buildError } from '../core/errors.ts';
 import * as db from '../core/db.ts';
@@ -188,7 +188,7 @@ export function waitForHttpServerLifecycle(
         let timedOut = false;
         const deadline = setTimeout(() => {
           timedOut = true;
-          log(`GBrain HTTP server: close() still waiting after ${closeTimeoutMs}ms — shutting down anyway`);
+          log(`TenxBrain HTTP server: close() still waiting after ${closeTimeoutMs}ms — shutting down anyway`);
           closeResolve();
         }, closeTimeoutMs);
         deadline.unref?.();
@@ -196,7 +196,7 @@ export function waitForHttpServerLifecycle(
           clearTimeout(deadline);
           if (timedOut) {
             // Settled already — a late failure must be seen, not swallowed.
-            if (error) log(`GBrain HTTP server: close() failed after the deadline: ${error.message}`);
+            if (error) log(`TenxBrain HTTP server: close() failed after the deadline: ${error.message}`);
             return;
           }
           if (error) closeReject(error);
@@ -265,7 +265,7 @@ export function resolveBootstrapToken(
     return {
       kind: 'error',
       message:
-        'GBRAIN_ADMIN_BOOTSTRAP_TOKEN must be at least 32 chars and match [A-Za-z0-9_-]+.\n' +
+        'TENX_ADMIN_BOOTSTRAP_TOKEN must be at least 32 chars and match [A-Za-z0-9_-]+.\n' +
         '  Refusing to start with a weak admin bootstrap token. Generate one with:\n' +
         '    head -c 32 /dev/urandom | base64 | tr -d "+/=" | head -c 48',
     };
@@ -306,13 +306,13 @@ function parsePositiveIntEnv(value: string | undefined, fallback: number): numbe
 
 export function resolveOAuthTokenRateLimit(env: NodeJS.ProcessEnv = process.env): OAuthTokenRateLimitConfig {
   return {
-    windowMs: parsePositiveIntEnv(env.GBRAIN_OAUTH_TOKEN_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
-    max: parsePositiveIntEnv(env.GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX, 50),
+    windowMs: parsePositiveIntEnv(env.TENX_OAUTH_TOKEN_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
+    max: parsePositiveIntEnv(env.TENX_OAUTH_TOKEN_RATE_LIMIT_MAX, 50),
   };
 }
 
 /**
- * Resolve `GBRAIN_HTTP_TRUST_PROXY` into a value Express's `app.set('trust
+ * Resolve `TENX_HTTP_TRUST_PROXY` into a value Express's `app.set('trust
  * proxy', ...)` accepts. Pure function so the test surface is one place,
  * not the whole Express stack.
  *
@@ -327,7 +327,7 @@ export function resolveOAuthTokenRateLimit(env: NodeJS.ProcessEnv = process.env)
  *   - any other string → pass through verbatim (Express accepts named modes
  *     like 'uniquelocal', 'linklocal', and CIDR/IP lists)
  *
- * SECURITY: only set GBRAIN_HTTP_TRUST_PROXY when BOTH (a) gbrain is
+ * SECURITY: only set TENX_HTTP_TRUST_PROXY when BOTH (a) tenxbrain is
  * reachable only via a trusted reverse proxy, AND (b) the proxy strips
  * client-supplied X-Forwarded-For headers before re-emitting its own.
  * Otherwise clients can spoof their IP and defeat the pre-auth IP rate
@@ -363,14 +363,14 @@ interface ServeHttpOptions {
    * feed. Default false: payloads are summarized via dispatch.summarizeMcpParams
    * (declared keys only, no values, no attacker-controlled key names).
    *
-   * Operators running gbrain on their own laptop and debugging agent behavior
+   * Operators running tenxbrain on their own laptop and debugging agent behavior
    * can flip this on with `--log-full-params`. The flag prints a loud warning
    * at startup so the privacy posture change is visible.
    */
   logFullParams?: boolean;
   /**
    * Network interface(s) to bind. Defaults to `127.0.0.1` (loopback only) in
-   * v0.34.1+ — gbrain's primary use case is a personal-knowledge brain on a
+   * v0.34.1+ — tenxbrain's primary use case is a personal-knowledge brain on a
    * laptop, and the pre-v0.34 default of `0.0.0.0` made it one accidental
    * `--http` invocation away from publishing the brain to a LAN.
    *
@@ -383,7 +383,7 @@ interface ServeHttpOptions {
   bind?: string;
   /**
    * v0.36.x #1024: suppress the printed admin bootstrap token line on
-   * startup. Combined with `GBRAIN_ADMIN_BOOTSTRAP_TOKEN`, lets long-lived
+   * startup. Combined with `TENX_ADMIN_BOOTSTRAP_TOKEN`, lets long-lived
    * production deployments avoid leaking the token into log aggregators on
    * every supervisor-managed restart. When the env var is NOT set, this
    * flag still suppresses the print — operators take responsibility for
@@ -411,8 +411,8 @@ interface ServeHttpOptions {
   printAdminToken?: boolean;
   /** A status-only serve's bound listener: recovery swaps its handler to this app instead of binding (serve-http-listen.ts). */
   adoptServer?: AdoptableServer;
-  /** Optional GBRAIN_HOME override for loopback /admin/api/usage/* sidecar reads (tests/isolated instances). */
-  usageGbrainHome?: string; scopedGrants?: ScopedGrantStore; relayAudit?: RelayAuditSink; relayStore?: RelayStore; relayAdminToken?: string;
+  /** Optional TENX_HOME override for loopback /admin/api/usage/* sidecar reads (tests/isolated instances). */
+  usagetenxbrainHome?: string; scopedGrants?: ScopedGrantStore; relayAudit?: RelayAuditSink; relayStore?: RelayStore; relayAdminToken?: string;
 }
 
 /**
@@ -432,7 +432,7 @@ export function skillPublishStatus(publishSkills: boolean): { bannerValue: strin
       "[serve-http] NOTE: skill publishing is OFF — connected agents can't call " +
       'list_skills / get_skill, so this brain’s skill catalog is invisible to them ' +
       '(core tools like search / query / think still work). Enable it with: ' +
-      'gbrain config set mcp.publish_skills true',
+      'tenxbrain config set mcp.publish_skills true',
   };
 }
 
@@ -457,7 +457,7 @@ export async function embeddingWidthStartupWarning(engine: BrainEngine): Promise
       `[serve-http] WARNING: embedding width check failed — writes that embed will fail until fixed.\n` +
       `${check.message}\n` +
       `Stateless hosts: embedding_model/embedding_dimensions resolve from env/config.json only — ` +
-      `set GBRAIN_EMBEDDING_MODEL / GBRAIN_EMBEDDING_DIMENSIONS (or mount config.json) to match the brain's schema.`
+      `set TENX_EMBEDDING_MODEL / TENX_EMBEDDING_DIMENSIONS (or mount config.json) to match the brain's schema.`
     );
   } catch {
     return null;
@@ -474,8 +474,8 @@ export interface ServeHttpContext {
   engine: BrainEngine;
   noticeLedger?: NoticeLedger; // A6: notice dedupe/coaching budget keyed by principal + session (HTTP is stateless)
   advisoryDedup?: SessionAdvisoryDedup;
-  readinessCache?: ReadinessCache; // A7/F1/F2: probed readiness (60 s, single-flight) for initialize tails and gbrain://capabilities
-  config: GBrainConfig | (Partial<GBrainConfig> & { engine: 'pglite' });
+  readinessCache?: ReadinessCache; // A7/F1/F2: probed readiness (60 s, single-flight) for initialize tails and tenxbrain://capabilities
+  config: TenxBrainConfig | (Partial<TenxBrainConfig> & { engine: 'pglite' });
   sql: SqlQuery;
   bind: string;
   enableDcr: boolean;
@@ -489,7 +489,7 @@ export interface ServeHttpContext {
   issuerUrl: URL;
   mcpResourceUrl: URL;
   resourceMetadataUrl: string;
-  oauthProvider: GBrainOAuthProvider;
+  oauthProvider: TenxBrainOAuthProvider;
   /** Access-token verifier that also rejects tokens bound to a different resource. */
   resourceVerifier: OAuthTokenVerifier;
   bootstrapHash: string;
@@ -507,7 +507,7 @@ export interface ServeHttpContext {
   metricsCounters: MetricsCounters;
   sseClients: Set<express.Response>;
   broadcastEvent: (event: Record<string, unknown>) => void;
-  usageGbrainHome?: string; scopedGrants?: ScopedGrantStore; relayAudit?: RelayAuditSink; relayStore?: RelayStore; relayAdminTokenHash?: string; requireRelayAdmin: RequestHandler;
+  usagetenxbrainHome?: string; scopedGrants?: ScopedGrantStore; relayAudit?: RelayAuditSink; relayStore?: RelayStore; relayAdminTokenHash?: string; requireRelayAdmin: RequestHandler;
 }
 
 /**
@@ -538,7 +538,7 @@ async function logServeHttpStartup(engine: BrainEngine, options: ServeHttpOption
   }
 
   // Skill-publishing status for the banner + nudge. Mirrors readMcpPublishSkills
-  // (skill-catalog.ts): the DB plane (`gbrain config set`) wins over the file
+  // (skill-catalog.ts): the DB plane (`tenxbrain config set`) wins over the file
   // plane. When OFF, a connected coding agent can't see the host's skill
   // catalog — surface that to the operator at startup rather than letting them
   // discover it via an empty list_skills on the agent side.
@@ -610,7 +610,7 @@ async function resolveDcrTtlWindow(engine: BrainEngine, tokenTtl: number): Promi
 }
 
 /**
- * Builds the complete Express app for `gbrain serve --http`: startup checks,
+ * Builds the complete Express app for `tenxbrain serve --http`: startup checks,
  * OAuth provider, admin auth, every route and middleware in registration
  * order. `runServeHttp` is the production caller; it owns listen, the banner,
  * the resolve-IPC binding and shutdown.
@@ -618,7 +618,7 @@ async function resolveDcrTtlWindow(engine: BrainEngine, tokenTtl: number): Promi
 export async function buildServeHttpApp(app: express.Express, engine: BrainEngine, options: ServeHttpOptions) {
   const { port, tokenTtl, enableDcr, enableDcrInsecure, publicUrl, logFullParams } = options;
   // v0.34.1 (#864, D11): default bind flipped from 0.0.0.0 to 127.0.0.1.
-  // gbrain's primary use case is a personal-knowledge brain on a laptop;
+  // tenxbrain's primary use case is a personal-knowledge brain on a laptop;
   // the pre-v0.34 default exposed brains on every interface. Server
   // operators who need remote access pass `--bind 0.0.0.0` (or a specific
   // interface). Declaring `--public-url` without `--bind` is almost always
@@ -631,7 +631,7 @@ export async function buildServeHttpApp(app: express.Express, engine: BrainEngin
 
   // Engine-aware SQL adapter. Routes through engine.executeRaw on both
   // Postgres and PGLite — the OAuth/admin/auth surface no longer requires
-  // a postgres.js singleton, so `gbrain serve --http` works against PGLite
+  // a postgres.js singleton, so `tenxbrain serve --http` works against PGLite
   // brains too. The narrow SqlQuery contract is scalar-binds-only; JSONB
   // writes use executeRawJsonb (see mcp_request_log INSERT sites below).
   const sql = sqlQueryForEngine(engine);
@@ -641,7 +641,7 @@ export async function buildServeHttpApp(app: express.Express, engine: BrainEngin
   // construction. Same outcome (no /register endpoint when --enable-dcr
   // is not passed); cleaner shape for tests and future maintainers.
   // #2179: admin-configured clamp window for DCR-requested token TTLs.
-  // DB-plane config keys (`gbrain config set oauth.dcr_ttl_min_seconds ...`).
+  // DB-plane config keys (`tenxbrain config set oauth.dcr_ttl_min_seconds ...`).
   // FAIL-CLOSED defaults: an unset/invalid max is bounded by the operator's
   // own --token-ttl (never a fixed permissive ceiling), and an inverted
   // window collapses to the min bound — the same direction clampDcrTokenTtl
@@ -676,7 +676,7 @@ export async function buildServeHttpApp(app: express.Express, engine: BrainEngin
   // derived from the same value so the two can never drift apart.
   const mcpResourceUrl = new URL('/mcp', issuerUrl);
   const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(mcpResourceUrl);
-  const oauthProvider = new GBrainOAuthProvider({
+  const oauthProvider = new TenxBrainOAuthProvider({
     sql,
     transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
     tokenTtl,
@@ -720,9 +720,9 @@ export async function buildServeHttpApp(app: express.Express, engine: BrainEngin
   // can paste into /admin login. Stable across restarts only when env var
   // is set. The env override must be a strong secret — `[A-Za-z0-9_-]{32+}`
   // — otherwise refuse to start. Logging the bootstrap-token value every
-  // restart is the original gripe; with `GBRAIN_ADMIN_BOOTSTRAP_TOKEN` set
+  // restart is the original gripe; with `TENX_ADMIN_BOOTSTRAP_TOKEN` set
   // and `--suppress-bootstrap-token`, no value reaches the log.
-  const resolved = resolveBootstrapToken(process.env.GBRAIN_ADMIN_BOOTSTRAP_TOKEN);
+  const resolved = resolveBootstrapToken(process.env.TENX_ADMIN_BOOTSTRAP_TOKEN);
   if (resolved.kind === 'error') {
     console.error(resolved.message);
     process.exit(1);
@@ -749,14 +749,14 @@ export async function buildServeHttpApp(app: express.Express, engine: BrainEngin
     }
   }
 
-  // v0.41.3 (T8): configurable trust-proxy via GBRAIN_HTTP_TRUST_PROXY env.
+  // v0.41.3 (T8): configurable trust-proxy via TENX_HTTP_TRUST_PROXY env.
   // Default 'loopback' (trust Caddy/Tailscale on the same host) preserves
   // pre-v0.41.3 behavior. Operators behind Fly.io / Render / Vercel / nginx
-  // set GBRAIN_HTTP_TRUST_PROXY=1 (one hop) so X-Forwarded-For lands as the
+  // set TENX_HTTP_TRUST_PROXY=1 (one hop) so X-Forwarded-For lands as the
   // real client IP for rate-limiting and req.secure detection. The legacy
   // transport already reads this env var (src/mcp/http-transport.ts:111)
   // for the same purpose; T8 makes the Express path agree.
-  app.set('trust proxy', resolveTrustProxy(process.env.GBRAIN_HTTP_TRUST_PROXY));
+  app.set('trust proxy', resolveTrustProxy(process.env.TENX_HTTP_TRUST_PROXY));
 
   // ---------------------------------------------------------------------------
   // Cookie parsing — required for /admin auth (express 5 has no built-in)
@@ -833,7 +833,7 @@ export async function buildServeHttpApp(app: express.Express, engine: BrainEngin
     consumedNonces: new Set<string>(),
     requireAdmin, adminLimits, ccRateLimiter, ingestRateLimiter, githubWebhookLimiter,
     metricsCounters, sseClients, broadcastEvent,
-    usageGbrainHome: options.usageGbrainHome,
+    usagetenxbrainHome: options.usagetenxbrainHome,
   };
 
   mountOAuth(app, ctx);
@@ -867,7 +867,7 @@ export function runServeHttp(engine: BrainEngine, options: ServeHttpOptions) {
     const httpServer = await listenOrRefuse(app, port, bind, options.adoptServer);
     console.error(`
 ╔══════════════════════════════════════════════════════╗
-║  GBrain MCP Server v${VERSION.padEnd(37)}║
+║  TenxBrain MCP Server v${VERSION.padEnd(37)}║
 ╠══════════════════════════════════════════════════════╣
 ║  Port:      ${String(port).padEnd(40)}║
 ║  Bind:      ${bind.padEnd(40)}║
@@ -883,14 +883,14 @@ export function runServeHttp(engine: BrainEngine, options: ServeHttpOptions) {
 ║  Health:    http://localhost:${port}/health${' '.repeat(Math.max(0, 18 - String(port).length))}║
 ╠══════════════════════════════════════════════════════╣
 ${bootstrapFromEnv
-  ? '║  Admin Token: from $GBRAIN_ADMIN_BOOTSTRAP_TOKEN     ║\n╚══════════════════════════════════════════════════════╝'
+  ? '║  Admin Token: from $TENX_ADMIN_BOOTSTRAP_TOKEN     ║\n╚══════════════════════════════════════════════════════╝'
   : suppressBootstrapPrint
-    ? '║  Admin Token: hidden (non-TTY log-leak guard)        ║\n║  set $GBRAIN_ADMIN_BOOTSTRAP_TOKEN, or pass          ║\n║  --print-admin-token on a trusted terminal.          ║\n╚══════════════════════════════════════════════════════╝'
+    ? '║  Admin Token: hidden (non-TTY log-leak guard)        ║\n║  set $TENX_ADMIN_BOOTSTRAP_TOKEN, or pass          ║\n║  --print-admin-token on a trusted terminal.          ║\n╚══════════════════════════════════════════════════════╝'
     : `║  Admin Token (paste into /admin login):              ║\n║  ${bootstrapToken.substring(0, 50)}  ║\n║  ${bootstrapToken.substring(50).padEnd(50)}  ║\n╚══════════════════════════════════════════════════════╝`}
 `);
 
     // #4474: bind the resolve-IPC unix socket under --http too. This is the
-    // exact posture `gbrain bootstrap harness` targets — without the listener
+    // exact posture `tenxbrain bootstrap harness` targets — without the listener
     // every wired lifecycle hook (SessionStart / UserPromptSubmit / PreCompact)
     // degrades to `no_serve` forever, and on a PGLite brain there is no local
     // recovery (the http serve owns the single-writer lock, so a second stdio
@@ -921,7 +921,7 @@ ${bootstrapFromEnv
       ipcBinding.close();
     });
     // Automatic facts drain (Lane D): the resident HTTP serve owns a PGLite brain the way stdio serve does.
-    const factsDrain = process.env.GBRAIN_SWEEP === '0' ? null
+    const factsDrain = process.env.TENX_SWEEP === '0' ? null
       : (await import('../core/facts/drain-scheduler.ts')).startFactsDrainScheduler(engine, { owner: 'serve_http', log: (line) => console.error(line) });
     // #6317 (B4): one notice when a managed source's sync data stops moving (reader in persistence/sync-movement.ts).
     const { startMovementWatch } = await import('../core/persistence/sync-movement.ts');

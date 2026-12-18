@@ -1,5 +1,5 @@
 /**
- * AI Gateway — unified seam for every AI call gbrain makes.
+ * AI Gateway — unified seam for every AI call tenxbrain makes.
  *
  * v0.14 exports:
  *   - configureGateway(config) — called once by cli.ts connectEngine()
@@ -77,7 +77,7 @@ import { fitMatryoshkaPrefix, isEmbeddingZeroNormError, screenAlignedEmbeddings,
 import { getProviderCapabilities } from './capabilities.ts';
 import { runGuardrails, hasGuardrails, type GuardrailHook } from '../guardrails.ts';
 import { loadConfig } from '../config.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { mergedProviderEnv } from './provider-env.ts';
 import { redactProviderKeys } from './key-redact.ts';
 import { applyVoyageOutputDimension, embeddingDimMismatchError } from './voyage-gateway.ts';
@@ -95,7 +95,7 @@ const guardedExpansion = createGuardedGeneration(() => DEFAULT_MAX_OUTPUT_TOKENS
 // ---- Gateway-wide AI-HTTP timeout (v0.42.20.0, #1762/#1775) ----
 //
 // Plain `fetch` (Bun/Node) has NO default request timeout, so a stalled provider
-// socket makes an `await` never settle — which hangs `gbrain capture`/`search`
+// socket makes an `await` never settle — which hangs `tenxbrain capture`/`search`
 // and, on PGLite, pins the single-writer lock. The AI SDK's `maxRetries` only
 // fires on a SETTLED error; a half-open socket never settles. So we bound at the
 // SDK CALL layer: default an `abortSignal` into every generateText / generateObject
@@ -111,11 +111,11 @@ function resolveAiTimeoutMs(envVar: string, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 /** chat / expansion / OCR — generous; only catches true hangs (non-streaming generateText). Also sizes the auto-drain job deadline. */
-export const AI_CHAT_TIMEOUT_MS = resolveAiTimeoutMs('GBRAIN_AI_CHAT_TIMEOUT_MS', 300_000);
+export const AI_CHAT_TIMEOUT_MS = resolveAiTimeoutMs('TENX_AI_CHAT_TIMEOUT_MS', 300_000);
 /** embed sub-batch (per SDK call, NOT per whole import). */
-const AI_EMBED_TIMEOUT_MS = resolveAiTimeoutMs('GBRAIN_AI_EMBED_TIMEOUT_MS', 60_000);
+const AI_EMBED_TIMEOUT_MS = resolveAiTimeoutMs('TENX_AI_EMBED_TIMEOUT_MS', 60_000);
 /** multimodal per request. */
-const AI_MULTIMODAL_TIMEOUT_MS = resolveAiTimeoutMs('GBRAIN_AI_MULTIMODAL_TIMEOUT_MS', 60_000);
+const AI_MULTIMODAL_TIMEOUT_MS = resolveAiTimeoutMs('TENX_AI_MULTIMODAL_TIMEOUT_MS', 60_000);
 
 /**
  * Compose a caller signal with a default wall-clock timeout. When the caller
@@ -521,14 +521,14 @@ function gatewayConfigOf(config: AIGatewayConfig): AIGatewayConfig {
 /**
  * Re-fold ONLY the provider-key env from the file plane + process env into the
  * LIVE gateway config, leaving models/base_urls/chat-options untouched. For
- * long-lived workers: a key added to ~/.gbrain/config.json reaches the gateway
+ * long-lived workers: a key added to ~/.tenxbrain/config.json reaches the gateway
  * at the next job without clobbering the DB-plane-merged fields the worker's
  * boot fold installed (a full configureGateway(buildGatewayConfig(loadConfig()))
  * here would reset those to file-plane-only values). No-op before configure.
  */
 export function refreshGatewayEnvFromFilePlane(): void {
   if (!processState.config) return;
-  let cfg: GBrainConfig | null = null;
+  let cfg: TenxBrainConfig | null = null;
   try {
     cfg = loadConfig();
   } catch {
@@ -556,7 +556,7 @@ export function refreshGatewayEnvFromFilePlane(): void {
  * config plane.
  *
  * Sync `configureGateway` stays for pre-connect callers (rare bootstrap
- * paths like `gbrain --version` that never touch a brain). Per Codex F3
+ * paths like `tenxbrain --version` that never touch a brain). Per Codex F3
  * in the v0.31.12 plan review: spelling out the sync→async boundary instead
  * of hand-waving "config-build time."
  *
@@ -634,7 +634,7 @@ async function resolveGatewayModels(engine: BrainEngine): Promise<AIGatewayConfi
   // OpenAI key is live, and stops freezing provider choice when it isn't.
   // Only with no pin does a DB-plane chat_model/expansion_model (#6795) apply.
   const needsFileCfg = (s: string) => s === 'tier_default' || s === 'fallback';
-  let fileCfg: GBrainConfig | null = null;
+  let fileCfg: TenxBrainConfig | null = null;
   if (needsFileCfg(chatDetailed.source) || needsFileCfg(expansionDetailed.source)) {
     try {
       fileCfg = loadConfig();
@@ -866,7 +866,7 @@ export function requireConfig(): AIGatewayConfig {
   if (!config) {
     throw new AIConfigError(
       'AI gateway is not configured. Call configureGateway() during engine connect.',
-      'This is a gbrain bug — file an issue at https://github.com/garrytan/gbrain/issues',
+      'This is a tenxbrain bug — file an issue at https://github.com/garrytan/tenxbrain/issues',
     );
   }
   return config;
@@ -892,8 +892,8 @@ export function getEmbeddingDimensions(): number {
 
 function unverifiedEmbeddingIdentityError(): AIConfigError {
   return new AIConfigError(
-    'This brain has no explicit embedding model. Its stored vectors must not be interpreted using a new default. Run gbrain migrate embeddings --status and preview an explicit migration with --dry-run.',
-    `Run gbrain migrate embeddings --status, then ${renderCanonicalMigrationCommands().recommendedDryRun}. Review the cost and explicitly approve the migration. Keyword search and read-only access remain available.`,
+    'This brain has no explicit embedding model. Its stored vectors must not be interpreted using a new default. Run tenxbrain migrate embeddings --status and preview an explicit migration with --dry-run.',
+    `Run tenxbrain migrate embeddings --status, then ${renderCanonicalMigrationCommands().recommendedDryRun}. Review the cost and explicitly approve the migration. Keyword search and read-only access remain available.`,
   );
 }
 
@@ -914,7 +914,7 @@ export function getExpansionModel(): string {
 /**
  * #4107: the model generateOcrText() routes to — `embedding_image_ocr_model`
  * when set, else the expansion model. A direct "provider:model" string like
- * embedding_multimodal_model (never models.tier-resolved), so `gbrain config
+ * embedding_multimodal_model (never models.tier-resolved), so `tenxbrain config
  * set embedding_image_ocr_model` points OCR exactly where the user aimed it.
  */
 export function getImageOcrModel(): string {
@@ -1442,7 +1442,7 @@ export const perplexityCompatFetch = (async (input: RequestInfo | URL, init?: Re
  * row PER SEARCH (the gateway's applyResolveAuth throws AIConfigError for the
  * missing key). The
  * FIRST skip per process per model writes ONE `no_key` row to the
- * rerank-failures audit JSONL (doctor's reranker_health + `gbrain search
+ * rerank-failures audit JSONL (doctor's reranker_health + `tenxbrain search
  * modes` read it); nothing is printed — shell-per-query agents would see a
  * line on every search, and today's keyless state is stderr-silent.
  */
@@ -1458,7 +1458,7 @@ function noKeyOnce(modelStr: string, keyName: string, query: string, docCount: n
       doc_count: docCount,
       error_summary:
         `${keyName} not set — rerank calls skipped this process (results pass through ` +
-        `unreranked); fix: export ${keyName}=… or gbrain config set search.reranker.enabled false`,
+        `unreranked); fix: export ${keyName}=… or tenxbrain config set search.reranker.enabled false`,
     });
     gw().noKeyNoticed.add(modelStr);
   } catch {
@@ -1649,10 +1649,10 @@ export async function embed(texts: string[], opts?: EmbedOpts): Promise<Float32A
   );
   const expected = effectiveDims;
 
-  // GBRAIN_EMBED_MAX_BATCH_TOKENS (#3622): operator-declared cap for recipes
+  // TENX_EMBED_MAX_BATCH_TOKENS (#3622): operator-declared cap for recipes
   // that ship without one. Read from the configure-time env snapshot (Codex
   // C3), never process.env at call time; invalid values are ignored.
-  const envCapRaw = parseInt(cfg.env?.GBRAIN_EMBED_MAX_BATCH_TOKENS ?? '', 10);
+  const envCapRaw = parseInt(cfg.env?.TENX_EMBED_MAX_BATCH_TOKENS ?? '', 10);
   const envCap = Number.isFinite(envCapRaw) && envCapRaw > 0 ? envCapRaw : undefined;
   // #4616: empty inputs never reach the provider; screenEmbeddings refuses them per item.
   const sent = sendableEmbeddingInputs(truncated);
@@ -1816,7 +1816,7 @@ async function embedSubBatch(
     const embeddings: number[][] = result.embeddings.map((e: number[]) => fitMatryoshkaPrefix(recipe, modelId, e, expectedDims)); // PR #5921
     for (const embedding of embeddings) {
       if (Array.isArray(embedding) && embedding.length !== expectedDims) {
-        throw embeddingDimMismatchError(modelId, embedding.length, expectedDims, `gbrain migrate --embedding-model ${getEmbeddingModel()} --embedding-dimensions ${embedding.length}`, { provider: recipe.id, baseUrl: gw().config?.base_urls?.[recipe.id], defaultBaseUrl: recipe.base_url_default });
+        throw embeddingDimMismatchError(modelId, embedding.length, expectedDims, `tenxbrain migrate --embedding-model ${getEmbeddingModel()} --embedding-dimensions ${embedding.length}`, { provider: recipe.id, baseUrl: gw().config?.base_urls?.[recipe.id], defaultBaseUrl: recipe.base_url_default });
       }
     }
 
@@ -2830,11 +2830,11 @@ export interface ChatToolDef {
 }
 
 /**
- * Convert gbrain's provider-neutral ChatMessage[] into AI SDK v6 ModelMessage[].
+ * Convert tenxbrain's provider-neutral ChatMessage[] into AI SDK v6 ModelMessage[].
  *
  * The original code passed `opts.messages as any` straight to generateText,
  * which worked on AI SDK v4/v5 but v6 tightened ModelMessage validation:
- *   - tool results must be a `role: 'tool'` message (gbrain pushes them as
+ *   - tool results must be a `role: 'tool'` message (tenxbrain pushes them as
  *     `role: 'user'` with tool-result blocks), and
  *   - each tool-result `output` must be a structured `{ type, value }` part,
  *     not a bare value.
@@ -3075,7 +3075,7 @@ export interface ChatOpts {
   seed?: number;
   abortSignal?: AbortSignal;
   /**
-   * Replaces the default chat backstop (`GBRAIN_AI_CHAT_TIMEOUT_MS`, 300 s)
+   * Replaces the default chat backstop (`TENX_AI_CHAT_TIMEOUT_MS`, 300 s)
    * for this call; `abortSignal` still composes (shorter wins). Set by
    * callers that own a longer budget, such as a subagent turn (#4921).
    */
@@ -3199,7 +3199,7 @@ export function validateModelId(
  * can't run SHOULD hard-error, not silently degrade), AND by `tryBuildGatewayClient`
  * + `makeJudgeClient`. One shared predicate, no drift.
  *
- * The key layer uses `hasAnthropicKey` (env OR gbrain config file), which is
+ * The key layer uses `hasAnthropicKey` (env OR tenxbrain config file), which is
  * gateway-config-INDEPENDENT — it works before `configureGateway()` and in unit
  * tests, and preserves the historical key-detection source (codex #6; the prior
  * draft used `isAvailable`, which reads gateway `_config.env` and would have
@@ -3220,7 +3220,7 @@ export function probeChatModel(modelStr: string): ChatModelProbe {
     return {
       ok: false,
       reason: 'unavailable',
-      detail: 'no Anthropic API key configured (set ANTHROPIC_API_KEY or run: gbrain config set anthropic_api_key ...)',
+      detail: 'no Anthropic API key configured (set ANTHROPIC_API_KEY or run: tenxbrain config set anthropic_api_key ...)',
     };
   }
   return { ok: true };
@@ -3451,7 +3451,7 @@ async function classifyGatewayGuardrail(input: {
  * land on the same engine, raising the hit rate (OpenAI cites 60%→87%).
  *
  * Hash the system prompt + sorted tool names — that's the stable prefix
- * gbrain's repeated loops (enrich, page-summary, skillopt, subagent) actually
+ * tenxbrain's repeated loops (enrich, page-summary, skillopt, subagent) actually
  * share. Returns undefined when there's no system prompt (nothing stable to
  * key on), so one-off requests don't get pinned to a single engine. An
  * explicit key can still be set per provider/model via
@@ -3465,7 +3465,7 @@ export function openAIPromptCacheKey(args: {
 }): string | undefined {
   if (!args.system) return undefined;
   const basis = `${args.system} ${(args.toolNames ?? []).slice().sort().join(',')}`;
-  return `gbrain:${createHash('sha256').update(basis).digest('hex').slice(0, 32)}`;
+  return `tenxbrain:${createHash('sha256').update(basis).digest('hex').slice(0, 32)}`;
 }
 
 export function toAISDKTools(tools: ChatToolDef[] | undefined, strict?: boolean): Record<string, any> | undefined {
@@ -3826,10 +3826,10 @@ export interface ToolHandler {
 
 /**
  * State the caller carries in from a prior crashed run. The reconciler keys
- * by gbrain-owned `gbrainToolUseId` (D11), NOT provider-supplied IDs.
+ * by tenxbrain-owned `tenxbrainToolUseId` (D11), NOT provider-supplied IDs.
  * `priorMessages` is the chat history up to the assistant's last turn;
- * `priorTools` maps gbrainToolUseId → outcome. The D5 read-time shim
- * synthesizes gbrainToolUseIds for legacy v1 rows so this Map sees both
+ * `priorTools` maps tenxbrainToolUseId → outcome. The D5 read-time shim
+ * synthesizes tenxbrainToolUseIds for legacy v1 rows so this Map sees both
  * shapes uniformly.
  */
 export interface ToolLoopReplayState {
@@ -3888,7 +3888,7 @@ export interface ToolLoopOpts {
   onAssistantTurn?: (turnIdx: number, messageIdx: number, blocks: ChatBlock[], usage: ChatResult['usage'], model: string) => Promise<void>;
   /**
    * Persist a pending tool execution. The caller assigns ordinal + uuid v7 and
-   * returns them so the loop can key replay by gbrainToolUseId. The provider
+   * returns them so the loop can key replay by tenxbrainToolUseId. The provider
    * supplies its own `providerToolCallId` (kept as a debug-only side channel).
    */
   onToolCallStart?: (
@@ -3898,9 +3898,9 @@ export interface ToolLoopOpts {
     toolName: string,
     input: unknown,
     providerToolCallId: string,
-  ) => Promise<{ gbrainToolUseId: string }>;
-  onToolCallComplete?: (gbrainToolUseId: string, output: unknown) => Promise<void>;
-  onToolCallFailed?: (gbrainToolUseId: string, error: string) => Promise<void | { applied: boolean; status?: 'pending' | 'complete' | 'failed'; output?: unknown; error?: string | null }>;
+  ) => Promise<{ tenxbrainToolUseId: string }>;
+  onToolCallComplete?: (tenxbrainToolUseId: string, output: unknown) => Promise<void>;
+  onToolCallFailed?: (tenxbrainToolUseId: string, error: string) => Promise<void | { applied: boolean; status?: 'pending' | 'complete' | 'failed'; output?: unknown; error?: string | null }>;
   /**
    * Persist the tool-result user turn that closes each tool round, BEFORE it is
    * appended to the in-memory history. Without this the loop only kept the
@@ -3950,9 +3950,9 @@ export interface ToolLoopResult {
 /**
  * Provider-agnostic tool-calling loop. Wraps `gateway.chat()` with:
  *   - assistant→tool-dispatch→tool-result cycle
- *   - gbrain-stable IDs (D11) at first observation
+ *   - tenxbrain-stable IDs (D11) at first observation
  *   - write-ordering invariant (persist before side effect)
- *   - crash-replay reconciliation via gbrainToolUseId
+ *   - crash-replay reconciliation via tenxbrainToolUseId
  *   - capability-driven cache_control (Anthropic only)
  *
  * This replaces the direct `new Anthropic()` + `client.create()` path in
@@ -4121,20 +4121,20 @@ export async function toolLoop(opts: ToolLoopOpts): Promise<ToolLoopResult> {
         },
       });
 
-      // Step 2: persist pending row + claim gbrainToolUseId. The caller's
+      // Step 2: persist pending row + claim tenxbrainToolUseId. The caller's
       // callback handles uniqueness contention via ON CONFLICT DO NOTHING +
       // re-read pattern (see persistToolExecPending in subagent.ts).
-      const { gbrainToolUseId } = (await opts.onToolCallStart?.(
+      const { tenxbrainToolUseId } = (await opts.onToolCallStart?.(
         turnIdx,
         assistantMessageIdx,
         callIdx,
         call.toolName,
         call.input,
         call.toolCallId,
-      )) ?? { gbrainToolUseId: `inline-${turnIdx}-${callIdx}` };
+      )) ?? { tenxbrainToolUseId: `inline-${turnIdx}-${callIdx}` };
 
       // Replay short-circuit: prior outcome wins, idempotent re-execute allowed.
-      const prior = opts.replayState?.priorTools.get(gbrainToolUseId);
+      const prior = opts.replayState?.priorTools.get(tenxbrainToolUseId);
       if (prior?.status === 'complete') {
         roundDoomStop = recordToolLoopResult(toolResultBlocks, call, prior.output, false, turnIdx, assistantMessageIdx, callIdx, opts.doomLoop);
         opts.onHeartbeat?.('tool_replay_complete', { turn_idx: turnIdx, tool_name: call.toolName });
@@ -4149,7 +4149,7 @@ export async function toolLoop(opts: ToolLoopOpts): Promise<ToolLoopResult> {
         // Non-idempotent crash-mid-execute. Surface as unrecoverable.
         stopReason = 'unrecoverable';
         throw new Error(
-          `non-idempotent tool "${call.toolName}" pending on resume; gbrainToolUseId=${gbrainToolUseId} — cannot safely re-run`,
+          `non-idempotent tool "${call.toolName}" pending on resume; tenxbrainToolUseId=${tenxbrainToolUseId} — cannot safely re-run`,
         );
       }
 
@@ -4160,13 +4160,13 @@ export async function toolLoop(opts: ToolLoopOpts): Promise<ToolLoopResult> {
       try {
         settledOutput = await handler.execute(call.input, opts.abortSignal ?? new AbortController().signal);
         // Step 4: settle complete.
-        await opts.onToolCallComplete?.(gbrainToolUseId, settledOutput);
+        await opts.onToolCallComplete?.(tenxbrainToolUseId, settledOutput);
         opts.onHeartbeat?.('tool_result', { turn_idx: turnIdx, tool_name: call.toolName });
       } catch (err) {
         if (isAIInvocationPolicyError(err)) throw err;
         settledOutput = err instanceof Error ? err.message : String(err);
         settledIsError = true;
-        const failRes = await opts.onToolCallFailed?.(gbrainToolUseId, settledOutput as string);
+        const failRes = await opts.onToolCallFailed?.(tenxbrainToolUseId, settledOutput as string);
         if (failRes && !failRes.applied && failRes.status === 'complete') { settledOutput = failRes.output ?? null; settledIsError = false; }
         opts.onHeartbeat?.(settledIsError ? 'tool_failed' : 'tool_replay_complete', { turn_idx: turnIdx, tool_name: call.toolName, ...(settledIsError ? { error: settledOutput } : {}) });
       }
@@ -4309,7 +4309,7 @@ export async function rerank(input: RerankInput): Promise<RerankResult[]> {
       noKeyOnce(modelStr, missingKey, input.query, input.documents.length);
       throw new RerankError(
         `Reranker ${modelStr} needs ${missingKey} (not set) — rerank skipped, results pass ` +
-          `through unreranked. Fix: export ${missingKey}=… or gbrain config set search.reranker.enabled false`,
+          `through unreranked. Fix: export ${missingKey}=… or tenxbrain config set search.reranker.enabled false`,
         'no_key',
       );
     }

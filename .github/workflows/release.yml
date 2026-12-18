@@ -3,10 +3,10 @@ name: Release
 # Publishes a GitHub release for every VERSION bump that lands on master:
 # tag + title `v<VERSION>`, notes from that version's CHANGELOG.md entry,
 # compiled binaries attached (#3521), plus the skill resolver library bundle
-# for Node adapters (gbrain-skill-resolver.mjs, GBRA-377), plus the optional
+# for Node adapters (tenxbrain-skill-resolver.mjs, GBRA-377), plus the optional
 # Rust engine addon for linux-x64-glibc and darwin-arm64 with its SHA-256
-# manifest (gbrain-engine-rust.sha256.json). The addon is not inside the
-# executables: `gbrain engine install rust` downloads the one this release
+# manifest (tenxbrain-engine-rust.sha256.json). The addon is not inside the
+# executables: `tenxbrain engine install rust` downloads the one this release
 # names and checks it against the manifest and the attestations made here
 # (src/core/rust-engine/addon-install.ts).
 #
@@ -49,13 +49,13 @@ on:
     branches: [master]
     paths: [VERSION]
   # A dispatch with no input is the backfill of the current VERSION while master HEAD is its release commit.
-  # addon_dry_run=true builds, packages and checks the Rust engine addon, and builds, smoke-tests and runs the gbrain
+  # addon_dry_run=true builds, packages and checks the Rust engine addon, and builds, smoke-tests and runs the tenxbrain
   # binaries as a fresh install, from the dispatched branch, and publishes nothing: ci-gate is skipped, so every publishing job (each needs ci-gate's publish == 'true', and each also
   # checks !inputs.addon_dry_run) is skipped, no attestation is made, and the run has its own concurrency group.
   workflow_dispatch:
     inputs:
       addon_dry_run:
-        description: Build and check the Rust engine addon and the gbrain binaries only; publish nothing (no release, tag, asset or attestation).
+        description: Build and check the Rust engine addon and the tenxbrain binaries only; publish nothing (no release, tag, asset or attestation).
         type: boolean
         default: false
 
@@ -83,7 +83,7 @@ jobs:
         name: Read VERSION and check for an existing complete release
         env:
           GH_TOKEN: ${{ github.token }}
-          GBRAIN_REQUIRE_MLDSA65_SIGNING: ${{ vars.GBRAIN_REQUIRE_MLDSA65_SIGNING || 'false' }}
+          TENX_REQUIRE_MLDSA65_SIGNING: ${{ vars.TENX_REQUIRE_MLDSA65_SIGNING || 'false' }}
         run: |
           version="$(tr -d '[:space:]' < VERSION)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -111,9 +111,9 @@ jobs:
                 ;;
             esac
           fi
-          # A subset check: later jobs may attach more assets (gbrain-eval-gates.pin.json,
+          # A subset check: later jobs may attach more assets (tenxbrain-eval-gates.pin.json,
           # .github/workflows/eval-gates-pin.yml), and an extra asset must not read as incomplete.
-          expected="gbrain-darwin-arm64,gbrain-darwin-arm64.tar.xz,gbrain-engine-rust-darwin-arm64.node,gbrain-engine-rust-linux-x64-glibc.node,gbrain-engine-rust.sha256.json,gbrain-linux-x64,gbrain-linux-x64.tar.xz,gbrain-skill-resolver.mjs,gbrain-skill-resolver.mjs.sha256"
+          expected="tenxbrain-darwin-arm64,tenxbrain-darwin-arm64.tar.xz,tenxbrain-engine-rust-darwin-arm64.node,tenxbrain-engine-rust-linux-x64-glibc.node,tenxbrain-engine-rust.sha256.json,tenxbrain-linux-x64,tenxbrain-linux-x64.tar.xz,tenxbrain-skill-resolver.mjs,tenxbrain-skill-resolver.mjs.sha256"
           complete=true
           IFS=, read -ra names <<< "$expected"
           for name in "${names[@]}"; do
@@ -254,10 +254,10 @@ jobs:
         include:
           - os: macos-26
             target: bun-darwin-arm64
-            artifact: gbrain-darwin-arm64
+            artifact: tenxbrain-darwin-arm64
           - os: ubuntu-latest
             target: bun-linux-x64
-            artifact: gbrain-linux-x64
+            artifact: tenxbrain-linux-x64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -295,7 +295,7 @@ jobs:
       # release runner is a flakier duplicate gate — it blocked the first
       # release on ambient-env tests (run 30698650484). The build job's gate
       # is the artifact itself: compile, then smoke-test the binary.
-      - run: bun build --compile --bytecode --format=esm --no-compile-autoload-bunfig --define GBRAIN_BUILD_COMMIT='"${{ github.sha }}"' --target=${{ matrix.target }} --outfile bin/${{ matrix.artifact }} src/cli.ts src/core/skills/resolver/hook-worker.ts
+      - run: bun build --compile --bytecode --format=esm --no-compile-autoload-bunfig --define TENX_BUILD_COMMIT='"${{ github.sha }}"' --target=${{ matrix.target }} --outfile bin/${{ matrix.artifact }} src/cli.ts src/core/skills/resolver/hook-worker.ts
       - name: Verify Darwin executable signature before execution
         if: runner.os == 'macOS'
         run: codesign --verify --strict --verbose=2 "bin/${{ matrix.artifact }}"
@@ -315,25 +315,25 @@ jobs:
           echo "binary reports: $out"
           v="$(tr -d '[:space:]' < VERSION)"
           case "$out" in *"$v"*) echo "version matches VERSION file" ;; *) echo "binary version '$out' does not contain '$v'" >&2; exit 1 ;; esac
-      # The one-line installer and the self-updater download this archive first: one entry, gbrain, byte-identical
+      # The one-line installer and the self-updater download this archive first: one entry, tenxbrain, byte-identical
       # to the raw binary, owned by uid 0, xz at the default level (about a quarter of the raw size).
       - name: Pack the compressed install archive
         env:
           ARTIFACT: ${{ matrix.artifact }}
         run: |
           d="$(mktemp -d)"
-          cp "bin/$ARTIFACT" "$d/gbrain"
-          chmod 755 "$d/gbrain"
+          cp "bin/$ARTIFACT" "$d/tenxbrain"
+          chmod 755 "$d/tenxbrain"
           if [ "$RUNNER_OS" = "macOS" ]; then
-            COPYFILE_DISABLE=1 tar --uid 0 --gid 0 --no-xattrs --no-mac-metadata -cJf "bin/$ARTIFACT.tar.xz" -C "$d" gbrain
+            COPYFILE_DISABLE=1 tar --uid 0 --gid 0 --no-xattrs --no-mac-metadata -cJf "bin/$ARTIFACT.tar.xz" -C "$d" tenxbrain
           else
-            tar --owner=0 --group=0 --numeric-owner -cJf "bin/$ARTIFACT.tar.xz" -C "$d" gbrain
+            tar --owner=0 --group=0 --numeric-owner -cJf "bin/$ARTIFACT.tar.xz" -C "$d" tenxbrain
           fi
           entries="$(tar -tJf "bin/$ARTIFACT.tar.xz")"
-          [ "$entries" = "gbrain" ] || { echo "archive entries: $entries" >&2; exit 1; }
+          [ "$entries" = "tenxbrain" ] || { echo "archive entries: $entries" >&2; exit 1; }
           x="$(mktemp -d)"
-          tar -xJf "bin/$ARTIFACT.tar.xz" -C "$x" gbrain
-          cmp "$x/gbrain" "bin/$ARTIFACT"
+          tar -xJf "bin/$ARTIFACT.tar.xz" -C "$x" tenxbrain
+          cmp "$x/tenxbrain" "bin/$ARTIFACT"
           ls -l "bin/$ARTIFACT" "bin/$ARTIFACT.tar.xz"
       - name: Attest build provenance
         if: ${{ !inputs.addon_dry_run }}
@@ -350,13 +350,13 @@ jobs:
       - name: Run the binary as an install from an empty directory (dry run)
         if: ${{ inputs.addon_dry_run }}
         run: |
-          # Real path: on macOS mktemp gives /var/folders/..., and /var is a symlink gbrain refuses.
+          # Real path: on macOS mktemp gives /var/folders/..., and /var is a symlink tenxbrain refuses.
           d="$(cd "$(mktemp -d)" && pwd -P)"
-          cp "bin/${{ matrix.artifact }}" "$d/gbrain"
+          cp "bin/${{ matrix.artifact }}" "$d/tenxbrain"
           cd "$d"
-          env -i PATH=/usr/bin:/bin HOME="$d" GBRAIN_HOME="$d" ./gbrain --version
-          env -i PATH=/usr/bin:/bin HOME="$d" GBRAIN_HOME="$d" ./gbrain init --pglite --no-embedding --non-interactive --json > init.json
-          env -i PATH=/usr/bin:/bin HOME="$d" GBRAIN_HOME="$d" ./gbrain doctor --json > doctor.json
+          env -i PATH=/usr/bin:/bin HOME="$d" TENX_HOME="$d" ./tenxbrain --version
+          env -i PATH=/usr/bin:/bin HOME="$d" TENX_HOME="$d" ./tenxbrain init --pglite --no-embedding --non-interactive --json > init.json
+          env -i PATH=/usr/bin:/bin HOME="$d" TENX_HOME="$d" ./tenxbrain doctor --json > doctor.json
           grep -q '"checks"' doctor.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
@@ -413,12 +413,12 @@ jobs:
         run: bun rust/scripts/release-addon.ts stage --target "${{ matrix.addon_target }}" --out rust-addon
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
-          name: gbrain-engine-rust-${{ matrix.addon_target }}
+          name: tenxbrain-engine-rust-${{ matrix.addon_target }}
           path: rust-addon/
           if-no-files-found: error
 
-  # Writes gbrain-engine-rust.sha256.json and attests it with both addons. The attestation is made
-  # here because gbrain accepts only provenance whose builder is this workflow on master
+  # Writes tenxbrain-engine-rust.sha256.json and attests it with both addons. The attestation is made
+  # here because tenxbrain accepts only provenance whose builder is this workflow on master
   # (EXPECTED_BUILDER_IDS in src/core/binary-self-update.ts). When the previous release published
   # addons with the same engine_build (rust/ unchanged) and they pass their attestation check, their
   # bytes are published again, so installed addons and the shadow evidence that names them stay valid.
@@ -441,7 +441,7 @@ jobs:
           bun-version: 1.4.4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
-          pattern: gbrain-engine-rust-*
+          pattern: tenxbrain-engine-rust-*
           path: built
       - name: Fetch the previous release's addons, when they exist and are attested
         env:
@@ -451,13 +451,13 @@ jobs:
           set -euo pipefail
           mkdir -p previous
           prev="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-            --jq '.[] | select(.draft | not) | select(any(.assets[]; .name == "gbrain-engine-rust.sha256.json")) | .tag_name' \
+            --jq '.[] | select(.draft | not) | select(any(.assets[]; .name == "tenxbrain-engine-rust.sha256.json")) | .tag_name' \
             | grep -vxF "v$RELEASE_VERSION" | head -n 1 || true)"
           if [ -z "$prev" ]; then
             echo "No earlier release publishes the Rust engine addon; publishing the new build."
             exit 0
           fi
-          if ! gh release download "$prev" --repo "$GITHUB_REPOSITORY" --dir previous --pattern 'gbrain-engine-rust*'; then
+          if ! gh release download "$prev" --repo "$GITHUB_REPOSITORY" --dir previous --pattern 'tenxbrain-engine-rust*'; then
             echo "::warning::could not download the addons of $prev; publishing the new build"
             rm -rf previous && mkdir previous
             exit 0
@@ -482,20 +482,20 @@ jobs:
         uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373  # v4.1.1
         with:
           subject-path: |
-            rust-addon/gbrain-engine-rust-linux-x64-glibc.node
-            rust-addon/gbrain-engine-rust-darwin-arm64.node
-            rust-addon/gbrain-engine-rust.sha256.json
+            rust-addon/tenxbrain-engine-rust-linux-x64-glibc.node
+            rust-addon/tenxbrain-engine-rust-darwin-arm64.node
+            rust-addon/tenxbrain-engine-rust.sha256.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
-          name: gbrain-engine-rust
+          name: tenxbrain-engine-rust
           path: |
-            rust-addon/gbrain-engine-rust-linux-x64-glibc.node
-            rust-addon/gbrain-engine-rust-darwin-arm64.node
-            rust-addon/gbrain-engine-rust.sha256.json
+            rust-addon/tenxbrain-engine-rust-linux-x64-glibc.node
+            rust-addon/tenxbrain-engine-rust-darwin-arm64.node
+            rust-addon/tenxbrain-engine-rust.sha256.json
           if-no-files-found: error
 
   # Dry run only: installs the packaged addon through the real installer (served as the release asset) and opens it
-  # with the real loader and no GBRAIN_RUST_ENGINE_ADDON, on each target's own runner. Read-only token.
+  # with the real loader and no TENX_RUST_ENGINE_ADDON, on each target's own runner. Read-only token.
   rust-addon-dry-run-check:
     needs: [rust-addon-package]
     if: always() && inputs.addon_dry_run && needs.rust-addon-package.result == 'success'
@@ -523,21 +523,21 @@ jobs:
         run: bun scripts/ci-bun-install.ts --frozen-lockfile --ignore-scripts
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
-          name: gbrain-engine-rust
+          name: tenxbrain-engine-rust
           path: rust-addon
       - name: Install the packaged addon and load it with no override
         shell: bash
         env:
-          GBRAIN_TEST_RUST_ADDON_REQUIRED: '1'
+          TENX_TEST_RUST_ADDON_REQUIRED: '1'
           ADDON_TARGET: ${{ matrix.addon_target }}
         run: |
           set -euo pipefail
-          unset GBRAIN_RUST_ENGINE_ADDON
-          want="$(jq -r --arg t "$ADDON_TARGET" '.targets[$t].sha256' rust-addon/gbrain-engine-rust.sha256.json)"
-          got="$(shasum -a 256 "rust-addon/gbrain-engine-rust-$ADDON_TARGET.node" | cut -d' ' -f1)"
+          unset TENX_RUST_ENGINE_ADDON
+          want="$(jq -r --arg t "$ADDON_TARGET" '.targets[$t].sha256' rust-addon/tenxbrain-engine-rust.sha256.json)"
+          got="$(shasum -a 256 "rust-addon/tenxbrain-engine-rust-$ADDON_TARGET.node" | cut -d' ' -f1)"
           test "$want" = "$got"
           mkdir -p rust/target/addon
-          cp "rust-addon/gbrain-engine-rust-$ADDON_TARGET.node" "rust/target/addon/gbrain_engine.$ADDON_TARGET.node"
+          cp "rust-addon/tenxbrain-engine-rust-$ADDON_TARGET.node" "rust/target/addon/tenxbrain_engine.$ADDON_TARGET.node"
           bun test --timeout=60000 test/rust-engine-addon-install.test.ts
 
   skill-resolver-bundle:
@@ -561,13 +561,13 @@ jobs:
         timeout-minutes: 8
         run: bun scripts/ci-bun-install.ts --frozen-lockfile --ignore-scripts
       - name: Build and smoke-test the bundle under Node
-        run: bun scripts/build-skill-resolver-bundle.ts --out bundle/gbrain-skill-resolver.mjs --smoke
+        run: bun scripts/build-skill-resolver-bundle.ts --out bundle/tenxbrain-skill-resolver.mjs --smoke
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
-          name: gbrain-skill-resolver.mjs
+          name: tenxbrain-skill-resolver.mjs
           path: |
-            bundle/gbrain-skill-resolver.mjs
-            bundle/gbrain-skill-resolver.mjs.sha256
+            bundle/tenxbrain-skill-resolver.mjs
+            bundle/tenxbrain-skill-resolver.mjs.sha256
 
   # Isolated ML-DSA-65 release manifest signing job (GST-5003).
   # Runs with contents: read only, no id-token, no bun install (uses Bun's built-in
@@ -598,26 +598,26 @@ jobs:
         name: Build SHA256SUMS, sign with ML-DSA-65, and verify against pinned keyring
         env:
           RELEASE_VERSION: ${{ needs.version.outputs.version }}
-          GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY: ${{ secrets.GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY }}
-          GBRAIN_RELEASE_MLDSA65_KEY_ID: ${{ vars.GBRAIN_RELEASE_MLDSA65_KEY_ID }}
-          GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: ${{ secrets.GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY }}
-          GBRAIN_RELEASE_MLDSA65_ADDITIONAL_KEY_ID: ${{ vars.GBRAIN_RELEASE_MLDSA65_ADDITIONAL_KEY_ID }}
-          GBRAIN_REQUIRE_MLDSA65_SIGNING: ${{ vars.GBRAIN_REQUIRE_MLDSA65_SIGNING }}
+          TENX_RELEASE_MLDSA65_PRIVATE_KEY: ${{ secrets.TENX_RELEASE_MLDSA65_PRIVATE_KEY }}
+          TENX_RELEASE_MLDSA65_KEY_ID: ${{ vars.TENX_RELEASE_MLDSA65_KEY_ID }}
+          TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY: ${{ secrets.TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY }}
+          TENX_RELEASE_MLDSA65_ADDITIONAL_KEY_ID: ${{ vars.TENX_RELEASE_MLDSA65_ADDITIONAL_KEY_ID }}
+          TENX_REQUIRE_MLDSA65_SIGNING: ${{ vars.TENX_REQUIRE_MLDSA65_SIGNING }}
         run: |
           set -euo pipefail
           bun scripts/release-sign-mldsa65.ts \
             --tag "v$RELEASE_VERSION" \
             --out-dir release-sums \
             --github-output "$GITHUB_OUTPUT" \
-            --file artifacts/gbrain-darwin-arm64/gbrain-darwin-arm64 \
-            --file artifacts/gbrain-darwin-arm64/gbrain-darwin-arm64.tar.xz \
-            --file artifacts/gbrain-linux-x64/gbrain-linux-x64 \
-            --file artifacts/gbrain-linux-x64/gbrain-linux-x64.tar.xz \
-            --file artifacts/gbrain-engine-rust/gbrain-engine-rust-linux-x64-glibc.node \
-            --file artifacts/gbrain-engine-rust/gbrain-engine-rust-darwin-arm64.node \
-            --file artifacts/gbrain-engine-rust/gbrain-engine-rust.sha256.json \
-            --file artifacts/gbrain-skill-resolver.mjs/gbrain-skill-resolver.mjs \
-            --file artifacts/gbrain-skill-resolver.mjs/gbrain-skill-resolver.mjs.sha256
+            --file artifacts/tenxbrain-darwin-arm64/tenxbrain-darwin-arm64 \
+            --file artifacts/tenxbrain-darwin-arm64/tenxbrain-darwin-arm64.tar.xz \
+            --file artifacts/tenxbrain-linux-x64/tenxbrain-linux-x64 \
+            --file artifacts/tenxbrain-linux-x64/tenxbrain-linux-x64.tar.xz \
+            --file artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust-linux-x64-glibc.node \
+            --file artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust-darwin-arm64.node \
+            --file artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust.sha256.json \
+            --file artifacts/tenxbrain-skill-resolver.mjs/tenxbrain-skill-resolver.mjs \
+            --file artifacts/tenxbrain-skill-resolver.mjs/tenxbrain-skill-resolver.mjs.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: release-sums
@@ -645,14 +645,14 @@ jobs:
         with:
           path: artifacts
       - name: Check the skill resolver bundle against its sha256
-        working-directory: artifacts/gbrain-skill-resolver.mjs
-        run: sha256sum -c gbrain-skill-resolver.mjs.sha256
+        working-directory: artifacts/tenxbrain-skill-resolver.mjs
+        run: sha256sum -c tenxbrain-skill-resolver.mjs.sha256
       - name: Verify SHA256SUMS and ML-DSA-65 signature before upload
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ needs.version.outputs.version }}
           RELEASE_SIGNED: ${{ needs.sign.outputs.signed }}
-          GBRAIN_REQUIRE_MLDSA65_SIGNING: ${{ vars.GBRAIN_REQUIRE_MLDSA65_SIGNING }}
+          TENX_REQUIRE_MLDSA65_SIGNING: ${{ vars.TENX_REQUIRE_MLDSA65_SIGNING }}
         run: |
           set -euo pipefail
           test -f artifacts/release-sums/SHA256SUMS
@@ -680,15 +680,15 @@ jobs:
             --verify-only \
             --tag "v$RELEASE_VERSION" \
             --out-dir artifacts/release-sums \
-            --file artifacts/gbrain-darwin-arm64/gbrain-darwin-arm64 \
-            --file artifacts/gbrain-darwin-arm64/gbrain-darwin-arm64.tar.xz \
-            --file artifacts/gbrain-linux-x64/gbrain-linux-x64 \
-            --file artifacts/gbrain-linux-x64/gbrain-linux-x64.tar.xz \
-            --file artifacts/gbrain-engine-rust/gbrain-engine-rust-linux-x64-glibc.node \
-            --file artifacts/gbrain-engine-rust/gbrain-engine-rust-darwin-arm64.node \
-            --file artifacts/gbrain-engine-rust/gbrain-engine-rust.sha256.json \
-            --file artifacts/gbrain-skill-resolver.mjs/gbrain-skill-resolver.mjs \
-            --file artifacts/gbrain-skill-resolver.mjs/gbrain-skill-resolver.mjs.sha256
+            --file artifacts/tenxbrain-darwin-arm64/tenxbrain-darwin-arm64 \
+            --file artifacts/tenxbrain-darwin-arm64/tenxbrain-darwin-arm64.tar.xz \
+            --file artifacts/tenxbrain-linux-x64/tenxbrain-linux-x64 \
+            --file artifacts/tenxbrain-linux-x64/tenxbrain-linux-x64.tar.xz \
+            --file artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust-linux-x64-glibc.node \
+            --file artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust-darwin-arm64.node \
+            --file artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust.sha256.json \
+            --file artifacts/tenxbrain-skill-resolver.mjs/tenxbrain-skill-resolver.mjs \
+            --file artifacts/tenxbrain-skill-resolver.mjs/tenxbrain-skill-resolver.mjs.sha256
       - name: Extract CHANGELOG entry for release notes
         # env-bound, not inlined into the script: VERSION comes from master so
         # it isn't attacker-reachable today, but a `${{ }}` inside `run:` is
@@ -724,20 +724,20 @@ jobs:
           make_latest: 'false'
           fail_on_unmatched_files: true
           files: |
-            artifacts/gbrain-darwin-arm64/gbrain-darwin-arm64
-            artifacts/gbrain-darwin-arm64/gbrain-darwin-arm64.tar.xz
-            artifacts/gbrain-linux-x64/gbrain-linux-x64
-            artifacts/gbrain-linux-x64/gbrain-linux-x64.tar.xz
-            artifacts/gbrain-engine-rust/gbrain-engine-rust-linux-x64-glibc.node
-            artifacts/gbrain-engine-rust/gbrain-engine-rust-darwin-arm64.node
-            artifacts/gbrain-engine-rust/gbrain-engine-rust.sha256.json
-            artifacts/gbrain-skill-resolver.mjs/gbrain-skill-resolver.mjs
-            artifacts/gbrain-skill-resolver.mjs/gbrain-skill-resolver.mjs.sha256
+            artifacts/tenxbrain-darwin-arm64/tenxbrain-darwin-arm64
+            artifacts/tenxbrain-darwin-arm64/tenxbrain-darwin-arm64.tar.xz
+            artifacts/tenxbrain-linux-x64/tenxbrain-linux-x64
+            artifacts/tenxbrain-linux-x64/tenxbrain-linux-x64.tar.xz
+            artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust-linux-x64-glibc.node
+            artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust-darwin-arm64.node
+            artifacts/tenxbrain-engine-rust/tenxbrain-engine-rust.sha256.json
+            artifacts/tenxbrain-skill-resolver.mjs/tenxbrain-skill-resolver.mjs
+            artifacts/tenxbrain-skill-resolver.mjs/tenxbrain-skill-resolver.mjs.sha256
             artifacts/release-sums/SHA256SUMS*
       # [C1 = D6-A] `latest-stable` is the alpha channel's ref: the alpha
       # update check follows it, and so does anyone who pins it by hand. The
       # install surfaces (the README paste block, the BOOTSTRAP_FOR_AGENTS.md
-      # fetch URL, `bun install -g github:garrytan/gbrain#stable`) name the
+      # fetch URL, `bun install -g github:garrytan/tenxbrain#stable`) name the
       # `stable` tag instead (src/core/install-ref.ts), which only
       # promote-stable.yml moves. Both refs move only to a release whose assets
       # already published, so neither has a 404 window. latest-stable is
@@ -785,8 +785,8 @@ jobs:
           fi
 
   # After publication: the executable users download installs the published Rust engine addon the
-  # way a user does (`gbrain engine install rust`: download, SHA-256 and attestation checks), then
-  # opens a new Rust brain with it and no GBRAIN_RUST_ENGINE_ADDON. It runs after the release is up,
+  # way a user does (`tenxbrain engine install rust`: download, SHA-256 and attestation checks), then
+  # opens a new Rust brain with it and no TENX_RUST_ENGINE_ADDON. It runs after the release is up,
   # so a broken addon turns this run red but does not unpublish the release; stable promotion is
   # gated separately (promote-stable.yml). The install reads attestations from the GitHub API with
   # the job's read-only token (GH_TOKEN), because the keyless limit of 60 calls an hour is shared by
@@ -799,9 +799,9 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            executable: gbrain-linux-x64
+            executable: tenxbrain-linux-x64
           - os: macos-26
-            executable: gbrain-darwin-arm64
+            executable: tenxbrain-darwin-arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
@@ -819,23 +819,23 @@ jobs:
           work="$RUNNER_TEMP/rust-addon-smoke"
           mkdir -p "$work"
           gh release download "v$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --dir "$work" --pattern "$EXECUTABLE"
-          gbrain="$work/$EXECUTABLE"
-          chmod +x "$gbrain"
-          unset GBRAIN_RUST_ENGINE_ADDON
-          export GBRAIN_HOME="$work/home"
-          mkdir -p "$GBRAIN_HOME/.gbrain"
+          tenxbrain="$work/$EXECUTABLE"
+          chmod +x "$tenxbrain"
+          unset TENX_RUST_ENGINE_ADDON
+          export TENX_HOME="$work/home"
+          mkdir -p "$TENX_HOME/.tenxbrain"
           ok=0
           for _ in 1 2 3; do
-            if "$gbrain" engine install rust --json > "$work/install.json"; then ok=1; break; fi
+            if "$tenxbrain" engine install rust --json > "$work/install.json"; then ok=1; break; fi
             cat "$work/install.json"
             sleep 60
           done
           cat "$work/install.json"
           test "$ok" = 1
-          printf '{"engine":"rust","database_path":"%s"}\n' "$GBRAIN_HOME/.gbrain/brain.rust" > "$GBRAIN_HOME/.gbrain/config.json"
+          printf '{"engine":"rust","database_path":"%s"}\n' "$TENX_HOME/.tenxbrain/brain.rust" > "$TENX_HOME/.tenxbrain/config.json"
           # The first command opens, and so creates, the Rust brain with the installed addon.
-          "$gbrain" stats --json
-          "$gbrain" engine status --json --probe > "$work/status.json"
+          "$tenxbrain" stats --json
+          "$tenxbrain" engine status --json --probe > "$work/status.json"
           cat "$work/status.json"
           jq -e '.rust_addon.installed == true and .rust_addon.override == false and .probe.ok == true' "$work/status.json"
           echo "the published addon installed and opened a Rust brain"
@@ -947,7 +947,7 @@ jobs:
     env:
       TEMPLATE_REPO_PAT: ${{ secrets.TEMPLATE_REPO_PAT }}
       # owner/name of the template repo; override via repository variable.
-      TEMPLATE_REPO: ${{ vars.TEMPLATE_REPO || 'garrytan/gbrain-agent-template' }}
+      TEMPLATE_REPO: ${{ vars.TEMPLATE_REPO || 'garrytan/tenxbrain-agent-template' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
@@ -1043,12 +1043,12 @@ jobs:
           TEMPLATE_TREE_HASH="$(git rev-parse "${RELEASE_SHA}:templates/bootstrap/template-repo" 2>/dev/null || true)"
           cd /tmp/template-tree
           git init -q -b main
-          git config user.name "gbrain-release-bot"
+          git config user.name "tenxbrain-release-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           # History-less by design: each release force-publishes one commit
-          # whose message binds (gbrain version, vendored tree hash) [C3].
-          git commit -q -m "gbrain v${RELEASE_VERSION} template (tree ${TEMPLATE_TREE_HASH:-unvendored})"
+          # whose message binds (tenxbrain version, vendored tree hash) [C3].
+          git commit -q -m "tenxbrain v${RELEASE_VERSION} template (tree ${TEMPLATE_TREE_HASH:-unvendored})"
           # Out-of-band credential: a one-shot GIT_ASKPASS script reads the
           # PAT from env at prompt time, so the token never rides argv (where
           # `ps`, runner traces, and error messages echoing the remote URL
@@ -1066,7 +1066,7 @@ jobs:
             git push --force-with-lease="$LEASE_ARG" "https://github.com/${TEMPLATE_REPO}.git" HEAD:main
 
   # ── Slim plugin distribution (EV4): the codex-plugin orphan branch ─────────
-  # `codex plugin marketplace add garrytan/gbrain@codex-plugin` should download
+  # `codex plugin marketplace add garrytan/tenxbrain@codex-plugin` should download
   # the PLUGIN, not the 90+MiB dev repo. Each release force-publishes a
   # single history-less commit to the `codex-plugin` branch carrying exactly
   # the plugin artifacts: the manifests (.agents/, .codex-plugin/,
@@ -1140,10 +1140,10 @@ jobs:
           fi
           cd /tmp/plugin-dist
           git init -q -b codex-plugin
-          git config user.name "gbrain-release-bot"
+          git config user.name "tenxbrain-release-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "gbrain v${RELEASE_VERSION} codex/claude plugin dist (history-less; source: the release commit)"
+          git commit -q -m "tenxbrain v${RELEASE_VERSION} codex/claude plugin dist (history-less; source: the release commit)"
           # Out-of-band credential (mirrors the publish-template job): the PAT
           # rides GIT_ASKPASS at prompt time, never the push URL / argv (where
           # a same-user process could read it from the process table).

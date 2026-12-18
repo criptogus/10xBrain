@@ -2,7 +2,7 @@
  * Reconcile pass errors carry no raw exception text.
  *
  * Protects: the pass record (`reconcile/passes.jsonl`), the record `Reconciler.run` returns, and
- * `gbrain engine shadow reconcile` stderr, stdout and `--json` hold only a phase, a vetted code, an identifier-shaped
+ * `tenxbrain engine shadow reconcile` stderr, stdout and `--json` hold only a phase, a vetted code, an identifier-shaped
  * relation and a trace id; the raw text goes to the private 0600 trace file. The CLI's lock-error hint still fires on
  * the safe code.
  * Regression it catches: a primary-read, digest or store exception whose message (row values, key text, driver detail)
@@ -23,7 +23,7 @@ import { withEnv } from './helpers/with-env.ts';
 const SENTINEL = 'SENTINEL-row-value-7f3a9c "alice-example" secret';
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-pass-error-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-pass-error-')); dirs.push(d); return d; };
 const SEED = { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as unknown as SeedRecord;
 const PLAN = { relations: [{ relation: 'pages', key: ['id'] }] };
 const VALID = { valid: true, through: null, invalidated_reason: null };
@@ -71,7 +71,7 @@ describe('safePassError', () => {
     expect(classifyPassError('23505: duplicate key: relation "secret_name"')).toEqual({ phase: 'repair', code: '23505' });
   });
 
-  test("gbrain's own fixed messages keep their meaning; any other plain Error text stays failed", () => {
+  test("tenxbrain's own fixed messages keep their meaning; any other plain Error text stays failed", () => {
     expect(classifyPassError('Error: reconciler stopped')).toEqual({ phase: 'repair', code: 'stopped' });
     expect(classifyPassError('Error: timeout')).toEqual({ phase: 'repair', code: 'timeout' });
     expect(classifyPassError('Error: timeout after a row value')).toEqual({ phase: 'repair', code: 'failed' });
@@ -151,7 +151,7 @@ describe('reconcile pass records', () => {
   });
 });
 
-describe('gbrain engine shadow reconcile output', () => {
+describe('tenxbrain engine shadow reconcile output', () => {
   // A stand-in child that answers every request with a lock error whose message is the sentinel.
   const CHILD = `const rl = require('node:readline').createInterface({ input: process.stdin });
 rl.on('line', (l) => { let m; try { m = JSON.parse(l); } catch { return; }
@@ -162,7 +162,7 @@ rl.on('line', (l) => { let m; try { m = JSON.parse(l); } catch { return; }
       const home = tmp();
       const child = join(home, 'child.cjs');
       writeFileSync(child, CHILD);
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
         const dir = shadowDirFor(shadowBrainKey(config)!);
         mkdirSync(dir, { recursive: true, mode: 0o700 });

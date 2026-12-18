@@ -1,6 +1,6 @@
-# Install GBrain inside a personal agent
+# Install 10xBrain inside a personal agent
 
-Give the agent one durable GBrain folder and one absolute command to use in
+Give the agent one durable 10xBrain folder and one absolute command to use in
 every conversation. The setup helper installs a private Bun runtime, creates a
 local PGLite brain, and writes a small memory skill. You can start remembering
 facts without a model API key, a server, or a new agent identity.
@@ -16,7 +16,7 @@ Start with the instructions for your app:
 ## 1. Choose the durable folder
 
 The root must be an absolute path with an existing parent, for example
-`/workspace/gbrain`. It must be empty or absent for a new installation. Do not
+`/workspace/10xbrain`. It must be empty or absent for a new installation. Do not
 use a temporary directory, a checkout that another task might delete, or a
 symlink. The same root must be available to later conversations and routines.
 
@@ -24,21 +24,21 @@ Setup creates this layout:
 
 | Path beneath the chosen root | Purpose |
 | --- | --- |
-| `bin/gbrain` | Stable command; always selects this brain and its source |
-| `bin/gbrain-setup` | Repair the recorded runtime, or explicitly upgrade it |
-| `.gbrain/config.json` | Local configuration |
-| `.gbrain/brain.pglite` | Complete database, including facts saved only in the database |
-| `.gbrain/agent-install/receipt.json` | Ownership, pinned package/runtime versions, schema, and capability evidence |
+| `bin/tenxbrain` | Stable command; always selects this brain and its source |
+| `bin/tenxbrain-setup` | Repair the recorded runtime, or explicitly upgrade it |
+| `.tenxbrain/config.json` | Local configuration |
+| `.tenxbrain/brain.pglite` | Complete database, including facts saved only in the database |
+| `.tenxbrain/agent-install/receipt.json` | Ownership, pinned package/runtime versions, schema, and capability evidence |
 | `memory/` | Managed source files |
-| `instructions/gbrain-skill.md` | Memory instructions to attach using the app's native skill mechanism |
+| `instructions/10xbrain-skill.md` | Memory instructions to attach using the app's native skill mechanism |
 | `instructions/maintenance.md` | Optional maintenance routine with a stable identifier |
 | `runtime/` | Replaceable private runtime and package versions |
 
-`GBRAIN_HOME` is the chosen root; GBrain places its state in the `.gbrain`
-directory underneath it. Use the generated launcher even if another `gbrain`
+`TENX_HOME` is the chosen root; 10xBrain places its state in the `.tenxbrain`
+directory underneath it. Use the generated launcher even if another `10xbrain`
 is on `PATH`. It selects the root explicitly, changes to that directory, and
 removes inherited database, brain, source, and provider overrides. Put later
-provider configuration in this installation's config or private `.gbrain/.env`,
+provider configuration in this installation's config or private `.tenxbrain/.env`,
 not another project's environment.
 
 ## 2. Run the shipped setup helper
@@ -47,9 +47,9 @@ Run these commands **inside the agent's computer**. For Grok Bot:
 
 ```bash
 curl --fail --silent --show-error --location \
-  https://raw.githubusercontent.com/garrytan/gbrain/stable/scripts/setup-in-agent.sh \
-  --output /tmp/gbrain-setup.sh
-bash /tmp/gbrain-setup.sh --root /workspace/gbrain --harness grok-bot
+  https://raw.githubusercontent.com/garrytan/10xbrain/stable/scripts/setup-in-agent.sh \
+  --output /tmp/10xbrain-setup.sh
+bash /tmp/10xbrain-setup.sh --root /workspace/10xbrain --harness grok-bot
 ```
 
 For Muse, use `--harness muse` and the absolute durable root established in
@@ -58,7 +58,7 @@ access to GitHub and package downloads. It does not install system packages or
 require root. If the platform blocks a download, use its normal permission flow.
 
 The helper verifies the pinned Bun release checksum and records the exact
-GBrain commit it installs. Package installation runs with lifecycle scripts
+10xBrain commit it installs. Package installation runs with lifecycle scripts
 disabled. Initialization uses `--pglite --no-embedding`: keyless fact writes,
 entity recall, and text filtering are available; semantic embedding and paid
 extraction require separate configuration.
@@ -81,29 +81,29 @@ general knowledge. Have the agent substitute a new random suffix and the
 current date:
 
 ```bash
-/workspace/gbrain/bin/gbrain remember \
+/workspace/10xbrain/bin/tenxbrain remember \
   "My setup test phrase is amber-orbit-REPLACE-WITH-RANDOM-SUFFIX" \
-  --entity projects/gbrain-setup --provenance "explicit setup test, YYYY-MM-DD" --json
-/workspace/gbrain/bin/gbrain recall projects/gbrain-setup --json
+  --entity projects/10xbrain-setup --provenance "explicit setup test, YYYY-MM-DD" --json
+/workspace/10xbrain/bin/tenxbrain recall projects/10xbrain-setup --json
 ```
 
-Replace `/workspace/gbrain` throughout this guide if your root differs. Keep
+Replace `/workspace/10xbrain` throughout this guide if your root differs. Keep
 the returned fact ID. The write must return a successful status, and a separate
 recall process must return the exact phrase with its attribution.
 
-Now attach `instructions/gbrain-skill.md` through the app's native saved-skill
+Now attach `instructions/10xbrain-skill.md` through the app's native saved-skill
 or standing-instruction mechanism. Open a **new conversation**, ask for the
 test phrase without repeating it, and inspect the actual command result. The
 agent must invoke the same absolute launcher. Its own built-in memory is not
-evidence that it used GBrain.
+evidence that it used 10xBrain.
 
 Finally, ask the agent to correct the test phrase. It should recall the old
 fact, retire the old ID, save the replacement with provenance, and verify that
 ordinary recall returns the current fact. To remove the test:
 
 ```bash
-/workspace/gbrain/bin/gbrain forget FACT_ID --reason "setup test complete"
-/workspace/gbrain/bin/gbrain recall projects/gbrain-setup --json
+/workspace/10xbrain/bin/tenxbrain forget FACT_ID --reason "setup test complete"
+/workspace/10xbrain/bin/tenxbrain recall projects/10xbrain-setup --json
 ```
 
 Use the numeric ID returned by this installation's CLI. Forgetting retires a
@@ -138,7 +138,7 @@ Three useful first workflows:
 3. **Connected services:** “Use your existing calendar/email connector to
    prepare this meeting, then save only the decisions and commitments I ask
    you to retain, with source links.” The harness keeps using its own service
-   connection. GBrain stores the selected memory; it does not need a second
+   connection. 10xBrain stores the selected memory; it does not need a second
    copy of the service credentials or the entire inbox.
 
 Capture and bulk imports are opt-in. To import chosen files or exported chats,
@@ -171,10 +171,10 @@ Choose a private backup directory outside `memory/` and `instructions/`, and
 pause other memory and file writers for the snapshot:
 
 ```bash
-mkdir -p /workspace/gbrain-backups
-chmod 700 /workspace/gbrain-backups
-/workspace/gbrain/bin/gbrain backup create \
-  --output /workspace/gbrain-backups/brain-YYYYMMDD-HHMM.gbrain-backup --json
+mkdir -p /workspace/10xbrain-backups
+chmod 700 /workspace/10xbrain-backups
+/workspace/10xbrain/bin/tenxbrain backup create \
+  --output /workspace/10xbrain-backups/brain-YYYYMMDD-HHMM.tenxbrain-backup --json
 ```
 
 Each output filename must be new. The command holds the real PGLite writer
@@ -192,9 +192,9 @@ permitted. When Windows PowerShell does not start within the protection step's
 `private_backup_protection_timeout` instead; run the backup again. A busy database or a
 changing file fails the operation instead of publishing a success receipt.
 
-Before the dump, the command removes gbrain's own IPC socket files
-(`.gbrain-resolve.sock`, `.gbrain-persistence.sock`) from the data dir when
-nothing listens on them, so a `gbrain serve` that was killed does not block
+Before the dump, the command removes 10xbrain's own IPC socket files
+(`.tenxbrain-resolve.sock`, `.tenxbrain-persistence.sock`) from the data dir when
+nothing listens on them, so a `10xbrain serve` that was killed does not block
 later backups; each removal is listed in the archive's `omitted` inventory.
 Any other socket, FIFO or symlink in the data dir is left alone and the
 command refuses with `backup_dump_failed` naming it: stop the process that
@@ -210,7 +210,7 @@ row of `test.yml` runs the stale-socket test natively.
 | --- | --- |
 | Full PGLite database: pages, DB-only facts, jobs, settings, authentication state, and other tables | Runtime packages, Bun, caches, Git metadata, previous backups |
 | Files under the receipt's managed data paths, subject to the exclusions below; fresh setup uses `memory/` and `instructions/` | External source directories and remote object storage contents |
-| Config with recognized credential fields removed, source/path inventory, and install metadata | Known standalone credential files such as `credentials.json`, `auth.json`, `token.txt`, and `.env*`; `.gbrain/credential-deliveries`; known cache, browser-profile, and backup directories |
+| Config with recognized credential fields removed, source/path inventory, and install metadata | Known standalone credential files such as `credentials.json`, `auth.json`, `token.txt`, and `.env*`; `.tenxbrain/credential-deliveries`; known cache, browser-profile, and backup directories |
 | File hashes, package/schema versions, and explicit omitted-item inventory | Native app accounts, installed skills, routines, and platform state |
 
 **The archive contains sensitive full database state and may contain secrets.**
@@ -223,15 +223,15 @@ that computer. Choose a protected off-VM destination explicitly, apply its
 encryption and access controls, and verify that the copied archive can restore.
 Do not upload an archive to a public issue or chat.
 
-This PGLite recovery format currently accepts managed `.gbrain/brain.pglite` databases,
+This PGLite recovery format currently accepts managed `.tenxbrain/brain.pglite` databases,
 PostgreSQL 17 PGLite clusters, and at most 8 GiB of payload (a Rust brain's is
 described under [Large brains on the Rust engine](#large-brains-on-the-rust-engine)). `backup status` and
 `backup check` report file coverage; neither creates this snapshot. Markdown
 exports alone cannot recover facts that exist only in the database.
 
 `backup create` checks both limits before it takes the lock or writes anything.
-A data directory that is not `<root>/.gbrain/brain.pglite`, or one reached
-through a symlink (for example a `.gbrain` alias to another volume), refuses
+A data directory that is not `<root>/.tenxbrain/brain.pglite`, or one reached
+through a symlink (for example a `.tenxbrain` alias to another volume), refuses
 with `unmanaged_database_path`. A data directory whose estimated archive size
 is over 8 GiB refuses with `backup_too_large`. Doctor's `pglite_data_dir` check
 warns once the estimate passes 6 GiB, so you can plan before the refusal. Both
@@ -243,58 +243,58 @@ For a brain over the cap or in a flat or symlinked layout, the supported
 recovery artifact is a physical copy of the stopped data directory. Ask the
 user before step 1: it stops their memory service.
 
-1. **Stop every writer.** Stop `gbrain serve`, autopilot and jobs workers, and
-   any agent session using this brain. Then run `gbrain doctor --json`: doctor
-   opens the brain only when no other gbrain process holds its PGLite lock, so
+1. **Stop every writer.** Stop `10xbrain serve`, autopilot and jobs workers, and
+   any agent session using this brain. Then run `10xbrain doctor --json`: doctor
+   opens the brain only when no other 10xbrain process holds its PGLite lock, so
    a `pglite_data_dir` warning that names a live PID means a writer is still
    running.
 2. **Copy.** Resolve the real data directory through any alias
-   (`realpath ~/.gbrain/brain.pglite`) and copy it whole, with `config.json`,
-   into a new isolated home, laid out as `<new-home>/.gbrain/brain.pglite` and
-   `<new-home>/.gbrain/config.json`. Do not copy while anything runs against
+   (`realpath ~/.tenxbrain/brain.pglite`) and copy it whole, with `config.json`,
+   into a new isolated home, laid out as `<new-home>/.tenxbrain/brain.pglite` and
+   `<new-home>/.tenxbrain/config.json`. Do not copy while anything runs against
    the brain, and do not start writers again until the copy finishes.
 3. **Point the copy at itself.** Set `database_path` in the copied
    `config.json` to the copied data directory.
-4. **Verify in isolation.** Run `GBRAIN_HOME=<new-home> gbrain doctor --json`
+4. **Verify in isolation.** Run `TENX_HOME=<new-home> 10xbrain doctor --json`
    and an entity recall against the copy before relying on it. The copy is the
-   managed layout, so while it is under the cap, `GBRAIN_HOME=<new-home>
-   gbrain backup create --output <new archive>` also archives it.
+   managed layout, so while it is under the cap, `TENX_HOME=<new-home>
+   10xbrain backup create --output <new archive>` also archives it.
 
 The restore drill in `test/backup-preflight-6649.serial.test.ts` runs these steps on a
-`.gbrain` alias to another directory: it copies the stopped brain, opens the
+`.tenxbrain` alias to another directory: it copies the stopped brain, opens the
 copy in its own home with the data intact, archives the copy and restores that
 archive into a third root. Archives over 8 GiB are not supported yet; this
 runbook (and the Rust one below) is the recovery route until a streaming format ships
-([#6649](https://github.com/garrytan/gbrain/issues/6649)).
+([#6649](https://github.com/garrytan/10xbrain/issues/6649)).
 
 ### Large brains on the Rust engine
 
-A Rust brain is a directory, `<root>/.gbrain/brain.rust`, that holds two files you copy, `FORMAT` and `records.redb`. Beside
-them a running brain keeps `.gbrain-owner.sock` (and a `.gbrain-owner.lock` next to the directory): the process that owns
+A Rust brain is a directory, `<root>/.tenxbrain/brain.rust`, that holds two files you copy, `FORMAT` and `records.redb`. Beside
+them a running brain keeps `.tenxbrain-owner.sock` (and a `.tenxbrain-owner.lock` next to the directory): the process that owns
 the brain. Never copy those.
 
-`gbrain backup create` works on a Rust brain whose archive fits the same 8 GiB cap. It asks the process that owns the brain
+`10xbrain backup create` works on a Rust brain whose archive fits the same 8 GiB cap. It asks the process that owns the brain
 for one copy at one committed generation (writers keep going), checks the copy against its own digests, and retakes it up to
 three times over a minute while the copy holds unfinished write requests; if they never finish it stops with
 `writers_active` and writes nothing. The source list in the archive is read from that same accepted copy, and each
 source keeps the incarnation it has there; a source row without one refuses the backup with `source_incarnation_missing`. Above the cap, or in a flat or symlinked layout, the command refuses with `backup_too_large` or
 `unmanaged_database_path` and names this runbook. Ask the user before step 1: it stops their memory service.
 
-1. **Stop every writer.** Stop `gbrain serve`, autopilot and jobs workers, and any agent session using this brain. The
-   brain is stopped when `.gbrain-owner.sock` is gone from the directory.
-2. **Copy.** Copy `FORMAT` and `records.redb` and nothing else from `<root>/.gbrain/brain.rust` into
-   `<new-home>/.gbrain/brain.rust`, and `config.json` to `<new-home>/.gbrain/config.json`. Do not start writers again
+1. **Stop every writer.** Stop `10xbrain serve`, autopilot and jobs workers, and any agent session using this brain. The
+   brain is stopped when `.tenxbrain-owner.sock` is gone from the directory.
+2. **Copy.** Copy `FORMAT` and `records.redb` and nothing else from `<root>/.tenxbrain/brain.rust` into
+   `<new-home>/.tenxbrain/brain.rust`, and `config.json` to `<new-home>/.tenxbrain/config.json`. Do not start writers again
    until the copy finishes.
-3. **Point the copy at itself.** Set `database_path` in the copied `config.json` to `<new-home>/.gbrain/brain.rust`.
-4. **Verify the copy (mandatory).** Run `gbrain backup verify-store <new-home>/.gbrain/brain.rust --json`. It reads the copy
+3. **Point the copy at itself.** Set `database_path` in the copied `config.json` to `<new-home>/.tenxbrain/brain.rust`.
+4. **Verify the copy (mandatory).** Run `10xbrain backup verify-store <new-home>/.tenxbrain/brain.rust --json`. It reads the copy
    without opening it the normal way, so nothing in it changes: no format upgrade, no repair, no index build. It reports the
    brain id, record format, generation, key count and digests per record kind, and the keyword index state (a healthy
    incomplete index is reported as incomplete, not as damage). A copy that was not closed cleanly, has an unknown format, or
    has a damaged record file is refused or reported as `mismatch` or `integrity`. It cannot see a changed value inside an
    intact file, so also compare `sha256sum` of the two `records.redb` files.
-5. **Open it in isolation.** Run `GBRAIN_HOME=<new-home> gbrain doctor --json` and an entity recall against the copy.
+5. **Open it in isolation.** Run `TENX_HOME=<new-home> 10xbrain doctor --json` and an entity recall against the copy.
 
-Restoring an archive of a Rust brain (`gbrain backup restore ARCHIVE --into <new absent root>`) checks the restored bytes
+Restoring an archive of a Rust brain (`10xbrain backup restore ARCHIVE --into <new absent root>`) checks the restored bytes
 against the snapshot before it changes anything, then detaches external sources, rebases managed ones, switches
 automation off, cancels unfinished jobs and prints what to reconnect. It
 refuses, by name and publishing nothing, an archive that holds unfinished write requests, a purge that was committed after
@@ -304,17 +304,17 @@ fresh brain id, and the restore output names the old and the new one. The archiv
 the sources of the verified restored store: an omitted, swapped or repeated source refuses the restore as `invalid_backup`,
 and nothing is published.
 
-Postgres brains are unchanged: they keep `pg_dump` and `pg_restore` (`gbrain backup create` on one refuses with
+Postgres brains are unchanged: they keep `pg_dump` and `pg_restore` (`10xbrain backup create` on one refuses with
 `pglite_required` and names them), and the PGLite path above is as it was.
 
 ## 7. Restore into a new root
 
-Use an available GBrain runtime and a destination that **does not exist**:
+Use an available 10xBrain runtime and a destination that **does not exist**:
 
 ```bash
-/workspace/gbrain/bin/gbrain backup restore \
-  /workspace/gbrain-backups/brain-YYYYMMDD-HHMM.gbrain-backup \
-  --into /workspace/gbrain-restored --json
+/workspace/10xbrain/bin/tenxbrain backup restore \
+  /workspace/10xbrain-backups/brain-YYYYMMDD-HHMM.tenxbrain-backup \
+  --into /workspace/10xbrain-restored --json
 ```
 
 Restore verifies the archive before publishing usable state. It rebases managed
@@ -333,7 +333,7 @@ portable.
 
 External checkout and API sources keep their remembered pages available, but
 their live connector configuration is quarantined and sync is disabled. The
-prior configuration is retained in the private `.gbrain/restore-detached.json`
+prior configuration is retained in the private `.tenxbrain/restore-detached.json`
 inventory and an inert database record. Google token commands, GitHub
 materializers, and remote clone settings cannot reactivate merely because
 someone runs `sync --source ... --repo ...`. Chat connector auto-sync is switched
@@ -345,18 +345,18 @@ A successful `restore-receipt.json` says `state: ready`, `launcher_ready: false`
 and `setup_required: true`. Reinstall the runtime at the new root:
 
 ```bash
-bash /tmp/gbrain-setup.sh --root /workspace/gbrain-restored --harness grok-bot
+bash /tmp/10xbrain-setup.sh --root /workspace/10xbrain-restored --harness grok-bot
 ```
 
-Fetch the helper again if `/tmp/gbrain-setup.sh` is gone. For a backup from the
+Fetch the helper again if `/tmp/10xbrain-setup.sh` is gone. For a backup from the
 managed setup, **do not add `--adopt`**: restore writes the ownership receipt
 that repair needs. For a backup of a pre-existing unmanaged local brain, review
 the restored config and use `--adopt`. For Muse, retain `--harness muse`.
 
 A restored Rust brain is different: `setup-in-agent.sh` reads a PGLite install
 only, so do not run it on a Rust root. Its `restore-receipt.json` says
-`setup_required: false`, and the restore output names the manual steps: run `gbrain`
-with `GBRAIN_HOME=<the new root>` and reattach the agent harness by hand. A launcher
+`setup_required: false`, and the restore output names the manual steps: run `10xbrain`
+with `TENX_HOME=<the new root>` and reattach the agent harness by hand. A launcher
 that recreates a Rust runtime is a follow-up.
 
 If the brain is in place but the final receipt cannot be written (a full disk, say),
@@ -391,7 +391,7 @@ Do not rename partial database directories into an active installation.
 After runtime replacement, repair with the retained shell helper:
 
 ```bash
-bash /workspace/gbrain/bin/gbrain-setup
+bash /workspace/10xbrain/bin/tenxbrain-setup
 ```
 
 If that file is missing, download the shipped helper again and pass the original
@@ -403,7 +403,7 @@ or a previously initialized database that has disappeared.
 Choose upgrades explicitly, after a verified backup:
 
 ```bash
-bash /workspace/gbrain/bin/gbrain-setup --upgrade
+bash /workspace/10xbrain/bin/tenxbrain-setup --upgrade
 ```
 
 Upgrade installs the currently stable package and applies its migrations.
@@ -416,12 +416,12 @@ helper and reruns setup with the same root, harness and flags:
 
 ```bash
 curl --fail --silent --show-error --location \
-  https://raw.githubusercontent.com/garrytan/gbrain/stable/scripts/setup-in-agent.sh \
-  --output /tmp/gbrain-setup.sh
-bash /tmp/gbrain-setup.sh --root /workspace/gbrain --harness grok-bot --upgrade
+  https://raw.githubusercontent.com/garrytan/10xbrain/stable/scripts/setup-in-agent.sh \
+  --output /tmp/10xbrain-setup.sh
+bash /tmp/10xbrain-setup.sh --root /workspace/10xbrain --harness grok-bot --upgrade
 ```
 
-To stop using GBrain, pause its native routine and disable its saved skill.
+To stop using 10xBrain, pause its native routine and disable its saved skill.
 Keep the root and a protected backup until you deliberately choose to remove
 the data. No daemon or system-level installation needs uninstalling. If using
 hosted access, also revoke that installation's grant on the host.
@@ -440,7 +440,7 @@ hosted access, also revoke that installation's grant on the host.
 | `pglite_busy` | Wait for the active command to finish and retry; stop a long-lived server through its owning process before using finite CLI mode | agent | none | retry the read-only command |
 | Fresh conversation cannot recall the test | Inspect the native skill attachment and exact launcher invocation, then run explicit entity recall | user (reloads the native skill) | none | a `recall` from a fresh conversation |
 | Backup says files changed | Pause the writer and create a new snapshot; do not treat the failed output as a backup | agent | none | the new snapshot's verification output |
-| `unmanaged_database_path` or `backup_too_large` from `backup create` | Ask the user, then follow the [quiesced physical copy](#large-or-non-standard-brains-quiesced-physical-copy) runbook | user stops writers; agent copies and verifies | user agrees to stop writers | `GBRAIN_HOME=<new-home> gbrain doctor --json` |
+| `unmanaged_database_path` or `backup_too_large` from `backup create` | Ask the user, then follow the [quiesced physical copy](#large-or-non-standard-brains-quiesced-physical-copy) runbook | user stops writers; agent copies and verifies | user agrees to stop writers | `TENX_HOME=<new-home> 10xbrain doctor --json` |
 | Restore target already exists | Choose another absent root; restore never overwrites existing state | agent | none | the restore output |
 | A package or host URL is blocked | Complete the app's normal approval flow; preserve the error if access is denied | user | none | retry after approval |
 

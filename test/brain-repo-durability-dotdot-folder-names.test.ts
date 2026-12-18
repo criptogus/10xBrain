@@ -1,7 +1,7 @@
 /**
  * A folder whose name merely starts with two dots (`..drafts`, `..x`) is a normal folder in a brain checkout. Three checks
  * in brain-repo-durability used `relative(a, b).startsWith('..')` for "outside", which also matches that folder:
- *   - resolveHooksDir called a `core.hooksPath` of `..hooks` (inside the working tree) "not tracked", so `gbrain sources
+ *   - resolveHooksDir called a `core.hooksPath` of `..hooks` (inside the working tree) "not tracked", so `tenxbrain sources
  *     harden` installed its hook there without adding it to .git/info/exclude (it then shows up as an untracked file);
  *   - commitWriteThroughFile returned false for a page file under `..drafts/`, so the write was never committed;
  *   - recordSourceRoot skipped a source folder named `..x`, so the checkout kept the whole repo as its source root.
@@ -28,7 +28,7 @@ let root: string;
 let work: string;
 let home: string;
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-dotdot-durable-')));
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-dotdot-durable-')));
   home = join(root, 'home');
   mkdirSync(home);
   work = join(root, 'work');
@@ -40,8 +40,8 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-/** Harden without the push-probe: no remote is needed and no scaffolding commit fires the new hook. HOME and GBRAIN_HOME stay under the temp dir. */
-const harden = (repoPath: string) => withEnv({ HOME: home, GBRAIN_HOME: home }, () =>
+/** Harden without the push-probe: no remote is needed and no scaffolding commit fires the new hook. HOME and TENX_HOME stay under the temp dir. */
+const harden = (repoPath: string) => withEnv({ HOME: home, TENX_HOME: home }, () =>
   hardenBrainRepo({ repoPath, sourceId: 'wiki', installCron: false, verify: false }));
 const status = (path: string) => git(work, 'status', '--porcelain', '--untracked-files=all', '--', path);
 
@@ -86,9 +86,9 @@ describe('commitWriteThroughFile commits a page file under a folder named ..draf
 });
 
 describe('hardenBrainRepo records a source folder named ..x as the checkout source root', () => {
-  const SOURCE_ROOT = 'gbrain.sourceRoot';
+  const SOURCE_ROOT = 'tenxbrain.sourceRoot';
 
-  test('a source path of <checkout>/..x is recorded as gbrain.sourceRoot', async () => {
+  test('a source path of <checkout>/..x is recorded as tenxbrain.sourceRoot', async () => {
     mkdirSync(join(work, '..x'));
     writeFileSync(join(work, '..x', 'note.md'), '# note\n');
     git(work, 'add', '.'); git(work, 'commit', '-qm', 'source folder');

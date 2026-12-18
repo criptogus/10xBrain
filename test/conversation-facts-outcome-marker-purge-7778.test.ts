@@ -33,7 +33,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 let engine: BrainEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-outcome-marker-purge-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-outcome-marker-purge-'));
 
 const KEPT = 'Owner Example sends the quarterly plan on Thursday';
 const PURGED = 'Alice Example reviews plans on Mondays';
@@ -62,7 +62,7 @@ async function extract(slugs: string[] | undefined, facts: string[], calls: { n:
 async function tombstone(text: string, subject = '*') {
   const [{ visibility }] = await engine.executeRaw<{ visibility: string }>(
     `SELECT COALESCE((SELECT value FROM config WHERE key='facts.default_visibility'), 'private') AS visibility`);
-  await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ('default', $1, $2, gbrain_fact_fingerprint($3))`,
+  await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ('default', $1, $2, tenxbrain_fact_fingerprint($3))`,
     [visibility, subject, text]);
 }
 
@@ -73,7 +73,7 @@ async function completed(slugs: string[]) {
 
 async function markerTombstones() {
   const [row] = await engine.executeRaw<{ n: number | string }>(`SELECT count(*)::int AS n FROM fact_purges
-    WHERE source_id='default' AND fact_hash IN (gbrain_fact_fingerprint('EXTRACTION_COMPLETE'), gbrain_fact_fingerprint('EXTRACTION_NOT_APPLICABLE'))`);
+    WHERE source_id='default' AND fact_hash IN (tenxbrain_fact_fingerprint('EXTRACTION_COMPLETE'), tenxbrain_fact_fingerprint('EXTRACTION_NOT_APPLICABLE'))`);
   return Number(row?.n ?? 0);
 }
 
@@ -87,7 +87,7 @@ async function outcomeRows() {
 
 /** #7831: the owner's confirmed purge_fact (dry run, then confirm with its token and revision). */
 async function confirmedPurge(id: number) {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
     const dry = await call('purge_fact', { id, dry_run: true });
     expect(dry.confirm_token).toBeDefined();
     return call('purge_fact', { id, confirm: dry.confirm_token, expected_revision: dry.expected_revision, request_id: randomUUID() });
@@ -167,7 +167,7 @@ for (const backend of testBackends()) {
       const snapshot = await engine.readPageSnapshot('meetings/purged', { sourceId: 'default', includeDeleted: true });
       const purge = await call('delete_page', { slug: 'meetings/purged', purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision });
       expect(purge.status).toBe('purged');
-      const [claim] = await engine.executeRaw<{ n: number | string }>(`SELECT count(*)::int AS n FROM fact_purges WHERE source_id='default' AND fact_hash=gbrain_fact_fingerprint($1)`, [PURGED]);
+      const [claim] = await engine.executeRaw<{ n: number | string }>(`SELECT count(*)::int AS n FROM fact_purges WHERE source_id='default' AND fact_hash=tenxbrain_fact_fingerprint($1)`, [PURGED]);
       expect(Number(claim?.n)).toBe(1);
       expect(await markerTombstones()).toBe(0);
       await call('put_page', { slug: 'meetings/next', content: transcript('Next') });
@@ -214,9 +214,9 @@ for (const backend of testBackends()) {
         expect(['committed', 'complete']).toContain(done.completion);
         expect(await outcomeRows()).toEqual(before);
         expect(await engine.executeRaw(`SELECT 1 FROM facts WHERE source_id='default' AND fact=$1 AND NOT ${outcomeMarkerSql('facts')}`, [marker])).toHaveLength(0);
-        const [tombstones] = await engine.executeRaw<{ n: number | string }>(`SELECT count(*)::int AS n FROM fact_purges WHERE source_id='default' AND subject='*' AND fact_hash=gbrain_fact_fingerprint($1)`, [marker]);
+        const [tombstones] = await engine.executeRaw<{ n: number | string }>(`SELECT count(*)::int AS n FROM fact_purges WHERE source_id='default' AND subject='*' AND fact_hash=tenxbrain_fact_fingerprint($1)`, [marker]);
         expect(Number(tombstones?.n)).toBe(1);
-        const status = await withEnv({ GBRAIN_HOME: home }, () => call('purge_fact', { status: true, request_id: done.request_id }));
+        const status = await withEnv({ TENX_HOME: home }, () => call('purge_fact', { status: true, request_id: done.request_id }));
         expect(status.fingerprint_probe).toEqual({ facts: 0, takes: 0 });
         const again = { n: 0 };
         expect((await extract(undefined, [KEPT], again)).pages_processed).toBe(0);
@@ -231,7 +231,7 @@ for (const backend of testBackends()) {
       await extract(['meetings/run-1', 'meetings/notes'], [KEPT, 'EXTRACTION_COMPLETE'], { n: 0 });
       const before = await outcomeRows();
       expect(before).toHaveLength(2);
-      const [claim] = await engine.executeRaw<{ visibility: string; fact_hash: string }>(`SELECT visibility, gbrain_fact_fingerprint(fact) AS fact_hash FROM facts
+      const [claim] = await engine.executeRaw<{ visibility: string; fact_hash: string }>(`SELECT visibility, tenxbrain_fact_fingerprint(fact) AS fact_hash FROM facts
         WHERE source_id='default' AND fact='EXTRACTION_COMPLETE' AND NOT ${outcomeMarkerSql('facts')}`);
       const [source] = await engine.executeRaw<{ incarnation: string }>("SELECT incarnation::text AS incarnation FROM sources WHERE id='default'");
       const request = randomUUID();

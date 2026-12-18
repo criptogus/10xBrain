@@ -184,7 +184,7 @@ test('reason-purge caller scans its prepared Git range then sends the typed tomb
     const head = new TextDecoder().decode(run('rev-parse', 'HEAD').stdout).trim();
     writeFileSync(join(root, 'note.md'), 'body\nnext\n');
     run('add', '.');
-    run('commit', '-m', 'reason\n\nGbrain-Reason: repair claim');
+    run('commit', '-m', 'reason\n\ntenxbrain-Reason: repair claim');
     const calls: unknown[] = [];
     const engine = { writeReasonPurgeTombstones: async (...args: unknown[]) => { calls.push(args); return 1; } } as unknown as BrainEngine;
     const output = await recordReasonTombstones(engine, { sourceId: 'default', claim: 'repair claim', rawId: 'raw', plan: { sourceRoot: root, head, hits: [], commits: 1, limited: false } });

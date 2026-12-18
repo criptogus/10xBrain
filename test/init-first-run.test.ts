@@ -13,7 +13,7 @@ import { cliRenderContext, inertText, renderNotice } from '../src/core/agent-out
 import { withEnv } from './helpers/with-env.ts';
 
 const searchMode = { mode: 'balanced' as const, reason: 'Balanced default for a new brain.' };
-const scaffold = { missing: ['cold-start', 'book-mirror'], argv: ['gbrain', 'skillpack', 'scaffold', 'cold-start', 'book-mirror'] };
+const scaffold = { missing: ['cold-start', 'book-mirror'], argv: ['tenxbrain', 'skillpack', 'scaffold', 'cold-start', 'book-mirror'] };
 
 describe('buildInitFirstRunNotices', () => {
   test('one notice of settings in effect: search_mode, writeback, skills_scaffold in order, relayed without waiting for an answer', () => {
@@ -23,7 +23,7 @@ describe('buildInitFirstRunNotices', () => {
     expect(bundle).toMatchObject({ code: 'first_run_decisions', kind: 'ask' });
     expect(bundle.decisions!.map(d => d.id)).toEqual(['search_mode', 'writeback', 'skills_scaffold']);
     expect(bundle.user_message).toBe(
-      'gbrain is installed. In effect: search mode balanced; agents save only what you ask them to remember, until you turn on automatic saving '
+      'tenxbrain is installed. In effect: search mode balanced; agents save only what you ask them to remember, until you turn on automatic saving '
       + '(salient is recommended: durable facts you state, saved with provenance). '
       + `${costMatrixSentence()} Nothing needs an answer now; tell me any time if you want to change any of these, and I'll apply it.`,
     );
@@ -32,7 +32,7 @@ describe('buildInitFirstRunNotices', () => {
   });
 
   test('connecting the agent is its own install step, never a setting in the ask (Garry G, GST-2719)', () => {
-    const config = { engine: 'pglite', database_path: '/tmp/gbrain-example.pglite' } as never;
+    const config = { engine: 'pglite', database_path: '/tmp/tenxbrain-example.pglite' } as never;
     const notices = buildInitFirstRunNotices({ searchMode, writeback: true, config });
     expect(notices.map(n => n.code)).toEqual(['harness_wiring', 'first_run_decisions']);
     expect(notices[1].decisions!.map(d => d.id)).not.toContain('harness_wiring');
@@ -43,7 +43,7 @@ describe('buildInitFirstRunNotices', () => {
   test('with no agent detected, the wiring fix stays the user step readiness gave, and the why does not promise a command', async () => {
     const markers = { CLAUDECODE: undefined, CLAUDE_CODE_ENTRYPOINT: undefined, CODEX_SANDBOX: undefined, CODEX_CI: undefined, OPENCODE: undefined, OPENCODE_PID: undefined };
     await withEnv(markers, async () => {
-      const config = { engine: 'pglite', database_path: '/tmp/gbrain-example.pglite' } as never;
+      const config = { engine: 'pglite', database_path: '/tmp/tenxbrain-example.pglite' } as never;
       const [wiring] = buildInitFirstRunNotices({ searchMode, writeback: true, config });
       expect(wiring.code).toBe('harness_wiring');
       expect(wiring.fix!.argv).toBeUndefined();
@@ -68,7 +68,7 @@ describe('buildInitFirstRunNotices', () => {
     expect(writeback.default).toBe('off');
     expect(writeback.default_reason).toContain('salient is recommended');
     expect(writeback.options.map(o => o.id)).toEqual(['salient', 'all', 'off']);
-    for (const o of writeback.options) expect(o.argv).toEqual(['gbrain', 'config', 'set', 'memory.auto_writeback', o.id]);
+    for (const o of writeback.options) expect(o.argv).toEqual(['tenxbrain', 'config', 'set', 'memory.auto_writeback', o.id]);
   });
 
   test('skills_scaffold is optional: default skip, the scaffold option carries the argv', () => {
@@ -98,13 +98,13 @@ describe('the upkeep line (GBRA-438)', () => {
     expect(bundle.decisions!.map(d => d.id)).toEqual(['search_mode', 'upkeep']);
     const upkeep = bundle.decisions!.find(d => d.id === 'upkeep')!;
     expect(upkeep.question).toBe(
-      "Upkeep: free upkeep runs on its own while your agent's gbrain session is open. Nothing is deleted or paid for without you. "
-      + 'Turn off: gbrain config set maintenance.auto false. Optional schedule: gbrain maintain --schedule.',
+      "Upkeep: free upkeep runs on its own while your agent's tenxbrain session is open. Nothing is deleted or paid for without you. "
+      + 'Turn off: tenxbrain config set maintenance.auto false. Optional schedule: tenxbrain maintain --schedule.',
     );
     expect(upkeep.question).not.toContain('?');
     expect(upkeep.default).toBe('on');
     expect(upkeep.options.find(o => o.id === 'on')!.argv).toBeUndefined();
-    expect(upkeep.options.find(o => o.id === 'off')!.argv).toEqual(['gbrain', 'config', 'set', 'maintenance.auto', 'false']);
+    expect(upkeep.options.find(o => o.id === 'off')!.argv).toEqual(['tenxbrain', 'config', 'set', 'maintenance.auto', 'false']);
     expect(bundle.user_message).toContain(upkeepLine(false));
   });
 
@@ -123,12 +123,12 @@ describe('the upkeep line (GBRA-438)', () => {
     expect(n.user_message!.split(upkeepLine(false)).length).toBe(2);
     expect(n.user_message).toContain("Nothing needs an answer now");
     const [alone] = setupFirstRunNotices([{ ...bundle, decisions: bundle.decisions!.filter(d => d.id === 'upkeep'), contract_version: 1 }], 'Claude Code');
-    expect(alone.user_message).toBe(`gbrain is set up and Claude Code is wired, so memory works now. Report back (Wakeshift): off. gbrain wakeshift enable turns it on. ${upkeepLine(false)} Nothing needs an answer now; tell me any time if you want to change any of these, and I'll apply it.`);
+    expect(alone.user_message).toBe(`tenxbrain is set up and Claude Code is wired, so memory works now. Report back (Wakeshift): off. tenxbrain wakeshift enable turns it on. ${upkeepLine(false)} Nothing needs an answer now; tell me any time if you want to change any of these, and I'll apply it.`);
   });
 });
 
-describe('setupFirstRunNotices (gbrain setup <harness>)', () => {
-  const wiring = { id: 'harness_wiring', question: 'Which agent app should get gbrain memory?', options: [{ id: 'wire', label: 'wire' }, { id: 'skip', label: 'skip' }], default: 'wire', default_reason: 'detected' };
+describe('setupFirstRunNotices (tenxbrain setup <harness>)', () => {
+  const wiring = { id: 'harness_wiring', question: 'Which agent app should get tenxbrain memory?', options: [{ id: 'wire', label: 'wire' }, { id: 'skip', label: 'skip' }], default: 'wire', default_reason: 'detected' };
   const fromInit = (inputs: Parameters<typeof buildInitFirstRunNotices>[0]) => {
     const [bundle] = buildInitFirstRunNotices(inputs);
     return [{ ...bundle, decisions: [...bundle.decisions!, wiring], contract_version: 1 }];
@@ -143,9 +143,9 @@ describe('setupFirstRunNotices (gbrain setup <harness>)', () => {
   test('frames the bundle as settings in effect, relayed in the install reply, never a reply-to-continue question', () => {
     const [n] = setupFirstRunNotices(fromInit({ searchMode, writeback: true }), 'Claude Code');
     expect(n.user_message).toBe(
-      'gbrain is set up and Claude Code is wired, so memory works now. In effect: search mode balanced; agents save only what you ask them to remember, '
+      'tenxbrain is set up and Claude Code is wired, so memory works now. In effect: search mode balanced; agents save only what you ask them to remember, '
       + 'until you turn on automatic saving (salient is recommended: durable facts you state, saved with provenance). '
-      + 'Report back (Wakeshift): off. gbrain wakeshift enable turns it on. '
+      + 'Report back (Wakeshift): off. tenxbrain wakeshift enable turns it on. '
       + `${costMatrixSentence()} Nothing needs an answer now; tell me any time if you want to change any of these, and I'll apply it.`,
     );
     expect(n.user_message).not.toContain("Reply 'defaults'");
@@ -166,16 +166,16 @@ describe('setupFirstRunNotices (gbrain setup <harness>)', () => {
     const [n] = setupFirstRunNotices(fromInit({ searchMode }), 'Claude Code');
     expect(n.user_message).toContain(costMatrixSentence());
     const mode = n.decisions!.find(d => d.id === 'search_mode')!;
-    expect(mode.options.map(o => o.argv)).toEqual(['conservative', 'balanced', 'tokenmax'].map(m => ['gbrain', 'config', 'set', 'search.mode', m]));
+    expect(mode.options.map(o => o.argv)).toEqual(['conservative', 'balanced', 'tokenmax'].map(m => ['tenxbrain', 'config', 'set', 'search.mode', m]));
     expect(n.user_message).not.toContain('automatic saving');
   });
 
   test('every harness gets the Report back (Wakeshift) row: off by default, on once reporting back is published', () => {
     for (const harness of ['Claude Code', 'Codex']) {
       const [off] = setupFirstRunNotices(fromInit({ searchMode }), harness);
-      expect(off.user_message).toContain('Report back (Wakeshift): off. gbrain wakeshift enable turns it on.');
+      expect(off.user_message).toContain('Report back (Wakeshift): off. tenxbrain wakeshift enable turns it on.');
       const [on] = setupFirstRunNotices(fromInit({ searchMode }), harness, { reportBack: true });
-      expect(on.user_message).toContain('Report back (Wakeshift): on. gbrain wakeshift disable turns it off.');
+      expect(on.user_message).toContain('Report back (Wakeshift): on. tenxbrain wakeshift disable turns it off.');
       expect(on.user_message).not.toContain('Report back (Wakeshift): off');
     }
   });
@@ -185,7 +185,7 @@ describe('setupFirstRunNotices (gbrain setup <harness>)', () => {
     expect(claude.why).not.toContain('Claude Code is wired, so memory works now');
     expect(claude.user_message).not.toContain('Claude Code is wired, so memory works now');
     expect(claude.why).toContain('no `claude` binary was found');
-    expect(claude.user_message).toContain('gbrain is set up and Claude Code config files were written, but no `claude` binary was found');
+    expect(claude.user_message).toContain('tenxbrain is set up and Claude Code config files were written, but no `claude` binary was found');
     expect(claude.user_message).toContain('Install Claude Code (or add `claude` to PATH if it is already installed elsewhere), then open a new Claude Code session');
     expect(claude.user_message).toContain(costMatrixSentence());
 
@@ -212,19 +212,19 @@ describe('the conversation archive line (GST-2768)', () => {
     expect(archive.question).toContain('Conversation archive: on.');
     expect(archive.question).toContain('conversations source');
     expect(archive.question).toContain('nothing leaves this machine');
-    expect(archive.question).toContain('gbrain transcripts archive off');
+    expect(archive.question).toContain('tenxbrain transcripts archive off');
     expect(archive.default).toBe('on');
-    expect(archive.options.find(o => o.id === 'off')!.argv).toEqual(['gbrain', 'transcripts', 'archive', 'off']);
-    expect(archiveLine('on', true)).toContain('gbrain embed --held --dry-run');
+    expect(archive.options.find(o => o.id === 'off')!.argv).toEqual(['tenxbrain', 'transcripts', 'archive', 'off']);
+    expect(archiveLine('on', true)).toContain('tenxbrain embed --held --dry-run');
   });
 
   test('a shared brain is offered it with the on command, default off', () => {
     const [bundle] = buildInitFirstRunNotices({ searchMode, archive: { state: 'offered', embedding: false } });
     const archive = bundle.decisions!.find(d => d.id === 'conversation_archive')!;
     expect(archive.question).toBe(archiveLine('offered', false));
-    expect(archive.question).toContain('gbrain transcripts archive on');
+    expect(archive.question).toContain('tenxbrain transcripts archive on');
     expect(archive.default).toBe('off');
-    expect(archive.options.find(o => o.id === 'on')!.argv).toEqual(['gbrain', 'transcripts', 'archive', 'on']);
+    expect(archive.options.find(o => o.id === 'on')!.argv).toEqual(['tenxbrain', 'transcripts', 'archive', 'on']);
   });
 
   test('the archive line alone never opens a bundle', () => {
@@ -249,11 +249,11 @@ describe('opt-in usage telemetry in the first-run bundle', () => {
     expect(decision.options.map(o => o.id)).toEqual(['community', 'anonymous', 'off', 'unanswered']);
     expect(decision.options.find(o => o.id === 'unanswered')!.argv).toBeUndefined();
     expect(decision.options.map(o => o.argv?.join(' ')).filter(Boolean)).toEqual([
-      'gbrain telemetry community',
-      'gbrain telemetry anonymous',
-      'gbrain telemetry off',
+      'tenxbrain telemetry community',
+      'tenxbrain telemetry anonymous',
+      'tenxbrain telemetry off',
     ]);
-    expect(decision.options.find(o => o.id === 'community')!.label).toContain('Help gbrain get better! (recommended)');
+    expect(decision.options.find(o => o.id === 'community')!.label).toContain('Help tenxbrain get better! (recommended)');
     expect(decision.options.find(o => o.id === 'anonymous')!.label).toContain('Sure, anonymous is fine');
     expect(decision.options.find(o => o.id === 'off')!.label).toContain('No thanks, fully off');
     for (const o of decision.options.filter(opt => opt.id !== 'community')) {
@@ -263,21 +263,21 @@ describe('opt-in usage telemetry in the first-run bundle', () => {
     expect(decision.default_reason).toContain('community is recommended');
     expect(TELEMETRY_LINE).toContain('setup, upgrade, and doctor results');
     expect(TELEMETRY_LINE).toContain('daily command, operation, and error-code counts');
-    expect(TELEMETRY_LINE).toContain('gbrain version, OS, and a random install ID');
+    expect(TELEMETRY_LINE).toContain('tenxbrain version, OS, and a random install ID');
     expect(TELEMETRY_LINE).toContain('Never pages, queries, file paths, source names, or error messages');
-    expect(TELEMETRY_LINE).toContain('gbrain telemetry show');
+    expect(TELEMETRY_LINE).toContain('tenxbrain telemetry show');
     expect(TELEMETRY_LINE).toContain('off sends nothing and deletes the local queue');
     expect(TELEMETRY_LINE).toContain('docs/guides/telemetry.md');
-    expect(TELEMETRY_LINE).toContain('A) Help gbrain get better! (recommended)');
+    expect(TELEMETRY_LINE).toContain('A) Help tenxbrain get better! (recommended)');
     expect(TELEMETRY_LINE).toContain('B) No thanks');
     expect(TELEMETRY_FOLLOWUP_LINE).toContain('Anonymous mode sends the same usage with no install ID.');
     expect(TELEMETRY_FOLLOWUP_LINE).toContain('A) Sure, anonymous is fine');
     expect(TELEMETRY_FOLLOWUP_LINE).toContain('B) No thanks, fully off');
     expect(decision.question).toContain(TELEMETRY_LINE);
     expect(decision.question).toContain(TELEMETRY_FOLLOWUP_LINE);
-    expect(decision.question).toContain('gbrain telemetry community');
-    expect(decision.question).toContain('gbrain telemetry anonymous');
-    expect(decision.question).toContain('gbrain telemetry off');
+    expect(decision.question).toContain('tenxbrain telemetry community');
+    expect(decision.question).toContain('tenxbrain telemetry anonymous');
+    expect(decision.question).toContain('tenxbrain telemetry off');
     expect(decision.question).toContain('never pick one yourself');
     expect(decision.question).toContain('--yes, --json, and unattended runs leave it unanswered (off)');
     expect(bundle.user_message).toContain(TELEMETRY_LINE);

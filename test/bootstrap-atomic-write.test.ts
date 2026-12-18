@@ -31,7 +31,7 @@ import { permsEnforced } from './helpers/fs-perms.ts';
 
 let dir: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-atomic-write-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-atomic-write-'));
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });

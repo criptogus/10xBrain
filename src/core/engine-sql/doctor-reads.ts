@@ -1,7 +1,7 @@
 /**
- * Doctor reads: the statements `gbrain doctor` checks ran through `executeRaw`, each with the same text and parameters,
+ * Doctor reads: the statements `tenxbrain doctor` checks ran through `executeRaw`, each with the same text and parameters,
  * on the engine's own `executeRaw`; only their home moved (src/commands/doctor/**). The Rust engine answers the same
- * members from its store records (rust/crates/gbrain-store/src/cli_reads/doctor.rs, rust/docs/store/cli-reads-doctor.md).
+ * members from its store records (rust/crates/tenxbrain-store/src/cli_reads/doctor.rs, rust/docs/store/cli-reads-doctor.md).
  */
 import type { EngineRawRead } from './cli-reads-ops.ts';
 

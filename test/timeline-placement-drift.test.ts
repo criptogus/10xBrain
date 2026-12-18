@@ -36,7 +36,7 @@ import { managedBrain } from './helpers/managed-brain.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-timeline-placement-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-timeline-placement-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
@@ -44,10 +44,10 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+  await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
-const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
   for (const engine of engines) await fn(engine);
 });
 

@@ -34,13 +34,13 @@ const page = (slug: string, body: string) => ({ slug, content: `---\ntitle: ${sl
 
 function test(name: string, run: () => Promise<void>) {
   bunTest(name, async () => {
-    const fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-group-pg-'));
+    const fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-group-pg-'));
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
     engine = pg.engine;
     root = join(fixtureDir, 'brain'); mkdirSync(root);
     _resetWriteThroughCacheForTest();
     try {
-      await withEnv({ GBRAIN_HOME: join(fixtureDir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(fixtureDir, 'home') }, async () => {
         await engine.setConfig('sync.repo_path', root);
         await claimWorktree(engine, 'default', root);
         registration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['default'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['notes'] });

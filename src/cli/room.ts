@@ -68,7 +68,7 @@ const SHOWN = 20;
 export function roomSummaryLine(meta: RoomMeta): string {
   const who = meta.principals.length ? meta.principals.join(', ') : 'no one readable';
   const c = meta.counts;
-  const lines = [`[gbrain room: ${who}] ${meta.unavailable
+  const lines = [`[tenxbrain room: ${who}] ${meta.unavailable
     ? `no item could be judged (${meta.unavailable}); treat all ${c.items} as above the room's level`
     : `${c.readable} of ${c.items} items readable by the room, ${c.above} above its level, ${c.unknown} unknown`}`];
   for (const a of meta.above.slice(0, SHOWN)) {
@@ -82,9 +82,9 @@ export function roomSummaryLine(meta: RoomMeta): string {
 /** The direct path: marks the result, then the notices and stamp as applyCliOpNotices renders them, then the summary. */
 export async function directWithRoom(engine: BrainEngine, op: string, result: unknown, room: string, json: boolean,
   opts: { sourceId: string; run: <T>(fn: () => Promise<T>) => Promise<T>; retrieval: Record<string, unknown> | null; enforced?: boolean }): Promise<{ result: unknown; stderr?: string }> {
-  // An enforced member (GBRAIN_ENFORCED_MEMBER) is not the trusted owner: it may not ask what another room reads here.
+  // An enforced member (TENX_ENFORCED_MEMBER) is not the trusted owner: it may not ask what another room reads here.
   const marked = await markCliResult(engine, op, result, room, { sourceId: opts.sourceId, run: opts.run,
-    ...(opts.enforced ? { unavailable: { reason: 'not_permitted' as const, detail: 'a CLI under GBRAIN_ENFORCED_MEMBER marks no room; ask through the connection bound to that member' } } : {}) });
+    ...(opts.enforced ? { unavailable: { reason: 'not_permitted' as const, detail: 'a CLI under TENX_ENFORCED_MEMBER marks no room; ask through the connection bound to that member' } } : {}) });
   const out = applyCliOpNotices(cliRoomResult(marked, json), json, { op, retrieval: opts.retrieval });
   return { result: out.result, stderr: (out.stderr ?? '') + (json ? '' : roomSummaryLine(marked.meta)) };
 }
@@ -99,5 +99,5 @@ export async function routedWithRoom(op: string, result: unknown, envelopeMeta: 
 
 /** A command outside the operations cannot mark what it prints; it runs unchanged and says so. */
 export function roomNotMarkedLine(command: string): string {
-  return `[gbrain room] gbrain ${command} does not mark its results for a room: treat all of its output as above the room's level.\n`;
+  return `[tenxbrain room] tenxbrain ${command} does not mark its results for a room: treat all of its output as above the room's level.\n`;
 }

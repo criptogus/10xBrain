@@ -4,7 +4,7 @@
  * one and the driver settled nothing for two ticks in a row, one fixed-shape
  * warn line per tick names the numbers, and one info line marks the recovery. With the
  * in-flight watchdog on, a stall lasts at most one `statement_timeout + grace`
- * budget; with it off (`GBRAIN_PG_STUCK_GRACE_MS=off`) this line is the only
+ * budget; with it off (`TENX_PG_STUCK_GRACE_MS=off`) this line is the only
  * trace a wedged pool leaves, instead of fifty silent minutes.
  */
 import { poolHealthSnapshot, type PoolHealthSnapshot } from './pool-stats.ts';
@@ -12,14 +12,14 @@ import { poolHealthSnapshot, type PoolHealthSnapshot } from './pool-stats.ts';
 export const POOL_STALL_TICK_MS = 30_000;
 
 export function formatPoolStalledWarning(pool: PoolHealthSnapshot, sinceMs: number): string {
-  return `[gbrain] warn code=pg_pool_stalled checked_out=${pool.checked_out} max=${pool.max} waiters=${pool.waiters}` +
+  return `[tenxbrain] warn code=pg_pool_stalled checked_out=${pool.checked_out} max=${pool.max} waiters=${pool.waiters}` +
     ` inflight_oldest_ms=${pool.inflight_oldest_ms} completed_delta=0 stalled_ms=${Math.max(0, Math.round(sinceMs))}` +
     ` cause="connections are checked out but no statement has completed since the last tick"` +
-    ` fix="gbrain doctor --json" docs=docs/ENGINES.md#pg-pool-stalled`;
+    ` fix="tenxbrain doctor --json" docs=docs/ENGINES.md#pg-pool-stalled`;
 }
 
 export function formatPoolRecoveredInfo(stalledMs: number, completedDelta: number): string {
-  return `[gbrain] info code=pg_pool_recovered stalled_ms=${Math.max(0, Math.round(stalledMs))} completed_delta=${completedDelta}`;
+  return `[tenxbrain] info code=pg_pool_recovered stalled_ms=${Math.max(0, Math.round(stalledMs))} completed_delta=${completedDelta}`;
 }
 
 export class PoolStallWatch {

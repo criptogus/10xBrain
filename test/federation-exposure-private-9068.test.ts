@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -34,7 +34,7 @@ const tokens = new Map<BrainEngine, Record<string, string>>();
 const note = (title: string, body: string, extra: string[] = []) => ['---', 'type: note', 'title: ' + title, ...extra, '---', '# ' + title, '', body].join('\n');
 
 async function call(engine: BrainEngine, who: string, op: string, params: Record<string, unknown>) {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const auth = await provider.verifyAccessToken(tokens.get(engine)![who]!) as unknown as AuthInfo;
   const sourceId = auth.sourceId ?? 'default';
   const localFederatedSourceIds = await noGrantFederatedScope(engine, auth.hasSourceGrant, sourceId);
@@ -87,8 +87,8 @@ describe('#9068 the federation exposure warning applies the read paths\' privacy
       const out = await sources(engine, ['federate', SRC, '--json']);
       expect({ engine: engine.kind, exposed: JSON.parse(out.stdout).pages_exposed }).toEqual({ engine: engine.kind, exposed: {
         count: 1, examples: [{ slug: open, member: 'alice-example' }],
-        check: 'gbrain access who-can-read ' + open + ' --source ' + SRC,
-        restrict: 'gbrain access rule add --prefix notes/ --readers alice-example --source ' + SRC } });
+        check: 'tenxbrain access who-can-read ' + open + ' --source ' + SRC,
+        restrict: 'tenxbrain access rule add --prefix notes/ --readers alice-example --source ' + SRC } });
       expect((await call(engine, 'public', 'get_page', { slug: open, include_content: true })).text).toContain('Open ' + canary + '.');
       expect((await call(engine, 'public', 'get_page', { slug: hidden, include_content: true })).text).not.toContain('Private ' + canary + '.');
 

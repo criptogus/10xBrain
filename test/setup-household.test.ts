@@ -1,5 +1,5 @@
 /**
- * H2: `gbrain setup <harness> --shape household` (setup-brain-layout.ts, setup.ts, household-template.ts). Preview first
+ * H2: `tenxbrain setup <harness> --shape household` (setup-brain-layout.ts, setup.ts, household-template.ts). Preview first
  * (nothing written without --yes); with --yes the brain gets the household template, the instructions get the
  * household block, every key lands in a 0600 file and none is printed; --status proves each key, --resume names its
  * receipt and refuses another target. Invented names only.
@@ -17,21 +17,21 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 
 interface Box { root: string; home: string; bin: string }
 function box(): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-household-setup-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-household-setup-'));
   roots.push(root);
   const home = join(root, 'home');
   mkdirSync(join(root, 'bin'), { recursive: true });
   mkdirSync(home, { recursive: true });
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   return { root, home, bin };
 }
 
-const CLEAN = { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SURFACE: undefined, GBRAIN_HOOKS: undefined, GBRAIN_SETUP_ABORT_AFTER: undefined };
-const envOf = (b: Box) => ({ ...CLEAN, HOME: b.home, GBRAIN_HOME: b.home });
+const CLEAN = { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined, TENX_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, TENX_SOURCE: undefined, TENX_SURFACE: undefined, TENX_HOOKS: undefined, TENX_SETUP_ABORT_AFTER: undefined };
+const envOf = (b: Box) => ({ ...CLEAN, HOME: b.home, TENX_HOME: b.home });
 async function setup(b: Box, args: string[], env: Record<string, string> = {}): Promise<CliResult & { doc: any }> {
-  const r = await runCli(['setup', ...args, '--json', '--gbrain-bin', b.bin], { env: { ...envOf(b), ...env } });
+  const r = await runCli(['setup', ...args, '--json', '--tenxbrain-bin', b.bin], { env: { ...envOf(b), ...env } });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc };
@@ -43,7 +43,7 @@ describe('setup --shape household', () => {
     const preview = await setup(b, ['claude-code', '--shape', 'household', '--owner', 'alice-example']);
     expect(preview.exitCode).toBe(0);
     expect(existsSync(join(b.home, '.claude', 'CLAUDE.md'))).toBe(false);
-    expect(existsSync(join(b.home, '.gbrain', 'member-keys'))).toBe(false);
+    expect(existsSync(join(b.home, '.tenxbrain', 'member-keys'))).toBe(false);
 
     const r = await setup(b, ['claude-code', '--shape', 'household', '--owner', 'alice-example', '--yes']);
     expect(r.exitCode).toBe(0);
@@ -51,9 +51,9 @@ describe('setup --shape household', () => {
     expect(hh.result.applied).toBe(true);
     expect(hh.result.error).toBeUndefined();
     expect(hh.result.steps.every((s: any) => s.state === 'done')).toBe(true);
-    expect(hh.result.key_dir).toBe(join(b.home, '.gbrain', 'member-keys'));
+    expect(hh.result.key_dir).toBe(join(b.home, '.tenxbrain', 'member-keys'));
     expect(readFileSync(join(b.home, '.claude.json'), 'utf8')).toContain('"--stdio-member",\n        "alice-example"');
-    const keys = readdirSync(join(b.home, '.gbrain', 'member-keys')).sort();
+    const keys = readdirSync(join(b.home, '.tenxbrain', 'member-keys')).sort();
     expect(keys).toEqual(['adult-b.key', 'family-chat.key', 'helper.key']);
     for (const k of keys) {
       const path = join(hh.result.key_dir, k);
@@ -71,7 +71,7 @@ describe('setup --shape household', () => {
     expect(status.exitCode).toBe(0);
     expect(status.doc.complete).toBe(true);
     expect(status.doc.proof.map((p: any) => [p.member, p.ok])).toEqual([['adult-b', true], ['helper', true], ['family-chat', true]]);
-    expect(JSON.stringify(status.doc)).not.toMatch(/gbrain_[A-Za-z0-9]{8}/);
+    expect(JSON.stringify(status.doc)).not.toMatch(/tenxbrain_[A-Za-z0-9]{8}/);
 
     const elsewhere = await setup(b, ['codex', '--shape', 'household', '--resume', hh.result.receipt_id, '--yes']);
     expect(elsewhere.exitCode).not.toBe(0);
@@ -99,7 +99,7 @@ describe('setup --shape household', () => {
     expect(r.stdout + r.stderr).toContain('setup_household_unbound');
     expect(r.stdout + r.stderr).toContain('Hermes is installed on this host');
     expect(existsSync(join(b.home, '.claude.json'))).toBe(false);
-    expect(existsSync(join(b.home, '.gbrain', 'member-keys'))).toBe(false);
+    expect(existsSync(join(b.home, '.tenxbrain', 'member-keys'))).toBe(false);
   }, 120_000);
 });
 
@@ -134,20 +134,20 @@ describe('household setup units', () => {
     const result = { template: 'household', applied: false, receipt_id: null, harness: 'codex', source_id: 'home', owner: 'alice-example', roster: [], steps: [], keys: [], key_dir: '/k', unbound: [] };
     const run = (argv: string[]) => { calls.push(argv); return { code: 0, stdout: JSON.stringify(result), stderr: '' }; };
     const flags = { brain: 'household' as const, household: { members: 'adult:bob-example', owner: 'alice-example' } };
-    const dry = applyBrainLayout({ harness: 'codex', source: 'home', launcher: '/bin/gbrain', instructionsPath: null, flags: { ...flags, dryRun: true }, run })!;
-    expect(calls[0]).toEqual(['/bin/gbrain', 'household', 'template', '--harness', 'codex', '--source', 'home', '--household-members', 'adult:bob-example', '--owner', 'alice-example', '--json']);
+    const dry = applyBrainLayout({ harness: 'codex', source: 'home', launcher: '/bin/tenxbrain', instructionsPath: null, flags: { ...flags, dryRun: true }, run })!;
+    expect(calls[0]).toEqual(['/bin/tenxbrain', 'household', 'template', '--harness', 'codex', '--source', 'home', '--household-members', 'adult:bob-example', '--owner', 'alice-example', '--json']);
     expect(dry.household!.result!.template).toBe('household');
     expect(describeLayout(dry, true).join('\n')).toContain('Nothing written. Add --yes to apply.');
-    applyBrainLayout({ harness: 'codex', source: 'home', launcher: '/bin/gbrain', instructionsPath: null, flags: { ...flags, dryRun: false }, run });
+    applyBrainLayout({ harness: 'codex', source: 'home', launcher: '/bin/tenxbrain', instructionsPath: null, flags: { ...flags, dryRun: false }, run });
     expect(calls[1]).toContain('--yes');
   });
 
   test('a template that stopped hands out the resume command for its receipt', () => {
     const result = { template: 'household', applied: true, receipt_id: 'household-20261125T000000Z-abcdef', harness: 'codex', source_id: 'default', owner: 'alice-example', roster: [], steps: [], keys: [], key_dir: '/k', unbound: [],
       error: { code: 'internal_error', message: 'disk full' } };
-    const o = applyBrainLayout({ harness: 'codex', launcher: '/bin/gbrain', instructionsPath: null, flags: { brain: 'household', dryRun: false },
+    const o = applyBrainLayout({ harness: 'codex', launcher: '/bin/tenxbrain', instructionsPath: null, flags: { brain: 'household', dryRun: false },
       run: () => ({ code: 1, stdout: JSON.stringify(result), stderr: '' }) })!;
     const notice = layoutNotices(o, 'codex').find((n) => n.code === 'household_template_pending')!;
-    expect(notice.fix!.argv).toEqual(['gbrain', 'setup', 'codex', '--shape', 'household', '--resume', 'household-20261125T000000Z-abcdef', '--yes']);
+    expect(notice.fix!.argv).toEqual(['tenxbrain', 'setup', 'codex', '--shape', 'household', '--resume', 'household-20261125T000000Z-abcdef', '--yes']);
   });
 });

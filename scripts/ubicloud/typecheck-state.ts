@@ -16,7 +16,7 @@
  * node_modules files (the lib files, bun-types' globals) through their real
  * path. In a worktree whose node_modules is a symlink to another checkout's,
  * those entries climb out of the checkout ("../../../../../../../../workspace/
- * gbrain/node_modules/typescript/lib/lib.es5.d.ts"), resolve to nothing on the
+ * tenxbrain/node_modules/typescript/lib/lib.es5.d.ts"), resolve to nothing on the
  * VM, and the changed globals make tsc recheck every file: the upload ran cold
  * (84-121 s) while the log said warm (#6673). `portableBuildInfo` re-roots
  * those entries under the checkout's own node_modules path, which the VM's

@@ -24,8 +24,8 @@ import keyringData from './release-mldsa65-keyring.json' with { type: 'json' };
 export const MLDSA65_ALGORITHM = 'ML-DSA-65' as const;
 export const MLDSA65_SIG_VERSION = 1 as const;
 export const MLDSA65_SIGNATURE_BYTES = 3309;
-export const MLDSA65_PAYLOAD_DOMAIN = 'garrytan/gbrain:release:ML-DSA-65:SHA256SUMS:v1\0';
-export const MLDSA65_ENDORSEMENT_DOMAIN = 'garrytan/gbrain:release:ML-DSA-65:key-endorsement:v1\0';
+export const MLDSA65_PAYLOAD_DOMAIN = 'garrytan/tenxbrain:release:ML-DSA-65:SHA256SUMS:v1\0';
+export const MLDSA65_ENDORSEMENT_DOMAIN = 'garrytan/tenxbrain:release:ML-DSA-65:key-endorsement:v1\0';
 
 export const SHA256SUMS_ASSET_NAME = 'SHA256SUMS';
 export const SHA256SUMS_SIG_ASSET_NAME = 'SHA256SUMS.mldsa65.sig';

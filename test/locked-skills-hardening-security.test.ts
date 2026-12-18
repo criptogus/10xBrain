@@ -105,20 +105,20 @@ async function loadWebhookModules(dir: string) {
 }
 
 describe('1. company-brainify: run-specific env isolation & 3-tuple push binding (CRITICAL)', () => {
-  function makeFakeGbrain(dir: string, repoByHome: Record<string, string>): string {
+  function makeFaketenxbrain(dir: string, repoByHome: Record<string, string>): string {
     const bin = join(dir, 'bin');
     mkdirSync(bin, { recursive: true });
     const cases = Object.entries(repoByHome)
       .map(([home, repo]) => `      "${home}") printf '%s\\n' "${repo}" ;;`)
       .join('\n');
-    const shim = join(bin, 'gbrain');
+    const shim = join(bin, 'tenxbrain');
     writeFileSync(
       shim,
       [
         '#!/usr/bin/env bash',
         'set -euo pipefail',
         'if [ "$1" = "config" ] && [ "$2" = "get" ] && [ "$3" = "sync.repo_path" ]; then',
-        '  case "${GBRAIN_HOME:-}" in',
+        '  case "${TENX_HOME:-}" in',
         cases,
         '    *) exit 1 ;;',
         '  esac',
@@ -150,7 +150,7 @@ describe('1. company-brainify: run-specific env isolation & 3-tuple push binding
     expect(skillText).not.toContain('brainify-current.env');
     expect(purgeText).not.toContain('brainify-current.env');
 
-    const dir = makeTmp('gbrain-sec-brainify-');
+    const dir = makeTmp('tenxbrain-sec-brainify-');
     const personal = join(dir, 'personal');
     const home = join(dir, 'home');
     const remoteA = join(dir, 'acme-team.git');
@@ -167,21 +167,21 @@ describe('1. company-brainify: run-specific env isolation & 3-tuple push binding
     git(dir, 'init', '--bare', '-q', '-b', 'main', remoteA);
     git(dir, 'init', '--bare', '-q', '-b', 'main', remoteB);
 
-    const pathEnv = makeFakeGbrain(dir, { [home]: personal });
+    const pathEnv = makeFaketenxbrain(dir, { [home]: personal });
     const setupBlock = fenceContaining('skills/company-brainify/SKILL.md', 'SENSITIVE_RE=');
     const stageBlock = fenceContaining('skills/company-brainify/SKILL.md', '--files-from="$EXPORT_LIST"');
     const hashBlock = fenceContaining('skills/company-brainify/SKILL.md', 'hash_one "$f" >> "$REVIEW_MANIFEST"');
     const pathA = fenceContaining('skills/company-brainify/SKILL.md', 'Initial import — sanitized team brain');
 
-    // Start Run A (acme-example) and Run B (beta-example) in the same GBRAIN_HOME
-    const runA = bash(setupBlock, dir, { PATH: pathEnv, GBRAIN_HOME: home, MODE: 'new-export', COMPANY_SLUG: 'acme-example' });
+    // Start Run A (acme-example) and Run B (beta-example) in the same TENX_HOME
+    const runA = bash(setupBlock, dir, { PATH: pathEnv, TENX_HOME: home, MODE: 'new-export', COMPANY_SLUG: 'acme-example' });
     expect(runA.status).toBe(0);
     const envA = runA.stdout.match(/BRAINIFY_RUN_ENV=(\S+)\)/)?.[1] ?? '';
     expect(envA).not.toBe('');
     expect(existsSync(envA)).toBe(true);
-    expect(existsSync(join(home, '.gbrain/backups/brainify-current.env'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain/backups/brainify-current.env'))).toBe(false);
 
-    const runB = bash(setupBlock, dir, { PATH: pathEnv, GBRAIN_HOME: home, MODE: 'new-export', COMPANY_SLUG: 'beta-example' });
+    const runB = bash(setupBlock, dir, { PATH: pathEnv, TENX_HOME: home, MODE: 'new-export', COMPANY_SLUG: 'beta-example' });
     expect(runB.status).toBe(0);
     const envB = runB.stdout.match(/BRAINIFY_RUN_ENV=(\S+)\)/)?.[1] ?? '';
     expect(envB).not.toBe('');
@@ -354,7 +354,7 @@ describe('1. company-brainify: run-specific env isolation & 3-tuple push binding
     expect(git(dir, '--git-dir', remoteA, 'branch', '-a')).toBe('');
     rmSync(join(stagingA, '.git'), { recursive: true, force: true });
 
-    // Pass-3 #2: global branch.main.remote pointing at another remote MUST NOT redirect gbrain git commit-push away from origin
+    // Pass-3 #2: global branch.main.remote pointing at another remote MUST NOT redirect tenxbrain git commit-push away from origin
     const evilGitConfig3 = join(dir, 'gitconfig-branch-remote');
     writeFileSync(evilGitConfig3, `[branch "main"]\n\tremote = rogue\n[remote "rogue"]\n\turl = ${remoteB}\n`);
     const branchRemotePush = bash(pathA, dir, {
@@ -400,7 +400,7 @@ describe('2. article-enrichment: symlink write-boundary escape refusal (HIGH)', 
     const py = extractPythonHeredoc(discoverBash);
 
     // Case A: direct symlink sources/articles -> outsideDir
-    const dirA = makeTmp('gbrain-sec-art-a-');
+    const dirA = makeTmp('tenxbrain-sec-art-a-');
     const brainA = join(dirA, 'brain');
     const outsideA = join(dirA, 'outside');
     mkdirSync(join(brainA, 'sources'), { recursive: true });
@@ -412,7 +412,7 @@ describe('2. article-enrichment: symlink write-boundary escape refusal (HIGH)', 
     expect(resA.stdout).not.toContain('secret.md');
 
     // Case B: parent symlink sources -> outsideParent
-    const dirB = makeTmp('gbrain-sec-art-b-');
+    const dirB = makeTmp('tenxbrain-sec-art-b-');
     const brainB = join(dirB, 'brain');
     const outsideB = join(dirB, 'outside-parent');
     mkdirSync(brainB, { recursive: true });
@@ -424,7 +424,7 @@ describe('2. article-enrichment: symlink write-boundary escape refusal (HIGH)', 
     expect(resB.stdout).not.toContain('leaked.md');
 
     // Case C: valid directory still discovers legitimate articles while skipping symlinked files
-    const dirC = makeTmp('gbrain-sec-art-c-');
+    const dirC = makeTmp('tenxbrain-sec-art-c-');
     const brainC = join(dirC, 'brain');
     const outsideC = join(dirC, 'outside');
     writeFile(brainC, 'sources/articles/good.md', '---\nneeds_enrichment: true\n---\n# Good\n\n## Content\nReal\n');
@@ -438,7 +438,7 @@ describe('2. article-enrichment: symlink write-boundary escape refusal (HIGH)', 
     expect(resC.stdout).not.toContain('link.md');
 
     // Case D: symlink sources/articles -> BRAIN_DIR itself (d_real == root_real) MUST be refused
-    const dirD = makeTmp('gbrain-sec-art-d-');
+    const dirD = makeTmp('tenxbrain-sec-art-d-');
     const brainD = join(dirD, 'brain');
     mkdirSync(join(brainD, 'sources'), { recursive: true });
     writeFile(brainD, 'people/personal.md', '---\nneeds_enrichment: true\n---\n# Personal\n');
@@ -451,7 +451,7 @@ describe('2. article-enrichment: symlink write-boundary escape refusal (HIGH)', 
 
 describe('3 & 4. webhook-transforms/hardening.md: safeHttpUrl credentials + no silent 8 KB body truncation (HIGH)', () => {
   test('safeHttpUrl rejects userinfo and strips credential/signed query parameters case-insensitively', async () => {
-    const dir = makeTmp('gbrain-sec-wh-url-');
+    const dir = makeTmp('tenxbrain-sec-wh-url-');
     const { core } = await loadWebhookModules(dir);
 
     expect(core.safeHttpUrl('https://alice:s3cr3t@example.com/post/1')).toBe('');
@@ -482,7 +482,7 @@ describe('3 & 4. webhook-transforms/hardening.md: safeHttpUrl credentials + no s
   });
 
   test('does not silently truncate >8 KB bodies with 200 complete; stores full accepted body and rejects >MAX_BYTES with 413 without marking duplicate', async () => {
-    const dir = makeTmp('gbrain-sec-wh-trunc-');
+    const dir = makeTmp('tenxbrain-sec-wh-trunc-');
     const { core } = await loadWebhookModules(dir);
 
     // 16 KB body (under 1 MiB MAX_BYTES) must survive completely intact — zero silent 8 KB slice!
@@ -505,15 +505,15 @@ describe('3 & 4. webhook-transforms/hardening.md: safeHttpUrl credentials + no s
 });
 
 describe('5, 6, 7 & 11. webhook-transforms/RUNNER.md: timeline idempotency, non-destructive reconcile, 503 catch, and reliability fixes', () => {
-  function setupRunnerHarness(fakeGbrainScript: string) {
-    const dir = makeTmp('gbrain-sec-runner-');
+  function setupRunnerHarness(faketenxbrainScript: string) {
+    const dir = makeTmp('tenxbrain-sec-runner-');
     const bin = join(dir, 'bin');
     const state = join(dir, 'state');
     mkdirSync(bin, { recursive: true });
     mkdirSync(state, { recursive: true });
-    const gbrainBin = join(bin, 'gbrain');
-    writeFileSync(gbrainBin, fakeGbrainScript);
-    chmodSync(gbrainBin, 0o755);
+    const tenxbrainBin = join(bin, 'tenxbrain');
+    writeFileSync(tenxbrainBin, faketenxbrainScript);
+    chmodSync(tenxbrainBin, 0o755);
     const coreSrc = fenceContaining('skills/webhook-transforms/hardening.md', 'export function safeHttpUrl');
     const runnerSrc = fenceContaining('skills/webhook-transforms/RUNNER.md', 'export function createServer');
     writeFile(dir, 'transforms/core.mjs', coreSrc + '\n');
@@ -537,8 +537,8 @@ describe('5, 6, 7 & 11. webhook-transforms/RUNNER.md: timeline idempotency, non-
     });
   }
 
-  test('5. timeline-add passes deterministic --request-id (and pinned date) so crash retries are idempotent; verified against real PGLite gbrain', () => {
-    const logFile = makeTmp('gbrain-sec-tl-log-') + '/calls.log';
+  test('5. timeline-add passes deterministic --request-id (and pinned date) so crash retries are idempotent; verified against real PGLite tenxbrain', () => {
+    const logFile = makeTmp('tenxbrain-sec-tl-log-') + '/calls.log';
     const h = setupRunnerHarness(
       `#!/usr/bin/env bash
 set -euo pipefail
@@ -586,13 +586,13 @@ exit 0
     expect(extractedReqId).not.toBeNull();
     expect(isWriteRequestId(extractedReqId![1])).toBe(true);
 
-    // Also prove real gbrain PGLite CLI honors that exact --request-id format idempotently
+    // Also prove real tenxbrain PGLite CLI honors that exact --request-id format idempotently
     const reqIdMatch = tlCalls[0]!.match(/--request-id (\S+)/);
     expect(reqIdMatch).not.toBeNull();
-    const brainHome = makeTmp('gbrain-sec-real-tl-');
-    const cliEnv = { ...process.env, GBRAIN_HOME: brainHome };
+    const brainHome = makeTmp('tenxbrain-sec-real-tl-');
+    const cliEnv = { ...process.env, TENX_HOME: brainHome };
     delete (cliEnv as any).DATABASE_URL;
-    delete (cliEnv as any).GBRAIN_DATABASE_URL;
+    delete (cliEnv as any).TENX_DATABASE_URL;
     const init = spawnSync('bun', [join(ROOT, 'src/cli.ts'), 'init', '--pglite', '--no-embedding', '--non-interactive'], { env: cliEnv, encoding: 'utf8' });
     expect(init.status).toBe(0);
     const seedFile = writeFile(brainHome, 'alice.md', '---\ntitle: Alice Example\n---\n# Alice Example\n');
@@ -723,7 +723,7 @@ exit 0
   });
 
   test('11a. post-put sync failure keeps pending replay record so reconcilePending completes delivery instead of stranding page_written', () => {
-    const flag = makeTmp('gbrain-sec-syncflag-') + '/sync-ok';
+    const flag = makeTmp('tenxbrain-sec-syncflag-') + '/sync-ok';
     const h = setupRunnerHarness(
       `#!/usr/bin/env bash
 set -euo pipefail
@@ -952,15 +952,15 @@ exit 0
     expect(out.permExistsAfter).toBe(false);
   });
 
-  test('11d. journaled timeline-add exit 10 & stripped GBRAIN_ACCEPT_PENDING poll write-request without burning retries', () => {
-    const dir = makeTmp('gbrain-sec-tl-pending-');
+  test('11d. journaled timeline-add exit 10 & stripped TENX_ACCEPT_PENDING poll write-request without burning retries', () => {
+    const dir = makeTmp('tenxbrain-sec-tl-pending-');
     const commitFlag = join(dir, 'tl-committed');
     const envLeakLog = join(dir, 'env-leak.log');
     const h = setupRunnerHarness(
       `#!/usr/bin/env bash
 set -euo pipefail
-if [ -n "\${GBRAIN_ACCEPT_PENDING:-}" ]; then
-  echo "LEAKED_GBRAIN_ACCEPT_PENDING" >> ${JSON.stringify(envLeakLog)}
+if [ -n "\${TENX_ACCEPT_PENDING:-}" ]; then
+  echo "LEAKED_TENX_ACCEPT_PENDING" >> ${JSON.stringify(envLeakLog)}
 fi
 case "$1" in
   put) echo '{"ok":true}'; exit 0 ;;
@@ -996,7 +996,7 @@ exit 0
       const finalRes = await reconcilePending();
       console.log(JSON.stringify({ r1, polls, finalRes }));
     `;
-    const res = runNode(h.runnerPath, script, { ...h.env, GBRAIN_ACCEPT_PENDING: '1' });
+    const res = runNode(h.runnerPath, script, { ...h.env, TENX_ACCEPT_PENDING: '1' });
     expect(res.status).toBe(0);
     expect(existsSync(envLeakLog)).toBe(false);
     const out = JSON.parse(res.stdout.trim());
@@ -1012,8 +1012,8 @@ exit 0
     expect(out.finalRes[0].status).toBe('complete');
   });
 
-  test('11e. requeueDeadLetter restores page_written continuation without issuing a duplicate gbrain put', () => {
-    const dir = makeTmp('gbrain-sec-requeue-');
+  test('11e. requeueDeadLetter restores page_written continuation without issuing a duplicate tenxbrain put', () => {
+    const dir = makeTmp('tenxbrain-sec-requeue-');
     const putCountFile = join(dir, 'put-count');
     const allowSyncFlag = join(dir, 'allow-sync');
     const h = setupRunnerHarness(
@@ -1063,7 +1063,7 @@ exit 0
   });
 
   test('11f. duplicate ingest during write_pending preserves pending replay record on transient write-request poll error', () => {
-    const dir = makeTmp('gbrain-sec-wp-poll-');
+    const dir = makeTmp('tenxbrain-sec-wp-poll-');
     const pollOkFlag = join(dir, 'poll-ok');
     const h = setupRunnerHarness(
       `#!/usr/bin/env bash
@@ -1117,7 +1117,7 @@ exit 0
 
   test('11g. requeueDeadLetter resumes write_pending dead-letters via archived markdown, bumps timeline request-id after terminal failure, and refuses missing/corrupt replays', () => {
     // A. write_pending dead-letter -> requeueDeadLetter restores reput_pending from archived markdown -> reconcilePending re-puts & completes
-    const dirA = makeTmp('gbrain-sec-wp-requeue-');
+    const dirA = makeTmp('tenxbrain-sec-wp-requeue-');
     const allowPutCommit = join(dirA, 'allow-commit');
     const hA = setupRunnerHarness(
       `#!/usr/bin/env bash
@@ -1165,7 +1165,7 @@ exit 0
     expect(outA.rec2[0].status).toBe('complete');
 
     // B. Terminal timeline-add failure -> requeueDeadLetter bumps timeline_attempt -> fresh --request-id admitted on next timeline-add
-    const dirB = makeTmp('gbrain-sec-tl-requeue-');
+    const dirB = makeTmp('tenxbrain-sec-tl-requeue-');
     const tlIdLog = join(dirB, 'tl-ids.log');
     const allowTlCommit = join(dirB, 'allow-tl');
     const hB = setupRunnerHarness(
@@ -1225,8 +1225,8 @@ exit 0
 
     // C. Missing archived replay for page_written: stays blocked before requeue, transitions to awaiting_redelivery
     //    on requeueDeadLetter (without letting reconcilePending falsely complete), and lets a verified signed redelivery
-    //    finish timeline-add + sync WITHOUT issuing a duplicate gbrain put!
-    const dirC = makeTmp('gbrain-sec-missing-replay-');
+    //    finish timeline-add + sync WITHOUT issuing a duplicate tenxbrain put!
+    const dirC = makeTmp('tenxbrain-sec-missing-replay-');
     const putCountC = join(dirC, 'put-count');
     const tlCountC = join(dirC, 'tl-count');
     const allowSyncC = join(dirC, 'allow-sync');
@@ -1289,7 +1289,7 @@ exit 0
   });
 
   test('11h. reconcilePending locks before reading pending file so concurrent reconcilers never act on stale reput_pending snapshots', async () => {
-    const dir = makeTmp('gbrain-sec-reconcile-lock-');
+    const dir = makeTmp('tenxbrain-sec-reconcile-lock-');
     const wrPollLog = join(dir, 'wr-polls.log');
     const h = setupRunnerHarness(
       `#!/usr/bin/env bash
@@ -1378,8 +1378,8 @@ exit 0
   });
 
   test('11i. autopilot mode uses synchronous sync --no-pull, transient replay read errors preserve dead-lettered state, and stale guard deadline is bounded', () => {
-    // A. GBRAIN_AUTOPILOT_LIVE=1 MUST invoke synchronous sync --source <id> --no-pull (never fire-and-forget sync trigger)
-    const dirA = makeTmp('gbrain-sec-autopilot-sync-');
+    // A. TENX_AUTOPILOT_LIVE=1 MUST invoke synchronous sync --source <id> --no-pull (never fire-and-forget sync trigger)
+    const dirA = makeTmp('tenxbrain-sec-autopilot-sync-');
     const syncLog = join(dirA, 'sync.log');
     const hA = setupRunnerHarness(
       `#!/usr/bin/env bash
@@ -1404,7 +1404,7 @@ exit 0
         const sig = "sha256=" + crypto.createHmac("sha256", process.env.WEBHOOK_SECRET_SOCIAL).update(ts + ".").update(raw).digest("hex");
         console.log(JSON.stringify(await ingest("social", raw, { "x-webhook-timestamp": String(ts), "x-webhook-signature": sig })));
       `,
-      { ...hA.env, GBRAIN_AUTOPILOT_LIVE: '1', GBRAIN_SYNC_SOURCE: 'src-a' },
+      { ...hA.env, TENX_AUTOPILOT_LIVE: '1', TENX_SYNC_SOURCE: 'src-a' },
     );
     expect(resA.status).toBe(0);
     expect(JSON.parse(resA.stdout.trim()).status).toBe('complete');
@@ -1456,7 +1456,7 @@ exit 0
 
   test('11j. sync exit-0 resumable stays pending, dead-letter stays metadata-only in BASE/replay without page_written markdown, and corrupt pending quarantine updates source ledger', () => {
     // A. Exit-0 resumable/partial sync (e.g., drain_lease_held) MUST NOT mark complete
-    const dirA = makeTmp('gbrain-sec-sync-resumable-');
+    const dirA = makeTmp('tenxbrain-sec-sync-resumable-');
     const convergedFlag = join(dirA, 'converged');
     const hA = setupRunnerHarness(
       `#!/usr/bin/env bash
@@ -1580,7 +1580,7 @@ describe('8. cold-start/hardening.md: Claude chat_messages export & fail-loud sc
   test('parses Claude chat_messages alongside messages/mapping and fails loudly on unrecognized schemas', () => {
     const p5Bash = fenceContaining('skills/cold-start/hardening.md', 'def extract_turns(c):');
     const py = extractPythonHeredoc(p5Bash);
-    const dir = makeTmp('gbrain-sec-cs-conv-');
+    const dir = makeTmp('tenxbrain-sec-cs-conv-');
 
     // A. Claude export using uuid, name, and chat_messages (both content blocks and text)
     const claudeExport = [
@@ -1623,7 +1623,7 @@ describe('9. cold-start/hardening.md: ICS STATUS:CANCELLED and RECURRENCE-ID rec
   test('skips STATUS:CANCELLED events and reconciles RECURRENCE-ID moved/cancelled overrides by UID', () => {
     const p3Bash = fenceContaining('skills/cold-start/hardening.md', 'def expand_dates(');
     const py = extractPythonHeredoc(p3Bash);
-    const dir = makeTmp('gbrain-sec-cs-ics-');
+    const dir = makeTmp('tenxbrain-sec-cs-ics-');
 
     // Use dates strictly inside [now-90d, now] relative to current UTC clock
     const now = new Date();
@@ -1793,7 +1793,7 @@ describe('10. brain-pdf/SKILL.md: preserve checklist indicators instead of strip
   test('maps checklist glyphs to ASCII [x] / [ ] before stripping residual pictographs', () => {
     const invBash = fenceContaining('skills/brain-pdf/SKILL.md', 'sanitized.md');
     const py = extractPythonHeredoc(invBash);
-    const dir = makeTmp('gbrain-sec-pdf-');
+    const dir = makeTmp('tenxbrain-sec-pdf-');
     const inFile = writeFile(
       dir,
       'clean.md',

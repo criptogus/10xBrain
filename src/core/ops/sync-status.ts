@@ -9,13 +9,13 @@ import type { Operation, OperationContext } from './contract.ts';
 import { opError } from './contract.ts';
 import { opTransport, readFix } from './op-fix.ts';
 
-/** `gbrain sync --source <id>` on the CLI, `source_id: "<id>"` over MCP. */
+/** `tenxbrain sync --source <id>` on the CLI, `source_id: "<id>"` over MCP. */
 function sourceRef(ctx: OperationContext, id: string): string {
   return opTransport(ctx) === 'cli' ? `--source ${id}` : `source_id: "${id}"`;
 }
 
 const LIST_SOURCES = readFix('Lists the registered, active source ids sync can target.', {
-  argv: ['gbrain', 'sources', 'list'], mcp: { tool: 'sources_list', arguments: {} },
+  argv: ['tenxbrain', 'sources', 'list'], mcp: { tool: 'sources_list', arguments: {} },
 });
 
 // --- Sync ---

@@ -31,7 +31,7 @@ export async function coordinatedDatabaseWrite<T>(ctx: OperationContext, operati
   if (!source || source.archived) {
     throw opError('source_changed', 'The write source is not active.',
       `Source ${sourceId} is archived or missing, so nothing was written. Write to an active source, or ask the user to restore ${sourceId}.`,
-      { fix: readFix('Lists sources with their archived state, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } }) });
+      { fix: readFix('Lists sources with their archived state, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } }) });
   }
   await initializeLocalPersistence(ctx);
   const authority = await submissionAuthority(ctx, operation, sourceId, source.incarnation, authoritySlug);
@@ -43,7 +43,7 @@ export async function coordinatedDatabaseWrite<T>(ctx: OperationContext, operati
     if (!current || current.archived || current.incarnation !== source.incarnation) {
       throw opError('source_changed', 'The write source changed before the write.',
         `Source ${sourceId} was archived or recreated before this ${operation} committed, so it rolled back and nothing was written. Check the source, then submit the write again against its current registration.`,
-        { fix: readFix('Lists sources with their archived state, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } }) });
+        { fix: readFix('Lists sources with their archived state, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } }) });
     }
     await authorizeWrite(tx, authority, operation, authoritySlug, true);
     await tx.lockPageKeys(lockSlugs.map(slug => ({ sourceId, slug })));

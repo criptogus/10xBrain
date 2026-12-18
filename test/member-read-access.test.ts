@@ -5,7 +5,7 @@
  *    bound to a live member those readers name (directly or through a group);
  *    every other remote caller (unbound tokens, other members, granted_sources
  *    bots) gets nothing from it on any read path, and no operator switch
- *    (GBRAIN_REMOTE_PRIVATE_PAGES=1, search.remote_private_pages=visible) or
+ *    (TENX_REMOTE_PRIVATE_PAGES=1, search.remote_private_pages=visible) or
  *    private_pages grant relaxes that. Readers never relax visibility: private.
  * 2. Fails when: a restricted page, its timeline, chunks, versions or links leak
  *    to an unlisted caller on a read path, under a hatch or through a grant; a
@@ -22,7 +22,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../src/core/grants/legacy-token.ts';
@@ -105,7 +105,7 @@ for (const kind of testBackends()) {
     const tokens: Record<string, string> = {};
     const tokenIds: Record<string, string> = {};
 
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(who: string, op: string, params: Record<string, unknown>, transport: 'http' | 'stdio' = 'http'): Promise<{ isError: boolean; text: string }> {
       const auth = await provider().verifyAccessToken(tokens[who]) as unknown as AuthInfo;
@@ -135,7 +135,7 @@ for (const kind of testBackends()) {
 
     /** The three operator widenings: each relaxes privacy only. granted_sources is applied by rescoping every member token to it. */
     const WIDENING_ARMS: Array<{ name: string; run: (fn: () => Promise<void>) => Promise<void> }> = [
-      { name: 'GBRAIN_REMOTE_PRIVATE_PAGES=1', run: fn => withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, fn) },
+      { name: 'TENX_REMOTE_PRIVATE_PAGES=1', run: fn => withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, fn) },
       { name: 'search.remote_private_pages=visible', run: async fn => {
         await engine.setConfig('search.remote_private_pages', 'visible');
         __resetPrivateVisibilityCacheForTests();
@@ -244,7 +244,7 @@ for (const kind of testBackends()) {
     }, 240_000);
 
     for (const [hatch, run] of [
-      ['GBRAIN_REMOTE_PRIVATE_PAGES=1', <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, fn)],
+      ['TENX_REMOTE_PRIVATE_PAGES=1', <T>(fn: () => Promise<T>) => withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, fn)],
       ['search.remote_private_pages=visible', async <T>(fn: () => Promise<T>) => {
         await engine.setConfig('search.remote_private_pages', 'visible');
         __resetPrivateVisibilityCacheForTests();

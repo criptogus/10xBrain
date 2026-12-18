@@ -1,13 +1,13 @@
 {
-  "name": "gbrain",
+  "name": "tenxbrain",
   "version": "0.60.857.0",
   "description": "Personal knowledge brain for your coding agent — hybrid search, synthesis, graph traversal, and durable cross-session memory over Postgres/PGLite with pgvector, plus a curated brain-first skill set.",
   "author": {
     "name": "Garry Tan",
     "url": "https://github.com/garrytan"
   },
-  "homepage": "https://github.com/garrytan/gbrain",
-  "repository": "https://github.com/garrytan/gbrain",
+  "homepage": "https://github.com/garrytan/tenxbrain",
+  "repository": "https://github.com/garrytan/tenxbrain",
   "license": "MIT",
   "keywords": [
     "memory",
@@ -20,8 +20,8 @@
   ],
   "skills": "./plugin/skills/",
   "mcpServers": {
-    "gbrain": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/.agents/gbrain-launcher",
+    "tenxbrain": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/.agents/tenxbrain-launcher",
       "args": [
         "serve",
         "--surface",
@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "env GBRAIN_HOOK_LANE=plugin \"${CLAUDE_PLUGIN_ROOT}/.agents/gbrain-launcher\" hook user-prompt",
+            "command": "env TENX_HOOK_LANE=plugin \"${CLAUDE_PLUGIN_ROOT}/.agents/tenxbrain-launcher\" hook user-prompt",
             "timeout": 3
           }
         ]

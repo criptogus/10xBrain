@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow seed` through the real executable (`bun src/cli.ts`) on a brain `gbrain init --pglite` made.
+ * `tenxbrain engine shadow seed` through the real executable (`bun src/cli.ts`) on a brain `tenxbrain init --pglite` made.
  *
  * Protects: no raw input reaches stdout, stderr or --json (a sentinel in an unknown flag, a positional argument,
  * `start --expect`, the budget variable and the addon override); `--help` and a seed with stdin closed; the lifecycle
@@ -24,10 +24,10 @@ const ROOT = join(import.meta.dir, '..');
 const CLI = join(ROOT, 'src', 'cli.ts');
 const LOCK_MODULE = join(ROOT, 'src', 'shadow', 'lifecycle-lock.ts');
 const TARGET = detectAddonTarget();
-const BUILT = join(ROOT, 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(ROOT, 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' || process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1')) {
-  throw new Error(`the Rust addon is required here (GBRAIN_TEST_RUST_ADDON_REQUIRED or GBRAIN_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && (process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' || process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1')) {
+  throw new Error(`the Rust addon is required here (TENX_TEST_RUST_ADDON_REQUIRED or TENX_TEST_REQUIRE_RUST_ADDON is 1) but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 const SENTINEL = 'SENTINEL7c1e';
@@ -40,12 +40,12 @@ const children: ChildProcess[] = [];
 /** A clean environment: no developer shell variables, no database URL, the test home and the built addon. */
 function env(extra: Record<string, string> = {}): Record<string, string> {
   return {
-    PATH: process.env.PATH ?? '', HOME: home, GBRAIN_HOME: home, GBRAIN_RUST_ENGINE_ADDON: BUILT,
-    ...(process.env.GBRAIN_PGLITE_SNAPSHOT ? { GBRAIN_PGLITE_SNAPSHOT: process.env.GBRAIN_PGLITE_SNAPSHOT } : {}), ...extra,
+    PATH: process.env.PATH ?? '', HOME: home, TENX_HOME: home, TENX_RUST_ENGINE_ADDON: BUILT,
+    ...(process.env.TENX_PGLITE_SNAPSHOT ? { TENX_PGLITE_SNAPSHOT: process.env.TENX_PGLITE_SNAPSHOT } : {}), ...extra,
   };
 }
 
-function gbrain(args: string[], extra: Record<string, string> = {}): { code: number; out: string; err: string } {
+function tenxbrain(args: string[], extra: Record<string, string> = {}): { code: number; out: string; err: string } {
   // stdin is closed ('ignore'): a seed must never wait on it.
   const r = spawnSync(process.execPath, [CLI, ...args], { env: env(extra), stdio: ['ignore', 'pipe', 'pipe'], timeout: 120_000, encoding: 'utf8' });
   return { code: r.status ?? -1, out: r.stdout, err: r.stderr };
@@ -53,12 +53,12 @@ function gbrain(args: string[], extra: Record<string, string> = {}): { code: num
 
 beforeAll(() => {
   if (!HAVE_ADDON) return;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-seed-cli-'));
-  scratch = mkdtempSync(join(tmpdir(), 'gbrain-seed-cli-lock-'));
-  const init = gbrain(['init', '--pglite', '--no-embedding']);
-  if (init.code !== 0) throw new Error(`gbrain init failed with exit ${init.code}`);
-  const config = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
-  shadowDir = join(home, '.gbrain', 'shadow', shadowBrainKey(config)!);
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-cli-'));
+  scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-cli-lock-'));
+  const init = tenxbrain(['init', '--pglite', '--no-embedding']);
+  if (init.code !== 0) throw new Error(`tenxbrain init failed with exit ${init.code}`);
+  const config = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
+  shadowDir = join(home, '.tenxbrain', 'shadow', shadowBrainKey(config)!);
 }, 120_000);
 
 afterAll(() => {
@@ -66,7 +66,7 @@ afterAll(() => {
   for (const d of [home, scratch]) if (d) rmSync(d, { recursive: true, force: true });
 });
 
-const resetShadow = () => rmSync(join(home, '.gbrain', 'shadow'), { recursive: true, force: true });
+const resetShadow = () => rmSync(join(home, '.tenxbrain', 'shadow'), { recursive: true, force: true });
 
 describe('no raw input is echoed', () => {
   const cases: Array<[string, string[], Record<string, string>]> = [
@@ -75,14 +75,14 @@ describe('no raw input is echoed', () => {
     ['a positional argument', ['engine', 'shadow', 'seed', SENTINEL], {}],
     ['a bad --batch-rows value', ['engine', 'shadow', 'seed', '--batch-rows', SENTINEL], {}],
     ['start --expect', ['engine', 'shadow', 'start', '--yes', '--expect', SENTINEL], {}],
-    ['the budget variable', ['engine', 'shadow', 'seed'], { GBRAIN_SHADOW_SEED_BUDGET_MINUTES: SENTINEL }],
-    ['the addon override', ['engine', 'shadow', 'seed'], { GBRAIN_RUST_ENGINE_ADDON: `/var/tmp/${SENTINEL}/gbrain_engine.node` }],
+    ['the budget variable', ['engine', 'shadow', 'seed'], { TENX_SHADOW_SEED_BUDGET_MINUTES: SENTINEL }],
+    ['the addon override', ['engine', 'shadow', 'seed'], { TENX_RUST_ENGINE_ADDON: `/var/tmp/${SENTINEL}/tenxbrain_engine.node` }],
   ];
   for (const [name, args, extra] of cases) {
     for (const json of [false, true]) {
       withAddon(`${name}${json ? ' (--json)' : ''}`, () => {
         resetShadow();
-        const r = gbrain(json ? [...args, '--json'] : args, extra);
+        const r = tenxbrain(json ? [...args, '--json'] : args, extra);
         expect(r.code).not.toBe(0);
         expect(r.out).not.toContain(SENTINEL);
         expect(r.err).not.toContain(SENTINEL);
@@ -94,16 +94,16 @@ describe('no raw input is echoed', () => {
 
 describe('the executable', () => {
   withAddon('--help names the seed flags and the piece cap apart from the budget', () => {
-    const r = gbrain(['engine', 'shadow', '--help']);
+    const r = tenxbrain(['engine', 'shadow', '--help']);
     expect(r.code).toBe(0);
     const text = r.out + r.err;
-    expect(text).toContain('gbrain engine shadow seed [--json] [--budget-minutes <n|none>] [--batch-rows <n>] [--skip-disk-check] [--restart | --reseed [--yes]]');
+    expect(text).toContain('tenxbrain engine shadow seed [--json] [--budget-minutes <n|none>] [--batch-rows <n>] [--skip-disk-check] [--restart | --reseed [--yes]]');
     expect(text).toContain('--skip-disk-check');
   }, 120_000);
 
   withAddon('a seed with stdin closed finishes and writes seed.json', () => {
     resetShadow();
-    const r = gbrain(['engine', 'shadow', 'seed', '--json']);
+    const r = tenxbrain(['engine', 'shadow', 'seed', '--json']);
     expect(r.code).toBe(0);
     expect(JSON.parse(r.out).seed_id).toMatch(/^seed-/);
     expect(existsSync(join(shadowDir, 'seed.json'))).toBe(true);
@@ -242,12 +242,12 @@ describe('lifecycle lock across processes', () => {
     resetShadow();
     const h = holder(shadowDir);
     expect(await h.said).toBe('held');
-    const r = gbrain(['engine', 'shadow', 'seed', '--json']);
+    const r = tenxbrain(['engine', 'shadow', 'seed', '--json']);
     expect(r.code).toBe(1);
     expect(JSON.parse(r.out).error.code).toBe('seed_busy');
     expect(existsSync(join(shadowDir, 'store'))).toBe(false);
     h.child.kill('SIGKILL');
     await gone(h.child);
-    expect(gbrain(['engine', 'shadow', 'seed', '--json']).code).toBe(0);
+    expect(tenxbrain(['engine', 'shadow', 'seed', '--json']).code).toBe(0);
   }, 120_000);
 });

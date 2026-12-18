@@ -66,7 +66,7 @@ describe('contract-parity normalization', () => {
   });
 
   test('the behavior-change disclosure is split out of the compared blocks', () => {
-    const r = normalizeResponse({ content: [{ text: '[]' }, { text: '[gbrain notice] Behavior change in 0.60.253.0: ...' }] }, new Map());
+    const r = normalizeResponse({ content: [{ text: '[]' }, { text: '[tenxbrain notice] Behavior change in 0.60.253.0: ...' }] }, new Map());
     expect(r.blocks).toEqual([[]]);
     expect(r.disclosures).toHaveLength(1);
   });
@@ -101,10 +101,10 @@ describe('contract-parity rounding flips', () => {
 
 describe('contract-parity disclosure in _meta', () => {
   test('a notices array that held only the disclosure is removed, as if it never existed', () => {
-    const r = normalizeResponse({ content: [{ text: '[]' }], _meta: { gbrain_notices: [{ code: 'behavior_changes', text: 'Behavior change ...' }] } }, new Map());
+    const r = normalizeResponse({ content: [{ text: '[]' }], _meta: { tenxbrain_notices: [{ code: 'behavior_changes', text: 'Behavior change ...' }] } }, new Map());
     expect(r.meta).toEqual({});
     expect(r.disclosures).toHaveLength(1);
-    const kept = normalizeResponse({ content: [{ text: '[]' }], _meta: { gbrain_notices: [{ code: 'other' }] } }, new Map());
-    expect(kept.meta).toEqual({ gbrain_notices: [{ code: 'other' }] });
+    const kept = normalizeResponse({ content: [{ text: '[]' }], _meta: { tenxbrain_notices: [{ code: 'other' }] } }, new Map());
+    expect(kept.meta).toEqual({ tenxbrain_notices: [{ code: 'other' }] });
   });
 });

@@ -12,14 +12,14 @@
  * 3. Fails when: a switched key loses a shared source, reads a guest or another member's source, widens a deny-all
  *    grant, or an unswitched key's read set changes.
  * 4. Real seams: tokens and clients minted by the token and grant services, verified by the serve --http verifier
- *    (GBrainOAuthProvider), dispatched through MCP dispatch with remote=true on a repo-less brain, PGLite and Postgres.
+ *    (TenxBrainOAuthProvider), dispatched through MCP dispatch with remote=true on a repo-less brain, PGLite and Postgres.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -57,7 +57,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, { token: string; id: string }> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const verify = async (who: string) => await provider().verifyAccessToken(tokens[who]!.token) as unknown as AuthInfo;
 
     async function call(auth: AuthInfo, op: string, params: Record<string, unknown>) {
@@ -231,7 +231,7 @@ for (const kind of testBackends()) {
       const narrowing = await rescopeLegacyToken(engine, parseRescopeTokenArgs(['rescope-me', '--sources', 'none'])).then(() => null, (e: Error & { reasons?: string[] }) => e);
       expect(narrowing?.reasons).toEqual(['read_shared_needs_source']);
       const narrowText = narrowing!.message;
-      const [offRoute, revokeRoute, widenRoute] = ['gbrain auth rescope --token rescope-me --sources none --read-shared off', 'gbrain auth revoke "rescope-me"', '--sources <write-source>'].map(s => narrowText.indexOf(s));
+      const [offRoute, revokeRoute, widenRoute] = ['tenxbrain auth rescope --token rescope-me --sources none --read-shared off', 'tenxbrain auth revoke "rescope-me"', '--sources <write-source>'].map(s => narrowText.indexOf(s));
       expect({ offRoute: offRoute >= 0, revokeRoute: revokeRoute > offRoute, widenLast: widenRoute > revokeRoute }).toEqual({ offRoute: true, revokeRoute: true, widenLast: true });
       const narrowed2 = await rescopeLegacyToken(engine, parseRescopeTokenArgs(['rescope-me', '--sources', 'none', '--read-shared', 'off']));
       expect({ readShared: narrowed2.after.readShared === true, reads: (await verify('rescope-me')).allowedSources }).toEqual({ readShared: false, reads: [] });
@@ -269,7 +269,7 @@ for (const kind of testBackends()) {
       const clientNarrow = await rescopeClientGrant(engine, registered.clientId, { sourceId: null, sourcesNone: true, federatedRead: [] }, { actor: 'test' }).then(() => null, (e: Error & { reasons?: string[] }) => e);
       expect(clientNarrow?.reasons).toEqual(expect.arrayContaining(['read_shared_needs_source']));
       const clientText = clientNarrow!.message;
-      const [cOff, cRevoke, cWiden] = [`gbrain auth rescope --client ${registered.clientId} --sources none --read-shared off`, `gbrain auth revoke-client "${registered.clientId}"`, '--sources <write-source>'].map(s => clientText.indexOf(s));
+      const [cOff, cRevoke, cWiden] = [`tenxbrain auth rescope --client ${registered.clientId} --sources none --read-shared off`, `tenxbrain auth revoke-client "${registered.clientId}"`, '--sources <write-source>'].map(s => clientText.indexOf(s));
       expect({ off: cOff >= 0, revoke: cRevoke > cOff, widenLast: cWiden > cRevoke }).toEqual({ off: true, revoke: true, widenLast: true });
       const clientOff = await rescopeClientGrant(engine, registered.clientId, { sourceId: null, sourcesNone: true, federatedRead: [], readShared: false }, { actor: 'test' });
       expect({ none: clientOff.after.sourcesNone, readShared: clientOff.after.readShared === true }).toEqual({ none: true, readShared: false });
@@ -312,7 +312,7 @@ for (const kind of testBackends()) {
       const world = '---\ntype: company\ntitle: Harbor Example\n---\n\n# Harbor Example\n\nHarbor company page.\n';
       const FACT = { own: 'rsharedfact own private', shared: 'rsharedfact shared private', world: 'rsharedfact shared world' };
       const fact = (sourceId: string, text: string, visibility: 'private' | 'world') => engine.transaction(tx => withCoordinatedWrite(tx, [sourceId], () => tx.executeRaw(
-        'INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, source, source_markdown_slug) VALUES ($1, $2, $3, \'fact\', $4, \'mcp:extract_facts\', $2)', // gbrain-allow-direct-insert: database-only fact fixture
+        'INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, source, source_markdown_slug) VALUES ($1, $2, $3, \'fact\', $4, \'mcp:extract_facts\', $2)', // tenxbrain-allow-direct-insert: database-only fact fixture
         [sourceId, entity, text, visibility]), TEST_WRITE_ATTRIBUTION));
       for (const sourceId of [PRIVATE_ALICE, 'company']) await importFromContent(engine, entity, world, { sourceId });
       await fact(PRIVATE_ALICE, FACT.own, 'private');

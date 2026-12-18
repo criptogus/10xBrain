@@ -11,7 +11,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/anouk-mirelez",
-      "content": "---\ntitle: Anouk Mirelez\ntype: person\naliases: [anouk]\n---\n\n# Anouk Mirelez\n\nAnouk Mirelez is the founder of Junipergrid Labs.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Anouk Mirelez founded Junipergrid Labs | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Anouk's door code is 4757-003 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Anouk Mirelez\ntype: person\naliases: [anouk]\n---\n\n# Anouk Mirelez\n\nAnouk Mirelez is the founder of Junipergrid Labs.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Anouk Mirelez founded Junipergrid Labs | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Anouk's door code is 4757-003 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s2",
@@ -32,7 +32,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/anouk-mirelez",
-      "content": "---\ntitle: Anouk Mirelez\ntype: person\naliases: [anouk]\n---\n\n# Anouk Mirelez\n\nAnouk Mirelez is the founder of Junipergrid Labs.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Anouk Mirelez founded Junipergrid Labs | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Anouk's door code is 4757-003 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Anouk Mirelez\ntype: person\naliases: [anouk]\n---\n\n# Anouk Mirelez\n\nAnouk Mirelez is the founder of Junipergrid Labs.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Anouk Mirelez founded Junipergrid Labs | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Anouk's door code is 4757-003 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     }
   ],
   "turns": [

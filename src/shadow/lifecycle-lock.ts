@@ -123,4 +123,4 @@ export function lifecycleBusyMessage(holder: LifecycleHolder | null): string {
   const who = holder ? `a ${holder.phase} (process ${holder.pid}, since ${holder.started_at})` : 'another lifecycle command';
   return `${who} holds this brain's shadow lifecycle lock, so nothing was changed`;
 }
-export const LIFECYCLE_BUSY_FIX = 'Wait for it to finish (gbrain engine shadow status shows a running seed), then run the command again.';
+export const LIFECYCLE_BUSY_FIX = 'Wait for it to finish (tenxbrain engine shadow status shows a running seed), then run the command again.';

@@ -22,17 +22,17 @@ const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 const BASE_README = [
-  '# GBrain',
+  '# TenxBrain',
   '',
   'Shared, cited memory over plain Markdown.',
   '',
   '## Quickstart',
-  'gbrain search "pricing"',
+  'tenxbrain search "pricing"',
   '',
 ].join('\n');
 
 function initRepo(readme = BASE_README): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-readme-append-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-readme-append-'));
   dirs.push(dir);
   git(dir, 'init', '-q', '-b', 'master');
   git(dir, 'config', 'user.email', 'test@example.com');
@@ -59,12 +59,12 @@ function cleanCliEnv(extra: Record<string, string> = {}): Record<string, string 
   return {
     ...process.env,
     CI: '',
-    GBRAIN_README_BASE_REF: '',
-    GBRAIN_README_FETCH_TIMEOUT_S: '',
-    GBRAIN_SURFACE_BASE_REF: '',
-    GBRAIN_SURFACE_FETCH_TIMEOUT_S: '',
+    TENX_README_BASE_REF: '',
+    TENX_README_FETCH_TIMEOUT_S: '',
+    TENX_SURFACE_BASE_REF: '',
+    TENX_SURFACE_FETCH_TIMEOUT_S: '',
     GITHUB_EVENT_PATH: '',
-    GBRAIN_PR_LABELS: '',
+    TENX_PR_LABELS: '',
     ...extra,
   };
 }
@@ -196,7 +196,7 @@ describe('check:readme-append', () => {
     git(origin, 'commit', '-q', '-m', 'touch inherited fragment');
 
     // Clone with --filter=blob:none and then sever origin so lazy blob fetch of master:changelog.d/prior-pr.md fails.
-    const partial = mkdtempSync(join(tmpdir(), 'gbrain-readme-partial-'));
+    const partial = mkdtempSync(join(tmpdir(), 'tenxbrain-readme-partial-'));
     dirs.push(partial);
     git(partial, 'clone', '-q', '--filter=blob:none', '--branch', 'later-branch', `file://${origin}`, '.');
     git(partial, 'fetch', '-q', '--no-tags', '--filter=blob:none', 'origin', '+refs/heads/master:refs/remotes/origin/master');
@@ -225,7 +225,7 @@ describe('check:readme-append', () => {
 
     // Meanwhile master trims README.md by 2 lines.
     git(dir, 'checkout', '-q', 'master');
-    writeFileSync(join(dir, 'README.md'), '# GBrain\n\nShorter.\n');
+    writeFileSync(join(dir, 'README.md'), '# TenxBrain\n\nShorter.\n');
     git(dir, 'add', 'README.md');
     git(dir, 'commit', '-q', '-m', 'trim readme on master');
     git(dir, 'update-ref', 'refs/remotes/origin/master', 'HEAD');
@@ -244,13 +244,13 @@ describe('check:readme-append', () => {
     expect(r.out).toContain('README.md is missing');
   });
 
-  test('missing base ref fails under CI and skips locally with GBRAIN_CHECK_SKIPPED', () => {
+  test('missing base ref fails under CI and skips locally with TENX_CHECK_SKIPPED', () => {
     const dir = initRepo();
     git(dir, 'update-ref', '-d', 'refs/remotes/origin/master');
     expect(runGuard(dir, { CI: 'true' }).code).toBe(1);
     const local = runGuard(dir);
     expect(local.code).toBe(0);
-    expect(local.out).toContain('GBRAIN_CHECK_SKIPPED');
+    expect(local.out).toContain('TENX_CHECK_SKIPPED');
   });
 
   test('CLI entrypoint exits 0 on unchanged repo and 1 on appended README with isolated env', () => {
@@ -279,7 +279,7 @@ describe('check:readme-append', () => {
     git(origin, 'commit', '-q', '-m', 'feat');
     git(origin, 'merge', '-q', '--no-edit', 'master');
 
-    const shallow = mkdtempSync(join(tmpdir(), 'gbrain-readme-shallow-merge-'));
+    const shallow = mkdtempSync(join(tmpdir(), 'tenxbrain-readme-shallow-merge-'));
     dirs.push(shallow);
     git(shallow, 'clone', '-q', '--depth=1', '--branch', 'pr-branch', `file://${origin}`, '.');
     git(shallow, 'fetch', '-q', '--no-tags', '--depth=1', 'origin', '+refs/heads/master:refs/remotes/origin/master');
@@ -287,7 +287,7 @@ describe('check:readme-append', () => {
     git(shallow, 'remote', 'set-url', 'origin', 'file:///nonexistent-remote-path');
 
     writeFileSync(join(shallow, 'README.md'), BASE_README + 'Appended on shallow merge.\n');
-    const fail = runGuard(shallow, { CI: 'true', GBRAIN_README_FETCH_TIMEOUT_S: '5' });
+    const fail = runGuard(shallow, { CI: 'true', TENX_README_FETCH_TIMEOUT_S: '5' });
     expect(fail.code).toBe(1);
     expect(fail.out).toContain('FAIL: README.md grew by +1 line(s)');
   });
@@ -315,21 +315,21 @@ describe('check:readme-append', () => {
     git(origin, 'add', '-A');
     git(origin, 'commit', '-q', '-m', `spoof body\n\nparent ${masterTip}`);
 
-    const shallow = mkdtempSync(join(tmpdir(), 'gbrain-readme-shallow-spoof-'));
+    const shallow = mkdtempSync(join(tmpdir(), 'tenxbrain-readme-shallow-spoof-'));
     dirs.push(shallow);
     git(shallow, 'clone', '-q', '--depth=1', '--branch', 'spoof-branch', `file://${origin}`, '.');
     git(shallow, 'fetch', '-q', '--no-tags', '--depth=1', 'origin', '+refs/heads/master:refs/remotes/origin/master');
 
     // If commit message body were parsed as parent header, base would falsely be masterTip (+5 lines) and branch (+1 line) would pass.
     // Parsing %P strictly deepens to the real merge base (BASE_README) and catches the +1 line append!
-    const fail = runGuard(shallow, { CI: 'true', GBRAIN_README_FETCH_TIMEOUT_S: '5' });
+    const fail = runGuard(shallow, { CI: 'true', TENX_README_FETCH_TIMEOUT_S: '5' });
     expect(fail.code).toBe(1);
     expect(fail.out).toContain('FAIL: README.md grew by +1 line(s)');
   });
 
   test('withShallowFetchLock protects a live owner regardless of mtime and reclaims a dead owner safely', () => {
     const dir = initRepo();
-    const lockDir = join(dir, '.git', 'gbrain-deepen.lock');
+    const lockDir = join(dir, '.git', 'tenxbrain-deepen.lock');
     mkdirSync(lockDir, { recursive: true });
     const liveOwnerFile = join(lockDir, 'owner-live-test');
     writeFileSync(liveOwnerFile, `${process.pid}\n`, 'utf8');
@@ -381,15 +381,15 @@ describe('check:readme-append', () => {
 
     // Run 3 parallel iterations simulating verify's concurrent pool on a depth-1 clone.
     for (let iter = 0; iter < 3; iter++) {
-      const shallow = mkdtempSync(join(tmpdir(), `gbrain-readme-shallow-race-${iter}-`));
+      const shallow = mkdtempSync(join(tmpdir(), `tenxbrain-readme-shallow-race-${iter}-`));
       dirs.push(shallow);
       git(shallow, 'clone', '-q', '--depth=1', '--branch', 'deep-branch', `file://${origin}`, '.');
       git(shallow, 'fetch', '-q', '--no-tags', '--depth=1', 'origin', '+refs/heads/master:refs/remotes/origin/master');
 
       const childEnv = cleanCliEnv({
         CI: 'true',
-        GBRAIN_README_FETCH_TIMEOUT_S: '10',
-        GBRAIN_SURFACE_FETCH_TIMEOUT_S: '10',
+        TENX_README_FETCH_TIMEOUT_S: '10',
+        TENX_SURFACE_FETCH_TIMEOUT_S: '10',
       });
       const p1 = Bun.spawn(['bun', readmeScript], { cwd: shallow, env: childEnv, stdout: 'pipe', stderr: 'pipe' });
       const p2 = Bun.spawn(['bun', surfaceScript], { cwd: shallow, env: childEnv, stdout: 'pipe', stderr: 'pipe' });

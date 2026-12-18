@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/run-with-receipt.sh — run one named `bun test` invocation and record
-# its executed-test receipt (X2) when GBRAIN_TEST_RECEIPT_DIR is set.
+# its executed-test receipt (X2) when TENX_TEST_RECEIPT_DIR is set.
 #
 # CI jobs that call `bun test` directly (the slow lanes, Tier 1, Tier 2, the
 # JSONB parity guard) go through this wrapper so every bun invocation leaves a
@@ -12,9 +12,9 @@
 #
 # <lane> names the identity lane (unit, slow, tier1, ...); <tag> must be unique
 # per invocation inside that lane. Test files are the *.test.ts arguments.
-# GBRAIN_TEST_RECEIPT_ARM sets the receipt's arm, so matrix cells that run the
+# TENX_TEST_RECEIPT_ARM sets the receipt's arm, so matrix cells that run the
 # same lane and file (one per OpenClaw version) stay separate identities.
-# Without GBRAIN_TEST_RECEIPT_DIR the command runs unchanged. Exit code: the
+# Without TENX_TEST_RECEIPT_DIR the command runs unchanged. Exit code: the
 # command's.
 
 set -euo pipefail
@@ -33,9 +33,9 @@ tag="$2"
 shift 4
 
 cd "$(dirname "$0")/.."
-GBRAIN_TEST_RECEIPT_LANE="$lane"
-arm="${GBRAIN_TEST_RECEIPT_ARM:-}"
-unset GBRAIN_TEST_RECEIPT_ARM
+TENX_TEST_RECEIPT_LANE="$lane"
+arm="${TENX_TEST_RECEIPT_ARM:-}"
+unset TENX_TEST_RECEIPT_ARM
 . scripts/lib/test-env.sh
 receipts_init "$lane" || exit 2
 
@@ -60,7 +60,7 @@ fi
 receipt_begin primary "$tag" "" "" "$arm" "${files[@]}"
 rc=0
 if [ -n "${TEST_RECEIPT_DIR:-}" ]; then
-  GBRAIN_TEST_PERF_RECEIPT_DIR="$TEST_RECEIPT_DIR" bun $bun_flag test ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} "$@" || rc=$?  # "$@" carries --timeout (refused above otherwise)
+  TENX_TEST_PERF_RECEIPT_DIR="$TEST_RECEIPT_DIR" bun $bun_flag test ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} "$@" || rc=$?  # "$@" carries --timeout (refused above otherwise)
 else
   bun $bun_flag test ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} "$@" || rc=$?  # "$@" carries --timeout (refused above otherwise)
 fi

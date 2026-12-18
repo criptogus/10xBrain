@@ -2,13 +2,13 @@
  * Nightly conversation-parser probe audit trail.
  *
  * One event per REAL probe run lands in
- * `~/.gbrain/audit/parser-probe-YYYY-Www.jsonl` (ISO-week rotation via the
- * shared audit-writer primitive; honors `GBRAIN_AUDIT_DIR`).
+ * `~/.tenxbrain/audit/parser-probe-YYYY-Www.jsonl` (ISO-week rotation via the
+ * shared audit-writer primitive; honors `TENX_AUDIT_DIR`).
  * Scheduler-cadence skips (`rate_limited`) are NOT logged — the autopilot
  * loop ticks every few minutes, so logging every skip would flood the
  * audit file with rows that carry no signal.
  *
- * Read by `gbrain doctor`'s `conversation_parser_probe_health` check and
+ * Read by `tenxbrain doctor`'s `conversation_parser_probe_health` check and
  * by the autopilot wiring's 24h rate-limit gate (`parserProbeRanWithin`).
  */
 
@@ -19,7 +19,7 @@ export type ParserProbeAuditEvent = NightlyProbeResult;
 
 const writer = createAuditWriter<ParserProbeAuditEvent>({
   featureName: 'parser-probe',
-  errorLabel: 'gbrain',
+  errorLabel: 'tenxbrain',
   errorMessagePrefix: 'parser-probe audit ',
   errorTrailer: '; probe continues',
 });

@@ -1,7 +1,7 @@
 /**
- * Cycle locks: the `gbrain_cycle_locks` lease rows, SQL once for both engines.
+ * Cycle locks: the `tenxbrain_cycle_locks` lease rows, SQL once for both engines.
  *
- * One row per lock id (`gbrain-cycle`, `gbrain-sync:<source>`, `gbrain-fs:<root digest>`, elections, ...) holds a
+ * One row per lock id (`tenxbrain-cycle`, `tenxbrain-sync:<source>`, `tenxbrain-fs:<root digest>`, elections, ...) holds a
  * TTL lease with a holder pid, host and an `acquisition_token` UUID. The token is the fence: every renewal, release
  * and delete names it, so a holder whose lease was taken over never touches the new holder's row. The statement
  * text is the text `db-lock.ts` ran on PGLite (positional parameters); Postgres ran the same statements as tagged
@@ -23,7 +23,7 @@ import type { LegacyUnscopedRead } from './brands.ts';
 import type { QueryOpts, SqlExecutor } from './executor.ts';
 
 /** `INSERT ... ON CONFLICT`: take a free lock, or steal an expired one whose holder has not refreshed within the grace. */
-const ACQUIRE_SQL = `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+const ACQUIRE_SQL = `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
        VALUES ($1, $2, $3, NOW(), NOW() + $4::interval, NOW(), $6::uuid)
        ON CONFLICT (id) DO UPDATE
          SET id = EXCLUDED.id,
@@ -33,24 +33,24 @@ const ACQUIRE_SQL = `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host
              acquisition_token = $6::uuid,
              ttl_expires_at = NOW() + $4::interval,
              last_refreshed_at = NOW()
-         WHERE gbrain_cycle_locks.ttl_expires_at < NOW()
-           AND (gbrain_cycle_locks.last_refreshed_at IS NULL
-                OR gbrain_cycle_locks.last_refreshed_at < NOW() - $5 * INTERVAL '1 second')
+         WHERE tenxbrain_cycle_locks.ttl_expires_at < NOW()
+           AND (tenxbrain_cycle_locks.last_refreshed_at IS NULL
+                OR tenxbrain_cycle_locks.last_refreshed_at < NOW() - $5 * INTERVAL '1 second')
        RETURNING id, extract(epoch from acquired_at)::text AS fence`;
 
-const REFRESH_SQL = `UPDATE gbrain_cycle_locks
+const REFRESH_SQL = `UPDATE tenxbrain_cycle_locks
               SET ttl_expires_at = NOW() + $1::interval,
                   last_refreshed_at = NOW()
             WHERE id = $2 AND holder_pid = $3 AND acquisition_token = $4::uuid
             RETURNING id`;
 
-const RELEASE_SQL = `DELETE FROM gbrain_cycle_locks WHERE id = $1 AND holder_pid = $2 AND acquisition_token = $3::uuid`;
+const RELEASE_SQL = `DELETE FROM tenxbrain_cycle_locks WHERE id = $1 AND holder_pid = $2 AND acquisition_token = $3::uuid`;
 
-const DELETE_SQL = `DELETE FROM gbrain_cycle_locks
+const DELETE_SQL = `DELETE FROM tenxbrain_cycle_locks
         WHERE id = $1 AND holder_pid = $2 AND acquisition_token = $3::uuid
        RETURNING id`;
 
-const DELETE_IF_STALE_SQL = `DELETE FROM gbrain_cycle_locks
+const DELETE_IF_STALE_SQL = `DELETE FROM tenxbrain_cycle_locks
         WHERE id = $1
           AND holder_pid = $2
           AND acquisition_token = $4::uuid
@@ -62,11 +62,11 @@ const DELETE_IF_STALE_SQL = `DELETE FROM gbrain_cycle_locks
  * The lock reads: one column list (`db_now` is the database clock the derived ages compare against, #7614), written out
  * per statement because a composed string may not carry `$n` placeholders (check-engine-sql-dynamic).
  */
-const SELECT_BY_ID_SQL = `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token, now() AS db_now FROM gbrain_cycle_locks WHERE id = $1`;
-const SELECT_BY_IDS_SQL = `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token, now() AS db_now FROM gbrain_cycle_locks WHERE id = ANY($1::text[])`;
-const SELECT_STALE_SQL = `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token, now() AS db_now FROM gbrain_cycle_locks WHERE ttl_expires_at < NOW() ORDER BY acquired_at`;
-const SELECT_ALL_SQL = `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token, now() AS db_now FROM gbrain_cycle_locks ORDER BY acquired_at`;
-const TABLE_PRESENT_SQL = "SELECT to_regclass('gbrain_cycle_locks') IS NOT NULL AS present";
+const SELECT_BY_ID_SQL = `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token, now() AS db_now FROM tenxbrain_cycle_locks WHERE id = $1`;
+const SELECT_BY_IDS_SQL = `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token, now() AS db_now FROM tenxbrain_cycle_locks WHERE id = ANY($1::text[])`;
+const SELECT_STALE_SQL = `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token, now() AS db_now FROM tenxbrain_cycle_locks WHERE ttl_expires_at < NOW() ORDER BY acquired_at`;
+const SELECT_ALL_SQL = `SELECT id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token, now() AS db_now FROM tenxbrain_cycle_locks ORDER BY acquired_at`;
+const TABLE_PRESENT_SQL = "SELECT to_regclass('tenxbrain_cycle_locks') IS NOT NULL AS present";
 
 export async function hasCycleLocksTable(exec: LegacyUnscopedRead): Promise<boolean> {
   const { rows } = await exec.query<{ present: boolean }>(TABLE_PRESENT_SQL);
@@ -155,18 +155,18 @@ function assertNever(value: never): never {
  * transaction a holder renews inside, as before. Unlike the cycle locks above, the lease fences on its token alone
  * and takes over an expired row with no steal grace.
  */
-const PAGE_EMBEDDING_LEASE_TAKE_SQL = `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+const PAGE_EMBEDDING_LEASE_TAKE_SQL = `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
      VALUES ($1, $2, $3, now(), now() + make_interval(mins => $4::int), now(), $5::uuid)
      ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id, holder_pid = EXCLUDED.holder_pid, holder_host = EXCLUDED.holder_host, acquired_at = now(),
        ttl_expires_at = EXCLUDED.ttl_expires_at, last_refreshed_at = now(), acquisition_token = EXCLUDED.acquisition_token
-     WHERE gbrain_cycle_locks.ttl_expires_at < now()
+     WHERE tenxbrain_cycle_locks.ttl_expires_at < now()
      RETURNING id`;
 
-const PAGE_EMBEDDING_LEASE_RENEW_SQL = `UPDATE gbrain_cycle_locks SET ttl_expires_at = now() + make_interval(mins => $3::int), last_refreshed_at = now()
+const PAGE_EMBEDDING_LEASE_RENEW_SQL = `UPDATE tenxbrain_cycle_locks SET ttl_expires_at = now() + make_interval(mins => $3::int), last_refreshed_at = now()
       WHERE id = $1 AND acquisition_token = $2::uuid RETURNING id`;
 
 /** Deletes this holder's row and every expired `embed-page:` row (a crashed holder's). */
-const PAGE_EMBEDDING_LEASE_RELEASE_SQL = `DELETE FROM gbrain_cycle_locks
+const PAGE_EMBEDDING_LEASE_RELEASE_SQL = `DELETE FROM tenxbrain_cycle_locks
         WHERE (id = $1 AND acquisition_token = $2::uuid) OR (id LIKE 'embed-page:%' AND ttl_expires_at < now())`;
 
 /** Takes the lease when it is free or expired; false while another holder's unexpired row stands. */

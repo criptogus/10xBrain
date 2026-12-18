@@ -1,6 +1,6 @@
 import type { BrainEngine, NewFact } from '../engine.ts';
 import { attributionCompatible } from '../facts/attribution.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { OperationError, opError } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
 import type { Action } from '../agent-output.ts';
@@ -44,9 +44,9 @@ import { decideFactWrite, recordFlaggedRow, type GatedRowDecision } from '../wri
 import { refuseRuleFactTarget } from '../rules/admission.ts';
 
 const requestFix = (row: WriteRequest): Action => row.principal_kind === 'local_cli'
-  ? readFix(`Reads fact request ${row.request_id}'s durable receipt: its state and recorded error, read-only.`, { argv: ['gbrain', 'write-request', '--', row.request_id] })
+  ? readFix(`Reads fact request ${row.request_id}'s durable receipt: its state and recorded error, read-only.`, { argv: ['tenxbrain', 'write-request', '--', row.request_id] })
   : readFix(`Shows source ${row.source_id}'s canonical owner with its pending, failed and recovering requests, read-only.`,
-    { argv: ['gbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] });
+    { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] });
 
 /**
  * A refused managed fact request. The journal keeps only code and message, so
@@ -156,7 +156,7 @@ async function predecessorPartRevision(engine: BrainEngine, row: WriteRequest, p
   return earlier ? earlier.revision : undefined;
 }
 
-export async function prepareManagedFactsMutation(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
+export async function prepareManagedFactsMutation(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
   const p = row.intent as ManagedFactIntent | null;
   if (!p || !['managed_facts_entity', 'managed_facts_complete'].includes(p.kind) || row.operation !== 'extract_facts'
     || row.authority.slugPrefixes !== null || row.authority.restrictedNamespace || row.authority.delegated) {

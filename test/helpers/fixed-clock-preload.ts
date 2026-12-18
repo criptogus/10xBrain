@@ -1,6 +1,6 @@
 /**
  * Child-process preload for doctor goldens that print a calendar day: when
- * `$GBRAIN_TEST_CLOCK_OFFSET_MS` is set, the process clock reads the real
+ * `$TENX_TEST_CLOCK_OFFSET_MS` is set, the process clock reads the real
  * clock shifted by that many milliseconds. The harness computes one offset per
  * doctor home (test/helpers/doctor-json-golden.ts `makeDoctorHome({ clock })`),
  * so every CLI process of a fixture shares one clock that starts at the fixed
@@ -9,11 +9,11 @@
  * runs. PGLite runs in-process and reads the same clock. A no-op without the
  * variable. Loaded with `bun --preload`.
  */
-const raw = process.env.GBRAIN_TEST_CLOCK_OFFSET_MS;
+const raw = process.env.TENX_TEST_CLOCK_OFFSET_MS;
 
 if (raw) {
   const offset = Number(raw);
-  if (!Number.isFinite(offset)) throw new Error(`GBRAIN_TEST_CLOCK_OFFSET_MS is not a number: ${raw}`);
+  if (!Number.isFinite(offset)) throw new Error(`TENX_TEST_CLOCK_OFFSET_MS is not a number: ${raw}`);
   const RealDate = Date;
   class OffsetClockDate extends RealDate {
     constructor(...args: unknown[]) {

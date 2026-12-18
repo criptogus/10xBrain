@@ -8,10 +8,10 @@ import { afterEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createGBrainContextEngine } from '../src/core/context-engine.ts';
+import { createTenxBrainContextEngine } from '../src/core/context-engine.ts';
 
 function workspace(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-clock-9998-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-clock-9998-'));
   mkdirSync(join(dir, 'memory'), { recursive: true });
   writeFileSync(join(dir, 'memory', 'heartbeat-state.json'), JSON.stringify({
     userAwake: true,
@@ -23,7 +23,7 @@ function workspace(): string {
 
 async function liveContextAt(dir: string, iso: string): Promise<string> {
   setSystemTime(new Date(iso));
-  const result = await createGBrainContextEngine({ workspaceDir: dir }).assemble({ sessionId: 'clock-9998', messages: [], tokenBudget: 100_000 });
+  const result = await createTenxBrainContextEngine({ workspaceDir: dir }).assemble({ sessionId: 'clock-9998', messages: [], tokenBudget: 100_000 });
   const block = (result.systemPromptAddition ?? '').split('\n\n')[0]!;
   expect(block).toContain('## Live Context');
   return block;

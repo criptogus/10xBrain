@@ -8,7 +8,7 @@ for (const [name, expected] of [['computeManifestSha8', '9ae9e2aa'], ['computeAl
       import { parseSchemaPackManifest, computeManifestSha8 } from ${JSON.stringify(resolve(import.meta.dir, '../src/core/schema-pack/manifest-v1.ts'))};
       import { computeAliasClosureHash } from ${JSON.stringify(resolve(import.meta.dir, '../src/core/schema-pack/closure.ts'))};
       async function main() {
-        const manifest = parseSchemaPackManifest({ api_version: 'gbrain-schema-pack-v1', name: 'synthetic-empty', version: '1.0.0', extends: null });
+        const manifest = parseSchemaPackManifest({ api_version: 'tenxbrain-schema-pack-v1', name: 'synthetic-empty', version: '1.0.0', extends: null });
         await new Promise(resolve => setImmediate(resolve));
         const hash = ${name}(manifest);
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);

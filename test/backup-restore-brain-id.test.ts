@@ -26,14 +26,14 @@ import { assertSafeE2eDatabaseUrl } from './helpers/db-guard.ts';
 import { brainDir, makeHome, seedBrain } from './helpers/rust-backup-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 
 let temporary: string;
-beforeAll(() => { temporary = mkdtempSync(join(tmpdir(), 'gbrain-brain-id-')); });
+beforeAll(() => { temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-brain-id-')); });
 afterAll(() => { rmSync(temporary, { recursive: true, force: true }); });
 
 describe('a new-brain restore makes a fresh brain id', () => {
@@ -57,7 +57,7 @@ describe('a new-brain restore makes a fresh brain id', () => {
   }, 60_000);
 
   test('Postgres: the restore tool refuses by name and changes nothing; the database dump route is named', async () => {
-    // With DATABASE_URL (GBRAIN_TEST_ALLOW_DATABASE_URL=1, the elig-pg container) the step runs inside a real Postgres transaction.
+    // With DATABASE_URL (TENX_TEST_ALLOW_DATABASE_URL=1, the elig-pg container) the step runs inside a real Postgres transaction.
     const engine = new PostgresEngine();
     const url = process.env.DATABASE_URL;
     if (url) { assertSafeE2eDatabaseUrl(url); await engine.connect({ engine: 'postgres', database_url: url }); }
@@ -67,18 +67,18 @@ describe('a new-brain restore makes a fresh brain id', () => {
     } finally { if (url) await engine.disconnect(); }
     const root = join(temporary, 'pg-home');
     makeHome(root);
-    writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://user-example@db.example.invalid/brain' }));
-    const refusal = await createBackup({ output: join(temporary, 'pg.gbrain-backup'), root }).then(() => null, (error: Error) => error as Error & { reason?: string });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://user-example@db.example.invalid/brain' }));
+    const refusal = await createBackup({ output: join(temporary, 'pg.tenxbrain-backup'), root }).then(() => null, (error: Error) => error as Error & { reason?: string });
     expect(refusal?.reason).toBe('pglite_required');
     expect(refusal?.message).toContain('pg_dump');
   });
 
   (HAVE_ADDON ? test : test.skip)('Rust: the restore rotates the store brain id, names both ids, and the closed store carries the new one', async () => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const root = join(temporary, 'rust-home');
     makeHome(root);
     await seedBrain(addon, root);
-    const archive = `${root}.gbrain-backup`;
+    const archive = `${root}.tenxbrain-backup`;
     const created = await createBackup({ output: archive, root, addon });
     const archived = (created.manifest as Record<string, any>).store.brain_id as string;
     const into = join(temporary, 'rust-restored');

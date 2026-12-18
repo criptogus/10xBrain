@@ -31,8 +31,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  root = tempDir('gbrain-configured-root-');
-  outside = tempDir('gbrain-configured-outside-');
+  root = tempDir('tenxbrain-configured-root-');
+  outside = tempDir('tenxbrain-configured-outside-');
   writeFileSync(join(root, 'canonical.md'), '# canonical\n');
   writeFileSync(join(outside, 'outside.md'), '# outside\n');
   await engine.setConfig('import.require_configured_root', 'true');
@@ -69,7 +69,7 @@ describe('configuredRootImportError', () => {
   });
 
   test('refuses a sibling whose name merely shares the root prefix', () => {
-    const parent = tempDir('gbrain-prefix-parent-');
+    const parent = tempDir('tenxbrain-prefix-parent-');
     const admitted = join(parent, 'brain');
     const sibling = join(parent, 'brain-copy');
     mkdirSync(admitted);
@@ -78,7 +78,7 @@ describe('configuredRootImportError', () => {
   });
 
   test('treats a symlink and its canonical target as the same root', () => {
-    const parent = tempDir('gbrain-root-link-');
+    const parent = tempDir('tenxbrain-root-link-');
     const link = join(parent, 'brain-link');
     symlinkSync(root, link);
     expect(configuredRootImportError(root, [link])).toBeNull();
@@ -88,14 +88,14 @@ describe('configuredRootImportError', () => {
 
 describe('destination-scoped configured roots', () => {
   test('default includes its local path and the legacy sync root', async () => {
-    const legacy = tempDir('gbrain-legacy-root-');
+    const legacy = tempDir('tenxbrain-legacy-root-');
     await engine.setConfig('sync.repo_path', legacy);
     expect(await listConfiguredRoots(engine, 'default')).toEqual([root, legacy]);
   });
 
   test('a side destination includes only its own local path', async () => {
-    const sideRoot = tempDir('gbrain-side-root-');
-    await engine.setConfig('sync.repo_path', tempDir('gbrain-legacy-root-'));
+    const sideRoot = tempDir('tenxbrain-side-root-');
+    await engine.setConfig('sync.repo_path', tempDir('tenxbrain-legacy-root-'));
     await engine.executeRaw(
       'INSERT INTO sources (id, name, local_path) VALUES ($1, $1, $2)',
       ['side', sideRoot],
@@ -164,7 +164,7 @@ describe('runImport configured-root admission', () => {
   });
 
   test('one source root cannot launder content into another destination', async () => {
-    const sideRoot = tempDir('gbrain-side-import-');
+    const sideRoot = tempDir('tenxbrain-side-import-');
     writeFileSync(join(sideRoot, 'side.md'), '# side\n');
     await engine.executeRaw(
       'INSERT INTO sources (id, name, local_path) VALUES ($1, $1, $2)',

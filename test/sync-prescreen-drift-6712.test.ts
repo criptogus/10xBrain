@@ -195,7 +195,7 @@ for (const databaseUrl of process.env.DATABASE_URL ? [undefined, process.env.DAT
     await engine.setConfig('sync.write_through', 'false');
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
     await databaseOnlyEdit(engine, ctx, 'notes/a', 'The database-only edit of notes/a.');
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  keep_db:\n    - notes/\n'); commit(root, 'keep_db');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  keep_db:\n    - notes/\n'); commit(root, 'keep_db');
     rewriteHistory(root);
     const walk = await performManagedSync(engine, OPTS);
     expect(heldOf(walk)).toEqual([]);
@@ -217,7 +217,7 @@ for (const databaseUrl of process.env.DATABASE_URL ? [undefined, process.env.DAT
       await databaseOnlyEdit(engine, ctx, slug, `The database-only edit of ${slug}.`);
       writeFileSync(join(root, `${slug}.md`), note(slug, `A committed edit of ${slug}.`));
     }
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  keep_db:\n    - notes/\n'); commit(root, 'keep_db and file edits');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  keep_db:\n    - notes/\n'); commit(root, 'keep_db and file edits');
     // Two outstanding requests per writer: the pass's third keep_db admission is refused queue_capacity while the first two are in flight.
     await engine.setConfig('persistence.limits.principal_outstanding', '2');
     const incarnation = await incarnationOf(engine);

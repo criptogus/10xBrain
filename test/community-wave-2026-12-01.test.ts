@@ -52,7 +52,7 @@ beforeEach(async () => {
 
 describe('#10820 / #10823 — Hermes oversized store surfaces in conversation archive', () => {
   test('surfaces the 512 MiB cap error in archive run errors instead of reporting no readable sessions', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-wave-hermes-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-wave-hermes-'));
     try {
       const dbPath = join(dir, 'state.db');
       const fd = openSync(dbPath, 'w');
@@ -86,7 +86,7 @@ describe('#10820 / #10823 — Hermes oversized store surfaces in conversation ar
   });
 
   test('multi-file harnesses still skip a corrupt file rather than failing the reader', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-wave-claude-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-wave-claude-'));
     try {
       const badPath = join(dir, 'corrupt.jsonl');
       writeFileSync(badPath, '{not json\n');
@@ -102,7 +102,7 @@ describe('#10820 / #10823 — Hermes oversized store surfaces in conversation ar
   });
 
   test('isolates a malformed Hermes session so both earlier and later valid sessions archive while surfacing the error', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-wave-hermes-partial-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-wave-hermes-partial-'));
     try {
       const dbPath = join(dir, 'state.db');
       const db = new Database(dbPath);
@@ -142,8 +142,8 @@ describe('#10820 / #10823 — Hermes oversized store surfaces in conversation ar
   });
 
   test('surfaces Hermes sessions schema failure as a reader error while treating genuinely empty store as ok', async () => {
-    const badDir = mkdtempSync(join(tmpdir(), 'gbrain-wave-hermes-schema-'));
-    const emptyDir = mkdtempSync(join(tmpdir(), 'gbrain-wave-hermes-empty-'));
+    const badDir = mkdtempSync(join(tmpdir(), 'tenxbrain-wave-hermes-schema-'));
+    const emptyDir = mkdtempSync(join(tmpdir(), 'tenxbrain-wave-hermes-empty-'));
     try {
       const badDb = new Database(join(badDir, 'state.db'));
       badDb.exec('CREATE TABLE unrelated (id TEXT)');
@@ -180,8 +180,8 @@ describe('#10820 / #10823 — Hermes oversized store surfaces in conversation ar
   });
 
   test('preserves run-scoped EMFILE errors while keeping item-scoped Hermes errors isolated from sibling harnesses', async () => {
-    const hermesDir = mkdtempSync(join(tmpdir(), 'gbrain-wave-hermes-scope-'));
-    const claudeDir = mkdtempSync(join(tmpdir(), 'gbrain-wave-claude-ok-'));
+    const hermesDir = mkdtempSync(join(tmpdir(), 'tenxbrain-wave-hermes-scope-'));
+    const claudeDir = mkdtempSync(join(tmpdir(), 'tenxbrain-wave-claude-ok-'));
     const origParse = hermesAdapter.parse;
     try {
       const db = new Database(join(hermesDir, 'state.db'));

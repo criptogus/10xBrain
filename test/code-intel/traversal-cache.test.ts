@@ -387,7 +387,7 @@ describe('W3b: code_traversal_cache_clear operation (#12123)', () => {
           remote: true,
           transport: 'stdio',
           sourceId: sentinel,
-          explicitReadBinding: { sourceId: sentinel, via: 'GBRAIN_SOURCE', sourceIds: ['default'], optedOut: [] },
+          explicitReadBinding: { sourceId: sentinel, via: 'TENX_SOURCE', sourceIds: ['default'], optedOut: [] },
         },
       );
       expect(stdioSentinel.isError).toBe(true);
@@ -481,7 +481,7 @@ describe('W3b: code_traversal_cache_clear operation (#12123)', () => {
       remote: true,
       transport: 'stdio' as const,
       sourceId: 'willow',
-      explicitReadBinding: { sourceId: 'willow', via: 'GBRAIN_SOURCE' as const, sourceIds: ['willow'], optedOut: [] },
+      explicitReadBinding: { sourceId: 'willow', via: 'TENX_SOURCE' as const, sourceIds: ['willow'], optedOut: [] },
     };
     const boundAllPreview = await dispatchToolCall(engine, 'code_traversal_cache_clear', { all_sources: true, dry_run: true }, boundOpts);
     expect(boundAllPreview.isError).not.toBe(true);

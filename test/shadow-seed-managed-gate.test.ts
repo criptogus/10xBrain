@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow seed` on a brain that uses managed storage (src/shadow/managed-gate.ts).
+ * `tenxbrain engine shadow seed` on a brain that uses managed storage (src/shadow/managed-gate.ts).
  *
  * Protects: shadow mode seeds managed brains too; only the swap refuses them. `seed` and `seed --json` on a managed
  * brain exit 0, copy the rows, print "this brain cannot swap while it uses managed storage", and record
@@ -11,7 +11,7 @@
  * Regression it catches: a seed that refuses over the storage mode, drops the record, or writes to the primary.
  * Not covered elsewhere: test/shadow-seed.test.ts seeds an unmanaged brain; the Postgres twin is test/e2e/shadow-seed-managed-gate.test.ts.
  *
- * Needs the addon `bun run rust:build` writes and skips without it (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error).
+ * Needs the addon `bun run rust:build` writes and skips without it (TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error).
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -31,10 +31,10 @@ import { withEnv } from './helpers/with-env.ts';
 import { fillSeedFixture } from './helpers/shadow-seed-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -52,12 +52,12 @@ beforeAll(async () => {
   primary = new PGLiteEngine();
   await primary.connect({});
   await primary.initSchema();
-  if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
 });
 afterAll(async () => { await primary.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(primary);
-  contentRoot = mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-content-'));
+  contentRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-content-'));
   homes.push(contentRoot);
   mkdirSync(join(contentRoot, 'people'), { recursive: true });
   writeFileSync(join(contentRoot, 'people', 'a.md'), '# a\n');
@@ -67,15 +67,15 @@ afterEach(() => { for (const h of homes.splice(0)) rmSync(h, { recursive: true, 
 
 interface Run { code: number; out: string[]; err: string[]; dir: string; home: string; text: string }
 
-/** Runs `gbrain engine shadow <args>` in a fresh home against `engine` (kept connected after the command). */
+/** Runs `tenxbrain engine shadow <args>` in a fresh home against `engine` (kept connected after the command). */
 async function shadow(args: string[], engine: BrainEngine | (() => Promise<BrainEngine>) = primary, home?: string): Promise<Run> {
-  const h = home ?? mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-gate-'));
+  const h = home ?? mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-gate-'));
   if (!home) homes.push(h);
   const config = { engine: 'pglite' as const, database_path: join(h, 'brain.pglite') };
   const out: string[] = [];
   const err: string[] = [];
   const kept = typeof engine === 'function' ? engine : async () => Object.create(engine, { disconnect: { value: async () => undefined } }) as BrainEngine;
-  const dir = await withEnv({ GBRAIN_HOME: h }, async () => {
+  const dir = await withEnv({ TENX_HOME: h }, async () => {
     const d = shadowDirFor(shadowBrainKey(config)!);
     await runEngineShadow(args, {
       config: () => config, out: l => out.push(l), err: l => err.push(l), now: () => NOW,
@@ -116,7 +116,7 @@ describe('engine shadow seed on a managed-storage brain', () => {
     await primary.executeRaw(MANAGED);
     const r = await shadow(['seed']);
     expect(r.code).toBe(0);
-    const [status, reportMd] = await withEnv({ GBRAIN_HOME: r.home }, async () => {
+    const [status, reportMd] = await withEnv({ TENX_HOME: r.home }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(r.home, 'brain.pglite') };
       const st: string[] = [];
       await runEngineShadow(['status', '--json'], { config: () => config, out: l => st.push(l), err: () => undefined });
@@ -160,7 +160,7 @@ describe('a brain whose storage mode cannot be read does not block the seed', ()
 
   withAddon('a busy PGLite brain: seed proceeds and records null with pglite_busy', async () => {
     await fillSeedFixture(primary);
-    const busy = Object.assign(new Error('A running gbrain holds the PGLite lock.'), { code: 'pglite_busy' });
+    const busy = Object.assign(new Error('A running tenxbrain holds the PGLite lock.'), { code: 'pglite_busy' });
     const r = await shadow(['seed'], readFailing(async () => { throw busy; }));
     expect(r.code, r.text).toBe(0);
     expect(r.text).not.toContain('engine_swap_refused');
@@ -200,7 +200,7 @@ describe('a brain whose storage mode cannot be read does not block the seed', ()
     const busy = await shadow(['seed'], async () => { throw Object.assign(new Error('held'), { code: 'pglite_busy' }); });
     expect(busy.code).toBe(1);
     expect(busy.err.join('\n')).toContain('(pglite_busy)');
-    expect(busy.err.join('\n')).toContain('Stop `gbrain serve`');
+    expect(busy.err.join('\n')).toContain('Stop `tenxbrain serve`');
     expect(existsSync(busy.dir)).toBe(false);
   });
 
@@ -217,11 +217,11 @@ describe('engine shadow seed opens the configured brain without writing to it', 
   let home: string;
   let config: { engine: 'pglite'; database_path: string };
   beforeAll(async () => {
-    // A real PGLite brain on disk, found the way `seed` finds it: through the config file under GBRAIN_HOME (no injected engine).
-    home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-open-'));
+    // A real PGLite brain on disk, found the way `seed` finds it: through the config file under TENX_HOME (no injected engine).
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-open-'));
     config = { engine: 'pglite', database_path: join(home, 'brain.pglite') };
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
     const fresh = new PGLiteEngine();
     await fresh.connect(config);
     await fresh.initSchema();
@@ -245,8 +245,8 @@ describe('engine shadow seed opens the configured brain without writing to it', 
     // Registering a source is allowed only while the brain is unmanaged.
     await onBrain(e => e.executeRaw(`INSERT INTO sources(id,name,local_path,config) VALUES('checkout','checkout',$1,'{}') ON CONFLICT (id) DO UPDATE SET local_path=EXCLUDED.local_path`, [contentRoot]));
     await onBrain(e => e.executeRaw(MANAGED));
-    const markers = [join(contentRoot, '.gbrain-managed'), join(config.database_path, '.gbrain-managed')];
-    const registry = join(home, '.gbrain', 'persistence');
+    const markers = [join(contentRoot, '.tenxbrain-managed'), join(config.database_path, '.tenxbrain-managed')];
+    const registry = join(home, '.tenxbrain', 'persistence');
     for (const m of markers) rmSync(m, { force: true });
     rmSync(registry, { recursive: true, force: true });
     const watched = async () => ({
@@ -261,7 +261,7 @@ describe('engine shadow seed opens the configured brain without writing to it', 
 
     const out: string[] = [];
     const err: string[] = [];
-    const code = await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () =>
+    const code = await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () =>
       runEngineShadow(['seed'], { out: l => out.push(l), err: l => err.push(l), now: () => NOW, loadAddon: async () => ({ ok: true as const, addon }) }));
     expect(code, [...out, ...err].join('\n')).toBe(0);
     expect(out).toContain(`  storage: ${LINE}`);
@@ -286,7 +286,7 @@ describe('engine shadow seed opens the configured brain without writing to it', 
     const err: string[] = [];
     try {
       let storeDir = '';
-      const code = await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => {
+      const code = await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => {
         storeDir = shadowDirFor(shadowBrainKey(config)!);
         rmSync(storeDir, { recursive: true, force: true }); // the test above already seeded this brain
         return runEngineShadow(['seed'], { out: l => out.push(l), err: l => err.push(l), now: () => NOW, loadAddon: async () => ({ ok: true as const, addon }) });
@@ -314,7 +314,7 @@ describe('engine shadow seed opens the configured brain without writing to it', 
     const err: string[] = [];
     let held = true;
     try {
-      const seeding = withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => {
+      const seeding = withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => {
         rmSync(shadowDirFor(shadowBrainKey(config)!), { recursive: true, force: true }); // the tests above already seeded this brain
         return runEngineShadow(['seed'], { out: l => out.push(l), err: l => err.push(l), now: () => NOW, loadAddon: async () => ({ ok: true as const, addon }) });
       });

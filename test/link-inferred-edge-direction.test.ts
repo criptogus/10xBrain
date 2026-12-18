@@ -727,8 +727,8 @@ describe('inferred link edge direction and type — person works at fund that in
       expect(edges).toContain(`${ALICE} --works_at-> companies/fund-two`);
     });
 
-    test('typed NER skips non-regex rules on gbrain-base and enforces page_type + target_type on company-brain', async () => {
-      await engine.setConfig('schema_pack', 'gbrain-base');
+    test('typed NER skips non-regex rules on tenxbrain-base and enforces page_type + target_type on company-brain', async () => {
+      await engine.setConfig('schema_pack', 'tenxbrain-base');
       _resetPackCacheForTests();
       try {
         await engine.putPage(ALICE, { type: 'person', title: 'Alice Example', compiled_truth: 'Engineer.', timeline: '', frontmatter: {} });
@@ -778,7 +778,7 @@ describe('inferred link edge direction and type — person works at fund that in
         expect(cbEdges).not.toContain(`${ALICE} --competes_with-> ${ACME}`);
         expect(cbEdges).not.toContain(`meetings/q1-sync-example --attended-> ${ALICE}`);
       } finally {
-        await engine.setConfig('schema_pack', 'gbrain-base-v2');
+        await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
         _resetPackCacheForTests();
       }
     });
@@ -851,7 +851,7 @@ describe('inferred link edge direction and type — person works at fund that in
         expect(edges).toContain(`customers/orbit-example --champion-> ${ALICE}`);
         expect(edges).toContain(`competitors/rival-example --competes_with-> ${ACME}`);
       } finally {
-        await engine.setConfig('schema_pack', 'gbrain-base-v2');
+        await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
         _resetPackCacheForTests();
       }
     });

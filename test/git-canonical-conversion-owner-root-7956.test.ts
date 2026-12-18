@@ -68,7 +68,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7956: owner, root 
         await expect(planGitConversion(engine, 'default')).rejects.toMatchObject({ code: 'source_root_unreadable' });
         const refused = await cli(engine, preview);
         expect(refused).toMatchObject({ status: 'refused', code: 'source_root_unreadable', reason, retryable: false,
-          fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'] } });
+          fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'] } });
         expect(String(refused.message)).toContain(root);
         expect(await isStrict(engine)).toBe(false);
       } finally { rmSync(root, { recursive: true, force: true }); mkdirSync(root, { recursive: true }); }
@@ -92,7 +92,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7956: owner, root 
   for (const [name, sql, reason] of unowned) {
     // Value: protects=the owner gate runs before the checkout check with the context's own conditions, so a checkout-less root on a source this host may not sync is refused as unowned, not as missing a checkout (whose fix is git init there); fails_when=the checkout check gates on a narrower predicate than resolveManagedSyncContext; why_new=no test set an unowned binding over a checkout-less root; seam=none; no_claim=the owner_unavailable message itself
     test(`${name} over a checkout-less root refuses owner_unavailable, not git_checkout_required`, () => managedBrain(async ({ engine }) => {
-      await engine.transaction(async tx => { await tx.executeRaw("SELECT set_config('gbrain.topology_change', 'on', true)"); await tx.executeRaw(sql); });
+      await engine.transaction(async tx => { await tx.executeRaw("SELECT set_config('tenxbrain.topology_change', 'on', true)"); await tx.executeRaw(sql); });
       expect(await cli(engine, preview)).toMatchObject({ status: 'refused', code: 'owner_unavailable', ...(reason ? { reason } : {}) });
       expect(await isStrict(engine)).toBe(false);
     }, { databaseUrl, setup: plain }), 120_000);

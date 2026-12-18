@@ -4,7 +4,7 @@
  * plus strict #11257 [0, 4096) prefix & OpenClaw size-cap invariants.
  *
  * Every test executes the actual embedded code blocks from the skill/companion Markdown
- * files or GBrain's live skill loaders — never hand-copied clones.
+ * files or TenxBrain's live skill loaders — never hand-copied clones.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -34,7 +34,7 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { submitSharedSkillMutation } from '../src/core/shared-skills/publication.ts';
 import { getSharedSkillPolicy, setSharedSkillPolicy } from '../src/core/shared-skills/policy.ts';
 import { getLegacySharedSkill } from '../src/core/shared-skills/compatibility.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import type { OperationContext } from '../src/core/operations.ts';
 import { runCli } from './helpers/cli-spawn.ts';
@@ -105,20 +105,20 @@ function gitUser(repo: string): void {
   git(repo, 'config', 'user.name', 't');
 }
 
-function makeFakeBrainifyGbrain(dir: string, repoByHome: Record<string, string>): string {
+function makeFakeBrainifytenxbrain(dir: string, repoByHome: Record<string, string>): string {
   const bin = join(dir, 'bin');
   mkdirSync(bin, { recursive: true });
   const cases = Object.entries(repoByHome)
     .map(([home, repo]) => `      "${home}") printf '%s\\n' "${repo}" ;;`)
     .join('\n');
-  const shim = join(bin, 'gbrain');
+  const shim = join(bin, 'tenxbrain');
   writeFileSync(
     shim,
     [
       '#!/usr/bin/env bash',
       'set -euo pipefail',
       'if [ "$1" = "config" ] && [ "$2" = "get" ] && [ "$3" = "sync.repo_path" ]; then',
-      '  case "${GBRAIN_HOME:-}" in',
+      '  case "${TENX_HOME:-}" in',
       cases,
       '    *) exit 1 ;;',
       '  esac',
@@ -131,15 +131,15 @@ function makeFakeBrainifyGbrain(dir: string, repoByHome: Record<string, string>)
   return `${bin}:${process.env.PATH ?? '/usr/bin:/bin'}`;
 }
 
-function setupWebhookRunner(fakeGbrainScript: string, extraEnv: Record<string, string> = {}) {
-  const dir = makeTmp('gbrain-6161-runner-');
+function setupWebhookRunner(faketenxbrainScript: string, extraEnv: Record<string, string> = {}) {
+  const dir = makeTmp('tenxbrain-6161-runner-');
   const bin = join(dir, 'bin');
   const state = join(dir, 'state');
   mkdirSync(bin, { recursive: true });
   mkdirSync(state, { recursive: true });
-  const gbrainBin = join(bin, 'gbrain');
-  writeFileSync(gbrainBin, fakeGbrainScript);
-  chmodSync(gbrainBin, 0o755);
+  const tenxbrainBin = join(bin, 'tenxbrain');
+  writeFileSync(tenxbrainBin, faketenxbrainScript);
+  chmodSync(tenxbrainBin, 0o755);
   const coreSrc = fenceContaining('skills/webhook-transforms/hardening.md', 'export function safeHttpUrl');
   const runnerSrc = fenceContaining('skills/webhook-transforms/RUNNER.md', 'export function createServer');
   writeFile(dir, 'transforms/core.mjs', coreSrc + '\n');
@@ -167,7 +167,7 @@ function runNode(runnerPath: string, code: string, env: Record<string, string>) 
 
 describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
   function setupPurgeFixture() {
-    const dir = makeTmp('gbrain-6161-purge-');
+    const dir = makeTmp('tenxbrain-6161-purge-');
     const personal = join(dir, 'personal');
     const personalRemote = join(dir, 'personal-remote.git');
     const personalHome = join(dir, 'personal-home');
@@ -198,7 +198,7 @@ describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
     git(dir, 'clone', '-q', sharedRemote, sharedCheckout);
     gitUser(sharedCheckout);
 
-    const pathEnv = makeFakeBrainifyGbrain(dir, { [personalHome]: personal, [teamHome]: sharedCheckout });
+    const pathEnv = makeFakeBrainifytenxbrain(dir, { [personalHome]: personal, [teamHome]: sharedCheckout });
     const fakeFilterRepo = join(dir, 'bin', 'git-filter-repo');
     writeFileSync(fakeFilterRepo, '#!/usr/bin/env bash\nexit 0\n');
     chmodSync(fakeFilterRepo, 0o755);
@@ -211,7 +211,7 @@ describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
 
     const setupRun = bash(setupBlock, dir, {
       PATH: pathEnv,
-      GBRAIN_HOME: personalHome,
+      TENX_HOME: personalHome,
       MODE: 'remediate-existing',
       TEAM_BRAIN_HOME: teamHome,
     });
@@ -221,18 +221,18 @@ describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
       bash(
         'set -euo pipefail\nsource "$BRAINIFY_RUN_ENV"\nprintf "people/alice-example.md\\n" > "$SCOPE_FILE"',
         dir,
-        { PATH: pathEnv, GBRAIN_HOME: personalHome, BRAINIFY_RUN_ENV: runEnv },
+        { PATH: pathEnv, TENX_HOME: personalHome, BRAINIFY_RUN_ENV: runEnv },
       ).status,
     ).toBe(0);
-    expect(bash(stageBlock, sharedCheckout, { PATH: pathEnv, GBRAIN_HOME: personalHome, BRAINIFY_RUN_ENV: runEnv }).status).toBe(0);
-    expect(bash(hashBlock, sharedCheckout, { PATH: pathEnv, GBRAIN_HOME: personalHome, BRAINIFY_RUN_ENV: runEnv }).status).toBe(0);
+    expect(bash(stageBlock, sharedCheckout, { PATH: pathEnv, TENX_HOME: personalHome, BRAINIFY_RUN_ENV: runEnv }).status).toBe(0);
+    expect(bash(hashBlock, sharedCheckout, { PATH: pathEnv, TENX_HOME: personalHome, BRAINIFY_RUN_ENV: runEnv }).status).toBe(0);
 
     return { dir, personal, personalRemote, personalHome, sharedRemote, seed, sharedCheckout, pathEnv, runEnv, step1, step3 };
   }
 
   test('1 (Critical): rejects pushInsteadOf and separate remote.origin.pushurl before pushing', () => {
     const f = setupPurgeFixture();
-    const s1 = bash(f.step1, f.dir, { PATH: f.pathEnv, GBRAIN_HOME: f.personalHome, BRAINIFY_RUN_ENV: f.runEnv });
+    const s1 = bash(f.step1, f.dir, { PATH: f.pathEnv, TENX_HOME: f.personalHome, BRAINIFY_RUN_ENV: f.runEnv });
     expect(s1.status).toBe(0);
     const purgeRunEnv = s1.stdout.match(/PURGE_RUN_ENV=(\S+)/)![1]!;
     const runId = s1.stdout.match(/EXPECTED_RUN_ID=(\S+)/)![1]!;
@@ -274,7 +274,7 @@ describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
     // C. Step 1 itself MUST also reject pushInsteadOf before Step 2 card
     const s1Evil = bash(f.step1, f.dir, {
       PATH: f.pathEnv,
-      GBRAIN_HOME: f.personalHome,
+      TENX_HOME: f.personalHome,
       BRAINIFY_RUN_ENV: f.runEnv,
       GIT_CONFIG_GLOBAL: globalCfg,
     });
@@ -292,7 +292,7 @@ describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
     expect(step3).toContain('cat-file');
     const py = extractPythonHeredoc(step3);
 
-    const dir = makeTmp('gbrain-6161-head-verify-');
+    const dir = makeTmp('tenxbrain-6161-head-verify-');
     const repo = join(dir, 'repo');
     git(dir, 'init', '-q', '-b', 'main', repo);
     gitUser(repo);
@@ -343,7 +343,7 @@ describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
     ]) {
       const r = bash(f.step1, f.dir, {
         PATH: f.pathEnv,
-        GBRAIN_HOME: f.personalHome,
+        TENX_HOME: f.personalHome,
         BRAINIFY_RUN_ENV: f.runEnv,
         SHARED_REPO_URL: badUrl,
       });
@@ -359,7 +359,7 @@ describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
     expect(card).toMatch(/new (branch\/tag\/ref|ref) creation|newly created refs/i);
     expect(card).toContain('WRITE_FREEZE_CONFIRMED=1');
 
-    const s1 = bash(f.step1, f.dir, { PATH: f.pathEnv, GBRAIN_HOME: f.personalHome, BRAINIFY_RUN_ENV: f.runEnv });
+    const s1 = bash(f.step1, f.dir, { PATH: f.pathEnv, TENX_HOME: f.personalHome, BRAINIFY_RUN_ENV: f.runEnv });
     expect(s1.status).toBe(0);
     const purgeRunEnv = s1.stdout.match(/PURGE_RUN_ENV=(\S+)/)![1]!;
     const runId = s1.stdout.match(/EXPECTED_RUN_ID=(\S+)/)![1]!;
@@ -391,7 +391,7 @@ describe('Findings 1–4: company-brainify/HISTORY-PURGE.md', () => {
 
 describe('Findings 5–9: webhook-transforms/RUNNER.md & hardening.md', () => {
   test('5 (High): live server automatically schedules reconciler so pending timeline/sync completes without manual --reconcile', async () => {
-    const dir = makeTmp('gbrain-6161-live-rec-');
+    const dir = makeTmp('tenxbrain-6161-live-rec-');
     const syncGate = join(dir, 'allow-sync');
     const h = setupWebhookRunner(
       `#!/usr/bin/env bash
@@ -474,8 +474,8 @@ exit 0
     }
   });
 
-  test('6 (High): initial gbrain put passes deterministic RFC 4122 --request-id; crash replay preserves intervening human edit on real PGLite gbrain', async () => {
-    const dir = makeTmp('gbrain-6161-put-id-');
+  test('6 (High): initial tenxbrain put passes deterministic RFC 4122 --request-id; crash replay preserves intervening human edit on real PGLite tenxbrain', async () => {
+    const dir = makeTmp('tenxbrain-6161-put-id-');
     const logFile = join(dir, 'calls.log');
     const h = setupWebhookRunner(`#!/usr/bin/env bash
 set -euo pipefail
@@ -520,9 +520,9 @@ exit 0
 
     // Real PGLite proof: initial put with extracted putReqId -> intervening human edit -> replay put with SAME putReqId
     // MUST return idempotently WITHOUT overwriting the human edit!
-    const brainHome = makeTmp('gbrain-6161-pglite-');
+    const brainHome = makeTmp('tenxbrain-6161-pglite-');
     const initRes = await runCli(['init', '--pglite', '--no-embedding', '--non-interactive'], {
-      env: { HOME: brainHome, GBRAIN_HOME: brainHome },
+      env: { HOME: brainHome, TENX_HOME: brainHome },
       cwd: brainHome,
     });
     expect(initRes.exitCode).toBe(0);
@@ -534,45 +534,45 @@ exit 0
     const f2 = writeFile(brainHome, 'w2.md', humanEditMd);
 
     const p1 = await runCli(['put', slug, '--file', f1, '--content-origin', 'tool_output', '--request-id', m1![1]!, '--json'], {
-      env: { HOME: brainHome, GBRAIN_HOME: brainHome },
+      env: { HOME: brainHome, TENX_HOME: brainHome },
       cwd: brainHome,
     });
     expect(p1.exitCode).toBe(0);
 
     // Intervening human edit (read current revision, then save edit)
     const g1 = await runCli(['get', slug, '--json'], {
-      env: { HOME: brainHome, GBRAIN_HOME: brainHome },
+      env: { HOME: brainHome, TENX_HOME: brainHome },
       cwd: brainHome,
     });
     expect(g1.exitCode).toBe(0);
     const rev1 = (JSON.parse(g1.stdout) as { revision: string }).revision;
     const pHuman = await runCli(['put', slug, '--file', f2, '--content-origin', 'user_said', '--expected-revision', rev1, '--json'], {
-      env: { HOME: brainHome, GBRAIN_HOME: brainHome },
+      env: { HOME: brainHome, TENX_HOME: brainHome },
       cwd: brainHome,
     });
     expect(pHuman.exitCode).toBe(0);
 
     // Replay crashed webhook put with the EXACT SAME deterministic --request-id
     const pReplay = await runCli(['put', slug, '--file', f1, '--content-origin', 'tool_output', '--request-id', m1![1]!, '--json'], {
-      env: { HOME: brainHome, GBRAIN_HOME: brainHome },
+      env: { HOME: brainHome, TENX_HOME: brainHome },
       cwd: brainHome,
     });
     expect(pReplay.exitCode).toBe(0);
 
     const gAfter = await runCli(['get', slug, '--json'], {
-      env: { HOME: brainHome, GBRAIN_HOME: brainHome },
+      env: { HOME: brainHome, TENX_HOME: brainHome },
       cwd: brainHome,
     });
     expect(gAfter.exitCode).toBe(0);
     expect(gAfter.stdout).toContain('Human editorial note MUST survive replay.');
   });
 
-  test('7 (High): moves GBrain subprocesses off Node HTTP event loop with bounded concurrency (zero execFileSync/Atomics.wait)', () => {
+  test('7 (High): moves TenxBrain subprocesses off Node HTTP event loop with bounded concurrency (zero execFileSync/Atomics.wait)', () => {
     const runnerSrc = fenceContaining('skills/webhook-transforms/RUNNER.md', 'export function createServer');
     expect(runnerSrc).not.toContain('execFileSync');
     expect(runnerSrc).not.toContain('Atomics.wait');
 
-    const dir = makeTmp('gbrain-6161-conc-');
+    const dir = makeTmp('tenxbrain-6161-conc-');
     const concDir = join(dir, 'active');
     const maxFile = join(dir, 'max-active');
     mkdirSync(concDir, { recursive: true });
@@ -633,7 +633,7 @@ exit 0
         }),
       );
       await new Promise((r) => setTimeout(r, 80));
-      // While slow gbrain subprocesses are running, a fast 404 probe MUST complete while 0 slow puts have finished!
+      // While slow tenxbrain subprocesses are running, a fast 404 probe MUST complete while 0 slow puts have finished!
       const fastProbe = await post("/webhooks/nonexistent", null);
       const completedSlowAtFastProbe = completedSlow;
       const results = await Promise.all(slow);
@@ -700,7 +700,7 @@ exit 0
     const hardeningText = readFileSync(join(ROOT, 'skills/webhook-transforms/hardening.md'), 'utf8');
     expect(hardeningText).toMatch(/find\s+[^\n]*dead-letter[^\n]*replay[^\n]*-mtime\s+\+14/);
 
-    const dir = makeTmp('gbrain-6161-replay-clean-');
+    const dir = makeTmp('tenxbrain-6161-replay-clean-');
     const allowCommit = join(dir, 'allow-commit');
     const h = setupWebhookRunner(`#!/usr/bin/env bash
 set -euo pipefail
@@ -741,7 +741,7 @@ exit 0
       const staleReplay = path.join(replayDir, "replay-old-test.json");
       const staleDl = path.join(process.env.WEBHOOK_STATE_DIR, "dead-letter", "dl-old-test.json");
       fs.writeFileSync(staleReplay, '{"markdown":"OLD_PRIVATE_SMS"}');
-      fs.writeFileSync(staleDl, '{"error_code":"gbrain_timeout"}');
+      fs.writeFileSync(staleDl, '{"error_code":"tenxbrain_timeout"}');
       const old = new Date(Date.now() - 20 * 86400 * 1000);
       fs.utimesSync(staleReplay, old, old);
       fs.utimesSync(staleDl, old, old);
@@ -768,7 +768,7 @@ exit 0
   });
 
   test('Round-1 review fixes: archival-time replay retention (old pending never pruned on archival) and one-time legacy JSONL migration', () => {
-    const dir = makeTmp('gbrain-6161-r1-fixes-');
+    const dir = makeTmp('tenxbrain-6161-r1-fixes-');
     const h = setupWebhookRunner(`#!/usr/bin/env bash
 set -euo pipefail
 case "$1" in
@@ -881,7 +881,7 @@ describe('Finding 10: webhook-transforms/SKILL.md hardening_docs reconciliation 
     expect(remoteWtDetail.body).toContain('Authoritative Hardening Doc: hardening.md');
 
     // Path traversal inside hardening_docs MUST fail closed (never leak outside file, never serve unoverridden SKILL.md)
-    const evilRoot = makeTmp('gbrain-6161-hdocs-');
+    const evilRoot = makeTmp('tenxbrain-6161-hdocs-');
     writeFile(evilRoot, 'secret.md', 'TOP_SECRET_OUTSIDE_SKILL\n');
     writeFile(
       evilRoot,
@@ -892,13 +892,13 @@ describe('Finding 10: webhook-transforms/SKILL.md hardening_docs reconciliation 
     expect(() => getSkillDetail(localCtx, evilRoot, 'evil-skill')).toThrow(/invalid hardening_doc path/i);
 
     // Missing declared companion doc MUST fail closed (never serve unoverridden SKILL.md)
-    const missingRoot = makeTmp('gbrain-6161-hdocs-missing-');
+    const missingRoot = makeTmp('tenxbrain-6161-hdocs-missing-');
     writeFile(missingRoot, 'partial-skill/SKILL.md', '---\nname: partial-skill\ndescription: test\nhardening_docs:\n  - hardening.md\n---\n# Conflicting legacy body\n');
     expect(() => getSkillDetail(localCtx, missingRoot, 'partial-skill')).toThrow(/which is missing/i);
     expect(() => getSkillDetail(remoteCtx, missingRoot, 'partial-skill')).toThrow(/which is missing/i);
 
     // Custom host skill with companion doc works locally, but MUST fail closed over remote SKILL.md-only grant (never broaden grant)
-    const customRoot = makeTmp('gbrain-6161-hdocs-custom-');
+    const customRoot = makeTmp('tenxbrain-6161-hdocs-custom-');
     writeFile(customRoot, 'custom-skill/SKILL.md', '---\nname: custom-skill\ndescription: test\nhardening_docs:\n  - hardening.md\n---\n# Custom\n');
     writeFile(customRoot, 'custom-skill/hardening.md', 'PRIVATE_OPERATOR_COMPANION\n');
     const customLocal = getSkillDetail(localCtx, customRoot, 'custom-skill');
@@ -906,7 +906,7 @@ describe('Finding 10: webhook-transforms/SKILL.md hardening_docs reconciliation 
     expect(() => getSkillDetail(remoteCtx, customRoot, 'custom-skill')).toThrow(/not an approved public bundled asset/i);
 
     // In-folder symlink inside hardening_docs resolving outside skill dir MUST fail closed
-    const symRoot = makeTmp('gbrain-6161-hdocs-sym-');
+    const symRoot = makeTmp('tenxbrain-6161-hdocs-sym-');
     writeFile(symRoot, 'outside.md', 'OUTSIDE_SYMLINK_SECRET\n');
     writeFile(symRoot, 'sym-skill/SKILL.md', '---\nname: sym-skill\ndescription: test\nhardening_docs:\n  - hardening.md\n---\n# Sym\n');
     symlinkSync(join(symRoot, 'outside.md'), join(symRoot, 'sym-skill', 'hardening.md'));
@@ -914,19 +914,19 @@ describe('Finding 10: webhook-transforms/SKILL.md hardening_docs reconciliation 
     expect(() => getSkillDetail(remoteCtx, symRoot, 'sym-skill')).toThrow(/resolves outside the skill folder/i);
 
     // Budget cap enforcement: over-budget skill + required hardening_docs MUST fail closed with payload_too_large BEFORE unbounded read
-    const capRoot = makeTmp('gbrain-6161-hdocs-cap-');
+    const capRoot = makeTmp('tenxbrain-6161-hdocs-cap-');
     writeFile(capRoot, 'cap-skill/SKILL.md', '---\nname: cap-skill\ndescription: test\nhardening_docs:\n  - hardening.md\n---\n# Cap\n');
     writeFile(capRoot, 'cap-skill/hardening.md', 'X'.repeat(2000) + '\n');
     expect(() => getSkillDetail(localCtx, capRoot, 'cap-skill', { maxBytes: 512 })).toThrow(/exceeds the 512-byte cap/);
 
     // Pass-3 fix: remote bundled skill whose on-disk hardening.md drifted returns forbidden with actionable sync hint,
     // and an unreadable custom host companion is rejected BEFORE any file read on remote
-    const driftRoot = makeTmp('gbrain-6161-hdocs-drift-');
+    const driftRoot = makeTmp('tenxbrain-6161-hdocs-drift-');
     writeFile(driftRoot, 'webhook-transforms/SKILL.md', readFileSync(join(ROOT, 'skills/webhook-transforms/SKILL.md'), 'utf8'));
     writeFile(driftRoot, 'webhook-transforms/hardening.md', readFileSync(join(ROOT, 'skills/webhook-transforms/hardening.md'), 'utf8') + '\n# drifted\n');
     writeFile(driftRoot, 'webhook-transforms/RUNNER.md', readFileSync(join(ROOT, 'skills/webhook-transforms/RUNNER.md'), 'utf8'));
     expect(() => getSkillDetail(remoteCtx, driftRoot, 'webhook-transforms')).toThrow(/differs from the verified public bundled copy/i);
-    const noReadRoot = makeTmp('gbrain-6161-hdocs-noread-');
+    const noReadRoot = makeTmp('tenxbrain-6161-hdocs-noread-');
     writeFile(noReadRoot, 'custom-noread/SKILL.md', '---\nname: custom-noread\ndescription: test\nhardening_docs:\n  - hardening.md\n---\n# Custom\n');
     const unreadable = writeFile(noReadRoot, 'custom-noread/hardening.md', 'SECRET\n');
     chmodSync(unreadable, 0o000);
@@ -936,10 +936,10 @@ describe('Finding 10: webhook-transforms/SKILL.md hardening_docs reconciliation 
       chmodSync(unreadable, 0o600);
     }
 
-    // CLI gbrain bundled-skill webhook-transforms surfaces authoritative hardening override
-    const home = makeTmp('gbrain-6161-bundled-');
+    // CLI tenxbrain bundled-skill webhook-transforms surfaces authoritative hardening override
+    const home = makeTmp('tenxbrain-6161-bundled-');
     const cliOut = await runCli(['bundled-skill', 'webhook-transforms'], {
-      env: { HOME: home, GBRAIN_HOME: home },
+      env: { HOME: home, TENX_HOME: home },
       cwd: home,
     });
     expect(cliOut.exitCode).toBe(0);
@@ -947,7 +947,7 @@ describe('Finding 10: webhook-transforms/SKILL.md hardening_docs reconciliation 
     expect(cliOut.stdout).toContain('webhook-transforms/hardening.md');
     expect(cliOut.stdout).toContain('webhook-transforms/RUNNER.md');
     const cliJson = await runCli(['bundled-skill', 'webhook-transforms', '--json'], {
-      env: { HOME: home, GBRAIN_HOME: home },
+      env: { HOME: home, TENX_HOME: home },
       cwd: home,
     });
     expect(cliJson.exitCode).toBe(0);
@@ -956,8 +956,8 @@ describe('Finding 10: webhook-transforms/SKILL.md hardening_docs reconciliation 
   });
 
   test('getLegacySharedSkill fails closed when declared hardening_doc is absent/unapproved and inlines it when approved', async () => {
-    const dir = makeTmp('gbrain-6161-legacy-shared-');
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+    const dir = makeTmp('tenxbrain-6161-legacy-shared-');
+    await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const engine = isolated.engine;
       try {
@@ -1020,7 +1020,7 @@ describe('Finding 10: webhook-transforms/SKILL.md hardening_docs reconciliation 
             },
           ],
         });
-        const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: (fn) => engine.transaction((tx) => fn(sqlQueryForEngine(tx))) });
+        const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: (fn) => engine.transaction((tx) => fn(sqlQueryForEngine(tx))) });
         const createdClient = await provider.registerClientManual(`skill-reader-example-${randomUUID()}`, ['client_credentials'], 'read', [], 'default');
         await engine.executeRaw('UPDATE oauth_clients SET allowed_operations=$1::text[] WHERE client_id=$2', [['get_skill', 'get_skill_asset'], createdClient.clientId]);
         const remoteReader: OperationContext = {
@@ -1078,7 +1078,7 @@ describe('Finding 11: article-enrichment/SKILL.md snapshot-self hash & locked co
     const saveBlock = fenceContaining('skills/article-enrichment/SKILL.md', 'flock');
     const savePy = extractPythonHeredoc(saveBlock);
 
-    const dir = makeTmp('gbrain-6161-art-');
+    const dir = makeTmp('tenxbrain-6161-art-');
     const brain = join(dir, 'brain');
     const work = join(dir, 'work');
     const outside = join(dir, 'outside');
@@ -1100,7 +1100,7 @@ describe('Finding 11: article-enrichment/SKILL.md snapshot-self hash & locked co
     const draftPath = writeFile(work, 'draft.md', '---\nneeds_enrichment: false\n---\nEnriched\n');
 
     const rConflict = spawnSync('python3', ['-c', savePy, brain, artFile, draftPath, beforeSha], {
-      env: { ...process.env, GBRAIN_HOME: dir },
+      env: { ...process.env, TENX_HOME: dir },
       encoding: 'utf8',
     });
     expect(rConflict.status).not.toBe(0);
@@ -1111,7 +1111,7 @@ describe('Finding 11: article-enrichment/SKILL.md snapshot-self hash & locked co
     expect(rSnap2.status).toBe(0);
     const sha2 = rSnap2.stdout.trim();
     const rOk = spawnSync('python3', ['-c', savePy, brain, artFile, draftPath, sha2], {
-      env: { ...process.env, GBRAIN_HOME: dir },
+      env: { ...process.env, TENX_HOME: dir },
       encoding: 'utf8',
     });
     expect(rOk.status).toBe(0);
@@ -1123,7 +1123,7 @@ describe('Finding 11: article-enrichment/SKILL.md snapshot-self hash & locked co
     symlinkSync(victim, symArt);
     const victimSha = createHash('sha256').update('DO_NOT_TOUCH\n').digest('hex');
     const rSym = spawnSync('python3', ['-c', savePy, brain, symArt, draftPath, victimSha], {
-      env: { ...process.env, GBRAIN_HOME: dir },
+      env: { ...process.env, TENX_HOME: dir },
       encoding: 'utf8',
     });
     expect(rSym.status).not.toBe(0);
@@ -1135,7 +1135,7 @@ describe('Finding 12: cold-start/hardening.md RDATE recurrence handling', () => 
   test('expands RDATE-only & RRULE+RDATE recurrences (respecting EXDATE) and counts RDATE;VALUE=PERIOD as recurring_skipped_complex', () => {
     const icsBash = fenceContaining('skills/cold-start/hardening.md', 'calendar-selected.jsonl');
     const py = extractPythonHeredoc(icsBash);
-    const dir = makeTmp('gbrain-6161-ics-');
+    const dir = makeTmp('tenxbrain-6161-ics-');
 
     const fmt = (daysAgo: number) => {
       const d = new Date(Date.now() - daysAgo * 86400 * 1000);

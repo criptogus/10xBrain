@@ -3,7 +3,7 @@
  * decides on shared_buffers alone, a refusal reads nothing (no pg_prewarm call,
  * no transaction), a missing extension refuses with its own code, PGLite is
  * refused without a single statement, and the CLI wires it under
- * `gbrain embeddings prewarm`. The real-Postgres path is
+ * `tenxbrain embeddings prewarm`. The real-Postgres path is
  * test/e2e/vector-prewarm-postgres.test.ts.
  */
 import { describe, expect, test } from 'bun:test';
@@ -69,7 +69,7 @@ describe('prewarm fit check', () => {
     expect(env.why).toContain('effective_cache_size');
     expect(env.fix.next).toBe('tell_user_to_run');
     expect(env.fix.argv).toEqual(['psql', '-c', "ALTER SYSTEM SET shared_buffers = '22529MB'"]);
-    expect(env.fix.verify.argv).toEqual(['gbrain', 'embeddings', 'prewarm', '--dry-run', '--json']);
+    expect(env.fix.verify.argv).toEqual(['tenxbrain', 'embeddings', 'prewarm', '--dry-run', '--json']);
   });
 
   test('a missing pg_prewarm extension is refused with its own code and reads nothing', async () => {
@@ -117,13 +117,13 @@ describe('serve.vector_prewarm config merge', () => {
   });
 });
 
-describe('gbrain embeddings prewarm (CLI)', () => {
+describe('tenxbrain embeddings prewarm (CLI)', () => {
   async function cli(args: string[]): Promise<{ code: number; stdout: string }> {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-prewarm-cli-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-prewarm-cli-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
-      const p = Bun.spawn(['bun', '--no-env-file', 'src/cli.ts', 'embeddings', ...args], { cwd: process.cwd(), env: { ...process.env, GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe' });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
+      const p = Bun.spawn(['bun', '--no-env-file', 'src/cli.ts', 'embeddings', ...args], { cwd: process.cwd(), env: { ...process.env, TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '' }, stdout: 'pipe', stderr: 'pipe' });
       const [stdout, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
       return { code, stdout };
     } finally {

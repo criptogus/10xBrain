@@ -8,7 +8,7 @@
  *  - File: $CODEX_HOME/hooks.json. TOP-LEVEL DENY-UNKNOWN-FIELDS: any extra
  *    top-level key makes codex skip the WHOLE file with only a stderr
  *    warning — so ownership rides the one legal metadata slot
- *    (`description`) plus a command-substring token, never a `_gbrain` key.
+ *    (`description`) plus a command-substring token, never a `_tenxbrain` key.
  *  - Schema: {description?, hooks: {SessionEnd: [{matcher?, hooks:
  *    [{type:'command', command:<shell string via $SHELL -lc>, timeout:<sec>,
  *    async?, …}]}]}} — PascalCase event names.
@@ -23,17 +23,17 @@
  *    edit re-hashes.
  *  - SessionEnd handlers are hard-killed at 3s — the command captures stdin
  *    to a temp file and detaches a grandchild (`nohup … &`) that runs the
- *    real `gbrain hook session-end --harness codex`, so ingest time never
- *    races the kill. The detached gbrain has no Codex process above it, so
+ *    real `tenxbrain hook session-end --harness codex`, so ingest time never
+ *    races the kill. The detached tenxbrain has no Codex process above it, so
  *    the command first records its own ancestry (pid and arguments, nearest
  *    first, from /proc or ps) to a 0600 temp file it names in
- *    GBRAIN_HOOK_ANCESTRY; session-speaker.ts reads that to tell a worker
+ *    TENX_HOOK_ANCESTRY; session-speaker.ts reads that to tell a worker
  *    another Codex launched from the owner's session (GST-3216).
- *  - Deliberately NO GBRAIN_SOURCE in the command [OV2]: hooks.json is
+ *  - Deliberately NO TENX_SOURCE in the command [OV2]: hooks.json is
  *    user-global; a baked source would stamp every codex session on the
  *    machine with the last-bootstrapped repo. session-end resolves everything
  *    from the payload (cwd/transcript_path/session_id) at runtime — and it
- *    reads no GBRAIN_SOURCE at all, so the ambient-env tier [EV4] cannot
+ *    reads no TENX_SOURCE at all, so the ambient-env tier [EV4] cannot
  *    misattribute this lane either.
  *  - Index sensitivity (documented residual): the trust key embeds our
  *    group's index in the SessionEnd array. A fresh install APPENDS last; a
@@ -73,15 +73,15 @@ export const CODEX_HOOKS_SPEC_TARGET: HostSpecTarget = {
     'API-error exit + SIGINT, never SIGKILL; rollout flushed before the hook.',
 };
 
-/** Substring that marks a SessionEnd handler as gbrain-owned (the command
+/** Substring that marks a SessionEnd handler as tenxbrain-owned (the command
  * string is the only marker surface deny-unknown-fields leaves us). */
 export const CODEX_HOOK_OWNERSHIP_TOKEN = 'hook session-end --harness codex';
 
-const GBRAIN_DESCRIPTION =
-  'gbrain session-end capture — the SessionEnd entry whose command mentions "gbrain" is managed by `gbrain bootstrap` (re-runs rewrite it; `gbrain bootstrap uninstall` deletes it)';
+const TENX_DESCRIPTION =
+  'tenxbrain session-end capture — the SessionEnd entry whose command mentions "tenxbrain" is managed by `tenxbrain bootstrap` (re-runs rewrite it; `tenxbrain bootstrap uninstall` deletes it)';
 
-const TRUST_BLOCK_BEGIN = '# --- gbrain:codex-hooks-trust (managed block — do not edit; gbrain bootstrap rewrites it) ---';
-const TRUST_BLOCK_END = '# --- /gbrain:codex-hooks-trust ---';
+const TRUST_BLOCK_BEGIN = '# --- tenxbrain:codex-hooks-trust (managed block — do not edit; tenxbrain bootstrap rewrites it) ---';
+const TRUST_BLOCK_END = '# --- /tenxbrain:codex-hooks-trust ---';
 
 /** The hooks.json event key this lane manages — derived from host-specs so
  * the declared event list and the writer can never drift apart. */
@@ -115,25 +115,25 @@ function shellQuote(arg: string): string {
  * non-POSIX shell (fish, csh) where bare `var=value` assignments and `$( )`
  * are syntax errors — so the TOP level is a single `sh -c '<script>' <bin>`
  * invocation and only /bin/sh ever parses the POSIX script. The outer sh's
- * $0 is the gbrain binary (no nested quoting of the path); the grandchild
- * inherits GBRAIN_BIN/GBRAIN_PAYLOAD through the env-prefix assignments.
+ * $0 is the tenxbrain binary (no nested quoting of the path); the grandchild
+ * inherits TENX_BIN/TENX_PAYLOAD through the env-prefix assignments.
  * With `launcher` (src/core/setup/hook-launcher.ts) the outer $0 is the
- * launcher and $1 the binary, so the grandchild starts gbrain from the
+ * launcher and $1 the binary, so the grandchild starts tenxbrain from the
  * launcher's directory instead of the session's.
  */
-export function buildCodexSessionEndCommand(gbrainBin: string, launcher?: string): string {
+export function buildCodexSessionEndCommand(tenxbrainBin: string, launcher?: string): string {
   const record = 't="$(mktemp)"; cat >"$t"; a="$(mktemp)"; (set -f; unset x; p=$PPID; n=0; while [ "$p" -gt 1 ] && [ "$n" -lt 12 ]; do '
     + 'if [ -r "/proc/$p/stat" ]; then s=$(cat "/proc/$p/stat") || break; s=${s##*) }; set -- $s; q=$2; k=p; c=$(od -An -v -tx1 "/proc/$p/cmdline" | tr -d " \\n"); '
     + 'else [ -n "$x" ] || x=$(ps -A -ww -o pid=,ppid=,args=) || break; l=$(printf "%s\\n" "$x" | awk -v p="$p" \'$1 == p { $1 = ""; print; exit }\'); [ -n "$l" ] || break; set -- $l; q=$1; k=s; c=$(printf "%s" "$l" | od -An -v -tx1 | tr -d " \\n"); fi; '
     + 'printf "%s %s %s\\n" "$p" "$k" "$c"; p=${q:-0}; n=$((n+1)); done) >"$a" 2>/dev/null; ';
   const script = launcher
-    ? record + 'GBRAIN_PAYLOAD="$t" GBRAIN_HOOK_ANCESTRY="$a" GBRAIN_HOOK_LAUNCHER="$0" GBRAIN_BIN="$1" nohup sh -c ' +
-      `'"$GBRAIN_HOOK_LAUNCHER" "$GBRAIN_BIN" ${CODEX_HOOK_OWNERSHIP_TOKEN} <"$GBRAIN_PAYLOAD"; rm -f "$GBRAIN_PAYLOAD" "$GBRAIN_HOOK_ANCESTRY"' >/dev/null 2>&1 &`
-    : record + 'GBRAIN_PAYLOAD="$t" GBRAIN_HOOK_ANCESTRY="$a" GBRAIN_BIN="$0" nohup sh -c ' +
-      `'"$GBRAIN_BIN" ${CODEX_HOOK_OWNERSHIP_TOKEN} <"$GBRAIN_PAYLOAD"; rm -f "$GBRAIN_PAYLOAD" "$GBRAIN_HOOK_ANCESTRY"' >/dev/null 2>&1 &`;
+    ? record + 'TENX_PAYLOAD="$t" TENX_HOOK_ANCESTRY="$a" TENX_HOOK_LAUNCHER="$0" TENX_BIN="$1" nohup sh -c ' +
+      `'"$TENX_HOOK_LAUNCHER" "$TENX_BIN" ${CODEX_HOOK_OWNERSHIP_TOKEN} <"$TENX_PAYLOAD"; rm -f "$TENX_PAYLOAD" "$TENX_HOOK_ANCESTRY"' >/dev/null 2>&1 &`
+    : record + 'TENX_PAYLOAD="$t" TENX_HOOK_ANCESTRY="$a" TENX_BIN="$0" nohup sh -c ' +
+      `'"$TENX_BIN" ${CODEX_HOOK_OWNERSHIP_TOKEN} <"$TENX_PAYLOAD"; rm -f "$TENX_PAYLOAD" "$TENX_HOOK_ANCESTRY"' >/dev/null 2>&1 &`;
   // Embed the script into an outer single-quoted argument: ' → '\'' works
   // identically in POSIX shells AND fish (escaped-quote outside quotes).
-  return `sh -c '${script.replace(/'/g, "'\\''")}' ${[...(launcher ? [launcher] : []), gbrainBin].map(shellQuote).join(' ')}`;
+  return `sh -c '${script.replace(/'/g, "'\\''")}' ${[...(launcher ? [launcher] : []), tenxbrainBin].map(shellQuote).join(' ')}`;
 }
 
 /** Compact JSON with recursively-sorted keys — codex's canonical form. */
@@ -172,7 +172,7 @@ interface HooksJson {
   [k: string]: unknown;
 }
 
-/** A bootstrap-lane group: carries the ownership token and is not a `gbrain setup` group (those are owned by hash). */
+/** A bootstrap-lane group: carries the ownership token and is not a `tenxbrain setup` group (those are owned by hash). */
 function isOurGroup(group: { hooks?: Array<{ command?: unknown }> }): boolean {
   return (group.hooks ?? []).some((h) => typeof h.command === 'string' && h.command.includes(CODEX_HOOK_OWNERSHIP_TOKEN) && !h.command.includes(CODEX_SETUP_LANE_TOKEN));
 }
@@ -188,15 +188,15 @@ export interface WriteCodexHooksResult {
 }
 
 /**
- * Write (or rewrite) gbrain's SessionEnd entry + its trust-state entry.
+ * Write (or rewrite) tenxbrain's SessionEnd entry + its trust-state entry.
  * Fail-closed: a hooks.json that exists but does not parse is NEVER touched
  * (codex itself would skip it; overwriting could destroy the user's own
  * hooks), and a foreign [hooks.state] entry for our exact key outside our
  * managed block is a refusal, not an overwrite.
  */
 export function writeCodexHooks(opts: {
-  gbrainBin: string;
-  /** The trusted-directory launcher the capture starts gbrain through (src/core/setup/hook-launcher.ts), never the session's directory (#8428). */
+  tenxbrainBin: string;
+  /** The trusted-directory launcher the capture starts tenxbrain through (src/core/setup/hook-launcher.ts), never the session's directory (#8428). */
   hookLauncher?: string;
   hooksPath?: string;
   configPath?: string;
@@ -219,7 +219,7 @@ export function writeCodexHooks(opts: {
   }
   const hooks = (doc.hooks && typeof doc.hooks === 'object' && !Array.isArray(doc.hooks) ? doc.hooks : {}) as NonNullable<HooksJson['hooks']>;
   const sessionEnd = Array.isArray(hooks[SESSION_END_EVENT]) ? hooks[SESSION_END_EVENT]! : [];
-  const command = buildCodexSessionEndCommand(opts.gbrainBin, opts.hookLauncher);
+  const command = buildCodexSessionEndCommand(opts.tenxbrainBin, opts.hookLauncher);
   const ourGroup = { hooks: [{ type: 'command', command, timeout: SESSION_END_TIMEOUT_SEC }] };
   // Fresh install appends LAST; a re-run replaces our group IN PLACE — a
   // strip-then-append would shift every foreign group sitting after ours
@@ -229,14 +229,14 @@ export function writeCodexHooks(opts: {
   const withoutDupes = sessionEnd.filter((g, i) => i === priorIdx || !isOurGroup(g));
   if (withoutDupes.length !== sessionEnd.length) {
     notes.push(
-      `${sessionEnd.length - withoutDupes.length} duplicate gbrain SessionEnd group(s) dropped — foreign groups after them shift down; re-trust any of your own entries that stop firing.`,
+      `${sessionEnd.length - withoutDupes.length} duplicate tenxbrain SessionEnd group(s) dropped — foreign groups after them shift down; re-trust any of your own entries that stop firing.`,
     );
   }
   const nextSessionEnd = replacedPrior ? withoutDupes.map((g, i) => (i === priorIdx ? ourGroup : g)) : [...withoutDupes, ourGroup];
   const ourGroupIndex = replacedPrior ? priorIdx : nextSessionEnd.length - 1;
   const nextDoc: HooksJson = {
     ...doc,
-    ...(doc.description === undefined ? { description: GBRAIN_DESCRIPTION } : {}),
+    ...(doc.description === undefined ? { description: TENX_DESCRIPTION } : {}),
     hooks: { ...hooks, [SESSION_END_EVENT]: nextSessionEnd },
   };
 
@@ -262,7 +262,7 @@ export function writeCodexHooks(opts: {
   if (remainder.some((l) => headerRe.test(l) && l.includes(trustKey))) {
     return {
       ok: false, hooksPath, configPath, reason: 'foreign_trust_entry',
-      notes: [`${configPath} already defines a [hooks.state] entry for ${trustKey} outside the gbrain-managed block — refusing to double-define it (a hard TOML parse error). Remove that entry and re-run.`],
+      notes: [`${configPath} already defines a [hooks.state] entry for ${trustKey} outside the tenxbrain-managed block — refusing to double-define it (a hard TOML parse error). Remove that entry and re-run.`],
     };
   }
   const block = [
@@ -295,7 +295,7 @@ export function writeCodexHooks(opts: {
   const foreignCount = nextSessionEnd.length - 1;
   if (foreignCount > 0) {
     notes.push(
-      `${foreignCount} foreign SessionEnd group(s) preserved at their original indexes (${replacedPrior ? "gbrain's entry replaced in place" : "gbrain's entry appended last"}) so their trust-state entries never go stale.`,
+      `${foreignCount} foreign SessionEnd group(s) preserved at their original indexes (${replacedPrior ? "tenxbrain's entry replaced in place" : "tenxbrain's entry appended last"}) so their trust-state entries never go stale.`,
     );
   }
   return { ok: true, hooksPath, configPath, trustKey, replacedPrior, notes };
@@ -308,7 +308,7 @@ export interface RemoveCodexHooksResult {
   notes: string[];
 }
 
-/** Strip gbrain's SessionEnd entry + managed trust block. Foreign content
+/** Strip tenxbrain's SessionEnd entry + managed trust block. Foreign content
  * survives byte-for-byte; an unparseable hooks.json is left untouched. */
 export function removeCodexHooks(opts: { hooksPath?: string; configPath?: string } = {}): RemoveCodexHooksResult {
   const hooksPath = opts.hooksPath ?? codexHooksPath();
@@ -333,13 +333,13 @@ export function removeCodexHooks(opts: { hooksPath?: string; configPath?: string
         // non-execution). Say so instead of leaving them to find out.
         if (ourIdx >= 0 && ourIdx < sessionEnd.length - 1) {
           notes.push(
-            `${sessionEnd.length - 1 - ourIdx} of your own SessionEnd group(s) sat after gbrain's — their index just shifted down, so codex will treat their config.toml trust entries as stale. Re-trust them (codex prompts on next run) or update the [hooks.state] indexes.`,
+            `${sessionEnd.length - 1 - ourIdx} of your own SessionEnd group(s) sat after tenxbrain's — their index just shifted down, so codex will treat their config.toml trust entries as stale. Re-trust them (codex prompts on next run) or update the [hooks.state] indexes.`,
           );
         }
       }
       // Same only-if-we-wrote-it discipline as the writer: the description is
       // deleted only when it is byte-identical to ours.
-      if (doc.description === GBRAIN_DESCRIPTION) {
+      if (doc.description === TENX_DESCRIPTION) {
         delete doc.description;
         changed = true;
       }
@@ -348,7 +348,7 @@ export function removeCodexHooks(opts: { hooksPath?: string; configPath?: string
         atomicWriteTextFile(hooksPath, JSON.stringify({ ...doc, hooks }, null, 2) + '\n', { freshMode: 0o600, forceMode: 0o600 });
       }
     } catch {
-      notes.push(`${hooksPath} does not parse — left untouched (nothing gbrain wrote survives a hand-mangled file; remove it manually).`);
+      notes.push(`${hooksPath} does not parse — left untouched (nothing tenxbrain wrote survives a hand-mangled file; remove it manually).`);
     }
   }
 
@@ -364,20 +364,20 @@ export function removeCodexHooks(opts: { hooksPath?: string; configPath?: string
   return { hooksPath, configPath, removed, notes };
 }
 
-// ── `gbrain setup codex` lane: owned by exact hash, never by token ──────────
+// ── `tenxbrain setup codex` lane: owned by exact hash, never by token ──────────
 //
-// Setup's groups carry `GBRAIN_HOOK_LANE=setup` so the bootstrap lane above
+// Setup's groups carry `TENX_HOOK_LANE=setup` so the bootstrap lane above
 // (token-owned) never claims or strips them; setup itself recognizes its
 // groups only by the sha256 fingerprint its connection receipt recorded
 // (src/core/setup/codex.ts), so an edited group is preserved, never removed.
 
-export const CODEX_SETUP_LANE_TOKEN = 'GBRAIN_HOOK_LANE=setup';
-const TURN_RULE_LANE_TOKEN = 'GBRAIN_HOOK_LANE=turn-rule';
-const SKILL_RESOLVER_LANE_TOKEN = 'GBRAIN_HOOK_LANE=skill-resolver';
+export const CODEX_SETUP_LANE_TOKEN = 'TENX_HOOK_LANE=setup';
+const TURN_RULE_LANE_TOKEN = 'TENX_HOOK_LANE=turn-rule';
+const SKILL_RESOLVER_LANE_TOKEN = 'TENX_HOOK_LANE=skill-resolver';
 export const CODEX_SETUP_EVENTS = ['SessionStart', 'UserPromptSubmit', 'SessionEnd'] as const;
 export type CodexSetupEvent = (typeof CODEX_SETUP_EVENTS)[number];
 
-/** State label, normalized timeout and `gbrain hook` subcommand per event. The
+/** State label, normalized timeout and `tenxbrain hook` subcommand per event. The
  * context events run synchronously within 15s (above session-start's own
  * deadline); SessionEnd keeps the detached 3s capture command. */
 const SETUP_EVENT_SPECS: Record<CodexSetupEvent, { stateName: string; timeout: number; subcommand: string }> = {
@@ -388,13 +388,13 @@ const SETUP_EVENT_SPECS: Record<CodexSetupEvent, { stateName: string; timeout: n
 
 export interface CodexHookGroup { hooks: Array<{ type: 'command'; command: string; timeout: number }> }
 
-/** Setup's group for one event (or the turn-rule lane's, src/core/setup/turn-hook.ts). `env` is POSIX `env` (any $SHELL parses it); the values pin this install. `launcher`: the trusted-directory hook launcher gbrain starts through (src/core/setup/hook-launcher.ts). */
-export function codexSetupHookGroup(gbrainBin: string, event: CodexSetupEvent, env: { GBRAIN_HOME?: string; GBRAIN_SOURCE?: string; GSKILLS_CORE_ROUTER?: string }, lane = 'setup', launcher?: string): CodexHookGroup {
-  const assignments = [`GBRAIN_HOOK_LANE=${lane}`, ...(env.GSKILLS_CORE_ROUTER ? [`GSKILLS_CORE_ROUTER=${env.GSKILLS_CORE_ROUTER}`] : []), ...(env.GBRAIN_HOME ? [`GBRAIN_HOME=${env.GBRAIN_HOME}`] : []), ...(env.GBRAIN_SOURCE ? [`GBRAIN_SOURCE=${env.GBRAIN_SOURCE}`] : [])];
+/** Setup's group for one event (or the turn-rule lane's, src/core/setup/turn-hook.ts). `env` is POSIX `env` (any $SHELL parses it); the values pin this install. `launcher`: the trusted-directory hook launcher tenxbrain starts through (src/core/setup/hook-launcher.ts). */
+export function codexSetupHookGroup(tenxbrainBin: string, event: CodexSetupEvent, env: { TENX_HOME?: string; TENX_SOURCE?: string; GSKILLS_CORE_ROUTER?: string }, lane = 'setup', launcher?: string): CodexHookGroup {
+  const assignments = [`TENX_HOOK_LANE=${lane}`, ...(env.GSKILLS_CORE_ROUTER ? [`GSKILLS_CORE_ROUTER=${env.GSKILLS_CORE_ROUTER}`] : []), ...(env.TENX_HOME ? [`TENX_HOME=${env.TENX_HOME}`] : []), ...(env.TENX_SOURCE ? [`TENX_SOURCE=${env.TENX_SOURCE}`] : [])];
   const spec = SETUP_EVENT_SPECS[event];
   const command = event === 'SessionEnd'
-    ? ['env', ...assignments].map(shellQuote).join(' ') + ' ' + buildCodexSessionEndCommand(gbrainBin, launcher)
-    : ['env', ...assignments, ...(launcher ? [launcher] : []), gbrainBin, 'hook', spec.subcommand, '--harness', 'codex'].map(shellQuote).join(' ');
+    ? ['env', ...assignments].map(shellQuote).join(' ') + ' ' + buildCodexSessionEndCommand(tenxbrainBin, launcher)
+    : ['env', ...assignments, ...(launcher ? [launcher] : []), tenxbrainBin, 'hook', spec.subcommand, '--harness', 'codex'].map(shellQuote).join(' ');
   return { hooks: [{ type: 'command', command, timeout: spec.timeout }] };
 }
 
@@ -447,10 +447,10 @@ export function codexHookCensus(hooksPath: string): CodexHookCensusGroup[] {
 }
 
 /**
- * Whether Codex runs gbrain's handler in group `index` of a context event
+ * Whether Codex runs tenxbrain's handler in group `index` of a context event
  * (SessionStart, UserPromptSubmit): its `[hooks.state."<hooksPath>:<state>:
  * <index>:<handler>"]` entry in `configPath` is not `enabled = false` and its
- * `trusted_hash` equals the hash of the handler as written (gbrain's shape: no
+ * `trusted_hash` equals the hash of the handler as written (tenxbrain's shape: no
  * matcher, not async, an unset timeout normalized to 600). Codex never runs an
  * untrusted or disabled user-layer hook. Throws on an unparseable file.
  */

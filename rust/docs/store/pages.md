@@ -68,7 +68,7 @@ installed for that revision. `resolveSlugs` scans every page, and so does `listP
 - `pruneHoldingPageVersions(pageId)` is the holding-page cap a fence fact append runs after its snapshot: it keeps the
   page's newest `LARGE_PAGE_VERSIONS_KEPT` versions that are not segmented, deletes at most 100 of the older ones,
   oldest first, marks the history as every prune does and answers how many it deleted (0 for an unknown page).
-- `pruneInlineVersionsById({ pageId, sourceId, slug, type?, keep?, versionIds })` (#9737, `gbrain pages prune-history`)
+- `pruneInlineVersionsById({ pageId, sourceId, slug, type?, keep?, versionIds })` (#9737, `10xbrain pages prune-history`)
   deletes exactly the named versions that are not segmented, and only while the page is still live at the named source
   and slug, of the named `type` when one is given, and not an `agent_policy` page; otherwise it deletes nothing. `keep`
   also spares the page's newest `keep` versions of any storage. It marks the history it cut as every prune does and
@@ -105,7 +105,7 @@ installed for that revision. `resolveSlugs` scans every page, and so does `listP
 ## Nullable page fields
 
 PGLite lets four `pages` columns hold NULL, and the page record holds NULL in the same four (`PageText` and
-`PageRecord` in `crates/gbrain-store/src/pages.rs` carry the same contract as doc comments):
+`PageRecord` in `crates/10xbrain-store/src/pages.rs` carry the same contract as doc comments):
 
 | Field | NULL means | Written as NULL by |
 | --- | --- | --- |

@@ -8,7 +8,7 @@
  * child's stdin without waiting.
  */
 import type { BrainEngine } from '../core/engine.ts';
-import { resolveServeGbrainCommand } from '../core/serve-service.ts';
+import { resolveServetenxbrainCommand } from '../core/serve-service.ts';
 import type { FollowOptions } from './follow.ts';
 import { ShadowFollower } from './follower.ts';
 import { openReadSource, type ReadSource } from './read-pool.ts';
@@ -44,8 +44,8 @@ export const EXIT_RECONCILE_CAP_MS = 2_000;
 const CLOSE_AFTER_DRAIN_MS = 2_500;
 
 export interface AttachShadowDeps {
-  /** argv of the gbrain CLI to spawn; default the running gbrain, never a different one on PATH. */
-  gbrainArgv?: string[];
+  /** argv of the tenxbrain CLI to spawn; default the running tenxbrain, never a different one on PATH. */
+  tenxbrainArgv?: string[];
   supervisor?: Partial<ShadowSupervisorOptions>;
   random?: () => number;
   /**
@@ -77,14 +77,14 @@ export interface AttachedShadow<E extends BrainEngine> {
 }
 
 /** The child's argv for `dir`. */
-export function shadowChildArgv(dir: string, gbrainArgv?: string[]): string[] {
-  const base = gbrainArgv ?? resolveServeGbrainCommand({ which: () => null });
+export function shadowChildArgv(dir: string, tenxbrainArgv?: string[]): string[] {
+  const base = tenxbrainArgv ?? resolveServetenxbrainCommand({ which: () => null });
   return [...base, 'engine', 'shadow', '__child', dir];
 }
 
 export function attachShadowParts<E extends BrainEngine>(engine: E, dir: string, state: ShadowState, deps: AttachShadowDeps = {}): AttachedShadow<E> {
   const supervisor = new ShadowSupervisor({
-    dir, argv: shadowChildArgv(dir, deps.gbrainArgv), onDirty: (relation) => reconciler?.markDirty(relation),
+    dir, argv: shadowChildArgv(dir, deps.tenxbrainArgv), onDirty: (relation) => reconciler?.markDirty(relation),
     onAsk: (ask) => asks(ask),
     // Each new child is asked once whether the last session's seal holds; deferred, as start() runs inside a send.
     onStart: () => { confirm = undefined; revoking = null; basis = null; setImmediate(() => { if (sealDeps) askConfirm(); }); },
@@ -260,9 +260,9 @@ export const writeGeneration = (follower: { pageLinkWrites: number } | undefined
 /** This process's writer identity: the engine's host id, the name its pools give their connections, its kind, version. */
 export function writerIdentity(engine: BrainEngine): WriterIdentity {
   const owner = claimOwner();
-  // The same text db.ts gbrainApplicationName() gives the pools (pinned by a test), without loading the driver here.
-  const applicationName = `gbrain ${owner.kind}:${owner.pid}:${(owner.nonce ?? '').slice(0, 8)}`.slice(0, 63);
-  return { hostId: hostIdFor(engine), applicationName, processKind: owner.kind, gbrainVersion: VERSION, writeProtocol: WRITE_PROTOCOL };
+  // The same text db.ts tenxbrainApplicationName() gives the pools (pinned by a test), without loading the driver here.
+  const applicationName = `tenxbrain ${owner.kind}:${owner.pid}:${(owner.nonce ?? '').slice(0, 8)}`.slice(0, 63);
+  return { hostId: hostIdFor(engine), applicationName, processKind: owner.kind, tenxbrainVersion: VERSION, writeProtocol: WRITE_PROTOCOL };
 }
 
 /** The engine factory's entry point: the wrapped engine. */

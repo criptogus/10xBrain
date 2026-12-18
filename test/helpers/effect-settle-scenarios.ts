@@ -1,7 +1,7 @@
 /**
  * #7423 / #7378: a parked or failed Git effect whose retry can never succeed is settled by an explicit, preview-first,
- * plan-hash-bound operator step (`gbrain sources writer settle-effects`), only on an exact-target proof: its target now
- * resolves db_only under the current gbrain.yml, or it belongs to a former canonical worktree and the already-fetched
+ * plan-hash-bound operator step (`tenxbrain sources writer settle-effects`), only on an exact-target proof: its target now
+ * resolves db_only under the current tenxbrain.yml, or it belongs to a former canonical worktree and the already-fetched
  * remote branch holds the current canonical bytes a later committed and pushed Git effect wrote. The original failure,
  * request and target stay as they were; every reader skips the settled row, and `--unsettle` (plan-bound too) restores it.
  * A failed push of the current binding (#7378, no `data.parked`) is retried by `--parked-pushes`, never settled.
@@ -70,7 +70,7 @@ const history = async (engine: BrainEngine, id: number) => {
     expected_hash: effect.data.expected_hash, worktree_id: effect.worktree_id, request };
 };
 
-const dbOnly = (root: string, prefix: string) => writeFileSync(join(root, 'gbrain.yml'), `storage:\n  db_only:\n    - ${prefix}\n`);
+const dbOnly = (root: string, prefix: string) => writeFileSync(join(root, 'tenxbrain.yml'), `storage:\n  db_only:\n    - ${prefix}\n`);
 const gitRepo = (root: string) => { writeFileSync(join(root, '.gitignore'), '\n'); durableGitRepo(root, ['.gitignore']); };
 
 /** #7423: a target parked on git_target_unsafe whose prefix is declared db_only afterwards re-parks on every retry; settle is its exit. */
@@ -91,13 +91,13 @@ export async function dbOnlyTargetSettles(databaseUrl?: string) {
     expect(await effectById(engine, effect!.id)).toMatchObject({ state: 'failed', error_code: 'targets_parked',
       data: { parked: [{ slug: 'aa/page', error_code: 'git_target_unsafe' }] } });
     const before = await history(engine, effect!.id);
-    expect((await checkParkedEffects(engine)).message).toContain('gbrain sources writer settle-effects default --parked-code git_target_unsafe --dry-run');
+    expect((await checkParkedEffects(engine)).message).toContain('tenxbrain sources writer settle-effects default --parked-code git_target_unsafe --dry-run');
 
     const preview = await settleEffects(engine, { sourceId: 'default', parkedCode: 'git_target_unsafe' });
     expect(preview).toMatchObject({ action: 'writer_settle_effects', mode: 'settle', dry_run: true, settleable: 1, refused: 0,
       effects: [{ request_id: effect!.request_id, action: 'would_settle', proof: { kind: 'db_only', targets: [{ slug: 'aa/page', declared: 'aa/' }] } }] });
     expect(preview.plan_hash).toMatch(/^ph_/);
-    expect(preview.apply_command).toEqual(['gbrain', 'sources', 'writer', 'settle-effects', 'default', '--parked-code', 'git_target_unsafe', '--apply', '--expect', preview.plan_hash]);
+    expect(preview.apply_command).toEqual(['tenxbrain', 'sources', 'writer', 'settle-effects', 'default', '--parked-code', 'git_target_unsafe', '--apply', '--expect', preview.plan_hash]);
     expect(await history(engine, effect!.id)).toEqual(before);
 
     await expect(settleEffects(engine, { sourceId: 'default', parkedCode: 'git_target_unsafe', apply: true, expect: 'ph_000000000000000000000000' }))
@@ -129,7 +129,7 @@ export async function dbOnlyTargetSettles(databaseUrl?: string) {
     expect(restored.data.settlements).toMatchObject([{ action: 'settled', plan_hash: preview.plan_hash }, { action: 'unsettled', plan_hash: undo.plan_hash, settled: { reason: 'db_only' } }]);
     expect(await checkParkedEffects(engine)).toMatchObject({ status: 'warn', details: { parked_effects: 1 } });
 
-    rmSync(join(root, 'gbrain.yml'));
+    rmSync(join(root, 'tenxbrain.yml'));
     expect(await settleEffects(engine, { sourceId: 'default', parkedCode: 'git_target_unsafe' })).toMatchObject({ settleable: 0, refused: 1,
       effects: [{ action: 'refused', refusal: { code: 'retry_instead' } }] });
     rmSync(file, { recursive: true }); writeFileSync(file, bytes);
@@ -153,7 +153,7 @@ const brokenRemote = (root: string) => git(root, 'remote', 'set-url', 'origin', 
  * updates commit and push the current bytes, settle proves each exact path against the fetched remote branch.
  */
 export async function formerWorktreeEffectsSettle(databaseUrl?: string) {
-  await withEnv({ GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, () => managedBrain(async ({ engine, ctx, root }) => {
+  await withEnv({ TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, () => managedBrain(async ({ engine, ctx, root }) => {
     const remote = join(dirname(root), 'remote.git');
     brokenRemote(root);
     await put(ctx, 'aa/page', 'First version.');
@@ -178,7 +178,7 @@ export async function formerWorktreeEffectsSettle(databaseUrl?: string) {
     for (const effect of [parked!, failed!]) {
       await expect(retryParkedEffects(engine, 'default', effect.request_id, true)).rejects.toMatchObject({ code: 'source_changed' });
     }
-    const settleArgv = ['gbrain', 'sources', 'writer', 'settle-effects', 'default', '--parked-code', 'git_push_unavailable', '--dry-run'];
+    const settleArgv = ['tenxbrain', 'sources', 'writer', 'settle-effects', 'default', '--parked-code', 'git_push_unavailable', '--dry-run'];
     expect(await readGitPushHolds(engine, ['default'])).toMatchObject([{ source_id: 'default', parked: 2, former_worktree: true, fix: { argv: settleArgv } }]);
     const pushes = await retrySourceParkedPushes(engine, 'default', true);
     expect(pushes).toMatchObject({ requests: 0, queued: 0, former_worktree: { effects: 2, command: settleArgv } });
@@ -272,14 +272,14 @@ export async function withdrawalEffectRefuses(databaseUrl?: string) {
 
 /** #7378: a push of the current binding that failed without parked targets is reachable by --parked-pushes, and commits. */
 export async function failedCurrentPushRetries(databaseUrl?: string) {
-  await withEnv({ GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, () => managedBrain(async ({ engine, ctx }) => {
+  await withEnv({ TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, () => managedBrain(async ({ engine, ctx }) => {
     await put(ctx, 'aa/page', 'Pushed later.');
     const [effect] = await effects(engine, 'aa/page');
     await disposePersistenceConsumer(engine);
     await sql(engine, `UPDATE persistence_effects SET state='failed',error_code='git_push_unavailable',execution_token=NULL,claim_expires_at=NULL,
       data=$2::text::jsonb,outcome=NULL WHERE id=$1`, [effect!.id, JSON.stringify(target(effect!))]);
     expect(await readGitPushHolds(engine, ['default'])).toMatchObject([{ parked: 1, former_worktree: false,
-      fix: { argv: ['gbrain', 'sources', 'writer', 'retry-effects', 'default', '--parked-pushes'] } }]);
+      fix: { argv: ['tenxbrain', 'sources', 'writer', 'retry-effects', 'default', '--parked-pushes'] } }]);
     expect(await settleEffects(engine, { sourceId: 'default', parkedCode: 'git_push_unavailable' })).toMatchObject({ settleable: 0,
       effects: [{ action: 'refused', refusal: { code: 'retry_instead' } }] });
     expect(await retrySourceParkedPushes(engine, 'default', true)).toMatchObject({ requests: 1, queued: 1, refused: [] });

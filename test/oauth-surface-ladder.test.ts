@@ -13,13 +13,13 @@ import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite/vector';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { PGLITE_SCHEMA_SQL } from '../src/core/pglite-schema.ts';
 import type { AuthInfo as CoreAuthInfo } from '../src/core/operations.ts';
 
 let db: PGlite;
 let sql: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<any>;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 
 beforeAll(async () => {
   db = new PGlite({ extensions: { vector, pg_trgm } });
@@ -29,7 +29,7 @@ beforeAll(async () => {
     const result = await db.query(query, values as any[]);
     return result.rows;
   };
-  provider = new GBrainOAuthProvider({ transaction: pgliteOAuthTransaction(db), sql, tokenTtl: 60, refreshTtl: 300 });
+  provider = new TenxBrainOAuthProvider({ transaction: pgliteOAuthTransaction(db), sql, tokenTtl: 60, refreshTtl: 300 });
 }, 30_000);
 
 afterAll(async () => {

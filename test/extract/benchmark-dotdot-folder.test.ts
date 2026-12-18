@@ -29,7 +29,7 @@ let scratch: string;
 let packRoot: string;
 
 beforeEach(() => {
-  scratch = mkdtempSync(join(tmpdir(), 'gbrain-fixture-dotdot-'));
+  scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-fixture-dotdot-'));
   packRoot = join(scratch, 'pack');
   mkdirSync(packRoot, { recursive: true });
 });

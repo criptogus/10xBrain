@@ -18,8 +18,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Fixture root for scripts/guard-self-test.sh: argv[2] or GBRAIN_GUARD_ROOT.
-const ROOT = process.argv[2] ?? process.env.GBRAIN_GUARD_ROOT ?? fileURLToPath(new URL('..', import.meta.url));
+// Fixture root for scripts/guard-self-test.sh: argv[2] or TENX_GUARD_ROOT.
+const ROOT = process.argv[2] ?? process.env.TENX_GUARD_ROOT ?? fileURLToPath(new URL('..', import.meta.url));
 
 /** Reviewed: preparers that publish without the core guard, and why that is safe. */
 const EXEMPT = {
@@ -30,9 +30,9 @@ const EXEMPT = {
   'src/core/persistence/reconcile-prepare.ts': 'reconciles the owner checkout into the database (owner edit)',
   'src/core/persistence/connector-fact-retirement.ts': 'strikes only the fence rows a connector wrote, through prepareFenceRowRetirement (preparePageMutation underneath); it adds no claim and is local-only',
   'src/core/persistence/forget-prepare.ts': 'a withdrawal strikes rows that already carry the claim (it adds no claim; a remote caller passes guardRemoteForget), as the withdrawal mirror it replaces rewrote those pages; doctor core_memory reports any overage',
-  'src/core/persistence/file-repair.ts': 'publishes bytes the owner approved with gbrain repair frontmatter --apply',
+  'src/core/persistence/file-repair.ts': 'publishes bytes the owner approved with tenxbrain repair frontmatter --apply',
   'src/core/persistence/grandfather.ts': 'adopts pages that already exist at activation; no content change',
-  'src/core/persistence/import-prepare.ts': 'owner-run local import (gbrain import); doctor reports any overage',
+  'src/core/persistence/import-prepare.ts': 'owner-run local import (tenxbrain import); doctor reports any overage',
   'src/core/persistence/sync-image.ts': 'owner git edits (managed sync image branch, prepared through importImageFile as import-prepare.ts is); doctor core_memory reports any overage',
   'src/core/persistence/connector-sync.ts': 'connector-owned pages; core marking is owner-written frontmatter the connector never sets',
   'src/core/persistence/connector-google-receipts.ts': 'connector receipt rows, not page text',

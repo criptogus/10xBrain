@@ -1,5 +1,5 @@
 /**
- * #10571: `gbrain sources add --kind google` takes --ingest-tiers / --no-ingest-tiers, on the managed parser
+ * #10571: `tenxbrain sources add --kind google` takes --ingest-tiers / --no-ingest-tiers, on the managed parser
  * (sources-lifecycle-args.ts, then managedSourceAddInput) and the legacy runAdd (sources.ts, then sources-ops.ts).
  * Fails when: either flag is refused as unknown, an explicit choice is not written as g_ingest_tiers, the stored
  * choice does not read back through parseGoogleSourceConfig, a source added with neither flag gets the key (an
@@ -21,7 +21,7 @@ import type { AddSourceOpts } from '../src/core/sources-ops.ts';
 
 const account = ['--account', 'alice@example.com'];
 const managed = (...flags: string[]) => {
-  const parsed = parseSourceLifecycleArgs(['add', 'mail', '--kind', 'google', ...account, '--dir', mkdtempSync(join(tmpdir(), 'gbrain-10571-')), ...flags]);
+  const parsed = parseSourceLifecycleArgs(['add', 'mail', '--kind', 'google', ...account, '--dir', mkdtempSync(join(tmpdir(), 'tenxbrain-10571-')), ...flags]);
   const options = parsed.params.options as AddSourceOpts;
   const { config } = managedSourceAddInput(options);
   return { options, config: config as Record<string, unknown>, tiers: parseGoogleSourceConfig(config as Record<string, unknown>, '/unused').ingestTiers === true };
@@ -35,8 +35,8 @@ describe('managed sources add --kind google ingest tiers (#10571)', () => {
     expect(added.tiers).toBe(true);
   });
 
-  test('--no-ingest-tiers turns tiers off for a gbrainio source', () => {
-    const added = managed('--access', 'gbrainio', '--no-ingest-tiers');
+  test('--no-ingest-tiers turns tiers off for a tenxbrainio source', () => {
+    const added = managed('--access', 'tenxbrainio', '--no-ingest-tiers');
     expect(added.config.g_ingest_tiers).toBe(false);
     expect(added.tiers).toBe(false);
   });
@@ -45,9 +45,9 @@ describe('managed sources add --kind google ingest tiers (#10571)', () => {
     const vault = managed();
     expect('g_ingest_tiers' in vault.config).toBe(false);
     expect(vault.tiers).toBe(false);
-    const gbrainio = managed('--access', 'gbrainio');
-    expect('g_ingest_tiers' in gbrainio.config).toBe(false);
-    expect(gbrainio.tiers).toBe(true);
+    const tenxbrainio = managed('--access', 'tenxbrainio');
+    expect('g_ingest_tiers' in tenxbrainio.config).toBe(false);
+    expect(tenxbrainio.tiers).toBe(true);
   });
 
   test('both flags, or either flag on another kind or with no kind, refuse as invalid_params', () => {
@@ -69,15 +69,15 @@ describe('legacy sources add --kind google ingest tiers (#10571)', () => {
   beforeEach(async () => { await resetPgliteState(engine); });
 
   function seedVault(home: string): void {
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'credentials.json'), JSON.stringify({ version: 1, clients: [], credentials: { 'google:alice@example.com': {
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'credentials.json'), JSON.stringify({ version: 1, clients: [], credentials: { 'google:alice@example.com': {
       id: 'google:alice@example.com', provider: 'google', kind: 'oauth2', client_ref: 'byo',
       secret: { access_token: 't', refresh_token: 'r', expiry: new Date(Date.now() + 3_600_000).toISOString() },
       meta: { account: 'alice@example.com', connected_at: new Date().toISOString() } } } }), { mode: 0o600 });
   }
 
   async function add(id: string, args: string[]): Promise<{ exit: number | undefined; err: string }> {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-10571-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-10571-home-'));
     seedVault(home);
     const log = console.log, error = console.error, exit = process.exit, write = process.stderr.write.bind(process.stderr);
     const err: string[] = [];
@@ -87,7 +87,7 @@ describe('legacy sources add --kind google ingest tiers (#10571)', () => {
     process.stderr.write = ((chunk: string | Uint8Array) => { err.push(String(chunk)); return true; }) as typeof process.stderr.write;
     process.exit = ((c?: number) => { code = c ?? 0; throw new Error('__exit__'); }) as typeof process.exit;
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runSources(engine, ['add', id, ...args]));
+      await withEnv({ TENX_HOME: home }, () => runSources(engine, ['add', id, ...args]));
     } catch (e) {
       if ((e as Error).message !== '__exit__') throw e;
     } finally {

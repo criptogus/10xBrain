@@ -47,7 +47,7 @@ for (const backend of testBackends()) describe(`publishClassicConcept file reche
   beforeEach(async () => {
     await engine.executeRaw('DELETE FROM pages');
     _resetWriteThroughCacheForTest();
-    repo = mkdtempSync(join(tmpdir(), 'gbrain-concept-recheck-'));
+    repo = mkdtempSync(join(tmpdir(), 'tenxbrain-concept-recheck-'));
     execFileSync('git', ['init', '-q'], { cwd: repo });
     execFileSync('git', ['config', 'user.name', 'Example Writer'], { cwd: repo });
     execFileSync('git', ['config', 'user.email', 'writer@example.invalid'], { cwd: repo });

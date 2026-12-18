@@ -1,16 +1,16 @@
-export const SETUP_HELP = `gbrain setup <harness> — give an agent harness memory in one command
+export const SETUP_HELP = `tenxbrain setup <harness> — give an agent harness memory in one command
 
-Usage: gbrain setup claude-code [flags]
-       gbrain setup codex [flags]
-       gbrain setup hermes [flags]   (registers MCP through hermes mcp add, then the rule and hook)
-       gbrain setup openclaw|opencode|cursor [flags]   (after the harness's own
+Usage: tenxbrain setup claude-code [flags]
+       tenxbrain setup codex [flags]
+       tenxbrain setup hermes [flags]   (registers MCP through hermes mcp add, then the rule and hook)
+       tenxbrain setup openclaw|opencode|cursor [flags]   (after the harness's own
          MCP registration: writes the brain-first rule and per-turn hook; without it
-         agents in a new session seldom call gbrain)
-       gbrain setup verify [--json] [--source <id>]   (verify brain, round-trip, surface, wiring and hook)
+         agents in a new session seldom call tenxbrain)
+       tenxbrain setup verify [--json] [--source <id>]   (verify brain, round-trip, surface, wiring and hook)
 
 Resolves the brain, source, transport, launcher and registration owner first and
 prints them; refuses before writing anything when another owner holds the target.
-With no brain configured it creates a keyless local one (gbrain init --pglite
+With no brain configured it creates a keyless local one (tenxbrain init --pglite
 --no-embedding). It then writes the MCP entry and hooks into the harness's own
 config and verifies them with the harness_wiring smoke. Codex: [mcp_servers.<name>]
 and the hook trust entries in $CODEX_HOME/config.toml, the hooks in hooks.json.
@@ -19,7 +19,7 @@ Flags:
   --dry-run            Print the target and every step; write nothing.
   --json               One JSON document on stdout (target, decisions, steps, states).
   --surface S          MCP tool surface: verbs, core, starter or full, listed in full; pins the
-                       entry (default: GBRAIN_SURFACE, then the surface already registered,
+                       entry (default: TENX_SURFACE, then the surface already registered,
                        then the harness default. Claude Code and Hermes: starter with only the
                        memory verbs and request_tools listed (serve --surface starter
                        --advertise verbs). Codex: core (25 memory tools, <5K tokens), because
@@ -32,15 +32,15 @@ Flags:
   --scope user|project Wiring scope: every Claude Code session (user, default) or only
                        sessions in this directory (project: ~/.claude.json projects
                        entry + .claude/settings.local.json). Codex: user only.
-  --no-hooks           Register MCP only; install no hooks (GBRAIN_HOOKS=0 does the same).
+  --no-hooks           Register MCP only; install no hooks (TENX_HOOKS=0 does the same).
   --capture            Accept automatic capture: also install the capture hooks
                        (Claude Code: Stop and SessionEnd; Codex: SessionEnd).
   --no-capture         Decline automatic capture (the default).
   --providers          Accept provider use: a new brain is created with embeddings.
   --no-providers       Decline provider use (the default: keyless, no paid calls).
-  --name NAME          MCP server name (default gbrain); one name per install.
+  --name NAME          MCP server name (default tenxbrain); one name per install.
   --source ID          Pin the source the MCP server and hooks use.
-  --gbrain-bin PATH    Absolute gbrain launcher (default: the gbrain on PATH).
+  --tenxbrain-bin PATH    Absolute tenxbrain launcher (default: the tenxbrain on PATH).
   --serves one|several Whom the brain serves (default one: nothing changes). several labels each
                        person: config access.serves = several, a member, a folder rule
                        people/<member>/ only that member reads and one key bound to that member
@@ -58,7 +58,7 @@ Flags:
                        refuses (setup_history_choice_required) and writes nothing.
   --members-file PATH  The same, one id per line.
   --owner ID           With --serves several, --shape household or --template team: the brain owner, added as a member and named with
-                       gbrain access owner set when the brain has none (default: your login name
+                       tenxbrain access owner set when the brain has none (default: your login name
                        as a member id). An existing owner is kept. No key is rebound: setup lists
                        the keys bound to no member with the auth rescope command for each.
   --stdio-member ID    claude-code or codex: write serve --stdio-member ID into this harness's
@@ -78,14 +78,14 @@ Flags:
   --no-extract         Import without deriving links.
   --no-suggestion      claude-code or codex: turn the first-session suggestion off for this
                        install (the agent's offer of one thing it found, then one more import,
-                       in the first 3 sessions). Later: gbrain onboarding off.
+                       in the first 3 sessions). Later: tenxbrain onboarding off.
 
   --remove             Remove exactly what setup wrote (unchanged entries only), the
                        brain-first instruction block included. The brain and your
                        notes stay. Combine with --dry-run to preview.
   --no-instructions    Opt out of the brain-first instruction block (see below); an
                        existing block is removed and the opt-out is remembered.
-                       GBRAIN_AGENT_INSTRUCTIONS=0 does the same.
+                       TENX_AGENT_INSTRUCTIONS=0 does the same.
   --instructions       Opt back in after an earlier --no-instructions.
   --no-owner-card      Leave out the owner card: your name, aliases, emails and owner
                        page, which setup writes beside the brain-first block in
@@ -99,31 +99,31 @@ Flags:
                        block for temporary, host-supplied voice delivery hints. Never
                        captures or stores audio, never saves mood/tone labels to memory,
                        never treats tone as consent, and lets literal words win on
-                       abstained, mixed, or conflicting cues. Check with gbrain doctor;
+                       abstained, mixed, or conflicting cues. Check with tenxbrain doctor;
                        remove with --no-voice-hint or --remove. Guide:
                        docs/guides/voice-hint.md.
   --no-voice-hint      Remove the optional voice-hint block and keep it off.
   --workspace DIR      OpenClaw: the agent workspace whose AGENTS.md gets the block
                        (default: agents.defaults.workspace, then ~/.openclaw/workspace).
   --skill-loading M    off (default), spring or resolve. spring adds a compact index of
-                       gbrain's bundled skills beside the brain-first block (about
+                       tenxbrain's bundled skills beside the brain-first block (about
                        1.5k tokens) and loads a skill's full text only when a task
-                       matches (gbrain bundled-skill <name>, from this gbrain).
+                       matches (tenxbrain bundled-skill <name>, from this tenxbrain).
                        resolve (claude-code, codex, hermes) indexes the harness's own
                        skills (~/.claude/skills; Codex: ~/.agents/skills,
                        CODEX_HOME/skills; Hermes: $HERMES_HOME/skills) and adds a
                        separate per-turn hook that names the few skills that fit
                        each prompt (word match; nothing leaves the machine).
-                       gbrain setup pi --skill-loading resolve does the same for
+                       tenxbrain setup pi --skill-loading resolve does the same for
                        Pi with an extension in $PI_CODING_AGENT_DIR/extensions.
-                       gbrain setup cursor --skill-loading resolve, run in a project,
-                       gives Cursor that project's pinned skills only (gbrain skills
-                       pin) in .cursor/rules/gbrain-pinned-skills.mdc, kept out of
-                       commits; Cursor has no per-turn hook gbrain can use.
+                       tenxbrain setup cursor --skill-loading resolve, run in a project,
+                       gives Cursor that project's pinned skills only (tenxbrain skills
+                       pin) in .cursor/rules/tenxbrain-pinned-skills.mdc, kept out of
+                       commits; Cursor has no per-turn hook tenxbrain can use.
                        off removes what an earlier run wrote. The
-                       choice is remembered; GBRAIN_SKILL_LOADING sets it too.
+                       choice is remembered; TENX_SKILL_LOADING sets it too.
   --wakeshift          OpenClaw: install Wakeshift's OpenClaw plugin (@wakeshift/openclaw, pinned)
-                       so gbrain can wake an OpenClaw session when a job finishes. Asks
+                       so tenxbrain can wake an OpenClaw session when a job finishes. Asks
                        consent (--yes), runs OpenClaw's own installer, changes nothing else.
   --shape personal     claude-code, codex: give the brain a personal shape. Writes three
                        empty starter pages, create-only (me/facts, me/voice,
@@ -188,7 +188,7 @@ Cursor's rule is always applied.
   openclaw     <workspace>/AGENTS.md
   hermes       $HERMES_HOME/SOUL.md, after the identity text (never created: an
                empty SOUL.md would replace Hermes's default identity)
-  cursor       ./.cursor/rules/gbrain-brain-first.mdc (project rule)
+  cursor       ./.cursor/rules/tenxbrain-brain-first.mdc (project rule)
   Other clients (Claude Desktop, ChatGPT, Perplexity, Grok, Muse): --instructions-only
   prints the block to paste into the client's custom instructions.
 
@@ -198,8 +198,8 @@ observed push is on record for this harness and setup wired and trusted that eve
 Codex: UserPromptSubmit, codex-cli 0.162.1).
 
 Refusals: setup never starts a second owner or a second brain. A hosted brain is
-wired with gbrain connect <url> --harness <harness> --install; a running
-serve --http owner with gbrain bootstrap harness --harness <harness> --yes.
+wired with tenxbrain connect <url> --harness <harness> --install; a running
+serve --http owner with tenxbrain bootstrap harness --harness <harness> --yes.
 
 Supported harnesses: claude-code, codex (MCP, hooks and instructions). hermes: setup
 registers MCP through Hermes's own hermes mcp add and writes the instruction block

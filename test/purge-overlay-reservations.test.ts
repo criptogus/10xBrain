@@ -17,7 +17,7 @@ test('a purged take row leaves a reservation and existing reservations survive',
   const fence = renderTakesFence([take(1, 'Keep this claim'), take(3, 'Purge this claim'), take(4, 'Keep this one too')], [2]);
   const body = `# Page\n\n${fence}\n`;
   expect(parseTakesFence(body).reservedRowNums).toEqual([2]);
-  await engine.executeRaw(`INSERT INTO take_purges(source_id, subject, claim_hash) VALUES ('default', '*', gbrain_fact_fingerprint($1))`, ['Purge this claim']);
+  await engine.executeRaw(`INSERT INTO take_purges(source_id, subject, claim_hash) VALUES ('default', '*', tenxbrain_fact_fingerprint($1))`, ['Purge this claim']);
 
   const out = await dropPurgedFenceRows(engine, 'default', body, 'people/alice-example');
   const parsed = parseTakesFence(out);

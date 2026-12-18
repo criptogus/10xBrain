@@ -1,11 +1,11 @@
 /**
  * install-real-opencode door e2e — drives the REAL `opencode` binary (SST,
- * opencode.ai) against THIS checkout's gbrain over stdio MCP.
+ * opencode.ai) against THIS checkout's tenxbrain over stdio MCP.
  *
- * WHAT THIS PROVES: gbrain WIRED INTO opencode via the DOCUMENTED command
- * shape (`opencode mcp add gbrain --env … -- gbrain serve --surface verbs`,
+ * WHAT THIS PROVES: tenxbrain WIRED INTO opencode via the DOCUMENTED command
+ * shape (`opencode mcp add tenxbrain --env … -- tenxbrain serve --surface verbs`,
  * bare command resolved via a PATH-staged bin dir), the direct-JSONC-writer
- * parity lane (gbrain's own opencode-json.ts output handshakes through the
+ * parity lane (tenxbrain's own opencode-json.ts output handshakes through the
  * real binary), and recall through MCP. Every asserted shape was observed
  * against v1.18.18 — see docs/mcp/OPENCODE-CLI-PIN.md; update that file, the
  * heavy-tests opencode-door pins, and these assertions together.
@@ -17,9 +17,9 @@
  * it is requested (the non-gating canary). Two describes:
  *   - keyless tier (T1 version pin, T2 INSTALL + list handshake, T2b
  *     spawn-gate canary, T3 writer parity + preservation):
- *     GBRAIN_REAL_OPENCODE_E2E=1 + resolvable binary. T4 free-tier SMOKE
- *     additionally needs GBRAIN_REAL_OPENCODE_FREE_TIER_E2E=1.
- *   - paid tier (T5 anthropic leg): additionally GBRAIN_REAL_OPENCODE_PAID_E2E=1
+ *     TENX_REAL_OPENCODE_E2E=1 + resolvable binary. T4 free-tier SMOKE
+ *     additionally needs TENX_REAL_OPENCODE_FREE_TIER_E2E=1.
+ *   - paid tier (T5 anthropic leg): additionally TENX_REAL_OPENCODE_PAID_E2E=1
  *     and hasOpencodeAuth(). Unrequested coverage skips; requested coverage
  *     without credentials fails. The authed `opencode models --refresh` list
  *     must carry the pinned model id BEFORE any spend.
@@ -44,7 +44,7 @@
  *   - `--format json` events: {type, timestamp, sessionID, part} with
  *     part.text (text) / part.tool + part.state (tool_use) —
  *     parseOpencodeJsonl pins these; the SMOKE asserts tool mediation
- *     STRUCTURALLY (a gbrain_* tool_use event), not just the nonce.
+ *     STRUCTURALLY (a tenxbrain_* tool_use event), not just the nonce.
  *   - autoupdate double kill: `"autoupdate": false` seed + the env var.
  */
 
@@ -65,8 +65,8 @@ import {
   opencodeOneShotTurn,
   parseOpencodeJsonl,
   hermeticChildEnv,
-  stageGbrainBinDir,
-  ensureCompiledGbrain,
+  stagetenxbrainBinDir,
+  ensureCompiledtenxbrain,
   seedBrainForAgent,
 } from '../helpers/agent-harness.ts';
 import { writeOpencodeMcpEntry, parseOpencodeConfig } from '../../src/core/bootstrap/opencode-json.ts';
@@ -74,9 +74,9 @@ import { writeOpencodeMcpEntry, parseOpencodeConfig } from '../../src/core/boots
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
 const CLI = join(REPO_ROOT, 'src', 'cli.ts');
 const OPENCODE_BIN = resolveOpencodeBinary();
-const CAN_RUN_KEYLESS = process.env.GBRAIN_REAL_OPENCODE_E2E === '1' && !!OPENCODE_BIN;
-const PAID_REQUESTED = process.env.GBRAIN_REAL_OPENCODE_PAID_E2E === '1';
-const FREE_TIER_REQUESTED = process.env.GBRAIN_REAL_OPENCODE_FREE_TIER_E2E === '1';
+const CAN_RUN_KEYLESS = process.env.TENX_REAL_OPENCODE_E2E === '1' && !!OPENCODE_BIN;
+const PAID_REQUESTED = process.env.TENX_REAL_OPENCODE_PAID_E2E === '1';
+const FREE_TIER_REQUESTED = process.env.TENX_REAL_OPENCODE_FREE_TIER_E2E === '1';
 const CAN_RUN_PAID = CAN_RUN_KEYLESS && PAID_REQUESTED && hasOpencodeAuth();
 
 if (CAN_RUN_KEYLESS && PAID_REQUESTED && !hasOpencodeAuth()) {
@@ -89,17 +89,17 @@ if (CAN_RUN_KEYLESS && PAID_REQUESTED && !hasOpencodeAuth()) {
 const PAID_MODEL = 'anthropic/claude-haiku-5-5';
 
 if (!CAN_RUN_KEYLESS) {
-  const why = process.env.GBRAIN_REAL_OPENCODE_E2E !== '1'
-    ? 'GBRAIN_REAL_OPENCODE_E2E is not 1 (explicit opt-in required)'
+  const why = process.env.TENX_REAL_OPENCODE_E2E !== '1'
+    ? 'TENX_REAL_OPENCODE_E2E is not 1 (explicit opt-in required)'
     : 'opencode binary not found';
   console.warn(`[install-real-opencode] SKIP (keyless tier): ${why}`);
 } else if (!CAN_RUN_PAID) {
-  console.warn('[install-real-opencode] keyless tier runs; SKIP paid tier: GBRAIN_REAL_OPENCODE_PAID_E2E=1 and a non-empty ANTHROPIC_API_KEY are required');
+  console.warn('[install-real-opencode] keyless tier runs; SKIP paid tier: TENX_REAL_OPENCODE_PAID_E2E=1 and a non-empty ANTHROPIC_API_KEY are required');
 }
 
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE', 'GBRAIN_HOOKS',
+  'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID',
+  'TENX_SOURCE', 'TENX_HOOKS',
   'XDG_CONFIG_HOME', 'XDG_DATA_HOME',
   'OPENCODE_CONFIG', 'OPENCODE_CONFIG_DIR', 'OPENCODE_CONFIG_CONTENT',
 ];
@@ -132,7 +132,7 @@ function opencodeStateManifest(): string | null {
 const CHECKOUT_MARKERS = [join(REPO_ROOT, 'opencode.json'), join(REPO_ROOT, '.opencode')];
 let checkoutMarkersBefore: boolean[] = [];
 
-const EVIDENCE_DIR = process.env.GBRAIN_E2E_EVIDENCE_DIR;
+const EVIDENCE_DIR = process.env.TENX_E2E_EVIDENCE_DIR;
 const createdHomes: { label: string; home: string }[] = [];
 function trackHome(label: string): string {
   const home = mkdtempSync(join(tmpdir(), `gb-opencode-${label}-`));
@@ -228,8 +228,8 @@ function runOpencode(
   paid = false,
 ): { code: number | null; stdout: string; stderr: string } {
   // `--pure` must land on OPENCODE's argv, never inside a `--`-delimited
-  // server command (a trailing append after `mcp add … -- gbrain serve`
-  // registers `--pure` as a gbrain flag — caught live).
+  // server command (a trailing append after `mcp add … -- tenxbrain serve`
+  // registers `--pure` as a tenxbrain flag — caught live).
   const sep = argv.indexOf('--');
   const withPure = sep === -1 ? [...argv, '--pure'] : [...argv.slice(0, sep), '--pure', ...argv.slice(sep)];
   const res = spawnSync(OPENCODE_BIN!, withPure, {
@@ -243,34 +243,34 @@ function runOpencode(
 
 /** Keyless PGLite brain init (compiled binary preferred, bun-run fallback). */
 function initBrain(home: string): { code: number | null; stderr: string } {
-  const { binPath } = ensureCompiledGbrain(REPO_ROOT);
+  const { binPath } = ensureCompiledtenxbrain(REPO_ROOT);
   const argv = binPath
     ? [binPath, 'init', '--pglite', '--no-embedding', '--non-interactive']
     : ['bun', 'run', CLI, 'init', '--pglite', '--no-embedding', '--non-interactive'];
   const res = spawnSync(argv[0], argv.slice(1), {
     cwd: REPO_ROOT,
-    env: hermeticChildEnv({ HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1' }),
+    env: hermeticChildEnv({ HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1' }),
     encoding: 'utf8',
     timeout: 180_000,
   });
   return { code: res.status, stderr: `${res.stdout ?? ''}\n${res.stderr ?? ''}` };
 }
 
-/** Documented registration shape (OPENCODE.md): bare `gbrain` via staged
+/** Documented registration shape (OPENCODE.md): bare `tenxbrain` via staged
  *  PATH; `--env` repeatable; the `-- command` form (real but absent from
  *  --help — observed). */
-function registerGbrainIntoOpencode(
+function registertenxbrainIntoOpencode(
   home: string,
   cwd: string,
   binDir: string,
-  gbrainHome: string,
+  tenxbrainHome: string,
   sourceId: string,
 ): { code: number | null; stdout: string; stderr: string } {
   return runOpencode(home, cwd, [
-    'mcp', 'add', 'gbrain',
-    '--env', `GBRAIN_HOME=${gbrainHome}`,
-    '--env', `GBRAIN_SOURCE=${sourceId}`,
-    '--', 'gbrain', 'serve', '--surface', 'verbs',
+    'mcp', 'add', 'tenxbrain',
+    '--env', `TENX_HOME=${tenxbrainHome}`,
+    '--env', `TENX_SOURCE=${sourceId}`,
+    '--', 'tenxbrain', 'serve', '--surface', 'verbs',
   ], binDir);
 }
 
@@ -312,32 +312,32 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-opencode door — keyless tier (
 
     const init = initBrain(home);
     expect(init.code).toBe(0);
-    expect(existsSync(join(home, '.gbrain', 'brain.pglite'))).toBe(true);
+    expect(existsSync(join(home, '.tenxbrain', 'brain.pglite'))).toBe(true);
 
     const binDir = join(home, 'staged-bin');
-    const staged = stageGbrainBinDir(REPO_ROOT, binDir);
-    console.warn(`[install-real-opencode] staged gbrain kind=${staged.kind}`);
+    const staged = stagetenxbrainBinDir(REPO_ROOT, binDir);
+    console.warn(`[install-real-opencode] staged tenxbrain kind=${staged.kind}`);
 
-    const add = registerGbrainIntoOpencode(home, ws, binDir, home, 'default');
+    const add = registertenxbrainIntoOpencode(home, ws, binDir, home, 'default');
     // Add is LAZY (observed): exit 0 proves only that the config was
     // written. The handshake proof is `mcp list` below.
     expect(add.code).toBe(0);
 
     const cfg = readGlobalConfig(home);
     const mcp = cfg.mcp as Record<string, { type?: string; command?: string[]; environment?: Record<string, string> }>;
-    expect(mcp.gbrain).toBeDefined();
-    expect(mcp.gbrain.type).toBe('local');
-    expect(mcp.gbrain.command).toEqual(['gbrain', 'serve', '--surface', 'verbs']);
-    expect(mcp.gbrain.environment?.GBRAIN_HOME).toBe(home);
-    expect(mcp.gbrain.environment?.GBRAIN_SOURCE).toBe('default');
+    expect(mcp.tenxbrain).toBeDefined();
+    expect(mcp.tenxbrain.type).toBe('local');
+    expect(mcp.tenxbrain.command).toEqual(['tenxbrain', 'serve', '--surface', 'verbs']);
+    expect(mcp.tenxbrain.environment?.TENX_HOME).toBe(home);
+    expect(mcp.tenxbrain.environment?.TENX_SOURCE).toBe('default');
     // Seeded kill-switch survived registration (observed: add rewrites via a
     // comment/key-preserving editor).
     expect(cfg.autoupdate).toBe(false);
 
     const probe = listProbe(home, ws, binDir);
     expect(probe.code).toBe(0);
-    expect(probe.text).toMatch(/✓\s+gbrain\s+connected/);
-    expect(probe.text).not.toMatch(/✗\s+gbrain/);
+    expect(probe.text).toMatch(/✓\s+tenxbrain\s+connected/);
+    expect(probe.text).not.toMatch(/✗\s+tenxbrain/);
   }, 300_000);
 
   test('T2b spawn-gate canary: a PROJECT-config local server is spawn-attempted with NO trust prompt (the scope-inversion fact)', () => {
@@ -348,7 +348,7 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-opencode door — keyless tier (
     // Project-scope decoy with a nonexistent command: if opencode still has
     // no trust gate (observed 1.18.18), `mcp list` ATTEMPTS the spawn and
     // reports ✗ failed. If this ever flips to a gated/untrusted state,
-    // gbrain's user-global-default rationale changed — re-observe and
+    // tenxbrain's user-global-default rationale changed — re-observe and
     // revisit the bootstrap scope default (OPENCODE-CLI-PIN.md §Probes).
     writeFileSync(
       join(ws, 'opencode.json'),
@@ -360,7 +360,7 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-opencode door — keyless tier (
     expect(probe.text).toMatch(/✗\s+gb-door-decoy\s+failed/);
   }, 180_000);
 
-  test('T3 writer parity: gbrain\'s direct JSONC writer output handshakes through the real binary; cross-tool preservation both ways', () => {
+  test('T3 writer parity: tenxbrain\'s direct JSONC writer output handshakes through the real binary; cross-tool preservation both ways', () => {
     const home = trackHome('writer');
     seedOpencodeConfig(home);
     const ws = join(home, 'ws');
@@ -370,7 +370,7 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-opencode door — keyless tier (
     expect(init.code).toBe(0);
 
     const binDir = join(home, 'staged-bin');
-    stageGbrainBinDir(REPO_ROOT, binDir);
+    stagetenxbrainBinDir(REPO_ROOT, binDir);
 
     // The bootstrap workspace lane's exact write path: PATH-resolved command
     // (the committed-candidate posture) + env binding, into the config file
@@ -378,14 +378,14 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-opencode door — keyless tier (
     const cfgPath = join(home, '.config', 'opencode', 'opencode.json');
     const w = writeOpencodeMcpEntry(cfgPath, {
       kind: 'local',
-      name: 'gbrain',
-      command: ['gbrain', 'serve', '--surface', 'verbs'],
-      environment: { GBRAIN_HOME: home, GBRAIN_SOURCE: 'default' },
+      name: 'tenxbrain',
+      command: ['tenxbrain', 'serve', '--surface', 'verbs'],
+      environment: { TENX_HOME: home, TENX_SOURCE: 'default' },
     }, { expect: { sourceId: 'default' } });
     expect(w.replacedPrior).toBe(false);
 
     const probe = listProbe(home, ws, binDir);
-    expect(probe.text).toMatch(/✓\s+gbrain\s+connected/);
+    expect(probe.text).toMatch(/✓\s+tenxbrain\s+connected/);
 
     // Cross-tool preservation: a subsequent CLI `mcp add` of another server
     // must not clobber the writer's entry or the autoupdate seed…
@@ -393,20 +393,20 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-opencode door — keyless tier (
     expect(add2.code).toBe(0);
     const cfg = readGlobalConfig(home);
     const mcp = cfg.mcp as Record<string, { command?: string[] }>;
-    expect(mcp.gbrain?.command).toEqual(['gbrain', 'serve', '--surface', 'verbs']);
+    expect(mcp.tenxbrain?.command).toEqual(['tenxbrain', 'serve', '--surface', 'verbs']);
     expect((cfg.autoupdate as boolean)).toBe(false);
     // …and the writer must preserve the CLI-written entry in return.
     writeOpencodeMcpEntry(cfgPath, {
       kind: 'local',
-      name: 'gbrain',
-      command: ['gbrain', 'serve', '--surface', 'verbs'],
-      environment: { GBRAIN_HOME: home, GBRAIN_SOURCE: 'default' },
+      name: 'tenxbrain',
+      command: ['tenxbrain', 'serve', '--surface', 'verbs'],
+      environment: { TENX_HOME: home, TENX_SOURCE: 'default' },
     }, { expect: { sourceId: 'default' } });
     const cfg2 = readGlobalConfig(home);
     expect((cfg2.mcp as Record<string, unknown>)['door-second']).toBeDefined();
   }, 300_000);
 
-  test.skipIf(!FREE_TIER_REQUESTED)('T4 SMOKE (keyless free tier): per-run nonce recalled via a STRUCTURAL gbrain tool_use event', async () => {
+  test.skipIf(!FREE_TIER_REQUESTED)('T4 SMOKE (keyless free tier): per-run nonce recalled via a STRUCTURAL tenxbrain tool_use event', async () => {
     const home = trackHome('smoke');
     seedOpencodeConfig(home);
     const ws = join(home, 'ws');
@@ -424,19 +424,19 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-opencode door — keyless tier (
     });
 
     const binDir = join(home, 'staged-bin');
-    stageGbrainBinDir(REPO_ROOT, binDir);
-    const add = registerGbrainIntoOpencode(home, ws, binDir, home, 'default');
+    stagetenxbrainBinDir(REPO_ROOT, binDir);
+    const add = registertenxbrainIntoOpencode(home, ws, binDir, home, 'default');
     expect(add.code).toBe(0);
 
     // list preflight gates the turn — never burn a model turn (even a free
     // one) on a broken registration.
     const pre = listProbe(home, ws, binDir);
-    expect(pre.text).toMatch(/✓\s+gbrain\s+connected/);
+    expect(pre.text).toMatch(/✓\s+tenxbrain\s+connected/);
 
     const prompt =
-      'You have gbrain memory tools available over MCP. Use them to find the secret door ' +
+      'You have tenxbrain memory tools available over MCP. Use them to find the secret door ' +
       'codeword (search or recall: door codeword). Reply with ONLY the codeword string. ' +
-      'If you have no gbrain tools at all, reply exactly: NO-GBRAIN-TOOL';
+      'If you have no tenxbrain tools at all, reply exactly: NO-TENX-TOOL';
 
     // Two attempts with backoff: the free tier rides opencode's gateway and
     // a transient 5xx must not red the door; asserts NEVER soften.
@@ -467,10 +467,10 @@ describe.skipIf(!CAN_RUN_KEYLESS)('install real-opencode door — keyless tier (
     // reached" quota that opencode retries silently for hours) fails with its own message, not `Received: ""`.
     if (!finalText.includes(nonce) && errors.length) throw new Error(`opencode turn ended with provider error(s): ${errors.join('; ')}`);
     expect(finalText).toContain(nonce);
-    expect(finalText).not.toContain('NO-GBRAIN-TOOL');
-    // Structural tool-mediation proof: at least one gbrain MCP tool fired
-    // (MCP tool naming `<server>_<tool>` observed — e.g. gbrain_recall).
-    expect(toolCalls.some((t) => t.startsWith('gbrain_'))).toBe(true);
+    expect(finalText).not.toContain('NO-TENX-TOOL');
+    // Structural tool-mediation proof: at least one tenxbrain MCP tool fired
+    // (MCP tool naming `<server>_<tool>` observed — e.g. tenxbrain_recall).
+    expect(toolCalls.some((t) => t.startsWith('tenxbrain_'))).toBe(true);
   }, 600_000);
 });
 
@@ -502,14 +502,14 @@ describe.skipIf(!CAN_RUN_PAID)('install real-opencode door — paid tier (anthro
       slug: 'facts/door-probe-paid',
     });
     const binDir = join(home, 'staged-bin');
-    stageGbrainBinDir(REPO_ROOT, binDir);
-    expect(registerGbrainIntoOpencode(home, ws, binDir, home, 'default').code).toBe(0);
-    expect(listProbe(home, ws, binDir).text).toMatch(/✓\s+gbrain\s+connected/);
+    stagetenxbrainBinDir(REPO_ROOT, binDir);
+    expect(registertenxbrainIntoOpencode(home, ws, binDir, home, 'default').code).toBe(0);
+    expect(listProbe(home, ws, binDir).text).toMatch(/✓\s+tenxbrain\s+connected/);
 
     const turn = await opencodeOneShotTurn({
       prompt:
-        'Use your gbrain memory tools to find the paid-lane door codeword. Reply with ONLY the ' +
-        'codeword string. If you have no gbrain tools at all, reply exactly: NO-GBRAIN-TOOL',
+        'Use your tenxbrain memory tools to find the paid-lane door codeword. Reply with ONLY the ' +
+        'codeword string. If you have no tenxbrain tools at all, reply exactly: NO-TENX-TOOL',
       cwd: ws,
       home,
       timeoutMs: 240_000,
@@ -524,9 +524,9 @@ describe.skipIf(!CAN_RUN_PAID)('install real-opencode door — paid tier (anthro
     if (!parsed.finalText.includes(nonce) && errors.length) throw new Error(`opencode turn ended with provider error(s): ${errors.join('; ')}`);
     expect(turn.exitCode).toBe(0);
     expect(parsed.finalText).toContain(nonce);
-    expect(parsed.finalText).not.toContain('NO-GBRAIN-TOOL');
+    expect(parsed.finalText).not.toContain('NO-TENX-TOOL');
     // opencode also has fs/shell tools, so the nonce alone does not prove the
-    // MCP door: at least one gbrain MCP tool must have fired (as in T4).
-    expect(parsed.toolCalls.some((t) => t.startsWith('gbrain_'))).toBe(true);
+    // MCP door: at least one tenxbrain MCP tool must have fired (as in T4).
+    expect(parsed.toolCalls.some((t) => t.startsWith('tenxbrain_'))).toBe(true);
   }, 600_000);
 });

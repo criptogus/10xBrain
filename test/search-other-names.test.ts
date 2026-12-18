@@ -1,7 +1,7 @@
 /**
  * Declared other names in returned evidence ("Account code: MULI") are
  * reported when the query uses only one of the two names, and saved facts
- * stored under the other name still match. gbrain-evals Cat 40.
+ * stored under the other name still match. tenxbrain-evals Cat 40.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';

@@ -2,7 +2,7 @@
   "golden": [
     {
       "handlers": [
-        "resolveTrustProxy(process . env . GBRAIN_HTTP_TRUST_PROXY)"
+        "resolveTrustProxy(process . env . TENX_HTTP_TRUST_PROXY)"
       ],
       "method": "set",
       "path": "trust proxy",
@@ -130,7 +130,7 @@
         "<inline>"
       ],
       "method": "get",
-      "path": "/.well-known/gbrain",
+      "path": "/.well-known/tenxbrain",
       "when": []
     },
     {

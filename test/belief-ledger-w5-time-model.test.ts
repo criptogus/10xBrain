@@ -16,7 +16,7 @@ import { assertLegacyEngineMigration } from '../src/core/persistence/maintenance
 const person = (lines: string[]) => ['---', 'type: person', 'title: Alice Example', '---', 'Alice is CTO of Widget.', '', '## Timeline', '', ...lines, ''].join('\n');
 const JOINED_ACME = '- **2019-02-01** | linkedin — Joined [Acme](../companies/acme-example) as CTO';
 const JOINED_WIDGET = '- **2025-03-01** | linkedin — Joined [Widget](../companies/widget-co) as CTO';
-const INFERRED = '- **2025-03-01** | gbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)';
+const INFERRED = '- **2025-03-01** | tenxbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)';
 const note = async (b: BeliefBrain) => (await loadRelationshipNotes(b.engine, [{ slug: 'people/alice-example', source_id: b.sourceId, summary: '' }], { excludePrivate: false }))
   .get(relationshipNoteKey(b.sourceId, 'people/alice-example'));
 const takes = async (b: BeliefBrain, slug: string) => b.engine.executeRaw<{ row_num: number; since_date: string | null; weight: number }>(

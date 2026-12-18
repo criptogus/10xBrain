@@ -9,20 +9,20 @@ const paragraphs = Number(process.argv[4] ?? 8);
 if (!Number.isInteger(pages) || pages < 3000 || pages > 10000 || !Number.isInteger(paragraphs) || paragraphs < 1 || paragraphs > 128) {
   throw new Error('Usage: bun scripts/bench-reindex-markdown.ts [checkout] [pages: 3000..10000] [paragraphs: 1..128]');
 }
-const root = mkdtempSync(join(tmpdir(), 'gbrain-reindex-bench-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-reindex-bench-'));
 const home = join(root, 'home');
-mkdirSync(join(home, '.gbrain'), { recursive: true });
+mkdirSync(join(home, '.tenxbrain'), { recursive: true });
 mkdirSync(join(root, 'notes'), { recursive: true });
-writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain/brain.pglite') }));
+writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain/brain.pglite') }));
 const fixture = resolve(import.meta.dir, '../test/fixtures/reindex-markdown-perf.ts');
 const env: Record<string, string> = {
   PATH: process.env.PATH ?? '',
   HOME: home,
-  GBRAIN_HOME: home,
+  TENX_HOME: home,
   XDG_CONFIG_HOME: join(home, '.config'),
   XDG_DATA_HOME: join(home, '.local/share'),
-  GBRAIN_SKIP_STARTUP_HOOKS: '1',
-  GBRAIN_NO_UPDATE_CHECK: '1',
+  TENX_SKIP_STARTUP_HOOKS: '1',
+  TENX_NO_UPDATE_CHECK: '1',
   REINDEX_FIXTURE_ROOT: root,
   REINDEX_FIXTURE_CHECKOUT: checkout,
   REINDEX_FIXTURE_PAGES: String(pages),

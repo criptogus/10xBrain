@@ -1,7 +1,7 @@
 /**
  * v0.38.2.0 — descent-time pruning regression suite.
  *
- * The original bug (PR #1287 reported, this PR fixes): `gbrain doctor` hung
+ * The original bug (PR #1287 reported, this PR fixes): `tenxbrain doctor` hung
  * indefinitely on a 216K-page brain because the frontmatter walker descended
  * into every node_modules / .git / .obsidian / *.raw / ops subtree on disk
  * and let `isSyncable` filter at the leaf — paying the IO cost of stat'ing
@@ -15,7 +15,7 @@
  *
  * This file covers both walkers that were missing pruneDir:
  *   - brain-writer.ts:walkDir (driven by scanBrainSources / doctor)
- *   - frontmatter.ts:collectFiles (driven by `gbrain frontmatter validate`)
+ *   - frontmatter.ts:collectFiles (driven by `tenxbrain frontmatter validate`)
  */
 import { describe, expect, test, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'fs';
@@ -179,7 +179,7 @@ describe('collectFiles (frontmatter.ts) — descent-time pruning parity', () => 
   });
 
   test('multimodal mode does not admit image assets for directory validation', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
       const files = collectFiles(root);
       expect(files.some(f => f.endsWith(seg('photo.jpg')))).toBe(false);
       expect(files.some(f => f.endsWith(seg('people', 'alice.md')))).toBe(true);
@@ -188,7 +188,7 @@ describe('collectFiles (frontmatter.ts) — descent-time pruning parity', () => 
 
   test('single-file validation refuses a non-Markdown target in multimodal mode', async () => {
     const target = join(root, 'photo.jpg');
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
       expect(collectFiles(target)).toEqual([]);
     });
   });
@@ -206,7 +206,7 @@ describe('frontmatter walkers — git-visible file parity', () => {
       writeFileSync(join(repo, 'local-skills', 'SKILL.md'), '---\nname: bad\n# malformed frontmatter\n');
       writeFileSync(join(repo, 'photo.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0x00, 0x01, 0xd9]));
 
-      await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, async () => {
+      await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, async () => {
         const files = collectFiles(repo).map((f) => f.replace(repo + sep, ''));
         expect(files).toContain(join('people', 'alice.md'));
         expect(files).not.toContain(join('local-skills', 'SKILL.md'));

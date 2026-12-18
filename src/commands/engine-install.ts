@@ -1,5 +1,5 @@
 /**
- * `gbrain engine install rust [--from <file>] [--json]`: download, check and install the Rust engine addon this gbrain
+ * `tenxbrain engine install rust [--from <file>] [--json]`: download, check and install the Rust engine addon this tenxbrain
  * release names (src/core/rust-engine/addon-install.ts). Engine-free: it opens no brain and reads no database.
  * Exit 0 when the addon is installed (or already was), 1 on a typed refusal, 2 on a usage error.
  */
@@ -7,10 +7,10 @@ import type { RustAddonInstallDeps, RustAddonInstallResult } from '../core/rust-
 import { OperationError } from '../core/ops/contract.ts';
 
 const USAGE = [
-  'Usage: gbrain engine install rust [--from <file>] [--json]',
+  'Usage: tenxbrain engine install rust [--from <file>] [--json]',
   '',
-  'Downloads the Rust engine addon this gbrain release names for this platform, checks its SHA-256 and its build',
-  'attestation from the gbrain release workflow, and installs it under the gbrain home, where the Rust engine and',
+  'Downloads the Rust engine addon this tenxbrain release names for this platform, checks its SHA-256 and its build',
+  'attestation from the tenxbrain release workflow, and installs it under the tenxbrain home, where the Rust engine and',
   'shadow mode load it. An addon that is already installed and checks out is kept. Brains on PGLite or Postgres are',
   'not changed. Releases carry linux-x64-glibc and darwin-arm64 addons.',
   '',
@@ -50,9 +50,9 @@ export async function runEngineInstall(args: string[], io: EngineInstallIo = { o
     if (json) io.out(JSON.stringify({ schema_version: 1, ...result }, null, 2));
     else {
       io.out(result.status === 'installed'
-        ? `Installed the Rust engine addon for gbrain v${result.version} (${result.target}) at ${result.path}.`
-        : `The Rust engine addon for gbrain v${result.version} (${result.target}) is already installed at ${result.path}.`);
-      io.out(`  sha256 ${result.sha256}, engine_build ${result.engine_build}. Check it with gbrain engine status --json.`);
+        ? `Installed the Rust engine addon for tenxbrain v${result.version} (${result.target}) at ${result.path}.`
+        : `The Rust engine addon for tenxbrain v${result.version} (${result.target}) is already installed at ${result.path}.`);
+      io.out(`  sha256 ${result.sha256}, engine_build ${result.engine_build}. Check it with tenxbrain engine status --json.`);
     }
     return 0;
   } catch (err) {

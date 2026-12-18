@@ -1,6 +1,6 @@
 /**
  * Named policy presets. ask-all is the default. One preset per gskills level, derived from
- * gskills' levels.json (pinned below by commit) so gbrain and gskills answer "may the agent
+ * gskills' levels.json (pinned below by commit) so tenxbrain and gskills answer "may the agent
  * send" the same way: every level asks before it sends, spends, deletes or publishes (the
  * levels.json rule), and level 2 drafts and never sends, pays or calls.
  */

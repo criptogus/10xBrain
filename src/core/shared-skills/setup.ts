@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { spawnSync } from '../spawn.ts';
-import { gbrainPath, isThinClient } from '../config.ts';
+import { tenxbrainPath, isThinClient } from '../config.ts';
 import { opError, type OperationContext } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
 import { claimWorktree, getWorktreeBinding, readPersistenceBrain } from '../persistence/ownership.ts';
@@ -68,7 +68,7 @@ async function refuseEnclosingWorktree(ctx: OperationContext, receipt: SharedCon
 export async function setupSharedBrainContent(ctx: OperationContext, options: SharedContentOptions = {}): Promise<SharedContentReceipt> {
   if (ctx.remote !== false) {
     throw opError('permission_denied', 'Content-root setup requires the trusted local host.',
-      'Content-root setup runs only from gbrain init on the brain host; a remote connection cannot create or choose content directories.');
+      'Content-root setup runs only from tenxbrain init on the brain host; a remote connection cannot create or choose content directories.');
   }
   const receipt: SharedContentReceipt = {
     version: 1, brain_id: null, source_id: options.sourceId ?? ctx.sourceId ?? 'default', source_incarnation: null,
@@ -83,8 +83,8 @@ export async function setupSharedBrainContent(ctx: OperationContext, options: Sh
   const source = await ctx.engine.readContentSetupSource(sourceId);
   if (!source) {
     throw opError('source_changed', 'Content setup requires an active selected source.',
-      `Source ${sourceId} is archived or not registered. Check the registered sources, then run gbrain init again for an active one.`,
-      { fix: readFix('Lists the registered sources and whether each is archived.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+      `Source ${sourceId} is archived or not registered. Check the registered sources, then run tenxbrain init again for an active one.`,
+      { fix: readFix('Lists the registered sources and whether each is archived.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   }
   receipt.brain_id = brain.brain_id;
   receipt.source_id = sourceId;
@@ -105,7 +105,7 @@ export async function setupSharedBrainContent(ctx: OperationContext, options: Sh
   const saved = await ctx.engine.getConfig(key);
   let prior: SharedContentReceipt | null = null;
   if (saved) {
-    const checkpointFix = { fix: readFix('Prints the saved content setup checkpoint.', { argv: ['gbrain', 'config', 'get', key] }) };
+    const checkpointFix = { fix: readFix('Prints the saved content setup checkpoint.', { argv: ['tenxbrain', 'config', 'get', key] }) };
     try { prior = JSON.parse(saved); } catch {
       throw opError('local_conflict', 'The content setup checkpoint is malformed.',
         `The saved content setup checkpoint for source ${sourceId} (config key ${key}) is not valid JSON. Show it to the user and ask how to proceed before changing it.`, checkpointFix);
@@ -118,11 +118,11 @@ export async function setupSharedBrainContent(ctx: OperationContext, options: Sh
   const existingRoot = source.local_path || (sourceId === 'default' ? await ctx.engine.getConfig('sync.repo_path') : null);
   if (options.root && existingRoot && resolve(options.root) !== resolve(existingRoot)) {
     throw opError('local_conflict', 'The selected source already has a different content root; use an explicit source rebind.',
-      `Source ${sourceId} already uses ${existingRoot}. Run gbrain init without --content-root to keep it; moving it is a deliberate rebind the user must approve.`);
+      `Source ${sourceId} already uses ${existingRoot}. Run tenxbrain init without --content-root to keep it; moving it is a deliberate rebind the user must approve.`);
   }
   if (options.dbOnly && existingRoot) {
     throw opError('local_conflict', 'DB-only setup cannot detach an existing canonical source root. Preserve it or use an explicit topology migration.',
-      `Source ${sourceId} already has the canonical root ${existingRoot}; run gbrain init without --db-only to keep it.`);
+      `Source ${sourceId} already has the canonical root ${existingRoot}; run tenxbrain init without --db-only to keep it.`);
   }
   if (options.dbOnly || !options.root && !existingRoot && prior?.repository_kind === 'db_only') {
     receipt.repository_kind = 'db_only';
@@ -137,7 +137,7 @@ export async function setupSharedBrainContent(ctx: OperationContext, options: Sh
     if (!options.dryRun) await saveContentReceipt(ctx, receipt);
     return receipt;
   }
-  const contentTree = join(resolvedPath(gbrainPath()), 'content');
+  const contentTree = join(resolvedPath(tenxbrainPath()), 'content');
   const chosen = resolve(existingRoot || options.root || prior?.root || join(contentTree, brain.brain_id, sourceId));
   const root = checkedContentRoot(chosen, chosen.startsWith(contentTree + sep) ? contentTree : chosen);
   receipt.root = root;
@@ -149,35 +149,35 @@ export async function setupSharedBrainContent(ctx: OperationContext, options: Sh
   if (prior?.root && prior.root !== root) {
     const bound = existingRoot ? await getWorktreeBinding(ctx.engine, sourceId) !== null : true;
     if (existingRoot && (!bound || !brain.enabled)) {
-      const claim = ['gbrain', 'sources', 'writer', 'claim', sourceId, '--path', root, '--dry-run', '--json'];
-      const activate = ['gbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--shared-skills', '--dry-run', '--json'];
+      const claim = ['tenxbrain', 'sources', 'writer', 'claim', sourceId, '--path', root, '--dry-run', '--json'];
+      const activate = ['tenxbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--shared-skills', '--dry-run', '--json'];
       const activateStep = `activate writer persistence (preview with ${activate.join(' ')}, then run it without --dry-run with --admin-intent writer_activate --expected-state <admin_state>)`;
       throw opError('local_conflict', 'The canonical root changed after setup began.',
-        `Content setup for source ${sourceId} began at ${prior.root}, but the source is now registered at ${root} (a host move, transfer or relocation). gbrain repair content-receipt-root lists only sources claimed under activated writer persistence, and this source ${bound ? 'is claimed but persistence is not activated' : 'has no canonical owner'}, so the repair has nothing to list yet. Ask the user, then ${bound ? activateStep : `claim it on this host (preview with ${claim.join(' ')}, then ${unboundBindCommand(sourceId, root)})${brain.enabled ? '' : ` and ${activateStep}`}`}. Then preview gbrain repair content-receipt-root --source ${sourceId}, which lists the step that rebinds the checkpoint, and run the migration again.`,
+        `Content setup for source ${sourceId} began at ${prior.root}, but the source is now registered at ${root} (a host move, transfer or relocation). tenxbrain repair content-receipt-root lists only sources claimed under activated writer persistence, and this source ${bound ? 'is claimed but persistence is not activated' : 'has no canonical owner'}, so the repair has nothing to list yet. Ask the user, then ${bound ? activateStep : `claim it on this host (preview with ${claim.join(' ')}, then ${unboundBindCommand(sourceId, root)})${brain.enabled ? '' : ` and ${activateStep}`}`}. Then preview tenxbrain repair content-receipt-root --source ${sourceId}, which lists the step that rebinds the checkpoint, and run the migration again.`,
         { fix: readFix(bound ? 'Previews activating writer persistence with shared skills, read-only.' : `Previews claiming source ${sourceId}'s registered root on this host, read-only.`, { argv: bound ? activate : claim }) });
     }
     if (existingRoot) {
       throw opError('local_conflict', 'The canonical root changed after setup began.',
-        `Content setup for source ${sourceId} began at ${prior.root}, but the source is now registered at ${root} (a host move, transfer or relocation). Preview gbrain repair content-receipt-root --source ${sourceId}: it lists what proves the new root and the step that rebinds the checkpoint; then run the migration again.`,
-        { fix: readFix(`Lists source ${sourceId}'s content checkpoint that names another root, with the step that rebinds it, read-only.`, { argv: ['gbrain', 'repair', 'content-receipt-root', '--source', sourceId] }) });
+        `Content setup for source ${sourceId} began at ${prior.root}, but the source is now registered at ${root} (a host move, transfer or relocation). Preview tenxbrain repair content-receipt-root --source ${sourceId}: it lists what proves the new root and the step that rebinds the checkpoint; then run the migration again.`,
+        { fix: readFix(`Lists source ${sourceId}'s content checkpoint that names another root, with the step that rebinds it, read-only.`, { argv: ['tenxbrain', 'repair', 'content-receipt-root', '--source', sourceId] }) });
     }
     throw opError('local_conflict', 'The canonical root changed after setup began.',
       `Content setup for source ${sourceId} began at ${prior.root}; resume it with --content-root ${prior.root}, or ask the user before abandoning that setup.`);
   }
   if (existingRoot && !existed) {
     throw opError('local_conflict', 'The registered content root is missing; restore it rather than creating a replacement.',
-      `Source ${sourceId}'s registered root ${root} does not exist. Restore it (for example from its Git remote or backup), then run gbrain init again.`);
+      `Source ${sourceId}'s registered root ${root} does not exist. Restore it (for example from its Git remote or backup), then run tenxbrain init again.`);
   }
   if (!existingRoot && existed && !prior?.root && readdirSync(root).length > 0) {
     throw opError('local_conflict', 'The requested root contains unowned files; register an existing source explicitly instead.',
-      `${root} already has files. Pass --content-root a new or empty directory, or register that directory as a source with gbrain sources add.`);
+      `${root} already has files. Pass --content-root a new or empty directory, or register that directory as a source with tenxbrain sources add.`);
   }
   if (prior?.owned_root && existed) {
     const stat = statSync(root, { bigint: true });
     const currentIdentity: RootFilesystemIdentity = { device: serializeFilesystemId(stat.dev), inode: serializeFilesystemId(stat.ino) };
     if (prior.root_identity ? !sameRootIdentity(prior.root_identity, currentIdentity) : readdirSync(root).length > 0) {
       throw opError('local_conflict', 'The owned root changed or gained unverified files after setup was interrupted.',
-        `${root} was replaced or gained files after content setup was interrupted, so setup stopped. Ask the user whether those files belong there before resuming gbrain init.`);
+        `${root} was replaced or gained files after content setup was interrupted, so setup stopped. Ask the user whether those files belong there before resuming tenxbrain init.`);
     }
     receipt.root_identity = currentIdentity;
   }
@@ -206,7 +206,7 @@ export async function setupSharedBrainContent(ctx: OperationContext, options: Sh
   if (options.git === 'init' && receipt.repository_kind !== 'git') {
     if (!receipt.owned_root || readdirSync(root).length !== 0) {
       throw opError('local_conflict', 'Git initialization is allowed only in a newly owned empty content directory.',
-        `${root} is not a new empty directory gbrain created; run gbrain init without --git and initialize Git there yourself if the user wants it.`);
+        `${root} is not a new empty directory tenxbrain created; run tenxbrain init without --git and initialize Git there yourself if the user wants it.`);
     }
     const git = spawnSync('git', ['init', '--quiet', root], { env: gitChildEnv(), encoding: 'utf8', timeout: 15_000 });
     if (!git.error && git.status === 0) receipt.repository_kind = 'git';
@@ -232,7 +232,7 @@ export async function setupSharedBrainContent(ctx: OperationContext, options: Sh
   if (binding.state !== 'active' || !binding.owner_host_id) {
     throw opError('owner_unavailable', 'The canonical content owner is not active.',
       `Source ${sourceId}'s canonical owner is ${binding.state}, so the packaged skills were not installed. Inspect the binding; activating or moving ownership is the user's decision.`,
-      { fix: readFix(`Shows source ${sourceId}'s owner binding and any pending recovery.`, { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }) });
+      { fix: readFix(`Shows source ${sourceId}'s owner binding and any pending recovery.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }) });
   }
   if (!brain.skill_bundles_enabled) await activateSharedSkillPersistence(ctx.engine, { confirmQuiesced: true });
   receipt.stage = 'pack';
@@ -268,7 +268,7 @@ export async function installPackagedSharedSkills(ctx: OperationContext, sourceI
   for (const path of preservePaths) if (['README.md', 'LICENSE'].includes(path)) delete files[path];
   const { adoptSharedSkillpack } = await import('./catalog.ts');
   const result = await adoptSharedSkillpack(ctx, sourceId, {
-    request_id: 'gbrain-default-content-v1', pack_id: DEFAULT_SHARED_PACK_ID,
+    request_id: 'tenxbrain-default-content-v1', pack_id: DEFAULT_SHARED_PACK_ID,
     initial_files: files,
     skills: JSON.parse(files['skillpack.json']).skills.map((path: string) => ({
       pack_id: DEFAULT_SHARED_PACK_ID, name: path.slice('skills/'.length), expected_revision: null,
@@ -281,6 +281,6 @@ export async function installPackagedSharedSkills(ctx: OperationContext, sourceI
 
 function packagedPublicationPending(requestId: string | undefined) {
   return opError('publication_pending', 'The default pack was accepted but is not fully committed; rerun init to resume its durable requests.',
-    `Inspect the accepted request${requestId ? ` ${requestId}` : ''} first; gbrain init resumes the same durable request (same request_id), so it never publishes the pack twice.`,
-    requestId ? { fix: readFix('Shows whether the default pack publication committed, is still pending, or failed.', { argv: ['gbrain', 'write-request', '--', requestId] }) } : {});
+    `Inspect the accepted request${requestId ? ` ${requestId}` : ''} first; tenxbrain init resumes the same durable request (same request_id), so it never publishes the pack twice.`,
+    requestId ? { fix: readFix('Shows whether the default pack publication committed, is still pending, or failed.', { argv: ['tenxbrain', 'write-request', '--', requestId] }) } : {});
 }

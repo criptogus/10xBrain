@@ -1,7 +1,7 @@
 /**
  * Paired, clustered comparison statistics for per-query eval rows.
  *
- * Ported from the gbrain-evals situation-recall comparator
+ * Ported from the tenxbrain-evals situation-recall comparator
  * (`eval/runner/situation-recall-regression.ts`: cluster bootstrap,
  * sign-swap randomization test, Holm step-down) so a before/after receipt
  * computed here and one computed there mean the same thing. Differences:
@@ -40,7 +40,7 @@ export interface PairedStatistics {
   ties: number;
 }
 
-/** mulberry32 — the same generator the gbrain-evals comparator uses. */
+/** mulberry32 — the same generator the tenxbrain-evals comparator uses. */
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {

@@ -32,7 +32,7 @@ export async function installSharedSkillsConnection(credentials: HarnessCredenti
       call = async <T>(name: string, params: Record<string, unknown>): Promise<T> => {
         if (!client) {
           const token = await credentialAccessToken(credentials);
-          client = new Client({ name: 'gbrain-shared-skills-installer', version: '1' }, { capabilities: {} });
+          client = new Client({ name: 'tenxbrain-shared-skills-installer', version: '1' }, { capabilities: {} });
           const transport = new StreamableHTTPClientTransport(new URL(credentials.mcp_url), {
             requestInit: { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) },
           });
@@ -43,7 +43,7 @@ export async function installSharedSkillsConnection(credentials: HarnessCredenti
         let data: any;
         try { data = JSON.parse(text); } catch {
           throw new OperationError('shared_skills_unsupported', 'The server does not expose the shared-skills protocol.',
-            `The gbrain server at ${credentials.mcp_url} answered ${name} without the shared-skills protocol; it probably runs an older gbrain. Ask its operator to run gbrain upgrade; memory keeps working meanwhile.`);
+            `The tenxbrain server at ${credentials.mcp_url} answered ${name} without the shared-skills protocol; it probably runs an older tenxbrain. Ask its operator to run tenxbrain upgrade; memory keeps working meanwhile.`);
         }
         if (result.isError || data.error) {
           throw new OperationError(typeof data.error === 'string' ? data.error : 'shared_skills_unavailable', 'The shared-skills operation was refused. Memory remains independently available.',

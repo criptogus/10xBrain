@@ -18,8 +18,8 @@ import { performManagedSync } from '../src/core/persistence/sync-run.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-10080-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-10080-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const body = '---\ntype: note\ntitle: Deep\n---\n\nA page deep in an exported folder tree.\n';
 /** A source-relative Markdown path whose slug is exactly `length` characters. */
 const pathOfSlug = (length: number) => { const stem = 'drive/' + 'folder-example/'.repeat(20); return `${stem.slice(0, length - 1)}x.md`; };

@@ -65,7 +65,7 @@ const TEXT_HASH = (column: string) => `encode(sha256(convert_to(${column}, 'UTF8
 export const FINGERPRINT_CACHE_MAX = 20_000;
 export const FINGERPRINT_STREAMS_MAX = 2_000;
 /**
- * Process-local fingerprint cache: claim-text SHA-256 to its `gbrain_fact_fingerprint`, the stream reads' costliest
+ * Process-local fingerprint cache: claim-text SHA-256 to its `tenxbrain_fact_fingerprint`, the stream reads' costliest
  * column (a regexp normalization per row). It holds hashes only, never claim text, and is bounded: the oldest entries
  * go first. `streamHashes` names the text hashes each stream's last read saw, so a read passes the database the
  * hashes whose fingerprints it already has and the database fingerprints only the rest.
@@ -126,12 +126,12 @@ SELECT p.id, p.slug, p.deleted_at IS NOT NULL AS deleted, p.knowledge_revision::
       p.content_hash, p.trust_tier, (${privatePagesFilterFragment('p')}) AS visible, s.incarnation::text AS incarnation,
       (p.body_storage = 'segmented' OR octet_length(COALESCE(p.compiled_truth,'')) + octet_length(COALESCE(p.timeline,'')) > ${PAGE_INLINE_MAX_BYTES}) AS large,
       EXISTS (SELECT 1 FROM needs_rederive nr WHERE nr.derived_table = 'pages' AND nr.derived_id = p.id::text) AS needs_rederive,
-      current_setting('gbrain.write_trust_tier', true) AS writer_tier
+      current_setting('tenxbrain.write_trust_tier', true) AS writer_tier
     FROM pages p JOIN sources s ON s.id = p.source_id
     WHERE p.source_id = $1 AND (p.slug = ANY($2::text[]) OR p.id = ANY($3::int[]))) q) AS pages,
     CASE WHEN current_setting('track_counts') = 'on' THEN json_build_array(${WRITES.map(w => `(${w})::text`).join(', ')}) END AS counts,
     ${part(0, `SELECT f.id, f.entity_slug, f.source_markdown_slug AS sms, pe.id AS entity_page_id, f.fact, h.th,
-        COALESCE((SELECT m FROM known_fp) ->> h.th, gbrain_fact_fingerprint(f.fact)) AS fp, f.kind, f.visibility, f.notability, f.context, f.confidence::text AS confidence,
+        COALESCE((SELECT m FROM known_fp) ->> h.th, tenxbrain_fact_fingerprint(f.fact)) AS fp, f.kind, f.visibility, f.notability, f.context, f.confidence::text AS confidence,
         f.valid_from, f.valid_until, f.claim_metric, f.claim_value::text AS claim_value, f.claim_unit, f.claim_period, f.event_type,
         f.dimension, f.value, f.value_hash, f.row_num, f.trust_tier,
         EXISTS (SELECT 1 FROM needs_rederive nr WHERE nr.derived_table = 'facts' AND nr.derived_id = f.id::text) AS needs_rederive
@@ -141,7 +141,7 @@ SELECT p.id, p.slug, p.deleted_at IS NOT NULL AS deleted, p.knowledge_revision::
         LEFT JOIN pages pe ON pe.source_id = f.source_id AND pe.slug = f.entity_slug`)} AS facts,
     CASE WHEN ${unwritten(0)} THEN (SELECT COALESCE(json_agg(json_build_array(p.slug, p.id)), '[]'::json) FROM pages p
       WHERE p.source_id = $1 AND p.slug = ANY($7::text[])) END AS entity_pages,
-    ${part(1, `SELECT k.id, k.page_id, k.row_num, k.claim, h.th, COALESCE((SELECT m FROM known_fp) ->> h.th, gbrain_fact_fingerprint(k.claim)) AS claim_fp,
+    ${part(1, `SELECT k.id, k.page_id, k.row_num, k.claim, h.th, COALESCE((SELECT m FROM known_fp) ->> h.th, tenxbrain_fact_fingerprint(k.claim)) AS claim_fp,
         k.kind, k.holder, k.weight::text AS weight, k.since_date, k.until_date, k.source, k.active, k.resolved_at, k.resolved_outcome,
         k.resolved_value::text AS resolved_value, k.resolved_unit, k.resolved_source, k.resolved_by, k.resolved_quality, k.trust_tier,
         EXISTS (SELECT 1 FROM needs_rederive nr WHERE nr.derived_table = 'takes' AND nr.derived_id = k.id::text) AS needs_rederive
@@ -189,7 +189,7 @@ SELECT p.id, p.slug, p.source_id, s.incarnation::text AS incarnation FROM pages 
       link_type: String(r.link_type), kind: String(r.kind), occurred_on: String(r.occurred_on), date_precision: String(r.date_precision),
       producer: String(r.producer), line_hash: String(r.line_hash) }))
       : known!.transitions.map(x => ({ ...x, from: endpoint(x.from.id)!, to: endpoint(x.to.id)!, origin: endpoint(x.origin?.id) })),
-    writerTier: ((pageRows![0] ?? (await tx.executeRaw<Record<string, unknown>>(`SELECT current_setting('gbrain.write_trust_tier', true) AS writer_tier`))[0])
+    writerTier: ((pageRows![0] ?? (await tx.executeRaw<Record<string, unknown>>(`SELECT current_setting('tenxbrain.write_trust_tier', true) AS writer_tier`))[0])
       ?.writer_tier as string | undefined) || null,
     counts: counts as unknown as string[] | null,
   };
@@ -199,7 +199,7 @@ SELECT p.id, p.slug, p.source_id, s.incarnation::text AS incarnation FROM pages 
 export async function readFactsById(tx: BrainEngine, ids: readonly number[]): Promise<RawFact[]> {
   if (!ids.length) return [];
   const rows = await tx.executeRaw<Record<string, unknown>>(`SELECT f.id, f.entity_slug, f.source_markdown_slug AS sms, pe.id AS entity_page_id, f.fact,
-      gbrain_fact_fingerprint(f.fact) AS fp, ${TEXT_HASH('f.fact')} AS th, f.kind, f.visibility, f.notability, f.context, f.confidence::text AS confidence,
+      tenxbrain_fact_fingerprint(f.fact) AS fp, ${TEXT_HASH('f.fact')} AS th, f.kind, f.visibility, f.notability, f.context, f.confidence::text AS confidence,
       f.valid_from, f.valid_until, f.claim_metric, f.claim_value::text AS claim_value, f.claim_unit, f.claim_period, f.event_type,
       f.dimension, f.value, f.value_hash, f.row_num, f.trust_tier,
       EXISTS (SELECT 1 FROM needs_rederive nr WHERE nr.derived_table = 'facts' AND nr.derived_id = f.id::text) AS needs_rederive

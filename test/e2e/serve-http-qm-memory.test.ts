@@ -1,7 +1,7 @@
 /**
- * GST-359 D: memory_recall and memory_write over the real keyless `gbrain serve --http`, with a client-credentials client
+ * GST-359 D: memory_recall and memory_write over the real keyless `tenxbrain serve --http`, with a client-credentials client
  * granted the attest right by the real CLI (default attested operations) and alice-example and bob-example linked by
- * `gbrain access member link`.
+ * `tenxbrain access member link`.
  *
  * 1. Protects: QM's two tools on the production HTTP transport of a keyless brain: a committed write and its replay,
  *    recall that leads with the person's own facts and never shows another member's, the unlinked recall success
@@ -11,14 +11,14 @@
  * 3. Existing coverage: test/qm-memory-tools.test.ts pins the same behaviour through dispatch on PGLite and Postgres.
  * 4. No production seam; provider keys are removed from the server's and the CLI's environment.
  *
- * Run: DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1 bun test test/e2e/serve-http-qm-memory.test.ts
+ * Run: DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1 bun test test/e2e/serve-http-qm-memory.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { setupDB, teardownDB, hasDatabase, removeMembers } from './helpers.ts';
 import type { PostgresEngine } from '../../src/core/postgres-engine.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { addMember } from '../../src/core/access/members.ts';
 
@@ -42,7 +42,7 @@ describeE2E('/mcp memory_recall and memory_write over keyless serve --http', () 
   beforeAll(async () => {
     engine = await setupDB();
     for (const id of MEMBERS) await addMember(engine, id);
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const qm = await provider.registerClientManual('qm-mem-e2e-' + randomUUID().slice(0, 8), ['client_credentials'], 'read write', [], 'default');
     const plain = await provider.registerClientManual('qm-mem-e2e-plain-' + randomUUID().slice(0, 8), ['client_credentials'], 'read write', [], 'default');
     const readonly = await provider.registerClientManual('qm-mem-e2e-ro-' + randomUUID().slice(0, 8), ['client_credentials'], 'read', [], 'default');
@@ -143,7 +143,7 @@ describeE2E('/mcp memory_recall and memory_write over keyless serve --http', () 
         expect(out.text).not.toContain('canarye2e');
       }
       const headers = { 'x-qm-audience': 'WyJVMEJPQiJd', ...(actor ? { 'x-qm-actor': actor } : {}) };
-      for (const [method, params] of [['tools/list', {}], ['resources/list', {}], ['resources/read', { uri: 'gbrain://capabilities' }]] as const) {
+      for (const [method, params] of [['tools/list', {}], ['resources/list', {}], ['resources/read', { uri: 'tenxbrain://capabilities' }]] as const) {
         const out = await rpc('qm', { method, params }, headers);
         expect(out.result).toBeUndefined();
         expect(out.error!.data).toMatchObject({ code: 'actor_not_attested', reason: 'audience_not_supported' });

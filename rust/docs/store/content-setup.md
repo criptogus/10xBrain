@@ -1,7 +1,7 @@
 # Content-root setup
 
-`gbrain init` runs content-root setup (`setupSharedBrainContent`, `src/core/shared-skills/setup.ts`) after it opens a
-PGLite or Postgres brain. `gbrain init` has no `--rust` flag (`src/commands/init.ts` rejects it as an unknown flag), and
+`10xbrain init` runs content-root setup (`setupSharedBrainContent`, `src/core/shared-skills/setup.ts`) after it opens a
+PGLite or Postgres brain. `10xbrain init` has no `--rust` flag (`src/commands/init.ts` rejects it as an unknown flag), and
 it never opens a Rust store: when the existing config already names the `rust` engine and no engine flag is given, init
 reports the brain and leaves the config unchanged (`reportKeptRustBrain`, `src/commands/init-existing-engine.ts`). So no
 Rust brain reaches content-root setup through init.
@@ -19,4 +19,4 @@ either, and `src/core/engine-sql/content-setup.ts` does not exist.
 | `info().created` | true when this open created the brain, which is what a fresh-database check would read |
 
 Nothing in `src` calls either for content setup yet. A managed Rust brain is set up apart from init, by claiming a
-checkout (`gbrain sources writer claim`).
+checkout (`10xbrain sources writer claim`).

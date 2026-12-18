@@ -28,12 +28,12 @@ for (const kind of testBackends()) describe(`[${kind}] GBRA-130 A-14: the compac
   let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
   let scratch: string;
   beforeAll(async () => {
-    scratch = mkdtempSync(join(tmpdir(), 'gbrain-a14-'));
+    scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-a14-'));
     factory = await freshBrainFactory(kind, process.env.DATABASE_URL);
   }, 120_000);
   afterAll(async () => { await factory?.dispose(); if (scratch) rmSync(scratch, { recursive: true, force: true }); });
 
-  test(`${WORKTREES} worktrees' newest sync receipts past retention do not starve an older put_page receipt`, () => withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  test(`${WORKTREES} worktrees' newest sync receipts past retention do not starve an older put_page receipt`, () => withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const engine: BrainEngine = await factory.fresh();
     const requests = await requestFixture(engine);
     // 101 worktrees (retired or not), each with its newest committed managed-sync receipt, all past retention; admitted first,

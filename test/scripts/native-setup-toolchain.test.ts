@@ -34,11 +34,11 @@ async function mirror(bytesPerSecond: number): Promise<string> {
 }
 
 async function setup(sources: string[], budgetSeconds: number) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-zig-setup-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-zig-setup-'));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const started = Date.now();
   const proc = Bun.spawn([process.execPath, SCRIPT, '--dir', dir], {
-    env: { ...process.env, GBRAIN_ZIG_SOURCES: sources.join(','), GBRAIN_ZIG_DOWNLOAD_BUDGET_S: String(budgetSeconds) },
+    env: { ...process.env, TENX_ZIG_SOURCES: sources.join(','), TENX_ZIG_DOWNLOAD_BUDGET_S: String(budgetSeconds) },
     stdout: 'pipe',
     stderr: 'pipe',
   });

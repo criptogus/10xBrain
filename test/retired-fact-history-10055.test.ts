@@ -20,10 +20,10 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const SLUG = 'people/alice-example';
 const HEADER = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n';
-const PAGE = '---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\nA person.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n\n' + HEADER
+const PAGE = '---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\nA person.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n\n' + HEADER
   + '| 1 | Alice Example works at acme-example. | fact | 1.0 | world | medium | 2026-10-01T00:00:00Z |  | test | met at a call |\n'
   + '| 2 | Alice Example likes tea. | preference | 1.0 | world | medium | 2026-10-01T00:00:00Z |  | test |  |\n'
-  + '<!--- gbrain:facts:end -->\n';
+  + '<!--- tenxbrain:facts:end -->\n';
 
 for (const kind of testBackends()) {
   describe(`#10055 a retired fact keeps its history across unrelated page writes (${kind})`, () => {

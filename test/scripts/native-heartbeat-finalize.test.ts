@@ -48,8 +48,8 @@ function fakeGitHub(jobs: Job[], seed: Status[] = [], opts: { failPosts?: (body:
 }
 
 const env = (api: string, extra: Record<string, string> = {}) => ({ PATH: process.env.PATH ?? '', HOME: tmpdir(), GH_TOKEN: TOKEN,
-  GITHUB_REPOSITORY: 'owner-example/repo-example', GITHUB_RUN_ID: '42', GITHUB_API_URL: api, GBRAIN_HEARTBEAT_SHA: 'abc123',
-  GBRAIN_HEARTBEAT_ENABLED: '1', GBRAIN_HEARTBEAT_FINALIZE_BACKOFF_MS: '10', ...extra });
+  GITHUB_REPOSITORY: 'owner-example/repo-example', GITHUB_RUN_ID: '42', GITHUB_API_URL: api, TENX_HEARTBEAT_SHA: 'abc123',
+  TENX_HEARTBEAT_ENABLED: '1', TENX_HEARTBEAT_FINALIZE_BACKOFF_MS: '10', ...extra });
 // Async spawns: the fake API answers on this process's event loop, which a spawnSync would block.
 async function spawn(argv: string[], vars: Record<string, string>) {
   const child = Bun.spawn(argv, { env: vars, stdout: 'pipe', stderr: 'pipe' });
@@ -113,16 +113,16 @@ describe('darwin-x64 heartbeat finalize (the Linux watcher)', () => {
   test('does nothing when disabled (a fork pull request)', async () => {
     const gh = fakeGitHub([cellJob('1.4.4')], [pending('1.4.4', '2026-10-24T21:46:48Z')]);
     try {
-      expect((await finalize(gh.api, { GBRAIN_HEARTBEAT_ENABLED: '0' })).exitCode).toBe(0);
+      expect((await finalize(gh.api, { TENX_HEARTBEAT_ENABLED: '0' })).exitCode).toBe(0);
       expect(gh.auth).toEqual([]);
     } finally { gh.server.stop(true); }
   });
 
   test('end to end: the cell terminal post fails every attempt and stays pending, then the watcher ends it on the real conclusion', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-heartbeat-finalize-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-heartbeat-finalize-'));
     roots.push(root);
     const gh = fakeGitHub([cellJob('1.4.4')], [], { failPosts: (body, agent) => body.state === 'success' && agent.startsWith('curl/') ? 503 : null });
-    const cellEnv = env(gh.api, { GBRAIN_HEARTBEAT_CELL: 'darwin-x64/1.4.4', GBRAIN_HEARTBEAT_DIR: join(root, 'state'), GBRAIN_HEARTBEAT_INTERVAL_S: '1' });
+    const cellEnv = env(gh.api, { TENX_HEARTBEAT_CELL: 'darwin-x64/1.4.4', TENX_HEARTBEAT_DIR: join(root, 'state'), TENX_HEARTBEAT_INTERVAL_S: '1' });
     const heartbeat = (args: string[]) => spawn(['bash', HEARTBEAT, ...args], cellEnv);
     try {
       expect((await heartbeat(['start'])).exitCode).toBe(0);

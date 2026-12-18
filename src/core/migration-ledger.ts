@@ -55,10 +55,10 @@ export async function declinedMigrations(engine: Pick<BrainEngine, 'getConfig'>)
 }
 
 /**
- * Whether this host's upgrade-migration ledger speaks for the brain. The ledger lives under GBRAIN_HOME, so an empty one
+ * Whether this host's upgrade-migration ledger speaks for the brain. The ledger lives under TENX_HOME, so an empty one
  * is a fresh brain only when the brain's schema is new too: an existing brain an older release last opened (its schema
  * version above 1 and behind this release when this process connected) still has its upgrade migrations to run. A brain
- * whose schema is already current was opened by this release before, so a new or rebuilt GBRAIN_HOME stays quiet there.
+ * whose schema is already current was opened by this release before, so a new or rebuilt TENX_HOME stays quiet there.
  */
 export function upgradeLedgerApplies(engine: object): boolean {
   const atConnect = schemaVersionAtConnect(engine) ?? 0;
@@ -133,7 +133,7 @@ export function hostWorkPendingForVersion(version: string, byVersion: Map<string
 
 /** Read-only next step for host work a migration left pending: its per-source inventory. */
 export function hostWorkInspectArgv(version: string): string[] {
-  return ['gbrain', 'apply-migrations', '--migration', version, '--dry-run', '--json'];
+  return ['tenxbrain', 'apply-migrations', '--migration', version, '--dry-run', '--json'];
 }
 
 /**
@@ -159,7 +159,7 @@ export interface OwedConflict { source_id: string; code: string; reason: string 
 export function owedConflictNextStep(conflict: OwedConflict): string {
   if (conflict.code === 'shared_skills_unmanifested') {
     return 'review the skills in its skills/ folder with the user, then either declare the ones to share in a skillpack.json at the source\'s root, or keep the source out of '
-      + 'shared-skills adoption with ' + ['gbrain', 'sources', 'shared-skills', conflict.source_id, 'off'].join(' ');
+      + 'shared-skills adoption with ' + ['tenxbrain', 'sources', 'shared-skills', conflict.source_id, 'off'].join(' ');
   }
   return 'settle what its reason names with the user';
 }
@@ -188,15 +188,15 @@ export function hostWorkOwedMessage(versions: readonly string[], conflicts: read
 export function hostWorkOwedFix(versions: readonly string[], conflicts: readonly OwedConflict[] | null = null): Action {
   const first = versions[0]!;
   const inspect: Action = { argv: hostWorkInspectArgv(first), consent: [], actor: 'agent', requires_exclusive: false,
-    verify: { argv: ['gbrain', 'apply-migrations', '--list', '--json'] },
+    verify: { argv: ['tenxbrain', 'apply-migrations', '--list', '--json'] },
     why: `Lists each source's state and any conflict for v${first}, with the step that settles it; changes nothing.` };
   if (conflicts === null || conflicts.length === 0) return inspect;
   const unmanifested = conflicts.find(c => c.code === 'shared_skills_unmanifested');
   return { ...inspect, then: { ask_user: true, consent: [], actor: 'agent', requires_exclusive: false,
-    ...(unmanifested ? { argv: ['gbrain', 'sources', 'shared-skills', unmanifested.source_id, 'off'] } : {}),
+    ...(unmanifested ? { argv: ['tenxbrain', 'sources', 'shared-skills', unmanifested.source_id, 'off'] } : {}),
     verify: { argv: hostWorkInspectArgv(first) },
     why: 'Each conflict needs the user\'s decision; nothing changes until they make it.',
-    user_message: `gbrain migration v${first} is stopped on a conflict in ${conflicts.map(c => c.source_id).join(', ')}. `
+    user_message: `tenxbrain migration v${first} is stopped on a conflict in ${conflicts.map(c => c.source_id).join(', ')}. `
       + conflicts.map(c => `For ${c.source_id}: ${owedConflictNextStep(c)}.`).join(' ') + ' Which do you want for each?' } };
 }
 
@@ -214,13 +214,13 @@ export function forwardProgressPast(version: string, entries: readonly Completed
   return entries.find(e => e.status === 'complete' && !isFreshInstallStamp(e) && compareVersions(e.version, version) > 0)?.version ?? null;
 }
 
-/** A ledger entry `gbrain init` wrote for a `fresh_install_noop` migration (src/commands/migrations/fresh-install.ts). */
+/** A ledger entry `tenxbrain init` wrote for a `fresh_install_noop` migration (src/commands/migrations/fresh-install.ts). */
 export function isFreshInstallStamp(entry: CompletedMigrationEntry): boolean {
   return entry.fresh_install === true;
 }
 
 /**
- * The gbrain version that created this brain, read from init's fresh-install
+ * The tenxbrain version that created this brain, read from init's fresh-install
  * stamps; null for a brain created before stamping existed. A pending
  * migration at or below it is `pending_fresh_install`: setup work the new
  * brain has not run yet, never an interrupted upgrade.
@@ -254,8 +254,8 @@ export interface MigrationLedgerSummary {
   /** Registered migrations ≤ installed version with no ledger completion (upgrade work). */
   pending: string[];
   /**
-   * Not yet run on a brain `gbrain init` created at or after their version:
-   * expected setup work (`gbrain apply-migrations --yes`), not a broken upgrade.
+   * Not yet run on a brain `tenxbrain init` created at or after their version:
+   * expected setup work (`tenxbrain apply-migrations --yes`), not a broken upgrade.
    */
   pending_fresh_install: string[];
   /** Started but unfinished (some phases recorded partial). */

@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { operations } from '../src/core/operations.ts';
 import { filterOpsForSurface } from '../src/mcp/surface.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { buildMcpInstructions, GBRAIN_MCP_INSTRUCTIONS, GOVERNING_RULE_CONFIG_KEY, readInstructionContent } from '../src/mcp/instructions.ts';
+import { buildMcpInstructions, TENX_MCP_INSTRUCTIONS, GOVERNING_RULE_CONFIG_KEY, readInstructionContent } from '../src/mcp/instructions.ts';
 
 const SURFACES = ['verbs', 'starter', 'full'] as const;
 const RULE = 'The record whose terms are in effect on the date asked about governs';
@@ -52,7 +52,7 @@ describe('governing rule (F4)', () => {
   }
 
   test('the replacement keeps the drafts rule and drops the recency rule; page dates are named as page dates', () => {
-    const line = GBRAIN_MCP_INSTRUCTIONS.split('\n').find(l => l.includes('Answering from the brain')) ?? '';
+    const line = TENX_MCP_INSTRUCTIONS.split('\n').find(l => l.includes('Answering from the brain')) ?? '';
     expect(line).toContain(`${RULE}: a page's \`date\`/\`effective_date\` is when it was written, not when its terms take effect, and a change not yet effective does not apply yet; ${KEEP}.`);
     expect(line).not.toContain('outranks');
     expect(line).not.toContain(OLD);
@@ -76,7 +76,7 @@ describe('governing rule (F4)', () => {
   });
 
   test('the static contract is the `in_effect` rendering', () => {
-    expect(buildMcpInstructions({ governingRule: 'in_effect' })).toBe(GBRAIN_MCP_INSTRUCTIONS);
+    expect(buildMcpInstructions({ governingRule: 'in_effect' })).toBe(TENX_MCP_INSTRUCTIONS);
   });
 
   test('a read error (or an engine with no config reader) fails closed to the defaults', async () => {

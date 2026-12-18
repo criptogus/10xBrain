@@ -20,7 +20,7 @@ const get_recent_transcripts: Operation = {
   // Local-only: rejects HTTP-borne MCP traffic at tool-list time
   // (serve-http.ts filters on `localOnly`) AND at runtime via the in-handler
   // ctx.remote check. Defense in depth: hidden + rejected.
-  localOnly: true, cliOnly: { argv: ['gbrain', 'transcripts', 'recent'] },
+  localOnly: true, cliOnly: { argv: ['tenxbrain', 'transcripts', 'recent'] },
   params: {
     days: { type: 'number', description: 'Window in days. Default 7.' },
     summary: {
@@ -39,8 +39,8 @@ const get_recent_transcripts: Operation = {
       const n = (v: unknown) => (typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? String(v) : undefined);
       const days = n(p.days);
       const limit = n(p.limit);
-      throw hostOnlyError(ctx, 'permission_denied', 'get_recent_transcripts is local-only — call via the gbrain CLI.',
-        ['gbrain', 'transcripts', 'recent', ...(days ? ['--days', days] : []), ...(limit ? ['--limit', limit] : []),
+      throw hostOnlyError(ctx, 'permission_denied', 'get_recent_transcripts is local-only — call via the tenxbrain CLI.',
+        ['tenxbrain', 'transcripts', 'recent', ...(days ? ['--days', days] : []), ...(limit ? ['--limit', limit] : []),
           ...(p.summary === false ? ['--full'] : []), '--json'],
         'Raw transcripts are private host files; only the trusted local CLI reads them.');
     }

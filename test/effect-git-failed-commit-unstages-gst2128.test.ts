@@ -1,6 +1,6 @@
 /**
  * GST-2128: a Git effect whose commit failed left its targets staged in the checkout's shared index, and nothing ever
- * unstaged them. Each parked effect added more, and every `gbrain git commit-push` naming a directory that held one was
+ * unstaged them. Each parked effect added more, and every `tenxbrain git commit-push` naming a directory that held one was
  * refused `commit_prestaged_paths`, because the files looked like another writer's work in progress. A failed effect
  * commit now puts the index entries it changed back as they were, so the folder stays committable.
  * Seams: none; the real `commitGitTargets` and `commitAndPush` over a real repository. A lock file on the branch ref
@@ -23,7 +23,7 @@ const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root
 
 /** A checkout whose source folder is `brain/` below the repository root, with two committed pages and a note. */
 function checkout(): { top: string; root: string } {
-  const top = mkdtempSync(join(tmpdir(), 'gbrain-effect-unstage-'));
+  const top = mkdtempSync(join(tmpdir(), 'tenxbrain-effect-unstage-'));
   roots.push(top);
   git(top, 'init', '-q', '-b', 'main');
   git(top, 'config', 'user.name', 'Example'); git(top, 'config', 'user.email', 'example@example.invalid'); git(top, 'config', 'commit.gpgsign', 'false');
@@ -99,7 +99,7 @@ test('one target tracked under a folder a later ignore rule covers commits with 
 
 /** A git that runs `command` for real and then exits 1 when `when` (a shell test over "$@") holds; every other run is the real git. */
 function failingGit(when: string): string {
-  const bin = mkdtempSync(join(tmpdir(), 'gbrain-failing-git-')); roots.push(bin);
+  const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-failing-git-')); roots.push(bin);
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   writeFileSync(join(bin, 'git'), `#!/bin/sh\nif ${when}; then ${realGit} "$@"; exit 1; fi\nexec ${realGit} "$@"\n`, { mode: 0o755 });
   return `${bin}:${process.env.PATH}`;

@@ -1,13 +1,13 @@
 /**
- * gbrain eval prune — delete old eval_candidates rows (v0.21.0).
+ * tenxbrain eval prune — delete old eval_candidates rows (v0.21.0).
  *
  * Retention is unlimited by default (matches ingest_log precedent).
- * This command is the explicit cleanup; pairs with `gbrain eval export`
+ * This command is the explicit cleanup; pairs with `tenxbrain eval export`
  * (snapshot first, then prune if you want to reset).
  *
  * Usage:
- *   gbrain eval prune --older-than 30d
- *   gbrain eval prune --older-than 1h --dry-run
+ *   tenxbrain eval prune --older-than 30d
+ *   tenxbrain eval prune --older-than 1h --dry-run
  */
 
 import type { BrainEngine } from '../core/engine.ts';
@@ -69,10 +69,10 @@ function parseArgs(args: string[]): PruneOpts {
 }
 
 function printHelp(): void {
-  console.error(`gbrain eval prune — delete old eval_candidates rows
+  console.error(`tenxbrain eval prune — delete old eval_candidates rows
 
 USAGE:
-  gbrain eval prune --older-than DUR [--dry-run]
+  tenxbrain eval prune --older-than DUR [--dry-run]
 
 FLAGS:
   --older-than DUR   Delete rows created before now() - DUR (e.g. 30d, 7d, 1h).
@@ -81,8 +81,8 @@ FLAGS:
   --help, -h         Show this help.
 
 EXAMPLES:
-  gbrain eval prune --older-than 30d
-  gbrain eval prune --older-than 90d --dry-run
+  tenxbrain eval prune --older-than 30d
+  tenxbrain eval prune --older-than 90d --dry-run
 `);
 }
 
@@ -126,7 +126,7 @@ export async function runEvalPrune(engine: BrainEngine, args: string[]): Promise
       throw opError(
         'bulk_purge_aborted',
         `Refused to prune eval_candidates because the table reached the ${SCAN_CAP}-row preview cap and the >50% deletion share cannot be bounded safely; nothing was deleted.`,
-        `Inspect with --dry-run first, then re-run gbrain eval prune with ${BULK_PURGE_OVERRIDE_FLAG} if bulk pruning is intended.`,
+        `Inspect with --dry-run first, then re-run tenxbrain eval prune with ${BULK_PURGE_OVERRIDE_FLAG} if bulk pruning is intended.`,
         { detail: `eval_candidates: >= ${SCAN_CAP} rows (override: ${BULK_PURGE_OVERRIDE_FLAG})` },
       );
     }
@@ -135,7 +135,7 @@ export async function runEvalPrune(engine: BrainEngine, args: string[]): Promise
       storeName: 'eval_candidates',
       deleteCount: wouldDelete,
       totalCount: rows.length,
-      command: 'gbrain eval prune',
+      command: 'tenxbrain eval prune',
       allowBulkPurge: opts.allowBulkPurge,
     });
   }

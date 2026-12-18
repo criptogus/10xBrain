@@ -15,7 +15,7 @@ export interface KeepDeletedDecision { request_id: string; decided_at: string; p
 
 /**
  * GBRA-542: a deleted-side `file_drift` hold on a read-only mirror whose file Git committed and the upstream removed while the
- * page changed in the database (or has no import record). gbrain never writes the mirror's files, so the page stays live and
+ * page changed in the database (or has no import record). tenxbrain never writes the mirror's files, so the page stays live and
  * database-only: the hold is carried by design (class `mirror_database_only`), never re-screened by a plain sync and never a
  * person's to clear. Deleting the page as the upstream did stays the owner's explicit `--prefer file` repair.
  */
@@ -58,11 +58,11 @@ export function carriedHolds(records: ReadonlyArray<Pick<GitHoldRecord, 'source_
   return [...mirror.length ? [{ class: 'mirror_database_only' as const, count: mirror.length, sample: mirror.slice(0, CARRIED_SAMPLE).map(record => record.path),
     list: heldDriftPreviewArgv(mirror[0]!.source_id, 'deleted', 'file_gone', 'file') }] : [],
   ...keptDeleted.length ? [{ class: 'mirror_keep_deleted' as const, count: keptDeleted.length, sample: keptDeleted.slice(0, CARRIED_SAMPLE).map(record => record.path),
-    list: ['gbrain', 'sources', 'status', keptDeleted[0]!.source_id, '--json'] }] : []];
+    list: ['tenxbrain', 'sources', 'status', keptDeleted[0]!.source_id, '--json'] }] : []];
 }
 
 /** #6712 PR 4b: the bulk preview of the held `file_drift` pages of one side (and deleted state), narrowed to `path` when given. */
 export function heldDriftPreviewArgv(sourceId: string, side: FileDriftSide, state: FileDriftDeletedState | undefined, prefer: 'file' | 'database', path?: string): string[] {
-  return ['gbrain', 'repair', 'file-drift', '--source', sourceId, '--held', '--side', side, ...(side === 'deleted' && state ? ['--state', state] : []),
+  return ['tenxbrain', 'repair', 'file-drift', '--source', sourceId, '--held', '--side', side, ...(side === 'deleted' && state ? ['--state', state] : []),
     ...(path ? ['--only', path] : []), '--prefer', prefer];
 }

@@ -1,5 +1,5 @@
 /**
- * Decision I1 (Garry, 2026-11-24): `gbrain setup codex` registers the full surface by default, because Codex does not
+ * Decision I1 (Garry, 2026-11-24): `tenxbrain setup codex` registers the full surface by default, because Codex does not
  * reload its tool list and so never calls a tool request_tools unlocks (harness-evals#609: 12/64 right calls on the
  * starter registration, 62/64 on full). Claude Code keeps starter.
  *
@@ -26,51 +26,51 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 
 interface Box { root: string; home: string; bin: string }
 function box(): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-setup-i1-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-setup-i1-'));
   roots.push(root);
   const home = join(root, 'home');
   mkdirSync(home, { recursive: true });
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   mkdirSync(join(root, 'bin'));
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   return { root, home, bin };
 }
 
-const CLEAN = { CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SURFACE: undefined, GBRAIN_HOOKS: undefined, GBRAIN_SETUP_ABORT_AFTER: undefined };
-const env = (b: Box) => ({ ...CLEAN, HOME: b.home, GBRAIN_HOME: b.home });
+const CLEAN = { CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, TENX_SOURCE: undefined, TENX_SURFACE: undefined, TENX_HOOKS: undefined, TENX_SETUP_ABORT_AFTER: undefined };
+const env = (b: Box) => ({ ...CLEAN, HOME: b.home, TENX_HOME: b.home });
 
 async function setup(b: Box, args: string[]): Promise<CliResult & { doc: any }> {
-  const r = await runCli(['setup', 'codex', ...args, '--json', '--gbrain-bin', b.bin], { env: env(b) });
+  const r = await runCli(['setup', 'codex', ...args, '--json', '--tenxbrain-bin', b.bin], { env: env(b) });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc };
 }
 
-/** Run a printed `gbrain setup ...` line as the user would (the box's launcher stands in for `gbrain`). */
+/** Run a printed `tenxbrain setup ...` line as the user would (the box's launcher stands in for `tenxbrain`). */
 async function runLine(b: Box, line: string): Promise<CliResult & { doc: any }> {
   const argv = line.split(' ');
-  expect(argv.slice(0, 3)).toEqual(['gbrain', 'setup', 'codex']);
-  const rest = argv.slice(3).filter((a, i, all) => a !== '--gbrain-bin' && all[i - 1] !== '--gbrain-bin');
+  expect(argv.slice(0, 3)).toEqual(['tenxbrain', 'setup', 'codex']);
+  const rest = argv.slice(3).filter((a, i, all) => a !== '--tenxbrain-bin' && all[i - 1] !== '--tenxbrain-bin');
   return setup(b, rest);
 }
 
 const tomlPath = (b: Box) => join(b.home, '.codex', 'config.toml');
 const toml = (b: Box): any => Bun.TOML.parse(readFileSync(tomlPath(b), 'utf8'));
-const receiptPath = (b: Box) => join(b.home, '.codex', '.gbrain-connection-codex-gbrain.json');
+const receiptPath = (b: Box) => join(b.home, '.codex', '.tenxbrain-connection-codex-tenxbrain.json');
 const receipt = (b: Box): any => JSON.parse(readFileSync(receiptPath(b), 'utf8'));
-const args = (b: Box): string[] => toml(b).mcp_servers.gbrain.args;
+const args = (b: Box): string[] => toml(b).mcp_servers.tenxbrain.args;
 const setKnob = (b: Box, value: 'full' | 'starter' | null) => {
-  const path = join(b.home, '.gbrain', 'config.json');
+  const path = join(b.home, '.tenxbrain', 'config.json');
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
   if (value === null) delete cfg.mcp?.default_surface_codex;
   else cfg.mcp = { ...(cfg.mcp ?? {}), default_surface_codex: value };
   writeFileSync(path, JSON.stringify(cfg, null, 2));
 };
 const note = (r: { doc: any }, phrase: string): string | undefined => (r.doc.notes as string[]).find((n) => n.includes(phrase));
-const keepLine = (n: string) => n.slice(n.indexOf('gbrain setup codex'));
+const keepLine = (n: string) => n.slice(n.indexOf('tenxbrain setup codex'));
 
-describe('gbrain setup codex: the core surface by default (<5K tokens)', () => {
+describe('tenxbrain setup codex: the core surface by default (<5K tokens)', () => {
   test('a new install registers serve --surface core, listed whole, and records surface_origin default', async () => {
     const b = box();
     const r = await setup(b, []);
@@ -78,7 +78,7 @@ describe('gbrain setup codex: the core surface by default (<5K tokens)', () => {
     expect(r.doc.target).toMatchObject({ surface: 'core', surface_origin: 'default' });
     expect(r.doc.target.advertise).toBeUndefined();
     expect(args(b)).toEqual([b.bin, 'serve', '--surface', 'core']);
-    expect(toml(b).mcp_servers.gbrain.env_vars).toEqual([...CODEX_FORWARDED_PROVIDER_ENV]);
+    expect(toml(b).mcp_servers.tenxbrain.env_vars).toEqual([...CODEX_FORWARDED_PROVIDER_ENV]);
     expect(receipt(b)).toMatchObject({ surface: 'core', surface_origin: 'default' });
     expect(receipt(b).advertise).toBeUndefined();
     expect(r.doc.verify.reason).toBe('smoke_passed');
@@ -125,7 +125,7 @@ describe('gbrain setup codex: the core surface by default (<5K tokens)', () => {
     const moved = await setup(b, []);
     expect(moved.exitCode, moved.stderr).toBe(0);
     expect(args(b)).toEqual([b.bin, 'serve', '--surface', 'core']);
-    expect(toml(b).mcp_servers.gbrain.env).toMatchObject({ GBRAIN_SOURCE: 'default' });
+    expect(toml(b).mcp_servers.tenxbrain.env).toMatchObject({ TENX_SOURCE: 'default' });
     expect(receipt(b)).toMatchObject({ surface: 'core', surface_origin: 'default' });
     const n = note(moved, 'moves from serve --surface full to serve --surface core');
     expect(n).toBeDefined();
@@ -136,7 +136,7 @@ describe('gbrain setup codex: the core surface by default (<5K tokens)', () => {
     const restored = await runLine(b, line);
     expect(restored.exitCode, restored.stderr).toBe(0);
     expect(args(b)).toEqual([b.bin, 'serve', '--surface', 'full']);
-    expect(toml(b).mcp_servers.gbrain.env).toMatchObject({ GBRAIN_SOURCE: 'default' });
+    expect(toml(b).mcp_servers.tenxbrain.env).toMatchObject({ TENX_SOURCE: 'default' });
     expect(receipt(b)).toMatchObject({ surface: 'full', surface_origin: 'explicit', source_id: 'default' });
     const once = readFileSync(tomlPath(b), 'utf8');
     expect((await runLine(b, line)).exitCode).toBe(0);
@@ -232,12 +232,12 @@ describe('gbrain setup codex: the core surface by default (<5K tokens)', () => {
     expect(existsSync(join(b.home, '.codex'))).toBe(false);
   }, 120_000);
 
-  test('gbrain config set mcp.default_surface_codex takes core, starter or full on the file plane and refuses anything else', async () => {
+  test('tenxbrain config set mcp.default_surface_codex takes core, starter or full on the file plane and refuses anything else', async () => {
     const b = box();
     expect((await runCli(['init', '--pglite', '--no-embedding', '--json'], { env: env(b) })).exitCode).toBe(0);
     const set = await runCli(['config', 'set', 'mcp.default_surface_codex', 'starter'], { env: env(b) });
     expect(set.exitCode, set.stderr).toBe(0);
-    expect(JSON.parse(readFileSync(join(b.home, '.gbrain', 'config.json'), 'utf8')).mcp.default_surface_codex).toBe('starter');
+    expect(JSON.parse(readFileSync(join(b.home, '.tenxbrain', 'config.json'), 'utf8')).mcp.default_surface_codex).toBe('starter');
     const dry = await setup(b, ['--dry-run']);
     expect(dry.doc.target).toMatchObject({ surface: 'starter', advertise: 'verbs', surface_origin: 'default' });
     const setFull = await runCli(['config', 'set', 'mcp.default_surface_codex', 'full'], { env: env(b) });
@@ -252,21 +252,21 @@ describe('gbrain setup codex: the core surface by default (<5K tokens)', () => {
   }, 180_000);
 });
 
-describe('gbrain setup claude-code keeps starter (I1)', () => {
+describe('tenxbrain setup claude-code keeps starter (I1)', () => {
   test('a new Claude Code entry is still serve --surface starter --advertise verbs; --advertise pins a listing there too', async () => {
     const b = box();
-    const r = await runCli(['setup', 'claude-code', '--dry-run', '--json', '--gbrain-bin', b.bin], { env: env(b) });
+    const r = await runCli(['setup', 'claude-code', '--dry-run', '--json', '--tenxbrain-bin', b.bin], { env: env(b) });
     expect(r.exitCode, r.stderr).toBe(0);
     expect(JSON.parse(r.stdout).target).toMatchObject({ surface: 'starter', advertise: 'verbs' });
-    const pinned = await runCli(['setup', 'claude-code', '--surface', 'full', '--advertise', 'starter', '--dry-run', '--json', '--gbrain-bin', b.bin], { env: env(b) });
+    const pinned = await runCli(['setup', 'claude-code', '--surface', 'full', '--advertise', 'starter', '--dry-run', '--json', '--tenxbrain-bin', b.bin], { env: env(b) });
     expect(JSON.parse(pinned.stdout).target).toMatchObject({ surface: 'full', advertise: 'starter' });
   }, 120_000);
 });
 
-describe('gbrain setup openclaw: names the line that moves a starter entry to full (I1)', () => {
+describe('tenxbrain setup openclaw: names the line that moves a starter entry to full (I1)', () => {
   const OC_ENV = { OPENCLAW_STATE_DIR: undefined, OPENCLAW_WORKSPACE_DIR: undefined, OPENCLAW_PROFILE: undefined, OPENCLAW_CONFIG_PATH: undefined };
   async function setupOpenclaw(b: Box) {
-    const r = await runCli(['setup', 'openclaw', '--json', '--gbrain-bin', b.bin], { env: { ...env(b), ...OC_ENV } });
+    const r = await runCli(['setup', 'openclaw', '--json', '--tenxbrain-bin', b.bin], { env: { ...env(b), ...OC_ENV } });
     return { ...r, doc: JSON.parse(r.stdout) };
   }
 
@@ -274,41 +274,41 @@ describe('gbrain setup openclaw: names the line that moves a starter entry to fu
     const b = box();
     const dir = join(b.home, '.openclaw');
     mkdirSync(dir, { recursive: true });
-    const entry = { command: b.bin, args: ['serve', '--surface', 'starter', '--advertise', 'verbs'], env: { GBRAIN_HOME: b.home } };
-    const text = JSON.stringify({ mcp: { servers: { gbrain: entry } } }, null, 2);
+    const entry = { command: b.bin, args: ['serve', '--surface', 'starter', '--advertise', 'verbs'], env: { TENX_HOME: b.home } };
+    const text = JSON.stringify({ mcp: { servers: { tenxbrain: entry } } }, null, 2);
     writeFileSync(join(dir, 'openclaw.json'), text);
     const r = await setupOpenclaw(b);
     expect(r.exitCode, r.stderr).toBe(0);
-    const want = { command: b.bin, args: ['serve', '--surface', 'full'], env: { GBRAIN_HOME: b.home } };
-    expect(r.doc.mcp.replace.command).toBe(`openclaw mcp set gbrain '${JSON.stringify(want)}'`);
+    const want = { command: b.bin, args: ['serve', '--surface', 'full'], env: { TENX_HOME: b.home } };
+    expect(r.doc.mcp.replace.command).toBe(`openclaw mcp set tenxbrain '${JSON.stringify(want)}'`);
     expect(readFileSync(join(dir, 'openclaw.json'), 'utf8')).toBe(text);
   }, 120_000);
 
   test('an entry holding other values gets only the flags to change and no runnable line, and none of its values is printed', async () => {
-    for (const [extraArgs, env2] of [[[], { DATABASE_URL: 'postgresql://db.example.test/brain-secret-example' }], [[], { GBRAIN_DATABASE_URL: 'postgresql://db.example.test:5432/b-secret-example' }], [['--token', 'secret-example'], {}]] as const) {
+    for (const [extraArgs, env2] of [[[], { DATABASE_URL: 'postgresql://db.example.test/brain-secret-example' }], [[], { TENX_DATABASE_URL: 'postgresql://db.example.test:5432/b-secret-example' }], [['--token', 'secret-example'], {}]] as const) {
       const b = box();
       const dir = join(b.home, '.openclaw');
       mkdirSync(dir, { recursive: true });
-      const text = JSON.stringify({ mcp: { servers: { gbrain: { command: b.bin, args: ['serve', '--surface', 'starter', ...extraArgs], env: { GBRAIN_HOME: b.home, ...env2 } } } } }, null, 2);
+      const text = JSON.stringify({ mcp: { servers: { tenxbrain: { command: b.bin, args: ['serve', '--surface', 'starter', ...extraArgs], env: { TENX_HOME: b.home, ...env2 } } } } }, null, 2);
       writeFileSync(join(dir, 'openclaw.json'), text);
       const r = await setupOpenclaw(b);
       expect(r.exitCode, r.stderr).toBe(0);
       expect(r.doc.mcp.replace.command).toBeNull();
       expect(r.doc.mcp.replace).toMatchObject({ from: ['--surface', 'starter'], to: ['--surface', 'full'] });
       expect(r.stdout + r.stderr).not.toContain('secret-example');
-      const t = await runCli(['setup', 'openclaw', '--gbrain-bin', b.bin], { env: { ...env(b), ...OC_ENV } });
+      const t = await runCli(['setup', 'openclaw', '--tenxbrain-bin', b.bin], { env: { ...env(b), ...OC_ENV } });
       expect(t.stdout).toContain('change --surface starter in its args to --surface full');
       expect(t.stdout + t.stderr).not.toContain('secret-example');
-      expect(t.stdout).not.toContain('openclaw mcp set gbrain');
+      expect(t.stdout).not.toContain('openclaw mcp set tenxbrain');
       expect(readFileSync(join(dir, 'openclaw.json'), 'utf8')).toBe(text);
     }
   }, 240_000);
 
-  test('an entry whose command is not gbrain, or with arguments before serve, gets only the flags to change', async () => {
+  test('an entry whose command is not tenxbrain, or with arguments before serve, gets only the flags to change', async () => {
     for (const make of [(b: Box) => ({ command: '/usr/bin/node', args: ['serve', '--surface', 'starter'] }), (b: Box) => ({ command: b.bin, args: ['secret-example', 'serve', '--surface', 'starter'] })]) {
       const b = box();
       mkdirSync(join(b.home, '.openclaw'), { recursive: true });
-      writeFileSync(join(b.home, '.openclaw', 'openclaw.json'), JSON.stringify({ mcp: { servers: { gbrain: make(b) } } }));
+      writeFileSync(join(b.home, '.openclaw', 'openclaw.json'), JSON.stringify({ mcp: { servers: { tenxbrain: make(b) } } }));
       const r = await setupOpenclaw(b);
       expect(r.exitCode, r.stderr).toBe(0);
       expect(r.doc.mcp.replace).toMatchObject({ command: null, from: ['--surface', 'starter'], to: ['--surface', 'full'] });
@@ -321,7 +321,7 @@ describe('gbrain setup openclaw: names the line that moves a starter entry to fu
       const b = box();
       const dir = join(b.home, '.openclaw');
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, 'openclaw.json'), JSON.stringify(args ? { mcp: { servers: { gbrain: { command: b.bin, args } } } } : {}));
+      writeFileSync(join(dir, 'openclaw.json'), JSON.stringify(args ? { mcp: { servers: { tenxbrain: { command: b.bin, args } } } } : {}));
       const r = await setupOpenclaw(b);
       expect(r.exitCode, r.stderr).toBe(0);
       expect(r.doc.mcp.replace).toBeUndefined();

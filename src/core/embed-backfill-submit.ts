@@ -7,7 +7,7 @@
  *   - Extended `sync` handler (D22, auto_embed_backfill)
  *   - POST /webhooks/github
  *   - `sources federate` / `unfederate` flip hook
- *   - `gbrain sync trigger`
+ *   - `tenxbrain sync trigger`
  *   - autopilot per-source dispatch (when source is stale and degraded)
  * Explicit `jobs submit` / MCP submissions route through MinionQueue's public
  * admission gate instead, with explicit CLI follow mode as the inline-worker exception.
@@ -37,7 +37,7 @@
  *   - `embed.backfill_max_usd_per_source_24h`  (default 25)
  *
  * Returns a tagged-union status so callers can render the right user signal
- * (`gbrain sources status`, webhook response body, sync completion banner).
+ * (`tenxbrain sources status`, webhook response body, sync completion banner).
  */
 import { DEFAULT_JOB_CAP_USD, EMBED_BACKFILL_ADVISORY_LOCK_SQL, minFiniteUsd, readEmbedBackfill24hLedger, readEmbedBackfillJobCap, type EmbedBackfill24hLedger } from './embed-backfill-spend.ts';
 import { admitJob } from './engine-sql/jobs.ts';
@@ -150,7 +150,7 @@ export async function submitEmbedBackfill(
   if (await getCompanyBrainProfile(engine, sourceId)) throw opError('source_profile_no_backfill', 'This source profile disables automatic embedding backfill. Enable enrichment only through a separate explicit action.',
     `Source ${sourceId} uses the company-brain import profile, which never queues embedding backfill; keyword search keeps working. Embedding it is a separate action the user approves; do not edit the stored profile.`,
     { docs: 'docs/guides/company-brain-ingestion.md#what-stays-opt-in',
-      fix: readFix(`Shows source ${sourceId}'s profile and import state, read-only.`, { argv: ['gbrain', 'sources', 'status', sourceId, '--json'] }) });
+      fix: readFix(`Shows source ${sourceId}'s profile and import state, read-only.`, { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'] }) });
 
   const queue = new MinionQueue(engine);
   let bypassed: number | undefined;
@@ -250,7 +250,7 @@ async function checkBackfillAdmission(engine: BrainEngine, sourceId: string, opt
   if (posture === 'tokenmax') return { status: 'allowed', bypassed: spent >= spendCap ? spent : undefined };
   if (Number.isFinite(spendCap) && spent >= spendCap) {
     return { ...ledger, status: 'spend_capped', spend24hUsd: spent, spendCapUsd: spendCap, remainingUsd: 0,
-      jobStarted: false, inspectCommand: `gbrain jobs list --finished-since ${new Date(now - 86_400_000).toISOString()} --name embed-backfill --json` };
+      jobStarted: false, inspectCommand: `tenxbrain jobs list --finished-since ${new Date(now - 86_400_000).toISOString()} --name embed-backfill --json` };
   }
   return { status: 'allowed', cap: minFiniteUsd(jobCap, Math.max(0, spendCap - spent)) };
 }

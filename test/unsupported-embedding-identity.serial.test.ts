@@ -80,14 +80,14 @@ describe('unsupported and unrecorded embedding identities', () => {
   });
 
   test.each([false, true])('configless same-width brain preserves vectors and read access (missing stored model: %s)', async (missingStoredModel) => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-unverified-identity-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-unverified-identity-'));
     const databasePath = join(home, 'brain');
-    mkdirSync(join(home, '.gbrain'));
+    mkdirSync(join(home, '.tenxbrain'));
     const config = { engine: 'pglite' as const, database_path: databasePath };
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
     let engine: PGLiteEngine | undefined;
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_PGLITE_SNAPSHOT: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_PGLITE_SNAPSHOT: undefined }, async () => {
         configureGateway({ embedding_model: STORED_MODEL, embedding_dimensions: DIMS, env: {} });
         engine = new PGLiteEngine();
         await engine.connect({ database_path: databasePath });
@@ -147,7 +147,7 @@ describe('unsupported and unrecorded embedding identities', () => {
         writeFileSync(networkGuard, "globalThis.fetch = (() => { process.stderr.write('UNEXPECTED_PROVIDER_CALL\\n'); throw new Error('network disabled in fixture'); }) as typeof fetch;\n");
         for (const args of [['migrate', 'embeddings', '--status', '--json'], ['get', 'fixture-memory', '--json']]) {
           const child = spawnSync(process.execPath, ['--preload', networkGuard, join(import.meta.dir, '../src/cli.ts'), ...args], {
-            env: { PATH: process.env.PATH, HOME: home, GBRAIN_HOME: home, GBRAIN_NO_AUTO_SYNC: '1' },
+            env: { PATH: process.env.PATH, HOME: home, TENX_HOME: home, TENX_NO_AUTO_SYNC: '1' },
             encoding: 'utf8', timeout: 30_000,
           });
           expect(child.error).toBeUndefined();
@@ -165,7 +165,7 @@ describe('unsupported and unrecorded embedding identities', () => {
 
 describe.skipIf(!process.env.DATABASE_URL)('PostgreSQL stored embedding identity', () => {
   test.each([false, true])('same-width reconnect preserves vectors and read access (missing stored model: %s)', async (missingStoredModel) => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-postgres-identity-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-postgres-identity-'));
     configureGateway({ embedding_model: STORED_MODEL, embedding_dimensions: DIMS, env: {} });
     const fixture = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
     const engine = fixture.engine;
@@ -174,9 +174,9 @@ describe.skipIf(!process.env.DATABASE_URL)('PostgreSQL stored embedding identity
       const url = new URL(process.env.DATABASE_URL!);
       url.pathname = `/${rows[0].name}`;
       const config = { engine: 'postgres' as const, database_url: url.toString() };
-      mkdirSync(join(home, '.gbrain'));
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config));
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      mkdirSync(join(home, '.tenxbrain'));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config));
+      await withEnv({ TENX_HOME: home }, async () => {
         await engine.putPage('fixture-memory', {
           type: 'note', title: 'Fixture memory', compiled_truth: 'Cobalt keeps a durable fixture memory.',
         });

@@ -81,7 +81,7 @@ for (const backend of testBackends()) describe(`forget expired live-copy & retry
 
     const [after] = await engine.executeRaw<{ context: string | null }>('SELECT context FROM facts WHERE id = $1', [row.id]);
     expect(after?.context).toBe('origin');
-    const ledger = await engine.executeRaw("SELECT 1 FROM fact_withdrawals WHERE source_id='default' AND fact_hash=gbrain_fact_fingerprint($1)", ['Alice Example speaks Portuguese']);
+    const ledger = await engine.executeRaw("SELECT 1 FROM fact_withdrawals WHERE source_id='default' AND fact_hash=tenxbrain_fact_fingerprint($1)", ['Alice Example speaks Portuguese']);
     expect(ledger).toHaveLength(1);
   }, 60_000);
 });

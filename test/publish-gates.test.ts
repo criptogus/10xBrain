@@ -9,7 +9,7 @@ import { describe, test, expect } from 'bun:test';
 import { disabledOpsForPublishGates, readPublishGate } from '../src/mcp/publish-gates.ts';
 import { operations, opAllowedForBoundClient, CLIENT_FENCED_WRITE_OPS } from '../src/core/operations.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 const GATED_OPS = ['list_skills', 'get_skill', 'get_skill_asset', 'list_brain_skillpack', 'advisor', 'set_memory_writeback', 'watch_job', 'list_watches', 'unwatch', 'watch_write_request', 'watch_cron', 'accept_wakeshift_terms'];
 
@@ -47,7 +47,7 @@ describe('publish-gates: disabledOpsForPublishGates', () => {
   });
 
   test('DB plane false wins over file plane true (DB > file)', async () => {
-    const cfg = { engine: 'pglite', mcp: { publish_skills: true } } as unknown as GBrainConfig;
+    const cfg = { engine: 'pglite', mcp: { publish_skills: true } } as unknown as TenxBrainConfig;
     const disabled = await disabledOpsForPublishGates(
       engineWithConfig({ 'mcp.publish_skills': 'false' }), cfg,
     );
@@ -55,7 +55,7 @@ describe('publish-gates: disabledOpsForPublishGates', () => {
   });
 
   test('file plane fallback when DB plane is unset', async () => {
-    const cfg = { engine: 'pglite', mcp: { publish_advisor: true } } as unknown as GBrainConfig;
+    const cfg = { engine: 'pglite', mcp: { publish_advisor: true } } as unknown as TenxBrainConfig;
     const disabled = await disabledOpsForPublishGates(engineWithConfig({}), cfg);
     expect(disabled.has('advisor')).toBe(false);
     expect(disabled.has('list_skills')).toBe(true);
@@ -69,7 +69,7 @@ describe('publish-gates: disabledOpsForPublishGates', () => {
   });
 
   test('read failure with file-plane true → visible (file plane still decides)', async () => {
-    const cfg = { engine: 'pglite', mcp: { publish_skills: true } } as unknown as GBrainConfig;
+    const cfg = { engine: 'pglite', mcp: { publish_skills: true } } as unknown as TenxBrainConfig;
     expect(await readPublishGate(engineWithConfig('throws'), cfg, 'mcp.publish_skills')).toBe(true);
   });
 });

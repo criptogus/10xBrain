@@ -5,7 +5,7 @@
  *  1. Protects: a write-gate hold (`write_gate_holds`) is a trust boundary: held fence text must stay out of delivered
  *     page text (the fence overlay `loadFenceChunkOverlay`, the page window `readPageDocument`) until the owner releases
  *     or drops it, whatever the page is called. Today a hold names its page only by slug, so every rename (a sync Git
- *     rename, `gbrain repair rename-identity`, any `updateSlug`) lifts it, a page that later takes the old name
+ *     rename, `tenxbrain repair rename-identity`, any `updateSlug`) lifts it, a page that later takes the old name
  *     inherits it, a release is aimed at whichever page holds the old name, and a purge of that other page deletes it.
  *  2. Fails when: holds are matched by slug alone (the stable page id is not used by the readers, the release target,
  *     or the purge sweeps).
@@ -47,8 +47,8 @@ const write = (root: string, path: string, body: string) => { mkdirSync(join(roo
 
 describe('holds follow a page across renames (PGLite)', () => {
   let engine: BrainEngine;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-hold-page-id-'));
-  const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_INTERACTIVE: '0', CI: '1' };
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-hold-page-id-'));
+  const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_INTERACTIVE: '0', CI: '1' };
   beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
   afterAll(async () => {
     await disposePersistenceConsumer(engine);
@@ -105,7 +105,7 @@ describe('holds follow a page across renames (PGLite)', () => {
     expect((await holdRows(s.id)).map(h => h.status)).toEqual(['held']);
   }), 240_000);
 
-  // Pins decision I (identity carry): `gbrain repair rename-identity` carries the old page id onto the new slug; the
+  // Pins decision I (identity carry): `tenxbrain repair rename-identity` carries the old page id onto the new slug; the
   // hold the old page gathered before the split must still hide its row after the carry.
   test('repair rename-identity carry: the held row of the carried page stays omitted under the new slug', () => withEnv(env, async () => {
     const s = await gitSource({ 'notes/plan.md': noteDoc(ROWS), 'notes/peer.md': '---\ntype: note\ntitle: Peer\n---\n\nA different page.\n' });

@@ -2,11 +2,11 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the page-table statements that `gbrain doctor` checks ran through `executeRaw`. PGLite and Postgres run the same
+These are the page-table statements that `10xbrain doctor` checks ran through `executeRaw`. PGLite and Postgres run the same
 SQL as before (`src/core/engine-sql/doctor-pages.ts`; the text is pinned by `test/doctor-pages-sql.test.ts`). The store
-answers from the page records each statement read (`crates/gbrain-store/src/cli_reads/doctor_pages.rs`) and has no keys
+answers from the page records each statement read (`crates/10xbrain-store/src/cli_reads/doctor_pages.rs`) and has no keys
 of its own. The TypeScript side is `src/core/rust-engine/store-members/doctor-pages.ts`. The cross-engine cases are in
-`test/engine-parity/doctor-pages.test.ts`; the store's own are in `crates/gbrain-store/tests/cli_reads_doctor_pages.rs`.
+`test/engine-parity/doctor-pages.test.ts`; the store's own are in `crates/10xbrain-store/tests/cli_reads_doctor_pages.rs`.
 
 | JS | Resolves | Doctor check |
 | --- | --- | --- |

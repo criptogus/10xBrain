@@ -4,7 +4,7 @@
  * purge-deleted.ts, with no counter or receipt. Verdict: not a silent loss. A missing mark is exactly the state a
  * crash between commit and mark leaves, and the ledger already detects and repairs it: `unmarkedPublications` lists
  * the publication, doctor `belief_ledger_coverage` warns "N publication(s) without a commit mark" with the
- * `gbrain beliefs reconcile` fix, and the cycle's extract phase (`cycleBeliefReconcile`) fills it.
+ * `tenxbrain beliefs reconcile` fix, and the cycle's extract phase (`cycleBeliefReconcile`) fills it.
  * This probe fails every mark statement (a trigger on belief_commit_marks) through a page write and a remember
  * (memory-mutations.ts), and pins that chain.
  * Managed brain with certified coverage; PGLite, and Postgres when DATABASE_URL is set.
@@ -49,7 +49,7 @@ for (const backend of testBackends()) {
         expect(unmarked).toHaveLength(2);
         expect(unmarked).toContain(String((await b.engine.executeRaw<{ id: string }>("SELECT id::text AS id FROM persistence_requests WHERE operation='remember' ORDER BY sequence DESC LIMIT 1"))[0]!.id));
         const warned = await doctor(b);
-        expect(warned).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'beliefs', 'reconcile', '--source', b.sourceId, '--json'] } });
+        expect(warned).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'beliefs', 'reconcile', '--source', b.sourceId, '--json'] } });
         expect(warned.message).toContain(`${unmarked.length} publication(s) without a commit mark`);
         expect(await cycleBeliefReconcile(b.engine, b.sourceId)).toMatchObject({ belief_commit_marks_filled: unmarked.length });
         expect(await unmarkedPublications(b.engine, b.sourceId)).toEqual([]);

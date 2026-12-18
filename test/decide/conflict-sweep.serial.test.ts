@@ -14,7 +14,7 @@
  * and egress refusal produce no proposal; receipts carry hashes only; the
  * extract_facts cycle phase output is byte-identical with the slot off and
  * carries the sweep counts with it on.
- * Serial: mutates GBRAIN_HOME and the process-global gateway.
+ * Serial: mutates TENX_HOME and the process-global gateway.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -93,7 +93,7 @@ async function receipts() {
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-conflict-sweep-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-conflict-sweep-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -305,7 +305,7 @@ describe('fail directions: no proposal, the fact stays as written', () => {
 
 describe('extract_facts cycle phase tail', () => {
   async function phase() {
-    const report = await withEnv({ GBRAIN_HOME: home }, () => runCycle(engine, { brainDir: null, phases: ['extract_facts'] }));
+    const report = await withEnv({ TENX_HOME: home }, () => runCycle(engine, { brainDir: null, phases: ['extract_facts'] }));
     return report.phases.find((p) => p.phase === 'extract_facts')!;
   }
 
@@ -409,7 +409,7 @@ describe('S9 calibrated cosine band defaults in runConflictSweep (GST-5434)', ()
     expect(oaiOverridden.proposals).toBe(0);
 
     // 2) 1024d voyage:voyage-4 on a dedicated 1024d brain (temp database_path skips any 1536d snapshot restore)
-    const vDir = mkdtempSync(join(tmpdir(), 'gbrain-conflict-sweep-1024-'));
+    const vDir = mkdtempSync(join(tmpdir(), 'tenxbrain-conflict-sweep-1024-'));
     const vEngine = new PGLiteEngine();
     await vEngine.connect({ database_path: vDir });
     try {
@@ -436,7 +436,7 @@ describe('S9 calibrated cosine band defaults in runConflictSweep (GST-5434)', ()
   });
 });
 
-describe('gbrain decide sweep --json (golden)', () => {
+describe('tenxbrain decide sweep --json (golden)', () => {
   test('prints the counts', async () => {
     await remember('[g1][v1] Alice leads research');
     await remember('[g1][v2] Alice leads design');

@@ -2389,22 +2389,22 @@ describe('resolveWorkerConcurrency (v0.19.1 H3): clamp + validation', () => {
     expect(resolveWorkerConcurrency(['--concurrency', '4'], {} as NodeJS.ProcessEnv)).toBe(4);
   });
   test('flag-unset env=8 → 8', () => {
-    expect(resolveWorkerConcurrency([], { GBRAIN_WORKER_CONCURRENCY: '8' } as NodeJS.ProcessEnv)).toBe(8);
+    expect(resolveWorkerConcurrency([], { TENX_WORKER_CONCURRENCY: '8' } as NodeJS.ProcessEnv)).toBe(8);
   });
   test('flag=2 env=8 → 2 (flag wins)', () => {
-    expect(resolveWorkerConcurrency(['--concurrency', '2'], { GBRAIN_WORKER_CONCURRENCY: '8' } as NodeJS.ProcessEnv)).toBe(2);
+    expect(resolveWorkerConcurrency(['--concurrency', '2'], { TENX_WORKER_CONCURRENCY: '8' } as NodeJS.ProcessEnv)).toBe(2);
   });
   test('both unset → 1', () => {
     expect(resolveWorkerConcurrency([], {} as NodeJS.ProcessEnv)).toBe(1);
   });
   test('garbage env "foo" → clamped to 1 (H3)', () => {
-    expect(resolveWorkerConcurrency([], { GBRAIN_WORKER_CONCURRENCY: 'foo' } as NodeJS.ProcessEnv)).toBe(1);
+    expect(resolveWorkerConcurrency([], { TENX_WORKER_CONCURRENCY: 'foo' } as NodeJS.ProcessEnv)).toBe(1);
   });
   test('env=0 → clamped to 1 (H3 — prevents silent wedge)', () => {
-    expect(resolveWorkerConcurrency([], { GBRAIN_WORKER_CONCURRENCY: '0' } as NodeJS.ProcessEnv)).toBe(1);
+    expect(resolveWorkerConcurrency([], { TENX_WORKER_CONCURRENCY: '0' } as NodeJS.ProcessEnv)).toBe(1);
   });
   test('env=-5 → clamped to 1 (H3)', () => {
-    expect(resolveWorkerConcurrency([], { GBRAIN_WORKER_CONCURRENCY: '-5' } as NodeJS.ProcessEnv)).toBe(1);
+    expect(resolveWorkerConcurrency([], { TENX_WORKER_CONCURRENCY: '-5' } as NodeJS.ProcessEnv)).toBe(1);
   });
 });
 
@@ -2439,9 +2439,9 @@ describe('backpressure-audit (v0.19.1 Q1): JSONL on coalesce', () => {
     const path = await import('node:path');
     const os = await import('node:os');
 
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-audit-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-audit-'));
     try {
-      await withEnv({ GBRAIN_AUDIT_DIR: tmp }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: tmp }, async () => {
         expect(resolveAuditDir()).toBe(tmp);
         logBackpressureCoalesce({
           queue: 'default',
@@ -2908,8 +2908,8 @@ describe('checkAborted (v0.20.5 cycle signal)', () => {
 // --- v0.22.14: Self-health-check for bare workers ---
 
 describe('MinionWorker: self-health-check', () => {
-  test('health check is active when GBRAIN_SUPERVISED is not set', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: undefined }, async () => {
+  test('health check is active when TENX_SUPERVISED is not set', async () => {
+    await withEnv({ TENX_SUPERVISED: undefined }, async () => {
       const worker = new MinionWorker(engine, {
         queue: 'default',
         concurrency: 1,
@@ -2937,8 +2937,8 @@ describe('MinionWorker: self-health-check', () => {
     });
   }, 10_000);
 
-  test('health check is skipped when GBRAIN_SUPERVISED=1', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: '1' }, async () => {
+  test('health check is skipped when TENX_SUPERVISED=1', async () => {
+    await withEnv({ TENX_SUPERVISED: '1' }, async () => {
       const worker = new MinionWorker(engine, {
         queue: 'default',
         concurrency: 1,
@@ -2963,7 +2963,7 @@ describe('MinionWorker: self-health-check', () => {
   }, 10_000);
 
   test('healthCheckInterval=0 disables health check', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_SUPERVISED: undefined }, async () => {
       const worker = new MinionWorker(engine, {
         queue: 'default',
         concurrency: 1,
@@ -3030,7 +3030,7 @@ function makeProbeEngine(overrides: ProbeOverrides) {
 
 describe('MinionWorker: self-health-check behavior (v0.22.14)', () => {
   test('emits unhealthy{db_dead} after dbFailExitAfter consecutive DB probe failures', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_SUPERVISED: undefined }, async () => {
       let probeCount = 0;
       const probeEngine = makeProbeEngine({
         selectOne: async () => {
@@ -3069,7 +3069,7 @@ describe('MinionWorker: self-health-check behavior (v0.22.14)', () => {
   }, 10_000);
 
   test('DB recovery resets the failure counter (no exit after intermittent failures)', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_SUPERVISED: undefined }, async () => {
       let probeCount = 0;
       // Pattern: fail, fail, succeed (resets), fail, fail, then permanently succeed.
       // No 3 consecutive failures, so dbFailExitAfter=3 must NOT trip.
@@ -3111,7 +3111,7 @@ describe('MinionWorker: self-health-check behavior (v0.22.14)', () => {
   }, 10_000);
 
   test('emits unhealthy{stalled} after stallExitAfterMs of continuous idle with waiting jobs', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_SUPERVISED: undefined }, async () => {
       const probeEngine = makeProbeEngine({
         selectOne: async () => [{ ok: 1 }],
         countWaiting: () => 5, // pretend 5 jobs are waiting for our handler names
@@ -3158,7 +3158,7 @@ describe('MinionWorker: self-health-check behavior (v0.22.14)', () => {
   }, 10_000);
 
   test('inFlight > 0 blocks stall detection (long-running legitimate job)', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_SUPERVISED: undefined }, async () => {
       const probeEngine = makeProbeEngine({
         selectOne: async () => [{ ok: 1 }],
         countWaiting: () => 5,
@@ -3210,7 +3210,7 @@ describe('MinionWorker: self-health-check behavior (v0.22.14)', () => {
   }, 10_000);
 
   test('regression (D1): waiting jobs of unregistered handler names do NOT trigger stall exit', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: undefined }, async () => {
+    await withEnv({ TENX_SUPERVISED: undefined }, async () => {
       // The count(*) query is filtered by registered handler names. If handlers=['noop']
       // and the queue has 5 'widget-fn' jobs, the SQL `name = ANY($2)` filter returns 0.
       // The probe engine simulates this by checking handlers before returning a count;
@@ -3383,18 +3383,18 @@ describe('MinionQueue: stall-sweep reclaim grace (#4145)', () => {
     expect(requeuedJob!.status).toBe('waiting');
   });
 
-  test('env knob GBRAIN_MINION_STALL_RECLAIM_GRACE_MS resolves; bad value warns + falls back', async () => {
+  test('env knob TENX_MINION_STALL_RECLAIM_GRACE_MS resolves; bad value warns + falls back', async () => {
     const { resolveStallReclaimGraceMs, DEFAULT_STALL_RECLAIM_GRACE_MS, _resetStallGraceWarningsForTests } =
       await import('../src/core/minions/queue.ts');
     _resetStallGraceWarningsForTests();
     expect(resolveStallReclaimGraceMs({})).toBe(DEFAULT_STALL_RECLAIM_GRACE_MS);
-    expect(resolveStallReclaimGraceMs({ GBRAIN_MINION_STALL_RECLAIM_GRACE_MS: '0' })).toBe(0);
-    expect(resolveStallReclaimGraceMs({ GBRAIN_MINION_STALL_RECLAIM_GRACE_MS: '25000' })).toBe(25_000);
-    expect(resolveStallReclaimGraceMs({ GBRAIN_MINION_STALL_RECLAIM_GRACE_MS: '-5' })).toBe(DEFAULT_STALL_RECLAIM_GRACE_MS);
-    expect(resolveStallReclaimGraceMs({ GBRAIN_MINION_STALL_RECLAIM_GRACE_MS: 'abc' })).toBe(DEFAULT_STALL_RECLAIM_GRACE_MS);
+    expect(resolveStallReclaimGraceMs({ TENX_MINION_STALL_RECLAIM_GRACE_MS: '0' })).toBe(0);
+    expect(resolveStallReclaimGraceMs({ TENX_MINION_STALL_RECLAIM_GRACE_MS: '25000' })).toBe(25_000);
+    expect(resolveStallReclaimGraceMs({ TENX_MINION_STALL_RECLAIM_GRACE_MS: '-5' })).toBe(DEFAULT_STALL_RECLAIM_GRACE_MS);
+    expect(resolveStallReclaimGraceMs({ TENX_MINION_STALL_RECLAIM_GRACE_MS: 'abc' })).toBe(DEFAULT_STALL_RECLAIM_GRACE_MS);
     // Cap: an absurd digit string must not become Infinity and push the
     // sweep cutoff to -infinity (which would disable stalled-job recovery).
-    expect(resolveStallReclaimGraceMs({ GBRAIN_MINION_STALL_RECLAIM_GRACE_MS: '9'.repeat(40) })).toBe(600_000);
+    expect(resolveStallReclaimGraceMs({ TENX_MINION_STALL_RECLAIM_GRACE_MS: '9'.repeat(40) })).toBe(600_000);
   });
 
   test('grace env warn fires once per bad value, not per call (warn-once dedupe)', async () => {
@@ -3408,12 +3408,12 @@ describe('MinionQueue: stall-sweep reclaim grace (#4145)', () => {
       return true;
     };
     try {
-      resolveStallReclaimGraceMs({ GBRAIN_MINION_STALL_RECLAIM_GRACE_MS: 'bogus' });
-      resolveStallReclaimGraceMs({ GBRAIN_MINION_STALL_RECLAIM_GRACE_MS: 'bogus' });
+      resolveStallReclaimGraceMs({ TENX_MINION_STALL_RECLAIM_GRACE_MS: 'bogus' });
+      resolveStallReclaimGraceMs({ TENX_MINION_STALL_RECLAIM_GRACE_MS: 'bogus' });
     } finally {
       process.stderr.write = origWrite;
     }
-    expect(captured.filter(c => c.includes('GBRAIN_MINION_STALL_RECLAIM_GRACE_MS')).length).toBe(1);
+    expect(captured.filter(c => c.includes('TENX_MINION_STALL_RECLAIM_GRACE_MS')).length).toBe(1);
   });
 });
 

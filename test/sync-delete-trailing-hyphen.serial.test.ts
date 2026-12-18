@@ -28,11 +28,11 @@ import { resolveSlugsForRemovedPaths } from '../src/core/sync-git.ts';
 
 let engine: PGLiteEngine;
 const repos: string[] = [];
-// GBRAIN_HOME isolation: sync reads/writes operator-home state (failure
+// TENX_HOME isolation: sync reads/writes operator-home state (failure
 // ledger, nag state); keep it away from the real home. Serial-file suffix
-// because we mutate process.env.GBRAIN_HOME.
+// because we mutate process.env.TENX_HOME.
 let tmpHome: string;
-const originalGbrainHome = process.env.GBRAIN_HOME;
+const originaltenxbrainHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -45,14 +45,14 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-3942-home-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-3942-home-'));
+  process.env.TENX_HOME = tmpHome;
   await resetPgliteState(engine);
 });
 
 afterEach(() => {
-  if (originalGbrainHome !== undefined) process.env.GBRAIN_HOME = originalGbrainHome;
-  else delete process.env.GBRAIN_HOME;
+  if (originaltenxbrainHome !== undefined) process.env.TENX_HOME = originaltenxbrainHome;
+  else delete process.env.TENX_HOME;
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }
   while (repos.length) {
     const d = repos.pop();
@@ -62,7 +62,7 @@ afterEach(() => {
 
 /** Create a temp git repo seeded with the given files + an initial commit. */
 function mkRepo(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-3942-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-3942-'));
   repos.push(dir);
   execSync('git init', { cwd: dir, stdio: 'pipe' });
   execSync('git config user.email "test@test.com"', { cwd: dir, stdio: 'pipe' });

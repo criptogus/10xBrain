@@ -86,7 +86,7 @@ function installTransport(onOptimizer: (n: number) => void = () => {}): void {
 }
 
 async function run(over: Partial<SkillOptOpts> = {}) {
-  return withEnv({ GBRAIN_AUDIT_DIR: skillsDir }, () => runSkillOpt({
+  return withEnv({ TENX_AUDIT_DIR: skillsDir }, () => runSkillOpt({
     engine,
     skillName: SKILL,
     skillsDir,

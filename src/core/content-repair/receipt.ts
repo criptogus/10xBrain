@@ -58,12 +58,12 @@ export function parseContentRepairReceipt(value: unknown): ContentRepairReceipt 
     ...(r.style_only !== undefined ? { style_only: [...r.style_only as string[]] } : {}), ...(r.declared_alias !== undefined ? { declared_alias: r.declared_alias as string } : {}) };
 }
 
-/** `gbrain: repair frontmatter slug in <path>`, the subject of a repaired file's commit. */
+/** `tenxbrain: repair frontmatter slug in <path>`, the subject of a repaired file's commit. */
 export function contentRepairCommitSubject(path: string): string {
-  return `gbrain: repair frontmatter slug in ${path.replace(/[\u0000-\u001f\u007f]/g, '?')}`;
+  return `tenxbrain: repair frontmatter slug in ${path.replace(/[\u0000-\u001f\u007f]/g, '?')}`;
 }
 
-/** `gbrain-repair: frontmatter_slug_conflict <tier> <confidence>`, the trailer every content-repair commit carries. */
+/** `tenxbrain-repair: frontmatter_slug_conflict <tier> <confidence>`, the trailer every content-repair commit carries. */
 export function contentRepairTrailer(receipt: Pick<ContentRepairReceipt, 'tier' | 'confidence'>): string {
-  return `gbrain-repair: ${CONTENT_REPAIR_HOLD_CODE} ${receipt.tier} ${receipt.confidence}`;
+  return `tenxbrain-repair: ${CONTENT_REPAIR_HOLD_CODE} ${receipt.tier} ${receipt.confidence}`;
 }

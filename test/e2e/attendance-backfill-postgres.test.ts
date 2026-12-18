@@ -1,6 +1,6 @@
 /**
  * GST-5469 (GST-5452 Item 1) Postgres E2E: deterministic meeting/transcript attended
- * link extraction on live writes + safe, chunked, dry-run-first `gbrain repair backfill-attended`.
+ * link extraction on live writes + safe, chunked, dry-run-first `tenxbrain repair backfill-attended`.
  * Uses strictly synthetic placeholder fixtures (alice-example, bob-example, acme-example).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -26,7 +26,7 @@ describe.skipIf(!DATABASE_URL)('Postgres E2E: meeting/transcript attended extrac
 
   beforeAll(async () => {
     ({ engine, close } = await isolatedPersistencePostgres(DATABASE_URL!));
-    home = mkdtempSync(join(tmpdir(), 'gbrain-pg-att-backfill-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-pg-att-backfill-'));
   }, 120_000);
 
   afterAll(async () => {
@@ -44,7 +44,7 @@ describe.skipIf(!DATABASE_URL)('Postgres E2E: meeting/transcript attended extrac
     const orig = console.log;
     console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_HOME: home }, () =>
+      await withEnv({ TENX_HOME: home }, () =>
         runRepairCommand(engine, ['backfill-attended', '--source', sourceId, ...args, '--json']),
       );
     } finally {

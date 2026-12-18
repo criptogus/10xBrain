@@ -42,7 +42,7 @@ import { testBackends } from '../helpers/test-backends.ts';
 const HUGE = 'people/zara-example';
 const SEGMENTED = 'people/xena-example';
 const INLINE = 'people/yuri-example';
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-remember-segmented-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-remember-segmented-'));
 const sourceId = 'default';
 
 async function refusal(run: Promise<unknown>): Promise<OperationError> {
@@ -103,7 +103,7 @@ for (const kind of testBackends()) {
       expect(e.writeError).toBe('page_body_segmented');
       expect(e.message).toContain(slug);
       expect(e.fix?.mcp).toEqual({ tool: 'remember', arguments: { fact: '<FACT>', provenance: '<PROVENANCE>', infer_entity: false, visibility: 'world', kind: 'fact' } });
-      expect(e.fix?.argv).toEqual(['gbrain', 'remember', '<FACT>', '--provenance', '<PROVENANCE>', '--infer-entity', 'false', '--visibility', 'world', '--kind', 'fact']);
+      expect(e.fix?.argv).toEqual(['tenxbrain', 'remember', '<FACT>', '--provenance', '<PROVENANCE>', '--infer-entity', 'false', '--visibility', 'world', '--kind', 'fact']);
       const render: RenderContext = { transport: 'stdio', surface: 'full', isCallable: () => true, preapproved: () => false, routing: { brain: 'host', source: sourceId } };
       const envelope = toAgentError(e, { transport: 'stdio', op: 'remember', mutating: true, idempotent: true, render }) as unknown as Record<string, any>;
       expect(envelope.code).toBe('page_body_segmented');

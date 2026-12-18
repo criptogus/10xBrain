@@ -60,7 +60,7 @@ beforeAll(async () => {
     },
   };
   await registerBuiltinHandlers(fakeWorker as never, engine, { quiet: true });
-  repoPath = mkdtempSync(join(tmpdir(), 'gbrain-owner-id-threading-'));
+  repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-id-threading-'));
 }, 120_000);
 
 afterAll(async () => {

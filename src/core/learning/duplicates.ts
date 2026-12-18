@@ -1,9 +1,9 @@
 /**
  * Nightly learning PR 3: the duplicate-people questions. learning_derive reads the dedupe preview (scan, the read
- * `gbrain dedupe --preview` runs: read-only and keyless), ranks its person groups by the best owner-contact score
+ * `tenxbrain dedupe --preview` runs: read-only and keyless), ranks its person groups by the best owner-contact score
  * among their members (engine-sql/salience.ts, anchored on resolveOwnerContactAnchor) and records the top five as
  * duplicate_to_confirm items. With no resolved owner the preview's own order stands. Nothing here links, merges,
- * confirms or rejects anything: the owner answers with gbrain dedupe confirm or reject, which stay trusted-local.
+ * confirms or rejects anything: the owner answers with tenxbrain dedupe confirm or reject, which stay trusted-local.
  *
  * A group id is a hash with no bigint row, so an item points at the group's anchor page (its member with the lowest
  * page id, target_table 'pages'). learned recomputes the preview and renders the group anchored there; a group that
@@ -94,7 +94,7 @@ export async function liveDuplicateGroups(engine: BrainEngine, anchors: number[]
   for (const g of personGroups(await scan(engine))) {
     if (!want.has(g.anchor) || out.has(g.anchor)) continue;
     out.set(g.anchor, { group: g.group, members: g.members,
-      commands: { ...(confirmable(g.group) ? { confirm: ['gbrain', 'dedupe', 'confirm', g.group.id] } : {}), reject: ['gbrain', 'dedupe', 'reject', g.group.id] } });
+      commands: { ...(confirmable(g.group) ? { confirm: ['tenxbrain', 'dedupe', 'confirm', g.group.id] } : {}), reject: ['tenxbrain', 'dedupe', 'reject', g.group.id] } });
   }
   return out;
 }

@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 function tempSidecarPath(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-verbs-usage-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-verbs-usage-'));
   cleanups.push(dir);
   return join(dir, 'usage.jsonl');
 }

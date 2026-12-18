@@ -1,6 +1,6 @@
 /**
  * The two notifier writes a sync makes where it advances a source's last_commit (BrainEngine recordNotifierSyncerHost and
- * pruneSatisfiedWantedMarkers; SQL in engine-sql/notifier.ts), served by gbrain-store `notifier`.
+ * pruneSatisfiedWantedMarkers; SQL in engine-sql/notifier.ts), served by tenxbrain-store `notifier`.
  */
 import { storeCall, type StoreMember } from './common.ts';
 

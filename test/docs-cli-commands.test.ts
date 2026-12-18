@@ -1,10 +1,10 @@
 /**
- * #3502: docs must not reference nonexistent gbrain commands or flags.
+ * #3502: docs must not reference nonexistent tenxbrain commands or flags.
  *
- * `docs/tutorials/personal-brain.md` shipped a `gbrain install` step for two
+ * `docs/tutorials/personal-brain.md` shipped a `tenxbrain install` step for two
  * months after the command it replaced was retired — every reader hit
  * "Unknown command: install". This guard scans README.md, docs/, and skills/
- * for `gbrain <verb>` invocations in code (fenced blocks + inline code spans)
+ * for `tenxbrain <verb>` invocations in code (fenced blocks + inline code spans)
  * and checks each verb against the live CLI surface: CLI_ONLY, operation
  * cliHints names (non-hidden), and aliases.
  *
@@ -17,7 +17,7 @@
  *
  * Escape hatches, in order of preference:
  *   1. Fix the doc to the current command.
- *   2. `<!-- gbrain-cli: historical -->` on the line above a code fence (or
+ *   2. `<!-- tenxbrain-cli: historical -->` on the line above a code fence (or
  *      on/above a line with inline code) for examples that document an older
  *      release's CLI.
  *   3. ALLOWLIST below — shrink-only, every entry carries a reason, and an
@@ -25,7 +25,7 @@
  *
  * Deliberately excluded (historical or speculative by design, per CLAUDE.md's
  * "historical docs are never rewritten" rule):
- *   - docs/GBRAIN_V0.md               — the v0 spec; documents v0's CLI
+ *   - docs/TENX_V0.md               — the v0 spec; documents v0's CLI
  *   - docs/designs/, docs/plans/      — future/speculative design docs
  *   - docs/UPGRADING_DOWNSTREAM_AGENTS.md — per-release upgrade chronicle
  *   - docs/test-audit/                — dated audit evidence that quotes the
@@ -38,14 +38,14 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join, relative } from 'path';
 import { CLI_ONLY } from '../src/cli/main.ts';
 import {
-  codeRegions, flagRejection, gbrainInvocations, HISTORICAL_MARKER, liveCliVerbs,
+  codeRegions, flagRejection, tenxbrainInvocations, HISTORICAL_MARKER, liveCliVerbs,
 } from './helpers/cli-command-surface.ts';
 
 const ROOT = dirname(import.meta.dir);
 const RERUN = 'bun test test/docs-cli-commands.test.ts';
 
 const EXCLUDED = [
-  'docs/GBRAIN_V0.md',
+  'docs/TENX_V0.md',
   'docs/UPGRADING_DOWNSTREAM_AGENTS.md',
   'docs/designs/',
   'docs/plans/',
@@ -66,7 +66,7 @@ const FLAG_CHECKED = ['docs/guides/', 'docs/migrations/', 'docs/mcp/', 'skills/'
 const ALLOWLIST: Record<string, { tokens: string[]; reason: string }> = {
   'docs/guides/rls-and-you.md': {
     tokens: ['rls-exempt'],
-    reason: 'explains that gbrain deliberately does NOT ship this command',
+    reason: 'explains that tenxbrain deliberately does NOT ship this command',
   },
 };
 
@@ -85,15 +85,15 @@ function scanText(rel: string, text: string, valid: Set<string>): Violation[] {
   const out: Violation[] = [];
   for (const { code, line, historical } of codeRegions(text)) {
     if (historical) continue;
-    for (const inv of gbrainInvocations(code)) {
+    for (const inv of tenxbrainInvocations(code)) {
       const snippet = code.trim().slice(0, 100);
       if (!valid.has(inv.verb)) {
-        out.push({ file: rel, line, token: inv.verb, message: `\`gbrain ${inv.verb}\` — unknown verb (not a registered command) — ${snippet}` });
+        out.push({ file: rel, line, token: inv.verb, message: `\`tenxbrain ${inv.verb}\` — unknown verb (not a registered command) — ${snippet}` });
         continue;
       }
       const why = checkFlags ? flagRejection(inv) : null;
       const flag = why?.match(/(--[\w-]+)/)?.[1];
-      if (why) out.push({ file: rel, line, token: flag ?? inv.verb, message: `\`gbrain ${inv.verb}\` — ${why} — ${snippet}` });
+      if (why) out.push({ file: rel, line, token: flag ?? inv.verb, message: `\`tenxbrain ${inv.verb}\` — ${why} — ${snippet}` });
     }
   }
   return out;
@@ -116,7 +116,7 @@ function scan(): Violation[] {
 
 const allowed = (v: Violation) => ALLOWLIST[v.file]?.tokens.includes(v.token) ?? false;
 
-describe('#3502 — docs reference only real gbrain commands and flags', () => {
+describe('#3502 — docs reference only real tenxbrain commands and flags', () => {
   test('the agent entry points are scanned, flags included', () => {
     for (const f of AGENT_ENTRY_POINTS) expect(FLAG_CHECKED).toContain(f);
     expect(FLAG_CHECKED).toContain('docs/mcp/');
@@ -124,12 +124,12 @@ describe('#3502 — docs reference only real gbrain commands and flags', () => {
 
   const violations = scan();
 
-  test('every `gbrain <verb> [--flag]` in README/docs/skills resolves against the live CLI', () => {
+  test('every `tenxbrain <verb> [--flag]` in README/docs/skills resolves against the live CLI', () => {
     const open = violations.filter((v) => !allowed(v)).map((v) => `${v.file}:${v.line}: ${v.message}`);
     expect(
       open,
-      `Docs name gbrain commands/flags the CLI rejects:\n${open.join('\n')}\n\n`
-      + 'Fix the doc to the current command (check `gbrain <verb> --help`), or delete the claim if the '
+      `Docs name tenxbrain commands/flags the CLI rejects:\n${open.join('\n')}\n\n`
+      + 'Fix the doc to the current command (check `tenxbrain <verb> --help`), or delete the claim if the '
       + `feature is gone. If the example documents an older release, put ${HISTORICAL_MARKER} on the line `
       + `above its code fence (or on the inline-code line).\nRerun: ${RERUN}`,
     ).toEqual([]);
@@ -148,9 +148,9 @@ describe('#3502 — docs reference only real gbrain commands and flags', () => {
   test('scanner self-check: unknown verb and unknown flag are caught; the historical marker suppresses', () => {
     const valid = liveCliVerbs();
     const doc = [
-      '```bash', 'gbrain notacommand --x', 'gbrain search "q" --no-such-flag', 'gbrain search "q" --limit 5', '```',
-      HISTORICAL_MARKER, '```bash', 'gbrain notacommand', '```',
-      `Run \`gbrain sync --no-such-flag\`. ${HISTORICAL_MARKER}`,
+      '```bash', 'tenxbrain notacommand --x', 'tenxbrain search "q" --no-such-flag', 'tenxbrain search "q" --limit 5', '```',
+      HISTORICAL_MARKER, '```bash', 'tenxbrain notacommand', '```',
+      `Run \`tenxbrain sync --no-such-flag\`. ${HISTORICAL_MARKER}`,
     ].join('\n');
     const found = scanText('docs/guides/x.md', doc, valid).map((v) => `${v.line}:${v.token}`);
     expect(found).toEqual(['2:notacommand', '3:--no-such-flag']);

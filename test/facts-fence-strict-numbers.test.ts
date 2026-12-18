@@ -10,11 +10,11 @@
 import { describe, test, expect } from 'bun:test';
 import { parseFactsFence } from '../src/core/facts-fence.ts';
 
-const fence = (confidence: string, value: string) => `<!--- gbrain:facts:begin -->
+const fence = (confidence: string, value: string) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context | claim_metric | claim_value | claim_unit | claim_period |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|--------------|-------------|------------|--------------|
 | 1 | ARR | fact | ${confidence} | private | high | 2026-04-12 |  | call |  | arr | ${value} | USD | annual |
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 
 describe('fence numeric cells', () => {
   for (const [cell, expected] of [

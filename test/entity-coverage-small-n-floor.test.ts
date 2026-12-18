@@ -6,7 +6,7 @@
  * doctor's graph_coverage and onboard's entity_link_coverage /
  * timeline_coverage must agree: a brain with 1-4 entity pages gets an `ok`
  * "not applicable" result with no remediation, never a 0% WARN that
- * `gbrain extract all` cannot clear.
+ * `tenxbrain extract all` cannot clear.
  *
  * Protects: the status, message and remediation list each check returns at
  * the floor boundary. Fails if any of the three checks grades a ratio below
@@ -71,7 +71,7 @@ describe('doctor graph_coverage below the entity floor', () => {
 
   test('test-fixture entity pages do not lift a brain over the floor', async () => {
     await insertPeople('people/floor-example-', MIN_ENTITY_PAGES_FOR_COVERAGE - 1);
-    await insertPeople('tools/gbrain/test/fixture-', 3);
+    await insertPeople('tools/tenxbrain/test/fixture-', 3);
     const graph = await graphCoverage();
     expect(graph.status).toBe('ok');
     expect(graph.message).toContain(`Only ${MIN_ENTITY_PAGES_FOR_COVERAGE - 1} eligible entity pages`);
@@ -106,7 +106,7 @@ async function putPeople(count: number, frontmatter: Record<string, unknown> = {
 describe('onboard coverage checks below the entity floor', () => {
   for (const [name, check] of ONBOARD_CHECKS) {
     // Pin an empty home so the warn path's pack lookup never reads the operator's config.
-    const run = () => withEnv({ GBRAIN_HOME: emptyHome() }, () => check(engine));
+    const run = () => withEnv({ TENX_HOME: emptyHome() }, () => check(engine));
 
     for (const n of BELOW_FLOOR) {
       test(`${name}: ${n} entity page(s) → ok, not applicable, no remediation`, async () => {

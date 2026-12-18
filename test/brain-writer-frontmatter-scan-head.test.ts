@@ -134,7 +134,7 @@ describe('frontmatterScanHead', () => {
 });
 
 describe('scanBrainSources frontmatterOnly', () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-fm-scan-head-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-fm-scan-head-'));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
   test('the report equals the full-parse report on a checkout holding every case', async () => {

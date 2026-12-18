@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { classifyAutopilotLockHolder, type AutopilotLockProbeDeps } from '../autopilot-lock.ts';
 import { autopilotLockPath } from '../autopilot-paths.ts';
 import { redactUrlsInText } from '../url-redact.ts';
@@ -81,19 +81,19 @@ function writeJson(path: string, value: unknown, createParent = true): void {
 
 function ownerPath(kind: ProcessingOwnerKind, key: string): string {
   const hash = createHash('sha256').update(key).digest('hex').slice(0, 24);
-  return join(gbrainPath(), 'runtime', `${kind}-${hash}.json`);
+  return join(tenxbrainPath(), 'runtime', `${kind}-${hash}.json`);
 }
 
 export function writeWorkerProcessingStatus(update: WorkerProcessingUpdate, env: NodeJS.ProcessEnv = process.env): boolean {
-  const path = env.GBRAIN_WORKER_STATUS_PATH;
-  const token = env.GBRAIN_WORKER_STATUS_TOKEN;
+  const path = env.TENX_WORKER_STATUS_PATH;
+  const token = env.TENX_WORKER_STATUS_TOKEN;
   if (!path || !token) return false;
   try {
     const envelopePath = join(dirname(path), 'owner.json');
     const envelope = readJson(envelopePath);
     const activeGeneration = () => {
       const current = readJson(envelopePath);
-      if (!envelope || envelope.kind !== 'gbrain-worker-channel-v1' || envelope.token !== token ||
+      if (!envelope || envelope.kind !== 'tenxbrain-worker-channel-v1' || envelope.token !== token ||
           !Number.isSafeInteger(envelope.owner_pid) || Number(envelope.owner_pid) <= 0 ||
           typeof envelope.runtime_id !== 'string' || typeof envelope.owner_status_path !== 'string' ||
           current?.kind !== envelope.kind || current.token !== token || current.owner_pid !== envelope.owner_pid ||
@@ -187,14 +187,14 @@ export class OwnerProcessingState {
     this.publish();
     mkdirSync(dirname(this.childPath), { mode: 0o700 });
     writeJson(join(dirname(this.childPath), 'owner.json'), {
-      kind: 'gbrain-worker-channel-v1', token: this.childToken,
+      kind: 'tenxbrain-worker-channel-v1', token: this.childToken,
       owner_pid: this.status.owner_pid, runtime_id: this.status.runtime_id, owner_status_path: this.path,
     }, false);
     writeJson(this.childPath, {
       token: this.childToken, owner_pid: this.status.owner_pid, runtime_id: this.status.runtime_id,
       worker_pid: null, state: 'starting', stage: null,
     }, false);
-    return { GBRAIN_WORKER_STATUS_PATH: this.childPath, GBRAIN_WORKER_STATUS_TOKEN: this.childToken };
+    return { TENX_WORKER_STATUS_PATH: this.childPath, TENX_WORKER_STATUS_TOKEN: this.childToken };
   }
 
   block(reason: LocalConfigurationReasonCode | null = null): void {

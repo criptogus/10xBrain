@@ -20,7 +20,7 @@ import { importFromContent } from '../src/core/import-file.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { mountWebhooks } from '../src/commands/serve-http-webhooks.ts';
 import type { ServeHttpContext } from '../src/commands/serve-http.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { computeContentHash } from '../src/core/ingestion/types.ts';
 import { makeIngestCaptureHandler } from '../src/core/minions/handlers/ingest-capture.ts';
@@ -51,7 +51,7 @@ describe('a webhook capture never falls back to default (GST-2113)', () => {
     await engine.connect({});
     await engine.initSchema();
     token = (await mintLegacyToken(engine, { name: 'granted-writer', scopes: ['read', 'write'], takesHolders: ['world'], sourceGrant: [SRC] })).token;
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const app = express();
     const pass: express.RequestHandler = (_req, _res, next) => next();
     mountWebhooks(app, { engine, resourceVerifier: provider, resourceMetadataUrl: 'http://127.0.0.1/.well-known/oauth-protected-resource',
@@ -69,7 +69,7 @@ describe('a webhook capture never falls back to default (GST-2113)', () => {
     const slug = 'notes/shared-example';
     await importFromContent(engine, slug, note('Shared example', 'Default body.'), { noEmbed: true });
     const res = await fetch(`${base}/ingest`, { method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'text/markdown', 'x-gbrain-slug': slug },
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'text/markdown', 'x-tenxbrain-slug': slug },
       body: note('Shared example', 'Captured body.') });
     expect(res.status).toBe(202);
     const jobId = (await res.json() as { job_id: number }).job_id;
@@ -115,7 +115,7 @@ describe('a managed webhook capture never falls back to default (GST-2113)', () 
         if (!archived && args[1]?.sourceId === SRC) {
           archived = true;
           await target.transaction(async tx => {
-            await tx.executeRaw("SELECT set_config('gbrain.topology_change', 'on', true)");
+            await tx.executeRaw("SELECT set_config('tenxbrain.topology_change', 'on', true)");
             await tx.executeRaw('UPDATE sources SET archived = true, archived_at = now() WHERE id = $1', [SRC]);
           });
         }

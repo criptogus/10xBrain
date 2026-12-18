@@ -5,8 +5,8 @@
  * 1. Protects: with `pages.segmented_storage` on, such a file is refused
  *    (`invalid_params`, message prefix `File too large (`) with a message that
  *    itself says to move it into the source root and names the target path
- *    (`gbrain import` prints only the message), and a fix the user runs after
- *    moving it (`gbrain import <target> --source <id>`). Nothing is imported.
+ *    (`tenxbrain import` prints only the message), and a fix the user runs after
+ *    moving it (`tenxbrain import <target> --source <id>`). Nothing is imported.
  *    The same file inside the root imports.
  * 2. Fails when: the refusal says only "File too large (max N bytes)." and
  *    hides the move in the suggestion.
@@ -29,10 +29,10 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { withEnv } from '../helpers/with-env.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-import-outside-root-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-import-outside-root-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const content = conversationPage(PAGE_MAX_BYTES + 1024 * 1024, { seed: 61 });
 
 beforeAll(async () => {
@@ -79,7 +79,7 @@ test('a file over the ceiling from outside the root is refused with the move in 
     expect(e.message).toContain(`${Buffer.byteLength(content)} bytes, max ${PAGE_MAX_BYTES}`);
     expect(e.message).toContain('imports only from its place inside the source root');
     expect(e.message).toContain(`Move it to ${target} and import it there.`);
-    expect(e.fix).toMatchObject({ argv: ['gbrain', 'import', target, '--source', f.sourceId], actor: 'user' });
+    expect(e.fix).toMatchObject({ argv: ['tenxbrain', 'import', target, '--source', f.sourceId], actor: 'user' });
     expect(e.fix?.user_message).toContain(`Move ${file} to ${target}`);
     expect(await engine.getPage('notes/big', { sourceId: f.sourceId })).toBeNull();
     renameSync(file, target);

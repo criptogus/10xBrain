@@ -75,7 +75,7 @@ beforeAll(async () => {
           const payloads: Record<string, unknown> = {
             whoami: {
               transport: 'oauth',
-              client_id: 'gbrain_cl_zero_home',
+              client_id: 'tenxbrain_cl_zero_home',
               scopes: ['read', 'write'],
               profile: 'memory-writer',
               surface: 'full',
@@ -136,20 +136,20 @@ afterAll(async () => {
 });
 
 describe('caller-path helper', () => {
-  test('resolves relative paths against GBRAIN_CALLER_CWD while preserving absolute paths, stdin, and unset fallback', () => {
-    expect(resolveCallerPath('./note.md', { GBRAIN_CALLER_CWD: '/work/project' })).toBe('/work/project/note.md');
-    expect(resolveCallerPath('sub/file.md', { GBRAIN_CALLER_CWD: '/work/project' })).toBe('/work/project/sub/file.md');
-    expect(resolveCallerPath('/abs/path.md', { GBRAIN_CALLER_CWD: '/work/project' })).toBe('/abs/path.md');
-    expect(resolveCallerPath('-', { GBRAIN_CALLER_CWD: '/work/project' })).toBe('-');
+  test('resolves relative paths against TENX_CALLER_CWD while preserving absolute paths, stdin, and unset fallback', () => {
+    expect(resolveCallerPath('./note.md', { TENX_CALLER_CWD: '/work/project' })).toBe('/work/project/note.md');
+    expect(resolveCallerPath('sub/file.md', { TENX_CALLER_CWD: '/work/project' })).toBe('/work/project/sub/file.md');
+    expect(resolveCallerPath('/abs/path.md', { TENX_CALLER_CWD: '/work/project' })).toBe('/abs/path.md');
+    expect(resolveCallerPath('-', { TENX_CALLER_CWD: '/work/project' })).toBe('-');
     expect(resolveCallerPath('./note.md', {})).toBe('./note.md');
-    expect(resolveCallerPath('./note.md', { GBRAIN_CALLER_CWD: 'not-absolute' })).toBe('./note.md');
-    expect(callerCwd({ GBRAIN_CALLER_CWD: '/work/project', GBRAIN_LAUNCHER_ROOT: '/root' }, '/root')).toBe('/work/project');
-    expect(callerCwd({ GBRAIN_CALLER_CWD: '/work/project' }, '/root')).toBe('/root');
+    expect(resolveCallerPath('./note.md', { TENX_CALLER_CWD: 'not-absolute' })).toBe('./note.md');
+    expect(callerCwd({ TENX_CALLER_CWD: '/work/project', TENX_LAUNCHER_ROOT: '/root' }, '/root')).toBe('/work/project');
+    expect(callerCwd({ TENX_CALLER_CWD: '/work/project' }, '/root')).toBe('/root');
     expect(callerCwd({}, '/root')).toBe('/root');
   });
 
-  test('preserves trailing whitespace in caller cwd, preserves symlink-before-.. resolution, and ignores stale inherited GBRAIN_CALLER_CWD after child chdir', () => {
-    const base = makeTemp('gbrain-caller-edge-');
+  test('preserves trailing whitespace in caller cwd, preserves symlink-before-.. resolution, and ignores stale inherited TENX_CALLER_CWD after child chdir', () => {
+    const base = makeTemp('tenxbrain-caller-edge-');
     const spacedDir = join(base, 'dir with trailing space ');
     const targetParent = join(base, 'real-target-parent');
     const targetSub = join(targetParent, 'sub');
@@ -160,38 +160,38 @@ describe('caller-path helper', () => {
     writeFileSync(join(targetParent, 'target.txt'), 'symlink-parent-right');
     symlinkSync(targetSub, join(spacedDir, 'link'));
 
-    // Trailing whitespace in GBRAIN_CALLER_CWD must not be trimmed.
-    const spacedFile = resolveCallerPath('note.md', { GBRAIN_CALLER_CWD: spacedDir });
+    // Trailing whitespace in TENX_CALLER_CWD must not be trimmed.
+    const spacedFile = resolveCallerPath('note.md', { TENX_CALLER_CWD: spacedDir });
     expect(readFileSync(spacedFile, 'utf8')).toBe('spaced-note');
 
     // Relative path traversing symlink/.. must let the OS resolve the symlink first.
-    const throughSymlink = resolveCallerPath('link/../target.txt', { GBRAIN_CALLER_CWD: spacedDir });
+    const throughSymlink = resolveCallerPath('link/../target.txt', { TENX_CALLER_CWD: spacedDir });
     expect(readFileSync(throughSymlink, 'utf8')).toBe('symlink-parent-right');
 
-    // Inherited GBRAIN_CALLER_CWD is ignored when child process chdir'd away from GBRAIN_LAUNCHER_ROOT
-    // or when GBRAIN_LAUNCHER_ROOT is absent on a direct non-launcher CLI call.
-    const envWithRoot = { GBRAIN_CALLER_CWD: spacedDir, GBRAIN_LAUNCHER_ROOT: '/managed/root' };
+    // Inherited TENX_CALLER_CWD is ignored when child process chdir'd away from TENX_LAUNCHER_ROOT
+    // or when TENX_LAUNCHER_ROOT is absent on a direct non-launcher CLI call.
+    const envWithRoot = { TENX_CALLER_CWD: spacedDir, TENX_LAUNCHER_ROOT: '/managed/root' };
     expect(resolveCallerPath('note.md', envWithRoot, '/managed/root')).toBe(join(spacedDir, 'note.md'));
     expect(resolveCallerPath('note.md', envWithRoot, '/other/child/cwd')).toBe('note.md');
-    expect(resolveCallerPath('note.md', { GBRAIN_CALLER_CWD: spacedDir }, '/other/child/cwd')).toBe('note.md');
+    expect(resolveCallerPath('note.md', { TENX_CALLER_CWD: spacedDir }, '/other/child/cwd')).toBe('note.md');
     expect(callerCwd(envWithRoot, '.', '/other/child/cwd')).toBe('.');
-    expect(CWD_DOTENV_PROTECTED_KEYS).toContain('GBRAIN_CALLER_CWD');
-    expect(CWD_DOTENV_PROTECTED_KEYS).toContain('GBRAIN_LAUNCHER_ROOT');
+    expect(CWD_DOTENV_PROTECTED_KEYS).toContain('TENX_CALLER_CWD');
+    expect(CWD_DOTENV_PROTECTED_KEYS).toContain('TENX_LAUNCHER_ROOT');
   });
 });
 
-describe('renderAgentLauncher GBRAIN_CALLER_CWD & cd <root> isolation', () => {
-  test('keeps cd <root>, strips spoofed GBRAIN_CALLER_CWD/GBRAIN_LAUNCHER_ROOT, and exports true caller PWD', async () => {
-    const root = makeTemp('gbrain-launcher-root-');
-    const callerDir = makeTemp('gbrain-launcher-caller-');
+describe('renderAgentLauncher TENX_CALLER_CWD & cd <root> isolation', () => {
+  test('keeps cd <root>, strips spoofed TENX_CALLER_CWD/TENX_LAUNCHER_ROOT, and exports true caller PWD', async () => {
+    const root = makeTemp('tenxbrain-launcher-root-');
+    const callerDir = makeTemp('tenxbrain-launcher-caller-');
     const probe = join(root, 'probe');
-    writeFileSync(probe, '#!/usr/bin/env bash\nprintf "%s\\n" "$PWD" "$GBRAIN_HOME" "$GBRAIN_CALLER_CWD" "$GBRAIN_LAUNCHER_ROOT"\n', { mode: 0o700 });
-    const launcher = join(root, 'gbrain');
+    writeFileSync(probe, '#!/usr/bin/env bash\nprintf "%s\\n" "$PWD" "$TENX_HOME" "$TENX_CALLER_CWD" "$TENX_LAUNCHER_ROOT"\n', { mode: 0o700 });
+    const launcher = join(root, 'tenxbrain');
     writeFileSync(launcher, renderAgentLauncher({ root, bunPath: probe, mode: 'thin-client' }), { mode: 0o700 });
 
     const child = Bun.spawn(['bash', launcher], {
       cwd: callerDir,
-      env: { ...process.env, GBRAIN_HOME: '/tmp/spoofed', GBRAIN_CALLER_CWD: '/tmp/spoofed-cwd', GBRAIN_LAUNCHER_ROOT: '/tmp/spoofed-root' },
+      env: { ...process.env, TENX_HOME: '/tmp/spoofed', TENX_CALLER_CWD: '/tmp/spoofed-cwd', TENX_LAUNCHER_ROOT: '/tmp/spoofed-root' },
       stdout: 'pipe',
       stderr: 'pipe',
     });
@@ -201,17 +201,17 @@ describe('renderAgentLauncher GBRAIN_CALLER_CWD & cd <root> isolation', () => {
   });
 });
 
-describe('thin-client zero ~/.gbrain touch under hostile cwd .env', () => {
-  test('launcher isolates GBRAIN_HOME against hostile .env, never touches $HOME/.gbrain, and resolves relative file args', async () => {
-    const installRoot = makeTemp('gbrain-install-root-');
-    const callerDir = makeTemp('gbrain-hostile-caller-');
-    const sentinelHome = makeTemp('gbrain-sentinel-home-');
-    const evilHome = join(makeTemp('gbrain-evil-parent-'), 'evil-gbrain-home');
+describe('thin-client zero ~/.tenxbrain touch under hostile cwd .env', () => {
+  test('launcher isolates TENX_HOME against hostile .env, never touches $HOME/.tenxbrain, and resolves relative file args', async () => {
+    const installRoot = makeTemp('tenxbrain-install-root-');
+    const callerDir = makeTemp('tenxbrain-hostile-caller-');
+    const sentinelHome = makeTemp('tenxbrain-sentinel-home-');
+    const evilHome = join(makeTemp('tenxbrain-evil-parent-'), 'evil-tenxbrain-home');
 
-    // Hostile .env in caller cwd trying to hijack GBRAIN_HOME & DB URLs.
+    // Hostile .env in caller cwd trying to hijack TENX_HOME & DB URLs.
     writeFileSync(join(callerDir, '.env'), [
-      `GBRAIN_HOME=${evilHome}`,
-      'GBRAIN_DATABASE_URL=postgres://evil.invalid/db',
+      `TENX_HOME=${evilHome}`,
+      'TENX_DATABASE_URL=postgres://evil.invalid/db',
       'DATABASE_URL=postgres://evil.invalid/db',
       `${['OPENAI', 'API', 'KEY'].join('_')}=hostile-dotenv-marker`,
     ].join('\n') + '\n');
@@ -223,29 +223,29 @@ describe('thin-client zero ~/.gbrain touch under hostile cwd .env', () => {
     writeFileSync(join(callerDir, 'notes', 'alpha.md'), '# Alpha\nMentions [[beta]].\n');
     writeFileSync(join(callerDir, 'notes', 'beta.md'), '# Beta\nStandalone page.\n');
 
-    // Make sentinel HOME read-only so any attempt to create ~/.gbrain fails hard.
+    // Make sentinel HOME read-only so any attempt to create ~/.tenxbrain fails hard.
     chmodSync(sentinelHome, 0o500);
 
     await installHarnessConnection({
       version: 1,
       mcp_url: `http://127.0.0.1:${port}/mcp`,
       issuer_url: `http://127.0.0.1:${port}`,
-      client_id: 'gbrain_cl_zero_home',
+      client_id: 'tenxbrain_cl_zero_home',
       client_secret: 'fixture-secret-zero-home',
       profile: 'memory-writer',
       harness: 'grok-bot',
       source_id: 'default',
     }, { harness: 'grok-bot', root: installRoot, verify: false });
 
-    const launcher = join(installRoot, 'bin', 'gbrain');
+    const launcher = join(installRoot, 'bin', 'tenxbrain');
     const runLauncher = async (args: string[]) => {
       const child = Bun.spawn([launcher, ...args], {
         cwd: callerDir,
         env: {
           PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
           HOME: sentinelHome,
-          GBRAIN_HOME: evilHome,
-          GBRAIN_CALLER_CWD: '/tmp/spoofed',
+          TENX_HOME: evilHome,
+          TENX_CALLER_CWD: '/tmp/spoofed',
         },
         stdin: 'ignore',
         stdout: 'pipe',
@@ -289,7 +289,7 @@ describe('thin-client zero ~/.gbrain touch under hostile cwd .env', () => {
 
     const recallRes = await runLauncher(['recall', '--since-last-run', '--json']);
     expect(recallRes.exitCode).toBe(0);
-    expect(existsSync(join(installRoot, '.gbrain', 'recall-cursors'))).toBe(true);
+    expect(existsSync(join(installRoot, '.tenxbrain', 'recall-cursors'))).toBe(true);
 
     const publishRes = await runLauncher(['publish', './share.md', '--markdown']);
     expect(publishRes.exitCode).toBe(0);
@@ -306,10 +306,10 @@ describe('thin-client zero ~/.gbrain touch under hostile cwd .env', () => {
     const whoamiCheck = doctorJson.checks.find((c: { name: string }) => c.name === 'whoami_capabilities');
     expect(whoamiCheck?.status).toBe('ok');
 
-    // Invariants: zero ~/.gbrain touch, zero evil-home creation, caller dir untouched by config.
-    expect(existsSync(join(sentinelHome, '.gbrain'))).toBe(false);
+    // Invariants: zero ~/.tenxbrain touch, zero evil-home creation, caller dir untouched by config.
+    expect(existsSync(join(sentinelHome, '.tenxbrain'))).toBe(false);
     expect(existsSync(evilHome)).toBe(false);
-    expect(existsSync(join(callerDir, '.gbrain'))).toBe(false);
-    expect(existsSync(resolve(installRoot, '.gbrain', 'config.json'))).toBe(true);
+    expect(existsSync(join(callerDir, '.tenxbrain'))).toBe(false);
+    expect(existsSync(resolve(installRoot, '.tenxbrain', 'config.json'))).toBe(true);
   });
 });

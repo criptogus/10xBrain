@@ -40,7 +40,7 @@ export function manageGitignoreAtGitRoot(path: string, engineKind?: 'pglite' | '
  * a stable comment header so it's grep-able and editable.
  *
  * Skipped (with actionable warning) when:
- *   - GBRAIN_NO_GITIGNORE=1 — D23 escape hatch for shared-repo setups
+ *   - TENX_NO_GITIGNORE=1 — D23 escape hatch for shared-repo setups
  *   - The repo is a git submodule (`.git` is a file not a directory) —
  *     D49 lock; submodule .gitignore changes don't survive parent updates
  *
@@ -61,7 +61,7 @@ export function manageGitignore(
   repoPath: string,
   engineKind?: 'pglite' | 'postgres' | 'rust',
 ): void {
-  if (process.env.GBRAIN_NO_GITIGNORE === '1') {
+  if (process.env.TENX_NO_GITIGNORE === '1') {
     return;
   }
 
@@ -119,15 +119,15 @@ export function manageGitignore(
 
   // #2788: a configured collector whose output dir sits inside a db_only
   // path dies silently — the dir is auto-gitignored below, the git-walking
-  // sync never sees its files, and `gbrain import` honors .gitignore too.
+  // sync never sees its files, and `tenxbrain import` honors .gitignore too.
   // Warn at the moment the config takes effect. Recipe scan failure never
   // blocks the gitignore housekeeping.
   try {
     for (const c of findDbOnlyCollisions(getConfiguredCollectorOutputs(), storageConfig.db_only)) {
       console.warn(
         `WARNING: collector '${c.id}' writes to '${c.output_path}', which is inside db_only path ` +
-          `'${c.db_only_dir}'. db_only dirs are auto-gitignored, so gbrain sync and gbrain import ` +
-          `will silently skip its files. Remove the prefix from storage.db_only in gbrain.yml, or ` +
+          `'${c.db_only_dir}'. db_only dirs are auto-gitignored, so tenxbrain sync and tenxbrain import ` +
+          `will silently skip its files. Remove the prefix from storage.db_only in tenxbrain.yml, or ` +
           `move the collector output.`,
       );
     }
@@ -177,7 +177,7 @@ export function manageGitignore(
   if (gitignoreContent && !gitignoreContent.endsWith('\n')) {
     gitignoreContent += '\n';
   }
-  gitignoreContent += '\n# Auto-managed by gbrain (db_only directories)\n';
+  gitignoreContent += '\n# Auto-managed by tenxbrain (db_only directories)\n';
   gitignoreContent += linesToAdd.join('\n') + '\n';
 
   try {

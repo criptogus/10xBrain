@@ -5,7 +5,7 @@
  * `UserPromptSubmit` hook stdin JSON, `runHook(['user-prompt'], io)` executes
  * the production hook (stdin parse → transcript-window parse → IPC
  * turn_context → additionalContext), and a run-scoped resolve-IPC server —
- * the SAME `startResolveIpcServer` + `assembleTurnContext` pair `gbrain
+ * the SAME `startResolveIpcServer` + `assembleTurnContext` pair `tenxbrain
  * serve` registers — answers over a real unix socket with the real shared
  * secret. What used to be an in-process contract simulation is now the
  * shipped wire, transcript window, cross-turn dedupe, and IPC auth path.
@@ -19,7 +19,7 @@
  *     dedupe behavior.
  *   - `HookIo.configOverride` + `disablePushBanner` are documented TEST
  *     SEAMS: they point the hook at the bench brain without mutating
- *     process-global GBRAIN_HOME (parallel-test safe) and keep the
+ *     process-global TENX_HOME (parallel-test safe) and keep the
  *     operator's push-status files out of the measurement.
  *   - `userPromptDeadlineMs` is pinned generous (10s): the production 800ms
  *     deadline on a loaded CI runner would read as intermittent know-to-ask
@@ -38,7 +38,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Server } from 'node:net';
 import type { BrainEngine } from '../../../core/engine.ts';
-import type { GBrainConfig } from '../../../core/config.ts';
+import type { TenxBrainConfig } from '../../../core/config.ts';
 import { runHook } from '../../../commands/hook.ts';
 import {
   ensureIpcSecret,
@@ -133,7 +133,7 @@ export class ClaudeCodeAdapter implements HarnessAdapter {
                 lexicalArms: req.lexicalArms,
               })
             : Promise.resolve(null),
-        // The SAME handler shape gbrain serve registers (mcp/server.ts):
+        // The SAME handler shape tenxbrain serve registers (mcp/server.ts):
         // always assembles against the adapter's active source.
         turn_context: (req) =>
           this.engine
@@ -218,7 +218,7 @@ export class ClaudeCodeAdapter implements HarnessAdapter {
     };
 
     let stdout = '';
-    const cfg = { engine: 'pglite', database_path: this.dbPath } as GBrainConfig;
+    const cfg = { engine: 'pglite', database_path: this.dbPath } as TenxBrainConfig;
     const exit = await runHook(['user-prompt'], {
       stdin: JSON.stringify(wireIn),
       write: (s) => {
@@ -230,7 +230,7 @@ export class ClaudeCodeAdapter implements HarnessAdapter {
       configOverride: cfg,
       disablePushBanner: true,
       turnRule: null,
-      // Telemetry paths resolve from GBRAIN_HOME/homedir, not configOverride
+      // Telemetry paths resolve from TENX_HOME/homedir, not configOverride
       // — without this, every fixture turn appends to the OPERATOR's real
       // hook heartbeat history (codex ship-review).
       disableTelemetry: true,

@@ -87,7 +87,7 @@ export function renderRulesSection(rules: StandingRule[], now = Date.now()): Rul
   if (!kept.length) return null;
   const changes = kept.filter(r => now - Date.parse(r.confirmed_at) < CHANGE_NOTICE_MS).map(r => `approved ${r.id} on ${r.confirmed_at.slice(0, 10)}`);
   const notice = changes.length ? `Changed in the last 7 days: ${changes.join('; ')}.` : '';
-  const shortNotice = changes.length ? `Changed in the last 7 days: ${changes.length} rule(s) approved (gbrain rules list).` : '';
+  const shortNotice = changes.length ? `Changed in the last 7 days: ${changes.length} rule(s) approved (tenxbrain rules list).` : '';
   const tail = [notice, shortNotice].find(n => n && used + n.length + 1 <= RULES_SECTION_MAX_CHARS);
   const text = [HEADER, ...lines, ...(tail ? [tail] : [])].join('\n');
   return { text, count: kept.length, truncated: kept.length < rules.length, rules: kept.map(r => ({ id: r.id, scope: r.scope, revision: r.revision })), changes };

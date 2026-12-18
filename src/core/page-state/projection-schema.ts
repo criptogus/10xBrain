@@ -14,7 +14,7 @@ export const PAGE_SEARCH_VECTOR_TRIGGER_SQL = `DO $trg$ BEGIN
 
 const dropsJobs = requireMaintainerPoliciesSql('page_projection_jobs', ['SELECT', 'DELETE'], '        ');
 /** Queues a page's text rebuild by source incarnation; under RLS the writer needs sources and the queue (#7637). */
-export const PAGE_PROJECTION_QUEUE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_queue_page_projection() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+export const PAGE_PROJECTION_QUEUE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_queue_page_projection() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
     DECLARE incarnation UUID;
     BEGIN
       ${requireMaintainerPoliciesSql('sources', ['SELECT'], '      ')}
@@ -57,7 +57,7 @@ export const PAGE_PROJECTION_SCHEMA_STATEMENTS = [
   )`,
   PAGE_PROJECTION_QUEUE_FUNCTION_SQL,
   `CREATE OR REPLACE TRIGGER pages_projection_queue AFTER INSERT OR UPDATE OR DELETE ON pages
-    FOR EACH ROW EXECUTE FUNCTION gbrain_queue_page_projection()`,
+    FOR EACH ROW EXECUTE FUNCTION tenxbrain_queue_page_projection()`,
 ] as const;
 export const PAGE_PROJECTION_SCHEMA_SQL = PAGE_PROJECTION_SCHEMA_STATEMENTS.join(';\n') + ';\n';
 

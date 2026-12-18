@@ -1,5 +1,5 @@
 /**
- * PR A item 5: the deleted side of `gbrain repair file-drift --held --side deleted --state <state> [--provenance <p>] --prefer file|database`.
+ * PR A item 5: the deleted side of `tenxbrain repair file-drift --held --side deleted --state <state> [--provenance <p>] --prefer file|database`.
  *   - a live page whose file a commit removed, held by sync as `file_gone` (provenance `deleted_by_commit`), previews
  *     --prefer database as `recreate_file` ("recreate the file"), and its --apply --expect <hash> writes the file back from
  *     the page: the file parses back to the page and the page stays live with the same content; the apply leaves the
@@ -124,7 +124,7 @@ for (const backend of testBackends()) describe(`[${backend}] PR A item 5: repair
     await performManagedSync(engine, OPTS);
     expect((await holds(engine))[path]).toMatchObject({ code: 'file_drift', meta: { state: 'file_gone' } });
     expect((await engine.readPageSnapshot('notes/alpha-example', { sourceId: 'default' }))!.page.deleted_at).toBeFalsy();
-    git(root, 'add', '--', path); git(root, 'commit', '-qm', 'gbrain: repair file drift in default');
+    git(root, 'add', '--', path); git(root, 'commit', '-qm', 'tenxbrain: repair file drift in default');
     await performManagedSync(engine, OPTS);
     expect((await holds(engine))[path]).toBeUndefined();
     const synced = (await engine.readPageSnapshot('notes/alpha-example', { sourceId: 'default' }))!;

@@ -49,8 +49,8 @@ export async function openAppendBrain(kind: 'pglite' | 'postgres', opts: { repo?
     return { embeddings: values.map(() => Array.from({ length: dims }, (_, j) => (j === 0 ? 1 : 0))), usage: { tokens: values.length } };
   }) as never);
   await engine.setConfig('pages.segmented_storage', 'on');
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-append-'));
-  const env = { GBRAIN_HOME: join(dir, 'home') };
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-append-'));
+  const env = { TENX_HOME: join(dir, 'home') };
   const root = opts.repo ? join(dir, 'brain') : null;
   if (root) {
     mkdirSync(join(root, 'notes'), { recursive: true });

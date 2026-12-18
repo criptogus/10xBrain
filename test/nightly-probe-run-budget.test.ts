@@ -12,7 +12,7 @@
  * Fails when: the LongMemEval stage runs outside the tracker (master ran it
  * uncapped), a budget stop reads as fail, or receipts are deleted.
  * Seams: the gateway's test chat transport (reserve/record run for real),
- * GBRAIN_AUDIT_DIR per test, DI stubs for the two stages.
+ * TENX_AUDIT_DIR per test, DI stubs for the two stages.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -109,7 +109,7 @@ describe('resolveProbeCap', () => {
 
 describe('one budget across LongMemEval and the judges (CEO B4)', () => {
   test('LongMemEval spend exhausts the cap → budget_exceeded, LongMemEval stops paying, no judge call', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       let judgeCalls = 0;
       let refused = 0;
       const r = await runNightlyQualityProbe(deps({
@@ -128,12 +128,12 @@ describe('one budget across LongMemEval and the judges (CEO B4)', () => {
       expect(event!.cap_source).toBe('default');
       expect(event!.chat_calls).toBe(providerCalls.length);
       expect(event!.detail).toContain('No further paid call was made.');
-      expect(event!.detail).toContain('gbrain config set autopilot.nightly_quality_probe.max_usd <usd>');
+      expect(event!.detail).toContain('tenxbrain config set autopilot.nightly_quality_probe.max_usd <usd>');
     });
   });
 
   test('judge spend exhausts the cap → budget_exceeded even when the batch says fail', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(deps({
         resolveMaxUsd: () => 0.02,
         runCrossModalBatch: async () => {
@@ -150,7 +150,7 @@ describe('one budget across LongMemEval and the judges (CEO B4)', () => {
   });
 
   test('a run under the cap reaches its verdict with every call metered', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(deps({
         runCrossModalBatch: async () => { await chatCalls(PRICED, 3); return { exitCode: 0, summary: PASS_SUMMARY }; },
       }));
@@ -163,7 +163,7 @@ describe('one budget across LongMemEval and the judges (CEO B4)', () => {
   });
 
   test('each call settles its own reservation, so the cap counts actual spend, not held worst cases', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       let refused = -1;
       const r = await runNightlyQualityProbe(deps({
         resolveMaxUsd: () => 0.02,
@@ -178,7 +178,7 @@ describe('one budget across LongMemEval and the judges (CEO B4)', () => {
 
 describe('pricing policy for the run cap', () => {
   test('default cap: an unpriced model warns and runs', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(deps({
         runLongMemEval: async () => { await chatCalls(UNPRICED, 2); },
       }));
@@ -191,7 +191,7 @@ describe('pricing policy for the run cap', () => {
   });
 
   test('user cap: an unpriced model is refused with the no_pricing guidance and never reaches the provider', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       let judgeCalls = 0;
       const r = await runNightlyQualityProbe(deps({
         resolveMaxUsd: () => 3,
@@ -205,13 +205,13 @@ describe('pricing policy for the run cap', () => {
       const [event] = readRecentQualityProbeEvents(1);
       expect(event!.reason).toBe('no_pricing');
       expect(event!.cap_source).toBe('user');
-      expect(event!.detail).toContain(`gbrain pricing set ${UNPRICED} --input <usd-per-1M-input-tokens>`);
+      expect(event!.detail).toContain(`tenxbrain pricing set ${UNPRICED} --input <usd-per-1M-input-tokens>`);
       expect(event!.detail).toContain('$3.00 cost cap');
     });
   });
 
   test('user cap: pricing.overrides prices the model, so it runs under the cap', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(deps({
         resolveMaxUsd: () => 3,
         resolveBudgetPolicy: async () => ({ capSource: 'user', pricingOverrides: { [UNPRICED]: { input: 1, output: 2 } } }),
@@ -240,7 +240,7 @@ describe('receipts of a non-pass run (#5506)', () => {
   }
 
   test('a FAIL keeps summary.json and lme-output.jsonl under the audit dir and names it on the row', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(deps(writingStages()));
       expect(r.outcome).toBe('fail');
       const [event] = readRecentQualityProbeEvents(1);
@@ -251,7 +251,7 @@ describe('receipts of a non-pass run (#5506)', () => {
   });
 
   test('a runtime error after LongMemEval keeps its output too', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(deps({
         runLongMemEval: writingStages().runLongMemEval,
         runCrossModalBatch: async () => { throw new Error('summary missing'); },
@@ -263,7 +263,7 @@ describe('receipts of a non-pass run (#5506)', () => {
   });
 
   test('only the newest 7 receipt directories are kept', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       // Rows carry the wall-clock ts, so each night's now() lies past the 24h gate of every earlier row.
       const start = Date.now() + 25 * 3600_000;
       for (let night = 0; night < 9; night++) {

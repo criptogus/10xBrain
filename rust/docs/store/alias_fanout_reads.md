@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 Search's alias fan-out (`src/core/search/alias-fanout.ts`) resolves the entity a query names and then searches every
 other name that entity goes by. These four reads feed it: the exact-title lookup and the case-sensitive alias read of
 `resolveQueryEntities`, and the page title and alias rows that `namesOf` reads. The TypeScript statements are in
-`src/core/engine-sql/alias-fanout-reads.ts`; the store module is `rust/crates/gbrain-store/src/alias_fanout_reads.rs`.
+`src/core/engine-sql/alias-fanout-reads.ts`; the store module is `rust/crates/10xbrain-store/src/alias_fanout_reads.rs`.
 
 Keys: the alias reads scan the `page_aliases` rows the aliases family writes ([aliases.md](aliases.md),
 `aliases.rs`). This module adds no key and no tag. It mirrors two layouts that are private to `aliases.rs`:

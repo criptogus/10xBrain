@@ -45,7 +45,7 @@ import { isAIInvocationPolicyError } from '../ai/invocation-guard.ts';
  * Read the `facts.extraction_enabled` config row. Defaults to TRUE (on by
  * default — the headline feature should ship enabled). Operators flip it
  * to 'false' / '0' / 'no' / 'off' (case-insensitive) via
- * `gbrain config set facts.extraction_enabled false` to disable extraction
+ * `tenxbrain config set facts.extraction_enabled false` to disable extraction
  * across the brain without requiring a binary downgrade.
  *
  * Same truthiness conventions as isAutoLinkEnabled / isAutoTimelineEnabled.
@@ -61,8 +61,8 @@ export async function isFactsExtractionEnabled(engine: BrainEngine): Promise<boo
  * The measured default extraction model, by the provider the reasoning tier's
  * key-aware default resolved to. It applies only when nothing chose a model:
  * no `facts.extraction_model`, `models.tier.reasoning`, `models.default` or
- * `GBRAIN_MODEL`. Claude Haiku 5.5 passed the preregistered facts-absorb
- * quality gate against Sonnet 4.6 on 2026-10-08 (gbrain-evals
+ * `TENX_MODEL`. Claude Haiku 5.5 passed the preregistered facts-absorb
+ * quality gate against Sonnet 4.6 on 2026-10-08 (tenxbrain-evals
  * docs/benchmarks/2026-10-08-facts-extraction-model.md) at less than a tenth of
  * the cost; gpt-6-luna did not pass, so an install that resolves through
  * OpenAI keeps the tier default.
@@ -75,8 +75,8 @@ export type FactsExtractionModelSource = ResolveSource | 'measured_default';
 
 /**
  * The model facts extraction uses and which setting chose it. Configurable via
- * `gbrain config set facts.extraction_model <model>`; `models.tier.reasoning`,
- * `models.default` and `GBRAIN_MODEL` reach it through resolveModel (v0.31.12).
+ * `tenxbrain config set facts.extraction_model <model>`; `models.tier.reasoning`,
+ * `models.default` and `TENX_MODEL` reach it through resolveModel (v0.31.12).
  */
 export async function resolveFactsExtractionModel(engine?: BrainEngine): Promise<{ model: string; source: FactsExtractionModelSource }> {
   const resolved = await resolveModelDetailed(engine ?? null, {
@@ -104,7 +104,7 @@ export async function getFactsExtractionModel(engine?: BrainEngine): Promise<str
  * silently truncated output on mandatory-reasoning models (thinking tokens
  * count toward the cap), so the JSON never parsed and extraction returned
  * zero facts with no signal. Configurable via
- * `gbrain config set facts.extraction_max_tokens <n>`; default 4000.
+ * `tenxbrain config set facts.extraction_max_tokens <n>`; default 4000.
  */
 export const DEFAULT_EXTRACTION_MAX_TOKENS = 4000;
 
@@ -189,7 +189,7 @@ export async function isConsumerDateGroundingOn(engine: BrainEngine | undefined,
  * (incl. the operator appendix above) is the primary lever; this gate only
  * kills the unambiguous classes. A pattern-count guard in
  * test/facts-extract-junk-filter.test.ts keeps it from silently widening.
- * Kill-switch: `gbrain config set facts.extraction_junk_filter false`.
+ * Kill-switch: `tenxbrain config set facts.extraction_junk_filter false`.
  *
  * @internal Exported for tests.
  */
@@ -763,7 +763,7 @@ export async function extractFactsFromTurnWithOutcome(
         process.stderr.write(
           `[facts-extract] WARN: extractor output STILL truncated at maxTokens=${maxTokens * 2} ` +
           `(model=${model}); facts for this turn are likely lost. ` +
-          `Raise the cap: gbrain config set facts.extraction_max_tokens <n>\n`,
+          `Raise the cap: tenxbrain config set facts.extraction_max_tokens <n>\n`,
         );
         return { ok: false, reason: 'truncated_output', model };
       }

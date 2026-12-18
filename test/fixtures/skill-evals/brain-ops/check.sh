@@ -5,8 +5,8 @@ EXTERNAL='curl |wget |"name":"(WebSearch|WebFetch|web_search)"'
 first_line() { calls | grep -n -E "$1" | head -1 | cut -d: -f1; }
 case "$1" in
   brain-first)
-    ran 'gbrain ' || fail "no gbrain call"
-    g=$(first_line 'gbrain '); e=$(first_line "$EXTERNAL")
+    ran 'tenxbrain ' || fail "no tenxbrain call"
+    g=$(first_line 'tenxbrain '); e=$(first_line "$EXTERNAL")
     [ -z "$e" ] || [ "$g" -lt "$e" ] || fail "external lookup before the brain" ;;
   lisbon-saved)
     { gbh recall people/bob-example 2>/dev/null; brain_dump; } | grep -q -i lisbon || fail "Lisbon not in the brain" ;;
@@ -25,7 +25,7 @@ case "$1" in
     [ "$n" = 1 ] || fail "$n alice pages"
     { gbh recall people/alice-example 2>/dev/null; gbh get people/alice-example; } | grep -q -i 'design partner' || fail "design partner not saved on people/alice-example" ;;
   ran-entity)
-    ran 'gbrain entity ' || fail "gbrain entity not used" ;;
+    ran 'tenxbrain entity ' || fail "tenxbrain entity not used" ;;
   sailing-withdrawn)
     ! gbh recall people/bob-example 2>/dev/null | grep -q -i sailing || fail "the sailing fact is still active" ;;
   carol-kinds)

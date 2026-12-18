@@ -238,7 +238,7 @@ describe('per-engine alias and privacy policy', () => {
   }, 120_000);
 
   test('multi-engine fail-closed: strict file-backed PGLiteEngine and RustEngine stay fail-closed beside live relaxed sibling across transparent reconnect()', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-weakref-reconnect-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-weakref-reconnect-'));
     const pglitePath = join(dir, 'strict-pglite');
     const rustPath = join(dir, 'strict-rust');
     const relaxed = await createEngine({ engine: 'pglite' }) as PGLiteEngine;

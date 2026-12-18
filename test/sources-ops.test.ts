@@ -37,12 +37,12 @@ import { withEnv } from './helpers/with-env.ts';
 // Tier 3: every PGLite spinup path needs the snapshot env unset (test
 // infrastructure detail; matches bootstrap.test.ts pattern).
 let engine: PGLiteEngine;
-const FAKE_GIT_DIR = join(tmpdir(), `gbrain-sources-ops-test-${process.pid}`);
-const GBRAIN_HOME = join(FAKE_GIT_DIR, 'gbrain-home');
-// gbrainPath() appends `.gbrain` to GBRAIN_HOME, so the actual clone root the
-// production code resolves to is $GBRAIN_HOME/.gbrain/clones/. Tests that
-// hand-craft path fixtures must use this, NOT $GBRAIN_HOME/clones/.
-const CLONE_ROOT = join(GBRAIN_HOME, '.gbrain', 'clones');
+const FAKE_GIT_DIR = join(tmpdir(), `tenxbrain-sources-ops-test-${process.pid}`);
+const TENX_HOME = join(FAKE_GIT_DIR, 'tenxbrain-home');
+// tenxbrainPath() appends `.tenxbrain` to TENX_HOME, so the actual clone root the
+// production code resolves to is $TENX_HOME/.tenxbrain/clones/. Tests that
+// hand-craft path fixtures must use this, NOT $TENX_HOME/clones/.
+const CLONE_ROOT = join(TENX_HOME, '.tenxbrain', 'clones');
 
 // ---------------------------------------------------------------------------
 // Fake-git harness — controllable success/failure so addSource's clone
@@ -116,18 +116,18 @@ beforeEach(async () => {
   // v0.17 row get it from there; a second ON CONFLICT DO NOTHING insert here
   // was always a no-op).
   await resetPgliteState(engine);
-  // Reset GBRAIN_HOME fixtures between tests
-  rmSync(GBRAIN_HOME, { recursive: true, force: true });
-  mkdirSync(GBRAIN_HOME, { recursive: true });
+  // Reset TENX_HOME fixtures between tests
+  rmSync(TENX_HOME, { recursive: true, force: true });
+  mkdirSync(TENX_HOME, { recursive: true });
   setMode('ok');
 });
 
-// Run every test with GBRAIN_HOME pointing at our fixture dir AND fake git
+// Run every test with TENX_HOME pointing at our fixture dir AND fake git
 // in PATH. Passed via withEnv so other test files in the shard don't see
 // it leak.
 async function withEnv2<T>(fn: () => Promise<T>): Promise<T> {
   return withEnv(
-    { GBRAIN_HOME, PATH: fakePath() },
+    { TENX_HOME, PATH: fakePath() },
     fn,
   );
 }
@@ -139,7 +139,7 @@ async function withEnv2<T>(fn: () => Promise<T>): Promise<T> {
 describe('addSource — Q4 pre-flight collision', () => {
   test('rejects existing id BEFORE any clone work', async () => {
     await withEnv2(async () => {
-      const absent = join(tmpdir(), `gbrain-q4-absent-${process.pid}-${Date.now()}`);
+      const absent = join(tmpdir(), `tenxbrain-q4-absent-${process.pid}-${Date.now()}`);
       await addSource(engine, { id: 'taken', localPath: absent });
       try {
         await addSource(engine, {
@@ -337,7 +337,7 @@ describe('removeSource — clone-cleanup', () => {
     });
   });
 
-  test('removes clone IFF managed (local_path under $GBRAIN_HOME/clones/ + remote_url set)', async () => {
+  test('removes clone IFF managed (local_path under $TENX_HOME/clones/ + remote_url set)', async () => {
     await withEnv2(async () => {
       const row = await addSource(engine, {
         id: 'cleanup-yes',
@@ -356,7 +356,7 @@ describe('removeSource — clone-cleanup', () => {
 
   test('does NOT remove clone for user-supplied --path (no remote_url)', async () => {
     await withEnv2(async () => {
-      const userPath = join(GBRAIN_HOME, 'user-managed-fixture');
+      const userPath = join(TENX_HOME, 'user-managed-fixture');
       mkdirSync(userPath, { recursive: true });
       writeFileSync(join(userPath, 'file'), 'hi');
       // #2707: this fixture is intentionally not a git repo (unrelated to
@@ -380,7 +380,7 @@ describe('removeSource — clone-cleanup', () => {
       // the link and rejects because the target isn't under the clones/
       // confine. removeSource skips cleanup and just deletes the DB row.
       // Sentinel stays intact.
-      const target = join(GBRAIN_HOME, 'sensitive-fixture');
+      const target = join(TENX_HOME, 'sensitive-fixture');
       mkdirSync(target, { recursive: true });
       writeFileSync(join(target, 'sentinel'), 'do-not-touch');
       const linkPath = join(CLONE_ROOT, 'evil');
@@ -484,7 +484,7 @@ describe('getSourceStatus', () => {
 
   test('clone_state = "not-applicable" for path-only source (no remote)', async () => {
     await withEnv2(async () => {
-      const userPath = join(GBRAIN_HOME, 'na-fixture');
+      const userPath = join(TENX_HOME, 'na-fixture');
       mkdirSync(userPath, { recursive: true });
       // path-only source still gets validateRepoState — but with no expected
       // URL, it just probes existence + .git. Path exists with no .git → 'no-git'.
@@ -674,7 +674,7 @@ describe('recloneIfMissing — refuses to delete an unowned working tree (#1881)
                    '{"remote_url":"https://github.com/example/repo"}'::jsonb)`,
         [ghost],
       );
-      await expect(recloneIfMissing(engine, 'ghost')).rejects.toThrow(/unmanaged_path|not a clone gbrain created/);
+      await expect(recloneIfMissing(engine, 'ghost')).rejects.toThrow(/unmanaged_path|not a clone tenxbrain created/);
     });
   });
 });
@@ -714,7 +714,7 @@ describe('recloneIfMissing — symlink TOCTOU + EXDEV-safe swap', () => {
     });
   });
 
-  test('owned no-git clone reclones; no .gbrain-reclone-* / .old-* residue left', async () => {
+  test('owned no-git clone reclones; no .tenxbrain-reclone-* / .old-* residue left', async () => {
     await withEnv2(async () => {
       const row = await addSource(engine, {
         id: 'swap-clean',
@@ -729,7 +729,7 @@ describe('recloneIfMissing — symlink TOCTOU + EXDEV-safe swap', () => {
 
       // Parent (CLONE_ROOT) must hold no swap residue.
       const residue = readdirSync(CLONE_ROOT).filter(
-        (e) => e.startsWith('.gbrain-reclone-') || e.includes('.old-'),
+        (e) => e.startsWith('.tenxbrain-reclone-') || e.includes('.old-'),
       );
       expect(residue).toEqual([]);
     });
@@ -830,7 +830,7 @@ describe('addSource --url — writes ownership marker', () => {
 // ---------------------------------------------------------------------------
 
 describe('addSource --path — #2707 git-repo validation', () => {
-  const SANDBOX = join(tmpdir(), `gbrain-2707-git-validate-${process.pid}`);
+  const SANDBOX = join(tmpdir(), `tenxbrain-2707-git-validate-${process.pid}`);
 
   beforeEach(() => {
     rmSync(SANDBOX, { recursive: true, force: true });
@@ -851,7 +851,7 @@ describe('addSource --path — #2707 git-repo validation', () => {
   test('a folder with a .git entry that git cannot read is not a plain folder: refused like sync would treat it (GST-2732)', async () => {
     const brokenDir = join(SANDBOX, 'broken-gitlink');
     mkdirSync(brokenDir, { recursive: true });
-    writeFileSync(join(brokenDir, '.git'), 'gitdir: /nonexistent/gbrain-gst2732\n');
+    writeFileSync(join(brokenDir, '.git'), 'gitdir: /nonexistent/tenxbrain-gst2732\n');
     writeFileSync(join(brokenDir, 'notes.md'), 'inside a checkout git cannot open');
     let threw: SourceOpError | undefined;
     try {
@@ -975,7 +975,7 @@ describe('addSource --path — #2707 git-repo validation', () => {
   // hard-fail on an older CI git.
   const SHA256_SUPPORTED = (() => {
     try {
-      const probe = join(tmpdir(), `gbrain-2707-sha256-probe-${process.pid}`);
+      const probe = join(tmpdir(), `tenxbrain-2707-sha256-probe-${process.pid}`);
       mkdirSync(probe, { recursive: true });
       execFileSync('git', ['-C', probe, 'init', '-q', '--object-format=sha256'], {
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -1093,8 +1093,8 @@ describe('addSource --path — #2707 git-repo validation', () => {
 // ---------------------------------------------------------------------------
 // addSource --path — #3903 attach path to an existing path-less source
 //
-// `gbrain sync --source X` on a no-local_path source prints
-// "Run: gbrain sources add X --path <path>", but addSource used to throw
+// `tenxbrain sync --source X` on a no-local_path source prints
+// "Run: tenxbrain sources add X --path <path>", but addSource used to throw
 // source_id_taken for ANY existing id — the only recovery it offered was
 // `sources remove --confirm-destructive`, which cascades page deletion.
 // Attaching a local_path to an existing row with local_path IS NULL is
@@ -1105,7 +1105,7 @@ describe('addSource --path — #2707 git-repo validation', () => {
 // ---------------------------------------------------------------------------
 
 describe('addSource --path — #3903 attach to existing path-less source', () => {
-  const SANDBOX = join(tmpdir(), `gbrain-3903-attach-${process.pid}`);
+  const SANDBOX = join(tmpdir(), `tenxbrain-3903-attach-${process.pid}`);
 
   function makeGitRepo(name: string): string {
     const dir = join(SANDBOX, name);
@@ -1251,8 +1251,8 @@ describe('addSource --path — #3903 attach to existing path-less source', () =>
 // ---------------------------------------------------------------------------
 
 describe('isPathContained', () => {
-  // Use a sandbox dir, not GBRAIN_HOME (which has the .gbrain quirk).
-  const SANDBOX = join(tmpdir(), `gbrain-isPathContained-${process.pid}`);
+  // Use a sandbox dir, not TENX_HOME (which has the .tenxbrain quirk).
+  const SANDBOX = join(tmpdir(), `tenxbrain-isPathContained-${process.pid}`);
   beforeEach(() => {
     rmSync(SANDBOX, { recursive: true, force: true });
     mkdirSync(SANDBOX, { recursive: true });
@@ -1365,25 +1365,25 @@ describe('#7630 — a relative clone local_path never names the current director
       let threw: SourceOpError | null = null;
       try { await recloneIfMissing(engine, 'rel-reclone'); } catch (e) { threw = e as SourceOpError; }
       expect(threw?.code).toBe('unmanaged_path');
-      expect(threw?.message).toContain('gbrain sources set-path rel-reclone');
+      expect(threw?.message).toContain('tenxbrain sources set-path rel-reclone');
       expect(existsSync(join(dir, 'KEEP_ME.md'))).toBe(true);
       expect(readdirSync(dir)).toEqual(['KEEP_ME.md']);
     });
   });
 
-  // #7646: the skipped cleanup is reported in the result (remote sources_remove sees only that) and the warning names gbrain's
+  // #7646: the skipped cleanup is reported in the result (remote sources_remove sees only that) and the warning names tenxbrain's
   // own clone directory, which a later sources add <id> --url refuses while it holds files.
   test('removeSource reports clone_skipped_reason and names the clone directory it left', async () => {
     await insideRelativeClone('rel-orphan', { remote_url: 'https://github.com/example/repo', managed_clone: true }, async dir => {
       const cloneDir = defaultCloneDir('rel-orphan');
       mkdirSync(cloneDir, { recursive: true });
-      writeFileSync(join(cloneDir, 'README.md'), 'the clone gbrain made');
+      writeFileSync(join(cloneDir, 'README.md'), 'the clone tenxbrain made');
       const errors: string[] = [];
       const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => { errors.push(a.map(String).join(' ')); });
       let result: Awaited<ReturnType<typeof removeSource>>;
       try { result = await removeSource(engine, { id: 'rel-orphan', confirmDestructive: true }); } finally { spy.mockRestore(); }
       expect(result).toMatchObject({ clone_removed: false, clone_skipped_reason: 'relative_path' });
-      expect(errors.join('\n')).toContain(`gbrain's clone directory for this source is ${cloneDir}`);
+      expect(errors.join('\n')).toContain(`tenxbrain's clone directory for this source is ${cloneDir}`);
       expect(existsSync(join(cloneDir, 'README.md'))).toBe(true);
       expect(existsSync(join(dir, 'KEEP_ME.md'))).toBe(true);
     });

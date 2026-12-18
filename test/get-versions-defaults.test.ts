@@ -24,7 +24,7 @@ import { asOwner } from './helpers/owner-tier.ts';
 const SLUG = 'people/alice-example';
 const SHORT = 'notes/short-history';
 const VERSIONS = 105;
-const TAKES = '<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | private hunch about acme-example | hunch | brain | 0.6 | 2026-01 | x |\n<!--- gbrain:takes:end -->';
+const TAKES = '<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | private hunch about acme-example | hunch | brain | 0.6 | 2026-01 | x |\n<!--- tenxbrain:takes:end -->';
 let engine: PGLiteEngine;
 
 beforeAll(async () => {
@@ -104,7 +104,7 @@ describe('get_versions defaults', () => {
     const [remote] = await versions(true, { slug: SLUG, include_body: true, limit: 1 });
     expect(remote.compiled_truth).toContain(`body v${VERSIONS}`);
     expect(remote.compiled_truth).not.toContain('private hunch');
-    expect(remote.compiled_truth).not.toContain('gbrain:takes:begin');
+    expect(remote.compiled_truth).not.toContain('tenxbrain:takes:begin');
     expect(remote.timeline).toBe(`timeline v${VERSIONS}`);
     const [local] = await versions(false, { slug: SLUG, include_body: true, limit: 1 });
     expect(local.compiled_truth).toContain('private hunch');
@@ -123,7 +123,7 @@ describe('get_versions defaults', () => {
     } finally { err.mockRestore(); }
   });
 
-  test('gbrain history renders metadata-only rows with the version title', async () => {
+  test('tenxbrain history renders metadata-only rows with the version title', async () => {
     const err = spyOn(console, 'error').mockImplementation(() => {});
     try {
       const out = formatResult('get_versions', await versions(false, { slug: SLUG, limit: 2 }), {});

@@ -28,7 +28,7 @@ const describeE2E = hasDatabase() ? describe : describe.skip;
 const SLUG = 'people/alice-example';
 const OTHER = 'companies/acme-example';
 const EDGE = `${SLUG}|works_at|${OTHER}`;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-race-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-race-'));
 let engine: PostgresEngine;
 let close: () => Promise<void>;
 
@@ -73,7 +73,7 @@ describeE2E('#8821 Postgres: feedback written during an open purge', () => {
     });
     try {
       const snapshot = await engine.readPageSnapshot(SLUG, { sourceId: 'default' });
-      const result = await withEnv({ GBRAIN_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
+      const result = await withEnv({ TENX_HOME: home }, () => operations.find(o => o.name === 'delete_page')!.handler(context(),
         { slug: SLUG, purge: true, request_id: randomUUID(), expected_revision: snapshot!.revision })) as Record<string, any>;
       expect(result.status).toBe('purged');
       expect(late).not.toBeNull();

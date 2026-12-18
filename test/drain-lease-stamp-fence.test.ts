@@ -32,7 +32,7 @@ const lastCommit = async (engine: BrainEngine) => (await engine.executeRaw<{ las
 const kindOf = async (engine: BrainEngine, requestId: string) =>
   (await engine.executeRaw<{ kind: string | null; stamp: boolean }>("SELECT intent->>'kind' AS kind, intent ? 'stamp' AS stamp FROM persistence_requests WHERE request_id=$1::uuid", [requestId]))[0];
 /** Another drainer took the lease over: the row is live, under a token the pass does not hold. */
-const takeOver = (engine: BrainEngine) => engine.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [syncLockId('default')]);
+const takeOver = (engine: BrainEngine) => engine.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [syncLockId('default')]);
 
 afterEach(() => installFaultHook(undefined));
 
@@ -88,7 +88,7 @@ for (const backend of testBackends()) {
        */
       const takeoverDuring = (engine: BrainEngine) => engine.transaction(async tx => {
         await tx.executeRaw("SET LOCAL lock_timeout = '1s'");
-        return (await tx.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1 RETURNING id', [syncLockId('default')])).length;
+        return (await tx.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1 RETURNING id', [syncLockId('default')])).length;
       }).catch((error: { code?: string }) => error.code ?? String(error));
 
       test('a folded stamp holds the lease row FOR KEY SHARE until its import commits, so a takeover waits', () => brain(async ({ engine, root }) => {

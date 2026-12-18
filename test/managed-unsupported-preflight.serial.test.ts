@@ -22,8 +22,8 @@ const { runPhaseConversationFactsBackfill } = await import('../src/core/cycle/co
 const { runExtractFacts } = await import('../src/core/cycle/extract-facts.ts');
 const { runPersistenceAdministration } = await import('../src/core/persistence/administration.ts');
 const { withSubmissionAuthority } = await import('../src/core/minions/submission-authority.ts');
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-preflight-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: 'host' };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-preflight-'));
+const env = { TENX_HOME: home, TENX_SOURCE: undefined, TENX_BRAIN_ID: 'host' };
 let engine: InstanceType<typeof PGLiteEngine>;
 
 beforeAll(async () => withEnv(env, async () => {

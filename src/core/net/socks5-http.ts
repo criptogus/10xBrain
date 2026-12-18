@@ -3,7 +3,7 @@
  * 9112 for the request and response). socks5h semantics: a host name is sent to the proxy unresolved (address type 3),
  * so the proxy, not this host, resolves it; an IP literal goes as an IPv4 or IPv6 address. The request asks the server
  * to close the connection, and the response is read to its end, bounded, then parsed (Content-Length or chunked).
- * Used by apple/contacts-client.ts to reach GBrain Helper through a SOCKS5 proxy (for example a private network's userspace proxy).
+ * Used by apple/contacts-client.ts to reach TenxBrain Helper through a SOCKS5 proxy (for example a private network's userspace proxy).
  */
 import { connect, isIP, type Socket } from 'node:net';
 
@@ -94,7 +94,7 @@ async function handshake(socket: Socket, reader: ByteReader, host: string, port:
   socket.write(Buffer.from([5, 1, 0]));
   const [version, method] = await reader.take(2);
   if (version !== 5) throw new Socks5Error('the proxy is not a SOCKS5 proxy');
-  if (method !== 0) throw new Socks5Error('the proxy requires an authentication method gbrain does not offer');
+  if (method !== 0) throw new Socks5Error('the proxy requires an authentication method tenxbrain does not offer');
   socket.write(Buffer.concat([Buffer.from([5, 1, 0]), addressBytes(host), Buffer.from([port >> 8, port & 0xff])]));
   const [v, reply, , atyp] = await reader.take(4);
   if (v !== 5) throw new Socks5Error('the proxy sent a malformed reply');

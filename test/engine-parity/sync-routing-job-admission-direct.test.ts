@@ -18,7 +18,7 @@ import { testBackends } from '../helpers/test-backends.ts';
 
 const { parityTest } = parityArms(testBackends());
 
-/** Fixture: the job is cancelled, as `gbrain jobs cancel` leaves it. */
+/** Fixture: the job is cancelled, as `tenxbrain jobs cancel` leaves it. */
 async function cancel(engine: BrainEngine, backend: ParityBackend, id: number): Promise<void> {
   if (backend === 'rust') {
     await (engine as RustEngine).openStore('admitJob').brain.cancelJobs([id], { reason: 'fixture', rootStatuses: ['waiting', 'active', 'delayed', 'paused', 'waiting-children'], ownerClientId: null, ownerActor: null });

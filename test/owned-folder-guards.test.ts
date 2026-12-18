@@ -1,5 +1,5 @@
 /**
- * GST-3022: the default source's own doors leave `.gbrain-owned/` to the source that owns it. Full, incremental and
+ * GST-3022: the default source's own doors leave `.tenxbrain-owned/` to the source that owns it. Full, incremental and
  * `--include-hidden '**'` syncs import nothing from it; a sync root, an import target, an uploaded file or a
  * frontmatter --fix inside it is refused; a commit or an untrack that would take one of its files is refused.
  */
@@ -25,12 +25,12 @@ import { withEnv } from './helpers/with-env.ts';
 setDefaultTimeout(60_000);
 
 const git = (cwd: string, ...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd, encoding: 'utf8' });
-const OWNED = '.gbrain-owned/imessage-x/imessage/abc/2026-06-14.md';
+const OWNED = '.tenxbrain-owned/imessage-x/imessage/abc/2026-06-14.md';
 
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-owned-guards-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-owned-guards-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
 }, 120_000);
@@ -40,7 +40,7 @@ let n = 0;
 function checkout() {
   const repo = join(home, `repo-${++n}`);
   mkdirSync(join(repo, 'notes'), { recursive: true });
-  mkdirSync(join(repo, '.gbrain-owned/imessage-x/imessage/abc'), { recursive: true });
+  mkdirSync(join(repo, '.tenxbrain-owned/imessage-x/imessage/abc'), { recursive: true });
   git(repo, 'init', '-q', '-b', 'main');
   git(repo, 'config', 'user.name', 't');
   git(repo, 'config', 'user.email', 't@example.invalid');
@@ -65,7 +65,7 @@ test('isPathPruned reserves the folder whatever --include-hidden says', () => {
 
 // The walk is engine-independent (isPathPruned), so this runs on PGLite only.
 test('full, incremental and --include-hidden ** syncs of the default source import nothing from the folder (pglite)', async () => {
-  const owned = async () => (await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM pages WHERE source_id='default' AND (slug LIKE '%gbrain-owned%' OR slug LIKE 'imessage/%' OR compiled_truth LIKE '%Lunch at noon%')"))[0]!.n;
+  const owned = async () => (await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM pages WHERE source_id='default' AND (slug LIKE '%tenxbrain-owned%' OR slug LIKE 'imessage/%' OR compiled_truth LIKE '%Lunch at noon%')"))[0]!.n;
   const repo = checkout();
   await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [repo]);
   await performSync(engine, { sourceId: 'default', repoPath: repo, noPull: true, noEmbed: true, noExtract: true, full: true });
@@ -92,18 +92,18 @@ for (const kind of testBackends()) describe(`the default source leaves the owned
   }, 120_000);
   afterAll(async () => { if (pglite) { await close!(); engine = pglite; } });
 
-  const owned = async () => (await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM pages WHERE source_id='default' AND (slug LIKE '%gbrain-owned%' OR slug LIKE 'imessage/%' OR compiled_truth LIKE '%Lunch at noon%')"))[0]!.n;
+  const owned = async () => (await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM pages WHERE source_id='default' AND (slug LIKE '%tenxbrain-owned%' OR slug LIKE 'imessage/%' OR compiled_truth LIKE '%Lunch at noon%')"))[0]!.n;
 
   test('a sync root, an import target and an uploaded file inside it are refused', async () => {
     const repo = checkout();
-    const inside = join(repo, '.gbrain-owned/imessage-x');
+    const inside = join(repo, '.tenxbrain-owned/imessage-x');
     const sync = await capture(() => performSync(engine, { sourceId: 'default', repoPath: inside, noPull: true, noEmbed: true, noExtract: true, full: true }));
     expect(sync.error).toMatchObject({ code: 'owned_folder_conflict' });
     const imp = await capture(() => runImport(engine, [inside, '--no-embed']));
-    expect(String((imp.error as Error)?.message)).toContain('.gbrain-owned/');
+    expect(String((imp.error as Error)?.message)).toContain('.tenxbrain-owned/');
     const linked = join(home, `link-${n}`);
     spawnSync('ln', ['-s', inside, linked]);
-    expect(String(((await capture(() => runImport(engine, [linked, '--no-embed']))).error as Error)?.message)).toContain('.gbrain-owned/');
+    expect(String(((await capture(() => runImport(engine, [linked, '--no-embed']))).error as Error)?.message)).toContain('.tenxbrain-owned/');
     // A stdio session started in the checkout: the upload path is relative to it and passes the working-directory confinement.
     try {
       await withEnv({ [HOOK_CWD_ENV]: repo }, async () => {
@@ -123,13 +123,13 @@ for (const kind of testBackends()) describe(`the default source leaves the owned
     writeFileSync(join(repo, OWNED), '# edited by someone else\n');
     const lock = acquireCommitLock(repo, 5_000);
     try {
-      expect(() => commitPaths(repo, ['.'], 'everything', { roots: [''], lockPath: lock.lockPath, markHeld: false })).toThrow(/gbrain-owned/);
+      expect(() => commitPaths(repo, ['.'], 'everything', { roots: [''], lockPath: lock.lockPath, markHeld: false })).toThrow(/tenxbrain-owned/);
       expect(git(repo, 'diff', '--cached', '--name-only').stdout).toBe('');
-      expect(() => commitPaths(repo, [OWNED], 'one', { roots: [''], lockPath: lock.lockPath, markHeld: false })).toThrow(/gbrain-owned/);
+      expect(() => commitPaths(repo, [OWNED], 'one', { roots: [''], lockPath: lock.lockPath, markHeld: false })).toThrow(/tenxbrain-owned/);
     } finally {
       lock.release();
     }
-    expect(() => untrackTargets(repo, ['.'])).toThrow(/gbrain-owned/);
+    expect(() => untrackTargets(repo, ['.'])).toThrow(/tenxbrain-owned/);
     expect(git(repo, 'log', '--oneline').stdout.trim().split('\n').length).toBe(1);
   });
 
@@ -137,6 +137,6 @@ for (const kind of testBackends()) describe(`the default source leaves the owned
     const repo = checkout();
     writeFileSync(join(repo, OWNED), '---\ntitle: "broken\n---\n# chat\n');
     await expect(runFrontmatter(['validate', join(repo, OWNED), '--fix'])).rejects.toMatchObject({ code: 'owned_folder_conflict' });
-    await expect(runFrontmatter(['generate', join(repo, '.gbrain-owned/imessage-x'), '--fix'])).rejects.toMatchObject({ code: 'owned_folder_conflict' });
+    await expect(runFrontmatter(['generate', join(repo, '.tenxbrain-owned/imessage-x'), '--fix'])).rejects.toMatchObject({ code: 'owned_folder_conflict' });
   });
 });

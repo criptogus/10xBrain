@@ -39,10 +39,10 @@ const SCRIPT = join(__dirname, '..', 'docs', 'integrations', 'qm-harness-snippet
 interface RunResult { exitCode: number; stdout: string; stderr: string; }
 
 async function spawn(cmd: string[], env: Record<string, string | undefined>, cwd?: string): Promise<RunResult> {
-  const fullEnv = keylessBrainEnv(process.env, env.GBRAIN_HOME!, {
-    GBRAIN_REMOTE_CLIENT_SECRET: undefined,
+  const fullEnv = keylessBrainEnv(process.env, env.TENX_HOME!, {
+    TENX_REMOTE_CLIENT_SECRET: undefined,
     DATABASE_URL: undefined,
-    GBRAIN_DATABASE_URL: undefined,
+    TENX_DATABASE_URL: undefined,
     ...env,
   });
   const proc = Bun.spawn({ cmd, env: fullEnv, cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
@@ -54,8 +54,8 @@ async function spawn(cmd: string[], env: Record<string, string | undefined>, cwd
   return { exitCode, stdout, stderr };
 }
 
-const gbrain = (args: string[], home: string, extraEnv: Record<string, string | undefined> = {}) =>
-  spawn(['bun', '--no-env-file', 'run', CLI, ...args], { GBRAIN_HOME: home, ...extraEnv });
+const tenxbrain = (args: string[], home: string, extraEnv: Record<string, string | undefined> = {}) =>
+  spawn(['bun', '--no-env-file', 'run', CLI, ...args], { TENX_HOME: home, ...extraEnv });
 
 describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
   let hostHome: string;
@@ -73,20 +73,20 @@ describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
 
   async function provision(): Promise<RunResult> {
     return spawn(
-      ['bash', SCRIPT, rosterPath(), '--gbrain', `bun --no-env-file run ${CLI}`, '--budget-usd-per-day', '5'],
-      { GBRAIN_HOME: hostHome },
+      ['bash', SCRIPT, rosterPath(), '--tenxbrain', `bun --no-env-file run ${CLI}`, '--budget-usd-per-day', '5'],
+      { TENX_HOME: hostHome },
       workDir,
     );
   }
 
   beforeAll(async () => {
-    hostHome = mkdtempSync(join(tmpdir(), 'gbrain-qm-host-'));
-    workDir = mkdtempSync(join(tmpdir(), 'gbrain-qm-work-'));
-    aliceHome = mkdtempSync(join(tmpdir(), 'gbrain-qm-alice-'));
-    bobHome = mkdtempSync(join(tmpdir(), 'gbrain-qm-bob-'));
+    hostHome = mkdtempSync(join(tmpdir(), 'tenxbrain-qm-host-'));
+    workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-qm-work-'));
+    aliceHome = mkdtempSync(join(tmpdir(), 'tenxbrain-qm-alice-'));
+    bobHome = mkdtempSync(join(tmpdir(), 'tenxbrain-qm-bob-'));
 
     // 1. Host brain on PGLite, embedding deferred (FTS is enough here).
-    const init = await gbrain(['init', '--pglite', '--no-embedding'], hostHome);
+    const init = await tenxbrain(['init', '--pglite', '--no-embedding'], hostHome);
     if (init.exitCode !== 0) throw new Error(cliDiagnostic(`host init failed`, init));
 
     // 2. Roster v1: alice in eng, bob in product.
@@ -125,21 +125,21 @@ describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
     // 4b. An UNBOUND client, standing in for a webhook integration. Registered
     //     here because PGLite is single-process: once serve --http holds the
     //     lock, no host-side CLI command can run.
-    const wh = await gbrain([
+    const wh = await tenxbrain([
       'auth', 'register-client', 'webhook-integration',
       '--grant-types', 'client_credentials', '--scopes', 'read write',
     ], hostHome);
     if (wh.exitCode !== 0) throw new Error(cliDiagnostic(`webhook client registration failed`, wh));
     creds['webhook-integration'] = {
-      clientId: wh.stdout.match(/Client ID:\s+(gbrain_cl_\S+)/)?.[1] ?? '',
-      secret: wh.stdout.match(/Client Secret:\s+(gbrain_cs_\S+)/)?.[1] ?? '',
+      clientId: wh.stdout.match(/Client ID:\s+(tenxbrain_cl_\S+)/)?.[1] ?? '',
+      secret: wh.stdout.match(/Client Secret:\s+(tenxbrain_cs_\S+)/)?.[1] ?? '',
     };
 
     // 5. Serve over HTTP MCP (holds the PGLite lock from here on).
     server = await startServeHttp({
       cwd: process.cwd(),
       env: keylessBrainEnv(process.env, hostHome, {
-        DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined,
+        DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined,
       }),
       timeoutMs: 30_000,
     });
@@ -152,7 +152,7 @@ describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
     //    env var, so the suite proves the documented setup actually survives
     //    the init session instead of masking it.
     for (const [slug, home] of [['alice-example', aliceHome], ['bob-example', bobHome]] as const) {
-      const tc = await gbrain([
+      const tc = await tenxbrain([
         'init', '--mcp-only',
         '--issuer-url', `http://127.0.0.1:${serverPort}`,
         '--mcp-url', `http://127.0.0.1:${serverPort}/mcp`,
@@ -170,9 +170,9 @@ describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
     }
   }, 30_000);
 
-  // No GBRAIN_REMOTE_CLIENT_SECRET: auth must come from the persisted config.
-  const asAlice = (args: string[]) => gbrain(args, aliceHome);
-  const asBob = (args: string[]) => gbrain(args, bobHome);
+  // No TENX_REMOTE_CLIENT_SECRET: auth must come from the persisted config.
+  const asAlice = (args: string[]) => tenxbrain(args, aliceHome);
+  const asBob = (args: string[]) => tenxbrain(args, bobHome);
 
   async function mintToken(slug: string): Promise<string> {
     const { clientId, secret } = creds[slug];
@@ -207,8 +207,8 @@ describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
     // separately by the suite to prove the /ingest deny is scoped to bound clients.
     expect(Object.keys(creds).filter(k => k !== 'webhook-integration').sort())
       .toEqual(['alice-example', 'bob-example']);
-    expect(creds['alice-example'].clientId).toStartWith('gbrain_cl_');
-    expect(creds['alice-example'].secret).toStartWith('gbrain_cs_');
+    expect(creds['alice-example'].clientId).toStartWith('tenxbrain_cl_');
+    expect(creds['alice-example'].secret).toStartWith('tenxbrain_cs_');
     expect(rerunCredsGrew).toBe(false);
     expect(existsSync(statePath())).toBe(true);
   });
@@ -261,7 +261,7 @@ describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'text/markdown',
       };
-      if (slug) headers['X-Gbrain-Slug'] = slug;
+      if (slug) headers['X-tenxbrain-Slug'] = slug;
       const res = await fetch(`http://127.0.0.1:${serverPort}/ingest`, {
         method: 'POST', headers,
         body: '---\ntype: note\ntitle: x\n---\n# injected',
@@ -285,7 +285,7 @@ describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
   });
 
   test('/ingest still works for an unbound webhook client (deny is scoped to bound clients)', async () => {
-    expect(creds['webhook-integration'].clientId).toStartWith('gbrain_cl_');
+    expect(creds['webhook-integration'].clientId).toStartWith('tenxbrain_cl_');
     const token = await mintToken('webhook-integration');
 
     const res = await fetch(`http://127.0.0.1:${serverPort}/ingest`, {
@@ -293,7 +293,7 @@ describe('qm-harness provisioning + write fence (e2e, PGLite)', () => {
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'text/markdown',
-        'X-Gbrain-Slug': 'inbox/webhook-note',
+        'X-tenxbrain-Slug': 'inbox/webhook-note',
       },
       body: '---\ntype: note\ntitle: x\n---\n# from a webhook',
     });

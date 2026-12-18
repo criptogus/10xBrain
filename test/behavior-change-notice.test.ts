@@ -15,7 +15,7 @@
  * fresh install.
  * Fails when: eligibility, marker identity, the HTTP per-client store, the
  * remote redaction or dispatch delivery regress.
- * Seams: per-test GBRAIN_HOME; `__resetBehaviorNoticeForTests` stands in for a
+ * Seams: per-test TENX_HOME; `__resetBehaviorNoticeForTests` stands in for a
  * new process; PGLite always, Postgres when DATABASE_URL is set.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -55,28 +55,28 @@ function noticeHeader(after: string, withChain = false): string {
   const list = releases.length > 4
     ? `v${[...releases].sort(compareReleases)[0]} through v${[...releases].sort(compareReleases).at(-1)} (${releases.length} releases)`
     : releases.length > 1 ? `${releases.slice(0, -1).map(v => `v${v}`).join(', ')} and v${releases.at(-1)}` : `v${releases[0]}`;
-  return `gbrain ${list} changed ${rows.length} behavior${rows.length === 1 ? '' : 's'}`;
+  return `tenxbrain ${list} changed ${rows.length} behavior${rows.length === 1 ? '' : 's'}`;
 }
 import { NoticeLedger, __resetProcessNoticeLedgerForTests } from '../src/core/notice-ledger.ts';
 import { _resetDbPlaneMergeMemoForTests } from '../src/core/config-db-merge.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
-const NO_CHAIN = { GBRAIN_CHAT_FALLBACK_CHAIN: undefined, GBRAIN_CHAT_FALLBACK_ON_REFUSAL: undefined };
-const freshHome = () => mkdtempSync(join(tmpdir(), 'gbrain-behavior-home-'));
-const noticeDir = (home: string) => join(home, '.gbrain', 'notices', 'behavior-changes');
+const NO_CHAIN = { TENX_CHAT_FALLBACK_CHAIN: undefined, TENX_CHAT_FALLBACK_ON_REFUSAL: undefined };
+const freshHome = () => mkdtempSync(join(tmpdir(), 'tenxbrain-behavior-home-'));
+const noticeDir = (home: string) => join(home, '.tenxbrain', 'notices', 'behavior-changes');
 let seq = 0;
-const config = (): GBrainConfig => ({ engine: 'pglite', database_path: join(tmpdir(), `behavior-brain-${process.pid}-${++seq}`) } as GBrainConfig);
+const config = (): TenxBrainConfig => ({ engine: 'pglite', database_path: join(tmpdir(), `behavior-brain-${process.pid}-${++seq}`) } as TenxBrainConfig);
 
 async function setCreated(engine: BrainEngine, agoMs: number): Promise<void> {
   await engine.executeRaw(`UPDATE sources SET created_at = $1::timestamptz`, [new Date(Date.now() - agoMs).toISOString()]);
 }
 
 function noticeBlocks(res: { content: Array<{ text: string }> }): string[] {
-  return res.content.map(c => c.text).filter(t => t.startsWith('[gbrain notice behavior_changes kind=safety]'));
+  return res.content.map(c => c.text).filter(t => t.startsWith('[tenxbrain notice behavior_changes kind=safety]'));
 }
 
 for (const backend of testBackends()) {
@@ -108,7 +108,7 @@ for (const backend of testBackends()) {
 
     test('a fresh install sees nothing, and stays fresh after the grace window', async () => {
       const home = freshHome();
-      await withEnv({ GBRAIN_HOME: home, ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: home, ...NO_CHAIN }, async () => {
         expect(await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'fresh' })).toBeNull();
         expect(readFileSync(join(noticeDir(home), 'fresh.baseline'), 'utf8').trim()).toBe(VERSION);
         await setCreated(engine, 2 * DAY);
@@ -119,7 +119,7 @@ for (const backend of testBackends()) {
 
     test('an existing brain with no upgrade history sees it once per channel, and a restart does not repeat it', async () => {
       await setCreated(engine, 2 * DAY);
-      await withEnv({ GBRAIN_HOME: freshHome(), ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), ...NO_CHAIN }, async () => {
         const first = await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'old' });
         expect(first?.code).toBe('behavior_changes');
         expect(first?.kind).toBe('safety');
@@ -133,16 +133,16 @@ for (const backend of testBackends()) {
 
     test('a skipped-release install still sees it: upgrade history from an older release, or an older recorded baseline', async () => {
       const home = freshHome();
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'upgrade-state.json'), JSON.stringify({ last_upgrade: { from: '0.50.0.0', to: '99.0.0.0' } }));
-      await withEnv({ GBRAIN_HOME: home, ...NO_CHAIN }, async () => {
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'upgrade-state.json'), JSON.stringify({ last_upgrade: { from: '0.50.0.0', to: '99.0.0.0' } }));
+      await withEnv({ TENX_HOME: home, ...NO_CHAIN }, async () => {
         expect((await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'upgraded' }))?.code).toBe('behavior_changes');
       });
       const baselineHome = freshHome();
       mkdirSync(noticeDir(baselineHome), { recursive: true });
       writeFileSync(join(noticeDir(baselineHome), 'older.baseline'), '0.59.0.0\n');
       writeFileSync(join(noticeDir(baselineHome), 'current.baseline'), `${BEHAVIOR_NOTICE_SINCE}\n`);
-      await withEnv({ GBRAIN_HOME: baselineHome, ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: baselineHome, ...NO_CHAIN }, async () => {
         expect((await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'older' }))?.code).toBe('behavior_changes');
         expect(await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'current' })).toBeNull();
       });
@@ -150,7 +150,7 @@ for (const backend of testBackends()) {
 
     test('each brain gets its own disclosure', async () => {
       await setCreated(engine, 2 * DAY);
-      await withEnv({ GBRAIN_HOME: freshHome(), ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), ...NO_CHAIN }, async () => {
         const a = behaviorBrainKey(config());
         const b = behaviorBrainKey(config());
         expect(a).not.toBe(b);
@@ -161,7 +161,7 @@ for (const backend of testBackends()) {
 
     test('the chain section appears only when a chain is set, with entries, providers and refusal behavior', async () => {
       await setCreated(engine, 2 * DAY);
-      await withEnv({ GBRAIN_HOME: freshHome(), ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), ...NO_CHAIN }, async () => {
         const plain = (await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'no-chain' }))!;
         expect(plain.why).not.toContain('chat_fallback_chain is live');
         expect(plain.why).toContain('cycle.lint_fix false');
@@ -172,27 +172,27 @@ for (const backend of testBackends()) {
         expect(plain.why).toContain('at most 90 days');
         expect(plain.why).toContain('local_process_ingress');
         expect(plain.why).toContain('exits 0 after a SIGTERM drain (was 143) and 17');
-        expect(plain.why).toContain('gbrain sweep --once --budget-ms 600000');
+        expect(plain.why).toContain('tenxbrain sweep --once --budget-ms 600000');
         expect(plain.why).toContain('think.quote_verify false');
         expect(plain.why).toContain('decide.slots.conflict.review_withdraw false');
         expect(plain.why).toContain('no longer send text to an embedding provider');
         expect(plain.why).toContain('not a request for consent');
-        expect(plain.fix?.argv).toEqual(['gbrain', 'doctor', '--only', 'behavior_changes', '--json']);
+        expect(plain.fix?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'behavior_changes', '--json']);
       });
-      await withEnv({ GBRAIN_HOME: freshHome(), GBRAIN_CHAT_FALLBACK_CHAIN: 'openai:gpt-5.6-luna', GBRAIN_CHAT_FALLBACK_ON_REFUSAL: 'true', OPENAI_API_KEY: 'fake-openai' }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), TENX_CHAT_FALLBACK_CHAIN: 'openai:gpt-5.6-luna', TENX_CHAT_FALLBACK_ON_REFUSAL: 'true', OPENAI_API_KEY: 'fake-openai' }, async () => {
         const chained = (await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'chain' }))!;
         expect(chained.why).toContain('chat_fallback_chain is live');
         expect(chained.why).toContain('openai:gpt-5.6-luna');
         expect(chained.why).toContain('so openai receive');
         expect(chained.why).toContain('on refusals as well as errors');
-        expect(chained.why).toContain('gbrain doctor --only chat_fallback_chain names where');
-        expect(chained.fix?.argv).toEqual(['unset', 'GBRAIN_CHAT_FALLBACK_CHAIN']);
+        expect(chained.why).toContain('tenxbrain doctor --only chat_fallback_chain names where');
+        expect(chained.fix?.argv).toEqual(['unset', 'TENX_CHAT_FALLBACK_CHAIN']);
         expect(chained.fix?.actor).toBe('user');
       });
-      await withEnv({ GBRAIN_HOME: freshHome(), GBRAIN_CHAT_FALLBACK_CHAIN: 'openai:gpt-5.6-luna', GBRAIN_CHAT_FALLBACK_ON_REFUSAL: 'false', OPENAI_API_KEY: 'fake-openai' }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), TENX_CHAT_FALLBACK_CHAIN: 'openai:gpt-5.6-luna', TENX_CHAT_FALLBACK_ON_REFUSAL: 'false', OPENAI_API_KEY: 'fake-openai' }, async () => {
         expect((await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'chain-no-refusal' }))!.why).toContain('falls back on errors only');
       });
-      await withEnv({ GBRAIN_HOME: freshHome(), GBRAIN_CHAT_FALLBACK_CHAIN: 'openai:gpt-5.6-luna', GBRAIN_CHAT_FALLBACK_ON_REFUSAL: undefined, OPENAI_API_KEY: 'fake-openai' }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), TENX_CHAT_FALLBACK_CHAIN: 'openai:gpt-5.6-luna', TENX_CHAT_FALLBACK_ON_REFUSAL: undefined, OPENAI_API_KEY: 'fake-openai' }, async () => {
         const unset = (await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'chain-refusal-unset' }))!.why;
         expect(unset).toContain('falls back on errors only');
         expect(unset).not.toContain('on refusals as well as errors');
@@ -203,7 +203,7 @@ for (const backend of testBackends()) {
       await setCreated(engine, 2 * DAY);
       const blocker = join(freshHome(), 'not-a-dir');
       writeFileSync(blocker, 'x');
-      await withEnv({ GBRAIN_HOME: join(blocker, 'home'), ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: join(blocker, 'home'), ...NO_CHAIN }, async () => {
         expect(await takeLocalBehaviorNotice(engine, 'stdio', { cfg: null, brainKey: 'ro' })).not.toBeNull();
         expect(await takeLocalBehaviorNotice(engine, 'stdio', { cfg: null, brainKey: 'ro' })).toBeNull();
         __resetBehaviorNoticeForTests();
@@ -213,7 +213,7 @@ for (const backend of testBackends()) {
 
     test('HTTP: once per authenticated client, kept in the brain across restarts, never naming entries or providers', async () => {
       await setCreated(engine, 2 * DAY);
-      await withEnv({ GBRAIN_HOME: freshHome(), GBRAIN_CHAT_FALLBACK_CHAIN: 'openai:gpt-5.6-luna', OPENAI_API_KEY: 'fake-openai' }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), TENX_CHAT_FALLBACK_CHAIN: 'openai:gpt-5.6-luna', OPENAI_API_KEY: 'fake-openai' }, async () => {
         const a = await takeHttpBehaviorNotice(engine, 'client-a', { cfg: null, brainKey: 'http' });
         expect(a?.code).toBe('behavior_changes');
         const chainItemMatch = a!.why.match(/v0\.60\.68\.0: \(1\) ([\s\S]+?) \(2\) On a managed brain/);
@@ -246,7 +246,7 @@ for (const backend of testBackends()) {
           return typeof v === 'function' ? v.bind(target) : v;
         },
       });
-      await withEnv({ GBRAIN_HOME: freshHome(), ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), ...NO_CHAIN }, async () => {
         expect(await takeHttpBehaviorNotice(readOnly, 'client-ro', { cfg: null, brainKey: 'http-ro' })).not.toBeNull();
       });
     });
@@ -254,7 +254,7 @@ for (const backend of testBackends()) {
     test('doctor shows the disclosure and records nothing', async () => {
       await setCreated(engine, 2 * DAY);
       const home = freshHome();
-      await withEnv({ GBRAIN_HOME: home, ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: home, ...NO_CHAIN }, async () => {
         const c = await checkBehaviorChanges(engine, { cfg: null, brainKey: 'doctor' });
         expect(c.status).toBe('ok');
         expect(c.message).toContain('one-time disclosure');
@@ -269,7 +269,7 @@ for (const backend of testBackends()) {
 
     test('stdio dispatch: the first tool result carries it, later ones do not, and a failed first call carries it too', async () => {
       await setCreated(engine, 2 * DAY);
-      await withEnv({ GBRAIN_HOME: freshHome(), ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), ...NO_CHAIN }, async () => {
         const cfg = config();
         const opts = { remote: true, transport: 'stdio' as const, sourceId: 'default', config: cfg };
         const first = await dispatchToolCall(engine as never, 'list_pages', {}, opts);
@@ -290,7 +290,7 @@ for (const backend of testBackends()) {
 
     test('HTTP dispatch: each client gets it on its first tool result', async () => {
       await setCreated(engine, 2 * DAY);
-      await withEnv({ GBRAIN_HOME: freshHome(), ...NO_CHAIN }, async () => {
+      await withEnv({ TENX_HOME: freshHome(), ...NO_CHAIN }, async () => {
         const cfg = config();
         const ledger = new NoticeLedger();
         const httpOpts = (clientId: string) => ({ remote: true, transport: 'http' as const, sourceId: 'default', config: cfg, noticeLedger: ledger,
@@ -332,10 +332,10 @@ describe('per-release content', () => {
     const chain = { plane: 'env' as const, entries: ['openai:gpt-5.6-luna'], providers: ['openai'], onRefusal: true, filePath: '' };
     const later = behaviorChangesNotice(chain, { after: '0.60.68.0' })!;
     expect(later.why).not.toContain('chat_fallback_chain is live');
-    expect(later.fix?.argv).toEqual(['gbrain', 'doctor', '--only', 'behavior_changes', '--json']);
+    expect(later.fix?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'behavior_changes', '--json']);
     const all = behaviorChangesNotice(chain)!;
     expect(all.why).toContain(noticeHeader('0', true));
-    expect(all.fix?.argv).toEqual(['unset', 'GBRAIN_CHAT_FALLBACK_CHAIN']);
+    expect(all.fix?.argv).toEqual(['unset', 'TENX_CHAT_FALLBACK_CHAIN']);
   });
 
   // Value: protects=the verbs-listing notice only promises the request_tools reveal where it exists; fails_when=the text says a described tool joins the session's list with no transport, and HTTP has no reveal; why_new=#7983 item 7; seam=none; no_claim=the reveal itself (mcp server tests)
@@ -368,7 +368,7 @@ describe('concurrent initializations', () => {
       const n = await takeLocalBehaviorNotice(engine, 'stdio', { cfg: null, brainKey: 'race' });
       console.log(JSON.stringify({ delivered: n !== null }));
     `);
-    const env = { ...process.env, GBRAIN_HOME: home, GBRAIN_CHAT_FALLBACK_CHAIN: '' } as Record<string, string>;
+    const env = { ...process.env, TENX_HOME: home, TENX_CHAT_FALLBACK_CHAIN: '' } as Record<string, string>;
     const procs = Array.from({ length: 6 }, () => Bun.spawn(['bun', script], { env, stdout: 'pipe', stderr: 'pipe' }));
     const outs = await Promise.all(procs.map(async p => { await p.exited; return new Response(p.stdout).text(); }));
     const delivered = outs.map(o => JSON.parse(o.trim().split('\n').pop()!).delivered as boolean);
@@ -377,13 +377,13 @@ describe('concurrent initializations', () => {
   }, 60_000);
 });
 
-describe('upgrades across releases (each step a new process pinned to a gbrain VERSION)', () => {
+describe('upgrades across releases (each step a new process pinned to a tenxbrain VERSION)', () => {
   const modulePath = join(import.meta.dir, '..', 'src', 'core', 'behavior-change-notice.ts');
   const WAVE9 = '`setsid`';
   const OPT_OUT = 'no longer send text to an embedding provider';
   const V68 = 'cycle.lint_fix false';
 
-  /** One gbrain process at `version`: takes the notice on `channel` (`http:<client>` for an HTTP client) for brain `key`. */
+  /** One tenxbrain process at `version`: takes the notice on `channel` (`http:<client>` for an HTTP client) for brain `key`. */
   async function runAt(home: string, version: string, key: string, channel: string, opts: { createdAgoMs?: number } = {}): Promise<string | null> {
     const script = join(home, `step-${++seq}.ts`);
     writeFileSync(script, `
@@ -404,7 +404,7 @@ describe('upgrades across releases (each step a new process pinned to a gbrain V
         : await takeLocalBehaviorNotice(engine, channel, { cfg: null, brainKey: ${JSON.stringify(key)} });
       console.log(JSON.stringify({ why: n?.why ?? null }));
     `);
-    const env = { ...process.env, GBRAIN_HOME: home, GBRAIN_CHAT_FALLBACK_CHAIN: '' } as Record<string, string>;
+    const env = { ...process.env, TENX_HOME: home, TENX_CHAT_FALLBACK_CHAIN: '' } as Record<string, string>;
     const p = Bun.spawn(['bun', script], { env, stdout: 'pipe', stderr: 'pipe' });
     const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
     const last = out.trim().split('\n').pop();
@@ -479,15 +479,15 @@ describe('fence rows (#6188 D25, D26)', () => {
     mkdirSync(noticeDir(home), { recursive: true });
     writeFileSync(join(noticeDir(home), 'upgraded.baseline'), `${before}\n`);
     __resetBehaviorNoticeForTests();
-    await withEnv({ GBRAIN_HOME: home, ...NO_CHAIN }, async () => {
+    await withEnv({ TENX_HOME: home, ...NO_CHAIN }, async () => {
       const why = (await takeLocalBehaviorNotice(freshEngine(new Date().toISOString()), 'cli', { cfg: null, brainKey: 'upgraded' }))?.why ?? '';
       expect(why).toContain(NORMALIZE);
       expect(why).toContain(REPAIR);
-      for (const command of ['gbrain config set fences.normalize false', 'gbrain config set fences.repair.llm false', 'gbrain config set fences.repair.enabled false']) {
+      for (const command of ['tenxbrain config set fences.normalize false', 'tenxbrain config set fences.repair.llm false', 'tenxbrain config set fences.repair.enabled false']) {
         expect(why).toContain(command);
       }
       expect(why).toContain('its first run after upgrading repairs every malformed fence it finds in each source, rewriting and committing those files');
-      expect(why).toContain('gbrain doctor --only fence_integrity');
+      expect(why).toContain('tenxbrain doctor --only fence_integrity');
       expect(why).toContain('`git revert` undoes it');
       expect(why).toContain('turning these settings off stops future repairs and does not undo past ones');
     });
@@ -495,7 +495,7 @@ describe('fence rows (#6188 D25, D26)', () => {
 
   test('a fresh install sees neither row', async () => {
     __resetBehaviorNoticeForTests();
-    await withEnv({ GBRAIN_HOME: freshHome(), ...NO_CHAIN }, async () => {
+    await withEnv({ TENX_HOME: freshHome(), ...NO_CHAIN }, async () => {
       expect(await takeLocalBehaviorNotice(freshEngine(new Date().toISOString()), 'cli', { cfg: null, brainKey: 'fresh-fences' })).toBeNull();
     });
   });
@@ -503,11 +503,11 @@ describe('fence rows (#6188 D25, D26)', () => {
 
 describe('fix wave 11 rows inside the notice length cap', () => {
   const BREAKING = [
-    'gbrain pages purge-deleted --dry-run --json',
+    'tenxbrain pages purge-deleted --dry-run --json',
     'exits 3 with an ask_user payload',
-    'gbrain apply-migrations --yes',
+    'tenxbrain apply-migrations --yes',
     'drop_timeline: true',
-    'gbrain sources list --json',
+    'tenxbrain sources list --json',
     'no_counterparty',
   ];
 
@@ -520,6 +520,6 @@ describe('fix wave 11 rows inside the notice length cap', () => {
     const rendered = renderNotice(notice!, cliRenderContext()).why;
     expect(rendered.length).toBeLessThanOrEqual(2_000);
     for (const command of BREAKING) expect(rendered).toContain(command);
-    expect(notice!.why).toContain('gbrain doctor --only behavior_changes shows this again.');
+    expect(notice!.why).toContain('tenxbrain doctor --only behavior_changes shows this again.');
   });
 });

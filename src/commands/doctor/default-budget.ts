@@ -1,14 +1,14 @@
 /**
- * #6803 C5 (Decision 1): a plain non-interactive CLI `gbrain doctor --json`
+ * #6803 C5 (Decision 1): a plain non-interactive CLI `tenxbrain doctor --json`
  * (stderr not a terminal; no `--budget-ms`, `--tier`, `--remediate`,
  * `--remediation-plan` or `--fix`) caps its check run at
  * `doctor.default_budget_ms` (default 90000 ms, 0 off), so an agent's tool call
  * gets a report, with unknown checks named, instead of a timeout. The key is on
- * the file plane (~/.gbrain/config.json) and read before connecting; connect
+ * the file plane (~/.tenxbrain/config.json) and read before connecting; connect
  * and migrations are not counted. `--budget-ms 0` turns it off for one run.
  * MCP `run_doctor`, remote and ops paths never apply it.
  */
-import type { GBrainConfig } from '../../core/config.ts';
+import type { TenxBrainConfig } from '../../core/config.ts';
 import { loadConfigFileOnly } from '../../core/config.ts';
 
 export const DEFAULT_BUDGET_KEY = 'doctor.default_budget_ms';
@@ -24,7 +24,7 @@ export function parseDefaultBudgetValue(raw: unknown): number | null {
 }
 
 /** `doctor.default_budget_ms` from the file plane; unset or not a whole number: the 90000 ms default. */
-export function readDefaultBudgetMs(cfg: GBrainConfig | null = loadConfigFileOnly()): number {
+export function readDefaultBudgetMs(cfg: TenxBrainConfig | null = loadConfigFileOnly()): number {
   return parseDefaultBudgetValue(cfg?.doctor?.default_budget_ms) ?? DEFAULT_BUDGET_MS;
 }
 
@@ -38,13 +38,13 @@ export function nonInteractiveDefaultBudget(args: readonly string[], opts: { std
 
 /** The one stderr line a capped run prints when its check run starts. */
 export function defaultBudgetNotice(ms: number): string {
-  return `[gbrain doctor] non-interactive run: the check run (not connect or migrations) is capped at ${ms} ms (${DEFAULT_BUDGET_KEY}); `
-    + 'checks past it report health unknown. Off for one run: --budget-ms 0; off for good: gbrain config set doctor.default_budget_ms 0. '
+  return `[tenxbrain doctor] non-interactive run: the check run (not connect or migrations) is capped at ${ms} ms (${DEFAULT_BUDGET_KEY}); `
+    + 'checks past it report health unknown. Off for one run: --budget-ms 0; off for good: tenxbrain config set doctor.default_budget_ms 0. '
     + 'On PGLite a statement already running cannot be stopped, so a check can finish late.\n';
 }
 
-/** `gbrain config set doctor.default_budget_ms <n>` (file plane). */
-export function setDoctorDefaultBudget(cfg: GBrainConfig, value: string, saveConfig: (cfg: GBrainConfig) => void): void {
+/** `tenxbrain config set doctor.default_budget_ms <n>` (file plane). */
+export function setDoctorDefaultBudget(cfg: TenxBrainConfig, value: string, saveConfig: (cfg: TenxBrainConfig) => void): void {
   const n = parseDefaultBudgetValue(value);
   if (n === null) {
     console.error(`[config] ${DEFAULT_BUDGET_KEY} must be a whole number of milliseconds (0 turns the non-interactive doctor budget off)`);
@@ -52,5 +52,5 @@ export function setDoctorDefaultBudget(cfg: GBrainConfig, value: string, saveCon
   }
   cfg.doctor = { ...(cfg.doctor ?? {}), default_budget_ms: n };
   saveConfig(cfg);
-  console.log(`Set ${DEFAULT_BUDGET_KEY} = ${n} (file plane: ~/.gbrain/config.json; --budget-ms overrides it for one run)`);
+  console.log(`Set ${DEFAULT_BUDGET_KEY} = ${n} (file plane: ~/.tenxbrain/config.json; --budget-ms overrides it for one run)`);
 }

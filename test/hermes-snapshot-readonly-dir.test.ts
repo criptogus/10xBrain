@@ -1,6 +1,6 @@
 /**
  * The #7067 snapshot opened the Hermes store read-only in place and ran
- * VACUUM INTO. A WAL-mode store in a directory gbrain cannot write (a store
+ * VACUUM INTO. A WAL-mode store in a directory tenxbrain cannot write (a store
  * at rest has no -wal/-shm, and a read-only open has to create them) failed
  * with "attempt to write a readonly database", where the earlier file copy
  * imported it; in a writable directory the open left -wal/-shm sidecars
@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { hermesAdapter } from '../src/core/transcripts/hermes.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-hermes-ro-test-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-hermes-ro-test-'));
 afterAll(() => {
   for (const dir of ['ro', 'rw']) if (existsSync(join(root, dir))) chmodSync(join(root, dir), 0o755);
   rmSync(root, { recursive: true, force: true });
@@ -48,7 +48,7 @@ async function drain(path: string) {
   }
 }
 
-describe('hermes snapshot of a store gbrain cannot write beside', () => {
+describe('hermes snapshot of a store tenxbrain cannot write beside', () => {
   test('a WAL store at rest in an unwritable directory imports, and no sidecar appears', async () => {
     const dir = join(root, 'ro');
     const path = walStoreAtRest(dir);

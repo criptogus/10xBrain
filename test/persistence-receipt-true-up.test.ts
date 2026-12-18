@@ -51,7 +51,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-true-up-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-true-up-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -60,7 +60,7 @@ for (const kind of testBackends()) {
     });
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => fn(engine));
+      await withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => fn(engine));
     }, 120_000);
 
     check('a single completion with no effects shrinks its reservation to the formula and releases the rest', async engine => {

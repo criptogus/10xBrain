@@ -36,12 +36,12 @@ import { readPurgeSourceLocalPath, listGitEffectsCarryingReason } from '../src/c
 import { openRustBrain, removeBrainDir, rustArmRequested, type RustBrainDir } from './engine-parity/rust-arm.ts';
 
 const productRequested = process.env.RUN_PART5_LEGACY_PRODUCT_TESTS === '1';
-if (process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' && !productRequested) {
+if (process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' && !productRequested) {
   throw new Error('Required legacy-product lane needs RUN_PART5_LEGACY_PRODUCT_TESTS=1; refusing to skip');
 }
 const postgresUrl = productRequested ? requirePostgresTestDatabase() : null;
 if (productRequested && !rustArmRequested()) {
-  throw new Error('RUN_PART5_LEGACY_PRODUCT_TESTS=1 requires GBRAIN_TEST_RUST_ARM=1; requested product arms never skip');
+  throw new Error('RUN_PART5_LEGACY_PRODUCT_TESTS=1 requires TENX_TEST_RUST_ARM=1; requested product arms never skip');
 }
 
 let sql: PGLiteEngine;

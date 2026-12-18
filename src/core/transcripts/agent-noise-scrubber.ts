@@ -7,7 +7,7 @@
  *
  * Concept attribution (Apache-2.0): inspired by mem0ai/mem0
  * (commit cae3d8cda894: integrations/openclaw/filtering.ts, isolation.ts,
- * recall.ts). Written clean-room as gbrain-native TypeScript with zero copied
+ * recall.ts). Written clean-room as tenxbrain-native TypeScript with zero copied
  * code. Per approved choice D1, over-broad destructive reference rules are
  * intentionally NOT implemented (arbitrary fenced code/JSON/log blocks,
  * Error:/Warning:/Info:/Debug:/Loading/Fetching lines, [timestamp] or [P0]
@@ -521,9 +521,9 @@ const META_GROUP_A: readonly RegExp[] = [
   /\bmy (?:live |current )?callable tool registry\b/i,
   /\btools? i (?:currently )?have access to\b/i,
   /\bi (?:do not|don't) (?:currently )?see\b[^.!?\n]{0,60}\btools?\b/i,
-  /\b(?:in|for) (?:this|the current) (?:chat|session|context)\b[^.!?\n]{0,60}\b(?:gbrain|memory|mcp|plugin)\s+(?:tools?|verbs?|hooks?)\b[^.!?\n]{0,40}\b(?:are|is) not\b/i,
-  /\b(?:gbrain|openclaw)[-_](?:context|skill|turn|mem0)\b[^.!?\n]{0,60}\bin this (?:session|chat|context)\b/i,
-  /\b(?:memory_(?:search|get|add|update|delete|list)|gbrain[_ ](?:query|search|remember|put_page|get_page|extract_facts))\b[^.!?\n]{0,40}\bin this (?:session|chat|context)\b/i,
+  /\b(?:in|for) (?:this|the current) (?:chat|session|context)\b[^.!?\n]{0,60}\b(?:tenxbrain|memory|mcp|plugin)\s+(?:tools?|verbs?|hooks?)\b[^.!?\n]{0,40}\b(?:are|is) not\b/i,
+  /\b(?:tenxbrain|openclaw)[-_](?:context|skill|turn|mem0)\b[^.!?\n]{0,60}\bin this (?:session|chat|context)\b/i,
+  /\b(?:memory_(?:search|get|add|update|delete|list)|tenxbrain[_ ](?:query|search|remember|put_page|get_page|extract_facts))\b[^.!?\n]{0,40}\bin this (?:session|chat|context)\b/i,
 ];
 
 const SUBSTANTIVE_CLAUSE_BREAK_RE =
@@ -532,12 +532,12 @@ const SUBSTANTIVE_CLAUSE_BREAK_RE =
 const META_GROUP_B: readonly RegExp[] = [
   /\b(?:tools?|verbs?|hooks?|plugins?|mcp)\b[^.!?\n]{0,35}\b(?:are|is) (?:not |currently )?(?:exposed|available|accessible|registered|wired|loaded)\b/i,
   /\b(?:plugin|engine|hook) (?:does not|doesn't|failed to|cannot) (?:expose|provide|register|load)\b/i,
-  /\b(?:gbrain|openclaw)[-_](?:context|skill|turn|mem0)\b[^.!?\n]{0,40}\b(?:not (?:exposed|available|loaded|wired)|does not expose|doesn't expose)\b/i,
-  /\b(?:do not|don't|cannot) (?:have access to|access|call|invoke)\b[^.!?\n]{0,40}\b(?:gbrain|memory|mcp) tools?\b/i,
+  /\b(?:tenxbrain|openclaw)[-_](?:context|skill|turn|mem0)\b[^.!?\n]{0,40}\b(?:not (?:exposed|available|loaded|wired)|does not expose|doesn't expose)\b/i,
+  /\b(?:do not|don't|cannot) (?:have access to|access|call|invoke)\b[^.!?\n]{0,40}\b(?:tenxbrain|memory|mcp) tools?\b/i,
 ];
 
 const META_GROUP_C: readonly RegExp[] = [
-  /\b(?:memory_(?:search|get|add|update|delete|list)|gbrain[_ ](?:query|search|remember|put_page|get_page|extract_facts))\b[^.!?\n]{0,30}\b(?:tools?|verbs?|is|are|not)\b/i,
+  /\b(?:memory_(?:search|get|add|update|delete|list)|tenxbrain[_ ](?:query|search|remember|put_page|get_page|extract_facts))\b[^.!?\n]{0,30}\b(?:tools?|verbs?|is|are|not)\b/i,
   /\bworkspace memory files?\b/i,
   /\bmemory wiki\b[^.!?\n]{0,40}\bcapabilit(?:y|ies)\b/i,
   /\b(?:mcp|memory) tools?\b[^.!?\n]{0,40}\b(?:in this session|tool registry|available|exposed)\b/i,
@@ -547,7 +547,7 @@ const META_GROUP_C: readonly RegExp[] = [
  * Layer 4: pure deterministic multi-group scorer requiring Group A (ephemeral
  * session / self-referential frame) PLUS at least one orthogonal tool/plugin
  * exposure or memory/MCP self-reference group (B or C), so third-person
- * infrastructure/ops facts naming MCP or gbrain tools are never dropped.
+ * infrastructure/ops facts naming MCP or tenxbrain tools are never dropped.
  */
 export function isAgentMetaTalk(text: string): boolean {
   if (!text || text.trim().length < 12) return false;

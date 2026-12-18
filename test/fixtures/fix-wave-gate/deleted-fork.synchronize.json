@@ -21,13 +21,13 @@
       "sha": "2222222222222222222222222222222222222222",
       "repo": {
         "id": 1000000001,
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       }
     }
   },
   "repository": {
     "id": 1000000001,
-    "full_name": "garrytan/gbrain"
+    "full_name": "garrytan/tenxbrain"
   },
   "sender": {
     "login": "alice-example",

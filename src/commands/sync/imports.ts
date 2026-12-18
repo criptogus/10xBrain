@@ -142,7 +142,7 @@ export async function runImportsPhase(
 
 /**
  * v0.22.13 (PR #490 Q5) concurrency decision, clamped under
- * GBRAIN_MAX_CONNECTIONS (#1794, 4A).
+ * TENX_MAX_CONNECTIONS (#1794, 4A).
  */
 async function resolveImportConcurrency(
   engine: BrainEngine,
@@ -154,7 +154,7 @@ async function resolveImportConcurrency(
   // auto path returns DEFAULT_PARALLEL_WORKERS only when fileCount > 100.
   const explicitConcurrency = opts.concurrency !== undefined;
   let effectiveConcurrency = autoConcurrency(engine, importCount, opts.concurrency);
-  // v0.42.x (#1794, 4A): clamp the worker fan-out under GBRAIN_MAX_CONNECTIONS
+  // v0.42.x (#1794, 4A): clamp the worker fan-out under TENX_MAX_CONNECTIONS
   // (opt-in; no-op when unset). The parent engine holds ~resolvePoolSize()
   // connections; each parallel worker opens its own pool of
   // min(2, resolvePoolSize(2)). When the budget can't fit even one extra
@@ -173,7 +173,7 @@ async function resolveImportConcurrency(
     });
     if (clampResult.clamped) {
       serr(
-        `  [sync] GBRAIN_MAX_CONNECTIONS=${maxConnections}: clamped workers ` +
+        `  [sync] TENX_MAX_CONNECTIONS=${maxConnections}: clamped workers ` +
         `${effectiveConcurrency} -> ${clampResult.workers} ` +
         `(parent ${parentPool} + ${clampResult.workers}x${perWorkerPool} per-worker).`,
       );
@@ -248,7 +248,7 @@ function startStallWatchdog(
       if (Date.now() - progressAt.last >= stallMs) {
         serr(
           `[sync] no import progress for ${stallSeconds}s — aborting (stall watchdog)${poolLine(run.engine)}. ` +
-          `The per-source lock will release; the next 'gbrain sync' resumes from the checkpoint.`,
+          `The per-source lock will release; the next 'tenxbrain sync' resumes from the checkpoint.`,
         );
         run.stallAborted = true;
         stallController.abort();
@@ -278,7 +278,7 @@ async function importOnePath(run: SyncRun, ctx: ImportContext, eng: BrainEngine,
   // instead of the silent "deleted after the pin" skip below.
   if (isWindowsColonTarget(path)) {
     failedFiles.push({ path, error: `colon_slug_windows_write_through: ${path} has a ':' in its name, which Windows cannot store. `
-      + `Rename it without ':' on a macOS or Linux checkout and commit, then run gbrain sync${opts.sourceId ? ` --source ${opts.sourceId}` : ''} (${ERROR_CATALOGUE.colon_slug_windows_write_through.docs}).` });
+      + `Rename it without ':' on a macOS or Linux checkout and commit, then run tenxbrain sync${opts.sourceId ? ` --source ${opts.sourceId}` : ''} (${ERROR_CATALOGUE.colon_slug_windows_write_through.docs}).` });
     progressAt.last = Date.now();
     progress.tick(1, `skip:${path}`);
     return;
@@ -329,10 +329,10 @@ async function importOnePath(run: SyncRun, ctx: ImportContext, eng: BrainEngine,
   // v0.41.37.0 #1569: per-file BEGIN heartbeat, emitted BEFORE importFile so a
   // hang names the stalling file (the progress.tick below only fires AFTER
   // importFile returns — useless when one file wedges). Off by default
-  // (GBRAIN_SYNC_TRACE=1) to avoid a line per file on huge brains. serr is
+  // (TENX_SYNC_TRACE=1) to avoid a line per file on huge brains. serr is
   // source-prefix-aware, so under --workers>1 / --all the stuck file is the
   // begin-line with no matching completion in the in-flight set.
-  if (process.env.GBRAIN_SYNC_TRACE) serr(`[sync] begin import: ${path}`);
+  if (process.env.TENX_SYNC_TRACE) serr(`[sync] begin import: ${path}`);
   // paced-backfill: acquire a DB-write permit (caps total concurrent writes
   // across all worker engines). Throws AbortError on cancel while waiting —
   // treat as a clean skip; the worker loop sees signal.aborted next tick.
@@ -354,7 +354,7 @@ async function importOnePath(run: SyncRun, ctx: ImportContext, eng: BrainEngine,
     // Pre-fix, a committed .png went through importFile's UTF-8 text read
     // and failed — images only ever landed via `sync --full`.
     const result = await observed(pacer, () =>
-      isImageImportPath(path) && process.env.GBRAIN_EMBEDDING_MULTIMODAL === 'true'
+      isImageImportPath(path) && process.env.TENX_EMBEDDING_MULTIMODAL === 'true'
         ? importImageFile(eng, filePath, path, { noEmbed, sourceId: opts.sourceId })
         : company ? importCompanyBrainFile(eng, filePath, opts.sourceId!) : importFile(eng, filePath, path, { noEmbed, sourceId: opts.sourceId, activePack: syncActivePack, history: fileHistory(reasons, filePath) }));
     noteTypeWarning(run, result.type_warning);

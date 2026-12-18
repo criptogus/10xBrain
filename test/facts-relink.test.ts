@@ -1,5 +1,5 @@
 /**
- * #5836 — `gbrain facts relink`: unlinked facts move by id onto the entity
+ * #5836 — `tenxbrain facts relink`: unlinked facts move by id onto the entity
  * page's fence through the write coordinator; duplicates retire, nothing is
  * superseded, withdrawn claims stay off, fence-owned rows are untouched, dry
  * runs write nothing, and the model tier is memoized, capped and verified.
@@ -222,7 +222,7 @@ describe('relink free tiers', () => {
 
   test('a malformed entity fence is skipped as fence_malformed', async () => {
     await importFromContent(engine, 'companies/acme-example',
-      '---\ntitle: Acme Example\ntype: company\n---\n\n# Acme Example\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim |\n|---|---|\n| x | broken |\n<!--- gbrain:facts:end -->\n', { noEmbed: true });
+      '---\ntitle: Acme Example\ntype: company\n---\n\n# Acme Example\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim |\n|---|---|\n| x | broken |\n<!--- tenxbrain:facts:end -->\n', { noEmbed: true });
     const id = await unlinked('Acme Example raised a seed round');
     const report = await relink();
     expect(report.skipped.fence_malformed).toBe(1);

@@ -9,16 +9,16 @@ import { LocalConfigurationError } from '../src/core/minions/configuration-error
 
 describe('selected child readiness CLI', () => {
   test('a supervised worker without any status channel proceeds (legacy owner)', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: '1', GBRAIN_WORKER_STATUS_PATH: undefined, GBRAIN_WORKER_STATUS_TOKEN: undefined }, () => {
+    await withEnv({ TENX_SUPERVISED: '1', TENX_WORKER_STATUS_PATH: undefined, TENX_WORKER_STATUS_TOKEN: undefined }, () => {
       expect(() => reportWorkerReady()).not.toThrow();
     });
-    await withEnv({ GBRAIN_SUPERVISED: undefined, GBRAIN_WORKER_STATUS_PATH: undefined, GBRAIN_WORKER_STATUS_TOKEN: undefined }, () => {
+    await withEnv({ TENX_SUPERVISED: undefined, TENX_WORKER_STATUS_PATH: undefined, TENX_WORKER_STATUS_TOKEN: undefined }, () => {
       expect(() => reportWorkerReady()).not.toThrow();
     });
   });
 
   test('a legacy-shaped supervised worker passes every readiness publication stage', async () => {
-    await withEnv({ GBRAIN_SUPERVISED: '1', GBRAIN_WORKER_STATUS_PATH: undefined, GBRAIN_WORKER_STATUS_TOKEN: undefined }, () => {
+    await withEnv({ TENX_SUPERVISED: '1', TENX_WORKER_STATUS_PATH: undefined, TENX_WORKER_STATUS_TOKEN: undefined }, () => {
       expect(() => reportWorkerStarting('database_readiness')).not.toThrow();
       expect(() => reportWorkerStarting('child_readiness')).not.toThrow();
       expect(() => reportWorkerReady()).not.toThrow();
@@ -28,10 +28,10 @@ describe('selected child readiness CLI', () => {
   test('a partial status channel fails closed', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'worker-status-partial-'));
     try {
-      await withEnv({ GBRAIN_SUPERVISED: undefined, GBRAIN_WORKER_STATUS_PATH: join(dir, 'worker.json'), GBRAIN_WORKER_STATUS_TOKEN: undefined }, () => {
+      await withEnv({ TENX_SUPERVISED: undefined, TENX_WORKER_STATUS_PATH: join(dir, 'worker.json'), TENX_WORKER_STATUS_TOKEN: undefined }, () => {
         expect(() => reportWorkerReady()).toThrow('no jobs were admitted');
       });
-      await withEnv({ GBRAIN_SUPERVISED: undefined, GBRAIN_WORKER_STATUS_PATH: undefined, GBRAIN_WORKER_STATUS_TOKEN: 'token' }, () => {
+      await withEnv({ TENX_SUPERVISED: undefined, TENX_WORKER_STATUS_PATH: undefined, TENX_WORKER_STATUS_TOKEN: 'token' }, () => {
         expect(() => reportWorkerReady()).toThrow('no jobs were admitted');
       });
     } finally {
@@ -42,7 +42,7 @@ describe('selected child readiness CLI', () => {
   test('a full status channel whose publication fails refuses to start', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'worker-status-full-'));
     try {
-      await withEnv({ GBRAIN_SUPERVISED: '1', GBRAIN_WORKER_STATUS_PATH: join(dir, 'worker.json'), GBRAIN_WORKER_STATUS_TOKEN: 'token' }, () => {
+      await withEnv({ TENX_SUPERVISED: '1', TENX_WORKER_STATUS_PATH: join(dir, 'worker.json'), TENX_WORKER_STATUS_TOKEN: 'token' }, () => {
         expect(() => reportWorkerStarting('database_readiness')).toThrow('no jobs were admitted');
         expect(() => reportWorkerReady()).toThrow('no jobs were admitted');
       });
@@ -67,10 +67,10 @@ describe('selected child readiness CLI', () => {
   test('database connection failure produces a transient protocol reply', async () => {
     const home = mkdtempSync(join(tmpdir(), 'child-readiness-offline-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'postgres',
-        database_url: 'postgresql://127.0.0.1:1/gbrain_test',
+        database_url: 'postgresql://127.0.0.1:1/tenxbrain_test',
       }));
       const result = await runCli(['jobs', 'child-readiness', '--json'], { home, timeoutMs: 10_000 });
       expect(result.exitCode).toBe(1);

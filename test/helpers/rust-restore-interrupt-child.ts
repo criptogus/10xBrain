@@ -10,7 +10,7 @@ import { loadRustAddon } from '../../src/core/rust-engine/addon-loader.ts';
 import { restoreBackup } from '../../src/core/backup/rust-snapshot.ts';
 
 const { RESTORE_ARCHIVE, RESTORE_INTO, RESTORE_ADDON, INTERRUPT_POINT, INTERRUPT_MODE, INTERRUPT_MARKER } = process.env as Record<string, string>;
-const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: RESTORE_ADDON } }) as any;
+const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: RESTORE_ADDON } }) as any;
 
 let reached = false;
 /** Stops here for good (the parent kills the process) or throws, once. */

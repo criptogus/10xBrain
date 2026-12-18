@@ -7,4 +7,4 @@ description: Look a person up.
 
 > **Convention:** see conventions/brain-first.md — search the brain before any external lookup.
 
-Run gbrain search for the person first; call web_search only for what the brain lacks.
+Run 10xbrain search for the person first; call web_search only for what the brain lacks.

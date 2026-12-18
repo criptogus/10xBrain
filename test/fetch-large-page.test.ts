@@ -51,7 +51,7 @@ describe('fetch on a large page', () => {
     expect(page.metadata.anchor).toBe('chunk');
     expect(page.metadata.truncated).toBe(true);
     expect(page.metadata.window.byte_start).toBeGreaterThan(page.metadata.total_bytes / 2);
-    expect(page.url).toBe('gbrain://page/default/notes/long-example');
+    expect(page.url).toBe('tenxbrain://page/default/notes/long-example');
   }, 60_000);
 
   test('next_id pages the whole read projection, in order, using only fetch', async () => {
@@ -94,7 +94,7 @@ describe('fetch on a large page', () => {
   }, 60_000);
 
   test('ids reject malformed anchors', () => {
-    const wrap = (v: unknown) => 'gbrain-page:v1:' + Buffer.from(JSON.stringify(v)).toString('base64url');
+    const wrap = (v: unknown) => 'tenxbrain-page:v1:' + Buffer.from(JSON.stringify(v)).toString('base64url');
     for (const bad of [['default', 'notes/x', { c: 0 }], ['default', 'notes/x', { c: 'x' }], ['default', 'notes/x', { w: '' }], ['default', 'notes/x', { c: 1, w: 'a' }], ['default', 'notes/x', 5]]) {
       expect(() => decodeDeepResearchId(wrap(bad))).toThrow();
     }

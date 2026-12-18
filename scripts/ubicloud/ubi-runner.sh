@@ -11,7 +11,7 @@
 # its argv. SSH connections are multiplexed per VM, and `pack` /
 # `unpack` upload one prebuilt checkout tarball to many VMs.
 #
-# gbrain additions (keep them when syncing; each is marked "gbrain:" below):
+# tenxbrain additions (keep them when syncing; each is marked "tenxbrain:" below):
 #   - UBI_REAP defaults to 0: `up` reaps nothing unless UBI_REAP=1, and says so.
 #   - --ttl-hours H on up and run (overrides UBI_TTL_HOURS); with -n NAME it
 #     appends -t<H>, and a ubirun- NAME without a -t<H> TTL is refused.
@@ -71,11 +71,11 @@
 # UBI_LEGACY_HOURS old (default 4). Another owner's VM, an untagged one and
 # names outside the ubirun- prefix are never reaped, expired or not; reap only
 # counts other owners' expired VMs in its log (cloud deletes stay owner-scoped,
-# GST-573). Every `up` runs it first when UBI_REAP=1 (gbrain: off by default
-# until gbrain's TTL-less VMs older than 4 h are gone; the operator reaper,
+# GST-573). Every `up` runs it first when UBI_REAP=1 (tenxbrain: off by default
+# until tenxbrain's TTL-less VMs older than 4 h are gone; the operator reaper,
 # scripts/ubicloud/reap-expired.ts, still destroys expired TTL VMs of every
 # owner), so a lane killed by a sleeping machine has its leftovers destroyed by
-# its own next `up`. --ttl-hours H (gbrain) sets one VM's TTL.
+# its own next `up`. --ttl-hours H (tenxbrain) sets one VM's TTL.
 #
 # Leftover line: `run` and `verify` end with
 #   UBICLOUD: left=<0|1|unknown> owner=<owner> vm=<name> others=<n>
@@ -117,7 +117,7 @@ POLL="${UBI_POLL_SECONDS:-5}"
 ALLOWED_STORAGE="${UBI_ALLOWED_STORAGE:-320 640}"
 TTL_HOURS="${UBI_TTL_HOURS:-3}"
 LEGACY_HOURS="${UBI_LEGACY_HOURS:-4}"
-# gbrain: no reap before up unless UBI_REAP=1 (GBRA-108).
+# tenxbrain: no reap before up unless UBI_REAP=1 (GBRA-108).
 REAP="${UBI_REAP:-0}"
 REAP_GRACE=600
 IDLE_TIMEOUT="${UBI_IDLE_TIMEOUT:-1800}"
@@ -133,7 +133,7 @@ else VM_RECORD="$STATE_ROOT/vms.tsv"; fi
 die() { echo "ubi-runner: $*" >&2; exit 1; }
 log() { echo "ubi-runner: $*" >&2; }
 
-# gbrain: Bash 5.2 can lose a signal trap: when the signal lands just before
+# tenxbrain: Bash 5.2 can lose a signal trap: when the signal lands just before
 # the shell parses a $(...), the trap runs inside that parse, fails to parse
 # itself ("trap: line 2: unexpected EOF while looking for matching `)'") and the
 # shell exits 2 without running it (fixed in bash 5.3). The EXIT trap still
@@ -243,7 +243,7 @@ load() {
   KEY="$dir/key"
 }
 
-# gbrain: pin hybrid PQ KEX and 256-bit AEAD ciphers supported by the local
+# tenxbrain: pin hybrid PQ KEX and 256-bit AEAD ciphers supported by the local
 # OpenSSH client (OpenSSH <9.9 rejects unknown mlkem768x25519-sha256). Fails
 # closed if `ssh -Q` exits nonzero instead of downgrading to default options.
 ssh_filter_algos() {
@@ -351,7 +351,7 @@ remote_cancel() {
 
 # watched NAME PHASE COMMAND: run COMMAND on the VM, streaming its output and
 # keeping a copy of both streams in PHASE-<runner pid>.log in the VM's state
-# dir (gbrain: one file per call, since ci:ubicloud runs several commands on
+# dir (tenxbrain: one file per call, since ci:ubicloud runs several commands on
 # one VM at once; kept only after a kill), with a heartbeat every HEARTBEAT
 # seconds and a watchdog that kills it after IDLE_TIMEOUT seconds of silence or
 # RUN_TIMEOUT seconds in total: exit 124, reason and the last 40 lines on
@@ -432,7 +432,7 @@ watched() {
 
 # vm_rows: "location name owner expires created" for every VM in the project;
 # owner is "-" for untagged ubirun-<epoch>-* names and "." for VMs this runner
-# did not name; expires is the epoch the name's -t<hours> TTL ends at (gbrain:
+# did not name; expires is the epoch the name's -t<hours> TTL ends at (tenxbrain:
 # or the older -x<expiry epoch>- form's expiry, when later than its creation),
 # or "-"; created is the name's epoch, or "-".
 vm_rows() {
@@ -456,7 +456,7 @@ vm_rows() {
 }
 
 # mine_rows: vm_rows for the VMs tagged with this owner or created from this
-# machine (their `up` state is still here). gbrain: list --mine and gc use it,
+# machine (their `up` state is still here). tenxbrain: list --mine and gc use it,
 # so a run started under another UBI_OWNER is still found.
 mine_rows() {
   local loc name owner rest
@@ -605,12 +605,12 @@ new_name() {
   echo "$PREFIX-$OWNER-$(date +%s)-$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')-t${1:-$TTL_HOURS}"
 }
 
-# gbrain: check_ttl H validates --ttl-hours.
+# tenxbrain: check_ttl H validates --ttl-hours.
 check_ttl() {
   [[ "$1" =~ ^[1-9][0-9]{0,2}$ ]] || die "--ttl-hours must be a whole number of hours from 1 to 999"
 }
 
-# gbrain: vm_name NAME TTL: the name up and run create. No NAME: a generated
+# tenxbrain: vm_name NAME TTL: the name up and run create. No NAME: a generated
 # one, with TTL hours (else UBI_TTL_HOURS). -n NAME with --ttl-hours gets
 # -t<TTL> appended. A ubirun- NAME must end in a -t<hours> TTL, or no reaper
 # could ever judge it (#8050); names outside the prefix are the caller's to manage.
@@ -692,7 +692,7 @@ UP_READY=""
 cmd_up() {
   require_owner
   check_seconds DOWN_TIMEOUT
-  # gbrain: UBI_REAP=false (or no/off) must not turn reaping on; only up reads it.
+  # tenxbrain: UBI_REAP=false (or no/off) must not turn reaping on; only up reads it.
   case $(printf %s "$REAP" | tr '[:upper:]' '[:lower:]') in
     0|false|no|off) REAP=0 ;;
     1|true|yes|on) REAP=1 ;;
@@ -715,7 +715,7 @@ cmd_up() {
   if [ "$REAP" != 0 ]; then
     cmd_reap || log "reap failed; continuing"
   elif [ -z "${UBI_REAP:-}" ]; then
-    log "reap skipped: gbrain defaults UBI_REAP=0 until its TTL-less VMs older than ${LEGACY_HOURS}h are gone (UBI_REAP=1 reaps; reap-expired.ts still destroys expired TTL VMs)"
+    log "reap skipped: tenxbrain defaults UBI_REAP=0 until its TTL-less VMs older than ${LEGACY_HOURS}h are gone (UBI_REAP=1 reaps; reap-expired.ts still destroys expired TTL VMs)"
   fi
   if [ "$GC_HOURS" -gt 0 ]; then
     cmd_gc --owner-only "$GC_HOURS" || log "stale-VM cleanup failed; continuing"
@@ -920,7 +920,7 @@ cmd_pack() {
     trap "rm -rf $(printf %q "$tmp")" EXIT
     # No template hooks from a global init.templateDir, and no auto-gc under the tar.
     git -c gc.auto=0 init -q --bare --template= "$tmp/.git"
-    # gbrain: a slim snapshot, only HEAD (on its branch) and origin/master, so a
+    # tenxbrain: a slim snapshot, only HEAD (on its branch) and origin/master, so a
     # checkout that fetched many branches does not upload all of them to every VM.
     [ -n "$branch" ] || branch="detached-${head:0:12}"
     specs=("+HEAD:refs/heads/$branch")
@@ -937,7 +937,7 @@ cmd_pack() {
       case $entry in *$'\n'*) ;; *) entry="$entry"$'\n'true ;; esac
       git -C "$tmp/.git" config --add "${entry%%$'\n'*}" "${entry#*$'\n'}"
     done < <(git -C "$gitdir" config --local --null --get-regexp '^(remote|branch)\.' 2>/dev/null || true)
-    # The checkout's index rides along so the VM's status matches (gbrain: a
+    # The checkout's index rides along so the VM's status matches (tenxbrain: a
     # split index with its shared half, sharedindex.<sha>, which git looks up
     # beside it). The index's blobs that HEAD's tree lacks (staged,
     # intent-to-add, the stages of an unmerged entry) are behind no ref, so
@@ -1000,7 +1000,7 @@ cmd_pull() {
 }
 
 # pass_name OPTION NAME: a variable this runner may forward to a VM. Its own
-# credentials (UBICLOUD_*) never leave this machine, whoever asks (gbrain:
+# credentials (UBICLOUD_*) never leave this machine, whoever asks (tenxbrain:
 # --env NAME=VALUE is checked the same way).
 pass_name() {
   [[ "$2" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || die "$1 $2: not a variable name"
@@ -1034,7 +1034,7 @@ PULL_ROOT=""
 # line; a VM still listed, or a list that cannot be read, fails the run.
 run_teardown() {
   local rc=$1 rows left others
-  # gbrain: an exit 2 without FAILED is a lost signal trap (see finish).
+  # tenxbrain: an exit 2 without FAILED is a lost signal trap (see finish).
   [ "$rc" != 2 ] || [ -n "$FAILED" ] || rc=130
   trap "" INT TERM HUP QUIT
   cmd_down "$RUN_VM" || log "WARNING: failed to destroy $RUN_VM; run: $0 down $RUN_VM"
@@ -1251,7 +1251,7 @@ usage: ubi-runner.sh <command> [args]
 VMs are named $PREFIX-<owner>-<epoch>-<suffix>-t<ttl hours>; up, run and verify need
 UBI_OWNER (e.g. your thread code); run and verify end with a UBICLOUD: left=<n> line.
 defaults: size=$DEFAULT_SIZE location=$DEFAULT_LOCATION (env UBI_SIZE, UBI_LOCATION)
-env: UBI_TTL_HOURS (${TTL_HOURS}h in the name, 1-999), UBI_REAP (default 0 in gbrain; 1/true/yes/on: up reaps first),
+env: UBI_TTL_HOURS (${TTL_HOURS}h in the name, 1-999), UBI_REAP (default 0 in tenxbrain; 1/true/yes/on: up reaps first),
      UBI_LEGACY_HOURS (${LEGACY_HOURS}h: reap's bound for this owner's TTL-less ubirun-* names),
      UBI_IDLE_TIMEOUT (${IDLE_TIMEOUT}s of silence kills the remote command, exit 124; 0 disables),
      UBI_RUN_TIMEOUT (${RUN_TIMEOUT}s wall clock; 0 unlimited), UBI_HEARTBEAT (${HEARTBEAT}s between heartbeat lines),

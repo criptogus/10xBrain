@@ -25,7 +25,7 @@ afterEach(async () => {
   while (opened.length) await opened.pop()!.end({ timeout: 1 }).catch(() => {});
 });
 
-function pool(max: number, statuses: string[], driver: typeof postgres = postgres, appName = `gbrain-5730-${Math.random().toString(36).slice(2)}`) {
+function pool(max: number, statuses: string[], driver: typeof postgres = postgres, appName = `tenxbrain-5730-${Math.random().toString(36).slice(2)}`) {
   assertSafeE2eDatabaseUrl(url!);
   const sql = driver(url!, {
     max,

@@ -36,7 +36,7 @@ export function parseLoopOwnerAddresses(raw: string | null | undefined): string[
   return [...out];
 }
 
-/** Null when `gbrain config set` may store `value` for `key`; otherwise the refusal text (nothing is written). */
+/** Null when `tenxbrain config set` may store `value` for `key`; otherwise the refusal text (nothing is written). */
 export function validateLoopOwnerAddressesConfigValue(key: string, value: string): string | null {
   if (key !== LOOPS_OWNER_ADDRESSES_KEY || parseLoopOwnerAddresses(value) !== null) return null;
   return `${key} must be a comma-separated list of email addresses (e.g. me@example.net, Me <me@example.org>); got "${value}". Nothing was written.`;
@@ -46,7 +46,7 @@ export function validateLoopOwnerAddressesConfigValue(key: string, value: string
 export async function readLoopOwnerAddresses(engine: BrainEngine, log: (msg: string) => void): Promise<string[]> {
   const raw = await engine.getConfig(LOOPS_OWNER_ADDRESSES_KEY);
   const parsed = parseLoopOwnerAddresses(raw);
-  if (parsed === null) log(`[google] ${LOOPS_OWNER_ADDRESSES_KEY} is not a list of email addresses; no extra owner addresses apply. Fix it with gbrain config set ${LOOPS_OWNER_ADDRESSES_KEY} "<a>, <b>".`);
+  if (parsed === null) log(`[google] ${LOOPS_OWNER_ADDRESSES_KEY} is not a list of email addresses; no extra owner addresses apply. Fix it with tenxbrain config set ${LOOPS_OWNER_ADDRESSES_KEY} "<a>, <b>".`);
   return parsed ?? [];
 }
 

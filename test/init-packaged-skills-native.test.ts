@@ -1,5 +1,5 @@
 /**
- * #5475 end to end: a fresh `gbrain init --pglite` publishes the packaged
+ * #5475 end to end: a fresh `tenxbrain init --pglite` publishes the packaged
  * memory skills through the canonical skill-bundle journal. On Windows the
  * unguarded bundle directory flush and the exact POSIX mode compare failed
  * this step ("Skill publication requires bounded regular files ..."), so
@@ -12,7 +12,7 @@ import { mkdtempSync, realpathSync, readdirSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-init-skills-')));
+const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-init-skills-')));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 function skillFiles(dir: string): string[] {
@@ -26,11 +26,11 @@ function skillFiles(dir: string): string[] {
 }
 
 test('fresh PGLite init publishes the packaged memory skills on this platform', () => {
-  const env: NodeJS.ProcessEnv = { ...process.env, GBRAIN_HOME: home };
-  for (const key of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL', 'GBRAIN_DATABASE_URL']) delete env[key];
+  const env: NodeJS.ProcessEnv = { ...process.env, TENX_HOME: home };
+  for (const key of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL', 'TENX_DATABASE_URL']) delete env[key];
   const result = spawnSync(process.execPath, ['run', join(import.meta.dir, '..', 'src', 'cli.ts'), 'init', '--pglite', '--non-interactive', '--no-embedding'],
     { env, encoding: 'utf8', timeout: 120_000 });
   expect({ status: result.status, stderr: result.status === 0 ? '' : result.stderr }).toEqual({ status: 0, stderr: '' });
-  const skills = skillFiles(join(home, '.gbrain', 'content')).map(path => path.split(/[\\/]/).at(-2)).sort();
+  const skills = skillFiles(join(home, '.tenxbrain', 'content')).map(path => path.split(/[\\/]/).at(-2)).sort();
   expect(skills).toEqual(expect.arrayContaining(['memory-recall']));
 }, 150_000);

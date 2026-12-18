@@ -12,7 +12,7 @@
  * The window starts at the later of the shadow's start and now minus 7 days, minus the observation refresh interval, so
  * a writer's last throttled write never ages out early. With no engine passed in, or a SELECT that throws, the two
  * writer fields are left out (readiness reads them as missing, never a pass); after a failed SELECT,
- * `eligibility_evidence` names the failure by its code only. `gbrain engine shadow status` never passes an engine, so it never opens the database.
+ * `eligibility_evidence` names the failure by its code only. `tenxbrain engine shadow status` never passes an engine, so it never opens the database.
  */
 import type { BrainEngine } from '../core/engine.ts';
 import { resolveBrainId } from '../core/brain-resolver.ts';

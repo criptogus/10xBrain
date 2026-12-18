@@ -129,12 +129,12 @@ const FENCE = `# Alice Example
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Alice leads research | fact | 1.0 | private | medium | 2026-01-01 |  | chat |  |
 | 2 | Alice leads design | fact | 1.0 | private | medium | 2026-09-01 |  | chat |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 function pf(over: Partial<PairFact>): PairFact {

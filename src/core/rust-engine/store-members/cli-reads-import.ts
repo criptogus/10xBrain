@@ -2,7 +2,7 @@ import type {StoredTimelineRow} from '../../engine.ts';
 import type {CanonicalTimelineRow} from '../../engine-sql/timeline.ts';
 /**
  * The source reads of the CLI import path (BrainEngine listSourceRecords, readSyncDispatchRow, readSourceIncarnation, hasCompanyBrainReceipt, readGuestSourceRow),
- * served by gbrain-store `cli_reads::import`. What the store does not keep: rust/docs/store/cli-reads-import.md.
+ * served by tenxbrain-store `cli_reads::import`. What the store does not keep: rust/docs/store/cli-reads-import.md.
  */
 import type { GuestSourceLookupRow, SourceIncarnationRow, SourceRecordRow } from '../../engine.ts';
 import type { SyncDispatchRow } from '../../engine-sql/sync-dispatch.ts';

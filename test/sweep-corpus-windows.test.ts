@@ -57,7 +57,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await engine.executeRaw('DELETE FROM facts').catch(() => {});
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-windows-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-windows-'));
   tmpDirs.push(dir);
   await engine.setConfig('dream.synthesize.session_corpus_dir', dir);
   inputs = [];
@@ -270,9 +270,9 @@ describe('sweep corpus windows (#5887)', () => {
     expect(existsSync(join(dir, 'e.txt' + CORPUS_INGESTED_SUFFIX))).toBe(true);
   });
 
-  test('GBRAIN_CORPUS_WINDOWS_PER_SWEEP=2 extracts two windows in a sweep', async () => {
+  test('TENX_CORPUS_WINDOWS_PER_SWEEP=2 extracts two windows in a sweep', async () => {
     writeFileSync(join(dir, 'knob.txt'), corpus(turns(5)));
-    await withEnv({ GBRAIN_CORPUS_WINDOWS_PER_SWEEP: '2' }, () => sweep());
+    await withEnv({ TENX_CORPUS_WINDOWS_PER_SWEEP: '2' }, () => sweep());
     expect(inputs.length).toBe(2);
     expect(markers(inputs)).toEqual(['T00', 'T01']);
   });
@@ -293,9 +293,9 @@ describe('sweep corpus windows (#5887)', () => {
 
 describe('compact harvest extracts window 1 only (#5887)', () => {
   test('a long segment: harvest window 1, a retried harvest re-extracts nothing, one sweep finishes the rest', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-sweep-windows-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-windows-home-'));
     tmpDirs.push(home);
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const text = corpus(turns(4));
       const w = writeSegment(dir, 'sess-long', text);
       appendSegmentLedger(dir, 'sess-long', w.hash);

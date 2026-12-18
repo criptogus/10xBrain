@@ -2,7 +2,7 @@
  * GST-3497: a checkout that fell behind its remote while another clone pushed unrelated paths publishes by merging the
  * remote commits in memory, the way the multi-agent rules promise, and its publish lock is never held longer for it.
  *
- * Protects: `gbrain git commit-push --push-only` (keep-checkout or not) and `-m <msg> -- <paths>` from a behind clone
+ * Protects: `tenxbrain git commit-push --push-only` (keep-checkout or not) and `-m <msg> -- <paths>` from a behind clone
  * integrate the other clone's commits and push; an overlapping file refuses `integrate_conflict`; a publish reads each
  * unpushed commit once even when it fetches and merges a moved remote (before, every attempt rescanned them with a fresh
  * budget, so a publish from a behind checkout took about three scans and held the push lock that long); a busy push
@@ -28,8 +28,8 @@ let scanLog: string;
 const git = (cwd: string, ...args: string[]) => execFileSync(REAL_GIT, ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 function env(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  return { ...process.env, PATH: `${shimDir}:${process.env.PATH}`, GBRAIN_HOME: join(root, 'home'), GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1',
-    SHIM_LOG: scanLog, GBRAIN_SECRETS_ON_PUSH: 'refuse', ...extra };
+  return { ...process.env, PATH: `${shimDir}:${process.env.PATH}`, TENX_HOME: join(root, 'home'), TENX_GIT_ALLOW_FILE_TRANSPORT: '1',
+    SHIM_LOG: scanLog, TENX_SECRETS_ON_PUSH: 'refuse', ...extra };
 }
 
 function cli(cwd: string, args: string[], extra: Record<string, string> = {}): { code: number; doc: Record<string, unknown> } {
@@ -129,11 +129,11 @@ test('a busy push lock names the publish holding it, and that publish pushes the
   const exited = new Promise<number | null>(resolve => holder.on('exit', resolve));
   const record = join(git(b, 'rev-parse', '--absolute-git-dir'), 'brain-publish.holder');
   for (let i = 0; i < 100 && !existsSync(record); i++) await new Promise(r => setTimeout(r, 100));
-  const { code, doc } = cli(b, ['--push-only', '--keep-checkout', '--scan-secrets'], { GBRAIN_PUBLISH_LOCK_WAIT_SECONDS: '0' });
+  const { code, doc } = cli(b, ['--push-only', '--keep-checkout', '--scan-secrets'], { TENX_PUBLISH_LOCK_WAIT_SECONDS: '0' });
   expect(code).not.toBe(0);
   expect(doc).toMatchObject({ code: 'push_unconfirmed', reason: 'publish_lock_busy' });
   expect(String(doc.message)).toContain(`pid ${holder.pid}`);
-  expect(String(doc.message)).toContain('gbrain git commit-push --push-only --keep-checkout');
+  expect(String(doc.message)).toContain('tenxbrain git commit-push --push-only --keep-checkout');
   rmSync(hold);
   expect(await exited).toBe(0);
   git(b, 'merge-base', '--is-ancestor', 'HEAD', git(bare, 'rev-parse', 'refs/heads/main'));

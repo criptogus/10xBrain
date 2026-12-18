@@ -1,16 +1,16 @@
 /**
- * commands/backup.ts — `gbrain backup` CLI surface (monthly backup-coverage
+ * commands/backup.ts — `tenxbrain backup` CLI surface (monthly backup-coverage
  * check: "if this disk died, could I recreate my agent?").
  *
- *   gbrain backup status [--json]   # verdict + per-asset table + fix commands
- *   gbrain backup check  [--json]   # force a recompute + write the cache
+ *   tenxbrain backup status [--json]   # verdict + per-asset table + fix commands
+ *   tenxbrain backup check  [--json]   # force a recompute + write the cache
  *
  * Exit codes: 0 ok / 1 warn (both subcommands). `--quiet` (global flag) is
  * the detached-spawn mode: no output, always exit 0.
  *
  * ENGINE HANDLING: dispatched in cli.ts's PRE-engine lane and connects via an
  * injected thunk, because the shared connectEngine would die on the PGLite
- * single-writer lock while a `gbrain serve` runs — exactly the primary cohort
+ * single-writer lock while a `tenxbrain serve` runs — exactly the primary cohort
  * this command serves. On an engine-acquire failure both subcommands fall
  * back to the cached verdict + age (cache-derived exit code), never a crash;
  */
@@ -36,12 +36,12 @@ import {
 } from '../core/backup/status-file.ts';
 
 const BACKUP_USAGE: Record<string, { usage: string; example: string }> = {
-  create: { usage: 'gbrain backup create --output /absolute/private/path/archive.gbrain-backup [--json]',
-    example: 'gbrain backup create --output /srv/private/brain-2026-10-03.gbrain-backup' },
-  'verify-store': { usage: 'gbrain backup verify-store /absolute/copied/brain.rust [--json]',
-    example: 'gbrain backup verify-store /srv/restore-home/.gbrain/brain.rust --json' },
-  restore: { usage: 'gbrain backup restore ARCHIVE --into /absolute/new-root [--mode new-brain|recovery] [--purge-mirror /absolute/purge-events.jsonl] [--confirm-quiesced] [--confirm-backup-compatible] [--confirm-authority-reviewed] [--json]',
-    example: 'gbrain backup restore /srv/private/brain-2026-10-03.gbrain-backup --into /srv/gbrain-restored' },
+  create: { usage: 'tenxbrain backup create --output /absolute/private/path/archive.tenxbrain-backup [--json]',
+    example: 'tenxbrain backup create --output /srv/private/brain-2026-10-03.tenxbrain-backup' },
+  'verify-store': { usage: 'tenxbrain backup verify-store /absolute/copied/brain.rust [--json]',
+    example: 'tenxbrain backup verify-store /srv/restore-home/.tenxbrain/brain.rust --json' },
+  restore: { usage: 'tenxbrain backup restore ARCHIVE --into /absolute/new-root [--mode new-brain|recovery] [--purge-mirror /absolute/purge-events.jsonl] [--confirm-quiesced] [--confirm-backup-compatible] [--confirm-authority-reviewed] [--json]',
+    example: 'tenxbrain backup restore /srv/private/brain-2026-10-03.tenxbrain-backup --into /srv/tenxbrain-restored' },
 };
 
 /** A3/D4: a malformed `backup create|restore` invocation is a caller mistake (exit 2) with the usage and an example. */
@@ -79,7 +79,7 @@ export interface BackupCliResult {
 }
 
 const HELP =
-  'gbrain backup <status|check|create|restore> [--json]\n\n' +
+  'tenxbrain backup <status|check|create|restore> [--json]\n\n' +
   '  status   Configured repos and recently verified remote commits. Git alone\n' +
   '           is not a full database backup. Uses the\n' +
   '           cached verdict, including warnings, while remote evidence is fresh.\n' +
@@ -101,13 +101,13 @@ const HELP =
   '                        Both modes revoke archived authority and disable publication.\n' +
   '                        Quarantine unfinished jobs; never start automation.\n' +
   '                        Replays purges made after the archive from the original\n' +
-  '                        brain\'s .gbrain/purge-events.jsonl, or the copy named by\n' +
+  '                        brain\'s .tenxbrain/purge-events.jsonl, or the copy named by\n' +
   '                        --purge-mirror ABS when that root is gone.\n\n' +
   '  --json   Structured verdict (includes the recovery field).\n\n' +
-  'Exit codes: 0 ok / 1 warn / 2 usage error. Off switches: GBRAIN_BACKUP_CHECK=0 or\n' +
-  '`gbrain config set backup.check_enabled false`. Interval:\n' +
-  '`gbrain config set backup.check_interval_days <n>` (default 30, min 1;\n' +
-  'env GBRAIN_BACKUP_CHECK_DAYS wins over config).';
+  'Exit codes: 0 ok / 1 warn / 2 usage error. Off switches: TENX_BACKUP_CHECK=0 or\n' +
+  '`tenxbrain config set backup.check_enabled false`. Interval:\n' +
+  '`tenxbrain config set backup.check_interval_days <n>` (default 30, min 1;\n' +
+  'env TENX_BACKUP_CHECK_DAYS wins over config).';
 
 function exitFor(s: BackupStatus | null): 0 | 1 {
   return !s || s.overall === 'warn' ? 1 : 0;
@@ -130,9 +130,9 @@ function recoveryStatement(s: BackupStatus): string {
 function suggestedFix(a: BackupAssetVerdict): string[] | null {
   if (a.fix_argv && a.fix_argv.length > 0) return a.fix_argv;
   if (a.state === 'dirty') {
-    return a.kind === 'bootstrap_workspace' ? ['gbrain', 'sources', 'push', '--path', a.id] : ['gbrain', 'sources', 'push', a.id.split(', ')[0]];
+    return a.kind === 'bootstrap_workspace' ? ['tenxbrain', 'sources', 'push', '--path', a.id] : ['tenxbrain', 'sources', 'push', a.id.split(', ')[0]];
   }
-  if (a.state === 'ok' && !isVerifiedRecoverable(a)) return ['gbrain', 'backup', 'check'];
+  if (a.state === 'ok' && !isVerifiedRecoverable(a)) return ['tenxbrain', 'backup', 'check'];
   return null;
 }
 
@@ -148,13 +148,13 @@ function renderHuman(s: BackupStatus, out: (line: string) => void): void {
   out(recoveryStatement(s));
   const timeouts = s.totals.remote_timeouts ?? 0;
   if (timeouts > 0) {
-    out(`note: ${timeouts} remote check(s) timed out, so those backups are unconfirmed, not missing; for a slow remote raise the slot (default 2000 ms, max 30000): gbrain config set backup.remote_timeout_ms <ms>`);
+    out(`note: ${timeouts} remote check(s) timed out, so those backups are unconfirmed, not missing; for a slow remote raise the slot (default 2000 ms, max 30000): tenxbrain config set backup.remote_timeout_ms <ms>`);
   }
   if (s.degraded) {
     out('note: the brain database was unreadable during this check — verdict is partial (not cached)');
   }
   if (s.overall === 'warn') {
-    out('Fix the ✗ and ⚠ rows above, then run: gbrain backup check');
+    out('Fix the ✗ and ⚠ rows above, then run: tenxbrain backup check');
   }
 }
 
@@ -162,12 +162,12 @@ function isLockError(err: unknown): boolean {
   return err instanceof Error && err.message.includes('Could not acquire PGLite lock');
 }
 
-/** `gbrain backup verify-store DIR`: the mandatory step of the Rust physical-copy runbook. Reads the copy; changes nothing. */
+/** `tenxbrain backup verify-store DIR`: the mandatory step of the Rust physical-copy runbook. Reads the copy; changes nothing. */
 async function runVerifyStore(args: string[]): Promise<BackupCliResult> {
   const json = args.includes('--json');
   const positional = args.slice(1).filter(a => a !== '--json');
   try {
-    if (positional.length !== 1 || positional[0].startsWith('-')) throw backupUsageError('verify-store', 'gbrain backup verify-store takes exactly one absolute directory.');
+    if (positional.length !== 1 || positional[0].startsWith('-')) throw backupUsageError('verify-store', 'tenxbrain backup verify-store takes exactly one absolute directory.');
     const { verifyRustStoreDir } = await import('../core/backup/rust-snapshot.ts');
     const report = await verifyRustStoreDir(positional[0]);
     const ok = report.verdict === 'ok';
@@ -179,7 +179,7 @@ async function runVerifyStore(args: string[]): Promise<BackupCliResult> {
         `  ${report.keys} keys, ${report.bytes} bytes, ${tags.length} tags${report.relations ? `, ${Object.keys(report.relations).length} seeded relations` : ''}`,
         `  keyword index: ${report.keyword_index ? `${report.keyword_index.state}${report.keyword_index.ok ? '' : ' (NOT ok)'}` : 'not checked'}`,
         ...(report.integrity ? [`  integrity: ${report.integrity}`] : []), ...(report.mismatches.length ? [`  mismatches: ${report.mismatches.join(', ')}`] : []),
-        ok ? 'The copy was read, not opened: no file in it changed. Point a new GBRAIN_HOME at it to use it.' : 'Do not rely on this copy; copy the stopped brain again.'].join('\n'));
+        ok ? 'The copy was read, not opened: no file in it changed. Point a new TENX_HOME at it to use it.' : 'Do not rely on this copy; copy the stopped brain again.'].join('\n'));
     }
     return { exitCode: ok ? 0 : 1 };
   } catch (error) {
@@ -209,7 +209,7 @@ export async function runBackupCli(
     const json = args.includes('--json');
     try {
       const { resolveBrainId } = await import('../core/brain-resolver.ts');
-      if (resolveBrainId(getCliOptions().brain) !== 'host') throw new Error('Full local backup currently supports the selected host installation only; use --brain host with its explicit GBRAIN_HOME.');
+      if (resolveBrainId(getCliOptions().brain) !== 'host') throw new Error('Full local backup currently supports the selected host installation only; use --brain host with its explicit TENX_HOME.');
       const values: Record<string, string> = {};
       const confirmations = new Set<string>();
       const positional: string[] = [];
@@ -225,15 +225,15 @@ export async function runBackupCli(
       }
       const { createBackup, restoreBackup } = await import('../core/backup/rust-snapshot.ts');
       if (sub === 'create') {
-        if (!values['--output'] || values['--into'] || values['--mode'] || values['--purge-mirror'] || confirmations.size || positional.length) throw backupUsageError(sub, 'gbrain backup create takes exactly --output <absolute archive path>.');
+        if (!values['--output'] || values['--into'] || values['--mode'] || values['--purge-mirror'] || confirmations.size || positional.length) throw backupUsageError(sub, 'tenxbrain backup create takes exactly --output <absolute archive path>.');
         const result = await createBackup({ output: values['--output'] });
         const restoreBlockers = 'restore_blockers' in result ? result.restore_blockers : [];
         if (json) console.log(JSON.stringify({ ok: true, ...result }));
         else console.log(`Backup created: ${result.archive}\nSensitive full database state; protect any off-VM copy.\nExcluded assets: ${(result.manifest.omitted as string[]).join('; ')}${restoreBlockers.length ? `\n${restoreBlockers.join('\n')}` : ''}`);
       } else {
-        if (!values['--into'] || values['--output'] || positional.length !== 1) throw backupUsageError(sub, 'gbrain backup restore takes one ARCHIVE and --into <absolute new root>.');
+        if (!values['--into'] || values['--output'] || positional.length !== 1) throw backupUsageError(sub, 'tenxbrain backup restore takes one ARCHIVE and --into <absolute new root>.');
         if (values['--mode'] !== undefined && !['new-brain', 'recovery'].includes(values['--mode'])) throw new Error('Restore --mode must be new-brain or recovery.');
-        if (values['--purge-mirror'] !== undefined && !isAbsolute(values['--purge-mirror'])) throw backupUsageError(sub, '--purge-mirror takes an absolute path to a copy of the original brain\'s .gbrain/purge-events.jsonl.');
+        if (values['--purge-mirror'] !== undefined && !isAbsolute(values['--purge-mirror'])) throw backupUsageError(sub, '--purge-mirror takes an absolute path to a copy of the original brain\'s .tenxbrain/purge-events.jsonl.');
         const result = await restoreBackup({ archive: positional[0], into: values['--into'], mode: values['--mode'] === 'recovery' ? 'recovery' : 'new_brain',
           confirmQuiesced: confirmations.has('--confirm-quiesced'), confirmBackupCompatible: confirmations.has('--confirm-backup-compatible'),
           confirmAuthorityReviewed: confirmations.has('--confirm-authority-reviewed'), ...(values['--purge-mirror'] ? { purgeMirror: values['--purge-mirror'] } : {}) });
@@ -262,10 +262,10 @@ export async function runBackupCli(
       const message = backupFailureMessage(error);
       const { writeCliError } = await import('../cli/cli-error.ts');
       writeCliError(opError('storage_error', message,
-        'Tell the user the backup failed with this message, then run `gbrain doctor --json` to check storage and locks before retrying.', {
-          why: `gbrain backup ${sub} stopped on a database or filesystem error before it finished.`,
-          fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
-            why: 'Doctor reports the brain\'s storage, lock and connection state, read-only.', verify: { argv: ['gbrain', 'doctor', '--json'] } },
+        'Tell the user the backup failed with this message, then run `tenxbrain doctor --json` to check storage and locks before retrying.', {
+          why: `tenxbrain backup ${sub} stopped on a database or filesystem error before it finished.`,
+          fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+            why: 'Doctor reports the brain\'s storage, lock and connection state, read-only.', verify: { argv: ['tenxbrain', 'doctor', '--json'] } },
         }), 'backup', { json, legacy: { ok: false, reason, message, ...(detail.retryable === true ? { retryable: true } : {}) } });
       return { exitCode: 1 };
     }
@@ -279,7 +279,7 @@ export async function runBackupCli(
 
   const disabled = backupCheckDisabled();
   if (disabled && sub === 'check') {
-    if (!quiet) console.error('backup check is disabled (GBRAIN_BACKUP_CHECK=0 or backup.check_enabled=false)');
+    if (!quiet) console.error('backup check is disabled (TENX_BACKUP_CHECK=0 or backup.check_enabled=false)');
     return { exitCode: 0 };
   }
 
@@ -326,7 +326,7 @@ export async function runBackupCli(
   if (quiet) return { exitCode: 0 };
 
   if (!status) {
-    console.log(lockNote ?? 'no backup verdict yet — run: gbrain backup check');
+    console.log(lockNote ?? 'no backup verdict yet — run: tenxbrain backup check');
     return { exitCode: disabled ? 0 : 1 };
   }
 

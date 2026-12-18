@@ -1,5 +1,5 @@
 /**
- * #6858 ask 4: gbrain's own oversized-page screen must not rewrite a canonical file just to stamp its assessment.
+ * #6858 ask 4: tenxbrain's own oversized-page screen must not rewrite a canonical file just to stamp its assessment.
  * The gate's markers (`embed_skip`, `content_flag`, `quarantine`) are re-derived from the bytes on every import and
  * `assessed_at` changes whenever the body does, so on master every managed sync import of an oversized page that agents
  * append to became a canonical writeback: a file publication with a recovery record, the window an agent's own edit of
@@ -22,7 +22,7 @@ import { performManagedSync } from '../src/core/persistence/sync-run.ts';
 import { fileMatchesSnapshot } from '../src/core/persistence/page-prepare.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-6858-markers-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6858-markers-'));
 const engines: BrainEngine[] = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -52,7 +52,7 @@ beforeAll(async () => {
   for (const engine of engines) await engine.setConfig('content_sanity.bytes_block', '2000');
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]); await engine.disconnect(); }
   });
@@ -60,7 +60,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('#6858: a managed sync of an oversized page stores embed_skip in the database and never rewrites the canonical file for it', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6858: a managed sync of an oversized page stores embed_skip in the database and never rewrites the canonical file for it', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) {
     const s = await managedSource(engine);
     const committed = readFileSync(s.file, 'utf8');

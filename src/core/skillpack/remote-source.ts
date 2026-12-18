@@ -5,8 +5,8 @@
  * `ResolvedSource` with the local pack path plus identity metadata the
  * scaffold orchestrator needs (TOFU pin, source URL, kind). Cache layout:
  *
- *   ~/.gbrain/skillpack-cache/git/<host>/<owner>/<repo>/<sha>/   (git sources)
- *   ~/.gbrain/skillpack-cache/tarball/<sha256-hex>/              (tarball sources)
+ *   ~/.tenxbrain/skillpack-cache/git/<host>/<owner>/<repo>/<sha>/   (git sources)
+ *   ~/.tenxbrain/skillpack-cache/tarball/<sha256-hex>/              (tarball sources)
  *
  * Cache hits short-circuit the clone/extract step. Cache misses do the work
  * and then atomically rename the staging dir into place so partial clones
@@ -26,7 +26,7 @@ import { execFileSync } from '../spawn.ts';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'fs';
 import { isAbsolute, join, resolve } from 'path';
 
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { GIT_SSRF_FLAGS, RemoteUrlError, cloneRepo, parseRemoteUrl } from '../git-remote.ts';
 import { extractTarball, fileSha256 } from './tarball.ts';
 import { gitChildEnv } from '../git-env.ts';
@@ -71,7 +71,7 @@ export class RemoteSourceError extends Error {
 }
 
 export interface ResolveSourceOptions {
-  /** Override the cache root (test-only; defaults to ~/.gbrain/skillpack-cache). */
+  /** Override the cache root (test-only; defaults to ~/.tenxbrain/skillpack-cache). */
   cacheRoot?: string;
   /** Force a fresh clone/extract even when the cache has a hit. */
   noCache?: boolean;
@@ -135,7 +135,7 @@ export function classifySpec(spec: string): { kind: SpecKind; normalized: string
 
 /** Compute the cache root, honoring opts override. */
 function cacheRoot(opts: ResolveSourceOptions): string {
-  return opts.cacheRoot ?? gbrainPath('skillpack-cache');
+  return opts.cacheRoot ?? tenxbrainPath('skillpack-cache');
 }
 
 /** Resolve HEAD SHA of a remote git URL via `git ls-remote`. */

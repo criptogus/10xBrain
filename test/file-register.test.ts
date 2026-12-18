@@ -17,7 +17,7 @@ import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/privat
 import type { BrainEngine } from '../src/core/engine.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-file-register-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-file-register-'));
 const storageRoot = join(root, 'store');
 const storage: EngineStorageSettings = { backend: 'local', localPath: storageRoot };
 const unreachable: EngineStorageSettings = { backend: 's3', bucket: 'test', endpoint: 'http://127.0.0.1:1', region: 'us-east-1', accessKeyId: 'test-key', secretAccessKey: 'test-secret' };
@@ -228,7 +228,7 @@ describe('who may call file_register', () => {
     const result = await dispatchToolCall(engine, 'file_register', {}, { remote: true, transport: 'stdio' } as never);
     expect(result.isError).toBe(true);
     const refusal = JSON.parse((result.content as Array<{ text: string }>)[0]!.text);
-    expect([refusal.code, refusal.fix?.argv?.slice(0, 3), refusal.fix?.inputs]).toEqual(['trusted_local_only', ['gbrain', 'files', 'verify'], undefined]);
+    expect([refusal.code, refusal.fix?.argv?.slice(0, 3), refusal.fix?.inputs]).toEqual(['trusted_local_only', ['tenxbrain', 'files', 'verify'], undefined]);
     expect(await fileRows(engine)).toBe(0);
   });
 
@@ -252,7 +252,7 @@ describe('who may call file_register', () => {
     const bytes = Buffer.from('member attachment');
     store('notes/members/m.txt', bytes);
     const params = { storage_path: 'notes/members/m.txt', filename: 'm.txt', page_slug: 'notes/members', content_hash: sha(bytes), size_bytes: bytes.length };
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       __resetPrivateVisibilityCacheForTests();
       expect((await failure(() => run('file_register', ctxFor(engine, { remote: true }), params)))?.code).toBe('page_not_found');
       expect(await fileRows(engine)).toBe(0);

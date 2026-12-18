@@ -34,8 +34,8 @@ import { conversationPage } from '../helpers/conversation-page.ts';
 import { reconstructedPage } from '../helpers/segmented-page-checks.ts';
 
 const REPO = resolve(import.meta.dir, '../..');
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-streamed-crash-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-streamed-crash-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const huge = conversationPage(PAGE_MAX_BYTES + 1024 * 1024, { seed: 72 });
 const sourceId = `streamed-crash-${randomUUID().slice(0, 8)}`;
 const brain = join(home, 'brain');
@@ -67,8 +67,8 @@ beforeAll(async () => withEnv(env, async () => {
   await disposePersistenceConsumer(setup); await setup.disconnect();
   child = spawnSync(process.execPath, ['--no-env-file', '--preload', join(REPO, 'test/fixtures/convergence-fault-kill.ts'), '-e', CHILD, brain, sourceId],
     { cwd: REPO, encoding: 'utf8', timeout: 300_000,
-      env: { ...process.env, GBRAIN_HOME: home, OPENAI_API_KEY: '', VOYAGE_API_KEY: '', ANTHROPIC_API_KEY: '',
-        GBRAIN_TEST_CONVERGENCE_FAULT: JSON.stringify({ point: 'consumer:prepared', nth: 1, marker, operation: 'submit_job' }) } });
+      env: { ...process.env, TENX_HOME: home, OPENAI_API_KEY: '', VOYAGE_API_KEY: '', ANTHROPIC_API_KEY: '',
+        TENX_TEST_CONVERGENCE_FAULT: JSON.stringify({ point: 'consumer:prepared', nth: 1, marker, operation: 'submit_job' }) } });
   engine = new PGLiteEngine(); await engine.connect({ database_path: brain });
 }), 600_000);
 
@@ -91,7 +91,7 @@ test('an owner killed between preparation and publication: the next run re-prepa
   // The dead owner's claim lapses, as its lease would; the next run's owner reclaims the request and prepares it again.
   await engine.executeRaw("UPDATE persistence_requests SET claim_expires_at=now()-interval '1 second' WHERE source_id=$1 AND state='running'", [sourceId]);
   // So does its drain lease (#6712): a dead same-host holder is taken over once its lease is older than the takeover grace.
-  await engine.executeRaw("UPDATE gbrain_cycle_locks SET acquired_at=now()-interval '2 minutes' WHERE id=$1 AND holder_pid=$2", [syncLockId(sourceId), child.pid]);
+  await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET acquired_at=now()-interval '2 minutes' WHERE id=$1 AND holder_pid=$2", [syncLockId(sourceId), child.pid]);
   let result = await performManagedSync(engine, { sourceId, noPull: true, noEmbed: true });
   for (let pass = 0; result.status === 'partial' && pass < 30; pass++) result = await performManagedSync(engine, { sourceId, noPull: true, noEmbed: true });
   expect(result.status).toBe('first_sync');

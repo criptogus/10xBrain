@@ -204,9 +204,9 @@ export function validateGatewayApprovalResolve(
 }
 
 const ENVELOPE_PAIRS: ReadonlyArray<{ open: string; close: string }> = [
-  { open: '<gbrain-context-envelope>', close: '</gbrain-context-envelope>' },
+  { open: '<tenxbrain-context-envelope>', close: '</tenxbrain-context-envelope>' },
   { open: '<openclaw-internal-context>', close: '</openclaw-internal-context>' },
-  { open: '[[gbrain-internal:', close: ']]' },
+  { open: '[[tenxbrain-internal:', close: ']]' },
 ];
 const ENVELOPE_MAX_OPEN_LEN = Math.max(...ENVELOPE_PAIRS.map((p) => p.open.length));
 

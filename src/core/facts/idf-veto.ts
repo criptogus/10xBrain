@@ -6,7 +6,7 @@
  * Design attribution (Apache-2.0): inspired by the asymmetric rare-token
  * veto concept in `thedotmack/claude-mem` @ `b1887292`
  * (`src/services/dedup/idfVeto.ts`, `nearDuplicate.ts`, `idf.ts`).
- * Implemented cleanly in gbrain-native TypeScript for GBrain's cosine dedup,
+ * Implemented cleanly in tenxbrain-native TypeScript for TenxBrain's cosine dedup,
  * untyped consolidation, and shadow-measurement lanes.
  */
 

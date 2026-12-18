@@ -29,7 +29,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -58,7 +58,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const verify = async (who: string) => await provider().verifyAccessToken(tokens[who]) as unknown as AuthInfo;
 
     async function call(who: string, op: string, params: Record<string, unknown>) {
@@ -144,9 +144,9 @@ for (const kind of testBackends()) {
       expect(await state()).toEqual(before);
     }, 240_000);
 
-    test('under GBRAIN_REMOTE_PRIVATE_PAGES=1 an unlisted member is still refused', async () => {
+    test('under TENX_REMOTE_PRIVATE_PAGES=1 an unlisted member is still refused', async () => {
       const before = await state();
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         for (const [label, op, params] of (await mutations()).filter(([l]) => ['put_page', 'add_link from', 'add_tag', 'put_raw_data', 'delete_page'].includes(l))) {
           expect({ label, code: (await call('bob', op, params)).json.code }).toEqual({ label, code: 'page_not_found' });
         }
@@ -209,7 +209,7 @@ for (const kind of testBackends()) {
       await engine.executeRaw("UPDATE access_members SET disabled_at = now() WHERE id = 'alice-example'");
       try {
         await expect(authorizeStoredRequest(engine, row)).rejects.toMatchObject({ code: 'page_not_found' });
-        await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, () => expect(authorizeStoredRequest(engine, row)).rejects.toMatchObject({ code: 'page_not_found' }));
+        await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, () => expect(authorizeStoredRequest(engine, row)).rejects.toMatchObject({ code: 'page_not_found' }));
       } finally {
         await engine.executeRaw("UPDATE access_members SET disabled_at = NULL WHERE id = 'alice-example'");
       }
@@ -272,7 +272,7 @@ for (const kind of testBackends()) {
       await proposeRevision(engine, SRC, [{ id: 'alice', prefix: 'partners/alice-example/', readable_by: ['member:alice-example'] }], { origin: 'cli', store: 'database' });
       const targets = [ALICE_PAGE, folderSlug, OPEN_PAGE, 'notes/never-written'];
       for (const hatch of [undefined, '1']) {
-        await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: hatch }, async () => {
+        await withEnv({ TENX_REMOTE_PRIVATE_PAGES: hatch }, async () => {
           for (const who of ['bob', 'unbound', 'alice']) {
             const slug = 'notes/mentions-' + who + (hatch ? '-hatch' : '');
             const put = await call(who, 'put_page', { slug, content: '---\ntype: note\ntitle: Mentions\n---\n# Mentions by ' + who + (hatch ? ' with the hatch' : '') + '\n\nSee ' + targets.map(t => '[[' + t + ']]').join(', ') + '.' });
@@ -354,7 +354,7 @@ for (const kind of testBackends()) {
     test('under a privacy hatch the links effect resolves a stdio writer bound to a reader as that member: its mention edge is kept', async () => {
       await engine.setConfig(STDIO_MEMBER_KEY, 'alice-example');
       try {
-        await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+        await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
           const slug = 'notes/mentions-stdio';
           const out = await dispatchToolCall(engine, 'put_page', { slug, content: '---\ntype: note\ntitle: Stdio mentions\n---\n# Stdio mentions\n\nSee [[' + ALICE_PAGE + ']].' },
             { remote: true, transport: 'stdio', sourceId: SRC, takesHoldersAllowList: ['world'] });

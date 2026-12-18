@@ -1,8 +1,8 @@
 /**
- * O1 v1 (GST-3989): `gbrain access team`, the brain side of `gbrain setup <harness> --template team`. It sets up a
+ * O1 v1 (GST-3989): `tenxbrain access team`, the brain side of `tenxbrain setup <harness> --template team`. It sets up a
  * brand-new brain for a team and refuses every other brain.
  *
- *   gbrain access team --members a,b[,c] [--groups name:a+b,...] [--owner <id>] [--source <id>] [--yes] [--json]
+ *   tenxbrain access team --members a,b[,c] [--groups name:a+b,...] [--owner <id>] [--source <id>] [--yes] [--json]
  *
  * Fresh brains only. Before anything is written it checks that the brain holds no pages (soft-deleted ones count),
  * no facts or page history, that no source folder holds files a sync would import, and that no member, group,
@@ -18,7 +18,7 @@
  *   groups        team (the owner and every member), and team-<name> per --groups entry
  *   rules         people/<id>/ read only by that person (owner included), team/ read by the owner and group:team,
  *                 and groups/<name>/ read by the owner and group:team-<name>. Repo-backed source: committed to
- *                 .gbrain/access.yml through the commit door; repo-less source: the database rule log
+ *                 .tenxbrain/access.yml through the commit door; repo-less source: the database rule log
  *   config        access.serves = several
  *   keys          last, after the content check runs again: one read+write key per member besides the owner,
  *                 granted this source only, written to a 0600 file under <config>/member-keys/ and never printed
@@ -58,7 +58,7 @@ export const memberFolder = (id: string): string => `people/${id}/`;
 export const groupFolder = (name: string): string => `groups/${name}/`;
 export const teamGroupId = (name: string): string => `team-${name}`;
 const KEY_SCOPES = ['read', 'write'];
-/** The skillpack provenance gbrain init writes for the skill bundle it seeds into a new brain's folder. */
+/** The skillpack provenance tenxbrain init writes for the skill bundle it seeds into a new brain's folder. */
 /** Tables whose rows mean the brain already holds notes or their history. */
 const HISTORY_TABLES = ['facts', 'page_versions', 'files', 'raw_data', 'ingest_log'] as const;
 
@@ -69,7 +69,7 @@ export function parseTeamRoster(membersSpec: string | undefined, groupsSpec: str
   const raw = (membersSpec ?? '').trim();
   if (!raw || raw === 'none') {
     throw usageError('A team brain needs --members with at least one person besides the owner.',
-      'Name them: --members alice-example,bob-example. A brain for one person needs no template: run gbrain setup <harness> on its own.');
+      'Name them: --members alice-example,bob-example. A brain for one person needs no template: run tenxbrain setup <harness> on its own.');
   }
   const members: string[] = [];
   for (const part of raw.split(',').map(p => p.trim()).filter(Boolean)) {
@@ -119,7 +119,7 @@ export interface TeamResult {
   steps: Array<{ id: string; actions: TeamAction[] }>;
   keys: TeamKey[];
   key_dir: string;
-  /** Who reads what once applied, one line per person: the audit the owner checks with gbrain access check. */
+  /** Who reads what once applied, one line per person: the audit the owner checks with tenxbrain access check. */
   reads: Array<{ member: string; reads: string[] }>;
   next: string[];
   error?: { code: string; message: string };
@@ -134,7 +134,7 @@ const sameRule = (a: Pick<FolderRule, 'prefix' | 'readable_by' | 'covers_derived
 const readerArg = (readers: string[]) => readers.map(r => r.replace(/^member:/, '')).join(',');
 const srcFlag = (s: string) => (s === 'default' ? '' : ` --source ${s}`);
 
-/** The files gbrain init seeds into a new brain's folder, by path and sha256: this release's packaged setup bundle, never the folder's own manifest. */
+/** The files tenxbrain init seeds into a new brain's folder, by path and sha256: this release's packaged setup bundle, never the folder's own manifest. */
 const seededFiles = (): Map<string, string> => new Map(Object.entries(packagedSharedSkills()).map(([path, body]) => [path, createHash('sha256').update(body).digest('hex')]));
 const SEED_MAX_BYTES = 1 << 20;
 /** init's catalog rewrites skillpack.json (its skills list, shared_skills, key order); every other field must equal this release's. */
@@ -146,7 +146,7 @@ const seededManifest = (path: string): boolean => {
   try { return canon(readFileSync(path, 'utf8')) === canon(packagedSharedSkills()['skillpack.json']!); } catch { return false; } // silent-read-ok: an unreadable manifest is checked as a note (fails closed)
 };
 
-/** The first file under `root` a sync would import as a page (dot folders too when sync.include_hidden admits them) and gbrain did not seed itself, or null. */
+/** The first file under `root` a sync would import as a page (dot folders too when sync.include_hidden admits them) and tenxbrain did not seed itself, or null. */
 function firstNote(root: string, mode: MetafilePagesMode, includeHidden: string[]): string | null {
   const seeded = seededFiles();
   const gitRoot = gitRootAbove(root);
@@ -161,7 +161,7 @@ function firstNote(root: string, mode: MetafilePagesMode, includeHidden: string[
       if (st.isSymbolicLink()) continue;
       const rel = relative(root, p);
       if (st.isDirectory()) { if (name !== '.git' && (includeHidden.length || !name.startsWith('.'))) { const f = walk(p); if (f) return f; } continue; }
-      if (rel === '.gbrain/access.yml') continue; // the folder rules the template itself commits
+      if (rel === '.tenxbrain/access.yml') continue; // the folder rules the template itself commits
       const forms = gitRoot ? [rel, relative(gitRoot, p)] : [rel]; // sync matches include_hidden against the repo-relative path
       if (!forms.some(f => SYNC_STRATEGIES.some(strategy => isSyncable(f, { strategy, metafilePage, includeHidden })))) continue;
       const want = seeded.get(rel);
@@ -185,14 +185,14 @@ async function contentProblems(engine: BrainEngine): Promise<FreshProblem[]> {
   const mode = await readMetafilePagesMode(engine);
   const includeHidden = ((await engine.getConfig('sync.include_hidden')) ?? '').split(/[\n,]/).map(p => p.trim()).filter(Boolean).map(p => (p.endsWith('/') ? `${p}**` : p));
   const pages = await rowCount(engine, 'pages');
-  if (pages) out.push({ what: 'pages', detail: `the brain holds ${pages} page(s), soft-deleted ones included`, remedy: 'The team template sets up brand-new brains only; create a new brain for the team (a new GBRAIN_HOME), or share this one by hand with gbrain setup and --members instead' });
+  if (pages) out.push({ what: 'pages', detail: `the brain holds ${pages} page(s), soft-deleted ones included`, remedy: 'The team template sets up brand-new brains only; create a new brain for the team (a new TENX_HOME), or share this one by hand with tenxbrain setup and --members instead' });
   for (const t of HISTORY_TABLES) {
     const n = await rowCount(engine, t);
-    if (n) out.push({ what: t, detail: `the brain holds ${n} row(s) of ${t.replace(/_/g, ' ')}`, remedy: 'A brain with history is not fresh; create a new brain for the team (a new GBRAIN_HOME)' });
+    if (n) out.push({ what: t, detail: `the brain holds ${n} row(s) of ${t.replace(/_/g, ' ')}`, remedy: 'A brain with history is not fresh; create a new brain for the team (a new TENX_HOME)' });
   }
   for (const s of await engine.executeRaw<{ id: string; local_path: string | null; config: { remote_url?: unknown } | null }>('SELECT id, local_path, config FROM sources ORDER BY id')) {
     if (s.config?.remote_url) out.push({ what: `source ${s.id}`, detail: `it syncs from a remote (${String(s.config.remote_url)}), whose notes this host cannot check`, remedy: 'Use a new brain whose sources are empty local folders' });
-    else if (s.local_path && !(existsSync(s.local_path) && lstatSync(s.local_path).isDirectory())) out.push({ what: `source ${s.id}`, detail: `its folder ${s.local_path} is missing on this host, so its notes cannot be checked`, remedy: `Create the folder empty, or point the source at an empty folder (gbrain sources list)` });
+    else if (s.local_path && !(existsSync(s.local_path) && lstatSync(s.local_path).isDirectory())) out.push({ what: `source ${s.id}`, detail: `its folder ${s.local_path} is missing on this host, so its notes cannot be checked`, remedy: `Create the folder empty, or point the source at an empty folder (tenxbrain sources list)` });
     const file = s.local_path && existsSync(s.local_path) && lstatSync(s.local_path).isDirectory() ? firstNote(s.local_path, mode, includeHidden) : null;
     if (file) out.push({ what: `source ${s.id}`, detail: `its folder ${s.local_path} already holds notes a sync would import (first: ${file})`, remedy: `Point the team brain at an empty folder, or move those files out of ${s.local_path}` });
   }
@@ -202,7 +202,7 @@ async function contentProblems(engine: BrainEngine): Promise<FreshProblem[]> {
 /** Access checks: anything beyond what this roster's template writes is a conflict. */
 async function accessProblems(engine: BrainEngine, roster: TeamRoster, source: string, rules: FolderRule[]): Promise<FreshProblem[]> {
   const out: FreshProblem[] = [];
-  if (!await noGrantFloorReads(engine, source)) out.push({ what: `source ${source}`, detail: `source ${source} is neither default nor federated, so a member's new page there would get no writer label and a labelled-only member could not create one`, remedy: `Use the default source, or federate this one first (gbrain sources federate ${source})` });
+  if (!await noGrantFloorReads(engine, source)) out.push({ what: `source ${source}`, detail: `source ${source} is neither default nor federated, so a member's new page there would get no writer label and a labelled-only member could not create one`, remedy: `Use the default source, or federate this one first (tenxbrain sources federate ${source})` });
   const people = [roster.owner, ...roster.members];
   const view = await ownerView(engine);
   if (view.inactive) out.push({ what: 'owner', detail: `the configured owner ${view.inactive.value} is not usable (${view.inactive.reason})`, remedy: 'Use a new brain for the team' });
@@ -217,7 +217,7 @@ async function accessProblems(engine: BrainEngine, roster: TeamRoster, source: s
     if (!groupIds.includes(g.id)) { out.push({ what: `group ${g.id}`, detail: `group ${g.id} already exists`, remedy: 'Use a new brain for the team' }); continue; }
     const want = g.id === TEAM_GROUP ? people : roster.groups.find(x => x.id === g.id)!.members;
     const extra = g.members.filter(m => !want.includes(m));
-    if (extra.length) out.push({ what: `group ${g.id}`, detail: `group ${g.id} already holds ${extra.join(', ')}, who this roster leaves out of it`, remedy: `Remove them (gbrain access group rm ${g.id} --members ${extra.join(',')}), or use a new brain` });
+    if (extra.length) out.push({ what: `group ${g.id}`, detail: `group ${g.id} already holds ${extra.join(', ')}, who this roster leaves out of it`, remedy: `Remove them (tenxbrain access group rm ${g.id} --members ${extra.join(',')}), or use a new brain` });
   }
   for (const s of await engine.executeRaw<{ id: string }>('SELECT id FROM sources ORDER BY id')) {
     for (const rule of await currentFolderRules(engine, s.id)) {
@@ -226,15 +226,15 @@ async function accessProblems(engine: BrainEngine, roster: TeamRoster, source: s
     }
   }
   const stdioMember = (await engine.getConfig(STDIO_MEMBER_KEY))?.trim();
-  if (stdioMember) out.push({ what: 'stdio member', detail: `config ${STDIO_MEMBER_KEY} binds every local stdio session of this brain to ${stdioMember}, so the owner's own agent would read as ${stdioMember}`, remedy: `Unset it (gbrain config unset ${STDIO_MEMBER_KEY}), or use a new brain` });
-  if (await ownerReadsRestrictedOn(engine)) out.push({ what: 'owner reads', detail: 'config access.owner_reads_restricted is on, which lets the owner read pages kept to other members', remedy: 'Turn it off (gbrain config set access.owner_reads_restricted 0), or use a new brain' });
+  if (stdioMember) out.push({ what: 'stdio member', detail: `config ${STDIO_MEMBER_KEY} binds every local stdio session of this brain to ${stdioMember}, so the owner's own agent would read as ${stdioMember}`, remedy: `Unset it (tenxbrain config unset ${STDIO_MEMBER_KEY}), or use a new brain` });
+  if (await ownerReadsRestrictedOn(engine)) out.push({ what: 'owner reads', detail: 'config access.owner_reads_restricted is on, which lets the owner read pages kept to other members', remedy: 'Turn it off (tenxbrain config set access.owner_reads_restricted 0), or use a new brain' });
   out.push(...await delegationProblems(engine));
   const tokens = await engine.executeRaw<{ name: string; member_id: string | null }>('SELECT DISTINCT name, member_id FROM access_tokens WHERE revoked_at IS NULL ORDER BY name');
   for (const t of tokens) {
-    if (t.member_id === null) out.push({ what: `token ${t.name}`, detail: `live token ${t.name} is bound to no member, so it could read pages no rule keeps`, remedy: `Revoke it (gbrain auth revoke ${t.name}) or bind it to the owner (gbrain auth rescope --token ${t.name} --member ${roster.owner})` });
+    if (t.member_id === null) out.push({ what: `token ${t.name}`, detail: `live token ${t.name} is bound to no member, so it could read pages no rule keeps`, remedy: `Revoke it (tenxbrain auth revoke ${t.name}) or bind it to the owner (tenxbrain auth rescope --token ${t.name} --member ${roster.owner})` });
   }
   for (const c of await engine.executeRaw<{ client_id: string }>('SELECT client_id FROM oauth_clients WHERE deleted_at IS NULL AND member_id IS NULL ORDER BY client_id')) {
-    out.push({ what: `client ${c.client_id}`, detail: `OAuth client ${c.client_id} is bound to no member`, remedy: `Bind it to the owner (gbrain auth rescope --client ${c.client_id} --member ${roster.owner}) or remove it` });
+    out.push({ what: `client ${c.client_id}`, detail: `OAuth client ${c.client_id} is bound to no member`, remedy: `Bind it to the owner (tenxbrain auth rescope --client ${c.client_id} --member ${roster.owner}) or remove it` });
   }
   return out;
 }
@@ -243,12 +243,12 @@ async function accessProblems(engine: BrainEngine, roster: TeamRoster, source: s
 async function delegationProblems(engine: BrainEngine): Promise<FreshProblem[]> {
   const out: FreshProblem[] = [];
   for (const t of await engine.executeRaw<{ name: string }>('SELECT DISTINCT name FROM access_tokens WHERE revoked_at IS NULL AND cardinality(coalesce(may_act_for, ARRAY[]::text[])) > 0 ORDER BY name')) {
-    out.push({ what: `token ${t.name}`, detail: `live token ${t.name} may act for other people (may_act_for), so it could read their folders`, remedy: `Clear it (gbrain auth rescope --token ${t.name} --may-act-for none) or revoke it (gbrain auth revoke ${t.name})` });
+    out.push({ what: `token ${t.name}`, detail: `live token ${t.name} may act for other people (may_act_for), so it could read their folders`, remedy: `Clear it (tenxbrain auth rescope --token ${t.name} --may-act-for none) or revoke it (tenxbrain auth revoke ${t.name})` });
   }
   for (const c of await engine.executeRaw<{ client_id: string }>('SELECT client_id FROM oauth_clients WHERE deleted_at IS NULL AND cardinality(coalesce(may_act_for, ARRAY[]::text[])) > 0 ORDER BY client_id')) {
-    out.push({ what: `client ${c.client_id}`, detail: `OAuth client ${c.client_id} may act for other people (may_act_for)`, remedy: `Clear it (gbrain auth rescope --client ${c.client_id} --may-act-for none) or remove it` });
+    out.push({ what: `client ${c.client_id}`, detail: `OAuth client ${c.client_id} may act for other people (may_act_for)`, remedy: `Clear it (tenxbrain auth rescope --client ${c.client_id} --may-act-for none) or remove it` });
   }
-  if ((await engine.getConfig(STDIO_MAY_ACT_FOR_KEY))?.trim()) out.push({ what: 'stdio may_act_for', detail: `config ${STDIO_MAY_ACT_FOR_KEY} lets local stdio sessions act for other people`, remedy: `Unset it (gbrain config unset ${STDIO_MAY_ACT_FOR_KEY}), or use a new brain` });
+  if ((await engine.getConfig(STDIO_MAY_ACT_FOR_KEY))?.trim()) out.push({ what: 'stdio may_act_for', detail: `config ${STDIO_MAY_ACT_FOR_KEY} lets local stdio sessions act for other people`, remedy: `Unset it (tenxbrain config unset ${STDIO_MAY_ACT_FOR_KEY}), or use a new brain` });
   return out;
 }
 
@@ -265,10 +265,10 @@ async function plan(engine: BrainEngine, opts: TeamOpts): Promise<TeamResult> {
   const gitRoot = gitRootAbove(keyDir);
   if (gitRoot) {
     throw opError('access_serves_key_dir_in_git', `Member keys go to ${keyDir}, which is inside the git work tree at ${gitRoot}; a key there could be committed, so nothing was written.`,
-      'Point GBRAIN_HOME at a directory outside any git checkout (the default is your home directory), then run the command again.');
+      'Point TENX_HOME at a directory outside any git checkout (the default is your home directory), then run the command again.');
   }
   const [src] = await engine.executeRaw<{ id: string; local_path: string | null }>('SELECT id, local_path FROM sources WHERE id = $1 AND archived IS NOT TRUE', [source]);
-  if (!src) throw opError('unknown_source', `No live source "${source}" exists on this brain, so nothing was written.`, 'Pick an id from gbrain sources list, or leave --source out.');
+  if (!src) throw opError('unknown_source', `No live source "${source}" exists on this brain, so nothing was written.`, 'Pick an id from tenxbrain sources list, or leave --source out.');
   const view = await ownerView(engine);
   const owner = opts.owner ?? view.owner;
   if (!owner) throw usageError('The team template needs an owner, and this brain has none.', 'Name one with --owner <member id>.');
@@ -280,16 +280,16 @@ async function plan(engine: BrainEngine, opts: TeamOpts): Promise<TeamResult> {
   const groups = new Map((await listGroups(engine)).map(g => [g.id, g.members]));
   const current = await currentFolderRules(engine, source);
   const steps: TeamResult['steps'] = [
-    { id: 'owner', actions: [{ what: owner, action: view.owner === owner ? 'keep' : members.has(owner) ? 'set' : 'add', command: `gbrain access member add ${owner} && gbrain access owner set ${owner}` }] },
-    { id: 'members', actions: roster.members.map(m => ({ what: m, action: members.has(m) ? 'keep' as const : 'add' as const, command: `gbrain access member add ${m}` })) },
-    { id: 'labelled_only', actions: roster.members.map(m => ({ what: m, action: members.get(m)?.labelled_only ? 'keep' as const : 'set' as const, command: `gbrain access member labelled-only ${m} on` })) },
+    { id: 'owner', actions: [{ what: owner, action: view.owner === owner ? 'keep' : members.has(owner) ? 'set' : 'add', command: `tenxbrain access member add ${owner} && tenxbrain access owner set ${owner}` }] },
+    { id: 'members', actions: roster.members.map(m => ({ what: m, action: members.has(m) ? 'keep' as const : 'add' as const, command: `tenxbrain access member add ${m}` })) },
+    { id: 'labelled_only', actions: roster.members.map(m => ({ what: m, action: members.get(m)?.labelled_only ? 'keep' as const : 'set' as const, command: `tenxbrain access member labelled-only ${m} on` })) },
     { id: 'groups', actions: [{ id: TEAM_GROUP, members: [owner, ...roster.members] }, ...roster.groups].map(g => {
       const held = groups.get(g.id);
-      return { what: g.id, action: held && g.members.every(m => held.includes(m)) ? 'keep' as const : 'add' as const, command: `gbrain access group add ${g.id} --members ${g.members.join(',')}` };
+      return { what: g.id, action: held && g.members.every(m => held.includes(m)) ? 'keep' as const : 'add' as const, command: `tenxbrain access group add ${g.id} --members ${g.members.join(',')}` };
     }) },
     { id: 'rules', actions: rules.map(r => ({ what: r.prefix, action: current.some(c => c.id === r.id) ? 'keep' as const : 'add' as const,
-      command: `gbrain access rule add --id ${r.id} --prefix ${r.prefix} --readers ${readerArg(r.readable_by)}${srcFlag(source)}${r.readable_by.includes(`member:${owner}`) ? '' : ' --allow-without-owner'} --yes` })) },
-    { id: 'config', actions: [{ what: SERVES_KEY, action: (await engine.getConfig(SERVES_KEY))?.trim() === 'several' ? 'keep' : 'set', command: `gbrain config set ${SERVES_KEY} several` }] },
+      command: `tenxbrain access rule add --id ${r.id} --prefix ${r.prefix} --readers ${readerArg(r.readable_by)}${srcFlag(source)}${r.readable_by.includes(`member:${owner}`) ? '' : ' --allow-without-owner'} --yes` })) },
+    { id: 'config', actions: [{ what: SERVES_KEY, action: (await engine.getConfig(SERVES_KEY))?.trim() === 'several' ? 'keep' : 'set', command: `tenxbrain config set ${SERVES_KEY} several` }] },
   ];
   const keys: TeamKey[] = [];
   for (const m of opts.ownerKey ? [...roster.members, owner] : roster.members) {
@@ -300,24 +300,24 @@ async function plan(engine: BrainEngine, opts: TeamOpts): Promise<TeamResult> {
       "SELECT member_id, token_hash, scopes, source_grant, source_id, read_shared_revision, grant_revision, private_pages, private_facts, takes_holders, permissions->'takes_holders' AS held FROM access_tokens WHERE name = $1 AND revoked_at IS NULL", [name]);
     if (!token && existsSync(path)) keys.push(k('blocked', `a key file is already at ${path} but no live key is named ${name}; move or delete the file, then run this again`));
     else if (!token) keys.push(k('mint'));
-    else if (token.member_id !== m) keys.push(k('blocked', `a token named ${name} exists but is not bound to ${m}; revoke it (gbrain auth revoke ${name}), then run this again`));
-    else if (!existsSync(path)) keys.push(k('blocked', `the key ${name} exists but its file is gone, and a key is shown only once; revoke it (gbrain auth revoke ${name}) and run this again to issue a new one`));
-    else if (hashToken(readFileSync(path, 'utf8').trim()) !== token.token_hash) keys.push(k('blocked', `the file does not hold the live key ${name}; revoke it (gbrain auth revoke ${name}), delete ${path} and run this again`));
+    else if (token.member_id !== m) keys.push(k('blocked', `a token named ${name} exists but is not bound to ${m}; revoke it (tenxbrain auth revoke ${name}), then run this again`));
+    else if (!existsSync(path)) keys.push(k('blocked', `the key ${name} exists but its file is gone, and a key is shown only once; revoke it (tenxbrain auth revoke ${name}) and run this again to issue a new one`));
+    else if (hashToken(readFileSync(path, 'utf8').trim()) !== token.token_hash) keys.push(k('blocked', `the file does not hold the live key ${name}; revoke it (tenxbrain auth revoke ${name}), delete ${path} and run this again`));
     else if (token.source_grant !== 'scalar' || token.source_id !== source || !token.scopes || !sameSet(token.scopes, KEY_SCOPES) || readSharedFromColumns(token.read_shared_revision, token.grant_revision) || token.private_pages === 'granted_sources' || token.private_facts === 'granted_sources'
-      || (token.takes_holders !== null && !sameSet(token.takes_holders, ['world'])) || (token.held != null && !(Array.isArray(token.held) && sameSet(token.held as string[], ['world'])))) keys.push(k('blocked', `the key ${name} has another grant than read+write on source ${source} only; revoke it (gbrain auth revoke ${name}), delete ${path} and run this again`));
+      || (token.takes_holders !== null && !sameSet(token.takes_holders, ['world'])) || (token.held != null && !(Array.isArray(token.held) && sameSet(token.held as string[], ['world'])))) keys.push(k('blocked', `the key ${name} has another grant than read+write on source ${source} only; revoke it (tenxbrain auth revoke ${name}), delete ${path} and run this again`));
     else keys.push(k('keep'));
   }
-  steps.push({ id: 'keys', actions: keys.map(x => ({ what: x.member, action: x.action, command: `gbrain auth create ${x.token_name} --member ${x.member} --scopes ${KEY_SCOPES.join(',')} --sources ${source}`, ...(x.detail ? { detail: x.detail } : {}) })) });
+  steps.push({ id: 'keys', actions: keys.map(x => ({ what: x.member, action: x.action, command: `tenxbrain auth create ${x.token_name} --member ${x.member} --scopes ${KEY_SCOPES.join(',')} --sources ${source}`, ...(x.detail ? { detail: x.detail } : {}) })) });
 
   const reads = [
     { member: owner, reads: [memberFolder(owner), TEAM_FOLDER, ...roster.groups.map(g => groupFolder(g.name)), 'every page no rule or readable_by keeps to someone else'] },
     ...roster.members.map(m => ({ member: m, reads: [memberFolder(m), TEAM_FOLDER, ...roster.groups.filter(g => g.members.includes(m)).map(g => groupFolder(g.name)), 'pages that name it in readable_by, its own new pages included'] })),
   ];
   const next = [
-    `Serve the brain over HTTP for the team: gbrain serve --http (or publish it with gbrain mcp expose).`,
-    ...roster.members.map(m => `Give ${join(keyDir, `${m}.key`)} to ${m} privately; on their machine: GBRAIN_REMOTE_TOKEN="$(cat ${m}.key)" gbrain connect https://<your brain>/mcp --agent claude-code --install`),
-    `Check what each key reads: gbrain access check --token ${memberKeyName(roster.members[0]!)} (and gbrain access who-can-read <slug> for any page).`,
-    `Add someone later: gbrain access member add <id> --groups ${TEAM_GROUP}, gbrain access member labelled-only <id> on, gbrain access rule add --prefix people/<id>/ --readers <id>${srcFlag(source)} --allow-without-owner --yes, then gbrain auth create member-<id> --member <id> --sources ${source}.`,
+    `Serve the brain over HTTP for the team: tenxbrain serve --http (or publish it with tenxbrain mcp expose).`,
+    ...roster.members.map(m => `Give ${join(keyDir, `${m}.key`)} to ${m} privately; on their machine: TENX_REMOTE_TOKEN="$(cat ${m}.key)" tenxbrain connect https://<your brain>/mcp --agent claude-code --install`),
+    `Check what each key reads: tenxbrain access check --token ${memberKeyName(roster.members[0]!)} (and tenxbrain access who-can-read <slug> for any page).`,
+    `Add someone later: tenxbrain access member add <id> --groups ${TEAM_GROUP}, tenxbrain access member labelled-only <id> on, tenxbrain access rule add --prefix people/<id>/ --readers <id>${srcFlag(source)} --allow-without-owner --yes, then tenxbrain auth create member-<id> --member <id> --sources ${source}.`,
   ];
   return { template: TEMPLATE, applied: false, source_id: source, store: src.local_path && gitRootAbove(src.local_path) ? 'git' : 'database', roster, fresh: { ok: !problems.length, problems },
     steps, keys, key_dir: keyDir, reads, next };
@@ -337,7 +337,7 @@ export function teamPreflight(launcher: string, t: { members: string; groups?: s
   try { const doc = JSON.parse(child.stdout?.toString() ?? ''); if (doc?.template === 'team') r = doc as TeamResult; } catch { r = null; }
   if (!r) {
     const message = said.match(/"message"\s*:\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? said.trim().split('\n')[0]?.slice(0, 300) ?? 'no output';
-    return opError('invalid_params', `The team template could not check this brain (${message}); nothing was written.`, `Run ${['gbrain', ...argv.slice(1)].join(' ')} to see why.`);
+    return opError('invalid_params', `The team template could not check this brain (${message}); nothing was written.`, `Run ${['tenxbrain', ...argv.slice(1)].join(' ')} to see why.`);
   }
   if (!r.fresh.ok) return notFreshError(r);
   const blocked = r.keys.filter(k => k.action === 'blocked');
@@ -369,13 +369,13 @@ export async function teamTemplate(engine: BrainEngine, opts: TeamOpts): Promise
     if (add.length) {
       const { result: written } = await addFolderRules(engine, source, add, { apply: true, json: true });
       if (written && written.state !== 'applied' && written.state !== 'unchanged') {
-        throw opError('team_template_rules_pending', `The team rules were ${written.state}, not applied, so no member key was issued.`, `Finish with gbrain access resume --source ${source}, then run this again.`);
+        throw opError('team_template_rules_pending', `The team rules were ${written.state}, not applied, so no member key was issued.`, `Finish with tenxbrain access resume --source ${source}, then run this again.`);
       }
     }
     await engine.setConfig(SERVES_KEY, 'several');
     const applied = await appliedRules(engine, source);
     const missing = teamRules(roster).filter(r => !applied.some(x => sameRule(x, r)));
-    if (missing.length) throw opError('team_template_rules_pending', `The team rules for ${missing.map(r => r.prefix).join(', ')} are not in force yet, so no member key was issued.`, `Finish with gbrain access resume --source ${source}, then run this again.`);
+    if (missing.length) throw opError('team_template_rules_pending', `The team rules for ${missing.map(r => r.prefix).join(', ')} are not in force yet, so no member key was issued.`, `Finish with tenxbrain access resume --source ${source}, then run this again.`);
     // Fix 2 (GST-3989): one transaction that blocks page writes and every other template run re-checks the brain and issues the keys, so two runs, or a run and an import, never both pass.
     const minting = result.keys.filter(x => x.action === 'mint');
     const written: string[] = [];
@@ -389,10 +389,10 @@ export async function teamTemplate(engine: BrainEngine, opts: TeamOpts): Promise
           ...[{ id: TEAM_GROUP, members: [roster.owner, ...roster.members] }, ...roster.groups].filter(g => !sameSet(groups.get(g.id) ?? [], g.members)).map(g => ({ what: `group ${g.id}`, detail: `group ${g.id} no longer holds exactly ${g.members.join(', ')}`, remedy: '' })),
         ];
         const late = [...await contentProblems(tx), ...await accessProblems(tx, roster, source, teamRules(roster)), ...unfinished];
-        if (late.length) throw opError('team_template_not_fresh', `Pages, members, groups, rules or credentials changed while the team template ran (${late.map(p => p.detail).join('; ')}), so no member key was issued.`, 'Check who changed the brain (gbrain access who-can-read on new pages, gbrain access group list) before you run this again.');
+        if (late.length) throw opError('team_template_not_fresh', `Pages, members, groups, rules or credentials changed while the team template ran (${late.map(p => p.detail).join('; ')}), so no member key was issued.`, 'Check who changed the brain (tenxbrain access who-can-read on new pages, tenxbrain access group list) before you run this again.');
         for (const k of minting) {
           const [live] = await tx.executeRaw<{ id: string }>('SELECT id FROM access_tokens WHERE name = $1 AND revoked_at IS NULL', [k.token_name]);
-          if (live) throw opError('team_template_not_fresh', `Another run issued the key ${k.token_name} while this one ran, so this run issued no key.`, 'Run gbrain access team again to see the brain as it is now.');
+          if (live) throw opError('team_template_not_fresh', `Another run issued the key ${k.token_name} while this one ran, so this run issued no key.`, 'Run tenxbrain access team again to see the brain as it is now.');
           const minted = await mintToken(tx, k.token_name, { scopes: KEY_SCOPES, binding: { member: k.member }, sources: { kind: 'scalar', writeSource: source } });
           writeKeyFile(k.path, minted.token);
           written.push(k.path);
@@ -406,7 +406,7 @@ export async function teamTemplate(engine: BrainEngine, opts: TeamOpts): Promise
   } catch (e) { // capability-refusal-ok: the failure is reported in the result; every step is idempotent and keys come last
     const code = (e as { code?: string }).code;
     result.error = code === '23505'
-      ? { code: 'team_template_not_fresh', message: `Another run changed the brain while this one ran (${e instanceof Error ? e.message : String(e)}), so this run issued no key. Run gbrain access team again to see the brain as it is now.` }
+      ? { code: 'team_template_not_fresh', message: `Another run changed the brain while this one ran (${e instanceof Error ? e.message : String(e)}), so this run issued no key. Run tenxbrain access team again to see the brain as it is now.` }
       : { code: code ?? 'internal_error', message: e instanceof Error ? e.message : String(e) };
   }
   return result;
@@ -415,7 +415,7 @@ export async function teamTemplate(engine: BrainEngine, opts: TeamOpts): Promise
 const VERB: Record<TeamAction['action'], [string, string]> = { add: ['will add', 'added'], set: ['will set', 'set'], keep: ['keep', 'kept'], mint: ['will issue', 'issued'], blocked: ['BLOCKED', 'BLOCKED'] };
 
 export function teamLines(r: TeamResult): string[] {
-  const lines = [`Team template (source ${r.source_id}, owner ${r.roster.owner}; rules in the ${r.store === 'git' ? 'repo (.gbrain/access.yml)' : 'database (repo-less brain)'}):`];
+  const lines = [`Team template (source ${r.source_id}, owner ${r.roster.owner}; rules in the ${r.store === 'git' ? 'repo (.tenxbrain/access.yml)' : 'database (repo-less brain)'}):`];
   if (!r.fresh.ok) {
     lines.push('  NOT FRESH: the team template sets up brand-new brains only. Nothing was written.');
     for (const p of r.fresh.problems) lines.push(`    ${p.what}: ${p.detail}. ${p.remedy}.`);

@@ -6,11 +6,11 @@ import { join, resolve } from 'node:path';
 const home = homedir();
 if (!home?.trim()) throw new Error('[real-home-guard-preload] Cannot determine the home to guard.');
 const paths = [
-  '.gbrain/autopilot-run.sh',
-  '.gbrain/env',
-  '.gbrain/start-autopilot.sh',
-  'Library/LaunchAgents/com.gbrain.autopilot.plist',
-  '.config/systemd/user/gbrain-autopilot.service',
+  '.tenxbrain/autopilot-run.sh',
+  '.tenxbrain/env',
+  '.tenxbrain/start-autopilot.sh',
+  'Library/LaunchAgents/com.tenxbrain.autopilot.plist',
+  '.config/systemd/user/tenxbrain-autopilot.service',
 ].map(path => ({ label: `~/${path}`, path: join(resolve(home), path) }));
 
 function fingerprint(path: string): string {
@@ -22,8 +22,8 @@ function fingerprint(path: string): string {
   }
 }
 
-if (process.env.GBRAIN_TEST_ALLOW_REAL_HOME_WRITES === '1') {
-  console.error('[real-home-guard-preload] DISARMED by GBRAIN_TEST_ALLOW_REAL_HOME_WRITES=1. Use only for a deliberate one-shot install test.');
+if (process.env.TENX_TEST_ALLOW_REAL_HOME_WRITES === '1') {
+  console.error('[real-home-guard-preload] DISARMED by TENX_TEST_ALLOW_REAL_HOME_WRITES=1. Use only for a deliberate one-shot install test.');
 } else {
   const baseline = new Map(paths.map(({ path }) => [path, fingerprint(path)]));
   const check = (when: string): void => {
@@ -38,7 +38,7 @@ if (process.env.GBRAIN_TEST_ALLOW_REAL_HOME_WRITES === '1') {
     if (!changes.length) return;
     throw new Error(
       `[real-home-guard-preload] Install files changed ${when}: ${changes.join('; ')}. ` +
-      'Set GBRAIN_HOME and HOME to scratch directories; never delete the isolation override. ' +
+      'Set TENX_HOME and HOME to scratch directories; never delete the isolation override. ' +
       'Another test process or an operator command can also cause this warning. ' +
       'Reinstall autopilot to regenerate service files. Reinstall never rewrites an existing env file; restore that file from a backup or re-enter its configuration.',
     );

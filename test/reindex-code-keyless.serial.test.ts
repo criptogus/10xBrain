@@ -1,6 +1,6 @@
 /**
  * A brain set up keyless (`init --no-embedding`) has no embedding model, so
- * `gbrain reindex-code` used to stop on "This brain has no explicit embedding
+ * `tenxbrain reindex-code` used to stop on "This brain has no explicit embedding
  * model" and every caller that runs it after a code sync (a sync orchestrator
  * pinning the checkout afterwards) failed with it. On such a brain the rebuild
  * is the free text-and-symbol one (--no-embed); a brain with embeddings on

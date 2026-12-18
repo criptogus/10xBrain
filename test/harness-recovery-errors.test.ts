@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import express from 'express';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { clientSetup, inspectOAuthClient, recoverClientSetup } from '../src/core/harness/client-setup.ts';
 import { retainCredentialDelivery } from '../src/core/harness/delivery.ts';
@@ -22,11 +22,11 @@ beforeAll(async () => {
 afterAll(async () => { await engine?.disconnect(); });
 
 test('post-lock credential lookup outages remain retryable instead of suggesting secret rotation', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-recovery-error-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-error-'));
   try {
-    await withEnv({ GBRAIN_HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root }, async () => {
       const endpoint = 'https://brain.example/mcp';
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
       const client = await provider.registerClientManual('recovery-error-example',
         ['authorization_code', 'refresh_token'], 'read', ['https://client.example/callback'],
         'default', undefined, 'client_secret_post', undefined, {});

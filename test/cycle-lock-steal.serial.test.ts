@@ -10,7 +10,7 @@
  *      durable, persisted-and-resumable),
  *   4. leave the successor's lock row intact (release is fenced).
  *
- * Serial: mutates GBRAIN_HOME + GBRAIN_CYCLE_LOCK_REFRESH_MS.
+ * Serial: mutates TENX_HOME + TENX_CYCLE_LOCK_REFRESH_MS.
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -21,19 +21,19 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { runCycle } from '../src/core/cycle.ts';
 
 let engine: PGLiteEngine;
-let gbrainHome: string;
+let tenxbrainHome: string;
 let brainDir: string;
-const PRIOR_HOME = process.env.GBRAIN_HOME;
-const PRIOR_REFRESH = process.env.GBRAIN_CYCLE_LOCK_REFRESH_MS;
+const PRIOR_HOME = process.env.TENX_HOME;
+const PRIOR_REFRESH = process.env.TENX_CYCLE_LOCK_REFRESH_MS;
 
 beforeAll(async () => {
-  // GBRAIN_HOME isolation so the PGLite file lock doesn't touch the real
-  // ~/.gbrain/cycle.lock (same pattern as cycle-pglite-lock-ordering).
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-steal-home-'));
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-steal-brain-'));
-  process.env.GBRAIN_HOME = gbrainHome;
+  // TENX_HOME isolation so the PGLite file lock doesn't touch the real
+  // ~/.tenxbrain/cycle.lock (same pattern as cycle-pglite-lock-ordering).
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-steal-home-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-steal-brain-'));
+  process.env.TENX_HOME = tenxbrainHome;
   // Deterministic fast refresher: 20ms tick against the 200ms in-test sleep.
-  process.env.GBRAIN_CYCLE_LOCK_REFRESH_MS = '20';
+  process.env.TENX_CYCLE_LOCK_REFRESH_MS = '20';
   engine = new PGLiteEngine();
   await engine.connect({ database_url: '' });
   await engine.initSchema();
@@ -41,14 +41,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await engine.disconnect();
-  if (PRIOR_HOME === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = PRIOR_HOME;
-  if (PRIOR_REFRESH === undefined) delete process.env.GBRAIN_CYCLE_LOCK_REFRESH_MS; else process.env.GBRAIN_CYCLE_LOCK_REFRESH_MS = PRIOR_REFRESH;
-  rmSync(gbrainHome, { recursive: true, force: true });
+  if (PRIOR_HOME === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = PRIOR_HOME;
+  if (PRIOR_REFRESH === undefined) delete process.env.TENX_CYCLE_LOCK_REFRESH_MS; else process.env.TENX_CYCLE_LOCK_REFRESH_MS = PRIOR_REFRESH;
+  rmSync(tenxbrainHome, { recursive: true, force: true });
   rmSync(brainDir, { recursive: true, force: true });
 });
 
 test('mid-run steal → structured partial report, no further phases, successor row intact', async () => {
-  const lockId = 'gbrain-cycle:stealtest';
+  const lockId = 'tenxbrain-cycle:stealtest';
   let stole = false;
 
   const report = await runCycle(engine, {
@@ -62,7 +62,7 @@ test('mid-run steal → structured partial report, no further phases, successor 
       // Since v152 every acquisition mints a fresh acquisition_token and
       // that token IS the fence (#6028); acquired_at moves with it.
       await engine.executeRaw(
-        `UPDATE gbrain_cycle_locks
+        `UPDATE tenxbrain_cycle_locks
             SET acquisition_token = gen_random_uuid(),
                 acquired_at = acquired_at + INTERVAL '1 millisecond',
                 ttl_expires_at = NOW() + INTERVAL '5 minutes',
@@ -85,12 +85,12 @@ test('mid-run steal → structured partial report, no further phases, successor 
 
   // The fenced release must NOT have deleted the successor's row.
   const rows = await engine.executeRaw<{ id: string }>(
-    `SELECT id FROM gbrain_cycle_locks WHERE id = $1`,
+    `SELECT id FROM tenxbrain_cycle_locks WHERE id = $1`,
     [lockId],
   );
   expect(rows.length).toBe(1);
   // Cleanup for other suites.
-  await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id = $1`, [lockId]);
+  await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id = $1`, [lockId]);
 });
 
 test('steal-free cycle still completes and releases normally (regression guard)', async () => {
@@ -103,8 +103,8 @@ test('steal-free cycle still completes and releases normally (regression guard)'
   expect(report.reason).not.toBe('lock_stolen');
   expect(report.phases.map(p => p.phase)).toEqual(['lint', 'backlinks']);
   const rows = await engine.executeRaw<{ id: string }>(
-    `SELECT id FROM gbrain_cycle_locks WHERE id = $1`,
-    ['gbrain-cycle:stealtest2'],
+    `SELECT id FROM tenxbrain_cycle_locks WHERE id = $1`,
+    ['tenxbrain-cycle:stealtest2'],
   );
   expect(rows.length).toBe(0);
 });
@@ -114,7 +114,7 @@ test("source '__all__' on a lock-free phase selection does not throw (regression
   // source-id validation (source-id.ts) so it can never leak into lock ids.
   // A lock-free selection acquires no lock at all, so runCycle must never
   // evaluate cycleLockIdFor(opts.sourceId) for it — an unconditional
-  // evaluation crashed `gbrain dream --phase orphans --source __all__` with
+  // evaluation crashed `tenxbrain dream --phase orphans --source __all__` with
   // an uncaught `Invalid source_id`.
   const report = await runCycle(engine, {
     brainDir,

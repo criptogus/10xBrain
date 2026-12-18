@@ -25,7 +25,7 @@ import { isolatedSharedSkillsEngine } from './shared-skills-engine.ts';
 import { persistencePostgresTemplate } from './persistence-postgres.ts';
 import { withEnv } from './with-env.ts';
 
-export const HOOK = '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n';
+export const HOOK = '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n';
 
 export function git(root: string, ...args: string[]): string {
   const result = Bun.spawnSync(['git', '-C', root, ...args]);
@@ -97,7 +97,7 @@ export function createGitCoalescingFixture(tag: string) {
   // git processes, and under CPU contention process startup dominated every test that made one.
   let repoTemplates: string | undefined;
   function repoTemplate(name: string): string {
-    repoTemplates ??= realpathSync.native(mkdtempSync(join(tmpdir(), `gbrain-coalesce-${tag}-repos-`)));
+    repoTemplates ??= realpathSync.native(mkdtempSync(join(tmpdir(), `tenxbrain-coalesce-${tag}-repos-`)));
     const root = join(repoTemplates, name), remote = join(repoTemplates, `${name}.git`);
     if (existsSync(remote)) return repoTemplates;
     mkdirSync(root); mkdirSync(remote);
@@ -136,11 +136,11 @@ export function createGitCoalescingFixture(tag: string) {
   let pgTemplate: ReturnType<typeof persistencePostgresTemplate> | undefined;
 
   async function withBrain(kind: 'pglite' | 'postgres', run: (b: CoalescingBrain) => Promise<void>) {
-    const home = realpathSync.native(mkdtempSync(join(tmpdir(), `gbrain-coalesce-${tag}-`)));
+    const home = realpathSync.native(mkdtempSync(join(tmpdir(), `tenxbrain-coalesce-${tag}-`)));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = kind === 'postgres'
-          ? await (pgTemplate ??= persistencePostgresTemplate(process.env.GBRAIN_TEST_COALESCE_PG!)).then(template => template.clone())
+          ? await (pgTemplate ??= persistencePostgresTemplate(process.env.TENX_TEST_COALESCE_PG!)).then(template => template.clone())
           : await isolatedSharedSkillsEngine();
         try {
           const ctx = (source: string) => ({ engine, config: { engine: engine.kind, embedding_disabled: true }, sourceId: source,

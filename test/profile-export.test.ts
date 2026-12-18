@@ -1,11 +1,11 @@
 /**
- * Lane 3 P3: `gbrain profile export` on repo-less keyless PGLite (no git, no embedding provider: a transport that fails
+ * Lane 3 P3: `tenxbrain profile export` on repo-less keyless PGLite (no git, no embedding provider: a transport that fails
  * on any call is installed, so a model call fails the test).
  *
  * 1. Protects: only world-visible facts leave by default and private ones only with --include-private and a warning;
  *    the three formats; a Muse block replaces only the previous block, keeps the user's own lines and carries the
  *    standing line; a damaged destination is refused and left byte-for-byte as it was; an export read back by
- *    `profile import` skips GBrain's own block, and an import refuses a damaged block; a claim that mentions the marker
+ *    `profile import` skips TenxBrain's own block, and an import refuses a damaged block; a claim that mentions the marker
  *    text stays a bullet; --into merges the file as it is after the profile read and writes through a symlink.
  * 2. Fails when: a private fact is exported by default; a member's export carries the owner's profile; --into rewrites
  *    lines outside the block or a refused file.
@@ -21,7 +21,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
 import { __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -85,7 +85,7 @@ describe('renderers', () => {
     expect(text.format).toBe('memory-text');
     expect(text.items.map(i => [i.fact, i.valid_from])).toEqual([['Allergic to peanuts', '2026-11-01'], ['Eats vegetarian', '2026-11-01'], ['10 US', '2026-10-02'], ['Prefers window seats', '2026-11-01']]);
     const block = renderMuseBlock(all);
-    expect(block.split('\n')[0]).toMatch(/^<!-- gbrain:profile begin rev=[0-9a-f]{12} -->$/);
+    expect(block.split('\n')[0]).toMatch(/^<!-- tenxbrain:profile begin rev=[0-9a-f]{12} -->$/);
     expect(block).toContain(`- ${MUSE_STANDING_LINE}`);
     expect(renderMuseBlock(all)).toBe(block);
     const inner = block.split('\n').slice(1, -1).join('\n');
@@ -93,11 +93,11 @@ describe('renderers', () => {
       .toEqual([['Allergic to peanuts', 'allergy'], ['Eats vegetarian', 'diet'], ['shoe: 10 US', 'size.shoe'], ['Prefers window seats', 'other']]);
   });
 
-  test('an import of a Memory.md holding GBrain\'s block skips the block and keeps the user\'s own lines', () => {
+  test('an import of a Memory.md holding TenxBrain\'s block skips the block and keeps the user\'s own lines', () => {
     const file = mergeMuseBlock('# Memory\n\n## Food\n- Likes ramen\n', renderMuseBlock(selectFacts(BLOCK, true).facts)) + '- Drinks oat milk\n';
     const plan = planImport(file, 'auto');
     expect(plan.items.map(i => [i.fact, i.facet])).toEqual([['Likes ramen', 'diet'], ['Drinks oat milk', 'diet']]);
-    expect(plan.dropped).toEqual([{ line: 6, reason: expect.stringMatching(/^GBrain's own exported block/) }]);
+    expect(plan.dropped).toEqual([{ line: 6, reason: expect.stringMatching(/^TenxBrain's own exported block/) }]);
   });
 
   test('the block replaces only the previous block; damaged markers are refused', () => {
@@ -110,14 +110,14 @@ describe('renderers', () => {
     expect(mergeMuseBlock(edited, next)).toBe(`# Memory\n- mine one\n\n${next}\n- mine two\n`);
     const bad = (text: string) => { try { mergeMuseBlock(text, block); } catch (e) { return (e as R).code; } return 'accepted'; };
     expect(bad(first + block)).toBe('invalid_params');
-    expect(bad('<!-- gbrain:profile end -->\n' + block)).toBe('invalid_params');
+    expect(bad('<!-- tenxbrain:profile end -->\n' + block)).toBe('invalid_params');
     expect(bad(block.split('\n').slice(0, -1).join('\n'))).toBe('invalid_params');
-    expect(bad('<!-- gbrain:profile begin -->\n- x\n<!-- gbrain:profile end -->')).toBe('invalid_params');
-    expect(bad('<!-- gbrain:profile end -->\n- x\n<!-- gbrain:profile begin rev=000000000000 -->')).toBe('invalid_params');
+    expect(bad('<!-- tenxbrain:profile begin -->\n- x\n<!-- tenxbrain:profile end -->')).toBe('invalid_params');
+    expect(bad('<!-- tenxbrain:profile end -->\n- x\n<!-- tenxbrain:profile begin rev=000000000000 -->')).toBe('invalid_params');
   });
 
   test('a claim that mentions the marker text is a bullet, not a marker, on export and on import', () => {
-    const block = renderMuseBlock([fact({ claim: 'Keeps notes on gbrain:profile end markers' }), fact({ claim: 'Eats vegan', fact_id: '2' })]);
+    const block = renderMuseBlock([fact({ claim: 'Keeps notes on tenxbrain:profile end markers' }), fact({ claim: 'Eats vegan', fact_id: '2' })]);
     const file = mergeMuseBlock('# Memory\n- mine one\n', block);
     expect(mergeMuseBlock(file, block)).toBe(file);
     expect(planImport(file + '- mine two\n', 'muse-memory').items.map(i => i.fact)).toEqual(['mine one', 'mine two']);
@@ -139,7 +139,7 @@ describe('renderers', () => {
     expect(renderMarkdown(BLOCK, [outside])).toContain('- Likes jazz (from an outside source, not confirmed by you)');
   });
 
-  test('the GBrain block leaves the heading the user\'s later bullets sit under as it was', () => {
+  test('the TenxBrain block leaves the heading the user\'s later bullets sit under as it was', () => {
     const file = mergeMuseBlock('# Memory\n\n## Diet\n- Vegetarian\n', renderMuseBlock([fact({})])) + '- No dairy\n';
     expect(planImport(file, 'muse-memory').items.map(i => [i.fact, i.facet])).toEqual([['Vegetarian', 'diet'], ['No dairy', 'diet']]);
     const dated = mergeMuseBlock('[2026-01-01] - Likes tea\n', renderMuseBlock([fact({})])) + '[2026-01-02] - Likes coffee\n';
@@ -149,10 +149,10 @@ describe('renderers', () => {
   });
 
   test('marker lines inside a fenced code block are an example, not the block', () => {
-    const example = '# Notes\n```markdown\n<!-- gbrain:profile begin rev=000000000000 -->\n- example\n<!-- gbrain:profile end -->\n```\n- mine\n';
+    const example = '# Notes\n```markdown\n<!-- tenxbrain:profile begin rev=000000000000 -->\n- example\n<!-- tenxbrain:profile end -->\n```\n- mine\n';
     const block = renderMuseBlock([fact({})]);
     expect(mergeMuseBlock(example, block)).toBe(example.replace(/\n$/, '') + '\n\n' + block + '\n');
-    expect(planImport(example, 'muse-memory').dropped.filter(d => d.reason.startsWith("GBrain's own"))).toEqual([]);
+    expect(planImport(example, 'muse-memory').dropped.filter(d => d.reason.startsWith("TenxBrain's own"))).toEqual([]);
   });
 
   test('facts the credential cannot read and facts cut at the read limit are named, never dropped silently', async () => {
@@ -164,8 +164,8 @@ describe('renderers', () => {
     expect(out.err).toContain(`cut at ${PROFILE_CLAIM_CAP}`);
   });
 
-  test('an import refuses a file whose GBrain block has no end, instead of skipping the lines after it', () => {
-    const refused = (() => { try { planImport('<!-- gbrain:profile begin rev=000000000000 -->\n- Likes tea\n', 'muse-memory'); } catch (e) { return e as R; } return null; })();
+  test('an import refuses a file whose TenxBrain block has no end, instead of skipping the lines after it', () => {
+    const refused = (() => { try { planImport('<!-- tenxbrain:profile begin rev=000000000000 -->\n- Likes tea\n', 'muse-memory'); } catch (e) { return e as R; } return null; })();
     expect(refused).toMatchObject({ code: 'invalid_params', message: expect.stringContaining('nothing was previewed') });
   });
 
@@ -181,7 +181,7 @@ describe('local export on a single-user keyless brain', () => {
   let home: string;
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-profile-export-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-export-'));
     const remember = localCall(engine);
     await remember('remember', { fact: 'Eats vegetarian canaryexportdiet', facet: 'diet', visibility: 'world', provenance: 'told me' });
     await remember('remember', { fact: 'Allergic to peanuts canaryexportallergy', facet: 'allergy', provenance: 'told me' });
@@ -196,7 +196,7 @@ describe('local export on a single-user keyless brain', () => {
     const all = await exportCli(['--format', 'markdown', '--include-private', '--json'], localCall(engine));
     expect(all.json).toMatchObject({ format: 'markdown', profile: 'memory/owner', exported: 2, private_included: 1, private_left_out: 0 });
     expect(all.json!.text).toContain('canaryexportallergy');
-    expect(all.err).toContain("outside gbrain's access control");
+    expect(all.err).toContain("outside tenxbrain's access control");
   }, 60_000);
 
   test('--into keeps the user\'s lines and mode, replaces the block, and leaves a damaged file untouched', async () => {
@@ -205,7 +205,7 @@ describe('local export on a single-user keyless brain', () => {
     const first = await exportCli(['--format', 'muse-memory', '--into', file, '--json'], localCall(engine));
     expect(first.json).toMatchObject({ exported: 1, into: file });
     const once = readFileSync(file, 'utf8');
-    expect(once.startsWith('# Memory\n- Likes ramen\n\n<!-- gbrain:profile begin rev=')).toBe(true);
+    expect(once.startsWith('# Memory\n- Likes ramen\n\n<!-- tenxbrain:profile begin rev=')).toBe(true);
     expect(once).toContain('canaryexportdiet');
     expect(statSync(file).mode & 0o777).toBe(0o640);
     writeFileSync(file, once + '- Drinks oat milk\n');
@@ -227,7 +227,7 @@ describe('local export on a single-user keyless brain', () => {
     await exportCli(['--format', 'muse-memory', '--into', link], call);
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
     const text = readFileSync(target, 'utf8');
-    expect(text.startsWith('# Memory\n- Written during the read\n\n<!-- gbrain:profile begin rev=')).toBe(true);
+    expect(text.startsWith('# Memory\n- Written during the read\n\n<!-- tenxbrain:profile begin rev=')).toBe(true);
   }, 60_000);
 
   test('--into a symlink whose target does not exist yet creates the target and keeps the link', async () => {
@@ -236,7 +236,7 @@ describe('local export on a single-user keyless brain', () => {
     symlinkSync(target, link);
     await exportCli(['--format', 'muse-memory', '--into', link], localCall(engine));
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
-    expect(readFileSync(target, 'utf8')).toContain('<!-- gbrain:profile begin rev=');
+    expect(readFileSync(target, 'utf8')).toContain('<!-- tenxbrain:profile begin rev=');
     expect(readdirSync(home).filter(n => n.endsWith('.tmp'))).toEqual([]);
   }, 60_000);
 
@@ -246,7 +246,7 @@ describe('local export on a single-user keyless brain', () => {
     symlinkSync(join(home, 'chain-b.md'), join(home, 'chain-a.md'));
     await exportCli(['--format', 'muse-memory', '--into', join(home, 'chain-a.md')], localCall(engine));
     expect(lstatSync(join(home, 'chain-b.md')).isSymbolicLink()).toBe(true);
-    expect(readFileSync(target, 'utf8')).toContain('<!-- gbrain:profile begin rev=');
+    expect(readFileSync(target, 'utf8')).toContain('<!-- tenxbrain:profile begin rev=');
     symlinkSync(join(home, 'loop-b.md'), join(home, 'loop-a.md'));
     symlinkSync(join(home, 'loop-a.md'), join(home, 'loop-b.md'));
     const refused = await refusal(() => exportCli(['--format', 'muse-memory', '--into', join(home, 'loop-a.md')], localCall(engine)));
@@ -269,7 +269,7 @@ describe('local export on a single-user keyless brain', () => {
     symlinkSync(real, join(home, 'muse-link'));
     symlinkSync('../shared/Memory.md', join(real, 'Memory.md'));
     await exportCli(['--format', 'muse-memory', '--into', join(home, 'muse-link', 'Memory.md')], localCall(engine));
-    expect(readFileSync(join(home, 'real-dir', 'shared', 'Memory.md'), 'utf8')).toContain('<!-- gbrain:profile begin rev=');
+    expect(readFileSync(join(home, 'real-dir', 'shared', 'Memory.md'), 'utf8')).toContain('<!-- tenxbrain:profile begin rev=');
     expect(existsSync(join(home, 'shared'))).toBe(false);
     symlinkSync(join(home, 'dir-loop-b'), join(home, 'dir-loop-a'));
     symlinkSync(join(home, 'dir-loop-a'), join(home, 'dir-loop-b'));
@@ -290,7 +290,7 @@ describe('local export on a single-user keyless brain', () => {
 describe('a member exports only its own profile (remote callers, repo-less)', () => {
   let engine: BrainEngine;
   const tokens: Record<string, string> = {};
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const remote = (who: string): ImportCall => async (tool, params) => {
     const out = await dispatchToolCall(engine, tool, params, { remote: true, transport: 'http', sourceId: 'default',
       auth: await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo });

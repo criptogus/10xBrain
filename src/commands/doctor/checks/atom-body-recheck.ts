@@ -1,6 +1,6 @@
 /**
  * #6825: the atoms atom_provenance_drift reads (ATOM_PROVENANCE_CTE) and the re-check that clears the drift of atoms
- * whose source page changed only in metadata or a gbrain-managed fence (unchangedBodyAtoms). Inline pages only.
+ * whose source page changed only in metadata or a tenxbrain-managed fence (unchangedBodyAtoms). Inline pages only.
  */
 import type { BrainEngine } from '../../../core/engine.ts';
 import { contentHash } from '../../../core/utils.ts';
@@ -37,7 +37,7 @@ const BODY_RECHECK_VERSIONS = 20;
 
 /**
  * #6825: drifted atoms of a live inline page whose prose did not change. An atom's source_hash names the page edition
- * it was extracted from; when one of the page's recent versions hashes to it and its body without the gbrain-managed
+ * it was extracted from; when one of the page's recent versions hashes to it and its body without the tenxbrain-managed
  * facts and takes sections (stripFenceSections, the narrative concept synthesis compares) equals the page's, the move
  * was a metadata or fence write, not an edit of what the atom summarises. An edition no version still holds, and a
  * segmented page, keep their drift verdict.

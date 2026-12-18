@@ -1,5 +1,5 @@
 /**
- * `gbrain schema active [--source <id>] [--json]` (#6090): report the pack the
+ * `tenxbrain schema active [--source <id>] [--json]` (#6090): report the pack the
  * engine would use, resolved through the same tier chain as the engine
  * (`engineSchemaInput`), including the tier-3 per-source override. An unknown
  * source is refused (`unknown_source`); an unreadable database is a degraded
@@ -43,9 +43,9 @@ export async function runSchemaActive(opts: { json: boolean; sourceId?: string }
   if (db.state === 'read' && !db.sourceKnown) {
     process.exit(writeCliRefusal(opError('unknown_source',
       `Source "${sourceId}" is not registered on this brain (or is archived), so no per-source pack applies to it.`,
-      'Run `gbrain sources list --json` for the registered source ids, then pass one with --source.', {
+      'Run `tenxbrain sources list --json` for the registered source ids, then pass one with --source.', {
         docs: DOCS,
-        fix: { argv: ['gbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+        fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
           why: 'Lists the registered source ids that schema active --source accepts.' },
       }), 'schema', { json }));
   }
@@ -56,9 +56,9 @@ export async function runSchemaActive(opts: { json: boolean; sourceId?: string }
     if (!(e instanceof UnknownPackError)) throw e;
     return process.exit(writeCliRefusal(opError('invalid_params',
       `The configured schema pack "${e.name_}" (from ${resolution.source}) is not installed.`,
-      'Run `gbrain schema list` for the installed packs, then set schema_pack to one of them where it was configured, or clear that setting.', {
+      'Run `tenxbrain schema list` for the installed packs, then set schema_pack to one of them where it was configured, or clear that setting.', {
         docs: DOCS,
-        fix: { argv: ['gbrain', 'schema', 'list'], consent: [], actor: 'agent', requires_exclusive: false,
+        fix: { argv: ['tenxbrain', 'schema', 'list'], consent: [], actor: 'agent', requires_exclusive: false,
           why: 'Lists the installed schema packs, so the configured name can be corrected.' },
       }), 'schema', { json }));
   });
@@ -80,14 +80,14 @@ export async function runSchemaActive(opts: { json: boolean; sourceId?: string }
     const why = `The brain database could not be read (${db.error}), so the database-plane tiers (brain-wide schema_pack and per-source overrides) were skipped; the pack shown comes from env/config.json only and may not be what the engine uses.`;
     if (json) {
       process.exit(writeCliRefusal(opError('database_error', 'database unreadable: showing the env/config.json resolution only.',
-        'Run `gbrain doctor --json` to diagnose the database, then rerun `gbrain schema active --json`.', {
+        'Run `tenxbrain doctor --json` to diagnose the database, then rerun `tenxbrain schema active --json`.', {
           why, docs: DOCS,
-          fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+          fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
             why: 'Reports why the brain database is unreadable and names the repair.',
-            verify: { argv: ['gbrain', 'schema', 'active', '--json'] } },
+            verify: { argv: ['tenxbrain', 'schema', 'active', '--json'] } },
         }), 'schema', { json, legacy: { ...result, degraded: true } }));
     }
-    console.error(`Degraded: database unreadable (${db.error}); showing the env/config.json resolution only. Run: gbrain doctor --json`);
+    console.error(`Degraded: database unreadable (${db.error}); showing the env/config.json resolution only. Run: tenxbrain doctor --json`);
   }
 
   if (json) { console.log(JSON.stringify(result, null, 2)); return; }

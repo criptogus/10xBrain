@@ -62,7 +62,7 @@ describe('sync.exclude config reaches non-CLI callers', () => {
     await engine.initSchema();
     await runSources(engine, ['add', SOURCE_ID, '--no-federated']);
 
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-excl-cfg-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-excl-cfg-'));
     execSync('git init', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });
@@ -175,7 +175,7 @@ describe('sync.exclude config is honored on the very first sync (full-walk path)
     await fsEngine.initSchema();
     await runSources(fsEngine, ['add', FS_SOURCE_ID, '--no-federated']);
 
-    fsRepoPath = mkdtempSync(join(tmpdir(), 'gbrain-excl-first-'));
+    fsRepoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-excl-first-'));
     execSync('git init', { cwd: fsRepoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: fsRepoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: fsRepoPath, stdio: 'pipe' });
@@ -255,7 +255,7 @@ describe('sync.exclude — multi-pattern value, conservative posture, getConfig 
     await mpEngine.initSchema();
     await runSources(mpEngine, ['add', MP_SOURCE_ID, '--no-federated']);
 
-    mpRepoPath = mkdtempSync(join(tmpdir(), 'gbrain-excl-multi-'));
+    mpRepoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-excl-multi-'));
     execSync('git init', { cwd: mpRepoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: mpRepoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: mpRepoPath, stdio: 'pipe' });

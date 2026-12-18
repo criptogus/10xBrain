@@ -5,8 +5,8 @@
  * fires. With the vendored `cancelAndDiscard()` the transaction's abort listener sends the fenced statement's
  * CancelRequest before discarding, so the backend stops while the blocking lock is still held.
  *
- * Protects, on direct Postgres (`DATABASE_URL`) and through transaction-mode PgBouncer (`GBRAIN_PGBOUNCER_URL` +
- * `GBRAIN_PGBOUNCER_DIRECT_URL`, the CI fixture): the aborted transaction rejects with `AbortError` well inside the
+ * Protects, on direct Postgres (`DATABASE_URL`) and through transaction-mode PgBouncer (`TENX_PGBOUNCER_URL` +
+ * `TENX_PGBOUNCER_DIRECT_URL`, the CI fixture): the aborted transaction rejects with `AbortError` well inside the
  * statement timeout; an observer connection sees no backend still running the blocked statement BEFORE the lock holder
  * lets go; after the holder commits, neither the blocked UPDATE nor the transaction's earlier INSERT is applied (the
  * late statement never commits); the engine serves the next caller. Fails on master: the abort only discards, the
@@ -19,10 +19,10 @@ import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 
 const directUrl = process.env.DATABASE_URL;
-const pooled = process.env.GBRAIN_PGBOUNCER_URL;
-const pooledDirect = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
+const pooled = process.env.TENX_PGBOUNCER_URL;
+const pooledDirect = process.env.TENX_PGBOUNCER_DIRECT_URL;
 const pooledAvailable = Boolean(pooled && pooledDirect);
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && !pooledAvailable) throw new Error('The transaction-cancel pooled arm requires the configured CI PgBouncer fixture.');
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && !pooledAvailable) throw new Error('The transaction-cancel pooled arm requires the configured CI PgBouncer fixture.');
 
 const MARK = `w18b_6598_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
 
@@ -135,7 +135,7 @@ describe.skipIf(!pooledAvailable)('aborted transaction cancels its lock-blocked 
   let database: string;
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(pooledDirect!);
-    database = `gbrain_test_tx_cancel_${randomUUID().replaceAll('-', '')}`;
+    database = `tenxbrain_test_tx_cancel_${randomUUID().replaceAll('-', '')}`;
     admin = postgres(pooledDirect!, { max: 1, prepare: false, onnotice: () => {} });
     await admin.unsafe(`CREATE DATABASE ${database}`);
     const engineUrl = new URL(pooled!);

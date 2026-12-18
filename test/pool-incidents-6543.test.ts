@@ -30,7 +30,7 @@ afterEach(() => {
 describe('warn lines', () => {
   test('pg_connection_stuck says reason=age with the statement budget when bytes kept arriving, reason=idle otherwise', () => {
     const age = formatStuckConnectionWarning('read', { age_ms: 8_012.4, queued: 0, statement: "SELECT g, repeat('x', 9000) FROM generate_series(1, 8) g", reason: 'age', budget_ms: 3000 });
-    expect(age).toContain('[gbrain] warn code=pg_connection_stuck pool=read age_ms=8012 queued=0 sql=SELECT_generate_series reason=age budget_ms=3000');
+    expect(age).toContain('[tenxbrain] warn code=pg_connection_stuck pool=read age_ms=8012 queued=0 sql=SELECT_generate_series reason=age budget_ms=3000');
     expect(age).toContain('kept receiving data past its in-flight budget');
     expect(age).not.toContain('repeat(');
     const idle = formatStuckConnectionWarning('direct', { age_ms: 5000, queued: 1, statement: 'SELECT pg_sleep(5)', reason: 'idle', budget_ms: 4000 });
@@ -41,7 +41,7 @@ describe('warn lines', () => {
 
   test('pg_connection_recovery_failed names the pool, connection, cause and a safe error code only', () => {
     const line = formatRecoveryFailedWarning('read', { connection: 3, cause: 'stuck', code: 'ECONNREFUSED' });
-    expect(line).toContain('[gbrain] warn code=pg_connection_recovery_failed pool=read connection=3 cause=stuck error=ECONNREFUSED');
+    expect(line).toContain('[tenxbrain] warn code=pg_connection_recovery_failed pool=read connection=3 cause=stuck error=ECONNREFUSED');
     expect(line).toContain('docs=docs/ENGINES.md#pg-connection-recovery-failed');
     expect(formatRecoveryFailedWarning('direct', { connection: 1, cause: 'closed', code: 'password for postgres://u:p@h' })).toContain('error=CONNECTION_ERROR');
   });
@@ -49,7 +49,7 @@ describe('warn lines', () => {
 
 describe('PoolIncidentCounter recovery counters and the audit sink', () => {
   test('driver hooks count recovered and recovery_failed; serve writes stuck, desync and recovery events to the audit', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: tmpDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: tmpDir }, async () => {
       const warn = spyOn(console, 'warn').mockImplementation(() => {});
       try {
         setPoolIncidentAudit((kind, detail) => logPoolRecovery(kind, undefined, detail));
@@ -86,7 +86,7 @@ describe('PoolIncidentCounter recovery counters and the audit sink', () => {
   });
 
   test('without a sink (CLI processes) nothing is written to the audit', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: tmpDir }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: tmpDir }, async () => {
       const warn = spyOn(console, 'warn').mockImplementation(() => {});
       try {
         new PoolIncidentCounter().hooks('direct').onstuck({ age_ms: 4000, queued: 0, statement: 'SELECT 1', reason: 'idle', budget_ms: 3000 });

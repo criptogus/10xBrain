@@ -9,7 +9,7 @@
  *    400-token cap), catalog sources and their bounds, catalog-name
  *    confinement, leases, freshness tiers and the error codes.
  * 2. Fails when: any of those rules drifts.
- * 3. Every test runs on a scratch GBRAIN_HOME with no brain, no database and
+ * 3. Every test runs on a scratch TENX_HOME with no brain, no database and
  *    no git repository: the repo-less, brainless install shape.
  * 4. Seams: ResolveOptions.home/now/env/sessionTokenBudget/deadlineMs and
  *    buildSkillIndex's opts.now (used once to interleave a remove).
@@ -28,7 +28,7 @@ import { commitSessionAsync, gcSkillSessions } from '@gskills/core/resolver';
 import { sessionGcSettled } from '@gskills/core/testing';
 import { CJK_SLUG_CHARS } from '../src/core/cjk.ts';
 import { dirFingerprintSlice, fingerprintChanged } from '../src/core/skills/resolver/catalog-files.ts';
-import { gbrainBundledSource, gbrainRuntime } from '../src/core/skills/resolver/host.ts';
+import { tenxbrainBundledSource, tenxbrainRuntime } from '../src/core/skills/resolver/host.ts';
 import { catalogFile } from '../src/core/skills/resolver/paths.ts';
 import { createHash } from 'node:crypto';
 import { BODY_CAP_BYTES, parseReferenceDoc, parseSkillDoc } from '../src/core/skills/resolver/frontmatter.ts';
@@ -72,7 +72,7 @@ const maxIdf = (n: number) => Math.log(1 + (n - 1 + 0.5) / 1.5);
 const CJK_RE = new RegExp(`[${CJK_SLUG_CHARS}]`, 'g');
 const estimateTokens = (s: string) => { if (!s) return 0; const cjk = s.match(CJK_RE)?.length ?? 0; return cjk + Math.ceil((s.length - cjk) / 4); };
 const sessionKey = (scope: 'on' | 'shadow', harness: string | undefined, sessionId: string) =>
-  createHash('sha256').update(JSON.stringify(['gbrain-skill-resolver-session', 1, scope, harness ?? '', sessionId])).digest('hex');
+  createHash('sha256').update(JSON.stringify(['tenxbrain-skill-resolver-session', 1, scope, harness ?? '', sessionId])).digest('hex');
 function loadSession(home: string, key: string): { v: 1; turn: number; spent: number; last: Record<string, number>; again: Record<string, 1> } {
   const p = join(home, 'skill-index', 'sessions', `${key}.json`);
   if (!existsSync(p)) return { v: 1, turn: 0, spent: 0, last: {}, again: {} };
@@ -80,7 +80,7 @@ function loadSession(home: string, key: string): { v: 1; turn: number; spent: nu
 }
 const commitSession = (home: string, key: string, delta: { tokens: number; suggested: string[]; resuggested: string[]; reset: boolean }) =>
   commitSessionAsync(home, key, delta);
-const gcSessions = (home: string, now?: number) => gcSkillSessions({ runtime: gbrainRuntime({ home }), now });
+const gcSessions = (home: string, now?: number) => gcSkillSessions({ runtime: tenxbrainRuntime({ home }), now });
 
 /** Deterministic pseudo-words (no real names): consonant-vowel syllables. */
 function word(i: number, salt: number): string {
@@ -93,15 +93,15 @@ function word(i: number, salt: number): string {
 }
 
 const BASIC: J[] = [
-  { id: 'gbrain:briefing', name: 'briefing', description: 'Prepare a daily briefing from calendar meetings and open notes' },
-  { id: 'gbrain:reports', name: 'reports', description: 'Write weekly status reports for a team' },
-  { id: 'gbrain:email-triage', name: 'email-triage', description: 'Sort an inbox and draft replies to urgent email' },
-  { id: 'gbrain:meeting-notes', name: 'meeting-notes', description: 'Summarize a meeting transcript into decisions and action items' },
-  { id: 'gbrain:deploy', name: 'deploy', description: 'Ship a service to production after the tests pass' },
+  { id: 'tenxbrain:briefing', name: 'briefing', description: 'Prepare a daily briefing from calendar meetings and open notes' },
+  { id: 'tenxbrain:reports', name: 'reports', description: 'Write weekly status reports for a team' },
+  { id: 'tenxbrain:email-triage', name: 'email-triage', description: 'Sort an inbox and draft replies to urgent email' },
+  { id: 'tenxbrain:meeting-notes', name: 'meeting-notes', description: 'Summarize a meeting transcript into decisions and action items' },
+  { id: 'tenxbrain:deploy', name: 'deploy', description: 'Ship a service to production after the tests pass' },
 ];
 
 describe('tokenizer', () => {
-  test('gbrain-skill-lex-v2 matches frozen vectors, splits CamelCase, undoubles consonants and bigrams CJK', () => {
+  test('tenxbrain-skill-lex-v2 matches frozen vectors, splits CamelCase, undoubles consonants and bigrams CJK', () => {
     const v = JSON.parse(readFileSync(join(import.meta.dir, 'fixtures/skill-resolver/tokenizer-vectors.json'), 'utf8')) as { vectors: { input: string; expected: string[] }[]; cjk_inputs?: { input: string; prototype: string[] }[] };
     expect(v.vectors.length).toBeGreaterThan(5);
     for (const x of v.vectors) expect({ input: x.input, got: lexTerms(x.input) }).toEqual({ input: x.input, got: x.expected });
@@ -110,7 +110,7 @@ describe('tokenizer', () => {
     expect(lexTerms('summarizing')).toEqual(lexTerms('summarize'));
     expect(lexTerms('useEffect')).toEqual(['useeffect', 'use', 'effect']);
     expect(lexTerms('URLs APIs PDFs PRs IDs JWTs')).toEqual(['url', 'apis', 'api', 'pdf', 'prs', 'pr', 'ids', 'id', 'jwt']);
-    expect(lexTerms('GBrain OpenClaw GitHub OAuth macOS')).toEqual(['gbrain', 'brain', 'openclaw', 'open', 'claw', 'github', 'git', 'hub', 'oauth', 'auth', 'macos', 'mac', 'os']);
+    expect(lexTerms('TenxBrain OpenClaw GitHub OAuth macOS')).toEqual(['tenxbrain', 'brain', 'openclaw', 'open', 'claw', 'github', 'git', 'hub', 'oauth', 'auth', 'macos', 'mac', 'os']);
     expect(lexTerms('RésuméParser naïveTest')).toEqual(['résuméparser', 'naïvetest']);
     expect(lexTerms('postgres status news')).toEqual(['postgres', 'status', 'news']);
     expect(lexTerms('会议纪要')).toEqual(['会议', '议纪', '纪要']);
@@ -164,15 +164,15 @@ describe('turn rules', () => {
     const home = tmp();
     await jsonCatalog(home, 'c', BASIC);
     const open = await resolveSkills({ message: 'team status', session_id: 'g' }, { home });
-    expect(open.output.suggestions[0]!.id).toBe('gbrain:reports');
+    expect(open.output.suggestions[0]!.id).toBe('tenxbrain:reports');
     const top = open.output.suggestions[0]!.score / maxIdf(BASIC.length);
     const below = await resolveSkills({ message: 'team status', top_gate: top + 0.01, session_id: 'g2' }, { home });
     expect([below.output.block, below.output.suggestions, below.output.block_reason, below.output.no_skill]).toEqual(['', [], 'weak_top_match', false]);
     expect(below.pending!.delta.suggested).toEqual([]);
-    expect((await resolveSkills({ message: 'team status', top_gate: top - 0.01 }, { home })).output.suggestions[0]!.id).toBe('gbrain:reports');
+    expect((await resolveSkills({ message: 'team status', top_gate: top - 0.01 }, { home })).output.suggestions[0]!.id).toBe('tenxbrain:reports');
     expect((await resolveSkills({ message: 'team status', top_gate: 0 }, { home })).output.suggestions).toEqual((await resolveSkills({ message: 'team status' }, { home })).output.suggestions);
     const named = await resolveSkills({ message: 'use the deploy skill', top_gate: 100 }, { home });
-    expect(named.output.suggestions[0]).toMatchObject({ id: 'gbrain:deploy', match_strength: 'named' });
+    expect(named.output.suggestions[0]).toMatchObject({ id: 'tenxbrain:deploy', match_strength: 'named' });
   });
 
   test('the gate is on by default: a turn whose best skill only matches weakly gets no block (weak_top_match), top_gate 0 turns it off, a named skill still bypasses it', async () => {
@@ -245,10 +245,10 @@ describe('turn rules', () => {
     const home = tmp();
     await jsonCatalog(home, 'c', BASIC);
     const follow = await resolveSkills({ message: 'do it again', previous_user_message: 'write the weekly status reports' }, { home });
-    expect(follow.output.suggestions[0]!.id).toBe('gbrain:reports');
+    expect(follow.output.suggestions[0]!.id).toBe('tenxbrain:reports');
     const own = await resolveSkills({ message: 'deploy the service', previous_user_message: 'write the weekly status reports' }, { home });
-    expect(own.output.suggestions[0]!.id).toBe('gbrain:deploy');
-    expect(own.output.suggestions.map(s => s.id)).not.toContain('gbrain:reports');
+    expect(own.output.suggestions[0]!.id).toBe('tenxbrain:deploy');
+    expect(own.output.suggestions.map(s => s.id)).not.toContain('tenxbrain:reports');
     const none = await resolveSkills({ message: 'do it again', previous_user_message: 'zzqx' }, { home });
     expect([none.output.no_skill, none.output.no_skill_reason]).toEqual([true, 'no_match']);
   });
@@ -275,7 +275,7 @@ describe('turn rules', () => {
     expect([none.output.no_skill, none.output.no_skill_reason, none.output.block, none.output.error]).toEqual([true, 'no_match', '', undefined]);
     const short = await resolveSkills({ message: 'deploy' }, { home });
     expect(short.output.no_skill).toBe(false);
-    expect(short.output.suggestions[0]!.id).toBe('gbrain:deploy');
+    expect(short.output.suggestions[0]!.id).toBe('tenxbrain:deploy');
     const cjk = await resolveSkills({ message: '帮我整理会议纪要' }, { home });
     expect(cjk.output.suggestions[0]!.id).toBe('x:minutes');
   });
@@ -338,7 +338,7 @@ describe('turn rules', () => {
     await jsonCatalog(home, 'c', BASIC);
     const r = await resolveSkills({ message: 'something about a team offsite and nothing else', top_gate: 0 }, { home });
     expect(r.output.no_skill).toBe(false);
-    expect(r.output.suggestions.map(s => s.id)).toEqual(['gbrain:reports']);
+    expect(r.output.suggestions.map(s => s.id)).toEqual(['tenxbrain:reports']);
     expect(r.output.suggestions[0]!.reason).toBe('description: team');
   });
 
@@ -349,15 +349,15 @@ describe('turn rules', () => {
     try {
       const isNamed = async (message: string, id: string) =>
         (await handle.resolve({ message, top_gate: 0 })).output.suggestions.some(s => s.id === id && s.match_strength === 'named');
-      expect(await isNamed('use the reports skill', 'gbrain:reports')).toBe(true);
-      expect(await isNamed('/reports for this week', 'gbrain:reports')).toBe(true);
-      expect(await isNamed('run $reports', 'gbrain:reports')).toBe(true);
-      expect(await isNamed('ask @reports', 'gbrain:reports')).toBe(true);
-      expect(await isNamed('load gbrain:reports', 'gbrain:reports')).toBe(true);
-      expect(await isNamed('try email-triage', 'gbrain:email-triage')).toBe(true);
-      expect(await isNamed('look at /reports and tell me', 'gbrain:reports')).toBe(false);
-      expect(await isNamed('the reports are late', 'gbrain:reports')).toBe(false);
-      expect(await isNamed('reportsx', 'gbrain:reports')).toBe(false);
+      expect(await isNamed('use the reports skill', 'tenxbrain:reports')).toBe(true);
+      expect(await isNamed('/reports for this week', 'tenxbrain:reports')).toBe(true);
+      expect(await isNamed('run $reports', 'tenxbrain:reports')).toBe(true);
+      expect(await isNamed('ask @reports', 'tenxbrain:reports')).toBe(true);
+      expect(await isNamed('load tenxbrain:reports', 'tenxbrain:reports')).toBe(true);
+      expect(await isNamed('try email-triage', 'tenxbrain:email-triage')).toBe(true);
+      expect(await isNamed('look at /reports and tell me', 'tenxbrain:reports')).toBe(false);
+      expect(await isNamed('the reports are late', 'tenxbrain:reports')).toBe(false);
+      expect(await isNamed('reportsx', 'tenxbrain:reports')).toBe(false);
     } finally {
       handle.close();
     }
@@ -368,12 +368,12 @@ describe('turn rules', () => {
     await jsonCatalog(home, 'c', BASIC);
     const msg = 'draft urgent email replies, then use the reports skill';
     const one = await resolveSkills({ message: msg, session_id: 's1' }, { home });
-    expect(one.output.suggestions[0]!.id).toBe('gbrain:reports');
+    expect(one.output.suggestions[0]!.id).toBe('tenxbrain:reports');
     expect(one.output.suggestions[0]!.reason.startsWith('named in the turn; ')).toBe(true);
     expect(await one.commit()).toBe(true);
     const two = await resolveSkills({ message: msg, session_id: 's1' }, { home });
-    expect(two.output.suggestions.map(s => s.id)).toEqual(['gbrain:reports']);
-    expect(two.output.deduped).toContain('gbrain:email-triage');
+    expect(two.output.suggestions.map(s => s.id)).toEqual(['tenxbrain:reports']);
+    expect(two.output.deduped).toContain('tenxbrain:email-triage');
   });
 
   test('the deterministic part is byte-identical over 100 runs, and the turn path opens no socket', async () => {
@@ -398,9 +398,9 @@ describe('turn rules', () => {
   test('exclude, top_k and input validation', async () => {
     const home = tmp();
     await jsonCatalog(home, 'c', BASIC);
-    const r = await resolveSkills({ message: 'meeting notes email reports', top_k: 2, exclude: ['gbrain:meeting-notes'] }, { home });
+    const r = await resolveSkills({ message: 'meeting notes email reports', top_k: 2, exclude: ['tenxbrain:meeting-notes'] }, { home });
     expect(r.output.suggestions.length).toBe(2);
-    expect(r.output.suggestions.map(s => s.id)).not.toContain('gbrain:meeting-notes');
+    expect(r.output.suggestions.map(s => s.id)).not.toContain('tenxbrain:meeting-notes');
     for (const bad of [{}, { message: 1 }, { message: 'x', top_k: 9 }, { message: 'x', top_k: 0 }, { message: 'x', extra: 1 }, { message: 'x', exclude: new Array(EXCLUDE_MAX + 1).fill('a') }, { message: 'x', min_match_strength: 'weak' },
       { message: 'x', top_gate: -1 }, { message: 'x', top_gate: 101 }, { message: 'x', top_gate: '1' }, { message: 'x', top_gate: Number.NaN },
       { message: 'x', session_id: 'has space' }, { message: 'x', session_id: 'é' }, { message: 'x', session_id: 'a'.repeat(257) }, { message: 'x', harness: 'vim' }, { message: 'x', expected_catalog_hash: 'abc' }]) {
@@ -428,7 +428,7 @@ describe('sessions', () => {
     await b.commit();
     const c = await resolveSkills({ message: 'deploy the service', session_id: 'd' }, { home });
     expect([c.output.block, c.output.suggestions.length]).toEqual(['', 0]);
-    expect(c.output.deduped).toEqual(['gbrain:deploy']);
+    expect(c.output.deduped).toEqual(['tenxbrain:deploy']);
     expect(sessionStatus('d', { home }).turn).toBe(1);
   });
 
@@ -528,7 +528,7 @@ describe('sessions', () => {
     expect([paced.output.block, paced.output.block_reason]).toEqual(['', 'paced']);
     await commitSession(home, sessionKey('on', undefined, 'p'), { tokens: 1000, suggested: [], resuggested: [], reset: false });
     expect((await resolveSkills({ message: 'team status', session_id: 'p' }, { home, sessionTokenBudget: 2000 })).output.block_reason).toBe('budget_exhausted');
-    expect((await resolveSkills({ message: 'deploy', exclude: ['gbrain:deploy'], min_match_strength: 'name' }, { home, sessionTokenBudget: 2000 })).output.block_reason).toBe('filtered');
+    expect((await resolveSkills({ message: 'deploy', exclude: ['tenxbrain:deploy'], min_match_strength: 'name' }, { home, sessionTokenBudget: 2000 })).output.block_reason).toBe('filtered');
     const shadow = await resolveSkills({ message: 'deploy', shadow: true }, { home, sessionTokenBudget: 2000 });
     expect([shadow.output.block_reason, shadow.shadowOutput?.block_reason]).toEqual(['shadow', null]);
   });
@@ -540,8 +540,8 @@ describe('sessions', () => {
     await commitSession(home, key, { tokens: 2000, suggested: [], resuggested: [], reset: false });
     const r = await resolveSkills({ message: 'run the deploy skill and write the reports', session_id: 'n', harness: 'claude-code' }, { home, sessionTokenBudget: 2000 });
     expect(r.output.budget_exhausted).toBe(true);
-    expect(r.output.suggestions.map(s => [s.id, s.match_strength])).toEqual([['gbrain:deploy', 'named']]);
-    expect(r.output.block).toContain('id: "gbrain:deploy"');
+    expect(r.output.suggestions.map(s => [s.id, s.match_strength])).toEqual([['tenxbrain:deploy', 'named']]);
+    expect(r.output.block).toContain('id: "tenxbrain:deploy"');
     await r.commit();
     expect(loadSession(home, key).spent).toBe(2000 + r.output.block_tokens);
     const silent = await resolveSkills({ message: 'run the deploy skill' }, { home, sessionTokenBudget: 0 });
@@ -564,14 +564,14 @@ describe('sessions', () => {
     const home = tmp();
     await jsonCatalog(home, 'c', BASIC);
     const turn = async (message: string) => { const r = await resolveSkills({ message, session_id: 'r' }, { home, sessionTokenBudget: 50_000 }); await r.commit(); return r.output; };
-    expect((await turn('deploy')).suggestions.map(s => s.id)).toEqual(['gbrain:deploy']);
+    expect((await turn('deploy')).suggestions.map(s => s.id)).toEqual(['tenxbrain:deploy']);
     for (let i = 0; i < 5; i++) await turn('zzqxv');
-    expect((await turn('deploy')).deduped).toEqual(['gbrain:deploy']);
+    expect((await turn('deploy')).deduped).toEqual(['tenxbrain:deploy']);
     for (let i = 0; i < 4; i++) await turn('zzqxv');
-    expect((await turn('deploy')).suggestions.map(s => s.id)).toEqual(['gbrain:deploy']);
+    expect((await turn('deploy')).suggestions.map(s => s.id)).toEqual(['tenxbrain:deploy']);
     for (let i = 0; i < 12; i++) await turn('zzqxv');
-    expect((await turn('deploy')).deduped).toEqual(['gbrain:deploy']);
-    expect((await turn('use the deploy skill')).suggestions.map(s => s.id)).toEqual(['gbrain:deploy']);
+    expect((await turn('deploy')).deduped).toEqual(['tenxbrain:deploy']);
+    expect((await turn('use the deploy skill')).suggestions.map(s => s.id)).toEqual(['tenxbrain:deploy']);
   });
 
   test('budget key edge cases: harness and shadow separate state; catalogs share it; the id is opaque', async () => {
@@ -584,7 +584,7 @@ describe('sessions', () => {
     const a = await resolveSkills({ message: 'deploy', session_id: 's' }, { home, catalogs: ['one'] });
     await a.commit();
     const b = await resolveSkills({ message: 'deploy', session_id: 's' }, { home, catalogs: ['one', 'two'] });
-    expect(b.output.deduped).toEqual(['gbrain:deploy']);
+    expect(b.output.deduped).toEqual(['tenxbrain:deploy']);
     expect(b.output.suggestions.map(s => s.id)).toEqual(['p:deploy-check']);
     const c = await resolveSkills({ message: 'deploy', session_id: 's', harness: 'codex' }, { home, catalogs: ['one'] });
     expect(c.output.deduped).toEqual([]);
@@ -598,12 +598,12 @@ describe('sessions', () => {
     const r = await resolveSkills({ message: 'ship it to production after the tests', session_id: 'm' }, { home, catalogs: ['user', 'proj'] });
     expect(r.output.catalog).toBe('user+proj');
     expect(r.output.ranker.variant).toBe('D+T');
-    expect(r.output.suggestions.map(s => [s.id, s.catalog])).toEqual([['gbrain:deploy', 'user'], ['p:release', 'proj']]);
+    expect(r.output.suggestions.map(s => [s.id, s.catalog])).toEqual([['tenxbrain:deploy', 'user'], ['p:release', 'proj']]);
     await r.commit();
     const s = sessionStatus('m', { home });
     expect([s.turn, s.spent, s.suggested]).toEqual([1, r.output.block_tokens, 2]);
     const again = await resolveSkills({ message: 'ship it to production after the tests', session_id: 'm' }, { home, catalogs: ['proj', 'user'] });
-    expect(again.output.deduped.sort()).toEqual(['gbrain:deploy', 'p:release']);
+    expect(again.output.deduped.sort()).toEqual(['tenxbrain:deploy', 'p:release']);
   });
 
   test('shadow mode injects nothing, keeps its own state and records exactly what the on arm injects', async () => {
@@ -915,7 +915,7 @@ describe('catalog sources and bounds', () => {
   });
 
   test('the bundled catalog builds engine-free, trims frontmatter/bodies to 4 KiB, isolates mutations, and preserves recall (GST-5215)', async () => {
-    const srcA = await gbrainBundledSource();
+    const srcA = await tenxbrainBundledSource();
     expect(srcA.skills.length).toBeGreaterThan(20);
     for (const s of srcA.skills) {
       expect(s.body.startsWith('---\n'), `bundled body must strip frontmatter: ${s.id}`).toBe(false);
@@ -923,7 +923,7 @@ describe('catalog sources and bounds', () => {
     }
     // Mutating returned records (as applyRouting does) must never contaminate subsequent callers
     srcA.skills[0]!.routing.push('contaminated-phrase-sentinel');
-    const srcB = await gbrainBundledSource();
+    const srcB = await tenxbrainBundledSource();
     expect(srcB.skills[0]!.routing).toEqual([]);
 
     const home = tmp();
@@ -932,12 +932,12 @@ describe('catalog sources and bounds', () => {
     expect(rec.catalog.source.kind).toBe('bundled');
     const r = await resolveSkills({ message: 'prepare my daily briefing' }, { home });
     expect(r.output.suggestions.length).toBeGreaterThan(0);
-    expect(r.output.suggestions.every(s => s.id.startsWith('gbrain:'))).toBe(true);
-    expect((await resolveSkills({ message: 'write a daily briefing' }, { home })).output.suggestions[0]?.id).toBe('gbrain:briefing');
-    expect((await resolveSkills({ message: 'upgrade gbrain' }, { home })).output.suggestions[0]?.id).toBe('gbrain:gbrain-upgrade');
+    expect(r.output.suggestions.every(s => s.id.startsWith('tenxbrain:'))).toBe(true);
+    expect((await resolveSkills({ message: 'write a daily briefing' }, { home })).output.suggestions[0]?.id).toBe('tenxbrain:briefing');
+    expect((await resolveSkills({ message: 'upgrade tenxbrain' }, { home })).output.suggestions[0]?.id).toBe('tenxbrain:tenxbrain-upgrade');
 
-    // Relative GBRAIN_HOME rejects asynchronously with typed ResolverError (not a synchronous plain Error)
-    await expect(resolveSkills({ message: 'daily briefing' }, { env: { GBRAIN_HOME: 'relative/path' } })).rejects.toMatchObject({ code: 'skill_resolver_config_invalid' });
+    // Relative TENX_HOME rejects asynchronously with typed ResolverError (not a synchronous plain Error)
+    await expect(resolveSkills({ message: 'daily briefing' }, { env: { TENX_HOME: 'relative/path' } })).rejects.toMatchObject({ code: 'skill_resolver_config_invalid' });
   });
 
   test('the index bytes are identical for identical inputs', async () => {
@@ -1085,13 +1085,13 @@ describe('freshness and errors', () => {
     expect(await turn()).toBe(true);
   });
 
-  test('GBRAIN_SKILLS_NO_AUTOREBUILD=1 still reports stale but schedules no rebuild', async () => {
+  test('TENX_SKILLS_NO_AUTOREBUILD=1 still reports stale but schedules no rebuild', async () => {
     const home = tmp();
     const root = tmp('skres-dir-');
     skillDir(root, 'deploy', { name: 'deploy', description: 'Ship it' });
     await buildSkillIndex({ catalog: 'c', dirs: [root] }, { home });
     skillDir(root, 'reports', { name: 'reports', description: 'Write reports' });
-    const r = await resolveSkills({ message: 'deploy' }, { home, env: { GBRAIN_SKILLS_NO_AUTOREBUILD: '1' } });
+    const r = await resolveSkills({ message: 'deploy' }, { home, env: { TENX_SKILLS_NO_AUTOREBUILD: '1' } });
     expect(r.output.meta.index_stale).toBe(true);
     expect(existsSync(catalogFile(home, 'c', 'stale.stamp'))).toBe(false);
   });
@@ -1112,19 +1112,19 @@ describe('freshness and errors', () => {
     expect((await resolveSkills({ message: 'deploy' }, { home })).output.meta.index_stale).toBe(true);
   });
 
-  test('a gbrain upgrade marks the index stale; a newer receipt schema or a corrupt index refuses with the rebuild command', async () => {
+  test('a tenxbrain upgrade marks the index stale; a newer receipt schema or a corrupt index refuses with the rebuild command', async () => {
     const home = tmp();
     const f = join(tmp(), 'cat.json');
     writeFileSync(f, JSON.stringify(BASIC));
     await buildSkillIndex({ catalog: 'c', fromJson: f }, { home });
     const rp = catalogFile(home, 'c', 'receipt.json');
     const receipt = JSON.parse(readFileSync(rp, 'utf8'));
-    writeFileSync(rp, JSON.stringify({ ...receipt, gbrain_version: '0.0.1' }));
+    writeFileSync(rp, JSON.stringify({ ...receipt, tenxbrain_version: '0.0.1' }));
     expect((await resolveSkills({ message: 'deploy' }, { home })).output.meta.index_stale).toBe(true);
     writeFileSync(rp, JSON.stringify({ ...receipt, schema_version: 2 }));
     try { await resolveSkills({ message: 'deploy' }, { home }); throw new Error('expected a refusal'); } catch (e) {
       expect((e as ResolverError).code).toBe('skill_index_incompatible');
-      expect((e as ResolverError).toJSON().fix.command).toBe(`gbrain skills index build --catalog c --from-json ${f}`);
+      expect((e as ResolverError).toJSON().fix.command).toBe(`tenxbrain skills index build --catalog c --from-json ${f}`);
     }
     writeFileSync(rp, JSON.stringify(receipt));
     const ip = catalogFile(home, 'c', 'index.bin');
@@ -1142,7 +1142,7 @@ describe('freshness and errors', () => {
     try { await resolveSkills({ message: 'deploy' }, { home }); throw new Error('expected a refusal'); } catch (e) {
       expect((e as ResolverError).code).toBe('skill_index_incompatible');
       expect((e as ResolverError).fix.argv).toBeUndefined();
-      expect((e as ResolverError).fix.suggestion).toContain('gbrain skills index build --catalog c');
+      expect((e as ResolverError).fix.suggestion).toContain('tenxbrain skills index build --catalog c');
     }
     writeFileSync(rp, JSON.stringify({ ...JSON.parse(readFileSync(rp, 'utf8')), schema_version: 1 }));
     const ok = await resolveSkills({ message: 'deploy', session_id: 'h', expected_catalog_hash: rec.catalog.catalog_hash }, { home });
@@ -1158,7 +1158,7 @@ describe('freshness and errors', () => {
     const home = tmp();
     const r = await resolveSkills({ message: 'deploy' }, { home, failOpen: true, catalogs: ['nope'] });
     expect([r.output.error!.code, r.output.block, r.output.no_skill, r.failOpen]).toEqual(['skill_index_missing', '', false, true]);
-    expect(r.output.error!.fix.suggestion).toContain('gbrain skills index build');
+    expect(r.output.error!.fix.suggestion).toContain('tenxbrain skills index build');
     expect(await codeOf(resolveSkills({ message: 'deploy' }, { home, catalogs: ['nope'] }))).toBe('skill_index_missing');
     expect(await codeOf(resolveSkills({ message: 'x', top_k: 99 }, { home, failOpen: true }))).toBe('skill_resolve_invalid_input');
   });
@@ -1173,8 +1173,8 @@ describe('freshness and errors', () => {
   test('explain-target: rank, fields, dedupe and the skip reason', async () => {
     const home = tmp();
     await jsonCatalog(home, 'c', [...BASIC, { id: 'x:off', name: 'off', eligible: false }]);
-    const r = await resolveSkills({ message: 'deploy the service to production' }, { home, explainTarget: 'gbrain:deploy' });
-    expect(r.explain).toMatchObject({ target: 'gbrain:deploy', indexed: true, rank: 1, in_block: true, excluded: false, deduped: false });
+    const r = await resolveSkills({ message: 'deploy the service to production' }, { home, explainTarget: 'tenxbrain:deploy' });
+    expect(r.explain).toMatchObject({ target: 'tenxbrain:deploy', indexed: true, rank: 1, in_block: true, excluded: false, deduped: false });
     expect(r.explain!.fields.name).toEqual(['deploy']);
     const off = await resolveSkills({ message: 'deploy' }, { home, explainTarget: 'x:off' });
     expect(off.explain).toMatchObject({ indexed: false, skip_reason: 'ineligible', rank: null });
@@ -1185,7 +1185,7 @@ describe('freshness and errors', () => {
     writeFileSync(join(home, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'missing', 'brain.pglite'), remote_mcp: { issuer_url: 'https://brain.example.invalid' } }));
     await jsonCatalog(home, 'c', BASIC);
     const r = await resolveSkills({ message: 'deploy' }, { home });
-    expect(r.output.suggestions[0]!.id).toBe('gbrain:deploy');
+    expect(r.output.suggestions[0]!.id).toBe('tenxbrain:deploy');
     expect(existsSync(join(home, 'missing'))).toBe(false);
   });
 });
@@ -1238,12 +1238,12 @@ describe('deprecated skills', () => {
 
   test('a JSON entry takes deprecated and replaced_by the same way, and a deprecated that is not a boolean is refused', async () => {
     const home = tmp();
-    await jsonCatalog(home, 'c', [...BASIC, { id: 'gbrain:old-deploy', name: 'old-deploy', description: 'Ship a service to production after the tests pass', deprecated: true }]);
+    await jsonCatalog(home, 'c', [...BASIC, { id: 'tenxbrain:old-deploy', name: 'old-deploy', description: 'Ship a service to production after the tests pass', deprecated: true }]);
     const matched = await resolveSkills({ message: 'ship the service to production', top_k: 8, top_gate: 0 }, { home });
-    expect(matched.output.suggestions.map(s => s.id)).not.toContain('gbrain:old-deploy');
-    expect(matched.output.suggestions[0]!.id).toBe('gbrain:deploy');
+    expect(matched.output.suggestions.map(s => s.id)).not.toContain('tenxbrain:old-deploy');
+    expect(matched.output.suggestions[0]!.id).toBe('tenxbrain:deploy');
     const named = await resolveSkills({ message: 'run /old-deploy now', top_gate: 0 }, { home });
-    expect(named.output.suggestions[0]).toMatchObject({ id: 'gbrain:old-deploy', match_strength: 'named' });
+    expect(named.output.suggestions[0]).toMatchObject({ id: 'tenxbrain:old-deploy', match_strength: 'named' });
     expect(named.output.suggestions[0]!.reason).toStartWith('named in the turn; deprecated; ');
     expect(await codeOf(jsonCatalog(tmp(), 'c', [{ id: 'a', name: 'a', deprecated: 'yes' } as unknown as J]))).toBe('skill_source_invalid');
     expect(await codeOf(jsonCatalog(tmp(), 'c', [{ id: 'a', name: 'a', replaced_by: 3 } as unknown as J]))).toBe('skill_source_invalid');
@@ -1678,17 +1678,17 @@ describe('OpenClaw compact block, hub references and short-turn recall (ranker v
     await buildSkillIndex({ catalog: 'fut11', dirs: [futRoot], harness: 'openclaw' }, { home });
     expect(performance.now() - tFut).toBeLessThan(2_000);
 
-    // 6. readDeclaredJobs still reads gbrain_jobs from an un-rebuilt v1 index via IndexReader.openMeta
+    // 6. readDeclaredJobs still reads tenxbrain_jobs from an un-rebuilt v1 index via IndexReader.openMeta
     const jobRoot = tmp('skres-s11-jobs-');
     mkdirSync(join(jobRoot, 'job-skill'), { recursive: true });
-    writeFileSync(join(jobRoot, 'job-skill', 'SKILL.md'), '---\nname: job-skill\ndescription: Handles triage\ngbrain_jobs:\n  - signal: inbox_backlog\n    job: Triage pending messages\n---\nSteps.\n');
+    writeFileSync(join(jobRoot, 'job-skill', 'SKILL.md'), '---\nname: job-skill\ndescription: Handles triage\ntenxbrain_jobs:\n  - signal: inbox_backlog\n    job: Triage pending messages\n---\nSteps.\n');
     await buildSkillIndex({ catalog: 'jobs11', dirs: [jobRoot], harness: 'openclaw' }, { home });
     const jip = catalogFile(home, 'jobs11', 'index.bin');
     const jbytes = Buffer.from(readFileSync(jip));
     const jhLen = jbytes.readUInt32LE(8);
     const jhdr = JSON.parse(jbytes.subarray(44, 44 + jhLen).toString('utf8')) as { ranker: { version: number }; tokenizer: string };
     jhdr.ranker.version = 1;
-    jhdr.tokenizer = 'gbrain-skill-lex-v1'; // pregate-literal: TOKENIZER_ID=gbrain-skill-lex-v1 intentional legacy v1-downgrade test fixture for IndexReader.openMeta
+    jhdr.tokenizer = 'tenxbrain-skill-lex-v1'; // pregate-literal: TOKENIZER_ID=tenxbrain-skill-lex-v1 intentional legacy v1-downgrade test fixture for IndexReader.openMeta
     const jv1 = Buffer.from(JSON.stringify(jhdr), 'utf8');
     jv1.copy(jbytes, 44);
     createHash('sha256').update(jv1).digest().copy(jbytes, 12);
@@ -1714,7 +1714,7 @@ describe('OpenClaw compact block, hub references and short-turn recall (ranker v
     // 6c. IndexReader.open rejects a valid-checksum header missing ranking sections with skill_index_incompatible (not TypeError)
     const truncSecHdr = JSON.parse(jbytes.subarray(44, 44 + jhLen).toString('utf8')) as { ranker: { version: number }; tokenizer: string; sections: Record<string, [number, number]> };
     truncSecHdr.ranker.version = RANKER_VERSION;
-    truncSecHdr.tokenizer = 'gbrain-skill-lex-v2';
+    truncSecHdr.tokenizer = 'tenxbrain-skill-lex-v2';
     truncSecHdr.sections = { metaOff: [400, 8], meta: [408, 0] };
     const tsJson = Buffer.from(JSON.stringify(truncSecHdr), 'utf8');
     const tsFile = join(tmp(), 'missing-rank-sections.bin');
@@ -1801,7 +1801,7 @@ describe('OpenClaw compact block, hub references and short-turn recall (ranker v
     const hLen = bytes.readUInt32LE(8);
     const hdr = JSON.parse(bytes.subarray(44, 44 + hLen).toString('utf8')) as { ranker: { version: number }; tokenizer: string };
     hdr.ranker.version = 1;
-    hdr.tokenizer = 'gbrain-skill-lex-v1';
+    hdr.tokenizer = 'tenxbrain-skill-lex-v1';
     const v1Hdr = Buffer.from(JSON.stringify(hdr), 'utf8');
     expect(v1Hdr.length).toBe(hLen);
     v1Hdr.copy(bytes, 44);
@@ -1866,7 +1866,7 @@ describe('OpenClaw compact block, hub references and short-turn recall (ranker v
     expect(pdfs.output.suggestions[0]?.id).toBe('pdf-tools');
   });
 
-  test('v1 ranker index is flagged as ranker_changed (ahead of gbrain_version_changed) and IndexReader.open rejects a valid-checksum v1 binary', async () => {
+  test('v1 ranker index is flagged as ranker_changed (ahead of tenxbrain_version_changed) and IndexReader.open rejects a valid-checksum v1 binary', async () => {
     const home = tmp();
     const root = tmp('skres-v1-');
     skillDir(root, 'deploy', { name: 'deploy', description: 'Ship a service to production' });
@@ -1874,8 +1874,8 @@ describe('OpenClaw compact block, hub references and short-turn recall (ranker v
     const rp = catalogFile(home, 'v1cat', 'receipt.json');
     const origRec = readFileSync(rp, 'utf8');
     const rec = JSON.parse(origRec);
-    // Simulate a real release upgrade where BOTH gbrain_version and ranker.version changed.
-    rec.gbrain_version = '0.0.1';
+    // Simulate a real release upgrade where BOTH tenxbrain_version and ranker.version changed.
+    rec.tenxbrain_version = '0.0.1';
     rec.ranker.version = 1;
     writeFileSync(rp, JSON.stringify(rec));
     expect((await catalogStatus('v1cat', { home })).stale_reason).toBe('ranker_changed');
@@ -2030,7 +2030,7 @@ describe('OpenClaw compact block, hub references and short-turn recall (ranker v
     await jsonCatalog(home, 'selpunct', [
       { id: 'more', name: 'more', description: 'Stopword skill named more' },
       { id: 'do.it', name: 'do.it', description: 'Dotted stopword skill named do.it' },
-      { id: 'gbrain', name: 'gbrain', description: 'Top-level gbrain helper' },
+      { id: 'tenxbrain', name: 'tenxbrain', description: 'Top-level tenxbrain helper' },
       { id: 'alpha:deploy-prod', name: 'deploy-prod', description: 'Alpha deploy prod workflow' },
       { id: 'my-app', name: 'my-app', description: 'Application build helper' },
       { id: 'do', name: 'do', description: 'Short do helper' },
@@ -2060,7 +2060,7 @@ describe('OpenClaw compact block, hub references and short-turn recall (ranker v
         ['which skill? more context', 'more'],
         ['run $do.it.extra', 'do.it'],
         ['use skill extra.do.it', 'do.it'],
-        ['/gbrain:sync', 'gbrain'],
+        ['/tenxbrain:sync', 'tenxbrain'],
         ['run $beta:deploy-prod', 'alpha:deploy-prod'],
         ['docker pull my-app:latest', 'my-app'],
         ['use skill:do', 'do'],

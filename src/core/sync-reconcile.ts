@@ -46,7 +46,7 @@ export function parseSyncDeleteCap(key: typeof SYNC_MAX_DELETES_KEY | typeof SYN
   return value <= 1 ? value : null;
 }
 
-/** `gbrain config set`'s refusal of an invalid #7130 delete-safety value (null: valid). */
+/** `tenxbrain config set`'s refusal of an invalid #7130 delete-safety value (null: valid). */
 export function deleteSafetyConfigRefusal(key: string, value: string): string | null {
   if (key === 'purge.retention_hours') return parsePurgeRetentionHours(value) === null ? `purge.retention_hours must be a whole number of hours, at least ${MIN_PURGE_RETENTION_HOURS}; nothing was written.` : null;
   if (key.startsWith('sync.apply_held_deletions')) return ['true', 'false'].includes(value.trim().toLowerCase()) ? null : `${key} must be true or false; nothing was written.`;
@@ -59,7 +59,7 @@ export function deleteSafetyConfigRefusal(key: string, value: string): string | 
  * #7130: how long a soft-deleted page waits before the autopilot purge phase may purge it (`purge.retention_hours`,
  * default 72). The setting only lengthens the window: every soft delete promises a 72-hour restore (the 'restore_72h'
  * undo of an automatic repair, the recovery window sync deletes document), so no value below 72 is accepted. The manual
- * `gbrain pages purge-deleted` takes its own `--older-than`, under consent.
+ * `tenxbrain pages purge-deleted` takes its own `--older-than`, under consent.
  */
 export const DEFAULT_PURGE_RETENTION_HOURS = 72;
 export const MIN_PURGE_RETENTION_HOURS = 72;
@@ -183,14 +183,14 @@ export function listEverCommittedPaths(repoPath: string): Set<string> | null {
 }
 
 /**
- * #2828 escape hatch: `GBRAIN_ALLOW_MASS_RECONCILE=1` restores the pre-valve
+ * #2828 escape hatch: `TENX_ALLOW_MASS_RECONCILE=1` restores the pre-valve
  * behavior for the rare intentional bulk removal. Env-only (an incident-time
  * override), mirroring `resolveStallAbortSeconds`' pure, env-parameterized shape.
  */
 export function massReconcileAllowed(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return env.GBRAIN_ALLOW_MASS_RECONCILE === '1';
+  return env.TENX_ALLOW_MASS_RECONCILE === '1';
 }
 
 /**
@@ -227,16 +227,16 @@ export function resolveStallAbortSeconds(
   env: Record<string, string | undefined> = process.env,
 ): number {
   return resolveStallAbortSecondsFromEnv(
-    'GBRAIN_SYNC_STALL_ABORT_SECONDS', DEFAULT_SYNC_STALL_ABORT_SEC, env,
+    'TENX_SYNC_STALL_ABORT_SECONDS', DEFAULT_SYNC_STALL_ABORT_SEC, env,
   );
 }
 
 /**
- * Resolve the out-of-band hard-deadline for a `gbrain sync` invocation (#1633).
+ * Resolve the out-of-band hard-deadline for a `tenxbrain sync` invocation (#1633).
  * Pure + argv/env-only so it runs BEFORE `connectEngine` (so a connect-phase hang
  * is also bounded — `timeout-layer-vs-connectengine` learning). DB-plane config
- * (`gbrain config set`) is unreadable pre-connect, so the operator knob is the
- * `GBRAIN_SYNC_MAX_RUNTIME_SECONDS` env var; bare cron is covered by the non-TTY
+ * (`tenxbrain config set`) is unreadable pre-connect, so the operator knob is the
+ * `TENX_SYNC_MAX_RUNTIME_SECONDS` env var; bare cron is covered by the non-TTY
  * default. Returns null when no watchdog should arm (TTY interactive with no
  * flag, or an explicit opt-out / 0).
  *
@@ -282,10 +282,10 @@ export function resolveSyncHardDeadline(
   const progressAware = (res: HardDeadlineResolution | null): HardDeadlineResolution | null =>
     res && { ...res, progressWindowMs: (stallSec > 0 ? stallSec : DEFAULT_SYNC_STALL_ABORT_SEC) * 1000 };
 
-  const envRaw = env.GBRAIN_SYNC_MAX_RUNTIME_SECONDS;
+  const envRaw = env.TENX_SYNC_MAX_RUNTIME_SECONDS;
   if (envRaw !== undefined && envRaw !== '') {
     const n = Number(envRaw);
-    if (Number.isFinite(n)) return progressAware(mk(n, 'env:GBRAIN_SYNC_MAX_RUNTIME_SECONDS')); // n<=0 disables
+    if (Number.isFinite(n)) return progressAware(mk(n, 'env:TENX_SYNC_MAX_RUNTIME_SECONDS')); // n<=0 disables
   }
 
   if (!opts.isTty) return progressAware(mk(opts.defaultNonTtySec ?? 3600, 'default:non-tty'));
@@ -294,7 +294,7 @@ export function resolveSyncHardDeadline(
 }
 
 /**
- * The `gbrain sync` watchdog installation for a resolved deadline: the
+ * The `tenxbrain sync` watchdog installation for a resolved deadline: the
  * `installProcessWatchdog` options (progress window and stop notice included)
  * and the stderr line announcing it.
  */
@@ -312,7 +312,7 @@ export function syncWatchdogPlan(args: string[], res: HardDeadlineResolution): {
 }
 
 /**
- * #6278: the `gbrain sync` arguments (after `sync`) that resume a managed cursor
+ * #6278: the `tenxbrain sync` arguments (after `sync`) that resume a managed cursor
  * with its stored processing and cursor options, so a follow-up printed by a
  * hold, `sources retry-held` or doctor keeps `--no-embed` and friends instead
  * of starting a second cursor. `syncResumeCommand` quotes them.
@@ -327,11 +327,11 @@ export function managedSyncResumeArgs(input: { sourceId: string; processingOptio
 }
 
 /**
- * #5984: the shell-quoted `gbrain sync` command that resumes this run with the
+ * #5984: the shell-quoted `tenxbrain sync` command that resumes this run with the
  * same brain, source and cursor-defining options (`args` are the sync argv).
  */
 export function syncResumeCommand(args: string[], brain: string | null = null): string {
-  return ['gbrain', ...(brain ? ['--brain', brain] : []), 'sync', ...args].map(a => /^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`).join(' ');
+  return ['tenxbrain', ...(brain ? ['--brain', brain] : []), 'sync', ...args].map(a => /^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`).join(' ');
 }
 
 /**
@@ -352,7 +352,7 @@ export function syncDeadlineStopNotice(args: string[], res: HardDeadlineResoluti
     return JSON.stringify({ status: 'stopped', code: 'sync_deadline_stop', reason: res.reason, deadline_seconds: deadlineSec,
       progress_window_seconds: windowSec, cause, resume_command: resume, fix });
   }
-  return `gbrain sync stopped (code=sync_deadline_stop): ${cause}. ${fix}`;
+  return `tenxbrain sync stopped (code=sync_deadline_stop): ${cause}. ${fix}`;
 }
 
 /**
@@ -364,7 +364,7 @@ export function syncDeadlineStopNotice(args: string[], res: HardDeadlineResoluti
 export function syncDeadlineStallNotice(args: string[], res: HardDeadlineResolution): string {
   const deadlineSec = Math.round(res.deadlineMs / 1000);
   const source = args.find((_, i) => args[i - 1] === '--source');
-  const status = ['gbrain', 'sync', 'status', ...(source ? ['--source', source] : []), '--json'];
+  const status = ['tenxbrain', 'sync', 'status', ...(source ? ['--source', source] : []), '--json'];
   const resume = syncResumeCommand(args);
   const message = `The ${deadlineSec}s sync deadline (${res.reason}) passed and the run committed nothing.`;
   const why = 'No page was written, deleted or renamed and no sync cursor advanced before the deadline (screening unchanged files and legacy-sweep slices '
@@ -376,7 +376,7 @@ export function syncDeadlineStallNotice(args: string[], res: HardDeadlineResolut
     return JSON.stringify({ status: 'stalled', code: 'sync_deadline_stalled', message, why, reason: res.reason, deadline_seconds: deadlineSec, committed: 0,
       resume_command: resume, docs: 'docs/guides/error-codes.md#sync_deadline_stalled', fix });
   }
-  return `gbrain sync stopped (code=sync_deadline_stalled): ${message} ${why} Fix: ${fix.command}`;
+  return `tenxbrain sync stopped (code=sync_deadline_stalled): ${message} ${why} Fix: ${fix.command}`;
 }
 
 /**

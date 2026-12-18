@@ -36,7 +36,7 @@
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ensureGbrainHome } from './gbrain-home.ts';
+import { ensuretenxbrainHome } from './tenxbrain-home.ts';
 import { durableSsrfFlags } from './git-remote.ts';
 import { isCredentialInjectingProxy } from './execution-env.ts';
 import { gitChildEnv } from './git-env.ts';
@@ -58,7 +58,7 @@ export { isClaudeBinary };
 export function withClaudeHooksDisabled(runner: ExecRunner): ExecRunner {
   return (argv, opts) =>
     isClaudeBinary(argv[0])
-      ? runner(argv, { ...opts, env: { ...(opts?.env ?? {}), GBRAIN_HOOKS: '0' } })
+      ? runner(argv, { ...opts, env: { ...(opts?.env ?? {}), TENX_HOOKS: '0' } })
       : runner(argv, opts);
 }
 
@@ -71,7 +71,7 @@ export const defaultRunner: ExecRunner = async (argv: string[], opts): Promise<E
       stderr: 'pipe',
       stdin: 'ignore',
       env: gitChildEnv({
-        ...(isClaudeBinary(argv[0]) ? { GBRAIN_HOOKS: '0' } : {}),
+        ...(isClaudeBinary(argv[0]) ? { TENX_HOOKS: '0' } : {}),
         ...(opts?.env ?? {}),
         GIT_TERMINAL_PROMPT: '0',
       }),
@@ -220,8 +220,8 @@ function rungLog(rungs: RungResult[]): string {
 /** The actionable line for proxy-ambiguous / unverifiable outcomes. Spelled
  * once so push, verify, and status degrade with the same instruction. */
 export const UNVERIFIED_REMOTE_HINT =
-  'confirm the repo is private in the GitHub UI, then set GBRAIN_ALLOW_UNVERIFIED_REMOTE=1 ' +
-  '(or `gbrain config set push.allow_unverified_remote true`) to push anyway';
+  'confirm the repo is private in the GitHub UI, then set TENX_ALLOW_UNVERIFIED_REMOTE=1 ' +
+  '(or `tenxbrain config set push.allow_unverified_remote true`) to push anyway';
 
 export async function verifyRepoVisibility(opts: VerifyRepoVisibilityOpts): Promise<RepoVisibilityVerdict> {
   const runner = opts.runner ?? defaultRunner;
@@ -404,7 +404,7 @@ interface VisibilityCacheEntry {
 }
 
 export function visibilityCachePath(): string {
-  return join(ensureGbrainHome(), 'bootstrap', 'visibility-cache.json');
+  return join(ensuretenxbrainHome(), 'bootstrap', 'visibility-cache.json');
 }
 
 /** A fresh cached PRIVATE verdict for this origin, or null. */

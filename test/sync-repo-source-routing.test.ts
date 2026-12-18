@@ -2,7 +2,7 @@
  * #3765 — `--repo` / the sync_brain `repo` param must anchor SOURCE resolution
  * at the repo dir, not the caller's cwd.
  *
- * Pre-fix: `gbrain sync --repo <dir>` parsed the path but resolved the source
+ * Pre-fix: `tenxbrain sync --repo <dir>` parsed the path but resolved the source
  * from cwd, and the sync_brain op threaded only ctx.sourceId — so a repo
  * pointing at source B's checkout synced under the WRONG source (wrong
  * anchors, wrong page source_id, wrong `syncLockId(sourceId)` lock key).
@@ -31,7 +31,7 @@ const SRC_A = 'vault-a-3765';
 const SRC_B = 'vault-b-3765';
 
 let engine: PGLiteEngine;
-let gbrainHome: string;
+let tenxbrainHome: string;
 let repoA: string;
 let repoB: string;
 let unregistered: string;
@@ -68,10 +68,10 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
 
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-3765-home-'));
-  repoA = makeGitRepo('gbrain-3765-a-', 'alpha-note');
-  repoB = makeGitRepo('gbrain-3765-b-', 'beta-note');
-  unregistered = makeGitRepo('gbrain-3765-u-', 'unreg-note');
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-3765-home-'));
+  repoA = makeGitRepo('tenxbrain-3765-a-', 'alpha-note');
+  repoB = makeGitRepo('tenxbrain-3765-b-', 'beta-note');
+  unregistered = makeGitRepo('tenxbrain-3765-u-', 'unreg-note');
 
   // TWO non-default sources so the sole_non_default convenience tier (5.5)
   // can never mask the repo-derived routing under test.
@@ -81,7 +81,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (engine) await engine.disconnect();
-  for (const d of [gbrainHome, repoA, repoB, unregistered]) {
+  for (const d of [tenxbrainHome, repoA, repoB, unregistered]) {
     if (d) rmSync(d, { recursive: true, force: true });
   }
 }, 60_000);
@@ -98,9 +98,9 @@ describe('#3765 resolveSourceForRepoPath (unit)', () => {
     expect(sub?.source_id).toBe(SRC_A);
   });
 
-  test('a .gbrain-source dotfile inside the repo dir wins over local_path', async () => {
+  test('a .tenxbrain-source dotfile inside the repo dir wins over local_path', async () => {
     // Plant a pin for SRC_B inside repoA's tree — dotfile tier fires first.
-    const pin = join(repoA, '.gbrain-source');
+    const pin = join(repoA, '.tenxbrain-source');
     writeFileSync(pin, `${SRC_B}\n`, { mode: 0o644 });
     try {
       const hit = await resolveSourceForRepoPath(engine, repoA);
@@ -202,7 +202,7 @@ describe('#3765 CLI runSync --repo routing', () => {
     }) as typeof process.exit;
     const before = await pagesIn('default');
     try {
-      await withEnv({ GBRAIN_HOME: gbrainHome }, () =>
+      await withEnv({ TENX_HOME: tenxbrainHome }, () =>
         runSync(engine, ['--full', '--no-embed', '--no-pull', '--repo', repoA]),
       );
     } catch (e) {

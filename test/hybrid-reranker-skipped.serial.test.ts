@@ -27,8 +27,8 @@ const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedGbrainHome = process.env.GBRAIN_HOME;
-const savedAuditDir = process.env.GBRAIN_AUDIT_DIR;
+const savedtenxbrainHome = process.env.TENX_HOME;
+const savedAuditDir = process.env.TENX_AUDIT_DIR;
 const savedVoyage = process.env.VOYAGE_API_KEY;
 
 function configure(withVoyageKey: boolean): void {
@@ -44,9 +44,9 @@ function configure(withVoyageKey: boolean): void {
 }
 
 beforeAll(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-reranker-skipped-'));
-  process.env.GBRAIN_HOME = tmpHome;
-  process.env.GBRAIN_AUDIT_DIR = join(tmpHome, 'audit');
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-reranker-skipped-'));
+  process.env.TENX_HOME = tmpHome;
+  process.env.TENX_AUDIT_DIR = join(tmpHome, 'audit');
   delete process.env.VOYAGE_API_KEY;
 
   engine = new PGLiteEngine();
@@ -75,10 +75,10 @@ afterAll(async () => {
   __setEmbedTransportForTests(null);
   __setRerankTransportForTests(null);
   resetGateway();
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
-  if (savedAuditDir === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-  else process.env.GBRAIN_AUDIT_DIR = savedAuditDir;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
+  if (savedAuditDir === undefined) delete process.env.TENX_AUDIT_DIR;
+  else process.env.TENX_AUDIT_DIR = savedAuditDir;
   if (savedVoyage !== undefined) process.env.VOYAGE_API_KEY = savedVoyage;
   try { await engine.disconnect(); } catch { /* ignore */ }
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }

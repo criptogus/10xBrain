@@ -1,7 +1,7 @@
 /**
- * #7422: `harness_wiring` warned "Claude Code is installed but has no gbrain
+ * #7422: `harness_wiring` warned "Claude Code is installed but has no tenxbrain
  * MCP registration … has not been verified from this process" on a host whose
- * registration `gbrain bootstrap` recorded: the check never read the
+ * registration `tenxbrain bootstrap` recorded: the check never read the
  * project-scope `.mcp.json` bootstrap writes, and a registration in a config
  * this process cannot see (a service under another HOME) read as missing.
  *
@@ -12,7 +12,7 @@
  * - No registration anywhere, a hooks-only record, or a recorded registration
  *   that its readable config no longer holds still warns.
  *
- * Hermetic temp HOME, GBRAIN_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR and
+ * Hermetic temp HOME, TENX_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR and
  * XDG_CONFIG_HOME; no serve is spawned (registration read only, smoke off).
  */
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -26,7 +26,7 @@ import { withEnv } from './helpers/with-env.ts';
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
-interface Box { root: string; home: string; ws: string; gbrainHome: string; env: Record<string, string | undefined> }
+interface Box { root: string; home: string; ws: string; tenxbrainHome: string; env: Record<string, string | undefined> }
 
 /** A machine whose active agent is Claude Code (its process marker is set) and nothing is configured yet. */
 function box(): Box {
@@ -37,38 +37,38 @@ function box(): Box {
   mkdirSync(home, { recursive: true });
   mkdirSync(ws, { recursive: true });
   return {
-    root, home, ws, gbrainHome: join(root, 'gbrain-home', '.gbrain'),
+    root, home, ws, tenxbrainHome: join(root, 'tenxbrain-home', '.tenxbrain'),
     env: {
-      HOME: home, GBRAIN_HOME: join(root, 'gbrain-home'), CODEX_HOME: join(root, 'codex'), CLAUDE_CONFIG_DIR: join(root, 'claude'), XDG_CONFIG_HOME: join(root, 'xdg'),
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+      HOME: home, TENX_HOME: join(root, 'tenxbrain-home'), CODEX_HOME: join(root, 'codex'), CLAUDE_CONFIG_DIR: join(root, 'claude'), XDG_CONFIG_HOME: join(root, 'xdg'),
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
       CLAUDECODE: '1', CLAUDE_CODE_ENTRYPOINT: undefined, CODEX_SANDBOX: undefined, CODEX_CI: undefined, OPENCODE: undefined, OPENCODE_PID: undefined,
     },
   };
 }
 
 function receipt(b: Box, registrations: Array<{ host: string; scope: string; detail?: string }>): void {
-  mkdirSync(join(b.gbrainHome, 'bootstrap'), { recursive: true });
-  writeFileSync(join(b.gbrainHome, 'bootstrap', 'receipt.json'), JSON.stringify({
+  mkdirSync(join(b.tenxbrainHome, 'bootstrap'), { recursive: true });
+  writeFileSync(join(b.tenxbrainHome, 'bootstrap', 'receipt.json'), JSON.stringify({
     receipt_version: 1, workspace_dir: b.ws, source_id: 'source-a', agent_name: 'agent', created_at: new Date().toISOString(),
     created_by: 'test', brain_created_by_bootstrap: false, created_paths: [], registrations,
   }));
 }
 
-const STDIO = { type: 'stdio', command: '/opt/example/bin/gbrain', args: ['serve', '--surface', 'full'], env: { GBRAIN_SOURCE: 'source-a' } };
+const STDIO = { type: 'stdio', command: '/opt/example/bin/tenxbrain', args: ['serve', '--surface', 'full'], env: { TENX_SOURCE: 'source-a' } };
 const check = (b: Box) => withEnv(b.env, () => harnessWiringCheck({ smoke: false }));
 
 describe('#7422 harness_wiring consults the bootstrap registration record', () => {
   test('a project-scope registration in the receipt workspace .mcp.json is read', async () => {
     const b = box();
     receipt(b, [{ host: 'claude-code', scope: 'project', detail: 'mcp+hooks' }]);
-    writeFileSync(join(b.ws, '.mcp.json'), JSON.stringify({ mcpServers: { gbrain: STDIO } }));
+    writeFileSync(join(b.ws, '.mcp.json'), JSON.stringify({ mcpServers: { tenxbrain: STDIO } }));
     // A complete wiring also carries the brain-first block, or harness_wiring warns on it.
     mkdirSync(b.env.CLAUDE_CONFIG_DIR!, { recursive: true });
-    writeFileSync(join(b.env.CLAUDE_CONFIG_DIR!, 'CLAUDE.md'), renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'gbrain' }));
+    writeFileSync(join(b.env.CLAUDE_CONFIG_DIR!, 'CLAUDE.md'), renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'tenxbrain' }));
     const c = await check(b);
     expect(c.status).toBe('ok');
     expect(c.details).toMatchObject({ reason: 'registration_unverified', harnesses: ['claude-code'] });
-    expect(c.message).toContain('Registered: Claude Code → /opt/example/bin/gbrain serve --surface full');
+    expect(c.message).toContain('Registered: Claude Code → /opt/example/bin/tenxbrain serve --surface full');
   });
 
   test('a recorded user-scope registration this process cannot read → ok info, not a false warn', async () => {
@@ -78,9 +78,9 @@ describe('#7422 harness_wiring consults the bootstrap registration record', () =
     expect(c.status).toBe('ok');
     expect(c.severity).toBe('info');
     expect(c.details).toMatchObject({ reason: 'registration_recorded', harnesses: ['claude-code'] });
-    expect(c.message).toContain('gbrain bootstrap');
-    expect(c.message).toContain('gbrain doctor --only harness_wiring');
-    expect(c.message).not.toContain('has no gbrain MCP registration');
+    expect(c.message).toContain('tenxbrain bootstrap');
+    expect(c.message).toContain('tenxbrain doctor --only harness_wiring');
+    expect(c.message).not.toContain('has no tenxbrain MCP registration');
   });
 
   test('a recorded project-scope registration whose workspace config this process cannot read → ok info', async () => {
@@ -96,7 +96,7 @@ describe('#7422 harness_wiring consults the bootstrap registration record', () =
     const b = box();
     const c = await check(b);
     expect(c.status).toBe('warn');
-    expect(c.message).toMatch(/^Claude Code is installed but has no gbrain MCP registration/);
+    expect(c.message).toMatch(/^Claude Code is installed but has no tenxbrain MCP registration/);
   });
 
   test('a hooks-only record is not an MCP registration → warn', async () => {

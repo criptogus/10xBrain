@@ -1,6 +1,6 @@
 /**
  * The stale-fact embedding members' master statements (PR #11356, commit 17838ef5cb): the census, the
- * batch read and the guarded vector install of `gbrain embed --stale --facts`. They sit beside the
+ * batch read and the guarded vector install of `tenxbrain embed --stale --facts`. They sit beside the
  * master fragments they compose (embedding-identity.ts, withdrawal-join-sql.ts) and outside
  * src/core/engine-sql/, exactly where master composed them in src/core/embed-facts.ts: the composed
  * positional text and bind vectors are parity inputs, pinned byte-for-byte by
@@ -15,7 +15,7 @@ import { eligibleFactEmbedding, eligibleFactEmbeddingBase, notWithdrawnEmbedding
 import { factFingerprintsLateralSql } from './withdrawal-join-sql.ts';
 
 // Master's PR #11356 statements (#11350: one anti-join per fingerprint behind an OFFSET 0 lateral,
-// so Postgres cannot recompute gbrain_fact_fingerprint* per (fact, withdrawal) pair). Composed from
+// so Postgres cannot recompute tenxbrain_fact_fingerprint* per (fact, withdrawal) pair). Composed from
 // master's own fragments (src/core/facts/embedding-identity.ts, withdrawal-join-sql.ts) exactly as
 // master's embed-facts.ts composed them; the pin test holds the composed text.
 const eligibleCandidate = `f.source_id = $1 AND ${eligibleFactEmbeddingBase} AND ${staleFactEmbedding}`;

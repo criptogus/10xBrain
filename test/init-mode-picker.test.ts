@@ -3,7 +3,7 @@
  *
  * The recommendation over every input combination (chat key yes/no, ready
  * reranker yes/no, Haiku / Opus / unknown model), the inputs resolved from
- * the environment and from a key saved only in ~/.gbrain/config.json, the
+ * the environment and from a key saved only in ~/.tenxbrain/config.json, the
  * shared cost matrix and banners, `--search-mode` (operator choice,
  * refuse-or-force), `search.mode_source`, and the `--json` event. The TTY
  * menu branch needs a terminal and is not exercised here.
@@ -52,18 +52,18 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-mode-picker-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-mode-picker-'));
   await engine.executeRaw(`DELETE FROM config WHERE key LIKE 'search.%' OR key LIKE 'models.%'`);
 });
 
-/** Runs `fn` with no provider keys and a fresh GBRAIN_HOME, plus `env`. */
+/** Runs `fn` with no provider keys and a fresh TENX_HOME, plus `env`. */
 function inHome<T>(env: Record<string, string | undefined>, fn: () => Promise<T>): Promise<T> {
-  return withEnv({ ...NO_KEYS, GBRAIN_HOME: home, ...env }, fn);
+  return withEnv({ ...NO_KEYS, TENX_HOME: home, ...env }, fn);
 }
 
 function writeConfigFile(fields: Record<string, string>): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...fields }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...fields }));
 }
 
 async function captureLog(fn: () => Promise<unknown>): Promise<string[]> {
@@ -134,7 +134,7 @@ describe('resolveModePickerInputs: keys through mergedProviderEnv and reranker r
     });
   });
 
-  test('a Voyage key saved only in ~/.gbrain/config.json counts', async () => {
+  test('a Voyage key saved only in ~/.tenxbrain/config.json counts', async () => {
     writeConfigFile({ voyage_api_key: 'pa-test-stub' });
     await inHome({}, async () => {
       const inputs = await resolveModePickerInputs(engine);
@@ -143,7 +143,7 @@ describe('resolveModePickerInputs: keys through mergedProviderEnv and reranker r
     });
   });
 
-  test('a chat key saved only in ~/.gbrain/config.json counts', async () => {
+  test('a chat key saved only in ~/.tenxbrain/config.json counts', async () => {
     writeConfigFile({ anthropic_api_key: 'sk-ant-test-stub' });
     await inHome({}, async () => {
       const inputs = await resolveModePickerInputs(engine);
@@ -215,12 +215,12 @@ describe('cost matrix: newest models, priced from model-pricing', () => {
 
   test('the menu states the query expansion rule and no cache refill', () => {
     const flat = MODE_PICKER_MENU.replace(/\s+/g, ' ');
-    expect(flat).toContain('`gbrain query` does not expand by default in any mode');
-    expect(flat).toContain('`gbrain search` never expands');
-    expect(flat).toContain('`gbrain config set search.expansion true` turns the default on for the brain');
+    expect(flat).toContain('`tenxbrain query` does not expand by default in any mode');
+    expect(flat).toContain('`tenxbrain search` never expands');
+    expect(flat).toContain('`tenxbrain config set search.expansion true` turns the default on for the brain');
     expect(flat).not.toMatch(/in every mode/);
     expect(MODE_PICKER_MENU).toContain('semantic result caching is temporarily disabled');
-    expect(MODE_PICKER_MENU).toContain('gbrain search tune');
+    expect(MODE_PICKER_MENU).toContain('tenxbrain search tune');
   });
 });
 
@@ -245,11 +245,11 @@ describe('runModePicker: non-TTY and --json', () => {
       expect(await engine.getConfig('search.mode')).toBe('tokenmax');
       expect(await engine.getConfig('search.mode_source')).toBe('auto');
       expect(decision).toEqual({ mode: 'tokenmax', reason: MODE_REASONS.default });
-      expect(out).toContain('[gbrain] search mode tentatively set to: tokenmax');
+      expect(out).toContain('[tenxbrain] search mode tentatively set to: tokenmax');
       expect(out).toContain('nothing waits on an answer');
       expect(out).not.toContain('ask_user');
       expect(out).toContain('INSTALL_FOR_AGENTS.md');
-      expect(out).toContain('gbrain config set search.mode <conservative|balanced|tokenmax>');
+      expect(out).toContain('tenxbrain config set search.mode <conservative|balanced|tokenmax>');
       expect(out).toContain('Opus 5.5');
     });
   });
@@ -320,7 +320,7 @@ describe('init --search-mode: the operator\'s choice', () => {
     await engine.setConfig('search.mode', 'balanced');
     await inHome({}, async () => {
       await expect(runModePicker(engine, { explicit: 'tokenmax', refuse: fail })).rejects.toThrow(
-        /refused: This brain already has search.mode balanced.*gbrain config set search.mode tokenmax.*--force/,
+        /refused: This brain already has search.mode balanced.*tenxbrain config set search.mode tokenmax.*--force/,
       );
       expect(await engine.getConfig('search.mode')).toBe('balanced');
       expect(await engine.getConfig('search.mode_source')).toBeNull();

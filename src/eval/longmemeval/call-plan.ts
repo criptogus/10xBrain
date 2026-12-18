@@ -1,5 +1,5 @@
 /**
- * call-plan.ts — `gbrain eval longmemeval --call-plan FILE`: writes gstack's
+ * call-plan.ts — `tenxbrain eval longmemeval --call-plan FILE`: writes gstack's
  * eval call plan (wire format GSTACK_EVAL_CALLS v1, gstack docs/eval-calls.md)
  * for the exact run the other flags describe, then exits 0. No provider is
  * called and no brain is opened: the command parses and resolves the run
@@ -102,7 +102,7 @@ export function shellQuote(arg: string): string {
   return /^[A-Za-z0-9_@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, `'\\''`)}'`;
 }
 
-/** The gate command: `gbrain eval longmemeval` + argv without `--call-plan FILE` / `--call-plan-gate CMD`. */
+/** The gate command: `tenxbrain eval longmemeval` + argv without `--call-plan FILE` / `--call-plan-gate CMD`. */
 export function gateCommand(args: readonly string[]): string {
   const kept: string[] = [];
   for (let i = 0; i < args.length; i++) {
@@ -111,7 +111,7 @@ export function gateCommand(args: readonly string[]): string {
     if (a.startsWith('--call-plan=') || a.startsWith('--call-plan-gate=')) continue;
     kept.push(a);
   }
-  return ['gbrain', 'eval', 'longmemeval', ...kept.map(shellQuote)].join(' ');
+  return ['tenxbrain', 'eval', 'longmemeval', ...kept.map(shellQuote)].join(' ');
 }
 
 export class CallPlanRefusal extends Error {
@@ -197,7 +197,7 @@ async function planPages(q: DatasetQuestion, maxTokens: number): Promise<Planned
 
 /** Requests and input tokens `embedBatch(texts)` sends (100-text slices, then the gateway's request plan). */
 function embedCost(texts: string[], model: string): { calls: number; tokens: number } {
-  const envCap = parseInt(process.env.GBRAIN_EMBED_MAX_BATCH_TOKENS ?? '', 10);
+  const envCap = parseInt(process.env.TENX_EMBED_MAX_BATCH_TOKENS ?? '', 10);
   let calls = 0;
   let tokens = 0;
   for (let i = 0; i < texts.length; i += 100) {
@@ -220,11 +220,11 @@ function trajectoryBlockBound(): string {
 
 export async function buildLmeCallPlan(input: LmeCallPlanInput): Promise<CallPlan> {
   const { opts, questions, pins, knobs, synopsis, readerConfig } = input;
-  if (input.decide) throw new CallPlanRefusal('--call-plan cannot bound the decide lane (--decide or an inherited GBRAIN_DECIDE_SLOTS): its TypeSafe request shape is not inventoried; plan the run without decide slots');
+  if (input.decide) throw new CallPlanRefusal('--call-plan cannot bound the decide lane (--decide or an inherited TENX_DECIDE_SLOTS): its TypeSafe request shape is not inventoried; plan the run without decide slots');
   if (opts.viaOp.op) throw new CallPlanRefusal('--call-plan cannot bound --via-operation: the operation\'s own expansion, embed and rerank calls are not inventoried');
   if (!opts.keywordOnly && knobs.cross_modal_llm_intent) throw new CallPlanRefusal('--call-plan cannot bound search.cross_modal.llm_intent=true (an LLM intent tie-break per ambiguous question); plan with it off');
   const root = (() => {
-    try { return git(import.meta.dir, ['rev-parse', '--show-toplevel']).toString().trim(); } catch { throw new CallPlanRefusal('--call-plan needs gbrain running from a git checkout (GSTACK_EVAL_HEAD binds the plan to a commit)'); }
+    try { return git(import.meta.dir, ['rev-parse', '--show-toplevel']).toString().trim(); } catch { throw new CallPlanRefusal('--call-plan needs tenxbrain running from a git checkout (GSTACK_EVAL_HEAD binds the plan to a commit)'); }
   })();
   const plan: CallPlan = {
     gate: opts.callPlanGate ?? gateCommand(input.args),
@@ -248,7 +248,7 @@ export async function buildLmeCallPlan(input: LmeCallPlanInput): Promise<CallPla
 
   const embeds = !opts.keywordOnly;
   const factArm = await resolveFactKeyArm(opts.arms, NO_CLIENT);
-  const embedModel = embeds || factArm ? (() => { try { return getEmbeddingModel(); } catch { throw new CallPlanRefusal('--call-plan: no embedding model is configured (embedding_model in ~/.gbrain/config.json or GBRAIN_EMBEDDING_MODEL); pass --keyword-only without --fact-keys, or configure one'); } })() : '';
+  const embedModel = embeds || factArm ? (() => { try { return getEmbeddingModel(); } catch { throw new CallPlanRefusal('--call-plan: no embedding model is configured (embedding_model in ~/.tenxbrain/config.json or TENX_EMBEDDING_MODEL); pass --keyword-only without --fact-keys, or configure one'); } })() : '';
   const maxChunkTokens = resolveMaxChunkTokens();
   const importTitleTier = resolveContextualRetrievalMode({ pageFrontmatter: {}, source: { id: 'default', contextual_retrieval_mode: null, trust_frontmatter_overrides: false },
     globalMode: knobs.contextual_retrieval, killSwitchDisabled: knobs.contextual_retrieval_disabled }).mode !== 'none';
@@ -368,20 +368,20 @@ export async function buildLmeCallPlan(input: LmeCallPlanInput): Promise<CallPla
   const has = (p: string): boolean => rows.has(p);
   const pre = plan.preconditions;
   pre.push(`in_tokens count ceil(chars / ${CALL_PLAN_CHARS_PER_TOKEN}) (CALL_PLAN_CHARS_PER_TOKEN, src/eval/longmemeval/call-plan.ts) over each call's real prompt text and template; no provider tokenizer is in the repo, so text denser than ${CALL_PLAN_CHARS_PER_TOKEN} characters per token (CJK, hex) can exceed it`);
-  pre.push('the price is the uncached worst case: the embed, synopsis and fact-key caches under ~/.cache/gbrain-eval and the --resume-from skip are not subtracted; retries and failure-path calls are excluded (AI SDK transport retries, judge timeout/429 retries, synopsis transient retries and title-tier fallback re-embeds, production fact-extractor truncation/malformed retries)');
+  pre.push('the price is the uncached worst case: the embed, synopsis and fact-key caches under ~/.cache/tenxbrain-eval and the --resume-from skip are not subtracted; retries and failure-path calls are excluded (AI SDK transport retries, judge timeout/429 retries, synopsis transient retries and title-tier fallback re-embeds, production fact-extractor truncation/malformed retries)');
   pre.push('out_tokens = calls x max_out_tokens, where max_out_tokens is the per-call cap each lane sends: an upper bound');
   if (git(root, ['status', '--porcelain', '--untracked-files=no']).toString().trim()) pre.push('computed from a working tree with uncommitted changes to tracked files; recompute from a clean checkout of HEAD before committing this plan');
   const providers = [...new Set(plan.rows.map(r => r.model.split(':')[0]!))].sort();
   if (providers.length > 0) pre.push(`provider keys for ${providers.join(', ')} set at run time`);
   pre.push('the reader, claim extractor, embedding and rerank lanes have no spend cap in this command');
-  pre.push(`${questions.length} question(s) after --question-ids / --limit; haystacks chunked offline at ${maxChunkTokens} max chunk tokens (GBRAIN_MAX_CHUNK_TOKENS or the embedding model's limit), the same functions the import uses`);
-  if (has('expansion')) pre.push(`expansion model ${expansionModel} from expansion_model in ~/.gbrain/config.json (default anthropic:claude-haiku-5-5); expansion sends no max_tokens, so max_out_tokens=${expansionMaxOut} is the AI SDK's default for that model; the structured-output tool block is budgeted at ${EXPANSION_TOOL_ALLOWANCE_TOKENS} tokens per call`);
-  if (has('embed_doc') || has('embed_query')) pre.push(`embedding model ${embedModel} from embedding_model in ~/.gbrain/config.json or GBRAIN_EMBEDDING_MODEL (${envState(['GBRAIN_EMBEDDING_MODEL'])}); embed_query counts ${replay ? 'the recorded --expansion-replay variants' : expansionLive ? '3 query variants (the question + 2 rewrites of at most 500 characters) per expanded question' : 'one query per question'}${synopsis ? '; embed_doc includes the synopsis re-embed with a 300-character synopsis per chunk' : ''}${factArm ? '; embed_doc includes a fact-keyed re-embed of every chunk of each extractable session at the 8000-character input cap' : ''}`);
+  pre.push(`${questions.length} question(s) after --question-ids / --limit; haystacks chunked offline at ${maxChunkTokens} max chunk tokens (TENX_MAX_CHUNK_TOKENS or the embedding model's limit), the same functions the import uses`);
+  if (has('expansion')) pre.push(`expansion model ${expansionModel} from expansion_model in ~/.tenxbrain/config.json (default anthropic:claude-haiku-5-5); expansion sends no max_tokens, so max_out_tokens=${expansionMaxOut} is the AI SDK's default for that model; the structured-output tool block is budgeted at ${EXPANSION_TOOL_ALLOWANCE_TOKENS} tokens per call`);
+  if (has('embed_doc') || has('embed_query')) pre.push(`embedding model ${embedModel} from embedding_model in ~/.tenxbrain/config.json or TENX_EMBEDDING_MODEL (${envState(['TENX_EMBEDDING_MODEL'])}); embed_query counts ${replay ? 'the recorded --expansion-replay variants' : expansionLive ? '3 query variants (the question + 2 rewrites of at most 500 characters) per expanded question' : 'one query per question'}${synopsis ? '; embed_doc includes the synopsis re-embed with a 300-character synopsis per chunk' : ''}${factArm ? '; embed_doc includes a fact-keyed re-embed of every chunk of each extractable session at the 8000-character input cap' : ''}`);
   if (has('rerank')) pre.push(`reranker ${pins.reranker.model} (search.reranker.model pin or snapshot, else the default); rerank in_tokens bound each question's ${topNIn} largest chunks, each sent with the query`);
-  if (has('trajectory_extract')) pre.push(`trajectory_extract model ${input.extractorModel} from env GBRAIN_MODEL, else the utility tier default keyed on provider keys (${envState(['GBRAIN_MODEL', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY'])}; ~/.gbrain/config.json keys also count); one call per distinct session page`);
-  if (has('synopsis')) pre.push(`synopsis model ${synopsis!.model} from env GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL, else the utility tier default (${envState(['GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY'])}); the synopsis lane honours chat_fallback_chain, whose fallback models are not priced here; spend cap --synopsis-max-usd ${opts.synopsis.maxUsd} stops the run early`);
-  if (has('fact_keys')) pre.push(`fact_keys model ${factArm!.arm.model} (${factArm!.arm.extractor} extractor) from --fact-keys-model, else ${factArm!.arm.extractor === 'paper' ? 'env GBRAIN_MODEL or the utility tier default' : 'the facts extraction model'} (${envState(['GBRAIN_MODEL'])}); spend cap --fact-keys-max-usd ${opts.arms.factKeysMaxUsd} errors later questions`);
-  if (has('reader')) pre.push(`reader model ${readerModel} from ${opts.model ? '--model' : `env GBRAIN_MODEL, else alias sonnet (${envState(['GBRAIN_MODEL'])})`}; reader in_tokens bound each question's ${opts.topK} largest rendered sessions${readerTrajectoryQuestions > 0 ? ` plus a full trajectory block (100 one-row groups, 500-character row text, 64-character entity/metric/unit/period) on ${readerTrajectoryQuestions} routed question(s)` : ''}`);
+  if (has('trajectory_extract')) pre.push(`trajectory_extract model ${input.extractorModel} from env TENX_MODEL, else the utility tier default keyed on provider keys (${envState(['TENX_MODEL', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY'])}; ~/.tenxbrain/config.json keys also count); one call per distinct session page`);
+  if (has('synopsis')) pre.push(`synopsis model ${synopsis!.model} from env TENX_CONTEXTUAL_SYNOPSIS_MODEL, else the utility tier default (${envState(['TENX_CONTEXTUAL_SYNOPSIS_MODEL', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY'])}); the synopsis lane honours chat_fallback_chain, whose fallback models are not priced here; spend cap --synopsis-max-usd ${opts.synopsis.maxUsd} stops the run early`);
+  if (has('fact_keys')) pre.push(`fact_keys model ${factArm!.arm.model} (${factArm!.arm.extractor} extractor) from --fact-keys-model, else ${factArm!.arm.extractor === 'paper' ? 'env TENX_MODEL or the utility tier default' : 'the facts extraction model'} (${envState(['TENX_MODEL'])}); spend cap --fact-keys-max-usd ${opts.arms.factKeysMaxUsd} errors later questions`);
+  if (has('reader')) pre.push(`reader model ${readerModel} from ${opts.model ? '--model' : `env TENX_MODEL, else alias sonnet (${envState(['TENX_MODEL'])})`}; reader in_tokens bound each question's ${opts.topK} largest rendered sessions${readerTrajectoryQuestions > 0 ? ` plus a full trajectory block (100 one-row groups, 500-character row text, 64-character entity/metric/unit/period) on ${readerTrajectoryQuestions} routed question(s)` : ''}`);
   if (has('judge')) pre.push(`judge model ${opts.judgeModel} (--judge-model, default openai:gpt-4o); live hypotheses are bounded at the reader's ${readerConfig.maxTokens} max tokens; spend cap --max-usd ${opts.maxUsd === null ? 'off' : opts.maxUsd} soft-stops judging`);
   return plan;
 }

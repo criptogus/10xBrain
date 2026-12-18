@@ -22,7 +22,7 @@ const request = { version: 1 as const, kind: 'operation' as const, brain_id: BRA
 const dirs = new Set<string>(), servers = new Set<Server>(), sockets = new Set<Socket>();
 const children: Bun.Subprocess<'pipe', 'pipe', 'pipe'>[] = [];
 function temporary(short = false) { const path = mkdtempSync(join(short && process.platform !== 'win32' ? (process.platform === 'darwin' ? '/private/tmp' : '/tmp') : tmpdir(), 'gb-ipc-path-')); dirs.add(path); return path; }
-function longPath(name = '.gbrain-persistence.sock') {
+function longPath(name = '.tenxbrain-persistence.sock') {
   const path = join(temporary(), '界'.repeat(45), 'brain.pglite', name);
   const selected = localIpcSocketPath(path); dirs.add(dirname(selected)); return path;
 }
@@ -43,13 +43,13 @@ afterEach(async () => {
 describe.skipIf(process.platform === 'win32')('portable private Unix IPC', () => {
   test('keeps ordinary addresses and applies the byte budget separately to each role', () => {
     const root = realpathSync(temporary(true));
-    const length = UNIX_SOCKET_PATH_MAX_BYTES - Buffer.byteLength(join(root, '.gbrain-resolve.sock')) - 1;
+    const length = UNIX_SOCKET_PATH_MAX_BYTES - Buffer.byteLength(join(root, '.tenxbrain-resolve.sock')) - 1;
     const database_path = join(root, 'x'.repeat(length));
-    const legacyResolve = join(database_path, '.gbrain-resolve.sock');
+    const legacyResolve = join(database_path, '.tenxbrain-resolve.sock');
     expect(Buffer.byteLength(legacyResolve)).toBe(UNIX_SOCKET_PATH_MAX_BYTES);
     expect(resolveSocketPathForConfig({ engine: 'pglite', database_path })).toBe(legacyResolve);
     const persistence = persistenceSocketPathForConfig({ engine: 'pglite', database_path })!;
-    expect(persistence).not.toBe(join(database_path, '.gbrain-persistence.sock'));
+    expect(persistence).not.toBe(join(database_path, '.tenxbrain-persistence.sock'));
     expect(Buffer.byteLength(persistence)).toBeLessThanOrEqual(UNIX_SOCKET_PATH_MAX_BYTES);
     expect(existsSync(dirname(persistence))).toBe(false);
   });
@@ -60,14 +60,14 @@ describe.skipIf(process.platform === 'win32')('portable private Unix IPC', () =>
     const alias = join(temporary(), 'alias'); symlinkSync(directory, alias);
     const selected = localIpcSocketPath(path);
     expect(Buffer.byteLength(path)).toBeGreaterThan(UNIX_SOCKET_PATH_MAX_BYTES);
-    expect(localIpcSocketPath(join(alias, '.gbrain-persistence.sock'))).toBe(selected);
+    expect(localIpcSocketPath(join(alias, '.tenxbrain-persistence.sock'))).toBe(selected);
     expect(localIpcSocketPath(selected)).toBe(selected);
     const cfg = { engine: 'pglite' as const, database_path: directory };
     expect(persistenceSocketPathForConfig(cfg)).toBe(selected);
     const resolvePath = resolveSocketPathForConfig(cfg)!;
     expect(resolvePath).not.toBe(selected);
-    expect(ipcSecretPathForConfig(cfg)).toBe(join(directory, '.gbrain-ipc-secret'));
-    await withEnv({ HOME: directory, GBRAIN_HOME: directory, TMPDIR: join(directory, 'temporary') }, async () => {
+    expect(ipcSecretPathForConfig(cfg)).toBe(join(directory, '.tenxbrain-ipc-secret'));
+    await withEnv({ HOME: directory, TENX_HOME: directory, TMPDIR: join(directory, 'temporary') }, async () => {
       expect(localIpcSocketPath(path)).toBe(selected);
       const pg = { engine: 'postgres' as const, database_url: 'postgresql://example:fixture-secret@host.invalid/brain' };
       const first = resolveSocketPathForConfig(pg)!;
@@ -87,13 +87,13 @@ describe.skipIf(process.platform === 'win32')('portable private Unix IPC', () =>
     expect(statSync(dirname(selected)).mode & 0o777).toBe(0o700);
     expect(statSync(selected).mode & 0o777).toBe(0o600);
     expect((await requestPersistenceCapabilities(path)).brain_id).toBe(BRAIN);
-    expect(await requestPersistenceOperation(join(alias, '.gbrain-persistence.sock'), request)).toEqual(request);
+    expect(await requestPersistenceOperation(join(alias, '.tenxbrain-persistence.sock'), request)).toEqual(request);
     expect(await socketHasLiveListener(path)).toBe(true);
   });
 
   for (const role of ['resolve', 'persistence'] as const) {
     test(`${role}: simultaneous processes elect one provider and SIGKILL permits safe stale takeover`, async () => {
-      const path = longPath(`.gbrain-${role}.sock`), selected = localIpcSocketPath(path);
+      const path = longPath(`.tenxbrain-${role}.sock`), selected = localIpcSocketPath(path);
       const root = temporary(), start = join(root, 'start'), fixture = resolve(import.meta.dir, 'fixtures/local-ipc-process.ts');
       const results = [join(root, 'a'), join(root, 'b')];
       const pair = results.map(result => {
@@ -134,7 +134,7 @@ describe.skipIf(process.platform === 'win32')('portable private Unix IPC', () =>
     });
 
     test(`${role}: the native binding remains held until an accepted connection actually closes`, async () => {
-      const path = longPath(`.gbrain-${role}.sock`), selected = localIpcSocketPath(path);
+      const path = longPath(`.tenxbrain-${role}.sock`), selected = localIpcSocketPath(path);
       const server = track(role === 'resolve' ? await startResolveIpcServer(path, async () => null)
         : (await startPersistenceIpcServer(path, { brainId: BRAIN, dispatch: async () => ({}) }))?.server ?? null);
       const accepted = once(server, 'connection');
@@ -248,7 +248,7 @@ test('plain local paths elect one listener and retain native exclusion through a
 
 
 test.skipIf(process.platform !== 'win32')('Windows named pipes elect one actual provider and allow a successor after close', async () => {
-  const path = String.raw`\\.\pipe\gbrain-ipc-${randomUUID()}`;
+  const path = String.raw`\\.\pipe\tenxbrain-ipc-${randomUUID()}`;
   const pair = await Promise.all([0, 1].map(() => startPersistenceIpcServer(path, { brainId: BRAIN, dispatch: async () => ({}) })));
   expect(pair.filter(Boolean)).toHaveLength(1);
   const first = pair.find(Boolean)!; track(first.server);
@@ -280,7 +280,7 @@ describe.skipIf(process.platform !== 'win32')('Windows native IPC ownership', ()
     return JSON.parse(probeOutput);
   }
   test('case, prefix and Unicode aliases reach one actual listener and share its claim', async () => {
-    const name = `gbrain-${randomUUID()}-σé`, path = `\\\\.\\pipe\\${name}`;
+    const name = `tenxbrain-${randomUUID()}-σé`, path = `\\\\.\\pipe\\${name}`;
     const listener = await startPersistenceIpcServer(path, { brainId: BRAIN, dispatch: async () => ({}) });
     expect(listener).not.toBeNull(); track(listener!.server);
     // Prove the kernel-facing pipe alias before testing our hashed claim;
@@ -303,7 +303,7 @@ describe.skipIf(process.platform !== 'win32')('Windows native IPC ownership', ()
     await next!.release(); await next!.release();
   });
   test('Windows-distinct dotless names retain separate actual providers and claims', async () => {
-    const name = `gbrain-${randomUUID()}-σıé`, firstPath = `\\\\.\\pipe\\${name}`, secondPath = `\\\\.\\pipe\\${name.toUpperCase()}`;
+    const name = `tenxbrain-${randomUUID()}-σıé`, firstPath = `\\\\.\\pipe\\${name}`, secondPath = `\\\\.\\pipe\\${name.toUpperCase()}`;
     const secondBrain = '20000000-0000-4000-8000-000000000002';
     const first = await startPersistenceIpcServer(firstPath, { brainId: BRAIN, dispatch: async () => ({}) });
     expect(first).not.toBeNull(); track(first!.server);
@@ -324,10 +324,10 @@ describe.skipIf(process.platform !== 'win32')('Windows native IPC ownership', ()
     }
   });
   test('two processes with distinct homes elect one actual pipe provider and survive owner death', async () => {
-    const path = `\\\\.\\pipe\\gbrain-${randomUUID()}`, root = temporary(), barrier = join(root, 'start');
+    const path = `\\\\.\\pipe\\tenxbrain-${randomUUID()}`, root = temporary(), barrier = join(root, 'start');
     const outputs = [join(root, 'a'), join(root, 'b')];
     const pair = outputs.map((output, index) => child('server', path, output, barrier,
-      { HOME: join(root, `home-${index}`), GBRAIN_HOME: join(root, `brain-${index}`), TMPDIR: join(root, `tmp-${index}`) }));
+      { HOME: join(root, `home-${index}`), TENX_HOME: join(root, `brain-${index}`), TMPDIR: join(root, `tmp-${index}`) }));
     await waitFor(() => outputs.every(output => existsSync(`${output}.ready`)), { timeoutMs: 15000 });
     writeFileSync(barrier, 'go');
     await waitFor(() => outputs.every(existsSync), { timeoutMs: 15000 });
@@ -339,7 +339,7 @@ describe.skipIf(process.platform !== 'win32')('Windows native IPC ownership', ()
     expect((await requestPersistenceCapabilities(path)).brain_id).toBe(BRAIN);
   });
   test('an already-open contender acquires an abandoned kernel mutex after actual process death', async () => {
-    const root = temporary(), path = `\\\\.\\pipe\\gbrain-${randomUUID()}`, barrier = join(root, 'start');
+    const root = temporary(), path = `\\\\.\\pipe\\tenxbrain-${randomUUID()}`, barrier = join(root, 'start');
     writeFileSync(barrier, 'go');
     const owner = child('mutex', path, join(root, 'owner'), barrier); await ready(owner, join(root, 'owner'));
     const release = join(root, 'release'), output = join(root, 'next');
@@ -354,16 +354,16 @@ describe.skipIf(process.platform !== 'win32')('Windows native IPC ownership', ()
   test('opaque finalizers and worker-environment cleanup relinquish claims without exiting the process', async () => {
     for (const mode of ['finalize', 'worker', 'copied-addon']) {
       const root = temporary(), output = join(root, 'result');
-      const process = child(mode, `\\\\.\\pipe\\gbrain-${randomUUID()}`, output, '-');
+      const process = child(mode, `\\\\.\\pipe\\tenxbrain-${randomUUID()}`, output, '-');
       expect(await process.exited).toBe(0);
       expect(readFileSync(output, 'utf8')).toBe('released');
     }
   });
   test('a denied Global mutex fails closed and closes after its owner exits', async () => {
-    const root = temporary(), name = `gbrain-${randomUUID()}`, path = `\\\\.\\pipe\\${name}`, output = join(root, 'ready');
+    const root = temporary(), name = `tenxbrain-${randomUUID()}`, path = `\\\\.\\pipe\\${name}`, output = join(root, 'ready');
     const identity = createHash('sha256').update(name.toUpperCase(), 'utf16le').digest('hex');
     const process = Bun.spawn(['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File',
-      resolve(import.meta.dir, 'fixtures/windows-ipc-denied.ps1'), `Global\\gbrain-ipc-${identity}`, output], { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+      resolve(import.meta.dir, 'fixtures/windows-ipc-denied.ps1'), `Global\\tenxbrain-ipc-${identity}`, output], { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
     children.push(process);
     await waitFor(() => existsSync(output) || process.exitCode !== null, { timeoutMs: 15000 });
     if (!existsSync(output)) throw new Error(await new Response(process.stderr).text());

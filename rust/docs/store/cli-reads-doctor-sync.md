@@ -2,7 +2,7 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the managed-sync cursor, failure, pass and durable-failure statements that `gbrain doctor` checks ran through
+These are the managed-sync cursor, failure, pass and durable-failure statements that `10xbrain doctor` checks ran through
 `executeRaw`. PGLite and Postgres run the same SQL as before (`src/core/engine-sql/doctor-sync.ts`; the text is pinned by
 `test/doctor-sync-sql.test.ts`). The TypeScript side is `src/core/rust-engine/store-members/doctor-sync.ts`.
 

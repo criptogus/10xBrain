@@ -544,11 +544,11 @@ AbortCommit ==
 
 \* A commit another agent made in old_head..HEAD (HEAD only moves forward before a merge).
 ForeignSince(i) == fgn \cap ((rhead[i] + 1)..head) # {}
-\* #8828 replanOnOwnCommits: every commit in old_head..HEAD is in gbrain's commit ledger (ownCommits). The code also asks that
+\* #8828 replanOnOwnCommits: every commit in old_head..HEAD is in 10xbrain's commit ledger (ownCommits). The code also asks that
 \* the upstream ref hold HEAD (the writer pushed those commits); the model has no upstream, so the refresh's target is past HEAD.
 OwnSince(i) == ~ForeignSince(i)
 
-\* Under the commit lock: HEAD must still be old_head. #8828: a HEAD that moved past old_head only by gbrain's own commits
+\* Under the commit lock: HEAD must still be old_head. #8828: a HEAD that moved past old_head only by 10xbrain's own commits
 \* (drained writes' ledger commits) becomes old_head in one UPDATE of the fenced row, before merge_started, and the merge goes
 \* on. A move with another agent's plain-git commit in it aborts the refresh, refresh_source_changed, and the tick retries.
 \* Otherwise the merge_started marker commits (synchronous_commit on), then the ff-only merge.
@@ -569,7 +569,7 @@ MergeStartCommit ==
   /\ UNCHANGED <<reqv, rstate, rel, rchg, rhead, rmoved, rtgt, lost, rwhy, cur, nref, gitv, envv, ghostv, want,
                  cw, cprep, cfin, ew, aref, aread, passHead, sseq>>
 
-\* Plain git can still commit between the HEAD check and the merge (only gbrain's commits take the commit lock): the ff-only
+\* Plain git can still commit between the HEAD check and the merge (only 10xbrain's commits take the commit lock): the ff-only
 \* merge then refuses with HEAD on that commit, and the live tick aborts refresh_source_changed and retries (GST-1674, #8765).
 FfMerge ==
   /\ pc[RFR] = "r_ff"

@@ -3,7 +3,7 @@
  * this build, before a request id is admitted.
  *
  * Protects: with `config.version` one step behind `LATEST_SCHEMA_VERSION`, put_page refuses with the protocol fix
- * (`gbrain apply-migrations --yes`, verify `gbrain doctor --json`) and admits nothing; the same request id commits once
+ * (`tenxbrain apply-migrations --yes`, verify `tenxbrain doctor --json`) and admits nothing; the same request id commits once
  * the schema is at head again; a replay of an id accepted before the schema fell behind still reconciles; and a write
  * made while this process holds the apply-migrations orchestration lock is admitted. A real PGLite brain with a managed,
  * claimed canonical worktree.
@@ -40,7 +40,7 @@ const live = async (slug: string) => (await engine.executeRaw<{ n: number }>(
 const behind = () => engine.setConfig('version', String(LATEST_SCHEMA_VERSION - 1));
 const atHead = () => engine.setConfig('version', String(LATEST_SCHEMA_VERSION));
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: join(dir, 'home') }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: join(dir, 'home') }, fn);
 
 async function refusal(fn: () => Promise<unknown>): Promise<OperationError> {
   try { await fn(); } catch (error) { if (error instanceof OperationError) return error; throw error; }
@@ -49,7 +49,7 @@ async function refusal(fn: () => Promise<unknown>): Promise<OperationError> {
 
 describe('#6904 writes refused while the schema is behind', () => {
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-schema-behind-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-behind-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     execFileSync('git', ['init', '-q'], { cwd: root });
     const pglite = new PGLiteEngine();
@@ -76,7 +76,7 @@ describe('#6904 writes refused while the schema is behind', () => {
       expect(error.reason).toBe('schema_behind');
       expect(error.message).toContain(`v${LATEST_SCHEMA_VERSION - 1}`);
       expect(error.suggestion).toContain('the same request_id commits');
-      expect(error.fix).toMatchObject({ argv: ['gbrain', 'apply-migrations', '--yes'], actor: 'agent', requires_exclusive: true, verify: { argv: ['gbrain', 'doctor', '--json'] } });
+      expect(error.fix).toMatchObject({ argv: ['tenxbrain', 'apply-migrations', '--yes'], actor: 'agent', requires_exclusive: true, verify: { argv: ['tenxbrain', 'doctor', '--json'] } });
       expect(await requests(requestId)).toEqual([]);
       expect(await live('notes/behind')).toBe(false);
     } finally { await atHead(); }

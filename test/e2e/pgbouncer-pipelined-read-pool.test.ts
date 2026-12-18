@@ -1,5 +1,5 @@
 /**
- * #6543 (A3): gbrain's read-side pools stop pipelining on a transaction-mode
+ * #6543 (A3): tenxbrain's read-side pools stop pipelining on a transaction-mode
  * pooler URL (`?prepare=false` or port 6543), which turns pipelining off for
  * every pooled E2E pass, because the PgBouncer lane pins `?prepare=false`.
  * PgBouncer carries pipelined statements correctly (measured: no wrong rows,
@@ -10,8 +10,8 @@
  * transaction, each read their own rows. A twin without the override pins
  * A3's default (`max_pipeline` 0) through the same pooler.
  *
- * Runs when the CI PgBouncer fixture is configured (GBRAIN_PGBOUNCER_URL +
- * GBRAIN_PGBOUNCER_DIRECT_URL), against a database of its own.
+ * Runs when the CI PgBouncer fixture is configured (TENX_PGBOUNCER_URL +
+ * TENX_PGBOUNCER_DIRECT_URL), against a database of its own.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postgres from '#postgres';
@@ -19,10 +19,10 @@ import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const pooled = process.env.GBRAIN_PGBOUNCER_URL;
-const pooledAdmin = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('The pipelined read-pool PgBouncer test requires the configured CI PgBouncer fixture.');
-const database = `gbrain_test_pipelined_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+const pooled = process.env.TENX_PGBOUNCER_URL;
+const pooledAdmin = process.env.TENX_PGBOUNCER_DIRECT_URL;
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('The pipelined read-pool PgBouncer test requires the configured CI PgBouncer fixture.');
+const database = `tenxbrain_test_pipelined_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
 const pooledUrl = (query: string) => { const url = new URL(pooled!); url.pathname = `/${database}`; url.search = query; return url.toString(); };
 
 beforeAll(async () => {
@@ -44,7 +44,7 @@ const queuedInPool = (sql: unknown): number => (sql as { pool: { queued: number 
 async function withEngine<T>(query: string, run: (sql: ReturnType<typeof postgres>) => Promise<T>): Promise<T> {
   const url = pooledUrl(query);
   assertSafeE2eDatabaseUrl(url);
-  return withEnv({ PGMAX_PIPELINE: undefined, GBRAIN_PREPARE: undefined, GBRAIN_DISABLE_DIRECT_POOL: '1' }, async () => {
+  return withEnv({ PGMAX_PIPELINE: undefined, TENX_PREPARE: undefined, TENX_DISABLE_DIRECT_POOL: '1' }, async () => {
     const engine = new PostgresEngine();
     await engine.connect({ engine: 'postgres', database_url: url, poolSize: 1 });
     try { return await run(engine.sql); } finally { await engine.disconnect(); }

@@ -231,7 +231,7 @@ interface ResolverBatchHooks {
   preloadSlugs(slugs: Iterable<string>, sourceId?: string): Promise<void>;
   resolveBasenameMatchesFiltered(name: string, filter: SlugFilter): Promise<string[]>;
 }
-const RESOLVER_BATCH = Symbol('gbrain.resolverBatch');
+const RESOLVER_BATCH = Symbol('tenxbrain.resolverBatch');
 export function getResolverBatch(resolver: SlugResolver): ResolverBatchHooks | undefined {
   return Object.getOwnPropertyDescriptor(resolver, RESOLVER_BATCH)?.value;
 }

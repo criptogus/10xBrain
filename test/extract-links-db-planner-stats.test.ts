@@ -62,7 +62,7 @@ test('the links walk analyzes `links` once it fills, and the same links land', a
 test('planner.auto_analyze=false: the links walk runs no ANALYZE', async () => {
   const engine = await brainWithoutLinks();
   const events: Array<{ reason: PlannerRefreshReason; table: string }> = [];
-  await withEnv({ GBRAIN_PLANNER_AUTO_ANALYZE: 'false' }, () => walk(engine, events));
+  await withEnv({ TENX_PLANNER_AUTO_ANALYZE: 'false' }, () => walk(engine, events));
   expect(events).toEqual([]);
   const [links] = await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM links');
   expect(links!.n).toBe(PAGES * 2);

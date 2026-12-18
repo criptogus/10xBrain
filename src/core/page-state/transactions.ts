@@ -164,7 +164,7 @@ let heldWarned = false;
 function warnHeldStatement(): void {
   if (heldWarned) return;
   heldWarned = true;
-  process.stderr.write(`[gbrain] A statement on a transaction has waited ${Math.round(heldWarnMs / 1000)}s for a nested transaction to end. A nested transaction that waits for a later call on its enclosing transaction never ends; end it first.\n`);
+  process.stderr.write(`[tenxbrain] A statement on a transaction has waited ${Math.round(heldWarnMs / 1000)}s for a nested transaction to end. A nested transaction that waits for a later call on its enclosing transaction never ends; end it first.\n`);
 }
 /** Tests only: shorten the warning delay and re-arm the once-per-process warning. */
 export function setHeldStatementWarningForTest(ms: number): void { heldWarnMs = ms; heldWarned = false; }
@@ -427,7 +427,7 @@ function scopedPglite(box: { handle: Transaction | null }, scope: Scope): PGlite
       if (key === 'transaction') return (fn: (child: PGlite) => Promise<unknown>) => openNested(scope, async child => {
         const target = box.handle;
         if (!target) throw endedError();
-        const name = `gbrain_nested_${++scope.root.names}`;
+        const name = `tenxbrain_nested_${++scope.root.names}`;
         await target.exec(`SAVEPOINT ${name}`);
         try {
           const result = await runAs(child, () => fn(scopedPglite(box, child)));

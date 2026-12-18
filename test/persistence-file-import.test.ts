@@ -23,10 +23,10 @@ import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 import { renderFactsTable } from '../src/core/facts-fence.ts';
 import { recordFactWithdrawal } from '../src/core/facts/withdrawal.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-file-import-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-file-import-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 
 beforeAll(async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
@@ -59,7 +59,7 @@ test('fresh public init imports a directory and a file, reads them, and refuses 
     const input = join(local, 'input'); mkdirSync(input);
     const cli = async (...args: string[]) => {
       const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], {
-        cwd, env: { PATH: process.env.PATH, HOME: local, GBRAIN_HOME: local, GBRAIN_DISABLE_UPDATE_CHECK: '1', GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore',
+        cwd, env: { PATH: process.env.PATH, HOME: local, TENX_HOME: local, TENX_DISABLE_UPDATE_CHECK: '1', TENX_EMBEDDING_MULTIMODAL: 'true' }, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore',
       });
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       return { stdout, stderr, code };
@@ -212,7 +212,7 @@ test('managed import refuses cross-source input, symlink targets, skills, malfor
     // #5988: `title: invalid: yaml` now imports by quoting; a mis-indented list cannot be read.
     writeFileSync(file, '---\ntags:\n  - a\n - b\n---\nBody\n');
     await expect(importManagedFile(engine, file, 'note.md', opts)).rejects.toThrow('Invalid YAML');
-    await expect(importManagedFile(engine, file, 'image.png', opts)).rejects.toThrow('GBRAIN_EMBEDDING_MULTIMODAL=true');
+    await expect(importManagedFile(engine, file, 'image.png', opts)).rejects.toThrow('TENX_EMBEDDING_MULTIMODAL=true');
     expect(await engine.getPage('note', { sourceId: f.sourceId })).toBeNull();
   }
 }), 120_000);

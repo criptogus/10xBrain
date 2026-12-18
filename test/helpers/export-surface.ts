@@ -2,7 +2,7 @@
  * Public export-surface capture (refactor wave 1: O13).
  *
  * - `runtimeExports()`: sorted runtime export names of every package.json
- *   `exports` subpath, imported through the package name (`gbrain/<subpath>`)
+ *   `exports` subpath, imported through the package name (`tenxbrain/<subpath>`)
  *   so the exports map itself is exercised.
  * - `enginePrototypeMethods()`: every method/accessor name reachable on the
  *   `PGLiteEngine` and `PostgresEngine` prototype chains (so hoisting methods
@@ -23,7 +23,7 @@ const REPO = resolve(import.meta.dir, '..', '..');
 export function exportSubpaths(): Array<{ subpath: string; specifier: string; file: string }> {
   return Object.entries(pkg.exports as Record<string, string>).map(([key, file]) => ({
     subpath: key,
-    specifier: key === '.' ? 'gbrain' : `gbrain/${key.slice(2)}`,
+    specifier: key === '.' ? 'tenxbrain' : `tenxbrain/${key.slice(2)}`,
     file: resolve(REPO, file),
   }));
 }
@@ -96,7 +96,7 @@ function stripCheckerImportQualifiers(text: string): string {
 function normalizeOutsideLiteralTokens(text: string, normalize: (safeText: string, literalToken: string) => string): string {
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, text);
   const literals: string[] = [];
-  let prefix = '__gbrain_export_surface_literal_';
+  let prefix = '__tenxbrain_export_surface_literal_';
   while (text.includes(prefix)) prefix += '_';
   let safeText = '';
   let cursor = 0;

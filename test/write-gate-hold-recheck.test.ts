@@ -122,7 +122,7 @@ for (const backend of backends) {
       expect((result.details.held_write_rechecks as { deleted: number }).deleted).toBeGreaterThanOrEqual(1);
     });
 
-    // The page purge sweep shared by `gbrain purge` (the delete_page purge door) and the restore replay notes the same way.
+    // The page purge sweep shared by `tenxbrain purge` (the delete_page purge door) and the restore replay notes the same way.
     test('the page purge sweep notes a held write it keeps for another page', async () => {
       const sourceId = await h.source();
       const late = await h.reachedByTwoPages(sourceId);
@@ -440,7 +440,7 @@ pgOnly('held writes a purge kept are checked again by maintenance: concurrent co
     expect(await h.notes(sourceId)).toEqual([]);
   });
 
-  // Known limit (owner's delegate's ruling, option A): the sweep takes no page-key lock (`gbrain trust release` locks the held
+  // Known limit (owner's delegate's ruling, option A): the sweep takes no page-key lock (`tenxbrain trust release` locks the held
   // row first, so page keys here could deadlock with it). A rename onto the held write's name that commits between the page
   // check and the delete does not stop the delete: the orphaned held write goes as the page arrives. That removes stale
   // over-hiding from the arriving page and shows no held text. Pinned so a change here is deliberate.
@@ -472,7 +472,7 @@ pgOnly('held writes a purge kept are checked again by maintenance: concurrent co
   test('row security that applies after the preflight stops the delete inside the held write\'s transaction', async () => {
     const sourceId = await h.source();
     const late = await h.leftover(sourceId);
-    const ROLE = `gbrain_recheck_${randomUUID().replace(/-/g, '').slice(0, 8)}`;
+    const ROLE = `tenxbrain_recheck_${randomUUID().replace(/-/g, '').slice(0, 8)}`;
     const owner = engine();
     const schema = (await owner.executeRaw<{ s: string }>('SELECT current_schema() AS s'))[0]!.s;
     await owner.executeRaw(`CREATE ROLE ${ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
@@ -503,7 +503,7 @@ pgOnly('held writes a purge kept are checked again by maintenance: concurrent co
     const sourceId = await h.source();
     const late = await h.reachedByTwoPages(sourceId);
     expect(await engine().deletePages(['notes/first'], { sourceId })).toEqual(['notes/first']);
-    const ROLE = `gbrain_recheck_${randomUUID().replace(/-/g, '').slice(0, 8)}`;
+    const ROLE = `tenxbrain_recheck_${randomUUID().replace(/-/g, '').slice(0, 8)}`;
     const owner = engine();
     await owner.executeRaw(`CREATE ROLE ${ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS`);
     const wasSecured = (await owner.executeRaw<{ on: boolean }>("SELECT relrowsecurity AS on FROM pg_class WHERE oid = 'pages'::regclass"))[0]!.on;

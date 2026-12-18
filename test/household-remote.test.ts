@@ -18,7 +18,7 @@ import { addGroup, addMember, bindCredential } from '../src/core/access/members.
 import { setOwner } from '../src/core/access/owner.ts';
 import { setMemberLabelledOnly } from '../src/core/access/labelled-only.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -37,7 +37,7 @@ let tripwire: Tripwire;
 let slugs: Map<string, string>;
 const tokens: Record<string, string> = {};
 const local = (op: string, params: Record<string, unknown>) => handleToolCall(engine, op, params) as Promise<any>;
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 async function remote(who: string, op: string, params: Record<string, unknown>, extra: Record<string, unknown> = {}): Promise<{ isError: boolean; text: string; json: any }> {
   const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;

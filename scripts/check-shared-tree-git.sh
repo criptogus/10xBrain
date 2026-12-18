@@ -15,7 +15,7 @@
 #   any other git push (bare push; `git push --dry-run` is read-only and allowed)
 #
 # The safe replacement is `scripts/brain-commit-push.sh` or
-# `gbrain git commit-push` (docs/guides/shared-checkout-git.md).
+# `tenxbrain git commit-push` (docs/guides/shared-checkout-git.md).
 #
 # Scanned: skills/, recipes/, templates/, docs/, plugin/, plugin-variants/
 # (*.md, *.template, *.sh) plus AGENTS.md, BOOTSTRAP_FOR_AGENTS.md and
@@ -26,18 +26,18 @@
 #   - docs/guides/error-codes.md and docs/reference/error-codes-catalog.md: generated from src/core/error-registry.ts.
 #   - docs/RELEASING.md, docs/TESTING.md, docs/contributing/ (and
 #     CONTRIBUTING.md, CHANGELOG.md, TODOS.md at the root, which are outside
-#     the scanned set): they describe maintainers working in the gbrain SOURCE
+#     the scanned set): they describe maintainers working in the tenxbrain SOURCE
 #     repository, not agents writing to a brain checkout.
 #   - historical records: docs/designs/, docs/plans/, docs/proposals/,
 #     docs/research/, docs/incidents/, docs/issues/, docs/test-audit/,
 #     docs/superpowers/.
 #
 # Allow a line that must name one of these (a warning, a single-writer clone):
-#   same line, inside a code block:   <cmd>  # gbrain-allow-shared-tree-git: <reason>
-#   line before, in prose:            <!-- gbrain-allow-shared-tree-git: <reason> -->
-#   a region (a "never run" list):    <!-- gbrain-allow-shared-tree-git-begin: <reason> -->
+#   same line, inside a code block:   <cmd>  # tenxbrain-allow-shared-tree-git: <reason>
+#   line before, in prose:            <!-- tenxbrain-allow-shared-tree-git: <reason> -->
+#   a region (a "never run" list):    <!-- tenxbrain-allow-shared-tree-git-begin: <reason> -->
 #                                     ...
-#                                     <!-- gbrain-allow-shared-tree-git-end -->
+#                                     <!-- tenxbrain-allow-shared-tree-git-end -->
 # A marker without a reason fails.
 #
 # Also checks that the "Multi-agent rules" block (between
@@ -48,17 +48,17 @@
 # Run:   bash scripts/check-shared-tree-git.sh [file ...]
 #        (with files: scan only those, relative to the root; no block check)
 # Wired into `bun run verify` via package.json `check:shared-tree-git`.
-# Self-test seam: GBRAIN_GUARD_ROOT points at a fixture tree.
+# Self-test seam: TENX_GUARD_ROOT points at a fixture tree.
 
 set -uo pipefail
 
-ROOT="${GBRAIN_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+ROOT="${TENX_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$ROOT" || exit 2
 
 EXEMPT='^(CHANGELOG\.md|TODOS\.md|CONTRIBUTING\.md|docs/guides/error-codes\.md|docs/reference/error-codes-catalog\.md|docs/RELEASING\.md|docs/TESTING\.md|docs/contributing/|docs/(designs|plans|proposals|research|incidents|issues|test-audit|superpowers)/)'
 SEE='docs/guides/shared-checkout-git.md'
 
-LIST="$(mktemp -t gbrain-shared-tree-git-XXXXXX)" || exit 2
+LIST="$(mktemp -t tenxbrain-shared-tree-git-XXXXXX)" || exit 2
 trap 'rm -f "$LIST"' EXIT
 
 if [ "$#" -gt 0 ]; then
@@ -81,13 +81,13 @@ fi
 # quote-scans that form and dies on the quotes in this program.
 IFS= read -r -d '' AWK_PROG <<'EOF' || true
 function report(kind, frag,   fix) {
-  if (kind == "pull-rebase" || kind == "autostash") fix = "bring remote commits in with `scripts/brain-commit-push.sh --pull` or `gbrain git commit-push --pull`; a rebase stashes every other writer's edits"
-  else if (kind == "stash") fix = "never stash a shared checkout; commit only your own paths with `gbrain git commit-push -m <msg> -- <paths>` (git stash store/list/show are allowed)"
-  else if (kind == "add-all" || kind == "commit-all") fix = "stage only the files you wrote: `scripts/brain-commit-push.sh \"<msg>\" <paths>` or `gbrain git commit-push -m <msg> -- <paths>`"
+  if (kind == "pull-rebase" || kind == "autostash") fix = "bring remote commits in with `scripts/brain-commit-push.sh --pull` or `tenxbrain git commit-push --pull`; a rebase stashes every other writer's edits"
+  else if (kind == "stash") fix = "never stash a shared checkout; commit only your own paths with `tenxbrain git commit-push -m <msg> -- <paths>` (git stash store/list/show are allowed)"
+  else if (kind == "add-all" || kind == "commit-all") fix = "stage only the files you wrote: `scripts/brain-commit-push.sh \"<msg>\" <paths>` or `tenxbrain git commit-push -m <msg> -- <paths>`"
   else if (kind == "reset-hard") fix = "never reset a shared checkout; it discards other writers' edits (see #stuck-rebase for recovery)"
   else if (kind == "force-push") fix = "never force-push a brain; a deliberate history rewrite in a private clone carries an allow marker with its reason"
-  else if (kind == "push") fix = "publish with `scripts/brain-commit-push.sh` or `gbrain git commit-push` (`--push-only` for commits already made); they take the writer lock and merge a rejected push safely"
-  else fix = "give the marker its reason: `gbrain-allow-shared-tree-git: <reason>` (or `-begin: <reason>`)"
+  else if (kind == "push") fix = "publish with `scripts/brain-commit-push.sh` or `tenxbrain git commit-push` (`--push-only` for commits already made); they take the writer lock and merge a rejected push safely"
+  else fix = "give the marker its reason: `tenxbrain-allow-shared-tree-git: <reason>` (or `-begin: <reason>`)"
   printf "FAIL: %s:%d %s \"%s\"\n", FILENAME, FNR, kind, frag
   printf "Why:  agents follow this text literally in brain checkouts other agents share.\n"
   printf "Fix:  %s.\n", fix
@@ -96,8 +96,8 @@ function report(kind, frag,   fix) {
 
 function unclosed(f) {
   printf "FAIL: %s:%d unclosed allow region\n", f, blockline
-  printf "Why:  a gbrain-allow-shared-tree-git-begin marker without its end exempts the rest of the file.\n"
-  printf "Fix:  close the region with <!-- gbrain-allow-shared-tree-git-end --> right after the lines it covers.\n"
+  printf "Why:  a tenxbrain-allow-shared-tree-git-begin marker without its end exempts the rest of the file.\n"
+  printf "Fix:  close the region with <!-- tenxbrain-allow-shared-tree-git-end --> right after the lines it covers.\n"
   printf "See:  %s\n", see
 }
 
@@ -146,12 +146,12 @@ FNR == 1 {
   line = $0
   allow = prevallow
   prevallow = 0
-  if (index(line, "gbrain-allow-shared-tree-git")) {
-    if (line ~ /^[ \t]*<!-- *gbrain-allow-shared-tree-git-begin: *[^ \t-].*-->[ \t]*$/) { inblock = 1; blockline = FNR; next }
-    if (line ~ /^[ \t]*<!-- *gbrain-allow-shared-tree-git-end *-->[ \t]*$/) { inblock = 0; next }
-    if (line ~ /^[ \t]*<!-- *gbrain-allow-shared-tree-git: *[^ \t-].*-->[ \t]*$/) { prevallow = 1; next }
-    if (line ~ /gbrain-allow-shared-tree-git(-begin)?: *(-->)?[ \t]*$/) { report("allow-marker-without-reason", line); next }
-    if (line ~ /gbrain-allow-shared-tree-git: *[^ \t-]/) allow = 1
+  if (index(line, "tenxbrain-allow-shared-tree-git")) {
+    if (line ~ /^[ \t]*<!-- *tenxbrain-allow-shared-tree-git-begin: *[^ \t-].*-->[ \t]*$/) { inblock = 1; blockline = FNR; next }
+    if (line ~ /^[ \t]*<!-- *tenxbrain-allow-shared-tree-git-end *-->[ \t]*$/) { inblock = 0; next }
+    if (line ~ /^[ \t]*<!-- *tenxbrain-allow-shared-tree-git: *[^ \t-].*-->[ \t]*$/) { prevallow = 1; next }
+    if (line ~ /tenxbrain-allow-shared-tree-git(-begin)?: *(-->)?[ \t]*$/) { report("allow-marker-without-reason", line); next }
+    if (line ~ /tenxbrain-allow-shared-tree-git: *[^ \t-]/) allow = 1
   }
   if (!issh && line ~ /^[ \t]*(```|~~~)/) { infence = !infence; next }
   if (allow || inblock) next

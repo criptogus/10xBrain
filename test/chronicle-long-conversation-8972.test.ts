@@ -19,7 +19,7 @@ import { readChronicleDuplicateEvents } from '../src/core/chronicle/ledger-stats
 import { managedBrain, type ManagedBrain } from './helpers/managed-brain.ts';
 import { requirePostgresTestDatabase } from './helpers/test-backends.ts';
 
-const databaseUrl = process.env.GBRAIN_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
+const databaseUrl = process.env.TENX_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
 const brain = (run: (b: ManagedBrain) => Promise<void>) => managedBrain(run, { databaseUrl });
 
 /** One clock for the whole file: the test's dates and every chronicle run read it, so a run that crosses 00:00 UTC cannot move the cutoff day. */

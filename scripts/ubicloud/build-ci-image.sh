@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# scripts/ubicloud/build-ci-image.sh — build or refresh the `gbrain-ci`
-# Ubicloud machine image, which `ci:ubicloud --image gbrain-ci@latest` (or
+# scripts/ubicloud/build-ci-image.sh — build or refresh the `tenxbrain-ci`
+# Ubicloud machine image, which `ci:ubicloud --image tenxbrain-ci@latest` (or
 # UBI_CI_IMAGE) boots instead of stock Ubuntu so setup skips apt.
 #
 #   UBI_OWNER=gbra40 bash scripts/ubicloud/build-ci-image.sh [-l LOCATION] [-n IMAGE]
@@ -20,7 +20,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 RUNNER=scripts/ubicloud/ubi-runner.sh
 location=${UBI_LOCATION:-eu-central-h1}
-image=gbrain-ci
+image=tenxbrain-ci
 while [ $# -gt 0 ]; do
   case $1 in
     -l|--location) location=$2; shift 2 ;;

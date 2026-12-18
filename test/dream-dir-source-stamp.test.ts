@@ -1,5 +1,5 @@
 /**
- * #1869 — `gbrain dream --dir <path>` stamps cycle freshness when the path
+ * #1869 — `tenxbrain dream --dir <path>` stamps cycle freshness when the path
  * matches a registered source's local_path.
  *
  * Pre-fix, only `--source <id>` runs wrote last_source_cycle_at /
@@ -14,8 +14,8 @@
  * (the #2194 poisoning class; see rejected PR #2549).
  *
  * Same real-PGLite/no-mocks discipline as test/dream.test.ts; same
- * GBRAIN_HOME isolation as test/cycle-last-full-cycle-at.test.ts (the
- * cycle's PGLite file lock lives under ~/.gbrain).
+ * TENX_HOME isolation as test/cycle-last-full-cycle-at.test.ts (the
+ * cycle's PGLite file lock lives under ~/.tenxbrain).
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, rmSync, symlinkSync, realpathSync } from 'fs';
@@ -28,7 +28,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
 let brainDir: string;
-let gbrainHome: string;
+let tenxbrainHome: string;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -42,13 +42,13 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-dream-stamp-'));
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-dream-stamp-home-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-stamp-'));
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-stamp-home-'));
 }, 60_000);
 
 afterEach(() => {
   rmSync(brainDir, { recursive: true, force: true });
-  rmSync(gbrainHome, { recursive: true, force: true });
+  rmSync(tenxbrainHome, { recursive: true, force: true });
 });
 
 async function seedSource(id: string, archived = false): Promise<void> {
@@ -68,9 +68,9 @@ async function readLastFullCycleAt(sourceId: string): Promise<string | null> {
   return typeof raw === 'string' ? raw : null;
 }
 
-describe('gbrain dream --dir <path> freshness stamp (#1869)', () => {
+describe('tenxbrain dream --dir <path> freshness stamp (#1869)', () => {
   test('--dir matching a source local_path stamps last_full_cycle_at', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       await seedSource('path-scoped');
       expect(await readLastFullCycleAt('path-scoped')).toBeNull();
 
@@ -85,7 +85,7 @@ describe('gbrain dream --dir <path> freshness stamp (#1869)', () => {
   }, 60_000);
 
   test('--dir matching an ARCHIVED source does not stamp it', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       await seedSource('mothballed', true);
 
       const report = await runDream(engine, ['--dir', brainDir, '--phase', 'lint', '--json']);
@@ -98,7 +98,7 @@ describe('gbrain dream --dir <path> freshness stamp (#1869)', () => {
   }, 60_000);
 
   test('an ARCHIVED alias of the same path does not shadow the active source (#2540)', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       // Ordinary shape: a source was archived and re-added under a new id
       // pointing at the same checkout. Seed the archived twin FIRST so a
       // filterless `LIMIT 1` scan finds it first.
@@ -139,11 +139,11 @@ describe('gbrain dream --dir <path> freshness stamp (#1869)', () => {
  * host's own tmpdir layout) so the test is deterministic on macOS and
  * Linux CI alike.
  */
-describe('gbrain dream --dir <path> freshness stamp across a symlink (#2540)', () => {
+describe('tenxbrain dream --dir <path> freshness stamp across a symlink (#2540)', () => {
   test('local_path stored as the REAL path, --dir given the SYMLINKED path still stamps', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
-      const realTarget = mkdtempSync(join(tmpdir(), 'gbrain-2540-real-'));
-      const linkParent = mkdtempSync(join(tmpdir(), 'gbrain-2540-link-'));
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
+      const realTarget = mkdtempSync(join(tmpdir(), 'tenxbrain-2540-real-'));
+      const linkParent = mkdtempSync(join(tmpdir(), 'tenxbrain-2540-link-'));
       const symlinkedDir = join(linkParent, 'vault');
       symlinkSync(realTarget, symlinkedDir, 'dir');
       expect(realpathSync(symlinkedDir)).not.toBe(symlinkedDir); // sanity: the symlink actually diverges
@@ -164,9 +164,9 @@ describe('gbrain dream --dir <path> freshness stamp across a symlink (#2540)', (
   }, 60_000);
 
   test('local_path stored as the SYMLINKED path, --dir given the REAL path still stamps', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
-      const realTarget = mkdtempSync(join(tmpdir(), 'gbrain-2540-real2-'));
-      const linkParent = mkdtempSync(join(tmpdir(), 'gbrain-2540-link2-'));
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
+      const realTarget = mkdtempSync(join(tmpdir(), 'tenxbrain-2540-real2-'));
+      const linkParent = mkdtempSync(join(tmpdir(), 'tenxbrain-2540-link2-'));
       const symlinkedDir = join(linkParent, 'vault');
       symlinkSync(realTarget, symlinkedDir, 'dir');
 

@@ -44,7 +44,7 @@ test('a legacy self-reference on the superseded row is replaced, not chained', (
 
 let engine: PGLiteEngine;
 let ctx: OperationContext;
-const root = mkdtempSync(join(tmpdir(), 'gbrain-supersede-pointer-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-supersede-pointer-'));
 const sourceId = 'supersede-pointer-test';
 const submit = (operation: string, params: Record<string, unknown>) =>
   submitPageMutation(ctx, { operation, params: { request_id: randomUUID(), ...params } }) as Promise<Record<string, unknown>>;

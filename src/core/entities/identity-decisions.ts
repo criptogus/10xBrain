@@ -1,11 +1,11 @@
 /**
  * The owner's duplicate-people decisions (plan autoplan-20261117192252, Decision B and review round 2): "same person"
- * (gbrain dedupe confirm) and "different people" (gbrain dedupe reject) on a group of person or company pages, kept by
+ * (tenxbrain dedupe confirm) and "different people" (tenxbrain dedupe reject) on a group of person or company pages, kept by
  * (source_id, slug).
  *
  * Where they live. On a brain whose home source (the default source, when it is writable and its root is a git work tree)
- * has a repository, each decision is `.gbrain/identity/<decision_id>.md` there, frontmatter
- * only, committed through the one door (gbrain git commit-push's commit lock and push) before anything reaches the
+ * has a repository, each decision is `.tenxbrain/identity/<decision_id>.md` there, frontmatter
+ * only, committed through the one door (tenxbrain git commit-push's commit lock and push) before anything reaches the
  * database: the entity_identity_reviews rows are its projection, read from the committed files at HEAD (sync repeats it),
  * so a failed commit leaves no row and a database rebuilt from git gets every decision back. A pair whose pages sit in a
  * read-only source is recorded in the home source, never in that source. On a brain with no repository the rows are the
@@ -39,7 +39,7 @@ import { HARDENED_GIT_ARGS, NO_LAZY_FETCH_ENV } from '../hardened-git.ts';
 import { parseSourceConfig } from '../sources-load.ts';
 import { spawnSync } from '../spawn.ts';
 
-export const IDENTITY_DIR = '.gbrain/identity';
+export const IDENTITY_DIR = '.tenxbrain/identity';
 const DECISION_ID = /^[0-9a-f]{16}$/;
 
 /** A decision before it is stored: who, what and when, without where it lives. */
@@ -134,7 +134,7 @@ export async function committedDecisionFiles(root: string, rev = 'HEAD'): Promis
   for (const entry of out.split('\0')) {
     const m = /^\d+ blob ([0-9a-f]+)\t(.+)$/.exec(entry);
     if (!m) continue;
-    const id = /^\.gbrain\/identity\/([0-9a-f]{16})\.md$/.exec(m[2]!)?.[1];
+    const id = /^\.tenxbrain\/identity\/([0-9a-f]{16})\.md$/.exec(m[2]!)?.[1];
     if (id) files.push({ id, path: m[2]!, blob: m[1]! });
   }
   return files;
@@ -160,7 +160,7 @@ export async function projectIdentityDecisions(engine: BrainEngine, home: Identi
   for (let attempt = 1; ; attempt++) {
     const r = await applyIdentityProjection(engine, await planIdentityProjection(engine, home, rev));
     if (!r.stale) return r;
-    if (attempt === PROJECTION_ATTEMPTS) throw new Error(`the duplicate decisions changed while they were being projected, ${PROJECTION_ATTEMPTS} times in a row; nothing was applied (gbrain dedupe reconcile retries)`);
+    if (attempt === PROJECTION_ATTEMPTS) throw new Error(`the duplicate decisions changed while they were being projected, ${PROJECTION_ATTEMPTS} times in a row; nothing was applied (tenxbrain dedupe reconcile retries)`);
   }
 }
 
@@ -214,17 +214,17 @@ export async function commitBrainFiles(root: string, files: BrainFile[], message
     try {
       if (recheck) files = await recheck();
       if (!files.length) return null;
-      const identity = files.some(f => f.path.startsWith(`${IDENTITY_DIR}/`)) ? ['.gbrain', IDENTITY_DIR] : [];
+      const identity = files.some(f => f.path.startsWith(`${IDENTITY_DIR}/`)) ? ['.tenxbrain', IDENTITY_DIR] : [];
       for (const rel of new Set([...identity, ...files.map(f => dirname(f.path)), ...files.map(f => f.path)])) {
         const st = lstatSync(join(root, rel), { throwIfNoEntry: false });
         if (st && !(rel.endsWith('.md') ? st.isFile() : st.isDirectory())) {
-          throw opError('commit_paths_invalid', `gbrain dedupe: ${rel} in ${root} is a symlink or not a regular ${rel.endsWith('.md') ? 'file' : 'folder'}, so no decision file is written through it; nothing was written.`,
+          throw opError('commit_paths_invalid', `tenxbrain dedupe: ${rel} in ${root} is a symlink or not a regular ${rel.endsWith('.md') ? 'file' : 'folder'}, so no decision file is written through it; nothing was written.`,
             'Replace it with a regular file or folder in the checkout, then run the command again.');
         }
       }
       const taken = files.find(f => f.create && lstatSync(join(root, f.path), { throwIfNoEntry: false }));
       if (taken) {
-        throw opError('commit_paths_invalid', `gbrain dedupe: ${taken.path} already exists in ${root}, so the new page is not written over it; nothing was written.`,
+        throw opError('commit_paths_invalid', `tenxbrain dedupe: ${taken.path} already exists in ${root}, so the new page is not written over it; nothing was written.`,
           'Run the command again: it picks the next free name.');
       }
       for (const dir of new Set(files.map(f => dirname(f.path)))) mkdirSync(join(root, dir), { recursive: true });
@@ -279,8 +279,8 @@ export function storeMismatch(rows: IdentityDecision[]): OperationError {
   const sourceId = rows.find(d => d.origin === 'git')?.home_source_id ?? 'default';
   return opError('dedupe_decision_store_mismatch',
     `This brain's duplicate decisions are kept in git in source ${sourceId}, but this host sees no git work tree for it, so nothing was written.`,
-    `Run the command on the host that holds the checkout of source ${sourceId}, or restore the checkout and run gbrain dedupe reconcile.`,
-    { fix: { argv: ['gbrain', 'sources', 'status', sourceId, '--json'], consent: [], actor: 'user', requires_exclusive: false,
+    `Run the command on the host that holds the checkout of source ${sourceId}, or restore the checkout and run tenxbrain dedupe reconcile.`,
+    { fix: { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'], consent: [], actor: 'user', requires_exclusive: false,
       why: 'Shows where the source lives and whether this host has its checkout; changes nothing.' } });
 }
 
@@ -354,9 +354,9 @@ export async function recordDecisions(engine: BrainEngine, decisions: DecisionIn
   if (at >= 0) {
     const { member, reason, why } = blocked[at]!, exposed = full[at]!;
     throw opError('dedupe_group_not_confirmable',
-      `gbrain dedupe: ${exposed.group_id ?? decisionId(exposed.members)} has ${member.source_id}:${member.slug}, ${why}; this brain keeps duplicate decisions in the default source's repository, where that page's source and slug would be readable by anyone who reads the repository, so nothing was written.`,
+      `tenxbrain dedupe: ${exposed.group_id ?? decisionId(exposed.members)} has ${member.source_id}:${member.slug}, ${why}; this brain keeps duplicate decisions in the default source's repository, where that page's source and slug would be readable by anyone who reads the repository, so nothing was written.`,
       'Leave such a group undecided on a brain whose default source has a repository.',
-      { reason, fix: { argv: ['gbrain', 'dedupe', 'confirm'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Prints the confirm list with a hint line per entry; changes nothing.' } });
+      { reason, fix: { argv: ['tenxbrain', 'dedupe', 'confirm'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Prints the confirm list with a hint line per entry; changes nothing.' } });
   }
   const files = (ds: typeof full) => [...pageFiles.map(f => ({ ...f, create: true as const })), ...ds.map(d => ({ path: decisionPath(decisionId(d.members)), text: serializeDecision(d) }))];
   if (!opts.recheck) {
@@ -375,7 +375,7 @@ export async function recordDecisions(engine: BrainEngine, decisions: DecisionIn
 }
 
 /**
- * Removes decisions by id (gbrain dedupe undo): on a brain with a home repository the files are removed in one commit and
+ * Removes decisions by id (tenxbrain dedupe undo): on a brain with a home repository the files are removed in one commit and
  * the committed decisions re-read (a row the database held alone is removed with them); otherwise the rows. A removed
  * "same" decision unlinks the pages it linked. Refuses an id that is not recorded, writing nothing.
  */
@@ -387,9 +387,9 @@ export async function forgetDecisions(engine: BrainEngine, ids: string[], messag
   const removed = [...new Set(ids)];
   const unknown = removed.filter(id => !known.has(id) && !committed.has(id));
   if (unknown.length) {
-    throw opError('dedupe_decision_unknown', `gbrain dedupe undo: no decision ${unknown.join(', ')} is recorded; nothing was removed.`,
-      'Pass the decision ids gbrain dedupe decide printed (16 hex characters each).',
-      { fix: { argv: ['gbrain', 'entity-identity-list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists identity groups and their members; changes nothing.' } });
+    throw opError('dedupe_decision_unknown', `tenxbrain dedupe undo: no decision ${unknown.join(', ')} is recorded; nothing was removed.`,
+      'Pass the decision ids tenxbrain dedupe decide printed (16 hex characters each).',
+      { fix: { argv: ['tenxbrain', 'entity-identity-list', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Lists identity groups and their members; changes nothing.' } });
   }
   if (!home) {
     if (read.decisions.some(d => d.origin === 'git')) throw storeMismatch(read.decisions);
@@ -406,7 +406,7 @@ export async function forgetDecisions(engine: BrainEngine, ids: string[], messag
 export interface ReconcileResult { store: 'git' | 'database'; written: number; git_kept?: string[]; receipt?: DecisionCommitReceipt; projection?: ProjectionResult; applied?: ApplyIdentityDecisionsResult; pending: PendingIdentityMember[] }
 
 /**
- * gbrain dedupe reconcile: on a brain with a home repository, writes every decision the database holds alone into git
+ * tenxbrain dedupe reconcile: on a brain with a home repository, writes every decision the database holds alone into git
  * (a database brain that gained a repository) and re-projects the committed files; everywhere, retries the members a
  * "same" decision could not link yet. Git wins: a decision already committed is never rewritten from its row; the
  * projection gives the row the file's verdict, and git_kept names the decisions whose row disagreed.
@@ -457,7 +457,7 @@ export async function syncIdentityDecisions(engine: BrainEngine, sourceId: strin
     }
     await fillDecisionEvidence(engine);
   } catch (e) {
-    log?.(`[dedupe] duplicate decisions were not reconciled after this sync: ${e instanceof Error ? e.message : String(e)} (gbrain dedupe reconcile retries)`);
+    log?.(`[dedupe] duplicate decisions were not reconciled after this sync: ${e instanceof Error ? e.message : String(e)} (tenxbrain dedupe reconcile retries)`);
   }
   if (!changedSlugs?.length) return;
   try {
@@ -465,7 +465,7 @@ export async function syncIdentityDecisions(engine: BrainEngine, sourceId: strin
     const r = await autoLinkCompanies(engine, { ...(changedSlugs === 'all' ? {} : { near: changedSlugs.map(slug => ({ source_id: sourceId, slug })) }), log });
     if (r.linked || r.unlinked) log?.(`[dedupe] linked ${r.linked} and unlinked ${r.unlinked} company group(s) that share an id`);
   } catch (e) {
-    log?.(`[dedupe] companies that share an id were not linked after this sync: ${e instanceof Error ? e.message : String(e)} (gbrain dedupe reconcile retries)`);
+    log?.(`[dedupe] companies that share an id were not linked after this sync: ${e instanceof Error ? e.message : String(e)} (tenxbrain dedupe reconcile retries)`);
   }
 }
 

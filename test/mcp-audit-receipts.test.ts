@@ -22,7 +22,7 @@ import { isToolAllowedByScopedGrant, type ScopedCapabilityGrant } from '../src/m
 
 const tmpDirs: string[] = [];
 function makeTmpDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-audit-receipts-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-audit-receipts-'));
   tmpDirs.push(dir);
   return dir;
 }
@@ -94,8 +94,8 @@ describe('NDJSON and SQLite trusted retrieval audit writers (GSKI-323)', () => {
       run_id: 'run-synth-01',
       assignment_id: 'asgn-01',
       question_id: 'q-01',
-      gbrain_slug: canarySlug,
-      gbrain_lookup_key: canarySlug,
+      tenxbrain_slug: canarySlug,
+      tenxbrain_lookup_key: canarySlug,
     });
     sink.record({
       namespace_id: 'ns-synth',
@@ -129,13 +129,13 @@ describe('NDJSON and SQLite trusted retrieval audit writers (GSKI-323)', () => {
     expect(r1.run_id).toBe('run-synth-01');
     expect(r1.assignment_id).toBe('asgn-01');
     expect(r1.question_id).toBe('q-01');
-    expect(r1.gbrain_slug).toBe('ops/canary');
-    expect(r1.gbrain_lookup_key).toBe('ops/canary');
+    expect(r1.tenxbrain_slug).toBe('ops/canary');
+    expect(r1.tenxbrain_lookup_key).toBe('ops/canary');
 
     expect(r2.ok).toBe(false);
     expect(r2.status).toBe(403);
     expect(r2.worker_id).toBe('worker-qa-explicit');
-    expect(r2.gbrain_slug).toBeUndefined();
+    expect(r2.tenxbrain_slug).toBeUndefined();
 
     if (process.platform !== 'win32') {
       expect(statSync(outPath).mode & 0o777).toBe(0o600);
@@ -190,8 +190,8 @@ describe('NDJSON and SQLite trusted retrieval audit writers (GSKI-323)', () => {
       run_id: 'run-db-1',
       assignment_id: 'asgn-db-1',
       question_id: 'q-db-1',
-      gbrain_slug: dbCanarySlug,
-      gbrain_lookup_key: dbCanarySlug,
+      tenxbrain_slug: dbCanarySlug,
+      tenxbrain_lookup_key: dbCanarySlug,
     };
     await writer.writeBatch([rec, rec]); // duplicate event_id is ignored idempotently
     await writer.close?.();
@@ -207,8 +207,8 @@ describe('NDJSON and SQLite trusted retrieval audit writers (GSKI-323)', () => {
     expect(rows[0]!.ok).toBe(1);
     expect(rows[0]!.status).toBe(200);
     expect(rows[0]!.byte_length).toBe(1024);
-    expect(rows[0]!.gbrain_slug).toBe('ops/db-canary');
-    expect(rows[0]!.gbrain_lookup_key).toBe('ops/db-canary');
+    expect(rows[0]!.tenxbrain_slug).toBe('ops/db-canary');
+    expect(rows[0]!.tenxbrain_lookup_key).toBe('ops/db-canary');
     if (process.platform !== 'win32') {
       expect(statSync(dbPath).mode & 0o777).toBe(0o600);
     }
@@ -338,12 +338,12 @@ describe('Tamper-evident audit receipt hash chaining, restart recovery, and evic
     sink1.record({
       namespace_id: 'ns1', agent_id: 'w1', worker_id: 'w1', grant_id: 'g1',
       token_sha256: '1'.repeat(64), tool: 'get_page', outcome: 'allow', code: 'OK',
-      latency_ms: 4, run_id: 'run-chain', gbrain_source_id: 'src-a',
+      latency_ms: 4, run_id: 'run-chain', tenxbrain_source_id: 'src-a',
     });
     sink1.record({
       namespace_id: 'ns1', agent_id: 'w1', worker_id: 'w1', grant_id: 'g1',
       token_sha256: '1'.repeat(64), tool: 'search', outcome: 'allow', code: 'OK',
-      latency_ms: 5, run_id: 'run-chain', gbrain_source_id: 'src-a',
+      latency_ms: 5, run_id: 'run-chain', tenxbrain_source_id: 'src-a',
     });
     await sink1.close();
 
@@ -357,7 +357,7 @@ describe('Tamper-evident audit receipt hash chaining, restart recovery, and evic
     sink2.record({
       namespace_id: 'ns1', agent_id: 'w1', worker_id: 'w1', grant_id: 'g1',
       token_sha256: '1'.repeat(64), tool: 'query', outcome: 'allow', code: 'OK',
-      latency_ms: 6, run_id: 'run-chain', gbrain_source_id: 'src-a',
+      latency_ms: 6, run_id: 'run-chain', tenxbrain_source_id: 'src-a',
     });
     await sink2.close();
 
@@ -372,7 +372,7 @@ describe('Tamper-evident audit receipt hash chaining, restart recovery, and evic
 
     // Tampering a field fails hash verification
     const tampered = structuredClone(rows);
-    tampered[1]!.gbrain_source_id = 'src-evil';
+    tampered[1]!.tenxbrain_source_id = 'src-evil';
     const tamVer = verifyAuditReceiptChain(tampered, { hmacSecret });
     expect(tamVer.ok).toBe(false);
     expect(tamVer.errors.some(e => e.reason === 'hash_mismatch')).toBe(true);
@@ -908,7 +908,7 @@ describe('Tamper-evident audit receipt hash chaining, restart recovery, and evic
       ...baseRec,
       run_id: 'run-surrogate',
       reason: 'high \ud800 and low \udfff lone surrogates',
-      gbrain_slug: 'notes/bad-\ud800-slug',
+      tenxbrain_slug: 'notes/bad-\ud800-slug',
     });
     await surSink.close();
     const surRows = readSqliteAuditRecords(surDb, { runId: 'run-surrogate' });

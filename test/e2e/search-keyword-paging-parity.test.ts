@@ -130,7 +130,7 @@ for (const backend of backends) {
 
     test('private fence text is not counted for remote callers', async () => {
       const e = arm().engine;
-      await seedPage(e, 'notes/fenced', 'Public body.\n<!--- gbrain:takes:begin -->\nThe marmoset deal is risky.\n<!--- gbrain:takes:end -->');
+      await seedPage(e, 'notes/fenced', 'Public body.\n<!--- tenxbrain:takes:begin -->\nThe marmoset deal is risky.\n<!--- tenxbrain:takes:end -->');
       try {
         expect((await callSearch(e, { query: 'marmoset' }, true)).retrieval.keyword_total).toBe(0);
         expect((await callSearch(e, { query: 'marmoset', match: 'keyword' }, true)).retrieval.total).toBe(0);
@@ -153,8 +153,8 @@ for (const backend of backends) {
         ];
         for (const c of cases) {
           const opts = federatedMcpOpts({ surface: c.surface });
-          const oneShot = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(e, { ...c.params, limit: 50 }, () => opts));
-          const walked = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(e, { ...c.params, limit: 1 }, () => opts));
+          const oneShot = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(e, { ...c.params, limit: 50 }, () => opts));
+          const walked = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(e, { ...c.params, limit: 1 }, () => opts));
           expect(oneShot.results.every(r => !r.isError), `${backend}/${c.label}: one-shot`).toBe(true);
           expect(walked.results.every(r => !r.isError), `${backend}/${c.label}: walk`).toBe(true);
           expect(walked.keys, `${backend}/${c.label}: keys`).toEqual(oneShot.keys);
@@ -164,18 +164,18 @@ for (const backend of backends) {
 
         // Surface denial controls retained on core & starter.
         for (const surface of ['core', 'starter'] as const) {
-          const denied = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: FILTER_TERM, match: 'keyword', where: { status: 'active' } }, federatedMcpOpts({ surface })));
+          const denied = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: FILTER_TERM, match: 'keyword', where: { status: 'active' } }, federatedMcpOpts({ surface })));
           expect(denied.isError).toBe(true);
           expect(JSON.parse(denied.content[0]!.text).code).toBe('param_not_on_surface');
         }
 
         // Canonical reordering passes; tampering rejects with runnable restart fix.
         const fullOpts = federatedMcpOpts({ surface: 'full' });
-        const first = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: FILTER_TERM, match: 'keyword', limit: 1, where: { cycle: 2024, status: 'active' }, source_ids: ['other', 'default'], min_trust: 'operator_curated' }, fullOpts));
+        const first = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: FILTER_TERM, match: 'keyword', limit: 1, where: { cycle: 2024, status: 'active' }, source_ids: ['other', 'default'], min_trust: 'operator_curated' }, fullOpts));
         const next = visibleNextFromMcp(first)!;
-        const canonOk = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { ...next, where: { status: ['active'], cycle: 2024 }, source_ids: ['default', 'other'] }, fullOpts));
+        const canonOk = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { ...next, where: { status: ['active'], cycle: 2024 }, source_ids: ['default', 'other'] }, fullOpts));
         expect(canonOk.isError).toBeUndefined();
-        const tampered = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { ...next, min_trust: 'agent_written' }, fullOpts));
+        const tampered = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { ...next, min_trust: 'agent_written' }, fullOpts));
         expect(tampered.isError).toBe(true);
         const tBody = JSON.parse(tampered.content[0]!.text) as { code: string; suggestion: string; fix?: { mcp?: { arguments: Record<string, unknown> } } };
         expect(tBody.code).toBe('invalid_params');
@@ -184,7 +184,7 @@ for (const backend of backends) {
         expect(tBody.fix?.mcp?.arguments?.match).toBe('keyword');
 
         // Narrowed source grant mid-walk refuses explicit source_ids on page 2.
-        const narrowed = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
+        const narrowed = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
           e,
           { query: FILTER_TERM, source_ids: ['other', 'default'], limit: 1 },
           page => federatedMcpOpts({ surface: 'starter', allowedSources: page === 0 ? ['default', 'other'] : ['default'] }),
@@ -241,11 +241,11 @@ for (const backend of backends) {
           expect(fedRetryRows.some(r => r.source_id === 'third')).toBe(false);
 
           // Remote multi-source HTTP control: runnable retry stays present, excludes ungranted third.
-          const remoteRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: FILTER_TERM, match: 'keyword', limit: 50, where: { status: 'active' }, cursor: staleCursor }, fullOpts));
+          const remoteRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', { query: FILTER_TERM, match: 'keyword', limit: 50, where: { status: 'active' }, cursor: staleCursor }, fullOpts));
           expect(remoteRes.isError).toBe(true);
           const remoteBody = JSON.parse(remoteRes.content[0]!.text) as { fix?: { argv?: string[] } };
           expect(remoteBody.fix?.argv).toBeDefined();
-          const remoteRetry = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', parseOpArgs(searchOp as never, remoteBody.fix!.argv!.slice(2)), fullOpts));
+          const remoteRetry = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(e, 'search', parseOpArgs(searchOp as never, remoteBody.fix!.argv!.slice(2)), fullOpts));
           expect(remoteRetry.isError).toBeUndefined();
           const remoteRows = JSON.parse(remoteRetry.content[0]!.text) as Array<{ source_id?: string }>;
           expect(new Set(remoteRows.map(r => r.source_id))).toEqual(new Set(['default', 'other']));
@@ -274,7 +274,7 @@ if (backends.length === 2) {
     try {
       const fullOpts = federatedMcpOpts({ surface: 'full' });
       const [a, b] = await Promise.all(backends.map(k =>
-        withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
+        withEnv({ TENX_BACKUP_CHECK: '0' }, () => walkKeywordMcp(
           arms[k]!.engine,
           { query: FILTER_TERM, where: { status: 'active' }, source_ids: ['other', 'default'], min_trust: 'agent_written', limit: 1 },
           () => fullOpts,

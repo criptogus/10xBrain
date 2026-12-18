@@ -21,9 +21,9 @@
  *
  * Starter-surface gap snapshot: each bundled skill's frontmatter `tools:`
  * list is compared against the PLUGIN_SURFACE op set (the plugin lanes
- * serve `--surface full` today, the surface every stdio registration gbrain
+ * serve `--surface full` today, the surface every stdio registration tenxbrain
  * writes pins; the root plugin manifests must pin the same value). Harness tools (shell/exec/read/write/edit/
- * web_search/web_fetch), literal `gbrain` (CLI usage marker), and unknown
+ * web_search/web_fetch), literal `tenxbrain` (CLI usage marker), and unknown
  * non-op names are not MCP ops; `mcp:`-prefixed names count with the prefix
  * stripped. The computed per-skill gap set must equal the `starter_gaps`
  * snapshot recorded in skills/plugin-lanes.json — a new beyond-starter op is
@@ -50,10 +50,10 @@ import { FAILSAFE_SCHEMA, load } from 'js-yaml';
 import { loadPersonas, type PersonaDef } from '../src/core/skillpack/personas.ts';
 import { INSTALL_PIN } from '../src/core/install-ref.ts';
 
-// GBRAIN_PLUGIN_TREE_ROOT is the negative-fixture test seam: the manifest
+// TENX_PLUGIN_TREE_ROOT is the negative-fixture test seam: the manifest
 // test points the generator at a synthetic repo root to prove each curation
 // violation actually fails (a guard that cannot fail is not coverage).
-const ROOT = process.env.GBRAIN_PLUGIN_TREE_ROOT || resolve(import.meta.dir, '..');
+const ROOT = process.env.TENX_PLUGIN_TREE_ROOT || resolve(import.meta.dir, '..');
 
 function usage(): never {
   console.error(
@@ -135,8 +135,8 @@ try {
 
 // ── Starter-gap snapshot ────────────────────────────────────────────────────
 const SURFACE_OPS = allowedOpNames(operations, PLUGIN_SURFACE);
-// Harness-native tool names a skill may declare that are not gbrain MCP ops.
-const HARNESS_TOOLS = new Set(['shell', 'exec', 'read', 'write', 'edit', 'web_search', 'web_fetch', 'gbrain']);
+// Harness-native tool names a skill may declare that are not tenxbrain MCP ops.
+const HARNESS_TOOLS = new Set(['shell', 'exec', 'read', 'write', 'edit', 'web_search', 'web_fetch', 'tenxbrain']);
 
 function frontmatterTools(slug: string): string[] {
   // Canonical parser (src/core/skill-frontmatter.ts) — handles BOTH the
@@ -152,9 +152,9 @@ function frontmatterTools(slug: string): string[] {
 function starterGaps(slug: string): string[] {
   const mcpOps = frontmatterTools(slug)
     .map(t => (t.startsWith('mcp:') ? t.slice(4) : t))
-    // Multi-word entries ("gbrain schema add-type …") are CLI command
-    // strings, not MCP op names — same class as the bare `gbrain` marker.
-    .filter(t => !HARNESS_TOOLS.has(t) && !t.startsWith('gbrain '));
+    // Multi-word entries ("tenxbrain schema add-type …") are CLI command
+    // strings, not MCP op names — same class as the bare `tenxbrain` marker.
+    .filter(t => !HARNESS_TOOLS.has(t) && !t.startsWith('tenxbrain '));
   return [...new Set(mcpOps.filter(t => !SURFACE_OPS.has(t)))].sort();
 }
 
@@ -167,20 +167,20 @@ for (const slug of laneSet) {
 /**
  * Agent contract v1 (F6): the generated copy of a skill whose steps name
  * tools outside the plugin's starter surface ends with a note mapping each
- * one to its gbrain CLI equivalent. Source skills are never edited.
+ * one to its tenxbrain CLI equivalent. Source skills are never edited.
  */
 const OPS_BY_NAME = new Map(operations.map(op => [op.name, op]));
 function surfaceNote(gaps: readonly string[]): string {
   const rows = gaps.map(name => {
     const op = OPS_BY_NAME.get(name);
-    return `- \`${name}\` → \`${op ? cliEquivalent(op).join(' ') : `gbrain call ${name} '<params_json>'`}\``;
+    return `- \`${name}\` → \`${op ? cliEquivalent(op).join(' ') : `tenxbrain call ${name} '<params_json>'`}\``;
   });
   return [
     '', '## Tools outside your MCP surface', '',
     `This plugin serves the ${PLUGIN_SURFACE} tool surface. When a step above names one of these tools and your tool list`,
-    'does not have it, call request_tools {"surface":"full"} to add it to this session, or run its gbrain CLI equivalent:', '',
+    'does not have it, call request_tools {"surface":"full"} to add it to this session, or run its tenxbrain CLI equivalent:', '',
     ...rows, '',
-    "To widen every new session, set this machine's plugin surface with GBRAIN_SURFACE=full.", '',
+    "To widen every new session, set this machine's plugin surface with TENX_SURFACE=full.", '',
   ].join('\n');
 }
 
@@ -248,7 +248,7 @@ function pinnedSurface(args: unknown): string | undefined {
 for (const file of ['.codex-plugin/mcp.json', '.claude-plugin/plugin.json']) {
   if (!existsSync(join(ROOT, file))) continue;
   const servers = (JSON.parse(readFileSync(join(ROOT, file), 'utf8')) as { mcpServers?: Record<string, { args?: unknown }> }).mcpServers;
-  const pinned = pinnedSurface(servers?.gbrain?.args);
+  const pinned = pinnedSurface(servers?.tenxbrain?.args);
   if (pinned !== PLUGIN_SURFACE) fail(`${file} pins --surface ${pinned ?? '(none)'}; plugin lanes serve the plugin surface '${PLUGIN_SURFACE}' (src/core/mcp-registration.ts)`);
 }
 
@@ -289,40 +289,40 @@ const version = readFileSync(join(ROOT, 'VERSION'), 'utf8').trim();
 const gapSkills = Object.keys(computedGaps).length;
 writeFileSync(
   join(outDir, 'README.md'),
-  `<!-- gbrain-plugin-tree-stamp: ${version} -->
-# gbrain plugin skill tree (generated — do not hand-edit)
+  `<!-- tenxbrain-plugin-tree-stamp: ${version} -->
+# tenxbrain plugin skill tree (generated — do not hand-edit)
 
-This tree is the curated skill set for the gbrain Codex and Claude Code
+This tree is the curated skill set for the tenxbrain Codex and Claude Code
 plugins. Regenerate with \`bun run scripts/generate-plugin-tree.ts --out plugin\`;
 curation lives in \`skills/plugin-lanes.json\` (one recorded decision per
 addition/exclusion).
 
 ## MCP surface note (read once)
 
-The plugin's MCP server runs \`gbrain serve --surface ${PLUGIN_SURFACE}\` — ${SURFACE_OPS.size}
-operations, the same surface every stdio registration gbrain writes pins.
+The plugin's MCP server runs \`tenxbrain serve --surface ${PLUGIN_SURFACE}\` — ${SURFACE_OPS.size}
+operations, the same surface every stdio registration tenxbrain writes pins.
 ${gapSkills === 0
-    ? `Every gbrain operation the bundled skills name is on it. A harness that caps
+    ? `Every tenxbrain operation the bundled skills name is on it. A harness that caps
 its tool count can narrow this machine's plugin surface with
-\`GBRAIN_SURFACE=starter\` (or \`verbs\`); the server honors it and new sessions
-pick it up. Skills keep their first-class \`gbrain\` CLI paths for anything a
+\`TENX_SURFACE=starter\` (or \`verbs\`); the server honors it and new sessions
+pick it up. Skills keep their first-class \`tenxbrain\` CLI paths for anything a
 narrowed list leaves out.`
-    : `${gapSkills} bundled skills reference gbrain operations beyond that surface; every one of
-them has a first-class \`gbrain\` CLI path, which is the primary way skills
-drive gbrain. When a skill step names an operation your MCP tool list doesn't
+    : `${gapSkills} bundled skills reference tenxbrain operations beyond that surface; every one of
+them has a first-class \`tenxbrain\` CLI path, which is the primary way skills
+drive tenxbrain. When a skill step names an operation your MCP tool list doesn't
 carry, call \`request_tools {"surface":"full"}\` to add it to this session, run
-the equivalent \`gbrain\` CLI command, or widen this machine's plugin surface
-with \`GBRAIN_SURFACE=full\` (the server honors it; new sessions pick it up).`}
+the equivalent \`tenxbrain\` CLI command, or widen this machine's plugin surface
+with \`TENX_SURFACE=full\` (the server honors it; new sessions pick it up).`}
 
 ## Requirements
 
-- gbrain CLI installed: \`bun install -g ${INSTALL_PIN}\`
-  (the npm package named \`gbrain\` is unrelated — never \`npm install -g gbrain\`).
-- A brain: \`gbrain init\` (the bundled \`setup\` skill walks the full path).
+- tenxbrain CLI installed: \`bun install -g ${INSTALL_PIN}\`
+  (the npm package named \`tenxbrain\` is unrelated — never \`npm install -g tenxbrain\`).
+- A brain: \`tenxbrain init\` (the bundled \`setup\` skill walks the full path).
 `,
 );
 
-// ── Persona variant trees (marketplace entries gbrain-coding / gbrain-daily) ─
+// ── Persona variant trees (marketplace entries tenxbrain-coding / tenxbrain-daily) ─
 // Each variant root is SELF-CONTAINED (Claude Code installs the plugin source
 // dir only): its own generated .claude-plugin/plugin.json + .codex-plugin/
 // manifests (version from VERSION → variant lockstep is automatic under the
@@ -342,19 +342,19 @@ function emitVariant(variantsDir: string, personaName: string, def: PersonaDef, 
 
   // Launcher byte-copy (cpSync preserves the executable bit).
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
-  cpSync(join(ROOT, '.agents', 'gbrain-launcher'), join(root, '.agents', 'gbrain-launcher'));
+  cpSync(join(ROOT, '.agents', 'tenxbrain-launcher'), join(root, '.agents', 'tenxbrain-launcher'));
 
-  // The per-turn hook names its plugin (GBRAIN_PLUGIN) so that, with several
-  // gbrain plugins enabled, the CLI runs only the highest-precedence one's
+  // The per-turn hook names its plugin (TENX_PLUGIN) so that, with several
+  // tenxbrain plugins enabled, the CLI runs only the highest-precedence one's
   // (pluginHookYields, src/core/bootstrap/plugin-lanes.ts).
-  const LANE = 'env GBRAIN_HOOK_LANE=plugin ';
+  const LANE = 'env TENX_HOOK_LANE=plugin ';
   const withIdentity = (hooks: unknown): unknown => {
     const text = JSON.stringify(hooks);
     if (!/^[a-z0-9-]+$/.test(def.plugin_name) || !text?.includes(LANE)) {
       console.error(`generate-plugin-tree: cannot name ${def.plugin_name} in the root manifests' hook commands (expected "${LANE}…")`);
       process.exit(1);
     }
-    return JSON.parse(text.replaceAll(LANE, `${LANE}GBRAIN_PLUGIN=${def.plugin_name} `));
+    return JSON.parse(text.replaceAll(LANE, `${LANE}TENX_PLUGIN=${def.plugin_name} `));
   };
 
   // Claude plugin manifest: model on the root manifest, retargeted at the
@@ -367,7 +367,7 @@ function emitVariant(variantsDir: string, personaName: string, def: PersonaDef, 
     ...claudeBase,
     name: def.plugin_name,
     version,
-    description: `${def.description} (persona variant of the gbrain plugin — ${slugs.length} skills)`,
+    description: `${def.description} (persona variant of the tenxbrain plugin — ${slugs.length} skills)`,
     skills: './skills/',
     hooks: withIdentity(claudeBase.hooks),
   };
@@ -377,7 +377,7 @@ function emitVariant(variantsDir: string, personaName: string, def: PersonaDef, 
   writeFileSync(join(root, '.claude-plugin', 'plugin.json'), JSON.stringify(claudeVariant, null, 2) + '\n');
 
   // Codex plugin manifest + mcp.json: same retarget; mcp.json is verbatim
-  // (its paths are already variant-root-relative: ./.agents/gbrain-launcher).
+  // (its paths are already variant-root-relative: ./.agents/tenxbrain-launcher).
   const codexBase = JSON.parse(readFileSync(join(ROOT, '.codex-plugin', 'plugin.json'), 'utf8')) as Record<
     string,
     unknown
@@ -386,7 +386,7 @@ function emitVariant(variantsDir: string, personaName: string, def: PersonaDef, 
     ...codexBase,
     name: def.plugin_name,
     version,
-    description: `${def.description} (persona variant of the gbrain plugin — ${slugs.length} skills)`,
+    description: `${def.description} (persona variant of the tenxbrain plugin — ${slugs.length} skills)`,
     skills: './skills/',
     mcpServers: './.codex-plugin/mcp.json',
     hooks: withIdentity(codexBase.hooks),
@@ -401,15 +401,15 @@ function emitVariant(variantsDir: string, personaName: string, def: PersonaDef, 
   writeFileSync(
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     join(root, 'README.md'),
-    `<!-- gbrain-plugin-tree-stamp: ${version} -->
+    `<!-- tenxbrain-plugin-tree-stamp: ${version} -->
 # ${def.plugin_name} (generated persona variant — do not hand-edit)
 
 ${def.description}
 
-${slugs.length} skills curated from the gbrain plugin lane (persona
+${slugs.length} skills curated from the tenxbrain plugin lane (persona
 \`${personaName}\` in \`skills/plugin-lanes.json#personas\`, one recorded
-reason per skill). Install exactly ONE gbrain plugin per machine — every
-variant serves the same \`gbrain\` MCP server name, so two installed variants
+reason per skill). Install exactly ONE tenxbrain plugin per machine — every
+variant serves the same \`tenxbrain\` MCP server name, so two installed variants
 would double-serve. The full-lane plugin's README carries the MCP surface
 note; it applies verbatim here.
 
@@ -437,7 +437,7 @@ if (variantsOut) {
       // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const readme = join(variantsDir, d, 'README.md');
       try {
-        return existsSync(readme) && readFileSync(readme, 'utf8').includes('gbrain-plugin-tree-stamp');
+        return existsSync(readme) && readFileSync(readme, 'utf8').includes('tenxbrain-plugin-tree-stamp');
       } catch {
         return false;
       }

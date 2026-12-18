@@ -117,7 +117,7 @@ describe('slot specs', () => {
 });
 
 describe('datasets', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-retrieval-ds-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-retrieval-ds-'));
   const lme = join(dir, 'lme.json');
   writeFileSync(lme, JSON.stringify([
     { question_id: 'q1', question_type: 'temporal-reasoning', question: 'When did I adopt the dog?', haystack_session_ids: ['a', 'b'], haystack_sessions: [[{ role: 'user', content: 'adopted in may' }], [{ role: 'user', content: 'weather' }]], answer_session_ids: ['a'] },

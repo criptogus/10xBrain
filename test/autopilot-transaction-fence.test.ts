@@ -26,9 +26,9 @@ afterEach(async () => {
 });
 
 async function withOwner(fn: (state: OwnerProcessingState) => Promise<void>): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-txn-fence-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-txn-fence-'));
   try {
-    await withEnv({ GBRAIN_HOME: root, HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root, HOME: root }, async () => {
       const state = new OwnerProcessingState('autopilot', 'default');
       try { await fn(state); } finally { state.close(); }
     });

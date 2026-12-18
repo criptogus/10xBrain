@@ -2,7 +2,7 @@
  * GST-2635: on a strict git-canonical source, the attribute-fallback fact writer refuses a fact no holding page can carry.
  *
  * 1. Protects: on a source whose pages are canonical in Git (`canonical: git`), a fact for an entity with no page that an
- *    exact page rule names (`gbrain access rule add --slug people/bob-example`), written through the attribute fallback
+ *    exact page rule names (`tenxbrain access rule add --slug people/bob-example`), written through the attribute fallback
  *    (writeSingleFact, the Google loops extraction's one call, then publishManagedEntityFacts and publishManagedFacts), is
  *    refused before anything reaches the database: `git_home_required` (`facts_lane`) naming the entity's page and the
  *    fix that creates it, as `remember` refuses. An access state this database role cannot read refuses
@@ -14,7 +14,7 @@
  * 3. Existing coverage: test/folder-holding-page-gst2492.test.ts pins the same refusals for `remember`;
  *    test/strict-background-writers-gst2492.test.ts pins the background writers for entities no page rule names.
  * 4. Real seams: the coordinated write and the write door on PGLite and Postgres (DATABASE_URL), a managed Git checkout,
- *    the page rule added the way an owner adds it (`gbrain access rule add --slug ... --yes`), member-bound MCP callers,
+ *    the page rule added the way an owner adds it (`tenxbrain access rule add --slug ... --yes`), member-bound MCP callers,
  *    and the loops job as the minion handler runs it, with the model behind the gateway's test transport.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
@@ -26,7 +26,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import type { AuthInfo, OperationContext } from '../src/core/ops/contract.ts';
 import { operationsByName } from '../src/core/operations.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -83,7 +83,7 @@ async function addPageRule(engine: BrainEngine) {
   finally { spy.mockRestore(); }
 }
 const unreadableAccess = (engine: BrainEngine) =>
-  engine.executeRaw('CREATE OR REPLACE FUNCTION gbrain_access_state_unreadable() RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$');
+  engine.executeRaw('CREATE OR REPLACE FUNCTION tenxbrain_access_state_unreadable() RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$');
 const seedHoldingPage = async (ctx: OperationContext) => {
   await operationsByName.remember!.handler(ctx, { fact: 'An ordinary unattributed note.', provenance: 'chat 2026-11-13', request_id: randomUUID() });
   await settleManagedGitEffects(ctx.engine);
@@ -107,7 +107,7 @@ async function members(engine: BrainEngine) {
     await engine.executeRaw('UPDATE access_tokens SET member_id = $2 WHERE id = $1::uuid', [minted.id, member]);
   }
   __resetPrivateVisibilityCacheForTests();
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   return async (who: string, op: string, params: Record<string, unknown>) => {
     const auth = await provider.verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
     const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, 'default');
@@ -186,7 +186,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2635: the attri
     expect(reply).toBeNull();
     expect(refusal?.code).toBe('access_policy_pending');
     expect(refusal!.message).toContain(ENTITY);
-    expect(refusal!.fix).toMatchObject({ actor: 'provider', argv: ['gbrain', 'access', 'rule', 'status', '--source', 'default', '--json'] });
+    expect(refusal!.fix).toMatchObject({ actor: 'provider', argv: ['tenxbrain', 'access', 'rule', 'status', '--source', 'default', '--json'] });
     expect(await factRows(b.engine, claim)).toEqual([]);
     expect(await factRequests(b.engine)).toEqual([]);
     expect(filesHolding(b.root, claim)).toEqual([]);
@@ -229,7 +229,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2635: the attri
   test('a brain with no Git repository (the keyless default) stores the fact, never refused for lacking a repository', async () => {
     const home = mkdtempSync(join(tmpdir(), 'gst2635-repoless-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           await addPageRule(engine);

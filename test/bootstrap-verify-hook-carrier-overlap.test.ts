@@ -30,14 +30,14 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-/** Write a Claude settings file carrying gbrain-marked hooks for `events`
+/** Write a Claude settings file carrying tenxbrain-marked hooks for `events`
  * (the shape both installers' writers produce: hook command objects tagged
- * with the `_gbrain` marker key). */
+ * with the `_tenxbrain` marker key). */
 function writeCarrier(path: string, events: readonly string[], marker = 'bootstrap-v1'): void {
   mkdirSync(dirname(path), { recursive: true });
   const hooks: Record<string, unknown> = {};
   for (const ev of events) {
-    hooks[ev] = [{ hooks: [{ type: 'command', command: `gbrain hook ${ev.toLowerCase()}`, _gbrain: marker }] }];
+    hooks[ev] = [{ hooks: [{ type: 'command', command: `tenxbrain hook ${ev.toLowerCase()}`, _tenxbrain: marker }] }];
   }
   writeFileSync(path, JSON.stringify({ hooks }, null, 2));
 }
@@ -58,7 +58,7 @@ describe('checkHookCarrierOverlap (#4585)', () => {
   });
 
   test('flags the cross-scope overlap bootstrap harness + bootstrap hooks actually produce', () => {
-    // The issue's live repro: all five events gbrain-marked in BOTH the
+    // The issue's live repro: all five events tenxbrain-marked in BOTH the
     // user-scope file (harness install) and the workspace-scope local file
     // (project install). Pre-fix this read green because the user-scope
     // carrier was never read.
@@ -92,7 +92,7 @@ describe('checkHookCarrierOverlap (#4585)', () => {
     expect(check.detail).toContain('SessionStart');
   });
 
-  test('ignores non-gbrain hooks even when the same event fires from two carriers', () => {
+  test('ignores non-tenxbrain hooks even when the same event fires from two carriers', () => {
     // A user's own (unmarked) hooks are not ours to flag.
     for (const path of [userSettings, join(ws, '.claude', 'settings.local.json')]) {
       mkdirSync(dirname(path), { recursive: true });
@@ -108,7 +108,7 @@ describe('checkHookCarrierOverlap (#4585)', () => {
   test('#6092: user-scope harness hooks the host stripped of their marker still count as a carrier', () => {
     mkdirSync(dirname(userSettings), { recursive: true });
     writeFileSync(userSettings, JSON.stringify({
-      hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'env GBRAIN_SOURCE=default GBRAIN_HOOK_LANE=harness /opt/fake/gbrain hook session-start' }] }] },
+      hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'env TENX_SOURCE=default TENX_HOOK_LANE=harness /opt/fake/tenxbrain hook session-start' }] }] },
     }));
     writeCarrier(join(ws, '.claude', 'settings.local.json'), ['SessionStart']);
     const check = checkHookCarrierOverlap(ws, userSettings);

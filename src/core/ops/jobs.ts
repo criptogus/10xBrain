@@ -114,12 +114,12 @@ function callerJobOwner(ctx: OperationContext): JobOwner | null {
 }
 
 function listJobsFix(why: string): Action {
-  return readFix(why, { argv: ['gbrain', 'jobs', 'list', '--json'], mcp: { tool: 'list_jobs', arguments: {} } });
+  return readFix(why, { argv: ['tenxbrain', 'jobs', 'list', '--json'], mcp: { tool: 'list_jobs', arguments: {} } });
 }
 
 function getJobFix(id: unknown, why: string): Action {
   if (typeof id !== 'number' || !Number.isSafeInteger(id)) return listJobsFix('Lists jobs with their ids and current status.');
-  return readFix(why, { argv: ['gbrain', 'jobs', 'get', String(id), '--json'], mcp: { tool: 'get_job', arguments: { id } } });
+  return readFix(why, { argv: ['tenxbrain', 'jobs', 'get', String(id), '--json'], mcp: { tool: 'get_job', arguments: { id } } });
 }
 
 /** A1 frozen pair: a missing job keeps `error: invalid_params` and reports `code: not_found`. */
@@ -153,11 +153,11 @@ export async function assertJobOwned(ctx: OperationContext, id: number, owner: J
 
 function noWorkerSurface(ctx: OperationContext, e: NoEmbedBackfillWorkerSurfaceError): OperationError {
   const known = SOURCE_ID_RE.test(e.sourceId);
-  const fix = hostFix(ctx, ['gbrain', 'embed', '--stale', '--source', known ? e.sourceId : '<source-id>'],
+  const fix = hostFix(ctx, ['tenxbrain', 'embed', '--stale', '--source', known ? e.sourceId : '<source-id>'],
     'Embeds the stale chunks inline in the CLI process; this engine has no worker to drain a queued backfill.', { consent: ['paid'] });
   return opError('no_worker_surface', e.message,
     'Nothing was queued. Drain the embeddings inline with the command in fix instead of submitting a job.',
-    { fix: known ? fix : { ...fix, inputs: [{ name: 'source-id', how: 'The source to embed (`gbrain sources list` shows them).' }] } });
+    { fix: known ? fix : { ...fix, inputs: [{ name: 'source-id', how: 'The source to embed (`tenxbrain sources list` shows them).' }] } });
 }
 
 export const REMOTE_SUBMIT_QUEUE = 'default';
@@ -206,7 +206,7 @@ const submit_job: Operation = {
     // Submit-side MCP guard: reject protected job names from untrusted callers
     // BEFORE we touch the DB. This is the first of the two security layers
     // (the second is MinionQueue.add's check). Independent of the worker-side
-    // GBRAIN_ALLOW_SHELL_JOBS env flag — even if that flag is on, MCP callers
+    // TENX_ALLOW_SHELL_JOBS env flag — even if that flag is on, MCP callers
     // cannot submit protected-type jobs.
     const { isProtectedJobName } = await import('../minions/protected-names.ts');
     // F7b fail-closed: anything that is not strictly false (i.e., remote=true OR
@@ -216,7 +216,7 @@ const submit_job: Operation = {
     if (ctx.remote !== false && isProtectedJobName(name)) {
       throw opError('permission_denied', `'${name}' jobs cannot be submitted over MCP (CLI-only for security)`,
         'Protected job types run only from the trusted local CLI on the brain host; the user or host operator submits it there (command in fix).',
-        { fix: { ...hostFix(ctx, ['gbrain', 'jobs', 'submit', name, '--params', '<params>'], `'${name}' jobs can execute host commands, so only the brain host's own CLI may queue them.`),
+        { fix: { ...hostFix(ctx, ['tenxbrain', 'jobs', 'submit', name, '--params', '<params>'], `'${name}' jobs can execute host commands, so only the brain host's own CLI may queue them.`),
           inputs: [{ name: 'params', how: 'The job data as one JSON object (what you passed as data).' }] } });
     }
 
@@ -302,7 +302,7 @@ const submit_job: Operation = {
 
 /**
  * Queue honesty (agent-first operator wave E5): an accepted job on a queue no
- * worker serves (always on PGLite unless a `gbrain jobs work` drain is live)
+ * worker serves (always on PGLite unless a `tenxbrain jobs work` drain is live)
  * gets a model-visible `no_worker` notice with the drain/supervisor fix; a
  * PGLite fix behind a running serve becomes the stop-serve-then-run plan.
  * Best-effort: advice never fails a committed submission.
@@ -346,8 +346,8 @@ async function probeQueueStateSafe(
 
 function agentRunFix(ctx: OperationContext): Action {
   return {
-    ...hostFix(ctx, ['gbrain', 'agent', 'run', '--', '<prompt>'],
-      'Runs the agent loop in a local gbrain process; submit_agent is the entry point for OAuth clients over HTTP MCP.', { consent: ['paid'] }),
+    ...hostFix(ctx, ['tenxbrain', 'agent', 'run', '--', '<prompt>'],
+      'Runs the agent loop in a local tenxbrain process; submit_agent is the entry point for OAuth clients over HTTP MCP.', { consent: ['paid'] }),
     inputs: [{ name: 'prompt', how: 'The prompt you meant to submit.' }],
   };
 }
@@ -363,7 +363,7 @@ function delegationDenied(ctx: OperationContext, error: Error & { reasons: strin
   }
   return opError('permission_denied', error.message,
     'Nothing was queued. This client\'s delegation grant no longer authorizes the job; the brain host operator reviews the client registration (command in fix).',
-    { reason, fix: hostFix(ctx, ['gbrain', 'auth', 'clients', '--json'], 'Lists OAuth clients with their delegation bindings, so the operator can repair this one.') });
+    { reason, fix: hostFix(ctx, ['tenxbrain', 'auth', 'clients', '--json'], 'Lists OAuth clients with their delegation bindings, so the operator can repair this one.') });
 }
 
 // v0.38 Slice 3 — D13 — remote-callable submit_agent with registration-time
@@ -405,10 +405,10 @@ const submit_agent: Operation = {
   handler: async (ctx, p) => {
     // Remote-callable but only when the OAuth client has scope=agent AND
     // a binding row. Local CLI callers (ctx.remote === false) skip the
-    // binding check — `gbrain agent run` already runs through subagent.ts
+    // binding check — `tenxbrain agent run` already runs through subagent.ts
     // directly without going through this op.
     if (ctx.remote === false) {
-      throw opError('invalid_request', 'submit_agent over the local CLI: use `gbrain agent run` instead.',
+      throw opError('invalid_request', 'submit_agent over the local CLI: use `tenxbrain agent run` instead.',
         'On the local CLI, run the agent directly with the command in fix.', { fix: agentRunFix(ctx) });
     }
 
@@ -454,7 +454,7 @@ const submit_agent: Operation = {
       && !isConfigTruthy(await ctx.engine.getConfig('agent.use_gateway_loop'))) {
       throw opError('invalid_params', 'This provider requires agent.use_gateway_loop=true before submitting an agent job.',
         `Nothing was queued. Pass a model from an Anthropic or OpenRouter family (for example ${TIER_DEFAULTS.subagent}), or ask the brain host operator to enable agent.use_gateway_loop (command in fix).`,
-        { fix: hostFix(ctx, ['gbrain', 'config', 'set', 'agent.use_gateway_loop', 'true'], 'Lets the worker run non-Anthropic providers through the gateway-native tool loop.') });
+        { fix: hostFix(ctx, ['tenxbrain', 'config', 'set', 'agent.use_gateway_loop', 'true'], 'Lets the worker run non-Anthropic providers through the gateway-native tool loop.') });
     }
     let snapshot;
     try {
@@ -952,7 +952,7 @@ const send_job_message: Operation = {
           'permission_denied',
           'send_job_message requires an authenticated client identity when called remotely',
           'Nothing was sent. Connect over HTTP MCP as an OAuth client, or have the user send it from the trusted local CLI (command in fix).',
-          { fix: { ...hostFix(ctx, ['gbrain', 'call', 'send_job_message', '<arguments>'], 'The trusted local CLI sends as admin; a remote caller needs its own authenticated identity.'),
+          { fix: { ...hostFix(ctx, ['tenxbrain', 'call', 'send_job_message', '<arguments>'], 'The trusted local CLI sends as admin; a remote caller needs its own authenticated identity.'),
             inputs: [{ name: 'arguments', how: 'The JSON arguments you passed: the job id and the payload to send.' }] } },
         );
       }
@@ -985,7 +985,7 @@ const send_job_message: Operation = {
 
 
 /**
- * CLI→MCP gap-closure wave — `gbrain jobs stats` was the one jobs verb with
+ * CLI→MCP gap-closure wave — `tenxbrain jobs stats` was the one jobs verb with
  * no MCP equivalent (skills/minion-orchestrator documented the gap). Admin
  * scope for jobs-family consistency (every op above is admin; HTTP callers
  * need an admin-scope token). User story: an orchestrating agent checking
@@ -1002,12 +1002,12 @@ const get_job_stats: Operation = {
     'the queue param. wedged: true is the silent-halt signal (a worker is alive but claiming ' +
     'nothing while work waits) — suggest restarting the jobs supervisor on the brain host. ' +
     'no_worker: true means work is waiting and NO worker is running for the queue (always on PGLite ' +
-    'unless a gbrain jobs work drain is live); wedged is then false and the no_worker notice names the fix. ' +
+    'unless a tenxbrain jobs work drain is live); wedged is then false and the no_worker notice names the fix. ' +
     'private_queue: true means the queue is a parent-owned dream-inline queue: wedged is ' +
     'NEVER true for it and a worker restart cannot help — recovery runs automatically at ' +
-    'worker spawn / dream-cycle start; suggest gbrain doctor for the per-queue verdict. ' +
+    'worker spawn / dream-cycle start; suggest tenxbrain doctor for the per-queue verdict. ' +
     'by_queue has one row per queue (every dream-inline-* queue folded into one dream-inline row). ' +
-    'Host-process diagnostics (renice, backpressure hints) stay on the gbrain jobs stats CLI.',
+    'Host-process diagnostics (renice, backpressure hints) stay on the tenxbrain jobs stats CLI.',
   params: {
     queue: { type: 'string', required: false, description: "Queue for the wedge signature (default 'default'). The other blocks stay global/windowed." },
     since_hours: { type: 'number', required: false, description: 'Window for the by_type rollup in hours (default 24, clamped 1..720).' },

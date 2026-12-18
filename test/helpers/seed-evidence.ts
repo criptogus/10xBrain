@@ -1,13 +1,13 @@
 /**
- * (Names follow the test opt-in rule `GBRAIN_TEST_<AREA>_<WHAT>`: only those survive test/helpers/operator-env-policy.ts.)
- * The Postgres evidence lane for the shadow seed (plan: "Postgres evidence lane"). With GBRAIN_TEST_RUST_ADDON_REQUIRED=1 and
- * GBRAIN_TEST_SEED_EVIDENCE=1 a case whose prerequisite is missing (database, addon, pooler URL, PG17 URL) FAILS with
+ * (Names follow the test opt-in rule `TENX_TEST_<AREA>_<WHAT>`: only those survive test/helpers/operator-env-policy.ts.)
+ * The Postgres evidence lane for the shadow seed (plan: "Postgres evidence lane"). With TENX_TEST_RUST_ADDON_REQUIRED=1 and
+ * TENX_TEST_SEED_EVIDENCE=1 a case whose prerequisite is missing (database, addon, pooler URL, PG17 URL) FAILS with
  * "required case skipped: ..." instead of skipping, and the run prints `seed-evidence: run=N skipped=M` to stderr. Without
  * the lane the same cases skip, as every other e2e file does.
  */
 import { afterAll, describe, test } from 'bun:test';
 
-export const EVIDENCE = process.env.GBRAIN_TEST_SEED_EVIDENCE === '1' && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1';
+export const EVIDENCE = process.env.TENX_TEST_SEED_EVIDENCE === '1' && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1';
 
 export const tally = { run: 0, skipped: 0, skippedWhy: [] as string[] };
 
@@ -50,5 +50,5 @@ export function evTestNeeds(name: string, needs: readonly Need[], fn: () => Prom
 export function describeWithDatabase(has: boolean): (name: string, body: () => void) => void {
   if (has) return describe;
   if (!EVIDENCE) return describe.skip;
-  return (name: string) => describe(name, () => { test('required case skipped', () => { throw new Error('required case skipped: DATABASE_URL (GBRAIN_TEST_ALLOW_DATABASE_URL=1)'); }); });
+  return (name: string) => describe(name, () => { test('required case skipped', () => { throw new Error('required case skipped: DATABASE_URL (TENX_TEST_ALLOW_DATABASE_URL=1)'); }); });
 }

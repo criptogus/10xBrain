@@ -49,13 +49,13 @@ const { join } = await import('node:path');
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedGbrainHome = process.env.GBRAIN_HOME;
+const savedtenxbrainHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
   // Hermetic config home (hybrid-salvage pattern) so a developer's real
-  // ~/.gbrain/config.json can't leak an embedding_model into resolution.
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-relaxed-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  // ~/.tenxbrain/config.json can't leak an embedding_model into resolution.
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-relaxed-'));
+  process.env.TENX_HOME = tmpHome;
   resetGateway();
   configureGateway({
     embedding_model: 'openai:text-embedding-3-large',
@@ -89,8 +89,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
   try { await engine.disconnect(); } catch { /* ignore */ }
   resetGateway();
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }

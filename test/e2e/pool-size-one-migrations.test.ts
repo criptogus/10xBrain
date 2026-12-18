@@ -1,15 +1,15 @@
 /**
- * E2E: a one-connection Postgres pool (GBRAIN_POOL_SIZE=1) initializes a fresh
+ * E2E: a one-connection Postgres pool (TENX_POOL_SIZE=1) initializes a fresh
  * brain and runs every schema migration.
  *
  * `transaction: false` migrations (CREATE INDEX CONCURRENTLY and friends) run
  * on a reserved connection. The long-hold permit keeps one connection free for
  * reads and control work, so before the fix a pool of one refused them with
- * writer_pool_capacity at the first such migration and `gbrain init` failed.
+ * writer_pool_capacity at the first such migration and `tenxbrain init` failed.
  * Migration holds are self-contained (they use only the reserved connection),
  * so they may take the only connection; ordinary long holds still may not.
  *
- * Run: DATABASE_URL=postgresql://.../gbrain_test bun run test:e2e \
+ * Run: DATABASE_URL=postgresql://.../tenxbrain_test bun run test:e2e \
  *      test/e2e/pool-size-one-migrations.test.ts
  */
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -18,7 +18,7 @@ import postgres from '#postgres';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { LATEST_VERSION, MIGRATIONS } from '../../src/core/migrate.ts';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
-import { makeDoctorHome, runGbrain, type DoctorHome } from '../helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain, type DoctorHome } from '../helpers/doctor-json-golden.ts';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const drops: Array<() => Promise<void>> = [];
@@ -30,7 +30,7 @@ afterAll(async () => {
 
 async function freshDatabase(): Promise<string> {
   assertSafeE2eDatabaseUrl(DATABASE_URL!);
-  const name = `gbrain_test_pool_one_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_pool_one_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(DATABASE_URL!, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   drops.push(async () => {
@@ -69,17 +69,17 @@ describe.skipIf(!DATABASE_URL)('pool size one: fresh init and migrations (E2E)',
     }
   }, 180_000);
 
-  test('GBRAIN_POOL_SIZE=1 gbrain init then apply-migrations succeed on a fresh database', async () => {
+  test('TENX_POOL_SIZE=1 tenxbrain init then apply-migrations succeed on a fresh database', async () => {
     const url = await freshDatabase();
     const h = makeDoctorHome('pool-one');
     homes.push(h);
-    const env = { GBRAIN_POOL_SIZE: '1' };
-    const init = await runGbrain(h, ['init', '--url', url, '--no-embedding', '--non-interactive', '--db-only'], env, 180_000);
+    const env = { TENX_POOL_SIZE: '1' };
+    const init = await runtenxbrain(h, ['init', '--url', url, '--no-embedding', '--non-interactive', '--db-only'], env, 180_000);
     expect(init.stderr).not.toContain('writer_pool_capacity');
     expect(init.stderr).not.toContain('No pool capacity');
     expect(init.exitCode).toBe(0);
     expect(await schemaVersion(url)).toBe(LATEST_VERSION);
-    const apply = await runGbrain(h, ['apply-migrations', '--yes', '--no-autopilot-install'], env, 180_000);
+    const apply = await runtenxbrain(h, ['apply-migrations', '--yes', '--no-autopilot-install'], env, 180_000);
     expect(apply.stderr).not.toContain('No pool capacity');
     expect(apply.exitCode).toBe(0);
     expect(await schemaVersion(url)).toBe(LATEST_VERSION);

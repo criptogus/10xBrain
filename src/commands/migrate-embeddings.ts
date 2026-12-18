@@ -50,18 +50,18 @@ import { withAIInvocationGuard } from '../core/ai/invocation-guard.ts';
  * window (per-source embed locks don't cover empty brains, which lock zero
  * sources). Same DbLock machinery + TTL as the embed backfill locks.
  */
-export const GLOBAL_MIGRATION_LOCK_ID = 'gbrain-embedding-migration';
+export const GLOBAL_MIGRATION_LOCK_ID = 'tenxbrain-embedding-migration';
 
 export const EMBEDDING_MIGRATION_RECOVERY = {
-  status_command: 'gbrain migrate embeddings --status --json',
-  docs: 'https://github.com/garrytan/gbrain/blob/master/docs/guides/embedding-migration.md#recovery',
+  status_command: 'tenxbrain migrate embeddings --status --json',
+  docs: 'https://github.com/garrytan/tenxbrain/blob/master/docs/guides/embedding-migration.md#recovery',
   partial_state: 'Previously committed progress and authorization debits may remain.',
   action: 'Inspect the selected brain using the same --brain selection before retrying. Do not blindly retry or reset the migration marker.',
   authorization: 'Increasing --max-cost-usd renews authorization for a larger total cap; it does not reset prior debits.',
 } as const;
 
 function printHelp(): void {
-  process.stdout.write(`Usage: gbrain migrate embeddings --to <provider:model> [flags]
+  process.stdout.write(`Usage: tenxbrain migrate embeddings --to <provider:model> [flags]
 
 Re-embed the whole brain onto a different embedding provider/model. Handles
 dimension changes (schema transition), pages without a recorded embedding
@@ -84,7 +84,7 @@ Flags:
   --batch-size <N>        Stale-chunk batch size, integer 1..10000 (default 2000).
   --pace[=mode]           DB-contention pacing for the re-embed (off|gentle|balanced|aggressive).
   --pace-max-concurrency <N>  Positive integer pacing cap; also accepts =N.
-  --ignore-env-override   Proceed even when GBRAIN_EMBEDDING_* env vars would
+  --ignore-env-override   Proceed even when TENX_EMBEDDING_* env vars would
                           override the target at runtime (you know why).
   --retarget              Abandon a DIFFERENT in-flight migration target and
                           start this one (the refusal message names both the
@@ -130,11 +130,11 @@ function renderPlan(ctx: MigrationPlanContext): string {
   }
   if (envPresence.present) {
     if (envMatchesTarget) {
-      lines.push('  NOTICE: GBRAIN_EMBEDDING_* env vars pin this target and override the file');
+      lines.push('  NOTICE: TENX_EMBEDDING_* env vars pin this target and override the file');
       lines.push('          plane at runtime. The migration also writes the file plane — keep the');
-      lines.push('          env in sync (or unset it) so every gbrain process agrees.');
+      lines.push('          env in sync (or unset it) so every tenxbrain process agrees.');
     } else {
-      lines.push('  WARNING: GBRAIN_EMBEDDING_* env vars are set and do not fully pin the target —');
+      lines.push('  WARNING: TENX_EMBEDDING_* env vars are set and do not fully pin the target —');
       lines.push('          a live run refuses when they contradict it (see the env-override box).');
     }
   }
@@ -213,8 +213,8 @@ function renderPlan(ctx: MigrationPlanContext): string {
   } else if (rr.action.suggestion !== null) {
     lines.push(`  ACTION: the target provider ships no reranker; the exposed reranker stays on`);
     lines.push(`          ${rr.exposed?.model ?? 'the current model'}. Switch or disable it yourself:`);
-    lines.push(`            gbrain config set search.reranker.model ${rr.action.suggestion}`);
-    lines.push('            gbrain config set search.reranker.enabled false');
+    lines.push(`            tenxbrain config set search.reranker.model ${rr.action.suggestion}`);
+    lines.push('            tenxbrain config set search.reranker.enabled false');
   } else if (plan.reranker_warning) {
     lines.push(`  WARNING: ${plan.reranker_warning}`);
   }
@@ -255,13 +255,13 @@ function renderRerankerOutcome(outcome: RerankerOutcome): string[] {
       return [
         `  [migrate] reranker NOT switched — the live probe failed; the previous config was kept:`,
         `            ${outcome.reason ?? 'unknown reason'}`,
-        `            Fix the key/model and re-run, or: gbrain config set search.reranker.model ${outcome.to}`,
+        `            Fix the key/model and re-run, or: tenxbrain config set search.reranker.model ${outcome.to}`,
       ];
     case 'suggested':
       return [
         '  [migrate] ACTION: the exposed reranker was NOT changed (target ships none). Switch or disable it:',
-        ...(outcome.suggestion ? [`            gbrain config set search.reranker.model ${outcome.suggestion}`] : []),
-        '            gbrain config set search.reranker.enabled false',
+        ...(outcome.suggestion ? [`            tenxbrain config set search.reranker.model ${outcome.suggestion}`] : []),
+        '            tenxbrain config set search.reranker.enabled false',
       ];
     default:
       return [];
@@ -362,11 +362,11 @@ export async function persistEmbeddingFileConfig(
   const { buildGatewayConfig } = await import('../core/ai/build-gateway-config.ts');
   // Round-2 #2: read the FILE plane, not env-merged loadConfig(). Persisting
   // the merged view wrote env-sourced API keys/DB URLs into
-  // ~/.gbrain/config.json as a side effect of every migration.
+  // ~/.tenxbrain/config.json as a side effect of every migration.
   const fileCfg = loadConfigFileOnly();
   if (!fileCfg) {
     // No file plane. Env-canonical deployments (containers/CI where
-    // GBRAIN_EMBEDDING_* IS the durable config, possibly with a read-only
+    // TENX_EMBEDDING_* IS the durable config, possibly with a read-only
     // HOME) are legitimate: when env already pins the exact target, there is
     // nothing to persist — proceed on env alone. The DB plane still gets the
     // target (apply step 4) so doctor agrees.
@@ -375,24 +375,24 @@ export async function persistEmbeddingFileConfig(
     // default — the #1421 class). envFullyPinsTarget requires the MODEL var.
     const envPinsTarget = envFullyPinsTarget(toModel, toDims);
     if (envPinsTarget) {
-      serr('  [migrate] no ~/.gbrain/config.json — env-canonical mode: GBRAIN_EMBEDDING_* pins the target; keep it set for every gbrain process.');
+      serr('  [migrate] no ~/.tenxbrain/config.json — env-canonical mode: TENX_EMBEDDING_* pins the target; keep it set for every tenxbrain process.');
       const merged = await effective();
       if (merged) configureGateway(buildGatewayConfig(merged));
       return;
     }
     // REFUSE rather than warn-and-proceed. Without a file plane to write, the
-    // switch would not survive this process: the next `gbrain` invocation
+    // switch would not survive this process: the next `tenxbrain` invocation
     // reads file/env config, sees the OLD provider, and re-embeds the brain
     // back into the old space (paying twice) — or fails outright against a
     // column that is now the new width. Thrown from inside
     // applyEmbeddingMigration's try, so it surfaces as status: 'failed'
     // BEFORE the config/cache steps and the caller exits non-zero.
     throw new Error(
-      'No ~/.gbrain/config.json found — refusing to migrate.\n' +
+      'No ~/.tenxbrain/config.json found — refusing to migrate.\n' +
       '  The embed pipeline reads file/env config, so without a file plane this switch\n' +
       '  would not survive the process and the next run would re-embed into the old space.\n' +
-      '  Fix: run `gbrain init` (or set GBRAIN_EMBEDDING_MODEL + GBRAIN_EMBEDDING_DIMENSIONS\n' +
-      '  in the environment of every gbrain process) and re-run.',
+      '  Fix: run `tenxbrain init` (or set TENX_EMBEDDING_MODEL + TENX_EMBEDDING_DIMENSIONS\n' +
+      '  in the environment of every tenxbrain process) and re-run.',
     );
   }
   fileCfg.embedding_model = toModel;
@@ -631,7 +631,7 @@ export async function executeMigrationFlow(
     if (expectedSources !== undefined) {
       if (tx) await tx.executeRaw('LOCK TABLE sources IN SHARE MODE');
       const sources = await (tx ?? engine).executeRaw('SELECT id,incarnation::text,archived FROM sources ORDER BY id');
-      if (JSON.stringify(sources) !== expectedSources) throw new Error('Source census changed (including archive state); migration paused before further work. Inspect --status; use gbrain sources restore <id> deliberately only if restoring an archived source is intended.');
+      if (JSON.stringify(sources) !== expectedSources) throw new Error('Source census changed (including archive state); migration paused before further work. Inspect --status; use tenxbrain sources restore <id> deliberately only if restoring an archived source is intended.');
     }
   };
   const heartbeat = setInterval(() => {
@@ -667,7 +667,7 @@ export async function executeMigrationFlow(
         return {
           status: 'locked',
           holder: 'embed_backfill',
-          detail: `an embed backfill holds the lock for source "${sid}" (check \`gbrain jobs list\`; a hard-killed run's lock expires within ${EMBED_BACKFILL_LOCK_TTL_MIN} minutes)`,
+          detail: `an embed backfill holds the lock for source "${sid}" (check \`tenxbrain jobs list\`; a hard-killed run's lock expires within ${EMBED_BACKFILL_LOCK_TTL_MIN} minutes)`,
         };
       }
       heldLocks.push(lock);
@@ -684,7 +684,7 @@ export async function executeMigrationFlow(
     const { loadConfigFileOnly } = await import('../core/config.ts');
     const runtimeConfig = loadConfigFileOnly();
     if (!runtimeConfig && !envFullyPinsTarget(plan.to_model, plan.to_dims)) {
-      return { status: 'apply_failed', reason: 'No ~/.gbrain/config.json found — refusing to migrate before invalidation. Initialize the selected brain or persist target model and dimensions in its environment.' };
+      return { status: 'apply_failed', reason: 'No ~/.tenxbrain/config.json found — refusing to migrate before invalidation. Initialize the selected brain or persist target model and dimensions in its environment.' };
     }
     const disabled = await engine.getConfig('embedding_disabled');
     if (runtimeConfig?.embedding_disabled || disabled !== null && disabled !== 'false') {
@@ -711,7 +711,7 @@ export async function executeMigrationFlow(
 
     await assertOwned();
     const readiness = await prepareEmbeddingProjections(engine, { repair: true, assertOwned });
-    if (readiness.blocked) return { status: 'apply_failed', reason: `projection_blocked: ${readiness.blocked} page(s) remain; no migration-wide embedding invalidation performed. Canonical projection recovery may have made durable progress. Inspect blockers before retrying: archived sources require deliberate gbrain sources restore <id>; image pages are counted by class in gbrain doctor --only text_projection_readiness --json (gbrain projections drain seals the sealable ones). See docs/guides/embedding-migration.md#recovery.` };
+    if (readiness.blocked) return { status: 'apply_failed', reason: `projection_blocked: ${readiness.blocked} page(s) remain; no migration-wide embedding invalidation performed. Canonical projection recovery may have made durable progress. Inspect blockers before retrying: archived sources require deliberate tenxbrain sources restore <id>; image pages are counted by class in tenxbrain doctor --only text_projection_readiness --json (tenxbrain projections drain seals the sealable ones). See docs/guides/embedding-migration.md#recovery.` };
 
     const applied = await applyEmbeddingMigration(engine, plan, {
       ignoreEnvOverride: opts.ignoreEnvOverride,
@@ -931,8 +931,8 @@ async function migrateConsent(engine: BrainEngine, args: string[], flags: Return
       + `Spends up to the --max-cost-usd authorization${worstCase !== null ? ` (worst case $${worstCase.toFixed(2)})` : ''} with the target provider.`,
     user_message: `Switch your brain's embeddings to ${flags.to}? It re-embeds ${plan.chunks_to_embed} chunk(s) for ${priceNote}`
       + `${worstCase !== null ? ` (at most $${worstCase.toFixed(2)})` : ''}; search is degraded until it finishes. Your pages and facts are kept.`,
-    argv: ['gbrain', 'migrate', 'embeddings', ...args.filter(a => a !== '--yes')],
-    preview_argv: ['gbrain', 'migrate', 'embeddings', ...args.filter(a => a !== '--yes' && a !== '--json'), '--dry-run', '--json'],
+    argv: ['tenxbrain', 'migrate', 'embeddings', ...args.filter(a => a !== '--yes')],
+    preview_argv: ['tenxbrain', 'migrate', 'embeddings', ...args.filter(a => a !== '--yes' && a !== '--json'), '--dry-run', '--json'],
     est_usd: plan.price_known ? plan.est_cost_usd : null,
     args,
   }, {
@@ -1007,9 +1007,9 @@ export async function runMigrateEmbeddings(
 
     console.log('Embedding migration status');
     console.log(`  Brain: ${identity.engine} (${identity.target}); scope: brain-wide (all sources)`);
-    console.log(`  Env plane:  GBRAIN_EMBEDDING_MODEL=${envPresence.model ?? '(unset)'} GBRAIN_EMBEDDING_DIMENSIONS=${envPresence.dims ?? '(unset)'}`);
+    console.log(`  Env plane:  TENX_EMBEDDING_MODEL=${envPresence.model ?? '(unset)'} TENX_EMBEDDING_DIMENSIONS=${envPresence.dims ?? '(unset)'}`);
     console.log(`  Keys:       ${Object.entries(keyPresence).map(([k, v]) => `${k}=${v ? 'set' : 'unset'}`).join(' ')}`);
-    console.log(`  File plane: ${filePlane ? `${filePlane.model ?? '(none)'} @ ${filePlane.dims ?? '?'}d` : '(no ~/.gbrain/config.json)'}`);
+    console.log(`  File plane: ${filePlane ? `${filePlane.model ?? '(none)'} @ ${filePlane.dims ?? '?'}d` : '(no ~/.tenxbrain/config.json)'}`);
     console.log(`  DB plane:   ${report.db_plane.model ?? '(none)'} @ ${report.db_plane.dims ?? '?'}d`);
     console.log(`  Column:     content_chunks.embedding ${report.column_dims === null ? 'absent/unreadable' : `${report.column_dims}d`}${report.pinned_widths.map((p) => `; ${p.table} ${p.dims === null ? '?' : `${p.dims}d`}`).join('')}`);
     console.log(`  Vectors:    ${report.missing_embeddings ?? '?'} chunk(s) missing; ${report.chunkless_pages ?? '?'} contentful page(s) without chunks; facts pending: ${report.facts_pending ?? 'n/a'}; takes pending: ${report.takes_pending ?? 'n/a'}`);
@@ -1052,7 +1052,7 @@ export async function runMigrateEmbeddings(
   }
 
   if (!flags.to) {
-    serr('Missing --to <provider:model>. Example: gbrain migrate embeddings --to openai:text-embedding-3-small');
+    serr('Missing --to <provider:model>. Example: tenxbrain migrate embeddings --to openai:text-embedding-3-small');
     serr('Run with --help for all flags.');
     exit(1);
   }
@@ -1194,7 +1194,7 @@ export async function runMigrateEmbeddings(
     case 'applied_no_embed': {
       serr(renderApplySummary(result, plan));
       for (const line of renderRerankerOutcome(result.reranker)) serr(line);
-      if (!flags.json) console.log('Config + schema migrated. Re-embed deferred — run: gbrain embed --stale --catch-up --include-null-signature');
+      if (!flags.json) console.log('Config + schema migrated. Re-embed deferred — run: tenxbrain embed --stale --catch-up --include-null-signature');
       exit(0);
       break;
     }
@@ -1211,7 +1211,7 @@ export async function runMigrateEmbeddings(
       } else if (result.verify_search.status === 'warn') {
         const bad = result.verify_search.samples.filter((s) => s.status !== 'hit');
         serr(`  [migrate] smoke check: WARN (${result.verify_search.reason_code ?? 'miss'}) — ${bad.map((s) => `page ${s.page_id}: ${s.status}${s.reason_code ? ` (${s.reason_code})` : ''}`).join('; ') || 'no samples'}.`);
-        serr('            Search still completed the migration; investigate with `gbrain search` / doctor if quality looks off.');
+        serr('            Search still completed the migration; investigate with `tenxbrain search` / doctor if quality looks off.');
       } else {
         serr(`  [migrate] smoke check: skipped (${result.verify_search.reason_code ?? 'n/a'}).`);
       }
@@ -1236,7 +1236,7 @@ export async function runMigrateEmbeddings(
         // resume" would be a lie until the lock expires.
         serr(`Migration paused: ${result.remaining} chunk(s) still stale, and the re-embed was SKIPPED because`);
         serr('another embed backfill holds the per-source lock. If that is a live run (check');
-        serr('`gbrain jobs list`), let it finish. If a previous migration was killed hard, its lock');
+        serr('`tenxbrain jobs list`), let it finish. If a previous migration was killed hard, its lock');
         serr(`expires after at most ${EMBED_BACKFILL_LOCK_TTL_MIN} minutes — re-run the same command then.`);
       } else {
         serr(`Migration incomplete: ${result.remaining} chunk(s) still stale (embed failures or an interrupted run).`);

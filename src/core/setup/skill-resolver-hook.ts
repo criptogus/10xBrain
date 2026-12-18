@@ -1,8 +1,8 @@
 /**
  * skill-resolver-hook.ts — the skill-resolver lane's hook wiring
- * (`GBRAIN_HOOK_LANE=skill-resolver`, runtime in
+ * (`TENX_HOOK_LANE=skill-resolver`, runtime in
  * src/core/skills/resolver/hook-lane.ts), written by
- * `gbrain setup <claude-code|codex> --skill-loading resolve`
+ * `tenxbrain setup <claude-code|codex> --skill-loading resolve`
  * (skill-resolver-setup.ts) and removed by `--skill-loading off` and
  * `setup --remove`.
  *
@@ -18,14 +18,14 @@
  *    each trusted by its hash in config.toml beside it, like the turn-rule
  *    lane.
  *  - Hermes: its own `pre_llm_call` entry (`hook user-prompt --harness
- *    hermes`) in gbrain's marked `hooks:` block in $HERMES_HOME/config.yaml,
+ *    hermes`) in tenxbrain's marked `hooks:` block in $HERMES_HOME/config.yaml,
  *    beside the turn rule's (hermes-turn-hook.ts), approved in Hermes's
  *    shell-hooks-allowlist.json. Hermes splits the command like shlex with no
  *    shell and needs its first word to be a file, so it starts with
  *    /usr/bin/env. Hermes has no SessionStart: the lane resets a session's
  *    dedupe state itself when the history shrinks (in-place compaction).
  *
- * All three run gbrain through the existing hook launcher (hook-launcher.ts); this
+ * All three run tenxbrain through the existing hook launcher (hook-launcher.ts); this
  * module writes nothing else into the launcher's directory. Ownership: the
  * marker, else the lane token in the command (Claude Code), the lane token
  * (Codex). Nothing else in either file is touched.
@@ -58,7 +58,7 @@ const codexPaths = (p: ResolverHookPaths) => ({ hooks: p.codexHooks ?? codexHook
 /** $HERMES_HOME (else ~/.hermes): where SOUL.md, config.yaml and skills/ live. */
 export const hermesHomeDir = (): string => dirname((brainFirstTarget('hermes') as { path: string }).path);
 const hermesHome = (p: ResolverHookPaths) => p.hermesHome ?? hermesHomeDir();
-const laneEnv = (home: string | undefined) => ({ ...(home ? { GBRAIN_HOME: home } : {}), GBRAIN_HOOK_LANE: SKILL_RESOLVER_LANE, GSKILLS_CORE_ROUTER: '1' });
+const laneEnv = (home: string | undefined) => ({ ...(home ? { TENX_HOME: home } : {}), TENX_HOOK_LANE: SKILL_RESOLVER_LANE, GSKILLS_CORE_ROUTER: '1' });
 
 /** Every entry of this lane in a Claude Code settings file, by event. */
 function claudeOurs(path: string): Array<{ event: string; entry: Record<string, unknown> }> {
@@ -74,14 +74,14 @@ function codexOurs(p: { hooks: string }) {
 }
 
 export function codexResolverGroup(bin: string, home: string | undefined, launcher: string, event: CodexEvent = 'UserPromptSubmit'): CodexHookGroup {
-  return codexSetupHookGroup(bin, event, { ...(home ? { GBRAIN_HOME: home } : {}), GSKILLS_CORE_ROUTER: '1' }, SKILL_RESOLVER_LANE, launcher);
+  return codexSetupHookGroup(bin, event, { ...(home ? { TENX_HOME: home } : {}), GSKILLS_CORE_ROUTER: '1' }, SKILL_RESOLVER_LANE, launcher);
 }
 
 const codexTrusted = (p: { hooks: string; config: string }, g: { event: CodexEvent; index: number }) => codexHookGroupRuns(p.hooks, p.config, g);
 
 /** The Hermes entry's command: no shell, so the environment goes through /usr/bin/env and every word is shlex-quoted. */
 export function hermesResolverCommand(bin: string, home: string | undefined, launcher: string): string {
-  return ['/usr/bin/env', `GBRAIN_HOOK_LANE=${SKILL_RESOLVER_LANE}`, ...(home ? [`GBRAIN_HOME=${home}`] : []), launcher, bin, 'hook', 'user-prompt', '--harness', 'hermes'].map((w) => (/^[\w.:/@=-]+$/.test(w) ? w : shellQuote(w))).join(' ');
+  return ['/usr/bin/env', `TENX_HOOK_LANE=${SKILL_RESOLVER_LANE}`, ...(home ? [`TENX_HOME=${home}`] : []), launcher, bin, 'hook', 'user-prompt', '--harness', 'hermes'].map((w) => (/^[\w.:/@=-]+$/.test(w) ? w : shellQuote(w))).join(' ');
 }
 
 /** The commands this install's lane runs (what the hook entries would hold). */
@@ -121,14 +121,14 @@ export function inspectSkillResolverHook(harness: ResolverHarness, paths: Resolv
 }
 
 /** Install or refresh the lane's hook. Throws on a file it cannot write safely. */
-export function syncSkillResolverHook(opts: { harness: ResolverHarness; gbrainBin: string; gbrainHome?: string; paths?: ResolverHookPaths; dryRun?: boolean }): ResolverHookOutcome {
+export function syncSkillResolverHook(opts: { harness: ResolverHarness; tenxbrainBin: string; tenxbrainHome?: string; paths?: ResolverHookPaths; dryRun?: boolean }): ResolverHookOutcome {
   const paths = opts.paths ?? {};
   const launcher = paths.hookLauncher ?? hookLauncherPath();
   const launcherFresh = hookLauncherState(launcher).state === 'current';
   if (!opts.dryRun) ensureHookLauncher(launcher);
-  const out = opts.harness === 'hermes' ? syncHermes(opts.gbrainBin, opts.gbrainHome, launcher, hermesHome(paths), !!opts.dryRun)
-    : opts.harness === 'codex' ? syncCodex(opts.gbrainBin, opts.gbrainHome, launcher, codexPaths(paths), !!opts.dryRun)
-    : syncClaude(opts.gbrainBin, opts.gbrainHome, launcher, claudePath(paths), !!opts.dryRun);
+  const out = opts.harness === 'hermes' ? syncHermes(opts.tenxbrainBin, opts.tenxbrainHome, launcher, hermesHome(paths), !!opts.dryRun)
+    : opts.harness === 'codex' ? syncCodex(opts.tenxbrainBin, opts.tenxbrainHome, launcher, codexPaths(paths), !!opts.dryRun)
+    : syncClaude(opts.tenxbrainBin, opts.tenxbrainHome, launcher, claudePath(paths), !!opts.dryRun);
   return out.action === 'keep' && !launcherFresh ? { ...out, action: 'write', detail: `${out.detail}; hook launcher ${launcher}` } : out;
 }
 
@@ -140,7 +140,7 @@ function syncClaude(bin: string, home: string | undefined, launcher: string, pat
   if (have.length === want.length && want.every((h) => have.includes(h))) return { action: 'keep', path, detail };
   if (dryRun) return { action: 'write', path, detail };
   mkdirSync(dirname(path), { recursive: true });
-  writeClaudeHooksAt(path, { gbrainBin: bin, hookLauncher: launcher, env: { ...laneEnv(home), GBRAIN_SEAT: '' }, events: CLAUDE_EVENTS, marker: SKILL_RESOLVER_MARKER,
+  writeClaudeHooksAt(path, { tenxbrainBin: bin, hookLauncher: launcher, env: { ...laneEnv(home), TENX_SEAT: '' }, events: CLAUDE_EVENTS, marker: SKILL_RESOLVER_MARKER,
     ownedEntryHashes: new Set([...want, ...have.filter((h): h is string => !!h)]), freshMode: 0o600 });
   return { action: 'write', path, detail };
 }
@@ -178,8 +178,8 @@ function syncCodex(bin: string, home: string | undefined, launcher: string, p: {
     if (index === undefined) return { action: 'refuse', path: p.hooks, detail: `${p.hooks} did not take the skill-resolver ${event} hook` };
     const trust = codexSetupTrustEntry(p.hooks, event, index, groups[event]);
     const existing = readCodexTomlTable(p.config, trustPath(trust.key)) as { trusted_hash?: unknown } | undefined;
-    if (existing === undefined) appendCodexTomlTable(p.config, trustPath(trust.key), { trusted_hash: trust.trusted_hash }, `gbrain setup (skill-resolver): trusts the skill-resolver lane ${event} hook; owned by its hash`);
-    else if (existing.trusted_hash !== trust.trusted_hash) return { action: 'refuse', path: p.hooks, detail: `${p.config} already has a different [hooks.state."${trust.key}"]; trust gbrain's skill-resolver hook in Codex's /hooks` };
+    if (existing === undefined) appendCodexTomlTable(p.config, trustPath(trust.key), { trusted_hash: trust.trusted_hash }, `tenxbrain setup (skill-resolver): trusts the skill-resolver lane ${event} hook; owned by its hash`);
+    else if (existing.trusted_hash !== trust.trusted_hash) return { action: 'refuse', path: p.hooks, detail: `${p.config} already has a different [hooks.state."${trust.key}"]; trust tenxbrain's skill-resolver hook in Codex's /hooks` };
   }
   return { action: 'write', path: p.hooks, detail };
 }

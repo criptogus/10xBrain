@@ -1,5 +1,5 @@
 /**
- * GST-5469 (GST-5452 Item 1): `gbrain repair backfill-attended` safe, chunked, dry-run-first backfill.
+ * GST-5469 (GST-5452 Item 1): `tenxbrain repair backfill-attended` safe, chunked, dry-run-first backfill.
  * All fixtures are strictly synthetic (alice-example, bob-example, carol-example, acme-example).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -43,7 +43,7 @@ interface BackfillJsonResult {
   sample_edges: Array<{ source_id: string; from_slug: string; to_slug: string; link_source: string }>;
 }
 
-describe('gbrain repair backfill-attended', () => {
+describe('tenxbrain repair backfill-attended', () => {
   let engine: PGLiteEngine;
   let home: string;
 
@@ -51,7 +51,7 @@ describe('gbrain repair backfill-attended', () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-backfill-attended-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-backfill-attended-'));
   }, 60_000);
 
   afterAll(async () => {
@@ -68,7 +68,7 @@ describe('gbrain repair backfill-attended', () => {
     const orig = console.log;
     console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, ['backfill-attended', ...args, '--json']));
+      await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, ['backfill-attended', ...args, '--json']));
     } finally {
       console.log = orig;
     }
@@ -270,7 +270,7 @@ describe('gbrain repair backfill-attended', () => {
 
   test('git-backed brain: backfill-attended mutates links only and leaves markdown files untouched', async () => {
     await seedCorpus();
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-backfill-git-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-backfill-git-'));
     try {
       mkdirSync(join(repo, 'meetings'), { recursive: true });
       const filePath = join(repo, 'meetings/2026-06-01-kickoff.md');
@@ -294,7 +294,7 @@ describe('gbrain repair backfill-attended', () => {
     await engine.transaction(tx => withWriteAttribution(tx, {
       requestId: reqId, principal: guestWriter, trust: { tier: 'external_untrusted', origin: { channel: 'test' } },
     }, async () => {
-      await tx.executeRaw("SELECT set_config('gbrain.guest_note', $1, true)", [reqId]);
+      await tx.executeRaw("SELECT set_config('tenxbrain.guest_note', $1, true)", [reqId]);
       await tx.putPage('people/guest-alice', {
         type: 'person', title: 'Alice Guest', compiled_truth: 'Guest Alice.', timeline: '',
         frontmatter: { type: 'person', title: 'Alice Guest' },

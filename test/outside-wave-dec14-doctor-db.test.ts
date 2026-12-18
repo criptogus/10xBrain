@@ -3,7 +3,7 @@
  *   - #11666: conversation_format_coverage reports unknown health when a capped window hides eligible pages
  *   - #11537: embedding_env_override warns comparison unknown when a DB config value is missing
  *   - #11662: sync_soak_counters keeps connection=ok when op_checkpoints is unreadable
- *   - #11543: partial frontmatter scans suggest gbrain doctor --only <check> --budget-ms 0 alongside GBRAIN_DOCTOR_FM_TIMEOUT_MS
+ *   - #11543: partial frontmatter scans suggest tenxbrain doctor --only <check> --budget-ms 0 alongside TENX_DOCTOR_FM_TIMEOUT_MS
  *   - #11669: calibration_freshness compares exact elapsed ms against the 7-day limit
  *   - #11663: fence-only git_held_files maps to fences repair rather than frontmatter in remediation plans
  */
@@ -36,7 +36,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { capture } from './helpers/wave-scenarios.ts';
 
 const backends = testBackends();
-const scratchRoot = mkdtempSync(join(tmpdir(), 'gbrain-dec14-wave-db-'));
+const scratchRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-dec14-wave-db-'));
 const noProgress = new Proxy({}, { get: () => () => undefined }) as DoctorContext['progress'];
 
 const git = (root: string, ...args: string[]) =>
@@ -48,11 +48,11 @@ const MALFORMED_TAKES_FILE = [
   '---',
   'A synthetic page with a malformed takes fence.',
   '',
-  '<!--- gbrain:takes:begin -->',
+  '<!--- tenxbrain:takes:begin -->',
   '| # | claim | kind | who | weight | since | source |',
   '|---|---|---|---|---|---|---|',
   '| 1 | Synthetic claim | take | Alice Example | 0.7 | 2026-01 | chat |',
-  '<!--- gbrain:takes:end -->',
+  '<!--- tenxbrain:takes:end -->',
   '',
 ].join('\n');
 
@@ -127,7 +127,7 @@ for (const backend of backends) {
       try {
         await engine.executeRaw("DELETE FROM config WHERE key = 'embedding_dimensions'");
         const missingDim = await withEnv(
-          { GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: '1536' },
+          { TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: '1536' },
           () => checkEmbeddingEnvOverride(engine),
         );
         expect(missingDim.status).toBe('warn');
@@ -137,7 +137,7 @@ for (const backend of backends) {
 
         await engine.executeRaw("DELETE FROM config WHERE key = 'embedding_model'");
         const missingModel = await withEnv(
-          { GBRAIN_EMBEDDING_MODEL: 'example-embed-1', GBRAIN_EMBEDDING_DIMENSIONS: undefined },
+          { TENX_EMBEDDING_MODEL: 'example-embed-1', TENX_EMBEDDING_DIMENSIONS: undefined },
           () => checkEmbeddingEnvOverride(engine),
         );
         expect(missingModel.status).toBe('warn');
@@ -147,18 +147,18 @@ for (const backend of backends) {
 
         await engine.setConfig('embedding_model', 'stored-embed-1');
         const mixed = await withEnv(
-          { GBRAIN_EMBEDDING_MODEL: 'override-embed-2', GBRAIN_EMBEDDING_DIMENSIONS: '1536' },
+          { TENX_EMBEDDING_MODEL: 'override-embed-2', TENX_EMBEDDING_DIMENSIONS: '1536' },
           () => checkEmbeddingEnvOverride(engine),
         );
         expect(mixed.status).toBe('warn');
         expect(mixed.details).toMatchObject({
-          mismatches: [{ key: 'GBRAIN_EMBEDDING_MODEL', env: 'override-embed-2', db: 'stored-embed-1' }],
+          mismatches: [{ key: 'TENX_EMBEDDING_MODEL', env: 'override-embed-2', db: 'stored-embed-1' }],
           unknown: ['embedding_dimensions'],
         });
 
         await engine.setConfig('embedding_dimensions', '1536');
         const agreeing = await withEnv(
-          { GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: '1536' },
+          { TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: '1536' },
           () => checkEmbeddingEnvOverride(engine),
         );
         expect(agreeing.status).toBe('ok');
@@ -170,7 +170,7 @@ for (const backend of backends) {
       }
     });
 
-    test('#11543 partial frontmatter scan names --budget-ms 0 alongside GBRAIN_DOCTOR_FM_TIMEOUT_MS and passes without deadline', async () => {
+    test('#11543 partial frontmatter scan names --budget-ms 0 alongside TENX_DOCTOR_FM_TIMEOUT_MS and passes without deadline', async () => {
       const folder = mkdtempSync(join(scratchRoot, 'fm-retry-'));
       const sourceId = `fm-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
       await engine.executeRaw('INSERT INTO sources (id, name, local_path) VALUES ($1, $1, $2)', [sourceId, folder]);
@@ -195,17 +195,17 @@ for (const backend of backends) {
           entryDeadlineAt,
         } as unknown as DoctorContext);
 
-        const partialChecks = await withEnv({ GBRAIN_DOCTOR_FM_TIMEOUT_MS: '60000' }, () =>
+        const partialChecks = await withEnv({ TENX_DOCTOR_FM_TIMEOUT_MS: '60000' }, () =>
           frontmatterEntry.run(makeCtx(Date.now() - 1)),
         ) as Check[];
         for (const name of ['frontmatter_integrity', 'frontmatter_repairable']) {
           const check = partialChecks.find(c => c.name === name);
           expect(check?.status).toBe('warn');
-          expect(check!.message).toContain(`gbrain doctor --only ${name} --budget-ms 0`);
-          expect(check!.message).toContain('GBRAIN_DOCTOR_FM_TIMEOUT_MS');
+          expect(check!.message).toContain(`tenxbrain doctor --only ${name} --budget-ms 0`);
+          expect(check!.message).toContain('TENX_DOCTOR_FM_TIMEOUT_MS');
         }
 
-        const cleanChecks = await withEnv({ GBRAIN_DOCTOR_FM_TIMEOUT_MS: '60000' }, () =>
+        const cleanChecks = await withEnv({ TENX_DOCTOR_FM_TIMEOUT_MS: '60000' }, () =>
           frontmatterEntry.run(makeCtx(undefined)),
         ) as Check[];
         for (const name of ['frontmatter_integrity', 'frontmatter_repairable']) {
@@ -252,7 +252,7 @@ for (const backend of backends) {
       git(root, 'add', '-A');
       git(root, 'commit', '-qm', 'add malformed fence file');
 
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
         try {
           await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
           await engine.executeRaw("INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,'{}')", [sourceId, root]);

@@ -31,8 +31,8 @@ function marker(runId: string, state: ManifestState, identity: Partial<IntentMar
   return { runId, state, ...currentProcessIdentity(), target, updatedAt: new Date().toISOString(), ...identity };
 }
 function tombstone(runId: string, movedTo: string): Tombstone {
-  return { kind: 'gbrain-engine-graduated', runId, brainId: 'brain', movedTo, target, targetDisplayUrl: 'postgres://alice-example@db.example.test:5432/brain',
-    graduatedAt: new Date().toISOString(), fixArgv: ['gbrain', 'config', 'set', 'database_url', '<GBRAIN_TARGET_URL>'] };
+  return { kind: 'tenxbrain-engine-graduated', runId, brainId: 'brain', movedTo, target, targetDisplayUrl: 'postgres://alice-example@db.example.test:5432/brain',
+    graduatedAt: new Date().toISOString(), fixArgv: ['tenxbrain', 'config', 'set', 'database_url', '<TENX_TARGET_URL>'] };
 }
 function codeOf(error: unknown): string | undefined { return (error as { code?: string })?.code; }
 function deadPid(): number {
@@ -41,7 +41,7 @@ function deadPid(): number {
 }
 
 let root: string;
-beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'gbrain-custody-')); });
+beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'tenxbrain-custody-')); });
 afterAll(() => {});
 
 describe('intent marker and tombstone files', () => {
@@ -133,7 +133,7 @@ describe('lock-retaining close and held-lock move-aside', () => {
       expect(lock.acquired).toBe(true);
       await Bun.sleep(30);
       const movedTo = await moveAsideHeld(dataDir, lock, 'run-c');
-      expect(lock.lockDir).toBe(join(movedTo, '.gbrain-lock'));
+      expect(lock.lockDir).toBe(join(movedTo, '.tenxbrain-lock'));
       expect(existsSync(dataDir)).toBe(false);
       await Bun.sleep(30);
       writeTombstone(dataDir, tombstone('run-c', movedTo));
@@ -175,7 +175,7 @@ describe('lock-retaining close and held-lock move-aside', () => {
   test('a kernel-only lock on a tombstoned path creates nothing and excludes openers', async () => {
     const path = join(root, 'kernel-only.pglite');
     writeTombstone(path, tombstone('run-k', `${path}.graduated-run-k`));
-    const lock = await acquireKernelLockOnly(path, { lockDir: join(`${path}.graduated-run-k`, '.gbrain-lock'), timeoutMs: 0 });
+    const lock = await acquireKernelLockOnly(path, { lockDir: join(`${path}.graduated-run-k`, '.tenxbrain-lock'), timeoutMs: 0 });
     try {
       await expect(acquireKernelLockOnly(path, { lockDir: 'x', timeoutMs: 0 })).rejects.toBeInstanceOf(PgliteBusyError);
       expect(lstatSync(path).isFile()).toBe(true);
@@ -194,7 +194,7 @@ describe('PGLite open-path refusals', () => {
     writeIntentMarker(dataDir, marker('run-o', 'cutover', { pid: deadPid(), processStart: null }));
     const refused = await openPglite(dataDir).catch(e => e);
     expect(codeOf(refused)).toBe('graduation_interrupted');
-    expect(refused.fix?.argv).toEqual(['gbrain', 'migrate', '--resume']);
+    expect(refused.fix?.argv).toEqual(['tenxbrain', 'migrate', '--resume']);
     const lock = await acquireLock(dataDir, { timeoutMs: 0 });
     await releaseLock(lock);
   }, 30_000);
@@ -206,7 +206,7 @@ describe('PGLite open-path refusals', () => {
     let error: unknown;
     try { assertPgliteGraduationOpenable(dataDir, 'pre_lock'); } catch (e) { error = e; }
     expect(codeOf(error)).toBe('graduation_in_progress');
-    expect((error as { fix?: { argv?: string[]; actor?: string } }).fix).toMatchObject({ argv: ['gbrain', 'migrate', '--status', '--json'], actor: 'provider' });
+    expect((error as { fix?: { argv?: string[]; actor?: string } }).fix).toMatchObject({ argv: ['tenxbrain', 'migrate', '--status', '--json'], actor: 'provider' });
     expect(readFileSync(intentMarkerPath(dataDir), 'utf8')).toContain('run-p');
   });
 });

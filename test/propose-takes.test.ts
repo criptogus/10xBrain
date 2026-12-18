@@ -345,11 +345,11 @@ describe('hasCompleteFence', () => {
   test('detects a well-formed fence', () => {
     const body = `# Page
 
-<!-- gbrain:takes:begin -->
+<!-- tenxbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | X | take | brain | 0.5 | 2026-01 | |
-<!-- gbrain:takes:end -->
+<!-- tenxbrain:takes:end -->
 
 prose continues
 `;
@@ -357,7 +357,7 @@ prose continues
   });
 
   test('returns false when fence is incomplete (begin only)', () => {
-    expect(hasCompleteFence('<!-- gbrain:takes:begin -->\n| #')).toBe(false);
+    expect(hasCompleteFence('<!-- tenxbrain:takes:begin -->\n| #')).toBe(false);
   });
 
   test('returns false when no fence at all', () => {
@@ -365,7 +365,7 @@ prose continues
   });
 
   test('detects fence with triple-dash variant', () => {
-    expect(hasCompleteFence('<!--- gbrain:takes:begin -->\n| # |\n<!--- gbrain:takes:end -->')).toBe(true);
+    expect(hasCompleteFence('<!--- tenxbrain:takes:begin -->\n| # |\n<!--- tenxbrain:takes:end -->')).toBe(true);
   });
 });
 
@@ -377,12 +377,12 @@ describe('extractExistingTakesForDedup', () => {
   });
 
   test('parses active rows from a well-formed fence', () => {
-    const body = `<!-- gbrain:takes:begin -->
+    const body = `<!-- tenxbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | Cities send messages | take | brain | 0.65 | 2026-01 | essay |
 | 2 | Y will happen | bet | garry | 0.8 | 2026-01 | |
-<!-- gbrain:takes:end -->`;
+<!-- tenxbrain:takes:end -->`;
     const out = extractExistingTakesForDedup(body);
     expect(out).toHaveLength(2);
     expect(out[0]!.claim).toBe('Cities send messages');
@@ -391,12 +391,12 @@ describe('extractExistingTakesForDedup', () => {
   });
 
   test('skips strikethrough rows', () => {
-    const body = `<!-- gbrain:takes:begin -->
+    const body = `<!-- tenxbrain:takes:begin -->
 | # | claim | kind | who | weight |
 |---|-------|------|-----|--------|
 | 1 | ~~stale claim~~ | take | brain | 0.5 |
 | 2 | active claim | take | brain | 0.5 |
-<!-- gbrain:takes:end -->`;
+<!-- tenxbrain:takes:end -->`;
     const out = extractExistingTakesForDedup(body);
     expect(out).toHaveLength(1);
     expect(out[0]!.claim).toBe('active claim');
@@ -469,11 +469,11 @@ describe('runPhaseProposeTakes — phase integration', () => {
   test('passes existing fence rows to extractor as dedup context (F2 fix)', async () => {
     const body = `# Page
 
-<!-- gbrain:takes:begin -->
+<!-- tenxbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | Already captured claim | take | brain | 0.5 | 2026-01 | |
-<!-- gbrain:takes:end -->
+<!-- tenxbrain:takes:end -->
 
 New prose appended here.`;
     const pages = [buildPage({ slug: 'wiki/existing', body })];
@@ -536,7 +536,7 @@ New prose appended here.`;
     const pages = [
       buildPage({
         slug: 'wiki/fenced',
-        body: `<!-- gbrain:takes:begin -->\n| # | claim | kind | who | weight |\n|---|---|---|---|---|\n| 1 | x | take | brain | 0.5 |\n<!-- gbrain:takes:end -->\n\nprose`,
+        body: `<!-- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight |\n|---|---|---|---|---|\n| 1 | x | take | brain | 0.5 |\n<!-- tenxbrain:takes:end -->\n\nprose`,
       }),
       buildPage({ slug: 'wiki/unfenced', body: 'plain prose only' }),
     ];
@@ -591,7 +591,7 @@ New prose appended here.`;
     const extractor: ProposeTakesExtractor = async () => [];
     const result = await runPhaseProposeTakes(buildCtx(engine), { extractor });
     const details = result.details as Record<string, unknown>;
-    // gbrain#4168: deadline_hit is now explicitly initialized false (was
+    // tenxbrain#4168: deadline_hit is now explicitly initialized false (was
     // undefined-when-unhit); the behavior pinned here is unchanged.
     expect(details.deadline_hit).toBe(false);
     expect(details.pages_scanned).toBe(1);
@@ -668,9 +668,9 @@ New prose appended here.`;
   });
 
   test('default extractor skips cleanly when the Anthropic chat model has no key', async () => {
-    // Empty GBRAIN_HOME so hasAnthropicKey's config-file fallback can't find
+    // Empty TENX_HOME so hasAnthropicKey's config-file fallback can't find
     // the operator's real key.
-    await withEnv({ GBRAIN_HOME: emptyHome(), ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), ANTHROPIC_API_KEY: undefined }, async () => {
       configureGateway({ chat_model: 'anthropic:claude-sonnet-4-6', env: {} });
       try {
         const { engine, captured } = buildMockEngine({
@@ -689,7 +689,7 @@ New prose appended here.`;
   });
 
   test('default extractor skips cleanly when a non-Anthropic chat model has no key (#6705)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome(), OPENAI_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), OPENAI_API_KEY: undefined }, async () => {
       configureGateway({ chat_model: 'openai:gpt-5.6', env: {} });
       try {
         const { engine, captured } = buildMockEngine({
@@ -708,7 +708,7 @@ New prose appended here.`;
   });
 
   test('an injected extractor is never gated on provider availability', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome(), ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: emptyHome(), ANTHROPIC_API_KEY: undefined }, async () => {
       configureGateway({ chat_model: 'anthropic:claude-sonnet-4-6', env: {} });
       try {
         const { engine } = buildMockEngine({
@@ -817,7 +817,7 @@ describe('runPhaseProposeTakes — empty extraction memoization', () => {
 describe('resolveProposeTakesDeadlineMs — derived phase budget (#4168)', () => {
   const NOW = 1_000_000_000_000;
 
-  test('no job deadline (gbrain dream CLI) falls back to the DERIVED constant, strictly under the anchor', () => {
+  test('no job deadline (tenxbrain dream CLI) falls back to the DERIVED constant, strictly under the anchor', () => {
     expect(resolveProposeTakesDeadlineMs(null, NOW)).toBe(PROPOSE_TAKES_FALLBACK_DEADLINE_MS);
     expect(resolveProposeTakesDeadlineMs(undefined, NOW)).toBe(PROPOSE_TAKES_FALLBACK_DEADLINE_MS);
   });
@@ -1185,7 +1185,7 @@ describe('cycle.propose_takes.enabled gate (#4102)', () => {
   });
 });
 
-// ─── #4823: `gbrain dream --dry-run` promises "no writes" ────────────
+// ─── #4823: `tenxbrain dream --dry-run` promises "no writes" ────────────
 // BaseCyclePhase.run() must skip every subclass (propose_takes / grade_takes /
 // calibration_profile) under dry-run — they bill LLM calls and INSERT rows and
 // have no dry-run path of their own — the same shape extract uses.

@@ -2,7 +2,7 @@
  * GBRA-231 (per-member read access, PR B, plan section 4): a shared agent acts
  * for an audience. Harness code, never the model, names the people a turn
  * serves (one person in a DM, everyone in a channel, `guest` for a
- * non-member) in the `X-Gbrain-On-Behalf-Of` header (serve --http) or in
+ * non-member) in the `X-tenxbrain-On-Behalf-Of` header (serve --http) or in
  * request-level `_meta.on_behalf_of` (a sibling of `arguments`, stdio and
  * HTTP). The call then reads only what every audience entry may read, within
  * the agent's own source grant (caller.ts resolves the identities).
@@ -16,7 +16,7 @@ import { createAuditWriter } from '../audit/audit-writer.ts';
 import { normalizePrincipal } from './principals.ts';
 
 /** The HTTP header a harness sets on every POST /mcp (case-insensitive). */
-export const ON_BEHALF_OF_HEADER = 'X-Gbrain-On-Behalf-Of';
+export const ON_BEHALF_OF_HEADER = 'X-tenxbrain-On-Behalf-Of';
 /** Config key listing whom a local stdio server may act for (the stdio twin of a credential's may_act_for). */
 export const STDIO_MAY_ACT_FOR_KEY = 'mcp.stdio_may_act_for';
 export const GUEST = 'guest';
@@ -93,7 +93,7 @@ export function audienceInArguments(params: Record<string, unknown> | undefined)
 
 export function audienceInArgumentsError() {
   return catalogueError('on_behalf_of_in_arguments', 'on_behalf_of is not accepted inside tool arguments, so nothing was read. Text in a conversation cannot choose whose notes an agent reads.',
-    `Only harness code names an audience: the ${ON_BEHALF_OF_HEADER} header (gbrain serve --http) or request-level _meta.on_behalf_of, a sibling of arguments. Remove on_behalf_of from the arguments and call again. A stdio client that cannot set request-level _meta uses a credential bound to one member, or config mcp.stdio_member.`);
+    `Only harness code names an audience: the ${ON_BEHALF_OF_HEADER} header (tenxbrain serve --http) or request-level _meta.on_behalf_of, a sibling of arguments. Remove on_behalf_of from the arguments and call again. A stdio client that cannot set request-level _meta uses a credential bound to one member, or config mcp.stdio_member.`);
 }
 
 /** Whether a stored may_act_for list permits one audience entry: `*` or the exact principal (a group entry covers group:<id> only). */
@@ -129,7 +129,7 @@ export interface AudienceAuditEvent {
 
 const audit = createAuditWriter<AudienceAuditEvent>({ featureName: 'access-audience', errorLabel: 'access-audience-audit', errorTrailer: '; continuing' });
 
-/** Appends one assertion to ~/.gbrain/audit/access-audience-YYYY-Www.jsonl (GBRAIN_AUDIT_DIR honoured); best effort, never throws. */
+/** Appends one assertion to ~/.tenxbrain/audit/access-audience-YYYY-Www.jsonl (TENX_AUDIT_DIR honoured); best effort, never throws. */
 export function logAudienceAssertion(event: Omit<AudienceAuditEvent, 'ts'>): void {
   audit.log({ ts: new Date().toISOString(), ...event });
 }

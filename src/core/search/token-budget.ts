@@ -23,7 +23,7 @@
  * unchanged.
  *
  * Pure module. No DB, no LLM, no async; the only ambient input is the
- * GBRAIN_SEARCH_SALVAGE env kill switch. Tested in test/token-budget.test.ts.
+ * TENX_SEARCH_SALVAGE env kill switch. Tested in test/token-budget.test.ts.
  */
 
 import type { SearchResult } from '../types.ts';
@@ -102,12 +102,12 @@ export interface TokenBudgetMeta {
 /**
  * WP2/T3 (ENG-7) — env-only kill switch for the fail-loud salvage behavior
  * (allSettled embed/vector fan-outs in hybrid.ts + the minKeep:1 budget
- * failsafe below). `GBRAIN_SEARCH_SALVAGE=off` restores the pre-wave
+ * failsafe below). `TENX_SEARCH_SALVAGE=off` restores the pre-wave
  * all-or-nothing embeds and the strict budget wrapper. Env-above-config on
  * purpose (incident escape hatch, pace-mode precedent); no config surface.
  */
 export function searchSalvageEnabled(): boolean {
-  return process.env.GBRAIN_SEARCH_SALVAGE !== 'off';
+  return process.env.TENX_SEARCH_SALVAGE !== 'off';
 }
 
 /**
@@ -177,7 +177,7 @@ export function packToBudget<T>(
  * `used <= budget` holds unconditionally — a hard cap that can be exceeded
  * is not a cap. The failsafe lives HERE, not in packToBudget, because it also
  * feeds the frozen memory-verb paths (recall/entity/context_pack) whose
- * strict-cap contract must not drift. `GBRAIN_SEARCH_SALVAGE=off`
+ * strict-cap contract must not drift. `TENX_SEARCH_SALVAGE=off`
  * restores the strict [] behavior (ENG-7).
  */
 export function enforceTokenBudget(

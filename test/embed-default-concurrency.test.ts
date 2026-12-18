@@ -1,5 +1,5 @@
 /**
- * `gbrain embed` runs 20 page workers when GBRAIN_EMBED_CONCURRENCY is unset,
+ * `tenxbrain embed` runs 20 page workers when TENX_EMBED_CONCURRENCY is unset,
  * on both the --all path (embedAll) and the --stale path (embedAllStale).
  * Drives the real embed -> embedBatch -> gateway path with a barrier embed
  * transport that holds every request until arrivals go quiet, so the peak
@@ -64,21 +64,21 @@ const slugs = Array.from({ length: PAGES }, (_, i) => `notes/concurrency-${i}`);
 const staleChunk = (slug: string) => ({ chunk_index: 0, chunk_text: `Synthetic text for ${slug}.`, chunk_source: 'compiled_truth', embedded_at: null, token_count: 4 });
 
 describe('embed default concurrency', () => {
-  test('--all runs 20 page workers when GBRAIN_EMBED_CONCURRENCY is unset', async () => {
+  test('--all runs 20 page workers when TENX_EMBED_CONCURRENCY is unset', async () => {
     const engine = mockEngine({
       listPages: async () => slugs.map(slug => ({ slug })),
       getChunks: async (slug: string) => [staleChunk(slug)],
       upsertChunks: async () => {},
     });
 
-    const result = await withEnv({ GBRAIN_EMBED_CONCURRENCY: undefined }, () => runEmbedCore(engine, { all: true }));
+    const result = await withEnv({ TENX_EMBED_CONCURRENCY: undefined }, () => runEmbedCore(engine, { all: true }));
 
     expect(calls).toBe(PAGES);
     expect(result.embedded).toBe(PAGES);
     expect(peak).toBe(20);
   });
 
-  test('--stale runs 20 page workers when GBRAIN_EMBED_CONCURRENCY is unset', async () => {
+  test('--stale runs 20 page workers when TENX_EMBED_CONCURRENCY is unset', async () => {
     const stale = slugs.map((slug, i) => ({
       slug, chunk_index: 0, chunk_text: `Synthetic text for ${slug}.`, chunk_source: 'compiled_truth' as const,
       model: null, token_count: 4, source_id: 'default', page_id: i + 1,
@@ -91,7 +91,7 @@ describe('embed default concurrency', () => {
       upsertChunks: async () => {},
     });
 
-    await withEnv({ GBRAIN_EMBED_CONCURRENCY: undefined }, () => runEmbedCore(engine, { stale: true }));
+    await withEnv({ TENX_EMBED_CONCURRENCY: undefined }, () => runEmbedCore(engine, { stale: true }));
 
     expect(calls).toBe(PAGES);
     expect(peak).toBe(20);

@@ -1,7 +1,7 @@
 /**
  * test/e2e/workspace-generic-compat.test.ts — generic-workspace compat gate.
  *
- * Pins gbrain's DOCUMENTED CONTRACT for the INSTALL_FOR_AGENTS.md
+ * Pins tenxbrain's DOCUMENTED CONTRACT for the INSTALL_FOR_AGENTS.md
  * "any repo with a workspace" flow: the cwd_walk_up detection tier
  * (src/core/repo-root.ts tier 1b), scaffold additivity
  * (src/core/skillpack/scaffold.ts contracts 1–3), and check-resolvable
@@ -24,7 +24,7 @@ import { spawnSync } from 'child_process';
 import { checkResolvable } from '../../src/core/check-resolvable.ts';
 import { autoDetectSkillsDir } from '../../src/core/repo-root.ts';
 import { runScaffold } from '../../src/core/skillpack/scaffold.ts';
-import { findGbrainRoot } from '../../src/core/skillpack/bundle.ts';
+import { findtenxbrainRoot } from '../../src/core/skillpack/bundle.ts';
 
 const FIXTURE = join(import.meta.dir, '..', 'fixtures', 'generic-agents-workspace');
 const SKILLS_DIR = join(FIXTURE, 'skills');
@@ -49,7 +49,7 @@ describe('generic agent-workspace compat (INSTALL_FOR_AGENTS.md flow)', () => {
 
   it('auto-detects skills dir via the cwd_walk_up tier (no env needed)', () => {
     // IMPORTANT: the replacement env guards against the OPERATOR's
-    // GBRAIN_SKILLS_DIR (tier 0) / OPENCLAW_WORKSPACE (tier 1) leaking
+    // TENX_SKILLS_DIR (tier 0) / OPENCLAW_WORKSPACE (tier 1) leaking
     // in from the test runner's environment; the home tier sits BELOW
     // cwd_walk_up in the priority order and could never preempt it.
     const emptyHome = mkdtempSync(join(tmpdir(), 'generic-ws-home-'));
@@ -59,7 +59,7 @@ describe('generic agent-workspace compat (INSTALL_FOR_AGENTS.md flow)', () => {
     expect(detected.source).toBe('cwd_walk_up');
   });
 
-  it('GBRAIN_SKILLS_DIR explicit override wins over cwd_walk_up', () => {
+  it('TENX_SKILLS_DIR explicit override wins over cwd_walk_up', () => {
     // Tier 0 requires a resolver file inside the pointed-at dir, so the
     // override target ships its own AGENTS.md. Starting from FIXTURE
     // (which WOULD match cwd_walk_up), the explicit env must win.
@@ -70,7 +70,7 @@ describe('generic agent-workspace compat (INSTALL_FOR_AGENTS.md flow)', () => {
     writeFileSync(join(override, 'AGENTS.md'), '# AGENTS\n');
 
     const detected = autoDetectSkillsDir(FIXTURE, {
-      GBRAIN_SKILLS_DIR: override,
+      TENX_SKILLS_DIR: override,
       HOME: emptyHome,
     });
     expect(detected.dir).toBe(override);
@@ -101,17 +101,17 @@ describe('generic agent-workspace compat (INSTALL_FOR_AGENTS.md flow)', () => {
 
   it('scaffold is additive into an AGENTS.md-shell workspace and refuses overwrite on re-run', () => {
     // Fresh workspace with only the AGENTS.md shell — the documented
-    // starting state for a generic repo adopting gbrain skills.
+    // starting state for a generic repo adopting tenxbrain skills.
     const target = mkdtempSync(join(tmpdir(), 'generic-ws-scaffold-'));
     created.push(target);
     const shell = '# AGENTS\n\n| Trigger | Skill |\n|---------|-------|\n';
     writeFileSync(join(target, 'AGENTS.md'), shell);
 
-    const gbrainRoot = findGbrainRoot();
-    expect(gbrainRoot).not.toBeNull();
+    const tenxbrainRoot = findtenxbrainRoot();
+    expect(tenxbrainRoot).not.toBeNull();
 
     const first = runScaffold({
-      gbrainRoot: gbrainRoot!,
+      tenxbrainRoot: tenxbrainRoot!,
       targetWorkspace: target,
       skillSlug: 'query',
     });
@@ -141,7 +141,7 @@ describe('generic agent-workspace compat (INSTALL_FOR_AGENTS.md flow)', () => {
     const marker = '\n<!-- user-owned edit: alice-example -->\n';
     appendFileSync(skillMd, marker);
     const second = runScaffold({
-      gbrainRoot: gbrainRoot!,
+      tenxbrainRoot: tenxbrainRoot!,
       targetWorkspace: target,
       skillSlug: 'query',
     });

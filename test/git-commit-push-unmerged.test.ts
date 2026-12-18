@@ -4,7 +4,7 @@
  * Protects: the conflict markers never reach a commit or the remote, the other named paths are not committed either, and
  * the file stays unmerged for the person to resolve, on a plain checkout and on a managed canonical worktree.
  * Fails when: admitPaths stages the file with git add, which records it, markers and all, as resolved.
- * Seams: none; the real CLI against temp repositories, a bare remote and a managed-root registry under a temp GBRAIN_HOME.
+ * Seams: none; the real CLI against temp repositories, a bare remote and a managed-root registry under a temp TENX_HOME.
  */
 import { afterAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -18,7 +18,7 @@ import { CODES } from '../src/core/error-registry.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-commit-unmerged-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-commit-unmerged-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, args: string[], input?: string) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
@@ -38,7 +38,7 @@ function fixture(name: string, managed: boolean): Fixture {
   writeFileSync(join(brain, 'notes', 'b.md'), page('B', 'First version.'));
   git(brain, ['add', '.']); git(brain, ['commit', '-qm', 'init']); git(brain, ['push', '-q', '-u', 'origin', 'main']);
   mkdirSync(home, { recursive: true });
-  if (managed) withEnv({ GBRAIN_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000000911', [{ local_path: brain, source_id: 'source-a' }]); });
+  if (managed) withEnv({ TENX_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000000911', [{ local_path: brain, source_id: 'source-a' }]); });
   return { home, remote, brain };
 }
 
@@ -84,8 +84,8 @@ for (const managed of [false, true]) {
 test('a write-through file left unmerged is refused and kept in the pending ledger, so it is retried and doctor reports it', async () => {
   const f = fixture('write-through', false);
   const path = conflict(f);
-  const thrown = await withEnv({ ...identity, GBRAIN_HOME: f.home }, async () => {
-    try { commitPathsLocked(f.brain, [join(f.brain, path)], 'gbrain: write-through people/alice-example', { lockWaitMs: 1000 }); } catch (e) { return e as { code?: string }; }
+  const thrown = await withEnv({ ...identity, TENX_HOME: f.home }, async () => {
+    try { commitPathsLocked(f.brain, [join(f.brain, path)], 'tenxbrain: write-through people/alice-example', { lockWaitMs: 1000 }); } catch (e) { return e as { code?: string }; }
     return null;
   });
   expect(thrown).toMatchObject({ code: 'commit_paths_unmerged' });
@@ -96,12 +96,12 @@ test('a write-through file left unmerged is refused and kept in the pending ledg
 test('an unmerged file in the pending ledger does not hold back the other pending files a later write-through sweeps', async () => {
   const f = fixture('sweep-past-conflict', false);
   const path = conflict(f);
-  await withEnv({ ...identity, GBRAIN_HOME: f.home }, async () => {
-    expect(() => commitPathsLocked(f.brain, [join(f.brain, path), join(f.brain, 'notes', 'b.md')], 'gbrain: write-through two pages', { lockWaitMs: 1000 }))
+  await withEnv({ ...identity, TENX_HOME: f.home }, async () => {
+    expect(() => commitPathsLocked(f.brain, [join(f.brain, path), join(f.brain, 'notes', 'b.md')], 'tenxbrain: write-through two pages', { lockWaitMs: 1000 }))
       .toThrow(expect.objectContaining({ code: 'commit_paths_unmerged' }));
     expect(readPendingWriteThrough(f.brain).map(e => e.path).sort()).toEqual(['notes/b.md', path]);
     writeFileSync(join(f.brain, 'notes', 'c.md'), page('C', 'New page.'));
-    expect(commitPathsLocked(f.brain, [join(f.brain, 'notes', 'c.md')], 'gbrain: write-through notes/c', { lockWaitMs: 1000 })).toBeTruthy();
+    expect(commitPathsLocked(f.brain, [join(f.brain, 'notes', 'c.md')], 'tenxbrain: write-through notes/c', { lockWaitMs: 1000 })).toBeTruthy();
   });
   expect(git(f.brain, ['show', '--name-only', '--format=', 'HEAD']).split('\n').sort()).toEqual(['notes/b.md', 'notes/c.md']);
   expect(git(f.brain, ['ls-files', '-u', '--', path]).split('\n')).toHaveLength(3);

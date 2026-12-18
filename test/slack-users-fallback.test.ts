@@ -21,7 +21,7 @@ const NOW = Date.parse('2026-06-15T12:00:00Z');
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-slack-users-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-slack-users-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
 }, 120_000);
@@ -35,7 +35,7 @@ test('a user cached under the raw id is looked up again once the listing is a da
   await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,NULL,$2::text::jsonb)', ['slack-users', JSON.stringify(config)]);
   const cfg = parseSlackSourceConfig(config, '');
   const sync = (at: number) => runSlackSync(engine, 'slack-users', cfg, { ...options }, {
-    api: slackApi({ token: slackTestToken(), userAgent: 'gbrain-test', fetchImpl: slackFetch(fake), sleep: async () => {}, minDelayMs: 0, now: () => at }), now: () => at });
+    api: slackApi({ token: slackTestToken(), userAgent: 'tenxbrain-test', fetchImpl: slackFetch(fake), sleep: async () => {}, minDelayMs: 0, now: () => at }), now: () => at });
   const listings = () => fake.calls.filter(c => c === 'users.list').length;
   const dayBody = async (text: string) => (await engine.executeRaw<{ body: string }>(
     `SELECT compiled_truth AS body FROM pages WHERE source_id='slack-users' AND deleted_at IS NULL AND compiled_truth LIKE $1`, [`%${text}%`]))[0]?.body ?? '';
@@ -65,7 +65,7 @@ test('#10220 a user first seen on a later day of the same run is named from that
   const config = { kind: 'slack', s_channels: 'CALPHA0001,CBRAVO0001', s_record: 'database', federated: false };
   await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,NULL,$2::text::jsonb)', ['slack-later-day', JSON.stringify(config)]);
   await runSlackSync(engine, 'slack-later-day', parseSlackSourceConfig(config, ''), { ...options }, {
-    api: slackApi({ token: slackTestToken(), userAgent: 'gbrain-test', fetchImpl: slackFetch(fake), sleep: async () => {}, minDelayMs: 0, now: () => NOW }), now: () => NOW });
+    api: slackApi({ token: slackTestToken(), userAgent: 'tenxbrain-test', fetchImpl: slackFetch(fake), sleep: async () => {}, minDelayMs: 0, now: () => NOW }), now: () => NOW });
   const dayBody = async (text: string) => (await engine.executeRaw<{ body: string }>(
     `SELECT compiled_truth AS body FROM pages WHERE source_id='slack-later-day' AND deleted_at IS NULL AND compiled_truth LIKE $1`, [`%${text}%`]))[0]?.body ?? '';
   expect(fake.calls.filter(c => c === 'users.list').length).toBe(1);

@@ -27,23 +27,23 @@ import { initState, setAnswer, confirm, readBackHash } from '../src/core/bootstr
 import { writeManifest } from '../src/core/bootstrap/format.ts';
 import { loadQuestionBank } from '../src/core/bootstrap/assets.ts';
 
-let tmpParent: string; // GBRAIN_HOME parent (configDir appends .gbrain)
+let tmpParent: string; // TENX_HOME parent (configDir appends .tenxbrain)
 let home: string;
 let ws: string;
 let prevHome: string | undefined;
 
 beforeAll(() => {
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-status-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   ws = mkdtempSync(join(tmpdir(), 'gb-status-ws-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmpParent;
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmpParent;
 });
 
 afterAll(() => {
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(tmpParent, { recursive: true, force: true });
   rmSync(ws, { recursive: true, force: true });
 });
@@ -115,7 +115,7 @@ describe('install log [B1]', () => {
   });
 
   test('reader returns [] for a missing log', () => {
-    expect(readInstallLog(join(tmpdir(), 'no-such-gbrain-home'))).toEqual([]);
+    expect(readInstallLog(join(tmpdir(), 'no-such-tenxbrain-home'))).toEqual([]);
   });
 });
 
@@ -123,7 +123,7 @@ describe('runbook stamp [C1]', () => {
   test('reads the stamp comment; null when absent', () => {
     const dir = mkdtempSync(join(tmpdir(), 'gb-runbook-'));
     expect(readRunbookStamp(dir)).toBeNull();
-    writeFileSync(join(dir, 'BOOTSTRAP_FOR_AGENTS.md'), '<!-- gbrain-runbook-stamp: 0.0.1 -->\n# runbook\n');
+    writeFileSync(join(dir, 'BOOTSTRAP_FOR_AGENTS.md'), '<!-- tenxbrain-runbook-stamp: 0.0.1 -->\n# runbook\n');
     expect(readRunbookStamp(dir)).toBe('0.0.1');
     rmSync(dir, { recursive: true, force: true });
   });
@@ -131,7 +131,7 @@ describe('runbook stamp [C1]', () => {
 
 describe('statusReport detection + support blob [B5]', () => {
   test('fresh workspace: engine/interview/render/verify pending, next action present', async () => {
-    const report = await statusReport(ws, { gbrainHomeDir: home });
+    const report = await statusReport(ws, { tenxbrainHomeDir: home });
     const byId = new Map(report.phases.map((p) => [p.id, p]));
     expect(byId.get('engine')!.state).toBe('pending');
     expect(byId.get('interview')!.state).toBe('pending');
@@ -178,7 +178,7 @@ describe('statusReport detection + support blob [B5]', () => {
       JSON.stringify({ ts: '2026-01-01T00:00:00.000Z', ok: false, checks: [{ id: 'roundtrip', ok: false, detail: 'x' }] }),
     );
 
-    const report = await statusReport(ws, { gbrainHomeDir: home });
+    const report = await statusReport(ws, { tenxbrainHomeDir: home });
     const byId = new Map(report.phases.map((p) => [p.id, p]));
     expect(byId.get('engine')!.state).toBe('done');
     expect(byId.get('interview')!.state).toBe('done');
@@ -197,13 +197,13 @@ describe('statusReport detection + support blob [B5]', () => {
   });
 
   test('runbook skew surfaces when the stamp disagrees with the binary', async () => {
-    writeFileSync(join(ws, 'BOOTSTRAP_FOR_AGENTS.md'), '<!-- gbrain-runbook-stamp: 0.0.1 -->\n');
-    const report = await statusReport(ws, { gbrainHomeDir: home });
+    writeFileSync(join(ws, 'BOOTSTRAP_FOR_AGENTS.md'), '<!-- tenxbrain-runbook-stamp: 0.0.1 -->\n');
+    const report = await statusReport(ws, { tenxbrainHomeDir: home });
     expect(report.runbookSkew).toEqual({ runbookStamp: '0.0.1', binaryVersion: VERSION });
 
     // Matching stamp → no skew reported.
-    writeFileSync(join(ws, 'BOOTSTRAP_FOR_AGENTS.md'), `<!-- gbrain-runbook-stamp: ${VERSION} -->\n`);
-    const clean = await statusReport(ws, { gbrainHomeDir: home });
+    writeFileSync(join(ws, 'BOOTSTRAP_FOR_AGENTS.md'), `<!-- tenxbrain-runbook-stamp: ${VERSION} -->\n`);
+    const clean = await statusReport(ws, { tenxbrainHomeDir: home });
     expect(clean.runbookSkew).toBeUndefined();
   });
 });
@@ -278,7 +278,7 @@ esac
 
   test('PUBLIC origin on a template clone → hard fail (exit 1, agent-readable fix)', async () => {
     process.env.GB_FAKE_GH_ANSWER = 'public';
-    const report = await statusReport(tws, { gbrainHomeDir: home });
+    const report = await statusReport(tws, { tenxbrainHomeDir: home });
     expect(report.privacy_gate).toEqual({
       verdict: 'public',
       origin: 'https://github.com/tester/agent-template.git',
@@ -326,7 +326,7 @@ esac
 
   test('PRIVATE origin → no gate, exit 0', async () => {
     process.env.GB_FAKE_GH_ANSWER = 'private';
-    const report = await statusReport(tws, { gbrainHomeDir: home });
+    const report = await statusReport(tws, { tenxbrainHomeDir: home });
     expect(report.privacy_gate).toBeUndefined();
     const r = await captureStatus();
     expect(r.code).toBe(0);
@@ -334,7 +334,7 @@ esac
 
   test('gh unavailable/offline → loud warning, NOT a fail', async () => {
     delete process.env.GB_FAKE_GH_ANSWER; // shim exits 4 (auth error / offline shape)
-    const report = await statusReport(tws, { gbrainHomeDir: home });
+    const report = await statusReport(tws, { tenxbrainHomeDir: home });
     expect(report.privacy_gate?.verdict).toBe('unknown');
     const r = await captureStatus();
     expect(r.code).toBe(0);
@@ -355,7 +355,7 @@ esac
       source_id: 'workspace',
     });
     try {
-      const report = await statusReport(tws, { gbrainHomeDir: home });
+      const report = await statusReport(tws, { tenxbrainHomeDir: home });
       expect(report.privacy_gate).toBeUndefined();
     } finally {
       writeManifest(tws, {

@@ -1,4 +1,4 @@
-# Cross-domain imports of rust/crates/gbrain-store that exist today, as module pairs: from<TAB>to.
+# Cross-domain imports of rust/crates/tenxbrain-store that exist today, as module pairs: from<TAB>to.
 # Built from the union of origin/rust-engine/main at d840700ca2 and origin/master at 29663f434c, so the
 # PRs that bring the Rust engine branch to master pass unchanged. Imports into `core` are always allowed
 # and are not listed. Remove a row when the import is gone; add one only with a design doc update.

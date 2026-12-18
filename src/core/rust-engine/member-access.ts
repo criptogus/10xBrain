@@ -9,7 +9,7 @@
  * the omission a CI failure instead of a silent wait. The transaction members admit themselves (`SELF_ADMITTED`).
  *
  * A member is a read when none of the native store calls it makes can reach `Store::write` (or `begin_write`) in
- * rust/crates/gbrain-store, and it does not change the engine's own transaction state; a member that calls no store
+ * rust/crates/tenxbrain-store, and it does not change the engine's own transaction state; a member that calls no store
  * method at all (a no-op or a refusal) is a read too. When in doubt a member is listed as a write.
  */
 

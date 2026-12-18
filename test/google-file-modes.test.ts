@@ -1,8 +1,8 @@
 /**
  * Google connector file privacy (security fix wave). Custom `--dir` Google
- * sources live outside the 0700 `~/.gbrain`, so the files gbrain writes there
+ * sources live outside the 0700 `~/.tenxbrain`, so the files tenxbrain writes there
  * must be private by themselves: the cursor state file, its corrupt-file
- * quarantine and every materialized page are 0600, and directories gbrain
+ * quarantine and every materialized page are 0600, and directories tenxbrain
  * creates are 0700. A directory the user chose is never chmod-ed.
  *
  * Every mode assertion runs in a child process under umask 0000
@@ -17,14 +17,14 @@ import { join } from 'node:path';
 import { googleStateFile, readGoogleState } from '../src/core/google/google-source.ts';
 
 const posix = process.platform !== 'win32';
-const base = mkdtempSync(join(tmpdir(), 'gbrain-file-modes-'));
+const base = mkdtempSync(join(tmpdir(), 'tenxbrain-file-modes-'));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 async function child(scenario: string, dir: string, extra: Record<string, unknown> = {}) {
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: join(base, 'home'), FILE_MODES_TOKEN: 'synthetic-local-fixture',
-    GBRAIN_TEST_FILE_MODES: JSON.stringify({ scenario, base: dir, ...extra }) };
+  const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: join(base, 'home'), FILE_MODES_TOKEN: 'synthetic-local-fixture',
+    TENX_TEST_FILE_MODES: JSON.stringify({ scenario, base: dir, ...extra }) };
   delete env.DATABASE_URL;
-  delete env.GBRAIN_DATABASE_URL;
+  delete env.TENX_DATABASE_URL;
   const proc = Bun.spawn([process.execPath, 'run', join(import.meta.dir, 'helpers/google-file-modes-child.ts')], { env, stdout: 'pipe', stderr: 'pipe' });
   const timer = setTimeout(() => proc.kill('SIGKILL'), 100_000);
   try {

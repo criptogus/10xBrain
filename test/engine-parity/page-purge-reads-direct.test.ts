@@ -5,7 +5,7 @@
  *  - Contract: listPurgeClaimFacts, listPurgeClaimTakes, listPurgeSegmentClaims, listQueuedPagePurges,
  *    listPageLinkStreams, insertPageFactPurges, listPageVersionBodiesForPurge, readPurgePageBody, listPageMirrorFacts,
  *    listPageMirrorTakeHashes, countPageCascadeRows, listPageVersionSourcePaths and deletePurgedPageFacts answer the same
- *    on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm with GBRAIN_TEST_RUST_ARM=1) over one
+ *    on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm with TENX_TEST_RUST_ARM=1) over one
  *    seeded page with facts (filed on it, extracted from it, an outcome marker, one about another page, one in another
  *    source), takes, links both ways, saved versions and tombstones.
  *  - Regression: an engine that answers one of these differently changes which claims a page purge searches the

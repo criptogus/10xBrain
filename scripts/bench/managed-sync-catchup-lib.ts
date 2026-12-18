@@ -11,7 +11,7 @@ import postgres from '#postgres';
 
 export type Sql = ReturnType<typeof postgres>;
 /** Prefix on every statement the bench itself sends to a measured database, so pg_stat_statements totals exclude it. */
-export const BENCH_SQL = '/* gbrain-bench */';
+export const BENCH_SQL = '/* tenxbrain-bench */';
 export const round1 = (n: number) => Math.round(n * 10) / 10;
 export function pct(xs: number[], p: number): number | null {
   if (!xs.length) return null;
@@ -35,13 +35,13 @@ export const PGBOUNCER_IMAGE = 'edoburu/pgbouncer@sha256:9c78945868a6a142c7fc40c
 const PGBOUNCER_POOL = { POOL_MODE: 'transaction', DEFAULT_POOL_SIZE: '50', MAX_CLIENT_CONN: '2000', IGNORE_STARTUP_PARAMETERS: 'extra_float_digits,options,statement_timeout,idle_in_transaction_session_timeout' };
 
 /**
- * Starts (or reuses) `gbrain-bench-pg` (pgvector + pg_stat_statements) and
- * `gbrain-bench-toxiproxy` (host network, loopback listeners). With an
+ * Starts (or reuses) `tenxbrain-bench-pg` (pgvector + pg_stat_statements) and
+ * `tenxbrain-bench-toxiproxy` (host network, loopback listeners). With an
  * explicit admin URL only toxiproxy is started, in front of that server.
- * With `poolerPort`, a transaction-mode `gbrain-bench-pgbouncer` (host network,
+ * With `poolerPort`, a transaction-mode `tenxbrain-bench-pgbouncer` (host network,
  * loopback, recreated each run) sits between toxiproxy and Postgres, so the
  * RTT stays on the client side of the pooler. It ignores the session-timeout
- * startup parameters gbrain sends, which stock PgBouncer refuses.
+ * startup parameters tenxbrain sends, which stock PgBouncer refuses.
  */
 export async function startHarness(opts: { pgPort: number; proxyPort: number; apiPort: number; adminUrl?: string; keep: boolean; poolerPort?: number }): Promise<Harness> {
   const started: string[] = [];
@@ -49,31 +49,31 @@ export async function startHarness(opts: { pgPort: number; proxyPort: number; ap
   let upstreamPort = opts.pgPort;
   let adminUrl = opts.adminUrl;
   if (!adminUrl) {
-    if (!docker(['ps', '-q', '-f', 'name=^gbrain-bench-pg$'])) {
-      docker(['rm', '-f', 'gbrain-bench-pg'], true);
-      docker(['run', '-d', '--name', 'gbrain-bench-pg', '-p', `127.0.0.1:${opts.pgPort}:5432`, '-e', 'POSTGRES_PASSWORD=postgres',
+    if (!docker(['ps', '-q', '-f', 'name=^tenxbrain-bench-pg$'])) {
+      docker(['rm', '-f', 'tenxbrain-bench-pg'], true);
+      docker(['run', '-d', '--name', 'tenxbrain-bench-pg', '-p', `127.0.0.1:${opts.pgPort}:5432`, '-e', 'POSTGRES_PASSWORD=postgres',
         '--shm-size=1g', 'pgvector/pgvector:pg16', '-c', 'shared_preload_libraries=pg_stat_statements', '-c', 'max_connections=400',
         '-c', 'pg_stat_statements.max=10000', '-c', 'fsync=on']);
-      started.push('gbrain-bench-pg');
+      started.push('tenxbrain-bench-pg');
     }
     adminUrl = `postgresql://postgres:postgres@127.0.0.1:${opts.pgPort}/postgres`;
   } else {
     const u = new URL(adminUrl.replace(/^postgres(ql)?:/, 'http:'));
     upstreamHost = u.hostname; upstreamPort = Number(u.port || 5432);
   }
-  if (!docker(['ps', '-q', '-f', 'name=^gbrain-bench-toxiproxy$'])) {
-    docker(['rm', '-f', 'gbrain-bench-toxiproxy'], true);
-    docker(['run', '-d', '--name', 'gbrain-bench-toxiproxy', '--network', 'host', 'ghcr.io/shopify/toxiproxy:2.12.0', '-host', '127.0.0.1', '-port', String(opts.apiPort)]);
-    started.push('gbrain-bench-toxiproxy');
+  if (!docker(['ps', '-q', '-f', 'name=^tenxbrain-bench-toxiproxy$'])) {
+    docker(['rm', '-f', 'tenxbrain-bench-toxiproxy'], true);
+    docker(['run', '-d', '--name', 'tenxbrain-bench-toxiproxy', '--network', 'host', 'ghcr.io/shopify/toxiproxy:2.12.0', '-host', '127.0.0.1', '-port', String(opts.apiPort)]);
+    started.push('tenxbrain-bench-toxiproxy');
   }
   let pooler: Harness['pooler'] = null;
   if (opts.poolerPort) {
     const admin = new URL(adminUrl);
-    docker(['rm', '-f', 'gbrain-bench-pgbouncer'], true);
+    docker(['rm', '-f', 'tenxbrain-bench-pgbouncer'], true);
     const env = { DB_HOST: upstreamHost, DB_PORT: String(upstreamPort), DB_USER: decodeURIComponent(admin.username), DB_PASSWORD: decodeURIComponent(admin.password),
       AUTH_TYPE: 'scram-sha-256', LISTEN_ADDR: '127.0.0.1', LISTEN_PORT: String(opts.poolerPort), ...PGBOUNCER_POOL };
-    docker(['run', '-d', '--name', 'gbrain-bench-pgbouncer', '--network', 'host', ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), PGBOUNCER_IMAGE]);
-    started.push('gbrain-bench-pgbouncer');
+    docker(['run', '-d', '--name', 'tenxbrain-bench-pgbouncer', '--network', 'host', ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), PGBOUNCER_IMAGE]);
+    started.push('tenxbrain-bench-pgbouncer');
     for (let i = 0; ; i++) {
       try {
         const viaPooler = new URL(adminUrl); viaPooler.hostname = '127.0.0.1'; viaPooler.port = String(opts.poolerPort);
@@ -335,7 +335,7 @@ export const classify = memo((sql: string): string => {
   const s = flatSql(sql);
   if (/^SELECT \* FROM persistence_requests WHERE id=\$1::uuid$/.test(s)) return 'wait-poll';
   if (/persistence_effects e (LEFT )?JOIN persistence_worktrees|page_projection_jobs|persistence_topology_changes c JOIN|DISTINCT ON \(local_path\)|shared_skill_packs|persistence_worktree_refreshes f JOIN|r\.recovery IS NOT NULL AND NOT\(r\.worktree_id|^WITH expired AS|writer_pool_capacity|^SELECT \( EXISTS|^SELECT EXISTS \(SELECT 1 FROM persistence_requests r LEFT JOIN|NOT compacted|brain_id,enabled,to_jsonb\(persistence_brain\)/.test(s)) return 'consumer-background';
-  if (/^(begin|commit|rollback|savepoint|release)/i.test(s) || /^SELECT set_config\('(gbrain\.persistence_protocol|synchronous_commit)'/.test(s)) return 'txn-control';
+  if (/^(begin|commit|rollback|savepoint|release)/i.test(s) || /^SELECT set_config\('(tenxbrain\.persistence_protocol|synchronous_commit)'/.test(s)) return 'txn-control';
   if (/page_write_guards|persistence_counters|FROM pages WHERE source_id=\$1 AND slug=\$2 FOR UPDATE/.test(s)) return 'guards+counters';
   if (/op_checkpoints/.test(s)) return 'cursor';
   if (/persistence_requests/.test(s)) return 'journal';

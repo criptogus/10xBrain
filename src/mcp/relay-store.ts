@@ -649,7 +649,7 @@ export class RelayStore {
           throw new RelayStoreError('IDEMPOTENCY_CONFLICT', 'grant_id already exists.');
         }
       }
-      const token = `gbrain_l1_${randomBytes(32).toString('hex')}`;
+      const token = `tenxbrain_l1_${randomBytes(32).toString('hex')}`;
       const tokenSha = hashBearerToken(token);
       if (this.adminTokenSha256 && timingSafeEqualHex(this.adminTokenSha256, tokenSha)) {
         throw new RelayStoreError('DENIED', 'Generated token collided with admin credential.');

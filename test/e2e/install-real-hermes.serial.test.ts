@@ -1,21 +1,21 @@
 /**
  * install-real-hermes door e2e — drives the REAL `hermes` binary (NousResearch
- * hermes-agent) against THIS checkout's gbrain over stdio MCP.
+ * hermes-agent) against THIS checkout's tenxbrain over stdio MCP.
  *
- * WHAT THIS PROVES: gbrain WIRED INTO hermes + recall through MCP, using the
+ * WHAT THIS PROVES: tenxbrain WIRED INTO hermes + recall through MCP, using the
  * dev tree / compiled binary — the same posture as the claude/codex doors.
- * It does NOT prove (a) gbrain's own cold install (bun global install, PATH,
+ * It does NOT prove (a) tenxbrain's own cold install (bun global install, PATH,
  * migrations — that's the networkless-container placeholder in
  * heavy-tests.yml), nor (b) an agent FOLLOWING INSTALL_FOR_AGENTS.md
  * end-to-end (guide-following is the claw-test live lane's job).
  *
  * GATING (fail-SKIP, never fail-hard): requires ALL of
- *   - GBRAIN_REAL_HERMES_E2E=1  — explicit opt-in. This file matches the
+ *   - TENX_REAL_HERMES_E2E=1  — explicit opt-in. This file matches the
  *     ordinary test/e2e glob, and unlike the claude/codex doors (whose auth
  *     probes die with a redirected HOME) an env-key auth gate alone would fire
  *     paid multi-minute turns on any dev box with hermes + a key. CI's
  *     hermes-door job and provisioned boxes set the var deliberately;
- *     run-e2e.sh scrubs GBRAIN_* so this suite structurally cannot fire there.
+ *     run-e2e.sh scrubs TENX_* so this suite structurally cannot fire there.
  *   - a resolvable hermes binary
  *   - hermes auth with a NON-EMPTY provider key (blank CI secret ⇒ skip)
  *
@@ -31,8 +31,8 @@
  *     Its EXIT CODE IS 0 EVEN ON FAILURE/CANCEL — and a piped "Y" saves the
  *     entry EVEN when the handshake failed (the save-anyway prompt), just with
  *     `enabled: false`. So the hard success discriminators are
- *     (1) `mcp_servers.gbrain.enabled === true` in config.yaml (only a
- *     successful handshake enables) and (2) `hermes mcp test gbrain` exits 0.
+ *     (1) `mcp_servers.tenxbrain.enabled === true` in config.yaml (only a
+ *     successful handshake enables) and (2) `hermes mcp test tenxbrain` exits 0.
  *   - the args flag must be the LAST option (later options are swallowed into
  *     the server argv).
  */
@@ -55,19 +55,19 @@ import {
   hermesOneShotTurn,
   hermeticChildEnv,
   hermesChildEnv,
-  resolveGbrainServerCommand,
-  ensureCompiledGbrain,
+  resolvetenxbrainServerCommand,
+  ensureCompiledtenxbrain,
   seedBrainForAgent,
 } from '../helpers/agent-harness.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
 const CLI = join(REPO_ROOT, 'src', 'cli.ts');
 const HERMES_BIN = resolveHermesBinary();
-const CAN_RUN = process.env.GBRAIN_REAL_HERMES_E2E === '1' && !!HERMES_BIN && hasHermesAuth();
+const CAN_RUN = process.env.TENX_REAL_HERMES_E2E === '1' && !!HERMES_BIN && hasHermesAuth();
 
 if (!CAN_RUN) {
-  const why = process.env.GBRAIN_REAL_HERMES_E2E !== '1'
-    ? 'GBRAIN_REAL_HERMES_E2E is not 1 (explicit opt-in required — paid agent turns)'
+  const why = process.env.TENX_REAL_HERMES_E2E !== '1'
+    ? 'TENX_REAL_HERMES_E2E is not 1 (explicit opt-in required — paid agent turns)'
     : !HERMES_BIN
       ? 'hermes binary not found'
       : 'no non-empty hermes provider key (env or ~/.hermes/.env)';
@@ -75,8 +75,8 @@ if (!CAN_RUN) {
 }
 
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'HERMES_HOME',
+  'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID',
+  'TENX_SOURCE', 'TENX_HOOKS', 'HERMES_HOME',
 ];
 const SAVED_ENV: Record<string, string | undefined> = {};
 
@@ -88,10 +88,10 @@ function hashFile(p: string): string | null {
 }
 
 // Evidence trail: homes created during the run get copied (minus .env) into
-// GBRAIN_E2E_EVIDENCE_DIR when set. The CI workflow uploads that stable path
+// TENX_E2E_EVIDENCE_DIR when set. The CI workflow uploads that stable path
 // on failure; copying unconditionally is fine (upload is failure-gated) and
 // avoids per-test failure plumbing.
-const EVIDENCE_DIR = process.env.GBRAIN_E2E_EVIDENCE_DIR;
+const EVIDENCE_DIR = process.env.TENX_E2E_EVIDENCE_DIR;
 const createdHomes: { label: string; home: string }[] = [];
 function trackHome(label: string): string {
   const home = mkdtempSync(join(tmpdir(), `gb-hermes-${label}-`));
@@ -158,16 +158,16 @@ function runHermes(home: string, argv: string[], stdinText?: string): { code: nu
 }
 
 /** Keyless PGLite brain init via the preferred launcher (compiled binary when
- *  the PGLite-embed probe passes, matching resolveGbrainServerCommand's
+ *  the PGLite-embed probe passes, matching resolvetenxbrainServerCommand's
  *  preference; bun-run fallback otherwise). */
 function initBrain(home: string): { code: number | null; stderr: string } {
-  const { binPath } = ensureCompiledGbrain(REPO_ROOT);
+  const { binPath } = ensureCompiledtenxbrain(REPO_ROOT);
   const argv = binPath
     ? [binPath, 'init', '--pglite', '--no-embedding', '--non-interactive']
     : ['bun', 'run', CLI, 'init', '--pglite', '--no-embedding', '--non-interactive'];
   const res = spawnSync(argv[0], argv.slice(1), {
     cwd: REPO_ROOT,
-    env: hermeticChildEnv({ HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1' }),
+    env: hermeticChildEnv({ HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1' }),
     encoding: 'utf8',
     timeout: 180_000,
   });
@@ -188,18 +188,18 @@ function readHermesConfig(home: string): HermesMcpConfig {
  *  Observed gotchas (door run + isolation, v0.20.0):
  *  - the env flag takes MULTIPLE KEY=VALUE values after ONE flag; REPEATING
  *    the flag replaces the first occurrence (argparse), which drops
- *    GBRAIN_HOME, kills the server handshake, and the piped Y then answers
+ *    TENX_HOME, kills the server handshake, and the piped Y then answers
  *    the save-anyway prompt as enabled:false — a silently-disabled entry.
  *  - the args flag must be the LAST option (later options are swallowed
  *    into the server argv). */
-function registerGbrainIntoHermes(
+function registertenxbrainIntoHermes(
   home: string,
   server: { command: string; args: string[] },
   sourceId: string,
 ): { code: number | null; stdout: string; stderr: string } {
   return runHermes(home, [
-    'mcp', 'add', 'gbrain',
-    '--env', `GBRAIN_HOME=${home}`, `GBRAIN_SOURCE=${sourceId}`,
+    'mcp', 'add', 'tenxbrain',
+    '--env', `TENX_HOME=${home}`, `TENX_SOURCE=${sourceId}`,
     '--connect-timeout', '60',
     '--command', server.command,
     '--args', ...server.args,
@@ -225,10 +225,10 @@ describe.skipIf(!CAN_RUN)('install real-hermes door (serial e2e)', () => {
 
     const init = initBrain(home);
     expect(init.code).toBe(0);
-    expect(existsSync(join(home, '.gbrain', 'brain.pglite'))).toBe(true);
+    expect(existsSync(join(home, '.tenxbrain', 'brain.pglite'))).toBe(true);
 
-    const server = resolveGbrainServerCommand(REPO_ROOT);
-    const add = registerGbrainIntoHermes(home, server, 'default');
+    const server = resolvetenxbrainServerCommand(REPO_ROOT);
+    const add = registertenxbrainIntoHermes(home, server, 'default');
     // Deliberately NO assertion on add.code: observed 0 even on failure — and
     // the piped Y saves even a FAILED handshake (as enabled:false via the
     // save-anyway prompt). The handshake success is asserted via
@@ -236,23 +236,23 @@ describe.skipIf(!CAN_RUN)('install real-hermes door (serial e2e)', () => {
     expect(add.stdout).toContain('tool(s)'); // discovery banner fired
     const cfg = readHermesConfig(home);
     try { cpSync(join(home, '.hermes', 'config.yaml'), join(home, 'door-config.yaml')); } catch { /* evidence */ }
-    expect(cfg.mcp_servers?.gbrain).toBeDefined();
-    expect(cfg.mcp_servers!.gbrain.command).toBe(server.command);
-    expect(cfg.mcp_servers!.gbrain.args).toEqual(server.args);
-    expect(cfg.mcp_servers!.gbrain.env?.GBRAIN_HOME).toBe(home);
-    expect(cfg.mcp_servers!.gbrain.env?.GBRAIN_SOURCE).toBe('default');
-    expect(cfg.mcp_servers!.gbrain.enabled).toBe(true);
+    expect(cfg.mcp_servers?.tenxbrain).toBeDefined();
+    expect(cfg.mcp_servers!.tenxbrain.command).toBe(server.command);
+    expect(cfg.mcp_servers!.tenxbrain.args).toEqual(server.args);
+    expect(cfg.mcp_servers!.tenxbrain.env?.TENX_HOME).toBe(home);
+    expect(cfg.mcp_servers!.tenxbrain.env?.TENX_SOURCE).toBe('default');
+    expect(cfg.mcp_servers!.tenxbrain.enabled).toBe(true);
 
     // …and a second, independent connection: `hermes mcp test` re-spawns the
     // server and lists tools (observed exit 0 + tool list).
-    const probe = runHermes(home, ['mcp', 'test', 'gbrain']);
+    const probe = runHermes(home, ['mcp', 'test', 'tenxbrain']);
     expect(probe.code).toBe(0);
 
     // Soft probe (exit-0-only; output shape logged, not asserted).
     const list = runHermes(home, ['mcp', 'list']);
     expect(list.code).toBe(0);
-    if (!list.stdout.includes('gbrain')) {
-      console.warn('[install-real-hermes] mcp list output did not mention gbrain — shape drift? output:', list.stdout.slice(0, 400));
+    if (!list.stdout.includes('tenxbrain')) {
+      console.warn('[install-real-hermes] mcp list output did not mention tenxbrain — shape drift? output:', list.stdout.slice(0, 400));
     }
   }, 300_000);
 
@@ -263,14 +263,14 @@ describe.skipIf(!CAN_RUN)('install real-hermes door (serial e2e)', () => {
     const init = initBrain(home);
     expect(init.code).toBe(0);
 
-    const server = resolveGbrainServerCommand(REPO_ROOT);
+    const server = resolvetenxbrainServerCommand(REPO_ROOT);
     const configPath = join(home, '.hermes', 'config.yaml');
     const doc = {
       mcp_servers: {
-        gbrain: {
+        tenxbrain: {
           command: server.command,
           args: server.args,
-          env: { GBRAIN_HOME: home, GBRAIN_SOURCE: 'default' },
+          env: { TENX_HOME: home, TENX_SOURCE: 'default' },
           connect_timeout: 60,
           enabled: true,
         },
@@ -282,7 +282,7 @@ describe.skipIf(!CAN_RUN)('install real-hermes door (serial e2e)', () => {
     // the entry under test. Global `doctor` is NOT asserted here — it
     // diagnoses hermes-wide health and can fail a hermetic home for reasons
     // unrelated to our entry; run it as logged evidence only.
-    const probe = runHermes(home, ['mcp', 'test', 'gbrain']);
+    const probe = runHermes(home, ['mcp', 'test', 'tenxbrain']);
     expect(probe.code).toBe(0);
     expect(probe.stdout.length).toBeGreaterThan(0);
 
@@ -290,17 +290,17 @@ describe.skipIf(!CAN_RUN)('install real-hermes door (serial e2e)', () => {
     console.warn(`[install-real-hermes] doctor (evidence only): exit ${doctor.code}`);
   }, 300_000);
 
-  test('SMOKE: real hermes -z answers the seeded fact through the gbrain MCP server', async () => {
+  test('SMOKE: real hermes -z answers the seeded fact through the tenxbrain MCP server', async () => {
     const home = trackHome('smoke');
     const seeded = await seedBrainForAgent(home, 'workspace');
     seedHermesHome(home);
     const pin = pinHermesModel(HERMES_BIN!, home);
     expect(pin.code).toBe(0);
 
-    const server = resolveGbrainServerCommand(REPO_ROOT);
-    registerGbrainIntoHermes(home, server, 'workspace');
+    const server = resolvetenxbrainServerCommand(REPO_ROOT);
+    registertenxbrainIntoHermes(home, server, 'workspace');
     const cfg = readHermesConfig(home);
-    expect(cfg.mcp_servers?.gbrain?.enabled).toBe(true);
+    expect(cfg.mcp_servers?.tenxbrain?.enabled).toBe(true);
 
     // Negative-control channel: hermes's one-shot prints only final text (no
     // tool-call stream to parse), so the prompt makes tool-absence loudly
@@ -308,9 +308,9 @@ describe.skipIf(!CAN_RUN)('install real-hermes door (serial e2e)', () => {
     // HOME — never the repo checkout, where the committed fact in
     // agent-harness.ts would be greppable without MCP.
     const prompt =
-      'You have an MCP server named gbrain connected to a knowledge brain. ' +
+      'You have an MCP server named tenxbrain connected to a knowledge brain. ' +
       `Using ONLY that brain (no general knowledge, no filesystem search), answer: ${seeded.query} ` +
-      'Report exactly what the brain says. If no gbrain tool is available to you, reply with exactly: NO-GBRAIN-TOOL';
+      'Report exactly what the brain says. If no tenxbrain tool is available to you, reply with exactly: NO-TENX-TOOL';
 
     let finalText = '';
     let lastExit: number | null = null;
@@ -333,7 +333,7 @@ describe.skipIf(!CAN_RUN)('install real-hermes door (serial e2e)', () => {
     // control token did not.
     expect(lastExit).toBe(0);
     expect(finalText.toLowerCase()).toContain('rivermouth');
-    expect(finalText).not.toContain('NO-GBRAIN-TOOL');
+    expect(finalText).not.toContain('NO-TENX-TOOL');
 
     // Best-effort evidence sweep (logged, not asserted — first provisioned
     // run tells us whether session artifacts are promotable to hard asserts).

@@ -27,7 +27,7 @@ import { managedBrain, type ManagedBrain } from './helpers/managed-brain.ts';
 import { requirePostgresTestDatabase } from './helpers/test-backends.ts';
 
 /** PGLite in the unit lane; the e2e wrapper reruns every case on an isolated Postgres database. */
-const databaseUrl = process.env.GBRAIN_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
+const databaseUrl = process.env.TENX_TEST_BACKEND === 'postgres' ? requirePostgresTestDatabase() : undefined;
 const brain = (run: (b: ManagedBrain) => Promise<void>) => managedBrain(run, { databaseUrl });
 
 const today = new Date().toISOString().slice(0, 10);
@@ -221,7 +221,7 @@ describe('budget (C2/E4)', () => {
     expect(calls).toBe(0);
     expect(r.status).toBe('warn');
     expect(r.details.reason).toBe('no_pricing');
-    expect(JSON.stringify(r.details.no_pricing)).toContain('gbrain pricing set openai:gpt-unpriced-example --input');
+    expect(JSON.stringify(r.details.no_pricing)).toContain('tenxbrain pricing set openai:gpt-unpriced-example --input');
     expect((await rows(engine))[0].state).toBe('pending');
   }), 120_000);
 });

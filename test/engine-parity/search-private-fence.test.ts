@@ -30,7 +30,7 @@ const { parityTest, arms } = parityArms(testBackends());
 const FENCED_WORD = 'zephyr9vault';
 const WORLD = 'notes/world';
 const CLEAN = 'notes/clean';
-const FENCE = `<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | heron guards the ${FENCED_WORD} | fact | world | 1.0 | 2026-01 | note |\n<!--- gbrain:takes:end -->`;
+const FENCE = `<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | heron guards the ${FENCED_WORD} | fact | world | 1.0 | 2026-01 | note |\n<!--- tenxbrain:takes:end -->`;
 
 /** The default put of the engine's own arm: native and chunking on Rust, the typed put (no chunking) on the SQL arms. */
 async function defaultPut(engine: BrainEngine, backend: ParityBackend): Promise<void> {

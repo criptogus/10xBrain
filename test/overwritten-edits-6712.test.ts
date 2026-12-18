@@ -19,7 +19,7 @@
  *   writes the hold, instead of reporting the restored page as moved;
  * - on a host that does not own the checkout the restore applies but reports the file left unheld
  *   (`restored_file_unheld`, `checkout_not_on_this_host`) with the owner host's command, and that command
- *   (`gbrain repair file-drift --prefer database`, run once the host owns the checkout) writes the edit to the file.
+ *   (`tenxbrain repair file-drift --prefer database`, run once the host owns the checkout) writes the edit to the file.
  *
  * Doctor `sync_overwritten_db_edits` warns with the source's count and slugs for a high finding and is ok otherwise.
  *
@@ -141,7 +141,7 @@ for (const databaseUrl of process.env.DATABASE_URL ? [undefined, process.env.DAT
     const warned = await doctor(engine);
     expect(warned.status).toBe('warn');
     expect(warned.details).toMatchObject({ count: 1, unknown: 0, sources: [{ source_id: 'default', count: 1, slugs: ['notes/a'] }] });
-    expect(warned.fix?.argv).toEqual(['gbrain', 'repair', 'overwritten-edits', '--source', 'default', '--json']);
+    expect(warned.fix?.argv).toEqual(['tenxbrain', 'repair', 'overwritten-edits', '--source', 'default', '--json']);
     expect(categorizeCheck('sync_overwritten_db_edits')).toBe('brain');
 
     await engine.transaction(async tx => { await declarePersistenceProtocol(tx); await tx.executeRaw("UPDATE persistence_requests SET completed_at = now() - interval '400 days'"); });
@@ -281,7 +281,7 @@ for (const databaseUrl of process.env.DATABASE_URL ? [undefined, process.env.DAT
     const applied = await repair(engine, { slugs: ['notes/a'], expect: preview.preview_hash });
     const [outcome] = applied.outcome_items ?? [];
     expect([outcome?.outcome, outcome?.detail?.held, outcome?.detail?.why]).toEqual(['restored_file_unheld', false, 'checkout_not_on_this_host']);
-    expect(String(outcome?.detail?.next)).toContain('gbrain repair file-drift --source default --slug notes/a --prefer database');
+    expect(String(outcome?.detail?.next)).toContain('tenxbrain repair file-drift --source default --slug notes/a --prefer database');
     expect(await bodyOf(engine, 'notes/a')).toContain('DBONLYMARKER');
     expect(await holdOf(engine, 'notes/a.md')).toBeNull();
     expect(readFileSync(join(root, 'notes/a.md'), 'utf8')).toContain('The second committed body.');

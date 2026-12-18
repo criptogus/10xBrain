@@ -1,11 +1,11 @@
 /**
  * `facts_drain` cycle phase (Lane D): one bounded run of the automatic facts
  * drain (src/core/facts/drain.ts) inside the cycle, so a PGLite brain run by
- * autopilot or `gbrain dream` extracts queued `facts-absorb` jobs without
- * `gbrain jobs work`. Postgres brains have a job worker and skip the phase,
+ * autopilot or `tenxbrain dream` extracts queued `facts-absorb` jobs without
+ * `tenxbrain jobs work`. Postgres brains have a job worker and skip the phase,
  * except that it warns with the command that starts one when facts-absorb jobs
- * have waited past GBRAIN_QUEUE_NO_WORKER_WARN_HOURS (default 1) on a queue where
- * no job is running or started in that time (overtonxyz/gbrain#2772).
+ * have waited past TENX_QUEUE_NO_WORKER_WARN_HOURS (default 1) on a queue where
+ * no job is running or started in that time (overtonxyz/tenxbrain#2772).
  * The phase never fails the cycle: deferrals (no key, budget) report `warn`
  * with the fix; an internal error reports `warn` with the doctor command.
  *
@@ -32,7 +32,7 @@ export async function runPhaseFactsDrain(engine: BrainEngine | null, opts: { dry
     const untaken = await untakenWaitingJobs(engine, 'facts-absorb').catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
     if (untaken && 'error' in untaken) {
       return { ...base, status: 'warn', details: { reason: 'no_worker_check_failed', error: untaken.error, dead_retry },
-        summary: `could not check whether a job worker runs facts-absorb jobs (${untaken.error}); run gbrain doctor --only queue_health${retryNote}` };
+        summary: `could not check whether a job worker runs facts-absorb jobs (${untaken.error}); run tenxbrain doctor --only queue_health${retryNote}` };
     }
     if (untaken) {
       return { ...base, status: 'warn', details: { reason: 'no_worker', no_worker: untaken, dead_retry },
@@ -66,7 +66,7 @@ function formatAge(seconds: number): string {
 function deadRetrySummary(r: DeadAbsorbRetryResult & { error?: string }): string {
   const parts = [
     r.resubmitted ? `re-submitted ${r.resubmitted} dead facts-absorb job(s)` : '',
-    r.exhausted.length ? `${r.exhausted.length} dead facts-absorb job(s) reached the re-submit limit (${r.max_resubmits}); see gbrain facts retry-dead --list` : '',
+    r.exhausted.length ? `${r.exhausted.length} dead facts-absorb job(s) reached the re-submit limit (${r.max_resubmits}); see tenxbrain facts retry-dead --list` : '',
     r.error ? `dead facts-absorb retry failed: ${r.error}` : '',
   ].filter(Boolean);
   return parts.length ? `; ${parts.join('; ')}` : '';

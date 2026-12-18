@@ -3,7 +3,7 @@
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm with
- *    GBRAIN_TEST_RUST_ARM=1), put_page from the trusted local CLI that named no source, for a slug that lives
+ *    TENX_TEST_RUST_ARM=1), put_page from the trusted local CLI that named no source, for a slug that lives
  *    only in source `vault` while the put resolved to `default`, is refused with the same text (holding source
  *    and the exact retry with --source-id), with and without --force, and leaves no row in `default`. The same
  *    holds per page for put_pages and for begin_page_upload (mode create); an engine without the persistence
@@ -52,8 +52,8 @@ describe('engine parity: unsourced put keeps a page in its source', () => {
       const result = { messages, shadow: shadow === null ? null : 'present' };
       expect(result).toEqual({
         messages: [
-          { code: 'invalid_params', message: refusal(`gbrain put ${SLUG} --source-id vault`) },
-          { code: 'invalid_params', message: refusal(`gbrain put ${SLUG} --source-id vault --force`) },
+          { code: 'invalid_params', message: refusal(`tenxbrain put ${SLUG} --source-id vault`) },
+          { code: 'invalid_params', message: refusal(`tenxbrain put ${SLUG} --source-id vault --force`) },
         ],
         shadow: null,
       });
@@ -72,7 +72,7 @@ describe('engine parity: unsourced put keeps a page in its source', () => {
       const shadow = await engine.readPageSnapshot(SLUG, { sourceId: 'default', includeDeleted: true });
       const result = { outcome, shadow: shadow === null ? null : 'present' };
       expect(result).toEqual({
-        outcome: { state: 'failed', pages: [{ state: 'refused', detail: 'slug_in_other_source', message: refusal(`gbrain put ${SLUG} --source-id vault`) }] },
+        outcome: { state: 'failed', pages: [{ state: 'refused', detail: 'slug_in_other_source', message: refusal(`tenxbrain put ${SLUG} --source-id vault`) }] },
         shadow: null,
       });
       return result;
@@ -96,7 +96,7 @@ describe('engine parity: unsourced put keeps a page in its source', () => {
       const shadow = await engine.readPageSnapshot(SLUG, { sourceId: 'default', includeDeleted: true });
       const result = { outcome, shadow: shadow === null ? null : 'present' };
       expect(result).toEqual({
-        outcome: { code: 'invalid_params', detail: 'slug_in_other_source', message: refusal(`gbrain put ${SLUG} --source-id vault`) },
+        outcome: { code: 'invalid_params', detail: 'slug_in_other_source', message: refusal(`tenxbrain put ${SLUG} --source-id vault`) },
         shadow: null,
       });
       return result;

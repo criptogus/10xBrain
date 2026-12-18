@@ -47,7 +47,7 @@ describe('#2404 — ops/ pages sync like any other content', () => {
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-ops-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-ops-'));
     gitInit(repoPath);
     mkdirSync(join(repoPath, 'topics'), { recursive: true });
     writeFileSync(join(repoPath, 'topics/foo.md'), [

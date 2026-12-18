@@ -32,7 +32,7 @@ const run = { tier: 'standard' as const, startedAt: Date.now(), budgetMs: null }
 test('candidates whose live comparison is unavailable report unknown health and an incomplete report', async () => {
   await engine.putPage('notes/alpha', { type: 'note', title: 'Alpha', compiled_truth: 'Alpha.', timeline: '' });
   await engine.transaction(async (tx) => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
     await tx.executeRaw(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,source_id,source_incarnation,slug,digest,authority,
         intent_bytes,terminal_reservation,state,error_code,error_message)
       VALUES('local_cli','fixture',$1::uuid,'put_page','default',(SELECT incarnation FROM sources WHERE id='default'),'notes/alpha',$2,'{}'::jsonb,0,0,

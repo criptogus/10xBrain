@@ -1,8 +1,8 @@
 /**
  * #1470 — runCycle swallowed lock.release() errors with empty catches. When
  * the release SQL throws (e.g. CONNECTION_ENDED after the pool was ended out
- * from under the cycle), the row in gbrain_cycle_locks persists with zero
- * operator-visible signal; the next `gbrain dream` within the TTL then skips
+ * from under the cycle), the row in tenxbrain_cycle_locks persists with zero
+ * operator-visible signal; the next `tenxbrain dream` within the TTL then skips
  * with a phantom `cycle_already_running`.
  *
  * Behavioral pin: a cycle whose DB-lock release throws still completes
@@ -21,11 +21,11 @@ let tmpHome: string;
 let prevHome: string | undefined;
 
 beforeAll(async () => {
-  // Point the file-lock path (gbrainPath('cycle.lock')) at a throwaway dir so
-  // the test never touches the operator's real ~/.gbrain.
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-cycle-diag-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmpHome;
+  // Point the file-lock path (tenxbrainPath('cycle.lock')) at a throwaway dir so
+  // the test never touches the operator's real ~/.tenxbrain.
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cycle-diag-'));
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmpHome;
 
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -34,19 +34,19 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (engine) await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   if (tmpHome) rmSync(tmpHome, { recursive: true, force: true });
 });
 
 describe('runCycle lock-release failure diagnostic (#1470)', () => {
   test('a throwing DB-lock release is logged, not silently swallowed', async () => {
     // Simulate the pool being ended under the cycle: the release DELETE on
-    // gbrain_cycle_locks throws; everything else passes through untouched.
+    // tenxbrain_cycle_locks throws; everything else passes through untouched.
     const db = (engine as unknown as { db: { query: (...a: unknown[]) => Promise<unknown> } }).db;
     const realQuery = db.query.bind(db);
     db.query = (...args: unknown[]) => {
-      if (typeof args[0] === 'string' && (args[0] as string).includes('DELETE FROM gbrain_cycle_locks')) {
+      if (typeof args[0] === 'string' && (args[0] as string).includes('DELETE FROM tenxbrain_cycle_locks')) {
         return Promise.reject(new Error('CONNECTION_ENDED (simulated)'));
       }
       return realQuery(...args);
@@ -74,7 +74,7 @@ describe('runCycle lock-release failure diagnostic (#1470)', () => {
 
     // The stranded row really is there (release never ran) — the situation
     // the diagnostic points the operator at.
-    const rows = await engine.executeRaw<{ id: string }>(`SELECT id FROM gbrain_cycle_locks`);
+    const rows = await engine.executeRaw<{ id: string }>(`SELECT id FROM tenxbrain_cycle_locks`);
     expect(rows.length).toBeGreaterThan(0);
   }, 60_000);
 });

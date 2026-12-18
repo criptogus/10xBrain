@@ -3,7 +3,7 @@
  * success.
  *
  * Before this, `updateSourceConfig` throwing was a `console.warn` and nothing
- * else. `gbrain dream --json` reported `status: 'ok'`, doctor separately
+ * else. `tenxbrain dream --json` reported `status: 'ok'`, doctor separately
  * reported `cycle_freshness` stale, and no signal connected them — so the fix
  * doctor recommends (re-run the cycle) could never work, because the cycle was
  * already succeeding. That is the loop #2251 sat in while every stamp write
@@ -28,11 +28,11 @@ import { join } from 'path';
 
 let engine: PGLiteEngine;
 let brainDir: string;
-// Per-test GBRAIN_HOME isolation: the PGLite cycle path takes a file lock at
-// `~/.gbrain/cycle.lock`, unscoped by source. Without isolation, a sibling
+// Per-test TENX_HOME isolation: the PGLite cycle path takes a file lock at
+// `~/.tenxbrain/cycle.lock`, unscoped by source. Without isolation, a sibling
 // worktree running its own tests makes runCycle return 'skipped' and the stamp
 // hook silently no-ops. Same rationale as cycle-last-full-cycle-at.test.ts.
-let gbrainHome: string;
+let tenxbrainHome: string;
 
 const SOURCE = 'stamp-fail-src';
 
@@ -48,8 +48,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-stamp-brain-'));
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-stamp-home-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-stamp-brain-'));
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-stamp-home-'));
   await engine.executeRaw(
     `INSERT INTO sources (id, name, config) VALUES ($1, $2, $3::text::jsonb)
      ON CONFLICT (id) DO NOTHING`,
@@ -66,7 +66,7 @@ async function runWithFailingStamp(message: string) {
     throw new Error(message);
   };
   try {
-    const report = await withEnv({ GBRAIN_HOME: gbrainHome }, () =>
+    const report = await withEnv({ TENX_HOME: tenxbrainHome }, () =>
       runCycle(engine, { brainDir, sourceId: SOURCE, phases: ['lint'] }),
     );
     return { report, calls };
@@ -100,7 +100,7 @@ describe('#3504 stamp-write failure is surfaced on the report', () => {
 
 describe('#3504 no false positives', () => {
   test('a healthy per-source cycle has no stamp_write_failed and keeps a success status', async () => {
-    const report = await withEnv({ GBRAIN_HOME: gbrainHome }, () =>
+    const report = await withEnv({ TENX_HOME: tenxbrainHome }, () =>
       runCycle(engine, { brainDir, sourceId: SOURCE, phases: ['lint'] }),
     );
     expect(report.stamp_write_failed).toBeUndefined();
@@ -112,7 +112,7 @@ describe('#3504 no false positives', () => {
     // The distinction the maintainer called out on #3504: `deriveStatus`
     // deliberately ignores 'skipped' phases, so omitting optional phases is not
     // a failure. Only a real write error may degrade the status.
-    const report = await withEnv({ GBRAIN_HOME: gbrainHome }, () =>
+    const report = await withEnv({ TENX_HOME: tenxbrainHome }, () =>
       runCycle(engine, { brainDir, sourceId: SOURCE, phases: ['lint'] }),
     );
     const skipped = report.phases.filter((p) => p.status === 'skipped');
@@ -132,7 +132,7 @@ describe('#3504 no false positives', () => {
       throw new Error('should never run under dryRun');
     };
     try {
-      const report = await withEnv({ GBRAIN_HOME: gbrainHome }, () =>
+      const report = await withEnv({ TENX_HOME: tenxbrainHome }, () =>
         runCycle(engine, { brainDir, sourceId: SOURCE, phases: ['lint'], dryRun: true }),
       );
       expect(called).toBe(false);
@@ -148,7 +148,7 @@ describe('#3504 no false positives', () => {
       throw new Error('should never run without sourceId');
     };
     try {
-      const report = await withEnv({ GBRAIN_HOME: gbrainHome }, () =>
+      const report = await withEnv({ TENX_HOME: tenxbrainHome }, () =>
         runCycle(engine, { brainDir, phases: ['lint'] }),
       );
       expect(report.stamp_write_failed).toBeUndefined();

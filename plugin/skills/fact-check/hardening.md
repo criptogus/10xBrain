@@ -69,7 +69,7 @@ block):
      `page_body_segmented`, paginate `body: "window"` with `cursor` until
      `next_cursor` is exhausted. If `revision` changes mid-pagination, restart
      from page 1.
-   - CLI: `gbrain get <source_slug> --body full --json` (add `--source <id>` if
+   - CLI: `10xbrain get <source_slug> --body full --json` (add `--source <id>` if
      non-default).
 2. **Classify each row** using one unified status vocabulary:
    - `page_not_found`: `get_page` returned `page_not_found` — report as **"not
@@ -103,11 +103,11 @@ or "according to" never clears a ledger failure.
 - **Keyword-first privacy rule:** start with local keyword search before any
   hybrid/semantic query or external web search so private names or internal
   project details never leak to external providers:
-  `gbrain search "<term>" --match keyword --source <id> --limit 10 --json`
+  `10xbrain search "<term>" --match keyword --source <id> --limit 10 --json`
   (omit `--source` only on the default source; pass `source_id` on MCP).
 - **Graph provenance:** check edge provenance via
-  `gbrain links <slug> --source <id> --json` or MCP
-  `get_links({ slug, source_id })` (never `gbrain graph-query` /
+  `10xbrain links <slug> --source <id> --json` or MCP
+  `get_links({ slug, source_id })` (never `10xbrain graph-query` /
   `traverse_graph`, which omit `link_source`).
 - **Recompute numbers:** verify percentages, sums, deltas, growth rates, and
   dates independently from raw underlying figures.
@@ -156,7 +156,7 @@ unavailable -> `Missing_lane = 1`, `H = 1` -> `BLOCKED`, never `PASS`.)*
 1. **Phase 0 (Intake & Lane Selection):** Extract verifiable claims, classify
    required lanes (ledger / brain / web), and confirm privacy boundaries before
    any external lookup on non-public drafts.
-2. **Phase 1a (Brain & Ledger Check):** Run keyword-first GBrain lookups,
+2. **Phase 1a (Brain & Ledger Check):** Run keyword-first 10xBrain lookups,
    complete-page (`body: "full"`) ledger checks with revision parity, and
    independent math checks.
 3. **Phase 1b (External Primary Verification):** Verify remaining public claims
@@ -166,13 +166,13 @@ unavailable -> `Missing_lane = 1`, `H = 1` -> `BLOCKED`, never `PASS`.)*
 5. **Phase 3 (Report):** Return the structured read-only report below.
 6. **Phase 4 (Optional Approved Corrections):** Only if the user explicitly
    approves specific fixes, apply edits to a local sibling copy or an existing
-   GBrain page. Before saving to GBrain, **ask once** and disclose that GBrain's
+   10xBrain page. Before saving to 10xBrain, **ask once** and disclose that 10xBrain's
    automatic fact extraction can run a paid model call per save
-   (`gbrain config set facts.extraction_enabled false` disables it). Always pin
+   (`10xbrain config set facts.extraction_enabled false` disables it). Always pin
    the exact target source (`--source <id>` on CLI; confirm the MCP connection's
    bound write source matches the read source before calling `edit_page`):
    ```text
-   # MCP (existing GBrain page on matching write source)
+   # MCP (existing 10xBrain page on matching write source)
    edit_page({
      slug: "<target-slug>",
      expected_revision: <observed-revision>,
@@ -182,7 +182,7 @@ unavailable -> `Missing_lane = 1`, `H = 1` -> `BLOCKED`, never `PASS`.)*
    ```
    ```bash
    # CLI equivalent (preserve original --content-origin and --source)
-   gbrain put <target-slug> --source <id> --expected-revision <observed-revision> --content-origin <origin> < corrected.md
+   10xbrain put <target-slug> --source <id> --expected-revision <observed-revision> --content-origin <origin> < corrected.md
    ```
    (If `edit_page` returns `write_pending`, poll `get_write_request` before
    reporting applied, then re-verify modified claims.)
@@ -209,7 +209,7 @@ unavailable -> `Missing_lane = 1`, `H = 1` -> `BLOCKED`, never `PASS`.)*
 ## When it fails
 
 Follow the [agent operator protocol](../conventions/agent-operator-protocol.md)
-for any gbrain error `code`, exit code, `[AGENT]` block, or notice block:
+for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block:
 - Required lane unavailable: increment `Missing_lane`, return `BLOCKED`, and
   list every unchecked claim.
 - `revision_conflict` during approved Phase 4 edits: stop, reload the latest
@@ -217,7 +217,7 @@ for any gbrain error `code`, exit code, `[AGENT]` block, or notice block:
 
 ## Anti-Patterns
 
-- Running hybrid `gbrain search` on private draft names before keyword-first
+- Running hybrid `10xbrain search` on private draft names before keyword-first
   check and privacy consent.
 - Reading only the default 256 KB remote `body: "auto"` outline window
   (instead of `body: "full"` or `body: "window"` cursor pagination) when

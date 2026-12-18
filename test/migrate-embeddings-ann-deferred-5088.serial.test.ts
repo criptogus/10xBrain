@@ -1,12 +1,12 @@
 /**
- * #5088: `gbrain migrate embeddings` used to recreate the HNSW indexes inside
+ * #5088: `tenxbrain migrate embeddings` used to recreate the HNSW indexes inside
  * the schema transition, before the bulk re-embed, so every vector write went
  * into a live HNSW graph. The transition now restores only the non-ANN
  * dependents and records the HNSW definitions in the migration marker; they
  * are built after the drain, before the marker clears, and a run interrupted
  * at any point resumes without re-embedding finished rows.
  *
- * `.serial`: one temp GBRAIN_HOME and a fake embed transport for the file.
+ * `.serial`: one temp TENX_HOME and a fake embed transport for the file.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -22,7 +22,7 @@ import { parseDeferredAnnIndexes } from '../src/core/embedding-ann-build.ts';
 
 const FROM_DIMS = 1024;
 const PAGES = ['page-1', 'page-2', 'page-3', 'page-4', 'page-5', 'page-6'];
-const PROBE_TEXT = 'gbrain embedding migration probe';
+const PROBE_TEXT = 'tenxbrain embedding migration probe';
 const TARGET = 'openai:text-embedding-3-small';
 
 let engine: PGLiteEngine;
@@ -90,14 +90,14 @@ async function freshBrain(): Promise<void> {
 }
 
 beforeAll(async () => {
-  for (const k of ['GBRAIN_HOME', 'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS', 'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL']) {
+  for (const k of ['TENX_HOME', 'TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS', 'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL']) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-ann-deferred-'));
-  process.env.GBRAIN_HOME = tmpHome;
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-ann-deferred-'));
+  process.env.TENX_HOME = tmpHome;
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite', embedding_model: 'voyage:voyage-4', embedding_dimensions: FROM_DIMS,
     voyage_api_key: 'voyage-test-fake', openai_api_key: 'sk-test-fake',
   }, null, 2));
@@ -188,7 +188,7 @@ describe('migrate embeddings builds ANN indexes after the re-embed (#5088)', () 
 
   test('a 2,048-dimension target completes with no vector HNSW index (cap policy)', async () => {
     await engine.disconnect();
-    writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+    writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'pglite', embedding_model: 'voyage:voyage-4', embedding_dimensions: FROM_DIMS,
       voyage_api_key: 'voyage-test-fake', openai_api_key: 'sk-test-fake',
     }, null, 2));

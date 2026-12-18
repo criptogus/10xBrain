@@ -267,9 +267,9 @@ for (const backend of testBackends()) {
     });
 
     test('capture-lane writeback_dedup heartbeat emits dedup_vetoed on veto-only batches and honors shadow/off modes + excludeMemberPages', async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-idf-veto-hb-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-idf-veto-hb-'));
       try {
-        await withEnv({ GBRAIN_HOME: home }, async () => {
+        await withEnv({ TENX_HOME: home }, async () => {
           await engine.insertFact({
             fact: 'The office moved to Lisbon',
             kind: 'fact',
@@ -444,7 +444,7 @@ for (const backend of testBackends()) {
 
 describe('sb2-02 Step 1 managed extraction (facts-prepare + OCC validate)', () => {
   const engines: BrainEngine[] = [];
-  const dbDir = mkdtempSync(join(tmpdir(), 'gbrain-idf-veto-managed-'));
+  const dbDir = mkdtempSync(join(tmpdir(), 'tenxbrain-idf-veto-managed-'));
   let closePostgres: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -480,9 +480,9 @@ describe('sb2-02 Step 1 managed extraction (facts-prepare + OCC validate)', () =
 
   test('managed extract_facts preserves acme-plugin beside acme-api at cosine 0.96 and still deduplicates genuine paraphrases', async () => {
     for (const engine of engines) {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-idf-veto-managed-home-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-idf-veto-managed-home-'));
       try {
-        await withEnv({ GBRAIN_HOME: home }, async () => {
+        await withEnv({ TENX_HOME: home }, async () => {
           const sourceId = `sb2-${Math.random().toString(36).slice(2, 10)}`;
           await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
           await engine.executeRaw("DELETE FROM config WHERE key = 'facts.dedup_veto'");

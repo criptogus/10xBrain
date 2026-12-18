@@ -95,7 +95,7 @@ function installFakeDurabilityHook(repoPath: string): void {
   const hookPath = join(hooksDir, 'post-commit');
   writeFileSync(hookPath, [
     '#!/usr/bin/env bash',
-    '# gbrain brain-durability post-commit hook (v0.42.44+)',
+    '# tenxbrain brain-durability post-commit hook (v0.42.44+)',
     'exit 0',
     '',
   ].join('\n'));
@@ -139,11 +139,11 @@ describe('writeFactsToFence — happy path', () => {
 
   // #4322 regression. stubEntityPage used to pick the type from a hardcoded
   // people/companies/deals/topics ternary, so a stub under ANY other declared
-  // prefix silently became `concept`. `projects/` is in the gbrain-base prefix
+  // prefix silently became `concept`. `projects/` is in the tenxbrain-base prefix
   // table (→ `project`) but was absent from that ternary, so it is the minimal
   // case that fails on the old code and passes on the pack-aware one. No custom
   // pack needed: with no pack configured the loader returns null and
-  // inferTypeFromPack falls back to GBRAIN_BASE_PATH_PREFIXES.
+  // inferTypeFromPack falls back to TENX_BASE_PATH_PREFIXES.
   test('types a stub from the prefix table, not a hardcoded 4-entry list', async () => {
     const result = await writeFactsToFence(
       engine,
@@ -281,7 +281,7 @@ describe('writeFactsToFence — happy path', () => {
     );
 
     expect(result.inserted).toBe(1);
-    expect(git(brainDir, 'log', '-1', '--format=%s')).toBe('gbrain: write-through people/durable');
+    expect(git(brainDir, 'log', '-1', '--format=%s')).toBe('tenxbrain: write-through people/durable');
     expect(git(brainDir, 'log', '-1', '--name-only', '--format=')).toBe('people/durable.md');
     expect(git(brainDir, 'status', '--porcelain', 'people/durable.md')).toBe('');
     expect(git(brainDir, 'status', '--porcelain', 'seed.md')).not.toBe('');
@@ -291,7 +291,7 @@ describe('writeFactsToFence — happy path', () => {
 describe('writeFactsToFence — withdrawn claims (write-path audit B-10)', () => {
   test('never appends a withdrawn claim, or a punctuation variant of it, as an active Markdown row', async () => {
     await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash)
-      VALUES ('default','world','people/alice',gbrain_fact_fingerprint('Founded Acme in 2017'))`);
+      VALUES ('default','world','people/alice',tenxbrain_fact_fingerprint('Founded Acme in 2017'))`);
     const result = await writeFactsToFence(
       engine,
       { sourceId: 'default', localPath: brainDir, slug: 'people/alice', resolutionSource: 'exact_page' },
@@ -308,7 +308,7 @@ describe('writeFactsToFence — withdrawn claims (write-path audit B-10)', () =>
 
   test('a claim withdrawn for another entity is still written for this one', async () => {
     await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash)
-      VALUES ('default','world','people/bob',gbrain_fact_fingerprint('Founded Acme in 2017'))`);
+      VALUES ('default','world','people/bob',tenxbrain_fact_fingerprint('Founded Acme in 2017'))`);
     const result = await writeFactsToFence(
       engine,
       { sourceId: 'default', localPath: brainDir, slug: 'people/alice', resolutionSource: 'exact_page' },
@@ -320,7 +320,7 @@ describe('writeFactsToFence — withdrawn claims (write-path audit B-10)', () =>
 
   test('an entirely withdrawn batch leaves the filesystem untouched', async () => {
     await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash)
-      VALUES ('default','world','*',gbrain_fact_fingerprint('Founded Acme in 2017'))`);
+      VALUES ('default','world','*',tenxbrain_fact_fingerprint('Founded Acme in 2017'))`);
     const result = await writeFactsToFence(
       engine,
       { sourceId: 'default', localPath: brainDir, slug: 'people/carol', resolutionSource: 'exact_page' },
@@ -465,7 +465,7 @@ describe('writeFactsToFence — fallback-resolution stub guard (#4108)', () => {
   test('prefixed slug with fallback_slugify provenance is blocked: no page, no DB rows', async () => {
     const auditDir = mkdtempSync(join(tmpdir(), 'stub-guard-audit-4108-'));
     try {
-      await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
         const result = await writeFactsToFence(
           engine,
           { sourceId: 'default', localPath: brainDir, slug: 'companies/zeta-nonexistent', resolutionSource: 'fallback_slugify' },
@@ -760,7 +760,7 @@ describe('writeFactsToFence — durability latch recovery', () => {
   test('a failed commit does not latch durability off: the next write sweeps the self-dirt', async () => {
     const home = mkdtempSync(join(tmpdir(), 'fence-latch-home-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         initGitRepo(brainDir);
         installFakeDurabilityHook(brainDir);
 
@@ -788,7 +788,7 @@ describe('writeFactsToFence — durability latch recovery', () => {
         // skipped the commit on every subsequent write, forever. The
         // path-limited commit sweeping the file's own dirt IS the recovery.
         expect(git(brainDir, 'status', '--porcelain', 'people/latch.md')).toBe('');
-        expect(git(brainDir, 'log', '-1', '--format=%s')).toBe('gbrain: write-through people/latch');
+        expect(git(brainDir, 'log', '-1', '--format=%s')).toBe('tenxbrain: write-through people/latch');
         const committed = git(brainDir, 'show', 'HEAD:people/latch.md');
         expect(committed).toContain('First latch fact');
         expect(committed).toContain('Second latch fact');
@@ -801,7 +801,7 @@ describe('writeFactsToFence — durability latch recovery', () => {
   test("a concurrent waiter commits its write instead of skipping on the holder's in-flight dirt", async () => {
     const home = mkdtempSync(join(tmpdir(), 'fence-race-home-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         initGitRepo(brainDir);
         installFakeDurabilityHook(brainDir);
         const filePath = join(brainDir, 'people/race.md');
@@ -851,7 +851,7 @@ describe('writeFactsToFence — durability latch recovery', () => {
         // in-flight dirt and left the fence file dirty with a false audit.
         expect(git(brainDir, 'status', '--porcelain', 'people/race.md')).toBe('');
         expect(git(brainDir, 'show', 'HEAD:people/race.md')).toContain('Writer B fact');
-        const failLog = join(home, '.gbrain', 'facts.write_failures.jsonl');
+        const failLog = join(home, '.tenxbrain', 'facts.write_failures.jsonl');
         if (existsSync(failLog)) {
           expect(readFileSync(failLog, 'utf-8')).not.toContain('git_durability_preexisting_dirty');
         }

@@ -1,5 +1,5 @@
 /**
- * #7632 on PGLite: every gbrain function that pins a search_path ends it with pg_temp, so a temp table named like a
+ * #7632 on PGLite: every tenxbrain function that pins a search_path ends it with pg_temp, so a temp table named like a
  * purge or withdrawal ledger hides nothing from the guard that reads it. PGLite has one role, the owner, and before the
  * change its guards read the empty temp table and stored the purged write. The guards are otherwise as on master.
  */
@@ -23,10 +23,10 @@ describe('function search_path ends in pg_temp on PGLite (#7632)', () => {
     await engine.initSchema();
     const [page] = await engine.executeRaw<{ id: number }>(`INSERT INTO pages (slug, type, title, compiled_truth) VALUES ('people/alice-example', 'person', 'a', 'x') RETURNING id`);
     takesPage = page!.id;
-    await engine.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', gbrain_fact_fingerprint($1))`, [PURGED_CLAIM]);
-    await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', gbrain_fact_fingerprint($1))`, [WITHDRAWN_CLAIM]);
+    await engine.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', tenxbrain_fact_fingerprint($1))`, [PURGED_CLAIM]);
+    await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', tenxbrain_fact_fingerprint($1))`, [WITHDRAWN_CLAIM]);
     await engine.executeRaw(`INSERT INTO page_purges (source_id, content_hash, slug) VALUES ('default', $1, 'notes/purged-example')`, [PURGED_HASH]);
-    await engine.executeRaw(`INSERT INTO take_purges (source_id, subject, claim_hash) VALUES ('default', '*', gbrain_fact_fingerprint($1))`, [PURGED_TAKE]);
+    await engine.executeRaw(`INSERT INTO take_purges (source_id, subject, claim_hash) VALUES ('default', '*', tenxbrain_fact_fingerprint($1))`, [PURGED_TAKE]);
   }, 120_000);
   afterAll(async () => { await engine?.disconnect(); });
 

@@ -1,23 +1,23 @@
 /**
  * Sync applicability (agent-first operator wave, Lane E4).
  *
- * `gbrain init` creates a gbrain-owned content directory
- * (`<GBRAIN_HOME>/.gbrain/content/<brain_id>/<source>`, or an owned
+ * `tenxbrain init` creates a tenxbrain-owned content directory
+ * (`<TENX_HOME>/.tenxbrain/content/<brain_id>/<source>`, or an owned
  * `--content-root`) that is not a Git checkout. Sync imports changes between
  * Git commits, so it does not apply there: performSync refuses with
  * `sync_not_applicable` (why + the import fix) before any Git probe, instead of
  * a raw `git rev-parse` failure or the legacy anchor self-heal that would
- * `git init` the directory. gbrain never initializes Git on the user's behalf;
+ * `git init` the directory. tenxbrain never initializes Git on the user's behalf;
  * the refusal names `git init` only as something to ask the user about.
  *
  * #7630: a relative stored anchor (`sources.local_path` or `sync.repo_path`
  * such as ".") is refused `sync_anchor_relative` first, because it names
- * whatever directory gbrain runs from.
+ * whatever directory tenxbrain runs from.
  */
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import type { BrainEngine } from './engine.ts';
-import { gbrainPath, loadConfig } from './config.ts';
+import { tenxbrainPath, loadConfig } from './config.ts';
 import { opError, type OperationError } from './ops/contract.ts';
 import { readSyncAnchor } from './sync-anchor.ts';
 import { contentSetupKey } from './shared-skills/setup.ts';
@@ -29,12 +29,12 @@ import { shellQuote } from './shell-quote.ts';
 import { existingHostIdFor } from './persistence/identity.ts';
 import { getWorktreeBinding } from './persistence/ownership.ts';
 
-/** A source whose sync root is a gbrain-owned content directory with no Git checkout. */
+/** A source whose sync root is a tenxbrain-owned content directory with no Git checkout. */
 export interface SyncContentDirectory {
   sourceId: string;
   root: string;
   keyless: boolean;
-  /** Why gbrain owns it: the root sits inside gbrain's own content directory, or a content-setup receipt claims it. */
+  /** Why tenxbrain owns it: the root sits inside tenxbrain's own content directory, or a content-setup receipt claims it. */
   ownedBy: 'content_root' | 'receipt';
 }
 
@@ -42,8 +42,8 @@ function canonical(path: string): string {
   try { return realpathSync(path); } catch { return resolve(path); }
 }
 
-function underGbrainContent(root: string): boolean {
-  const rel = relative(canonical(gbrainPath('content')), canonical(root));
+function undertenxbrainContent(root: string): boolean {
+  const rel = relative(canonical(tenxbrainPath('content')), canonical(root));
   return rel !== '' && !relativeEscapesRoot(rel);
 }
 
@@ -59,7 +59,7 @@ async function ownedByContentReceipt(engine: BrainEngine, sourceId: string, root
 }
 
 /**
- * The gbrain-owned, non-Git content directory this sync would run against, or
+ * The tenxbrain-owned, non-Git content directory this sync would run against, or
  * null when sync applies (a Git checkout, a user directory, or no root). The
  * root resolves exactly as performSync does (`repoPath`, else the source's
  * anchor). Best-effort: a probe failure means "applies", never a refusal.
@@ -69,7 +69,7 @@ export async function syncContentDirectory(engine: BrainEngine, opts: { sourceId
     const root = opts.repoPath || await readSyncAnchor(engine, opts.sourceId, 'repo_path');
     if (!root || !existsSync(root) || existsSync(join(root, '.git'))) return null;
     const sourceId = opts.sourceId ?? 'default';
-    const ownedBy = underGbrainContent(root) ? 'content_root' : await ownedByContentReceipt(engine, sourceId, root) ? 'receipt' : null;
+    const ownedBy = undertenxbrainContent(root) ? 'content_root' : await ownedByContentReceipt(engine, sourceId, root) ? 'receipt' : null;
     if (!ownedBy) return null;
     const keyless = await isKeylessEmbedding(engine);
     return { sourceId, root, keyless, ownedBy };
@@ -84,58 +84,58 @@ export function syncNotApplicableError(dir: SyncContentDirectory, opts?: { dryRu
   const fix = opts?.dryRun
     ? readOnlySourcesFix('Lists registered sources without changing anything (dry-run refuses write fixes).')
     : {
-      argv: ['gbrain', 'import', '<dir>', ...(keyless ? ['--no-embed'] : []), '--source', dir.sourceId],
-      inputs: [{ name: 'dir', how: 'The directory of markdown files the user wants in this brain (not the gbrain-owned content directory itself).' }],
+      argv: ['tenxbrain', 'import', '<dir>', ...(keyless ? ['--no-embed'] : []), '--source', dir.sourceId],
+      inputs: [{ name: 'dir', how: 'The directory of markdown files the user wants in this brain (not the tenxbrain-owned content directory itself).' }],
       consent: [], actor: 'agent' as const, requires_exclusive: true,
       why: `Import reads a directory of markdown files into source "${dir.sourceId}" without Git; pages and facts already in the brain are kept.`,
-      verify: { argv: ['gbrain', 'sources', 'status', dir.sourceId] },
+      verify: { argv: ['tenxbrain', 'sources', 'status', dir.sourceId] },
     };
   return opError('sync_not_applicable',
-    `Sync does not apply to source "${dir.sourceId}": ${dir.root} is a gbrain-owned content directory, not a Git checkout.`,
+    `Sync does not apply to source "${dir.sourceId}": ${dir.root} is a tenxbrain-owned content directory, not a Git checkout.`,
     `To add markdown files to this brain, import the directory that holds them. To sync this content directory from Git instead, ask the user first; if they agree, initialize Git in ${dir.root} and commit, and sync applies from then on.`,
     {
       reason: 'content_directory',
-      why: 'gbrain created this directory for content it manages itself (skills, owned pages); memory lives in the database, so there are no Git commits to sync. gbrain never initializes Git on its own.',
+      why: 'tenxbrain created this directory for content it manages itself (skills, owned pages); memory lives in the database, so there are no Git commits to sync. tenxbrain never initializes Git on its own.',
       fix,
     });
 }
 
 /**
  * #7630: the `sync_anchor_relative` refusal. A stored anchor (`sources.local_path` or `sync.repo_path`) that is a
- * relative path such as "." names whatever directory gbrain happens to run from, so it cannot say which folder is the
+ * relative path such as "." names whatever directory tenxbrain happens to run from, so it cannot say which folder is the
  * brain: from an unrelated folder, sync would treat that folder as the brain repo (Git init, a baseline commit of
  * everything in it, an import of its markdown). Refused before any Git probe, cost estimate or import.
  */
 export function syncAnchorRelativeError(sourceId: string | undefined, anchor: string): OperationError {
   const foreign = isForeignAbsolutePath(anchor);
   const why = foreign
-    ? `The path is absolute only on another operating system (another host sharing this brain may have set it); on this host it would name a folder inside whatever directory gbrain runs from, so sync cannot use it here. Nothing was changed.`
-    : `A relative path names whatever directory gbrain runs from, not a fixed folder, so it cannot prove which folder is the brain; syncing it from an unrelated folder would Git-initialize that folder, commit everything in it and import its markdown. Nothing was changed.`;
+    ? `The path is absolute only on another operating system (another host sharing this brain may have set it); on this host it would name a folder inside whatever directory tenxbrain runs from, so sync cannot use it here. Nothing was changed.`
+    : `A relative path names whatever directory tenxbrain runs from, not a fixed folder, so it cannot prove which folder is the brain; syncing it from an unrelated folder would Git-initialize that folder, commit everything in it and import its markdown. Nothing was changed.`;
   if (!sourceId) {
     const named = foreign ? `sync.repo_path is "${anchor}", which is not an absolute path on this host` : `sync.repo_path is the relative path "${anchor}"`;
     return opError('sync_anchor_relative', `Sync refused: ${named}.`,
-      'Ask the user which directory holds the brain repo, then set it as an absolute path: gbrain config set sync.repo_path <absolute-directory>.',
-      { why, fix: { argv: ['gbrain', 'config', 'set', 'sync.repo_path', '<dir>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
+      'Ask the user which directory holds the brain repo, then set it as an absolute path: tenxbrain config set sync.repo_path <absolute-directory>.',
+      { why, fix: { argv: ['tenxbrain', 'config', 'set', 'sync.repo_path', '<dir>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
         inputs: [{ name: 'dir', how: 'The absolute path of the brain repo, from the user; never the current directory by default.' }],
-        user_message: `gbrain's brain repo setting (${named}), so sync cannot tell which folder is the brain. Which directory holds your brain repo?`,
-        why: 'Points sync.repo_path at an absolute directory; no file or page changes.', verify: { argv: ['gbrain', 'config', 'get', 'sync.repo_path'] } } });
+        user_message: `tenxbrain's brain repo setting (${named}), so sync cannot tell which folder is the brain. Which directory holds your brain repo?`,
+        why: 'Points sync.repo_path at an absolute directory; no file or page changes.', verify: { argv: ['tenxbrain', 'config', 'get', 'sync.repo_path'] } } });
   }
   if (foreign) {
     return opError('sync_anchor_relative', `Sync refused: source "${sourceId}" has the local_path "${anchor}", which is not an absolute path on this host.`,
-      `Ask the user which directory on this host holds this source's files and run gbrain sources set-path ${sourceId} <absolute-directory>.`,
-      { why, fix: { argv: ['gbrain', 'sources', 'set-path', sourceId, '<dir>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
+      `Ask the user which directory on this host holds this source's files and run tenxbrain sources set-path ${sourceId} <absolute-directory>.`,
+      { why, fix: { argv: ['tenxbrain', 'sources', 'set-path', sourceId, '<dir>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
         inputs: [{ name: 'dir', how: "The absolute path on this host of the directory that holds this source's files, from the user; never the current directory by default." }],
-        user_message: `Source "${sourceId}" has "${anchor}" as its directory, which is not an absolute path on this host, so sync refused. Which directory on this host holds its files? I'll point the source there (gbrain sources set-path ${sourceId} <absolute-directory>).`,
+        user_message: `Source "${sourceId}" has "${anchor}" as its directory, which is not an absolute path on this host, so sync refused. Which directory on this host holds its files? I'll point the source there (tenxbrain sources set-path ${sourceId} <absolute-directory>).`,
         why: 'Points the source at an absolute directory on this host; it only updates the pointer, no file or page changes.',
-        verify: { argv: ['gbrain', 'sources', 'status', sourceId, '--json'] } } });
+        verify: { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'] } } });
   }
   return opError('sync_anchor_relative', `Sync refused: source "${sourceId}" has the relative local_path "${anchor}".`,
-    `Ask the user which directory holds this source's files and run gbrain sources set-path ${sourceId} <absolute-directory>, or clear the pointer with gbrain sources set-path ${sourceId} --clear.`,
-    { why, fix: { argv: ['gbrain', 'sources', 'set-path', sourceId, '<dir>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
+    `Ask the user which directory holds this source's files and run tenxbrain sources set-path ${sourceId} <absolute-directory>, or clear the pointer with tenxbrain sources set-path ${sourceId} --clear.`,
+    { why, fix: { argv: ['tenxbrain', 'sources', 'set-path', sourceId, '<dir>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
       inputs: [{ name: 'dir', how: "The absolute path of the directory that holds this source's files, from the user; never the current directory by default." }],
-      user_message: `Source "${sourceId}" has the relative path "${anchor}" as its directory, so sync cannot tell which folder it belongs to and refused. Which directory holds its files? I'll point the source there (gbrain sources set-path ${sourceId} <absolute-directory>). If it has no directory, I can clear the pointer instead (gbrain sources set-path ${sourceId} --clear).`,
+      user_message: `Source "${sourceId}" has the relative path "${anchor}" as its directory, so sync cannot tell which folder it belongs to and refused. Which directory holds its files? I'll point the source there (tenxbrain sources set-path ${sourceId} <absolute-directory>). If it has no directory, I can clear the pointer instead (tenxbrain sources set-path ${sourceId} --clear).`,
       why: 'Points the source at an absolute directory; it only updates the pointer, no file or page changes. This works on a managed brain too, where --clear refuses a source with a canonical owner.',
-      verify: { argv: ['gbrain', 'sources', 'status', sourceId, '--json'] } } });
+      verify: { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'] } } });
 }
 
 /**
@@ -150,7 +150,7 @@ export async function assertSyncAnchorAbsolute(engine: BrainEngine, opts: { sour
   throw syncAnchorRelativeError(opts.sourceId, anchor);
 }
 
-/** Refuse a sync whose root is a relative stored anchor or a gbrain-owned content directory (no-op when sync applies). */
+/** Refuse a sync whose root is a relative stored anchor or a tenxbrain-owned content directory (no-op when sync applies). */
 export async function assertSyncApplicable(engine: BrainEngine, opts: { sourceId?: string; repoPath?: string; dryRun?: boolean }): Promise<void> {
   await assertSyncAnchorAbsolute(engine, opts);
   const dir = await syncContentDirectory(engine, opts);
@@ -197,7 +197,7 @@ interface ManagedRepoCheckOpts {
 }
 
 const readOnlySourcesFix = (why: string): NonNullable<NonNullable<Parameters<typeof opError>[3]>['fix']> => ({
-  argv: ['gbrain', 'sources', 'list', '--json'],
+  argv: ['tenxbrain', 'sources', 'list', '--json'],
   consent: [],
   actor: 'agent',
   requires_exclusive: false,
@@ -217,7 +217,7 @@ function safeRealpath(path: string | null | undefined): string | null {
 
 function buildRedirectArgv(targetId: string, isGit: boolean, opts: ManagedRepoCheckOpts): string[] {
   return [
-    'gbrain', 'sync',
+    'tenxbrain', 'sync',
     ...(isGit ? ['--no-pull'] : []),
     ...(opts.dryRun ? ['--dry-run'] : []),
     ...(opts.noEmbed ? ['--no-embed'] : []),
@@ -244,43 +244,43 @@ function throwSourceRedirectError(
   throw opError('source_changed', message,
     `Run ${formatArgv(fixArgv)} to sync source "${targetId}".`,
     { fix: { argv: fixArgv, consent: [], actor: 'agent', requires_exclusive: false, why,
-      verify: { argv: ['gbrain', 'sources', 'status', targetId] } } });
+      verify: { argv: ['tenxbrain', 'sources', 'status', targetId] } } });
 }
 
 function resolveValidatedRepoTarget(opts: ManagedRepoCheckOpts): string {
   const resolvedInput = resolve(opts.repoPath!);
   if (!existsSync(resolvedInput)) {
     throw opError('not_found', `Sync path "${opts.repoPath}" does not exist.`,
-      'Check the path, or list registered sources with gbrain sources list --json.',
+      'Check the path, or list registered sources with tenxbrain sources list --json.',
       { fix: readOnlySourcesFix('Lists registered sources and their local paths without changing anything.') });
   }
   const realRepo = realpathSync(resolvedInput);
   if (!statSync(realRepo).isDirectory()) {
     throw opError('invalid_params', `Sync path "${opts.repoPath}" is not a directory.`,
-      'Pass a directory to gbrain sync --repo, or run gbrain import on the file explicitly with --source.',
-      { fix: readOnlySourcesFix('Lists registered sources without changing anything; pass a directory to gbrain sync --repo or run gbrain import explicitly.') });
+      'Pass a directory to tenxbrain sync --repo, or run tenxbrain import on the file explicitly with --source.',
+      { fix: readOnlySourcesFix('Lists registered sources without changing anything; pass a directory to tenxbrain sync --repo or run tenxbrain import explicitly.') });
   }
   if (!opts.srcSubpath) return realRepo;
   const subCandidate = resolve(realRepo, opts.srcSubpath);
   if (relativeEscapesRoot(relative(realRepo, subCandidate))) {
     throw opError('invalid_params', `Sync subpath "${opts.srcSubpath}" escapes sync root "${opts.repoPath}".`,
-      'Pass a subdirectory inside the --repo path, or list registered sources with gbrain sources list --json.',
+      'Pass a subdirectory inside the --repo path, or list registered sources with tenxbrain sources list --json.',
       { fix: readOnlySourcesFix('Lists registered sources and their local paths without changing anything.') });
   }
   if (!existsSync(subCandidate)) {
     throw opError('not_found', `Sync subpath "${subCandidate}" does not exist under "${opts.repoPath}".`,
-      'Check --src-subpath, or list registered sources with gbrain sources list --json.',
+      'Check --src-subpath, or list registered sources with tenxbrain sources list --json.',
       { fix: readOnlySourcesFix('Lists registered sources and their local paths without changing anything.') });
   }
   const realSub = realpathSync(subCandidate);
   if (relativeEscapesRoot(relative(realRepo, realSub))) {
     throw opError('invalid_params', `Sync subpath "${opts.srcSubpath}" resolves outside sync root "${opts.repoPath}".`,
-      'Pass a subdirectory inside the --repo path, or list registered sources with gbrain sources list --json.',
+      'Pass a subdirectory inside the --repo path, or list registered sources with tenxbrain sources list --json.',
       { fix: readOnlySourcesFix('Lists registered sources and their local paths without changing anything.') });
   }
   if (!statSync(realSub).isDirectory()) {
     throw opError('invalid_params', `Sync subpath "${subCandidate}" is not a directory.`,
-      'Pass a directory to --src-subpath, or list registered sources with gbrain sources list --json.',
+      'Pass a directory to --src-subpath, or list registered sources with tenxbrain sources list --json.',
       { fix: readOnlySourcesFix('Lists registered sources and their local paths without changing anything.') });
   }
   return realSub;
@@ -304,46 +304,46 @@ function throwUnregisteredRepoError(
   const blockedImportFix = (opts.dryRun || hasScopeFilters || opts.noExtract || opts.noSchemaPack) ? readOnlySourcesFix(readOnlyReason) : null;
 
   if (ctx.committedGit) {
-    const addArgv = ['gbrain', 'sources', 'add', suggestedId, '--path', checkPath];
-    const importArgv = ['gbrain', 'import', checkPath, ...(ctx.keyless ? ['--no-embed'] : []), ...(opts.explicitSource ? ['--source', sourceId] : [])];
+    const addArgv = ['tenxbrain', 'sources', 'add', suggestedId, '--path', checkPath];
+    const importArgv = ['tenxbrain', 'import', checkPath, ...(ctx.keyless ? ['--no-embed'] : []), ...(opts.explicitSource ? ['--source', sourceId] : [])];
     throw opError('sync_not_applicable',
       `Sync does not apply to ${checkPath}: it is not a registered source on this managed brain.`,
-      `Register it as a source first with ${formatArgv(addArgv)}, then run ${formatArgv(['gbrain', 'sync', '--repo', checkPath])} (or gbrain sync --source ${suggestedId}). For a one-shot import without registering a source, run ${formatArgv(importArgv)}.`,
+      `Register it as a source first with ${formatArgv(addArgv)}, then run ${formatArgv(['tenxbrain', 'sync', '--repo', checkPath])} (or tenxbrain sync --source ${suggestedId}). For a one-shot import without registering a source, run ${formatArgv(importArgv)}.`,
       {
         reason: 'unregistered_repo',
-        why: 'On a managed brain, gbrain sync only syncs registered sources; --repo selects an already-registered source by its checkout path rather than syncing an arbitrary directory.',
+        why: 'On a managed brain, tenxbrain sync only syncs registered sources; --repo selects an already-registered source by its checkout path rather than syncing an arbitrary directory.',
         fix: blockedAddFix ?? {
           argv: addArgv,
           ...(idInputs ? { inputs: idInputs } : {}),
           consent: [],
           actor: 'agent',
           requires_exclusive: false,
-          why: `Registers ${checkPath} as source "${suggestedId}" on this managed brain so gbrain sync --repo and gbrain sync --source ${suggestedId} can sync it.`,
-          verify: { argv: ['gbrain', 'sources', 'list', '--json'] },
+          why: `Registers ${checkPath} as source "${suggestedId}" on this managed brain so tenxbrain sync --repo and tenxbrain sync --source ${suggestedId} can sync it.`,
+          verify: { argv: ['tenxbrain', 'sources', 'list', '--json'] },
         },
       });
   }
 
-  const addArgv = ['gbrain', 'sources', 'add', suggestedId, '--path', checkPath];
-  const importArgv = ['gbrain', 'import', checkPath, ...(ctx.keyless ? ['--no-embed'] : []), '--source', sourceId];
+  const addArgv = ['tenxbrain', 'sources', 'add', suggestedId, '--path', checkPath];
+  const importArgv = ['tenxbrain', 'import', checkPath, ...(ctx.keyless ? ['--no-embed'] : []), '--source', sourceId];
   const kindDesc = ctx.inGit ? 'a Git repository with no commits and is' : 'a plain directory and is';
   if (ctx.useImportFix) {
     const altHint = ctx.inGit
       ? `or make an initial commit and register it with ${formatArgv(addArgv)}`
-      : `or register it as a recurring source with ${formatArgv(addArgv)} and then run ${formatArgv(['gbrain', 'sync', '--repo', checkPath])}`;
+      : `or register it as a recurring source with ${formatArgv(addArgv)} and then run ${formatArgv(['tenxbrain', 'sync', '--repo', checkPath])}`;
     throw opError('sync_not_applicable',
       `Sync does not apply to ${checkPath}: it is ${kindDesc} not a registered source on this managed brain.`,
       `Import its markdown files into source "${sourceId}" with ${formatArgv(importArgv)}, ${altHint}.`,
       {
         reason: 'unregistered_repo',
-        why: 'On a managed brain, gbrain sync only syncs registered sources; folders without committed Git history are imported directly with gbrain import (or registered after an initial commit).',
+        why: 'On a managed brain, tenxbrain sync only syncs registered sources; folders without committed Git history are imported directly with tenxbrain import (or registered after an initial commit).',
         fix: blockedImportFix ?? {
           argv: importArgv,
           consent: [],
           actor: 'agent',
           requires_exclusive: true,
           why: `Imports markdown files from ${checkPath} into source "${sourceId}" without Git.`,
-          verify: { argv: ['gbrain', 'sources', 'status', sourceId] },
+          verify: { argv: ['tenxbrain', 'sources', 'status', sourceId] },
         },
       });
   }
@@ -354,23 +354,23 @@ function throwUnregisteredRepoError(
       {
         reason: 'unregistered_repo',
         why: 'On a managed brain, managed Git sync requires a registered checkout with at least one commit; registering an unborn Git repository with --force cannot run Git sync until it has a commit.',
-        fix: readOnlySourcesFix('Lists registered sources without changing anything (make an initial commit before registering a Git source, or run gbrain import explicitly).'),
+        fix: readOnlySourcesFix('Lists registered sources without changing anything (make an initial commit before registering a Git source, or run tenxbrain import explicitly).'),
       });
   }
   throw opError('sync_not_applicable',
     `Sync does not apply to ${checkPath}: it is ${kindDesc} not a registered source on this managed brain.`,
-    `Register it as a source first with ${formatArgv(addArgv)}, then run ${formatArgv(['gbrain', 'sync', '--repo', checkPath])} (or gbrain sync --source ${suggestedId}).`,
+    `Register it as a source first with ${formatArgv(addArgv)}, then run ${formatArgv(['tenxbrain', 'sync', '--repo', checkPath])} (or tenxbrain sync --source ${suggestedId}).`,
     {
       reason: 'unregistered_repo',
-      why: 'On a managed brain, gbrain sync only syncs registered sources; --repo selects an already-registered source by its checkout path rather than syncing an arbitrary directory.',
+      why: 'On a managed brain, tenxbrain sync only syncs registered sources; --repo selects an already-registered source by its checkout path rather than syncing an arbitrary directory.',
       fix: blockedAddFix ?? {
         argv: addArgv,
         ...(idInputs ? { inputs: idInputs } : {}),
         consent: [],
         actor: 'agent',
         requires_exclusive: false,
-        why: `Registers ${checkPath} as source "${suggestedId}" on this managed brain so gbrain sync --repo and gbrain sync --source ${suggestedId} can sync it.`,
-        verify: { argv: ['gbrain', 'sources', 'list', '--json'] },
+        why: `Registers ${checkPath} as source "${suggestedId}" on this managed brain so tenxbrain sync --repo and tenxbrain sync --source ${suggestedId} can sync it.`,
+        verify: { argv: ['tenxbrain', 'sources', 'list', '--json'] },
       },
     });
 }
@@ -459,7 +459,7 @@ export async function assertManagedRepoPathApplicable(
       ...(opts.noExtract ? ['--no-extract'] : []),
       ...(opts.noSchemaPack ? ['--no-schema-pack'] : []),
     ];
-    const exampleOne = formatArgv(['gbrain', 'sync', ...flags, '--source', ids[0]!]);
+    const exampleOne = formatArgv(['tenxbrain', 'sync', ...flags, '--source', ids[0]!]);
     throw opError('source_changed',
       `Sync path ${checkPath} encloses multiple registered sources (${ids.join(', ')}).`,
       `Pick one of the enclosed sources (for example ${exampleOne}; enclosed: ${ids.join(', ')}).`,
@@ -481,7 +481,7 @@ export async function assertManagedRepoPathApplicable(
     if (archivedOwner) {
       throw opError('source_changed',
         `Sync path ${checkPath} belongs to archived source "${archivedOwner.source.id}".`,
-        `Restore source "${archivedOwner.source.id}" with gbrain sources restore ${archivedOwner.source.id} before syncing it, or list sources with gbrain sources list --json.`,
+        `Restore source "${archivedOwner.source.id}" with tenxbrain sources restore ${archivedOwner.source.id} before syncing it, or list sources with tenxbrain sources list --json.`,
         { fix: readOnlySourcesFix(`Lists registered sources without changing anything (source "${archivedOwner.source.id}" is archived, so no import or registration fix is auto-run).`) });
     }
     const archivedChildren = archivedEntries.filter(entry => entry.root.startsWith(prefix));
@@ -489,15 +489,15 @@ export async function assertManagedRepoPathApplicable(
       const ids = archivedChildren.map(e => e.source.id).sort();
       throw opError('source_changed',
         `Sync path ${checkPath} encloses archived source(s) (${ids.join(', ')}).`,
-        `Sync or import an active source path outside the archived directory, or restore an archived source explicitly with gbrain sources restore.`,
+        `Sync or import an active source path outside the archived directory, or restore an archived source explicitly with tenxbrain sources restore.`,
         { fix: readOnlySourcesFix('Lists registered sources without changing anything (the requested directory encloses an archived source, so no import or registration fix is auto-run).') });
     }
     const dotSource = readDotfileWalk(checkPath);
     if (dotSource && archivedSources.some(s => s.id === dotSource)) {
       throw opError('source_changed',
-        `Sync path ${checkPath} is marked by .gbrain-source for archived source "${dotSource}".`,
-        `Restore source "${dotSource}" with gbrain sources restore ${dotSource} before syncing it, or update .gbrain-source.`,
-        { fix: readOnlySourcesFix(`Lists registered sources without changing anything (.gbrain-source targets archived source "${dotSource}", so no import or registration fix is auto-run).`) });
+        `Sync path ${checkPath} is marked by .tenxbrain-source for archived source "${dotSource}".`,
+        `Restore source "${dotSource}" with tenxbrain sources restore ${dotSource} before syncing it, or update .tenxbrain-source.`,
+        { fix: readOnlySourcesFix(`Lists registered sources without changing anything (.tenxbrain-source targets archived source "${dotSource}", so no import or registration fix is auto-run).`) });
     }
   }
 

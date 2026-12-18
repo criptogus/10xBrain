@@ -2,7 +2,7 @@
  * #6803 part 6: the extraction nudge matches doctor and names the command that finishes.
  *
  * Protects: doctor's links_extraction_lag and the end-of-sync nudge share one predicate (attendance-blocked pages
- * excluded) and one threshold; the warn carries a default fix (plain \`gbrain extract --stale\`) plus both routes with an
+ * excluded) and one threshold; the warn carries a default fix (plain \`tenxbrain extract --stale\`) plus both routes with an
  * estimate, and a fix expected to outlast an agent tool call renders tell_user_to_run; extract's routing flag is
  * --source-id, so rendered fixes never pin \`--source <id>\` (extract's fs|db mode selector); \`extract --stale --source <id>\`
  * refuses with invalid_params instead of running brain-wide; \`--source db\` is ambiguous when a source is named db;
@@ -86,11 +86,11 @@ for (const backend of testBackends()) {
       await seed(120);
       const check = await checkLinksExtractionLag(engine);
       expect(check.status).toBe('warn');
-      expect(check.message).toContain('gbrain extract --stale');
-      expect(check.message).toContain('gbrain extract --stale --catch-up');
+      expect(check.message).toContain('tenxbrain extract --stale');
+      expect(check.message).toContain('tenxbrain extract --stale --catch-up');
       const fix = renderAction(check.fix as Action, cli({ brain: 'teambrain' }));
-      expect(fix.argv).toEqual(['gbrain', 'extract', '--stale', '--brain', 'teambrain']);
-      expect(fix.verify?.argv).toEqual(['gbrain', 'extract', '--stale', '--dry-run', '--json', '--brain', 'teambrain']);
+      expect(fix.argv).toEqual(['tenxbrain', 'extract', '--stale', '--brain', 'teambrain']);
+      expect(fix.verify?.argv).toEqual(['tenxbrain', 'extract', '--stale', '--dry-run', '--json', '--brain', 'teambrain']);
       expect(fix.next).toBe('run');
       const routes = (check.details as { routes: Array<{ id: string; argv: string[]; label: string }> }).routes;
       expect(routes.map(r => r.id)).toEqual(['plain', 'catch_up']);
@@ -99,8 +99,8 @@ for (const backend of testBackends()) {
 
       const nudge = await captured(() => maybeExtractionNudge(engine, 'default'));
       expect(nudge.stderr).toContain('120 page(s) have un-extracted edges');
-      expect(nudge.stderr).toContain('gbrain extract --stale --source-id default');
-      expect(nudge.stderr).toContain('gbrain extract --stale --catch-up --source-id default');
+      expect(nudge.stderr).toContain('tenxbrain extract --stale --source-id default');
+      expect(nudge.stderr).toContain('tenxbrain extract --stale --catch-up --source-id default');
       expect(nudge.stderr).toContain('each run resumes where the last stopped');
       expect(nudge.stderr).not.toMatch(/--source default/);
     });
@@ -122,15 +122,15 @@ for (const backend of testBackends()) {
       const check = await checkLinksExtractionLag(engine, { sourceId: 'wiki' });
       expect(check.status).toBe('warn');
       const fix = renderAction(check.fix as Action, cli(teambrain));
-      expect(fix.argv).toEqual(['gbrain', 'extract', '--stale', '--source-id', 'wiki', '--brain', 'teambrain']);
-      expect(fix.verify?.argv).toEqual(['gbrain', 'extract', '--stale', '--dry-run', '--json', '--source-id', 'wiki', '--brain', 'teambrain']);
+      expect(fix.argv).toEqual(['tenxbrain', 'extract', '--stale', '--source-id', 'wiki', '--brain', 'teambrain']);
+      expect(fix.verify?.argv).toEqual(['tenxbrain', 'extract', '--stale', '--dry-run', '--json', '--source-id', 'wiki', '--brain', 'teambrain']);
     });
 
     test('extract --stale --source <id> refuses with invalid_params naming --source-id instead of running brain-wide', async () => {
       await seed(3);
       const run = await captured(() => runExtract(engine, ['--stale', '--source', 'wiki', '--json']));
       expect((run.error as { code?: string })?.code).toBe('invalid_params');
-      expect((run.error as { fix?: Action }).fix?.argv).toEqual(['gbrain', 'extract', '--stale', '--source-id', 'wiki', '--json']);
+      expect((run.error as { fix?: Action }).fix?.argv).toEqual(['tenxbrain', 'extract', '--stale', '--source-id', 'wiki', '--json']);
       expect(Number((await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM pages WHERE links_extracted_at IS NOT NULL'))[0]!.n)).toBe(0);
     });
 
@@ -142,7 +142,7 @@ for (const backend of testBackends()) {
       const ambiguous = await captured(() => runExtract(engine, ['--stale', '--source', 'db', '--dry-run', '--json']));
       expect((ambiguous.error as { code?: string })?.code).toBe('invalid_params');
       expect((ambiguous.error as Error).message).toContain('ambiguous');
-      expect((ambiguous.error as { fix?: Action }).fix?.argv).toEqual(['gbrain', 'extract', '--stale', '--source-id', 'db', '--dry-run', '--json']);
+      expect((ambiguous.error as { fix?: Action }).fix?.argv).toEqual(['tenxbrain', 'extract', '--stale', '--source-id', 'db', '--dry-run', '--json']);
     });
 
     test('extract --stale dry-run and completion JSON split actionable, attendance_blocked and mention_due', async () => {
@@ -164,10 +164,10 @@ for (const backend of testBackends()) {
 
 describe('#6803 routing and reporting (engine-free)', () => {
   test('extract routes --source-id: a brain-wide fix gets --source-id, a --source mode selector does not block it, --source is never pinned', () => {
-    expect(pinRouting(['gbrain', 'extract', '--stale'], teambrain)).toEqual(['gbrain', 'extract', '--stale', '--brain', 'teambrain', '--source-id', 'wiki']);
-    expect(pinRouting(['gbrain', 'extract', 'links', '--source', 'db'], teambrain)).toEqual(['gbrain', 'extract', 'links', '--source', 'db', '--brain', 'teambrain', '--source-id', 'wiki']);
-    expect(pinRouting(['gbrain', 'extract', '--stale', '--source-id', 'other'], teambrain)).toEqual(['gbrain', 'extract', '--stale', '--source-id', 'other', '--brain', 'teambrain']);
-    expect(pinRouting(['gbrain', 'sync', '--no-pull'], teambrain)).toEqual(['gbrain', 'sync', '--no-pull', '--brain', 'teambrain', '--source', 'wiki']);
+    expect(pinRouting(['tenxbrain', 'extract', '--stale'], teambrain)).toEqual(['tenxbrain', 'extract', '--stale', '--brain', 'teambrain', '--source-id', 'wiki']);
+    expect(pinRouting(['tenxbrain', 'extract', 'links', '--source', 'db'], teambrain)).toEqual(['tenxbrain', 'extract', 'links', '--source', 'db', '--brain', 'teambrain', '--source-id', 'wiki']);
+    expect(pinRouting(['tenxbrain', 'extract', '--stale', '--source-id', 'other'], teambrain)).toEqual(['tenxbrain', 'extract', '--stale', '--source-id', 'other', '--brain', 'teambrain']);
+    expect(pinRouting(['tenxbrain', 'sync', '--no-pull'], teambrain)).toEqual(['tenxbrain', 'sync', '--no-pull', '--brain', 'teambrain', '--source', 'wiki']);
   });
 
   test("the per-source sync line counts this sync's underived imports, not the source's whole stale backlog", () => {
@@ -180,13 +180,13 @@ describe('#6803 routing and reporting (engine-free)', () => {
   });
 
   test('real CLI: extract --stale --source <id> exits 2 invalid_params with the --source-id command, before any brain opens', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-6803-extract-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6803-extract-'));
     try {
       const run = await runCli(['extract', '--stale', '--source', 'wiki', '--json'], { home });
       expect(run.exitCode, run.stderr).toBe(2);
       const env = JSON.parse(run.stdout);
       expect(env.code).toBe('invalid_params');
-      expect(env.fix.argv.slice(0, 5)).toEqual(['gbrain', 'extract', '--stale', '--source-id', 'wiki']);
+      expect(env.fix.argv.slice(0, 5)).toEqual(['tenxbrain', 'extract', '--stale', '--source-id', 'wiki']);
       const fs = await runCli(['extract', '--stale', '--source', 'fs', '--json'], { home });
       expect(fs.exitCode, fs.stderr).toBe(2);
       expect(JSON.parse(fs.stdout).code).toBe('invalid_params');

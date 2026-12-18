@@ -37,9 +37,9 @@ async function withSource(databaseUrl: string | undefined, run: (b: {
   body(slug?: string): Promise<string>; versions(body: string): Promise<number>;
   sync(engine?: BrainEngine): ReturnType<typeof runGoogleSync>;
 }) => Promise<void>) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-d16-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-d16-'));
   try {
-    await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
+    await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -99,7 +99,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         }
         const hold = readGoogleState(b.root).item_holds as { items: Record<string, { code: string; state: string; message: string }> };
         expect(hold.items['contact:people/c1']).toMatchObject({ code: 'file_database_drift', state: 'held' });
-        expect(hold.items['contact:people/c1']!.message).toContain(`gbrain sync --source ${SOURCE}`);
+        expect(hold.items['contact:people/c1']!.message).toContain(`tenxbrain sync --source ${SOURCE}`);
         expect(await b.body(GOOD)).toContain('Upstream 1');
         expectOthersUnchanged(before, await snapshotItems(b.engine, SOURCE), { expectProgress: [GOOD] });
       });
@@ -200,7 +200,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
     for (const divergent of [false, true]) {
       test(`declared db_only prefix: ${divergent ? 'divergent' : 'agreeing'} file stays exact and absent sibling stays absent`, async () => {
         await withSource(databaseUrl, async b => {
-          writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - people/\n');
+          writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - people/\n');
           const file = b.file() + (divergent ? EDIT : '');
           writeFileSync(b.path, file);
           const old = await b.body();

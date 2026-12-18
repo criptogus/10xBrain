@@ -1,11 +1,11 @@
 /**
- * `gbrain repair timeline-comments` (#6184): clean timeline rows the
+ * `tenxbrain repair timeline-comments` (#6184): clean timeline rows the
  * inline-citation parser filed from adjacent HTML comments (a section's
  * `<!-- AUTO:... END -->` marker, a materialized-row marker) and the
  * materialized bullets that wrote those comments back into the page.
  *
  * Per page, one revision-bound `put_page` drops every materialized bullet whose
- * line carries comment markup (gbrain wrote it; the user's own bullets are
+ * line carries comment markup (tenxbrain wrote it; the user's own bullets are
  * left alone), then one coordinated transaction under the page lock fixes the
  * rows still carrying markup: a row whose summary is only markup is deleted, a
  * row with markup around real text is rewritten to the stripped text (or
@@ -81,7 +81,7 @@ export const timelineCommentsRepair: RepairHandler = {
     const segmented = [...new Map(all.filter(row => row.body_storage === 'segmented').map(row => [row.page_id, `${row.source_id}:${row.slug}`])).values()];
     const pages = await engine.executeRaw<{ id: number; source_id: string; slug: string; compiled_truth: string; timeline: string | null }>(
       `SELECT id, source_id, slug, compiled_truth, timeline FROM pages WHERE source_id=ANY($1::text[]) AND deleted_at IS NULL AND id>$2
-         AND (compiled_truth LIKE '%gbrain:materialized%' OR timeline LIKE '%gbrain:materialized%') ORDER BY id`, [scope.source_ids, after?.id ?? 0]);
+         AND (compiled_truth LIKE '%tenxbrain:materialized%' OR timeline LIKE '%tenxbrain:materialized%') ORDER BY id`, [scope.source_ids, after?.id ?? 0]);
     const bullets = new Map(pages.map(p => [p.id, p] as const));
     const byPage = new Map<number, { id: number; source_id: string; slug: string; rows: MarkupRow[]; bullets: boolean; chars: number }>();
     for (const page of pages) {

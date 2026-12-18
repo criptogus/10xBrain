@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function tree(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-engine-sql-ratchet-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-sql-ratchet-'));
   dirs.push(root);
   for (const [rel, body] of Object.entries({ [BASELINE]: '# baseline\n', ...files })) {
     mkdirSync(join(root, rel, '..'), { recursive: true });
@@ -29,7 +29,7 @@ function tree(files: Record<string, string>): string {
 }
 
 function run(root: string, args: string[] = []) {
-  const r = spawnSync('bun', [GUARD, ...args], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: root } });
+  const r = spawnSync('bun', [GUARD, ...args], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: root } });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 

@@ -37,35 +37,35 @@ const SLUG = 'notes/upgrade-probe';
 const TITLE = 'Upgrade probe';
 const BODY = 'Written by the previous release.';
 
-/** The keyless config file the previous release's init writes (gbrain init --pglite --no-embedding), database fields aside. */
+/** The keyless config file the previous release's init writes (tenxbrain init --pglite --no-embedding), database fields aside. */
 export const PREVIOUS_RELEASE_KEYLESS_CONFIG = {
   embedding_disabled: true,
-  schema_pack: 'gbrain-base-v2',
+  schema_pack: 'tenxbrain-base-v2',
   mcp: { publish_skills: true },
   self_upgrade: { mode: 'notify', mode_prompted: true },
   protocol_installed_at: '2026-10-31T00:00:00.000Z',
 };
 
-/** Frozen golden: what gbrain config show resolves for that brain and config (a database URL prints with its credentials redacted). */
+/** Frozen golden: what tenxbrain config show resolves for that brain and config (a database URL prints with its credentials redacted). */
 export function expectedConfigShow(engine: UpgradeEngine): string[] {
   return [
-    'GBrain config:',
+    'TenxBrain config:',
     '  engine: ' + engine,
     engine === 'pglite' ? '  database_path: <BRAIN>' : '  database_url: <BRAIN, credentials redacted>',
     '  embedding_disabled: true    (effective value (file: true, db: unset); either plane\'s true turns embedding off)',
-    '  schema_pack: gbrain-base-v2    (file plane (~/.gbrain/config.json); the tier gbrain schema active resolves)',
+    '  schema_pack: tenxbrain-base-v2    (file plane (~/.tenxbrain/config.json); the tier tenxbrain schema active resolves)',
     '  mcp: {"publish_skills":true}',
     '  self_upgrade: {"mode":"notify","mode_prompted":true}',
     '  protocol_installed_at: 2026-10-31T00:00:00.000Z',
   ];
 }
 
-/** Frozen golden: the default source as gbrain sources list --json reports it. */
+/** Frozen golden: the default source as tenxbrain sources list --json reports it. */
 export function expectedDefaultSource(shape: BrainShape): Record<string, unknown> {
   return {
     id: 'default',
     name: 'default',
-    local_path: shape === 'no-root' ? null : shape === 'repo' ? '<HOME>/repo' : '<HOME>/.gbrain/content/default',
+    local_path: shape === 'no-root' ? null : shape === 'repo' ? '<HOME>/repo' : '<HOME>/.tenxbrain/content/default',
     federated: true,
     mirror_read_only: false,
     strategy: null,
@@ -100,8 +100,8 @@ function git(cwd: string, args: string[]): void {
 }
 
 export async function previousReleaseBrain(engine: UpgradeEngine, shape: BrainShape, opts: { databaseUrl?: string; loadSql?: (sql: string) => Promise<void> } = {}): Promise<PreviousReleaseBrain> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-' + shape + '-'));
-  const dir = join(home, '.gbrain');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-' + shape + '-'));
+  const dir = join(home, '.tenxbrain');
   mkdirSync(dir, { recursive: true });
   const markdown = '---\ntype: concept\ntitle: ' + TITLE + '\n---\n' + BODY + '\n';
   let localPath: string | null = null;

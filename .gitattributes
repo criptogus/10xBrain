@@ -23,7 +23,7 @@
 # blank skill descriptions, a fixer inserting its banner above the
 # frontmatter instead of below it, resolver trigger extraction dropping
 # entries, and a generated-doc freshness check reporting every line as
-# drifted. The parsers stay CR-tolerant on their own merits (gbrain reads
+# drifted. The parsers stay CR-tolerant on their own merits (10xbrain reads
 # Markdown it does not own), but pinning this repo's own .md checkout to LF
 # removes the whole class for anyone working here.
 *.md text eol=lf
@@ -47,4 +47,4 @@ src/core/schema-migrations/registry.generated.ts linguist-generated=true
 
 # Slim standalone OpenClaw context-engine bundle: regenerate (bun run build:openclaw-plugin),
 # never auto-merge minified identifiers across concurrent branches.
-plugins/gbrain-context-engine/index.js -merge linguist-generated=true
+plugins/10xbrain-context-engine/index.js -merge linguist-generated=true

@@ -1,20 +1,20 @@
 /**
- * gbrain policy: the owner's agent policy (decision F1). Every write is owner-confirmed: a
+ * tenxbrain policy: the owner's agent policy (decision F1). Every write is owner-confirmed: a
  * terminal prompt in a process with no agent marker, or the owner session. Reads mirror the
  * policy_check and agent_policy ops.
  *
- *   gbrain policy init [--preset <name>] [--scope owner|company]
- *   gbrain policy show [--check] [--scope owner|company] [--json]
- *   gbrain policy allow|ask|deny <verb> [--amount 60 --currency USD | --amount 60USD] [--merchant <m>] [--to self|household|known|new] [--window per_action|day|week|month] [--id <rule-id>] [--note <text>] [--scope owner|company]
- *   gbrain policy edit [--scope owner|company]
- *   gbrain policy accept <revision> [--scope owner|company]
- *   gbrain policy check <verb> [--amount 60 --currency USD] [--merchant <m>] [--to <class>] [--json]
- *   gbrain policy presets [--json]
- *   gbrain policy status [--json]
- *   gbrain policy enforce advisory|enforced|host (on = enforced, off = advisory)
- *   gbrain policy approve <approval_id> [--json]
- *   gbrain policy setup --harness claude-code|codex|openclaw [--preset <name>] [--dry-run] [--gbrain-bin <path>] [--json]
- *   gbrain policy test <tool> [--input <json>] [--harness claude-code|codex|openclaw] [--json]
+ *   tenxbrain policy init [--preset <name>] [--scope owner|company]
+ *   tenxbrain policy show [--check] [--scope owner|company] [--json]
+ *   tenxbrain policy allow|ask|deny <verb> [--amount 60 --currency USD | --amount 60USD] [--merchant <m>] [--to self|household|known|new] [--window per_action|day|week|month] [--id <rule-id>] [--note <text>] [--scope owner|company]
+ *   tenxbrain policy edit [--scope owner|company]
+ *   tenxbrain policy accept <revision> [--scope owner|company]
+ *   tenxbrain policy check <verb> [--amount 60 --currency USD] [--merchant <m>] [--to <class>] [--json]
+ *   tenxbrain policy presets [--json]
+ *   tenxbrain policy status [--json]
+ *   tenxbrain policy enforce advisory|enforced|host (on = enforced, off = advisory)
+ *   tenxbrain policy approve <approval_id> [--json]
+ *   tenxbrain policy setup --harness claude-code|codex|openclaw [--preset <name>] [--dry-run] [--tenxbrain-bin <path>] [--json]
+ *   tenxbrain policy test <tool> [--input <json>] [--harness claude-code|codex|openclaw] [--json]
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,28 +36,28 @@ import { confirmRequiredError, terminalAuthorityProblem } from '../core/policy/a
 
 export function usage(): string {
   return [
-    'Usage: gbrain policy <subcommand>',
+    'Usage: tenxbrain policy <subcommand>',
     '',
     'The agent policy says when an agent may send, spend, delete, sign up, call or publish on your behalf',
-    'outside this brain. Agents check it with policy_check. It is advice until you run gbrain policy enforce enforced;',
-    'then gbrain refuses its own outside actions the policy denies or asks about until you approve that one action.',
+    'outside this brain. Agents check it with policy_check. It is advice until you run tenxbrain policy enforce enforced;',
+    'then tenxbrain refuses its own outside actions the policy denies or asks about until you approve that one action.',
     'Every change asks you, in your own terminal, to type a short code; a preset that only narrows what agents may do applies without one.',
     '',
-    '  init [--preset <name>] [--scope owner|company]       write a preset (default ask-all); gbrain policy presets lists them',
+    '  init [--preset <name>] [--scope owner|company]       write a preset (default ask-all); tenxbrain policy presets lists them',
     '  show [--check] [--scope owner|company] [--json]     the policy agents are served; --check validates the page',
     '  allow|ask|deny <verb> [--amount 60 --currency USD] [--merchant <m>] [--to self|household|known|new]',
     '                [--window per_action|day|week|month] [--id <rule-id>] [--note <text>] [--scope owner|company]',
-    '                                                       add or replace one rule, e.g. gbrain policy allow spend --amount 25 --currency USD',
+    '                                                       add or replace one rule, e.g. tenxbrain policy allow spend --amount 25 --currency USD',
     '  edit [--scope owner|company]                         edit the rules table in $EDITOR (needs a terminal)',
-    '  accept <revision> [--scope owner|company]            approve a revision changed outside gbrain, after reviewing it',
+    '  accept <revision> [--scope owner|company]            approve a revision changed outside tenxbrain, after reviewing it',
     '  check <verb> [--amount 60 --currency USD] [--merchant <m>] [--to <class>] [--json]',
-    '                                                       what policy_check answers, e.g. gbrain policy check send --to new',
+    '                                                       what policy_check answers, e.g. tenxbrain policy check send --to new',
     '  presets [--json]                                     the named presets',
     '  status [--json]                                      the state, the enforcement mode, and when each client last fetched the policy',
-    '  enforce advisory|enforced|host                       advisory (default) answers advice; enforced refuses gbrain\'s own denied or',
+    '  enforce advisory|enforced|host                       advisory (default) answers advice; enforced refuses tenxbrain\'s own denied or',
     '                                                       unapproved outside actions; host leaves your host in charge (on/off: enforced/advisory)',
     '  approve <approval_id> [--json]                       let an agent run the one action a policy_approval_required named, once, within 10 minutes',
-    '  setup --harness claude-code|codex|openclaw [--preset <name>] [--dry-run] [--gbrain-bin <path>] [--json]',
+    '  setup --harness claude-code|codex|openclaw [--preset <name>] [--dry-run] [--tenxbrain-bin <path>] [--json]',
     '                                                       turn enforcement on for one harness: policy, its tool hooks, one code; rerun to finish',
     '  test <tool> [--input <json>] [--harness claude-code|codex|openclaw] [--json]',
     '                                                       what the harness policy hook answers for that tool call, and why',
@@ -102,7 +102,7 @@ export function ruleFromArgs(decision: PolicyDecision, args: string[]): PolicyRu
   const merchant = flag(args, '--merchant');
   const note = flag(args, '--note');
   const unattended = args.includes('--no-approval');
-  if (unattended && decision !== 'allow') throw opError('invalid_params', '--no-approval goes only with gbrain policy allow.', 'Drop --no-approval, or use gbrain policy allow.');
+  if (unattended && decision !== 'allow') throw opError('invalid_params', '--no-approval goes only with tenxbrain policy allow.', 'Drop --no-approval, or use tenxbrain policy allow.');
   const id = flag(args, '--id') ?? [verb, merchant ?? '', to ?? '', limit ? `upto-${limit.amount}${limit.currency}` : '', window && window !== 'per_action' ? `per-${window}` : ''].filter(Boolean).join('-')
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 64).replace(/^-+|-+$/g, '');
   const rule: PolicyRule = { id, verb, decision, ...(to ? { when: to } : {}), ...(limit ? { limit } : {}), ...(window ? { window: window as PolicyWindow } : {}), ...(merchant ? { merchant } : {}), ...(note ? { note } : {}), ...(unattended ? { approval: 'none' as const } : {}) };
@@ -135,9 +135,9 @@ async function lastFetches(engine: BrainEngine): Promise<Array<{ client: string;
 
 async function editRules(engine: BrainEngine, scope: PolicyScope): Promise<PolicyRule[]> {
   const problem = terminalAuthorityProblem();
-  if (problem) throw confirmRequiredError(['gbrain', 'policy', 'edit', ...(scope === 'company' ? ['--scope', 'company'] : [])], problem,
-    'policy edit opens an editor, so it needs your own terminal; from a script or agent, change one rule with gbrain policy allow|ask|deny <verb> instead.');
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-policy-'));
+  if (problem) throw confirmRequiredError(['tenxbrain', 'policy', 'edit', ...(scope === 'company' ? ['--scope', 'company'] : [])], problem,
+    'policy edit opens an editor, so it needs your own terminal; from a script or agent, change one rule with tenxbrain policy allow|ask|deny <verb> instead.');
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-policy-'));
   const file = join(dir, 'policy.md');
   try {
     writeFileSync(file, renderPolicyPage(scope, await startingRules(engine, scope)), { mode: 0o600 });
@@ -147,9 +147,9 @@ async function editRules(engine: BrainEngine, scope: PolicyScope): Promise<Polic
       child.on('error', () => resolve(null));
       child.on('exit', code => resolve(code));
     });
-    if (status !== 0) throw opError('invalid_params', `The editor (${editor}) exited with status ${status ?? 'unknown'}; nothing was changed.`, 'Run gbrain policy edit again, or use gbrain policy allow|ask|deny.');
+    if (status !== 0) throw opError('invalid_params', `The editor (${editor}) exited with status ${status ?? 'unknown'}; nothing was changed.`, 'Run tenxbrain policy edit again, or use tenxbrain policy allow|ask|deny.');
     const parsed = parsePolicyFence(readFileSync(file, 'utf8'));
-    if (!parsed.ok) throw opError('policy_malformed', `The edited policy is malformed at line ${parsed.error.line}, column ${parsed.error.column}: ${parsed.error.message}. Nothing was changed.`, 'Run gbrain policy edit again and fix the table.');
+    if (!parsed.ok) throw opError('policy_malformed', `The edited policy is malformed at line ${parsed.error.line}, column ${parsed.error.column}: ${parsed.error.message}. Nothing was changed.`, 'Run tenxbrain policy edit again and fix the table.');
     return parsed.rules;
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -159,7 +159,7 @@ async function editRules(engine: BrainEngine, scope: PolicyScope): Promise<Polic
 /** After a change the harness hooks read, served.json is published again (policy/served.ts); a failure is named, never fatal. */
 async function republish(engine: BrainEngine): Promise<void> {
   const published = await (await import('../core/policy/served.ts')).tryPublishServedPolicy(engine);
-  if (!published.ok) process.stderr.write(`${published.code}: the harness hooks still read the previous policy (${published.message}). Run gbrain policy show to check it, or start gbrain serve, which publishes it again.\n`);
+  if (!published.ok) process.stderr.write(`${published.code}: the harness hooks still read the previous policy (${published.message}). Run tenxbrain policy show to check it, or start tenxbrain serve, which publishes it again.\n`);
 }
 
 export async function runPolicy(engine: BrainEngine, args: string[]): Promise<void> {
@@ -175,7 +175,7 @@ export async function runPolicy(engine: BrainEngine, args: string[]): Promise<vo
       case 'init': {
         const name = flag(rest, '--preset') ?? DEFAULT_PRESET;
         const preset = findPreset(name);
-        if (!preset) throw opError('invalid_params', `Unknown preset ${name}.`, `Run gbrain policy presets; known: ${POLICY_PRESETS.map(p => p.name).join(', ')}.`);
+        if (!preset) throw opError('invalid_params', `Unknown preset ${name}.`, `Run tenxbrain policy presets; known: ${POLICY_PRESETS.map(p => p.name).join(', ')}.`);
         const scope = scopeOf(rest);
         const served = await resolvePolicy(engine, scope);
         const layered = layerPreset(preset, served.approval);
@@ -204,7 +204,7 @@ export async function runPolicy(engine: BrainEngine, args: string[]): Promise<vo
       }
       case 'accept': {
         const revision = rest.find(a => !a.startsWith('-') && a !== flag(rest, '--scope'));
-        if (!revision) throw opError('invalid_params', 'accept needs a revision.', 'Run gbrain policy show to see the revision, then gbrain policy accept <revision>.');
+        if (!revision) throw opError('invalid_params', 'accept needs a revision.', 'Run tenxbrain policy show to see the revision, then tenxbrain policy accept <revision>.');
         const result = await acceptRevision(engine, scopeOf(rest), revision);
         await republish(engine);
         out(result, `Approved revision ${result.revision}; agents are served it now.`);
@@ -248,7 +248,7 @@ export async function runPolicy(engine: BrainEngine, args: string[]): Promise<vo
         const reset = unverifiedFix(enforcement);
         const enforcedBy = (await import('../core/setup/policy-hook.ts')).policyHookHealth().filter(h => h.present).map(h => ({ harness: h.harness, state: h.state, last_seen: h.last_seen }));
         out({ enforcement: mode, enforced_by: enforcedBy, ...(enforcement.unverified ? { enforcement_unverified: enforcement.unverified } : {}), scopes: served.map(p => ({ scope: p.scope, state: p.state, served_revision: p.served_revision, ...(p.reapproval ? { code: 'policy_upgrade_reapproval' } : {}) })), clients: fetches },
-          [`Enforcement: ${describeMode(mode)}`, ...(reset ? [`Warning: ${reset.why} Next: ${reset.argv!.join(' ')}`] : []), ...served.map(p => `${p.scope}: ${p.state}${p.served_revision ? ` (revision ${p.served_revision})` : ''}${p.reapproval ? ' (policy_upgrade_reapproval: run gbrain policy show, then accept the revision it names)' : ''}`),
+          [`Enforcement: ${describeMode(mode)}`, ...(reset ? [`Warning: ${reset.why} Next: ${reset.argv!.join(' ')}`] : []), ...served.map(p => `${p.scope}: ${p.state}${p.served_revision ? ` (revision ${p.served_revision})` : ''}${p.reapproval ? ' (policy_upgrade_reapproval: run tenxbrain policy show, then accept the revision it names)' : ''}`),
             fetches === null ? 'The MCP request log could not be read, so the last fetch per client is unknown.'
               : fetches.length ? 'Last fetched by:' : 'No client has fetched the policy over MCP yet.',
             ...(fetches ?? []).map(f => `  ${f.client}: ${f.operation} at ${f.last_fetched}`),
@@ -257,7 +257,7 @@ export async function runPolicy(engine: BrainEngine, args: string[]): Promise<vo
       }
       case 'enforce': {
         const mode = parseEnforcementMode(rest.find(a => !a.startsWith('-')));
-        if (!mode) throw opError('invalid_params', 'enforce needs a mode.', `Run gbrain policy enforce ${ENFORCEMENT_MODES.join('|')} (on and off are aliases for enforced and advisory).`);
+        if (!mode) throw opError('invalid_params', 'enforce needs a mode.', `Run tenxbrain policy enforce ${ENFORCEMENT_MODES.join('|')} (on and off are aliases for enforced and advisory).`);
         const result = await setEnforcement(engine, mode);
         await republish(engine);
         out(result, result.status === 'unchanged' ? `Enforcement already is ${mode}.` : `Enforcement is now ${describeMode(mode)}`);
@@ -265,7 +265,7 @@ export async function runPolicy(engine: BrainEngine, args: string[]): Promise<vo
       }
       case 'approve': {
         const id = rest.find(a => !a.startsWith('-'));
-        if (!id) throw opError('invalid_params', 'approve needs the approval id from policy_approval_required.', 'Run gbrain policy approve <approval_id>.');
+        if (!id) throw opError('invalid_params', 'approve needs the approval id from policy_approval_required.', 'Run tenxbrain policy approve <approval_id>.');
         const record = await approveAction(engine, id);
         const retry = record.op.startsWith('hook:') ? 'The agent can retry now: the same tool call, once.' : `The agent can retry the same call with approval_id ${record.id} now.`;
         out({ approval_id: record.id, op: record.op, effect: record.effect, valid_until: record.valid_until }, `Approved ${record.op} (${describeEffect(record.effect)}) once, until ${record.valid_until}. ${retry}`);
@@ -273,9 +273,9 @@ export async function runPolicy(engine: BrainEngine, args: string[]): Promise<vo
       }
       case 'setup': {
         const m = await import('./policy-setup.ts');
-        const { resolveGbrainBin, absoluteGbrainBin } = await import('../core/gbrain-bin.ts');
+        const { resolvetenxbrainBin, absolutetenxbrainBin } = await import('../core/tenxbrain-bin.ts');
         const opts = { harness: m.harnessOf(rest, null), preset: flag(rest, '--preset'), dryRun: rest.includes('--dry-run'),
-          gbrainBin: absoluteGbrainBin(flag(rest, '--gbrain-bin') ?? resolveGbrainBin()), gbrainHome: process.env.GBRAIN_HOME?.trim() || undefined };
+          tenxbrainBin: absolutetenxbrainBin(flag(rest, '--tenxbrain-bin') ?? resolvetenxbrainBin()), tenxbrainHome: process.env.TENX_HOME?.trim() || undefined };
         if (!json) process.stderr.write((await m.setupPlan(engine, opts)).join('\n') + '\n');
         const result = await m.policySetup(engine, opts);
         out(result, m.describeSetup(result));
@@ -285,7 +285,7 @@ export async function runPolicy(engine: BrainEngine, args: string[]): Promise<vo
       case 'test': {
         const m = await import('./policy-setup.ts');
         const tool = rest.find((a, i) => !a.startsWith('-') && !['--input', '--harness'].includes(rest[i - 1] ?? ''));
-        if (!tool) throw opError('invalid_params', 'test needs a tool name.', 'Run gbrain policy test <tool> [--input <json>], e.g. gbrain policy test Bash --input \'{"command":"gbrain delete x --purge"}\'.');
+        if (!tool) throw opError('invalid_params', 'test needs a tool name.', 'Run tenxbrain policy test <tool> [--input <json>], e.g. tenxbrain policy test Bash --input \'{"command":"tenxbrain delete x --purge"}\'.');
         let input: unknown = {};
         try { input = JSON.parse(flag(rest, '--input') ?? '{}'); } catch { throw opError('invalid_params', '--input is not JSON.', 'Pass the tool input as one JSON object, e.g. --input \'{"command":"ls"}\'.'); }
         const result = await m.policyTest(engine, { tool, input, harness: m.harnessOf(rest, 'claude-code') });

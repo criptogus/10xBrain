@@ -5,7 +5,7 @@
  * (retry/classify/pace/off-origin all exercised), then the real
  * runTranscriptsIngest lands pages in a real embedded brain. Retrieval is
  * asserted WITHOUT an embedding key via getPage + searchKeyword. Credentials +
- * spool are isolated under a temp GBRAIN_HOME.
+ * spool are isolated under a temp TENX_HOME.
  *
  * Groups: A full pipeline · B incremental+watermark (incl. the >7-day-gap
  * regression) · C idempotency/updates · D adapter edge cases · E redaction ·
@@ -44,14 +44,14 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
 });
 beforeEach(async () => {
   await resetPgliteState(engine);
   tmp = mkdtempSync(join(tmpdir(), 'gb-connectors-e2e-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp; // isolates ~/.gbrain/connectors + spool
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp; // isolates ~/.tenxbrain/connectors + spool
 });
 afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
@@ -411,7 +411,7 @@ describe('K. dry-run / limit / receipt / spool', () => {
     await runChatgpt(state);
     expect(await engine.getConfig(lastSyncAtKey('chatgpt', 'default'))).toBeTruthy();
     // spool dir should be empty (pruned in finally)
-    const spoolPath = join(tmp, '.gbrain', 'connectors', 'spool', 'chatgpt');
+    const spoolPath = join(tmp, '.tenxbrain', 'connectors', 'spool', 'chatgpt');
     let entries: string[] = [];
     try {
       entries = (await import('node:fs')).readdirSync(spoolPath).filter((f) => f.endsWith('.json'));
@@ -423,7 +423,7 @@ describe('K. dry-run / limit / receipt / spool', () => {
 
   test('K-perms saved credential file is 0600', async () => {
     saveChatgptCookie();
-    const credFile = join(tmp, '.gbrain', 'connectors', 'chatgpt.json');
+    const credFile = join(tmp, '.tenxbrain', 'connectors', 'chatgpt.json');
     const mode = statSync(credFile).mode & 0o777;
     expect(mode).toBe(0o600);
   });

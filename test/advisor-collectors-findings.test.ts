@@ -16,7 +16,7 @@
  *     ledger exact-version match, version mismatch, nag ceiling, nag reset on
  *     version bump) plus the manifest preconditions. Disk state
  *     (skillpack-state.json / skillpack-nag-state.json) lives under
- *     GBRAIN_HOME, isolated per test via withEnv + a fresh temp home; the
+ *     TENX_HOME, isolated per test via withEnv + a fresh temp home; the
  *     pack fixture is a real skillpack.json on disk because the collector
  *     runs the real loadSkillpackManifest (which also stats the skill dirs).
  *
@@ -70,7 +70,7 @@ describe('collect-migration', () => {
     // The --apply contract: allowlisted dispatch key + structured argv (never
     // a shell string) — advisor-cli's TTY/spawn gates key on exactly these.
     expect(f.fix.dispatch_id).toBe('apply_migrations');
-    expect(f.fix.command_argv).toEqual(['gbrain', 'apply-migrations', '--yes']);
+    expect(f.fix.command_argv).toEqual(['tenxbrain', 'apply-migrations', '--yes']);
   });
 
   test('schema at LATEST_VERSION → []', async () => {
@@ -116,19 +116,19 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
 
   /** A real on-disk brain-resident pack (loadSkillpackManifest stats skill dirs). */
   function makePackDir(over: Record<string, unknown> = {}): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-brainpack-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-brainpack-'));
     mkdirSync(join(dir, 'skills', 'acme-skill'), { recursive: true });
     writeFileSync(
       join(dir, 'skillpack.json'),
       JSON.stringify({
-        api_version: 'gbrain-skillpack-v1',
+        api_version: 'tenxbrain-skillpack-v1',
         name: PACK_NAME,
         version: PACK_VERSION,
         description: 'test pack',
         author: 'alice-example',
         license: 'MIT',
         homepage: 'https://example.com/acme-pack',
-        gbrain_min_version: '0.36.0',
+        tenxbrain_min_version: '0.36.0',
         skills: ['skills/acme-skill'],
         brain_resident: true,
         ...over,
@@ -193,7 +193,7 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
   }
 
   test('gate 1 — uninstalled brain-resident pack → one info finding (full shape)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const packDir = makePackDir();
       const { engine } = sourcesEngine([sourceRow(packDir)]);
       const out = await collectUninstalledBrainPack.collect(ctx(engine));
@@ -207,13 +207,13 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
       expect(f.workspace_dependent).toBe(true);
       // Singular/plural copy for a 1-skill pack.
       expect(f.title).toBe(`Brain source "wiki" ships 1 skill you haven't installed (${PACK_NAME}).`);
-      expect(f.fix.command_argv).toEqual(['gbrain', 'skillpack', 'scaffold', packDir]);
+      expect(f.fix.command_argv).toEqual(['tenxbrain', 'skillpack', 'scaffold', packDir]);
       expect(f.fix.dispatch_id).toBeUndefined(); // scaffold is not --apply-dispatchable
     });
   });
 
   test('gate 2 — exact-version entry in the install ledger → suppressed', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const packDir = makePackDir();
       saveState({ schema_version: SKILLPACK_STATE_SCHEMA_VERSION, packs: [installedEntry(PACK_VERSION)] });
       const { engine } = sourcesEngine([sourceRow(packDir)]);
@@ -222,7 +222,7 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
   });
 
   test('gate 3 — ledger entry at a DIFFERENT version → not "installed" → emits', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const packDir = makePackDir();
       saveState({ schema_version: SKILLPACK_STATE_SCHEMA_VERSION, packs: [installedEntry('1.0.0')] });
       const { engine } = sourcesEngine([sourceRow(packDir)]);
@@ -232,7 +232,7 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
   });
 
   test('gate 4 — nag ceiling reached for THIS pack version → suppressed', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const packDir = makePackDir();
       saveNagState({
         schema_version: SKILLPACK_NAG_SCHEMA_VERSION,
@@ -244,7 +244,7 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
   });
 
   test('gate 4b — a version bump re-surfaces PAST the ceiling (new version is new information)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const packDir = makePackDir();
       saveNagState({
         schema_version: SKILLPACK_NAG_SCHEMA_VERSION,
@@ -257,7 +257,7 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
   });
 
   test('gate 5 — remote ctx → [] before touching the engine (no workspace ledger over MCP)', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const { engine, counter } = sourcesEngine([sourceRow(makePackDir())]);
       expect(await collectUninstalledBrainPack.collect(ctx(engine, { remote: true }))).toEqual([]);
       expect(counter.calls).toBe(0);
@@ -265,8 +265,8 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
   });
 
   test('preconditions — no local_path / no skillpack.json / non-resident pack are all skipped', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
-      const noManifest = mkdtempSync(join(tmpdir(), 'gbrain-nomanifest-'));
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
+      const noManifest = mkdtempSync(join(tmpdir(), 'tenxbrain-nomanifest-'));
       const nonResident = makePackDir({ brain_resident: false });
       const { engine } = sourcesEngine([
         sourceRow(null, 'pathless'),
@@ -278,7 +278,7 @@ describe('collect-uninstalled-brain-pack (five-gate matrix)', () => {
   });
 
   test('fail-open — loadAllSources throwing → []', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, async () => {
       const engine = {
         ...stubSourceMembers([], { fail: () => new Error('relation "sources" does not exist') }),
       } as unknown as BrainEngine;

@@ -7,7 +7,7 @@
  * a write from another family is counted anywhere but `capability_missing`, an uncomparable or unreadable write is ever `comparable`,
  * criterion 5 leaves `missing` with no comparison behind it, the pilot changes a primary write, or a shadow that is off or unseeded
  * reads anything. (3) Nothing else compares writes. (4) The real scratch replay needs the built addon and skips without it
- * (GBRAIN_TEST_REQUIRE_RUST_ADDON=1 or GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes that an error; the Rust engine workflow runs it that way through its rust-store receipt lane); everything else uses fake engines or no engine.
+ * (TENX_TEST_REQUIRE_RUST_ADDON=1 or TENX_TEST_RUST_ADDON_REQUIRED=1 makes that an error; the Rust engine workflow runs it that way through its rust-store receipt lane); everything else uses fake engines or no engine.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { appendFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
@@ -45,20 +45,20 @@ import { manifestIsRunningBuild } from './helpers/shadow-epoch-running.ts';
 manifestIsRunningBuild();
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' || process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1')) throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 or GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && (process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' || process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1')) throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 or TENX_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
 
 const NOW = new Date('2026-12-01T00:00:00Z');
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-write-compare-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-write-compare-')); dirs.push(d); return d; };
 
 let primary: PGLiteEngine;
 let addon: RustAddon | undefined;
 beforeAll(async () => {
   primary = new PGLiteEngine(); await primary.connect({}); await primary.initSchema();
-  if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
 });
 afterAll(async () => { await primary.disconnect(); });
 beforeEach(async () => { await resetPgliteState(primary); });
@@ -399,7 +399,7 @@ describe('a client child records no write comparison (lane owner ruling)', () =>
   const seeded = (): string => { const d = tmp(); writeSeedRecord(d, { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', fingerprint_context: 'native-v1', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never); return d; };
 
   test('only the owner child records; a client child adds nothing, with the epoch\'s own addon and inputs, and across an A to B to A epoch rotation', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = seeded(); const A = 'a'.repeat(64);
       await run(dir, 'owner', A, [sample]); // the owner opens the epoch and counts one
       const epoch = readEpoch(dir)!.epoch_id;
@@ -679,9 +679,9 @@ describe('the data fence and the scratch location (lane owner ruling)', () => {
     expect(expected.counts()).toMatchObject({ comparable: 1, uncomparable: 0 });
   });
 
-  test('scratch stores are in the gbrain data home beside shadow/, not in a shared temp directory, and not under the shadow directory', async () => {
+  test('scratch stores are in the tenxbrain data home beside shadow/, not in a shared temp directory, and not under the shadow directory', async () => {
     const home = tmp();
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const root = scratchRootDefault();
       expect(root).toBe(join(configDir(), 'scratch'));
       expect(root.startsWith(shadowRoot())).toBe(false);
@@ -709,7 +709,7 @@ describe('the data fence and the scratch location (lane owner ruling)', () => {
 describe('shadow mode off', () => {
   test('the engine factory hands out the bare engine and no preimage read happens', async () => {
     const home = tmp();
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
       const engine = await createEngine(config);
       await engine.connect(config);
@@ -720,7 +720,7 @@ describe('shadow mode off', () => {
         await engine.deletePage('people/off-example');
         expect(watch.count()).toBe(0);
         watch.restore();
-        expect(existsSync(join(home, '.gbrain', 'shadow'))).toBe(false); // nothing of shadow mode was even created
+        expect(existsSync(join(home, '.tenxbrain', 'shadow'))).toBe(false); // nothing of shadow mode was even created
       } finally { await engine.disconnect(); }
     });
   }, 60_000);
@@ -735,7 +735,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   const owe = (dir: string, session: string, owed: number, over: Partial<OwedRecord> = {}): void => writeOwed(dir, { v: 1, session, serving_pid: process.pid, owed, closed: true, child_exited: false, ...over });
 
   test('the child books what its serving process owed and it never read (the pipe dropped at that process\'s exit) as uncomparable pipe_unflushed, exactly once, settles every sample, and removes the owed file', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp();
       writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', fingerprint_context: 'native-v1', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
       writeOwed(dir, { v: 1, session: 'sess-1', serving_pid: process.pid, owed: 10, closed: true, child_exited: false });
@@ -755,7 +755,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   }, 30_000);
 
   async function childWithOwed(owed: number, lines: string[], prepare?: (dir: string) => void, over: Partial<OwedRecord> = {}) {
-    return withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    return withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp();
       writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', fingerprint_context: 'native-v1', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
       writeOwed(dir, { v: 1, session: 'sess-3', serving_pid: process.pid, owed, closed: true, child_exited: false, ...over });
@@ -851,7 +851,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
 
   for (const [what, make] of [['truncated', (f: string) => writeFileSync(f, '{"v":1,"session":"sess-8","owed":1')], ['unreadable (EISDIR stands for EIO)', (f: string) => mkdirSync(f)], ['a negative number', (f: string) => writeFileSync(f, JSON.stringify({ v: 1, session: 'sess-8', serving_pid: 1, owed: -4, closed: true, child_exited: false }))]] as const) {
     test(`an owed file that is ${what} is left in place and status reads no evidence (no fault line stands for it)`, async () => {
-      await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+      await withEnv({ TENX_HOME: tmp() }, async () => {
         const dir = tmp(); writeSeedRecord(dir, SEED);
         make(owedPath(dir, 'sess-8'));
         const epoch = await runChild(dir, 'sess-8', ['{"t":"write","op":"putPage"}\n']);
@@ -880,7 +880,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   });
 
   test('a legacy receipt of this worker\'s own session is no longer read by the worker at the end of its input: it stays, status reads it as no evidence, and an owner pass settles it once its pid is gone', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED);
       writeFileSync(receiptFile(dir, 'sess-7'), JSON.stringify({ session: 'sess-7', sent: 10, pid: deadPid(), epoch_id: 'the-previous-epoch' }));
       const epoch = await runChild(dir, 'sess-7', ['{"t":"write","op":"putPage"}\n']);
@@ -907,7 +907,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   });
 
   test('a receipt a dead session left is settled exactly once by an owner worker (receipt_orphaned); a live pid, a pid we cannot trust and a count we cannot trust are left alone', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED);
       const put = (session: string, body: Record<string, unknown>, ageMs = 0): void => { const f = receiptFile(dir, session); writeFileSync(f, JSON.stringify({ session, ...body })); if (ageMs) { const t = new Date(Date.now() - ageMs); utimesSync(f, t, t); } };
       put('dead', { sent: 7, pid: deadPid() });
@@ -926,7 +926,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   }, 60_000);
 
   test('an owed file stays when this child\'s final tally save failed (an outcome only in memory), and status reads no evidence, never measured', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED);
       const epoch = await runChild(dir, 'warmup'); saved(dir, epoch); // a passing tally of 1,000 comparable writes
       owe(dir, 'pending', 1);
@@ -958,7 +958,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   });
 
   test('an orphaned receipt keeps status at no evidence until an owner worker settles it as receipt_orphaned (uncomparable); then the receipt is gone and the unresolved mark clears', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED);
       const epoch = await runChild(dir, 'sess-a'); saved(dir, epoch); // a passing tally of 1,000 comparable writes under the current epoch
       writeFileSync(receiptFile(dir, 'dead'), JSON.stringify({ session: 'dead', sent: 7, pid: deadPid() })); // a command that died: its receipt is nobody's
@@ -978,7 +978,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   }, 60_000);
 
   test('a receipt that names another epoch keeps status at no evidence, then is settled as receipt_orphaned (uncomparable), never compared', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED);
       const epoch = await runChild(dir, 'sess-a'); saved(dir, epoch); // a passing tally of 1,000 comparable writes
       writeFileSync(receiptFile(dir, 'dead'), JSON.stringify({ session: 'dead', sent: 7, pid: deadPid(), epoch_id: 'a-retired-epoch' }));
@@ -991,7 +991,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   }, 60_000);
 
   test('a leftover receipt that names another epoch is settled by the next owner worker as receipt_orphaned like any other', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED);
       writeFileSync(receiptFile(dir, 'dead'), JSON.stringify({ session: 'dead', sent: 7, pid: deadPid(), epoch_id: 'a-retired-epoch' }));
       const epoch = await runChild(dir, 'sess-a');
@@ -1001,7 +1001,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   }, 60_000);
 
   test('no sent count, or one that is not more than what was read, adds nothing', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       for (const sent of [undefined, 2, 'bad'] as const) {
         const dir = tmp();
         writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', fingerprint_context: 'native-v1', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
@@ -1016,7 +1016,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   }, 30_000);
 
   test('a burst of 300 samples behind one stuck replay: 256 wait their turn, the other 44 are counted queue_full, and every one of the 300 ends in the tally (never comparable when shed)', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp();
       writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', fingerprint_context: 'native-v1', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
       const input = new PassThrough();
@@ -1057,7 +1057,7 @@ describe('every sample the child was sent ends in the tally (sample accounting)'
   }, 30_000);
 
   test('a child that reaches its exit deadline with replays still queued counts them (uncomparable, named), never drops them uncounted', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp();
       writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', fingerprint_context: 'native-v1', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
       const input = new PassThrough();
@@ -1682,7 +1682,7 @@ describe('S2c: the shadow child settles its session', () => {
   const owner = () => ({ ownerRole: 'owner', async connect() {}, async disconnect() {} }) as never;
 
   test('a write line that cannot be read settles the samples its text states, once, so it cannot hold its session open (1 + 1 + 2 owed, nothing booked as lost)', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED);
       writeOwed(dir, { v: 1, session: 'cu', serving_pid: process.pid, owed: 5, closed: true, child_exited: false });
       const input = new PassThrough();
@@ -1699,7 +1699,7 @@ describe('S2c: the shadow child settles its session', () => {
   }, 30_000);
 
   test('an unreadable write line books only its page and link writes as line_unreadable: a cut-short addTag line is capability_missing line_unreadable_nonqualifying, and the earlier losses it carries stay line_unreadable', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED);
       writeOwed(dir, { v: 1, session: 'cn', serving_pid: process.pid, owed: 4, closed: true, child_exited: false, owed_qualifying: 2 } as never);
       const input = new PassThrough();
@@ -1716,7 +1716,7 @@ describe('S2c: the shadow child settles its session', () => {
   }, 30_000);
 
   test('a child whose saves keep failing for 60 s with results it could not save exits (the supervisor restarts it, and the next owner books them); one whose saves land does not', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED); let clock = 5_000_000; let exitCode = null as number | null;
       writeOwed(dir, { v: 1, session: 'cx', serving_pid: process.pid, owed: 1, closed: false, child_exited: false });
       const input = new PassThrough();
@@ -1867,7 +1867,7 @@ describe('S2c: every credit site settles exactly the weight it stands for', () =
   });
 
   test('F1: end to end, a line the serving process owed as 1 is settled as 1 by the child, whatever its dropped field says', async () => {
-    await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+    await withEnv({ TENX_HOME: tmp() }, async () => {
       const dir = tmp(); writeSeedRecord(dir, SEED_F1);
       // pregate-literal: SHADOW_ADAPTER_VERSION=12 a link id or sample count, not the adapter version
       writeOwed(dir, { v: 1, session: 'cf1', serving_pid: process.pid, owed: 12, closed: true, child_exited: false }); // 2 read, 10 the pipe never delivered

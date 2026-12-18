@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// skill-diet eval adapter for gbrain skills: runs one Claude Code (claude-*) or Codex (gpt-*) session.
+// skill-diet eval adapter for tenxbrain skills: runs one Claude Code (claude-*) or Codex (gpt-*) session.
 // <adapter> <skill-dir|""> <prompt> <out-dir> <work-dir>; model in $EVAL_MODEL.
-// The session's HOME is <work>/.home (the brain lives at <work>/.home/.gbrain, made by the task's setup), the
-// target skill is installed harness-natively under its folder name, and the rest of gbrain's skills tree is at
+// The session's HOME is <work>/.home (the brain lives at <work>/.home/.tenxbrain, made by the task's setup), the
+// target skill is installed harness-natively under its folder name, and the rest of tenxbrain's skills tree is at
 // <work>/skills/ like a scaffolded workspace. After the session it writes <work>/.eval/{answer.txt,calls.jsonl}
 // so task checks can assert on what the agent ran.
 import { spawn, spawnSync } from "node:child_process";
@@ -45,7 +45,7 @@ const mapText = (s) => (s && installed ? s.split(installed).join(skillDir) : s);
 
 const env = { ...process.env, HOME: home, TMPDIR: join(work, ".tmp") };
 mkdirSync(env.TMPDIR, { recursive: true });
-delete env.GBRAIN_HOME;
+delete env.TENX_HOME;
 for (const k of ["GEMINI_API_KEY", "VOYAGE_API_KEY", "JEV_TYPESAFE_API_KEY", "UBICLOUD_API_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]) delete env[k];
 let argv;
 if (isClaude) {
@@ -60,15 +60,15 @@ if (isClaude) {
 }
 const raw = join(out, "raw.jsonl");
 // The agent runs in a bubblewrap sandbox: /home/user, /workspace and /tmp are empty except for its work dir, its
-// own skill version, the agent CLIs, the pinned gbrain checkout and the gbrain shim, so it cannot find another
+// own skill version, the agent CLIs, the pinned tenxbrain checkout and the tenxbrain shim, so it cannot find another
 // version's copy of the skill (or the repository's) by searching the disk.
 const W = process.env.EVAL_ROOT;
-// Every copy of a pilot skill inside the gbrain checkout (bundled, plugin trees, test fixtures). gbrain needs the rest
+// Every copy of a pilot skill inside the tenxbrain checkout (bundled, plugin trees, test fixtures). tenxbrain needs the rest
 // of skills/ at runtime (the filing rules), so only these folders are hidden.
 const hiddenCopies = (src) => spawnSync("find", [src, "-path", join(src, "node_modules"), "-prune", "-o", "-type", "d", "(", "-name", "brain-ops", "-o", "-name", "company-brainify", "-o", "-name", "meeting-ingestion", ")", "-print"], { encoding: "utf8" }).stdout.split("\n").filter(Boolean);
-const ro = [skillDir, BIN.replace(/\/\.bin$/, ""), process.env.GBRAIN_EVAL_SRC ?? join(W, "gbrain-src"), join(W, "bin")].filter(Boolean);
+const ro = [skillDir, BIN.replace(/\/\.bin$/, ""), process.env.TENX_EVAL_SRC ?? join(W, "tenxbrain-src"), join(W, "bin")].filter(Boolean);
 const box = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--tmpfs", "/home", "--tmpfs", "/workspace", "--tmpfs", "/root",
-  "--bind", work, work, ...ro.flatMap((d) => ["--ro-bind", d, d]), ...hiddenCopies(process.env.GBRAIN_EVAL_SRC ?? join(W, "gbrain-src")).flatMap((d) => ["--tmpfs", d]), "--die-with-parent", "--chdir", work, "--"];
+  "--bind", work, work, ...ro.flatMap((d) => ["--ro-bind", d, d]), ...hiddenCopies(process.env.TENX_EVAL_SRC ?? join(W, "tenxbrain-src")).flatMap((d) => ["--tmpfs", d]), "--die-with-parent", "--chdir", work, "--"];
 const child = spawn("bwrap", [...box, ...argv], { cwd: work, env, stdio: ["ignore", "pipe", "pipe"] });
 const chunks = [];
 const errs = [];

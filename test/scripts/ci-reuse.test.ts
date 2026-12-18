@@ -582,7 +582,7 @@ describe('ci-reuse remote-gate decision', () => {
   test('Test and E2E full runs that passed on this exact tree are the receipt: summed executed tests, no gate', async () => {
     const r = await go(gate({ runs: [run('test.yml'), run('e2e.yml')] }));
     expect(r.code).toBe(0);
-    expect(r.last).toBe('GBRAIN_REUSE_RESULT tests=1300 failed=0');
+    expect(r.last).toBe('TENX_REUSE_RESULT tests=1300 failed=0');
     expect(r.lines.join('\n')).toContain(`https://github.com/${REPO}/actions/runs/600/attempts/1`);
   });
 
@@ -591,7 +591,7 @@ describe('ci-reuse remote-gate decision', () => {
     expect(await decideGate(deps, PROFILES.test, B, T2, REPO)).toMatchObject({ state: 'none' });
     const r = await go(deps, B, T2);
     expect(r.code).toBe(4);
-    expect(r.lines.join('\n')).not.toContain('GBRAIN_REUSE_RESULT');
+    expect(r.lines.join('\n')).not.toContain('TENX_REUSE_RESULT');
     // An unpushed code change: GitHub has no such commit, so nothing reuses either.
     expect((await go(gate({ runs: [run('test.yml'), run('e2e.yml')] }), B, T2)).code).toBe(4);
   });
@@ -729,7 +729,7 @@ describe('ci-reuse remote-gate decision', () => {
   }
 
   test('a re-run of failed jobs counts every job at its newest attempt: the ledger the run wrote, read by the gate (#8001)', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-reuse-attempts-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-reuse-attempts-'));
     try {
       // Attempt 1 ran both jobs and the pg job failed; attempt 2 re-ran only the pg job, overwriting its artifact.
       writeReceipts(join(dir, 'receipts'), 'receipts-unit-1', 'unit', 1, ['u1', 'u2', 'u3']);
@@ -756,7 +756,7 @@ describe('ci-reuse remote-gate decision', () => {
     expect(r.code).toBe(0);
     expect(r.lines.find(l => l.includes('runs/600/'))).toEndWith('(491 tests, 0 failed; attempt 2, partial count)');
     expect(r.lines.find(l => l.includes('runs/700/'))).toEndWith('(700 tests, 0 failed)');
-    expect(r.last).toBe('GBRAIN_REUSE_RESULT tests=1191 failed=0');
+    expect(r.last).toBe('TENX_REUSE_RESULT tests=1191 failed=0');
   });
 
   test('a workflow with no full run on the tree waits for the other\'s run in progress: a failure refuses, a pass runs the gate (#8096)', async () => {
@@ -803,7 +803,7 @@ describe('ci-reuse remote-gate decision', () => {
     expect(await decideGate(stale, PROFILES.test, A, T, REPO)).toMatchObject({ state: 'rejected', detail: expect.stringContaining('is from attempt 1, but its executed-receipts job ran again by attempt 2') });
     const r = await go(stale);
     expect(r.code).toBe(4);
-    expect(r.lines.join('\n')).not.toContain('GBRAIN_REUSE_RESULT');
+    expect(r.lines.join('\n')).not.toContain('TENX_REUSE_RESULT');
     // A listing without the ledger job proves nothing either.
     expect(await decideGate(gate({ runs, executed }), PROFILES.test, A, T, REPO)).toMatchObject({ state: 'rejected' });
   });
@@ -846,7 +846,7 @@ describe('ci-reuse remote-gate decision', () => {
     const r = await go(lagging, A, T, 90 * 60_000);
     expect(r.code).toBe(0);
     expect(r.lines.some(l => l.includes('waiting for'))).toBe(true);
-    expect(r.last).toBe('GBRAIN_REUSE_RESULT tests=1300 failed=0');
+    expect(r.last).toBe('TENX_REUSE_RESULT tests=1300 failed=0');
   });
 
   test('a same-tree other head whose newest run skipped the full job, or was cancelled, looks further back (#7927)', async () => {

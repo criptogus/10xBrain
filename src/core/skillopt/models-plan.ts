@@ -68,7 +68,7 @@ export interface StrictViolation {
   model: string;
   source: ModelSource;
   origin: string;
-  /** Copy-paste remediation (a `gbrain config set` line, or the embedding config path). */
+  /** Copy-paste remediation (a `tenxbrain config set` line, or the embedding config path). */
   fix: string;
 }
 
@@ -184,7 +184,7 @@ function gatewayEntry(touchpoint: 'expansion' | 'chat'): ModelsPlanEntry {
 /**
  * Embedding provenance from the resolver search itself uses: the active
  * column (`search_embedding_column` / `embedding_columns`), else the
- * file-plane `embedding_model` or `GBRAIN_EMBEDDING_MODEL`. DB-plane
+ * file-plane `embedding_model` or `TENX_EMBEDDING_MODEL`. DB-plane
  * `embedding_model` rows are never merged into search config, so they are
  * never reported as the source.
  */
@@ -201,7 +201,7 @@ async function embeddingEntry(engine: BrainEngine): Promise<ModelsPlanEntry> {
   } catch (err) {
     return unknown(sanitizeEcho(`embedding column unresolved: ${err instanceof Error ? err.message : String(err)}`));
   }
-  if (!column.embeddingModel) return unknown('unverified embedding identity (gbrain migrate embeddings --status)');
+  if (!column.embeddingModel) return unknown('unverified embedding identity (tenxbrain migrate embeddings --status)');
   const model = sanitizeEcho(column.embeddingModel);
   if (column.name !== DEFAULT_COLUMN_NAME) {
     return { touchpoint: 'embedding', model, source: 'config_key', origin: sanitizeEcho(`search_embedding_column=${column.name} (embedding_columns)`), active: true };
@@ -209,8 +209,8 @@ async function embeddingEntry(engine: BrainEngine): Promise<ModelsPlanEntry> {
   if (explicitDefaultColumn) {
     return { touchpoint: 'embedding', model, source: 'config_key', origin: `embedding_columns.${DEFAULT_COLUMN_NAME}`, active: true };
   }
-  if (process.env.GBRAIN_EMBEDDING_MODEL?.trim()) {
-    return { touchpoint: 'embedding', model, source: 'env', origin: 'GBRAIN_EMBEDDING_MODEL', active: true };
+  if (process.env.TENX_EMBEDDING_MODEL?.trim()) {
+    return { touchpoint: 'embedding', model, source: 'env', origin: 'TENX_EMBEDDING_MODEL', active: true };
   }
   let fileModel: string | undefined;
   try { fileModel = loadConfigFileOnly()?.embedding_model?.trim(); } catch { /* unreadable file plane */ }
@@ -295,9 +295,9 @@ const FIX_KEY: Record<Exclude<PlanTouchpoint, 'embedding'>, string> = {
 
 function fixFor(entry: ModelsPlanEntry): string {
   if (entry.touchpoint === 'embedding') {
-    return `set embedding_model in ~/.gbrain/config.json or export GBRAIN_EMBEDDING_MODEL=${entry.model} (changing the embedding model needs a migration: gbrain migrate embeddings --status)`;
+    return `set embedding_model in ~/.tenxbrain/config.json or export TENX_EMBEDDING_MODEL=${entry.model} (changing the embedding model needs a migration: tenxbrain migrate embeddings --status)`;
   }
-  return `gbrain config set ${FIX_KEY[entry.touchpoint]} ${entry.model}`;
+  return `tenxbrain config set ${FIX_KEY[entry.touchpoint]} ${entry.model}`;
 }
 
 export function strictVerdict(
@@ -371,7 +371,7 @@ export function modelsStrictError(verdict: StrictVerdict): Error {
     class: 'ModelsStrict',
     code: 'models_strict_violation',
     message: describeStrictVerdict(verdict),
-    hint: `run the listed commands, or turn strict mode off (drop --models-strict; gbrain config set ${MODELS_STRICT_CONFIG_KEY} false)`,
+    hint: `run the listed commands, or turn strict mode off (drop --models-strict; tenxbrain config set ${MODELS_STRICT_CONFIG_KEY} false)`,
   });
 }
 

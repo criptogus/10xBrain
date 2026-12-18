@@ -12,7 +12,7 @@ import { canonicalLookup } from '../src/core/model-pricing.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const engine = (cfg: Record<string, string> = {}) => ({ getConfig: async (k: string) => cfg[k] ?? null }) as never;
-const HOME = { GBRAIN_HOME: '/nonexistent-gbrain-home-for-facts-default-tests', GBRAIN_MODEL: undefined };
+const HOME = { TENX_HOME: '/nonexistent-tenxbrain-home-for-facts-default-tests', TENX_MODEL: undefined };
 
 describe('facts extraction default model', () => {
   test('Anthropic-keyed install with nothing set extracts with claude-haiku-5-5', async () => {
@@ -45,7 +45,7 @@ describe('facts extraction default model', () => {
       expect(await getFactsExtractionModel(engine({ 'models.tier.reasoning': 'anthropic:claude-sonnet-5-5' }))).toBe('anthropic:claude-sonnet-5-5');
       expect(await getFactsExtractionModel(engine({ 'models.default': 'openai:gpt-6-luna' }))).toBe('openai:gpt-6-luna');
     });
-    await withEnv({ ...HOME, ANTHROPIC_API_KEY: 'sk-ant-test', GBRAIN_MODEL: 'anthropic:claude-opus-5-5' }, async () => {
+    await withEnv({ ...HOME, ANTHROPIC_API_KEY: 'sk-ant-test', TENX_MODEL: 'anthropic:claude-opus-5-5' }, async () => {
       expect(await getFactsExtractionModel(engine())).toBe('anthropic:claude-opus-5-5');
     });
   });

@@ -25,14 +25,14 @@ import { performManagedSync } from '../src/core/persistence/sync-run.ts';
 import { runAuthenticatedSyncSlice } from '../src/core/persistence/sync-administration.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-owner-lane-processing-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_BACKUP_CHECK: 'off', GBRAIN_SYNC_NO_EXTRACT_NUDGE: '1' };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-lane-processing-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_BACKUP_CHECK: 'off', TENX_SYNC_NO_EXTRACT_NUDGE: '1' };
 let engine: PGLiteEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 

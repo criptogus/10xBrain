@@ -3,10 +3,10 @@
  * refuses `unexpected_file_bytes` and retains its record: only the user resolving the file clears it. The head probe used to
  * classify every effect recovery as live, so a sync behind it waited the whole no-progress window (5 minutes) before stopping.
  * Such a recovery is now intervention-required: the drain stops `drain_stalled` / `cause: head_blocked` after one governor tick
- * with a fix naming the file and running the `gbrain repair stuck-recovery` preview of the effect (GBRA-130 C-1: its `--keep withdrawn` is the exit).
+ * with a fix naming the file and running the `tenxbrain repair stuck-recovery` preview of the effect (GBRA-130 C-1: its `--keep withdrawn` is the exit).
  * A recovery that can still finish forward (the file holds a recorded version) keeps the wait.
  * A page write's own publication recovery refused the same way (#6650) stops the same way, its fix pointing at
- * `gbrain repair stuck-recovery`.
+ * `tenxbrain repair stuck-recovery`.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -57,7 +57,7 @@ afterAll(async () => {
 
 /** A source whose page carries one fact, withdrawn, with its mirror crashed between the file write and the commit, and a queued write behind it. */
 async function crashedMirror(engine: BrainEngine) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-mirror-blocked-')); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-mirror-blocked-')); roots.push(root);
   const sourceId = `mirror-${randomUUID().slice(0, 8)}`, slug = 'page';
   await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
   const binding = await claimWorktree(engine, sourceId, root, hostId);
@@ -135,9 +135,9 @@ describe('withdrawal-mirror effect recovery blocking a sync', () => {
       expect(result.drain, kind).toMatchObject({ outcome: 'blocked', stop_reason: 'drain_stalled', stall: { cause: 'head_blocked', in_pass: true, head_request_id: f.head.id,
         claimable_here: false, blocked_by: { predicate: 'effect_recovery', ids: [f.effectId], state: 'unexpected_file_bytes', intervention: true, file: { slug: f.slug, path: f.file } } } });
       expect(elapsed, kind).toBeLessThan(5_000);
-      const resume = `gbrain sync --source ${f.sourceId}`;
+      const resume = `tenxbrain sync --source ${f.sourceId}`;
       const next = drainNext(result, resume, f.sourceId)!;
-      const preview = ['gbrain', 'repair', 'stuck-recovery', '--source', f.sourceId, '--request-id', f.withdrawalRequestId];
+      const preview = ['tenxbrain', 'repair', 'stuck-recovery', '--source', f.sourceId, '--request-id', f.withdrawalRequestId];
       expect(next, kind).toMatchObject({ code: 'drain_stalled', cause: 'head_blocked', safe_to_loop: false, docs: 'docs/guides/write-refusals.md#head-blocked',
         command: preview.join(' '), fix: { actor: 'agent', next: 'run', argv: preview } });
       expect(next.why, kind).toContain(f.file);
@@ -162,7 +162,7 @@ describe('withdrawal-mirror effect recovery blocking a sync', () => {
 });
 
 describe('page-write request recovery blocking a sync', () => {
-  test('a request recovery refusing unexpected_file_bytes stops the sync at once and points at gbrain repair stuck-recovery; undoing the edit clears it', async () => {
+  test('a request recovery refusing unexpected_file_bytes stops the sync at once and points at tenxbrain repair stuck-recovery; undoing the edit clears it', async () => {
     for (const [kind, engine] of engines) {
       const s = await stuckRecoveryFixture(engine, roots).stuck({ prior: PRIOR, after: AFTER, disk: EDITED, follower: true });
       const started = Date.now();
@@ -173,7 +173,7 @@ describe('page-write request recovery blocking a sync', () => {
       expect(result.drain, kind).toMatchObject({ outcome: 'blocked', stop_reason: 'drain_stalled',
         stall: { cause: 'head_blocked', in_pass: true, head_request_id: s.id, head_state: 'recovering', claimable_here: false, blocked_by: blockedBy } });
       expect(elapsed, kind).toBeLessThan(5_000);
-      const resume = `gbrain sync --source ${s.sourceId}`, preview = ['gbrain', 'repair', 'stuck-recovery', '--source', s.sourceId];
+      const resume = `tenxbrain sync --source ${s.sourceId}`, preview = ['tenxbrain', 'repair', 'stuck-recovery', '--source', s.sourceId];
       const next = drainNext(result, resume, s.sourceId)!;
       expect(next, kind).toMatchObject({ code: 'drain_stalled', cause: 'head_blocked', safe_to_loop: false, command: preview.join(' '),
         fix: { actor: 'agent', next: 'run', argv: preview } });

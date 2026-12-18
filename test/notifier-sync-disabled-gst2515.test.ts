@@ -1,5 +1,5 @@
 /**
- * GST-2515: a source with sync turned off (`config.syncEnabled=false`, `gbrain sources set-sync <id> off`) kept being
+ * GST-2515: a source with sync turned off (`config.syncEnabled=false`, `tenxbrain sources set-sync <id> off`) kept being
  * synced by the commit notifier whenever its HEAD moved, and a run it owed (retry, or due after a restart) kept
  * restarting it. The notifier now leaves such a source unwatched and owes it nothing; explicit wanted markers (a sync
  * trigger, a webhook) still run, and turning sync back on restores the HEAD watch. Synthetic content, injected clock.
@@ -130,7 +130,7 @@ describe.each(arms)('GST-2515: listHostSources marks a source with sync off (%s)
       for (const [i, id] of ids.entries()) {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::jsonb) ON CONFLICT (id) DO UPDATE SET local_path = EXCLUDED.local_path, config = EXCLUDED.config', [id, root, configs[i]]);
       }
-      const { sources } = await listHostSources(engine, HOST, { GBRAIN_NOTIFIER_CLASSIC_SOURCES: ids.join(',') });
+      const { sources } = await listHostSources(engine, HOST, { TENX_NOTIFIER_CLASSIC_SOURCES: ids.join(',') });
       const byId = new Map(sources.map(s => [s.sourceId, s]));
       expect(byId.get('source-off')?.syncDisabled).toBe(true);
       expect(byId.get('source-on')?.syncDisabled).toBeUndefined();

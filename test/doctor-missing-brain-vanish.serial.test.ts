@@ -14,10 +14,10 @@ import { join } from 'node:path';
 import { withEnv } from './helpers/with-env.ts';
 
 const realFs = { ...fs };
-const home = realFs.mkdtempSync(join(tmpdir(), 'gbrain-doctor-vanish-'));
-const store = join(home, '.gbrain', 'brain.pglite');
+const home = realFs.mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-vanish-'));
+const store = join(home, '.tenxbrain', 'brain.pglite');
 realFs.mkdirSync(store, { recursive: true });
-realFs.writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: store }) + '\n');
+realFs.writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: store }) + '\n');
 let failPath: string | null = null;
 
 mock.module('node:fs', () => ({
@@ -37,7 +37,7 @@ describe('doctor missing-brain check on reads that fail', () => {
   test('a brain folder whose stat fails is refused as missing, not opened', async () => {
     failPath = store;
     try {
-      const refusal = await withEnv({ GBRAIN_HOME: home, HOME: home }, () => missingBrainRefusal('host'));
+      const refusal = await withEnv({ TENX_HOME: home, HOME: home }, () => missingBrainRefusal('host'));
       expect(refusal?.code).toBe('brain_missing');
     } finally {
       failPath = null;
@@ -45,12 +45,12 @@ describe('doctor missing-brain check on reads that fail', () => {
   });
 
   test('a mounts.json that does not load is left to the registry, not reported as a missing brain', async () => {
-    realFs.writeFileSync(join(home, '.gbrain', 'mounts.json'), '{not json');
+    realFs.writeFileSync(join(home, '.tenxbrain', 'mounts.json'), '{not json');
     try {
-      const refusal = await withEnv({ GBRAIN_HOME: home, HOME: home }, () => missingBrainRefusal('team'));
+      const refusal = await withEnv({ TENX_HOME: home, HOME: home }, () => missingBrainRefusal('team'));
       expect(refusal).toBeNull();
     } finally {
-      realFs.rmSync(join(home, '.gbrain', 'mounts.json'), { force: true });
+      realFs.rmSync(join(home, '.tenxbrain', 'mounts.json'), { force: true });
     }
   });
 });

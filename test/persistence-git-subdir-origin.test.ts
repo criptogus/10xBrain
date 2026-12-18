@@ -20,7 +20,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 // Write-through used to mint git-root-relative origins, so every page created by
 // put_page wedged the next managed sync with page_identity_changed.
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-subdir-origin-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-subdir-origin-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -32,7 +32,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+  await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
 
@@ -56,7 +56,7 @@ async function fixture(engine: BrainEngine, files: Record<string, string>, opts:
 }
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 const local = <T>(engine: BrainEngine, registration: LocalRegistration, fn: () => Promise<T>) => withVerifiedLocalRegistration(engine, registration, fn);
-const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
   for (const engine of engines) await fn(engine);
 });
 async function put(engine: BrainEngine, f: Fixture, slug: string, body: string) {

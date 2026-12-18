@@ -1,9 +1,9 @@
 name: Eval gates pin
 
-# Attaches `gbrain-eval-gates.pin.json` to a release once gbrain-evals has published the FINAL eval-gates file for
+# Attaches `tenxbrain-eval-gates.pin.json` to a release once tenxbrain-evals has published the FINAL eval-gates file for
 # that release (swap criterion 10, docs/designs/RUST_ENGINE.md "Eval gates"). The pin names the file by commit-pinned
-# URL and SHA-256; `gbrain engine shadow drill --evals` downloads and checks both, and the shadow status and the swap
-# read only the cached copy. The job targets the file's own gbrain_tag, not today's VERSION: a release whose file
+# URL and SHA-256; `tenxbrain engine shadow drill --evals` downloads and checks both, and the shadow status and the swap
+# read only the cached copy. The job targets the file's own tenxbrain_tag, not today's VERSION: a release whose file
 # lands two days later is still pinned after a newer release exists.
 #
 # scripts/eval-gates-pin.ts reads and parses data only; nothing it fetches runs. Only the `publish` job can write
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   plan:
-    if: github.repository == 'garrytan/gbrain'
+    if: github.repository == 'garrytan/tenxbrain'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -77,5 +77,5 @@ jobs:
             case "$tag" in
               *[!0-9v.]*) echo "refusing tag name: $tag" >&2; exit 1 ;;
             esac
-            gh release upload "$tag" "pins/$tag/gbrain-eval-gates.pin.json" --repo "$GITHUB_REPOSITORY"
+            gh release upload "$tag" "pins/$tag/tenxbrain-eval-gates.pin.json" --repo "$GITHUB_REPOSITORY"
           done

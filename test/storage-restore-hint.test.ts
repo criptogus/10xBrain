@@ -1,8 +1,8 @@
 /**
- * #5532: the restore command `gbrain storage status` prints must restore the
+ * #5532: the restore command `tenxbrain storage status` prints must restore the
  * files it lists as missing. Status counted the source that owns the repo
  * path (dotfile, then longest registered prefix, else every source) while
- * `gbrain export --restore-only` picks its source by another rule, so on a
+ * `tenxbrain export --restore-only` picks its source by another rule, so on a
  * multi-source brain the printed command restored another source's pages or
  * refused. Each row runs `storage status`, follows its `Use:` line (with an
  * output dir appended), and compares the restored files with the list.
@@ -44,7 +44,7 @@ beforeEach(async () => {
   repo = join(dir, 'repo');
   out = join(dir, 'out');
   mkdirSync(repo);
-  writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/x/\n');
+  writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/x/\n');
   __resetMissingStorageWarning();
   __resetPGLiteWarn();
   await engine.executeRaw('DELETE FROM pages');
@@ -121,7 +121,7 @@ function shellWords(line: string): string[] {
 }
 
 async function followHint(hint: string): Promise<string[]> {
-  const argv = shellWords(hint.replace(/^Use: gbrain export /, ''));
+  const argv = shellWords(hint.replace(/^Use: tenxbrain export /, ''));
   logged = [];
   await runExport(engine, [...argv, '--dir', out]);
   const files: string[] = [];
@@ -145,11 +145,11 @@ describe('storage status names a restore command that restores its list (#5532)'
       },
     },
     {
-      name: 'a .gbrain-source in the repo naming another source',
+      name: 'a .tenxbrain-source in the repo naming another source',
       args: () => ['--repo', repo],
       seed: async () => {
         await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [repo]);
-        writeFileSync(join(repo, '.gbrain-source'), 'connector-a\n');
+        writeFileSync(join(repo, '.tenxbrain-source'), 'connector-a\n');
       },
     },
     {
@@ -167,11 +167,11 @@ describe('storage status names a restore command that restores its list (#5532)'
     await dbOnlyPage('media/x/default-clip', 'default');
     await dbOnlyPage('media/x/connector-clip', 'connector-a');
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(args());
       // Only the default source's page: connector-a's never lived in this repo.
       expect(status.missing).toEqual(['media/x/default-clip']);
-      expect(status.hint).toStartWith('Use: gbrain export --restore-only --source default ');
+      expect(status.hint).toStartWith('Use: tenxbrain export --restore-only --source default ');
       expect(await followHint(status.hint)).toEqual(['media/x/default-clip']);
     });
   });
@@ -197,12 +197,12 @@ describe('storage status names a restore command that restores its list (#5532)'
         await dbOnlyPage('media/x/default-clip', 'default');
       },
       reason: 'The restore repo belongs to archived source "old". '
-        + 'Run gbrain sources restore old first. Or pass --source <id> and --repo <path> for an active source.',
+        + 'Run tenxbrain sources restore old first. Or pass --source <id> and --repo <path> for an active source.',
     },
   ])('$name: status prints the refusal and export refuses it', async ({ seed, reason }) => {
     await seed();
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(['--repo', repo]);
       expect(status.hint).toBe(`Cannot suggest a restore command: ${reason}`);
 
@@ -222,7 +222,7 @@ describe('storage status names a restore command that restores its list (#5532)'
     );
     await dbOnlyPage('media/x/default-clip', 'default');
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(['--repo', repo]);
       expect(status.hint).toStartWith('Cannot suggest a restore command: Source "old" not found or is archived.');
     });
@@ -236,10 +236,10 @@ describe('storage status names a restore command that restores its list (#5532)'
     await engine.executeRaw("INSERT INTO sources (id, name, local_path) VALUES ('fresh', 'Fresh', $1)", [repo]);
     await dbOnlyPage('media/x/fresh-clip', 'fresh');
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(['--repo', repo]);
       expect(status.missing).toEqual(['media/x/fresh-clip']);
-      expect(status.hint).toStartWith('Use: gbrain export --restore-only --source fresh ');
+      expect(status.hint).toStartWith('Use: tenxbrain export --restore-only --source fresh ');
       expect(await followHint(status.hint)).toEqual(['media/x/fresh-clip']);
     });
   });
@@ -272,7 +272,7 @@ describe('storage status names a restore command that restores its list (#5532)'
       name: 'a recorded path carrying the repo prefix inside its git checkout',
       seed: async () => {
         mkdirSync(join(dir, '.git'));
-        writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - repo/x/\n');
+        writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - repo/x/\n');
         await recordedPage('repo/x/clip', 'repo/x/clip.md');
         writeRepoFile('repo/x/clip.md');
       },
@@ -281,7 +281,7 @@ describe('storage status names a restore command that restores its list (#5532)'
     {
       name: 'a db_only directory nested in a db_tracked one',
       seed: async () => {
-        writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_tracked:\n    - media/\n  db_only:\n    - media/x/\n');
+        writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_tracked:\n    - media/\n  db_only:\n    - media/x/\n');
         await dbOnlyPage('media/x/nested', 'default');
       },
       missing: ['media/x/nested'] as string[],
@@ -291,7 +291,7 @@ describe('storage status names a restore command that restores its list (#5532)'
     await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [repo]);
     await seed();
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(['--repo', repo]);
       expect(status.missing).toEqual(missing);
       expect(await followHint(status.hint)).toEqual(missing);
@@ -307,12 +307,12 @@ describe('storage status names a restore command that restores its list (#5532)'
     await writeSlugRootMode(engine, 'default', 'source-root');
     try {
       mkdirSync(join(dir, '.git'));
-      writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - repo/x/\n');
+      writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - repo/x/\n');
       await recordedPage('repo/x/clip', 'repo/x/clip.md');
       writeRepoFile('repo/x/clip.md');
       await dbOnlyPage('repo/x/gone', 'default');
 
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         const status = await storageStatus(['--repo', repo]);
         expect(status.missing).toEqual(['repo/x/gone']);
         expect(await followHint(status.hint)).toEqual(['repo/x/gone']);
@@ -348,11 +348,11 @@ describe('storage status names a restore command that restores its list (#5532)'
     await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [repo]);
     // A second db_only dir holds a page that is plainly missing, so status
     // has a missing list to print the refusal under.
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/x/\n    - archive/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/x/\n    - archive/\n');
     await seed();
     await dbOnlyPage('archive/gone', 'default');
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(['--repo', repo]);
       expect(status.missing).toContain('archive/gone');
       expect(status.hint).toBe(`Cannot suggest a restore command: ${reason}`);
@@ -372,7 +372,7 @@ describe('storage status names a restore command that restores its list (#5532)'
     for (const name of ['a', 'b', 'c']) await dbOnlyPage(`media/x/${name}`, 'default');
     const reason = 'The canonical file target has no unambiguous native identity.';
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(['--repo', repo]);
       expect(status.missing).toEqual([]);
       expect(status.warnings).toEqual([`media/x/a and 2 more page(s): ${reason}`]);
@@ -383,7 +383,7 @@ describe('storage status names a restore command that restores its list (#5532)'
   test('two refusal reasons: warnings and the printed refusal follow the lowest slug, not listing order', async () => {
     await engine.executeRaw("DELETE FROM sources WHERE id = 'connector-a'");
     await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [repo]);
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/x/\n    - archive/\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/x/\n    - archive/\n');
     mkdirSync(join(dir, 'external-archive'));
     symlinkSync(join(dir, 'external-archive'), join(repo, 'archive'));
     // Written first, so the newest-first page listing returns it last.
@@ -392,7 +392,7 @@ describe('storage status names a restore command that restores its list (#5532)'
     const symlinked = 'The canonical file target has no unambiguous native identity.';
     const unsafe = 'The recorded restore file path is unsafe. Reconcile it before exporting.';
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(['--repo', repo]);
       expect(status.warnings).toEqual([`archive/a: ${symlinked}`, `media/x/z-escape: ${unsafe}`]);
       expect(status.hint).toBe(`Cannot suggest a restore command: ${symlinked}`);
@@ -402,12 +402,12 @@ describe('storage status names a restore command that restores its list (#5532)'
   test('a repo path with shell metacharacters round-trips through the quoted hint', async () => {
     const oddRepo = join(dir, `b"r$(touch pwned)\`id\`'s repo`);
     mkdirSync(oddRepo);
-    writeFileSync(join(oddRepo, 'gbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/x/\n');
+    writeFileSync(join(oddRepo, 'tenxbrain.yml'), 'storage:\n  db_tracked: []\n  db_only:\n    - media/x/\n');
     await engine.executeRaw("DELETE FROM sources WHERE id = 'connector-a'");
     await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [oddRepo]);
     await dbOnlyPage('media/x/default-clip', 'default');
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const status = await storageStatus(['--repo', oddRepo]);
       expect(status.hint).toEndWith(`--repo '${oddRepo.replace(/'/g, "'\\''")}'`);
       expect(await followHint(status.hint)).toEqual(['media/x/default-clip']);

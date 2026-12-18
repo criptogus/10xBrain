@@ -310,7 +310,7 @@ export interface FactsStatementMembers {
   listSlotRows(scope: FactsTrustSql.FactPoolScope, slots: ReadonlyArray<{ source_id: string; entity_slug: string; dimension: string }>): Promise<FactsRecallSql.SlotFactRow[]>;
 
   /**
-   * Declares persistence protocol 2 for the current transaction (`gbrain.persistence_protocol`), with the durable-write
+   * Declares persistence protocol 2 for the current transaction (`tenxbrain.persistence_protocol`), with the durable-write
    * settings when given, and returns the brain's persistence id read under the brain row's share lock (null when the
    * row is missing). Outside a transaction the declaration ends with its statement. engine-sql/persistence-declaration.ts.
    */

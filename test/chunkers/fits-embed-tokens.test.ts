@@ -44,7 +44,7 @@ function fuzzString(r: () => number): string {
 }
 
 function cjkPage(r: () => number, density: number): string {
-  const words = ['gbrain', 'search', 'API', 'v0.60', 'memory', 'note', '😀'];
+  const words = ['tenxbrain', 'search', 'API', 'v0.60', 'memory', 'note', '😀'];
   let body = '';
   const sentences = 20 + Math.floor(r() * 160);
   for (let s = 0; s < sentences; s++) {

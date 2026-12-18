@@ -3,7 +3,7 @@
 Full eval-loop hardened operational workflow for `skills/meeting-ingestion/SKILL.md` (moved to this companion file past the 4,096-byte BM25F routing prefix to stay within the 16 KB SKILL.md size cap while preserving calibrated `v0.60.781.0` routing).
 
 Turn a supplied meeting transcript, audio recording, or structured meeting
-notes into a durable, verified meeting record in GBrain (`meetings/` and,
+notes into a durable, verified meeting record in 10xBrain (`meetings/` and,
 when a transcript exists, `sources/meetings/`) with approved entity updates and
 timeline links.
 
@@ -13,8 +13,8 @@ timeline links.
 - **Exported AI chat histories (ChatGPT/Claude/Codex):** use
   `conversation-archive`.
 - **Public podcasts, talks, lectures, or interviews:** use `media-enrichment`
-  (if installed in the host catalog; `media-ingest` on GBrain).
-- **Standalone audio transcription without filing to GBrain:** use `transcribe`
+  (if installed in the host catalog; `media-ingest` on 10xBrain).
+- **Standalone audio transcription without filing to 10xBrain:** use `transcribe`
   (if installed in the host catalog; otherwise run local `whisper`).
 - **Auditing or improving an existing meeting page (no new ingestion):** use
   `meeting-gold-standard` or `meeting-signal-pass` (if installed in the host
@@ -24,21 +24,21 @@ timeline links.
 
 ## Transport Matrix (CLI | Local Stdio MCP | Hosted MCP)
 
-| Operation | Local `gbrain` CLI | Hosted GBrain MCP (`gbrain.io` CORE_OPS) |
+| Operation | Local `10xbrain` CLI | Hosted 10xBrain MCP (`10xbrain.io` CORE_OPS) |
 |---|---|---|
-| Brain visibility check | `gbrain status` | `whoami` |
-| Dedup lookup (`source_id`) | `gbrain list --slug-prefix meetings/ --where source_id=<id>` (repeat for `sources/meetings/`) | `list_pages { slug_prefix: "meetings/", where: { source_id: "<id>" } }` (or `search { query: "<id>", match: "keyword" }`) |
-| Attendee / company lookup | `gbrain whois <email> --json` (email first, then display name) | `entity { name: "<email or name>" }` (verify exact match; `variants: false` is `full`-surface only) |
-| Create / replace page | `gbrain put <slug> --file <path> --content-origin tool_output` | `put_page` with `content_origin: "tool_output"` on `full` surface (on narrow `core`/`starter` surfaces, widen via `request_tools`, use CLI, or stop blocked — never omit `tool_output` for external transcripts) |
-| Update existing entity page | `gbrain append <slug> --file <path>` or `gbrain put <slug> --file <path>` | `edit_page` |
-| Timeline entry | `gbrain timeline-add <slug> <YYYY-MM-DD> "<summary>"` | `add_timeline_entry` |
-| Read-back verification | `gbrain get <slug>` | `get_page` |
-| Cross-day timeline check | `gbrain day <YYYY-MM-DD>` | `entity_timeline` (or `get_timeline` on `full` surface; skip if unavailable) |
-| Raw audio retention | `gbrain files upload-raw <audio> --page <slug> --type audio` (read camelCase `storagePath`) | **Unavailable** (`file_upload` is local-stdio-admin only -> text-only; report `Raw audio upload: skipped (hosted transport)`) |
+| Brain visibility check | `10xbrain status` | `whoami` |
+| Dedup lookup (`source_id`) | `10xbrain list --slug-prefix meetings/ --where source_id=<id>` (repeat for `sources/meetings/`) | `list_pages { slug_prefix: "meetings/", where: { source_id: "<id>" } }` (or `search { query: "<id>", match: "keyword" }`) |
+| Attendee / company lookup | `10xbrain whois <email> --json` (email first, then display name) | `entity { name: "<email or name>" }` (verify exact match; `variants: false` is `full`-surface only) |
+| Create / replace page | `10xbrain put <slug> --file <path> --content-origin tool_output` | `put_page` with `content_origin: "tool_output"` on `full` surface (on narrow `core`/`starter` surfaces, widen via `request_tools`, use CLI, or stop blocked — never omit `tool_output` for external transcripts) |
+| Update existing entity page | `10xbrain append <slug> --file <path>` or `10xbrain put <slug> --file <path>` | `edit_page` |
+| Timeline entry | `10xbrain timeline-add <slug> <YYYY-MM-DD> "<summary>"` | `add_timeline_entry` |
+| Read-back verification | `10xbrain get <slug>` | `get_page` |
+| Cross-day timeline check | `10xbrain day <YYYY-MM-DD>` | `entity_timeline` (or `get_timeline` on `full` surface; skip if unavailable) |
+| Raw audio retention | `10xbrain files upload-raw <audio> --page <slug> --type audio` (read camelCase `storagePath`) | **Unavailable** (`file_upload` is local-stdio-admin only -> text-only; report `Raw audio upload: skipped (hosted transport)`) |
 
 ## Phase 0: Consent, Visibility & Paid-Flow Separation
 
-1. **Brain visibility:** run `gbrain status` / `whoami`. If the target brain is
+1. **Brain visibility:** run `10xbrain status` / `whoami`. If the target brain is
    a shared or team workspace, note that every workspace member can read
    `meetings/` and entity pages, and require explicit approval before filing
    sensitive, HR, legal, or private calls.
@@ -52,12 +52,12 @@ timeline links.
      `auto_chronicle` (default ON) still sweeps it in a paid call unless
      disabled.
    - To suppress paid background extraction when the user declines:
-     - **Life Chronicle:** confirm `gbrain config set auto_chronicle false` (or
+     - **Life Chronicle:** confirm `10xbrain config set auto_chronicle false` (or
        do not save an eligible `meetings/` page if Chronicle cannot be verified
        off).
      - **Page / entity fact extraction:** set `facts_backstop: false` on the
        meeting and sidecar frontmatter, check brain-wide
-       `gbrain config set facts.extraction_enabled false`, and verify the
+       `10xbrain config set facts.extraction_enabled false`, and verify the
        effective policy on any entity page before propagating facts (or offer a
        **meeting-only save** with zero entity edits).
    - Confirm actual behavior by reading `facts_backstop` and
@@ -89,7 +89,7 @@ timeline links.
    per-effect journal (`~/.cache/meeting-ingestion/<source_id>/journal.json`)
    FIRST, then run the exact frontmatter lookup across `meetings/` and
    `sources/meetings/` (`list_pages { slug_prefix, where: { source_id } }` /
-   `gbrain list --slug-prefix meetings/ --where source_id=<id>`). If the
+   `10xbrain list --slug-prefix meetings/ --where source_id=<id>`). If the
    meeting already exists but approved entity updates or timeline entries remain
    incomplete in the journal, resume those missing effects under their original
    `request_id`s; stop as complete only when all approved effects are done.
@@ -98,7 +98,7 @@ timeline links.
 
 Read `skills/_brain-filing-rules.md` before creating any new page.
 
-1. Resolve every attendee **email first** (`gbrain whois <email> --json` on CLI;
+1. Resolve every attendee **email first** (`10xbrain whois <email> --json` on CLI;
    `entity { name }` on Hosted MCP `CORE_OPS`, confirming exact email/name match;
    add `variants: false` only on `full` surface), then by display name.
 2. Before proposing any new `people/` page for a name heard only in a
@@ -124,7 +124,7 @@ On the transcript branch, retain the sanitized verbatim transcript as a sidecar
 invent `meeting-transcript` or the `transcript` alias) with
 `facts_backstop: false` and `subtype: transcript` in its frontmatter so fact
 extraction skips raw banter while deterministic `attended` links still resolve
-(backfill: `gbrain repair backfill-attended`).
+(backfill: `10xbrain repair backfill-attended`).
 
 ### Phase 5: Stage the Meeting Page (Gold-Standard Structure)
 
@@ -190,7 +190,7 @@ Run pre-save checks **in order** (works with or without local Node/shell):
   `meeting-gold-standard/scripts/audit.mjs` are available, run it and report
   the score; otherwise confirm the Phase 4 checklist directly).
 - **V5 (Cross-Day Timeline Sanity, optional):** if `get_timeline` or
-  `gbrain day <YYYY-MM-DD>` is available, check for conflicting timestamps or
+  `10xbrain day <YYYY-MM-DD>` is available, check for conflicting timestamps or
   duplicate entries on that date; if unavailable, record
   `V5 cross-day check: skipped (timeline unavailable)`.
 
@@ -205,7 +205,7 @@ and extraction settings — and explicitly offer a **meeting-only save** option
 Maintain a local JSON journal (`~/.cache/meeting-ingestion/<source_id>/journal.json`)
 keyed by `source_id` with per-effect `{ op, slug, request_id, state }`
 (`request_id = "mi-" + sha256("<source_id>:<slug>:<op>").slice(0, 32)` — 35
-printable ASCII chars, staying within GBrain's 128-char `request_id` limit
+printable ASCII chars, staying within 10xBrain's 128-char `request_id` limit
 even for 64-char SHA-256 `source_id`s and long slugs). Await terminal
 completion of any
 pending write request (`get_write_request`) before running dependent writes.
@@ -219,15 +219,15 @@ Commit strictly in **referential order**:
 3. **Write meeting page** (`meetings/...`) and read `facts_backstop` /
    `chronicle_backstop` from the receipt.
 4. **V6 Post-Save Read-Back & Sync:** read back the saved meeting page (and
-   sidecar) via `gbrain get` / `get_page` to confirm persistence and intact
-   links. On local git-backed CLI brains, verify via `gbrain sync status --source <id>`
-   (nudge with `gbrain sync trigger --source <id>` when autopilot is live;
-   otherwise run `gbrain sync --source <id> --no-pull`).
+   sidecar) via `10xbrain get` / `get_page` to confirm persistence and intact
+   links. On local git-backed CLI brains, verify via `10xbrain sync status --source <id>`
+   (nudge with `10xbrain sync trigger --source <id>` when autopilot is live;
+   otherwise run `10xbrain sync --source <id> --no-pull`).
 5. **Propagate approved facts onto existing entity pages** (only after Step 4
    confirms the meeting page exists, and only if approved).
-6. **Add approved timeline entry** (`gbrain timeline-add` /
+6. **Add approved timeline entry** (`10xbrain timeline-add` /
    `add_timeline_entry`) and, if on Local CLI and user approved raw audio
-   retention, run `gbrain files upload-raw <audio> --page <meeting-slug> --type audio`
+   retention, run `10xbrain files upload-raw <audio> --page <meeting-slug> --type audio`
    and record `storagePath`.
 
 ## Contract
@@ -244,7 +244,7 @@ Commit strictly in **referential order**:
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block. Specific to this skill:
 
 - **`write_pending` (exit 10):** record `request_id` in the local journal and await `get_write_request` before dependent writes.
 - **Ambiguous attendee resolution:** stop and disambiguate before creating new `people/` stubs or propagating entity facts.

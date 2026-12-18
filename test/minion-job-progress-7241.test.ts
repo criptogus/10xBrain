@@ -1,6 +1,6 @@
 /**
  * #7241: a live `sync`, `autopilot-cycle` or `autopilot-global-maintenance` job writes its phase to
- * `minion_jobs.progress`, so `gbrain jobs get` shows what it is doing instead of an empty progress column.
+ * `minion_jobs.progress`, so `tenxbrain jobs get` shows what it is doing instead of an empty progress column.
  *
  * Each case drives the real handler against a real queue row claimed with a lock token (the worker's
  * token-fenced context from buildJobContext), then reads the column. A progress write that throws never
@@ -22,7 +22,7 @@ import { makeGitFixture } from './helpers/git-fixture.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-job-progress-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-job-progress-'));
 const brain = join(home, 'brain');
 let engine: PGLiteEngine;
 let schemaVersion: string;
@@ -57,7 +57,7 @@ const storedProgress = async (id: number) =>
   (await engine.executeRaw<{ progress: Record<string, unknown> | null }>('SELECT progress FROM minion_jobs WHERE id = $1', [id]))[0]!.progress;
 
 describe('#7241 job progress', () => {
-  test('autopilot-cycle writes each phase it enters, with its position in the cycle', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('autopilot-cycle writes each phase it enters, with its position in the cycle', async () => withEnv({ TENX_HOME: home }, async () => {
     const { ctx, writes, id } = await claimed('autopilot-cycle', { phases: ['orphans', 'purge'] });
     const result = await makeAutopilotCycleHandler(engine)(ctx) as { report: CycleReport };
     expect(result.report.phases.map(p => p.phase)).toEqual(['orphans', 'purge']);
@@ -66,14 +66,14 @@ describe('#7241 job progress', () => {
     expect(await storedProgress(id)).toMatchObject({ phase: 'purge', phase_index: 1, phase_count: 2 });
   }), 60_000);
 
-  test('autopilot-global-maintenance writes each maintenance phase it starts', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('autopilot-global-maintenance writes each maintenance phase it starts', async () => withEnv({ TENX_HOME: home }, async () => {
     const { ctx, writes, id } = await claimed('autopilot-global-maintenance', { phases: ['orphans', 'purge'], repoPath: brain });
     await makeAutopilotGlobalMaintenanceHandler(engine)(ctx);
     expect(writes.map(w => [w.phase, w.phase_index, w.phase_count])).toEqual([['orphans', 0, 2], ['purge', 1, 2]]);
     expect(await storedProgress(id)).toMatchObject({ phase: 'purge', phase_index: 1, phase_count: 2 });
   }), 60_000);
 
-  test('a classic sync job writes the sync phases it reaches', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a classic sync job writes the sync phases it reaches', async () => withEnv({ TENX_HOME: home }, async () => {
     await engine.executeRaw(`UPDATE sources SET local_path = $1 WHERE id = 'default'`, [brain]);
     const { ctx, writes, id } = await claimed('sync', { sourceId: 'default', repoPath: brain, pull: false, auto_embed_backfill: false });
     await makeSyncHandler(engine)(ctx);
@@ -83,7 +83,7 @@ describe('#7241 job progress', () => {
     expect((await storedProgress(id))?.phase).toBe(phases.at(-1));
   }), 60_000);
 
-  test('a progress write that throws never fails the job', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a progress write that throws never fails the job', async () => withEnv({ TENX_HOME: home }, async () => {
     const { ctx } = await claimed('autopilot-cycle', { phases: ['orphans'] });
     ctx.updateProgress = async () => { throw new Error('progress store unavailable'); };
     const result = await makeAutopilotCycleHandler(engine)(ctx) as { report: CycleReport };

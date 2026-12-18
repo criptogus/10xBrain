@@ -38,10 +38,10 @@ function canonicalPath(path: string): string {
  *
  * POSIX: a path over the Unix byte budget moves to the private
  * `/tmp/gbi-<uid>-<sha256>/s` fallback. Windows (#6573): a PGLite data-dir
- * socket (`<data dir>\.gbrain-<kind>.sock`) over the afunix budget moves to
- * the per-user run dir, `%USERPROFILE%\.gbrain\run\<kind>-<hash12(canonical
+ * socket (`<data dir>\.tenxbrain-<kind>.sock`) over the afunix budget moves to
+ * the per-user run dir, `%USERPROFILE%\.tenxbrain\run\<kind>-<hash12(canonical
  * data dir)>.sock`, the scheme Postgres brains use; the turn_context secret
- * stays `.gbrain-ipc-secret` in the data dir. A path that is still too long
+ * stays `.tenxbrain-ipc-secret` in the data dir. A path that is still too long
  * there is reported by `localIpcPathTooLong` (`ipc_path_too_long`).
  */
 export function localIpcSocketPath(legacyPath: string): string {
@@ -60,18 +60,18 @@ function windowsProfileDir(): string { return process.env.USERPROFILE || homedir
 
 /**
  * The Windows socket path for `legacyPath`: the data-dir path when it fits
- * afunix, else the per-user run-dir path for a `.gbrain-<kind>.sock` socket.
+ * afunix, else the per-user run-dir path for a `.tenxbrain-<kind>.sock` socket.
  * Any other path (a named pipe, a Postgres run-dir socket) is returned as is.
  * Pure over its inputs so the selection is testable off Windows.
  */
 export function windowsLocalIpcSocketPath(legacyPath: string, profileDir: string, canonical: (path: string) => string): string {
   if (PIPE_PREFIX.test(legacyPath)) return legacyPath;
   if (Buffer.byteLength(legacyPath, 'utf8') <= WINDOWS_UNIX_SOCKET_PATH_MAX_BYTES) return legacyPath;
-  const kind = /^\.gbrain-([a-z]+)\.sock$/.exec(win32.basename(legacyPath))?.[1];
+  const kind = /^\.tenxbrain-([a-z]+)\.sock$/.exec(win32.basename(legacyPath))?.[1];
   if (!kind) return legacyPath;
   const dataDir = win32.dirname(canonical(legacyPath)).toLowerCase();
   const key = createHash('sha256').update(dataDir).digest('hex').slice(0, 12);
-  return win32.join(profileDir, '.gbrain', 'run', `${kind}-${key}.sock`);
+  return win32.join(profileDir, '.tenxbrain', 'run', `${kind}-${key}.sock`);
 }
 
 /** #6573: the resolved socket path, when it is still over this platform's AF_UNIX byte budget. */

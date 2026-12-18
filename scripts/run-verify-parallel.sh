@@ -17,18 +17,18 @@
 #   bash scripts/run-verify-parallel.sh --dry-list   # print check list, exit
 #
 # Env overrides:
-#   GBRAIN_VERIFY_TIMEOUT       per-check wallclock cap, seconds (default 120)
-#   GBRAIN_VERIFY_SKIP_TYPECHECK=1  leave typecheck out: test.yml's typecheck job
+#   TENX_VERIFY_TIMEOUT       per-check wallclock cap, seconds (default 120)
+#   TENX_VERIFY_SKIP_TYPECHECK=1  leave typecheck out: test.yml's typecheck job
 #                               runs tsc in parallel under its own measured timeout
-#   GBRAIN_VERIFY_LOG_DIR       where to write per-check logs (default tempdir,
+#   TENX_VERIFY_LOG_DIR       where to write per-check logs (default tempdir,
 #                               removed on success and kept on failure)
-#   GBRAIN_TEST_RECEIPT_DIR     also write the verify receipt (X2): one JUnit
+#   TENX_TEST_RECEIPT_DIR     also write the verify receipt (X2): one JUnit
 #                               testcase per check with its real outcome
 #
 # Outcomes: every check is recorded as pass, fail, timeout or skip in
 # <log dir>/outcomes.tsv and in the receipt. A check that exits 0 without
 # checking anything (its subject is absent) must print a line starting with
-# `GBRAIN_CHECK_SKIPPED: <reason>`; the recorder reads that marker, so a
+# `TENX_CHECK_SKIPPED: <reason>`; the recorder reads that marker, so a
 # self-skip is never counted as a pass.
 #
 # Exit codes:
@@ -50,7 +50,7 @@ receipts_init verify || exit 2
 # "scripts" key), invoked as `bun run <name>`.
 #
 # ORDER MATTERS for wallclock: the spawn loop below is capped at
-# GBRAIN_VERIFY_MAX_PARALLEL workers, so the heaviest checks go FIRST
+# TENX_VERIFY_MAX_PARALLEL workers, so the heaviest checks go FIRST
 # (LPT-style — makespan ≈ max(longest check, total/POOL)). The heavy block:
 # typecheck (tsc), two `cp -R src` + `bun build --compile` binary builds,
 # the admin vite+tsc build, the fuzz bundles, the PGLite-booting eval
@@ -71,7 +71,7 @@ CHECKS=(
   "check:admin-embedded"
   "check:wasm"
   "check:pglite-embedded"
-  # gbrain's bundled skills survive bun build --compile byte-identical (GBRA-194).
+  # tenxbrain's bundled skills survive bun build --compile byte-identical (GBRA-194).
   "check:skills-embedded"
   # HEIC + AVIF decoders survive bun build --compile (~0.6s: the smoketest
   # bundles a handful of modules, not the CLI).
@@ -118,7 +118,7 @@ CHECKS=(
   # A test that opens a changelog.d fragment by name breaks on the release commit.
   "check:test-fragment-reads"
   "check:test-isolation"
-  # D7: a test that gates execution on a GBRAIN_* opt-in the operator-env
+  # D7: a test that gates execution on a TENX_* opt-in the operator-env
   # preload strips is a silent skip; TS AST scan, ~2s.
   "check:test-env-opt-ins"
   # Guard against hardcoded 2026-/2027- literals on expiry/cutoff fields in test/.
@@ -293,7 +293,7 @@ SOLO_CHECKS=(
   # Budget: 30 s wall clock (scripts/guard-self-test.sh BUDGET_SECONDS).
   "check:guard-self-test"
 )
-if [ "${GBRAIN_VERIFY_SKIP_TYPECHECK:-}" = "1" ]; then
+if [ "${TENX_VERIFY_SKIP_TYPECHECK:-}" = "1" ]; then
   KEPT=()
   for c in "${CHECKS[@]}"; do [ "$c" = "typecheck" ] || KEPT+=("$c"); done
   CHECKS=("${KEPT[@]}")
@@ -317,16 +317,16 @@ if [ "$#" -gt 0 ] && [ "${1:-}" != "" ]; then
   exit 2
 fi
 
-TIMEOUT="${GBRAIN_VERIFY_TIMEOUT:-120}"
+TIMEOUT="${TENX_VERIFY_TIMEOUT:-120}"
 
 # Per-check temp dir. Each check gets its own subdir so writes can't race
 # on shared scratch state (the checks themselves are read-only — they grep
 # the working tree — but defense-in-depth.)
-if [ -n "${GBRAIN_VERIFY_LOG_DIR:-}" ]; then
-  LOG_DIR="$GBRAIN_VERIFY_LOG_DIR"
+if [ -n "${TENX_VERIFY_LOG_DIR:-}" ]; then
+  LOG_DIR="$TENX_VERIFY_LOG_DIR"
   mkdir -p "$LOG_DIR" || { echo "ERROR: cannot create $LOG_DIR" >&2; exit 2; }
 else
-  LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/gbrain-verify-XXXXXX")"
+  LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-verify-XXXXXX")"
   KEEP_LOGS=0
   trap '[ "$KEEP_LOGS" = "1" ] || rm -rf "$LOG_DIR"' EXIT
 fi
@@ -344,10 +344,10 @@ fi
 # simultaneously on a 4-vCPU CI runner — pushing slow checks into the
 # 120s per-check timeout (the documented flake class on slower hosts).
 # Default = detect_cpus so a many-core dev machine keeps its wide fan-out;
-# escape hatch: GBRAIN_VERIFY_MAX_PARALLEL=999.
-MAX_PAR="${GBRAIN_VERIFY_MAX_PARALLEL:-$(detect_cpus)}"
+# escape hatch: TENX_VERIFY_MAX_PARALLEL=999.
+MAX_PAR="${TENX_VERIFY_MAX_PARALLEL:-$(detect_cpus)}"
 if ! printf '%s' "$MAX_PAR" | grep -qE '^[0-9]+$' || [ "$MAX_PAR" -lt 1 ]; then
-  echo "ERROR: invalid GBRAIN_VERIFY_MAX_PARALLEL: $MAX_PAR" >&2
+  echo "ERROR: invalid TENX_VERIFY_MAX_PARALLEL: $MAX_PAR" >&2
   exit 2
 fi
 
@@ -469,8 +469,8 @@ for i in "${!ALL_CHECKS[@]}"; do
   [ -f "$LOG_DIR/$safe.seconds" ] && secs=$(cat "$LOG_DIR/$safe.seconds" 2>/dev/null)
   skip_reason=""
   if [ "$rc" = "0" ] && [ -f "$LOG_FILE" ]; then
-    skip_reason=$(sed -n 's/^GBRAIN_CHECK_SKIPPED:[[:space:]]*//p' "$LOG_FILE" | head -1 | tr '\t' ' ')
-    [ -n "$skip_reason" ] || ! grep -q '^GBRAIN_CHECK_SKIPPED:' "$LOG_FILE" || skip_reason="(no reason given)"
+    skip_reason=$(sed -n 's/^TENX_CHECK_SKIPPED:[[:space:]]*//p' "$LOG_FILE" | head -1 | tr '\t' ' ')
+    [ -n "$skip_reason" ] || ! grep -q '^TENX_CHECK_SKIPPED:' "$LOG_FILE" || skip_reason="(no reason given)"
   fi
 
   if [ "$rc" = "0" ] && [ -n "$skip_reason" ]; then

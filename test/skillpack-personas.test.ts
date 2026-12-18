@@ -41,12 +41,12 @@ function fixtureRoot(overrides: Record<string, unknown> = {}): string {
     JSON.stringify({
       starter_policy: 'fixture',
       additions: { beta: REASON },
-      base_exclusions: { gamma: 'gbrain-repo development skill — fixture exclusion record' },
+      base_exclusions: { gamma: 'tenxbrain-repo development skill — fixture exclusion record' },
       not_added: {},
       personas: {
         tester: {
           description: 'a fixture persona description',
-          plugin_name: 'gbrain-tester',
+          plugin_name: 'tenxbrain-tester',
           skills: { alpha: REASON, beta: REASON },
         },
       },
@@ -68,7 +68,7 @@ describe('loadPersonas', () => {
   test('valid block loads; absent block is valid and empty', () => {
     const { personas, laneSet } = loadPersonas(fixtureRoot());
     expect(Object.keys(personas)).toEqual(['tester']);
-    expect(personas.tester.plugin_name).toBe('gbrain-tester');
+    expect(personas.tester.plugin_name).toBe('tenxbrain-tester');
     expect(laneSet.has('alpha')).toBe(true);
 
     const bare = fixtureRoot({ personas: undefined });
@@ -78,16 +78,16 @@ describe('loadPersonas', () => {
   const bad: Array<[string, Record<string, unknown>, string]> = [
     [
       'reserved name all',
-      { personas: { all: { description: 'a fixture persona description', plugin_name: 'gbrain-x', skills: { alpha: REASON } } } },
+      { personas: { all: { description: 'a fixture persona description', plugin_name: 'tenxbrain-x', skills: { alpha: REASON } } } },
       'reserved name',
     ],
     [
       'non-kebab name',
-      { personas: { NotKebab: { description: 'a fixture persona description', plugin_name: 'gbrain-x', skills: { alpha: REASON } } } },
+      { personas: { NotKebab: { description: 'a fixture persona description', plugin_name: 'tenxbrain-x', skills: { alpha: REASON } } } },
       'kebab-case',
     ],
     [
-      'plugin_name without the gbrain- prefix',
+      'plugin_name without the tenxbrain- prefix',
       { personas: { tester: { description: 'a fixture persona description', plugin_name: 'coding', skills: { alpha: REASON } } } },
       'plugin_name',
     ],
@@ -95,25 +95,25 @@ describe('loadPersonas', () => {
       'duplicate plugin_name',
       {
         personas: {
-          one: { description: 'a fixture persona description', plugin_name: 'gbrain-x', skills: { alpha: REASON } },
-          two: { description: 'another fixture persona text', plugin_name: 'gbrain-x', skills: { alpha: REASON } },
+          one: { description: 'a fixture persona description', plugin_name: 'tenxbrain-x', skills: { alpha: REASON } },
+          two: { description: 'another fixture persona text', plugin_name: 'tenxbrain-x', skills: { alpha: REASON } },
         },
       },
       'already used by persona',
     ],
     [
       'short skill reason',
-      { personas: { tester: { description: 'a fixture persona description', plugin_name: 'gbrain-x', skills: { alpha: 'short' } } } },
+      { personas: { tester: { description: 'a fixture persona description', plugin_name: 'tenxbrain-x', skills: { alpha: 'short' } } } },
       'recorded reason of at least',
     ],
     [
       'empty skills',
-      { personas: { tester: { description: 'a fixture persona description', plugin_name: 'gbrain-x', skills: {} } } },
+      { personas: { tester: { description: 'a fixture persona description', plugin_name: 'tenxbrain-x', skills: {} } } },
       'non-empty object',
     ],
     [
       'slug outside the lane (base-excluded gamma)',
-      { personas: { tester: { description: 'a fixture persona description', plugin_name: 'gbrain-x', skills: { gamma: REASON } } } },
+      { personas: { tester: { description: 'a fixture persona description', plugin_name: 'tenxbrain-x', skills: { gamma: REASON } } } },
       'not in the plugin lane set',
     ],
   ];
@@ -169,8 +169,8 @@ describe('real repo personas (the launch curation)', () => {
   test('coding-agent + daily-driver exist and resolve real rosters', () => {
     const { personas } = loadPersonas(REPO_ROOT);
     expect(Object.keys(personas).sort()).toEqual(['coding-agent', 'daily-driver']);
-    expect(personas['coding-agent'].plugin_name).toBe('gbrain-coding');
-    expect(personas['daily-driver'].plugin_name).toBe('gbrain-daily');
+    expect(personas['coding-agent'].plugin_name).toBe('tenxbrain-coding');
+    expect(personas['daily-driver'].plugin_name).toBe('tenxbrain-daily');
     const coding = resolvePersonaSlugs(REPO_ROOT, 'coding-agent');
     const daily = resolvePersonaSlugs(REPO_ROOT, 'daily-driver');
     expect(coding.length).toBeGreaterThanOrEqual(15);

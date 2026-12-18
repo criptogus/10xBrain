@@ -1,9 +1,9 @@
 /**
- * BrainEngine parity: `gbrain import <dir> --no-embed` on a Rust brain. A markdown directory (new, then unchanged), and
+ * BrainEngine parity: `tenxbrain import <dir> --no-embed` on a Rust brain. A markdown directory (new, then unchanged), and
  * an unchanged image re-import, run through the production callers (runImport, importImageFile).
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
- *  - Contract: on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm with GBRAIN_TEST_RUST_ARM=1)
+ *  - Contract: on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm with TENX_TEST_RUST_ARM=1)
  *    the import returns the same counts and leaves the same pages, tags, aliases and chunks, and no file ends as a
  *    failure on SQL engines. Rust must stop on exactly the current listed member/capability for each scenario; a different
  *    refusal fails. This is a loss inventory, not proof the whole Rust import is served.
@@ -64,7 +64,7 @@ const roots: string[] = [];
 afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
 function markdownDir(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-import-command-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-import-command-'));
   roots.push(root);
   mkdirSync(join(root, 'people'), { recursive: true });
   mkdirSync(join(root, 'notes'), { recursive: true });
@@ -134,7 +134,7 @@ async function folderScenario(engine: BrainEngine, backend: ParityBackend, setup
 
 /** An image imported, then imported again unchanged: the second is skipped. */
 async function imageScenario(engine: BrainEngine) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-image-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-image-'));
   roots.push(dir);
   mkdirSync(join(dir, 'images'), { recursive: true });
   const file = join(dir, 'images', 'sealed-example.png');
@@ -151,7 +151,7 @@ async function imageScenario(engine: BrainEngine) {
   return answer;
 }
 
-describe('engine parity: gbrain import completes on SQL or reaches its exact Rust stop', () => {
+describe('engine parity: tenxbrain import completes on SQL or reaches its exact Rust stop', () => {
   parityTest('a markdown directory imports, then re-imports unchanged, with the same pages, tags and chunks', {
     methods: ['listPages', 'getChunks', 'getTags'], timeout: 180_000,
   }, (engine) => markdownScenario(engine));

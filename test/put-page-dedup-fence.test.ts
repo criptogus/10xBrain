@@ -33,7 +33,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-dedup-fence-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-dedup-fence-'));
 let victimRevision: string;
 
 const VICTIM_SLUG = 'people/alice-example';
@@ -65,8 +65,8 @@ function makeCtx(overrides: Partial<OperationContext> = {}): OperationContext {
 function boundAuth(prefixes: string[]): AuthInfo {
   return {
     token: 'test-token',
-    clientId: 'gbrain_cl_dedup_fence',
-    principal: { kind: 'oauth_client', id: 'gbrain_cl_dedup_fence' },
+    clientId: 'tenxbrain_cl_dedup_fence',
+    principal: { kind: 'oauth_client', id: 'tenxbrain_cl_dedup_fence' },
     scopes: ['read', 'write', 'agent'],
     sourceId: 'default',
     boundSlugPrefixes: prefixes,
@@ -80,7 +80,7 @@ function boundAuth(prefixes: string[]): AuthInfo {
  * requested slug instead (pinned at the end of this file).
  */
 async function putEchoingVictimId(ctx: OperationContext, slug: string, id = VICTIM_ID, body = VICTIM_BODY) {
-  return withEnv({ GBRAIN_HOME: home }, () => put().handler(ctx, { slug, content: page(id, body) }));
+  return withEnv({ TENX_HOME: home }, () => put().handler(ctx, { slug, content: page(id, body) }));
 }
 
 async function expectFenced(p: Promise<unknown>): Promise<void> {
@@ -112,7 +112,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.executeRaw(`INSERT INTO oauth_clients(client_id,client_name,scope,source_id,federated_read,bound_slug_prefixes,bound_tools,delegated_slug_prefixes,bound_source_id,bound_max_concurrent)
-    VALUES('gbrain_cl_dedup_fence','Example dedup client','read write agent','default',$1,$2,$3,$4,'default',1)`,
+    VALUES('tenxbrain_cl_dedup_fence','Example dedup client','read write agent','default',$1,$2,$3,$4,'default',1)`,
   [['default'], ['emp-bob/'], ['put_page'], ['emp-bob/*']]);
   const victim = await importFromContent(engine, VICTIM_SLUG, page(VICTIM_ID, VICTIM_BODY), {
     noEmbed: true,

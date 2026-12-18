@@ -7,7 +7,7 @@ import { buildManifest, passedFiles, rerunProblem } from '../../scripts/ci-manif
 import { loadReceiptDir } from '../../scripts/ci-executed-counts.ts';
 
 // A full run whose one flaky job got the single allowed rerun of failed jobs
-// (gbrain#9679, run 44208223866): every other job's receipts stay from attempt
+// (tenxbrain#9679, run 44208223866): every other job's receipts stay from attempt
 // 1, the rerun job's from attempt 2, and the ledger job runs again in attempt 2.
 const root = join(import.meta.dir, '../..');
 const RUN = 44208223866;
@@ -24,7 +24,7 @@ function receipts(dir: string, artifact: string, o: { shard: number; of: number;
 }
 
 function withRepo(fn: (dir: string, sha: string, record: (manifest: unknown, attempt?: number) => { tree: Record<string, unknown>; stdout: string }) => void) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-rerun-evidence-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rerun-evidence-'));
   try {
     const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, encoding: 'utf8' });
     git('init', '-q');

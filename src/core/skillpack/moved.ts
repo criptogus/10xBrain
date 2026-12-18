@@ -1,7 +1,7 @@
 /**
  * skillpack/moved.ts — the moved-skills registry (skills/moved-skills.json):
  * the bundled skills whose home is moving to another catalog, the skills
- * gbrain keeps, and the destination they move to.
+ * tenxbrain keeps, and the destination they move to.
  *
  * The destination is null until it is announced. While it is null nothing
  * says a skill moved: movedSkillNotice() returns null and every surface
@@ -35,7 +35,7 @@ export interface MovedRegistry {
   destination: MovedDestination | null;
   /** Bundled skills that move to the destination. */
   moved: string[];
-  /** Skill folders gbrain keeps. */
+  /** Skill folders tenxbrain keeps. */
   kept: string[];
 }
 
@@ -130,7 +130,7 @@ export function movedSkillNotice(name: string): string | null {
   if (!destination || !moved.includes(name)) return null;
   const install = destination.install.split('{skill}').join(name);
   return `The ${name} skill moved to ${destination.name} (${destination.url}). Install it from there with: ${install}. `
-    + 'gbrain still includes its own copy for now; a later release removes it.';
+    + 'tenxbrain still includes its own copy for now; a later release removes it.';
 }
 
 /** The notices for those of `names` that moved (empty while the destination is null). */

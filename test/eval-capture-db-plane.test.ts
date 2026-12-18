@@ -1,9 +1,9 @@
 /**
- * #1475 — `gbrain config set eval.capture true` must actually turn capture on.
+ * #1475 — `tenxbrain config set eval.capture true` must actually turn capture on.
  *
  * The reported symptom is that the write persists and `config get` reads it
  * back as `true` (printing `source: db plane`), yet capture stays off unless
- * `GBRAIN_CONTRIBUTOR_MODE=1` is also exported. Three people reproduced it
+ * `TENX_CONTRIBUTOR_MODE=1` is also exported. Three people reproduced it
  * independently, most recently on 0.46.1.0.
  *
  * There are two halves to it, and fixing either one alone leaves the symptom:
@@ -19,7 +19,7 @@
  * than on either half — a unit test of the merge alone would have passed while
  * the reported symptom survived.
  *
- * Serial because it mutates process.env (GBRAIN_CONTRIBUTOR_MODE / GBRAIN_HOME).
+ * Serial because it mutates process.env (TENX_CONTRIBUTOR_MODE / TENX_HOME).
  */
 import { describe, test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
@@ -46,15 +46,15 @@ function makeStub(dbConfig: Record<string, string>): BrainEngine {
   } as unknown as BrainEngine;
 }
 
-/** An empty GBRAIN_HOME so the file plane cannot supply eval.* from the machine. */
+/** An empty TENX_HOME so the file plane cannot supply eval.* from the machine. */
 function scratchHome(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-1475-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-1475-'));
 }
 
 describe('eval.capture set on the DB plane reaches the runtime gate (#1475)', () => {
   test('capture is ON when only the DB plane says so, with CONTRIBUTOR_MODE unset', async () => {
     await withEnv(
-      { GBRAIN_HOME: scratchHome(), GBRAIN_CONTRIBUTOR_MODE: undefined, GBRAIN_SOURCE: undefined },
+      { TENX_HOME: scratchHome(), TENX_CONTRIBUTOR_MODE: undefined, TENX_SOURCE: undefined },
       async () => {
         const ctx = await makeContext(makeStub({ 'eval.capture': 'true' }), {});
         expect(ctx.config?.eval?.capture).toBe(true);
@@ -68,7 +68,7 @@ describe('eval.capture set on the DB plane reaches the runtime gate (#1475)', ()
     // Without this the first test would also pass on a build that turned
     // capture on unconditionally.
     await withEnv(
-      { GBRAIN_HOME: scratchHome(), GBRAIN_CONTRIBUTOR_MODE: undefined, GBRAIN_SOURCE: undefined },
+      { TENX_HOME: scratchHome(), TENX_CONTRIBUTOR_MODE: undefined, TENX_SOURCE: undefined },
       async () => {
         const ctx = await makeContext(makeStub({}), {});
         expect(ctx.config?.eval?.capture).toBeUndefined();
@@ -81,7 +81,7 @@ describe('eval.capture set on the DB plane reaches the runtime gate (#1475)', ()
     // The opt-out direction has to arrive too: a contributor who exported
     // CONTRIBUTOR_MODE and then asked a specific brain to stop capturing.
     await withEnv(
-      { GBRAIN_HOME: scratchHome(), GBRAIN_CONTRIBUTOR_MODE: '1', GBRAIN_SOURCE: undefined },
+      { TENX_HOME: scratchHome(), TENX_CONTRIBUTOR_MODE: '1', TENX_SOURCE: undefined },
       async () => {
         const ctx = await makeContext(makeStub({ 'eval.capture': 'false' }), {});
         expect(isEvalCaptureEnabled(ctx.config)).toBe(false);
@@ -91,7 +91,7 @@ describe('eval.capture set on the DB plane reaches the runtime gate (#1475)', ()
 
   test('eval.scrub_pii travels the same path', async () => {
     await withEnv(
-      { GBRAIN_HOME: scratchHome(), GBRAIN_CONTRIBUTOR_MODE: undefined, GBRAIN_SOURCE: undefined },
+      { TENX_HOME: scratchHome(), TENX_CONTRIBUTOR_MODE: undefined, TENX_SOURCE: undefined },
       async () => {
         const ctx = await makeContext(makeStub({ 'eval.scrub_pii': 'false' }), {});
         expect(isEvalScrubEnabled(ctx.config)).toBe(false);
@@ -122,7 +122,7 @@ describe('eval.capture set on the DB plane reaches the runtime gate (#1475)', ()
     } as unknown as BrainEngine;
 
     await withEnv(
-      { GBRAIN_HOME: scratchHome(), GBRAIN_CONTRIBUTOR_MODE: undefined, GBRAIN_SOURCE: undefined },
+      { TENX_HOME: scratchHome(), TENX_CONTRIBUTOR_MODE: undefined, TENX_SOURCE: undefined },
       async () => {
         // Uncached: makeContext falls back to merging itself, so it walks the
         // whole DB-plane key set. Measured at 25 reads on this tree — one for
@@ -175,7 +175,7 @@ describe('eval.capture set on the DB plane reaches the runtime gate (#1475)', ()
     __testing.markEngineAsMountForTests(counting);
 
     await withEnv(
-      { GBRAIN_HOME: scratchHome(), GBRAIN_CONTRIBUTOR_MODE: undefined, GBRAIN_SOURCE: undefined },
+      { TENX_HOME: scratchHome(), TENX_CONTRIBUTOR_MODE: undefined, TENX_SOURCE: undefined },
       async () => {
         const ctx = await makeContext(counting, {});
         // Only the source resolver's read survives — the DB-plane merge
@@ -237,7 +237,7 @@ describe('eval.capture set on the DB plane reaches the runtime gate (#1475)', ()
       },
     } as unknown as BrainEngine;
     await withEnv(
-      { GBRAIN_HOME: scratchHome(), GBRAIN_CONTRIBUTOR_MODE: undefined, GBRAIN_SOURCE: undefined },
+      { TENX_HOME: scratchHome(), TENX_CONTRIBUTOR_MODE: undefined, TENX_SOURCE: undefined },
       async () => {
         const ctx = await makeContext(throwing, {});
         expect(ctx.config).toBeDefined();

@@ -40,7 +40,7 @@ beforeEach(async () => {
   await resetPgliteState(engine);
   resetGateway();
   _resetWriteThroughCacheForTest();
-  fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-put-persistence-'));
+  fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-put-persistence-'));
   root = join(fixtureDir, 'brain'); mkdirSync(root);
   await engine.setConfig('sync.repo_path', root);
 });
@@ -54,7 +54,7 @@ afterEach(async () => {
 });
 
 function test(name: string, run: () => Promise<void>, timeout = 20_000) {
-  bunTest(name, () => withEnv({ GBRAIN_HOME: join(fixtureDir, 'home') }, async () => {
+  bunTest(name, () => withEnv({ TENX_HOME: join(fixtureDir, 'home') }, async () => {
     registration = await registerLocalWriter(engine, 'stdio', {
       sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['notes'],
     });

@@ -1,7 +1,7 @@
 /**
  * Which process owns a Rust brain (docs/designs/RUST_ENGINE.md, "Owner protocol for the Rust engine"). The first
- * process to take the owner lock (`<database_path>.gbrain-owner.lock`, a kernel lock the OS drops when the process
- * dies) owns the brain and serves its engine on `<database_path>/.gbrain-owner.sock`. Every other process connects
+ * process to take the owner lock (`<database_path>.tenxbrain-owner.lock`, a kernel lock the OS drops when the process
+ * dies) owns the brain and serves its engine on `<database_path>/.tenxbrain-owner.sock`. Every other process connects
  * there as a client instead of failing with `store_locked`.
  *
  * Election retries for a bounded time: an owner that holds the lock but has not bound its socket yet, or one that just
@@ -23,7 +23,7 @@ import { serveOwnerEngine, type OwnerEngineServer, type OwnerServerOptions } fro
 export const OWNER_ELECTION_WAIT_MS = 5_000;
 const ELECTION_POLL_MS = 25;
 
-/** True when this process runs `gbrain serve` (an owner that also answers whole MCP operations). */
+/** True when this process runs `tenxbrain serve` (an owner that also answers whole MCP operations). */
 export function processIsServe(argv: readonly string[] = process.argv): boolean {
   try { return parseGlobalFlags(argv.slice(2)).rest[0] === 'serve'; } catch { return false; }
 }
@@ -80,7 +80,7 @@ export async function electOwner(engine: BrainEngine, databasePath: string, opts
   }
   throw opError('owner_unavailable',
     'Another process holds this brain, and it did not answer on its owner socket in time, so nothing was sent.',
-    'Run the command again. If it keeps failing, find the process that holds the brain (gbrain serve, a sync, an import) and stop it.',
+    'Run the command again. If it keeps failing, find the process that holds the brain (tenxbrain serve, a sync, an import) and stop it.',
     { reason: 'not_sent', retryable: true,
       detail: `lock=${lockPath} socket=${socketPath} via=owner_ipc last_error=${(lastError as Error | undefined)?.message ?? 'none'}`,
       why: 'One process owns a Rust brain at a time; the others reach it through the owner socket.' });

@@ -1,16 +1,16 @@
 /**
- * `gbrain migrate --to` refusals carry the agent contract (Foundations 2,
+ * `tenxbrain migrate --to` refusals carry the agent contract (Foundations 2,
  * "Lane B: refusal now", refusal envelopes and refusal branches).
  *
  * Protects: the envelope an agent reads when the legacy engine copier refuses
  * a brain. The history refusal and the managed-brain refusal are `opError`s
  * with `why` and a filled `fix` that names the refusing side: a PGLite brain
  * gets the user's choice (turn graduation back on and preview the move with
- * its read-only plan, or stay on PGLite and share it with `gbrain mcp
+ * its read-only plan, or stay on PGLite and share it with `tenxbrain mcp
  * expose`), a Postgres
  * brain moving down keeps its datastore, and a target that already holds
  * history needs an empty database. Every branch verifies read-only with
- * `gbrain doctor --no-migrate --json`. The unknown-engine error is an
+ * `tenxbrain doctor --no-migrate --json`. The unknown-engine error is an
  * `invalid_params` opError, and the usage text names every accepted engine.
  * Fails when: a refusal goes back to a prose-only OperationError (no `fix`),
  * a branch loses its side, or the usage text drops `postgres`.
@@ -27,7 +27,7 @@ import { OperationError } from '../src/core/ops/contract.ts';
 const routing = { brain: 'host', source: 'default' };
 const cli: RenderContext = { transport: 'cli', isCallable: () => false, preapproved: () => false, routing };
 const stdio: RenderContext = { transport: 'stdio', surface: 'full', isCallable: () => true, preapproved: () => false, routing };
-const VERIFY = ['gbrain', 'doctor', '--no-migrate', '--json'];
+const VERIFY = ['tenxbrain', 'doctor', '--no-migrate', '--json'];
 
 let engine: PGLiteEngine;
 beforeAll(async () => {
@@ -53,11 +53,11 @@ describe('history refusal names the refusing side', () => {
     const env = envelope(e, cli);
     expect(env.code).toBe('writer_coordinator_required');
     expect(env.fix).toMatchObject({ next: 'ask_user', consent: ['egress'], verify: { argv: expect.arrayContaining(VERIFY) } });
-    expect(env.fix?.argv?.slice(0, 4)).toEqual(['gbrain', 'config', 'unset', 'migrate.graduation']);
-    expect(env.fix?.then?.argv?.slice(0, 8)).toEqual(['gbrain', 'migrate', '--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL', '--plan', '--json']);
+    expect(env.fix?.argv?.slice(0, 4)).toEqual(['tenxbrain', 'config', 'unset', 'migrate.graduation']);
+    expect(env.fix?.then?.argv?.slice(0, 8)).toEqual(['tenxbrain', 'migrate', '--to', 'postgres', '--url-env', 'TENX_TARGET_URL', '--plan', '--json']);
     expect(env.fix?.then?.consent).toEqual([]);
     expect(env.fix?.user_message).toContain('preview the move to Postgres (nothing changes yet)');
-    expect(env.fix?.user_message).toContain('gbrain mcp expose');
+    expect(env.fix?.user_message).toContain('tenxbrain mcp expose');
     expect(env.fix?.why).toContain('graduation copies it intact');
     expect(JSON.stringify(env)).not.toContain('not available yet');
     // Over MCP the CLI command is the user's to run; the choice they are asked about is unchanged.
@@ -78,7 +78,7 @@ describe('history refusal names the refusing side', () => {
     const env = envelope(e, cli);
     expect(e.why).toContain('target datastore');
     expect(env.fix).toMatchObject({ next: 'tell_user_to_run', inputs: [{ name: 'empty_database_url' }] });
-    expect(env.fix?.argv?.slice(0, 4)).toEqual(['gbrain', 'migrate', '--to', 'postgres']);
+    expect(env.fix?.argv?.slice(0, 4)).toEqual(['tenxbrain', 'migrate', '--to', 'postgres']);
     expect(env.fix?.user_message).toContain('empty database');
   });
 
@@ -141,7 +141,7 @@ describe('managed-brain refusal', () => {
   });
 });
 
-describe('gbrain migrate argument errors', () => {
+describe('tenxbrain migrate argument errors', () => {
   test('an unknown engine is an invalid_params opError whose fix names the accepted engines', async () => {
     const e = await refusal(() => runMigrateEngine(engine, ['--to', 'duckdb']));
     expect(e.code).toBe('invalid_params');

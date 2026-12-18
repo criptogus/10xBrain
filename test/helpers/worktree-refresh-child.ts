@@ -11,7 +11,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { writeSync } from 'node:fs';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
@@ -20,7 +20,7 @@ import { disposePersistenceConsumer, startPersistenceConsumer } from '../../src/
 import { refreshWorktree } from '../../src/core/persistence/worktree-refresh.ts';
 import { assertSafeE2eDatabaseUrl } from './db-guard.ts';
 
-const input = JSON.parse(process.env.GBRAIN_TEST_REFRESH_CHILD!) as { database: GBrainConfig; sourceId: string; worktreeId: string; mode: 'crash' | 'restart' | 'kill-syncing' | 'kill-refused-merge' };
+const input = JSON.parse(process.env.TENX_TEST_REFRESH_CHILD!) as { database: TenxBrainConfig; sourceId: string; worktreeId: string; mode: 'crash' | 'restart' | 'kill-syncing' | 'kill-refused-merge' };
 if (input.database.database_url) assertSafeE2eDatabaseUrl(input.database.database_url);
 const engine: BrainEngine = input.database.engine === 'pglite' ? new PGLiteEngine() : new PostgresEngine();
 await engine.connect(input.database);
@@ -51,7 +51,7 @@ if (input.mode === 'kill-syncing') {
   process.stdout.write('REFRESH_UNEXPECTED_FINISH\n');
 } else {
   const seen: Array<string | null> = [await state()];
-  startPersistenceConsumer(engine, { engine: engine.kind } as GBrainConfig);
+  startPersistenceConsumer(engine, { engine: engine.kind } as TenxBrainConfig);
   const deadline = Date.now() + 20_000;
   while (Date.now() < deadline && seen[seen.length - 1] !== 'syncing') {
     await new Promise(resolve => setTimeout(resolve, 100));

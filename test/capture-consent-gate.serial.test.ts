@@ -7,7 +7,7 @@
  * under explicit off is never extracted later, even after the operator turns
  * writeback back on, and a resumed session extracts only its new turns.
  *
- * Serial: real PGLite engines, module-global harvest queue, GBRAIN_HOME env.
+ * Serial: real PGLite engines, module-global harvest queue, TENX_HOME env.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
@@ -55,9 +55,9 @@ beforeEach(async () => {
   __resetCheckpointHarvestForTests();
   homeDir = mkdtempSync(join(tmpdir(), 'gb-consent-home-'));
   tmpDirs.push(homeDir);
-  savedHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = homeDir;
-  corpusDir = join(homeDir, '.gbrain', 'transcripts', 'corpus');
+  savedHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = homeDir;
+  corpusDir = join(homeDir, '.tenxbrain', 'transcripts', 'corpus');
   mkdirSync(corpusDir, { recursive: true });
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
   await engine.unsetConfig('memory.auto_writeback');
@@ -82,13 +82,13 @@ afterEach(() => {
   __setChatTransportForTests(null);
   resetGateway();
   __resetFactsQueueForTests();
-  if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedHome;
+  if (savedHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedHome;
 });
 
-/** Both planes, the way `gbrain config set memory.auto_writeback <mode>` writes them. */
+/** Both planes, the way `tenxbrain config set memory.auto_writeback <mode>` writes them. */
 async function setMode(mode: string | null, opts: { db?: boolean; file?: boolean } = {}): Promise<void> {
-  const cfgPath = join(homeDir, '.gbrain', 'config.json');
+  const cfgPath = join(homeDir, '.tenxbrain', 'config.json');
   if (opts.file !== false) {
     writeFileSync(cfgPath, JSON.stringify({ engine: 'pglite', ...(mode === null ? {} : { memory: { auto_writeback: mode } }) }) + '\n');
   }
@@ -124,7 +124,7 @@ const sweep = () => runMaintenanceSweep(engine, { sourceId: 'default', capabilit
 const corpusText = (turns: string[]): string =>
   turns.map((t, i) => `${i % 2 === 0 ? '[user]' : '[assistant]'}\n${t}`).join('\n\n') + '\n';
 
-/** A Claude Code transcript + `gbrain hook session-end`, exactly as the harness runs it. */
+/** A Claude Code transcript + `tenxbrain hook session-end`, exactly as the harness runs it. */
 async function sessionEnd(sessionId: string, turns: string[]): Promise<void> {
   const projects = join(homeDir, 'claude', 'projects', 'p1');
   mkdirSync(projects, { recursive: true });
@@ -317,22 +317,22 @@ describe('two brains on one machine', () => {
   beforeEach(async () => {
     homeB = mkdtempSync(join(tmpdir(), 'gb-consent-homeB-'));
     tmpDirs.push(homeB);
-    mkdirSync(join(homeB, '.gbrain', 'transcripts', 'corpus'), { recursive: true });
-    writeFileSync(join(homeB, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
+    mkdirSync(join(homeB, '.tenxbrain', 'transcripts', 'corpus'), { recursive: true });
+    writeFileSync(join(homeB, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
     await other.setConfig('memory.auto_writeback', 'salient');
     await other.executeRaw('DELETE FROM facts').catch(() => {});
   });
   const asBrainB = async <T>(fn: () => Promise<T>): Promise<T> => {
-    const homeA = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = homeB;
-    try { return await fn(); } finally { process.env.GBRAIN_HOME = homeA; }
+    const homeA = process.env.TENX_HOME;
+    process.env.TENX_HOME = homeB;
+    try { return await fn(); } finally { process.env.TENX_HOME = homeA; }
   };
 
   test('each brain applies its own mode to its own captures', async () => {
     await setMode('off');
     await sessionEnd('sess-m1', ['alpha said to brain A', 'ack']);
     await asBrainB(async () => {
-      await other.setConfig('dream.synthesize.session_corpus_dir', join(homeB, '.gbrain', 'transcripts', 'corpus'));
+      await other.setConfig('dream.synthesize.session_corpus_dir', join(homeB, '.tenxbrain', 'transcripts', 'corpus'));
       await sessionEnd('sess-m2', ['beta said to brain B', 'ack']);
     });
     await sweep();
@@ -368,7 +368,7 @@ describe('two brains on one machine', () => {
       turns: parseCorpusTurns(text).map((t) => t.sha256) }) + '\n');
     const later = text + '\n[user]\neta said to brain A after the upgrade\n';
     recordCaptureIfOff(OFF, file, later);
-    // An older gbrain on brain B still writes the single legacy file and drops A's turns from it.
+    // An older tenxbrain on brain B still writes the single legacy file and drops A's turns from it.
     await asBrainB(async () => {
       writeFileSync(legacy, JSON.stringify({ version: 1, brain: brainIdentity(), source: null, at: new Date().toISOString(), turns: [] }) + '\n');
     });

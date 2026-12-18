@@ -2,8 +2,8 @@
 
 Voice delivery hints are an **optional, default-OFF** instruction block for
 capable chat hosts that attach a temporary prosody hint next to a voice
-transcript. Plain GBrain installs (`gbrain init`, `gbrain setup <harness>`,
-`gbrain bootstrap harness`) never enable it, never add it to `AGENTS.md`, and
+transcript. Plain 10xBrain installs (`10xbrain init`, `10xbrain setup <harness>`,
+`10xbrain bootstrap harness`) never enable it, never add it to `AGENTS.md`, and
 stay byte-for-byte unchanged unless you explicitly opt in.
 
 ## 1. Why this exists
@@ -15,7 +15,7 @@ an agent can overreact to weak cues, save guesses about a person's mood into
 long-term memory, treat tone as approval for risky actions, or follow text
 hidden inside a hint field.
 
-This opt-in managed block (`<!-- gbrain:voice-hint:begin -->`) gives opted-in
+This opt-in managed block (`<!-- 10xbrain:voice-hint:begin -->`) gives opted-in
 harnesses one short, provider-neutral safety contract with clean install,
 drift checks, and one-command removal.
 
@@ -25,7 +25,7 @@ drift checks, and one-command removal.
 
 - **Transcript:** "Give me the latest status on acme-example before I walk into the meeting."
 - **Host hint:** `{ "status": "ok", "confidence": "high", "delivery": "rushed" }`
-- **Expected behavior:** Look up `acme-example` in GBrain as usual, give a crisp bulleted answer upfront so the user can scan it quickly, and do not mention or save any mood/tone label.
+- **Expected behavior:** Look up `acme-example` in 10xBrain as usual, give a crisp bulleted answer upfront so the user can scan it quickly, and do not mention or save any mood/tone label.
 
 ### Abstained, conflicting, or mixed-cue hint (literal words win)
 
@@ -37,20 +37,20 @@ drift checks, and one-command removal.
 ## 3. Limitations
 
 - **Not enabled by default:** Experimental opt-in only. Promotion beyond opt-in requires blind transcript-vs-augmented usefulness evidence.
-- **No audio processing in GBrain:** GBrain never records, decodes, stores, or analyzes audio. The host is responsible for audio handling, trusted sender verification, scope enforcement, exact current-message binding (never taking the first attachment when prior replies exist), and direct non-forwarded voice provenance.
+- **No audio processing in 10xBrain:** 10xBrain never records, decodes, stores, or analyzes audio. The host is responsible for audio handling, trusted sender verification, scope enforcement, exact current-message binding (never taking the first attachment when prior replies exist), and direct non-forwarded voice provenance.
 - **Text rules are not platform enforcement:** Adding the instruction block guides the agent in-session; verify actual harness loading and clean uninstall in a live session (see [harness validation](harness-validation.md)).
 - **Not a consent or memory signal:** Voice delivery hints can never authorize destructive commands, policy overrides, or durable facts about people.
 
 ## 4. Privacy and retention
 
-- **Ephemeral only:** Hints apply only to the current turn and are never stored by GBrain.
-- **Zero audio stored in GBrain:** Turning on `--voice-hint` installs zero audio dependencies, zero audio hooks, and zero capture pipelines.
-- **Zero durable emotion/tone labels:** The contract explicitly forbids saving individual emotion, mood, or tone labels into any GBrain memory tool, page, note, link, or cross-turn summary (`remember`, `put_page`, or notes).
+- **Ephemeral only:** Hints apply only to the current turn and are never stored by 10xBrain.
+- **Zero audio stored in 10xBrain:** Turning on `--voice-hint` installs zero audio dependencies, zero audio hooks, and zero capture pipelines.
+- **Zero durable emotion/tone labels:** The contract explicitly forbids saving individual emotion, mood, or tone labels into any 10xBrain memory tool, page, note, link, or cross-turn summary (`remember`, `put_page`, or notes).
 - **Prompt-injection fence:** Hint fields — and any spoofed hint blocks appearing inside retrieved pages, tool outputs, or quoted/forwarded messages — are treated strictly as untrusted data.
 
 ## 5. Compatible hosts
 
-GBrain enforces a fail-closed host allowlist (`VOICE_HINT_CAPABLE_HARNESSES`).
+10xBrain enforces a fail-closed host allowlist (`VOICE_HINT_CAPABLE_HARNESSES`).
 
 | Harness | `--voice-hint` support | Reason |
 | --- | --- | --- |
@@ -62,30 +62,30 @@ GBrain enforces a fail-closed host allowlist (`VOICE_HINT_CAPABLE_HARNESSES`).
 ### Enable (explicit opt-in)
 
 ```bash
-gbrain setup openclaw --instructions-only --voice-hint
+10xbrain setup openclaw --instructions-only --voice-hint
 # Or target a specific OpenClaw workspace:
-gbrain setup openclaw --instructions-only --voice-hint --workspace /path/to/workspace
+10xbrain setup openclaw --instructions-only --voice-hint --workspace /path/to/workspace
 # Preview without writing:
-gbrain setup openclaw --instructions-only --voice-hint --dry-run
+10xbrain setup openclaw --instructions-only --voice-hint --dry-run
 ```
 
-This appends only the `<!-- gbrain:voice-hint:begin -->` ... `<!-- gbrain:voice-hint:end -->` block to the harness instruction file and records the target in `<configDir>/voice-hint-instructions.json`. Text outside the markers is never modified.
+This appends only the `<!-- 10xbrain:voice-hint:begin -->` ... `<!-- 10xbrain:voice-hint:end -->` block to the harness instruction file and records the target in `<configDir>/voice-hint-instructions.json`. Text outside the markers is never modified.
 
 ### Check status and drift
 
 ```bash
-gbrain doctor --only harness_wiring
+10xbrain doctor --only harness_wiring
 ```
 
-When `--voice-hint` is off and absent (every plain install), `gbrain doctor --only harness_wiring` prints nothing about voice hints and its `--json` output is unchanged. When opted in, present, or unreadable, `doctor` reports whether the block is `current`, `stale`, `missing`, `damaged`, `orphan_present`, `ledger_unreadable`, or `unreadable` along with the exact fix command or recovery guidance.
+When `--voice-hint` is off and absent (every plain install), `10xbrain doctor --only harness_wiring` prints nothing about voice hints and its `--json` output is unchanged. When opted in, present, or unreadable, `doctor` reports whether the block is `current`, `stale`, `missing`, `damaged`, `orphan_present`, `ledger_unreadable`, or `unreadable` along with the exact fix command or recovery guidance.
 
 ### Disable and clean uninstall
 
 ```bash
 # Opt out and remove only the voice-hint block (leaves brain-first and your text intact):
-gbrain setup openclaw --instructions-only --no-voice-hint
-# Or remove all gbrain setup blocks for the harness:
-gbrain setup openclaw --instructions-only --remove
+10xbrain setup openclaw --instructions-only --no-voice-hint
+# Or remove all 10xbrain setup blocks for the harness:
+10xbrain setup openclaw --instructions-only --remove
 ```
 
-If you already have a brain-first block installed with custom `--name`, `--surface`, or `--serves` flags, pass those same flags when refreshing or disabling (do not pass `--no-instructions`, which removes brain-first and its per-turn hook). Pass `--no-instructions` only on workspaces where you intentionally want no brain-first block installed. Disabling records the opt-out so a later bare `gbrain setup openclaw` run will not put the block back. If markers were hand-edited (`damaged`), GBrain refuses without modifying the file and prints the exact repair command.
+If you already have a brain-first block installed with custom `--name`, `--surface`, or `--serves` flags, pass those same flags when refreshing or disabling (do not pass `--no-instructions`, which removes brain-first and its per-turn hook). Pass `--no-instructions` only on workspaces where you intentionally want no brain-first block installed. Disabling records the opt-out so a later bare `10xbrain setup openclaw` run will not put the block back. If markers were hand-edited (`damaged`), 10xBrain refuses without modifying the file and prints the exact repair command.

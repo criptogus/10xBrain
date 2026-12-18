@@ -80,7 +80,7 @@ export async function checkApprovedSchemaForEngine(
   if (actual.name !== approved.name || actual.identity !== approved.identity || actual.resolvedManifestHash !== approved.resolvedManifestHash) {
     throw new SchemaApprovalError('The approved schema or its inherited definitions changed; inspect the source again.');
   }
-  const overrides = [options.perCall, process.env.GBRAIN_SCHEMA_PACK?.trim(), options.gbrainYml];
+  const overrides = [options.perCall, process.env.TENX_SCHEMA_PACK?.trim(), options.tenxbrainYml];
   const sourceOverrides = await engine.executeRaw<{ key: string; value: string }>(
     "SELECT key, value FROM config WHERE key LIKE 'schema_pack.source.%'",
   );

@@ -18,7 +18,7 @@ export interface StreamedTakes {
   parsed: ParseResult;
   /** The body contains TAKES_FENCE_BEGIN anywhere (in code too). */
   hasBegin: boolean;
-  /** The body contains `gbrain:takes:` anywhere. */
+  /** The body contains `tenxbrain:takes:` anywhere. */
   hasMarker: boolean;
 }
 
@@ -37,7 +37,7 @@ export class TakesFenceScan {
   push({ text, at }: Pick<BodyBlock, 'text' | 'at'>): void {
     if (this.done) return;
     this.hasBegin ||= text.includes(TAKES_FENCE_BEGIN);
-    this.hasMarker ||= text.includes('gbrain:takes:');
+    this.hasMarker ||= text.includes('tenxbrain:takes:');
     if (!this.hasMarker) return;
     let from = 0;
     let search = 0;
@@ -46,7 +46,7 @@ export class TakesFenceScan {
       if (begin === -1) {
         // parseTakesFence's end search with no begin starts at TAKES_FENCE_BEGIN.length - 1.
         this.endOnly ||= indexOfOutsideCode(text, TAKES_FENCE_END, Math.max(0, TAKES_FENCE_BEGIN.length - 1 - at)) !== -1;
-        this.nearMiss ||= indexOfOutsideCode(text, 'gbrain:takes:begin') !== -1;
+        this.nearMiss ||= indexOfOutsideCode(text, 'tenxbrain:takes:begin') !== -1;
         return;
       }
       this.fence = [];
@@ -82,7 +82,7 @@ export class TakesFenceScan {
 
 /** The text parseTakesFence reduces an unfinished scan to: a lone begin, an end only, a near-miss marker, or nothing. */
 function reducedTakes(begun: boolean, endOnly: boolean, nearMiss: boolean): string {
-  return begun ? TAKES_FENCE_BEGIN : endOnly ? `${'\n'.repeat(TAKES_FENCE_BEGIN.length)}${TAKES_FENCE_END}` : nearMiss ? 'gbrain:takes:begin' : '';
+  return begun ? TAKES_FENCE_BEGIN : endOnly ? `${'\n'.repeat(TAKES_FENCE_BEGIN.length)}${TAKES_FENCE_END}` : nearMiss ? 'tenxbrain:takes:begin' : '';
 }
 
 /**

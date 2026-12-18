@@ -59,7 +59,7 @@ export async function seedLongPages(engine: BrainEngine, pages = LONG_PAGE_CORPU
 
 /** One remote stdio MCP call, as the agent receives it (notice blocks removed); `rows` is the parsed content[0]. */
 export async function mcpCall(engine: BrainEngine, name: string, params: Record<string, unknown>): Promise<{ bytes: string; rows: Array<Record<string, unknown>> }> {
-  return withEnv({ GBRAIN_BACKUP_CHECK: '0' }, async () => {
+  return withEnv({ TENX_BACKUP_CHECK: '0' }, async () => {
     const res = await dispatchToolCall(engine, name, params, { remote: true, transport: 'stdio', sourceId: 'default' });
     const bytes = offPathMcpBytes(res as never);
     const body = JSON.parse((JSON.parse(bytes) as { content: Array<{ text: string }> }).content[0].text) as unknown;

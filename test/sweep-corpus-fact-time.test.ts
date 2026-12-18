@@ -46,7 +46,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await engine.executeRaw('DELETE FROM facts').catch(() => {});
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-fact-time-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-fact-time-'));
   tmpDirs.push(dir);
   await engine.setConfig('dream.synthesize.session_corpus_dir', dir);
   prompts = [];

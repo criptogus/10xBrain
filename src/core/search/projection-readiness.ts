@@ -39,7 +39,7 @@ export interface ProjectionReadiness {
   hint?: string;
 }
 
-export const PROJECTION_READINESS_CACHE_ENV = 'GBRAIN_PROJECTION_READINESS_CACHE';
+export const PROJECTION_READINESS_CACHE_ENV = 'TENX_PROJECTION_READINESS_CACHE';
 const MAX_ENTRIES_PER_ENGINE = 256;
 let readinessCache = new WeakMap<object, Map<string, { generation: string; value: ProjectionReadiness }>>();
 
@@ -93,12 +93,12 @@ async function probeUncached(engine: ReadinessEngine, scope: ProjectionReadiness
     if (isEngineCapabilityRefusal(err)) throw err;
     return {
       status: 'unknown', ready: false,
-      hint: 'Projection readiness could not be checked; do not treat these results as proof of a complete index. Run `gbrain doctor` locally to diagnose.',
+      hint: 'Projection readiness could not be checked; do not treat these results as proof of a complete index. Run `tenxbrain doctor` locally to diagnose.',
     };
   }
   if (row.pending) return {
     status: 'projection_pending', ready: false,
-    hint: 'Current text projections are pending in the visible scope; results may be incomplete. Run `gbrain doctor` locally to inspect recovery. This read does not repair or embed content.',
+    hint: 'Current text projections are pending in the visible scope; results may be incomplete. Run `tenxbrain doctor` locally to inspect recovery. This read does not repair or embed content.',
   };
   return { status: row.by_design ? 'by_design' : 'ready', ready: true };
 }

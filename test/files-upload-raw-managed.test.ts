@@ -1,7 +1,7 @@
 /**
- * #5963 Part A: `gbrain files upload-raw` on a managed canonical worktree
+ * #5963 Part A: `tenxbrain files upload-raw` on a managed canonical worktree
  * refuses before creating anything (no empty `.raw/` directory, no files row),
- * and names `gbrain files upload` with a storage backend; `file_upload` with no
+ * and names `tenxbrain files upload` with a storage backend; `file_upload` with no
  * backend stops pointing at upload-raw for a managed page.
  */
 import { afterAll, beforeAll, expect, spyOn, test } from 'bun:test';
@@ -18,7 +18,7 @@ import { runFiles } from '../src/commands/files.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-upload-raw-managed-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-upload-raw-managed-'));
 const fixtures = mkdtempSync(join(process.cwd(), '.gb-5963-fixtures-'));
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 60_000);
@@ -29,7 +29,7 @@ afterAll(async () => {
 });
 
 test('upload-raw on a managed root refuses before any mkdir and leaves no files row', async () => {
-  await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+  await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
     const sourceId = `raw-${randomUUID().slice(0, 8)}`;
     const root = join(dir, sourceId); mkdirSync(root);
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
@@ -44,7 +44,7 @@ test('upload-raw on a managed root refuses before any mkdir and leaves no files 
     const refusal = error as OperationError;
     expect(refusal.code).toBe('writer_coordinator_required');
     expect(refusal.why).toContain('not supported');
-    expect(refusal.fix?.argv).toEqual(['gbrain', 'files', 'upload', doc, '--page', 'people/alice-example']);
+    expect(refusal.fix?.argv).toEqual(['tenxbrain', 'files', 'upload', doc, '--page', 'people/alice-example']);
     expect(existsSync(join(root, 'people', '.raw'))).toBe(false);
     expect(await engine.executeRaw('SELECT 1 FROM files WHERE source_id=$1', [sourceId])).toEqual([]);
 
@@ -65,15 +65,15 @@ test('upload-raw on a managed root refuses before any mkdir and leaves no files 
 test('#7346: object-storage upload-raw labels the backend it used', async () => {
   const home = join(dir, 'home-7346-label');
   const store = join(dir, 'store-7346-label');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', storage: { backend: 'local', bucket: 'brain-files', localPath: store } }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', storage: { backend: 'local', bucket: 'brain-files', localPath: store } }));
   const img = join(fixtures, 'photo-7346.png');
   writeFileSync(img, 'png-bytes');
   const logs: string[] = [];
   const logSpy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { logs.push(a.join(' ')); });
   const errSpy = spyOn(console, 'error').mockImplementation(() => {});
   try {
-    await withEnv({ GBRAIN_HOME: home }, () => runFiles(engine, ['upload-raw', img, '--page', 'people/alice-example']));
+    await withEnv({ TENX_HOME: home }, () => runFiles(engine, ['upload-raw', img, '--page', 'people/alice-example']));
   } finally { logSpy.mockRestore(); errSpy.mockRestore(); }
   const out = JSON.parse(logs[logs.length - 1]!);
   expect(out.storage).toBe('local');
@@ -85,9 +85,9 @@ test('#7346: object-storage upload-raw labels the backend it used', async () => 
 test('#7346: object-storage upload-raw of a file in a managed root refuses before uploading', async () => {
   const home = join(dir, 'home-7346-managed');
   const store = join(dir, 'store-7346-managed');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', storage: { backend: 'local', bucket: 'brain-files', localPath: store } }));
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', storage: { backend: 'local', bucket: 'brain-files', localPath: store } }));
+  await withEnv({ TENX_HOME: home }, async () => {
     const sourceId = `raw-${randomUUID().slice(0, 8)}`;
     const root = join(dir, sourceId); mkdirSync(join(root, 'people'), { recursive: true });
     const img = join(root, 'people', 'photo-7346-managed.png');
@@ -102,7 +102,7 @@ test('#7346: object-storage upload-raw of a file in a managed root refuses befor
     try { await runFiles(engine, ['upload-raw', img, '--page', 'people/alice-example']); } catch (e) { error = e; } finally { errSpy.mockRestore(); }
     expect(error).toBeInstanceOf(OperationError);
     expect((error as OperationError).code).toBe('writer_coordinator_required');
-    expect((error as OperationError).fix?.argv).toEqual(['gbrain', 'files', 'upload-raw', img, '--page', 'people/alice-example', '--no-pointer']);
+    expect((error as OperationError).fix?.argv).toEqual(['tenxbrain', 'files', 'upload-raw', img, '--page', 'people/alice-example', '--no-pointer']);
     expect(existsSync(join(store, 'people', 'alice-example', 'photo-7346-managed.png'))).toBe(false);
     expect(existsSync(img + '.redirect.yaml')).toBe(false);
     expect(await engine.executeRaw("SELECT 1 FROM files WHERE storage_path='people/alice-example/photo-7346-managed.png'")).toEqual([]);

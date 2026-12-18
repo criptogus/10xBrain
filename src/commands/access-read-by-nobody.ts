@@ -19,7 +19,7 @@ interface PageRef { source_id: string; slug: string }
 const plain = (p: string) => (p.startsWith('member:') ? p.slice(7) : p);
 const sample = (refs: PageRef[], withSource: boolean) =>
   refs.slice(0, SAMPLES).map(r => (withSource ? `${r.source_id}:${r.slug}` : r.slug)).join(', ') + (refs.length > SAMPLES ? ', ...' : '');
-const labelFix = (slug: string, readers: string) => `gbrain repair visibility --slug ${slug} --readers ${readers}`;
+const labelFix = (slug: string, readers: string) => `tenxbrain repair visibility --slug ${slug} --readers ${readers}`;
 const withOwner = (readers: string[], owner: string | null) => (owner && !readers.includes(owner) ? [...readers, owner] : readers);
 
 /** The who-can-read note for a page no enabled member reads remotely; null when someone does or the page is open. */
@@ -34,7 +34,7 @@ export function readByNobodyNote(entry: { slug: string; source_id: string; reade
     : ruled ? 'no enabled member meets both its readable_by and the folder rules covering it'
     : 'its readable_by names no enabled member';
   const fix = entry.readers === null
-    ? `change the rule's readers (gbrain access rule list --source ${entry.source_id})`
+    ? `change the rule's readers (tenxbrain access rule list --source ${entry.source_id})`
     : labelFix(entry.slug, withOwner(['<member>'], owner).join(','));
   return `No enabled member reads it remotely: ${why}. The owner still reads it on the brain host. To give it to a member: ${fix}.`;
 }
@@ -42,7 +42,7 @@ export function readByNobodyNote(entry: { slug: string; source_id: string; reade
 /** Pages whose readable_by names `memberId` that no enabled member reads remotely now (checked with who-can-read). */
 export async function pagesReadByNobodyNaming(engine: BrainEngine, memberId: string): Promise<{ pages: PageRef[]; truncated: boolean }> {
   const rows = await engine.executeRaw<PageRef>(
-    `SELECT source_id, slug FROM pages WHERE deleted_at IS NULL AND frontmatter ? 'readable_by' AND gbrain_access_readers(frontmatter) @> ARRAY[$1]::text[]
+    `SELECT source_id, slug FROM pages WHERE deleted_at IS NULL AND frontmatter ? 'readable_by' AND tenxbrain_access_readers(frontmatter) @> ARRAY[$1]::text[]
      ORDER BY source_id, slug LIMIT ${DISABLE_CHECK_LIMIT + 1}`, [`member:${memberId}`]);
   const pages: PageRef[] = [];
   for (const row of rows.slice(0, DISABLE_CHECK_LIMIT)) {
@@ -59,7 +59,7 @@ export async function disableReadByNobodyLines(engine: BrainEngine, memberId: st
   const owner = await ownerMemberId(engine);
   return [
     `Pages naming it that no enabled member reads remotely now (${pages.length}${truncated ? ` among the first ${DISABLE_CHECK_LIMIT} checked` : ''}): ${sample(pages, true)}.`,
-    `  The owner still reads them on the brain host. To give one to a member: ${labelFix(pages[0]!.slug, withOwner(['<member>'], owner).join(','))} (gbrain access who-can-read <slug> shows who reads a page).`,
+    `  The owner still reads them on the brain host. To give one to a member: ${labelFix(pages[0]!.slug, withOwner(['<member>'], owner).join(','))} (tenxbrain access who-can-read <slug> shows who reads a page).`,
   ];
 }
 

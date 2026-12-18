@@ -39,7 +39,7 @@ import {
 } from '../src/core/schema-pack/index.ts';
 
 const minimalManifest = (overrides: Partial<SchemaPackManifest> = {}): unknown => ({
-  api_version: 'gbrain-schema-pack-v1',
+  api_version: 'tenxbrain-schema-pack-v1',
   name: 'test-pack',
   version: '1.0.0',
   description: 'unit test pack',
@@ -61,7 +61,7 @@ describe('manifest-v1: parse + validate', () => {
   test('rejects wrong api_version', () => {
     expect(() => parseSchemaPackManifest({
       ...minimalManifest() as Record<string, unknown>,
-      api_version: 'gbrain-skillpack-v1',
+      api_version: 'tenxbrain-skillpack-v1',
     })).toThrow(/unsupported api_version/);
   });
 
@@ -263,8 +263,8 @@ describe('per-source bindings', () => {
 });
 
 describe('7-tier resolution (D13)', () => {
-  test('default to gbrain-base when nothing set', () => {
-    expect(resolveActivePackName({ remote: false })).toEqual({ pack_name: 'gbrain-base', source: 'default' });
+  test('default to tenxbrain-base when nothing set', () => {
+    expect(resolveActivePackName({ remote: false })).toEqual({ pack_name: 'tenxbrain-base', source: 'default' });
   });
 
   test('per-call wins when remote=false', () => {
@@ -406,7 +406,7 @@ name: hashy`;
     expect(err).not.toBeNull();
     expect(err!.message).toContain('line 2');
     expect(err!.message).toContain('double-quoted');
-    try { loadPackFromString('api_version: gbrain-schema-pack-v1\nname: x\nversion: 0.1.0\ndescription: "\\q"\n', 'p.yaml'); }
+    try { loadPackFromString('api_version: tenxbrain-schema-pack-v1\nname: x\nversion: 0.1.0\ndescription: "\\q"\n', 'p.yaml'); }
     catch (e) { expect((e as SchemaPackLoaderError).code).toBe('PARSE_ERROR'); return; }
     throw new Error('expected a PARSE_ERROR');
   });
@@ -414,7 +414,7 @@ name: hashy`;
 
 describe('loadPackFromFile size guard (#6432)', () => {
   test('refuses PACK_TOO_LARGE from the file size before reading the bytes', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-pack-size-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-pack-size-'));
     try {
       const path = join(dir, 'pack.yaml');
       const fd = openSync(path, 'w');
@@ -441,7 +441,7 @@ describe('loadPackFromFile size guard (#6432)', () => {
 
 describe('loadPackFromString end-to-end', () => {
   test('YAML round-trip', () => {
-    const yaml = `api_version: gbrain-schema-pack-v1
+    const yaml = `api_version: tenxbrain-schema-pack-v1
 name: minimal
 version: 0.1.0
 description: a tiny pack
@@ -453,7 +453,7 @@ extends: null`;
 
   test('JSON round-trip', () => {
     const json = JSON.stringify({
-      api_version: 'gbrain-schema-pack-v1',
+      api_version: 'tenxbrain-schema-pack-v1',
       name: 'json-pack',
       version: '0.1.0',
       description: '',
@@ -464,10 +464,10 @@ extends: null`;
   });
 
   test('loads block-scalar pack descriptions without losing page types', () => {
-    const pack = loadPackFromString(`api_version: gbrain-schema-pack-v1
+    const pack = loadPackFromString(`api_version: tenxbrain-schema-pack-v1
 name: recommended-fixture
 version: 1.0.0
-extends: gbrain-base
+extends: tenxbrain-base
 description: |
   Operational starter pack.
 page_types:
@@ -480,7 +480,7 @@ page_types:
     expert_routing: false
 link_types: []`, 'fixture.yaml');
     expect(pack.name).toBe('recommended-fixture');
-    expect(pack.extends).toBe('gbrain-base');
+    expect(pack.extends).toBe('tenxbrain-base');
     expect(pack.page_types.map((t) => t.name)).toContain('meeting');
   });
 });
@@ -502,10 +502,10 @@ describe('ReDoS guard', () => {
 
 describe('candidate-audit', () => {
   test('isAuditVerbose respects env var', async () => {
-    await withEnv({ GBRAIN_SCHEMA_AUDIT_VERBOSE: undefined }, async () => {
+    await withEnv({ TENX_SCHEMA_AUDIT_VERBOSE: undefined }, async () => {
       expect(isAuditVerbose()).toBe(false);
     });
-    await withEnv({ GBRAIN_SCHEMA_AUDIT_VERBOSE: '1' }, async () => {
+    await withEnv({ TENX_SCHEMA_AUDIT_VERBOSE: '1' }, async () => {
       expect(isAuditVerbose()).toBe(true);
     });
   });

@@ -25,22 +25,22 @@ public protocol MessagesPort {
 public final class MessagesApp: MessagesPort {
     static let bundleId = "com.apple.MobileSMS"
     static let source = """
-    on gbrain_send(theText, theHandle)
+    on tenxbrain_send(theText, theHandle)
         with timeout of 20 seconds
             tell application id "com.apple.MobileSMS"
                 set theAccount to first account whose service type = iMessage
                 send theText to participant theHandle of theAccount
             end tell
         end timeout
-    end gbrain_send
+    end tenxbrain_send
 
-    on gbrain_signed_in()
+    on tenxbrain_signed_in()
         with timeout of 10 seconds
             tell application id "com.apple.MobileSMS"
                 return (count of (accounts whose service type = iMessage and enabled is true)) > 0
             end tell
         end timeout
-    end gbrain_signed_in
+    end tenxbrain_signed_in
     """
 
     static let appleScriptSuite: AEEventClass = 0x6173_6372
@@ -84,7 +84,7 @@ public final class MessagesApp: MessagesPort {
         case OSStatus(procNotFound): return .unavailable
         case let other: return .failed(Int(other))
         }
-        switch call("gbrain_signed_in", []) {
+        switch call("tenxbrain_signed_in", []) {
         case .success(let reply): return reply.booleanValue ? .ready : .signedOut
         case .failure(let failure): return failure.number == Int(errAEEventNotPermitted) ? .automationDenied : .failed(failure.number)
         }
@@ -95,7 +95,7 @@ public final class MessagesApp: MessagesPort {
     }
 
     public func send(text: String, to recipient: String) -> DispatchResult {
-        switch call("gbrain_send", [NSAppleEventDescriptor(string: text), NSAppleEventDescriptor(string: recipient)]) {
+        switch call("tenxbrain_send", [NSAppleEventDescriptor(string: text), NSAppleEventDescriptor(string: recipient)]) {
         case .success(let reply): return .submitted(guid: reply.stringValue.flatMap { $0.isEmpty ? nil : $0 })
         case .failure(let failure): return .error(failure.number)
         }

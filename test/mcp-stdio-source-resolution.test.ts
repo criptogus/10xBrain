@@ -16,7 +16,7 @@ function makeEngine(registeredSources: string[], opts: StubSourceMemberOptions =
 }
 
 function writeSourceDotfile(dir: string, sourceId: string): void {
-  const path = join(dir, '.gbrain-source');
+  const path = join(dir, '.tenxbrain-source');
   writeFileSync(path, `${sourceId}\n`);
   chmodSync(path, 0o600);
 }
@@ -30,12 +30,12 @@ describe('stdio MCP source resolution', () => {
     }
   });
 
-  test('honors .gbrain-source when GBRAIN_SOURCE is absent', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-mcp-source-'));
+  test('honors .tenxbrain-source when TENX_SOURCE is absent', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mcp-source-'));
     scratchDirs.push(dir);
     writeSourceDotfile(dir, 'team-alpha');
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const scope = await resolveMcpStdioSourceScope(
         makeEngine(['default', 'team-alpha']),
         dir,
@@ -46,13 +46,13 @@ describe('stdio MCP source resolution', () => {
       expect(scope).toEqual({
         sourceId: 'team-alpha',
         tier: 'dotfile',
-        explicitReadBinding: { sourceId: 'team-alpha', via: '.gbrain-source', sourceIds: ['team-alpha'], optedOut: [] },
+        explicitReadBinding: { sourceId: 'team-alpha', via: '.tenxbrain-source', sourceIds: ['team-alpha'], optedOut: [] },
       });
     });
   });
 
   test('#5081: a failed admission lookup keeps the resolved pin instead of falling back to default', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-mcp-source-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mcp-source-'));
     scratchDirs.push(dir);
     writeSourceDotfile(dir, 'team-alpha');
     // The dotfile's existence check answers (the first listAllSources); the admission lookup (the next source read, the
@@ -66,17 +66,17 @@ describe('stdio MCP source resolution', () => {
       },
     });
 
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       expect(await resolveMcpStdioSourceScope(failing, dir)).toEqual({ sourceId: 'team-alpha', tier: 'dotfile' });
     });
   });
 
-  test('GBRAIN_SOURCE wins over .gbrain-source', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-mcp-source-'));
+  test('TENX_SOURCE wins over .tenxbrain-source', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-mcp-source-'));
     scratchDirs.push(dir);
     writeSourceDotfile(dir, 'team-alpha');
 
-    await withEnv({ GBRAIN_SOURCE: 'env-source' }, async () => {
+    await withEnv({ TENX_SOURCE: 'env-source' }, async () => {
       const scope = await resolveMcpStdioSourceScope(
         makeEngine(['default', 'team-alpha', 'env-source']),
         dir,
@@ -85,7 +85,7 @@ describe('stdio MCP source resolution', () => {
       expect(scope).toEqual({
         sourceId: 'env-source',
         tier: 'env',
-        explicitReadBinding: { sourceId: 'env-source', via: 'GBRAIN_SOURCE', sourceIds: ['env-source'], optedOut: [] },
+        explicitReadBinding: { sourceId: 'env-source', via: 'TENX_SOURCE', sourceIds: ['env-source'], optedOut: [] },
       });
     });
   });

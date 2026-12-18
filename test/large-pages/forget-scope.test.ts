@@ -31,15 +31,15 @@ import { withEnv } from '../helpers/with-env.ts';
 import { PAGE_MAX_BYTES } from '../../src/core/page-size-policy.ts';
 
 const CLAIM = 'Prefers the window seat';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-forget-scope-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-forget-scope-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
-const fence = (rows: string[]) => `<!--- gbrain:facts:begin -->
+const fence = (rows: string[]) => `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows.join('\n')}
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
 const row = (n: number, claim: string, visibility = 'world') => `| ${n} | ${claim} | preference | 1.0 | ${visibility} | medium | 2026-01-01 |  | chat |  |`;
 function filler(tag: string, bytes: number): string {
   const parts: string[] = [];
@@ -56,7 +56,7 @@ const body = (title: string) => `---\ntitle: ${title}\ntype: note\n---\n\n# ${ti
 const coordinated = <T>(engine: BrainEngine, fn: (tx: BrainEngine) => Promise<T>) =>
   engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => fn(tx), TEST_WRITE_ATTRIBUTION));
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
   for (const engine of engines) { await registerLocalWriter(engine, 'cli'); await engine.setConfig('pages.segmented_storage', 'on'); }
@@ -73,7 +73,7 @@ async function liveChunks(engine: BrainEngine, pageId: number, text: string) {
 }
 
 describe('forget on segmented pages', () => {
-  test('strikes the row in its segment and replaces only that occurrence\'s chunks, on every page stating the claim', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('strikes the row in its segment and replaces only that occurrence\'s chunks, on every page stating the claim', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await importFromContent(engine, 'notes/seating', body('Seating'), { noEmbed: true, sourceId: 'default' });
       await importFromContent(engine, 'notes/seating-copy', body('Seating copy'), { noEmbed: true, sourceId: 'default' });
@@ -107,7 +107,7 @@ describe('forget on segmented pages', () => {
     }
   }), 300_000);
 
-  test('a superseded row is struck in its segment (DB-only forget path), not skipped as an inline-only body', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a superseded row is struck in its segment (DB-only forget path), not skipped as an inline-only body', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       await importFromContent(engine, 'notes/commute', body('Commute'), { noEmbed: true, sourceId: 'default' });
       const page = await segmentedPageRow(engine, 'notes/commute');
@@ -126,7 +126,7 @@ describe('forget on segmented pages', () => {
     }
   }), 300_000);
 
-  test('discovery finds a private fence row that only the segment holds (chunks never carry private rows)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('discovery finds a private fence row that only the segment holds (chunks never carry private rows)', async () => withEnv({ TENX_HOME: home }, async () => {
     const secret = 'Keeps a spare key under the mat';
     for (const engine of engines) {
       const text = body('Spare key').replace(row(2, 'Walks to work'), row(2, secret, 'private'));
@@ -135,13 +135,13 @@ describe('forget on segmented pages', () => {
       expect(page.body_storage).toBe('segmented');
       const [chunked] = await engine.executeRaw<{ n: number }>(`SELECT count(*)::int AS n FROM content_chunks WHERE page_id=$1 AND chunk_text LIKE '%spare key%'`, [page.id]);
       expect(Number(chunked!.n)).toBe(0);
-      const [hash] = await engine.executeRaw<{ h: string }>('SELECT gbrain_fact_fingerprint($1) AS h', [secret]);
+      const [hash] = await engine.executeRaw<{ h: string }>('SELECT tenxbrain_fact_fingerprint($1) AS h', [secret]);
       const targets = await discoverWithdrawalTargets(engine, 'default', [{ visibility: 'private', fact_hash: hash!.h, claim: secret }]);
       expect(targets.map(t => t.slug)).toEqual(['notes/spare-key']);
     }
   }), 300_000);
 
-  test('discovery joins a facts fence a forced cut split, finding a private row after the cut, and the withdrawal strikes it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('discovery joins a facts fence a forced cut split, finding a private row after the cut, and the withdrawal strikes it', async () => withEnv({ TENX_HOME: home }, async () => {
     const secret = 'Hides the vault code inside the atlas';
     const rows = Array.from({ length: 12_000 }, (_, i) => row(i + 1, `Routine note number ${i + 1} about the weekly planning meeting`));
     rows.push(row(12_001, secret, 'private'));
@@ -157,7 +157,7 @@ describe('forget on segmented pages', () => {
       const opened = split.findIndex(r => r.opens), holding = split.findIndex(r => r.holds);
       expect(opened).toBeGreaterThanOrEqual(0);
       expect(holding).toBeGreaterThan(opened);
-      const [hash] = await engine.executeRaw<{ h: string }>('SELECT gbrain_fact_fingerprint($1) AS h', [secret]);
+      const [hash] = await engine.executeRaw<{ h: string }>('SELECT tenxbrain_fact_fingerprint($1) AS h', [secret]);
       expect((await discoverWithdrawalTargets(engine, 'default', [{ visibility: 'private', fact_hash: hash!.h, claim: secret }])).map(t => t.slug)).toEqual(['notes/ledger']);
 
       const [fact] = await coordinated(engine, tx => tx.executeRaw<{ id: number }>(`INSERT INTO facts(source_id,fact,entity_slug,visibility,source)
@@ -176,13 +176,13 @@ describe('forget on segmented pages', () => {
     }
   }), 300_000);
 
-  test('with two facts fences carrying the same row number, the segmented strike matches the inline one exactly', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('with two facts fences carrying the same row number, the segmented strike matches the inline one exactly', async () => withEnv({ TENX_HOME: home }, async () => {
     // A second fence whose header orders its columns differently: import cannot merge it into the first (both stay).
-    const reordered = (rows: string[]) => `<!--- gbrain:facts:begin -->
+    const reordered = (rows: string[]) => `<!--- tenxbrain:facts:begin -->
 | # | kind | claim | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|------|-------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows.join('\n')}
-<!--- gbrain:facts:end -->`;
+<!--- tenxbrain:facts:end -->`;
     const fences = (big: boolean) => {
       const pad = (tag: string) => big ? filler(tag, 700_000) : '';
       return {
@@ -191,7 +191,7 @@ ${rows.join('\n')}
       };
     };
     const cases = [{ name: 'both', rowNum: 1 }, { name: 'both', rowNum: 3 }, { name: 'timelineOnly', rowNum: 1 }] as const;
-    const blocks = (text: string) => text.match(/<!--- gbrain:facts:begin -->[\s\S]*?<!--- gbrain:facts:end -->/g) ?? [];
+    const blocks = (text: string) => text.match(/<!--- tenxbrain:facts:begin -->[\s\S]*?<!--- tenxbrain:facts:end -->/g) ?? [];
     for (const engine of engines) {
       for (const [n, c] of cases.entries()) {
         const results: string[][] = [];

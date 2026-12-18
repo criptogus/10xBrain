@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# provision-scopes.sh — roster-driven gbrain provisioning for a qm deployment
+# provision-scopes.sh — roster-driven tenxbrain provisioning for a qm deployment
 # (or any multi-user agent harness with per-person + per-channel scopes).
 #
 # Reads a roster of channels + employees and converges the brain to it:
 #   - ensures the shared agent-memory source exists (path-less: agents write
-#     pages into it over MCP; `gbrain sync` skips it; if the brain host has
+#     pages into it over MCP; `tenxbrain sync` skips it; if the brain host has
 #     sync.repo_path configured, pages also write through to .sources/<id>/
 #     on disk for git-backed durability)
 #   - registers one OAuth client per employee, write-fenced via
@@ -19,18 +19,18 @@
 #   provision-scopes.sh roster.tsv \
 #     [--memory-source agents] [--read-sources org-wiki,handbook] \
 #     [--budget-usd-per-day 5] [--state-file roster.state.tsv] \
-#     [--secrets-out new-credentials.tsv] [--gbrain gbrain] [--dry-run]
+#     [--secrets-out new-credentials.tsv] [--tenxbrain tenxbrain] [--dry-run]
 #
 # Roster format (one entry per line; '#' comments and blank lines ignored):
 #   channel <slug>
 #   employee <slug> [comma-separated channel slugs]
 #
 # SECURITY: --secrets-out receives client secrets for NEW registrations,
-# written exactly once (gbrain never re-shows them). Deliver each row to its
+# written exactly once (tenxbrain never re-shows them). Deliver each row to its
 # scope's sandbox (e.g. via the harness keychain or a one-time secret drop),
 # then delete the file.
 #
-# ponytail: sequential CLI loop, one gbrain invocation per roster row — fine
+# ponytail: sequential CLI loop, one tenxbrain invocation per roster row — fine
 # to hundreds of employees; batch via the admin API if that ever hurts.
 
 # -f (noglob) is load-bearing, not stylistic: roster lines are word-split
@@ -65,7 +65,7 @@ ROSTER="${1:-}"
 [ -n "$ROSTER" ] && [ -f "$ROSTER" ] || die "usage: provision-scopes.sh <roster-file> [flags] (roster not found: '$ROSTER')"
 shift
 
-GBRAIN="${GBRAIN:-gbrain}"
+TENX="${TENX:-tenxbrain}"
 MEMORY_SOURCE="agents"
 READ_SOURCES=""
 BUDGET="5"
@@ -80,7 +80,7 @@ while [ $# -gt 0 ]; do
     --budget-usd-per-day) BUDGET="$2"; shift 2 ;;
     --state-file)         STATE_FILE="$2"; shift 2 ;;
     --secrets-out)        SECRETS_OUT="$2"; shift 2 ;;
-    --gbrain)             GBRAIN="$2"; shift 2 ;;
+    --tenxbrain)             TENX="$2"; shift 2 ;;
     --dry-run)            DRY_RUN=1; shift ;;
     *) die "unknown flag: $1" ;;
   esac
@@ -90,7 +90,7 @@ STATE_FILE="${STATE_FILE:-${ROSTER}.state.tsv}"
 SECRETS_OUT="${SECRETS_OUT:-${ROSTER}.new-credentials.tsv}"
 
 # The roster usually lives in the deployment repo, so the default secrets and
-# state paths land there too — one `git add -A` from committing live  # gbrain-allow-shared-tree-git: warning, not an instruction
+# state paths land there too — one `git add -A` from committing live  # tenxbrain-allow-shared-tree-git: warning, not an instruction
 # credentials. The STATE file matters as much as the secrets file: it maps
 # employee -> client_id, and this script feeds that id straight to
 # `rescope-client`, so whoever can write it decides which client receives a
@@ -129,9 +129,9 @@ for f in "$SECRETS_OUT" "$STATE_FILE"; do
 done
 
 run() {
-  if [ "$DRY_RUN" = 1 ]; then echo "DRY-RUN: $GBRAIN $*" >&2; return 0; fi
-  # shellcheck disable=SC2086 — $GBRAIN may carry args ("bun run src/cli.ts")
-  $GBRAIN "$@"
+  if [ "$DRY_RUN" = 1 ]; then echo "DRY-RUN: $TENX $*" >&2; return 0; fi
+  # shellcheck disable=SC2086 — $TENX may carry args ("bun run src/cli.ts")
+  $TENX "$@"
 }
 
 state_lookup() { # state_lookup <employee-slug> -> client_id or empty
@@ -198,10 +198,10 @@ for entry in $EMPLOYEES; do
     # edit it could otherwise retarget this privileged rescope at an arbitrary
     # client id (e.g. point alice's row at an admin client). Shape-check it.
     case "$client_id" in
-      gbrain_cl_) die "state file: empty client id for '$slug'" ;;
-      gbrain_cl_*[!a-zA-Z0-9_]*) die "state file: malformed client id for '$slug': $client_id" ;;
-      gbrain_cl_*) ;;
-      *) die "state file: client id for '$slug' does not look like a gbrain client: $client_id" ;;
+      tenxbrain_cl_) die "state file: empty client id for '$slug'" ;;
+      tenxbrain_cl_*[!a-zA-Z0-9_]*) die "state file: malformed client id for '$slug': $client_id" ;;
+      tenxbrain_cl_*) ;;
+      *) die "state file: client id for '$slug' does not look like a tenxbrain client: $client_id" ;;
     esac
     # --source too, so a re-run actually CONVERGES the client to the roster:
     # without it, changing --memory-source (or inheriting a state row written
@@ -219,14 +219,14 @@ for entry in $EMPLOYEES; do
       --source "$MEMORY_SOURCE" --federated-read "$FED_READ" \
       --bound-slug-prefixes "$prefixes" --budget-usd-per-day "$BUDGET" 2>&1) \
       || die "register-client failed for '$slug' (output withheld: it can contain a secret). Re-run the command by hand to see why."
-    client_id=$(echo "$out" | sed -n 's/.*Client ID:[[:space:]]*\(gbrain_cl_[^[:space:]]*\).*/\1/p' | head -1)
-    secret=$(echo "$out"    | sed -n 's/.*Client Secret:[[:space:]]*\(gbrain_cs_[^[:space:]]*\).*/\1/p' | head -1)
+    client_id=$(echo "$out" | sed -n 's/.*Client ID:[[:space:]]*\(tenxbrain_cl_[^[:space:]]*\).*/\1/p' | head -1)
+    secret=$(echo "$out"    | sed -n 's/.*Client Secret:[[:space:]]*\(tenxbrain_cs_[^[:space:]]*\).*/\1/p' | head -1)
     if [ -z "$client_id" ] || [ -z "$secret" ]; then
       # The client may well have been created — dying silently would strand a
       # live credential nobody can find. Say so WITHOUT echoing the captured
       # output: it contains the freshly minted secret, and this path ends up
       # in CI logs.
-      die "could not parse client id/secret for '$slug' from register-client output (output withheld: it contains a secret). A client MAY have been created; check \`gbrain auth list\` and revoke any stray 'qm-emp-$slug'."
+      die "could not parse client id/secret for '$slug' from register-client output (output withheld: it contains a secret). A client MAY have been created; check \`tenxbrain auth list\` and revoke any stray 'qm-emp-$slug'."
     fi
     printf '%s\t%s\n' "$slug" "$client_id" >> "$STATE_FILE"
     printf '%s\t%s\t%s\n' "$slug" "$client_id" "$secret" >> "$SECRETS_OUT"
@@ -246,7 +246,7 @@ if [ -f "$STATE_FILE" ]; then
     case " $EMPLOYEES " in
       *" $st_slug:"*) ;;
       *) echo "STALE: '$st_slug' ($st_client) is no longer in the roster but its credentials still work." >&2
-         echo "       Revoke with: $GBRAIN auth revoke-client $st_client" >&2 ;;
+         echo "       Revoke with: $TENX auth revoke-client $st_client" >&2 ;;
     esac
   done < "$STATE_FILE"
 fi

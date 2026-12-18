@@ -1,5 +1,5 @@
 /**
- * Tests for `gbrain extract-conversation-facts` — deterministic parsing,
+ * Tests for `tenxbrain extract-conversation-facts` — deterministic parsing,
  * segmenting, rendering, checkpoint encoding, and core wiring contracts.
  *
  * Hermetic via __setChatTransportForTests + __setEmbedTransportForTests
@@ -346,7 +346,7 @@ describe('runExtractConversationFactsCore', () => {
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    repoDir = mkdtempSync(join(tmpdir(), 'gbrain-convo-facts-'));
+    repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-convo-facts-'));
 
     // Deterministic chat-transport stub. Records calls + returns one
     // fact per turn. Real-LLM extraction quality is the eval suite's job.
@@ -583,7 +583,7 @@ describe('runExtractConversationFactsCore', () => {
         const warning = warnings.find(w => w.includes('conversation_segment_gap_minutes'));
         expect(warning).toContain(`ignoring frontmatter conversation_segment_gap_minutes=${JSON.stringify(bad)}`);
         expect(warning).toContain(`a whole number of minutes from 1 to ${MAX_PAGE_SEGMENT_GAP_MINUTES}`);
-        expect(warning).toContain('rerun gbrain extract-conversation-facts --slug conversations/bad-gap');
+        expect(warning).toContain('rerun tenxbrain extract-conversation-facts --slug conversations/bad-gap');
       }
     } finally {
       (process.stderr as unknown as { write: unknown }).write = origWrite;
@@ -1609,7 +1609,7 @@ describe('runExtractConversationFactsCore', () => {
     expect(result.pages_failed).toBe(1);
     expect(result.pages_processed).toBe(2);
     expect(err).toContain('conversations/batch-malformed failed (malformed_output) and stays unfinished; ' +
-      'retry: gbrain extract-conversation-facts --source-id default --slug conversations/batch-malformed');
+      'retry: tenxbrain extract-conversation-facts --source-id default --slug conversations/batch-malformed');
     const terminal = await engine.executeRaw<{ slug: string }>(
       `SELECT source_markdown_slug AS slug FROM facts WHERE source = $1 ORDER BY source_markdown_slug`,
       [TERMINAL_AUDIT_SOURCE],

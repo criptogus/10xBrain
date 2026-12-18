@@ -1,23 +1,23 @@
-# Moving gbrain's per-turn context to protect OpenClaw's prompt cache (shelved, 2026-11-15)
+# Moving 10xbrain's per-turn context to protect OpenClaw's prompt cache (shelved, 2026-11-15)
 
-- **We learned that current OpenClaw already keeps gbrain's per-turn text from rewriting the cached conversation.** It pins the session system prompt and appends a changed section to history as an update message.
+- **We learned that current OpenClaw already keeps 10xbrain's per-turn text from rewriting the cached conversation.** It pins the session system prompt and appends a changed section to history as an update message.
 - **We learned that a direct-API probe overstated the problem.** It showed about 7,500 tokens written to the cache per turn; a real session showed hundreds. You should judge a context engine's cache cost on a real host session, not on hand-built payloads.
 
 ## Question
 
-gbrain's OpenClaw context engine adds changing blocks (time, place, brain context) every turn. Does that force the model provider to rewrite the whole cached conversation each turn, and would moving the changing blocks into the newest user message fix it?
+10xbrain's OpenClaw context engine adds changing blocks (time, place, brain context) every turn. Does that force the model provider to rewrite the whole cached conversation each turn, and would moving the changing blocks into the newest user message fix it?
 
 ## What was tried
 
 - **Probe**: direct-API payloads shaped like OpenClaw's requests, comparing block orders.
-- **Fix ("route A")**: gbrain registers OpenClaw's public `before_prompt_build` hook and returns the changing blocks as context in front of the newest user message, leaving only the stable core in the system prompt. Built locally, never pushed.
-- **Real session**: OpenClaw `e24d2c1`, Claude Opus 5.5, 20 turns including 7 tool turns, one run per arm (no gbrain, master, fix). Bar set in advance: the fix cuts cache-write tokens per user turn by 70% against master.
+- **Fix ("route A")**: 10xbrain registers OpenClaw's public `before_prompt_build` hook and returns the changing blocks as context in front of the newest user message, leaving only the stable core in the system prompt. Built locally, never pushed.
+- **Real session**: OpenClaw `e24d2c1`, Claude Opus 5.5, 20 turns including 7 tool turns, one run per arm (no 10xbrain, master, fix). Bar set in advance: the fix cuts cache-write tokens per user turn by 70% against master.
 
 ## Results
 
 | Arm | Cache-write tokens per user turn, turns 3 to 20 |
 |---|---|
-| No gbrain | 234 |
+| No 10xbrain | 234 |
 | Master | 559 (1,808 with OpenClaw's memory flush) |
 | Fix | 371 |
 

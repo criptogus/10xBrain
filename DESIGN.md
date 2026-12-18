@@ -10,7 +10,7 @@ this UI fit the system?", the answer is here.
 
 ## Voice
 
-GBrain talks like a smart friend who knows your past, not a clinical scoring
+10xBrain talks like a smart friend who knows your past, not a clinical scoring
 system. Every user-facing string passes through this filter:
 
 - Second person, contractions allowed.

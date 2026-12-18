@@ -11,7 +11,7 @@ const CODEX_ID = '0199aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee';
 
 describe('captured-facts classifier reads Codex rollouts', () => {
   let engine: PGLiteEngine;
-  const base = mkdtempSync(join(tmpdir(), 'gbrain-captured-codex-'));
+  const base = mkdtempSync(join(tmpdir(), 'tenxbrain-captured-codex-'));
   beforeAll(async () => {
     engine = new PGLiteEngine();
     await engine.connect({});

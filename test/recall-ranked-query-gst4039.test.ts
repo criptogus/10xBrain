@@ -9,7 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
 import { QUESTION_POOL_DEPTH } from '../src/core/facts/question-recall.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -24,7 +24,7 @@ const markers = (facts: R[]) => facts.map(f => (f.quoted === 'transcript' ? Stri
 let engine: PGLiteEngine;
 const ids: Record<string, number> = {};
 const ctxOf = (e: BrainEngine, remote: boolean): OperationContext => ({
-  engine: e, config: {} as GBrainConfig, logger: noopLogger, dryRun: false, remote, transport: 'stdio', sourceId: 'default', emitNotice: () => {},
+  engine: e, config: {} as TenxBrainConfig, logger: noopLogger, dryRun: false, remote, transport: 'stdio', sourceId: 'default', emitNotice: () => {},
 } as OperationContext);
 const recall = async (p: R, e: BrainEngine = engine, remote = false) => (await operationsByName.recall.handler(ctxOf(e, remote), p)) as R;
 

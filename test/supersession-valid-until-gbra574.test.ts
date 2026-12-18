@@ -18,7 +18,7 @@ const NOW = new Date('2026-06-01T00:00:00Z');
 const at = (d: string) => new Date(`${d}T00:00:00Z`);
 const day = (v: Date | string | null) => (v === null ? null : new Date(v).toISOString().slice(0, 10));
 const add = async (fact: string, validFrom: string, opts: { supersedeId?: number; validUntil?: string } = {}) =>
-  (await engine.insertFact({ fact, entity_slug: 'people/alice-example', source: 'test', visibility: 'world', valid_from: at(validFrom), // gbrain-allow-direct-insert: GBRA-574 A3 probe of the engine supersede rule
+  (await engine.insertFact({ fact, entity_slug: 'people/alice-example', source: 'test', visibility: 'world', valid_from: at(validFrom), // tenxbrain-allow-direct-insert: GBRA-574 A3 probe of the engine supersede rule
     ...(opts.validUntil ? { valid_until: at(opts.validUntil) } : {}) }, { source_id: 'default', ...(opts.supersedeId ? { supersedeId: opts.supersedeId } : {}) })).id;
 const row = async (id: number) => (await engine.executeRaw<{ valid_until: Date | string | null; expired_at: Date | string | null; superseded_by: number | null }>(
   'SELECT valid_until, expired_at, superseded_by FROM facts WHERE id = $1', [id]))[0]!;
@@ -101,7 +101,7 @@ describe('proposal accept', () => {
     expect(day((await row(old)).valid_until)).toBe('2025-02-15');
     const pair = (f: Partial<PairFact>): PairFact => ({ id: 1, source_id: 'default', entity_slug: 'people/alice-example', visibility: 'world', fact: 'x', expired_at: null,
       valid_until: null, superseded_by: null, row_num: 1, source_markdown_slug: 'people/alice-example', ...f });
-    const body = '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Bob Example works at Beta Corp. | fact | 1.0 | world | medium | 2025-01-10 |  | test |  |\n<!--- gbrain:facts:end -->\n';
+    const body = '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Bob Example works at Beta Corp. | fact | 1.0 | world | medium | 2025-01-10 |  | test |  |\n<!--- tenxbrain:facts:end -->\n';
     const plan = planAcceptFence(body, pair({ valid_from: '2025-01-10T00:00:00.000Z' }), pair({ id: 2, row_num: null, valid_from: '2025-02-15T00:00:00.000Z' }), '2026-06-01');
     expect(parseFactsFence(plan!.body).facts[0]).toMatchObject({ active: false, validUntil: '2025-02-15' });
   });

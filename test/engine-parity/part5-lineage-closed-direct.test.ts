@@ -90,7 +90,7 @@ for (const backend of testBackends()) describe(`Part 5 global lineage closure [$
       }
     });
     await primary.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('*', 'unguarded')`);
-    await primary.executeRaw('SELECT gbrain_owner_only_hold()');
+    await primary.executeRaw('SELECT tenxbrain_owner_only_hold()');
     if (rustArmRequested()) {
       const addon = await loadRustArmAddon();
       const { storePath } = await seedInto(primary, addon, dir, backend);

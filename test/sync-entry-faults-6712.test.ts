@@ -195,13 +195,13 @@ for (const backend of testBackends()) describe(`[${backend}] GBRA-133: one odd f
     await expect(performManagedSync(engine, OPTS)).rejects.toThrow('synthetic deterministic fault');
     const once = await readSyncStatus(engine, 'default');
     expect(once.last_error).toMatchObject({ code: 'storage_error', path: 'notes/odd.md', class: 'connection', safe_actions: ['retry'], needs_human: false });
-    expect(once.next?.argv?.slice(0, 2)).toEqual(['gbrain', 'sync']);
+    expect(once.next?.argv?.slice(0, 2)).toEqual(['tenxbrain', 'sync']);
     await expect(performManagedSync(engine, OPTS)).rejects.toThrow('synthetic deterministic fault');
     const twice = await readSyncStatus(engine, 'default');
     expect(twice.last_error).toMatchObject({ code: 'storage_error', path: 'notes/odd.md', repeats: 2, class: 'page', safe_actions: ['none'], needs_human: true });
     expect(twice.last_error!.human_reason).toContain('notes/odd.md stopped the last 2 syncs with the same storage_error');
     expect([twice.state, twice.reason]).toEqual(['blocked', 'needs_human']);
-    expect(twice.next?.argv?.slice(0, 2)).not.toEqual(['gbrain', 'sync']);
+    expect(twice.next?.argv?.slice(0, 2)).not.toEqual(['tenxbrain', 'sync']);
     expect(twice.next?.user_message).toContain('notes/odd.md');
     installFaultHook(undefined);
     expect((await performManagedSync(engine, OPTS)).status).toBe('synced');

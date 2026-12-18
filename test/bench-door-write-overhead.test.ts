@@ -17,7 +17,7 @@ describe('door write overhead bench', () => {
     try {
       const out = join(work, 'out.json');
       const run = spawnSync(process.execPath, [BENCH, '--files', '60', '--writes', '4', '--warmup', '1', '--phases', 'door,trace',
-        '--work', work, '--label', 'smoke', '--out', out], { encoding: 'utf8', env: { ...process.env, GBRAIN_HOME: join(work, 'home') }, timeout: 120_000 });
+        '--work', work, '--label', 'smoke', '--out', out], { encoding: 'utf8', env: { ...process.env, TENX_HOME: join(work, 'home') }, timeout: 120_000 });
       expect(run.stderr + run.stdout).not.toContain('not clean');
       expect(run.status).toBe(0);
       const result = JSON.parse(readFileSync(out, 'utf8'));

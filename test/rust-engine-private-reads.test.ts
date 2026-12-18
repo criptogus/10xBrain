@@ -43,11 +43,11 @@ import { writeSeedRecord } from '../src/shadow/seed.ts';
 import { startRig } from './helpers/shadow-stable-harness.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = process.env.GBRAIN_TEST_RUST_ENGINE_ADDON
-  ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = process.env.TENX_TEST_RUST_ENGINE_ADDON
+  ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -71,7 +71,7 @@ let rust: RustEngine;
 beforeAll(async () => {
   if (!HAVE_ADDON) return;
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-private-reads-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-private-reads-'));
   primary = new PGLiteEngine();
   await primary.connect({ engine: 'pglite', database_path: join(dir, 'primary') } as never);
   await primary.initSchema();
@@ -93,7 +93,7 @@ beforeAll(async () => {
   await primary.softDeletePage(GONE);
   await seedPage(primary, { slug: ALICE_ONLY, input: { type: 'note', title: 'Alice only', compiled_truth: ALICE_TEXT, timeline: '', frontmatter: { readable_by: ['member:alice-example'] } }, chunks: [chunk(0, ALICE_TEXT)] });
   await primary.addTimelineEntry(ALICE_ONLY, { date: '2026-03-03', source: 'meeting', summary: 'alice only event canaryaliceevent' });
-  const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   const { storePath } = await seedInto(primary, addon, dir, 'pglite');
   rust = openRustEngine({ addon, databasePath: storePath });
   await rust.connect({ engine: 'pglite', database_path: storePath } as never);
@@ -252,7 +252,7 @@ describe('a shadow sample of each read under excludePrivate', () => {
 describe('the shadow read child stamps its own engine, so a seeded copy of a restricted brain still compares', () => {
   // A restricted primary: a restamped folder rule covers notes/hidden, so the primary's callerless read hides it.
   // The engine opens in beforeAll (the canonical pattern: a PGLiteEngine outside beforeAll leaks its data dir).
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-child-stamp-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-child-stamp-'));
   let p: PGLiteEngine;
   beforeAll(async () => {
     p = new PGLiteEngine();
@@ -274,7 +274,7 @@ describe('the shadow read child stamps its own engine, so a seeded copy of a res
     // rig.cleanup() rmSyncs the shadow dir it is given, so each test seeds into its own subdir: the shared primary
     // at dir/primary stays open until afterAll (the XX000 in full-file runs was this cleanup deleting it).
     const sub1 = mkdtempSync(join(dir, 'rig1-'));
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const { record, storePath } = await seedInto(p, addon, sub1, 'pglite');
     writeSeedRecord(sub1, record);
     // The child's own engine: a real open of the seeded store, connected and stamped by child.ts itself (never by
@@ -306,7 +306,7 @@ describe('the shadow read child stamps its own engine, so a seeded copy of a res
     const { namedRefusalOf } = await import('../src/core/rust-engine/errors.ts');
     const outcome = (e: unknown): string => `${String((e as { code?: unknown }).code)}:${String(namedRefusalOf(e) ?? (e as Error).message)}`;
     const sub2 = mkdtempSync(join(dir, 'rig2-'));
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const { storePath } = await seedInto(p, addon, sub2, 'pglite');
     const stamped = openRustEngine({ addon, databasePath: storePath });
     await stamped.connect({ engine: 'pglite', database_path: storePath } as never);
@@ -407,7 +407,7 @@ describe('the shadow read child stamps its own engine, so a seeded copy of a res
       const { comparisonOnlyStore, markComparisonOnlyEngine } = await import('../src/core/rust-engine/store-members/private-provenance.ts');
       const { namedRefusalOf } = await import('../src/core/rust-engine/errors.ts');
       const outcome = (e: unknown): string => `${String((e as { code?: unknown }).code)}:${String(namedRefusalOf(e) ?? (e as Error).message)}`;
-      const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+      const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
       const { storePath } = await seedInto(plain, addon, sub3, 'pglite');
       const stamped = openRustEngine({ addon, databasePath: storePath });
       try {
@@ -579,7 +579,7 @@ describe('a brain with an owner-only source: the child renders the caller\'s own
   let rust2: RustEngine;
   beforeAll(async () => {
     if (!HAVE_ADDON) return;
-    dir2 = mkdtempSync(join(tmpdir(), 'gbrain-rust-private-reads-vault-'));
+    dir2 = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-private-reads-vault-'));
     primary2 = new PGLiteEngine();
     await primary2.connect({ engine: 'pglite', database_path: join(dir2, 'primary') } as never);
     await primary2.initSchema();
@@ -588,7 +588,7 @@ describe('a brain with an owner-only source: the child renders the caller\'s own
     await put(PUBLIC, 'default');
     await put(PUBLIC_TWO, 'default');
     await put(VAULT, 'vault');
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const { storePath } = await seedInto(primary2, addon, dir2, 'pglite');
     rust2 = openRustEngine({ addon, databasePath: storePath });
     await rust2.connect({ engine: 'pglite', database_path: storePath } as never);
@@ -694,15 +694,15 @@ describe('a page with a withdrawal or a purge: the Rust brain does not overlay t
   let rust3: RustEngine;
   beforeAll(async () => {
     if (!HAVE_ADDON) return;
-    dir3 = mkdtempSync(join(tmpdir(), 'gbrain-rust-private-reads-withdrawn-'));
+    dir3 = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-private-reads-withdrawn-'));
     primary3 = new PGLiteEngine();
     await primary3.connect({ engine: 'pglite', database_path: join(dir3, 'primary') } as never);
     await primary3.initSchema();
     await primary3.putPage(WITHDRAWN, { type: 'person', title: 'Dana', compiled_truth: body('Withdrawn world claim', 'Kept world claim') });
     await primary3.putPage(PURGED, { type: 'person', title: 'Erin', compiled_truth: body('Globally purged claim', 'Kept claim two') });
-    await primary3.executeRaw("INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ('default', 'world', $2, gbrain_fact_fingerprint($1))", ['Withdrawn world claim', WITHDRAWN]);
-    await primary3.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash, request_id, actor, reason) VALUES ('default', 'world', '*', gbrain_fact_fingerprint($1), gen_random_uuid(), 'test', 'test')", ['Globally purged claim']);
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    await primary3.executeRaw("INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ('default', 'world', $2, tenxbrain_fact_fingerprint($1))", ['Withdrawn world claim', WITHDRAWN]);
+    await primary3.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash, request_id, actor, reason) VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint($1), gen_random_uuid(), 'test', 'test')", ['Globally purged claim']);
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const { storePath } = await seedInto(primary3, addon, dir3, 'pglite');
     rust3 = openRustEngine({ addon, databasePath: storePath });
     await rust3.connect({ engine: 'pglite', database_path: storePath } as never);
@@ -767,7 +767,7 @@ describe('owner-only marks the store does not judge: a private read under the li
     for (const [name, marks] of Object.entries(MARKS)) brains.set(name, await brainWith(marks));
   });
   async function brainWith(marks: Array<[string, string]>): Promise<Brain> {
-    const d = mkdtempSync(join(tmpdir(), 'gbrain-rust-private-reads-marks-'));
+    const d = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-private-reads-marks-'));
     const p = new PGLiteEngine();
     await p.connect({ engine: 'pglite', database_path: join(d, 'primary') } as never);
     await p.initSchema();
@@ -778,8 +778,8 @@ describe('owner-only marks the store does not judge: a private read under the li
     await p.addLink(PAGE, OTHER, 'plain to two', 'mentions');
     for (const [table, id] of marks) await p.executeRaw('INSERT INTO owner_only_marks (row_table, row_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [table, id]);
     // SQL's own mark writers set the held flag with every mark; a raw insert does not, so the fixture sets it as they do.
-    if (marks.length) await p.executeRaw('SELECT gbrain_owner_only_hold()');
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    if (marks.length) await p.executeRaw('SELECT tenxbrain_owner_only_hold()');
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const { storePath } = await seedInto(p, addon, d, 'pglite');
     const r = openRustEngine({ addon, databasePath: storePath });
     await r.connect({ engine: 'pglite', database_path: storePath } as never);
@@ -1064,7 +1064,7 @@ describe('the owner socket a stamped shadow child serves', () => {
   let d = '';
   let primary: PGLiteEngine;
   beforeAll(async () => {
-    d = mkdtempSync(join(tmpdir(), 'gbrain-stamp-owneripc-'));
+    d = mkdtempSync(join(tmpdir(), 'tenxbrain-stamp-owneripc-'));
     primary = new PGLiteEngine();
     await primary.connect({ engine: 'pglite', database_path: join(d, 'primary') } as never);
     await primary.initSchema();
@@ -1089,7 +1089,7 @@ describe('the owner socket a stamped shadow child serves', () => {
       const { comparisonOnlyStore, markComparisonOnlyEngine } = await import('../src/core/rust-engine/store-members/private-provenance.ts');
       const { namedRefusalOf } = await import('../src/core/rust-engine/errors.ts');
       const outcome = (e: unknown): string => `${String((e as { code?: unknown }).code)}:${String(namedRefusalOf(e) ?? (e as Error).message)}`;
-      const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+      const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
       const { storePath } = await seedInto(primary, addon, mkdtempSync(join(d, 'seed-')), 'pglite');
       const owner = openRustEngine({ addon, databasePath: storePath });
       // A socket binds only when the engine's own election runs in serve mode (processIsServe reads argv), so the
@@ -1149,7 +1149,7 @@ describe('the owner socket a stamped shadow child serves', () => {
     expect(calls).toEqual(['storedSeedId']);
     // The generation the transition bumps is a number on the slot (ownSlot, never a get-trap read): 1, then 2.
     const generationOf = (handle: object): unknown =>
-      Reflect.getOwnPropertyDescriptor(handle, Symbol.for('gbrain.rust-engine.seedGeneration'))?.value;
+      Reflect.getOwnPropertyDescriptor(handle, Symbol.for('tenxbrain.rust-engine.seedGeneration'))?.value;
     expect(generationOf(brain)).toBe(1);
     markStoreSeeded(brain);
     expect(generationOf(brain)).toBe(2);
@@ -1163,7 +1163,7 @@ describe('the owner socket a stamped shadow child serves', () => {
       return prop === 'storedSeedId' ? held : [];
     } });
     markStoreSeeded(racing);
-    Reflect.deleteProperty(racing, Symbol.for('gbrain.rust-engine.nativeStore'));
+    Reflect.deleteProperty(racing, Symbol.for('tenxbrain.rust-engine.nativeStore'));
     const inFlight = storeNativeCached(racing as never);
     await new Promise((resolve) => setTimeout(resolve, 0)); // let the read enter held storedSeedId
     markStoreSeeded(racing);
@@ -1178,7 +1178,7 @@ describe('the owner socket a stamped shadow child serves', () => {
     const { storeNativeCached } = await import('../src/core/rust-engine/store-members/private-provenance.ts');
     const calls: string[] = [];
     // A stale truthy boolean in the flag slot (never a value the store writes there): the read must not trust it.
-    const stale = { [Symbol.for('gbrain.rust-engine.nativeStore')]: true } as object;
+    const stale = { [Symbol.for('tenxbrain.rust-engine.nativeStore')]: true } as object;
     const brain = new Proxy(stale, { get: (_t, prop) => async () => {
       calls.push(String(prop));
       return prop === 'storedSeedId' ? 'seed-stale' : [];

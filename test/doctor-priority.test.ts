@@ -1,5 +1,5 @@
 /**
- * GST-4426: doctor check priority (p0 vs hygiene) and `gbrain doctor --priority p0|hygiene|all`.
+ * GST-4426: doctor check priority (p0 vs hygiene) and `tenxbrain doctor --priority p0|hygiene|all`.
  *
  * - Registry guard: every categorized check name is in exactly one of P0_CHECK_NAMES / HYGIENE_CHECK_NAMES
  *   (doctor-categories.test.ts already holds the categorized names equal to every emitted name), so a new
@@ -24,7 +24,7 @@ import { computeDoctorReport, type Check } from '../src/commands/doctor.ts';
 import type { DoctorContext, DoctorEntry } from '../src/commands/doctor/context.ts';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
-const SKIP_SUBPROCESS = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP_SUBPROCESS = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 
 /** The brief's floor: these must page as p0. */
 const REQUIRED_P0 = ['privacy_label_ignored', 'wedged_queue', 'sync_overwritten_db_edits', 'persistence_terminal_failures',
@@ -150,13 +150,13 @@ async function runCli(args: string[], env: Record<string, string>, timeoutMs: nu
   }
 }
 
-describe('gbrain doctor --priority (subprocess, PGLite)', () => {
+describe('tenxbrain doctor --priority (subprocess, PGLite)', () => {
   test.skipIf(SKIP_SUBPROCESS)('p0 and hygiene runs report only their checks, a bad value exits 2', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-priority-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-priority-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite'), embedding_dimensions: 1536 }) + '\n');
-      const env = { HOME: home, GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: join(home, 'audit') };
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite'), embedding_dimensions: 1536 }) + '\n');
+      const env = { HOME: home, TENX_HOME: home, TENX_AUDIT_DIR: join(home, 'audit') };
       expect((await runCli(['init', '--migrate-only'], env, 90_000)).exitCode).toBe(0);
 
       const bad = await runCli(['doctor', '--priority', 'urgent', '--json'], env, 60_000);

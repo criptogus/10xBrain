@@ -1,5 +1,5 @@
 /**
- * #9906: gbrain people candidates | promote | reject | hold | undo.
+ * #9906: tenxbrain people candidates | promote | reject | hold | undo.
  *
  * Protects: discovery from a chat brain built by real extraction (injected extractor, no provider call): a recurring full
  * name, a relationship and a first name are listed, one-conversation names are counted below the thresholds; the dry-run
@@ -508,7 +508,7 @@ describe('managed brain with a repository', () => {
       expect((await reconcileDecisions(db)).written).toBe(0);
       await settleManagedGitEffects(db);
       expect(existsSync(join(root, 'people', 'alice-example.md'))).toBe(false);
-      expect(existsSync(join(root, '.gbrain', 'identity'))).toBe(false);
+      expect(existsSync(join(root, '.tenxbrain', 'identity'))).toBe(false);
       const log = spawnSync('git', ['-C', root, 'log', '--all', '-p', '--format=%s'], { encoding: 'utf8' });
       expect(log.status).toBe(0);
       const history = log.stdout;
@@ -561,9 +561,9 @@ describe('brain without managed persistence whose owner page has a file in a che
   const FILE = '---\ntype: person\ntitle: Alice Example (design)\naliases:\n  - A. E.\ntags: [vip]\n---\n# Alice\nLeads design at Acme Example.\n';
   /** World facts and a page that is not private, so the alias write takes the file branch: the page's file sits in the source's checkout. */
   async function checkoutBrain(fn: (path: string) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-people-checkout-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-people-checkout-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine: db, close } = await isolatedSharedSkillsEngine();
         engine = db;
         try {

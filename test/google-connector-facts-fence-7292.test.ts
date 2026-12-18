@@ -4,8 +4,8 @@
  * page with the bare provider render, so the fence left the file and the database and the next `extract_facts` expired
  * the facts. And a page whose database body holds the fence while its checkout file does not was refused
  * `file_database_drift` on every re-render and frozen held after three, with no command that could unfreeze it. Now the
- * unmanaged re-render carries the stored fence, a file that lacks only gbrain's own fence is replaceable (the carried
- * render writes the fence back), and a held page imports on its next attempt (`gbrain sources retry-held`). A real file
+ * unmanaged re-render carries the stored fence, a file that lacks only tenxbrain's own fence is replaceable (the carried
+ * render writes the fence back), and a held page imports on its next attempt (`tenxbrain sources retry-held`). A real file
  * edit is still held. Real PGLite and Postgres (when DATABASE_URL is set), the real Google importer, a fake People API.
  * Contributed report: @h6y3.
  */
@@ -34,9 +34,9 @@ interface Brain { engine: BrainEngine; root: string; path: string; file(): strin
   remember(): Promise<void>; activeFacts(): Promise<number> }
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-7292-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-7292-'));
   try {
-    await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
+    await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {

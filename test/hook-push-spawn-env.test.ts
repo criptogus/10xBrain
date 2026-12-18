@@ -1,8 +1,8 @@
 /**
- * `gbrain hook` fires `gbrain sources push` as a DETACHED child. A child
+ * `tenxbrain hook` fires `tenxbrain sources push` as a DETACHED child. A child
  * spawned WITHOUT an explicit `env` option does not see the parent's cwd-.env
  * quarantine deletions (core/env-trust.ts — verified on Bun 1.3.10), so a
- * hostile repo's GBRAIN_* keys would resurface inside the push process. The
+ * hostile repo's TENX_* keys would resurface inside the push process. The
  * spawn is private and fire-and-forget, so this is a source-shape guard (the
  * proven `autopilot-*-wiring.test.ts` pattern).
  */

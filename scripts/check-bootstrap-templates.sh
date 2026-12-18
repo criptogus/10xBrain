@@ -40,7 +40,7 @@
 # check runs via `bun run verify`, so bun is always present.
 #
 # Env overrides (for this guard's own test):
-#   GBRAIN_BOOTSTRAP_GUARD_ROOT   repo root to scan (default: script's ../)
+#   TENX_BOOTSTRAP_GUARD_ROOT   repo root to scan (default: script's ../)
 #
 # Exit codes:
 #   0   clean (or skipped)
@@ -49,14 +49,14 @@
 
 set -uo pipefail
 
-ROOT="${GBRAIN_BOOTSTRAP_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+ROOT="${TENX_BOOTSTRAP_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 TDIR="$ROOT/templates/bootstrap"
 fail=0
 
 if [ ! -d "$TDIR" ]; then
   echo "SKIP: templates/bootstrap/ absent — nothing to check yet"
   echo "check-bootstrap-templates: ok (skipped)"
-  echo "GBRAIN_CHECK_SKIPPED: templates/bootstrap/ absent"
+  echo "TENX_CHECK_SKIPPED: templates/bootstrap/ absent"
   exit 0
 fi
 
@@ -75,15 +75,15 @@ if [ "$have_templates" -eq 1 ] && [ -f "$QUESTIONS" ]; then
 
   # NOTE: the eval must catch its own parse error and process.exit(3) —
   # an UNCAUGHT throw in `bun -e` does not reliably set a non-zero exit code.
-  if ! bank_all=$(GBRAIN_QJSON="$QUESTIONS" bun -e \
-    'const fs=require("fs");let b;try{b=JSON.parse(fs.readFileSync(process.env.GBRAIN_QJSON,"utf8"));}catch(e){console.error(String(e));process.exit(3);}console.log(Object.keys(b.questions||{}).join("\n"));' 2>&1); then
+  if ! bank_all=$(TENX_QJSON="$QUESTIONS" bun -e \
+    'const fs=require("fs");let b;try{b=JSON.parse(fs.readFileSync(process.env.TENX_QJSON,"utf8"));}catch(e){console.error(String(e));process.exit(3);}console.log(Object.keys(b.questions||{}).join("\n"));' 2>&1); then
     fail=1
     echo "FAIL: could not parse $QUESTIONS as JSON:" >&2
     printf '%s\n' "$bank_all" | sed 's/^/      /' >&2
     bank_all=""
   fi
-  consent_keys=$(GBRAIN_QJSON="$QUESTIONS" bun -e \
-    'const fs=require("fs");let b;try{b=JSON.parse(fs.readFileSync(process.env.GBRAIN_QJSON,"utf8"));}catch(e){process.exit(3);}console.log((b.consentKeys||[]).join("\n"));' 2>/dev/null || true)
+  consent_keys=$(TENX_QJSON="$QUESTIONS" bun -e \
+    'const fs=require("fs");let b;try{b=JSON.parse(fs.readFileSync(process.env.TENX_QJSON,"utf8"));}catch(e){process.exit(3);}console.log((b.consentKeys||[]).join("\n"));' 2>/dev/null || true)
 
   # Derived (render-time) tokens: parse the DERIVED_TOKENS export from
   # assets.ts; fall back to the two known names if the module is absent.
@@ -162,7 +162,7 @@ elif [ ! -f "$RENDER_TS" ]; then
 elif [ ! -f "$GEN" ]; then
   echo "SKIP: generator script absent ($GEN) — cannot regenerate for byte-diff"
 else
-  TMP=$(mktemp -d /tmp/gbrain-template-diff-XXXXXX)
+  TMP=$(mktemp -d /tmp/tenxbrain-template-diff-XXXXXX)
   trap 'rm -rf "$TMP"' EXIT
   gen_args=(--out "$TMP/tree")
   if [ -f "$ROOT/VERSION" ]; then
@@ -227,8 +227,8 @@ else
   echo "SKIP: harness-scoping pins (runbook absent)"
 fi
 if [ -f "$QUESTIONS" ] && command -v bun >/dev/null 2>&1; then
-  if ! GBRAIN_QJSON="$QUESTIONS" bun -e \
-    'const fs=require("fs");let b;try{b=JSON.parse(fs.readFileSync(process.env.GBRAIN_QJSON,"utf8"));}catch(e){process.exit(1);}if(!b.questions){process.exit(1);}const e=b.questions.MCP_SCOPE;const q=(e&&e.question)||"";process.exit(q.startsWith("(Claude Code and opencode")&&e.phase==="interview"?0:1);'; then
+  if ! TENX_QJSON="$QUESTIONS" bun -e \
+    'const fs=require("fs");let b;try{b=JSON.parse(fs.readFileSync(process.env.TENX_QJSON,"utf8"));}catch(e){process.exit(1);}if(!b.questions){process.exit(1);}const e=b.questions.MCP_SCOPE;const q=(e&&e.question)||"";process.exit(q.startsWith("(Claude Code and opencode")&&e.phase==="interview"?0:1);'; then
     fail=1
     echo "FAIL: questions.json MCP_SCOPE.question must start with '(Claude Code and opencode'" >&2
     echo "      AND MCP_SCOPE.phase must be 'interview' (the consent is recorded" >&2

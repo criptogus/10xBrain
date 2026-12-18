@@ -16,7 +16,7 @@ import { GLM_THINKING_BY_DEFAULT_RE } from './zhipu.ts';
  * of problem as the embedding `input_type` ALS in gateway.ts). Headers pass
  * through untouched.
  */
-export const OPENROUTER_CACHE_HEADER = 'x-gbrain-anthropic-prompt-cache';
+export const OPENROUTER_CACHE_HEADER = 'x-tenxbrain-anthropic-prompt-cache';
 
 /**
  * Family-scoped prompt-cache capability (per OpenRouter docs):
@@ -55,7 +55,7 @@ export function openrouterRequiresExplicitPromptCache(modelId: string): boolean 
  * #4172) and OpenRouter's DeepSeek hosts serve the same models — reasoning
  * bills as OUTPUT tokens against max_tokens, so output-cap sizing must grant
  * the same headroom on the OR route (#4758). Z.ai's GLM-4.5+/5.x think by
- * default too (zhipu recipe, gbrain#4727) and OR bills their reasoning as
+ * default too (zhipu recipe, tenxbrain#4727) and OR bills their reasoning as
  * completion tokens — same cutoff, same headroom under the `z-ai/` prefix.
  * Particle (`particle-ai/`) reasons by default as well and OR bills it as
  * completion tokens, so a thinking:'off' call needs the same headroom (GST-1977).
@@ -68,7 +68,7 @@ export function openrouterThinkingByDefault(modelId: string): boolean {
 
 /**
  * Which proxied families may drive the subagent loop. The gateway loop keys
- * replay on gbrain_tool_use_id, not the raw provider id, so a family only
+ * replay on tenxbrain_tool_use_id, not the raw provider id, so a family only
  * needs a live abort/retry pin proving its tool-call envelope survives a
  * resume. Anthropic and DeepSeek have one (test/e2e/openrouter-*-subagent-
  * replay.live.test.ts); other families stay refused until they do
@@ -113,7 +113,7 @@ function withSystemCacheControl(body: unknown): unknown {
  * an HTTP 200 body: `{ error: { message, code, metadata? } }` (#5473). The
  * AI SDK validates that body against the chat-completion schema and throws
  * an `APICallError` with `statusCode: 200`, so neither the SDK's
- * status-keyed retry nor gbrain's status-keyed classification sees the real
+ * status-keyed retry nor tenxbrain's status-keyed classification sees the real
  * condition.
  *
  * Only a 200 `application/json` body whose integer `error.code` is 429 or
@@ -222,10 +222,10 @@ export const openrouterCompatFetch = (async (
  *
  * Attribution: OpenRouter recommends `HTTP-Referer` (required for app
  * attribution) + `X-OpenRouter-Title` (preferred; `X-Title` kept as
- * back-compat alias per OR docs). Defaults to `https://gbrain.ai` / `gbrain`;
+ * back-compat alias per OR docs). Defaults to `https://tenxbrain.ai` / `tenxbrain`;
  * forks override via `OPENROUTER_REFERER` / `OPENROUTER_TITLE` env vars so
  * downstream agent stacks (OpenClaw deployments, etc.) get their own
- * attribution on OR's leaderboard instead of polluting gbrain's.
+ * attribution on OR's leaderboard instead of polluting tenxbrain's.
  *
  * Subagent loops: Anthropic (`anthropic/…`) and DeepSeek (`deepseek/…`)
  * routes declare `supports_subagent_loop` so classifyCapabilities() allows
@@ -240,7 +240,7 @@ export const openrouter: Recipe = {
   tier: 'openai-compat',
   implementation: 'openai-compatible',
   // No shipped rate for these yet: they warn and run under a default cap; a
-  // user cap refuses them until `gbrain pricing set` registers one (X1 guard).
+  // user cap refuses them until `tenxbrain pricing set` registers one (X1 guard).
   unpriced_models: [
     'anthropic/claude-haiku-4.5',
     'google/gemini-3-flash-preview',
@@ -262,8 +262,8 @@ export const openrouter: Recipe = {
     setup_url: 'https://openrouter.ai/settings/keys',
   },
   resolveDefaultHeaders(env) {
-    const referer = env.OPENROUTER_REFERER ?? 'https://gbrain.ai';
-    const title = env.OPENROUTER_TITLE ?? 'gbrain';
+    const referer = env.OPENROUTER_REFERER ?? 'https://tenxbrain.ai';
+    const title = env.OPENROUTER_TITLE ?? 'tenxbrain';
     return {
       // Required by OR for app-attribution. Without HTTP-Referer no leaderboard
       // entry is ever created (per https://openrouter.ai/docs/app-attribution).
@@ -299,7 +299,7 @@ export const openrouter: Recipe = {
       trust_custom_dims: true,
       // text-embedding-3-small was trained at MRL breakpoints 512/1024/1536
       // (Weaviate analysis); 768 is a practical intermediate. Users opt into
-      // a smaller dim via `gbrain config set embedding_dimensions <N>`.
+      // a smaller dim via `tenxbrain config set embedding_dimensions <N>`.
       dims_options: [512, 768, 1024, 1536],
       cost_per_1m_tokens_usd: 0.02,
       price_last_verified: '2026-05-20',
@@ -370,6 +370,6 @@ export const openrouter: Recipe = {
     },
   },
   setup_hint:
-    'Get an API key at https://openrouter.ai/settings/keys, then `export OPENROUTER_API_KEY=...` or set `openrouter_api_key` in ~/.gbrain/config.json and use `openrouter:<provider>/<model>`. Optional overrides: OPENROUTER_BASE_URL (proxy), OPENROUTER_REFERER (attribution URL), OPENROUTER_TITLE (attribution name).',
+    'Get an API key at https://openrouter.ai/settings/keys, then `export OPENROUTER_API_KEY=...` or set `openrouter_api_key` in ~/.tenxbrain/config.json and use `openrouter:<provider>/<model>`. Optional overrides: OPENROUTER_BASE_URL (proxy), OPENROUTER_REFERER (attribution URL), OPENROUTER_TITLE (attribution name).',
   compat: { fetch: openrouterCompatFetch },
 };

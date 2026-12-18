@@ -200,7 +200,7 @@ export async function readBeliefHistoryRows(tx: Raw, q: BeliefHistoryRowQuery): 
       CASE WHEN e.subject_kind = 'take' THEN COALESCE(e.value->>'holder', (SELECT t.value->>'holder' FROM belief_events t WHERE t.source_id = e.source_id
         AND t.source_incarnation = e.source_incarnation AND t.subject_kind = 'take' AND t.subject_key = e.subject_key AND t.id < e.id AND t.value->>'holder' IS NOT NULL
         ORDER BY t.id DESC LIMIT 1)) END AS take_holder
-    FROM belief_events e CROSS JOIN LATERAL (SELECT gbrain_try_jsonb(e.subject_key) AS json) subject
+    FROM belief_events e CROSS JOIN LATERAL (SELECT tenxbrain_try_jsonb(e.subject_key) AS json) subject
     WHERE e.source_id = ${q.sourceId} AND e.source_incarnation = (SELECT s.incarnation FROM sources s WHERE s.id = ${q.sourceId})
       AND (${q.slug}::text IS NULL OR e.slug = ${q.slug}) AND (${q.subjectKey}::text IS NULL OR e.subject_key = ${q.subjectKey}) AND e.id > ${q.afterId}
       AND (${q.recordedAfter}::timestamptz IS NULL OR e.recorded_at > ${q.recordedAfter}::timestamptz)
@@ -221,13 +221,13 @@ export async function readBeliefHistoryRows(tx: Raw, q: BeliefHistoryRowQuery): 
           AND (
             (f.dimension IS NULL AND subject.json->>0 = 'f'
               AND f.visibility = e.visibility
-              AND gbrain_fact_fingerprint(f.fact) = COALESCE(e.claim_fp, subject.json->>3))
+              AND tenxbrain_fact_fingerprint(f.fact) = COALESCE(e.claim_fp, subject.json->>3))
             OR (f.dimension IS NOT NULL AND subject.json->>0 = 'o'
               AND subject.json->>2 = f.dimension
               AND subject.json->>3 = COALESCE(f.value_hash, '')
               AND f.visibility = e.visibility)
             OR (subject.json->>0 = 'h'
-              AND gbrain_fact_fingerprint(f.fact) = subject.json->>3)
+              AND tenxbrain_fact_fingerprint(f.fact) = subject.json->>3)
           )
           AND NOT ${trustedSql(rederiveHiddenSql('facts', 'f'))}
           AND NOT (e.origin IN ('live', 'unmanaged') AND e.event_type = 'fact.asserted'
@@ -240,7 +240,7 @@ export async function readBeliefHistoryRows(tx: Raw, q: BeliefHistoryRowQuery): 
             SELECT 1 FROM belief_page_lifetimes bpl WHERE bpl.page_lifetime = e.page_lifetime AND bpl.page_id = p.id)))
           AND (
             (subject.json->>0 = 't'
-              AND gbrain_fact_fingerprint(k.claim) = e.claim_fp
+              AND tenxbrain_fact_fingerprint(k.claim) = e.claim_fp
               AND k.holder = COALESCE(e.value->>'holder', (SELECT t.value->>'holder' FROM belief_events t
                 WHERE t.source_id = e.source_id AND t.source_incarnation = e.source_incarnation
                   AND t.subject_kind = 'take' AND t.subject_key = e.subject_key AND t.id < e.id AND t.value->>'holder' IS NOT NULL
@@ -250,7 +250,7 @@ export async function readBeliefHistoryRows(tx: Raw, q: BeliefHistoryRowQuery): 
                   AND t.subject_kind = 'take' AND t.subject_key = e.subject_key AND t.id < e.id AND t.value->>'kind' IS NOT NULL
                 ORDER BY t.id DESC LIMIT 1)))
             OR (subject.json->>0 = 'h'
-              AND gbrain_fact_fingerprint(k.claim) = subject.json->>3)
+              AND tenxbrain_fact_fingerprint(k.claim) = subject.json->>3)
           )
           AND NOT ${trustedSql(rederiveHiddenSql('takes', 'k'))}
           AND NOT (e.origin IN ('live', 'unmanaged') AND e.event_type = 'take.asserted'

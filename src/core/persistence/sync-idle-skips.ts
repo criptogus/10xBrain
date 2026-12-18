@@ -6,7 +6,7 @@
  * the fact it acts on is absent. The tick itself, its lease, its pass row and its result are unchanged, and every settle
  * that can still find work on an idle tick (the upstream observation, the remember replay, the ghost-page report) runs.
  *
- * `GBRAIN_SYNC_IDLE_FAST_PATH=0` runs every settle again.
+ * `TENX_SYNC_IDLE_FAST_PATH=0` runs every settle again.
  */
 import type { BrainEngine } from '../engine.ts';
 import { loadSyncFailures } from '../sync-failure-ledger.ts';
@@ -39,7 +39,7 @@ export async function readIdleFacts(engine: Pick<BrainEngine, 'executeRaw'>, sou
 /** Whether an idle tick with these facts leaves the settles in IDLE_SKIPS nothing to do. */
 export function idleClear(facts: IdleFacts): boolean {
   // cwd-dotenv-ok: a kill switch that only turns the idle skips off (every settle runs, as before); it names no path.
-  return process.env.GBRAIN_SYNC_IDLE_FAST_PATH !== '0' && !facts.tail && facts.holds === 0 && facts.holdSummary === 0 && !facts.failures;
+  return process.env.TENX_SYNC_IDLE_FAST_PATH !== '0' && !facts.tail && facts.holds === 0 && facts.holdSummary === 0 && !facts.failures;
 }
 
 /**

@@ -20,7 +20,7 @@ type Raw = Pick<BrainEngine, 'executeRaw'>;
 /** One claim of a malformed fence: its text and its visibility cell (null when the cell is not private or world). */
 export interface FenceClaimRow { claim: string; visibility: string | null }
 
-const WITHDRAWN_FENCE_CLAIM_SQL = `WITH incoming AS MATERIALIZED (SELECT i.visibility, gbrain_fact_fingerprint(i.claim) AS fp, gbrain_fact_fingerprint_v1(i.claim) AS fp_v1
+const WITHDRAWN_FENCE_CLAIM_SQL = `WITH incoming AS MATERIALIZED (SELECT i.visibility, tenxbrain_fact_fingerprint(i.claim) AS fp, tenxbrain_fact_fingerprint_v1(i.claim) AS fp_v1
       FROM jsonb_to_recordset($2::text::jsonb) i(claim text,visibility text))
     SELECT 1 FROM incoming
     JOIN (SELECT source_id,visibility,subject,fact_hash FROM fact_withdrawals WHERE source_id=$1

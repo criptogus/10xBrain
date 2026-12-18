@@ -1,5 +1,5 @@
 /**
- * Argument parsing, formatting and context shared by the `gbrain jobs`
+ * Argument parsing, formatting and context shared by the `tenxbrain jobs`
  * subcommand modules (moved out of src/commands/jobs.ts, which re-exports the
  * public helpers).
  */
@@ -72,13 +72,13 @@ export function parseMaxRssFlag(args: string[]): number | undefined {
   return parsed;
 }
 
-/** Parse `--nice N` (then `GBRAIN_NICE` env). Returns:
+/** Parse `--nice N` (then `TENX_NICE` env). Returns:
  *  - undefined if absent (no priority change — inherit)
  *  - the validated integer in [-20, 19] otherwise
  *  Errors and exits the process on non-integer / out-of-range input (mirrors
  *  parseMaxRssFlag's fail-fast). Flag wins over env. (issue #1815) */
 export function parseNiceFlag(args: string[], env: NodeJS.ProcessEnv = process.env): number | undefined {
-  const raw = parseFlag(args, '--nice') ?? env.GBRAIN_NICE;
+  const raw = parseFlag(args, '--nice') ?? env.TENX_NICE;
   if (raw === undefined || raw === '') return undefined;
   try {
     return parseNiceValue(raw);
@@ -89,7 +89,7 @@ export function parseNiceFlag(args: string[], env: NodeJS.ProcessEnv = process.e
 }
 
 export function resolveWorkerConcurrency(args: string[], env: NodeJS.ProcessEnv = process.env): number {
-  const raw = parseFlag(args, '--concurrency') ?? env.GBRAIN_WORKER_CONCURRENCY ?? '1';
+  const raw = parseFlag(args, '--concurrency') ?? env.TENX_WORKER_CONCURRENCY ?? '1';
   const parsed = parseInt(raw, 10);
   // Without validation, NaN / 0 / negative values flow through to the worker
   // loop where `inFlight.size < concurrency` is always false → the worker
@@ -99,9 +99,9 @@ export function resolveWorkerConcurrency(args: string[], env: NodeJS.ProcessEnv 
   if (!Number.isFinite(parsed) || parsed < 1) {
     const source = parseFlag(args, '--concurrency') !== undefined
       ? '--concurrency flag'
-      : 'GBRAIN_WORKER_CONCURRENCY env';
+      : 'TENX_WORKER_CONCURRENCY env';
     process.stderr.write(
-      `[gbrain jobs] invalid concurrency from ${source} (${JSON.stringify(raw)}); ` +
+      `[tenxbrain jobs] invalid concurrency from ${source} (${JSON.stringify(raw)}); ` +
       `falling back to 1. Set a positive integer.\n`
     );
     return 1;
@@ -113,7 +113,7 @@ export type JobIsolationMode = 'inline' | 'process';
 
 /**
  * issue #5: `--job-isolation <inline|process>` (space or `=` form), env
- * fallback GBRAIN_JOB_ISOLATION, default inline. `process` runs each claimed
+ * fallback TENX_JOB_ISOLATION, default inline. `process` runs each claimed
  * job in a SIGKILL-able child process — blast radius 1 job instead of N.
  * Env injected as a param so tests never mutate process.env (rule R1).
  * Invalid values fail fast (parseMaxRssFlag convention).
@@ -126,7 +126,7 @@ export function parseJobIsolationFlag(
   const eqForm = args.find((a) => a.startsWith('--job-isolation='));
   if (eqForm !== undefined) raw = eqForm.slice('--job-isolation='.length);
   if (raw === undefined) raw = parseFlag(args, '--job-isolation');
-  if (raw === undefined || raw === '') raw = env.GBRAIN_JOB_ISOLATION;
+  if (raw === undefined || raw === '') raw = env.TENX_JOB_ISOLATION;
   if (raw === undefined || raw === '') return 'inline';
   if (raw === 'inline' || raw === 'process') return raw;
   console.error(

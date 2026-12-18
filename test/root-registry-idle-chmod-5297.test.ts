@@ -12,19 +12,19 @@ import { randomUUID } from 'node:crypto';
 import { recordManagedRoots } from '../src/core/persistence/root-registry.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-root-registry-5297-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-root-registry-5297-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
 const posix = process.platform !== 'win32';
 
 test.if(posix)('an unchanged refresh leaves registry inode metadata untouched; a drifted mode is repaired', async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const brainId = randomUUID();
     const root = join(home, 'clones', 'source-example');
     mkdirSync(root, { recursive: true });
     const record = { local_path: root, source_id: 'source-example', topology_generation: 1 };
     recordManagedRoots(brainId, [record]);
-    const directory = join(home, '.gbrain', 'persistence', 'managed-roots');
+    const directory = join(home, '.tenxbrain', 'persistence', 'managed-roots');
     const file = join(directory, readdirSync(directory).find(name => name.endsWith('.json'))!);
     const before = { dir: statSync(directory, { bigint: true }).ctimeNs, file: statSync(file, { bigint: true }).ctimeNs };
     await Bun.sleep(20);

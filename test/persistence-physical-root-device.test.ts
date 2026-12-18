@@ -46,14 +46,14 @@ test('device-only change is recognized only with a non-zero matching birth time 
 
 for (const kind of testBackends()) describe(`physical root device change (${kind})`, () => {
   // The canonical root is the real path: on macOS the temporary directory sits behind the /var -> /private/var symlink.
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-root-device-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-root-device-')));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }
   }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine));
     if (close) await close(); else await engine.disconnect();
     rmSync(directory, { recursive: true, force: true });
   });
@@ -62,7 +62,7 @@ for (const kind of testBackends()) describe(`physical root device change (${kind
     registration: Awaited<ReturnType<typeof registerLocalWriter>> }) => Promise<void>) {
     const home = join(directory, randomUUID()), root = join(home, 'root'); mkdirSync(root, { recursive: true });
     const source = `device-${randomUUID().slice(0, 8)}`;
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, root]);
@@ -164,8 +164,8 @@ for (const kind of testBackends()) describe(`physical root device change (${kind
     const binding = await reboot(f.root, f.source, String(BigInt(f.live) + 1n));
     const refusal = await acquireWorktree(binding).then(() => null, (error: unknown) => error as { code: string; detail?: string; suggestion?: string });
     expect(refusal).toMatchObject({ code: 'recovery_required', detail: 'physical_root_device_changed' });
-    expect(refusal!.suggestion).toContain(`gbrain sources writer transfer prepare ${f.source} --self-transfer`);
-    expect(refusal!.suggestion).toContain(`gbrain sources writer transfer accept ${f.source} --path ${f.root} --expected-epoch ${binding.owner_epoch}`);
+    expect(refusal!.suggestion).toContain(`tenxbrain sources writer transfer prepare ${f.source} --self-transfer`);
+    expect(refusal!.suggestion).toContain(`tenxbrain sources writer transfer accept ${f.source} --path ${f.root} --expected-epoch ${binding.owner_epoch}`);
     expect(() => assertPhysicalRoot(f.root, { worktreeId: binding.worktree_id, coordinationPath: binding.coordination_path }))
       .toThrow(expect.objectContaining({ code: 'recovery_required', detail: 'physical_root_device_changed' }));
     expect(readJson(join(f.root, PHYSICAL_ROOT_MARKER)).device).toBe(String(BigInt(f.live) + 1n));

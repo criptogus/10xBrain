@@ -2,12 +2,12 @@
  * Parameterized multi-process PostgreSQL 16 + PgBouncer transaction-pooler
  * topology regression suite.
  *
- * Reuses the existing CI PgBouncer fixture contract (GBRAIN_PGBOUNCER_URL +
- * GBRAIN_PGBOUNCER_DIRECT_URL, same pattern as test/e2e/reconcile-pgbouncer.test.ts)
+ * Reuses the existing CI PgBouncer fixture contract (TENX_PGBOUNCER_URL +
+ * TENX_PGBOUNCER_DIRECT_URL, same pattern as test/e2e/reconcile-pgbouncer.test.ts)
  * and verifies all landed pooled-Postgres reliability improvements together on
  * an isolated synthetic database:
  *   - Transaction-pooler search lane (?prepare=false, max_pipeline=0)
- *   - Capped direct control/DDL lane (GBRAIN_DIRECT_DATABASE_URL + GBRAIN_DIRECT_POOL_SIZE)
+ *   - Capped direct control/DDL lane (TENX_DIRECT_DATABASE_URL + TENX_DIRECT_POOL_SIZE)
  *   - Process-isolated background indexing worker (scripts/bench/pooled-pg-topology-regression.ts --job-worker)
  *   - Streaming broad vector index walk (idx_chunks_embedding, zero Materialize) + ACL isolation
  *   - 5-bucket outcome telemetry parity (in-process observer vs flushed search_telemetry DB)
@@ -56,11 +56,11 @@ import {
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1') {
-  assertDistinctPgBouncerEndpoints(process.env.GBRAIN_PGBOUNCER_URL, process.env.GBRAIN_PGBOUNCER_DIRECT_URL);
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1') {
+  assertDistinctPgBouncerEndpoints(process.env.TENX_PGBOUNCER_URL, process.env.TENX_PGBOUNCER_DIRECT_URL);
 }
-const pooled = process.env.GBRAIN_PGBOUNCER_URL ?? process.env.DATABASE_URL;
-const direct = process.env.GBRAIN_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL;
+const pooled = process.env.TENX_PGBOUNCER_URL ?? process.env.DATABASE_URL;
+const direct = process.env.TENX_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL;
 const available = Boolean(pooled && direct);
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
@@ -137,8 +137,8 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
 
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(direct!);
-    home = mkdtempSync(join(tmpdir(), 'gbrain-pooled-topo-'));
-    database = `gbrain_test_pooled_topo_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-pooled-topo-'));
+    database = `tenxbrain_test_pooled_topo_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
     admin = postgres(direct!, { max: 2, prepare: false, onnotice: () => {} });
     await admin.unsafe(`CREATE DATABASE ${database}`);
 
@@ -164,9 +164,9 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
     })) as never);
 
     await withEnv({
-      GBRAIN_HOME: home,
-      GBRAIN_DIRECT_DATABASE_URL: directDbUrl,
-      GBRAIN_DIRECT_POOL_SIZE: String(profile.directPoolMax),
+      TENX_HOME: home,
+      TENX_DIRECT_DATABASE_URL: directDbUrl,
+      TENX_DIRECT_POOL_SIZE: String(profile.directPoolMax),
     }, async () => {
       controlEngine = new PostgresEngine();
       await controlEngine.connect({ database_url: directDbUrl, poolSize: profile.directPoolMax });
@@ -312,7 +312,7 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
   });
 
   test('transaction-pooled lane disables pipelining, streams broad vector index walk without Materialize, and enforces remote ACL isolation', async () => {
-    if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1') {
+    if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1') {
       expect(normalizePgEndpoint(pooledDbUrl)).not.toBe(normalizePgEndpoint(directDbUrl));
     }
     const db = searchEngine!;
@@ -390,9 +390,9 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
     expect(fp).toMatch(/^[a-f0-9]{64}$/);
     await withTableLock(directDbUrl, 'LOCK TABLE pages IN SHARE MODE', () =>
       withEnv({
-        GBRAIN_DIRECT_DATABASE_URL: directDbUrl,
-        GBRAIN_DIRECT_POOL_SIZE: String(profile.directPoolMax),
-        GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '1',
+        TENX_DIRECT_DATABASE_URL: directDbUrl,
+        TENX_DIRECT_POOL_SIZE: String(profile.directPoolMax),
+        TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '1',
       }, async () => {
         await db.initSchema({ ifNeeded: true });
       }),
@@ -454,8 +454,8 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
 
       const starterCount = Math.min(4, profile.schemaColdStarts);
       await withEnv({
-        GBRAIN_DIRECT_DATABASE_URL: directDbUrl,
-        GBRAIN_DIRECT_POOL_SIZE: String(profile.directPoolMax),
+        TENX_DIRECT_DATABASE_URL: directDbUrl,
+        TENX_DIRECT_POOL_SIZE: String(profile.directPoolMax),
       }, async () => {
         for (let s = 0; s < starterCount; s++) {
           const se = new PostgresEngine();
@@ -466,8 +466,8 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
 
       const workload = buildQueryWorkload(profile.queries, sourceIds, profile.queryMix, profile.seed);
       await withEnv({
-        GBRAIN_DIRECT_DATABASE_URL: directDbUrl,
-        GBRAIN_DIRECT_POOL_SIZE: String(profile.directPoolMax),
+        TENX_DIRECT_DATABASE_URL: directDbUrl,
+        TENX_DIRECT_POOL_SIZE: String(profile.directPoolMax),
       }, async () => {
         await Promise.all([
           withSearchOutcomeObserver(rec => observedRecords.push(rec), async () => {
@@ -588,8 +588,8 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
     const readers = Promise.all([readerLoop(), readerLoop()]);
     try {
       await withEnv({
-        GBRAIN_DIRECT_DATABASE_URL: directDbUrl,
-        GBRAIN_DIRECT_POOL_SIZE: String(profile.directPoolMax),
+        TENX_DIRECT_DATABASE_URL: directDbUrl,
+        TENX_DIRECT_POOL_SIZE: String(profile.directPoolMax),
       }, async () => {
         await ctrl.initSchema({ ifNeeded: true, forceReplay: true });
       });
@@ -617,7 +617,7 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
     await ctrl.setConfig('embedding.enabled', 'false');
     try {
       await withTableLock(directDbUrl, 'LOCK TABLE chunk_fts IN ACCESS EXCLUSIVE MODE', () =>
-        withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+        withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
           withSearchOutcomeObserver(rec => observed.push(rec), async () => {
             const kwRes = await dispatchToolCall(
               db,
@@ -656,7 +656,7 @@ describe.skipIf(!available)('parameterized multi-process PG16 + PgBouncer topolo
 
     // Part B: genuine PG16 57014 vector-only timeout in hybridSearch falls back cleanly
     // to lexical/title survival with vector_enabled=false and zero keyword_arm_failed.
-    const roleName = `gbrain_topo_rls_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    const roleName = `tenxbrain_topo_rls_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
     const roleUrl = new URL(directDbUrl);
     const authClause = roleUrl.password ? ` PASSWORD '${roleUrl.password.replace(/'/g, "''")}'` : '';
     let roleEngine: PostgresEngine | undefined;

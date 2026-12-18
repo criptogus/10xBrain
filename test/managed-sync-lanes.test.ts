@@ -23,7 +23,7 @@ import { lanesLimit } from '../src/core/persistence/sync-drain.ts';
 import { readSyncStatus } from '../src/core/persistence/sync-status.ts';
 import { waitFor } from './helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-lanes-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-lanes-'));
 let engine: BrainEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
 const sources: string[] = [];
@@ -50,7 +50,7 @@ beforeAll(async () => {
   const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL, 'instance', 12); engine = pg.engine; closePostgres = pg.close;
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -61,14 +61,14 @@ afterAll(async () => {
 test('lane settings are a maximum: flag > env > config > 16, clamped to the pool, and need bulk groups', async () => {
   if (!engine) return;
   expect(await resolveBulkSettings(engine, false)).toMatchObject({ enabled: true, lanes: 8, lanesMax: 16, lanesCap: 'pool',
-    lanesReason: 'the connection pool holds 11 long transactions; set GBRAIN_POOL_SIZE=20 for 16 lanes' });
+    lanesReason: 'the connection pool holds 11 long transactions; set TENX_POOL_SIZE=20 for 16 lanes' });
   expect(await resolveBulkSettings(engine, false, 1)).toMatchObject({ lanes: 1, lanesMax: 1, lanesCap: 'disabled', lanesReason: 'disabled by --no-lanes' });
   expect(await resolveBulkSettings(engine, false, 8)).toMatchObject({ lanes: 8, lanesMax: 8, lanesCap: 'maximum', lanesReason: null });
   expect(await resolveBulkSettings(engine, false, 12)).toMatchObject({ lanes: 8, lanesMax: 12, lanesCap: 'pool' });
   expect(await resolveBulkSettings(engine, true, 4)).toMatchObject({ enabled: false, lanes: 1 });
-  await withEnv({ GBRAIN_SYNC_LANES: '2' }, async () => expect(await resolveBulkSettings(engine!, false)).toMatchObject({ lanes: 2, lanesCap: 'maximum' }));
+  await withEnv({ TENX_SYNC_LANES: '2' }, async () => expect(await resolveBulkSettings(engine!, false)).toMatchObject({ lanes: 2, lanesCap: 'maximum' }));
   await expect(resolveBulkSettings(engine, false, 17)).rejects.toMatchObject({ code: 'invalid_params' });
-  await withEnv({ GBRAIN_SYNC_LANES: '17' }, async () => expect(resolveBulkSettings(engine!, false)).rejects.toMatchObject({ code: 'invalid_params' }));
+  await withEnv({ TENX_SYNC_LANES: '17' }, async () => expect(resolveBulkSettings(engine!, false)).rejects.toMatchObject({ code: 'invalid_params' }));
 });
 
 test('the drain names what limited its lanes and what raises it', () => {
@@ -76,7 +76,7 @@ test('the drain names what limited its lanes and what raises it', () => {
   expect(lanesLimit({ ...base, configured: 1, effective: 1, maximum: 1 }, 'disabled')).toMatchObject({ kind: 'lanes_off' });
   expect(lanesLimit({ ...base, effective: 5, step_down: 'lock_timeout on a lane group' }, 'pool')).toMatchObject({ kind: 'database_contention' });
   expect(lanesLimit({ ...base, busy: 3.1 }, 'pool')).toMatchObject({ kind: 'feeder', raise: null });
-  expect(lanesLimit(base, 'pool')).toMatchObject({ kind: 'pool', raise: expect.stringContaining('GBRAIN_POOL_SIZE=20') });
+  expect(lanesLimit(base, 'pool')).toMatchObject({ kind: 'pool', raise: expect.stringContaining('TENX_POOL_SIZE=20') });
   expect(lanesLimit({ ...base, maximum: 6 }, 'maximum')).toMatchObject({ kind: 'maximum', raise: expect.stringContaining('sync.lanes 16') });
   expect(lanesLimit({ ...base, maximum: 16, configured: 16, effective: 16, busy: 15 }, 'maximum')).toMatchObject({ kind: 'maximum', raise: null });
 });
@@ -242,7 +242,7 @@ test('closing a lane run waits for a claim still in flight to count its lane tas
   expect(laneOf({ worktree_id: 'wt-claim', intent: { lane: 'run-claim' } } as never)).toBeNull();
 });
 
-test('lanes publish several groups at once and every page still commits, attributed to its own request, in manifest order', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('lanes publish several groups at once and every page still commits, attributed to its own request, in manifest order', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(80));
   const result = await performSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, noExtract: true, drain: true, lanes: 4 });
@@ -263,7 +263,7 @@ test('lanes publish several groups at once and every page still commits, attribu
   expect(cursor!.n).toBe(0);
 }), 300_000);
 
-test('admit-ahead fits the writer\'s outstanding-request limit instead of stopping when a batch would exceed it', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('admit-ahead fits the writer\'s outstanding-request limit instead of stopping when a batch would exceed it', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   // Eight lanes keep sixteen groups of four admitted ahead; the principal may hold only 40 outstanding requests.
   await engine.setConfig('persistence.limits.principal_outstanding', '40');
@@ -297,7 +297,7 @@ test('admit-ahead fits the writer\'s outstanding-request limit instead of stoppi
   }
 }), 300_000);
 
-test('a failed page under lanes stops the run and cancels nothing: every other admitted page commits as its own fate (#6712)', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('a failed page under lanes stops the run and cancels nothing: every other admitted page commits as its own fate (#6712)', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(60, i => i === 30 ? '---\ntitle: Conflict\nslug: notes/other\n---\nA conflicting identity must not be imported.\n' : null));
   await engine.setConfig('sync.holds', 'fail');
@@ -321,7 +321,7 @@ test('a failed page under lanes stops the run and cancels nothing: every other a
  * before, the whole group fell back to the single path, whose exclusive lock waits behind the lanes, and the drain
  * released and re-claimed the group without end.
  */
-test('a page edited after its freeze fails alone inside a lane group; the group still publishes and the run ends with the page held', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_BULK_SIZE: '8' }, async () => {
+test('a page edited after its freeze fails alone inside a lane group; the group still publishes and the run ends with the page held', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_BULK_SIZE: '8' }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(60));
   const opts = { sourceId: f.id, noPull: true, noEmbed: true, noExtract: true, drain: true, lanes: 4 };
@@ -375,7 +375,7 @@ test('a page edited after its freeze fails alone inside a lane group; the group 
   for (let i = 0; i < 40; i++) if (i !== 13) expect((await engine.getPage(`notes/n${pad(i)}`, { sourceId: f.id }))?.compiled_truth).toContain(`revised observation number ${i}`);
 }), 300_000);
 
-test('a crash right after a group is admitted and saved skips nothing and admits nothing twice; the first group is small', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('a crash right after a group is admitted and saved skips nothing and admits nothing twice; the first group is small', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(40));
   let saves = 0, crashed = 0;
@@ -398,7 +398,7 @@ test('a crash right after a group is admitted and saved skips nothing and admits
   expect(groups.get(rows[0]!.grp ?? rows[0]!.slug)).toBeLessThanOrEqual(2);
 }), 300_000);
 
-test('a group admission whose cursor another run moved rolls back: no request is admitted that the cursor does not hold', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('a group admission whose cursor another run moved rolls back: no request is admitted that the cursor does not hold', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   const f = await fixture(engine, notes(24));
   let moved = false;
@@ -428,7 +428,7 @@ test('a group admission whose cursor another run moved rolls back: no request is
   expect(rows.every(row => row.state === 'committed')).toBe(true);
 }), 300_000);
 
-test('lanes and --no-lanes build the same pages and the same links from a cross-linked corpus', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('lanes and --no-lanes build the same pages and the same links from a cross-linked corpus', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   const corpus = notes(48);
   const laned = await fixture(engine, corpus), serial = await fixture(engine, corpus);

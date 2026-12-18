@@ -1,11 +1,11 @@
 /**
- * owner_identity doctor check (GST-3216): who gbrain takes the brain's owner to be. Warns when an identifier is claimed
+ * owner_identity doctor check (GST-3216): who tenxbrain takes the brain's owner to be. Warns when an identifier is claimed
  * by two members (it then counts for neither), when a Google source on a brain with several people is bound to no
  * member (its account is not counted), when the schema pack's person types cannot be loaded (no person page was
  * searched), or when a source's current owner entity differs from a recorded prior owner entity or an alternate owner
  * page that still holds active derived conversation facts (read-only: never writes checkpoints; points at
- * `gbrain facts relink --owner --move-entity`). Details carry counts, slugs and kinds only; the identifiers themselves
- * are printed by `gbrain identity` on the local CLI. Several person pages carrying an owner email are not a problem:
+ * `tenxbrain facts relink --owner --move-entity`). Details carry counts, slugs and kinds only; the identifiers themselves
+ * are printed by `tenxbrain identity` on the local CLI. Several person pages carrying an owner email are not a problem:
  * each counts as the owner and facts go to the fallback owner page.
  */
 import type { BrainEngine } from '../../../core/engine.ts';
@@ -82,8 +82,8 @@ export async function ownerIdentityCheck(engine: BrainEngine): Promise<Check> {
     if (shared === 0 && unbound === 0 && !noTypes && flips.length === 0) {
       return { name: 'owner_identity', status: 'ok', details,
         message: id.identifiers.length
-          ? `gbrain knows the owner by ${id.identifiers.length} identifier(s) (${kinds.join(', ')}). ${where}${alsoOwner}`
-          : `No owner identifier yet: set the owner member's email (gbrain access member set <id> --email <addr>) or connect a Google source. ${where}` };
+          ? `tenxbrain knows the owner by ${id.identifiers.length} identifier(s) (${kinds.join(', ')}). ${where}${alsoOwner}`
+          : `No owner identifier yet: set the owner member's email (tenxbrain access member set <id> --email <addr>) or connect a Google source. ${where}` };
     }
     if (shared === 0 && unbound === 0 && !noTypes && flips.length > 0) {
       const first = flips[0]!;
@@ -91,9 +91,9 @@ export async function ownerIdentityCheck(engine: BrainEngine): Promise<Check> {
         name: 'owner_identity',
         status: 'warn',
         details,
-        message: `Owner entity changed on ${flipSummary}. ${where}${alsoOwner} Preview moving existing owner facts with gbrain facts relink --owner --move-entity --source ${first.source_id}.`,
+        message: `Owner entity changed on ${flipSummary}. ${where}${alsoOwner} Preview moving existing owner facts with tenxbrain facts relink --owner --move-entity --source ${first.source_id}.`,
         fix: agentFix(
-          ['gbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', first.source_id, '--json'],
+          ['tenxbrain', 'facts', 'relink', '--owner', '--move-entity', '--source', first.source_id, '--json'],
           'Previews moving existing owner facts from the previous owner entity onto the current owner entity without changing anything.',
           'owner_identity',
         ),
@@ -106,8 +106,8 @@ export async function ownerIdentityCheck(engine: BrainEngine): Promise<Check> {
       flips.length ? `owner entity changed on ${flipSummary}` : '',
     ].filter(Boolean);
     return { name: 'owner_identity', status: 'warn', details,
-      message: `Owner identity is ambiguous: ${problems.join('; ')}. ${where}${alsoOwner} Run gbrain identity to see each one.`,
-      fix: agentFix(['gbrain', 'identity', '--json'],
+      message: `Owner identity is ambiguous: ${problems.join('; ')}. ${where}${alsoOwner} Run tenxbrain identity to see each one.`,
+      fix: agentFix(['tenxbrain', 'identity', '--json'],
         'Lists every owner identifier, the member that claims it, the pages that carry it and the sources left out, so the conflict can be resolved by hand.',
         'owner_identity') };
   } catch (error) {

@@ -34,8 +34,8 @@
  * own column.
  *
  * Untrusted code (bun install, the tests) runs under `env -i` with an
- * allowlist: a temporary HOME and GBRAIN_HOME, no credential files, and both
- * DATABASE_URL and GBRAIN_DATABASE_URL cleared unless --postgres names a
+ * allowlist: a temporary HOME and TENX_HOME, no credential files, and both
+ * DATABASE_URL and TENX_DATABASE_URL cleared unless --postgres names a
  * test-shaped database. Lifecycle scripts are skipped (`--ignore-scripts`).
  *
  * Global checks run from THIS checkout (never the audited tree's copy):
@@ -125,7 +125,7 @@ export function sandboxEnv(o: { home: string; bunPath: string; cacheDir: string;
   return {
     PATH: [dirname(o.bunPath), '/usr/local/bin', '/usr/bin', '/bin'].join(':'),
     HOME: o.home,
-    GBRAIN_HOME: join(o.home, '.gbrain'),
+    TENX_HOME: join(o.home, '.tenxbrain'),
     TMPDIR: join(o.home, 'tmp'),
     LANG: 'C.UTF-8',
     LC_ALL: 'C.UTF-8',
@@ -137,8 +137,8 @@ export function sandboxEnv(o: { home: string; bunPath: string; cacheDir: string;
     GIT_TERMINAL_PROMPT: '0',
     BUN_INSTALL_CACHE_DIR: o.cacheDir,
     DATABASE_URL: o.postgresUrl ?? '',
-    GBRAIN_DATABASE_URL: '',
-    ...(o.postgresUrl ? { GBRAIN_TEST_ALLOW_DATABASE_URL: '1' } : {}),
+    TENX_DATABASE_URL: '',
+    ...(o.postgresUrl ? { TENX_TEST_ALLOW_DATABASE_URL: '1' } : {}),
   };
 }
 
@@ -240,9 +240,9 @@ export function parseArgs(argv: string[]): Options {
       });
   }
   if (o.postgres && !isTestShapedDatabaseUrl(o.postgres)) {
-    throw opError('invalid_params', '--postgres must name a test-shaped database', 'Point --postgres at a throwaway database whose name has "test" as a segment (e.g. gbrain_test).', {
+    throw opError('invalid_params', '--postgres must name a test-shaped database', 'Point --postgres at a throwaway database whose name has "test" as a segment (e.g. tenxbrain_test).', {
       why: 'The audited tests are untrusted and run destructive SQL against whatever database they are given.',
-      fix: action(['docker', 'run', '-d', '--name', 'gbrain-audit-pg', '-p', '127.0.0.1:5435:5432', '-e', 'POSTGRES_PASSWORD=postgres', '-e', 'POSTGRES_DB=gbrain_test', 'pgvector/pgvector:pg16'], 'Starts a disposable test-shaped database at postgres://postgres:postgres@localhost:5435/gbrain_test.', { consent: ['persistent_install'] }),
+      fix: action(['docker', 'run', '-d', '--name', 'tenxbrain-audit-pg', '-p', '127.0.0.1:5435:5432', '-e', 'POSTGRES_PASSWORD=postgres', '-e', 'POSTGRES_DB=tenxbrain_test', 'pgvector/pgvector:pg16'], 'Starts a disposable test-shaped database at postgres://postgres:postgres@localhost:5435/tenxbrain_test.', { consent: ['persistent_install'] }),
     });
   }
   return o;
@@ -458,7 +458,7 @@ async function discriminate(ctx: Ctx, wt: string, c: CaseResult, files: string[]
 async function lanesCheck(ctx: Ctx, tree: string, log: string): Promise<CheckResult> {
   if (ctx.o.skipLanes) return { status: 'skipped', detail: '--skip-lanes' };
   const r = await runStep([process.execPath, join(TOOL_ROOT, 'scripts', 'check-postgres-lane-coverage.ts')], {
-    cwd: tree, log, timeoutMs: ctx.timeoutMs, env: { ...sandboxEnv({ home: ctx.scratch, bunPath: process.execPath, cacheDir: ctx.cacheDir }), GBRAIN_GUARD_ROOT: tree },
+    cwd: tree, log, timeoutMs: ctx.timeoutMs, env: { ...sandboxEnv({ home: ctx.scratch, bunPath: process.execPath, cacheDir: ctx.cacheDir }), TENX_GUARD_ROOT: tree },
   });
   const summary = r.output.trim().split('\n').filter(l => !l.startsWith('$ ') && /postgres-lane|FAIL/.test(l)).slice(-3).join(' / ');
   return r.exit === 0 ? { status: 'pass', detail: summary } : { status: 'review', detail: `${summary || 'lane check failed'} (log: ${log})` };
@@ -565,7 +565,7 @@ export async function main(argv: string[]): Promise<number> {
   } catch (e) { return refuse(e, json); }
 
   const statePath = join(pre.runDir, 'state.json');
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-contributor-audit-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-contributor-audit-'));
   const ctx: Ctx = { o, repo, runDir: pre.runDir, scratch, cacheDir: join(pre.runDir, 'bun-cache'), head: pre.head, timeoutMs: o.stepTimeoutSec * 1000 };
   const onSigint = () => { interrupted = true; if (activeChild) { try { process.kill(-activeChild, 'SIGKILL'); } catch { /* gone */ } } };
   process.on('SIGINT', onSigint);

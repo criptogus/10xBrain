@@ -18,7 +18,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts';
@@ -29,7 +29,7 @@ import { PRIVATE, PUBLIC, crossingFacts, importSegmented, pageContent, privacyTe
 const getPage = operations.find(o => o.name === 'get_page')!;
 let engine: BrainEngine;
 
-const ctx = (remote: boolean): OperationContext => ({ engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
+const ctx = (remote: boolean): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
   sourceId: 'default', ...(remote ? { transport: 'http', auth: { token: 'fixture', clientId: 'privacy-client', principal: { kind: 'oauth_client', id: 'privacy-client' },
     scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } : {}) } as unknown as OperationContext);
 const get = async (params: Record<string, unknown>, remote = true) => await getPage.handler(ctx(remote), params) as Record<string, any>;
@@ -126,7 +126,7 @@ for (const kind of testBackends()) {
     test('a takes block left open to the end hides the tail and withholds its digest from a remote caller', async () => {
       const r = mulberry32(207);
       const slug = 'notes/get-tail';
-      const tail = `<!--- gbrain:takes:begin -->\n${privacyText(r, 1_200_000, { keys: false }).replaceAll('zzpublic', `${PRIVATE.tail} `)}\n${PRIVATE.tail} last words\n`;
+      const tail = `<!--- tenxbrain:takes:begin -->\n${privacyText(r, 1_200_000, { keys: false }).replaceAll('zzpublic', `${PRIVATE.tail} `)}\n${PRIVATE.tail} last words\n`;
       await importSegmented(engine, slug, pageContent(privacyText(r, 1_200_000) + tail));
       const none = await expectNoLeak(slug);
       expect(none.size.tail_sha256).toBeUndefined();

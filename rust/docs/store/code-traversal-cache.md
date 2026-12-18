@@ -7,7 +7,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 `(symbol_qualified, depth, source_id)` and stamped with the `cluster_generation` it was computed at. The cache module
 (`src/core/code-intel/traversal-cache.ts`) calls three engine members; the SQL for PGLite and Postgres lives once in
 `src/core/engine-sql/code-traversal-cache.ts` and the native store serves the same members
-(`src/core/rust-engine/store-members/code-traversal-cache.ts`, `rust/crates/gbrain-store/src/code_edges/traversal_cache.rs`).
+(`src/core/rust-engine/store-members/code-traversal-cache.ts`, `rust/crates/10xbrain-store/src/code_edges/traversal_cache.rs`).
 
 | JS | Resolves | Used by |
 | --- | --- | --- |
@@ -44,5 +44,5 @@ the cache module rethrows, never a silent difference):
 - There is no snapshot-isolation path to refuse: `OPTS.useSnapshotIsolation` is absent from the code and `xmin_max`
   is stored but never read.
 
-Tests: `rust/crates/gbrain-store/tests/code_traversal_cache.rs` (store), `test/engine-parity/traversal-cache.test.ts`
+Tests: `rust/crates/10xbrain-store/tests/code_traversal_cache.rs` (store), `test/engine-parity/traversal-cache.test.ts`
 (every arm), `test/code-intel/traversal-cache.test.ts` (the cache module on PGLite).

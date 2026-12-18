@@ -45,11 +45,11 @@ const backends = testBackends();
 const engines: BrainEngine[] = [];
 let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-readers-'));
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-readers-'));
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-readers-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-readers-db-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -94,12 +94,12 @@ const MISSPELLED: Array<[string, string]> = [
 /** A source per run: repo-less (no Git) or a managed checkout with Git. */
 async function brain(managed: boolean, run: (ctx: OperationContext, engine: BrainEngine) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-readers-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-readers-'));
     const root = join(dir, 'brain');
     mkdirSync(root);
     const sourceId = `source-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         if (managed) { writeFileSync(join(root, '.gitignore'), 'tmp/\n'); durableGitRepo(root, ['.gitignore']); }
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
@@ -284,7 +284,7 @@ for (const managed of [false, true]) describe(`${managed ? 'managed brain with a
 });
 
 test('the streamed (segmented-body) import holds a readers key the parse drops (a leading space before the opening fence), and stores the fixed file restricted', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-readers-stream-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-readers-stream-'));
   const path = join(dir, 'large.md');
   const body = 'A line about acme-example.\n'.repeat(2000);
   try {
@@ -382,7 +382,7 @@ const heldAs = (code: string, extra: string[] = []) => [...paths(HELD), ...extra
 for (const backend of backends) describe(`[${backend}] readers_noncanonical on file ingestion`, () => {
   const engine = () => engines[backends.indexOf(backend)]!;
 
-  test('gbrain import of a plain directory refuses each file with a misspelled readers key; the rest imports unchanged', () => withEnv(env, async () => {
+  test('tenxbrain import of a plain directory refuses each file with a misspelled readers key; the rest imports unchanged', () => withEnv(env, async () => {
     await engine().executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     const root = mkdtempSync(join(home, 'plain-'));
     writeTree(root, { ...HELD, ...KEPT });
@@ -443,7 +443,7 @@ describe('managed brains', () => {
       expect(normalizeReaders((await engine.getPage('notes/upper-key', { sourceId: 'default' }))!.frontmatter)).toEqual(['member:alice-example']);
     }, { ...(databaseUrl ? { databaseUrl } : {}), setup: ({ root }) => { git(root, 'init', '-q'); } }), 180_000);
 
-    test(`[${backend}] managed gbrain import of a directory with no Git checkout refuses each such file; the rest imports unchanged`, () => managedBrain(async ({ engine, root }) => {
+    test(`[${backend}] managed tenxbrain import of a directory with no Git checkout refuses each such file; the rest imports unchanged`, () => managedBrain(async ({ engine, root }) => {
       writeTree(root, { ...HELD, ...KEPT });
       const result = await runImport(engine, [root, '--no-embed'], { sourceId: 'default' });
       expect(result.failures.map(failure => failure.path).sort()).toEqual(paths(HELD));
@@ -456,7 +456,7 @@ describe('managed brains', () => {
 // ---- fix round: the doctor count, the fix text and the remote route ----
 
 /** The three sentences every fix names: the rename restricts the page, the owner's member joins the list, and the verify step. */
-const FIX_TEXT = ['restricts the page to the members it lists', "list the owner's member too", 'gbrain access check --token <name> --as <member>'];
+const FIX_TEXT = ['restricts the page to the members it lists', "list the owner's member too", 'tenxbrain access check --token <name> --as <member>'];
 
 for (const backend of backends) describe(`[${backend}] doctor git_held_files counts stored pages with a misspelled readers key`, () => {
   const engine = () => engines[backends.indexOf(backend)]!;
@@ -526,7 +526,7 @@ describe('the readers_noncanonical fix text says what the rename does and how to
   test('the sync hold fix user_message', () => {
     const fix = gitHoldFix(record);
     for (const part of FIX_TEXT) expect(fix.user_message).toContain(part);
-    expect(fix.user_message).toContain('gbrain sync --source source-a --no-pull');
+    expect(fix.user_message).toContain('tenxbrain sync --source source-a --no-pull');
   });
 
   test('the docs anchor', () => {

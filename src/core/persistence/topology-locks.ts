@@ -22,7 +22,7 @@ type TopologyRootOptions = { relocation?: boolean; operation?: string; automatic
 
 const ownerStatusFix=(sourceId:string):Action=>readFix(
   `Shows source ${sourceId}'s owner host, worktree state, pending or recovering requests and blocking effects, read-only.`,
-  {argv:['gbrain','sources','writer','status','--source',sourceId,'--json']});
+  {argv:['tenxbrain','sources','writer','status','--source',sourceId,'--json']});
 
 export async function topologyPrincipal(engine: BrainEngine): Promise<string> {
   const writer = currentVerifiedLocalWriter() ?? await verifyLocalWriter(engine, await readLocalWriter(engine, 'cli'));
@@ -32,8 +32,8 @@ export async function topologyPrincipal(engine: BrainEngine): Promise<string> {
 export async function lockTopologyPrincipal(engine: BrainEngine, id: string): Promise<void> {
   const [writer] = await engine.executeRaw<{ lane: string; revoked_at: unknown }>('SELECT lane,revoked_at FROM persistence_local_writers WHERE id=$1::uuid FOR SHARE', [id]);
   if (!writer || writer.lane !== 'cli' || writer.revoked_at != null) throw opError('permission_denied', 'The administering CLI registration was revoked.',
-    `CLI writer registration ${id}, which started this source lifecycle change, was revoked, so nothing changed. Replacing it is the user's decision: review the registrations with the command in fix; the user stops any running owner and runs gbrain auth local-writer register cli --replace with the complete intended grant, then starts the lifecycle command again.`,
-    {reason:'trusted_cli_required',fix:readFix('Lists the local writer registrations with their lane, grant and revocation state, read-only.',{argv:['gbrain','auth','local-writer','list','--json']})});
+    `CLI writer registration ${id}, which started this source lifecycle change, was revoked, so nothing changed. Replacing it is the user's decision: review the registrations with the command in fix; the user stops any running owner and runs tenxbrain auth local-writer register cli --replace with the complete intended grant, then starts the lifecycle command again.`,
+    {reason:'trusted_cli_required',fix:readFix('Lists the local writer registrations with their lane, grant and revocation state, read-only.',{argv:['tenxbrain','auth','local-writer','list','--json']})});
 }
 
 /** Native locks precede every topology/source/grant/receipt transaction. */
@@ -117,10 +117,10 @@ async function assertBindingPhysicalRoot(engine: BrainEngine, item: TopologyBind
       || !await isUnboundRecreatedRoot(engine, item, additionalRoot, opts)) throw error;
     throw opError('recovery_required',
       `${item.local_path} still has an active unbound worktree reservation from a removed source on this brain. The checkout was recreated and its ownership stamp is missing. Writer transfer with --confirm-relocated-root requires a bound source.`,
-      `Clone or place the checkout in a different directory, neither inside nor above ${item.local_path}, then run gbrain sources add ${sourceId} --path <new-path>. `
-      + `If you must reuse this path, ask the user before switching the entire brain to classic mode. Run gbrain sources writer deactivate --dry-run, review blockers and run its printed apply command. `
-      + `Re-add ${sourceId} at ${opts.requestedPath ?? item.local_path}, run gbrain sources writer claim ${sourceId} --path <path> and reclaim the other checkouts, then run gbrain sources writer activate --confirm-quiesced. `
-      + `For each claim and activation, use the matching --admin-intent and a fresh --expected-state from gbrain sources writer status --json. Never remove ownership markers by hand.`,
+      `Clone or place the checkout in a different directory, neither inside nor above ${item.local_path}, then run tenxbrain sources add ${sourceId} --path <new-path>. `
+      + `If you must reuse this path, ask the user before switching the entire brain to classic mode. Run tenxbrain sources writer deactivate --dry-run, review blockers and run its printed apply command. `
+      + `Re-add ${sourceId} at ${opts.requestedPath ?? item.local_path}, run tenxbrain sources writer claim ${sourceId} --path <path> and reclaim the other checkouts, then run tenxbrain sources writer activate --confirm-quiesced. `
+      + `For each claim and activation, use the matching --admin-intent and a fresh --expected-state from tenxbrain sources writer status --json. Never remove ownership markers by hand.`,
       { detail: 'unbound_recreated_root', docs: 'docs/guides/write-refusals.md#unbound-recreated-root' });
   }
 }
@@ -162,7 +162,7 @@ export async function inspectClaimedPhysicalRoot(engine: BrainEngine, sourceId: 
 
 /**
  * Keep the complete affected membership locked, including absent target keys.
- * An active `gbrain sources refresh` on an affected worktree refuses with
+ * An active `tenxbrain sources refresh` on an affected worktree refuses with
  * `refresh_in_progress`, except for the refresh named by `refreshId` itself.
  */
 export async function lockTopologyRows(tx: BrainEngine, sourceId: string, bindings: TopologyBinding[], refreshId?: string): Promise<string[]> {
@@ -179,7 +179,7 @@ export async function lockTopologyRows(tx: BrainEngine, sourceId: string, bindin
     WHERE worktree_id=ANY($1::uuid[]) AND state IN ${ACTIVE_REFRESH_STATES_SQL} AND ($2::uuid IS NULL OR id<>$2::uuid) LIMIT 1`, [ids, refreshId ?? null]);
   if (refresh) throw catalogueError('refresh_in_progress',
     `Refresh ${refresh.id} of the worktree holding source ${refresh.source_ids[0]} is ${refresh.state}; source topology cannot change until it finishes.`,
-    `gbrain sources refresh ${refresh.source_ids[0]} --resume, then retry this source command with the same request_id.`);
+    `tenxbrain sources refresh ${refresh.source_ids[0]} --resume, then retry this source command with the same request_id.`);
   const members = await tx.executeRaw<{ source_id: string }>('SELECT source_id FROM persistence_source_bindings WHERE worktree_id=ANY($1::uuid[]) ORDER BY source_id', [ids]);
   const sources = [...new Set([sourceId,...members.map(row => row.source_id)])].sort();
   await tx.executeRaw('SELECT id FROM sources WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE', [sources]);

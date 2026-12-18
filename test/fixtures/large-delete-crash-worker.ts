@@ -2,7 +2,7 @@
  * Child process for test/large-pages/segmented-delete-crash.slow.test.ts and segmented-delete-stage-crash.slow.test.ts:
  * one managed source whose page over the single-string ceiling has a canonical file, a soft delete stopped (for
  * SIGKILL) at a publication or before-stage seam, the owner's recovery pass, stopped at a restoration seam or run to
- * the end, and the `gbrain repair stuck-recovery` preview scan. Prints one JSON line per step.
+ * the end, and the `tenxbrain repair stuck-recovery` preview scan. Prints one JSON line per step.
  */
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';

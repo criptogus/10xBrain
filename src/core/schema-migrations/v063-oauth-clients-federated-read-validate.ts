@@ -17,7 +17,7 @@ export const v063: Migration = {
           WHERE source_id IS NOT NULL
             AND NOT (source_id = ANY(federated_read));
         IF bad_count > 0 THEN
-          RAISE EXCEPTION 'oauth_clients has % rows where source_id is not in federated_read after v62 backfill. This is a bug in v62 — re-run gbrain apply-migrations --force-retry 62.', bad_count;
+          RAISE EXCEPTION 'oauth_clients has % rows where source_id is not in federated_read after v62 backfill. This is a bug in v62 — re-run tenxbrain apply-migrations --force-retry 62.', bad_count;
         END IF;
       END $$;
     `,

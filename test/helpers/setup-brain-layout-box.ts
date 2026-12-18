@@ -1,6 +1,6 @@
 /**
  * The fixture behind the test/setup-brain-layout*.test.ts files (GST-2731; split by shape in GST-4082): a throwaway home
- * with a gbrain shim, the setup and gbrain runners in it, and the notes, docs and call folders the layouts read.
+ * with a tenxbrain shim, the setup and tenxbrain runners in it, and the notes, docs and call folders the layouts read.
  * A file that makes boxes registers `afterAll(cleanupBoxes)`.
  */
 import { createHash, randomBytes } from 'node:crypto';
@@ -15,27 +15,27 @@ export function cleanupBoxes(): void { for (const r of roots.splice(0)) rmSync(r
 
 export interface Box { root: string; home: string; bin: string }
 export function box(): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-layout-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-'));
   roots.push(root);
   const home = join(root, 'home');
   mkdirSync(join(root, 'bin'), { recursive: true });
   mkdirSync(home, { recursive: true });
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   return { root, home, bin };
 }
 
-const CLEAN = { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SURFACE: undefined, GBRAIN_HOOKS: undefined, GBRAIN_SETUP_ABORT_AFTER: undefined };
-export const envOf = (b: Box) => ({ ...CLEAN, HOME: b.home, GBRAIN_HOME: b.home });
+const CLEAN = { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined, TENX_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, TENX_SOURCE: undefined, TENX_SURFACE: undefined, TENX_HOOKS: undefined, TENX_SETUP_ABORT_AFTER: undefined };
+export const envOf = (b: Box) => ({ ...CLEAN, HOME: b.home, TENX_HOME: b.home });
 
 export async function setup(b: Box, args: string[]): Promise<CliResult & { doc: any }> {
-  const r = await runCli(['setup', ...args, '--json', '--gbrain-bin', b.bin], { env: envOf(b) });
+  const r = await runCli(['setup', ...args, '--json', '--tenxbrain-bin', b.bin], { env: envOf(b) });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc };
 }
-export const gbrain = (b: Box, args: string[]) => runCli(args, { env: envOf(b) });
+export const tenxbrain = (b: Box, args: string[]) => runCli(args, { env: envOf(b) });
 export const claudeMd = (b: Box) => join(b.home, '.claude', 'CLAUDE.md');
 
 export function notesDir(b: Box, extra = 0): string {
@@ -66,7 +66,7 @@ export function docsDir(b: Box): string {
   writeFileSync(join(dir, 'onboarding.md'), '# Onboarding playbook\n\nSend the welcome email first.\n');
   return dir;
 }
-export const sourceIds = async (b: Box): Promise<any[]> => JSON.parse((await gbrain(b, ['sources', 'list', '--json'])).stdout).sources;
+export const sourceIds = async (b: Box): Promise<any[]> => JSON.parse((await tenxbrain(b, ['sources', 'list', '--json'])).stdout).sources;
 
 export const plantedToken = (): string => 'github' + '_pat_' + randomBytes(24).toString('hex');
 export function callsDir(b: Box, token: string): string {
@@ -82,6 +82,6 @@ export function callsDir(b: Box, token: string): string {
 }
 export const CALL_SLUGS = ['company/calls/2026-03-04-acme-example-renewal', 'company/calls/2026-02-01-weekly-sync', 'company/calls/2026-01-15-kickoff-with-acme-example'];
 export const callPages = async (b: Box): Promise<string[]> => {
-  const r = await gbrain(b, ['list', '--source', 'company', '--json']);
+  const r = await tenxbrain(b, ['list', '--source', 'company', '--json']);
   return (JSON.parse(r.stdout) as Array<{ slug: string }>).map((p) => p.slug).filter((s) => s.startsWith('company/calls/')).sort();
 };

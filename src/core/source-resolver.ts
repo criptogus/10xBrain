@@ -3,10 +3,10 @@
  *
  * Resolution priority (highest first):
  *   1. Explicit --source <id> flag (caller passes this as `explicit`)
- *   2. GBRAIN_SOURCE env var
- *   3. .gbrain-source dotfile in CWD or any ancestor directory
+ *   2. TENX_SOURCE env var
+ *   3. .tenxbrain-source dotfile in CWD or any ancestor directory
  *   4. Registered source whose local_path contains CWD
- *   5. Brain-level default via `gbrain sources default <id>`
+ *   5. Brain-level default via `tenxbrain sources default <id>`
  *   6. Literal 'default' (backward compat for pre-v0.17 brains)
  *
  * This helper is shared by the sources CLI, future sync/extract/query
@@ -41,20 +41,20 @@ export class SourceTargetError extends Error {
   }
 }
 
-const DOTFILE = '.gbrain-source';
+const DOTFILE = '.tenxbrain-source';
 // Canonical SOURCE_ID_RE imported from `source-id.ts` (single source of truth).
 // Re-exported below as `__testing.SOURCE_ID_RE` for legacy test imports.
 // Two validator shapes per codex r2 P1-F:
 //   - `isValidSourceId(s)`: boolean — used by tiers that silently fall through
 //     on invalid input (dotfile tier 3, brain_default tier 5)
 //   - explicit throw — used by tiers that must reject loudly with a tailored
-//     message (explicit `--source` flag tier 1, GBRAIN_SOURCE env tier 2).
+//     message (explicit `--source` flag tier 1, TENX_SOURCE env tier 2).
 //     Tier-specific messages are clearer than the generic assertValidSourceId
 //     error, so the throws stay inline.
 
-/** GBRAIN_SOURCE for this resolution: a caller-supplied value (even unset) wins over this process's env. */
+/** TENX_SOURCE for this resolution: a caller-supplied value (even unset) wins over this process's env. */
 function ambientSourceEnv(opts: { env?: string }): string | undefined {
-  return Object.hasOwn(opts, 'env') ? opts.env : process.env.GBRAIN_SOURCE;
+  return Object.hasOwn(opts, 'env') ? opts.env : process.env.TENX_SOURCE;
 }
 
 export function readDotfileWalk(startDir: string): string | null {
@@ -66,7 +66,7 @@ export function readDotfileWalk(startDir: string): string | null {
     // followed-then-trusted. Any stat error (ENOENT / permission) → skip this
     // candidate and keep walking (fail-closed). On a multi-user host an
     // attacker who can write a shared ancestor dir could otherwise plant a
-    // forged `.gbrain-source`; `isTrustedDotfile` refuses symlinks,
+    // forged `.tenxbrain-source`; `isTrustedDotfile` refuses symlinks,
     // foreign-owned, and world-writable files (#418).
     let st: Stats | null = null;
     try { st = lstatSync(candidate); } catch { st = null; }
@@ -95,7 +95,7 @@ export function readDotfileWalk(startDir: string): string | null {
  *
  * @param engine  Connected brain engine (for sources table lookups).
  * @param explicit  The --source <id> flag value, if the caller parsed one.
- * @param cwd  The working directory to walk for .gbrain-source. Defaults
+ * @param cwd  The working directory to walk for .tenxbrain-source. Defaults
  *             to process.cwd(). Exposed for testability.
  * @returns  The resolved source id. Falls back to 'default' if no other
  *           signal is present. Never returns null — every command must
@@ -173,7 +173,7 @@ export async function resolveSourceId(
   cwd: string = hookSessionCwd(),
   // Local IPC already evaluated the client's flag/env/dotfile tiers. The
   // owner's environment must never redirect that client's unscoped request.
-  // `env` stands in for GBRAIN_SOURCE when a resident serve resolves for a
+  // `env` stands in for TENX_SOURCE when a resident serve resolves for a
   // CLI caller (the warm CLI socket): the caller's value, never the serve's.
   opts: { skipLocalSignals?: boolean; env?: string } = {},
 ): Promise<string> {
@@ -207,13 +207,13 @@ async function resolveSourceIdChain(
   if (env && env.length > 0) {
     if (env === ALL_SOURCES) return ALL_SOURCES;
     if (!SOURCE_ID_RE.test(env)) {
-      throw new SourceTargetError(`Invalid GBRAIN_SOURCE value "${env}". Must match [a-z0-9-]{1,32}.`);
+      throw new SourceTargetError(`Invalid TENX_SOURCE value "${env}". Must match [a-z0-9-]{1,32}.`);
     }
     await assertSourceExists(engine, env);
     return env;
   }
 
-  // 3. .gbrain-source dotfile walk-up.
+  // 3. .tenxbrain-source dotfile walk-up.
   const dotfile = opts.skipLocalSignals ? null : readDotfileWalk(cwd);
   if (dotfile) {
     await assertSourceExists(engine, dotfile);
@@ -252,7 +252,7 @@ async function resolveSourceIdChain(
   //      When NO brain_default is set AND exactly one registered source has
   //      local_path set AND it isn't 'default', route there. This closes
   //      the "532 silent edit failures" bug class where users with a single
-  //      Vault-mounted source ran `gbrain sync` without --source and routed
+  //      Vault-mounted source ran `tenxbrain sync` without --source and routed
   //      to source_id='default' (which held 0 pages). Conservative: fires
   //      only when there's literally one option AND 'default' is empty
   //      (#3070) — multi-source brains and established default corpora
@@ -270,7 +270,7 @@ async function resolveSourceIdChain(
 
 /**
  * Engine-free tiers (1-3) of the resolution chain: explicit flag →
- * GBRAIN_SOURCE env → .gbrain-source dotfile walk. Used by the thin-client
+ * TENX_SOURCE env → .tenxbrain-source dotfile walk. Used by the thin-client
  * CLI path (#2098), which has no local engine to run tiers 4-6 or
  * assertSourceExists against — the remote server enforces existence + grant.
  * Returns null when no engine-free tier fires.
@@ -291,7 +291,7 @@ export function resolveSourceIdEngineFree(
   if (env && env.length > 0) {
     if (env === ALL_SOURCES) return ALL_SOURCES; // #2140 sentinel pass-through
     if (!SOURCE_ID_RE.test(env)) {
-      throw new Error(`Invalid GBRAIN_SOURCE value "${env}". Must match [a-z0-9-]{1,32}.`);
+      throw new Error(`Invalid TENX_SOURCE value "${env}". Must match [a-z0-9-]{1,32}.`);
     }
     return env;
   }
@@ -312,7 +312,7 @@ export function resolveSourceIdEngineFree(
  *     sole side-source, so the resolver falls through to seed_default and
  *     the user must pick via --source / sources.default. The flip prints a
  *     one-line stderr warning naming both sides (suppressed by
- *     GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE=1) so the reroute is diagnosable.
+ *     TENX_NO_SOLE_NON_DEFAULT_NUDGE=1) so the reroute is diagnosable.
  *
  * Excludes archived sources (`archived = false`) so a soft-deleted source
  * doesn't auto-resolve, and the storage manifest (GST-1943), which only the storage verbs write. Shared by `resolveSourceId` and `resolveSourceWithTier`
@@ -475,9 +475,9 @@ export async function resolveImplicitDefaultSourceId(engine: BrainEngine): Promi
       if (!warnedStaleImplicitDefaults.has(globalDefault)) {
         warnedStaleImplicitDefaults.add(globalDefault);
         console.error(
-          `[gbrain] config sources.default points at '${globalDefault}', which is not an active source — ` +
-          `ignoring it for this run. Fix with \`gbrain config set sources.default <id>\` ` +
-          `(see \`gbrain sources list\`) or restore it: \`gbrain sources restore ${globalDefault}\`.`,
+          `[tenxbrain] config sources.default points at '${globalDefault}', which is not an active source — ` +
+          `ignoring it for this run. Fix with \`tenxbrain config set sources.default <id>\` ` +
+          `(see \`tenxbrain sources list\`) or restore it: \`tenxbrain sources restore ${globalDefault}\`.`,
         );
       }
     }
@@ -488,26 +488,26 @@ export async function resolveImplicitDefaultSourceId(engine: BrainEngine): Promi
 /**
  * The one-line stderr notice for the #3070 flip: the sole non-default source
  * exists, but 'default' holds pages, so an unsourced command goes to 'default'.
- * Null under GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE=1. Printed by the resolver, and
+ * Null under TENX_NO_SOLE_NON_DEFAULT_NUDGE=1. Printed by the resolver, and
  * by an unsourced put_page when the resolver stayed quiet (a federated source).
  */
 export function formatSoleNonDefaultFlip(sourceId: string): string | null {
-  if (process.env.GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE === '1') return null;
-  return `[gbrain] sole non-default source '${sourceId}' exists, but 'default' is non-empty — routing to 'default' (#3070 emptiness guard). Pass --source ${sourceId} or set sources.default to target it.`;
+  if (process.env.TENX_NO_SOLE_NON_DEFAULT_NUDGE === '1') return null;
+  return `[tenxbrain] sole non-default source '${sourceId}' exists, but 'default' is non-empty — routing to 'default' (#3070 emptiness guard). Pass --source ${sourceId} or set sources.default to target it.`;
 }
 
 /**
  * Format the one-line stderr nudge that fires when source resolution falls
  * through to the `sole_non_default` tier. Returns null when suppressed via
- * `GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE=1` (CI / scripted-pipeline ergonomics).
+ * `TENX_NO_SOLE_NON_DEFAULT_NUDGE=1` (CI / scripted-pipeline ergonomics).
  *
  * Single source of truth so the wording stays consistent across every CLI
  * dispatch site that fires the nudge (sync, import, extract, etc.). Callers
  * print to stderr; this helper just builds the line.
  */
 export function formatSoleNonDefaultNudge(sourceId: string): string | null {
-  if (process.env.GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE === '1') return null;
-  return `[gbrain] routing to source '${sourceId}' (sole non-default source registered; pass --source to override).`;
+  if (process.env.TENX_NO_SOLE_NON_DEFAULT_NUDGE === '1') return null;
+  return `[tenxbrain] routing to source '${sourceId}' (sole non-default source registered; pass --source to override).`;
 }
 
 // ---------------------------------------------------------------------------
@@ -529,7 +529,7 @@ export function formatSoleNonDefaultNudge(sourceId: string): string | null {
 // ---------------------------------------------------------------------------
 
 /** Env escape hatch: scripted pipelines that intend to write to 'default'. */
-export const GBRAIN_ALLOW_DEFAULT_WRITE_ENV = 'GBRAIN_ALLOW_DEFAULT_WRITE';
+export const TENX_ALLOW_DEFAULT_WRITE_ENV = 'TENX_ALLOW_DEFAULT_WRITE';
 
 export interface DefaultWriteAssessment {
   /** True when an unscoped write to 'default' should be guarded (refused/warned). */
@@ -626,7 +626,7 @@ export function __resetDefaultWriteGuardMemo(): void {
 
 /** True when the operator opted into unscoped 'default' writes for this process. */
 export function defaultWriteAllowedByEnv(): boolean {
-  return process.env[GBRAIN_ALLOW_DEFAULT_WRITE_ENV] === '1';
+  return process.env[TENX_ALLOW_DEFAULT_WRITE_ENV] === '1';
 }
 
 /**
@@ -650,14 +650,14 @@ export function formatDefaultWriteRefusal(
   sourceFlag: string = '--source',
 ): string {
   return [
-    `[gbrain] Refusing unscoped ${command}: it would write to source 'default'.`,
+    `[tenxbrain] Refusing unscoped ${command}: it would write to source 'default'.`,
     `  This brain keeps its content in ${a.nonDefaultSources} non-default source(s) ` +
       `(${a.nonDefaultPages} pages); 'default' holds ${a.defaultPages}.`,
     `  An unscoped write to 'default' re-creates cross-source duplicate slugs.`,
     `  Choose a target:`,
-    `    gbrain ${command} ${sourceFlag} <id>      route to a real source (see: gbrain sources list)`,
-    `    gbrain ${command} ${sourceFlag} default   write to 'default' on purpose (escape hatch)`,
-    `    ${GBRAIN_ALLOW_DEFAULT_WRITE_ENV}=1 gbrain ${command}  allow, for scripted pipelines`,
+    `    tenxbrain ${command} ${sourceFlag} <id>      route to a real source (see: tenxbrain sources list)`,
+    `    tenxbrain ${command} ${sourceFlag} default   write to 'default' on purpose (escape hatch)`,
+    `    ${TENX_ALLOW_DEFAULT_WRITE_ENV}=1 tenxbrain ${command}  allow, for scripted pipelines`,
   ].join('\n');
 }
 
@@ -669,12 +669,12 @@ export function formatDefaultWriteRefusal(
 export function formatDefaultWriteWarning(a: DefaultWriteAssessment, sourceFlag?: string): string {
   const escape = sourceFlag
     ? `Pass ${sourceFlag} <id>`
-    : `Set ${'GBRAIN_SOURCE'}=<id>`;
+    : `Set ${'TENX_SOURCE'}=<id>`;
   return (
-    `[gbrain] WARNING: writing to source 'default' on a multi-source brain ` +
+    `[tenxbrain] WARNING: writing to source 'default' on a multi-source brain ` +
     `(${a.nonDefaultSources} non-default source(s), ${a.nonDefaultPages} pages). ` +
     `${escape} to scope writes and avoid cross-source duplicate slugs.` +
-    (sourceFlag ? ` GBRAIN_SOURCE=<id> works too; GBRAIN_ALLOW_DEFAULT_WRITE=1 keeps 'default' on purpose.` : '')
+    (sourceFlag ? ` TENX_SOURCE=<id> works too; TENX_ALLOW_DEFAULT_WRITE=1 keeps 'default' on purpose.` : '')
   );
 }
 
@@ -716,7 +716,7 @@ async function assertSourceExists(engine: BrainEngine, id: string): Promise<void
     const nearest = await nearestSourceId(engine, id);
     throw new SourceTargetError(
       `Source "${id}" not found or is archived. Available active sources: ` +
-      `run \`gbrain sources list\` to see registered sources, ` +
+      `run \`tenxbrain sources list\` to see registered sources, ` +
       `or create/restore "${id}" before retrying.${nearest ? ` Did you mean "${nearest}"?` : ''}`,
     );
   }
@@ -745,7 +745,7 @@ async function nearestSourceId(engine: BrainEngine, id: string): Promise<string 
 /**
  * Predicate: is this error one of THIS module's user-facing throws (an
  * unknown / archived source from `assertSourceExists`, or an invalid
- * `--source` / `GBRAIN_SOURCE` value from the resolve chain) that a CLI
+ * `--source` / `TENX_SOURCE` value from the resolve chain) that a CLI
  * command should surface as a clean stderr line + exit 1?
  *
  * Lives next to the messages it matches so the wordings cannot drift apart
@@ -761,19 +761,19 @@ export function isResolverUserError(e: unknown): boolean {
   return (m.startsWith('Source "')
       && (m.includes(' not found.') || m.includes(' not found or is archived.')))
     || m.startsWith('Invalid --source value')
-    || m.startsWith('Invalid GBRAIN_SOURCE value');
+    || m.startsWith('Invalid TENX_SOURCE value');
 }
 
 /**
  * #3765 — resolve the source id for an EXPLICIT repo path (`sync --repo <dir>`
  * / the sync_brain op's `repo` param), anchored at the REPO DIR instead of
- * process.cwd(). Without this, `gbrain sync --repo ~/other-vault` parsed the
+ * process.cwd(). Without this, `tenxbrain sync --repo ~/other-vault` parsed the
  * path but resolved the SOURCE from the caller's cwd — anchors, page writes,
  * and the per-source sync lock all routed to whatever source the cwd implied.
  *
  * Two tiers, mirroring resolveSourceId's dotfile + local_path tiers but
  * rooted at `dir`:
- *   1. `.gbrain-source` dotfile walk up from the repo dir (same trust rules)
+ *   1. `.tenxbrain-source` dotfile walk up from the repo dir (same trust rules)
  *   2. registered source whose local_path contains the repo dir
  *      (longest-prefix match; realpath both sides — codex #9 rationale)
  *
@@ -789,7 +789,7 @@ export async function resolveSourceForRepoPath(
   const dotfile = readDotfileWalk(dir);
   if (dotfile) {
     await assertSourceExists(engine, dotfile);
-    return { source_id: dotfile, tier: 'dotfile', detail: `.gbrain-source under ${dir}` };
+    return { source_id: dotfile, tier: 'dotfile', detail: `.tenxbrain-source under ${dir}` };
   }
 
   // 2. Registered local_path containing the repo dir (longest prefix wins).
@@ -816,7 +816,7 @@ export async function resolveSourceForRepoPath(
  * Get the local_path of the resolved source (per the resolveSourceId chain).
  *
  * Returns the on-disk brain repo path for the source the user is currently
- * operating against. Used by `gbrain storage status` and `gbrain export
+ * operating against. Used by `tenxbrain storage status` and `tenxbrain export
  * --restore-only` to find the brain repo without raw SQL or bare try/catch.
  *
  * Resolution order:
@@ -846,14 +846,14 @@ export async function getDefaultSourcePath(
   // Legacy fallback: pre-v0.18 brains stored the repo path in the global
   // config table under sync.repo_path. The sources table exists but its
   // local_path is NULL for the seeded 'default' row. Fall back so storage
-  // tiering works without forcing a `gbrain sources add . --path .` migration.
+  // tiering works without forcing a `tenxbrain sources add . --path .` migration.
   const legacyPath = await engine.getConfig('sync.repo_path');
   return legacyPath ?? null;
 }
 
 /**
  * v0.37.7.0 — tier labels for `resolveSourceWithTier()`. Exported so
- * `gbrain sources current --json` and downstream consumers share a
+ * `tenxbrain sources current --json` and downstream consumers share a
  * canonical vocabulary instead of redefining strings inline.
  *
  * Order matches the 1-6 priority of `resolveSourceId()`.
@@ -872,7 +872,7 @@ export type SourceTier = typeof SOURCE_TIER_NAMES[number];
 /**
  * Same resolution chain as `resolveSourceId()`, but also returns
  * WHICH tier won. Additive — does not duplicate the logic; runs the
- * same six steps in the same order. Used by `gbrain sources current`
+ * same six steps in the same order. Used by `tenxbrain sources current`
  * so users can verify the resolved source AND the reason it resolved
  * before destructive ops.
  *
@@ -893,7 +893,7 @@ export async function resolveSourceWithTier(
 
 /**
  * True when `err` is an engine capability refusal (a Rust store answering no raw SQL) and the lookup it stopped could
- * have chosen a source other than `default`: the user selected one (GBRAIN_SOURCE, a .gbrain-source dotfile, the
+ * have chosen a source other than `default`: the user selected one (TENX_SOURCE, a .tenxbrain-source dotfile, the
  * sources.default config) or the brain holds any other source (a registered local_path, the sole-non-default tier).
  * The caller must then refuse rather than fall back to the cross-source view, which would read the wrong source.
  */
@@ -927,20 +927,20 @@ async function resolveSourceWithTierChain(
   const env = ambientSourceEnv(opts);
   if (env && env.length > 0) {
     if (env === ALL_SOURCES) {
-      return { source_id: ALL_SOURCES, tier: 'env', detail: `GBRAIN_SOURCE=${ALL_SOURCES} (spans all sources)` };
+      return { source_id: ALL_SOURCES, tier: 'env', detail: `TENX_SOURCE=${ALL_SOURCES} (spans all sources)` };
     }
     if (!SOURCE_ID_RE.test(env)) {
-      throw new SourceTargetError(`Invalid GBRAIN_SOURCE value "${env}". Must match [a-z0-9-]{1,32}.`);
+      throw new SourceTargetError(`Invalid TENX_SOURCE value "${env}". Must match [a-z0-9-]{1,32}.`);
     }
     await assertSourceExists(engine, env);
-    return { source_id: env, tier: 'env', detail: `GBRAIN_SOURCE=${env}` };
+    return { source_id: env, tier: 'env', detail: `TENX_SOURCE=${env}` };
   }
 
-  // 3. .gbrain-source dotfile walk-up.
+  // 3. .tenxbrain-source dotfile walk-up.
   const dotfile = readDotfileWalk(cwd);
   if (dotfile) {
     await assertSourceExists(engine, dotfile);
-    return { source_id: dotfile, tier: 'dotfile', detail: `.gbrain-source` };
+    return { source_id: dotfile, tier: 'dotfile', detail: `.tenxbrain-source` };
   }
 
   // 4. Registered source whose local_path contains CWD.
@@ -1020,7 +1020,7 @@ export async function noGrantFloorReads(engine: BrainEngine, sourceId: string): 
  * #2561 — compute the federated read scope for an UNQUALIFIED local CLI call.
  *
  * `sources add --federated` promises that a `config.federated = true` source
- * "participates in unqualified `gbrain search` results"
+ * "participates in unqualified `tenxbrain search` results"
  * (docs/guides/multi-source-brains.md). This helper turns that promise into a
  * scope: given the resolved source and WHICH tier resolved it, return
  * `[resolvedSource, ...other federated source ids]` — or `undefined` when the
@@ -1053,7 +1053,7 @@ export async function localFederatedSourceIds(
 
 /**
  * #5081 — explicit-read admission for a stdio connection bound by
- * `GBRAIN_SOURCE` (tier `env`) or a `.gbrain-source` pin (tier `dotfile`).
+ * `TENX_SOURCE` (tier `env`) or a `.tenxbrain-source` pin (tier `dotfile`).
  * The admitted set is exactly what `localFederatedSourceIds` would compute for
  * the same source on a non-explicit tier (one shared `federatedSetFor`), so a
  * bound connection may NAME the sources an unbound one reads unqualified. The
@@ -1071,7 +1071,7 @@ export async function explicitReadBinding(
   const rows = await liveSourceRows(engine);
   return {
     sourceId,
-    via: tier === 'env' ? 'GBRAIN_SOURCE' : '.gbrain-source',
+    via: tier === 'env' ? 'TENX_SOURCE' : '.tenxbrain-source',
     sourceIds: federatedSetFor(rows, sourceId) ?? [sourceId],
     optedOut: rows.filter((row) => parseSourceConfig(row.config).federated === false).map((row) => row.id),
   };
@@ -1116,7 +1116,7 @@ function federatedSetFor(
 }
 
 /**
- * Source-guard write policy (`gbrain serve --source-guard`) — the plugin
+ * Source-guard write policy (`tenxbrain serve --source-guard`) — the plugin
  * lanes' fail-closed routing rule.
  *
  * A plugin-managed MCP server is user-global and runs with the plugin
@@ -1336,7 +1336,7 @@ export async function detectNonCanonicalDuplicateCheckout(
         // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- dir is a canonicalized Git toplevel joined with fixed constant marker filenames; existsSync boolean probe only
         existsSync(join(dir, 'scripts', 'brain-commit-push.sh'))
         // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- dir is a canonicalized Git toplevel joined with fixed constant marker filename; existsSync boolean probe only
-        || existsSync(join(dir, '.gbrain-source'))
+        || existsSync(join(dir, '.tenxbrain-source'))
       );
       let isBrain = isLegacySyncRepo || hasFsMarker(match.root) || hasFsMarker(top);
       if (!isBrain) {
@@ -1382,7 +1382,7 @@ export function nonCanonicalCheckoutError(
   opts: { suggestSourceFlag?: boolean; sourceScopeViaEnv?: boolean } = {},
 ): OperationError {
   const suggestSource = opts.suggestSourceFlag !== false;
-  const sourceSelector = opts.sourceScopeViaEnv ? `GBRAIN_SOURCE=${conflict.canonicalSourceId}` : `--source ${conflict.canonicalSourceId}`;
+  const sourceSelector = opts.sourceScopeViaEnv ? `TENX_SOURCE=${conflict.canonicalSourceId}` : `--source ${conflict.canonicalSourceId}`;
   const fixText = suggestSource
     ? `Run from the canonical checkout ${conflict.canonicalRoot}, or target the source explicitly with ${sourceSelector}${overrideFlag ? ` (or pass ${overrideFlag} to override deliberately)` : ''}.`
     : `Run from the canonical checkout ${conflict.canonicalRoot}${overrideFlag ? `, or pass ${overrideFlag} to override deliberately` : ''}.`;
@@ -1401,12 +1401,12 @@ export function nonCanonicalCheckoutError(
       }),
       why: `This checkout is a separate clone of ${conflict.origin}, not the registered canonical checkout ${conflict.canonicalRoot}${conflict.sparse ? ', and Git sparse-checkout is enabled here' : ''}; writing from here risks misrouted source selection or uncommitted out-of-cone files.`,
       fix: {
-        argv: ['gbrain', 'sources', 'status', conflict.canonicalSourceId, '--json'],
+        argv: ['tenxbrain', 'sources', 'status', conflict.canonicalSourceId, '--json'],
         consent: [],
         actor: 'agent',
         requires_exclusive: false,
         why: 'Read-only: inspects the canonical source checkout and sync state.',
-        verify: { argv: ['gbrain', 'sources', 'status', conflict.canonicalSourceId, '--json'] },
+        verify: { argv: ['tenxbrain', 'sources', 'status', conflict.canonicalSourceId, '--json'] },
       },
     },
   );

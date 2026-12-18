@@ -114,7 +114,7 @@ export function registerPinnedQuestionSuite(label: string, getEngine: () => Brai
         const { body } = await mcp(engine, 'questions_pin', { question: QUESTION, scope: { entity: ENTITY } }, { scopes: ['read', 'write'], sourceId: s.sourceId });
         const receipt = (body as unknown as Pinned).receipt;
         expect(receipt).toMatchObject({ state: 'inactive', inactive_reason: 'awaiting_consent', freshness: 'awaiting_refresh', blocked_reason: 'awaiting_consent', page_materialized: false });
-        expect(receipt.fix).toMatchObject({ argv: ['gbrain', 'questions', 'pin', '--id', receipt.id], consent: ['paid'], actor: 'user' });
+        expect(receipt.fix).toMatchObject({ argv: ['tenxbrain', 'questions', 'pin', '--id', receipt.id], consent: ['paid'], actor: 'user' });
         const refreshed = await mcp(engine, 'questions_refresh', { id: receipt.id }, { scopes: ['read', 'write'], sourceId: s.sourceId });
         expect(refreshed.body).toMatchObject({ blocked_reason: 'awaiting_consent', refresh: { status: 'blocked', blocked_reason: 'awaiting_consent' } });
         expect(calls.calls).toBe(0);
@@ -427,10 +427,10 @@ export function registerPinnedQuestionSuite(label: string, getEngine: () => Brai
   describe(`${label}: blocked states carry the next step`, () => {
     run('keyless: the pin is kept, awaiting_refresh, blocked no_model_key with the key fix', async (engine) => {
       const s = await seedBrain(engine);
-      await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'pq-keyless-')) }, async () => {
+      await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: mkdtempSync(join(tmpdir(), 'pq-keyless-')) }, async () => {
         const out = await pinQuestion(localCtx(engine, s.sourceId), { question: QUESTION, scope: { entity: ENTITY } });
         expect(out.receipt).toMatchObject({ state: 'active', freshness: 'awaiting_refresh', blocked_reason: 'no_model_key', refresh: { status: 'blocked', blocked_reason: 'no_model_key' } });
-        expect(out.receipt.fix).toMatchObject({ argv: ['gbrain', 'providers', 'list'], actor: 'user', consent: ['credentials', 'paid'] });
+        expect(out.receipt.fix).toMatchObject({ argv: ['tenxbrain', 'providers', 'list'], actor: 'user', consent: ['credentials', 'paid'] });
         expect(out.receipt.fix?.verify?.mcp).toEqual({ tool: 'questions_status', arguments: { id: out.receipt.id } });
       });
     });
@@ -442,7 +442,7 @@ export function registerPinnedQuestionSuite(label: string, getEngine: () => Brai
         const chat = stubChat();
         const out = await pin(engine, s, chat);
         expect(out.receipt).toMatchObject({ freshness: 'awaiting_refresh', blocked_reason: 'budget_exhausted' });
-        expect(out.receipt.fix?.argv).toEqual(['gbrain', 'config', 'set', 'cycle.standing_questions.budget_usd', '<usd>']);
+        expect(out.receipt.fix?.argv).toEqual(['tenxbrain', 'config', 'set', 'cycle.standing_questions.budget_usd', '<usd>']);
         expect(chat.calls).toHaveLength(0);
       } finally { await engine.executeRaw("DELETE FROM config WHERE key = 'cycle.standing_questions.budget_usd'"); }
     });
@@ -450,7 +450,7 @@ export function registerPinnedQuestionSuite(label: string, getEngine: () => Brai
     run('no worker: a stale answer with nothing scheduled says so; the cycle phase refreshes it and clears it', async (engine) => {
       await engine.executeRaw("DELETE FROM config WHERE key = 'cycle.standing_questions.last_run_at'");
       const s = await seedBrain(engine);
-      await withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'pq-noworker-')) }, async () => {
+      await withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'pq-noworker-')) }, async () => {
         const pinned = await pin(engine, s);
         await putPage(engine, s.sourceId, 'notes/widget-plan', page('note', 'Widget plan', 'The widget plan ships in August.'), await revisionOf(engine, s.sourceId, 'notes/widget-plan'));
         const stale = await status(engine, s, pinned.receipt.id);
@@ -484,8 +484,8 @@ export function registerPinnedQuestionSuite(label: string, getEngine: () => Brai
   describe(`${label}: operator journeys over MCP`, () => {
     const preapprovedHome = () => {
       const home = mkdtempSync(join(tmpdir(), 'pq-home-'));
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', consent: { preapprove: { paid: { max_usd_per_run: 2 } } } }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', consent: { preapprove: { paid: { max_usd_per_run: 2 } } } }));
       return home;
     };
 
@@ -495,7 +495,7 @@ export function registerPinnedQuestionSuite(label: string, getEngine: () => Brai
       const calls = { calls: 0, fail: false };
       __setChatTransportForTests(stubTransport(calls));
       try {
-        await withEnv({ GBRAIN_HOME: preapprovedHome() }, async () => {
+        await withEnv({ TENX_HOME: preapprovedHome() }, async () => {
           const grant = { scopes: ['read', 'write'], sourceId: s.sourceId };
           const pinned = (await mcp(engine, 'questions_pin', { question: QUESTION, scope: { entity: ENTITY } }, grant)).body as unknown as Pinned;
           expect(pinned.receipt).toMatchObject({ state: 'active', freshness: 'fresh', page_materialized: false });
@@ -624,7 +624,7 @@ export function registerPinnedQuestionSuite(label: string, getEngine: () => Brai
         expect(await engine.getConfig('cycle.standing_questions.budget_usd')).toBe('2.5');
         const id = `default:${questionSlug(question, { source: 'default' })}`;
         const status = await questionStatus(localCtx(engine, 'default'), { id });
-        expect(status).toMatchObject({ state: 'inactive', blocked_reason: 'awaiting_consent', fix: { argv: ['gbrain', 'questions', 'pin', '--id', id] } });
+        expect(status).toMatchObject({ state: 'inactive', blocked_reason: 'awaiting_consent', fix: { argv: ['tenxbrain', 'questions', 'pin', '--id', id] } });
 
         const before = stubChat();
         const idle = await runPhaseStandingQuestions(engine, { dryRun: false, chat: before.fn });

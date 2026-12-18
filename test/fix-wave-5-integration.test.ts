@@ -8,7 +8,7 @@
  * preview-helper contract (preview-approval).
  *
  *   1. #5731 restore on an upgraded managed brain with a projection backlog:
- *      the restore publishes, `gbrain projections drain` settles every queued
+ *      the restore publishes, `tenxbrain projections drain` settles every queued
  *      page, recall and search find the restored fact, and a managed
  *      writeSingleFact for an absent entity stays a separate fact.
  *   2. explicit_only with both real kinds (stale-atoms, extractor-facts) and
@@ -67,7 +67,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 
 const ENTITY = 'people/alice-example';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-fix-wave-5-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fix-wave-5-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 const CLAIM = 'Alice Example will send the signed contract by Friday.';
 const CHAT = [
@@ -75,7 +75,7 @@ const CHAT = [
   '**Bob Demo** (2024-03-15 9:01 AM): Great, thanks.',
 ].join('\n');
 
-/** Runs `gbrain repair <args> --json` in-process and returns its first result. */
+/** Runs `tenxbrain repair <args> --json` in-process and returns its first result. */
 async function repair(engine: BrainEngine, args: string[]) {
   const lines: string[] = [];
   const original = console.log;
@@ -138,7 +138,7 @@ for (const backend of testBackends()) {
         expect(cooling).toBe(75);
         const before = await checkProjectionReadiness(engine);
         expect(before.status).toBe('warn');
-        expect(before.message).toContain('Run `gbrain projections drain`');
+        expect(before.message).toContain('Run `tenxbrain projections drain`');
 
         const doctor = await extractorFactsCheck(engine);
         expect(doctor.details).toMatchObject({ evidenced: 2, ambiguous: 0 });
@@ -174,7 +174,7 @@ for (const backend of testBackends()) {
   });
 
   describe(`explicit_only across repair --all, the remediation plan, remediate and the banner (${backend})`, () => {
-    test('both real kinds are listed with their preview command and never run', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('both real kinds are listed with their preview command and never run', async () => withEnv({ TENX_HOME: home }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -193,26 +193,26 @@ for (const backend of testBackends()) {
         const liveAtoms = async () => (await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM pages WHERE type='atom' AND deleted_at IS NULL"))[0].n;
         const activeFacts = async () => (await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM facts WHERE source_markdown_slug='conversations/expired' AND expired_at IS NULL"))[0].n;
         const untouched = async () => { expect(await liveAtoms()).toBe(30); expect(await activeFacts()).toBe(0); };
-        const previews = { 'accepted-takes': 'gbrain repair accepted-takes', 'google-file-modes': 'gbrain repair google-file-modes', 'stale-atoms': 'gbrain repair stale-atoms', 'atoms-restore': 'gbrain repair atoms-restore', 'atom-fence-rows': 'gbrain repair atom-fence-rows', 'extractor-facts': 'gbrain repair extractor-facts', 'unwithdrawn-facts': 'gbrain repair unwithdrawn-facts', 'purged-page-facts': 'gbrain repair purged-page-facts', 'purged-change-reasons': 'gbrain repair purged-change-reasons',
-          'conversation-labels': 'gbrain repair conversation-labels', 'captured-facts': 'gbrain repair captured-facts', 'agent-session-facts': 'gbrain repair agent-session-facts', 'redacted-facts': 'gbrain repair redacted-facts', 'loop-facts': 'gbrain repair loop-facts', 'ontology-facts': 'gbrain repair ontology-facts', 'facts-rehome': 'gbrain repair facts-rehome', 'consolidate-ties': 'gbrain repair consolidate-ties', 'duplicate-facts': 'gbrain repair duplicate-facts', 'orphan-children': 'gbrain repair orphan-children', 'failed-writes': 'gbrain repair failed-writes', 'split-facts': 'gbrain repair split-facts',
-          frontmatter: 'gbrain repair frontmatter', 'timeline-comments': 'gbrain repair timeline-comments', 'timeline-order': 'gbrain repair timeline-order', 'contact-rows': 'gbrain repair contact-rows', 'managed-sync-orphans': 'gbrain repair managed-sync-orphans', 'content-receipt-root': 'gbrain repair content-receipt-root', 'frontmatter-keys': 'gbrain repair frontmatter-keys', 'file-drift': 'gbrain repair file-drift',
-          'stuck-recovery': 'gbrain repair stuck-recovery', 'ghost-pages': 'gbrain repair ghost-pages', 'origin-twins': 'gbrain repair origin-twins', 'moved-pages': 'gbrain repair moved-pages', 'receipt-compaction': 'gbrain repair receipt-compaction', aliases: 'gbrain repair aliases', 'rename-identity': 'gbrain repair rename-identity',
-          'slug-spelling': 'gbrain repair slug-spelling',
-          'overwritten-edits': 'gbrain repair overwritten-edits', 'legacy-twins': 'gbrain repair legacy-twins', 'missing-tables': 'gbrain repair missing-tables', 'url-clone-fences': 'gbrain repair url-clone-fences', 'segmented-mirror': 'gbrain repair segmented-mirror',
-          'segmented-tiling': 'gbrain repair segmented-tiling',
-          'uncommitted-deletions': 'gbrain repair uncommitted-deletions',
+        const previews = { 'accepted-takes': 'tenxbrain repair accepted-takes', 'google-file-modes': 'tenxbrain repair google-file-modes', 'stale-atoms': 'tenxbrain repair stale-atoms', 'atoms-restore': 'tenxbrain repair atoms-restore', 'atom-fence-rows': 'tenxbrain repair atom-fence-rows', 'extractor-facts': 'tenxbrain repair extractor-facts', 'unwithdrawn-facts': 'tenxbrain repair unwithdrawn-facts', 'purged-page-facts': 'tenxbrain repair purged-page-facts', 'purged-change-reasons': 'tenxbrain repair purged-change-reasons',
+          'conversation-labels': 'tenxbrain repair conversation-labels', 'captured-facts': 'tenxbrain repair captured-facts', 'agent-session-facts': 'tenxbrain repair agent-session-facts', 'redacted-facts': 'tenxbrain repair redacted-facts', 'loop-facts': 'tenxbrain repair loop-facts', 'ontology-facts': 'tenxbrain repair ontology-facts', 'facts-rehome': 'tenxbrain repair facts-rehome', 'consolidate-ties': 'tenxbrain repair consolidate-ties', 'duplicate-facts': 'tenxbrain repair duplicate-facts', 'orphan-children': 'tenxbrain repair orphan-children', 'failed-writes': 'tenxbrain repair failed-writes', 'split-facts': 'tenxbrain repair split-facts',
+          frontmatter: 'tenxbrain repair frontmatter', 'timeline-comments': 'tenxbrain repair timeline-comments', 'timeline-order': 'tenxbrain repair timeline-order', 'contact-rows': 'tenxbrain repair contact-rows', 'managed-sync-orphans': 'tenxbrain repair managed-sync-orphans', 'content-receipt-root': 'tenxbrain repair content-receipt-root', 'frontmatter-keys': 'tenxbrain repair frontmatter-keys', 'file-drift': 'tenxbrain repair file-drift',
+          'stuck-recovery': 'tenxbrain repair stuck-recovery', 'ghost-pages': 'tenxbrain repair ghost-pages', 'origin-twins': 'tenxbrain repair origin-twins', 'moved-pages': 'tenxbrain repair moved-pages', 'receipt-compaction': 'tenxbrain repair receipt-compaction', aliases: 'tenxbrain repair aliases', 'rename-identity': 'tenxbrain repair rename-identity',
+          'slug-spelling': 'tenxbrain repair slug-spelling',
+          'overwritten-edits': 'tenxbrain repair overwritten-edits', 'legacy-twins': 'tenxbrain repair legacy-twins', 'missing-tables': 'tenxbrain repair missing-tables', 'url-clone-fences': 'tenxbrain repair url-clone-fences', 'segmented-mirror': 'tenxbrain repair segmented-mirror',
+          'segmented-tiling': 'tenxbrain repair segmented-tiling',
+          'uncommitted-deletions': 'tenxbrain repair uncommitted-deletions',
           // GBRA-161: the generations preview carries its ledger kind and the restore window, so the printed command runs as is.
-          generations: 'gbrain repair generations --kind atom --since 30d', 'lost-fence-rows': 'gbrain repair lost-fence-rows', 'fact-claim-dates': 'gbrain repair fact-claim-dates',
-          provenance: 'gbrain repair provenance', 'secret-spans': 'gbrain repair secret-spans', 'rows-behind': 'gbrain repair rows-behind',
-          'facts-home': 'gbrain repair facts-home', 'private-labels': 'gbrain repair private-labels', 'prune-noisy-mentions': 'gbrain repair prune-noisy-mentions' };
+          generations: 'tenxbrain repair generations --kind atom --since 30d', 'lost-fence-rows': 'tenxbrain repair lost-fence-rows', 'fact-claim-dates': 'tenxbrain repair fact-claim-dates',
+          provenance: 'tenxbrain repair provenance', 'secret-spans': 'tenxbrain repair secret-spans', 'rows-behind': 'tenxbrain repair rows-behind',
+          'facts-home': 'tenxbrain repair facts-home', 'private-labels': 'tenxbrain repair private-labels', 'prune-noisy-mentions': 'tenxbrain repair prune-noisy-mentions' };
 
         // The post-upgrade banner names both findings with the kind's read-only preview.
         const banner = await postUpgradeRecoveryBanner(engine, 'host');
-        expect(banner).toContain('[AGENT]   atom_provenance_drift: 30 (explicit_kind_required; preview with: gbrain repair stale-atoms)');
-        expect(banner).toContain('[AGENT]   extractor_facts_expired: 2 (explicit_kind_required; preview with: gbrain repair extractor-facts)');
+        expect(banner).toContain('[AGENT]   atom_provenance_drift: 30 (explicit_kind_required; preview with: tenxbrain repair stale-atoms)');
+        expect(banner).toContain('[AGENT]   extractor_facts_expired: 2 (explicit_kind_required; preview with: tenxbrain repair extractor-facts)');
         expect(banner.join('\n')).not.toMatch(/--apply|--yes/);
 
-        // gbrain repair --all --apply runs every automatic kind, lists the explicit ones and exits 0.
+        // tenxbrain repair --all --apply runs every automatic kind, lists the explicit ones and exits 0.
         const all = await capture(() => runRepairCommand(engine, ['--all', '--apply', '--json']));
         const allBody = JSON.parse(all.out) as { results: Array<{ kind: string }>; explicit_kinds: Array<{ kind: string; code: string; preview_command: string }> };
         expect(allBody.results.map(r => r.kind)).toEqual(AUTO_REPAIR_REGISTRY.map(spec => spec.kind));
@@ -220,17 +220,17 @@ for (const backend of testBackends()) {
         expect(all.exit).toBe(0);
         await untouched();
 
-        // gbrain doctor --remediation-plan lists them apart from the repair steps, with no apply command.
+        // tenxbrain doctor --remediation-plan lists them apart from the repair steps, with no apply command.
         const plan = JSON.parse((await capture(() => runRemediationPlan(engine, ['--remediation-plan', '--no-embed', '--json']))).out) as {
           repair_steps: Array<{ kind: string; command: string }>; explicit_repairs: Array<{ kind: string; preview_command: string }> };
         expect(plan.repair_steps.map(step => step.kind).filter(kind => kind in previews)).toEqual([]);
         expect(plan.explicit_repairs.map(n => [n.kind, n.preview_command])).toEqual(Object.entries(previews));
         const planText = (await capture(() => runRemediationPlan(engine, ['--remediation-plan', '--no-embed']))).out;
-        expect(planText).toContain('  stale-atoms: gbrain repair stale-atoms');
-        expect(planText).toContain('  extractor-facts: gbrain repair extractor-facts');
-        expect(planText).not.toMatch(/gbrain repair (stale-atoms|extractor-facts) --apply/);
+        expect(planText).toContain('  stale-atoms: tenxbrain repair stale-atoms');
+        expect(planText).toContain('  extractor-facts: tenxbrain repair extractor-facts');
+        expect(planText).not.toMatch(/tenxbrain repair (stale-atoms|extractor-facts) --apply/);
 
-        // gbrain doctor --remediate --include-repairs never runs them; each finding says explicit_kind_required with the preview.
+        // tenxbrain doctor --remediate --include-repairs never runs them; each finding says explicit_kind_required with the preview.
         const run = JSON.parse((await capture(async () => runRemediate(engine, await approvedRemediateArgs(engine, ['--remediate', '--yes', '--include-repairs', '--no-embed', '--max-usd', '0', '--json'])))).out) as {
           repairs?: Array<{ kind: string }>; findings: Array<{ check_id: string; class: string; repair_kind?: string; command?: string }> };
         expect((run.repairs ?? []).map(r => r.kind).filter(kind => kind in previews)).toEqual([]);
@@ -249,7 +249,7 @@ for (const backend of testBackends()) {
   describe(`#5558 with the stop hook and session-end capture (${backend})`, () => {
     test('no hook output carries buffered text, and session capture still ingests the transcript', async () => {
       const hookHome = mkdtempSync(join(home, 'hooks-'));
-      const ws = join(hookHome, 'ws'), projects = join(hookHome, 'projects'), live = join(hookHome, '.gbrain', 'transcripts', 'live');
+      const ws = join(hookHome, 'ws'), projects = join(hookHome, 'projects'), live = join(hookHome, '.tenxbrain', 'transcripts', 'live');
       mkdirSync(ws, { recursive: true }); mkdirSync(join(projects, 'p1'), { recursive: true }); mkdirSync(live, { recursive: true });
       const transcript = (id: string, text: string) => {
         const path = join(projects, 'p1', `${id}.jsonl`);
@@ -263,8 +263,8 @@ for (const backend of testBackends()) {
       const sessions = { 'sess-a': transcript('sess-a', 'I moved the zebra-capture-marker launch to Thursday.'), 'sess-b': transcript('sess-b', 'Unrelated planning for the other agent.') };
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
-        await withEnv({ GBRAIN_HOME: hookHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_HOOKS: undefined,
-          GBRAIN_STOP_PUSH: undefined, GBRAIN_MEMORABLE: undefined, CLAUDE_CODE_REMOTE: undefined }, async () => {
+        await withEnv({ TENX_HOME: hookHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_HOOKS: undefined,
+          TENX_STOP_PUSH: undefined, TENX_MEMORABLE: undefined, CLAUDE_CODE_REMOTE: undefined }, async () => {
           const outputs: Record<string, string> = {};
           const hook = async (event: string, sessionId: string, extra: Record<string, unknown> = {}) => {
             let out = '';
@@ -285,7 +285,7 @@ for (const backend of testBackends()) {
 
           // Session capture: session-end wrote A's transcript to the corpus, and the sweep ingests it.
           // #6268: session files land in the corpus spool, the session's source stamped in the name.
-          const corpusRoot = join(hookHome, '.gbrain', 'transcripts', 'corpus');
+          const corpusRoot = join(hookHome, '.tenxbrain', 'transcripts', 'corpus');
           const corpus = join(corpusRoot, 'sourced');
           const files = readdirSync(corpus).filter(name => name.endsWith('.txt'));
           expect(files.some(name => name.startsWith('sess-a'))).toBe(true);
@@ -318,7 +318,7 @@ for (const backend of testBackends()) {
       const mirrorHome = mkdtempSync(join(home, 'mirror-'));
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
-        await withEnv({ GBRAIN_HOME: mirrorHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+        await withEnv({ TENX_HOME: mirrorHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
           const id = 'large-mirror', root = join(mirrorHome, 'checkout');
           const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
           const commit = (message: string) => { git('add', '-A'); git('-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); };

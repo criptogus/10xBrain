@@ -17,7 +17,7 @@
  *   null engine         synthesized `connection` warn, STOP at the DB-checks gate
  *   connection failure  classified `connection` fail, STOP at the connection gate
  *
- * Serial: HOME / GBRAIN_HOME / audit dirs / PATH point at a fresh temp home
+ * Serial: HOME / TENX_HOME / audit dirs / PATH point at a fresh temp home
  * (doctor reads them), like test/doctor-early-stop-golden.serial.test.ts.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -34,9 +34,9 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { entryRunsAt } from '../src/commands/doctor/budget.ts';
 
-const ENV_KEYS = ['PATH', 'GBRAIN_HOME', 'HOME', 'GBRAIN_AUDIT_DIR', 'GBRAIN_SYNC_FAILURES_DIR', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SKILLS_DIR', 'OPENCLAW_WORKSPACE'] as const;
+const ENV_KEYS = ['PATH', 'TENX_HOME', 'HOME', 'TENX_AUDIT_DIR', 'TENX_SYNC_FAILURES_DIR', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SKILLS_DIR', 'OPENCLAW_WORKSPACE'] as const;
 const SKILL_BODY = '## Iron Law: Back-Linking (MANDATORY)\n\nbody paragraph.\n';
-const LOCK_ID = 'gbrain-sync:mode-matrix-example';
+const LOCK_ID = 'tenxbrain-sync:mode-matrix-example';
 
 let pglite: PGLiteEngine;
 let saved: Record<string, string | undefined> = {};
@@ -55,14 +55,14 @@ afterAll(async () => {
 
 beforeEach(async () => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
-  home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-mode-matrix-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-mode-matrix-'));
   mkdirSync(join(home, 'bin'), { recursive: true });
   process.env.HOME = home;
-  process.env.GBRAIN_HOME = home;
-  process.env.GBRAIN_AUDIT_DIR = join(home, 'audit');
-  process.env.GBRAIN_SYNC_FAILURES_DIR = join(home, 'sync-failures');
+  process.env.TENX_HOME = home;
+  process.env.TENX_AUDIT_DIR = join(home, 'audit');
+  process.env.TENX_SYNC_FAILURES_DIR = join(home, 'sync-failures');
   process.env.PATH = [join(home, 'bin'), '/usr/bin', '/bin'].join(delimiter);
-  for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SKILLS_DIR', 'OPENCLAW_WORKSPACE']) delete process.env[k];
+  for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SKILLS_DIR', 'OPENCLAW_WORKSPACE']) delete process.env[k];
   skillsDir = makeSkillsRepo(join(home, 'workspace'));
   await resetPgliteState(pglite);
 });
@@ -95,14 +95,14 @@ const skillFile = () => readFileSync(join(skillsDir, 'demo-example', 'SKILL.md')
 async function seedDeadHolderLock(): Promise<void> {
   const deadPid = spawnSync('true').pid;
   await pglite.executeRaw(
-    `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+    `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
      VALUES ($1, $2, $3, NOW() - INTERVAL '2 hours', NOW() - INTERVAL '1 hour')`,
     [LOCK_ID, deadPid, hostname()],
   );
 }
 
 async function lockPresent(): Promise<boolean> {
-  const rows = await pglite.executeRaw<{ id: string }>(`SELECT id FROM gbrain_cycle_locks WHERE id = $1`, [LOCK_ID]);
+  const rows = await pglite.executeRaw<{ id: string }>(`SELECT id FROM tenxbrain_cycle_locks WHERE id = $1`, [LOCK_ID]);
   return rows.length === 1;
 }
 
@@ -261,8 +261,8 @@ describe('doctor mode matrix (registry runner, EO11)', () => {
     const conn = run.checks.filter((c) => c.name === 'connection');
     expect(conn).toHaveLength(1);
     // E10: the message names the config path it looked in; the check carries a fix and an unknown readiness.
-    expect(conn[0]).toMatchObject({ name: 'connection', status: 'warn', readiness_state: 'unknown', fix: { argv: ['gbrain', 'init', '--pglite'] } });
-    expect(conn[0].message).toMatch(/^No database configured \(filesystem checks only; no URL in the environment or in .*config\.json\)\. Set GBRAIN_DATABASE_URL or run `gbrain init`\.$/);
+    expect(conn[0]).toMatchObject({ name: 'connection', status: 'warn', readiness_state: 'unknown', fix: { argv: ['tenxbrain', 'init', '--pglite'] } });
+    expect(conn[0].message).toMatch(/^No database configured \(filesystem checks only; no URL in the environment or in .*config\.json\)\. Set TENX_DATABASE_URL or run `tenxbrain init`\.$/);
     expect(run.ctx?.connectionFailed).toBe(false);
   }, 180_000);
 

@@ -101,7 +101,7 @@ export async function checkLinkResolutionOpportunity(engine: any) {
         message:
           `${wouldResolveCount} of ${bareCount} bare wikilinks (${pct}%) would resolve to ` +
           `${distinctTargets.size} distinct page(s) under global_basename mode${sampledNote}. ` +
-          `Enable with: gbrain config set link_resolution.global_basename true`,
+          `Enable with: tenxbrain config set link_resolution.global_basename true`,
         ...(sampleDetails ? { details: sampleDetails } : {}),
       });
     }

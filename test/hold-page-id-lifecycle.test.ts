@@ -7,7 +7,7 @@
  *     or to a hold marked with candidates); the writer binds by the id a producer passes, else the page at the slug,
  *     else stays unbound, with one row per page (or per slug while unbound); the identity carry moves holds onto the
  *     surviving page, merging identical ones and never dropping one that differs; a hold marked with candidates is held
- *     for each candidate and listed by `gbrain doctor`; a release is refused when the bound page is gone and an
+ *     for each candidate and listed by `tenxbrain doctor`; a release is refused when the bound page is gone and an
  *     append-hold's release follows the renamed page; the managed purge door deletes only the purged page's holds.
  *  2. Fails when: a hold is matched or deduped by slug alone, a carry drops a differing hold, or a purge or release is
  *     aimed at whichever page holds the old name.

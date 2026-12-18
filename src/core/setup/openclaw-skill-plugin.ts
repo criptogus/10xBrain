@@ -1,12 +1,12 @@
 /**
- * openclaw-skill-plugin.ts — `gbrain setup openclaw --skill-loading
- * resolve|shadow|off`: the generated OpenClaw plugin `gbrain-skill-resolver`,
- * a sibling of the brain-first `gbrain-turn-rule` plugin (a resolver bug can
+ * openclaw-skill-plugin.ts — `tenxbrain setup openclaw --skill-loading
+ * resolve|shadow|off`: the generated OpenClaw plugin `tenxbrain-skill-resolver`,
+ * a sibling of the brain-first `tenxbrain-turn-rule` plugin (a resolver bug can
  * never take the rule down with it).
  *
  * What setup writes:
- *  - the Node library, content-addressed at <gbrain home>/lib/<sha256>.mjs
- *    (built from this gbrain's own source, mode 0644);
+ *  - the Node library, content-addressed at <tenxbrain home>/lib/<sha256>.mjs
+ *    (built from this tenxbrain's own source, mode 0644);
  *  - one catalog per agent, `openclaw-<agent>`, over every skill root
  *    OpenClaw loads for that agent (extra dirs and plugin skill roots,
  *    bundled, custodian, workshop, managed, personal, the project's
@@ -14,14 +14,14 @@
  *    skills.status (each entry's filePath and source) and ordered by
  *    OpenClaw's precedence, so a same-named skill resolves to the copy
  *    OpenClaw loads;
- *  - a data-only state file, <gbrain home>/openclaw-skill-resolver.json
- *    (mode 0600): the gbrain home it belongs to, and per agent its mode,
+ *  - a data-only state file, <tenxbrain home>/openclaw-skill-resolver.json
+ *    (mode 0600): the tenxbrain home it belongs to, and per agent its mode,
  *    catalog, skill roots (with their OpenClaw source), each skill's
  *    SKILL.md path, top_k, floor, live fraction, how the agent may read
  *    files by path and rendered pinned block, plus the library's sha256. It
- *    never names a path to code: the library directory and the gbrain bin
+ *    never names a path to code: the library directory and the tenxbrain bin
  *    are baked into the plugin's index.js;
- *  - the plugin itself under <OpenClaw state dir>/gbrain/gbrain-skill-resolver.
+ *  - the plugin itself under <OpenClaw state dir>/tenxbrain/tenxbrain-skill-resolver.
  *
  * Each agent's catalog is checked against what OpenClaw shows that agent's
  * model (the gateway's skills.status for the agent, else
@@ -58,7 +58,7 @@ import { readResolverConfig } from './skill-resolver-config.ts';
 import { effectiveSendGuard, readSendGuardOptin, recordSendGuardOptin, removeSendGuardOptin, SEND_GUARD_LIST_PIN, SEND_GUARD_PLUGIN_VERSION, sendGuardConfigured, sendGuardEntry, sendGuardFix, sendGuardReinstall, type SendGuardAgentFields, type SendGuardTuning } from './openclaw-send-guard.ts';
 import { laneTurnSettings } from '../skills/resolver/config.ts';
 
-export const OPENCLAW_SKILL_PLUGIN_ID = 'gbrain-skill-resolver';
+export const OPENCLAW_SKILL_PLUGIN_ID = 'tenxbrain-skill-resolver';
 export const OPENCLAW_SKILL_STATE_FILE = 'openclaw-skill-resolver.json';
 export const OPENCLAW_TOP_K_DEFAULT = 3;
 export const OPENCLAW_FLOOR_DEFAULT = 'description';
@@ -123,7 +123,7 @@ export function operatorRuleProblem(line: string): string | null {
   return null;
 }
 
-export interface OpenclawSkillState { v: 1; gbrain_version: string; library_sha256: string; gbrain_home?: string; agents: Record<string, OpenclawSkillAgentState> }
+export interface OpenclawSkillState { v: 1; tenxbrain_version: string; library_sha256: string; tenxbrain_home?: string; agents: Record<string, OpenclawSkillAgentState> }
 
 export interface OpenclawSkillStep { step: 'library' | 'catalog' | 'state' | 'plugin' | 'install' | 'verify' | 'self-test'; action: 'write' | 'keep' | 'remove' | 'skip' | 'run'; detail: string }
 export interface OpenclawSkillError { code: 'skill_resolver_plugin_not_installed' | 'skill_resolver_send_guard_set' | 'skill_resolver_setup_incomplete' | 'skill_resolver_host_not_local' | 'skill_resolver_selftest_failed' | 'skill_source_unreadable' | 'skill_resolver_config_invalid'; message: string; commands?: string[]; argv?: string[]; recovery?: string }
@@ -143,7 +143,7 @@ export interface OpenclawSkillDeps {
   run?: Run;
 }
 
-export const openclawSkillPluginLexicalDir = (): string => join(openclawStateDir(), 'gbrain', OPENCLAW_SKILL_PLUGIN_ID);
+export const openclawSkillPluginLexicalDir = (): string => join(openclawStateDir(), 'tenxbrain', OPENCLAW_SKILL_PLUGIN_ID);
 export const openclawSkillPluginDir = (): string => canonicalizePath(openclawSkillPluginLexicalDir());
 export const openclawSkillStatePath = (home: string): string => join(home, OPENCLAW_SKILL_STATE_FILE);
 export const openclawSkillLibDir = (home: string): string => join(home, 'lib');
@@ -375,11 +375,11 @@ export function readOpenclawSkillState(home: string): OpenclawSkillState | null 
   } catch { return null; }
 }
 
-function pluginFiles(home: string, gbrainBin: string, gbrainHomeEnv: string | null): Record<string, string> {
+function pluginFiles(home: string, tenxbrainBin: string, tenxbrainHomeEnv: string | null): Record<string, string> {
   return {
     'package.json': `${JSON.stringify({ name: OPENCLAW_SKILL_PLUGIN_ID, version: '1.0.0', private: true, type: 'module', openclaw: { extensions: ['./index.js'] } }, null, 2)}\n`,
-    'openclaw.plugin.json': `${JSON.stringify({ id: OPENCLAW_SKILL_PLUGIN_ID, name: 'GBrain skill resolver', description: 'Suggests the installed skills that fit each user message, plus the operator\'s pinned skills (managed by gbrain setup openclaw).', configSchema: { type: 'object', properties: { excludedAgentIds: { type: 'array', items: { type: 'string' }, description: 'OpenClaw agent IDs completely opted out of GBrain skill resolution and hook execution (a workspace .gbrain-context-disabled sentinel triggers the same opt-out).' } }, additionalProperties: false } }, null, 2)}\n`,
-    'index.js': openclawSkillLoaderJs({ home, libDir: openclawSkillLibDir(home), statePath: openclawSkillStatePath(home), logDir: logsDir(home), gbrainBin, gbrainHomeEnv }),
+    'openclaw.plugin.json': `${JSON.stringify({ id: OPENCLAW_SKILL_PLUGIN_ID, name: 'TenxBrain skill resolver', description: 'Suggests the installed skills that fit each user message, plus the operator\'s pinned skills (managed by tenxbrain setup openclaw).', configSchema: { type: 'object', properties: { excludedAgentIds: { type: 'array', items: { type: 'string' }, description: 'OpenClaw agent IDs completely opted out of TenxBrain skill resolution and hook execution (a workspace .tenxbrain-context-disabled sentinel triggers the same opt-out).' } }, additionalProperties: false } }, null, 2)}\n`,
+    'index.js': openclawSkillLoaderJs({ home, libDir: openclawSkillLibDir(home), statePath: openclawSkillStatePath(home), logDir: logsDir(home), tenxbrainBin, tenxbrainHomeEnv }),
     'worker.js': openclawSkillWorkerJs(),
   };
 }
@@ -395,7 +395,7 @@ export function openclawSkillPluginRegistered(dir = openclawSkillPluginDir()): b
   return openclawPluginRegistered(OPENCLAW_SKILL_PLUGIN_ID, dir);
 }
 
-/** Build the library from this gbrain's source and keep it at <lib>/<sha256>.mjs, writable by its owner only; the prune keeps every library a consumer's state (OpenClaw, Pi) still names. */
+/** Build the library from this tenxbrain's source and keep it at <lib>/<sha256>.mjs, writable by its owner only; the prune keeps every library a consumer's state (OpenClaw, Pi) still names. */
 export async function ensureResolverLibrary(home: string): Promise<{ sha256: string; wrote: boolean; path: string }> {
   const { buildResolverLibrary, LIBRARY_FILE } = await import('../../commands/skill-resolver-library.ts');
   const dir = openclawSkillLibDir(home);
@@ -590,14 +590,14 @@ const ownerUnverifiedNote = (id: string, pending: boolean): string => `agent ${i
     : `Fix: ${ownerSenderFix(id)} (your id on the channel: the bare id, for example 123456789 on Telegram, or commands.ownerAllowFrom's telegram:123456789 form), or add --require-owner-sender to treat the main session as another person's DM until one is set (skill_resolver_owner_unverified)`);
 
 /** The setup command that sets an owner sender for an agent (the fix doctor and setup print). */
-export const ownerSenderFix = (agentId: string): string => `gbrain setup openclaw --skills-index-only --agent ${agentId} --owner-sender <your sender id>`;
+export const ownerSenderFix = (agentId: string): string => `tenxbrain setup openclaw --skills-index-only --agent ${agentId} --owner-sender <your sender id>`;
 
 export interface OpenclawSkillSyncOptions {
   mode: 'live' | 'shadow' | null;
   agents: string[] | 'all' | null;
   home: string;
-  gbrainBin: string;
-  gbrainHomeEnv: string | null;
+  tenxbrainBin: string;
+  tenxbrainHomeEnv: string | null;
   dryRun: boolean;
   /** Library, catalogs and state only: never the plugin files or OpenClaw's CLI (setup --skills-index-only, the plugin's own skew refresh). */
   refreshOnly?: boolean;
@@ -624,9 +624,9 @@ export async function syncOpenclawSkillPlugin(opts: OpenclawSkillSyncOptions): P
   const fail = (e: OpenclawSkillError) => ({ ...out, error: e });
   const bin = deps.openclawBin !== undefined ? deps.openclawBin : which('openclaw');
   if (!bin && !existsSync(openclawStateDir())) {
-    return fail({ code: 'skill_resolver_host_not_local', message: `No openclaw on PATH and no OpenClaw state directory at ${openclawStateDir()}, so this is not the OpenClaw host. The plugin runs inside the gateway and needs this gbrain home, library and bin on the same machine.` });
+    return fail({ code: 'skill_resolver_host_not_local', message: `No openclaw on PATH and no OpenClaw state directory at ${openclawStateDir()}, so this is not the OpenClaw host. The plugin runs inside the gateway and needs this tenxbrain home, library and bin on the same machine.` });
   }
-  if (!opts.gbrainBin.startsWith('/')) return fail({ code: 'skill_resolver_setup_incomplete', message: 'No absolute gbrain binary was found for the plugin (the gateway inherits no PATH); pass --gbrain-bin. Nothing was written.' });
+  if (!opts.tenxbrainBin.startsWith('/')) return fail({ code: 'skill_resolver_setup_incomplete', message: 'No absolute tenxbrain binary was found for the plugin (the gateway inherits no PATH); pass --tenxbrain-bin. Nothing was written.' });
 
   const prior = readOpenclawSkillState(home);
   const roster = openclawRoster();
@@ -746,7 +746,7 @@ export async function syncOpenclawSkillPlugin(opts: OpenclawSkillSyncOptions): P
     recovery: `partial: the state was written for ${[...built.keys()].join(', ')}; fix what is named above for ${unappliedIds}, then run setup again with the same flags` } : null;
   const done = (r: OpenclawSkillResult): OpenclawSkillResult => (partial ? { ...r, error: partial } : r);
   const dir = openclawSkillPluginDir();
-  const files = pluginFiles(home, opts.gbrainBin, opts.gbrainHomeEnv);
+  const files = pluginFiles(home, opts.tenxbrainBin, opts.tenxbrainHomeEnv);
   const filesDiffer = () => Object.entries(files).some(([name, text]) => { try { return readFileSync(join(dir, name), 'utf8') !== text; } catch { return true; } });
   const canonicalizeNote = (needsPathCleanup: boolean, needsRelink: boolean): string => {
     const why = needsPathCleanup && needsRelink
@@ -754,7 +754,7 @@ export async function syncOpenclawSkillPlugin(opts: OpenclawSkillSyncOptions): P
       : needsPathCleanup
         ? `plugins.load.paths references ${OPENCLAW_SKILL_PLUGIN_ID} through a symlink alias`
         : `plugins.installs.${OPENCLAW_SKILL_PLUGIN_ID} records a symlink alias as its source path`;
-    return `${why}; re-run gbrain setup openclaw on the OpenClaw host`;
+    return `${why}; re-run tenxbrain setup openclaw on the OpenClaw host`;
   };
   if (dryRun) {
     const changed = filesDiffer();
@@ -794,21 +794,21 @@ export async function syncOpenclawSkillPlugin(opts: OpenclawSkillSyncOptions): P
     if (prior && !latest && !opts.mode) return 'removed' as const;
     const merged = mergeLatestSettings(built, prior, latest, explicit, tune);
     if (tune.send_guard_allow?.length && [...built.keys()].some((id) => !sendGuardConfigured(merged[id]))) return 'allow_without_guard' as const;
-    const stateText = `${JSON.stringify({ v: 1, gbrain_version: VERSION, library_sha256: lib.sha256, gbrain_home: home, agents: merged } satisfies OpenclawSkillState, null, 2)}\n`;
+    const stateText = `${JSON.stringify({ v: 1, tenxbrain_version: VERSION, library_sha256: lib.sha256, tenxbrain_home: home, agents: merged } satisfies OpenclawSkillState, null, 2)}\n`;
     const changedNow = (() => { try { return readFileSync(openclawSkillStatePath(home), 'utf8') !== stateText; } catch { return true; } })();
     recordSendGuardOptin(home, merged);
     if (changedNow) { atomicWriteTextFile(openclawSkillStatePath(home), stateText, { freshMode: 0o600 }); chmodSync(openclawSkillStatePath(home), 0o600); }
     return { written: merged, stateChanged: changedNow };
   });
-  if (saved === null) return fail({ code: 'skill_resolver_setup_incomplete', message: `Another gbrain setup openclaw run held ${openclawSkillStatePath(home)}.lock for more than 10 seconds, so this run wrote no state.`, recovery: 'partial: the library and catalogs were written; run setup again once the other run finishes' });
+  if (saved === null) return fail({ code: 'skill_resolver_setup_incomplete', message: `Another tenxbrain setup openclaw run held ${openclawSkillStatePath(home)}.lock for more than 10 seconds, so this run wrote no state.`, recovery: 'partial: the library and catalogs were written; run setup again once the other run finishes' });
   if (saved === 'allow_without_guard') return fail({ code: 'skill_resolver_config_invalid', message: '--send-guard-allow requires an active --send-guard mode (ask or owner-direct); the guard is off on one or more target agents, so nothing was written.' });
-  if (saved === 'removed') { out.notes.push(`${openclawSkillStatePath(home)} was removed while this run worked (gbrain setup openclaw --remove), so it was not written again`); return out; }
+  if (saved === 'removed') { out.notes.push(`${openclawSkillStatePath(home)} was removed while this run worked (tenxbrain setup openclaw --remove), so it was not written again`); return out; }
   const { written, stateChanged } = saved;
   ownerNotes(written);
   out.steps.push({ step: 'state', action: stateChanged ? 'write' : 'keep', detail: `${openclawSkillStatePath(home)} (${Object.entries(written).map(([id, a]) => `${id} ${a.mode}`).join(', ')})` });
   if (opts.refreshOnly) {
     const loader = openclawLoaderVersion();
-    if (loader !== null && loader < OPENCLAW_SKILL_PLUGIN_CODE_VERSION) out.notes.push(`the installed plugin code (version ${loader}) is older than this gbrain's (${OPENCLAW_SKILL_PLUGIN_CODE_VERSION}), so it ignores the operator rule, the --brief pins, --require-owner-sender and --owner-skill, does not withdraw the owner's context on another person's turn, and does not log owner_sender on its turn lines; rerun gbrain setup openclaw with the flags you installed with (--workspace, --name, --agent) to update it, then restart the gateway (skill_resolver_plugin_outdated)`);
+    if (loader !== null && loader < OPENCLAW_SKILL_PLUGIN_CODE_VERSION) out.notes.push(`the installed plugin code (version ${loader}) is older than this tenxbrain's (${OPENCLAW_SKILL_PLUGIN_CODE_VERSION}), so it ignores the operator rule, the --brief pins, --require-owner-sender and --owner-skill, does not withdraw the owner's context on another person's turn, and does not log owner_sender on its turn lines; rerun tenxbrain setup openclaw with the flags you installed with (--workspace, --name, --agent) to update it, then restart the gateway (skill_resolver_plugin_outdated)`);
     return done(out);
   }
 
@@ -835,19 +835,19 @@ export async function syncOpenclawSkillPlugin(opts: OpenclawSkillSyncOptions): P
   } else {
     if (!bin) {
       if (needsPathCleanup) out.notes.push(canonicalizeNote(needsPathCleanup, needsRelink));
-      return fail({ code: 'skill_resolver_plugin_not_installed', message: `The plugin was written to ${dir}, but there is no openclaw on PATH, so OpenClaw has not installed it.`, commands: commands.map(shown), argv: commands[0], recovery: `partial: files written, 0 of ${commands.length} commands ran; run them on the OpenClaw host, restart the gateway, then gbrain doctor --only skill_resolver` });
+      return fail({ code: 'skill_resolver_plugin_not_installed', message: `The plugin was written to ${dir}, but there is no openclaw on PATH, so OpenClaw has not installed it.`, commands: commands.map(shown), argv: commands[0], recovery: `partial: files written, 0 of ${commands.length} commands ran; run them on the OpenClaw host, restart the gateway, then tenxbrain doctor --only skill_resolver` });
     }
     const applied = runOpenclawInstallAndCanonicalize(bin, dir, commands, run);
     if (!applied.ok) {
       if (applied.stage === 'install' && applied.argv && applied.failedIndex !== undefined) {
-        return fail({ code: 'skill_resolver_plugin_not_installed', message: `\`${shown(applied.argv)}\` failed (${lastLine(applied.output)}).`, commands: commands.slice(applied.failedIndex).map(shown), argv: applied.argv, recovery: `partial: files written, ${applied.failedIndex} of ${commands.length} commands ran; run the rest, restart the gateway, then gbrain doctor --only skill_resolver` });
+        return fail({ code: 'skill_resolver_plugin_not_installed', message: `\`${shown(applied.argv)}\` failed (${lastLine(applied.output)}).`, commands: commands.slice(applied.failedIndex).map(shown), argv: applied.argv, recovery: `partial: files written, ${applied.failedIndex} of ${commands.length} commands ran; run the rest, restart the gateway, then tenxbrain doctor --only skill_resolver` });
       }
-      return fail({ code: 'skill_resolver_plugin_not_installed', message: `canonicalizing plugins.load.paths failed (${lastLine(applied.output)}).`, commands: ['gbrain setup openclaw'], argv: ['gbrain', 'setup', 'openclaw'], recovery: 'partial: plugin installed, but canonicalizing plugins.load.paths failed; re-run gbrain setup openclaw on the OpenClaw host, then gbrain doctor --only skill_resolver' });
+      return fail({ code: 'skill_resolver_plugin_not_installed', message: `canonicalizing plugins.load.paths failed (${lastLine(applied.output)}).`, commands: ['tenxbrain setup openclaw'], argv: ['tenxbrain', 'setup', 'openclaw'], recovery: 'partial: plugin installed, but canonicalizing plugins.load.paths failed; re-run tenxbrain setup openclaw on the OpenClaw host, then tenxbrain doctor --only skill_resolver' });
     }
     out.steps.push({ step: 'install', action: 'run', detail: cleanupOnly ? 'canonicalized OpenClaw plugin registration with the openclaw CLI; restart the gateway once if it is running' : 'installed, enabled and allowed with the openclaw CLI; restart the gateway once to load new plugin code' });
     const inspect = run([bin, 'plugins', 'inspect', OPENCLAW_SKILL_PLUGIN_ID, '--runtime', '--json']);
     const loaded = inspect.ok && inspect.output.includes('before_prompt_build') && /"status"\s*:\s*"loaded"|"imported"\s*:\s*true/.test(inspect.output) && !/"status"\s*:\s*"(?:error|disabled)"/.test(inspect.output);
-    if (!loaded) return fail({ code: 'skill_resolver_plugin_not_installed', message: `\`openclaw plugins inspect ${OPENCLAW_SKILL_PLUGIN_ID} --runtime --json\` does not show the plugin loaded with before_prompt_build (${lastLine(inspect.output)}).`, commands: [shown([bin, 'plugins', 'inspect', OPENCLAW_SKILL_PLUGIN_ID, '--runtime', '--json'])], argv: [bin, 'plugins', 'inspect', OPENCLAW_SKILL_PLUGIN_ID, '--runtime', '--json'], recovery: `partial: files written, ${commands.length} of ${commands.length} commands ran, but OpenClaw does not load the plugin; check the inspect output, then gbrain doctor --only skill_resolver` });
+    if (!loaded) return fail({ code: 'skill_resolver_plugin_not_installed', message: `\`openclaw plugins inspect ${OPENCLAW_SKILL_PLUGIN_ID} --runtime --json\` does not show the plugin loaded with before_prompt_build (${lastLine(inspect.output)}).`, commands: [shown([bin, 'plugins', 'inspect', OPENCLAW_SKILL_PLUGIN_ID, '--runtime', '--json'])], argv: [bin, 'plugins', 'inspect', OPENCLAW_SKILL_PLUGIN_ID, '--runtime', '--json'], recovery: `partial: files written, ${commands.length} of ${commands.length} commands ran, but OpenClaw does not load the plugin; check the inspect output, then tenxbrain doctor --only skill_resolver` });
     out.steps.push({ step: 'verify', action: 'run', detail: 'openclaw loads it with before_prompt_build' });
   }
   const node = deps.nodeBin !== undefined ? deps.nodeBin : which('node');
@@ -863,7 +863,7 @@ export async function syncOpenclawSkillPlugin(opts: OpenclawSkillSyncOptions): P
 
 /**
  * Re-render every OpenClaw agent's pinned block from config.json into the
- * state file (gbrain skills pin add|remove). The plugin re-reads the state on
+ * state file (tenxbrain skills pin add|remove). The plugin re-reads the state on
  * its next turn, so nothing reloads and no OpenClaw command runs. Returns the
  * agents whose block changed, or null when another setup run held the state lock past 10 seconds (nothing written).
  * GST-4004: it reads and writes the state under the state lock, so a setup that saves an owner guard meanwhile is kept.
@@ -916,7 +916,7 @@ export function removeOpenclawSkillPlugin(opts: { home: string; agents: string[]
   const statePath = openclawSkillStatePath(opts.home);
   if (opts.dryRun) return turnOpenclawSkillOff(opts, prior, lexicalDir);
   return withOpenclawStateLock(statePath, () => turnOpenclawSkillOff(opts, readOpenclawSkillState(opts.home), lexicalDir))
-    ?? { mode: 'off', steps: [], agents: [], notes: [], error: { code: 'skill_resolver_setup_incomplete', message: `Another gbrain setup openclaw run held ${statePath}.lock for more than 10 seconds, so the state was not changed.`, recovery: 'partial: nothing was written; run the same command again once the other run finishes' } };
+    ?? { mode: 'off', steps: [], agents: [], notes: [], error: { code: 'skill_resolver_setup_incomplete', message: `Another tenxbrain setup openclaw run held ${statePath}.lock for more than 10 seconds, so the state was not changed.`, recovery: 'partial: nothing was written; run the same command again once the other run finishes' } };
 }
 
 function sendGuardOffRefusal(opts: { home: string; agents: string[] | null; remove?: boolean; dropGuard?: boolean }, state: OpenclawSkillState | null): OpenclawSkillError | null {
@@ -932,7 +932,7 @@ function sendGuardOffRefusal(opts: { home: string; agents: string[] | null; remo
     : [...new Set([...Object.keys(agents), ...(optin ?? [])])].filter((id) => !dropped.has(id) && effectiveSendGuard(agents[id]?.send_guard, !!optin?.has(id)).mode !== 'off');
   if (!guarded.length) return null;
   const named = optin === 'unreadable' ? [] : [...new Set([...(opts.agents ?? []), ...(opts.agents ? guarded : [])])];
-  const dropCmd = `gbrain setup openclaw --skill-loading off${named.map((id) => ` --agent ${id}`).join('')} --send-guard off`;
+  const dropCmd = `tenxbrain setup openclaw --skill-loading off${named.map((id) => ` --agent ${id}`).join('')} --send-guard off`;
   return { code: 'skill_resolver_send_guard_set', message: `Turning the resolver off here leaves no agent with it on, which would uninstall the plugin and with it the send guard set for ${guarded.join(', ')}${opts.dropGuard ? ' (this command drops only the guards of the agents it names)' : ''}, so nothing was written.`, commands: [dropCmd], recovery: `nothing changed: drop every one of those guards with the plugin (${dropCmd}), or use --remove to take everything out` };
 }
 
@@ -970,7 +970,7 @@ function turnOpenclawSkillOff(opts: { home: string; agents: string[] | null; dry
         if (uninstalled.stage === 'uninstall') {
           return { ...out, error: { code: 'skill_resolver_plugin_not_installed', message: `Every agent is off (the plugin injects nothing now), but \`${shown(uninstall)}\` did not run (${lastLine(uninstalled.output)}), so ${lexicalDir} stays in place.`, commands: [shown(uninstall)], argv: uninstall, recovery: `partial: state set to off; run the command on the OpenClaw host, then delete ${lexicalDir}` } };
         }
-        return { ...out, error: { code: 'skill_resolver_plugin_not_installed', message: `Every agent is off, but ${openclawConfigPath()} still references ${dir} in plugins.load.paths (${lastLine(uninstalled.output)}), so ${lexicalDir} stays in place.`, commands: ['gbrain setup openclaw --skill-loading off'], argv: ['gbrain', 'setup', 'openclaw', '--skill-loading', 'off'], recovery: 'partial: state set to off; re-run gbrain setup openclaw --skill-loading off on the OpenClaw host' } };
+        return { ...out, error: { code: 'skill_resolver_plugin_not_installed', message: `Every agent is off, but ${openclawConfigPath()} still references ${dir} in plugins.load.paths (${lastLine(uninstalled.output)}), so ${lexicalDir} stays in place.`, commands: ['tenxbrain setup openclaw --skill-loading off'], argv: ['tenxbrain', 'setup', 'openclaw', '--skill-loading', 'off'], recovery: 'partial: state set to off; re-run tenxbrain setup openclaw --skill-loading off on the OpenClaw host' } };
       }
       if (hasEntry) {
         try {

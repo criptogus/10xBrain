@@ -1,7 +1,7 @@
 /**
  * The swap readiness evaluator (docs/designs/RUST_ENGINE.md "Swap readiness", D14; D23 for criterion 8).
  *
- * Authoring gate (docs/TESTING.md): (1) protects the verdict `gbrain engine swap --to rust --plan` shows: READY only when
+ * Authoring gate (docs/TESTING.md): (1) protects the verdict `tenxbrain engine swap --to rust --plan` shows: READY only when
  * every gating criterion has passing evidence. (2) Fails when a criterion passes on missing or failing evidence, when
  * a criterion row is dropped, when speed (criterion 8) blocks the opt-in swap, or when a refusal maps to the wrong
  * reason. (3) Nothing else evaluates readiness. (4) No seam: a pure function over a status document.

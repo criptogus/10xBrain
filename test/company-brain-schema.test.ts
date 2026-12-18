@@ -10,7 +10,7 @@ import { runFilePlaneLintRules } from '../src/core/schema-pack/lint-rules.ts';
 import { locateMutablePackFile, SchemaPackMutationError } from '../src/core/schema-pack/mutate.ts';
 import { inferTypeFromPack, parseMarkdown } from '../src/core/markdown.ts';
 
-const parent = loadPackFromFile(bundledPackPath('gbrain-base-v2')!);
+const parent = loadPackFromFile(bundledPackPath('tenxbrain-base-v2')!);
 const child = loadPackFromFile(bundledPackPath('company-brain')!);
 const pack = mergeInheritedManifest([parent], child, { page_types: [], link_types: [] });
 const sampleRoot = join(import.meta.dir, '../src/core/company-brain/sample');
@@ -18,9 +18,9 @@ const sampleRoot = join(import.meta.dir, '../src/core/company-brain/sample');
 describe('bundled company-brain schema', () => {
   test('ships a readable, attributed optional preset', () => {
     expect(BUNDLED_PACK_NAMES).toContain('company-brain');
-    expect(child.extends).toBe('gbrain-base-v2');
+    expect(child.extends).toBe('tenxbrain-base-v2');
     expect(child.license).toBe('MIT');
-    expect(child.homepage).toBe('https://github.com/mattzimak/gbrain-company-brain');
+    expect(child.homepage).toBe('https://github.com/mattzimak/tenxbrain-company-brain');
     expect(child.version).toBe('0.2.0');
     const embeddedAsset = readFileSync(bundledPackPath('company-brain')!, 'utf8');
     const license = readFileSync(join(import.meta.dir, '../third-party/company-brain/LICENSE'), 'utf8');

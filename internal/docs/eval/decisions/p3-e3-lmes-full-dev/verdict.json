@@ -13,16 +13,16 @@
       "verdict": "pass",
       "arms": {
         "baseline": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "fab1c3142270c58c8357f2298bb3f7bf9b59a1062f5954684e95bd1d1cc11c01",
           "loaded_git_head": "6622a119e40ea09a7719233046aca24741863ed2"
         },
         "candidate": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "0f04fc186eb7ce43a538321e50b002d927ab4703dbf899e3c65693633333765e",

@@ -23,7 +23,7 @@ import { makeSyncHandler } from '../src/core/minions/handlers/sync.ts';
 import { MinionQueue } from '../src/core/minions/queue.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-job-drain-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-job-drain-'));
 const engines: BrainEngine[] = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -66,7 +66,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]); await engine.disconnect(); }
   });
@@ -74,7 +74,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('forced probe: writes slower than the 5 s single-pass wait all land in one drained job', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('forced probe: writes slower than the 5 s single-pass wait all land in one drained job', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     await disposePersistenceConsumer(engine);
     const f = await fixture(engine, 4);
@@ -88,7 +88,7 @@ test('forced probe: writes slower than the 5 s single-pass wait all land in one 
   }
 }), 240_000);
 
-test('drain:false keeps the single pass: the same slow write returns writer_pending with no page', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('drain:false keeps the single pass: the same slow write returns writer_pending with no page', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     await disposePersistenceConsumer(engine);
     const f = await fixture(engine, 3);
@@ -103,7 +103,7 @@ test('drain:false keeps the single pass: the same slow write returns writer_pend
   }
 }), 240_000);
 
-test('a deadline stop with progress queues one continuation on a worker-backed brain; no progress, or PGLite, queues none', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a deadline stop with progress queues one continuation on a worker-backed brain; no progress, or PGLite, queues none', async () => withEnv({ TENX_HOME: home }, async () => {
   const { settleJobDrain, planJobDrain } = await import('../src/core/minions/handlers/sync-job-drain.ts');
   for (const engine of engines) {
     const f = await fixture(engine, 1);
@@ -127,7 +127,7 @@ test('a deadline stop with progress queues one continuation on a worker-backed b
       expect((out.next as { command: string }).command).toContain(`sync --source ${f.id}`);
     } else {
       expect(typeof followId).toBe('number');
-      expect(out.next).toMatchObject({ command: `gbrain sources status ${f.id} --json`, safe_to_loop: true, retry_after_ms: 30_000 });
+      expect(out.next).toMatchObject({ command: `tenxbrain sources status ${f.id} --json`, safe_to_loop: true, retry_after_ms: 30_000 });
       expect((out.next as Record<string, unknown>).fix).toBeUndefined();
       const [follow] = await engine.executeRaw<{ data: Record<string, unknown> | string; priority: number; timeout_ms: number; status: string }>('SELECT data, priority, timeout_ms, status FROM minion_jobs WHERE id=$1', [followId]);
       expect(typeof follow!.data === 'string' ? JSON.parse(follow!.data) : follow!.data).toMatchObject({ sourceId: f.id, continuation_of: parentId });
@@ -141,7 +141,7 @@ test('a deadline stop with progress queues one continuation on a worker-backed b
   }
 }), 120_000);
 
-test('a continuation is not skipped by its own parent, which is still active while the worker records its completion', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a continuation is not skipped by its own parent, which is still active while the worker records its completion', async () => withEnv({ TENX_HOME: home }, async () => {
   const engine = engines[0]!;
   const f = await fixture(engine, 1);
   const data = { sourceId: f.id, repoPath: f.root, pull: false, auto_embed_backfill: false };
@@ -154,7 +154,7 @@ test('a continuation is not skipped by its own parent, which is still active whi
   } finally { await engine.executeRaw('DELETE FROM minion_jobs WHERE id = ANY($1::bigint[])', [[parent, child]]); await disposePersistenceConsumer(engine); }
 }), 120_000);
 
-test('a job for a source another live sync job is draining completes as a skip', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a job for a source another live sync job is draining completes as a skip', async () => withEnv({ TENX_HOME: home }, async () => {
   const engine = engines[0]!;
   const f = await fixture(engine, 1);
   const data = { sourceId: f.id, repoPath: f.root, pull: false };
@@ -163,12 +163,12 @@ test('a job for a source another live sync job is draining completes as a skip',
   try {
     const result = await makeSyncHandler(engine)(job(mine, data));
     expect(result).toMatchObject({ skipped: true, reason: 'sync_in_progress', source_id: f.id, running_job_id: running,
-      next: { command: `gbrain jobs get ${running} --json`, safe_to_loop: true } });
+      next: { command: `tenxbrain jobs get ${running} --json`, safe_to_loop: true } });
     expect(await pageCount(engine, f.id)).toBe(0);
   } finally { await engine.executeRaw('DELETE FROM minion_jobs WHERE id = ANY($1::bigint[])', [[running, mine]]); }
 }), 120_000);
 
-test('an accepted remote sync job drains through the handler: worker drain controls pass the remote option allowlist', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('an accepted remote sync job drains through the handler: worker drain controls pass the remote option allowlist', async () => withEnv({ TENX_HOME: home }, async () => {
   const { prepareRemoteJob, withSubmissionAuthority } = await import('../src/core/minions/submission-authority.ts');
   for (const engine of engines) {
     await disposePersistenceConsumer(engine);
@@ -195,7 +195,7 @@ test('an accepted remote sync job drains through the handler: worker drain contr
   }
 }), 240_000);
 
-test('a remote sync job cannot switch off the capacity preflight: the parameter is refused at submission and the worker always runs it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a remote sync job cannot switch off the capacity preflight: the parameter is refused at submission and the worker always runs it', async () => withEnv({ TENX_HOME: home }, async () => {
   const { prepareRemoteJob, withSubmissionAuthority } = await import('../src/core/minions/submission-authority.ts');
   for (const engine of engines) {
     await disposePersistenceConsumer(engine);
@@ -225,7 +225,7 @@ test('a remote sync job cannot switch off the capacity preflight: the parameter 
   }
 }), 240_000);
 
-test('a live sync job reads as the source\'s live drain in movement, and a lapsed one does not', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a live sync job reads as the source\'s live drain in movement, and a lapsed one does not', async () => withEnv({ TENX_HOME: home }, async () => {
   const { readSourceMovement, liveSyncJob } = await import('../src/core/persistence/sync-movement.ts');
   for (const engine of engines) {
     const f = await fixture(engine, 1);

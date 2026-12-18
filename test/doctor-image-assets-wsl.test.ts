@@ -1,6 +1,6 @@
 /**
  * #1835 — doctor `image_assets`: Windows drive paths (`D:/…`, `D:\…`) written
- * by a Windows gbrain install must not be reported as "missing from disk"
+ * by a Windows tenxbrain install must not be reported as "missing from disk"
  * on POSIX hosts that cannot resolve them.
  *
  * Behavioral test through the master-existing `buildChecks` seam — it
@@ -46,7 +46,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  repoRoot = mkdtempSync(join(tmpdir(), 'gbrain-1835-'));
+  repoRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-1835-'));
   await engine.setConfig('sync.repo_path', repoRoot);
 });
 

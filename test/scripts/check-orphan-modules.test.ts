@@ -2,7 +2,7 @@
  * Failing-side proof for every check-orphan-modules.mjs rule. The
  * guard-self-test fixtures cover the hard-orphan rule (bad) and the pass path
  * with a permitted test-only and a script-reachable module (good); these tests
- * drive the named permitted-set rules through GBRAIN_GUARD_ROOT temp trees and
+ * drive the named permitted-set rules through TENX_GUARD_ROOT temp trees and
  * pin the diagnostic contract (rule, module, importers, reason, remedy, rerun
  * command, docs anchor), so a delete-one-add-one swap or a stale entry cannot
  * pass silently.
@@ -24,7 +24,7 @@ afterEach(() => {
 type Permitted = Array<{ path?: string; reason?: string }>;
 
 function makeTree(files: Record<string, string>, permitted?: Permitted): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-orphan-modules-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-orphan-modules-'));
   tempDirs.push(root);
   const all: Record<string, string> = {
     'src/entry.ts': "import { used } from './used.ts';\nconsole.log(used);\n",
@@ -41,7 +41,7 @@ function makeTree(files: Record<string, string>, permitted?: Permitted): string 
 }
 
 function runGuard(root: string) {
-  const r = spawnSync('node', [GUARD], { env: { ...process.env, GBRAIN_GUARD_ROOT: root }, encoding: 'utf8' });
+  const r = spawnSync('node', [GUARD], { env: { ...process.env, TENX_GUARD_ROOT: root }, encoding: 'utf8' });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 

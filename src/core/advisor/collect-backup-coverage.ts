@@ -44,7 +44,7 @@ export const collectBackupCoverage: AdvisorCollector = {
         title: (blocked > 0
           ? `${blocked} of ${s.totals.assets} knowledge assets lack verified recovery (${reasons})`
           : 'The cached backup verdict is not current') +
-          '. Run `gbrain backup status` on the brain host for fix commands.',
+          '. Run `tenxbrain backup status` on the brain host for fix commands.',
         fix: { command_argv: null },
         collector: 'backup-coverage',
         ask_user: true,
@@ -85,7 +85,7 @@ export const collectBackupCoverage: AdvisorCollector = {
           // deliberately leaves fix_argv null for this kind since it can't
           // tell an empty origin (bootstrap repo) from an already-pushed
           // out-of-band one (bootstrap attach) without a git subprocess — a
-          // hardcoded ['gbrain','bootstrap','repo'] fallback would reintroduce
+          // hardcoded ['tenxbrain','bootstrap','repo'] fallback would reintroduce
           // the same wrong-command-in-the-out-of-band-case bug this exists to fix.
           fix: { command_argv: a.fix_argv ?? null },
           collector: 'backup-coverage',
@@ -97,7 +97,7 @@ export const collectBackupCoverage: AdvisorCollector = {
           severity: 'warn',
           title: 'Your brain lives only in the local database — nothing is git-backed.',
           detail: a.detail,
-          fix: { command_argv: a.fix_argv ?? ['gbrain', 'bootstrap', 'repo'] },
+          fix: { command_argv: a.fix_argv ?? ['tenxbrain', 'bootstrap', 'repo'] },
           collector: 'backup-coverage',
           ask_user: true,
         });
@@ -111,7 +111,7 @@ export const collectBackupCoverage: AdvisorCollector = {
         id: 'backup_recovery_unverified',
         severity: 'warn',
         title: `${otherBlocked.length} knowledge asset(s) lack verified recovery: ${otherBlocked.map((a) => `${a.id} (${a.reason})`).join(', ')}.`,
-        detail: 'run gbrain backup status for the per-asset detail and fix commands',
+        detail: 'run tenxbrain backup status for the per-asset detail and fix commands',
         fix: { command_argv: null },
         collector: 'backup-coverage',
         ask_user: true,
@@ -133,8 +133,8 @@ export const collectBackupCoverage: AdvisorCollector = {
       findings.push({
         id: 'backup_db_only_caveat',
         severity: 'info',
-        title: 'db_only pages are not covered by any git remote — dump them with gbrain export.',
-        detail: 'run gbrain doctor (undeclared_db_only_pages) for the page-level audit',
+        title: 'db_only pages are not covered by any git remote — dump them with tenxbrain export.',
+        detail: 'run tenxbrain doctor (undeclared_db_only_pages) for the page-level audit',
         fix: { command_argv: null },
         collector: 'backup-coverage',
         ask_user: true,

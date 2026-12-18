@@ -38,9 +38,9 @@ import { dispatchRenderContext, type DispatchOpts } from '../src/mcp/dispatch.ts
 import { LockUnavailableError } from '../src/core/db-lock.ts';
 
 async function robotBrain<T>(run: (brain: Awaited<ReturnType<typeof prepareTopology>>) => Promise<T>): Promise<T> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-test-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-test-'));
   try {
-    return await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    return await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine();
       try { return await run(await prepareTopology(engine, { sources: 2, worktrees: 2, root: join(home, 'checkouts'), prefix: 'robot', connector: true })); }
       finally { await disposePersistenceConsumer(engine); await close(); }
@@ -346,7 +346,7 @@ describe('lock order', () => {
 
 // TODOS.md "A held sync lock reaches agents as internal_error" (open bugs pinned by a skipped test): fails until the agent rows map the lock errors.
 test.skip('a held sync lock reaches agents as the retryable sync_in_progress code', () => {
-  const envelope = toAgentError(new LockUnavailableError('gbrain-sync:robot-gh'), { transport: 'http', op: 'sync_brain', mutating: true,
+  const envelope = toAgentError(new LockUnavailableError('tenxbrain-sync:robot-gh'), { transport: 'http', op: 'sync_brain', mutating: true,
     idempotent: true, outcome: 'unknown', render: dispatchRenderContext({ transport: 'http', remote: true } as DispatchOpts) });
   expect(envelope.code).toBe('sync_in_progress');
 });
@@ -390,7 +390,7 @@ describe('requested faults are reported, never silently skipped (#6584)', () => 
     return { spawn, spawned };
   }
   async function phase(spawn: typeof spawnWorker, fault: { point: FaultPoint; nth: number }, planned: Pick<RobotRun, 'counted'> = {}) {
-    const scratch = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-fake-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-fake-'));
     try {
       return await runRobotPhase({ engine: 'pglite', seed: 0, seconds: 0, scratch, home: scratch, databases: [],
         spawn, track: () => {}, replay: [{ ...replayRun(fault), ...planned }], log: () => {} });
@@ -407,7 +407,7 @@ describe('requested faults are reported, never silently skipped (#6584)', () => 
   });
 
   async function hookChild(detail: string) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-hook-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-hook-'));
     const path = join(dir, 'hook.ts');
     writeFileSync(path, `import { faultPoint, installFaultHook } from ${JSON.stringify(join(import.meta.dir, '../src/core/persistence/fault-points.ts'))};
 import { robotFaultHook } from ${JSON.stringify(join(import.meta.dir, '../scripts/persistence/crash-robot.ts'))};
@@ -441,7 +441,7 @@ process.stdout.write('{"event":"continued"}\\n');
   }, 90_000);
 
   test('a re-run preparation of the same request does not advance nth: count and run agree', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-prep-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-prep-'));
     const path = join(dir, 'prep.ts');
     writeFileSync(path, `import { faultPoint, installFaultHook } from ${JSON.stringify(join(import.meta.dir, '../src/core/persistence/fault-points.ts'))};
 import { robotFaultHook, seamCounter } from ${JSON.stringify(join(import.meta.dir, '../scripts/persistence/crash-robot.ts'))};
@@ -479,7 +479,7 @@ process.stdout.write('{"event":"continued"}\\n');
   }, 90_000);
 
   test('#6896: consumer:claiming counts claim epochs, so a run with fewer idle claim passes still reaches every slot the count role saw', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-claim-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-claim-'));
     const path = join(dir, 'claim.ts');
     // Count role: busy and idle claim attempts around two preparations (and a re-run one). Run: the same requests, no idle ticks.
     writeFileSync(path, `import { faultPoint, installFaultHook } from ${JSON.stringify(join(import.meta.dir, '../src/core/persistence/fault-points.ts'))};
@@ -516,7 +516,7 @@ process.stdout.write('{"event":"continued"}\\n');
   }, 90_000);
 
   test('#7124: sync round seams count in round slots, so a run whose pass makes one round fewer still reaches every slot the count role saw', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-rounds-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-rounds-'));
     const path = join(dir, 'rounds.ts');
     // Count role: the direct write lands mid-pass, so pass 1 defers its page to round 2 and confirms in round 3. Run: it
     // lands before the pass, so pass 1 confirms in round 2. Pass 2 is the same in both. A large read arrives in two chunks.
@@ -704,7 +704,7 @@ await faultPoint('effect:git:mid', { requestId: 'r1', signal: cyclic as never })
   });
 
   test('hung_git fails loudly when its hung commit never starts, instead of passing without the fault (#8062)', async () => {
-    const scratch = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-hung-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-hung-'));
     const children: ReturnType<typeof spawnWorker>[] = [];
     try {
       // No ops: nothing commits, so the hung git child never starts.
@@ -721,7 +721,7 @@ await faultPoint('effect:git:mid', { requestId: 'r1', signal: cyclic as never })
   }, 180_000);
 
   test('validation exits nonzero when a replayed fault is never reached by a real worker', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-unreached-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-unreached-'));
     try {
       const manifest = join(dir, 'manifest.json');
       writeFileSync(manifest, JSON.stringify({ engine: 'pglite', robot: { runs: [replayRun({ point: 'effect:git:mid', nth: 9999 })] } }));
@@ -746,7 +746,7 @@ describe('every robot run covers a fixed schedule list (reuse of a passed run is
   };
   async function plan(o: { engine?: 'pglite' | 'postgres'; seconds: number; scope?: 'pr' | 'full'; extraSeeds?: number[]; concurrency?: number;
     workerMs?: number | ((call: { schedule: string; role: string; point?: string; process?: string }) => number); counts?: (label: string) => Record<string, number> }) {
-    const scratch = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-plan-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-plan-'));
     const calls: { schedule: string; role: string; point?: string; process?: string }[] = [];
     const finished: string[] = [];
     let inFlight = 0; let widest = 0;
@@ -812,7 +812,7 @@ describe('every robot run covers a fixed schedule list (reuse of a passed run is
   });
 
   test('a failing run stops every lane from taking another job (#8062)', async () => {
-    const scratch = mkdtempSync(join(tmpdir(), 'gbrain-crash-robot-failfast-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-crash-robot-failfast-'));
     const [first, second] = crossBoundarySequences(ROBOT_TOPOLOGY, 0).map(s => s.label);
     const spawned: string[] = [];
     let release!: () => void;

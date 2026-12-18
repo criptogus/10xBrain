@@ -2,14 +2,14 @@
 /**
  * Q2 typing units: development dumps and identity tables (development data only).
  *
- *   bun scripts/q2-typing-dev.ts dump --evals <gbrain-evals checkout> --root <gbrain tree> \
+ *   bun scripts/q2-typing-dev.ts dump --evals <tenxbrain-evals checkout> --root <tenxbrain tree> \
  *     --phrasing A|A2|A3|<dev phrasing JSON> [--seeds 3,5] [--units U1,U3|none] --out <dump.json>
  *   bun scripts/q2-typing-dev.ts compare --base <dump.json> --arm <dump.json> [--json]
- *   bun scripts/q2-typing-dev.ts world-v1 --evals <gbrain-evals checkout> --root <gbrain tree> [--units U1,U3|none] [--out <edges.json>]
+ *   bun scripts/q2-typing-dev.ts world-v1 --evals <tenxbrain-evals checkout> --root <tenxbrain tree> [--units U1,U3|none] [--out <edges.json>]
  *
- * `dump` renders the temporal-edges world (gbrain-evals eval/generators/temporal-edges-gen.ts, E5 probe people
- * included) for each development seed, writes every page through `put_page` on in-memory PGLite using the gbrain
- * tree at `--root` (a checkout, a worktree or a gbrain-evals overlay), and records per person page: the derived link
+ * `dump` renders the temporal-edges world (tenxbrain-evals eval/generators/temporal-edges-gen.ts, E5 probe people
+ * included) for each development seed, writes every page through `put_page` on in-memory PGLite using the tenxbrain
+ * tree at `--root` (a checkout, a worktree or a tenxbrain-evals overlay), and records per person page: the derived link
  * rows (type, source, tense, context), the link_transitions rows, and what a default `get_links` returns.
  * `--units` (only for a tree that has src/core/link-typing-units.ts) runs with that typing-unit set instead of
  * ENABLED_TYPING_UNITS.
@@ -19,11 +19,11 @@
  * gained a ledger type (gains), new wrong transitions, fixed and missing
  * correct transitions, and current employers lost from or added to the live read.
  *
- * `world-v1` types gbrain-evals' world-v1 corpus (eval/data/world-v1, rendered as the P5 H1 runner renders it) with
+ * `world-v1` types tenxbrain-evals' world-v1 corpus (eval/data/world-v1, rendered as the P5 H1 runner renders it) with
  * extractPageLinks and deriveTemporalEvidence of the tree at `--root` and prints the SHA-256 of the sorted edge and
  * transition lines; two trees (or unit sets) type the corpus identically exactly when the digests match.
  *
- * Hermetic: provider keys are removed from the environment and GBRAIN_HOME is a fresh temp dir; zero LLM calls.
+ * Hermetic: provider keys are removed from the environment and TENX_HOME is a fresh temp dir; zero LLM calls.
  * Held-out (custody) phrasing files are refused: the phrasing JSON must live inside this repository's
  * test/fixtures/q2-dev-phrasings/.
  */
@@ -66,7 +66,7 @@ function fail(what: string, why: string, next: string): never {
 
 function hermetic(): void {
   for (const k of Object.keys(process.env)) if (/(_API_KEY|_API_TOKEN|_BEARER_TOKEN)$|^(TYPESAFE|JEV)_/.test(k)) delete process.env[k];
-  process.env.GBRAIN_HOME = mkdtempSync(join(tmpdir(), 'q2-typing-dev-'));
+  process.env.TENX_HOME = mkdtempSync(join(tmpdir(), 'q2-typing-dev-'));
 }
 
 async function dump(argv: readonly string[]): Promise<void> {
@@ -74,7 +74,7 @@ async function dump(argv: readonly string[]): Promise<void> {
   const root = arg(argv, '--root');
   const out = arg(argv, '--out');
   const phrasingArg = arg(argv, '--phrasing') ?? 'A';
-  if (!evals || !root || !out) fail('dump needs --evals, --root and --out.', 'the world comes from gbrain-evals and the build under test from --root.', 'bun scripts/q2-typing-dev.ts dump --evals ../gbrain-evals --root . --phrasing A --out /tmp/a.json');
+  if (!evals || !root || !out) fail('dump needs --evals, --root and --out.', 'the world comes from tenxbrain-evals and the build under test from --root.', 'bun scripts/q2-typing-dev.ts dump --evals ../tenxbrain-evals --root . --phrasing A --out /tmp/a.json');
   const seeds = (arg(argv, '--seeds') ?? '3,5').split(',').map(Number);
   if (!seeds.every(s => [3, 5].includes(s))) fail(`seeds ${seeds.join(',')} refused.`, 'only the temporal-edges development seeds 3 and 5 run here; held-out seeds belong to the custodian.', 'pass --seeds 3,5');
   hermetic();
@@ -229,7 +229,7 @@ function printCompare(base: Dump, arm: Dump, json: boolean): void {
 
 interface WorldPage { slug: string; type: string; title: string; compiled_truth: string; timeline: string }
 
-/** world-v1 pages as gbrain-evals' loadCorpus reads them (arrays joined, strings coerced). */
+/** world-v1 pages as tenxbrain-evals' loadCorpus reads them (arrays joined, strings coerced). */
 export function loadWorldV1(dir: string): WorldPage[] {
   return readdirSync(dir).filter(f => f.endsWith('.json') && !f.startsWith('_')).sort().map(f => {
     const p = JSON.parse(readFileSync(join(dir, f), 'utf8'));
@@ -265,7 +265,7 @@ export async function worldV1Edges(pages: readonly WorldPage[], extract: Extract
 
 async function worldV1(argv: readonly string[]): Promise<void> {
   const evals = arg(argv, '--evals'); const root = arg(argv, '--root');
-  if (!evals || !root) fail('world-v1 needs --evals and --root.', 'the corpus lives in gbrain-evals and the build under test is --root.', 'bun scripts/q2-typing-dev.ts world-v1 --evals ../gbrain-evals --root .');
+  if (!evals || !root) fail('world-v1 needs --evals and --root.', 'the corpus lives in tenxbrain-evals and the build under test is --root.', 'bun scripts/q2-typing-dev.ts world-v1 --evals ../tenxbrain-evals --root .');
   hermetic();
   const rootAbs = resolve(root!);
   const unitsArg = arg(argv, '--units');

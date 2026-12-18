@@ -203,7 +203,7 @@ for (const body of [
   });
 }
 
-// gbrain-evals N12-6: a Participants line or section is attendance evidence
+// tenxbrain-evals N12-6: a Participants line or section is attendance evidence
 // like its Attendees twin (the N12 generator writes `Participants: <links>`).
 for (const body of [
   `Participants: [[${person}]]`,

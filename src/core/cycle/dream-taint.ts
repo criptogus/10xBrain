@@ -4,7 +4,7 @@
  * capped at agent_written.
  *
  * - Synthesis: each child reads one transcript. A conversation page
- *   (`gbrain-page://<source>/<slug>`) is that page's stored tier; a corpus
+ *   (`tenxbrain-page://<source>/<slug>`) is that page's stored tier; a corpus
  *   file is the cap its frontmatter names, else agent_written (the user's own
  *   sessions: relayed user turns are agent_written); a file under the meeting
  *   transcripts directory is third-party speech, external_untrusted.

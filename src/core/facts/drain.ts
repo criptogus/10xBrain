@@ -2,7 +2,7 @@
  * Automatic facts drain (Foundations 2, Lane D). PGLite has no background job
  * worker, so `facts-absorb` jobs (one per eligible page write) wait until
  * something runs them. This module runs them inside the processes that
- * already own a PGLite brain: stdio `gbrain serve`, `gbrain serve --http` and
+ * already own a PGLite brain: stdio `tenxbrain serve`, `tenxbrain serve --http` and
  * the dream/autopilot cycle (`facts_drain` phase). One shared implementation:
  *
  *   - one job at a time, with a yield between jobs, a wall-clock budget per
@@ -19,7 +19,7 @@
  *     row `facts.drain_state`, read by doctor `facts_drain` and the MCP
  *     readiness entry `facts_drain`.
  *
- * Opt out with `gbrain config set facts.extraction_enabled false`. Logging goes
+ * Opt out with `tenxbrain config set facts.extraction_enabled false`. Logging goes
  * to stderr only (stdio serve speaks JSON-RPC on stdout).
  */
 import { randomUUID } from 'node:crypto';
@@ -33,7 +33,7 @@ export { FACTS_DRAIN_KEYS, validateFactsDrainConfigValue, type FactsDrainKey } f
 export const FACTS_DRAIN_JOB = 'facts-absorb';
 export const FACTS_DRAIN_QUEUE = 'default';
 export const FACTS_DRAIN_STATE_KEY = 'facts.drain_state';
-export const FACTS_DRAIN_OPT_OUT_ARGV = ['gbrain', 'config', 'set', 'facts.extraction_enabled', 'false'] as const;
+export const FACTS_DRAIN_OPT_OUT_ARGV = ['tenxbrain', 'config', 'set', 'facts.extraction_enabled', 'false'] as const;
 export const FACTS_DRAIN_DOCS = 'docs/guides/facts-drain.md';
 /** One run's default wall-clock budget. */
 export const FACTS_DRAIN_WALL_MS = 5 * 60_000;
@@ -135,19 +135,19 @@ const command = (argv: readonly string[]) => argv.join(' ');
 
 function keySetupFix(): Action {
   return {
-    argv: ['gbrain', 'providers', 'list'], consent: ['credentials', 'paid'], actor: 'user', requires_exclusive: false,
-    why: 'Automatic fact extraction needs one chat provider key (for example ANTHROPIC_API_KEY or OPENAI_API_KEY, stored with `gbrain config set anthropic_api_key <key>`); `gbrain providers list` shows what each provider needs. Queued pages run on the next drain once a key exists.',
+    argv: ['tenxbrain', 'providers', 'list'], consent: ['credentials', 'paid'], actor: 'user', requires_exclusive: false,
+    why: 'Automatic fact extraction needs one chat provider key (for example ANTHROPIC_API_KEY or OPENAI_API_KEY, stored with `tenxbrain config set anthropic_api_key <key>`); `tenxbrain providers list` shows what each provider needs. Queued pages run on the next drain once a key exists.',
     user_message: 'Pages are waiting for automatic fact extraction, which needs a chat model API key (Anthropic or OpenAI, for example). Want to add one? It costs a little per page processed.',
-    verify: { argv: ['gbrain', 'doctor', '--only', 'facts_drain', '--json'] },
+    verify: { argv: ['tenxbrain', 'doctor', '--only', 'facts_drain', '--json'] },
   };
 }
 
 function budgetFix(key: 'facts.drain_budget_usd' | 'facts.drain_daily_budget_usd', suggested: number): Action {
   return {
-    argv: ['gbrain', 'config', 'set', key, suggested.toFixed(2)], consent: ['paid'], actor: 'agent', requires_exclusive: false,
+    argv: ['tenxbrain', 'config', 'set', key, suggested.toFixed(2)], consent: ['paid'], actor: 'agent', requires_exclusive: false,
     why: `Raises the cap so more queued pages are extracted per ${key === 'facts.drain_budget_usd' ? 'run' : 'day'}; each page is one paid chat call. Ask the user first. Doing nothing is also fine: the jobs wait and run when budget frees up.`,
     user_message: `Automatic fact extraction reached its ${key === 'facts.drain_budget_usd' ? 'per-run' : 'daily'} spending cap and queued pages are waiting. Raise the cap to ${fmtUsd(suggested)}, or let them run as budget frees up?`,
-    verify: { argv: ['gbrain', 'doctor', '--only', 'facts_drain', '--json'] },
+    verify: { argv: ['tenxbrain', 'doctor', '--only', 'facts_drain', '--json'] },
   };
 }
 
@@ -234,7 +234,7 @@ export async function runFactsDrain(engine: BrainEngine, opts: FactsDrainRunOpts
     result.notice = { code: 'facts_drain_deferred', kind: 'degraded', why: message, ...(fix ? { fix } : {}) };
     if (!noticedReasons.has(reason)) {
       noticedReasons.add(reason);
-      log(`[gbrain notice facts_drain_deferred] ${message}${fix?.argv ? ` Next: ${command(fix.argv)}` : ''}`);
+      log(`[tenxbrain notice facts_drain_deferred] ${message}${fix?.argv ? ` Next: ${command(fix.argv)}` : ''}`);
       pendingNotice = result.notice;
     }
     await save();
@@ -270,22 +270,22 @@ export async function runFactsDrain(engine: BrainEngine, opts: FactsDrainRunOpts
       }
       return defer('extraction_unavailable', 'extraction_unavailable',
         `The facts extraction model ${model} is not servable (its provider is not configured); ${backlog.waiting} page(s) stay queued.`,
-        { argv: ['gbrain', 'config', 'set', 'facts.extraction_model', '<provider:model>'], consent: ['paid'], actor: 'agent', requires_exclusive: false,
+        { argv: ['tenxbrain', 'config', 'set', 'facts.extraction_model', '<provider:model>'], consent: ['paid'], actor: 'agent', requires_exclusive: false,
           why: 'Points extraction at a model whose provider has a key, or set that provider\'s key instead.',
-          inputs: [{ name: 'provider:model', how: 'Pick a chat model whose provider key is configured (gbrain models doctor --json lists them).' }],
-          verify: { argv: ['gbrain', 'doctor', '--only', 'facts_drain', '--json'] } });
+          inputs: [{ name: 'provider:model', how: 'Pick a chat model whose provider key is configured (tenxbrain models doctor --json lists them).' }],
+          verify: { argv: ['tenxbrain', 'doctor', '--only', 'facts_drain', '--json'] } });
     }
 
     const maxTokens = await getFactsExtractionMaxTokens(engine);
     if (!state.first_run_reported_at) {
       const est = await estimateBacklogUsd(engine, model, backlog.waiting, maxTokens);
-      const line = `[gbrain notice facts_drain] Automatic fact extraction is on: ${backlog.waiting} queued page(s), about ${est === null ? 'an unknown amount (unpriced model)' : fmtUsd(est)} with ${model}, ` +
+      const line = `[tenxbrain notice facts_drain] Automatic fact extraction is on: ${backlog.waiting} queued page(s), about ${est === null ? 'an unknown amount (unpriced model)' : fmtUsd(est)} with ${model}, ` +
         `at most ${fmtUsd(settings.budgetUsd)} per run and ${fmtUsd(settings.dailyBudgetUsd)} per day. To opt out: ${command(FACTS_DRAIN_OPT_OUT_ARGV)}`;
       log(line);
       noticedReasons.add('first_run');
-      pendingNotice = { code: 'facts_drain_first_run', kind: 'info', why: line.replace('[gbrain notice facts_drain] ', ''),
+      pendingNotice = { code: 'facts_drain_first_run', kind: 'info', why: line.replace('[tenxbrain notice facts_drain] ', ''),
         fix: { argv: [...FACTS_DRAIN_OPT_OUT_ARGV], consent: [], actor: 'agent', requires_exclusive: false,
-          why: 'Only if the user does not want automatic paid extraction; queued pages are then left unextracted.', verify: { argv: ['gbrain', 'doctor', '--only', 'facts_drain', '--json'] } } };
+          why: 'Only if the user does not want automatic paid extraction; queued pages are then left unextracted.', verify: { argv: ['tenxbrain', 'doctor', '--only', 'facts_drain', '--json'] } } };
       state.first_run_reported_at = startedAt.toISOString();
     }
 
@@ -412,7 +412,7 @@ export async function runFactsDrain(engine: BrainEngine, opts: FactsDrainRunOpts
         );
         result.failed++;
         result.error = { code: 'facts_drain_job_failed', reason: dead ? 'dead' : 'retrying', message: `facts-absorb job ${job.id} (${String(job.data.slug ?? '')}) failed: ${message}`,
-          fix: { argv: ['gbrain', 'jobs', 'get', String(job.id), '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the job\'s error and attempts; a retrying job runs again on a later drain.' } };
+          fix: { argv: ['tenxbrain', 'jobs', 'get', String(job.id), '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the job\'s error and attempts; a retrying job runs again on a later drain.' } };
       }
       const snap = tracker.snapshot();
       result.spent_usd = snap.cumulativeCostUsd;
@@ -431,11 +431,11 @@ export async function runFactsDrain(engine: BrainEngine, opts: FactsDrainRunOpts
     const message = e instanceof Error ? e.message : String(e);
     state ??= await readFactsDrainState(engine).catch(() => ({ version: 1 as const, runs: [] }));
     return defer('error', 'drain_error', `Automatic fact extraction failed before finishing its run: ${message}. Queued pages stay queued.`,
-      { argv: ['gbrain', 'doctor', '--only', 'facts_drain', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the drain status and the last error.' });
+      { argv: ['tenxbrain', 'doctor', '--only', 'facts_drain', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the drain status and the last error.' });
   }
 }
 
-export const FACTS_DRAIN_RUN_NOW_ARGV = ['gbrain', 'dream', '--phase', 'facts_drain'] as const;
+export const FACTS_DRAIN_RUN_NOW_ARGV = ['tenxbrain', 'dream', '--phase', 'facts_drain'] as const;
 /** A backlog older than this with no run means no owner is draining it. */
 const STALE_RUN_MS = 45 * 60_000;
 
@@ -454,7 +454,7 @@ export interface FactsDrainStatus {
 export async function readFactsDrainStatus(engine: BrainEngine, now = Date.now()): Promise<FactsDrainStatus> {
   const empty: FactsDrainBacklog = { waiting: 0, delayed: 0, active: 0 };
   if (engine.kind !== 'pglite') {
-    return { health: 'not_applicable', message: 'Postgres brains run facts-absorb jobs on the job worker (gbrain jobs supervisor), not the automatic drain.', settings: null, backlog: empty, last_run: null, daily_spent_usd: 0 };
+    return { health: 'not_applicable', message: 'Postgres brains run facts-absorb jobs on the job worker (tenxbrain jobs supervisor), not the automatic drain.', settings: null, backlog: empty, last_run: null, daily_spent_usd: 0 };
   }
   const settings = await factsDrainSettings(engine);
   const backlog = await factsDrainBacklog(engine);
@@ -466,7 +466,7 @@ export async function readFactsDrainStatus(engine: BrainEngine, now = Date.now()
   const lastText = last ? `last run ${last.finished_at ?? last.started_at} by ${last.owner}: ${last.outcome}, ${last.completed} extracted, ${fmtUsd(last.spent_usd)}` : 'no run recorded yet';
   if (!settings.enabled) {
     return { ...base, health: 'disabled', message: `Facts extraction is off (facts.extraction_enabled false); ${queued} facts-absorb job(s) are queued and are skipped when they run.`,
-      fix: { argv: ['gbrain', 'config', 'set', 'facts.extraction_enabled', 'true'], consent: ['paid', 'egress'], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'config', 'set', 'facts.extraction_enabled', 'true'], consent: ['paid', 'egress'], actor: 'agent', requires_exclusive: false,
         why: 'Turns automatic fact extraction back on: one paid chat call per eligible page write, bounded per run and per day.' } };
   }
   if (queued === 0) return { ...base, health: 'idle', message: `No facts-absorb jobs are queued (${lastText}).` };
@@ -476,9 +476,9 @@ export async function readFactsDrainStatus(engine: BrainEngine, now = Date.now()
   const lastAt = last ? Date.parse(last.finished_at ?? last.started_at) : 0;
   if (now - lastAt > STALE_RUN_MS) {
     return { ...base, health: 'no_owner', message: `${queued} facts-absorb job(s) are queued and no drain ran in the last ${STALE_RUN_MS / 60_000} minutes (${lastText}). ` +
-      'The drain runs inside a resident gbrain serve (stdio or --http) and the dream/autopilot cycle; with none running, run it now.',
+      'The drain runs inside a resident tenxbrain serve (stdio or --http) and the dream/autopilot cycle; with none running, run it now.',
       fix: { argv: [...FACTS_DRAIN_RUN_NOW_ARGV], consent: ['paid'], actor: 'agent', requires_exclusive: true,
-        why: 'Runs one bounded drain (per-run and daily caps apply) in this process; each page is one paid chat call.', verify: { argv: ['gbrain', 'doctor', '--only', 'facts_drain', '--json'] } } };
+        why: 'Runs one bounded drain (per-run and daily caps apply) in this process; each page is one paid chat call.', verify: { argv: ['tenxbrain', 'doctor', '--only', 'facts_drain', '--json'] } } };
   }
   return { ...base, health: 'ok', message: `${queued} facts-absorb job(s) queued; the drain is running them (${lastText}; ${fmtUsd(daily)} of ${fmtUsd(settings.dailyBudgetUsd)} used in 24 h).` };
 }

@@ -21,8 +21,8 @@ import { withEnv } from './helpers/with-env.ts';
 import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 
 async function fixture(run: (local: OperationContext) => Promise<void>) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-tools-'));
-  await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-tools-'));
+  await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
     const isolated = await isolatedSharedSkillsEngine();
     const engine = isolated.engine;
     try {

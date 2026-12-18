@@ -21,10 +21,10 @@ import { pageSnapshotKey } from '../src/core/page-snapshot-batch.ts';
 import { overlaidBoundedRows } from '../src/core/page-window/bounded-lead.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -45,8 +45,8 @@ const LEAD = `Intro prose.\n\n${renderFactsTable([
 ] as never)}\n\nClosing prose.`;
 
 async function openSegmentedBrain(): Promise<{ engine: RustEngine; brain: { insertFactWithdrawal: (...args: unknown[]) => Promise<boolean> } }> {
-  addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-withdrawn-lead-'));
+  addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-withdrawn-lead-'));
   dirs.push(dir);
   const engine = openRustEngine({ addon, databasePath: dir });
   engines.push(engine);

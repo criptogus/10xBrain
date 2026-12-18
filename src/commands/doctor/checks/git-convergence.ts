@@ -21,7 +21,7 @@
  *
  * GST-2634: a read-only mirror (every source at the root has sync off, which autopilot's git-reconcile skips, and the
  * upstream remote has no publishable push URL, such as a disabled sentinel, or every source is `mirror_read_only`) whose
- * commits ahead of upstream touch only the access policy files (`.gbrain/access.yml`, `.gbrain/access.approved`) can never
+ * commits ahead of upstream touch only the access policy files (`.tenxbrain/access.yml`, `.tenxbrain/access.approved`) can never
  * publish them: the root is reported as info (`policy_only_mirror`), not warn or fail. On a `mirror_read_only` root
  * the fix text never suggests a push or `git-durability --enable`: its remote is authoritative.
  *
@@ -208,7 +208,7 @@ interface RootReport { root: string; source_ids: string[]; branch: string | null
   sparse_checkout?: true;
   /** GST-7048: disk-present files hidden by skip-worktree or lying outside the sparse-checkout cone. */
   skip_worktree_dirty?: string[];
-  /** GST-7048: most recent unsettled push failure recorded in `$GBRAIN_HOME/brain-push.log` for this branch. */
+  /** GST-7048: most recent unsettled push failure recorded in `$TENX_HOME/brain-push.log` for this branch. */
   push_log_failure?: { at?: string; detail: string } }
 
 const canonicalPath = (path: string) => { try { return realpathSync(path); } catch { return path; } };
@@ -359,7 +359,7 @@ export async function gitConvergenceCheck(engine: BrainEngine, now = Date.now())
   await markReadOnlyMirrors(engine, reports, now);
   const unwatched = reports.some(r => r.ahead > 0 || tracked.has(r.root)) ? await unwatchedDurableRoots(engine) : new Map<string, string[]>();
   // Q1 (shape A): on a managed canonical checkout, name each commit the upstream lacks and break the porcelain down; a
-  // diverged one blocks gbrain sources refresh (refresh_diverged), so it warns at once.
+  // diverged one blocks tenxbrain sources refresh (refresh_diverged), so it warns at once.
   for (const report of reports) {
     if (!isManagedFilesystemPath(report.root)) continue;
     report.managed = true;
@@ -386,7 +386,7 @@ export async function gitConvergenceCheck(engine: BrainEngine, now = Date.now())
     if (report.status === 'ok') report.status = 'warn';
   }
   // GST-2961: a push the host refused for the credential git used is reported at once; no retry will land it.
-  // GST-7048: also surface recent unsettled failures from `$GBRAIN_HOME/brain-push.log` so silent hook/helper failures surface in doctor.
+  // GST-7048: also surface recent unsettled failures from `$TENX_HOME/brain-push.log` so silent hook/helper failures surface in doctor.
   for (const report of reports) {
     const refused = readCredentialRefusal(report.root);
     if (refused) {
@@ -440,10 +440,10 @@ export async function gitConvergenceCheck(engine: BrainEngine, now = Date.now())
   // #5808 (#5606 residue): a managed canonical worktree has no bulk push; its owner pushes page writes and the operator pushes the rest.
   const publishable = bad.filter(r => !r.mirror_read_only);
   const mirrors = bad.filter(r => r.mirror_read_only);
-  const mirrorNote = mirrors.length ? `${mirrors.map(r => r.root).join(', ')} ${mirrors.length === 1 ? 'is a read-only mirror' : 'are read-only mirrors'} (gbrain sources mirror-readonly): gbrain never publishes ${mirrors.length === 1 ? 'it' : 'them'} and the remote is authoritative, so make these changes in the upstream repository instead, or run gbrain sources mirror-writable <source> if this checkout should publish` : '';
+  const mirrorNote = mirrors.length ? `${mirrors.map(r => r.root).join(', ')} ${mirrors.length === 1 ? 'is a read-only mirror' : 'are read-only mirrors'} (tenxbrain sources mirror-readonly): tenxbrain never publishes ${mirrors.length === 1 ? 'it' : 'them'} and the remote is authoritative, so make these changes in the upstream repository instead, or run tenxbrain sources mirror-writable <source> if this checkout should publish` : '';
   const remedy = [!publishable.length ? '' : publishable.some(r => isManagedFilesystemPath(r.root))
-    ? 'Commit and push them: on a managed canonical worktree the persistence owner commits and pushes page writes (gbrain sources writer status <source> --json shows parked pushes; gbrain sources writer git-durability <source> --enable turns them on), and files that are not pages are committed with gbrain git commit-push -m <msg> -- <paths> in the checkout, never pulled or rebased; elsewhere gbrain sources push --path <root> for a bootstrap workspace, or git push in the checkout'
-    : 'Commit and push them (gbrain sources push --path <root> for a bootstrap workspace, or git push in the checkout)', mirrorNote].filter(Boolean).join('. ');
+    ? 'Commit and push them: on a managed canonical worktree the persistence owner commits and pushes page writes (tenxbrain sources writer status <source> --json shows parked pushes; tenxbrain sources writer git-durability <source> --enable turns them on), and files that are not pages are committed with tenxbrain git commit-push -m <msg> -- <paths> in the checkout, never pulled or rebased; elsewhere tenxbrain sources push --path <root> for a bootstrap workspace, or git push in the checkout'
+    : 'Commit and push them (tenxbrain sources push --path <root> for a bootstrap workspace, or git push in the checkout)', mirrorNote].filter(Boolean).join('. ');
   const status = bad.some(r => r.status === 'fail') ? 'fail' : 'warn';
   const refused = bad.find(r => r.credential_refused);
   if (refused) {
@@ -456,7 +456,7 @@ export async function gitConvergenceCheck(engine: BrainEngine, now = Date.now())
       fix: { actor: 'user', consent: [], requires_exclusive: false,
         argv: credentialHelperKeysArgv(refused.root),
         why: CREDENTIAL_HELPER_KEYS_WHY,
-        user_message: `Pushes from ${refused.root} to ${c.url} have been refused since ${c.since} for ${who}, so ${refused.ahead} commit(s) are only on this machine (nothing is lost). ${describeHelpers(c)} Please make git use a credential for an account that can push to this repository: the read-only command in this fix lists each credential helper key (such as credential.helper) with the file that sets it, so change the key in the file whose helper answered, then run gbrain git commit-push --push-only --path ${refused.root}.`,
+        user_message: `Pushes from ${refused.root} to ${c.url} have been refused since ${c.since} for ${who}, so ${refused.ahead} commit(s) are only on this machine (nothing is lost). ${describeHelpers(c)} Please make git use a credential for an account that can push to this repository: the read-only command in this fix lists each credential helper key (such as credential.helper) with the file that sets it, so change the key in the file whose helper answered, then run tenxbrain git commit-push --push-only --path ${refused.root}.`,
         verify: doctorVerify('git_convergence') } };
   }
   const stranded = publishable.filter(r => r.stranded);
@@ -466,14 +466,14 @@ export async function gitConvergenceCheck(engine: BrainEngine, now = Date.now())
     if (target === 'closure_incomplete') {
       const total = uncommitted.uncommitted_pages_total ?? uncommitted.uncommitted_pages!.length;
       return { name: 'git_convergence', status, details, fix_unavailable_reason: 'no_safe_automatic_fix',
-        message: `Git checkouts have not converged with their upstream: ${lines.join(' | ')}. ${uncommitted.root} has ${total} uncommitted file(s) including skillpack.json whose declared skills/ bundle closure could not be safely auto-committed (forbidden/unsafe path, incomplete enumeration, or exceeds the ${MAX_COMMIT_PATHS}-file automatic commit bound), so no partial commit command was generated. Review the checkout and commit skillpack.json together with its valid skills/ files using gbrain git commit-push, then push. ${remedy}; this compares with the last fetched upstream and does not fetch.${boundNote}` };
+        message: `Git checkouts have not converged with their upstream: ${lines.join(' | ')}. ${uncommitted.root} has ${total} uncommitted file(s) including skillpack.json whose declared skills/ bundle closure could not be safely auto-committed (forbidden/unsafe path, incomplete enumeration, or exceeds the ${MAX_COMMIT_PATHS}-file automatic commit bound), so no partial commit command was generated. Review the checkout and commit skillpack.json together with its valid skills/ files using tenxbrain git commit-push, then push. ${remedy}; this compares with the last fetched upstream and does not fetch.${boundNote}` };
     }
     const pages = target;
-    const push: Action = { argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', uncommitted.root], consent: [], actor: 'agent', requires_exclusive: false,
+    const push: Action = { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', uncommitted.root], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Publishes the commit just made without moving the checkout, after scanning what the unpublished commits add for secrets.', verify: doctorVerify('git_convergence') };
     return { name: 'git_convergence', status, details,
-      message: `Git checkouts have not converged with their upstream: ${lines.join(' | ')}. ${uncommitted.root} is a managed checkout with Git durability on, ${pages.length} tracked file(s) modified under its source root (${pages.slice(0, 5).join(', ')}${pages.length > 5 ? ', ...' : ''}) and no Git effect queued, running or parked, so no effect will commit them (#7091: earlier releases committed no edits to tracked pages when the source root sits below the repository top). Review them and commit them with gbrain git commit-push, then push with the keep-checkout publish. ${remedy}; this compares with the last fetched upstream and does not fetch.${boundNote}`,
-      fix: { ask_user: true, argv: ['gbrain', 'git', 'commit-push', '--path', uncommitted.root, '-m', 'gbrain: persist canonical memory update', '--', ...pages], consent: [], actor: 'user', requires_exclusive: false,
+      message: `Git checkouts have not converged with their upstream: ${lines.join(' | ')}. ${uncommitted.root} is a managed checkout with Git durability on, ${pages.length} tracked file(s) modified under its source root (${pages.slice(0, 5).join(', ')}${pages.length > 5 ? ', ...' : ''}) and no Git effect queued, running or parked, so no effect will commit them (#7091: earlier releases committed no edits to tracked pages when the source root sits below the repository top). Review them and commit them with tenxbrain git commit-push, then push with the keep-checkout publish. ${remedy}; this compares with the last fetched upstream and does not fetch.${boundNote}`,
+      fix: { ask_user: true, argv: ['tenxbrain', 'git', 'commit-push', '--path', uncommitted.root, '-m', 'tenxbrain: persist canonical memory update', '--', ...pages], consent: [], actor: 'user', requires_exclusive: false,
         why: `These tracked files under a durable managed source root differ from the last commit and no Git effect will commit them; committing writes them to the checkout's history, so the user reviews them first.${stranded.length > 1 ? ` ${stranded.length - 1} other checkout(s) are stranded too, see details.roots (stranded).` : ''}`,
         user_message: `${pages.length} page file(s) in ${uncommitted.root} were edited but never committed (${pages.slice(0, 5).join(', ')}${pages.length > 5 ? ', ...' : ''}), so they are not on the remote. Commit them and push?`,
         verify: doctorVerify('git_convergence'), then: push } };
@@ -482,17 +482,17 @@ export async function gitConvergenceCheck(engine: BrainEngine, now = Date.now())
     const first = stranded[0]!;
     return { name: 'git_convergence', status, details,
       message: `Git checkouts have not converged with their upstream: ${lines.join(' | ')}. ${stranded.map(r => r.root).join(', ')} ${stranded.length === 1 ? 'is a managed checkout' : 'are managed checkouts'} with Git durability on and no Git effect queued, running or parked, so no effect will push ${stranded.length === 1 ? 'its' : 'their'} commits; push them with the keep-checkout publish, which merges a moved remote in memory and never moves the checkout. ${remedy}; this compares with the last fetched upstream and does not fetch.${boundNote}`,
-      fix: { argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', first.root], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', first.root], consent: [], actor: 'agent', requires_exclusive: false,
         why: `${first.root} has ${first.ahead} commit(s) not on its upstream and no Git effect left to push them (#7089); this publishes the commits already on the branch and commits nothing, refusing with publish_secret_found when what they add looks like a secret. A conflict with the remote is reported with the user's choice as its fix.${stranded.length > 1 ? ` ${stranded.length - 1} other checkout(s) need the same, see details.roots (stranded).` : ''}`,
         verify: doctorVerify('git_convergence') } };
   }
   const diverged = publishable.find(r => r.diverged);
   if (diverged) {
     return { name: 'git_convergence', status, details,
-      message: `Git checkouts have not converged with their upstream: ${lines.join(' | ')}. ${diverged.root} is a managed checkout that diverged from its upstream, so gbrain sources refresh refuses (refresh_diverged) until its local commits are published merged with the upstream; details.roots lists each one (sha, author, date, paths). ${remedy}; this compares with the last fetched upstream and does not fetch.${boundNote}`,
-      fix: { ask_user: true, argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', diverged.root, '--json'], consent: [], actor: 'user', requires_exclusive: false,
-        why: `${diverged.root} holds ${diverged.ahead} commit(s) its upstream lacks while the upstream moved on; this merges the upstream into HEAD in memory, refuses on a conflict, pushes the merge and never moves the checkout, after which gbrain sources refresh fast-forwards. It publishes those commits, so the user reviews them first.`,
-        user_message: `${diverged.root} has ${diverged.ahead} local commit(s) that were never pushed (newest ${diverged.unpushed_commits?.[0]?.sha.slice(0, 7) ?? 'unknown'} by ${diverged.unpushed_commits?.[0]?.author ?? 'unknown'}) while its remote moved on. Push them, merged with the remote, so gbrain can bring the checkout up to date?`,
+      message: `Git checkouts have not converged with their upstream: ${lines.join(' | ')}. ${diverged.root} is a managed checkout that diverged from its upstream, so tenxbrain sources refresh refuses (refresh_diverged) until its local commits are published merged with the upstream; details.roots lists each one (sha, author, date, paths). ${remedy}; this compares with the last fetched upstream and does not fetch.${boundNote}`,
+      fix: { ask_user: true, argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', diverged.root, '--json'], consent: [], actor: 'user', requires_exclusive: false,
+        why: `${diverged.root} holds ${diverged.ahead} commit(s) its upstream lacks while the upstream moved on; this merges the upstream into HEAD in memory, refuses on a conflict, pushes the merge and never moves the checkout, after which tenxbrain sources refresh fast-forwards. It publishes those commits, so the user reviews them first.`,
+        user_message: `${diverged.root} has ${diverged.ahead} local commit(s) that were never pushed (newest ${diverged.unpushed_commits?.[0]?.sha.slice(0, 7) ?? 'unknown'} by ${diverged.unpushed_commits?.[0]?.author ?? 'unknown'}) while its remote moved on. Push them, merged with the remote, so tenxbrain can bring the checkout up to date?`,
         verify: doctorVerify('git_convergence') } };
   }
   const sparseOrHidden = bad.find(r => r.sparse_checkout || r.skip_worktree_dirty?.length);
@@ -509,7 +509,7 @@ export async function gitConvergenceCheck(engine: BrainEngine, now = Date.now())
   if (pushFailed) {
     return { name: 'git_convergence', status, details,
       message: `Git checkouts have not converged with their upstream: ${lines.join(' | ')}. ${pushFailed.root}: the most recent push log entry for branch ${pushFailed.branch} needs attention (${pushFailed.push_log_failure!.detail}). ${remedy}; this compares with the last fetched upstream and does not fetch.${boundNote}`,
-      fix: { actor: 'agent', consent: [], requires_exclusive: false, argv: ['gbrain', 'git', 'commit-push', '--dry-run', '--path', pushFailed.root],
+      fix: { actor: 'agent', consent: [], requires_exclusive: false, argv: ['tenxbrain', 'git', 'commit-push', '--dry-run', '--path', pushFailed.root],
         why: 'Read-only: checks the checkout branch, lock and canonical worktree state before retrying or repairing the failed push.',
         verify: doctorVerify('git_convergence') } };
   }
@@ -519,7 +519,7 @@ export async function gitConvergenceCheck(engine: BrainEngine, now = Date.now())
 
 /**
  * #5186: `tracked_ownership_marker`, whether a source checkout has an ownership
- * marker (`.gbrain-owner.json`, the reservation beside the root, a staged stamp)
+ * marker (`.tenxbrain-owner.json`, the reservation beside the root, a staged stamp)
  * in its Git index. Stamping excludes the markers and `sources push` denies
  * them, but neither un-tracks a file already committed, so the fix is
  * `git rm --cached` run by the user. Markers that are merely on disk are fine.
@@ -552,9 +552,9 @@ export async function trackedOwnershipMarkerCheck(engine: BrainEngine): Promise<
   const first = tracked[0]!;
   return { name: 'tracked_ownership_marker', status: 'warn', details,
     message: `Ownership marker file(s) are tracked by Git: ${tracked.map(t => `${t.root}: ${t.paths.join(', ')}`).join(' | ')}. `
-      + 'They hold this machine\'s claim on the checkout and are not content; gbrain sources push refuses them, and an ignore rule cannot un-track a file already in the index.',
+      + 'They hold this machine\'s claim on the checkout and are not content; tenxbrain sources push refuses them, and an ignore rule cannot un-track a file already in the index.',
     fix: { argv: ['git', '-C', first.root, 'rm', '--cached', ...first.paths], consent: [], actor: 'user', requires_exclusive: false,
-      why: 'Removes the marker from the Git index and the next commit while leaving the file on disk, where gbrain still reads it.',
+      why: 'Removes the marker from the Git index and the next commit while leaving the file on disk, where tenxbrain still reads it.',
       user_message: `${first.root} tracks ownership marker file(s) (${first.paths.join(', ')}). Please run the command shown, commit, and push; `
         + `the files stay on disk.${tracked.length > 1 ? ` ${tracked.length - 1} other checkout(s) need the same, see details.tracked.` : ''}`,
       verify: doctorVerify('tracked_ownership_marker') } };

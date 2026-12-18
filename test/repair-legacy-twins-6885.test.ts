@@ -1,6 +1,6 @@
 /**
  * #6885: page pairs older syncs forked before #6857. A legacy page (live, no recorded origin, a slug the current fold
- * spells differently) holds the id, links and history; its twin (the folded slug) records the file. `gbrain repair
+ * spells differently) holds the id, links and history; its twin (the folded slug) records the file. `tenxbrain repair
  * legacy-twins` previews every pair and, after consent, merges each onto the legacy page in one coordinated write:
  * the legacy page records the file, the twin's links, timeline rows and aliases move to it, its slug becomes an alias,
  * its sync import record follows, and the twin is soft-deleted as a shared origin (the file stays). Protects: the
@@ -47,24 +47,24 @@ let engine: BrainEngine;
 
 interface Fixture { root: string; home: string; sourceId: string; ids: { legacy: number; twin: number; other: number; second: number } }
 
-/** Raw rows written as an older gbrain left them: managed persistence off around the write, as the #6727 fixture does. */
+/** Raw rows written as an older tenxbrain left them: managed persistence off around the write, as the #6727 fixture does. */
 async function raw<T>(fn: () => Promise<T>): Promise<T> {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   try { return await fn(); } finally { await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1'); }
 }
 
 /**
- * A managed source whose file FILE an older gbrain forked: sync imported it as the twin TWIN (recording the file, with
+ * A managed source whose file FILE an older tenxbrain forked: sync imported it as the twin TWIN (recording the file, with
  * its import record), and a legacy page LEGACY with the same content and no recorded origin holds the inbound link,
  * a timeline row and an old alias. Two more files back notes/other and notes/second, which link to the pair.
  */
 async function fixture(run: (f: Fixture) => Promise<void>, opts: { managed?: boolean; extra?: Record<string, string>; legacyBody?: string } = {}): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-6885-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6885-'));
   const root = join(dir, 'brain'), home = join(dir, 'home');
   mkdirSync(join(root, 'notes'), { recursive: true });
   const sourceId = `twins-${randomUUID().slice(0, 8)}`;
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       git(root, 'init', '-q');
       for (const [path, content] of Object.entries({ [FILE]: note('Foo Bar'), 'notes/other.md': note('other'), 'notes/second.md': note('second'), ...opts.extra })) {
         mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content);
@@ -149,10 +149,10 @@ for (const backend of testBackends()) describe(`#6885 repair legacy-twins (${bac
     expect(EXPLICIT_REPAIR_REGISTRY.map(spec => spec.kind)).toContain(KIND);
     const preview = JSON.parse(await capture(() => runRepairCommand(engine, ['legacy-twins', '--source', f.sourceId, '--json']))).results[0];
     expect(preview.listing).toEqual([{ item: `${f.sourceId}:${LEGACY}`, class: 'merge', detail: expect.stringContaining(`takes over ${FILE} from twin ${TWIN}`) }]);
-    expect(preview.apply_command).toBe(`gbrain repair legacy-twins --source ${f.sourceId} --apply --expect ${preview.preview_hash} --yes`);
+    expect(preview.apply_command).toBe(`tenxbrain repair legacy-twins --source ${f.sourceId} --apply --expect ${preview.preview_hash} --yes`);
 
     const priorExitCode = process.exitCode;
-    await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() =>
+    await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() =>
       runRepairCommand(engine, ['legacy-twins', '--source', f.sourceId, '--apply', '--expect', preview.preview_hash, '--json'])));
     expect(currentExitCode()).toBe(3);
     process.exitCode = priorExitCode ?? 0;
@@ -161,7 +161,7 @@ for (const backend of testBackends()) describe(`#6885 repair legacy-twins (${bac
     expect((await pageRow(f.sourceId, f.ids.legacy))!.source_path).toBeNull();
 
     const legacyBefore = (await pageRow(f.sourceId, f.ids.legacy))!;
-    const applied = JSON.parse(await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() =>
+    const applied = JSON.parse(await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() =>
       runRepairCommand(engine, ['legacy-twins', '--source', f.sourceId, '--apply', '--expect', preview.preview_hash, '--yes', '--json'])))).results[0];
     expect(applied).toMatchObject({ mode: 'apply', applied: 1, skipped: 0, failed: [], complete: true, outcomes: { merged: 1 } });
 
@@ -211,7 +211,7 @@ for (const backend of testBackends()) describe(`#6885 repair legacy-twins (${bac
     expect(preview.affected).toBe(0);
     expect(preview.listing).toEqual([{ item: `${f.sourceId}:${TWIN}`, class: 'decision:content_differs', detail: expect.stringContaining(`legacy ${LEGACY}`) }]);
     const decision = (preview.details!.decisions as Array<{ commands: string[] }>)[0]!;
-    expect(decision.commands.join('\n')).toContain(`gbrain get --source ${f.sourceId} -- '${LEGACY}'`);
+    expect(decision.commands.join('\n')).toContain(`tenxbrain get --source ${f.sourceId} -- '${LEGACY}'`);
     const applied = await repair(f.sourceId, { apply: true, expect: preview.preview_hash });
     expect(applied).toMatchObject({ applied: 0, failed: [] });
     expect(await pageRow(f.sourceId, f.ids.twin)).toMatchObject({ deleted: false, source_path: FILE });
@@ -244,7 +244,7 @@ for (const backend of testBackends()) describe(`#6885 repair legacy-twins (${bac
 
   test('off the owner host the preview and the apply refuse not_owner_host', () => fixture(async f => {
     const hash = (await repair(f.sourceId)).preview_hash!;
-    await withEnv({ GBRAIN_HOME: join(f.home, '..', 'other-host') }, async () => {
+    await withEnv({ TENX_HOME: join(f.home, '..', 'other-host') }, async () => {
       expect((await refusal(() => repair(f.sourceId))).code).toBe('not_owner_host');
       expect((await refusal(() => repair(f.sourceId, { apply: true, expect: hash }))).code).toBe('not_owner_host');
     });

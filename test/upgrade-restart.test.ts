@@ -1,5 +1,5 @@
 /**
- * GBRA-175: `gbrain upgrade` restarts every gbrain process on the host onto
+ * GBRA-175: `tenxbrain upgrade` restarts every tenxbrain process on the host onto
  * the installed build, or refuses with the exact step for each process it
  * cannot restart, then verifies one build runs and the warm CLI socket
  * accepts it. Fakes stand in for ps, the PID file, the worker registry, the
@@ -9,7 +9,7 @@ import { describe, expect, test } from 'bun:test';
 import { EQUALS_READERS } from '../src/cli/flag-equals.ts';
 import { parseGlobalFlags } from '../src/core/cli-options.ts';
 import {
-  bunGlobalCopyOf, classifyGbrainCommand, collectHostProcesses, gbrainEntry, mismatchedBuilds, planRestart, restartProblems, runRestartSteps, supervisorRestartArgv, unverifiedBuilds, verifyRestart,
+  bunGlobalCopyOf, classifytenxbrainCommand, collectHostProcesses, tenxbrainEntry, mismatchedBuilds, planRestart, restartProblems, runRestartSteps, supervisorRestartArgv, unverifiedBuilds, verifyRestart,
   type HostProcess, type ProcessSources, type RestartContext, type RestartExecutor, type WarmSocketState,
 } from '../src/core/upgrade-restart.ts';
 import { handleRestartOnly, mismatchFix, restartRefusal } from '../src/commands/upgrade-restart.ts';
@@ -21,8 +21,8 @@ import { exitCodeForCode } from '../src/core/error-catalogue.ts';
 const NEW = '0.60.400.0';
 const OLD = '0.60.390.0';
 const HOME = '/home/alice-example';
-const SERVE_SERVICE = ['systemctl', '--user', 'restart', 'gbrain-serve.service'];
-const AUTOPILOT_SERVICE = ['systemctl', '--user', 'restart', 'gbrain-autopilot.service'];
+const SERVE_SERVICE = ['systemctl', '--user', 'restart', 'tenxbrain-serve.service'];
+const AUTOPILOT_SERVICE = ['systemctl', '--user', 'restart', 'tenxbrain-autopilot.service'];
 const SERVE_PID = 9;
 const AUTOPILOT_PID = 29;
 const ctx = (over: Partial<RestartContext> = {}): RestartContext => ({
@@ -36,74 +36,74 @@ const proc = (pid: number, role: HostProcess['role'], version: string | null = O
   args: role === 'supervisor' ? SUP_ARGS : [role], ...over,
 });
 
-describe('classifyGbrainCommand', () => {
-  test('long-running gbrain processes get a role; one-shot, transient and wrapper commands do not', () => {
-    expect(classifyGbrainCommand('/usr/bin/bun /home/alice-example/.bun/bin/gbrain serve --http --port 3131')).toBe('serve');
-    expect(classifyGbrainCommand('bun /srv/gbrain/src/cli.ts serve')).toBe('mcp');
-    expect(classifyGbrainCommand('gbrain jobs work --queue default')).toBe('worker');
-    expect(classifyGbrainCommand('gbrain jobs supervisor start --detach')).toBe('supervisor');
-    expect(classifyGbrainCommand('gbrain jobs supervisor')).toBe('supervisor');
-    expect(classifyGbrainCommand('gbrain jobs supervisor stop')).toBeNull();
-    expect(classifyGbrainCommand('gbrain autopilot --repo /srv/brain-example')).toBe('autopilot');
-    expect(classifyGbrainCommand('gbrain autopilot start')).toBe('autopilot');
-    expect(classifyGbrainCommand('gbrain autopilot --install')).toBeNull();
-    expect(classifyGbrainCommand('gbrain autopilot status')).toBeNull();
-    expect(classifyGbrainCommand('gbrain jobs supervisor --max-rss 512')).toBe('supervisor');
-    expect(classifyGbrainCommand('gbrain sync --source source-a')).toBe('sync');
-    expect(classifyGbrainCommand('gbrain search alice')).toBeNull();
-    expect(classifyGbrainCommand('gbrain upgrade --restart-only')).toBeNull();
-    expect(classifyGbrainCommand('gbrain serve status')).toBeNull();
-    expect(classifyGbrainCommand('vim notes/gbrain-serve.md')).toBeNull();
-    expect(classifyGbrainCommand('/usr/bin/tini -s -- /home/alice-example/.bun/bin/gbrain jobs work --queue default')).toBeNull();
+describe('classifytenxbrainCommand', () => {
+  test('long-running tenxbrain processes get a role; one-shot, transient and wrapper commands do not', () => {
+    expect(classifytenxbrainCommand('/usr/bin/bun /home/alice-example/.bun/bin/tenxbrain serve --http --port 3131')).toBe('serve');
+    expect(classifytenxbrainCommand('bun /srv/tenxbrain/src/cli.ts serve')).toBe('mcp');
+    expect(classifytenxbrainCommand('tenxbrain jobs work --queue default')).toBe('worker');
+    expect(classifytenxbrainCommand('tenxbrain jobs supervisor start --detach')).toBe('supervisor');
+    expect(classifytenxbrainCommand('tenxbrain jobs supervisor')).toBe('supervisor');
+    expect(classifytenxbrainCommand('tenxbrain jobs supervisor stop')).toBeNull();
+    expect(classifytenxbrainCommand('tenxbrain autopilot --repo /srv/brain-example')).toBe('autopilot');
+    expect(classifytenxbrainCommand('tenxbrain autopilot start')).toBe('autopilot');
+    expect(classifytenxbrainCommand('tenxbrain autopilot --install')).toBeNull();
+    expect(classifytenxbrainCommand('tenxbrain autopilot status')).toBeNull();
+    expect(classifytenxbrainCommand('tenxbrain jobs supervisor --max-rss 512')).toBe('supervisor');
+    expect(classifytenxbrainCommand('tenxbrain sync --source source-a')).toBe('sync');
+    expect(classifytenxbrainCommand('tenxbrain search alice')).toBeNull();
+    expect(classifytenxbrainCommand('tenxbrain upgrade --restart-only')).toBeNull();
+    expect(classifytenxbrainCommand('tenxbrain serve status')).toBeNull();
+    expect(classifytenxbrainCommand('vim notes/tenxbrain-serve.md')).toBeNull();
+    expect(classifytenxbrainCommand('/usr/bin/tini -s -- /home/alice-example/.bun/bin/tenxbrain jobs work --queue default')).toBeNull();
   });
 });
 
-describe('gbrainEntry (#8723)', () => {
+describe('tenxbrainEntry (#8723)', () => {
   const CHECKOUT = '/srv/checkout-example';
-  const packageName = (root: string) => root === CHECKOUT ? 'gbrain' : root === '/srv/gbrain-notes' ? 'notes-example' : undefined;
+  const packageName = (root: string) => root === CHECKOUT ? 'tenxbrain' : root === '/srv/tenxbrain-notes' ? 'notes-example' : undefined;
 
   test('bun run with a relative entry resolves against the process working directory and checks the package there', () => {
-    expect(gbrainEntry('bun run src/cli.ts jobs supervisor', { cwd: CHECKOUT, packageName })).toEqual({ entry: `${CHECKOUT}/src/cli.ts`, args: ['jobs', 'supervisor'] });
-    expect(classifyGbrainCommand('/usr/local/bin/bun run src/cli.ts jobs supervisor --queue ingest', { cwd: CHECKOUT, packageName })).toBe('supervisor');
-    expect(classifyGbrainCommand('bun --smol run ./src/cli.ts serve --http', { cwd: CHECKOUT, packageName })).toBe('serve');
-    expect(classifyGbrainCommand('bun run src/cli.ts jobs supervisor', { cwd: null, packageName })).toBeNull();
-    expect(classifyGbrainCommand('bun run src/cli.ts jobs supervisor', { cwd: '/srv/other-tool', packageName: () => 'other-tool' })).toBeNull();
+    expect(tenxbrainEntry('bun run src/cli.ts jobs supervisor', { cwd: CHECKOUT, packageName })).toEqual({ entry: `${CHECKOUT}/src/cli.ts`, args: ['jobs', 'supervisor'] });
+    expect(classifytenxbrainCommand('/usr/local/bin/bun run src/cli.ts jobs supervisor --queue ingest', { cwd: CHECKOUT, packageName })).toBe('supervisor');
+    expect(classifytenxbrainCommand('bun --smol run ./src/cli.ts serve --http', { cwd: CHECKOUT, packageName })).toBe('serve');
+    expect(classifytenxbrainCommand('bun run src/cli.ts jobs supervisor', { cwd: null, packageName })).toBeNull();
+    expect(classifytenxbrainCommand('bun run src/cli.ts jobs supervisor', { cwd: '/srv/other-tool', packageName: () => 'other-tool' })).toBeNull();
   });
 
-  test('an absolute entry is gbrain by its package root, not by a path substring', () => {
-    expect(classifyGbrainCommand(`/usr/local/bin/bun ${CHECKOUT}/src/cli.ts jobs work --queue default`, { packageName })).toBe('worker');
-    expect(classifyGbrainCommand('bun /srv/gbrain-notes/src/cli.ts serve', { packageName })).toBeNull();
-    expect(classifyGbrainCommand('bun /srv/gbrain/src/cli.ts serve', { packageName })).toBe('mcp');
+  test('an absolute entry is tenxbrain by its package root, not by a path substring', () => {
+    expect(classifytenxbrainCommand(`/usr/local/bin/bun ${CHECKOUT}/src/cli.ts jobs work --queue default`, { packageName })).toBe('worker');
+    expect(classifytenxbrainCommand('bun /srv/tenxbrain-notes/src/cli.ts serve', { packageName })).toBeNull();
+    expect(classifytenxbrainCommand('bun /srv/tenxbrain/src/cli.ts serve', { packageName })).toBe('mcp');
   });
 
-  test('interpreter flags that take a value are skipped with their value, as gbrain\'s own sanitized re-run passes them', () => {
-    expect(classifyGbrainCommand('bun --preload ./p.ts /home/alice-example/.bun/bin/gbrain serve --http')).toBe('serve');
-    expect(classifyGbrainCommand(`bun --cwd /x ${CHECKOUT}/src/cli.ts serve`, { packageName })).toBe('mcp');
-    expect(classifyGbrainCommand('node --require /x/hook.js /home/alice-example/.bun/bin/gbrain jobs work')).toBe('worker');
-    expect(classifyGbrainCommand('bun run --env-file .env src/cli.ts jobs supervisor', { cwd: CHECKOUT, packageName })).toBe('supervisor');
+  test('interpreter flags that take a value are skipped with their value, as tenxbrain\'s own sanitized re-run passes them', () => {
+    expect(classifytenxbrainCommand('bun --preload ./p.ts /home/alice-example/.bun/bin/tenxbrain serve --http')).toBe('serve');
+    expect(classifytenxbrainCommand(`bun --cwd /x ${CHECKOUT}/src/cli.ts serve`, { packageName })).toBe('mcp');
+    expect(classifytenxbrainCommand('node --require /x/hook.js /home/alice-example/.bun/bin/tenxbrain jobs work')).toBe('worker');
+    expect(classifytenxbrainCommand('bun run --env-file .env src/cli.ts jobs supervisor', { cwd: CHECKOUT, packageName })).toBe('supervisor');
   });
 
-  test('with no working directory a relative entry still matches a gbrain path (macOS)', () => {
-    expect(classifyGbrainCommand('bun ../gbrain/src/cli.ts serve', { cwd: null })).toBe('mcp');
-    expect(gbrainEntry('bun ../gbrain/src/cli.ts serve', { cwd: null })?.entry).toBe('../gbrain/src/cli.ts');
+  test('with no working directory a relative entry still matches a tenxbrain path (macOS)', () => {
+    expect(classifytenxbrainCommand('bun ../tenxbrain/src/cli.ts serve', { cwd: null })).toBe('mcp');
+    expect(tenxbrainEntry('bun ../tenxbrain/src/cli.ts serve', { cwd: null })?.entry).toBe('../tenxbrain/src/cli.ts');
   });
 
-  test('bunx and bun run <bin> are wrappers; the child they start is the gbrain process', () => {
-    expect(gbrainEntry('/usr/local/bin/bun x gbrain jobs supervisor --queue q')).toBeNull();
-    expect(gbrainEntry('bunx gbrain jobs supervisor')).toBeNull();
-    expect(gbrainEntry('/usr/local/bin/bun run gbrain jobs work')).toBeNull();
-    expect(classifyGbrainCommand('/usr/local/bin/bun /home/alice-example/proj/node_modules/.bin/gbrain jobs supervisor --queue q')).toBe('supervisor');
-    expect(classifyGbrainCommand('/home/alice-example/.bun/bin/gbrain jobs supervisor start --detach')).toBe('supervisor');
+  test('bunx and bun run <bin> are wrappers; the child they start is the tenxbrain process', () => {
+    expect(tenxbrainEntry('/usr/local/bin/bun x tenxbrain jobs supervisor --queue q')).toBeNull();
+    expect(tenxbrainEntry('bunx tenxbrain jobs supervisor')).toBeNull();
+    expect(tenxbrainEntry('/usr/local/bin/bun run tenxbrain jobs work')).toBeNull();
+    expect(classifytenxbrainCommand('/usr/local/bin/bun /home/alice-example/proj/node_modules/.bin/tenxbrain jobs supervisor --queue q')).toBe('supervisor');
+    expect(classifytenxbrainCommand('/home/alice-example/.bun/bin/tenxbrain jobs supervisor start --detach')).toBe('supervisor');
   });
 
   test('a supervisor started as bun run src/cli.ts restarts with its worker instead of refusing the upgrade', async () => {
     const processes = await collectHostProcesses({
       heartbeats: async () => [], workers: () => [{ pid: 21, version: OLD }], supervisor: () => ({ pid: 20, version: OLD }), home: HOME, exclude: [], packageName,
       processTable: () => [
-        { pid: 20, ppid: 1, command: '/usr/local/bin/bun run src/cli.ts jobs supervisor --queue default', started_ms: 600, gbrain_home: HOME, cwd: CHECKOUT },
-        { pid: 21, ppid: 20, command: `/usr/local/bin/bun ${CHECKOUT}/src/cli.ts jobs work --concurrency 1 --queue default`, started_ms: 700, gbrain_home: HOME, cwd: CHECKOUT },
+        { pid: 20, ppid: 1, command: '/usr/local/bin/bun run src/cli.ts jobs supervisor --queue default', started_ms: 600, tenxbrain_home: HOME, cwd: CHECKOUT },
+        { pid: 21, ppid: 20, command: `/usr/local/bin/bun ${CHECKOUT}/src/cli.ts jobs work --concurrency 1 --queue default`, started_ms: 700, tenxbrain_home: HOME, cwd: CHECKOUT },
       ],
-      install: (command, cwd) => gbrainEntry(command, { cwd, packageName })?.entry === `${CHECKOUT}/src/cli.ts` ? { root: CHECKOUT, version: OLD } : { root: null, version: null },
+      install: (command, cwd) => tenxbrainEntry(command, { cwd, packageName })?.entry === `${CHECKOUT}/src/cli.ts` ? { root: CHECKOUT, version: OLD } : { root: null, version: null },
     });
     expect(processes.map(p => [p.pid, p.role, p.ppid, p.install_root])).toEqual([[20, 'supervisor', null, CHECKOUT], [21, 'worker', 20, CHECKOUT]]);
     const plan = planRestart(processes, ctx({ ownInstallRoot: CHECKOUT }));
@@ -117,18 +117,18 @@ describe('gbrainEntry (#8723)', () => {
     const processes = await collectHostProcesses({
       heartbeats: async () => [], workers: () => [], supervisor: () => null, home: HOME, exclude: [], packageName,
       processTable: () => [
-        { pid: 20, ppid: 1, command: 'bun run src/cli.ts jobs supervisor', started_ms: 600, gbrain_home: HOME, cwd: null },
-        { pid: 30, ppid: 1, command: `sh -c DATABASE_URL=${databaseUrl} bun run src/cli.ts jobs supervisor`, started_ms: 600, gbrain_home: HOME, cwd: null },
-        { pid: 31, ppid: 30, command: `bun ${CHECKOUT}/src/cli.ts jobs work`, started_ms: 700, gbrain_home: HOME, cwd: null },
-        { pid: 21, ppid: 20, command: `bun ${CHECKOUT}/src/cli.ts jobs work`, started_ms: 700, gbrain_home: HOME, cwd: null },
-        { pid: 40, ppid: 1, command: `timeout 3600 env ANTHROPIC_API_KEY=${apiKey} gbrain jobs work`, started_ms: 600, gbrain_home: HOME, cwd: null },
-        { pid: 41, ppid: 40, command: 'gbrain jobs work', started_ms: 700, gbrain_home: HOME, cwd: null },
+        { pid: 20, ppid: 1, command: 'bun run src/cli.ts jobs supervisor', started_ms: 600, tenxbrain_home: HOME, cwd: null },
+        { pid: 30, ppid: 1, command: `sh -c DATABASE_URL=${databaseUrl} bun run src/cli.ts jobs supervisor`, started_ms: 600, tenxbrain_home: HOME, cwd: null },
+        { pid: 31, ppid: 30, command: `bun ${CHECKOUT}/src/cli.ts jobs work`, started_ms: 700, tenxbrain_home: HOME, cwd: null },
+        { pid: 21, ppid: 20, command: `bun ${CHECKOUT}/src/cli.ts jobs work`, started_ms: 700, tenxbrain_home: HOME, cwd: null },
+        { pid: 40, ppid: 1, command: `timeout 3600 env ANTHROPIC_API_KEY=${apiKey} tenxbrain jobs work`, started_ms: 600, tenxbrain_home: HOME, cwd: null },
+        { pid: 41, ppid: 40, command: 'tenxbrain jobs work', started_ms: 700, tenxbrain_home: HOME, cwd: null },
       ],
     });
     expect(processes.map(p => [p.pid, p.role])).toEqual([[21, 'worker'], [31, 'worker'], [41, 'worker']]);
     const plan = planRestart(processes, ctx());
     const [manual, shell, wrapper] = plan.manual;
-    expect(manual!.instruction).toContain('its parent, pid 20 (`bun`), is not a process this restart recognises as gbrain');
+    expect(manual!.instruction).toContain('its parent, pid 20 (`bun`), is not a process this restart recognises as tenxbrain');
     expect(shell!.instruction).toContain('its parent, pid 30 (`sh`), is not a process');
     expect(wrapper!.instruction).toContain('its parent, pid 40 (`timeout`), is not a process');
     const printed = JSON.stringify({ processes, plan });
@@ -140,17 +140,17 @@ describe('gbrainEntry (#8723)', () => {
 describe('supervisorRestartArgv', () => {
   test('keeps the queue, concurrency and PID file the supervisor was launched with', () => {
     expect(supervisorRestartArgv(['jobs', 'supervisor', 'start', '--queue', 'ingest', '--concurrency', '4', '--pid-file', '/tmp/sup-example.pid'])).toEqual({
-      stop: ['gbrain', 'jobs', 'supervisor', 'stop', '--pid-file', '/tmp/sup-example.pid', '--json'],
-      start: ['gbrain', 'jobs', 'supervisor', 'start', '--detach', '--queue', 'ingest', '--concurrency', '4', '--pid-file', '/tmp/sup-example.pid', '--json'],
+      stop: ['tenxbrain', 'jobs', 'supervisor', 'stop', '--pid-file', '/tmp/sup-example.pid', '--json'],
+      start: ['tenxbrain', 'jobs', 'supervisor', 'start', '--detach', '--queue', 'ingest', '--concurrency', '4', '--pid-file', '/tmp/sup-example.pid', '--json'],
       pid_file: '/tmp/sup-example.pid',
     });
-    expect(DEFAULT_SUP).toEqual({ stop: ['gbrain', 'jobs', 'supervisor', 'stop', '--json'], start: ['gbrain', 'jobs', 'supervisor', 'start', '--detach', '--json'], pid_file: null });
+    expect(DEFAULT_SUP).toEqual({ stop: ['tenxbrain', 'jobs', 'supervisor', 'stop', '--json'], start: ['tenxbrain', 'jobs', 'supervisor', 'start', '--detach', '--json'], pid_file: null });
   });
 
   test('drops the = values an older supervisor ignored, so the restart runs what it applied and this release does not refuse it', () => {
     expect(supervisorRestartArgv(['jobs', 'supervisor', 'start', '--concurrency=4', '--pid-file=/tmp/sup-example.pid', '--job-isolation=process', '--queue', 'ingest', '--allow-shell-jobs=true'])).toEqual({
-      stop: ['gbrain', 'jobs', 'supervisor', 'stop', '--json'],
-      start: ['gbrain', 'jobs', 'supervisor', 'start', '--detach', '--job-isolation=process', '--queue', 'ingest', '--json'],
+      stop: ['tenxbrain', 'jobs', 'supervisor', 'stop', '--json'],
+      start: ['tenxbrain', 'jobs', 'supervisor', 'start', '--detach', '--job-isolation=process', '--queue', 'ingest', '--json'],
       pid_file: null,
     });
   });
@@ -158,10 +158,10 @@ describe('supervisorRestartArgv', () => {
   test('keeps the global flags and every = value the supervisor applied', () => {
     const argv = ['jobs', 'supervisor', 'start', '--brain=work', '--timeout=30s', '--queue', 'ingest', '--progress-interval=500'];
     expect(parseGlobalFlags([...argv]).cliOpts.brain).toBe('work');
-    expect(supervisorRestartArgv(argv).start).toEqual(['gbrain', 'jobs', 'supervisor', 'start', '--detach', '--brain=work', '--timeout=30s', '--queue', 'ingest', '--progress-interval=500', '--json']);
+    expect(supervisorRestartArgv(argv).start).toEqual(['tenxbrain', 'jobs', 'supervisor', 'start', '--detach', '--brain=work', '--timeout=30s', '--queue', 'ingest', '--progress-interval=500', '--json']);
     for (const flag of EQUALS_READERS['jobs supervisor'] ?? []) expect(supervisorRestartArgv(['jobs', 'supervisor', 'start', `${flag}=x`]).start).toContain(`${flag}=x`);
     expect(() => parseGlobalFlags(['jobs', 'supervisor', 'start', '--wait=abc'])).toThrow();
-    expect(supervisorRestartArgv(['jobs', 'supervisor', 'start', '--wait=abc', '--concurrency=4']).start).toEqual(['gbrain', 'jobs', 'supervisor', 'start', '--detach', '--wait=abc', '--concurrency=4', '--json']);
+    expect(supervisorRestartArgv(['jobs', 'supervisor', 'start', '--wait=abc', '--concurrency=4']).start).toEqual(['tenxbrain', 'jobs', 'supervisor', 'start', '--detach', '--wait=abc', '--concurrency=4', '--json']);
   });
 });
 
@@ -170,46 +170,46 @@ describe('collectHostProcesses', () => {
     heartbeats: async () => [], supervisor: () => null, workers: () => [], processTable: () => [], home: HOME, exclude: [], ...over,
   });
 
-  test('merges ps, heartbeats, the PID file and the worker registry by pid; the parent is the nearest gbrain process (through tini)', async () => {
+  test('merges ps, heartbeats, the PID file and the worker registry by pid; the parent is the nearest tenxbrain process (through tini)', async () => {
     const processes = await collectHostProcesses(sources({
       processTable: () => [
-        { pid: 10, ppid: SERVE_PID, command: 'gbrain serve --http', started_ms: 500, gbrain_home: HOME },
-        { pid: SERVE_PID, ppid: 1, command: '/bin/sh /home/alice-example/.gbrain/serve/gbrain-serve.sh', started_ms: 400, gbrain_home: HOME },
-        { pid: 20, ppid: 1, command: 'gbrain jobs supervisor start --queue ingest', started_ms: 600, gbrain_home: HOME },
-        { pid: 22, ppid: 20, command: '/usr/bin/tini -s -- /usr/local/bin/gbrain jobs work --queue ingest', started_ms: 650, gbrain_home: HOME },
-        { pid: 21, ppid: 22, command: '/usr/local/bin/gbrain jobs work --queue ingest', started_ms: 700, gbrain_home: HOME },
-        { pid: 30, ppid: 99, command: 'gbrain serve', started_ms: 800, gbrain_home: undefined },
+        { pid: 10, ppid: SERVE_PID, command: 'tenxbrain serve --http', started_ms: 500, tenxbrain_home: HOME },
+        { pid: SERVE_PID, ppid: 1, command: '/bin/sh /home/alice-example/.tenxbrain/serve/tenxbrain-serve.sh', started_ms: 400, tenxbrain_home: HOME },
+        { pid: 20, ppid: 1, command: 'tenxbrain jobs supervisor start --queue ingest', started_ms: 600, tenxbrain_home: HOME },
+        { pid: 22, ppid: 20, command: '/usr/bin/tini -s -- /usr/local/bin/tenxbrain jobs work --queue ingest', started_ms: 650, tenxbrain_home: HOME },
+        { pid: 21, ppid: 22, command: '/usr/local/bin/tenxbrain jobs work --queue ingest', started_ms: 700, tenxbrain_home: HOME },
+        { pid: 30, ppid: 99, command: 'tenxbrain serve', started_ms: 800, tenxbrain_home: undefined },
       ],
       heartbeats: async () => [{ pid: 10, kind: 'serve', version: OLD }, { pid: 40, kind: 'autopilot', version: NEW }, { pid: 50, kind: 'cli', version: NEW }],
       supervisor: () => ({ pid: 20, version: OLD }),
       workers: () => [{ pid: 21, version: OLD }],
-      install: command => command.startsWith('/usr/local/bin/gbrain') ? { root: '/usr/local/lib/gbrain', version: NEW } : { root: null, version: null },
+      install: command => command.startsWith('/usr/local/bin/tenxbrain') ? { root: '/usr/local/lib/tenxbrain', version: NEW } : { root: null, version: null },
     }));
     expect(processes).toEqual([
       { pid: 10, ppid: null, role: 'serve', version: OLD, started_ms: 500, ancestors: [SERVE_PID], args: ['serve', '--http'], install_version: null, install_root: null },
       { pid: 20, ppid: null, role: 'supervisor', version: OLD, started_ms: 600, ancestors: [], args: ['jobs', 'supervisor', 'start', '--queue', 'ingest'], install_version: null, install_root: null },
-      { pid: 21, ppid: 20, role: 'worker', version: OLD, started_ms: 700, ancestors: [22, 20], args: ['jobs', 'work', '--queue', 'ingest'], install_version: NEW, install_root: '/usr/local/lib/gbrain' },
+      { pid: 21, ppid: 20, role: 'worker', version: OLD, started_ms: 700, ancestors: [22, 20], args: ['jobs', 'work', '--queue', 'ingest'], install_version: NEW, install_root: '/usr/local/lib/tenxbrain' },
       { pid: 30, ppid: null, role: 'mcp', version: null, started_ms: 800, ancestors: [99], args: ['serve'], install_version: null, install_root: null, home_unread: true },
     ]);
   });
 
   test('an interpreter flag whose value the walk does not know is skipped: the entry is the next path (#8727 review)', async () => {
-    const serve = 'bun --dns-result-order ipv4first /workspace/gbrain/src/cli.ts serve --http';
-    expect(classifyGbrainCommand(serve)).toBe('serve');
-    expect(classifyGbrainCommand('bun --define X=1 /opt/gbrain/src/cli.ts serve')).toBe('mcp');
-    expect(classifyGbrainCommand('node --stack-size 4000 /home/alice-example/.bun/bin/gbrain jobs work')).toBe('worker');
-    expect(gbrainEntry('bun --dns-result-order ipv4first /workspace/acme-example/src/cli.ts serve', { packageName: () => 'acme-example' })).toBeNull();
-    expect(gbrainEntry('bun run gbrain serve')).toBeNull();
+    const serve = 'bun --dns-result-order ipv4first /workspace/tenxbrain/src/cli.ts serve --http';
+    expect(classifytenxbrainCommand(serve)).toBe('serve');
+    expect(classifytenxbrainCommand('bun --define X=1 /opt/tenxbrain/src/cli.ts serve')).toBe('mcp');
+    expect(classifytenxbrainCommand('node --stack-size 4000 /home/alice-example/.bun/bin/tenxbrain jobs work')).toBe('worker');
+    expect(tenxbrainEntry('bun --dns-result-order ipv4first /workspace/acme-example/src/cli.ts serve', { packageName: () => 'acme-example' })).toBeNull();
+    expect(tenxbrainEntry('bun run tenxbrain serve')).toBeNull();
     const processes = await collectHostProcesses(sources({
-      processTable: () => [{ pid: 61, ppid: 1, command: serve, started_ms: 500, gbrain_home: HOME }],
+      processTable: () => [{ pid: 61, ppid: 1, command: serve, started_ms: 500, tenxbrain_home: HOME }],
       heartbeats: async () => [{ pid: 61, kind: 'serve', version: OLD }],
     }));
     expect(processes).toEqual([{ pid: 61, ppid: null, role: 'serve', version: OLD, started_ms: 500, ancestors: [], args: ['serve', '--http'], install_version: null, install_root: null }]);
   });
 
-  test('a record whose pid the process table does not list as gbrain is stale and dropped (a dead or reused pid is never signalled)', async () => {
+  test('a record whose pid the process table does not list as tenxbrain is stale and dropped (a dead or reused pid is never signalled)', async () => {
     const processes = await collectHostProcesses(sources({
-      processTable: () => [{ pid: 77, ppid: 1, command: 'sleep 600', started_ms: 500, gbrain_home: HOME }],
+      processTable: () => [{ pid: 77, ppid: 1, command: 'sleep 600', started_ms: 500, tenxbrain_home: HOME }],
       heartbeats: async () => [{ pid: 77, kind: 'mcp', version: OLD }, { pid: 78, kind: 'serve', version: OLD }],
       workers: () => [{ pid: 79, version: OLD }],
     }));
@@ -227,9 +227,9 @@ describe('collectHostProcesses', () => {
   test('skips another brain home and the upgrade process itself', async () => {
     const processes = await collectHostProcesses(sources({
       processTable: () => [
-        { pid: 10, ppid: 1, command: 'gbrain serve --http', started_ms: 500, gbrain_home: '/home/bob-example' },
-        { pid: 11, ppid: 1, command: 'gbrain serve --http', started_ms: 500, gbrain_home: `${HOME}/` },
-        { pid: 12, ppid: 1, command: 'gbrain jobs work', started_ms: 500, gbrain_home: HOME },
+        { pid: 10, ppid: 1, command: 'tenxbrain serve --http', started_ms: 500, tenxbrain_home: '/home/bob-example' },
+        { pid: 11, ppid: 1, command: 'tenxbrain serve --http', started_ms: 500, tenxbrain_home: `${HOME}/` },
+        { pid: 12, ppid: 1, command: 'tenxbrain jobs work', started_ms: 500, tenxbrain_home: HOME },
       ],
       exclude: [12],
     }));
@@ -282,10 +282,10 @@ describe('planRestart', () => {
       ctx({ serveService: null, autopilotService: null }));
     expect(plan.steps).toEqual([]);
     expect(plan.manual.map(m => [m.role, m.argv])).toEqual([
-      ['serve', ['kill', '10']], ['worker', ['kill', '21']], ['autopilot', ['gbrain', 'autopilot', '--install']], ['sync', ['gbrain', 'sync', 'status', '--json']], ['supervisor', ['kill', '20']],
+      ['serve', ['kill', '10']], ['worker', ['kill', '21']], ['autopilot', ['tenxbrain', 'autopilot', '--install']], ['sync', ['tenxbrain', 'sync', 'status', '--json']], ['supervisor', ['kill', '20']],
     ]);
     expect(plan.manual[0]!.instruction).toContain('was not started by the installed serve service');
-    expect(plan.manual[1]!.instruction).toContain('gbrain jobs supervisor start --detach');
+    expect(plan.manual[1]!.instruction).toContain('tenxbrain jobs supervisor start --detach');
     expect(plan.manual[3]!.instruction).toContain('let it finish');
     expect(plan.manual[4]!.instruction).toContain('not restarted with defaults');
   });
@@ -301,16 +301,16 @@ describe('planRestart', () => {
 
 describe('restartRefusal', () => {
   test('MCP-only refusals ask the user to rerun with --stop-mcp; others tell the user the first manual step; exit 3', () => {
-    const mcp = restartRefusal(planRestart([proc(50, 'mcp')], ctx()), ['gbrain', 'upgrade', '--channel', 'stable'], false)!;
+    const mcp = restartRefusal(planRestart([proc(50, 'mcp')], ctx()), ['tenxbrain', 'upgrade', '--channel', 'stable'], false)!;
     expect(mcp.code).toBe('restart_refused');
     expect(exitCodeForCode(mcp.code)).toBe(3);
     expect(mcp.message).toContain('nothing was installed');
-    expect(mcp.fix).toMatchObject({ ask_user: true, actor: 'agent', argv: ['gbrain', 'upgrade', '--channel', 'stable', '--stop-mcp'] });
+    expect(mcp.fix).toMatchObject({ ask_user: true, actor: 'agent', argv: ['tenxbrain', 'upgrade', '--channel', 'stable', '--stop-mcp'] });
     expect(mcp.fix?.user_message).toContain('pid 50');
-    const serve = restartRefusal(planRestart([proc(50, 'mcp'), proc(10, 'serve')], ctx({ serveService: null })), ['gbrain', 'upgrade', '--restart-only'], true)!;
+    const serve = restartRefusal(planRestart([proc(50, 'mcp'), proc(10, 'serve')], ctx({ serveService: null })), ['tenxbrain', 'upgrade', '--restart-only'], true)!;
     expect(serve.message).not.toContain('nothing was installed');
     expect(serve.fix).toMatchObject({ actor: 'user', argv: ['kill', '10'] });
-    expect(restartRefusal(planRestart([proc(10, 'serve')], ctx()), ['gbrain', 'upgrade'], false)).toBeNull();
+    expect(restartRefusal(planRestart([proc(10, 'serve')], ctx()), ['tenxbrain', 'upgrade'], false)).toBeNull();
   });
 });
 
@@ -339,7 +339,7 @@ describe('runRestartSteps', () => {
     const { calls, exec } = executor({ supervisorPid: file => { files.push(file); return 77; } });
     const custom = planRestart([proc(20, 'supervisor', OLD, { args: ['jobs', 'supervisor', '--pid-file', '/tmp/sup-example.pid'] })], ctx());
     const results = await runRestartSteps(custom, exec);
-    expect(calls).toEqual(['gbrain jobs supervisor stop --pid-file /tmp/sup-example.pid --json']);
+    expect(calls).toEqual(['tenxbrain jobs supervisor stop --pid-file /tmp/sup-example.pid --json']);
     expect(files).toEqual(['/tmp/sup-example.pid']);
     expect(results[0]!.detail).toContain('started pid 77');
   });
@@ -375,7 +375,7 @@ describe('restartProblems and verifyRestart', () => {
       `serve pid 10 (v${OLD}) is still running after the restart.`,
       `mcp pid 130 (v${OLD}) runs a build other than v${NEW}.`,
       'autopilot pid 140 (build not recorded) reports no build and started before the restart.',
-      'serve did not come back after `systemctl --user restart gbrain-serve.service`.',
+      'serve did not come back after `systemctl --user restart tenxbrain-serve.service`.',
       'supervisor did not come back after the supervisor restart.',
     ]);
   });
@@ -398,7 +398,7 @@ describe('restartProblems and verifyRestart', () => {
     const warm = (state: WarmSocketState) => restartProblems(plan, after, 4_000, { before: accepted, after: state });
     expect(warm({ state: 'refused', reason: 'identity_mismatch', mismatch: 'version' })).toEqual(['The warm CLI socket refused this build (identity_mismatch: version).']);
     expect(warm({ state: 'refused', reason: 'malformed_request' })).toEqual(['The warm CLI socket refused this build (malformed_request).']);
-    expect(warm({ state: 'refused', reason: 'identity_mismatch', mismatch: 'env GBRAIN_MODEL' })).toEqual([]);
+    expect(warm({ state: 'refused', reason: 'identity_mismatch', mismatch: 'env TENX_MODEL' })).toEqual([]);
     expect(warm(absent)).toEqual(['The warm CLI socket serve had before the restart is gone.']);
     expect(restartProblems(plan, after, 4_000, { before: absent, after: absent })).toEqual([]);
   });
@@ -420,24 +420,24 @@ describe('restartProblems and verifyRestart', () => {
 });
 
 describe('another install on the host (GBRA-175 production finding: serve ran from a separate pinned Bun global copy)', () => {
-  const OWN = '/home/alice-example/.bun/install/global/node_modules/gbrain';
-  const COPY = '/opt/gbrain-example/install/global/node_modules/gbrain';
-  const CLONE = '/srv/gbrain-clone-example';
+  const OWN = '/home/alice-example/.bun/install/global/node_modules/tenxbrain';
+  const COPY = '/opt/tenxbrain-example/install/global/node_modules/tenxbrain';
+  const CLONE = '/srv/tenxbrain-clone-example';
   const fromCopy = (pid: number, role: HostProcess['role'], root: string, holds: string | null, over: Partial<HostProcess> = {}) =>
     proc(pid, role, OLD, { install_root: root, install_version: holds, ...over });
 
   test('bunGlobalCopyOf names the BUN_INSTALL a Bun global package directory belongs to', () => {
-    expect(bunGlobalCopyOf(COPY)).toEqual({ bun_install: '/opt/gbrain-example' });
+    expect(bunGlobalCopyOf(COPY)).toEqual({ bun_install: '/opt/tenxbrain-example' });
     expect(bunGlobalCopyOf(OWN)).toEqual({ bun_install: '/home/alice-example/.bun' });
     expect(bunGlobalCopyOf(CLONE)).toBeNull();
-    expect(bunGlobalCopyOf('/srv/app-example/node_modules/gbrain')).toBeNull();
+    expect(bunGlobalCopyOf('/srv/app-example/node_modules/tenxbrain')).toBeNull();
   });
 
   test('a stale process from a separate Bun global copy replaces that copy (remove, then add the tag) before its restart', () => {
     const plan = planRestart([fromCopy(10, 'serve', COPY, OLD), fromCopy(11, 'mcp', COPY, OLD), proc(20, 'supervisor', OLD, { install_root: OWN, install_version: NEW })],
       ctx({ ownInstallRoot: OWN, stopMcp: true }));
     expect(plan.manual).toEqual([]);
-    expect(plan.steps[0]).toEqual({ kind: 'replace_copy', root: COPY, bun_install: '/opt/gbrain-example', from: OLD, to: NEW, pids: [10, 11] });
+    expect(plan.steps[0]).toEqual({ kind: 'replace_copy', root: COPY, bun_install: '/opt/tenxbrain-example', from: OLD, to: NEW, pids: [10, 11] });
     expect(plan.steps.slice(1).map(s => s.kind)).toEqual(['service', 'supervisor', 'stop']);
   });
 
@@ -446,7 +446,7 @@ describe('another install on the host (GBRA-175 production finding: serve ran fr
     expect(plan.steps).toEqual([]);
     expect(plan.manual[0]!.argv).toEqual(['git', '-C', CLONE, 'fetch', '--tags', 'origin']);
     expect(plan.manual[0]!.instruction).toContain(`git -C ${CLONE} checkout v${NEW}`);
-    expect(restartRefusal(plan, ['gbrain', 'upgrade'], false)?.code).toBe('restart_refused');
+    expect(restartRefusal(plan, ['tenxbrain', 'upgrade'], false)?.code).toBe('restart_refused');
     expect(planRestart([fromCopy(10, 'serve', OWN, OLD)], ctx({ ownInstallRoot: OWN })).manual).toEqual([]);
   });
 
@@ -463,15 +463,15 @@ describe('another install on the host (GBRA-175 production finding: serve ran fr
     const ok = run(null);
     expect((await runRestartSteps(plan, ok.exec))[0]).toMatchObject({ ok: true });
     expect(ok.calls.slice(0, 3)).toEqual([
-      `git ls-remote --exit-code --tags https://github.com/garrytan/gbrain refs/tags/v${NEW}`,
-      'BUN_INSTALL=/opt/gbrain-example bun remove -g gbrain',
-      `BUN_INSTALL=/opt/gbrain-example bun add -g github:garrytan/gbrain#v${NEW}`,
+      `git ls-remote --exit-code --tags https://github.com/garrytan/tenxbrain refs/tags/v${NEW}`,
+      'BUN_INSTALL=/opt/tenxbrain-example bun remove -g tenxbrain',
+      `BUN_INSTALL=/opt/tenxbrain-example bun add -g github:garrytan/tenxbrain#v${NEW}`,
     ]);
     const bad = run(`#v${NEW}`);
     const [result] = await runRestartSteps(plan, bad.exec);
     expect(result).toMatchObject({ ok: false });
     expect(result!.detail).toContain(`restored v${OLD}`);
-    expect(bad.calls[3]).toBe(`BUN_INSTALL=/opt/gbrain-example bun add -g github:garrytan/gbrain#v${OLD}`);
+    expect(bad.calls[3]).toBe(`BUN_INSTALL=/opt/tenxbrain-example bun add -g github:garrytan/tenxbrain#v${OLD}`);
     const untagged = run('ls-remote');
     expect((await runRestartSteps(plan, untagged.exec))[0]!.detail).toContain('has no release tag');
     expect(untagged.calls.some(c => c.includes('bun remove'))).toBe(false);
@@ -483,11 +483,11 @@ describe('another install on the host (GBRA-175 production finding: serve ran fr
     expect(mismatchedBuilds(plan, [back])).toEqual([back]);
     const [problem] = restartProblems(plan, [back], 4_000, { before: { state: 'absent' }, after: { state: 'absent' } });
     expect(problem).toContain(`serve pid 110 (v${OLD}) runs a build other than v${NEW}; it runs from ${COPY}, which holds v${OLD}`);
-    expect(problem).toContain(`BUN_INSTALL=/opt/gbrain-example bun remove -g gbrain && BUN_INSTALL=/opt/gbrain-example bun add -g github:garrytan/gbrain#v${NEW}`);
+    expect(problem).toContain(`BUN_INSTALL=/opt/tenxbrain-example bun remove -g tenxbrain && BUN_INSTALL=/opt/tenxbrain-example bun add -g github:garrytan/tenxbrain#v${NEW}`);
     const fix = mismatchFix(back, NEW);
-    expect(fix).toMatchObject({ ask_user: true, actor: 'user', argv: ['env', 'BUN_INSTALL=/opt/gbrain-example', 'bun', 'remove', '-g', 'gbrain'] });
-    expect(fix.then?.argv).toEqual(['env', 'BUN_INSTALL=/opt/gbrain-example', 'bun', 'add', '-g', `github:garrytan/gbrain#v${NEW}`]);
-    expect(fix.then?.then?.argv).toEqual(['gbrain', 'upgrade', '--restart-only']);
+    expect(fix).toMatchObject({ ask_user: true, actor: 'user', argv: ['env', 'BUN_INSTALL=/opt/tenxbrain-example', 'bun', 'remove', '-g', 'tenxbrain'] });
+    expect(fix.then?.argv).toEqual(['env', 'BUN_INSTALL=/opt/tenxbrain-example', 'bun', 'add', '-g', `github:garrytan/tenxbrain#v${NEW}`]);
+    expect(fix.then?.then?.argv).toEqual(['tenxbrain', 'upgrade', '--restart-only']);
     expect(fix.user_message).toContain(COPY);
     const reportsNone = fromCopy(111, 'serve', COPY, OLD, { version: null, started_ms: 5_000 });
     expect(mismatchedBuilds(plan, [reportsNone])).toEqual([reportsNone]);
@@ -497,7 +497,7 @@ describe('another install on the host (GBRA-175 production finding: serve ran fr
 
 describe('--dry-run never installs (#2185)', () => {
   test('without --restart-only the restart handler leaves --dry-run to the channel preview, which installs nothing (GBRA-224; upgrade-stable-channel.test.ts runs it)', async () => {
-    const opts = { stopMcp: false, json: false, rerunArgv: ['gbrain', 'upgrade'] };
+    const opts = { stopMcp: false, json: false, rerunArgv: ['tenxbrain', 'upgrade'] };
     const writes: string[] = [];
     const write = process.stderr.write;
     process.stderr.write = ((chunk: string) => { writes.push(String(chunk)); return true; }) as typeof process.stderr.write;

@@ -1,7 +1,7 @@
 # keyword: keyword search, keyword paging and title trigrams
 
-Code: `rust/crates/gbrain-store/src/keyword.rs` and its `keyword/` modules, the napi methods in
-`rust/crates/gbrain-napi/src/families/keyword.rs` and the members in
+Code: `rust/crates/10xbrain-store/src/keyword.rs` and its `keyword/` modules, the napi methods in
+`rust/crates/10xbrain-napi/src/families/keyword.rs` and the members in
 `src/core/rust-engine/store-members/keyword.ts`. The references are `src/core/engine-sql/pages.ts`
 (`findByTitleFuzzy`), `src/core/search/keyword-statement.ts` with `src/core/engine-sql/keyword-pages.ts`
 (`searchKeyword`, `countKeywordPages`, `searchKeywordPages`), `src/core/search/title-statement.ts` with
@@ -103,13 +103,13 @@ not hold: the first open of this build that can write holds it when any source i
 read guard is on.
 
 Any global mark (`unguarded`, `row_security` or a name this build does not know), or a seeded store without the
-`M owner_only_mirror` record, closes lineage for every read, as SQL's `gbrain_owner_only_read_mode()` returns `closed`
+`M owner_only_mirror` record, closes lineage for every read, as SQL's `10xbrain_owner_only_read_mode()` returns `closed`
 for any `'*'` mark: every concept and question, and every page, fact, take or timeline row with a recorded derivation
 input, counts as owner-only lineage, whatever its provenance or its inputs. The shadow follower's `shadow_closure` mark
 (`seed.md`) is one of these marks and hides more: while it is stored, a non-owner function-form read shows no page, fact,
 take or timeline entry at all, with or without a derivation input. The closure
 is for reads only: a delete decides its marks by the strict lineage, which ignores global marks as SQL's
-`gbrain_owner_only_lineage_strict` does, so a global mark never writes a permanent page mark. The
+`10xbrain_owner_only_lineage_strict` does, so a global mark never writes a permanent page mark. The
 store has no database logins and no row-level security, so no login reads lineage closed (`closedLogins`) or cannot
 add marks (`deniedLogins`), and its marks need no held flag a data copy could drop (`unflagged` is false). `role` is
 `postgres`, the role PGLite reports, which only the fix line of a missing trigger prints.
@@ -229,7 +229,7 @@ on every step kept the set sparse and wrote about 190 pages per save. A crash or
 the write.
 
 The postings serve a read when the state in its snapshot is complete and of `INDEX_VERSION`, and
-`GBRAIN_RUST_KEYWORD_SCAN=1` is not set. A member reads the postings of every lexeme of its match, rank and phrase
+`TENX_RUST_KEYWORD_SCAN=1` is not set. A member reads the postings of every lexeme of its match, rank and phrase
 queries, takes the candidates from the match query's tree (an AND or phrase intersects its bounded sides, an OR unions
 two bounded sides; a NOT, a stop word or an OR with an unbounded side has no bound and the member scans), and gives
 each candidate a sparse vector of those lexemes. `ts_matches`, `ts_rank` and `ts_rank_cd` read only the query's
@@ -261,7 +261,7 @@ current and a page ahead is rebuilt by its batch. Dropping the `Store` stops the
 | `keyword_index_verify(max_pages)` | rebuilds the expected records of the first `max_pages` pages (all when `None`) and counts the `missing` and `changed` ones; `orphan` counts stored records no page's rebuild has, only after a walk of every page |
 | `keyword_index_rebuild()` | deletes every `R` record and writes an incomplete state in one transaction, then starts the build |
 
-The binding and `gbrain doctor` do not expose `verify` or `rebuild` yet.
+The binding and `10xbrain doctor` do not expose `verify` or `rebuild` yet.
 
 `Store::open_dir_read_only(dir)` opens an existing brain only to read, for checks such as `keyword_index_verify`
 that must not change the store they check. It opens the record file through redb's read-only database
@@ -275,11 +275,11 @@ across a keyword search and `keyword_index_verify`) and the format-1 case in `te
 
 ### Scale
 
-Measured with `keyword_scale` (`crates/gbrain-store/examples/keyword_scale.rs`) on the bake-off corpus at 50,000
+Measured with `keyword_scale` (`crates/10xbrain-store/examples/keyword_scale.rs`) on the bake-off corpus at 50,000
 pages and 200,000 chunks (`rust/bench/corpus/dbpedia.py --chunks 200000`; where the text comes from and its licence
 are in `rust/bench/corpus/PROVENANCE.md`). A release build, the store opened with `Store::open_dir`, one fresh
 process per member, 30 queries per member (35 for `fuzzy`), every query measured, pass 2 of 2. With 30 queries the
-p99 is the slowest query. "Scan" is the same member with the index forced off (`GBRAIN_RUST_KEYWORD_SCAN=1`).
+p99 is the slowest query. "Scan" is the same member with the index forced off (`TENX_RUST_KEYWORD_SCAN=1`).
 
 | Member | p50 ms, index (scan) | p99 ms, index (scan) | Peak RSS MiB, index (scan) |
 |---|---|---|---|
@@ -414,7 +414,7 @@ activation sentinel `…0153`), it has no `quarantine` or `pinned_question` fron
 the page's segment generation and passes `detail: 'low'` (`chunk_source = 'compiled_truth'`), `language` and
 `symbolKind` (the chunk metadata). The paging members also keep only `modality = 'text'` chunks.
 
-The TS member resolves every default before the call: `resolveHardExcludes` (with `GBRAIN_SEARCH_EXCLUDE`), the boost
+The TS member resolves every default before the call: `resolveHardExcludes` (with `TENX_SEARCH_EXCLUDE`), the boost
 arms of `buildSourceFactorCase` (none for `detail: 'high'`, else the valid prefixes longest first), the slug handles
 (`slugHandles(query, true)`), `collapseWebsearchDashRuns` for the chunk query, `clampSearchLimit` with its warning,
 and the `where` containment forms (the value, plus the number or boolean a string spells).
@@ -422,7 +422,7 @@ and the `where` containment forms (the value, plus the number or boolean a strin
 ## Scores
 
 A chunk's vector is `setweight(doc_comment, A) || setweight(symbol_name_qualified, A) || setweight(chunk_text, B)`,
-each through `gbrain_fts_input`. The score is the `double precision` product, left to right, of the f32 `ts_rank`, the
+each through `10xbrain_fts_input`. The score is the `double precision` product, left to right, of the f32 `ts_rank`, the
 phrase factor (2 when `keywordPhrase` and the `phraseto_tsquery` matches) and the source factor (1 for an
 auto-extracted unverified page). A handle page (its slug basename is a handle) scores `(1 + rank × phrase) × factor`
 and matches even without a text match. Pages take their best chunk (highest score, then the lower chunk id) and sort by
@@ -545,7 +545,7 @@ The page vector is not stored; `keyword/titles.rs` rebuilds the one PGLite last 
 ## Follow-ups
 
 - `keyword-lexeme-index`: done. The store keeps a persisted positional lexeme index (above) and the members read it
-  once it is complete; a member scans only while the index is incomplete, when `GBRAIN_RUST_KEYWORD_SCAN=1` is set,
+  once it is complete; a member scans only while the index is incomplete, when `TENX_RUST_KEYWORD_SCAN=1` is set,
   for a query with no candidate bound (a NOT-only query), or for the CJK substring members, which match chunk text and which the lexeme index cannot narrow (`keyword/cjk.rs`). A scan, and a cold vector cache after a start or after the
   text outgrows the 64 MiB cache, still rebuilds every vector it reads.
 - `fuzzy-title-unscoped-deleted`: the SQL unscoped arm returns soft-deleted pages.

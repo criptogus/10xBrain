@@ -32,8 +32,8 @@ import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const ON = { GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' };
-const OFF = { GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined };
+const ON = { TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' };
+const OFF = { TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined };
 
 async function page(engine: BrainEngine, sourceId: string, slug: string, type: string, body = 'A page.') {
   await engine.putPage(slug, { type, title: slug.split('/').pop()!, compiled_truth: body, frontmatter: {} }, { sourceId });

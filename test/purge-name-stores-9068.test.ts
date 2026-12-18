@@ -34,7 +34,7 @@ import { beliefBrain, beliefPage, openFileBeliefBrain, withFileBeliefBrain } fro
 import { withEnv } from './helpers/with-env.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-names-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-names-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const OTHER = 'companies/acme-example';
@@ -80,7 +80,7 @@ async function otherUntouched(engine: BrainEngine) {
   expect(await engine.executeRaw(`SELECT 1 FROM mention_gazetteer_entries WHERE source_id = 'default' AND target_slug = $1`, [OTHER])).toHaveLength(1);
 }
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const backends = testBackends();
   if (backends.includes('pglite')) { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite); }
   if (backends.includes('postgres')) {
@@ -99,7 +99,7 @@ describe('#9068 a page purge removes the slug and name from the volunteer log an
     for (const table of ['context_volunteer_events', 'mention_gazetteer_entries']) expect(DELETION_INVENTORY_BY_TABLE.get(table)?.class).toBe('swept');
   });
 
-  test('delete_page purge:true scrubs the source\'s rows and the receipt checks both stores', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('delete_page purge:true scrubs the source\'s rows and the receipt checks both stores', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/alice-example', name = 'Alice Example';
       await seed(engine, slug, name);
@@ -114,7 +114,7 @@ describe('#9068 a page purge removes the slug and name from the volunteer log an
     }
   }), 120_000);
 
-  test('the expired-tombstone purge scrubs the same rows', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the expired-tombstone purge scrubs the same rows', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/bob-sample', name = 'Bob Sample';
       await seed(engine, slug, name);
@@ -127,15 +127,15 @@ describe('#9068 a page purge removes the slug and name from the volunteer log an
     }
   }), 120_000);
 
-  test('a fact purge reports a name row that holds the claim instead of calling the sweep incomplete', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a fact purge reports a name row that holds the claim instead of calling the sweep incomplete', () => withEnv({ TENX_HOME: home }, async () => {
     const claim = 'Door code is 4417';
     for (const engine of engines) {
       const slug = 'people/carol-example';
-      await importFromContent(engine, slug, `---\ntitle: Carol Example\ntype: person\n---\n# Carol Example\n\n## Facts\n\n<!--- gbrain:facts:begin -->
+      await importFromContent(engine, slug, `---\ntitle: Carol Example\ntype: person\n---\n# Carol Example\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->\n`, { noEmbed: true, sourceId: 'default' });
+<!--- tenxbrain:facts:end -->\n`, { noEmbed: true, sourceId: 'default' });
       await runExtractFacts(engine, { slugs: [slug] });
       const [fact] = await engine.executeRaw<{ id: number }>('SELECT id FROM facts WHERE fact = $1 AND entity_slug = $2', [claim, slug]);
       await importFromContent(engine, 'notes/door-code-example', `---\ntitle: Door code example\ntype: note\n---\n# Door code example\n\nBody text.\n`, { noEmbed: true, sourceId: 'default' });
@@ -175,7 +175,7 @@ pgliteTest('#9068 a restore that replays a page purge scrubs the same rows from 
     await nameRows(b.engine, src, slug, name);
     await nameRows(b.engine, src, OTHER, OTHER_NAME);
   });
-  const archive = join(fb.home, 'archive.gbrain-backup');
+  const archive = join(fb.home, 'archive.tenxbrain-backup');
   await createPgliteBackup({ root: fb.home, output: archive });
   await fb.open(async b => {
     const snapshot = await b.engine.readPageSnapshot(slug, { sourceId: src });
@@ -184,7 +184,7 @@ pgliteTest('#9068 a restore that replays a page purge scrubs the same rows from 
   const into = join(fb.home, 'restored');
   const result = await restorePgliteBackup({ archive, into });
   expect(result.purge_replay.replays.map(x => x.scope)).toEqual(['page']);
-  const { brain, close } = await openFileBeliefBrain(join(into, '.gbrain', 'brain.pglite'), src, join(into, 'content'));
+  const { brain, close } = await openFileBeliefBrain(join(into, '.tenxbrain', 'brain.pglite'), src, join(into, 'content'));
   try {
     expect(await residue(brain.engine, slug, name)).toEqual({ context_volunteer_events: [], mention_gazetteer_entries: [] });
     expect(await brain.engine.executeRaw('SELECT 1 FROM mention_gazetteer_entries WHERE source_id = $1 AND target_slug = $2', [src, OTHER])).toHaveLength(1);

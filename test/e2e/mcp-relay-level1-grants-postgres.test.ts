@@ -2,7 +2,7 @@
  * Real Postgres 16 E2E for M1B PR 1/2: Scoped Access (/admin/grants + /mcp),
  * l1_ secret-scan/sanitize, tamper-evident audit integrity, and cookie CSRF.
  *
- * Run: DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1 \
+ * Run: DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1 \
  *        bun test test/e2e/mcp-relay-level1-grants-postgres.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -34,7 +34,7 @@ import {
 import { containsRelayL1Token } from '../../src/mcp/relay-store-schema.ts';
 import { generateOpaqueId128 } from '../../src/mcp/scope-middleware.ts';
 
-const L1_PREFIX = 'gbrain_l1_';
+const L1_PREFIX = 'tenxbrain_l1_';
 const skip = !hasDatabase();
 const describeE2E = skip ? describe.skip : describe;
 
@@ -52,7 +52,7 @@ describeE2E('M1B PR 1/2 Scoped Access, l1_ Secret-Scan, Audit Integrity & CSRF o
 
   beforeAll(async () => {
     engine = await setupDB();
-    tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-pr1-pg16-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-pr1-pg16-'));
     auditDbPath = join(tmpDir, 'audit.sqlite');
     auditSink = createRelayAuditSink({
       writer: createSqliteAuditWriter(auditDbPath),
@@ -128,7 +128,7 @@ describeE2E('M1B PR 1/2 Scoped Access, l1_ Secret-Scan, Audit Integrity & CSRF o
   });
 
   test('proves scoped grants, /mcp reads & revocation, and all 6 PR 1/2 blockers (B1a, B1b, B2, B3, B4, B5) on Postgres 16', async () => {
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       const ns = generateOpaqueId128();
       const runId = 'run-pg16-pr1-001';
       const adminHeaders = { Authorization: `Bearer ${relayAdminToken}`, 'Content-Type': 'application/json' };
@@ -145,7 +145,7 @@ describeE2E('M1B PR 1/2 Scoped Access, l1_ Secret-Scan, Audit Integrity & CSRF o
         body: JSON.stringify({ namespace_id: ns, agent_id: 'w-arch', allowed_source_ids: ['pg-synth-archived'] }),
       })).status).toBe(403);
 
-      // GBRAIN_ADMIN_TOKEN rejected on /mcp
+      // TENX_ADMIN_TOKEN rejected on /mcp
       const adminOnMcp = await fetch(`${base}/mcp`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${relayAdminToken}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
@@ -176,8 +176,8 @@ describeE2E('M1B PR 1/2 Scoped Access, l1_ Secret-Scan, Audit Integrity & CSRF o
         const w = await gRes.json() as { token: string; grant: { grant_id: string } };
         issued.push(w);
 
-        // B1b: real minted gbrain_l1_ token is detected by both scanText and relayV2Sanitize
-        expect(scanText(w.token).map(f => f.pattern)).toEqual(['gbrain_token']);
+        // B1b: real minted tenxbrain_l1_ token is detected by both scanText and relayV2Sanitize
+        expect(scanText(w.token).map(f => f.pattern)).toEqual(['tenxbrain_token']);
         expect(relayV2Sanitize({ note: w.token }, { detectOnly: true }).ok).toBe(false);
 
         const mcpOk = await fetch(`${base}/mcp`, {
@@ -199,7 +199,7 @@ describeE2E('M1B PR 1/2 Scoped Access, l1_ Secret-Scan, Audit Integrity & CSRF o
       expect(privText).not.toContain('PRIVATE PG SECRET');
       expect(privText).toContain('DENIED');
 
-      // B1a: depth-34 nested real gbrain_l1_ token blocked fail-closed
+      // B1a: depth-34 nested real tenxbrain_l1_ token blocked fail-closed
       let deep: unknown = issued[0]!.token;
       for (let i = 0; i < 34; i++) deep = { n: deep };
       expect(containsRelayL1Token(deep)).toBe(true);
@@ -289,8 +289,8 @@ describeE2E('M1B PR 1/2 Scoped Access, l1_ Secret-Scan, Audit Integrity & CSRF o
       await auditSink.flush();
       const runRows = readSqliteAuditRecords(auditDbPath, { runId });
       expect(verifyAuditReceiptChain(runRows, { hmacSecret: hmacKey }).ok).toBe(true);
-      expect(runRows.some(r => r.gbrain_source_id === 'pg-synth-botany')).toBe(true);
-      expect(runRows.some(r => r.gbrain_source_id === 'pg-synth-rail')).toBe(true);
+      expect(runRows.some(r => r.tenxbrain_source_id === 'pg-synth-botany')).toBe(true);
+      expect(runRows.some(r => r.tenxbrain_source_id === 'pg-synth-rail')).toBe(true);
 
       const allRows = readSqliteAuditRecords(auditDbPath);
       const dump = JSON.stringify(allRows);

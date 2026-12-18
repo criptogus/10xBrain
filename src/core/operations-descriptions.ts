@@ -39,7 +39,7 @@ export const GET_RECENT_TRANSCRIPTS_DESCRIPTION =
   "'what have I been thinking about', or anything personal/emotional. Raw " +
   "transcripts are the canonical source for the user's own state — polished pages " +
   "summarize and flatten. Local-only: rejects remote (MCP/HTTP) callers with a " +
-  "clear permission_denied; call via the gbrain CLI.";
+  "clear permission_denied; call via the tenxbrain CLI.";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Redirect hints appended to existing op descriptions
@@ -55,8 +55,8 @@ const ALL_CALLABLE: CallableToolPredicate = () => true;
 export function buildQueryDescription(c: CallableToolPredicate = ALL_CALLABLE): string {
   const personal = ['get_recent_salience', 'find_anomalies'].filter(c);
   const personalClause = personal.length
-    ? ' Personal: ' + personal.join(', ') + '; transcripts: `gbrain transcripts recent`.'
-    : ' Transcripts: `gbrain transcripts recent`.';
+    ? ' Personal: ' + personal.join(', ') + '; transcripts: `tenxbrain transcripts recent`.'
+    : ' Transcripts: `tenxbrain transcripts recent`.';
   return (
     'Hybrid search for concept/landscape questions and people/companies/projects by topic; adds fact rows. expand: one LLM call (expansion recovers synonyms; rarely helps). Still top-K; return_unit: sections or conversations.' +
     (c('list_pages') ? ' Lists: list_pages.' : '') +
@@ -92,7 +92,7 @@ export const SEARCH_MATCH_DESCRIPTION = 'keyword: every match, paged.';
 
 export const FIND_CONTRADICTIONS_DESCRIPTION =
   "Return suspected-contradiction findings from the most recent " +
-  "`gbrain eval suspected-contradictions` probe run, optionally filtered by slug " +
+  "`tenxbrain eval suspected-contradictions` probe run, optionally filtered by slug " +
   "and/or severity. Use this when the user asks 'what's inconsistent in my " +
   "brain', 'show me contradictions about Acme', 'high-severity issues only', or " +
   "wants to act on the probe's findings without re-running it. Returns " +
@@ -100,7 +100,7 @@ export const FIND_CONTRADICTIONS_DESCRIPTION =
   "Remote, source-scoped or min_trust callers get only findings whose two sides they can read now " +
   "(each side re-read live, with source_id, trust_tier and origin) and total_visible instead of the run total. " +
   "Reads the stored run without triggering a new probe; users run " +
-  "`gbrain eval suspected-contradictions` for that.";
+  "`tenxbrain eval suspected-contradictions` for that.";
 
 export const FIND_TRAJECTORY_DESCRIPTION =
   "Return the chronological claim trajectory for an entity (typed " +
@@ -117,7 +117,7 @@ export const FIND_TRAJECTORY_DESCRIPTION =
   "Drift score 0 = stable narrative, " +
   "1 = every consecutive claim is unrelated; null when fewer than 3 typed points " +
   "exist. Visibility-filtered for remote callers (world-only); source-scoped by " +
-  "the caller's OAuth source binding. Pair with `gbrain founder scorecard <slug>` " +
+  "the caller's OAuth source binding. Pair with `tenxbrain founder scorecard <slug>` " +
   "for an aggregated rollup of the same data.";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -172,7 +172,7 @@ export const CODE_REFS_DESCRIPTION =
 // fat-markdown skills, published so a thin MCP client (Codex desktop, Claude
 // Code, Perplexity) can discover and FOLLOW them. Skills are prose instruction
 // sets, not executable code — "using" one = fetching its prose and then calling
-// the gbrain MCP tools the same server already exposes. The instructional
+// the tenxbrain MCP tools the same server already exposes. The instructional
 // envelope below is the load-bearing UX: it tells the pulling agent what these
 // are and the use protocol. Pinned by test/operations-descriptions.test.ts.
 // ──────────────────────────────────────────────────────────────────────────────
@@ -261,7 +261,7 @@ const DYNAMIC_TOOL_DESCRIPTIONS: Readonly<Record<string, (c: CallableToolPredica
     if (c('edit_page')) peers.push('Edits: edit_page');
     if (c('append_page')) peers.push(peers.length ? 'appends: append_page' : 'Appends: append_page');
     if (c('put_pages')) peers.push('>3: put_pages');
-    return head + ' Keep a request_id UUID; retry with identical arguments. Remote callers: existing-page [[links]] become mentions; typed links are skipped (stdio `gbrain serve` sweeps later, `gbrain serve --http` does not self-sweep).' + (peers.length ? ' ' + peers.join('; ') + '.' : '');
+    return head + ' Keep a request_id UUID; retry with identical arguments. Remote callers: existing-page [[links]] become mentions; typed links are skipped (stdio `tenxbrain serve` sweeps later, `tenxbrain serve --http` does not self-sweep).' + (peers.length ? ' ' + peers.join('; ') + '.' : '');
   },
   edit_page: c =>
     `${c('put_page') ? 'Partial edit: prefer this over put_page for small changes.' : 'Partial edit for small changes.'} Pass edits (each old_text matches exactly once, all or none) or section.${c('get_page') ? ' expected_revision: from get_page.' : ''} Stale: revision_conflict.`,
@@ -330,7 +330,7 @@ const DYNAMIC_TOOL_DESCRIPTIONS: Readonly<Record<string, (c: CallableToolPredica
     "Whether the first-session suggestion is armed on this brain, and why not when it is off: not_new_install, not_personal, window_expired, sessions_exhausted or stopped. On this machine it also names the newest startup session's outcome (delivered, not_due, serve_not_ready, no_ipc, deadline, trimmed and the rest). Reads only" +
     (c('onboarding_off') ? '; onboarding_off turns it off.' : '.'),
   propose_jobs: c =>
-    "Up to five jobs your agent could take on, found in data already in the brain with no model call and ranked by estimated minutes saved in the next 7 days: people waiting on the user, threads they owe a reply, recurring meetings with no prep page, bulk senders they never wrote to, the same question asked in two agents, a task started the same way in three conversations, and context pasted into two. Each job has a rank, a count, the pages it rests on, a sentence, an estimate with its arithmetic (an assumption, never summed across jobs; dollars only from the owner's own rate) and the installed skill or gbrain command that does it; a skill that declares the job (gbrain_jobs) carries its own job line and minutes, which are its estimate and never rank the job. The owner only. Offer one job at a time" +
+    "Up to five jobs your agent could take on, found in data already in the brain with no model call and ranked by estimated minutes saved in the next 7 days: people waiting on the user, threads they owe a reply, recurring meetings with no prep page, bulk senders they never wrote to, the same question asked in two agents, a task started the same way in three conversations, and context pasted into two. Each job has a rank, a count, the pages it rests on, a sentence, an estimate with its arithmetic (an assumption, never summed across jobs; dollars only from the owner's own rate) and the installed skill or tenxbrain command that does it; a skill that declares the job (tenxbrain_jobs) carries its own job line and minutes, which are its estimate and never rank the job. The owner only. Offer one job at a time" +
     (c('propose_decide') ? "; propose_decide records the user's yes or no, given the job's offer id so it binds to the job as offered." : '.') +
     ' An empty result carries empty.fix: what to run or tell the user.',
 };

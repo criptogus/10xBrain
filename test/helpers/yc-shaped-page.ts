@@ -29,10 +29,10 @@ export function ycShapedPage(scale = 1, version = 'v1'): YcShapedPage {
   const text = [
     '---', 'type: company', 'title: Acme Example', '---', '', '# Acme Example', '', ...paragraphs.flatMap(p => [p, '']),
     '## Code', '', ...refLines, '',
-    '## Facts', '', '<!--- gbrain:facts:begin -->',
+    '## Facts', '', '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
-    ...rows, '<!--- gbrain:facts:end -->', '', '<!-- timeline -->', '', ...bullets, '',
+    ...rows, '<!--- tenxbrain:facts:end -->', '', '<!-- timeline -->', '', ...bullets, '',
   ].join('\n');
   return { text, facts, timeline, codeRefs };
 }

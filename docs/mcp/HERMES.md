@@ -1,37 +1,37 @@
-# Connect GBrain to Hermes
+# Connect 10xBrain to Hermes
 
 > This page is the MCP-registration reference for Hermes (the NousResearch
 > `hermes-agent`). For the full brain install — CLI, engine, skills, dream
 > cycle — follow [INSTALL_FOR_AGENTS.md](../../INSTALL_FOR_AGENTS.md) first;
 > this page wires the finished brain into Hermes over stdio MCP.
 
-Hermes spawns `gbrain serve` as a local stdio subprocess. No server, no tunnel,
+Hermes spawns `10xbrain serve` as a local stdio subprocess. No server, no tunnel,
 no token needed. Works with both PGLite and Supabase engines. No machine that
-stays online? Hosted GBrain at [gbrain.io](https://gbrain.io/?ref=hermes-md) is always on.
+stays online? Hosted 10xBrain at [10xbrain.io](https://10xbrain.io/?ref=hermes-md) is always on.
 
 ## Register (recommended)
 
 ```bash
-gbrain setup hermes        # a release binary: ~/.local/bin/gbrain setup hermes
+10xbrain setup hermes        # a release binary: ~/.local/bin/tenxbrain setup hermes
 ```
 
-Setup registers gbrain through Hermes's own CLI: it runs `hermes mcp add`
+Setup registers 10xbrain through Hermes's own CLI: it runs `hermes mcp add`
 (answering its prompts), reads the entry back from `$HERMES_HOME/config.yaml` and
-checks it with `hermes mcp test gbrain`. Hermes's file tools refuse an agent's edit
+checks it with `hermes mcp test 10xbrain`. Hermes's file tools refuse an agent's edit
 of `config.yaml` ("Agent cannot modify security-sensitive configuration"), so
 an agent should run setup rather than edit the file. Setup finds `hermes` on PATH
 or where Hermes's installer puts it (`~/.local/bin/hermes`,
 `$HERMES_HOME/hermes-agent/venv/bin/hermes`); with neither it prints the
 `hermes mcp add` command to run where Hermes is installed (the
-[by-hand command](#register-by-hand) works too). An `mcp_servers.gbrain` entry
-setup did not write (a hosted URL, say) is left alone, `--dry-run` previews and `--remove` runs `hermes mcp remove gbrain`.
-A rerun updates gbrain's own entry and keeps its member binding
-(`--stdio-member`), its connect timeout and, when `GBRAIN_HOME` is unset, the
+[by-hand command](#register-by-hand) works too). An `mcp_servers.tenxbrain` entry
+setup did not write (a hosted URL, say) is left alone, `--dry-run` previews and `--remove` runs `hermes mcp remove 10xbrain`.
+A rerun updates 10xbrain's own entry and keeps its member binding
+(`--stdio-member`), its connect timeout and, when `TENX_HOME` is unset, the
 brain it already points at. On Hermes 1.x builds whose `hermes mcp add` rejects
 `--connect-timeout`, setup retries without the flag and applies `connect_timeout`
 with `hermes config set mcp_servers.<name>.connect_timeout <timeout>` (leaving
-Hermes's default when the server name contains `.`). An entry of gbrain's that carries other settings, or
-environment variables beyond `GBRAIN_HOME`, is left alone too (setup says which;
+Hermes's default when the server name contains `.`). An entry of 10xbrain's that carries other settings, or
+environment variables beyond `TENX_HOME`, is left alone too (setup says which;
 no stored value goes on a command line). If an update of an enabled entry fails,
 setup puts the previous entry back with `hermes config set`; any failed
 registration exits 1.
@@ -41,12 +41,12 @@ marked hook block aside around the call and puts it back. Then start a new sessi
 ### Register by hand
 
 ```bash
-printf 'Y\n' | hermes mcp add gbrain --env GBRAIN_HOME=$HOME --connect-timeout 60 --command $(which gbrain) --args serve --surface starter --advertise verbs
+printf 'Y\n' | hermes mcp add 10xbrain --env TENX_HOME=$HOME --connect-timeout 60 --command $(which 10xbrain) --args serve --surface starter --advertise verbs
 ```
 
-With a release binary, put `~/.local/bin/gbrain` in place of `$(which gbrain)`.
+With a release binary, put `~/.local/bin/tenxbrain` in place of `$(which 10xbrain)`.
 On Hermes 1.x builds that reject `--connect-timeout`, omit `--connect-timeout 60`
-and run `hermes config set mcp_servers.gbrain.connect_timeout 60` afterward.
+and run `hermes config set mcp_servers.tenxbrain.connect_timeout 60` afterward.
 The tool list shows the seven memory verbs (`recall`, `remember`, `entity`, …)
 plus `request_tools`; every other operation stays callable, and `request_tools`
 lists it and returns its schema. Drop `--advertise verbs` to list every
@@ -66,12 +66,12 @@ then prompts `Enable all N tools? [Y/n/select]:`. Three gotchas, all observed:
   all tools enabled.
 - **The exit code is 0 even on connection failure or cancel.** Never assert on
   `mcp add`'s exit status — verify with `hermes mcp list` and
-  `hermes mcp test gbrain` (below).
+  `hermes mcp test 10xbrain` (below).
 
 ## Brain-first instructions
 
 Registering the MCP server only makes the tools available. Agents seldom call a
-brain nobody told them about, so `gbrain setup hermes` also adds the brain-first
+brain nobody told them about, so `10xbrain setup hermes` also adds the brain-first
 rule (`--instructions-only` does only this part, leaving MCP alone).
 
 It writes one short marked block into `$HERMES_HOME/SOUL.md` (default `~/.hermes/SOUL.md`), after your identity
@@ -80,7 +80,7 @@ search the brain first, read the best hit, fill gaps with other tools, apply you
 access rules, then finish the task. Text outside the markers is never touched, a
 re-run upgrades the block in place, `--dry-run` previews it,
 `--no-instructions` opts out (and is remembered) and `--remove` takes it out.
-`gbrain doctor` warns when the block is missing or out of date. Setup never
+`10xbrain doctor` warns when the block is missing or out of date. Setup never
 creates `SOUL.md`: Hermes uses a non-empty one instead of its default identity,
 so start Hermes once (it seeds the file) or write your identity there first.
 
@@ -91,12 +91,12 @@ hook to `$HERMES_HOME/config.yaml` and records its approval in Hermes's
 ```yaml
 hooks:
   pre_llm_call:
-    - command: "/bin/echo '{\"context\":\"GBrain: before answering this turn, check GBrain first ...\"}'"
+    - command: "/bin/echo '{\"context\":\"10xBrain: before answering this turn, check 10xBrain first ...\"}'"
       timeout: 10
 ```
 
 The command is self-contained: it echoes the rule as Hermes's `{"context": ...}`
-wire shape, starts no gbrain process and needs no path on the Hermes host but
+wire shape, starts no 10xbrain process and needs no path on the Hermes host but
 `/bin/echo`. Hermes appends that context to each user message, so the rule
 reaches the model next to the turn instead of only in the system prompt. Text
 outside the markers is never touched, and a re-run after an upgrade rewrites the
@@ -107,8 +107,8 @@ when `hermes` is on PATH and exits non-zero with `turn_hook_not_loaded` when the
 hook is not healthy ([repair](../guides/repair.md#turn-hook-not-loaded)).
 `--no-instructions` and `--remove` take the hook and its approval out.
 
-Hermes lists gbrain's tools only inside `tool_search`'s description, so with an
-MCP connection the rule also names them (`mcp__gbrain__recall`, `mcp__gbrain__entity`
+Hermes lists 10xbrain's tools only inside `tool_search`'s description, so with an
+MCP connection the rule also names them (`mcp__10xbrain__recall`, `mcp__10xbrain__entity`
 and the rest) and says to find them with `tool_search`.
 
 Harness opt-in (request `_meta.include_meta: true` or `_meta.hot_memory: "on"`)
@@ -122,8 +122,8 @@ The add command writes an `mcp_servers` block into `$HERMES_HOME/config.yaml`
 
 ```yaml
 mcp_servers:
-  gbrain:
-    command: gbrain
+  10xbrain:
+    command: 10xbrain
     args:
       - serve
       - --surface
@@ -131,12 +131,12 @@ mcp_servers:
       - --advertise
       - verbs
     env:
-      GBRAIN_HOME: /home/alice-example
+      TENX_HOME: /home/alice-example
     connect_timeout: 60.0
     enabled: true
 ```
 
-To remove gbrain, delete this block (or set `enabled: false` to disable
+To remove 10xbrain, delete this block (or set `enabled: false` to disable
 without losing the config).
 
 ## Always-loaded core memory
@@ -145,30 +145,30 @@ Hermes does not read MCP server instructions, so core memory
 ([guide](../guides/core-memory.md)) reaches it through a project context file:
 
 ```bash
-gbrain compile-context --target hermes --include-core
+10xbrain compile-context --target hermes --include-core
 ```
 
 This writes `.hermes.md` at the git root and adds it to the repository's local
 exclude file (`.git/info/exclude`), so it is never committed. Rerun it after
-core changes; `gbrain doctor` names a stale copy.
+core changes; `10xbrain doctor` names a stale copy.
 
 ## Verify
 
 ```bash
-hermes mcp list           # table row: gbrain ... ✓ enabled
-hermes mcp test gbrain    # exits 0 and prints the discovered tool list
+hermes mcp list           # table row: 10xbrain ... ✓ enabled
+hermes mcp test 10xbrain    # exits 0 and prints the discovered tool list
 ```
 
 Then one real round-trip:
 
 ```bash
-hermes -z "ask my gbrain brain: what did I import most recently?"
+hermes -z "ask my 10xbrain brain: what did I import most recently?"
 ```
 
 `hermes -z` prints the final answer on stdout (benign notices may appear on
-stderr). Inside Hermes, gbrain's tools appear namespaced as
-`mcp__gbrain__<tool>` (e.g. `mcp__gbrain__search`; Hermes releases before July 2026
-used `mcp_gbrain_<tool>`).
+stderr). Inside Hermes, 10xbrain's tools appear namespaced as
+`mcp__10xbrain__<tool>` (e.g. `mcp__10xbrain__search`; Hermes releases before July 2026
+used `mcp_10xbrain_<tool>`).
 
 ## Headless auth + model pin
 
@@ -196,25 +196,25 @@ Hermes cron is fully non-interactive, which makes it a natural scheduler for
 brain maintenance:
 
 ```bash
-hermes cron create --name gbrain-sync '0 */4 * * *' 'Run gbrain sync; report only a non-zero exit, with its error code and fix'
+hermes cron create --name 10xbrain-sync '0 */4 * * *' 'Run 10xbrain sync; report only a non-zero exit, with its error code and fix'
 hermes cron tick    # run due jobs once and exit — deterministic testing
 hermes cron list
 ```
 
-For health, page on `gbrain doctor --alert`, never on `health_score` or a
+For health, page on `10xbrain doctor --alert`, never on `health_score` or a
 summary of the full doctor report. The score counts advisory warnings (skill
 routing, coaching) the same as an outage; the alert verdict pages only on the
 page class ([doctor --alert](../guides/troubleshooting.md#doctor-alert)):
 
 ```bash
-hermes cron create --name gbrain-alert '17 * * * *' 'Run `gbrain doctor --alert --json 2>>~/.gbrain/alert-stderr.log` and read its exit code. 0: say nothing. 17: report each alert.items entry with its fix. 18: report only when alert.consecutive_unknown is 2 or more, with each alert.unknown fix. Any other exit: report the exit code and the last lines of ~/.gbrain/alert-stderr.log. Never report health_score.'
+hermes cron create --name 10xbrain-alert '17 * * * *' 'Run `10xbrain doctor --alert --json 2>>~/.tenxbrain/alert-stderr.log` and read its exit code. 0: say nothing. 17: report each alert.items entry with its fix. 18: report only when alert.consecutive_unknown is 2 or more, with each alert.unknown fix. Any other exit: report the exit code and the last lines of ~/.tenxbrain/alert-stderr.log. Never report health_score.'
 ```
 
 The same rule as a plain crontab line (through the
-[wrapper](../guides/cron-schedule.md#calling-gbrain-unattended)):
+[wrapper](../guides/cron-schedule.md#calling-10xbrain-unattended)):
 
 ```bash
-17 * * * * gbrain-run doctor --alert --json > /tmp/gbrain-alert.json 2>> /tmp/gbrain-alert.err; rc=$?; case $rc in 0) ;; 17) your-notify "gbrain needs action: $(jq -c '[.alert.items[].check]' /tmp/gbrain-alert.json)" ;; 18) [ "$(jq -r '.alert.consecutive_unknown // 0' /tmp/gbrain-alert.json)" -ge 2 ] && your-notify "gbrain health unknown twice in a row" ;; *) your-notify "gbrain doctor --alert failed (exit $rc), see /tmp/gbrain-alert.err" ;; esac
+17 * * * * 10xbrain-run doctor --alert --json > /tmp/10xbrain-alert.json 2>> /tmp/10xbrain-alert.err; rc=$?; case $rc in 0) ;; 17) your-notify "10xbrain needs action: $(jq -c '[.alert.items[].check]' /tmp/10xbrain-alert.json)" ;; 18) [ "$(jq -r '.alert.consecutive_unknown // 0' /tmp/10xbrain-alert.json)" -ge 2 ] && your-notify "10xbrain health unknown twice in a row" ;; *) your-notify "10xbrain doctor --alert failed (exit $rc), see /tmp/10xbrain-alert.err" ;; esac
 ```
 
 See [docs/guides/cron-schedule.md](../guides/cron-schedule.md) for the full
@@ -223,14 +223,14 @@ brain maintenance protocol (sync, embed, dream cycle).
 ## Troubleshooting
 
 - **`hermes doctor`** — global health check (installation, config, providers).
-  It's not a per-server assertion; use `hermes mcp test gbrain` for that.
+  It's not a per-server assertion; use `hermes mcp test 10xbrain` for that.
 - **`agent failed: No inference provider configured`** (exit 1) — Hermes has
   no model key. Set one in `$HERMES_HOME/.env` and pin `model.default` as
   above.
 - **Relocating Hermes** — both the installer and the runtime honor
   `HERMES_HOME`. All state (`config.yaml`, `.env`, `SOUL.md`, cron, logs)
   lives under it; the default is `~/.hermes`. Export it consistently or the
-  gbrain registration lands in a config file the runtime never reads.
+  10xbrain registration lands in a config file the runtime never reads.
 
 ---
 

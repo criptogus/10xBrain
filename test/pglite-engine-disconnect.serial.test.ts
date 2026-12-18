@@ -14,7 +14,7 @@ import { assertPersistenceAccepting, disposePersistenceConsumer, startPersistenc
 const roots: string[] = [], engines: PGLiteEngine[] = [];
 function deferred<T = void>() { let resolve!: (value: T | PromiseLike<T>) => void; const promise = new Promise<T>(r => { resolve = r; }); return { promise, resolve }; }
 function make() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-datastore-lifecycle-')); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-datastore-lifecycle-')); roots.push(root);
   const dataDir = join(root, 'store'), engine = new PGLiteEngine(); engines.push(engine);
   return { engine, dataDir };
 }
@@ -86,7 +86,7 @@ describe('PGLite datastore lifecycle', () => {
     expect(closed).toBe(true);
   });
   test('a close deadline retains the kernel lock until the actual close succeeds', async () => {
-    await withEnv({ GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: '1000' }, async () => {
+    await withEnv({ TENX_PGLITE_CLOSE_TIMEOUT_MS: '1000' }, async () => {
       const { engine, dataDir } = make();
       await engine.connect({ database_path: dataDir });
       startPersistenceConsumer(engine, { engine: 'pglite', database_path: dataDir });
@@ -140,7 +140,7 @@ describe('PGLite datastore lifecycle', () => {
     } finally { await close(); await releaseLock(lock); }
   });
   test('close timeout budgets clamp overflow and enforce the one-second minimum', async () => {
-    await withEnv({ GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: '1' }, async () => { expect(pgliteCloseTimeoutMs()).toBe(1000); });
-    await withEnv({ GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: '99000000000000' }, async () => { expect(pgliteCloseTimeoutMs()).toBe(2 ** 31 - 1); });
+    await withEnv({ TENX_PGLITE_CLOSE_TIMEOUT_MS: '1' }, async () => { expect(pgliteCloseTimeoutMs()).toBe(1000); });
+    await withEnv({ TENX_PGLITE_CLOSE_TIMEOUT_MS: '99000000000000' }, async () => { expect(pgliteCloseTimeoutMs()).toBe(2 ** 31 - 1); });
   });
 });

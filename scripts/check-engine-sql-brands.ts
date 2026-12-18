@@ -24,13 +24,13 @@
  *      MCP-facing surface) is denied even when an allowlist entry matches.
  *      test/** may import every brand factory.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const ANCHOR = 'docs/ci-guards.md#engine-sql-brands';
 const BRANDS = 'src/core/engine-sql/brands.ts';
 const BRAND_KEY = /__obtainVia\w*/;

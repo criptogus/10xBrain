@@ -1,14 +1,14 @@
 /**
  * Status-only serve entry (agent operator contract v1, F4): cli.ts hands over
- * a `gbrain serve` (stdio or `--http`) whose brain cannot be opened (lock held
+ * a `tenxbrain serve` (stdio or `--http`) whose brain cannot be opened (lock held
  * by a live holder, no brain, a missing or repair-failed brain, unreadable
  * config). `runStatusModeServe` is the one entry point for both transports and
  * `reprobe` (src/mcp/status-mode.ts) the one re-probe: stdio answers the MCP
- * handshake with one `gbrain_status` tool and re-probes inside tool calls
+ * handshake with one `tenxbrain_status` tool and re-probes inside tool calls
  * through the gated lazy engine; `--http` serves the status listener
  * (serve-http-status.ts) and re-probes on a 5 s background tick.
  *
- * Skipped under `--fail-fast` / GBRAIN_SERVE_FAIL_FAST=1 so supervisors keep
+ * Skipped under `--fail-fast` / TENX_SERVE_FAIL_FAST=1 so supervisors keep
  * a non-zero exit (C10).
  */
 import type { BrainEngine } from '../core/engine.ts';
@@ -16,7 +16,7 @@ import { loadConfig } from '../core/config.ts';
 import { initialStatusState, markStatusModeEngine, probeStatus, reprobe, statusHeadline, statusReconnect, type StatusModeState, type StatusReason, type StatusTransport } from '../mcp/status-mode.ts';
 
 export function serveFailFast(args: readonly string[]): boolean {
-  return args.includes('--fail-fast') || process.env.GBRAIN_SERVE_FAIL_FAST === '1';
+  return args.includes('--fail-fast') || process.env.TENX_SERVE_FAIL_FAST === '1';
 }
 
 /** Whether this `serve` invocation takes the status-only path on a startup failure. */

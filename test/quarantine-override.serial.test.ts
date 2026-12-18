@@ -1,5 +1,5 @@
 /**
- * #6259 (fix wave 12, W1.2): `gbrain quarantine clear` on a managed brain and
+ * #6259 (fix wave 12, W1.2): `tenxbrain quarantine clear` on a managed brain and
  * the `quarantine_override` an operator's --force records.
  *
  * Protects: a managed clear publishes through the canonical owner with the
@@ -70,17 +70,17 @@ const managedPut = async (content: string) => {
 };
 
 beforeAll(async () => {
-  home = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-quarantine-6259-')));
+  home = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-quarantine-6259-')));
   ({ engine, close } = await isolatedSharedSkillsEngine());
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); });
   await close(); rmSync(home, { recursive: true, force: true });
 });
 beforeEach(() => { _resetCliExitVerdictForTests(); });
 
 describe('quarantine clear on a managed brain (#6259)', () => {
-  const run = (fn: () => Promise<void>) => withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, fn);
+  const run = (fn: () => Promise<void>) => withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, fn);
 
   test('setup: a managed source whose page the gate quarantined', () => run(async () => {
     root = join(home, 'content'); mkdirSync(root);
@@ -185,10 +185,10 @@ describe('quarantine clear on a managed brain (#6259)', () => {
 
   test('a pending receipt is reported as pending, never as cleared', () => run(async () => {
     await disposePersistenceConsumer(engine);
-    const { out, err } = await withEnv({ GBRAIN_WRITE_WAIT_MS: '0' }, () => capture(() => runQuarantine(engine, ['clear', SLUG, '--force'])));
+    const { out, err } = await withEnv({ TENX_WRITE_WAIT_MS: '0' }, () => capture(() => runQuarantine(engine, ['clear', SLUG, '--force'])));
     expect(out).not.toContain('Cleared');
     expect(err).toContain('write_pending');
-    expect(err).toContain('Poll: gbrain write-request');
+    expect(err).toContain('Poll: tenxbrain write-request');
     expect(currentExitCode()).toBe(PENDING_WRITE_EXIT_CODE);
   }), 120_000);
 
@@ -196,7 +196,7 @@ describe('quarantine clear on a managed brain (#6259)', () => {
     const before = await engine.executeRaw('SELECT slug,knowledge_revision FROM pages ORDER BY id');
     const { err } = await capture(() => runQuarantine(engine, ['scan', '--apply']));
     expect(err).toContain('writer_coordinator_required');
-    expect(err).toContain('passing its slug to gbrain quarantine clear with --force');
+    expect(err).toContain('passing its slug to tenxbrain quarantine clear with --force');
     expect(currentExitCode()).toBe(1);
     expect(await engine.executeRaw('SELECT slug,knowledge_revision FROM pages ORDER BY id')).toEqual(before);
   }), 120_000);
@@ -207,7 +207,7 @@ describe('quarantine clear on a managed brain (#6259)', () => {
 });
 
 describe('untrusted writers and quarantine_override (#6259)', () => {
-  const run = (fn: () => Promise<void>) => withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home }, async () => {
+  const run = (fn: () => Promise<void>) => withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: home }, async () => {
     const { engine: plain, close: closePlain } = await isolatedSharedSkillsEngine();
     const saved = engine;
     engine = plain;

@@ -6,7 +6,7 @@
  *    js-yaml, both statically and after a bundled build and a turn (dynamic
  *    imports); the CLI module loads no engine, database driver, operations
  *    table or AI gateway. So a resolve works on a thin client, a brainless
- *    install and while `gbrain serve` holds the PGLite lock.
+ *    install and while `tenxbrain serve` holds the PGLite lock.
  * 2. Fails when: a resolver module imports skill-catalog.ts, operations.ts,
  *    an engine or a provider, statically or dynamically, or when the hook lane
  *    worker reaches build/build-thread/handle/index (locally or in @gskills/core).

@@ -16,8 +16,8 @@ import { operationsByName } from '../../src/core/operations.ts';
 import { conversationBody } from '../helpers/conversation-page.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-untiled-version-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-untiled-version-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 const SLUG = 'people/person-example';
 let engine: PGLiteEngine;

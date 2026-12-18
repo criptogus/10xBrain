@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 async function makeGraduatedFixture(opts: { runId?: string; targetState?: 'authoritative' | 'copying' } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-wave7-grad-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-wave7-grad-'));
   tempDirs.push(home);
   const runId = opts.runId ?? randomUUID();
   const dataDir = join(home, 'brain.pglite');
@@ -78,9 +78,9 @@ async function makeGraduatedFixture(opts: { runId?: string; targetState?: 'autho
   const target: TargetIdentity = {
     host: 'db.example.test',
     port: 5432,
-    database: 'gbrain_example',
+    database: 'tenxbrain_example',
     user: 'app_user',
-    id: 'db.example.test:5432/gbrain_example/app_user',
+    id: 'db.example.test:5432/tenxbrain_example/app_user',
   };
   const graduatedAt = '2026-12-01T12:00:00.000Z';
   const manifestPath = join(home, 'graduation-manifest.json');
@@ -97,12 +97,12 @@ async function makeGraduatedFixture(opts: { runId?: string; targetState?: 'autho
     source: { dataDir, brainId: 'brain-wave7-example', hostId: 'host-wave7-example' },
     target,
     routes: {
-      main: 'postgres://app_user@db.example.test:5432/gbrain_example',
-      ddl: 'postgres://app_user@db.example.test:5432/gbrain_example',
+      main: 'postgres://app_user@db.example.test:5432/tenxbrain_example',
+      ddl: 'postgres://app_user@db.example.test:5432/tenxbrain_example',
     },
     targetUrls: {
-      main: 'postgres://app_user@db.example.test:5432/gbrain_example',
-      ddl: 'postgres://app_user@db.example.test:5432/gbrain_example',
+      main: 'postgres://app_user@db.example.test:5432/tenxbrain_example',
+      ddl: 'postgres://app_user@db.example.test:5432/tenxbrain_example',
     },
     tables: [],
     triggerBypass: 'session_replication_role',
@@ -155,7 +155,7 @@ describe('#11387 migrate --resume repairs missing tombstone on graduated manifes
     const beforeStatus = await graduationStatus({ manifestPath: fx.manifestPath, deps: fx.deps });
     expect(beforeStatus.state).toBe('graduated');
     expect(beforeStatus.sourcePath?.state).toBe('interrupted');
-    expect(beforeStatus.nextArgv).toEqual(['gbrain', 'migrate', '--resume']);
+    expect(beforeStatus.nextArgv).toEqual(['tenxbrain', 'migrate', '--resume']);
 
     const receipt = await resumeGraduation({ manifestPath: fx.manifestPath, deps: fx.deps });
     expect(receipt.runId).toBe(fx.runId);
@@ -163,7 +163,7 @@ describe('#11387 migrate --resume repairs missing tombstone on graduated manifes
 
     const tombstone = readTombstone(fx.dataDir);
     expect(tombstone).not.toBeNull();
-    expect(tombstone?.kind).toBe('gbrain-engine-graduated');
+    expect(tombstone?.kind).toBe('tenxbrain-engine-graduated');
     expect(tombstone?.runId).toBe(fx.runId);
     expect(tombstone?.movedTo).toBe(fx.movedDir);
     expect(tombstone?.graduatedAt).toBe(fx.graduatedAt);

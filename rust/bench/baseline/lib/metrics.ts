@@ -1,4 +1,4 @@
-/** The metric implementations. Every one returns an object in the gbrain-bakeoff-result/1 metric shape. */
+/** The metric implementations. Every one returns an object in the tenxbrain-bakeoff-result/1 metric shape. */
 import type { BrainEngine } from '../../../../src/core/engine.ts';
 import type { Corpus } from './corpus.ts';
 import { chunkKey, chunkVector, queryVector } from './corpus.ts';

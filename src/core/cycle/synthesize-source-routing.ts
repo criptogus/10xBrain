@@ -207,9 +207,9 @@ async function passSynthesisTurn(engine: BrainEngine, home: string, ran: string,
  * releases the rest, since a session's frozen source is never rewritten.
  */
 const HOLD_RELEASE: Record<string, { fix: string[] } | { why: string }> = {
-  corpus_legacy_unstamped: { fix: ['gbrain sweep --assign-corpus <source>'] },
-  corpus_source_unresolved: { fix: ['gbrain sweep --assign-corpus <source>'] },
-  corpus_source_archived: { fix: ['gbrain sources archived', 'gbrain sources restore <archived-source>'] },
+  corpus_legacy_unstamped: { fix: ['tenxbrain sweep --assign-corpus <source>'] },
+  corpus_source_unresolved: { fix: ['tenxbrain sweep --assign-corpus <source>'] },
+  corpus_source_archived: { fix: ['tenxbrain sources archived', 'tenxbrain sources restore <archived-source>'] },
   corpus_source_incarnation_changed: { why: 'their source was removed and re-created under the same id' },
   corpus_source_missing: { why: 'the source they name is not in this brain' },
   corpus_stamp_missing: { why: 'their spool name carries no source' },
@@ -235,9 +235,9 @@ export function withSessionSourceRouting(result: PhaseResult, routing: SessionSo
   const memberCount = members.reduce((n, [, c]) => n + c, 0);
   const release = corpusHoldRelease(held.map(([r]) => r));
   const fix = [
-    ...others.map(([id]) => `gbrain dream --source ${id} --phase ${phase}`),
+    ...others.map(([id]) => `tenxbrain dream --source ${id} --phase ${phase}`),
     ...release.fix,
-    ...(memberCount ? [`gbrain doctor --only generation_pending --json`] : []),
+    ...(memberCount ? [`tenxbrain doctor --only generation_pending --json`] : []),
   ];
   const parts = [
     ...(otherCount ? [`${otherCount} corpus file(s) belong to other sources (${others.map(([id, c]) => `${id}: ${c}`).join(', ')}) and ${phase === 'synthesize' ? 'synthesize' : 'extract'} only under their own source`] : []),

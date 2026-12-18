@@ -8,7 +8,7 @@
  * cycle's extract phase is slug-scoped (runExtractCore({slugs:
  * syncPagesAffected})), so the NEXT cycle's up_to_date sync hands it an empty
  * slug list and it processes 0 pages — the staleness is permanent until an
- * operator runs `gbrain extract --stale` by hand.
+ * operator runs `tenxbrain extract --stale` by hand.
  *
  * Post-fix, the deferral branch submits a source-scoped `extract` minion job
  * with { stale: true }, bound to the consumed commit via idempotency key, and
@@ -85,7 +85,7 @@ describe('#2849 — size-gated sync durably queues the deferred extraction', () 
     await resetPgliteState(engine);
     if (schemaVersion) await engine.setConfig('version', schemaVersion);
     await engine.executeRaw(`DELETE FROM minion_jobs`).catch(() => {});
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-defer-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-defer-'));
     execSync('git init', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.email "t@t.com"', { cwd: repoPath, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repoPath, stdio: 'pipe' });

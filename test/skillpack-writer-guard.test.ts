@@ -9,9 +9,9 @@ import { recordManagedRoots } from '../src/core/persistence/root-registry.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 async function fixture(run: (base: string, root: string) => void | Promise<void>) {
-  const base = mkdtempSync(join(tmpdir(), 'gbrain-skill-child-'));
+  const base = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-child-'));
   const root = join(base, 'workspace'); mkdirSync(root);
-  try { await withEnv({ GBRAIN_HOME: join(base, 'home') }, async () => { await run(base, root); }); }
+  try { await withEnv({ TENX_HOME: join(base, 'home') }, async () => { await run(base, root); }); }
   finally { rmSync(base, { recursive: true, force: true }); }
 }
 
@@ -84,10 +84,10 @@ test('installer child preflight prevents a partial copy before a traversal or sy
   symlinkSync(outside, join(root, 'escape'), 'dir');
   for (const relTarget of ['../outside/canary.md', 'escape/canary.md']) {
     const entries = [{ source, relTarget: 'alpha/SKILL.md', sharedDep: false }, { source, relTarget, sharedDep: false }];
-    const plan: InstallPlan = { gbrainRoot: base, targetSkillsDir: root, targetWorkspace: base,
+    const plan: InstallPlan = { tenxbrainRoot: base, targetSkillsDir: root, targetWorkspace: base,
       manifest: { name: 'fixture', version: '1.0.0', skills: [], shared_deps: [] }, entries,
       entryOutcomes: entries.map(entry => ({ entry, existing: false, identical: false })) };
-    const opts: InstallOptions = { gbrainRoot: base, targetSkillsDir: root, targetWorkspace: base, skillSlug: 'alpha' };
+    const opts: InstallOptions = { tenxbrainRoot: base, targetSkillsDir: root, targetWorkspace: base, skillSlug: 'alpha' };
     expect(() => applyInstall(plan, opts)).toThrow(expect.objectContaining({ code: 'target_escape' }));
     expect(existsSync(join(root, 'alpha/SKILL.md'))).toBe(false);
     expect(readFileSync(canary, 'utf8')).toBe('Preserve this');

@@ -8,17 +8,17 @@ import { deepResearchContract } from './helpers/deep-research-contract.ts';
 describe('deep research result id codec', () => {
   test('uses canonical versioned base64url JSON, not delimiter splitting', () => {
     const id = encodeDeepResearchId('beta', 'notes/a:b?c#d');
-    expect(id).toBe('gbrain-page:v1:' + Buffer.from('["beta","notes/a:b?c#d"]').toString('base64url'));
+    expect(id).toBe('tenxbrain-page:v1:' + Buffer.from('["beta","notes/a:b?c#d"]').toString('base64url'));
     expect(decodeDeepResearchId(id)).toEqual({ sourceId: 'beta', slug: 'notes/a:b?c#d' });
     expect(decodeDeepResearchId('notes/legacy')).toBeNull();
   });
 
   test('rejects malformed versions, payloads, UTF-8, escaping and noncanonical encodings', () => {
-    const wrap = (text: string) => 'gbrain-page:v1:' + Buffer.from(text).toString('base64url');
+    const wrap = (text: string) => 'tenxbrain-page:v1:' + Buffer.from(text).toString('base64url');
     for (const id of [
-      'gbrain-page:v2:abc', 'gbrain-page:v1:', 'gbrain-page:v1:abc=', 'gbrain-page:v1:!!',
+      'tenxbrain-page:v2:abc', 'tenxbrain-page:v1:', 'tenxbrain-page:v1:abc=', 'tenxbrain-page:v1:!!',
       ` ${encodeDeepResearchId('beta', 'notes/x')}`, `${encodeDeepResearchId('beta', 'notes/x')} `,
-      'gbrain-page:v1:_w', wrap('null'), wrap('{}'), wrap('["beta"]'), wrap('["beta",1]'),
+      'tenxbrain-page:v1:_w', wrap('null'), wrap('{}'), wrap('["beta"]'), wrap('["beta",1]'),
       wrap('["beta","notes/x","extra"]'), wrap('["__all__","notes/x"]'), wrap('["beta","../x"]'),
       wrap('["beta","notes/%2fx"]'), wrap('["beta","notes/\\u0000"]'), wrap('["beta","notes/X"]'),
       wrap('["beta", "notes/x"]'), wrap('["beta","notes/\\u0078"]'),

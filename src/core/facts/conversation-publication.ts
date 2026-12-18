@@ -3,7 +3,7 @@
  * brain (wave 9 follow-ups, item 1), batched across pages (Decision 9:
  * batching, no migration).
  *
- * `gbrain extract-conversation-facts` replaces a page's
+ * `tenxbrain extract-conversation-facts` replaces a page's
  * `cli:extract-conversation-facts*` rows with a fresh batch: the facts the
  * model extracted plus the page outcome (EXTRACTION_COMPLETE or
  * EXTRACTION_NOT_APPLICABLE). On a managed brain each page's batch is frozen
@@ -58,7 +58,7 @@
  */
 import { backgroundPaused, readBackgroundPauseShare } from '../persistence/admission-origin.ts';
 import type { BrainEngine, NewFact } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { Page } from '../types.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
@@ -211,7 +211,7 @@ export interface ConversationPageResult {
 export interface Generation { key: string; revision: string; pageId: number; seq?: number }
 
 const receiptFix = (requestId: string) => readFix('Reads the conversation facts request\'s durable receipt: its state, outcome and recorded error, read-only.',
-  { argv: ['gbrain', 'write-request', '--', requestId] });
+  { argv: ['tenxbrain', 'write-request', '--', requestId] });
 
 async function readNewestConversationFactId(db: BrainEngine, sourceId: string, slug: string): Promise<number | null> {
   const [base] = await db.executeRaw<{ id: number | string | null }>(
@@ -376,7 +376,7 @@ export async function assertConversationAdmissionHeadroom(engine: BrainEngine, a
   if (outstanding >= Math.max(1, Math.floor(limits.principalOutstanding * OUTSTANDING_ADMISSION_SHARE))) {
     throw catalogueError('maintenance_backpressure',
       `Conversation fact extraction stopped admitting: ${outstanding} of this writer's ${limits.principalOutstanding} outstanding requests are still pending.`,
-      `Let the pending requests settle (gbrain sources writer status --source ${sourceId} --json shows them; a resident gbrain serve or the next CLI run publishes them), then rerun the same command. Pages already published keep their facts.`);
+      `Let the pending requests settle (tenxbrain sources writer status --source ${sourceId} --json shows them; a resident tenxbrain serve or the next CLI run publishes them), then rerun the same command. Pages already published keep their facts.`);
   }
   // #6696 (A5): the cumulative caps follow the background pause, with the host-only, resource-specific fix: waiting frees no request id.
   const pause = await readBackgroundPauseShare(engine);
@@ -393,7 +393,7 @@ export async function assertConversationAdmissionHeadroom(engine: BrainEngine, a
     throw backgroundPaused(key, r.resource, r.used, limit, pause, journalLimitKey(r.setting),
       await oneYearCapacity(engine, key, r.resource === 'lifetime_ids' ? 'LifetimeIds' : 'TerminalBytes', r.used, limit), {
         what: `Conversation fact extraction stopped before admitting ${needed > 1 ? `${needed} planned` : 'the next'} request(s)`,
-        alternative: room > 0 ? `A smaller batch fits: gbrain extract-conversation-facts --source-id ${authority.writer.sourceId} --limit ${room}.` : undefined });
+        alternative: room > 0 ? `A smaller batch fits: tenxbrain extract-conversation-facts --source-id ${authority.writer.sourceId} --limit ${room}.` : undefined });
   }
 }
 
@@ -435,7 +435,7 @@ function freezeRow(row: ConversationFactRow, entryVisibility: 'private' | 'world
 
 
 /** Freezes one page's rows into its entry for one generation attempt. */
-export async function buildConversationPage(engine: BrainEngine, config: GBrainConfig,
+export async function buildConversationPage(engine: BrainEngine, config: TenxBrainConfig,
   input: { slug: string; generation: Generation; attempt: number; versionToken: string; since: string | null; segmentLimit: number; scope?: ConversationScope },
   rows: ConversationFactRow[], opts: { newestEnd: string | null; visibility: 'private' | 'world'; segments?: ConversationSegmentsPublication; progress?: ManagedWholePageProgress }): Promise<ConversationPageEntry> {
   // Vectors freeze only under the brain's current facts embedding signature; any other
@@ -473,7 +473,7 @@ export async function submitConversationPages(engine: BrainEngine, authority: Ma
 
 function invalid(row: WriteRequest, cause: string): OperationError {
   return opError('invalid_params', 'The conversation facts request is malformed.',
-    `Request ${row.request_id} in source ${row.source_id} ${cause}, so nothing changed. Run gbrain extract-conversation-facts --source-id ${row.source_id} again; its pages submit fresh batches.`,
+    `Request ${row.request_id} in source ${row.source_id} ${cause}, so nothing changed. Run tenxbrain extract-conversation-facts --source-id ${row.source_id} again; its pages submit fresh batches.`,
     { fix: receiptFix(row.request_id) });
 }
 
@@ -481,7 +481,7 @@ function invalid(row: WriteRequest, cause: string): OperationError {
 function validateIntent(row: WriteRequest): ConversationFactsIntent {
   const p = row.intent as ConversationFactsIntent | null;
   const supportedProtocol = p?.protocol === CONVERSATION_FACTS_PROTOCOL || p?.protocol === CONVERSATION_FACTS_SEGMENTED_PROTOCOL;
-  if (!p || p.kind !== CONVERSATION_FACTS_INTENT || !supportedProtocol) throw invalid(row, 'carries a protocol this gbrain version does not publish (likely queued by another release)');
+  if (!p || p.kind !== CONVERSATION_FACTS_INTENT || !supportedProtocol) throw invalid(row, 'carries a protocol this tenxbrain version does not publish (likely queued by another release)');
   if (row.slug !== ANCHOR_SLUG || row.page_id !== null || !Array.isArray(p.pages) || !p.pages.length) throw invalid(row, 'does not carry a batch of pages');
   if (p.protocol === CONVERSATION_FACTS_PROTOCOL && p.pages.some(entry => entry?.segments !== undefined || entry?.progress !== undefined)) {
     throw invalid(row, 'carries segmented or progress fields under protocol 1');
@@ -641,7 +641,7 @@ export async function filterPurgedStagedSegments(
   const matches = await tx.executeRaw<{ ord: number | string }>(
     `SELECT n.ord FROM unnest($2::text[], $3::text[], $4::text[]) WITH ORDINALITY AS n(fact, visibility, entity_slug, ord)
      WHERE EXISTS (SELECT 1 FROM fact_purges p WHERE p.source_id=$1 AND p.visibility=n.visibility
-       AND (p.subject IN ('*', n.entity_slug) OR ${unbackedEntitySql('n', '$1')}) AND p.fact_hash=gbrain_fact_fingerprint(n.fact))`,
+       AND (p.subject IN ('*', n.entity_slug) OR ${unbackedEntitySql('n', '$1')}) AND p.fact_hash=tenxbrain_fact_fingerprint(n.fact))`,
     [
       sourceId,
       relinked.map((r) => ensureWellFormed(r.fact)),
@@ -856,13 +856,13 @@ async function insertConversationFacts(tx: BrainEngine, sourceId: string, slug: 
   // (matching occurrence valid_from across world <-> private visibility replays; undo clears superseded_by).
   const blocked = await tx.executeRaw<{ ord: number | string; is_purged: boolean; is_superseded: boolean }>(`SELECT n.ord,
       EXISTS (SELECT 1 FROM fact_purges p WHERE p.source_id=$1 AND p.visibility=n.visibility
-        AND (p.subject IN ('*', n.entity_slug) OR ${unbackedEntitySql('n', '$1')}) AND p.fact_hash=gbrain_fact_fingerprint(n.fact)) AS is_purged,
+        AND (p.subject IN ('*', n.entity_slug) OR ${unbackedEntitySql('n', '$1')}) AND p.fact_hash=tenxbrain_fact_fingerprint(n.fact)) AS is_purged,
       EXISTS (SELECT 1 FROM facts f
         WHERE f.source_id=$1 AND f.source_markdown_slug=$6
           AND f.source LIKE '${CONVERSATION_FACTS_SOURCE_PREFIX}%' AND f.superseded_by IS NOT NULL
           AND f.entity_slug IS NOT DISTINCT FROM n.entity_slug
           AND f.valid_from IS NOT DISTINCT FROM n.valid_from
-          AND gbrain_fact_fingerprint(f.fact)=gbrain_fact_fingerprint(n.fact)) AS is_superseded
+          AND tenxbrain_fact_fingerprint(f.fact)=tenxbrain_fact_fingerprint(n.fact)) AS is_superseded
     FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $7::timestamptz[]) WITH ORDINALITY AS n(fact, visibility, entity_slug, source, valid_from, ord)
     WHERE NOT ${outcomeMarkerSql('n')}`,
   [sourceId, rowFacts, rowVis, rowEntities, rowSources, slug, rowValidFrom]);
@@ -880,7 +880,7 @@ async function insertConversationFacts(tx: BrainEngine, sourceId: string, slug: 
   const [top] = await tx.executeRaw<{ n: number | string | null }>(
     'SELECT max(row_num) AS n FROM facts WHERE source_id=$1 AND source_markdown_slug=$2', [sourceId, slug]);
   const start = top?.n == null ? 0 : Number(top.n) + 1;
-  const { inserted, ids } = await tx.insertFacts(rows.map((fact, i) => ({ ...fact, row_num: start + i, source_markdown_slug: slug })), { source_id: sourceId }); // gbrain-allow-direct-insert: a conversation page's derived fact batch replaced under its page lock (inside the receipted publication on a managed brain)
+  const { inserted, ids } = await tx.insertFacts(rows.map((fact, i) => ({ ...fact, row_num: start + i, source_markdown_slug: slug })), { source_id: sourceId }); // tenxbrain-allow-direct-insert: a conversation page's derived fact batch replaced under its page lock (inside the receipted publication on a managed brain)
   if (inserted !== rows.length) {
     throw opError('storage_error', 'A conversation fact insert was lost; the page\'s prior facts were kept.',
       `Only ${inserted} of ${rows.length} fact rows of ${slug} in source ${sourceId} were inserted, so the replacement rolled back. Run the extraction for the page again; report this if it repeats.`);
@@ -918,7 +918,7 @@ async function insertableSlots(tx: BrainEngine, sourceId: string, slug: string, 
   });
 }
 
-/** Context marker `gbrain repair conversation-labels` appends to the rows it retires. */
+/** Context marker `tenxbrain repair conversation-labels` appends to the rows it retires. */
 export const LABEL_RETIRED_MARKER = 'retired: conversation-labels';
 
 /**
@@ -947,7 +947,7 @@ export async function countConversationFactsOutside(db: BrainEngine, sourceId: s
 /**
  * Clears a page's prior extractor batch before a replacement without losing history (#10443): every active
  * extractor fact is expired and keeps its row, so active reads drop it while `recall --include-expired` and the
- * open loops and `superseded_by` links that reference it keep it. A row `gbrain facts relink --conversation`
+ * open loops and `superseded_by` links that reference it keep it. A row `tenxbrain facts relink --conversation`
  * linked is expired the same way, so the replacement inherits its entity (conversation-relink-carry.ts). Only the
  * page's audit checkpoint rows are deleted. Returns the rows removed from the active batch.
  * With `windows`, only the page's anchored facts whose window key is in `keys` (`keep` false) or not in it (`keep` true),
@@ -997,7 +997,7 @@ async function applyEntry(tx: BrainEngine, row: WriteRequest, entry: Conversatio
       source_session: `${NON_EXTRACTABLE_AUDIT_SOURCE}:${entry.slug}:${token}`, confidence: 1.0, notability: 'low',
       context: stampExtractorVersion(`scanned, not extractable: blocked: ${problem} (request ${row.request_id})`),
       row_num: top == null ? 0 : Number(top) + 1, source_markdown_slug: entry.slug };
-    const { inserted } = await tx.insertFacts([blocked], { source_id: row.source_id }); // gbrain-allow-direct-insert: the durable blocked outcome of a conversation page whose frozen rows failed validation, inside its receipted batch publication
+    const { inserted } = await tx.insertFacts([blocked], { source_id: row.source_id }); // tenxbrain-allow-direct-insert: the durable blocked outcome of a conversation page whose frozen rows failed validation, inside its receipted batch publication
     if (inserted !== 1) throw opError('storage_error', 'A blocked conversation outcome was not written; the batch rolled back.',
       `Request ${row.request_id} could not record that ${entry.slug} in source ${row.source_id} is blocked, so none of its pages changed. Run the extraction again; report this if it repeats.`,
       { fix: receiptFix(row.request_id) });
@@ -1097,7 +1097,7 @@ async function applyManagedProgressUpsert(
 }
 
 /** Preparer for `managed_maintenance_conversation_facts`: a database-only batch publication holding every member's page key. */
-export async function prepareConversationFactsPublication(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareConversationFactsPublication(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const p = validateIntent(row);
   const { currentConversationVersionToken } = await import('../../commands/extract-conversation-facts.ts');
   const authorize = async (db: BrainEngine) => {
@@ -1125,7 +1125,7 @@ export async function prepareConversationFactsPublication(engine: BrainEngine, r
 /** A managed extraction run's publication context; null on an unmanaged brain or a dry run. */
 export interface ManagedConversationPublisher {
   engine: BrainEngine;
-  config: GBrainConfig;
+  config: TenxBrainConfig;
   /** Resolves the run's publication context once, for the first page with managed work (`readyPublisher`). */
   prepare: () => Promise<ManagedPublisherRun>;
   run: Promise<ManagedPublisherRun> | null;
@@ -1255,7 +1255,7 @@ export async function startManagedPage(state: ManagedRunState, snapshot: PageSna
   if (deterministic || history.failed.length >= MAX_GENERATION_ATTEMPTS) {
     const last = deterministic ?? history.failed.at(-1)!;
     state.result.pages_blocked = (state.result.pages_blocked ?? 0) + 1;
-    log(`SKIP ${page.slug}: ${deterministic ? `its batch request ${last.requestId} failed (${last.code})` : `${MAX_GENERATION_ATTEMPTS} batch requests holding it failed`} at this page version, so no model call runs again until the page changes. Read the receipt: gbrain write-request -- ${last.requestId}`);
+    log(`SKIP ${page.slug}: ${deterministic ? `its batch request ${last.requestId} failed (${last.code})` : `${MAX_GENERATION_ATTEMPTS} batch requests holding it failed`} at this page version, so no model call runs again until the page changes. Read the receipt: tenxbrain write-request -- ${last.requestId}`);
     return done;
   }
   const attempt = history.failed.length ? Math.max(...history.failed.map(f => f.attempt)) + 1 : 0;

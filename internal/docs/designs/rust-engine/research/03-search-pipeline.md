@@ -1,12 +1,12 @@
 # 03. Search pipeline: retrieval and ranking, end to end
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Reference: gbrain TypeScript at `garrytan/gbrain`, commit `36bd05806a` (v0.60.733.0). Paths below are relative to `src/core/` unless they start with `docs/`. Line numbers are from reading the files at that commit.
+Reference: 10xbrain TypeScript at `garrytan/10xbrain`, commit `36bd05806a` (v0.60.733.0). Paths below are relative to `src/core/` unless they start with `docs/`. Line numbers are from reading the files at that commit.
 
 Provenance labels: **[code]** = read in the source; **[doc]** = quoted from `docs/architecture/RETRIEVAL.md` or `docs/guides/search-modes.md` and not re-measured; **[inferred]** = my reading of how pieces combine, not run.
 
-I did not execute the pipeline, the tests, or any benchmark. The eval repo (`gbrain-evals`, commit `9ecc5b20`) was only checked for layout. Benchmark figures below are doc quotes.
+I did not execute the pipeline, the tests, or any benchmark. The eval repo (`10xbrain-evals`, commit `9ecc5b20`) was only checked for layout. Benchmark figures below are doc quotes.
 
 ## 1. Entry points
 
@@ -79,7 +79,7 @@ Default path for a text query with both embedding and keyword available (`hybrid
         DB: GIN(search_vector), tsvector, ts_rank, websearch_to_tsquery
         fallback: if strict AND empty -> OR retry (keywordOrFallback), rarity-ranked
    [3c] title   title-statement.ts
-        pages.search_vector @@ websearch_to_tsquery(gbrain_fts_input(q))
+        pages.search_vector @@ websearch_to_tsquery(10xbrain_fts_input(q))
         exact_title DESC, ts_rank_cd * sourceFactor DESC; LIMIT pool
         DB: GIN(pages.search_vector), ts_rank_cd
    [3d] relational  relational-recall.ts:376 (only if relational query)
@@ -192,13 +192,13 @@ Facts from the code:
 - `KEYWORD_RANK_CANDIDATES = 50,000` (`keyword-chunk-match.ts:30`) bounds the rows ranked; over the bound the arm reports `keyword_candidates_incomplete`.
 - `KEYWORD_STATEMENT_SETTINGS = { work_mem: '32MB' }` (`:40`). Statement timeout comes from `search.keyword_statement_timeout_ms` (default 8000, `postgres-engine/keyword-statement-timeout.ts:28`). A cancelled statement fails open to the vector arm with `keyword_arm_failed`.
 - `ts_rank` is called with **default weights**, which are D=0.1, C=0.2, B=0.4, A=1.0, and default normalization 0. The code passes no weight array. Chunk `search_vector` weights are A = `doc_comment` and `symbol_name_qualified`, B = `chunk_text` (`schema.sql:444-458`). So a markdown chunk's text has weight 0.4 [code]. This is ts_rank, not BM25, despite the RETRIEVAL doc wording.
-- The query text is passed to `websearch_to_tsquery` raw, after `collapseWebsearchDashRuns` only (`postgres-engine.ts:1111`, `keyword-statement.ts:71`). It is **not** wrapped in `gbrain_fts_input`. Only the title arm wraps it (`title-statement.ts:64`). See section 9.
+- The query text is passed to `websearch_to_tsquery` raw, after `collapseWebsearchDashRuns` only (`postgres-engine.ts:1111`, `keyword-statement.ts:71`). It is **not** wrapped in `10xbrain_fts_input`. Only the title arm wraps it (`title-statement.ts:64`). See section 9.
 - Relaxed OR retry (`keywordOrFallback`): if strict AND returns nothing, retry with `buildOrFallbackWebsearchQuery` (`sql-ranking.ts:363`). Narrowing caps at `OR_FALLBACK_MATCH_CAP = 20,000` (`keyword-or-narrow.ts:24`); rarity uses `RARE_TERM_CHUNK_CAP = 400` (`keyword-or-rarity.ts:36`).
 - Relaxed rows are dropped from RRF when a text vector list is non-empty (`hybrid/rank.ts:88-93`).
 
 ### 4.3 Title arm (`search/title-statement.ts`)
 
-- Match: `p.search_vector @@ (websearch_to_tsquery('english', gbrain_fts_input($1)) || name-variant queries)` (`:64`). Name variants are given-name spellings (`titleNameVariants`, #7471).
+- Match: `p.search_vector @@ (websearch_to_tsquery('english', 10xbrain_fts_input($1)) || name-variant queries)` (`:64`). Name variants are given-name spellings (`titleNameVariants`, #7471).
 - Rank: `ts_rank_cd(p.search_vector, tsq) * sourceFactorCase` (`:68`). Page `search_vector` weights are A = title, C = timeline text (`schema.sql:1222-1224`).
 - Order: `exact_title DESC, score DESC, p.id ASC`, `LIMIT pool OFFSET offset` (`:125-126`). `exact_title = lower(btrim(title, ' "' || chr(160))) = normalizeAlias(query)`.
 - One row per page. A chunkless page gets a synthetic row (`chunk_id 0`, empty text), which the compiled-truth boost skips (`hybrid.ts:125-135`, #3695).
@@ -329,7 +329,7 @@ Order (`dedupResults`, `:107-146`): L1 keep top 3 chunks per page (`dedupBySourc
 1. `query` param text said autocut is "Default on" (`ops/search.ts:943`). Resolved default is off in all three bundles (`mode.ts`), and `pagePlanHits` only forces off (`page-plan-hits.ts:10-14`). Code wins; the param text has since been corrected to say off.
 2. RETRIEVAL.md calls the keyword arm "BM25". The code uses `ts_rank` with default weights and no normalization (`keyword-statement.ts:74`). Not BM25.
 3. The `hybrid.ts:1-10` header says the compiled-truth boost is always 2.0x. Code applies it only to explicit `detail: 'low'` (1.2x for auto), `hybrid.ts:92-108`.
-4. The keyword arm does not wrap the query in `gbrain_fts_input`; indexing and the title arm do. [inferred] An ASCII token that index-time splitting breaks (the doc's `Redis7` example) may miss on the keyword arm. Not run.
+4. The keyword arm does not wrap the query in `10xbrain_fts_input`; indexing and the title arm do. [inferred] An ASCII token that index-time splitting breaks (the doc's `Redis7` example) may miss on the keyword arm. Not run.
 
 ## Rust engine implications
 
@@ -360,7 +360,7 @@ Order (`dedupResults`, `:107-146`): L1 keep top 3 chunks per page (`dedupBySourc
 | Vector arm | pgvector `vector` type, HNSW `vector_cosine_ops`, `<=>`, `hnsw.ef_search`, `hnsw.iterative_scan`, `hnsw.max_scan_tuples`, `+0` index bypass | HNSW or flat vector index with filter-aware search; cosine |
 | Cosine rescore | `<=>` in SQL, `vector_dims`, `vector_norm` | in-process cosine on stored vectors |
 | Keyword arm | `tsvector`, GIN on `search_vector`, `websearch_to_tsquery('english')`, `ts_rank`, `phraseto_tsquery`, `setweight`, `ts_filter` | inverted index, query parser with websearch semantics, term stats |
-| Title arm | GIN on `pages.search_vector`, `ts_rank_cd`, `gbrain_fts_input()` (a SQL function) | title FTS index; port the CJK boundary split |
+| Title arm | GIN on `pages.search_vector`, `ts_rank_cd`, `10xbrain_fts_input()` (a SQL function) | title FTS index; port the CJK boundary split |
 | CJK path | `LIKE`/`ILIKE` with `ESCAPE` over `chunk_text` (unindexed) | substring or n-gram index |
 | Per-page pool | `DISTINCT ON`, window `row_number() OVER`, `count(*) OVER` | group-by with max, in process |
 | Index walk / scope scan | `MATERIALIZED` CTEs, `OFFSET 0` fences, `LATERAL` probes, `ANY(ARRAY(...))`, `hashint4` sampling | not needed if filters are applied in the index scan |
@@ -375,16 +375,16 @@ Order (`dedupResults`, `:107-146`): L1 keep top 3 chunks per page (`dedupBySourc
 
 **Risks:**
 
-- Score parity: cosine should match; ts_rank will not. The gbrain-evals gates (BrainBench, NamedThingBench, LongMemEval) are the only parity check. Decide early between bit-compatible scores and ranking-level parity.
+- Score parity: cosine should match; ts_rank will not. The 10xbrain-evals gates (BrainBench, NamedThingBench, LongMemEval) are the only parity check. Decide early between bit-compatible scores and ranking-level parity.
 - The keyword arm not normalizing query text (section 9.4) may be a live bug that a rewrite should not copy by accident.
 - The metadata gate, relational pin, feedback and rank priors all depend on the `lexical` decision. A reordering bug in one of them changes top-1 results more than a score change does.
 
 ## Open questions
 
 1. Should the rewrite keep `ts_rank` default weights (D 0.1, C 0.2, B 0.4, A 1.0) and no normalization, or move to BM25 as the doc describes? This changes every keyword score and every boost that multiplies one.
-2. Is the keyword arm's missing `gbrain_fts_input` on the query side intentional? Confirm with a test on a CJK-adjacent ASCII token before porting.
+2. Is the keyword arm's missing `10xbrain_fts_input` on the query side intentional? Confirm with a test on a CJK-adjacent ASCII token before porting.
 3. Which `query` default is authoritative for autocut: the param text ("Default on") or the bundles (off)? Answered: the bundles (off); the param text now matches.
 4. The facts arm, facts block and temporal reserve run only in `query` (RETRIEVAL.md). Confirm before porting the op surface.
 5. The HNSW walk/escalation machinery targets a 25k-chunk planner cliff. What is the target brain size for the Rust engine? That decides whether a flat scan is acceptable.
 6. Do the title-arm and CJK path need separate CJK title matching? The title arm uses `websearch_to_tsquery` and unlikely matches unspaced CJK titles [inferred, not run].
-7. Benchmark numbers are doc quotes. The Rust port needs the gbrain-evals harness re-run as its gate; I did not inspect those harness commands.
+7. Benchmark numbers are doc quotes. The Rust port needs the 10xbrain-evals harness re-run as its gate; I did not inspect those harness commands.

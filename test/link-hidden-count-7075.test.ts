@@ -2,7 +2,7 @@
  * #7075 — get_links / get_backlinks count the former relationships a page's
  * temporal policy hides with a count(*) in SQL. Regression: the last page of
  * a listing fetched every hidden edge (context included) only to count them.
- * The count reported in `gbrain.temporal.hidden` stays the same; no hidden
+ * The count reported in `tenxbrain.temporal.hidden` stays the same; no hidden
  * edge row leaves the database.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -34,7 +34,7 @@ async function call(op: string, args: Record<string, unknown>, opts: Record<stri
   const r = await dispatchToolCall(engine, op, args, opts as never);
   if (r.isError) throw new Error(r.content[0].text);
   const meta = (r as { _meta?: Record<string, unknown> })._meta ?? {};
-  return { rows: JSON.parse(r.content[0].text) as Array<Record<string, unknown>>, hidden: (meta['gbrain.temporal'] as { hidden?: number } | undefined)?.hidden };
+  return { rows: JSON.parse(r.content[0].text) as Array<Record<string, unknown>>, hidden: (meta['tenxbrain.temporal'] as { hidden?: number } | undefined)?.hidden };
 }
 
 const hiddenReads = () => reads.filter(r => r.opts?.page?.relationship?.keep === 'hidden');

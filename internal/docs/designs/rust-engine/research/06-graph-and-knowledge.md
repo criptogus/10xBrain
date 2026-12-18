@@ -1,8 +1,8 @@
 # Knowledge layer map: graph, entities, facts, takes, timeline
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Scope: the knowledge layer of gbrain v0.60.733.0 (commit 36bd05806a, read-only reference at garrytan/gbrain). Eval references are in garrytan/gbrain-evals (commit 9ecc5b20).
+Scope: the knowledge layer of 10xbrain v0.60.733.0 (commit 36bd05806a, read-only reference at garrytan/10xbrain). Eval references are in garrytan/10xbrain-evals (commit 9ecc5b20).
 
 Legend: unmarked claims were read in code and cite file:line. "[inferred]" marks conclusions drawn from comments, naming, or standard Postgres behavior that I did not run.
 
@@ -101,7 +101,7 @@ Two boost paths, both computed after fusion in `src/core/search/`:
 - Adjacency and cross-source boost (graph-signals.ts:54-68): among the top `DEFAULT_TOP_K = 20` results, a page linked from at least `ADJACENCY_MIN_HITS = 2` other top-K pages gets `ADJACENCY_BOOST = 1.05`. At least `CROSS_SOURCE_MIN_HITS = 2` distinct other sources gets `CROSS_SOURCE_BOOST = 1.10`. Session-prefix duplicates are demoted to `SESSION_DEMOTE = 0.95`. Fail-open: an error returns input unchanged. The SQL is `readAdjacencyBoosts` (read-enrichment.ts:265-287), with candidate ids inlined as integers to avoid a bad generic plan.
 - Hub dampening (search/hub-dampening.ts:11-14): `hubWeight(n, H) = 1 / (1 + ((max(n,1)-1)/H)^2)`. Call sites were not traced.
 
-BrainBench Cat 27 (gbrain-evals/eval/runner/cat27-graph-signals.ts:1-12) A/B-tests these signals on PGLite.
+BrainBench Cat 27 (tenxbrain-evals/eval/runner/cat27-graph-signals.ts:1-12) A/B-tests these signals on PGLite.
 
 ### 3.7 Derived-link provenance
 
@@ -188,7 +188,7 @@ Implementation (src/core/facts/write-single.ts:1-20):
 
 Thresholds (src/core/facts/supersession-threshold.ts:14-30): cosine supersession applies only to calibrated `provider:model@dims`. The one entry is `voyage:voyage-4@1024 = 0.95`. Uncalibrated models insert without superseding, and conflict review handles the pair. Operators can set `facts.supersession_thresholds`, or `off`.
 
-The fingerprint (withdrawal-schema.ts:27-40): `gbrain_fact_fingerprint` = sha256 hex of a normalized claim (lowercased, punctuation translated to spaces, whitespace collapsed, trimmed). `gbrain_fact_fingerprint_v1` trims, lowercases with the host's `lower()`, collapses whitespace and hashes; it does no punctuation folding. The fingerprint is stored in `fact_withdrawals` and `fact_purges`, so it must match byte-for-byte.
+The fingerprint (withdrawal-schema.ts:27-40): `10xbrain_fact_fingerprint` = sha256 hex of a normalized claim (lowercased, punctuation translated to spaces, whitespace collapsed, trimmed). `10xbrain_fact_fingerprint_v1` trims, lowercases with the host's `lower()`, collapses whitespace and hashes; it does no punctuation folding. The fingerprint is stored in `fact_withdrawals` and `fact_purges`, so it must match byte-for-byte.
 
 Concurrency (engine-sql/facts.ts:88-170): when `entity_slug` is set, the insert takes `pg_advisory_xact_lock(hashtextextended(source_id || ':' || entity_slug, 0))`. The supersede path also updates the old row inside the same transaction. The comment in write-single.ts:14-17 says dedupe is sequential, so two identical submissions racing can both insert.
 
@@ -216,7 +216,7 @@ The mechanism (forget.ts:1-15, withdrawal.ts:1-30, withdrawal-schema.ts:84-100):
 - Hide and rederive derived rows (`derivation_inputs`, `needs_rederive`).
 - Delete the fact row and drop fence rows from stored page bodies and `page_versions` snapshots.
 - Redact carried request intents. Drop P8 review rows.
-- Post-commit: rewrite the Markdown file and commit `gbrain: purge fact <hash8>`.
+- Post-commit: rewrite the Markdown file and commit `10xbrain: purge fact <hash8>`.
 
 Refusal triggers (purge-schema.ts:124-187): `facts_refuse_purged` (BEFORE INSERT OR UPDATE OF fact, source_id, visibility, entity_slug), `takes_refuse_purged`, and `pages_refuse_purged` block reinsertion of purged content.
 
@@ -231,7 +231,7 @@ Refusal triggers (purge-schema.ts:124-187): `facts_refuse_purged` (BEFORE INSERT
 - `ORDER BY valid_from DESC, id DESC LIMIT n`, then reversed to chronological. `clampSearchLimit(limit, 100, 500)`.
 - Embeddings returned only when `embedding_model` matches the config value and `embedded_text_hash = md5(fact)`.
 
-The math lives in TypeScript (src/core/trajectory.ts:1-25): a regression fires when a comparable pair (same metric, unit, period, strictly later) drops at least 10% (`GBRAIN_TRAJECTORY_REGRESSION_THRESHOLD`). Drift is `1 - mean(cosine(emb[i], emb[i-1]))`, clamped to [0,1], null with fewer than 3 embedded points.
+The math lives in TypeScript (src/core/trajectory.ts:1-25): a regression fires when a comparable pair (same metric, unit, period, strictly later) drops at least 10% (`TENX_TRAJECTORY_REGRESSION_THRESHOLD`). Drift is `1 - mean(cosine(emb[i], emb[i-1]))`, clamped to [0,1], null with fewer than 3 embedded points.
 
 ## 6. Takes, beliefs, calibration
 
@@ -259,7 +259,7 @@ Authority: markdown `## Takes` fence is canonical. The DB row is a mirror writte
 
 ### 6.4 Beliefs: the ledger
 
-"Beliefs" in gbrain names the belief ledger, not the takes. It records what the brain had recorded, and when (BELIEF_LEDGER.md section 1).
+"Beliefs" in 10xbrain names the belief ledger, not the takes. It records what the brain had recorded, and when (BELIEF_LEDGER.md section 1).
 
 `belief_events` (src/core/belief/schema.ts:17-52):
 - `event_key BYTEA UNIQUE`, `source_id`, `source_incarnation UUID`, `page_lifetime UUID`, `slug`, `subject_kind` in `page|fact|take|link|link_transition|coverage`, `subject_key`, `event_type`, `origin` in `live|unmanaged|baseline|backfill|reconcile`, `trust_tier`, `visibility`, `publication_id UUID`, `ord`, `recorded_at DEFAULT clock_timestamp()`, `valid_from`, `valid_until`, `value JSONB`, `value_hash`, `prior_hash`, `state_hash`, `cause JSONB`, `claim_fp`, `purged BOOLEAN`, `redacted_fields TEXT[]`.
@@ -304,7 +304,7 @@ Writes: `addTimelineEntry` and batch insert via `jsonb_to_recordset` with `ON CO
 ## Rust engine implications
 
 What must be preserved exactly:
-- Fact fingerprint bytes: `gbrain_fact_fingerprint` normalization and sha256 hex. Withdrawal and purge tombstones key on it. A different normalizer silently un-withdraws facts on reimport.
+- Fact fingerprint bytes: `10xbrain_fact_fingerprint` normalization and sha256 hex. Withdrawal and purge tombstones key on it. A different normalizer silently un-withdraws facts on reimport.
 - Link identity: the five-part unique key with NULL-as-equal semantics, plus `link_source`, `origin_page_id`, and `origin_field`. Derived-link replacement is per origin.
 - Entity resolution order and token rule (`sameEntityName`, its noise-token list, the retirement chain of 5 hops, `followRetirement`). Ambiguous namesakes stay unresolved.
 - `whois` exact arms and caps (320 chars, 20 types, 100 candidates) and its ambiguity flag.

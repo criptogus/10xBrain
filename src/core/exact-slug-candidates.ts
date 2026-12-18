@@ -42,7 +42,7 @@ export function exactSlugCandidates(value: string): string[] {
   return candidates;
 }
 
-export const RESOLVER_EXACT_SUPERSEDES = Symbol.for('gbrain.resolverExactSupersedes');
+export const RESOLVER_EXACT_SUPERSEDES = Symbol.for('tenxbrain.resolverExactSupersedes');
 export type ExactSupersedesFn = (name: string) => Promise<string | null>;
 
 /** Exact slug candidates (including single-segment root slugs) for default supersedes resolution. */

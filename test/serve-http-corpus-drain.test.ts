@@ -1,8 +1,8 @@
 /**
- * X8 (D18): `gbrain serve --http` drains the session corpus. A stdio serve
+ * X8 (D18): `tenxbrain serve --http` drains the session corpus. A stdio serve
  * sweeps at startup and on idle ticks; the HTTP serve never swept, so a turn
  * the serve-side harvest refused (#5557) or a session-end corpus file sat
- * un-extracted until someone ran `gbrain sweep --once` by hand, and retention
+ * un-extracted until someone ran `tenxbrain sweep --once` by hand, and retention
  * GC deleted it after 30 days.
  *
  * Hermetic: in-memory PGLite + chat-transport stub; the --http lane runs
@@ -60,7 +60,7 @@ describe('armCorpusDrain', () => {
     await engine.disconnect();
   });
   beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-corpus-drain-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-corpus-drain-'));
     await engine.setConfig('dream.synthesize.session_corpus_dir', dir);
     calls = 0;
     __setChatTransportForTests(async (): Promise<ChatResult> => {
@@ -126,7 +126,7 @@ describe('armCorpusDrain', () => {
     drain.cancel();
   });
 
-  test('GBRAIN_SWEEP=0 disables it like every other sweep', () => {
-    expect(armCorpusDrain(engine, { env: { GBRAIN_SWEEP: '0' } })).toBeNull();
+  test('TENX_SWEEP=0 disables it like every other sweep', () => {
+    expect(armCorpusDrain(engine, { env: { TENX_SWEEP: '0' } })).toBeNull();
   });
 });

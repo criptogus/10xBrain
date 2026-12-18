@@ -11,7 +11,7 @@
  * only when it marked the merge started; the drain never sleeps past its refresh budget; a case-insensitive checkout compares
  * refreshed paths case-folded; receipt polling never publishes a released deferred write; the managed sync capacity discount counts
  * only writes still held for that source; a capture of the very file its import brought in names no supersedes.
- * Seams: the real refresh state machine (hooks.boundary), managed sync and consumer; GBRAIN_REFRESH_BARRIER.
+ * Seams: the real refresh state machine (hooks.boundary), managed sync and consumer; TENX_REFRESH_BARRIER.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -62,7 +62,7 @@ afterAll(async () => {
 beforeEach(() => { _setRefreshFenceWaitForTests(0); _resetRefreshBarrierCacheForTests(); });
 afterEach(() => { resetWriteSwitches(); _setRefreshFenceWaitForTests(null); });
 
-const each = (fn: (f: RefreshFixture) => Promise<void>) => withEnv({ GBRAIN_REFRESH_BARRIER: '1' }, async () => {
+const each = (fn: (f: RefreshFixture) => Promise<void>) => withEnv({ TENX_REFRESH_BARRIER: '1' }, async () => {
   resetWriteSwitches();
   for (const engine of engines) await withRefreshFixture(engine, async f => {
     git(f.root, 'config', 'user.name', 'Example'); git(f.root, 'config', 'user.email', 'example@example.invalid'); git(f.root, 'config', 'commit.gpgsign', 'false');
@@ -446,7 +446,7 @@ test('item 21: an expired remember says one replay attempt is queued only when i
   } finally { await clearMaxWait(f); }
   const replayed = (await getWriteRequestById(f.engine, pinned.id))!, manual = (await getWriteRequestById(f.engine, unpinned.id))!;
   expect(replayed.error_message).toContain('one automatic replay attempt');
-  expect(replayed.error_message).toContain(`gbrain repair failed-writes --source ${f.alpha}`);
+  expect(replayed.error_message).toContain(`tenxbrain repair failed-writes --source ${f.alpha}`);
   expect(manual.error_message).toContain('named no entity, so no sync replays it');
   for (const row of [replayed, manual]) expect(row.error_message).toContain('Do not save it again');
 }), 180_000);
@@ -490,7 +490,7 @@ async function beforeMerge(f: RefreshFixture, before: string, fn: () => Promise<
 }
 const FOREIGN_ON_TOP = "mkdir -p alpha && printf -- '---\\ntitle: Foreign\\ntype: note\\n---\\nPlain git.\\n' > alpha/foreign.md && git add alpha/foreign.md && git -c user.name=Example -c user.email=example@example.invalid -c commit.gpgsign=false commit -qm foreign";
 const bothArms = (fn: (f: RefreshFixture) => Promise<void>) => (async () => {
-  for (const arm of ['0', '1']) await withEnv({ GBRAIN_REFRESH_BARRIER: arm }, async () => {
+  for (const arm of ['0', '1']) await withEnv({ TENX_REFRESH_BARRIER: arm }, async () => {
     resetWriteSwitches();
     for (const engine of engines) await withRefreshFixture(engine, fn);
   });

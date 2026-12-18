@@ -22,7 +22,7 @@ import { OperationError } from '../src/core/ops/contract.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-absorb-refusal-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-absorb-refusal-'));
 let chatCalls = 0;
 const usage = { input_tokens: 10, output_tokens: 10, cache_read_tokens: 0, cache_creation_tokens: 0 };
 
@@ -53,7 +53,7 @@ test('a claimed-worktree refusal is logged with its code and dead-letters withou
   writeFileSync(join(root, 'people/alice-example.md'), '---\ntitle: Alice Example\ntype: person\n---\nAlice Example.\n');
   mkdirSync(join(root, 'notes'));
   writeFileSync(join(root, 'notes/weekly-review.md'), `---\ntitle: Weekly review\ntype: note\n---\n${body}\n`);
-  await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+  await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['claimed-example', root]);
     await engine.setConfig('sync.write_through', 'true');
     await engine.setConfig('facts.extraction_enabled', 'true');
@@ -67,7 +67,7 @@ test('a claimed-worktree refusal is logged with its code and dead-letters withou
     expect(chatCalls).toBe(0);
     expect(error).toBeInstanceOf(UnrecoverableError);
     expect(error.message).toContain('facts_absorb_write_refused (writer_coordinator_required)');
-    expect(error.message).toContain('gbrain jobs retry 4242');
+    expect(error.message).toContain('tenxbrain jobs retry 4242');
     expect(error.message).toContain('docs/guides/write-refusals.md#facts_absorb_write_refused');
     const rows = await absorbRows('notes/weekly-review');
     expect(rows.at(-1)?.summary).toStartWith('write_refused: writer_coordinator_required (OperationError)');

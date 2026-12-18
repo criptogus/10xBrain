@@ -31,7 +31,7 @@ test/doctor.test.ts
 test/eval-capture.test.ts
 test/friction-cli.test.ts
 test/friction.test.ts
-test/gbrain-home-isolation.test.ts
+test/10xbrain-home-isolation.test.ts
 test/helpers/with-env.test.ts
 test/http-transport.test.ts
 test/integrations.test.ts

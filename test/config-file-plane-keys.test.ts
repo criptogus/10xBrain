@@ -1,7 +1,7 @@
 /**
  * Bootstrap hook-lane config keys are FILE-plane canonical [D18]:
  * `config set` must route `push.allow_unverified_remote` and
- * `hooks.stop_push_debounce_min` to ~/.gbrain/config.json (NEVER the DB
+ * `hooks.stop_push_debounce_min` to ~/.tenxbrain/config.json (NEVER the DB
  * plane) because their readers are engine-free hook/push children that only
  * see loadConfigFileOnly. These tests pin the write half (runConfig routing +
  * the loud warning) and the read half (configAllowsUnverifiedRemote).
@@ -41,13 +41,13 @@ async function captureLog(fn: () => Promise<void>): Promise<string> {
 describe('config set — file-plane bootstrap hook-lane keys [D18]', () => {
   test('push.allow_unverified_remote: set true → file plane + loud warning; read half sees it; set false unsets', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-plane-'));
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       const out = await captureLog(() => runConfig(noEngine, ['set', 'push.allow_unverified_remote', 'true']));
       expect(out).toContain('file plane');
       // Every enable warns loudly — the override trusts the remote on the user's word.
       expect(out).toContain('WARNING');
       expect(out).toContain('SKIP repo-visibility verification');
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as { push?: { allow_unverified_remote?: boolean } };
       expect(cfg.push?.allow_unverified_remote).toBe(true);
       // The engine-free read half (detached push children) sees the same file.
@@ -62,11 +62,11 @@ describe('config set — file-plane bootstrap hook-lane keys [D18]', () => {
 
   test('hooks.stop_push_debounce_min: integer minutes land on the file plane (0 = every turn allowed)', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-plane2-'));
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       const out = await captureLog(() => runConfig(noEngine, ['set', 'hooks.stop_push_debounce_min', '7']));
       expect(out).toContain('Set hooks.stop_push_debounce_min = 7');
       expect(out).toContain('file plane');
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       let cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as { hooks?: { stop_push_debounce_min?: number } };
       expect(cfg.hooks?.stop_push_debounce_min).toBe(7);
       // 0 is valid (cloud-sandbox cadence: push every turn).
@@ -80,10 +80,10 @@ describe('config set — file-plane bootstrap hook-lane keys [D18]', () => {
 /**
  * backup.* keys are FILE-plane canonical for the same reason as the hook-lane
  * keys: their readers (backupCheckDisabled / backupIntervalMs in
- * src/core/backup/status-file.ts) are engine-free — `gbrain hook`, the cli.ts
+ * src/core/backup/status-file.ts) are engine-free — `tenxbrain hook`, the cli.ts
  * startup rail, and the MCP dispatch notice all resolve through
  * loadConfigFileOnly, which never sees the DB plane. These tests pin the write
- * half (runConfig routes the nested keys to ~/.gbrain/config.json) AND the
+ * half (runConfig routes the nested keys to ~/.tenxbrain/config.json) AND the
  * read half (the status-file resolvers flip on the same file).
  */
 describe('config set — backup.* file-plane keys', () => {
@@ -115,11 +115,11 @@ describe('config set — backup.* file-plane keys', () => {
   test('backup.check_enabled: false lands NESTED on the file plane and flips backupCheckDisabled(); true flips it back; unset restores the default', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-backup-'));
     // Clear the env kill switch — backupCheckDisabled consults it first.
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_BACKUP_CHECK: undefined }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_BACKUP_CHECK: undefined }, async () => {
       const out = await captureLog(() => runConfig(noEngine, ['set', 'backup.check_enabled', 'false']));
       expect(out).toContain('Set backup.check_enabled = false');
       expect(out).toContain('file plane');
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       let cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as { backup?: { check_enabled?: boolean } };
       expect(cfg.backup?.check_enabled).toBe(false); // nested, not a flat dotted key
       // The engine-free read half sees the same file.
@@ -145,11 +145,11 @@ describe('config set — backup.* file-plane keys', () => {
     // Env resolves ABOVE config in backupIntervalMs — clear it; also clear any
     // leftover test-seam override so the config value is what resolves.
     __setBackupIntervalForTests(null);
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_BACKUP_CHECK_DAYS: undefined }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_BACKUP_CHECK_DAYS: undefined }, async () => {
       const out = await captureLog(() => runConfig(noEngine, ['set', 'backup.check_interval_days', '7']));
       expect(out).toContain('Set backup.check_interval_days = 7');
       expect(out).toContain('file plane');
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as { backup?: { check_interval_days?: number } };
       expect(cfg.backup?.check_interval_days).toBe(7);
       expect(backupIntervalMs()).toBe(7 * DAY);
@@ -162,8 +162,8 @@ describe('config set — backup.* file-plane keys', () => {
 
   test('backup.check_interval_days: "0" and "abc" are refused (exit 1, nothing written)', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-backup3-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_BACKUP_CHECK_DAYS: undefined }, async () => {
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+    await withEnv({ TENX_HOME: parent, TENX_BACKUP_CHECK_DAYS: undefined }, async () => {
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       for (const bad of ['0', 'abc']) {
         const { err, exitCode } = await captureErrExit(() =>
           runConfig(noEngine, ['set', 'backup.check_interval_days', bad]));
@@ -180,7 +180,7 @@ describe('config set — backup.* file-plane keys', () => {
  *
  * `buildGatewayConfig` folds credentials into the gateway env from the file
  * plane (config.json) + process env ONLY — it never reads the DB plane. So
- * `gbrain config set openai_api_key sk-...` writing the DB was a silent
+ * `tenxbrain config set openai_api_key sk-...` writing the DB was a silent
  * no-op: it printed "Set openai_api_key = ***", exited 0, and `config get`
  * read it straight back, while every provider call still failed with
  * "requires OPENAI_API_KEY".
@@ -208,14 +208,14 @@ const GATEWAY_MAPPED_KEYS = [
 describe('config set — vendor API keys are FILE-plane canonical', () => {
   test('openai_api_key lands in config.json, is redacted in output, and never touches the engine', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-apikey-'));
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       const out = await captureLog(() => runConfig(noEngine, ['set', 'openai_api_key', 'sk-TEST-VALUE-123']));
       expect(out).toContain('file plane');
       // #892: the raw secret must never reach stdout/scrollback.
       expect(out).not.toContain('sk-TEST-VALUE-123');
       expect(out).toContain('***');
 
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as { openai_api_key?: string };
       expect(cfg.openai_api_key).toBe('sk-TEST-VALUE-123');
     });
@@ -224,9 +224,9 @@ describe('config set — vendor API keys are FILE-plane canonical', () => {
   test('every gateway-mapped vendor key routes to the file plane', async () => {
     for (const key of GATEWAY_MAPPED_KEYS) {
       const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-apikey-all-'));
-      await withEnv({ GBRAIN_HOME: parent }, async () => {
+      await withEnv({ TENX_HOME: parent }, async () => {
         await captureLog(() => runConfig(noEngine, ['set', key, `secret-for-${key}`]));
-        const cfgPath = join(parent, '.gbrain', 'config.json');
+        const cfgPath = join(parent, '.tenxbrain', 'config.json');
         const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as Record<string, unknown>;
         expect(cfg[key]).toBe(`secret-for-${key}`);
       });
@@ -235,9 +235,9 @@ describe('config set — vendor API keys are FILE-plane canonical', () => {
 
   test('unset removes the key from the file plane, so set/unset round-trip on one plane', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-apikey-unset-'));
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       await captureLog(() => runConfig(noEngine, ['set', 'openai_api_key', 'sk-TO-BE-REMOVED']));
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       expect((JSON.parse(readFileSync(cfgPath, 'utf8')) as Record<string, unknown>).openai_api_key)
         .toBe('sk-TO-BE-REMOVED');
 
@@ -251,7 +251,7 @@ describe('config set — vendor API keys are FILE-plane canonical', () => {
 
 /**
  * integrations.memorable.enabled is a CONSENT event, not a plain write.
- * Enabling requires the gbrain-authored disclosure stamp (a separate 0600
+ * Enabling requires the tenxbrain-authored disclosure stamp (a separate 0600
  * file the external memorable CLI has never written — it full-file-rewrites
  * config.json, so a config-key stamp could be forged by habit, lost to a
  * rewrite race, or resurrected after revocation). captureAll pins stdin to
@@ -296,32 +296,32 @@ describe('config set integrations.memorable.enabled — the disclosure consent g
 
   test('non-TTY without --yes: disclosure shown, refusal, NOTHING written', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-mem-refuse-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_MEMORABLE: undefined }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_MEMORABLE: undefined }, async () => {
       const r = await captureAll(() => runConfig(noEngine, ['set', 'integrations.memorable.enabled', 'true']));
       expect(r.out).toContain('closed source'); // the disclosure text rendered
       expect(r.err).toContain('refusing to enable');
       expect(r.err).toContain('[AGENT]');
       expect(r.exitCode).toBe(1);
       expect(await readMemorableConsent()).toBeNull();
-      expect(existsSync(join(parent, '.gbrain', 'config.json'))).toBe(false);
+      expect(existsSync(join(parent, '.tenxbrain', 'config.json'))).toBe(false);
       expect((await memorableGateAllowed(enabledOn)).allowed).toBe(false);
     });
   });
 
   test('--yes consents: stamp written, flag set, gate opens; disable revokes both', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-mem-yes-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_MEMORABLE: undefined }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_MEMORABLE: undefined }, async () => {
       const r = await captureAll(() => runConfig(noEngine, ['set', 'integrations.memorable.enabled', 'true', '--yes']));
       expect(r.out).toContain('Consent recorded');
       expect(r.out).toContain('Set integrations.memorable.enabled = true');
       // The enable banner names the off switches — the env kill switch is
-      // documented nowhere else in gbrain's own output. (#4743 pin)
+      // documented nowhere else in tenxbrain's own output. (#4743 pin)
       expect(r.out).toContain('Turn off:');
-      expect(r.out).toContain('GBRAIN_MEMORABLE=0');
+      expect(r.out).toContain('TENX_MEMORABLE=0');
       const stamp = await readMemorableConsent();
       expect(stamp).not.toBeNull();
       expect(stamp!.harnesses).toContain('claude-code');
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       const cfg = JSON.parse(readFileSync(cfgPath, 'utf8')) as { integrations?: { memorable?: { enabled?: boolean } } };
       expect(cfg.integrations?.memorable?.enabled).toBe(true);
       expect((await memorableGateAllowed(cfg)).allowed).toBe(true);
@@ -339,21 +339,21 @@ describe('config set integrations.memorable.enabled — the disclosure consent g
 
   test('unset routes to the file plane and revokes the stamp (the pre-fix DB fall-through lied)', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-mem-unset-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_MEMORABLE: undefined }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_MEMORABLE: undefined }, async () => {
       await captureAll(() => runConfig(noEngine, ['set', 'integrations.memorable.enabled', 'true', '--yes']));
       expect(await readMemorableConsent()).not.toBeNull();
       const r = await captureAll(() => runConfig(noEngine, ['unset', 'integrations.memorable.enabled']));
       expect(r.out).toContain('Unset integrations.memorable.enabled (file plane)');
       expect(await readMemorableConsent()).toBeNull();
-      const cfg = JSON.parse(readFileSync(join(parent, '.gbrain', 'config.json'), 'utf8')) as { integrations?: { memorable?: { enabled?: boolean } } };
+      const cfg = JSON.parse(readFileSync(join(parent, '.tenxbrain', 'config.json'), 'utf8')) as { integrations?: { memorable?: { enabled?: boolean } } };
       expect(cfg.integrations?.memorable?.enabled).toBeUndefined();
     });
   });
 
   test('every off-ish spelling writes literal false without prompting (#4743 pin)', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-mem-offish-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_MEMORABLE: undefined }, async () => {
-      const cfgPath = join(parent, '.gbrain', 'config.json');
+    await withEnv({ TENX_HOME: parent, TENX_MEMORABLE: undefined }, async () => {
+      const cfgPath = join(parent, '.tenxbrain', 'config.json');
       for (const spelling of ['false', 'off', 'no', '0', 'nonsense']) {
         const r = await captureAll(() => runConfig(noEngine, ['set', 'integrations.memorable.enabled', spelling]));
         // The false path is not a consent event: no disclosure, no refusal,
@@ -374,9 +374,9 @@ describe('config set integrations.memorable.enabled — the disclosure consent g
 
   test('the out-of-band state: flag true (as `memorable enable` writes it) but no stamp — gate stays closed', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-mem-oob-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_MEMORABLE: undefined }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_MEMORABLE: undefined }, async () => {
       // Simulate the external CLI's b2() write: enabled: true, no disclosure.
-      const gb = join(parent, '.gbrain');
+      const gb = join(parent, '.tenxbrain');
       mkdirSync(gb, { recursive: true });
       const cfg = { engine: 'pglite', integrations: { memorable: { enabled: true } } };
       writeFileSync(join(gb, 'config.json'), JSON.stringify(cfg, null, 2));
@@ -402,7 +402,7 @@ import {
 import { checkSelfUpgradeHealth } from '../src/commands/doctor.ts';
 import { tryRunConfigThinClient } from '../src/commands/config.ts';
 import { routeThinClientCommand } from '../src/commands/thin-client-routing.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 /** A DB plane holding rows an earlier, pre-routing `config set` wrote. */
 function staleRowEngine(rows: Record<string, string>): { engine: BrainEngine; rows: Map<string, string> } {
@@ -447,11 +447,11 @@ describe('config set — self_upgrade.* keys are FILE-plane canonical (#5489)', 
   for (const c of VALID_CASES) {
     test(`self_upgrade.${c.leaf} ${c.raw} lands nested in config.json`, async () => {
       const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-selfup-'));
-      await withEnv({ GBRAIN_HOME: parent }, async () => {
+      await withEnv({ TENX_HOME: parent }, async () => {
         const r = await captureAll(() => runConfig(noEngine, ['set', `self_upgrade.${c.leaf}`, c.raw]));
         expect(r.exitCode).toBeNull();
         expect(r.out).toContain('file plane');
-        const cfg = JSON.parse(readFileSync(join(parent, '.gbrain', 'config.json'), 'utf8')) as {
+        const cfg = JSON.parse(readFileSync(join(parent, '.tenxbrain', 'config.json'), 'utf8')) as {
           self_upgrade?: Record<string, unknown>;
         };
         expect(cfg.self_upgrade?.[c.leaf]).toEqual(c.stored);
@@ -462,7 +462,7 @@ describe('config set — self_upgrade.* keys are FILE-plane canonical (#5489)', 
   test('self_upgrade.worker_launcher rejects values other than external', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-selfup-worker-'));
     try {
-      await withEnv({ GBRAIN_HOME: parent }, async () => {
+      await withEnv({ TENX_HOME: parent }, async () => {
         const result = await captureAll(() => runConfig(noEngine, ['set', 'self_upgrade.worker_launcher', 'systemd']));
         expect(result.exitCode).toBe(1);
         expect(result.err).toContain('must be external');
@@ -474,7 +474,7 @@ describe('config set — self_upgrade.* keys are FILE-plane canonical (#5489)', 
 
   test('the readers see the new mode: startup check, doctor, and unset restores the notify default', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-selfup-read-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_SELF_UPGRADE_MODE: undefined }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_SELF_UPGRADE_MODE: undefined }, async () => {
       const { loadConfigFileOnly } = await import('../src/core/config.ts');
       await captureAll(() => runConfig(noEngine, ['set', 'self_upgrade.mode', 'auto']));
       expect(resolveSelfUpgradeMode(loadConfigFileOnly())).toBe('auto');
@@ -498,7 +498,7 @@ describe('config set — self_upgrade.* keys are FILE-plane canonical (#5489)', 
 
   test('a stale DB-plane row is never reported as the value, and set/unset remove it', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-selfup-stale-'));
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
+    await withEnv({ TENX_HOME: parent }, async () => {
       const { engine, rows } = staleRowEngine({ 'self_upgrade.mode': 'auto', 'self_upgrade.quiet_hours': '{"start":1,"end":5}' });
 
       // get: the file has no mode, so the answer is not-found plus a pointer at the stale row.
@@ -520,24 +520,24 @@ describe('config set — self_upgrade.* keys are FILE-plane canonical (#5489)', 
     });
   });
 
-  test('set/unset self_upgrade.mode say when GBRAIN_SELF_UPGRADE_MODE overrides the file', async () => {
+  test('set/unset self_upgrade.mode say when TENX_SELF_UPGRADE_MODE overrides the file', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-selfup-env-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_SELF_UPGRADE_MODE: 'off' }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_SELF_UPGRADE_MODE: 'off' }, async () => {
       const set = await captureAll(() => runConfig(noEngine, ['set', 'self_upgrade.mode', 'auto']));
-      expect(set.err).toContain('GBRAIN_SELF_UPGRADE_MODE=off is set and overrides the file');
+      expect(set.err).toContain('TENX_SELF_UPGRADE_MODE=off is set and overrides the file');
       const unset = await captureAll(() => runConfig(noEngine, ['unset', 'self_upgrade.mode']));
-      expect(unset.err).toContain('GBRAIN_SELF_UPGRADE_MODE=off');
+      expect(unset.err).toContain('TENX_SELF_UPGRADE_MODE=off');
     });
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_SELF_UPGRADE_MODE: undefined }, async () => {
+    await withEnv({ TENX_HOME: parent, TENX_SELF_UPGRADE_MODE: undefined }, async () => {
       const set = await captureAll(() => runConfig(noEngine, ['set', 'self_upgrade.mode', 'auto']));
-      expect(set.err).not.toContain('GBRAIN_SELF_UPGRADE_MODE');
+      expect(set.err).not.toContain('TENX_SELF_UPGRADE_MODE');
     });
   });
 
   test('a thin client sets, reads and unsets self_upgrade.* on its own file plane', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-selfup-thin-'));
-    await withEnv({ GBRAIN_HOME: parent, GBRAIN_SELF_UPGRADE_MODE: undefined }, async () => {
-      const thinCfg = { engine: 'pglite', remote_mcp: { mcp_url: 'https://brain.example.test/mcp' } } as unknown as GBrainConfig;
+    await withEnv({ TENX_HOME: parent, TENX_SELF_UPGRADE_MODE: undefined }, async () => {
+      const thinCfg = { engine: 'pglite', remote_mcp: { mcp_url: 'https://brain.example.test/mcp' } } as unknown as TenxBrainConfig;
       const set = await captureAll(async () => {
         expect(await routeThinClientCommand(thinCfg, 'config', ['set', 'self_upgrade.mode', 'off'])).toBe(true);
       });
@@ -560,8 +560,8 @@ describe('config set — self_upgrade.* keys are FILE-plane canonical (#5489)', 
 
   test('set keeps the sibling self_upgrade state the upgrade machinery wrote', async () => {
     const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-selfup-merge-'));
-    await withEnv({ GBRAIN_HOME: parent }, async () => {
-      const gb = join(parent, '.gbrain');
+    await withEnv({ TENX_HOME: parent }, async () => {
+      const gb = join(parent, '.tenxbrain');
       mkdirSync(gb, { recursive: true });
       writeFileSync(join(gb, 'config.json'), JSON.stringify({
         engine: 'pglite',
@@ -604,11 +604,11 @@ describe('config set — self_upgrade.* keys are FILE-plane canonical (#5489)', 
   for (const c of INVALID_CASES) {
     test(`self_upgrade.${c.leaf} ${c.raw} is refused and nothing is written`, async () => {
       const parent = mkdtempSync(join(tmpdir(), 'gb-cfg-selfup-bad-'));
-      await withEnv({ GBRAIN_HOME: parent }, async () => {
+      await withEnv({ TENX_HOME: parent }, async () => {
         const r = await captureAll(() => runConfig(noEngine, ['set', `self_upgrade.${c.leaf}`, c.raw]));
         expect(r.exitCode).toBe(1);
         expect(r.err).toContain(`self_upgrade.${c.leaf}`);
-        expect(existsSync(join(parent, '.gbrain', 'config.json'))).toBe(false);
+        expect(existsSync(join(parent, '.tenxbrain', 'config.json'))).toBe(false);
       });
     });
   }

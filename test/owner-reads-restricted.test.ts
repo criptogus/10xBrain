@@ -25,7 +25,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { readsUnscopedOnPurpose } from './helpers/reads-unscoped.ts';
@@ -113,7 +113,7 @@ for (const kind of testBackends()) {
       let root = '';
       const tokens: Record<string, string> = {};
       const tokenIds: Record<string, string> = {};
-      const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
       async function call(who: string, op: string, params: Record<string, unknown>): Promise<string> {
         if (who === 'as-owner') {
@@ -185,7 +185,7 @@ for (const kind of testBackends()) {
         await engine.executeRaw("INSERT INTO access_groups (id) VALUES ('team-a')");
         await engine.executeRaw("INSERT INTO access_group_members (group_id, member_id) VALUES ('team-a', 'bob-example')");
         if (store === 'git') {
-          root = mkdtempSync(join(tmpdir(), 'gbrain-optin-'));
+          root = mkdtempSync(join(tmpdir(), 'tenxbrain-optin-'));
           git(root, 'init', '-q', '-b', 'main');
           git(root, 'config', 'user.email', 't@t.co');
           git(root, 'config', 'user.name', 't');
@@ -193,7 +193,7 @@ for (const kind of testBackends()) {
             mkdirSync(join(root, spec.slug, '..'), { recursive: true });
             writeFileSync(join(root, `${spec.slug}.md`), doc(`${o} origin`, o, spec.fm) + '\n');
           }
-          mkdirSync(join(root, '.gbrain'), { recursive: true });
+          mkdirSync(join(root, '.tenxbrain'), { recursive: true });
           writeFileSync(join(root, POLICY_FILE), policyYaml());
           git(root, 'add', '-A');
           git(root, 'commit', '-q', '-m', 'pages and policy');
@@ -303,7 +303,7 @@ for (const kind of testBackends()) {
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
     const MSRC = 'optin-members';
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     async function read(who: string, op: string, params: Record<string, unknown>): Promise<string> {
       __resetPrivateVisibilityCacheForTests();
       const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;

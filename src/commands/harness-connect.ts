@@ -13,22 +13,22 @@ import { renderedExposure, sharedTokenNotice, writeExposureNotice } from '../cor
 
 export async function runHarnessConnect(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('gbrain connect <endpoint> --harness <id> --credentials-file <private-file> [--install [--headers-helper] [--replace] [--no-verify] [--timeout-ms <ms>] [--fresh-token] [--no-instructions] [--skill-loading off|spring [--gbrain-bin <path>]] | --remove] [--root <persistent-root>] [--name <name>] [--json]\ngbrain connect --harness <id> --status [--root <persistent-root>] [--name <name>] [--json]\ngbrain connect headers-helper [--harness <codex|claude-code> [--name <name>] | --credentials-file <private-file>] [--refresh] [--timeout-ms <ms>]');
+    console.log('tenxbrain connect <endpoint> --harness <id> --credentials-file <private-file> [--install [--headers-helper] [--replace] [--no-verify] [--timeout-ms <ms>] [--fresh-token] [--no-instructions] [--skill-loading off|spring [--tenxbrain-bin <path>]] | --remove] [--root <persistent-root>] [--name <name>] [--json]\ntenxbrain connect --harness <id> --status [--root <persistent-root>] [--name <name>] [--json]\ntenxbrain connect headers-helper [--harness <codex|claude-code> [--name <name>] | --credentials-file <private-file>] [--refresh] [--timeout-ms <ms>]');
     return;
   }
   const value = (flag: string) => { const i = args.indexOf(flag); return i < 0 ? undefined : args[i + 1]; };
   // GBRA-585: a bearer key (setup's member-keys/<member>.key) installs through the --agent lane; name it instead of a parse error.
   const bearerForm = (key: string) => {
     const agent = value('--harness') ?? value('--agent') ?? 'claude-code';
-    return `gbrain connect ${args[0] && !args[0].startsWith('--') ? args[0] : '<mcp-url>'} --agent ${['claude-code', 'codex', 'opencode', 'perplexity'].includes(agent) ? agent : 'generic'} ${key}--install`;
+    return `tenxbrain connect ${args[0] && !args[0].startsWith('--') ? args[0] : '<mcp-url>'} --agent ${['claude-code', 'codex', 'opencode', 'perplexity'].includes(agent) ? agent : 'generic'} ${key}--install`;
   };
   let c: HarnessCredentials | undefined;
   try {
     if (args.includes('--token')) {
-      throw new Error(`--token is the bearer-token form; --harness takes a --credentials-file handoff from gbrain mcp grant. For a bearer key run: ${bearerForm('--token <key> ')} (or set GBRAIN_REMOTE_TOKEN instead of passing --token, which keeps the key out of shell history).`);
+      throw new Error(`--token is the bearer-token form; --harness takes a --credentials-file handoff from tenxbrain mcp grant. For a bearer key run: ${bearerForm('--token <key> ')} (or set TENX_REMOTE_TOKEN instead of passing --token, which keeps the key out of shell history).`);
     }
     validateHarnessArguments(args[0]?.startsWith('--') ? args : args.slice(1), {
-      values: ['--harness', '--credentials-file', '--root', '--name', '--skill-loading', '--gbrain-bin', '--timeout-ms'],
+      values: ['--harness', '--credentials-file', '--root', '--name', '--skill-loading', '--tenxbrain-bin', '--timeout-ms'],
       flags: ['--install', '--headers-helper', '--replace', '--no-verify', '--remove', '--status', '--json', '--fresh-token', '--no-instructions'],
       aliases: { '--agent': '--harness' },
       exclusive: [['--install', '--remove', '--status'], ['--headers-helper', '--remove'], ['--headers-helper', '--status'], ['--replace', '--remove'], ['--replace', '--status'], ['--no-verify', '--remove'], ['--no-verify', '--status']],
@@ -52,11 +52,11 @@ export async function runHarnessConnect(args: string[]): Promise<void> {
     const skillLoading = value('--skill-loading');
     if (skillLoading !== undefined && !isSkillLoading(skillLoading)) throw new Error(`Unknown --skill-loading '${skillLoading}'; pass off or spring`);
     const rawPath = value('--credentials-file');
-    if (!rawPath) throw new Error('--credentials-file is required; create the private handoff with gbrain mcp grant on the brain host');
+    if (!rawPath) throw new Error('--credentials-file is required; create the private handoff with tenxbrain mcp grant on the brain host');
     const path = resolveCallerPath(rawPath, process.env, process.cwd());
     try { c = readCredentials(path); } catch (error) {
       if (!(error instanceof PlainBearerKeyFile)) throw error;
-      throw new Error(`${path} holds a plain bearer key (like the member keys gbrain setup writes under member-keys/ for a brain that serves several people), not a credential handoff from gbrain mcp grant. Install it with the bearer-token form: GBRAIN_REMOTE_TOKEN="$(cat ${shellQuote(path)})" ${bearerForm('')}`);
+      throw new Error(`${path} holds a plain bearer key (like the member keys tenxbrain setup writes under member-keys/ for a brain that serves several people), not a credential handoff from tenxbrain mcp grant. Install it with the bearer-token form: TENX_REMOTE_TOKEN="$(cat ${shellQuote(path)})" ${bearerForm('')}`);
     }
     const harness = harnessAdapter(value('--harness') ?? value('--agent') ?? c.harness ?? 'generic');
     const endpoint = normalizeMcpUrl(args[0] ?? '');
@@ -77,7 +77,7 @@ export async function runHarnessConnect(args: string[]): Promise<void> {
         ...(args.includes('--headers-helper') ? { headersHelper: true } : {}),
         ...(args.includes('--no-instructions') ? { instructions: false } : {}),
         ...(skillLoading ? { skillLoading } : {}),
-        ...(value('--gbrain-bin') ? { gbrainBin: value('--gbrain-bin') } : {}),
+        ...(value('--tenxbrain-bin') ? { tenxbrainBin: value('--tenxbrain-bin') } : {}),
       })
       : { ...credentialReceipt(c), status: 'prepared', harness: harness.id, documentation: harness.guide, next_action: 'Run this command with --install inside the intended harness environment. Keep the credential file private.' };
     const exposure = args.includes('--remove') ? null : sharedTokenNotice({ kind: 'oauth_client', id: c.client_id }, { harness: harness.id });
@@ -104,7 +104,7 @@ export async function runHarnessConnect(args: string[]): Promise<void> {
     if (verificationFailed || skillsOutcomeFailed(skills) || turnHookError) {
       if (verificationFailed) console.error(`verification_failed: ${verification?.message ?? verification?.reason ?? 'launcher verification failed'}`);
       if (skillsOutcomeFailed(skills)) console.error(`skills index: ${skills!.detail}${'remote_membership_pending' in result && result.remote_membership_pending ? ' (remote membership deactivation is also pending; exit 1 outranks its exit 2)' : ''}`);
-      if (turnHookError) console.error(`turn_hook_not_loaded: the per-turn gbrain hook is not active: ${turnHookError.message}. Fix: ${turnHookError.fix.argv?.join(' ')}`);
+      if (turnHookError) console.error(`turn_hook_not_loaded: the per-turn tenxbrain hook is not active: ${turnHookError.message}. Fix: ${turnHookError.fix.argv?.join(' ')}`);
       setCliExitVerdict(1);
     } else if (result.status === 'pending' || 'remote_membership_pending' in result && result.remote_membership_pending) setCliExitVerdict(2);
   } catch (error) {

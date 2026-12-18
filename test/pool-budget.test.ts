@@ -2,7 +2,7 @@
  * Long-hold permit math (src/core/pool-budget.ts). Long holds leave one
  * connection free for reads and control work; a self-contained holder (one
  * that uses only its reserved connection, like a transaction) may take the
- * only connection of a one-connection pool, so GBRAIN_POOL_SIZE=1 can run
+ * only connection of a one-connection pool, so TENX_POOL_SIZE=1 can run
  * `transaction: false` migrations.
  */
 import { describe, expect, test } from 'bun:test';

@@ -120,12 +120,12 @@ for (const backend of testBackends()) describe(`[${backend}] remember on an enti
     expect(notice!.why).toContain(`${PAGELESS} has no page`);
     expect(notice!.why).toContain('database only');
     expect(notice!.user_message).toBe(`The fact is saved in the database only: ${PAGELESS} has no page, so it is in no file in Git. Should I create a page for ${PAGELESS}?`);
-    expect(notice!.fix).toMatchObject({ ask_user: true, actor: 'agent', consent: [], argv: ['gbrain', 'put', PAGELESS],
+    expect(notice!.fix).toMatchObject({ ask_user: true, actor: 'agent', consent: [], argv: ['tenxbrain', 'put', PAGELESS],
       mcp: { tool: 'put_page', arguments: { slug: PAGELESS, content: '<content>' } }, inputs: [{ name: 'content' }],
       verify: { mcp: { tool: 'get_page', arguments: { slug: PAGELESS } } } });
     // On the CLI the [AGENT] block asks first and fences the question for the user.
     const agent = renderCliNotices([renderNotice(notice!, cliRenderContext())], { json: false, tty: false }).stdout!;
-    expect(agent).toContain(`next: ask_user: gbrain put ${PAGELESS}`);
+    expect(agent).toContain(`next: ask_user: tenxbrain put ${PAGELESS}`);
     expect(agent).toContain(`[SHOW USER]\n${notice!.user_message}\n[/SHOW USER]`);
     // A fact that lands on a page carries no such notice.
     const paged = caller(ctx);
@@ -142,7 +142,7 @@ for (const backend of testBackends()) describe(`[${backend}] remember on an enti
     // Over MCP the notice is a text block after the body, with the call to make (shown once per entity per session, so this entity is new).
     const unseen = `notes/garden-plan-${randomUUID().slice(0, 8)}`;
     const mcp = await overMcp(engine, { fact: 'The garden plan adds two raised beds.', entity: unseen });
-    const block = mcp.blocks.find(text => text.startsWith(`[gbrain notice ${NOTICE} kind=info]`));
+    const block = mcp.blocks.find(text => text.startsWith(`[tenxbrain notice ${NOTICE} kind=info]`));
     expect(block).toBeDefined();
     expect(block).toContain(`fix: put_page {"slug":"${unseen}","content":"<content>"}`);
     expect(block).toContain('next: ask_user');
@@ -150,7 +150,7 @@ for (const backend of testBackends()) describe(`[${backend}] remember on an enti
     const inBatch = `notes/pond-plan-${randomUUID().slice(0, 8)}`;
     const mcpBatch = await overMcp(engine, { items: [{ fact: 'Hana Example keeps bees.', entity: PAGED }, { fact: 'The pond plan needs a liner.', entity: inBatch }] });
     expect(mcpBatch.body.items[1].write_through).toEqual({ written: false, skipped: NOTICE });
-    const batchBlocks = mcpBatch.blocks.filter(text => text.startsWith(`[gbrain notice ${NOTICE} kind=info]`) && text.includes(inBatch));
+    const batchBlocks = mcpBatch.blocks.filter(text => text.startsWith(`[tenxbrain notice ${NOTICE} kind=info]`) && text.includes(inBatch));
     expect(batchBlocks).toHaveLength(1);
     expect(batchBlocks[0]).toContain('next: ask_user');
     expect(batchBlocks[0]).not.toContain('next: run');

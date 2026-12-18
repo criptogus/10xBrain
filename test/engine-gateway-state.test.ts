@@ -74,8 +74,8 @@ describe('per-engine adaptive gateway state', () => {
   }, 60_000);
 
   test('each engine writes its own once-per-model no_key rerank audit row', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-gateway-state-'));
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: undefined }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-gateway-state-'));
+    await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: undefined }, async () => {
       const ai = (): EngineSettings['ai'] => ({ providers: { voyage: { baseUrl: 'https://rerank-a.example/v1' } }, models: { reranker: 'voyage:rerank-3-lite' } });
       const a = await open(ai());
       const b = await open(ai());

@@ -1,11 +1,11 @@
 /**
- * GBRA-435 PR 2: gbrain setup pi --skill-loading resolve|off and the generated
- * Pi extension gbrain-skill-resolver (src/core/setup/pi-skill-extension.ts,
+ * GBRA-435 PR 2: tenxbrain setup pi --skill-loading resolve|off and the generated
+ * Pi extension tenxbrain-skill-resolver (src/core/setup/pi-skill-extension.ts,
  * pi-skill-extension-code.ts), plus its half of doctor's skill_resolver check.
  *
  * Protects: setup builds pi-user from $PI_CODING_AGENT_DIR/skills, writes the
  * library, state and extension, self-tests it under Node and, with pi on
- * PATH, proves Pi loads it (pi --help lists --gbrain-skill-resolver), or
+ * PATH, proves Pi loads it (pi --help lists --tenxbrain-skill-resolver), or
  * exits 3; under Node the extension sends suggestions as one hidden message
  * with skill paths, puts the pins in a system prompt section on every run,
  * suggests nothing on custom runs, never suggests a pinned skill or one Pi
@@ -36,10 +36,10 @@ function skill(dir: string, name: string, description: string): void {
 }
 
 /** A fake pi: --help lists the extension's flag only when the extension file is where Pi loads it (and PI_NO_LOAD is unset). */
-const FAKE_PI = '#!/bin/sh\necho "$*" >> "$PI_CALLS"\nif [ "$1" = "--help" ]; then echo "Usage: pi [options]"; [ -z "$PI_NO_LOAD" ] && [ -f "$PI_CODING_AGENT_DIR/extensions/gbrain-skill-resolver/index.js" ] && printf "Extension CLI Flags:\\n  --gbrain-skill-resolver   gbrain\\n"; fi\nexit 0\n';
+const FAKE_PI = '#!/bin/sh\necho "$*" >> "$PI_CALLS"\nif [ "$1" = "--help" ]; then echo "Usage: pi [options]"; [ -z "$PI_NO_LOAD" ] && [ -f "$PI_CODING_AGENT_DIR/extensions/tenxbrain-skill-resolver/index.js" ] && printf "Extension CLI Flags:\\n  --tenxbrain-skill-resolver   tenxbrain\\n"; fi\nexit 0\n';
 
 function box(opts: { pi?: boolean; skills?: boolean } = {}): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-pi-skill-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-pi-skill-'));
   roots.push(root);
   const home = join(root, 'home'), agent = join(root, 'pi-agent'), binDir = join(root, 'bin');
   const skills = join(agent, 'skills');
@@ -50,24 +50,24 @@ function box(opts: { pi?: boolean; skills?: boolean } = {}): Box {
     skill(skills, 'email-triage', 'Use when you triage the email inbox');
     skill(skills, 'calendar-sync', 'Use when you sync the calendar');
   } else mkdirSync(agent, { recursive: true });
-  const bin = join(binDir, 'gbrain');
+  const bin = join(binDir, 'tenxbrain');
   writeFileSync(bin, '#!/bin/sh\nexec \'' + process.execPath + '\' --no-env-file \'' + CLI + '\' "$@"\n');
   chmodSync(bin, 0o755);
   if (opts.pi !== false) { writeFileSync(join(binDir, 'pi'), FAKE_PI); chmodSync(join(binDir, 'pi'), 0o755); }
   const path = [binDir, NODE ? join(NODE, '..') : '', '/usr/bin', '/bin'].filter(Boolean).join(':');
-  return { root, home, agent, skills, bin, env: { HOME: home, GBRAIN_HOME: home, PI_CODING_AGENT_DIR: agent, PI_CALLS: join(root, 'pi-calls.log'), PATH: path, GBRAIN_SKILL_LOADING: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined } };
+  return { root, home, agent, skills, bin, env: { HOME: home, TENX_HOME: home, PI_CODING_AGENT_DIR: agent, PI_CALLS: join(root, 'pi-calls.log'), PATH: path, TENX_SKILL_LOADING: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined } };
 }
 
 async function setup(b: Box, extra: string[], env: Record<string, string | undefined> = {}) {
-  const r = await runCli(['setup', 'pi', '--gbrain-bin', b.bin, '--json', ...extra], { env: { ...b.env, ...env }, timeoutMs: 110_000 });
+  const r = await runCli(['setup', 'pi', '--tenxbrain-bin', b.bin, '--json', ...extra], { env: { ...b.env, ...env }, timeoutMs: 110_000 });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc, resolver: doc?.skill_resolver };
 }
 
-const gbrainHome = (b: Box) => join(b.home, '.gbrain');
-const statePath = (b: Box) => join(gbrainHome(b), 'pi-skill-resolver.json');
-const extDir = (b: Box) => join(b.agent, 'extensions', 'gbrain-skill-resolver');
+const tenxbrainHome = (b: Box) => join(b.home, '.tenxbrain');
+const statePath = (b: Box) => join(tenxbrainHome(b), 'pi-skill-resolver.json');
+const extDir = (b: Box) => join(b.agent, 'extensions', 'tenxbrain-skill-resolver');
 const readState = (b: Box) => JSON.parse(readFileSync(statePath(b), 'utf8'));
 
 /** Load the generated extension under Node with a fake Pi api and run the steps. */
@@ -95,22 +95,22 @@ for (const [kind, a] of JSON.parse(stepsJson)) {
 console.log(JSON.stringify(out));
 process.exit(0);
 `);
-  const r = Bun.spawnSync([NODE!, script, extDir(b), JSON.stringify(steps)], { env: { PATH: b.env.PATH!, HOME: b.home, GBRAIN_TEST_PI_SKILL_DEADLINE_MS: '3000', ...env }, stdout: 'pipe', stderr: 'pipe', timeout: 60_000 });
+  const r = Bun.spawnSync([NODE!, script, extDir(b), JSON.stringify(steps)], { env: { PATH: b.env.PATH!, HOME: b.home, TENX_TEST_PI_SKILL_DEADLINE_MS: '3000', ...env }, stdout: 'pipe', stderr: 'pipe', timeout: 60_000 });
   const text = r.stdout.toString().trim().split('\n').at(-1) ?? '';
   try { return JSON.parse(text); } catch { throw new Error('drive failed: ' + r.stderr.toString() + text); }
 }
 
-describe.skipIf(!NODE)('gbrain setup pi --skill-loading', () => {
+describe.skipIf(!NODE)('tenxbrain setup pi --skill-loading', () => {
   test('a warm run over a catalog of more than 200 skills waits 100 ms; a smaller catalog keeps 50 ms and the cold first run 150 ms', async () => {
     const b = box();
     expect((await setup(b, ['--skill-loading', 'resolve'])).exitCode).toBe(0);
-    const lib = 'export const GBRAIN_VERSION = "test";\nexport async function resolveSkills(input, opts) { const name = "deadline-" + opts.deadlineMs; return { output: { block: "<skills>" + name + "</skills>", suggestions: [{ name, path: null, match_strength: "name" }], deduped: [], meta: {} } }; }\nexport async function commitSessionAsync() {}\nexport async function buildSkillIndex() {}\n';
+    const lib = 'export const TENX_VERSION = "test";\nexport async function resolveSkills(input, opts) { const name = "deadline-" + opts.deadlineMs; return { output: { block: "<skills>" + name + "</skills>", suggestions: [{ name, path: null, match_strength: "name" }], deduped: [], meta: {} } }; }\nexport async function commitSessionAsync() {}\nexport async function buildSkillIndex() {}\n';
     const sha = createHash('sha256').update(lib).digest('hex');
-    writeFileSync(join(gbrainHome(b), 'lib', sha + '.mjs'), lib, { mode: 0o644 });
+    writeFileSync(join(tenxbrainHome(b), 'lib', sha + '.mjs'), lib, { mode: 0o644 });
     writeFileSync(statePath(b), JSON.stringify({ ...readState(b), library_sha256: sha }));
-    const blocks = () => drive(b, [['run', { prompt: 'deploy the service' }], ['run', { prompt: 'deploy the service again' }]], { GBRAIN_TEST_PI_SKILL_DEADLINE_MS: '' }).slice(1).map((r: any) => r.result?.message?.content ?? null);
+    const blocks = () => drive(b, [['run', { prompt: 'deploy the service' }], ['run', { prompt: 'deploy the service again' }]], { TENX_TEST_PI_SKILL_DEADLINE_MS: '' }).slice(1).map((r: any) => r.result?.message?.content ?? null);
     expect(blocks()).toEqual(['<skills>deadline-145</skills>', '<skills>deadline-' + (WARM_DEADLINE_MS - 5) + '</skills>']);
-    const receipt = join(gbrainHome(b), 'skill-index', readState(b).catalog, 'receipt.json');
+    const receipt = join(tenxbrainHome(b), 'skill-index', readState(b).catalog, 'receipt.json');
     const r = JSON.parse(readFileSync(receipt, 'utf8'));
     r.catalog.skill_count = LARGE_CATALOG_SKILLS + 1;
     writeFileSync(receipt, JSON.stringify(r));
@@ -128,12 +128,12 @@ describe.skipIf(!NODE)('gbrain setup pi --skill-loading', () => {
     const st = readState(b);
     expect(st).toMatchObject({ v: 1, mode: 'live', catalog: 'pi-user', skill_dirs: [b.skills], top_k: 3, min_match: 'description' });
     expect([...st.catalog_ids].sort()).toEqual(['calendar-sync', 'deploy-service', 'email-triage']);
-    expect(existsSync(join(gbrainHome(b), 'lib', st.library_sha256 + '.mjs'))).toBe(true);
+    expect(existsSync(join(tenxbrainHome(b), 'lib', st.library_sha256 + '.mjs'))).toBe(true);
     for (const f of ['package.json', 'index.js', 'worker.js']) expect(existsSync(join(extDir(b), f))).toBe(true);
     expect(JSON.parse(readFileSync(join(extDir(b), 'package.json'), 'utf8'))).toMatchObject({ type: 'module', pi: { extensions: ['./index.js'] } });
     expect(readFileSync(join(extDir(b), 'worker.js'), 'utf8')).toContain("harness: 'pi' }");
     expect(readFileSync(join(b.root, 'pi-calls.log'), 'utf8')).toContain('--help');
-    const cfg = existsSync(join(gbrainHome(b), 'config.json')) ? JSON.parse(readFileSync(join(gbrainHome(b), 'config.json'), 'utf8')) : {};
+    const cfg = existsSync(join(tenxbrainHome(b), 'config.json')) ? JSON.parse(readFileSync(join(tenxbrainHome(b), 'config.json'), 'utf8')) : {};
     expect(cfg.engine).toBeUndefined();
     expect(cfg.database_url).toBeUndefined();
     const again = await setup(b, []);
@@ -143,16 +143,16 @@ describe.skipIf(!NODE)('gbrain setup pi --skill-loading', () => {
 
   test('skills.resolver.top_gate reaches the extension: a gate of 100 leaves the suggestion out, and a gate of 0 (the opt-out) is kept', async () => {
     const b = box();
-    mkdirSync(gbrainHome(b), { recursive: true });
-    writeFileSync(join(gbrainHome(b), 'config.json'), JSON.stringify({ skills: { resolver: { per_harness: { pi: { top_gate: 100 } } } } }));
+    mkdirSync(tenxbrainHome(b), { recursive: true });
+    writeFileSync(join(tenxbrainHome(b), 'config.json'), JSON.stringify({ skills: { resolver: { per_harness: { pi: { top_gate: 100 } } } } }));
     expect((await setup(b, ['--skill-loading', 'resolve'])).exitCode).toBe(0);
     expect(readState(b)).toMatchObject({ top_gate: 100 });
     const out = drive(b, [['start', {}], ['run', { prompt: 'deploy the service to production', skills: [{ name: 'deploy-service', disableModelInvocation: false }] }], ['flush', {}]]);
     expect(JSON.stringify(out[2])).not.toContain('deploy-service');
 
     const off = box();
-    mkdirSync(gbrainHome(off), { recursive: true });
-    writeFileSync(join(gbrainHome(off), 'config.json'), JSON.stringify({ skills: { resolver: { top_gate: 0 } } }));
+    mkdirSync(tenxbrainHome(off), { recursive: true });
+    writeFileSync(join(tenxbrainHome(off), 'config.json'), JSON.stringify({ skills: { resolver: { top_gate: 0 } } }));
     expect((await setup(off, ['--skill-loading', 'resolve'])).exitCode).toBe(0);
     expect(readState(off)).toMatchObject({ top_gate: 0 });
     const shown = drive(off, [['start', {}], ['run', { prompt: 'deploy the service to production', skills: [{ name: 'deploy-service', disableModelInvocation: false }] }], ['flush', {}]]);
@@ -173,21 +173,21 @@ describe.skipIf(!NODE)('gbrain setup pi --skill-loading', () => {
     ];
     const prompt = 'deploy the service to production, triage the email inbox and sync the calendar';
     const out = drive(b, [['start', {}], ['run', { prompt, skills: loaded }], ['flush', {}], ['run', { prompt, skills: loaded }], ['run', { custom: true }], ['compact', {}], ['run', { prompt, skills: loaded }], ['flush', {}]]);
-    expect(out[0].flags).toEqual(['gbrain-skill-resolver']);
+    expect(out[0].flags).toEqual(['tenxbrain-skill-resolver']);
     expect(out[0].events).toEqual(['before_agent_start', 'session_compact', 'session_shutdown', 'session_start']);
     const first = out[2];
-    expect(first.result.message).toMatchObject({ customType: 'gbrain-skill-suggestions', display: false });
+    expect(first.result.message).toMatchObject({ customType: 'tenxbrain-skill-suggestions', display: false });
     expect(first.result.message.content).toContain('deploy-service');
     expect(first.result.message.content).toContain(join('deploy-service', 'SKILL.md'));
     expect(first.result.message.content).not.toContain('email-triage');
     expect(first.result.message.content).not.toContain('calendar-sync');
-    expect(first.sections.gbrain_pinned_skills).toContain('calendar-sync');
+    expect(first.sections.tenxbrain_pinned_skills).toContain('calendar-sync');
     expect(out[4].result).toBeNull();
-    expect(out[4].sections.gbrain_pinned_skills).toBe(first.sections.gbrain_pinned_skills);
+    expect(out[4].sections.tenxbrain_pinned_skills).toBe(first.sections.tenxbrain_pinned_skills);
     expect(out[5].result).toBeNull();
-    expect(out[5].sections.gbrain_pinned_skills).toBe(first.sections.gbrain_pinned_skills);
+    expect(out[5].sections.tenxbrain_pinned_skills).toBe(first.sections.tenxbrain_pinned_skills);
     expect(out[7].result.message.content).toContain('deploy-service');
-    const logs = readFileSync(join(gbrainHome(b), 'skill-index', 'logs', 'pi-' + new Date().toISOString().slice(0, 10) + '.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const logs = readFileSync(join(tenxbrainHome(b), 'skill-index', 'logs', 'pi-' + new Date().toISOString().slice(0, 10) + '.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
     expect(logs.map((l) => l.outcome)).toEqual(['suggested', 'deduped', 'skipped_custom', 'compaction', 'suggested']);
     expect(logs[0]).toMatchObject({ hidden: 1, pins: 1 });
     expect(JSON.stringify(logs)).not.toContain('production');
@@ -236,11 +236,11 @@ describe.skipIf(!NODE)('doctor skill_resolver: the Pi extension', () => {
     expect(ok.status).toBe('ok');
     expect(ok.details.pi).toMatchObject({ extension: 'present', library: 'ok', coverage: 'partial', catalog: { name: 'pi-user', fresh: true, skills: 3 } });
     expect(ok.message).toContain('pi extension present');
-    const lib = join(gbrainHome(b), 'lib', readState(b).library_sha256 + '.mjs');
+    const lib = join(tenxbrainHome(b), 'lib', readState(b).library_sha256 + '.mjs');
     const bytes = readFileSync(lib);
-    const receipt = join(gbrainHome(b), 'skill-index', readState(b).catalog, 'receipt.json');
+    const receipt = join(tenxbrainHome(b), 'skill-index', readState(b).catalog, 'receipt.json');
     const receiptBytes = readFileSync(receipt);
-    const code = async () => { const c = await doctor(); expect(c.status).toBe('warn'); expect(c.fix.argv).toEqual(['gbrain', 'setup', 'pi', '--skill-loading', 'resolve']); return c.details.code; };
+    const code = async () => { const c = await doctor(); expect(c.status).toBe('warn'); expect(c.fix.argv).toEqual(['tenxbrain', 'setup', 'pi', '--skill-loading', 'resolve']); return c.details.code; };
     writeFileSync(lib, 'tampered');
     expect(await code()).toBe('skill_resolver_library_mismatch');
     rmSync(lib);
@@ -253,23 +253,23 @@ describe.skipIf(!NODE)('doctor skill_resolver: the Pi extension', () => {
     rmSync(extDir(b), { recursive: true, force: true });
     const warn = await doctor();
     expect(warn).toMatchObject({ status: 'warn', details: { code: 'skill_resolver_plugin_not_installed' } });
-    expect(warn.fix.argv).toEqual(['gbrain', 'setup', 'pi', '--skill-loading', 'resolve']);
+    expect(warn.fix.argv).toEqual(['tenxbrain', 'setup', 'pi', '--skill-loading', 'resolve']);
     expect((await setup(b, ['--skill-loading', 'resolve'])).exitCode).toBe(0);
     rmSync(statePath(b));
     expect(await code()).toBe('skill_resolver_state_missing');
   });
 
-  test('setup keeps the library another consumer\'s state still names (OpenClaw shares ~/.gbrain/lib)', async () => {
+  test('setup keeps the library another consumer\'s state still names (OpenClaw shares ~/.tenxbrain/lib)', async () => {
     const b = box();
     expect((await setup(b, ['--skill-loading', 'resolve'])).exitCode).toBe(0);
     const other = 'a'.repeat(64);
-    writeFileSync(join(gbrainHome(b), 'lib', other + '.mjs'), 'export {};\n');
-    writeFileSync(join(gbrainHome(b), 'lib', 'b'.repeat(64) + '.mjs'), 'export {};\n');
-    writeFileSync(join(gbrainHome(b), 'openclaw-skill-resolver.json'), JSON.stringify({ v: 1, gbrain_version: '0.0.0', library_sha256: other, agents: { main: {} } }));
+    writeFileSync(join(tenxbrainHome(b), 'lib', other + '.mjs'), 'export {};\n');
+    writeFileSync(join(tenxbrainHome(b), 'lib', 'b'.repeat(64) + '.mjs'), 'export {};\n');
+    writeFileSync(join(tenxbrainHome(b), 'openclaw-skill-resolver.json'), JSON.stringify({ v: 1, tenxbrain_version: '0.0.0', library_sha256: other, agents: { main: {} } }));
     expect((await setup(b, ['--skill-loading', 'resolve'])).exitCode).toBe(0);
-    expect(existsSync(join(gbrainHome(b), 'lib', other + '.mjs'))).toBe(true);
-    expect(existsSync(join(gbrainHome(b), 'lib', readState(b).library_sha256 + '.mjs'))).toBe(true);
-    expect(existsSync(join(gbrainHome(b), 'lib', 'b'.repeat(64) + '.mjs'))).toBe(false);
+    expect(existsSync(join(tenxbrainHome(b), 'lib', other + '.mjs'))).toBe(true);
+    expect(existsSync(join(tenxbrainHome(b), 'lib', readState(b).library_sha256 + '.mjs'))).toBe(true);
+    expect(existsSync(join(tenxbrainHome(b), 'lib', 'b'.repeat(64) + '.mjs'))).toBe(false);
   });
 
   test('composed dependencies: hidden skills stay redacted (never named/advised) and supplied pinned skills satisfy required composes via preloaded', async () => {

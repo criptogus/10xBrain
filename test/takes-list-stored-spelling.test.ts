@@ -1,5 +1,5 @@
 /**
- * `gbrain takes list <slug>` and `gbrain takes revisit <slug>` reach the takes and the file of a page stored under an
+ * `tenxbrain takes list <slug>` and `tenxbrain takes revisit <slug>` reach the takes and the file of a page stored under an
  * older spelling of its name (capitals, or decomposed accents) when the caller types that spelling.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
@@ -120,11 +120,11 @@ describe('takes list by a stored spelling', () => {
 
 /** A temp home with a brain repo configured as `sync.repo_path`. */
 function newBrain(): { home: string; repo: string } {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-revisit-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-revisit-'));
   const repo = join(home, 'brain');
   mkdirSync(repo, { recursive: true });
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', sync: { repo_path: repo } }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', sync: { repo_path: repo } }));
   return { home, repo };
 }
 
@@ -134,7 +134,7 @@ function writeMarkdown(file: string): string {
   return file;
 }
 
-const marked = (file: string): boolean => readFileSync(file, 'utf8').includes('<!-- gbrain:revisit -->');
+const marked = (file: string): boolean => readFileSync(file, 'utf8').includes('<!-- tenxbrain:revisit -->');
 
 /** Runs `takes revisit <typed>` against the brain in `home` with `EDITOR=true`; returns the exit code and what it wrote to stderr. */
 async function revisit(typed: string, home: string): Promise<{ exitCode: number; stderr: string }> {
@@ -145,7 +145,7 @@ async function revisit(typed: string, home: string): Promise<{ exitCode: number;
   (process as { exit: unknown }).exit = (code?: number) => { exitCode = code ?? 0; throw new Error(`exit ${code}`); };
   (process.stderr as { write: unknown }).write = (s: string) => { stderr.push(String(s)); return true; };
   try {
-    await withEnv({ GBRAIN_HOME: home, EDITOR: 'true', VISUAL: undefined }, () => runTakes(engine, ['revisit', typed]).catch(() => {}));
+    await withEnv({ TENX_HOME: home, EDITOR: 'true', VISUAL: undefined }, () => runTakes(engine, ['revisit', typed]).catch(() => {}));
   } finally {
     (process as { exit: unknown }).exit = exit;
     (process.stderr as { write: unknown }).write = write;
@@ -240,7 +240,7 @@ describe('takes revisit by a stored spelling', () => {
   });
 
   test.each([
-    ['a clone gbrain owns', { managed_clone: true }],
+    ['a clone tenxbrain owns', { managed_clone: true }],
     ['a read-only mirror', { mirror_read_only: true }],
   ])('leaves the checkout of %s unchanged and refuses', async (_label, config) => {
     const slugName = `Clone-Example-${Object.keys(config)[0]!.slice(0, 3)}`;

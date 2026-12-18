@@ -1,15 +1,15 @@
 /**
- * gbrain claw-test — end-to-end "fresh user" test harness.
+ * tenxbrain claw-test — end-to-end "fresh user" test harness.
  *
  * Two tiers:
- *   gbrain claw-test                              — scripted (no LLM, CI gate)
- *   gbrain claw-test --live --agent openclaw      — real agent, friction discovery
+ *   tenxbrain claw-test                              — scripted (no LLM, CI gate)
+ *   tenxbrain claw-test --live --agent openclaw      — real agent, friction discovery
  *
  * Phases (scripted mode):
  *   setup → install_brain → import → query → extract → verify → render
  *
- * The harness sets GBRAIN_HOME=<tempdir> so the run is hermetic. Each child
- * gbrain invocation runs with --progress-json and the harness captures stderr
+ * The harness sets TENX_HOME=<tempdir> so the run is hermetic. Each child
+ * tenxbrain invocation runs with --progress-json and the harness captures stderr
  * to assert expected_phases from scenario.json fired.
  *
  * See ~/.claude/plans/system-instruction-you-are-working-noble-biscuit.md
@@ -46,11 +46,11 @@ interface HarnessOpts {
   keepTempdir: boolean;
   listAgents: boolean;
   help: boolean;
-  /** Path to the gbrain binary used to invoke child commands (always set by
-   *  parseArgs: GBRAIN_BIN_OVERRIDE when valid; else the compiled gbrain
+  /** Path to the tenxbrain binary used to invoke child commands (always set by
+   *  parseArgs: TENX_BIN_OVERRIDE when valid; else the compiled tenxbrain
    *  binary, or a synthesized launcher when running under the bun runtime —
-   *  see resolveGbrainBin). */
-  gbrainBin: string;
+   *  see resolvetenxbrainBin). */
+  tenxbrainBin: string;
 }
 
 interface PhaseOutcome {
@@ -60,17 +60,17 @@ interface PhaseOutcome {
   stderrEvents: number;
   stdoutTail: string;
   stderrTail: string;
-  /** Full stdout, only populated when invokeGbrain is asked to capture it. */
+  /** Full stdout, only populated when invoketenxbrain is asked to capture it. */
   stdoutFull?: string;
 }
 
 const TAIL_BYTES = 4_096;
-/** Per-phase cap for the harness's own gbrain children (staging, scripted
+/** Per-phase cap for the harness's own tenxbrain children (staging, scripted
  *  phases, oracle probes). Env override is a test/incident escape hatch. */
-const SUBPROCESS_TIMEOUT_MS = envTimeoutMs('GBRAIN_CLAW_PHASE_TIMEOUT_MS', 5 * 60_000);
+const SUBPROCESS_TIMEOUT_MS = envTimeoutMs('TENX_CLAW_PHASE_TIMEOUT_MS', 5 * 60_000);
 /** Wall clock for the live agent turn — real fresh-install turns run long
  *  (help text promises "5 to 10 min"), so the agent gets double the phase cap. */
-const LIVE_AGENT_TIMEOUT_MS = envTimeoutMs('GBRAIN_CLAW_AGENT_TIMEOUT_MS', 10 * 60_000);
+const LIVE_AGENT_TIMEOUT_MS = envTimeoutMs('TENX_CLAW_AGENT_TIMEOUT_MS', 10 * 60_000);
 
 function envTimeoutMs(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -115,12 +115,12 @@ export async function runClawTest(args: string[]): Promise<number> {
 
   const runId = newRunId(opts.agent);
   const runRoot = mkdtempSync(join(tmpdir(), `claw-test-${runId}-`));
-  const gbrainHome = runRoot; // configDir() appends '.gbrain' itself
+  const tenxbrainHome = runRoot; // configDir() appends '.tenxbrain' itself
   const transcriptPath = join(runRoot, 'transcript.jsonl');
   console.log(`run-id: ${runId}`);
   console.log(`tempdir: ${runRoot}`);
 
-  // Run-start meta record. Agent-name resolution in `gbrain friction diff`
+  // Run-start meta record. Agent-name resolution in `tenxbrain friction diff`
   // depends on this: a fully clean run otherwise writes zero agent-stamped
   // entries and could never be resolved by agent name. Uses the existing
   // phase-marker kind (no new FrictionKind) + additive scenario/harness_schema
@@ -161,9 +161,9 @@ export async function runClawTest(args: string[]): Promise<number> {
   let exitCode = 0;
   try {
     if (opts.live) {
-      exitCode = await runLive(opts, scenario, { runId, runRoot, gbrainHome, transcriptPath });
+      exitCode = await runLive(opts, scenario, { runId, runRoot, tenxbrainHome, transcriptPath });
     } else {
-      exitCode = await runScripted(opts, scenario, { runId, runRoot, gbrainHome });
+      exitCode = await runScripted(opts, scenario, { runId, runRoot, tenxbrainHome });
     }
   } catch (e) {
     // Without this, a thrown run (spawn failure, runner detect race) would
@@ -201,8 +201,8 @@ export async function runClawTest(args: string[]): Promise<number> {
       });
     } catch { /* best effort */ }
     // Persist agent/child-side friction BEFORE the tempdir is deleted. The
-    // children run with GBRAIN_HOME=<runRoot>, so their friction lands under
-    // <runRoot>/.gbrain/friction/<runId>.jsonl — rmSync below would silently
+    // children run with TENX_HOME=<runRoot>, so their friction lands under
+    // <runRoot>/.tenxbrain/friction/<runId>.jsonl — rmSync below would silently
     // destroy it on every run, leaving `friction render`/`diff` with only the
     // harness's half of the story. Merge into the parent's friction file
     // (same runId; the two sides write disjoint entries).
@@ -217,7 +217,7 @@ export async function runClawTest(args: string[]): Promise<number> {
   // Always render at the end so the operator can immediately see the report.
   console.log('---');
   console.log(`friction log:    ${join(frictionDir(), runId + '.jsonl')}`);
-  console.log(`render report:   gbrain friction render --run-id ${runId}`);
+  console.log(`render report:   tenxbrain friction render --run-id ${runId}`);
 
   if (interrupted) return 130;
   return exitCode;
@@ -230,7 +230,7 @@ export async function runClawTest(args: string[]): Promise<number> {
 /**
  * v0.32.x: env vars that, when inherited from the parent process, would
  * break the claw-test scripted harness's "hermetic PGLite tempdir"
- * contract. The harness runs `gbrain init --pglite` then a sequence of
+ * contract. The harness runs `tenxbrain init --pglite` then a sequence of
  * subsequent phases that ALL must hit the same tempdir brain. If the
  * parent process (e.g. a CI runner with DATABASE_URL set for OTHER e2e
  * tests) leaks DATABASE_URL into the children, loadConfig sees the env
@@ -242,42 +242,42 @@ export async function runClawTest(args: string[]): Promise<number> {
  * Strip these on entry so the child env carries no Postgres-pointing
  * variable. PGLite-only by design.
  */
-const POSTGRES_POLLUTION_ENV_VARS = ['DATABASE_URL', 'GBRAIN_DATABASE_URL'];
+const POSTGRES_POLLUTION_ENV_VARS = ['DATABASE_URL', 'TENX_DATABASE_URL'];
 
 /**
- * Child env for gbrain invocations (scripted phases AND live-mode staging /
+ * Child env for tenxbrain invocations (scripted phases AND live-mode staging /
  * oracle probes): parent env minus Postgres-pointing vars AND minus every
- * other GBRAIN_* routing/tuning var — a stray operator GBRAIN_BRAIN_ID /
- * GBRAIN_SOURCE / threshold override would misroute the staging and oracle
+ * other TENX_* routing/tuning var — a stray operator TENX_BRAIN_ID /
+ * TENX_SOURCE / threshold override would misroute the staging and oracle
  * probes and produce false verify verdicts (the same class scripts/run-e2e.sh
  * scrubs for e2e hermeticity). The two vars the harness owns are re-applied
  * last so a parent override can't win.
  */
-function buildChildEnv(ctx: { runId: string; gbrainHome: string }): Record<string, string> {
+function buildChildEnv(ctx: { runId: string; tenxbrainHome: string }): Record<string, string> {
   const parentEnv = process.env as Record<string, string | undefined>;
   const childEnv: Record<string, string> = {};
   for (const [k, v] of Object.entries(parentEnv)) {
     if (v === undefined) continue;
     if (POSTGRES_POLLUTION_ENV_VARS.includes(k)) continue;
-    if (k.startsWith('GBRAIN_')) continue;
+    if (k.startsWith('TENX_')) continue;
     childEnv[k] = v;
   }
-  childEnv.GBRAIN_HOME = ctx.gbrainHome;
-  childEnv.GBRAIN_FRICTION_RUN_ID = ctx.runId;
+  childEnv.TENX_HOME = ctx.tenxbrainHome;
+  childEnv.TENX_FRICTION_RUN_ID = ctx.runId;
   return childEnv;
 }
 
-/** The hermetic run's PGLite path (configDir appends '.gbrain'). One spelling
+/** The hermetic run's PGLite path (configDir appends '.tenxbrain'). One spelling
  *  for all probe/seed sites — a drifted copy would silently probe a
  *  nonexistent db and fail the upgrade oracle as "unreadable". */
-function pgliteDbPath(gbrainHome: string): string {
-  return join(gbrainHome, '.gbrain', 'brain.pglite');
+function pgliteDbPath(tenxbrainHome: string): string {
+  return join(tenxbrainHome, '.tenxbrain', 'brain.pglite');
 }
 
 async function runScripted(
   opts: HarnessOpts,
   scenario: ScenarioConfig,
-  ctx: { runId: string; runRoot: string; gbrainHome: string },
+  ctx: { runId: string; runRoot: string; tenxbrainHome: string },
 ): Promise<number> {
   // Filter out Postgres-pointing env vars before forwarding to children.
   // The harness is PGLite-only by design; an inherited DATABASE_URL
@@ -295,7 +295,7 @@ async function runScripted(
   // Phase 3: import (only when scenario has a brain dir)
   // Capture brainDir for downstream phases that need an explicit --dir
   // (extract requires it post-#688 — defaults to configured source, and
-  // gbrain init --pglite doesn't register a fs source).
+  // tenxbrain init --pglite doesn't register a fs source).
   let brainDir: string | undefined;
   if (scenario.brainRelative) {
     brainDir = join(scenario.dir, scenario.brainRelative);
@@ -337,8 +337,8 @@ async function runScripted(
       console.error(`[seed] ${msg}`);
       return 1;
     }
-    const dbPath = pgliteDbPath(ctx.gbrainHome);
-    mkdirSync(join(ctx.gbrainHome, '.gbrain'), { recursive: true });
+    const dbPath = pgliteDbPath(ctx.tenxbrainHome);
+    mkdirSync(join(ctx.tenxbrainHome, '.tenxbrain'), { recursive: true });
     const { seedPgliteFromFile } = await import('../core/claw-test/seed-pglite.ts');
     try {
       await seedPgliteFromFile({ dbPath, sqlPath: seedSql });
@@ -360,7 +360,7 @@ async function runScripted(
   const allStderr: string[] = [];
   const outcomes: PhaseOutcome[] = [];
   for (const phase of phases) {
-    const outcome = await invokeGbrain(opts.gbrainBin, phase.argv, ctx.runRoot, childEnv);
+    const outcome = await invoketenxbrain(opts.tenxbrainBin, phase.argv, ctx.runRoot, childEnv);
     outcome.phase = phase.name;
     outcomes.push(outcome);
     allStderr.push(outcome.stderrTail);
@@ -368,7 +368,7 @@ async function runScripted(
       logFriction({
         runId: ctx.runId,
         phase: phase.name,
-        message: `command failed (exit ${outcome.exitCode}): gbrain ${phase.argv.join(' ')}`,
+        message: `command failed (exit ${outcome.exitCode}): tenxbrain ${phase.argv.join(' ')}`,
         severity: 'error',
         hint: outcome.stderrTail.trim().slice(0, 500),
         source: 'harness',
@@ -429,13 +429,13 @@ const AGENT_INSTALL_HINTS: Record<string, string> = {
  * Live mode. Hermeticity posture (deliberate, documented): live mode runs the
  * OPERATOR's configured agent — the real agent home (~/.openclaw, ~/.hermes,
  * model settings, skills) is inherited — against a HERMETIC BRAIN
- * (GBRAIN_HOME=tempdir). The fully hermetic lane is the door e2e
+ * (TENX_HOME=tempdir). The fully hermetic lane is the door e2e
  * (install-real-hermes.serial.test.ts), which isolates the agent home too.
  */
 async function runLive(
   opts: HarnessOpts,
   scenario: ScenarioConfig,
-  ctx: { runId: string; runRoot: string; gbrainHome: string; transcriptPath: string },
+  ctx: { runId: string; runRoot: string; tenxbrainHome: string; transcriptPath: string },
 ): Promise<number> {
   let runner;
   try {
@@ -463,38 +463,38 @@ async function runLive(
   // ---- Stage the scenario (scenario-driven; mirrors the scripted branch) ----
   // The BRIEF's preconditions must actually exist before the agent reads it:
   // fresh-install promises "workspace already has an AGENTS.md", "3 small
-  // markdown pages already there" (./brain), and "user just ran gbrain init".
+  // markdown pages already there" (./brain), and "user just ran tenxbrain init".
   // Without staging, every live run starts in an empty tempdir and the run
-  // measures recovery-from-broken-fixture, not gbrain friction.
+  // measures recovery-from-broken-fixture, not tenxbrain friction.
   const childEnv = buildChildEnv(ctx);
-  const gbrainBin = opts.gbrainBin;
-  const stageFailed = await stageLiveScenario(opts, scenario, ctx, childEnv, gbrainBin);
+  const tenxbrainBin = opts.tenxbrainBin;
+  const stageFailed = await stageLiveScenario(opts, scenario, ctx, childEnv, tenxbrainBin);
   if (stageFailed !== 0) return stageFailed;
 
   // Upgrade oracle needs the pre-turn schema version (non-mutating probe —
-  // any gbrain CLI connect would auto-apply migrations and do the agent's
+  // any tenxbrain CLI connect would auto-apply migrations and do the agent's
   // work for it).
-  const dbPath = pgliteDbPath(ctx.gbrainHome);
+  const dbPath = pgliteDbPath(ctx.tenxbrainHome);
   let preVersion: number | null = null;
   if (scenario.kind === 'upgrade') {
     const { readPgliteSchemaVersion } = await import('../core/claw-test/seed-pglite.ts');
     preVersion = await readPgliteSchemaVersion(dbPath);
   }
 
-  // ---- PATH shim: the BRIEF says `gbrain …`; make bare `gbrain` resolve to
+  // ---- PATH shim: the BRIEF says `tenxbrain …`; make bare `tenxbrain` resolve to
   // THIS harness's binary (operator PATH may have none, or a stale global). ----
   const shimDir = join(ctx.runRoot, '.harness-bin');
   mkdirSync(shimDir, { recursive: true });
-  const shimPath = join(shimDir, 'gbrain');
+  const shimPath = join(shimDir, 'tenxbrain');
   // Single-quoted: validateBinPathEnv rejects quote/metacharacter values, so
   // the interpolation cannot break out of the quoting.
-  writeFileSync(shimPath, `#!/bin/sh\nexec '${gbrainBin}' "$@"\n`, 'utf-8');
+  writeFileSync(shimPath, `#!/bin/sh\nexec '${tenxbrainBin}' "$@"\n`, 'utf-8');
   chmodSync(shimPath, 0o755);
 
   const sink = createTranscriptSink(ctx.transcriptPath);
   const env: Record<string, string> = {
-    GBRAIN_HOME: ctx.gbrainHome,
-    GBRAIN_FRICTION_RUN_ID: ctx.runId,
+    TENX_HOME: ctx.tenxbrainHome,
+    TENX_FRICTION_RUN_ID: ctx.runId,
     PATH: `${shimDir}:${process.env.PATH ?? ''}`,
   };
 
@@ -525,16 +525,16 @@ async function runLive(
   }
 
   // ---- Success oracle: exit code alone passes an agent that did nothing. ----
-  return verifyLiveOutcome(opts, scenario, ctx, childEnv, gbrainBin, preVersion);
+  return verifyLiveOutcome(opts, scenario, ctx, childEnv, tenxbrainBin, preVersion);
 }
 
 /** Stage the workspace per scenario.kind before the agent turn. Returns 0 or a failing exit code. */
 async function stageLiveScenario(
   opts: HarnessOpts,
   scenario: ScenarioConfig,
-  ctx: { runId: string; runRoot: string; gbrainHome: string },
+  ctx: { runId: string; runRoot: string; tenxbrainHome: string },
   childEnv: Record<string, string>,
-  gbrainBin: string,
+  tenxbrainBin: string,
 ): Promise<number> {
   const failStage = (message: string, hint?: string): number => {
     logFriction({
@@ -553,12 +553,12 @@ async function stageLiveScenario(
   if (scenario.kind === 'upgrade') {
     // Seed ONLY — running init here would walk the migration chain forward
     // and do the very upgrade the agent turn is supposed to perform (any
-    // gbrain connect auto-migrates). Same seed-first order as scripted mode.
+    // tenxbrain connect auto-migrates). Same seed-first order as scripted mode.
     if (scenario.seedRelative) {
       const seedSql = join(scenario.dir, scenario.seedRelative, 'dump.sql');
       if (existsSync(seedSql)) {
-        const dbPath = pgliteDbPath(ctx.gbrainHome);
-        mkdirSync(join(ctx.gbrainHome, '.gbrain'), { recursive: true });
+        const dbPath = pgliteDbPath(ctx.tenxbrainHome);
+        mkdirSync(join(ctx.tenxbrainHome, '.tenxbrain'), { recursive: true });
         const { seedPgliteFromFile } = await import('../core/claw-test/seed-pglite.ts');
         try {
           await seedPgliteFromFile({ dbPath, sqlPath: seedSql });
@@ -576,7 +576,7 @@ async function stageLiveScenario(
   }
 
   // fresh-install: copy the scenario's brain pages + an AGENTS.md stub, then
-  // init the brain (the BRIEF says the user "just ran gbrain init").
+  // init the brain (the BRIEF says the user "just ran tenxbrain init").
   if (scenario.brainRelative) {
     const src = join(scenario.dir, scenario.brainRelative);
     if (!existsSync(src)) {
@@ -601,9 +601,9 @@ async function stageLiveScenario(
       'utf-8',
     );
   }
-  const init = await invokeGbrain(gbrainBin, ['init', '--pglite', '--no-embedding'], ctx.runRoot, childEnv);
+  const init = await invoketenxbrain(tenxbrainBin, ['init', '--pglite', '--no-embedding'], ctx.runRoot, childEnv);
   if (init.exitCode !== 0) {
-    return failStage(`gbrain init failed during staging (exit ${init.exitCode})`, init.stderrTail.trim().slice(0, 500));
+    return failStage(`tenxbrain init failed during staging (exit ${init.exitCode})`, init.stderrTail.trim().slice(0, 500));
   }
   console.log('[stage] fresh-install workspace staged (brain pages + AGENTS.md + init)');
   return 0;
@@ -613,9 +613,9 @@ async function stageLiveScenario(
 async function verifyLiveOutcome(
   opts: HarnessOpts,
   scenario: ScenarioConfig,
-  ctx: { runId: string; runRoot: string; gbrainHome: string },
+  ctx: { runId: string; runRoot: string; tenxbrainHome: string },
   childEnv: Record<string, string>,
-  gbrainBin: string,
+  tenxbrainBin: string,
   preVersion: number | null,
 ): Promise<number> {
   const failures: { message: string; hint?: string }[] = [];
@@ -628,21 +628,21 @@ async function verifyLiveOutcome(
     // own CLI connect migrates, which would corrupt a later version read.
     const { readPgliteSchemaVersion } = await import('../core/claw-test/seed-pglite.ts');
     const { LATEST_VERSION } = await import('../core/migrate.ts');
-    const dbPath = pgliteDbPath(ctx.gbrainHome);
+    const dbPath = pgliteDbPath(ctx.tenxbrainHome);
     const postVersion = await readPgliteSchemaVersion(dbPath);
     if (preVersion === null || postVersion === null) {
       failures.push({ message: `upgrade oracle: schema version unreadable (pre=${preVersion} post=${postVersion})` });
     } else if (postVersion <= preVersion) {
       failures.push({
         message: `upgrade oracle: schema version did not advance during the agent turn (pre=${preVersion} post=${postVersion})`,
-        hint: 'the agent never ran a gbrain command that walks the migration chain',
+        hint: 'the agent never ran a tenxbrain command that walks the migration chain',
       });
     } else if (postVersion < LATEST_VERSION) {
-      // Advancing one step is not an upgrade: any gbrain connect migrates to
+      // Advancing one step is not an upgrade: any tenxbrain connect migrates to
       // latest, so a partial version means the agent's run died mid-chain.
       failures.push({
         message: `upgrade oracle: schema version advanced but stopped short of latest (pre=${preVersion} post=${postVersion} latest=${LATEST_VERSION})`,
-        hint: 'a gbrain command started the migration chain but did not complete it',
+        hint: 'a tenxbrain command started the migration chain but did not complete it',
       });
     }
   } else {
@@ -650,7 +650,7 @@ async function verifyLiveOutcome(
     // — embedding setup is deferred by design), so healthy AND warnings both
     // pass. Anything else — including output the harness cannot parse — is a
     // failure: an oracle that shrugs at unparsable output fails open.
-    const doc = await invokeGbrain(gbrainBin, ['doctor', '--json'], ctx.runRoot, childEnv, { captureFullStdout: true });
+    const doc = await invoketenxbrain(tenxbrainBin, ['doctor', '--json'], ctx.runRoot, childEnv, { captureFullStdout: true });
     if (doc.exitCode !== 0) {
       failures.push({ message: `verify: doctor exited ${doc.exitCode}`, hint: doc.stderrTail.trim().slice(0, 300) });
     } else {
@@ -670,7 +670,7 @@ async function verifyLiveOutcome(
   // data must still fail a declared query oracle).
   const oracle = scenario.oracle;
   if (oracle?.query) {
-    const q = await invokeGbrain(gbrainBin, ['query', oracle.query, '--json'], ctx.runRoot, childEnv, { captureFullStdout: true });
+    const q = await invoketenxbrain(tenxbrainBin, ['query', oracle.query, '--json'], ctx.runRoot, childEnv, { captureFullStdout: true });
     const parsed = q.exitCode === 0 ? parseLastJson(q.stdoutFull ?? q.stdoutTail) : null;
     const min = oracle.minResults ?? 1;
     // query --json emits a bare array; anything else on a zero exit means the
@@ -740,7 +740,7 @@ const CHILD_FRICTION_MAX_BYTES = 4 * 1024 * 1024;
 
 /**
  * E0: merge the child-side friction file (written under the run's hermetic
- * GBRAIN_HOME) into the parent process's friction dir so it survives tempdir
+ * TENX_HOME) into the parent process's friction dir so it survives tempdir
  * cleanup. Best-effort — a merge failure never fails the run.
  *
  * The child file is UNTRUSTED input (in live mode the agent can write
@@ -752,7 +752,7 @@ const CHILD_FRICTION_MAX_BYTES = 4 * 1024 * 1024;
  */
 export function mergeChildFriction(runRoot: string, runId: string): void {
   try {
-    const childFile = join(runRoot, '.gbrain', 'friction', `${runId}.jsonl`);
+    const childFile = join(runRoot, '.tenxbrain', 'friction', `${runId}.jsonl`);
     const st = lstatSync(childFile, { throwIfNoEntry: false });
     if (!st) return;
     if (!st.isFile()) {
@@ -791,7 +791,7 @@ export function mergeChildFriction(runRoot: string, runId: string): void {
 // Subprocess helpers
 // ---------------------------------------------------------------------------
 
-function invokeGbrain(
+function invoketenxbrain(
   bin: string,
   argv: string[],
   cwd: string,
@@ -917,7 +917,7 @@ function parseArgs(args: string[]): HarnessOpts {
     keepTempdir: false,
     listAgents: false,
     help: args.includes('--help') || args.includes('-h'),
-    gbrainBin: resolveGbrainBin(),
+    tenxbrainBin: resolvetenxbrainBin(),
   };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -931,7 +931,7 @@ function parseArgs(args: string[]): HarnessOpts {
 }
 
 /**
- * Resolve the gbrain binary child invocations use. GBRAIN_BIN_OVERRIDE goes
+ * Resolve the tenxbrain binary child invocations use. TENX_BIN_OVERRIDE goes
  * through the same absolute/no-dotdot/no-metacharacter validation as the
  * *_BIN runner overrides — the value is interpolated into a generated
  * PATH-shim script in live mode, so a relative value would re-resolve through
@@ -941,44 +941,44 @@ function parseArgs(args: string[]): HarnessOpts {
  *
  * The fallback is NOT bare process.execPath: under `bun run src/cli.ts` (the
  * canonical source install) or a bun-global launcher, execPath is the Bun
- * RUNTIME, and children would run `bun init` / `bun import` instead of gbrain
+ * RUNTIME, and children would run `bun init` / `bun import` instead of tenxbrain
  * — scaffolding a Bun project in the hermetic workspace and failing the rest
  * of the run. When execPath looks like bun, synthesize a launcher shim that
- * re-enters this checkout's cli.ts; only a compiled gbrain binary returns
+ * re-enters this checkout's cli.ts; only a compiled tenxbrain binary returns
  * execPath directly.
  */
-let cachedGbrainBin: string | null = null;
+let cachedtenxbrainBin: string | null = null;
 
-function resolveGbrainBin(): string {
-  if (cachedGbrainBin) return cachedGbrainBin;
-  cachedGbrainBin = resolveGbrainBinUncached();
-  return cachedGbrainBin;
+function resolvetenxbrainBin(): string {
+  if (cachedtenxbrainBin) return cachedtenxbrainBin;
+  cachedtenxbrainBin = resolvetenxbrainBinUncached();
+  return cachedtenxbrainBin;
 }
 
-function resolveGbrainBinUncached(): string {
-  const override = process.env.GBRAIN_BIN_OVERRIDE?.trim();
+function resolvetenxbrainBinUncached(): string {
+  const override = process.env.TENX_BIN_OVERRIDE?.trim();
   if (override) {
-    const invalid = validateBinPathEnv('GBRAIN_BIN_OVERRIDE', override);
+    const invalid = validateBinPathEnv('TENX_BIN_OVERRIDE', override);
     if (!invalid) return override;
     console.error(`ignoring ${invalid}; falling back to the current executable`);
   }
   const exe = process.execPath;
   if (/^bun(-profile)?(\.exe)?$/i.test(basename(exe))) {
     // src/commands/claw-test.ts → ../cli.ts. Under a compiled binary this
-    // branch never fires (execPath is the gbrain binary itself); under bun
+    // branch never fires (execPath is the tenxbrain binary itself); under bun
     // (dev checkout or bun-global install) import.meta resolves to the real
     // source file next to cli.ts.
     const cliTs = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'cli.ts');
     if (existsSync(cliTs) && !/['\n\r]/.test(exe) && !/['\n\r]/.test(cliTs)) {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-launcher-'));
-      const launcher = join(dir, 'gbrain');
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-launcher-'));
+      const launcher = join(dir, 'tenxbrain');
       writeFileSync(launcher, `#!/bin/sh\nexec '${exe}' '${cliTs}' "$@"\n`, 'utf-8');
       chmodSync(launcher, 0o755);
       return launcher;
     }
     console.error(
-      'claw-test: running under the bun runtime but the gbrain CLI entrypoint could not be located — ' +
-      'child gbrain invocations would run bun itself. Set GBRAIN_BIN_OVERRIDE to a gbrain binary.',
+      'claw-test: running under the bun runtime but the tenxbrain CLI entrypoint could not be located — ' +
+      'child tenxbrain invocations would run bun itself. Set TENX_BIN_OVERRIDE to a tenxbrain binary.',
     );
   }
   return exe;
@@ -1019,11 +1019,11 @@ async function cmdListAgents(): Promise<number> {
 }
 
 function printHelp() {
-  console.log(`gbrain claw-test — end-to-end claw-setup friction harness
+  console.log(`tenxbrain claw-test — end-to-end claw-setup friction harness
 
 Usage:
-  gbrain claw-test [--scenario <name>] [--live --agent <name>] [--keep-tempdir]
-  gbrain claw-test --list-agents
+  tenxbrain claw-test [--scenario <name>] [--live --agent <name>] [--keep-tempdir]
+  tenxbrain claw-test --list-agents
 
 Defaults:
   --scenario fresh-install
@@ -1037,10 +1037,10 @@ e.g. ~/.openclaw or ~/.hermes) against a hermetic brain. The door e2e suite is
 the fully hermetic lane.
 
 Examples:
-  gbrain claw-test --scenario fresh-install
-  gbrain claw-test --scenario upgrade-from-v0.18 --keep-tempdir
-  gbrain claw-test --live --agent openclaw
-  gbrain claw-test --live --agent opencode
-  gbrain claw-test --live --agent hermes
-  gbrain claw-test --live --agent grok`);
+  tenxbrain claw-test --scenario fresh-install
+  tenxbrain claw-test --scenario upgrade-from-v0.18 --keep-tempdir
+  tenxbrain claw-test --live --agent openclaw
+  tenxbrain claw-test --live --agent opencode
+  tenxbrain claw-test --live --agent hermes
+  tenxbrain claw-test --live --agent grok`);
 }

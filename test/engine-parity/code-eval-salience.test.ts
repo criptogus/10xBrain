@@ -9,7 +9,7 @@
  *  - Regression: an engine that drops the resolved/unresolved split of code
  *    edges, mis-scopes callers by source, loses eval fields, mis-orders
  *    salience, or counts inbound links across sources — code-callers,
- *    `gbrain eval export`, `get_recent_salience`, `enrich --thin` and
+ *    `tenxbrain eval export`, `get_recent_salience`, `enrich --thin` and
  *    `find_anomalies` all depend on these reads.
  *  - Why existing coverage misses it: test/e2e/engine-parity.test.ts skips
  *    entirely without Postgres and covers none of these; the per-engine unit

@@ -20,14 +20,14 @@ import { withEnv } from '../helpers/with-env.ts';
 import { waitFor } from '../helpers/wait-for.ts';
 
 const direct = process.env.DATABASE_URL;
-const pooled = process.env.GBRAIN_PGBOUNCER_URL;
-const pooledAdmin = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('Idle pool drain requires the configured CI PgBouncer fixture.');
+const pooled = process.env.TENX_PGBOUNCER_URL;
+const pooledAdmin = process.env.TENX_PGBOUNCER_DIRECT_URL;
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('Idle pool drain requires the configured CI PgBouncer fixture.');
 const IDLE_DRAIN_MS = 28_000;
 
 async function scratchDatabase(adminUrl: string, clientUrl: string) {
   assertSafeE2eDatabaseUrl(adminUrl);
-  const name = `gbrain_test_idle_pool_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_idle_pool_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(adminUrl, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   const url = new URL(clientUrl);
@@ -37,12 +37,12 @@ async function scratchDatabase(adminUrl: string, clientUrl: string) {
 }
 
 async function withConsumer(url: string, run: (engine: PostgresEngine, consumer: PersistenceConsumer, config: HarnessConfig) => Promise<void>) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-idle-pool-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-idle-pool-'));
   const config: HarnessConfig = { kind: 'postgres', root, dataDir: join(root, 'unused'), hostId: randomUUID(),
     seed: 5370, schedules: 0, operations: 0, sourceIds: ['idle-pool'], principalIds: [randomUUID()] };
   const engine = new PostgresEngine();
   try {
-    await withEnv({ GBRAIN_HOME: root, GBRAIN_PERSISTENCE_FIXTURE_HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root, TENX_PERSISTENCE_FIXTURE_HOME: root }, async () => {
       await engine.connect({ database_url: url, poolSize: 4 });
       await engine.initSchema();
       selectFixtureHost(config.hostId);
@@ -170,14 +170,14 @@ describe.skipIf(!direct)('#5233 / #6317 idle lane with a direct/session route co
   test('an idle consumer probes on the direct route and lets every ordinary-pool connection drain', async () => {
     const db = await scratchDatabase(direct!, direct!);
     const directRoute = new URL(db.url);
-    directRoute.searchParams.set('application_name', 'gbrain_5233_direct_route');
+    directRoute.searchParams.set('application_name', 'tenxbrain_5233_direct_route');
     try {
-      await withEnv({ GBRAIN_DIRECT_DATABASE_URL: directRoute.toString() }, () => withConsumer(db.url, async (engine, consumer) => {
+      await withEnv({ TENX_DIRECT_DATABASE_URL: directRoute.toString() }, () => withConsumer(db.url, async (engine, consumer) => {
         expect(engine.connectionManager?.isDualPoolActive()).toBe(true);
         expect(consumer.status().connection).toMatchObject({ lane: 'direct' });
         await Bun.sleep(IDLE_DRAIN_MS);
         const rows = await db.admin.unsafe<{ direct: number; total: number }[]>(`SELECT
-          count(*) FILTER (WHERE application_name = 'gbrain_5233_direct_route')::int AS direct, count(*)::int AS total
+          count(*) FILTER (WHERE application_name = 'tenxbrain_5233_direct_route')::int AS direct, count(*)::int AS total
           FROM pg_stat_activity WHERE datname = $1 AND backend_type = 'client backend'`, [db.name]);
         expect(rows[0]!.direct).toBeGreaterThanOrEqual(1);
         expect(rows[0]!.total - rows[0]!.direct).toBe(0);

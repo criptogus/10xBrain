@@ -55,7 +55,7 @@ const CHECKPOINT_GUARD_SQL = new Set([
   'CHECKPOINT',
 ]);
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-hold-bind-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-hold-bind-'));
 const backends = testBackends();
 const brains: Array<{ backend: string; engine: BrainEngine; measure: <T>(work: () => Promise<T>) => Promise<StatementRecord[]>; close: () => Promise<void> }> = [];
 beforeAll(async () => {
@@ -75,7 +75,7 @@ beforeAll(async () => {
   }
   if (backends.includes('postgres')) {
     const trace = join(home, 'trace.jsonl');
-    const pg = await withEnv({ GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'hold-bind' }, () => isolatedPersistencePostgres(process.env.DATABASE_URL!, 'instance', 2));
+    const pg = await withEnv({ TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'hold-bind' }, () => isolatedPersistencePostgres(process.env.DATABASE_URL!, 'instance', 2));
     brains.push({
       backend: 'postgres', engine: pg.engine, close: pg.close,
       measure: async work => {

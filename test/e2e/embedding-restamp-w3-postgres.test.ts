@@ -80,14 +80,14 @@ if (hasDatabase()) {
 
       // Reset cursor and prove a real Postgres statement_timeout (SQLSTATE 57014) on batch 3 keeps batches 1..2 banked.
       await engine.executeRaw('DELETE FROM config WHERE key = $1', [EMBEDDING_RESTAMP_CURSOR_KEY]);
-      const prevTimeout = process.env.GBRAIN_STATEMENT_TIMEOUT;
-      process.env.GBRAIN_STATEMENT_TIMEOUT = '500ms';
+      const prevTimeout = process.env.TENX_STATEMENT_TIMEOUT;
+      process.env.TENX_STATEMENT_TIMEOUT = '500ms';
       slow = new PostgresEngine();
       try {
         await slow.connect({ engine: 'postgres', database_url: pg.databaseUrl, poolSize: 3 });
       } finally {
-        if (prevTimeout === undefined) delete process.env.GBRAIN_STATEMENT_TIMEOUT;
-        else process.env.GBRAIN_STATEMENT_TIMEOUT = prevTimeout;
+        if (prevTimeout === undefined) delete process.env.TENX_STATEMENT_TIMEOUT;
+        else process.env.TENX_STATEMENT_TIMEOUT = prevTimeout;
       }
 
       // Hold a row lock on the first tail page so the guarded stamp transaction in batch 3 hits Postgres statement_timeout.

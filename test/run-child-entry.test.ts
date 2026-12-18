@@ -38,7 +38,7 @@ beforeAll(async () => {
   await engine.connect({ database_url: '' }); // in-memory
   await engine.initSchema();
   queue = new MinionQueue(engine);
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-run-child-test-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-run-child-test-'));
 });
 
 afterAll(async () => {

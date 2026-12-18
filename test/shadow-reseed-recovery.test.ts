@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow reseed` recovery and exclusion (src/commands/engine-shadow-reseed.ts, src/shadow/reseed-state.ts).
+ * `tenxbrain engine shadow reseed` recovery and exclusion (src/commands/engine-shadow-reseed.ts, src/shadow/reseed-state.ts).
  *
  * Protects: (1) one reseed at a time per brain: the shadow directory's drill lock is taken after the plan is confirmed, the
  * plan is read again under it, and the Rust store stays open (its own lock held) while it moves; (2) a run that stops after
@@ -73,9 +73,9 @@ interface Rig {
 const names = (dir: string): string[] => (existsSync(dir) ? readdirSync(dir).sort() : []);
 
 async function inRig(fn: (r: Rig) => Promise<void>, o: { on?: boolean } = {}): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-reseed-recovery-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reseed-recovery-'));
   homes.push(home);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const dir = shadowDirFor(shadowBrainKey({ engine: 'pglite', database_path: join(home, 'brain.pglite') })!);
     mkdirSync(join(dir, 'store'), { recursive: true });
     writeFileSync(join(dir, 'store', 'records.redb'), Buffer.alloc(MIB, 7));
@@ -106,7 +106,7 @@ async function inRig(fn: (r: Rig) => Promise<void>, o: { on?: boolean } = {}): P
           seed: async (_o, io) => {
             r.events.push('seed');
             // As engine-shadow.ts `seed` does: a shadow mode that is on refuses the seed, and nothing is written.
-            if (readShadowState(dir)?.enabled) { io.err('engine shadow: stop shadow mode first (gbrain engine shadow stop): its child holds the Rust store. Nothing was written.'); return 1; }
+            if (readShadowState(dir)?.enabled) { io.err('engine shadow: stop shadow mode first (tenxbrain engine shadow stop): its child holds the Rust store. Nothing was written.'); return 1; }
             if (r.seedThrows) throw r.seedThrows;
             if (r.seedFails) { r.seedFails.out.forEach(io.out); r.seedFails.err.forEach(io.err); return r.seedFails.code; }
             // As the real seed does: a progress file or marker left by another generation is read as this seed's own, and refused.
@@ -427,8 +427,8 @@ describe('reseed recovery after the new seed, before the restart (finding 4)', (
       const doc = JSON.parse(r.out.join('\n')) as Record<string, unknown>;
       expect(doc.reseeded).toBe(false);
       expect(doc.code).toBe('shadow_started_elsewhere');
-      expect(String(doc.message)).toContain('gbrain engine shadow stop');
-      expect(r.err.join('\n')).toContain('gbrain engine shadow stop');
+      expect(String(doc.message)).toContain('tenxbrain engine shadow stop');
+      expect(r.err.join('\n')).toContain('tenxbrain engine shadow stop');
       expect(existsSync(join(r.dir, 'reseed.json'))).toBe(true);
       expect(r.events).not.toContain('start');
       expect(readShadowState(r.dir)?.sample_rate).toBe(0.9); // the other start is left as it is
@@ -638,8 +638,8 @@ describe('a seed that stops with a typed refusal gives one reseed --json documen
       expect(doc.role).toBe('reader');
       expect(doc.outcome).toBe('none');
       expect(doc.fix).toBe(seedDoc.fix);
-      expect(String(doc.retired_to)).toMatch(/^\$GBRAIN_HOME\/\.gbrain\/shadow\/.+\/retired\/.+/);
-      expect(doc.retry).toBe(`gbrain engine shadow reseed --yes --expect ${hash}`);
+      expect(String(doc.retired_to)).toMatch(/^\$TENX_HOME\/\.tenxbrain\/shadow\/.+\/retired\/.+/);
+      expect(doc.retry).toBe(`tenxbrain engine shadow reseed --yes --expect ${hash}`);
       expect(doc.plan_hash).toBe(hash);
       expect(doc.old_seed_id).toBe('old-seed');
       expect(JSON.stringify(doc)).not.toContain(r.home);
@@ -666,7 +666,7 @@ describe('a seed that stops with a typed refusal gives one reseed --json documen
       expect(doc.last_checkpoint).toBe(seed.last_checkpoint);
       expect(doc.progress).toEqual(seed.progress);
       expect(doc.plan_hash).toBe(hash);
-      expect(doc.retry).toBe(`gbrain engine shadow reseed --yes --expect ${hash}`);
+      expect(doc.retry).toBe(`tenxbrain engine shadow reseed --yes --expect ${hash}`);
     });
   });
 
@@ -680,7 +680,7 @@ describe('a seed that stops with a typed refusal gives one reseed --json documen
       expect(doc.reseeded).toBe(false);
       expect(doc.code).toBe('seed_stopped');
       expect(String(doc.message)).toContain('ran past its budget');
-      expect(doc.retry).toBe(`gbrain engine shadow reseed --yes --expect ${hash}`);
+      expect(doc.retry).toBe(`tenxbrain engine shadow reseed --yes --expect ${hash}`);
     });
   });
 
@@ -693,16 +693,16 @@ describe('a seed that stops with a typed refusal gives one reseed --json documen
       const doc = JSON.parse(r.out.join('\n')) as Record<string, unknown>;
       expect(doc.reseeded).toBe(false);
       expect(doc.code).toBe('shadow_start_failed');
-      expect(doc.retry).toBe(`gbrain engine shadow reseed --yes --expect ${hash}`);
+      expect(doc.retry).toBe(`tenxbrain engine shadow reseed --yes --expect ${hash}`);
     }, { on: true });
   });
 });
 
 describe('plain seed shares the lock (finding 2)', () => {
   test('seed refuses while the drill lock is held, and writes nothing', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-reseed-seedlock-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reseed-seedlock-'));
     homes.push(home);
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
       const dir = shadowDirFor(shadowBrainKey(config)!);
       mkdirSync(dir, { recursive: true });
@@ -870,8 +870,8 @@ describe('reseed retries and failures after the first change (second-model revie
       expect(doc.code).toBe('seed_failed');
       expect(doc.error_code).toBe('CONNECTION_CLOSED');
       expect(doc.plan_hash).toBe(hash);
-      expect(doc.retry).toBe(`gbrain engine shadow reseed --yes --expect ${hash}`);
-      expect(String(doc.retired_to)).toMatch(/^\$GBRAIN_HOME\/\.gbrain\/shadow\/.+\/retired\/.+/);
+      expect(doc.retry).toBe(`tenxbrain engine shadow reseed --yes --expect ${hash}`);
+      expect(String(doc.retired_to)).toMatch(/^\$TENX_HOME\/\.tenxbrain\/shadow\/.+\/retired\/.+/);
       expect(JSON.stringify(doc)).not.toContain(r.home);
       expect(JSON.stringify(doc)).not.toContain('db.internal');
       // The same command then finishes.
@@ -933,7 +933,7 @@ describe('reseed retries and failures after the first change (second-model revie
 });
 
 describe('reseed and a plain `start` never run at the same time', () => {
-  /** A real `gbrain engine shadow start --yes` on the rig's brain, with sample rate 0.9 and the addon check as the caller's `loadAddon`. */
+  /** A real `tenxbrain engine shadow start --yes` on the rig's brain, with sample rate 0.9 and the addon check as the caller's `loadAddon`. */
   async function plainStart(r: Rig, loadAddon: NonNullable<EngineShadowDeps['loadAddon']> = async () => ({ ok: true as const, addon: {} as never })): Promise<{ code: number; err: string }> {
     const config = { engine: 'pglite' as const, database_path: join(r.home, 'brain.pglite') };
     const err: string[] = [];
@@ -1114,7 +1114,7 @@ describe('reseed recovery deletes a live store only when the old store is kept i
 });
 
 describe('reseed and a plain `stop` never run at the same time', () => {
-  /** A real `gbrain engine shadow stop` on the rig's brain. */
+  /** A real `tenxbrain engine shadow stop` on the rig's brain. */
   async function plainStop(r: Rig): Promise<{ code: number; err: string; out: string }> {
     const config = { engine: 'pglite' as const, database_path: join(r.home, 'brain.pglite') };
     const err: string[] = [];

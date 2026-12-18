@@ -1,8 +1,8 @@
 /**
- * Self-upgrade decision + state foundation (v0.42 self-upgrading-gbrain wave).
+ * Self-upgrade decision + state foundation (v0.42 self-upgrading-tenxbrain wave).
  *
- * Mirrors gstack's invocation-riding update mechanism for gbrain: a throttled
- * check that rides every `gbrain` invocation (CLI / MCP), emits a marker, and
+ * Mirrors gstack's invocation-riding update mechanism for tenxbrain: a throttled
+ * check that rides every `tenxbrain` invocation (CLI / MCP), emits a marker, and
  * either prompts (mode=notify) or silently upgrades (mode=auto, opt-in). A
  * second silent channel lives in the autopilot daemon. Both channels share the
  * cache + snooze + lock state defined here so they can never double-upgrade.
@@ -21,15 +21,15 @@
  * command. The version string is regex-validated AND monotonic-checked before
  * it reaches the agent's context (a malicious brain page / MCP response can
  * neither forge a "downgrade-as-upgrade" nor change the action — the action is
- * always the hardcoded `gbrain upgrade` / `gbrain self-upgrade`).
+ * always the hardcoded `tenxbrain upgrade` / `tenxbrain self-upgrade`).
  *
  * NO DB. The hot path runs before `connectEngine()` and thin clients have no
- * local DB, so all state is file-based under `~/.gbrain/` (honors GBRAIN_HOME).
+ * local DB, so all state is file-based under `~/.tenxbrain/` (honors TENX_HOME).
  */
 
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { gbrainPath, isConfigTruthy, loadConfigFileOnly } from './config.ts';
+import { tenxbrainPath, isConfigTruthy, loadConfigFileOnly } from './config.ts';
 import { isValidTimeZone } from './cycle/cycle-date.ts';
 import { isValidConfig as isValidQuietHoursWindow } from './minions/quiet-hours.ts';
 import { evaluateBunFloor, type HostBun, type TargetFloor } from './bun-floor.ts';
@@ -62,13 +62,13 @@ export type SelfUpgradeMode = 'auto' | 'notify' | 'off';
  * The release line an install follows (GBRA-224 W1). `stable` (the default) is the newest release a maintainer
  * promoted after its gates passed on the exact tree, published with an evidence record (core/stable-channel.ts);
  * `alpha` is every published release (the `latest-stable` tag release.yml advances). `latest` is accepted
- * everywhere as an alias for alpha. Precedence: `--channel`, then GBRAIN_RELEASE_CHANNEL, then
+ * everywhere as an alias for alpha. Precedence: `--channel`, then TENX_RELEASE_CHANNEL, then
  * `self_upgrade.channel` (file plane), then stable.
  */
 export type ReleaseChannel = 'stable' | 'alpha';
 export const RELEASE_CHANNELS: readonly ReleaseChannel[] = ['stable', 'alpha'];
 export const DEFAULT_RELEASE_CHANNEL: ReleaseChannel = 'stable';
-export const RELEASE_CHANNEL_ENV = 'GBRAIN_RELEASE_CHANNEL';
+export const RELEASE_CHANNEL_ENV = 'TENX_RELEASE_CHANNEL';
 export const VALID_CHANNELS_TEXT = 'stable or alpha (latest is an alias for alpha)';
 
 export function normalizeChannel(raw: unknown): ReleaseChannel | null {
@@ -112,9 +112,9 @@ export function currentReleaseChannel(): ReleaseChannel | null {
 
 /** The command that moves this install to `target`, rendered against what currently decides the channel. */
 export function channelSwitchCommand(target: ReleaseChannel, res: ChannelResolution): string {
-  if (res.source === 'flag') return `gbrain upgrade --channel ${target}`;
-  if (res.source === 'env') return `${RELEASE_CHANNEL_ENV}=${target} (it overrides self_upgrade.channel), or unset ${RELEASE_CHANNEL_ENV} and run gbrain config set self_upgrade.channel ${target}`;
-  return `gbrain config set self_upgrade.channel ${target}`;
+  if (res.source === 'flag') return `tenxbrain upgrade --channel ${target}`;
+  if (res.source === 'env') return `${RELEASE_CHANNEL_ENV}=${target} (it overrides self_upgrade.channel), or unset ${RELEASE_CHANNEL_ENV} and run tenxbrain config set self_upgrade.channel ${target}`;
+  return `tenxbrain config set self_upgrade.channel ${target}`;
 }
 
 /** A usage-error sentence for an invalid channel value. */
@@ -354,20 +354,20 @@ const LEGACY_SNOOZE_FILE = 'update-snoozed';
 
 /** The update-check cache for one channel (default: the hot-path channel; stable when that is invalid). */
 export function updateCachePath(channel: ReleaseChannel = currentReleaseChannel() ?? DEFAULT_RELEASE_CHANNEL): string {
-  return gbrainPath(`update-check.${channel}.json`);
+  return tenxbrainPath(`update-check.${channel}.json`);
 }
 
 /** The "Not now" snooze for one channel. */
 export function snoozePath(channel: ReleaseChannel = currentReleaseChannel() ?? DEFAULT_RELEASE_CHANNEL): string {
-  return gbrainPath(`update-snoozed.${channel}.json`);
+  return tenxbrainPath(`update-snoozed.${channel}.json`);
 }
 
 export function justUpgradedPath(): string {
-  return gbrainPath('just-upgraded-from');
+  return tenxbrainPath('just-upgraded-from');
 }
 
 /**
- * Record the version we just upgraded FROM, so the next `gbrain` invocation's
+ * Record the version we just upgraded FROM, so the next `tenxbrain` invocation's
  * startup hook can print the one-time `JUST_UPGRADED <from> <to>` confirmation
  * and then delete the breadcrumb. Best-effort: a failed write just means no
  * confirmation line. Atomic so a concurrent read never sees a torn file.
@@ -382,7 +382,7 @@ export function writeJustUpgraded(fromVersion: string): void {
 
 /** Directory for the self-upgrade + refresh single-flight locks. */
 export function locksDir(): string {
-  return gbrainPath('.locks');
+  return tenxbrainPath('.locks');
 }
 
 // ── Cache (untrusted local state: atomic write, strict parse, mtime-TTL) ─────
@@ -497,13 +497,13 @@ export function writeUpdateCache(marker: UpdateMarker | null, opts: CacheWriteOp
     known_bad: [...(opts.knownBad ?? [])],
     error: opts.error ?? null,
   }) + '\n');
-  unlinkQuiet(gbrainPath(LEGACY_CACHE_FILE));
+  unlinkQuiet(tenxbrainPath(LEGACY_CACHE_FILE));
 }
 
 /** Clear every channel's cache (e.g. after a successful upgrade) so the next run re-checks. */
 export function clearUpdateCache(): void {
   for (const channel of RELEASE_CHANNELS) unlinkQuiet(updateCachePath(channel));
-  unlinkQuiet(gbrainPath(LEGACY_CACHE_FILE));
+  unlinkQuiet(tenxbrainPath(LEGACY_CACHE_FILE));
 }
 
 export function isCacheFresh(entry: CacheEntry, now: number): boolean {
@@ -526,7 +526,7 @@ export function offeredVersion(runningVersion: string, latest: string | null, kn
  * The one shared "is an upgrade actually pending for THIS binary?" predicate.
  * Returns the offered version (offeredVersion) when the effective channel's cache is present and fresh — else
  * null. The running-version comparison is the load-bearing part: the cache
- * records the version of whatever binary WROTE it (an older gbrain on PATH can
+ * records the version of whatever binary WROTE it (an older tenxbrain on PATH can
  * write it via the detached refresh), so consumers must never trust
  * `marker.current` to describe themselves. Every upgrade-nag surface (CLI
  * startup marker, doctor, advisor, get_brain_identity) routes through here so
@@ -605,7 +605,7 @@ export function writeSnooze(offered: string, now: number, channel: ReleaseChanne
 /** Clear one channel's snooze, or every channel's (after an upgrade). */
 export function clearSnooze(channel?: ReleaseChannel): void {
   for (const c of channel ? [channel] : RELEASE_CHANNELS) unlinkQuiet(snoozePath(c));
-  if (!channel) unlinkQuiet(gbrainPath(LEGACY_SNOOZE_FILE));
+  if (!channel) unlinkQuiet(tenxbrainPath(LEGACY_SNOOZE_FILE));
 }
 
 // ── Refresh single-flight (anti-stampede) ────────────────────────────────────
@@ -637,15 +637,15 @@ export function releaseRefreshLock(lockPath: string): void {
   }
 }
 
-// ── Swap receipt (what `gbrain upgrade --swap-only` actually installed) ──────
+// ── Swap receipt (what `tenxbrain upgrade --swap-only` actually installed) ──────
 
 /**
- * #6828: the autopilot channel names a file in this env var; `gbrain upgrade`
+ * #6828: the autopilot channel names a file in this env var; `tenxbrain upgrade`
  * writes what its swap installed there. Exit 0 alone cannot tell a swap from
  * a no-op (`bun update` on a tag whose head is already installed exits 0 and
  * changes nothing), and a no-op must never relaunch or record known-bad.
  */
-export const SWAP_RECEIPT_ENV = 'GBRAIN_SWAP_RECEIPT';
+export const SWAP_RECEIPT_ENV = 'TENX_SWAP_RECEIPT';
 
 /**
  * - `installed`: a newer version is on disk and passed the post-swap smoke.
@@ -656,7 +656,7 @@ export const SWAP_RECEIPT_ENV = 'GBRAIN_SWAP_RECEIPT';
 export interface SwapReceipt {
   outcome: 'installed' | 'not_installed' | 'installed_broken';
   from: string;
-  /** What `gbrain --version` reported after the swap; null when unreadable. */
+  /** What `tenxbrain --version` reported after the swap; null when unreadable. */
   installed: string | null;
 }
 
@@ -697,9 +697,9 @@ export interface SelfUpgradeState {
   attempting_version?: string;
   last_check_ts?: number;
   last_applied_version?: string;
-  /** #8776: `external` declares that a launcher outside gbrain's service starts autopilot again when it exits, so upgrades hand it over instead of refusing. */
+  /** #8776: `external` declares that a launcher outside tenxbrain's service starts autopilot again when it exits, so upgrades hand it over instead of refusing. */
   autopilot_launcher?: 'external';
-  /** #9483: `external` declares that a launcher outside gbrain's serve service starts serve again when it exits, so upgrades restart serve through it instead of refusing. */
+  /** #9483: `external` declares that a launcher outside tenxbrain's serve service starts serve again when it exits, so upgrades restart serve through it instead of refusing. */
   serve_launcher?: 'external';
   worker_launcher?: 'external';
 }
@@ -772,13 +772,13 @@ function normalizeMode(raw: unknown): SelfUpgradeMode | null {
 
 /**
  * Resolve the effective mode from env > file-plane config > default `notify`.
- * Takes a loosely-typed config so it doesn't pull the full GBrainConfig type
- * onto the hot path. Env (`GBRAIN_SELF_UPGRADE_MODE`) is the operator / CI
+ * Takes a loosely-typed config so it doesn't pull the full TenxBrainConfig type
+ * onto the hot path. Env (`TENX_SELF_UPGRADE_MODE`) is the operator / CI
  * escape hatch.
  */
-/** The `GBRAIN_SELF_UPGRADE_MODE` override, when it names a valid mode. */
+/** The `TENX_SELF_UPGRADE_MODE` override, when it names a valid mode. */
 export function selfUpgradeModeEnvOverride(): SelfUpgradeMode | null {
-  return normalizeMode(process.env.GBRAIN_SELF_UPGRADE_MODE);
+  return normalizeMode(process.env.TENX_SELF_UPGRADE_MODE);
 }
 
 export function resolveSelfUpgradeMode(
@@ -791,7 +791,7 @@ export function resolveSelfUpgradeMode(
   return 'notify';
 }
 
-// ── `gbrain config set self_upgrade.<leaf>` (file plane) ─────────────────────
+// ── `tenxbrain config set self_upgrade.<leaf>` (file plane) ─────────────────────
 
 const QUIET_HOURS_DEFAULT_START = 23;
 const QUIET_HOURS_DEFAULT_END = 8;
@@ -809,8 +809,8 @@ export function resolveQuietHoursWindow(
   };
 }
 
-/** Every `self_upgrade.*` leaf `gbrain config set` accepts. All of them route
- * to ~/.gbrain/config.json: each reader (the cli.ts startup check, the
+/** Every `self_upgrade.*` leaf `tenxbrain config set` accepts. All of them route
+ * to ~/.tenxbrain/config.json: each reader (the cli.ts startup check, the
  * autopilot channel, doctor) reads the file plane only, so a DB-plane write
  * would be accepted and never read (#5489). */
 export const SELF_UPGRADE_CONFIG_LEAVES = [
@@ -910,7 +910,7 @@ function parseFailedVersions(raw: string): SelfUpgradeConfigParse {
 }
 
 /**
- * Parse the raw `gbrain config set self_upgrade.<leaf> <value>` string into
+ * Parse the raw `tenxbrain config set self_upgrade.<leaf> <value>` string into
  * the typed value the file-plane readers expect. Refuses anything a reader
  * would silently ignore (an unknown mode reads as `notify`).
  */
@@ -930,11 +930,11 @@ export function parseSelfUpgradeConfigValue(leaf: SelfUpgradeConfigLeaf, raw: st
       return { ok: false, error: `must be true or false (got '${raw}')` };
     }
     case 'autopilot_launcher':
-      return raw.trim() === 'external' ? { ok: true, value: 'external' } : { ok: false, error: `must be external (got '${raw}'); unset it to refuse upgrades while autopilot runs outside gbrain's service` };
+      return raw.trim() === 'external' ? { ok: true, value: 'external' } : { ok: false, error: `must be external (got '${raw}'); unset it to refuse upgrades while autopilot runs outside tenxbrain's service` };
     case 'serve_launcher':
-      return raw.trim() === 'external' ? { ok: true, value: 'external' } : { ok: false, error: `must be external (got '${raw}'); unset it to refuse upgrades while serve runs outside gbrain's serve service` };
+      return raw.trim() === 'external' ? { ok: true, value: 'external' } : { ok: false, error: `must be external (got '${raw}'); unset it to refuse upgrades while serve runs outside tenxbrain's serve service` };
     case 'worker_launcher':
-      return raw.trim() === 'external' ? { ok: true, value: 'external' } : { ok: false, error: `must be external (got '${raw}'); unset it to refuse upgrades while the worker runs outside gbrain's jobs supervisor or autopilot` };
+      return raw.trim() === 'external' ? { ok: true, value: 'external' } : { ok: false, error: `must be external (got '${raw}'); unset it to refuse upgrades while the worker runs outside tenxbrain's jobs supervisor or autopilot` };
     case 'quiet_hours':
       return parseQuietHours(raw);
     case 'failed_versions':

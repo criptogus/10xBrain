@@ -1,13 +1,13 @@
-# gbrain-bakeoff: record-store bake-off for the Rust engine
+# 10xbrain-bakeoff: record-store bake-off for the Rust engine
 
-This crate answers one question: which embedded key-value store should sit under gbrain's Rust
+This crate answers one question: which embedded key-value store should sit under 10xbrain's Rust
 engine? It runs the same workload against redb, fjall and LMDB (through heed), each under the
-same gbrain-owned optimistic transaction layer, and writes one JSON result file per run in the
-shared `gbrain-bakeoff-result/1` format. The TypeScript baseline (`../baseline/`) writes the same
+same 10xbrain-owned optimistic transaction layer, and writes one JSON result file per run in the
+shared `10xbrain-bakeoff-result/1` format. The TypeScript baseline (`../baseline/`) writes the same
 format for PGLite and Postgres, so the files can be compared side by side.
 
 The numbers are raw store numbers. They do not include the napi crossing or the TypeScript
-wrapper that a real gbrain call goes through, so treat them as a floor on latency, not a promise.
+wrapper that a real 10xbrain call goes through, so treat them as a floor on latency, not a promise.
 
 This crate is its own Cargo workspace (see the `[workspace]` table in `Cargo.toml`) and is not
 part of `rust/Cargo.toml`.
@@ -15,7 +15,7 @@ part of `rust/Cargo.toml`.
 ## How the optimistic layer works
 
 Each store only has to provide an ordered key-value table, point-in-time snapshots and one atomic,
-fsynced write batch. Everything else is gbrain's own code in `src/occ.rs`, shared by all three
+fsynced write batch. Everything else is 10xbrain's own code in `src/occ.rs`, shared by all three
 stores. A transaction reads from a snapshot, so readers never block. It remembers every key and
 key range it read and buffers its writes in memory. On commit it is sent to one commit-pipeline
 thread. For each transaction, in arrival order, the pipeline checks whether anything the
@@ -34,7 +34,7 @@ what each transaction read.
 
 ## What is measured
 
-Metric names match the shared spec. Run `gbrain-bakeoff list-metrics` for the exact ids you can
+Metric names match the shared spec. Run `10xbrain-bakeoff list-metrics` for the exact ids you can
 pass to `--only`.
 
 | Metric | What it measures |
@@ -83,9 +83,9 @@ Needs a Rust toolchain (stable). From this directory:
 
 ```sh
 cargo build --release
-B=target/release/gbrain-bakeoff
+B=target/release/10xbrain-bakeoff
 
-# Corpus: built by ../corpus (format gbrain-bench-corpus/1). Exact ground truth is cached as
+# Corpus: built by ../corpus (format 10xbrain-bench-corpus/1). Exact ground truth is cached as
 # <corpus>/truth_top10.json (shared with the TypeScript baseline). The file records the byte size and
 # sha256 of the corpus's vectors.f32 and queries.f32, and is reused only while both still match; after
 # a corpus is rebuilt (or for an older file without that record) the truth is recomputed and rewritten:
@@ -114,7 +114,7 @@ not a crash.
 
 ## Deterministic simulation
 
-The harness lives in `../crates/gbrain-sim` (standard library only, part of the main `rust/`
+The harness lives in `../crates/10xbrain-sim` (standard library only, part of the main `rust/`
 workspace, so it survives the store choice). This crate depends on it by path. It has a seeded
 single-threaded scheduler with a fake clock and a trace hash (same seed, same hash), `SimDisk`
 (write, fsync, read, with crash points, a torn last sector, a reordering crash, fsync errors and
@@ -142,7 +142,7 @@ cargo run --release --locked -- sim --engine all --seeds 2000 --kill-seeds 50
 # One engine, one kind, a wider sweep, a different seed range:
 cargo run --release -- sim --engine redb --kind crash,fault --seeds 100000 --base 5000
 # Replay one failing seed exactly (the failure message prints this line):
-GBRAIN_SIM_SEED=<n> cargo run --release -- sim --engine redb --kind fault
+TENX_SIM_SEED=<n> cargo run --release -- sim --engine redb --kind fault
 ```
 
 `--kind` takes `crash`, `fault`, `layer`, `control` (default all). `--seeds` sets the in-process
@@ -150,7 +150,7 @@ seed count, `--kill-seeds` the (slower, real-file) SIGKILL seed count, `--base` 
 `--store` where fjall and LMDB scratch stores go. Exit status is 1 if any checker reports a
 violation. `run` also records the three rows (plus the control for redb) in each result JSON.
 
-`gbrain-sim`'s own tests run under `cargo test` in `rust/`. They include a toy write-ahead log on
+`10xbrain-sim`'s own tests run under `cargo test` in `rust/`. They include a toy write-ahead log on
 `SimDisk` that must survive 300 seeds of crashes and fsync faults, and the same log with the fsync
 before the acknowledgement removed, which the checkers must catch losing commits.
 
@@ -175,6 +175,6 @@ created under `target/test-tmp/`.
 - `src/corpus.rs`, `src/vector.rs`: corpus reader, exact scan, ground truth.
 - `src/owner.rs`: the owner socket (one process owns the store, others are clients).
 - `src/simload.rs`, `src/simrun.rs`, `tests/sim_kill.rs`: the simulation workload, the per-candidate
-  crash runs, and the SIGKILL tests. The harness itself is `../crates/gbrain-sim`.
+  crash runs, and the SIGKILL tests. The harness itself is `../crates/10xbrain-sim`.
 - `src/workload.rs`, `src/children.rs`, `src/main.rs`: the metrics, the child processes
   (cold open, crash writer, second-process probe, socket clients) and the CLI.

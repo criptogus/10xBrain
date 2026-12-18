@@ -72,13 +72,13 @@ export async function publishManagedConcepts(engine: BrainEngine, authority: Mai
   });
 }
 
-/** Whether a managed concept publishes database-only (unfiled/non-canonical or declared db_only in gbrain.yml). */
+/** Whether a managed concept publishes database-only (unfiled/non-canonical or declared db_only in tenxbrain.yml). */
 export function conceptPublishesDatabaseOnly(slug: string, snapshot: PageSnapshot | null | undefined, brainDir?: string): boolean {
   if (!snapshot || !keepsCanonicalFile(snapshot.page)) return true;
   try {
     const storage = loadStorageConfig(brainDir);
     return storage !== null && isDbOnly(slug, storage);
-  // silent-read-ok: unreadable gbrain.yml keeps the recorded canonical file; sync reports the config
+  // silent-read-ok: unreadable tenxbrain.yml keeps the recorded canonical file; sync reports the config
   } catch {
     return false;
   }
@@ -164,7 +164,7 @@ export async function replaceConceptProvenanceLinks(engine: BrainEngine, sourceI
       for (const edge of stale) {
         retired += await tx.removeLink(edge.from_slug, edge.to_slug, edge.link_type, 'concept-provenance', { fromSourceId: edge.from_source_id, toSourceId: edge.to_source_id });
       }
-      const inserted = links.length ? await tx.addLinksBatch(links, { auditSite: 'cycle.synthesize_concepts.provenance' }) : 0; // gbrain-allow-direct-insert: concept-provenance edges derived from the synthesis itself, under the concept's revision fence
+      const inserted = links.length ? await tx.addLinksBatch(links, { auditSite: 'cycle.synthesize_concepts.provenance' }) : 0; // tenxbrain-allow-direct-insert: concept-provenance edges derived from the synthesis itself, under the concept's revision fence
       return { inserted, retired };
     });
   };

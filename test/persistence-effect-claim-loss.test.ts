@@ -37,7 +37,7 @@ async function queueEffects(engine: BrainEngine, git: Record<string, unknown>): 
   const [{ incarnation, worktree }] = await engine.executeRaw<{ incarnation: string; worktree: string }>(
     "SELECT source_incarnation::text AS incarnation, worktree_id::text AS worktree FROM persistence_source_bindings WHERE source_id='default'");
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
     const [request] = await tx.executeRaw<{ id: string }>(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,source_id,source_incarnation,slug,digest,authority,
         intent_bytes,terminal_reservation,state,completed_at) VALUES ('local_cli','test',$1::uuid,'put_page','default',$2::uuid,'notes/alpha-example','x','{}'::jsonb,0,16384,'committed',now()) RETURNING id::text`,
       [randomUUID(), incarnation]);

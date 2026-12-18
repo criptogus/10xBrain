@@ -76,5 +76,5 @@ export function autoDrainWindowClampReason(
   return `[autopilot] autopilot.auto_drain.window_seconds is ${requestedWindowSeconds} s; this drain runs a ${bounds.windowSeconds} s window. `
     + (bounds.windowSeconds > 1
       ? `Its job deadline covers the window plus one final item (two ${chat} s chat timeouts and a minute) and stays within 30 minutes; set the window to ${bounds.windowSeconds} s or less to silence this.`
-      : `Two ${chat} s chat timeouts (GBRAIN_AI_CHAT_TIMEOUT_MS) and a minute leave no room for a window within 30 minutes, so the job deadline covers that one item: ${Math.round(bounds.timeoutMs / 1000)} s.`);
+      : `Two ${chat} s chat timeouts (TENX_AI_CHAT_TIMEOUT_MS) and a minute leave no room for a window within 30 minutes, so the job deadline covers that one item: ${Math.round(bounds.timeoutMs / 1000)} s.`);
 }

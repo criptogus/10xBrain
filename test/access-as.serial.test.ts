@@ -27,8 +27,8 @@ let root: string, home: string, db: string;
 function env(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
-  return { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
+  return { ...out, HOME: home, TENX_HOME: home, TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0' };
 }
 
 async function cli(args: string[], stdin?: string) {
@@ -49,8 +49,8 @@ async function makeBrain(prefix: string, seed: (engine: BrainEngine) => Promise<
   root = mkdtempSync(join(tmpdir(), prefix));
   home = join(root, 'home');
   db = join(root, 'db');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
   await withBrain(async engine => { await engine.initSchema(); await seed(engine); });
 }
 

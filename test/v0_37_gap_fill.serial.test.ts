@@ -11,7 +11,7 @@
  *  - Voyage setup hint fires at init when key missing (Lane B.1)
  *  - Init merges existing config across re-init (Lane B.4)
  *  - config set refuses schema-sizing fields with the recipe (Lane C.2)
- *  - VOYAGE_API_KEY env merge into GBrainConfig (Lane C.3)
+ *  - VOYAGE_API_KEY env merge into TenxBrainConfig (Lane C.3)
  *  - Embed pre-flight catches dim mismatch end-to-end (Lane D.2)
  *  - Sync hint fires at both catch sites (Lane D.3, CDX2-8)
  *  - reinit-pglite end-to-end behavior (deferred-TODO sugar)
@@ -110,31 +110,31 @@ describe('Lane B — init precedence chain (CLI > env > existing file > default)
   let origHome: string | undefined;
 
   beforeEach(() => {
-    tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-v37-b-'));
-    origHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = tmpHome;
+    tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-v37-b-'));
+    origHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = tmpHome;
   });
 
   afterEach(() => {
     rmSync(tmpHome, { recursive: true, force: true });
-    if (origHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = origHome;
+    if (origHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = origHome;
   });
 
   test('configureGatewayWithMergedPrecedence honors CLI > env > file > gateway-default', async () => {
     // Write an existing config.json to simulate prior install.
-    const dotgbrain = join(tmpHome, '.gbrain');
-    require('fs').mkdirSync(dotgbrain, { recursive: true });
-    writeFileSync(join(dotgbrain, 'config.json'), JSON.stringify({
+    const dottenxbrain = join(tmpHome, '.tenxbrain');
+    require('fs').mkdirSync(dottenxbrain, { recursive: true });
+    writeFileSync(join(dottenxbrain, 'config.json'), JSON.stringify({
       engine: 'pglite',
-      database_path: join(dotgbrain, 'brain.pglite'),
+      database_path: join(dottenxbrain, 'brain.pglite'),
       embedding_model: 'voyage:voyage-3-large',
       embedding_dimensions: 1024,
     }));
 
     // Set an env override that should beat the file value but lose to CLI.
     await withEnv(
-      { GBRAIN_EMBEDDING_MODEL: 'openai:text-embedding-3-small', GBRAIN_EMBEDDING_DIMENSIONS: '768' },
+      { TENX_EMBEDDING_MODEL: 'openai:text-embedding-3-small', TENX_EMBEDDING_DIMENSIONS: '768' },
       async () => {
         // The helper is non-exported; we exercise the merged-precedence
         // resolution that configureGatewayWithMergedPrecedence builds by
@@ -145,8 +145,8 @@ describe('Lane B — init precedence chain (CLI > env > existing file > default)
         const { configureGateway: cg1, getEmbeddingModel: gm1, getEmbeddingDimensions: gd1, resetGateway: rg1 } = await import('../src/core/ai/gateway.ts');
         rg1();
         cg1({
-          embedding_model: process.env.GBRAIN_EMBEDDING_MODEL ?? 'voyage:voyage-3-large',
-          embedding_dimensions: parseInt(process.env.GBRAIN_EMBEDDING_DIMENSIONS!, 10),
+          embedding_model: process.env.TENX_EMBEDDING_MODEL ?? 'voyage:voyage-3-large',
+          embedding_dimensions: parseInt(process.env.TENX_EMBEDDING_DIMENSIONS!, 10),
           env: { ...process.env },
         });
         expect(gm1()).toBe('openai:text-embedding-3-small');
@@ -174,29 +174,29 @@ describe('Lane B — init precedence chain (CLI > env > existing file > default)
 });
 
 // ─────────────────────────────────────────────────────────────────────
-// Lane C.3 — OPENAI_API_KEY env merge into GBrainConfig
+// Lane C.3 — OPENAI_API_KEY env merge into TenxBrainConfig
 // ─────────────────────────────────────────────────────────────────────
 describe('Lane C.3 — env OPENAI_API_KEY merges into loadConfig', () => {
   let tmpHome: string;
   let origHome: string | undefined;
 
   beforeEach(() => {
-    tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-v37-c-'));
-    origHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = tmpHome;
+    tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-v37-c-'));
+    origHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = tmpHome;
     // Write a minimal pglite config so loadConfig returns non-null.
-    const dotgbrain = join(tmpHome, '.gbrain');
-    require('fs').mkdirSync(dotgbrain, { recursive: true });
-    writeFileSync(join(dotgbrain, 'config.json'), JSON.stringify({
+    const dottenxbrain = join(tmpHome, '.tenxbrain');
+    require('fs').mkdirSync(dottenxbrain, { recursive: true });
+    writeFileSync(join(dottenxbrain, 'config.json'), JSON.stringify({
       engine: 'pglite',
-      database_path: join(dotgbrain, 'brain.pglite'),
+      database_path: join(dottenxbrain, 'brain.pglite'),
     }));
   });
 
   afterEach(() => {
     rmSync(tmpHome, { recursive: true, force: true });
-    if (origHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = origHome;
+    if (origHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = origHome;
   });
 
   test('process.env.OPENAI_API_KEY → cfg.openai_api_key', async () => {
@@ -372,33 +372,33 @@ describe('reinit-pglite — backup + reinit', () => {
   });
 
   beforeEach(() => {
-    tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-v37-reinit-'));
-    origHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = tmpHome;
+    tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-v37-reinit-'));
+    origHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = tmpHome;
     // Pre-seed a config + a dummy brain file so reinit-pglite sees them.
-    const dotgbrain = join(tmpHome, '.gbrain');
-    require('fs').mkdirSync(dotgbrain, { recursive: true });
-    writeFileSync(join(dotgbrain, 'config.json'), JSON.stringify({
+    const dottenxbrain = join(tmpHome, '.tenxbrain');
+    require('fs').mkdirSync(dottenxbrain, { recursive: true });
+    writeFileSync(join(dottenxbrain, 'config.json'), JSON.stringify({
       engine: 'pglite',
-      database_path: join(dotgbrain, 'brain.pglite'),
+      database_path: join(dottenxbrain, 'brain.pglite'),
       embedding_model: 'openai:text-embedding-3-large',
       embedding_dimensions: 1536,
     }));
     // PGLite uses a directory, not a single file. Create a placeholder
     // directory so existsSync() passes.
-    require('fs').mkdirSync(join(dotgbrain, 'brain.pglite'), { recursive: true });
-    writeFileSync(join(dotgbrain, 'brain.pglite', 'placeholder'), 'stub');
+    require('fs').mkdirSync(join(dottenxbrain, 'brain.pglite'), { recursive: true });
+    writeFileSync(join(dottenxbrain, 'brain.pglite', 'placeholder'), 'stub');
   });
 
   afterEach(() => {
     rmSync(tmpHome, { recursive: true, force: true });
-    if (origHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = origHome;
+    if (origHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = origHome;
   });
 
   test('refuses on non-PGLite engine', async () => {
     // Overwrite config to claim postgres.
-    const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+    const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
     writeFileSync(cfgPath, JSON.stringify({
       engine: 'postgres',
       database_url: 'postgres://example/db',
@@ -428,7 +428,7 @@ describe('reinit-pglite — backup + reinit', () => {
   // ── Flag defaulting from the config FILE (eng-review 6A + codex 14.10) ──
   // Omitted --embedding-model / --embedding-dimensions default from
   // loadConfigFileOnly() (NOT loadConfig(): a transient outage-shell
-  // GBRAIN_EMBEDDING_* export must not silently change the rebuild target).
+  // TENX_EMBEDDING_* export must not silently change the rebuild target).
   // Precedence: explicit flag > config-file value > missing_model/missing_dims.
 
   /**
@@ -465,7 +465,7 @@ describe('reinit-pglite — backup + reinit', () => {
     // Sentinel: pre-create the .bak so the run halts at bak_exists AFTER
     // parseArgs + the plan print — proving the defaulting resolved from
     // the file without invoking the real (destructive) init+sync path.
-    writeFileSync(join(tmpHome, '.gbrain', 'brain.pglite.bak'), 'sentinel');
+    writeFileSync(join(tmpHome, '.tenxbrain', 'brain.pglite.bak'), 'sentinel');
 
     const { exits, logs, errs } = await captureRun(['--yes']);
 
@@ -483,13 +483,13 @@ describe('reinit-pglite — backup + reinit', () => {
   });
 
   test('C2: non-interactive without the bound approval exits 3 with the consent payload and leaves the brain in place', async () => {
-    const brain = join(tmpHome, '.gbrain', 'brain.pglite');
+    const brain = join(tmpHome, '.tenxbrain', 'brain.pglite');
     const outWrites: string[] = [];
     const origWrite = process.stdout.write.bind(process.stdout);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (process.stdout as any).write = (c: string | Uint8Array) => { outWrites.push(String(c)); return true; };
-    const prev = process.env.GBRAIN_NON_INTERACTIVE;
-    process.env.GBRAIN_NON_INTERACTIVE = '1';
+    const prev = process.env.TENX_NON_INTERACTIVE;
+    process.env.TENX_NON_INTERACTIVE = '1';
     try {
       const unauth = await captureRun(['--json']);
       expect(unauth.exits).toEqual([3]);
@@ -507,17 +507,17 @@ describe('reinit-pglite — backup + reinit', () => {
     } finally {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (process.stdout as any).write = origWrite;
-      if (prev === undefined) delete process.env.GBRAIN_NON_INTERACTIVE; else process.env.GBRAIN_NON_INTERACTIVE = prev;
+      if (prev === undefined) delete process.env.TENX_NON_INTERACTIVE; else process.env.TENX_NON_INTERACTIVE = prev;
     }
   });
 
   test('no flags + config missing the values: still fails missing_model / missing_dims', async () => {
-    const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+    const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
 
     // Neither value in the file → missing_model (checked first).
     writeFileSync(cfgPath, JSON.stringify({
       engine: 'pglite',
-      database_path: join(tmpHome, '.gbrain', 'brain.pglite'),
+      database_path: join(tmpHome, '.tenxbrain', 'brain.pglite'),
     }));
     const noModel = await captureRun(['--json']);
     expect(noModel.exits).toContain(1);
@@ -528,7 +528,7 @@ describe('reinit-pglite — backup + reinit', () => {
     // Model present but no dimensions → missing_dims.
     writeFileSync(cfgPath, JSON.stringify({
       engine: 'pglite',
-      database_path: join(tmpHome, '.gbrain', 'brain.pglite'),
+      database_path: join(tmpHome, '.tenxbrain', 'brain.pglite'),
       embedding_model: 'openai:text-embedding-3-large',
     }));
     const noDims = await captureRun(['--json']);
@@ -547,7 +547,7 @@ describe('reinit-pglite — backup + reinit', () => {
   });
 
   test('explicit flags win over config-file values', async () => {
-    writeFileSync(join(tmpHome, '.gbrain', 'brain.pglite.bak'), 'sentinel');
+    writeFileSync(join(tmpHome, '.tenxbrain', 'brain.pglite.bak'), 'sentinel');
 
     const { exits, logs, errs } = await captureRun([
       '--embedding-model', 'voyage:voyage-4',
@@ -564,12 +564,12 @@ describe('reinit-pglite — backup + reinit', () => {
     expect(errs.join('\n')).not.toContain('defaulted from config');
   });
 
-  test('env poisoning: GBRAIN_EMBEDDING_* env is ignored — config FILE values win', async () => {
-    writeFileSync(join(tmpHome, '.gbrain', 'brain.pglite.bak'), 'sentinel');
+  test('env poisoning: TENX_EMBEDDING_* env is ignored — config FILE values win', async () => {
+    writeFileSync(join(tmpHome, '.tenxbrain', 'brain.pglite.bak'), 'sentinel');
 
     await withEnv({
-      GBRAIN_EMBEDDING_MODEL: 'voyage:poisoned-model',
-      GBRAIN_EMBEDDING_DIMENSIONS: '9999',
+      TENX_EMBEDDING_MODEL: 'voyage:poisoned-model',
+      TENX_EMBEDDING_DIMENSIONS: '9999',
     }, async () => {
       const { exits, logs, errs } = await captureRun(['--yes']);
 
@@ -588,10 +588,10 @@ describe('reinit-pglite — backup + reinit', () => {
   });
 
   test('invalid_dims validation applies to the config-sourced value too', async () => {
-    const cfgPath = join(tmpHome, '.gbrain', 'config.json');
+    const cfgPath = join(tmpHome, '.tenxbrain', 'config.json');
     writeFileSync(cfgPath, JSON.stringify({
       engine: 'pglite',
-      database_path: join(tmpHome, '.gbrain', 'brain.pglite'),
+      database_path: join(tmpHome, '.tenxbrain', 'brain.pglite'),
       embedding_model: 'openai:text-embedding-3-large',
       embedding_dimensions: -5,
     }));

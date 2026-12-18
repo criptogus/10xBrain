@@ -36,17 +36,17 @@ import { withEnv } from './helpers/with-env.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
-const PREPARE = (source: string) => ['gbrain', 'sources', 'writer', 'transfer', 'prepare', source, '--self-transfer', '--confirm-relocated-root'];
+const PREPARE = (source: string) => ['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', source, '--self-transfer', '--confirm-relocated-root'];
 
 for (const kind of testBackends()) describe(`copied brain names the relocated-root self-transfer in fix (${kind})`, () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-copied-root-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-copied-root-')));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }
   }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine));
     if (close) await close(); else await engine.disconnect();
     rmSync(directory, { recursive: true, force: true });
   });
@@ -54,7 +54,7 @@ for (const kind of testBackends()) describe(`copied brain names the relocated-ro
   test('the worktree lock and a put_page receipt carry the filled self-transfer as fix; running it restores writes', async () => {
     const home = join(directory, randomUUID()), root = join(home, 'root'); mkdirSync(root, { recursive: true });
     const source = `copied-${randomUUID().slice(0, 8)}`;
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, root]);
       await claimWorktree(engine, source, root);

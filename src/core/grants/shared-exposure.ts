@@ -180,7 +180,7 @@ export type ExposureSubject =
 export function subjectLabel(s: ExposureSubject): string {
   if (s.kind === 'legacy_token') return `The token "${s.name}"`;
   if (s.kind === 'oauth_client') return `The OAuth client ${s.name ? `"${s.name}" (${s.id})` : s.id}`;
-  return `The gbrain access ${s.harness} uses`;
+  return `The tenxbrain access ${s.harness} uses`;
 }
 
 /** Source grants can separate channels only when they sit in different sources. */
@@ -195,17 +195,17 @@ const botStdio = (s: ExposureSubject): boolean => s.kind === 'stdio' && BOT_HARN
  * harness's people labelled and its server bound.
  */
 export function bindArgv(s: ExposureSubject): string[] {
-  if (s.kind === 'legacy_token') return ['gbrain', 'auth', 'rescope', '--token', s.name, '--member', '<member>'];
-  if (s.kind === 'oauth_client') return ['gbrain', 'auth', 'rescope', '--client', s.id, '--member', '<member>'];
-  if (botStdio(s)) return ['gbrain', 'config', 'set', STDIO_MAY_ACT_FOR_KEY, '<members>'];
-  return ['gbrain', 'setup', s.harness, '--serves', 'several', '--members', '<id,...>'];
+  if (s.kind === 'legacy_token') return ['tenxbrain', 'auth', 'rescope', '--token', s.name, '--member', '<member>'];
+  if (s.kind === 'oauth_client') return ['tenxbrain', 'auth', 'rescope', '--client', s.id, '--member', '<member>'];
+  if (botStdio(s)) return ['tenxbrain', 'config', 'set', STDIO_MAY_ACT_FOR_KEY, '<members>'];
+  return ['tenxbrain', 'setup', s.harness, '--serves', 'several', '--members', '<id,...>'];
 }
 
 /** The narrowing command: a credential's source rescope, which leaves it unbound. Null when no source split exists. */
 export function narrowArgv(s: ExposureSubject, census?: ChatCensus | null): string[] | null {
   if (!splitBySource(census)) return null;
-  if (s.kind === 'legacy_token') return ['gbrain', 'auth', 'rescope', '--token', s.name, '--sources', '<source>'];
-  if (s.kind === 'oauth_client') return ['gbrain', 'auth', 'rescope', '--client', s.id, '--sources', '<source>'];
+  if (s.kind === 'legacy_token') return ['tenxbrain', 'auth', 'rescope', '--token', s.name, '--sources', '<source>'];
+  if (s.kind === 'oauth_client') return ['tenxbrain', 'auth', 'rescope', '--client', s.id, '--sources', '<source>'];
   return null;
 }
 
@@ -218,8 +218,8 @@ function reach(reasons: readonly ExposureReason[], census: ChatCensus | null | u
 }
 
 /** The per-person setup: a credential per person, or one shared agent reading as each request's audience. */
-const PER_PERSON = 'Per-person access: give each person\'s agent its own credential bound to them (gbrain access member add <id>, then gbrain auth create <name> --member <id>) and put readable_by on pages only some people may read; '
-  + 'one agent in a shared channel instead uses a credential made with gbrain auth create <name> --may-act-for <members>, and its harness names each request\'s audience on every call: a call that names none reads the credential\'s full grant. '
+const PER_PERSON = 'Per-person access: give each person\'s agent its own credential bound to them (tenxbrain access member add <id>, then tenxbrain auth create <name> --member <id>) and put readable_by on pages only some people may read; '
+  + 'one agent in a shared channel instead uses a credential made with tenxbrain auth create <name> --may-act-for <members>, and its harness names each request\'s audience on every call: a call that names none reads the credential\'s full grant. '
   + 'Never bind a shared agent\'s credential to one person: it then reads as that person for everyone who talks to it.';
 
 /**
@@ -230,14 +230,14 @@ const PER_PERSON = 'Per-person access: give each person\'s agent its own credent
 export function remedyText(s: ExposureSubject, census?: ChatCensus | null): string {
   const target = s.kind === 'legacy_token' ? `--token ${s.name}` : s.kind === 'oauth_client' ? `--client ${s.id}` : null;
   const steps: string[] = [target
-    ? `bind the credential to the person who uses this agent (gbrain auth rescope ${target} --member <id>), or, for one agent several people share, to their audience (gbrain auth rescope ${target} --may-act-for <members>; its harness then names each request's audience)`
-    : botStdio(s) ? `let this harness's server act for each person it answers (${bindArgv(s).join(' ')}, after labelling them with gbrain access serves several --members <id,...>; its harness then names each turn's audience, and a call that names none reads everything the server reads)`
+    ? `bind the credential to the person who uses this agent (tenxbrain auth rescope ${target} --member <id>), or, for one agent several people share, to their audience (tenxbrain auth rescope ${target} --may-act-for <members>; its harness then names each request's audience)`
+    : botStdio(s) ? `let this harness's server act for each person it answers (${bindArgv(s).join(' ')}, after labelling them with tenxbrain access serves several --members <id,...>; its harness then names each turn's audience, and a call that names none reads everything the server reads)`
     : `label each person and bind this harness's server (${bindArgv(s).join(' ')}; --stdio-member <member> when one person alone uses the harness)`];
   if (splitBySource(census)) {
     steps.push(s.kind === 'stdio'
-      ? 'narrowing only, which leaves the server unbound: pin the agent to one audience\'s source by setting GBRAIN_SOURCE=<source> in its MCP server environment and running gbrain sources unfederate <source> (a federated sibling source stays nameable)'
-      : `narrowing only, which leaves the token unbound: ${narrowArgv(s, census)!.join(' ')} (a new harness grant: gbrain mcp grant <name> --source <source> --federated-read <source>)`);
-    steps.push('keep a channel\'s source out of unscoped reads (gbrain sources unfederate <id>)');
+      ? 'narrowing only, which leaves the server unbound: pin the agent to one audience\'s source by setting TENX_SOURCE=<source> in its MCP server environment and running tenxbrain sources unfederate <source> (a federated sibling source stays nameable)'
+      : `narrowing only, which leaves the token unbound: ${narrowArgv(s, census)!.join(' ')} (a new harness grant: tenxbrain mcp grant <name> --source <source> --federated-read <source>)`);
+    steps.push('keep a channel\'s source out of unscoped reads (tenxbrain sources unfederate <id>)');
   } else {
     steps.push(`the chat sits in one source (${census!.chat_sources[0]}), so a source grant cannot separate it`);
   }
@@ -246,13 +246,13 @@ export function remedyText(s: ExposureSubject, census?: ChatCensus | null): stri
 }
 
 export function exposureFix(s: ExposureSubject, census?: ChatCensus | null): Action {
-  const verify = { argv: ['gbrain', 'doctor', '--only', NOTICE_CODE, '--json'] };
+  const verify = { argv: ['tenxbrain', 'doctor', '--only', NOTICE_CODE, '--json'] };
   const message = `${subjectLabel(s)} lets the agent read every channel it reaches, so when several people use the agent it may show one person another person's messages. ${remedyText(s, census).replace(/^Fix: (.)/, (_m, c: string) => c.toUpperCase())}`;
   return { ask_user: true, argv: bindArgv(s), consent: ['credentials'], actor: 'agent', requires_exclusive: false, docs: DOCS, verify,
-    inputs: botStdio(s) ? [{ name: 'members', how: 'Ask the user who talks to this agent (gbrain access member list), comma-separated; label new people first with gbrain access serves several --members <id,...>.' }]
+    inputs: botStdio(s) ? [{ name: 'members', how: 'Ask the user who talks to this agent (tenxbrain access member list), comma-separated; label new people first with tenxbrain access serves several --members <id,...>.' }]
       : s.kind === 'stdio'
-      ? [{ name: 'id,...', how: 'Ask the user who talks to this agent (gbrain access member list); use --stdio-member <member> instead when one person alone uses it.' }]
-      : [{ name: 'member', how: 'Ask the user which member uses this agent (gbrain access member list); when several people share it, rescope with --may-act-for <members> instead.' }],
+      ? [{ name: 'id,...', how: 'Ask the user who talks to this agent (tenxbrain access member list); use --stdio-member <member> instead when one person alone uses it.' }]
+      : [{ name: 'member', how: 'Ask the user which member uses this agent (tenxbrain access member list); when several people share it, rescope with --may-act-for <members> instead.' }],
     why: 'A bound credential reads only what its member, or each request\'s audience, may read; the secret is unchanged.', user_message: message };
 }
 
@@ -296,6 +296,6 @@ export async function federateReaderLines(engine: BrainEngine, id: string): Prom
     `  Tokens that read it now (no source list, or read-shared on): ${names(who.tokens.read)}. Tokens that do not (an explicit source list): ${names(who.tokens.not)}.`,
     `  OAuth clients that read it now (read-shared on, or listing it): ${names(who.clients.read)}. Clients that do not (no source list, or a list without read-shared): ${names(who.clients.not)}.`,
   ];
-  if (who.tokens.not.length || who.clients.not.length) lines.push('  To add it to a key, run gbrain auth rescope --token <name> --read-shared on (or --client <id>), which also reads every source shared later.');
+  if (who.tokens.not.length || who.clients.not.length) lines.push('  To add it to a key, run tenxbrain auth rescope --token <name> --read-shared on (or --client <id>), which also reads every source shared later.');
   return lines;
 }

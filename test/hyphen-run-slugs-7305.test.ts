@@ -40,7 +40,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7305 hyphen-run sl
   let brainDir: string;
 
   beforeAll(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-7305-'));
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-7305-'));
     brainDir = path.join(tmpRoot, 'brain');
     fs.mkdirSync(brainDir, { recursive: true });
     if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -49,7 +49,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7305 hyphen-run sl
     // Postgres refuses writes to an unbound classic checkout, so the source gets a canonical owner on both engines.
     execFileSync('git', ['-C', brainDir, 'init', '-q']);
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
-    await withEnv({ GBRAIN_HOME: path.join(tmpRoot, 'home') }, () => claimWorktree(engine, 'default', brainDir));
+    await withEnv({ TENX_HOME: path.join(tmpRoot, 'home') }, () => claimWorktree(engine, 'default', brainDir));
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
   }, 120_000);
   afterAll(async () => { await disposePersistenceConsumer(engine); await close(); resetGateway(); fs.rmSync(tmpRoot, { recursive: true, force: true }); }, 60_000);
@@ -60,7 +60,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7305 hyphen-run sl
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId: 'default', ...overrides,
   });
   const run = (name: 'put_page' | 'capture', c: OperationContext, params: Record<string, unknown>) =>
-    withEnv({ GBRAIN_HOME: path.join(tmpRoot, 'home') }, () => operations.find(o => o.name === name)!.handler(c, params)) as Promise<Record<string, unknown>>;
+    withEnv({ TENX_HOME: path.join(tmpRoot, 'home') }, () => operations.find(o => o.name === name)!.handler(c, params)) as Promise<Record<string, unknown>>;
   async function refusalOf(promise: Promise<unknown>): Promise<OperationError> {
     try { await promise; } catch (error) { return error as OperationError; }
     throw new Error('expected a refusal');
@@ -70,7 +70,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7305 hyphen-run sl
     "SELECT id, compiled_truth FROM pages WHERE source_id='default' AND slug=$1", [slug]))[0] ?? null;
   const fixture = (slug: string, body: string) => engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () =>
     tx.putPage(slug, { type: 'note', title: 'Example', compiled_truth: body, timeline: '' }, { sourceId: 'default' }), TEST_WRITE_ATTRIBUTION));
-  /** A page an earlier gbrain wrote under a hyphen-run slug, with its stamped file. */
+  /** A page an earlier tenxbrain wrote under a hyphen-run slug, with its stamped file. */
   async function legacyPage(slug: string, body: string) {
     await fixture(slug, body);
     const file = path.join(brainDir, `${slug}.md`);
@@ -87,8 +87,8 @@ for (const backend of testBackends()) describe(`[${backend}] #7305 hyphen-run sl
       expect(error).toBeInstanceOf(OperationError);
       expect(error.code).toBe('invalid_params');
       expect(error.detail).toBe('slug_hyphen_run');
-      expect(error.suggestion).toBe(`Write the page as ${folded}: gbrain put ${folded}`);
-      expect(error.fix).toMatchObject({ argv: ['gbrain', 'get', folded], verify: { argv: ['gbrain', 'get', folded] } });
+      expect(error.suggestion).toBe(`Write the page as ${folded}: tenxbrain put ${folded}`);
+      expect(error.fix).toMatchObject({ argv: ['tenxbrain', 'get', folded], verify: { argv: ['tenxbrain', 'get', folded] } });
     }
     expect(await requests()).toBe(before);
     expect(await row(HYPHEN_RUN)).toBeNull();
@@ -105,7 +105,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7305 hyphen-run sl
     const cli = toAgentError(await refusalOf(run('put_page', ctx(), { slug: 'notes/m-1900---2000-ab', content })), { transport: 'cli', command: 'put', render: cliRenderContext() });
     expect(cli).toMatchObject({ code: 'invalid_params', class: 'caller', contract_version: 1 });
     expect(cli.why).toContain('notes/m-1900-2000-ab');
-    expect(cli.fix).toMatchObject({ argv: ['gbrain', 'get', 'notes/m-1900-2000-ab'], next: 'run' });
+    expect(cli.fix).toMatchObject({ argv: ['tenxbrain', 'get', 'notes/m-1900-2000-ab'], next: 'run' });
     expect(await row('notes/m-1900---2000-ab')).toBeNull();
   });
 
@@ -114,7 +114,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7305 hyphen-run sl
     const cli = await refusalOf(run('capture', ctx(), { slug: 'notes/c-1900---2000-ab', content: 'captured example text' }));
     expect(cli.code).toBe('invalid_params');
     expect(cli.detail).toBe('slug_hyphen_run');
-    expect(cli.suggestion).toBe(`Write the page as ${'notes/c-1900-2000-ab'}: gbrain capture --slug ${'notes/c-1900-2000-ab'}`);
+    expect(cli.suggestion).toBe(`Write the page as ${'notes/c-1900-2000-ab'}: tenxbrain capture --slug ${'notes/c-1900-2000-ab'}`);
     const remote = await refusalOf(run('capture', ctx({ remote: true }), { slug: 'notes/c-1900---2000-ab', content: 'captured example text' }));
     expect(remote.detail).toBe('slug_hyphen_run');
     expect(remote.suggestion).toBe(`Call capture again with slug "${'notes/c-1900-2000-ab'}" and the same content.`);

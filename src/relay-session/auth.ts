@@ -1,8 +1,8 @@
 /**
- * Mandatory cryptographic authentication (gbrain_rs_ Bearer OR versioned
- * gbrain-relay-ed25519-v1 signed requests), two-stage zero-oracle verification,
+ * Mandatory cryptographic authentication (tenxbrain_rs_ Bearer OR versioned
+ * tenxbrain-relay-ed25519-v1 signed requests), two-stage zero-oracle verification,
  * >= 605s scoped nonce enforcement, and listener-classified route matrix for
- * GBrain Agent Relay v2.
+ * TenxBrain Agent Relay v2.
  *
  * Uses ONLY allowlisted engine-free helpers (src/core/timing-safe.ts and
  * src/mcp/rate-limit.ts). Zero imports from src/relay/.
@@ -24,7 +24,7 @@ import {
 export const RELAY_V2_DEFAULT_MAX_BODY_BYTES = 262_144;
 export const RELAY_V2_EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
-const BEARER_V2_RE = /^Bearer[ \t]+(gbrain_rs_[0-9a-f]{64})$/;
+const BEARER_V2_RE = /^Bearer[ \t]+(tenxbrain_rs_[0-9a-f]{64})$/;
 const CONTENT_LENGTH_RE = /^\d{1,15}$/;
 const NONCE_HEX_RE = /^[0-9a-f]{16,64}$/i;
 const SHA256_LOWER_HEX_RE = /^[0-9a-f]{64}$/;
@@ -280,7 +280,7 @@ export function buildEd25519SigningPayload(parts: {
 }
 
 /**
- * Sign a request using gbrain-relay-ed25519-v1 (for clients, workers, and tests).
+ * Sign a request using tenxbrain-relay-ed25519-v1 (for clients, workers, and tests).
  */
 export function signRelayV2Ed25519Request(opts: {
   privateKeyPem: string;
@@ -311,12 +311,12 @@ export function signRelayV2Ed25519Request(opts: {
   });
   const sig = cryptoSign(null, Buffer.from(payload, 'utf8'), opts.privateKeyPem);
   return {
-    'x-gbrain-grant-id': opts.grantId,
-    'x-gbrain-audience': opts.audience,
-    'x-gbrain-timestamp': timestamp,
-    'x-gbrain-nonce': opts.nonce,
-    'x-gbrain-body-sha256': bodySha256,
-    'x-gbrain-signature': sig.toString('base64url'),
+    'x-tenxbrain-grant-id': opts.grantId,
+    'x-tenxbrain-audience': opts.audience,
+    'x-tenxbrain-timestamp': timestamp,
+    'x-tenxbrain-nonce': opts.nonce,
+    'x-tenxbrain-body-sha256': bodySha256,
+    'x-tenxbrain-signature': sig.toString('base64url'),
   };
 }
 
@@ -471,16 +471,16 @@ export async function authenticateRelayV2Request(
   }
 
   const authHeader = headers.get('authorization');
-  const grantIdHeader = headers.get('x-gbrain-grant-id');
-  const sigHeader = headers.get('x-gbrain-signature');
+  const grantIdHeader = headers.get('x-tenxbrain-grant-id');
+  const sigHeader = headers.get('x-tenxbrain-signature');
   const hasBearer = authHeader !== null;
   const hasEd25519 =
     grantIdHeader !== null ||
     sigHeader !== null ||
-    headers.has('x-gbrain-audience') ||
-    headers.has('x-gbrain-timestamp') ||
-    headers.has('x-gbrain-nonce') ||
-    headers.has('x-gbrain-body-sha256');
+    headers.has('x-tenxbrain-audience') ||
+    headers.has('x-tenxbrain-timestamp') ||
+    headers.has('x-tenxbrain-nonce') ||
+    headers.has('x-tenxbrain-body-sha256');
 
   if ((hasBearer && hasEd25519) || (!hasBearer && !hasEd25519)) {
     return chargeFailedAuth();
@@ -526,10 +526,10 @@ export async function authenticateRelayV2Request(
     verifiedGrant = candidate;
   } else {
     authMethod = 'ed25519';
-    const audienceHeader = headers.get('x-gbrain-audience');
-    const tsHeader = headers.get('x-gbrain-timestamp');
-    const nonceHeader = headers.get('x-gbrain-nonce');
-    const bodyShaHeader = headers.get('x-gbrain-body-sha256');
+    const audienceHeader = headers.get('x-tenxbrain-audience');
+    const tsHeader = headers.get('x-tenxbrain-timestamp');
+    const nonceHeader = headers.get('x-tenxbrain-nonce');
+    const bodyShaHeader = headers.get('x-tenxbrain-body-sha256');
 
     if (
       !grantIdHeader ||

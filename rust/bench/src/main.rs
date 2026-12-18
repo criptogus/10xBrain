@@ -1,25 +1,25 @@
-//! gbrain-bakeoff: record-store bake-off harness. See README.md.
+//! tenxbrain-bakeoff: record-store bake-off harness. See README.md.
 
-use gbrain_bakeoff::children::*;
-use gbrain_bakeoff::corpus::Corpus;
-use gbrain_bakeoff::engine::Engine;
-use gbrain_bakeoff::simrun;
-use gbrain_bakeoff::util::*;
-use gbrain_bakeoff::vector;
-use gbrain_bakeoff::workload::{write_result, Config, Run, ALL_METRICS};
+use tenxbrain_bakeoff::children::*;
+use tenxbrain_bakeoff::corpus::Corpus;
+use tenxbrain_bakeoff::engine::Engine;
+use tenxbrain_bakeoff::simrun;
+use tenxbrain_bakeoff::util::*;
+use tenxbrain_bakeoff::vector;
+use tenxbrain_bakeoff::workload::{write_result, Config, Run, ALL_METRICS};
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str = "usage:
-  gbrain-bakeoff run --engine redb|fjall|lmdb --corpus DIR --store DIR --scale 10k|200k --out FILE
+  tenxbrain-bakeoff run --engine redb|fjall|lmdb --corpus DIR --store DIR --scale 10k|200k --out FILE
                      [--only a,b,c] [--quick] [--no-commit-log]
-  gbrain-bakeoff truth --corpus DIR
-  gbrain-bakeoff list-metrics
-  gbrain-bakeoff sim --engine redb|fjall|lmdb|all [--seeds N] [--kill-seeds N] [--base N]
+  tenxbrain-bakeoff truth --corpus DIR
+  tenxbrain-bakeoff list-metrics
+  tenxbrain-bakeoff sim --engine redb|fjall|lmdb|all [--seeds N] [--kill-seeds N] [--base N]
                      [--kind crash,fault,layer,control] [--txns N] [--store DIR] [--out FILE] [--json]
-                     (GBRAIN_SIM_SEED=<n> replays exactly one seed)
+                     (TENX_SIM_SEED=<n> replays exactly one seed)
 (child-* subcommands are started by `run` itself)";
 
 struct Args {
@@ -178,7 +178,7 @@ fn sim(a: &Args) -> Result<u8, String> {
         .flags
         .get("--store")
         .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join("gbrain-bakeoff-sim"));
+        .unwrap_or_else(|| std::env::temp_dir().join("tenxbrain-bakeoff-sim"));
     let mut doc = serde_json::Map::new();
     let mut violations = 0u64;
     for engine in engines {
@@ -263,7 +263,7 @@ fn sim(a: &Args) -> Result<u8, String> {
                 totals.elapsed.as_secs_f64()
             );
             for (seed, why) in totals.failed_seeds.iter().filter(|_| kind != "control") {
-                eprintln!("  FAILED seed {seed}: {why}\n  repro: GBRAIN_SIM_SEED={seed} cargo run --release -- sim --engine {name} --kind {kind}");
+                eprintln!("  FAILED seed {seed}: {why}\n  repro: TENX_SIM_SEED={seed} cargo run --release -- sim --engine {name} --kind {kind}");
             }
             for e in &totals.harness_errors {
                 eprintln!("  HARNESS ERROR {e}");
@@ -317,7 +317,7 @@ fn run(a: &Args) -> Result<u8, String> {
     run.notes.extend(standing_notes(&cfg));
     run.run_all();
     let doc = json!({
-        "format": "gbrain-bakeoff-result/1",
+        "format": "tenxbrain-bakeoff-result/1",
         "engine": cfg.engine.name(),
         "variant": variant(cfg.commit_log),
         "scale": cfg.scale,
@@ -345,13 +345,13 @@ fn run(a: &Args) -> Result<u8, String> {
 fn standing_notes(cfg: &Config) -> Vec<String> {
     let mut n = vec![
         format!(
-            "Rust bake-off harness: the same gbrain-owned optimistic transaction layer (single ordered commit pipeline, group commit, read-set validation) runs over each base store; this run used {}. Numbers are raw store numbers: no napi crossing and no TypeScript wrapper.",
+            "Rust bake-off harness: the same tenxbrain-owned optimistic transaction layer (single ordered commit pipeline, group commit, read-set validation) runs over each base store; this run used {}. Numbers are raw store numbers: no napi crossing and no TypeScript wrapper.",
             cfg.engine.name()
         ),
         "Durability: every acknowledged commit is fsynced (redb Durability::Immediate, LMDB default flags, fjall PersistMode::SyncAll).".into(),
         format!("Vector scan kernel: {}. It is an exact brute-force scan over an in-memory f32 matrix loaded from the store, not an ANN index; the ANN follow-up (usearch or an own HNSW) is decided after parity.", vector::simd_path()),
         "vector_ann is not measured here: no ANN index exists in this harness yet.".into(),
-        "A Fjall OptimisticTxDatabase variant (store-native optimistic transactions) was not built; fjall runs under the same gbrain layer as the other stores.".into(),
+        "A Fjall OptimisticTxDatabase variant (store-native optimistic transactions) was not built; fjall runs under the same tenxbrain layer as the other stores.".into(),
         "cold_open measures a fresh process with a warm OS file cache.".into(),
     ];
     if cfg.commit_log {

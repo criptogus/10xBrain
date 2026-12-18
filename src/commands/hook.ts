@@ -1,9 +1,9 @@
 /**
- * hook.ts — `gbrain hook <event>`: the harness-side hook command
+ * hook.ts — `tenxbrain hook <event>`: the harness-side hook command
  * (agent-bootstrap plan: D5, A3, A9, G3, G4, G15, B3, B4, ENG-1, S3#2,
  * S3#7, S3#8).
  *
- * ENGINE-FREE BY CONSTRUCTION (plan D5): `gbrain serve` holds the PGLite
+ * ENGINE-FREE BY CONSTRUCTION (plan D5): `tenxbrain serve` holds the PGLite
  * single-writer lock for its lifetime, so this command NEVER imports an
  * engine or connectEngine — config comes from `loadConfig()` only, per-turn
  * context comes from serve's resolve-IPC unix socket (requestTurnContext),
@@ -15,10 +15,10 @@
  * FAIL-OPEN CONTRACT: a hook failure must never break the user's session.
  * Every event exits 0 (empty stdout on failure) and records a heartbeat
  * line; only a CLI usage error (unknown event) exits non-zero. The
- * `GBRAIN_HOOKS=0` env kill switch short-circuits every event.
+ * `TENX_HOOKS=0` env kill switch short-circuits every event.
  *
  * HEARTBEAT [S3#7, B3]: append-JSONL at
- * `<gbrain home>/integrations/hooks/heartbeat.jsonl` — counters, durations,
+ * `<tenxbrain home>/integrations/hooks/heartbeat.jsonl` — counters, durations,
  * and error CODES only, never prompt/fact/slug text. Dir 0700, file capped
  * at HEARTBEAT_MAX_LINES (tail-rewrite). `readHeartbeatTail` is the
  * doctor/status read surface.
@@ -48,8 +48,8 @@ import {
 import { isAbsolute, join } from 'node:path';
 import { execFile, spawn } from '../core/spawn.ts';
 import { gitChildEnv } from '../core/git-env.ts';
-import { ensureGbrainHome, resolveGbrainHome } from '../core/gbrain-home.ts';
-import { loadConfig, type GBrainConfig } from '../core/config.ts';
+import { ensuretenxbrainHome, resolvetenxbrainHome } from '../core/tenxbrain-home.ts';
+import { loadConfig, type TenxBrainConfig } from '../core/config.ts';
 import {
   IPC_UNAVAILABLE, hookBudgetsForConfig, readIpcSecretForConfig,
   requestTurnContext, requestContextPack, hookResolveSocketForConfig,
@@ -203,7 +203,7 @@ export interface HookIo {
   stdin?: string;
   /** Injected stdout sink; default process.stdout.write. */
   write?: (s: string) => void;
-  /** Workspace dir override; default stdin JSON `cwd` → the session directory (GBRAIN_HOOK_CWD from the hook launcher, else process.cwd()). */
+  /** Workspace dir override; default stdin JSON `cwd` → the session directory (TENX_HOOK_CWD from the hook launcher, else process.cwd()). */
   cwd?: string;
   /** TEST SEAM: transcript confinement root (default ~/.claude/projects). */
   transcriptRoot?: string;
@@ -222,9 +222,9 @@ export interface HookIo {
    * TEST SEAM (v0.46.15, BrainBench production seam): config override for
    * hookUserPrompt — `undefined` = load the real file-plane config;
    * `null`/object = use as-is. Lets the bench point the hook at a throwaway
-   * brain WITHOUT mutating process-global GBRAIN_HOME (parallel-test safe).
+   * brain WITHOUT mutating process-global TENX_HOME (parallel-test safe).
    */
-  configOverride?: GBrainConfig | null;
+  configOverride?: TenxBrainConfig | null;
   /**
    * TEST SEAM (v0.46.15): suppress the pending-push failure banner. The
    * banner reads the OPERATOR's real push-status files — on a bench run
@@ -240,7 +240,7 @@ export interface HookIo {
   turnRule?: string | null;
   /**
    * TEST SEAM (v0.46.15, codex ship-review): suppress hook telemetry WRITES
-   * (heartbeat JSONL). Telemetry paths resolve from GBRAIN_HOME/homedir —
+   * (heartbeat JSONL). Telemetry paths resolve from TENX_HOME/homedir —
    * NOT from configOverride — so a hermetic bench replay would otherwise
    * append every fixture turn to the operator's real hook-health history.
    */
@@ -261,13 +261,13 @@ export interface HookIo {
 export { HOOK_EVENTS, HOOK_EVENTS as SUBCOMMANDS };
 export const printUsage = (): void => { process.stdout.write(`${USAGE}\n`); };
 
-const USAGE = `Usage: gbrain hook <event>
+const USAGE = `Usage: tenxbrain hook <event>
 
-Events (wired into .claude/settings.local.json by gbrain bootstrap):
+Events (wired into .claude/settings.local.json by tenxbrain bootstrap):
   session-start   print the greeting digest (MEMORY.md sections, push status,
                   hook health) to stdout
   user-prompt     read hook JSON on stdin, request per-turn context from a
-                  running 'gbrain serve' over IPC, print additionalContext JSON
+                  running 'tenxbrain serve' over IPC, print additionalContext JSON
                   (--harness <claude-code|codex|opencode> sets the feedback-loop
                   channel; default claude-code, unknown values fall back to the default)
   stop            bank the writeback backstop and spawn the workspace push
@@ -283,12 +283,12 @@ Events (wired into .claude/settings.local.json by gbrain bootstrap):
                   in the action ledger
   policy-fetch    thin client: refresh the served policy from the brain host
 
-Env: GBRAIN_HOOKS=0 disables every memory event (immediate exit 0); the policy
-     events still answer while enforcement is on (gbrain policy enforce).
-     GBRAIN_SESSION_AGENT=<label>|off|owner names who wrote the session's user
+Env: TENX_HOOKS=0 disables every memory event (immediate exit 0); the policy
+     events still answer while enforcement is on (tenxbrain policy enforce).
+     TENX_SESSION_AGENT=<label>|off|owner names who wrote the session's user
      turns (an agent's are never saved as yours; off saves nothing).
 All events fail open: errors exit 0 with empty stdout and a heartbeat entry at
-<gbrain home>/integrations/hooks/heartbeat.jsonl.`;
+<tenxbrain home>/integrations/hooks/heartbeat.jsonl.`;
 
 /** Dispatch a hook event. Returns the process exit code (0 for every runtime path). */
 export async function runHook(args: string[], io: HookIo = {}): Promise<number> {
@@ -310,13 +310,13 @@ export async function runHook(args: string[], io: HookIo = {}): Promise<number> 
     process.stderr.write(USAGE + '\n');
     return 1;
   }
-  // The policy events come first: the memory kill switch below never turns off the owner's policy (only gbrain policy enforce does).
+  // The policy events come first: the memory kill switch below never turns off the owner's policy (only tenxbrain policy enforce does).
   if (event === 'pre-tool' || event === 'post-tool' || event === 'policy-fetch') return (await import('./hook-policy.ts')).runPolicyHook(event, args, { ...(io.stdin !== undefined ? { stdin: io.stdin } : {}), ...(io.write ? { write: io.write } : {}), ...(io.configOverride !== undefined ? { configOverride: io.configOverride } : {}), ...(io.disableTelemetry ? { disableTelemetry: true } : {}) });
   // Kill switch — before any file/socket touch, no heartbeat (the user asked
   // for silence, and a disabled hook writing telemetry would be a lie).
-  if (process.env.GBRAIN_HOOKS === '0') return 0;
+  if (process.env.TENX_HOOKS === '0') return 0;
 
-  if (process.env.GBRAIN_HOOK_LANE === 'skill-resolver') return (await import('../core/skills/resolver/hook-lane.ts')).runSkillResolverLane(event, harnessIdx >= 0 && args[harnessIdx + 1] === 'hermes' ? 'hermes' : io.harness === 'codex' ? 'codex' : 'claude-code', io.cwd ? { cwd: io.cwd } : {});
+  if (process.env.TENX_HOOK_LANE === 'skill-resolver') return (await import('../core/skills/resolver/hook-lane.ts')).runSkillResolverLane(event, harnessIdx >= 0 && args[harnessIdx + 1] === 'hermes' ? 'hermes' : io.harness === 'codex' ? 'codex' : 'claude-code', io.cwd ? { cwd: io.cwd } : {});
   // #4043 harness-lane defer guard: Claude Code MERGES user- and
   // project-scope hook settings, so a machine wired by `bootstrap harness`
   // (user scope) plus a real workspace bootstrap install (settings.local.json,
@@ -325,7 +325,7 @@ export async function runHook(args: string[], io: HookIo = {}): Promise<number> 
   // heartbeat). Same cwd resolution as the handlers (io.cwd is the test
   // seam; the harness runs hooks in the session's working dir). Fail-open:
   // any read hiccup means run normally.
-  if (process.env.GBRAIN_HOOK_LANE === 'harness') {
+  if (process.env.TENX_HOOK_LANE === 'harness') {
     try {
       // BOTH workspace carriers count: settings.local.json (local installs)
       // and the committed .claude/settings.json ([D12] — an event owned by
@@ -354,17 +354,17 @@ export async function runHook(args: string[], io: HookIo = {}): Promise<number> 
         if (!Array.isArray(groups)) continue;
         for (const g of groups) {
           if (!Array.isArray(g?.hooks)) continue;
-          if (g.hooks.some((e) => e?._gbrain === 'bootstrap-v1')) return 0;
+          if (g.hooks.some((e) => e?._tenxbrain === 'bootstrap-v1')) return 0;
         }
       }
     } catch {
       /* fail-open */
     }
   }
-  // Plugin lane (the Claude Code and Codex plugin manifests): yields to any other gbrain lane wiring this event.
-  if (process.env.GBRAIN_HOOK_LANE === 'plugin' && pluginHookYields(io.harness ?? 'claude-code', event, io.cwd ?? hookSessionCwd())) return 0;
-  // Turn-rule lane (src/core/setup/turn-hook.ts): rule only, and only when no other gbrain lane wires this event.
-  if (process.env.GBRAIN_HOOK_LANE === TURN_RULE_LANE && event === 'user-prompt' && turnRuleHookYields(io.harness ?? 'claude-code', io.cwd ?? hookSessionCwd())) return 0;
+  // Plugin lane (the Claude Code and Codex plugin manifests): yields to any other tenxbrain lane wiring this event.
+  if (process.env.TENX_HOOK_LANE === 'plugin' && pluginHookYields(io.harness ?? 'claude-code', event, io.cwd ?? hookSessionCwd())) return 0;
+  // Turn-rule lane (src/core/setup/turn-hook.ts): rule only, and only when no other tenxbrain lane wires this event.
+  if (process.env.TENX_HOOK_LANE === TURN_RULE_LANE && event === 'user-prompt' && turnRuleHookYields(io.harness ?? 'claude-code', io.cwd ?? hookSessionCwd())) return 0;
 
   switch (event) {
     case 'session-start':
@@ -451,17 +451,17 @@ function readProcessStdin(timeoutMs: number): Promise<string> {
 }
 
 /**
- * Gbrain home resolver: the S3#10 choke point, statically imported [CX2-8].
- * Only the CALL is guarded — ensureGbrainHome throws solely when the create
- * fails, and resolveGbrainHome (pure path resolution, same semantics) is the
+ * tenxbrain home resolver: the S3#10 choke point, statically imported [CX2-8].
+ * Only the CALL is guarded — ensuretenxbrainHome throws solely when the create
+ * fails, and resolvetenxbrainHome (pure path resolution, same semantics) is the
  * fail-open fallback; downstream writers under an uncreatable home fail into
  * their own swallow-and-heartbeat paths.
  */
 async function resolveHome(): Promise<string> {
   try {
-    return ensureGbrainHome();
+    return ensuretenxbrainHome();
   } catch {
-    return resolveGbrainHome();
+    return resolvetenxbrainHome();
   }
 }
 
@@ -539,7 +539,7 @@ async function hookSessionStart(io: HookIo): Promise<number> {
     const j = await readStdinJson(io, 250);
     startup = j?.source === 'startup';
     sessionId = sanitizeSessionId(j?.session_id);
-    let sessionCfg: GBrainConfig | null = null;
+    let sessionCfg: TenxBrainConfig | null = null;
     try { sessionCfg = io.configOverride !== undefined ? io.configOverride : loadConfig(); } catch { sessionCfg = null; } // silent-read-ok: unreadable config falls back to local session-start budget so MEMORY.md digest still emits
     const budgets = hookBudgetsForConfig(sessionCfg, { sessionStartMs: SESSION_START_DEADLINE_MS, userPromptMs: USER_PROMPT_DEADLINE_MS });
     // silent-read-ok: a thin client's background policy refresh never delays or fails session start; the hook decides from the copy it has
@@ -619,7 +619,7 @@ async function hookSessionStart(io: HookIo): Promise<number> {
         if (pack && !pack.ok && pack.error === 'source_mismatch' && outcome === 'ok') { outcome = 'degraded'; reason = 'source_mismatch'; } // #5941
         if (pack?.ok && pack.degradedReason === 'server_budget' && outcome === 'ok') { outcome = 'degraded'; reason = 'server_budget'; }
         if (pack?.ok && pack.block?.text) blocks.push({ key: 'pack', priority: 45, text: pack.block.text, kind: 'pack' });
-        if (pack?.ok && pack.block?.core && process.env.GBRAIN_CORE !== '0') coreBox.core = pack.block.core;
+        if (pack?.ok && pack.block?.core && process.env.TENX_CORE !== '0') coreBox.core = pack.block.core;
         else if (pack?.ok && !pack.block?.core) coreBox.reason = 'stale_serve_no_core';
       } catch { /* fail-open: no pack, digest stands alone */ }
     })();
@@ -717,7 +717,7 @@ async function pushStatusNote(): Promise<string | null> {
       const e = failing[0]!;
       const which = e.repoRoot ? ` for ${e.repoRoot}` : '';
       const rest = failing.length > 1 ? ` [+${failing.length - 1} more workspace(s)]` : '';
-      return `Workspace push${which} is FAILING (since ${e.ts ?? 'unknown'}): ${sanitizePushReason(e.reason)}${rest} — run gbrain doctor`;
+      return `Workspace push${which} is FAILING (since ${e.ts ?? 'unknown'}): ${sanitizePushReason(e.reason)}${rest} — run tenxbrain doctor`;
     }
     if (stalestTs !== null && Date.now() - stalestTs > PUSH_STALE_MS) {
       return `Workspace push: last success ${new Date(stalestTs).toISOString()} (>48h ago) — recent work may be unpushed [B4]`;
@@ -739,7 +739,7 @@ async function hookFailureNotice(): Promise<string | null> {
   if (tail.length === 0) return null;
   const failures = tail.filter((e) => e.outcome === 'error').length;
   if (failures / tail.length > HEARTBEAT_FAILURE_RATE_THRESHOLD) {
-    return 'brain context unavailable for recent turns — run gbrain doctor';
+    return 'brain context unavailable for recent turns — run tenxbrain doctor';
   }
   return null;
 }
@@ -753,7 +753,7 @@ async function statusFileNotice(): Promise<string | null> {
     const s = JSON.parse(readFileSync(p, 'utf8')) as { ts?: string; error?: string };
     const t = s.ts ? Date.parse(s.ts) : NaN;
     if (!Number.isFinite(t) || Date.now() - t > STATUS_NOTICE_MAX_AGE_MS) return null;
-    return `Hook alert: ${s.error ?? 'unknown'} (${s.ts}) — transcript ingestion may be broken; run gbrain doctor`;
+    return `Hook alert: ${s.error ?? 'unknown'} (${s.ts}) — transcript ingestion may be broken; run tenxbrain doctor`;
   } catch {
     return null;
   }
@@ -788,12 +788,12 @@ function tryExecAsync(bin: string, args: string[], timeoutMs = HOOK_GIT_TIMEOUT_
  * Resolve the bootstrap workspace root for a hook event: the git toplevel of
  * `ws`, which must be the install receipt's workspace_dir (checked before any
  * git runs, #8427) and hold an `initialized` agent.json manifest. The gate
- * is the security boundary — `gbrain hook <event>` run in an arbitrary repo
+ * is the security boundary — `tenxbrain hook <event>` run in an arbitrary repo
  * must never commit or push it. Shared by session-start and session-end.
  */
 async function resolveBootstrapWorkspaceRoot(ws: string): Promise<string | null> {
   // #8427: only the receipt's workspace runs git; a checkout can supply its own initialized agent.json and .git/config.
-  const workspace = (() => { try { const w = readReceipt(resolveGbrainHome())?.workspace_dir; return w ? realpathOrResolve(w) : null; } catch { return null; } })();
+  const workspace = (() => { try { const w = readReceipt(resolvetenxbrainHome())?.workspace_dir; return w ? realpathOrResolve(w) : null; } catch { return null; } })();
   if (!workspace) return null;
   const at = realpathOrResolve(ws);
   if (at !== workspace && !at.startsWith(workspace.endsWith('/') ? workspace : `${workspace}/`)) return null;
@@ -826,7 +826,7 @@ function githubOwnerName(url: string): string | null {
  */
 async function repoPhaseComplete(root: string): Promise<boolean> {
   try {
-    const receipt = readReceipt(resolveGbrainHome()) as (InstallReceipt & { repo_url?: string }) | null;
+    const receipt = readReceipt(resolvetenxbrainHome()) as (InstallReceipt & { repo_url?: string }) | null;
     if (!receipt || typeof receipt.repo_url !== 'string' || receipt.repo_url.length === 0) return false;
     if (realpathOrResolve(receipt.workspace_dir) !== realpathOrResolve(root)) return false;
     const want = githubOwnerName(receipt.repo_url);
@@ -852,7 +852,7 @@ async function repoPhaseComplete(root: string): Promise<boolean> {
 }
 
 /**
- * Fire-and-forget `gbrain sources push --path <root>` as a DETACHED child.
+ * Fire-and-forget `tenxbrain sources push --path <root>` as a DETACHED child.
  * workspacePush must never run inline in a hook — its git chain is fully
  * synchronous (execFileSync) and would block the event loop past every
  * deadline. The child owns the push lock/status plumbing; the hook only
@@ -861,9 +861,9 @@ async function repoPhaseComplete(root: string): Promise<boolean> {
 function spawnDetachedPush(root: string): void {
   const exec = process.execPath ?? '';
   const pushArgs = ['sources', 'push', '--path', root];
-  // Compiled binary: execPath IS gbrain. Dev (bun src/cli.ts): re-exec the
+  // Compiled binary: execPath IS tenxbrain. Dev (bun src/cli.ts): re-exec the
   // entrypoint — the jobs.ts --detach precedent.
-  const argv = /[/\\]gbrain(\.exe)?$/.test(exec) ? pushArgs : [process.argv[1], ...pushArgs];
+  const argv = /[/\\]tenxbrain(\.exe)?$/.test(exec) ? pushArgs : [process.argv[1], ...pushArgs];
   // Explicit env: a child spawned without one does not see the parent's
   // cwd-.env quarantine deletions (core/env-trust.ts).
   const child = spawn(exec, argv, { detached: true, stdio: 'ignore', env: process.env });
@@ -890,19 +890,19 @@ async function dirtyTreePush(
     // (create-repo-first race). Only fires when work actually exists (P2-1).
     if (!(await repoPhaseComplete(root))) {
       return {
-        note: 'Unpushed work detected; will push after the repo phase completes (`gbrain bootstrap repo`).',
+        note: 'Unpushed work detected; will push after the repo phase completes (`tenxbrain bootstrap repo`).',
         reason: 'push_deferred_repo_pending',
       };
     }
     try {
       (io.spawnPush ?? spawnDetachedPush)(root);
       return {
-        note: 'Unpushed work from a previous session detected — recovering unpushed work in background (gbrain sources push).',
+        note: 'Unpushed work from a previous session detected — recovering unpushed work in background (tenxbrain sources push).',
         reason: 'push_spawned',
       };
     } catch {
       return {
-        note: 'Unpushed work from a previous session detected; automatic push unavailable — run gbrain doctor',
+        note: 'Unpushed work from a previous session detected; automatic push unavailable — run tenxbrain doctor',
         reason: 'push_unavailable',
         degraded: true,
       };
@@ -948,14 +948,14 @@ async function treeNeedsPush(root: string): Promise<boolean> {
 // spawn (instant), fail-open everywhere.
 
 function stopPushStatePath(root: string): string {
-  return join(resolveGbrainHome(), 'bootstrap', `stop-push-${workspaceRootHash(root)}.json`);
+  return join(resolvetenxbrainHome(), 'bootstrap', `stop-push-${workspaceRootHash(root)}.json`);
 }
 
-/** Debounce resolution: env GBRAIN_STOP_PUSH_DEBOUNCE_MIN (minutes; 0 = every
+/** Debounce resolution: env TENX_STOP_PUSH_DEBOUNCE_MIN (minutes; 0 = every
  * turn) → file-plane config hooks.stop_push_debounce_min → environment-kind
  * default (cloud-sandbox: 0, everything else: 5). */
 function stopPushDebounceMs(): number {
-  const env = process.env.GBRAIN_STOP_PUSH_DEBOUNCE_MIN;
+  const env = process.env.TENX_STOP_PUSH_DEBOUNCE_MIN;
   if (env !== undefined) {
     const n = Number.parseInt(env, 10);
     if (Number.isFinite(n) && n >= 0) return n * 60_000;
@@ -981,7 +981,7 @@ export const STOP_PUSH_FAILING_RETRY_FLOOR_MS = 60_000;
  * case before any git subprocess runs — repoPhaseComplete's git probes only
  * execute on turns that might actually spawn a push. */
 async function stopPushIfDue(ws: string, io: HookIo): Promise<string> {
-  if (process.env.GBRAIN_STOP_PUSH === '0') return 'push_disabled';
+  if (process.env.TENX_STOP_PUSH === '0') return 'push_disabled';
   const root = await resolveBootstrapWorkspaceRoot(ws);
   if (!root) return 'push_skipped_not_bootstrap';
 
@@ -1015,7 +1015,7 @@ async function stopPushIfDue(ws: string, io: HookIo): Promise<string> {
   try {
     // Written BEFORE the spawn so repeated fail-fast children stay debounced
     // on the healthy path; the [D20] failing-status bypass handles retries.
-    mkdirSync(join(resolveGbrainHome(), 'bootstrap'), { recursive: true, mode: 0o700 });
+    mkdirSync(join(resolvetenxbrainHome(), 'bootstrap'), { recursive: true, mode: 0o700 });
     const tmp = `${stateP}.tmp-${process.pid}`;
     writeFileSync(tmp, JSON.stringify({ ts: new Date(now).toISOString(), root }) + '\n', { mode: 0o600 });
     renameSync(tmp, stateP);
@@ -1068,7 +1068,7 @@ function pendingPushFailureBanner(): { text: string; record: () => void } | null
     const text = (
       `NOTICE: the background workspace push for ${which} is FAILING ` +
       `(${sanitizePushReason(first.reason)})${more} — work is committed locally ` +
-      'but NOT on GitHub. Run gbrain doctor.'
+      'but NOT on GitHub. Run tenxbrain doctor.'
     ).slice(0, PUSH_BANNER_MAX_CHARS);
     const record = () => {
       for (const e of due) {
@@ -1130,7 +1130,7 @@ function pendingBackupBanner(): { text: string; record: () => void } | null {
 }
 
 /**
- * Fire-and-forget `gbrain backup check --quiet` as a DETACHED child (the
+ * Fire-and-forget `tenxbrain backup check --quiet` as a DETACHED child (the
  * spawnDetachedPush pattern). The child re-resolves everything itself and
  * exits 0 silently when the PGLite lock is held by a live serve — that
  * install is covered by the serve-side refresher instead.
@@ -1138,11 +1138,11 @@ function pendingBackupBanner(): { text: string; record: () => void } | null {
 function spawnDetachedBackupCheck(): void {
   const exec = process.execPath ?? '';
   const checkArgs = ['backup', 'check', '--quiet'];
-  const argv = /[/\\]gbrain(\.exe)?$/.test(exec) ? checkArgs : [process.argv[1], ...checkArgs];
+  const argv = /[/\\]tenxbrain(\.exe)?$/.test(exec) ? checkArgs : [process.argv[1], ...checkArgs];
   const child = spawn(exec, argv, {
     detached: true,
     stdio: 'ignore',
-    env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+    env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' },
   });
   child.on('error', () => {});
   child.unref();
@@ -1176,8 +1176,8 @@ async function hookUserPrompt(io: HookIo): Promise<number> {
   // Per-turn brain-first rule (brain-first.ts): every turn, with or without a block.
   let turnRule: string | null = null;
 
-  let cachedCfg: GBrainConfig | null | undefined;
-  const promptCfg = (): GBrainConfig | null => (cachedCfg !== undefined ? cachedCfg : (cachedCfg = io.configOverride !== undefined ? io.configOverride : loadConfig()));
+  let cachedCfg: TenxBrainConfig | null | undefined;
+  const promptCfg = (): TenxBrainConfig | null => (cachedCfg !== undefined ? cachedCfg : (cachedCfg = io.configOverride !== undefined ? io.configOverride : loadConfig()));
   const work = (async (): Promise<UserPromptOutcome> => {
     // Push failure wins the single banner slot; the monthly backup notice
     // rides the same rail (systemMessage + additionalContext) when no push
@@ -1187,7 +1187,7 @@ async function hookUserPrompt(io: HookIo): Promise<number> {
     // #8028, #9163: a task notification or agent-team message arrives as a prompt but is no human turn: no context, no rule.
     if (typeof j?.prompt === 'string' && /^\s*<(task-notification|teammate-message)[\s>]/.test(j.prompt)) { turnRule = null; return { outcome: 'ok', reason: 'harness_prompt' }; }
     // The turn-rule lane's connection may reach another brain, so it never reads this machine's context or banners.
-    if (process.env.GBRAIN_HOOK_LANE === TURN_RULE_LANE) return { outcome: 'ok', reason: 'rule_only' };
+    if (process.env.TENX_HOOK_LANE === TURN_RULE_LANE) return { outcome: 'ok', reason: 'rule_only' };
     banner = io.disablePushBanner ? null : (pendingPushFailureBanner() ?? pendingBackupBanner());
     if (!j) return { outcome: 'degraded', reason: 'no_stdin' };
 
@@ -1213,7 +1213,7 @@ async function hookUserPrompt(io: HookIo): Promise<number> {
         // session back as priorContextText (slug-only suppression + volunteer
         // dedupe inside assembleTurnContext) — a page is volunteered once per
         // session, not once per mention. Structured extraction only (the
-        // gbrain-marked hook_additional_context attachments), never raw turn
+        // tenxbrain-marked hook_additional_context attachments), never raw turn
         // text, so a short slug in a tool payload can't over-suppress.
         // Bounded before send: identical blocks dedupe (the same pointer
         // re-recorded each turn is pure redundancy) and the newest blocks are
@@ -1247,7 +1247,7 @@ async function hookUserPrompt(io: HookIo): Promise<number> {
 
     const cfg = promptCfg();
     // Engine-uniform (#4245): PGLite keys the socket off the data dir,
-    // Postgres off hash12(database_url) under ~/.gbrain/run. Null = no
+    // Postgres off hash12(database_url) under ~/.tenxbrain/run. Null = no
     // keying material at all (no config, thin-client remote) — ENGINE-FREE
     // means no direct-engine fallback here; pull-mode covers it.
     const sessionId = typeof j.session_id === 'string' ? j.session_id : undefined;
@@ -1561,7 +1561,7 @@ async function hookStop(io: HookIo): Promise<number> {
       });
       if (!conf.ok) return `transcript_${conf.reason}`;
       // #5820: the SessionEnd guard's fingerprint (#5413) — a turn from
-      // gbrain's own claude-cli subprocess is never banked, or extracting it
+      // tenxbrain's own claude-cli subprocess is never banked, or extracting it
       // spawns another claude-cli call that banks again.
       const ws = io.cwd ?? (typeof j?.cwd === 'string' ? j.cwd : hookSessionCwd());
       if (isClaudeCliSelfTranscriptPath(conf.path) || isClaudeCliSelfTranscriptPath(ws)) return 'self_capture';
@@ -1694,7 +1694,7 @@ function gcOldFiles(dir: string, maxAgeMs: number): void {
 
 // ── session-end [S3#2, G3, G15] ─────────────────────────────────────────────
 
-async function corpusDir(cfg: GBrainConfig | null): Promise<string> {
+async function corpusDir(cfg: TenxBrainConfig | null): Promise<string> {
   const configured = cfg?.dream?.synthesize?.session_corpus_dir;
   if (configured && isAbsolute(configured)) return ensureDir0700(configured);
   const home = await resolveHome();
@@ -1703,17 +1703,17 @@ async function corpusDir(cfg: GBrainConfig | null): Promise<string> {
 }
 
 /** #6268: the session's spool dir and frozen source stamp (`source` unset while unresolved). */
-const sessionCorpus = async (io: HookIo, cfg: GBrainConfig | null, sessionId: string, cwd: string) =>
+const sessionCorpus = async (io: HookIo, cfg: TenxBrainConfig | null, sessionId: string, cwd: string) =>
   openSessionCorpus(await corpusDir(cfg), sessionId, { cwd, harness: io.harness ?? 'claude-code' });
 
 /** #5941: the context arms' source (session-start-pack.ts `contextSourceId`): the session's frozen record when there is a session id. */
-const contextSource = (io: HookIo, cfg: GBrainConfig | null, rawSessionId: unknown, cwd: string) => {
+const contextSource = (io: HookIo, cfg: TenxBrainConfig | null, rawSessionId: unknown, cwd: string) => {
   const sid = sanitizeSessionId(rawSessionId);
   return contextSourceId(sid !== 'unknown' ? () => sessionCorpus(io, cfg, sid, cwd) : null, cwd);
 };
 
-function corpusRetentionDays(cfg: GBrainConfig | null): number {
-  // Key is plan-defined [G15] but not yet in the GBrainConfig type (config.ts
+function corpusRetentionDays(cfg: TenxBrainConfig | null): number {
+  // Key is plan-defined [G15] but not yet in the TenxBrainConfig type (config.ts
   // is another lane's file) — read tolerantly.
   const synth = cfg?.dream?.synthesize as Record<string, unknown> | undefined;
   const v = synth?.corpus_retention_days;
@@ -1739,7 +1739,7 @@ function captureSeat(io: HookIo, dir: string, sessionId: string, transcriptPath:
   const harness = io.harness ?? 'claude-code';
   try {
     const seat = resolveSeat({ env: process.env, harness, transcriptPath });
-    return seat ? writeSeatSidecar(dir, sessionId, seat, { harness, hookLane: hookLaneLabel(process.env.GBRAIN_HOOK_LANE) }) : [];
+    return seat ? writeSeatSidecar(dir, sessionId, seat, { harness, hookLane: hookLaneLabel(process.env.TENX_HOOK_LANE) }) : [];
   } catch {
     return ['seat_write_failed'];
   }
@@ -1810,7 +1810,7 @@ async function hookSessionEnd(io: HookIo): Promise<number> {
       isClaudeCliSelfTranscriptPath(conf.path) ||
       (ws !== undefined && isClaudeCliSelfTranscriptPath(ws))
     ) {
-      // #5413: this session is gbrain's OWN claude-cli subprocess (the
+      // #5413: this session is tenxbrain's OWN claude-cli subprocess (the
       // scratch cwd fingerprint appears in the transcript path or the
       // payload cwd). Writing it to the dream corpus is a self-ingestion
       // feedback loop — extraction prompts and page content re-enter as
@@ -1907,7 +1907,7 @@ async function hookSessionEnd(io: HookIo): Promise<number> {
           writeFileSync(tmpCorpus, text, { mode: 0o600 });
           renameSync(tmpCorpus, corpusFile);
           await clearDriftStatus(io.harness ?? 'claude-code'); // #8016: a lane that saves turns again is not drifting
-          // Additive signal for a local third-party consumer (never gbrain
+          // Additive signal for a local third-party consumer (never tenxbrain
           // itself): the corpus file above is done, hashed post-redaction so
           // the hash can never fingerprint pre-scrub content. Receipt + relay
           // live in hook-heartbeat.ts's recordAndRelayReceipt (shared with the

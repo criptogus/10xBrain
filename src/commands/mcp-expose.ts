@@ -1,5 +1,5 @@
 /**
- * `gbrain mcp expose` — publish `gbrain serve --http` on the user's Tailscale
+ * `tenxbrain mcp expose` — publish `tenxbrain serve --http` on the user's Tailscale
  * tailnet (or, with `--funnel`, on the public internet through Tailscale
  * Funnel) and keep it running as a user service.
  *
@@ -22,7 +22,7 @@ import { promptLineStderr } from '../core/cli-util.ts';
 import { isHumanTerminal, isInteractive } from '../core/interaction.ts';
 import { isConsentRefusal, renderConsentRefusal, requireConsent } from '../core/consent.ts';
 import type { Effect } from '../core/agent-output.ts';
-import { gbrainPath, isThinClient, loadConfig, type GBrainConfig } from '../core/config.ts';
+import { tenxbrainPath, isThinClient, loadConfig, type TenxBrainConfig } from '../core/config.ts';
 import { detectExecutionEnvironment, type ExecutionEnvironment } from '../core/execution-env.ts';
 import { validateHarnessArguments } from '../core/harness/arguments.ts';
 import { probeLivePgliteHolder } from '../core/bootstrap/uninstall.ts';
@@ -42,7 +42,7 @@ import {
 export { defaultTcpProbe };
 import {
   adminTokenPath as adminTokenPathFor, detectServiceTarget, ensureAdminToken, installServeService, launchdBootoutFailed, launchdPlistPath,
-  readExposeReceipt, receiptPath as receiptPathFor, renderServeWrapper, resolveServeGbrainCommand, serveCommandArgv,
+  readExposeReceipt, receiptPath as receiptPathFor, renderServeWrapper, resolveServetenxbrainCommand, serveCommandArgv,
   serveDir as defaultServeDir, serveErrPath, serveLogPath, serveServiceState, systemdUnitPath, SYSTEMCTL_USER_BUS_PROBE_ARGV,
   SERVE_LAUNCHD_LABEL, SERVE_SYSTEMD_UNIT, uninstallServeService, wrapperPath as wrapperPathFor, writeExposeReceipt,
   type ExposeReceipt, type ServiceState, type ServiceTarget, type UninstallServiceResult,
@@ -52,20 +52,20 @@ import { connectorInstallLinks, installLinkLines, printInstallLinks, type Connec
 import { cliRenderContext, renderNotice } from '../core/agent-output.ts';
 import { EXPOSE_FRICTION_REASONS, hostedOptionLine, hostedOptionMuted, hostedOptionNotice } from '../core/onboard/hosted-option.ts';
 
-export const MCP_EXPOSE_HELP = `gbrain mcp expose — publish the MCP server on your Tailscale tailnet and keep it running
+export const MCP_EXPOSE_HELP = `tenxbrain mcp expose — publish the MCP server on your Tailscale tailnet and keep it running
 
-gbrain mcp expose [--port N] [--funnel] [--surface verbs|core|starter|full] [--enable-dcr]
+tenxbrain mcp expose [--port N] [--funnel] [--surface verbs|core|starter|full] [--enable-dcr]
                   [--no-tailscale] [--no-service] [--no-install] [--force]
                   [--dry-run] [--yes] [--json]
-gbrain mcp expose --status [--json]
-gbrain mcp expose --remove [--yes] [--json]
+tenxbrain mcp expose --status [--json]
+tenxbrain mcp expose --remove [--yes] [--json]
 
 Steps (each a named check in --json): plan, consent, tailscale.binary, tailscale.login,
 tailscale.identity, tailscale.publish, admin_token, service, verify.local, verify.tailnet, receipt.
 Nothing is published until Tailscale reports HTTPS certificates (and, with --funnel, the Funnel
 node attribute) enabled — otherwise exit 2 with the admin URL to fix it.
 
---port N          Local port for the gbrain HTTP server (default: 3131)
+--port N          Local port for the tenxbrain HTTP server (default: 3131)
 --funnel          Publish on the public internet via Tailscale Funnel (cloud agents:
                   Grok Bot, Muse, ChatGPT). Default is tailnet-only — your own devices.
 --surface X       MCP tool surface: verbs | starter | full, listed in full (default: full,
@@ -77,7 +77,7 @@ node attribute) enabled — otherwise exit 2 with the admin URL to fix it.
 --no-install      Never install Tailscale; exit 1 with the install plan when it is missing
 --force           Take over a foreign tailscale serve handler on :443; with --remove also
                   delete the admin token file, and (without a receipt) turn off a :443 handler
-                  for --port that no wrapper, unit or service of gbrain's corroborates
+                  for --port that no wrapper, unit or service of tenxbrain's corroborates
 --dry-run         Print the plan and stop (exit 0, no changes)
 --yes             Skip the confirmation prompt (required when not on a TTY)
 --status          Re-probe the published server, the service and both health URLs. Without a
@@ -94,10 +94,10 @@ or any HTTP answer — counts as occupied. --no-tailscale is refused while a rec
 is published on the tailnet (tailscale_receipt_present): --remove first.
 
 Exit codes: 0 done · 1 failed · 2 confirmation needed or a step is pending (re-run).
-Env: GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS bounds the wait for \`tailscale up\` (default 300000).
+Env: TENX_TAILSCALE_LOGIN_TIMEOUT_MS bounds the wait for \`tailscale up\` (default 300000).
 
-Next: gbrain mcp grant NAME --harness ID --profile memory-writer --source default --url URL/mcp \\
-        --admin-token-file ~/.gbrain/serve/admin-token --credentials-out /private/NAME.json
+Next: tenxbrain mcp grant NAME --harness ID --profile memory-writer --source default --url URL/mcp \\
+        --admin-token-file ~/.tenxbrain/serve/admin-token --credentials-out /private/NAME.json
 `;
 
 export const MCP_EXPOSE_ARGUMENTS = {
@@ -125,17 +125,17 @@ type Surface = (typeof SURFACES)[number];
 
 export interface McpExposeDeps {
   platform?: string;
-  /** Read-only view of the environment (USER, HOME, GBRAIN_HOME, GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS). */
+  /** Read-only view of the environment (USER, HOME, TENX_HOME, TENX_TAILSCALE_LOGIN_TIMEOUT_MS). */
   env?: Record<string, string | undefined>;
   home?: string;
   user?: string;
   uid?: number;
   serveDir?: string;
-  gbrainEnvFile?: string;
+  tenxbrainEnvFile?: string;
   plistPath?: string;
   unitPath?: string;
-  loadConfig?: () => GBrainConfig | null;
-  /** The owner's muted notice codes (default: the global and stdio mute lists under GBRAIN_HOME). */
+  loadConfig?: () => TenxBrainConfig | null;
+  /** The owner's muted notice codes (default: the global and stdio mute lists under TENX_HOME). */
   mutedNotices?: () => ReadonlySet<string>;
   executionEnv?: ExecutionEnvironment;
   run?: CommandRunner;
@@ -156,14 +156,14 @@ export interface McpExposeDeps {
   stderr?: (line: string) => void;
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
-  gbrainCommand?: string[];
+  tenxbrainCommand?: string[];
   runtimeDir?: string;
   randomHex?: () => string;
   /** Health polling budget (ms). Tests shrink these. */
   localHealthMs?: number;
   tailnetHealthMs?: number;
   healthIntervalMs?: number;
-  /** Milliseconds the login step waits for `tailscale up` (default GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS or 300000). */
+  /** Milliseconds the login step waits for `tailscale up` (default TENX_TAILSCALE_LOGIN_TIMEOUT_MS or 300000). */
   loginTimeoutMs?: number;
   /** Read-only PGLite lock probe (default `probeLivePgliteHolder`; never opens the engine). */
   pgliteHolder?: PgliteHolderProbe;
@@ -183,7 +183,7 @@ interface Resolved {
   user: string;
   uid: number | undefined;
   serveDir: string;
-  gbrainEnvFile: string;
+  tenxbrainEnvFile: string;
   plistPath: string;
   unitPath: string;
   run: CommandRunner;
@@ -199,9 +199,9 @@ interface Resolved {
   now: () => Date;
   sleep: (ms: number) => Promise<void>;
   executionEnv: ExecutionEnvironment;
-  loadConfig: () => GBrainConfig | null;
+  loadConfig: () => TenxBrainConfig | null;
   mutedNotices: () => ReadonlySet<string>;
-  gbrainCommand: () => string[];
+  tenxbrainCommand: () => string[];
   runtimeDir: string;
   randomHex?: () => string;
   localHealthMs: number;
@@ -215,7 +215,7 @@ function resolveDeps(deps: McpExposeDeps): Resolved {
   const env = deps.env ?? process.env;
   const home = deps.home ?? env.HOME ?? homedir();
   const which = deps.which ?? ((name: string) => { try { return Bun.which(name, { PATH: env.PATH ?? process.env.PATH ?? '' }); } catch { return null; } });
-  const loginEnv = Number(env.GBRAIN_TAILSCALE_LOGIN_TIMEOUT_MS);
+  const loginEnv = Number(env.TENX_TAILSCALE_LOGIN_TIMEOUT_MS);
   return {
     platform: deps.platform ?? process.platform,
     env,
@@ -223,7 +223,7 @@ function resolveDeps(deps: McpExposeDeps): Resolved {
     user: deps.user ?? env.USER ?? (() => { try { return userInfo().username; } catch { return 'user'; } })(),
     uid: deps.uid ?? (typeof process.getuid === 'function' ? process.getuid() : undefined),
     serveDir: deps.serveDir ?? defaultServeDir(),
-    gbrainEnvFile: deps.gbrainEnvFile ?? gbrainPath('env'),
+    tenxbrainEnvFile: deps.tenxbrainEnvFile ?? tenxbrainPath('env'),
     plistPath: deps.plistPath ?? launchdPlistPath(home),
     unitPath: deps.unitPath ?? systemdUnitPath(home),
     run: deps.run ?? defaultCommandRunner,
@@ -241,7 +241,7 @@ function resolveDeps(deps: McpExposeDeps): Resolved {
     executionEnv: deps.executionEnv ?? detectExecutionEnvironment({ env }),
     loadConfig: deps.loadConfig ?? loadConfig,
     mutedNotices: deps.mutedNotices ?? hostedOptionMuted,
-    gbrainCommand: () => deps.gbrainCommand ?? resolveServeGbrainCommand({ which, fileExists: deps.fileExists }),
+    tenxbrainCommand: () => deps.tenxbrainCommand ?? resolveServetenxbrainCommand({ which, fileExists: deps.fileExists }),
     runtimeDir: deps.runtimeDir ?? dirname(process.execPath || ''),
     randomHex: deps.randomHex,
     localHealthMs: deps.localHealthMs ?? 20_000,
@@ -345,7 +345,7 @@ class Session {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function engineKind(cfg: GBrainConfig | null): ExposeReceipt['engine'] {
+function engineKind(cfg: TenxBrainConfig | null): ExposeReceipt['engine'] {
   if (!cfg) return 'unknown';
   if (cfg.database_path && !cfg.database_url) return 'pglite';
   if (cfg.database_url || cfg.engine === 'postgres') return 'postgres';
@@ -427,21 +427,21 @@ function describeHandler(h: ServeHandler): string {
  * through the running server's admin API.
  */
 function localAgentGuidance(engine: ExposeReceipt['engine'], port: number, tokenHint: string): { lines: string[]; nextActions: string[] } {
-  const plain = `gbrain bootstrap harness --yes --port ${port}`;
+  const plain = `tenxbrain bootstrap harness --yes --port ${port}`;
   if (engine !== 'pglite') return { lines: [plain], nextActions: [plain] };
   const localUrl = `http://127.0.0.1:${port}/mcp`;
-  const grant = `gbrain mcp grant local-agents --harness <id> --profile memory-writer --source default --url ${localUrl} --admin-token-file ${tokenHint} --credentials-out /private/local-agents.json`;
-  const connect = `gbrain connect ${localUrl} --harness <id> --credentials-file /private/local-agents.json --install`;
+  const grant = `tenxbrain mcp grant local-agents --harness <id> --profile memory-writer --source default --url ${localUrl} --admin-token-file ${tokenHint} --credentials-out /private/local-agents.json`;
+  const connect = `tenxbrain connect ${localUrl} --harness <id> --credentials-file /private/local-agents.json --install`;
   return {
     lines: [
-      'PGLite is single-writer, so `gbrain bootstrap harness` cannot mint while this server runs. Either:',
-      `(a) mint while the service is stopped — \`gbrain auth create local-agents --scopes read,write\` — then`,
+      'PGLite is single-writer, so `tenxbrain bootstrap harness` cannot mint while this server runs. Either:',
+      `(a) mint while the service is stopped — \`tenxbrain auth create local-agents --scopes read,write\` — then`,
       `    ${plain} --token <value>`,
       `(b) or grant a scoped client through the running server: ${grant}`,
       `    then ${connect}`,
     ],
     nextActions: [
-      'gbrain auth create local-agents --scopes read,write   # PGLite: run while the service is stopped, then pass --token',
+      'tenxbrain auth create local-agents --scopes read,write   # PGLite: run while the service is stopped, then pass --token',
       `${plain} --token <value>`,
       grant,
       connect,
@@ -451,7 +451,7 @@ function localAgentGuidance(engine: ExposeReceipt['engine'], port: number, token
 
 /** Re-run hint: the user's publish flags + `--yes` (+ `extra`, e.g. ` --no-service`). */
 function rerunCommand(opts: ExposeOptions, extra = ''): string {
-  return `gbrain mcp expose${args2(opts)} --yes${extra}`;
+  return `tenxbrain mcp expose${args2(opts)} --yes${extra}`;
 }
 
 interface ConsentExtra {
@@ -477,12 +477,12 @@ function publishConsent(opts: ExposeOptions): ConsentExtra {
   return {
     yes: opts.yes, nextAction: rerunCommand(opts),
     confirmationMessage: 'These are system-state changes (Tailscale, serve config, a user service). Pass --yes to confirm.',
-    argv: ['gbrain', 'mcp', 'expose', ...publishFlags(opts)],
+    argv: ['tenxbrain', 'mcp', 'expose', ...publishFlags(opts)],
     effects: opts.noTailscale ? ['persistent_install'] : ['persistent_install', 'egress'],
     what: 'mcp expose',
     why: `Publishes this brain's MCP server ${where}${opts.noService ? '' : ' and installs a user service that keeps it running'}, so authorized agents on other machines can reach it.`,
-    risk: 'Changes system state (Tailscale serve config, a user service, files under the serve directory); `gbrain mcp expose --remove` undoes it.',
-    user_message: `I'd like to publish your gbrain MCP server ${where}${opts.noService ? '' : ' and install a background service for it'}. OK?`,
+    risk: 'Changes system state (Tailscale serve config, a user service, files under the serve directory); `tenxbrain mcp expose --remove` undoes it.',
+    user_message: `I'd like to publish your tenxbrain MCP server ${where}${opts.noService ? '' : ' and install a background service for it'}. OK?`,
   };
 }
 
@@ -552,9 +552,9 @@ async function rollbackAfterThrow(d: Resolved, s: Session, opts: ExposeOptions, 
   if (receiptWritten) {
     // The early receipt is on disk: the handler and service are findable, so
     // nothing is torn down here — `--remove` is the operator's clean path.
-    s.check('rollback', 'skipped', 'receipt already written; the handler and service stay — run `gbrain mcp expose --remove --yes` to undo, or `--status` to inspect');
-    s.nextActions.push('gbrain mcp expose --status', 'gbrain mcp expose --remove --yes');
-    return new Error(`${message} — the receipt was already written, so the published handler and the service were left in place (gbrain mcp expose --status / --remove --yes)`);
+    s.check('rollback', 'skipped', 'receipt already written; the handler and service stay — run `tenxbrain mcp expose --remove --yes` to undo, or `--status` to inspect');
+    s.nextActions.push('tenxbrain mcp expose --status', 'tenxbrain mcp expose --remove --yes');
+    return new Error(`${message} — the receipt was already written, so the published handler and the service were left in place (tenxbrain mcp expose --status / --remove --yes)`);
   }
   if (!published) return error instanceof Error ? error : new Error(message);
   if (published.hadHandlerBefore) {
@@ -592,8 +592,8 @@ export async function runMcpExpose(args: string[], deps: McpExposeDeps = {}): Pr
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (args.includes('--json')) d.out(JSON.stringify({ status: 'error', reason: 'invalid_arguments', message, checks: [], next_actions: [], receipt: null }));
-    d.err(`gbrain mcp expose: ${message}`);
-    d.err('Run: gbrain mcp expose --help');
+    d.err(`tenxbrain mcp expose: ${message}`);
+    d.err('Run: tenxbrain mcp expose --help');
     return 1;
   }
   if (opts.help) { d.out(MCP_EXPOSE_HELP); return 0; }
@@ -615,11 +615,11 @@ export async function runMcpExpose(args: string[], deps: McpExposeDeps = {}): Pr
 
 async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise<number> {
   // 1. plan ------------------------------------------------------------------
-  let cfg: GBrainConfig | null = null;
+  let cfg: TenxBrainConfig | null = null;
   try { cfg = d.loadConfig(); } catch { cfg = null; }
   if (isThinClient(cfg)) {
-    s.check('plan', 'fail', 'this machine is a thin client (remote_mcp configured); run gbrain mcp expose on the brain host');
-    return s.finish('error', 1, { reason: 'thin_client', message: 'This is a thin client. Run `gbrain mcp expose` on the machine that hosts the brain.' });
+    s.check('plan', 'fail', 'this machine is a thin client (remote_mcp configured); run tenxbrain mcp expose on the brain host');
+    return s.finish('error', 1, { reason: 'thin_client', message: 'This is a thin client. Run `tenxbrain mcp expose` on the machine that hosts the brain.' });
   }
   const engine = engineKind(cfg);
   const receiptPath = receiptPathFor(d.serveDir);
@@ -639,13 +639,13 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
   // mapping stays live and unfindable. Refused before consent; `--remove` first.
   const tailscaleReceipt = opts.noTailscale && existing?.tailscale.dns_name ? existing : null;
   const plan: string[] = [];
-  plan.push(`Server    gbrain serve (HTTP) on 127.0.0.1:${opts.port} (surface ${opts.surface}${advertise ? `, listing ${advertise === 'verbs' ? 'the memory verbs and request_tools' : advertise}` : ''}${opts.enableDcr ? ', DCR on' : ''}); engine ${engine}`);
-  if (tailscaleReceipt) plan.push(`Tailscale ${opts.dryRun ? 'WOULD BE REFUSED' : 'REFUSED'} (--no-tailscale): this brain is already published on your tailnet at ${tailscaleReceipt.public_url} — run \`gbrain mcp expose --remove --yes\` first, or re-run without --no-tailscale`);
+  plan.push(`Server    tenxbrain serve (HTTP) on 127.0.0.1:${opts.port} (surface ${opts.surface}${advertise ? `, listing ${advertise === 'verbs' ? 'the memory verbs and request_tools' : advertise}` : ''}${opts.enableDcr ? ', DCR on' : ''}); engine ${engine}`);
+  if (tailscaleReceipt) plan.push(`Tailscale ${opts.dryRun ? 'WOULD BE REFUSED' : 'REFUSED'} (--no-tailscale): this brain is already published on your tailnet at ${tailscaleReceipt.public_url} — run \`tenxbrain mcp expose --remove --yes\` first, or re-run without --no-tailscale`);
   else if (opts.noTailscale) plan.push('Tailscale skipped (--no-tailscale): you publish the port yourself');
   else if (tailscaleBinary) plan.push(`Tailscale ${tailscaleBinary} — sign in if needed, then \`tailscale ${tailscaleServeArgv(opts.port, { funnel: opts.funnel }).join(' ')}\``);
   else if (opts.noInstall) plan.push(`Tailscale NOT installed and --no-install set — would stop with: ${installPlan.command}`);
   else plan.push(`Tailscale not installed — would run: ${installPlan.command}`);
-  plan.push(`Reach     ${mode === 'funnel' ? 'PUBLIC internet via Tailscale Funnel (cloud agents); gbrain OAuth/bearer + grants protect it' : 'tailnet only — your devices; cloud agents need --funnel'}`);
+  plan.push(`Reach     ${mode === 'funnel' ? 'PUBLIC internet via Tailscale Funnel (cloud agents); tenxbrain OAuth/bearer + grants protect it' : 'tailnet only — your devices; cloud agents need --funnel'}`);
   plan.push(`Token     ${tildify(adminTokenPathFor(d.serveDir), d.home)} (0600; created or reused; never printed)`);
   if (keptService) plan.push(`Service   kept as is (--no-service): ${serviceLabel(keptService.target, keptService.state, d)}`);
   else if (opts.noService) plan.push('Service   skipped (--no-service): publish only');
@@ -653,18 +653,18 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
   else if (target === 'linux-systemd') plan.push(`Service   systemd user unit ${tildify(d.unitPath, d.home)} (enabled + started, linger)`);
   else plan.push(`Service   manual — no user supervisor in this ${d.executionEnv === 'local' ? 'environment (no user bus)' : d.executionEnv}; you get a foreground command + nohup line`);
   plan.push(`Receipt   ${tildify(receiptPath, d.home)}${existing ? ' (updates the existing receipt)' : ''}`);
-  // No brain config → the service would only crash-loop (`gbrain serve` has
+  // No brain config → the service would only crash-loop (`tenxbrain serve` has
   // nothing to open). Refused here, before consent; `--no-service` publishes a
   // server the operator runs themselves and is still allowed.
   const noBrain = engine === 'unknown' && !opts.noService;
-  if (noBrain) plan.push(`Brain     ${opts.dryRun ? 'WOULD BE REFUSED' : 'REFUSED'}: no brain is configured on this host (gbrain init first) — a service would only crash-loop; pass --no-service to publish a server you run yourself`);
+  if (noBrain) plan.push(`Brain     ${opts.dryRun ? 'WOULD BE REFUSED' : 'REFUSED'}: no brain is configured on this host (tenxbrain init first) — a service would only crash-loop; pass --no-service to publish a server you run yourself`);
   // PGLite is single-writer: a live holder that is not our own managed service
   // keeps the service from starting. A warning, not a stop — the operator may
   // be about to stop that process.
   const lockHolder = engine === 'pglite' && cfg?.database_path ? d.pgliteHolder(cfg.database_path) : null;
   const ownService = existing !== null && isLiveService(existing.service.state);
   const lockWarning = lockHolder && !ownService
-    ? `a live process holds this PGLite brain (pid ${lockHolder.pid}, ${lockHolder.command ?? (lockHolder.serve ? 'gbrain serve' : 'gbrain')}): the service cannot start until it exits — stop it, or move to Postgres`
+    ? `a live process holds this PGLite brain (pid ${lockHolder.pid}, ${lockHolder.command ?? (lockHolder.serve ? 'tenxbrain serve' : 'tenxbrain')}): the service cannot start until it exits — stop it, or move to Postgres`
     : null;
   if (lockWarning) plan.push(`Lock      ${lockWarning}`);
   s.check('plan', opts.dryRun ? 'planned' : noBrain || tailscaleReceipt ? 'fail' : 'ok', plan.join(' | '));
@@ -677,12 +677,12 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
     return s.finish('planned', 0, { receipt: existing, plan });
   }
   if (noBrain) {
-    s.nextActions.push('gbrain init', rerunCommand(opts, ' --no-service'));
-    return s.finish('error', 1, { receipt: existing, reason: 'no_brain_config', message: 'No brain is configured on this host (gbrain init first), so a service would only crash-loop; pass --no-service to publish a server you run yourself.' });
+    s.nextActions.push('tenxbrain init', rerunCommand(opts, ' --no-service'));
+    return s.finish('error', 1, { receipt: existing, reason: 'no_brain_config', message: 'No brain is configured on this host (tenxbrain init first), so a service would only crash-loop; pass --no-service to publish a server you run yourself.' });
   }
   if (tailscaleReceipt) {
-    s.nextActions.push('gbrain mcp expose --remove --yes', rerunCommand({ ...opts, noTailscale: false }));
-    return s.finish('error', 1, { receipt: existing, reason: 'tailscale_receipt_present', message: `This brain is already published on your tailnet at ${tailscaleReceipt.public_url}; run \`gbrain mcp expose --remove --yes\` first, or re-run without --no-tailscale.` });
+    s.nextActions.push('tenxbrain mcp expose --remove --yes', rerunCommand({ ...opts, noTailscale: false }));
+    return s.finish('error', 1, { receipt: existing, reason: 'tailscale_receipt_present', message: `This brain is already published on your tailnet at ${tailscaleReceipt.public_url}; run \`tenxbrain mcp expose --remove --yes\` first, or re-run without --no-tailscale.` });
   }
   // Probe the local port NOW so a foreign listener is refused before anything
   // is published or installed (never after `tailscale serve --bg`). ANY
@@ -692,10 +692,10 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
   const listeningBefore = await probeOccupied(d, opts.port, localHealthUrl);
   if (listeningBefore && !opts.noService && (!existing || existing.port !== opts.port)) {
     s.check('service', 'fail', `something already answers on 127.0.0.1:${opts.port} (a TCP connect was accepted or ${localHealthUrl} answered) and no expose receipt claims it`);
-    s.nextActions.push('gbrain mcp expose --remove --yes', rerunCommand(opts, ' --no-service'));
+    s.nextActions.push('tenxbrain mcp expose --remove --yes', rerunCommand(opts, ' --no-service'));
     return s.finish('error', 1, {
       reason: 'foreign_listener',
-      message: `Something already answers on 127.0.0.1:${opts.port} and no expose receipt claims it. Stop it, pick another --port, or pass --no-service to only publish it. If this is a gbrain server left behind by an interrupted \`gbrain mcp expose\`, run \`gbrain mcp expose --remove --yes\` first.`,
+      message: `Something already answers on 127.0.0.1:${opts.port} and no expose receipt claims it. Stop it, pick another --port, or pass --no-service to only publish it. If this is a tenxbrain server left behind by an interrupted \`tenxbrain mcp expose\`, run \`tenxbrain mcp expose --remove --yes\` first.`,
     });
   }
 
@@ -765,9 +765,9 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
         // outside the system install locations (a user-writable PATH entry).
         const rerun = rerunCommand(opts);
         const manual = tailscaleManualLoginCommand(binary);
-        s.check('tailscale.login', 'pending', `${st.status.backendState}; ${binary} is not a system install, so gbrain will not run it with sudo — sign in yourself if you trust that binary`);
+        s.check('tailscale.login', 'pending', `${st.status.backendState}; ${binary} is not a system install, so tenxbrain will not run it with sudo — sign in yourself if you trust that binary`);
         s.nextActions.push(manual, rerun);
-        return s.finish('pending', 2, { reason: 'tailscale_login_manual', message: `tailscale at ${binary} is not a system install, so gbrain will not run it with sudo. If you trust that binary, sign in yourself (this runs it as root): \`${manual}\`, then re-run: ${rerun}` });
+        return s.finish('pending', 2, { reason: 'tailscale_login_manual', message: `tailscale at ${binary} is not a system install, so tenxbrain will not run it with sudo. If you trust that binary, sign in yourself (this runs it as root): \`${manual}\`, then re-run: ${rerun}` });
       }
       if (login.setOperator) {
         // Set the operator FIRST (so `serve` works without sudo later); a
@@ -879,8 +879,8 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
     if (!confirmed) {
       const why = afterRead.view ? `serve status shows no / handler for port ${opts.port}` : describeServeReadFailure(d, afterRead).detail;
       s.check('tailscale.publish', 'fail', `tailscale ${publishArgv.join(' ')} exited 0 but ${why}${await restorePrevious()}`);
-      s.nextActions.push('tailscale serve status', 'gbrain mcp expose --remove --yes');
-      return s.finish('error', 1, { reason: 'tailscale_publish_unconfirmed', message: `Tailscale accepted the command but ${afterRead.view ? 'does not show the handler' : 'its serve status could not be read afterwards'}. Run \`tailscale serve status\` to inspect; \`gbrain mcp expose --remove --yes\` clears a handler for port ${opts.port} without a receipt (add --force when no wrapper or service of gbrain's is on this host yet).` });
+      s.nextActions.push('tailscale serve status', 'tenxbrain mcp expose --remove --yes');
+      return s.finish('error', 1, { reason: 'tailscale_publish_unconfirmed', message: `Tailscale accepted the command but ${afterRead.view ? 'does not show the handler' : 'its serve status could not be read afterwards'}. Run \`tailscale serve status\` to inspect; \`tenxbrain mcp expose --remove --yes\` clears a handler for port ${opts.port} without a receipt (add --force when no wrapper or service of tenxbrain's is on this host yet).` });
     }
     if (confirmed.funnel !== opts.funnel) {
       s.check('tailscale.publish', 'warn', `handler present but funnel=${confirmed.funnel} (wanted ${opts.funnel})`);
@@ -935,7 +935,7 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
     } else {
       // (a foreign listener was already refused in the plan step, before publishing)
       const content = renderServeWrapper({
-        gbrainCommand: d.gbrainCommand(), adminTokenPath: tokenPath, gbrainEnvFile: d.gbrainEnvFile, gbrainHome: d.env.GBRAIN_HOME,
+        tenxbrainCommand: d.tenxbrainCommand(), adminTokenPath: tokenPath, tenxbrainEnvFile: d.tenxbrainEnvFile, tenxbrainHome: d.env.TENX_HOME,
         runtimeDir: d.runtimeDir, port: opts.port, publicUrl: publicUrl!, surface: opts.surface, advertise, enableDcr: opts.enableDcr,
       });
       const installed = await installServeService({
@@ -953,7 +953,7 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
         const partial = buildReceipt();
         writeExposeReceipt(receiptPath, partial);
         s.check('receipt', 'ok', `${receiptPath} (service stopped)`);
-        s.nextActions.push('gbrain mcp expose --status', 'gbrain mcp expose --remove --yes');
+        s.nextActions.push('tenxbrain mcp expose --status', 'tenxbrain mcp expose --remove --yes');
         return s.finish('error', 1, { receipt: partial, reason: 'service_install_failed', message: installed.error });
       }
       if (target === 'none') {
@@ -980,7 +980,7 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
     // 9. verify
     if (opts.noService && !listeningBefore && !keptService) {
       s.check('verify.local', 'skipped', `--no-service and nothing listens on ${localHealthUrl} yet`);
-      s.say(`Nothing listens on 127.0.0.1:${opts.port} yet — start the server: ${['gbrain', ...serveCommandArgv({ port: opts.port, publicUrl: publicUrl!, surface: opts.surface, advertise, enableDcr: opts.enableDcr })].join(' ')}`);
+      s.say(`Nothing listens on 127.0.0.1:${opts.port} yet — start the server: ${['tenxbrain', ...serveCommandArgv({ port: opts.port, publicUrl: publicUrl!, surface: opts.surface, advertise, enableDcr: opts.enableDcr })].join(' ')}`);
     } else if (target === 'none' && !opts.noService && !listeningBefore) {
       s.check('verify.local', 'skipped', 'manual service: start the wrapper, then run --status');
     } else {
@@ -1013,46 +1013,46 @@ async function runPublish(d: Resolved, s: Session, opts: ExposeOptions): Promise
   // Human summary -----------------------------------------------------------
   const tokenHint = tildify(tokenPath, d.home);
   const ownerCredential = opts.noService && !keptService ? '<existing-server-admin-token-file>' : shellQuote(tokenPath);
-  const ownerLogin = `gbrain mcp admin login-link --url ${receipt.mcp_url} --admin-token-file ${ownerCredential}`;
+  const ownerLogin = `tenxbrain mcp admin login-link --url ${receipt.mcp_url} --admin-token-file ${ownerCredential}`;
   s.say('');
-  s.say(opts.noTailscale ? 'GBrain MCP server configured (not published — --no-tailscale)' : `GBrain MCP server published on ${mode === 'funnel' ? 'the public internet via Tailscale Funnel' : 'your tailnet'}`);
+  s.say(opts.noTailscale ? 'TenxBrain MCP server configured (not published — --no-tailscale)' : `TenxBrain MCP server published on ${mode === 'funnel' ? 'the public internet via Tailscale Funnel' : 'your tailnet'}`);
   s.say(`  MCP URL   ${receipt.mcp_url}`);
   s.say(`  Admin     ${receipt.admin_url}   (owner session required)`);
   s.say(opts.noService && !keptService
     ? '  Owner     use the credential configured for your existing server; --no-service does not change it.'
     : `  Owner     ${tokenHint} (protected service credential)`);
-  s.say(`  Reach     ${mode === 'funnel' ? 'public (Funnel) — cloud agents can connect; gbrain OAuth/bearer + scoped grants protect it.' : 'tailnet only — your devices. Cloud agents (Grok Bot, Muse, ChatGPT) need `--funnel`.'}`);
+  s.say(`  Reach     ${mode === 'funnel' ? 'public (Funnel) — cloud agents can connect; tenxbrain OAuth/bearer + scoped grants protect it.' : 'tailnet only — your devices. Cloud agents (Grok Bot, Muse, ChatGPT) need `--funnel`.'}`);
   s.say(`  Service   ${keptService ? `${serviceLabel(keptService.target, keptService.state, d)} (kept, --no-service)` : opts.noService ? 'skipped (--no-service)' : serviceLabel(target, serviceReceipt.state, d)}`);
   if (engine === 'pglite') {
     s.say('  Engine    PGLite (single-writer): host-side commands that open the database fail with `live_serve` —');
-    s.say('            administer through the running server (--admin-token-file; `gbrain sync` delegates to it),');
+    s.say('            administer through the running server (--admin-token-file; `tenxbrain sync` delegates to it),');
     s.say('            or move to Postgres for concurrent local use.');
   } else {
-    s.say(`  Engine    ${engine === 'postgres' ? 'Postgres' : 'unknown (no brain config found — run gbrain init on this host)'}`);
+    s.say(`  Engine    ${engine === 'postgres' ? 'Postgres' : 'unknown (no brain config found — run tenxbrain init on this host)'}`);
   }
   if (localHealth === 'timeout') s.say(`  Health    local ${localHealthUrl} did not answer within ${Math.round(d.localHealthMs / 1000)}s — check ${tildify(serveErrPath(d.serveDir), d.home)}`);
-  if (tailnetHealth === 'pending') s.say(`  Health    ${publicUrl}/health still pending — re-run \`gbrain mcp expose --status\` in a minute.`);
+  if (tailnetHealth === 'pending') s.say(`  Health    ${publicUrl}/health still pending — re-run \`tenxbrain mcp expose --status\` in a minute.`);
   if (tailnetHealth === 'unresolved') s.say(`  Health    ${publicUrl}/health: ${unresolvedDetail(tsStatus!.dnsName!)}`);
   s.say('');
   s.say('Next — choose the connection method supported by the intended client');
   s.say(`  Owner login      ${ownerLogin}`);
-  s.say('  Native OAuth     gbrain mcp admin register --help (public/confidential PKCE; exact client redirect URIs)');
+  s.say('  Native OAuth     tenxbrain mcp admin register --help (public/confidential PKCE; exact client redirect URIs)');
   s.say('                   The native client starts authorization; the owner separately reviews consent.');
-  s.say(`  Machine client   gbrain mcp grant <name> --harness <id> --profile memory-writer --source default \\`);
+  s.say(`  Machine client   tenxbrain mcp grant <name> --harness <id> --profile memory-writer --source default \\`);
   s.say(`                     --url ${receipt.mcp_url} \\`);
   s.say(`                     --admin-token-file ${ownerCredential} --credentials-out /private/<name>.json`);
-  s.say(`  Machine install  gbrain connect ${receipt.mcp_url} --harness <id> --credentials-file /private/<name>.json --install`);
+  s.say(`  Machine install  tenxbrain connect ${receipt.mcp_url} --harness <id> --credentials-file /private/<name>.json --install`);
   const local = localAgentGuidance(engine, opts.port, ownerCredential);
   s.say(`  Local agents     ${local.lines[0]}`);
   for (const line of local.lines.slice(1)) s.say(`                   ${line}`);
   const installLinks = printInstallLinks(receipt.mcp_url, mode === 'funnel', (line) => s.say(line));
-  s.say('  Check            gbrain mcp expose --status');
+  s.say('  Check            tenxbrain mcp expose --status');
   s.nextActions.push(
-    `gbrain mcp grant <name> --harness <id> --profile memory-writer --source default --url ${receipt.mcp_url} --admin-token-file ${ownerCredential} --credentials-out /private/<name>.json`,
+    `tenxbrain mcp grant <name> --harness <id> --profile memory-writer --source default --url ${receipt.mcp_url} --admin-token-file ${ownerCredential} --credentials-out /private/<name>.json`,
     ownerLogin,
-    'gbrain mcp admin register --help',
+    'tenxbrain mcp admin register --help',
     ...local.nextActions,
-    'gbrain mcp expose --status',
+    'tenxbrain mcp expose --status',
   );
   const pending = tailnetHealth === 'pending' || localHealth === 'timeout';
   return s.finish(pending ? 'pending' : 'exposed', pending ? 2 : 0, { receipt, installLinks, ...(pending ? { reason: tailnetHealth === 'pending' ? 'tailnet_health_pending' : 'local_health_timeout' } : {}) });
@@ -1135,14 +1135,14 @@ async function runStatus(d: Resolved, s: Session, opts: ExposeOptions): Promise<
   } else {
     s.check('verify.tailnet', 'skipped', 'no https public URL');
   }
-  s.say(`GBrain MCP server (${receipt.mode}) — ${receipt.mcp_url}`);
+  s.say(`TenxBrain MCP server (${receipt.mode}) — ${receipt.mcp_url}`);
   for (const c of s.checks) s.say(`  ${c.status.padEnd(8)} ${c.name.padEnd(18)} ${c.detail}`);
-  if (!allOk) s.nextActions.push('gbrain mcp expose --yes');
+  if (!allOk) s.nextActions.push('tenxbrain mcp expose --yes');
   if (!allOk) return s.finish('error', 1, { receipt, reason: 'status_unhealthy' });
   // Spec: --status exits 0 only when EVERYTHING verifies. A pending tailnet
   // certificate is reported as `pending` (not `error`) so callers can tell
   // "wait a minute" from "broken", but it is still a non-zero exit.
-  if (pending) { s.nextActions.push('gbrain mcp expose --status'); return s.finish('pending', 1, { receipt, reason: 'tailnet_health_pending', message: 'tailnet health still pending (first certificate issuance can take a minute) — re-run --status shortly.' }); }
+  if (pending) { s.nextActions.push('tenxbrain mcp expose --status'); return s.finish('pending', 1, { receipt, reason: 'tailnet_health_pending', message: 'tailnet health still pending (first certificate issuance can take a minute) — re-run --status shortly.' }); }
   const installLinks = connectorInstallLinks(receipt.mcp_url, receipt.mode === 'funnel');
   const linkLines = installLinkLines(installLinks, receipt.mode === 'funnel');
   for (const line of linkLines.length ? ['', ...linkLines] : []) s.say(line);
@@ -1161,12 +1161,12 @@ interface Leftovers {
   handler: ServeHandler | null;
   /** The serve-status read that FAILED (null view), for the caveat line. */
   serveUnreadable: ServeRead | null;
-  /** Something of gbrain's besides a handler: the wrapper or the service. */
+  /** Something of tenxbrain's besides a handler: the wrapper or the service. */
   evidence: boolean;
 }
 
 /**
- * What an interrupted `gbrain mcp expose` (no receipt) can leave behind:
+ * What an interrupted `tenxbrain mcp expose` (no receipt) can leave behind:
  * `wrapperPath(serveDir)`, the launchd plist / systemd unit or a live
  * service, and a `/` handler on `:443` proxying `port`. Read-only; shared by
  * `--status` and `--remove` without a receipt. The supervisor chain and the
@@ -1192,7 +1192,7 @@ async function probeLeftovers(d: Resolved, port: number): Promise<Leftovers> {
 
 /** `--remove --yes [--force] [--port N]` for the receipt-less recovery. */
 function recoveryCommand(port: number, force: boolean): string {
-  return `gbrain mcp expose --remove --yes${force ? ' --force' : ''}${port !== DEFAULT_EXPOSE_PORT ? ` --port ${port}` : ''}`;
+  return `tenxbrain mcp expose --remove --yes${force ? ' --force' : ''}${port !== DEFAULT_EXPOSE_PORT ? ` --port ${port}` : ''}`;
 }
 
 /**
@@ -1200,7 +1200,7 @@ function recoveryCommand(port: number, force: boolean): string {
  * may have left the wrapper, the unit / service or a `:443` handler behind.
  * Any of them found → one warn check per artifact, the recovery command in
  * `next_actions` (`--force` when only a handler stands, since nothing else of
- * gbrain's corroborates it), reason `leftovers_without_receipt`, exit 1.
+ * tenxbrain's corroborates it), reason `leftovers_without_receipt`, exit 1.
  */
 async function runStatusWithoutReceipt(d: Resolved, s: Session, opts: ExposeOptions): Promise<number> {
   const lo = await probeLeftovers(d, opts.port);
@@ -1212,12 +1212,12 @@ async function runStatusWithoutReceipt(d: Resolved, s: Session, opts: ExposeOpti
   else if (lo.serveUnreadable) s.check('tailscale.publish', 'warn', `${describeServeReadFailure(d, lo.serveUnreadable).detail}; a handler for port ${opts.port} could not be checked`);
   if (lo.wrapperExists) { s.check('files', 'warn', `wrapper ${tildify(lo.wrapper, d.home)} exists without a receipt`); found.push(`the wrapper ${tildify(lo.wrapper, d.home)}`); }
   if (found.length === 0) {
-    s.say('not exposed — run: gbrain mcp expose');
-    s.nextActions.push('gbrain mcp expose');
+    s.say('not exposed — run: tenxbrain mcp expose');
+    s.nextActions.push('tenxbrain mcp expose');
     return s.finish('not_exposed', s.json ? 2 : 0, { reason: 'not_exposed' });
   }
   const rerun = recoveryCommand(opts.port, !lo.evidence);
-  s.say(`not exposed, but an interrupted \`gbrain mcp expose\` left these behind (port ${opts.port}): ${found.join('; ')}`);
+  s.say(`not exposed, but an interrupted \`tenxbrain mcp expose\` left these behind (port ${opts.port}): ${found.join('; ')}`);
   s.say(`  Clean up: ${rerun}`);
   s.nextActions.push(rerun);
   return s.finish('error', 1, { reason: 'leftovers_without_receipt', message: `leftovers without a receipt: ${found.join('; ')} — run ${rerun}` });
@@ -1344,11 +1344,11 @@ async function runRemove(d: Resolved, s: Session, opts: ExposeOptions): Promise<
   for (const line of plan) s.say(`  ${line}`);
   const consent = await confirmOrFinish(d, s, 'Remove the published server? [y/N] ', {
     yes: opts.yes, receipt, confirmationMessage: 'Pass --yes to confirm the removal.',
-    argv: ['gbrain', 'mcp', 'expose', '--remove', ...(opts.force ? ['--force'] : [])],
+    argv: ['tenxbrain', 'mcp', 'expose', '--remove', ...(opts.force ? ['--force'] : [])],
     effects: ['persistent_install'], what: 'mcp expose --remove',
     why: 'Stops and removes the published server: the user service, the Tailscale handler and the files listed in the remove plan.',
     risk: 'Agents connected through the published URL lose access until it is published again.',
-    user_message: 'I\'d like to unpublish your gbrain MCP server (stop its service and remove its Tailscale handler). OK?',
+    user_message: 'I\'d like to unpublish your tenxbrain MCP server (stop its service and remove its Tailscale handler). OK?',
   });
   if (consent !== null) return consent;
   const left: string[] = [];
@@ -1392,9 +1392,9 @@ async function runRemove(d: Resolved, s: Session, opts: ExposeOptions): Promise<
         // receipt + wrapper so a re-run can finish the job.
         s.check('tailscale.publish', 'fail', `${describeServeReadFailure(d, read).detail}; handler left as is`);
         s.check('receipt', 'skipped', 'kept (the tailscale serve status could not be read; re-run --remove once it can)');
-        s.nextActions.push('tailscale serve status --json', 'gbrain mcp expose --remove --yes');
+        s.nextActions.push('tailscale serve status --json', 'tenxbrain mcp expose --remove --yes');
         s.say('');
-        s.say('Stopped here: could not read `tailscale serve status`, so the handler, the wrapper and the receipt were left in place. Fix Tailscale, then run the removal again (the user already approved it: `gbrain mcp expose --remove --yes`).');
+        s.say('Stopped here: could not read `tailscale serve status`, so the handler, the wrapper and the receipt were left in place. Fix Tailscale, then run the removal again (the user already approved it: `tenxbrain mcp expose --remove --yes`).');
         return s.finish('error', 1, { receipt, reason: 'tailscale_serve_status_unreadable', message: 'could not read tailscale serve status; handler left as is' });
       }
       const ours = findProxiedHandler(read.view, receipt.port);
@@ -1404,7 +1404,7 @@ async function runRemove(d: Resolved, s: Session, opts: ExposeOptions): Promise<
         const outcome = await turnOffOurHandler(d, binary, receipt.port, ours, receipt.mode === 'funnel');
         recordHandlerOff(s, outcome, left);
         if (outcome.remaining !== null) {
-          return finishHandlerNotRemoved(s, { receipt, port: receipt.port, remaining: outcome.remaining, kept: 'the wrapper and the receipt', rerun: 'gbrain mcp expose --remove --yes', serviceNote });
+          return finishHandlerNotRemoved(s, { receipt, port: receipt.port, remaining: outcome.remaining, kept: 'the wrapper and the receipt', rerun: 'tenxbrain mcp expose --remove --yes', serviceNote });
         }
       }
     }
@@ -1434,12 +1434,12 @@ async function runRemove(d: Resolved, s: Session, opts: ExposeOptions): Promise<
 }
 
 /**
- * `--remove` with NO receipt: an interrupted `gbrain mcp expose` (killed
+ * `--remove` with NO receipt: an interrupted `tenxbrain mcp expose` (killed
  * between `tailscale serve --bg` and the receipt write) can leave the
  * wrapper, a launchd/systemd unit and a `:443` handler behind. Recover from
  * what is on disk: remove exactly those artifacts (for `--port`, default
  * 3131), leave the admin token, and say so. A `:443` handler proxying the
- * port is turned off only when something else of gbrain's corroborates it
+ * port is turned off only when something else of tenxbrain's corroborates it
  * (the wrapper, our unit/plist, or the supervisor reporting our service) —
  * another tool may proxy the same port — or with `--force`. Nothing of ours
  * found → today's "not exposed — nothing to remove", exit 0.
@@ -1453,7 +1453,7 @@ async function runRemoveWithoutReceipt(d: Resolved, s: Session, opts: ExposeOpti
     s.check('receipt', 'skipped', 'no expose receipt; nothing to remove');
     if (serveUnreadable) s.check('tailscale.publish', 'warn', `${describeServeReadFailure(d, serveUnreadable).detail}; a handler for port ${opts.port} could not be checked`);
     if (handler) {
-      const note = `a :443 handler proxies ${handler.proxy} but nothing else of gbrain's is here (no wrapper, unit or service), so it is not proven to be ours; left as is — pass --force to turn it off`;
+      const note = `a :443 handler proxies ${handler.proxy} but nothing else of tenxbrain's is here (no wrapper, unit or service), so it is not proven to be ours; left as is — pass --force to turn it off`;
       s.check('tailscale.publish', 'warn', note);
       s.nextActions.push(forceRerun);
       s.say(`Note: ${note}`);
@@ -1469,16 +1469,16 @@ async function runRemoveWithoutReceipt(d: Resolved, s: Session, opts: ExposeOpti
   ];
   s.check('receipt', 'warn', `no expose receipt — recovering from what is on disk (port ${opts.port})`);
   s.check('plan', 'ok', plan.join(' | '));
-  s.say(`Recovering without a receipt (an interrupted \`gbrain mcp expose\` left these behind; port ${opts.port}):`);
+  s.say(`Recovering without a receipt (an interrupted \`tenxbrain mcp expose\` left these behind; port ${opts.port}):`);
   for (const line of plan) s.say(`  ${line}`);
   const rerun = recoveryCommand(opts.port, opts.force);
   const consent = await confirmOrFinish(d, s, 'Remove these leftovers? [y/N] ', {
     yes: opts.yes, receipt: null, confirmationMessage: 'Pass --yes to confirm the removal.', nextAction: rerun,
-    argv: ['gbrain', 'mcp', 'expose', '--remove', ...(opts.force ? ['--force'] : []), ...(opts.port !== DEFAULT_EXPOSE_PORT ? ['--port', String(opts.port)] : [])],
+    argv: ['tenxbrain', 'mcp', 'expose', '--remove', ...(opts.force ? ['--force'] : []), ...(opts.port !== DEFAULT_EXPOSE_PORT ? ['--port', String(opts.port)] : [])],
     effects: ['persistent_install'], what: 'mcp expose --remove',
-    why: `Removes what an interrupted \`gbrain mcp expose\` left behind on port ${opts.port} (the service, a Tailscale handler, the wrapper), as listed in the plan.`,
+    why: `Removes what an interrupted \`tenxbrain mcp expose\` left behind on port ${opts.port} (the service, a Tailscale handler, the wrapper), as listed in the plan.`,
     risk: 'Anything still using that server loses it.',
-    user_message: 'An interrupted gbrain publish left a server behind. I\'d like to remove those leftovers. OK?',
+    user_message: 'An interrupted tenxbrain publish left a server behind. I\'d like to remove those leftovers. OK?',
   });
   if (consent !== null) return consent;
   const left: string[] = [];

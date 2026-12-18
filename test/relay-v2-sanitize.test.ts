@@ -2,9 +2,9 @@
  * PR 1 tests for coding-safe relayV2Sanitize(), safe buildEnvSecretNeedles(),
  * workspace path hygiene, and 16 KiB streaming hold-back buffer:
  *  - path-heavy coding diffs, git SHAs, bare URLs pass cleanly
- *  - gbrain_rl_ and gbrain_rs_ tokens blocked (full & short)
+ *  - tenxbrain_rl_ and tenxbrain_rs_ tokens blocked (full & short)
  *  - buildEnvSecretNeedles ignores bare URLs, *_PATH/*_FILE/*_DIR/*_BIN, and unanchored names
- *  - forbidden paths (~/.ssh, ~/.aws, ~/.gnupg, <GBRAIN_HOME>/relay, /etc/shadow, traversal) blocked
+ *  - forbidden paths (~/.ssh, ~/.aws, ~/.gnupg, <TENX_HOME>/relay, /etc/shadow, traversal) blocked
  *  - 16 KiB hold-back split-JWT + >= 2s idle pause leaks ZERO 8-char secret substrings
  */
 import { describe, expect, test } from 'bun:test';
@@ -48,10 +48,10 @@ describe('relayV2Sanitize & buildEnvSecretNeedles', () => {
     ].join('\n');
 
     const env = {
-      GBRAIN_HOME: '/tmp/alice-example/.gbrain',
-      GBRAIN_RELAY_V2_CORE_URL: 'http://127.0.0.1:8720',
+      TENX_HOME: '/tmp/alice-example/.tenxbrain',
+      TENX_RELAY_V2_CORE_URL: 'http://127.0.0.1:8720',
       OPENAI_BASE_URL: 'https://api.openai.com/v1',
-      GBRAIN_RELAY_V2_TOKEN_FILE: '/tmp/alice-example/.gbrain/relay/operator-v2.token',
+      TENX_RELAY_V2_TOKEN_FILE: '/tmp/alice-example/.tenxbrain/relay/operator-v2.token',
       KEYBOARD_LAYOUT: 'us-qwerty-long-value',
       AUTHOR_NAME: 'alice-example-author',
     };
@@ -59,7 +59,7 @@ describe('relayV2Sanitize & buildEnvSecretNeedles', () => {
     const res = relayV2Sanitize({ diff, path: `${wsRoot}/src/index.ts` }, {
       env,
       allowedWorkspaceRoots: [wsRoot],
-      gbrainHome: '/tmp/alice-example/.gbrain',
+      tenxbrainHome: '/tmp/alice-example/.tenxbrain',
       homeDir: '/tmp/alice-example',
     });
     expect(res.ok).toBe(true);
@@ -73,11 +73,11 @@ describe('relayV2Sanitize & buildEnvSecretNeedles', () => {
 
   test('buildEnvSecretNeedles never flags bare URLs, file pointers, or unanchored names, but extracts embedded URL secrets', () => {
     const needles = buildEnvSecretNeedles({
-      GBRAIN_RELAY_V2_CORE_URL: 'http://127.0.0.1:8720',
+      TENX_RELAY_V2_CORE_URL: 'http://127.0.0.1:8720',
       OPENAI_BASE_URL: 'https://api.openai.com/v1',
-      DATABASE_URL: 'postgres://localhost:5432/gbrain',
-      GBRAIN_RELAY_V2_TOKEN_FILE: '/tmp/secret-location/operator-v2.token',
-      GBRAIN_RELAY_V2_SECRET_PATH: '/tmp/secret-location/worker-v2.secret',
+      DATABASE_URL: 'postgres://localhost:5432/tenxbrain',
+      TENX_RELAY_V2_TOKEN_FILE: '/tmp/secret-location/operator-v2.token',
+      TENX_RELAY_V2_SECRET_PATH: '/tmp/secret-location/worker-v2.secret',
       TLS_KEY_DIR: '/etc/ssl/private-keys',
       AUTH_BIN: '/usr/local/bin/auth-helper',
       KEYBOARD_LAYOUT: 'colemak-dh-wide',
@@ -96,7 +96,7 @@ describe('relayV2Sanitize & buildEnvSecretNeedles', () => {
     // Bare URLs and hostnames must NOT appear
     expect(needles).not.toContain('http://127.0.0.1:8720');
     expect(needles).not.toContain('https://api.openai.com/v1');
-    expect(needles).not.toContain('postgres://localhost:5432/gbrain');
+    expect(needles).not.toContain('postgres://localhost:5432/tenxbrain');
     expect(needles).not.toContain('db.acme-example.internal');
     expect(needles).not.toContain('/tmp/secret-location/operator-v2.token');
     expect(needles).not.toContain('colemak-dh-wide');
@@ -109,14 +109,14 @@ describe('relayV2Sanitize & buildEnvSecretNeedles', () => {
     expect(needles).toContain(Buffer.from('custom-secret-value-1234').toString('base64'));
   });
 
-  test('blocks gbrain_rl_, gbrain_rs_, and gbrain_l1_ tokens in both scanText and relayV2Sanitize', () => {
-    const rlToken = `gbrain_rl_${SAMPLE_HEX_64}`;
-    const rsToken = `gbrain_rs_${SAMPLE_HEX_64}`;
-    const l1Token = `gbrain_l1_${SAMPLE_HEX_64}`;
+  test('blocks tenxbrain_rl_, tenxbrain_rs_, and tenxbrain_l1_ tokens in both scanText and relayV2Sanitize', () => {
+    const rlToken = `tenxbrain_rl_${SAMPLE_HEX_64}`;
+    const rsToken = `tenxbrain_rs_${SAMPLE_HEX_64}`;
+    const l1Token = `tenxbrain_l1_${SAMPLE_HEX_64}`;
 
-    expect(scanText(`Authorization: Bearer ${rlToken}`).map((f) => f.pattern)).toEqual(['gbrain_token']);
-    expect(scanText(`Authorization: Bearer ${rsToken}`).map((f) => f.pattern)).toEqual(['gbrain_token']);
-    expect(scanText(`Authorization: Bearer ${l1Token}`).map((f) => f.pattern)).toEqual(['gbrain_token']);
+    expect(scanText(`Authorization: Bearer ${rlToken}`).map((f) => f.pattern)).toEqual(['tenxbrain_token']);
+    expect(scanText(`Authorization: Bearer ${rsToken}`).map((f) => f.pattern)).toEqual(['tenxbrain_token']);
+    expect(scanText(`Authorization: Bearer ${l1Token}`).map((f) => f.pattern)).toEqual(['tenxbrain_token']);
 
     let deepL1: unknown = l1Token;
     for (let i = 0; i < 34; i++) deepL1 = { n: deepL1 };
@@ -125,9 +125,9 @@ describe('relayV2Sanitize & buildEnvSecretNeedles', () => {
       { msg: rlToken },
       { msg: rsToken },
       { msg: l1Token },
-      { msg: 'gbrain_rs_0123456789abcdef' },
-      { msg: 'gbrain_rl_0123456789abcdef' },
-      { msg: 'gbrain_l1_0123456789abcdef' },
+      { msg: 'tenxbrain_rs_0123456789abcdef' },
+      { msg: 'tenxbrain_rl_0123456789abcdef' },
+      { msg: 'tenxbrain_l1_0123456789abcdef' },
       { [rsToken]: 'key-leak' },
       { [l1Token]: 'key-leak' },
       deepL1,
@@ -139,14 +139,14 @@ describe('relayV2Sanitize & buildEnvSecretNeedles', () => {
 
   test('blocks forbidden host paths outside allowed workspace roots including parent traversal', () => {
     const opts = {
-      env: { GBRAIN_HOME: '/tmp/alice-example/.gbrain' },
+      env: { TENX_HOME: '/tmp/alice-example/.tenxbrain' },
       allowedWorkspaceRoots: ['/tmp/alice-example/my-app'],
-      gbrainHome: '/tmp/alice-example/.gbrain',
+      tenxbrainHome: '/tmp/alice-example/.tenxbrain',
       homeDir: '/tmp/alice-example',
     };
 
     for (const badPath of [
-      '/tmp/alice-example/.gbrain/relay/relay-v2.sqlite',
+      '/tmp/alice-example/.tenxbrain/relay/relay-v2.sqlite',
       '/tmp/alice-example/.ssh/id_ed25519',
       '/tmp/alice-example/.aws/credentials',
       '/tmp/alice-example/.gnupg/pubring.kbx',
@@ -264,9 +264,9 @@ describe('RelayV2StreamSanitizer 16 KiB hold-back buffer', () => {
     const sig = Buffer.from('k'.repeat(64)).toString('base64url');
     expect(relayV2Sanitize({ tok: hdr + '.' + wsPay + '.' + sig }, { env: {} }).ok).toBe(false);
 
-    const customHome = '/var/lib/custom-gbrain';
+    const customHome = '/var/lib/custom-tenxbrain';
     const shadowed = 'worktree=' + customHome + '/relay-worktrees/sess_1 secret=' + customHome + '/relay/operator-v2.token';
-    expect(relayV2Sanitize(shadowed, { env: {}, gbrainHome: customHome }).ok).toBe(false);
+    expect(relayV2Sanitize(shadowed, { env: {}, tenxbrainHome: customHome }).ok).toBe(false);
 
     const bypassSamples = [
       '/etc/./shadow',
@@ -277,14 +277,14 @@ describe('RelayV2StreamSanitizer 16 KiB hold-back buffer', () => {
       '`/etc/shadow`',
       '[/home/alice-example/.ssh/id_rsa]',
       '~/./.ssh/id_ed25519',
-      '/home/alice-example/.gbrain/./relay/operator-v2.token',
+      '/home/alice-example/.tenxbrain/./relay/operator-v2.token',
     ];
     for (const sample of bypassSamples) {
       expect(
         relayV2Sanitize(sample, {
           env: {},
           homeDir: '/home/alice-example',
-          gbrainHome: '/home/alice-example/.gbrain',
+          tenxbrainHome: '/home/alice-example/.tenxbrain',
         }).ok,
         'expected blocked: ' + sample,
       ).toBe(false);
@@ -312,7 +312,7 @@ describe('RelayV2StreamSanitizer 16 KiB hold-back buffer', () => {
     const synthHook = ['https://hooks.slack.com', 'services', 'T00000000', 'B00000000', 'secretHookToken123456789'].join('/');
     const needles = buildEnvSecretNeedles(
       Object.fromEntries([
-        ['PWD', '/workspace/gbrain'],
+        ['PWD', '/workspace/tenxbrain'],
         ['OPENAI_BASE_URL', 'https://api.openai.com/v1'],
         ['PGPASSWORD', synthPg],
         ['MYSQL_PWD', synthMysql],
@@ -328,7 +328,7 @@ describe('RelayV2StreamSanitizer 16 KiB hold-back buffer', () => {
     expect(needles).toContain('pat_secret_value_abcd');
     expect(needles).toContain('conn_secret_value_efgh');
     expect(needles).toContain('secretHookToken123456789');
-    expect(needles).not.toContain('/workspace/gbrain');
+    expect(needles).not.toContain('/workspace/tenxbrain');
     expect(needles).not.toContain('https://api.openai.com/v1');
 
     // Structured object key:value labeled-credential context preserved

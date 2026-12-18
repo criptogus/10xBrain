@@ -35,7 +35,7 @@ afterEach(() => {
 interface Env { dir: string; skillsRoot: string; statePath: string }
 
 function setup(): Env {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-bases-dotdot-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bases-dotdot-'));
   created.push(dir);
   const skillsRoot = join(dir, 'skills');
   mkdirSync(skillsRoot, { recursive: true });

@@ -1,6 +1,6 @@
 # tests/heavy/
 
-Heavy ops-shape tests. Shell scripts that exercise gbrain end-to-end against
+Heavy ops-shape tests. Shell scripts that exercise 10xbrain end-to-end against
 real infrastructure (Postgres, large fixtures, concurrent processes). Cost
 minutes per run; NOT in default `bun test`.
 
@@ -44,9 +44,9 @@ Heavy scripts run destructive operations (schema drops, migration replays,
 parallel syncs) against whatever database URL the environment names. The
 runner sources `tests/heavy/_db_floor.sh` once for the whole lane, and every
 database-touching script sources it itself: it refuses (exit 2) unless the
-database name in `DATABASE_URL` / `GBRAIN_DATABASE_URL` carries "test" as a
-word segment (e.g. `gbrain_test`), or the exact name is opted in one-shot via
-`GBRAIN_E2E_ALLOW_DB=<name>`. The PGLite-based scripts (`measure_rss.sh`,
+database name in `DATABASE_URL` / `TENX_DATABASE_URL` carries "test" as a
+word segment (e.g. `10xbrain_test`), or the exact name is opted in one-shot via
+`TENX_E2E_ALLOW_DB=<name>`. The PGLite-based scripts (`measure_rss.sh`,
 `read_latency_under_sync.sh`, `sync_timeout_rescue.sh`) unset the URL instead.
 When adding a script that touches the database, add
 `source "$(dirname "$0")/_db_floor.sh"` before it does — scripts are
@@ -70,7 +70,7 @@ matrix — that gate stays fast.
 
 ## Failure output convention
 
-Each script writes a per-run log to `~/.gbrain/audit/heavy-<script>-<ts>.log`
+Each script writes a per-run log to `~/.tenxbrain/audit/heavy-<script>-<ts>.log`
 containing subprocess stdout/stderr, environment state, and any captured
 metrics. The CI workflow uploads these as artifacts on failure for triage
 without re-running locally.
@@ -88,11 +88,11 @@ cleanup, and allow a later sync to succeed. `NUM_PARALLEL` defaults to 4
 
 Counting successful exits from tiny concurrent syncs without a barrier is
 not an exclusion test: several can legitimately finish sequentially. The
-current source key is `gbrain-sync:<source>`, alongside the filesystem lease,
-not the obsolete global `gbrain-sync` key. The existing crash/recovery tests
+current source key is `10xbrain-sync:<source>`, alongside the filesystem lease,
+not the obsolete global `10xbrain-sync` key. The existing crash/recovery tests
 remain separate. This script prints its complete log path in a fresh temporary
 directory, leaving the operator's real brain untouched. Set
-`GBRAIN_HEAVY_LOG_DIR` to choose a retained output directory. CI uses its runner
+`TENX_HEAVY_LOG_DIR` to choose a retained output directory. CI uses its runner
 temporary directory and stages that output with the other heavy artifacts.
 
 ## Style
@@ -102,7 +102,7 @@ temporary directory and stages that output with the other heavy artifacts.
 - Explicit array argv for execs (no `eval`, no unquoted globs)
 - Print a one-line `[<script>] <action>` log per major step
 - Exit non-zero on any failure path; print enough context to diagnose
-- Honor `$GBRAIN_HOME` / `$TMP_ROOT` env overrides where relevant
+- Honor `$TENX_HOME` / `$TMP_ROOT` env overrides where relevant
 
 See `scripts/check-jsonb-pattern.sh` and `scripts/run-slow-tests.sh` for the
 in-tree style reference.

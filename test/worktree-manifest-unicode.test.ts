@@ -30,7 +30,7 @@ const NFC = 'caf\u00e9.md', NFD = NFC.normalize('NFD');
 
 /** A Git checkout (precomposed index) holding one tracked file named in NFC; `fn` gets the root and both spellings. */
 function fixture(fn: (root: string, nfc: string, nfd: string) => void): void {
-  const home = fs.mkdtempSync(join(tmpdir(), 'gbrain-manifest-unicode-'));
+  const home = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-unicode-'));
   const root = fs.realpathSync(home);
   try {
     git(root, 'init', '-q');
@@ -66,7 +66,7 @@ test('positive (synthetic): a canonically equivalent realpath spelling keeps the
 });
 
 test('a case-spelling mismatch between the index and the disk is not a symlink (case-insensitive volumes only)', () => {
-  const home = fs.mkdtempSync(join(tmpdir(), 'gbrain-manifest-case-'));
+  const home = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-case-'));
   try {
     fs.writeFileSync(join(home, 'Probe.txt'), 'x');
     if (!fs.existsSync(join(home, 'probe.txt'))) return; // normalization- and case-sensitive host: nothing to prove here
@@ -108,10 +108,10 @@ test('a symlink parent directory is still refused, whatever spelling realpath an
 });
 
 test('a parent directory swapped to a symlink after the first file of the manifest was read is refused (no manifest-long cache)', () => {
-  const home = fs.mkdtempSync(join(tmpdir(), 'gbrain-manifest-swap-'));
+  const home = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-swap-'));
   try {
     const root = fs.realpathSync(home);
-    const outside = fs.mkdtempSync(join(tmpdir(), 'gbrain-manifest-swap-outside-'));
+    const outside = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-swap-outside-'));
     try {
       git(root, 'init', '-q');
       fs.mkdirSync(join(root, 'd'));

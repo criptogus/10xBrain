@@ -1,7 +1,7 @@
 /**
  * #5032 — colon slugs (`calendar:abc`) are writable again (PR #5044's grammar,
  * pinned in test/file-upload-security.test.ts), and on Windows, where `:` in a
- * file name names an alternate data stream, gbrain refuses rather than mangles:
+ * file name names an alternate data stream, tenxbrain refuses rather than mangles:
  *
  *   - a put_page whose canonical file name would contain `:` refuses before
  *     admission with `colon_slug_windows_write_through`, naming the slug;
@@ -41,7 +41,7 @@ import { withEnv } from './helpers/with-env.ts';
 const NATIVE_WINDOWS = process.platform === 'win32';
 // The Windows runner's TEMP is an 8.3 short path (RUNNER~1); git reports the long
 // form, so the fixture starts from the native realpath to keep the two comparable.
-const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'gbrain-5032-'));
+const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'tenxbrain-5032-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const putPage = operations.find((op) => op.name === 'put_page')!;
@@ -90,7 +90,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); }
   });
   await closePostgres?.();
@@ -98,7 +98,7 @@ afterAll(async () => {
 });
 
 describe('#5032 put_page with a colon slug', () => {
-  test('Windows: a write-through write refuses before admission with colon_slug_windows_write_through', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('Windows: a write-through write refuses before admission with colon_slug_windows_write_through', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0];
     const root = join(home, `wt-${randomUUID()}`); mkdirSync(root);
     const sourceId = await addSource(engine, root);
@@ -115,14 +115,14 @@ describe('#5032 put_page with a colon slug', () => {
     expect(await engine.executeRaw('SELECT id FROM persistence_requests WHERE source_id=$1', [sourceId])).toEqual([]);
   }), 60_000);
 
-  test('Windows: a database-only write of the same slug succeeds', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('Windows: a database-only write of the same slug succeeds', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0];
     const sourceId = await addSource(engine, null);
     await asWindows(() => putPage.handler(ctxOf(engine, sourceId), { slug: 'calendar:abc', content: CONTENT }));
     expect((await engine.getPage('calendar:abc', { sourceId }))?.compiled_truth).toContain('A calendar event.');
   }), 60_000);
 
-  test('Windows: a live database-only page (derive-phase path, no file) keeps updating', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('Windows: a live database-only page (derive-phase path, no file) keeps updating', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0];
     const root = join(home, `dbonly-${randomUUID()}`); mkdirSync(root);
     const sourceId = await addSource(engine, root);
@@ -134,7 +134,7 @@ describe('#5032 put_page with a colon slug', () => {
     expect((await engine.getPage('atoms/cal:abc', { sourceId }))?.compiled_truth).toContain('An updated event.');
   }), 60_000);
 
-  test('Windows: a read-only mirror source stores a colon slug database-only instead of refusing (#5409)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('Windows: a read-only mirror source stores a colon slug database-only instead of refusing (#5409)', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0];
     const root = join(home, `mirror-${randomUUID()}`); mkdirSync(root);
     const sourceId = await addSource(engine, root);
@@ -149,7 +149,7 @@ describe('#5032 put_page with a colon slug', () => {
     expect((await engine.getPage('calendar:abc', { sourceId }))?.compiled_truth).toContain('An updated event.');
   }), 60_000);
 
-  test('Windows: publication refuses a colon file target admitted elsewhere', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('Windows: publication refuses a colon file target admitted elsewhere', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0];
     const root = join(home, `pub-${randomUUID()}`); mkdirSync(root);
     const sourceId = await addSource(engine, root);
@@ -161,7 +161,7 @@ describe('#5032 put_page with a colon slug', () => {
     expect(await prepareFileTarget(engine, { ...row, slug: 'calendar-abc' }, null, CONTENT)).toBeDefined();
   }), 60_000);
 
-  test.skipIf(NATIVE_WINDOWS)('macOS and Linux: the colon slug is written through to its file, unchanged', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test.skipIf(NATIVE_WINDOWS)('macOS and Linux: the colon slug is written through to its file, unchanged', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0];
     const root = join(home, `nix-${randomUUID()}`); mkdirSync(root);
     const sourceId = await addSource(engine, root);
@@ -172,7 +172,7 @@ describe('#5032 put_page with a colon slug', () => {
 });
 
 describe('#5032 managed sync of committed colon files on Windows', () => {
-  test('each colon file gets a named refusal; the rest import and the run completes', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('each colon file gets a named refusal; the rest import and the run completes', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const root = join(home, `sync-${randomUUID()}`); mkdirSync(join(root, 'notes'), { recursive: true });
       git(root, 'init', '-q');
@@ -196,7 +196,7 @@ describe('#5032 managed sync of committed colon files on Windows', () => {
       expect(result.fileRefusals).toEqual([{
         path: 'notes/calendar:abc.md', code: 'colon_slug_windows_write_through',
         message: "notes/calendar:abc.md has a ':' in its name, which Windows cannot store; sync skipped it.",
-        suggestion: `Rename it without ':' on a macOS or Linux checkout and commit, then run gbrain sync --source ${sourceId} --no-pull.`,
+        suggestion: `Rename it without ':' on a macOS or Linux checkout and commit, then run tenxbrain sync --source ${sourceId} --no-pull.`,
         docs: 'docs/guides/write-refusals.md#colon_slug_windows_write_through',
       }]);
       expect(await engine.getPage('notes/plain', { sourceId })).not.toBeNull();
@@ -212,7 +212,7 @@ describe('#5032 managed sync of committed colon files on Windows', () => {
 describe('#5032 managed sync of a rename away from a colon file on Windows', () => {
   // The colon page was imported by a macOS or Linux owner; that first sync
   // cannot run on a native Windows runner, so this case is POSIX-only.
-  test.skipIf(NATIVE_WINDOWS)('both sides are refused and the page keeps its identity; no duplicate page appears', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test.skipIf(NATIVE_WINDOWS)('both sides are refused and the page keeps its identity; no duplicate page appears', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const root = join(home, `rename-${randomUUID()}`); mkdirSync(join(root, 'notes'), { recursive: true });
       git(root, 'init', '-q');
@@ -239,7 +239,7 @@ describe('#5032 managed sync of a rename away from a colon file on Windows', () 
 });
 
 describe('#5032 unmanaged incremental sync of a committed colon file on Windows', () => {
-  test('the colon file is a named per-file failure; the other files import', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  test('the colon file is a named per-file failure; the other files import', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     const engine = engines[0];
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     try {

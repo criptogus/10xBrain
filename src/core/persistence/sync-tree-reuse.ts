@@ -11,7 +11,7 @@
  * under the other canonical mode (G3: `config.canonical` flipped since) is dropped; a scope with
  * pathspec magic, a diff larger than a quarter of the tree, a change `readTreeLevel` would not list, and any Git
  * failure read whole. `sync.level_reuse false` turns reuse off (docs/guides/live-sync.md). With
- * GBRAIN_SYNC_LEVEL_REUSE_VERIFY=1 (tests and the nightly freshness cell) every reused listing is compared with a whole
+ * TENX_SYNC_LEVEL_REUSE_VERIFY=1 (tests and the nightly freshness cell) every reused listing is compared with a whole
  * read, each check prints one `[level_reuse]` stderr line, and any difference throws.
  */
 import { readTreeChanges, readTreeLevel, type GitTreeEntry } from './sync-git-stream.ts';
@@ -79,7 +79,7 @@ export async function readTreeLevelReusing(gitRoot: string, head: string, scope:
 }
 
 /** Whether every reused level read is compared with a whole read (tests and the nightly oracle cell). */
-export const levelReuseVerify = (): boolean => process.env.GBRAIN_SYNC_LEVEL_REUSE_VERIFY === '1';
+export const levelReuseVerify = (): boolean => process.env.TENX_SYNC_LEVEL_REUSE_VERIFY === '1';
 
 /** One `[level_reuse]` stderr line per verified read (the nightly oracle counts them); a difference throws. */
 export function reportLevelReuseCheck(read: string, how: string, differs: string | null | undefined): void {

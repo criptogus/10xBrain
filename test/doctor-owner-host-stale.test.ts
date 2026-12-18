@@ -12,10 +12,10 @@ import { withEnv } from './helpers/with-env.ts';
 const SOURCE = 'owner-host-stale-test';
 let engine: PGLiteEngine;
 let home: string;
-const inHome = <T>(run: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, run);
+const inHome = <T>(run: () => Promise<T>) => withEnv({ TENX_HOME: home }, run);
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-owner-stale-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-owner-stale-'));
   engine = new PGLiteEngine();
   await engine.connect({}); await engine.initSchema();
   await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [SOURCE]);
@@ -27,7 +27,7 @@ async function queuedOn(owner: string): Promise<string> {
   await engine.executeRaw(`INSERT INTO persistence_source_bindings(source_id,source_incarnation,worktree_id) VALUES($1,(SELECT incarnation FROM sources WHERE id=$1),$2::uuid)
     ON CONFLICT (source_id) DO UPDATE SET worktree_id=EXCLUDED.worktree_id`, [SOURCE, tree!.id]);
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
     await tx.executeRaw(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,source_id,source_incarnation,slug,digest,authority,intent_bytes,terminal_reservation,intent,worktree_id)
       VALUES('local_cli','doctor',$1::uuid,'put_page',$2,(SELECT incarnation FROM sources WHERE id=$2),'notes/x',$3,'{}'::jsonb,0,0,'{"content":"x"}'::jsonb,$4::uuid)`, [randomUUID(), SOURCE, randomUUID(), tree!.id]);
   });
@@ -45,6 +45,6 @@ describe('owner_host_stale', () => {
     expect(check).toMatchObject({ status: 'warn', details: { count: 1 } });
     expect((check.details as { stale: unknown[] }).stale[0]).toMatchObject({ worktree_id: tree, owner_host_id: owner, source_ids: [SOURCE], foreign_file_holder: true, open_writes: 1 });
     expect(check.message).toContain('The accept-pending opt-in does not cover these writes');
-    expect(check.fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--json']);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--json']);
   }));
 });

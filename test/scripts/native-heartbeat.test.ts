@@ -16,7 +16,7 @@ afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force
 type Post = { url: string; state: string; context: string; description: string; target_url: string };
 
 function sandbox() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-heartbeat-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-heartbeat-'));
   roots.push(root);
   const bin = join(root, 'bin');
   const log = join(root, 'posts.ndjson');
@@ -35,8 +35,8 @@ printf 200
   chmodSync(join(bin, 'curl'), 0o755);
   const env = (extra: Record<string, string> = {}): Record<string, string> => ({
     PATH: `${bin}:${process.env.PATH}`, HOME: root, GH_TOKEN: TOKEN, GITHUB_REPOSITORY: 'owner-example/repo-example', GITHUB_RUN_ID: '42',
-    GBRAIN_HEARTBEAT_SHA: 'abc123', GBRAIN_HEARTBEAT_CELL: 'darwin-x64/1.4.4', GBRAIN_HEARTBEAT_DIR: join(root, 'state'),
-    GBRAIN_HEARTBEAT_INTERVAL_S: '1', GBRAIN_HEARTBEAT_ENABLED: '1', GBRAIN_PLANTED_SECRET: SECRET, ...extra,
+    TENX_HEARTBEAT_SHA: 'abc123', TENX_HEARTBEAT_CELL: 'darwin-x64/1.4.4', TENX_HEARTBEAT_DIR: join(root, 'state'),
+    TENX_HEARTBEAT_INTERVAL_S: '1', TENX_HEARTBEAT_ENABLED: '1', TENX_PLANTED_SECRET: SECRET, ...extra,
   });
   const run = (args: string[], extra?: Record<string, string>) => Bun.spawnSync(['bash', SCRIPT, ...args], { env: env(extra), stdout: 'pipe', stderr: 'pipe' });
   const posts = (): Post[] => existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(line => {
@@ -79,12 +79,12 @@ describe('native heartbeat (diag/native-heartbeat)', () => {
   test('each cell posts on its own context, so one cell never overwrites another', async () => {
     const box = sandbox();
     for (const cell of ['darwin-x64/1.4.0', 'darwin-x64/1.4.4']) {
-      expect(box.run(['start'], { GBRAIN_HEARTBEAT_CELL: cell, GBRAIN_HEARTBEAT_DIR: join(box.root, cell) }).exitCode).toBe(0);
+      expect(box.run(['start'], { TENX_HEARTBEAT_CELL: cell, TENX_HEARTBEAT_DIR: join(box.root, cell) }).exitCode).toBe(0);
     }
     await Bun.sleep(1500);
-    expect(box.run(['stop', 'success'], { GBRAIN_HEARTBEAT_CELL: 'darwin-x64/1.4.4', GBRAIN_HEARTBEAT_DIR: join(box.root, 'darwin-x64/1.4.4') }).exitCode).toBe(0);
+    expect(box.run(['stop', 'success'], { TENX_HEARTBEAT_CELL: 'darwin-x64/1.4.4', TENX_HEARTBEAT_DIR: join(box.root, 'darwin-x64/1.4.4') }).exitCode).toBe(0);
     await Bun.sleep(2500);
-    expect(box.run(['stop', 'success'], { GBRAIN_HEARTBEAT_CELL: 'darwin-x64/1.4.0', GBRAIN_HEARTBEAT_DIR: join(box.root, 'darwin-x64/1.4.0') }).exitCode).toBe(0);
+    expect(box.run(['stop', 'success'], { TENX_HEARTBEAT_CELL: 'darwin-x64/1.4.0', TENX_HEARTBEAT_DIR: join(box.root, 'darwin-x64/1.4.0') }).exitCode).toBe(0);
     const last = new Map(box.posts().map(post => [post.context, post]));
     expect([...last.keys()].sort()).toEqual(['diag/native-heartbeat/darwin-x64/1.4.0', 'diag/native-heartbeat/darwin-x64/1.4.4']);
     for (const post of last.values()) expect(post.state).toBe('success');
@@ -112,7 +112,7 @@ describe('native heartbeat (diag/native-heartbeat)', () => {
 
   test('does nothing when disabled (a fork pull request)', async () => {
     const box = sandbox();
-    for (const args of [['start'], ['mark', 'test/x.test.ts'], ['stop', 'success']]) expect(box.run(args, { GBRAIN_HEARTBEAT_ENABLED: '0' }).exitCode).toBe(0);
+    for (const args of [['start'], ['mark', 'test/x.test.ts'], ['stop', 'success']]) expect(box.run(args, { TENX_HEARTBEAT_ENABLED: '0' }).exitCode).toBe(0);
     await Bun.sleep(1500);
     expect(box.posts()).toEqual([]);
     expect(existsSync(join(box.root, 'state'))).toBe(false);
@@ -120,7 +120,7 @@ describe('native heartbeat (diag/native-heartbeat)', () => {
 
   test('the loop ends on its own past the job deadline', async () => {
     const box = sandbox();
-    expect(box.run(['start'], { GBRAIN_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) - 400) }).exitCode).toBe(0);
+    expect(box.run(['start'], { TENX_JOB_DEADLINE: String(Math.floor(Date.now() / 1000) - 400) }).exitCode).toBe(0);
     const pid = Number(readFileSync(join(box.root, 'state', 'pid'), 'utf8'));
     await Bun.sleep(1000);
     expect(alive(pid)).toBe(false);

@@ -24,7 +24,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 const HOST = 'openai:gpt-6.1-sol';
 const OTHER = 'openai:gpt-5.5';
-const NO_KEYS = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_MODEL: undefined };
+const NO_KEYS = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined, TENX_EMBEDDING_MODEL: undefined, TENX_MODEL: undefined };
 
 for (const kind of testBackends()) {
   describe('remote think runs the host think model (' + kind + ', repo-less)', () => {
@@ -35,7 +35,7 @@ for (const kind of testBackends()) {
     async function remoteThink(params: Record<string, unknown>) {
       const out = await dispatchToolCall(engine, 'think', { question: 'who founded acme-example', ...params }, { remote: true, transport: 'http', sourceId: 'default', sessionId: randomUUID() });
       const body = JSON.parse(out.content[0]!.text);
-      const notices = ((out._meta as { gbrain_notices?: Array<{ code: string; why: string }> } | undefined)?.gbrain_notices ?? []);
+      const notices = ((out._meta as { tenxbrain_notices?: Array<{ code: string; why: string }> } | undefined)?.tenxbrain_notices ?? []);
       return { isError: out.isError === true, body, notices, codes: notices.map(n => n.code), first: out.content[0]!.text };
     }
 

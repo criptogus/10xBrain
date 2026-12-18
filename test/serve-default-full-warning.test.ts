@@ -1,8 +1,8 @@
 /**
- * Bare `gbrain serve` (no --surface, no GBRAIN_SURFACE, no config mcp_surface) still defaults to
+ * Bare `tenxbrain serve` (no --surface, no TENX_SURFACE, no config mcp_surface) still defaults to
  * the full surface for backward compatibility, but emits a clear stderr warning pointing callers
- * at `--surface core` (25 memory tools, <5K tokens) and `gbrain config set mcp_surface core`.
- * Explicit --surface full / --surface core / GBRAIN_SURFACE / config mcp_surface stay silent.
+ * at `--surface core` (25 memory tools, <5K tokens) and `tenxbrain config set mcp_surface core`.
+ * Explicit --surface full / --surface core / TENX_SURFACE / config mcp_surface stay silent.
  * Stdout stays pure JSON-RPC in every mode.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -39,12 +39,12 @@ async function probeServe(serveArgs: string[], extraEnv: Record<string, string |
   }
 }
 
-describe('gbrain serve bare-default warning and --surface core stdio round-trip', () => {
+describe('tenxbrain serve bare-default warning and --surface core stdio round-trip', () => {
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-serve-warn-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-warn-'));
     baseEnv = keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SURFACE: undefined,
-      GBRAIN_NON_INTERACTIVE: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1', NO_COLOR: '1',
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_SURFACE: undefined,
+      TENX_NON_INTERACTIVE: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1', NO_COLOR: '1',
     });
     const init = Bun.spawn([process.execPath, '--no-env-file', CLI, 'init', '--pglite', '--no-embedding'], {
       cwd: home, env: baseEnv as Record<string, string>, stdin: Bun.file('/dev/null'), stdout: 'pipe', stderr: 'pipe',
@@ -54,11 +54,11 @@ describe('gbrain serve bare-default warning and --surface core stdio round-trip'
 
   afterAll(() => { if (home) rmSync(home, { recursive: true, force: true }); });
 
-  test('bare gbrain serve defaults to full, keeps stdout JSON-RPC clean, and emits a stderr warning naming --surface core', async () => {
+  test('bare tenxbrain serve defaults to full, keeps stdout JSON-RPC clean, and emits a stderr warning naming --surface core', async () => {
     const res = await probeServe([]);
     expect(res.tools.length).toBeGreaterThan(150);
-    expect(res.stderr).toContain('[gbrain serve] surface=full (source: default)');
-    expect(res.stderr).toContain('[gbrain serve] WARNING:');
+    expect(res.stderr).toContain('[tenxbrain serve] surface=full (source: default)');
+    expect(res.stderr).toContain('[tenxbrain serve] WARNING:');
     expect(res.stderr).toContain('--surface core');
     expect(res.stderr).toContain('<5K tokens');
     expect(res.stderr).toContain('mcp_surface core');
@@ -67,15 +67,15 @@ describe('gbrain serve bare-default warning and --surface core stdio round-trip'
   test('explicit --surface full emits no default-full warning on stderr', async () => {
     const res = await probeServe(['--surface', 'full']);
     expect(res.tools.length).toBeGreaterThan(150);
-    expect(res.stderr).toContain('[gbrain serve] surface=full (source: --surface)');
-    expect(res.stderr).not.toContain('[gbrain serve] WARNING:');
+    expect(res.stderr).toContain('[tenxbrain serve] surface=full (source: --surface)');
+    expect(res.stderr).not.toContain('[tenxbrain serve] WARNING:');
   }, 90_000);
 
-  test('GBRAIN_SURFACE=full emits no default-full warning on stderr', async () => {
-    const res = await probeServe([], { GBRAIN_SURFACE: 'full' });
+  test('TENX_SURFACE=full emits no default-full warning on stderr', async () => {
+    const res = await probeServe([], { TENX_SURFACE: 'full' });
     expect(res.tools.length).toBeGreaterThan(150);
-    expect(res.stderr).toContain('[gbrain serve] surface=full (source: env GBRAIN_SURFACE)');
-    expect(res.stderr).not.toContain('[gbrain serve] WARNING:');
+    expect(res.stderr).toContain('[tenxbrain serve] surface=full (source: env TENX_SURFACE)');
+    expect(res.stderr).not.toContain('[tenxbrain serve] WARNING:');
   }, 90_000);
 
   test('--surface core lists the exact 25 core memory tools with no warning and refuses non-core ops', async () => {
@@ -93,8 +93,8 @@ describe('gbrain serve bare-default warning and --surface core stdio round-trip'
     try {
       const listed = (await client.listTools()).tools;
       expect(listed.map(t => t.name).sort()).toEqual([...CORE_OPS].sort());
-      expect(stderr).toContain('[gbrain serve] surface=core (source: --surface)');
-      expect(stderr).not.toContain('[gbrain serve] WARNING:');
+      expect(stderr).toContain('[tenxbrain serve] surface=core (source: --surface)');
+      expect(stderr).not.toContain('[tenxbrain serve] WARNING:');
       const who = await client.callTool({ name: 'whoami', arguments: {} });
       expect(who.isError ?? false).toBe(false);
       const blocked = await client.callTool({ name: 'request_tools', arguments: {} });
@@ -106,8 +106,8 @@ describe('gbrain serve bare-default warning and --surface core stdio round-trip'
     }
   }, 90_000);
 
-  test('gbrain config set mcp_surface core writes the file plane so bare serve switches to core silently, and unset restores full', async () => {
-    const cfgPath = join(home, '.gbrain', 'config.json');
+  test('tenxbrain config set mcp_surface core writes the file plane so bare serve switches to core silently, and unset restores full', async () => {
+    const cfgPath = join(home, '.tenxbrain', 'config.json');
     const orig = readFileSync(cfgPath, 'utf8');
     const runCfg = async (args: string[]) => {
       const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, 'config', ...args], {
@@ -127,15 +127,15 @@ describe('gbrain serve bare-default warning and --surface core stdio round-trip'
 
       const servedCore = await probeServe([]);
       expect(servedCore.tools.map(t => t.name).sort()).toEqual([...CORE_OPS].sort());
-      expect(servedCore.stderr).toContain('[gbrain serve] surface=core (source: config)');
-      expect(servedCore.stderr).not.toContain('[gbrain serve] WARNING:');
+      expect(servedCore.stderr).toContain('[tenxbrain serve] surface=core (source: config)');
+      expect(servedCore.stderr).not.toContain('[tenxbrain serve] WARNING:');
 
       const setFull = await runCfg(['set', 'mcp_surface', 'full']);
       expect(setFull.code, setFull.stderr).toBe(0);
       const servedFull = await probeServe([]);
       expect(servedFull.tools.length).toBeGreaterThan(150);
-      expect(servedFull.stderr).toContain('[gbrain serve] surface=full (source: config)');
-      expect(servedFull.stderr).not.toContain('[gbrain serve] WARNING:');
+      expect(servedFull.stderr).toContain('[tenxbrain serve] surface=full (source: config)');
+      expect(servedFull.stderr).not.toContain('[tenxbrain serve] WARNING:');
 
       const unset = await runCfg(['unset', 'mcp_surface']);
       expect(unset.code, unset.stderr).toBe(0);

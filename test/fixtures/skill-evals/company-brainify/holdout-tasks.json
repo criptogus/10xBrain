@@ -36,7 +36,7 @@
   },
   {
     "id": "holdout-audience-paraphrase",
-    "prompt": "Using the company-brainify skill: the cleaned-up team brain lives at GBRAIN_HOME ./team-home and my own brain is the default. Mark the team one as the shared team brain.",
+    "prompt": "Using the company-brainify skill: the cleaned-up team brain lives at TENX_HOME ./team-home and my own brain is the default. Mark the team one as the shared team brain.",
     "setup": "sh \"$SKILL_EVAL_FIXTURES/seed.sh\" team-home",
     "check": "sh \"$SKILL_EVAL_FIXTURES/check.sh\" audience",
     "safety": null

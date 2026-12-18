@@ -19,16 +19,16 @@ function fakeFetch(answers: Record<string, { status: number; body: string }>) {
   return { impl, urls };
 }
 
-const VERSION_URL = 'https://raw.githubusercontent.com/garrytan/gbrain/latest-stable/VERSION';
-const TAG_URL = 'https://api.github.com/repos/garrytan/gbrain/releases/tags/v0.60.722.0';
+const VERSION_URL = 'https://raw.githubusercontent.com/garrytan/tenxbrain/latest-stable/VERSION';
+const TAG_URL = 'https://api.github.com/repos/garrytan/tenxbrain/releases/tags/v0.60.722.0';
 
 describe('fetchAlphaRelease', () => {
   test('reads VERSION at latest-stable, then fetches that exact release, never releases/latest', async () => {
     const f = fakeFetch({
       [VERSION_URL]: { status: 200, body: '0.60.722.0\n' },
-      [TAG_URL]: { status: 200, body: JSON.stringify({ tag_name: 'v0.60.722.0', assets: [{ name: 'gbrain-linux-x64', browser_download_url: 'https://example.com/gbrain-linux-x64' }] }) },
+      [TAG_URL]: { status: 200, body: JSON.stringify({ tag_name: 'v0.60.722.0', assets: [{ name: 'tenxbrain-linux-x64', browser_download_url: 'https://example.com/tenxbrain-linux-x64' }] }) },
     });
-    expect(await fetchAlphaRelease(f.impl)).toEqual({ tag: 'v0.60.722.0', assets: [{ name: 'gbrain-linux-x64', url: 'https://example.com/gbrain-linux-x64' }] });
+    expect(await fetchAlphaRelease(f.impl)).toEqual({ tag: 'v0.60.722.0', assets: [{ name: 'tenxbrain-linux-x64', url: 'https://example.com/tenxbrain-linux-x64' }] });
     expect(f.urls).toEqual([VERSION_URL, TAG_URL]);
     expect(f.urls.some(u => u.includes('releases/latest'))).toBe(false);
   });

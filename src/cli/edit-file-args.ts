@@ -1,9 +1,9 @@
 /**
  * CLI-local file & stdin JSON decoding and pre-RPC target validation for
- * `gbrain edit` (`edit_page`).
+ * `tenxbrain edit` (`edit_page`).
  *
  * `--edits-file <path>` and `--section-file <path>` accept `-` for stdin or
- * a file path resolved against `GBRAIN_CALLER_CWD ?? process.cwd()` via the
+ * a file path resolved against `TENX_CALLER_CWD ?? process.cwd()` via the
  * shared `resolveCallerPath` helper. Both are explicitly JSON-decoded and
  * validated before any remote MCP call or local engine connection so
  * `edits`/`section` XOR and malformed JSON fail fast without relying on raw
@@ -34,7 +34,7 @@ function decodeUtf8Strict(flag: '--edits-file' | '--section-file', label: string
 
 async function readJsonPayload(flag: '--edits-file' | '--section-file', rawPath: string): Promise<string> {
   if (rawPath === '-') {
-    const example = `cat payload.json | gbrain edit <slug> --expected-revision <rev> ${flag} -`;
+    const example = `cat payload.json | tenxbrain edit <slug> --expected-revision <rev> ${flag} -`;
     const res = await readStdinPayload(example, { maxBytes: PAGE_MAX_BYTES });
     if (!res.ok) {
       if (res.reason === 'error' && /exceeds|maxBytes|ceiling/i.test(res.message)) {

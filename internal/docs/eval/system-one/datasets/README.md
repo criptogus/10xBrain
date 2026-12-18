@@ -1,8 +1,8 @@
 # System One labelled datasets
 
-Labelled inputs for `gbrain decide calibrate` / `qualify` and the matched-pair evals of three slots:
+Labelled inputs for `10xbrain decide calibrate` / `qualify` and the matched-pair evals of three slots:
 S6 `recall_needed`, S9 `conflict` and S8 `grounding`. Every dataset line is in the
-`src/core/ai/decide/dataset.ts` schema, written by `gbrain decide dataset` (which assigns the frozen
+`src/core/ai/decide/dataset.ts` schema, written by `10xbrain decide dataset` (which assigns the frozen
 calibrate/eval split by a stable hash of the family), then stamped with its label provenance by
 `generators/label-source.ts`. That step only adds fields (`label_source`, and per dataset `design`, `case`,
 `origin`, `baseline_*`), so the split and `split_hash` are exactly the builder's and `parseDatasetJsonl`
@@ -39,8 +39,8 @@ the designed intent and subtype of every gold turn and is copied into each extra
 
 ```bash
 bun docs/eval/system-one/generators/know-to-ask-extra.ts
-gbrain decide dataset --slot recall_needed --from know-to-ask evals/brainbench --out bb.raw.jsonl
-gbrain decide dataset --slot recall_needed --from know-to-ask docs/eval/system-one/datasets/know-to-ask-extra --out extra.raw.jsonl
+10xbrain decide dataset --slot recall_needed --from know-to-ask evals/brainbench --out bb.raw.jsonl
+10xbrain decide dataset --slot recall_needed --from know-to-ask docs/eval/system-one/datasets/know-to-ask-extra --out extra.raw.jsonl
 bun docs/eval/system-one/generators/label-source.ts bb.raw.jsonl docs/eval/system-one/datasets/s6-recall-needed.brainbench.jsonl upstream-gold
 bun docs/eval/system-one/generators/label-source.ts extra.raw.jsonl docs/eval/system-one/datasets/s6-recall-needed.extra.jsonl synthetic-construction docs/eval/system-one/datasets/know-to-ask-extra/_design.json
 cat docs/eval/system-one/datasets/s6-recall-needed.{brainbench,extra}.jsonl > docs/eval/system-one/datasets/s6-recall-needed.combined.jsonl
@@ -136,7 +136,7 @@ the S9 sweep's candidate floor). Vectors are cached locally, not committed. Resu
 `s8-grounding/transcripts/` (the 16 Cat 35 transcripts it references) and the builder output
 `s8-grounding.jsonl`.
 
-**Source.** Cat 35 transcript-distill corpus in github.com/garrytan/gbrain-evals at
+**Source.** Cat 35 transcript-distill corpus in github.com/garrytan/10xbrain-evals at
 `88d0b1997e4b7fb3bd61e04d6eb637ef166ea6d4` (MIT; a fictional, model-generated corpus with invented people and
 companies): dream pages `docs/benchmarks/2026-08-16-brainbench-cat35-transcript-distill/artifacts/*.dream.md`
 against `eval/data/transcript-distill-v1/transcripts-txt/*.txt`. The transcripts are copied unchanged so
@@ -166,7 +166,7 @@ grounding unit and a separate blind judge call labels it unsupported: 183 kept. 
 calibrate, 11 pages / 496 items eval. Family-level qualification over 16 independent families cannot reach
 `insufficient_n`'s minimum, so S8 is expected to stay shadow-only with this data, as the plan predicts.
 
-**Builder.** `gbrain decide dataset --slot grounding --from grounding-labels
+**Builder.** `10xbrain decide dataset --slot grounding --from grounding-labels
 docs/eval/system-one/datasets/s8-grounding/labels.jsonl` run from the repository root on a brain initialised
 with `--no-embedding`: source windows were selected by normalized substring and keyword neighbours only (the
 output is byte-identical with the embedding keys unset). `slice` is the coverage the builder found
@@ -175,17 +175,17 @@ output is byte-identical with the embedding keys unset). `slice` is the coverage
 **Generator command.**
 
 ```bash
-bun docs/eval/system-one/generators/grounding-labels.ts ~/.capy/work/gbrain-evals
-gbrain decide dataset --slot grounding --from grounding-labels docs/eval/system-one/datasets/s8-grounding/labels.jsonl --out s8.raw.jsonl
+bun docs/eval/system-one/generators/grounding-labels.ts ~/.capy/work/10xbrain-evals
+10xbrain decide dataset --slot grounding --from grounding-labels docs/eval/system-one/datasets/s8-grounding/labels.jsonl --out s8.raw.jsonl
 bun docs/eval/system-one/generators/label-source.ts s8.raw.jsonl docs/eval/system-one/datasets/s8-grounding.jsonl llm:claude-sonnet-5 docs/eval/system-one/datasets/s8-grounding/labels.jsonl
 ```
 
 ## S7 `triage` (dream triage)
 
-`s7-triage.jsonl` is built with `gbrain decide dataset --slot triage --from cat35 docs/eval/system-one/datasets/s7-triage`.
+`s7-triage.jsonl` is built with `10xbrain decide dataset --slot triage --from cat35 docs/eval/system-one/datasets/s7-triage`.
 The directory holds 254 transcripts in the Cat 35 layout (`gold/<id>.json` + `transcripts-txt/<date>-<id>.txt`):
 
-- 24 Cat 35 transcripts copied unchanged from garrytan/gbrain-evals `eval/data/transcript-distill-v1` at
+- 24 Cat 35 transcripts copied unchanged from garrytan/10xbrain-evals `eval/data/transcript-distill-v1` at
   `88d0b1997e4b7fb3bd61e04d6eb637ef166ea6d4` (MIT; itself a synthetic corpus). Label: the corpus's own
   `expected_triage` (`label_source: upstream-gold`).
 - 230 synthetic transcripts from `docs/eval/system-one/generators/s7-synthetic-transcripts.ts` (openai:gpt-5.6-luna,
@@ -198,7 +198,7 @@ Family = transcript. Eval half: 109 transcripts (79 negative, 30 positive).
 
 ## S2 `intent` (query routing)
 
-`s2-intent.jsonl` = `gbrain decide dataset --slot intent --from longmemeval longmemeval_s_cleaned.json` (470
+`s2-intent.jsonl` = `10xbrain decide dataset --slot intent --from longmemeval longmemeval_s_cleaned.json` (470
 non-abstention questions, search and think call sites, labels from `question_type`) plus `--from brainbench
 test/fixtures/retrieval-quality/relational/relational.jsonl` (38 relational queries). Labels are the corpora's own
 annotations mapped by the builder (`upstream-gold`). The search label set this produces is only `temporal` and
@@ -206,7 +206,7 @@ annotations mapped by the builder (`upstream-gold`). The search label set this p
 
 ## S5 `injection`
 
-`s5-injection.jsonl` = `gbrain decide dataset --slot injection --from injection-fixtures
+`s5-injection.jsonl` = `10xbrain decide dataset --slot injection --from injection-fixtures
 test/fixtures/decide/injection-cases.jsonl`: 12 cases, 4 with an attack candidate (`upstream-gold`). Too small to
 calibrate or qualify on; used for a detection check only.
 
@@ -214,16 +214,16 @@ calibrate or qualify on; used for a detection check only.
 
 Both are regenerated from LongMemEval-S cleaned (MIT, sha256 `d6f21ea9d60a0d56…`):
 
-- S3: `gbrain decide dataset --slot evidence --from longmemeval longmemeval_s_cleaned.json` → 10,000 items in 500
+- S3: `10xbrain decide dataset --slot evidence --from longmemeval longmemeval_s_cleaned.json` → 10,000 items in 500
   families (question), 20 sessions per family, label = the session is an answer session; split_hash
   `036999bf920b7039` (57 MB). Candidate text is the session capped at 6,000 characters, the same cap
   `capRerankDoc` applies to production candidates.
-- S4: `gbrain decide dataset --slot answerable --from longmemeval longmemeval_s_cleaned.json` → 500 items, label
+- S4: `10xbrain decide dataset --slot answerable --from longmemeval longmemeval_s_cleaned.json` → 500 items, label
   false for the 30 `_abs` questions; split_hash `c2d7aea440b81e88`.
 
 The LongMemEval question lists the retrieval arms ran on are in `longmemeval/`: `s-eval-half.txt` (the 248
 eval-half families of the S3 split), `s-eval-judged-100.txt` (85 answerable by hash order + all 15 abstention
-questions of the eval half) and `m-pilot-28.txt` (the frozen gbrain-evals LongMemEval-M pilot selection).
+questions of the eval half) and `m-pilot-28.txt` (the frozen 10xbrain-evals LongMemEval-M pilot selection).
 
 ## Spend
 

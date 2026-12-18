@@ -18,9 +18,9 @@
  *     link is asserted separately, so "job absent" can't be true for the
  *     wrong reason.
  *
- * Label safety: every spawn sets GBRAIN_AUTOPILOT_LABEL to a unique test
+ * Label safety: every spawn sets TENX_AUTOPILOT_LABEL to a unique test
  * label, so this can never collide with — or tear down — a real
- * com.gbrain.autopilot install on the machine running the tests. Cleanup is
+ * com.tenxbrain.autopilot install on the machine running the tests. Cleanup is
  * OWN-LABEL ONLY: a prefix sweep would boot out a concurrent Conductor
  * workspace's live test run on the same Mac.
  *
@@ -30,7 +30,7 @@
  * shell or stalls can eat the wrapper. The marker path and label are baked as
  * absolute strings at install time so they cannot be misrouted; if the poll
  * times out, the failure dump names this vector. Escape hatch:
- * GBRAIN_TEST_SKIP_LAUNCHD=1.
+ * TENX_TEST_SKIP_LAUNCHD=1.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, chmodSync } from 'fs';
@@ -42,23 +42,23 @@ import { autopilotLaunchdLabel } from '../src/core/autopilot-paths.ts';
 
 const REPO = resolve(import.meta.dir, '..');
 const CLI = join(REPO, 'src', 'cli.ts');
-const SKIP_SUBPROCESS = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP_SUBPROCESS = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 
 // ── label seam unit tests (serial file on purpose: env mutation would
 //    interleave with other autopilot tests in the parallel lane) ─────────────
 
 describe('autopilotLaunchdLabel', () => {
   test('default label, env unset', async () => {
-    await withEnv({ GBRAIN_AUTOPILOT_LABEL: undefined }, async () => {
-      expect(autopilotLaunchdLabel()).toBe('com.gbrain.autopilot');
+    await withEnv({ TENX_AUTOPILOT_LABEL: undefined }, async () => {
+      expect(autopilotLaunchdLabel()).toBe('com.tenxbrain.autopilot');
     });
   });
 
   test('override lands in the generated guard bootout line', async () => {
-    await withEnv({ GBRAIN_AUTOPILOT_LABEL: 'com.gbrain.autopilot.test.override' }, async () => {
+    await withEnv({ TENX_AUTOPILOT_LABEL: 'com.tenxbrain.autopilot.test.override' }, async () => {
       const { generateSelfDisableGuard } = await import('../src/commands/autopilot.ts');
       const guard = generateSelfDisableGuard('/data/brain', 'macos');
-      expect(guard).toContain('gui/$(id -u)/com.gbrain.autopilot.test.override');
+      expect(guard).toContain('gui/$(id -u)/com.tenxbrain.autopilot.test.override');
     });
   });
 
@@ -66,8 +66,8 @@ describe('autopilotLaunchdLabel', () => {
     // The label reaches a plist FILENAME and a double-quoted shell line;
     // escapeXml protects only the XML site.
     for (const evil of ['a/b', 'a b', 'a"b', "a'b", 'a$b', 'a`b', 'a..b', '']) {
-      await withEnv({ GBRAIN_AUTOPILOT_LABEL: evil }, async () => {
-        expect(() => autopilotLaunchdLabel()).toThrow(/invalid GBRAIN_AUTOPILOT_LABEL/);
+      await withEnv({ TENX_AUTOPILOT_LABEL: evil }, async () => {
+        expect(() => autopilotLaunchdLabel()).toThrow(/invalid TENX_AUTOPILOT_LABEL/);
       });
     }
   });
@@ -109,12 +109,12 @@ function basePath(tmpbin: string): string {
 
 /** Write the keyless PGLite config by hand (fast path; skips init's provider dance). */
 function seedBrain(home: string, env: Record<string, string>): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   writeFileSync(
-    join(home, '.gbrain', 'config.json'),
+    join(home, '.tenxbrain', 'config.json'),
     JSON.stringify({
       engine: 'pglite',
-      database_path: join(home, '.gbrain', 'brain.pglite'),
+      database_path: join(home, '.tenxbrain', 'brain.pglite'),
       embedding_disabled: true,
     }) + '\n',
   );
@@ -127,7 +127,7 @@ function seedBrain(home: string, env: Record<string, string>): void {
 // ── Describe A: shimmed lifecycle (all platforms) ───────────────────────────
 
 describe.skipIf(SKIP_SUBPROCESS)('autopilot launchd lifecycle — shimmed (all platforms)', () => {
-  const label = `com.gbrain.autopilot.test.${process.pid}`;
+  const label = `com.tenxbrain.autopilot.test.${process.pid}`;
   let home = '';
   let tmpbin = '';
   let repoDir = '';
@@ -136,8 +136,8 @@ describe.skipIf(SKIP_SUBPROCESS)('autopilot launchd lifecycle — shimmed (all p
   let env: Record<string, string>;
 
   const plist = () => join(home, 'Library', 'LaunchAgents', `${label}.plist`);
-  const wrapper = () => join(home, '.gbrain', 'autopilot-run.sh');
-  const marker = () => join(home, '.gbrain', 'autopilot-disabled');
+  const wrapper = () => join(home, '.tenxbrain', 'autopilot-run.sh');
+  const marker = () => join(home, '.tenxbrain', 'autopilot-disabled');
   const recorded = () => (existsSync(recordFile) ? readFileSync(recordFile, 'utf8') : '');
 
   beforeAll(() => {
@@ -151,20 +151,20 @@ describe.skipIf(SKIP_SUBPROCESS)('autopilot launchd lifecycle — shimmed (all p
     // launchctl argv recorder — exit 0 so install's execSync succeeds.
     writeFileSync(join(tmpbin, 'launchctl'), `#!/bin/sh\necho "launchctl $*" >> '${recordFile}'\nexit 0\n`, { mode: 0o755 });
     // crontab no-op — detectInstalledTarget falls through to the REAL
-    // `crontab -l` on non-darwin; a dev's real gbrain cron entry would flip
+    // `crontab -l` on non-darwin; a dev's real tenxbrain cron entry would flip
     // the verdict to linux-cron.
     writeFileSync(join(tmpbin, 'crontab'), `#!/bin/sh\nexit 0\n`, { mode: 0o755 });
-    // gbrain breadcrumb — `which gbrain` at install time bakes THIS into the
+    // tenxbrain breadcrumb — `which tenxbrain` at install time bakes THIS into the
     // wrapper's exec line. Records context, exits 0. NOTE: asserts "a process
-    // execed gbrain from PATH", not "the daemon started" — assert on context.
-    writeFileSync(join(tmpbin, 'gbrain'), `#!/bin/sh\necho "gbrain $*" >> '${breadcrumbFile}'\nexit 0\n`, { mode: 0o755 });
-    for (const f of ['launchctl', 'crontab', 'gbrain']) chmodSync(join(tmpbin, f), 0o755);
+    // execed tenxbrain from PATH", not "the daemon started" — assert on context.
+    writeFileSync(join(tmpbin, 'tenxbrain'), `#!/bin/sh\necho "tenxbrain $*" >> '${breadcrumbFile}'\nexit 0\n`, { mode: 0o755 });
+    for (const f of ['launchctl', 'crontab', 'tenxbrain']) chmodSync(join(tmpbin, f), 0o755);
 
     env = {
       PATH: basePath(tmpbin),
       HOME: home,
-      GBRAIN_HOME: home,
-      GBRAIN_AUTOPILOT_LABEL: label,
+      TENX_HOME: home,
+      TENX_AUTOPILOT_LABEL: label,
       TMPDIR: tmpdir(),
     };
     seedBrain(home, env);
@@ -278,20 +278,20 @@ describe.skipIf(SKIP_SUBPROCESS)('autopilot launchd lifecycle — shimmed (all p
 
 function canUseLaunchd(): boolean {
   if (process.platform !== 'darwin') return false;
-  if (process.env.GBRAIN_TEST_SKIP_LAUNCHD === '1') return false;
+  if (process.env.TENX_TEST_SKIP_LAUNCHD === '1') return false;
   if (typeof process.getuid !== 'function') return false;
   const probe = spawnSync('launchctl', ['print', `gui/${process.getuid()}`], { encoding: 'utf8', timeout: 10_000 });
   return probe.status === 0;
 }
 
 const LAUNCHD_OK = canUseLaunchd();
-if (!LAUNCHD_OK && process.env.GBRAIN_TEST_REQUIRE_LAUNCHD === '1') {
-  throw new Error('[autopilot-launchd-lifecycle] GBRAIN_TEST_REQUIRE_LAUNCHD=1 but the launchd GUI domain is unavailable');
+if (!LAUNCHD_OK && process.env.TENX_TEST_REQUIRE_LAUNCHD === '1') {
+  throw new Error('[autopilot-launchd-lifecycle] TENX_TEST_REQUIRE_LAUNCHD=1 but the launchd GUI domain is unavailable');
 }
 
 describe.skipIf(SKIP_SUBPROCESS || !LAUNCHD_OK)('autopilot launchd lifecycle — REAL launchd (darwin)', () => {
   const uid = typeof process.getuid === 'function' ? process.getuid() : 0;
-  const label = `com.gbrain.autopilot.e2e.${process.pid}.${Date.now()}`;
+  const label = `com.tenxbrain.autopilot.e2e.${process.pid}.${Date.now()}`;
   let home = '';
   let tmpbin = '';
   let repoDir = '';
@@ -299,7 +299,7 @@ describe.skipIf(SKIP_SUBPROCESS || !LAUNCHD_OK)('autopilot launchd lifecycle —
   let env: Record<string, string>;
 
   const plist = () => join(home, 'Library', 'LaunchAgents', `${label}.plist`);
-  const marker = () => join(home, '.gbrain', 'autopilot-disabled');
+  const marker = () => join(home, '.tenxbrain', 'autopilot-disabled');
   const printJob = () => spawnSync('launchctl', ['print', `gui/${uid}/${label}`], { encoding: 'utf8', timeout: 10_000 });
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -310,16 +310,16 @@ describe.skipIf(SKIP_SUBPROCESS || !LAUNCHD_OK)('autopilot launchd lifecycle —
     mkdirSync(repoDir, { recursive: true });
     breadcrumbFile = join(tmpbin, 'execed.log');
 
-    // gbrain breadcrumb only — NO launchctl shim here: install must reach the
+    // tenxbrain breadcrumb only — NO launchctl shim here: install must reach the
     // real launchd. Breadcrumb path baked ABSOLUTE: launchd will not pass our
     // test env to the wrapper it spawns.
-    writeFileSync(join(tmpbin, 'gbrain'), `#!/bin/sh\necho "gbrain $*" >> '${breadcrumbFile}'\nexit 0\n`, { mode: 0o755 });
+    writeFileSync(join(tmpbin, 'tenxbrain'), `#!/bin/sh\necho "tenxbrain $*" >> '${breadcrumbFile}'\nexit 0\n`, { mode: 0o755 });
 
     env = {
       PATH: basePath(tmpbin),
       HOME: home,
-      GBRAIN_HOME: home,
-      GBRAIN_AUTOPILOT_LABEL: label,
+      TENX_HOME: home,
+      TENX_AUTOPILOT_LABEL: label,
       TMPDIR: tmpdir(),
     };
     seedBrain(home, env);
@@ -357,7 +357,7 @@ describe.skipIf(SKIP_SUBPROCESS || !LAUNCHD_OK)('autopilot launchd lifecycle —
       throw new Error(
         `wrapper never ran under launchd within 30s.\n`
         + `Likely: a dotfile in the REAL user zshenv/zshrc exec'd another shell or stalled `
-        + `(launchd runs the wrapper with your real HOME). Escape hatch: GBRAIN_TEST_SKIP_LAUNCHD=1.\n`
+        + `(launchd runs the wrapper with your real HOME). Escape hatch: TENX_TEST_SKIP_LAUNCHD=1.\n`
         + `launchctl print (exit ${p.status}):\n${(p.stdout || p.stderr).slice(0, 1500)}`,
       );
     }
@@ -371,7 +371,7 @@ describe.skipIf(SKIP_SUBPROCESS || !LAUNCHD_OK)('autopilot launchd lifecycle —
     // strikes so the NEXT respawned run crosses the threshold — this still
     // exercises the real counter read + threshold + bootout path while
     // keeping the poll inside one throttle window.
-    writeFileSync(join(home, '.gbrain', 'autopilot-disable-strikes'), '2\n');
+    writeFileSync(join(home, '.tenxbrain', 'autopilot-disable-strikes'), '2\n');
     // Best-effort accelerant only. Observed live: kickstart BLOCKS (not
     // errors) when the job is inside its ThrottleInterval window after the
     // shim's quick exits, so we must not assert its exit code or depend on
@@ -387,8 +387,8 @@ describe.skipIf(SKIP_SUBPROCESS || !LAUNCHD_OK)('autopilot launchd lifecycle —
     }
     if (!ok) {
       const p = printJob();
-      const log = join(home, '.gbrain', 'autopilot.log');
-      const err = join(home, '.gbrain', 'autopilot.err');
+      const log = join(home, '.tenxbrain', 'autopilot.log');
+      const err = join(home, '.tenxbrain', 'autopilot.err');
       throw new Error(
         `self-disable did not converge in 90s: marker=${existsSync(marker())} printExit=${p.status}\n`
         + `autopilot.log:\n${existsSync(log) ? readFileSync(log, 'utf8').slice(-1200) : '(absent)'}\n`

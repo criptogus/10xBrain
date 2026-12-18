@@ -1,11 +1,11 @@
 /**
  * #8104 item 3: the operator output of the private-pages grant axis (GBRA-156). Authoring gate:
- * (1) protects `gbrain auth list --json` (its exact field set: no token_hash, a status and a private_pages field per token),
+ * (1) protects `tenxbrain auth list --json` (its exact field set: no token_hash, a status and a private_pages field per token),
  * the "Private pages" column of `auth list`, `auth clients` (text and JSON) and `auth rescope` (token and client), the
  * `renderPrivatePages` labels, and the top rung of the `listClientRows` fallback ladder (a brain without the column
  * reads as none); (2) fails when token_hash or another raw column reaches the JSON, a granted principal prints as none,
  * or a brain without the column errors instead of listing; (3) existing coverage pinned none of this output;
- * (4) seam: the real CLI handlers against a PGLite brain under a sandboxed GBRAIN_HOME (console.log captured).
+ * (4) seam: the real CLI handlers against a PGLite brain under a sandboxed TENX_HOME (console.log captured).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,9 +28,9 @@ async function withBrain<T>(run: (engine: BrainEngine) => Promise<T>): Promise<T
   try { return await run(engine); } finally { await engine.disconnect(); }
 }
 
-const env = () => ({ GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined });
+const env = () => ({ TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined });
 
-/** Runs one `gbrain auth` command and returns what it printed to stdout. */
+/** Runs one `tenxbrain auth` command and returns what it printed to stdout. */
 async function auth(args: string[]): Promise<string> {
   const lines: string[] = [];
   const original = console.log;
@@ -43,8 +43,8 @@ beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'gb-auth-private-pages-'));
   home = join(root, 'home');
   db = join(root, 'db');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
   await withBrain(async engine => {
     await engine.initSchema();
     const granted = await mintLegacyToken(engine, { name: 'alice-example', scopes: ['read'], takesHolders: ['world'], sourceGrant: ['default'] });

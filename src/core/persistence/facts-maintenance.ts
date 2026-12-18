@@ -1,6 +1,6 @@
 import { isConnectorSourceKind } from './connector-identity.ts';
 import type { BrainEngine, NewFact } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { FactsBackstopCtx } from '../facts/backstop.ts';
 import { factEventTime } from '../facts/event-time.ts';
 import { ENTITY_HINTS_CAP, type ExtractedFact, type FactEmbeddingSignature } from '../facts/extract.ts';
@@ -71,7 +71,7 @@ export interface ManagedFactsRefusalAttribution {
   reason: string | null;
   destinations: ManagedFactsDestinationRefusal[];
 }
-const FACTS_REFUSAL_ATTRIBUTION = Symbol.for('gbrain.factsRefusalAttribution');
+const FACTS_REFUSAL_ATTRIBUTION = Symbol.for('tenxbrain.factsRefusalAttribution');
 export interface ManagedFactOrigin { slug: string; pageId: number; revision: string; }
 export type FrozenExtractedFact = Omit<NewFact, 'embedding' | 'valid_from' | 'valid_until' | 'expired_at'> & {
   embedding: number[] | null; valid_from: string | null; valid_until: string | null;
@@ -112,7 +112,7 @@ export interface ManagedFactIntent extends Record<string, unknown> {
 }
 export interface ManagedFactsPart { index: number; of: number; deferred_facts: number; follow_up: string[] }
 export interface ManagedFactsSession {
-  authority: WriteAuthority; binding: WorktreeBinding | null; config: GBrainConfig;
+  authority: WriteAuthority; binding: WorktreeBinding | null; config: TenxBrainConfig;
   batchKey: string; inputDigest: string; origin: ManagedFactOrigin | null; originalRequestId: string | null;
   completionRequestId: string;
   embedding?: FactEmbeddingSignature | null;
@@ -155,13 +155,13 @@ export const MAX_FILE_REFUSAL_RETRIES = 3;
 export const MANAGED_FACTS_PUBLICATION_MAX = 50;
 
 const receiptFix = (requestId: string): Action => readFix('Reads the fact request\'s durable receipt: its operation, state and outcome, read-only.',
-  { argv: ['gbrain', 'write-request', '--', requestId], mcp: { tool: 'get_write_request', arguments: { request_id: requestId } } });
+  { argv: ['tenxbrain', 'write-request', '--', requestId], mcp: { tool: 'get_write_request', arguments: { request_id: requestId } } });
 const pageFix = (sourceId: string, slug: string): Action => readFix(`Shows page ${slug} in source ${sourceId} as it is now, with its revision.`,
-  { argv: ['gbrain', 'get', '--source', sourceId, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId } } });
+  { argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId } } });
 const ownerStatusFix = (sourceId: string): Action => readFix(`Shows source ${sourceId}'s canonical owner, its state and any write in flight, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 const embeddingsFix = (): Action => readFix('Reports the brain\'s embedding model, dimensions and vector columns, read-only.',
-  { argv: ['gbrain', 'doctor', '--only', 'embeddings', '--json'] });
+  { argv: ['tenxbrain', 'doctor', '--only', 'embeddings', '--json'] });
 
 function managedFactRequestId(batchKey: string, slug: string, part = 1): string {
   const hex = digest(part === 1 ? [batchKey, slug] : [batchKey, slug, part]);
@@ -189,15 +189,15 @@ async function validateManagedFactsCompletion(engine: BrainEngine, session: Mana
     { fix: receiptFix(prior.request_id) });
 }
 
-export async function resolveManagedFactsEmbedding(engine: BrainEngine, config: GBrainConfig,
+export async function resolveManagedFactsEmbedding(engine: BrainEngine, config: TenxBrainConfig,
   lock = false): Promise<FactEmbeddingSignature | null> {
   const rows = await engine.executeRaw<{ key: string; value: string }>(`SELECT key,value FROM config
     WHERE key IN ('embedding_model','embedding_dimensions','embedding_disabled') ORDER BY key${lock ? ' FOR SHARE' : ''}`);
   const values = Object.fromEntries(rows.map(row => [row.key, row.value]));
   if (values.embedding_disabled !== undefined && values.embedding_disabled !== 'true' && values.embedding_disabled !== 'false') {
     throw opError('embedding_configuration', 'Selected brain embedding_disabled must be true or false.',
-      'The brain\'s embedding_disabled setting is neither true nor false, so fact extraction stopped before admission. Read it, then have the user set it to true or false with gbrain config set embedding_disabled.',
-      { fix: readFix('Shows the stored embedding_disabled value and the plane it comes from, read-only.', { argv: ['gbrain', 'config', 'get', 'embedding_disabled'] }) });
+      'The brain\'s embedding_disabled setting is neither true nor false, so fact extraction stopped before admission. Read it, then have the user set it to true or false with tenxbrain config set embedding_disabled.',
+      { fix: readFix('Shows the stored embedding_disabled value and the plane it comes from, read-only.', { argv: ['tenxbrain', 'config', 'get', 'embedding_disabled'] }) });
   }
   if (config.embedding_disabled || values.embedding_disabled === 'true') return null;
   const model = values.embedding_model;
@@ -209,9 +209,9 @@ export async function resolveManagedFactsEmbedding(engine: BrainEngine, config: 
     const gateway = signature ? signature.slice(0, signature.lastIndexOf(':')) : null;
     const target = gateway?.endsWith(`:${model}`) ? gateway : null;
     throw opError('embedding_configuration', 'The selected brain records its embedding model without a provider, so facts cannot be embedded.',
-      `The brain's embedding_model row is ${JSON.stringify(model)} with no provider prefix (a row from an older install), so fact extraction stopped before admission; gbrain config set cannot change it. `
-      + `Preview the supported rewrite with gbrain migrate embeddings --to ${target ?? `<provider>:${model}`} --dry-run and show the user its cost: it re-embeds active facts, so applying it needs the user's paid authorization.`,
-      { fix: target ? readFix(`Previews rewriting the brain's embedding identity to ${target}, read-only.`, { argv: ['gbrain', 'migrate', 'embeddings', '--to', target, '--dry-run'] }) : embeddingsFix() });
+      `The brain's embedding_model row is ${JSON.stringify(model)} with no provider prefix (a row from an older install), so fact extraction stopped before admission; tenxbrain config set cannot change it. `
+      + `Preview the supported rewrite with tenxbrain migrate embeddings --to ${target ?? `<provider>:${model}`} --dry-run and show the user its cost: it re-embeds active facts, so applying it needs the user's paid authorization.`,
+      { fix: target ? readFix(`Previews rewriting the brain's embedding identity to ${target}, read-only.`, { argv: ['tenxbrain', 'migrate', 'embeddings', '--to', target, '--dry-run'] }) : embeddingsFix() });
   }
   if (!/^[^\s:]+:[^\s]+$/.test(model) || !dimensions || !Number.isSafeInteger(dimensions)) {
     throw opError('embedding_configuration', 'The selected brain has no verifiable facts embedding model and dimensions.',
@@ -227,7 +227,7 @@ export async function resolveManagedFactsEmbedding(engine: BrainEngine, config: 
   return { model, dimensions };
 }
 
-export async function assertManagedFactsEmbedding(engine: BrainEngine, config: GBrainConfig,
+export async function assertManagedFactsEmbedding(engine: BrainEngine, config: TenxBrainConfig,
   expected: FactEmbeddingSignature | null | undefined, lock = false): Promise<void> {
   const current = await resolveManagedFactsEmbedding(engine, config, lock);
   if (!expected || !current || expected.model !== current.model || expected.dimensions !== current.dimensions) {
@@ -246,7 +246,7 @@ export async function prepareManagedFactsSession(ctx: FactsBackstopCtx,
     "SELECT incarnation,archived,local_path,config->>'kind' AS kind FROM sources WHERE id=$1", [ctx.sourceId]);
   if (!source || source.archived) throw opError('source_changed', 'The fact extraction source is unavailable.',
     `Source ${ctx.sourceId} is missing or archived, so no facts were extracted. Extract into an active source, or restore ${ctx.sourceId} first (the user's decision).`,
-    { fix: readFix('Lists the registered sources with their archived state, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    { fix: readFix('Lists the registered sources with their archived state, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   let authority: WriteAuthority;
   let origin: ManagedFactOrigin | null = null;
   if (ctx.persistenceRequestId) {
@@ -265,7 +265,7 @@ export async function prepareManagedFactsSession(ctx: FactsBackstopCtx,
       const job = currentSubmissionAuthority();
       if (job && job.kind !== 'application' || ctx.remote !== false && !verified && job?.kind !== 'application') {
         throw opError('writer_coordinator_required', 'Managed facts require the original operation or durable job authority before extraction.',
-          `Fact extraction for source ${ctx.sourceId} ran outside an operation or durable job, so it has no authority to publish; nothing was extracted. Submit it as the extract_facts operation (an MCP tool call, or gbrain call extract_facts on the brain host).`);
+          `Fact extraction for source ${ctx.sourceId} ran outside an operation or durable job, so it has no authority to publish; nothing was extracted. Submit it as the extract_facts operation (an MCP tool call, or tenxbrain call extract_facts on the brain host).`);
       }
       operation = { engine, remote: verified?.remote ?? false, sourceId: ctx.sourceId, config: { engine: engine.kind } } as OperationContext;
     }
@@ -278,9 +278,9 @@ export async function prepareManagedFactsSession(ctx: FactsBackstopCtx,
     throw opError('permission_denied', 'Multi-entity fact extraction requires an unconfined source grant.',
       `This writer's grant on source ${ctx.sourceId} is limited to slug prefixes, a restricted namespace or a delegation, so it cannot write facts across entities; nothing was extracted. Save a single fact inside the grant with remember, or ask the brain host's operator for a source-wide grant.`,
       { fix: ctx.operationContext
-        ? hostFix(ctx.operationContext, opTransport(ctx.operationContext) === 'http' ? ['gbrain', 'auth', 'clients', '--json'] : ['gbrain', 'auth', 'local-writer', 'list', '--json'],
+        ? hostFix(ctx.operationContext, opTransport(ctx.operationContext) === 'http' ? ['tenxbrain', 'auth', 'clients', '--json'] : ['tenxbrain', 'auth', 'local-writer', 'list', '--json'],
           'Shows the connection\'s current grant so the operator can decide whether to widen it to the whole source.')
-        : readFix('Shows the CLI writer registrations and their grants, read-only.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] }) });
+        : readFix('Shows the CLI writer registrations and their grants, read-only.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] }) });
   }
   await authorizeWrite(engine, authority, 'extract_facts', input.pageSlug ?? 'memory/unattributed');
   for (const hint of ctx.entityHints?.slice(0, ENTITY_HINTS_CAP) ?? []) {
@@ -334,7 +334,7 @@ export async function prepareManagedFactsSession(ctx: FactsBackstopCtx,
   const batchKey = digest(['managed-facts-v1', authority.principal, source.incarnation, seed]);
   // With no caller config, admit under the config this process's consumer prepares with, so the embedding signature
   // checked at admission is the one checked at preparation (a keyless consumer never receives embedded facts).
-  const config = ctx.operationContext?.config ?? ctx.config ?? persistenceConsumerConfig(engine) ?? { engine: engine.kind } as GBrainConfig;
+  const config = ctx.operationContext?.config ?? ctx.config ?? persistenceConsumerConfig(engine) ?? { engine: engine.kind } as TenxBrainConfig;
   const session: ManagedFactsSession = { authority, binding: writeThrough ? binding : null, config,
     batchKey, inputDigest, origin, originalRequestId: ctx.persistenceRequestId ?? null,
     completionRequestId: ctx.requestId ? requireUuid(ctx.requestId) : managedFactRequestId(batchKey, '__managed_facts_complete__'),

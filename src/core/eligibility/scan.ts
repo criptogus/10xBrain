@@ -146,7 +146,7 @@ export async function runTrustScan(engine: BrainEngine, opts: TrustScanOptions =
     throw opError('recovery_required', `Claimed source(s) ${pending.map(r => r.id).join(', ')} have not finished their lift, so the scan would treat the owner's notes as unverified.`,
       'Run the fix (it finishes the claim the owner already confirmed), then run the scan again.', {
         fix: { argv: [...TRUST_CLAIM_RESUME_COMMAND], consent: [], actor: 'agent', requires_exclusive: false,
-          why: 'Finishes lifting the claimed sources\' legacy rows in resumable batches; nothing goes above "your notes".', verify: { argv: ['gbrain', 'doctor', '--only', 'trust_sources_unclaimed', '--json'] } },
+          why: 'Finishes lifting the claimed sources\' legacy rows in resumable batches; nothing goes above "your notes".', verify: { argv: ['tenxbrain', 'doctor', '--only', 'trust_sources_unclaimed', '--json'] } },
       });
   }
   const cursor = await currentCursor(engine);
@@ -186,7 +186,7 @@ export async function runTrustScan(engine: BrainEngine, opts: TrustScanOptions =
   }
   const complete = tables.every(t => t.done);
   if (complete) await saveCursor(engine, { ...cursor, completed_at: new Date().toISOString() });
-  return { detector_version: WRITE_GATE_DETECTOR_VERSION, tables, complete, ...(complete ? {} : { resume_command: 'gbrain trust scan' }) };
+  return { detector_version: WRITE_GATE_DETECTOR_VERSION, tables, complete, ...(complete ? {} : { resume_command: 'tenxbrain trust scan' }) };
 }
 
 export interface TrustScanState { detector_version: number; unscanned: Record<ScanTable, number>; total_unscanned: number; completed_at: string | null }

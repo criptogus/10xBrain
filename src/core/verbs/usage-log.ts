@@ -12,14 +12,14 @@
  * lock-free best-effort — a concurrent double-rotate can drop lines, which
  * is acceptable for stats.
  *
- * Path: ~/.gbrain/integrations/memory-verbs/usage.jsonl via gbrainPath, so
- * GBRAIN_HOME is honored and brain_id (the resolved gbrain home) is a true
+ * Path: ~/.tenxbrain/integrations/memory-verbs/usage.jsonl via tenxbrainPath, so
+ * TENX_HOME is honored and brain_id (the resolved tenxbrain home) is a true
  * per-brain disambiguator [c11/m1].
  */
 
 import { appendFile, mkdir, rename, stat, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 
 const ROTATE_BYTES = 10 * 1024 * 1024;
 
@@ -72,7 +72,7 @@ let _pathOverride: string | null = null;
 
 /**
  * Test-only seam: redirect the sidecar to a temp file without mutating
- * process.env.GBRAIN_HOME (the test-isolation lint forbids global env
+ * process.env.TENX_HOME (the test-isolation lint forbids global env
  * mutation). Pass null to restore. @internal exported for tests.
  */
 export function __setUsageLogPathForTests(path: string | null): void {
@@ -80,12 +80,12 @@ export function __setUsageLogPathForTests(path: string | null): void {
 }
 
 export function usageLogPath(): string {
-  return _pathOverride ?? gbrainPath('integrations', 'memory-verbs', 'usage.jsonl');
+  return _pathOverride ?? tenxbrainPath('integrations', 'memory-verbs', 'usage.jsonl');
 }
 
-/** The resolved gbrain home — the per-brain disambiguator for multi-brain stats. */
+/** The resolved tenxbrain home — the per-brain disambiguator for multi-brain stats. */
 export function brainId(): string {
-  return gbrainPath();
+  return tenxbrainPath();
 }
 
 /**
@@ -116,7 +116,7 @@ export function logVerbUsage(event: Omit<VerbUsageEvent, 'ts' | 'brain_id'>): vo
 }
 
 /**
- * Read events for `gbrain protocol stats` + the doctor check. Tolerates
+ * Read events for `tenxbrain protocol stats` + the doctor check. Tolerates
  * malformed lines (torn writes on non-POSIX appends) by skipping them.
  */
 export async function readVerbUsage(opts: { days?: number } = {}): Promise<VerbUsageEvent[]> {

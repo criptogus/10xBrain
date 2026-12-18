@@ -1,5 +1,5 @@
 /**
- * `gbrain trust claim-sources` (#5575, legacy content) and the asks around it.
+ * `tenxbrain trust claim-sources` (#5575, legacy content) and the asks around it.
  *
  * Protects: the owner claims a source only by typing its id on a terminal
  * (--yes never counts; without a terminal the command refuses with an
@@ -67,7 +67,7 @@ function tty(answer: string) {
   const output = new PassThrough();
   let prompt = '';
   output.on('data', chunk => { prompt += String(chunk); });
-  __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { GBRAIN_INTERACTIVE: '1' } }, input, output, timeoutMs: 2000 });
+  __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { TENX_INTERACTIVE: '1' } }, input, output, timeoutMs: 2000 });
   input.write(`${answer}\n`);
   return { prompt: () => prompt };
 }
@@ -185,8 +185,8 @@ describe('trust claim-sources', () => {
     const fix = render(claimSourcesFix());
     expect(fix.next).toBe('tell_user_to_run');
     expect(fix.consent).toEqual([]);
-    expect(fix.argv).toEqual(['gbrain', 'trust', 'claim-sources']);
-    expect(fix.user_message).toContain('gbrain trust claim-sources');
+    expect(fix.argv).toEqual(['tenxbrain', 'trust', 'claim-sources']);
+    expect(fix.user_message).toContain('tenxbrain trust claim-sources');
     expect(fix.user_message).toContain('your notes');
   });
 
@@ -246,7 +246,7 @@ describe('trust claim-sources', () => {
     await expect(runTrustBackfill(engine, { sources: [s.src], batchSize: 1, log: () => { if (++batches === 2) throw new Error('interrupted'); } })).rejects.toThrow('interrupted');
     const pending = await doctor(trustSourcesUnclaimedEntry);
     expect(pending.status).toBe('warn');
-    expect(render(pending.fix).argv).toEqual(['gbrain', 'trust', 'claim-sources', '--resume']);
+    expect(render(pending.fix).argv).toEqual(['tenxbrain', 'trust', 'claim-sources', '--resume']);
     await expect(runTrustScan(engine)).rejects.toMatchObject({ code: 'recovery_required' });
     const [still] = await engine.executeRaw<{ slug: string }>(`SELECT slug FROM pages WHERE source_id=$1 AND trust_tier='unknown' ORDER BY id LIMIT 1`, [s.src]);
     const [explained] = await explainTrust(engine, `p:${s.src}/${still!.slug}`);
@@ -276,8 +276,8 @@ describe('the asks around claiming', () => {
   test('doctor trust_sources_unclaimed: ok on a fresh brain, tell_user_to_run while unclaimed legacy rows exist', async () => {
     expect((await doctor(trustSourcesUnclaimedEntry, fresh)).status).toBe('ok');
     expect(await trustClaimUpgradeNotice(fresh)).toBeNull();
-    expect(await withTrustClaimAsk(fresh, { code: 'behavior_changes', kind: 'safety', why: 'w', fix: { argv: ['gbrain', 'doctor', '--only', 'behavior_changes', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'x' } }))
-      .toMatchObject({ fix: { argv: ['gbrain', 'doctor', '--only', 'behavior_changes', '--json'] } });
+    expect(await withTrustClaimAsk(fresh, { code: 'behavior_changes', kind: 'safety', why: 'w', fix: { argv: ['tenxbrain', 'doctor', '--only', 'behavior_changes', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'x' } }))
+      .toMatchObject({ fix: { argv: ['tenxbrain', 'doctor', '--only', 'behavior_changes', '--json'] } });
     const s = await seed();
     const check = await doctor(trustSourcesUnclaimedEntry);
     expect(check.status).toBe('warn');
@@ -286,7 +286,7 @@ describe('the asks around claiming', () => {
     const fix = render(check.fix);
     expect(fix.next).toBe('tell_user_to_run');
     expect(fix.consent).toEqual([]);
-    expect(fix.argv).toEqual(['gbrain', 'trust', 'claim-sources']);
+    expect(fix.argv).toEqual(['tenxbrain', 'trust', 'claim-sources']);
   });
 
   test('a row stored as unknown after the trust migrations is not legacy: no warning, and a claim never lifts it', async () => {
@@ -307,7 +307,7 @@ describe('the asks around claiming', () => {
     const fix = render(check.fix);
     expect(fix.next).toBe('tell_user_to_run');
     expect(fix.consent).toEqual([]);
-    expect(fix.argv).toEqual(['gbrain', 'trust', 'scan']);
+    expect(fix.argv).toEqual(['tenxbrain', 'trust', 'scan']);
     expect(fix.user_message).toContain('claim');
   });
 
@@ -327,11 +327,11 @@ describe('the asks around claiming', () => {
     await seed();
     const lines = (await trustClaimUpgradeNotice(engine))!.join('\n');
     expect(lines).toContain('[AGENT]');
-    expect(lines).toContain('next: tell_user_to_run: gbrain trust claim-sources');
+    expect(lines).toContain('next: tell_user_to_run: tenxbrain trust claim-sources');
     expect(lines).toContain('[SHOW USER]');
-    expect(lines).not.toContain('gbrain trust scan --');
-    const notice = await withTrustClaimAsk(engine, { code: 'behavior_changes', kind: 'safety', why: 'w', fix: { argv: ['gbrain', 'doctor', '--only', 'behavior_changes', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'x' } });
+    expect(lines).not.toContain('tenxbrain trust scan --');
+    const notice = await withTrustClaimAsk(engine, { code: 'behavior_changes', kind: 'safety', why: 'w', fix: { argv: ['tenxbrain', 'doctor', '--only', 'behavior_changes', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'x' } });
     expect(render(notice!.fix)).toMatchObject({ next: 'tell_user_to_run', consent: [] });
-    expect(notice!.user_message).toContain('gbrain trust claim-sources');
+    expect(notice!.user_message).toContain('tenxbrain trust claim-sources');
   });
 });

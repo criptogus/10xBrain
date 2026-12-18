@@ -95,7 +95,7 @@ export async function recordUnreliableTriage(
   const attempt = markerAttempt(opts.existing, opts.model, opts.triageVersion) + 1;
   let outcome = opts.keepExisting
     ? 'kept the existing verdict'
-    : `backoff attempt ${attempt}: not re-judged for ${triageBackoffMs(attempt) / HOUR_MS}h (gbrain dream retriage --force re-judges now)`;
+    : `backoff attempt ${attempt}: not re-judged for ${triageBackoffMs(attempt) / HOUR_MS}h (tenxbrain dream retriage --force re-judges now)`;
   if (!opts.keepExisting && !opts.aborted) {
     try {
       await engine.putDreamVerdict(t.filePath, t.contentHash, backoffMarker(kind, attempt, opts.model, opts.triageVersion));
@@ -113,11 +113,11 @@ export const TRIAGE_BACKOFF_WHY =
   'The judge returned a truncated, refused or unparseable verdict for this transcript, or one the database refused to store, so it is not judged again until its backoff ends (24h, doubling per repeat, at most 7 days); that keeps an input the model cannot score from being paid for every cycle.';
 
 export const TRIAGE_BACKOFF_FIX: Action = {
-  argv: ['gbrain', 'dream', 'retriage', '--force'],
+  argv: ['tenxbrain', 'dream', 'retriage', '--force'],
   consent: ['paid'],
   actor: 'agent',
   why: 'Re-judges every transcript now, ignoring cached verdicts and backoff markers; it pays for one judge call per file, so ask the user first (the preview lists the files without a judge call). A different models.dream.triage model also re-judges.',
-  preview_argv: ['gbrain', 'dream', 'retriage', '--dry-run', '--json'],
+  preview_argv: ['tenxbrain', 'dream', 'retriage', '--dry-run', '--json'],
   requires_exclusive: false,
 };
 

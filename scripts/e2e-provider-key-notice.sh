@@ -5,7 +5,7 @@
 # key-gated jobs; when a secret is empty, the key-gated tests self-skip and
 # the job still goes green. The test preload (test/helpers/provider-keys-preload.ts)
 # also strips both keys from every test process unless the step that ran the
-# tests set GBRAIN_TEST_KEEP_PROVIDER_KEYS=1 (scripts/run-e2e.sh sets it, and
+# tests set TENX_TEST_KEEP_PROVIDER_KEYS=1 (scripts/run-e2e.sh sets it, and
 # so does the keyed Tier 2 nightly step). The workflow passes this step
 # the value the test step had, so a run whose keys were stripped is never
 # reported as keyed. This step says what happened in the log (::warning::) and
@@ -29,13 +29,13 @@ if [ "${#missing[@]}" -gt 0 ]; then
   exit 0
 fi
 
-if [ "${GBRAIN_TEST_KEEP_PROVIDER_KEYS:-}" != "1" ]; then
-  echo "::warning::Key-gated E2E tests skipped: provider keys not passed (GBRAIN_TEST_KEEP_PROVIDER_KEYS unset). The secrets are set, but the test preload stripped them, so this job's green is keyless coverage only. A keyed run spends on the providers: set GBRAIN_TEST_KEEP_PROVIDER_KEYS=1 on the test step only with that spend approved."
+if [ "${TENX_TEST_KEEP_PROVIDER_KEYS:-}" != "1" ]; then
+  echo "::warning::Key-gated E2E tests skipped: provider keys not passed (TENX_TEST_KEEP_PROVIDER_KEYS unset). The secrets are set, but the test preload stripped them, so this job's green is keyless coverage only. A keyed run spends on the providers: set TENX_TEST_KEEP_PROVIDER_KEYS=1 on the test step only with that spend approved."
   {
     echo "## Key-gated E2E tests skipped: provider keys not passed"
-    echo "GBRAIN_TEST_KEEP_PROVIDER_KEYS was unset on the test step, so the test preload stripped OPENAI_API_KEY and ANTHROPIC_API_KEY. This job's green is keyless coverage only."
+    echo "TENX_TEST_KEEP_PROVIDER_KEYS was unset on the test step, so the test preload stripped OPENAI_API_KEY and ANTHROPIC_API_KEY. This job's green is keyless coverage only."
   } >> "$summary"
   exit 0
 fi
 
-echo "Provider keys passed to the tests (OPENAI_API_KEY, ANTHROPIC_API_KEY, GBRAIN_TEST_KEEP_PROVIDER_KEYS=1): key-gated E2E tests ran keyed."
+echo "Provider keys passed to the tests (OPENAI_API_KEY, ANTHROPIC_API_KEY, TENX_TEST_KEEP_PROVIDER_KEYS=1): key-gated E2E tests ran keyed."

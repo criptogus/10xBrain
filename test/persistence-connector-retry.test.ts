@@ -19,20 +19,20 @@ beforeAll(setup, 120_000);
 afterAll(teardown);
 
 test('explicit connector retry replaces a real storage failure without changing ordinary replay or the cursor', async () => {
-  if (process.env.GBRAIN_TEST_CONNECTOR_UNPRIVILEGED === '1') {
+  if (process.env.TENX_TEST_CONNECTOR_UNPRIVILEGED === '1') {
     expect(process.getuid?.()).toBe(65534);
     process.stdout.write('CONNECTOR_PERMISSION_UID=65534\n');
   }
   if (process.getuid?.() === 0) {
-    const childHome = mkdtempSync(join(tmpdir(), 'gbrain-connector-unprivileged-'));
+    const childHome = mkdtempSync(join(tmpdir(), 'tenxbrain-connector-unprivileged-'));
     chownSync(childHome, 65534, 65534);
     try {
       const child = Bun.spawn(['setpriv', '--reuid=65534', '--regid=65534', '--clear-groups', process.execPath,
         'test', import.meta.path, '--test-name-pattern', '^explicit connector retry replaces a real storage failure without changing ordinary replay or the cursor$'], {
-        env: { PATH: process.env.PATH, HOME: childHome, GBRAIN_HOME: childHome, TMPDIR: childHome,
-          DATABASE_URL: process.env.DATABASE_URL, GBRAIN_TEST_ALLOW_DATABASE_URL: '1', GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1',
-          GBRAIN_TEST_BACKEND: backends.includes('pglite') ? undefined : 'postgres',
-          GBRAIN_PGLITE_SNAPSHOT: process.env.GBRAIN_PGLITE_SNAPSHOT, GBRAIN_TEST_CONNECTOR_UNPRIVILEGED: '1' },
+        env: { PATH: process.env.PATH, HOME: childHome, TENX_HOME: childHome, TMPDIR: childHome,
+          DATABASE_URL: process.env.DATABASE_URL, TENX_TEST_ALLOW_DATABASE_URL: '1', TENX_CI_DISABLE_TEST_ENV_FILE: '1',
+          TENX_TEST_BACKEND: backends.includes('pglite') ? undefined : 'postgres',
+          TENX_PGLITE_SNAPSHOT: process.env.TENX_PGLITE_SNAPSHOT, TENX_TEST_CONNECTOR_UNPRIVILEGED: '1' },
         stdout: 'pipe', stderr: 'pipe',
       });
       const timer = setTimeout(() => child.kill('SIGKILL'), 90_000);

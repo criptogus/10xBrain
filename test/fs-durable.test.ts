@@ -12,7 +12,7 @@ import { flushDirectory, flushFile, sameFileMode } from '../src/core/fs-durable.
 import { simulateReadOnlyFsyncEperm, withPlatform } from './helpers/win32-flush-semantics.ts';
 
 let dir: string;
-beforeEach(() => { dir = fs.mkdtempSync(join(tmpdir(), 'gbrain-fs-durable-')); });
+beforeEach(() => { dir = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-fs-durable-')); });
 afterEach(() => {
   try { for (const name of fs.readdirSync(dir)) fs.chmodSync(join(dir, name), 0o644); } catch { /* best-effort before removal */ }
   fs.rmSync(dir, { recursive: true, force: true });

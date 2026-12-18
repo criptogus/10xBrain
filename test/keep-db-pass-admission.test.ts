@@ -40,7 +40,7 @@ const git = (root: string, ...args: string[]) => execFileSync('git', ['-c', 'use
 for (const backend of testBackends()) describe(`#6712 PR 4b keep_db pass admission (${backend})`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-keepdb-db-'));
+  const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-keepdb-db-'));
 
   beforeAll(async () => {
     configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -63,17 +63,17 @@ for (const backend of testBackends()) describe(`#6712 PR 4b keep_db pass admissi
    * file only and committed: each page drifts on a clean committed file, with a drift conflict receipt.
    */
   async function fixture(run: (input: { root: string; sourceId: string; ctx: OperationContext; revisions: string[] }) => Promise<void>): Promise<void> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-keepdb-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-keepdb-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     git(root, 'init', '-q');
     const sourceId = `kd-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
         await claimWorktree(engine, sourceId, root);
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
-        writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
+        writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
         const ctx = { engine, sourceId, remote: false, config: { engine: engine.kind, embedding_disabled: true } as never, dryRun: false, logger } as OperationContext;
         const revisions: string[] = [];
         for (const body of ['First stored body.', 'Stored body.']) {

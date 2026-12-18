@@ -5,8 +5,8 @@
  * shouldLogIngest: skip when imported===0 && errors===0 && chunksCreated===0,
  * unless --log-noop opts back in.
  *
- * Hermetic PGLite; temp dir + sandboxed GBRAIN_HOME (checkpoint/ledger files
- * never touch the real ~/.gbrain).
+ * Hermetic PGLite; temp dir + sandboxed TENX_HOME (checkpoint/ledger files
+ * never touch the real ~/.tenxbrain).
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -60,11 +60,11 @@ describe('runImport ingest_log gating (#3969)', () => {
   }
 
   test('real import logs; unchanged re-import (noop poll) does not; --log-noop opts back in', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ingest-noop-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ingest-noop-'));
     writeFileSync(join(dir, 'note.md'), '---\ntype: note\n---\n# Note\n\nbody\n');
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-home-'));
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-home-'));
 
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       // Run 1: a page is imported → row written.
       const r1 = await runImport(engine, [dir, '--no-embed', '--json']);
       expect(r1.imported).toBe(1);

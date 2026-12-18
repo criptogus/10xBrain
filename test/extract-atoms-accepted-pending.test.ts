@@ -18,7 +18,7 @@ import { testWaitMs } from './helpers/wait-for.ts';
 // halt, and the next run resumes the same batch without paying again.
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-atoms-pending-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-atoms-pending-'));
 let restoreWriteWait: () => void = () => {};
 beforeAll(async () => {
   restoreWriteWait = __setMaintenanceWriteWaitForTests(testWaitMs(250));
@@ -27,7 +27,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(async () => { restoreWriteWait(); await disposePersistenceConsumer(engine); await engine.disconnect(); resetGateway(); rmSync(home, { recursive: true, force: true }); });
 
-test('#5601: extract_atoms with a slow owner reports accepted-pending, not failed, and resumes without a second model call', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('#5601: extract_atoms with a slow owner reports accepted-pending, not failed, and resumes without a second model call', async () => withEnv({ TENX_HOME: home }, async () => {
   const sourceId = 'atoms-pending';
   const root = join(home, 'repo'); mkdirSync(root);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');

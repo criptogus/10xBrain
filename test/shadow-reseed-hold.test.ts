@@ -1,5 +1,5 @@
 /**
- * `gbrain engine shadow reseed` and the old store's handle while the reseed checks it (src/commands/engine-shadow.ts `holdStore`).
+ * `tenxbrain engine shadow reseed` and the old store's handle while the reseed checks it (src/commands/engine-shadow.ts `holdStore`).
  *
  * Protects: the reseed opens the old store once to prove it holds the seed the plan was made for. Every handle it opens is
  * closed again, whatever the check does: a check that throws (a damaged digest, a store that cannot answer) leaves no writable
@@ -41,9 +41,9 @@ function brokenStores(): { openStore: NonNullable<EngineShadowDeps['openStore']>
 }
 
 async function inHome(fn: (run: (args: string[], extra: Partial<EngineShadowDeps>) => Promise<number>, err: string[], out: string[], dir: string) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-reseed-hold-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reseed-hold-'));
   homes.push(home);
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
     const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
     const dir = shadowDirFor(shadowBrainKey(config)!);
     mkdirSync(join(dir, 'store'), { recursive: true });
@@ -73,7 +73,7 @@ const freeStore: NonNullable<EngineShadowDeps['openStore']> = async () => ({ clo
 
 class Crash extends Error {}
 
-describe('gbrain engine shadow reseed closes the old store handle it opened to check the seed', () => {
+describe('tenxbrain engine shadow reseed closes the old store handle it opened to check the seed', () => {
   test('a seed-id check that throws closes the handle and refuses with store_unreadable, not store_held', async () => {
     await inHome(async (run, err, out, dir) => {
       expect(await run(['reseed', '--plan'], { openStore: freeStore }), err.join('\n')).toBe(0);

@@ -1,6 +1,6 @@
 /**
  * Short-code aliases on the Program Primary Hard root-cause fixture
- * (gbrain-evals#109, copied to test/fixtures/short-code-alias/, invented names).
+ * (tenxbrain-evals#109, copied to test/fixtures/short-code-alias/, invented names).
  *
  * Protects: a company page that says "Also called JOF in my notes" makes `JOF`
  * one of the company's names, so the call note titled "Call with JOF" and the
@@ -31,7 +31,7 @@ async function loadFixture() {
   await page(engine, 'people/kofi-aziz', 'person', 'Kofi Aziz', 'DevOps Manager at Joronex Foods.');
 }
 
-describe('short-code alias fixture (gbrain-evals#109)', () => {
+describe('short-code alias fixture (tenxbrain-evals#109)', () => {
   test('JOF becomes the company\'s name; the call note and both mails link to the company', async () => {
     await loadFixture();
     await sweep(engine);

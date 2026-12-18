@@ -39,9 +39,9 @@ for (const backend of testBackends()) describe(`large worktree manifests (${back
   afterAll(async () => { if (!engine) return; await disposePersistenceConsumer(engine); if (close) await close(); else await engine.disconnect(); });
 
   async function fixture(run: (home: string) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-large-manifest-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-large-manifest-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         await resetPgliteState(engine as PGLiteEngine);
         await registerLocalWriter(engine, 'cli');
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
@@ -62,7 +62,7 @@ for (const backend of testBackends()) describe(`large worktree manifests (${back
     return manifest;
   }
   const insertSource = (id: string, path: string) => engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [id, path]);
   });
   const copyWorktree = (from: string, to: string) => cpSync(from, to, { recursive: true, filter: path => !isPhysicalRootMetadata(basename(path)) && basename(path) !== '.git' });
@@ -108,7 +108,7 @@ for (const backend of testBackends()) describe(`large worktree manifests (${back
     expect(await runManagedSourceClone(engine, reclone, principal, reclone.requestId, { ...reclone, requestId: undefined, dryRun: undefined }, { clone }))
       .toMatchObject({ state: 'committed', cloned: true });
     await expectCompact('large-clone', target);
-    expect(readdirSync(home).some(name => name.includes('gbrain-old') || name.startsWith('.gbrain-clone'))).toBe(false);
+    expect(readdirSync(home).some(name => name.includes('tenxbrain-old') || name.startsWith('.tenxbrain-clone'))).toBe(false);
   }), 240_000);
 
   test('a legacy manifest with a per-file map past 1 MiB is accepted by reclone recovery and compacted', () => fixture(async home => {

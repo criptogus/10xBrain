@@ -2,7 +2,7 @@
 //
 // Extracted from CLI handlers per codex C13 / D16 so:
 //   - Phase 2's `withMutation` validation gate can run pre-write checks.
-//   - Phase 5's `gbrain schema lint` CLI verb wires to the same rules.
+//   - Phase 5's `tenxbrain schema lint` CLI verb wires to the same rules.
 //   - Phase 7's `schema_lint` MCP op composes them without printing to stdout.
 //
 // Each rule is a pure function: takes a manifest (+ optional opts) and
@@ -365,7 +365,7 @@ export const mutationCountAnomaly: LintRule = (manifest, opts) => {
         severity: 'warning',
         message: `pack '${manifest.name}' has ${forPack.length} mutations in the last ${daysBack} days; consider committing pack.json to source control`,
         pack: manifest.name,
-        hint: `commit and push the pack file from your brain repo (gbrain git commit-push --path <brain repo> -m <msg> -- <pack file>) so the changes survive across machines`,
+        hint: `commit and push the pack file from your brain repo (tenxbrain git commit-push --path <brain repo> -m <msg> -- <pack file>) so the changes survive across machines`,
       });
     }
   } catch {
@@ -436,7 +436,7 @@ export const storedTypeIsAlias: LintRule = async (manifest, opts) => {
         // `schema unify` subcommand (dead-command class; red-team catch).
         // Flags spelled dash-less: the flag-registry generator harvests bare
         // dash-tokens from strings one import level deep.
-        hint: `retype via the unify-types job (gbrain jobs submit unify-types; supports dry-run) OR declare '${t}' as its own page type (gbrain schema add-type)`,
+        hint: `retype via the unify-types job (tenxbrain jobs submit unify-types; supports dry-run) OR declare '${t}' as its own page type (tenxbrain schema add-type)`,
       });
     }
   }
@@ -462,7 +462,7 @@ export const storedTypeUndeclared: LintRule = async (manifest, opts) => {
         message: `${r.n} page(s) store type '${t}' which is not declared in the active pack (not a page_type, not an alias)`,
         pack: manifest.name,
         type: r.type,
-        hint: `gbrain schema add-type '${safeCliToken(r.type) ?? '<type>'}' OR retype the pages to a canonical type`,
+        hint: `tenxbrain schema add-type '${safeCliToken(r.type) ?? '<type>'}' OR retype the pages to a canonical type`,
       });
     }
   }

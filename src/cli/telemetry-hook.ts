@@ -3,9 +3,9 @@
  * one-shot command from runCli and the fatal seam in main.ts. At tier off it
  * reads one settings file and returns. Before any answer it only holds setup,
  * init and failed-upgrade outcomes in the local pending file. At tier on it counts the command (only
- * names from gbrain's command and operation tables) and the registered error
+ * names from tenxbrain's command and operation tables) and the registered error
  * codes the command rendered, records setup, init and upgrade outcomes, writes
- * the counts, and starts a detached gbrain telemetry sync when one is due.
+ * the counts, and starts a detached tenxbrain telemetry sync when one is due.
  * It never throws, never waits on the network, and never starts a send from a
  * --json run, a hook, a server or the telemetry command itself.
  */
@@ -78,7 +78,7 @@ function spawnSync(): void {
     detached: true,
     stdio: 'ignore',
     cwd: telemetryDir(),
-    env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+    env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' },
   });
   child.on('error', () => {});
   child.unref();
@@ -130,6 +130,6 @@ export function telemetryAfterCli(exitCode: number, crash?: unknown, rawArgv: re
     noteRunVersion(channelName());
     recordOutcomes(command, argv, exitCode);
     flushCounts();
-    if (!jsonRequested(rawArgv) && !NO_SEND_COMMANDS.has(command) && process.env.GBRAIN_ENFORCED_MEMBER === undefined && shouldSpawnSync()) spawnSync();
+    if (!jsonRequested(rawArgv) && !NO_SEND_COMMANDS.has(command) && process.env.TENX_ENFORCED_MEMBER === undefined && shouldSpawnSync()) spawnSync();
   } catch { /* silent-read-ok: telemetry never breaks a command, and a failed read sends nothing */ }
 }

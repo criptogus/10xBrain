@@ -1,6 +1,6 @@
 /**
- * src/core/serve-service.ts — the persistent `gbrain serve --http` user
- * service behind `gbrain mcp expose`. Everything runs in a tmpdir against a
+ * src/core/serve-service.ts — the persistent `tenxbrain serve --http` user
+ * service behind `tenxbrain mcp expose`. Everything runs in a tmpdir against a
  * recording fake runner: no launchctl, no systemctl, no process.env writes.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -11,12 +11,12 @@ import type { CommandResult, CommandRunner, CommandRunOptions } from '../src/cor
 import {
   ADMIN_TOKEN_SHAPE, adminTokenPath, detectServiceTarget, ensureAdminToken, installServeService, launchdBootoutFailed, launchdPlistPath,
   readExposeReceipt, receiptPath, refuseSymlink, renderServeLaunchdPlist, renderServeSystemdUnit, renderServeWrapper,
-  resolveServeGbrainCommand, serveCommandArgv, serveErrPath, serveLogPath, serveServiceState, SERVE_LAUNCHD_LABEL, SERVE_SYSTEMD_UNIT, systemdUnitPath,
+  resolveServetenxbrainCommand, serveCommandArgv, serveErrPath, serveLogPath, serveServiceState, SERVE_LAUNCHD_LABEL, SERVE_SYSTEMD_UNIT, systemdUnitPath,
   uninstallServeService, wrapperPath, writeExposeReceipt, type ExposeReceipt,
 } from '../src/core/serve-service.ts';
 
 const roots: string[] = [];
-const temp = () => { const p = mkdtempSync(join(tmpdir(), 'gbrain-serve-service-')); roots.push(p); return p; };
+const temp = () => { const p = mkdtempSync(join(tmpdir(), 'tenxbrain-serve-service-')); roots.push(p); return p; };
 afterEach(() => { for (const p of roots.splice(0)) rmSync(p, { recursive: true, force: true }); });
 
 interface Rule { key: string; status?: number | null; stdout?: string; stderr?: string }
@@ -40,7 +40,7 @@ const noSleep = async (): Promise<void> => {};
 describe('paths + target detection', () => {
   test('path helpers hang off the serve dir', () => {
     expect(adminTokenPath('/x/serve')).toBe('/x/serve/admin-token');
-    expect(wrapperPath('/x/serve')).toBe('/x/serve/gbrain-serve.sh');
+    expect(wrapperPath('/x/serve')).toBe('/x/serve/tenxbrain-serve.sh');
     expect(receiptPath('/x/serve')).toBe('/x/serve/expose.json');
     expect(launchdPlistPath('/home/u')).toBe(`/home/u/Library/LaunchAgents/${SERVE_LAUNCHD_LABEL}.plist`);
     expect(systemdUnitPath('/home/u')).toBe(`/home/u/.config/systemd/user/${SERVE_SYSTEMD_UNIT}`);
@@ -56,58 +56,58 @@ describe('paths + target detection', () => {
     expect(detectServiceTarget({ platform: 'linux', executionEnv: 'local', userBus: null })).toBe('none');
     expect(detectServiceTarget({ platform: 'win32', executionEnv: 'local', userBus: { status: 0, stdout: 'running' } })).toBe('none');
   });
-  test('resolveServeGbrainCommand: shim > compiled execPath > bun + cli.ts', () => {
-    expect(resolveServeGbrainCommand({ which: () => '/usr/local/bin/gbrain' })).toEqual(['/usr/local/bin/gbrain']);
-    expect(resolveServeGbrainCommand({ which: () => null, execPath: '/opt/gbrain/bin/gbrain', argv1: '' })).toEqual(['/opt/gbrain/bin/gbrain']);
-    const viaBun = resolveServeGbrainCommand({ which: () => null, execPath: '/home/u/.bun/bin/bun', argv1: '/repo/src/cli.ts', metaUrl: 'file:///repo/src/core/serve-service.ts', fileExists: p => p === '/repo/src/cli.ts' });
+  test('resolveServetenxbrainCommand: shim > compiled execPath > bun + cli.ts', () => {
+    expect(resolveServetenxbrainCommand({ which: () => '/usr/local/bin/tenxbrain' })).toEqual(['/usr/local/bin/tenxbrain']);
+    expect(resolveServetenxbrainCommand({ which: () => null, execPath: '/opt/tenxbrain/bin/tenxbrain', argv1: '' })).toEqual(['/opt/tenxbrain/bin/tenxbrain']);
+    const viaBun = resolveServetenxbrainCommand({ which: () => null, execPath: '/home/u/.bun/bin/bun', argv1: '/repo/src/cli.ts', metaUrl: 'file:///repo/src/core/serve-service.ts', fileExists: p => p === '/repo/src/cli.ts' });
     expect(viaBun[0]).toBe('/home/u/.bun/bin/bun');
     expect(viaBun[1]).toBe('/repo/src/cli.ts');
   });
-  test('resolveServeGbrainCommand: a compiled binary is [execPath] whatever its basename; dev mode needs cli.ts on disk, else [execPath]', () => {
+  test('resolveServetenxbrainCommand: a compiled binary is [execPath] whatever its basename; dev mode needs cli.ts on disk, else [execPath]', () => {
     const devMeta = 'file:///repo/src/core/serve-service.ts';
     // compiled: bun embeds the sources under /$bunfs/ — the basename is irrelevant (release assets are renamed)
-    expect(resolveServeGbrainCommand({ which: () => null, execPath: '/opt/bin/gbrain-darwin-arm64', argv1: '/$bunfs/root/src/cli.ts', metaUrl: 'file:///$bunfs/root/src/core/serve-service.ts', fileExists: () => true }))
-      .toEqual(['/opt/bin/gbrain-darwin-arm64']);
+    expect(resolveServetenxbrainCommand({ which: () => null, execPath: '/opt/bin/tenxbrain-darwin-arm64', argv1: '/$bunfs/root/src/cli.ts', metaUrl: 'file:///$bunfs/root/src/core/serve-service.ts', fileExists: () => true }))
+      .toEqual(['/opt/bin/tenxbrain-darwin-arm64']);
     // compiled, older bun shape: argv[1] absent and execPath is not the bun runtime
-    expect(resolveServeGbrainCommand({ which: () => null, execPath: '/opt/bin/gbrain-darwin-arm64', argv1: '', metaUrl: devMeta, fileExists: () => true }))
-      .toEqual(['/opt/bin/gbrain-darwin-arm64']);
+    expect(resolveServetenxbrainCommand({ which: () => null, execPath: '/opt/bin/tenxbrain-darwin-arm64', argv1: '', metaUrl: devMeta, fileExists: () => true }))
+      .toEqual(['/opt/bin/tenxbrain-darwin-arm64']);
     // dev mode: bun + the cli.ts next to this module's parent, only when it exists
-    expect(resolveServeGbrainCommand({ which: () => null, execPath: '/home/u/.bun/bin/bun', argv1: '/repo/src/cli.ts', metaUrl: devMeta, fileExists: p => p === '/repo/src/cli.ts' }))
+    expect(resolveServetenxbrainCommand({ which: () => null, execPath: '/home/u/.bun/bin/bun', argv1: '/repo/src/cli.ts', metaUrl: devMeta, fileExists: p => p === '/repo/src/cli.ts' }))
       .toEqual(['/home/u/.bun/bin/bun', '/repo/src/cli.ts']);
     // cli.ts gone (a packed install without sources) → never bake a path that cannot run
-    expect(resolveServeGbrainCommand({ which: () => null, execPath: '/home/u/.bun/bin/bun', argv1: '/repo/src/cli.ts', metaUrl: devMeta, fileExists: () => false }))
+    expect(resolveServetenxbrainCommand({ which: () => null, execPath: '/home/u/.bun/bin/bun', argv1: '/repo/src/cli.ts', metaUrl: devMeta, fileExists: () => false }))
       .toEqual(['/home/u/.bun/bin/bun']);
-    // the bun runtime itself is never mistaken for a compiled gbrain (bun-profile, bun.exe)
-    expect(resolveServeGbrainCommand({ which: () => null, execPath: '/usr/local/bin/bun-profile', argv1: '', metaUrl: devMeta, fileExists: p => p === '/repo/src/cli.ts' }))
+    // the bun runtime itself is never mistaken for a compiled tenxbrain (bun-profile, bun.exe)
+    expect(resolveServetenxbrainCommand({ which: () => null, execPath: '/usr/local/bin/bun-profile', argv1: '', metaUrl: devMeta, fileExists: p => p === '/repo/src/cli.ts' }))
       .toEqual(['/usr/local/bin/bun-profile', '/repo/src/cli.ts']);
   });
 });
 
 describe('renderServeWrapper', () => {
-  const base = { port: 3131, publicUrl: 'https://your-machine.your-tailnet.ts.net', surface: 'full' as const, enableDcr: false, adminTokenPath: '/home/u/.gbrain/serve/admin-token', gbrainEnvFile: '/home/u/.gbrain/env', runtimeDir: '/home/u/.bun/bin' };
+  const base = { port: 3131, publicUrl: 'https://your-machine.your-tailnet.ts.net', surface: 'full' as const, enableDcr: false, adminTokenPath: '/home/u/.tenxbrain/serve/admin-token', tenxbrainEnvFile: '/home/u/.tenxbrain/env', runtimeDir: '/home/u/.bun/bin' };
   test('reads the token at run time, sources env with set -a, prefixes PATH, cd $HOME, execs serve', () => {
-    const w = renderServeWrapper({ ...base, gbrainCommand: ['/usr/local/bin/gbrain'] });
+    const w = renderServeWrapper({ ...base, tenxbrainCommand: ['/usr/local/bin/tenxbrain'] });
     expect(w.startsWith('#!/bin/bash\n')).toBe(true);
     expect(w).toContain("[ -f ~/.zshenv ] && source ~/.zshenv");
-    expect(w).toContain("{ set -a; source '/home/u/.gbrain/env' 2>/dev/null; set +a; }");
+    expect(w).toContain("{ set -a; source '/home/u/.tenxbrain/env' 2>/dev/null; set +a; }");
     expect(w).toContain(`export PATH='/home/u/.bun/bin':"$HOME/.bun/bin:$PATH"`);
-    expect(w).toContain(`GBRAIN_ADMIN_BOOTSTRAP_TOKEN="$(cat '/home/u/.gbrain/serve/admin-token')"`);
+    expect(w).toContain(`TENX_ADMIN_BOOTSTRAP_TOKEN="$(cat '/home/u/.tenxbrain/serve/admin-token')"`);
     expect(w).toContain('cd "$HOME"');
-    expect(w).toContain(`_gbrain='/usr/local/bin/gbrain'`);
-    expect(w).toContain('type -P gbrain');
-    expect(w).toContain('exec "$_gbrain" serve --http --port 3131 --public-url https://your-machine.your-tailnet.ts.net --surface full');
-    expect(w).not.toContain('export GBRAIN_HOME');
+    expect(w).toContain(`_tenxbrain='/usr/local/bin/tenxbrain'`);
+    expect(w).toContain('type -P tenxbrain');
+    expect(w).toContain('exec "$_tenxbrain" serve --http --port 3131 --public-url https://your-machine.your-tailnet.ts.net --surface full');
+    expect(w).not.toContain('export TENX_HOME');
     expect(w).not.toContain('--enable-dcr');
   });
-  test('bakes GBRAIN_HOME, the bun+cli.ts form, --enable-dcr, and single-quote-escapes hostile paths', () => {
-    const w = renderServeWrapper({ ...base, enableDcr: true, surface: 'verbs', gbrainHome: "/home/u/it's home", gbrainCommand: ['/home/u/.bun/bin/bun', "/repo/it's/src/cli.ts"], adminTokenPath: "/home/u/tok'en" });
-    expect(w).toContain(`export GBRAIN_HOME='/home/u/it'\\''s home'`);
-    expect(w).toContain(`exec "$_gbrain" '/repo/it'\\''s/src/cli.ts' serve --http --port 3131 --public-url https://your-machine.your-tailnet.ts.net --surface verbs --enable-dcr`);
+  test('bakes TENX_HOME, the bun+cli.ts form, --enable-dcr, and single-quote-escapes hostile paths', () => {
+    const w = renderServeWrapper({ ...base, enableDcr: true, surface: 'verbs', tenxbrainHome: "/home/u/it's home", tenxbrainCommand: ['/home/u/.bun/bin/bun', "/repo/it's/src/cli.ts"], adminTokenPath: "/home/u/tok'en" });
+    expect(w).toContain(`export TENX_HOME='/home/u/it'\\''s home'`);
+    expect(w).toContain(`exec "$_tenxbrain" '/repo/it'\\''s/src/cli.ts' serve --http --port 3131 --public-url https://your-machine.your-tailnet.ts.net --surface verbs --enable-dcr`);
     expect(w).toContain(`cat '/home/u/tok'\\''en'`);
     expect(w).not.toContain(TOKEN);
   });
   test('an empty runtime dir produces no PATH prefix', () => {
-    const w = renderServeWrapper({ ...base, runtimeDir: '', gbrainCommand: ['/usr/local/bin/gbrain'] });
+    const w = renderServeWrapper({ ...base, runtimeDir: '', tenxbrainCommand: ['/usr/local/bin/tenxbrain'] });
     expect(w).toContain(`export PATH="$HOME/.bun/bin:$PATH"`);
   });
   test('serveCommandArgv omits optional flags when unset', () => {
@@ -117,32 +117,32 @@ describe('renderServeWrapper', () => {
 
 describe('launchd plist + systemd unit renderers', () => {
   test('plist: label, RunAtLoad, KeepAlive, ThrottleInterval 30, log paths, XML escaping', () => {
-    const p = renderServeLaunchdPlist({ wrapperPath: '/home/u & co/.gbrain/serve/gbrain-serve.sh', home: '/home/u & co', logPath: '/home/u & co/.gbrain/serve/serve.log', errPath: '/home/u & co/.gbrain/serve/serve.err' });
+    const p = renderServeLaunchdPlist({ wrapperPath: '/home/u & co/.tenxbrain/serve/tenxbrain-serve.sh', home: '/home/u & co', logPath: '/home/u & co/.tenxbrain/serve/serve.log', errPath: '/home/u & co/.tenxbrain/serve/serve.err' });
     expect(p).toContain(`<key>Label</key><string>${SERVE_LAUNCHD_LABEL}</string>`);
     expect(p).toContain('<key>RunAtLoad</key><true/>');
     expect(p).toContain('<key>KeepAlive</key><true/>');
     expect(p).toContain('<key>ThrottleInterval</key><integer>30</integer>');
     expect(p).toContain('<key>WorkingDirectory</key><string>/home/u &amp; co</string>');
-    expect(p).toContain('<string>/home/u &amp; co/.gbrain/serve/gbrain-serve.sh</string>');
-    expect(p).toContain('<key>StandardErrorPath</key><string>/home/u &amp; co/.gbrain/serve/serve.err</string>');
+    expect(p).toContain('<string>/home/u &amp; co/.tenxbrain/serve/tenxbrain-serve.sh</string>');
+    expect(p).toContain('<key>StandardErrorPath</key><string>/home/u &amp; co/.tenxbrain/serve/serve.err</string>');
     expect(p).not.toContain('/home/u & co');
   });
   test('unit: network-online, Restart=always, RestartSec=10, start-limit, append: logs, quoting', () => {
-    const u = renderServeSystemdUnit({ wrapperPath: '/home/u/.gbrain/serve/gbrain-serve.sh', logPath: '/home/u/.gbrain/serve/serve.log', errPath: '/home/u/.gbrain/serve/serve.err' });
+    const u = renderServeSystemdUnit({ wrapperPath: '/home/u/.tenxbrain/serve/tenxbrain-serve.sh', logPath: '/home/u/.tenxbrain/serve/serve.log', errPath: '/home/u/.tenxbrain/serve/serve.err' });
     expect(u).toContain('After=network-online.target');
     expect(u).toContain('StartLimitIntervalSec=300');
     expect(u).toContain('StartLimitBurst=10');
-    expect(u).toContain('ExecStart=/home/u/.gbrain/serve/gbrain-serve.sh');
+    expect(u).toContain('ExecStart=/home/u/.tenxbrain/serve/tenxbrain-serve.sh');
     expect(u).toContain('Restart=always');
     expect(u).toContain('RestartSec=10');
-    expect(u).toContain('StandardOutput=append:/home/u/.gbrain/serve/serve.log');
-    expect(u).toContain('StandardError=append:/home/u/.gbrain/serve/serve.err');
+    expect(u).toContain('StandardOutput=append:/home/u/.tenxbrain/serve/serve.log');
+    expect(u).toContain('StandardError=append:/home/u/.tenxbrain/serve/serve.err');
     expect(u).toContain('WantedBy=default.target');
     expect(renderServeSystemdUnit({ wrapperPath: '/home/u v/w.sh', logPath: '/l', errPath: '/e' })).toContain('ExecStart="/home/u v/w.sh"');
   });
   test('unit: systemd specifiers are escaped — % → %% in ExecStart and both append: paths, $ → $$ in ExecStart', () => {
-    const u = renderServeSystemdUnit({ wrapperPath: '/home/100%user/.gbrain/serve/gbrain-serve.sh', logPath: '/home/100%user/serve.log', errPath: '/home/100%user/$err.log' });
-    expect(u).toContain('ExecStart=/home/100%%user/.gbrain/serve/gbrain-serve.sh');
+    const u = renderServeSystemdUnit({ wrapperPath: '/home/100%user/.tenxbrain/serve/tenxbrain-serve.sh', logPath: '/home/100%user/serve.log', errPath: '/home/100%user/$err.log' });
+    expect(u).toContain('ExecStart=/home/100%%user/.tenxbrain/serve/tenxbrain-serve.sh');
     expect(u).toContain('StandardOutput=append:/home/100%%user/serve.log');
     expect(u).toContain('StandardError=append:/home/100%%user/$err.log');
     expect(renderServeSystemdUnit({ wrapperPath: '/home/u/$HOME-ish/w.sh', logPath: '/l', errPath: '/e' })).toContain('ExecStart=/home/u/$$HOME-ish/w.sh');
@@ -190,7 +190,7 @@ describe('ensureAdminToken', () => {
 describe('install / uninstall / state', () => {
   test('linux-systemd: writes wrapper 0755 + unit 0644, daemon-reload, enable, restart, enable-linger (non-fatal)', async () => {
     const home = temp();
-    const dir = join(home, '.gbrain', 'serve');
+    const dir = join(home, '.tenxbrain', 'serve');
     const { run, calls } = makeRunner([{ key: 'loginctl enable-linger', status: 1, stderr: 'Could not enable linger' }]);
     const r = await installServeService({ target: 'linux-systemd', wrapperPath: wrapperPath(dir), wrapperContent: '#!/bin/bash\nexit 0\n', home, logPath: join(dir, 'serve.log'), errPath: join(dir, 'serve.err'), run });
     expect(r.error).toBeUndefined();
@@ -218,7 +218,7 @@ describe('install / uninstall / state', () => {
     const r = await installServeService({ target: 'linux-systemd', wrapperPath: join(home, 'w.sh'), wrapperContent: '#!/bin/bash\n', home, logPath: '/l', errPath: '/e', run });
     expect(r.error).toContain('Failed to connect to bus');
     expect(calls.some(c => c[0] === 'loginctl' || c.includes('restart'))).toBe(false);
-    const bad = makeRunner([{ key: 'systemctl --user restart', status: 1, stderr: 'Job for gbrain-serve.service failed' }]);
+    const bad = makeRunner([{ key: 'systemctl --user restart', status: 1, stderr: 'Job for tenxbrain-serve.service failed' }]);
     const r2 = await installServeService({ target: 'linux-systemd', wrapperPath: join(home, 'w.sh'), wrapperContent: '#!/bin/bash\n', home, logPath: '/l', errPath: '/e', run: bad.run });
     expect(r2.error).toContain('restart');
     expect(bad.calls.some(c => c[0] === 'loginctl')).toBe(false);
@@ -236,7 +236,7 @@ describe('install / uninstall / state', () => {
   });
   test('macos: plist 0644, domain-explicit bootout gui/<uid> (ignored) before bootstrap gui/<uid>, bootstrap failure reported', async () => {
     const home = temp();
-    const plist = join(home, 'LaunchAgents', 'com.gbrain.serve.plist');
+    const plist = join(home, 'LaunchAgents', 'com.tenxbrain.serve.plist');
     const { run, calls } = makeRunner([{ key: 'launchctl bootout', status: 3, stderr: 'Boot-out failed: 3: No such process' }]);
     const r = await installServeService({ target: 'macos', wrapperPath: join(home, 'w.sh'), wrapperContent: '#!/bin/bash\n', home, logPath: '/l', errPath: '/e', run, plistPath: plist, uid: 501 });
     expect(r.error).toBeUndefined();
@@ -254,7 +254,7 @@ describe('install / uninstall / state', () => {
   });
   test('macos: the uid defaults to the running process; an OLD launchctl that does not know bootstrap/bootout falls back to load/unload (only on that stderr)', async () => {
     const home = temp();
-    const plist = join(home, 'LaunchAgents', 'com.gbrain.serve.plist');
+    const plist = join(home, 'LaunchAgents', 'com.tenxbrain.serve.plist');
     const uid = typeof process.getuid === 'function' ? process.getuid() : 501;
     const byUid = makeRunner();
     await installServeService({ target: 'macos', wrapperPath: join(home, 'w.sh'), wrapperContent: '#!/bin/bash\n', home, logPath: '/l', errPath: '/e', run: byUid.run, plistPath: plist });
@@ -291,9 +291,9 @@ describe('install / uninstall / state', () => {
   });
   test('macos uninstall: a bootout that fails for a reason other than "not loaded" is a note (the job may still be loaded); the benign not-loaded answers are silent', async () => {
     const home = temp();
-    const plist = join(home, 'LaunchAgents', 'com.gbrain.serve.plist');
+    const plist = join(home, 'LaunchAgents', 'com.tenxbrain.serve.plist');
     mkdirSync(join(home, 'LaunchAgents'), { recursive: true });
-    for (const stderr of ['Boot-out failed: 3: No such process', 'Could not find service "com.gbrain.serve" in domain for uid: 501', 'not find service', 'Unload failed: not loaded']) {
+    for (const stderr of ['Boot-out failed: 3: No such process', 'Could not find service "com.tenxbrain.serve" in domain for uid: 501', 'not find service', 'Unload failed: not loaded']) {
       writeFileSync(plist, '<plist/>');
       const benign = makeRunner([{ key: 'launchctl bootout', status: 3, stderr }]);
       const r = await uninstallServeService({ target: 'macos', home, run: benign.run, plistPath: plist, uid: 501 });
@@ -321,7 +321,7 @@ describe('install / uninstall / state', () => {
   });
   test('macos install: a bootstrap that fails while launchd is still unloading the previous job (I/O error / already in progress / 5 / 37) is retried up to 5 times, 1s apart, through the injected sleep', async () => {
     const home = temp();
-    const plist = join(home, 'LaunchAgents', 'com.gbrain.serve.plist');
+    const plist = join(home, 'LaunchAgents', 'com.tenxbrain.serve.plist');
     const settle = (failures: number, stderr: string) => {
       let bootstraps = 0;
       const slept: number[] = [];
@@ -371,7 +371,7 @@ describe('install / uninstall / state', () => {
     expect(await serveServiceState({ target: 'macos', uid: 501, run: makeRunner([{ key: 'launchctl print', status: 113 }]).run })).toBe('not-installed');
     expect(await serveServiceState({ target: 'linux-systemd', run: makeRunner([{ key: 'is-active', stdout: 'active\n' }]).run })).toBe('running');
     expect(await serveServiceState({ target: 'linux-systemd', run: makeRunner([{ key: 'is-active', status: 3, stdout: 'inactive\n' }]).run })).toBe('stopped');
-    expect(await serveServiceState({ target: 'linux-systemd', run: makeRunner([{ key: 'is-active', status: 4, stdout: 'inactive\n', stderr: 'Unit gbrain-serve.service could not be found.' }]).run })).toBe('not-installed');
+    expect(await serveServiceState({ target: 'linux-systemd', run: makeRunner([{ key: 'is-active', status: 4, stdout: 'inactive\n', stderr: 'Unit tenxbrain-serve.service could not be found.' }]).run })).toBe('not-installed');
     expect(await serveServiceState({ target: 'linux-systemd', run: makeRunner([{ key: 'is-active', status: null }]).run })).toBe('unknown');
     expect(await serveServiceState({ target: 'none', run: makeRunner().run })).toBe('manual');
   });
@@ -382,8 +382,8 @@ describe('receipt', () => {
     version: 1, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z', port: 3131,
     public_url: 'https://your-machine.your-tailnet.ts.net', mcp_url: 'https://your-machine.your-tailnet.ts.net/mcp', admin_url: 'https://your-machine.your-tailnet.ts.net/admin',
     mode: 'tailnet', surface: 'full', enable_dcr: false, tailscale: { binary: '/usr/bin/tailscale', dns_name: 'your-machine.your-tailnet.ts.net', tailscale_version: '1.80.0' },
-    service: { target: 'linux-systemd', unit_path: '/home/u/.config/systemd/user/gbrain-serve.service', plist_path: null, wrapper_path: '/home/u/.gbrain/serve/gbrain-serve.sh', state: 'running' },
-    admin_token_file: '/home/u/.gbrain/serve/admin-token', engine: 'pglite',
+    service: { target: 'linux-systemd', unit_path: '/home/u/.config/systemd/user/tenxbrain-serve.service', plist_path: null, wrapper_path: '/home/u/.tenxbrain/serve/tenxbrain-serve.sh', state: 'running' },
+    admin_token_file: '/home/u/.tenxbrain/serve/admin-token', engine: 'pglite',
   };
   test('round-trips at 0600; malformed or missing → null', () => {
     const path = receiptPath(join(temp(), 'serve'));
@@ -456,15 +456,15 @@ describe('ensureAdminToken: exclusive-create race', () => {
 });
 
 describe('the rendered wrapper actually runs under bash', () => {
-  // A stand-in for the gbrain CLI: records how the wrapper invoked it.
-  const FAKE_GBRAIN = `#!/bin/bash
+  // A stand-in for the tenxbrain CLI: records how the wrapper invoked it.
+  const FAKE_TENX = `#!/bin/bash
 {
   echo "argv=$*"
-  echo "token=$GBRAIN_ADMIN_BOOTSTRAP_TOKEN"
-  echo "home=$GBRAIN_HOME"
+  echo "token=$TENX_ADMIN_BOOTSTRAP_TOKEN"
+  echo "home=$TENX_HOME"
   echo "fromenv=$FROM_ENV_FILE"
   echo "pwd=$PWD"
-} > "$GBRAIN_TEST_RECORD"
+} > "$TENX_TEST_RECORD"
 exit 0
 `;
   function runWrapper(wrapper: string, env: Record<string, string>) {
@@ -472,27 +472,27 @@ exit 0
     const proc = Bun.spawnSync(['bash', wrapper], { env, stdout: 'pipe', stderr: 'pipe' });
     return { status: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
   }
-  function scaffold(gbrainCommand: string[], opts: { token?: boolean } = {}) {
+  function scaffold(tenxbrainCommand: string[], opts: { token?: boolean } = {}) {
     const home = temp();
-    const serve = join(home, '.gbrain', 'serve');
+    const serve = join(home, '.tenxbrain', 'serve');
     mkdirSync(serve, { recursive: true });
     const tokenPath = join(serve, 'admin-token');
     if (opts.token !== false) writeFileSync(tokenPath, `${TOKEN}\n`, { mode: 0o600 });
-    const envFile = join(home, '.gbrain', 'env');
+    const envFile = join(home, '.tenxbrain', 'env');
     writeFileSync(envFile, 'FROM_ENV_FILE=hello-from-env\n');
-    const wrapper = join(serve, 'gbrain-serve.sh');
+    const wrapper = join(serve, 'tenxbrain-serve.sh');
     writeFileSync(wrapper, renderServeWrapper({
       port: 3131, publicUrl: 'https://your-machine.your-tailnet.ts.net', surface: 'verbs', enableDcr: true,
-      gbrainCommand, adminTokenPath: tokenPath, gbrainEnvFile: envFile, gbrainHome: join(home, 'custom home'), runtimeDir: '',
+      tenxbrainCommand, adminTokenPath: tokenPath, tenxbrainEnvFile: envFile, tenxbrainHome: join(home, 'custom home'), runtimeDir: '',
     }), { mode: 0o755 });
     const record = join(home, 'record.txt');
-    return { home, wrapper, record, env: { HOME: home, PATH: '/usr/bin:/bin', GBRAIN_TEST_RECORD: record } };
+    return { home, wrapper, record, env: { HOME: home, PATH: '/usr/bin:/bin', TENX_TEST_RECORD: record } };
   }
-  test('reads the token at RUN time, exports the env file, bakes GBRAIN_HOME, cd $HOME, execs the baked program + tail + serve argv', () => {
+  test('reads the token at RUN time, exports the env file, bakes TENX_HOME, cd $HOME, execs the baked program + tail + serve argv', () => {
     const bin = join(temp(), 'bin');
     mkdirSync(bin);
     const fake = join(bin, 'bun-stand-in');
-    writeFileSync(fake, FAKE_GBRAIN, { mode: 0o755 });
+    writeFileSync(fake, FAKE_TENX, { mode: 0o755 });
     const s = scaffold([fake, "/repo/it's/src/cli.ts"]);
     const r = runWrapper(s.wrapper, s.env);
     expect(r.status).toBe(0);
@@ -507,25 +507,25 @@ exit 0
   test('missing token file → exit 1 with the re-run hint and the CLI is never executed; baked CLI gone → PATH fallback, else exit 1', () => {
     const bin = join(temp(), 'bin');
     mkdirSync(bin);
-    const fake = join(bin, 'gbrain');
-    writeFileSync(fake, FAKE_GBRAIN, { mode: 0o755 });
+    const fake = join(bin, 'tenxbrain');
+    writeFileSync(fake, FAKE_TENX, { mode: 0o755 });
     const noToken = scaffold([fake], { token: false });
     const r1 = runWrapper(noToken.wrapper, noToken.env);
     expect(r1.status).toBe(1);
     expect(r1.stderr).toContain('admin token file missing or unreadable');
-    expect(r1.stderr).toContain('re-run: gbrain mcp expose');
+    expect(r1.stderr).toContain('re-run: tenxbrain mcp expose');
     expect(existsSync(noToken.record)).toBe(false);
-    // baked path is gone, but a `gbrain` sits on PATH → used, with a log line on stdout
-    const gone = scaffold(['/nonexistent/gbrain']);
+    // baked path is gone, but a `tenxbrain` sits on PATH → used, with a log line on stdout
+    const gone = scaffold(['/nonexistent/tenxbrain']);
     const r2 = runWrapper(gone.wrapper, { ...gone.env, PATH: `${bin}:/usr/bin:/bin` });
     expect(r2.status).toBe(0);
     expect(r2.stdout).toContain('baked CLI path is gone');
     expect(r2.stdout).toContain(`using ${fake}`);
     expect(readFileSync(gone.record, 'utf-8')).toContain('argv=serve --http --port 3131');
     // baked path gone AND nothing on PATH → exit 1
-    const r3 = runWrapper(gone.wrapper, { ...gone.env, GBRAIN_TEST_RECORD: join(gone.home, 'never.txt') });
+    const r3 = runWrapper(gone.wrapper, { ...gone.env, TENX_TEST_RECORD: join(gone.home, 'never.txt') });
     expect(r3.status).toBe(1);
-    expect(r3.stderr).toContain('gbrain CLI not found');
+    expect(r3.stderr).toContain('tenxbrain CLI not found');
     expect(existsSync(join(gone.home, 'never.txt'))).toBe(false);
   });
 });
@@ -539,7 +539,7 @@ describe('install / uninstall / state edges', () => {
     expect(r.notes.some(n => n.includes('daemon-reload') && n.includes('Failed to reload daemon'))).toBe(true);
     expect(calls.some(c => c.includes('restart'))).toBe(true);
     rmSync(systemdUnitPath(home));
-    const bad = makeRunner([{ key: 'disable --now', status: 1, stderr: 'Unit gbrain-serve.service not loaded.' }]);
+    const bad = makeRunner([{ key: 'disable --now', status: 1, stderr: 'Unit tenxbrain-serve.service not loaded.' }]);
     const off = await uninstallServeService({ target: 'linux-systemd', home, run: bad.run });
     expect(off.removed).toEqual([]);
     expect(off.notes).toHaveLength(1);
@@ -566,15 +566,15 @@ describe('install / uninstall / state edges', () => {
     expect(await serveServiceState({ target: 'linux-systemd', run: makeRunner([{ key: 'is-active', status: 0, stdout: 'weird\n' }]).run })).toBe('running');
     expect(await serveServiceState({ target: 'linux-systemd', run: makeRunner([{ key: 'is-active', status: 1, stdout: '' }]).run })).toBe('unknown');
   });
-  test('resolveServeGbrainCommand honors a compiled argv[1]; runtimeDir "." adds no PATH prefix; log paths hang off the serve dir', () => {
-    expect(resolveServeGbrainCommand({ which: () => null, execPath: '/usr/bin/bun', argv1: '/opt/gbrain/bin/gbrain' })).toEqual(['/opt/gbrain/bin/gbrain']);
+  test('resolveServetenxbrainCommand honors a compiled argv[1]; runtimeDir "." adds no PATH prefix; log paths hang off the serve dir', () => {
+    expect(resolveServetenxbrainCommand({ which: () => null, execPath: '/usr/bin/bun', argv1: '/opt/tenxbrain/bin/tenxbrain' })).toEqual(['/opt/tenxbrain/bin/tenxbrain']);
     const dir = temp();
     const f = join(dir, 'x');
     writeFileSync(f, 'x');
     chmodSync(f, 0o640);
     expect(statSync(f).mode & 0o777).toBe(0o640);
     expect(() => statSync(join(dir, 'absent'))).toThrow();
-    const w = renderServeWrapper({ port: 1, publicUrl: 'https://h.ts.net', gbrainCommand: ['/g'], adminTokenPath: '/t', gbrainEnvFile: '/e', runtimeDir: '.' });
+    const w = renderServeWrapper({ port: 1, publicUrl: 'https://h.ts.net', tenxbrainCommand: ['/g'], adminTokenPath: '/t', tenxbrainEnvFile: '/e', runtimeDir: '.' });
     expect(w).toContain('export PATH="$HOME/.bun/bin:$PATH"');
     expect(w).not.toContain("'.':");
     expect(serveLogPath('/x/serve')).toBe('/x/serve/serve.log');
@@ -587,14 +587,14 @@ describe('supervisor hardening', () => {
     const home = temp();
     const victim = join(home, 'victim.txt');
     writeFileSync(victim, 'original\n');
-    const plistLink = join(home, 'LaunchAgents', 'com.gbrain.serve.plist');
+    const plistLink = join(home, 'LaunchAgents', 'com.tenxbrain.serve.plist');
     mkdirSync(join(home, 'LaunchAgents'), { recursive: true });
     symlinkSync(victim, plistLink);
     const mac = makeRunner();
     await expect(installServeService({ target: 'macos', wrapperPath: join(home, 'w.sh'), wrapperContent: '#!/bin/bash\n', home, logPath: '/l', errPath: '/e', run: mac.run, plistPath: plistLink })).rejects.toThrow(/symlink/);
     expect(readFileSync(victim, 'utf-8')).toBe('original\n');
     expect(mac.calls).toEqual([]);
-    const unitLink = join(home, 'units', 'gbrain-serve.service');
+    const unitLink = join(home, 'units', 'tenxbrain-serve.service');
     mkdirSync(join(home, 'units'), { recursive: true });
     symlinkSync(victim, unitLink);
     const linux = makeRunner();
@@ -608,7 +608,7 @@ describe('supervisor hardening', () => {
   });
   test('a silent supervisor failure reports the exit status (null when killed); stdout is used when stderr is empty', async () => {
     const home = temp();
-    const plist = join(home, 'LaunchAgents', 'com.gbrain.serve.plist');
+    const plist = join(home, 'LaunchAgents', 'com.tenxbrain.serve.plist');
     const silent = makeRunner([{ key: 'launchctl bootstrap', status: 5 }]);
     const r = await installServeService({ target: 'macos', wrapperPath: join(home, 'w.sh'), wrapperContent: '#!/bin/bash\n', home, logPath: '/l', errPath: '/e', run: silent.run, plistPath: plist, uid: 501 });
     expect(r.error).toBe('launchctl bootstrap failed: exit 5');
@@ -629,7 +629,7 @@ describe('supervisor hardening', () => {
   });
   test('every supervisor subprocess carries a timeout: 60s for bootstrap/bootout/enable/restart/disable, 15s for print/daemon-reload/is-active/enable-linger', async () => {
     const home = temp();
-    const plist = join(home, 'LaunchAgents', 'com.gbrain.serve.plist');
+    const plist = join(home, 'LaunchAgents', 'com.tenxbrain.serve.plist');
     const mac = makeRunner();
     await installServeService({ target: 'macos', wrapperPath: join(home, 'w.sh'), wrapperContent: '#!/bin/bash\n', home, logPath: '/l', errPath: '/e', run: mac.run, plistPath: plist, uid: 501 });
     await uninstallServeService({ target: 'macos', home, run: mac.run, plistPath: plist, uid: 501 });
@@ -645,13 +645,13 @@ describe('supervisor hardening', () => {
     expect(timeouts).toEqual({
       [`launchctl bootout gui/501 ${plist}`]: 60_000,
       [`launchctl bootstrap gui/501 ${plist}`]: 60_000,
-      'launchctl print gui/501/com.gbrain.serve': 15_000,
+      'launchctl print gui/501/com.tenxbrain.serve': 15_000,
       'systemctl --user daemon-reload': 15_000,
-      'systemctl --user enable gbrain-serve.service': 60_000,
-      'systemctl --user restart gbrain-serve.service': 60_000,
+      'systemctl --user enable tenxbrain-serve.service': 60_000,
+      'systemctl --user restart tenxbrain-serve.service': 60_000,
       'loginctl enable-linger': 15_000,
-      'systemctl --user disable --now gbrain-serve.service': 60_000,
-      'systemctl --user is-active gbrain-serve.service': 15_000,
+      'systemctl --user disable --now tenxbrain-serve.service': 60_000,
+      'systemctl --user is-active tenxbrain-serve.service': 15_000,
     });
   });
 });

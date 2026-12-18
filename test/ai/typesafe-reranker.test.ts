@@ -232,7 +232,7 @@ describe('System One reranker (S1)', () => {
 
   test('records reported input usage from every batch as one rerank call', async () => {
     configure();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-typesafe-budget-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-typesafe-budget-'));
     try {
       const tracker = new BudgetTracker({ label: 'test', maxCostUsd: 1, auditPath: join(dir, 'audit.jsonl') });
       __setRerankTransportForTests(async (_url, init) => answerBody(init, () => 1, 321));
@@ -244,7 +244,7 @@ describe('System One reranker (S1)', () => {
 
   test('a failed batch settles usage from all started calls and stops queued batches', async () => {
     configure();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-typesafe-partial-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-typesafe-partial-'));
     try {
       const tracker = new BudgetTracker({ label: 'test', maxCostUsd: 1, auditPath: join(dir, 'audit.jsonl') });
       let calls = 0;
@@ -261,7 +261,7 @@ describe('System One reranker (S1)', () => {
 
   test('budget denial happens before transport', async () => {
     configure();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-typesafe-denied-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-typesafe-denied-'));
     try {
       let calls = 0;
       const tracker = new BudgetTracker({ label: 'test', maxCostUsd: 0, auditPath: join(dir, 'audit.jsonl') });

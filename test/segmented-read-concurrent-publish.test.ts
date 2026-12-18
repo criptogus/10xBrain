@@ -82,7 +82,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.setConfig('pages.segmented_storage', 'on');
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-seg-race-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-seg-race-'));
   await publish('a', 2 * 1024 * 1024);
 });
 

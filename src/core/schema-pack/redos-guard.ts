@@ -29,7 +29,7 @@ export const PER_REGEX_TIMEOUT_MS = 50 as const;
 // star-height lint heuristic, enforced at execution time since the vm
 // watchdog's removal). Env-overridable for power users with huge contexts.
 export const MAX_REGEX_INPUT_CHARS = (() => {
-  const raw = process.env.GBRAIN_MAX_REGEX_INPUT_CHARS;
+  const raw = process.env.TENX_MAX_REGEX_INPUT_CHARS;
   const n = raw ? parseInt(raw, 10) : NaN;
   return Number.isFinite(n) && n > 0 ? n : 64_000;
 })();

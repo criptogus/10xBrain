@@ -1,5 +1,5 @@
 /**
- * #7345: the retention purge (`gbrain pages purge-deleted`, the dream/cycle purge phase) on a source with an adopted shared
+ * #7345: the retention purge (`tenxbrain pages purge-deleted`, the dream/cycle purge phase) on a source with an adopted shared
  * skillpack.
  *
  * Before the fix the knowledge guard refused the hard delete of every soft-deleted page under `skills/`
@@ -51,17 +51,17 @@ interface Fixture { engine: BrainEngine; root: string; incarnation: string }
  * gone except ON_DISK's.
  */
 async function fixture(run: (f: Fixture) => Promise<void>): Promise<void> {
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-retention-skills-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-retention-skills-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(scratch, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(scratch, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const engine = isolated.engine;
       try {
         const root = join(scratch, 'brain'); mkdirSync(root);
         execFileSync('git', ['init', '-q'], { cwd: root });
-        writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ api_version: 'gbrain-skillpack-v1', name: 'example-pack', version: '1.0.0',
+        writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ api_version: 'tenxbrain-skillpack-v1', name: 'example-pack', version: '1.0.0',
           description: 'Synthetic fixture', author: 'Example Maintainer', license: 'MIT', homepage: 'https://example.com/skills',
-          gbrain_min_version: '0.51.0', brain_resident: true, skills: ['skills/alpha'] }));
+          tenxbrain_min_version: '0.51.0', brain_resident: true, skills: ['skills/alpha'] }));
         await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=$2', [root, SOURCE]);
         for (const slug of [LEGACY, MEMBER, ON_DISK, ORDINARY]) {
           await engine.putPage(slug, { type: 'note', title: slug, compiled_truth: `${slug} body.` }, { sourceId: SOURCE });

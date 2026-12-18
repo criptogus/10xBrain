@@ -1,5 +1,5 @@
 /**
- * `gbrain profile import` (lane 3 P2): preview another assistant's memory export as profile facts, apply exactly that
+ * `tenxbrain profile import` (lane 3 P2): preview another assistant's memory export as profile facts, apply exactly that
  * preview, and show or resume its progress receipt. Parsing runs here, on the client; the facts are saved through the
  * caller's own remember batches, so they land on the caller's own profile and nowhere else. Text piped on stdin is kept
  * as a private copy keyed by the preview hash, so the printed apply and resume commands work after stdin is gone; with
@@ -15,11 +15,11 @@ import { shellQuote } from '../core/agent-output.ts';
 import { argRefusal, formatUnknown, type ProfileArgError } from './profile-export.ts';
 
 export const IMPORT_HELP = `Usage:
-  gbrain profile import <file|-> [--from ${PROFILE_PRESETS.join('|')}] [--format auto|${IMPORT_FORMATS.join('|')}] [--source <id>] [--json]   preview
-  gbrain profile import --from <product>                                                    with nothing piped: how to copy from it
-  gbrain profile import [<file>] --yes --preview <hash> [--from ...] [--format ...] [--json]   apply that preview
-  gbrain profile import --status <receipt> [--json]                                         show a receipt
-  gbrain profile import --resume <receipt> [--json]                                         finish an interrupted apply
+  tenxbrain profile import <file|-> [--from ${PROFILE_PRESETS.join('|')}] [--format auto|${IMPORT_FORMATS.join('|')}] [--source <id>] [--json]   preview
+  tenxbrain profile import --from <product>                                                    with nothing piped: how to copy from it
+  tenxbrain profile import [<file>] --yes --preview <hash> [--from ...] [--format ...] [--json]   apply that preview
+  tenxbrain profile import --status <receipt> [--json]                                         show a receipt
+  tenxbrain profile import --resume <receipt> [--json]                                         finish an interrupted apply
 
 Imports another assistant's memories onto your own profile: Muse's Memory.md (muse-memory), the memories JSON in a
 Claude data export (claude-memories), the "[YYYY-MM-DD] - memory" list any assistant prints for Claude's import
@@ -78,17 +78,17 @@ export const IMPORT_PROMPTS: Partial<Record<ImportFormat, string>> = {
 /** The numbered copy steps for a product and format, and the prompt (null when the format comes from a file, not a reply). */
 export function importSteps(preset: ProfilePreset | undefined, format: ImportFormat | 'auto'): { steps: string[]; prompt: string | null } {
   if (!preset && format === 'auto') {
-    return { steps: PROFILE_PRESETS.map((p, i) => `${i + 1}. gbrain profile import --from ${p}   shows how to copy what ${PRODUCT[p]} knows about you.`), prompt: null };
+    return { steps: PROFILE_PRESETS.map((p, i) => `${i + 1}. tenxbrain profile import --from ${p}   shows how to copy what ${PRODUCT[p]} knows about you.`), prompt: null };
   }
   const name = preset ? PRODUCT[preset] : 'the assistant';
   const fmt = format === 'auto' ? IMPORT_PRESET_FORMATS[preset!][0]! : format;
-  const run = `gbrain profile import${preset ? ` --from ${preset}` : ''}${preset && fmt === IMPORT_PRESET_FORMATS[preset][0] ? '' : ` --format ${fmt}`}`;
+  const run = `tenxbrain profile import${preset ? ` --from ${preset}` : ''}${preset && fmt === IMPORT_PRESET_FORMATS[preset][0] ? '' : ` --format ${fmt}`}`;
   const pipe = `3. Pipe it in: pbpaste | ${run}   (Linux: xclip -o -selection clipboard | ...; or save it to a file and pass the file).`;
   const check = '4. Check the preview, then run the apply command it prints; nothing is saved before that.';
   const prompt = IMPORT_PROMPTS[fmt] ?? null;
   if (fmt === 'claude-memories') return { steps: ['1. In Claude, open Settings → Privacy → Export data and download the export.', '2. Unzip it and find the memories JSON file.',
-    `3. Pass it: ${run} <memories.json>`, check, `(Or run gbrain profile import --from claude --format memory-text for a prompt to paste instead.)`], prompt };
-  if (fmt === 'muse-memory') return { steps: ['1. In Muse, open Settings → Personalization → Assistant Identity → Memory.md and copy its text (or find the file).', '2. Keep the whole text; GBrain skips its own exported block.', pipe, check], prompt };
+    `3. Pass it: ${run} <memories.json>`, check, `(Or run tenxbrain profile import --from claude --format memory-text for a prompt to paste instead.)`], prompt };
+  if (fmt === 'muse-memory') return { steps: ['1. In Muse, open Settings → Personalization → Assistant Identity → Memory.md and copy its text (or find the file).', '2. Keep the whole text; TenxBrain skips its own exported block.', pipe, check], prompt };
   const where = fmt === 'chatgpt-memories' ? '(ChatGPT also lists them under Settings → Personalization → Manage memories; copying that list works too.)'
     : fmt === 'custom-instructions' ? `(Or copy the boxes from ${preset === 'grok' ? 'Settings → Customize Grok → Custom Instructions' : 'Settings → Personalization'}, with a line "About me:" above what you told it about yourself and "How to respond:" above how it should answer.)` : '';
   return { steps: [`1. Open a new chat in ${name} and paste the prompt below. ${where}`.trim(), `2. Copy ${name}'s whole reply.`, pipe, check], prompt };
@@ -143,7 +143,7 @@ export const receiptPath = (dir: string, hash: string) => join(dir, 'profile-imp
 
 async function report(r: ImportReceipt, path: string, json: boolean, global: string[], scope: string[]): Promise<void> {
   const s = summarize(r);
-  const resume = ['gbrain', ...global, 'profile', 'import', '--resume', path, ...scope];
+  const resume = ['tenxbrain', ...global, 'profile', 'import', '--resume', path, ...scope];
   if (json) {
     await writeJsonDocument(JSON.stringify({ receipt: path, preview: r.preview, profile: r.target.profile, ...s,
       ...(r.batches.some(b => b.state === 'failed') ? { batch_errors: r.batches.filter(b => b.error).map(b => ({ batch: b.index, ...b.error })) } : {}),
@@ -178,7 +178,7 @@ export async function runProfileImport(args: string[], call: ImportCall, target:
   if (args.includes('--help') || args.includes('-h')) { console.log(IMPORT_HELP); return; }
   const { opError } = await import('../core/ops/contract.ts');
   const f = parseImportArgs(args);
-  if ('error' in f) throw argRefusal(f, 'gbrain profile import --help');
+  if ('error' in f) throw argRefusal(f, 'tenxbrain profile import --help');
   const scope = f.source ? ['--source', f.source] : [];
   const readReceipt = (path: string): ImportReceipt => {
     try { return loadReceipt(path); } catch (e) {
@@ -217,7 +217,7 @@ export async function runProfileImport(args: string[], call: ImportCall, target:
         return;
       }
       if (piped) throw opError('invalid_params', `profile import: the copy of the piped text this ${prior ? 'receipt' : 'preview'} needs is gone (${code}); nothing was sent.`,
-        'Pipe the text into a preview again (gbrain profile import --from <product>) and apply the hash it prints; lines already saved come back as duplicates.');
+        'Pipe the text into a preview again (tenxbrain profile import --from <product>) and apply the hash it prints; lines already saved come back as duplicates.');
       throw opError('invalid_params', `profile import: cannot read ${file} (${code}); nothing was sent.`, 'Pass the path of the exported memory file.');
     }
   }
@@ -236,7 +236,7 @@ export async function runProfileImport(args: string[], call: ImportCall, target:
     if (piped) { file = inputPath(homeDir, hash); saveInput(file, text); }
     const byFacet: Record<string, number> = {};
     for (const i of plan.items) byFacet[i.facet] = (byFacet[i.facet] ?? 0) + 1;
-    const apply = ['gbrain', ...global, 'profile', 'import', ...(piped ? [] : [file]), ...from, '--format', plan.format, '--yes', '--preview', hash, ...scope];
+    const apply = ['tenxbrain', ...global, 'profile', 'import', ...(piped ? [] : [file]), ...from, '--format', plan.format, '--yes', '--preview', hash, ...scope];
     if (f.json) { await writeJsonDocument(JSON.stringify({ preview: hash, format: plan.format, ...(preset ? { from: preset } : {}), input: piped ? 'stdin' : 'file', profile: who.profile, items: plan.items.length, by_facet: byFacet, facts: plan.items, dropped, apply_argv: apply }, null, 2)); return; }
     console.log(`Preview ${hash}: ${plan.items.length} fact(s) from ${label} (${plan.format}${preset ? `, from ${preset}` : ''}) onto ${who.profile}, saved private and inferred.`);
     for (const i of plan.items) console.log(`  line ${i.line} [${i.facet}] ${i.fact.length > 100 ? i.fact.slice(0, 99) + '…' : i.fact}`);

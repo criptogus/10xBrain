@@ -2,12 +2,12 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the statements that `gbrain doctor` checks ran through `executeRaw`, which a Rust brain refuses with
+These are the statements that `10xbrain doctor` checks ran through `executeRaw`, which a Rust brain refuses with
 `raw_sql`. PGLite and Postgres run the same SQL as before (`src/core/engine-sql/doctor-search.ts`; the text is pinned by
 `test/doctor-search-sql.test.ts`). The store answers from the records each statement read
-(`crates/gbrain-store/src/cli_reads/doctor_search.rs`) and has no keys of its own. The TypeScript side is
+(`crates/10xbrain-store/src/cli_reads/doctor_search.rs`) and has no keys of its own. The TypeScript side is
 `src/core/rust-engine/store-members/doctor-search.ts`. The cross-engine cases are in
-`test/engine-parity/doctor-search.test.ts`; the store's own are in `crates/gbrain-store/tests/cli_reads_doctor_search.rs`.
+`test/engine-parity/doctor-search.test.ts`; the store's own are in `crates/10xbrain-store/tests/cli_reads_doctor_search.rs`.
 
 Each member's Rust answer is one of: served (read from the records), empty-no-writer (the store has no writer for the
 table the SQL reads, so the answer is what an empty table gives), or refused (the typed capability refusal).
@@ -23,13 +23,13 @@ table the SQL reads, so the answer is what an empty table gives), or refused (th
 | `countSegmentedRecentPages(sourceIds)` | how many of those 1000 pages are segmented | served | `link_resolution_opportunity` |
 | `countPagesHiddenByPrefix(pattern, sourceIds)` | live pages with a chunk, served by search (sealed text, source not archived, no `quarantine` or `pinned_question` key), whose slug matches the escaped `LIKE` pattern, in the sources when given | served | `hidden_by_search_policy` |
 | `listGitImageHoldCounts(sourceIds)` | per source in the list, the `images` count of its current incarnation's `sync-hold-summary` checkpoint (`completed_keys[0].images`); sources with none, or a count of 0, are not listed | empty-no-writer | `image_embedding_coverage` (and the held-files check) |
-| `readProjectionBacklog(scope)` | the projection queue's jobs in a read scope (`sourceId`, `sourceIds`, private-page policy, trust floor, flagged filter) by class: `pending` (text, the Markdown, code and segmented pages) with `failed` (job reason `rebuild_failed`), `sealable` and `reimport` images with `ocr_required` (`chunker_version < 0`), `protected` and `archived`; the age of the oldest job that needs work; the store clock as `YYYY-MM-DD HH:MM:SS.fff+00` | served (an empty queue on a fresh brain; `sealable_with_visual` is always 0, `failed` is 0 until a drain writes that reason) | `text_projection_readiness`, the upgrade notice, the resident's projection status, `gbrain projections drain --dry-run` |
-| `countAtomExtractionBacklog(query)` | the live pages awaiting atom extraction: `sourceId` (or the whole brain), `types`, a compiled truth of at least `minChars` characters, a content hash, no `markdown-greenfield` import or `dream_generated` mark, not a source page holding a `raw` pointer, not a page of a source whose config says `extract_atoms: false` (`sourcePolicy: "excluded"` counts only those pages instead, #9888), not a page of `connectorExclusion.pageTypes` in a source of one of its `sourceKinds`, and no live unmanaged atom of the same source whose `source_hash` is the first 16 characters of the page's content hash | served (the held and tombstoned dispositions are not read: the store has no writer of `managed-atoms` checkpoints or `extract_atoms_page_state` rows, so no page is ever excluded by them) | `extract_atoms_backlog`, the extract-atoms drain, `gbrain dream`, the autopilot dispatch |
+| `readProjectionBacklog(scope)` | the projection queue's jobs in a read scope (`sourceId`, `sourceIds`, private-page policy, trust floor, flagged filter) by class: `pending` (text, the Markdown, code and segmented pages) with `failed` (job reason `rebuild_failed`), `sealable` and `reimport` images with `ocr_required` (`chunker_version < 0`), `protected` and `archived`; the age of the oldest job that needs work; the store clock as `YYYY-MM-DD HH:MM:SS.fff+00` | served (an empty queue on a fresh brain; `sealable_with_visual` is always 0, `failed` is 0 until a drain writes that reason) | `text_projection_readiness`, the upgrade notice, the resident's projection status, `10xbrain projections drain --dry-run` |
+| `countAtomExtractionBacklog(query)` | the live pages awaiting atom extraction: `sourceId` (or the whole brain), `types`, a compiled truth of at least `minChars` characters, a content hash, no `markdown-greenfield` import or `dream_generated` mark, not a source page holding a `raw` pointer, not a page of a source whose config says `extract_atoms: false` (`sourcePolicy: "excluded"` counts only those pages instead, #9888), not a page of `connectorExclusion.pageTypes` in a source of one of its `sourceKinds`, and no live unmanaged atom of the same source whose `source_hash` is the first 16 characters of the page's content hash | served (the held and tombstoned dispositions are not read: the store has no writer of `managed-atoms` checkpoints or `extract_atoms_page_state` rows, so no page is ever excluded by them) | `extract_atoms_backlog`, the extract-atoms drain, `10xbrain dream`, the autopilot dispatch |
 
 ## How each read follows the SQL
 
 - An alias row is "orphaned" when its page row is absent (a hard delete), "soft-deleted" when the page row is present
-  with `deleted_at` set. The store reads the alias keys (`alias_row_targets` in `crates/gbrain-store/src/aliases.rs`)
+  with `deleted_at` set. The store reads the alias keys (`alias_row_targets` in `crates/10xbrain-store/src/aliases.rs`)
   and looks each target page up by `(source, slug)`.
 - Order is bytewise, as PGLite's C.UTF-8 collation orders it. A Postgres database with another collation can order the
   `listPageTypePairs` rows differently for mixed-case or non-ASCII types.

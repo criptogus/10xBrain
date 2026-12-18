@@ -1,6 +1,6 @@
 /**
- * GST-2904 (GBRA-592): who was on an imported call. `gbrain import --calls` keeps a call to the brain owner plus the
- * teammates its header names (src/commands/import-calls.ts); `gbrain repair visibility --propose` reads the same header
+ * GST-2904 (GBRA-592): who was on an imported call. `tenxbrain import --calls` keeps a call to the brain owner plus the
+ * teammates its header names (src/commands/import-calls.ts); `tenxbrain repair visibility --propose` reads the same header
  * for calls imported before that (src/commands/repair-propose.ts).
  *
  * Only the call's header counts: an `attendees:` key in a leading frontmatter block, or an `Attendees:` /

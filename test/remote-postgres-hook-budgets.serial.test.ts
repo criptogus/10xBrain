@@ -29,7 +29,7 @@ import {
 } from '../src/core/context/resolve-ipc.ts';
 
 const REMOTE_PG_URL = 'postgresql://postgres@aws-0-us-west-1.pooler.supabase.com:6543/postgres';
-const LOCAL_PG_URL = 'postgresql://postgres@127.0.0.1:5432/gbrain';
+const LOCAL_PG_URL = 'postgresql://postgres@127.0.0.1:5432/tenxbrain';
 
 describe('isRemotePostgresUrl / isRemotePostgresConfig', () => {
   test('classifies loopback, unix-socket, and PGHOST-local URLs as local (false)', () => {
@@ -83,19 +83,19 @@ describe('isRemotePostgresUrl / isRemotePostgresConfig', () => {
 describe('remote Postgres hook budgets (#11278)', () => {
   let tmp = '';
   let prevHome: string | undefined;
-  let prevGbrainHome: string | undefined;
+  let prevtenxbrainHome: string | undefined;
   let prevHooks: string | undefined;
   let servers: Server[] = [];
 
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'gbrain-remote-hook-'));
+    tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-remote-hook-'));
     prevHome = process.env.HOME;
-    prevGbrainHome = process.env.GBRAIN_HOME;
-    prevHooks = process.env.GBRAIN_HOOKS;
+    prevtenxbrainHome = process.env.TENX_HOME;
+    prevHooks = process.env.TENX_HOOKS;
     process.env.HOME = tmp;
-    process.env.GBRAIN_HOME = tmp;
-    delete process.env.GBRAIN_HOOKS;
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+    process.env.TENX_HOME = tmp;
+    delete process.env.TENX_HOOKS;
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
     servers = [];
   });
 
@@ -105,8 +105,8 @@ describe('remote Postgres hook budgets (#11278)', () => {
     }
     servers = [];
     if (prevHome === undefined) delete process.env.HOME; else process.env.HOME = prevHome;
-    if (prevGbrainHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = prevGbrainHome;
-    if (prevHooks === undefined) delete process.env.GBRAIN_HOOKS; else process.env.GBRAIN_HOOKS = prevHooks;
+    if (prevtenxbrainHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = prevtenxbrainHome;
+    if (prevHooks === undefined) delete process.env.TENX_HOOKS; else process.env.TENX_HOOKS = prevHooks;
     rmSync(tmp, { recursive: true, force: true });
   });
 
@@ -122,7 +122,7 @@ describe('remote Postgres hook budgets (#11278)', () => {
 
   test('user-prompt on remote Postgres survives a 750ms cold-reconnect turn_context without server_budget degrade', async () => {
     const cfg: IpcPathConfig = { engine: 'postgres', database_url: REMOTE_PG_URL };
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
     const socket = resolveSocketPathForConfig(cfg)!;
     const secret = ensureIpcSecretForConfig(cfg)!;
     const srv = await startResolveIpcServer(
@@ -153,7 +153,7 @@ describe('remote Postgres hook budgets (#11278)', () => {
 
   test('session-start on remote Postgres survives an 850ms cold-reconnect context_pack without server_budget degrade', async () => {
     const cfg: IpcPathConfig = { engine: 'postgres', database_url: REMOTE_PG_URL };
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
     const socket = resolveSocketPathForConfig(cfg)!;
     const secret = ensureIpcSecretForConfig(cfg)!;
     const srv = await startResolveIpcServer(
@@ -184,7 +184,7 @@ describe('remote Postgres hook budgets (#11278)', () => {
 
   test('local loopback Postgres keeps the 400ms turn_context server budget (550ms degrades to server_budget)', async () => {
     const cfg: IpcPathConfig = { engine: 'postgres', database_url: LOCAL_PG_URL };
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
     const socket = resolveSocketPathForConfig(cfg)!;
     const secret = ensureIpcSecretForConfig(cfg)!;
     const srv = await startResolveIpcServer(
@@ -295,7 +295,7 @@ describe('remote Postgres hook budgets (#11278)', () => {
     }
   }, 10_000);
 
-  test('clean shutdown: resolve IPC server with remote budgets and pool with GBRAIN_POOL_IDLE_TIMEOUT_S=0 exit promptly with no lingering handles', async () => {
+  test('clean shutdown: resolve IPC server with remote budgets and pool with TENX_POOL_IDLE_TIMEOUT_S=0 exit promptly with no lingering handles', async () => {
     const proc = Bun.spawn({
       cmd: [
         'bun', '-e',
@@ -314,9 +314,9 @@ describe('remote Postgres hook budgets (#11278)', () => {
         import { ConnectionManager } from './src/core/connection-manager.ts';
         import { endPoolBounded } from './src/core/db.ts';
 
-        const dir = mkdtempSync(join(tmpdir(), 'gbrain-shutdown-'));
-        process.env.GBRAIN_HOME = dir;
-        process.env.GBRAIN_POOL_IDLE_TIMEOUT_S = '0';
+        const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shutdown-'));
+        process.env.TENX_HOME = dir;
+        process.env.TENX_POOL_IDLE_TIMEOUT_S = '0';
         const cfg = { engine: 'postgres' as const, database_url: 'postgresql://postgres@aws-0-us-west-1.pooler.supabase.com:6543/postgres' };
         const socket = resolveSocketPathForConfig(cfg)!;
         const secret = ensureIpcSecretForConfig(cfg)!;

@@ -1,7 +1,7 @@
 /**
  * GST-4027: no facts-pipeline writer lands a fact on a standing rule page.
  *
- * 1. Protects: a rule page (rules/<scope>/<name>) changes only through the correct verb or `gbrain rules`. A fact on it
+ * 1. Protects: a rule page (rules/<scope>/<name>) changes only through the correct verb or `tenxbrain rules`. A fact on it
  *    moves its revision, so its confirmation no longer covers it and the approved rule drops out of the standing-rules
  *    section. `remember` refuses it (test/correct-rules-trust-hardening.test.ts); the sibling fact writers named here
  *    must not write it either, whether the entity names the rule page or a retired page redirects to it
@@ -24,7 +24,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { configureGateway, resetGateway, __setChatTransportForTests, __setEmbedTransportForTests, type ChatResult } from '../src/core/ai/gateway.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { handleToolCall } from '../src/mcp/server.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
@@ -53,10 +53,10 @@ let chatFacts: Array<{ fact: string; entity: string }> = [];
 interface Brain { engine: BrainEngine; rule: string; home: string }
 
 async function openBrain(engine: BrainEngine, managed: boolean): Promise<Brain> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-gst4027-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-gst4027-'));
   await engine.connect({});
   await engine.initSchema();
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
     if (managed) await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     const made = await runCorrect(localRulesCtx(engine), { rule: 'Deploys wait for a green build.', scope: 'team' }, { probe: ownerTty() }) as Record<string, unknown>;
     expect(made).toMatchObject({ state: 'committed', confirmed: true });
@@ -110,7 +110,7 @@ describe('GST-4027 managed brain: fact writers never land on a rule page', () =>
   afterAll(async () => { await closeBrain(brain); await brain?.engine.disconnect(); });
 
   const remoteCall = async (op: string, params: Record<string, unknown>) => {
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(brain.engine), transaction: fn => brain.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(brain.engine), transaction: fn => brain.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;
     const out = await dispatchToolCall(brain.engine, op, params, { remote: true, transport: 'http', auth, sourceId: 'default', takesHoldersAllowList: ['world'] } as never);
     return { isError: out.isError === true, text: out.content.map((c: { text: string }) => c.text).join('\n') };
@@ -123,7 +123,7 @@ describe('GST-4027 managed brain: fact writers never land on a rule page', () =>
     expect(state.facts).toBe(0);
   });
 
-  test('extract_facts (remote=true) keeps a fact naming the rule page, or redirected to it, with no entity', () => withEnv({ GBRAIN_HOME: brain.home }, async () => {
+  test('extract_facts (remote=true) keeps a fact naming the rule page, or redirected to it, with no entity', () => withEnv({ TENX_HOME: brain.home }, async () => {
     const before = await ruleState(brain);
     for (const [i, entity] of [brain.rule, RETIRED].entries()) {
       const fact = 'The release train leaves on Thursdays, note ' + i + '.';
@@ -136,7 +136,7 @@ describe('GST-4027 managed brain: fact writers never land on a rule page', () =>
     }
   }), 60_000);
 
-  test('extract_facts (local, managed) keeps the fact with no entity', () => withEnv({ GBRAIN_HOME: brain.home }, async () => {
+  test('extract_facts (local, managed) keeps the fact with no entity', () => withEnv({ TENX_HOME: brain.home }, async () => {
     const before = await ruleState(brain);
     for (const [i, entity] of [brain.rule, RETIRED].entries()) {
       const fact = 'The incident review runs every second Monday, note ' + i + '.';
@@ -150,7 +150,7 @@ describe('GST-4027 managed brain: fact writers never land on a rule page', () =>
     expect(await ruleState(brain)).toEqual(before);
   }), 60_000);
 
-  test('writeSingleFact refuses rule_owner_only for the rule page and for a redirect to it', () => withEnv({ GBRAIN_HOME: brain.home }, async () => {
+  test('writeSingleFact refuses rule_owner_only for the rule page and for a redirect to it', () => withEnv({ TENX_HOME: brain.home }, async () => {
     const before = await ruleState(brain);
     for (const entity of [brain.rule, RETIRED]) {
       const err = await writeSingleFact(brain.engine, 'default', { fact: 'Builds may skip review.', entity, provenance: 'test', visibility: 'world' }).catch(e => e);
@@ -159,7 +159,7 @@ describe('GST-4027 managed brain: fact writers never land on a rule page', () =>
     expect(await ruleState(brain)).toEqual(before);
   }), 60_000);
 
-  test('writeFactsToFence refuses rule_owner_only for the rule page', () => withEnv({ GBRAIN_HOME: brain.home }, async () => {
+  test('writeFactsToFence refuses rule_owner_only for the rule page', () => withEnv({ TENX_HOME: brain.home }, async () => {
     const before = await ruleState(brain);
     const err = await writeFactsToFence(brain.engine, { sourceId: 'default', localPath: null, slug: brain.rule, resolutionSource: 'exact_page' },
       [{ fact: 'Builds may skip review.', kind: 'fact', notability: 'high', source: 'test', visibility: 'world', confidence: 1, validFrom: null, sessionId: null }] as never).catch(e => e);
@@ -167,7 +167,7 @@ describe('GST-4027 managed brain: fact writers never land on a rule page', () =>
     expect(await ruleState(brain)).toEqual(before);
   }), 60_000);
 
-  test('the fact preparers refuse rule_owner_only before touching the rule page', () => withEnv({ GBRAIN_HOME: brain.home }, async () => {
+  test('the fact preparers refuse rule_owner_only before touching the rule page', () => withEnv({ TENX_HOME: brain.home }, async () => {
     const before = await ruleState(brain);
     const snapshot = await brain.engine.readPageSnapshot(brain.rule, { sourceId: 'default' });
     const authority = { slugPrefixes: null, restrictedNamespace: false, delegated: false, remote: false };
@@ -186,7 +186,7 @@ describe('GST-4027 managed brain: fact writers never land on a rule page', () =>
     expect(await ruleState(brain)).toEqual(before);
   }), 60_000);
 
-  test('the unfenced-fact sweep leaves a legacy row on the rule page alone and submits nothing, pass after pass', () => withEnv({ GBRAIN_HOME: brain.home }, async () => {
+  test('the unfenced-fact sweep leaves a legacy row on the rule page alone and submits nothing, pass after pass', () => withEnv({ TENX_HOME: brain.home }, async () => {
     await brain.engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await brain.engine.executeRaw(`INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, notability, source, confidence)
       VALUES ('default', $1, 'Legacy claim on the rule page.', 'fact', 'world', 'high', 'test', 1)`, [brain.rule]);

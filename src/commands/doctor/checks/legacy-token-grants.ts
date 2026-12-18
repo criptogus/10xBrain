@@ -5,16 +5,16 @@
  * the JSONB-only grant shape. Schema migration v202 converts every
  * well-formed one; an older binary's `auth create` can add more, which
  * convert on their next authorization read or with
- * `gbrain auth rescope --migrate-legacy`. A malformed one denies every axis
+ * `tenxbrain auth rescope --migrate-legacy`. A malformed one denies every axis
  * until the user picks its grant. Reports the grant-mirror window end date.
  *
  * `legacy_token_grant_drift` (warn): migrated tokens whose `permissions`
- * mirror disagrees with the grant columns (an older gbrain edited the JSONB).
+ * mirror disagrees with the grant columns (an older tenxbrain edited the JSONB).
  * Each drifted axis denies every request until the operator picks a side.
  *
  * `legacy_token_null_scope` (warn): active tokens minted without scopes
  * (`scopes IS NULL`), which grandfather to read+write+admin. Each token gets
- * its own `gbrain auth rescope --id <id> --scopes read,write` command; the
+ * its own `tenxbrain auth rescope --id <id> --scopes read,write` command; the
  * check's `fix` asks the user before narrowing the first one.
  */
 import type { Action } from '../../../core/agent-output.ts';
@@ -36,15 +36,15 @@ async function runLegacyTokenGrants(ctx: DoctorContext): Promise<Check[]> {
   for (const row of rows) {
     const grant = grantFromTokenRow(row);
     const entry = { name: String(row.name), id: String(row.id) };
-    if (row.scopes == null) nullScope.push({ ...entry, argv: ['gbrain', 'auth', 'rescope', '--id', entry.id, '--scopes', 'read,write'] });
+    if (row.scopes == null) nullScope.push({ ...entry, argv: ['tenxbrain', 'auth', 'rescope', '--id', entry.id, '--scopes', 'read,write'] });
     if (grant.shape === 'legacy_permissions') legacy.push({ ...entry, malformed: grant.permissionsMalformed });
     if (grant.drift.length) drift.push({ ...entry, axes: grant.drift });
   }
   const malformed = legacy.filter(t => t.malformed).map(({ name, id }) => ({ name, id,
-    argv: ['gbrain', 'auth', 'rescope', '--id', id, '--reset-default', 'sources,takes-holders,operations'] }));
+    argv: ['tenxbrain', 'auth', 'rescope', '--id', id, '--reset-default', 'sources,takes-holders,operations'] }));
   const convertible = legacy.length - malformed.length;
   const shapeFix: Action | undefined = convertible > 0
-    ? { argv: ['gbrain', 'auth', 'rescope', '--migrate-legacy'], consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS,
+    ? { argv: ['tenxbrain', 'auth', 'rescope', '--migrate-legacy'], consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS,
         verify: doctorVerify('legacy_token_grant_shape'), why: 'Writes the unified grant columns for every legacy-shape token without changing any grant.' }
     : malformed[0] && { argv: malformed[0].argv, consent: ['credentials'], actor: 'agent', requires_exclusive: false, docs: DOCS,
         verify: doctorVerify('legacy_token_grant_shape'),
@@ -56,10 +56,10 @@ async function runLegacyTokenGrants(ctx: DoctorContext): Promise<Check[]> {
     status: legacy.length ? 'warn' : 'ok',
     message: (legacy.length === 0
       ? 'Every active legacy token uses the unified grant columns.'
-      : (convertible ? `${convertible} active legacy token(s) still use the permissions-JSON grant shape (an older gbrain created them); each converts on its next request, or now with gbrain auth rescope --migrate-legacy (no grant changes, no user decision needed). ` : '')
-        + (malformed.length ? `${malformed.length} have malformed permissions and deny every request; ask the user which grant each should hold, then run the command in details.malformed (or gbrain auth rescope --id <id> with explicit --sources/--takes-holders/--operations). ` : '')
+      : (convertible ? `${convertible} active legacy token(s) still use the permissions-JSON grant shape (an older tenxbrain created them); each converts on its next request, or now with tenxbrain auth rescope --migrate-legacy (no grant changes, no user decision needed). ` : '')
+        + (malformed.length ? `${malformed.length} have malformed permissions and deny every request; ask the user which grant each should hold, then run the command in details.malformed (or tenxbrain auth rescope --id <id> with explicit --sources/--takes-holders/--operations). ` : '')
         + `See ${DOCS}.`)
-      + ` The permissions mirror for older gbrain binaries is kept until ${GRANT_MIRROR_WINDOW_ENDS}.`,
+      + ` The permissions mirror for older tenxbrain binaries is kept until ${GRANT_MIRROR_WINDOW_ENDS}.`,
     details: { legacy_shape_count: legacy.length, convertible_count: convertible, malformed, mirror_window_ends: GRANT_MIRROR_WINDOW_ENDS, docs: DOCS },
     ...(shapeFix ? { fix: shapeFix } : {}),
   });
@@ -68,9 +68,9 @@ async function runLegacyTokenGrants(ctx: DoctorContext): Promise<Check[]> {
     status: drift.length ? 'warn' : 'ok',
     message: drift.length === 0
       ? 'No legacy token grant has drifted from its permissions mirror.'
-      : `${drift.length} legacy token(s) have grant drift: an older gbrain edited the permissions JSON after migration, so the drifted axes deny every request (fail-closed). `
-        + 'Ask the user which grant is intended, then for each token run gbrain auth rescope --token <name> --adopt-permissions (keep the JSON edit) or --adopt-columns (restore the columns): '
-        + drift.slice(0, 5).map(t => `${t.name} (${t.axes.join(', ')}): gbrain auth rescope --token ${t.name} --adopt-permissions|--adopt-columns`).join('; ')
+      : `${drift.length} legacy token(s) have grant drift: an older tenxbrain edited the permissions JSON after migration, so the drifted axes deny every request (fail-closed). `
+        + 'Ask the user which grant is intended, then for each token run tenxbrain auth rescope --token <name> --adopt-permissions (keep the JSON edit) or --adopt-columns (restore the columns): '
+        + drift.slice(0, 5).map(t => `${t.name} (${t.axes.join(', ')}): tenxbrain auth rescope --token ${t.name} --adopt-permissions|--adopt-columns`).join('; ')
         + `${drift.length > 5 ? `; and ${drift.length - 5} more in details.drift` : ''}. Drift is enforced while the mirror is kept (until ${GRANT_MIRROR_WINDOW_ENDS}). See ${DOCS}.`,
     details: { drift, mirror_window_ends: GRANT_MIRROR_WINDOW_ENDS, docs: DOCS },
   });

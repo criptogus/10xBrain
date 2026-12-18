@@ -56,7 +56,7 @@ export function openRelayStore(opts: OpenRelayStoreOptions = {}): RelayStore {
     }
     throw new RelayStoreConfigError(
       `A Postgres relay store was requested (${redactPgUrl(opts.postgresUrl)}) but this build has no Postgres relay backend; ` +
-        'refusing to fall back to SQLite. Unset GBRAIN_RELAY_POSTGRES_URL to use the standalone SQLite store',
+        'refusing to fall back to SQLite. Unset TENX_RELAY_POSTGRES_URL to use the standalone SQLite store',
     );
   }
   return openSqliteRelayStore(opts.dbPath ?? resolveDefaultRelayDbPath(opts.env));

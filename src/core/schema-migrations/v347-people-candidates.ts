@@ -3,7 +3,7 @@ import type { Migration } from './types.ts';
 // Applied by src/core/migrate.ts on the next initSchema(); see docs/ENGINES.md
 // ("Canonical schema sources") for when schema.sql or a TS fragment also changes.
 //
-// #9906: people pages proposed from chat facts (gbrain people, src/core/people/). Candidates are computed on read and
+// #9906: people pages proposed from chat facts (tenxbrain people, src/core/people/). Candidates are computed on read and
 // never stored; two tables hold what must survive a command:
 // - people_promotion_receipts: one row per promote, for resume and exact undo. `plan` names the page, the aliases the
 //   owner approved and the fact rows the promote moves (with the values they move off), so it bears names: page and fact
@@ -15,7 +15,7 @@ import type { Migration } from './types.ts';
 //   suggested aliases are kept apart from owner-approved ones.
 // Both cascade from sources, so removing a source removes its plans and labels. Both are owner-only: no grant to PUBLIC, and row-level security with no policy where the role can enable it, so a
 // non-owner database role reads no row. entity_identity_reviews.git_export = 'never' marks a reject or hold built on
-// private or owner-only evidence: gbrain dedupe reconcile and a repository attach never commit it. No schema.sql mirror,
+// private or owner-only evidence: tenxbrain dedupe reconcile and a repository attach never commit it. No schema.sql mirror,
 // like v325's entity_identity_reviews: these tables exist only through migrations.
 export const v347: Migration = {
   version: 347,

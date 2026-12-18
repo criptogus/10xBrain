@@ -1,7 +1,7 @@
 /**
  * Child-process preload for test/large-brain-ceilings.test.ts: fixes the order of a sync's first committed page and
  * its hard deadline, so each branch of the sync watchdog's deadline message runs on demand.
- * `$GBRAIN_TEST_SYNC_WATCHDOG_ORDER` picks the order; without it the preload does nothing.
+ * `$TENX_TEST_SYNC_WATCHDOG_ORDER` picks the order; without it the preload does nothing.
  *
  *   commit-first    the watchdog worker starts at the first committed page, so that commit is noted before its
  *                   deadline ("still progressing")
@@ -20,11 +20,11 @@ type RealWorker = {
   unref(): void;
 };
 
-const order = process.env.GBRAIN_TEST_SYNC_WATCHDOG_ORDER;
+const order = process.env.TENX_TEST_SYNC_WATCHDOG_ORDER;
 const DELIVER_PAST_DEADLINE_MS = 3000;
 
 if (order) {
-  if (order !== 'commit-first' && order !== 'deadline-first') throw new Error(`GBRAIN_TEST_SYNC_WATCHDOG_ORDER is not commit-first or deadline-first: ${order}`);
+  if (order !== 'commit-first' && order !== 'deadline-first') throw new Error(`TENX_TEST_SYNC_WATCHDOG_ORDER is not commit-first or deadline-first: ${order}`);
   // A named `import { Worker }` binds when its module loads; the CommonJS export object is what it reads from.
   const workerThreads = require('node:worker_threads') as { Worker: new (src: string, opts: SyncWatchdogWorkerOptions) => RealWorker };
   const Real = workerThreads.Worker;

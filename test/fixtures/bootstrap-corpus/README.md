@@ -1,7 +1,7 @@
 # bootstrap-corpus fixture
 
 A tiny, hermetic, 100% synthetic brain corpus used by the agent-bootstrap end-to-end
-tests. It is curated and re-authored (not copied wholesale) from the public gbrain-evals
+tests. It is curated and re-authored (not copied wholesale) from the public 10xbrain-evals
 synthetic corpora — `eval/data/synthetic-v1` (interlinked markdown pages with frontmatter,
 `[[wikilinks]]`, and `## Timeline` sections), `eval/data/world-v1` (compiled-truth entity
 JSON), and `eval/precisionmembench/fixtures` (preference/belief objects with visibility +

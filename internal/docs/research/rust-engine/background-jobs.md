@@ -1,6 +1,6 @@
 # Background jobs, workers, schedulers, and daemons
 
-Research map for the Rust port. Reference: [garrytan/gbrain](https://github.com/garrytan/gbrain) at `origin/master` commit `8bbfd0b5e8` (v0.60.x), read on 2026-11-16, with facts refreshed to master `116d737413` (2026-11-24) and then to master `d97ddd139c` (2026-11-29, VERSION 0.60.786.0). Line numbers on facts that did not change are at `8bbfd0b5e8` or `116d737413`. New or changed facts cite `d97ddd139c`. All paths are relative to that repo root. Statements were checked in code unless marked "(unverified)". Doc comments in the reference are sometimes stale (for example, the `cycle.ts` header says 9 phases and a 30-minute lock TTL; the code has 34 phases and a 5-minute TTL), so trust the code-derived values here over in-repo comments.
+Research map for the Rust port. Reference: [garrytan/10xbrain](https://github.com/garrytan/10xbrain) at `origin/master` commit `8bbfd0b5e8` (v0.60.x), read on 2026-11-16, with facts refreshed to master `116d737413` (2026-11-24) and then to master `d97ddd139c` (2026-11-29, VERSION 0.60.786.0). Line numbers on facts that did not change are at `8bbfd0b5e8` or `116d737413`. New or changed facts cite `d97ddd139c`. All paths are relative to that repo root. Statements were checked in code unless marked "(unverified)". Doc comments in the reference are sometimes stale (for example, the `cycle.ts` header says 9 phases and a 30-minute lock TTL; the code has 34 phases and a 5-minute TTL), so trust the code-derived values here over in-repo comments.
 
 Related maps: [subsystems.md](./subsystems.md) (one paragraph per `src/core` directory) and [test-suites.md](./test-suites.md). The BrainEngine, schema and Postgres-feature maps are [brain-engine.md](./brain-engine.md), [schema.md](./schema.md) and [postgres-features.md](./postgres-features.md).
 
@@ -8,11 +8,11 @@ Related maps: [subsystems.md](./subsystems.md) (one paragraph per `src/core` dir
 
 ```mermaid
 flowchart TD
-  CLI["gbrain CLI<br/>(sync, embed, enrich, dream, jobs submit)"] --> Q[("minion_jobs table")]
+  CLI["10xbrain CLI<br/>(sync, embed, enrich, dream, jobs submit)"] --> Q[("minion_jobs table")]
   MCP["MCP submit_job<br/>(remote: protected names refused)"] --> Q
   AP["autopilot daemon<br/>(launchd / systemd / cron / foreground)<br/>tick 300 s"] --> Q
   AP --> CYC["dream cycle runCycle<br/>34 phases"]
-  SERVE["gbrain serve (stdio / --http)<br/>idle sweep, upkeep, facts drain"] --> CYC
+  SERVE["10xbrain serve (stdio / --http)<br/>idle sweep, upkeep, facts drain"] --> CYC
   SERVE --> NOTIF["commit notifier<br/>poll git HEAD 3 s"]
   NOTIF --> SYNC["sync runner"]
   Q --> SUP["jobs supervisor"] --> WORK["jobs work children<br/>claim: FOR UPDATE SKIP LOCKED"]
@@ -32,11 +32,11 @@ flowchart TD
 | Wakeups | Postgres: `LISTEN` in `sync-queue-wake.ts` + NOTIFY trigger on `minion_jobs`. PGLite: no LISTEN, foreground drain, 1 s poll | same, and [locks](#autopilot-cycle-serve-schedulers-and-locks) |
 | Retry | `max_attempts` 3, backoff `2^(n-1) * 1000 ms` with ±20% jitter; deferred / lease-full / shutdown bounces burn no attempt; timeout and max-stall go to `dead` | engine section 6 |
 | Handlers | 42 registered job names (`registerBuiltinHandlers`, `src/commands/jobs.ts`); 13 protected names; remote submit allow-list `sync`, `import`, `lint`, `lint-fix` | [Job handler catalog](#job-handler-catalog) |
-| Autopilot | tick 300 s adapted by brain score; full cycle floor 60 min per source; pid lock `~/.gbrain/autopilot.lock` + heartbeat JSON | daemons section 1 |
+| Autopilot | tick 300 s adapted by brain score; full cycle floor 60 min per source; pid lock `~/.tenxbrain/autopilot.lock` + heartbeat JSON | daemons section 1 |
 | Dream cycle | 34 phases in `ALL_PHASES` (`src/core/cycle.ts:134`, at `d97ddd139c`); per-phase USD caps; cycle lock row TTL 5 min, renewed every 50 s | daemons section 2 |
 | Serve idle work | 10 min tick; upkeep once per 24 h capped at `maintenance.embed_daily_usd` ($1); facts drain; corpus drain (HTTP) | daemons section 3 |
 | Embedding default | `voyage:voyage-4`, 1024 dims; reranker `voyage:rerank-3-lite`; embed-backfill $10 per job, $25 per source per 24 h | [pipelines](#sync-embedding-enrichment-and-ingestion-pipelines) |
-| Locks | about 25 primitives: DB lock rows with TTL (`gbrain_cycle_locks`), file pid locks, native `flock`/`LockFileEx` addon, transaction advisory locks (admission, quota, rate leases, budget, generations, facts) | daemons section 6 |
+| Locks | about 25 primitives: DB lock rows with TTL (`10xbrain_cycle_locks`), file pid locks, native `flock`/`LockFileEx` addon, transaction advisory locks (admission, quota, rate leases, budget, generations, facts) | daemons section 6 |
 
 ## Top parity risks (consolidated)
 
@@ -62,7 +62,7 @@ flowchart TD
 
 ## Minions job queue engine
 
-Scope: the queue engine under `src/core/minions/` and its CLI entrypoints. The per-handler catalog (what each job name does) is out of scope. Reference: `garrytan/gbrain` at 8bbfd0b5e8 (v0.60.x). All citations are verified in the code unless marked "(unverified)".
+Scope: the queue engine under `src/core/minions/` and its CLI entrypoints. The per-handler catalog (what each job name does) is out of scope. Reference: `garrytan/10xbrain` at 8bbfd0b5e8 (v0.60.x). All citations are verified in the code unless marked "(unverified)".
 
 ### 1. Storage: tables and columns
 
@@ -174,8 +174,8 @@ Note on terminal states. `completed`, `failed`, `dead`, and `cancelled` are term
 
 **Wakeups.** Workers poll. The claim loop waits `pollInterval` (default 5000 ms in `MinionWorker`, `worker.ts:310`; `IdleWaiter` in `idle-wait.ts`). On Postgres, `sync-queue-wake.ts` can wake an idle loop early in two modes:
 - `listen`: `LISTEN minion_jobs`. Used only on a direct session, not behind a transaction pooler. A probe NOTIFY must arrive within `LISTEN_PROBE_MS` (3 s), or the mode falls back to poll. Only `sync` jobs trigger a wake.
-- `poll`: one indexed read every `GBRAIN_WORKER_SYNC_WAKE_POLL_MS` (default 1000 ms, clamped 250 to 5000).
-- `off`: on PGLite, with `GBRAIN_WORKER_SYNC_WAKE=0`, or on a non-Postgres engine.
+- `poll`: one indexed read every `TENX_WORKER_SYNC_WAKE_POLL_MS` (default 1000 ms, clamped 250 to 5000).
+- `off`: on PGLite, with `TENX_WORKER_SYNC_WAKE=0`, or on a non-Postgres engine.
 
 The claim loop's own poll remains the backstop. Delayed rows are promoted by `promoteDelayed` on each loop tick.
 
@@ -183,7 +183,7 @@ The claim loop's own poll remains the backstop. Delayed rows are promoted by `pr
 - The claim SQL is the same (`executeRawDirect`). PGLite is a single-connection WASM Postgres, so contention is handled by one process, not by row locks between processes.
 - No LISTEN/NOTIFY wake (`sync-queue-wake.ts` returns `not_postgres`). The notify trigger is documented as Postgres only (`schema.sql:1812`).
 - No supervisor. `supervisor.ts:8` states the supervisor is Postgres-only because PGLite's exclusive file lock blocks a second process. `jobs.ts` rejects that combination.
-- `gbrain jobs work` on PGLite drains the queue in the foreground (`src/commands/jobs/work.ts:57`, `drainPgliteQueue` at `:348`) with `pollInterval: 200` and `healthCheckInterval: 0`. Wakeshift drains run afterward.
+- `10xbrain jobs work` on PGLite drains the queue in the foreground (`src/commands/jobs/work.ts:57`, `drainPgliteQueue` at `:348`) with `pollInterval: 200` and `healthCheckInterval: 0`. Wakeshift drains run afterward.
 - `reconnect` is absent on PGLite (`reconnect.ts`). Cancellation signals are ignored by PGLite in some paths (`queue.ts:2091` comment).
 - `rate-leases` and `admission` IDs are coerced to Number because PGLite returns Numbers where postgres.js returns BigInt (`rate-leases.ts`, comment near `leaseId`).
 
@@ -196,14 +196,14 @@ Three layers, each in its own file:
    - `jobs supervisor [start|status|stop]` (`src/commands/jobs/supervisor.ts`): the daemon. `start --detach` forks a background process.
    - `jobs run-child` (`src/commands/jobs/run-child.ts`): child side of per-job process isolation.
    - `jobs submit`, `jobs stats`, `jobs list`, `jobs smoke`.
-   - `autopilot` (`src/commands/autopilot.ts`): when `minion_mode != off` and the engine is Postgres, spawns a `gbrain jobs work` child and submits one `autopilot-cycle` job. On PGLite or with `--inline`, it runs sync in-process.
-2. **MinionSupervisor** (`src/core/minions/supervisor.ts:554`) and **ChildWorkerSupervisor** (`src/core/minions/child-worker-supervisor.ts`). The supervisor takes a queue-scoped DB lock (`supervisorLockId`, `SUPERVISOR_LOCK_TTL_MIN = 5`, refreshed every `SUPERVISOR_LOCK_REFRESH_MS = 60000`) and a PID file (`DEFAULT_PID_FILE`, `supervisor-<brain-id>.pid`). It spawns `gbrain jobs work` via `buildWorkerArgs` (`supervisor.ts:187`). Lock loss exits with code 4 (`ExitCodes.LOCK_LOST`).
+   - `autopilot` (`src/commands/autopilot.ts`): when `minion_mode != off` and the engine is Postgres, spawns a `10xbrain jobs work` child and submits one `autopilot-cycle` job. On PGLite or with `--inline`, it runs sync in-process.
+2. **MinionSupervisor** (`src/core/minions/supervisor.ts:554`) and **ChildWorkerSupervisor** (`src/core/minions/child-worker-supervisor.ts`). The supervisor takes a queue-scoped DB lock (`supervisorLockId`, `SUPERVISOR_LOCK_TTL_MIN = 5`, refreshed every `SUPERVISOR_LOCK_REFRESH_MS = 60000`) and a PID file (`DEFAULT_PID_FILE`, `supervisor-<brain-id>.pid`). It spawns `10xbrain jobs work` via `buildWorkerArgs` (`supervisor.ts:187`). Lock loss exits with code 4 (`ExitCodes.LOCK_LOST`).
 3. **MinionWorker** (`src/core/minions/worker.ts:200`). Runs the claim loop, `launchJob`, lock renewal, and the sweeps.
 
 **Heartbeat and stall detection.** There is no separate heartbeat table. The heartbeat is `lock_until`, renewed by the lock-renewal timer (`worker.ts:1303`, `lock-renewal-tick.ts`):
 - Renewal interval is `renewalIntervalFor(lockMs) = min(floor(lockMs/2), RENEWAL_INTERVAL_CAP_MS=60000)` (`lock-renewal-tick.ts:170-171`).
 - Verify-before-evict: a failed or timed-out renewal triggers a bounded verify (fenced renew). Only a certain fence loss aborts the job.
-- The stall sweep runs every `stalledInterval` (default 30 s, `worker.ts:632`). It calls `handleStalled` (with grace `GBRAIN_MINION_STALL_RECLAIM_GRACE_MS`, default 15 s), then `handleTimeouts`, then `handleWallClockTimeouts`.
+- The stall sweep runs every `stalledInterval` (default 30 s, `worker.ts:632`). It calls `handleStalled` (with grace `TENX_MINION_STALL_RECLAIM_GRACE_MS`, default 15 s), then `handleTimeouts`, then `handleWallClockTimeouts`.
 
 **Watchdog and health.**
 - RSS watchdog: `--max-rss` (`MinionWorker.checkMemoryLimit`, `worker.ts:1080`). It checks `RssAnon + RssShmem` (`proc-rss.ts`) on a 60 s timer and after each job. A soft line at 80% logs a warning. Crossing the cap triggers graceful drain and exit code `WORKER_EXIT_RSS_WATCHDOG = 12` (`worker-exit-codes.ts`). Jobs in flight are charged to the watchdog only when alone (`watchdog-attribution.ts`, `WATCHDOG_SUSPECT_MARK`).
@@ -212,17 +212,17 @@ Three layers, each in its own file:
 - Stall warn and exit: `stallWarnAfterMs` (5 min) and `stallExitAfterMs` (10 min), as worker options.
 - Wedge watchdog in the supervisor: `wedgeRestartMinutes` (15), `wedgeRestartChecks` (3), `wedgeRestartLoopBudget` (3 in a 30 min window) (`supervisor.ts` DEFAULTS). It restarts a child that has claimable work but no forward progress. Its queue reads are typed engine members, `readWedgeSignals` and `readOldestWaitingAge` (`src/core/minions/supervisor.ts:288`, `:378`; declared at `src/core/engine.ts:3163-3165`), not SQL inside the supervisor.
 
-**Niceness.** `niceness.ts` (`NICE_MIN -20`, `NICE_MAX 19`) applies `--nice N` or `GBRAIN_NICE`. The CLI reniceses the supervisor, and the worker re-applies the value to itself. Children inherit it. The effective value is recorded in `worker-registry.ts` for `jobs stats` and doctor.
+**Niceness.** `niceness.ts` (`NICE_MIN -20`, `NICE_MAX 19`) applies `--nice N` or `TENX_NICE`. The CLI reniceses the supervisor, and the worker re-applies the value to itself. Children inherit it. The effective value is recorded in `worker-registry.ts` for `jobs stats` and doctor.
 
-**Per-job isolation.** `--job-isolation inline|process` (`job-isolation.ts`, default `inline`; env `GBRAIN_JOB_ISOLATION`). In `process` mode, each claimed job runs in a SIGKILL-able child (`child-job-runner.ts runJobInChild`, `run-child.ts`). The child reports one outcome file (`CHILD_OUTCOME_PROTOCOL_VERSION=1`, max 32 MB). Termination is SIGTERM to the group, then SIGKILL after `CHILD_KILL_GRACE_MS` (25 s). The parent still owns claim, renewal, and all result recording.
+**Per-job isolation.** `--job-isolation inline|process` (`job-isolation.ts`, default `inline`; env `TENX_JOB_ISOLATION`). In `process` mode, each claimed job runs in a SIGKILL-able child (`child-job-runner.ts runJobInChild`, `run-child.ts`). The child reports one outcome file (`CHILD_OUTCOME_PROTOCOL_VERSION=1`, max 32 MB). Termination is SIGTERM to the group, then SIGKILL after `CHILD_KILL_GRACE_MS` (25 s). The parent still owns claim, renewal, and all result recording.
 
 **Graceful shutdown.** `worker-shutdown.ts` settles claims token-fenced with no attempt burned when a job is interrupted by shutdown. It drains for 30 s, then force-evicts (`drainForced`, exit `WORKER_EXIT_DRAIN_FORCED = 17`).
 
-**Crash backoff.** `calculateBackoffMs(crashCount) = min(1000 * 2^crashCount, 60000) + up to 10% jitter` (`supervisor.ts:245`). `ChildWorkerSupervisor` counts real crashes (non-zero exit, runtime under `stableRunResetMs` = 5 min). Clean exits do not increment it. Soft stop at `maxCrashes` (default 10). Hard stop at `maxCrashes * HARD_STOP_CRASH_MULTIPLIER` (10), so 100 by default, overridable with `GBRAIN_SUPERVISOR_HARD_STOP_CRASHES` (`child-worker-supervisor.ts:180`).
+**Crash backoff.** `calculateBackoffMs(crashCount) = min(1000 * 2^crashCount, 60000) + up to 10% jitter` (`supervisor.ts:245`). `ChildWorkerSupervisor` counts real crashes (non-zero exit, runtime under `stableRunResetMs` = 5 min). Clean exits do not increment it. Soft stop at `maxCrashes` (default 10). Hard stop at `maxCrashes * HARD_STOP_CRASH_MULTIPLIER` (10), so 100 by default, overridable with `TENX_SUPERVISOR_HARD_STOP_CRASHES` (`child-worker-supervisor.ts:180`).
 
 ### 5. Concurrency, lanes, rate leases, admission, budget
 
-**Per-worker concurrency.** `concurrency` option (default 1 in `MinionWorker`; CLI default 1 via `GBRAIN_WORKER_CONCURRENCY`; supervisor default 2). The loop claims only while `inFlight.size < concurrency`.
+**Per-worker concurrency.** `concurrency` option (default 1 in `MinionWorker`; CLI default 1 via `TENX_WORKER_CONCURRENCY`; supervisor default 2). The loop claims only while `inFlight.size < concurrency`.
 
 **Lanes** (`src/core/minions/lanes.ts`). Long jobs may hold at most `concurrency - reserved` slots, with at least one slot always available for long work. Reserved slots default to 1 (`DEFAULT_SHORT_JOB_RESERVED_SLOTS`). The lane budget applies only when `concurrency >= 2`.
 - `DEFAULT_LONG_JOB_NAMES` (`lanes.ts`): `autopilot-cycle`, `autopilot-global-maintenance`, `embed-backfill`, `connector-sync`, `extract`, `doctor-refresh`.
@@ -309,7 +309,7 @@ Three layers, each in its own file:
 - `MinionQueue.add` (`queue.ts:251`) throws unless `trusted.allowProtectedSubmit` is set.
 - Local CLI and trusted operations set it. Callers: `ops/jobs.ts:225` (only when `ctx.remote === false`), `remediation/run.ts:433`, and `ops/jobs.ts:485` for delegated submits.
 - Remote MCP and OAuth calls are blocked for protected names at `ops/jobs.ts:212`.
-- The `shell` handler additionally requires `GBRAIN_ALLOW_SHELL_JOBS=1` or `--allow-shell-jobs` (`supervisor.ts:89/209`, `ops/jobs.ts:191`).
+- The `shell` handler additionally requires `TENX_ALLOW_SHELL_JOBS=1` or `--allow-shell-jobs` (`supervisor.ts:89/209`, `ops/jobs.ts:191`).
 
 **Submission authority** (`src/core/minions/submission-authority.ts`).
 - Every row carries `submission_authority`. Kinds: `application`, `remote_generic` (for `sync`, `import`, `lint`, `lint-fix`), and `remote_agent` (OAuth client, with grant scopes and `payloadHash`).
@@ -327,9 +327,9 @@ Three layers, each in its own file:
 - Match rule (`jobOwnedSql`, `types.ts:885-890`). A job with a recorded `submission_authority.principal` matches on that principal's kind and id only. A job with no principal matches only its `data->>'__owner_client_id'` stamp. Either way the job's actor and audience must equal the caller's (`jobActorSql`, `:865`). `jobOwnerParams` supplies 7 parameters (`:892`).
 - Single-job ops call `assertJobOwned` (`ops/jobs.ts:144`). A foreign id and a missing id return the same not-found error (`jobNotFound`, `:126`). `cancel_job` passes the owner to the queue (`queue.ts:782`), whose predicate fences the root ids, and descendants cascade. `listJobPage` and `listFinishedSince` also take the owner (`src/core/minions/job-list-page.ts`, `terminal-events.ts`). The job insight read takes the owner too (`src/core/minions/job-insight.ts:100-148`), so a fenced caller sees another principal only as its kind, and other callers' parents and children are hidden. `get_agent_job` uses the same predicate (`ops/jobs.ts:555`, `:609`).
 
-**Plugins.** `plugin-loader.ts` loads subagent definitions from `GBRAIN_PLUGIN_PATH` (colon-separated, each with `gbrain.plugin.json`).
+**Plugins.** `plugin-loader.ts` loads subagent definitions from `TENX_PLUGIN_PATH` (colon-separated, each with `10xbrain.plugin.json`).
 
-**Terminal hook.** `terminal-hook.ts` runs a command set in local file config (`minions.terminal_hook`), never from the DB or job data. It runs as an argv array with no shell, with job metadata in `GBRAIN_JOB_*` env vars.
+**Terminal hook.** `terminal-hook.ts` runs a command set in local file config (`minions.terminal_hook`), never from the DB or job data. It runs as an argv array with no shell, with job metadata in `TENX_JOB_*` env vars.
 
 ### 8. Scheduling: delays, quiet hours, recurring
 
@@ -342,31 +342,31 @@ Three layers, each in its own file:
 
 | Knob | Default | Where | Effect |
 |---|---|---|---|
-| `--concurrency` / `GBRAIN_WORKER_CONCURRENCY` | 1 (worker CLI); 2 (supervisor) | `jobs/shared.ts:92`, `supervisor.ts` | In-flight jobs per worker |
+| `--concurrency` / `TENX_WORKER_CONCURRENCY` | 1 (worker CLI); 2 (supervisor) | `jobs/shared.ts:92`, `supervisor.ts` | In-flight jobs per worker |
 | `--queue` | `default` | `jobs/work.ts:56` | Queue name |
 | `--max-rss` | auto (`rss-default.ts`); 0 = off | `jobs/shared.ts:56` | RSS drain threshold (MB) |
-| `--nice` / `GBRAIN_NICE` | inherit | `jobs/shared.ts:81` | OS niceness, -20 to 19 |
-| `--job-isolation` / `GBRAIN_JOB_ISOLATION` | `inline` | `job-isolation.ts` | `process` runs each job in a child |
-| `--allow-shell-jobs` / `GBRAIN_ALLOW_SHELL_JOBS` | off | `jobs/work.ts:54` | Enables the `shell` handler |
+| `--nice` / `TENX_NICE` | inherit | `jobs/shared.ts:81` | OS niceness, -20 to 19 |
+| `--job-isolation` / `TENX_JOB_ISOLATION` | `inline` | `job-isolation.ts` | `process` runs each job in a child |
+| `--allow-shell-jobs` / `TENX_ALLOW_SHELL_JOBS` | off | `jobs/work.ts:54` | Enables the `shell` handler |
 | `--health-interval` | 60000 ms | `supervisor.ts` | Supervisor health probe |
-| `GBRAIN_SUPERVISOR_PID_FILE` | `~/.gbrain/supervisor-<brain-id>.pid` | `supervisor.ts:147` | PID file path |
-| `GBRAIN_SUPERVISOR_LOCK_WAIT_SECONDS` | (see code) | `supervisor.ts:503` | Wait for a held supervisor lock |
-| `GBRAIN_SUPERVISOR_HARD_STOP_CRASHES` | `maxCrashes * 10` | `child-worker-supervisor.ts:180` | Hard crash stop |
-| `GBRAIN_SUPERVISED` | set by supervisor | `worker.ts:664` | Disables self-run stall timers |
-| `GBRAIN_MINION_STALL_RECLAIM_GRACE_MS` | 15000 | `queue.ts:99` | Grace before stall reclaim |
-| `GBRAIN_LOCK_RENEWAL_MAX_FAILURES` / `_CALL_TIMEOUT_MS` / `_SAFETY_MARGIN_MS` / `_HARD_EVICT_MS` | (see `lock-renewal-tick.ts`) | `lock-renewal-tick.ts:102-133` | Lock renewal tuning |
-| `GBRAIN_WORKER_SYNC_WAKE` | on (Postgres) | `sync-queue-wake.ts:39` | `0` disables LISTEN/poll wake |
-| `GBRAIN_WORKER_SYNC_WAKE_POLL_MS` | 1000 (250 to 5000) | `sync-queue-wake.ts:50` | Idle wake poll cadence |
-| `GBRAIN_LOCK_STEAL_GRACE_SECONDS` | (see code) | `core/db-lock.ts:93` | Supervisor DB lock steal grace |
-| `GBRAIN_JOB_ID`, `_NAME`, `_QUEUE`, `_STATUS` | set per hook call | `terminal-hook.ts:91` | Terminal hook environment |
-| `GBRAIN_PLUGIN_PATH` | unset | `plugin-loader.ts` | Subagent plugin dirs |
-| `GBRAIN_SERVE_STALL_WATCHDOG_MS` | (see code) | `core/process-watchdog.ts:362` | Serve-process watchdog (not the worker's) |
+| `TENX_SUPERVISOR_PID_FILE` | `~/.tenxbrain/supervisor-<brain-id>.pid` | `supervisor.ts:147` | PID file path |
+| `TENX_SUPERVISOR_LOCK_WAIT_SECONDS` | (see code) | `supervisor.ts:503` | Wait for a held supervisor lock |
+| `TENX_SUPERVISOR_HARD_STOP_CRASHES` | `maxCrashes * 10` | `child-worker-supervisor.ts:180` | Hard crash stop |
+| `TENX_SUPERVISED` | set by supervisor | `worker.ts:664` | Disables self-run stall timers |
+| `TENX_MINION_STALL_RECLAIM_GRACE_MS` | 15000 | `queue.ts:99` | Grace before stall reclaim |
+| `TENX_LOCK_RENEWAL_MAX_FAILURES` / `_CALL_TIMEOUT_MS` / `_SAFETY_MARGIN_MS` / `_HARD_EVICT_MS` | (see `lock-renewal-tick.ts`) | `lock-renewal-tick.ts:102-133` | Lock renewal tuning |
+| `TENX_WORKER_SYNC_WAKE` | on (Postgres) | `sync-queue-wake.ts:39` | `0` disables LISTEN/poll wake |
+| `TENX_WORKER_SYNC_WAKE_POLL_MS` | 1000 (250 to 5000) | `sync-queue-wake.ts:50` | Idle wake poll cadence |
+| `TENX_LOCK_STEAL_GRACE_SECONDS` | (see code) | `core/db-lock.ts:93` | Supervisor DB lock steal grace |
+| `TENX_JOB_ID`, `_NAME`, `_QUEUE`, `_STATUS` | set per hook call | `terminal-hook.ts:91` | Terminal hook environment |
+| `TENX_PLUGIN_PATH` | unset | `plugin-loader.ts` | Subagent plugin dirs |
+| `TENX_SERVE_STALL_WATCHDOG_MS` | (see code) | `core/process-watchdog.ts:362` | Serve-process watchdog (not the worker's) |
 | `minions.long_job_names` | defaults in `lanes.ts` | DB config | Extra long-lane names |
 | `minions.short_job_reserved_slots` | 1 | DB config | Reserved short slots |
 | `minions.coalesce_params.<name>` | on for `subagent` | DB config | Param coalescing |
 | `minions.ttl_waiting_hours.<name>` | 48 for `subagent` | DB config | Waiting TTL |
 | `minions.quota_max_waiting.<name>` | none | DB config | Name-global waiting quota |
-| `minions.terminal_hook` | off | local `~/.gbrain/config.json` only | Terminal-event hook argv |
+| `minions.terminal_hook` | off | local `~/.tenxbrain/config.json` only | Terminal-event hook argv |
 | `minions.ttl_notice_shown` | n/a | DB config | One-time TTL notice |
 
 Per-job knobs (set at submit): `max_attempts` (3), `backoff_type`, `backoff_delay` (1000), `backoff_jitter` (0.2), `max_stalled` (5, range 1 to 100), `timeout_ms`, `lock_duration_ms` (5 s to 1 h), `priority`, `delay`, `parent_job_id`, `on_child_fail`, `max_children`, `remove_on_complete`, `remove_on_fail`, `idempotency_key`, `quiet_hours`, `stagger_key`, `coalesce_params`, `maxWaiting`, `maxPending`.
@@ -392,13 +392,13 @@ Per-job knobs (set at submit): `max_attempts` (3), `backoff_type`, `backoff_dela
 
 ## Job handler catalog
 
-Scope: every Minion job name that a worker can execute in the gbrain v0.60.x reference (`8bbfd0b5e8`). Handlers are registered in `registerBuiltinHandlers` (`src/commands/jobs.ts:532`) plus a few inline registrations. Every handler is a `MinionHandler` that receives a `MinionJobContext` and returns a result object. Queue mechanics (claim, lease, stall sweep, retry) live in `src/core/minions/queue.ts` and `src/core/minions/worker.ts`; this section covers the handler layer only.
+Scope: every Minion job name that a worker can execute in the 10xbrain v0.60.x reference (`8bbfd0b5e8`). Handlers are registered in `registerBuiltinHandlers` (`src/commands/jobs.ts:532`) plus a few inline registrations. Every handler is a `MinionHandler` that receives a `MinionJobContext` and returns a result object. Queue mechanics (claim, lease, stall sweep, retry) live in `src/core/minions/queue.ts` and `src/core/minions/worker.ts`; this section covers the handler layer only.
 
 ### Queue-wide defaults (apply unless a row says otherwise)
 
 | Setting | Value | Source |
 |---|---|---|
-| Worker concurrency | `--concurrency` flag, else `GBRAIN_WORKER_CONCURRENCY`, else 1 | `src/commands/jobs/shared.ts:91` |
+| Worker concurrency | `--concurrency` flag, else `TENX_WORKER_CONCURRENCY`, else 1 | `src/commands/jobs/shared.ts:91` |
 | Lock lease / stalled interval | 30 s / 30 s worker defaults | `src/core/minions/worker.ts:307-308` |
 | Max attempts | 3 | `src/core/minions/queue.ts:635` |
 | Backoff | exponential, base 1000 ms, jitter 0.2 (`2^(attempts-1) * delay`) | `queue.ts:636-638`, `backoff.ts` |
@@ -419,7 +419,7 @@ Protected = in `PROTECTED_JOB_NAMES` (`src/core/minions/protected-names.ts`). Pr
 | `sync` | `core/minions/handlers/sync.ts` → `commands/sync/perform.ts` `performSync` | Webhooks (`commands/serve-http-webhooks.ts:245,884`), CLI sync, autopilot freshness (`commands/autopilot-dispatch.ts:445,634`), `core/github-source.ts` | Event-driven, plus autopilot freshness ticks | Short; null timeout; 300 s lease; busy lock = skip, not failure | git fetch/pull only when pull is true (default managed no-pull) | `sources` row, `sync.repo_path`, `sources.last_commit`, sync-drain lease | Pages, chunks, sources, sync markers | No (remote-allowed) |
 | `embed` | `handlers/embed.ts` → `commands/embed.ts` `runEmbedCore` | `embed --background`, brain-score recommendation (`core/brain-score-recommendations.ts:265`), doctor remediation | On demand | Short; null timeout unless submitter sets one; retry default | Embedding provider via gateway | Pages/chunks with null or stale embedding signature | Chunk embeddings | No |
 | `embed-catch-up` | `handlers/embed-catch-up.ts` → `runEmbedCore({stale, catchUp})` | Onboard remediation (`core/onboard/checks.ts:246,263`) | On onboard | Short; retry default | Embedding provider | Stale pages for source | Embeddings | No |
-| `embed-backfill` | `handlers/embed-backfill.ts` → `core/embed-stale.ts` `embedStaleForSource` | `core/embed-backfill-submit.ts` `submitEmbedBackfill`, called from sync, `commands/sources.ts`, `core/github-source.ts`, `core/google/google-source.ts`, `core/sync-embed-backfill.ts` | Per source: 10 min cooldown; 24 h spend cap $25 per source | Long lane; 30 min timeout; 300 s lease; DB lock `gbrain-embed-backfill:<source>` TTL 60 min; $10 per-job budget | Embedding provider | Pages/chunks for one source | Chunk embeddings, job progress | No |
+| `embed-backfill` | `handlers/embed-backfill.ts` → `core/embed-stale.ts` `embedStaleForSource` | `core/embed-backfill-submit.ts` `submitEmbedBackfill`, called from sync, `commands/sources.ts`, `core/github-source.ts`, `core/google/google-source.ts`, `core/sync-embed-backfill.ts` | Per source: 10 min cooldown; 24 h spend cap $25 per source | Long lane; 30 min timeout; 300 s lease; DB lock `10xbrain-embed-backfill:<source>` TTL 60 min; $10 per-job budget | Embedding provider | Pages/chunks for one source | Chunk embeddings, job progress | No |
 | `connector-sync` | `handlers/connector-sync.ts` → `core/connectors/sync.ts` `runConnectorSync` | `commands/connectors/sync.ts:178`; autopilot per connector (`commands/autopilot-fanout.ts:831`, slot-keyed) | Meetings every 60 min, Slack every 30 min, iMessage and Apple Contacts every 15 min (defaults in `core/meetings/types.ts:19`, `core/slack/types.ts:11`, `core/imessage/types.ts:12`, `core/apple-contacts/types.ts:13`) | Long lane; 30 min; 300 s lease; per-provider lock TTL 35 min; auth errors are terminal (returned, not thrown); fetch failure limit 5 | Chat/meeting provider APIs; no LLM in fetch | Connector cursor state, `auto_sync` config | Ingested pages, connector state | No (remote blocked by design) |
 | `ingest_capture` | `handlers/ingest-capture.ts` → `importFromContent` | Ingestion daemon (`core/ingestion/daemon.ts`: file watcher, inbox folder, cron); `serve --http` POST `/ingest` (`commands/serve-http-webhooks.ts:609`) | Event-driven | Default lane; refuses (kept for `jobs retry`) when source is gone, or when a `readers` key is one page access does not read (`readers_noncanonical`, `handlers/ingest-capture.ts:435-445`) | None | Source grant, revision backfill state | Pages under `inbox/YYYY-MM-DD-<hash6>` or caller slug | No |
 | `lint` | `handlers/lint.ts` → `commands/lint.ts` `runLintCore` | CLI submit; remote-allowed; also inline cycle phase `lint` | Per cycle | Short | None | Markdown under `dir` or `.` | Report only | No |
@@ -437,10 +437,10 @@ Protected = in `PROTECTED_JOB_NAMES` (`src/core/minions/protected-names.ts`). Pr
 | `facts-absorb` | `handlers/facts-absorb.ts` → `core/facts/backstop.ts` `runFactsBackstop`; wrapper `core/minions/llm-halt-cooldown.ts` | `core/facts/backstop.ts:447`, once per page write (sources: `sync:import`, `mcp:put_page`, `file_upload`, `hook:writeback`) | Per page | 10 min; 120 s lease; 3 attempts; keyless worker defers 30 min without an attempt; a job with `remote_write: true` runs as a remote caller (`handlers/facts-absorb.ts:138`) | Chat LLM via gateway | Page truth and frontmatter, chat config | Facts, fence blocks, absorb log | No |
 | `chronicle_extract` | `handlers/chronicle-extract.ts` → `core/chronicle/job.ts` `runChronicleJob` | None in current code; drains legacy rows (comment: nothing enqueues it since #5876) | Legacy drain | 10 min; 120 s lease; provider errors retry, other failures unrecoverable | Chat LLM | Page content, content hash | Chronicle ledger and events | No |
 | `loops_extract` | `handlers/loops-extract.ts` → `core/google/loops-extract.ts` | `core/google/loops-enqueue.ts:134`; `core/google/loop-catchup.ts:322` | Enqueued by Google sync on recent trickle threads, capped per sweep | Default | Chat LLM judge | Google email pages, `loops.extraction_enabled` | Open loops, loop-extract outcome record | No |
-| `enrich` | `handlers/enrich.ts` → `commands/enrich.ts` `runEnrichCore` | CLI `gbrain enrich` (one job per source) | On demand | Needs `sourceId`; `maxCostUsd` default $5 | LLM via gateway (provider unverified) | Pages for source | Page enrichment | No |
-| `unify-types` | `handlers/unify-types.ts` → `core/schema-pack/unify-types-handler.ts` | Manual only (`core/remediation/manual-only.ts`); `gbrain jobs submit unify-types` | Manual | Requires `target_pack`; dry run unless `apply:true` | None | Roughly 25K pages | Retyped pages, alias rows, link rows, active schema pack | Yes |
+| `enrich` | `handlers/enrich.ts` → `commands/enrich.ts` `runEnrichCore` | CLI `10xbrain enrich` (one job per source) | On demand | Needs `sourceId`; `maxCostUsd` default $5 | LLM via gateway (provider unverified) | Pages for source | Page enrichment | No |
+| `unify-types` | `handlers/unify-types.ts` → `core/schema-pack/unify-types-handler.ts` | Manual only (`core/remediation/manual-only.ts`); `10xbrain jobs submit unify-types` | Manual | Requires `target_pack`; dry run unless `apply:true` | None | Roughly 25K pages | Retyped pages, alias rows, link rows, active schema pack | Yes |
 | `autopilot-cycle` | `handlers/autopilot-cycle.ts` → `core/cycle.ts` `runCycle` | `commands/autopilot-fanout.ts:497,597`; autopilot daemon | Autopilot tick every 300 s (`commands/autopilot-daemon.ts:79`); per-source full-cycle floor 60 min | Long lane; 30 min; 300 s lease; yields event loop between phases | Per phase | Source checkout | Per phase writes | No |
-| `autopilot-global-maintenance` | `handlers/autopilot-global-maintenance.ts` → `runCycle` per phase | `commands/autopilot-fanout.ts:746` (`dispatchGlobalMaintenance`) | Global floor 60 min (`GLOBAL_FLOOR_MIN`, config `autopilot.global_floor_min`); single-flight per slot, `maxPending:1` | Long lane; 30 min (override `GBRAIN_GLOBAL_MAINTENANCE_TIMEOUT_MS`, min 60 s); 60 s deadline reserve | Depends on phases, including LLM phases | Config `autopilot.global_maintenance.progress`, `autopilot.last_global_at` | Phase writes; stamps `last_global_at` | No |
+| `autopilot-global-maintenance` | `handlers/autopilot-global-maintenance.ts` → `runCycle` per phase | `commands/autopilot-fanout.ts:746` (`dispatchGlobalMaintenance`) | Global floor 60 min (`GLOBAL_FLOOR_MIN`, config `autopilot.global_floor_min`); single-flight per slot, `maxPending:1` | Long lane; 30 min (override `TENX_GLOBAL_MAINTENANCE_TIMEOUT_MS`, min 60 s); 60 s deadline reserve | Depends on phases, including LLM phases | Config `autopilot.global_maintenance.progress`, `autopilot.last_global_at` | Phase writes; stamps `last_global_at` | No |
 | `synthesize` | `handlers/cycle-phase.ts` → `runCycle(['synthesize'])` | CLI submit; also cycle phase inline (`core/cycle/synthesize.ts`) | On demand | Default; children get 30 min each | Anthropic via subagent children | Pages | Concept and synthesis pages; child `subagent` jobs | Yes |
 | `patterns` | `handlers/cycle-phase.ts` → `runCycle(['patterns'])` | CLI submit; inline cycle phase (`core/cycle/patterns.ts`) | On demand | Default; children 30 min | Anthropic via subagent children | Pages, `PATTERNS_FIRST_BATCH` 25 | Pattern pages | Yes |
 | `consolidate` | `handlers/cycle-phase.ts` → `runCycle(['consolidate'])` | CLI submit | On demand | Default | Unverified | Pages | Pages | Yes |
@@ -448,10 +448,10 @@ Protected = in `PROTECTED_JOB_NAMES` (`src/core/minions/protected-names.ts`). Pr
 | `resolve_symbol_edges` | `handlers/cycle-phase.ts` | Cycle job | On demand | Default | None (DB only) | Pages | Symbol edges | No |
 | `recompute_emotional_weight` | `handlers/cycle-phase.ts` | Source freshness phase (inline); job | Per cycle | Default | None (DB only) | Pages | Emotional weight | No |
 | `extract-atoms-drain` | `handlers/extract-atoms-drain.ts` → `core/cycle/extract-atoms-drain.ts` | Autopilot auto-drain (`commands/autopilot-dispatch.ts:798`); doctor atom-holds (`commands/doctor/checks/atom-holds.ts:15`); CLI `--drain` | Autopilot auto-drain | Window default 120 s per run; lock contention completes as deferred; deadline is unrecoverable | Anthropic Haiku, about $0.30 per source per run; budget default $0.3 | Sources, atom queue | Atom rows, managed atom batches | Yes |
-| `contextual_reindex_per_chunk` | `handlers/contextual-reindex-per-chunk.ts` → `core/contextual-retrieval-service` | `commands/reindex-synopsis.ts:176` (sweep); mode-switch hook and doctor remediate (per protected-names comment; call site unverified) | On demand; idempotency per page revision | 60 min; 300 s lease; global rate lease, default 50 per key (`GBRAIN_CONTEXTUAL_SYNOPSIS_RPM`) | Anthropic Haiku, one synopsis per chunk | Chunks, pages | Chunk synopses, re-embeds | Yes |
+| `contextual_reindex_per_chunk` | `handlers/contextual-reindex-per-chunk.ts` → `core/contextual-retrieval-service` | `commands/reindex-synopsis.ts:176` (sweep); mode-switch hook and doctor remediate (per protected-names comment; call site unverified) | On demand; idempotency per page revision | 60 min; 300 s lease; global rate lease, default 50 per key (`TENX_CONTEXTUAL_SYNOPSIS_RPM`) | Anthropic Haiku, one synopsis per chunk | Chunks, pages | Chunk synopses, re-embeds | Yes |
 | `subagent` | `handlers/subagent.ts` (+ `subagent-persistence.ts`, `subagent-oneshot.ts`) | `commands/agent.ts:336,391,431`; `core/cycle/patterns.ts:349`; `core/cycle/synthesize.ts:971,1015`; `commands/book-mirror.ts:491`; `core/ops/jobs.ts:485` | On demand; children of cycle phases | 30 min; 300 s lease; max 20 turns; per-turn timeout 30 min | Anthropic Messages API; default model `claude-sonnet-5-5` (`DEFAULT_MODEL`, `src/core/minions/handlers/subagent.ts:86`) | Pages via `brain_*` tool allowlist | Page writes (staged when `stage_writes`), child result messages | Yes |
 | `subagent_aggregator` | `handlers/subagent-aggregator.ts` | `commands/agent.ts:405` after children | After children finish | 30 min; 300 s lease; reads inbox | None | Child-done inbox messages | Aggregated markdown result | Yes |
-| `shell` | `handlers/shell.ts` (+ `shell-validate.ts`, `shell-audit.ts`, `shell-redact.ts`, `shell-inherit.ts`) | `gbrain jobs submit shell` (CLI); `core/ops/jobs.ts` for trusted local callers | On demand | Refused unless worker has `GBRAIN_ALLOW_SHELL_JOBS=1`; lease 30 s; timeout null | Arbitrary command | Child env allowlist (PATH, HOME, USER, LANG, TZ, NODE_ENV) plus `inherit` config | Arbitrary | Yes |
+| `shell` | `handlers/shell.ts` (+ `shell-validate.ts`, `shell-audit.ts`, `shell-redact.ts`, `shell-inherit.ts`) | `10xbrain jobs submit shell` (CLI); `core/ops/jobs.ts` for trusted local callers | On demand | Refused unless worker has `TENX_ALLOW_SHELL_JOBS=1`; lease 30 s; timeout null | Arbitrary command | Child env allowlist (PATH, HOME, USER, LANG, TZ, NODE_ENV) plus `inherit` config | Arbitrary | Yes |
 | `reindex` | `handlers/reindex.ts` → `commands/reindex.ts` `runReindex` | CLI `jobs submit reindex`; search-mode switch consent prompt | On demand | Paid run needs stored spend record, else `confirmation_required` (unrecoverable) | Embedding provider (re-embed) | Pages, chunks | Embeddings | No |
 | `repair-jsonb` | `handlers/repair-jsonb.ts` → `commands/repair-jsonb.ts` | Doctor remediation; CLI | On demand | Local DB only | None | JSONB columns | Repaired rows | No |
 | `orphans` | `handlers/orphans.ts` → `engine.findOrphanPages()` | Doctor remediation; inline phase `orphans` | On demand; per cycle | Default | None | Pages, links | None (report) | No |
@@ -460,13 +460,13 @@ Protected = in `PROTECTED_JOB_NAMES` (`src/core/minions/protected-names.ts`). Pr
 | `skillopt` | Inline in `commands/jobs.ts` → `core/skillopt/job.ts` `runSkillOptJob` | `commands/skillopt.ts:301` (`--background`) | On demand | Queue `default`; no explicit timeout | Anthropic (optimizer, judge, rollouts) | Skill dir, benchmark file | Skill edits, results | Yes |
 | `edge_contradictions` | No handler registered (absent from `registerBuiltinHandlers`) | Inline cycle phase only | Per cycle | n/a | Chat model (phase) | Edges | Edge flags | Yes (name only) |
 | `standing_questions` | No handler registered | Inline cycle phase only | Per cycle | n/a | Chat model (phase) | Questions | Question pages | Yes (name only) |
-| `noop`, `smoke-sigkill-probe`, `smoke-wedge-probe` | `commands/jobs/smoke.ts` | `gbrain jobs smoke` (queues the probes on queue `smoke`) | Manual | Test only | None | None | None | No |
+| `noop`, `smoke-sigkill-probe`, `smoke-wedge-probe` | `commands/jobs/smoke.ts` | `10xbrain jobs smoke` (queues the probes on queue `smoke`) | Manual | Test only | None | None | None | No |
 
 Count: 42 handler rows backed by a worker registration (`registerBuiltinHandlers` plus inline registrations), 2 protected names with no registration, and the smoke-only names. `noop` is registered in `commands/jobs/smoke.ts:69`; the two probe names are queued there (`smoke.ts:101`, queue `smoke`), and their handler registration was not verified.
 
 ### Key handler detail
 
-**Embedding backfill (`embed-backfill`, `embed`, `embed-catch-up`).** `embed-backfill` is the per-source path (v0.40 federated sync). Submission (`core/embed-backfill-submit.ts`) gates on a 10-minute cooldown after a run and on a rolling 24 h spend cap of $25 per source; PGLite and the Rust engine refuse at the worker surface (`src/core/minions/embed-backfill-admission.ts:16`, `:29`). The handler checks keyless mode first and returns `skipped` when no embedding key exists. It takes the per-source DB lock, then runs `embedStaleForSource` under a `BudgetTracker` (default $10 per job, skipped when the model has no known price). The submit path uses `batchSize` 500; with no `batchSize` the stale pass defaults to 2000 (`core/embed-stale.ts:393`). Concurrency comes from `GBRAIN_EMBED_CONCURRENCY` (default 20, `core/embed-concurrency.ts:25`). Sub-batches are 100 texts (`core/embedding.ts:74`). Rate-limit retries cap at 5 (`core/embed-retry.ts:75`). Progress goes to `job.updateProgress`. Failure handling: a stall watchdog fails the job for retry; an incomplete run throws a retryable error; a run with no progress and the same blockers as the previous attempt dead-letters (`UnrecoverableError`, see `embed-backfill-stall.ts`). A lost lock aborts the run (`LockStolenError`). The lock is always released in `finally`.
+**Embedding backfill (`embed-backfill`, `embed`, `embed-catch-up`).** `embed-backfill` is the per-source path (v0.40 federated sync). Submission (`core/embed-backfill-submit.ts`) gates on a 10-minute cooldown after a run and on a rolling 24 h spend cap of $25 per source; PGLite and the Rust engine refuse at the worker surface (`src/core/minions/embed-backfill-admission.ts:16`, `:29`). The handler checks keyless mode first and returns `skipped` when no embedding key exists. It takes the per-source DB lock, then runs `embedStaleForSource` under a `BudgetTracker` (default $10 per job, skipped when the model has no known price). The submit path uses `batchSize` 500; with no `batchSize` the stale pass defaults to 2000 (`core/embed-stale.ts:393`). Concurrency comes from `TENX_EMBED_CONCURRENCY` (default 20, `core/embed-concurrency.ts:25`). Sub-batches are 100 texts (`core/embedding.ts:74`). Rate-limit retries cap at 5 (`core/embed-retry.ts:75`). Progress goes to `job.updateProgress`. Failure handling: a stall watchdog fails the job for retry; an incomplete run throws a retryable error; a run with no progress and the same blockers as the previous attempt dead-letters (`UnrecoverableError`, see `embed-backfill-stall.ts`). A lost lock aborts the run (`LockStolenError`). The lock is always released in `finally`.
 
 **Sync (`sync`).** The handler resolves `sourceId` from the job or by `sources.local_path`. It reads the pull flag through `job-pull.ts`. When pull is not set, `implyManagedNoPull` applies the managed default. `noEmbed` defaults to true and `noExtract` defaults to true; the embed and extract work is queued separately (`embed-backfill` via `sync-embed-backfill`, `extract` via finalize). For managed sources a drain plan (`sync-job-drain.ts`, #6706) keeps one drainer per source: a second sync job for the same source completes as a skip, while a GitHub single-item webhook that finds the source busy throws `JobDeferredError` (30 s). The run is wrapped in `performSync` and reads or settles "wanted markers" (`notifier/handoff.ts`). A busy per-source lock completes as a skip rather than failing.
 
@@ -474,13 +474,13 @@ Count: 42 handler rows backed by a worker registration (`registerBuiltinHandlers
 
 **Transcripts and transcription.** This checkout has no transcription job. Conversation text reaches the system through `extract-conversation-facts` (conversation pages to facts), `facts-absorb` (per page), and `connector-sync` (meeting and chat providers fetched and ingested). `core/ops/transcripts.ts` is an operation, not a worker handler.
 
-**Extract (`extract`).** Non-stale mode runs `runExtractCore` in `links`, `timeline` or `all` mode against `dir` (default `sync.repo_path`). Stale mode (`data.stale === true`, the deferred follow-up for sync runs over 100 changes) runs `extractStaleFromDB` under a 30 min budget (`GBRAIN_EXTRACT_TIME_BUDGET_MS`). If work remains and the sweep made progress, it enqueues one continuation job with `continuation_of` and a timeout of budget + 5 min. Refused timeline writes throw, so the job retries.
+**Extract (`extract`).** Non-stale mode runs `runExtractCore` in `links`, `timeline` or `all` mode against `dir` (default `sync.repo_path`). Stale mode (`data.stale === true`, the deferred follow-up for sync runs over 100 changes) runs `extractStaleFromDB` under a 30 min budget (`TENX_EXTRACT_TIME_BUDGET_MS`). If work remains and the sweep made progress, it enqueues one continuation job with `continuation_of` and a timeout of budget + 5 min. Refused timeline writes throw, so the job retries.
 
 **Synthesize, patterns, consolidate (cycle-phase wrappers).** All use `makeCyclePhaseHandler` (`handlers/cycle-phase.ts`). The handler resolves `repoPath` from job data or `sync.repo_path`, uses it only when absolute, then calls `runCycle` with a single phase, the job's abort signal, `deadlineAtMs`, and the job id as the private queue owner. The phase core fans out `subagent` children with `allowProtectedSubmit`. Per-child timeout is 30 min (`DEFAULT_SUBAGENT_TIMEOUT_MS`, `core/cycle/synthesize.ts:124`). The wait budget is 35 min.
 
-**Shell (`shell`).** The handler is always registered. It refuses unless the worker has `GBRAIN_ALLOW_SHELL_JOBS=1`, and the refusal is unrecoverable. Validation runs before the row is inserted (`shell-validate.ts`). The child env is an allowlist of PATH, HOME, USER, LANG, TZ and NODE_ENV, plus `inherit` config keys and caller `env`. Commands run through `/bin/sh -c` or argv. On cancel, timeout or worker shutdown the handler sends SIGTERM, waits 5 s, then SIGKILL (`KILL_GRACE_MS`). A non-zero exit throws, so the job retries. stdout keeps a 64 KB tail and stderr 16 KB.
+**Shell (`shell`).** The handler is always registered. It refuses unless the worker has `TENX_ALLOW_SHELL_JOBS=1`, and the refusal is unrecoverable. Validation runs before the row is inserted (`shell-validate.ts`). The child env is an allowlist of PATH, HOME, USER, LANG, TZ and NODE_ENV, plus `inherit` config keys and caller `env`. Commands run through `/bin/sh -c` or argv. On cancel, timeout or worker shutdown the handler sends SIGTERM, waits 5 s, then SIGKILL (`KILL_GRACE_MS`). A non-zero exit throws, so the job retries. stdout keeps a 64 KB tail and stderr 16 KB.
 
-**Subagent and aggregator.** `subagent` runs a tool-using model turn loop. Defaults: model `claude-sonnet-5-5` (`subagent.ts:86`), 20 max turns, 8192 output tokens (larger for thinking models), rate-lease key `anthropic:messages` with inflight cap `GBRAIN_ANTHROPIC_MAX_INFLIGHT` (`subagent.ts:138`), lease TTL 120 s, per-turn timeout from `ai.chat.per_turn_timeout_ms` (default 30 min). Tools are limited to the `brain_*` allowlist. Writes can be staged and persisted. The one-shot path (`subagent-oneshot.ts`) makes one provider call, and at most one follow-up call (`ONESHOT_REASK`, `:121`; the loop at `:428`) when the first answer is prose with no JSON at all. The follow-up takes its own rate lease, and a failed follow-up keeps the first answer. `subagent_aggregator` waits for child-done messages in its inbox, then builds a summary and markdown. It is spawned by `commands/agent.ts` after its children.
+**Subagent and aggregator.** `subagent` runs a tool-using model turn loop. Defaults: model `claude-sonnet-5-5` (`subagent.ts:86`), 20 max turns, 8192 output tokens (larger for thinking models), rate-lease key `anthropic:messages` with inflight cap `TENX_ANTHROPIC_MAX_INFLIGHT` (`subagent.ts:138`), lease TTL 120 s, per-turn timeout from `ai.chat.per_turn_timeout_ms` (default 30 min). Tools are limited to the `brain_*` allowlist. Writes can be staged and persisted. The one-shot path (`subagent-oneshot.ts`) makes one provider call, and at most one follow-up call (`ONESHOT_REASK`, `:121`; the loop at `:428`) when the first answer is prose with no JSON at all. The follow-up takes its own rate lease, and a failed follow-up keeps the first answer. `subagent_aggregator` waits for child-done messages in its inbox, then builds a summary and markdown. It is spawned by `commands/agent.ts` after its children.
 
 **Autopilot cycle and global maintenance.** `autopilot-cycle` runs `SOURCE_FRESHNESS_PHASES` (lint, backlinks, sync, extract, extract_facts, recompute_emotional_weight) for a source, or `CONNECTOR_SOURCE_PHASES` for a connector. It normalizes queued phase lists. `autopilot-global-maintenance` runs `MAINTENANCE_PHASES` (all non-source phases) one phase per `runCycle`, records the current phase in `autopilot.global_maintenance.progress`, and stops starting phases when less than the next phase's measured duration remains before the deadline. A phase that dies mid-run is skipped for the rest of that pass. After `STREAK_BYPASS_PASSES` (3) it stamps past the failing phase, and backoff caps at 24 h. A successful pass stamps `autopilot.last_global_at`.
 
@@ -488,7 +488,7 @@ Count: 42 handler rows backed by a worker registration (`registerBuiltinHandlers
 
 **Extract-atoms-drain.** Thin wrapper over `runExtractAtomsDrainForSource`, shared with the CLI `--drain` path. `LockUnavailableError` (the routine cycle holds the source lock) completes as `deferred`. A deadline stop is unrecoverable; a lost lock is a plain retryable error. Provider failures are classified (auth, billing, model_not_found, content_block, rate_limit, transient) for the outcome record.
 
-**Contextual reindex.** One Haiku synopsis per chunk, sequential within a page, each call under a rate lease keyed on the synopsis model. The global lease default is 50 (`GBRAIN_CONTEXTUAL_SYNOPSIS_RPM` or `GBRAIN_CONTEXTUAL_HAIKU_RPM`).
+**Contextual reindex.** One Haiku synopsis per chunk, sequential within a page, each call under a rate lease keyed on the synopsis model. The global lease default is 50 (`TENX_CONTEXTUAL_SYNOPSIS_RPM` or `TENX_CONTEXTUAL_HAIKU_RPM`).
 
 ### Parity risks
 
@@ -498,7 +498,7 @@ Count: 42 handler rows backed by a worker registration (`registerBuiltinHandlers
 - Gateway refresh: `GATEWAY_REFRESH_JOB_NAMES` (`commands/jobs.ts:98`) wraps 17 names so that a long-lived worker sees config changes. A test pins this set. Losing this in Rust means stale-key and stale-model failures, as the #3387 comment describes.
 - Protected names are a trust boundary keyed on `ctx.remote`. Shell and subagent spend must stay CLI-only, and any MCP-facing change must keep the fail-closed `remote !== false` check.
 - PGLite runs an inline queue drain (`commands/jobs/work.ts:58`, `drainPgliteQueue`) and refuses some background paths (embed-backfill). An embedded Rust store has the same single-process constraint, so its inline behavior needs its own tests.
-- The Rust engine refuses job-surface paths that need a worker. `embedBackfillWorkerSurface` reports `no_worker_surface` for `pglite` and `rust` (`src/core/minions/embed-backfill-admission.ts:23-31`). `submit_job` turns the refusal into the operation error `no_worker_surface`, with a fix that points at `gbrain embed --stale --source <id>` (`src/core/ops/jobs.ts:154-160,189`). The held-write recheck inside `bookkeeping_gc` skips with `engine_capability_missing` when its raw SQL probe gets a capability refusal (`src/core/write-gate-recheck.ts:91-96`, see 2.6). A capability refusal is rethrown by `rethrowCapabilityRefusal`, and fail-open reads that fall back to `null` use `nullUnlessCapabilityRefusal` (`src/core/engine-capability-refusal.ts:23-31`).
+- The Rust engine refuses job-surface paths that need a worker. `embedBackfillWorkerSurface` reports `no_worker_surface` for `pglite` and `rust` (`src/core/minions/embed-backfill-admission.ts:23-31`). `submit_job` turns the refusal into the operation error `no_worker_surface`, with a fix that points at `10xbrain embed --stale --source <id>` (`src/core/ops/jobs.ts:154-160,189`). The held-write recheck inside `bookkeeping_gc` skips with `engine_capability_missing` when its raw SQL probe gets a capability refusal (`src/core/write-gate-recheck.ts:91-96`, see 2.6). A capability refusal is rethrown by `rethrowCapabilityRefusal`, and fail-open reads that fall back to `null` use `nullUnlessCapabilityRefusal` (`src/core/engine-capability-refusal.ts:23-31`).
 
 ### Open questions for Garry
 
@@ -510,16 +510,16 @@ Count: 42 handler rows backed by a worker registration (`registerBuiltinHandlers
 
 ## Autopilot, cycle, serve, schedulers, and locks
 
-Reference: `garrytan/gbrain` at origin/master 8bbfd0b5e8. Minions queue internals (`src/core/minions/queue.ts`) are excluded; this part only names the queue where a daemon touches it. Every claim below was read in code unless marked "(unverified)".
+Reference: `garrytan/10xbrain` at origin/master 8bbfd0b5e8. Minions queue internals (`src/core/minions/queue.ts`) are excluded; this part only names the queue where a daemon touches it. Every claim below was read in code unless marked "(unverified)".
 
 ### Summary: processes and schedules
 
 | Process or schedule | How it starts | Cadence | Concurrency | State read or written | External calls |
 |---|---|---|---|---|---|
-| Autopilot daemon | `gbrain autopilot` via launchd (`KeepAlive`), systemd user unit (`Restart=always`), a `*/5` crontab line, a container start script, or foreground (`src/commands/autopilot.ts`, `src/commands/autopilot-daemon.ts`) | Tick, then sleep `--interval` (default 300 s), adapted by brain score (see 1.2) | One loop; one managed `gbrain jobs work` child on Postgres when `minion_mode != off` | `~/.gbrain/autopilot.lock`, `autopilot.heartbeat.json`, pause and disable markers, `sources`, minion jobs | Git (fetch/pull), dispatched LLM jobs, sync |
+| Autopilot daemon | `10xbrain autopilot` via launchd (`KeepAlive`), systemd user unit (`Restart=always`), a `*/5` crontab line, a container start script, or foreground (`src/commands/autopilot.ts`, `src/commands/autopilot-daemon.ts`) | Tick, then sleep `--interval` (default 300 s), adapted by brain score (see 1.2) | One loop; one managed `10xbrain jobs work` child on Postgres when `minion_mode != off` | `~/.tenxbrain/autopilot.lock`, `autopilot.heartbeat.json`, pause and disable markers, `sources`, minion jobs | Git (fetch/pull), dispatched LLM jobs, sync |
 | Autopilot inline cycle | `--inline`, PGLite, or `minion_mode=off` | Same loop | Sequential | Brain DB and files | Same as `runCycle` phases |
-| Dream cycle (`runCycle`) | `gbrain dream` (cron-friendly, one shot), autopilot, or the `autopilot-cycle` job | One run per invocation | Source phases per source; brain-wide phases under `gbrain-cycle` | Lock rows, cycle report, phase stamps | LLM and embedding calls per phase (see 2.3) |
-| Serve idle sweep (stdio) | Inside `gbrain serve` (stdio) | Interval 10 min; runs only if no stdin data arrived since the previous tick | One at a time | Pages, facts, links, corpus `.ingested` sidecars | Corpus ingest uses LLM, spend-gated |
+| Dream cycle (`runCycle`) | `10xbrain dream` (cron-friendly, one shot), autopilot, or the `autopilot-cycle` job | One run per invocation | Source phases per source; brain-wide phases under `10xbrain-cycle` | Lock rows, cycle report, phase stamps | LLM and embedding calls per phase (see 2.3) |
+| Serve idle sweep (stdio) | Inside `10xbrain serve` (stdio) | Interval 10 min; runs only if no stdin data arrived since the previous tick | One at a time | Pages, facts, links, corpus `.ingested` sidecars | Corpus ingest uses LLM, spend-gated |
 | Serve idle upkeep (stdio) | After the idle sweep, same tick | Due once per 24 h (`UPKEEP_INTERVAL_MS`) | One; aborted by stdin data or a foreground request | `maintenance.last_run` config | Embeddings, capped at `maintenance.embed_daily_usd` ($1 default) |
 | Serve idle upkeep (HTTP) | `armIdleUpkeep` in `serve-http` | Tick 10 min; run when no `/mcp` request since last tick | One | Same | Same |
 | Corpus drain (HTTP) | `armCorpusDrain` in `serve-http` | 10 min, 60 s budget | One | Corpus files | LLM, spend-gated |
@@ -527,10 +527,10 @@ Reference: `garrytan/gbrain` at origin/master 8bbfd0b5e8. Minions queue internal
 | Commit notifier | `startResidentNotifier`: serve (stdio and HTTP), `jobs work`, autopilot | Poll HEAD 3 s; markers 15 s; flags 30 s; source list 60 s; lease heartbeat 10 s | Per-source single flight; host cap 1 on PGLite | `sync_notifier_leases`, `sync_notifier_sources`, wanted markers | `git rev-parse`; in-process sync runner |
 | Wakeshift drain | `startWakeDrain` in serve and in the worker | 5 s tick | One in flight | Wake rows | Wakeshift HTTP service |
 | MCP request-log prune | Hourly ticker, PGLite serve only | 1 h (`MCP_LOG_PRUNE_TICK_MS`) | Batched | `mcp_request_log`, rollup | None |
-| CLI socket | `gbrain serve --cli-socket` (opt-in, Postgres only) | Per connection | Max 32 connections | Unix socket file | None |
+| CLI socket | `10xbrain serve --cli-socket` (opt-in, Postgres only) | Per connection | Max 32 connections | Unix socket file | None |
 | PGLite graduation poll | PGLite serve | 2 s stat | n/a | Graduation intent marker | None |
-| Serve boot watchdog | `gbrain serve` | 60 s boot window, env-tunable | n/a | None | None |
-| `gbrain maintain --schedule` | User-installed launchd agent, systemd timer, or crontab line | Every 6 h | Runs `maintain --unattended --runner schedule` once | Same as idle upkeep | Same as idle upkeep |
+| Serve boot watchdog | `10xbrain serve` | 60 s boot window, env-tunable | n/a | None | None |
+| `10xbrain maintain --schedule` | User-installed launchd agent, systemd timer, or crontab line | Every 6 h | Runs `maintain --unattended --runner schedule` once | Same as idle upkeep | Same as idle upkeep |
 | Brain-repo pull cron | `hardenBrainRepo` (`src/core/brain-repo-durability.ts`) | Every 30 min | One | Git working tree | Git remote |
 | Autopilot self-upgrade check | Autopilot tick, opt-in `self_upgrade.mode=auto` | 24 h TTL (`AUTO_CHECK_INTERVAL_MS`) | Inside tick | Update cache | GitHub release fetch |
 
@@ -543,7 +543,7 @@ Reference: `garrytan/gbrain` at origin/master 8bbfd0b5e8. Minions queue internal
 - launchd: `generateLaunchdPlist` sets `KeepAlive=true` and `ThrottleInterval=60`.
 - systemd: `generateSystemdUnit` sets `Restart=always`, `RestartSec=30`, `StartLimitIntervalSec=300`, `StartLimitBurst=10`, and `WantedBy=default.target`.
 - cron: `*/5 * * * * <wrapper>` (`installCrontab`, `src/commands/autopilot.ts` ~1278 to 1315). Each run execs `autopilot --repo`, which exits 0 at once when a live autopilot holds the lock.
-- The generated wrapper (`writeWrapperScript`) sources `~/.gbrain/env` with `set -a`, prepends the running bun's directory to `PATH`, `cd`s to the repo, and self-disables after three consecutive "repo directory missing" checks (strike file `autopilot-disable-strikes`, marker `autopilot-disabled`).
+- The generated wrapper (`writeWrapperScript`) sources `~/.tenxbrain/env` with `set -a`, prepends the running bun's directory to `PATH`, `cd`s to the repo, and self-disables after three consecutive "repo directory missing" checks (strike file `autopilot-disable-strikes`, marker `autopilot-disabled`).
 - PGLite: `pgliteDaemonGuardMessage` refuses to install the daemon (issue #677) unless `--force`, because a daemon would hold the single-writer lock 24/7.
 
 #### 1.2 Loop and cadence
@@ -552,15 +552,15 @@ Per tick (`runAutopilotDaemon`, in order):
 
 1. Touch the lock file mtime (`utimesSync`) and write heartbeat `phase: cycle`.
 2. Skip while processing is configuration-blocked.
-3. Exit for relaunch if `~/.gbrain/config.json` engine identity changed since boot (post-migration).
+3. Exit for relaunch if `~/.tenxbrain/config.json` engine identity changed since boot (post-migration).
 4. Honor the pause marker (`autopilot-paused`). Orphaned migrate-owned markers are cleared when their pid is dead. While paused, sleep `min(interval, 30 s)`.
-5. Probe the DB (`getConfig('version')`); reconnect on failure. Consecutive reconnect failures cap at `GBRAIN_AUTOPILOT_MAX_RECONNECT_FAILS` (default 30). Unrecoverable errors exit at once.
+5. Probe the DB (`getConfig('version')`); reconnect on failure. Consecutive reconnect failures cap at `TENX_AUTOPILOT_MAX_RECONNECT_FAILS` (default 30). Unrecoverable errors exit at once.
 6. Self-upgrade check (opt-in; after a swap `relaunchAfterSwap` decides who restarts the daemon, see 1.5), restart serve after upgrade, `--no-worker` peer probe, and `autopilotReconcile` git reconcile unless automatic pull is disabled.
 7. Dispatch (Minions mode) via `dispatchAutopilotTick`, or inline `runCycle({ pull: true })`.
 8. Adaptive interval (`adaptiveInterval`): score null means base; score >= 90 means 2x base; score < 70 means `max(floor(base/2), 60)`; otherwise base.
 9. Five consecutive failed ticks stop the daemon with exit 1 (`cycle-failure-cap`).
 10. Nightly quality probe and parser probe steps (`src/commands/autopilot-probes.ts`).
-11. Write heartbeat `phase: sleep` with `next_tick_at`, then sleep. In Minions mode, `sleepWatchingHeads` probes each checkout HEAD every 3 s (`GBRAIN_AUTOPILOT_HEAD_PROBE_MS`, clamped 1 to 30 s) and wakes early when `sync.on_commit` sees a move.
+11. Write heartbeat `phase: sleep` with `next_tick_at`, then sleep. In Minions mode, `sleepWatchingHeads` probes each checkout HEAD every 3 s (`TENX_AUTOPILOT_HEAD_PROBE_MS`, clamped 1 to 30 s) and wakes early when `sync.on_commit` sees a move.
 
 #### 1.3 What a Minions-mode tick dispatches
 
@@ -577,21 +577,21 @@ Per tick (`runAutopilotDaemon`, in order):
 
 #### 1.4 Worker child, lock, heartbeat, and markers
 
-- Worker: `ChildWorkerSupervisor` runs `gbrain jobs work --max-rss <auto>`. `maxCrashes: 5`. SIGTERM to the child, a 35 s drain window, then SIGKILL.
-- Lock: `~/.gbrain/autopilot.lock` (`autopilotLockPath`), file content is the pid. `decideLockAcquisition` (`src/commands/autopilot.ts`):
+- Worker: `ChildWorkerSupervisor` runs `10xbrain jobs work --max-rss <auto>`. `maxCrashes: 5`. SIGTERM to the child, a 35 s drain window, then SIGKILL.
+- Lock: `~/.tenxbrain/autopilot.lock` (`autopilotLockPath`), file content is the pid. `decideLockAcquisition` (`src/commands/autopilot.ts`):
   - no file: acquire;
-  - pid is a live gbrain autopilot: exit 0;
+  - pid is a live 10xbrain autopilot: exit 0;
   - pid is dead: take over;
   - alive but foreign or unknown, and the lock is at least `AUTOPILOT_FOREIGN_PID_TAKEOVER_GRACE_MS` (10 min) old: take over;
   - alive but fresh (foreign or unknown): exit 0;
   - pid is this process: take over.
   Liveness uses `process.kill(pid, 0)` and `/proc/<pid>/cmdline` (or `ps`), in `src/core/autopilot-lock.ts`.
 - Heartbeat: `autopilot.heartbeat.json` (`src/core/autopilot-heartbeat.ts`), written tmp-then-rename. `--status` grades staleness from it: phase `cycle` is stale after 6 x base interval; phase `sleep` is stale after the time to the next tick plus `max(base, 120 s)`.
-- Markers under `~/.gbrain/`: `autopilot-paused` (cooperative, from migrate or operator), `autopilot-operator-paused`, `autopilot-disabled`, `autopilot-disable-strikes`, `autopilot-global-maintenance` verdict (`src/core/autopilot-paths.ts`).
+- Markers under `~/.tenxbrain/`: `autopilot-paused` (cooperative, from migrate or operator), `autopilot-operator-paused`, `autopilot-disabled`, `autopilot-disable-strikes`, `autopilot-global-maintenance` verdict (`src/core/autopilot-paths.ts`).
 
 #### 1.5 Failure handling and shutdown
 
-- After a settled self-upgrade swap, and before the relaunch, autopilot runs `installAddonWithInstalledBinary` (`src/commands/autopilot.ts:517`, `src/commands/rust-addon-upgrade.ts:20-33`). For a brain on the Rust engine, or with Rust shadow mode on (`configuredBrainUsesRust`, `rust-addon-upgrade.ts:11`), it runs the new binary's `gbrain engine install rust --json` with a 120 s bound. It runs outside the swap's deadline, and a failure only prints the install command, so a failed install never fails the upgrade. Any other brain runs nothing.
+- After a settled self-upgrade swap, and before the relaunch, autopilot runs `installAddonWithInstalledBinary` (`src/commands/autopilot.ts:517`, `src/commands/rust-addon-upgrade.ts:20-33`). For a brain on the Rust engine, or with Rust shadow mode on (`configuredBrainUsesRust`, `rust-addon-upgrade.ts:11`), it runs the new binary's `10xbrain engine install rust --json` with a 120 s bound. It runs outside the swap's deadline, and a failure only prints the install command, so a failed install never fails the upgrade. Any other brain runs nothing.
 - Upgrade restart also hands off a plain `jobs work` worker process, not only autopilot and serve. A worker with no parent process, a readable home, known arguments and a known start time goes to the worker launcher when one is available (`src/core/upgrade-restart.ts:406-407`). After the restart a replacement must start later than the restart, match the expected version and run the same command, and each handoff claims its own replacement (`src/core/upgrade-restart.ts:253,345,406,524-533`).
 - After a self-upgrade swap, `relaunchAfterSwap` (`src/commands/autopilot/relaunch.ts`, called at `src/commands/autopilot.ts:522`) picks one of three outcomes. `supervisor` means the installed launchd or systemd service, this brain's cron line, or a declared `self_upgrade.autopilot_launcher external` will start the new build, so the daemon exits. `self` means nothing would, so a detached shell waits for the daemon's pid to exit and runs the same command line again. `stay` means no relaunch could be set up (Windows, or an unresolvable CLI path), so the daemon keeps running its loaded build and logs that it needs a manual restart.
 - Errors in a tick set `cycleOk=false` and increment `consecutiveErrors`. Five in a row stop the daemon.
@@ -603,7 +603,7 @@ Per tick (`runAutopilotDaemon`, in order):
 
 #### 2.1 Entry points and coordination
 
-- Three entry points converge on `runCycle` (`src/core/cycle.ts`): `gbrain dream` (`src/commands/dream.ts`), the autopilot inline path, and the `autopilot-cycle` Minions handler.
+- Three entry points converge on `runCycle` (`src/core/cycle.ts`): `10xbrain dream` (`src/commands/dream.ts`), the autopilot inline path, and the `autopilot-cycle` Minions handler.
 - `runCycle` resolves the phase list with `resolveCyclePhases`. Default is `ALL_PHASES`. Source-scoped implicit runs drop brain-wide phases (`PHASE_SCOPE`).
 - Phase scopes (`src/core/cycle/phase-scope.ts`): `source` (safe per source), `mixed` (reads brain-wide input, writes pages), `global` (serialized). `SOURCE_FRESHNESS_PHASES` is the deterministic subset that per-source autopilot cycles run: lint, backlinks, sync, extract, extract_facts, recompute_emotional_weight.
 - Managed-brain classification per phase (`src/core/cycle/phase-table.ts`): `writes`, `no_coordinated_write`, or `managed_skip`, with a tier of `free`, `paid`, `deletes`, or `filesystem`.
@@ -611,10 +611,10 @@ Per tick (`runAutopilotDaemon`, in order):
 #### 2.2 Coordination and lock sequence
 
 - `needsLock` is true when any selected phase is in `NEEDS_LOCK_PHASES`. Filesystem-only or read-only selections (lint, backlinks, orphans) take no lock.
-- Postgres: `acquireDbCycleLock` takes the per-source lock `gbrain-cycle:<source>` (or `gbrain-cycle` when no source). Source-scoped runs that include brain-wide phases also try the shared `gbrain-cycle` lease as optional. A busy optional lease makes the run skip brain-wide phases with `maintenance_lock_busy` and run source phases only (`src/core/cycle/lock-set.ts`).
-- PGLite: `acquireFileLock` on `~/.gbrain/cycle.lock` (content `pid\n<iso timestamp>`). Stale if the pid is dead or the mtime is older than the TTL.
+- Postgres: `acquireDbCycleLock` takes the per-source lock `10xbrain-cycle:<source>` (or `10xbrain-cycle` when no source). Source-scoped runs that include brain-wide phases also try the shared `10xbrain-cycle` lease as optional. A busy optional lease makes the run skip brain-wide phases with `maintenance_lock_busy` and run source phases only (`src/core/cycle/lock-set.ts`).
+- PGLite: `acquireFileLock` on `~/.tenxbrain/cycle.lock` (content `pid\n<iso timestamp>`). Stale if the pid is dead or the mtime is older than the TTL.
 - A held lock returns `status: 'skipped', reason: 'cycle_already_running'`, with the holder in `lock_holder`.
-- Refresh: `startCycleLockRefresher` renews every `max(15 s, TTL/6)` = 50 s, serialized, and aborts with `LockStolenError` on a fenced refresh failure. `yieldBetweenPhases` also renews. `GBRAIN_CYCLE_LOCK_REFRESH_MS` overrides (minimum 10 ms).
+- Refresh: `startCycleLockRefresher` renews every `max(15 s, TTL/6)` = 50 s, serialized, and aborts with `LockStolenError` on a fenced refresh failure. `yieldBetweenPhases` also renews. `TENX_CYCLE_LOCK_REFRESH_MS` overrides (minimum 10 ms).
 - Phases run under `timeContainedPhase` (`src/core/cycle/phase-containment.ts`): a throwing phase becomes `status: 'fail'` and later phases run. Aborts, lease loss, and budget exhaustion stop the whole job.
 - Stamp: `last_full_cycle_at` and `last_source_cycle_at` are written only on success or partial success. `stamp: 'none'` (upkeep) skips this.
 
@@ -626,7 +626,7 @@ Per tick (`runAutopilotDaemon`, in order):
 |---|---|---|---|---|---|
 | 1 | lint | source / filesystem | `cycle.lint.enabled` | Brain files (repairs), publishes via coordinator | None |
 | 2 | backlinks | source / filesystem | Always | Read-only audit of missing back-links | None |
-| 3 | sync | source / filesystem | Needs checkout; `pull` flag; skipped with `sync_disabled` when the source has `config.syncEnabled=false` (`src/core/cycle.ts:1321`) | Imports changed files; drain lease `gbrain-sync:<source>` | None |
+| 3 | sync | source / filesystem | Needs checkout; `pull` flag; skipped with `sync_disabled` when the source has `config.syncEnabled=false` (`src/core/cycle.ts:1321`) | Imports changed files; drain lease `10xbrain-sync:<source>` | None |
 | 4 | fence_repair | global / free | Repairs held fences | Fence repair publishes through coordinator | Optional LLM (`fenceRepairLlmEnabled`); 300 s budget |
 | 5 | content_repair | global / free | Other repair kinds | Coordinated file repairs | 120 s budget |
 | 6 | unindexed_files | global / filesystem | Always | Schedules re-screen rows in `op_checkpoints` | None |
@@ -648,7 +648,7 @@ Per tick (`runAutopilotDaemon`, in order):
 | 22 | drift | global / paid | `dream.drift.enabled`, default off | Report page `reports/drift-<date>` | `models.drift` |
 | 23 | standing_questions | global / paid | On by default. Skips when `cycle.standing_questions.enabled` is the string `false` (`src/core/questions/phase.ts:43-46`) | Question pages; `pinned_questions` | `models.standing_questions` |
 | 24 | chronicle | global / paid | Default on | Life Chronicle event pages | LLM (chronicle extraction) |
-| 25 | facts_drain | global / paid | PGLite runs it (no job worker). Postgres skips it, but warns when facts-absorb jobs have waited past `GBRAIN_QUEUE_NO_WORKER_WARN_HOURS` (default 1) on a queue no worker serves (`src/core/cycle/facts-drain.ts:32`, `src/core/minions/no-worker.ts:53`) | Queued facts-absorb jobs | LLM |
+| 25 | facts_drain | global / paid | PGLite runs it (no job worker). Postgres skips it, but warns when facts-absorb jobs have waited past `TENX_QUEUE_NO_WORKER_WARN_HOURS` (default 1) on a queue no worker serves (`src/core/cycle/facts-drain.ts:32`, `src/core/minions/no-worker.ts:53`) | Queued facts-absorb jobs | LLM |
 | 26 | conversation_facts_backfill | source / paid | Default off | Facts | LLM; brain-wide budget tracker |
 | 27 | enrich_thin | source / paid | Default off (`cycle.enrich_thin.enabled`); optional daily caps `cycle.enrich_thin.max_daily_cost_usd` and `max_daily_pages` per owner day, running total in `enrich_thin.daily_spend`; per-tick caps of $1.00 per source (`cycle.enrich_thin.max_cost_usd`), $0.50 for the whole brain (`cycle.enrich_thin.max_total_cost_usd`), 30 minutes of walltime and 3 pages per source (`src/core/cycle/enrich-thin.ts:183-186`, `:372-378`); with no `cycle.enrich_thin.order` set, the order is `owner-contact` when the owner's page resolves, else `inbound-links` (`src/core/cycle/enrich-thin.ts:87`, `:234`) | Enriched pages | Grounded synthesis (LLM) |
 | 28 | skillopt | global / paid | Default off | Skill files and proposals outside DB | $0.50 per skill, $2 brain-wide |
@@ -659,15 +659,15 @@ Per tick (`runAutopilotDaemon`, in order):
 | 33 | purge | global / deletes | Always | Hard-deletes soft-deleted pages and expired archived sources (72 h window); keeps concepts hidden by an input purge for the next concept synthesis (`src/core/cycle.ts:1815`) | None |
 | 34 | bookkeeping_gc | global / deletes | Always | Deletes retention-bound bookkeeping rows and files. Also rechecks held writes a purge kept for another page and deletes the ones no page row is left for (`src/core/cycle/bookkeeping-gc.ts:99-109`; see 2.6) | None |
 
-Notes: `CYCLE_DEADLINE_RESERVE_MS` (60 s) is subtracted from any job deadline before phase defaults apply (`src/core/cycle/base-phase.ts`). `CYCLE_STALE_DRAIN_BUDGET_MS` (3 min) bounds the stale-drain path. `GRADE_TAKES_PHASE_DEADLINE_MS` is 30 min. Budget meters write JSONL to `~/.gbrain/audit/dream-budget-YYYY-Www.jsonl`.
+Notes: `CYCLE_DEADLINE_RESERVE_MS` (60 s) is subtracted from any job deadline before phase defaults apply (`src/core/cycle/base-phase.ts`). `CYCLE_STALE_DRAIN_BUDGET_MS` (3 min) bounds the stale-drain path. `GRADE_TAKES_PHASE_DEADLINE_MS` is 30 min. Budget meters write JSONL to `~/.tenxbrain/audit/dream-budget-YYYY-Www.jsonl`.
 
 #### 2.4 Budgets and retries
 
-- Budgets are per phase USD caps (`BaseCyclePhase.budgetUsdKey` and `budgetUsdDefault`), overridable by `cycle.<phase>.budget_usd` config, read from the file config first and then from the value `gbrain config set` stored (`src/core/cycle/base-phase.ts:189-196`). `BudgetMeter` refuses the next submit once cumulative cost exceeds the cap. Unpriced models fall back to a Sonnet-tier rate unless `dream.budget.allow_unpriced=true`.
+- Budgets are per phase USD caps (`BaseCyclePhase.budgetUsdKey` and `budgetUsdDefault`), overridable by `cycle.<phase>.budget_usd` config, read from the file config first and then from the value `10xbrain config set` stored (`src/core/cycle/base-phase.ts:189-196`). `BudgetMeter` refuses the next submit once cumulative cost exceeds the cap. Unpriced models fall back to a Sonnet-tier rate unless `dream.budget.allow_unpriced=true`.
 - Retries are phase-specific: edge_contradictions has `JUDGE_MAX_ATTEMPTS = 3`; concept writes stop at `MAX_CONCEPT_ATTEMPTS = 3`; extract_atoms has `MAX_DETERMINISTIC_FAILURES = 3` (page-state record, `src/core/cycle/extract-atoms-page-state.ts`); propose_takes has a retry max-token limit of 4096 (`PROPOSE_TAKES_RETRY_MAX_TOKENS`).
 - A contained paid failure is recorded for `doctor`'s dream paid-loop check (`recordContainedPaidFailure`, `src/core/cycle/dream-breaker.ts`).
 
-#### 2.5 Atom extraction batch route and `gbrain batch`
+#### 2.5 Atom extraction batch route and `10xbrain batch`
 
 The route is opt-in and the sync route stays the default.
 
@@ -675,9 +675,9 @@ The route is opt-in and the sync route stays the default.
 - Pickup and drain. After the source exclusions, a normal run collects ended batches of its source, whatever the route is now (`startAtomBatchRun`, `extract-atoms-batch-route.ts:65-78`; called at `src/core/cycle/extract-atoms.ts:705-712`). Dry runs and explicit managed retries skip pickup. If the route is off but the ledger still holds in-flight requests or stored answers, the lane opens in drain mode. It replays and waits and captures nothing new (`extract-atoms-batch-route.ts:73-76`).
 - Retry limits. A request with no answer after `MAX_BATCH_ATTEMPTS = 2` batch attempts goes back to the normal route (`lane.ts:36`, `:191`). An unconfirmed send is released after `UNCONFIRMED_RELEASE_MS` (25 h, `:42`).
 - Recheck before submit. `atomBatchRecheck` (`extract-atoms-batch-route.ts:173-183`) re-reads the source opt-out, then decides by origin. Every transcript needs the owner's grant. A page needs a grant unless its effective visibility is `world` and the source is not owner-only. The grant is `ledger.hasSourceGrant` (`src/core/ai/batch/ledger.ts:219`). `RETENTION_WARNING_VERSION = 1` (`lane.ts:48`). Anthropic keeps a batch for up to 29 days. Submit failures are reported, not thrown (unverified for every path).
-- Source opt-out. `sources.config.extract_atoms = false` skips a source, set with `gbrain sources set-extract-atoms <id> on|off` (`src/commands/sources-extract-atoms.ts:13`). The check is `sourceAtomPolicySkip` and `SOURCE_ATOM_OPT_OUT_SQL` (`src/core/cycle/source-atom-policy.ts:14`, `:24`). The phase reads it again before each dispatch (`extract-atoms.ts:1140`).
+- Source opt-out. `sources.config.extract_atoms = false` skips a source, set with `10xbrain sources set-extract-atoms <id> on|off` (`src/commands/sources-extract-atoms.ts:13`). The check is `sourceAtomPolicySkip` and `SOURCE_ATOM_OPT_OUT_SQL` (`src/core/cycle/source-atom-policy.ts:14`, `:24`). The phase reads it again before each dispatch (`extract-atoms.ts:1140`).
 - Model and budget. The model resolves from `models.dream.extract_atoms`, then `models.tier.utility`, then the utility tier default (`src/core/cycle/extract-atoms.ts:661-685`). The budget default is `DEFAULT_BUDGET_USD = 0.3` (`:110`).
-- CLI. `gbrain batch status [--source <id>]`, `cancel <id>`, `release <id> [--yes]`, `pickup [--source <id>] [--wait <s>]`, `allow <source-id> [--yes]` and `revoke <source-id>` (`src/commands/batch.ts:4-9`). It is a local CLI with no MCP operation (`:11`). `pickup --wait` polls every 30 s (`BATCH_POLL_MS`, `:25`) and holds no cycle or page lock.
+- CLI. `10xbrain batch status [--source <id>]`, `cancel <id>`, `release <id> [--yes]`, `pickup [--source <id>] [--wait <s>]`, `allow <source-id> [--yes]` and `revoke <source-id>` (`src/commands/batch.ts:4-9`). It is a local CLI with no MCP operation (`:11`). `pickup --wait` polls every 30 s (`BATCH_POLL_MS`, `:25`) and holds no cycle or page lock.
 - Rust note. The batch ledger reads and writes through raw SQL, so its behavior on the Rust engine is (unverified).
 
 #### 2.6 Held-write recheck in `bookkeeping_gc`
@@ -691,13 +691,13 @@ The route is opt-in and the sync route stays the default.
 - Skips. A missing table gives `skipped` with reason `pre_schema`, and the phase reports nothing (`bookkeeping-gc.ts:104`). An engine without raw SQL, such as the optional Rust engine, gives `skipped` with reason `engine_capability_missing` (`write-gate-recheck.ts:92-93`).
 - Dry run. A dry run calls the held-write helper with `dryRun: true`, and when the sweep runs it reports `would_check` without changing rows (`src/core/write-gate-recheck.ts:103-116`). The dry-run phase always returns `ok`, even if the helper reports `fail` or `unknown` (`bookkeeping-gc.ts:14-17`). Outside a dry run, `fail` or `unknown` makes the phase return `warn`, and the summary says the held-write recheck did not run to the end (`bookkeeping-gc.ts:69-79`).
 
-### 3. `gbrain serve`
+### 3. `10xbrain serve`
 
 #### 3.1 stdio
 
-- Idle sweep: `IDLE_SWEEP_INTERVAL_MS` = 10 min (`src/commands/serve.ts`). Each tick that saw no stdin data since the previous tick runs `runMaintenanceSweep` (`src/core/sweep.ts`) with `budgetMs: IDLE_SWEEP_BUDGET_MS` (3 s, `src/commands/serve.ts` line 118 and 821). The three passes are facts-fence reconcile (zero LLM), link and timeline extraction (zero LLM), and corpus ingest (LLM, spend-gated). It skips while a delegated sync runs. `GBRAIN_SWEEP=0` disables it. `GBRAIN_SWEEP_IDLE_INTERVAL_MS` overrides (minimum 1 s).
+- Idle sweep: `IDLE_SWEEP_INTERVAL_MS` = 10 min (`src/commands/serve.ts`). Each tick that saw no stdin data since the previous tick runs `runMaintenanceSweep` (`src/core/sweep.ts`) with `budgetMs: IDLE_SWEEP_BUDGET_MS` (3 s, `src/commands/serve.ts` line 118 and 821). The three passes are facts-fence reconcile (zero LLM), link and timeline extraction (zero LLM), and corpus ingest (LLM, spend-gated). It skips while a delegated sync runs. `TENX_SWEEP=0` disables it. `TENX_SWEEP_IDLE_INTERVAL_MS` overrides (minimum 1 s).
 - After the sweep, idle upkeep (`src/core/maintenance/idle.ts`, `runIdleUpkeep`) runs unless stdin data or a foreground request arrived. Each run has a 3 s budget.
-- Upkeep (`src/core/maintenance/run.ts`): one run is a list of work items. One global item covers the brain-wide free phases under `gbrain-cycle`; one item per source covers source-scoped free phases under the source lease; then the embedding catch-up under `gbrain-maintenance-embed` (60 min TTL), capped at `maintenance.embed_daily_usd` ($1 default). Upkeep never purges pages and never calls a chat model. Interval `UPKEEP_INTERVAL_MS` = 24 h. Three consecutive failures back off for 7 days (`UPKEEP_BACKOFF_FAILURES`, `UPKEEP_BACKOFF_MS`). An item is parked after 30 slices (`UPKEEP_PARK_AFTER_SLICES`); a serve's first idle run retries parked items.
+- Upkeep (`src/core/maintenance/run.ts`): one run is a list of work items. One global item covers the brain-wide free phases under `10xbrain-cycle`; one item per source covers source-scoped free phases under the source lease; then the embedding catch-up under `10xbrain-maintenance-embed` (60 min TTL), capped at `maintenance.embed_daily_usd` ($1 default). Upkeep never purges pages and never calls a chat model. Interval `UPKEEP_INTERVAL_MS` = 24 h. Three consecutive failures back off for 7 days (`UPKEEP_BACKOFF_FAILURES`, `UPKEEP_BACKOFF_MS`). An item is parked after 30 slices (`UPKEEP_PARK_AFTER_SLICES`); a serve's first idle run retries parked items.
 - Facts drain: `src/core/facts/drain-scheduler.ts`, tick 10 min, max gap 30 min, one run in flight, `stop()` waits 5 s.
 - Wakeshift drain: `startWakeDrain` at 5 s (`WAKE_DRAIN_TICK_MS`), unref'd. The worker comment says the tick is a no-op while wakeshift is off.
 - MCP request-log prune: PGLite only, hourly (`src/core/mcp-request-log-retention.ts`).
@@ -705,11 +705,11 @@ The route is opt-in and the sync route stays the default.
 - Boot watchdog: `DEFAULT_BOOT_TIMEOUT_SECONDS` = 60, env-tunable, exits only if boot progress stops.
 - Stdio idle timeout: off by default (`--stdio-idle-timeout`).
 - Commit notifier: `startResidentNotifier` via `src/core/serve-head-watcher.ts` (adapter).
-- Brain reference sidecar: at start, serve calls `recordServeBrainRefAtStart` (`src/commands/serve.ts:317`). On PGLite it writes `<datadir>.gbrain-brain-ref.json` (0600, atomic replace), holding the `brain_ref` and a digest of the owner token the kernel lock recorded, so `gbrain engine status --probe` can name the brain without opening it. The probe trusts the file only while the live lock holder recorded the same token (`src/commands/serve-brain-ref.ts:1-10`).
+- Brain reference sidecar: at start, serve calls `recordServeBrainRefAtStart` (`src/commands/serve.ts:317`). On PGLite it writes `<datadir>.tenxbrain-brain-ref.json` (0600, atomic replace), holding the `brain_ref` and a digest of the owner token the kernel lock recorded, so `10xbrain engine status --probe` can name the brain without opening it. The probe trusts the file only while the live lock holder recorded the same token (`src/commands/serve-brain-ref.ts:1-10`).
 
 #### 3.2 `--http`
 
-- Idle upkeep: `armIdleUpkeep` on `idleSweepIntervalMs()` (10 min). Keyed on `/mcp` request activity (`onForegroundRequest` aborts a running upkeep). Same `GBRAIN_SWEEP=0` kill switch.
+- Idle upkeep: `armIdleUpkeep` on `idleSweepIntervalMs()` (10 min). Keyed on `/mcp` request activity (`onForegroundRequest` aborts a running upkeep). Same `TENX_SWEEP=0` kill switch.
 - Corpus drain: `armCorpusDrain` every `CORPUS_DRAIN_INTERVAL_MS` (10 min), budget `CORPUS_DRAIN_BUDGET_MS` (60 s). Runs LLM-backed corpus ingest when a corpus file has no `.ingested` sidecar.
 - Facts drain: `startFactsDrainScheduler` with owner `serve_http` (`src/commands/serve-http.ts`).
 - MCP log prune: PGLite only.
@@ -718,8 +718,8 @@ The route is opt-in and the sync route stays the default.
 
 #### 3.3 Other residents
 
-- CLI socket (`src/core/cli-socket/server.ts`): opt-in, Postgres only, host brain only. Socket path under `GBRAIN_HOME`. Bind lock `<socket>.bind.lock` (native lock, see 6). Peer-uid check on every connection (`peer-cred.ts`). `MAX_CONNECTIONS = 32`. A self-test verifies peer credentials before binding. A second serve already answering on the path causes this one to skip with a log line.
-- Google token socket (`src/core/google-socket/server.ts`): a Unix socket `google.sock` beside the CLI socket under the private run directory, bound 0600 (`server.ts:1-10`). Started by `gbrain serve --http` when `google.mint_socket` is true, or by `gbrain google mint serve` (`:2-3`). The peer uid from the kernel must be the owner or a configured peer, and a platform that cannot read it never opens the socket. `MAX_CONNECTIONS = 32`, `MAX_QUEUED_PER_CONNECTION = 16`, `IDLE_CONNECTION_MS` 5 min, `MINTS_PER_MINUTE = 120` (`:27-30`). It is not an MCP operation, so remote callers never reach it. A start failure is logged and never throws (`startGoogleSocketForServe`, `:51-59`). Settings (`google.mint_socket`, `google.broker_act`, `google.broker_allow_root_gateway`, `google.socket_peers`, `google.broker_joint_probe`) live in `~/.gbrain/config.json`, not the DB (`src/core/google-socket/config.ts:9-11`).
+- CLI socket (`src/core/cli-socket/server.ts`): opt-in, Postgres only, host brain only. Socket path under `TENX_HOME`. Bind lock `<socket>.bind.lock` (native lock, see 6). Peer-uid check on every connection (`peer-cred.ts`). `MAX_CONNECTIONS = 32`. A self-test verifies peer credentials before binding. A second serve already answering on the path causes this one to skip with a log line.
+- Google token socket (`src/core/google-socket/server.ts`): a Unix socket `google.sock` beside the CLI socket under the private run directory, bound 0600 (`server.ts:1-10`). Started by `10xbrain serve --http` when `google.mint_socket` is true, or by `10xbrain google mint serve` (`:2-3`). The peer uid from the kernel must be the owner or a configured peer, and a platform that cannot read it never opens the socket. `MAX_CONNECTIONS = 32`, `MAX_QUEUED_PER_CONNECTION = 16`, `IDLE_CONNECTION_MS` 5 min, `MINTS_PER_MINUTE = 120` (`:27-30`). It is not an MCP operation, so remote callers never reach it. A start failure is logged and never throws (`startGoogleSocketForServe`, `:51-59`). Settings (`google.mint_socket`, `google.broker_act`, `google.broker_allow_root_gateway`, `google.socket_peers`, `google.broker_joint_probe`) live in `~/.tenxbrain/config.json`, not the DB (`src/core/google-socket/config.ts:9-11`).
 - Process cleanup registry (`src/core/process-cleanup.ts`) runs SIGTERM handlers with a 3 s deadline.
 - Background-work registry (`src/core/background-work.ts`) drains fire-and-forget DB writes before disconnect (order 0 to 5).
 
@@ -728,21 +728,21 @@ The route is opt-in and the sync route stays the default.
 `src/core/commit-notifier.ts` is the single loop that turns a commit into a sync. Residents: serve (stdio and HTTP), `jobs work`, and autopilot (`src/core/notifier/resident.ts`).
 
 - Ownership: on Postgres, one owner per host holds the `sync_notifier_leases` row. Claim is atomic; the fence counter increments on takeover; lease length is 2 x heartbeat (default 10 s). Non-owners keep `fs.watch` and forward HEAD moves as freshness wanted markers. On PGLite the process holding the DB is the owner, with `POLL` and nudge (`sync_nudge` IPC).
-- Watched sources: managed sources whose worktree this host owns, and classic sources whose last sync ran on this host (`syncer_host_id`) or that `GBRAIN_NOTIFIER_CLASSIC_SOURCES` binds here. HEAD is watched while `sync.on_commit` is on and the source is not in `sync.on_commit.sources`.
-- Cadence: poll `GBRAIN_NOTIFIER_POLL_MS` (default 3 s, git rev-parse); quiet window `GBRAIN_NOTIFIER_QUIET_MS` (default 400 ms); flags every 30 s; source list every 60 s; markers every 15 s; `fs.watch` brings the next poll forward.
+- Watched sources: managed sources whose worktree this host owns, and classic sources whose last sync ran on this host (`syncer_host_id`) or that `TENX_NOTIFIER_CLASSIC_SOURCES` binds here. HEAD is watched while `sync.on_commit` is on and the source is not in `sync.on_commit.sources`.
+- Cadence: poll `TENX_NOTIFIER_POLL_MS` (default 3 s, git rev-parse); quiet window `TENX_NOTIFIER_QUIET_MS` (default 400 ms); flags every 30 s; source list every 60 s; markers every 15 s; `fs.watch` brings the next poll forward.
 - Scheduling: per-source single flight, host cap 1 on PGLite, fair order (least recently started first). Durable states: `due`, `running`, `retry`, `operator_blocked`. Retry backoff: 5 s, 15 s, 60 s, 5 min. After the last tier with no progress, the reason becomes `notifier_stalled`.
 - Sync runs in-process through the delegated sync runner as the `cli` writer. It never pulls unless a marker asked for it.
-- Postgres drain lease: `DRAIN_LEASE_TTL_MINUTES` = 2 (`src/core/persistence/sync-lease.ts`), same `gbrain-sync:<source>` row. A stalled holder (no commit or cursor save for 5 min) is reported as `drain_holder_stalled`.
+- Postgres drain lease: `DRAIN_LEASE_TTL_MINUTES` = 2 (`src/core/persistence/sync-lease.ts`), same `10xbrain-sync:<source>` row. A stalled holder (no commit or cursor save for 5 min) is reported as `drain_holder_stalled`.
 - Live-sync docs: `docs/guides/live-sync.md` (managed-catch-up behavior), `docs/guides/on-commit-sync.md` (knobs and status), `docs/guides/facts-drain.md`.
 
 ### 5. Other schedulers and cron surfaces
 
-- `gbrain maintain --schedule` (`src/commands/maintain-schedule.ts`): opt-in, every 6 h. macOS launchd agent; Linux systemd user `.service` plus `.timer`, or one crontab line; containers install nothing (the resident serve runs upkeep); Windows prints a `schtasks` line. Install goes through `requireConsent`. A scheduled run exits 0 when a live serve owns the brain.
-- `gbrain dream` in cron: `docs/guides/cron-schedule.md` recommends `gbrain dream` nightly (the header comment in `src/commands/dream.ts` shows `0 2 * * *`). The doc says "dream beside autopilot" is supported: brain-wide phases are skipped with `maintenance_lock_busy` while the other holds `gbrain-cycle`.
-- `docs/guides/cron-schedule.md` lists example crontab lines for collectors, meeting sync, and a health gate (`gbrain autopilot --status` exit codes). These are recipes, not code.
-- `skills/cron-scheduler/` teaches an agent to manage its harness's scheduler (no code in gbrain).
+- `10xbrain maintain --schedule` (`src/commands/maintain-schedule.ts`): opt-in, every 6 h. macOS launchd agent; Linux systemd user `.service` plus `.timer`, or one crontab line; containers install nothing (the resident serve runs upkeep); Windows prints a `schtasks` line. Install goes through `requireConsent`. A scheduled run exits 0 when a live serve owns the brain.
+- `10xbrain dream` in cron: `docs/guides/cron-schedule.md` recommends `10xbrain dream` nightly (the header comment in `src/commands/dream.ts` shows `0 2 * * *`). The doc says "dream beside autopilot" is supported: brain-wide phases are skipped with `maintenance_lock_busy` while the other holds `10xbrain-cycle`.
+- `docs/guides/cron-schedule.md` lists example crontab lines for collectors, meeting sync, and a health gate (`10xbrain autopilot --status` exit codes). These are recipes, not code.
+- `skills/cron-scheduler/` teaches an agent to manage its harness's scheduler (no code in 10xbrain).
 - `hardenBrainRepo` (`src/core/brain-repo-durability.ts`) installs a DB-free pull cron every 30 min for brain git repos.
-- Wakeshift (`src/core/wakeshift/drain.ts`): 5 s drain tick, started by serve and the worker. Watches are listed only after `gbrain wakeshift enable` (`src/core/ops/wakeshift.ts` header). A job-finished wake-up is delivered only when the watcher submitted the job, or is a local stdio watch, or still reads the whole queue as the brain owner with admin scope and a live source grant. Otherwise the watch ends with `job_not_visible` (`drain.ts:67,181-190,259-262`).
+- Wakeshift (`src/core/wakeshift/drain.ts`): 5 s drain tick, started by serve and the worker. Watches are listed only after `10xbrain wakeshift enable` (`src/core/ops/wakeshift.ts` header). A job-finished wake-up is delivered only when the watcher submitted the job, or is a local stdio watch, or still reads the whole queue as the brain owner with admin scope and a live source grant. Otherwise the watch ends with `job_not_visible` (`drain.ts:67,181-190,259-262`).
 - The `autopilot-cycle` Minions handler and the queue are covered by the queue part.
 
 ### 6. Locks
@@ -751,33 +751,33 @@ The route is opt-in and the sync route stays the default.
 
 | Lock | Primitive and location | TTL or timeout | Stale recovery | Scope and notes |
 |---|---|---|---|---|
-| `gbrain-cycle` and `gbrain-cycle:<source>` | DB row in `gbrain_cycle_locks` (PG); file `~/.gbrain/cycle.lock` (PGLite) | 5 min TTL; renewed every 50 s | Expired TTL plus 100 s steal grace; same-host dead pid after 60 s; fenced refresh | Dream cycle; `src/core/cycle.ts`, `src/core/cycle/lock-set.ts` |
-| `gbrain-sync:<source>` (legacy `gbrain-sync`) | DB row, `syncLockId` (`src/core/db-lock.ts`) | Default 30 min if the caller passes no TTL (performSync's TTL unverified); drain lease 2 min (`sync-lease.ts`) | `--break-lock` (`src/core/sync-lock.ts`) | Sync writer and drain lease |
-| `gbrain-embed-backfill:<source>` | DB row (`embed-backfill-lock.ts`) | 60 min | TTL, steal grace | Shared by CLI embed and the embed-backfill handler |
-| `gbrain-maintenance-embed` | DB row | 60 min | TTL | Upkeep embedding step |
-| `gbrain-apply-migrations` | DB row (`migration-orchestration-lock.ts`) | 60 min | TTL | Migration orchestration |
-| `gbrain-embedding-migration` | DB row (`migrate-embeddings.ts`) | 60 min | TTL | Global embedding migration |
-| `gbrain-transcript-archive` | DB row | 30 min | TTL | Archive maintenance |
-| `gbrain-unify` | DB row (`schema-pack/unify-types-handler.ts`) | 60 min | TTL | Pack unify |
-| `gbrain-reindex-multimodal` | DB row | 360 min | TTL | Reindex |
+| `10xbrain-cycle` and `10xbrain-cycle:<source>` | DB row in `10xbrain_cycle_locks` (PG); file `~/.tenxbrain/cycle.lock` (PGLite) | 5 min TTL; renewed every 50 s | Expired TTL plus 100 s steal grace; same-host dead pid after 60 s; fenced refresh | Dream cycle; `src/core/cycle.ts`, `src/core/cycle/lock-set.ts` |
+| `10xbrain-sync:<source>` (legacy `10xbrain-sync`) | DB row, `syncLockId` (`src/core/db-lock.ts`) | Default 30 min if the caller passes no TTL (performSync's TTL unverified); drain lease 2 min (`sync-lease.ts`) | `--break-lock` (`src/core/sync-lock.ts`) | Sync writer and drain lease |
+| `10xbrain-embed-backfill:<source>` | DB row (`embed-backfill-lock.ts`) | 60 min | TTL, steal grace | Shared by CLI embed and the embed-backfill handler |
+| `10xbrain-maintenance-embed` | DB row | 60 min | TTL | Upkeep embedding step |
+| `10xbrain-apply-migrations` | DB row (`migration-orchestration-lock.ts`) | 60 min | TTL | Migration orchestration |
+| `10xbrain-embedding-migration` | DB row (`migrate-embeddings.ts`) | 60 min | TTL | Global embedding migration |
+| `10xbrain-transcript-archive` | DB row | 30 min | TTL | Archive maintenance |
+| `10xbrain-unify` | DB row (`schema-pack/unify-types-handler.ts`) | 60 min | TTL | Pack unify |
+| `10xbrain-reindex-multimodal` | DB row | 360 min | TTL | Reindex |
 | Connector sync `connectorSyncLockId(provider)` | DB row | 35 min | TTL | Connector sync handler |
 | Supervisor lock `supervisorLockId(queue)` | DB row | 5 min | TTL | Minions supervisor (queue) |
 | Publication guard `publicationGuardId(source)` | DB row | 5 min | TTL | Publication |
 | Page embedding lease | DB row (`page-embedding-lease.ts`) | 2 min | TTL | Per-page embedding |
 | skillopt lock `lockIdFor(skill)` | DB row | Caller-supplied (unverified) | TTL | Per-skill optimization |
-| `~/.gbrain/autopilot.lock` | File, content is pid; mtime is heartbeat | Refreshed every tick; takeover after 10 min for foreign/unknown pid | Dead pid: take over. Alive autopilot: exit 0 | Single-instance daemon; `src/commands/autopilot.ts` |
-| `~/.gbrain/autopilot.heartbeat.json` | Sidecar JSON, tmp then rename | Written per tick and per sleep | n/a | Read by `--status` |
-| `~/.gbrain/page-locks/<sha256>.lock` | File, content `pid\ntimestamp\ntoken` | 5 min by mtime | mtime staleness; pid is diagnostic | Per-page read-modify-write (`src/core/page-lock.ts`) |
-| `<datadir>.gbrain-owner.lock` | Native OS lock (flock or LockFileEx) on a stable sibling file | No TTL; kernel releases on process death | Never unlinked | PGLite single-writer; `src/core/pglite-lock.ts` |
-| `<datadir>.gbrain-owner.json` | Marker json, `protocol: kernel-v1` | n/a | n/a | Protocol marker |
-| `<datadir>.gbrain-lock/` | Legacy mkdir lock with metadata | Metadata pid | Refuses unverifiable legacy owner (`LegacyOwnerUnverifiedError`) | Pre-kernel lock; `pglite-repair --legacy-lock` |
-| `<datadir>.gbrain-migrations.lock` | Native lock | None | Kernel | PGLite migration orchestration |
+| `~/.tenxbrain/autopilot.lock` | File, content is pid; mtime is heartbeat | Refreshed every tick; takeover after 10 min for foreign/unknown pid | Dead pid: take over. Alive autopilot: exit 0 | Single-instance daemon; `src/commands/autopilot.ts` |
+| `~/.tenxbrain/autopilot.heartbeat.json` | Sidecar JSON, tmp then rename | Written per tick and per sleep | n/a | Read by `--status` |
+| `~/.tenxbrain/page-locks/<sha256>.lock` | File, content `pid\ntimestamp\ntoken` | 5 min by mtime | mtime staleness; pid is diagnostic | Per-page read-modify-write (`src/core/page-lock.ts`) |
+| `<datadir>.tenxbrain-owner.lock` | Native OS lock (flock or LockFileEx) on a stable sibling file | No TTL; kernel releases on process death | Never unlinked | PGLite single-writer; `src/core/pglite-lock.ts` |
+| `<datadir>.tenxbrain-owner.json` | Marker json, `protocol: kernel-v1` | n/a | n/a | Protocol marker |
+| `<datadir>.tenxbrain-lock/` | Legacy mkdir lock with metadata | Metadata pid | Refuses unverifiable legacy owner (`LegacyOwnerUnverifiedError`) | Pre-kernel lock; `pglite-repair --legacy-lock` |
+| `<datadir>.tenxbrain-migrations.lock` | Native lock | None | Kernel | PGLite migration orchestration |
 | `<socket>.bind.lock` | Native lock | None | Kernel | CLI socket bind (`src/core/cli-socket/server.ts`) |
 | Thin-client upgrade prompt | Exclusive create (`wx+`) | Reclaim if mtime older than 60 s | Unlink and retry once | `src/core/thin-client-upgrade-prompt.ts` |
 | Notifier host lease | DB row `sync_notifier_leases` with fence | 2 x heartbeat (20 s default) | Takeover when lease missed | Commit notifier owner |
 | Init-schema advisory lock | `pg_advisory_lock(42)` session lock (`src/core/postgres-engine/init-schema-lock.ts`) | Deadline 600 s; poll 500 ms; heartbeat 5 s | Holder visible in `pg_locks` | Schema DDL; brain-global |
-| Derivation scope | `pg_advisory_xact_lock_shared(hashtextextended('gbrain:derivation-scope:'||src))` (`src/schema.sql` trigger) | Transaction | Transaction end | Page segment derivation purge |
-| Mention entries | `pg_advisory_xact_lock(hashtext('gbrain:mention-entries:'||sourceId))` (`src/core/mentions/pass.ts`) | Transaction | Transaction end | Per-source mention set |
+| Derivation scope | `pg_advisory_xact_lock_shared(hashtextextended('10xbrain:derivation-scope:'||src))` (`src/schema.sql` trigger) | Transaction | Transaction end | Page segment derivation purge |
+| Mention entries | `pg_advisory_xact_lock(hashtext('10xbrain:mention-entries:'||sourceId))` (`src/core/mentions/pass.ts`) | Transaction | Transaction end | Per-source mention set |
 | Rate lease | `pg_advisory_xact_lock(bigint)` on a key hash (`src/core/minions/rate-leases.ts`); table `subagent_rate_leases` | Transaction; row `expires_at` | Expired rows pruned on acquire | Provider concurrency cap |
 | ANALYZE lock | `LOCK TABLE ... SHARE UPDATE EXCLUSIVE MODE NOWAIT` (`src/core/analyze-lock.ts`) | Transaction | Deferred on 55P03 | Avoids cancelling autovacuum |
 | Native writer lock | `flock` (POSIX) or `LockFileEx` (Windows); `native/locks/locks.c` | Wrapper default 5 s wait, 25 ms poll; `tryLock` is 0 wait | OS release | `src/core/persistence/native-lock.ts`; no TTL by design |
@@ -785,29 +785,29 @@ The route is opt-in and the sync route stays the default.
 #### 6.2 Lock rules
 
 - DB rows (`src/core/db-lock.ts`): the lease statements are typed engine members, not SQL in the lock module. The members are `acquireCycleLock`, `refreshCycleLock`, `releaseCycleLock`, `readCycleLocks`, `deleteCycleLock` and `deleteCycleLockIfStale` (`src/core/engine.ts:3109-3146`, statements in `src/core/engine-sql/cycle-locks.ts`). Every acquisition mints a UUID `acquisition_token`. Refresh, release, and cleanup match on `(id, holder_pid, acquisition_token)`. `DEFAULT_TTL_MINUTES` = 30 when callers do not pass one.
-- Steal grace: `resolveStealGraceSeconds(ttl) = max(2 x max(15, ttl x 60 / 6), 60)` seconds (`GBRAIN_LOCK_STEAL_GRACE_SECONDS` overrides). For the 5 min cycle lock, 100 s.
+- Steal grace: `resolveStealGraceSeconds(ttl) = max(2 x max(15, ttl x 60 / 6), 60)` seconds (`TENX_LOCK_STEAL_GRACE_SECONDS` overrides). For the 5 min cycle lock, 100 s.
 - Same-host liveness: `classifyHolderLiveness` probes pid. Dead pid with age under 60 s is `too_young` (PID reuse defense). Cross-host holders are TTL-only.
-- `gbrain sync --break-lock` clears a holder with an expired TTL, or a dead local pid older than 60 s. Otherwise it refuses.
+- `10xbrain sync --break-lock` clears a holder with an expired TTL, or a dead local pid older than 60 s. Otherwise it refuses.
 - PGLite `acquireLock` polls `tryAcquireNativeLock` until a 30 s deadline, then throws `PgliteBusyError` or `LiveServeLockError` (names the live serve pid and transport).
 - The kernel-lock heartbeat (`HEARTBEAT_INTERVAL_MS` = 30 s) rewrites metadata only; ownership is the OS lock.
 
 ### 7. LISTEN/NOTIFY
 
 - Schema trigger: `notify_minion_job_change` (`src/schema.sql` ~1812 to 1825) calls `pg_notify('minion_jobs', json)` after insert or status update on `minion_jobs`. It is Postgres only, not PGLite. `src/core/schema-embedded.generated.ts` carries the same DDL.
-- The only `LISTEN` in source is `src/core/minions/sync-queue-wake.ts`. In `listen` mode, `jobs work` listens on `minion_jobs` and wakes on a `sync` job turning `waiting`. It listens only on a detected direct session (dual pool or session pooler). Behind a transaction pooler it polls every `GBRAIN_WORKER_SYNC_WAKE_POLL_MS` (default 1 s, 250 ms to 5 s). A probe `pg_notify` must arrive within 3 s or the worker polls. `GBRAIN_WORKER_SYNC_WAKE=0` turns it off. PGLite is always off.
+- The only `LISTEN` in source is `src/core/minions/sync-queue-wake.ts`. In `listen` mode, `jobs work` listens on `minion_jobs` and wakes on a `sync` job turning `waiting`. It listens only on a detected direct session (dual pool or session pooler). Behind a transaction pooler it polls every `TENX_WORKER_SYNC_WAKE_POLL_MS` (default 1 s, 250 ms to 5 s). A probe `pg_notify` must arrive within 3 s or the worker polls. `TENX_WORKER_SYNC_WAKE=0` turns it off. PGLite is always off.
 - The claim loop poll stays as the backstop in every mode.
 - No `NOTIFY` is used by the autopilot daemon, the cycle, or serve. Their coordination is row-based (locks) and file-based (markers, heartbeat).
 
 ### 8. Rust engine shadow mode (operator-driven)
 
-Shadow mode compares the Rust engine against the brain's own answers. It is off by default. Autopilot, serve, the job queue and the dream cycle never schedule it. An operator turns it on with `gbrain engine shadow start`. After that, any process that opens the brain attaches it through the engine factory (`src/core/engine-factory.ts:33-40`, `src/shadow/attach.ts`). The subcommands are `start`, `status`, `stop`, `report`, `seed`, `reconcile`, `capture`, `replay`, `bench` and `drill` (`src/commands/engine-shadow.ts:70-82`). The command's own help is the contract for these flags.
+Shadow mode compares the Rust engine against the brain's own answers. It is off by default. Autopilot, serve, the job queue and the dream cycle never schedule it. An operator turns it on with `10xbrain engine shadow start`. After that, any process that opens the brain attaches it through the engine factory (`src/core/engine-factory.ts:33-40`, `src/shadow/attach.ts`). The subcommands are `start`, `status`, `stop`, `report`, `seed`, `reconcile`, `capture`, `replay`, `bench` and `drill` (`src/commands/engine-shadow.ts:70-82`). The command's own help is the contract for these flags.
 
 **Seed** (`src/shadow/seed.ts`, `src/commands/engine-shadow.ts`).
-- Defaults are 500 rows per batch, at most 10,000, and a 30 minute budget (`DEFAULT_SEED_BATCH_ROWS`, `MAX_SEED_BATCH_ROWS`, `DEFAULT_SEED_BUDGET_MS`, `seed.ts:27-30`). The env var is `GBRAIN_SHADOW_SEED_BUDGET_MINUTES` (`seed.ts:32`). The flag `--budget-minutes` takes a number, or `0` or `none` for no limit. The flag wins, and the env var is read only when the flag is absent (`engine-shadow.ts:101,177-182,189-194`).
+- Defaults are 500 rows per batch, at most 10,000, and a 30 minute budget (`DEFAULT_SEED_BATCH_ROWS`, `MAX_SEED_BATCH_ROWS`, `DEFAULT_SEED_BUDGET_MS`, `seed.ts:27-30`). The env var is `TENX_SHADOW_SEED_BUDGET_MINUTES` (`seed.ts:32`). The flag `--budget-minutes` takes a number, or `0` or `none` for no limit. The flag wins, and the env var is read only when the flag is absent (`engine-shadow.ts:101,177-182,189-194`).
 - A seed reads one read-only snapshot, `REPEATABLE READ` on Postgres (`seed.ts:5,184`). The budget is checked before each batch, and `SeedBudgetError` leaves a partial store (`seed.ts:169,199`).
 - A seed never resumes. `--restart` deletes a partial store and seeds again. It refuses when `seed.json` exists, and a finished seed needs a delete of the shadow directory first (`engine-shadow.ts:99,103-104,600-606`). `--restart` also deletes nothing when the store path is a symlink or another process holds the store (`engine-shadow.ts:495-496,506`). Seed refuses while shadow mode is on, and when another process holds the store (`engine-shadow.ts:607-610,652`). `--reseed` is a separate flag, and it is refused with the same already-seeded message (`engine-shadow.ts:602-606`).
 
-**Supervisor** (`src/shadow/supervisor.ts`). The serving process spawns the child lazily, as `gbrain engine shadow __child <dir>` (`supervisor.ts:4`).
+**Supervisor** (`src/shadow/supervisor.ts`). The serving process spawns the child lazily, as `10xbrain engine shadow __child <dir>` (`supervisor.ts:4`).
 - Defaults. Backoff starts at 1 s and doubles to 60 s. A child with no heartbeat for 60 s is killed and counts as an exit. The state file is re-read at most every 30 s. The pipe holds at most 8 MiB. A disconnect waits up to 2 s to drain (`supervisor.ts:155-156`).
 - Restart budget. After 5 exits within 10 minutes, mirroring stops for that process and the reason `restart_budget_spent` is recorded (`supervisor.ts:155,596`).
 - Owed samples. A write sample is first recorded in a durable "owed" file. The file is written once to open a 100 ms window and once to close it, so a save costs about two durable writes instead of about 37 at sample rate 1.0 (`OWED_WINDOW_MS = 100`, `OWED_WINDOW_SAMPLES = 256`, `supervisor.ts:34-38`). A crash inside a window books the session as `write_window_lost` (`supervisor.ts:34`, `write-compare.ts:589`). `closeAllOwedAtExit` runs on process exit (`supervisor.ts:97,100`). `ASK_DEADLINE_MS` is 45 s (`supervisor.ts:77`).
@@ -829,21 +829,21 @@ The orphan rules are evaluated before the journals are read, so a session judged
 - Swap readiness. The swap check needs a clean full pass within 24 hours, at least 3 clean reconciles and a p99 follower lag under 60 s (`src/core/engine-swap/readiness.ts:118-125,235`).
 - Direct pool probe. The connection manager falls back from its privileged probe only for error codes 42501 or 42883 at severity ERROR. Any other error rejects the open (`src/core/connection-manager.ts:470-472`).
 
-**Capture** (`src/shadow/capture.ts`, `capture-state.ts`). Capture records every engine call into owner-only files on the host. It is off by default. The subcommands are `capture on --yes`, `off`, `status` and `delete --yes` (`engine-shadow.ts:78`). Setting `GBRAIN_SHADOW_CAPTURE` to `off`, `0`, `false` or `no` turns it off for every process started with it (`capture-state.ts:13,36`).
+**Capture** (`src/shadow/capture.ts`, `capture-state.ts`). Capture records every engine call into owner-only files on the host. It is off by default. The subcommands are `capture on --yes`, `off`, `status` and `delete --yes` (`engine-shadow.ts:78`). Setting `TENX_SHADOW_CAPTURE` to `off`, `0`, `false` or `no` turns it off for every process started with it (`capture-state.ts:13,36`).
 - Content. Each call stores a SHA-256 of its result, never the result itself. A result too large or impossible to encode stores the marker `too_large` or `unencodable` instead (`capture.ts:539,555-557`). Raw SQL and calls with function arguments are recorded as `gap` records (`capture.ts:575`). A record over 1 MiB becomes a `too_large` gap (`capture.ts:341-342`). Each recording process writes its own segment file (`capture-state.ts:9-10`).
 - Limits (`CAPTURE_LIMITS`, `capture.ts:35-40`). A record is at most 1 MiB, the buffer 8 MiB and an epoch 4 GiB. Capture stops when free disk is under 2 GiB or under 5% (`capture.ts:473-474`).
 - Purges. Every owner purge appends to `purge-events.jsonl` before it commits, and a change to that log invalidates the epoch (`capture.ts:15`, `replay-run.ts:122`).
 
-**Replay** (`src/commands/engine-shadow-replay.ts`, `src/shadow/replay-run.ts`, `replay.ts`, `replay-copy.ts`). `gbrain engine shadow replay` runs one nightly pass.
+**Replay** (`src/commands/engine-shadow-replay.ts`, `src/shadow/replay-run.ts`, `replay.ts`, `replay-copy.ts`). `10xbrain engine shadow replay` runs one nightly pass.
 - Budget and lock. The default budget is 120 minutes (`engine-shadow-replay.ts:27`, `replay-run.ts:206`). The run holds `acquireReplayLock` with a deadline of the budget plus 30 minutes (`replay-run.ts:210`, `capture-lock.ts:19-22`).
 - Steps. It purges if the purge log changed, seals the current epoch, starts the next one, replays the sealed epoch in an isolated child, and seeds the new epoch's copies (`replay-run.ts:119-132,244-283`). Deleting the recording after the replay is (unverified).
-- Arms. The arms are PGLite and Rust copies. When `GBRAIN_SHADOW_REPLAY_POSTGRES_URL` is set, it refuses with `shadow_replay_postgres_unavailable` (`replay-copy.ts:154-156`).
+- Arms. The arms are PGLite and Rust copies. When `TENX_SHADOW_REPLAY_POSTGRES_URL` is set, it refuses with `shadow_replay_postgres_unavailable` (`replay-copy.ts:154-156`).
 - Result status is one of `replayed`, `seeded_only`, `purged` or `off` (`replay-run.ts:55`).
 - Isolation. The child gets a throwaway home and no provider keys. It blocks every network connection except Unix sockets inside its run directory (`replay.ts:7-8,330-332,571`).
 - Report. The page sweep covers at most 5000 slugs (`SWEEP_LIMIT`, `replay.ts:30,538`).
 - Scheduling. An operator schedules it once a night. Nothing in the repo schedules it. On a PGLite brain the resident processes are stopped first, and on Postgres the command runs alone (`docs/guides/shadow-replay.md:122-135`).
 
-**Drill** (`src/shadow/drill.ts`). `gbrain engine shadow drill [--backup] [--evals]` runs the swap's restore drill (`engine-shadow.ts:81`, help text).
+**Drill** (`src/shadow/drill.ts`). `10xbrain engine shadow drill [--backup] [--evals]` runs the swap's restore drill (`engine-shadow.ts:81`, help text).
 - Backup. It copies the shadow's Rust store online through its owner, checks the copy, opens it once, deletes the copy and records `drills/backup.json`. It never pauses the shadow (`drill.ts:1-13`).
 - Limits. It needs free space of twice the store file size plus `DRILL_MARGIN_BYTES` (2 GiB), unless an earlier drill left a copy to clear first (`drill.ts:41,398-406`). A store over `BACKUP_ARCHIVE_MAX_BYTES` (8 GiB) records `over_archive_cap` (`drill.ts:399`, `src/core/backup/archive.ts:11`).
 - Cleanup. A drill that cannot confirm the owner ended its copy leaves `drills/pending.json`, and status reads `cleanup_pending` (`drill.ts:13,453`).
@@ -855,7 +855,7 @@ The orphan rules are evaluated before the journals are read, so a session judged
 - Lock-file contents: `autopilot.lock` (bare pid), `cycle.lock` (`pid\n<iso>`), `page-locks` (`pid\n<iso>\n<token>`), and the kernel-v1 marker. Doctor and `--status` read these. Keep the formats or migrate them explicitly.
 - Adaptive interval and the 60 min full-cycle floor depend on wall-clock and on score. Black-box tests that expect a full cycle after roughly an hour will need seams.
 - Heartbeat grading in `--status` (`6 x base` in cycle phase, `next_tick - mtime + max(base, 120 s)` in sleep phase) is observable behavior.
-- Log lines are part of the contract: `[cycle] score=... next=...`, `[dispatch] job #...`, `[autopilot] ...`, and the `--json` `event` records (`skip_healthy`, `fanout_summary`, `dispatched`). Idle-sweep lines (`[gbrain serve] idle sweep: started/finished`) are also read by benchmarks.
+- Log lines are part of the contract: `[cycle] score=... next=...`, `[dispatch] job #...`, `[autopilot] ...`, and the `--json` `event` records (`skip_healthy`, `fanout_summary`, `dispatched`). Idle-sweep lines (`[10xbrain serve] idle sweep: started/finished`) are also read by benchmarks.
 - Idle timing: the stdin-activity gating (`stdinSawData`), the foreground abort (`onForegroundRequest`), and the 3 s idle budgets are timing-sensitive and hard to reproduce exactly in a Rust port.
 - Upkeep state lives in `maintenance.last_run` and the `dream-budget-YYYY-Www.jsonl` ledger, both read by `doctor`. Field names are part of the contract.
 
@@ -863,30 +863,30 @@ The orphan rules are evaluated before the journals are read, so a session judged
 
 - Single writer: with embedded storage, will serve, dream, and autopilot be one process (serve owns all residents, the CLI talks to it through a socket), or may several processes open the store? PGLite today forbids the second. The answer decides whether the Rust port needs a cross-process lease table or only a file lock plus IPC.
 - Is `autopilot` kept as a separately installed daemon (launchd, systemd, cron generators), or folded into `serve`? The installer code (`src/commands/autopilot.ts`, about 1,650 lines) is large and OS-specific.
-- Keep the opt-in `gbrain maintain --schedule` installers and the `doctor` cron-gbrain-home check, or drop OS scheduler generation in favor of serve-idle upkeep only?
+- Keep the opt-in `10xbrain maintain --schedule` installers and the `doctor` cron-10xbrain-home check, or drop OS scheduler generation in favor of serve-idle upkeep only?
 - Do the subagent-based phases (`synthesize`, `patterns`) keep spawning child workers, or do they become in-process calls in the Rust port? This changes the budget and timeout model above.
 - Should the notifier (git HEAD polling and `fs.watch`) be kept as-is, or should embedded storage get a commit hook path instead?
 
 ## Sync, embedding, enrichment, and ingestion pipelines
 
-Reference: `garrytan/gbrain` at `8bbfd0b5e8` (v0.60.x). All paths are relative to that repo root. Defaults are quoted from code unless marked "(unverified)".
+Reference: `garrytan/10xbrain` at `8bbfd0b5e8` (v0.60.x). All paths are relative to that repo root. Defaults are quoted from code unless marked "(unverified)".
 
 ### Pipeline index
 
 | Pipeline | Main trigger | Cadence / batch | Writes |
 |---|---|---|---|
-| Sync (`gbrain sync`) | CLI, Minion `sync` job, autopilot freshness tick, webhook, `sync trigger` | Git diff from `sources.last_commit`; checkpoint every 1000 files or 10 s | `pages`, `content_chunks`, `sources.last_commit`, `sync-failures.jsonl` |
+| Sync (`10xbrain sync`) | CLI, Minion `sync` job, autopilot freshness tick, webhook, `sync trigger` | Git diff from `sources.last_commit`; checkpoint every 1000 files or 10 s | `pages`, `content_chunks`, `sources.last_commit`, `sync-failures.jsonl` |
 | Embed (`embed --stale`) | CLI, `cycle` phase `embed`, `embed-backfill` job | Keyset batches of 2000 stale chunks; 100-text provider sub-batches | `content_chunks` embedding columns, `page_embedding_budget` holds |
-| Embed backfill job | Sync completion, webhook, `sources federate`, `sync trigger`, autopilot | One job per source; 60-min lock; $10 per-job cap | Same as embed; `gbrain_cycle_locks` row |
-| Backfill registry (`gbrain backfill`) | CLI only | Batch 1000, min 16, halves on timeout | Column backfills on `pages` / `content_chunks`; `config` checkpoint rows |
-| Enrich (`gbrain enrich`) | CLI, `enrich` Minion job (one per source) | 50 candidates default; checkpoint every 25 | Pages (`## Facts` fence preserved), op-checkpoint |
+| Embed backfill job | Sync completion, webhook, `sources federate`, `sync trigger`, autopilot | One job per source; 60-min lock; $10 per-job cap | Same as embed; `10xbrain_cycle_locks` row |
+| Backfill registry (`10xbrain backfill`) | CLI only | Batch 1000, min 16, halves on timeout | Column backfills on `pages` / `content_chunks`; `config` checkpoint rows |
+| Enrich (`10xbrain enrich`) | CLI, `enrich` Minion job (one per source) | 50 candidates default; checkpoint every 25 | Pages (`## Facts` fence preserved), op-checkpoint |
 | Facts / extract / reindex | `cycle` phases `extract`, `extract_facts`; `reindex --markdown` | Extract is regex; reindex batches 100 | Links, timeline, facts tables |
 | Transcript archive | `serve` idle tick (10 min), autopilot, `transcripts archive run` | At most once per 360 min; 120 s budget per pass | Day pages (`conversations` source), `transcripts.archive.*` config |
 | Transcript ingest | `transcripts ingest`, connectors | Per session (atomic unit) | Session pages; no embedding unless opted in |
-| Ingestion daemon | `gbrain` daemon / autopilot daemon | Debounce 500 ms to 1 s; 100 events / 10 s per source | `ingest_capture` Minion jobs |
+| Ingestion daemon | `10xbrain` daemon / autopilot daemon | Debounce 500 ms to 1 s; 100 events / 10 s per source | `ingest_capture` Minion jobs |
 | Connectors (Google, Slack, meetings, chatgpt, claude) | Autopilot freshness, `google`/`slack` commands | Google: base interval; Slack 30 min; meetings 60 min | Markdown pages via import; cursors in connector DB rows |
 
-### 1. Sync (`gbrain sync`)
+### 1. Sync (`10xbrain sync`)
 
 **Entry and routing.** The CLI flow lives in `src/commands/sync/` (`run.ts`, `perform.ts`, `preflight.ts`, `finalize.ts`); `src/commands/sync.ts` (568 lines) still holds the older helpers (`resolveParallelism`, `syncOneSource`). `runSyncInner` (`run.ts:102`) parses flags and resolves the source. `performSync` (`perform.ts:33`) calls `routeSync` (`perform.ts:46`), which picks one route in order:
 
@@ -898,7 +898,7 @@ Reference: `garrytan/gbrain` at `8bbfd0b5e8` (v0.60.x). All paths are relative t
 5. Filesystem-root path: `withSourceFilesystemLock` around `performSync`, when `repo_path` is known.
 6. Default: `withRefreshingLock(engine, syncLockId(sourceId), ...)` around `performSyncInner`.
 
-Lock details (`src/core/db-lock.ts`): the per-source lock id is `gbrain-sync:<sourceId>` (`syncLockId`, `db-lock.ts:883`). The lock row lives in `gbrain_cycle_locks` (Postgres) with `ttl_expires_at`. `DEFAULT_TTL_MINUTES = 30` (`db-lock.ts:73`). A refresh timer fires about every TTL/6 (per the comment at `db-lock.ts:103`). A lost refresh aborts the import loop and blocks the bookmark advance. A busy lock becomes `SyncLockBusyError` (`perform.ts:97`); the Minion `sync` handler marks that job skipped, not failed.
+Lock details (`src/core/db-lock.ts`): the per-source lock id is `10xbrain-sync:<sourceId>` (`syncLockId`, `db-lock.ts:883`). The lock row lives in `10xbrain_cycle_locks` (Postgres) with `ttl_expires_at`. `DEFAULT_TTL_MINUTES = 30` (`db-lock.ts:73`). A refresh timer fires about every TTL/6 (per the comment at `db-lock.ts:103`). A lost refresh aborts the import loop and blocks the bookmark advance. A busy lock becomes `SyncLockBusyError` (`perform.ts:97`); the Minion `sync` handler marks that job skipped, not failed.
 
 **Incremental delta.** `src/core/sync-delta.ts` computes the change set:
 
@@ -911,7 +911,7 @@ Lock details (`src/core/db-lock.ts`): the per-source lock id is `gbrain-sync:<so
 
 **Bookmark (`last_commit`).** The bookmark advances only through `applyBookmarkGate`, which calls `applySyncFailureGate` (`src/core/sync-failure-ledger.ts:1038`). Partial results never advance it (`buildPartialResult`, `src/core/sync-lock.ts:289`). The next run re-walks `last_commit..HEAD`, and content hashes make the re-walk idempotent.
 
-**Failure ledger (`sync-failures.jsonl`).** Path resolution: `GBRAIN_SYNC_FAILURES_DIR` if set; else `GBRAIN_HOME` (parent dir, `.gbrain` appended); else `~/.gbrain`. The file is `sync-failures.jsonl` (`syncFailuresPath`, `sync-failure-ledger.ts:459`). One JSON row per `(source_id, path)` holds `error`, `code`, `commit`, `attempts`, `infra_isolated_runs`, and `state`. States are `open`, `acknowledged`, and `auto_skipped`. A write lock (`withLedgerLock`) guards the file, and the write is best-effort on lock failure.
+**Failure ledger (`sync-failures.jsonl`).** Path resolution: `TENX_SYNC_FAILURES_DIR` if set; else `TENX_HOME` (parent dir, `.tenxbrain` appended); else `~/.tenxbrain`. The file is `sync-failures.jsonl` (`syncFailuresPath`, `sync-failure-ledger.ts:459`). One JSON row per `(source_id, path)` holds `error`, `code`, `commit`, `attempts`, `infra_isolated_runs`, and `state`. States are `open`, `acknowledged`, and `auto_skipped`. A write lock (`withLedgerLock`) guards the file, and the write is best-effort on lock failure.
 
 Gate decision (`decideGateAction`, `sync-failure-ledger.ts:917`), in order:
 
@@ -926,7 +926,7 @@ Gate decision (`decideGateAction`, `sync-failure-ledger.ts:917`), in order:
 | Path failed `>= threshold` consecutive runs | auto-skip that path, advance |
 | Otherwise (fresh failures) | `block` |
 
-`GBRAIN_SYNC_AUTOSKIP_AFTER` sets the threshold; default `DEFAULT_AUTOSKIP_AFTER = 3` (`sync-failure-ledger.ts:67`). `0` disables the valve.
+`TENX_SYNC_AUTOSKIP_AFTER` sets the threshold; default `DEFAULT_AUTOSKIP_AFTER = 3` (`sync-failure-ledger.ts:67`). `0` disables the valve.
 
 **Deletes and renames.**
 - `DELETE_BATCH_SIZE = 500` (`src/core/engine-constants.ts:25`). `runDeletesPhase` (`src/commands/sync/deletes.ts:100`) slices removed paths into batches of 500. Each batch resolves slugs by exact `source_path` (`resolveSlugsForRemovedPaths`, `src/core/sync-git.ts:116`) and then soft-deletes them (`softDeletePages`, #4587). The purge is owned by the autopilot purge phase. If a batch fails, the code falls back to one-slug calls for that batch only.
@@ -934,11 +934,11 @@ Gate decision (`decideGateAction`, `sync-failure-ledger.ts:917`), in order:
 - Renames (`src/commands/sync/renames.ts:55`): cheap `updateSlug` when the old slug resolves. Otherwise add-plus-reconcile, with `<rename:...>` sentinels (`sync-failure-ledger.ts:115`) so a reconcile failure is held rather than silently dropped.
 
 **Checkpoints, yields, watchdogs.**
-- Checkpoint every `GBRAIN_SYNC_CHECKPOINT_EVERY` files (default 1000) or every `GBRAIN_SYNC_CHECKPOINT_SECONDS` (default 10 s). Failures stop after `GBRAIN_SYNC_MAX_CHECKPOINT_FAILURES` (default 3). Source: `src/commands/sync/checkpoint.ts`.
-- `GBRAIN_SYNC_YIELD_EVERY` inserts `setImmediate` yields so lock timers can fire (`checkpoint.ts:82`).
-- Stall watchdog: `GBRAIN_SYNC_STALL_ABORT_SECONDS`, default `DEFAULT_SYNC_STALL_ABORT_SEC = 900` (`src/core/sync-reconcile.ts:224`). It is keyed on file-import progress and aborts with `reason: 'stall_timeout'`. It fires between files only.
+- Checkpoint every `TENX_SYNC_CHECKPOINT_EVERY` files (default 1000) or every `TENX_SYNC_CHECKPOINT_SECONDS` (default 10 s). Failures stop after `TENX_SYNC_MAX_CHECKPOINT_FAILURES` (default 3). Source: `src/commands/sync/checkpoint.ts`.
+- `TENX_SYNC_YIELD_EVERY` inserts `setImmediate` yields so lock timers can fire (`checkpoint.ts:82`).
+- Stall watchdog: `TENX_SYNC_STALL_ABORT_SECONDS`, default `DEFAULT_SYNC_STALL_ABORT_SEC = 900` (`src/core/sync-reconcile.ts:224`). It is keyed on file-import progress and aborts with `reason: 'stall_timeout'`. It fires between files only.
 - Termination signals: when the CLI owns its signals, the first SIGTERM or SIGHUP during a managed pass aborts the shared controller, so the pass saves its state and stops, the result prints, and the run exits 143 (SIGTERM) or 129 (SIGHUP). A second signal, or a save that outlasts the 3 s cleanup window, takes the generic cleanup-and-exit path. A worker's sync job never takes this path (`withTerminationOwner`, `src/commands/sync/run.ts:840`; exit codes at `:832`).
-- Hard deadline: `GBRAIN_SYNC_MAX_RUNTIME_SECONDS`. Non-TTY default is 3600 s (`sync-reconcile.ts:291`). `0` or a negative value disables it.
+- Hard deadline: `TENX_SYNC_MAX_RUNTIME_SECONDS`. Non-TTY default is 3600 s (`sync-reconcile.ts:291`). `0` or a negative value disables it.
 
 **Multi-source (`sync --all`).** `resolveParallelism` (`src/commands/sync.ts:477`, re-exported from `run.ts`):
 - PGLite forces 1.
@@ -946,11 +946,11 @@ Gate decision (`decideGateAction`, `sync-failure-ledger.ts:917`), in order:
 - `--parallel N` overrides, clamped to the source count.
 - Each source's output is prefixed `[<source-id>]` (`withSourcePrefix`).
 
-**Bulk and lanes (Postgres only).** `resolveGrouping` (`src/core/persistence/sync-group.ts:40`) enables bulk publish only on Postgres. PGLite always reports "publishes without network round trips". Knobs: `GBRAIN_SYNC_BULK` (0 or false disables), `GBRAIN_SYNC_BULK_SIZE` (default 16, range 1 to 64, `src/core/persistence/sync-group.ts:46`), `GBRAIN_SYNC_BULK_MAX_TXN_MS` (default 15000, `envWhole` range 100 to 300000). Lanes: `--lanes`, `GBRAIN_SYNC_LANES`, or `sync.lanes`, default `MAX_SYNC_LANES = 16`.
+**Bulk and lanes (Postgres only).** `resolveGrouping` (`src/core/persistence/sync-group.ts:40`) enables bulk publish only on Postgres. PGLite always reports "publishes without network round trips". Knobs: `TENX_SYNC_BULK` (0 or false disables), `TENX_SYNC_BULK_SIZE` (default 16, range 1 to 64, `src/core/persistence/sync-group.ts:46`), `TENX_SYNC_BULK_MAX_TXN_MS` (default 15000, `envWhole` range 100 to 300000). Lanes: `--lanes`, `TENX_SYNC_LANES`, or `sync.lanes`, default `MAX_SYNC_LANES = 16`.
 
-**Remote sources.** `src/core/sources-ops.ts` `addSource` calls `cloneRepo(url, tmp, { skipLfs })` (`:564`) and `recloneIfMissing` calls it again (`:1166`). `cloneRepo` (`src/core/git-remote.ts:147`) defaults to `--depth=1` with a 600 s timeout, and spreads `GIT_SSRF_FLAGS`. URL parsing rejects internal hosts unless `GBRAIN_ALLOW_PRIVATE_REMOTES=1`. `divergenceSafePull` (`git-remote.ts:543`) reads `pull_strategy` (`rebase` default, or `merge`) and is the strategy-aware pull helper. The sync preflight calls `pullRepo`, which is fast-forward only (see above). Which helper a given remote source reaches at sync time is (unverified; not traced past `preflight.ts:652`).
+**Remote sources.** `src/core/sources-ops.ts` `addSource` calls `cloneRepo(url, tmp, { skipLfs })` (`:564`) and `recloneIfMissing` calls it again (`:1166`). `cloneRepo` (`src/core/git-remote.ts:147`) defaults to `--depth=1` with a 600 s timeout, and spreads `GIT_SSRF_FLAGS`. URL parsing rejects internal hosts unless `TENX_ALLOW_PRIVATE_REMOTES=1`. `divergenceSafePull` (`git-remote.ts:543`) reads `pull_strategy` (`rebase` default, or `merge`) and is the strategy-aware pull helper. The sync preflight calls `pullRepo`, which is fast-forward only (see above). Which helper a given remote source reaches at sync time is (unverified; not traced past `preflight.ts:652`).
 
-**Concurrency with `gbrain serve`.** `docs/architecture/serve-sync-concurrency.md` describes the model. On PGLite, `serve` (HTTP or stdio) holds the single-writer lock. The CLI delegates to the resident owner over authenticated persistence IPC. Managed sync runs in bounded slices and yields between batches. Embeddings are deferred to the owner's provider. `--no-delegate` or `GBRAIN_SYNC_NO_DELEGATE=1` disables delegation but never opens a second engine. Unsupported flags (`--all`, `--watch`, `--workers`, `--break-lock`) are refused in managed mode. Postgres does not need PGLite IPC.
+**Concurrency with `10xbrain serve`.** `docs/architecture/serve-sync-concurrency.md` describes the model. On PGLite, `serve` (HTTP or stdio) holds the single-writer lock. The CLI delegates to the resident owner over authenticated persistence IPC. Managed sync runs in bounded slices and yields between batches. Embeddings are deferred to the owner's provider. `--no-delegate` or `TENX_SYNC_NO_DELEGATE=1` disables delegation but never opens a second engine. Unsupported flags (`--all`, `--watch`, `--workers`, `--break-lock`) are refused in managed mode. Postgres does not need PGLite IPC.
 
 **Autopilot freshness.** `src/commands/autopilot-dispatch.ts` runs per tick. The autopilot daemon defaults to a 300 s tick (`--interval`, `src/commands/autopilot-daemon.ts:80`). For each source, a sync job is submitted when `last_sync_at` is older than the source interval (the freshness check, feature-flag gated by `isFederatedV2Enabled`). Connector kinds use per-kind intervals (see Connectors). Checkout sources also sync when HEAD moves.
 
@@ -970,25 +970,25 @@ Gate decision (`decideGateAction`, `sync-failure-ledger.ts:917`), in order:
 
 **Stale drain.** `embed --stale` is `src/commands/embed.ts` (2306 lines), calling `embedStalePages` / `embedStaleForSource` in `src/core/embed-stale.ts`.
 - Keyset pagination over stale chunks; default `batchSize = 2000` rows (`embed-stale.ts:393`). Rows group by `source_id::slug`, and a page straddling a batch is stamped only when its last chunk lands.
-- Concurrency: `GBRAIN_EMBED_CONCURRENCY`, default 20 (`src/core/embed-concurrency.ts:18`). Above the Postgres pool it clamps to the pool size with a warning. The stale default is `min(20, max(1, floor(poolMax/2)))`, or 20 without a pool (per the doc comment at `embed-concurrency.ts:44`; unverified in code path).
+- Concurrency: `TENX_EMBED_CONCURRENCY`, default 20 (`src/core/embed-concurrency.ts:18`). Above the Postgres pool it clamps to the pool size with a warning. The stale default is `min(20, max(1, floor(poolMax/2)))`, or 20 without a pool (per the doc comment at `embed-concurrency.ts:44`; unverified in code path).
 - Oversize and over-length heal: `src/core/embed-oversize-heal.ts`, `embed-overlength-heal.ts`. Oversized pages are held for approval rather than dropped.
 - Skip marker: frontmatter `embed_skip` (`src/core/embed-skip.ts`).
 - Probe: `probeEmbedder` (`embed-stale.ts:228`) runs a one-text preflight before draining.
 - Watchdog: `createEmbedStallWatchdog` aborts after `DEFAULT_EMBED_STALL_ABORT_SEC = 900` with no API response (`src/core/embed-stall.ts:50`). Cleanup gets 10 s (`EMBED_STALL_CLEANUP_DEADLINE_MS`).
 
-**Consent and cost.** `requireEmbedBackfillConsent` (`src/core/embed-consent.ts:118`) asks before a paid backfill. `embeddingProviderIsFree` skips the prompt for free providers. Cost estimates use `estimateEmbedBackfillUsd` (`embed-consent.ts:90`). The cost cap for a run is `embedCostCap` (`src/core/embed-cost-cap.ts:39`), with `embedBudgetStopVerdict` for the stop message. Large pages go to `page_embedding_budget` holds, approved later with `gbrain embed --held`.
+**Consent and cost.** `requireEmbedBackfillConsent` (`src/core/embed-consent.ts:118`) asks before a paid backfill. `embeddingProviderIsFree` skips the prompt for free providers. Cost estimates use `estimateEmbedBackfillUsd` (`embed-consent.ts:90`). The cost cap for a run is `embedCostCap` (`src/core/embed-cost-cap.ts:39`), with `embedBudgetStopVerdict` for the stop message. Large pages go to `page_embedding_budget` holds, approved later with `10xbrain embed --held`.
 
 ### 3. Embed backfill job (`embed-backfill`)
 
 - Submit side: `submitEmbedBackfill` (`src/core/embed-backfill-submit.ts:177`) is the single entry for automatic callers: sync completion (`auto_embed_backfill`), webhooks, federation flips, `sync trigger`, autopilot. Explicit `jobs submit` uses the queue's admission gate.
 - Submit gates, in order: worker-surface gate (PGLite and the Rust engine refuse; `embedBackfillWorkerSurface`, `src/core/minions/embed-backfill-admission.ts:29`), cooldown `embed.backfill_cooldown_min` default 10 min, 24 h spend cap `embed.backfill_max_usd_per_source_24h` default $25 (computed from completed `embed-backfill` rows), and the stall cap (`EMBED_BACKFILL_STALL_LIMIT = 3` identical no-progress runs, `src/core/embed-backfill-stall.ts:25`).
-- Run side: `src/core/minions/handlers/embed-backfill.ts`. Per-source lock `gbrain-embed-backfill:<sourceId>` (`embed-backfill-lock.ts:12`) with TTL `EMBED_BACKFILL_LOCK_TTL_MIN = 60` (`embed-backfill-lock.ts:17`). A second job returns `already_in_progress`. The lock is released in `finally`.
+- Run side: `src/core/minions/handlers/embed-backfill.ts`. Per-source lock `10xbrain-embed-backfill:<sourceId>` (`embed-backfill-lock.ts:12`) with TTL `EMBED_BACKFILL_LOCK_TTL_MIN = 60` (`embed-backfill-lock.ts:17`). A second job returns `already_in_progress`. The lock is released in `finally`.
 - Budget: `BudgetTracker` per job. Default cap `DEFAULT_MAX_USD_PER_JOB = 10`, parsed by `parseUsdLimit` (`src/core/spend-posture.ts:72`). Exhaustion returns `budget_exhausted`; work already embedded stays embedded.
 - Honesty gates: a run with remaining or blocked chunks fails as "incomplete" (`UnrecoverableError` if no progress and the same blockers remain). Blockers are fingerprinted (`readEmbedBackfillBlockers`) so repeats dead-letter.
 - Timeouts: handler wall clock 30 min (`src/core/minions/handler-timeouts.ts:59`); lock duration 5 min (`:105`). Lane: long job (`src/core/minions/lanes.ts:32`).
-- Inline PGLite exception: `gbrain jobs submit embed-backfill --follow` may run inline (`src/commands/jobs/submit.ts:68`).
+- Inline PGLite exception: `10xbrain jobs submit embed-backfill --follow` may run inline (`src/commands/jobs/submit.ts:68`).
 
-### 4. Backfill registry (`gbrain backfill`)
+### 4. Backfill registry (`10xbrain backfill`)
 
 `src/core/backfill-registry.ts` registers four backfills (`registerCoreBackfills`, line 233). Runtime is `src/core/backfill-base.ts` (`runBackfill`, line 251).
 
@@ -1003,12 +1003,12 @@ Runner mechanics:
 - Keyset pagination on `id`, batch default 1000, minimum 16 (`MIN_BATCH_SIZE`). Batches halve on compute or write timeout (`backfill-base.ts:426`, `:442`). Per-batch timeout 600 s (`DEFAULT_PER_BATCH_TIMEOUT_SEC`). Max errors 200 (`DEFAULT_MAX_ERRORS`).
 - Checkpoint: config row `backfill.<name>.last_id` (`checkpointKey`, line 166), written after each batch. `--fresh` clears it (`clearBackfillCheckpoint`, line 492).
 - Writes go through `withReservedConnection` on Postgres so `SET LOCAL` and the update share one backend (Codex T3 note at the top of the file).
-- Item failures are recorded in `backfill.<name>.skipped` before the checkpoint moves (`src/core/backfill-skips.ts`). Recorded rows retry on each run. A content failure on 3 consecutive runs at the same row revision and gbrain version is held. Transient failures are never held.
+- Item failures are recorded in `backfill.<name>.skipped` before the checkpoint moves (`src/core/backfill-skips.ts`). Recorded rows retry on each run. A content failure on 3 consecutive runs at the same row revision and 10xbrain version is held. Transient failures are never held.
 - `effective_date` also runs from `reindex-frontmatter` through `backfillEffectiveDate` (`src/core/backfill-effective-date.ts:145`), with the slug tail passed explicitly.
-- CLI: `gbrain backfill <kind> [--batch-size N] [--concurrency N] [--resume] [--dry-run] [--keep-index] [--max-errors N]`, `gbrain backfill list`, `--fresh` (`src/commands/backfill.ts:11-70`).
+- CLI: `10xbrain backfill <kind> [--batch-size N] [--concurrency N] [--resume] [--dry-run] [--keep-index] [--max-errors N]`, `10xbrain backfill list`, `--fresh` (`src/commands/backfill.ts:11-70`).
 - `requiredIndex` is created `CONCURRENTLY` on first run when missing (`ensureBackfillIndex`, line 195).
 
-### 5. Enrich (`gbrain enrich`)
+### 5. Enrich (`10xbrain enrich`)
 
 **What it does.** Brain-internal grounded synthesis for thin person and company pages (`src/commands/enrich.ts` header). Steps: enumerate candidates; deterministically retrieve brain context (hybrid search on the entity name, inbound-link context, facts, the stub); one grounded LLM call writes a cited page, or SKIPs when context is too thin. No web access.
 
@@ -1034,16 +1034,16 @@ Runner mechanics:
 
 ### 6. Extract, facts, and the cycle
 
-`gbrain cycle` runs phases in the order given by `ALL_PHASES` (`src/core/cycle.ts:134`): `lint`, `backlinks`, `sync`, `fence_repair`, `content_repair`, `unindexed_files`, `synthesize`, `extract`, `extract_facts`, then atom extraction, `resolve_symbol_edges`, `patterns`, `recompute_emotional_weight`, `consolidate`, `propose_takes`, `grade_takes`, `calibration_profile`, `edge_contradictions`, `claim_conflicts`, `synthesize_people` (opt-in), `drift` (opt-in), `standing_questions`, and later `embed`, `orphans` and `learning_derive`, then the purge phases.
+`10xbrain cycle` runs phases in the order given by `ALL_PHASES` (`src/core/cycle.ts:134`): `lint`, `backlinks`, `sync`, `fence_repair`, `content_repair`, `unindexed_files`, `synthesize`, `extract`, `extract_facts`, then atom extraction, `resolve_symbol_edges`, `patterns`, `recompute_emotional_weight`, `consolidate`, `propose_takes`, `grade_takes`, `calibration_profile`, `edge_contradictions`, `claim_conflicts`, `synthesize_people` (opt-in), `drift` (opt-in), `standing_questions`, and later `embed`, `orphans` and `learning_derive`, then the purge phases.
 
-Lock: `gbrain_cycle_locks` row with TTL 5 min (Postgres, `LOCK_TTL_MINUTES` at `src/core/cycle.ts:692`), or `~/.gbrain/cycle.lock` on PGLite. DB-write phases hold the lock; read-only phases skip it.
+Lock: `10xbrain_cycle_locks` row with TTL 5 min (Postgres, `LOCK_TTL_MINUTES` at `src/core/cycle.ts:692`), or `~/.tenxbrain/cycle.lock` on PGLite. DB-write phases hold the lock; read-only phases skip it.
 
 - **extract** (`src/commands/extract.ts`): deterministic regex. Two sources: `--source fs` (walk markdown) and `--source db` (iterate pages). Writes links and timeline entries in `BATCH_SIZE` buffers. No LLM.
 - **extract_facts** (`src/core/cycle/extract-facts.ts`): reconciles the DB facts index from each entity page's `## Facts` fence after extract. Refuses when pre-v51 legacy facts are pending.
-- **Facts extractor** (`src/core/facts/extract.ts`): model resolved by `facts.extraction_model`, then `models.tier.reasoning`, `models.default`, `GBRAIN_MODEL`. The measured default for Anthropic is `anthropic:claude-haiku-5-5` (`FACTS_EXTRACTION_MEASURED_DEFAULTS`, `src/core/facts/extract.ts:67-69`); the fallback is `anthropic:claude-sonnet-5-5` (`:82`). Output cap `DEFAULT_EXTRACTION_MAX_TOKENS = 4000`; turn text capped at 8000 chars (`MAX_TURN_TEXT_CHARS`). Each fact embeds synchronously via `gateway.embed()` (AbortError propagates; gateway-down rows get NULL embedding).
+- **Facts extractor** (`src/core/facts/extract.ts`): model resolved by `facts.extraction_model`, then `models.tier.reasoning`, `models.default`, `TENX_MODEL`. The measured default for Anthropic is `anthropic:claude-haiku-5-5` (`FACTS_EXTRACTION_MEASURED_DEFAULTS`, `src/core/facts/extract.ts:67-69`); the fallback is `anthropic:claude-sonnet-5-5` (`:82`). Output cap `DEFAULT_EXTRACTION_MAX_TOKENS = 4000`; turn text capped at 8000 chars (`MAX_TURN_TEXT_CHARS`). Each fact embeds synchronously via `gateway.embed()` (AbortError propagates; gateway-down rows get NULL embedding).
 - **embed**: last phase, `embed --stale`.
 
-**Reindex.** `gbrain reindex --markdown` (`src/commands/reindex.ts`) re-imports pages whose `chunker_version` is below the current version, in batches of 100, and bumps the version. Triggered after `gbrain upgrade` (after a cost prompt) or by hand. `gbrain reindex --vectors` rebuilds HNSW indexes from stored vectors with no re-embed (`src/commands/reindex-vectors.ts`).
+**Reindex.** `10xbrain reindex --markdown` (`src/commands/reindex.ts`) re-imports pages whose `chunker_version` is below the current version, in batches of 100, and bumps the version. Triggered after `10xbrain upgrade` (after a cost prompt) or by hand. `10xbrain reindex --vectors` rebuilds HNSW indexes from stored vectors with no re-embed (`src/commands/reindex-vectors.ts`).
 
 **Contextual retrieval.** `src/core/contextual-retrieval-service.ts` re-embeds a page with the active contextual-retrieval mode. It has three callers: sync (inline), `reindex --markdown`, and the `contextual_reindex_per_chunk` Minion job (async, worker pool with global rate leasing). Two-phase build: phase 1 collects synopses and embeddings in memory, restarting at title tier on refusal; phase 2 writes in one transaction. The synopsis LLM model is (unverified).
 
@@ -1057,13 +1057,13 @@ Lock: `gbrain_cycle_locks` row with TTL 5 min (Postgres, `LOCK_TTL_MINUTES` at `
 
 **Archive** (`src/core/transcripts/archive.ts`, 1162 lines; `archive-maintenance.ts`; `archive-day.ts`). On by default on a personal brain (`archive-default.ts`). Each run reads every readable harness, redacts each session, cuts it into local days in a pinned timezone, and writes one page per (harness, conversation, day) plus a day index.
 - Defaults: source `conversations` (`DEFAULT_ARCHIVE_SOURCE`); forward run window 2 days (`DEFAULT_RUN_WINDOW_DAYS`); backfill 30 days per run, newest first (`DEFAULT_BACKFILL_DAYS_PER_RUN`); quiet period 180 min before an open day closes (`DEFAULT_QUIET_MINUTES`); maintenance floor 360 min (`DEFAULT_ARCHIVE_MAINTENANCE_FLOOR_MIN`); stale threshold 2 days (`DEFAULT_ARCHIVE_STALE_DAYS`); maintenance budget 120 s (`ARCHIVE_MAINTENANCE_BUDGET_MS`).
-- Triggers: `serve` idle tick (`IDLE_SWEEP_INTERVAL_MS = 10 min`, `src/commands/serve.ts:70`), `gbrain maintain --unattended`, autopilot tick, and manual `transcripts archive run | backfill --from --to`.
-- Lock: `gbrain-transcript-archive`.
+- Triggers: `serve` idle tick (`IDLE_SWEEP_INTERVAL_MS = 10 min`, `src/commands/serve.ts:70`), `10xbrain maintain --unattended`, autopilot tick, and manual `transcripts archive run | backfill --from --to`.
+- Lock: `10xbrain-transcript-archive`.
 - Ledger: config rows `transcripts.archive.ledger.*` with content hash, complete flag, slug, part count, and held error code. A day is rewritten only when its rendered content changes, so reruns converge.
 - Embedding: pages are keyword-only. Backfilled days are held in `page_embedding_budget` (reason `archive_backfill`); the open day is held (`archive_open_day`). No fact extraction.
 - Privacy: a shared brain gives each page `readable_by [owner]`; with no owner set, every day is held (`archive_owner_unset`).
 
-**Transcription** (`src/core/transcription.ts`). Groq Whisper (`whisper-large-v3`, `https://api.groq.com/openai/v1`) is the default when `GROQ_API_KEY` is set. OpenAI `whisper-1` is the fallback when `OPENAI_API_KEY` is set. Files over 25 MB are segmented with ffmpeg into about 20 MB chunks. Deepgram appears in the provider union and `DEEPGRAM_API_KEY` lookup, but no Deepgram request code exists in the file. Nothing in `src/` imports this module; it is a published subpath (`gbrain/transcription`, `test/public-exports.test.ts:46`). `gateway.ts:4574` exports `transcribe()` as `NotMigratedYet`. The ingest-capture handler points audio at an external `gbrain-audio-transcribe` processor (`src/core/minions/handlers/ingest-capture.ts:224`).
+**Transcription** (`src/core/transcription.ts`). Groq Whisper (`whisper-large-v3`, `https://api.groq.com/openai/v1`) is the default when `GROQ_API_KEY` is set. OpenAI `whisper-1` is the fallback when `OPENAI_API_KEY` is set. Files over 25 MB are segmented with ffmpeg into about 20 MB chunks. Deepgram appears in the provider union and `DEEPGRAM_API_KEY` lookup, but no Deepgram request code exists in the file. Nothing in `src/` imports this module; it is a published subpath (`10xbrain/transcription`, `test/public-exports.test.ts:46`). `gateway.ts:4574` exports `transcribe()` as `NotMigratedYet`. The ingest-capture handler points audio at an external `10xbrain-audio-transcribe` processor (`src/core/minions/handlers/ingest-capture.ts:224`).
 
 ### 8. Ingestion daemon and connectors
 
@@ -1080,11 +1080,11 @@ Lock: `gbrain_cycle_locks` row with TTL 5 min (Postgres, `LOCK_TTL_MINUTES` at `
 **Connectors** (`src/core/connectors/`). The orchestrator is `src/core/connectors/sync.ts`. Pipeline: resolve credential, probe, read watermark, list newest-first stopping at `watermark - windowDays`, skip conversations whose `updatedAt` is already ingested, fetch, spool, `runTranscriptsIngest`, advance watermark only on a clean run.
 - Spool: `src/core/connectors/spool.ts`. Unredacted native-export JSON, written 0600 under a 0700 connectors dir, pruned in `finally`.
 - Failure ledger: `failed-ledger.ts`. A conversation that fails `QUARANTINE_ATTEMPTS` times at the same `updatedAt` is quarantined. It no longer blocks the watermark but is retried by id on backoff. Auth stops and aborts never count as failures.
-- Credentials: `src/core/connectors/credentials.ts`. Stored at `~/.gbrain/connectors/<provider>.json` (`credentialPath`, `connectorsDir` via `gbrainPath`), owner-only.
+- Credentials: `src/core/connectors/credentials.ts`. Stored at `~/.tenxbrain/connectors/<provider>.json` (`credentialPath`, `connectorsDir` via `10xbrainPath`), owner-only.
 - Providers: `providers/claude.ts` (claude.ai web API using the `sessionKey` cookie; endpoints marked provisional in the file) and `providers/chatgpt.ts` (cookie lane primary; OAuth PKCE behind `--try-oauth`, `oauth-pkce.ts`).
 - Rate limits: `recordRateLimit` stores provider waits; `readConnectorRateLimits` feeds autopilot dispatch.
 
-**Google** (`src/core/google/google-source.ts`). Gmail, Calendar, Contacts. Credentials come from the vault via `gbrain google connect`, not `sources.config`.
+**Google** (`src/core/google/google-source.ts`). Gmail, Calendar, Contacts. Credentials come from the vault via `10xbrain google connect`, not `sources.config`.
 - Sweep order: contacts, calendar, gmail (alias rows before loop detection).
 - Contacts and calendar use `syncToken`, committed only after a fully successful sweep. HTTP 410 drops the token and re-runs windowed.
 - Gmail delta uses `history.list` from `gmail_history_id`. HTTP 404 (history expired, about one week) falls back to a bookmark-windowed `messages.list`, then re-anchors.
@@ -1099,7 +1099,7 @@ Lock: `gbrain_cycle_locks` row with TTL 5 min (Postgres, `LOCK_TTL_MINUTES` at `
 - Rate-limit retries: `DEFAULT_RATE_LIMIT_RETRIES = 6` with backoff and jitter (`src/core/google/google-clients.ts:65,114`).
 - Interval: google and github kinds use the base freshness interval (`connectorSyncIntervalMs`, `autopilot-dispatch.ts:580`).
 - Loops (open commitments): `src/core/google/loops-*.ts`, job `loops_extract`.
-- Ingest tiers at add time. `gbrain sources add --kind google` accepts `--ingest-tiers` or `--no-ingest-tiers`, and passing both is refused (`src/commands/sources-google-flags.ts:84-89`).
+- Ingest tiers at add time. `10xbrain sources add --kind google` accepts `--ingest-tiers` or `--no-ingest-tiers`, and passing both is refused (`src/commands/sources-google-flags.ts:84-89`).
 
 **GitHub** (`src/core/github-source.ts`, `src/core/github-sweep-state.ts`). A sweep that stops short saves a `SweepLedger` under the state key `sweep_progress`. The ledger records `done` and `listed` items by `owner/name#number` and the version the listing showed. The next sweep resumes from it only under the same cursor and mode (`github-sweep-state.ts:52-70`, `github-source.ts:1172`). Open PRs and items with no version are never recorded (`github-sweep-state.ts:56,70`). A complete sweep deletes the ledger and advances the cursor (`github-source.ts:1386-1388`). A partial classic sweep writes the ledger without stamping freshness (`:1393-1394`). A managed run stopped by its deadline saves the unchanged cursor plus the ledger and sets `stoppedAtDeadline` (`:1395-1399`). The classic state file is written to a temporary file and renamed (`:119-123`). For write identity, `cursorOnly` drops `item_holds` and `sweep_progress` (`src/core/persistence/connector-sync.ts:289-293`).
 
@@ -1113,9 +1113,9 @@ Lock: `gbrain_cycle_locks` row with TTL 5 min (Postgres, `LOCK_TTL_MINUTES` at `
 
 ### Parity risks
 
-- **Embedded storage replaces `FOR UPDATE` lock semantics.** Per-source sync locks, embed-backfill locks, and `gbrain_cycle_locks` TTL rows depend on Postgres row locks and `now()` comparisons. The PGLite path uses file locks with PID and mtime. A Rust port needs one lock model that reproduces TTL expiry, steal grace, and `already_in_progress`.
+- **Embedded storage replaces `FOR UPDATE` lock semantics.** Per-source sync locks, embed-backfill locks, and `10xbrain_cycle_locks` TTL rows depend on Postgres row locks and `now()` comparisons. The PGLite path uses file locks with PID and mtime. A Rust port needs one lock model that reproduces TTL expiry, steal grace, and `already_in_progress`.
 - **Bookmark and failure-ledger ordering.** `last_commit` advances only after `applySyncFailureGate`. A black-box test that kills a sync mid-run and checks the next run's file set will expose any change in ordering or in the auto-skip count (3 consecutive runs).
-- **`sync-failures.jsonl` and `last_commit` are on-disk contracts.** The JSON row shape (`state`, `attempts`, `code`, `commit`, `source_id`) and the file path under `GBRAIN_HOME` are read by `doctor` and by operators.
+- **`sync-failures.jsonl` and `last_commit` are on-disk contracts.** The JSON row shape (`state`, `attempts`, `code`, `commit`, `source_id`) and the file path under `TENX_HOME` are read by `doctor` and by operators.
 - **Rate-limit timing.** Backoff floors `[1s, 4s, 10s, 30s, 75s]` with jitter, and the 900 s stall watchdog, are observable in tests that use `_setRateLimitFloorsForTests`. Parity tests that stub time will need equivalent seams.
 - **Deterministic ids and idempotency keys.** Backfill checkpoints (`backfill.<name>.last_id`), archive ledger rows, and op-checkpoint keys (which hash source, types, threshold and model) must produce the same keys so a resumed or upgraded run does not re-bill or re-write.
 - **Soft-delete and batch semantics.** Deletes in batches of 500 with per-slug fallback, and the 500-delete / 1% caps, change the visible result of a large sync. Tests that delete a folder of 600 pages will see withheld deletes.

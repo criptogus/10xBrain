@@ -3,7 +3,7 @@
 // Target skills are present in BOTH variants (verified against the
 // real production AGENTS.md at git commit 93848ff3b^ and 93848ff3b).
 {"intent":"Create a person page for John Smith and enrich it from his GitHub","expected_skill":"enrich"}
-{"intent":"What do we know about Stripe","expected_skill":"gbrain"}
+{"intent":"What do we know about Stripe","expected_skill":"10xbrain"}
 {"intent":"Make a PDF from my brain page on dispatcher patterns","expected_skill":"brain-pdf"}
 {"intent":"Publish this brain page as a shareable link","expected_skill":"brain-publish"}
 {"intent":"Run brain integrity — what's lost in my archive","expected_skill":"brain-librarian"}

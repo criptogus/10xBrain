@@ -1,5 +1,5 @@
 /**
- * GST-1209: doctor `segmented_tiling` and `gbrain repair segmented-tiling`.
+ * GST-1209: doctor `segmented_tiling` and `tenxbrain repair segmented-tiling`.
  *
  * 1. Protects: doctor lists a live segmented page whose live rows do not cover its body and writes nothing. The repair's
  *    preview names the page, its file and HEAD's blob under a hash; `--apply` refuses without that hash; the apply
@@ -34,8 +34,8 @@ import { withEnv } from '../helpers/with-env.ts';
 import { withManagedFixtureWrite } from '../helpers/managed-e2e-fixture-write.ts';
 import { conversationBody } from '../helpers/conversation-page.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-tiling-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-tiling-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 const SLUG = 'people/person-example';
 const FILE = 'people/person-example.md';
@@ -46,9 +46,9 @@ function commit(root: string): void { git(root, 'add', '-A'); git(root, '-c', 'u
 const person = (bytes: number, fence = '') => '---\ntype: person\ntitle: Person Example\n---\n\n# Person Example\n\n' + fence + conversationBody(bytes, { seed: 7 }) + '\n<!-- timeline -->\n- **2026-10-01** | manual — first\n';
 const PURGED = 'Person Example keeps the spare key under the blue mat.';
 const KEPT = 'Person Example prefers the green notebook.';
-const FENCE = ['## Facts', '', '<!--- gbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
+const FENCE = ['## Facts', '', '<!--- tenxbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', `| 1 | ${PURGED} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`,
-  `| 2 | ${KEPT} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`, '<!--- gbrain:facts:end -->', '', ''].join('\n');
+  `| 2 | ${KEPT} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |`, '<!--- tenxbrain:facts:end -->', '', ''].join('\n');
 /** Deletes the page's last live manifest row: its live generation no longer covers its body. */
 const damage = (sourceId: string, pageId: number) => withManagedFixtureWrite(engine, [sourceId], tx => tx.executeRaw(
   'DELETE FROM page_body_manifest WHERE page_id=$1 AND staging_id IS NULL AND seq=(SELECT max(seq) FROM page_body_manifest WHERE page_id=$1 AND staging_id IS NULL)', [pageId]));
@@ -90,15 +90,15 @@ test('doctor lists the damaged page read-only; the repair republishes it from HE
   expect((held.held ?? []).map(hold => [hold.path, hold.code])).toEqual([[FILE, 'page_write_failed']]);
   const [source] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation::text AS incarnation FROM sources WHERE id=$1', [f.sourceId]);
   const hold = (await readGitHold(engine, f.sourceId, source!.incarnation, FILE))!;
-  expect(hold.message).toContain(`gbrain repair segmented-tiling --source <source> --slug ${SLUG}`);
+  expect(hold.message).toContain(`tenxbrain repair segmented-tiling --source <source> --slug ${SLUG}`);
   expect((await readSyncStatus(engine, f.sourceId, { detail: false })).holds.find(h => h.path === FILE)).toMatchObject({ fault_code: 'page_body_rows_unreadable', needs_human: true,
-    safe_actions: ['repair'], fix: { argv: ['gbrain', 'repair', 'segmented-tiling', '--source', f.sourceId, '--slug', SLUG] } });
+    safe_actions: ['repair'], fix: { argv: ['tenxbrain', 'repair', 'segmented-tiling', '--source', f.sourceId, '--slug', SLUG] } });
 
   const before = await counts();
   const check = await segmentedTilingCheck(engine, [f.sourceId]);
   expect(await counts()).toEqual(before);
   expect(check).toMatchObject({ status: 'fail', details: { pages: [expect.objectContaining({ source_id: f.sourceId, slug: SLUG, rows: expect.any(Number) })] } });
-  expect(check.fix?.argv).toEqual(['gbrain', 'repair', 'segmented-tiling', '--source', f.sourceId]);
+  expect(check.fix?.argv).toEqual(['tenxbrain', 'repair', 'segmented-tiling', '--source', f.sourceId]);
   const [damaged] = await untiledSegmentedPages(engine, { sourceIds: [f.sourceId] });
 
   expect(AUTO_REPAIR_REGISTRY.map(spec => spec.kind)).not.toContain('segmented-tiling');
@@ -216,7 +216,7 @@ test('the apply refuses preview_changed when HEAD moved after the preview, and w
 
 test('a claim the owner purged stays out: the apply republishes the file through the purge overlay', async () => withEnv(env, async () => {
   const f = await managedFixture(person(1260 * 1024, FENCE));
-  await engine.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1, 'world', '*', gbrain_fact_fingerprint($2))", [f.sourceId, PURGED]);
+  await engine.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1, 'world', '*', tenxbrain_fact_fingerprint($2))", [f.sourceId, PURGED]);
   await damage(f.sourceId, f.pageId);
   const scope = await resolveRepairScope(engine, f.sourceId);
   const run = (apply: boolean, expect?: string) => repairRunner(engine, { apply, logger }).then(runner => runner.run('segmented-tiling', scope, { explicit: true, sourceFlag: f.sourceId, ...(expect ? { expect } : {}) }));
@@ -280,8 +280,8 @@ test('#8504: an archived source is never listed, a multi-source fix names a sour
 
   const both = await segmentedTilingCheck(engine, [f.sourceId, g.sourceId]);
   const [firstSource, otherSource] = [f.sourceId, g.sourceId].sort();
-  expect(both.fix?.argv).toEqual(['gbrain', 'repair', 'segmented-tiling', '--source', firstSource]);
-  expect(both.fix?.why).toContain(`gbrain repair segmented-tiling --source ${otherSource}`);
+  expect(both.fix?.argv).toEqual(['tenxbrain', 'repair', 'segmented-tiling', '--source', firstSource]);
+  expect(both.fix?.why).toContain(`tenxbrain repair segmented-tiling --source ${otherSource}`);
 
   const limited = await survey(engine, { source_id: f.sourceId, slugs: [] }, 1);
   expect([limited.pages.length + limited.held, limited.truncated]).toEqual([1, true]);
@@ -289,7 +289,7 @@ test('#8504: an archived source is never listed, a multi-source fix names a sour
 
   await expect(resolveRepairScope(engine, 'missing-example')).rejects.toMatchObject({ code: 'invalid_params' });
   const archive = (archived: boolean) => engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     await tx.executeRaw('UPDATE sources SET archived=$2 WHERE id=$1', [g.sourceId, archived]);
   });
   await archive(true);

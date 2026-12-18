@@ -1,5 +1,5 @@
 // #7942: MCP schema inspection resolves the caller's source pack, the same
-// tiers capture and `gbrain schema active --source` use (per-source DB config).
+// tiers capture and `tenxbrain schema active --source` use (per-source DB config).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
@@ -26,7 +26,7 @@ beforeEach(async () => {
   await engine.executeRaw("DELETE FROM config WHERE key LIKE 'schema_pack%'");
 });
 
-const isolated = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, fn);
+const isolated = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, fn);
 const remoteCtx = (sourceId: string) => ({ engine, config: { engine: 'pglite' }, remote: true, dryRun: false, sourceId,
   logger: { info() {}, warn() {}, error() {} } }) as unknown as OperationContext;
 const call = (op: string, sourceId: string, p: Record<string, unknown> = {}) =>

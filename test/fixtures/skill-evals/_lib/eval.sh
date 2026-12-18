@@ -1,10 +1,10 @@
 # Shared helpers for skill-eval seed.sh and check.sh scripts (sourced, POSIX sh).
-# The working directory is the eval session's work dir. Its brain lives at ./.home/.gbrain, the HOME the
+# The working directory is the eval session's work dir. Its brain lives at ./.home/.tenxbrain, the HOME the
 # adapter gives the agent, so setup, the agent and the check all see the same brain. Every brain is keyless
 # (--no-embedding) and starts repo-less; tasks that need git create their own repositories.
 set -eu
 
-gbh() { HOME="$PWD/.home" gbrain "$@"; }
+gbh() { HOME="$PWD/.home" tenxbrain "$@"; }
 
 brain_new() {
   mkdir -p .home

@@ -151,7 +151,7 @@ describe('ingest_capture handler — validation + routing', () => {
 
   test('rejects legacy inbox-folder unknown path-pointer events and raw-path unknown pointers without saving a page', async () => {
     const handler = makeIngestCaptureHandler(engine);
-    const rawPath = '/Users/alice-example/.gbrain/inbox/report.docx';
+    const rawPath = '/Users/alice-example/.tenxbrain/inbox/report.docx';
     const legacyInboxEv = makeEvent({
       source_id: 'inbox-folder',
       source_kind: 'inbox-folder',
@@ -192,7 +192,7 @@ describe('ingest_capture handler — validation + routing', () => {
     expect(rows).toHaveLength(0);
   });
 
-  test('preserves gbrain-ingestion-source-v1 inline text emitters using unknown content_type', async () => {
+  test('preserves tenxbrain-ingestion-source-v1 inline text emitters using unknown content_type', async () => {
     const handler = makeIngestCaptureHandler(engine);
     const ev = makeEvent({
       source_id: 'skillpack-example',
@@ -207,7 +207,7 @@ describe('ingest_capture handler — validation + routing', () => {
 
   test('rejects text-labeled event with metadata.is_text === false or NUL bytes without saving a page', async () => {
     const handler = makeIngestCaptureHandler(engine);
-    const rawPath = '/Users/alice-example/.gbrain/inbox/deck.pptx';
+    const rawPath = '/Users/alice-example/.tenxbrain/inbox/deck.pptx';
     await expect(
       handler(makeJob({
         event: makeEvent({ content_type: 'text/plain', content: rawPath, metadata: { is_text: false } }),
@@ -260,11 +260,11 @@ describe('ingest_capture handler — validation + routing', () => {
     const ev = makeEvent({
       content: 'with provenance',
       source_kind: 'inbox-folder',
-      source_uri: '/Users/test/.gbrain/inbox/note.md',
+      source_uri: '/Users/test/.tenxbrain/inbox/note.md',
     });
     const result = await handler(makeJob({ event: ev }));
     expect(result.source_kind).toBe('inbox-folder');
-    expect(result.source_uri).toBe('/Users/test/.gbrain/inbox/note.md');
+    expect(result.source_uri).toBe('/Users/test/.tenxbrain/inbox/note.md');
   });
 });
 
@@ -957,7 +957,7 @@ describe('ingest_capture handler — private snapshot document conversion & secu
   }
 
   test('converts .docx/.xlsx/.pptx/.csv/.svg from private snapshotDir without leaking local paths', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-ic-snap-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-ic-snap-'));
     const snapshotDir = path.join(tmpDir, '.snapshots');
     try {
       const handler = makeIngestCaptureHandler(engine, { snapshotDir });
@@ -1044,7 +1044,7 @@ describe('ingest_capture handler — private snapshot document conversion & secu
   });
 
   test('replays applied idempotency_key BEFORE reading snapshot (succeeds after snapshot deletion)', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-ic-replay-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-ic-replay-'));
     const snapshotDir = path.join(tmpDir, '.snapshots');
     try {
       const handler = makeIngestCaptureHandler(engine, { snapshotDir });
@@ -1080,7 +1080,7 @@ describe('ingest_capture handler — private snapshot document conversion & secu
   });
 
   test('refuses untrusted payloads, arbitrary paths, URIs, symlinks, and tampered snapshots', async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-ic-sec-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-ic-sec-'));
     const snapshotDir = path.join(tmpDir, '.snapshots');
     try {
       const handler = makeIngestCaptureHandler(engine, { snapshotDir });
@@ -1164,12 +1164,12 @@ describe('ingest_capture handler — private snapshot document conversion & secu
     expect(page?.compiled_truth).toContain('<h1>Raw HTML Preserved</h1>');
   });
 
-  test('default jobs.ts registration (no snapshotDir arg) resolves GBRAIN_HOME/inbox/.snapshots consistently', async () => {
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-default-inbox-'));
+  test('default jobs.ts registration (no snapshotDir arg) resolves TENX_HOME/inbox/.snapshots consistently', async () => {
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-default-inbox-'));
     try {
-      await withEnv({ GBRAIN_HOME: fakeHome }, async () => {
+      await withEnv({ TENX_HOME: fakeHome }, async () => {
         const snapDir = defaultInboxSnapshotDir();
-        expect(snapDir).toBe(path.join(fakeHome, '.gbrain', 'inbox', '.snapshots'));
+        expect(snapDir).toBe(path.join(fakeHome, '.tenxbrain', 'inbox', '.snapshots'));
         const snap = await stageSnapshot(snapDir, Buffer.from('k,v\nalpha,beta\n', 'utf8'));
         const handler = makeIngestCaptureHandler(engine);
         const ev = makeEvent({

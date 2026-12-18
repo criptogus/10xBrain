@@ -78,7 +78,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-read-waves-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-read-waves-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -87,7 +87,7 @@ for (const kind of testBackends()) {
     });
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => fn(engine));
+      await withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => fn(engine));
     }, 120_000);
 
     check('the capacity forecast issues its reads together: two waves with a principal counter, not one per read', async engine => {

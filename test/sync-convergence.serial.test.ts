@@ -3,9 +3,9 @@
  *
  * Each scenario builds one isolated Postgres brain behind PgBouncer in
  * transaction mode, reached by every child process through a TCP proxy in this
- * file that adds GBRAIN_TEST_CONVERGENCE_LATENCY_MS (default 50) of round-trip
- * latency to the pooled URL and to the direct URL (GBRAIN_DIRECT_DATABASE_URL).
- * The managed fixture is GBRAIN_TEST_CONVERGENCE_NOTES notes (default 200) plus
+ * file that adds TENX_TEST_CONVERGENCE_LATENCY_MS (default 50) of round-trip
+ * latency to the pooled URL and to the direct URL (TENX_DIRECT_DATABASE_URL).
+ * The managed fixture is TENX_TEST_CONVERGENCE_NOTES notes (default 200) plus
  * one large, child-heavy page (a facts fence and a long timeline). Production
  * never installs a fault hook, so the faulted processes are the real
  * `src/cli.ts serve` / `sync` entry points started with the hook-installing
@@ -14,13 +14,13 @@
  *
  * Chaos modes (MODES below; a mode master fails is skipped with the PR that turns it on):
  *   (a) client kills and (b) serve kills mid-publish: a kill loop of
- *       GBRAIN_TEST_CONVERGENCE_KILLS (default 6) seeded `kill -9`s at fault points
+ *       TENX_TEST_CONVERGENCE_KILLS (default 6) seeded `kill -9`s at fault points
  *       from the curated sync-reachable list KILL_POINTS, one per change round,
  *       cycling a `--no-delegate` client, a resident serve running a delegated
  *       catch-up, and a serve together with the client delegating to it;
  *   (c) concurrent writers through the coordinator during the kill loop:
- *       `gbrain put` rewrites, `remember` facts on an entity page and a managed
- *       maintenance job (`gbrain extract timeline --source db`);
+ *       `tenxbrain put` rewrites, `remember` facts on an entity page and a managed
+ *       maintenance job (`tenxbrain extract timeline --source db`);
  *   (c-db) a DB-only competitor: a DB-only write racing a file change of the
  *       same page ends as a named `concurrent_write` hold with both versions
  *       kept; a DB-only write to a page whose file did not change converges;
@@ -36,7 +36,7 @@
  *       plain sync converges once the trigger is gone.
  *
  * Every scenario then gets a fresh serve (what a supervisor restarts) and at
- * most MAX_RECOVERY_RUNS plain `gbrain sync --no-pull` runs, with no operator
+ * most MAX_RECOVERY_RUNS plain `tenxbrain sync --no-pull` runs, with no operator
  * step; only exit 0 with outcome `synced` counts. The oracle tests are named by
  * the persistence gate's violation class: disk == database for every page
  * (except the pages a mode's end state names: a ghost, a held page); no request
@@ -45,15 +45,15 @@
  * page keeps every fence fact; the acknowledged-write ledger (every writer
  * operation that returned success, recorded here independently of the brain)
  * survives or is causally superseded by a later acknowledged write; and
- * `gbrain sync status --json` reports the converged state with every field the
+ * `tenxbrain sync status --json` reports the converged state with every field the
  * operator loop reads present.
  *
- * Every random choice comes from GBRAIN_TEST_CONVERGENCE_SEED (default 6650), and
+ * Every random choice comes from TENX_TEST_CONVERGENCE_SEED (default 6650), and
  * every failure prints the seed, the scenario's modes, its fault plan and a
- * one-line local repro command. GBRAIN_TEST_CONVERGENCE_MODES=a,d,... runs
+ * one-line local repro command. TENX_TEST_CONVERGENCE_MODES=a,d,... runs
  * exactly those modes (a skipped mode named there runs anyway). Setup:
  * scripts/persistence/README.md ("Managed-sync convergence gate"). It is
- * skipped unless GBRAIN_TEST_CONVERGENCE=1.
+ * skipped unless TENX_TEST_CONVERGENCE=1.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -70,9 +70,9 @@ import {
 } from './helpers/convergence-brain.ts';
 
 const knob = (name: string, fallback: number): number => {
-  const raw = process.env[`GBRAIN_TEST_CONVERGENCE_${name}`];
+  const raw = process.env[`TENX_TEST_CONVERGENCE_${name}`];
   const value = raw === undefined || raw === '' ? fallback : Number(raw);
-  if (!Number.isInteger(value) || value < 0) throw new Error(`GBRAIN_TEST_CONVERGENCE_${name} must be a non-negative integer, got '${raw}'.`);
+  if (!Number.isInteger(value) || value < 0) throw new Error(`TENX_TEST_CONVERGENCE_${name} must be a non-negative integer, got '${raw}'.`);
   return value;
 };
 const SEED = knob('SEED', 6650);
@@ -82,16 +82,16 @@ const KILLS = knob('KILLS', 6);
 /** Per child process (a sync or a writer call) and per scenario setup; the nightly cell raises both. */
 const SYNC_TIMEOUT_MS = knob('SYNC_TIMEOUT_MS', 900_000);
 const SCENARIO_TIMEOUT_MS = knob('SCENARIO_TIMEOUT_MS', 3_600_000);
-const pooledTarget = process.env.GBRAIN_PGBOUNCER_URL;
-const directTarget = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
-const enabled = process.env.GBRAIN_TEST_CONVERGENCE === '1';
+const pooledTarget = process.env.TENX_PGBOUNCER_URL;
+const directTarget = process.env.TENX_PGBOUNCER_DIRECT_URL;
+const enabled = process.env.TENX_TEST_CONVERGENCE === '1';
 if (enabled && !(pooledTarget && directTarget)) {
-  throw new Error('GBRAIN_TEST_CONVERGENCE=1 needs GBRAIN_PGBOUNCER_URL (transaction-mode PgBouncer) and GBRAIN_PGBOUNCER_DIRECT_URL (the Postgres behind it).');
+  throw new Error('TENX_TEST_CONVERGENCE=1 needs TENX_PGBOUNCER_URL (transaction-mode PgBouncer) and TENX_PGBOUNCER_DIRECT_URL (the Postgres behind it).');
 }
-const PGBOUNCER_CONTAINER = process.env.GBRAIN_TEST_CONVERGENCE_PGBOUNCER_CONTAINER;
-const LOG_DIR = process.env.GBRAIN_TEST_CONVERGENCE_LOG_DIR;
+const PGBOUNCER_CONTAINER = process.env.TENX_TEST_CONVERGENCE_PGBOUNCER_CONTAINER;
+const LOG_DIR = process.env.TENX_TEST_CONVERGENCE_LOG_DIR;
 
-/** The chaos modes. `skip` names the PR that turns a mode master fails on; the mode stays written and runs when named in GBRAIN_TEST_CONVERGENCE_MODES. */
+/** The chaos modes. `skip` names the PR that turns a mode master fails on; the mode stays written and runs when named in TENX_TEST_CONVERGENCE_MODES. */
 const MODES = {
   a: { title: 'client kills', skip: null },
   b: { title: 'serve kills mid-publish', skip: null },
@@ -106,15 +106,15 @@ const MODES = {
   systemic: { title: 'a systemic database refusal: an unknown P0001 or a 55000 from a trigger on every page write', skip: null },
 } as const satisfies Record<string, { title: string; skip: string | null }>;
 type Mode = keyof typeof MODES;
-const requestedModes = process.env.GBRAIN_TEST_CONVERGENCE_MODES?.split(',').map(mode => mode.trim()).filter(Boolean);
-for (const mode of requestedModes ?? []) if (!(mode in MODES)) throw new Error(`GBRAIN_TEST_CONVERGENCE_MODES names unknown mode '${mode}' (known: ${Object.keys(MODES).join(', ')}).`);
+const requestedModes = process.env.TENX_TEST_CONVERGENCE_MODES?.split(',').map(mode => mode.trim()).filter(Boolean);
+for (const mode of requestedModes ?? []) if (!(mode in MODES)) throw new Error(`TENX_TEST_CONVERGENCE_MODES names unknown mode '${mode}' (known: ${Object.keys(MODES).join(', ')}).`);
 const runs = (mode: Mode): boolean => requestedModes ? requestedModes.includes(mode) : MODES[mode].skip === null;
 
 const KNOBS: HarnessKnobs = {
   tag: 'convergence', seed: SEED, latencyMs: LATENCY_MS, syncTimeoutMs: SYNC_TIMEOUT_MS, logDir: LOG_DIR,
   pooledTarget: pooledTarget ?? '', directTarget: directTarget ?? '', summary: `notes ${NOTES}; latency ${LATENCY_MS} ms`,
-  repro: modes => `${[`GBRAIN_TEST_CONVERGENCE_SEED=${SEED}`, `GBRAIN_TEST_CONVERGENCE_MODES=${modes.join(',')}`, `GBRAIN_TEST_CONVERGENCE_NOTES=${NOTES}`,
-    `GBRAIN_TEST_CONVERGENCE_KILLS=${KILLS}`, `GBRAIN_TEST_CONVERGENCE_LATENCY_MS=${LATENCY_MS}`].join(' ')} GBRAIN_PGBOUNCER_URL="$GBRAIN_PGBOUNCER_URL" GBRAIN_PGBOUNCER_DIRECT_URL="$GBRAIN_PGBOUNCER_DIRECT_URL" bun run test:convergence`,
+  repro: modes => `${[`TENX_TEST_CONVERGENCE_SEED=${SEED}`, `TENX_TEST_CONVERGENCE_MODES=${modes.join(',')}`, `TENX_TEST_CONVERGENCE_NOTES=${NOTES}`,
+    `TENX_TEST_CONVERGENCE_KILLS=${KILLS}`, `TENX_TEST_CONVERGENCE_LATENCY_MS=${LATENCY_MS}`].join(' ')} TENX_PGBOUNCER_URL="$TENX_PGBOUNCER_URL" TENX_PGBOUNCER_DIRECT_URL="$TENX_PGBOUNCER_DIRECT_URL" bun run test:convergence`,
 };
 /** One scenario's brain: the shared harness brain (test/helpers/convergence-brain.ts) with this gate's knobs. */
 class Brain extends HarnessBrain { constructor(name: string, modes: Mode[]) { super(name, modes, KNOBS); } }
@@ -154,7 +154,7 @@ const OWNER_KILL_STALL_BOUND_S = (CONSUMER_LIVE_MS + CONSUMER_RENEWAL_MS + 30_00
 
 // ---------------------------------------------------------------- the writers of mode (c)
 
-/** Rewrites notes through the coordinator (`gbrain put`), remembers facts on the entity page and runs the managed timeline maintenance job until `stop`. */
+/** Rewrites notes through the coordinator (`tenxbrain put`), remembers facts on the entity page and runs the managed timeline maintenance job until `stop`. */
 async function runWriters(b: Brain, putTargets: string[], stop: () => boolean): Promise<string[]> {
   const results: string[] = [];
   const put = async () => {
@@ -226,7 +226,7 @@ describe('convergence harness calibration (#6650 L0, #6712 PR 0)', () => {
     expect(statusProblems({ ...converged(), cursor: null, run_id: null })).toEqual([]);
   });
   test('the fast-status oracle accepts named skipped reads and fails a skipped read that looks read', () => {
-    const notRead = { status: 'not_read', fix: { argv: ['gbrain', 'sync', 'status', '--source', SOURCE, '--detail', '--json'] } };
+    const notRead = { status: 'not_read', fix: { argv: ['tenxbrain', 'sync', 'status', '--source', SOURCE, '--detail', '--json'] } };
     const fast = { checkpoint_blockers_read: notRead, cursors_read: notRead, terminal_failures_read: notRead };
     expect(fastStatusProblems(fast)).toEqual([]);
     expect(fastStatusProblems({ ...fast, terminal_failures_read: { status: 'read' } })).toEqual(['sync status --json: terminal_failures_read is {"status":"read"}, expected not_read with a --detail fix']);
@@ -481,7 +481,7 @@ scenario(['d'], 'committed git mv/git rm mid-run converge; an uncommitted deleti
     const next = JSON.stringify(ghostScan?.next ?? []);
     b.verdict([
       ...(JSON.stringify(listed) === JSON.stringify([...ghosts].sort()) ? [] : [`pages ghosts lists [${listed.join(', ')}], expected [${[...ghosts].sort().join(', ')}]`]),
-      ...(next.includes(`gbrain repair ghost-pages --source ${SOURCE}`) ? [] : [`pages ghosts next does not name gbrain repair ghost-pages: ${next}`]),
+      ...(next.includes(`tenxbrain repair ghost-pages --source ${SOURCE}`) ? [] : [`pages ghosts next does not name tenxbrain repair ghost-pages: ${next}`]),
     ]);
   });
 });

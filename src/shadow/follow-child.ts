@@ -54,7 +54,7 @@ const FOREIGN_LEASE_MS = 1_000;
 
 /**
  * The relations whose rows hang off a row of each relation, one level down: the store's `DEPENDENTS`
- * (rust/crates/gbrain-store/src/seed/follow.rs; test/shadow-follow-units.test.ts pins the copy). A displaced row keeps
+ * (rust/crates/tenxbrain-store/src/seed/follow.rs; test/shadow-follow-units.test.ts pins the copy). A displaced row keeps
  * them, and on the primary they went with the row unless it was renamed, so each is rechecked after a displacement.
  */
 const DISPLACED_DEPENDENTS: Readonly<Record<string, readonly string[]>> = {

@@ -1,5 +1,5 @@
 /**
- * `gbrain forget <id> --purge` (#5575 DX-11, DX-12): on a terminal the CLI
+ * `tenxbrain forget <id> --purge` (#5575 DX-11, DX-12): on a terminal the CLI
  * prints the dry-run receipt (residuals first) and purges only after the user
  * types the fact's token; without a terminal it needs --yes and --request-id;
  * --match lists candidates and never purges; --status reports completion.
@@ -19,7 +19,7 @@ import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-f
 import { withEnv } from './helpers/with-env.ts';
 
 const CLAIM = 'Garage code is 9921';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-forget-purge-cli-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-forget-purge-cli-'));
 let engine: PGLiteEngine;
 let factId: number;
 
@@ -29,28 +29,28 @@ async function capture(fn: () => Promise<void>): Promise<{ out: string; err: str
   process.stdout.write = ((chunk: string) => { out.push(String(chunk)); return true; }) as typeof process.stdout.write;
   process.stderr.write = ((chunk: string) => { err.push(String(chunk)); return true; }) as typeof process.stderr.write;
   _resetCliExitVerdictForTests();
-  try { await withEnv({ GBRAIN_HOME: home }, fn); } finally { process.stdout.write = o; process.stderr.write = e; }
+  try { await withEnv({ TENX_HOME: home }, fn); } finally { process.stdout.write = o; process.stderr.write = e; }
   return { out: out.join(''), err: err.join(''), code: currentExitCode() };
 }
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
   await registerLocalWriter(engine, 'cli');
 }), 60_000);
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 beforeEach(async () => {
   const slug = `people/${randomUUID().slice(0, 8)}-example`;
-  await importFromContent(engine, slug, `---\ntitle: X\ntype: person\n---\n# X\n\n<!--- gbrain:facts:begin -->
+  await importFromContent(engine, slug, `---\ntitle: X\ntype: person\n---\n# X\n\n<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->\n`, { noEmbed: true, sourceId: 'default' });
+<!--- tenxbrain:facts:end -->\n`, { noEmbed: true, sourceId: 'default' });
   await runExtractFacts(engine, { slugs: [slug] });
   [{ id: factId }] = await engine.executeRaw<{ id: number }>('SELECT id FROM facts WHERE entity_slug=$1', [slug]);
   factId = Number(factId);
 });
 
-describe('gbrain forget --purge', () => {
+describe('tenxbrain forget --purge', () => {
   test('terminal: prints residuals first, a wrong token cancels with exit 3, the right token purges', async () => {
     const cancelled = await capture(() => runForgetPurge(engine, [String(factId), '--purge'], { interactive: () => true, readToken: async () => 'nope' }));
     expect(cancelled.code).toBe(3);

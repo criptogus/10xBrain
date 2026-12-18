@@ -1,7 +1,7 @@
 /**
  * Agents guess page types ("company", "account", "deal") that a brain may not
  * have, and a filter on a type with no pages silently hides every page
- * (gbrain-evals Cat 40: type-filtered agent runs failed 62% of tasks against
+ * (tenxbrain-evals Cat 40: type-filtered agent runs failed 62% of tasks against
  * 51% unfiltered). Requested types with no readable pages in scope are
  * dropped, the rest stay; when none remain the filter is lifted. Either way
  * the caller is told which types exist so it can refine.

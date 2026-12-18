@@ -9,7 +9,7 @@
  *   bun scripts/persistence/would-have-caught.ts --engine=pglite [--only=<sha>,..] [--jobs=2]
  *     [--operations=2500] [--robot-seconds=300] [--out=.context/would-have-caught-<engine>.json]
  *
- * Postgres needs the gate's DATABASE_URL (and GBRAIN_PGBOUNCER_URL for the pooled route).
+ * Postgres needs the gate's DATABASE_URL (and TENX_PGBOUNCER_URL for the pooled route).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ const fixes = frozen.fixes.filter(fix => !only || only.some(prefix => fix.sha.st
 function git(cwd: string, ...rest: string[]) { return spawnSync('git', ['-C', cwd, ...rest], { encoding: 'utf8' }); }
 
 function worktree(label: string): string {
-  const dir = mkdtempSync(join(tmpdir(), `gbrain-whc-${label}-`));
+  const dir = mkdtempSync(join(tmpdir(), `tenxbrain-whc-${label}-`));
   rmSync(dir, { recursive: true });
   const added = git(repo, 'worktree', 'add', '--detach', dir, 'HEAD');
   if (added.status) throw new Error(`git worktree add failed: ${added.stderr}`);

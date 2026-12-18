@@ -5,7 +5,7 @@
  * fails with the same code at the same knowledge revision and extractor generation in `LINK_HOLD_THRESHOLD_RUNS`
  * consecutive runs is held: stale extraction skips it (`stalePagesWhere` `held: 'exclude'`) and doctor's
  * `links_extraction_lag` reports it. A held page is retried when it is edited (new revision), when the extractor
- * generation changes, or after `gbrain extract --stale --retry-held` clears the records; publishing its links clears
+ * generation changes, or after `tenxbrain extract --stale --retry-held` clears the records; publishing its links clears
  * its record with the watermark (`markPagesExtractedBatch`). The counting mirrors connectors/item-holds.ts. The
  * record is a derived column outside the managed writer guard's tracked set, so it is written without coordination.
  */
@@ -34,11 +34,11 @@ export function linkExtractionRetryFix(sourceId: string | undefined, held: boole
   const scope = sourceId ? ['--source-id', sourceId] : [];
   const which = sourceId ? `source ${sourceId}'s` : 'every source\'s';
   return {
-    argv: ['gbrain', 'extract', '--stale', ...scope, ...(held ? ['--retry-held'] : [])], consent: [], actor: 'agent', requires_exclusive: false,
+    argv: ['tenxbrain', 'extract', '--stale', ...scope, ...(held ? ['--retry-held'] : [])], consent: [], actor: 'agent', requires_exclusive: false,
     why: held
       ? `Clears ${which} held link-extraction failures and retries those pages now; it changes no page content. A page that fails the same way again is held again after ${LINK_HOLD_THRESHOLD_RUNS} runs.`
       : `Retries link extraction for ${which} stale pages, the failed ones included; it changes no page content.`,
-    verify: { argv: ['gbrain', 'extract', '--stale', '--dry-run', '--json', ...scope] },
+    verify: { argv: ['tenxbrain', 'extract', '--stale', '--dry-run', '--json', ...scope] },
     docs: 'docs/guides/troubleshooting.md#symptom-table',
   };
 }

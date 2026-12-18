@@ -25,7 +25,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-slices-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-slices-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 afterEach(() => _setCursorBoundForTest());
 
@@ -80,7 +80,7 @@ describe('a pass-bounded first sync and deletion backlog on a real brain', () =>
   }, 120_000);
   afterAll(async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } await closePostgres?.(); });
 
-  test('runs bounded to two pages complete a first sync and then a deletion backlog; last_commit moves only on the converging run, and no slice record is written', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  test('runs bounded to two pages complete a first sync and then a deletion backlog; last_commit moves only on the converging run, and no slice record is written', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       const r = repo();
       const id = `slc-${randomUUID().replace(/-/g, '').slice(0, 16)}`;

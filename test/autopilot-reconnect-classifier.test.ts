@@ -25,7 +25,7 @@ describe('classifyReconnectError (#1162)', () => {
     test('real Bun null-deref → crash, NOT unrecoverable', () => {
       // Verbatim Bun/V8 text. Lowercased it contains BOTH "database_url" and
       // "undefined", so the substring rules below used to classify it as a
-      // config verdict and exit the daemon permanently. It is a gbrain bug.
+      // config verdict and exit the daemon permanently. It is a tenxbrain bug.
       const err = new TypeError("undefined is not an object (evaluating 'config.database_url')");
       expect(classifyReconnectError(err)).toBe('crash');
     });
@@ -43,8 +43,8 @@ describe('classifyReconnectError (#1162)', () => {
     test('a genuine missing-config error is still unrecoverable', () => {
       // Guard against over-broadening: the crash rules must not swallow the
       // real "operator never set a URL" case, which SHOULD stop the daemon.
-      expect(classifyReconnectError(new Error('GBRAIN_DATABASE_URL is not set'))).toBe('unrecoverable');
-      expect(classifyReconnectError(new Error('No brain configured. Run: gbrain init'))).toBe('unrecoverable');
+      expect(classifyReconnectError(new Error('TENX_DATABASE_URL is not set'))).toBe('unrecoverable');
+      expect(classifyReconnectError(new Error('No brain configured. Run: tenxbrain init'))).toBe('unrecoverable');
     });
 
     test('a malformed URL is a config verdict even though JS throws it as a TypeError', () => {
@@ -71,12 +71,12 @@ describe('classifyReconnectError (#1162)', () => {
   });
 
   test('auth failure → unrecoverable (creds don\'t fix themselves)', () => {
-    expect(classifyReconnectError(new Error('password authentication failed for user "gbrain"'))).toBe('unrecoverable');
+    expect(classifyReconnectError(new Error('password authentication failed for user "tenxbrain"'))).toBe('unrecoverable');
     expect(classifyReconnectError(new Error('role "ghost" does not exist'))).toBe('unrecoverable');
   });
 
   test('no brain configured → unrecoverable', () => {
-    expect(classifyReconnectError(new Error('No brain configured. Run: gbrain init'))).toBe('unrecoverable');
+    expect(classifyReconnectError(new Error('No brain configured. Run: tenxbrain init'))).toBe('unrecoverable');
   });
 
   test('network blip → recoverable', () => {
@@ -108,12 +108,12 @@ describe('classifyReconnectError (#1162)', () => {
 
 describe('generateLaunchdPlist (#1162)', () => {
   test('plist contains ThrottleInterval=60', () => {
-    const plist = generateLaunchdPlist('/Users/me/.gbrain/autopilot-run.sh', '/Users/me');
+    const plist = generateLaunchdPlist('/Users/me/.tenxbrain/autopilot-run.sh', '/Users/me');
     expect(plist).toMatch(/<key>ThrottleInterval<\/key><integer>60<\/integer>/);
   });
 
   test('plist contains KeepAlive (existing behavior preserved)', () => {
-    const plist = generateLaunchdPlist('/Users/me/.gbrain/autopilot-run.sh', '/Users/me');
+    const plist = generateLaunchdPlist('/Users/me/.tenxbrain/autopilot-run.sh', '/Users/me');
     expect(plist).toMatch(/<key>KeepAlive<\/key><true\/>/);
   });
 
@@ -132,6 +132,6 @@ describe('generateLaunchdPlist (#1162)', () => {
 
   test('plist writes StandardErrorPath under the home dir (#1162 — error visibility)', () => {
     const plist = generateLaunchdPlist('/wrapper.sh', '/Users/alice');
-    expect(plist).toContain('/Users/alice/.gbrain/autopilot.err');
+    expect(plist).toContain('/Users/alice/.tenxbrain/autopilot.err');
   });
 });

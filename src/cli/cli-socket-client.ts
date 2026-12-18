@@ -1,12 +1,12 @@
 /**
  * CLI half of the warm CLI socket. Before a read (search, query, get, recall)
  * opens its own database connection, the CLI looks for a serve's socket in
- * `$GBRAIN_HOME/.gbrain/run/`; when a serve bound to the same brain identity
+ * `$TENX_HOME/.tenxbrain/run/`; when a serve bound to the same brain identity
  * answers, the CLI prints that answer with the cold path's own renderer and
  * exit codes. A missing, unsafe, stale, busy, refusing or dying socket returns
  * false and the cold path runs as if the socket did not exist (a note goes to
- * stderr only with GBRAIN_DEBUG=1, except an identity refusal, which always
- * prints a degraded notice). GBRAIN_CLI_SOCKET=0 skips the socket.
+ * stderr only with TENX_DEBUG=1, except an identity refusal, which always
+ * prints a degraded notice). TENX_CLI_SOCKET=0 skips the socket.
  */
 import net from 'node:net';
 import { format } from 'node:util';
@@ -28,13 +28,13 @@ export const CLI_SOCKET_COMMANDS: readonly string[] = ['search', 'query', 'get',
 const SOCKET_OPS: Record<string, CliSocketOp> = { search: 'search', query: 'query', get_page: 'get_page' };
 
 function debug(reason: string): void {
-  if (process.env.GBRAIN_DEBUG === '1') process.stderr.write(`[cli-socket] cold path: ${reason}\n`);
+  if (process.env.TENX_DEBUG === '1') process.stderr.write(`[cli-socket] cold path: ${reason}\n`);
 }
 
 /**
  * A refusal by identity is never silent (GBRA-156): every call from an environment that differs from the serve's
  * takes the slower cold path until that part matches, so the CLI prints a degraded notice naming the part (never its
- * value) whether or not GBRAIN_DEBUG is set. The serve counts the refusal for doctor `cli_socket_refusals`.
+ * value) whether or not TENX_DEBUG is set. The serve counts the refusal for doctor `cli_socket_refusals`.
  */
 export async function noteCliSocketRefusal(reason: string): Promise<void> {
   const refused = /^refused \(identity_mismatch\)(?:: (.+))?$/.exec(reason);
@@ -43,7 +43,7 @@ export async function noteCliSocketRefusal(reason: string): Promise<void> {
   const { writeCliNotices } = await import('../core/interop-notices.ts');
   writeCliNotices([{ code: 'socket_identity_mismatch', kind: 'degraded',
     why: `The running serve's warm CLI socket refused this call because ${part} differs from the serve's (the value is never shown), so it ran on the slower cold path. Every call from this environment does until that part matches the serve's.`,
-    fix: { argv: ['gbrain', 'doctor', '--only', 'cli_socket_refusals', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/cli-socket.md',
+    fix: { argv: ['tenxbrain', 'doctor', '--only', 'cli_socket_refusals', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/cli-socket.md',
       why: 'Read-only: names each identity part the serve refused and how often; run the caller with the serve\'s value, or restart the serve with the caller\'s.' } }]);
 }
 
@@ -65,7 +65,7 @@ export async function writeWarmTimeout(error: OperationError, command: string): 
 }
 
 function debugWarm(command: string, path: string): void {
-  if (process.env.GBRAIN_DEBUG === '1') process.stderr.write(`[cli-socket] warm: ${command} answered by the serve socket at ${path}\n`);
+  if (process.env.TENX_DEBUG === '1') process.stderr.write(`[cli-socket] warm: ${command} answered by the serve socket at ${path}\n`);
 }
 
 type Exchange = { frame: ResultFrame } | { reason: string };
@@ -228,7 +228,7 @@ export async function renderOp(command: string, op: OperationMeta, params: Recor
   if (noticeText) process.stderr.write(noticeText);
   if (typeof result === 'object' && result !== null && !Array.isArray(result) && (result as { status?: unknown }).status === 'error') {
     const detail = (result as { error?: unknown }).error;
-    console.error(`gbrain ${command}: operation reported status 'error'` + (typeof detail === 'string' && detail ? ` — ${detail}` : '') + '.');
+    console.error(`tenxbrain ${command}: operation reported status 'error'` + (typeof detail === 'string' && detail ? ` — ${detail}` : '') + '.');
     setCliExitVerdict(1);
   }
   maybePrintConceptNudge(op.name, params);
@@ -241,7 +241,7 @@ export async function renderOp(command: string, op: OperationMeta, params: Recor
  * caller runs the normal cold path.
  */
 export async function maybeServeFromCliSocket(command: string, args: string[]): Promise<boolean> {
-  if (!CLI_SOCKET_COMMANDS.includes(command) || process.env.GBRAIN_CLI_SOCKET === '0' || process.env.GBRAIN_ENFORCED_MEMBER !== undefined) return false;
+  if (!CLI_SOCKET_COMMANDS.includes(command) || process.env.TENX_CLI_SOCKET === '0' || process.env.TENX_ENFORCED_MEMBER !== undefined) return false;
   const config = loadConfig();
   if (!config || config.engine !== 'postgres' || !config.database_url || isThinClient(config)) { debug('not a local postgres brain'); return false; }
   const cliOpts = getCliOptions();
@@ -249,7 +249,7 @@ export async function maybeServeFromCliSocket(command: string, args: string[]): 
   const home = configDir();
   const path = cliSocketPath(home);
   const problem = connectProblem(path, cliSocketDir(home));
-  if (problem === 'missing') { debug(`no socket at ${path}; start the serve with gbrain serve --cli-socket or set serve.cli_socket true`); return false; }
+  if (problem === 'missing') { debug(`no socket at ${path}; start the serve with tenxbrain serve --cli-socket or set serve.cli_socket true`); return false; }
   if (problem) { debug(`socket refused before connect (${problem})`); return false; }
   let brainId: string;
   try { brainId = resolveBrainId(cliOpts.brain); } catch { debug('brain did not resolve'); return false; }
@@ -259,7 +259,7 @@ export async function maybeServeFromCliSocket(command: string, args: string[]): 
     v: 1 as const,
     identity: cliSocketIdentity({ config, brainId, configDir: home, configFile: configPath(), version: VERSION, env: process.env }),
     command,
-    routing: { cwd: process.cwd(), source_env: process.env.GBRAIN_SOURCE ?? null },
+    routing: { cwd: process.cwd(), source_env: process.env.TENX_SOURCE ?? null },
     cli: { quiet: cliOpts.quiet, timeout_ms: cliOpts.timeoutMs },
   };
   const resultTimeoutMs = cliSocketRoundTripMs(cliOpts.timeoutMs);

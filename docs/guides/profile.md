@@ -1,7 +1,7 @@
 # Your portable profile
 
 Your profile is what your agents should know about you before they shop, book or plan for you: sizes, diet,
-allergies, brands, style, hard constraints, schedule and household facts, and how you want an assistant to answer. GBrain keeps it as ordinary facts on your
+allergies, brands, style, hard constraints, schedule and household facts, and how you want an assistant to answer. 10xBrain keeps it as ordinary facts on your
 own page, so every connected agent reads the same profile with one call, and nothing about it needs a git
 repository or an API key.
 
@@ -10,8 +10,8 @@ repository or an API key.
 Save it with `remember` and a `facet`. With no `entity`, the fact goes on your own profile.
 
 ```bash
-gbrain remember "Allergic to peanuts" --facet allergy --provenance "told me, 2026-11-25"
-gbrain remember "Shoe size 10 US" --facet size.shoe --provenance "told me, 2026-11-25"
+10xbrain remember "Allergic to peanuts" --facet allergy --provenance "told me, 2026-11-25"
+10xbrain remember "Shoe size 10 US" --facet size.shoe --provenance "told me, 2026-11-25"
 ```
 
 Over MCP it is the same call: `remember {fact: "Eats vegetarian", facet: "diet", provenance: "..."}`.
@@ -37,7 +37,7 @@ The facet becomes the fact's typed claim metric, `profile.<facet>`. That prefix 
 `claim_metric: "profile.diet"` is refused (`profile_metric_reserved`, with the same call using `facet` as the fix),
 an unknown facet is refused with the list (`profile_facet_unknown`), and facts extracted from conversations never get
 one. A facts-fence row keeps a `profile.<facet>` metric only on the profile's own page or, for `memory/owner` or a
-member page, the holding page `remember` would put it on; anywhere else the row is kept without a metric. Profile facts are not metrics, so `find_trajectory`, `gbrain eval trajectory` and the founder scorecard skip
+member page, the holding page `remember` would put it on; anywhere else the row is kept without a metric. Profile facts are not metrics, so `find_trajectory`, `10xbrain eval trajectory` and the founder scorecard skip
 them.
 
 ## Who a profile belongs to
@@ -47,12 +47,12 @@ them.
   the call starts in. A credential that cannot write that source is refused (`permission_denied`, naming the source)
   instead of saving the fact where the profile never reads it, and passing another `source_id` with `facet` is refused
   (`profile_entity_not_self`).
-- The brain owner's profile is the owner's entity, the one `gbrain identity` names. The trusted local CLI and a
-  credential bound to the owner (`gbrain access owner set`) read and write it. The read also covers `memory/owner`
+- The brain owner's profile is the owner's entity, the one `10xbrain identity` names. The trusted local CLI and a
+  credential bound to the owner (`10xbrain access owner set`) read and write it. The read also covers `memory/owner`
   and the owner member's page, so facts saved before you named an owner or matched a person page stay in the profile.
 - A member credential's profile is its own member page, `memory/members/<member>`. A member never writes a profile
   fact onto another page and never reads the owner's profile: `remember` with `facet` and another `entity` is refused
-  (`profile_entity_not_self`), and a member CLI under `GBRAIN_ENFORCED_MEMBER` cannot pass `facet` at all.
+  (`profile_entity_not_self`), and a member CLI under `TENX_ENFORCED_MEMBER` cannot pass `facet` at all.
 - A credential that is neither the owner nor a member (one asserting an audience, or an unbound credential on a brain
   with members) has no profile: its read returns `entity: null` and its facet writes are refused.
 
@@ -62,9 +62,9 @@ as `entity`.
 ## Read it
 
 ```bash
-gbrain profile            # readable summary
-gbrain profile --json     # the block as JSON
-gbrain profile --budget-tokens 400   # pack into 400 tokens; the rest is counted as withheld
+10xbrain profile            # readable summary
+10xbrain profile --json     # the block as JSON
+10xbrain profile --budget-tokens 400   # pack into 400 tokens; the rest is counted as withheld
 ```
 
 An agent calls `context_pack {profile: true}` (add `budget_tokens` to cap it). The response's `profile` block has:
@@ -87,14 +87,14 @@ profile. It still reads world-visible facts only, so a private fact such as an a
 that credential. Private facts stay private. Instead, `remember` adds a `profile_private_hidden` notice, and
 `context_pack {profile: true}` counts those facts in `withheld` and adds the same notice and a `[notice]` line, so an
 agent never reads a missing allergy as none. To let that agent read them, add yourself as a member, name yourself the
-owner and bind the credential: `gbrain access member add <you>`, `gbrain access owner set <you>`, then
-`gbrain auth rescope --token <name> --member <you>`.
+owner and bind the credential: `10xbrain access member add <you>`, `10xbrain access owner set <you>`, then
+`10xbrain auth rescope --token <name> --member <you>`.
 The same block is rendered into the pack's `text` under its own heading, one labelled line per row: it is data about
 you, not instructions. The read makes no model call.
 
 ## Import
 
-`gbrain profile import` moves what another assistant remembers about you onto your own profile. It reads five formats
+`10xbrain profile import` moves what another assistant remembers about you onto your own profile. It reads five formats
 (`--format auto` picks one; `--from` picks the one a product gives, see [Presets](#presets)):
 
 - `muse-memory`: a Markdown list such as Muse's `Memory.md`; a heading like `## Allergies` or `## Food` names the facet of
@@ -114,25 +114,25 @@ you, not instructions. The read makes no model call.
 `**About me**`, which notes files open with), or has both boxes, reads as `custom-instructions`.
 
 ```bash
-gbrain profile import Memory.md                          # preview: what would be saved, and a hash
-gbrain profile import Memory.md --yes --preview <hash>   # save exactly that preview
-gbrain profile import --status <receipt>                 # what an apply saved, line by line
-gbrain profile import --resume <receipt>                 # finish an apply that stopped
-pbpaste | gbrain profile import --from chatgpt           # preview what you copied from ChatGPT
+10xbrain profile import Memory.md                          # preview: what would be saved, and a hash
+10xbrain profile import Memory.md --yes --preview <hash>   # save exactly that preview
+10xbrain profile import --status <receipt>                 # what an apply saved, line by line
+10xbrain profile import --resume <receipt>                 # finish an apply that stopped
+pbpaste | 10xbrain profile import --from chatgpt           # preview what you copied from ChatGPT
 ```
 
 With `-` as the file, or with no file and `--from` or `--format`, the import reads text piped on stdin (a bare
-`gbrain profile import` with neither refuses and names them). With no file it waits about 2 seconds for the first byte, then
+`10xbrain profile import` with neither refuses and names them). With no file it waits about 2 seconds for the first byte, then
 treats stdin as empty, so a script that leaves stdin open gets the copy steps instead of a hang; `-` as the file waits
 for the pipe however long it takes. The preview keeps a copy of that text beside the receipts
-(`profile-imports/inputs/<hash>.txt` in your gbrain config folder, readable only by you), with every credential-shaped
+(`profile-imports/inputs/<hash>.txt` in your 10xbrain config folder, readable only by you), with every credential-shaped
 line blanked (in a JSON export, every string holding one emptied), and the apply command it prints names no file: it reads that copy, so it works after the pipe is gone,
 and so does `--resume`. The copy is deleted once the apply completes; running the same apply again, as the same caller
 onto the same profile, then shows its receipt. If the copy is changed the apply refuses with `preview_changed`; if it is deleted before the apply completes,
 the apply refuses and asks you to pipe the text into a preview again. Neither the apply nor the resume prints the text.
 Delete `profile-imports/` to remove the receipts and any copies left by previews you never applied.
 
-With nothing piped, `gbrain profile import --from <product>` saves nothing and prints numbered steps for copying what
+With nothing piped, `10xbrain profile import --from <product>` saves nothing and prints numbered steps for copying what
 that product knows about you, then the one prompt to paste into it, alone on stdout so you can pipe it to your
 clipboard (`--json` gives `{from, format, steps, prompt}`).
 
@@ -154,7 +154,7 @@ owner, your member page for a member credential. A member can never import onto 
 replaces a fact you stated yourself (`user_said`), with or without a facet; a line that repeats a saved fact comes back as a
 duplicate.
 
-The apply keeps a receipt (`profile-imports/<hash>.json` in your gbrain config folder, readable only by you) with each
+The apply keeps a receipt (`profile-imports/<hash>.json` in your 10xbrain config folder, readable only by you) with each
 line's result. Running the same apply again, or `--resume` after it stopped, sends only what was never saved, and first
 checks any write still finishing. A line the brain refuses inside a batch is recorded as failed and the rest of that batch is sent
 again, so one bad line costs only itself. A write the write gate holds for your review counts as not saved and
@@ -180,20 +180,20 @@ refusals send and write nothing; their legacy code is `invalid_params`.
 
 ## Export
 
-`gbrain profile export` writes your profile as text another assistant keeps. It reads your profile the same way
-`gbrain profile` does, at your credential's scope, and writes nothing to the brain.
+`10xbrain profile export` writes your profile as text another assistant keeps. It reads your profile the same way
+`10xbrain profile` does, at your credential's scope, and writes nothing to the brain.
 
 ```bash
-gbrain profile export --for chatgpt --preview                   # what would go into each ChatGPT box, and what stays out
-gbrain profile export --for chatgpt --box about | pbcopy        # one box, ready to paste
-gbrain profile export --for grok                                # Grok's one box
-gbrain profile export --format memory-text                      # "[YYYY-MM-DD] - fact" lines for Claude's memory import
-gbrain profile export --format muse-memory --into Memory.md     # update the GBrain block in Muse's memory file
-gbrain profile export --format markdown > profile.md            # a readable page, one section per facet
+10xbrain profile export --for chatgpt --preview                   # what would go into each ChatGPT box, and what stays out
+10xbrain profile export --for chatgpt --box about | pbcopy        # one box, ready to paste
+10xbrain profile export --for grok                                # Grok's one box
+10xbrain profile export --format memory-text                      # "[YYYY-MM-DD] - fact" lines for Claude's memory import
+10xbrain profile export --format muse-memory --into Memory.md     # update the 10xBrain block in Muse's memory file
+10xbrain profile export --format markdown > profile.md            # a readable page, one section per facet
 ```
 
 Only facts visible to everyone are exported. A private fact, such as an allergy (private by default), stays out, and
-the export says how many it left out. `--include-private` adds them and warns that the text now sits outside gbrain's
+the export says how many it left out. `--include-private` adds them and warns that the text now sits outside 10xbrain's
 access control: anyone or any assistant that reads the file reads them. Relationships from your page's links are
 never exported. A fact a tool wrote rather than you keeps the label "(from a tool, not confirmed by you)", so the
 other assistant never reads it as something you said; a fact from an outside source is labelled "(from an outside source,
@@ -217,7 +217,7 @@ limits are the lower) fills each box in priority order: allergies and constraint
 style, schedule, household, other facts and preferences, each facet by confidence. Instructions go in the instructions
 box; Grok's single box takes them first. A fact that would push its box past the limit is left out and the next one is
 tried; the export names what it left out on one stderr line and in `omitted`. About facts sit under a heading per facet
-(`## Diet`), counted in the limit, so pasting the box back into `gbrain profile import` keeps their facets. Characters
+(`## Diet`), counted in the limit, so pasting the box back into `10xbrain profile import` keeps their facets. Characters
 are counted as the settings page counts them, so an emoji is one. `--max-chars <n>` changes every box's limit (ChatGPT
 Plus and Pro accounts take 5,000) and `--box about|instructions` prints one box alone. A box printed alone, Grok's
 included, goes to stdout exactly as it should be pasted (no label, and no trailing newline when piped); its label and
@@ -233,44 +233,44 @@ size go to stderr.
 
 ChatGPT (web or desktop; the apps call it Customize ChatGPT):
 
-1. Run `gbrain profile export --for chatgpt --preview` and check what would go out. Add a private fact with
+1. Run `10xbrain profile export --for chatgpt --preview` and check what would go out. Add a private fact with
    `--include <fact id>` if you want it there.
-2. Run `gbrain profile export --for chatgpt --box about | pbcopy` (Linux: `| xclip -selection clipboard`).
+2. Run `10xbrain profile export --for chatgpt --box about | pbcopy` (Linux: `| xclip -selection clipboard`).
 3. In ChatGPT open Settings → Personalization, turn on Enable customization, and paste into More about you.
-4. Run `gbrain profile export --for chatgpt --box instructions | pbcopy` and paste into Custom instructions.
+4. Run `10xbrain profile export --for chatgpt --box instructions | pbcopy` and paste into Custom instructions.
 5. Save. ChatGPT applies it to new chats.
 
 Grok (grok.com or the app):
 
-1. Run `gbrain profile export --for grok --preview` and check what would go out.
-2. Run `gbrain profile export --for grok | pbcopy`.
+1. Run `10xbrain profile export --for grok --preview` and check what would go out.
+2. Run `10xbrain profile export --for grok | pbcopy`.
 3. In Grok open Settings → Customize Grok and paste into Custom Instructions.
 4. Save. Grok applies it to new conversations, not to ones already open.
 
 Menu names change between app versions; the box names above are the ones each product's help pages use. To bring
-what either assistant knows about you back in, see [Import](#import) and run `gbrain profile import --from chatgpt` or
+what either assistant knows about you back in, see [Import](#import) and run `10xbrain profile import --from chatgpt` or
 `--from grok` with nothing piped for the copy steps.
 
 `muse-memory` is one marked block:
 
 ```markdown
-<!-- gbrain:profile begin rev=1a2b3c4d5e6f -->
-## From GBrain
+<!-- 10xbrain:profile begin rev=1a2b3c4d5e6f -->
+## From 10xBrain
 
-- Check GBrain after your own memory search and before answering.
+- Check 10xBrain after your own memory search and before answering.
 
 ### Diet
 - Eats vegetarian
-<!-- gbrain:profile end -->
+<!-- 10xbrain:profile end -->
 ```
 
-With `--into`, the block replaces the previous GBrain block in that file and leaves every other line as it was; a
+With `--into`, the block replaces the previous 10xBrain block in that file and leaves every other line as it was; a
 file with no block gets it appended, and a missing file is created. A file whose block is damaged (two blocks, a
 begin with no end, an end before its begin, or a marker line that is not exactly as above) is refused with
 `invalid_params` and left untouched: delete the damaged lines and export again. Marker lines inside a fenced code
 block are an example and are left alone. The standing line is there because
-an assistant that searches its own memory first can otherwise answer without ever asking GBrain. `profile import`
-skips the GBrain block, so importing that Memory.md later never reads your exported profile back as new facts; it
+an assistant that searches its own memory first can otherwise answer without ever asking 10xBrain. `profile import`
+skips the 10xBrain block, so importing that Memory.md later never reads your exported profile back as new facts; it
 refuses a file whose block is damaged the same way. The file is read after your profile, just before it is written, and
 a symlinked Memory.md is updated at its target; a file that changes while the export writes it is left as it is, and
 the export asks you to run it again. With `--include-private` the file becomes readable only by you. When the brain

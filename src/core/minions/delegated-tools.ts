@@ -1,5 +1,5 @@
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { ToolDef, SubagentHandlerData } from './types.ts';
 import { buildBrainTools } from './tools/brain-allowlist.ts';
 import { effectiveDelegation, DelegationDeniedError, type DelegationSnapshot } from './delegated-policy.ts';
@@ -14,7 +14,7 @@ export async function applyDelegatedData(engine: BrainEngine, snapshot: Delegati
 }
 
 /** A stored/replayed tool call gets the fresh grant before touching brain state. */
-export function guardDelegatedTools(engine: BrainEngine, config: GBrainConfig, snapshot: DelegationSnapshot | null, jobId: number, tools: ToolDef[], registryOverride: boolean, deferEmbeds = false): ToolDef[] {
+export function guardDelegatedTools(engine: BrainEngine, config: TenxBrainConfig, snapshot: DelegationSnapshot | null, jobId: number, tools: ToolDef[], registryOverride: boolean, deferEmbeds = false): ToolDef[] {
   if (!snapshot) return tools;
   return tools.map(tool => ({ ...tool, async execute(input, toolCtx) {
     const effective = await effectiveDelegation(engine, snapshot, jobId);

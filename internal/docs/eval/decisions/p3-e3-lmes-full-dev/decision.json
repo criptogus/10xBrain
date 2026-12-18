@@ -6,11 +6,11 @@
   "verdict_type": "quality",
   "stage": "dev",
   "candidate": {
-    "gbrain": "/workspace/gbrain@70ad30e4e9d384df66acad1e9aff7d49eec35c43",
+    "tenxbrain": "/workspace/tenxbrain@70ad30e4e9d384df66acad1e9aff7d49eec35c43",
     "config": {}
   },
   "baseline": {
-    "gbrain": "/workspace/gbrain@6622a119e40ea09a7719233046aca24741863ed2",
+    "tenxbrain": "/workspace/tenxbrain@6622a119e40ea09a7719233046aca24741863ed2",
     "config": {}
   },
   "sources": [

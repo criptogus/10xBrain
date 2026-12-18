@@ -20,7 +20,7 @@ describe('offline company-brain demonstration', () => {
     let embeddingCalls = 0;
     configureGateway({ embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'sk-test' } });
     __setEmbedTransportForTests(async () => { embeddingCalls++; throw new Error('The offline demo must not embed.'); });
-    await withEnv({ GBRAIN_HOME: directory }, async () => {
+    await withEnv({ TENX_HOME: directory }, async () => {
       const result = await runCompanyBrainDemo();
       expect(result).toMatchObject({ status: 'complete', fictional: true, pages: 15,
         types: { customer: 1, decision: 2, company: 1, product: 1 } });
@@ -40,13 +40,13 @@ describe('offline company-brain demonstration', () => {
   test('CLI produces one JSON result without a configured brain', () => {
     const directory = home();
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-      !key.startsWith('GBRAIN_') && !['DATABASE_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY'].includes(key)));
+      !key.startsWith('TENX_') && !['DATABASE_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY'].includes(key)));
     const result = Bun.spawnSync([process.execPath, resolve(import.meta.dir, '../src/cli.ts'), 'sources', 'demo', 'company-brain', '--json'], {
-      env: { ...env, GBRAIN_HOME: directory, GBRAIN_NO_BANNER: '1' }, cwd: directory,
+      env: { ...env, TENX_HOME: directory, TENX_NO_BANNER: '1' }, cwd: directory,
       stdout: 'pipe', stderr: 'pipe', stdin: 'ignore', timeout: 60_000,
     });
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout.toString())).toMatchObject({ schema_version: 1, status: 'complete', fictional: true, pages: 15 });
-    expect(existsSync(join(directory, '.gbrain'))).toBe(false);
+    expect(existsSync(join(directory, '.tenxbrain'))).toBe(false);
   }, 90_000);
 });

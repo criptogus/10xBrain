@@ -1,18 +1,18 @@
 /**
  * Shared harness for the REAL-agent "door" E2E tests — the ones that drive the
- * ACTUAL `claude` and `codex` binaries against a live gbrain brain (over MCP
+ * ACTUAL `claude` and `codex` binaries against a live tenxbrain brain (over MCP
  * for Claude Code, over CLI for Codex). No PATH shims, no SDK: the door tests
  * spawn the operator's installed binaries and pay real API cost, so every entry
  * point here is written to fail-SKIP (never fail-HARD) on a machine that lacks
  * a binary or its auth.
  *
  * Adapted from gstack's test/helpers/{hermetic-env,session-runner,
- * codex-session-runner,claude-pty-runner}.ts. What changed for gbrain:
+ * codex-session-runner,claude-pty-runner}.ts. What changed for tenxbrain:
  *
  *   - Hermeticity is UNCONDITIONAL here (no EVALS_HERMETIC escape hatch). A
- *     door test must NEVER see the operator's real ~/.claude, ~/.gbrain, or
+ *     door test must NEVER see the operator's real ~/.claude, ~/.tenxbrain, or
  *     ~/.codex. Every spawn gets a scrubbed env pointed at temp HOME /
- *     CLAUDE_CONFIG_DIR / CODEX_HOME / GBRAIN_HOME the test owns.
+ *     CLAUDE_CONFIG_DIR / CODEX_HOME / TENX_HOME the test owns.
  *   - promotedEnv is inlined (no dependency on gstack's conductor-env-shim):
  *     GSTACK_ANTHROPIC_API_KEY is promoted to ANTHROPIC_API_KEY when the
  *     canonical key is unset, so a Conductor workspace (which only exports the
@@ -20,11 +20,11 @@
  *   - The stream parsers (parseClaudeStream / parseCodexJsonl) are pure and
  *     exported so the companion unit test exercises extraction with ZERO real
  *     binaries.
- *   - seedBrainForAgent + writeGbrainMcpConfig wire a real keyless PGLite brain
- *     to a spawned `gbrain serve` so a Claude Code door test can assert recall.
+ *   - seedBrainForAgent + writetenxbrainMcpConfig wire a real keyless PGLite brain
+ *     to a spawned `tenxbrain serve` so a Claude Code door test can assert recall.
  *
  * The drop-list is the security contract: CONDUCTOR_* / CLAUDE_* / GSTACK_* /
- * MCP_* / GBRAIN_* never reach a child except via the explicit overrides the
+ * MCP_* / TENX_* never reach a child except via the explicit overrides the
  * caller passes (which spread LAST and always win). HERMES_HOME is handled the
  * same way — not in any allowlist, so it only reaches a child via an explicit
  * override (the hermes door test always sets it to a temp home).
@@ -37,7 +37,7 @@ import * as path from 'node:path';
 
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { operations, type OperationContext, type Operation } from '../../src/core/operations.ts';
-import { saveConfig, gbrainPath, type GBrainConfig } from '../../src/core/config.ts';
+import { saveConfig, tenxbrainPath, type TenxBrainConfig } from '../../src/core/config.ts';
 import { addSource, SourceOpError } from '../../src/core/sources-ops.ts';
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -63,7 +63,7 @@ const ALLOW_EXACT = new Set<string>([
 ]);
 
 /** Prefix rules: eval-harness knobs + CI metadata. Deliberately NOT here:
- *  CONDUCTOR_* / CLAUDE_* / GSTACK_* / MCP_* / GBRAIN_* (session-context
+ *  CONDUCTOR_* / CLAUDE_* / GSTACK_* / MCP_* / TENX_* (session-context
  *  contamination) and operator credentials (GH_TOKEN, OPENAI_API_KEY, …). A
  *  provider runner re-admits its own auth via opts.extraAllow. */
 const ALLOW_PREFIXES = ['EVALS_', 'GITHUB_'];
@@ -90,7 +90,7 @@ export function promotedEnv(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 /**
  * Build a scrubbed child env: promote GSTACK_ keys, keep only the allowlisted
  * names (+ caller's extraAllow), then spread the caller's overrides LAST so a
- * per-test HOME / CLAUDE_CONFIG_DIR / CODEX_HOME / GBRAIN_HOME always wins.
+ * per-test HOME / CLAUDE_CONFIG_DIR / CODEX_HOME / TENX_HOME always wins.
  * Reads process.env at CALL time.
  */
 export function hermeticChildEnv(
@@ -372,7 +372,7 @@ export interface ParsedCodexJsonl {
   /**
    * MCP tool invocations, in order (EV12: previously discarded, forcing
    * e2e assertions onto raw-line regexes). `server` is the MCP server name
-   * (e.g. 'gbrain'), `tool` the invoked tool. Fields are best-effort across
+   * (e.g. 'tenxbrain'), `tool` the invoked tool. Fields are best-effort across
    * codex versions (`tool` falls back to `name`/`invocation.tool`).
    */
   mcpToolCalls: Array<{ server: string; tool: string }>;
@@ -419,7 +419,7 @@ export interface ParsedOpencodeJsonl {
   /** Concatenated text-part content, in stream order. */
   finalText: string;
   /** Tool names from tool events, in order (MCP tools: `<server>_<tool>`,
-   *  e.g. `gbrain_recall` — observed v1.18.18). */
+   *  e.g. `tenxbrain_recall` — observed v1.18.18). */
   toolCalls: string[];
   /** #6049: one line per `error` event: `<name> <statusCode> <responseBody error.type>: <message>`,
    *  so a turn the provider refused (e.g. a FreeTierError 403) says why instead of an empty reply. */
@@ -574,7 +574,7 @@ export interface CodexTurnOpts {
   timeoutMs?: number;
   sandbox?: string;
   /** Extra env for the child (spread LAST — wins). The plugin doors use this
-   *  to thread GBRAIN_BIN/GBRAIN_HOME/GBRAIN_SOURCE through codex's env_vars
+   *  to thread TENX_BIN/TENX_HOME/TENX_SOURCE through codex's env_vars
    *  passthrough into the plugin-launched MCP server. */
   extraEnv?: Record<string, string>;
   /** Explicit approvals for tools on fixture-owned MCP servers only. Neither
@@ -701,7 +701,7 @@ const CI_CREDENTIAL_KEYS = [
  * Per-agent hermetic child-env factory: hermeticChildEnv + the agent's home
  * overrides, then key deletion (single-auth-source discipline), the
  * GITHUB_* step-metadata scrub, and an optional staged-bin-dir PATH prepend
- * (agents whose MCP registration uses the documented bare `gbrain` command
+ * (agents whose MCP registration uses the documented bare `tenxbrain` command
  * need every spawn that may start the server to resolve it).
  */
 export function makeAgentChildEnv(spec: {
@@ -998,16 +998,16 @@ export function seedGrokConfig(home: string, opts?: { defaultModel?: string }): 
 }
 
 /**
- * Stage a `gbrain` binary into a fresh bin dir so the DOCUMENTED registration
- * shape (`grok mcp add gbrain -- gbrain serve --surface verbs`, bare command
+ * Stage a `tenxbrain` binary into a fresh bin dir so the DOCUMENTED registration
+ * shape (`grok mcp add tenxbrain -- tenxbrain serve --surface verbs`, bare command
  * resolved via PATH — observed working v1.0.4) is what the door exercises.
  * Compiled binary copy when available; otherwise an executable sh wrapper
  * exec'ing `bun run src/cli.ts` so the fallback lane survives staging.
  */
-export function stageGbrainBinDir(repoRoot: string, dir: string): { kind: 'compiled' | 'bun-run' } {
+export function stagetenxbrainBinDir(repoRoot: string, dir: string): { kind: 'compiled' | 'bun-run' } {
   fs.mkdirSync(dir, { recursive: true });
-  const target = path.join(dir, 'gbrain');
-  const { binPath } = ensureCompiledGbrain(repoRoot);
+  const target = path.join(dir, 'tenxbrain');
+  const { binPath } = ensureCompiledtenxbrain(repoRoot);
   if (binPath) {
     fs.copyFileSync(binPath, target);
     fs.chmodSync(target, 0o755);
@@ -1017,7 +1017,7 @@ export function stageGbrainBinDir(repoRoot: string, dir: string): { kind: 'compi
   // The path is interpolated single-quoted into an sh shim — reject the same
   // metachar set validateBinPathEnv guards, rather than trying to escape.
   if (/['"`$\\\n\r]/.test(cli)) {
-    throw new Error(`stageGbrainBinDir: repo path contains shell-active characters unsafe for the shim: ${cli}`);
+    throw new Error(`stagetenxbrainBinDir: repo path contains shell-active characters unsafe for the shim: ${cli}`);
   }
   fs.writeFileSync(target, `#!/bin/sh\nexec bun run '${cli}' "$@"\n`, { mode: 0o755 });
   return { kind: 'bun-run' };
@@ -1032,7 +1032,7 @@ export interface GrokTurnOpts {
   model?: string;
   /** Disable grok's built-in web search + fetch tools (observed flag). */
   disableWebSearch?: boolean;
-  /** Staged gbrain bin dir — PATH-prepended so the bare-`gbrain` MCP
+  /** Staged tenxbrain bin dir — PATH-prepended so the bare-`tenxbrain` MCP
    *  registration resolves when grok spawns the server DURING the turn
    *  (without this the doctor preflight passes but the paid turn cannot
    *  start the server on a clean runner). */
@@ -1172,7 +1172,7 @@ export interface OpencodeTurnOpts {
   model?: string;
   /** 'json' emits the NDJSON event stream parseOpencodeJsonl pins. */
   format?: 'default' | 'json';
-  /** Staged gbrain bin dir — PATH-prepended so a PATH-resolved registration
+  /** Staged tenxbrain bin dir — PATH-prepended so a PATH-resolved registration
    *  resolves when opencode spawns the server during the turn. */
   binDir?: string;
   paid?: boolean;
@@ -1251,19 +1251,19 @@ export async function opencodeOneShotTurn(opts: OpencodeTurnOpts): Promise<Openc
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 5b. Fast gbrain MCP server command (compiled binary, cached; bun-run fallback)
+// 5b. Fast tenxbrain MCP server command (compiled binary, cached; bun-run fallback)
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
- * A resolved launch spec for the gbrain MCP stdio server. The door tests
+ * A resolved launch spec for the tenxbrain MCP stdio server. The door tests
  * register THIS as their MCP server so the child agent's first tool call finds
  * a server that is already up. A compiled binary starts fast; `bun run
  * src/cli.ts serve` cold-transpiles the whole CLI on every spawn and can miss
- * an agent's tool-call window (the source of the codex "the available gbrain
+ * an agent's tool-call window (the source of the codex "the available tenxbrain
  * mcp calls were cancelled" flake). `kind` lets the caller widen the turn
  * timeout when we fell back to the slow path.
  */
-export interface GbrainServerCommand {
+export interface tenxbrainServerCommand {
   command: string;
   /** Full arg vector INCLUDING the `serve` subcommand + any extra flags. */
   args: string[];
@@ -1277,12 +1277,12 @@ let _compileReason = '';
 let _compileBuildDir: string | null = null;
 
 /**
- * Verify a freshly-built `gbrain` binary can actually stand up a PGLite brain.
+ * Verify a freshly-built `tenxbrain` binary can actually stand up a PGLite brain.
  * As of the embedded-assets fix (src/core/pglite-embedded-assets.ts), `bun
  * build --compile` binaries DO carry PGLite's WASM runtime + extension tarballs
  * (`pglite.wasm`, `initdb.wasm`, `pglite.data`, `vector.tar.gz`,
  * `pg_trgm.tar.gz`) — embedded via `with { type: 'file' }` and fed to PGLite
- * through PGliteOptions — so a compiled `gbrain init --pglite` now succeeds
+ * through PGliteOptions — so a compiled `tenxbrain init --pglite` now succeeds
  * where it used to ENOENT on those assets (Bun vfs #1340). This probe is the
  * runtime backstop: it confirms the embedding held for THIS binary before we
  * trust it as the door-test MCP server (the brain is keyless PGLite). If the
@@ -1295,14 +1295,14 @@ function probeCompiledPglite(binPath: string): { ok: boolean; reason: string } {
   const probeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-agent-probe-'));
   try {
     const res = spawnSync(binPath, ['init', '--pglite', '--no-embedding', '--non-interactive'], {
-      env: { ...process.env, HOME: probeHome, GBRAIN_HOME: probeHome, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+      env: { ...process.env, HOME: probeHome, TENX_HOME: probeHome, TENX_SKIP_STARTUP_HOOKS: '1' },
       encoding: 'utf8',
       timeout: 60_000,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     const stderr = `${res.stdout ?? ''}\n${res.stderr ?? ''}`;
     const wasmBroken = /PGLite failed to initialize|Extension bundle not found|\$bunfs|pglite\.data/.test(stderr);
-    if (res.error) return { ok: false, reason: `compiled \`gbrain init --pglite\` probe error: ${res.error.message}` };
+    if (res.error) return { ok: false, reason: `compiled \`tenxbrain init --pglite\` probe error: ${res.error.message}` };
     if (wasmBroken || res.status !== 0) {
       const lines = stderr.split('\n').map((l) => l.trim()).filter(Boolean);
       const markerLine =
@@ -1312,7 +1312,7 @@ function probeCompiledPglite(binPath: string): { ok: boolean; reason: string } {
       return {
         ok: false,
         reason:
-          `compiled \`gbrain\` cannot open a PGLite brain — \`bun build --compile\` does not embed ` +
+          `compiled \`tenxbrain\` cannot open a PGLite brain — \`bun build --compile\` does not embed ` +
           `PGLite's WASM/extension payload (Bun vfs #1340): ${markerLine.slice(0, 160)}`,
       };
     }
@@ -1325,7 +1325,7 @@ function probeCompiledPglite(binPath: string): { ok: boolean; reason: string } {
 }
 
 /**
- * Build a standalone `gbrain` binary once via `bun build --compile` into a
+ * Build a standalone `tenxbrain` binary once via `bun build --compile` into a
  * cached temp path AND verify it can serve a PGLite brain. Returns the path (or
  * null + a reason) — null covers both "compile unavailable in this sandbox" and
  * "compile succeeds but the binary can't open PGLite" (#1340). Mirrors
@@ -1333,11 +1333,11 @@ function probeCompiledPglite(binPath: string): { ok: boolean; reason: string } {
  * captured as a reason string, never thrown, so any failure degrades to the
  * bun-run fallback instead of hard-failing the door suite.
  */
-export function ensureCompiledGbrain(repoRoot: string): { binPath: string | null; reason: string } {
+export function ensureCompiledtenxbrain(repoRoot: string): { binPath: string | null; reason: string } {
   // CI short-circuit: a workflow can compile ONCE in a dedicated step and
-  // export GBRAIN_COMPILED_BIN — the module-global cache below is per-process,
+  // export TENX_COMPILED_BIN — the module-global cache below is per-process,
   // so two `bun test` invocations in one job would otherwise compile twice.
-  const prebuilt = process.env.GBRAIN_COMPILED_BIN?.trim();
+  const prebuilt = process.env.TENX_COMPILED_BIN?.trim();
   if (prebuilt && prebuilt.startsWith('/')) {
     try {
       fs.accessSync(prebuilt, fs.constants.X_OK);
@@ -1349,7 +1349,7 @@ export function ensureCompiledGbrain(repoRoot: string): { binPath: string | null
   try {
     const buildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-agent-bin-'));
     _compileBuildDir = buildDir;
-    const binPath = path.join(buildDir, 'gbrain');
+    const binPath = path.join(buildDir, 'tenxbrain');
     const res = spawnSync('bun', ['build', '--compile', '--outfile', binPath, 'src/cli.ts'], {
       cwd: repoRoot,
       encoding: 'utf8',
@@ -1381,12 +1381,12 @@ process.on('exit', () => {
 });
 
 /**
- * Resolve the gbrain MCP server launch spec: a compiled binary
+ * Resolve the tenxbrain MCP server launch spec: a compiled binary
  * (`{command:<bin>, args:['serve', ...extra]}`) when `bun build --compile`
  * both succeeds AND can open a PGLite brain, else the `bun run src/cli.ts
  * serve` fallback. `extraArgs` are appended after `serve` (e.g.
  * `['--surface','full']` for the codex door). The env
- * (GBRAIN_HOME/GBRAIN_SOURCE) is layered on by the caller and stays identical
+ * (TENX_HOME/TENX_SOURCE) is layered on by the caller and stays identical
  * across both kinds.
  *
  * NOTE: the `bun build --compile` binary now embeds PGLite's WASM/extension
@@ -1396,13 +1396,13 @@ process.on('exit', () => {
  * (its server is measured ready to answer `tools/list` in ~300ms, and the door
  * tests lean on the bounded SMOKE retry, not server speed, for robustness).
  */
-export function resolveGbrainServerCommand(repoRoot: string, extraArgs: string[] = []): GbrainServerCommand {
-  const { binPath, reason } = ensureCompiledGbrain(repoRoot);
+export function resolvetenxbrainServerCommand(repoRoot: string, extraArgs: string[] = []): tenxbrainServerCommand {
+  const { binPath, reason } = ensureCompiledtenxbrain(repoRoot);
   if (binPath) {
     return { command: binPath, args: ['serve', ...extraArgs], kind: 'compiled' };
   }
   console.error(
-    `[agent-harness] compiled gbrain unavailable, falling back to \`bun run src/cli.ts\` ` +
+    `[agent-harness] compiled tenxbrain unavailable, falling back to \`bun run src/cli.ts\` ` +
       `(slower MCP startup, wider readiness window): ${reason}`,
   );
   return {
@@ -1416,31 +1416,31 @@ export function resolveGbrainServerCommand(repoRoot: string, extraArgs: string[]
 // 6. MCP config for a Claude Code door test
 // ────────────────────────────────────────────────────────────────────────────
 
-export interface GbrainMcpConfigOpts {
+export interface tenxbrainMcpConfigOpts {
   path: string;
   /** Resolved server launch spec (compiled bin or bun-run fallback). */
   server: { command: string; args: string[] };
-  gbrainHome: string;
+  tenxbrainHome: string;
   sourceId: string;
 }
 
 /**
- * Write a Claude Code `--mcp-config` JSON that runs THIS repo's gbrain over
- * stdio, pinned to a hermetic GBRAIN_HOME + source. The server command comes
- * from `resolveGbrainServerCommand` (compiled binary preferred, `bun run
+ * Write a Claude Code `--mcp-config` JSON that runs THIS repo's tenxbrain over
+ * stdio, pinned to a hermetic TENX_HOME + source. The server command comes
+ * from `resolvetenxbrainServerCommand` (compiled binary preferred, `bun run
  * src/cli.ts serve` fallback) so startup is fast enough that the child agent's
- * first tool call doesn't get cancelled. Mirrors `claude mcp add gbrain --
- * gbrain serve` from docs/mcp/CLAUDE_CODE.md.
+ * first tool call doesn't get cancelled. Mirrors `claude mcp add tenxbrain --
+ * tenxbrain serve` from docs/mcp/CLAUDE_CODE.md.
  */
-export function writeGbrainMcpConfig(opts: GbrainMcpConfigOpts): void {
+export function writetenxbrainMcpConfig(opts: tenxbrainMcpConfigOpts): void {
   const cfg = {
     mcpServers: {
-      gbrain: {
+      tenxbrain: {
         command: opts.server.command,
         args: opts.server.args,
         env: {
-          GBRAIN_HOME: opts.gbrainHome,
-          GBRAIN_SOURCE: opts.sourceId,
+          TENX_HOME: opts.tenxbrainHome,
+          TENX_SOURCE: opts.sourceId,
         },
       },
     },
@@ -1450,7 +1450,7 @@ export function writeGbrainMcpConfig(opts: GbrainMcpConfigOpts): void {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// 7. Seed a real keyless PGLite brain the spawned `gbrain serve` will read
+// 7. Seed a real keyless PGLite brain the spawned `tenxbrain serve` will read
 // ────────────────────────────────────────────────────────────────────────────
 
 const put_page = operations.find((o) => o.name === 'put_page') as Operation | undefined;
@@ -1462,14 +1462,14 @@ export interface SeededBrain {
 }
 
 /**
- * Initialize a keyless PGLite brain at GBRAIN_HOME=<home> and seed ONE page
+ * Initialize a keyless PGLite brain at TENX_HOME=<home> and seed ONE page
  * with a distinctive, 100%-synthetic fact so a door test can assert the agent
- * recalls it over MCP. Persistent on disk (so the spawned `gbrain serve`
+ * recalls it over MCP. Persistent on disk (so the spawned `tenxbrain serve`
  * subprocess reads the same brain), keyless (embedding_disabled) so it runs
  * with no API key, skills published so the verbs surface is available.
  *
- * Temporarily pins process.env.GBRAIN_HOME while creating the brain, then
- * restores it — the door test sets GBRAIN_HOME on the spawned child via the
+ * Temporarily pins process.env.TENX_HOME while creating the brain, then
+ * restores it — the door test sets TENX_HOME on the spawned child via the
  * MCP config's env block, not on this process.
  */
 export async function seedBrainForAgent(
@@ -1487,21 +1487,21 @@ export async function seedBrainForAgent(
   const fact = opts?.fact ?? 'Summit Robotics runs the Rivermouth fulfillment center.';
   const query = opts?.query ?? 'Where does Summit Robotics run its fulfillment center?';
 
-  const savedHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = home;
+  const savedHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = home;
   try {
-    const dbPath = gbrainPath('brain.pglite'); // <home>/.gbrain/brain.pglite
+    const dbPath = tenxbrainPath('brain.pglite'); // <home>/.tenxbrain/brain.pglite
 
     const engine = new PGLiteEngine();
     await engine.connect({ database_path: dbPath, engine: 'pglite' });
     await engine.initSchema();
     try {
-      // Register a non-default source so GBRAIN_SOURCE routing has a real row.
+      // Register a non-default source so TENX_SOURCE routing has a real row.
       if (sourceId !== 'default') {
         const srcDir = path.join(home, `source-${sourceId}`);
         fs.mkdirSync(srcDir, { recursive: true });
         // Door tests can make HOME a Git checkout. Give this source its own
-        // worktree so .gbrain/persistence remains outside the canonical root.
+        // worktree so .tenxbrain/persistence remains outside the canonical root.
         const initialized = spawnSync('git', ['init', '-q', srcDir], { encoding: 'utf8' });
         if (initialized.status !== 0) throw new Error(`Cannot initialize the synthetic source worktree: ${initialized.stderr}`);
         try {
@@ -1524,23 +1524,23 @@ export async function seedBrainForAgent(
         content: `# ${entity}\n\n${fact}\n`,
       });
     } finally {
-      // Release the PGLite lock so the spawned `gbrain serve` can open the
+      // Release the PGLite lock so the spawned `tenxbrain serve` can open the
       // same data dir.
       await engine.disconnect();
     }
 
-    // Persist a keyless config so the spawned `gbrain serve` reads the same
+    // Persist a keyless config so the spawned `tenxbrain serve` reads the same
     // engine + path and doesn't try to reach an embedding provider.
-    const config: GBrainConfig = {
+    const config: TenxBrainConfig = {
       engine: 'pglite',
       database_path: dbPath,
       embedding_disabled: true,
       mcp: { publish_skills: true },
-    } as unknown as GBrainConfig;
+    } as unknown as TenxBrainConfig;
     saveConfig(config);
   } finally {
-    if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = savedHome;
+    if (savedHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = savedHome;
   }
 
   return { fact, entity, query };
@@ -1593,7 +1593,7 @@ export async function mcpToolsListProbe(opts: {
   });
 
   const frames = [
-    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'gbrain-e2e-probe', version: '0' } } },
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'tenxbrain-e2e-probe', version: '0' } } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
   ];

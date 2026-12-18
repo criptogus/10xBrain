@@ -1,5 +1,5 @@
 /**
- * GBRA-582 item 9 (leaver handover, PR 2): \`gbrain access member handover <member>\`, the CLI over core/access/handover.ts.
+ * GBRA-582 item 9 (leaver handover, PR 2): \`tenxbrain access member handover <member>\`, the CLI over core/access/handover.ts.
  * Preview by default; --yes --expect <plan_hash> applies exactly what the preview showed; --status <id> settles the Git
  * publication; --undo <id> previews (then --yes --expect applies) the reversal once the member is enabled again.
  */
@@ -47,7 +47,7 @@ function previewLines(p: HandoverPreview, command: string): string[] {
     '  Members gaining access: ' + list(p.gains) + (p.owner_gains ? ' (the owner gains ' + p.owner_gains + ' page(s))' : ''),
     '  Members losing access: ' + list(p.losses),
     ...(p.opens_to_source_readers ? ['  Opens pages to every caller entitled to the source, unbound credentials included.'] : []),
-    '  Bound credentials: ' + p.bound_credentials + (p.bound_credentials ? ' (refused while the member is off; gbrain auth list shows them)' : ''),
+    '  Bound credentials: ' + p.bound_credentials + (p.bound_credentials ? ' (refused while the member is off; tenxbrain auth list shows them)' : ''),
     '  Groups of the leaver: ' + list(p.leaver_groups),
     ...p.warnings.map(w => '  Note: ' + w),
     p.items.length ? 'Nothing written. Apply with: ' + command + ' --yes --expect ' + p.plan_hash : 'Nothing to hand over.',
@@ -60,8 +60,8 @@ function recordLines(r: HandoverRecord): string[] {
     'Handover ' + r.id + (r.undo_of ? ' (undo of ' + r.undo_of + ')' : '') + ' of ' + r.member_id + ': ' + r.state + ', ' + done + ' of ' + r.items.length + ' item(s) written',
     ...(r.commits.length ? ['  Rule commits: ' + r.commits.map(c => c.slice(0, 12)).join(', ')] : []),
     ...(r.git ? ['  Git: ' + Object.entries(r.git).map(([k, v]) => k + ' ' + v).join(', ')] : []),
-    ...(r.state === 'publishing' ? ['  Page files are still being committed; check with gbrain access member handover --status ' + r.id] : []),
-    ...(r.state === 'applied' && !r.undo_of ? ['  Undo once the member is enabled again: gbrain access member handover ' + r.member_id + ' --undo ' + r.id] : []),
+    ...(r.state === 'publishing' ? ['  Page files are still being committed; check with tenxbrain access member handover --status ' + r.id] : []),
+    ...(r.state === 'applied' && !r.undo_of ? ['  Undo once the member is enabled again: tenxbrain access member handover ' + r.member_id + ' --undo ' + r.id] : []),
   ];
 }
 
@@ -77,9 +77,9 @@ export async function handoverCmd(engine: BrainEngine, args: string[], json: boo
   const expect = one(args, '--expect');
   let member = memberArg(args);
   if (undo && !member) member = (await getHandover(engine, undo)).member_id;
-  if (!member) throw usageError('access member handover needs a member id.', 'gbrain access member handover <member> [--set <group>=<choice>]... [--yes --expect <hash>] [--undo <id>] [--status <id>]');
-  if (undo && sets.length) throw usageError('--undo restores what the handover recorded; it takes no --set.', 'gbrain access member handover ' + member + ' --undo ' + undo);
-  const command = ['gbrain access member handover', member, ...sets.map(s => '--set ' + s), ...(undo ? ['--undo ' + undo] : [])].join(' ');
+  if (!member) throw usageError('access member handover needs a member id.', 'tenxbrain access member handover <member> [--set <group>=<choice>]... [--yes --expect <hash>] [--undo <id>] [--status <id>]');
+  if (undo && sets.length) throw usageError('--undo restores what the handover recorded; it takes no --set.', 'tenxbrain access member handover ' + member + ' --undo ' + undo);
+  const command = ['tenxbrain access member handover', member, ...sets.map(s => '--set ' + s), ...(undo ? ['--undo ' + undo] : [])].join(' ');
   if (yes) {
     if (!expect) throw usageError('access member handover --yes needs --expect <plan_hash> from the preview.', 'Preview first: ' + command);
     const ctx = { engine, config: loadConfig() ?? { engine: engine.kind }, logger: { info: console.error, warn: console.error, error: console.error }, dryRun: false, remote: false } as OperationContext;

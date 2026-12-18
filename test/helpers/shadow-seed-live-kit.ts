@@ -22,15 +22,15 @@ import { relationRead, type SeedRecord } from '../../src/shadow/seed.ts';
 import { fillSeedFixture } from './shadow-seed-fixture.ts';
 
 const TARGET = detectAddonTarget();
-export const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+export const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 export const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 
 let addon: RustAddon | undefined;
 export async function rustAddon(): Promise<RustAddon> {
-  addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   return addon;
 }
 
@@ -58,7 +58,7 @@ export async function fillNotes(primary: BrainEngine, n: number): Promise<void> 
 }
 
 export async function planOf(): Promise<SeedPlan> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-seed-plan-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-seed-plan-'));
   const store = await openRustStore(await rustAddon(), join(dir, 'store'));
   try { return await store.seedPlan(); } finally {
     await store.close();

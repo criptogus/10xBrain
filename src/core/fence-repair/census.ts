@@ -1,6 +1,6 @@
 /**
  * #6188 fence census: the source-scoped candidate finder for malformed facts
- * and takes fences, and the per-source counts `gbrain doctor`
+ * and takes fences, and the per-source counts `tenxbrain doctor`
  * (`fence_integrity`) reports. Discovery only; nothing here repairs.
  *
  * Three origins, deduplicated by page slug into one candidate:
@@ -115,7 +115,7 @@ interface PageRow {
   updated_at: string; live: boolean; compiled_truth: string | null; timeline: string | null;
 }
 
-const FENCED = (column: string) => `(strpos(${column},'gbrain:facts:')>0 OR strpos(${column},'gbrain:takes:')>0)`;
+const FENCED = (column: string) => `(strpos(${column},'tenxbrain:facts:')>0 OR strpos(${column},'tenxbrain:takes:')>0)`;
 /** Page columns for judging; bodies only for live markdown pages that mention a fence marker. */
 const PAGE_COLUMNS = `id, slug, type, frontmatter, source_path, content_hash, updated_at::text AS updated_at,
   (deleted_at IS NULL AND page_kind='markdown') AS live,
@@ -230,7 +230,7 @@ function judgeFile(root: string, rel: string, at: string): { key: string | null;
   } catch {
     return { key: null, finding: null };
   }
-  if (!content.includes('gbrain:facts:') && !content.includes('gbrain:takes:')) return { key: null, finding: null };
+  if (!content.includes('tenxbrain:facts:') && !content.includes('tenxbrain:takes:')) return { key: null, finding: null };
   const parsed = parseMarkdown(content, rel);
   const verdict = judgeFences(parsed, screenFenceCtx(parsed));
   return { key: parsed.slug, finding: verdict ? { ...verdict, sha256: sha256(content), checked_at: at, path: rel, mtime_ms: Math.floor(stat.mtimeMs) } : null };

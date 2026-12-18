@@ -1,11 +1,11 @@
 /**
- * The broker's durable state, kept beside the socket under GBRAIN_HOME (0600,
+ * The broker's durable state, kept beside the socket under TENX_HOME (0600,
  * atomic writes): each intent's status by idempotency key, replayed for 24
  * hours, and the per-product daily call count. No arguments, results or
  * tokens are stored, only hashes and outcome codes. One process owns it: the
- * socket's bind lock admits a single server per GBRAIN_HOME.
+ * socket's bind lock admits a single server per TENX_HOME.
  *
- * The audit log (`$GBRAIN_HOME/logs/google-mint.log`, 0600) gets one line per
+ * The audit log (`$TENX_HOME/logs/google-mint.log`, 0600) gets one line per
  * request with no token and no content, and keeps 30 days.
  */
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -109,7 +109,7 @@ export function openAuditLog(path: string, now: () => number = Date.now): (field
   return (fields: string[]) => appendAuditLine(path, fields, now);
 }
 
-/** One audit line, appended without pruning (for a process that does not own the log, such as gbrain google exec). */
+/** One audit line, appended without pruning (for a process that does not own the log, such as tenxbrain google exec). */
 export function appendAuditLine(path: string, fields: string[], now: () => number = Date.now): void {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   appendFileSync(path, [new Date(now()).toISOString(), ...fields.map(f => f.replace(/\s+/g, '_') || '-')].join(' ') + '\n', { mode: 0o600 });

@@ -69,7 +69,7 @@ const setup = ({ root }: { root: string }) => {
 const hardened = ({ root }: { root: string }) => {
   setup({ root });
   git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
-  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
 };
 const liveSlugs = async (engine: BrainEngine) => (await engine.executeRaw<{ slug: string }>("SELECT slug FROM pages WHERE source_id='default' AND deleted_at IS NULL ORDER BY slug")).map(row => row.slug);
 const deletes = async (engine: BrainEngine) => (await engine.executeRaw<{ slug: string; state: string; error_code: string | null }>(
@@ -147,7 +147,7 @@ describe('#6712 PR 4b live pass fences (pglite)', () => {
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
     await submitPageMutation(ctx, { operation: 'put_page', params: { slug: 'notes/d', request_id: randomUUID(), content: note('notes/d', 'The body put_page wrote.') } });
     // The page's Git effect is still pending (its publication landed; the commit is 2 s out) when an agent commits a change.
-    const held = await engine.executeRaw("UPDATE persistence_effects SET next_attempt_at=now()+interval '2 seconds' WHERE kind='git' AND state='queued' AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING id");
+    const held = await engine.executeRaw("UPDATE persistence_effects SET next_attempt_at=now()+interval '2 seconds' WHERE kind='git' AND state='queued' AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING id");
     expect(held).toHaveLength(1);
     writeFileSync(join(root, 'notes/d.md'), note('notes/d', 'A committed agent change of notes/d.')); commit(root, 'agent change of d');
     const synced = await performManagedSync(engine, OPTS);
@@ -176,7 +176,7 @@ describe('#6712 PR 4b live pass fences (pglite)', () => {
       const drained = await runDrain({ pass: () => performManagedSync(engine, { ...OPTS, workingTree: true }) });
       expect({ status: drained.status, reason: drained.reason, stop: drained.drain?.stop_reason }).toEqual({ status: 'partial', reason: 'not_converged', stop: 'not_converged' });
       streaks.push(drained.pass!.not_converged_streak);
-      loops.push(drainNext(drained, 'gbrain sync --source default --no-pull', 'default')!.safe_to_loop);
+      loops.push(drainNext(drained, 'tenxbrain sync --source default --no-pull', 'default')!.safe_to_loop);
     }
     installFaultHook(undefined);
     expect({ streaks, loops }).toEqual({ streaks: [1, 2, 3], loops: [true, true, false] });

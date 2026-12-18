@@ -1,6 +1,6 @@
 /**
  * #6960 / #11350: SQL helpers for matching `facts` rows against `fact_withdrawals`
- * without letting Postgres recompute `gbrain_fact_fingerprint*` per
+ * without letting Postgres recompute `tenxbrain_fact_fingerprint*` per
  * `(fact, withdrawal)` pair.
  *
  * Two independent planner guards compose here:
@@ -20,7 +20,7 @@
  */
 
 export function factFingerprintsLateralSql(factAlias = 'f', fpAlias = 'fp'): string {
-  return `CROSS JOIN LATERAL (SELECT gbrain_fact_fingerprint(${factAlias}.fact) AS fp, gbrain_fact_fingerprint_v1(${factAlias}.fact) AS fp_v1 OFFSET 0) ${fpAlias}`;
+  return `CROSS JOIN LATERAL (SELECT tenxbrain_fact_fingerprint(${factAlias}.fact) AS fp, tenxbrain_fact_fingerprint_v1(${factAlias}.fact) AS fp_v1 OFFSET 0) ${fpAlias}`;
 }
 
 export interface FactWithdrawalMatchOpts {
@@ -52,8 +52,8 @@ function withdrawalExistsPair(opts: FactWithdrawalMatchOpts, defaultKeyMatch: 'd
   const f = opts.factAlias ?? 'f';
   const w = opts.withdrawalAlias ?? 'w';
   const op = (opts.keyMatch ?? defaultKeyMatch) === 'distinct' ? 'IS NOT DISTINCT FROM' : '=';
-  const fp = opts.fpExpr ?? `gbrain_fact_fingerprint(${f}.fact)`;
-  const fpV1 = opts.fpV1Expr ?? `gbrain_fact_fingerprint_v1(${f}.fact)`;
+  const fp = opts.fpExpr ?? `tenxbrain_fact_fingerprint(${f}.fact)`;
+  const fpV1 = opts.fpV1Expr ?? `tenxbrain_fact_fingerprint_v1(${f}.fact)`;
   const sourceCond = opts.sourceIdExpr ? `${w}.source_id = ${opts.sourceIdExpr}` : `${w}.source_id ${op} ${f}.source_id`;
   const vis = opts.matchVisibility === false ? '' : ` AND ${w}.visibility ${op} ${f}.visibility`;
   const one = (hashExpr: string) =>

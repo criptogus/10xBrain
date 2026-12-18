@@ -2,7 +2,7 @@
  * The retention purge's bookkeeping (BrainEngine listOwedPurgeRecords, pruneOwedPurgeRecords, pruneOriginParkRecords,
  * prunePurgeParkRecords, recordPurgeFailureRecord, markPurgeParksInactive, listReleasedPurgeOrigins, listRederiveHeldConceptIds
  * and listExpiredPageIds; SQL in engine-sql/retention-purge.ts), served from the store's page records and its op checkpoint
- * rows (gbrain-store `persistence/retention_purge.rs`).
+ * rows (tenxbrain-store `persistence/retention_purge.rs`).
  *
  * The writes run on the store handle the caller holds, so inside a purge transaction they are part of it. Every statement
  * reads or writes what the store keeps, so none answers without a store call.

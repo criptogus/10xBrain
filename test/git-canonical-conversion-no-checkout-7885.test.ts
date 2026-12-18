@@ -43,7 +43,7 @@ for (const backend of testBackends()) describe(`[${backend}] #7885: --to git on 
       await expect(planGitConversion(engine, 'default')).rejects.toMatchObject({ code });
       for (const args of [['--dry-run', '--json'], ['--apply', '--expect', 'a'.repeat(64), '--json']]) {
         const refused = await cli(engine, ['default', '--to', 'git', ...args]);
-        expect(refused).toMatchObject({ status: 'refused', code, fix: { argv: ['gbrain', 'sources', 'canonical', 'default', '--to', 'git', '--dry-run', '--json'], actor: 'user' } });
+        expect(refused).toMatchObject({ status: 'refused', code, fix: { argv: ['tenxbrain', 'sources', 'canonical', 'default', '--to', 'git', '--dry-run', '--json'], actor: 'user' } });
         expect(String(refused.message)).toContain('stays usable as it is');
       }
       expect(await engine.executeRaw("SELECT 1 FROM sources WHERE id='default' AND config->>'canonical'='git'")).toHaveLength(0);

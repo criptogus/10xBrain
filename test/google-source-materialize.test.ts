@@ -233,7 +233,7 @@ function buildFetch(fx: FakeGoogle): FetchImpl {
   };
 }
 
-// ── In-memory vault (runGoogleSync's vaultOverride — no ~/.gbrain reads) ────
+// ── In-memory vault (runGoogleSync's vaultOverride — no ~/.tenxbrain reads) ────
 
 class FakeVault implements CredentialVault {
   entries = new Map<string, CredentialEntry>();
@@ -417,7 +417,7 @@ function calendarFixture(fx: FakeGoogle): void {
 }
 
 async function withHome<T>(fn: () => Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_HOME: mkdtempSync(join(tmpdir(), 'gbrain-home-')) }, fn);
+  return withEnv({ TENX_HOME: mkdtempSync(join(tmpdir(), 'tenxbrain-home-')) }, fn);
 }
 
 // ── Pure config/state units (google-source exports) ─────────────────────────
@@ -1313,7 +1313,7 @@ describe('google-source materialize', () => {
     const dir = mkdtempSync(join(tmpdir(), 'gsrc-envaccess-'));
     const fx = emptyFx();
     gmailFixture(fx);
-    const ENV_KEY = 'GBRAIN_TEST_GSYNC_ACCESS_TOKEN';
+    const ENV_KEY = 'TENX_TEST_GSYNC_ACCESS_TOKEN';
     const cfg = () =>
       parseGoogleSourceConfig(
         {

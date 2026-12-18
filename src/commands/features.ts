@@ -1,11 +1,11 @@
 /**
- * gbrain features — Scan brain usage and recommend unused features.
+ * tenxbrain features — Scan brain usage and recommend unused features.
  *
  * Usage:
- *   gbrain features [--json] [--auto-fix] [--help]
+ *   tenxbrain features [--json] [--auto-fix] [--help]
  */
 
-import { gbrainPath } from '../core/config.ts';
+import { tenxbrainPath } from '../core/config.ts';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import type { BrainEngine } from '../core/engine.ts';
@@ -62,7 +62,7 @@ export const RECIPE_META = [
 // --- Persistence ---
 
 function offersPath(): string {
-  return gbrainPath('feature-offers.json');
+  return tenxbrainPath('feature-offers.json');
 }
 
 function loadOffers(): FeatureOffersFile {
@@ -76,7 +76,7 @@ function loadOffers(): FeatureOffersFile {
 
 function saveOffers(offers: FeatureOffersFile) {
   try {
-    mkdirSync(gbrainPath(), { recursive: true });
+    mkdirSync(tenxbrainPath(), { recursive: true });
     writeFileSync(offersPath(), JSON.stringify(offers, null, 2));
   } catch { /* best-effort */ }
 }
@@ -128,7 +128,7 @@ export async function scanFeatures(engine: BrainEngine): Promise<FeatureScanResu
       id: 'missing-embeddings', priority: 1,
       title: 'Fix Missing Embeddings',
       pitch: `${health.missing_embeddings} chunks invisible to semantic search. One command fixes it.`,
-      command: 'gbrain embed --stale',
+      command: 'tenxbrain embed --stale',
       auto_fixable: true,
     });
   }
@@ -139,7 +139,7 @@ export async function scanFeatures(engine: BrainEngine): Promise<FeatureScanResu
       id: 'dead-links', priority: 1,
       title: 'Fix Dead Links',
       pitch: `${health.dead_links} links pointing to non-existent pages.`,
-      command: 'gbrain check-backlinks fix',
+      command: 'tenxbrain check-backlinks fix',
       auto_fixable: false,
     });
   }
@@ -152,7 +152,7 @@ export async function scanFeatures(engine: BrainEngine): Promise<FeatureScanResu
         id: 'zero-links', priority: 2,
         title: 'Build Link Graph',
         pitch: `${stats.page_count} pages but 0 links. Your brain is a flat file cabinet, not a knowledge graph.`,
-        command: 'gbrain extract links',
+        command: 'tenxbrain extract links',
         auto_fixable: true,
       });
     }
@@ -163,7 +163,7 @@ export async function scanFeatures(engine: BrainEngine): Promise<FeatureScanResu
         id: 'zero-timeline', priority: 2,
         title: 'Extract Timeline',
         pitch: `No structured timeline entries. Your brain can't answer "when did X happen?"`,
-        command: 'gbrain extract timeline',
+        command: 'tenxbrain extract timeline',
         auto_fixable: true,
       });
     }
@@ -175,7 +175,7 @@ export async function scanFeatures(engine: BrainEngine): Promise<FeatureScanResu
         id: 'low-coverage', priority: 2,
         title: 'Improve Embedding Coverage',
         pitch: `${pct}% embed coverage. ${health.missing_embeddings} chunks invisible to semantic search.`,
-        command: 'gbrain embed --stale',
+        command: 'tenxbrain embed --stale',
         auto_fixable: true,
       });
     }
@@ -199,7 +199,7 @@ export async function scanFeatures(engine: BrainEngine): Promise<FeatureScanResu
         id: 'no-integrations', priority: 2,
         title: 'Set Up Integrations',
         pitch: `${unconfigured.length} integration recipes available but not configured: ${unconfigured.map(r => r.name).join(', ')}.`,
-        command: `gbrain integrations list`,
+        command: `tenxbrain integrations list`,
         auto_fixable: false,
       });
     }
@@ -214,7 +214,7 @@ export async function scanFeatures(engine: BrainEngine): Promise<FeatureScanResu
           id: 'no-sync', priority: 2,
           title: 'Configure Sync',
           pitch: `Brain not syncing from git. Changes in your repo don't reach your brain.`,
-          command: 'gbrain sources add <id> --path <path> && gbrain sync --source <id>',
+          command: 'tenxbrain sources add <id> --path <path> && tenxbrain sync --source <id>',
           auto_fixable: false,
         });
       }
@@ -229,7 +229,7 @@ export async function scanFeatures(engine: BrainEngine): Promise<FeatureScanResu
   };
 }
 
-/** The recommendations `gbrain features` would pitch to this user now; reads the offer state, never writes it. */
+/** The recommendations `tenxbrain features` would pitch to this user now; reads the offer state, never writes it. */
 export async function pitchableFeatures(engine: BrainEngine): Promise<FeatureRecommendation[]> {
   const scan = await scanFeatures(engine);
   const offers = loadOffers();
@@ -278,7 +278,7 @@ async function executeAutoFix(rec: FeatureRecommendation, engine: BrainEngine): 
 
 export async function runFeatures(engine: BrainEngine, args: string[]) {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('Usage: gbrain features [--json] [--auto-fix [--yes]]\n\nScan brain usage and recommend unused features.\n\n  --json       Output as JSON (for agents)\n  --auto-fix   Automatically fix all auto-fixable issues\n  --yes        Authorize the paid embedding auto-fix (non-interactive runs need it)');
+    console.log('Usage: tenxbrain features [--json] [--auto-fix [--yes]]\n\nScan brain usage and recommend unused features.\n\n  --json       Output as JSON (for agents)\n  --auto-fix   Automatically fix all auto-fixable issues\n  --yes        Authorize the paid embedding auto-fix (non-interactive runs need it)');
     return;
   }
 
@@ -307,7 +307,7 @@ export async function runFeatures(engine: BrainEngine, args: string[]) {
     const { isConsentRefusal, printConsentRefusal } = await import('../core/consent.ts');
     const { setCliExitVerdict } = await import('../core/cli-force-exit.ts');
     try {
-      await requireEmbedBackfillConsent(engine, { command: 'features', argv: ['gbrain', 'features', ...args.filter(a => a !== '--yes')], args, scope: {} });
+      await requireEmbedBackfillConsent(engine, { command: 'features', argv: ['tenxbrain', 'features', ...args.filter(a => a !== '--yes')], args, scope: {} });
     } catch (e) {
       if (!isConsentRefusal(e)) throw e;
       setCliExitVerdict(printConsentRefusal(e, { json: jsonMode }));
@@ -388,9 +388,9 @@ export function featuresAutoFixNotice(pitchable: readonly FeatureRecommendation[
     code: 'features_auto_fix', kind: 'coaching',
     why: `${fixable.length} recommendation(s) can be fixed automatically: ${fixable.map(r => r.title).join(', ')}.`,
     fix: {
-      argv: ['gbrain', 'features', '--auto-fix', ...(paid ? ['--yes'] : [])], consent: paid ? ['paid'] : [], actor: 'agent', requires_exclusive: false,
+      argv: ['tenxbrain', 'features', '--auto-fix', ...(paid ? ['--yes'] : [])], consent: paid ? ['paid'] : [], actor: 'agent', requires_exclusive: false,
       why: paid ? 'Runs the fixes; refreshing embeddings calls the configured embedding provider (a small paid cost).' : 'Runs the fixes (link and timeline extraction; no paid calls).',
-      ...(paid ? { user_message: 'gbrain can fill in missing embeddings for your notes; it costs a little in embedding API calls. OK to run it?' } : {}),
+      ...(paid ? { user_message: 'tenxbrain can fill in missing embeddings for your notes; it costs a little in embedding API calls. OK to run it?' } : {}),
     },
   };
 }
@@ -403,7 +403,7 @@ export async function featuresTeaserForDoctor(engine: BrainEngine): Promise<stri
     if (health.missing_embeddings > 0 && !await embeddingsDisabled(engine)) parts.push(`${health.missing_embeddings} missing embeddings`);
     if (health.dead_links > 0) parts.push(`${health.dead_links} dead links`);
     if (parts.length === 0) return null;
-    return `Tip: ${parts.join(', ')}. Run 'gbrain features' to fix.`;
+    return `Tip: ${parts.join(', ')}. Run 'tenxbrain features' to fix.`;
   } catch {
     return null;
   }

@@ -1,7 +1,7 @@
 /**
  * Skill drafts and activation. A draft lives under
- * GBRAIN_HOME/.gbrain/skill-drafts/<name>/ (0700), outside every folder a
- * harness loads, until gbrain skills activate puts it live. Activation stages
+ * TENX_HOME/.tenxbrain/skill-drafts/<name>/ (0700), outside every folder a
+ * harness loads, until tenxbrain skills activate puts it live. Activation stages
  * a dot folder inside the destination skills folder (same volume, so the
  * final step is a rename), refuses a destination whose live skill changed
  * since the check, and refuses a symlinked skill folder unless the caller asks
@@ -68,19 +68,19 @@ function nearestRealAncestor(p: string): string {
 export function assertWritableSkillsDir(skillsDir: string): string {
   if (!isAbsolute(skillsDir)) throw new TypeError('skillsDir must be an absolute path: ' + skillsDir);
   const managed = (p: string) => MANAGED_SEGMENTS.some(s => (p + sep).toLowerCase().includes(s));
-  if (managed(resolvePath(skillsDir)) || managed(nearestRealAncestor(skillsDir))) throw new SkillCheckError('skill_managed_readonly', resolvePath(skillsDir) + ' is managed by a plugin, marketplace or package; gbrain never writes there.', 'Save into your own skills folder instead (--skills-dir).');
+  if (managed(resolvePath(skillsDir)) || managed(nearestRealAncestor(skillsDir))) throw new SkillCheckError('skill_managed_readonly', resolvePath(skillsDir) + ' is managed by a plugin, marketplace or package; tenxbrain never writes there.', 'Save into your own skills folder instead (--skills-dir).');
   assertManagedFilesystemWrite(resolvePath(skillsDir));
   mkdirSync(skillsDir, { recursive: true });
   const real = realpathSync(skillsDir);
   assertManagedFilesystemWrite(real);
-  if (managed(real)) throw new SkillCheckError('skill_managed_readonly', real + ' is managed by a plugin, marketplace or package; gbrain never writes there.', 'Save into your own skills folder instead (--skills-dir).');
+  if (managed(real)) throw new SkillCheckError('skill_managed_readonly', real + ' is managed by a plugin, marketplace or package; tenxbrain never writes there.', 'Save into your own skills folder instead (--skills-dir).');
   try { accessSync(real, constants.W_OK); } catch { throw new SkillCheckError('skill_managed_readonly', real + ' is not writable by you.', 'Save into a skills folder you own (--skills-dir).'); }
   return real;
 }
 
 /** A new skill: reserve the folder with an exclusive mkdir, then rename the staging folder over that empty reservation (Windows renames only onto a free path, so there the reservation goes first); a folder another writer made or filled meanwhile is a conflict. */
 export function placeNewSkillFolder(staging: string, target: string): void {
-  const appeared = () => new SkillCheckError('skill_activate_conflict', target + ' appeared while the skill was being activated.', 'Look at what is in ' + target + ', then activate again under another name or with gbrain skills evolve.');
+  const appeared = () => new SkillCheckError('skill_activate_conflict', target + ' appeared while the skill was being activated.', 'Look at what is in ' + target + ', then activate again under another name or with tenxbrain skills evolve.');
   try { mkdirSync(target); } catch (e) { if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw appeared(); throw e; }
   try { if (process.platform === 'win32') rmdirSync(target); renameSync(staging, target); } catch (e) {
     try { rmdirSync(target); } catch { /* another writer's files stay */ }
@@ -134,7 +134,7 @@ function replaceInPlace(staging: string, target: string, files: string[], rnd: s
       for (let d = dirname(full); !lst(d); d = dirname(d)) missing.unshift(d);
       mkdirSync(dirname(full), { recursive: true });
       created.push(...missing);
-      const tmpFile = join(dirname(full), '.' + basename(full) + '.gbrain-tmp-' + rnd);
+      const tmpFile = join(dirname(full), '.' + basename(full) + '.tenxbrain-tmp-' + rnd);
       try {
         copyFileSync(join(staging, p), tmpFile);
         chmodSync(tmpFile, statSync(join(staging, p)).mode & 0o777);
@@ -157,7 +157,7 @@ function replaceInPlace(staging: string, target: string, files: string[], rnd: s
       writeFileSync(b.path, b.data, { mode: b.mode });
       chmodSync(b.path, b.mode);
     });
-    if (failed.length) throw new SkillCheckError('skill_activate_conflict', (e as Error).message + ' Putting the live files back also failed for: ' + failed.join(', ') + '.', 'Check ' + target + ' by hand; gbrain skills versions ' + basename(target) + ' lists the saved versions to restore from.');
+    if (failed.length) throw new SkillCheckError('skill_activate_conflict', (e as Error).message + ' Putting the live files back also failed for: ' + failed.join(', ') + '.', 'Check ' + target + ' by hand; tenxbrain skills versions ' + basename(target) + ' lists the saved versions to restore from.');
     throw e;
   }
 }
@@ -172,9 +172,9 @@ function replaceInPlace(staging: string, target: string, files: string[], rnd: s
  */
 export async function activateDraft(draftArg: string, opts: { skillsDir: string; harness?: CheckHarness | null; expectLive?: string | null; expectLiveFor?: (name: string) => string | null; writeThrough?: boolean; lock?: (name: string) => { release(): void }; onPlaced?: (r: ActivateResult) => void; env: NodeJS.ProcessEnv }): Promise<ActivateResult> {
   const draft = resolveDraft(draftArg, opts.env);
-  if (!existsSync(draft)) throw new SkillCheckError('skill_check_failed', 'No draft at ' + draft + '.', 'Create one with gbrain skills draft <name>, or pass the draft folder.');
+  if (!existsSync(draft)) throw new SkillCheckError('skill_check_failed', 'No draft at ' + draft + '.', 'Create one with tenxbrain skills draft <name>, or pass the draft folder.');
   const { result: receipt, contents: bytes } = await checkSkillBytes(draft, { harness: opts.harness ?? null, env: opts.env, extraDirs: [resolvePath(opts.skillsDir)] });
-  if (receipt.verdict === 'fail' || !receipt.name || !NAME_RE.test(receipt.name)) throw new SkillCheckError('skill_check_failed', 'The check failed: ' + [...receipt.lint.filter(l => l.level === 'error').map(l => l.code), ...(receipt.privacy.secrets.length ? ['secret_found'] : [])].join(', ') + '.', 'Fix the draft and run gbrain skills check ' + draft + ' --json.');
+  if (receipt.verdict === 'fail' || !receipt.name || !NAME_RE.test(receipt.name)) throw new SkillCheckError('skill_check_failed', 'The check failed: ' + [...receipt.lint.filter(l => l.level === 'error').map(l => l.code), ...(receipt.privacy.secrets.length ? ['secret_found'] : [])].join(', ') + '.', 'Fix the draft and run tenxbrain skills check ' + draft + ' --json.');
   const files = receipt.inventory.map(f => ({ path: f.path, data: bytes.get(f.path)!, mode: (statSync(join(draft, f.path)).mode & 0o755) | 0o600 }));
   const advisories = [
     ...receipt.overlap.filter(o => o.score >= 0.75 || o.stolen.length).map(o => 'overlaps ' + o.skill + ' (' + o.score + (o.stolen.length ? ', takes ' + o.stolen.length + ' of its phrases' : '') + ')'),
@@ -197,7 +197,7 @@ export interface StagedFile { path: string; data: Buffer; mode: number }
  * symlinked skill folder unless writeThrough, and a live folder holding a
  * symlink. Activate and undo both write through here, under opts.lock when given,
  * so the live hash check, the write and onPlaced (the caller's record of the
- * write) are one step for every gbrain. inventorySha is the staged files' content hash.
+ * write) are one step for every tenxbrain. inventorySha is the staged files' content hash.
  */
 export function placeSkill(name: string, skillsDir: string, files: readonly StagedFile[], inventorySha: string, opts: { expectLive?: string | null; writeThrough?: boolean; lock?: (name: string) => { release(): void }; onPlaced?: (r: PlaceResult) => void }): PlaceResult {
   const held = opts.lock?.(name);
@@ -219,22 +219,22 @@ function placeUnlocked(name: string, skillsDir: string, files: readonly StagedFi
   const exists = existsSync(dest) || (() => { try { lstatSync(dest); return true; } catch { return false; } })();
   if (exists) {
     if (lstatSync(dest).isSymbolicLink()) {
-      if (!opts.writeThrough) throw new SkillCheckError('skill_activate_conflict', dest + ' is a symlink (often a skill another tool installed); gbrain does not replace it by default.', 'Save the draft under another name (change name: in its SKILL.md).');
+      if (!opts.writeThrough) throw new SkillCheckError('skill_activate_conflict', dest + ' is a symlink (often a skill another tool installed); tenxbrain does not replace it by default.', 'Save the draft under another name (change name: in its SKILL.md).');
       linked = true; target = realpathSync(dest); assertWritableSkillsDir(dirname(target));
     }
     if (!statSync(target).isDirectory()) throw new SkillCheckError('skill_activate_conflict', dest + ' exists and is not a skill folder.', 'Move it aside, then activate again.');
     const liveInv = skillInventory(target, { live: true });
     if (liveInv.lint.some(l => l.code === 'skill_file_symlink')) throw new SkillCheckError('skill_activate_conflict', 'The live ' + name + ' at ' + dest + ' holds a symlink, so replacing its files could write outside the folder.', 'Replace the symlink in ' + dest + ' with a real folder or file, then activate again.');
     const liveHash = versionHash(withModes(target, liveInv.files));
-    if (opts.expectLive === undefined || opts.expectLive === null) throw new SkillCheckError('skill_activate_conflict', 'A skill named ' + name + ' is already live at ' + dest + '.', 'To change it, start from the live copy: gbrain skills evolve ' + name + '; or save the draft under another name (change name: in its SKILL.md).');
-    if (opts.expectLive !== liveHash) throw new SkillCheckError('skill_activate_conflict', 'The live ' + name + ' changed after the draft was made (someone edited ' + dest + ').', 'Re-draft from the current live copy (gbrain skills evolve ' + name + '), then activate again.');
+    if (opts.expectLive === undefined || opts.expectLive === null) throw new SkillCheckError('skill_activate_conflict', 'A skill named ' + name + ' is already live at ' + dest + '.', 'To change it, start from the live copy: tenxbrain skills evolve ' + name + '; or save the draft under another name (change name: in its SKILL.md).');
+    if (opts.expectLive !== liveHash) throw new SkillCheckError('skill_activate_conflict', 'The live ' + name + ' changed after the draft was made (someone edited ' + dest + ').', 'Re-draft from the current live copy (tenxbrain skills evolve ' + name + '), then activate again.');
     prev = liveInv.files.find(f => f.path === 'SKILL.md')?.sha256 ?? null;
   } else if (opts.expectLive) {
     throw new SkillCheckError('skill_activate_conflict', 'The live ' + name + ' is gone from ' + dest + '.', 'Activate it as a new skill (no expected live copy).');
   }
   const parent = dirname(target);
   const rnd = randomBytes(4).toString('hex');
-  const staging = join(parent, '.' + name + '.gbrain-staging-' + rnd);
+  const staging = join(parent, '.' + name + '.tenxbrain-staging-' + rnd);
   mkdirSync(staging, { mode: 0o755 });
   try {
     for (const f of files) {

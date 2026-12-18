@@ -11,7 +11,7 @@
  * leave an intent line with no committed line.
  *
  * A restore (PGLite: `restorePgliteBackup`; Postgres: `replayPurgesFromDatabase`,
- * the `gbrain beliefs replay-purges` step) replays every committed purge newer
+ * the `tenxbrain beliefs replay-purges` step) replays every committed purge newer
  * than the archive for a matching source incarnation: tombstones, the restored
  * rows' removal, the standard ledger redaction, and one `fact.purged` or
  * `page.purged` with cause `restore_replay` naming the original request. Each
@@ -174,12 +174,12 @@ async function replayRun(tx: BrainEngine, intents: readonly PurgeMirrorIntent[],
 function replayIncomplete(intent: PurgeMirrorIntent) {
   return opError('purge_replay_incomplete', `The restore stopped: the replay of purge request ${intent.request_id} (source ${intent.source_id}) could not sweep every request that carries the purged page, so that purge was not replayed and nothing was restored.`,
     'A replay sweeps what the live purge swept, the request journal included; a partial sweep would leave purged text in the restored brain while reporting it replayed.',
-    { fix: readFix('Lists the restored brain\'s replay findings, read-only.', { argv: ['gbrain', 'doctor', '--json'] }) });
+    { fix: readFix('Lists the restored brain\'s replay findings, read-only.', { argv: ['tenxbrain', 'doctor', '--json'] }) });
 }
 
 async function replayOne(tx: BrainEngine, intent: PurgeMirrorIntent, ledger: boolean, run: ReplayRun): Promise<ReplayOutcome> {
   const src = intent.source_id, actor = 'restore_replay', publicationId = randomUUID();
-  await tx.executeRaw("SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify([src])]);
+  await tx.executeRaw("SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify([src])]);
   if (ledger) await bumpPurgeEpoch(tx, src);
   for (const f of intent.facts) {
     await tx.executeRaw(`INSERT INTO fact_purges(source_id,visibility,subject,fact_hash,request_id,actor,reason) VALUES ($1,$2,$3,$4,$5::uuid,$6,'restore replay')
@@ -238,9 +238,9 @@ async function replayOne(tx: BrainEngine, intent: PurgeMirrorIntent, ledger: boo
   } else {
     const scope = intent.facts[0] ?? { fact_hash: '', visibility: 'world', subject: '*' };
     const rows = await tx.executeRaw<{ id: number; fact: string; slug: string | null }>(`SELECT id, fact, source_markdown_slug AS slug FROM facts WHERE source_id = $1
-      AND gbrain_fact_fingerprint(fact) = $2 AND visibility = $3 AND ($4 = '*' OR entity_slug = $4) AND NOT ${outcomeMarkerSql('facts')}`, [src, scope.fact_hash, scope.visibility, scope.subject]);
+      AND tenxbrain_fact_fingerprint(fact) = $2 AND visibility = $3 AND ($4 = '*' OR entity_slug = $4) AND NOT ${outcomeMarkerSql('facts')}`, [src, scope.fact_hash, scope.visibility, scope.subject]);
     const takes = await tx.executeRaw<{ id: number; claim: string; page_id: number }>(`SELECT k.id, k.claim, k.page_id FROM takes k JOIN pages p ON p.id = k.page_id
-      WHERE p.source_id = $1 AND gbrain_fact_fingerprint(k.claim) = $2 AND ($3 = '*' OR p.slug = $3)`, [src, scope.fact_hash, scope.subject]);
+      WHERE p.source_id = $1 AND tenxbrain_fact_fingerprint(k.claim) = $2 AND ($3 = '*' OR p.slug = $3)`, [src, scope.fact_hash, scope.subject]);
     claims = [...new Set([...rows.map(r => r.fact), ...takes.map(t => t.claim)])];
     inputs = [...rows.map(r => ({ table: 'facts', id: Number(r.id) })), ...takes.map(t => ({ table: 'takes', id: Number(t.id) }))];
     if (claims.length) removeRows = async () => {
@@ -435,7 +435,7 @@ export async function purgeLinesFromDatabase(preRestore: Pick<BrainEngine, 'exec
          AND op.source_id = f.source_id
          AND op.slug = f.source_markdown_slug
          WHERE f.source_id = fp.source_id
-           AND gbrain_fact_fingerprint(f.fact) = fp.fact_hash
+           AND tenxbrain_fact_fingerprint(f.fact) = fp.fact_hash
            AND f.expired_at IS NULL
            AND NOT ${outcomeMarkerSql('f')}
            AND (f.source_markdown_slug IS NULL OR (
@@ -478,7 +478,7 @@ export async function purgeLinesFromDatabase(preRestore: Pick<BrainEngine, 'exec
 }
 
 /**
- * Postgres restores happen outside gbrain: `gbrain beliefs replay-purges` replays `lines` (a purge mirror or a pre-restore
+ * Postgres restores happen outside tenxbrain: `tenxbrain beliefs replay-purges` replays `lines` (a purge mirror or a pre-restore
  * database's tombstones) into the restored database, every purge the restored database does not already hold, whatever its
  * time; `archivedAt` is the archive time `coverage.restored` names. Without `apply` the same replay runs in a transaction
  * that rolls back, so the preview is exactly what `--apply` writes.

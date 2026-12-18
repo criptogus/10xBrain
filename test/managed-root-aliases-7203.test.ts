@@ -17,20 +17,20 @@ import { managedBrain } from './helpers/managed-brain.ts';
 import { requirePostgresTestDatabase, testBackends } from './helpers/test-backends.ts';
 
 const caseInsensitive = (() => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-case-probe-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-case-probe-'));
   try { mkdirSync(join(dir, 'probe')); return existsSync(join(dir, 'PROBE')); } finally { rmSync(dir, { recursive: true, force: true }); }
 })();
 
 async function setSourcePath(engine: BrainEngine, kind: 'same' | 'other', path: string): Promise<void> {
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
     if (kind === 'same') await tx.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [path]);
     else await tx.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['alias-source', path]);
   });
 }
 
 function registry(home: string) {
-  const dir = join(home, '.gbrain', 'persistence', 'managed-roots');
+  const dir = join(home, '.tenxbrain', 'persistence', 'managed-roots');
   return readdirSync(dir).filter(file => file.endsWith('.json')).map(file => {
     const stat = statSync(join(dir, file), { bigint: true });
     return { file, stamp: `${stat.ino}:${stat.mtimeNs}:${stat.ctimeNs}`, record: JSON.parse(readFileSync(join(dir, file), 'utf8')) };
@@ -92,7 +92,7 @@ for (const backend of testBackends()) {
 }
 
 test('canonicalManagedRoots is independent of input order and spelling', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-canonical-roots-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-canonical-roots-'));
   try {
     const real = join(home, 'real'); mkdirSync(real);
     const alias = join(home, 'alias'); symlinkSync(real, alias);

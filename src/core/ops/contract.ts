@@ -8,7 +8,7 @@
 
 import type { WriteInference } from './write-inference.ts';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { MEMORY_VERBS_VERSION } from '../verbs.ts';
 import { publicWriteReceipt, type WriteErrorCode, type WriteReceipt } from '../persistence/types.ts';
 // Type-only: this module sits in the PGLite snapshot-schema import closure
@@ -33,8 +33,8 @@ export function __registerOperationErrorRenderer(r: OperationErrorWireRenderer):
 /**
  * v0.31 (eD6 / eE7): ErrorCode is now an OPEN union via the
  * `(string & {})` autocomplete-friendly hack. Downstream consumers (e.g.
- * gbrain-evals) get autocomplete on the named codes AND remain TS-forward-
- * compatible when gbrain adds new codes in future releases. This shape is
+ * tenxbrain-evals) get autocomplete on the named codes AND remain TS-forward-
+ * compatible when tenxbrain adds new codes in future releases. This shape is
  * the standard Anthropic-API/OpenAI-API pattern.
  *
  * v0.31 added: 'rate_limited', 'extraction_failed', 'fact_not_found'.
@@ -234,7 +234,7 @@ export async function withRelationGuard<T>(fn: () => Promise<T>, what: string): 
       throw opError(
         'unavailable',
         `${what} is unavailable on this brain: a required table is missing.`,
-        'The brain is missing a table this gbrain expects (usually pending schema migrations). Doctor on the brain host reports what is missing and the command that repairs it.',
+        'The brain is missing a table this tenxbrain expects (usually pending schema migrations). Doctor on the brain host reports what is missing and the command that repairs it.',
         { reason: 'schema_missing' },
       );
     }
@@ -310,7 +310,7 @@ export interface AuthInfo {
   /** GBRA-218: the stored `may_act_for` audience list (shared agents, PR B); stored and reported only. */
   mayActFor?: string[] | null;
   /**
-   * GST-363: the brain operator let this credential read unscoped on purpose (`reads_unscoped` is set, gbrain auth
+   * GST-363: the brain operator let this credential read unscoped on purpose (`reads_unscoped` is set, tenxbrain auth
    * rescope --reads-unscoped --yes). Undefined when no verifier read it; access/requester-scope.ts then looks it up.
    */
   readsUnscoped?: boolean;
@@ -365,7 +365,7 @@ export interface AuthInfo {
    * NULL → 'default' for pre-existing rows so this field is populated
    * on the upgrade path; brand-new public-client registrations may
    * still leave it null until an operator explicitly scopes via
-   * `gbrain auth scope-client`.
+   * `tenxbrain auth scope-client`.
    */
   sourceId?: string;
   /**
@@ -444,8 +444,8 @@ export interface AuthInfo {
   surface?: string;
   /**
    * #5575 (CEO-18): the token's read floor (`oauth_clients.min_trust` /
-   * `access_tokens.min_trust`), set only by the local CLI (`gbrain auth create
-   * --min-trust`, `gbrain auth set-min-trust`). Every read op applies
+   * `access_tokens.min_trust`), set only by the local CLI (`tenxbrain auth create
+   * --min-trust`, `tenxbrain auth set-min-trust`). Every read op applies
    * max(this floor, the caller's `min_trust` param), so a client can raise it
    * but never lower it. Undefined = no floor (or a brain before the column).
    */
@@ -490,22 +490,22 @@ export interface AuthInfo {
 
 /**
  * Transport a verified caller authenticated through. The verifier-set
- * `principal` is authoritative; the `gbrain_cl_` client-id prefix is only a
+ * `principal` is authoritative; the `tenxbrain_cl_` client-id prefix is only a
  * fallback for AuthInfo built without one.
  */
 export function authTransport(auth: AuthInfo): 'oauth' | 'legacy' {
   if (auth.principal) return auth.principal.kind === 'oauth_client' ? 'oauth' : 'legacy';
-  return auth.clientId.startsWith('gbrain_cl_') ? 'oauth' : 'legacy';
+  return auth.clientId.startsWith('tenxbrain_cl_') ? 'oauth' : 'legacy';
 }
 
 export interface OperationContext {
   engine: BrainEngine;
-  config: GBrainConfig;
+  config: TenxBrainConfig;
   logger: Logger;
   dryRun: boolean;
   /**
    * OAuth auth info (v0.8+). Present when the caller authenticated via OAuth 2.1
-   * through `gbrain serve --http`, or a remote-owned delegated worker tool.
+   * through `tenxbrain serve --http`, or a remote-owned delegated worker tool.
    * Worker auth carries the current read grant; explicit tool bindings grant
    * delegated operations independently of the parent's direct read/write scopes.
    */
@@ -529,7 +529,7 @@ export interface OperationContext {
    * transports). Unset is `background`; it is never derived from `remote` (persistence/admission-origin.ts).
    */
   admissionOrigin?: import('../persistence/admission-origin.ts').AdmissionOrigin;
-  /** The caller's self-declared agent label, read by an HTTP transport from X-Gbrain-Agent-Label (persistence/attribution.ts). Unverified text, never authority. */
+  /** The caller's self-declared agent label, read by an HTTP transport from X-tenxbrain-Agent-Label (persistence/attribution.ts). Unverified text, never authority. */
   agentLabel?: string;
   /**
    * Transport marker for auth-less remote surfaces (#1061). The stdio MCP
@@ -545,7 +545,7 @@ export interface OperationContext {
   transport?: 'stdio' | 'http';
   /**
    * Largest request frame this connection reads, in bytes, set by the transport that built the context (legacy HTTP:
-   * GBRAIN_HTTP_MAX_BODY_BYTES; OAuth /mcp: the SDK's 4 MiB; stdio: its message buffer). Sizes upload parts
+   * TENX_HTTP_MAX_BODY_BYTES; OAuth /mcp: the SDK's 4 MiB; stdio: its message buffer). Sizes upload parts
    * (persistence/page-upload.ts partMaxFrameBytes); never a trust input.
    */
   inboundFrameBytes?: number;
@@ -560,7 +560,7 @@ export interface OperationContext {
   emitResponseMeta?: (key: string, value: unknown) => void;
   /**
    * Agent contract v1 (A6): model-visible advice. MCP dispatch renders each
-   * notice as a prefixed extra text block plus `_meta.gbrain_notices` on
+   * notice as a prefixed extra text block plus `_meta.tenxbrain_notices` on
    * success, and into the error envelope's `notices` key on failure. Unset
    * on callers that have no notice channel; producers call it optionally.
    */
@@ -594,13 +594,13 @@ export interface OperationContext {
   /** The stdio session's surface (stdio MCP only): `request_tools` widens it for this session, `whoami` reports it. */
   stdioSurface?: StdioSurfaceState;
   /**
-   * GST-363: the member this stdio server was started with (`gbrain serve --stdio-member <id>`, written into one
+   * GST-363: the member this stdio server was started with (`tenxbrain serve --stdio-member <id>`, written into one
    * harness's own MCP entry). Set only by the stdio server from its process argv, never from a request; it wins over
    * config mcp.stdio_member, and a named member that is not enabled reads as nobody.
    */
   stdioMember?: string;
   /**
-   * GBRA-504: the guest attribution channels a remote call carried (the X-Gbrain-Guest header, request-level
+   * GBRA-504: the guest attribution channels a remote call carried (the X-tenxbrain-Guest header, request-level
    * _meta.guest), set by dispatch from the transport; never from tool arguments. Read only for a write to a guest
    * source (guests/admission.ts), and stored nowhere for any other write.
    */
@@ -647,7 +647,7 @@ export interface OperationContext {
    */
   allowedSlugPrefixes?: string[];
   /**
-   * #5994: the stored authority of a failed write that `gbrain repair
+   * #5994: the stored authority of a failed write that `tenxbrain repair
    * failed-writes` replays. Set only by that trusted local repair lane; no
    * transport, dispatcher or job hydrates it. Admission reuses it as the
    * write's authority ceiling (principal, delegation, source incarnation,
@@ -687,7 +687,7 @@ export interface OperationContext {
   writeWaitMs?: number;
   /**
    * Row shape for `search`/`query` results in content[0]. Set by the MCP
-   * transports: 'full' for gbrain's own thin client (X-Gbrain-Client header)
+   * transports: 'full' for tenxbrain's own thin client (X-tenxbrain-Client header)
    * and for hosts with `mcp.result_rows: full`, otherwise 'lean'. Unset means
    * 'lean' for remote callers; trusted local callers (`remote === false`)
    * always get full rows. A per-call `fields: "full"` overrides 'lean'.
@@ -695,13 +695,13 @@ export interface OperationContext {
    */
   resultRows?: 'lean' | 'full';
   /**
-   * Large pages (Wave A): the caller identified itself as gbrain's thin client
-   * (X-Gbrain-Client header). A thin client that names no `body` mode on
+   * Large pages (Wave A): the caller identified itself as tenxbrain's thin client
+   * (X-tenxbrain-Client header). A thin client that names no `body` mode on
    * get_page renders compiled_truth as the whole page, so the read is full
    * or refused, never a window. Shape only, never authority.
    */
   thinClient?: boolean;
-  /** GST-4958: pre-PR gbrain-stdio-bridge without +compact-catalog (X-Gbrain-Client). Shape only, never authority. */
+  /** GST-4958: pre-PR tenxbrain-stdio-bridge without +compact-catalog (X-tenxbrain-Client). Shape only, never authority. */
   legacyBridgeCatalog?: boolean;
   /**
    * Opt-in full metadata and verbose card/delivery fields (`include_meta: true`
@@ -749,9 +749,9 @@ export interface OperationContext {
    */
   takesHoldersAllowList?: string[];
   /**
-   * Connected-gbrains brain id (v0.19+ / v0.26 mounts). Identifies which brain
+   * Connected-tenxbrains brain id (v0.19+ / v0.26 mounts). Identifies which brain
    * this op is targeting. 'host' for the default brain configured in
-   * ~/.gbrain/config.json; otherwise a mount id registered in ~/.gbrain/mounts.json.
+   * ~/.tenxbrain/config.json; otherwise a mount id registered in ~/.tenxbrain/mounts.json.
    *
    * `ctx.engine` is the resolved BrainEngine for this id (populated by
    * BrainRegistry at dispatch time). `brainId` exists alongside for:
@@ -771,7 +771,7 @@ export interface OperationContext {
    * `sources.id` is TEXT (not INTEGER) — keep this as a string.
    *
    * Resolved once in the dispatcher from CLI flag (--source) / env
-   * (GBRAIN_SOURCE) / `.gbrain-source` dotfile / per-token sources scope
+   * (TENX_SOURCE) / `.tenxbrain-source` dotfile / per-token sources scope
    * (HTTP). Defaults to 'default' when nothing else applies.
    *
    * Every facts read/write filter starts with `WHERE source_id = $X`
@@ -800,8 +800,8 @@ export interface OperationContext {
    * params — and only when the caller carries no explicit source scope:
    *   - local CLI (src/cli.ts makeContext) when the source resolved via a
    *     non-explicit tier (local_path / brain_default / sole_non_default /
-   *     seed_default — NOT --source, NOT GBRAIN_SOURCE, NOT a dotfile);
-   *   - stdio MCP (src/mcp/server.ts) when GBRAIN_SOURCE is unset;
+   *     seed_default — NOT --source, NOT TENX_SOURCE, NOT a dotfile);
+   *   - stdio MCP (src/mcp/server.ts) when TENX_SOURCE is unset;
    *   - HTTP MCP (src/mcp/http-transport.ts) for legacy bearer tokens with
    *     NO operator-set `permissions.source_id` grant (the historical
    *     'default' floor). Tokens WITH an explicit grant never widen.
@@ -832,7 +832,7 @@ export interface OperationContext {
   localSourceFromCheckout?: boolean;
   /**
    * #5081 — explicit-read admission for a stdio connection bound by an
-   * explicit tier (`GBRAIN_SOURCE` or a `.gbrain-source` pin). Set ONLY by
+   * explicit tier (`TENX_SOURCE` or a `.tenxbrain-source` pin). Set ONLY by
    * the stdio transport (src/mcp/server.ts), never from caller params and
    * never for an HTTP token. Unlike `localFederatedSourceIds` it never widens
    * an unqualified read; `federatedSearchScope` only uses it to admit an
@@ -850,7 +850,7 @@ export interface OperationContext {
  */
 export interface ExplicitReadBinding {
   sourceId: string;
-  via: 'GBRAIN_SOURCE' | '.gbrain-source';
+  via: 'TENX_SOURCE' | '.tenxbrain-source';
   sourceIds: string[];
   optedOut: string[];
 }
@@ -858,7 +858,7 @@ export interface ExplicitReadBinding {
 /**
  * How an op's response is treated before it reaches any caller. `operations.ts`
  * wraps the handler of every `'retrieval'` op once at registration, so the CLI,
- * both MCP transports, subagent tools and `gbrain call` all get the same pass:
+ * both MCP transports, subagent tools and `tenxbrain call` all get the same pass:
  * `redactRetrievalOutput` (canonical scanner, assignment rule on, uncapped)
  * over the whole response, early returns included.
  * - `{ retrieval: { localVerbatim } }`: same pass, but the named top-level keys
@@ -951,7 +951,7 @@ export interface Operation {
   publishGateKey?: 'mcp.publish_skills' | 'mcp.publish_advisor' | 'mcp.publish_memory_settings' | 'mcp.publish_wakeshift';
   /**
    * MEMORY_VERBS v1: marks the seven frozen protocol verbs (recall, remember,
-   * entity, synthesize, forget, context_pack, delta). `gbrain serve --surface
+   * entity, synthesize, forget, context_pack, delta). `tenxbrain serve --surface
    * verbs` exposes EXACTLY the ops with `verb: true`; 'starter' (the ~20-op
    * daily-driver tier) sits between verbs and `full` (default), which exposes
    * everything.
@@ -1003,7 +1003,7 @@ export interface Operation {
 /**
  * Everything about an operation except its handler: the data tools/list,
  * surface filtering, publish gates and CLI arg parsing read. Checked in as
- * src/core/operation-manifest.generated.ts so `gbrain serve` and the CLI
+ * src/core/operation-manifest.generated.ts so `tenxbrain serve` and the CLI
  * dispatcher can answer without loading every handler module.
  */
 export type OperationMeta = Omit<Operation, 'handler'>;

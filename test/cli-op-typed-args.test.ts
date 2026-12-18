@@ -46,7 +46,7 @@ describe('D4: typed op flag values', () => {
     expect(parseOpArgs(op('search'), ['x', '--limit', '5', '--salience', 'on'])).toEqual({ query: 'x', limit: 5, salience: 'on' });
   });
   test('end to end: exit 2 with an invalid_params envelope, before any brain is opened', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-typed-args-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-typed-args-'));
     const r = await runCli(['search', 'needle', '--limit', 'abc', '--json'], { home, cwd: home });
     expect(r.exitCode).toBe(2);
     expect(JSON.parse(r.stdout)).toMatchObject({ code: 'invalid_params', contract_version: 1 });

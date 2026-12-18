@@ -2,7 +2,7 @@
  * Encrypted backups of the secret store (GST-2988 PR 3).
  *
  * The store lives in the brain's database, so every database backup already carries it. When the owner configured a
- * `storage` backend for files (Supabase, S3 or local, src/core/storage.ts), `gbrain secrets backup` and the maintenance
+ * `storage` backend for files (Supabase, S3 or local, src/core/storage.ts), `tenxbrain secrets backup` and the maintenance
  * pass after new entries also upload one encrypted export there: every entry row (already sealed, never a value) and
  * its occurrence metadata, as one JSON document sealed again with AES-256-GCM under the current store key, so no slug,
  * path or rule reaches the bucket in clear. The key never goes there: a backup restores only on a host whose keyring
@@ -15,14 +15,14 @@ import { chmodSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
 import { atomicWriteFileSync } from '../atomic-write.ts';
-import { gbrainPath, loadConfig } from '../config.ts';
+import { tenxbrainPath, loadConfig } from '../config.ts';
 import { opError } from '../ops/contract.ts';
 import type { StorageBackend, StorageConfig } from '../storage.ts';
 import { currentKey, keyById, storeHost } from './keyring.ts';
 import { insertBackupRows, openEntry, storeSnapshot, type BackupEntryRow, type BackupOccurrenceRow } from './store.ts';
 
-export const BACKUP_OBJECT_PREFIX = 'gbrain-secret-store/';
-const KIND = 'gbrain-secret-store-backup';
+export const BACKUP_OBJECT_PREFIX = 'tenxbrain-secret-store/';
+const KIND = 'tenxbrain-secret-store-backup';
 
 interface BackupDocument { kind: typeof KIND; version: 1; key_id: string; created_at: string; host: string; nonce: string; tag: string; ciphertext: string }
 interface BackupBody { entries: BackupEntryRow[]; occurrences: BackupOccurrenceRow[] }
@@ -32,7 +32,7 @@ export interface BackupStatus {
   last_failure: { at: string; message: string } | null;
 }
 
-export const backupStatusFile = () => gbrainPath('secret-store', 'backup-status.json');
+export const backupStatusFile = () => tenxbrainPath('secret-store', 'backup-status.json');
 
 export function readBackupStatus(): BackupStatus {
   try {
@@ -92,7 +92,7 @@ export async function backupStore(engine: BrainEngine, storage: StorageBackend, 
   const key = currentKey({ create: false });
   if (!key) {
     throw opError('secret_store_key_missing', 'This host has no secret store key, so nothing was backed up (a backup is sealed under an existing key and never makes one).',
-      'Import the key the store uses with gbrain secrets key import <file> --passphrase-stdin, or set GBRAIN_SECRET_STORE_KEY, then run the backup again.');
+      'Import the key the store uses with tenxbrain secrets key import <file> --passphrase-stdin, or set TENX_SECRET_STORE_KEY, then run the backup again.');
   }
   try {
     const body: BackupBody = await storeSnapshot(engine);
@@ -150,18 +150,18 @@ export const SKIPPED_NO_PAGE_NEXT = 'Sync the pages, then run the same restore a
  */
 export async function restoreBackup(engine: BrainEngine, storage: StorageBackend, object: string): Promise<RestoreResult> {
   if (!object.startsWith(BACKUP_OBJECT_PREFIX) || object.includes('..')) {
-    throw opError('invalid_params', `${JSON.stringify(object)} is not a secret store backup object; nothing was restored.`, `Pass an object name under ${BACKUP_OBJECT_PREFIX} that gbrain secrets backup printed.`);
+    throw opError('invalid_params', `${JSON.stringify(object)} is not a secret store backup object; nothing was restored.`, `Pass an object name under ${BACKUP_OBJECT_PREFIX} that tenxbrain secrets backup printed.`);
   }
   let doc: BackupDocument;
   try { doc = JSON.parse((await storage.download(object)).toString('utf8')) as BackupDocument; } catch (error) {
     throw opError('not_found', `Backup ${object} could not be read from the storage backend (${error instanceof Error ? error.message.slice(0, 200) : 'unreadable'}); nothing was restored.`,
-      'Check the object name and the storage backend in the gbrain config, then run the restore again.');
+      'Check the object name and the storage backend in the tenxbrain config, then run the restore again.');
   }
-  if (doc?.kind !== KIND || doc.version !== 1) throw opError('invalid_params', `${object} is not a gbrain secret store backup; nothing was restored.`, 'Pass an object gbrain secrets backup wrote.');
+  if (doc?.kind !== KIND || doc.version !== 1) throw opError('invalid_params', `${object} is not a tenxbrain secret store backup; nothing was restored.`, 'Pass an object tenxbrain secrets backup wrote.');
   const key = keyById(doc.key_id);
   if (!key) {
     throw opError('secret_store_key_missing', `Backup ${object} is sealed with key ${doc.key_id}, which is not on this host; nothing was restored.`,
-      'Import that key first with gbrain secrets key import <file> --passphrase-stdin, then run the restore again.');
+      'Import that key first with tenxbrain secrets key import <file> --passphrase-stdin, then run the restore again.');
   }
   let body: BackupBody;
   try {

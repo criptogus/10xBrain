@@ -185,7 +185,7 @@ src/commands/extract.ts	execute_raw	3
 src/commands/files.ts	execute_raw	4
 src/commands/files.ts	sql_template	6
 src/commands/frontmatter-install-hook.ts	execute_raw	3
-src/commands/git.ts	execute_raw	1	GST-2988 PR 2 gbrain git redact-unpushed: reads sources.local_path for --source; branched before the #9641 ratchet; no typed engine method for a source's local path exists yet
+src/commands/git.ts	execute_raw	1	GST-2988 PR 2 tenxbrain git redact-unpushed: reads sources.local_path for --source; branched before the #9641 ratchet; no typed engine method for a source's local path exists yet
 src/commands/google-attachments.ts	execute_raw	3
 src/commands/google-setup-tail.ts	execute_raw	1
 src/commands/google.ts	execute_raw	1
@@ -217,7 +217,7 @@ src/commands/migrations/v0_32_2.ts	execute_raw	3
 src/commands/onboard.ts	execute_raw	1
 src/commands/orphans.ts	execute_raw	2
 src/commands/pages-status.ts	execute_raw	2
-src/commands/policy.ts	execute_raw	1	GST-3824 L1: gbrain policy status reads the last policy_check/agent_policy fetch per client from mcp_request_log
+src/commands/policy.ts	execute_raw	1	GST-3824 L1: tenxbrain policy status reads the last policy_check/agent_policy fetch per client from mcp_request_log
 src/commands/quarantine.ts	execute_raw	1
 src/commands/reconcile-links.ts	execute_raw	1
 src/commands/reindex-code.ts	execute_raw	2
@@ -648,7 +648,7 @@ src/core/minions/job-list-page.ts	execute_raw	1
 src/core/minions/lease-pressure-audit.ts	execute_raw	3
 src/core/minions/legacy-cancel.ts	execute_raw	4
 src/core/minions/legacy-selection.ts	execute_raw	2
-src/core/minions/no-worker.ts	execute_raw	1	minion_jobs reads stay raw until the minions area moves behind engine methods; the facts_drain no-worker warning (overtonxyz/gbrain#2772)
+src/core/minions/no-worker.ts	execute_raw	1	minion_jobs reads stay raw until the minions area moves behind engine methods; the facts_drain no-worker warning (overtonxyz/tenxbrain#2772)
 src/core/minions/queue-families.ts	execute_raw	1
 src/core/minions/queue.ts	execute_raw	74
 src/core/minions/rate-leases.ts	execute_raw	6
@@ -700,7 +700,7 @@ src/core/ops/persistence.ts	execute_raw	4
 src/core/ops/put-page-revision-source.ts	execute_raw	1
 src/core/ops/qm-memory.ts	execute_raw	2
 src/core/ops/request-tools.ts	execute_raw	2
-src/core/ops/scoped-raw-read.ts	execute_raw	3	GST-4938: RLS-scoped read-only raw query helper (current_setting + set_config app.scopes when GBRAIN_RLS_SCOPE_BINDING is on, plus the query) shared by ops-layer privacy/soft-delete filters in admin.ts, chronicle.ts, and links.ts without altering BrainEngine or Rust store parity
+src/core/ops/scoped-raw-read.ts	execute_raw	3	GST-4938: RLS-scoped read-only raw query helper (current_setting + set_config app.scopes when TENX_RLS_SCOPE_BINDING is on, plus the query) shared by ops-layer privacy/soft-delete filters in admin.ts, chronicle.ts, and links.ts without altering BrainEngine or Rust store parity
 src/core/ops/search-type-filter.ts	execute_raw	1
 src/core/ops/skills-catalog.ts	execute_raw	2
 src/core/ops/storage-manifest.ts	execute_raw	2
@@ -987,7 +987,7 @@ src/core/persistence/transient-retry.ts	execute_raw	1
 src/core/persistence/twin-merge.ts	execute_raw	16
 src/core/persistence/unbound-source.ts	execute_raw	3
 src/core/persistence/uncommitted-precheck.ts	execute_raw	1	GST-5715: consumer fallback probe marks uncommitted_probe_attempted inside release transaction (guarded by !lacksRawSql)
-src/core/persistence/unimported-file.ts	execute_raw	2	GST-5715: gbrainWroteHeldBytes checks committed receipt outcomes for prior gbrain-written file hashes (guarded by !lacksRawSql)
+src/core/persistence/unimported-file.ts	execute_raw	2	GST-5715: tenxbrainWroteHeldBytes checks committed receipt outcomes for prior tenxbrain-written file hashes (guarded by !lacksRawSql)
 src/core/persistence/unindexed-files.ts	execute_raw	8
 src/core/persistence/upload-streamed.ts	execute_raw	1
 src/core/persistence/valid-time-advisory.ts	execute_raw	1
@@ -1146,7 +1146,7 @@ src/core/search/transcript-quote.ts	execute_raw	1
 src/core/search/two-pass.ts	execute_raw	5
 src/core/secret-store/restore.ts	execute_raw	3	secret restore reads the page revision and live knowledge_revision and flips secret_store.status; no typed engine method for the secret store exists yet
 src/core/secret-store/spool.ts	execute_raw	1	GST-2988 PR 2 spool: reads every allowed (restored) key_id and value_mac from secret_store to rebuild allowed.json; branched before the #9641 ratchet; no typed engine method for the secret store exists yet
-src/core/secret-store/store.ts	execute_raw	23	secret_store and secret_store_occurrence inserts and reads (dedupe by value_mac, entry, occurrences, list, key summary); GST-2988 PR 2 adds +5: drain inserts a spooled original by id (exists check, value_mac lookup, insert), the per-rule counts for secrets list, and the allowed value_macs one source restored; branched before the #9641 ratchet; no typed engine method for the secret store exists yet; GST-2988 PR 3 adds +3: backup export reads every entry and occurrence row in one statement (one snapshot) and restore inserts them in one transaction; GST-3074 adds +5: restore reads whether an entry it did not insert is the same one, so it adds that entry's missing occurrences; the purge cascade deletes a purged page's occurrences, locks the entries they pointed at, and deletes those nothing else references; doctor counts unreferenced originals; GST-3178 adds +2: restore reads which backed-up slugs name a page holding the marker, and takes back out an entry it wrote whose every place failed to land because its page was purged while the restore ran; all move behind typed engine methods with the rest after gbrain#9694
+src/core/secret-store/store.ts	execute_raw	23	secret_store and secret_store_occurrence inserts and reads (dedupe by value_mac, entry, occurrences, list, key summary); GST-2988 PR 2 adds +5: drain inserts a spooled original by id (exists check, value_mac lookup, insert), the per-rule counts for secrets list, and the allowed value_macs one source restored; branched before the #9641 ratchet; no typed engine method for the secret store exists yet; GST-2988 PR 3 adds +3: backup export reads every entry and occurrence row in one statement (one snapshot) and restore inserts them in one transaction; GST-3074 adds +5: restore reads whether an entry it did not insert is the same one, so it adds that entry's missing occurrences; the purge cascade deletes a purged page's occurrences, locks the entries they pointed at, and deletes those nothing else references; doctor counts unreferenced originals; GST-3178 adds +2: restore reads which backed-up slugs name a page holding the marker, and takes back out an entry it wrote whose every place failed to land because its page was purged while the restore ran; all move behind typed engine methods with the rest after tenxbrain#9694
 src/core/serve-sync-runner.ts	execute_raw	1
 src/core/session-lane.ts	execute_raw	3
 src/core/shared-skills/adopted-packs.ts	execute_raw	1
@@ -1284,12 +1284,12 @@ src/mcp/http-transport.ts	sql_template	3
 src/mcp/source-preflight.ts	execute_raw	1
 src/shadow/capture-hooks.ts	execute_raw	31	the Postgres write capture installed at shadow start and dropped at shadow stop (no migration): catalog reads of the captured tables, triggers and server version, the hooks advisory lock and lock timeout inside each install, repair and removal transaction, CREATE/DROP of the capture tables, function and statement-level triggers, the generation row, and the trigger catalog check; trigger DDL has no typed engine method and Rust never holds the capture; review pass 1 added the row-level security and insert-only policy on the side tables, the uncovered-role check, the marker read and renewal, and the capture function created in the brain's schema; the final review added the removal's read of the capture's own triggers and function (an application's same-named ones stay); +3 the install's and repair's closing of the capture tables (lane-owner ruling EMBER-pgcapture-10801:0829-PST): one read of which hosted-Postgres roles exist, one REVOKE of what default privileges gave PUBLIC and those roles on the capture tables and sequences, and one privilege check that refuses the install when a role keeps a right
 src/shadow/checks.ts	execute_raw	9	the shadow privacy check reads the access tables' revisions and times and the primary's snapshot bound and the transactions in progress (pg_snapshot_xmax, pg_current_snapshot, pg_stat_activity, pg_prepared_xacts, pg_xact_status: the proof that nothing was written or became visible since a read started), judges the pages and chunks a Rust answer named with the primary's own read-policy fragment and safe-chunk fence under the captured caller (verdicts only), and the exact vector reference sets two planner switches and runs the engine's own exact statement on its read-only transaction: only the primary can say what the caller may read or what an exact scan returns
-src/shadow/fingerprints.ts	execute_raw	6	the fingerprint probe and fact-fingerprint check run the primary's own SQL functions and read its own lower(), [[:space:]], locale and facts text (gbrain_fact_fingerprint, per-code-point tables, datctype, a count of facts holding a differing code point); the comparison is against the primary's SQL by design
+src/shadow/fingerprints.ts	execute_raw	6	the fingerprint probe and fact-fingerprint check run the primary's own SQL functions and read its own lower(), [[:space:]], locale and facts text (tenxbrain_fact_fingerprint, per-code-point tables, datctype, a count of facts holding a differing code point); the comparison is against the primary's SQL by design
 src/shadow/follow.ts	execute_raw	1	selectWhere: the shadow follow producer reads page ids and the keys of rows a delete removes, on the engine or transaction the write runs on
 src/shadow/follower.ts	execute_raw	1	the shadow follower re-reads the changed keys from the primary in one read-only REPEATABLE READ transaction; only the primary's rows can say what the Rust store must hold
 src/shadow/pg-capture.ts	execute_raw	7	the Postgres capture reader on its own one-connection pool, off the request path: the snapshot and trigger catalog read each 250 ms tick, the captured rows of a sampled write's transaction after it commits, the gap rows, and the purge of side-table rows older than 10 minutes below the snapshot xmin; only the primary's capture tables hold these rows and Rust never holds them; review pass 1 added the renewal of the generation marker after a crash empties the unlogged image table; review pass 4 added the loss bound, a new xid taken after the loss count changes
 src/shadow/read-pool.ts	execute_raw	1	before each shadow read transaction, one catalog statement asks the primary whether owner_only_marks exists (to_regclass), so the read can lock that table ACCESS SHARE before its snapshot; it runs on its own because inside the transaction it would fix the snapshot before the lock, and no typed engine member reads catalog presence; only the primary's catalog can answer
-src/shadow/replay-copy.ts	execute_raw	10	shadow replay: writes seed rows into a fresh PGLite replay copy (the Rust copy takes the same rows through importRelation); +1 the copy skips its triggers while it loads, so it sets the owner-only held flag through gbrain_owner_only_hold() the way a mark write does
+src/shadow/replay-copy.ts	execute_raw	10	shadow replay: writes seed rows into a fresh PGLite replay copy (the Rust copy takes the same rows through importRelation); +1 the copy skips its triggers while it loads, so it sets the owner-only held flag through tenxbrain_owner_only_hold() the way a mark write does
 src/shadow/schema-bound.ts	execute_raw	1	queryOf: the one query function over a transaction that pins and checks the approved PostgreSQL schema (SET LOCAL search_path, then current_schemas) before a reseed's seed and writer-hook transactions read or write; the pin and the resolved list are the primary's own session state, which no typed engine member reads or sets
 src/shadow/seed-pieces.ts	execute_raw	8	the piece seed reads the primary's rows in short read-only transactions: each piece's set_config timeouts and backend pid, the digest session settings, pg_control_*() for restore detection, the pg_stat_activity poll that confirms a timed-out piece was released, the deadline fence over the piece's statements, and the byte-size column that keeps one oversized row from being read; only the primary's rows can seed the Rust store
 src/shadow/seed-piece-limits.ts	execute_raw	1	the piece seed deadline fence moved from seed-pieces.ts: it adds the per-piece AbortSignal to every primary read without adding a read of its own; only the primary's rows can seed the Rust store

@@ -11,7 +11,7 @@
  * the check is in the local registry, `--only` and the remote report; it makes
  * no network or subprocess call.
  * Fails when: any of those diagnoses, plane decisions or redactions regress.
- * Seams: a real PGLite brain (DB plane), a throwaway GBRAIN_HOME (file plane).
+ * Seams: a real PGLite brain (DB plane), a throwaway TENX_HOME (file plane).
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -47,19 +47,19 @@ afterEach(() => {
 });
 
 function home(file: Record<string, unknown> = {}): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-doctor-chain-'));
-  mkdirSync(join(dir, '.gbrain'), { recursive: true });
-  writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(dir, 'brain.pglite'), ...file }));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-chain-'));
+  mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(dir, 'brain.pglite'), ...file }));
   return dir;
 }
 
 const ENV_BASE = {
-  GBRAIN_CHAT_FALLBACK_CHAIN: undefined, GBRAIN_CHAT_FALLBACK_ON_REFUSAL: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-  OPENAI_API_KEY: 'fake-openai', DEEPSEEK_API_KEY: 'fake-deepseek', ANTHROPIC_API_KEY: undefined, GBRAIN_CLAUDE_CLI_BIN: undefined,
+  TENX_CHAT_FALLBACK_CHAIN: undefined, TENX_CHAT_FALLBACK_ON_REFUSAL: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+  OPENAI_API_KEY: 'fake-openai', DEEPSEEK_API_KEY: 'fake-deepseek', ANTHROPIC_API_KEY: undefined, TENX_CLAUDE_CLI_BIN: undefined,
 };
 
 async function run(env: Record<string, string | undefined>, file: Record<string, unknown> = {}, remote = false) {
-  return withEnv({ ...ENV_BASE, GBRAIN_HOME: home(file), ...env }, async () => {
+  return withEnv({ ...ENV_BASE, TENX_HOME: home(file), ...env }, async () => {
     const [check] = finalizeCheckFixes([await checkChatFallbackChain(engine, { remote })]);
     return check!;
   });
@@ -82,21 +82,21 @@ describe('chat_fallback_chain doctor check', () => {
     expect(c.message).toContain('openai, deepseek');
     expect(c.message).toContain('errors only');
     expect(c.message).not.toContain('on refusals');
-    expect(c.message).toContain('gbrain config set chat_fallback_on_refusal true');
+    expect(c.message).toContain('tenxbrain config set chat_fallback_on_refusal true');
     expect(c.details).toMatchObject({ plane: 'db', chain: [FALLBACK, SECOND], providers: ['openai', 'deepseek'], on_refusal: { value: false, plane: 'default' } });
     const fix = c.fix as { argv: string[]; next: string; consent: string[] };
-    expect(fix.argv).toEqual(['gbrain', 'config', 'unset', 'chat_fallback_chain']);
+    expect(fix.argv).toEqual(['tenxbrain', 'config', 'unset', 'chat_fallback_chain']);
     expect(fix.next).toBe('ask_user');
   });
 
   test('env wins over the DB, the DB value is reported shadowed, and env removal is the user\'s (restart named)', async () => {
     await engine.setConfig('chat_fallback_chain', SECOND);
-    const c = await run({ GBRAIN_CHAT_FALLBACK_CHAIN: FALLBACK });
+    const c = await run({ TENX_CHAT_FALLBACK_CHAIN: FALLBACK });
     expect(c.status).toBe('ok');
     expect(c.details).toMatchObject({ plane: 'env', chain: [FALLBACK], shadowed: [{ plane: 'db', chain: [SECOND] }] });
     expect(c.message).toContain('Shadowed');
     const fix = c.fix as { argv: string[]; next: string; why: string };
-    expect(fix.argv).toEqual(['unset', 'GBRAIN_CHAT_FALLBACK_CHAIN']);
+    expect(fix.argv).toEqual(['unset', 'TENX_CHAT_FALLBACK_CHAIN']);
     expect(fix.next).toBe('tell_user_to_run');
     expect(fix.why).toContain('restarts');
   });
@@ -155,7 +155,7 @@ describe('chat_fallback_chain doctor check', () => {
 
   test('claude-cli checks for its binary, not a login probe', async () => {
     await engine.setConfig('chat_fallback_chain', 'claude-cli:claude-sonnet-4-6');
-    const c = await run({ GBRAIN_CLAUDE_CLI_BIN: '/nonexistent/claude-example' });
+    const c = await run({ TENX_CLAUDE_CLI_BIN: '/nonexistent/claude-example' });
     expect(c.status).toBe('warn');
     expect(c.message).toContain('claude CLI binary');
   });
@@ -167,7 +167,7 @@ describe('chat_fallback_chain doctor check', () => {
     const c = await run({});
     expect(c.status).toBe('warn');
     expect(c.message).toContain('unpriced_under_cap');
-    expect((c.fix as { argv: string[] }).argv.slice(0, 4)).toEqual(['gbrain', 'pricing', 'set', 'openai:acme-unpriced-model']);
+    expect((c.fix as { argv: string[] }).argv.slice(0, 4)).toEqual(['tenxbrain', 'pricing', 'set', 'openai:acme-unpriced-model']);
   });
 
   test('the remote view says a chain is configured without entries or providers', async () => {
@@ -191,7 +191,7 @@ describe('registration', () => {
 
   test('the remote report carries the check, redacted', async () => {
     await engine.setConfig('chat_fallback_chain', FALLBACK);
-    await withEnv({ ...ENV_BASE, GBRAIN_HOME: home() }, async () => {
+    await withEnv({ ...ENV_BASE, TENX_HOME: home() }, async () => {
       const report = await doctorReportRemote(engine, { remote: true });
       const c = report.checks.find(x => x.name === 'chat_fallback_chain');
       expect(c?.message).toContain('A chat fallback chain is configured');

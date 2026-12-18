@@ -1,7 +1,7 @@
 /**
  * GST-4183 (value ledger, PR 3a): minutes saved are totalled, and an action can be read back and listed.
  *
- * 1. Protects: minutes count as confirmed only through gbrain ledger confirm --minutes with the exact number the
+ * 1. Protects: minutes count as confirmed only through tenxbrain ledger confirm --minutes with the exact number the
  *    action records (decision H); confirming the amounts alone, an action confirmed before minutes_confirmed existed,
  *    and every other action stay estimated; one action adds at most 480 minutes and the totals say how many were cut;
  *    the value line leads with confirmed minutes. get_action reads one action by action_id or by the caller's own
@@ -10,7 +10,7 @@
  * 2. Fails when: an agent can make its own minutes count as confirmed, an unconfirmed number is confirmed, a member
  *    reads or learns of another member's action, or a read writes a page.
  * 3. Real seams: PGLite and Postgres engines, MCP dispatchToolCall with remote=true, the real page write path, the
- *    gbrain ledger command. Repo-less and keyless (no git repository, no embedding key).
+ *    tenxbrain ledger command. Repo-less and keyless (no git repository, no embedding key).
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -261,11 +261,11 @@ for (const kind of testBackends()) describe(`value ledger: minutes and read-back
     }
   });
 
-  test('gbrain ledger: get, entries, confirm --minutes, and totals that lead with confirmed minutes', async () => {
+  test('tenxbrain ledger: get, entries, confirm --minutes, and totals that lead with confirmed minutes', async () => {
     const ctx = ctxFor(engine, false);
     const a = await logAction(ctx, { verb: 'dispute', summary: 'Disputed a duplicate charge', counterparty: 'cli-example', minutes_saved: 40, saved: 25, saved_period: 'one_time', currency: 'EUR', estimated: true });
     const confirmText = await asOwnerTerminal(() => printed(() => runLedger(engine, ['confirm', a.action_id])));
-    expect(confirmText).toContain(`Minutes saved: 40, still an estimate. If that number is right, run: gbrain ledger confirm ${a.action_id} --minutes 40`);
+    expect(confirmText).toContain(`Minutes saved: 40, still an estimate. If that number is right, run: tenxbrain ledger confirm ${a.action_id} --minutes 40`);
     expect((await engine.getPage(a.action_id, { sourceId: 'default' }))!.frontmatter.minutes_confirmed).toBeUndefined();
     expect(await asOwnerTerminal(() => printed(() => runLedger(engine, ['confirm', '--minutes', '40', a.action_id])))).toContain('Minutes saved: 40, confirmed by you.');
     expect(currentExitCode()).toBe(0);
@@ -273,11 +273,11 @@ for (const kind of testBackends()) describe(`value ledger: minutes and read-back
     const got = JSON.parse(await printed(() => runLedger(engine, ['get', a.action_id, '--json'])));
     expect(got).toMatchObject({ action_id: a.action_id, minutes_saved: 40, minutes_confirmed: true, claim_basis: 'user_confirmed' });
     await logAction(ctx, { verb: 'dispute', summary: 'Disputed a second charge', counterparty: 'cli-example', estimated: true });
-    expect(await printed(() => runLedger(engine, ['entries', '--counterparty', 'cli-example', '--limit', '1']))).toMatch(/More: gbrain ledger entries --counterparty cli-example --limit 1 --cursor \S+/);
+    expect(await printed(() => runLedger(engine, ['entries', '--counterparty', 'cli-example', '--limit', '1']))).toMatch(/More: tenxbrain ledger entries --counterparty cli-example --limit 1 --cursor \S+/);
     for (const summary of ['First spaced', 'Second spaced']) await logAction(ctx, { verb: 'send', summary, counterparty: 'acme example', estimated: true });
     const spaced = await printed(() => runLedger(engine, ['entries', '--counterparty', 'acme example', '--limit', '1']));
-    expect(spaced).toMatch(/More: gbrain ledger entries --counterparty 'acme example' --limit 1 --cursor \S+/);
-    const more = /More: gbrain ledger entries (.+)/.exec(await printed(() => runLedger(engine, ['entries', '--since', '3660d', '--limit', '1'])))![1]!.trim().split(' ');
+    expect(spaced).toMatch(/More: tenxbrain ledger entries --counterparty 'acme example' --limit 1 --cursor \S+/);
+    const more = /More: tenxbrain ledger entries (.+)/.exec(await printed(() => runLedger(engine, ['entries', '--since', '3660d', '--limit', '1'])))![1]!.trim().split(' ');
     expect(more).toEqual(['--since', '3660d', '--limit', '1', '--cursor', expect.any(String)]);
     await Bun.sleep(5);
     _resetCliExitVerdictForTests();

@@ -22,7 +22,7 @@ import { requestPersistenceOperation, startPersistenceIpcServer, type Persistenc
 const CANARY = 'OWNER_FAULT_CANARY_9224';
 const LEAK = 'hunter2';
 const BRAIN = randomUUID();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-owner-fault-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-fault-'));
 let ipc: PersistenceIpcBinding;
 const logged: string[] = [];
 
@@ -59,7 +59,7 @@ describe('an owner fault over the persistence socket (#9224)', () => {
     expect(error.message).toContain('the request itself was not at fault');
     expect(error.suggestion).toContain('Restart that owner');
     expect(error.suggestion).not.toContain('write-request');
-    expect(error.fix).toMatchObject({ argv: ['gbrain', 'sources', 'writer', 'status', '--json'], actor: 'agent', consent: [] });
+    expect(error.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'], actor: 'agent', consent: [] });
     const wire = JSON.stringify(error.toJSON());
     expect(wire).not.toContain(CANARY);
     expect(wire).not.toContain(LEAK);
@@ -73,7 +73,7 @@ describe('an owner fault over the persistence socket (#9224)', () => {
     const requestId = randomUUID();
     const error = await refusal(request('put_page', { slug: 'notes/alpha-example', content: 'Alpha example.', request_id: requestId }));
     expect(error.code).toBe('internal_error');
-    expect(error.suggestion).toContain(`gbrain write-request ${requestId}`);
+    expect(error.suggestion).toContain(`tenxbrain write-request ${requestId}`);
     expect(JSON.stringify(error.toJSON())).not.toContain(CANARY);
   });
 });

@@ -67,12 +67,12 @@ export async function blobResource(client: Client, uri: string): Promise<string>
 }
 
 export async function withTransportFixture(run: (fixture: TransportFixture) => Promise<void>, databaseUrl?: string) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shared-transports-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-transports-'));
   try {
     await withEnv({ ...Object.fromEntries(PROVIDER_ENV_KEYS.map(key => [key, undefined])), HOME: join(dir, 'home'),
-      GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_ENGINE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined,
-      GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_ENGINE: undefined, TENX_SOURCE: undefined, TENX_MCP_FORCE_SURFACE: undefined,
+      TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
       const isolated = await isolatedSharedSkillsEngine(databaseUrl);
       const engine = isolated.engine;
       const clients: Client[] = [];

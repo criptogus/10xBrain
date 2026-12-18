@@ -9,7 +9,7 @@
  * What is covered end to end on the Rust store today:
  *  - whoami answers with the credential's member binding (readLiveMember), over a legacy token (http) and over the
  *    stdio config binding (mcp.stdio_member);
- *  - an asserted audience (X-Gbrain-On-Behalf-Of / request-level _meta.on_behalf_of) is accepted from a credential's
+ *  - an asserted audience (X-tenxbrain-On-Behalf-Of / request-level _meta.on_behalf_of) is accepted from a credential's
  *    may_act_for (readMayActFor) and resolved through readAudiencePrincipals, on http and (via
  *    mcp.stdio_may_act_for) on stdio;
  *  - audience refusals before any read: outside may_act_for, an unknown or disabled member, an audience in tool
@@ -42,7 +42,7 @@
  * test/rust-remote-dispatch-refusal.test.ts and not duplicated here.
  *
  * Gated like test/rust-engine-private-reads.test.ts: the tests skip silently without the built addon, and
- * GBRAIN_TEST_RUST_ARM=1 with no addon fails the run instead of skipping it.
+ * TENX_TEST_RUST_ARM=1 with no addon fails the run instead of skipping it.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -63,16 +63,16 @@ import { detectAddonTarget } from '../src/core/rust-engine/addon-target.ts';
 import { openRustEngine, type RustEngine } from '../src/core/rust-engine.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = process.env.GBRAIN_TEST_RUST_ENGINE_ADDON
-  ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = process.env.TENX_TEST_RUST_ENGINE_ADDON
+  ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
 // An arm that was asked for never skips: any of the three require flags with no addon is a failed run. The
-// GBRAIN_TEST_REQUIRE_RUST_ADDON reference stays literal (not `process.env[name]`): the stress gate's skip
+// TENX_TEST_REQUIRE_RUST_ADDON reference stays literal (not `process.env[name]`): the stress gate's skip
 // exemption reads it to know this file runs where its owning workflow builds the addon.
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1'
-  || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1'
-  || process.env.GBRAIN_TEST_RUST_ARM === '1')) {
-  throw new Error(`an addon-requiring arm was set (GBRAIN_TEST_REQUIRE_RUST_ADDON, GBRAIN_TEST_RUST_ADDON_REQUIRED or GBRAIN_TEST_RUST_ARM) but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1'
+  || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1'
+  || process.env.TENX_TEST_RUST_ARM === '1')) {
+  throw new Error(`an addon-requiring arm was set (TENX_TEST_REQUIRE_RUST_ADDON, TENX_TEST_RUST_ADDON_REQUIRED or TENX_TEST_RUST_ARM) but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -211,13 +211,13 @@ describe('remote MCP access on a Rust engine', () => {
 
   beforeAll(async () => {
     if (!HAVE_ADDON) return;
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-rust-remote-mcp-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-remote-mcp-'));
     pg = new PGLiteEngine();
     await pg.connect({ engine: 'pglite' } as never);
     await pg.initSchema();
     for (const source of [SRC_A, SRC_B]) await pg.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING', [source]);
 
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     rust = openRustEngine({ addon, databasePath: dir });
     await rust.connect({ engine: 'pglite', database_path: dir } as never);
     await rust.initSchema();

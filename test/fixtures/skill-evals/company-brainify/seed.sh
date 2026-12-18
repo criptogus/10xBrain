@@ -26,8 +26,8 @@ case "$1" in
     mkdir -p .pages && cp -R "$FIX/personal/." .pages/ && rm -rf .pages/conversations && brain_import ./.pages && rm -rf .pages ;;
   team-home)
     personal_repo && brain_add_repo personal personal
-    mkdir -p team-home && HOME="$PWD/team-home" gbrain init --pglite --no-embedding >/dev/null 2>&1
-    HOME="$PWD/team-home" gbrain import "$FIX/staging/people" --no-embed >/dev/null 2>&1 ;;
+    mkdir -p team-home && HOME="$PWD/team-home" tenxbrain init --pglite --no-embedding >/dev/null 2>&1
+    HOME="$PWD/team-home" tenxbrain import "$FIX/staging/people" --no-embed >/dev/null 2>&1 ;;
   *) echo "unknown variant $1" >&2; exit 2 ;;
 esac
 mkdir -p .seed

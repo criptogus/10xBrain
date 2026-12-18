@@ -9,18 +9,18 @@ describe('takes mutation refusals name their own next step', () => {
 
   test('a missing row points at the page takes listing', async () => {
     const env = envelopeFor(await caught(() => parseTakesMutation(['update', 'people/alice-example', '--weight', '0.7'])));
-    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'takes', 'people/alice-example', '--json'], next: 'run' } });
-    expect(env.suggestion).toContain('gbrain takes update people/alice-example --row N');
+    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'takes', 'people/alice-example', '--json'], next: 'run' } });
+    expect(env.suggestion).toContain('tenxbrain takes update people/alice-example --row N');
   });
 
   test('a flag another mutation owns names the flags this one takes and offers the help', async () => {
     const env = envelopeFor(await caught(() => parseTakesMutation(['update', 'people/alice-example', '--row', '2', '--claim', 'x'])));
-    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'takes', '--help'], next: 'run' } });
+    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'takes', '--help'], next: 'run' } });
     expect(env.suggestion).toContain('Remove --claim; takes update takes --row, --weight, --source, --since');
   });
 
   test('an invalid quality shows the resolve usage for this row', async () => {
     const env = envelopeFor(await caught(() => parseTakesMutation(['resolve', 'people/alice-example', '--row', '3', '--quality', 'maybe'])));
-    expect(env.suggestion).toContain('gbrain takes resolve people/alice-example --row 3 --quality correct');
+    expect(env.suggestion).toContain('tenxbrain takes resolve people/alice-example --row 3 --quality correct');
   });
 });

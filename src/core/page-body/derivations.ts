@@ -57,7 +57,7 @@ export interface SegmentDerivationRow extends SegmentDerivationInput {
  * from JSONB hashes the same as the one the segmenter built. The pipeline version is stored beside the hash, not in it.
  */
 export function segmentDerivationContextHash(kind: SegmentDerivationKind, input: { entryState: unknown; page: Record<string, unknown> }): Uint8Array {
-  const digest = createHash('sha256').update(canonicalJson(['gbrain.segment_derivation.v1', kind, input.entryState ?? null, input.page])).digest();
+  const digest = createHash('sha256').update(canonicalJson(['tenxbrain.segment_derivation.v1', kind, input.entryState ?? null, input.page])).digest();
   return new Uint8Array(digest.buffer, digest.byteOffset, digest.byteLength);
 }
 

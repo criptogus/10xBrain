@@ -7,13 +7,13 @@ import { resolveSchemaLockTimeoutMs, schemaLockBlockedError } from '../postgres-
 // Applied by src/core/migrate.ts on the next initSchema(); see docs/ENGINES.md
 // ("Canonical schema sources") for when schema.sql or a TS fragment also changes.
 //
-// RLS backfill on Postgres for every table gbrain creates. Supabase grants anon
+// RLS backfill on Postgres for every table tenxbrain creates. Supabase grants anon
 // and authenticated default privileges on public tables, so a table left
 // without RLS is readable and writable with the anon key whenever the Data API
 // is on. A table could be left without it because its RLS came from a path that
 // does not run on every brain:
 // - the schema blob's RLS blocks, which only a full initSchema replays:
-//   `gbrain apply-migrations --yes` runs migrations without the blob (v273's
+//   `tenxbrain apply-migrations --yes` runs migrations without the blob (v273's
 //   four tables, and page_derivation_spend was missing from the blob's list);
 // - v35's auto-RLS event trigger, which needs a superuser to create and is
 //   absent or inert on managed brains that never had it or lost it (a dump
@@ -25,7 +25,7 @@ import { resolveSchemaLockTimeoutMs, schemaLockBlockedError } from '../postgres-
 // Same posture as the blob's RLS blocks and v35's backfill: ENABLE only (no
 // FORCE, no policies), only for a table still without RLS (ENABLE takes an
 // ACCESS EXCLUSIVE lock even when RLS is on, #5227), never for a table carrying
-// the GBRAIN:RLS_EXEMPT comment doctor honors, and only under a role that
+// the TENX:RLS_EXEMPT comment doctor honors, and only under a role that
 // bypasses RLS and owns the table. Under any other role, enabling RLS would
 // lock the runtime role out of its own rows or fail on ownership, and raising
 // would hold every later migration back (#3603), so the table is skipped and
@@ -33,7 +33,7 @@ import { resolveSchemaLockTimeoutMs, schemaLockBlockedError } from '../postgres-
 // done. Each table is its own short transaction with the migration's
 // transaction-local statement and lock timeouts (safe behind a transaction
 // pooler), so no lock is held while the next one waits. Both the public table
-// (what the Data API serves) and the relation gbrain's unqualified statements
+// (what the Data API serves) and the relation tenxbrain's unqualified statements
 // resolve to through the search path are covered. Flag change only: no row is
 // read or written. PGLite has no role system and enforces no RLS: no-op.
 const TABLES = [
@@ -48,7 +48,7 @@ const TABLES = [
   'drift_decisions', 'entity_identities', 'eval_candidates', 'eval_capture_failures', 'eval_contradictions_cache',
   'eval_contradictions_runs', 'eval_takes_quality_runs', 'extract_atoms_page_state',
   'extract_atoms_transcript_state', 'extract_rollup_7d', 'fact_purges', 'fact_relink_attempts', 'fact_withdrawals',
-  'facts', 'file_migration_ledger', 'files', 'gbrain_cycle_locks', 'git_canonical_brain', 'ingest_log',
+  'facts', 'file_migration_ledger', 'files', 'tenxbrain_cycle_locks', 'git_canonical_brain', 'ingest_log',
   'link_edge_proposals', 'link_relationships', 'link_transitions', 'links', 'loop_suppressions', 'mcp_request_log',
   'mcp_spend_log', 'mcp_spend_reservations', 'mention_gazetteer_entries', 'mention_index_status',
   'migration_impact_log', 'minion_attachments', 'minion_budget_log', 'minion_inbox', 'minion_jobs',
@@ -74,7 +74,7 @@ const TABLES = [
   'wanted_links', 'write_gate_holds', 'write_gate_receipts',
 ];
 
-const EXEMPT_RE = String.raw`^GBRAIN:RLS_EXEMPT\s+reason=\S.{3,}`;
+const EXEMPT_RE = String.raw`^TENX:RLS_EXEMPT\s+reason=\S.{3,}`;
 
 function enableRlsSql(oid: number): string {
   if (!Number.isSafeInteger(oid) || oid <= 0) throw new Error(`enableRlsSql: unexpected relation oid ${oid}`);
@@ -105,7 +105,7 @@ async function relationsWithoutRls(engine: BrainEngine, tables: readonly string[
 }
 
 /**
- * Enables RLS on the named gbrain tables where it is still off (Postgres; a no-op elsewhere), one transaction per
+ * Enables RLS on the named tenxbrain tables where it is still off (Postgres; a no-op elsewhere), one transaction per
  * table, and names on stderr any the role could not protect. Returns those names.
  */
 export async function protectTables(engine: BrainEngine, tables: readonly string[], label: string): Promise<string[]> {
@@ -126,7 +126,7 @@ export async function protectTables(engine: BrainEngine, tables: readonly string
   const left = (await relationsWithoutRls(engine, tables)).map(r => r.name);
   if (left.length > 0) {
     process.stderr.write(`  ${label}: row-level security is still off on ${left.length} table(s) (${left.join(', ')}): `
-      + 'the role must bypass RLS and own them. Run gbrain doctor for the fix.\n');
+      + 'the role must bypass RLS and own them. Run tenxbrain doctor for the fix.\n');
   }
   return left;
 }

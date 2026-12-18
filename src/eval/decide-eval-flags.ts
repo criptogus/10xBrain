@@ -1,10 +1,10 @@
 /**
- * `--decide` eval plumbing shared by `gbrain eval longmemeval`, `eval
+ * `--decide` eval plumbing shared by `tenxbrain eval longmemeval`, `eval
  * brainbench` and `eval retrieval-quality` (System One matched runs: arms
  * differ only in the slot under test).
  *
  *   --decide <slot>=<off|on|shadow>   repeatable; merged over an inherited
- *                                     GBRAIN_DECIDE_SLOTS (flags win), then
+ *                                     TENX_DECIDE_SLOTS (flags win), then
  *                                     set for the process with the eval
  *                                     override enabled
  *   --decide-provider <id>            default typesafe:jev-1.13.0
@@ -61,15 +61,15 @@ export function newDecideEvalOptions(): DecideEvalOptions {
 export const DECIDE_EVAL_FLAGS: ReadonlyArray<{ name: string; arg: string; help: string[] }> = [
   { name: '--decide', arg: 'SLOT=MODE', help: [
     'System One arm: set a decide slot to off|on|shadow for this run (repeatable;',
-    'flags win over an inherited GBRAIN_DECIDE_SLOTS). Slots: ' + DECIDE_SLOTS.join(', ') + '.'] },
+    'flags win over an inherited TENX_DECIDE_SLOTS). Slots: ' + DECIDE_SLOTS.join(', ') + '.'] },
   { name: '--decide-provider', arg: 'ID', help: [`Decide provider for the run (default ${DEFAULT_TYPESAFE_PROVIDER}).`] },
   { name: '--decide-calibration', arg: 'FILE|ref:ID', help: [
-    'Calibration(s) for on slots: `gbrain decide calibrate --slot X --json` output',
+    'Calibration(s) for on slots: `tenxbrain decide calibrate --slot X --json` output',
     '(object, array or JSONL) or a reference id (repeatable).'] },
   { name: '--decide-threshold', arg: 'SLOT=X', help: ['Operator threshold override (the action-precision gate still applies).'] },
   { name: '--decide-force-on', arg: 'SLOT', help: ['Bypass the action-precision gate for SLOT (recorded in run_config).'] },
   { name: '--decide-dataset', arg: 'JSONL', help: [
-    'Frozen labelled dataset (gbrain decide dataset): calibrations must match its',
+    'Frozen labelled dataset (tenxbrain decide dataset): calibrations must match its',
     'split_hash and be calibrate-only (else split_mismatch, exit 1).'] },
 ];
 
@@ -164,7 +164,7 @@ export interface EvalCalibration {
 export interface DecideEvalRun {
   /** Non-off slots and their modes (flags over inherited env). */
   slots: Partial<Record<DecideSlot, DecideMode>>;
-  /** The GBRAIN_DECIDE_SLOTS value set for this process. */
+  /** The TENX_DECIDE_SLOTS value set for this process. */
   envValue: string;
   provider: string;
   calibrations: EvalCalibration[];
@@ -205,7 +205,7 @@ function calibrationFromJson(raw: Record<string, unknown>, id: string): EvalCali
   const threshold = numOrNull(raw.threshold);
   const need = { call_site: str(raw.call_site), provider: str(raw.provider), model_resolved: str(raw.model_resolved), pack_shape: str(raw.pack_shape) };
   if (!slot || !isSlot(slot)) throw new Error(`calibration ${id}: slot must be one of ${DECIDE_SLOTS.join(', ')}`);
-  for (const [k, v] of Object.entries(need)) if (!v) throw new Error(`calibration ${id}: ${k} is required (use gbrain decide calibrate --json output)`);
+  for (const [k, v] of Object.entries(need)) if (!v) throw new Error(`calibration ${id}: ${k} is required (use tenxbrain decide calibrate --json output)`);
   if (threshold === null || threshold < 0 || threshold > 1) throw new Error(`calibration ${id}: threshold must be a number from 0 to 1`);
   const row: EvalCalibration['row'] = {
     slot, call_site: need.call_site!, provider: need.provider!, model_resolved: need.model_resolved!, threshold,
@@ -232,13 +232,13 @@ function loadCalibrations(specs: readonly string[]): EvalCalibration[] {
 }
 
 /**
- * Validate the flags, merge them over an inherited GBRAIN_DECIDE_SLOTS, set
+ * Validate the flags, merge them over an inherited TENX_DECIDE_SLOTS, set
  * the env and opt this process in, load calibrations and enforce the split
  * holdout. Null when no slot is on or shadow (the all-off path). Throws Error
  * on bad flags and DecideEvalRefusal on split_mismatch.
  */
 export function prepareDecideEval(o: DecideEvalOptions, opts: { command: string; throwaway: boolean }): DecideEvalRun | null {
-  const inherited = process.env.GBRAIN_DECIDE_SLOTS || null;
+  const inherited = process.env.TENX_DECIDE_SLOTS || null;
   const merged = { ...parseEvalSlots(inherited ?? undefined), ...o.slots };
   const slots = Object.fromEntries(DECIDE_SLOTS.filter((s) => merged[s] && merged[s] !== 'off').map((s) => [s, merged[s]!])) as Partial<Record<DecideSlot, DecideMode>>;
   const active = Object.keys(slots) as DecideSlot[];
@@ -248,7 +248,7 @@ export function prepareDecideEval(o: DecideEvalOptions, opts: { command: string;
     return null;
   }
   if (!opts.throwaway && (o.calibrations.length > 0 || Object.keys(o.thresholds).length > 0 || o.forceOn.length > 0)) {
-    throw new Error(`${opts.command} runs on your connected brain and never writes its config: --decide-calibration, --decide-threshold and --decide-force-on are for benchmark brains (calibrate/adopt with gbrain decide instead)`);
+    throw new Error(`${opts.command} runs on your connected brain and never writes its config: --decide-calibration, --decide-threshold and --decide-force-on are for benchmark brains (calibrate/adopt with tenxbrain decide instead)`);
   }
   const provider = o.provider ?? DEFAULT_TYPESAFE_PROVIDER;
   const calibrations = loadCalibrations(o.calibrations);
@@ -269,12 +269,12 @@ export function prepareDecideEval(o: DecideEvalOptions, opts: { command: string;
   if (calibrations.length > 0 && !dataset) process.stderr.write(`[decide] WARN split holdout not verified: pass --decide-dataset <jsonl> so calibrations are checked against the eval split\n`);
   for (const s of o.forceOn) process.stderr.write(`[decide] WARN force_on ${s}: the action-precision gate is BYPASSED for this eval run (recorded in run_config)\n`);
   const envValue = active.map((s) => `${s}=${slots[s]}`).join(',');
-  process.env.GBRAIN_DECIDE_SLOTS = envValue;
+  process.env.TENX_DECIDE_SLOTS = envValue;
   enableDecideEvalOverride();
   const rerankModel = provider.startsWith('typesafe:') ? provider : DEFAULT_TYPESAFE_PROVIDER;
   const searchPins: Record<string, string> = slots.rerank === 'on' ? { 'search.reranker.enabled': 'true', 'search.reranker.model': rerankModel } : {};
   const runConfig: Record<string, unknown> = {
-    slots, gbrain_decide_slots: envValue, inherited_env: inherited, provider,
+    slots, tenxbrain_decide_slots: envValue, inherited_env: inherited, provider,
     calibrations: calibrations.map((c) => ({ id: c.id, slot: c.slot, call_site: c.call_site, provider: c.provider, model_resolved: c.model_resolved, threshold: c.threshold, split_hash: c.split_hash })),
     thresholds: o.thresholds, force_on: o.forceOn,
     dataset: dataset ? { name: dataset.name, split_hash: dataset.splitHashes, eval_families: dataset.evalFamilies.size } : null,

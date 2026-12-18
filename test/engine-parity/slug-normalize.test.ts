@@ -3,7 +3,7 @@
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm with
- *    GBRAIN_TEST_RUST_ARM=1), `putPage` stores a decomposed (NFD) slug in NFC, get_page answers a capitalised
+ *    TENX_TEST_RUST_ARM=1), `putPage` stores a decomposed (NFD) slug in NFC, get_page answers a capitalised
  *    or decomposed spelling of a stored slug with that page, and the shared link extractor turns an NFD
  *    wikilink into the NFC slug the engine stored. A put_page by the exact decomposed spelling a page is still
  *    stored under is refused with the same text (detail legacy_slug_spelling); nothing moves and no twin appears. A
@@ -62,7 +62,7 @@ const NFC_CAFE = 'notes/café';
 const NFC_ZOE = 'people/zoë-example';
 const NFD_ZOE = 'people/zoë-example';
 const LEGACY_REFUSAL = (stored: string, composed: string) => `Page ${stored} is stored under an older decomposed Unicode spelling of its name, so a put by that spelling is refused and nothing was changed. `
-  + `To move the page to the normal spelling ${composed}, preview gbrain repair slug-spelling --source default, then run the apply command it prints after the owner agrees; until then the page cannot be replaced by put.`;
+  + `To move the page to the normal spelling ${composed}, preview tenxbrain repair slug-spelling --source default, then run the apply command it prints after the owner agrees; until then the page cannot be replaced by put.`;
 const AMBIGUOUS_REFUSAL = (asked: string, decomposed: string, composed: string) => `The slug "${asked}" is ambiguous: this brain stores two pages whose slugs read the same, "${decomposed}" (decomposed, with capitals) and "${composed}" (composed, with capitals), and "${asked}" is neither of them exactly.`;
 // A Rust write ends on the first store member the engine does not serve. readPersistenceBrainId (import part A) and the
 // local writer row (import part B) are served now, so a write next meets a raw SQL read (for put_page, the admission read

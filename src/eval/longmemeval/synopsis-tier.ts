@@ -1,5 +1,5 @@
 /**
- * synopsis-tier.ts — makes `gbrain eval longmemeval --mode tokenmax` measure
+ * synopsis-tier.ts — makes `tenxbrain eval longmemeval --mode tokenmax` measure
  * the vectors production builds for that mode.
  *
  * Production imports every page at the free title tier and leaves the
@@ -61,14 +61,14 @@ export const LME_SYNOPSIS_FLAGS: Array<{ name: string; arg?: string; help: strin
       'per_chunk_synopsis (tokenmax; default 20). At the cap the run stops after',
       'the current question; cached synopses are free.'],
     apply: (o, v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0) throw new Error(`--synopsis-max-usd must be a positive number (got: ${v})`); o.synopsis.maxUsd = n; } },
-  { name: '--synopsis-concurrency', arg: 'N', help: ['Sessions synopsized in parallel per question (default 8; chunks within a session follow GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY).'],
+  { name: '--synopsis-concurrency', arg: 'N', help: ['Sessions synopsized in parallel per question (default 8; chunks within a session follow TENX_CONTEXTUAL_CHUNK_CONCURRENCY).'],
     apply: (o, v) => { const n = Number(v); if (!Number.isInteger(n) || n < 1 || n > 64) throw new Error(`--synopsis-concurrency must be an integer from 1 to 64 (got: ${v})`); o.synopsis.concurrency = n; } },
-  { name: '--synopsis-cache', arg: 'FILE', help: ['Synopsis cache (JSONL). Default: ~/.cache/gbrain-eval/synopsis-<model>.jsonl.'],
+  { name: '--synopsis-cache', arg: 'FILE', help: ['Synopsis cache (JSONL). Default: ~/.cache/tenxbrain-eval/synopsis-<model>.jsonl.'],
     apply: (o, v) => { o.synopsis.cachePath = v; } },
 ];
 
 export function defaultSynopsisCachePath(model: string): string {
-  return join(homedir(), '.cache', 'gbrain-eval', `synopsis-${model.replace(/[^a-z0-9.-]+/gi, '_')}.jsonl`);
+  return join(homedir(), '.cache', 'tenxbrain-eval', `synopsis-${model.replace(/[^a-z0-9.-]+/gi, '_')}.jsonl`);
 }
 
 export class SynopsisSpendCapReached extends Error {

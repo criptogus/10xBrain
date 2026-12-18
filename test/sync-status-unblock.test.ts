@@ -1,7 +1,7 @@
 /**
- * #6340: the operator contract. `gbrain sync status --json` turns every hold and
+ * #6340: the operator contract. `tenxbrain sync status --json` turns every hold and
  * the last error into `class` / `safe_actions` / `needs_human`, and
- * `gbrain sync unblock --apply` performs the safe action for each hold that has
+ * `tenxbrain sync unblock --apply` performs the safe action for each hold that has
  * one and refuses the rest by name. The classifier table and the runbook are
  * pinned to each other in `test/sync-runbook-table.test.ts`. Synthetic content.
  *
@@ -37,7 +37,7 @@ import { withCoordinatedWrite } from '../src/core/persistence/context.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-status-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-status-'));
 let engine: BrainEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message: string) => { git(root, 'add', '.'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
@@ -80,10 +80,10 @@ test('the classifier: every table code has a class and at least one safe action;
   expect(classifySyncFault({ code: 'connection_lost' })).toMatchObject({ class: 'connection', needs_human: false });
   expect(classifySyncFault({ code: 'preparation_systemic' })).toMatchObject({ class: 'systemic', needs_human: true });
   expect(classifySyncFault({ code: 'something_new' })).toMatchObject({ class: 'systemic', safe_actions: ['none'], needs_human: true });
-  expect(classifySyncFault({ code: 'something_new' }).human_reason).toContain('gbrain errors something_new');
+  expect(classifySyncFault({ code: 'something_new' }).human_reason).toContain('tenxbrain errors something_new');
 });
 
-test('status joins the pass, the recent commits, each hold with its triple and one next; unblock schedules a committed dirty file, refuses a still-dirty one and a file drift by name', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('status joins the pass, the recent commits, each hold with its triple and one next; unblock schedules a committed dirty file, refuses a still-dirty one and a file drift by name', async () => withEnv({ TENX_HOME: home }, async () => {
   const f = await fixture({ 'a.md': note('Alpha one.'), 'b.md': note('Beta one.'), 'c.md': note('Gamma one.'), 'd.md': note('Delta one.') });
   expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
   const clean = await readSyncStatus(engine, f.id);
@@ -113,7 +113,7 @@ test('status joins the pass, the recent commits, each hold with its triple and o
   ]);
   expect(status.needs_human).toBe(true);
   expect(status.human_reason).toContain('which version wins');
-  expect(status.next).toMatchObject({ argv: ['gbrain', 'repair', 'file-drift', '--source', f.id, '--slug', 'd', '--prefer', 'database'] });
+  expect(status.next).toMatchObject({ argv: ['tenxbrain', 'repair', 'file-drift', '--source', f.id, '--slug', 'd', '--prefer', 'database'] });
   expect(status.next!.user_message).toContain('page d');
   expect(JSON.stringify(status)).not.toContain('edited and not committed');
 
@@ -125,11 +125,11 @@ test('status joins the pass, the recent commits, each hold with its triple and o
   expect(preview.applied.map(entry => [entry.path, entry.action])).toEqual([['b.md', 'retry_when_clean']]);
   expect(preview.refused.map(entry => [entry.path, entry.code, entry.needs_human]).sort()).toEqual([['c.md', 'worktree_dirty', false], ['d.md', 'file_drift', true]]);
   expect(preview.refused.find(entry => entry.path === 'c.md')!.reason).toContain('still_dirty');
-  expect(preview.next).toMatchObject({ argv: ['gbrain', 'sync', 'unblock', '--source', f.id, '--apply', '--json'] });
+  expect(preview.next).toMatchObject({ argv: ['tenxbrain', 'sync', 'unblock', '--source', f.id, '--apply', '--json'] });
   expect(await readGitHoldRetryPaths(engine, f.id, source.incarnation)).toEqual([]);
   const applied = await unblockSync(engine, f.id, { apply: true });
   expect(applied.applied.map(entry => entry.path)).toEqual(['b.md']);
-  expect(applied.next).toMatchObject({ argv: ['gbrain', 'sync', '--source', f.id, '--no-pull'] });
+  expect(applied.next).toMatchObject({ argv: ['tenxbrain', 'sync', '--source', f.id, '--no-pull'] });
   expect(await readGitHoldRetryPaths(engine, f.id, source.incarnation)).toEqual(['b.md']);
   // Idempotent.
   await unblockSync(engine, f.id, { apply: true });
@@ -152,7 +152,7 @@ test('status joins the pass, the recent commits, each hold with its triple and o
   expect(noHuman.map(hold => hold.path)).toEqual(['c.md']);
 }), 120_000);
 
-test('status reports an older release\'s recorded failure as a retryable page fault with the plain sync as next', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('status reports an older release\'s recorded failure as a retryable page fault with the plain sync as next', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   const f = await fixture({ 'a.md': note('Alpha one.'), 'b.md': note('Beta one.') });
   expect((await performManagedSync(engine, f.opts)).status).toBe('first_sync');
   writeFileSync(join(f.root, 'a.md'), note('Alpha two.')); writeFileSync(join(f.root, 'b.md'), note('Beta two.'));
@@ -165,7 +165,7 @@ test('status reports an older release\'s recorded failure as a retryable page fa
   expect(status).toMatchObject({ cursor: null, state: 'resumable', convergence: { outcome: 'blocked', stop_reason: 'blocked_by_failures', candidates: 2, remaining: 2, counts: { modified: 1 } } });
   expect(status.last_error).toMatchObject({ code: 'source_changed', class: 'page', safe_actions: ['retry'], needs_human: false, path: 'b.md', phase: 'receipt' });
   expect(status.needs_human).toBe(false);
-  expect(status.next).toMatchObject({ argv: ['gbrain', 'sync', '--source', f.id, '--no-pull', '--no-embed', '--no-extract'] });
+  expect(status.next).toMatchObject({ argv: ['tenxbrain', 'sync', '--source', f.id, '--no-pull', '--no-embed', '--no-extract'] });
   const converted = await performManagedSync(engine, { ...f.opts, retryFailed: true });
   expect(converted).toMatchObject({ status: 'synced', held: [{ path: 'b.md', code: 'worktree_dirty' }] });
   expect((await readSyncStatus(engine, f.id)).last_error).toBeNull();
@@ -173,9 +173,9 @@ test('status reports an older release\'s recorded failure as a retryable page fa
 
 // #6377: fence fixtures (as test/repair-fences.test.ts builds them). Sentinel strings must never leave a file.
 const CLAIM = 'Sentinelclaimub77 ships quarterly', HOLDER = 'Alice Example', MCLAIM = 'Sentinelmanualub77 opens an office';
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
-const T = '<!--- gbrain:takes:begin -->', TE = '<!--- gbrain:takes:end -->';
+const T = '<!--- tenxbrain:takes:begin -->', TE = '<!--- tenxbrain:takes:end -->';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
 const md = (title: string, body: string) => `---\ntitle: ${title}\n---\nA synthetic page.\n\n${body}`;
 /** Tier 2: a display-name holder, resolved against people/alice-example. */
@@ -194,7 +194,7 @@ async function printed(run: () => Promise<void>): Promise<string> {
   return out.join('\n');
 }
 
-test('#6377: unblock --apply repairs an invalid_fence hold through the fences kind, lists structured outcomes, schedules the re-screen and prints the sync; a manual hold is listed, not retried; --no-llm and --no-repair', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_FENCE_REPAIR_SCAN_MS: '60000', OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined }, async () => {
+test('#6377: unblock --apply repairs an invalid_fence hold through the fences kind, lists structured outcomes, schedules the re-screen and prints the sync; a manual hold is listed, not retried; --no-llm and --no-repair', async () => withEnv({ TENX_HOME: home, TENX_FENCE_REPAIR_SCAN_MS: '60000', OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined }, async () => {
   const f = await fixture({ 'a.md': note('Alpha one.') });
   mkdirSync(join(f.root, 'people'));
   writeFileSync(join(f.root, 'people/alice-example.md'), md('Alice Example', 'A synthetic person.\n'));
@@ -230,7 +230,7 @@ test('#6377: unblock --apply repairs an invalid_fence hold through the fences ki
   expect(preview.applied.map(entry => [entry.path, entry.action, entry.action === 'repair' ? entry.repair.outcome : null]).sort()).toEqual([['people/holder.md', 'repair', 'skipped'], ['people/model.md', 'repair', 'skipped']]);
   expect(preview.refused.map(entry => [entry.path, entry.needs_human])).toEqual([['people/manual.md', true]]);
   expect(preview.refused[0]!.reason).toContain('enum_unmapped');
-  expect(preview.next).toMatchObject({ argv: ['gbrain', 'sync', 'unblock', '--source', f.id, '--apply', '--json'] });
+  expect(preview.next).toMatchObject({ argv: ['tenxbrain', 'sync', 'unblock', '--source', f.id, '--apply', '--json'] });
   expect(preview.next!.why).toContain('hash-bound repairs');
   expect(await readGitHold(engine, f.id, source.incarnation, 'people/holder.md')).not.toBeNull();
 
@@ -239,12 +239,12 @@ test('#6377: unblock --apply repairs an invalid_fence hold through the fences ki
   const repaired = applied.applied.find(entry => entry.path === 'people/holder.md');
   expect(repaired).toMatchObject({ code: 'invalid_fence', action: 'repair', repair: { kind: 'fences', outcome: 'repaired', tier: 'resolver', receipt: { mode: 'managed', path: 'people/holder.md', tier: 'resolver', classes: 'holder_verified', hold_cleared: true, committed: 'queued' } } });
   // The pass that held the fences converged and closed its opt-out episode, so the printed sync carries no inherited opt-out.
-  expect(repaired!.action === 'repair' && repaired!.repair.next).toMatchObject({ argv: ['gbrain', 'sync', '--source', f.id, '--no-pull'] });
+  expect(repaired!.action === 'repair' && repaired!.repair.next).toMatchObject({ argv: ['tenxbrain', 'sync', '--source', f.id, '--no-pull'] });
   const model = applied.applied.find(entry => entry.path === 'people/model.md');
   // The model-tier file was kept out of the plan (--no-llm); the kind recorded llm_disabled on its hold, and its next step is the hold's own paid fix.
-  expect(model).toMatchObject({ action: 'repair', repair: { kind: 'fences', outcome: 'held', reason: 'llm_disabled', next: { argv: ['gbrain', 'config', 'set', 'fences.repair.llm', 'true'], consent: ['paid'] } } });
+  expect(model).toMatchObject({ action: 'repair', repair: { kind: 'fences', outcome: 'held', reason: 'llm_disabled', next: { argv: ['tenxbrain', 'config', 'set', 'fences.repair.llm', 'true'], consent: ['paid'] } } });
   expect(applied.refused.map(entry => entry.path)).toEqual(['people/manual.md']);
-  expect(applied.next).toMatchObject({ argv: ['gbrain', 'sync', '--source', f.id, '--no-pull'] });
+  expect(applied.next).toMatchObject({ argv: ['tenxbrain', 'sync', '--source', f.id, '--no-pull'] });
   expect(applied.next!.why).toContain('1 repaired by the content-repair lane');
   expect(await readGitHoldRetryPaths(engine, f.id, source.incarnation)).toEqual(['people/holder.md']);
   expect(readFileSync(join(f.root, 'people/holder.md'), 'utf8')).toContain('people/alice-example');

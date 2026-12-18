@@ -1,10 +1,10 @@
 /**
  * Filesystem path resolution and hardened mode-0600/0700 file utilities for
- * GBrain Agent Relay v2.
+ * TenxBrain Agent Relay v2.
  *
  * Strictly self-contained inside src/relay-session/ (zero imports from
- * src/relay/). All paths honor GBRAIN_HOME, keep worktrees strictly outside
- * <GBRAIN_HOME>/relay/, and enforce owner-only permissions without silent
+ * src/relay/). All paths honor TENX_HOME, keep worktrees strictly outside
+ * <TENX_HOME>/relay/, and enforce owner-only permissions without silent
  * chmod on pre-existing loose files.
  */
 import { randomBytes } from 'node:crypto';
@@ -35,37 +35,37 @@ export class RelayV2StoreSecurityError extends Error {
   }
 }
 
-export function resolveGbrainHomeForRelayV2(env: Record<string, string | undefined> = process.env): string {
-  return env.GBRAIN_HOME || join(homedir(), '.gbrain');
+export function resolvetenxbrainHomeForRelayV2(env: Record<string, string | undefined> = process.env): string {
+  return env.TENX_HOME || join(homedir(), '.tenxbrain');
 }
 
 export function resolveDefaultRelayV2Dir(env: Record<string, string | undefined> = process.env): string {
-  return join(resolveGbrainHomeForRelayV2(env), 'relay');
+  return join(resolvetenxbrainHomeForRelayV2(env), 'relay');
 }
 
 export function resolveDefaultRelayV2DbPath(env: Record<string, string | undefined> = process.env): string {
-  return env.GBRAIN_RELAY_V2_DB_PATH || join(resolveDefaultRelayV2Dir(env), 'relay-v2.sqlite');
+  return env.TENX_RELAY_V2_DB_PATH || join(resolveDefaultRelayV2Dir(env), 'relay-v2.sqlite');
 }
 
 export function resolveDefaultRelayV2SocketPath(env: Record<string, string | undefined> = process.env): string {
-  return env.GBRAIN_RELAY_V2_SOCKET_PATH || join(resolveDefaultRelayV2Dir(env), 'worker-v2.sock');
+  return env.TENX_RELAY_V2_SOCKET_PATH || join(resolveDefaultRelayV2Dir(env), 'worker-v2.sock');
 }
 
 export function resolveDefaultRelayV2SecretPath(env: Record<string, string | undefined> = process.env): string {
-  return env.GBRAIN_RELAY_V2_SECRET_PATH || join(resolveDefaultRelayV2Dir(env), 'worker-v2.secret');
+  return env.TENX_RELAY_V2_SECRET_PATH || join(resolveDefaultRelayV2Dir(env), 'worker-v2.secret');
 }
 
 export function resolveDefaultRelayV2OperatorTokenPath(env: Record<string, string | undefined> = process.env): string {
-  return env.GBRAIN_RELAY_V2_OPERATOR_TOKEN_PATH || join(resolveDefaultRelayV2Dir(env), 'operator-v2.token');
+  return env.TENX_RELAY_V2_OPERATOR_TOKEN_PATH || join(resolveDefaultRelayV2Dir(env), 'operator-v2.token');
 }
 
 export function resolveDefaultRelayV2ConfigPath(env: Record<string, string | undefined> = process.env): string {
-  return env.GBRAIN_RELAY_V2_CONFIG_PATH || join(resolveDefaultRelayV2Dir(env), 'worker-v2.config.json');
+  return env.TENX_RELAY_V2_CONFIG_PATH || join(resolveDefaultRelayV2Dir(env), 'worker-v2.config.json');
 }
 
 /**
  * Isolated handoff worktrees MUST live in a sibling directory
- * (<GBRAIN_HOME>/relay-worktrees/<session_id>/), NEVER inside <GBRAIN_HOME>/relay/.
+ * (<TENX_HOME>/relay-worktrees/<session_id>/), NEVER inside <TENX_HOME>/relay/.
  */
 function isSameOrDescendantPath(parent: string, child: string): boolean {
   const rel = relative(parent, child);
@@ -84,18 +84,18 @@ export function assertWorktreeRootOutsideRelayDir(worktreeRoot: string, relayDir
 
 export function resolveDefaultRelayV2WorktreeRoot(env: Record<string, string | undefined> = process.env): string {
   const relayDir = resolveDefaultRelayV2Dir(env);
-  const root = env.GBRAIN_RELAY_V2_WORKTREE_ROOT || join(resolveGbrainHomeForRelayV2(env), 'relay-worktrees');
+  const root = env.TENX_RELAY_V2_WORKTREE_ROOT || join(resolvetenxbrainHomeForRelayV2(env), 'relay-worktrees');
   assertWorktreeRootOutsideRelayDir(root, relayDir);
   return root;
 }
 
 export function resolveRelayV2CoreUrl(env: Record<string, string | undefined> = process.env): string | undefined {
-  const val = env.GBRAIN_RELAY_V2_CORE_URL?.trim();
+  const val = env.TENX_RELAY_V2_CORE_URL?.trim();
   return val ? val : undefined;
 }
 
 export function resolveRelayV2TokenFile(env: Record<string, string | undefined> = process.env): string | undefined {
-  const val = env.GBRAIN_RELAY_V2_TOKEN_FILE?.trim();
+  const val = env.TENX_RELAY_V2_TOKEN_FILE?.trim();
   return val ? val : undefined;
 }
 
@@ -105,7 +105,7 @@ export function resolveV1CandidateDbPaths(
 ): string[] {
   const out = new Set<string>();
   const resolvedTarget = resolve(targetDbPath);
-  if (env.GBRAIN_RELAY_DB_PATH) out.add(resolve(env.GBRAIN_RELAY_DB_PATH));
+  if (env.TENX_RELAY_DB_PATH) out.add(resolve(env.TENX_RELAY_DB_PATH));
   out.add(resolve(join(resolveDefaultRelayV2Dir(env), 'relay.sqlite')));
   out.add(resolve(join(dirname(resolvedTarget), 'relay.sqlite')));
   return [...out];

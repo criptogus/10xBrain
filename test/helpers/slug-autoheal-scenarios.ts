@@ -3,7 +3,7 @@
  * the Postgres arm is test/e2e/slug-autoheal-6865-postgres.test.ts.
  *
  * Protects: a held file whose `slug:` line names no page and no file is healed by the next plain sync (line removed,
- * aliases line left as written, indexed under its path slug, hold cleared, gbrain commit, declared slug kept as an
+ * aliases line left as written, indexed under its path slug, hold cleared, tenxbrain commit, declared slug kept as an
  * alias); a line naming an existing page (a file-backed one, and a database-only one) is left held with nothing
  * recorded, and the lane's later verdict names both pages; the heal never edits a file while its source has an
  * unfinished sync, its path is busy, it changed since sync held it, or the sync runs under remote authority; a verdict an
@@ -46,7 +46,7 @@ function plant(files: Record<string, string>, dbOnly = false) {
     git(root, 'init', '-q'); git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
     for (const [path, content] of Object.entries(files)) { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); }
     git(root, 'add', '-A'); git(root, 'commit', '-qm', 'fixture');
-    writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
+    writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
     if (dbOnly) await engine.putPage('fund-b', { type: 'company', title: 'Fund B', compiled_truth: 'Fund B, kept only in the database.', timeline: '' });
   };
 }
@@ -93,7 +93,7 @@ export async function strayLineHealedBySync(databaseUrl?: string) {
     const [alias] = await engine.executeRaw<{ canonical_slug: string }>("SELECT canonical_slug FROM slug_aliases WHERE source_id='default' AND alias_slug='fund-a'");
     expect(alias?.canonical_slug).toBe(slug);
     await gitEffectsSettled(engine);
-    expect(git(root, 'log', '-1', '--format=%s')).toBe(`gbrain: repair frontmatter slug in ${STRAY}`);
+    expect(git(root, 'log', '-1', '--format=%s')).toBe(`tenxbrain: repair frontmatter slug in ${STRAY}`);
     expect(git(root, 'status', '--porcelain')).toBe('');
     const again = await sync(engine);
     expect(again.slug_lines_removed).toBeUndefined();
@@ -140,7 +140,7 @@ export async function existingPageStopsAndAsks(databaseUrl?: string) {
     const dbOnlyFix = gitHoldItem(judged.get(DB_ONLY_HELD)!).fix;
     expect(dbOnlyFix.user_message).toContain(DB_ONLY_HELD);
     expect(dbOnlyFix.user_message).toContain('page fund-b (a database-only page with no file)');
-    expect(dbOnlyFix.argv).toEqual(['gbrain', 'config', 'set', 'fences.repair.llm', 'true']);
+    expect(dbOnlyFix.argv).toEqual(['tenxbrain', 'config', 'set', 'fences.repair.llm', 'true']);
     expect(dbOnlyFix.consent).toEqual(['paid']);
     const stale = { ...judged.get(FILE_HELD)!, held_at: new Date(Date.now() - 48 * 3_600_000).toISOString(), meta: { ...judged.get(FILE_HELD)!.meta, attempts: 5, first_held_at: new Date(Date.now() - 48 * 3_600_000).toISOString() } };
     const verdict = holdVerdict(stale, undefined);
@@ -183,7 +183,7 @@ export async function healNeverEditsInFlight(databaseUrl?: string) {
   }, { databaseUrl, setup: plant({ [STRAY]: STRAY_BYTES }) });
 }
 
-/** A verdict an older gbrain recorded is rechecked: listed or escalated no longer, and the next sync heals the file. */
+/** A verdict an older tenxbrain recorded is rechecked: listed or escalated no longer, and the next sync heals the file. */
 export async function olderVerdictRecheckedAfterUpgrade(databaseUrl?: string) {
   await managedBrain(async brain => {
     const { engine, root } = brain;

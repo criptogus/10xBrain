@@ -13,7 +13,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite/vector';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import {
-  GBrainOAuthProvider,
+  TenxBrainOAuthProvider,
   clampDcrTokenTtl,
   dcrRegistrationContext,
   DEFAULT_DCR_TTL_MIN_SECONDS,
@@ -91,7 +91,7 @@ describe('clampDcrTokenTtl', () => {
 // ---------------------------------------------------------------------------
 
 function makeProvider(bounds?: { min?: number; max?: number }) {
-  return new GBrainOAuthProvider({
+  return new TenxBrainOAuthProvider({
     transaction: pgliteOAuthTransaction(db), sql,
     tokenTtl: 60,
     allowClientCredentialsDcr: true,
@@ -108,7 +108,7 @@ const DCR_METADATA = {
   token_endpoint_auth_method: 'client_secret_post',
 } as any;
 
-function registerWithTtl(provider: GBrainOAuthProvider, tokenTtlSeconds?: number) {
+function registerWithTtl(provider: TenxBrainOAuthProvider, tokenTtlSeconds?: number) {
   return dcrRegistrationContext.run({ tokenTtlSeconds }, () =>
     provider.clientsStore.registerClient!({ ...DCR_METADATA }),
   );
@@ -176,7 +176,7 @@ describe('DCR registration with token_ttl_seconds (#2179)', () => {
   // --token-ttl. This is the security property that keeps a default
   // --enable-dcr server from handing anonymous registrants 7-day tokens.
   test('unset max cannot exceed the server --token-ttl (fail-closed)', async () => {
-    const provider = new GBrainOAuthProvider({
+    const provider = new TenxBrainOAuthProvider({
       transaction: pgliteOAuthTransaction(db), sql,
       tokenTtl: 3600,
       allowClientCredentialsDcr: true,
@@ -189,7 +189,7 @@ describe('DCR registration with token_ttl_seconds (#2179)', () => {
   });
 
   test('explicitly configured max above --token-ttl is honored (admin opt-in)', async () => {
-    const provider = new GBrainOAuthProvider({
+    const provider = new TenxBrainOAuthProvider({
       transaction: pgliteOAuthTransaction(db), sql,
       tokenTtl: 3600,
       allowClientCredentialsDcr: true,

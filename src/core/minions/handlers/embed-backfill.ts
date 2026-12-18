@@ -2,7 +2,7 @@
  * `embed-backfill` minion handler (v0.40 Federated Sync v2).
  *
  * Decouples embedding from the sync pipeline so:
- *   - `gbrain sync --all` finishes fast (pages searchable via keyword
+ *   - `tenxbrain sync --all` finishes fast (pages searchable via keyword
  *     immediately), embed-backfill catches up async (D18).
  *   - Webhook-driven syncs don't block on Voyage rate limits (D5 + D18).
  *   - Fresh-source onboarding (federate a 50K-page repo) doesn't make
@@ -13,7 +13,7 @@
  * cross-call rate-limiting (10min cooldown + 24h $25 rolling cap); this
  * handler handles within-run safety:
  *
- *   - D2: per-source DB lock (`gbrain-embed-backfill:<source>`) prevents
+ *   - D2: per-source DB lock (`tenxbrain-embed-backfill:<source>`) prevents
  *     two embed-backfill jobs for the same source from running concurrently.
  *     If a second job claims while the first is mid-loop, it returns
  *     `already_in_progress` cleanly and the lock is the source of truth.
@@ -120,7 +120,7 @@ async function resolveBackfillPacer(
       ? jobData.pace
       : {}) as { perCallMode?: string; perCall?: Record<string, number | boolean> };
     // Codex P2: serialized job pace sits at the CONFIG tier (job choice beats
-    // standing config, but env beats both) so GBRAIN_PACE_* on the worker is a
+    // standing config, but env beats both) so TENX_PACE_* on the worker is a
     // real incident escape hatch for an already-queued job.
     const knobs = resolvePaceMode({
       mode: jobPace.perCallMode ?? cfg.mode,
@@ -326,7 +326,7 @@ export function makeEmbedBackfillHandler(
               deadline: job.deadlineAtMs ?? undefined,
               assertOwned: async tx => {
                 const owned = tx
-                  ? (await tx.executeRaw(`SELECT id FROM gbrain_cycle_locks
+                  ? (await tx.executeRaw(`SELECT id FROM tenxbrain_cycle_locks
                       WHERE id=$1 AND acquisition_token=$2::uuid AND ttl_expires_at>now() FOR SHARE`, [lock.id, lock.acquisitionToken])).length === 1
                   : await lock.refresh({ signal: drainAbort.signal });
                 if (!owned) {
@@ -405,7 +405,7 @@ export function makeEmbedBackfillHandler(
             // #7193: the stale count leaves out large pages held for approval or at their cap; the remainder names them too.
             const held = await readBudgetLimited(engine, { sourceId, signature: currentEmbeddingSignature() }).catch(() => null);
             const heldNote = held && held.pending_chunks > 0
-              ? ` (${held.pending_chunks} of them on ${held.held + held.capped} large page(s) held for approval or at their spend cap; gbrain embed --held --dry-run --source ${sourceId} lists them)` : '';
+              ? ` (${held.pending_chunks} of them on ${held.held + held.capped} large page(s) held for approval or at their spend cap; tenxbrain embed --held --dry-run --source ${sourceId} lists them)` : '';
             const message = `embed-backfill: incomplete; ${(result.remaining ?? 0) + (held?.pending_chunks ?? 0)} chunks remain${heldNote} and ${result.blocked ?? 0} projections are blocked. Durable progress is retained; inspect provider and projection readiness before retrying.`;
             // #6803: a run that embedded nothing records its blocker fingerprint, so
             // automatic submission backs off and stops after identical failures
@@ -425,7 +425,7 @@ export function makeEmbedBackfillHandler(
               } catch { /* the stall record is bookkeeping; the incomplete failure below stands either way */ }
             }
             if (repeated) {
-              throw new UnrecoverableError(`${message} No progress since the previous attempt and the same blockers remain; see gbrain doctor --only embed_backfill_stalled.`);
+              throw new UnrecoverableError(`${message} No progress since the previous attempt and the same blockers remain; see tenxbrain doctor --only embed_backfill_stalled.`);
             }
             throw new Error(message);
           }

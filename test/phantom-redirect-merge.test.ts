@@ -46,11 +46,11 @@ const FENCE = (rows: string): string => `# alice
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 async function putPage(slug: string, body: string, type = 'person', title = slug): Promise<void> {
@@ -62,7 +62,7 @@ function withBrain<T>(fn: (brainDir: string) => Promise<T>): Promise<T> {
   const brainDir = path.join(root, 'brain');
   fs.mkdirSync(brainDir, { recursive: true });
   fs.mkdirSync(path.join(root, 'audit'), { recursive: true });
-  return withEnv({ GBRAIN_AUDIT_DIR: path.join(root, 'audit') }, async () => {
+  return withEnv({ TENX_AUDIT_DIR: path.join(root, 'audit') }, async () => {
     try {
       return await fn(brainDir);
     } finally {

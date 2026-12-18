@@ -1,6 +1,6 @@
 /**
  * src/core/operation-manifest.generated.ts: freshness, equality with the
- * live registry, and the startup graph it exists for. `gbrain serve` and the
+ * live registry, and the startup graph it exists for. `tenxbrain serve` and the
  * CLI dispatcher read the manifest so the ~760-module handler graph behind
  * src/core/operations.ts loads only when an op runs; a static import of
  * operations.ts on that path silently undoes the win, so it is pinned here.
@@ -35,7 +35,7 @@ describe('operation manifest', () => {
       "await import('./src/mcp/server.ts');",
       "console.log(JSON.stringify(Object.keys(require.cache).filter(k => k.endsWith('/src/core/operations.ts') || k.endsWith('/src/mcp/dispatch.ts'))));",
     ].join('\n');
-    const out = Bun.spawnSync([process.execPath, '-e', probe], { cwd: REPO_ROOT, env: { ...process.env, GBRAIN_HOME: '/nonexistent-gbrain-home' } });
+    const out = Bun.spawnSync([process.execPath, '-e', probe], { cwd: REPO_ROOT, env: { ...process.env, TENX_HOME: '/nonexistent-tenxbrain-home' } });
     expect(out.exitCode).toBe(0);
     expect(JSON.parse(out.stdout.toString().trim().split('\n').pop()!)).toEqual([]);
   });

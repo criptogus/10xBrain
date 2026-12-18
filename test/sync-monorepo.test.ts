@@ -2,7 +2,7 @@
  * #753/#774 — --src-subpath + --exclude monorepo subdir-source support.
  *
  * A single git repo can hold N logical sources at subdirectories (wiki/,
- * memory/, ...). `gbrain sync --src-subpath wiki` (or passing the subdir
+ * memory/, ...). `tenxbrain sync --src-subpath wiki` (or passing the subdir
  * directly as the repo path) scopes file walking + imports to the subdir
  * while git operations (pull, rev-parse, diff) run at the discovered repo
  * root. Slugs stay git-root-relative (`wiki/page1`) so full and incremental
@@ -61,7 +61,7 @@ describe('sync monorepo subdir-source support (#753/#774)', () => {
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-monorepo-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-monorepo-'));
     gitInit(repoPath);
     mkdirSync(join(repoPath, 'wiki'), { recursive: true });
     mkdirSync(join(repoPath, 'memory'), { recursive: true });
@@ -113,7 +113,7 @@ describe('sync monorepo subdir-source support (#753/#774)', () => {
     expect(result.added).toBe(2); // only wiki/page1 + wiki/page2
     // #4342: a FRESH subdir source (no --src-subpath, no already-prefixed
     // pages) pins slug_root_mode='source-root' — slugs are local_path-
-    // relative, matching what `gbrain import wiki/` produces. Full and
+    // relative, matching what `tenxbrain import wiki/` produces. Full and
     // incremental syncs of the scope agree via the sticky pin (a live
     // install with git-root-prefixed pages auto-pins 'git-root' instead —
     // covered by test/sync-slug-root-mode-4342.test.ts).
@@ -235,7 +235,7 @@ describe('sync monorepo subdir-source support (#753/#774)', () => {
   // ─────────────────────────────────────────────────────────────────────────
 
   test('path-traversal: --src-subpath ../escape is rejected before any git op', async () => {
-    const outsideDir = mkdtempSync(join(tmpdir(), 'gbrain-escape-'));
+    const outsideDir = mkdtempSync(join(tmpdir(), 'tenxbrain-escape-'));
     try {
       const { performSync } = await import('../src/commands/sync.ts');
       await expect(
@@ -253,7 +253,7 @@ describe('sync monorepo subdir-source support (#753/#774)', () => {
   });
 
   test('path-traversal: symlink subdir pointing outside repo is rejected (NAV-1 TOCTOU)', async () => {
-    const outsideDir = mkdtempSync(join(tmpdir(), 'gbrain-sym-target-'));
+    const outsideDir = mkdtempSync(join(tmpdir(), 'tenxbrain-sym-target-'));
     writeFileSync(join(outsideDir, 'secret.md'), mdPage('Secret'));
     const symlinkPath = join(repoPath, 'symlink-escape');
     try {
@@ -274,7 +274,7 @@ describe('sync monorepo subdir-source support (#753/#774)', () => {
   });
 
   test('path-traversal: absolute --src-subpath outside the repo is rejected', async () => {
-    const outsideDir = mkdtempSync(join(tmpdir(), 'gbrain-abs-escape-'));
+    const outsideDir = mkdtempSync(join(tmpdir(), 'tenxbrain-abs-escape-'));
     writeFileSync(join(outsideDir, 'secret.md'), mdPage('Secret'));
     try {
       const { performSync } = await import('../src/commands/sync.ts');

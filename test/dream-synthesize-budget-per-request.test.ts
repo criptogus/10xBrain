@@ -34,9 +34,9 @@ beforeEach(async () => {
 
 describe('runPhaseSynthesize — per-request long_prompt budget pricing', () => {
   test('Haiku 5.5 multi-turn agentic transcript below 100K per turn is not inflated 5x and skipped', async () => {
-    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-synth-bpr-brain-'));
-    const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-synth-bpr-corpus-'));
-    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-synth-bpr-home-'));
+    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-synth-bpr-brain-'));
+    const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-synth-bpr-corpus-'));
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-synth-bpr-home-'));
     await engine.setConfig('dream.synthesize.enabled', 'true');
     await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
     await engine.setConfig('models.dream.synthesize', 'anthropic:claude-haiku-5-5');
@@ -74,7 +74,7 @@ describe('runPhaseSynthesize — per-request long_prompt budget pricing', () => 
 
     let result: Awaited<ReturnType<typeof runPhaseSynthesize>>;
     try {
-      result = await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: tmpHome }, () =>
+      result = await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: tmpHome }, () =>
         runPhaseSynthesize(engine, { brainDir, dryRun: false }));
     } finally {
       MinionQueue.prototype.claim = realClaim;
@@ -87,9 +87,9 @@ describe('runPhaseSynthesize — per-request long_prompt budget pricing', () => 
   });
 
   test('Haiku 5.5 multi-chunk oneshot transcript below 100K per chunk is not inflated 5x and skipped', async () => {
-    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-synth-bpr2-brain-'));
-    const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-synth-bpr2-corpus-'));
-    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-synth-bpr2-home-'));
+    const brainDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-synth-bpr2-brain-'));
+    const corpusDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-synth-bpr2-corpus-'));
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-synth-bpr2-home-'));
     await engine.setConfig('dream.synthesize.enabled', 'true');
     await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
     await engine.setConfig('models.dream.synthesize', 'anthropic:claude-haiku-5-5');
@@ -127,7 +127,7 @@ describe('runPhaseSynthesize — per-request long_prompt budget pricing', () => 
 
     let result: Awaited<ReturnType<typeof runPhaseSynthesize>>;
     try {
-      result = await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: tmpHome }, () =>
+      result = await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: tmpHome }, () =>
         runPhaseSynthesize(engine, { brainDir, dryRun: false }));
     } finally {
       MinionQueue.prototype.claim = realClaim;

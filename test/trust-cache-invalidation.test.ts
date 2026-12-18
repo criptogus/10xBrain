@@ -135,7 +135,7 @@ for (const backendName of testBackends()) {
       expect(await carries(c, purged.marker)).toBe(true);
       await engine.transaction(async tx => {
         await tx.executeRaw(`INSERT INTO fact_purges(source_id, visibility, fact_hash)
-          SELECT source_id, visibility, gbrain_fact_fingerprint(fact) FROM facts WHERE id = $1`, [purged.id]);
+          SELECT source_id, visibility, tenxbrain_fact_fingerprint(fact) FROM facts WHERE id = $1`, [purged.id]);
         await tx.executeRaw('DELETE FROM facts WHERE id = $1', [purged.id]);
       });
       expect(await carries(c, purged.marker)).toBe(false);
@@ -293,11 +293,11 @@ for (const backendName of testBackends()) {
       const bodyWithFence = [
         `Profile note ${marker}.`,
         '',
-        '<!--- gbrain:facts:begin -->',
+        '<!--- tenxbrain:facts:begin -->',
         '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
         '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
         `| 1 | ${claim} | preference | 1.00 | world | high |  |  |  |  |`,
-        '<!--- gbrain:facts:end -->',
+        '<!--- tenxbrain:facts:end -->',
       ].join('\n');
       const slug = await corePage(engine, bodyWithFence);
 
@@ -312,7 +312,7 @@ for (const backendName of testBackends()) {
       // memo MUST rebuild immediately without waiting 60s.
       await engine.executeRaw(
         `INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at)
-         VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2), now()) ON CONFLICT DO NOTHING`,
+         VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2), now()) ON CONFLICT DO NOTHING`,
         [slug, claim],
       );
       const afterEntityWd = await text();
@@ -332,7 +332,7 @@ for (const backendName of testBackends()) {
       const starClaim = `Starred withdrawal ${marker}`;
       await engine.executeRaw(
         `INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at)
-         VALUES ('default', 'world', '*', gbrain_fact_fingerprint($1), now()) ON CONFLICT DO NOTHING`,
+         VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint($1), now()) ON CONFLICT DO NOTHING`,
         [starClaim],
       );
       const ipcAfterStar = await handler({ kind: 'context_pack', protocol: 2, secret: 's', coreOnly: true, coreIdentity: id1 });
@@ -344,7 +344,7 @@ for (const backendName of testBackends()) {
       // Subject move (same row count & max timestamp — tests collision immunity vs count/max).
       const movedSubject = `people/moved-${marker}`;
       await engine.executeRaw(
-        `UPDATE fact_withdrawals SET subject = $1 WHERE source_id = 'default' AND visibility = 'world' AND subject = '*' AND fact_hash = gbrain_fact_fingerprint($2)`,
+        `UPDATE fact_withdrawals SET subject = $1 WHERE source_id = 'default' AND visibility = 'world' AND subject = '*' AND fact_hash = tenxbrain_fact_fingerprint($2)`,
         [movedSubject, starClaim],
       );
       const ipcAfterMove = await handler({ kind: 'context_pack', protocol: 2, secret: 's', coreOnly: true, coreIdentity: id2 });
@@ -355,7 +355,7 @@ for (const backendName of testBackends()) {
       // Direct world fact_purges tombstone (with no prior fact_withdrawals) also busts the 60s memo immediately.
       await engine.executeRaw(
         `INSERT INTO fact_purges(source_id, visibility, subject, fact_hash, actor)
-         VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2), 'local_cli:owner') ON CONFLICT DO NOTHING`,
+         VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2), 'local_cli:owner') ON CONFLICT DO NOTHING`,
         [slug, `Direct purge only ${marker}`],
       );
       const ipcAfterPurge = await handler({ kind: 'context_pack', protocol: 2, secret: 's', coreOnly: true, coreIdentity: id3 });
@@ -370,7 +370,7 @@ for (const backendName of testBackends()) {
       );
       await engine.executeRaw(
         `INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash, withdrawn_at)
-         VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2), now()) ON CONFLICT DO NOTHING`,
+         VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2), now()) ON CONFLICT DO NOTHING`,
         [slug, `After always_load dropped ${marker}`],
       );
       const ipcAfterFlagDrop = await handler({ kind: 'context_pack', protocol: 2, secret: 's', coreOnly: true, coreIdentity: id4 });

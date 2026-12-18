@@ -41,7 +41,7 @@ const KEYED: CapabilityReport = {
 };
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-managed-sweep-windows-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-sweep-windows-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let inputs: string[] = [];
 
@@ -89,13 +89,13 @@ const corpus = (count: number): string =>
 
 test('managed: every window commits its own coordinated facts batch; a resume submits only the new window', async () => {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-sweep-windows-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-sweep-windows-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const corpusDir = join(dir, 'corpus'); mkdirSync(corpusDir);
     const sourceId = `windows-${randomUUID().slice(0, 8)}`;
     inputs = [];
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
@@ -149,12 +149,12 @@ test('managed: every window commits its own coordinated facts batch; a resume su
 // valid_from (facts-maintenance.ts), without putting it in the batch key.
 test('managed: facts from a session file written 8 days ago are dated that day', async () => {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-sweep-fact-time-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-sweep-fact-time-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const corpusDir = join(dir, 'corpus'); mkdirSync(corpusDir);
     const sourceId = `facttime-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');

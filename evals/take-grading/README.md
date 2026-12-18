@@ -1,10 +1,10 @@
 # Take-grading eval (W6, wave 4b)
 
-Measures which chat models may grade a forecasting take: when the `grade_takes` cycle phase's auto-resolve rule would apply a verdict (not `unresolvable`, confidence at or above `GRADE_TAKES_AUTO_RESOLVE_THRESHOLD`, 0.95), how often is it wrong? The result decides `GRADE_TAKES_MEASURED_MODELS` (`src/core/cycle/grade-takes-measured.ts`), which `gbrain takes grades` uses to mark verdicts no measurement backs. Auto-resolve stays off. The preregistration is [`PREREGISTRATION.md`](PREREGISTRATION.md); raw results and the verdict are mirrored into gbrain-evals (`docs/benchmarks/2026-10-16-take-grading*`).
+Measures which chat models may grade a forecasting take: when the `grade_takes` cycle phase's auto-resolve rule would apply a verdict (not `unresolvable`, confidence at or above `GRADE_TAKES_AUTO_RESOLVE_THRESHOLD`, 0.95), how often is it wrong? The result decides `GRADE_TAKES_MEASURED_MODELS` (`src/core/cycle/grade-takes-measured.ts`), which `10xbrain takes grades` uses to mark verdicts no measurement backs. Auto-resolve stays off. The preregistration is [`PREREGISTRATION.md`](PREREGISTRATION.md); raw results and the verdict are mirrored into 10xbrain-evals (`docs/benchmarks/2026-10-16-take-grading*`).
 
 ## Current result
 
-Measured 2026-10-16 at gbrain `d99b84694` (branch `capy/w6-take-grading`, prompt `hybrid-evidence-v2`, threshold 0.95), the commit that froze the preregistration; one run per model over the 790 counted takes, $9.25 in all. Only gpt-6.1-sol qualifies.
+Measured 2026-10-16 at 10xbrain `d99b84694` (branch `capy/w6-take-grading`, prompt `hybrid-evidence-v2`, threshold 0.95), the commit that froze the preregistration; one run per model over the 790 counted takes, $9.25 in all. Only gpt-6.1-sol qualifies.
 
 | Model | Applied | Wrong applied | Upper 95% | Coverage | Abstention | No answer | USD per verdict | Latency p50 / p95 | Qualifies |
 |---|---|---|---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@ So `GRADE_TAKES_MEASURED_MODELS` is `openai:gpt-6.1-sol`, for verdicts asked wit
 
 Exploratory sets, outside the rule: on `partial` (a stated target missed by a margin), all three models answer `incorrect` (gpt-6.1-sol 18 of 20, applied at 0.96 or more), so whether a shortfall is `partial` or `incorrect` is a grading policy to settle before auto-resolve. On `world_counterfactual`, gpt-6.1-sol applied all 20 verdicts on the brain's evidence over the real outcome; Sonnet 5.5 and Opus 5.5 applied none.
 
-Of the 18 answers with no verdict, 12 (Sonnet 5.5 9, Opus 5.5 3) used the judge's whole 600-token output ceiling and left a short or empty visible answer, so the Anthropic models spend the ceiling on thinking; the judge call passes no thinking setting. Four were Sonnet 5.5 JSON with a stray trailing `,"}`, one was gpt-6.1-sol JSON missing its closing brace, and one was a Sonnet 5.5 answer that corrected itself from `incorrect` to `correct`, which the parser rejects by design. A thinking setting or a larger ceiling for the judge, and a tolerant parse of the trailing comma, are proposed for a later dated preregistration and not changed here; each costs coverage, never correctness. Raw rows, `summary.json`, `summary.md` and `verdict.json` live in gbrain-evals (`docs/benchmarks/2026-10-16-take-grading/`); nothing is committed under `results/` here.
+Of the 18 answers with no verdict, 12 (Sonnet 5.5 9, Opus 5.5 3) used the judge's whole 600-token output ceiling and left a short or empty visible answer, so the Anthropic models spend the ceiling on thinking; the judge call passes no thinking setting. Four were Sonnet 5.5 JSON with a stray trailing `,"}`, one was gpt-6.1-sol JSON missing its closing brace, and one was a Sonnet 5.5 answer that corrected itself from `incorrect` to `correct`, which the parser rejects by design. A thinking setting or a larger ceiling for the judge, and a tolerant parse of the trailing comma, are proposed for a later dated preregistration and not changed here; each costs coverage, never correctness. Raw rows, `summary.json`, `summary.md` and `verdict.json` live in 10xbrain-evals (`docs/benchmarks/2026-10-16-take-grading/`); nothing is committed under `results/` here.
 
 ## What's here
 
@@ -53,6 +53,6 @@ bun evals/take-grading/harness.ts --score results/*.jsonl --json summary.json --
 - **Coverage**: resolvable takes applied and right, over resolvable takes in the rule.
 - **Abstention**: unresolvable takes not applied, over unresolvable takes in the rule.
 - **No answer**: no usable verdict (parse failure, provider unavailable); safe, reported apart.
-- **Cost and latency**: USD per verdict from gbrain's price table; wall time p50 and p95.
+- **Cost and latency**: USD per verdict from 10xbrain's price table; wall time p50 and p95.
 
 Ranking: qualifying models first, by coverage, ties to the cheaper model.

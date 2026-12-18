@@ -16,7 +16,7 @@ import { join, relative } from 'node:path';
 import type { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { brainTemplateDir, connectTemplateBrain } from './brain-template.ts';
 
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-template-test-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-template-test-'));
 const engines: PGLiteEngine[] = [];
 afterAll(async () => {
   for (const engine of engines) await engine.disconnect();

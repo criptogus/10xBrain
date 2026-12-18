@@ -66,7 +66,7 @@ describe('#4511 — short flat definitions keep their symbol names', () => {
     expect(named[0]!.metadata.symbolType).toBe('function');
   });
 
-  // gbrain-evals N13-1: `const name = (...) => ...` is a named function
+  // tenxbrain-evals N13-1: `const name = (...) => ...` is a named function
   // definition even though its node is a lexical declaration (a mergeable
   // run form). 9 of 50 pathe functions were folded into nameless chunks.
   test('typescript: short const arrow functions keep their names (N13-1)', async () => {

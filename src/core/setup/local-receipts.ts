@@ -1,12 +1,12 @@
 /**
- * Read-only view of the `gbrain setup` connection receipts that belong to
- * this install (D8). Each `gbrain setup <harness>` writes a local-stdio
- * receipt beside the harness config (`.gbrain-connection-<harness>-<name>*.json`,
+ * Read-only view of the `tenxbrain setup` connection receipts that belong to
+ * this install (D8). Each `tenxbrain setup <harness>` writes a local-stdio
+ * receipt beside the harness config (`.tenxbrain-connection-<harness>-<name>*.json`,
  * src/core/setup/claude-code.ts) recording the three consent decisions and
- * whether the harness now spawns a stdio `gbrain serve`. Two readers outside
+ * whether the harness now spawns a stdio `tenxbrain serve`. Two readers outside
  * setup need that record:
  *
- *   - provider use: a recorded `providers: declined` keeps gbrain from
+ *   - provider use: a recorded `providers: declined` keeps tenxbrain from
  *     contacting a provider it was not asked to use (model discovery, doctor),
  *     even when provider keys sit in the environment. Opt-outs win: one live
  *     receipt that declines is enough.
@@ -17,7 +17,7 @@
  * File reads only (engine-free, no harness code imported) so the hook and the
  * gateway can call it. A receipt that is unreadable, hosted (no
  * `connection: 'local-stdio'`), removed, or written for another install
- * (`gbrain_home`) is ignored.
+ * (`tenxbrain_home`) is ignored.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -34,7 +34,7 @@ export interface LocalSetupRecord {
   providers?: 'accepted' | 'declined';
 }
 
-const RECEIPT_FILE = /^\.gbrain-connection-.+\.json$/;
+const RECEIPT_FILE = /^\.tenxbrain-connection-.+\.json$/;
 
 function parse(path: string, home: string): LocalSetupRecord | null {
   let raw: Record<string, unknown>;
@@ -44,7 +44,7 @@ function parse(path: string, home: string): LocalSetupRecord | null {
     return null;
   }
   if (raw.connection !== 'local-stdio' || typeof raw.setup_receipt_version !== 'number') return null;
-  if (raw.gbrain_home !== home || (raw.status !== 'prepared' && raw.status !== 'installed')) return null;
+  if (raw.tenxbrain_home !== home || (raw.status !== 'prepared' && raw.status !== 'installed')) return null;
   if (typeof raw.harness !== 'string' || typeof raw.name !== 'string') return null;
   const providers = (raw.consent as { providers?: { value?: unknown } } | undefined)?.providers?.value;
   return {
@@ -83,7 +83,7 @@ export function providerDeclineRecord(home?: string): LocalSetupRecord | null {
 }
 
 /**
- * True when an installed `gbrain setup claude-code` registration makes Claude
+ * True when an installed `tenxbrain setup claude-code` registration makes Claude
  * Code spawn a stdio serve for a session started in `cwd`: a user-scope
  * receipt, or a project-scope receipt for exactly that directory (Claude Code
  * keys project MCP entries by the session's directory).
@@ -94,7 +94,7 @@ export function claudeCodeSpawnsServe(cwd: string, home?: string): boolean {
 }
 
 /**
- * True when an installed `gbrain setup codex` registration makes Codex spawn a
+ * True when an installed `tenxbrain setup codex` registration makes Codex spawn a
  * stdio serve for every session: its `[mcp_servers]` table lives in the
  * user-wide `$CODEX_HOME/config.toml`, so no directory narrows it.
  */

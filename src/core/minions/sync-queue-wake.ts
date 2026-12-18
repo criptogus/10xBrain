@@ -1,5 +1,5 @@
 /**
- * GBRA-133 PR 2a.4: wake an idle `gbrain jobs work` claim loop as soon as a `sync` job is queued, instead of after the
+ * GBRA-133 PR 2a.4: wake an idle `tenxbrain jobs work` claim loop as soon as a `sync` job is queued, instead of after the
  * worker's 5 s idle poll.
  *
  * Two modes, chosen once at worker boot:
@@ -9,9 +9,9 @@
  *   off; db.ts `resolvePrepare`, read through consumer-lane.ts). Behind a transaction pooler a LISTEN outlives the
  *   transaction that ran it, so its notifications reach whichever client holds that server connection next, or nobody.
  *   A probe NOTIFY right after LISTEN must arrive within LISTEN_PROBE_MS, otherwise the worker polls instead.
- * - `poll`: while the claim loop is idle-waiting, one indexed `minion_jobs` read every `GBRAIN_WORKER_SYNC_WAKE_POLL_MS`
+ * - `poll`: while the claim loop is idle-waiting, one indexed `minion_jobs` read every `TENX_WORKER_SYNC_WAKE_POLL_MS`
  *   (default 1 s, 250 ms to 5 s); no query while a job runs.
- * `off` on PGLite (`jobs work` drains in the foreground there) and with `GBRAIN_WORKER_SYNC_WAKE=0`.
+ * `off` on PGLite (`jobs work` drains in the foreground there) and with `TENX_WORKER_SYNC_WAKE=0`.
  *
  * The claim loop's own poll stays the backstop in every mode: a lost notification costs at most one poll interval.
  */
@@ -36,7 +36,7 @@ type RoutedEngine = BrainEngine & { connectionManager?: { isDualPoolActive(): bo
 
 /** Which wake this engine gets: LISTEN only on a detected direct session, the short poll otherwise. */
 export function chooseSyncQueueWake(engine: BrainEngine, env: Record<string, string | undefined> = process.env): SyncQueueWakeChoice {
-  if (env.GBRAIN_WORKER_SYNC_WAKE === '0') return { mode: 'off', reason: 'disabled' };
+  if (env.TENX_WORKER_SYNC_WAKE === '0') return { mode: 'off', reason: 'disabled' };
   if (engine.kind !== 'postgres') return { mode: 'off', reason: 'not_postgres' };
   let direct = false;
   try { direct = (engine as RoutedEngine).connectionManager?.isDualPoolActive() === true; } catch { direct = false; }
@@ -47,7 +47,7 @@ export function chooseSyncQueueWake(engine: BrainEngine, env: Record<string, str
 }
 
 export function syncQueueWakePollMs(env: Record<string, string | undefined> = process.env): number {
-  const raw = env.GBRAIN_WORKER_SYNC_WAKE_POLL_MS;
+  const raw = env.TENX_WORKER_SYNC_WAKE_POLL_MS;
   const value = raw === undefined || raw.trim() === '' ? NaN : Number(raw);
   return Number.isFinite(value) ? Math.min(5_000, Math.max(250, Math.round(value))) : SYNC_WAKE_POLL_MS_DEFAULT;
 }
@@ -90,22 +90,22 @@ export async function startSyncQueueWake(engine: BrainEngine, waiter: Pick<IdleW
       });
       await engine.executeRaw('SELECT pg_notify($1, $2)', [SYNC_WAKE_CHANNEL, probe]);
       if (await arrived) {
-        log(`[gbrain jobs] sync-queue wake: listen (${choice.reason})`);
+        log(`[tenxbrain jobs] sync-queue wake: listen (${choice.reason})`);
         return { ...choice, pollMs, stop: async () => { stopped = true; await listener.unlisten().catch(() => {}); } };
       }
       await listener.unlisten().catch(() => {});
     } catch (error) {
-      log(`[gbrain jobs] sync-queue wake: LISTEN failed (${error instanceof Error ? error.message : String(error)})`);
+      log(`[tenxbrain jobs] sync-queue wake: LISTEN failed (${error instanceof Error ? error.message : String(error)})`);
     }
     choice = { mode: 'poll', reason: 'listen_unverified' };
   }
 
   if (choice.mode === 'off') {
-    if (choice.reason === 'disabled') log('[gbrain jobs] sync-queue wake: off (GBRAIN_WORKER_SYNC_WAKE=0)');
+    if (choice.reason === 'disabled') log('[tenxbrain jobs] sync-queue wake: off (TENX_WORKER_SYNC_WAKE=0)');
     return { ...choice, pollMs, stop: async () => { stopped = true; } };
   }
 
-  log(`[gbrain jobs] sync-queue wake: poll every ${pollMs} ms (${choice.reason})`);
+  log(`[tenxbrain jobs] sync-queue wake: poll every ${pollMs} ms (${choice.reason})`);
   let inflight: Promise<void> | null = null;
   const timer = setInterval(() => {
     if (stopped || inflight || !waiter.idle) return;

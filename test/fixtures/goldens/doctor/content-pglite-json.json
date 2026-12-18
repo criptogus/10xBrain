@@ -50,13 +50,13 @@
             "consent": [
               "persistent_install"
             ],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
             "next": "report",
             "requires_exclusive": false,
-            "user_message": "Which agent app should get gbrain memory? The install guide has a one-line command for each.",
-            "why": "For Claude Code or Codex, run `gbrain setup claude-code` or `gbrain setup codex` (it registers serve behind gbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to gbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw)."
+            "user_message": "Which agent app should get tenxbrain memory? The install guide has a one-line command for each.",
+            "why": "For Claude Code or Codex, run `tenxbrain setup claude-code` or `tenxbrain setup codex` (it registers serve behind tenxbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to tenxbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw)."
           },
-          "message": "pglite — serve IPC socket not present; enabled but NO resolve path exists right now: the IPC socket is only bound by a running `gbrain serve` (stdio or --http) — until one is up, hooks/reflex degrade to no_serve on this brain (host capability may still supply pointers; policy skill carries otherwise) — policy skill not installed; run `gbrain integrations install retrieval-reflex --target <host-repo>`",
+          "message": "pglite — serve IPC socket not present; enabled but NO resolve path exists right now: the IPC socket is only bound by a running `tenxbrain serve` (stdio or --http) — until one is up, hooks/reflex degrade to no_serve on this brain (host capability may still supply pointers; policy skill carries otherwise) — policy skill not installed; run `tenxbrain integrations install retrieval-reflex --target <host-repo>`",
           "name": "retrieval_reflex_health",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -146,7 +146,7 @@
               "enrich",
               "fact-check",
               "functional-area-resolver",
-              "gbrain-advisor",
+              "tenxbrain-advisor",
               "google-loops",
               "idea-ingest",
               "idea-lineage",
@@ -181,7 +181,7 @@
           },
           "elapsed_ms": "<volatile>",
           "fix_unavailable_reason": "unstructured",
-          "message": "65 new built-in skill(s) available that this workspace hasn't installed: academic-verify, archive-crawler, article-enrichment, ask-user, blog-ingest, book-mirror, brain-ingest-gate, brain-link-discipline, … +57 more. Add them with `gbrain skillpack sync`.",
+          "message": "65 new built-in skill(s) available that this workspace hasn't installed: academic-verify, archive-crawler, article-enrichment, ask-user, blog-ingest, book-mirror, brain-ingest-gate, brain-link-discipline, … +57 more. Add them with `tenxbrain skillpack sync`.",
           "name": "skill_currency",
           "priority": "hygiene",
           "status": "warn"
@@ -208,7 +208,7 @@
             }
           },
           "elapsed_ms": "<volatile>",
-          "message": "1 skill(s), 0 KB, 0 gbrain invocation(s) (0 with undeclared subcommands, flags checked); no findings",
+          "message": "1 skill(s), 0 KB, 0 tenxbrain invocation(s) (0 with undeclared subcommands, flags checked); no findings",
           "name": "skill_health",
           "priority": "hygiene",
           "status": "ok"
@@ -216,7 +216,7 @@
         {
           "category": "skill",
           "elapsed_ms": "<volatile>",
-          "message": "No skill-saved hooks (GBRAIN_HOME/.gbrain/hooks/skill-saved.d/ does not exist)",
+          "message": "No skill-saved hooks (TENX_HOME/.tenxbrain/hooks/skill-saved.d/ does not exist)",
           "name": "skill_save_hooks",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -276,7 +276,7 @@
             "visibility_note": "world = readable by agents authorized on THIS brain, not the public internet"
           },
           "elapsed_ms": "<volatile>",
-          "message": "ambient writeback off (default): Stop-hook turn capture is off, but the compaction harvest and SessionEnd transcripts still extract (installing the harness hooks opted into them; stop them: gbrain config set memory.auto_writeback off). Enable: gbrain config set memory.auto_writeback salient",
+          "message": "ambient writeback off (default): Stop-hook turn capture is off, but the compaction harvest and SessionEnd transcripts still extract (installing the harness hooks opted into them; stop them: tenxbrain config set memory.auto_writeback off). Enable: tenxbrain config set memory.auto_writeback salient",
           "name": "memory_writeback",
           "priority": "hygiene",
           "status": "ok"
@@ -319,18 +319,18 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "apply-migrations",
               "--yes",
               "--no-autopilot-install"
             ],
-            "command": "gbrain apply-migrations --yes --no-autopilot-install",
+            "command": "tenxbrain apply-migrations --yes --no-autopilot-install",
             "consent": [],
             "next": "run",
             "requires_exclusive": true,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "minions_migration",
@@ -339,9 +339,9 @@
                 "host"
               ]
             },
-            "why": "Runs the setup migrations gbrain init left pending (preferences, host-work notes, shared-skill checkpoints) on the brain host, without installing background services."
+            "why": "Runs the setup migrations tenxbrain init left pending (preferences, host-work notes, shared-skill checkpoints) on the brain host, without installing background services."
           },
-          "message": "5 setup migration(s) not run yet on this new brain (pending_fresh_install: 0.11.0, 0.14.0, 0.22.4, 0.28.0, 0.53.0). Expected after gbrain init, not a failed upgrade.",
+          "message": "5 setup migration(s) not run yet on this new brain (pending_fresh_install: 0.11.0, 0.14.0, 0.22.4, 0.28.0, 0.53.0). Expected after tenxbrain init, not a failed upgrade.",
           "name": "minions_migration",
           "priority": "p0",
           "severity": "info",
@@ -366,7 +366,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "disabled (opt-in). Enable with: gbrain config set autopilot.nightly_quality_probe.enabled true",
+          "message": "disabled (opt-in). Enable with: tenxbrain config set autopilot.nightly_quality_probe.enabled true",
           "name": "nightly_quality_probe_health",
           "priority": "hygiene",
           "status": "ok"
@@ -386,7 +386,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "disabled (opt-in). Enable with: gbrain config set cycle.conversation_facts_backfill.enabled true",
+          "message": "disabled (opt-in). Enable with: tenxbrain config set cycle.conversation_facts_backfill.enabled true",
           "name": "conversation_facts_backlog",
           "priority": "hygiene",
           "status": "ok"
@@ -440,7 +440,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "disabled (opt-in; default-on only for search.mode=tokenmax). Enable with: `gbrain config set autopilot.conversation_parser_probe.enabled true`",
+          "message": "disabled (opt-in; default-on only for search.mode=tokenmax). Enable with: `tenxbrain config set autopilot.conversation_parser_probe.enabled true`",
           "name": "conversation_parser_probe_health",
           "priority": "hygiene",
           "status": "ok"
@@ -448,7 +448,7 @@
         {
           "category": "ops",
           "elapsed_ms": "<volatile>",
-          "message": "gbrain home is outside any enclosing git worktree.",
+          "message": "tenxbrain home is outside any enclosing git worktree.",
           "name": "home_dir_in_worktree",
           "priority": "hygiene",
           "status": "ok"
@@ -456,7 +456,7 @@
         {
           "category": "meta",
           "elapsed_ms": "<volatile>",
-          "message": "default source local_path is set: <home>/.gbrain/content/<uuid>/default",
+          "message": "default source local_path is set: <home>/.tenxbrain/content/<uuid>/default",
           "name": "default_source_local_path",
           "priority": "hygiene",
           "status": "ok"
@@ -490,7 +490,7 @@
             "shadows": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "No embedding key is set here (VOYAGE_API_KEY or voyage_api_key). No environment variable overrides a different config-plane provider key. This check sees only the environment `gbrain doctor` runs in; a daemon (gbrain serve, autopilot) has its own, and reports a mismatch in its log with a startup warning or embedding_auth_failed.",
+          "message": "No embedding key is set here (VOYAGE_API_KEY or voyage_api_key). No environment variable overrides a different config-plane provider key. This check sees only the environment `tenxbrain doctor` runs in; a daemon (tenxbrain serve, autopilot) has its own, and reports a mismatch in its log with a startup warning or embedding_auth_failed.",
           "name": "embedding_key_source",
           "priority": "hygiene",
           "status": "ok"
@@ -502,7 +502,7 @@
             "provider_env": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "No gbrain setup receipt records a provider-use decision for this install; provider calls follow the configured keys.",
+          "message": "No tenxbrain setup receipt records a provider-use decision for this install; provider calls follow the configured keys.",
           "name": "provider_consent",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -520,11 +520,11 @@
             "consent": [
               "persistent_install"
             ],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
             "next": "report",
             "requires_exclusive": false,
-            "user_message": "Which agent app should get gbrain memory? The install guide has a one-line command for each.",
-            "why": "For Claude Code or Codex, run `gbrain setup claude-code` or `gbrain setup codex` (it registers serve behind gbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to gbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw)."
+            "user_message": "Which agent app should get tenxbrain memory? The install guide has a one-line command for each.",
+            "why": "For Claude Code or Codex, run `tenxbrain setup claude-code` or `tenxbrain setup codex` (it registers serve behind tenxbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to tenxbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw)."
           },
           "message": "No agent harness was detected. Wire one when the user picks an agent app.",
           "name": "harness_wiring",
@@ -598,7 +598,7 @@
             "paused_producers": [],
             "resources": [],
             "truncated": false,
-            "verify": "gbrain doctor --only persistence_capacity --json"
+            "verify": "tenxbrain doctor --only persistence_capacity --json"
           },
           "elapsed_ms": "<volatile>",
           "message": "No cumulative write cap is set (the default), so receipt storage never refuses or pauses a write; it holds <reserved-bytes> reserved bytes, and receipts not yet compacted are under the housekeeping target of 8589934592.",
@@ -778,7 +778,7 @@
             "docs": "docs/architecture/schema-packs.md#undeclared-page-types",
             "per_source": [
               {
-                "pack": "gbrain-base-v2",
+                "pack": "tenxbrain-base-v2",
                 "source_id": "notes",
                 "total": 5,
                 "undeclared": 0,
@@ -847,7 +847,7 @@
           "fix": {
             "actor": "user",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "init",
               "--force",
               "--embedding-model",
@@ -855,17 +855,17 @@
               "--embedding-dimensions",
               "1024",
               "--path",
-              "<home>/.gbrain/brain.pglite"
+              "<home>/.tenxbrain/brain.pglite"
             ],
-            "command": "gbrain init --force --embedding-model voyage:voyage-4 --embedding-dimensions 1024 --path <home>/.gbrain/brain.pglite",
+            "command": "tenxbrain init --force --embedding-model voyage:voyage-4 --embedding-dimensions 1024 --path <home>/.tenxbrain/brain.pglite",
             "consent": [
               "credentials",
               "paid"
             ],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/search-modes.md",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/search-modes.md",
             "inputs": [
               {
-                "how": "Ask the user for an API key for Voyage AI; store it with `gbrain config set voyage_api_key <key>` (every gbrain process reads it), or export VOYAGE_API_KEY in the environment of every gbrain process. Then run the command.",
+                "how": "Ask the user for an API key for Voyage AI; store it with `tenxbrain config set voyage_api_key <key>` (every tenxbrain process reads it), or export VOYAGE_API_KEY in the environment of every tenxbrain process. Then run the command.",
                 "name": "VOYAGE_API_KEY"
               }
             ],
@@ -874,7 +874,7 @@
             "user_message": "Semantic search needs an embedding API key. Voyage AI works with this brain; if you add a key (VOYAGE_API_KEY), I can turn it on. Embedding costs a little per page; your notes and facts stay as they are.",
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "embeddings",
@@ -883,7 +883,7 @@
                 "host"
               ]
             },
-            "why": "Embeddings are off, so search is keyword-only, and no configured embedding key fits this brain. Once the key is set this turns on voyage:voyage-4 (1024d) for the PGLite brain at <home>/.gbrain/brain.pglite. Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `gbrain embed --stale` (or the next maintenance cycle) fills."
+            "why": "Embeddings are off, so search is keyword-only, and no configured embedding key fits this brain. Once the key is set this turns on voyage:voyage-4 (1024d) for the PGLite brain at <home>/.tenxbrain/brain.pglite. Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `tenxbrain embed --stale` (or the next maintenance cycle) fills."
           },
           "message": "Embedding state (exact, column 'embedding'): 0 embedded, 7 pending, 0 keyword-only, 0 quarantined, 0 empty, 0 on deleted pages, 0 chunkless (healable); 0 unsearchable. Embeddings are disabled by choice: keyword search reads the pending chunks.",
           "name": "embedding_state",
@@ -1032,7 +1032,7 @@
             "runbook": "docs/guides/write-refusals.md#managed-guard-page-children"
           },
           "elapsed_ms": "<volatile>",
-          "message": "Guarded tables carry only the columns gbrain creates.",
+          "message": "Guarded tables carry only the columns tenxbrain creates.",
           "name": "managed_guard_schema_drift",
           "priority": "p0",
           "status": "ok"
@@ -1154,7 +1154,7 @@
             "timeout_ms": "<volatile>"
           },
           "elapsed_ms": "<volatile>",
-          "message": "Informational, nothing to do: the database compared with the commit at HEAD, per source with a Git checkout. notes: 5 live page(s), 5 equal. Page detail: gbrain sources git-gap <source-id>.",
+          "message": "Informational, nothing to do: the database compared with the commit at HEAD, per source with a Git checkout. notes: 5 live page(s), 5 equal. Page detail: tenxbrain sources git-gap <source-id>.",
           "name": "db_ahead_of_git",
           "priority": "p0",
           "status": "ok"
@@ -1214,7 +1214,7 @@
             "docs": "docs/guides/repair.md#uncommitted-deletions",
             "exact": true,
             "other_writer_count": 0,
-            "purged": "Pages already purged cannot be restored by this command; only a backup (pg_dump, or gbrain backup create taken before the purge) can bring them back.",
+            "purged": "Pages already purged cannot be restored by this command; only a backup (pg_dump, or tenxbrain backup create taken before the purge) can bring them back.",
             "samples": [],
             "truncated": false
           },
@@ -1377,7 +1377,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "Not applicable: no member is marked as an audience (gbrain access member kind <id> audience).",
+          "message": "Not applicable: no member is marked as an audience (tenxbrain access member kind <id> audience).",
           "name": "access_audience_members",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -1397,7 +1397,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "Not applicable: no member is labelled-only (gbrain access member labelled-only <id> on).",
+          "message": "Not applicable: no member is labelled-only (tenxbrain access member labelled-only <id> on).",
           "name": "access_labelled_only_members",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -1407,7 +1407,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "Not applicable: this brain has no members (gbrain access member add <id>).",
+          "message": "Not applicable: this brain has no members (tenxbrain access member add <id>).",
           "name": "access_pages_read_by_nobody",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -1448,7 +1448,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "Not applicable: this brain has no guest source (gbrain guests init).",
+          "message": "Not applicable: this brain has no guest source (tenxbrain guests init).",
           "name": "guest_source",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -1466,7 +1466,7 @@
         {
           "category": "ops",
           "elapsed_ms": "<volatile>",
-          "message": "Every gbrain function that pins a search_path ends it with pg_temp",
+          "message": "Every tenxbrain function that pins a search_path ends it with pg_temp",
           "name": "function_search_path",
           "priority": "p0",
           "status": "ok"
@@ -1525,7 +1525,7 @@
         {
           "category": "meta",
           "elapsed_ms": "<volatile>",
-          "message": "Every function this gbrain's schema defines has its body",
+          "message": "Every function this tenxbrain's schema defines has its body",
           "name": "schema_function_bodies",
           "priority": "hygiene",
           "status": "ok"
@@ -1533,7 +1533,7 @@
         {
           "category": "meta",
           "elapsed_ms": "<volatile>",
-          "message": "Active pack: gbrain-base-v2 v1.8.0 (29 types, 19 link verbs)",
+          "message": "Active pack: tenxbrain-base-v2 v1.8.0 (29 types, 19 link verbs)",
           "name": "schema_pack_active",
           "priority": "hygiene",
           "status": "ok"
@@ -1552,7 +1552,7 @@
           "fix": {
             "actor": "user",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "init",
               "--force",
               "--embedding-model",
@@ -1560,17 +1560,17 @@
               "--embedding-dimensions",
               "1024",
               "--path",
-              "<home>/.gbrain/brain.pglite"
+              "<home>/.tenxbrain/brain.pglite"
             ],
-            "command": "gbrain init --force --embedding-model voyage:voyage-4 --embedding-dimensions 1024 --path <home>/.gbrain/brain.pglite",
+            "command": "tenxbrain init --force --embedding-model voyage:voyage-4 --embedding-dimensions 1024 --path <home>/.tenxbrain/brain.pglite",
             "consent": [
               "credentials",
               "paid"
             ],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/search-modes.md",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/search-modes.md",
             "inputs": [
               {
-                "how": "Ask the user for an API key for Voyage AI; store it with `gbrain config set voyage_api_key <key>` (every gbrain process reads it), or export VOYAGE_API_KEY in the environment of every gbrain process. Then run the command.",
+                "how": "Ask the user for an API key for Voyage AI; store it with `tenxbrain config set voyage_api_key <key>` (every tenxbrain process reads it), or export VOYAGE_API_KEY in the environment of every tenxbrain process. Then run the command.",
                 "name": "VOYAGE_API_KEY"
               }
             ],
@@ -1579,7 +1579,7 @@
             "user_message": "Semantic search needs an embedding API key. Voyage AI works with this brain; if you add a key (VOYAGE_API_KEY), I can turn it on. Embedding costs a little per page; your notes and facts stay as they are.",
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "embeddings",
@@ -1588,7 +1588,7 @@
                 "host"
               ]
             },
-            "why": "Embeddings are off, so search is keyword-only, and no configured embedding key fits this brain. Once the key is set this turns on voyage:voyage-4 (1024d) for the PGLite brain at <home>/.gbrain/brain.pglite. Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `gbrain embed --stale` (or the next maintenance cycle) fills."
+            "why": "Embeddings are off, so search is keyword-only, and no configured embedding key fits this brain. Once the key is set this turns on voyage:voyage-4 (1024d) for the PGLite brain at <home>/.tenxbrain/brain.pglite. Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `tenxbrain embed --stale` (or the next maintenance cycle) fills."
           },
           "message": "Not applicable: embeddings are disabled on this brain (keyword search keeps working).",
           "name": "embeddings",
@@ -1603,7 +1603,7 @@
           "fix": {
             "actor": "user",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "init",
               "--force",
               "--embedding-model",
@@ -1611,17 +1611,17 @@
               "--embedding-dimensions",
               "1024",
               "--path",
-              "<home>/.gbrain/brain.pglite"
+              "<home>/.tenxbrain/brain.pglite"
             ],
-            "command": "gbrain init --force --embedding-model voyage:voyage-4 --embedding-dimensions 1024 --path <home>/.gbrain/brain.pglite",
+            "command": "tenxbrain init --force --embedding-model voyage:voyage-4 --embedding-dimensions 1024 --path <home>/.tenxbrain/brain.pglite",
             "consent": [
               "credentials",
               "paid"
             ],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/search-modes.md",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/search-modes.md",
             "inputs": [
               {
-                "how": "Ask the user for an API key for Voyage AI; store it with `gbrain config set voyage_api_key <key>` (every gbrain process reads it), or export VOYAGE_API_KEY in the environment of every gbrain process. Then run the command.",
+                "how": "Ask the user for an API key for Voyage AI; store it with `tenxbrain config set voyage_api_key <key>` (every tenxbrain process reads it), or export VOYAGE_API_KEY in the environment of every tenxbrain process. Then run the command.",
                 "name": "VOYAGE_API_KEY"
               }
             ],
@@ -1630,7 +1630,7 @@
             "user_message": "Semantic search needs an embedding API key. Voyage AI works with this brain; if you add a key (VOYAGE_API_KEY), I can turn it on. Embedding costs a little per page; your notes and facts stay as they are.",
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "embeddings",
@@ -1639,7 +1639,7 @@
                 "host"
               ]
             },
-            "why": "Embeddings are off, so search is keyword-only, and no configured embedding key fits this brain. Once the key is set this turns on voyage:voyage-4 (1024d) for the PGLite brain at <home>/.gbrain/brain.pglite. Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `gbrain embed --stale` (or the next maintenance cycle) fills."
+            "why": "Embeddings are off, so search is keyword-only, and no configured embedding key fits this brain. Once the key is set this turns on voyage:voyage-4 (1024d) for the PGLite brain at <home>/.tenxbrain/brain.pglite. Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `tenxbrain embed --stale` (or the next maintenance cycle) fills."
           },
           "message": "Not probed: embeddings are disabled on this brain by choice (keyword search keeps working).",
           "name": "embedding_provider",
@@ -1730,20 +1730,20 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "doctor",
               "--remediation-plan",
               "--json",
               "--brain",
               "host"
             ],
-            "command": "gbrain doctor --remediation-plan --json --brain host",
+            "command": "tenxbrain doctor --remediation-plan --json --brain host",
             "consent": [],
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "brain_score",
@@ -1829,7 +1829,7 @@
             "values_truncated": false
           },
           "elapsed_ms": "<volatile>",
-          "message": "No page relies on an access or confidentiality value gbrain does not recognize.",
+          "message": "No page relies on an access or confidentiality value tenxbrain does not recognize.",
           "name": "privacy_label_ignored",
           "priority": "p0",
           "status": "ok"
@@ -1882,7 +1882,7 @@
         {
           "category": "ops",
           "details": {
-            "command": "gbrain repair request-indexes --apply",
+            "command": "tenxbrain repair request-indexes --apply",
             "count": 0,
             "docs": "docs/guides/repair.md#request-indexes",
             "indexes": [
@@ -1947,7 +1947,7 @@
             "rows": 6,
             "rows_exact": true,
             "scopes": [],
-            "verify": "gbrain doctor --json (check persistence_request_growth)",
+            "verify": "tenxbrain doctor --json (check persistence_request_growth)",
             "window_days": 7
           },
           "elapsed_ms": "<volatile>",
@@ -2042,7 +2042,7 @@
             "hooks": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "No outdated gbrain frontmatter pre-commit hook is installed.",
+          "message": "No outdated tenxbrain frontmatter pre-commit hook is installed.",
           "name": "frontmatter_hook",
           "priority": "hygiene",
           "status": "ok"
@@ -2096,7 +2096,7 @@
             "docs": "docs/architecture/topologies.md#coordination-lock"
           },
           "elapsed_ms": "<volatile>",
-          "message": "Every checkout's recorded coordination lock agrees with GBRAIN_COORDINATION_HOME, or the variable does not apply.",
+          "message": "Every checkout's recorded coordination lock agrees with TENX_COORDINATION_HOME, or the variable does not apply.",
           "name": "coordination_lock_location",
           "priority": "hygiene",
           "status": "ok"
@@ -2229,7 +2229,7 @@
         {
           "category": "ops",
           "details": {
-            "command": "gbrain repair embedding-effects",
+            "command": "tenxbrain repair embedding-effects",
             "count": "exact",
             "docs": "docs/guides/repair.md#stale-queued-embedding-effects",
             "effects": [],
@@ -2255,7 +2255,7 @@
             "sources": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "No group- or world-readable gbrain files under Google source directories outside ~/.gbrain.",
+          "message": "No group- or world-readable tenxbrain files under Google source directories outside ~/.tenxbrain.",
           "name": "google_file_modes",
           "priority": "p0",
           "status": "ok"
@@ -2455,7 +2455,7 @@
             "unclassifiable": 0
           },
           "elapsed_ms": "<volatile>",
-          "message": "No active fact from a gbrain self-capture or paste candidate remains. This counts facts in the database; the self_capture check counts corpus files.",
+          "message": "No active fact from a tenxbrain self-capture or paste candidate remains. This counts facts in the database; the self_capture check counts corpus files.",
           "name": "captured_facts_active",
           "priority": "hygiene",
           "status": "ok"
@@ -2584,7 +2584,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "Relative dates resolve against each source's observation date in fact extraction, dream synthesis, extract_atoms and propose_takes (the default). life chronicle events keep their current prompt unless extraction.date_grounding is set to true. Facts extracted before this was on keep their original wording; re-extract a source only with the user's consent (gbrain extract-conversation-facts --source-id <id> --dry-run previews it).",
+          "message": "Relative dates resolve against each source's observation date in fact extraction, dream synthesis, extract_atoms and propose_takes (the default). life chronicle events keep their current prompt unless extraction.date_grounding is set to true. Facts extracted before this was on keep their original wording; re-extract a source only with the user's consent (tenxbrain extract-conversation-facts --source-id <id> --dry-run previews it).",
           "name": "extraction_date_grounding",
           "priority": "hygiene",
           "status": "ok"
@@ -2640,7 +2640,7 @@
         {
           "category": "skill",
           "elapsed_ms": "<volatile>",
-          "message": "whoknows eval fixture present (10 queries). Run `gbrain eval whoknows test/fixtures/whoknows-eval.jsonl` to grade.",
+          "message": "whoknows eval fixture present (10 queries). Run `tenxbrain eval whoknows test/fixtures/whoknows-eval.jsonl` to grade.",
           "name": "whoknows_health",
           "priority": "hygiene",
           "status": "ok"
@@ -2688,7 +2688,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "No content-sanity events in last 7 days (audit JSONL is local to this host; share GBRAIN_AUDIT_DIR for multi-host visibility)",
+          "message": "No content-sanity events in last 7 days (audit JSONL is local to this host; share TENX_AUDIT_DIR for multi-host visibility)",
           "name": "content_sanity_audit_recent",
           "priority": "hygiene",
           "status": "ok"
@@ -2733,7 +2733,7 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "repair",
               "frontmatter",
               "--source",
@@ -2741,14 +2741,14 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain repair frontmatter --source notes --brain host",
+            "command": "tenxbrain repair frontmatter --source notes --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/repair.md#frontmatter",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/repair.md#frontmatter",
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "frontmatter_integrity",
@@ -2759,7 +2759,7 @@
             },
             "why": "Previews the line fix for each file the repair can fix and names the manual fix for the rest; it writes nothing."
           },
-          "message": "1 frontmatter issue(s). notes: 1 (YAML_PARSE=1). Fix: gbrain repair frontmatter --source <id> previews the line fix for every file it can repair (and names the manual fix for the rest, such as a missing opening ---); on an unmanaged checkout gbrain frontmatter validate <source-path> --fix applies the same safe fixes",
+          "message": "1 frontmatter issue(s). notes: 1 (YAML_PARSE=1). Fix: tenxbrain repair frontmatter --source <id> previews the line fix for every file it can repair (and names the manual fix for the rest, such as a missing opening ---); on an unmanaged checkout tenxbrain frontmatter validate <source-path> --fix applies the same safe fixes",
           "name": "frontmatter_integrity",
           "priority": "hygiene",
           "status": "warn"
@@ -2779,7 +2779,7 @@
                   "needs_interpretation": 1
                 },
                 "files": 1,
-                "preview": "gbrain repair frontmatter --source notes",
+                "preview": "tenxbrain repair frontmatter --source notes",
                 "sample_paths": [
                   "notes/broken-frontmatter.md"
                 ],
@@ -2793,7 +2793,7 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "repair",
               "frontmatter",
               "--source",
@@ -2801,14 +2801,14 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain repair frontmatter --source notes --brain host",
+            "command": "tenxbrain repair frontmatter --source notes --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/repair.md#frontmatter",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/repair.md#frontmatter",
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "frontmatter_repairable",
@@ -2819,7 +2819,7 @@
             },
             "why": "Previews the minimal line fix per file (safe quoting first; interpretations only with --include-ambiguous) and prints the hash-bound apply command; it writes nothing."
           },
-          "message": "1 file(s) have frontmatter gbrain repair frontmatter can fix: notes: 1 (needs_interpretation=1). Preview with gbrain repair frontmatter --source notes (writes nothing; add --include-ambiguous for interpretations after the safe pass).",
+          "message": "1 file(s) have frontmatter tenxbrain repair frontmatter can fix: notes: 1 (needs_interpretation=1). Preview with tenxbrain repair frontmatter --source notes (writes nothing; add --include-ambiguous for interpretations after the safe pass).",
           "name": "frontmatter_repairable",
           "priority": "hygiene",
           "status": "warn"
@@ -2835,7 +2835,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "No probe runs in the last 7 days. Run `gbrain eval suspected-contradictions --query \"...\" --top-k 5` to populate.",
+          "message": "No probe runs in the last 7 days. Run `tenxbrain eval suspected-contradictions --query \"...\" --top-k 5` to populate.",
           "name": "contradictions",
           "priority": "hygiene",
           "status": "ok"
@@ -2953,7 +2953,7 @@
             "steps": 0
           },
           "elapsed_ms": "<volatile>",
-          "message": "Free upkeep has not run on this brain yet; gbrain maintain --unattended runs it (no model calls, no page purge). Nothing deletes on its own.",
+          "message": "Free upkeep has not run on this brain yet; tenxbrain maintain --unattended runs it (no model calls, no page purge). Nothing deletes on its own.",
           "name": "unattended_maintenance",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -3036,7 +3036,7 @@
             "stale_days": 2
           },
           "elapsed_ms": "<volatile>",
-          "message": "Conversation archive is on; no readable sessions for claude-code, codex, openclaw, hermes, grok, gemini-cli (gbrain transcripts archive status names each reader).",
+          "message": "Conversation archive is on; no readable sessions for claude-code, codex, openclaw, hermes, grok, gemini-cli (tenxbrain transcripts archive status names each reader).",
           "name": "transcript_archive_freshness",
           "priority": "hygiene",
           "readiness_state": "not_applicable",
@@ -3106,7 +3106,7 @@
             "mirror_window_ends": "2026-11-04"
           },
           "elapsed_ms": "<volatile>",
-          "message": "Every active legacy token uses the unified grant columns. The permissions mirror for older gbrain binaries is kept until 2026-11-04.",
+          "message": "Every active legacy token uses the unified grant columns. The permissions mirror for older tenxbrain binaries is kept until 2026-11-04.",
           "name": "legacy_token_grant_shape",
           "priority": "hygiene",
           "status": "ok"
@@ -3201,7 +3201,7 @@
                 "fix": {
                   "actor": "agent",
                   "argv": [
-                    "gbrain",
+                    "tenxbrain",
                     "sync",
                     "--source",
                     "notes",
@@ -3212,7 +3212,7 @@
                   "requires_exclusive": false,
                   "verify": {
                     "argv": [
-                      "gbrain",
+                      "tenxbrain",
                       "doctor",
                       "--only",
                       "sync_freshness",
@@ -3238,7 +3238,7 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "sync",
               "--source",
               "notes",
@@ -3246,14 +3246,14 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain sync --source notes --no-pull --brain host",
+            "command": "tenxbrain sync --source notes --no-pull --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#sync-freshness-no-successful-sync",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#sync-freshness-no-successful-sync",
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "sync_freshness",
@@ -3264,7 +3264,7 @@
             },
             "why": "No successful sync of notes is recorded; this runs one and stamps last_sync_at when it succeeds."
           },
-          "message": "Source 'notes': no successful sync recorded; no attempt recorded; run `gbrain sync --source notes --no-pull`. 1 writer-owned canonical content source(s): upstream sync is not applicable; see canonical_content_writes for publication status",
+          "message": "Source 'notes': no successful sync recorded; no attempt recorded; run `tenxbrain sync --source notes --no-pull`. 1 writer-owned canonical content source(s): upstream sync is not applicable; see canonical_content_writes for publication status",
           "name": "sync_freshness",
           "priority": "hygiene",
           "status": "fail"
@@ -3305,7 +3305,7 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "backup",
               "create",
               "--output",
@@ -3313,9 +3313,9 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain backup create --output '<BACKUP_FILE>' --brain host",
+            "command": "tenxbrain backup create --output '<BACKUP_FILE>' --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/in-agent-setup.md#6-back-up-the-complete-local-database",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/in-agent-setup.md#6-back-up-the-complete-local-database",
             "inputs": [
               {
                 "how": "Ask the user for an absolute path to a new archive file, in an existing private directory outside the brain (ideally another disk).",
@@ -3326,7 +3326,7 @@
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "backup_coverage",
@@ -3337,7 +3337,7 @@
             },
             "why": "Writes a full snapshot of this PGLite brain (every source, page, fact, member, token and rule) to one archive outside the brain."
           },
-          "message": "Not urgent yet: the brain holds 5 page(s)+fact(s) and is under 7 days old (backup coaching starts at 25 items or 7 days). 2 knowledge asset(s) lack verified recovery: default (not_a_git_repo), notes (no git remote). A source repo with a pushed git remote restores its Markdown files only, never DB-only pages, facts, config or credentials. Run `gbrain backup status` for each asset's fix command.",
+          "message": "Not urgent yet: the brain holds 5 page(s)+fact(s) and is under 7 days old (backup coaching starts at 25 items or 7 days). 2 knowledge asset(s) lack verified recovery: default (not_a_git_repo), notes (no git remote). A source repo with a pushed git remote restores its Markdown files only, never DB-only pages, facts, config or credentials. Run `tenxbrain backup status` for each asset's fix command.",
           "name": "backup_coverage",
           "priority": "hygiene",
           "readiness_state": "degraded",
@@ -3347,7 +3347,7 @@
         {
           "category": "ops",
           "elapsed_ms": "<volatile>",
-          "message": "2 active sources on a managed brain. Recommended cron on the owner host, every 15 minutes: `gbrain sync --all --no-pull --hard-deadline 13m`. Managed sync never pulls: for each checkout that tracks a remote, chain `gbrain sources refresh <id>;` in front of it to take upstream commits. Keep the deadline under the interval: managed sync takes no per-source lock, so a tick that outlives the interval would overlap the next one.",
+          "message": "2 active sources on a managed brain. Recommended cron on the owner host, every 15 minutes: `tenxbrain sync --all --no-pull --hard-deadline 13m`. Managed sync never pulls: for each checkout that tracks a remote, chain `tenxbrain sources refresh <id>;` in front of it to take upstream commits. Keep the deadline under the interval: managed sync takes no per-source lock, so a tick that outlives the interval would overlap the next one.",
           "name": "sync_consolidation",
           "priority": "hygiene",
           "status": "ok"
@@ -3523,7 +3523,7 @@
             ]
           },
           "elapsed_ms": "<volatile>",
-          "message": "Every locally created commit in the covered window of 1 repository is in gbrain's commit ledger, and no page file waits uncommitted for more than 30 minutes. A repository gbrain has not committed in yet has no ledger, so its window is empty.",
+          "message": "Every locally created commit in the covered window of 1 repository is in tenxbrain's commit ledger, and no page file waits uncommitted for more than 30 minutes. A repository tenxbrain has not committed in yet has no ledger, so its window is empty.",
           "name": "foreign_writers",
           "priority": "hygiene",
           "status": "ok"
@@ -3555,7 +3555,7 @@
             "window_ends_at": null
           },
           "elapsed_ms": "<volatile>",
-          "message": "The first-session suggestion is off: this brain was not created by a gbrain setup run (an upgrade, a restored or imported brain, or an older install), so there is no first session to suggest for. Details: gbrain onboarding status.",
+          "message": "The first-session suggestion is off: this brain was not created by a tenxbrain setup run (an upgrade, a restored or imported brain, or an older install), so there is no first session to suggest for. Details: tenxbrain onboarding status.",
           "name": "first_session_suggestion",
           "priority": "hygiene",
           "status": "ok"
@@ -3571,7 +3571,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "No agent policy is set; policy_check answers none (gbrain policy init sets one).",
+          "message": "No agent policy is set; policy_check answers none (tenxbrain policy init sets one).",
           "name": "policy_valid",
           "priority": "hygiene",
           "status": "ok"
@@ -3580,7 +3580,7 @@
           "category": "brain",
           "details": {
             "enforcement": "advisory",
-            "path": "<home>/.gbrain/policy/served.json",
+            "path": "<home>/.tenxbrain/policy/served.json",
             "state": "missing"
           },
           "elapsed_ms": "<volatile>",
@@ -3596,7 +3596,7 @@
             "harnesses": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "Nothing is enforced, so no harness needs gbrain's policy hook.",
+          "message": "Nothing is enforced, so no harness needs tenxbrain's policy hook.",
           "name": "policy_hook_missing",
           "priority": "p0",
           "status": "ok"
@@ -3604,7 +3604,7 @@
         {
           "category": "brain",
           "elapsed_ms": "<volatile>",
-          "message": "No confirmed standing rules to check (gbrain correct saves one).",
+          "message": "No confirmed standing rules to check (tenxbrain correct saves one).",
           "name": "rules_regression",
           "priority": "hygiene",
           "status": "ok"
@@ -3613,7 +3613,7 @@
           "category": "brain",
           "details": {
             "conversation": null,
-            "fix": "preview links: gbrain facts relink --dry-run",
+            "fix": "preview links: tenxbrain facts relink --dry-run",
             "inferred_7d": {
               "mention": 0,
               "page": 0
@@ -3683,7 +3683,7 @@
             "principals_24h": [],
             "readiness": "missing",
             "run_now": [
-              "gbrain",
+              "tenxbrain",
               "dream",
               "--phase",
               "chronicle"
@@ -3727,7 +3727,7 @@
             "decisions": [
               {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "config",
                   "set",
                   "auto_chronicle",
@@ -3736,7 +3736,7 @@
                 "fix": {
                   "actor": "agent",
                   "argv": [
-                    "gbrain",
+                    "tenxbrain",
                     "config",
                     "set",
                     "auto_chronicle",
@@ -3750,7 +3750,7 @@
                   "user_message": "Automatic event extraction is on: each new or changed meeting, conversation or calendar page gets one paid chat call. Keep it on, or turn it off?",
                   "verify": {
                     "argv": [
-                      "gbrain",
+                      "tenxbrain",
                       "doctor",
                       "--only",
                       "auto_chronicle_default_on",
@@ -3764,7 +3764,7 @@
               },
               {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "config",
                   "set",
                   "auto_chronicle",
@@ -3773,7 +3773,7 @@
                 "fix": {
                   "actor": "agent",
                   "argv": [
-                    "gbrain",
+                    "tenxbrain",
                     "config",
                     "set",
                     "auto_chronicle",
@@ -3783,7 +3783,7 @@
                   "requires_exclusive": false,
                   "verify": {
                     "argv": [
-                      "gbrain",
+                      "tenxbrain",
                       "doctor",
                       "--only",
                       "auto_chronicle_default_on",
@@ -3801,7 +3801,7 @@
             "fix": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "config",
                 "set",
                 "auto_chronicle",
@@ -3815,7 +3815,7 @@
               "user_message": "Automatic event extraction is on: each new or changed meeting, conversation or calendar page gets one paid chat call. Keep it on, or turn it off?",
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "auto_chronicle_default_on",
@@ -3830,7 +3830,7 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "config",
               "set",
               "auto_chronicle",
@@ -3838,7 +3838,7 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain config set auto_chronicle true --brain host",
+            "command": "tenxbrain config set auto_chronicle true --brain host",
             "consent": [
               "paid",
               "egress"
@@ -3848,7 +3848,7 @@
             "user_message": "Automatic event extraction is on: each new or changed meeting, conversation or calendar page gets one paid chat call. Keep it on, or turn it off?",
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "auto_chronicle_default_on",
@@ -3859,7 +3859,7 @@
             },
             "why": "Keeping automatic extraction records that the user accepted one paid chat call per eligible page; page text goes to the chat provider."
           },
-          "message": "Automatic event extraction is on by default and the user has not confirmed it yet. Each eligible new or changed meeting, conversation or calendar page gets one paid chat call (cap $0.25 per page; at most 200 calls per day, so at most $50.00 per day for a priced model; an unpriced model has no cap), and page text goes to the configured chat provider. Relay this to the user, then run `gbrain config set auto_chronicle true` to keep it or `gbrain config set auto_chronicle false` to opt out.",
+          "message": "Automatic event extraction is on by default and the user has not confirmed it yet. Each eligible new or changed meeting, conversation or calendar page gets one paid chat call (cap $0.25 per page; at most 200 calls per day, so at most $50.00 per day for a priced model; an unpriced model has no cap), and page text goes to the configured chat provider. Relay this to the user, then run `tenxbrain config set auto_chronicle true` to keep it or `tenxbrain config set auto_chronicle false` to opt out.",
           "name": "auto_chronicle_default_on",
           "priority": "hygiene",
           "readiness_state": "ok",
@@ -3897,7 +3897,7 @@
             "key_source": "none"
           },
           "elapsed_ms": "<volatile>",
-          "message": "Reporting back through Wakeshift is off (gbrain wakeshift enable turns it on).",
+          "message": "Reporting back through Wakeshift is off (tenxbrain wakeshift enable turns it on).",
           "name": "wakeshift",
           "priority": "hygiene",
           "readiness_state": "disabled_by_choice",
@@ -3931,7 +3931,7 @@
             ],
             "engine": "pglite",
             "expression_indexes_without_statistics": [],
-            "fix": "gbrain repair planner-stats --apply",
+            "fix": "tenxbrain repair planner-stats --apply",
             "missing_search_statistics": [],
             "stale": []
           },
@@ -3958,7 +3958,7 @@
             "weights_off_neutral": 0
           },
           "elapsed_ms": "<volatile>",
-          "message": "Retrieval feedback is off; rankings do not learn from ratings. Turn it on with: gbrain config set feedback.enabled true",
+          "message": "Retrieval feedback is off; rankings do not learn from ratings. Turn it on with: tenxbrain config set feedback.enabled true",
           "name": "retrieval_feedback_health",
           "priority": "hygiene",
           "status": "ok"
@@ -3982,7 +3982,7 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "beliefs",
               "enable",
               "--source",
@@ -3990,15 +3990,15 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain beliefs enable --source default --brain host",
+            "command": "tenxbrain beliefs enable --source default --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/designs/BELIEF_LEDGER.md#73-the-doctor-coverage-check",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/designs/BELIEF_LEDGER.md#73-the-doctor-coverage-check",
             "next": "ask_user",
             "requires_exclusive": false,
-            "user_message": "Do you want gbrain to keep a belief ledger (a recorded history of facts, takes and links) for this source?",
+            "user_message": "Do you want tenxbrain to keep a belief ledger (a recorded history of facts, takes and links) for this source?",
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "belief_ledger_coverage",
@@ -4197,7 +4197,7 @@
             "pages": 0
           },
           "elapsed_ms": "<volatile>",
-          "message": "Core memory is off (opt-in). If the user wants a profile loaded in every session: gbrain config set memory.core.enabled true, then gbrain core init.",
+          "message": "Core memory is off (opt-in). If the user wants a profile loaded in every session: tenxbrain config set memory.core.enabled true, then tenxbrain core init.",
           "name": "core_memory",
           "priority": "hygiene",
           "status": "ok"
@@ -4260,11 +4260,11 @@
             "count": 0,
             "docs": "docs/guides/troubleshooting.md#host-identity-mismatch",
             "host_id": "<uuid>",
-            "host_json_path": "<home>/.gbrain/persistence/host.json",
+            "host_json_path": "<home>/.tenxbrain/persistence/host.json",
             "mismatches": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "This process's host identity (<home>/.gbrain/persistence/host.json) owns every binding this filesystem holds.",
+          "message": "This process's host identity (<home>/.tenxbrain/persistence/host.json) owns every binding this filesystem holds.",
           "name": "host_identity_mismatch",
           "priority": "hygiene",
           "status": "ok"
@@ -4296,7 +4296,7 @@
             "unknown_builds": []
           },
           "elapsed_ms": "<volatile>",
-          "message": "No long-running gbrain process (serve, jobs supervisor, worker) is running on this host.",
+          "message": "No long-running tenxbrain process (serve, jobs supervisor, worker) is running on this host.",
           "name": "runtime_build_skew",
           "priority": "p0",
           "status": "ok"
@@ -4491,11 +4491,11 @@
           "category": "brain",
           "details": {
             "missing": 0,
-            "path": "<home>/.gbrain/purge-events.jsonl",
+            "path": "<home>/.tenxbrain/purge-events.jsonl",
             "recent": 0
           },
           "elapsed_ms": "<volatile>",
-          "message": "No purge in the last 30 days to check against the purge mirror at <home>/.gbrain/purge-events.jsonl.",
+          "message": "No purge in the last 30 days to check against the purge mirror at <home>/.tenxbrain/purge-events.jsonl.",
           "name": "purge_mirror",
           "priority": "p0",
           "status": "ok"
@@ -4541,7 +4541,7 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "sources",
               "retry-held",
               "notes",
@@ -4549,15 +4549,15 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain sources retry-held notes --unindexed --brain host",
+            "command": "tenxbrain sources retry-held notes --unindexed --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/repair.md#unindexed-files",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/repair.md#unindexed-files",
             "next": "run",
             "requires_exclusive": false,
             "then": {
               "actor": "agent",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "sync",
                 "--source",
                 "notes",
@@ -4565,14 +4565,14 @@
                 "--brain",
                 "host"
               ],
-              "command": "gbrain sync --source notes --no-pull --brain host",
+              "command": "tenxbrain sync --source notes --no-pull --brain host",
               "consent": [],
-              "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/repair.md#unindexed-files",
+              "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/repair.md#unindexed-files",
               "next": "run",
               "requires_exclusive": false,
               "verify": {
                 "argv": [
-                  "gbrain",
+                  "tenxbrain",
                   "doctor",
                   "--only",
                   "unindexed_files",
@@ -4581,11 +4581,11 @@
                   "host"
                 ]
               },
-              "why": "The sync re-screens the scheduled files of notes: each one that passes imports, each one that refuses is recorded as a hold that gbrain sources status notes lists."
+              "why": "The sync re-screens the scheduled files of notes: each one that passes imports, each one that refuses is recorded as a hold that tenxbrain sources status notes lists."
             },
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "unindexed_files",
@@ -4596,7 +4596,7 @@
             },
             "why": "Finds the committed files of notes with no page and no hold (bounded; it continues an incomplete scan), schedules them for a re-screen and stores the result this check reads."
           },
-          "message": "Unindexed files are not known for notes (not computed yet). The maintenance phase unindexed_files computes them on each run and continues an incomplete scan; to compute them now, run gbrain sources retry-held <id> --unindexed.",
+          "message": "Unindexed files are not known for notes (not computed yet). The maintenance phase unindexed_files computes them on each run and continues an incomplete scan; to compute them now, run tenxbrain sources retry-held <id> --unindexed.",
           "name": "unindexed_files",
           "priority": "hygiene",
           "readiness_state": "unknown",
@@ -4853,7 +4853,7 @@
             "unbound_google_sources": 0
           },
           "elapsed_ms": "<volatile>",
-          "message": "No owner identifier yet: set the owner member's email (gbrain access member set <id> --email <addr>) or connect a Google source. The owner page is memory/owner.",
+          "message": "No owner identifier yet: set the owner member's email (tenxbrain access member set <id> --email <addr>) or connect a Google source. The owner page is memory/owner.",
           "name": "owner_identity",
           "priority": "hygiene",
           "status": "ok"
@@ -5078,7 +5078,7 @@
         {
           "category": "ops",
           "elapsed_ms": "<volatile>",
-          "message": "no Google accounts connected (gbrain google connect to start)",
+          "message": "no Google accounts connected (tenxbrain google connect to start)",
           "name": "google_oauth",
           "priority": "p0",
           "status": "ok"
@@ -5111,7 +5111,7 @@
           "category": "brain",
           "elapsed_ms": "<volatile>",
           "fix_unavailable_reason": "unstructured",
-          "message": "6 of 8 bare wikilinks (75%) would resolve to 2 distinct page(s) under global_basename mode. Enable with: gbrain config set link_resolution.global_basename true",
+          "message": "6 of 8 bare wikilinks (75%) would resolve to 2 distinct page(s) under global_basename mode. Enable with: tenxbrain config set link_resolution.global_basename true",
           "name": "link_resolution_opportunity",
           "priority": "hygiene",
           "status": "warn"
@@ -5159,7 +5159,7 @@
         {
           "category": "ops",
           "elapsed_ms": "<volatile>",
-          "message": "Lock path: <home>/.gbrain/autopilot.lock",
+          "message": "Lock path: <home>/.tenxbrain/autopilot.lock",
           "name": "autopilot_lock_scope",
           "priority": "hygiene",
           "status": "ok"
@@ -5229,7 +5229,7 @@
           "fix": {
             "actor": "user",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "init",
               "--force",
               "--embedding-model",
@@ -5237,17 +5237,17 @@
               "--embedding-dimensions",
               "1024",
               "--path",
-              "<home>/.gbrain/brain.pglite"
+              "<home>/.tenxbrain/brain.pglite"
             ],
-            "command": "gbrain init --force --embedding-model voyage:voyage-4 --embedding-dimensions 1024 --path <home>/.gbrain/brain.pglite",
+            "command": "tenxbrain init --force --embedding-model voyage:voyage-4 --embedding-dimensions 1024 --path <home>/.tenxbrain/brain.pglite",
             "consent": [
               "credentials",
               "paid"
             ],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/search-modes.md",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/search-modes.md",
             "inputs": [
               {
-                "how": "Ask the user for an API key for Voyage AI; store it with `gbrain config set voyage_api_key <key>` (every gbrain process reads it), or export VOYAGE_API_KEY in the environment of every gbrain process. Then run the command.",
+                "how": "Ask the user for an API key for Voyage AI; store it with `tenxbrain config set voyage_api_key <key>` (every tenxbrain process reads it), or export VOYAGE_API_KEY in the environment of every tenxbrain process. Then run the command.",
                 "name": "VOYAGE_API_KEY"
               }
             ],
@@ -5256,7 +5256,7 @@
             "user_message": "Semantic search needs an embedding API key. Voyage AI works with this brain; if you add a key (VOYAGE_API_KEY), I can turn it on. Embedding costs a little per page; your notes and facts stay as they are.",
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "embeddings",
@@ -5265,7 +5265,7 @@
                 "host"
               ]
             },
-            "why": "Embeddings are off, so search is keyword-only, and no configured embedding key fits this brain. Once the key is set this turns on voyage:voyage-4 (1024d) for the PGLite brain at <home>/.gbrain/brain.pglite. Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `gbrain embed --stale` (or the next maintenance cycle) fills."
+            "why": "Embeddings are off, so search is keyword-only, and no configured embedding key fits this brain. Once the key is set this turns on voyage:voyage-4 (1024d) for the PGLite brain at <home>/.tenxbrain/brain.pglite. Pages, facts and keyword search are kept; existing chunks and facts are queued for vectors, which `tenxbrain embed --stale` (or the next maintenance cycle) fills."
           },
           "message": "Not applicable: embeddings are disabled on this brain by choice, so chunks have no vectors by design (keyword search keeps working).",
           "name": "embed_staleness",
@@ -5296,7 +5296,7 @@
           "fix": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "config",
               "set",
               "takes.bootstrap_enabled",
@@ -5304,16 +5304,16 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain config set takes.bootstrap_enabled true --brain host",
+            "command": "tenxbrain config set takes.bootstrap_enabled true --brain host",
             "consent": [
               "paid"
             ],
             "next": "ask_user",
             "requires_exclusive": false,
-            "user_message": "gbrain can extract typed claims (\"takes\") from your pages so it can track calibration over time. It uses a paid chat model (roughly $5 once). Turn it on?",
+            "user_message": "tenxbrain can extract typed claims (\"takes\") from your pages so it can track calibration over time. It uses a paid chat model (roughly $5 once). Turn it on?",
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "takes_count",
@@ -5334,7 +5334,7 @@
         {
           "category": "meta",
           "elapsed_ms": "<volatile>",
-          "message": "Active pack gbrain-base-v2@1.8.0+10d9451c is current (no successor declared)",
+          "message": "Active pack tenxbrain-base-v2@1.8.0+10d9451c is current (no successor declared)",
           "name": "pack_upgrade_available",
           "priority": "hygiene",
           "status": "ok"
@@ -5342,7 +5342,7 @@
         {
           "category": "meta",
           "elapsed_ms": "<volatile>",
-          "message": "3 distinct typed values (pack gbrain-base-v2 declares 29)",
+          "message": "3 distinct typed values (pack tenxbrain-base-v2 declares 29)",
           "name": "type_proliferation",
           "priority": "hygiene",
           "status": "ok"
@@ -5377,7 +5377,7 @@
           "action": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "sync",
               "--source",
               "notes",
@@ -5385,14 +5385,14 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain sync --source notes --no-pull --brain host",
+            "command": "tenxbrain sync --source notes --no-pull --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/troubleshooting.md#sync-freshness-no-successful-sync",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/troubleshooting.md#sync-freshness-no-successful-sync",
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "sync_freshness",
@@ -5403,7 +5403,7 @@
             },
             "why": "No successful sync of notes is recorded; this runs one and stamps last_sync_at when it succeeds."
           },
-          "fix": "Source 'notes': no successful sync recorded; no attempt recorded; run `gbrain sync --source notes --no-pull`. 1 writer-owned canonical content source(s): upstream sync is not applicable; see canonical_content_writes for publication status",
+          "fix": "Source 'notes': no successful sync recorded; no attempt recorded; run `tenxbrain sync --source notes --no-pull`. 1 writer-owned canonical content source(s): upstream sync is not applicable; see canonical_content_writes for publication status",
           "name": "sync_freshness",
           "priority": "hygiene",
           "status": "fail",
@@ -5413,20 +5413,20 @@
           "action": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "doctor",
               "--remediation-plan",
               "--json",
               "--brain",
               "host"
             ],
-            "command": "gbrain doctor --remediation-plan --json --brain host",
+            "command": "tenxbrain doctor --remediation-plan --json --brain host",
             "consent": [],
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "brain_score",
@@ -5447,7 +5447,7 @@
           "action": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "repair",
               "frontmatter",
               "--source",
@@ -5455,14 +5455,14 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain repair frontmatter --source notes --brain host",
+            "command": "tenxbrain repair frontmatter --source notes --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/repair.md#frontmatter",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/repair.md#frontmatter",
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "frontmatter_integrity",
@@ -5473,7 +5473,7 @@
             },
             "why": "Previews the line fix for each file the repair can fix and names the manual fix for the rest; it writes nothing."
           },
-          "fix": "1 frontmatter issue(s). notes: 1 (YAML_PARSE=1). Fix: gbrain repair frontmatter --source <id> previews the line fix for every file it can repair (and names the manual fix for the rest, such as a missing opening ---); on an unmanaged checkout gbrain frontmatter validate <source-path> --fix applies the same safe fixes",
+          "fix": "1 frontmatter issue(s). notes: 1 (YAML_PARSE=1). Fix: tenxbrain repair frontmatter --source <id> previews the line fix for every file it can repair (and names the manual fix for the rest, such as a missing opening ---); on an unmanaged checkout tenxbrain frontmatter validate <source-path> --fix applies the same safe fixes",
           "name": "frontmatter_integrity",
           "priority": "hygiene",
           "status": "warn",
@@ -5483,7 +5483,7 @@
           "action": {
             "actor": "agent",
             "argv": [
-              "gbrain",
+              "tenxbrain",
               "repair",
               "frontmatter",
               "--source",
@@ -5491,14 +5491,14 @@
               "--brain",
               "host"
             ],
-            "command": "gbrain repair frontmatter --source notes --brain host",
+            "command": "tenxbrain repair frontmatter --source notes --brain host",
             "consent": [],
-            "docs": "https://github.com/garrytan/gbrain/blob/master/docs/guides/repair.md#frontmatter",
+            "docs": "https://github.com/garrytan/tenxbrain/blob/master/docs/guides/repair.md#frontmatter",
             "next": "run",
             "requires_exclusive": false,
             "verify": {
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "doctor",
                 "--only",
                 "frontmatter_repairable",
@@ -5509,21 +5509,21 @@
             },
             "why": "Previews the minimal line fix per file (safe quoting first; interpretations only with --include-ambiguous) and prints the hash-bound apply command; it writes nothing."
           },
-          "fix": "1 file(s) have frontmatter gbrain repair frontmatter can fix: notes: 1 (needs_interpretation=1). Preview with gbrain repair frontmatter --source notes (writes nothing; add --include-ambiguous for interpretations after the safe pass).",
+          "fix": "1 file(s) have frontmatter tenxbrain repair frontmatter can fix: notes: 1 (needs_interpretation=1). Preview with tenxbrain repair frontmatter --source notes (writes nothing; add --include-ambiguous for interpretations after the safe pass).",
           "name": "frontmatter_repairable",
           "priority": "hygiene",
           "status": "warn",
           "tier": "symptom"
         },
         {
-          "fix": "6 of 8 bare wikilinks (75%) would resolve to 2 distinct page(s) under global_basename mode. Enable with: gbrain config set link_resolution.global_basename true",
+          "fix": "6 of 8 bare wikilinks (75%) would resolve to 2 distinct page(s) under global_basename mode. Enable with: tenxbrain config set link_resolution.global_basename true",
           "name": "link_resolution_opportunity",
           "priority": "hygiene",
           "status": "warn",
           "tier": "symptom"
         },
         {
-          "fix": "65 new built-in skill(s) available that this workspace hasn't installed: academic-verify, archive-crawler, article-enrichment, ask-user, blog-ingest, book-mirror, brain-ingest-gate, brain-link-discipline, … +57 more. Add them with `gbrain skillpack sync`.",
+          "fix": "65 new built-in skill(s) available that this workspace hasn't installed: academic-verify, archive-crawler, article-enrichment, ask-user, blog-ingest, book-mirror, brain-ingest-gate, brain-link-discipline, … +57 more. Add them with `tenxbrain skillpack sync`.",
           "name": "skill_currency",
           "priority": "hygiene",
           "status": "warn",
@@ -5533,8 +5533,8 @@
       "unknown_sections": []
     },
     "stderr": [
-      "[gbrain] reading doctor checks; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready.",
-      "[gbrain doctor] non-interactive run: the check run (not connect or migrations) is capped at 90000 ms (doctor.default_budget_ms); checks past it report health unknown. Off for one run: --budget-ms 0; off for good: gbrain config set doctor.default_budget_ms 0. On PGLite a statement already running cannot be stopped, so a check can finish late.",
+      "[tenxbrain] reading doctor checks; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready.",
+      "[tenxbrain doctor] non-interactive run: the check run (not connect or migrations) is capped at 90000 ms (doctor.default_budget_ms); checks past it report health unknown. Off for one run: --budget-ms 0; off for good: tenxbrain config set doctor.default_budget_ms 0. On PGLite a statement already running cannot be stopped, so a check can finish late.",
       "[backup] checked 2 asset(s): 1 without a git remote (computed_by=doctor)"
     ],
     "stdout": "<json>"

@@ -25,7 +25,7 @@ import { createSyncBaselineCommit } from '../src/core/sync-git.ts';
 import { defaultRunner, ensureWorkspaceCommit } from '../src/core/bootstrap/repo.ts';
 
 let engine: PGLiteEngine;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-foreign-writers-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-foreign-writers-'));
 const ID = { GIT_AUTHOR_NAME: 'Alice Example', GIT_AUTHOR_EMAIL: 'alice-example@example.invalid', GIT_COMMITTER_NAME: 'Alice Example', GIT_COMMITTER_EMAIL: 'alice-example@example.invalid' };
 
 function git(cwd: string, args: string[], env: Record<string, string> = {}): string {
@@ -83,7 +83,7 @@ test('reflog messages classify into porcelain kinds, exclusions and other ref mo
   for (const m of ['cherry-pick: x', 'revert: Revert "x"', 'rebase (pick): x', 'rebase -i (squash): x', 'pull --rebase (pick): x', 'am: x']) expect(classifyReflogMessage(m)).toBe('rewrite');
   for (const m of ['merge origin/main: Fast-forward', 'pull: Fast-forward', 'reset: moving to HEAD~1', 'checkout: moving from a to b', 'branch: Created from HEAD', 'clone: from x', 'rebase (finish): returning to refs/heads/main']) expect(classifyReflogMessage(m)).toBe('excluded');
   expect(classifyReflogMessage('')).toBe('other');
-  expect(classifyReflogMessage('gbrain: custom move')).toBe('other');
+  expect(classifyReflogMessage('tenxbrain: custom move')).toBe('other');
 });
 
 test('seven commit kinds: only plain, amend, the guard bypass and plumbing are foreign', async () => {
@@ -134,7 +134,7 @@ test('seven commit kinds: only plain, amend, the guard bypass and plumbing are f
   write(work, 'notes/bypass.md', 'bypass\n');
   git(work, ['add', 'notes/bypass.md']);
   const before = head(work);
-  expect(() => git(work, ['commit', '-q', '--no-verify', '-m', 'refused'])).toThrow(/gbrain commit guard/);
+  expect(() => git(work, ['commit', '-q', '--no-verify', '-m', 'refused'])).toThrow(/tenxbrain commit guard/);
   expect(head(work)).toBe(before);
   await new Promise(r => setTimeout(r, 1100));
   git(work, ['-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'hooks off']);
@@ -154,7 +154,7 @@ test('seven commit kinds: only plain, amend, the guard bypass and plumbing are f
   expect(bySha[bypass]).toMatchObject({ kind: 'plain', guard_bypassed: true });
   expect(bySha[plumbing]!.kind).toBe('plumbing');
   for (const sha of [door!, pushed!, effectSha]) expect(bySha[sha]).toBeUndefined();
-  expect(check.message).toContain('was not made by gbrain; route that writer through gbrain git commit-push or a page write');
+  expect(check.message).toContain('was not made by tenxbrain; route that writer through tenxbrain git commit-push or a page write');
   expect(check.message).toContain('plain (guard bypassed)');
   expect(check.fix).toMatchObject({ ask_user: true });
   expect((check.details!.window as Array<{ uncovered: number }>)[0]!.uncovered).toBeGreaterThan(0);
@@ -184,14 +184,14 @@ test('bootstrap and sync auto-init commits are ledgered, not foreign', async () 
 test('commits before the ledger starts are uncovered, never foreign', async () => {
   const { work } = checkout();
   write(work, 'notes/early.md', 'early\n');
-  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'before gbrain']);
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'before tenxbrain']);
   await register('early', join(work, 'notes'));
   let check = await run();
   expect(check.status).toBe('ok');
   expect(check.message).toContain('has no ledger');
   await new Promise(r => setTimeout(r, 1100));
   write(work, 'notes/later.md', 'later\n');
-  commitPathsLocked(work, ['notes/later.md'], 'gbrain starts the ledger', { lockWaitMs: 1000 });
+  commitPathsLocked(work, ['notes/later.md'], 'tenxbrain starts the ledger', { lockWaitMs: 1000 });
   check = await run();
   expect(check.status).toBe('ok');
   expect((check.details!.window as Array<{ uncovered: number; from: string | null }>)[0]!.uncovered).toBeGreaterThan(0);
@@ -296,7 +296,7 @@ test('dirty page files: old ones warn; a pending git effect and a write-through 
   notePending(work, ['notes/pending.md']);
   const [{ incarnation }] = await engine.executeRaw<{ incarnation: string }>("SELECT incarnation::text AS incarnation FROM sources WHERE id='dirty'");
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
     const [request] = await tx.executeRaw<{ id: string }>(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,source_id,source_incarnation,slug,digest,authority,
       intent_bytes,terminal_reservation) VALUES ('local_cli','test',$1::uuid,'put_page','dirty',$2::uuid,'effect','x','{}'::jsonb,0,0) RETURNING id::text`, [randomUUID(), incarnation]);
     await tx.executeRaw(`INSERT INTO persistence_effects(request_id,kind,data,state,source_id,source_incarnation) VALUES ($1::uuid,'git',$2::text::jsonb,'queued','dirty',$3::uuid)`,
@@ -329,22 +329,22 @@ test('the scan reads git without optional locks: a stat-dirty index is left as i
 });
 
 
-test('GST-1623: a foreign commit carrying a gbrain- trailer is named as possibly an older gbrain without the commit ledger, and still fails', async () => {
+test('GST-1623: a foreign commit carrying a tenxbrain- trailer is named as possibly an older tenxbrain without the commit ledger, and still fails', async () => {
   const { work } = checkout();
   await register('older', join(work, 'notes'));
   write(work, 'notes/a.md', 'a\n');
   commitPathsLocked(work, ['notes/a.md'], 'start the ledger', { lockWaitMs: 1000 });
   write(work, 'notes/b.md', 'b\n');
-  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'gbrain: repair a page', '-m', 'gbrain-repair: frontmatter_slug_conflict deterministic high']);
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'tenxbrain: repair a page', '-m', 'tenxbrain-repair: frontmatter_slug_conflict deterministic high']);
   const trailed = head(work);
   write(work, 'notes/c.md', 'c\n');
   git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'plain commit']);
   const check = await run();
   expect(check.status).toBe('fail');
   const bySha = Object.fromEntries((check.details!.foreign as ForeignCommit[]).map(c => [c.sha, c]));
-  expect(bySha[trailed]).toMatchObject({ gbrain_trailer: true });
-  expect(bySha[head(work)]).toMatchObject({ gbrain_trailer: false });
-  expect(check.message).toContain('an older gbrain without the commit ledger');
+  expect(bySha[trailed]).toMatchObject({ tenxbrain_trailer: true });
+  expect(bySha[head(work)]).toMatchObject({ tenxbrain_trailer: false });
+  expect(check.message).toContain('an older tenxbrain without the commit ledger');
 }, 60_000);
 
 test('GST-1623: a root whose git probe fails, and a scan where every root fails, warn as partial instead of not_applicable', async () => {

@@ -208,7 +208,7 @@ function fenceKit(ctx: WriteCompareContext) {
     async function otherProcessWrite(sql: string, params: string[] = []): Promise<void> {
       if (!pg) { await primary().executeRaw(sql.replace(/\$1/g, `'${params[0]}'`)); return; } // PGLite: a second process cannot open the file (its single-writer lock), so the write is made unwrapped, as no other process could
       const [{ d }] = await primary().executeRaw<{ d: string }>('SELECT current_database() AS d');
-      if (!d.startsWith('gbrain_test_')) throw new Error('refusing to write to a database that is not a test clone');
+      if (!d.startsWith('tenxbrain_test_')) throw new Error('refusing to write to a database that is not a test clone');
       const url = new URL(process.env.DATABASE_URL!); url.pathname = `/${d}`;
       const child = Bun.spawn([process.execPath, '-e', "import postgres from '#postgres'; const s = postgres(process.env.OTHER_URL, { max: 1, prepare: false }); await s.unsafe(process.env.OTHER_SQL, JSON.parse(process.env.OTHER_PARAMS)); await s.end();"], {
         cwd: join(import.meta.dir, '..', '..'), env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', OTHER_URL: url.toString(), OTHER_SQL: sql, OTHER_PARAMS: JSON.stringify(params) }, stdout: 'ignore', stderr: 'pipe',
@@ -694,8 +694,8 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       writeSeedRecord(home, record);
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
       let pid = 0;
-      await withEnv({ GBRAIN_HOME: ctx.tempDir(), GBRAIN_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
-        const attached = attachShadowParts(primary(), home, state as never, { gbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true });
+      await withEnv({ TENX_HOME: ctx.tempDir(), TENX_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
+        const attached = attachShadowParts(primary(), home, state as never, { tenxbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true });
         if (ctx.kind === 'postgres') await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
         try {
           await attached.engine.addTag('people/alice-example', 'team'); // another family, sampled too
@@ -735,9 +735,9 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       let enabled = true; let selected = 0; let pid = 0;
       // Counts the sampler's own decisions (rate 1: every pilot write it is asked about), independently of what reaches the tally.
       const random = (): number => { if (new Error().stack?.includes('sampledWrite')) selected++; return 0; };
-      await withEnv({ GBRAIN_HOME: ctx.tempDir(), GBRAIN_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
-        // The state file is re-read on every send here (stateCheckMs 0); `enabled` stands for state.json, as `gbrain engine shadow stop` flips it.
-        const attached = attachShadowParts(primary(), home, state as never, { gbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true, random, supervisor: { stateCheckMs: 0, stillEnabled: () => enabled } });
+      await withEnv({ TENX_HOME: ctx.tempDir(), TENX_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
+        // The state file is re-read on every send here (stateCheckMs 0); `enabled` stands for state.json, as `tenxbrain engine shadow stop` flips it.
+        const attached = attachShadowParts(primary(), home, state as never, { tenxbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true, random, supervisor: { stateCheckMs: 0, stillEnabled: () => enabled } });
         if (ctx.kind === 'postgres') await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
         try {
           await attached.engine.addLinksBatch([{ from_slug: 'people/alice-example', to_slug: 'companies/acme-example', link_type: 'invests_in', context: 'first' }]);
@@ -774,8 +774,8 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       const gone = (): boolean => { try { process.kill(pid, 0); return false; } catch { return true; } };
       const hold = holdCapture(primary());
       try {
-        await withEnv({ GBRAIN_HOME: ctx.tempDir(), GBRAIN_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
-          const attached = attachShadowParts(primary(), home, state as never, { gbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true, random, supervisor: { stateCheckMs: 0, stillEnabled: () => enabled } });
+        await withEnv({ TENX_HOME: ctx.tempDir(), TENX_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
+          const attached = attachShadowParts(primary(), home, state as never, { tenxbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true, random, supervisor: { stateCheckMs: 0, stillEnabled: () => enabled } });
           await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
           try {
             await attached.engine.addLinksBatch([{ from_slug: 'people/alice-example', to_slug: 'companies/acme-example', link_type: 'invests_in', context: 'first' }]); // compares on Postgres (a root addLink is capture_unowned)
@@ -831,8 +831,8 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       let enabled = true; let selected = 0; let pid = 0; let owedAtOff = -1; let sentLate: boolean | undefined; let before = 0;
       const random = (): number => { if (new Error().stack?.includes('sampledWrite')) selected++; return 0; };
       const gone = (): boolean => { try { process.kill(pid, 0); return false; } catch { return true; } };
-      await withEnv({ GBRAIN_HOME: ctx.tempDir(), GBRAIN_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
-        const attached = attachShadowParts(primary(), home, state as never, { gbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true, random, supervisor: { stateCheckMs: 0, stillEnabled: () => enabled } });
+      await withEnv({ TENX_HOME: ctx.tempDir(), TENX_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
+        const attached = attachShadowParts(primary(), home, state as never, { tenxbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true, random, supervisor: { stateCheckMs: 0, stillEnabled: () => enabled } });
         await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
         const send = spyOn(attached.supervisor, 'send');
         try {
@@ -1058,8 +1058,8 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       writeSeedRecord(home, record);
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
       let enabled = true; let pid = 0;
-      await withEnv({ GBRAIN_HOME: ctx.tempDir(), GBRAIN_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
-        const attached = attachShadowParts(primary(), home, state as never, { gbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true, random: () => 0, supervisor: { stateCheckMs: 0, stillEnabled: () => enabled } });
+      await withEnv({ TENX_HOME: ctx.tempDir(), TENX_RUST_ENGINE_ADDON: ctx.addonPath! }, async () => {
+        const attached = attachShadowParts(primary(), home, state as never, { tenxbrainArgv: [process.execPath, join(import.meta.dir, '..', '..', 'src', 'cli.ts')], recordsWriteComparisons: true, random: () => 0, supervisor: { stateCheckMs: 0, stillEnabled: () => enabled } });
         if (ctx.kind === 'postgres') await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
         const lock = join(home, 'write-comparisons.lock');
         try {
@@ -1490,7 +1490,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
     test('the write sample rate, not the read rate, decides which writes are copied', async () => {
       await ctx.reset();
       const seeded = (): string => { const dir = ctx.tempDir(); writeFileSync(join(dir, 'seed.json'), JSON.stringify({ version: 1, seed_id: 's', digests: true })); return dir; };
-      const attach = (write_sample_rate: number | undefined) => attachShadowParts(primary(), seeded(), { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind } as never, { gbrainArgv: ['unused'], random: () => 0.5, recordsWriteComparisons: true });
+      const attach = (write_sample_rate: number | undefined) => attachShadowParts(primary(), seeded(), { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind } as never, { tenxbrainArgv: ['unused'], random: () => 0.5, recordsWriteComparisons: true });
       const watch = watchSampled(primary());
       const waitIfPostgres = async (): Promise<void> => { if (ctx.kind === 'postgres') await new Promise((r) => setTimeout(r, 400)); }; // a Postgres write is compared off the request path: a count of 0 is only meaningful after it would have run
       // random() is 0.5: a read share of 1 would take every write, the default write share of 0.05 takes none.
@@ -1515,7 +1515,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       await primary().putPage('people/bare-example', page('Bare Example'));
       await primary().deletePage('people/bare-example');
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
-      const attached = attachShadowParts(primary(), ctx.tempDir(), state as never, { gbrainArgv: ['unused'], recordsWriteComparisons: true }); // no seed.json: nothing to compare against
+      const attached = attachShadowParts(primary(), ctx.tempDir(), state as never, { tenxbrainArgv: ['unused'], recordsWriteComparisons: true }); // no seed.json: nothing to compare against
       await attached.engine.putPage('people/unseeded-example', page('Unseeded Example'));
       await attached.engine.deletePage('people/unseeded-example');
       await new Promise((r) => setTimeout(r, 400)); // a Postgres write is compared off the request path
@@ -1524,7 +1524,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       // The same engine and the same writes do read once a seeded shadow samples them: the detector can find a positive.
       const seeded = ctx.tempDir();
       writeFileSync(join(seeded, 'seed.json'), JSON.stringify({ version: 1, seed_id: 's', digests: true }));
-      const on = attachShadowParts(primary(), seeded, state as never, { gbrainArgv: ['unused'], recordsWriteComparisons: true });
+      const on = attachShadowParts(primary(), seeded, state as never, { tenxbrainArgv: ['unused'], recordsWriteComparisons: true });
       if (ctx.kind === 'postgres') await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
       await on.engine.putPage('people/seeded-example', page('Seeded Example'));
       if (ctx.kind === 'postgres') await until(() => watch.count() >= 1);
@@ -1539,7 +1539,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       const watch = watchSampled(primary());
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
       const seeded = (): string => { const dir = ctx.tempDir(); writeFileSync(join(dir, 'seed.json'), JSON.stringify({ version: 1, seed_id: 's', digests: true })); return dir; };
-      const quiet = attachShadowParts(primary(), seeded(), state as never, { gbrainArgv: ['unused'] }); // seeded, rate 1, no recorder flag: nothing is sampled
+      const quiet = attachShadowParts(primary(), seeded(), state as never, { tenxbrainArgv: ['unused'] }); // seeded, rate 1, no recorder flag: nothing is sampled
       try {
         await quiet.engine.putPage('people/quiet-example', page('Quiet Example'));
         await quiet.engine.addLink('people/alice-example', 'people/quiet-example', 'knows', 'knows');
@@ -1549,7 +1549,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       await new Promise((r) => setTimeout(r, 400)); // a Postgres write is compared off the request path
       expect(watch.count()).toBe(0);
       expect(await primary().getPage('people/quiet-example')).toBeNull(); // the writes themselves all went through
-      const loud = attachShadowParts(primary(), seeded(), state as never, { gbrainArgv: ['unused'], recordsWriteComparisons: true }); // the same writes with a recorder wired do read
+      const loud = attachShadowParts(primary(), seeded(), state as never, { tenxbrainArgv: ['unused'], recordsWriteComparisons: true }); // the same writes with a recorder wired do read
       if (ctx.kind === 'postgres') await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
       // Postgres compares a write that counts its rows (a lone addLink returns nothing: capture_unowned, never handed to the reader).
       try { if (ctx.kind === 'postgres') await loud.engine.addLinksBatch([{ from_slug: 'people/alice-example', to_slug: 'companies/acme-example', link_type: 'invests_in', context: 'again' }]); else await loud.engine.addLink('people/alice-example', 'companies/acme-example', 'again', 'invests_in'); if (ctx.kind === 'postgres') await until(() => watch.count() >= 1); } finally { loud.supervisor.stop(); loud.reconciler?.stop(); }
@@ -1563,7 +1563,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       const watch = watchPreimage(primary());
       const home = ctx.tempDir(); writeFileSync(join(home, 'seed.json'), JSON.stringify({ version: 1, seed_id: 's', digests: true }));
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
-      const attached = attachShadowParts(primary(), home, state as never, { gbrainArgv: ['unused'], recordsWriteComparisons: true });
+      const attached = attachShadowParts(primary(), home, state as never, { tenxbrainArgv: ['unused'], recordsWriteComparisons: true });
       if (ctx.kind === 'postgres') await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
       try {
         await attached.engine.addLink('people/alice-example', 'companies/acme-example', 'again', 'invests_in');
@@ -1588,7 +1588,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: ctx.kind };
       const home = ctx.tempDir(); writeFileSync(join(home, 'seed.json'), JSON.stringify({ version: 1, seed_id: 's', digests: true }));
       try {
-        await withEnv({ GBRAIN_HOME: ctx.tempDir() }, async () => { // its child stops when the primary disconnects at the end of the file
+        await withEnv({ TENX_HOME: ctx.tempDir() }, async () => { // its child stops when the primary disconnects at the end of the file
           const engine = attachShadow(primary(), home, state as never);
           if (ctx.kind === 'postgres') await captureReader(primary()).start(); // attach.ts starts the capture reader in the background; a sampled write before its first tick is capture_unbounded
           // Postgres compares a write that counts its rows (a lone addLink returns nothing: capture_unowned, never handed to the reader).
@@ -1915,7 +1915,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
     test('the warm lane keeps its first statement first: with pipelineFirst the declaration is sent before BEGIN is answered, and no preimage statement is sent by the primary', async () => {
       if (ctx.kind !== 'postgres') return;
       const { inbox, wrapped } = await fresh();
-      const declaration = "SELECT set_config('gbrain.persistence_protocol','2',true)";
+      const declaration = "SELECT set_config('tenxbrain.persistence_protocol','2',true)";
       const seen: string[] = [];
       const original = primary().executeRaw as (...a: unknown[]) => Promise<unknown>;
       const spy = spyOn(primary(), 'executeRaw').mockImplementation(function (this: unknown, sql: unknown, ...rest: unknown[]) { if (typeof sql === 'string') seen.push(sql); return original.call(this, sql, ...rest); } as never);
@@ -2100,7 +2100,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       const home = ctx.tempDir(); const id = `sync-${Date.now()}`; const root = join(home, id); mkdirSync(root);
       const { inbox, wrapped } = await rig();
       const opts = { noPull: true, noEmbed: true, noExtract: true, noSchemaPack: true, sourceId: id, repoPath: root };
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined }, async () => {
         try {
           await disposePersistenceConsumer(primary());
           await primary().executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -2642,7 +2642,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       const home = ctx.tempDir(); const done = join(home, 'child-done');
       const url = ctx.kind === 'postgres' ? (primary() as unknown as { connectedDatabaseUrl?: string }).connectedDatabaseUrl : undefined;
       const proc = Bun.spawn([process.execPath, join(import.meta.dir, 'shadow-pipe-exit-parent.ts')], {
-        env: { ...process.env, GBRAIN_HOME: ctx.tempDir(), KIND: ctx.kind, DIR: home, N: String(n), LINE_BYTES: String(lineBytes), READER_SLEEP: String(readerSleep), DONE: done, ...(url ? { DATABASE_URL: url } : {}), ...(drainMs ? { DRAIN_MS: String(drainMs) } : {}) },
+        env: { ...process.env, TENX_HOME: ctx.tempDir(), KIND: ctx.kind, DIR: home, N: String(n), LINE_BYTES: String(lineBytes), READER_SLEEP: String(readerSleep), DONE: done, ...(url ? { DATABASE_URL: url } : {}), ...(drainMs ? { DRAIN_MS: String(drainMs) } : {}) },
         stdout: 'pipe', stderr: 'pipe',
       });
       const [out, err] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
@@ -2688,7 +2688,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       const { inbox, wrapped } = await rig();
       const url = ctx.kind === 'postgres' ? (primary() as unknown as { connectedDatabaseUrl?: string }).connectedDatabaseUrl : undefined;
       if (ctx.kind === 'postgres' && !url) throw new Error('the Postgres primary does not say which database it opened');
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, GBRAIN_DATABASE_URL: url }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, TENX_DATABASE_URL: url }, async () => {
         const git = await makeGitFixture(root); mkdirSync(join(root, 'notes'));
         for (let i = 0; i < FILES; i++) writeFileSync(join(root, `notes/w${i}.md`), note(i));
         git.commitAll('first');
@@ -2720,7 +2720,7 @@ export function defineWriteCompareScenarios(ctx: WriteCompareContext): void {
       expect(got).toEqual(ctx.kind === 'postgres' ? { sampled: FILES, full: FILES, in_transaction: 0 } : { sampled: FILES, full: 0, in_transaction: FILES }); // master: 0 sampled on Postgres
     }, 300_000);
 
-    test('gbrain import with --workers samples every page write its worker engines make (each booked in_transaction on PGLite, compared by the capture on Postgres)', async () => {
+    test('tenxbrain import with --workers samples every page write its worker engines make (each booked in_transaction on PGLite, compared by the capture on Postgres)', async () => {
       const got = await bulk((wrapped, root, sourceId) => runImport(wrapped, [root, '--workers', '4', '--no-embed'], { sourceId } as never));
       expect(got).toEqual(ctx.kind === 'postgres' ? { sampled: FILES, full: FILES, in_transaction: 0 } : { sampled: FILES, full: 0, in_transaction: FILES }); // master: 0 sampled on Postgres (a PGLite import never opens workers)
     }, 300_000);

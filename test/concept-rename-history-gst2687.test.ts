@@ -5,7 +5,7 @@
  * 1. Protects: the concept stays hidden from a non-owner remote caller on get_page, search, query and list_pages, as the
  *    atom does since #9325 (#8920, atomMovedOriginPrivateSql on the atom branch of derivedOriginPrivateSql); the owner
  *    and a granted_sources credential still read both; doctor's derived_visibility counts the concept in looser_concepts
- *    and the atom in looser_atoms. On a brain whose schema predates v311 (gbrain_concept_inputs_private missing) remote
+ *    and the atom in looser_atoms. On a brain whose schema predates v311 (tenxbrain_concept_inputs_private missing) remote
  *    reads keep working and still hide the concept.
  * 2. Fails when: the concept-input branch of privatePagesFilterFragment (or looser_concepts, or looser_atoms) follows
  *    only the slug_aliases rename alias and not slug_rename_history, so the dropped alias makes the concept readable.
@@ -18,7 +18,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../src/core/grants/legacy-token.ts';
@@ -105,7 +105,7 @@ for (const kind of testBackends()) {
       await closeEngine?.();
     }, 60_000);
 
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     async function call(who: string, op: string, params: Record<string, unknown>): Promise<string> {
       const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;
       const sourceId = auth.sourceId ?? 'default';
@@ -167,7 +167,7 @@ for (const kind of testBackends()) {
     });
 
     test('(g) on a brain whose schema predates v311 remote reads keep working and still hide the concept', async () => {
-      await engine.executeRaw('DROP FUNCTION gbrain_concept_inputs_private(integer)');
+      await engine.executeRaw('DROP FUNCTION tenxbrain_concept_inputs_private(integer)');
       await engine.setConfig('version', String(v311.version - 1));
       try {
         expect({ alice: await reads('alice', CONCEPT, 'concept'), owner: await reads('owner', CONCEPT, 'concept'), granted: await reads('granted', CONCEPT, 'concept') })
@@ -175,11 +175,11 @@ for (const kind of testBackends()) {
       } finally {
         await runMigrations(engine);
       }
-      expect(await engine.executeRaw<{ ok: boolean }>(`SELECT to_regprocedure('gbrain_concept_inputs_private(integer)') IS NOT NULL AS ok`)).toEqual([{ ok: true }]);
+      expect(await engine.executeRaw<{ ok: boolean }>(`SELECT to_regprocedure('tenxbrain_concept_inputs_private(integer)') IS NOT NULL AS ok`)).toEqual([{ ok: true }]);
     }, 60_000);
 
     test('(h) on a brain whose schema predates v311 a scope read, whose record carries no schema version, keeps working and hides the concept', async () => {
-      await engine.executeRaw('DROP FUNCTION gbrain_concept_inputs_private(integer)');
+      await engine.executeRaw('DROP FUNCTION tenxbrain_concept_inputs_private(integer)');
       await engine.setConfig('version', String(v311.version - 1));
       try {
         __resetPrivateVisibilityCacheForTests();
@@ -192,13 +192,13 @@ for (const kind of testBackends()) {
     }, 60_000);
 
     test('(i) on a brain whose schema predates v311 a local read with no caller record keeps working inside a transaction and hides the concept', async () => {
-      await engine.executeRaw('DROP FUNCTION gbrain_concept_inputs_private(integer)');
+      await engine.executeRaw('DROP FUNCTION tenxbrain_concept_inputs_private(integer)');
       await engine.setConfig('version', String(v311.version - 1));
       try {
         __resetPrivateVisibilityCacheForTests();
         expect(await hasPendingMigrations(engine)).toBe(true); // the connect gate's read records the version, as for a CLI call
         const visible = await withEngineScope(engine, () => engine.transaction(async tx => {
-          expect(privatePagesFilterFragment('p')).not.toContain('gbrain_concept_inputs_private(');
+          expect(privatePagesFilterFragment('p')).not.toContain('tenxbrain_concept_inputs_private(');
           const rows = await tx.executeRaw<{ slug: string }>(`SELECT p.slug FROM pages p WHERE p.source_id = $1 AND ${privatePagesFilterFragment('p')}`, [SRC]);
           expect(await tx.executeRaw<{ ok: number }>('SELECT 1 AS ok')).toEqual([{ ok: 1 }]);
           return rows.map(row => row.slug);
@@ -213,7 +213,7 @@ for (const kind of testBackends()) {
       __resetPrivateVisibilityCacheForTests();
       const attested = await attestedCallerAccess(engine, { system: 'qm', external_id: 'ext-example', member: MEMBER }, [`member:${MEMBER}`]);
       const scope = await scopeRead.scopeReadAccess(engine);
-      const usesFunction = (access: Partial<CallerAccess>) => withCallerAccess(access, () => privatePagesFilterFragment('p')).includes('gbrain_concept_inputs_private(');
+      const usesFunction = (access: Partial<CallerAccess>) => withCallerAccess(access, () => privatePagesFilterFragment('p')).includes('tenxbrain_concept_inputs_private(');
       expect({ scope: usesFunction(scope), attested: usesFunction(attested) }).toEqual({ scope: true, attested: true });
       const visible = await withCallerAccess(scope, async () => (await engine.executeRaw<{ slug: string }>(
         `SELECT p.slug FROM pages p WHERE p.source_id = $1 AND ${privatePagesFilterFragment('p')}`, [SRC])).map(row => row.slug));
@@ -223,9 +223,9 @@ for (const kind of testBackends()) {
     test('(k) on a v311 brain a local read with no caller record takes the function form in its engine scope and hides the concept', async () => {
       __resetPrivateVisibilityCacheForTests();
       expect(await hasPendingMigrations(engine)).toBe(false);
-      const usesFunction = (scope: object) => withEngineScope(scope, () => privatePagesFilterFragment('p')).includes('gbrain_concept_inputs_private(');
+      const usesFunction = (scope: object) => withEngineScope(scope, () => privatePagesFilterFragment('p')).includes('tenxbrain_concept_inputs_private(');
       expect({ engine: usesFunction(engine), unrecorded: usesFunction({}) }).toEqual({ engine: true, unrecorded: false });
-      expect(privatePagesFilterFragment('p')).not.toContain('gbrain_concept_inputs_private(');
+      expect(privatePagesFilterFragment('p')).not.toContain('tenxbrain_concept_inputs_private(');
       const visible = await withEngineScope(engine, () => engine.transaction(async tx => (await tx.executeRaw<{ slug: string }>(
         `SELECT p.slug FROM pages p WHERE p.source_id = $1 AND ${privatePagesFilterFragment('p')}`, [SRC])).map(row => row.slug)));
       expect({ concept: visible.includes(CONCEPT), atom: visible.includes(ATOM) }).toEqual({ concept: false, atom: false });

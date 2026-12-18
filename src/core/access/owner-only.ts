@@ -10,7 +10,7 @@
  * fact in an owner-only source, a synthesized concept or question with an input page there, and any page or fact whose
  * recorded derivation inputs (`derivation_inputs`, followed transitively) reach a page, fact, take or timeline row
  * there. Atoms, Life Chronicle events and `derived_from` pages resolve their origin in their own source, so the source
- * test covers them. The test is the v320 function gbrain_owner_only_lineage(table, id), behind its zero-argument form
+ * test covers them. The test is the v320 function tenxbrain_owner_only_lineage(table, id), behind its zero-argument form
  * (may the brain hold an owner-only row at all?), so a brain without one never calls it. GST-3032 (v322): when an origin
  * goes (its source removed, or the row hard-deleted), a delete trigger marks every row derived from it in
  * owner_only_marks first, and both forms read the marks, so a derived row stays owner-only after its origin is gone and
@@ -78,7 +78,7 @@ export function ownerOnlyPresentSql(engine: object): string {
 
 /**
  * May the brain hold an owner-only row: an owner-only source, or a row derived from a removed one (v322's marks)? Read
- * through gbrain_owner_only_lineage() unless the engine recorded a schema below v320, where the source test alone
+ * through tenxbrain_owner_only_lineage() unless the engine recorded a schema below v320, where the source test alone
  * answers (no marks exist there). An unreadable answer counts as yes (fail closed).
  */
 export async function ownerOnlySourcesPresent(engine: OwnerOnlyEngine): Promise<boolean> {
@@ -100,18 +100,18 @@ export async function sourceIsOwnerOnly(engine: OwnerOnlyEngine, sourceId: strin
 }
 
 /** The read-time function (schema migration v320) that answers whether a page or fact row is owner-only. */
-export const OWNER_ONLY_LINEAGE_FN = 'gbrain_owner_only_lineage';
+export const OWNER_ONLY_LINEAGE_FN = 'tenxbrain_owner_only_lineage';
 
 /** The lineage test of an owner-only row: the v320 function, called with no arguments (no input). */
 export const OWNER_ONLY_LINEAGE_PRESENT_SQL = `${OWNER_ONLY_LINEAGE_FN}()`;
 /** The schema version (migration v320) that creates it; a literal so a read never loads a migration module. */
 export const OWNER_ONLY_LINEAGE_SINCE = 320;
 /** The read-time function (schema migration v328) that answers once per statement how this login reads owner-only lineage. */
-export const OWNER_ONLY_READ_MODE_FN = 'gbrain_owner_only_read_mode';
+export const OWNER_ONLY_READ_MODE_FN = 'tenxbrain_owner_only_read_mode';
 /** The schema version (migration v328) that creates it and the three-argument lineage function. */
 export const OWNER_ONLY_READ_MODE_SINCE = 328;
 /** The comment on owner_only_marks (v322) that records, once and for good, that the brain has held owner-only data. */
-export const OWNER_ONLY_HELD = 'gbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded';
+export const OWNER_ONLY_HELD = 'tenxbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded';
 
 /**
  * The closed test: the brain holds an owner-only source, or has held owner-only data (the v322 flag, a catalog read that

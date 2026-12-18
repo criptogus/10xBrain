@@ -25,7 +25,7 @@ const REQUIRED_CHILD_FEATURES = ['local-configuration-outcome-v1', 'postgres-can
  * worker passes its build and the features this job needs in this env var
  * (JSON), and the child compares them before it runs the handler.
  */
-export const CHILD_PARENT_BUILD_ENV = 'GBRAIN_JOB_PARENT_BUILD';
+export const CHILD_PARENT_BUILD_ENV = 'TENX_JOB_PARENT_BUILD';
 
 /** The worker's build for one job child: every job needs the required features, a spend-authorized row also `spend-enforcement-v1`. */
 export function parentBuildEnvValue(spendAuthorized: boolean): string {
@@ -64,11 +64,11 @@ export function jobChildBuildVerdict(raw: string | undefined, workerPid: number)
   const builds = `job child v${VERSION} ${protocolMismatch || missing.length ? 'refused to run' : 'ran'} under worker pid ${workerPid} v${parent.version}`;
   if (!protocolMismatch && !missing.length) {
     return { worker_version: parent.version, refused: false,
-      note: `${JOB_BUILD_SKEW_PREFIX} ${builds}; the readiness protocol and every feature the worker needs match, so the job ran on the child's build. Restart the worker to run one build (gbrain doctor --only runtime_build_skew).` };
+      note: `${JOB_BUILD_SKEW_PREFIX} ${builds}; the readiness protocol and every feature the worker needs match, so the job ran on the child's build. Restart the worker to run one build (tenxbrain doctor --only runtime_build_skew).` };
   }
   const why = protocolMismatch ? `the worker speaks readiness protocol ${String(parent.protocol_version)} and this child ${CHILD_READINESS_PROTOCOL_VERSION}` : `this child lacks ${missing.join(', ')}`;
   return { worker_version: parent.version, refused: true,
-    note: `${JOB_BUILD_SKEW_PREFIX} ${builds}: ${why}. The job is released without counting an attempt and the worker stops on a configuration block until it restarts on one build (gbrain doctor --only runtime_build_skew).` };
+    note: `${JOB_BUILD_SKEW_PREFIX} ${builds}: ${why}. The job is released without counting an attempt and the worker stops on a configuration block until it restarts on one build (tenxbrain doctor --only runtime_build_skew).` };
 }
 
 export interface ChildReadinessOptions {

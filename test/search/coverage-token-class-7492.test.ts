@@ -24,8 +24,8 @@ import { testBackends } from '../helpers/test-backends.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const search = operations.find(op => op.name === 'search')!;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-coverage-7492-'));
-const env = { GBRAIN_HOME: home, GBRAIN_PROJECTION_READINESS_CACHE: '0' };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-coverage-7492-'));
+const env = { TENX_HOME: home, TENX_PROJECTION_READINESS_CACHE: '0' };
 
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
@@ -170,7 +170,7 @@ describe('the projection_pending notice is worded by class', () => {
     expect(n.why).toContain('recently written pages are being indexed');
     expect(n.why).toContain('(2 of 40 pending page(s) could match this query)');
     expect(n.why).not.toContain('projections drain');
-    expect(n.fix?.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(n.fix?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
   });
 
   test('image pages wait for a drain or a paid re-import and name the doctor check', () => {
@@ -178,12 +178,12 @@ describe('the projection_pending notice is worded by class', () => {
     expect(n.code).toBe('degraded_recall');
     expect(n.why).not.toContain('being indexed');
     expect(n.why).toContain('will not be indexed on their own');
-    expect(n.why).toContain('gbrain projections drain');
+    expect(n.why).toContain('tenxbrain projections drain');
     expect(n.why).toContain('paid re-import');
     expect(n.why).toContain('text_projection_readiness');
     expect(n.why).toContain('(3 of 40 pending page(s) could match this query)');
-    expect(n.fix?.argv).toEqual(['gbrain', 'doctor', '--only', 'text_projection_readiness', '--json']);
-    expect(n.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'text_projection_readiness', '--json']);
+    expect(n.fix?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'text_projection_readiness', '--json']);
+    expect(n.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'text_projection_readiness', '--json']);
     expect(n.fix?.consent).toEqual([]);
   });
 

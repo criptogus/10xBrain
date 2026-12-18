@@ -1,6 +1,6 @@
 /**
  * brain-repo-durability core (v0.42.44): hardenBrainRepo / unhardenBrainRepo /
- * acceptPat. Real git against a local bare remote. HOME + GBRAIN_HOME are
+ * acceptPat. Real git against a local bare remote. HOME + TENX_HOME are
  * redirected to a tmp dir; installCron:false so the suite never touches launchd.
  */
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -31,7 +31,7 @@ let root: string;
 let work: string;
 let bare: string;
 let oldHome: string | undefined;
-let oldGbrainHome: string | undefined;
+let oldtenxbrainHome: string | undefined;
 
 function makePair(): void {
   bare = mkdtempSync(join(root, 'origin-')) + '.git';
@@ -51,18 +51,18 @@ async function harden(extra: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'brd-'));
-  oldHome = process.env.HOME; oldGbrainHome = process.env.GBRAIN_HOME;
+  oldHome = process.env.HOME; oldtenxbrainHome = process.env.TENX_HOME;
   process.env.HOME = mkdtempSync(join(root, 'home-'));
-  // CX2-8: GBRAIN_HOME is a PARENT dir (config.ts semantics — `.gbrain` is
-  // appended by the resolver), so the effective home is $HOME/.gbrain.
-  process.env.GBRAIN_HOME = process.env.HOME;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+  // CX2-8: TENX_HOME is a PARENT dir (config.ts semantics — `.tenxbrain` is
+  // appended by the resolver), so the effective home is $HOME/.tenxbrain.
+  process.env.TENX_HOME = process.env.HOME;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
   makePair();
 });
 afterEach(() => {
   if (oldHome === undefined) delete process.env.HOME; else process.env.HOME = oldHome;
-  if (oldGbrainHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = oldGbrainHome;
-  delete process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT;
+  if (oldtenxbrainHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = oldtenxbrainHome;
+  delete process.env.TENX_GIT_ALLOW_FILE_TRANSPORT;
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -80,7 +80,7 @@ describe('hardenBrainRepo', () => {
     expect(statSync(helperPath).mode & 0o111).toBeTruthy();
     // AGENTS.md with managed block + taxonomy
     const agents = readFileSync(join(work, 'AGENTS.md'), 'utf-8');
-    expect(agents).toContain('BEGIN gbrain-brain-durability');
+    expect(agents).toContain('BEGIN tenxbrain-brain-durability');
     expect(agents).toContain('people/');
     expect(agents).toContain('brain-commit-push.sh');
     // verify pushed scaffolding → clean against origin
@@ -108,7 +108,7 @@ describe('hardenBrainRepo', () => {
     writeFileSync(join(work, 'RESOLVER.md'), '# my resolver\n\nuser content\n');
     git(work, 'add', 'RESOLVER.md'); git(work, 'commit', '-qm', 'resolver');
     await harden();
-    expect(readFileSync(join(work, 'RESOLVER.md'), 'utf-8')).toContain('BEGIN gbrain-brain-durability');
+    expect(readFileSync(join(work, 'RESOLVER.md'), 'utf-8')).toContain('BEGIN tenxbrain-brain-durability');
     expect(existsSync(join(work, 'AGENTS.md'))).toBe(false);
   });
 
@@ -119,24 +119,24 @@ describe('hardenBrainRepo', () => {
     const body = readFileSync(join(work, 'AGENTS.md'), 'utf-8');
     expect(body).toContain('keep above');
     expect(body).toContain('keep below');
-    expect(body).toContain('BEGIN gbrain-brain-durability');
+    expect(body).toContain('BEGIN tenxbrain-brain-durability');
     // patch-in-place: exactly one managed block
-    expect(body.split('BEGIN gbrain-brain-durability').length - 1).toBe(1);
+    expect(body.split('BEGIN tenxbrain-brain-durability').length - 1).toBe(1);
   });
 
   test('D11 — writes a repo-scoped credential (0600 store, local config, ownership key)', async () => {
     await harden();
-    const store = join(process.env.HOME!, '.gbrain', 'git-credentials');
+    const store = join(process.env.HOME!, '.tenxbrain', 'git-credentials');
     expect(existsSync(store)).toBe(true);
     expect(statSync(store).mode & 0o077).toBe(0); // not group/other readable
     expect(git(work, 'config', '--local', '--get', 'credential.helper')).toContain('store --file');
-    expect(cfg(work, 'gbrain.durability.managedcredential')).toBe('true');
+    expect(cfg(work, 'tenxbrain.durability.managedcredential')).toBe('true');
   });
 
   test('D11 — reuses an existing credential.helper (no plaintext store written)', async () => {
     git(work, 'config', 'credential.helper', 'osxkeychain');
     await harden();
-    const store = join(process.env.HOME!, '.gbrain', 'git-credentials');
+    const store = join(process.env.HOME!, '.tenxbrain', 'git-credentials');
     expect(existsSync(store)).toBe(false);
     expect(git(work, 'config', '--local', '--get', 'credential.helper')).toBe('osxkeychain');
   });
@@ -225,7 +225,7 @@ describe('hardenBrainRepo', () => {
   });
 
   test('S3#10 — maintainPushLog chmods 0600 and rotates at 1MB', async () => {
-    const home = join(process.env.HOME!, '.gbrain');
+    const home = join(process.env.HOME!, '.tenxbrain');
     mkdirSync(home, { recursive: true });
     const log = join(home, 'brain-push.log');
     writeFileSync(log, 'x'.repeat(1024 * 1024 + 1), { mode: 0o644 });
@@ -293,7 +293,7 @@ describe('unhardenBrainRepo', () => {
     await harden();
     const steps = await unhardenBrainRepo({ repoPath: work, sourceId: 'wiki' });
     expect(existsSync(join(work, '.git', 'hooks', 'post-commit'))).toBe(false);
-    expect(cfg(work, 'gbrain.durability.managedcredential')).toBe('');
+    expect(cfg(work, 'tenxbrain.durability.managedcredential')).toBe('');
     // committed helper stays
     expect(existsSync(join(work, 'scripts', 'brain-commit-push.sh'))).toBe(true);
     expect(steps.find(s => s.step === 'hook')?.status).toBe('fixed');
@@ -326,15 +326,15 @@ describe('acceptPat (D8)', () => {
     expect(r?.token).toBe(PAT);
     expect(r?.warnings.length).toBeGreaterThan(0);
   });
-  test('falls back to GBRAIN_GITHUB_PAT env', () => {
-    const old = process.env.GBRAIN_GITHUB_PAT;
-    process.env.GBRAIN_GITHUB_PAT = PAT;
-    try { expect(acceptPat({})?.source).toBe('env:GBRAIN_GITHUB_PAT'); }
-    finally { if (old === undefined) delete process.env.GBRAIN_GITHUB_PAT; else process.env.GBRAIN_GITHUB_PAT = old; }
+  test('falls back to TENX_GITHUB_PAT env', () => {
+    const old = process.env.TENX_GITHUB_PAT;
+    process.env.TENX_GITHUB_PAT = PAT;
+    try { expect(acceptPat({})?.source).toBe('env:TENX_GITHUB_PAT'); }
+    finally { if (old === undefined) delete process.env.TENX_GITHUB_PAT; else process.env.TENX_GITHUB_PAT = old; }
   });
   test('returns null when no PAT is available', () => {
-    const old = process.env.GBRAIN_GITHUB_PAT; delete process.env.GBRAIN_GITHUB_PAT;
+    const old = process.env.TENX_GITHUB_PAT; delete process.env.TENX_GITHUB_PAT;
     try { expect(acceptPat({})).toBeNull(); }
-    finally { if (old !== undefined) process.env.GBRAIN_GITHUB_PAT = old; }
+    finally { if (old !== undefined) process.env.TENX_GITHUB_PAT = old; }
   });
 });

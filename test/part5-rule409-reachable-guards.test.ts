@@ -14,11 +14,11 @@ import { requirePostgresTestDatabase } from './helpers/test-backends.ts';
 import { openRustBrain, removeBrainDir, rustArmRequested, type RustBrainDir } from './engine-parity/rust-arm.ts';
 
 const requested = process.env.PART5_RULE409_REACHABLE_PRODUCT === '1';
-if (process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1' && !requested) {
+if (process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1' && !requested) {
   throw new Error('Required reachable-product lane needs PART5_RULE409_REACHABLE_PRODUCT=1; refusing to skip');
 }
 const postgresUrl = requested ? requirePostgresTestDatabase() : null;
-if (requested && !rustArmRequested()) throw new Error('PART5_RULE409_REACHABLE_PRODUCT=1 requires GBRAIN_TEST_RUST_ARM=1');
+if (requested && !rustArmRequested()) throw new Error('PART5_RULE409_REACHABLE_PRODUCT=1 requires TENX_TEST_RUST_ARM=1');
 
 const HOST = '00000000-0000-4000-8000-000000000001';
 const WORKTREE = '00000000-0000-4000-8000-000000000002';

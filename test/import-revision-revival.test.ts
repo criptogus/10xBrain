@@ -15,7 +15,7 @@ let closePostgres: (() => Promise<void>) | undefined;
 const markdown = (body: string, id?: string) => `---\ntype: note\ntitle: Revival example\n${id ? `id: ${id}\n` : ''}---\n\n${body}`;
 
 beforeAll(async () => {
-  scratch = mkdtempSync(join(tmpdir(), 'gbrain-import-revival-'));
+  scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-import-revival-'));
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL);

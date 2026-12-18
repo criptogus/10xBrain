@@ -1,5 +1,5 @@
 /**
- * #3637 regression test: `gbrain import <dir> --json` must leave exactly one
+ * #3637 regression test: `tenxbrain import <dir> --json` must leave exactly one
  * JSON document on stdout.
  *
  * Pre-fix, runImport's informational lines in src/commands/import.ts ("Found N
@@ -8,7 +8,7 @@
  * unconditionally, so stdout under --json read
  * `Found 1 markdown files\n{"status":"success",...}` and JSON.parse failed at
  * character 0. The reported consumer (gstack's memory-ingest, which runs
- * `gbrain import <dir> --no-embed --json` and parses stdout) took the parse
+ * `tenxbrain import <dir> --no-embed --json` and parses stdout) took the parse
  * failure as "0 imported" while still recording every file as ingested, so the
  * next run skipped them permanently — success reported, nothing imported, no
  * retry.
@@ -39,10 +39,10 @@ async function runCli(
   env: Record<string, string>,
   timeoutMs: number,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
-  // Scrub inherited GBRAIN_* so a developer's shell config (embedding model,
+  // Scrub inherited TENX_* so a developer's shell config (embedding model,
   // pace mode, …) can't change what the spawned CLI does.
   const base = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !k.startsWith('GBRAIN_')),
+    Object.entries(process.env).filter(([k]) => !k.startsWith('TENX_')),
   ) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], {
     cwd: REPO,
@@ -75,21 +75,21 @@ function seedNotes(prefix: string): string {
 
 describe('import --json stdout is parseable JSON (#3637) and lists per-file failures', () => {
   test('--json puts one JSON document on stdout and the progress lines on stderr; human mode is unchanged', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-3637-'));
-    const jsonNotes = seedNotes('gbrain-3637-json-');
-    const humanNotes = seedNotes('gbrain-3637-human-');
-    const mixedNotes = mkdtempSync(join(tmpdir(), 'gbrain-import-failures-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-3637-'));
+    const jsonNotes = seedNotes('tenxbrain-3637-json-');
+    const humanNotes = seedNotes('tenxbrain-3637-human-');
+    const mixedNotes = mkdtempSync(join(tmpdir(), 'tenxbrain-import-failures-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(home, '.gbrain', 'config.json'),
+        join(home, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'pglite',
-          database_path: join(home, '.gbrain', 'brain.pglite'),
+          database_path: join(home, '.tenxbrain', 'brain.pglite'),
           embedding_dimensions: 1536,
         }) + '\n',
       );
-      const env = { HOME: home, GBRAIN_HOME: home };
+      const env = { HOME: home, TENX_HOME: home };
 
       const init = await runCli(['init', '--migrate-only'], env, 120_000);
       if (init.exitCode !== 0) {

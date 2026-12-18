@@ -1,5 +1,5 @@
 /**
- * MCP Streamable HTTP endpoint for `gbrain serve --http` (split out of
+ * MCP Streamable HTTP endpoint for `tenxbrain serve --http` (split out of
  * serve-http.ts by refactor wave 1): bearer auth with the resource-audience
  * verifier, the per-request effective surface, tools/list and tools/call
  * through the shared dispatcher, request logging and the admin SSE feed.
@@ -33,7 +33,7 @@ import { STATUS_TOOL_NAME, statusModeOf, statusToolResult } from '../mcp/status-
 import { publishGatesFromDisabled } from '../core/ops/callable.ts';
 import { scopeDeniedError } from '../core/ops/op-fix.ts';
 import { resolveStrictParamsMode } from '../mcp/validate-params.ts';
-import { GBRAIN_CLIENT_HEADER, isGbrainThinClient, isLegacyBridgeCatalogClient, resolveResultRowsMode, resultRowsForRequest, type ResultRowsMode } from '../mcp/result-rows.ts';
+import { TENX_CLIENT_HEADER, istenxbrainThinClient, isLegacyBridgeCatalogClient, resolveResultRowsMode, resultRowsForRequest, type ResultRowsMode } from '../mcp/result-rows.ts';
 import { buildVisibleToolDefs } from '../mcp/tool-defs.ts';
 import { withEngineScope } from '../core/engine-scope.ts';
 import {
@@ -81,15 +81,15 @@ interface McpRequestState {
   surfaceAllowedOps: ReadonlySet<string> | undefined;
   /** C1: search/query row shape for this request (thin-client header, else host `mcp.result_rows`). */
   resultRows: ResultRowsMode;
-  /** Large pages: the same header marks gbrain's thin client, whose default get_page mode stays whole. Never authority. */
+  /** Large pages: the same header marks tenxbrain's thin client, whose default get_page mode stays whole. Never authority. */
   thinClient: boolean;
-  /** GST-4958: pre-PR gbrain-stdio-bridge without +compact-catalog; keeps legacy request_tools {} object entries. Shape only. */
+  /** GST-4958: pre-PR tenxbrain-stdio-bridge without +compact-catalog; keeps legacy request_tools {} object entries. Shape only. */
   legacyBridgeCatalog: boolean;
-  /** GBRA-231: the X-Gbrain-On-Behalf-Of header (a shared agent's audience); bounded by the credential's may_act_for in dispatch. */
+  /** GBRA-231: the X-tenxbrain-On-Behalf-Of header (a shared agent's audience); bounded by the credential's may_act_for in dispatch. */
   onBehalfOfHeader: string | undefined;
-  /** GBRA-498: the X-Gbrain-Room header (the room an answer goes into); it only marks results, never narrows or widens them. */
+  /** GBRA-498: the X-tenxbrain-Room header (the room an answer goes into); it only marks results, never narrows or widens them. */
   roomHeader: string | undefined;
-  /** GBRA-504: the X-Gbrain-Guest header (guest attribution); read only for a write to a guest source. */
+  /** GBRA-504: the X-tenxbrain-Guest header (guest attribution); read only for a write to a guest source. */
   guestHeader: string | undefined;
   /** GST-359 C1: the x-qm-actor header (a trusted system names the person); honoured in dispatch only for an attest credential. */
   actorHeader: string | undefined;
@@ -97,7 +97,7 @@ interface McpRequestState {
   audienceHeader: string | undefined;
   /** Wakeshift: the request's User-Agent, which tells it some agent programs apart. Shape only. */
   userAgent: string | undefined;
-  /** The caller's self-declared agent label (X-Gbrain-Agent-Label): recorded on its write requests, never authority. */
+  /** The caller's self-declared agent label (X-tenxbrain-Agent-Label): recorded on its write requests, never authority. */
   agentLabel: string | undefined;
   scopedGrant?: ScopedGrantContext;
 }
@@ -109,7 +109,7 @@ export function mountMcp(app: Express, ctx: ServeHttpContext): void {
   // ---------------------------------------------------------------------------
   // MEMORY_VERBS v1 + WP4 (D2): the server-resolved surface is the CEILING.
   // The per-REQUEST effective surface — min(ceiling, client row surface ??
-  // config default), clamped by the GBRAIN_MCP_FORCE_SURFACE kill switch
+  // config default), clamped by the TENX_MCP_FORCE_SURFACE kill switch
   // (narrow-only, FOV-6a) — is resolved inside the /mcp handler so a rescope
   // or config flip takes effect on the client's next request without a
   // restart, and the dispatch allow-set is recomputed per request
@@ -151,7 +151,7 @@ export function mountMcp(app: Express, ctx: ServeHttpContext): void {
   }
 
   // v0.36.x #1076: MCP Streamable HTTP spec — GET /mcp opens an optional SSE
-  // backchannel for server-initiated messages. gbrain's transport is stateless
+  // backchannel for server-initiated messages. tenxbrain's transport is stateless
   // and doesn't push server-initiated messages, so per spec we MUST return 405
   // (not 404) so probing clients (claude.ai, etc.) recognize this as an MCP
   // endpoint, not a missing route. Without this, clients display "endpoint not
@@ -167,8 +167,8 @@ export function mountMcp(app: Express, ctx: ServeHttpContext): void {
   // GBRA-431: the rate limits SECURITY.md documents for /mcp, applied when the operator sets them: the IP bucket before
   // the token lookup, the token bucket after it. Unset, serve --http keeps its unlimited default.
   const limiters = buildDefaultLimiters();
-  const ipLimit = rateLimitStep('GBRAIN_HTTP_RATE_LIMIT_IP', limiters.ip, req => req.ip ?? req.socket.remoteAddress ?? 'unknown', 'Too many requests');
-  const tokenLimit = rateLimitStep('GBRAIN_HTTP_RATE_LIMIT_TOKEN', limiters.token,
+  const ipLimit = rateLimitStep('TENX_HTTP_RATE_LIMIT_IP', limiters.ip, req => req.ip ?? req.socket.remoteAddress ?? 'unknown', 'Too many requests');
+  const tokenLimit = rateLimitStep('TENX_HTTP_RATE_LIMIT_TOKEN', limiters.token,
     req => createHash('sha256').update(((req as any).auth as AuthInfo).token).digest('hex'), 'Too many requests for this token');
   const mcpVerifier = ctx.relayAdminTokenHash
     ? {
@@ -238,9 +238,9 @@ export function mountMcp(app: Express, ctx: ServeHttpContext): void {
       canWrite ? resolveAgentWriteback(engine, config).then(r => r.bundle) : Promise.resolve(null),
       scopedGrant ? Promise.resolve('lean' as const) : resolveResultRowsMode(engine, config),
     ]);
-    // C1: gbrain's thin client keeps full rows. The header is unverified and
+    // C1: tenxbrain's thin client keeps full rows. The header is unverified and
     // selects a row shape only; it never gates anything security-relevant.
-    const resultRows = resultRowsForRequest(req.get(GBRAIN_CLIENT_HEADER), hostResultRows);
+    const resultRows = resultRowsForRequest(req.get(TENX_CLIENT_HEADER), hostResultRows);
     const grantedCompat = grantedCompatOpsForAuth(authInfo, surface, surfaceCeiling);
     const mcpOperations = scopedGrant?.grant
       ? filterToolsForScopedGrant(filterOpsForSurface(mcpOperationsBase, surfaceCeiling), scopedGrant.grant)
@@ -249,8 +249,8 @@ export function mountMcp(app: Express, ctx: ServeHttpContext): void {
     authInfo.effectiveSurface = surface;
     const surfaceAllowedOps: ReadonlySet<string> | undefined =
       surface === 'full' && authInfo.allowedOperations == null ? undefined : new Set(mcpOperations.map(o => o.name));
-    const clientHeader = req.get(GBRAIN_CLIENT_HEADER);
-    const thinClient = isGbrainThinClient(clientHeader);
+    const clientHeader = req.get(TENX_CLIENT_HEADER);
+    const thinClient = istenxbrainThinClient(clientHeader);
     const legacyBridgeCatalog = isLegacyBridgeCatalogClient(clientHeader);
     const state: McpRequestState = { authInfo, agentName, startTime, mcpOperations, surface, surfaceCeiling, surfaceAllowedOps, resultRows, thinClient, legacyBridgeCatalog,
       onBehalfOfHeader: req.get(ON_BEHALF_OF_HEADER), roomHeader: req.get(ROOM_HEADER), guestHeader: req.get(GUEST_HEADER), actorHeader: req.get(ACTOR_HEADER), audienceHeader: req.get(QM_AUDIENCE_HEADER),
@@ -285,8 +285,8 @@ function createMcpRequestServer(
   }
   if (state.scopedGrant) {
     const scopedServer = new Server(
-      { name: 'gbrain', version: VERSION, description: 'Scoped GBrain MCP server' },
-      { capabilities: { tools: {} }, instructions: 'Scoped GBrain MCP capability session.' },
+      { name: 'tenxbrain', version: VERSION, description: 'Scoped TenxBrain MCP server' },
+      { capabilities: { tools: {} }, instructions: 'Scoped TenxBrain MCP capability session.' },
     );
     const denyScopedMethod = (method: string) => {
       const err = sanitizedScopeError('DENIED');
@@ -309,7 +309,7 @@ function createMcpRequestServer(
     return scopedServer;
   }
   const server = new Server(
-    { name: 'gbrain', version: VERSION, description: MCP_SERVER_DESCRIPTION },
+    { name: 'tenxbrain', version: VERSION, description: MCP_SERVER_DESCRIPTION },
     {
       // listChanged: request_tools sends tools/list_changed on its own response stream after a persisted surface change.
       capabilities: { tools: { listChanged: true }, resources: {} },
@@ -549,7 +549,7 @@ async function callMcpTool(ctx: ServeHttpContext, state: McpRequestState, reques
   // v0.34.1 (#861, D13): AuthInfo.sourceId is now a real typed field
   // populated from oauth_clients.source_id (migration v60 backfilled
   // NULL → 'default'). Pre-fix this site cast through AuthInfo and
-  // fell back to GBRAIN_SOURCE env / 'default' — the silent-fallback
+  // fell back to TENX_SOURCE env / 'default' — the silent-fallback
   // path codex flagged in plan review. Post-v60, every OAuth client
   // has source_id set; legacy bearer tokens default to 'default' in
   // verifyAccessToken. The env-fallback is gone.
@@ -575,7 +575,7 @@ async function callMcpTool(ctx: ServeHttpContext, state: McpRequestState, reques
   // digest behind. The digest identifies the request without logging content.
   let argsDigest = 'none';
   try { argsDigest = createHash('sha256').update(JSON.stringify(params ?? null)).digest('hex').slice(0, 16); } catch { /* unserializable */ }
-  process.stderr.write(`[gbrain-serve] dispatch op=${name} args_sha256=${argsDigest}\n`);
+  process.stderr.write(`[tenxbrain-serve] dispatch op=${name} args_sha256=${argsDigest}\n`);
   // CX2-11 parity with stdio: the request-level `_meta.session_id` (a sibling
   // of `arguments`) becomes OperationContext.sessionId, so the hot-memory
   // metaHook and every other session consumer key per remote session. Identity
@@ -828,9 +828,9 @@ function positiveEnvInt(name: string): number | undefined {
   return undefined;
 }
 
-/** GBRA-431: the POST /mcp body cap, GBRAIN_HTTP_MAX_BODY_BYTES when the operator sets it, else the SDK's 4 MiB. Over it the SDK answers 413 before the body is read. */
+/** GBRA-431: the POST /mcp body cap, TENX_HTTP_MAX_BODY_BYTES when the operator sets it, else the SDK's 4 MiB. Over it the SDK answers 413 before the body is read. */
 function mcpBodyCap(): number {
-  return positiveEnvInt('GBRAIN_HTTP_MAX_BODY_BYTES') ?? DEFAULT_MAX_REQUEST_BODY_SIZE;
+  return positiveEnvInt('TENX_HTTP_MAX_BODY_BYTES') ?? DEFAULT_MAX_REQUEST_BODY_SIZE;
 }
 
 /** One rate-limit bucket as an Express step: a no-op while `envName` is unset, else 429 with Retry-After once the key's bucket is empty. */

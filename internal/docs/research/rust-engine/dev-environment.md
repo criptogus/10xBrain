@@ -1,25 +1,25 @@
 # Rust engine: dev machine setup
 
-> This page is not yet refreshed. It was last checked against gbrain at `dd2f111a4e` (2026-11-17), not current master `d97ddd139c`.
+> This page is not yet refreshed. It was last checked against 10xbrain at `dd2f111a4e` (2026-11-17), not current master `d97ddd139c`.
 
 One script sets up an Ubuntu machine for Rust engine parity work: the right
 Bun, a local Postgres with pgvector, the Rust toolchain and the napi-rs CLI.
 It serves the Rust engine plan (`docs/designs/RUST_ENGINE.md`, proposed in
-https://github.com/garrytan/gbrain/pull/9593, merged on 2026-11-17).
+https://github.com/garrytan/10xbrain/pull/9593, merged on 2026-11-17).
 
 ## Run it
 
 From the repository root:
 
 ```bash
-bash scripts/dev/rust-engine-bootstrap.sh && . ~/.gbrain-rust-dev.env
+bash scripts/dev/rust-engine-bootstrap.sh && . ~/.tenxbrain-rust-dev.env
 ```
 
 It needs Ubuntu and root or passwordless sudo. It never prompts. Run it again
 at any time: it skips what is already there, and after a machine restart it
 only starts Postgres again. It ends with one line per step and
 `RESULT: PASS` or `RESULT: FAIL`. Each run writes every step's full output to
-a new private folder, `~/.gbrain-rust-dev/logs/run-<time>-<random>/<step>.log`,
+a new private folder, `~/.tenxbrain-rust-dev/logs/run-<time>-<random>/<step>.log`,
 and prints that folder's path first. Old run folders stay until you delete them.
 
 The script ignores `PGHOST`, `PGHOSTADDR` and `PGSERVICE` (it unsets them for
@@ -33,11 +33,11 @@ itself), so it always works on the local `16/main` cluster.
 | `bun` | Installs the Bun version in `package.json` `engines.bun` (1.4.4 today) into `~/.bun`, and links `bun` and `bunx` into `/usr/local/bin`, so it wins over an older system Bun in every shell. |
 | `postgres` | Installs `postgresql-16` and `postgresql-16-pgvector` from the PostgreSQL apt archive if they are missing. `pg_trgm` and `pgcrypto` come with the server. |
 | `pg-start` | Creates the `16/main` cluster if there is none and starts it. It uses `pg_ctlcluster`, so it works without systemd. |
-| `pg-database` | Creates the role `gbrain` (password `gbrain`, superuser) if it does not exist, and the database `gbrain_test`, and enables `vector`, `pg_trgm` and `pgcrypto` in it. It never changes a role that already exists. If that role cannot log in with the configured password or is not a superuser, the step fails and tells you to set `GBRAIN_DEV_PG_USER` or `GBRAIN_DEV_PG_PASSWORD`. |
+| `pg-database` | Creates the role `10xbrain` (password `10xbrain`, superuser) if it does not exist, and the database `10xbrain_test`, and enables `vector`, `pg_trgm` and `pgcrypto` in it. It never changes a role that already exists. If that role cannot log in with the configured password or is not a superuser, the step fails and tells you to set `TENX_DEV_PG_USER` or `TENX_DEV_PG_PASSWORD`. |
 | `rust` | Installs rustup with the stable toolchain, `rustfmt` and `clippy`, and links `cargo`, `rustc`, `rustup`, `rustfmt`, `cargo-fmt`, `cargo-clippy`, `clippy-driver` and `rustdoc` into `/usr/local/bin`. |
-| `napi-cli` | Installs the napi-rs CLI (`@napi-rs/cli` 3.x) as a global Bun tool, plus a small `napi` wrapper in `~/.gbrain-rust-dev/bin` that runs it on Bun. Node is not needed: Ubuntu's Node 18 is too old for the CLI. Nothing is added to `package.json`. |
+| `napi-cli` | Installs the napi-rs CLI (`@napi-rs/cli` 3.x) as a global Bun tool, plus a small `napi` wrapper in `~/.tenxbrain-rust-dev/bin` that runs it on Bun. Node is not needed: Ubuntu's Node 18 is too old for the CLI. Nothing is added to `package.json`. |
 | `bun-install` | Runs `bun install --frozen-lockfile` in the repository. |
-| `env-file` | Writes `~/.gbrain-rust-dev.env` (mode 600). |
+| `env-file` | Writes `~/.tenxbrain-rust-dev.env` (mode 600). |
 
 The role is a superuser because the tests run `CREATE DATABASE` and
 `CREATE EXTENSION vector`. It is for a throwaway dev machine only.
@@ -48,29 +48,29 @@ The env file sets these:
 
 | Variable | Value |
 |---|---|
-| `PATH` | `~/.gbrain-rust-dev/bin`, `~/.cargo/bin` and `~/.bun/bin` in front, in that order |
+| `PATH` | `~/.tenxbrain-rust-dev/bin`, `~/.cargo/bin` and `~/.bun/bin` in front, in that order |
 | `BUN_INSTALL`, `CARGO_HOME`, `RUSTUP_HOME` | `~/.bun`, `~/.cargo`, `~/.rustup` |
-| `RUST_ENGINE_DATABASE_URL` | A `postgresql://` URL for role `gbrain` (password `gbrain`) on `127.0.0.1:5432`, database `gbrain_test` |
+| `RUST_ENGINE_DATABASE_URL` | A `postgresql://` URL for role `10xbrain` (password `10xbrain`) on `127.0.0.1:5432`, database `10xbrain_test` |
 
 The env file does not set `DATABASE_URL`, on purpose. The tests read
 `DATABASE_URL`, but the test preload
 (`test/helpers/database-url-guard-preload.ts`) stops every plain `bun test`
 while it is set, to protect real brains. So you pass it on the command line of
 the e2e wrapper only, as shown below. The database name must contain `test` as
-a word (`gbrain_test` does), or `test/helpers/db-guard.ts` refuses it.
+a word (`10xbrain_test` does), or `test/helpers/db-guard.ts` refuses it.
 
-You can change the defaults before the run with `GBRAIN_DEV_BUN_VERSION`,
-`GBRAIN_DEV_PG_PORT`, `GBRAIN_DEV_PG_USER`, `GBRAIN_DEV_PG_PASSWORD`,
-`GBRAIN_DEV_PG_DB` (letters, digits and `_` only), `GBRAIN_DEV_ENV_FILE`,
-`GBRAIN_DEV_BIN` and `GBRAIN_DEV_LOG_DIR`. Set `GBRAIN_DEV_LINK_BINS=0` to
-leave `/usr/local/bin` alone, and `GBRAIN_DEV_SKIP_RUST=1` to skip Rust.
+You can change the defaults before the run with `TENX_DEV_BUN_VERSION`,
+`TENX_DEV_PG_PORT`, `TENX_DEV_PG_USER`, `TENX_DEV_PG_PASSWORD`,
+`TENX_DEV_PG_DB` (letters, digits and `_` only), `TENX_DEV_ENV_FILE`,
+`TENX_DEV_BIN` and `TENX_DEV_LOG_DIR`. Set `TENX_DEV_LINK_BINS=0` to
+leave `/usr/local/bin` alone, and `TENX_DEV_SKIP_RUST=1` to skip Rust.
 
 ## Run the parity tests
 
 PGLite (no database needed):
 
 ```bash
-. ~/.gbrain-rust-dev.env
+. ~/.tenxbrain-rust-dev.env
 bun test --timeout=60000 test/pglite-engine.test.ts
 ```
 
@@ -78,7 +78,7 @@ Postgres against PGLite, through the e2e wrapper (it isolates `HOME` and opts in
 to the database guard):
 
 ```bash
-. ~/.gbrain-rust-dev.env
+. ~/.tenxbrain-rust-dev.env
 DATABASE_URL="$RUST_ENGINE_DATABASE_URL" bash scripts/run-e2e.sh test/e2e/engine-parity.test.ts
 ```
 
@@ -113,16 +113,16 @@ Postgres 17 s. Rust took 8 s.
   script stops with a plain message if another server holds the port. Stop that
   server, or move one cluster to another port (`pg_lsclusters` lists them).
 - A machine restart stops Postgres. Run the script again; it takes seconds.
-- Each new shell needs `. ~/.gbrain-rust-dev.env` for `RUST_ENGINE_DATABASE_URL`.
+- Each new shell needs `. ~/.tenxbrain-rust-dev.env` for `RUST_ENGINE_DATABASE_URL`.
   `bun`, `cargo`, `rustc` and `napi` work without it, through `/usr/local/bin`.
 - The script installs the Rust stable toolchain. When the Rust workspace adds
   `rust/rust-toolchain.toml`, cargo will pick that pin up by itself.
 - Ubuntu only. macOS and other Linux distributions are not supported.
-- If you set `GBRAIN_DEV_LOG_DIR`, it must be a folder you own that no other
+- If you set `TENX_DEV_LOG_DIR`, it must be a folder you own that no other
   user can write to. The script stops otherwise.
 - Run the tests with `PGHOSTADDR` and `PGSERVICE` unset. The script clears them
   only for itself, not in your shell, and either one could send the test
   connection to a different server.
-- An existing `gbrain` role from other work is kept. If its password is not
-  `gbrain`, set `GBRAIN_DEV_PG_PASSWORD` to its password or pick another name
-  with `GBRAIN_DEV_PG_USER`.
+- An existing `10xbrain` role from other work is kept. If its password is not
+  `10xbrain`, set `TENX_DEV_PG_PASSWORD` to its password or pick another name
+  with `TENX_DEV_PG_USER`.

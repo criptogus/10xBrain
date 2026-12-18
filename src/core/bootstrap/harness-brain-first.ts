@@ -1,5 +1,5 @@
 /**
- * `gbrain bootstrap harness` lane of the brain-first instruction block
+ * `tenxbrain bootstrap harness` lane of the brain-first instruction block
  * (src/core/setup/brain-first.ts): each host whose MCP entry is confirmed gets
  * the managed block in its own instruction file; removal strips only the
  * blocks this lane recorded.
@@ -10,7 +10,7 @@ import { describeTurnHookOutcome, removeTurnRuleHook } from '../setup/turn-hook.
 import { installerTurnHook, TURN_HOOK_NATIVE_INSPECT, type TurnHookVerdict } from '../setup/turn-hook-check.ts';
 import { brainFirstTargetAt, codexInstructionFile, describeBrainFirstOutcome, installerBrainFirst, readBrainFirstLedger, removeBrainFirst } from '../setup/brain-first.ts';
 
-const WRITER = 'gbrain bootstrap harness';
+const WRITER = 'tenxbrain bootstrap harness';
 
 export type BrainFirstHost = 'claude-code' | 'codex' | 'opencode';
 
@@ -46,7 +46,7 @@ export function removeHarnessBrainFirst(server: string, log: (line: string) => v
  * (block declined) removes it. Returns false when a hook could not be wired or
  * does not load, so the install fails loudly.
  */
-export function writeHarnessTurnHooks(opts: { hosts: readonly BrainFirstHost[]; claudeHooksWired: boolean; noHooks: boolean; gbrainBin: string | null;
+export function writeHarnessTurnHooks(opts: { hosts: readonly BrainFirstHost[]; claudeHooksWired: boolean; noHooks: boolean; tenxbrainBin: string | null;
   userSettingsPath: string; codexConfig: string; log: (line: string) => void; logError: (line: string) => void }): { ok: boolean; results: Array<{ host: string; action: string; detail: string; check?: TurnHookVerdict }> } {
   const results: Array<{ host: string; action: string; detail: string; check?: TurnHookVerdict }> = [];
   let ok = true;
@@ -56,14 +56,14 @@ export function writeHarnessTurnHooks(opts: { hosts: readonly BrainFirstHost[]; 
     if (host === 'opencode' || (host === 'claude-code' && opts.claudeHooksWired)) continue;
     const paths = host === 'codex' ? { codexHooks: join(dirname(opts.codexConfig), 'hooks.json'), codexConfig: opts.codexConfig } : { claudeSettings: opts.userSettingsPath };
     const sandboxed = host === 'codex' ? opts.codexConfig !== codexConfigPath() : opts.userSettingsPath !== claudeUserSettingsPath();
-    const accepted = process.env.GBRAIN_AGENT_INSTRUCTIONS !== '0' && ledger.some((e) => e.harness === host && e.writer === WRITER && e.status === 'installed');
-    const { outcome, verdict } = installerTurnHook({ harness: host, accepted, gbrainBin: opts.gbrainBin, gbrainHome: process.env.GBRAIN_HOME?.trim() || undefined,
-      paths: sandboxed ? paths : undefined, rerun: `gbrain setup ${host} --instructions-only` });
+    const accepted = process.env.TENX_AGENT_INSTRUCTIONS !== '0' && ledger.some((e) => e.harness === host && e.writer === WRITER && e.status === 'installed');
+    const { outcome, verdict } = installerTurnHook({ harness: host, accepted, tenxbrainBin: opts.tenxbrainBin, tenxbrainHome: process.env.TENX_HOME?.trim() || undefined,
+      paths: sandboxed ? paths : undefined, rerun: `tenxbrain setup ${host} --instructions-only` });
     opts.log(describeTurnHookOutcome(outcome).trim());
     results.push({ host, action: outcome.action, detail: outcome.detail, ...(verdict ? { check: verdict } : {}) });
     if (verdict && !verdict.ok) {
       ok = false;
-      opts.logError(`turn_hook_not_loaded (${verdict.reason}): the per-turn gbrain hook for ${host} is not active: ${verdict.message}. Fix: gbrain setup ${host} --instructions-only; check: ${TURN_HOOK_NATIVE_INSPECT[host]}`);
+      opts.logError(`turn_hook_not_loaded (${verdict.reason}): the per-turn tenxbrain hook for ${host} is not active: ${verdict.message}. Fix: tenxbrain setup ${host} --instructions-only; check: ${TURN_HOOK_NATIVE_INSPECT[host]}`);
     }
   }
   return { ok, results };
@@ -82,10 +82,10 @@ export function removeHarnessTurnHooks(opts: { userSettingsPath: string; codexCo
 
 /** The hosts bootstrap harness gives only the per-turn rule hook (consent block): Claude Code when its own hooks are off, Codex always; none when hooks, instructions or the lane are off. */
 export function harnessTurnRuleHosts(p: { off: boolean | undefined; wireClaude: boolean; claudeHooksWired: boolean; wireCodex: boolean }): string[] {
-  if (p.off || process.env.GBRAIN_AGENT_INSTRUCTIONS === '0') return [];
+  if (p.off || process.env.TENX_AGENT_INSTRUCTIONS === '0') return [];
   return [...(p.wireClaude && !p.claudeHooksWired ? ['Claude Code'] : []), ...(p.wireCodex ? ['Codex'] : [])];
 }
 
 export function turnRuleConsentLine(hosts: string[] | undefined): string {
-  return hosts?.length ? `The per-turn brain-first rule hook (UserPromptSubmit: one line telling the agent to check gbrain first; it reads no brain data) is wired for ${hosts.join(' and ')}. ` : '';
+  return hosts?.length ? `The per-turn brain-first rule hook (UserPromptSubmit: one line telling the agent to check tenxbrain first; it reads no brain data) is wired for ${hosts.join(' and ')}. ` : '';
 }

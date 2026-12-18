@@ -20,13 +20,13 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function run(files: Record<string, string>) {
-  const tree = mkdtempSync(join(tmpdir(), 'gbrain-windows-hide-'));
+  const tree = mkdtempSync(join(tmpdir(), 'tenxbrain-windows-hide-'));
   dirs.push(tree);
   for (const [rel, body] of Object.entries({ 'src/core/spawn.ts': SEAM, ...files })) {
     mkdirSync(join(tree, rel, '..'), { recursive: true });
     writeFileSync(join(tree, rel), body);
   }
-  const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: tree } });
+  const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: tree } });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 
@@ -101,7 +101,7 @@ describe('check-windows-hide.ts', () => {
   });
 
   test('the repository passes', () => {
-    const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: REPO } });
+    const r = spawnSync(process.execPath, [GUARD], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: REPO } });
     expect(`${r.stdout}${r.stderr}`).toContain('check-windows-hide: ok');
     expect(r.status).toBe(0);
   });

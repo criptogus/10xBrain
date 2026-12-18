@@ -12,8 +12,8 @@ import { assertSafeE2eDatabaseUrl } from '../../helpers/db-guard.ts';
 const databaseUrl = loadConfig()?.database_url;
 if (!databaseUrl) throw new Error('The isolated configuration fixture requires a test database');
 assertSafeE2eDatabaseUrl(databaseUrl);
-const trace = process.env.GBRAIN_TEST_CHILD_TRACE;
-const queueName = process.env.GBRAIN_TEST_CHILD_QUEUE;
+const trace = process.env.TENX_TEST_CHILD_TRACE;
+const queueName = process.env.TENX_TEST_CHILD_QUEUE;
 if (!trace || !queueName) throw new Error('The isolated configuration fixture requires its trace and queue');
 const engine = new PostgresEngine();
 await engine.connect({ database_url: databaseUrl, poolSize: 1 });
@@ -35,7 +35,7 @@ try {
     }, {
       resolveHandler: name => name === 'orphans' ? async context => {
         let descendantPid: number | undefined;
-        if (process.env.GBRAIN_TEST_CHILD_MODE === 'success-with-live-descendant') {
+        if (process.env.TENX_TEST_CHILD_MODE === 'success-with-live-descendant') {
           const descendant = spawn(process.execPath, ['--no-env-file', '-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
           await new Promise<void>((resolve, reject) => {
             descendant.once('spawn', resolve);

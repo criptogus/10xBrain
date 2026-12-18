@@ -2,7 +2,7 @@
  * Wave B PR 2 fix lane R, gap 2: a restore-time purge replay cleans segment storage as purge_fact does.
  *
  * 1. Protects: replaying a committed fact purge into a restored brain (replayPurgesInRestore, the step both the PGLite
- *    restore and gbrain beliefs replay-purges run) rewrites a segmented page's live body and retained generation and then
+ *    restore and tenxbrain beliefs replay-purges run) rewrites a segmented page's live body and retained generation and then
  *    deletes, in the same transaction, every segment text that held the purged claim and is no longer referenced: the
  *    texts the rewrites replaced, and a text only an in-flight create recorded (page_body_staging_texts), whose staging
  *    is aborted as purge_fact aborts it. An unrelated in-flight create keeps its staging and texts. Afterwards no row of
@@ -39,15 +39,15 @@ import { withEnv } from '../helpers/with-env.ts';
 
 const CLAIM = ['Vault', 'code', 'is', '9046'].join(' ');
 const FENCE = [
-  '<!--- gbrain:facts:begin -->',
+  '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   '| 1 | ' + CLAIM + ' | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |',
   '| 2 | Likes green tea | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |',
-  '<!--- gbrain:facts:end -->',
+  '<!--- tenxbrain:facts:end -->',
 ].join('\n');
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-replay-segments-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-replay-segments-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const coordinated = <T>(engine: BrainEngine, fn: (tx: BrainEngine) => Promise<T>) =>
   engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => fn(tx), TEST_WRITE_ATTRIBUTION));
 
@@ -111,7 +111,7 @@ for (const kind of testBackends()) {
       expect(await carryingTexts()).toBeGreaterThan(0);
 
       const [target] = await engine.executeRaw<PurgeTarget>(`SELECT id,source_id,visibility,fact,entity_slug,source_markdown_slug,
-        gbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model FROM facts WHERE id=$1`, [fact!.id]);
+        tenxbrain_fact_fingerprint(fact) AS fact_hash,embedding::text AS embedding,embedding_model FROM facts WHERE id=$1`, [fact!.id]);
       const purged = { ...target!, id: Number(target!.id) };
       const plan = await planFactPurge(engine, purged, false);
       const [source] = await engine.executeRaw<{ incarnation: string }>("SELECT incarnation::text AS incarnation FROM sources WHERE id='default'");

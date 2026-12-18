@@ -1,10 +1,10 @@
 /**
  * Regression tests for #12105: torn writes on ENOSPC / EFBIG must never leave
- * partial files behind that gbrain later trusts or uploads over the sole copy.
+ * partial files behind that tenxbrain later trusts or uploads over the sole copy.
  *
  * Exercises real kernel EFBIG via `ulimit -f` (POSIX RLIMIT_FSIZE) across:
- *   1. `gbrain files restore` followed by `gbrain files mirror`
- *   2. `gbrain files upload-raw` re-banking over an existing banked attachment
+ *   1. `tenxbrain files restore` followed by `tenxbrain files mirror`
+ *   2. `tenxbrain files upload-raw` re-banking over an existing banked attachment
  *   3. `acquirePageLock` + `lock.refresh()` in `src/core/page-lock.ts`
  *
  * Synthetic test fixtures only.
@@ -51,7 +51,7 @@ afterAll(async () => {
 }, 60_000);
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-12105-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-12105-'));
 });
 
 afterEach(() => {
@@ -75,7 +75,7 @@ describe('#12105: files restore atomic write under EFBIG', () => {
     const homeDir = join(workDir, 'home');
     const storageDir = join(workDir, 'storage');
     const mediaDir = join(workDir, 'media');
-    mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
+    mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
     mkdirSync(storageDir, { recursive: true });
     mkdirSync(mediaDir, { recursive: true });
 
@@ -85,7 +85,7 @@ describe('#12105: files restore atomic write under EFBIG', () => {
     const expectedHash = sha256(payload);
 
     writeFileSync(
-      join(homeDir, '.gbrain', 'config.json'),
+      join(homeDir, '.tenxbrain', 'config.json'),
       JSON.stringify({
         engine: 'pglite',
         storage: { backend: 'local', bucket: 'brain-files', localPath: storageDir },
@@ -97,7 +97,7 @@ describe('#12105: files restore atomic write under EFBIG', () => {
 
     // Mirror + redirect using the real files command so storage object + v0.9 breadcrumb match production.
     const stubEngine = {} as never;
-    await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+    await withEnv({ TENX_HOME: homeDir }, async () => {
       await runFiles(stubEngine, ['mirror', mediaDir]);
       await runFiles(stubEngine, ['redirect', mediaDir]);
     });
@@ -114,7 +114,7 @@ describe('#12105: files restore atomic write under EFBIG', () => {
       import { runFiles } from './src/commands/files.ts';
       await runFiles({} as never, ['restore', ${JSON.stringify(mediaDir)}]);
     `;
-    const res = runWithUlimitBlocks(256, restoreScript, { GBRAIN_HOME: homeDir });
+    const res = runWithUlimitBlocks(256, restoreScript, { TENX_HOME: homeDir });
 
     // Error log must name the storage path (never "undefined").
     expect(res.stderr).not.toContain('Failed to restore undefined');
@@ -127,7 +127,7 @@ describe('#12105: files restore atomic write under EFBIG', () => {
     expect(entries.filter(e => e.includes('.tmp.'))).toEqual([]);
 
     // Running `files mirror` afterwards MUST NOT overwrite the sole stored copy.
-    await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+    await withEnv({ TENX_HOME: homeDir }, async () => {
       await runFiles(stubEngine, ['mirror', mediaDir]);
     });
     const storedAfterMirror = readFileSync(storedFile);
@@ -135,7 +135,7 @@ describe('#12105: files restore atomic write under EFBIG', () => {
     expect(sha256(storedAfterMirror)).toBe(expectedHash);
 
     // Once disk space is back, `files restore` succeeds cleanly.
-    await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+    await withEnv({ TENX_HOME: homeDir }, async () => {
       await runFiles(stubEngine, ['restore', mediaDir]);
     });
     expect(existsSync(originalPath)).toBe(true);
@@ -149,7 +149,7 @@ describe('#12105: files upload-raw staged atomic copy under EFBIG', () => {
     const homeDir = join(workDir, 'home');
     const brainRepo = join(workDir, 'brain');
     const stagingDir = join(workDir, 'incoming');
-    mkdirSync(join(homeDir, '.gbrain'), { recursive: true });
+    mkdirSync(join(homeDir, '.tenxbrain'), { recursive: true });
     mkdirSync(join(brainRepo, 'topics'), { recursive: true });
     mkdirSync(stagingDir, { recursive: true });
 
@@ -158,7 +158,7 @@ describe('#12105: files upload-raw staged atomic copy under EFBIG', () => {
       '---\ntype: topic\ntitle: Acme Example\n---\n\nSynthetic topic page.\n',
     );
     writeFileSync(
-      join(homeDir, '.gbrain', 'config.json'),
+      join(homeDir, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', sync: { repo_path: brainRepo } }),
     );
 
@@ -176,7 +176,7 @@ describe('#12105: files upload-raw staged atomic copy under EFBIG', () => {
       source_path: 'topics/acme-example.md',
     });
 
-    await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+    await withEnv({ TENX_HOME: homeDir }, async () => {
       await runFiles(engine, ['upload-raw', attachmentPath, '--page', 'topics/acme-example']);
     });
 
@@ -211,7 +211,7 @@ describe('#12105: files upload-raw staged atomic copy under EFBIG', () => {
         await eng.disconnect();
       }
     `;
-    const res = runWithUlimitBlocks(400, uploadScript, { GBRAIN_HOME: homeDir });
+    const res = runWithUlimitBlocks(400, uploadScript, { TENX_HOME: homeDir });
     expect(res.status).not.toBe(0);
     expect(res.stderr).toContain('EFBIG');
 
@@ -222,7 +222,7 @@ describe('#12105: files upload-raw staged atomic copy under EFBIG', () => {
     expect(readdirSync(bankedDir).filter(e => e.includes('.tmp.'))).toEqual([]);
 
     // Control: without file-size limit, re-banking v2 replaces v1 cleanly.
-    await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+    await withEnv({ TENX_HOME: homeDir }, async () => {
       await runFiles(engine, ['upload-raw', v2Path, '--page', 'topics/acme-example']);
     });
     expect(sha256(readFileSync(bankedFile))).toBe(sha256(v2));

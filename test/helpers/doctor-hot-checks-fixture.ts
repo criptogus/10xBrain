@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
-import { runGbrain, type DoctorHome, type GbrainRun } from './doctor-json-golden.ts';
+import { runtenxbrain, type DoctorHome, type tenxbrainRun } from './doctor-json-golden.ts';
 
 /** Runs the statements in one transaction against the brain's database (the CLI holds no connection between calls). */
 export type Sql = (statements: Array<[string, unknown[]]>) => Promise<void>;
@@ -31,9 +31,9 @@ export function pgliteSql(databasePath: string): Sql {
   };
 }
 
-const FB = '<!--- gbrain:facts:begin -->', FE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
-const T = '<!--- gbrain:takes:begin -->', TE = '<!--- gbrain:takes:end -->';
+const T = '<!--- tenxbrain:takes:begin -->', TE = '<!--- tenxbrain:takes:end -->';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
 const row = (n: number, claim: string) => `| ${n} | ${claim} | fact | 1.0 | private | medium | 2026-01-01 |  | call |  |`;
 /** Facts fence with no end marker: Tier 1 closes it. */
@@ -114,9 +114,9 @@ function git(dir: string, ...args: string[]): void {
   execFileSync('git', ['-C', dir, '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.com', ...args], { env, stdio: 'ignore' });
 }
 
-async function gbrain(h: DoctorHome, args: string[]): Promise<GbrainRun> {
-  const run = await runGbrain(h, args);
-  if (run.exitCode !== 0) throw new Error(`gbrain ${args.join(' ')} failed (${run.exitCode}): ${run.stderr}`);
+async function tenxbrain(h: DoctorHome, args: string[]): Promise<tenxbrainRun> {
+  const run = await runtenxbrain(h, args);
+  if (run.exitCode !== 0) throw new Error(`tenxbrain ${args.join(' ')} failed (${run.exitCode}): ${run.stderr}`);
   return run;
 }
 
@@ -130,13 +130,13 @@ export async function buildHotCheckFixture(h: DoctorHome, sql: Sql): Promise<{ s
   git(src, 'init', '-q', '-b', 'main');
   git(src, 'add', '-A');
   git(src, 'commit', '-q', '-m', 'fixture');
-  await gbrain(h, ['sources', 'add', 'notes', '--path', src, '--federated', '--force']);
-  await gbrain(h, ['import', src, '--no-embed', '--source-id', 'notes']);
-  await gbrain(h, ['extract', 'all', '--source', 'db']);
+  await tenxbrain(h, ['sources', 'add', 'notes', '--path', src, '--federated', '--force']);
+  await tenxbrain(h, ['import', src, '--no-embed', '--source-id', 'notes']);
+  await tenxbrain(h, ['extract', 'all', '--source', 'db']);
   const plain = join(h.home, 'plain-src');
   writeAll(plain, { 'clean.md': PLAIN['clean.md']! });
-  await gbrain(h, ['sources', 'add', 'plain', '--path', plain, '--federated', '--force']);
-  await gbrain(h, ['import', plain, '--no-embed', '--source-id', 'plain']);
+  await tenxbrain(h, ['sources', 'add', 'plain', '--path', plain, '--federated', '--force']);
+  await tenxbrain(h, ['import', plain, '--no-embed', '--source-id', 'plain']);
   writeAll(plain, PLAIN);
 
   // Committed but not synced: the sync holds what it refuses; the rest waits in the checkout.
@@ -147,13 +147,13 @@ export async function buildHotCheckFixture(h: DoctorHome, sql: Sql): Promise<{ s
   const before = utcDay();
   // The fixture keeps fm/slug-mismatch.md held for the frontmatter findings, so the sync-time stray slug: line heal (#6865) is off (written directly: a CLI call would add to the doctor disconnect-call audit).
   await sql([['INSERT INTO config (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', ['sync.slug_conflicts.auto_remove', 'false']]]);
-  await runGbrain(h, ['sync', '--source', 'notes', '--no-pull', '--no-embed']);
+  await runtenxbrain(h, ['sync', '--source', 'notes', '--no-pull', '--no-embed']);
   const syncDays: [string, string] = [before, utcDay()];
   // After the sync (a full catch-up re-imports changed pages): database-only timeline rows, one materializable and one that cannot round-trip (comment markup).
   const insert = `INSERT INTO timeline_entries(page_id,date,source,summary,detail)
     SELECT id, $2::date, $3, $4, '' FROM pages WHERE slug = $1 AND source_id = 'notes'`;
   await sql([
-    ["SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify(['notes'])]],
+    ["SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify(['notes'])]],
     [insert, ['notes/timeline-a', '2024-06-01', 'legacy', 'A database-only event']],
     [insert, ['notes/timeline-b', '2024-06-02', 'legacy', 'Hidden <!-- markup --> event']],
     // A stored page whose fence is malformed (the file stays clean).
@@ -245,7 +245,7 @@ export async function editHotCheckFixture(h: DoctorHome, sql: Sql): Promise<void
     'fences/late.md': `${fm('Late Fence')}\n## Takes\n\n${MANUAL_FENCE}`,
   });
   await sql([
-    ["SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify(['notes'])]],
+    ["SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify(['notes'])]],
     [`INSERT INTO timeline_entries(page_id,date,source,summary,detail)
       SELECT id, '2024-07-01', 'legacy', 'A later database-only event', '' FROM pages WHERE slug = 'companies/acme-example' AND source_id = 'notes'`, []],
     ['ANALYZE', []],

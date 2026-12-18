@@ -1,5 +1,5 @@
 /**
- * #9737 `gbrain history prune`: the owner removes saved versions (`page_versions`) from the history of chosen pages,
+ * #9737 `tenxbrain history prune`: the owner removes saved versions (`page_versions`) from the history of chosen pages,
  * so text taken out of a page stops being readable in `get_versions`, and history that scheduled jobs rewrite stops
  * growing without bound. Every write-time prune is a size policy; this one is aimed by the owner.
  *

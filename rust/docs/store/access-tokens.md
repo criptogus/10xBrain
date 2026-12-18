@@ -12,9 +12,9 @@ Only three members return a token hash: `readLiveAccessToken` (the member-key se
 whose `row` for an attested, unrevoked token is `to_jsonb_row()`, which carries `token_hash` through `row_with_hash()`
 (`jobs/doctor_credentials.rs:42-51`, `jobs/access_tokens.rs:426-435`). A caller treats the nested row of that last one as
 sensitive data too; a client's row there leaves out `client_secret_hash`. The store never logs a hash. The member binding columns (`member_id`, `may_act_for`, the four attest columns and
-`reads_unscoped`) are read and written by the credential binding members below. The grant edits of `gbrain auth rescope
+`reads_unscoped`) are read and written by the credential binding members below. The grant edits of `10xbrain auth rescope
 --token` (`--sources`, `--operations`, `--takes-holders`, `--private-*`), `--attest-sources` and `--migrate-legacy` use the grant write and binding members
-below, so `gbrain auth rescope --token` marks the source on a Rust brain as on PGLite and Postgres, for the bare-name form too (`resolveRescopeTarget` reads through `readAccessCredentials` and `readLiveOauthClients`).
+below, so `10xbrain auth rescope --token` marks the source on a Rust brain as on PGLite and Postgres, for the bare-name form too (`resolveRescopeTarget` reads through `readAccessCredentials` and `readLiveOauthClients`).
 
 | Member | Returns |
 | --- | --- |
@@ -25,7 +25,7 @@ below, so `gbrain auth rescope --token` marks the source on a Rust brain as on P
 | `brain.readAccessTokenWriteGrant(id)` | Native primitive: `{ id, scopes, permissions, private_pages, private_facts, source_grant, source_id, federated_read, allowed_operations, takes_holders, grant_revision, revoked_at }` of the token, revoked ones included (`revoked_at` as ISO text, or null), or null for an id no token has. The BrainEngine member `readAccessTokenWriteGrant` used by `authorizeWrite` has no Rust adapter and refuses ([journal.md](journal.md)) |
 | `brain.readLiveAccessTokenScope(id)` | `{ reads_unscoped, created_at }` of the token when it is not revoked (`created_at` as ISO text; `reads_unscoped` as the stored opt-out time in ISO text, or null), or null for a revoked token or an id no token has |
 | `brain.setAccessTokenMinTrust(id, tier)` | null. Sets the token's read floor, or clears it with null. An id no token has changes nothing |
-| `brain.listAccessTokens()` | every token, revoked ones too, newest first (`ORDER BY created_at DESC`; a tie by id): `{ id, name, scopes, created_at, last_used_at, revoked_at, private_pages, private_facts, member_id, source_grant, source_id, federated_read, grant_revision, read_shared_revision }`, the columns `gbrain auth list` prints, including the grant columns its `write: ... reads: ... (+ shared)` line needs. `last_used_at` is the stored last-use time as ISO text, or null until stamped |
+| `brain.listAccessTokens()` | every token, revoked ones too, newest first (`ORDER BY created_at DESC`; a tie by id): `{ id, name, scopes, created_at, last_used_at, revoked_at, private_pages, private_facts, member_id, source_grant, source_id, federated_read, grant_revision, read_shared_revision }`, the columns `10xbrain auth list` prints, including the grant columns its `write: ... reads: ... (+ shared)` line needs. `last_used_at` is the stored last-use time as ISO text, or null until stamped |
 | `brain.readActiveAccessTokenGrant(id)` | `{ permissions, private_pages }` of the token not revoked with this id, or null; the TypeScript member returns the field the caller asked for |
 | `brain.readAccessToken(id)` | the whole row of the token with this id (a UUID, so any case), revoked or not, or null: the same columns as `readActiveAccessTokenByHash` below, without `token_hash`. It serves the legacy-token read of `readJobPrincipal` (`SELECT * FROM access_tokens WHERE id = $1`); the TypeScript member makes the three times Dates. An id that is not a UUID finds nothing, where PostgreSQL refuses it with 22P02 |
 | `brain.accessTokenLive(id)` | whether a token not revoked has this id, compared as text (`id::text = $1`) |
@@ -36,22 +36,22 @@ below, so `gbrain auth rescope --token` marks the source on a Rust brain as on P
 | `brain.readLiveAccessToken(name)` | `{ member_id, token_hash, source_grant, source_id, federated_read, permissions }` of the token not revoked with exactly this name, or null. When several share the name, the oldest (then the lowest id) answers |
 | `brain.recordTokenSetupReads(name, reads)` | null. Sets `setup_reads` to `reads` in the `permissions` object of every token not revoked with this name, keeping the other fields, in one write; a token whose `permissions` is not an object is left alone |
 | `brain.listKeysReadingSource(sourceId)` | `[{ name, member_id, federated_read }]` of the tokens not revoked, bound to a member, on the `federated` grant, written to another source and reading `sourceId`, by name in byte order |
-| `brain.lockActiveAccessTokens(id, name)` | the whole rows, without `token_hash`, of the tokens not revoked whose id (a UUID, so any case) is `id`, or whose name is exactly `name`, oldest first (a tie by id). Exactly one of the two is given; both or neither is `invalid_argument`. It serves `lockActiveAccessTokens({ id } \| { name })`, the read `gbrain auth rescope` runs before it writes (`SELECT * ... FOR UPDATE`); the store runs one write transaction at a time, so the lock holds nothing off. The TypeScript member refuses a non-UUID id as PostgreSQL does (22P02) and makes the times Dates |
-| `brain.writeAccessTokenGrant(id, columns, scopes, permissions)` | the new `grant_revision`, or null when no token has this id (a UUID, so any case). It serves `writeAccessTokenGrant(id, { columns, scopes, permissions })`, the grant write of `gbrain auth rescope --token`: the five grant columns, the scopes when given (null keeps them), the `permissions` mirror and one more revision, in one write. Like the statement, it has no revoked filter |
+| `brain.lockActiveAccessTokens(id, name)` | the whole rows, without `token_hash`, of the tokens not revoked whose id (a UUID, so any case) is `id`, or whose name is exactly `name`, oldest first (a tie by id). Exactly one of the two is given; both or neither is `invalid_argument`. It serves `lockActiveAccessTokens({ id } \| { name })`, the read `10xbrain auth rescope` runs before it writes (`SELECT * ... FOR UPDATE`); the store runs one write transaction at a time, so the lock holds nothing off. The TypeScript member refuses a non-UUID id as PostgreSQL does (22P02) and makes the times Dates |
+| `brain.writeAccessTokenGrant(id, columns, scopes, permissions)` | the new `grant_revision`, or null when no token has this id (a UUID, so any case). It serves `writeAccessTokenGrant(id, { columns, scopes, permissions })`, the grant write of `10xbrain auth rescope --token`: the five grant columns, the scopes when given (null keeps them), the `permissions` mirror and one more revision, in one write. Like the statement, it has no revoked filter |
 | `brain.writeAccessTokenPrivateGrant(id, axis, value)` | null. Sets `private_pages` or `private_facts` (`axis`) of the token with this id to `value` (`none` or `granted_sources`); an id no token has changes nothing. Another axis is `invalid_argument` |
-| `brain.setAccessTokenReadSharedRevision(id, revision)` | null. Sets `read_shared_revision` of the token with this id (a UUID, so any case) to `revision`, or clears it with null (the read-shared switch, GST-2898); an id no token has changes nothing. `gbrain auth rescope` re-stamps a switched token at its new grant revision. The whole rows `lockActiveAccessTokens` and `readActiveAccessTokenByHash` return carry `read_shared_revision`, as `SELECT *` does |
-| `brain.lockLegacyAccessTokens()` | the whole rows, without `token_hash`, of the tokens not revoked and with no `source_grant`, oldest first (a tie by id). It serves `lockLegacyAccessTokens()`, the read `gbrain auth rescope --migrate-legacy` runs before it converts each token (`SELECT * ... FOR UPDATE`); the TypeScript member makes the times Dates |
+| `brain.setAccessTokenReadSharedRevision(id, revision)` | null. Sets `read_shared_revision` of the token with this id (a UUID, so any case) to `revision`, or clears it with null (the read-shared switch, GST-2898); an id no token has changes nothing. `10xbrain auth rescope` re-stamps a switched token at its new grant revision. The whole rows `lockActiveAccessTokens` and `readActiveAccessTokenByHash` return carry `read_shared_revision`, as `SELECT *` does |
+| `brain.lockLegacyAccessTokens()` | the whole rows, without `token_hash`, of the tokens not revoked and with no `source_grant`, oldest first (a tie by id). It serves `lockLegacyAccessTokens()`, the read `10xbrain auth rescope --migrate-legacy` runs before it converts each token (`SELECT * ... FOR UPDATE`); the TypeScript member makes the times Dates |
 | `brain.readLiveAccessTokenRows()` | the same row shape (`last_used_at` and the binding columns as stored) for every token not revoked, by id, without `token_hash` (the grant checks that read every credential's source grant use no hash) |
 | `brain.listAccessTokenRows()` | the same row shape for every token, revoked ones too, newest first (`ORDER BY created_at DESC, id`): the admin key list (`GET /admin/api/api-keys`) |
 
 ## Callers
 
-`insertUnifiedToken` (`src/core/token-mint.ts`, behind `mintLegacyToken` and `gbrain auth create`) calls
+`insertUnifiedToken` (`src/core/token-mint.ts`, behind `mintLegacyToken` and `10xbrain auth create`) calls
 `insertAccessToken`. A grant that reads a named source checks the source and inserts in one transaction
 (`assertScopeSourceGrant`, through `readScopeSourceConfigs`). `setMinTrust` and `setTokenMinTrust`
-(`src/core/trust/min-trust.ts`, behind `gbrain auth set-min-trust`, `auth create --min-trust` and `auth-mint`) call
+(`src/core/trust/min-trust.ts`, behind `10xbrain auth set-min-trust`, `auth create --min-trust` and `auth-mint`) call
 `findActiveAccessTokens` and `setAccessTokenMinTrust`; their `migrations_pending` answer for a brain without the
-`min_trust` column still comes from the undefined-column error the SQL engines raise. `gbrain auth list` (`src/commands/auth.ts`) calls `listAccessTokens`; `auth revoke` and
+`min_trust` column still comes from the undefined-column error the SQL engines raise. `10xbrain auth list` (`src/commands/auth.ts`) calls `listAccessTokens`; `auth revoke` and
 `auth revoke --id` (and `revokeLegacyTokenById` in `token-mint.ts`) call the two revokes, then `forgetWakePrincipal` ends
 the token's wake watches. `readActiveTokenPrivatePages` and `readActiveTokenPermissions` (`token-mint.ts`) call
 `readActiveAccessTokenGrant`, and the Wakeshift drain's `principalLive` (`src/core/wakeshift/drain.ts`) calls
@@ -62,7 +62,7 @@ engine by `src/commands/serve-http.ts`) and `validateToken` in `src/mcp/http-tra
 `touchAccessTokenLastUsed` stamps `last_used_at` (below). The remote job principal check
 (`assertCurrentRemoteJobPrincipal` in `src/core/minions/submission-authority.ts`) reads a legacy token through
 `readJobPrincipal`, which calls `readAccessToken`. `rescopeInTransaction` (`src/core/grants/legacy-token.ts`, behind
-`gbrain auth rescope --token`) calls `lockActiveAccessTokens` and the grant-write members. For binding flags,
+`10xbrain auth rescope --token`) calls `lockActiveAccessTokens` and the grant-write members. For binding flags,
 `runRescope` (`src/commands/auth.ts`) awaits `rescopeLegacyToken`, then separately calls `bindCredential` for `--member`
 and `--attest-*`. The active-source check uses `filterUnarchivedSourceIds`; the scope-source check reads the token's own
 `attest_sources` through `readCredentialBindingForUpdate`. `migrateLegacyTokens` (`auth rescope --migrate-legacy`) calls `lockLegacyAccessTokens`.
@@ -71,7 +71,7 @@ The bare-name form's target lookup (`resolveRescopeTarget`) calls `readAccessCre
 ## Member binding
 
 The binding members of `src/core/engine-sql/access-members.ts` and `access-control.ts` use these records
-(gbrain-store `jobs::credential_binding`; the client half is in [oauth-clients.md](oauth-clients.md)). The table also
+(10xbrain-store `jobs::credential_binding`; the client half is in [oauth-clients.md](oauth-clients.md)). The table also
 distinguishes the refused journal write-grant read from its native counterpart:
 
 | Member | Store call |
@@ -121,7 +121,7 @@ compared lower-cased. It reads first and opens a write only when a stamp is due,
 not wait for it (`touchTokenLastUsed` ignores the result).
 
 `brain.convertLegacyAccessTokenGrant(id, columns)` is the first-read conversion `resolveTokenGrant`
-(`src/core/grants/legacy-token.ts`, given the engine by both bearer checks and `gbrain access`) runs on a token with no
+(`src/core/grants/legacy-token.ts`, given the engine by both bearer checks and `10xbrain access`) runs on a token with no
 `source_grant`: it writes the five grant columns (`source_grant`, `source_id`, `federated_read`, `allowed_operations`,
 `takes_holders`, arrays as arrays), one more `grant_revision` and `last_used_at` at the store clock, in one write, and
 returns the whole row without the hash. It returns null for an id no token has and for a token that already has a

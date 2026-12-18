@@ -122,7 +122,7 @@ export function capRerankDoc(text: string): string {
  * position — appended after the reordered head in the same order it had
  * coming in.
  *
- * On reranker failure, logs to ~/.gbrain/audit/rerank-failures-* and
+ * On reranker failure, logs to ~/.tenxbrain/audit/rerank-failures-* and
  * returns the input array unmodified. Never throws.
  *
  * Empty input passes through immediately (no upstream call).
@@ -224,9 +224,9 @@ export async function applyReranker(
     }
     warnOncePerProcess(
       `rerank-passthrough:${reason}`,
-      `[gbrain] reranker returned ${reason === 'empty_result_set' ? 'an empty result set' : 'a malformed shape'} — ` +
+      `[tenxbrain] reranker returned ${reason === 'empty_result_set' ? 'an empty result set' : 'a malformed shape'} — ` +
         'results passed through in RRF order unscored (audited to rerank-failures; further occurrences this process are silent). ' +
-        'Check the rerank endpoint and `gbrain doctor`.',
+        'Check the rerank endpoint and `tenxbrain doctor`.',
     );
     try {
       opts.onPassThrough?.(reason);

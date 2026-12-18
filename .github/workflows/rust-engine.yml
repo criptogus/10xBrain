@@ -1,13 +1,13 @@
 name: Rust engine
 
 # Checks for the optional Rust engine under rust/. Rust is never required to build or run
-# gbrain: the last job proves that by removing Rust from PATH and building the normal binary.
+# tenxbrain: the last job proves that by removing Rust from PATH and building the normal binary.
 #
 # Jobs:
 #   checks     the store boundary check, formatting, clippy, unit tests, and cargo-deny (licenses, sources,
 #              advisories). The advisory check downloads the RustSec database, so it needs network access.
 #              The boundary check (rust/scripts/check-store-boundaries.mjs, plain Node, no Rust
-#              needed) fails when a gbrain-store file adds an import across the planned crate boundaries that
+#              needed) fails when a tenxbrain-store file adds an import across the planned crate boundaries that
 #              rust/scripts/store-boundaries/allowlist.tsv does not list (docs/designs/RUST_STORE_CRATE_BOUNDARIES.md).
 #              Clippy also applies the workspace lints in rust/Cargo.toml: every `#[allow]` needs a reason
 #              and every `unsafe` block a `// SAFETY:` comment.
@@ -32,7 +32,7 @@ name: Rust engine
 #              test files that need the addon (taken from linux-addon): one job on PGLite, one against PostgreSQL
 #              service containers, side by side (Linux only; a missing addon, a skipped test or a run that executed
 #              no test fails the job).
-#   without-rust  no Rust on PATH: bun install, bun run build, ./bin/gbrain --version.
+#   without-rust  no Rust on PATH: bun install, bun run build, ./bin/tenxbrain --version.
 #   keyword-goldens  proves the generated and golden keyword-search files are what PostgreSQL 18.6
 #              says: parser/actions.rs and parser/charclass.rs are regenerated and compared, and the
 #              three golden fixtures are recomputed on PGLite 0.5.16 and compared (check mode, no
@@ -49,7 +49,7 @@ name: Rust engine
 # sources did not change. It cannot cache the napi crate (a cdylib), proc-macro crates or the link, so a build
 # still compiles the napi crate and links. Linux saves the cache on every event that built; macOS saves it only on
 # pushes to master, to keep the hosted cache small. The checks job does not use it. The cache is optional: when
-# sccache cannot download, pass its checksum or start, or the repository variable GBRAIN_CI_SCCACHE is off, the
+# sccache cannot download, pass its checksum or start, or the repository variable TENX_CI_SCCACHE is off, the
 # build step logs "Compiler cache off" and builds with plain cargo.
 #
 # Runs only when something the Rust engine depends on changes (the path list below). The two
@@ -215,8 +215,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: never
   CARGO_INCREMENTAL: '0'
-  # The compiler cache switch: set the repository variable GBRAIN_CI_SCCACHE to off to build with plain cargo.
-  GBRAIN_CI_SCCACHE: ${{ vars.GBRAIN_CI_SCCACHE || 'on' }}
+  # The compiler cache switch: set the repository variable TENX_CI_SCCACHE to off to build with plain cargo.
+  TENX_CI_SCCACHE: ${{ vars.TENX_CI_SCCACHE || 'on' }}
 
 jobs:
   # Event parity (docs/TESTING.md#event-parity): see the named exceptions in the header. Off a
@@ -275,7 +275,7 @@ jobs:
           checks=true
           # What the checks job reads: rust/ (including rust/Cargo.{toml,lock} and rust/**/Cargo.{toml,lock},
           # excluding unrelated directories such as rust-next/), this workflow, the two files outside rust/
-          # that cargo tests read (gbrain-store/tests/keys_registry.rs and src/seed/format_tests.rs),
+          # that cargo tests read (tenxbrain-store/tests/keys_registry.rs and src/seed/format_tests.rs),
           # and the dependency manifests, scripts, tests and design document its non-cargo steps install, run or read.
           # The Bun test preloads and the source they load are not listed: test.yml runs both Bun test files here
           # on every pull request.
@@ -406,7 +406,7 @@ jobs:
             fi
           fi
           linux='{"target":"linux-x64-glibc"}'
-          # Unverified before the first CI run: the dylib name (libgbrain_napi.dylib) and Bun
+          # Unverified before the first CI run: the dylib name (libtenxbrain_napi.dylib) and Bun
           # loading an unsigned .node with process.dlopen.
           darwin='{"target":"darwin-arm64"}'
           if [ "$macos" = true ]; then targets="[$linux,$darwin]"; else targets="[$linux]"; fi
@@ -498,8 +498,8 @@ jobs:
       - name: Unit tests with execution receipts
         env:
           CARGO_PROFILE_TEST_DEBUG: line-tables-only
-          GBRAIN_RUST_EVIDENCE_ROOT: ${{ github.workspace }}
-          GBRAIN_RUST_RECEIPT_DIR: ${{ runner.temp }}/rust-evidence/receipts
+          TENX_RUST_EVIDENCE_ROOT: ${{ github.workspace }}
+          TENX_RUST_RECEIPT_DIR: ${{ runner.temp }}/rust-evidence/receipts
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: python3 ${{ github.workspace }}/scripts/ci-rust-test-runner.py
         run: |
           set -euo pipefail
@@ -602,7 +602,7 @@ jobs:
         continue-on-error: true
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           key: ${{ steps.addonkey.outputs.value }}
       # rustup reads the pinned version from rust/rust-toolchain.toml. Every runner this workflow
       # uses ships rustup; a runner without it fails here rather than piping an installer into sh.
@@ -645,7 +645,7 @@ jobs:
       # sccache: see the "Compiler cache" note in the header.
       - name: Install sccache 0.19.0
         id: sccache
-        if: steps.addoncache.outputs.cache-hit != 'true' && env.GBRAIN_CI_SCCACHE != 'off'
+        if: steps.addoncache.outputs.cache-hit != 'true' && env.TENX_CI_SCCACHE != 'off'
         timeout-minutes: 3
         continue-on-error: true
         working-directory: ${{ runner.temp }}
@@ -705,7 +705,7 @@ jobs:
           if [ -n "${RUSTC_WRAPPER:-}" ]; then
             echo "Compiler cache: on (sccache)."
           else
-            echo "::warning title=Compiler cache off::sccache is off (GBRAIN_CI_SCCACHE=${GBRAIN_CI_SCCACHE:-unset}) or did not install or start; building with plain cargo."
+            echo "::warning title=Compiler cache off::sccache is off (TENX_CI_SCCACHE=${TENX_CI_SCCACHE:-unset}) or did not install or start; building with plain cargo."
           fi
           bun run rust:build
           if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats || true; fi
@@ -713,8 +713,8 @@ jobs:
         timeout-minutes: 5
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
-          name: gbrain-engine-addon-build-linux-x64-glibc
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          name: tenxbrain-engine-addon-build-linux-x64-glibc
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           if-no-files-found: error
           # Seven days covers "Re-run failed jobs" in the week after a run; past that, the copy below serves it.
           retention-days: 7
@@ -728,7 +728,7 @@ jobs:
         continue-on-error: true
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           key: ${{ format('rust-addon-handoff-{0}-linux-x64-glibc', github.run_id) }}
       - name: Keep the compiler cache
         if: steps.sccachestart.outcome == 'success'
@@ -760,8 +760,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export GBRAIN_RUST_ENGINE_ADDON="$PWD/rust/target/addon/gbrain_engine.linux-x64-glibc.node"
-          test -f "$GBRAIN_RUST_ENGINE_ADDON"
+          export TENX_RUST_ENGINE_ADDON="$PWD/rust/target/addon/tenxbrain_engine.linux-x64-glibc.node"
+          test -f "$TENX_RUST_ENGINE_ADDON"
           bun rust/smoke/run.ts
       - name: Keep the addon for linux-addon runs with the same rust/ tree
         if: steps.addoncache.outputs.cache-hit != 'true' && steps.smokecheck.outcome == 'success'
@@ -769,7 +769,7 @@ jobs:
         continue-on-error: true
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           key: ${{ steps.addonkey.outputs.value }}
 
   # Event parity (docs/TESTING.md#event-parity): the scope job picks the cells (named exception in
@@ -781,10 +781,10 @@ jobs:
     name: Addon and Bun smoke / ${{ matrix.target }}
     needs: [scope, linux-addon]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.scope.result == 'success' && needs.scope.outputs.run != 'false' }}
-    # Trusted garrytan/gbrain runs (push, workflow_dispatch, same-repo pull_request) route linux-x64-glibc
+    # Trusted garrytan/tenxbrain runs (push, workflow_dispatch, same-repo pull_request) route linux-x64-glibc
     # onto ubicloud-standard-8-ubuntu-2404; external fork PRs, deleted forks, fork repos and unknown events
     # fail closed onto free ubuntu-latest. The Darwin cell stays on macos-26.
-    runs-on: ${{ matrix.target == 'darwin-arm64' && 'macos-26' || (github.repository == 'garrytan/gbrain' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'garrytan/gbrain')) && 'ubicloud-standard-8-ubuntu-2404' || 'ubuntu-latest') }}
+    runs-on: ${{ matrix.target == 'darwin-arm64' && 'macos-26' || (github.repository == 'garrytan/tenxbrain' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'garrytan/tenxbrain')) && 'ubicloud-standard-8-ubuntu-2404' || 'ubuntu-latest') }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -812,7 +812,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
-          name: gbrain-engine-addon-build-linux-x64-glibc
+          name: tenxbrain-engine-addon-build-linux-x64-glibc
           path: rust/target/addon
       # A job re-run after the seven-day handoff artifact expired takes the same addon from the cache instead: on
       # GitHub-hosted fork runs first linux-addon's run-id handoff key, and on trusted Ubicloud runs (separate cache
@@ -822,7 +822,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           key: ${{ format('rust-addon-handoff-{0}-linux-x64-glibc', github.run_id) }}
           restore-keys: |
             ${{ needs.linux-addon.outputs.key }}
@@ -854,7 +854,7 @@ jobs:
         continue-on-error: true
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.${{ matrix.target }}.node
+          path: rust/target/addon/tenxbrain_engine.${{ matrix.target }}.node
           key: ${{ steps.addonkey.outputs.value }}
       # rustup reads the pinned version from rust/rust-toolchain.toml. Every runner this workflow
       # uses ships rustup; a runner without it fails here rather than piping an installer into sh.
@@ -897,7 +897,7 @@ jobs:
       # sccache: see the "Compiler cache" note in the header.
       - name: Install sccache 0.19.0
         id: sccache
-        if: matrix.target != 'linux-x64-glibc' && steps.addoncache.outputs.cache-hit != 'true' && env.GBRAIN_CI_SCCACHE != 'off'
+        if: matrix.target != 'linux-x64-glibc' && steps.addoncache.outputs.cache-hit != 'true' && env.TENX_CI_SCCACHE != 'off'
         timeout-minutes: 3
         continue-on-error: true
         working-directory: ${{ runner.temp }}
@@ -995,7 +995,7 @@ jobs:
             if [ -n "${RUSTC_WRAPPER:-}" ]; then
               echo "Compiler cache: on (sccache)."
             else
-              echo "::warning title=Compiler cache off::sccache is off (GBRAIN_CI_SCCACHE=${GBRAIN_CI_SCCACHE:-unset}) or did not install or start; building with plain cargo."
+              echo "::warning title=Compiler cache off::sccache is off (TENX_CI_SCCACHE=${TENX_CI_SCCACHE:-unset}) or did not install or start; building with plain cargo."
             fi
             bun run rust:build
             if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats || true; fi
@@ -1028,8 +1028,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export GBRAIN_RUST_ENGINE_ADDON="$PWD/rust/target/addon/gbrain_engine.${{ matrix.target }}.node"
-          test -f "$GBRAIN_RUST_ENGINE_ADDON"
+          export TENX_RUST_ENGINE_ADDON="$PWD/rust/target/addon/tenxbrain_engine.${{ matrix.target }}.node"
+          test -f "$TENX_RUST_ENGINE_ADDON"
           bun rust/smoke/run.ts
       # Check this runner's own cache backend (Ubicloud on trusted runs, GitHub on forks) before saving:
       # backfills Ubicloud if a prior run was cancelled after linux-addon saved to GitHub, and skips duplicate saves on forks.
@@ -1040,7 +1040,7 @@ jobs:
         continue-on-error: true
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           key: ${{ needs.linux-addon.outputs.key }}
           lookup-only: true
       # Saved only after the smoke test passes, so a later run never reuses an addon that does not load.
@@ -1050,17 +1050,17 @@ jobs:
         continue-on-error: true
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.${{ matrix.target }}.node
+          path: rust/target/addon/tenxbrain_engine.${{ matrix.target }}.node
           key: ${{ matrix.target == 'linux-x64-glibc' && needs.linux-addon.outputs.key || steps.addonkey.outputs.value }}
       # Every engine test file against the built addon, each in its own Bun process (the four store files share one
       # lane, as their step did), as many at once as the runner has CPUs, longest files first. Each lane keeps the
       # environment its own step had before the pool:
-      #   - store and parity lanes (GBRAIN_TEST_RUST_ADDON_REQUIRED + GBRAIN_TEST_RUST_ARM): the store tests, the
+      #   - store and parity lanes (TENX_TEST_RUST_ADDON_REQUIRED + TENX_TEST_RUST_ARM): the store tests, the
       #     raw-value differential against PGLite, and every parity file with the Rust arm added. A missing build fails
       #     instead of skipping.
-      #   - addon-install (GBRAIN_TEST_RUST_ADDON_REQUIRED): `gbrain engine install rust` with this addon served as the
-      #     release asset, then the real loader opens it from the gbrain home with no GBRAIN_RUST_ENGINE_ADDON.
-      #   - receipt lanes (GBRAIN_TEST_REQUIRE_RUST_ADDON from the step env, run-with-receipt.sh): withdrawn claims stay out of a Rust
+      #   - addon-install (TENX_TEST_RUST_ADDON_REQUIRED): `tenxbrain engine install rust` with this addon served as the
+      #     release asset, then the real loader opens it from the tenxbrain home with no TENX_RUST_ENGINE_ADDON.
+      #   - receipt lanes (TENX_TEST_REQUIRE_RUST_ADDON from the step env, run-with-receipt.sh): withdrawn claims stay out of a Rust
       #     page lead; the shadow seed skips the writer-evidence tables; the restore drill copies a live shadow store;
       #     the write comparison pilot replays page and link writes on a real scratch store; a transaction holds the
       #     Rust writer (queued writes wait, reads do not); a transaction waits for writes already admitted; a pending
@@ -1074,17 +1074,17 @@ jobs:
         shell: bash
         env:
           # Read only by the receipt-lane files; the stress gate finds each file's owner by this key on this step.
-          GBRAIN_TEST_REQUIRE_RUST_ADDON: '1'
+          TENX_TEST_REQUIRE_RUST_ADDON: '1'
         run: |
           set -euo pipefail
           pool="$RUNNER_TEMP/test-pool"
           receipts="$RUNNER_TEMP/receipts"
           mkdir -p "$pool"
           if [ "$(cat "$RUNNER_TEMP/pglite-snapshot.status" 2>/dev/null)" = ok ]; then
-            export GBRAIN_PGLITE_SNAPSHOT=test/fixtures/pglite-snapshot.tar
+            export TENX_PGLITE_SNAPSHOT=test/fixtures/pglite-snapshot.tar
           fi
-          arm='GBRAIN_TEST_RUST_ADDON_REQUIRED=1 GBRAIN_TEST_RUST_ARM=1'
-          req="GBRAIN_TEST_RECEIPT_DIR=$(printf '%q' "$receipts")"
+          arm='TENX_TEST_RUST_ADDON_REQUIRED=1 TENX_TEST_RUST_ARM=1'
+          req="TENX_TEST_RECEIPT_DIR=$(printf '%q' "$receipts")"
           t='bun test --timeout=60000'
           : > "$pool/order.txt"
           # A lane is a numbered pair of files, <id>.name and <id>.cmd; only the digit ids pass through xargs and the
@@ -1110,7 +1110,7 @@ jobs:
           while IFS= read -r file; do
             parity=$((parity + 1))
             cold=''
-            [ "$(basename "$file")" = lifecycle.test.ts ] && cold='GBRAIN_NO_SNAPSHOT=1'
+            [ "$(basename "$file")" = lifecycle.test.ts ] && cold='TENX_NO_SNAPSHOT=1'
             lane "parity-$(basename "$file" .test.ts)" "env $cold $arm $t $(printf '%q' "$file")"
           done < <(ls -S test/engine-parity/*.test.ts)
           if [ "$parity" -eq 0 ]; then
@@ -1122,7 +1122,7 @@ jobs:
           lane writer-seed "env $req bash scripts/run-with-receipt.sh rust-store writer-seed -- $t test/shadow-writer-seed.test.ts"
           lane withdrawn-lead "env $req bash scripts/run-with-receipt.sh rust-store withdrawn-lead -- $t test/rust-engine-withdrawn-lead.test.ts"
           lane write-drain "env $req bash scripts/run-with-receipt.sh rust-store write-drain -- $t test/rust-engine-write-drain.test.ts"
-          lane addon-install "env GBRAIN_TEST_RUST_ADDON_REQUIRED=1 $t test/rust-engine-addon-install.test.ts"
+          lane addon-install "env TENX_TEST_RUST_ADDON_REQUIRED=1 $t test/rust-engine-addon-install.test.ts"
           # One lane: run its command, keep its log, record "<exit> <seconds>". Always exits 0 so xargs runs every lane.
           cat > "$pool/run-lane.sh" <<'LANE'
           id="$1"; pool="$2"; started=$(date +%s)
@@ -1134,7 +1134,7 @@ jobs:
           exit 0
           LANE
           cpus="$(getconf _NPROCESSORS_ONLN)"
-          echo "pool: $(wc -l < "$pool/order.txt" | tr -d ' ') lanes, $cpus at once, snapshot ${GBRAIN_PGLITE_SNAPSHOT:-off}"
+          echo "pool: $(wc -l < "$pool/order.txt" | tr -d ' ') lanes, $cpus at once, snapshot ${TENX_PGLITE_SNAPSHOT:-off}"
           started=$(date +%s)
           xargs -P "$cpus" -I '{}' bash "$pool/run-lane.sh" '{}' "$pool" < "$pool/order.txt"
           echo "pool wall time: $(( $(date +%s) - started ))s"
@@ -1173,8 +1173,8 @@ jobs:
         run: bun scripts/require-executed-tests.ts "$RUNNER_TEMP/receipts" rust-cli
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
-          name: gbrain-engine-addon-${{ matrix.target }}
-          path: rust/target/addon/gbrain_engine.${{ matrix.target }}.node
+          name: tenxbrain-engine-addon-${{ matrix.target }}
+          path: rust/target/addon/tenxbrain_engine.${{ matrix.target }}.node
           if-no-files-found: error
           # The Nov 26 shadow build's addon is the evidence file's addon: keep it for the whole shadow window.
           retention-days: 90
@@ -1186,9 +1186,9 @@ jobs:
     name: Shadow seed and follow with the Rust addon and PGLite
     needs: linux-addon
     if: github.event_name != 'schedule'
-    # Trusted garrytan/gbrain runs use ubicloud-standard-8-ubuntu-2404; external fork PRs, deleted forks,
+    # Trusted garrytan/tenxbrain runs use ubicloud-standard-8-ubuntu-2404; external fork PRs, deleted forks,
     # fork repos and unknown events fail closed onto free ubuntu-latest.
-    runs-on: ${{ github.repository == 'garrytan/gbrain' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'garrytan/gbrain')) && 'ubicloud-standard-8-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ github.repository == 'garrytan/tenxbrain' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'garrytan/tenxbrain')) && 'ubicloud-standard-8-ubuntu-2404' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - id: checkout
@@ -1211,7 +1211,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
-          name: gbrain-engine-addon-build-linux-x64-glibc
+          name: tenxbrain-engine-addon-build-linux-x64-glibc
           path: rust/target/addon
       # A job re-run after the seven-day handoff artifact expired takes the same addon from the cache instead: on
       # GitHub-hosted fork runs first linux-addon's run-id handoff key, and on trusted Ubicloud runs (separate cache
@@ -1221,7 +1221,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           key: ${{ format('rust-addon-handoff-{0}-linux-x64-glibc', github.run_id) }}
           restore-keys: |
             ${{ needs.linux-addon.outputs.key }}
@@ -1233,9 +1233,9 @@ jobs:
         timeout-minutes: 20
         shell: bash
         env:
-          GBRAIN_TEST_REQUIRE_RUST_ADDON: '1'
-          GBRAIN_TEST_RUST_ADDON_REQUIRED: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_REQUIRE_RUST_ADDON: '1'
+          TENX_TEST_RUST_ADDON_REQUIRED: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
         run: |
           set -euo pipefail
           bash scripts/run-with-receipt.sh shadow-follow pglite -- bun test --timeout=200000 test/shadow-seed.test.ts test/shadow-seed-managed-gate.test.ts test/shadow-follow.test.ts test/shadow-seed-cli.test.ts test/shadow-seed-command.test.ts test/shadow-seed-safety.test.ts test/shadow-seed-live.test.ts test/shadow-seed-pieces-owner-only.test.ts test/shadow-reseed-process.test.ts test/shadow-store-admission.test.ts test/rust-engine-shadow-reseed-refusal.test.ts test/shadow-follow-seal.test.ts test/shadow-store-admission-format7.test.ts test/shadow-closure-drop-reads.test.ts test/backup-rust-restore-format7-seed.test.ts
@@ -1246,15 +1246,15 @@ jobs:
   # The shadow seed and follow tests that need the built addon and a PostgreSQL server together. The addon job
   # has no database (and its macOS cell cannot start a service container), and only this workflow's jobs have the
   # addon, so these files skip everywhere else. The env vars make a missing addon an error instead of a skip (these
-  # files read GBRAIN_TEST_RUST_ADDON_REQUIRED; the other name matches the addon job's lanes), and the last step
+  # files read TENX_TEST_RUST_ADDON_REQUIRED; the other name matches the addon job's lanes), and the last step
   # fails the job when a lane ran no test or any test in it did not pass. Linux only: it does not depend on the scope job and never adds a macOS cell.
   shadow-follow-pg:
     name: Shadow seed and follow with the Rust addon and PostgreSQL
     needs: linux-addon
     if: github.event_name != 'schedule'
-    # Trusted garrytan/gbrain runs use ubicloud-standard-8-ubuntu-2404; external fork PRs, deleted forks,
+    # Trusted garrytan/tenxbrain runs use ubicloud-standard-8-ubuntu-2404; external fork PRs, deleted forks,
     # fork repos and unknown events fail closed onto free ubuntu-latest.
-    runs-on: ${{ github.repository == 'garrytan/gbrain' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'garrytan/gbrain')) && 'ubicloud-standard-8-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ github.repository == 'garrytan/tenxbrain' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'garrytan/tenxbrain')) && 'ubicloud-standard-8-ubuntu-2404' || 'ubuntu-latest' }}
     timeout-minutes: 40
     services:
       postgres:
@@ -1262,7 +1262,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432:5432
         options: >-
@@ -1293,7 +1293,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5433:5432
         options: >-
@@ -1322,7 +1322,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
-          name: gbrain-engine-addon-build-linux-x64-glibc
+          name: tenxbrain-engine-addon-build-linux-x64-glibc
           path: rust/target/addon
       # A job re-run after the seven-day handoff artifact expired takes the same addon from the cache instead: on
       # GitHub-hosted fork runs first linux-addon's run-id handoff key, and on trusted Ubicloud runs (separate cache
@@ -1332,7 +1332,7 @@ jobs:
         timeout-minutes: 5
         uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: rust/target/addon/gbrain_engine.linux-x64-glibc.node
+          path: rust/target/addon/tenxbrain_engine.linux-x64-glibc.node
           key: ${{ format('rust-addon-handoff-{0}-linux-x64-glibc', github.run_id) }}
           restore-keys: |
             ${{ needs.linux-addon.outputs.key }}
@@ -1347,14 +1347,14 @@ jobs:
         timeout-minutes: 25
         shell: bash
         env:
-          GBRAIN_TEST_REQUIRE_RUST_ADDON: '1'
-          GBRAIN_TEST_RUST_ADDON_REQUIRED: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbrain_test
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1'
-          GBRAIN_TEST_SEED_PG17_URL: postgresql://postgres:postgres@localhost:5433/gbrain_test
-          GBRAIN_PGBOUNCER_URL: postgresql://postgres:postgres@localhost:55433/gbrain_test?prepare=false
-          GBRAIN_TEST_SEED_PG_CONTAINER: ${{ job.services.postgres.id }}
+          TENX_TEST_REQUIRE_RUST_ADDON: '1'
+          TENX_TEST_RUST_ADDON_REQUIRED: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tenxbrain_test
+          TENX_TEST_ALLOW_DATABASE_URL: '1'
+          TENX_TEST_SEED_PG17_URL: postgresql://postgres:postgres@localhost:5433/tenxbrain_test
+          TENX_PGBOUNCER_URL: postgresql://postgres:postgres@localhost:55433/tenxbrain_test?prepare=false
+          TENX_TEST_SEED_PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
           bash scripts/run-with-receipt.sh shadow-follow-pg postgres -- bun test --timeout=240000 test/e2e/shadow-seed.test.ts test/e2e/shadow-seed-managed-gate.test.ts test/e2e/shadow-follow.test.ts test/e2e/shadow-serve-short-sessions.test.ts test/e2e/shadow-seed-converge.test.ts test/e2e/shadow-seed-pieces.test.ts test/e2e/shadow-seed-pg17.test.ts test/e2e/shadow-reseed.test.ts test/e2e/shadow-owner-only-marks-lock.test.ts test/e2e/shadow-write-compare.test.ts test/e2e/shadow-write-compare-review-findings-1.test.ts test/e2e/shadow-write-compare-review-findings-2.test.ts test/e2e/shadow-write-compare-stdio-close.test.ts test/e2e/shadow-write-compare-stdio-burst.test.ts test/e2e/shadow-follow-limited-reads.test.ts
@@ -1398,13 +1398,13 @@ jobs:
       - name: parser/charclass.rs matches the PostgreSQL 18.6 character classes
         timeout-minutes: 5
         env:
-          GBRAIN_PGLITE_GOLDEN_DIR: ${{ runner.temp }}/pglite-0.5.16
+          TENX_PGLITE_GOLDEN_DIR: ${{ runner.temp }}/pglite-0.5.16
         run: bun rust/scripts/gen-parser-charclass.ts
       - name: english_stem.tsv, ts_parse.json and tsearch.json match PostgreSQL 18.6
         timeout-minutes: 5
         env:
-          GBRAIN_PGLITE_GOLDEN_DIR: ${{ runner.temp }}/pglite-0.5.16
-        run: bun rust/crates/gbrain-store/tests/fixtures/regen-search-goldens.ts
+          TENX_PGLITE_GOLDEN_DIR: ${{ runner.temp }}/pglite-0.5.16
+        run: bun rust/crates/tenxbrain-store/tests/fixtures/regen-search-goldens.ts
 
   without-rust:
     name: Builds and runs with no Rust installed
@@ -1431,7 +1431,7 @@ jobs:
       - name: Install dependencies (bounded, retried once)
         timeout-minutes: 8
         run: bun scripts/ci-bun-install.ts --frozen-lockfile --ignore-scripts
-      - name: Remove Rust from PATH, then build and run gbrain
+      - name: Remove Rust from PATH, then build and run tenxbrain
         shell: bash
         run: |
           set -euo pipefail
@@ -1460,7 +1460,7 @@ jobs:
             fi
           done
           bun run build
-          ./bin/gbrain --version
+          ./bin/tenxbrain --version
           # The Rust build script must refuse politely, not half-build.
           if bun run rust:build > rust-build.log 2>&1; then
             echo "::error::rust:build succeeded without cargo"

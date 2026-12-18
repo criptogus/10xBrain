@@ -2,8 +2,8 @@
  * A page's attachments follow it when it is renamed.
  *
  * Authoring gate
- *  1. Protects: `gbrain files list` / `file_list` find attachments by `files.page_slug`. Every rename (a sync Git
- *     rename and `gbrain repair rename-identity` both move the page through `updateSlug`) must move the page's
+ *  1. Protects: `tenxbrain files list` / `file_list` find attachments by `files.page_slug`. Every rename (a sync Git
+ *     rename and `tenxbrain repair rename-identity` both move the page through `updateSlug`) must move the page's
  *     attachments to its new slug, and a one-time backfill must move attachments a past rename left behind.
  *  2. Fails when: a rename leaves `files.page_slug` on the old slug for a row bound to the page (`page_id`), or the
  *     backfill skips such a row, or touches a row that names no page.
@@ -37,8 +37,8 @@ for (const backend of testBackends()) {
   describe(`attachments follow a renamed page (${backend})`, () => {
     let engine: BrainEngine;
     let close: () => Promise<void> = async () => {};
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-rename-files-'));
-    const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_INTERACTIVE: '0', CI: '1' };
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-rename-files-'));
+    const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_INTERACTIVE: '0', CI: '1' };
     beforeAll(async () => {
       if (backend === 'postgres') { const db = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engine = db.engine; close = db.close; }
       else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); close = () => engine.disconnect(); }
@@ -77,7 +77,7 @@ for (const backend of testBackends()) {
       expect(await fileSlugs(s.id)).toEqual([['card.png', 'notes/roadmap'], ['loose.png', 'notes/plan'], ['peer.png', 'notes/plan']]);
     }), 240_000);
 
-    test('gbrain repair rename-identity moves the carried page\'s attachments to the new slug', () => withEnv(env, async () => {
+    test('tenxbrain repair rename-identity moves the carried page\'s attachments to the new slug', () => withEnv(env, async () => {
       const s = await gitSource({ 'notes/plan.md': noteDoc(ROWS), 'notes/peer.md': note('Peer') });
       const old = await pageId(s.id, 'notes/plan');
       await attach(s.id, 'notes/plan', old, 'diagram.png');
@@ -119,12 +119,12 @@ for (const backend of testBackends()) {
       expect(rows.map(r => [r.page_slug, Number(r.page_id)])).toEqual([['notes/fresh', fresh]]);
     }), 60_000);
 
-    test('an attachment uploaded with gbrain files upload --page follows a Git rename of its page', () => withEnv(env, async () => {
+    test('an attachment uploaded with tenxbrain files upload --page follows a Git rename of its page', () => withEnv(env, async () => {
       // The CLI upload writes to the default source, so the Git checkout is the default source's.
       const s = await gitSource({ 'notes/cli-plan.md': note('Cli plan'), 'notes/cli-peer.md': note('Cli peer') }, 'default');
-      const storageDir = mkdtempSync(join(tmpdir(), 'gbrain-rename-files-storage-'));
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: backend, storage: { backend: 'local', bucket: 'b', localPath: storageDir } }));
+      const storageDir = mkdtempSync(join(tmpdir(), 'tenxbrain-rename-files-storage-'));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: backend, storage: { backend: 'local', bucket: 'b', localPath: storageDir } }));
       const upload = join(home, 'cli-card.txt');
       writeFileSync(upload, 'card bytes\n');
       const { runFiles } = await import('../src/commands/files.ts');
@@ -137,7 +137,7 @@ for (const backend of testBackends()) {
       const { operationsByName } = await import('../src/core/operations.ts');
       const listed = await operationsByName.file_list!.handler({ engine, config: { engine: backend }, remote: false, sourceId: 'default' } as never, { slug: 'notes/cli-roadmap' }) as Array<{ filename: string }>;
       expect(listed.map(f => f.filename)).toEqual(['cli-card.txt']);
-      rmSync(join(home, '.gbrain', 'config.json'), { force: true });
+      rmSync(join(home, '.tenxbrain', 'config.json'), { force: true });
       rmSync(storageDir, { recursive: true, force: true });
     }), 240_000);
 
@@ -177,9 +177,9 @@ for (const backend of testBackends()) {
     }), 60_000);
 
     test('re-uploading a CLI attachment onto a page that reused its old name names that page and its slug together', () => withEnv(env, async () => {
-      const storageDir = mkdtempSync(join(tmpdir(), 'gbrain-rename-files-storage-'));
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: backend, storage: { backend: 'local', bucket: 'b', localPath: storageDir } }));
+      const storageDir = mkdtempSync(join(tmpdir(), 'tenxbrain-rename-files-storage-'));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: backend, storage: { backend: 'local', bucket: 'b', localPath: storageDir } }));
       const upload = join(home, 'reuse-card.txt');
       const { runFiles } = await import('../src/commands/files.ts');
       const quiet = async (args: string[]) => { const log = console.log; console.log = () => {}; try { await runFiles(engine, args); } finally { console.log = log; } };
@@ -192,7 +192,7 @@ for (const backend of testBackends()) {
       await quiet(['upload', upload, '--page', 'notes/reuse-old']);
       const [row] = await engine.executeRaw<{ page_slug: string; page_id: number }>("SELECT page_slug, page_id FROM files WHERE filename = 'reuse-card.txt'");
       expect([row?.page_slug, Number(row?.page_id)]).toEqual(['notes/reuse-old', await pageId('default', 'notes/reuse-old')]);
-      rmSync(join(home, '.gbrain', 'config.json'), { force: true });
+      rmSync(join(home, '.tenxbrain', 'config.json'), { force: true });
       rmSync(storageDir, { recursive: true, force: true });
     }), 120_000);
 

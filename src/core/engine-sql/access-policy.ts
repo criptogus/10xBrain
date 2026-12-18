@@ -50,7 +50,7 @@ export const OPERATION_REVISION_SQL = 'SELECT * FROM access_policy_revisions WHE
 
 export const COVERAGE_ROWS_SQL = 'SELECT prefix, reason, revision, detail FROM access_pending_coverage WHERE source_id = $1 ORDER BY reason COLLATE "C", prefix COLLATE "C"';
 
-export const STATE_UNREADABLE_SQL = 'SELECT gbrain_access_state_unreadable() AS unreadable';
+export const STATE_UNREADABLE_SQL = 'SELECT tenxbrain_access_state_unreadable() AS unreadable';
 
 export const POLICY_STATE_COUNT_SQL = 'SELECT count(*)::int AS n FROM access_policy_state WHERE source_id = $1';
 
@@ -182,12 +182,12 @@ export const UPSERT_PENDING_SQL = `INSERT INTO access_pending_coverage (source_i
       ON CONFLICT (source_id, prefix, reason) DO UPDATE SET revision = EXCLUDED.revision`;
 
 export const RESTAMP_WINDOW_SQL = `WITH w AS (SELECT id FROM pages WHERE source_id = $1 AND id > $2 ORDER BY id LIMIT $3),
-        u AS (UPDATE pages p SET folder_rule_ids = gbrain_access_folder_rules(p.source_id, p.slug) FROM w
-              WHERE p.id = w.id AND p.folder_rule_ids IS DISTINCT FROM gbrain_access_folder_rules(p.source_id, p.slug) RETURNING p.id)
+        u AS (UPDATE pages p SET folder_rule_ids = tenxbrain_access_folder_rules(p.source_id, p.slug) FROM w
+              WHERE p.id = w.id AND p.folder_rule_ids IS DISTINCT FROM tenxbrain_access_folder_rules(p.source_id, p.slug) RETURNING p.id)
       SELECT (SELECT max(id) FROM w) AS last, (SELECT count(*) FROM w)::int AS scanned, (SELECT count(*) FROM u)::int AS changed`;
 
-export const RESTAMP_ALL_SQL = `UPDATE pages SET folder_rule_ids = gbrain_access_folder_rules(source_id, slug)
-        WHERE source_id = $1 AND folder_rule_ids IS DISTINCT FROM gbrain_access_folder_rules(source_id, slug) RETURNING id`;
+export const RESTAMP_ALL_SQL = `UPDATE pages SET folder_rule_ids = tenxbrain_access_folder_rules(source_id, slug)
+        WHERE source_id = $1 AND folder_rule_ids IS DISTINCT FROM tenxbrain_access_folder_rules(source_id, slug) RETURNING id`;
 
 export const DELETE_PENDING_SQL = `DELETE FROM access_pending_coverage WHERE source_id = $1 AND reason = 'pending'`;
 

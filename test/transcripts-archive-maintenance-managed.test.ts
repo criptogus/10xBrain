@@ -1,7 +1,7 @@
 /**
  * GST-2768 PR 3: the maintenance pass archives a writer-claimed (managed) brain through the write coordinator, the way
  * put_page does: each day page is a put_page write request (submitPageMutation) under the trusted-local identity the
- * CLI's `gbrain transcripts archive run` uses (principal local_cli). This process is the writer owner (PGLite: its own
+ * CLI's `tenxbrain transcripts archive run` uses (principal local_cli). This process is the writer owner (PGLite: its own
  * full consumer publishes), so the wait is the owner's own path; a pass called inside a coordinated write (the owner
  * publishing) submits nothing. The coordinator wait counts against the pass's time budget, and a write the coordinator
  * accepted but has not published yet counts as accepted and is not written again. Synthetic sessions only.
@@ -49,14 +49,14 @@ beforeEach(async () => {
   await engine.setConfig(ARCHIVE_MAINTENANCE_FLOOR_KEY, '0');
   await setArchiveEnabled(engine, true);
   await engine.executeRaw('UPDATE persistence_brain SET enabled = true WHERE singleton = 1');
-  await withEnv({ GBRAIN_HOME: dir }, () => registerLocalWriter(engine, 'cli'));
+  await withEnv({ TENX_HOME: dir }, () => registerLocalWriter(engine, 'cli'));
   return () => rmSync(dir, { recursive: true, force: true });
 });
 
 const sessions = (n: number) => [staticReader('codex', Array.from({ length: n }, (_, i) =>
   conversation('codex', 'rollout-managed-maint-' + i, [['user', '2026-11-10T08:0' + i + ':00.000Z', 'managed question ' + i]])))];
 
-const pass = (n: number, extra: { budgetMs?: number } = {}) => withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_WRITE_WAIT_MS: undefined },
+const pass = (n: number, extra: { budgetMs?: number } = {}) => withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_WRITE_WAIT_MS: undefined },
   () => runArchiveMaintenance(engine, { runner: 'test', now: NOW, readers: sessions(n), ...extra }));
 
 const requests = () => engine.executeRaw<{ slug: string; state: string; principal_kind: string; principal_id: string }>(
@@ -76,14 +76,14 @@ describe('the maintenance pass on a writer-claimed brain', () => {
     expect(outcome.record).toMatchObject({ status: 'ok', written: 1, errors: [] });
     const pages = await archivedPages(engine);
     expect(pages.some(p => p.slug.startsWith('conversations/codex/2026-11-10/'))).toBe(true);
-    const cli = await withEnv({ GBRAIN_HOME: dir }, () => readLocalWriter(engine, 'cli'));
+    const cli = await withEnv({ TENX_HOME: dir }, () => readLocalWriter(engine, 'cli'));
     const rows = await requests();
     expect(rows.length).toBe(pages.length);
     for (const row of rows) expect(row).toMatchObject({ state: 'committed', principal_kind: 'local_cli', principal_id: cli.id });
   }, 120_000);
 
   test('a pass called inside a coordinated write (the owner publishing) submits nothing and records archive_inside_publication', async () => {
-    const cli = await withEnv({ GBRAIN_HOME: dir }, () => readLocalWriter(engine, 'cli'));
+    const cli = await withEnv({ TENX_HOME: dir }, () => readLocalWriter(engine, 'cli'));
     const outcome = await withCoordinatedWrite(engine, ['conversations'], () => pass(1), { requestId: null, principal: { kind: 'local_cli', id: cli.id } });
     expect(outcome).toMatchObject({ status: 'skipped', code: 'archive_inside_publication' });
     expect(await requests()).toEqual([]);
@@ -119,7 +119,7 @@ describe('the maintenance pass on a writer-claimed brain', () => {
 });
 
 describe('accepted writes on a writer-claimed brain (review fixes)', () => {
-  const backfill = (deadline?: number) => withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_WRITE_WAIT_MS: undefined },
+  const backfill = (deadline?: number) => withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_WRITE_WAIT_MS: undefined },
     () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', now: new Date('2026-10-10T00:00:00Z'),
       readers: [staticReader('codex', [conversation('codex', 'accepted-then-cancelled', [['user', '2026-10-01T10:00:00.000Z', 'canary-accepted-0021 note']])])],
       makeContext: source => makeContext(engine, { source, dry_run: false }), ...(deadline ? { deadlineAtMs: deadline } : {}) }));
@@ -129,7 +129,7 @@ describe('accepted writes on a writer-claimed brain (review fixes)', () => {
     let first;
     try { first = await backfill(Date.now() + 1_500); } finally { restore(); }
     expect(first.accepted).toBeGreaterThanOrEqual(1);
-    const cli = await withEnv({ GBRAIN_HOME: dir }, () => readLocalWriter(engine, 'cli'));
+    const cli = await withEnv({ TENX_HOME: dir }, () => readLocalWriter(engine, 'cli'));
     const queued = await engine.executeRaw<{ request_id: string }>("SELECT request_id FROM persistence_requests WHERE state NOT IN ('committed','failed','cancelled')");
     const stall = stallCoordinator();
     try { for (const q of queued) await cancelWriteRequest(engine, { kind: 'local_cli', id: cli.id }, q.request_id); } finally { stall(); }
@@ -148,7 +148,7 @@ describe('accepted writes on a writer-claimed brain (review fixes)', () => {
       await engine.setConfig('brain.audience', 'shared');
       for (const id of ['alice-example', 'bob-example']) await addMember(engine, id);
       await setOwner(engine, 'alice-example');
-      await withEnv({ GBRAIN_HOME: dir }, () => runTranscriptArchive(engine, { mode: 'run', readers: [staticReader('codex', [])], now: new Date('2026-11-05T00:00:00Z'), deadlineAtMs: Date.now() + 1_500,
+      await withEnv({ TENX_HOME: dir }, () => runTranscriptArchive(engine, { mode: 'run', readers: [staticReader('codex', [])], now: new Date('2026-11-05T00:00:00Z'), deadlineAtMs: Date.now() + 1_500,
         makeContext: source => makeContext(engine, { source, dry_run: false }) }));
     } finally { stall(); }
     const rules = await engine.executeRaw<{ prefix: string }>("SELECT prefix FROM access_rules WHERE source_id = 'conversations'");

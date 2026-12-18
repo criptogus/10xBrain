@@ -430,7 +430,7 @@ export class ShadowFollower implements InvalidationSink {
     let read = this.reads.get(rp.relation);
     if (!read) {
       const extra = rp.relation === 'facts' && this.hasFingerprints
-        ? [`gbrain_fact_fingerprint(t."fact") AS fp0`, `gbrain_fact_fingerprint_v1(t."fact") AS fp1`] : [];
+        ? [`tenxbrain_fact_fingerprint(t."fact") AS fp0`, `tenxbrain_fact_fingerprint_v1(t."fact") AS fp1`] : [];
       read = relationRead(tx, rp.relation, rp.key, extra);
       this.reads.set(rp.relation, read);
       read.catch(() => this.reads.delete(rp.relation));

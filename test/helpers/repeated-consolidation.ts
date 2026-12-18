@@ -1,5 +1,5 @@
 /**
- * Hermetic repeated-consolidation experiment (gbrain 10x plan, amendment 7).
+ * Hermetic repeated-consolidation experiment (tenxbrain 10x plan, amendment 7).
  *
  * Runs the real dream cycle (`synthesize` → `extract` → `extract_facts`
  * through `runCycle`) three times on a fixed PGLite brain. Each cycle adds
@@ -299,9 +299,9 @@ export async function runRepeatedConsolidation(opts: { onCycle?: (cycle: number,
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite' } as never);
   await engine.initSchema();
-  const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-consolidation-brain-'));
-  const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-consolidation-corpus-'));
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-consolidation-home-'));
+  const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-consolidation-brain-'));
+  const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-consolidation-corpus-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-consolidation-home-'));
   const state: { cycle1Slug?: string } = {};
   const perCycle: CycleSnapshot[] = [];
   const claims = allClaims();
@@ -321,7 +321,7 @@ export async function runRepeatedConsolidation(opts: { onCycle?: (cycle: number,
       writeFileSync(join(corpusDir, CYCLES[i].basename), CYCLES[i].transcript);
       // runCycle resets the gateway at its end; re-install the stub per cycle.
       __setChatTransportForTests(scriptedTransport(engine, state));
-      const report = await withEnv({ ANTHROPIC_API_KEY: 'sk-test-consolidation', GBRAIN_HOME: home }, () =>
+      const report = await withEnv({ ANTHROPIC_API_KEY: 'sk-test-consolidation', TENX_HOME: home }, () =>
         runCycle(engine, { brainDir, phases: ['synthesize', 'extract', 'extract_facts'] }));
       const statuses = Object.fromEntries(report.phases.map(p => [p.phase, p.status]));
       opts.onCycle?.(i + 1, report.phases);

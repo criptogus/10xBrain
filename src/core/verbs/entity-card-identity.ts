@@ -116,10 +116,10 @@ export interface CardIdentity {
   alias_guidance?: { text: string; requires_surface?: 'starter' };
 }
 
-const GUIDANCE = 'aka lists names gbrain recognized as declared on this page (aka_sources says where); it is not proof the list is complete. '
+const GUIDANCE = 'aka lists names tenxbrain recognized as declared on this page (aka_sources says where); it is not proof the list is complete. '
   + 'search already queries these names and the identity siblings\' names (rows found that way carry matched_alias), which is not proof every record was retrieved. '
   + 'Before a history or as-of answer, also search any other name shown in identity_excerpt or in a search response\'s fanout.aliases_skipped.';
-const GUIDANCE_VERBS = 'aka lists names gbrain recognized as declared on this page (aka_sources says where); it is not proof the list is complete. '
+const GUIDANCE_VERBS = 'aka lists names tenxbrain recognized as declared on this page (aka_sources says where); it is not proof the list is complete. '
   + 'Before a history or as-of answer, also look for records under every name shown in aka, identity_siblings and identity_excerpt; searching needs the search tool on the starter surface.';
 
 export interface SiblingIdentity {
@@ -210,7 +210,7 @@ export function siblingsCappedNotice(slug: string): Notice {
   return {
     code: 'identity_siblings_capped', kind: 'info',
     why: `More than ${SIBLING_GROUP_CAP} pages share this entity's title subject, so none are shown as identity siblings.`,
-    fix: { argv: ['gbrain', 'extract', 'mentions', '--explain', slug], consent: [], actor: 'user', requires_exclusive: false,
+    fix: { argv: ['tenxbrain', 'extract', 'mentions', '--explain', slug], consent: [], actor: 'user', requires_exclusive: false,
       why: 'Lists the pages that share the subject and the sibling decision; the user can mark unrelated pages `identity: separate`.' },
   };
 }

@@ -1,8 +1,8 @@
 /**
- * scripts/install.sh against a fake local release: a Bun server stands in for github.com/garrytan/gbrain/releases and
- * for the GitHub attestation API (the script's two test seams), and a shell script stands in for the gbrain binary,
+ * scripts/install.sh against a fake local release: a Bun server stands in for github.com/garrytan/tenxbrain/releases and
+ * for the GitHub attestation API (the script's two test seams), and a shell script stands in for the tenxbrain binary,
  * recording every run. The checks that matter: nothing downloaded is unpacked or run before its attestation matches,
- * the archive is preferred with the raw binary as fallback, and gbrain's own exit codes 3 and 10 pass through.
+ * the archive is preferred with the raw binary as fallback, and tenxbrain's own exit codes 3 and 10 pass through.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -12,17 +12,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const SCRIPT = join(import.meta.dir, '..', 'scripts', 'install.sh');
-const BUILDER = 'https://github.com/garrytan/gbrain/.github/workflows/release.yml@refs/heads/master';
+const BUILDER = 'https://github.com/garrytan/tenxbrain/.github/workflows/release.yml@refs/heads/master';
 const TAG = 'v9.9.9.1';
 const TARGET = process.platform === 'darwin' && process.arch === 'arm64' ? 'darwin-arm64' : process.platform === 'linux' && process.arch === 'x64' ? 'linux-x64' : null;
-const ASSET = `gbrain-${TARGET}`;
+const ASSET = `tenxbrain-${TARGET}`;
 const HAS_XZ = process.platform === 'darwin' || Bun.which('xz') !== null;
 
-const FAKE_GBRAIN = `#!/bin/sh
+const FAKE_TENX = `#!/bin/sh
 echo "run $*" >> "$FAKE_LOG"
 case "$1" in
-  --version) if [ -n "\${FAKE_INSTALLED_AT:-}" ] && [ "$0" = "\${FAKE_INSTALLED_AT:-}" ]; then echo "gbrain \${FAKE_INSTALLED_VERSION:-}"; else echo "gbrain \${FAKE_VERSION:-9.9.9.1}"; fi ;;
-  init) mkdir -p "$HOME/.gbrain" && echo '{"engine":"pglite","database_path":"brain.pglite"}' > "$HOME/.gbrain/config.json"
+  --version) if [ -n "\${FAKE_INSTALLED_AT:-}" ] && [ "$0" = "\${FAKE_INSTALLED_AT:-}" ]; then echo "tenxbrain \${FAKE_INSTALLED_VERSION:-}"; else echo "tenxbrain \${FAKE_VERSION:-9.9.9.1}"; fi ;;
+  init) mkdir -p "$HOME/.tenxbrain" && echo '{"engine":"pglite","database_path":"brain.pglite"}' > "$HOME/.tenxbrain/config.json"
     case "$*" in
       *--json*) echo '{"phase":"search_mode_picker","mode":"conservative"}'; printf '{\n  "status": "success",\n  "notices": [{"code": "first_run_decisions"}]\n}\n' ;;
       *) echo '[AGENT] relay the telemetry question' ;;
@@ -61,14 +61,14 @@ function statement(name: string, digest: string, builder: string, reordered = fa
 }
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-install-sh-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-install-sh-'));
   const stage = join(root, 'stage');
   mkdirSync(stage);
-  writeFileSync(join(stage, 'gbrain'), FAKE_GBRAIN);
-  chmodSync(join(stage, 'gbrain'), 0o755);
-  files = { [ASSET]: readFileSync(join(stage, 'gbrain')) };
+  writeFileSync(join(stage, 'tenxbrain'), FAKE_TENX);
+  chmodSync(join(stage, 'tenxbrain'), 0o755);
+  files = { [ASSET]: readFileSync(join(stage, 'tenxbrain')) };
   if (HAS_XZ) {
-    execFileSync('tar', ['-cJf', join(root, 'a.tar.xz'), '-C', stage, 'gbrain']);
+    execFileSync('tar', ['-cJf', join(root, 'a.tar.xz'), '-C', stage, 'tenxbrain']);
     files[`${ASSET}.tar.xz`] = readFileSync(join(root, 'a.tar.xz'));
   }
   const names = Object.fromEntries(Object.entries(files).map(([n, b]) => [sha(b), n]));
@@ -123,10 +123,10 @@ function envFor(home: string, extra: Record<string, string> = {}, path?: string)
     HOME: home,
     FAKE_LOG: join(home, 'fake.log'),
     NO_PROXY: '127.0.0.1',
-    GBRAIN_INSTALL_RELEASES_URL: `http://127.0.0.1:${server.port}/releases`,
-    GBRAIN_INSTALL_STABLE_URL: `http://127.0.0.1:${server.port}/stable`,
-    GBRAIN_INSTALL_STABLE_RECORD_URL: `http://127.0.0.1:${server.port}/stable-record/stable.json`,
-    GBRAIN_INSTALL_ATTESTATION_API: `http://127.0.0.1:${server.port}/attest`,
+    TENX_INSTALL_RELEASES_URL: `http://127.0.0.1:${server.port}/releases`,
+    TENX_INSTALL_STABLE_URL: `http://127.0.0.1:${server.port}/stable`,
+    TENX_INSTALL_STABLE_RECORD_URL: `http://127.0.0.1:${server.port}/stable-record/stable.json`,
+    TENX_INSTALL_ATTESTATION_API: `http://127.0.0.1:${server.port}/attest`,
     ...extra,
   };
 }
@@ -137,7 +137,7 @@ async function run(args: string[], opts: { env?: Record<string, string>; path?: 
   writeFileSync(log, '');
   const { stdout, stderr, code } = await sh(['bash', SCRIPT, '--prefix', join(home, 'bin'), ...args], envFor(home, opts.env, opts.path));
   const lines = stdout.trim().split('\n').filter(Boolean);
-  return { code, stdout, stderr, doc: lines.length === 1 && lines[0]!.startsWith('{') ? JSON.parse(lines[0]!) : null, lines, home, bin: join(home, 'bin', 'gbrain'), log: () => readFileSync(log, 'utf8') };
+  return { code, stdout, stderr, doc: lines.length === 1 && lines[0]!.startsWith('{') ? JSON.parse(lines[0]!) : null, lines, home, bin: join(home, 'bin', 'tenxbrain'), log: () => readFileSync(log, 'utf8') };
 }
 
 describe.skipIf(TARGET === null)('scripts/install.sh', () => {
@@ -147,11 +147,11 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
     expect(r.code).toBe(0);
     expect(r.lines).toHaveLength(1);
     expect(r.doc).toMatchObject({ ok: true, version: '9.9.9.1', via: 'archive', brain: 'created', setup: null });
-    expect(readFileSync(r.bin, 'utf8')).toBe(FAKE_GBRAIN);
+    expect(readFileSync(r.bin, 'utf8')).toBe(FAKE_TENX);
     expect(r.log()).toContain('run init --pglite --no-embedding --non-interactive --json');
     expect(r.doc.init_result).toEqual({ status: 'success', notices: [{ code: 'first_run_decisions' }] });
     expect(existsSync(join(r.home, 'bin'))).toBe(true);
-    expect(execFileSync('ls', ['-A', join(r.home, 'bin')]).toString().trim()).toBe('gbrain');
+    expect(execFileSync('ls', ['-A', join(r.home, 'bin')]).toString().trim()).toBe('tenxbrain');
   });
 
   test('falls back to the attested raw binary when the release has no archive', async () => {
@@ -207,7 +207,7 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
   test('a token never goes to a look-alike loopback URL whose real host comes after userinfo', async () => {
     mode = { archive: false, raw: true, attest: 'ok' };
     const before = bearerCalls;
-    const r = await run(['--json', '--no-init'], { env: { GH_TOKEN: 'not-a-real-token', GBRAIN_INSTALL_ATTESTATION_API: ['http://127.0.0.1:1', `127.0.0.1:${server.port}/attest`].join('@') } });
+    const r = await run(['--json', '--no-init'], { env: { GH_TOKEN: 'not-a-real-token', TENX_INSTALL_ATTESTATION_API: ['http://127.0.0.1:1', `127.0.0.1:${server.port}/attest`].join('@') } });
     expect(r.code).toBe(0);
     expect(bearerCalls - before).toBe(0);
   });
@@ -232,7 +232,7 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
     mode = { archive: false, raw: true, attest: 'ok' };
     const first = await run(['--json', '--no-init']);
     expect(first.code).toBe(0);
-    const bin = join(first.home, 'bin', 'gbrain');
+    const bin = join(first.home, 'bin', 'tenxbrain');
     const again = await sh(['bash', SCRIPT, '--prefix', join(first.home, 'bin'), '--json', '--no-init'], envFor(first.home, { FAKE_INSTALLED_AT: bin, FAKE_INSTALLED_VERSION: '9.9.8.0' }));
     expect(again.code).toBe(0);
     expect(JSON.parse(again.stdout.trim())).toMatchObject({ ok: true, version: '9.9.9.1', via: 'raw' });
@@ -242,7 +242,7 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
     mode = { archive: false, raw: true, attest: 'ok', knownBad: ['9.9.10.0'] };
     const first = await run(['--json', '--no-init']);
     expect(first.code).toBe(0);
-    const bin = join(first.home, 'bin', 'gbrain');
+    const bin = join(first.home, 'bin', 'tenxbrain');
     const again = await sh(['bash', SCRIPT, '--prefix', join(first.home, 'bin'), '--json', '--no-init'], envFor(first.home, { FAKE_INSTALLED_AT: bin, FAKE_INSTALLED_VERSION: '9.9.10.0' }));
     expect(again.code).toBe(0);
     expect(JSON.parse(again.stdout.trim())).toMatchObject({ ok: true, version: '9.9.9.1', via: 'raw' });
@@ -251,11 +251,11 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
   test('a directory where the binary belongs is refused, and nothing is moved into it', async () => {
     mode = { archive: false, raw: true, attest: 'ok' };
     const home = mkdtempSync(join(root, 'home-'));
-    mkdirSync(join(home, 'bin', 'gbrain'), { recursive: true });
+    mkdirSync(join(home, 'bin', 'tenxbrain'), { recursive: true });
     const r = await sh(['bash', SCRIPT, '--prefix', join(home, 'bin'), '--json', '--no-init'], envFor(home));
     expect(r.code).toBe(24);
     expect(JSON.parse(r.stdout.trim())).toMatchObject({ ok: false, code: 'prefix_not_writable' });
-    expect(existsSync(join(home, 'bin', 'gbrain', 'gbrain'))).toBe(false);
+    expect(existsSync(join(home, 'bin', 'tenxbrain', 'tenxbrain'))).toBe(false);
   });
 
   test('an attestation with other key order, whitespace and extra subjects still verifies', async () => {
@@ -280,14 +280,14 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
     const ok = await run(['--json', '--unattended', '--setup', 'codex']);
     expect(ok.code).toBe(0);
     expect(ok.doc).toMatchObject({ ok: true, setup: 'codex', setup_result: { status: 'ok' } });
-    expect(ok.log()).toContain(`run setup codex --gbrain-bin ${ok.bin} --history none --json`);
+    expect(ok.log()).toContain(`run setup codex --tenxbrain-bin ${ok.bin} --history none --json`);
     expect(ok.log()).not.toContain('run init');
     expect(ok.doc).toMatchObject({ brain: 'setup' });
     expect(ok.log()).toContain('stdin closed');
     const bad = await run(['--json', '--unattended', '--setup', 'codex'], { env: { FAKE_SETUP_EXIT: '1' } });
     expect(bad.code).toBe(26);
     expect(bad.doc).toMatchObject({ code: 'setup_failed', child_exit: 1 });
-    expect(bad.doc.fix).toContain(`setup codex --gbrain-bin ${bad.bin}`);
+    expect(bad.doc.fix).toContain(`setup codex --tenxbrain-bin ${bad.bin}`);
     expect(bad.doc.fix).not.toContain('claude-code');
     expect(bad.doc.child).toEqual({ status: 'ok', receipt: 'r-123' });
   });
@@ -303,7 +303,7 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
     for (const line of setups) expect(line).not.toContain('--no-providers');
   });
 
-  test('gbrain registry exits (10 pending, 3 needs the user, 13 verify pending) pass through with the child document', async () => {
+  test('tenxbrain registry exits (10 pending, 3 needs the user, 13 verify pending) pass through with the child document', async () => {
     mode = { archive: false, raw: true, attest: 'ok' };
     const pending = await run(['--json', '--unattended', '--setup', 'claude-code', '--import-history'], { env: { FAKE_SETUP_EXIT: '10' } });
     expect(pending.code).toBe(10);
@@ -319,7 +319,7 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
 
   // Value: protects=a plain install shows init's first-run notices (telemetry question, search-mode matrix) to the caller;
   // fails_when=init runs with --json in plain mode and its output is captured and discarded; why_new=other tests run
-  // --json only; seam=none; no_claim=real init notice text (fake gbrain binary)
+  // --json only; seam=none; no_claim=real init notice text (fake tenxbrain binary)
   test('a plain install passes init through to the terminal, notices included', async () => {
     mode = { archive: false, raw: true, attest: 'ok' };
     const r = await run([]);
@@ -335,17 +335,17 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
     const again = await sh(['bash', SCRIPT, '--prefix', join(first.home, 'bin'), '--json'], envFor(first.home));
     expect(again.code).toBe(0);
     expect(JSON.parse(again.stdout)).toMatchObject({ via: 'existing', brain: 'kept' });
-    writeFileSync(first.bin, `${FAKE_GBRAIN}# changed\n`);
+    writeFileSync(first.bin, `${FAKE_TENX}# changed\n`);
     const changed = await sh(['bash', SCRIPT, '--prefix', join(first.home, 'bin'), '--json'], envFor(first.home));
     expect(JSON.parse(changed.stdout)).toMatchObject({ via: 'raw', brain: 'kept' });
-    expect(readFileSync(first.bin, 'utf8')).toBe(FAKE_GBRAIN);
+    expect(readFileSync(first.bin, 'utf8')).toBe(FAKE_TENX);
   });
 
   test('a settings-only config.json is not a brain, so one is created', async () => {
     mode = { archive: false, raw: true, attest: 'ok' };
     const home = mkdtempSync(join(root, 'home-'));
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain', 'config.json'), '{"skills":{"resolver":{}}}');
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), '{"skills":{"resolver":{}}}');
     writeFileSync(join(home, 'fake.log'), '');
     const r = await sh(['bash', SCRIPT, '--prefix', join(home, 'bin'), '--json'], envFor(home));
     expect(r.code).toBe(0);
@@ -354,19 +354,19 @@ describe.skipIf(TARGET === null)('scripts/install.sh', () => {
 
   // Value: protects=a shell with DATABASE_URL set gets no init, so the installer never points a brain at that database;
   // fails_when=the DATABASE_URL guard is removed or reordered after init; why_new=no install-script test sets a database
-  // URL; seam=none; no_claim=real gbrain init behaviour (fake gbrain binary)
+  // URL; seam=none; no_claim=real tenxbrain init behaviour (fake tenxbrain binary)
   test('a database URL in the shell skips brain creation and never runs init', async () => {
     mode = { archive: false, raw: true, attest: 'ok' };
     const r = await run(['--json'], { env: { DATABASE_URL: 'postgres://example.invalid/db' } });
     expect(r.code).toBe(0);
     expect(r.doc).toMatchObject({ ok: true, brain: 'skipped' });
     expect(r.log()).not.toContain('run init');
-    expect(existsSync(join(r.home, '.gbrain'))).toBe(false);
+    expect(existsSync(join(r.home, '.tenxbrain'))).toBe(false);
     const withSetup = await run(['--json', '--unattended', '--setup', 'codex'], { env: { DATABASE_URL: 'postgres://example.invalid/db' } });
     expect(withSetup.code).toBe(0);
     expect(withSetup.doc).toMatchObject({ ok: true, brain: 'skipped', setup_result: null });
     expect(withSetup.log()).not.toContain('run setup');
-    expect(withSetup.stderr).toContain(`setup codex --gbrain-bin ${withSetup.bin}`);
+    expect(withSetup.stderr).toContain(`setup codex --tenxbrain-bin ${withSetup.bin}`);
   });
 
   test('usage errors and --uninstall', async () => {

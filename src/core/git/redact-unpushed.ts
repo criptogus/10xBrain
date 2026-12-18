@@ -3,19 +3,19 @@
  * `redact`; `refuse` keeps the old refusal). docs/guides/secret-store.md#publishing and
  * docs/guides/shared-checkout-git.md#publish_secret_redacted describe it for users.
  *
- * The range scan (range-secret-scan.ts) runs as it always has, but with the remote's `.gbrain-scan-allow` (read from
+ * The range scan (range-secret-scan.ts) runs as it always has, but with the remote's `.tenxbrain-scan-allow` (read from
  * the base tree, so an agent cannot allowlist its own way past it). Its findings feed this route, which runs under the
  * publish lock and then the commit lock (the order every publisher takes them), after checking HEAD:
  *
  *  1. every value is kept in the secret store (or, when the store cannot be written, its encrypted local spool, D9) and
  *     replaced by the store marker `<REDACTED:rule:ss_id>`; a value the owner restored (status `allowed`) stays;
- *  2. the old HEAD is kept under `refs/gbrain/backup/redact-<utc>` (maintenance deletes these after 7 days);
+ *  2. the old HEAD is kept under `refs/tenxbrain/backup/redact-<utc>` (maintenance deletes these after 7 days);
  *  3. the commits no `refs/remotes/*` ref reaches are rebuilt with plumbing: one `cat-file --batch` per round of
  *     reads, ids computed in-process, one `hash-object -w --no-filters --stdin-paths` per object type. Each changed
  *     blob is re-scanned whole and its bytes spliced; trees are rebuilt only along the paths that change (modes,
  *     symlinks and gitlinks unchanged); commit objects keep every header byte for byte except a signature, which a
  *     rebuilt commit cannot keep (`publish_secret_unsigned`), and a message holding a finding is redacted too;
- *  4. text the scan cannot vouch for (over the scan cap, not valid UTF-8) and changes to `.gbrain-scan-allow` or a
+ *  4. text the scan cannot vouch for (over the scan cap, not valid UTF-8) and changes to `.tenxbrain-scan-allow` or a
  *     `.gitattributes` are held back (D10): the rebuilt range keeps the remote's version of those paths, and one local
  *     commit on top (ledger `held`) keeps this checkout's version, so the working tree and sync see no change. The
  *     publish pushes the commit below it; a later run drops that commit and makes one new held commit;
@@ -25,7 +25,7 @@
  *  6. the new index is built under `index.lock`, the branch moves with `update-ref` expecting the old HEAD, then the
  *     index is renamed in (and discarded on failure); a working-tree file is rewritten only where its bytes are the old
  *     blob's, and a file with local edits is redacted value by value;
- *  7. the old-to-new commit map is appended to `<git common dir>/gbrain/redactions.jsonl`, which redact-finish.ts
+ *  7. the old-to-new commit map is appended to `<git common dir>/tenxbrain/redactions.jsonl`, which redact-finish.ts
  *     applies to the database (`sources.last_commit`, the pages those files hold) once a database is at hand.
  *
  * It never rewrites a commit a remote-tracking ref reaches, never force-pushes and never moves a ref other than the
@@ -54,11 +54,11 @@ import { MESSAGE_PATH, rangeSecretRefusal, scanRange, type RangeScan } from './r
 
 export const ON_PUSH_KEY = 'secrets.on_push';
 export type OnPush = 'redact' | 'refuse';
-/** The environment twin of `secrets.on_push` (like GBRAIN_ALLOW_UNVERIFIED_REMOTE for push.allow_unverified_remote). It can only tighten: `refuse` is its one value. */
-export const ON_PUSH_ENV = 'GBRAIN_SECRETS_ON_PUSH';
+/** The environment twin of `secrets.on_push` (like TENX_ALLOW_UNVERIFIED_REMOTE for push.allow_unverified_remote). It can only tighten: `refuse` is its one value. */
+export const ON_PUSH_ENV = 'TENX_SECRETS_ON_PUSH';
 let ignoredEnvNoticed = false;
 /**
- * `secrets.on_push` from the file plane (engine-free publishers read it), or GBRAIN_SECRETS_ON_PUSH=refuse: `refuse`
+ * `secrets.on_push` from the file plane (engine-free publishers read it), or TENX_SECRETS_ON_PUSH=refuse: `refuse`
  * keeps the old refusal; anything else redacts. Any other value of the variable changes nothing (it never turns
  * redaction on where config says refuse) and prints one notice on stderr per process.
  */
@@ -67,14 +67,14 @@ export function onPushMode(): OnPush {
   if (env === 'refuse') return 'refuse';
   if (env !== undefined && !ignoredEnvNoticed) {
     ignoredEnvNoticed = true;
-    process.stderr.write(`[gbrain notice] ${ON_PUSH_ENV}=${JSON.stringify(env.slice(0, 40))} is ignored: its only value is refuse; secrets.on_push in the config decides.\n`);
+    process.stderr.write(`[tenxbrain notice] ${ON_PUSH_ENV}=${JSON.stringify(env.slice(0, 40))} is ignored: its only value is refuse; secrets.on_push in the config decides.\n`);
   }
   return loadConfigFileOnly()?.secrets?.on_push === 'refuse' ? 'refuse' : 'redact';
 }
 
-export const BACKUP_REF_PREFIX = 'refs/gbrain/backup/';
+export const BACKUP_REF_PREFIX = 'refs/tenxbrain/backup/';
 export const BACKUP_KEEP_DAYS = 7;
-export const HELD_TRAILER = 'Gbrain-Redact-Held';
+export const HELD_TRAILER = 'tenxbrain-Redact-Held';
 export const REDACTIONS_FILE = 'redactions.jsonl';
 export const DEFAULT_REBUILD_BUDGET_MS = 300_000;
 /** A value right after this is a presigned link's key id (`X-Amz-Credential=`, also `=3D` in quoted-printable mail and `%3D` URL-encoded). */
@@ -397,7 +397,7 @@ export interface RedactOptions {
   sealer?: Sealer;
   /** For a preview: whether the owner restored a value (store status allowed). */
   allowed?: (value: string) => boolean;
-  /** The preview hash the operator approved (gbrain git redact-unpushed --apply --expect). */
+  /** The preview hash the operator approved (tenxbrain git redact-unpushed --apply --expect). */
   expect?: string;
   budgetMs?: number;
   /** The caller's own wall-clock deadline (a publish's one bound across its scans, this redaction and its pushes); budgetMs then only names it. */
@@ -437,7 +437,7 @@ export function redactUnpushed(root: string, opts: RedactOptions): RedactPreview
           if (!p) return null;
           if (opts.expect && opts.expect !== p.hash) {
             throw opError('preview_changed', `The unpushed commits changed since the preview (hash ${p.hash}, expected ${opts.expect}); nothing was rewritten.`,
-              `Preview again: gbrain git redact-unpushed --source ${opts.sourceId ?? '<id>'}, then apply with the hash it prints.`);
+              `Preview again: tenxbrain git redact-unpushed --source ${opts.sourceId ?? '<id>'}, then apply with the hash it prints.`);
           }
           return rebuild(p, sealer, deadline);
         } finally { commitLock.release(); }
@@ -455,7 +455,7 @@ export function redactUnpushed(root: string, opts: RedactOptions): RedactPreview
   }
 }
 
-const lockWaitMs = () => { const s = Number(process.env.GBRAIN_PUBLISH_LOCK_WAIT_SECONDS ?? 60); return Number.isFinite(s) && s >= 0 ? s * 1000 : 60_000; };
+const lockWaitMs = () => { const s = Number(process.env.TENX_PUBLISH_LOCK_WAIT_SECONDS ?? 60); return Number.isFinite(s) && s >= 0 ? s * 1000 : 60_000; };
 function gitPath(root: string, name: string): string {
   const p = text(run(root, ['rev-parse', '--git-path', name], Date.now() + 10_000));
   return isAbsolute(p) ? p : resolve(root, p);
@@ -463,14 +463,14 @@ function gitPath(root: string, name: string): string {
 
 function raceError(root: string, sourceId?: string | null): OperationError {
   return opError('publish_secret_rebuild_race', `HEAD in ${root} moved ${MAX_ATTEMPTS} times while the unpushed commits were being redacted (a writer that does not take the commit lock), so nothing was rewritten or pushed.`,
-    'The next publish redacts and pushes them; nothing is lost. If it keeps happening, find the writer that commits without gbrain git commit-push.',
-    { retryable: true, fix: { argv: ['gbrain', 'git', 'redact-unpushed', ...(sourceId ? ['--source', sourceId] : ['--path', root])], consent: [], actor: 'agent', requires_exclusive: false,
+    'The next publish redacts and pushes them; nothing is lost. If it keeps happening, find the writer that commits without tenxbrain git commit-push.',
+    { retryable: true, fix: { argv: ['tenxbrain', 'git', 'redact-unpushed', ...(sourceId ? ['--source', sourceId] : ['--path', root])], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Read-only preview of the same redaction; the publish retries it on its own.', docs: `${DOCS}#publish_secret_rebuild_race` } });
 }
 function unboundedError(root: string, budget: number, noRemote: boolean, sourceId?: string | null): OperationError {
   return opError('publish_secret_rebuild_unbounded', `Redacting the unpushed commits in ${root} ran past its ${Math.round(budget / 1000)} s budget${noRemote ? ' (no remote-tracking ref bounds the history, so all of it is unpushed)' : ''}. Nothing was rewritten or pushed.`,
     'The publish retries in the background with a longer budget; nothing is lost locally. Run the preview to see how much it covers.',
-    { retryable: true, fix: { argv: ['gbrain', 'git', 'redact-unpushed', ...(sourceId ? ['--source', sourceId] : ['--path', root])], consent: [], actor: 'agent', requires_exclusive: false,
+    { retryable: true, fix: { argv: ['tenxbrain', 'git', 'redact-unpushed', ...(sourceId ? ['--source', sourceId] : ['--path', root])], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Read-only: lists the commits, values and held files the redaction covers.', docs: `${DOCS}#publish_secret_rebuild_unbounded` } });
 }
 
@@ -577,7 +577,7 @@ function rebuild(p: Plan, sealer: Sealer, deadline: number): RedactOutcome {
     const people = ['author ', 'committer '].map(field => headLines.find(line => line.startsWith(field))!).join('\n');
     const list = [...p.held].map(([path, reason]) => `  ${path} (${reason})`).join('\n');
     const body = Buffer.concat([Buffer.from(`tree ${heldTree}\nparent ${tip}\n`, 'utf8'), Buffer.from(`${people}\n`, 'latin1'),
-      Buffer.from(`\ngbrain: files held back from publish\n\nThese files stay on this machine; the published commits keep the remote's version:\n${list}\nSee ${DOCS}#publish_secret_held_back\n\n${HELD_TRAILER}: ${backupRef}\n`, 'utf8')]);
+      Buffer.from(`\ntenxbrain: files held back from publish\n\nThese files stay on this machine; the published commits keep the remote's version:\n${list}\nSee ${DOCS}#publish_secret_held_back\n\n${HELD_TRAILER}: ${backupRef}\n`, 'utf8')]);
     heldCommit = objectId('commit', body);
     written.commit.set(heldCommit, body);
     newHead = heldCommit;
@@ -592,7 +592,7 @@ function rebuild(p: Plan, sealer: Sealer, deadline: number): RedactOutcome {
     return { ...previewOf(p), redacted: true, old_head: p.head, new_head: p.head, push_target: p.head, backup_ref: '', held_commit: null, rebuilt: 0, values: 0, spooled: sealer.spooled(),
       side_refs: [], unsigned: [], map: {}, notices: [] };
   }
-  run(p.root, ['update-ref', '-m', 'gbrain redact-unpushed: backup of the commits before redaction', backupRef, p.head], deadline);
+  run(p.root, ['update-ref', '-m', 'tenxbrain redact-unpushed: backup of the commits before redaction', backupRef, p.head], deadline);
   writeObjects(p, written, deadline);
   const branchRef = p.branch;
   for (const c of p.commits) {
@@ -619,7 +619,7 @@ function rebuild(p: Plan, sealer: Sealer, deadline: number): RedactOutcome {
   const entry = { t: new Date().toISOString(), root: p.root, top: p.top, branch: branchRef, backup_ref: backupRef, old_head: p.head, new_head: newHead, push_target: tip,
     map: changedMap, paths: [...p.touched], held: [...p.held.keys()], spooled: sealer.spooled(), rules: preview.rules, finished: false };
   const loc = ledgerLocation(p.root);
-  if (loc) { mkdirSync(join(loc.common, 'gbrain'), { recursive: true }); appendFileSync(join(loc.common, 'gbrain', REDACTIONS_FILE), `${JSON.stringify(entry)}\n`); }
+  if (loc) { mkdirSync(join(loc.common, 'tenxbrain'), { recursive: true }); appendFileSync(join(loc.common, 'tenxbrain', REDACTIONS_FILE), `${JSON.stringify(entry)}\n`); }
   const occurrences: Array<{ id: string; commit: string; path: string; line: number | null }> = [];
   for (const b of p.blobs.values()) {
     let line = 1, at = 0;
@@ -639,7 +639,7 @@ function rebuild(p: Plan, sealer: Sealer, deadline: number): RedactOutcome {
 }
 
 function writeObjects(p: Plan, written: Record<'blob' | 'tree' | 'commit', Map<string, Buffer>>, deadline: number): void {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-redact-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-redact-'));
   try {
     for (const type of ['blob', 'tree', 'commit'] as const) {
       const objects = [...written[type]];
@@ -663,7 +663,7 @@ function moveBranch(p: Plan, newHead: string, blobMap: ReadonlyMap<string, strin
   const index = gitPath(p.root, 'index'), lock = `${index}.lock`;
   let fd: number;
   try { fd = openSync(lock, 'wx', 0o644); } catch { throw new Race(); }
-  const scratch = `${index}.gbrain-redact-${process.pid}`;
+  const scratch = `${index}.tenxbrain-redact-${process.pid}`;
   let moved = false;
   try {
     if (existsSync(index)) copyFileSync(index, scratch);
@@ -676,7 +676,7 @@ function moveBranch(p: Plan, newHead: string, blobMap: ReadonlyMap<string, strin
     }
     if (existsSync(scratch)) writeSync(fd, readFileSync(scratch));
     closeSync(fd);
-    const update = run(p.root, ['update-ref', '-m', 'gbrain redact-unpushed: secrets replaced by store markers before publish', p.branch, newHead, p.head], deadline, { allowFail: true });
+    const update = run(p.root, ['update-ref', '-m', 'tenxbrain redact-unpushed: secrets replaced by store markers before publish', p.branch, newHead, p.head], deadline, { allowFail: true });
     if (update.status !== 0) throw new Race();
     if (existsSync(scratch)) renameSync(lock, index); else unlinkSync(lock);
     moved = true;
@@ -701,7 +701,7 @@ function moveBranch(p: Plan, newHead: string, blobMap: ReadonlyMap<string, strin
       if (redacted !== local) next = Buffer.from(redacted, 'utf8');
     }
     if (!next) continue;
-    const tmp = `${file}.gbrain-redact-${process.pid}`;
+    const tmp = `${file}.tenxbrain-redact-${process.pid}`;
     writeFileSync(tmp, next, { mode });
     renameSync(tmp, file);
   }
@@ -712,7 +712,7 @@ function moveBranch(p: Plan, newHead: string, blobMap: ReadonlyMap<string, strin
 function sideRefsHolding(p: Plan, deadline: number): string[] {
   const carriers = [...new Set(p.scan.findings.map(f => f.commit))];
   if (!carriers.length) return [];
-  const refs = run(p.root, ['for-each-ref', '--format', '%(refname)', ...carriers.flatMap(sha => ['--contains', sha]), 'refs/heads', 'refs/tags', 'refs/stash', 'refs/gbrain/quarantine'], deadline, { allowFail: true })
+  const refs = run(p.root, ['for-each-ref', '--format', '%(refname)', ...carriers.flatMap(sha => ['--contains', sha]), 'refs/heads', 'refs/tags', 'refs/stash', 'refs/tenxbrain/quarantine'], deadline, { allowFail: true })
     .stdout.toString('utf8').split('\n').filter(ref => ref && ref !== p.branch);
   const worktrees = run(p.root, ['worktree', 'list', '--porcelain'], deadline, { allowFail: true }).stdout.toString('utf8').split('\n\n').flatMap(block => {
     const path = /^worktree (.+)$/m.exec(block)?.[1], head = /^HEAD ([0-9a-f]+)$/m.exec(block)?.[1], detached = /^detached$/m.test(block);
@@ -726,16 +726,16 @@ function redactionNotices(o: RedactOutcome): Notice[] {
   const notices: Notice[] = [];
   const readOnly = (argv: string[], why: string, docs: string): Action => ({ argv, consent: [], actor: 'agent', requires_exclusive: false, why, docs });
   if (o.values) notices.push({ code: 'publish_secret_redacted', kind: 'info', why: `${o.values} value(s) that look like secrets in ${o.paths.length} file(s)${o.messages.length ? ` and ${o.messages.length} commit message(s)` : ''} of ${o.rebuilt} unpushed commit(s) were replaced by secret store markers before the push (${Object.entries(o.rules).map(([rule, c]) => `${rule}: ${c.hits} hit(s) of ${c.values} value(s), ${c.signed_link} in a signed-link credential parameter (X-Amz-Credential=), ${c.bare} bare`).join('; ')}). The originals are in the secret store; ${o.backup_ref} keeps the old commits on this machine for ${BACKUP_KEEP_DAYS} days. A real credential still needs rotating by its owner.`,
-    fix: readOnly(['gbrain', 'secrets', 'list', '--json'], 'Lists the store entries and where their markers are, never a value.', `${DOCS}#publish_secret_redacted`) });
+    fix: readOnly(['tenxbrain', 'secrets', 'list', '--json'], 'Lists the store entries and where their markers are, never a value.', `${DOCS}#publish_secret_redacted`) });
   if (o.held.length) notices.push({ code: 'publish_secret_held_back', kind: 'degraded', why: `${o.held.length} file(s) were held back from the push and stay only on this machine: ${o.held.map(h => `${h.path} (${h.reason})`).join(', ')}. The pushed commits keep the remote's version of them; local commit ${o.held_commit?.slice(0, 12)} on top of the branch keeps yours.`,
     user_message: `Some files were not pushed because the secret scan cannot vouch for them (${o.held.map(h => h.path).slice(0, 3).join(', ')}). Review them and push them yourself if they are safe?`,
     fix: { ask_user: true, argv: ['git', '-C', o.root, 'show', '--stat', o.held_commit ?? 'HEAD'], consent: [], actor: 'user', requires_exclusive: false, why: 'Read-only: shows what the held commit keeps back.', docs: `${DOCS}#publish_secret_held_back` } });
-  if (o.side_refs.length) notices.push({ code: 'publish_secret_side_refs', kind: 'safety', why: `${o.side_refs.length} other local ref(s) still hold the old commits with the original values (gbrain never moves them): ${o.side_refs.slice(0, 10).join(', ')}. Pushing one of them by hand would publish the values.`,
+  if (o.side_refs.length) notices.push({ code: 'publish_secret_side_refs', kind: 'safety', why: `${o.side_refs.length} other local ref(s) still hold the old commits with the original values (tenxbrain never moves them): ${o.side_refs.slice(0, 10).join(', ')}. Pushing one of them by hand would publish the values.`,
     user_message: `Other local branches, tags or worktrees still hold the unredacted commits (${o.side_refs.slice(0, 3).join(', ')}). Delete or rebuild them?`,
     fix: { ask_user: true, argv: ['git', '-C', o.root, 'for-each-ref', '--contains', o.old_head], consent: [], actor: 'user', requires_exclusive: false, why: 'Read-only: lists the refs that still reach the old commits.', docs: `${DOCS}#publish_secret_side_refs` } });
   if (o.unsigned.length) notices.push({ code: 'publish_secret_unsigned', kind: 'info', why: `${o.unsigned.length} signed commit(s) were rebuilt without their signature (a rebuilt commit cannot keep one): ${o.unsigned.map(sha => sha.slice(0, 12)).join(', ')}.`,
     fix: readOnly(['git', '-C', o.root, 'log', '--show-signature', '-n', String(Math.min(o.commits, 20))], 'Read-only: shows which published commits are signed.', `${DOCS}#publish_secret_unsigned`) });
-  if (o.spooled) notices.push({ code: 'secret_store_spooled', kind: 'info', why: `${o.spooled} original(s) were sealed in this machine's encrypted spool (a publish runs without the database, so it always seals there first). They move into the secret store at the next push a brain owner makes (a page write's Git effect) or at the next maintenance pass (bookkeeping_gc); gbrain git redact-unpushed --apply moves them right away. gbrain git commit-push does not move them itself, so on a host where no owner push and no maintenance run, they stay in the spool; gbrain secrets reveal reads them there meanwhile.`,
-    fix: readOnly(['gbrain', 'secrets', 'list', '--json'], 'Read-only: the store entries and how many originals still wait in the spool (spooled).', 'docs/guides/secret-store.md#secret_store_spooled') });
+  if (o.spooled) notices.push({ code: 'secret_store_spooled', kind: 'info', why: `${o.spooled} original(s) were sealed in this machine's encrypted spool (a publish runs without the database, so it always seals there first). They move into the secret store at the next push a brain owner makes (a page write's Git effect) or at the next maintenance pass (bookkeeping_gc); tenxbrain git redact-unpushed --apply moves them right away. tenxbrain git commit-push does not move them itself, so on a host where no owner push and no maintenance run, they stay in the spool; tenxbrain secrets reveal reads them there meanwhile.`,
+    fix: readOnly(['tenxbrain', 'secrets', 'list', '--json'], 'Read-only: the store entries and how many originals still wait in the spool (spooled).', 'docs/guides/secret-store.md#secret_store_spooled') });
   return notices;
 }

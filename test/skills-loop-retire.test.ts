@@ -10,7 +10,7 @@
  *    version id still activates; diff names the execute bits of added files.
  * 2. Fails when: retire loses a file, removes a skill it could not keep, or
  *    an idle offer appears without enough history.
- * 3. Every run uses a scratch GBRAIN_HOME with no brain (repo-less, keyless)
+ * 3. Every run uses a scratch TENX_HOME with no brain (repo-less, keyless)
  *    and a scratch HOME so no real harness folder is read.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -32,10 +32,10 @@ const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'skretire-')); dirs.pus
 
 function sandbox() {
   const root = tmp();
-  const env = { ...process.env, GBRAIN_HOME: join(root, 'gh'), HOME: join(root, 'home'), CLAUDE_CONFIG_DIR: join(root, 'home', '.claude'), CLAUDECODE: '', CLAUDE_CODE_ENTRYPOINT: '', CODEX_HOME: '', CODEX_SANDBOX: '', CODEX_CI: '' };
-  mkdirSync(env.GBRAIN_HOME, { recursive: true });
+  const env = { ...process.env, TENX_HOME: join(root, 'gh'), HOME: join(root, 'home'), CLAUDE_CONFIG_DIR: join(root, 'home', '.claude'), CLAUDECODE: '', CLAUDE_CODE_ENTRYPOINT: '', CODEX_HOME: '', CODEX_SANDBOX: '', CODEX_CI: '' };
+  mkdirSync(env.TENX_HOME, { recursive: true });
   mkdirSync(join(env.HOME, '.claude', 'skills'), { recursive: true });
-  return { root, env, userSkills: join(env.HOME, '.claude', 'skills'), home: join(env.GBRAIN_HOME, '.gbrain') };
+  return { root, env, userSkills: join(env.HOME, '.claude', 'skills'), home: join(env.TENX_HOME, '.tenxbrain') };
 }
 function cli(env: NodeJS.ProcessEnv, args: string[], cwd = ROOT) {
   const r = Bun.spawnSync([process.execPath, join(ROOT, 'src/cli.ts'), ...args], { cwd, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
@@ -45,10 +45,10 @@ const j = (r: { out: string; err: string }) => JSON.parse(r.out || r.err);
 function skill(dir: string, name: string, body = 'Make the list.') {
   mkdirSync(join(dir, name), { recursive: true });
   writeFileSync(join(dir, name, 'SKILL.md'), ['---', 'name: ' + name, 'description: "Make a packing list for a trip"', 'triggers:', '  - "packing list"', '---', '', '# ' + name, '', body, ''].join('\n'));
-  writeFileSync(join(dir, name, '.gbrain-examples.json'), JSON.stringify({ examples: ['what should I pack for the beach', 'bring list for a ski week', 'pack for a work trip'] }));
+  writeFileSync(join(dir, name, '.tenxbrain-examples.json'), JSON.stringify({ examples: ['what should I pack for the beach', 'bring list for a ski week', 'pack for a work trip'] }));
   return join(dir, name);
 }
-/** A live skill with a script, activated through gbrain so it has a kept version. */
+/** A live skill with a script, activated through tenxbrain so it has a kept version. */
 function liveWithScript(root: string, env: NodeJS.ProcessEnv, skillsDir: string, mode = 0o755) {
   const draft = skill(join(root, 'drafts'), 'pack-list');
   mkdirSync(join(draft, 'scripts'));
@@ -85,7 +85,7 @@ describe('retire', () => {
     expect(existsSync(live)).toBe(false);
     expect(readdirSync(join(root, 'real-skills'))).toEqual([]);
     const saves = readSaves({ env }).saves;
-    expect(saves.at(-1)).toMatchObject({ event: 'deleted', saver: 'gbrain-retire', skill: 'pack-list', skill_md_sha256: null });
+    expect(saves.at(-1)).toMatchObject({ event: 'deleted', saver: 'tenxbrain-retire', skill: 'pack-list', skill_md_sha256: null });
     const versions = j(cli(env, ['skills', 'versions', 'pack-list', '--skills-dir', linked, '--json'], root));
     expect(versions.live_version).toBeNull();
     expect(versions.versions[0]).toMatchObject({ event: 'retired', version: doc.retired, live: false });
@@ -172,7 +172,7 @@ describe('candidates', () => {
     old(skill(userSkills, 'pack-list'), 90);
     expect(retireKind(listCandidates(userSkills, env))).toMatchObject({ status: 'unavailable', reason: 'harness_unknown' });
     surfacedSince(home, 60, {}, 0, 'codex');
-    expect(retireKind(listCandidates(userSkills, env, new Date(), 'claude-code'))).toMatchObject({ status: 'unavailable', reason: 'skill_loading_off', fix: { argv: ['gbrain', 'setup', 'claude-code', '--skill-loading', 'resolve'] } });
+    expect(retireKind(listCandidates(userSkills, env, new Date(), 'claude-code'))).toMatchObject({ status: 'unavailable', reason: 'skill_loading_off', fix: { argv: ['tenxbrain', 'setup', 'claude-code', '--skill-loading', 'resolve'] } });
     laneOn(home, {}, [userSkills]);
     const r = listCandidates(userSkills, env, new Date(), 'claude-code');
     expect(r.status).toBe('unavailable');
@@ -207,7 +207,7 @@ describe('candidates', () => {
     expect(r.kinds.filter((k: { status: string }) => k.status === 'not_checked').map((k: { kind: string }) => k.kind)).toEqual(['repeat_task', 'repasted_context', 'correction', 'cue', 'evolve']);
     expect(r.candidates.map((c: { kind: string; skill: string }) => [c.kind, c.skill])).toEqual([['retire', 'pack-list']]);
     const c = r.candidates[0];
-    expect(c.command).toEqual(['gbrain', 'skills', 'retire', 'pack-list', '--skills-dir', userSkills, '--harness', 'claude-code']);
+    expect(c.command).toEqual(['tenxbrain', 'skills', 'retire', 'pack-list', '--skills-dir', userSkills, '--harness', 'claude-code']);
     expect(c.id).toMatch(/^[0-9a-f]{16}$/);
     expect(cli(env, ['skills', 'candidates', '--dismiss', c.id, '--skills-dir', userSkills, '--json'], root).code).toBe(0);
     const after = j(cli(env, ['skills', 'candidates', '--skills-dir', userSkills, '--harness', 'claude-code', '--json'], root));
@@ -300,7 +300,7 @@ describe('review follow-ups', () => {
     const rows = readFileSync(ringIndex(env, 'pack-list'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
     for (const r of rows) r.inventory_sha256 = inventoryHash(r.files);
     writeFileSync(ringIndex(env, 'pack-list'), rows.map(r => JSON.stringify(r) + '\n').join(''));
-    writeFileSync(join(ev.draft, '.gbrain-evolve-base'), rows.at(-1).inventory_sha256 + '\n');
+    writeFileSync(join(ev.draft, '.tenxbrain-evolve-base'), rows.at(-1).inventory_sha256 + '\n');
     expect(rows.at(-1).inventory_sha256).not.toBe(ev.base_version);
     writeFileSync(join(ev.draft, 'SKILL.md'), readFileSync(join(ev.draft, 'SKILL.md'), 'utf8').replace('Make the list.', 'Make a better list.'));
     const r = cli(env, ['skills', 'activate', 'pack-list', '--skills-dir', userSkills, '--json'], root);

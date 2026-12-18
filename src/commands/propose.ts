@@ -1,6 +1,6 @@
 /**
- * `gbrain propose [--days N] [--json] [--examples] [--hourly-usd N | --no-usd]`, `gbrain propose accept|decline
- * <rank|signal> [--expect <signal>[@<list id>]]` and `gbrain propose status`: onboarding job proposals (core in
+ * `tenxbrain propose [--days N] [--json] [--examples] [--hourly-usd N | --no-usd]`, `tenxbrain propose accept|decline
+ * <rank|signal> [--expect <signal>[@<list id>]]` and `tenxbrain propose status`: onboarding job proposals (core in
  * src/core/onboard/propose.ts, answers and status in propose-accept.ts). Lists up to five jobs an agent could take on,
  * found in data already in the brain with no model call and ranked by estimated minutes saved in the next 7 days, each
  * with its arithmetic. Accept stores the estimate the owner saw and prints a read-only first unit of work; status shows
@@ -13,23 +13,23 @@ import type { FirstUnitBrief, ProposeStatus } from '../core/onboard/propose-acce
 import { describeEstimate } from '../core/onboard/propose-estimate.ts';
 
 export const PROPOSE_HELP = 'Usage:\n'
-  + '  gbrain propose [--days N] [--json] [--examples] [--hourly-usd N | --no-usd]\n'
+  + '  tenxbrain propose [--days N] [--json] [--examples] [--hourly-usd N | --no-usd]\n'
   + '                                   Up to 5 jobs your agent could take on, ranked by estimated minutes saved\n'
-  + '  gbrain propose accept <rank|signal> [--expect <signal>[@<list id>]] [--json]\n'
+  + '  tenxbrain propose accept <rank|signal> [--expect <signal>[@<list id>]] [--json]\n'
   + '                                   Take a job: keeps the estimate you saw and prints a first unit of work to review\n'
-  + '  gbrain propose decline <rank|signal> [--expect <signal>[@<list id>]] [--json]\n'
+  + '  tenxbrain propose decline <rank|signal> [--expect <signal>[@<list id>]] [--json]\n'
   + '                                   Say no to a job (it is not offered again)\n'
-  + '  gbrain propose status [--json]   Each accepted job: its estimate, measured progress, and actions agents logged\n\n'
+  + '  tenxbrain propose status [--json]   Each accepted job: its estimate, measured progress, and actions agents logged\n\n'
   + 'Signals: waiting_on_you, owe_reply, meeting_prep, repeat_question, bulk_senders, repeat_task, repasted_context.\n'
   + '--days looks back N days (1-90, default 7). Estimates are stated assumptions shown with their arithmetic, never\n'
-  + 'totalled; dollars appear only with your own rate (--hourly-usd, or gbrain config set value.hourly_usd <rate>).\n'
+  + 'totalled; dollars appear only with your own rate (--hourly-usd, or tenxbrain config set value.hourly_usd <rate>).\n'
   + '--examples adds page titles on this terminal only. No model or provider is called.\n'
   + 'MCP: propose_jobs, propose_decide (the owner only).\n'
   + 'Guide: docs/guides/job-proposals.md';
 
 const fillIn = (command: string) => /<[a-z]/.test(command) ? ' (replace each <...> first)' : '';
 
-/** The human listing shared by gbrain propose and gbrain onboard --propose. */
+/** The human listing shared by tenxbrain propose and tenxbrain onboard --propose. */
 export function renderProposeResult(r: ProposeResult, listId?: string | null): string[] {
   const out: string[] = [`Jobs your agent could take on (last ${r.days} days, ranked by estimated minutes saved in the next 7 days):`];
   for (const j of r.jobs) {
@@ -40,21 +40,21 @@ export function renderProposeResult(r: ProposeResult, listId?: string | null): s
     const d = j.handled_by.kind === 'skill' ? j.handled_by.declared : undefined;
     if (d?.est_minutes_per_unit !== undefined) out.push(`   The skill's own figure: about ${d.est_minutes_per_unit} minutes each, estimated (not used to rank)`);
     out.push(j.handled_by.kind === 'skill' ? `   Do it with: skill ${j.handled_by.id} (${j.handled_by.catalog})${d?.job ? `, which says it can ${JSON.stringify(d.job)}` : ''}; or${fillIn(j.fallback_command)}: ${j.fallback_command}` : `   Do it with${fillIn(j.fallback_command)}: ${j.fallback_command}`);
-    out.push(listId ? `   Take it: gbrain propose accept ${j.rank} --expect ${j.signal}@${listId}` : `   Take it: gbrain propose accept ${j.signal}`);
+    out.push(listId ? `   Take it: tenxbrain propose accept ${j.rank} --expect ${j.signal}@${listId}` : `   Take it: tenxbrain propose accept ${j.signal}`);
   }
-  if (r.more.length) out.push(`Also found: ${r.more.map(m => `${m.rank}. ${m.signal} (${m.count})`).join(', ')}. Take one with gbrain propose accept <signal>.`);
+  if (r.more.length) out.push(`Also found: ${r.more.map(m => `${m.rank}. ${m.signal} (${m.count})`).join(', ')}. Take one with tenxbrain propose accept <signal>.`);
   if (r.quiet.length) out.push(`Nothing found for: ${r.quiet.join(', ')}.`);
   if (r.quiet_capped.length) out.push(`The read for ${r.quiet_capped.join(', ')} stopped at its size limit, so it may have missed some.`);
   if (r.off.length) out.push(`Turned off (propose.signals.off): ${r.off.join(', ')}.`);
   out.push('Estimates are assumptions, not measurements, and jobs overlap, so there is no total. Change one with');
-  out.push('gbrain config set propose.minutes_per_unit.<signal> <minutes>; see dollars with gbrain config set value.hourly_usd <rate>.');
+  out.push('tenxbrain config set propose.minutes_per_unit.<signal> <minutes>; see dollars with tenxbrain config set value.hourly_usd <rate>.');
   return out;
 }
 
 /** One-line notices for stderr: estimate settings out of range, and jobs installed skills declared for unknown signals. */
 export function proposeNotices(r: ProposeResult): string[] {
-  const out = r.settings_ignored.map(ig => `[gbrain notice propose_config_ignored] ${ig.key} holds ${JSON.stringify(ig.value)}, which is out of range, so the default stood. Fix: gbrain config set ${ig.key} <value> (or unset it).`);
-  if (r.skill_jobs_ignored.length) out.push(`[gbrain notice propose_skill_jobs_ignored] Ignored ${r.skill_jobs_ignored.length} gbrain_jobs ${r.skill_jobs_ignored.length === 1 ? 'entry' : 'entries'} naming a signal this gbrain does not know: ${r.skill_jobs_ignored.map(i => `${i.skill} (${i.signal})`).join(', ')}. Check: gbrain skills check <skill folder>.`);
+  const out = r.settings_ignored.map(ig => `[tenxbrain notice propose_config_ignored] ${ig.key} holds ${JSON.stringify(ig.value)}, which is out of range, so the default stood. Fix: tenxbrain config set ${ig.key} <value> (or unset it).`);
+  if (r.skill_jobs_ignored.length) out.push(`[tenxbrain notice propose_skill_jobs_ignored] Ignored ${r.skill_jobs_ignored.length} tenxbrain_jobs ${r.skill_jobs_ignored.length === 1 ? 'entry' : 'entries'} naming a signal this tenxbrain does not know: ${r.skill_jobs_ignored.map(i => `${i.skill} (${i.signal})`).join(', ')}. Check: tenxbrain skills check <skill folder>.`);
   return out;
 }
 
@@ -69,7 +69,7 @@ export function renderBrief(b: FirstUnitBrief): string[] {
 }
 
 export function renderProposeStatus(s: ProposeStatus): string[] {
-  if (!s.jobs.length) return ['No accepted jobs yet. Run gbrain propose, then gbrain propose accept <rank> --expect <signal>.'];
+  if (!s.jobs.length) return ['No accepted jobs yet. Run tenxbrain propose, then tenxbrain propose accept <rank> --expect <signal>.'];
   const out: string[] = [];
   for (const j of s.jobs) {
     out.push(`${j.signal}, accepted ${j.accepted_at.slice(0, 10)}`);
@@ -95,7 +95,7 @@ export async function runPropose(engine: BrainEngine, args: string[]): Promise<v
   const { ProposeOfferChanged, answerProposal, proposeStatus, recordProposeList, resolveProposeTarget } = await import('../core/onboard/propose-accept.ts');
   for (const name of ['--days', '--hourly-usd', '--expect']) {
     const v = flagValue(args, name);
-    if (args.includes(name) && (v === undefined || v.startsWith('--'))) exitCliError(usageError(`${name} needs a value.`, name === '--expect' ? 'For example gbrain propose accept 1 --expect owe_reply.' : `For example gbrain propose ${name} ${name === '--days' ? '14' : '150'}.`), 'propose', { json });
+    if (args.includes(name) && (v === undefined || v.startsWith('--'))) exitCliError(usageError(`${name} needs a value.`, name === '--expect' ? 'For example tenxbrain propose accept 1 --expect owe_reply.' : `For example tenxbrain propose ${name} ${name === '--days' ? '14' : '150'}.`), 'propose', { json });
   }
   const sub = args[0] && !args[0].startsWith('--') ? args[0] : null;
   if (sub === 'status') {
@@ -111,28 +111,28 @@ export async function runPropose(engine: BrainEngine, args: string[]): Promise<v
     }
     const r = await answerProposal(engine, { signal: t.signal, decision: sub === 'accept' ? 'accepted' : 'declined', by: 'cli', rank: t.rank, days: t.days, estimate: t.estimate, items: t.items, count: t.count }).catch(e => {
       if (!(e instanceof ProposeOfferChanged)) throw e;
-      return exitCliError(opError('propose_list_changed', e.message, e.why === 'off' ? `Choose another job, or take ${t.signal} out of propose.signals.off and run gbrain propose --days ${t.days} again.` : `Run gbrain propose --days ${t.days} and choose again.`), 'propose', { json });
+      return exitCliError(opError('propose_list_changed', e.message, e.why === 'off' ? `Choose another job, or take ${t.signal} out of propose.signals.off and run tenxbrain propose --days ${t.days} again.` : `Run tenxbrain propose --days ${t.days} and choose again.`), 'propose', { json });
     });
-    if (!r.verified) exitCliError(opError('propose_answer_unverified', `${t.signal}: the answer did not show up in the stored state, so it is not confirmed (effects unknown).`, 'Run gbrain propose --json to read what is stored, then answer again.'), 'propose', { json });
+    if (!r.verified) exitCliError(opError('propose_answer_unverified', `${t.signal}: the answer did not show up in the stored state, so it is not confirmed (effects unknown).`, 'Run tenxbrain propose --json to read what is stored, then answer again.'), 'propose', { json });
     if (json) { console.log(JSON.stringify(r, null, 2)); return; }
     console.log(`${t.signal}${t.rank ? ` (rank ${t.rank})` : ''}: ${r.decision}${r.already ? ', as before' : ''} (verified in the stored state).`);
     if (r.decision === 'accepted') {
       console.log(`Estimate kept: ${r.estimate ? describeEstimate(r.estimate) : 'none (this job was not in the list)'}.`);
       console.log(renderBrief(r.brief!).join('\n'));
-      console.log('Track it: gbrain propose status');
+      console.log('Track it: tenxbrain propose status');
     }
     return;
   }
-  if (sub) exitCliError(usageError(`unknown propose subcommand ${sub}.`, 'Run gbrain propose, gbrain propose status, or gbrain propose accept|decline <rank|signal>.'), 'propose', { json });
+  if (sub) exitCliError(usageError(`unknown propose subcommand ${sub}.`, 'Run tenxbrain propose, tenxbrain propose status, or tenxbrain propose accept|decline <rank|signal>.'), 'propose', { json });
   const rawDays = flagValue(args, '--days');
   const days = rawDays === undefined ? undefined : Number(rawDays);
-  if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= PROPOSE_MAX_DAYS)) exitCliError(usageError('--days needs a whole number of days from 1 to 90.', 'For example gbrain propose --days 14.'), 'propose', { json });
+  if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= PROPOSE_MAX_DAYS)) exitCliError(usageError('--days needs a whole number of days from 1 to 90.', 'For example tenxbrain propose --days 14.'), 'propose', { json });
   const { parseHourlyUsd, readEstimateSettings } = await import('../core/onboard/propose-estimate.ts');
   const rawRate = flagValue(args, '--hourly-usd');
   const noUsd = args.includes('--no-usd');
-  if (rawRate !== undefined && noUsd) exitCliError(usageError('--hourly-usd and --no-usd contradict each other.', 'Pass one, for example gbrain propose --hourly-usd 150.'), 'propose', { json });
+  if (rawRate !== undefined && noUsd) exitCliError(usageError('--hourly-usd and --no-usd contradict each other.', 'Pass one, for example tenxbrain propose --hourly-usd 150.'), 'propose', { json });
   const rate = rawRate === undefined ? null : parseHourlyUsd(rawRate);
-  if (rawRate !== undefined && rate === null) exitCliError(usageError('--hourly-usd needs a number of dollars above 0 and at most 10000.', 'For example gbrain propose --hourly-usd 150.'), 'propose', { json });
+  if (rawRate !== undefined && rate === null) exitCliError(usageError('--hourly-usd needs a number of dollars above 0 and at most 10000.', 'For example tenxbrain propose --hourly-usd 150.'), 'propose', { json });
   const settings = await readEstimateSettings(engine, PROPOSE_SIGNALS, { hourlyUsd: rate, noUsd });
   const ranking: Array<{ signal: ProposeSignal; sentence: string }> = [];
   const r = await proposeJobs(engine, { days: clampDays(days), settings, examples: args.includes('--examples'), ranking });
@@ -140,6 +140,6 @@ export async function runPropose(engine: BrainEngine, args: string[]): Promise<v
   const listId = await recordProposeList(engine, r);
   for (const line of proposeNotices(r)) console.error(line);
   if (json) { console.log(JSON.stringify({ ...r, list_id: listId }, null, 2)); return; }
-  if (!r.jobs.length) { console.log(`No jobs to propose from the last ${r.days} days of this brain. Connect more (gbrain google setup, gbrain transcripts archive) and run it again.`); return; }
+  if (!r.jobs.length) { console.log(`No jobs to propose from the last ${r.days} days of this brain. Connect more (tenxbrain google setup, tenxbrain transcripts archive) and run it again.`); return; }
   console.log(renderProposeResult(r, listId).join('\n'));
 }

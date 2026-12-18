@@ -2,7 +2,7 @@
  * BrainEngine.ownerOnlyMarkTriggers (GST-3032, migration v322): the BEFORE DELETE triggers that mark, before an owner-only
  * origin row goes, every row derived from it (owner_only_marks). CREATE TRIGGER needs the table's owner, so a trigger on
  * a table another role owns is left and reported, never skipped silently. While one is missing on a brain that holds an
- * owner-only source or a mark, the unguarded mark reads owner-only lineage closed (v322's gbrain_owner_only_lineage).
+ * owner-only source or a mark, the unguarded mark reads owner-only lineage closed (v322's tenxbrain_owner_only_lineage).
  */
 import type { OwnerOnlyTriggerState, OwnerOnlyTriggerTable } from '../access/owner-only-marks.ts';
 import type { SqlExecutor } from './executor.ts';
@@ -11,29 +11,29 @@ import { sqlFragment } from './fragment.ts';
 /** Each guarded table: its trigger, the function it must run, and the one statement that (re)creates it atomically. */
 const TRIGGERS = {
   sources: {
-    trigger: 'gbrain_owner_only_source_changed_trg',
-    fn: 'gbrain_owner_only_source_changed',
-    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS gbrain_owner_only_source_changed_trg ON sources; CREATE TRIGGER gbrain_owner_only_source_changed_trg BEFORE INSERT OR UPDATE OF config OR DELETE ON sources FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_source_changed(); END $t$',
+    trigger: 'tenxbrain_owner_only_source_changed_trg',
+    fn: 'tenxbrain_owner_only_source_changed',
+    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS tenxbrain_owner_only_source_changed_trg ON sources; CREATE TRIGGER tenxbrain_owner_only_source_changed_trg BEFORE INSERT OR UPDATE OF config OR DELETE ON sources FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_source_changed(); END $t$',
   },
   pages: {
-    trigger: 'gbrain_owner_only_row_deleted_trg',
-    fn: 'gbrain_owner_only_row_deleted',
-    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS gbrain_owner_only_row_deleted_trg ON pages; CREATE TRIGGER gbrain_owner_only_row_deleted_trg BEFORE DELETE ON pages FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_row_deleted(); END $t$',
+    trigger: 'tenxbrain_owner_only_row_deleted_trg',
+    fn: 'tenxbrain_owner_only_row_deleted',
+    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS tenxbrain_owner_only_row_deleted_trg ON pages; CREATE TRIGGER tenxbrain_owner_only_row_deleted_trg BEFORE DELETE ON pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_row_deleted(); END $t$',
   },
   facts: {
-    trigger: 'gbrain_owner_only_row_deleted_trg',
-    fn: 'gbrain_owner_only_row_deleted',
-    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS gbrain_owner_only_row_deleted_trg ON facts; CREATE TRIGGER gbrain_owner_only_row_deleted_trg BEFORE DELETE ON facts FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_row_deleted(); END $t$',
+    trigger: 'tenxbrain_owner_only_row_deleted_trg',
+    fn: 'tenxbrain_owner_only_row_deleted',
+    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS tenxbrain_owner_only_row_deleted_trg ON facts; CREATE TRIGGER tenxbrain_owner_only_row_deleted_trg BEFORE DELETE ON facts FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_row_deleted(); END $t$',
   },
   takes: {
-    trigger: 'gbrain_owner_only_row_deleted_trg',
-    fn: 'gbrain_owner_only_row_deleted',
-    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS gbrain_owner_only_row_deleted_trg ON takes; CREATE TRIGGER gbrain_owner_only_row_deleted_trg BEFORE DELETE ON takes FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_row_deleted(); END $t$',
+    trigger: 'tenxbrain_owner_only_row_deleted_trg',
+    fn: 'tenxbrain_owner_only_row_deleted',
+    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS tenxbrain_owner_only_row_deleted_trg ON takes; CREATE TRIGGER tenxbrain_owner_only_row_deleted_trg BEFORE DELETE ON takes FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_row_deleted(); END $t$',
   },
   timeline_entries: {
-    trigger: 'gbrain_owner_only_row_deleted_trg',
-    fn: 'gbrain_owner_only_row_deleted',
-    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS gbrain_owner_only_row_deleted_trg ON timeline_entries; CREATE TRIGGER gbrain_owner_only_row_deleted_trg BEFORE DELETE ON timeline_entries FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_row_deleted(); END $t$',
+    trigger: 'tenxbrain_owner_only_row_deleted_trg',
+    fn: 'tenxbrain_owner_only_row_deleted',
+    create: 'DO $t$ BEGIN DROP TRIGGER IF EXISTS tenxbrain_owner_only_row_deleted_trg ON timeline_entries; CREATE TRIGGER tenxbrain_owner_only_row_deleted_trg BEFORE DELETE ON timeline_entries FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_row_deleted(); END $t$',
   },
 } as const;
 
@@ -70,7 +70,7 @@ const DENIED_LOGINS_SQL = `
  * FORCE) read it all.
  */
 const CLOSED_LOGINS_SQL = `
-  SELECT pg_catalog.quote_ident(r.rolname) AS login, pg_catalog.quote_ident('gbrain_lineage_read_' || r.rolname) AS policy,
+  SELECT pg_catalog.quote_ident(r.rolname) AS login, pg_catalog.quote_ident('tenxbrain_lineage_read_' || r.rolname) AS policy,
          pg_catalog.array_agg(c.relname::text ORDER BY c.relname) AS tables FROM pg_catalog.pg_roles r, pg_catalog.pg_class c
    WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relname IN ('sources', 'facts', 'derivation_inputs', 'links', 'pages', 'takes', 'timeline_entries')
      AND r.rolcanlogin AND NOT r.rolsuper AND NOT r.rolbypassrls AND pg_catalog.has_table_privilege(r.oid, 'public.sources', 'SELECT')
@@ -94,8 +94,8 @@ async function readState(exec: SqlExecutor): Promise<OwnerOnlyTriggerState> {
   const { rows: [state] } = await exec.query<{ role: string; closed: boolean; row_security: boolean; held: boolean; unflagged: boolean }>(
     `SELECT quote_ident(current_user) AS role, EXISTS (SELECT 1 FROM owner_only_marks m WHERE m.row_table = '*' AND m.row_id = 'unguarded') AS closed,
             EXISTS (SELECT 1 FROM owner_only_marks m WHERE m.row_table = '*' AND m.row_id = 'row_security') AS row_security,
-            gbrain_owner_only_held() AS held,
-            NOT gbrain_owner_only_held() AND EXISTS (SELECT 1 FROM owner_only_marks) AS unflagged`);
+            tenxbrain_owner_only_held() AS held,
+            NOT tenxbrain_owner_only_held() AND EXISTS (SELECT 1 FROM owner_only_marks) AS unflagged`);
   const logins = state!.held ? (await exec.query<{ login: string; read_policy: string; add_policy: string }>(DENIED_LOGINS_SQL)).rows
     .map(r => ({ login: r.login, readPolicy: r.read_policy, addPolicy: r.add_policy })) : [];
   const closedLogins = state!.held ? (await exec.query<{ login: string; policy: string; tables: string[] }>(CLOSED_LOGINS_SQL)).rows : [];
@@ -110,9 +110,9 @@ async function readState(exec: SqlExecutor): Promise<OwnerOnlyTriggerState> {
  */
 async function holdCopiedMarks(exec: SqlExecutor): Promise<void> {
   const { rows: [state] } = await exec.query<{ unflagged: boolean; owns: boolean }>(
-    `SELECT NOT gbrain_owner_only_held() AND EXISTS (SELECT 1 FROM owner_only_marks) AS unflagged,
+    `SELECT NOT tenxbrain_owner_only_held() AND EXISTS (SELECT 1 FROM owner_only_marks) AS unflagged,
             pg_has_role(current_user, (SELECT relowner FROM pg_class WHERE oid = 'public.owner_only_marks'::regclass), 'USAGE') AS owns`);
-  if (state!.unflagged && state!.owns) await exec.query('SELECT gbrain_owner_only_hold()');
+  if (state!.unflagged && state!.owns) await exec.query('SELECT tenxbrain_owner_only_hold()');
 }
 
 /**
@@ -125,8 +125,8 @@ export async function ownerOnlyMarkTriggers(exec: SqlExecutor, opts?: { ensure?:
   const before = await readState(exec);
   if (!opts?.ensure || before.missing.length === 0) return before;
   const closeIfPresent = async () => {
-    await exec.query(`SELECT gbrain_owner_only_hold() WHERE gbrain_owner_only_lineage()`);
-    await exec.query(`INSERT INTO owner_only_marks (row_table, row_id) SELECT '*', 'unguarded' WHERE gbrain_owner_only_lineage() ON CONFLICT DO NOTHING`);
+    await exec.query(`SELECT tenxbrain_owner_only_hold() WHERE tenxbrain_owner_only_lineage()`);
+    await exec.query(`INSERT INTO owner_only_marks (row_table, row_id) SELECT '*', 'unguarded' WHERE tenxbrain_owner_only_lineage() ON CONFLICT DO NOTHING`);
   };
   if (!opts.installing) await closeIfPresent();
   const owned = before.missing.filter(m => m.owned);

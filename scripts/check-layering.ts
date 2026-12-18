@@ -18,13 +18,13 @@
  * Every import form counts, type-only included: static import/export-from,
  * dynamic import() and require() with a literal relative specifier.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const ANCHOR = 'docs/ci-guards.md#layering-guard';
 
 interface Rule {

@@ -27,7 +27,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
 import type { AuthInfo } from '../../src/core/ops/contract.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { mintLegacyToken } from '../../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../../src/core/grants/legacy-token.ts';
@@ -44,7 +44,7 @@ async function memberToken(engine: BrainEngine, sourceId: string): Promise<AuthI
   const name = `bot-${sourceId}`;
   const minted = await mintLegacyToken(engine, { name, scopes: ['read', 'write'], takesHolders: ['world'] });
   await rescopeLegacyToken(engine, parseRescopeTokenArgs([name, '--sources', sourceId, '--private-pages', 'granted-sources']));
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const auth = await provider.verifyAccessToken(minted.token) as unknown as AuthInfo;
   expect(auth).toMatchObject({ sourceId, allowedSources: [sourceId] });
   return auth;
@@ -134,7 +134,7 @@ export function ownershipRecordNotPrivate(databaseUrl?: string) {
     chmodSync(stamp, 0o644);
     const out = await call('put_page', { slug: 'notes/after-chmod', content: page('notes/after-chmod') });
     expect({ isError: out.isError, code: out.body.code, detail: out.body.detail }).toEqual({ isError: true, code: 'recovery_required', detail: 'ownership_record_not_private' });
-    expect(out.body.fix).toMatchObject({ next: 'tell_user_to_run', argv: ['gbrain', 'doctor', '--only', 'foreign_ownership_marker'] });
+    expect(out.body.fix).toMatchObject({ next: 'tell_user_to_run', argv: ['tenxbrain', 'doctor', '--only', 'foreign_ownership_marker'] });
     expect(out.text).not.toContain(root);
 
     const check = await checkForeignOwnershipMarkers(engine);

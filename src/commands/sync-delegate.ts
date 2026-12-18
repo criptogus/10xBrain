@@ -1,8 +1,8 @@
 /**
  * Serve-delegated sync — the CLI half (decision ladders + poll loop).
  *
- * On a PGLite brain a live `gbrain serve` holds the single-writer lock for
- * its lifetime, so `gbrain sync` cannot open the brain (LiveServeLockError
+ * On a PGLite brain a live `tenxbrain serve` holds the single-writer lock for
+ * its lifetime, so `tenxbrain sync` cannot open the brain (LiveServeLockError
  * since #2348 — a live holder is never displaced). Instead of failing, the
  * pre-connect hook in cli.ts calls maybeDelegateSyncToServe: when the holder
  * is a live serve, the sync runs INSIDE the serve over the resolve-IPC socket
@@ -11,7 +11,7 @@
  * module polls progress and prints the result.
  *
  * PGLite decision ladder (returns false = fall through to the normal connect path):
- *   0. --no-delegate / GBRAIN_SYNC_NO_DELEGATE=1 → false (opt-out).
+ *   0. --no-delegate / TENX_SYNC_NO_DELEGATE=1 → false (opt-out).
  *   1. Non-host brain (mounts) → false — delegation targets the host data dir.
  *   2. No live holder, or a live NON-serve holder → false (existing behavior:
  *      dead-PID reap / bounded wait in acquireLock).
@@ -37,7 +37,7 @@
  * so the caller's printing, JSON envelope and exit verdict are the in-process
  * ones. Every rung that cannot delegate falls back to today's own consumer
  * with ONE actionable line, never a refusal: an unsupported flag, a missing
- * socket, GBRAIN_SERVE_SYNC_IPC=0, an older serve (`unknown_kind` /
+ * socket, TENX_SERVE_SYNC_IPC=0, an older serve (`unknown_kind` /
  * `stale_serve` / `unsupported_kind`, or a heartbeat build older than this CLI,
  * #10537), a serve bound to another source, or a serve that dies mid-drain (the
  * durable cursor resumes in-process). Only an
@@ -187,7 +187,7 @@ function remediation(pid: number, extra?: string): string {
  */
 export async function maybeDelegateSyncToServe(dataDir: string, args: string[], engine: LocalBrainEngine = 'pglite'): Promise<boolean> {
   // 0. Explicit opt-outs.
-  if (args.includes('--no-delegate') || process.env.GBRAIN_SYNC_NO_DELEGATE === '1') return false;
+  if (args.includes('--no-delegate') || process.env.TENX_SYNC_NO_DELEGATE === '1') return false;
   // 1. Mounts never delegate — the socket/secret/lock all belong to the HOST
   //    brain's data dir; a mounted brain's sync must take the normal path.
   try {
@@ -203,7 +203,7 @@ export async function maybeDelegateSyncToServe(dataDir: string, args: string[], 
   const parsed = parseDelegatedSyncArgs(args);
   if (!parsed.ok) {
     serr(
-      `[sync] a live \`gbrain serve\` (PID ${holder.pid}) holds this ${engineLabel(engine)} brain, and ` +
+      `[sync] a live \`tenxbrain serve\` (PID ${holder.pid}) holds this ${engineLabel(engine)} brain, and ` +
       `\`${parsed.refused}\` isn't supported through serve-delegated sync. ` +
       remediation(holder.pid),
     );
@@ -211,7 +211,7 @@ export async function maybeDelegateSyncToServe(dataDir: string, args: string[], 
     return true;
   }
 
-  // Engine-free source tiers (env var, .gbrain-source dotfile) — the client
+  // Engine-free source tiers (env var, .tenxbrain-source dotfile) — the client
   // has no engine to run the DB tiers; absent → the serve's bound/default.
   let sourceId: string | undefined;
   try {
@@ -237,9 +237,9 @@ export async function maybeDelegateSyncToServe(dataDir: string, args: string[], 
   const secret = readIpcSecret(dataDir);
   if (!existsSync(sock) || !secret) {
     serr(
-      `[sync] a live \`gbrain serve\` (PID ${holder.pid}) holds this ${engineLabel(engine)} brain's ` +
-      `single-writer lock but exposes no sync IPC (older gbrain, \`serve --http\`, or ` +
-      `GBRAIN_SERVE_SYNC_IPC=0). ` + remediation(holder.pid, 'If that serve runs an older gbrain, restart it on this version.'),
+      `[sync] a live \`tenxbrain serve\` (PID ${holder.pid}) holds this ${engineLabel(engine)} brain's ` +
+      `single-writer lock but exposes no sync IPC (older tenxbrain, \`serve --http\`, or ` +
+      `TENX_SERVE_SYNC_IPC=0). ` + remediation(holder.pid, 'If that serve runs an older tenxbrain, restart it on this version.'),
     );
     await setVerdict(1);
     return true;
@@ -261,7 +261,7 @@ export async function maybeDelegateSyncToServe(dataDir: string, args: string[], 
     start = await requestSyncStart(sock, { secret, clientToken, options });
     if (start === IPC_UNAVAILABLE) {
       serr(
-        `[sync] the live \`gbrain serve\` (PID ${holder.pid}) is not answering its IPC socket. ` +
+        `[sync] the live \`tenxbrain serve\` (PID ${holder.pid}) is not answering its IPC socket. ` +
         remediation(holder.pid, 'It may be wedged.'),
       );
       await setVerdict(1);
@@ -270,8 +270,8 @@ export async function maybeDelegateSyncToServe(dataDir: string, args: string[], 
   }
   if ('degraded' in (start as object)) {
     serr(
-      `[sync] the running \`gbrain serve\` (PID ${holder.pid}) predates serve-delegated sync. ` +
-      remediation(holder.pid, 'Restart it on this gbrain version.'),
+      `[sync] the running \`tenxbrain serve\` (PID ${holder.pid}) predates serve-delegated sync. ` +
+      remediation(holder.pid, 'Restart it on this tenxbrain version.'),
     );
     await setVerdict(1);
     return true;
@@ -303,7 +303,7 @@ export async function maybeDelegateSyncToServe(dataDir: string, args: string[], 
     serr(`[sync] attached to an already-completed delegated sync (job ${jobId}).`);
   } else {
     serr(
-      `[sync] live \`gbrain serve\` (PID ${holder.pid}) holds the ${engineLabel(engine)} lock — delegating ` +
+      `[sync] live \`tenxbrain serve\` (PID ${holder.pid}) holds the ${engineLabel(engine)} lock — delegating ` +
       `the sync through it (job ${jobId}; Ctrl-C aborts, progress is checkpointed).`,
     );
   }
@@ -327,7 +327,7 @@ export async function maybeDelegateSyncToServe(dataDir: string, args: string[], 
   return true;
 }
 
-const RESTART_SERVE = '`gbrain upgrade --restart-only` (for a serve an agent harness started, it names the extra step)';
+const RESTART_SERVE = '`tenxbrain upgrade --restart-only` (for a serve an agent harness started, it names the extra step)';
 
 /** #10537: what a lazy import throws inside a serve whose module graph no longer matches the install on disk (Bun, Node). */
 const STALE_MODULE_GRAPH = /Export named '[^']+' not found in module|does not provide an export named/;
@@ -335,27 +335,27 @@ const STALE_MODULE_GRAPH = /Export named '[^']+' not found in module|does not pr
 /**
  * #10537: a delegated sync that failed inside the serve because the serve's code no longer matches the install on disk
  * (an upgrade swapped the files under a running serve), as the typed error naming both builds and the restart; null for
- * any other failure. `canRunBeside` is true where GBRAIN_SYNC_NO_DELEGATE=1 runs the sync beside the serve (Postgres).
+ * any other failure. `canRunBeside` is true where TENX_SYNC_NO_DELEGATE=1 runs the sync beside the serve (Postgres).
  */
 export function serveBuildSkewError(error: Error, ctx: { pid: number; serveVersion?: string | null; canRunBeside: boolean }): OperationError | null {
   if (!STALE_MODULE_GRAPH.test(error.message)) return null;
-  const serve = `the running gbrain serve (PID ${ctx.pid}${ctx.serveVersion ? `, v${ctx.serveVersion}` : ''})`;
+  const serve = `the running tenxbrain serve (PID ${ctx.pid}${ctx.serveVersion ? `, v${ctx.serveVersion}` : ''})`;
   return opError('serve_build_skew',
-    `The sync could not run inside ${serve}: it still runs the gbrain build it started with, and that code no longer matches the gbrain installed on disk (this CLI is v${VERSION}). ${ctx.canRunBeside ? 'To sync now without it, re-run with GBRAIN_SYNC_NO_DELEGATE=1.' : `Or stop the serve (PID ${ctx.pid}) and re-run gbrain sync.`} The serve reported: ${error.message}`,
+    `The sync could not run inside ${serve}: it still runs the tenxbrain build it started with, and that code no longer matches the tenxbrain installed on disk (this CLI is v${VERSION}). ${ctx.canRunBeside ? 'To sync now without it, re-run with TENX_SYNC_NO_DELEGATE=1.' : `Or stop the serve (PID ${ctx.pid}) and re-run tenxbrain sync.`} The serve reported: ${error.message}`,
     `Restart the serve onto the installed build: ${RESTART_SERVE}.`,
-    { fix: { ask_user: true, argv: ['gbrain', 'upgrade', '--restart-only'], consent: [], actor: 'agent', requires_exclusive: false,
-      why: 'Restarts every gbrain process on this host onto the installed build, drain-first, and verifies they all report one build.',
-      user_message: `A gbrain serve (PID ${ctx.pid}) still runs an older build than the one installed, so sync could not run inside it. Restart it onto the installed build with \`gbrain upgrade --restart-only\`?`,
-      verify: { argv: ['gbrain', 'doctor', '--only', 'runtime_build_skew', '--json'] }, docs: 'docs/guides/troubleshooting.md#runtime-build-skew' } });
+    { fix: { ask_user: true, argv: ['tenxbrain', 'upgrade', '--restart-only'], consent: [], actor: 'agent', requires_exclusive: false,
+      why: 'Restarts every tenxbrain process on this host onto the installed build, drain-first, and verifies they all report one build.',
+      user_message: `A tenxbrain serve (PID ${ctx.pid}) still runs an older build than the one installed, so sync could not run inside it. Restart it onto the installed build with \`tenxbrain upgrade --restart-only\`?`,
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'runtime_build_skew', '--json'] }, docs: 'docs/guides/troubleshooting.md#runtime-build-skew' } });
 }
 
 function startRefusalText(resp: { error?: string; jobId?: string }): string {
   const messages: Record<string, string> = {
     busy: `another delegated sync (job ${resp.jobId ?? '?'}) is already running inside the serve — wait for it to finish and re-run.`,
-    unauthorized: `the serve rejected the IPC secret — restart the serve (it re-provisions \`.gbrain-ipc-secret\`) and re-run.`,
+    unauthorized: `the serve rejected the IPC secret — restart the serve (it re-provisions \`.tenxbrain-ipc-secret\`) and re-run.`,
     shutting_down: `the serve is shutting down — re-run in a moment (or after it exits, sync runs directly).`,
-    source_mismatch: `the serve is bound to a different source than this sync targets — run \`gbrain sync --source <the serve's source>\`, or stop the serve to sync this source directly.`,
-    unsupported_kind: `the serve has sync delegation disabled (GBRAIN_SERVE_SYNC_IPC=0 or a startup failure).`,
+    source_mismatch: `the serve is bound to a different source than this sync targets — run \`tenxbrain sync --source <the serve's source>\`, or stop the serve to sync this source directly.`,
+    unsupported_kind: `the serve has sync delegation disabled (TENX_SERVE_SYNC_IPC=0 or a startup failure).`,
   };
   return messages[resp.error ?? ''] ?? `the serve refused the delegated sync (${resp.error}).`;
 }
@@ -421,9 +421,9 @@ async function pollDelegatedJob(ctx: {
 
   const crashHint = () =>
     serr(
-      `[sync] progress is checkpointed — re-run \`gbrain sync\` to resume. Note: the dead ` +
+      `[sync] progress is checkpointed — re-run \`tenxbrain sync\` to resume. Note: the dead ` +
       `serve's sync lock row may take up to 60s to become reclaimable; if the re-run reports ` +
-      `a dead-PID lock, \`gbrain sync --break-lock\` clears it.`,
+      `a dead-PID lock, \`tenxbrain sync --break-lock\` clears it.`,
     );
 
   try {
@@ -537,7 +537,7 @@ export type ManagedDelegationOutcome =
  * #6543: only a forced rung (the serve cannot take the run) really runs a consumer beside the serve; on the others this
  * process admits its writes and, with persistence.single_consumer on, the serve's consumer publishes them.
  */
-const ownConsumerLine = (pid: number, cause: string, forced: boolean, fix = 'Restart that serve on this gbrain version to run the catch-up inside it.'): string => forced
+const ownConsumerLine = (pid: number, cause: string, forced: boolean, fix = 'Restart that serve on this tenxbrain version to run the catch-up inside it.'): string => forced
   ? `[sync] ${cause}; this run uses its own consumer beside the serve (PID ${pid}). ${fix}`
   : `[sync] ${cause}; this run does not delegate to the serve (PID ${pid}): it admits its own writes, and with persistence.single_consumer on the serve's consumer publishes them. ${fix}`;
 
@@ -564,7 +564,7 @@ export async function maybeDelegateManagedSyncToServe(engine: BrainEngine, args:
   const fallbackLine = (pid: number, cause: string, forced: boolean, fix?: string): string => opts.dryRun
     ? `[sync] ${cause}; this dry run previews in this process instead of the serve (PID ${pid}) and writes nothing.` : ownConsumerLine(pid, cause, forced, fix);
   // 0. Opt-outs bypass the ladder before anything is probed or classified.
-  if (args.includes('--no-delegate') || env.GBRAIN_SYNC_NO_DELEGATE === '1') return own('opted_out', null, true);
+  if (args.includes('--no-delegate') || env.TENX_SYNC_NO_DELEGATE === '1') return own('opted_out', null, true);
   const { resolveBrainId } = await import('../core/brain-resolver.ts');
   const { getCliOptions } = await import('../core/cli-options.ts');
   if (resolveBrainId(getCliOptions().brain) !== 'host') return own('not_host');
@@ -598,8 +598,8 @@ export async function maybeDelegateManagedSyncToServe(engine: BrainEngine, args:
   if (owner.kind !== 'serve') {
     return own('owner_not_serve', `[sync] the live write owner on this host is a ${owner.kind} process (PID ${pid}), which cannot host a delegated sync; this run uses its own consumer beside it.`);
   }
-  if (env.GBRAIN_SERVE_SYNC_IPC === '0') {
-    return own('kill_switch', fallbackLine(pid, 'GBRAIN_SERVE_SYNC_IPC=0 turns serve-delegated sync off', false, 'Unset it to run the catch-up inside the serve.'));
+  if (env.TENX_SERVE_SYNC_IPC === '0') {
+    return own('kill_switch', fallbackLine(pid, 'TENX_SERVE_SYNC_IPC=0 turns serve-delegated sync off', false, 'Unset it to run the catch-up inside the serve.'));
   }
   // 3. Argv gate (default-deny). On Postgres an unsupported flag keeps today's own consumer instead of refusing.
   const parsed = parseDelegatedSyncArgs(args);
@@ -610,14 +610,14 @@ export async function maybeDelegateManagedSyncToServe(engine: BrainEngine, args:
   const { sock, secret } = deps.socket ? await deps.socket(sourceId)
     : { sock: await hookResolveSocketForConfig(cfg, sourceId, { delegation: true }), secret: readIpcSecretForConfig(cfg) };
   if (!sock || !existsSync(sock) || !secret) {
-    return own('no_socket', fallbackLine(pid, 'the running gbrain serve exposes no sync IPC socket (older gbrain, or GBRAIN_SERVE_SYNC_IPC=0 on the serve)', false,
-      sameBuild ? `That serve already runs this gbrain version (v${VERSION}), so restarting it changes nothing here: unset GBRAIN_SERVE_SYNC_IPC=0 on the serve, or read its log for why its sync IPC did not start.` : undefined));
+    return own('no_socket', fallbackLine(pid, 'the running tenxbrain serve exposes no sync IPC socket (older tenxbrain, or TENX_SERVE_SYNC_IPC=0 on the serve)', false,
+      sameBuild ? `That serve already runs this tenxbrain version (v${VERSION}), so restarting it changes nothing here: unset TENX_SERVE_SYNC_IPC=0 on the serve, or read its log for why its sync IPC did not start.` : undefined));
   }
   // #10537: a serve older than this CLI keeps the code it started with, and after an upgrade on disk its next lazy import
   // loads the new files into that old module graph, so the drain fails on a missing export. It cannot take this run.
   const { compareWriterVersions } = await import('../core/persistence/writer-versions.ts');
   if (owner.version && (compareWriterVersions(owner.version, VERSION) ?? 0) < 0) {
-    return own('build_skew', fallbackLine(pid, `the running gbrain serve is v${owner.version} and this CLI is v${VERSION}, and a serve keeps the build it started with`, true,
+    return own('build_skew', fallbackLine(pid, `the running tenxbrain serve is v${owner.version} and this CLI is v${VERSION}, and a serve keeps the build it started with`, true,
       `Restart it onto the installed build: ${RESTART_SERVE}.`), true);
   }
   // 5. The hand-off: this CLI's durable writer registration (the one its own consumer would run under).
@@ -632,7 +632,7 @@ export async function maybeDelegateManagedSyncToServe(engine: BrainEngine, args:
   const options: DelegatedSyncOptions = {
     // #6696 (A5): an operator's sync keeps the capacity background producers leave free.
     sourceId, timeoutSeconds, origin: 'interactive',
-    // The table's forwarded booleans only: a field a newer gbrain retired (src/core/wire-skew.ts) is never in it, so it is never sent.
+    // The table's forwarded booleans only: a field a newer tenxbrain retired (src/core/wire-skew.ts) is never in it, so it is never sent.
     ...pick(opts as unknown as Record<string, boolean | undefined>, Object.values(WIRE_BOOL_FLAGS)) as Partial<DelegatedSyncOptions>,
     ...(opts.lanes !== undefined ? { lanes: opts.lanes } : {}),
     // Sent only when set, so a serve that predates the field keeps accepting every run without a deferral.
@@ -650,18 +650,18 @@ export async function maybeDelegateManagedSyncToServe(engine: BrainEngine, args:
   let start = await requestSyncStart(sock, { secret, clientToken, options, registration });
   if (start === IPC_UNAVAILABLE && await ownerAlive()) start = await requestSyncStart(sock, { secret, clientToken, options, registration });
   if (start === IPC_UNAVAILABLE) {
-    return own('no_socket', fallbackLine(pid, 'the running gbrain serve is not answering its IPC socket', true,
-      sameBuild ? `That serve already runs this gbrain version (v${VERSION}); it may be wedged.` : undefined), true);
+    return own('no_socket', fallbackLine(pid, 'the running tenxbrain serve is not answering its IPC socket', true,
+      sameBuild ? `That serve already runs this tenxbrain version (v${VERSION}); it may be wedged.` : undefined), true);
   }
   if ('degraded' in (start as object)) {
-    return own('older_serve', fallbackLine(pid, 'the running gbrain serve predates serve-delegated managed sync', true), true);
+    return own('older_serve', fallbackLine(pid, 'the running tenxbrain serve predates serve-delegated managed sync', true), true);
   }
   const startResp = start as Exclude<SyncStartIpcResult, typeof IPC_UNAVAILABLE | { degraded: string }>;
   if (!startResp.ok) {
     if (startResp.refusal) throw operationErrorFromEnvelope(startResp.refusal);
     if (startResp.error === 'unsupported_kind') {
       // #6543: a current serve that echoes the protocol with unsupported_kind is healthy with delegation off on its side: it keeps consuming.
-      return own('older_serve', fallbackLine(pid, 'the running gbrain serve runs with serve-delegated managed sync off (GBRAIN_SERVE_SYNC_IPC=0 on the serve)', false, 'Unset it on the serve to run the catch-up inside it.'));
+      return own('older_serve', fallbackLine(pid, 'the running tenxbrain serve runs with serve-delegated managed sync off (TENX_SERVE_SYNC_IPC=0 on the serve)', false, 'Unset it on the serve to run the catch-up inside it.'));
     }
     if (startResp.error === 'permission_denied') throw operationErrorFromEnvelope({ error: 'permission_denied', message: 'The serve refused this CLI\'s writer registration.' });
     return own('serve_refused', fallbackLine(pid, startRefusalText(startResp).replace(/\.$/, ''), false, 'Fix that, or let this run finish without the serve.'));
@@ -669,7 +669,7 @@ export async function maybeDelegateManagedSyncToServe(engine: BrainEngine, args:
   const jobId = startResp.jobId!;
   serr(startResp.completed
     ? `[sync] attached to an already-completed delegated sync inside the serve (job ${jobId}).`
-    : `[sync] a live gbrain serve (PID ${pid}) owns this host's writes — running the managed catch-up inside it as this CLI's writer (job ${jobId}; Ctrl-C aborts, the cursor is durable).`);
+    : `[sync] a live tenxbrain serve (PID ${pid}) owns this host's writes — running the managed catch-up inside it as this CLI's writer (job ${jobId}; Ctrl-C aborts, the cursor is durable).`);
   const polled = await pollDelegatedJob({ sock, secret, jobId, pid, alive: ownerAlive, signal: opts.signal });
   if (polled.kind === 'lost') return own('serve_lost', '[sync] continuing the catch-up with this process\'s own consumer; the durable cursor resumes where the serve left it.');
   if (polled.kind === 'failed') throw serveBuildSkewError(polled.error, { pid, serveVersion: owner.version, canRunBeside: true }) ?? polled.error;
@@ -687,9 +687,9 @@ function pick<T extends object, K extends keyof T>(source: T, keys: readonly K[]
 }
 
 /**
- * GBRA-133 PR 2a: `gbrain sync trigger` while a live serve holds the PGLite brain. The request is recorded as a wanted
+ * GBRA-133 PR 2a: `tenxbrain sync trigger` while a live serve holds the PGLite brain. The request is recorded as a wanted
  * marker through the serve (sync_nudge, acknowledged) and its notifier starts the sync: action nudged, exit 0. A serve
- * running without a notifier (GBRAIN_NOTIFIER=0) records it too; the outcome then carries resident: null and the
+ * running without a notifier (TENX_NOTIFIER=0) records it too; the outcome then carries resident: null and the
  * no_resident notice with the fix. Returns false off PGLite or when no serve holds the brain (the engine path records
  * the marker and queues the job).
  * The owner-delegated sync paths in cli/main.ts skip `sync trigger`, which they would refuse as an unknown sync option.
@@ -705,14 +705,14 @@ export async function maybeTriggerThroughServe(config: { engine?: string; databa
   const json = args.includes('--json');
   const sock = resolveSocketPath(dataDir);
   const secret = readIpcSecret(dataDir);
-  const refuse = async (why: string) => { serr(`[sync trigger] a live gbrain serve (PID ${holder.pid}) holds this ${engineLabel(engine)} brain and ${why} ` + remediation(holder.pid, '')); await setVerdict(1); return true; };
-  if (!existsSync(sock) || !secret) return refuse('exposes no sync IPC (older gbrain, serve --http, or GBRAIN_SERVE_SYNC_IPC=0).');
+  const refuse = async (why: string) => { serr(`[sync trigger] a live tenxbrain serve (PID ${holder.pid}) holds this ${engineLabel(engine)} brain and ${why} ` + remediation(holder.pid, '')); await setVerdict(1); return true; };
+  if (!existsSync(sock) || !secret) return refuse('exposes no sync IPC (older tenxbrain, serve --http, or TENX_SERVE_SYNC_IPC=0).');
   const r = await requestSyncNudge(sock, { secret, version: SYNC_NUDGE_VERSION, sourceId, requestedBy: 'sync_trigger' });
   if (r === IPC_UNAVAILABLE) return refuse('is not answering its IPC socket.');
-  if ('degraded' in (r as object)) return refuse('predates sync_nudge; restart it on this gbrain version.');
+  if ('degraded' in (r as object)) return refuse('predates sync_nudge; restart it on this tenxbrain version.');
   const resp = r as SyncNudgeResponse;
   if (!resp.ok || !resp.marker) {
-    if (resp.error === 'unknown_source') { serr(`Source "${sourceId}" not found. List with: gbrain sources list`); await setVerdict(1); return true; }
+    if (resp.error === 'unknown_source') { serr(`Source "${sourceId}" not found. List with: tenxbrain sources list`); await setVerdict(1); return true; }
     return refuse(`refused the request (${resp.error ?? 'unknown error'}).`);
   }
   const { printTriggerOutcome } = await import('./sync/trigger.ts');

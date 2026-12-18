@@ -267,7 +267,7 @@ function buildOpenClawCoreLane(opts: OpenClawCoreLaneOptions): InternalOpenClawC
     const suffix = suppressed > 0 ? ` (${suppressed} earlier timeout${suppressed === 1 ? '' : 's'} suppressed)` : '';
     try {
       activeLogger.warn(
-        `[gbrain] OpenClaw core memory fetch timed out after ${opts.timeoutMs}ms; skipping core block for this turn${suffix}. Check database or pooler latency.`,
+        `[tenxbrain] OpenClaw core memory fetch timed out after ${opts.timeoutMs}ms; skipping core block for this turn${suffix}. Check database or pooler latency.`,
       );
     } catch {
       // silent-read-ok: a host logger failure must never break fail-open context assembly
@@ -297,7 +297,7 @@ function buildOpenClawCoreLane(opts: OpenClawCoreLaneOptions): InternalOpenClawC
               secret, coreOnly: true, bankOnly: true, ...(wantAtRisk ? { atRisk: true } : {}),
               ...(memoIdentity ? { coreIdentity: memoIdentity } : {}),
               ...(sessionId ? { sessionId } : {}),
-              ...(process.env.GBRAIN_SOURCE ? { sourceId: process.env.GBRAIN_SOURCE } : {}),
+              ...(process.env.TENX_SOURCE ? { sourceId: process.env.TENX_SOURCE } : {}),
             },
             { timeoutMs: opts.timeoutMs + 50 },
           );
@@ -388,7 +388,7 @@ function buildOpenClawCoreLane(opts: OpenClawCoreLaneOptions): InternalOpenClawC
       // fail-open: core delivery failure never breaks context assembly
       failed = true;
     }
-    const coreText = core.text && process.env.GBRAIN_CORE !== '0' ? core.text : '';
+    const coreText = core.text && process.env.TENX_CORE !== '0' ? core.text : '';
     const dynamicNotices: string[] = [];
     const gate = core.pressure;
     const window = gate?.context_window ?? tokenBudget ?? 0;
@@ -405,7 +405,7 @@ function buildOpenClawCoreLane(opts: OpenClawCoreLaneOptions): InternalOpenClawC
     const rememberTool = safeTools ? [...safeTools].some((t) => /(^|[_.:-])remember$/.test(t)) : false;
     const growth = Math.max(0, estimatedTokens - (lastTokens.get(key) ?? estimatedTokens));
     lastTokens.set(key, estimatedTokens);
-    if (gate?.enabled && rememberTool && window > 0 && !warned.has(key) && process.env.GBRAIN_PRESSURE !== '0'
+    if (gate?.enabled && rememberTool && window > 0 && !warned.has(key) && process.env.TENX_PRESSURE !== '0'
       && shouldWarn({ used: estimatedTokens, window, warnRatio: gate.warn_ratio, growth })) {
       warned.add(key);
       dynamicNotices.push(pressureNotice(Math.min(99, Math.round((estimatedTokens / window) * 100))));

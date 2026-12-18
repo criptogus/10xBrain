@@ -78,9 +78,9 @@ async function managed(databaseUrl: string | undefined, run: (brain: Brain) => P
 }
 
 async function unmanaged(databaseUrl: string | undefined, run: (brain: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-chronicle-7013-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-chronicle-7013-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         expect(await managedPersistenceEnabled(engine)).toBe(false);

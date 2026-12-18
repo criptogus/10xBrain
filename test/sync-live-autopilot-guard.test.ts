@@ -81,19 +81,19 @@ describe('isBareSyncArgs', () => {
   });
 });
 
-describe('bare gbrain sync under live autopilot', () => {
-  const rootTmp = mkdtempSync(join(tmpdir(), 'gbrain-sync-autopilot-guard-'));
-  const gbrainHome = join(rootTmp, 'home');
-  const gbrainDotDir = join(gbrainHome, '.gbrain');
-  const dbPath = join(gbrainDotDir, 'pglite');
+describe('bare tenxbrain sync under live autopilot', () => {
+  const rootTmp = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-autopilot-guard-'));
+  const tenxbrainHome = join(rootTmp, 'home');
+  const tenxbrainDotDir = join(tenxbrainHome, '.tenxbrain');
+  const dbPath = join(tenxbrainDotDir, 'pglite');
   const repoDir = join(rootTmp, 'brain-repo');
   let engine: PGLiteEngine;
 
   beforeAll(async () => {
-    mkdirSync(gbrainDotDir, { recursive: true });
+    mkdirSync(tenxbrainDotDir, { recursive: true });
     mkdirSync(repoDir, { recursive: true });
     writeFileSync(
-      join(gbrainDotDir, 'config.json'),
+      join(tenxbrainDotDir, 'config.json'),
       JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_disabled: true }, null, 2),
     );
     git(repoDir, 'init', '-q');
@@ -124,7 +124,7 @@ describe('bare gbrain sync under live autopilot', () => {
     await engine.setConfig('sync.include_working_tree', 'false');
     await engine.setConfig('autopilot.git_pull', 'true');
     for (const f of ['autopilot.lock', 'autopilot.heartbeat.json', 'autopilot-disabled', 'autopilot-paused', 'autopilot-operator-paused', 'sync-failures.jsonl']) {
-      rmSync(join(gbrainDotDir, f), { force: true });
+      rmSync(join(tenxbrainDotDir, f), { force: true });
     }
   });
 
@@ -135,8 +135,8 @@ describe('bare gbrain sync under live autopilot', () => {
   });
 
   test('bare sync with live autopilot returns fast with already_up_to_date when HEAD is already indexed', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -167,9 +167,9 @@ describe('bare gbrain sync under live autopilot', () => {
       autopilot: { live: true, source: 'local_daemon', pid: 42424, heartbeat_age_seconds: 8 },
       freshness: { last_commit: head, head_commit: head, up_to_date: true },
       next: {
-        status_command: 'gbrain sync status --source default --json',
-        jobs_command: 'gbrain jobs list --name sync --json',
-        foreground_command: 'gbrain sync --foreground --source default',
+        status_command: 'tenxbrain sync status --source default --json',
+        jobs_command: 'tenxbrain jobs list --name sync --json',
+        foreground_command: 'tenxbrain sync --foreground --source default',
       },
     });
     const jobs = await new MinionQueue(engine).getJobs({ name: 'sync', limit: 5 });
@@ -177,8 +177,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('bare sync with live autopilot nudges without orphaning jobs on inline PGLite and queues/coalesces on worker-backed Postgres', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -237,7 +237,7 @@ describe('bare gbrain sync under live autopilot', () => {
     expect(second.stdout).toContain('Autopilot is already running');
     expect(second.stdout).toContain('--foreground --source default');
     expect(second.stdout).not.toContain('--source default --no-pull');
-    expect(second.stdout).toContain('gbrain sync status --source default');
+    expect(second.stdout).toContain('tenxbrain sync status --source default');
 
     const jobs = await new MinionQueue(engine).getJobs({ name: 'sync', limit: 10 });
     expect(jobs).toHaveLength(1);
@@ -245,12 +245,12 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('stale autopilot heartbeat fails open and runs normal synchronous sync', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
-    const lockPath = join(gbrainDotDir, 'autopilot.lock');
+    const lockPath = join(tenxbrainDotDir, 'autopilot.lock');
     const staleDate = new Date(Date.now() - 7200_000);
     writeFileSync(lockPath, `${process.pid}\n`);
     utimesSync(lockPath, staleDate, staleDate);
@@ -261,9 +261,9 @@ describe('bare gbrain sync under live autopilot', () => {
     expect(page).not.toBeNull();
   }), 60_000);
 
-  test('no autopilot running preserves normal bare gbrain sync behavior', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+  test('no autopilot running preserves normal bare tenxbrain sync behavior', async () => withEnv({
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -280,8 +280,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }), 60_000);
 
   test('explicit --foreground bypasses live autopilot guard and runs synchronous sync', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -310,8 +310,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }), 60_000);
 
   test('stalled autopilot notifier resident fails open instead of skipping sync', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const handled = await maybeHandleLiveAutopilotBareSync(engine, ['--json'], {
       probeLocal: () => ({ live: false, reason: 'not_running' }),
@@ -337,8 +337,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('managed Postgres live serve notifier actively watching commits triggers non-blocking delegation', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const head = git(repoDir, 'rev-parse', 'HEAD');
     await writeSyncAnchor(engine, 'default', 'last_commit', head);
@@ -380,8 +380,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('DB-level live autopilot notifier resident triggers non-blocking delegation without local lock', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -416,13 +416,13 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('end-to-end CLI runSync([], { ownSignals: true }) with a real DB autopilot notifier resident returns fast without importing synchronously', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
     const { hostIdFor } = await import('../src/core/persistence/identity.ts');
-    const fakeAutopilot = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+    const fakeAutopilot = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
     try {
       const head = git(repoDir, 'rev-parse', 'HEAD');
       await writeSyncAnchor(engine, 'default', 'last_commit', head);
@@ -451,13 +451,13 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('programmatic non-CLI runSync(engine, []) (e.g. sync-retry-failed) bypasses live-autopilot guard', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
     const { hostIdFor } = await import('../src/core/persistence/identity.ts');
-    const fakeAutopilot = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+    const fakeAutopilot = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
     try {
       writeFileSync(join(repoDir, 'retry-doc.md'), '---\ntitle: Retry Doc\n---\nIndexed by programmatic runSync.\n');
       git(repoDir, 'add', '.');
@@ -482,8 +482,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('stale PGLite autopilot notifier row whose PID was recycled by a foreign process fails open', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -510,8 +510,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('unmanaged git checkout with an origin remote queues background pull instead of claiming already_up_to_date', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -533,7 +533,7 @@ describe('bare gbrain sync under live autopilot', () => {
     );
 
     try {
-      await withEnv({ GBRAIN_SOURCE: 'remote-src' }, async () => {
+      await withEnv({ TENX_SOURCE: 'remote-src' }, async () => {
         const pgFacade = Object.create(engine, { kind: { value: 'postgres', enumerable: true } });
         const { value, stdout } = await captureRun(() => maybeHandleLiveAutopilotBareSync(pgFacade, ['--json'], {
           probeLocal: () => ({
@@ -587,9 +587,9 @@ describe('bare gbrain sync under live autopilot', () => {
     }
   }));
 
-  test('source with syncEnabled=false, non-default PGLite checkout, unrelated notifier row, and invalid GBRAIN_SOURCE all fail open', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+  test('source with syncEnabled=false, non-default PGLite checkout, unrelated notifier row, and invalid TENX_SOURCE all fail open', async () => withEnv({
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -621,23 +621,23 @@ describe('bare gbrain sync under live autopilot', () => {
 
     try {
       // 1. syncEnabled=false fails open even with live autopilot
-      await withEnv({ GBRAIN_SOURCE: 'opt-out-src' }, async () => {
+      await withEnv({ TENX_SOURCE: 'opt-out-src' }, async () => {
         expect(await maybeHandleLiveAutopilotBareSync(engine, ['--json'], { probeLocal: liveLocal, readNotifier: async () => null })).toBe(false);
       });
 
       // 2. Non-default checkout on single-owner PGLite whose local_path != sync.repo_path fails open
-      await withEnv({ GBRAIN_SOURCE: 'second-src' }, async () => {
+      await withEnv({ TENX_SOURCE: 'second-src' }, async () => {
         expect(await maybeHandleLiveAutopilotBareSync(engine, ['--json'], { probeLocal: liveLocal, readNotifier: async () => null })).toBe(false);
       });
 
-      // 3. Invalid GBRAIN_SOURCE fails open (so resolveCliSyncSource surfaces the canonical error)
-      await withEnv({ GBRAIN_SOURCE: 'definitely-does-not-exist' }, async () => {
+      // 3. Invalid TENX_SOURCE fails open (so resolveCliSyncSource surfaces the canonical error)
+      await withEnv({ TENX_SOURCE: 'definitely-does-not-exist' }, async () => {
         expect(await maybeHandleLiveAutopilotBareSync(engine, ['--json'], { probeLocal: liveLocal, readNotifier: async () => null })).toBe(false);
       });
 
       // 4. An autopilot notifier row for 'second-src' must NOT vouch for 'default'
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
-        const fakeAutopilot = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
+        const fakeAutopilot = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
         try {
           await engine.executeRaw(
             `INSERT INTO sync_notifier_sources (source_id, owner_host_id, owner_kind, owner_pid, state, observed_head, observed_at, updated_at)
@@ -659,8 +659,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('mounted non-host brain does not defer to host autopilot lock', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const handled = await maybeHandleLiveAutopilotBareSync(engine, [], {
       brainId: 'work-mount',
@@ -678,8 +678,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('scoped --source under live autopilot returns drain_lease_held fast when another drainer holds the lease', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -738,7 +738,7 @@ describe('bare gbrain sync under live autopilot', () => {
         watch: false,
         foreground: false,
         timeoutSeconds: undefined,
-        resumeCommand: 'gbrain sync --source managed-a',
+        resumeCommand: 'tenxbrain sync --source managed-a',
         jsonOut: false,
       }, liveDeps));
       expect(Date.now() - t0).toBeLessThan(3_000);
@@ -753,7 +753,7 @@ describe('bare gbrain sync under live autopilot', () => {
 
       // Full end-to-end CLI runSync(['--source', 'managed-a', '--json'], { ownSignals: true }) with real DB autopilot notifier row
       const { hostIdFor } = await import('../src/core/persistence/identity.ts');
-      const sleeper = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+      const sleeper = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
       try {
         const managedHead = git(managedDir, 'rev-parse', 'HEAD');
         await engine.executeRaw(
@@ -789,7 +789,7 @@ describe('bare gbrain sync under live autopilot', () => {
           retryFailed: flag === '--retry-failed',
           resetCheckpoint: flag === '--reset-checkpoint',
           timeoutSeconds: undefined,
-          resumeCommand: `gbrain sync --source managed-a ${flag}`,
+          resumeCommand: `tenxbrain sync --source managed-a ${flag}`,
           jsonOut: false,
         }, liveDeps);
         expect(bypassed).toBeNull();
@@ -822,10 +822,10 @@ describe('bare gbrain sync under live autopilot', () => {
   }), 60_000);
 
   test('Blocker 1: seed_default default-write guard (#4583) fails open before creating any marker or job', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
-    GBRAIN_ALLOW_DEFAULT_WRITE: undefined,
-    GBRAIN_SOURCE: undefined,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
+    TENX_ALLOW_DEFAULT_WRITE: undefined,
+    TENX_SOURCE: undefined,
   }, async () => {
     await engine.executeRaw(
       `INSERT INTO sources (id, name, local_path, config) VALUES ('other-vault', 'Other Vault', $1, '{}'::jsonb)
@@ -867,8 +867,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('Blocker 2: autopilot.git_pull=false never writes a pull marker or omits noPull=true when indexing lags', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
     OPENAI_API_KEY: undefined,
     ANTHROPIC_API_KEY: undefined,
   }, async () => {
@@ -893,7 +893,7 @@ describe('bare gbrain sync under live autopilot', () => {
     await engine.setConfig('autopilot.git_pull', 'false');
 
     try {
-      await withEnv({ GBRAIN_SOURCE: 'nopull-src' }, async () => {
+      await withEnv({ TENX_SOURCE: 'nopull-src' }, async () => {
         const pgFacade = Object.create(engine, { kind: { value: 'postgres', enumerable: true } });
         const { value, stdout } = await captureRun(() => maybeHandleLiveAutopilotBareSync(pgFacade, ['--json'], {
           probeLocal: () => ({
@@ -944,8 +944,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('Blocker 3: Rust engine without raw_sql fails open cleanly instead of throwing EngineCapabilityRefusal', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const rustStub = Object.create(engine, {
       kind: { value: 'rust', enumerable: true },
@@ -964,11 +964,11 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('Blocker 4: paused local daemon cannot requalify through its own live DB notifier row on the same host', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const { hostIdFor } = await import('../src/core/persistence/identity.ts');
-    const fakeAutopilot = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+    const fakeAutopilot = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
     try {
       const head = git(repoDir, 'rev-parse', 'HEAD');
       await writeSyncAnchor(engine, 'default', 'last_commit', head);
@@ -991,8 +991,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('Blocker 5: corrupt/missing persistence_brain singleton (storage_error) fails open instead of treating brain as unmanaged', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const saved = await engine.executeRaw<Record<string, unknown>>('SELECT * FROM persistence_brain');
     await engine.executeRaw('DELETE FROM persistence_brain');
@@ -1022,8 +1022,8 @@ describe('bare gbrain sync under live autopilot', () => {
   }));
 
   test('Blocker 7: matching HEAD does not declare already_up_to_date when chunker_version is obsolete or working-tree import is enabled', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const head = git(repoDir, 'rev-parse', 'HEAD');
     await writeSyncAnchor(engine, 'default', 'last_commit', head);
@@ -1075,7 +1075,7 @@ describe('bare gbrain sync under live autopilot', () => {
     // When live autopilot owns the PGLite lock and covers cwd -> fast non-blocking return
     const hit = await captureRun(() => maybeHandlePreconnectLiveAutopilotBareSync(pgliteCfg, ['--json'], {
       probeLocal: liveAutopilot,
-      inspectPgliteHolder: () => ({ held: true, pid: 71717, live: true, startedAt: null, command: 'gbrain autopilot' } as any),
+      inspectPgliteHolder: () => ({ held: true, pid: 71717, live: true, startedAt: null, command: 'tenxbrain autopilot' } as any),
       brainId: 'host',
       cwd: repoDir,
       env: {},
@@ -1090,31 +1090,31 @@ describe('bare gbrain sync under live autopilot', () => {
     // When another process (e.g., serve) owns the PGLite lock -> fall through to serve delegation
     expect(await maybeHandlePreconnectLiveAutopilotBareSync(pgliteCfg, ['--json'], {
       probeLocal: liveAutopilot,
-      inspectPgliteHolder: () => ({ held: true, pid: 99999, live: true, startedAt: null, command: 'gbrain serve' } as any),
+      inspectPgliteHolder: () => ({ held: true, pid: 99999, live: true, startedAt: null, command: 'tenxbrain serve' } as any),
       brainId: 'host',
       env: {},
     })).toBe(false);
 
-    // When GBRAIN_SOURCE is set -> fall through so DB validation runs
+    // When TENX_SOURCE is set -> fall through so DB validation runs
     expect(await maybeHandlePreconnectLiveAutopilotBareSync(pgliteCfg, ['--json'], {
       probeLocal: liveAutopilot,
-      inspectPgliteHolder: () => ({ held: true, pid: 71717, live: true, startedAt: null, command: 'gbrain autopilot' } as any),
+      inspectPgliteHolder: () => ({ held: true, pid: 71717, live: true, startedAt: null, command: 'tenxbrain autopilot' } as any),
       brainId: 'host',
-      env: { GBRAIN_SOURCE: 'custom-src' },
+      env: { TENX_SOURCE: 'custom-src' },
     })).toBe(false);
 
     // Explicit --foreground bypasses pre-connect guard
     expect(await maybeHandlePreconnectLiveAutopilotBareSync(pgliteCfg, ['--foreground'], {
       probeLocal: liveAutopilot,
-      inspectPgliteHolder: () => ({ held: true, pid: 71717, live: true, startedAt: null, command: 'gbrain autopilot' } as any),
+      inspectPgliteHolder: () => ({ held: true, pid: 71717, live: true, startedAt: null, command: 'tenxbrain autopilot' } as any),
       brainId: 'host',
       env: {},
     })).toBe(false);
   });
 
   test('Blocker 9: Postgres DB URL mismatch ignores host lockfile and mounted brain emits --brain in recovery commands', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const head = git(repoDir, 'rev-parse', 'HEAD');
     await writeSyncAnchor(engine, 'default', 'last_commit', head);
@@ -1162,10 +1162,10 @@ describe('bare gbrain sync under live autopilot', () => {
     expect(mounted.value).toBe(true);
     const parsed = JSON.parse(mounted.stdout.trim());
     expect(parsed.next).toEqual({
-      status_command: 'gbrain --brain team-mount sync status --source default --json',
-      jobs_command: 'gbrain --brain team-mount jobs list --name sync --json',
-      verify_page_command: 'gbrain --brain team-mount get <slug>',
-      foreground_command: 'gbrain --brain team-mount sync --foreground --source default',
+      status_command: 'tenxbrain --brain team-mount sync status --source default --json',
+      jobs_command: 'tenxbrain --brain team-mount jobs list --name sync --json',
+      verify_page_command: 'tenxbrain --brain team-mount get <slug>',
+      foreground_command: 'tenxbrain --brain team-mount sync --foreground --source default',
     });
 
     // 3. Explicit --brain host is preserved (never stripped) so recovery commands do not target a mounted cwd
@@ -1183,12 +1183,12 @@ describe('bare gbrain sync under live autopilot', () => {
       readNotifier: async () => null,
     }));
     expect(explicitHost.value).toBe(true);
-    expect(JSON.parse(explicitHost.stdout.trim()).next.foreground_command).toBe('gbrain --brain host sync --foreground --source default');
+    expect(JSON.parse(explicitHost.stdout.trim()).next.foreground_command).toBe('tenxbrain --brain host sync --foreground --source default');
   }));
 
   test('Capy review #1: managed Postgres serve-only notifier never claims a queue worker for equal-HEAD or behind-HEAD work', async () => withEnv({
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_SYNC_FAILURES_DIR: gbrainDotDir,
+    TENX_HOME: tenxbrainHome,
+    TENX_SYNC_FAILURES_DIR: tenxbrainDotDir,
   }, async () => {
     const head = git(repoDir, 'rev-parse', 'HEAD');
     await writeSyncAnchor(engine, 'default', 'last_commit', head);
@@ -1283,7 +1283,7 @@ describe('bare gbrain sync under live autopilot', () => {
 
   test('Capy review #2: pre-connect PGLite shortcut fails open for uncovered checkout B, nested repo, or unknown daemon repo', async () => {
     const pgliteCfg = { engine: 'pglite' as const, database_path: dbPath };
-    const checkoutB = mkdtempSync(join(tmpdir(), 'gbrain-preconnect-other-'));
+    const checkoutB = mkdtempSync(join(tmpdir(), 'tenxbrain-preconnect-other-'));
     const subInA = join(repoDir, 'notes-sub');
     const nestedGitInA = join(repoDir, 'nested-repo');
     mkdirSync(subInA, { recursive: true });
@@ -1300,7 +1300,7 @@ describe('bare gbrain sync under live autopilot', () => {
         next_tick_at: null,
         repo_path: repoDir,
       });
-      const lockHeldByAutopilot = () => ({ held: true, pid: 71717, live: true, startedAt: null, command: 'gbrain autopilot' } as any);
+      const lockHeldByAutopilot = () => ({ held: true, pid: 71717, live: true, startedAt: null, command: 'tenxbrain autopilot' } as any);
 
       // 1. Checkout B (different directory from autopilot's checkout A) -> MUST fail open!
       expect(await maybeHandlePreconnectLiveAutopilotBareSync(pgliteCfg, ['--json'], {
@@ -1331,7 +1331,7 @@ describe('bare gbrain sync under live autopilot', () => {
           next_tick_at: null,
         }),
         inspectPgliteHolder: lockHeldByAutopilot,
-        lockProbeDeps: { readProcessCommand: () => 'gbrain autopilot' },
+        lockProbeDeps: { readProcessCommand: () => 'tenxbrain autopilot' },
         brainId: 'host',
         cwd: repoDir,
         env: {},
@@ -1347,7 +1347,7 @@ describe('bare gbrain sync under live autopilot', () => {
       }));
       expect(hitRoot.value).toBe(true);
 
-      // 5. Plain subdirectory inside checkout A (could be a nested registered source via #4342 without .gbrain-source) -> MUST fail open!
+      // 5. Plain subdirectory inside checkout A (could be a nested registered source via #4342 without .tenxbrain-source) -> MUST fail open!
       expect(await maybeHandlePreconnectLiveAutopilotBareSync(pgliteCfg, ['--json'], {
         probeLocal: liveWithRepoA,
         inspectPgliteHolder: lockHeldByAutopilot,
@@ -1367,7 +1367,7 @@ describe('bare gbrain sync under live autopilot', () => {
           next_tick_at: null,
         }),
         inspectPgliteHolder: lockHeldByAutopilot,
-        lockProbeDeps: { readProcessCommand: () => `gbrain autopilot --repo=${repoDir}` },
+        lockProbeDeps: { readProcessCommand: () => `tenxbrain autopilot --repo=${repoDir}` },
         brainId: 'host',
         cwd: repoDir,
         env: {},
@@ -1383,7 +1383,7 @@ describe('bare gbrain sync under live autopilot', () => {
           next_tick_at: null,
         }),
         inspectPgliteHolder: lockHeldByAutopilot,
-        lockProbeDeps: { readProcessCommand: () => `gbrain autopilot --repo ${repoDir}` },
+        lockProbeDeps: { readProcessCommand: () => `tenxbrain autopilot --repo ${repoDir}` },
         brainId: 'host',
         cwd: repoDir,
         env: {},
@@ -1399,7 +1399,7 @@ describe('bare gbrain sync under live autopilot', () => {
           next_tick_at: null,
         }),
         inspectPgliteHolder: lockHeldByAutopilot,
-        lockProbeDeps: { readProcessCommand: () => `gbrain autopilot --repo ${repoDir}` },
+        lockProbeDeps: { readProcessCommand: () => `tenxbrain autopilot --repo ${repoDir}` },
         brainId: 'host',
         cwd: checkoutB,
         env: {},
@@ -1411,21 +1411,21 @@ describe('bare gbrain sync under live autopilot', () => {
     }
   });
 
-  test('GST-5805: Postgres host configured via ~/.gbrain/.env detects real local autopilot lockfile, skips drain-lease follow, and honors cross-DB override + opt-out flags', async () => {
-    const envHome = mkdtempSync(join(tmpdir(), 'gbrain-pg-envfile-guard-'));
-    const gbrainDir = join(envHome, '.gbrain');
-    mkdirSync(gbrainDir, { recursive: true });
+  test('GST-5805: Postgres host configured via ~/.tenxbrain/.env detects real local autopilot lockfile, skips drain-lease follow, and honors cross-DB override + opt-out flags', async () => {
+    const envHome = mkdtempSync(join(tmpdir(), 'tenxbrain-pg-envfile-guard-'));
+    const tenxbrainDir = join(envHome, '.tenxbrain');
+    mkdirSync(tenxbrainDir, { recursive: true });
     const dbUrl = 'postgres://db.acme-example.internal:5432/brain_a';
-    writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'postgres' }) + '\n');
-    writeFileSync(join(gbrainDir, '.env'), `DATABASE_URL=${dbUrl}\n`);
+    writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'postgres' }) + '\n');
+    writeFileSync(join(tenxbrainDir, '.env'), `DATABASE_URL=${dbUrl}\n`);
 
-    const sleeper = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+    const sleeper = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
     try {
       const now = new Date();
-      writeFileSync(join(gbrainDir, 'autopilot.lock'), `${sleeper.pid}\n`);
-      utimesSync(join(gbrainDir, 'autopilot.lock'), now, now);
+      writeFileSync(join(tenxbrainDir, 'autopilot.lock'), `${sleeper.pid}\n`);
+      utimesSync(join(tenxbrainDir, 'autopilot.lock'), now, now);
       writeFileSync(
-        join(gbrainDir, 'autopilot.heartbeat.json'),
+        join(tenxbrainDir, 'autopilot.heartbeat.json'),
         JSON.stringify({
           pid: sleeper.pid,
           written_at: now.toISOString(),
@@ -1438,11 +1438,11 @@ describe('bare gbrain sync under live autopilot', () => {
       );
 
       await withEnv({
-        GBRAIN_HOME: envHome,
-        GBRAIN_SYNC_FAILURES_DIR: gbrainDir,
+        TENX_HOME: envHome,
+        TENX_SYNC_FAILURES_DIR: tenxbrainDir,
         DATABASE_URL: undefined,
-        GBRAIN_DATABASE_URL: undefined,
-        GBRAIN_SYNC_NO_DELEGATE: undefined,
+        TENX_DATABASE_URL: undefined,
+        TENX_SYNC_NO_DELEGATE: undefined,
       }, async () => {
         const head = git(repoDir, 'rev-parse', 'HEAD');
         await writeSyncAnchor(engine, 'default', 'last_commit', head);
@@ -1455,7 +1455,7 @@ describe('bare gbrain sync under live autopilot', () => {
         // 1. Pre-connect persistence delegation returns false on Postgres without calling writer_sync.
         expect(await maybeDelegateSyncToPersistence(loadConfig(), [])).toBe(false);
 
-        // 2. Bare gbrain sync --json detects the real local autopilot lockfile via ~/.gbrain/.env (no injected probeLocal).
+        // 2. Bare tenxbrain sync --json detects the real local autopilot lockfile via ~/.tenxbrain/.env (no injected probeLocal).
         const handled = await captureRun(() => maybeHandleLiveAutopilotBareSync(pgFacade, ['--json']));
         expect(handled.value).toBe(true);
         const payload = JSON.parse(handled.stdout.trim());
@@ -1464,7 +1464,7 @@ describe('bare gbrain sync under live autopilot', () => {
           action: 'already_up_to_date',
           source_id: 'default',
           autopilot: { live: true, source: 'local_daemon', pid: sleeper.pid },
-          next: { foreground_command: 'gbrain sync --foreground --source default' },
+          next: { foreground_command: 'tenxbrain sync --foreground --source default' },
         });
         expect(handled.stderr).toContain('Autopilot is already running');
 
@@ -1487,8 +1487,8 @@ describe('bare gbrain sync under live autopilot', () => {
           expect(await maybeHandleLiveAutopilotBareSync(pgFacade, args)).toBe(false);
         }
 
-        // 5. GBRAIN_SYNC_NO_DELEGATE=1 bypasses preconnect delegation and hits maybeHandleLiveAutopilotBareSync cleanly once.
-        await withEnv({ GBRAIN_SYNC_NO_DELEGATE: '1' }, async () => {
+        // 5. TENX_SYNC_NO_DELEGATE=1 bypasses preconnect delegation and hits maybeHandleLiveAutopilotBareSync cleanly once.
+        await withEnv({ TENX_SYNC_NO_DELEGATE: '1' }, async () => {
           const pre = await captureRun(() => maybeDelegateSyncToPersistence(loadConfig(), ['--json']));
           expect(pre.value).toBe(false);
           expect(pre.stdout).toBe('');
@@ -1499,9 +1499,9 @@ describe('bare gbrain sync under live autopilot', () => {
           expect(JSON.parse(post.stdout.trim()).status).toBe('delegated_to_autopilot');
         });
 
-        // 6. Blocker 9 preserved on .env hosts: overriding GBRAIN_DATABASE_URL to another DB fails closed.
+        // 6. Blocker 9 preserved on .env hosts: overriding TENX_DATABASE_URL to another DB fails closed.
         const otherUrl = 'postgres://other.acme-example.internal:5432/brain_b';
-        await withEnv({ GBRAIN_DATABASE_URL: otherUrl }, async () => {
+        await withEnv({ TENX_DATABASE_URL: otherUrl }, async () => {
           const otherPg = Object.create(engine, {
             kind: { value: 'postgres', enumerable: true },
             connectedDatabaseUrl: { value: otherUrl, enumerable: true },
@@ -1511,9 +1511,9 @@ describe('bare gbrain sync under live autopilot', () => {
 
         // 7. When no local autopilot is running and host.json does not exist yet, remote DB notifier
         //    matching does not mint host.json via isRejectedLocalResident.
-        rmSync(join(gbrainDir, 'autopilot.lock'), { force: true });
-        rmSync(join(gbrainDir, 'persistence', 'host.json'), { force: true });
-        rmSync(join(gbrainDir, 'autopilot.heartbeat.json'), { force: true });
+        rmSync(join(tenxbrainDir, 'autopilot.lock'), { force: true });
+        rmSync(join(tenxbrainDir, 'persistence', 'host.json'), { force: true });
+        rmSync(join(tenxbrainDir, 'autopilot.heartbeat.json'), { force: true });
         await engine.executeRaw(
           `INSERT INTO sync_notifier_leases (host_id, owner_id, resident_kind, pid, renewed_at, expires_at)
            VALUES ('remote-only-host', 'remote-ap', 'autopilot', $1, now(), now() + interval '5 minutes')
@@ -1530,7 +1530,7 @@ describe('bare gbrain sync under live autopilot', () => {
           const remoteOnly = await captureRun(() => maybeHandleLiveAutopilotBareSync(pgFacade, ['--json']));
           expect(remoteOnly.value).toBe(true);
           expect(JSON.parse(remoteOnly.stdout.trim()).autopilot.source).toBe('notifier_resident');
-          expect(await Bun.file(join(gbrainDir, 'persistence', 'host.json')).exists()).toBe(false);
+          expect(await Bun.file(join(tenxbrainDir, 'persistence', 'host.json')).exists()).toBe(false);
         } finally {
           await engine.executeRaw("DELETE FROM sync_notifier_sources WHERE owner_host_id = 'remote-only-host'");
           await engine.executeRaw("DELETE FROM sync_notifier_leases WHERE host_id = 'remote-only-host'");
@@ -1544,21 +1544,21 @@ describe('bare gbrain sync under live autopilot', () => {
   });
 
   test('GST-5805: pure container-env Postgres host detects real local autopilot (legacy + heartbeat metadata) and discovers local jobs worker', async () => {
-    const envHome = mkdtempSync(join(tmpdir(), 'gbrain-pg-container-env-guard-'));
-    const gbrainDir = join(envHome, '.gbrain');
-    mkdirSync(gbrainDir, { recursive: true });
+    const envHome = mkdtempSync(join(tmpdir(), 'tenxbrain-pg-container-env-guard-'));
+    const tenxbrainDir = join(envHome, '.tenxbrain');
+    mkdirSync(tenxbrainDir, { recursive: true });
     const dbUrl = 'postgres://container.acme-example.internal:5432/brain_a';
-    // Pure container env: config.json has no database_url and no ~/.gbrain/.env exists.
-    writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'postgres' }) + '\n');
+    // Pure container env: config.json has no database_url and no ~/.tenxbrain/.env exists.
+    writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'postgres' }) + '\n');
 
-    const sleeper = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
-    const workerProc = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'gbrain', 'jobs', 'work'], { stdout: 'ignore', stderr: 'ignore' });
+    const sleeper = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+    const workerProc = Bun.spawn([process.execPath, '-e', 'setTimeout(() => {}, 30000)', '--', 'tenxbrain', 'jobs', 'work'], { stdout: 'ignore', stderr: 'ignore' });
     try {
       const now = new Date();
-      writeFileSync(join(gbrainDir, 'autopilot.lock'), `${sleeper.pid}\n`);
-      utimesSync(join(gbrainDir, 'autopilot.lock'), now, now);
+      writeFileSync(join(tenxbrainDir, 'autopilot.lock'), `${sleeper.pid}\n`);
+      utimesSync(join(tenxbrainDir, 'autopilot.lock'), now, now);
       writeFileSync(
-        join(gbrainDir, 'autopilot.heartbeat.json'),
+        join(tenxbrainDir, 'autopilot.heartbeat.json'),
         JSON.stringify({
           pid: sleeper.pid,
           written_at: now.toISOString(),
@@ -1571,10 +1571,10 @@ describe('bare gbrain sync under live autopilot', () => {
       );
 
       await withEnv({
-        GBRAIN_HOME: envHome,
-        GBRAIN_SYNC_FAILURES_DIR: gbrainDir,
+        TENX_HOME: envHome,
+        TENX_SYNC_FAILURES_DIR: tenxbrainDir,
         DATABASE_URL: dbUrl,
-        GBRAIN_DATABASE_URL: undefined,
+        TENX_DATABASE_URL: undefined,
       }, async () => {
         const head = git(repoDir, 'rev-parse', 'HEAD');
         await writeSyncAnchor(engine, 'default', 'last_commit', head);
@@ -1667,7 +1667,7 @@ describe('bare gbrain sync under live autopilot', () => {
           await engine.executeRaw('DELETE FROM persistence_consumers WHERE host_id = $1::uuid', [hostId]);
         }
 
-        const otherDir = mkdtempSync(join(tmpdir(), 'gbrain-other-repo-'));
+        const otherDir = mkdtempSync(join(tmpdir(), 'tenxbrain-other-repo-'));
         try {
 
           // 5. New heartbeat with engine + brain_id + db_url_sha256:
@@ -1677,9 +1677,9 @@ describe('bare gbrain sync under live autopilot', () => {
           //    - rejects same-URL DB recreated with a different brain_id
           const brainId = await engine.readPersistenceBrainId();
           expect(brainId).toBeTruthy();
-          writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgres://old.acme-example.internal:5432/stale' }) + '\n');
+          writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgres://old.acme-example.internal:5432/stale' }) + '\n');
           writeFileSync(
-            join(gbrainDir, 'autopilot.heartbeat.json'),
+            join(tenxbrainDir, 'autopilot.heartbeat.json'),
             JSON.stringify({
               pid: sleeper.pid,
               written_at: now.toISOString(),
@@ -1709,13 +1709,13 @@ describe('bare gbrain sync under live autopilot', () => {
             kind: { value: 'postgres', enumerable: true },
             connectedDatabaseUrl: { value: stagingCloneUrl, enumerable: true },
           });
-          await withEnv({ GBRAIN_DATABASE_URL: stagingCloneUrl }, async () => {
+          await withEnv({ TENX_DATABASE_URL: stagingCloneUrl }, async () => {
             expect(await maybeHandleLiveAutopilotBareSync(stagingPg, ['--json'])).toBe(false);
           });
 
           // Cross-engine heartbeat (pglite) fails closed on Postgres.
           writeFileSync(
-            join(gbrainDir, 'autopilot.heartbeat.json'),
+            join(tenxbrainDir, 'autopilot.heartbeat.json'),
             JSON.stringify({
               pid: sleeper.pid,
               written_at: now.toISOString(),
@@ -1733,7 +1733,7 @@ describe('bare gbrain sync under live autopilot', () => {
 
           // Same URL but recreated DB with a different brain_id fails closed.
           writeFileSync(
-            join(gbrainDir, 'autopilot.heartbeat.json'),
+            join(tenxbrainDir, 'autopilot.heartbeat.json'),
             JSON.stringify({
               pid: sleeper.pid,
               written_at: now.toISOString(),
@@ -1751,7 +1751,7 @@ describe('bare gbrain sync under live autopilot', () => {
 
           // Unparseable active URL fails closed against a heartbeat db_url_sha256 (never skips mismatch check).
           writeFileSync(
-            join(gbrainDir, 'autopilot.heartbeat.json'),
+            join(tenxbrainDir, 'autopilot.heartbeat.json'),
             JSON.stringify({
               pid: sleeper.pid,
               written_at: now.toISOString(),
@@ -1773,8 +1773,8 @@ describe('bare gbrain sync under live autopilot', () => {
 
           // 6. Paused local autopilot on env-overridden Postgres (even when config.json holds pglite or another URL)
           //    still preserves localResult so isRejectedLocalResident blocks its own same-host DB notifier row (Blocker 4).
-          writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(envHome, 'brain.pglite') }) + '\n');
-          writeFileSync(join(gbrainDir, 'autopilot-paused'), 'paused\n');
+          writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(envHome, 'brain.pglite') }) + '\n');
+          writeFileSync(join(tenxbrainDir, 'autopilot-paused'), 'paused\n');
           await engine.executeRaw(
             `INSERT INTO sync_notifier_leases (host_id, owner_id, resident_kind, pid, renewed_at, expires_at)
              VALUES ($1, 'autopilot-owner-1', 'autopilot', $2, now(), now() + interval '5 minutes')
@@ -1790,15 +1790,15 @@ describe('bare gbrain sync under live autopilot', () => {
           try {
             expect(await maybeHandleLiveAutopilotBareSync(pgFacade, ['--json'])).toBe(false);
           } finally {
-            rmSync(join(gbrainDir, 'autopilot-paused'), { force: true });
+            rmSync(join(tenxbrainDir, 'autopilot-paused'), { force: true });
             await engine.executeRaw('DELETE FROM sync_notifier_sources WHERE owner_host_id = $1', [hostId]);
             await engine.executeRaw('DELETE FROM sync_notifier_leases WHERE host_id = $1', [hostId]);
           }
 
           // 7. Cross-engine override: PGLite config.json + legacy heartbeat + shell DATABASE_URL=postgres:// fails closed.
-          writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(envHome, 'brain.pglite') }) + '\n');
+          writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(envHome, 'brain.pglite') }) + '\n');
           writeFileSync(
-            join(gbrainDir, 'autopilot.heartbeat.json'),
+            join(tenxbrainDir, 'autopilot.heartbeat.json'),
             JSON.stringify({
               pid: sleeper.pid,
               written_at: now.toISOString(),
@@ -1812,11 +1812,11 @@ describe('bare gbrain sync under live autopilot', () => {
           expect(await maybeHandleLiveAutopilotBareSync(pgFacade, ['--json'])).toBe(false);
 
           // 8. notifier_resident Postgres autopilot (no local lockfile) trusts local workers.json
-          //    on a matching ~/.gbrain/.env host and does NOT trust it on a cross-DB override.
-          rmSync(join(gbrainDir, 'autopilot.lock'), { force: true });
-          rmSync(join(gbrainDir, 'autopilot.heartbeat.json'), { force: true });
-          writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'postgres' }) + '\n');
-          writeFileSync(join(gbrainDir, '.env'), `DATABASE_URL=${dbUrl}\n`);
+          //    on a matching ~/.tenxbrain/.env host and does NOT trust it on a cross-DB override.
+          rmSync(join(tenxbrainDir, 'autopilot.lock'), { force: true });
+          rmSync(join(tenxbrainDir, 'autopilot.heartbeat.json'), { force: true });
+          writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'postgres' }) + '\n');
+          writeFileSync(join(tenxbrainDir, '.env'), `DATABASE_URL=${dbUrl}\n`);
           const cleanupWorker2 = registerWorker({
             pid: workerProc.pid,
             queue: 'default',
@@ -1854,7 +1854,7 @@ describe('bare gbrain sync under live autopilot', () => {
               kind: { value: 'postgres', enumerable: true },
               connectedDatabaseUrl: { value: crossDbUrl, enumerable: true },
             });
-            await withEnv({ GBRAIN_DATABASE_URL: crossDbUrl }, async () => {
+            await withEnv({ TENX_DATABASE_URL: crossDbUrl }, async () => {
               const crossNotifier = await captureRun(() => maybeHandleLiveAutopilotBareSync(crossPg, ['--json']));
               expect(crossNotifier.value).toBe(true);
               expect(JSON.parse(crossNotifier.stdout.trim())).toMatchObject({

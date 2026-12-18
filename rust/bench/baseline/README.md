@@ -1,11 +1,11 @@
-# gbrain baseline: PGLite and Postgres through the real engines
+# 10xbrain baseline: PGLite and Postgres through the real engines
 
-This is the TypeScript half of the Rust store bake-off. It runs the shared workload (`gbrain-bakeoff-result/1`, see the
-bake-off spec) against gbrain's current engines, so the Rust candidates in `rust/bench` have honest numbers to beat.
-It calls the same code gbrain does: `createEngine` + `connect` + `initSchema`, `putPage`, `upsertChunks`,
+This is the TypeScript half of the Rust store bake-off. It runs the shared workload (`10xbrain-bakeoff-result/1`, see the
+bake-off spec) against 10xbrain's current engines, so the Rust candidates in `rust/bench` have honest numbers to beat.
+It calls the same code 10xbrain does: `createEngine` + `connect` + `initSchema`, `putPage`, `upsertChunks`,
 `sealPageTextProjection`, `getPage`, `listPages`, `getChunks`, `searchVector`.
 
-It never calls an embedding or chat provider. Every vector comes from the corpus, the embedding column is gbrain's
+It never calls an embedding or chat provider. Every vector comes from the corpus, the embedding column is 10xbrain's
 default `vector(1024)`, and provider-looking environment variables (anything with KEY, TOKEN, SECRET, PASSWORD, or a
 provider name) are removed from the runner and from every child process it starts.
 
@@ -14,7 +14,7 @@ provider name) are removed from the runner and from every child process it start
 ```bash
 export PATH=/var/tmp/bun144/bun-home/bin:$HOME/.cargo/bin:$PATH     # Bun 1.4.4 on this machine
 
-# PGLite (data dir and GBRAIN_HOME live under --scratch, default /var/tmp/gbrain-bakeoff; nothing touches ~/.gbrain)
+# PGLite (data dir and TENX_HOME live under --scratch, default /var/tmp/10xbrain-bakeoff; nothing touches ~/.tenxbrain)
 bun rust/bench/baseline/run.ts --engine pglite --corpus /var/tmp/w1/corpus-10k --scale 10k \
     --out /var/tmp/w1/results/pglite-10k.json --fresh
 
@@ -33,7 +33,7 @@ inline|deferred|skip`; `--import-workers N`; `--pool-max N` (Postgres, default 2
 single-client metric, default 120; the actual `n` is in the result); `--limit-pages N`; `--quick`.
 
 A default run needs an empty store. `--fresh` deletes only a store this runner created: a PGLite directory with a
-`<dir>.bakeoff-marker` file, or a Postgres database whose comment is `gbrain-bakeoff-baseline`. It refuses anything else.
+`<dir>.bakeoff-marker` file, or a Postgres database whose comment is `10xbrain-bakeoff-baseline`. It refuses anything else.
 The corpus directory is read only, except that the exact ground truth is cached in `<corpus>/truth_top10.json`
 (the format the Rust harness also reads and writes: per query, the 10 nearest chunk row numbers, plus a
 fingerprint: the byte size and sha256 of `vectors.f32` and `queries.f32`, the dims and k). A cached file is reused
@@ -64,7 +64,7 @@ metrics add cannot distort recall.
 | `vector_filtered_1` | The same with one `type` as well. See the selectivity note below. |
 | `put_page` | Rewrites a random existing page with its own text and vectors (`force: true`): one transaction, 4 chunks. The corpus does not change. |
 | `write_w1/w4/w16` | 1/4/16 writers for 5 s, each inserting new `bench/...` pages (4 chunks, vectors from random corpus rows) in one transaction each. Reports `conflicts`, `retries`, `busy`, `errors`. |
-| `write_hot_w16` | 16 writers increment one counter in a page's frontmatter. Each iteration, in one transaction: `getPage`, then `putPage` with `expectedRevision` (gbrain's compare-and-swap). A conflict retries the whole transaction. `final_equals_committed` is the lost-update check. |
+| `write_hot_w16` | 16 writers increment one counter in a page's frontmatter. Each iteration, in one transaction: `getPage`, then `putPage` with `expectedRevision` (10xbrain's compare-and-swap). A conflict retries the whole transaction. `final_equals_committed` is the lost-update check. |
 | `write_hot_w16_unguarded` | Extra. The same counter with a naive `getConfig`/`setConfig` read-modify-write, i.e. code that does not use the revision check. `lost_updates` is committed minus final. |
 | `crash_recovery` | A child writes new pages and prints `ACK <slug>` after each commit. The parent counts the acks it read, SIGKILLs the child about 2 s after it is ready, reopens, and reports `acked`, `lost`, `reopen_ms`, `consistent`, `unacked_committed`, `writable_after`. |
 | `second_process` | While this process owns the store, a child tries `createEngine` + `connect`. Reports `outcome`, `owner_still_ok`. |
@@ -73,7 +73,7 @@ metrics add cannot distort recall.
 
 ## Result file
 
-`gbrain-bakeoff-result/1` with the spec's fields, plus `versions` (bun, pglite, server, pgvector, gbrain),
+`10xbrain-bakeoff-result/1` with the spec's fields, plus `versions` (bun, pglite, server, pgvector, 10xbrain),
 `server_settings` (shared_buffers, fsync, synchronous_commit, ...), `store_after` (page and chunk counts after the
 write metrics), and `notes`. `variant` records the HNSW mode, import workers, pool size and `quick`.
 
@@ -81,7 +81,7 @@ write metrics), and `notes`. `variant` records the HNSW mode, import workers, po
 
 - **PGLite has one connection.** `read_c4/c16` and `write_w4/w16` measure serialized clients, not parallel ones; that
   is the engine's real behavior and the point of the comparison. Latency under load rises with the client count.
-- **HNSW modes.** `inline` (default) is what gbrain does: the index exists while pages are imported, so every insert
+- **HNSW modes.** `inline` (default) is what 10xbrain does: the index exists while pages are imported, so every insert
   updates the graph. `deferred` drops `idx_chunks_embedding` first and builds it after the import (timed in
   `hnsw_build_seconds`, with `withHnswBuildMemory` sizing PGLite's build memory); `skip` leaves no index. The result's
   `variant` and `import` metric say which one ran.
@@ -102,7 +102,7 @@ write metrics), and `notes`. `variant` records the HNSW mode, import workers, po
 ## Time and the PGLite ceiling
 
 The PGLite import is slow because every insert updates the HNSW graph and PGLite is one wasm thread; the rate also
-falls as the graph grows. pglite.wasm has a 2 GiB heap, and an HNSW build holds the whole graph in memory, so gbrain
+falls as the graph grows. pglite.wasm has a 2 GiB heap, and an HNSW build holds the whole graph in memory, so 10xbrain
 refuses to build one for much more than 300k 1,024-dim chunks (`docs/ENGINES.md`, "PGLite vector index ceiling").
 Use `--hnsw deferred` for large PGLite runs; compare with `inline` only at 10k.
 

@@ -973,8 +973,8 @@ export function verifyLevel1Participation(input: VerifyLevel1ParticipationInput)
   for (let idx = 0; idx < runRecords.length; idx++) {
     const r = runRecords[idx]!;
     if (r.code === 'SELF_PEER_FORBIDDEN') rejectedSelfPeerCount++;
-    if (r.ok && r.outcome === 'allow' && hasValidGrantId(r.grant_id) && SCOPED_ALLOWED_READ_OPS.has(r.tool) && r.gbrain_source_id) {
-      distinctSources.add(r.gbrain_source_id);
+    if (r.ok && r.outcome === 'allow' && hasValidGrantId(r.grant_id) && SCOPED_ALLOWED_READ_OPS.has(r.tool) && r.tenxbrain_source_id) {
+      distinctSources.add(r.tenxbrain_source_id);
     }
     if (
       r.ok &&
@@ -1136,7 +1136,7 @@ export function verifyLevel1Participation(input: VerifyLevel1ParticipationInput)
     }
     const wSources = new Set<string>();
     for (const r of brainLookups) {
-      if (r.gbrain_source_id) wSources.add(r.gbrain_source_id);
+      if (r.tenxbrain_source_id) wSources.add(r.tenxbrain_source_id);
     }
 
     const missing: string[] = [];

@@ -5,7 +5,7 @@ import { CHUNK_FTS_STARTUP_CATALOG_COLUMNS_SQL, seedChunkFtsReadinessFromPool } 
 import { postgresSecurityConnectError, withPgTls } from './pg-tls.ts';
 import { beginReadWrite } from './postgres-engine/read-write-transactions.ts';
 import { warnPoolerPrepareOffOnce } from './pooler-notice.ts';
-import { GBrainError, type EngineConfig } from './types.ts';
+import { TenxBrainError, type EngineConfig } from './types.ts';
 import { SCHEMA_SQL } from './schema-embedded.generated.ts';
 import { applyPostgresForwardReferenceBootstrap } from './engine-sql/bootstrap.ts';
 import type { BrainEngine } from './engine.ts';
@@ -21,7 +21,7 @@ let connectedUrl: string | null = null;
 export { POOL_END_TIMEOUT_SECONDS };
 
 /**
- * #1972: end a postgres.js pool with a gbrain-owned hard bound. Resolves as soon
+ * #1972: end a postgres.js pool with a tenxbrain-owned hard bound. Resolves as soon
  * as `.end()` settles OR after POOL_END_TIMEOUT_SECONDS + a small slack — so
  * teardown never hangs (the prior bare `.end()` blocked until the CLI's 10s
  * force-exit fired, which `process.exit()`s and truncated pending stdout, e.g.
@@ -66,8 +66,8 @@ export async function endFailedPool(
 /**
  * Default pool size for Postgres connections. Users on the Supabase transaction
  * pooler (port 6543) or any multi-tenant pooler can lower this to avoid
- * MaxClients errors when `gbrain upgrade` spawns subprocesses that each open
- * their own pool. Set `GBRAIN_POOL_SIZE=2` (or similar) before the command.
+ * MaxClients errors when `tenxbrain upgrade` spawns subprocesses that each open
+ * their own pool. Set `TENX_POOL_SIZE=2` (or similar) before the command.
  */
 const DEFAULT_POOL_SIZE_FALLBACK = 10;
 
@@ -80,7 +80,7 @@ const DEFAULT_POOL_SIZE_FALLBACK = 10;
  *
  * This is a heuristic, not a protocol guarantee. A direct-Postgres server
  * deliberately bound to 6543 will also get `prepare: false`; the
- * `GBRAIN_PREPARE=true` env var (or `?prepare=true` on the URL) is the
+ * `TENX_PREPARE=true` env var (or `?prepare=true` on the URL) is the
  * documented escape hatch.
  */
 const AUTO_DETECT_PORTS = new Set(['6543']);
@@ -89,7 +89,7 @@ const AUTO_DETECT_PORTS = new Set(['6543']);
  * Decide whether to force `prepare: true`/`false` on the postgres.js client.
  *
  * Precedence:
- *   1. `GBRAIN_PREPARE` env var (`true`/`1` or `false`/`0`)
+ *   1. `TENX_PREPARE` env var (`true`/`1` or `false`/`0`)
  *   2. `?prepare=true|false` query param on the URL
  *   3. Auto-detect: port 6543 → `false`
  *   4. Default: `undefined` (caller omits the option; postgres.js default stands)
@@ -99,7 +99,7 @@ const AUTO_DETECT_PORTS = new Set(['6543']);
  * `undefined` through to `postgres(url, {prepare: undefined})`.
  */
 export function resolvePrepare(url: string): boolean | undefined {
-  const envPrepare = process.env.GBRAIN_PREPARE;
+  const envPrepare = process.env.TENX_PREPARE;
   if (envPrepare === 'false' || envPrepare === '0') return false;
   if (envPrepare === 'true' || envPrepare === '1') return true;
 
@@ -120,7 +120,7 @@ export function resolvePrepare(url: string): boolean | undefined {
 }
 
 /** Why a read-side pool got its `max_pipeline` (#6543); `/health?deep=1` reports it beside the live value. */
-export type ReadPoolPipelineReason = 'url_max_pipeline' | 'env_pgmax_pipeline' | 'transaction_pooler_port' | 'url_prepare_false' | 'gbrain_prepare_off' | 'default';
+export type ReadPoolPipelineReason = 'url_max_pipeline' | 'env_pgmax_pipeline' | 'transaction_pooler_port' | 'url_prepare_false' | 'tenxbrain_prepare_off' | 'default';
 
 /**
  * #6543: the `max_pipeline` a read-side pool (the module singleton, an engine's
@@ -128,8 +128,8 @@ export type ReadPoolPipelineReason = 'url_max_pipeline' | 'env_pgmax_pipeline' |
  * transaction-mode pooler cannot carry statements pipelined on one client
  * connection across transaction boundaries: through Supavisor they hung or came
  * back with another statement's rows. So a transaction-mode URL (port 6543 or
- * `?prepare=false`, read from the URL itself because `GBRAIN_PREPARE` wins
- * inside `resolvePrepare`) or `GBRAIN_PREPARE=0` gets `0`. A session-mode
+ * `?prepare=false`, read from the URL itself because `TENX_PREPARE` wins
+ * inside `resolvePrepare`) or `TENX_PREPARE=0` gets `0`. A session-mode
  * pooler (Supabase's :5432) keeps pipelining. The driver lets the options
  * object outrank the URL and `PGMAX_PIPELINE`, so `value` is null (the option
  * stays unset and the driver reads them, default 100) whenever the URL names
@@ -146,7 +146,7 @@ export function resolveReadPoolPipeline(url: string): { value: number | null; re
   try { port = new URL(url.replace(/^postgres(ql)?:\/\//, 'http://')).port; } catch { /* unparseable: no port */ }
   if (AUTO_DETECT_PORTS.has(port)) return { value: 0, reason: 'transaction_pooler_port' };
   if (params.get('prepare') === 'false') return { value: 0, reason: 'url_prepare_false' };
-  if (process.env.GBRAIN_PREPARE === 'false' || process.env.GBRAIN_PREPARE === '0') return { value: 0, reason: 'gbrain_prepare_off' };
+  if (process.env.TENX_PREPARE === 'false' || process.env.TENX_PREPARE === '0') return { value: 0, reason: 'tenxbrain_prepare_off' };
   return { value: null, reason: 'default' };
 }
 
@@ -164,10 +164,10 @@ export const TRANSACTION_PIPELINE_DEPTH = 100;
  * pipelines the statements of one transaction on the connection its owner holds (sql.begin, sql.reserve): the pooler
  * pins one server connection from BEGIN until the transaction ends, and the driver never sends a statement behind one
  * that may end the transaction, so #6543's boundary stays closed. Prepared statements stay off (`resolvePrepare`).
- * `GBRAIN_PG_TXN_PIPELINE=0` restores one round trip per statement.
+ * `TENX_PG_TXN_PIPELINE=0` restores one round trip per statement.
  */
 export function transactionPipelineOptions(url: string): { transaction_pipeline?: number } {
-  const off = process.env.GBRAIN_PG_TXN_PIPELINE === '0' || process.env.GBRAIN_PG_TXN_PIPELINE === 'false';
+  const off = process.env.TENX_PG_TXN_PIPELINE === '0' || process.env.TENX_PG_TXN_PIPELINE === 'false';
   return !off && resolveReadPoolPipeline(url).value === 0 ? { transaction_pipeline: TRANSACTION_PIPELINE_DEPTH } : {};
 }
 
@@ -190,7 +190,7 @@ const MAX_CONNECT_TIMEOUT_S = Math.floor(0x7fffffff / 1000);
  * driver's `shared_types`): one per database target in this process, saved for
  * the next process (src/core/pg-type-cache.ts). A connection running a statement
  * for the first time then skips the describe round trip and keeps pipelining.
- * On by default; GBRAIN_PG_TYPE_CACHE=0 turns it off.
+ * On by default; TENX_PG_TYPE_CACHE=0 turns it off.
  */
 export function resolveSharedTypes(url?: string): SharedParameterTypes | false {
   return sharedParameterTypes(url);
@@ -240,7 +240,7 @@ export async function checkPoolAndLoadSharedTypes(pool: ReturnType<typeof postgr
  * does (after the first `?`, before any `#`), so userinfo and host text are
  * never consulted. Accepted: whole seconds, surrounding blanks allowed, capped
  * at MAX_CONNECT_TIMEOUT_S. Everything else, including `0` (no timer at all in
- * postgres.js), keeps the fallback so no gbrain connect waits unbounded.
+ * postgres.js), keeps the fallback so no tenxbrain connect waits unbounded.
  */
 export function resolveUrlConnectTimeout(url: string): number {
   const [beforeFragment = ''] = url.split('#', 1);
@@ -256,7 +256,7 @@ export function resolveUrlConnectTimeout(url: string): number {
 
 export function resolvePoolSize(explicit?: number): number {
   if (typeof explicit === 'number' && explicit > 0) return explicit;
-  const raw = process.env.GBRAIN_POOL_SIZE;
+  const raw = process.env.TENX_POOL_SIZE;
   if (raw) {
     const parsed = parseInt(raw, 10);
     if (Number.isFinite(parsed) && parsed > 0) return parsed;
@@ -280,15 +280,15 @@ export function _resetIdleTimeoutWarningForTests(): void {
  * Client-pool idle connection timeout in seconds for every postgres() call
  * site (module singleton, engine instance pool, ConnectionManager read +
  * direct pools). Default stays 20 s to preserve #5370 (idle pool drain) and
- * #9712 (scale-to-zero). Override via GBRAIN_POOL_IDLE_TIMEOUT_S:
+ * #9712 (scale-to-zero). Override via TENX_POOL_IDLE_TIMEOUT_S:
  *
- *   GBRAIN_POOL_IDLE_TIMEOUT_S=300  # keep warm for 5 min without keepalives
- *   GBRAIN_POOL_IDLE_TIMEOUT_S=0    # disable idle closing (null in postgres.js)
+ *   TENX_POOL_IDLE_TIMEOUT_S=300  # keep warm for 5 min without keepalives
+ *   TENX_POOL_IDLE_TIMEOUT_S=0    # disable idle closing (null in postgres.js)
  */
 export function resolveIdleTimeoutSeconds(
   env: Record<string, string | undefined> = processEnv(),
 ): number | null {
-  const raw = env.GBRAIN_POOL_IDLE_TIMEOUT_S;
+  const raw = env.TENX_POOL_IDLE_TIMEOUT_S;
   if (raw !== undefined && raw !== '') {
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && Number.isInteger(parsed) && parsed >= 0) {
@@ -297,7 +297,7 @@ export function resolveIdleTimeoutSeconds(
         if (!warnedBadIdleTimeout) {
           warnedBadIdleTimeout = true;
           process.stderr.write(
-            `[gbrain] Clamping GBRAIN_POOL_IDLE_TIMEOUT_S=${parsed} to ${MAX_POOL_IDLE_TIMEOUT_S}s (max 32-bit timer; use 0 to disable idle closing)\n`,
+            `[tenxbrain] Clamping TENX_POOL_IDLE_TIMEOUT_S=${parsed} to ${MAX_POOL_IDLE_TIMEOUT_S}s (max 32-bit timer; use 0 to disable idle closing)\n`,
           );
         }
         return MAX_POOL_IDLE_TIMEOUT_S;
@@ -307,7 +307,7 @@ export function resolveIdleTimeoutSeconds(
     if (!warnedBadIdleTimeout) {
       warnedBadIdleTimeout = true;
       process.stderr.write(
-        `[gbrain] Ignoring invalid GBRAIN_POOL_IDLE_TIMEOUT_S=${JSON.stringify(raw)} (want a non-negative integer of seconds; 0 disables); using the ${DEFAULT_POOL_IDLE_TIMEOUT_S}s default\n`,
+        `[tenxbrain] Ignoring invalid TENX_POOL_IDLE_TIMEOUT_S=${JSON.stringify(raw)} (want a non-negative integer of seconds; 0 disables); using the ${DEFAULT_POOL_IDLE_TIMEOUT_S}s default\n`,
       );
     }
   }
@@ -335,8 +335,8 @@ export function _resetMaxLifetimeWarningForTests(): void {
  * same per-connection jitter function; only the env override returns a
  * fixed number (the explicit escape hatch):
  *
- *   GBRAIN_POOL_MAX_LIFETIME_S=900   # recycle after 15 min
- *   GBRAIN_POOL_MAX_LIFETIME_S=0     # disable recycling entirely
+ *   TENX_POOL_MAX_LIFETIME_S=900   # recycle after 15 min
+ *   TENX_POOL_MAX_LIFETIME_S=0     # disable recycling entirely
  *
  * max_lifetime only recycles connections as they are RETURNED to the pool;
  * it cannot reclaim a leaked checkout — this is explicitness + a knob, not
@@ -346,7 +346,7 @@ export function _resetMaxLifetimeWarningForTests(): void {
 export function resolveMaxLifetimeSeconds(
   env: Record<string, string | undefined> = processEnv(),
 ): number | null | (() => number) {
-  const raw = env.GBRAIN_POOL_MAX_LIFETIME_S;
+  const raw = env.TENX_POOL_MAX_LIFETIME_S;
   if (raw !== undefined && raw !== '') {
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && Number.isInteger(parsed) && parsed >= 0) {
@@ -355,7 +355,7 @@ export function resolveMaxLifetimeSeconds(
     if (!warnedBadMaxLifetime) {
       warnedBadMaxLifetime = true;
       process.stderr.write(
-        `[gbrain] Ignoring invalid GBRAIN_POOL_MAX_LIFETIME_S=${JSON.stringify(raw)} (want a non-negative integer of seconds; 0 disables); using the jittered 30-60min default\n`,
+        `[tenxbrain] Ignoring invalid TENX_POOL_MAX_LIFETIME_S=${JSON.stringify(raw)} (want a non-negative integer of seconds; 0 disables); using the jittered 30-60min default\n`,
       );
     }
   }
@@ -384,9 +384,9 @@ export function resolveMaxLifetimeSeconds(
  *     long-running embed passes)
  *
  * Override per-GUC with env vars:
- *   - GBRAIN_STATEMENT_TIMEOUT
- *   - GBRAIN_IDLE_TX_TIMEOUT
- *   - GBRAIN_CLIENT_CHECK_INTERVAL (Postgres 14+; empty default - opt-in
+ *   - TENX_STATEMENT_TIMEOUT
+ *   - TENX_IDLE_TX_TIMEOUT
+ *   - TENX_CLIENT_CHECK_INTERVAL (Postgres 14+; empty default - opt-in
  *     only since older self-hosted Postgres rejects this startup param)
  *
  * Set any env var to '0' or 'off' to disable that GUC entirely.
@@ -408,15 +408,15 @@ const DEFAULT_STATEMENT_TIMEOUT = '5min';
 const DEFAULT_IDLE_TX_TIMEOUT = '5min';
 
 /**
- * #6317 (C1): the `application_name` every gbrain pool starts its connections
- * with, `gbrain <kind>:<pid>:<nonce8>`, so `writer status` can find the owner
+ * #6317 (C1): the `application_name` every tenxbrain pool starts its connections
+ * with, `tenxbrain <kind>:<pid>:<nonce8>`, so `writer status` can find the owner
  * process's backends in `pg_stat_activity` (and a ClientRead wedge is visible
  * in one command). Through a transaction-mode pooler the server connection is
  * shared, so the mapping is partial; readers say `backend_visibility: pooled`.
  */
-export function gbrainApplicationName(): string {
+export function tenxbrainApplicationName(): string {
   const owner = claimOwner();
-  return `gbrain ${owner.kind}:${owner.pid}:${(owner.nonce ?? '').slice(0, 8)}`.slice(0, 63);
+  return `tenxbrain ${owner.kind}:${owner.pid}:${(owner.nonce ?? '').slice(0, 8)}`.slice(0, 63);
 }
 
 /**
@@ -459,7 +459,7 @@ export function gucMilliseconds(value: string | undefined): number | null {
 
 /**
  * #6383: the pool's in-flight budget in seconds: its `statement_timeout` plus
- * `GBRAIN_PG_STUCK_GRACE_MS` (default 30000). The driver retires a connection
+ * `TENX_PG_STUCK_GRACE_MS` (default 30000). The driver retires a connection
  * whose head statement waits that long with nothing coming back (`reason=idle`)
  * or, since #6543, runs that long in total while bytes keep arriving
  * (`reason=age`). A statement whose operation declared a longer
@@ -473,9 +473,9 @@ export function resolveInflightTimeoutSeconds(statementTimeout: string | undefin
   return budget === null || grace === null ? null : Math.ceil((budget + grace) / 1000);
 }
 
-/** `GBRAIN_PG_STUCK_GRACE_MS` (default 30000), or null when it is `0`/`off` (the watchdog is disabled). */
+/** `TENX_PG_STUCK_GRACE_MS` (default 30000), or null when it is `0`/`off` (the watchdog is disabled). */
 export function resolveStuckGraceMs(): number | null {
-  const raw = process.env.GBRAIN_PG_STUCK_GRACE_MS;
+  const raw = process.env.TENX_PG_STUCK_GRACE_MS;
   if (raw === '0' || raw === 'off') return null;
   return raw !== undefined && Number.isFinite(Number(raw)) && Number(raw) > 0 ? Number(raw) : DEFAULT_STUCK_GRACE_MS;
 }
@@ -511,12 +511,12 @@ export function resolveSessionTimeouts(): Record<string, string> {
     const val = raw ?? defaultVal;
     if (val) out[gucKey] = val;
   };
-  add('GBRAIN_STATEMENT_TIMEOUT', 'statement_timeout', DEFAULT_STATEMENT_TIMEOUT);
-  add('GBRAIN_IDLE_TX_TIMEOUT', 'idle_in_transaction_session_timeout', DEFAULT_IDLE_TX_TIMEOUT);
+  add('TENX_STATEMENT_TIMEOUT', 'statement_timeout', DEFAULT_STATEMENT_TIMEOUT);
+  add('TENX_IDLE_TX_TIMEOUT', 'idle_in_transaction_session_timeout', DEFAULT_IDLE_TX_TIMEOUT);
   // client_connection_check_interval is opt-in: Postgres 14+ only, and some
   // managed pooler tiers reject unknown startup parameters. Users can enable
   // it explicitly once they know their Postgres version supports it.
-  add('GBRAIN_CLIENT_CHECK_INTERVAL', 'client_connection_check_interval', '');
+  add('TENX_CLIENT_CHECK_INTERVAL', 'client_connection_check_interval', '');
   return out;
 }
 
@@ -537,10 +537,10 @@ export async function setSessionDefaults(_sql: ReturnType<typeof postgres>): Pro
 
 export function getConnection(): ReturnType<typeof postgres> {
   if (!sql) {
-    throw new GBrainError(
+    throw new TenxBrainError(
       'No database connection',
       'connect() has not been called',
-      'Run gbrain init --supabase or gbrain init --url <connection_string>',
+      'Run tenxbrain init --supabase or tenxbrain init --url <connection_string>',
     );
   }
   return sql;
@@ -564,17 +564,17 @@ export async function connect(config: EngineConfig, hooks: PoolHealthHooks = {})
   if (sql) {
     // Warn if a different URL is passed — the old connection is still in use
     if (config.database_url && connectedUrl && config.database_url !== connectedUrl) {
-      console.warn('[gbrain] connect() called with a different database_url but a connection already exists. Using existing connection.');
+      console.warn('[tenxbrain] connect() called with a different database_url but a connection already exists. Using existing connection.');
     }
     return false; // joined an existing singleton — caller is a borrower
   }
 
   const url = config.database_url;
   if (!url) {
-    throw new GBrainError(
+    throw new TenxBrainError(
       'No database URL',
       'database_url is missing from config',
-      'Run gbrain init --supabase or gbrain init --url <connection_string>',
+      'Run tenxbrain init --supabase or tenxbrain init --url <connection_string>',
     );
   }
 
@@ -587,7 +587,7 @@ export async function connect(config: EngineConfig, hooks: PoolHealthHooks = {})
       max: resolvePoolSize(config.pool_max),
       idle_timeout: resolveIdleTimeoutSeconds(),
       connect_timeout: resolveUrlConnectTimeout(url),
-      // Explicit (matches the postgres.js implicit default; GBRAIN_POOL_MAX_LIFETIME_S overrides).
+      // Explicit (matches the postgres.js implicit default; TENX_POOL_MAX_LIFETIME_S overrides).
       max_lifetime: resolveMaxLifetimeSeconds(),
       types: {
         // Register pgvector type
@@ -596,15 +596,15 @@ export async function connect(config: EngineConfig, hooks: PoolHealthHooks = {})
       // Silence postgres NOTICE-level messages by default ("relation already
       // exists, skipping" floods stdout under idempotent CREATE statements
       // during migrations + initSchema, and breaks stdout-parsing callers like
-      // `gbrain jobs submit --json | ...`). Opt back in with GBRAIN_PG_NOTICES=1.
-      onnotice: process.env.GBRAIN_PG_NOTICES === '1' ? undefined : () => {},
+      // `tenxbrain jobs submit --json | ...`). Opt back in with TENX_PG_NOTICES=1.
+      onnotice: process.env.TENX_PG_NOTICES === '1' ? undefined : () => {},
       ...poolHealthOptions(hooks, timeouts.statement_timeout),
       shared_types: resolveSharedTypes(url),
       array_types: resolveArrayTypes(url),
       ...readPoolPipelineOptions(url),
       ...transactionPipelineOptions(url),
     };
-    opts.connection = { ...timeouts, application_name: gbrainApplicationName() };
+    opts.connection = { ...timeouts, application_name: tenxbrainApplicationName() };
     if (typeof prepare === 'boolean') {
       opts.prepare = prepare;
       if (!prepare) warnPoolerPrepareOffOnce(url);
@@ -636,14 +636,14 @@ export async function connect(config: EngineConfig, hooks: PoolHealthHooks = {})
     const msg = e instanceof Error ? e.message : String(e);
     const diagnosis = classifyPgAccessError(e, { url });
     if (diagnosis.reason === 'pool_exhausted') {
-      const wrapped = new GBrainError('Cannot connect to database (pool exhausted)', msg, diagnosis.remediation);
+      const wrapped = new TenxBrainError('Cannot connect to database (pool exhausted)', msg, diagnosis.remediation);
       if (diagnosis.sqlstate) (wrapped as Error & { code?: string }).code = diagnosis.sqlstate;
       throw wrapped;
     }
-    const wrapped = new GBrainError(
+    const wrapped = new TenxBrainError(
       'Cannot connect to database',
       msg,
-      'Check the database URL; `gbrain engine status --probe` names where it comes from (environment variable or the config file under GBRAIN_HOME)',
+      'Check the database URL; `tenxbrain engine status --probe` names where it comes from (environment variable or the config file under TENX_HOME)',
     );
     if (e && typeof e === 'object') {
       const src = e as { code?: unknown; syscall?: unknown; path?: unknown };
@@ -737,7 +737,7 @@ export async function connectWithRetry(
   config: EngineConfig & { poolSize?: number },
   opts: ConnectWithRetryOpts = {},
 ): Promise<void> {
-  const noRetry = opts.noRetry ?? (process.env.GBRAIN_NO_RETRY_CONNECT === '1');
+  const noRetry = opts.noRetry ?? (process.env.TENX_NO_RETRY_CONNECT === '1');
   const attempts = noRetry ? 1 : (opts.attempts ?? 3);
   const baseDelayMs = opts.baseDelayMs ?? 1000;
   const log = opts.log ?? ((line) => console.warn(line));

@@ -29,7 +29,7 @@ beforeAll(async () => {
 afterAll(async () => { await engine?.disconnect(); });
 
 const call = (tool: string, args: Record<string, unknown>) =>
-  withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, tool, args, REMOTE));
+  withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, tool, args, REMOTE));
 const body = (res: { content: Array<{ text: string }> }) => res.content.map(c => c.text).join('\n');
 
 describe('#8545 link and graph slugs survive output redaction', () => {

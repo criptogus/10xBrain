@@ -1,5 +1,5 @@
 /**
- * `gbrain repair lost-fence-rows`: put back the fact and take rows an older gbrain retired after a page rewrite dropped
+ * `tenxbrain repair lost-fence-rows`: put back the fact and take rows an older tenxbrain retired after a page rewrite dropped
  * their `## Facts` or takes section. The rewrite itself was safe: the rows stayed live, held `fence_absent`. But the
  * next `remember`, `takes_add`, fact extraction or `facts relink` built a new section holding only its own rows, and the write
  * after that read the new section as the user's answer: the facts expired and the takes were deleted, with no receipt.
@@ -43,7 +43,7 @@ import { compareTrust, isTrustTier, storedTrustTier, type TrustTier } from '../t
 import { afterCursor, repairRequestId, type RepairHandler, type RepairItem, type RepairItemOutcome, type RepairListing, type RepairScope } from './core.ts';
 
 const DOCS = 'docs/guides/repair.md#lost-fence-rows';
-const COMMAND = 'gbrain repair lost-fence-rows';
+const COMMAND = 'tenxbrain repair lost-fence-rows';
 
 /** One retired row the records prove was lost to a re-created section, with the cell to restore. */
 interface LostRow { kind: 'fact' | 'take'; id: number; row_num: number; claim: string; version_id: number; retired_at: string; fact?: ParsedFact; take?: ParsedTake; trust_tier?: string | null }
@@ -236,7 +236,7 @@ export const lostFenceRowsRepair: RepairHandler = {
     if (!opts.expect) {
       throw opError('invalid_params', `${COMMAND} --apply restores only the set a preview printed.`,
         `Preview first: ${COMMAND} — show the user the listing, then run the apply command it prints: ${COMMAND} --apply --expect <preview-hash> --yes`,
-        { fix: readFix('Previews the fact and take rows lost after a page rewrite dropped their section; writes nothing.', { argv: ['gbrain', 'repair', 'lost-fence-rows', '--json'] }), docs: DOCS });
+        { fix: readFix('Previews the fact and take rows lost after a page rewrite dropped their section; writes nothing.', { argv: ['tenxbrain', 'repair', 'lost-fence-rows', '--json'] }), docs: DOCS });
     }
     const approved = await loadApprovedSet<LostRowsPage>(engine, { command: 'lost-fence-rows', hash: opts.expect, previewCommand: COMMAND,
       emptyHash: async () => previewHash(hashParts(scope, [])) });

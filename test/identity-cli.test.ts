@@ -1,5 +1,5 @@
 /**
- * GST-3216 PR 1: `gbrain identity` runs end to end through the real cli.ts on a repo-less keyless PGLite brain.
+ * GST-3216 PR 1: `tenxbrain identity` runs end to end through the real cli.ts on a repo-less keyless PGLite brain.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -13,21 +13,21 @@ function run(args: string[]): { stdout: string; stderr: string; status: number }
   const r = spawnSync('bun', ['run', 'src/cli.ts', ...args], {
     cwd: process.cwd(),
     encoding: 'utf8',
-    env: { ...process.env, GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+    env: { ...process.env, TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_SKIP_STARTUP_HOOKS: '1' },
     timeout: 60_000,
   });
   return { stdout: r.stdout ?? '', stderr: r.stderr ?? '', status: r.status ?? -1 };
 }
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-identity-cli-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') }));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-identity-cli-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') }));
 });
 
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
-describe('gbrain identity (CLI)', () => {
+describe('tenxbrain identity (CLI)', () => {
   test('--json on a fresh brain: no identifiers, the reserved owner page', () => {
     const { stdout, status, stderr } = run(['identity', '--json']);
     expect({ status, stderr: status === 0 ? '' : stderr }).toEqual({ status: 0, stderr: '' });

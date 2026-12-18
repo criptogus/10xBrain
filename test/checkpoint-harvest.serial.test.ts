@@ -6,7 +6,7 @@
  * recall). Plus the harvest discipline: claim fencing, receipt-ordered
  * commits, abort-after-partial retryability, gate skips, handler validation.
  *
- * Serial: real PGLite engine + module-global harvest queue + GBRAIN_HOME env.
+ * Serial: real PGLite engine + module-global harvest queue + TENX_HOME env.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach, spyOn } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -76,8 +76,8 @@ beforeEach(async () => {
   corpusDir = mkdtempSync(join(tmpdir(), 'gb-ckpt-corpus-'));
   homeDir = mkdtempSync(join(tmpdir(), 'gb-ckpt-home-'));
   tmpDirs.push(corpusDir, homeDir);
-  savedHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = homeDir;
+  savedHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = homeDir;
   await engine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
   await engine.executeRaw(`UPDATE sources SET local_path = NULL WHERE id = 'default'`).catch(() => {});
   await engine.executeRaw('DELETE FROM facts').catch(() => {});
@@ -89,8 +89,8 @@ afterEach(() => {
   __setChatTransportForTests(null);
   resetGateway();
   __resetFactsQueueForTests();
-  if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedHome;
+  if (savedHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedHome;
 });
 
 function chatStub(facts: Array<{ fact: string; entity: string | null }>) {
@@ -106,7 +106,7 @@ function chatStub(facts: Array<{ fact: string; entity: string | null }>) {
   }));
 }
 
-/** Bank a segment + ledger entry the way `gbrain hook compact` does. */
+/** Bank a segment + ledger entry the way `tenxbrain hook compact` does. */
 function bankSegment(sessionId: string, text: string): { file: string; hash: string } {
   const w = writeSegment(corpusDir, sessionId, text);
   appendSegmentLedger(corpusDir, sessionId, w.hash);

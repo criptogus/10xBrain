@@ -81,8 +81,8 @@ beforeEach(() => {
   failTimezone = false;
   failClose = false;
   warnings.length = 0;
-  previousSnapshot = process.env.GBRAIN_PGLITE_SNAPSHOT;
-  delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+  previousSnapshot = process.env.TENX_PGLITE_SNAPSHOT;
+  delete process.env.TENX_PGLITE_SNAPSHOT;
   previousExitCode = process.exitCode;
   process.exitCode = 0;
   previousWarn = console.warn;
@@ -103,8 +103,8 @@ afterEach(async () => {
     }
   } finally {
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-    if (previousSnapshot === undefined) delete process.env.GBRAIN_PGLITE_SNAPSHOT;
-    else process.env.GBRAIN_PGLITE_SNAPSHOT = previousSnapshot;
+    if (previousSnapshot === undefined) delete process.env.TENX_PGLITE_SNAPSHOT;
+    else process.env.TENX_PGLITE_SNAPSHOT = previousSnapshot;
     console.warn = previousWarn;
     process.exitCode = previousExitCode ?? 0;
   }
@@ -117,7 +117,7 @@ describe('in-memory PGLite create retry', () => {
 
   for (const snapshot of [false, true]) {
     test(`a single create trap recovers cold with snapshot=${snapshot}`, async () => {
-      if (snapshot) process.env.GBRAIN_PGLITE_SNAPSHOT = SNAPSHOT;
+      if (snapshot) process.env.TENX_PGLITE_SNAPSHOT = SNAPSHOT;
       failures = [new Error(WASM_TRAP)];
       const db = engine();
       await db.connect(IN_MEMORY);
@@ -140,7 +140,7 @@ describe('in-memory PGLite create retry', () => {
     }, 120_000);
 
     test(`a healthy create is never retried with snapshot=${snapshot}`, async () => {
-      if (snapshot) process.env.GBRAIN_PGLITE_SNAPSHOT = SNAPSHOT;
+      if (snapshot) process.env.TENX_PGLITE_SNAPSHOT = SNAPSHOT;
       const db = engine();
       await db.connect(IN_MEMORY);
       expect(calls).toHaveLength(1);
@@ -177,7 +177,7 @@ describe('in-memory PGLite create retry', () => {
 
   for (const closeFails of [false, true]) {
     test(`timezone setup failure never retries an open database with closeFails=${closeFails}`, async () => {
-      process.env.GBRAIN_PGLITE_SNAPSHOT = SNAPSHOT;
+      process.env.TENX_PGLITE_SNAPSHOT = SNAPSHOT;
       failTimezone = true;
       failClose = closeFails;
       const db = engine();
@@ -197,7 +197,7 @@ describe('in-memory PGLite create retry', () => {
   }
 
   test('an unknown persistent create failure never receives the in-memory retry', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-retry-persistent-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-retry-persistent-'));
     roots.push(root);
     failures = [new Error(WASM_TRAP)];
     const db = engine();

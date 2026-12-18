@@ -340,7 +340,7 @@ pub struct Truth {
 }
 
 /// Format tag of `truth_top10.json`; the TypeScript baseline writes and checks the same tag.
-pub const TRUTH_FORMAT: &str = "gbrain-bench-truth/1";
+pub const TRUTH_FORMAT: &str = "tenxbrain-bench-truth/1";
 
 /// Byte size and sha256 (lowercase hex) of one corpus file.
 #[derive(Serialize, Deserialize, PartialEq, Eq, Debug, Clone)]
@@ -557,7 +557,7 @@ mod tests {
         )
         .unwrap();
         let manifest = format!(
-            r#"{{"format":"gbrain-bench-corpus/1","dims":{DIMS},"pages":{},"chunks":{rows},"queries":2,"sources":["default"]}}"#,
+            r#"{{"format":"tenxbrain-bench-corpus/1","dims":{DIMS},"pages":{},"chunks":{rows},"queries":2,"sources":["default"]}}"#,
             rows / 4
         );
         std::fs::write(dir.join("manifest.json"), manifest).unwrap();
@@ -568,7 +568,7 @@ mod tests {
     #[test]
     fn a_rebuilt_corpus_of_the_same_size_gets_its_own_truth() {
         let dir = std::env::temp_dir().join(format!(
-            "gbrain-truth-cache-{}-{}",
+            "tenxbrain-truth-cache-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

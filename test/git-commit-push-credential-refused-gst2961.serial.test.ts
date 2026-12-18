@@ -1,6 +1,6 @@
 /**
  * GST-2961: a push the Git host refuses for the credential git used ("Repository not found", HTTP 404, or HTTP 403)
- * is a credential fault, not a transient one. `gbrain git commit-push` stops at once with push_credential_refused
+ * is a credential fault, not a transient one. `tenxbrain git commit-push` stops at once with push_credential_refused
  * (exit 1, not retryable), names the credential helpers git asked in order with their scope and file, which one
  * answered and its login, and never the secret; the refusal is recorded until a push lands, where doctor's
  * git_convergence and put_page's lastPushStatus read it. A dropped connection keeps the retry it had before.
@@ -39,7 +39,7 @@ function git(cwd: string, args: string[], env: Record<string, string> = {}): str
     stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1', ...env } }).trim();
 }
 
-const env = (extra: Record<string, string> = {}) => ({ ...process.env, GBRAIN_HOME: home, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0', ...extra });
+const env = (extra: Record<string, string> = {}) => ({ ...process.env, TENX_HOME: home, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0', ...extra });
 
 async function count(mode: string): Promise<number> {
   return Number(await (await fetch('http://127.0.0.1:' + port + '/__count/' + mode)).text());
@@ -88,9 +88,9 @@ async function onePlainPush(work: string, mode: string): Promise<number> {
   return (await count(mode)) - before;
 }
 
-/** Every file gbrain could have written for this run: stdout, stderr, the push log and anything under the git dir it owns. */
+/** Every file tenxbrain could have written for this run: stdout, stderr, the push log and anything under the git dir it owns. */
 function everythingWritten(work: string, run: { stdout: string; stderr: string }): string {
-  const files = [join(home, '.gbrain', 'brain-push.log'), ...readdirSync(join(work, '.git')).filter(f => f.startsWith('brain-')).map(f => join(work, '.git', f))];
+  const files = [join(home, '.tenxbrain', 'brain-push.log'), ...readdirSync(join(work, '.git')).filter(f => f.startsWith('brain-')).map(f => join(work, '.git', f))];
   return [run.stdout, run.stderr, ...files.filter(f => existsSync(f) && statSync(f).isFile()).map(f => readFileSync(f, 'utf8'))].join('\n');
 }
 
@@ -132,7 +132,7 @@ describe('credentialRefusal', () => {
   });
 });
 
-describe('gbrain git commit-push against a host that refuses the credential', () => {
+describe('tenxbrain git commit-push against a host that refuses the credential', () => {
   for (const [mode, kind, words] of [['notfound', 'not_found', 'Repository not found'], ['forbidden', 'forbidden', 'HTTP 403']] as const) {
     test(mode + ': exit 1, push_credential_refused, one attempt, names the helper and login, never the secret', async () => {
       const work = checkout('brain-' + mode, mode);
@@ -156,7 +156,7 @@ describe('gbrain git commit-push against a host that refuses the credential', ()
       expect(state?.kind).toBe(kind);
       expect(state?.username).toBe('user-b');
       expect(state?.helpers).toEqual([{ helper: join(dir, 'helper-global.sh'), scope: 'global', origin: 'file:' + globalConfig, answered: true }]);
-      expect(readFileSync(join(home, '.gbrain', 'brain-push.log'), 'utf8')).toContain('push_credential_refused');
+      expect(readFileSync(join(home, '.tenxbrain', 'brain-push.log'), 'utf8')).toContain('push_credential_refused');
       expect(getLastPushOutcome('main', work)).toMatchObject({ status: 'needs_attention' });
       expect(getLastPushOutcome('main', work).detail).toContain('push_credential_refused');
     }, 120_000);
@@ -230,7 +230,7 @@ describe('gbrain git commit-push against a host that refuses the credential', ()
     setMode(work, 'ok');
     git(work, ['push', '-q', 'origin', 'main']);
     expect(readCredentialRefusal(work)).toBeNull();
-    expect((await withEnv({ GBRAIN_HOME: home }, async () => getLastPushOutcome('main', work))).detail ?? '').not.toContain('push_credential_refused since');
+    expect((await withEnv({ TENX_HOME: home }, async () => getLastPushOutcome('main', work))).detail ?? '').not.toContain('push_credential_refused since');
   }, 120_000);
 
   test('a refusal stays while another push URL of the remote still refuses, and put_page reports it for a local branch named apart from its upstream', async () => {
@@ -256,7 +256,7 @@ describe('gbrain git commit-push against a host that refuses the credential', ()
     git(renamed, ['branch', '--set-upstream-to', 'origin/main', 'local-work']);
     commitPush(renamed);
     expect(readCredentialRefusal(renamed)?.branch).toBe('main');
-    const outcome = await withEnv({ GBRAIN_HOME: home }, async () => getLastPushOutcome('local-work', renamed));
+    const outcome = await withEnv({ TENX_HOME: home }, async () => getLastPushOutcome('local-work', renamed));
     expect(outcome.status).toBe('needs_attention');
     expect(outcome.detail).toContain('push_credential_refused since');
   }, 180_000);
@@ -300,7 +300,7 @@ describe('gbrain git commit-push against a host that refuses the credential', ()
     }
   }, 240_000);
 
-  test('a narrowing gbrain access rule add on a checkout whose push the host refuses still applies the rule and reports committed_not_pushed', async () => {
+  test('a narrowing tenxbrain access rule add on a checkout whose push the host refuses still applies the rule and reports committed_not_pushed', async () => {
     const work = checkout('brain-access', 'forbidden');
     const engine = new PGLiteEngine();
     await engine.connect({});
@@ -311,7 +311,7 @@ describe('gbrain git commit-push against a host that refuses the credential', ()
       const lines: string[] = [];
       const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
       try {
-        await withEnv({ GBRAIN_HOME: home, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' }, async () =>
+        await withEnv({ TENX_HOME: home, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' }, async () =>
           runAccessRules(engine, 'rule', ['add', '--source', 'src-a', '--prefix', 'partners/alice-example/', '--readers', 'alice-example', '--id', 'alice', '--yes', '--json'], true));
       } finally { spy.mockRestore(); }
       const r = JSON.parse(lines.join('\n'));
@@ -346,7 +346,7 @@ describe('gbrain git commit-push against a host that refuses the credential', ()
       const landed = commitPush(work);
       expect(landed.status).toBe(0);
       expect(readCredentialRefusal(work)).toBeNull();
-      expect((await withEnv({ GBRAIN_HOME: home }, async () => getLastPushOutcome('main', work))).status).toBe('ok');
+      expect((await withEnv({ TENX_HOME: home }, async () => getLastPushOutcome('main', work))).status).toBe('ok');
       expect((await gitConvergenceCheck(engine))?.status).toBe('ok');
     } finally {
       await engine.disconnect();

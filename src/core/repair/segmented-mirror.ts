@@ -1,5 +1,5 @@
 /**
- * `gbrain repair segmented-mirror [--source <id>]`: re-mirror the canonical files of pages stored in segments that an
+ * `tenxbrain repair segmented-mirror [--source <id>]`: re-mirror the canonical files of pages stored in segments that an
  * older binary's withdrawal mirror passed by. Before v0.60.299.0 a withdrawal (`forget`, `forget_fact`, `purge_fact`)
  * struck the row in the page's segments but skipped its file (`skipped` reason `page_body_segmented`), so the file can
  * still hold the withdrawn or purged row.
@@ -8,7 +8,7 @@
  * ledger is checked in bounded memory. A page is listed when its file is an older render the repair can explain: the
  * file passes the same file/database check the withdrawal mirror runs (the ledger overlaid on the file's facts fences
  * matches the stored body), and overlaying the ledger changes the file (it still holds a withdrawn or purged row). Each
- * listed page names its file's SHA-256 and size and those of the canonical render (`gbrain export`'s bytes, streamed
+ * listed page names its file's SHA-256 and size and those of the canonical render (`tenxbrain export`'s bytes, streamed
  * from the segments). A file that differs from the database for any other reason (`file_database_drift`) is listed as
  * held with the reconcile preview and is never overwritten. The hash binds the listed pages, their revisions and both
  * file hashes.
@@ -60,7 +60,7 @@ export interface HeldMirror { source_id: string; slug: string; reason: string; m
 type Selection = { sources: string[] };
 type MirrorItem = RepairItem & { stale: StaleMirror; hash: string };
 
-const previewCommand = (scope: Pick<RepairScope, 'source_ids'>) => `gbrain repair segmented-mirror${scope.source_ids.length === 1 ? ` --source ${scope.source_ids[0]}` : ''}`;
+const previewCommand = (scope: Pick<RepairScope, 'source_ids'>) => `tenxbrain repair segmented-mirror${scope.source_ids.length === 1 ? ` --source ${scope.source_ids[0]}` : ''}`;
 const toItem = (stale: StaleMirror, index: number, hash: string): MirrorItem => ({ cursor: { phase: 0, id: index + 1 }, source_id: stale.source_id, slug: stale.slug,
   chars: 0, action: 'remirror_file', change: { from: stale.file_sha256, to: stale.expected_sha256 }, stale, hash });
 const hashOf = (scope: RepairScope, selection: Selection, items: StaleMirror[]) => previewHash({ kind: 'segmented-mirror-v1', brain_id: scope.brain_id, selection,
@@ -109,7 +109,7 @@ export async function scanSegmentedMirrors(engine: BrainEngine, sourceIds: reado
     if (binding.owner_host_id !== hostId || !binding.local_path) {
       hold({ source_id: sourceId, slug: '*', reason: 'not_owner_host',
         message: `This host does not hold source ${sourceId}'s canonical worktree, so the files of its ${slugs.length} segmented page(s) were not read. Run the preview on the owner host.`,
-        fix: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+        fix: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
       continue;
     }
     const root = binding.local_path;
@@ -175,7 +175,7 @@ async function admitRemirror(ctx: OperationContext, stale: StaleMirror, hash: st
         FROM sources s LEFT JOIN persistence_source_bindings b ON b.source_id=s.id AND b.source_incarnation=s.incarnation
         CROSS JOIN (VALUES ('withdrawal-mirror'),('git')) AS k(kind)
         WHERE s.id=$2 ON CONFLICT(request_id,kind) DO NOTHING`, [row.id, stale.source_id, JSON.stringify({ version: 2,
-        commit_subject: `gbrain: re-mirror segmented page ${stale.slug}`, commit_line: `re-mirror ${stale.slug} without withdrawn rows`,
+        commit_subject: `tenxbrain: re-mirror segmented page ${stale.slug}`, commit_line: `re-mirror ${stale.slug} without withdrawn rows`,
         targets: [{ slug: stale.slug, page_id: stale.page_id, revision: stale.revision }],
         approved_file: { slug: stale.slug, file_sha256: stale.file_sha256, expected_sha256: stale.expected_sha256 } })]);
       return completeWrite(tx, row, 'committed', { segmented_mirror: { ...callerIntent, revision: stale.revision, path: stale.path, effects: ['withdrawal-mirror', 'git'] } });
@@ -209,7 +209,7 @@ function outcomeOf(stale: StaleMirror, row: WriteRequest, effects: EffectState[]
   const mirror = effects.find(effect => effect.kind === 'withdrawal-mirror');
   const skip = mirror?.skipped.find(entry => entry.slug === stale.slug);
   if (skip?.reason === 'preview_changed') {
-    const preview = ['gbrain', 'repair', 'segmented-mirror', '--source', stale.source_id, '--json'];
+    const preview = ['tenxbrain', 'repair', 'segmented-mirror', '--source', stale.source_id, '--json'];
     const failure = opError('preview_changed', `The file of ${stale.slug} or its canonical render changed after the preview, so the withdrawal mirror did not rewrite it.`,
       `Run ${preview.slice(0, -1).join(' ')} again, show the user the new listing, and apply its new hash.`,
       { fix: readFix(`Previews the segmented-mirror repair of source ${stale.source_id} again, read-only; it lists ${stale.slug} with its current file hash.`, { argv: preview }) });
@@ -238,7 +238,7 @@ export const segmentedMirrorRepair: RepairHandler = {
           detail: `${stale.path}: file sha256 ${stale.file_sha256} (${stale.file_bytes} bytes), canonical render sha256 ${stale.expected_sha256} (${stale.expected_bytes} bytes)` })),
         details: { stale: scan.items, held: scan.held } };
     }
-    if (!opts.expect) throw new OperationError('invalid_params', 'gbrain repair segmented-mirror --apply needs the preview hash.',
+    if (!opts.expect) throw new OperationError('invalid_params', 'tenxbrain repair segmented-mirror --apply needs the preview hash.',
       `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`, DOCS);
     const expect = opts.expect;
     const approved = (await loadApprovedSet<StaleMirror & { selection: Selection }>(engine, { command: 'segmented-mirror', hash: expect, previewCommand: command,

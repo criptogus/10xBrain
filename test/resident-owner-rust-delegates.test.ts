@@ -2,7 +2,7 @@
  * The CLI's owner delegates route a Rust brain the way they route a PGLite brain
  * (src/core/persistence/resident-owner.ts, local-client.ts maybeDelegateLocalAdministration).
  *
- * 1. Protects: while a `gbrain serve` owns a Rust brain and its engine reports `persistence_journal`, the five
+ * 1. Protects: while a `tenxbrain serve` owns a Rust brain and its engine reports `persistence_journal`, the five
  *    administration delegates (sync over the persistence socket, embed --facts, extract --stale, sources refresh,
  *    reindex-code) hand their work to it over its persistence socket, as they do for a PGLite serve; and a Rust owner
  *    that cannot take it (no `persistence_journal`, not a serve, or no persistence socket yet) leaves every command on
@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
-import { configDir, type GBrainConfig } from '../src/core/config.ts';
+import { configDir, type TenxBrainConfig } from '../src/core/config.ts';
 import { OperationError } from '../src/core/ops/contract.ts';
 import { startPersistenceIpcServer, type PersistenceIpcAdminRequest, type PersistenceIpcBinding } from '../src/core/persistence/ipc.ts';
 import { serveOwnerEngine, type OwnerEngineServer } from '../src/core/rust-engine/owner-ipc/server.ts';
@@ -43,7 +43,7 @@ import { prepareLocalIpcPath } from '../src/core/context/ipc-path.ts';
 import { hookServeStillHolds } from '../src/core/persistence/resident-owner.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-rust-delegates-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-rust-delegates-'));
 const home = join(root, 'home');
 const brainId = randomUUID();
 let dbDir: string;
@@ -54,10 +54,10 @@ const received: PersistenceIpcAdminRequest[] = [];
 let out = '';
 
 const inHome = <T>(run: () => Promise<T>) => withEnv({
-  GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined,
-  GBRAIN_SYNC_NO_DELEGATE: undefined, GBRAIN_SWEEP_NO_DELEGATE: undefined,
+  TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined,
+  TENX_SYNC_NO_DELEGATE: undefined, TENX_SWEEP_NO_DELEGATE: undefined,
 }, run);
-const rustConfig = () => ({ engine: 'rust', database_path: dbDir } as unknown as GBrainConfig);
+const rustConfig = () => ({ engine: 'rust', database_path: dbDir } as unknown as TenxBrainConfig);
 
 /** Starts a stand-in Rust owner: its owner socket reports `capabilities` and `serve`; `persistenceSocket` binds its persistence listener. */
 async function startRustOwner(opts: { capabilities: string[]; serve: boolean; persistenceSocket: boolean }): Promise<void> {
@@ -65,7 +65,7 @@ async function startRustOwner(opts: { capabilities: string[]; serve: boolean; pe
   owner = await serveOwnerEngine(engine, ownerSocketPath(dbDir), { serve: opts.serve });
   if (!owner) throw new Error('stand-in owner socket did not bind');
   if (!opts.persistenceSocket) return;
-  persistence = await startPersistenceIpcServer(localIpcSocketPath(join(dbDir, '.gbrain-persistence.sock')), {
+  persistence = await startPersistenceIpcServer(localIpcSocketPath(join(dbDir, '.tenxbrain-persistence.sock')), {
     brainId,
     dispatch: async () => { throw new OperationError('invalid_params', 'stand-in owner takes administration only', 'test'); },
     administer: async request => {

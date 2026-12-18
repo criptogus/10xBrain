@@ -29,7 +29,7 @@ for (const backend of testBackends()) describe(`unfenced-facts segmented pages (
   let workDir: string;
 
   beforeAll(async () => {
-    workDir = mkdtempSync(join(tmpdir(), 'gbrain-unfenced-seg-'));
+    workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-unfenced-seg-'));
     if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); close = () => engine.disconnect(); }
   }, 180_000);

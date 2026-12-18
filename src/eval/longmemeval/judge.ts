@@ -60,7 +60,7 @@ export const DEFAULT_JUDGE_MODEL = 'openai:gpt-4o';
 export const JUDGE_MAX_TOKENS = 16;
 export const JUDGE_TEMPERATURE = 0;
 /** Bump when any instruction text, the boundary framing, or the field labels change. */
-export const JUDGE_PROMPT_VERSION = 'longmemeval-anscheck-v1+gbrain-boundary-v1';
+export const JUDGE_PROMPT_VERSION = 'longmemeval-anscheck-v1+tenxbrain-boundary-v1';
 
 export const JUDGE_METHODOLOGY_NOTE =
   'judge=official LongMemEval evaluate_qa.py get_anscheck_prompt per question_type (abstention for _abs ids), ' +

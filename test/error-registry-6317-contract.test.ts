@@ -47,16 +47,16 @@ describe('#6317 codes are registered with a full envelope', () => {
     expect(entry!.why?.length ?? 0).toBeGreaterThan(80);
     expect(entry!.summary.endsWith('.')).toBe(true);
     expect(entry!.fix).toBeDefined();
-    expect(entry!.fix!.argv?.[0]).toBe('gbrain');
+    expect(entry!.fix!.argv?.[0]).toBe('tenxbrain');
     expect(entry!.fix!.consent).toEqual([]);
-    expect(entry!.fix!.verify?.argv?.[0]).toBe('gbrain');
+    expect(entry!.fix!.verify?.argv?.[0]).toBe('tenxbrain');
     expect(entry!.fix!.why.length).toBeGreaterThan(20);
     const [path, anchor] = entry!.docs.split('#');
     expect(path).toMatch(/^docs\/guides\/(write-refusals|troubleshooting)\.md$/);
     expect(anchorsOf(path!).has(anchor!), `${code}: ${entry!.docs} does not resolve`).toBe(true);
     const row = errorCodeRow(code)!;
     expect(['agent', 'host_admin']).toContain(row.actor);
-    expect(row.verify).toStartWith('gbrain ');
+    expect(row.verify).toStartWith('tenxbrain ');
     expect(row.effects).toEqual([]);
   });
 
@@ -68,10 +68,10 @@ describe('#6317 codes are registered with a full envelope', () => {
   test('every doctor-check code points its fix.verify at its own doctor check, so an agent closes the loop with one read', () => {
     for (const code of DOCTOR_CODES) {
       const entry = (CODES as Record<string, CodeEntry>)[code]!;
-      expect(entry.fix!.verify!.argv).toEqual(['gbrain', 'doctor', '--only', code, '--json']);
+      expect(entry.fix!.verify!.argv).toEqual(['tenxbrain', 'doctor', '--only', code, '--json']);
       const rendered = renderAction(entry.fix!, cliRenderContext());
-      expect(rendered.verify?.argv).toEqual(['gbrain', 'doctor', '--only', code, '--json']);
-      expect(rendered.command).toStartWith('gbrain ');
+      expect(rendered.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', code, '--json']);
+      expect(rendered.command).toStartWith('tenxbrain ');
     }
   });
 
@@ -106,19 +106,19 @@ describe('drain_stalled: the same-host stop has a cause vocabulary and a filled 
   });
 
   test('the rendered CLI envelope fills --source from the receipt and names the owner in why', () => {
-    const error = new OperationError('drain_stalled', 'Managed sync of source default stopped: the head write is held by gbrain serve (pid 4121) past the preparation ceiling.');
+    const error = new OperationError('drain_stalled', 'Managed sync of source default stopped: the head write is held by tenxbrain serve (pid 4121) past the preparation ceiling.');
     error.reason = 'owner_wedged_here';
-    error.why = 'gbrain serve (pid 4121, nonce 7f3a) on this host has held request 01J9 at step import_screen for 660 s; the ceiling has passed, so only a restart of that process frees the root.';
+    error.why = 'tenxbrain serve (pid 4121, nonce 7f3a) on this host has held request 01J9 at step import_screen for 660 s; the ceiling has passed, so only a restart of that process frees the root.';
     error.receiptFields = { operation: 'managed_sync_import', source_id: 'default', slug: null, principal_kind: 'cli', principal_id: 'local_cli' };
     const env = envelopeFor(error, 'cli');
     expect(env).toMatchObject({ code: 'drain_stalled', reason: 'owner_wedged_here', class: 'server', retryable: false, contract_version: 1 });
     expect(env.why).toContain('pid 4121');
-    expect(env.fix?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
+    expect(env.fix?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
     expect(env.fix?.next).toBe('run');
-    expect(env.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'managed_sync_not_moving', '--json']);
+    expect(env.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'managed_sync_not_moving', '--json']);
     expect(env.docs).toContain('docs/guides/write-refusals.md#drain-stalled');
-    expect(env.docs_cmd).toEqual(['gbrain', 'errors', 'drain_stalled']);
-    expect(env.suggestion).toContain('gbrain sources writer status --source default --json');
+    expect(env.docs_cmd).toEqual(['tenxbrain', 'errors', 'drain_stalled']);
+    expect(env.suggestion).toContain('tenxbrain sources writer status --source default --json');
   });
 
   test('the write-refusals row and the live-sync outcome table carry the new meaning, not the old one', () => {
@@ -145,13 +145,13 @@ describe('the doctor codes each have a troubleshooting symptom row that names wh
     const cells = row!.split(' | ');
     expect(cells[2]!.length).toBeGreaterThan(10);
     expect(cells[3]!.length).toBeGreaterThan(3);
-    expect(cells[4]!).toContain('gbrain ');
+    expect(cells[4]!).toContain('tenxbrain ');
   });
 
   test('the parked-catch-up section is a two-call journey and the transcript names each step', () => {
     expect(doc).toContain('<a id="managed-sync-not-moving"></a>');
     expect(doc).toContain('<a id="managed-sync-wedge-transcript"></a>');
-    for (const step of ['gbrain sources status default --json', 'gbrain doctor --only managed_sync_not_moving --json', 'gbrain sources writer status --source default --json', 'gbrain sources retry-held default', 'gbrain sources writer movement default']) {
+    for (const step of ['tenxbrain sources status default --json', 'tenxbrain doctor --only managed_sync_not_moving --json', 'tenxbrain sources writer status --source default --json', 'tenxbrain sources retry-held default', 'tenxbrain sources writer movement default']) {
       expect(doc, `transcript lacks ${step}`).toContain(step);
     }
     expect(doc).toContain('"next": { "code": "claim_overdue"');
@@ -162,15 +162,15 @@ describe('the doctor codes each have a troubleshooting symptom row that names wh
 
 describe('the contract scanner accepts writer status and movement as read-only verify steps', () => {
   test('sources writer status|movement pass; sources writer claim is still flagged', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-6317-scanner-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-6317-scanner-'));
     try {
       mkdirSync(join(root, 'src'), { recursive: true });
       mkdirSync(join(root, 'baselines'), { recursive: true });
       writeFileSync(join(root, 'src', 'fixes.ts'), [
-        "export const ok1 = { fix: { argv: ['gbrain', 'doctor'], consent: [], actor: 'agent', why: 'w', requires_exclusive: false, verify: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'] } } };",
-        "export const ok2 = { fix: { argv: ['gbrain', 'doctor'], consent: [], actor: 'agent', why: 'w', requires_exclusive: false, verify: { argv: ['gbrain', 'sources', 'writer', 'movement', 'default'] } } };",
-        "export const ok3 = { fix: { argv: ['gbrain', 'doctor'], consent: [], actor: 'agent', why: 'w', requires_exclusive: false, verify: { argv: ['gbrain', 'sources', 'status', 'default', '--json'] } } };",
-        "export const bad = { fix: { argv: ['gbrain', 'doctor'], consent: [], actor: 'agent', why: 'w', requires_exclusive: false, verify: { argv: ['gbrain', 'sources', 'writer', 'claim', 'default'] } } };",
+        "export const ok1 = { fix: { argv: ['tenxbrain', 'doctor'], consent: [], actor: 'agent', why: 'w', requires_exclusive: false, verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json'] } } };",
+        "export const ok2 = { fix: { argv: ['tenxbrain', 'doctor'], consent: [], actor: 'agent', why: 'w', requires_exclusive: false, verify: { argv: ['tenxbrain', 'sources', 'writer', 'movement', 'default'] } } };",
+        "export const ok3 = { fix: { argv: ['tenxbrain', 'doctor'], consent: [], actor: 'agent', why: 'w', requires_exclusive: false, verify: { argv: ['tenxbrain', 'sources', 'status', 'default', '--json'] } } };",
+        "export const bad = { fix: { argv: ['tenxbrain', 'doctor'], consent: [], actor: 'agent', why: 'w', requires_exclusive: false, verify: { argv: ['tenxbrain', 'sources', 'writer', 'claim', 'default'] } } };",
         '',
       ].join('\n'));
       const hits = scan(root).filter(h => h.rule === 'verify-not-read-only');

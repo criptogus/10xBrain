@@ -18,9 +18,9 @@ export const v153: Migration = {
     const rtt = await measuredRoundTripMs(engine);
     const width = drainConcurrency(engine);
     const atOnce = width.default > 1 ? `, ${width.default} pages at once` : '';
-    const faster = width.max > width.default ? ` (about ${textRebuildDuration(text, rtt, width.max)} with gbrain projections drain --concurrency ${width.max})` : '';
+    const faster = width.max > width.default ? ` (about ${textRebuildDuration(text, rtt, width.max)} with tenxbrain projections drain --concurrency ${width.max})` : '';
     const waiting = n - served ? `; ${n - served} (images, pages indexed before the safe-chunk fence, and pages with a facts or takes fence, private-key text or a quarantine marker) stay out of search until rebuilt` : '';
     migrationNotice(`  [153] ${n} page(s) queued for a keyless search index rebuild (no embedding calls). Search keeps answering from the index ${served} of them already had${waiting}. ` +
-      `At the ${rtt} ms round trip measured to this database, rebuilding its ${text} Markdown and code page(s) takes about ${textRebuildDuration(text, rtt, width.default)}${atOnce}, pages out of search first: gbrain projections drain${faster}. Progress: gbrain doctor --only text_projection_readiness\n`);
+      `At the ${rtt} ms round trip measured to this database, rebuilding its ${text} Markdown and code page(s) takes about ${textRebuildDuration(text, rtt, width.default)}${atOnce}, pages out of search first: tenxbrain projections drain${faster}. Progress: tenxbrain doctor --only text_projection_readiness\n`);
   },
 };

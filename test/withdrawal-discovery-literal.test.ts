@@ -34,7 +34,7 @@ async function page(slug: string, body: string, chunk: string, source = sourceId
   await engine.upsertChunks(slug, [{ chunk_index: 0, chunk_text: chunk, chunk_source: 'compiled_truth' }], { sourceId: source });
 }
 async function discover(claim: string, subject = '*', visibility = 'world') {
-  const [row] = await engine.executeRaw<{ hash: string }>('SELECT gbrain_fact_fingerprint($1) AS hash', [claim]);
+  const [row] = await engine.executeRaw<{ hash: string }>('SELECT tenxbrain_fact_fingerprint($1) AS hash', [claim]);
   return (await discoverWithdrawalTargets(engine, sourceId, [{ claim, subject, visibility, fact_hash: row.hash }])).map(p => p.slug);
 }
 
@@ -64,7 +64,7 @@ test('multiple withdrawal claims retain complete candidate union', async () => {
   for (const [n, claim] of claims.entries()) await page('notes/union-' + n, '', claim);
   const rows = [];
   for (const claim of claims) {
-    const [row] = await engine.executeRaw<{ hash: string }>('SELECT gbrain_fact_fingerprint($1) AS hash', [claim]);
+    const [row] = await engine.executeRaw<{ hash: string }>('SELECT tenxbrain_fact_fingerprint($1) AS hash', [claim]);
     rows.push({ claim, subject: '*', visibility: 'world', fact_hash: row.hash });
   }
   expect((await discoverWithdrawalTargets(engine, sourceId, rows)).map(p => p.slug)).toEqual(['notes/union-0', 'notes/union-1']);
@@ -88,7 +88,7 @@ test('the shortlist folds each candidate chunk once while exact verification sti
   for (let n = 0; n < count; n++) {
     await page(`notes/folding-${n}`, '', n === 0 ? claim.toUpperCase() : claim + ' synthetic padding'.repeat(64), foldSource);
   }
-  const [key] = await engine.executeRaw<{ hash: string }>('SELECT gbrain_fact_fingerprint($1) AS hash', [claim]);
+  const [key] = await engine.executeRaw<{ hash: string }>('SELECT tenxbrain_fact_fingerprint($1) AS hash', [claim]);
   await engine.executeRaw('CREATE TABLE public.withdrawal_fold_counter(folds integer NOT NULL)');
   await engine.executeRaw('INSERT INTO public.withdrawal_fold_counter VALUES (0)');
   await engine.executeRaw(`CREATE FUNCTION public.lower(value text) RETURNS text LANGUAGE plpgsql VOLATILE AS $fn$

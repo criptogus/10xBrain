@@ -160,24 +160,24 @@ export async function keywordPlanCheck(engine: BrainEngine, probe: KeywordPlanPr
           cfStatus = await probe.chunkFts();
         } catch (error) {
           cfError = error instanceof Error ? error.message : String(error);
-          cfWarnings.push(`chunk_fts status inspection failed (${cfError}); run \`gbrain repair chunk-fts\` to verify.`);
+          cfWarnings.push(`chunk_fts status inspection failed (${cfError}); run \`tenxbrain repair chunk-fts\` to verify.`);
         }
       }
       if (cfStatus?.tableExists && cfStatus.useChunkFts === 'on') {
         if (!cfStatus.selectable || (cfStatus.rlsActive && !cfStatus.rlsReadable)) {
           cfWarnings.push('chunk_fts is unreadable to this database role (missing GRANT SELECT or RLS policy); keyword search falls back to content_chunks.');
         } else if (cfStatus.state === 'indexing' && !cfStatus.indexValid && !cfStatus.indexBuilding) {
-          cfWarnings.push('chunk_fts is waiting for idx_chunk_fts_l8b creation; run `gbrain repair chunk-fts --apply` to finish indexing.');
+          cfWarnings.push('chunk_fts is waiting for idx_chunk_fts_l8b creation; run `tenxbrain repair chunk-fts --apply` to finish indexing.');
         } else if (cfStatus.state === 'ready' && !cfStatus.indexValid) {
-          cfWarnings.push('chunk_fts index idx_chunk_fts_l8b is missing or invalid; run `gbrain repair chunk-fts --apply`.');
+          cfWarnings.push('chunk_fts index idx_chunk_fts_l8b is missing or invalid; run `tenxbrain repair chunk-fts --apply`.');
         } else if (cfStatus.state === 'ready' && cfStatus.sampledDrift === null) {
-          cfWarnings.push('chunk_fts drift sampling did not complete; run `gbrain repair chunk-fts` to inspect.');
+          cfWarnings.push('chunk_fts drift sampling did not complete; run `tenxbrain repair chunk-fts` to inspect.');
         } else if (cfStatus.state === 'ready' && (cfStatus.sampledDrift?.total ?? 0) > 0) {
-          cfWarnings.push(`chunk_fts has ${cfStatus.sampledDrift!.total} drifted row(s) in the latest sample; run \`gbrain repair chunk-fts --apply\`.`);
+          cfWarnings.push(`chunk_fts has ${cfStatus.sampledDrift!.total} drifted row(s) in the latest sample; run \`tenxbrain repair chunk-fts --apply\`.`);
         } else if (cfStatus.state === 'ready' && cfStatus.indexMode === 'gin_only') {
           cfWarnings.push(cfStatus.btreeGinInstalled
-            ? 'chunk_fts uses gin_only index while btree_gin is installed; run `gbrain repair chunk-fts --apply` to upgrade idx_chunk_fts_l8b.'
-            : 'chunk_fts uses gin_only fallback (btree_gin extension unavailable); install btree_gin then run `gbrain repair chunk-fts --apply` for composite source/type pruning.');
+            ? 'chunk_fts uses gin_only index while btree_gin is installed; run `tenxbrain repair chunk-fts --apply` to upgrade idx_chunk_fts_l8b.'
+            : 'chunk_fts uses gin_only fallback (btree_gin extension unavailable); install btree_gin then run `tenxbrain repair chunk-fts --apply` for composite source/type pruning.');
         }
       }
       return { cfStatus, cfError, cfWarnings, cfNote: cfWarnings.length ? ` chunk_fts: ${cfWarnings.join(' ')}` : '' };
@@ -210,12 +210,12 @@ export async function keywordPlanCheck(engine: BrainEngine, probe: KeywordPlanPr
     if (count.outcome === 'timed_out') {
       return { name, status: 'warn', details: { ...details, outcome: 'canary_timed_out', cache_contention_suspected: contention },
         message: `Keyword search's commonest term "${canary.term}" (about ${percent} of chunks) did not finish a strict page count within ${count.ms} ms, so broad keyword queries on this brain are likely to hit ${knob} and fail open to the vector arm (keyword_arm_failed). `
-          + `A timed-out count is never "no matches". Raising the knob (gbrain config set ${KEYWORD_STATEMENT_TIMEOUT_KEY} <ms>, then restart the serving process) buys time, not a cheaper statement: ranking cost grows with the number of matching chunks (#6495); narrow queries to one source (gbrain search --source-id <id>, MCP source_id).${cacheHint} Plan: ${scans.join(', ') || 'unavailable'}. ${coverage}${recorded}` };
+          + `A timed-out count is never "no matches". Raising the knob (tenxbrain config set ${KEYWORD_STATEMENT_TIMEOUT_KEY} <ms>, then restart the serving process) buys time, not a cheaper statement: ranking cost grows with the number of matching chunks (#6495); narrow queries to one source (tenxbrain search --source-id <id>, MCP source_id).${cacheHint} Plan: ${scans.join(', ') || 'unavailable'}. ${coverage}${recorded}` };
     }
     if (count.ms > timeoutMs / 2) {
       return { name, status: 'warn', details: { ...details, outcome: 'canary_slow', cache_contention_suspected: contention },
         message: `Keyword search's commonest term "${canary.term}" (about ${percent} of chunks) took ${count.ms} ms for a strict page count, more than half of ${knob}; a slightly broader query or a busier host will hit the bound and fail open to the vector arm (keyword_arm_failed). `
-          + `A timed-out count is never "no matches". Raising the knob (gbrain config set ${KEYWORD_STATEMENT_TIMEOUT_KEY} <ms>, then restart the serving process) buys time, not a cheaper statement (#6495); narrow queries to one source (gbrain search --source-id <id>, MCP source_id).${cacheHint} Plan: ${scans.join(', ') || 'unavailable'}. ${coverage}${recorded}` };
+          + `A timed-out count is never "no matches". Raising the knob (tenxbrain config set ${KEYWORD_STATEMENT_TIMEOUT_KEY} <ms>, then restart the serving process) buys time, not a cheaper statement (#6495); narrow queries to one source (tenxbrain search --source-id <id>, MCP source_id).${cacheHint} Plan: ${scans.join(', ') || 'unavailable'}. ${coverage}${recorded}` };
     }
     return { name, status: cfWarnings.length > 0 ? 'warn' : 'ok', details: { ...details, outcome: cfWarnings.length > 0 ? 'chunk_fts_degraded' : 'ok' },
       message: `Keyword search's commonest term "${canary.term}" (about ${percent} of chunks) counted ${count.pages} page(s) in ${count.ms} ms, inside half of ${knob}. Plan: ${scans.join(', ') || 'unavailable'}. ${coverage}${recorded}${cfNote}` };

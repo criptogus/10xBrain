@@ -21,7 +21,7 @@
     },
     {
       "capability": "managed_persistence",
-      "blocks": "every write on a managed brain; gbrain init turns managed storage on, and the swap refuses a managed brain"
+      "blocks": "every write on a managed brain; tenxbrain init turns managed storage on, and the swap refuses a managed brain"
     },
     {
       "member": "transaction",
@@ -29,15 +29,15 @@
     },
     {
       "member": "getLinks",
-      "blocks": "graph reads: the get_links operation passes the keyset page option, and the page option and temporal reads still refuse with engine_capability_missing, so gbrain get_links stops even though the member is served"
+      "blocks": "graph reads: the get_links operation passes the keyset page option, and the page option and temporal reads still refuse with engine_capability_missing, so tenxbrain get_links stops even though the member is served"
     },
     {
       "member": "listPages",
-      "blocks": "gbrain list (the listColumnsOnly option still refuses)"
+      "blocks": "tenxbrain list (the listColumnsOnly option still refuses)"
     },
     {
       "member": "readPageSnapshot",
-      "blocks": "gbrain get (the resolveAlias option still refuses)"
+      "blocks": "tenxbrain get (the resolveAlias option still refuses)"
     }
   ],
   "parts": [
@@ -59,7 +59,7 @@
     }
   ],
   "latest_gate": {
-    "repo": "garrytan/gbrain-evals",
+    "repo": "garrytan/tenxbrain-evals",
     "path": "eval/results/engine-bench/eval-gates/v0.60.777.0/8e36959c52cf4f327d1a20f634cde2e20b9069ae.json",
     "status": "FINAL",
     "build": "v0.60.777.0 (d8eb3576)",

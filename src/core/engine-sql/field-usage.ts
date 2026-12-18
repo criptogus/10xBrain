@@ -1,5 +1,5 @@
 /**
- * Field usage sample read: the page type counts and per-type page samples of `gbrain schema detect --fields`
+ * Field usage sample read: the page type counts and per-type page samples of `tenxbrain schema detect --fields`
  * (`schema-pack/field-usage.ts` runFieldUsage), which ran through `engine.executeRaw`, once for both engines.
  *
  * The read runs unscoped, as on master. It keeps two master behaviours (TODOS.md): it does not join `sources`, so

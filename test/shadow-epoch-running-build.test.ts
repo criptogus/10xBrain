@@ -40,7 +40,7 @@ afterEach(() => { setRunningInputsForTests(null); for (const d of dirs.splice(0)
 
 /** A seeded shadow directory whose epoch manifest was written with `manifestInputs` and whose write tally holds `comparable` comparable samples under that epoch. */
 function shadowWith(manifestInputs: EpochInputs, comparable: number, started = STARTED): { dir: string; epoch: string } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-epoch-running-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-epoch-running-'));
   dirs.push(dir);
   writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-10-31T00:00:00.000Z', finished_at: '2026-10-31T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
   const epoch = ensureEpoch(dir, manifestInputs, started).epoch_id;
@@ -189,7 +189,7 @@ describe('how the readers treat a manifest of another build, and how the running
     const refused: RustEngineAddonLoad = { ok: false, code: 'rust_engine_addon_missing', reason: 'not_installed', message: 'no addon' };
     expect(computeRunningInputs(dir, { ...deps, loadAddon: () => refused })).toBeNull();
     expect(computeRunningInputs(dir, { ...deps, addonSha256: () => null, loadAddon: () => loaded })).toBeNull();
-    const bare = mkdtempSync(join(tmpdir(), 'gbrain-epoch-running-'));
+    const bare = mkdtempSync(join(tmpdir(), 'tenxbrain-epoch-running-'));
     dirs.push(bare);
     expect(computeRunningInputs(bare, { ...deps, loadAddon: () => loaded })).toBeNull();
   });

@@ -1,4 +1,4 @@
-# Releasing & contributing (gbrain)
+# Releasing & contributing (10xbrain)
 
 The full release + contributor process. CLAUDE.md keeps the ship-critical IRON RULES
 inline (the Version-locations table, branch=workspace, post-ship `/document-release`,
@@ -18,7 +18,7 @@ Two equivalent paths:
   `DATABASE_URL` unset; `--no-shard` for the legacy sequential flow). Stronger
   than PR CI's four-file Tier 1 job; closer to what nightly Tier 1 catches. Spins
   up + tears down postgres automatically via `docker-compose.ci.yml`. Override
-  the host port with `GBRAIN_CI_PG_PORT=5435 bun run ci:local` if 5434 collides.
+  the host port with `TENX_CI_PG_PORT=5435 bun run ci:local` if 5434 collides.
 - `bun run ci:local:diff` checks a doc-only diff in seconds (gitleaks plus
   `scripts/ci-doc-checks.sh`) and runs the full gate for any other diff: E2E
   narrowing is retired (see docs/TESTING.md "E2E selection").
@@ -45,7 +45,7 @@ Three ways to actually gate on types:
    progress-to-stdout, …) plus `bun run typecheck` in parallel
    (`scripts/run-verify-parallel.sh`). Use this mid-branch.
 2. `bun run typecheck` — standalone TypeScript checking with native incremental
-   analysis in ignored `node_modules/.cache/gbrain-typecheck.tsbuildinfo`. Cold
+   analysis in ignored `node_modules/.cache/10xbrain-typecheck.tsbuildinfo`. Cold
    checks still analyze the whole project; repeated checks reuse compiler state
    while retaining input invalidation and diagnostics. See [Testing](TESTING.md).
 3. `bun run ci:local` — the full local CI gate from Path A.
@@ -122,7 +122,7 @@ push SHA, first red SHA, merged PRs). Labels, close rules and recovery steps:
 
 `test.yml` and `e2e.yml` carry `merge_group` triggers. They are inert until the
 merge queue is enabled for `master` in the repository settings; check with
-`gh api repos/garrytan/gbrain/rulesets` (or the branch protection page). Queue runs use
+`gh api repos/garrytan/10xbrain/rulesets` (or the branch protection page). Queue runs use
 the pull-request profile against the queued merge commit: primary native scope,
 the 2,500-write soak and the 10,001-page export scale; the E2E selector diffs the
 queued commit against `master`.
@@ -287,7 +287,7 @@ If any answer is no, fix it before continuing.
 **What to keep:**
 - The user-facing change: what commands exist now, what flag was added, what behavior fixed.
 - Numbers that mean something to the user: TTHW, commands that timed out before, detection counts.
-- Upgrade instructions: `gbrain upgrade` + any manual step if needed.
+- Upgrade instructions: `10xbrain upgrade` + any manual step if needed.
 - Credit to external contributors when a community PR was incorporated.
 
 ## Release restamp
@@ -359,7 +359,7 @@ reconciliation).
 
 **Why stamps are not derived at build time.** Several readers take the
 version from committed files with no build step: `bun install -g
-github:garrytan/gbrain` installs from source, `gbrain bootstrap status`
+github:garrytan/10xbrain` installs from source, `10xbrain bootstrap status`
 compares the BOOTSTRAP runbook stamp with the installed binary, the plugin
 manifests and generated trees are published as committed, and `release.yml`
 fires on a VERSION change. A build-time value would leave those copies
@@ -381,7 +381,7 @@ happened.** Nobody reading release notes cares that codex caught a bug, that
 the plan went through CEO + eng review, that the migration was originally
 numbered v68 and renumbered to v79 during master merge, or that two
 review rounds caught architectural mistakes. The reader cares what
-`gbrain brainstorm` does and how to use it. If a fact only exists because
+`10xbrain brainstorm` does and how to use it. If a fact only exists because
 of the development process, it does NOT belong in the CHANGELOG.
 
 **Specifically forbidden in CHANGELOG entries:**
@@ -404,7 +404,7 @@ of the development process, it does NOT belong in the CHANGELOG.
   mistake ("the first plan was wrong", "we corrected the approach", "the
   shipped version supersedes the original design").
 
-**Smell test:** read the entry as a stranger who has never touched gbrain.
+**Smell test:** read the entry as a stranger who has never touched 10xbrain.
 If any sentence makes them think "why are you telling me this?", cut it.
 Every sentence in the release-summary AND in the itemized changes must
 answer one of three questions: *What can I now do? How do I use it? What
@@ -422,7 +422,7 @@ know exactly what changed.
 ### Release-summary template
 
 **Iron rule: lead ELI10, get precise after.** The first ~150 words of every entry
-must be readable by someone who does NOT know gbrain's internals. No file paths,
+must be readable by someone who does NOT know 10xbrain's internals. No file paths,
 no function names, no internal constants, no acronyms (no "RRF", no "knobsHash",
 no "MODE_BUNDLES", no "CDX-4"), no jargon that requires reading the codebase to
 parse. Lead with the user-visible behavior change, in everyday English, like
@@ -472,7 +472,7 @@ Voice rules (apply throughout):
   precision."
 - Be direct about quality. "Well-designed" or "this is a mess." No dancing.
 
-**The smell test:** if someone who has never opened gbrain reads the first 150
+**The smell test:** if someone who has never opened 10xbrain reads the first 150
 words and walks away knowing what shipped and whether they care, the entry
 passes. If they need to grep the codebase to follow along, rewrite the lead.
 
@@ -484,7 +484,7 @@ work.
 
 Source material to pull from:
 - CHANGELOG.md previous entry for prior context
-- Latest `gbrain-evals/docs/benchmarks/[latest].md` for headline numbers (sibling repo)
+- Latest `tenxbrain-evals/docs/benchmarks/[latest].md` for headline numbers (sibling repo)
 - Recent commits (`git log <prev-version>..HEAD --oneline`) for what shipped
 - Don't make up numbers. If a metric isn't in a benchmark or production data, don't
   include it. Say "no measurement yet" if asked.
@@ -497,11 +497,11 @@ After the release-summary and BEFORE `### Itemized changes`, every `## [X.Y.Z]`
 entry MUST include a human-readable self-repair block under the heading
 `## To take advantage of v[version]`.
 
-Why: `gbrain upgrade` runs `gbrain post-upgrade` which runs `gbrain apply-migrations`.
+Why: `10xbrain upgrade` runs `10xbrain post-upgrade` which runs `10xbrain apply-migrations`.
 This chain has a known weak link — `upgrade.ts` catches post-upgrade failures as
 best-effort (so the binary still works). When that chain silently fails, users end
 up with half-upgraded brains. The self-repair block gives them a paste-ready
-recovery path; the v0.13+ `~/.gbrain/upgrade-errors.jsonl` trail + `gbrain doctor`
+recovery path; the v0.13+ `~/.tenxbrain/upgrade-errors.jsonl` trail + `10xbrain doctor`
 integration close the loop.
 
 Template (adapt the verify commands per release):
@@ -509,28 +509,28 @@ Template (adapt the verify commands per release):
 ```markdown
 ## To take advantage of v[version]
 
-`gbrain upgrade` should do this automatically. If it didn't, or if `gbrain doctor`
+`10xbrain upgrade` should do this automatically. If it didn't, or if `10xbrain doctor`
 warns about a partial migration:
 
 1. **Run the orchestrator manually:**
    ```bash
-   gbrain apply-migrations --yes
+   10xbrain apply-migrations --yes
    ```
 2. **Your agent reads `skills/migrations/v[version].md` the next time you interact with it.**
    [One sentence on whether headless agents need manual action, or whether the
    orchestrator already handled the mechanical side.]
 3. **Verify the outcome:**
    ```bash
-   [release-specific verify commands, e.g. `gbrain graph ... --depth 2`]
-   gbrain stats
+   [release-specific verify commands, e.g. `10xbrain graph ... --depth 2`]
+   10xbrain stats
    ```
 4. **If any step fails or the numbers look wrong,** please file an issue:
-   https://github.com/garrytan/gbrain/issues with:
-   - output of `gbrain doctor`
-   - contents of `~/.gbrain/upgrade-errors.jsonl` if it exists
+   https://github.com/garrytan/10xbrain/issues with:
+   - output of `10xbrain doctor`
+   - contents of `~/.tenxbrain/upgrade-errors.jsonl` if it exists
    - which step broke
 
-   This feedback loop is how the gbrain maintainers find fragile upgrade paths. Thank you.
+   This feedback loop is how the 10xbrain maintainers find fragile upgrade paths. Thank you.
 ```
 
 **Skip this block** for patches that are pure bug fixes with zero user-facing action
@@ -548,8 +548,8 @@ Tests, etc.). Same rules as before:
 - Lead with what the user can now DO that they couldn't before
 - Frame as benefits and capabilities, not files changed or code written
 - Make the user think "hell yeah, I want that"
-- Bad: "Added GBRAIN_VERIFY.md installation verification runbook"
-- Good: "Your agent now verifies the entire GBrain installation end-to-end, catching
+- Bad: "Added TENX_VERIFY.md installation verification runbook"
+- Good: "Your agent now verifies the entire 10xBrain installation end-to-end, catching
   silent sync failures and stale embeddings before they bite you"
 - Bad: "Setup skill Phase H and Phase I added"
 - Good: "New installs automatically set up live sync so your brain never falls behind"
@@ -575,7 +575,7 @@ and executes them.
 - New setup step that existing installs don't have (e.g., v0.5.0 added live sync,
   existing users need to set it up, not just new installs)
 - New SKILLPACK section with a MUST ADD setup requirement
-- Schema changes that require `gbrain init` or manual SQL
+- Schema changes that require `10xbrain init` or manual SQL
 - Changed defaults that affect existing behavior
 - Deprecated commands or flags that need replacement
 - New verification steps that should run on existing installs
@@ -596,9 +596,9 @@ for the pattern.
 
 ## Migration is canonical, not advisory
 
-GBrain's job is to deliver a canonical, working setup to every user on upgrade.
+10xBrain's job is to deliver a canonical, working setup to every user on upgrade.
 Anything that looks like a "host-repo change" — AGENTS.md, cron manifests,
-launchctl units, config files outside `~/.gbrain/` — is a GBrain migration
+launchctl units, config files outside `~/.tenxbrain/` — is a 10xBrain migration
 step, not a nudge we leave for the host-repo maintainer. Migrations edit host
 files (with backups) to make the canonical setup real. Exceptions: changes
 that require human judgment (content edits, renames that break semantics,
@@ -614,14 +614,14 @@ orchestrator should be doing that edit, not the user.
 data file the worker would exec is an RCE surface. Those get registered in
 the host's own repo via the plugin contract (`docs/guides/plugin-handlers.md`);
 the migration orchestrator emits a structured TODO to
-`~/.gbrain/migrations/pending-host-work.jsonl` + the host agent walks the
+`~/.tenxbrain/migrations/pending-host-work.jsonl` + the host agent walks the
 TODOs using `skills/migrations/v0.11.0.md` — stays host-agnostic, still
 canonical.
 
 
 ## Schema state tracking
 
-`~/.gbrain/upgrade-state.json` tracks which recommended schema directories the user
+`~/.tenxbrain/upgrade-state.json` tracks which recommended schema directories the user
 adopted, declined, or added custom. The auto-update agent
 (`docs/guides/upgrades-auto-update.md`) reads this during upgrades to suggest new schema additions without re-suggesting
 things the user already declined. The setup skill writes the initial state during
@@ -691,27 +691,27 @@ Standalone binaries verify `SHA256SUMS` + `SHA256SUMS.mldsa65.sig` offline in
    and never printed to stdout):
    ```bash
    bun scripts/release-keygen-mldsa65.ts \
-     --out-private ~/.secrets/gbrain-release-mldsa65.pem \
-     --key-id gbrain-release-2026-01 \
+     --out-private ~/.secrets/10xbrain-release-mldsa65.pem \
+     --key-id 10xbrain-release-2026-01 \
      --not-before <next-release-version>
    ```
 2. **Create the `release-signing` GitHub environment restricted to `master`**
    (Settings → Environments → `release-signing` → Deployment branches: Selected
    branches → `master`) and upload the private key secret:
    ```bash
-   gh secret set GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY \
-     --repo garrytan/gbrain \
-     --env release-signing < ~/.secrets/gbrain-release-mldsa65.pem
+   gh secret set TENX_RELEASE_MLDSA65_PRIVATE_KEY \
+     --repo garrytan/10xbrain \
+     --env release-signing < ~/.secrets/10xbrain-release-mldsa65.pem
    ```
    (Staging the secret before pinning the public key is safe: while
    `src/core/release-mldsa65-keyring.json` has no `active` keys and
-   `vars.GBRAIN_REQUIRE_MLDSA65_SIGNING` is not `true`, releases continue to
+   `vars.TENX_REQUIRE_MLDSA65_SIGNING` is not `true`, releases continue to
    publish `SHA256SUMS` unsigned without failing.)
 3. **Pin the printed public key entry** in `src/core/release-mldsa65-keyring.json`
    (setting `enforcedFromVersion` to the next release version — mandatory
    whenever one or more keys are pinned — and adding the `active` key object)
    in a follow-up PR. Once that PR lands, CI fails closed if
-   `GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY` is missing or mismatches the pinned
+   `TENX_RELEASE_MLDSA65_PRIVATE_KEY` is missing or mismatches the pinned
    key, and new binaries require offline ML-DSA-65 verification for all releases
    at or above `enforcedFromVersion` while retaining Sigstore fallback for
    historical pre-enforcement tags.
@@ -727,17 +727,17 @@ Standalone binaries verify `SHA256SUMS` + `SHA256SUMS.mldsa65.sig` offline in
      `K1` as `status: "retiring"` with `notAfterVersion` covering the overlap
      window (at least one promoted `stable` release, never alpha-only).
   2. In the `release-signing` environment, set
-     `GBRAIN_RELEASE_MLDSA65_PRIVATE_KEY` to `K2` and optionally set
-     `GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY` to `K1` (with optional
-     `vars.GBRAIN_RELEASE_MLDSA65_KEY_ID` /
-     `vars.GBRAIN_RELEASE_MLDSA65_ADDITIONAL_KEY_ID`). CI embeds the public
+     `TENX_RELEASE_MLDSA65_PRIVATE_KEY` to `K2` and optionally set
+     `TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY` to `K1` (with optional
+     `vars.TENX_RELEASE_MLDSA65_KEY_ID` /
+     `vars.TENX_RELEASE_MLDSA65_ADDITIONAL_KEY_ID`). CI embeds the public
      `key_endorsements` chain in `SHA256SUMS.mldsa65.sig`, fails closed if an
      explicitly configured co-signer is missing or if a `K1`-only client would
      reject the release, and lets even long-offline clients bridge from `K1` to
      `K2` in a single verified offline hop after the overlap window closes.
   3. Once the overlap window ends past `K1.notAfterVersion` (including promoted
-     `stable` releases), clear `GBRAIN_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY`
-     (and `GBRAIN_RELEASE_MLDSA65_ADDITIONAL_KEY_ID`); keep the public `K1 -> K2`
+     `stable` releases), clear `TENX_RELEASE_MLDSA65_ADDITIONAL_PRIVATE_KEY`
+     (and `TENX_RELEASE_MLDSA65_ADDITIONAL_KEY_ID`); keep the public `K1 -> K2`
      endorsement in `endorsements` while `K1` clients remain supported.
 - **Revoke a compromised key:** change its `status` to `"revoked"` in
   `src/core/release-mldsa65-keyring.json` and remove any `endorsements` entries
@@ -747,7 +747,7 @@ Standalone binaries verify `SHA256SUMS` + `SHA256SUMS.mldsa65.sig` offline in
   fails release publication closed until a replacement active key is pinned and
   provisioned. Clients pinned only to a revoked key intentionally fail closed
   (`pq_key_unknown` / `pq_key_revoked`) and recover by reinstalling via
-  `scripts/install.sh` or `bun install -g github:garrytan/gbrain#stable`.
+  `scripts/install.sh` or `bun install -g github:garrytan/10xbrain#stable`.
 
 **Scope boundary:** the ML-DSA-65 signature and Sigstore build-provenance
 attestation both authenticate built release artifacts against the release tag;
@@ -781,11 +781,11 @@ succeed on the release commit.
   commit carries the same VERSION with unreleased changes, so the gate then
   refuses and names the re-run of the release commit's push Release run.
   Other refs are refused.
-- **Release dry run (Rust engine addon and gbrain binaries):**
+- **Release dry run (Rust engine addon and 10xbrain binaries):**
   `gh workflow run release.yml --ref <branch> -f addon_dry_run=true`
   builds both addons from that branch, writes the manifest and installs the
   packaged addon on each platform with the real installer. It also runs the
-  `build` job from that branch: the darwin-arm64 and linux-x64 gbrain binaries
+  `build` job from that branch: the darwin-arm64 and linux-x64 10xbrain binaries
   are compiled and pass every smoke step, then each runs from an empty
   directory with a fresh home, as a downloaded install does (`--version`,
   `init --pglite --no-embedding`, `doctor --json`). It publishes nothing:
@@ -829,7 +829,7 @@ workflow.
 and so does anyone who pins it by hand. New users start on the `stable` tag
 instead ([Stable channel promotion](#stable-channel-promotion)): the README paste
 block, the `BOOTSTRAP_FOR_AGENTS.md` fetch URL and
-`bun install -g github:garrytan/gbrain#stable` name it (`INSTALL_REF` in
+`bun install -g github:garrytan/10xbrain#stable` name it (`INSTALL_REF` in
 `src/core/install-ref.ts`), and only the stable promotion moves it. Both refs
 move only to a release whose assets already published, so neither has a 404
 window. `scripts/check-bootstrap-tag.sh` and `bun run check:install-ref` keep the
@@ -857,7 +857,7 @@ promote dispatch or the daily check) ends by marking the promoted release
 Latest and clearing its pre-release flag. A forward promotion also replaces its
 notes with a short summary of the behaviour changes since the previous stable
 (`upgradeSummary()` in `src/core/upgrade-summary.ts`, the same summary
-`gbrain post-upgrade` prints, left out when it alone would not fit), then every
+`10xbrain post-upgrade` prints, left out when it alone would not fit), then every
 CHANGELOG entry since it, newest first; the oldest entries drop with a link to the full CHANGELOG once the notes would pass
 GitHub's 125,000-character limit. A rollback keeps the notes.
 
@@ -870,8 +870,8 @@ not be needed. A hand re-run of release.yml that would republish the current
 stable release as a pre-release refuses; upload missing assets with
 `gh release upload` instead.
 
-Nothing that installs or updates gbrain reads GitHub's Latest: `#stable` and
-`gbrain upgrade` follow the `stable` tag and its record; the alpha channel
+Nothing that installs or updates 10xbrain reads GitHub's Latest: `#stable` and
+`10xbrain upgrade` follow the `stable` tag and its record; the alpha channel
 (binary self-update included) reads `VERSION` at `latest-stable` and fetches
 that exact release; the upgrade matrix counts pre-releases as releases; the
 macOS signature check resolves its tag from `latest-stable`. Anyone who
@@ -915,7 +915,7 @@ gh workflow run promote-stable.yml -f version=<VERSION> \
   without its evidence (`stable_invalid`, `src/core/stable-channel.ts`).
   `refs/tags/stable-v<VERSION>` is an immutable annotated record created on a
   version's first promotion and never moved or deleted. Both carry the same
-  message: a title line (`gbrain`, then `stable channel: v<VERSION>`), then one
+  message: a title line (`10xbrain`, then `stable channel: v<VERSION>`), then one
   `key: value` line each for `version`, `commit`, `tree`, `soak_run`,
   `scoreboard`, `matrix_run` (only when the promotion named one; `stable.json`
   always has the key, `null` without one), `install_canary` (the install
@@ -974,7 +974,7 @@ gh workflow run promote-stable.yml -f version=<VERSION> \
   scheduled promotion always names one.
 - **Install canary.** The install canary installs each release tag into every
   supported agent harness and reports by posting a commit status with context
-  `gbrain/install-canary` on the tag's commit: `success` when the release is
+  `10xbrain/install-canary` on the tag's commit: `success` when the release is
   promotable, `failure` when a failure blocks stable, `pending` when its job
   starts. The description starts with the tag, as `v<VERSION> run <run id>: pass`
   or `v<VERSION> run <run id>: fail <harness,...>`, and the newest status wins
@@ -1103,7 +1103,7 @@ and keeps stable between one day and one week behind what matters:
   stopped canary is noticed. A candidate only the canary failed holds stable with
   a warning until a maintainer fixes it or promotes by hand with `canary_waiver`.
 - **Upgrade breaks hold.** While the matrix's own break issue is open (the
-  one the nightly run opens with the `<!-- gbrain-upgrade-matrix:nightly -->`
+  one the nightly run opens with the `<!-- 10xbrain-upgrade-matrix:nightly -->`
   marker; another issue with the `upgrade-break` label holds nothing), the
   check holds stable, the weekly floor included, and dispatches nothing. The
   one way past it on the schedule is a released `stable:important` fix whose
@@ -1161,7 +1161,7 @@ that cell's 600,000-page brain the way a remote MCP caller sees it:
   warm-search regression of v0.60.723.0 to v0.60.759.0 cost about 2 s per
   search only in that state, so the soak's own search numbers never moved.
 - **Measure.** With Postgres JIT on (the stock default) and then off, a fresh
-  `gbrain serve` runs 5 warm-up and 60 timed searches from a fixed query list
+  `10xbrain serve` runs 5 warm-up and 60 timed searches from a fixed query list
   (mock embedding 200 ms and rerank 300 ms, like real providers).
 - **Judge.** Each arm fails when p50 reaches 2 s or p95 reaches 3 s, when a search fails, or
   when p50 (p95) is both 1.5 times and 250 ms (400 ms) above the last release
@@ -1213,7 +1213,7 @@ cell.
 
 After the release job, a `publish-template` job updates the rendered
 agent-workspace template repo (the GitHub "Use this template" door,
-`vars.TEMPLATE_REPO`, default `garrytan/gbrain-agent-template`) from CI only —
+`vars.TEMPLATE_REPO`, default `garrytan/10xbrain-agent-template`) from CI only —
 no human pushes it by hand, so what adopters clone is exactly what this repo
 reviewed — using a conditional `--force-with-lease` push against the observed
 `refs/heads/main` OID (must-be-absent only during verified bootstrap). It is
@@ -1243,8 +1243,8 @@ Invariants:
 
 - **Asset names are a contract.** The build matrix's `artifact:` names must
   equal what `expectedAssetName()` in `src/core/binary-self-update.ts`
-  returns (`gbrain-darwin-arm64`, `gbrain-linux-x64` today). Each binary
-  also ships as `<name>.tar.xz` (one entry, `gbrain`, byte-identical to the
+  returns (`10xbrain-darwin-arm64`, `10xbrain-linux-x64` today). Each binary
+  also ships as `<name>.tar.xz` (one entry, `10xbrain`, byte-identical to the
   raw file) with its own build attestation; `scripts/install.sh` and binary
   self-update download the archive first and fall back to the raw file.
   Adding a platform means updating BOTH plus the version job's completeness
@@ -1252,7 +1252,7 @@ Invariants:
   all of it.
 - **Idempotent + self-repairing.** The version job skips when a release for
   `v<VERSION>` already exists with all expected assets (a subset check: an
-  extra asset, such as `gbrain-eval-gates.pin.json`, which
+  extra asset, such as `10xbrain-eval-gates.pin.json`, which
   `.github/workflows/eval-gates-pin.yml` attaches after the release, does not
   make it incomplete); a partial release
   (tag but no release, or missing assets) is completed on re-run. Racing
@@ -1356,9 +1356,9 @@ the older batch procedure; steps 4 to 7 still apply to any internal rebuild PR.
 ### Fix-wave gate
 
 `.github/workflows/fix-wave-gate.yml` (job `contributor-gate`) fails every PR into
-master unless its head repository is `garrytan/gbrain` with a matching positive
-integer repository id to the `garrytan/gbrain` base repository and
-`head.repo.fork !== true`. Only maintainers can push to `garrytan/gbrain`, so
+master unless its head repository is `garrytan/10xbrain` with a matching positive
+integer repository id to the `garrytan/10xbrain` base repository and
+`head.repo.fork !== true`. Only maintainers can push to `garrytan/10xbrain`, so
 GBRA thread PRs (`capy/*`) and `garrytan/*` branches pass; fork PRs fail whatever
 their branch, labels, or author. When a contributor PR opens, a second job posts
 one comment with the same text as the failure: how outside contributions are
@@ -1386,7 +1386,7 @@ fails closed. The check re-runs on `opened`, `edited`, `reopened`,
 **No label or override bypass.** No label, human allowlist override, docs/typo
 exception, trusted-outside-author exception, or bot/agent exception can clear
 `contributor-gate` for an outside PR. Accepted outside contributions always land
-through an independent internal implementation on a `garrytan/gbrain` branch.
+through an independent internal implementation on a `garrytan/10xbrain` branch.
 
 **Turning it on (repository settings, maintainer only).** The guard is active only
 after this step; until then the check is advisory. Settings → Rules → Rulesets (or
@@ -1403,7 +1403,7 @@ unclear.
 ### Fix-wave closeout
 
 `.github/workflows/fix-wave-closeout.yml` (job `close-superseded`) runs when a PR
-into master closes. If it merged and its head repository is `garrytan/gbrain`,
+into master closes. If it merged and its head repository is `garrytan/10xbrain`,
 `scripts/fix-wave-closeout.ts` reads the merged PR's body and closes every open pull
 request named on a `Supersedes #N` line (`Supersedes #5085`, `- Supersedes #5089,
 #5096 and #5107`, `**Supersedes:** #5113`). Only the list right after the keyword
@@ -1446,7 +1446,7 @@ move that owner-controlled branch into the base repo before running CI:
 1. `gh pr checkout <N>` — pull down the fork's branch. Note the PR number and
    head branch name (`gh pr view <N> --json headRefName --jq .headRefName`).
 2. `git push origin HEAD:<branch-name>` — push the same branch to the base
-   repo (origin points at `garrytan/gbrain`, not the fork). This is the move
+   repo (origin points at `garrytan/10xbrain`, not the fork). This is the move
    that gives CI access to secrets.
 3. `gh pr close <N> --comment "moving to base-repo branch for secret access"`
    — close the fork PR so the queue stays clean.
@@ -1468,14 +1468,14 @@ a manual step outside `release.yml`, run from a clean checkout of the release
 tag by an owner with an authenticated `clawhub` CLI:
 
 ```bash
-bun run prepublish:clawhub   # bun run build:all: bin/gbrain-darwin-arm64 + bin/gbrain-linux-x64
+bun run prepublish:clawhub   # bun run build:all: bin/tenxbrain-darwin-arm64 + bin/tenxbrain-linux-x64
 bun run publish:clawhub      # clawhub package publish . --family bundle-plugin
 ```
 
 `build:all` compiles only those two targets; the full binary matrix ships
-through the GitHub release job above. `gbrain upgrade` never runs
-`clawhub update gbrain` (#8464): that command updates a ClawHub *skill* named
-gbrain from any publisher, and we publish none, so it would install someone
+through the GitHub release job above. `10xbrain upgrade` never runs
+`clawhub update 10xbrain` (#8464): that command updates a ClawHub *skill* named
+10xbrain from any publisher, and we publish none, so it would install someone
 else's package.
 
 ## Plugin dist tree (codex/claude lanes)

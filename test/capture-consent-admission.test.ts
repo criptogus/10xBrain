@@ -45,7 +45,7 @@ const COMPANY = { slug: 'companies/acme-example', title: 'Acme Example', type: '
 const SESSION = 'consent-session.txt';
 
 const engines: BrainEngine[] = [];
-const dbDir = mkdtempSync(join(tmpdir(), 'gbrain-consent-admission-db-'));
+const dbDir = mkdtempSync(join(tmpdir(), 'tenxbrain-consent-admission-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let extractions = 0;
 let duringCall: (() => Promise<void>) | null = null;
@@ -131,11 +131,11 @@ async function managedCorpus(engine: BrainEngine, dir: string, opts: { drifted?:
 
 async function onEachEngine(label: string, body: (engine: BrainEngine, dir: string) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), `gbrain-consent-admission-${label}-`));
+    const dir = mkdtempSync(join(tmpdir(), `tenxbrain-consent-admission-${label}-`));
     extractions = 0;
     duringCall = null;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, () => body(engine, dir));
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, () => body(engine, dir));
     } finally {
       installFaultHook(undefined);
       duringCall = null;

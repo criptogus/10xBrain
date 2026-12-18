@@ -10,7 +10,7 @@ import {
 } from '../src/core/persistence/ipc.ts';
 
 test('incomplete IPC frames exhaust only the bounded connection slots and release them at the read deadline', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-ipc-backpressure-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ipc-backpressure-'));
   const socketPath = join(dir, 'write.sock');
   const brainId = '10000000-0000-4000-8000-000000000001';
   let dispatches = 0;

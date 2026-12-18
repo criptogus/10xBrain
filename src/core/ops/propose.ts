@@ -6,14 +6,14 @@
  * the trusted local CLI, a stdio server bound to no member or to the owner, or a credential bound to the owner
  * member); anyone else gets propose_owner_only and nothing is read or changed. An unexpected failure returns
  * propose_unexpected with a reference id logged on the host, never a path or the raw cause. The CLI front door is
- * `gbrain propose` (src/commands/propose.ts); these ops are hidden there. Never import from '../operations.ts' here (cycle).
+ * `tenxbrain propose` (src/commands/propose.ts); these ops are hidden there. Never import from '../operations.ts' here (cycle).
  */
 import { randomUUID } from 'node:crypto';
 import { OperationError, opError, type Operation, type OperationContext } from './contract.ts';
 import { rejectDryRun } from './op-fix.ts';
 import { PROPOSE_SIGNALS } from '../onboard/propose-signals.ts';
 import { StructuredAgentError } from '../errors.ts';
-import { GBrainError } from '../types.ts';
+import { TenxBrainError } from '../types.ts';
 import { classifyPgAccessError } from '../pg-access-classify.ts';
 
 /**
@@ -27,19 +27,19 @@ async function requireOwner(ctx: OperationContext, action: string): Promise<void
   const narrowed = ctx.remote !== false && (!!acc.audience?.length || !!acc.actor || acc.labelledOnly);
   if (!narrowed && await callerIsInstallOwner(ctx)) return;
   throw opError('propose_owner_only', `Only the owner of this install can ${action} job proposals, and this connection is not bound to the owner, so nothing was ${action === 'read' ? 'read' : 'changed'}.`,
-    'Ask the brain owner to run gbrain propose on the brain host.', { why: 'Job proposals read the owner\'s mail, calendar, open loops and agent history; a member-bound connection never sees them.' });
+    'Ask the brain owner to run tenxbrain propose on the brain host.', { why: 'Job proposals read the owner\'s mail, calendar, open loops and agent history; a member-bound connection never sees them.' });
 }
 
 /**
- * Known refusals and classified failures (typed gbrain errors, database faults the dispatcher maps to a repair step)
+ * Known refusals and classified failures (typed tenxbrain errors, database faults the dispatcher maps to a repair step)
  * pass through; anything else is logged on the host under a reference id the caller gets instead.
  */
 async function guarded<T>(op: string, effects: string, fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } catch (e) {
-    if (e instanceof OperationError || e instanceof StructuredAgentError || e instanceof GBrainError) throw e;
+    if (e instanceof OperationError || e instanceof StructuredAgentError || e instanceof TenxBrainError) throw e;
     if (classifyPgAccessError(e).reason !== 'unknown') throw e;
     const ref = randomUUID().slice(0, 12);
-    console.error(`[gbrain ${op} ref=${ref}] ${e instanceof Error ? e.stack ?? e.message : String(e)}`);
+    console.error(`[tenxbrain ${op} ref=${ref}] ${e instanceof Error ? e.stack ?? e.message : String(e)}`);
     throw opError('propose_unexpected', `${op} failed unexpectedly (reference ${ref}); ${effects}`, `Call propose_jobs to read the stored state before trying again; if it repeats, give the brain owner reference ${ref}.`);
   }
 }
@@ -60,7 +60,7 @@ const propose_jobs: Operation = {
     '7 days: people waiting on the user, threads they owe a reply, recurring meetings with no prep page, bulk senders they never wrote to, the same ' +
     'question asked in two agents, a task started the same way in three conversations, and context pasted into two. Each job has a rank, a count, the ' +
     'pages it rests on, a sentence, an estimate with its arithmetic (an assumption, never summed across jobs; dollars only from the owner\'s own rate) ' +
-    'and the installed skill or gbrain command that does it; a skill that declares the job (gbrain_jobs) carries its own job line and minutes, which ' +
+    'and the installed skill or tenxbrain command that does it; a skill that declares the job (tenxbrain_jobs) carries its own job line and minutes, which ' +
     'are its estimate and never rank the job. The owner only. Offer one job ' +
     'at a time; propose_decide records the user\'s yes or no, given the job\'s offer id so it binds to the job as offered. An empty result carries ' +
     'empty.fix: what to run or tell the user.',

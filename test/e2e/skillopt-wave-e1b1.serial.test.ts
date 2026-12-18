@@ -1,6 +1,6 @@
 /**
  * SkillOpt wave E1 + B1 (GBRA-274): one-shot rewrite by default, the benchmark
- * hooks gbrain-evals needs (explicit task lists, a batch rollout hook, receipt
+ * hooks tenxbrain-evals needs (explicit task lists, a batch rollout hook, receipt
  * counts, no gold-leaking criteria) and defects 2-4.
  *
  * Hermetic: PGLite in-memory engine, tempdir skill, a stub chat transport for
@@ -130,7 +130,7 @@ function opts(over: Partial<SkillOptOpts>): SkillOptOpts {
     ...over,
   } as SkillOptOpts;
 }
-const run = (o: SkillOptOpts) => withEnv({ GBRAIN_AUDIT_DIR: dir }, () => runSkillOpt(o));
+const run = (o: SkillOptOpts) => withEnv({ TENX_AUDIT_DIR: dir }, () => runSkillOpt(o));
 
 describe('defect 4: only applied edits are filed or recorded', () => {
   test('LR budget 1, three proposals, gate rejects: one rejected-buffer row', async () => {

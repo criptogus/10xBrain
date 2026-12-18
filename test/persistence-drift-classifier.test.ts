@@ -491,7 +491,7 @@ for (const backend of testBackends()) {
       if (!refreshed.ok) expect(refreshed.reason).toBe('head_changed_before_publish:staged_only_diff');
 
       // #3b: commitGitTargets refuses to overwrite uncoordinated staged index edits on pinned paths.
-      const plannedText = `${baseBytes.toString('utf8')}\nPlanned gbrain write.\n`;
+      const plannedText = `${baseBytes.toString('utf8')}\nPlanned tenxbrain write.\n`;
       writeFileSync(file(root), plannedText);
       const gitResults = await commitGitTargets(
         root, [rel], undefined, undefined, undefined,
@@ -539,7 +539,7 @@ for (const backend of testBackends()) {
       git(root, 'checkout', 'HEAD', '--', rel);
 
       // #6a: assertNewFileHeadFence fences unborn branches with absent pin, and fails closed on unreadable HEAD.
-      const unbornDir = mkdtempSync(join(tmpdir(), 'gbrain-unborn-'));
+      const unbornDir = mkdtempSync(join(tmpdir(), 'tenxbrain-unborn-'));
       try {
         git(unbornDir, 'init', '-q', '-b', 'main');
         const unbornPin = await assertNewFileHeadFence(engine, {
@@ -551,7 +551,7 @@ for (const backend of testBackends()) {
         expect(unbornPin).toEqual({ mode: 'absent', head_blob_before: 'absent' });
 
         // Existing branch ref pointing at a missing/corrupt commit object (symbolic-ref succeeds while HEAD^{commit} fails) -> MUST fail closed!
-        const corruptDir = mkdtempSync(join(tmpdir(), 'gbrain-corrupt-obj-'));
+        const corruptDir = mkdtempSync(join(tmpdir(), 'tenxbrain-corrupt-obj-'));
         try {
           git(corruptDir, 'init', '-q', '-b', 'main');
           git(corruptDir, 'config', 'user.email', 'test@example.com');
@@ -579,12 +579,12 @@ for (const backend of testBackends()) {
           path: join(unbornDir, 'notes/fresh.md'),
         })).rejects.toMatchObject({ code: 'source_changed' });
 
-        // Default-off regression guard: malformed gbrain.yml on non-strict source with switches OFF must NOT fail clean writes.
+        // Default-off regression guard: malformed tenxbrain.yml on non-strict source with switches OFF must NOT fail clean writes.
         await engine.setConfig('persistence.three_way_head_fence', 'false'); resetWriteSwitches();
-        writeFileSync(join(root, 'gbrain.yml'), 'storage: [malformed\n');
-        const cleanWriteWithBadYml = await submitRememberMutation(ctx, { fact: 'Clean write with switches off and malformed gbrain.yml', entity: slug, provenance: 'test', visibility: 'world' });
+        writeFileSync(join(root, 'tenxbrain.yml'), 'storage: [malformed\n');
+        const cleanWriteWithBadYml = await submitRememberMutation(ctx, { fact: 'Clean write with switches off and malformed tenxbrain.yml', entity: slug, provenance: 'test', visibility: 'world' });
         expect(cleanWriteWithBadYml.status).toBe('inserted');
-        unlinkSync(join(root, 'gbrain.yml'));
+        unlinkSync(join(root, 'tenxbrain.yml'));
       } finally {
         rmSync(unbornDir, { recursive: true, force: true });
       }

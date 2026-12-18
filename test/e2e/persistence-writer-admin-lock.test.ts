@@ -22,17 +22,17 @@ let home: string;
 let root: string;
 beforeAll(async () => {
   if (!process.env.DATABASE_URL) return;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-admin-lock-pg-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-lock-pg-'));
   root = join(home, 'canonical'); mkdirSync(root);
   writeFileSync(join(root, 'example.md'), 'generic example');
   const isolated = await isolatedPersistencePostgres(process.env.DATABASE_URL);
   engine = isolated.engine; close = isolated.close;
   const [database] = await engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
   const url = new URL(process.env.DATABASE_URL); url.pathname = `/${database.name}`;
-  mkdirSync(join(home, '.gbrain'));
+  mkdirSync(join(home, '.tenxbrain'));
   mkdirSync(join(home, 'skills'));
   writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Generic fixture skills\n');
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url.toString(), embedding_disabled: true }));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url.toString(), embedding_disabled: true }));
   await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=$2', [root, 'default']);
 }, 60_000);
 afterAll(async () => {
@@ -43,9 +43,9 @@ afterAll(async () => {
 
 async function cli(args: string[]) {
   const child = Bun.spawn([process.execPath, join(import.meta.dir, '../../src/cli.ts'), ...args], {
-    cwd: home, env: { ...process.env, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0',
-      GBRAIN_SKILLS_DIR: join(home, 'skills') }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
+    cwd: home, env: { ...process.env, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0',
+      TENX_SKILLS_DIR: join(home, 'skills') }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
   });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { stdout, stderr, code };
@@ -58,7 +58,7 @@ const settled = <T>(promise: Promise<T>) => {
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 run('PostgreSQL: lock serializes with an in-flight claim, and a claim waits for an in-flight lock', async () => {
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     localHostId();
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
@@ -104,7 +104,7 @@ run('PostgreSQL: lock serializes with an in-flight claim, and a claim waits for 
 }, 120_000);
 
 run('PostgreSQL: internal and CLI callers are refused while locked; config cannot clear the lock; unlock restores administration', async () => {
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const locked = JSON.parse((await cli(['sources', 'writer', 'lock', '--json'])).stdout);
     expect(locked).toMatchObject({ selected_brain: 'host', changed: true, admin_lock: { locked: true, host_id: localHostId() } });
     const status = JSON.parse((await cli(['sources', 'writer', 'status', '--json'])).stdout);

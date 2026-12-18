@@ -101,7 +101,7 @@ beforeAll(async () => {
   await engine.setPageAliases('people/carol-example', 'default', [normalizeAlias('caro exemplar')]);
   await engine.putPage('people/dana-example', { type: 'person', title: 'Dana Example', compiled_truth: WITHDRAWN });
   await engine.executeRaw(
-    "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ('default', 'world', 'people/dana-example', gbrain_fact_fingerprint($1))",
+    "INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES ('default', 'world', 'people/dana-example', tenxbrain_fact_fingerprint($1))",
     ['Withdrawn world claim']);
   await engine.putPage('people/erin-example', { type: 'person', title: 'Erin Example', compiled_truth: fourMb('Erin Example') });
   await engine.putPage('companies/widget-co', { type: 'company', title: 'Widget Co', compiled_truth: 'A payments company.' });
@@ -122,7 +122,7 @@ describe('bounded-lead building blocks', () => {
     expect(prefix).toBe('é'.repeat(prefix.length));
     expect(boundedRawPrefix('short')).toBe('short');
     expect(boundedBodyPrefixSql('p')).toBe(`left(coalesce(p.compiled_truth, p.truth_lead), ${BOUNDED_PREFIX_BYTES})`);
-    expect(prefixNeedsOverlay('x <!--- gbrain:facts:begin -->')).toBe(true);
+    expect(prefixNeedsOverlay('x <!--- tenxbrain:facts:begin -->')).toBe(true);
     expect(prefixNeedsOverlay(small('x').replace(FACTS, ''))).toBe(false);
   });
 
@@ -181,7 +181,7 @@ describe('a 2 MB page whose takes fence crosses the 64 KiB cut shows no private 
   const clean = (text: string | undefined) => {
     expect(text).toBeDefined();
     expect(text).not.toContain(SENTINEL);
-    expect(text).not.toContain('gbrain:takes');
+    expect(text).not.toContain('tenxbrain:takes');
   };
 
   test('every helper', async () => {

@@ -57,7 +57,7 @@ beforeEach(async () => {
 
 describe('a real pending write over the dispatcher', () => {
   test('dispatch with a short wait returns accepted_pending, and the health indicators exclude it from the error rate', async () => {
-    await withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
       const registration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['notes'] });
       const auth = { token: 'fixture', clientId: 'fixture-client', scopes: ['read', 'write'], sourceId: 'default', boundSlugPrefixes: ['notes'] };
       const put = (slug: string, writeWaitMs?: number) => withVerifiedLocalRegistration(engine, registration, () => dispatchToolCall(engine, 'put_page', {

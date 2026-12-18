@@ -35,7 +35,7 @@ import {
   voiceHintViews,
 } from '../src/commands/setup-voice-hint.ts';
 import { withVoiceHintBlocks } from '../src/commands/doctor/checks/harness-wiring.ts';
-import { GBRAIN_MCP_INSTRUCTIONS } from '../src/mcp/instructions.ts';
+import { TENX_MCP_INSTRUCTIONS } from '../src/mcp/instructions.ts';
 import type { Check } from '../src/commands/doctor.ts';
 
 const REPO = resolve(import.meta.dir, '..');
@@ -46,23 +46,23 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 interface Box { root: string; home: string; project: string; bin: string; env: Record<string, string | undefined> }
 
 function box(): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-voice-hint-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-voice-hint-'));
   roots.push(root);
   const home = join(root, 'home');
   const project = join(root, 'project');
   mkdirSync(home, { recursive: true });
   mkdirSync(project, { recursive: true });
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   mkdirSync(join(root, 'bin'));
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   return {
     root, home, project, bin,
     env: {
-      HOME: home, GBRAIN_HOME: home, CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined,
+      HOME: home, TENX_HOME: home, CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined,
       XDG_CONFIG_HOME: undefined, OPENCLAW_HOME: undefined, OPENCLAW_STATE_DIR: undefined,
       OPENCLAW_WORKSPACE_DIR: undefined, OPENCLAW_PROFILE: undefined, HERMES_HOME: undefined,
-      GBRAIN_AGENT_INSTRUCTIONS: undefined, GBRAIN_SURFACE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_HOOKS: undefined,
+      TENX_AGENT_INSTRUCTIONS: undefined, TENX_SURFACE: undefined, TENX_SOURCE: undefined, TENX_HOOKS: undefined,
     },
   };
 }
@@ -78,11 +78,11 @@ const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('voice-hint managed block — plain-install invariance', () => {
   test('AGENTS.md, brain-first, and default MCP instructions contain zero voice-hint text', () => {
-    expect(read(join(REPO, 'AGENTS.md'))).not.toContain('gbrain:voice-hint');
-    expect(read(join(REPO, 'skills/conventions/brain-first.md'))).not.toContain('gbrain:voice-hint');
-    expect(renderBrainFirstBlock('openclaw', { kind: 'mcp', server: 'gbrain' })).not.toContain('voice-hint');
-    expect(GBRAIN_MCP_INSTRUCTIONS).not.toContain('voice-hint');
-    expect(GBRAIN_MCP_INSTRUCTIONS).not.toContain('Voice delivery hints');
+    expect(read(join(REPO, 'AGENTS.md'))).not.toContain('tenxbrain:voice-hint');
+    expect(read(join(REPO, 'skills/conventions/brain-first.md'))).not.toContain('tenxbrain:voice-hint');
+    expect(renderBrainFirstBlock('openclaw', { kind: 'mcp', server: 'tenxbrain' })).not.toContain('voice-hint');
+    expect(TENX_MCP_INSTRUCTIONS).not.toContain('voice-hint');
+    expect(TENX_MCP_INSTRUCTIONS).not.toContain('Voice delivery hints');
   });
 
   test('plain openclaw, claude-code, and codex setup write no voice-hint block, JSON key, or ledger', async () => {
@@ -97,7 +97,7 @@ describe('voice-hint managed block — plain-install invariance', () => {
     expect(oc.doc.voice_hint).toBeUndefined();
     expect(read(agentsPath)).toContain(BRAIN_FIRST_BEGIN);
     expect(read(agentsPath)).not.toContain(VOICE_HINT_BEGIN);
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
 
     const cc = await setup(b, ['claude-code', '--instructions-only']);
     expect(cc.exitCode).toBe(0);
@@ -108,10 +108,10 @@ describe('voice-hint managed block — plain-install invariance', () => {
     expect(cx.exitCode).toBe(0);
     expect(cx.doc.voice_hint).toBeUndefined();
     expect(read(join(b.home, '.codex', 'AGENTS.md'))).not.toContain(VOICE_HINT_BEGIN);
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
 
     // Doctor wiring check stays byte-for-byte identical when voice-hint is off/absent.
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views = voiceHintViews();
       expect(views).toEqual([]);
       const base: Check = { name: 'harness_wiring', status: 'ok', message: 'all good', details: { ok: true } };
@@ -144,7 +144,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     }
     expect(existsSync(join(b.home, '.claude', 'CLAUDE.md'))).toBe(false);
     expect(existsSync(join(b.home, '.codex', 'AGENTS.md'))).toBe(false);
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
   });
 
   test('mutually exclusive --voice-hint and --no-voice-hint exits 2 with zero writes', async () => {
@@ -152,7 +152,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     const r = await setup(b, ['openclaw', '--instructions-only', '--voice-hint', '--no-voice-hint'], false);
     expect(r.exitCode).toBe(2);
     expect(r.stderr).toContain('--voice-hint or --no-voice-hint, not both');
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
   });
 
   test('Gate 2: opt-in, dry-run, idempotence, upgrade, --no-voice-hint (no resurrection), and --remove', async () => {
@@ -168,7 +168,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(dry.exitCode).toBe(0);
     expect(dry.doc.voice_hint.action).toBe('write');
     expect(read(agentsPath)).toBe(customHead);
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => expect(existsSync(voiceHintLedgerPath())).toBe(false));
 
     // 2. Explicit opt-in installs exact 10-line block beside brain-first
     const on = await setup(b, ['openclaw', '--instructions-only', '--voice-hint']);
@@ -179,7 +179,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(afterOn).toContain(BRAIN_FIRST_BEGIN);
     expect(afterOn).toContain(VOICE_HINT_BEGIN);
     expect(afterOn).toContain(VOICE_HINT_END);
-    expect(afterOn).toContain('Disable: gbrain setup openclaw --instructions-only --no-voice-hint');
+    expect(afterOn).toContain('Disable: tenxbrain setup openclaw --instructions-only --no-voice-hint');
     expect(afterOn).not.toContain('<harness>');
     const blockLines = afterOn.slice(afterOn.indexOf(VOICE_HINT_BEGIN), afterOn.indexOf(VOICE_HINT_END) + VOICE_HINT_END.length).split('\n');
     expect(blockLines).toHaveLength(10);
@@ -191,7 +191,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(read(agentsPath)).toBe(afterOn);
 
     // 4. Stale block upgrades in place without duplicating
-    const stale = afterOn.replace('gbrain voice-hint v1', 'gbrain voice-hint v0');
+    const stale = afterOn.replace('tenxbrain voice-hint v1', 'tenxbrain voice-hint v0');
     writeFileSync(agentsPath, stale);
     const up = await setup(b, ['openclaw', '--instructions-only']);
     expect(up.exitCode).toBe(0);
@@ -262,7 +262,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(read(join(ws1, 'AGENTS.md'))).toContain(VOICE_HINT_BEGIN);
 
     // Doctor reports current on ws1, then missing when manually removed, with unsplit refresh_argv
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views1 = voiceHintViews();
       expect(views1).toHaveLength(1);
       expect(views1[0].state).toBe('current');
@@ -274,7 +274,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
       const base: Check = { name: 'harness_wiring', status: 'ok', message: 'ok' };
       const warned = withVoiceHintBlocks(base, views2);
       expect(warned.status).toBe('warn');
-      expect(warned.fix?.argv).toEqual(['gbrain', 'setup', 'openclaw', '--instructions-only', '--voice-hint', '--workspace', ws1]);
+      expect(warned.fix?.argv).toEqual(['tenxbrain', 'setup', 'openclaw', '--instructions-only', '--voice-hint', '--workspace', ws1]);
     });
   });
 
@@ -297,12 +297,12 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(read(agentsPath)).toBe(broken);
 
     // Doctor reports damaged state with user fix
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       // Seed brain-first ledger so doctor discovers the untracked damaged block too
-      mkdirSync(join(b.home, '.gbrain'), { recursive: true });
+      mkdirSync(join(b.home, '.tenxbrain'), { recursive: true });
       writeFileSync(brainFirstLedgerPath(), JSON.stringify({
         version: 1,
-        entries: [{ harness: 'openclaw', path: agentsPath, status: 'installed', block_version: 2, access: { kind: 'mcp', server: 'gbrain' }, writer: 'test', created_file: false, updated_at: new Date().toISOString() }],
+        entries: [{ harness: 'openclaw', path: agentsPath, status: 'installed', block_version: 2, access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'test', created_file: false, updated_at: new Date().toISOString() }],
       }));
       const views = voiceHintViews();
       expect(views.some((v) => v.state === 'damaged')).toBe(true);
@@ -334,7 +334,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(read(realFile)).not.toContain(VOICE_HINT_BEGIN);
 
     // Direct syncVoiceHint library call enforces Gate 1 fail-closed on unsupported harnesses (e.g. hermes empty SOUL.md)
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const hermesSoul = join(b.home, '.hermes', 'SOUL.md');
       mkdirSync(join(b.home, '.hermes'), { recursive: true });
       writeFileSync(hermesSoul, '   \n');
@@ -361,11 +361,11 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(init.exitCode).toBe(0);
     const snapshot = read(agentsPath);
     // Corrupt JSON ledger
-    writeFileSync(join(b.home, '.gbrain', 'voice-hint-instructions.json'), '{bad json');
+    writeFileSync(join(b.home, '.tenxbrain', 'voice-hint-instructions.json'), '{bad json');
     const r1 = await setup(b, ['openclaw', '--instructions-only', '--voice-hint']);
     expect(r1.exitCode).not.toBe(0);
     expect(read(agentsPath)).toBe(snapshot);
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views = voiceHintViews();
       expect(views).toHaveLength(1);
       expect(views[0]?.state).toBe('ledger_unreadable');
@@ -376,12 +376,12 @@ describe('voice-hint dual activation gate & lifecycle', () => {
       expect(warned.message).not.toContain('fix with');
     });
     // Invalid schema ledger (wrong version / malformed entry)
-    writeFileSync(join(b.home, '.gbrain', 'voice-hint-instructions.json'), JSON.stringify({ version: 2, entries: [] }));
+    writeFileSync(join(b.home, '.tenxbrain', 'voice-hint-instructions.json'), JSON.stringify({ version: 2, entries: [] }));
     const r2 = await setup(b, ['openclaw', '--instructions-only', '--no-voice-hint']);
     expect(r2.exitCode).not.toBe(0);
     expect(read(agentsPath)).toBe(snapshot);
-    writeFileSync(join(b.home, '.gbrain', 'voice-hint-instructions.json'), JSON.stringify({ version: 1, entries: [{ harness: 'openclaw', path: agentsPath, status: 'bogus' }] }));
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    writeFileSync(join(b.home, '.tenxbrain', 'voice-hint-instructions.json'), JSON.stringify({ version: 1, entries: [{ harness: 'openclaw', path: agentsPath, status: 'bogus' }] }));
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       expect(voiceHintViews()[0]?.state).toBe('ledger_unreadable');
     });
   });
@@ -399,16 +399,16 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     // Opt in via symlinked workspace; canonicalizePath dedupe prevents false orphan_present
     const on = await setup(b, ['openclaw', '--instructions-only', '--voice-hint', '--workspace', linkWs]);
     expect(on.exitCode).toBe(0);
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views = voiceHintViews();
       expect(views).toHaveLength(1);
       expect(views[0]?.state).toBe('current');
     });
 
     // Stale block (v0) -> state === 'stale' and refresh_argv with --voice-hint
-    const staleContent = read(linkAgents).replace(/<!-- gbrain voice-hint v\d+/, '<!-- gbrain voice-hint v0');
+    const staleContent = read(linkAgents).replace(/<!-- tenxbrain voice-hint v\d+/, '<!-- tenxbrain voice-hint v0');
     writeFileSync(linkAgents, staleContent);
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views = voiceHintViews();
       expect(views[0]?.state).toBe('stale');
       expect(views[0]?.refresh_argv).toContain('--voice-hint');
@@ -421,11 +421,11 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     });
 
     // Declined ledger + present block -> orphan_present with --no-voice-hint
-    const ledgerPath = join(b.home, '.gbrain', 'voice-hint-instructions.json');
+    const ledgerPath = join(b.home, '.tenxbrain', 'voice-hint-instructions.json');
     const ledger = JSON.parse(read(ledgerPath)) as { version: number; entries: Array<{ status: string }> };
     ledger.entries[0]!.status = 'declined';
     writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2));
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views = voiceHintViews();
       expect(views[0]?.state).toBe('orphan_present');
       expect(views[0]?.refresh_argv).toContain('--no-voice-hint');
@@ -440,9 +440,9 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     const projFile = join(b.project, 'CLAUDE.local.md');
     writeFileSync(projFile, `# Project\n${VOICE_HINT_BEGIN}\n${renderVoiceHintBlock('claude-code')}\n${VOICE_HINT_END}\n`);
     writeFileSync(ledgerPath, JSON.stringify({ version: 1, entries: [] }));
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const bfPath = brainFirstLedgerPath();
-      writeFileSync(bfPath, JSON.stringify({ version: 1, entries: [{ harness: 'claude-code', path: projFile, status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'gbrain' }, writer: 'test', created_file: false, updated_at: new Date().toISOString() }] }));
+      writeFileSync(bfPath, JSON.stringify({ version: 1, entries: [{ harness: 'claude-code', path: projFile, status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'test', created_file: false, updated_at: new Date().toISOString() }] }));
       const views = voiceHintViews();
       expect(views).toHaveLength(1);
       expect(views[0]?.state).toBe('orphan_present');
@@ -465,12 +465,12 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(r.exitCode).not.toBe(0);
     expect(r.doc?.reason).toBe('voice_hint_unreadable');
     // Even if recorded in the ledger, voiceHintViews() never throws EISDIR
-    mkdirSync(join(b.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(b.home, '.gbrain', 'voice-hint-instructions.json'), JSON.stringify({
+    mkdirSync(join(b.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(b.home, '.tenxbrain', 'voice-hint-instructions.json'), JSON.stringify({
       version: 1,
       entries: [{ harness: 'openclaw', path: dirAsFile, status: 'installed', block_version: 1, writer: 'test', created_file: false, updated_at: new Date().toISOString() }],
     }));
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views = voiceHintViews();
       expect(views[0]?.state).toBe('unreadable');
       expect(views[0]?.refresh_argv).toEqual([]);
@@ -504,7 +504,7 @@ describe('voice-hint dual activation gate & lifecycle', () => {
     expect(read(join(otherWs, 'AGENTS.md'))).toContain(VOICE_HINT_BEGIN);
   });
 
-  test('--remove on a fresh gbrain-created AGENTS.md cleanly unlinks it with zero stray 0-byte file', async () => {
+  test('--remove on a fresh tenxbrain-created AGENTS.md cleanly unlinks it with zero stray 0-byte file', async () => {
     const b = box();
     const ws = join(b.home, '.openclaw', 'workspace');
     mkdirSync(ws, { recursive: true });
@@ -604,7 +604,7 @@ describe('voice-hint eval corpus & plain-language guide hygiene', () => {
     expect(CLI_FLAG_REGISTRY.setup).toContain('--voice-hint');
     expect(CLI_FLAG_REGISTRY.setup).toContain('--no-voice-hint');
     const doc = read(join(REPO, 'docs/guides/voice-hint.md'));
-    for (const token of ['--voice-hint', '--no-voice-hint', '--remove', 'gbrain doctor --only harness_wiring', 'default-OFF', 'OpenClaw', 'ephemeral', 'abstained']) {
+    for (const token of ['--voice-hint', '--no-voice-hint', '--remove', 'tenxbrain doctor --only harness_wiring', 'default-OFF', 'OpenClaw', 'ephemeral', 'abstained']) {
       expect(doc).toContain(token);
     }
   });
@@ -627,11 +627,11 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     expect(read(agentsPath)).not.toContain(VOICE_HINT_BEGIN);
 
     // Stale accepted/prior decision computed before the opt-out must re-resolve to declined under lock
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const out = syncVoiceHint({
         target: { harness: 'openclaw', path: agentsPath, role: 'OpenClaw workspace', project: false },
         decision: { value: 'accepted', source: 'prior' },
-        writer: 'gbrain setup openclaw',
+        writer: 'tenxbrain setup openclaw',
         dryRun: false,
       });
       expect(out.decision.value).toBe('declined');
@@ -652,9 +652,9 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     const on = await setup(b, ['openclaw', '--instructions-only', '--name', 'team-brain', '--surface', 'full', '--voice-hint', '--workspace', metaWs]);
     expect(on.exitCode).toBe(0);
     // Make voice-hint stale and verify doctor refresh_argv preserves --name team-brain --surface full and shell-quotes path
-    writeFileSync(agentsPath, read(agentsPath).replace(/<!-- gbrain voice-hint v\d+/, '<!-- gbrain voice-hint v0'));
+    writeFileSync(agentsPath, read(agentsPath).replace(/<!-- tenxbrain voice-hint v\d+/, '<!-- tenxbrain voice-hint v0'));
     let refreshArgv: string[] = [];
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views = voiceHintViews();
       expect(views).toHaveLength(1);
       expect(views[0]?.state).toBe('stale');
@@ -669,7 +669,7 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     const refreshed = await setup(b, refreshArgv.slice(2));
     expect(refreshed.exitCode).toBe(0);
     expect(read(agentsPath)).toContain('team-brain');
-    expect(read(agentsPath)).toContain('<!-- gbrain voice-hint v1');
+    expect(read(agentsPath)).toContain('<!-- tenxbrain voice-hint v1');
 
     // Orphan voice-hint with NO brain-first record includes --no-instructions so brain-first is NOT installed
     const b2 = box();
@@ -677,12 +677,12 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     mkdirSync(ws2, { recursive: true });
     const agents2 = join(ws2, 'AGENTS.md');
     writeFileSync(agents2, `# Plain\n${VOICE_HINT_BEGIN}\n${renderVoiceHintBlock('openclaw')}\n${VOICE_HINT_END}\n`);
-    mkdirSync(join(b2.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(b2.home, '.gbrain', 'voice-hint-instructions.json'), JSON.stringify({
+    mkdirSync(join(b2.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(b2.home, '.tenxbrain', 'voice-hint-instructions.json'), JSON.stringify({
       version: 1, entries: [{ harness: 'openclaw', path: agents2, status: 'declined', block_version: 1, writer: 'test', created_file: false, updated_at: new Date().toISOString() }],
     }));
     let orphanArgv: string[] = [];
-    withEnv({ HOME: b2.home, GBRAIN_HOME: b2.home }, () => {
+    withEnv({ HOME: b2.home, TENX_HOME: b2.home }, () => {
       const views = voiceHintViews();
       expect(views[0]?.state).toBe('orphan_present');
       orphanArgv = views[0]!.refresh_argv;
@@ -701,7 +701,7 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     const codexOverride = join(codexDir, 'AGENTS.override.md');
     writeFileSync(codexAgents, `# Codex\n${VOICE_HINT_BEGIN}\n${renderVoiceHintBlock('codex')}\n${VOICE_HINT_END}\n`);
     writeFileSync(codexOverride, '# Active override\n');
-    writeFileSync(join(b2.home, '.gbrain', 'voice-hint-instructions.json'), JSON.stringify({
+    writeFileSync(join(b2.home, '.tenxbrain', 'voice-hint-instructions.json'), JSON.stringify({
       version: 1, entries: [
         { harness: 'codex', path: codexAgents, status: 'declined', block_version: 1, writer: 'old', created_file: false, updated_at: '2026-01-01T00:00:00Z' },
         { harness: 'codex', path: codexAgents, status: 'installed', block_version: 1, writer: 'new', created_file: false, updated_at: '2026-01-02T00:00:00Z' },
@@ -723,12 +723,12 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     expect(read(codexAgents)).not.toContain(VOICE_HINT_BEGIN);
   });
 
-  test('gbrain setup hermes --remove refuses damaged voice-hint markers before mutating Hermes config.yaml', async () => {
+  test('tenxbrain setup hermes --remove refuses damaged voice-hint markers before mutating Hermes config.yaml', async () => {
     const b = box();
     const hermesDir = join(b.home, '.hermes');
     mkdirSync(hermesDir, { recursive: true });
     const configPath = join(hermesDir, 'config.yaml');
-    const origCfg = 'mcp_servers:\n  gbrain:\n    command: /usr/local/bin/gbrain\n';
+    const origCfg = 'mcp_servers:\n  tenxbrain:\n    command: /usr/local/bin/tenxbrain\n';
     writeFileSync(configPath, origCfg);
     writeFileSync(join(hermesDir, 'SOUL.md'), `# Identity\n${VOICE_HINT_BEGIN}\norphan\n`);
 
@@ -753,18 +753,18 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     expect(read(agentsPath)).toContain(VOICE_HINT_BEGIN);
 
     // Corrupt agent-instructions.json & make voice-hint stale -> doctor must NOT append --no-instructions
-    writeFileSync(join(b.home, '.gbrain', 'agent-instructions.json'), '{corrupt');
-    writeFileSync(agentsPath, read(agentsPath).replace(/<!-- gbrain voice-hint v\d+/, '<!-- gbrain voice-hint v0'));
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => {
+    writeFileSync(join(b.home, '.tenxbrain', 'agent-instructions.json'), '{corrupt');
+    writeFileSync(agentsPath, read(agentsPath).replace(/<!-- tenxbrain voice-hint v\d+/, '<!-- tenxbrain voice-hint v0'));
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => {
       const views = voiceHintViews();
       expect(views[0]?.state).toBe('stale');
       expect(views[0]?.refresh_argv).not.toContain('--no-instructions');
     });
 
-    // Brain B (separate GBRAIN_HOME with no voice-hint ledger) running plain setup leaves voice-hint untouched
+    // Brain B (separate TENX_HOME with no voice-hint ledger) running plain setup leaves voice-hint untouched
     const brainBHome = join(b.root, 'brain-b-home');
     mkdirSync(brainBHome, { recursive: true });
-    const bB: Box = { ...b, env: { ...b.env, GBRAIN_HOME: brainBHome } };
+    const bB: Box = { ...b, env: { ...b.env, TENX_HOME: brainBHome } };
     const plainB = await setup(bB, ['openclaw', '--instructions-only', '--no-instructions', '--workspace', ws]);
     expect(plainB.exitCode).toBe(0);
     expect(plainB.doc.voice_hint).toBeUndefined();
@@ -793,8 +793,8 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     const codexOverride = join(codexDir, 'AGENTS.override.md');
     writeFileSync(codexAgents, `# Codex\n${VOICE_HINT_BEGIN}\n${renderVoiceHintBlock('codex')}\n${VOICE_HINT_END}\n`);
     writeFileSync(codexOverride, '# Active override\n');
-    mkdirSync(join(b.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(b.home, '.gbrain', 'voice-hint-instructions.json'), JSON.stringify({
+    mkdirSync(join(b.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(b.home, '.tenxbrain', 'voice-hint-instructions.json'), JSON.stringify({
       version: 1,
       entries: [{ harness: 'codex', path: codexAgents, status: 'declined', block_version: 1, writer: 'test', created_file: false, updated_at: '2026-01-02T00:00:00Z' }],
     }));
@@ -803,7 +803,7 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     expect(off.doc?.voice_hint?.action).toBe('remove');
     expect(off.doc?.voice_hint?.detail).toContain(codexAgents);
     expect(read(codexAgents)).not.toContain(VOICE_HINT_BEGIN);
-    withEnv({ HOME: b.home, GBRAIN_HOME: b.home }, () => expect(voiceHintViews()).toEqual([]));
+    withEnv({ HOME: b.home, TENX_HOME: b.home }, () => expect(voiceHintViews()).toEqual([]));
   });
 
   test('voiceHintViews resolves out-of-order timestamps by updated_at, strict-validates ledger fields, and damaged refusal includes --workspace/--scope', async () => {
@@ -812,9 +812,9 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     mkdirSync(ws, { recursive: true });
     const agentsPath = join(ws, 'AGENTS.md');
     writeFileSync(agentsPath, `# Custom\n${VOICE_HINT_BEGIN}\n${renderVoiceHintBlock('openclaw')}\n${VOICE_HINT_END}\n`);
-    mkdirSync(join(b.home, '.gbrain'), { recursive: true });
+    mkdirSync(join(b.home, '.tenxbrain'), { recursive: true });
     // Newer installed appears BEFORE older declined -> updated_at wins (current, not orphan_present)
-    writeFileSync(join(b.home, '.gbrain', 'voice-hint-instructions.json'), JSON.stringify({
+    writeFileSync(join(b.home, '.tenxbrain', 'voice-hint-instructions.json'), JSON.stringify({
       version: 1, entries: [
         { harness: 'openclaw', path: agentsPath, status: 'installed', block_version: 1, writer: 'new', created_file: false, updated_at: '2026-01-02T00:00:00Z' },
         { harness: 'openclaw', path: agentsPath, status: 'declined', block_version: 1, writer: 'old', created_file: false, updated_at: '2026-01-01T00:00:00Z' },
@@ -856,11 +856,11 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     expect((await setup(b, ['openclaw', '--instructions-only', '--no-instructions', '--workspace', wsA])).exitCode).toBe(0);
     expect((await setup(b, ['openclaw', '--instructions-only', '--instructions', '--voice-hint', '--workspace', wsB])).exitCode).toBe(0);
     expect(read(agentsB)).toContain(BRAIN_FIRST_BEGIN);
-    const bfLedgerPath = join(b.home, '.gbrain', 'agent-instructions.json');
+    const bfLedgerPath = join(b.home, '.tenxbrain', 'agent-instructions.json');
     const bfDoc = JSON.parse(read(bfLedgerPath)) as { version: number; entries: Array<{ path: string }> };
     bfDoc.entries = bfDoc.entries.filter((e) => e.path !== agentsB);
     writeFileSync(bfLedgerPath, JSON.stringify(bfDoc, null, 2));
-    writeFileSync(agentsB, read(agentsB).replace(/<!-- gbrain voice-hint v\d+/, '<!-- gbrain voice-hint v0'));
+    writeFileSync(agentsB, read(agentsB).replace(/<!-- tenxbrain voice-hint v\d+/, '<!-- tenxbrain voice-hint v0'));
     let refreshB: string[] = [];
     withEnv(b.env, () => {
       const views = voiceHintViews();
@@ -873,7 +873,7 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     const execB = await setup(b, refreshB.slice(2));
     expect(execB.exitCode).toBe(0);
     expect(read(agentsB)).toContain(BRAIN_FIRST_BEGIN);
-    expect(read(agentsB)).toContain('<!-- gbrain voice-hint v1');
+    expect(read(agentsB)).toContain('<!-- tenxbrain voice-hint v1');
 
     // Plain Codex --remove still removes active AGENTS.override.md even when an unrecorded secondary AGENTS.md is EISDIR
     const b2 = box();
@@ -884,9 +884,9 @@ describe('voice-hint Pass 2 hardening: concurrency, doctor quoting/preservation,
     expect((await setup(b2, ['codex', '--instructions-only'])).exitCode).toBe(0);
     expect(read(overridePath)).toContain(BRAIN_FIRST_BEGIN);
     // Seed brain-first ledger with secondary unreadable AGENTS.md (no voice-hint ledger exists at all)
-    const bf2Path = join(b2.home, '.gbrain', 'agent-instructions.json');
+    const bf2Path = join(b2.home, '.tenxbrain', 'agent-instructions.json');
     const bf2 = JSON.parse(read(bf2Path)) as { version: number; entries: Array<Record<string, unknown>> };
-    bf2.entries.push({ harness: 'codex', path: join(codexDir, 'AGENTS.md'), status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'gbrain' }, writer: 'test', created_file: false, updated_at: '2026-01-01T00:00:00Z' });
+    bf2.entries.push({ harness: 'codex', path: join(codexDir, 'AGENTS.md'), status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'test', created_file: false, updated_at: '2026-01-01T00:00:00Z' });
     writeFileSync(bf2Path, JSON.stringify(bf2, null, 2));
     const rm2 = await setup(b2, ['codex', '--instructions-only', '--remove']);
     expect(rm2.doc.voice_hint).toBeUndefined();

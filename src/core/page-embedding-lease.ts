@@ -1,15 +1,15 @@
 /**
- * One provider call per chunk content version (gbrain-evals#180, N14).
+ * One provider call per chunk content version (tenxbrain-evals#180, N14).
  *
  * Every path that embeds a page's vector-less chunks (the post-write embedding
- * effect, `gbrain embed --stale`, the embed-backfill job, phase-end embeds)
+ * effect, `tenxbrain embed --stale`, the embed-backfill job, phase-end embeds)
  * reads which chunks lack a vector, calls the provider and installs. Two paths
  * that read the same page before either installs both send its chunks, so
  * each path holds this page's lease from that read through its install. A
  * path that finds the lease held waits for it, then reads again and embeds
  * only the chunks still missing a vector.
  *
- * The lease is a `gbrain_cycle_locks` row (`embed-page:<page id>`) written with
+ * The lease is a `tenxbrain_cycle_locks` row (`embed-page:<page id>`) written with
  * plain statements, so it holds across processes and through a transaction
  * pooler without pinning a connection during the provider call. The holder
  * refreshes it and renews it once more inside its install transaction, which
@@ -40,7 +40,7 @@ export const pageEmbeddingLeaseProbe: { contended?: (pageId: number) => void; wa
 export const PAGE_EMBEDDING_LEASE_PREFIX = 'embed-page:';
 
 /**
- * SQL predicate on `gbrain_cycle_locks.id` that leaves page embedding leases out. Activation's legacy-lock inspection,
+ * SQL predicate on `tenxbrain_cycle_locks.id` that leaves page embedding leases out. Activation's legacy-lock inspection,
  * deactivation's lease blockers and shared-skill activation's quiescence check use it: a lease only dedupes provider
  * calls and guards vector installs, which ran unleased before it existed; its holders run inside a lock, job lease or
  * effect claim those checks already see, and an expired row (a crashed holder's) must not block them.
@@ -63,7 +63,7 @@ export function pageEmbeddingLeaseUnavailable(pageId: number, lost: boolean): Op
   return opError('lock_busy', lost ? 'This page\'s embedding lease was lost before the install.' : 'Another path is embedding this page.',
     lost ? `The embedding lease of page ${pageId} expired and was taken or reclaimed by another path, so this attempt installed no vectors; that path or the next embed run embeds the page.`
       : `Another path held the embedding lease of page ${pageId} through the whole wait, so this attempt sent nothing to the provider; that path embeds the page, and a retry embeds only what it leaves.`,
-    { fix: readFix('Shows the gbrain_cycle_locks rows, embed-page leases included, with holder and expiry, read-only.', { argv: ['gbrain', 'status', '--section', 'locks', '--json'] }) });
+    { fix: readFix('Shows the tenxbrain_cycle_locks rows, embed-page leases included, with holder and expiry, read-only.', { argv: ['tenxbrain', 'status', '--section', 'locks', '--json'] }) });
 }
 
 function pause(ms: number, signal?: AbortSignal): Promise<void> {

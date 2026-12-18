@@ -29,7 +29,7 @@ const content = (body: string) => `---\ntitle: Example\ntype: note\n---\n\n${bod
 // never truncated, and the explicitly supplied test URL is only the admin route.
 function test(name: string, run: () => Promise<void>) {
   bunTest(name, async () => {
-    const fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-put-pg-'));
+    const fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-put-pg-'));
     // Pin the fresh schema before initialization; embedding cases seed 1536-d vectors.
     configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
@@ -38,7 +38,7 @@ function test(name: string, run: () => Promise<void>) {
     root = join(fixtureDir, 'brain'); mkdirSync(root);
     resetGateway(); _resetWriteThroughCacheForTest();
     try {
-      await withEnv({ GBRAIN_HOME: join(fixtureDir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(fixtureDir, 'home') }, async () => {
         await engine.setConfig('sync.repo_path', root);
         await claimWorktree(engine, 'default', root);
         registration = await registerLocalWriter(engine, 'stdio', {

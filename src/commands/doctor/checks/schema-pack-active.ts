@@ -1,6 +1,6 @@
 /**
  * #10555: `schema_pack_active` (does the active schema pack resolve, and is its mutable file within the warn bound) ran
- * only in the remote run_doctor report, so the local `gbrain doctor --only schema_pack_active` answered "No finding".
+ * only in the remote run_doctor report, so the local `tenxbrain doctor --only schema_pack_active` answered "No finding".
  */
 import type { Check } from '../../doctor.ts';
 import { checkSchemaPackActive } from '../schema-pack-checks.ts';

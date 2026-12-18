@@ -63,8 +63,8 @@ test('lifecycle options bound corpus, concurrency, payloads and writer pressure'
   }
 });
 
-test.skipIf(process.env.GBRAIN_TEST_SHARED_LIFECYCLE_SMOKE !== '1')('opt-in tiny lifecycle smoke never claims the full performance gate', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'gbrain-lifecycle-smoke-result-'));
+test.skipIf(process.env.TENX_TEST_SHARED_LIFECYCLE_SMOKE !== '1')('opt-in tiny lifecycle smoke never claims the full performance gate', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-lifecycle-smoke-result-'));
   try {
     const { runLifecycleBenchmark } = await import('../scripts/shared-skills/lifecycle.ts');
     const path = join(directory, 'smoke.json');

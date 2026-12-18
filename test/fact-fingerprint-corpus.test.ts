@@ -1,13 +1,13 @@
 /**
  * The fact fingerprint corpus on the SQL engines: the fixture the Rust fingerprint ports are tested
- * against (rust/crates/gbrain-store/tests/fixtures/fact_fingerprints.json) is what PGLite computes,
+ * against (rust/crates/tenxbrain-store/tests/fixtures/fact_fingerprints.json) is what PGLite computes,
  * and a Postgres host differs from it only where that host's own `lower()` or `[[:space:]]` differs.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: (PGLite) the committed fixture equals a fresh run of rust/scripts/fact-fingerprint-
  *    fixture.ts on the repository's PGLite, byte for byte: every code point's `lower()` and
  *    `[[:space:]]` answer and both fingerprint versions of every corpus claim. (Postgres) every
- *    claim's `gbrain_fact_normalize`, `gbrain_fact_fingerprint` and `gbrain_fact_fingerprint_v1`
+ *    claim's `tenxbrain_fact_normalize`, `tenxbrain_fact_fingerprint` and `tenxbrain_fact_fingerprint_v1`
  *    equal the SQL's steps applied with that host's per-character tables, and equal PGLite's
  *    answer for every claim with no character the host treats differently.
  *  - Regression: a fixture left stale after a change to the fingerprint SQL (the Rust tests would

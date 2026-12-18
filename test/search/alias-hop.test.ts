@@ -39,7 +39,7 @@ describe('applyAliasHop', () => {
   });
 
   test('alias-injected excerpts strip every protected take fence', async () => {
-    await engine.putPage('notes/body-example', { type: 'note', title: 'Public', compiled_truth: '<!--- gbrain:takes:begin -->\nSECRET_ALIAS_TAKE\n<!--- gbrain:takes:end -->\nPUBLIC_ALIAS_EXCERPT' });
+    await engine.putPage('notes/body-example', { type: 'note', title: 'Public', compiled_truth: '<!--- tenxbrain:takes:begin -->\nSECRET_ALIAS_TAKE\n<!--- tenxbrain:takes:end -->\nPUBLIC_ALIAS_EXCERPT' });
     await engine.setPageAliases('notes/body-example', 'default', ['public alias']);
     const hits = await applyAliasHop(engine, [], 'public alias', { sourceId: 'default', excludePrivate: true });
     expect(hits[0].chunk_text).toContain('PUBLIC_ALIAS_EXCERPT');

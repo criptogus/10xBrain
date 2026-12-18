@@ -157,7 +157,7 @@ export async function doctorReportRemote(
         message:
           `idx_timeline_dedup is ${idx.indexPresent ? `(${idx.columns.join(', ')})` : 'absent'}, ` +
           `expected (page_id, date, md5(summary), source) — timeline writes are failing (#2038/#3737). ` +
-          `Run \`gbrain apply-migrations --force-schema\` to heal it.`,
+          `Run \`tenxbrain apply-migrations --force-schema\` to heal it.`,
       });
     }
   } catch {
@@ -197,7 +197,7 @@ export async function doctorReportRemote(
             status: 'warn',
             message:
               `${n} timeline projection(s) point to soft-deleted event pages ` +
-              '(hidden at read time; clean up with `gbrain integrity auto`).',
+              '(hidden at read time; clean up with `tenxbrain integrity auto`).',
           },
     );
   } catch {
@@ -253,7 +253,7 @@ export async function doctorReportRemote(
       return (newestRun !== null && compareVersions(v, newestRun) < 0) || last?.status === 'retry';
     });
     if (wedged.length > 0) {
-      const cmd = wedged.map(v => `gbrain apply-migrations --force-retry ${v}`).join(' && ');
+      const cmd = wedged.map(v => `tenxbrain apply-migrations --force-retry ${v}`).join(' && ');
       checks.push({
         name: 'minions_migration',
         status: 'fail',
@@ -263,13 +263,13 @@ export async function doctorReportRemote(
       checks.push({
         name: 'minions_migration',
         status: 'fail',
-        message: `MINIONS HALF-INSTALLED on brain host: ${stuck.join(', ')}. Run on the host: gbrain apply-migrations --yes`,
+        message: `MINIONS HALF-INSTALLED on brain host: ${stuck.join(', ')}. Run on the host: tenxbrain apply-migrations --yes`,
       });
     } else if (pending.length > 0) {
       checks.push({
         name: 'minions_migration',
         status: 'warn',
-        message: `${pending.length} host migration(s) not run yet on brain host: ${pending.join(', ')}. Run on the host: gbrain apply-migrations --yes`,
+        message: `${pending.length} host migration(s) not run yet on brain host: ${pending.join(', ')}. Run on the host: tenxbrain apply-migrations --yes`,
         details: { pending },
       });
     } else {
@@ -338,7 +338,7 @@ export async function doctorReportRemote(
   checks.push(await checkBatchRetryHealth(engine));
 
   // v0.41.2.1 — embedding_env_override (cross-surface parity with
-  // buildChecks). Surfaces when GBRAIN_EMBEDDING_* env vars disagree
+  // buildChecks). Surfaces when TENX_EMBEDDING_* env vars disagree
   // with DB config; closes the silent-override class that caused the
   // 716K-chunk damage incident from PR #1421's description.
   checks.push(await checkEmbeddingEnvOverride(engine));
@@ -350,7 +350,7 @@ export async function doctorReportRemote(
   // v0.31.12 subagent runtime enforcement (Layer 3 of 3 — Codex F13).
   // The subagent loop requires native tool-calling. If models.subagent,
   // models.tier.subagent, or models.default resolves to a limited provider, warn here
-  // so the user sees it at the next `gbrain doctor` run instead of at the
+  // so the user sees it at the next `tenxbrain doctor` run instead of at the
   // next subagent job submission. (Layers 1+2 also enforce — this is the
   // surfacing layer.)
   checks.push(await checkSubagentCapability(engine));
@@ -371,7 +371,7 @@ export async function doctorReportRemote(
   // v0.41.19.0 (Issue 5): sync --all consolidation nudge for multi-source brains.
   checks.push(await checkSyncConsolidation(engine, { sourceIds: opts.sourceIds }));
 
-  // v0.42.x (#1794, 4A): pool-budget nudge when GBRAIN_MAX_CONNECTIONS is set.
+  // v0.42.x (#1794, 4A): pool-budget nudge when TENX_MAX_CONNECTIONS is set.
   checks.push(await checkPoolBudget(engine));
 
   // v0.42.7 (#1696): link-extraction lag. Strictly SQL (single indexed COUNT),
@@ -403,7 +403,7 @@ export async function doctorReportRemote(
   checks.push(await checkEvalDrift(engine));
 
   // 9. v0.35.0.0+ reranker_health: surfaces rerank-audit failures from
-  // ~/.gbrain/audit/rerank-failures-*.jsonl. Failure-only (no success
+  // ~/.tenxbrain/audit/rerank-failures-*.jsonl. Failure-only (no success
   // logging on the search hot path per CDX2-F22). Reads
   // search.reranker.enabled FIRST so absence-of-failures means different
   // things when reranker is on vs off.
@@ -451,7 +451,7 @@ export async function doctorReportRemote(
 
   // 11a. issue #972 link_resolution_opportunity — same check the local
   // doctor runs at the equivalent slot in buildChecks. Mirrored for
-  // thin-client parity so `gbrain remote doctor` sees the same hint.
+  // thin-client parity so `tenxbrain remote doctor` sees the same hint.
   checks.push(await checkLinkResolutionOpportunity(engine, undefined, { sourceIds: opts.sourceIds }));
 
   // 12. v0.40.5.0 Federated Sync v2 (T12) — federation_health:

@@ -8,7 +8,7 @@ export const v082: Migration = {
   sql: `
       ALTER TABLE subagent_tool_executions
         ADD COLUMN IF NOT EXISTS ordinal INTEGER,
-        ADD COLUMN IF NOT EXISTS gbrain_tool_use_id UUID;
+        ADD COLUMN IF NOT EXISTS tenxbrain_tool_use_id UUID;
       DO $$
       BEGIN
         IF NOT EXISTS (
@@ -26,7 +26,7 @@ export const v082: Migration = {
         ALTER TABLE subagent_tool_executions
           ADD COLUMN IF NOT EXISTS ordinal INTEGER;
         ALTER TABLE subagent_tool_executions
-          ADD COLUMN IF NOT EXISTS gbrain_tool_use_id UUID;
+          ADD COLUMN IF NOT EXISTS tenxbrain_tool_use_id UUID;
         ALTER TABLE subagent_tool_executions
           DROP CONSTRAINT IF EXISTS subagent_tool_executions_stable_id;
         ALTER TABLE subagent_tool_executions

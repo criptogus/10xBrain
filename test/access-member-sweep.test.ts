@@ -18,7 +18,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { operations } from '../src/core/operations.ts';
@@ -57,7 +57,7 @@ for (const kind of testBackends()) {
   describe('all-ops member sweep (' + kind + ', repo-less)', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const tokens: Record<string, string> = {};
     let fixture: SweepFixture;
 
@@ -148,7 +148,7 @@ for (const kind of testBackends()) {
     }, 1_800_000);
 
     test('with the operator hatch on, still no leak', async () => {
-      const { leaks } = await withEnv({ ...NO_KEYS, GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      const { leaks } = await withEnv({ ...NO_KEYS, TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         __resetPrivateVisibilityCacheForTests();
         __resetHotMemoryCacheForTests();
         return sweep(CALLERS.slice(0, 2));

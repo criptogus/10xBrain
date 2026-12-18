@@ -33,18 +33,18 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  for (const { engine } of engines) await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id LIKE 'test-guard-%'`);
+  for (const { engine } of engines) await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id LIKE 'test-guard-%'`);
 });
 
 async function row(engine: BrainEngine, id: string) {
   const rows = await engine.executeRaw<{ token: string; expires: string }>(
-    `SELECT acquisition_token::text AS token, ttl_expires_at::text AS expires FROM gbrain_cycle_locks WHERE id = $1`, [id]);
+    `SELECT acquisition_token::text AS token, ttl_expires_at::text AS expires FROM tenxbrain_cycle_locks WHERE id = $1`, [id]);
   return rows[0] ?? null;
 }
 
 /** A successor took the row over: same pid (this process), a new token, as tryAcquireDbLock's takeover writes it. */
 async function succeed(engine: BrainEngine, id: string) {
-  await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquisition_token = gen_random_uuid(), acquired_at = now(),
+  await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquisition_token = gen_random_uuid(), acquired_at = now(),
     ttl_expires_at = now() + interval '2 minutes', last_refreshed_at = now() WHERE id = $1`, [id]);
   return row(engine, id);
 }

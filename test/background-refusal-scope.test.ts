@@ -6,11 +6,11 @@
  * recovery keep working exactly as before:
  *  - an interactive write (the origin the CLI and MCP surfaces set) is still
  *    admitted against a worktree in recovery;
- *  - `gbrain repair stuck-recovery` resolves a blocked publication on a worktree in
+ *  - `tenxbrain repair stuck-recovery` resolves a blocked publication on a worktree in
  *    recovery (projection only, no admission);
  *  - a writer self-transfer repairs a `recovery_required` source, after which the
  *    managed purge stops reporting it `writer_not_active`;
- *  - an interactive `gbrain sync` against a worktree in recovery meets the sync's own
+ *  - an interactive `tenxbrain sync` against a worktree in recovery meets the sync's own
  *    owner check, never the background refusal, and admits again once the
  *    worktree is active.
  */
@@ -40,7 +40,7 @@ import { AFTER, EDITED, PRIOR, stuckRecoveryFixture } from './helpers/stuck-reco
 const home = mkdtempSync(join(tmpdir(), 'gb-bg-scope-'));
 const roots: string[] = [];
 let engine: PGLiteEngine;
-const env = { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+const env = { TENX_HOME: home, TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
   OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const run = <T>(fn: () => Promise<T>) => withEnv(env, fn);
 const logger = { info() {}, warn() {}, error() {} };
@@ -116,7 +116,7 @@ describe('#6741 C v3: interactive paths still admit against a worktree in recove
     mkdirSync(root); writeFileSync(join(root, 'note.md'), 'Canonical example');
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [id, root]);
-    await withEnv({ ...env, GBRAIN_BRAIN_ID: 'host' }, async () => {
+    await withEnv({ ...env, TENX_BRAIN_ID: 'host' }, async () => {
       // Writer administration binds to a reviewed state fingerprint; a running consumer's heartbeat would move it.
       await disposePersistenceConsumer(engine);
       const administer = async (operation: 'writer_claim' | 'writer_transfer_prepare' | 'writer_transfer_accept', params: Record<string, unknown>) =>

@@ -1,5 +1,5 @@
 /**
- * gbrain transcripts archive setup-import: the brain side of the history import gbrain setup offers on a new personal
+ * tenxbrain transcripts archive setup-import: the brain side of the history import tenxbrain setup offers on a new personal
  * install (core: src/core/onboard/setup-history.ts). Setup is engine-free and runs these as children; a person can run
  * them too. Trusted local CLI only; no MCP operation.
  *
@@ -16,12 +16,12 @@ import type { CliDispatchContext } from '../cli/command-table.ts';
 import { setCliExitVerdict } from '../core/cli-force-exit.ts';
 
 export const SETUP_IMPORT_HELP = 'Usage:\n'
-  + '  gbrain transcripts archive setup-import receipt --harness H [--created-by-setup] [--blocker REASON] [--json]\n'
-  + '  gbrain transcripts archive setup-import preview --stage latest|range [--days N] [--dir DIR] [--offer] [--json]\n'
-  + '  gbrain transcripts archive setup-import run (--decision ID | --stage latest|range [--days N]) [--dir DIR] [--no-extract] --harness H [--json]\n'
-  + '  gbrain transcripts archive setup-import decline --stage latest|range [--json]\n'
-  + '  gbrain transcripts archive setup-import card --harness H [--json]\n\n'
-  + 'The history import gbrain setup offers on a new personal install: preview first, then the newest session, then up to\n'
+  + '  tenxbrain transcripts archive setup-import receipt --harness H [--created-by-setup] [--blocker REASON] [--json]\n'
+  + '  tenxbrain transcripts archive setup-import preview --stage latest|range [--days N] [--dir DIR] [--offer] [--json]\n'
+  + '  tenxbrain transcripts archive setup-import run (--decision ID | --stage latest|range [--days N]) [--dir DIR] [--no-extract] --harness H [--json]\n'
+  + '  tenxbrain transcripts archive setup-import decline --stage latest|range [--json]\n'
+  + '  tenxbrain transcripts archive setup-import card --harness H [--json]\n\n'
+  + 'The history import tenxbrain setup offers on a new personal install: preview first, then the newest session, then up to\n'
   + '30 days on a second yes. It writes only into the private archive source, calls no model provider and never changes\n'
   + 'the archive switch. --dir reads <dir>/claude-code, <dir>/codex and <dir>/openclaw instead of the harness folders.\n'
   + 'Guide: docs/guides/conversation-archive.md#setup-history-import';
@@ -37,7 +37,7 @@ export async function runSetupImport(engine: BrainEngine, args: string[], dispat
   const json = rest.includes('--json');
   const history = await import('../core/onboard/setup-history.ts');
   const { exitCliError, usageError } = await import('../cli/cli-error.ts');
-  const usage = (message: string) => exitCliError(usageError(message, 'Pass the flags its usage line names, for example gbrain transcripts archive setup-import preview --stage latest --json.'), 'transcripts', { json });
+  const usage = (message: string) => exitCliError(usageError(message, 'Pass the flags its usage line names, for example tenxbrain transcripts archive setup-import preview --stage latest --json.'), 'transcripts', { json });
   const out = (doc: unknown, human: () => void) => { if (json) console.log(JSON.stringify(doc, null, 2)); else human(); };
   if (!sub || sub === '--help' || rest.includes('--help')) { console.log(SETUP_IMPORT_HELP); return; }
   const deadlineRaw = flag(rest, '--deadline-ms');

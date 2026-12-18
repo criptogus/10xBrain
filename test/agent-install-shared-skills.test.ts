@@ -20,7 +20,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
   await engine.transaction(async tx => {
     await declarePersistenceProtocol(tx);
-    await tx.executeRaw("SELECT set_config('gbrain.writer_quiesced','true',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.writer_quiesced','true',true)");
     await tx.executeRaw('UPDATE persistence_brain SET enabled=true,skill_bundles_enabled=true,writer_protocol_floor=2 WHERE singleton=1');
   });
   await engine.setConfig('mcp.publish_skills', 'true');
@@ -29,8 +29,8 @@ beforeAll(async () => {
 afterAll(async () => { await engine?.disconnect(); for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
 async function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-local-enrollment-')); roots.push(root);
-  const registration = await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined }, () => registerLocalWriter(engine, 'cli', {
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-local-enrollment-')); roots.push(root);
+  const registration = await withEnv({ TENX_HOME: root, DATABASE_URL: undefined }, () => registerLocalWriter(engine, 'cli', {
     sourceIds: ['default'], operations: null, scopes: ['read', 'write'], slugPrefixes: null,
   }));
   return { root, registration, options: { root, harness: 'grok-bot' as const, sourceId: 'default', follow: true } };
@@ -39,11 +39,11 @@ async function fixture() {
 test('approved local installation uses its own verified principal and fixed-source absolute router', async () => {
   const f = await fixture();
   const before = await engine.executeRaw('SELECT grant_ceiling FROM persistence_local_writers WHERE id=$1', [f.registration.id]);
-  const result = await withEnv({ GBRAIN_HOME: '/nonexistent-foreign-fixture', DATABASE_URL: 'postgres://foreign.invalid/other' }, () => installLocalSharedSkills(context(), f.options));
+  const result = await withEnv({ TENX_HOME: '/nonexistent-foreign-fixture', DATABASE_URL: 'postgres://foreign.invalid/other' }, () => installLocalSharedSkills(context(), f.options));
   expect(result.status).toBe('pending'); expect(result.reason).toBe('native_registration_required');
   expect(result.native).toBe('unverified'); expect(result.catalog_delivery).toBe('advisory_refresh');
   const router = readFileSync(result.router_path!, 'utf8');
-  expect(router).toContain(join(f.root, 'bin', 'gbrain'));
+  expect(router).toContain(join(f.root, 'bin', 'tenxbrain'));
   expect(router).toContain('sync-brain-skills');
   expect(router).toContain('Preserve the user');
   const rows = await engine.executeRaw<{ principal_id: string; follow_policy: { source_ids: string[] } }>('SELECT principal_id,follow_policy FROM shared_skill_members WHERE principal_id=$1', [f.registration.id]);
@@ -56,7 +56,7 @@ test('existing memory-only installation never enrolls or silently widens its wri
   const before = await engine.executeRaw('SELECT grant_ceiling FROM persistence_local_writers WHERE id=$1', [f.registration.id]);
   const result = await installLocalSharedSkills(context(), { ...f.options, follow: false });
   expect(result.status).toBe('memory_only');
-  expect(existsSync(join(f.root, '.gbrain', 'agent-install', 'shared-skills'))).toBe(false);
+  expect(existsSync(join(f.root, '.tenxbrain', 'agent-install', 'shared-skills'))).toBe(false);
   expect(await engine.executeRaw('SELECT installation_id FROM shared_skill_members WHERE principal_id=$1', [f.registration.id])).toEqual([]);
   expect(await engine.executeRaw('SELECT grant_ceiling FROM persistence_local_writers WHERE id=$1', [f.registration.id])).toEqual(before);
 });
@@ -66,7 +66,7 @@ test('changed source, remote context and missing own registration cannot borrow 
   expect((await installLocalSharedSkills({ ...context(), sourceId: 'elsewhere' }, f.options)).reason).toBe('installation_context_required');
   expect((await installLocalSharedSkills({ ...context(), remote: true }, f.options)).reason).toBe('installation_context_required');
   const [brain] = await engine.executeRaw<{ brain_id: string }>('SELECT brain_id FROM persistence_brain WHERE singleton=1');
-  rmSync(join(f.root, '.gbrain', 'persistence', `${brain.brain_id}.cli.json`));
+  rmSync(join(f.root, '.tenxbrain', 'persistence', `${brain.brain_id}.cli.json`));
   expect((await installLocalSharedSkills(context(), f.options)).reason).toBe('local_enrollment_unavailable');
   expect(await engine.executeRaw('SELECT installation_id FROM shared_skill_members WHERE principal_id=$1', [f.registration.id])).toEqual([]);
 });

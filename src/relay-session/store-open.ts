@@ -787,7 +787,7 @@ export function applyRelayV2Schema(db: Database): void {
       const currentVersion = Number.parseInt(row.value, 10);
       if (!Number.isSafeInteger(currentVersion) || currentVersion > RELAY_V2_SQLITE_SCHEMA_VERSION) {
         throw new RelayV2StoreSecurityError(
-          `Relay v2 database schema version ${currentVersion} is newer than this gbrain supports (${RELAY_V2_SQLITE_SCHEMA_VERSION})`,
+          `Relay v2 database schema version ${currentVersion} is newer than this tenxbrain supports (${RELAY_V2_SQLITE_SCHEMA_VERSION})`,
         );
       }
 

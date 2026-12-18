@@ -131,7 +131,7 @@ function positiveInt(ctx: OperationContext, value: unknown, param: 'fact' | 'tak
 function attributionCall(slug: string, row: { fact?: number; take?: number; timeline?: number }) {
   const [key, id] = Object.entries(row).find(([, v]) => v !== undefined) as ['fact' | 'take' | 'timeline', number];
   return readFix(`Attributes the ${key} you named on its own.`, {
-    argv: ['gbrain', 'attribution', slug, `--${key}`, String(id)],
+    argv: ['tenxbrain', 'attribution', slug, `--${key}`, String(id)],
     mcp: { tool: 'get_write_attribution', arguments: { slug, [key]: id } },
   });
 }
@@ -172,7 +172,7 @@ const get_write_attribution: Operation = {
     if (!page?.id || await isPageHiddenByRederive(ctx.engine, page)) {
       throw opError('page_not_found', `No page '${slug}' is visible to this caller.`,
         'Find the exact slug by searching (fix), then call again with it. Pages outside your source grant read as missing.',
-        { docs: DOCS, ...(SLUG.test(slug) ? { fix: readFix('Searches for pages near the slug you passed.', { argv: ['gbrain', 'search', slug], mcp: { tool: 'search', arguments: { query: slug } } }) } : {}) });
+        { docs: DOCS, ...(SLUG.test(slug) ? { fix: readFix('Searches for pages near the slug you passed.', { argv: ['tenxbrain', 'search', slug], mcp: { tool: 'search', arguments: { query: slug } } }) } : {}) });
     }
     const sourceId = page.source_id ?? 'default';
     const [live] = await ctx.engine.executeRaw<{ revision: string; req: string | null; kind: string | null; pid: string | null } & StoredTrust>(
@@ -193,7 +193,7 @@ const get_write_attribution: Operation = {
           'List the page\'s rows (fix), then call again with an id from that list.', {
             docs: DOCS,
             fix: readFix(`Lists the ${row.kind === 'timeline_entry' ? 'timeline entries' : `${row.kind}s`} on page '${page.slug}' with their ids.`,
-              { argv: ['gbrain', 'call', '--source', sourceId, row.list.tool, JSON.stringify(row.list.arguments)], mcp: row.list }),
+              { argv: ['tenxbrain', 'call', '--source', sourceId, row.list.tool, JSON.stringify(row.list.arguments)], mcp: row.list }),
           });
       }
       target = { kind: row.kind, id: Number(found.id), ...(row.kind === 'take' ? { row_num: take } : {}), slug: page.slug, source_id: sourceId, page_id: page.id };

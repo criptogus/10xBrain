@@ -32,7 +32,7 @@ without the mark, as an older binary's row reads on Postgres. `getIngestLog` doe
 | `brain.getHealth({ scope, entityTypes })` | raw counters: `page_count`, `eligible_chunks`, `embedded_chunks`, `missing_embeddings`, `dead_links`, `link_count`, the entity counters, `linkable` (every live, not quarantined page in the scope with `islanded` and `has_timeline`, before the orphan policy) and `most_connected` (top 5 by degree, then slug bytes) | the counting queries of `engine-sql/health.ts` |
 | `brain.countOnboardSignal({ signal, entityTypes })` | one count, brain-wide (no source scope, no quarantine filter): `stale_chunks` counts chunks with no stored vector on live pages without `embed_skip`; `entities` live pages of an entity type (`entityTypes.per_source` replaces `types` for its source); `linked_entities` and `timeline_entities` those with any inbound link or any timeline entry; `takes` every take; any other signal live pages, as the last arm of the SQL does | `countOnboardSignal` |
 | `brain.countBrainLivePages()` | live pages in every source (no source scope), for backup coverage | `countBrainLivePages` |
-| `brain.liveCountsBySource()` | `{ source_id, pages, chunks, embedded }` per source with a live page, in source id byte order: its live pages, their chunks and the chunks with a stored vector (no source scope), for `gbrain sources status`. `countLivePagesBySource` reads `pages`; `countChunksBySource` reads `chunks` and `embedded` and skips a source with no chunk, as the SQL join does. The store holds one vector column, so `column` must name the text column | `countLivePagesBySource`, `countChunksBySource` |
+| `brain.liveCountsBySource()` | `{ source_id, pages, chunks, embedded }` per source with a live page, in source id byte order: its live pages, their chunks and the chunks with a stored vector (no source scope), for `10xbrain sources status`. `countLivePagesBySource` reads `pages`; `countChunksBySource` reads `chunks` and `embedded` and skips a source with no chunk, as the SQL join does. The store holds one vector column, so `column` must name the text column | `countLivePagesBySource`, `countChunksBySource` |
 | `brain.readBrainMaturity()` | `{ pages, facts, since }`: live pages and unexpired facts in every source, and the earliest `created_at` of any source or page (soft-deleted pages count), null when there is neither; for backup coverage | `readBrainMaturity` |
 | `brain.listEnrichCandidates({ types, thinThreshold, order, limit, enrichedAfter, scope })` | `{ slug, source_id, title, type, body_len, inbound_count }` rows. Live pages of the types in the scope, shorter than `thinThreshold` characters (`compiled_truth` alone; a growing attribution `timeline` does not count, #9895), not `dream_generated`, not enriched after `enrichedAfter`. Inbound links skip `link_source = 'mentions'` and `link_type = 'amends'` | `listEnrichCandidates` |
 | `brain.findAnomalies({ scope, baselineStartUs, sinceUs, sinceEndUs })` | `{ baseline: { tag, type }, today }`: per cohort, the distinct pages updated on each UTC day of the baseline window, and the cohorts of the pages updated in the `since` day with their slugs. Only live, not quarantined pages of a source that exists and is not archived | the two bucket queries of `findAnomalies` |
@@ -96,11 +96,11 @@ Two members for statements `src/core/ops/admin.ts` ran as raw SQL: `listVisibleP
 may show, under the read or access policy and an optional source scope) and `readPagesForVersionHistory` (the page rows
 by id that `get_versions` resolves). Their capability in `members.ts` is `pages`.
 
-`readPagesForVersionHistory` is served: `Store::read_pages_for_version_history` (`gbrain-store/src/tail_reads.rs`, see
+`readPagesForVersionHistory` is served: `Store::read_pages_for_version_history` (`10xbrain-store/src/tail_reads.rs`, see
 `tail_reads.md`) reads the page record of each id: `id`, `slug`, `source_id` and `frontmatter`, in id order, each id once,
 soft-deleted pages included (the statement does not filter them). An unknown or negative id names no row.
 
-`listVisiblePageSlugs` is served: `Store::list_visible_page_slugs` (`gbrain-store/src/cli_reads/admin_reads.rs`, see
+`listVisiblePageSlugs` is served: `Store::list_visible_page_slugs` (`10xbrain-store/src/cli_reads/admin_reads.rs`, see
 `admin-reads.md`) keeps the slugs of the live pages in the given sources that the caller's page policy (read or access
 form, as the typed store policy) does not hide, in byte order.
 

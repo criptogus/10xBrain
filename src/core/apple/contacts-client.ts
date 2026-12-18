@@ -1,14 +1,14 @@
 /**
- * GBrain Helper's read-only Contacts route, as the apple-contacts source consumes it (plan GST-3256, route contract):
+ * TenxBrain Helper's read-only Contacts route, as the apple-contacts source consumes it (plan GST-3256, route contract):
  * `GET /v1/contacts/changes?cursor=<opaque>&limit=1..500` on the helper's address (host and port from the source
  * config), directly or through a `socks5h://` proxy (net/socks5-http.ts), with `Authorization: Bearer <token>`.
  *
  * The token is read only from the 0600 JSON file the source config names (`{"accessToken": "..."}`, the shape of
- * ~/.gbrain/connectors/imessage.json): never from the environment, a flag or a URL, and it never appears in an error, a
+ * ~/.tenxbrain/connectors/imessage.json): never from the environment, a flag or a URL, and it never appears in an error, a
  * log line or any output. A token file that is a symlink, not a regular file, or readable or writable by group or
  * others is refused before it is read.
  *
- * Responses (the helper's Contacts route, gbrain#9850): 200 a page `{data: [...], meta: {next_cursor, more, full}}`, every
+ * Responses (the helper's Contacts route, tenxbrain#9850): 200 a page `{data: [...], meta: {next_cursor, more, full}}`, every
  * scalar a string (possibly empty, never null); errors are Problem bodies whose `code` names them. 410 `cursor_expired`,
  * and 400 `bad_param` on a request that carried a cursor (the helper did not issue it), start a full snapshot; 403
  * `contacts_not_allowed` (the owner has not granted Contacts) and `source_disabled` (the helper's Contacts source is off);
@@ -44,14 +44,14 @@ export class AppleContactsCursorExpiredError extends Error {
 export class AppleContactsShapeDriftError extends Error {
   readonly code = 'connector_shape_drift';
   constructor(what: string) {
-    super(`apple-contacts: the helper response is missing ${what}; the helper and gbrain may be out of step`);
+    super(`apple-contacts: the helper response is missing ${what}; the helper and tenxbrain may be out of step`);
     this.name = 'AppleContactsShapeDriftError';
   }
 }
 
 /** The bearer token from the source's token file. Refuses an unsafe file; never puts the token in an error. */
 export function readAppleContactsToken(sourceId: string, tokenFile: string): string {
-  const fix = `Write the helper's read:contacts token as {"accessToken":"..."} to the file the source names, owned by the user that runs gbrain, with chmod 600, then run: gbrain sync --source ${sourceId}`;
+  const fix = `Write the helper's read:contacts token as {"accessToken":"..."} to the file the source names, owned by the user that runs tenxbrain, with chmod 600, then run: tenxbrain sync --source ${sourceId}`;
   const refuse = (why: string) => appleContactsError('apple_contacts_token_file', `Apple Contacts source ${sourceId}: ${why} Nothing was imported.`, fix);
   if (!tokenFile || !isAbsolute(tokenFile)) throw refuse('its config names no absolute token file path (ac_token_file).');
   let stat;
@@ -90,7 +90,7 @@ const defaultSleep = (ms: number, signal?: AbortSignal) => new Promise<void>((re
 export function appleContactsHelper(opts: AppleContactsHelperOpts): AppleContactsHelper {
   const { sourceId, cfg } = opts;
   if (!cfg.helperHost) throw appleContactsError('apple_contacts_config', `Apple Contacts source ${sourceId} has no helper host (ac_helper_host). Nothing was imported.`,
-    `Re-add the source with --helper-host <the helper's address>: gbrain sources add <id> --kind apple-contacts --helper-host <host> --token-file <path>`);
+    `Re-add the source with --helper-host <the helper's address>: tenxbrain sources add <id> --kind apple-contacts --helper-host <host> --token-file <path>`);
   const proxy = cfg.proxy ? parseSocksProxy(cfg.proxy) : null;
   if (cfg.proxy && !proxy) throw appleContactsError('apple_contacts_config', `Apple Contacts source ${sourceId} has a proxy that is not socks5h://host:port. Nothing was imported.`,
     'Re-add the source with --proxy socks5h://<host>:<port> (no credentials in the URL).');
@@ -127,8 +127,8 @@ export function appleContactsHelper(opts: AppleContactsHelperOpts): AppleContact
       await sleep(delays[attempt]!, signal);
     }
     throw appleContactsError('apple_contacts_unreachable',
-      `GBrain Helper at ${where}${proxy ? ' (through the configured proxy)' : ''} did not answer for Apple Contacts source ${sourceId}: ${last}, after ${delays.length + 1} tries. Nothing more was imported; the saved cursor is unchanged.`,
-      `Check that the Mac is awake and GBrain Helper is running${proxy ? ' and the proxy is up' : ''}, then run: gbrain sync --source ${sourceId}`);
+      `TenxBrain Helper at ${where}${proxy ? ' (through the configured proxy)' : ''} did not answer for Apple Contacts source ${sourceId}: ${last}, after ${delays.length + 1} tries. Nothing more was imported; the saved cursor is unchanged.`,
+      `Check that the Mac is awake and TenxBrain Helper is running${proxy ? ' and the proxy is up' : ''}, then run: tenxbrain sync --source ${sourceId}`);
   }
 
   return {
@@ -141,19 +141,19 @@ export function appleContactsHelper(opts: AppleContactsHelperOpts): AppleContact
       const code = errorCode(body);
       if (res.status === 410 || (res.status === 400 && code === 'bad_param' && cursor)) throw new AppleContactsCursorExpiredError();
       if (res.status === 403 && code === 'contacts_not_allowed') {
-        throw appleContactsError('apple_contacts_not_allowed', `GBrain Helper cannot read Contacts for Apple Contacts source ${sourceId}: the owner has not allowed it yet. Nothing was imported.`,
-          `Ask the user to click OK on the Mac's "GBrain Helper would like to access your contacts" prompt, or switch GBrain Helper on in System Settings > Privacy & Security > Contacts, then run: gbrain sync --source ${sourceId}`);
+        throw appleContactsError('apple_contacts_not_allowed', `TenxBrain Helper cannot read Contacts for Apple Contacts source ${sourceId}: the owner has not allowed it yet. Nothing was imported.`,
+          `Ask the user to click OK on the Mac's "TenxBrain Helper would like to access your contacts" prompt, or switch TenxBrain Helper on in System Settings > Privacy & Security > Contacts, then run: tenxbrain sync --source ${sourceId}`);
       }
       if (res.status === 403 && code === 'source_disabled') {
-        throw appleContactsError('apple_contacts_disabled', `GBrain Helper has its Contacts source turned off, so Apple Contacts source ${sourceId} imported nothing.`,
-          `On the Mac, set sources.contacts.enabled to true in GBrain Helper's config.json (the running helper sees it on its next request), then run: gbrain sync --source ${sourceId}`);
+        throw appleContactsError('apple_contacts_disabled', `TenxBrain Helper has its Contacts source turned off, so Apple Contacts source ${sourceId} imported nothing.`,
+          `On the Mac, set sources.contacts.enabled to true in TenxBrain Helper's config.json (the running helper sees it on its next request), then run: tenxbrain sync --source ${sourceId}`);
       }
       if (res.status === 401 || (res.status === 403 && code === 'insufficient_scope')) {
-        throw appleContactsError('apple_contacts_unauthorized', `GBrain Helper refused the token of Apple Contacts source ${sourceId} (${res.status === 401 ? '401' : '403 insufficient_scope'}). Nothing was imported.`,
-          `Put a token the helper issued with the read:contacts scope in the source's token file (chmod 600), then run: gbrain sync --source ${sourceId}`);
+        throw appleContactsError('apple_contacts_unauthorized', `TenxBrain Helper refused the token of Apple Contacts source ${sourceId} (${res.status === 401 ? '401' : '403 insufficient_scope'}). Nothing was imported.`,
+          `Put a token the helper issued with the read:contacts scope in the source's token file (chmod 600), then run: tenxbrain sync --source ${sourceId}`);
       }
-      throw appleContactsError('apple_contacts_helper_error', `GBrain Helper answered ${res.status}${code ? ` (${code})` : ''} for Apple Contacts source ${sourceId}. The run stopped; the saved cursor is unchanged.`,
-        `Report this with gbrain doctor --json; check that GBrain Helper and the GBrain CLI are both up to date, then run: gbrain sync --source ${sourceId}`);
+      throw appleContactsError('apple_contacts_helper_error', `TenxBrain Helper answered ${res.status}${code ? ` (${code})` : ''} for Apple Contacts source ${sourceId}. The run stopped; the saved cursor is unchanged.`,
+        `Report this with tenxbrain doctor --json; check that TenxBrain Helper and the TenxBrain CLI are both up to date, then run: tenxbrain sync --source ${sourceId}`);
     },
   };
 }

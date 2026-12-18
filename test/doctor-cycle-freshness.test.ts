@@ -88,7 +88,7 @@ describe('doctor checkCycleFreshness', () => {
     const result = await checkCycleFreshness(engine, { nowMs: NOW });
     expect(result.status).toBe('fail');
     expect(result.message).toMatch(/stale/);
-    expect(result.message).toMatch(/gbrain dream --source/);
+    expect(result.message).toMatch(/tenxbrain dream --source/);
   });
 
   test('source with NO last_full_cycle_at (never cycled) returns warn, not fail (#2540)', async () => {
@@ -102,7 +102,7 @@ describe('doctor checkCycleFreshness', () => {
     const result = await checkCycleFreshness(engine, { nowMs: NOW });
     expect(result.status).toBe('warn');
     expect(result.message).toMatch(/never completed a full cycle/);
-    expect(result.message).toMatch(/gbrain dream --source/);
+    expect(result.message).toMatch(/tenxbrain dream --source/);
   });
 
   test('E2: a never-cycled source with no pages is information, not a warning', async () => {
@@ -130,7 +130,7 @@ describe('doctor checkCycleFreshness', () => {
     try {
       const result = await checkCycleFreshness(engine, { nowMs: NOW });
       expect(result.status).toBe('warn');
-      expect(result.fix).toMatchObject({ argv: ['gbrain', 'dream', '--source', 'old-vault'], consent: ['paid'], actor: 'agent' });
+      expect(result.fix).toMatchObject({ argv: ['tenxbrain', 'dream', '--source', 'old-vault'], consent: ['paid'], actor: 'agent' });
     } finally {
       resetGateway();
     }
@@ -196,7 +196,7 @@ describe('doctor checkCycleFreshness', () => {
     await seed('enabled-example', agoH(1), { syncEnabled: true });
     const result = await checkCycleFreshness(engine, { nowMs: NOW });
     expect(result.status).toBe('ok');
-    expect(result.message).toBe("All 1 federated source(s) cycled recently. Sync off (not checked; only an explicit gbrain sync --source <id> syncs it): 'disabled-example'.");
+    expect(result.message).toBe("All 1 federated source(s) cycled recently. Sync off (not checked; only an explicit tenxbrain sync --source <id> syncs it): 'disabled-example'.");
     expect(result.fix).toBeUndefined();
   });
 
@@ -206,8 +206,8 @@ describe('doctor checkCycleFreshness', () => {
     const result = await checkCycleFreshness(engine, { nowMs: NOW });
     expect(result.status).toBe('fail');
     expect(result.message).toContain("'stale-example' last cycled 72h ago");
-    expect(result.message).toContain("Sync off (not checked; only an explicit gbrain sync --source <id> syncs it): 'disabled-example'.");
-    expect(result.fix?.argv).toEqual(expect.arrayContaining(['gbrain', 'dream', '--source', 'stale-example']));
+    expect(result.message).toContain("Sync off (not checked; only an explicit tenxbrain sync --source <id> syncs it): 'disabled-example'.");
+    expect(result.fix?.argv).toEqual(expect.arrayContaining(['tenxbrain', 'dream', '--source', 'stale-example']));
   });
 
   // #8577: a bounded window stamps the cycle timestamps even when it stopped at its page limit.
@@ -263,7 +263,7 @@ describe('doctor checkCycleFreshness', () => {
       const result = await checkCycleFreshness(engine, { nowMs: NOW });
       expect(result.status).toBe('ok');
       expect(result.fix).toBeUndefined();
-      expect(result.message).toContain("Sync off (not checked; only an explicit gbrain sync --source <id> syncs it): 'connector-example'.");
+      expect(result.message).toContain("Sync off (not checked; only an explicit tenxbrain sync --source <id> syncs it): 'connector-example'.");
       expect(result.message).toContain("Source 'connector-example' is partway through a bounded page walk: 2 live page(s) after its cursor");
       expect((result as { details?: { source_windows: Array<{ remaining_pages: number }> } }).details?.source_windows[0]?.remaining_pages).toBe(2);
     });

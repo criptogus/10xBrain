@@ -28,7 +28,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-waiver-run-imports-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-waiver-run-imports-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -83,7 +83,7 @@ function countTransactions(engine: BrainEngine): { engine: BrainEngine; count: (
   } }) };
 }
 
-test('a full re-sync of unchanged files waives them in one waiver-run transaction, not a pending save and a waiver per file', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a full re-sync of unchanged files waives them in one waiver-run transaction, not a pending save and a waiver per file', () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await syncedSource(engine, 12);
     const before = (await importRequests(engine, f.id)).length;
@@ -102,7 +102,7 @@ test('a full re-sync of unchanged files waives them in one waiver-run transactio
   }
 }), 120_000);
 
-test('a file edited after its screen ends the waiver run before it: earlier files are waived, the edited one is not', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a file edited after its screen ends the waiver run before it: earlier files are waived, the edited one is not', () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await syncedSource(engine, 8);
     const before = (await importRequests(engine, f.id)).length;
@@ -126,7 +126,7 @@ test('a file edited after its screen ends the waiver run before it: earlier file
   }
 }), 120_000);
 
-test('an owner change during a waiver run\'s screens waives nothing: the run falls back and the sync refuses the old owner', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('an owner change during a waiver run\'s screens waives nothing: the run falls back and the sync refuses the old owner', () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await syncedSource(engine, 8);
     let bumped = false;
@@ -154,7 +154,7 @@ test('an owner change during a waiver run\'s screens waives nothing: the run fal
   }
 }), 120_000);
 
-test('a crash inside a waiver run of imports skips nothing and waives nothing twice', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a crash inside a waiver run of imports skips nothing and waives nothing twice', () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await syncedSource(engine, 10);
     const before = (await importRequests(engine, f.id)).length;

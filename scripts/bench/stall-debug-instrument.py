@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Debug-only instrumentation for the #6278 stall reproduction. Never commit its output.
 
-Applies, to the gbrain checkout given as argv[1] (default: the current one), a
+Applies, to the tenxbrain checkout given as argv[1] (default: the current one), a
 SIGUSR2 dump of every preparation in flight: which `prepareManagedSyncMutation`
 step each request is in, for how long, plus the consumer's `status()`
 (phase observation with first_conn_ms / conn_wait_ms, preparations). The
@@ -54,7 +54,7 @@ export function stallSql(sql: string, pool: string, reserved = false): () => voi
 }
 /** #6317: postgres.js pool queues (vendor/postgres/src/index.js exposes `queues` and registers each pool here when instrumented). */
 export function stallPools(): unknown {
-  const pools = (globalThis as { __gbrainPools?: Array<{ options: { max: number; host?: string[]; port?: number[]; database?: string }; queues?: Record<string, { length: number }> }> }).__gbrainPools ?? [];
+  const pools = (globalThis as { __tenxbrainPools?: Array<{ options: { max: number; host?: string[]; port?: number[]; database?: string }; queues?: Record<string, { length: number }> }> }).__tenxbrainPools ?? [];
   return pools.map((pool, i) => ({ i, max: pool.options?.max, database: pool.options?.database, port: pool.options?.port,
     ...Object.fromEntries(Object.entries(pool.queues ?? {}).map(([name, queue]) => [name, queue.length])) }));
 }
@@ -62,7 +62,7 @@ export function stallPools(): unknown {
  * #6317 forced wedge (debug only): with STALL_DEBUG_HANG_KIND=<intent kind> (e.g. managed_sync_import), the preparation of
  * the STALL_DEBUG_HANG_AFTER-th (default 40th) request of that kind in this process parks on a promise that never settles and
  * ignores its signal: the reporter's never-settling await with nothing in flight at the database. STALL_DEBUG_HANG_ROLE limits
- * it to processes whose GBRAIN_SQL_TRACE_LABEL starts with that prefix (e.g. serve, cli-sync). Hung ids appear in the dump.
+ * it to processes whose TENX_SQL_TRACE_LABEL starts with that prefix (e.g. serve, cli-sync). Hung ids appear in the dump.
  */
 const hung: Array<{ id: string; since: number }> = [];
 let seenOfKind = 0;
@@ -71,7 +71,7 @@ export async function stallMaybeHang(id: string, kind: string | undefined, attem
   const wanted = process.env.STALL_DEBUG_HANG_KIND;
   if (!wanted || kind !== wanted) return;
   const role = process.env.STALL_DEBUG_HANG_ROLE;
-  const mine = !role || (process.env.GBRAIN_SQL_TRACE_LABEL ?? '').startsWith(role);
+  const mine = !role || (process.env.TENX_SQL_TRACE_LABEL ?? '').startsWith(role);
   if (mine) seenOfKind++;
   // Sticky: the chosen request hangs again whenever this process prepares it, and (budget builds) any request already cut once
   // hangs in every process, so a re-claim after a cut parks again the way the reporter's did.
@@ -111,13 +111,13 @@ if not os.path.exists(mod):
 def service(text):
     if 'preparePersistedMutationInner' in text: return text
     text = ensure_import(text, "import { stallDone, stallMark, stallMaybeHang, stallRegister } from './stall-debug.ts';")
-    text = text.replace('export async function preparePersistedMutation(e: BrainEngine, row: WriteRequest, cfg: GBrainConfig, signal?: AbortSignal) {',
-        'export async function preparePersistedMutation(e: BrainEngine, row: WriteRequest, cfg: GBrainConfig, signal?: AbortSignal) {\n'
+    text = text.replace('export async function preparePersistedMutation(e: BrainEngine, row: WriteRequest, cfg: TenxBrainConfig, signal?: AbortSignal) {',
+        'export async function preparePersistedMutation(e: BrainEngine, row: WriteRequest, cfg: TenxBrainConfig, signal?: AbortSignal) {\n'
         "  stallMark(row.request_id, `dispatch:${row.operation}:${row.intent?.kind ?? ''}`);\n"
         "  stallMark(row.request_id, 'debug_hang_check'); await stallMaybeHang(row.request_id, row.intent?.kind as string | undefined, Number((row as { preparation_attempts?: number }).preparation_attempts ?? 0));\n"
         '  try { return await preparePersistedMutationInner(e, row, cfg, signal); } finally { stallDone(row.request_id); }\n'
         '}\n'
-        'async function preparePersistedMutationInner(e: BrainEngine, row: WriteRequest, cfg: GBrainConfig, signal?: AbortSignal) {', 1)
+        'async function preparePersistedMutationInner(e: BrainEngine, row: WriteRequest, cfg: TenxBrainConfig, signal?: AbortSignal) {', 1)
     m = re.search(r"(  const consumer = new PersistenceConsumer\(engine, config, preparePersistedMutation,.*?\);\n)", text, re.S)
     if m:
         text = text[:m.end()] + "  stallRegister('consumer', () => consumer.status());\n" + text[m.end():]
@@ -221,9 +221,9 @@ report.append(f"postgres-engine.ts edited={edit(PE, postgres_engine)}")
 # 8. vendor/postgres/src/index.js: expose the pool queues and register every pool (debug only)
 VP = os.path.join(repo, 'vendor', 'postgres', 'src', 'index.js')
 def vendor_pool(text):
-    if '__gbrainPools' in text: return text
+    if '__tenxbrainPools' in text: return text
     return text.replace("  Object.assign(sql, {\n    get parameters() { return options.parameters },",
-        "  ;(globalThis.__gbrainPools ??= []).push(sql)\n  Object.assign(sql, {\n    queues,\n    get parameters() { return options.parameters },", 1)
+        "  ;(globalThis.__tenxbrainPools ??= []).push(sql)\n  Object.assign(sql, {\n    queues,\n    get parameters() { return options.parameters },", 1)
 report.append(f"vendor/postgres edited={edit(VP, vendor_pool)}")
 
 print('\n'.join(report))

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { clientSetup, recoverClientSetup, inspectOAuthClient } from '../src/core/harness/client-setup.ts';
 import { writeOAuthClientSetup, type OAuthClientSetup } from '../src/core/harness/oauth-setup.ts';
@@ -13,11 +13,11 @@ import { hashToken } from '../src/core/utils.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 test('native setup and secret export follow live method, redaction, journal and mixed-flow policy', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-oauth-setup-')); const engine = new PGLiteEngine();
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-oauth-setup-')); const engine = new PGLiteEngine();
   try {
     await engine.connect({}); await engine.initSchema();
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
-    await withEnv({ GBRAIN_HOME: root }, async () => {
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) });
+    await withEnv({ TENX_HOME: root }, async () => {
       const endpoint = 'https://brain.example/mcp';
       for (const method of ['none', 'client_secret_post', 'client_secret_basic']) {
         const c = await provider.registerClientManual(`setup-${method}`, ['authorization_code', 'refresh_token'], 'read', ['https://client.example/callback'], 'default', undefined, method, undefined, {});
@@ -46,7 +46,7 @@ test('native setup and secret export follow live method, redaction, journal and 
         }
       }
       const mixed = await provider.registerClientManual('mixed-example', ['authorization_code', 'refresh_token', 'client_credentials'], 'read', ['https://client.example/callback'], 'default', undefined, 'client_secret_post', undefined, {});
-      retainCredentialDelivery({ version: 1, mcp_url: endpoint, issuer_url: 'https://brain.example', client_id: mixed.clientId, client_secret: mixed.clientSecret, access_token: 'gbrain_at_old-token-example' });
+      retainCredentialDelivery({ version: 1, mcp_url: endpoint, issuer_url: 'https://brain.example', client_id: mixed.clientId, client_secret: mixed.clientSecret, access_token: 'tenxbrain_at_old-token-example' });
       await expect(clientSetup(engine, mixed.clientId, endpoint)).rejects.toThrow('flow_required');
       await expect(recoverClientSetup(engine, mixed.clientId, endpoint)).rejects.toThrow('flow_required');
       const machine = await recoverClientSetup(engine, mixed.clientId, endpoint, 'generic', 'client-credentials');

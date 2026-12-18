@@ -73,13 +73,13 @@ const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root
 for (const backend of backends) {
   test(`${backend}: a managed sync that records a marked page's origin clears the unbound_source marker (#6536)`, async () => {
     const engine = engines[backends.indexOf(backend)];
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-unbound-6536-')); dirs.push(dir);
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-unbound-6536-')); dirs.push(dir);
     const root = join(dir, 'brain'); mkdirSync(join(root, 'notes'), { recursive: true });
     execFileSync('git', ['init', '-q', '-b', 'main', root]);
     const commit = (body: string) => { writeFileSync(join(root, 'notes/adopted.md'), `---\ntitle: Adopted\ntype: note\n---\n${body}\n`); git(root, 'add', '.'); git(root, 'commit', '-qm', body); };
     commit('First.');
     const sourceId = `synced-${backend}`;
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       await claimWorktree(engine, sourceId, root);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');

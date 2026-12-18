@@ -22,7 +22,7 @@
  * Normalizer `cli-thin-client-v1` scrubs the temp home, ANSI, timestamps,
  * request UUIDs and the release version. In-test stability proof captures
  * the volatile rows (timestamp, UUID) twice; the full matrix's two-capture
- * receipt is recorded in the W0 PR body. Regenerate: GBRAIN_TEST_UPDATE_GOLDENS=1.
+ * receipt is recorded in the W0 PR body. Regenerate: TENX_TEST_UPDATE_GOLDENS=1.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'fs';
@@ -77,9 +77,9 @@ const VOLATILE_ROWS: string[][] = [['status'], ['capture', 'hello']];
 let home: string;
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-thin-matrix-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-matrix-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'postgres',
     remote_mcp: {
       issuer_url: 'http://127.0.0.1:1',
@@ -95,7 +95,7 @@ afterAll(() => {
 });
 
 function run(rows: string[][]): Promise<CliResult[]> {
-  return runCliBatch(rows, { home, env: { GBRAIN_REMOTE_CLIENT_SECRET: undefined }, timeoutMs: 60_000 });
+  return runCliBatch(rows, { home, env: { TENX_REMOTE_CLIENT_SECRET: undefined }, timeoutMs: 60_000 });
 }
 
 function normalizerFor(rows: string[][]) {
@@ -114,7 +114,7 @@ describe('A16b thin-client refusal matrix', () => {
   }, 300_000);
 
   test('the matrix covers all 89 handleCliOnly cases', () => {
-    expect(CASES.length).toBe(89); // +1: gbrain ledger (L2 action ledger); +1: gbrain value (roadmap PR 3); +2: gbrain correct and gbrain rules (C2); +1: gbrain propose (lane 5 O2); +1: gbrain people (#9906); +1: gbrain works (GST-5495)
+    expect(CASES.length).toBe(89); // +1: tenxbrain ledger (L2 action ledger); +1: tenxbrain value (roadmap PR 3); +2: tenxbrain correct and tenxbrain rules (C2); +1: tenxbrain propose (lane 5 O2); +1: tenxbrain people (#9906); +1: tenxbrain works (GST-5495)
   });
 
   test('every handleCliOnly case, run bare on a thin client, matches the golden', () => {
@@ -130,6 +130,6 @@ describe('A16b thin-client refusal matrix', () => {
   }, 120_000);
 
   test('no scratch store was created in the thin-client home', () => {
-    expect(readdirSync(join(home, '.gbrain')).filter((f) => /pglite|brain\.db/i.test(f))).toEqual([]);
+    expect(readdirSync(join(home, '.tenxbrain')).filter((f) => /pglite|brain\.db/i.test(f))).toEqual([]);
   });
 });

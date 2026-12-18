@@ -54,16 +54,16 @@ const note = '---\ntitle: Imported skill text\ntype: note\n---\n\nSkill text is 
 const protectedFiles = ['skillpack.json', 'skills/alpha/SKILL.md', 'skills/alpha/references/guide.md', 'skills/conventions/shared.md'];
 
 async function fixture(run: (f: Fixture) => Promise<void>) {
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-skill-writers-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-writers-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(scratch, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(scratch, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine(postgresUrl);
       const engine = isolated.engine;
       try {
         const root = join(scratch, 'brain'); mkdirSync(root);
-        writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ api_version: 'gbrain-skillpack-v1', name: 'example-pack', version: '1.0.0',
+        writeFileSync(join(root, 'skillpack.json'), JSON.stringify({ api_version: 'tenxbrain-skillpack-v1', name: 'example-pack', version: '1.0.0',
           description: 'Synthetic fixture', author: 'Example Maintainer', license: 'MIT', homepage: 'https://example.com/skills',
-          gbrain_min_version: '0.51.0', brain_resident: true, skills: ['skills/alpha'] }));
+          tenxbrain_min_version: '0.51.0', brain_resident: true, skills: ['skills/alpha'] }));
         await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=$2', [root, 'default']);
         const aliasRoot = join(scratch, 'alias-source'); mkdirSync(aliasRoot);
         await engine.executeRaw("INSERT INTO sources(id,name,local_path) VALUES('alias-source','Alias source',$1)", [aliasRoot]);
@@ -198,13 +198,13 @@ test('legacy skill writers refuse before partial copies, history, optimizer eval
   writeFileSync(join(upstream, 'openclaw.plugin.json'), JSON.stringify({ name: 'fixture-pack', version: '1.0.0', skills: ['skills/alpha'], shared_deps: [] }));
   writeFileSync(join(upstream, 'skills/manifest.json'), JSON.stringify({ skills: [{ name: 'alpha', path: 'alpha/SKILL.md', description: 'Synthetic fixture' }] }));
   writeFileSync(join(upstream, 'skills/plugin-lanes.json'), JSON.stringify({ starter_policy: 'fixture', additions: {}, base_exclusions: {}, not_added: {}, starter_gaps: {} }));
-  const install = { gbrainRoot: upstream, targetWorkspace: f.root, targetSkillsDir: skillsDir, skillSlug: 'alpha', overwriteLocal: true };
+  const install = { tenxbrainRoot: upstream, targetWorkspace: f.root, targetSkillsDir: skillsDir, skillSlug: 'alpha', overwriteLocal: true };
   const statePath = join(f.scratch, 'bridge-state.json');
-  const bridgeOptions = { harness: 'claude-code', persona: null, gbrainVersion: '0.0.0-test', nowIso: '2026-09-22T00:00:00Z', statePath };
+  const bridgeOptions = { harness: 'claude-code', persona: null, tenxbrainVersion: '0.0.0-test', nowIso: '2026-09-22T00:00:00Z', statePath };
   saveBridgeState(recordBridgeWrites({ schema_version: SKILLPACK_BRIDGE_SCHEMA_VERSION, entries: [] },
     { ...bridgeOptions, dest: skillsDir, mode: 'full' }, [{ slug: 'alpha', mode: 'full', files: { 'alpha/SKILL.md': sha256(prose) } }]), { statePath });
   const bridgeStateBefore = readFileSync(statePath, 'utf8');
-  const referenceOptions = { gbrainRoot: upstream, destDir: skillsDir, slugs: ['alpha'], harness: 'claude-code', statePath };
+  const referenceOptions = { tenxbrainRoot: upstream, destDir: skillsDir, slugs: ['alpha'], harness: 'claude-code', statePath };
   expect(runHarnessReference(referenceOptions).files.find(file => file.relTarget === 'alpha/SKILL.md')?.differsKind).toBe('upstream_drift');
   const unguardedFirst = join(f.scratch, 'must-not-be-written.md');
   for (const work of [
@@ -220,13 +220,13 @@ test('legacy skill writers refuse before partial copies, history, optimizer eval
     () => applyScaffold({ files: [{ path: unguardedFirst, kind: 'new', content: 'Partial scaffold' }],
       resolverFile: join(skillsDir, 'alpha/SKILL.md'), resolverAppend: 'Unreviewed router entry' }),
     () => autoFixDryViolations(skillsDir),
-    () => applyHarnessBridge(planHarnessBridge({ gbrainRoot: upstream, destDir: skillsDir, slugs: ['alpha'], mode: 'full' }), bridgeOptions),
+    () => applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: upstream, destDir: skillsDir, slugs: ['alpha'], mode: 'full' }), bridgeOptions),
     () => runHarnessReferenceApply(referenceOptions),
     () => removeHarnessBridge({ ...bridgeOptions, destDir: skillsDir, slugs: ['alpha'] }),
     () => applyInstall(planInstall(install), install),
     () => applyUninstall({ ...install, skillSlug: 'alpha' }),
-    () => runReferenceApply({ gbrainRoot: upstream, targetWorkspace: f.root, skillSlug: 'alpha' }),
-    () => runHarvest({ hostRepoRoot: upstream, gbrainRoot: f.root, slug: 'alpha', overwriteLocal: true, noLint: true }),
+    () => runReferenceApply({ tenxbrainRoot: upstream, targetWorkspace: f.root, skillSlug: 'alpha' }),
+    () => runHarvest({ hostRepoRoot: upstream, tenxbrainRoot: f.root, slug: 'alpha', overwriteLocal: true, noLint: true }),
     () => saveState({ schema_version: SKILLPACK_STATE_SCHEMA_VERSION, packs: [] }, { statePath: join(f.root, 'skillpack.json') }),
     () => packTarball({ sourceDir: upstream, outPath: join(f.root, protectedFiles[2]) }),
     () => extractTarball({ tgzPath: join(f.scratch, 'missing.tgz'), destDir: join(skillsDir, 'new') }),
@@ -267,7 +267,7 @@ test('legacy skill writers refuse before partial copies, history, optimizer eval
   const child = Bun.spawnSync([process.execPath, '--eval', `import { atomicWrite } from ${JSON.stringify(join(import.meta.dir, '../src/core/skillopt/apply-edits.ts'))};
     try { atomicWrite(${JSON.stringify(join(f.root, protectedFiles[1]))}, 'Other installation'); process.exit(1); }
     catch (error) { console.log(error.code); process.exit(error.code === 'skill_bundle_required' ? 0 : 2); }`],
-  { env: { ...process.env, GBRAIN_HOME: join(f.scratch, 'other-installation') }, stdout: 'pipe', stderr: 'pipe' });
+  { env: { ...process.env, TENX_HOME: join(f.scratch, 'other-installation') }, stdout: 'pipe', stderr: 'pipe' });
   expect(child.exitCode).toBe(0);
   expect(child.stdout.toString()).toContain('skill_bundle_required');
   expect(readdirSync(join(skillsDir, 'alpha')).sort()).toEqual(['SKILL.md', 'references']);

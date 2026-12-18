@@ -1,7 +1,7 @@
 /**
  * Conversation archive pages written while a brain was personal name no readers. The commands that turn the brain
- * shared (gbrain access member add and member enable to a second enabled member, the same add and enable through the
- * admin API, gbrain access serves several, gbrain config set brain.audience shared, gbrain access owner set on a shared
+ * shared (tenxbrain access member add and member enable to a second enabled member, the same add and enable through the
+ * admin API, tenxbrain access serves several, tenxbrain config set brain.audience shared, tenxbrain access owner set on a shared
  * brain) keep those pages to the owner at once, so a second member never
  * reads them remotely in the window before the next archive run or maintenance pass (maintenance.auto is off here).
  * Each case drives the brain shared through the CLI handler alone, then reads over the http dispatch as the second
@@ -16,7 +16,7 @@ import cookieParser from 'cookie-parser';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -82,8 +82,8 @@ for (const kind of testBackends()) {
       const tokens: Record<string, string> = {};
       const ownerBefore: Record<string, boolean> = {};
       let adminAnswer: Record<string, unknown> | undefined;
-      const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
-      const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+      const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 
       async function bind(name: string, member: string | null): Promise<void> {
         const minted = await mintLegacyToken(engine, { name: 'tok-' + name, scopes: ['read'], takesHolders: ['world'], sourceGrant: [SRC] });
@@ -163,7 +163,7 @@ for (const kind of testBackends()) {
             await new Promise<void>(r => server.once('listening', () => r()));
             try {
               const res = await fetch('http://127.0.0.1:' + (server.address() as { port: number }).port + '/admin/api/access/members', {
-                method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'gbrain_admin=owner-session' },
+                method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'tenxbrain_admin=owner-session' },
                 body: JSON.stringify({ action: trigger === 'admin member add' ? 'add' : 'enable', id: OTHER }),
               });
               adminAnswer = await res.json() as Record<string, unknown>;
@@ -177,7 +177,7 @@ for (const kind of testBackends()) {
             const stderr: string[] = [];
             const spy = spyOn(console, 'error').mockImplementation((...line: unknown[]) => { stderr.push(line.join(' ')); });
             try { await runAccess(engine, ['member', 'add', OTHER]); } finally { spy.mockRestore(); }
-            expect(stderr.join('\n')).toContain('the shared brain names no owner; run gbrain access owner set <member>, which applies the owner-only rules at once.');
+            expect(stderr.join('\n')).toContain('the shared brain names no owner; run tenxbrain access owner set <member>, which applies the owner-only rules at once.');
             expect(await archiveRescopeSkipped(engine)).toMatchObject({ code: 'archive_rescope_owner_unset' });
             await runAccess(engine, ['owner', 'set', OWNER]);
           }
@@ -260,7 +260,7 @@ for (const kind of testBackends()) {
           await addMember(engine, OWNER);
           await setOwner(engine, OWNER);
           const reader = staticReader('openclaw', [conversation('openclaw', 'agent:main:main', [['user', '2026-10-01T10:00:00.000Z', 'harbor planning notes ' + CANARIES[0]]], { chatType: 'direct', verified: true })]);
-          await withEnv({ GBRAIN_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [reader], now: new Date('2026-10-05T00:00:00Z') }));
+          await withEnv({ TENX_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [reader], now: new Date('2026-10-05T00:00:00Z') }));
           const minted = await mintLegacyToken(engine, { name: 'tok-other', scopes: ['read'], takesHolders: ['world'], sourceGrant: [SRC] });
           tokenId = minted.id;
           if (door === 'member enable') {
@@ -290,7 +290,7 @@ for (const kind of testBackends()) {
           const stderr = spyOn(console, 'error').mockImplementation(() => {});
           let exited: unknown = null;
           try {
-            await withEnv({ GBRAIN_HOME: home }, () => runAccess(engine, argv));
+            await withEnv({ TENX_HOME: home }, () => runAccess(engine, argv));
           } catch (e) {
             exited = e;
           } finally {
@@ -304,7 +304,7 @@ for (const kind of testBackends()) {
             expect(exited).toBeNull();
             expect((await getMember(engine, OTHER))?.status).toBe('enabled');
             expect(await boundTo()).toBe(OTHER);
-            expect(await withEnv({ GBRAIN_HOME: home }, () => archiveRescopeSkipped(engine))).toBeNull();
+            expect(await withEnv({ TENX_HOME: home }, () => archiveRescopeSkipped(engine))).toBeNull();
             return;
           }
           expect(exited).toBeInstanceOf(Exited);
@@ -331,7 +331,7 @@ for (const kind of testBackends()) {
       let token = '';
       let slug = '';
       const home = emptyHome();
-      const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
       async function unboundReads(): Promise<Record<string, boolean>> {
         __resetPrivateVisibilityCacheForTests();
@@ -367,7 +367,7 @@ for (const kind of testBackends()) {
         await addMember(engine, OWNER);
         await setOwner(engine, OWNER);
         const reader = staticReader('openclaw', [conversation('openclaw', 'agent:main:main', [['user', '2026-10-01T10:00:00.000Z', 'harbor planning notes ' + CANARIES[0] + ' private ' + BODY_ONLY[CANARIES[0]]]], { chatType: 'direct', verified: true })]);
-        await withEnv({ GBRAIN_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [reader], now: new Date('2026-10-05T00:00:00Z') }));
+        await withEnv({ TENX_HOME: home }, () => runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-01', readers: [reader], now: new Date('2026-10-05T00:00:00Z') }));
         slug = (await archivedPages(engine, SRC)).find(pg => pg.body.includes(CANARIES[0]))!.slug;
         token = (await mintLegacyToken(engine, { name: 'tok-unbound', scopes: ['read'], takesHolders: ['world'], sourceGrant: [SRC] })).token;
       }, 240_000);
@@ -384,7 +384,7 @@ for (const kind of testBackends()) {
         const stderr = spyOn(console, 'error').mockImplementation(() => {});
         let exited: unknown = null;
         try {
-          await withEnv({ GBRAIN_HOME: home }, () => runAccess(engine, ['member', 'add', OTHER, ...extra]));
+          await withEnv({ TENX_HOME: home }, () => runAccess(engine, ['member', 'add', OTHER, ...extra]));
         } catch (e) {
           exited = e;
         } finally {

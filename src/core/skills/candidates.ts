@@ -1,5 +1,5 @@
 /**
- * gbrain skills candidates: what the skill loop offers to change, read from
+ * tenxbrain skills candidates: what the skill loop offers to change, read from
  * local records only (no brain, no key, no repository). This release checks
  * one kind, retire: a live skill in the skills folder that the per-message
  * skill loading has not surfaced for RETIRE_IDLE_DAYS days (counted from the
@@ -55,7 +55,7 @@ export function dismissCandidate(id: string, env: NodeJS.ProcessEnv, now = new D
   const file = dismissedFile(env);
   mkdirSync(join(file, '..'), { recursive: true, mode: 0o700 });
   const lock = acquireNativeLockSync(file + '.lock', { timeoutMs: 2000 });
-  if (!lock) throw new SkillCheckError('skill_busy', 'Another gbrain is dismissing a skill candidate right now.', 'Run the command again in a few seconds.');
+  if (!lock) throw new SkillCheckError('skill_busy', 'Another tenxbrain is dismissing a skill candidate right now.', 'Run the command again in a few seconds.');
   try {
     const ids = { ...readDismissed(env), [id]: now.toISOString() };
     const kept = Object.fromEntries(Object.entries(ids).sort((a, b) => b[1].localeCompare(a[1])).slice(0, DISMISSED_MAX));
@@ -122,14 +122,14 @@ export function listCandidates(skillsDir: string, env: NodeJS.ProcessEnv, now = 
   const candidates: Candidate[] = [];
   let hidden = 0;
   let unobservable = 0;
-  const setup = { argv: ['gbrain', 'setup', harness === 'codex' ? 'codex' : 'claude-code', '--skill-loading', 'resolve'] };
-  if (!harness) retire = { kind: 'retire', status: 'unavailable', reason: 'harness_unknown', why: 'gbrain needs to know which harness loads ' + skillsDir + ' to tell whether its skills come up; pass --harness claude-code or --harness codex.' };
-  else if (!lane.on) retire = { kind: 'retire', status: 'unavailable', reason: 'skill_loading_off', why: 'gbrain notices which skills come up only while per-message skill loading is on for ' + harness + '.', fix: setup };
+  const setup = { argv: ['tenxbrain', 'setup', harness === 'codex' ? 'codex' : 'claude-code', '--skill-loading', 'resolve'] };
+  if (!harness) retire = { kind: 'retire', status: 'unavailable', reason: 'harness_unknown', why: 'tenxbrain needs to know which harness loads ' + skillsDir + ' to tell whether its skills come up; pass --harness claude-code or --harness codex.' };
+  else if (!lane.on) retire = { kind: 'retire', status: 'unavailable', reason: 'skill_loading_off', why: 'tenxbrain notices which skills come up only while per-message skill loading is on for ' + harness + '.', fix: setup };
   else if (!lane.watched.includes(real(skillsDir))) retire = { kind: 'retire', status: 'unavailable', reason: 'folder_not_watched', why: 'skill loading for ' + harness + ' watches ' + lane.watched.join(', ') + ', not ' + skillsDir + ', so it cannot tell whether the skills there come up; add the folder to skills.resolver.per_harness.' + harness + '.dirs to watch it.' };
   else if (!rec || !watched) retire = { kind: 'retire', status: 'unavailable', reason: 'no_surfaced_record', why: 'skill loading for ' + harness + ' has not recorded a surfaced skill yet.' };
   else if (!dormancy) retire = { kind: 'retire', status: 'unavailable', reason: 'activation_record_unreadable', why: 'skill-activated.json is present but unreadable or invalid, so retirement offers are withheld until it is repaired.' };
-  else if (Date.parse(watched.since) > cutoff) retire = { kind: 'retire', status: 'partial', reason: 'window_not_covered', why: 'gbrain has seen ' + Math.max(0, Math.floor((now.getTime() - Date.parse(watched.since)) / 86_400_000)) + ' of the ' + RETIRE_IDLE_DAYS + ' days it needs for ' + harness + ' (since ' + watched.since + '); ask again later.' };
-  else if (Date.parse(watched.last) < now.getTime() - STALE_DAYS * 86_400_000) retire = { kind: 'retire', status: 'partial', reason: 'record_stale', why: 'skill loading for ' + harness + ' last recorded a skill on ' + watched.last + ', so gbrain cannot tell which skills came up since.' };
+  else if (Date.parse(watched.since) > cutoff) retire = { kind: 'retire', status: 'partial', reason: 'window_not_covered', why: 'tenxbrain has seen ' + Math.max(0, Math.floor((now.getTime() - Date.parse(watched.since)) / 86_400_000)) + ' of the ' + RETIRE_IDLE_DAYS + ' days it needs for ' + harness + ' (since ' + watched.since + '); ask again later.' };
+  else if (Date.parse(watched.last) < now.getTime() - STALE_DAYS * 86_400_000) retire = { kind: 'retire', status: 'partial', reason: 'record_stale', why: 'skill loading for ' + harness + ' last recorded a skill on ' + watched.last + ', so tenxbrain cannot tell which skills came up since.' };
   else {
     retire = { kind: 'retire', status: 'checked' };
     const pinned = lane.pinned;
@@ -141,7 +141,7 @@ export function listCandidates(skillsDir: string, env: NodeJS.ProcessEnv, now = 
       if (Math.max(Date.parse(lastActive ?? watched.since), Date.parse(watched.since), s.changed.getTime()) > cutoff) continue;
       const id = createHash('sha256').update('retire\0' + s.dir + '\0' + (lastActive ?? 'never')).digest('hex').slice(0, 16);
       if (dismissed[id]) { hidden++; continue; }
-      candidates.push({ id, kind: 'retire', skill: s.name, dir: s.dir, count: 0, window: RETIRE_IDLE_DAYS + 'd', last_surfaced: lastSurfaced, evidence: [], suggested_name: s.name, command: ['gbrain', 'skills', 'retire', s.name, '--skills-dir', skillsDir, '--harness', harness] });
+      candidates.push({ id, kind: 'retire', skill: s.name, dir: s.dir, count: 0, window: RETIRE_IDLE_DAYS + 'd', last_surfaced: lastSurfaced, evidence: [], suggested_name: s.name, command: ['tenxbrain', 'skills', 'retire', s.name, '--skills-dir', skillsDir, '--harness', harness] });
     }
   }
   const kinds: KindStatus[] = CANDIDATE_KINDS.map(k => k === 'retire' ? retire : { kind: k, status: 'not_checked', reason: 'not_in_this_release' });

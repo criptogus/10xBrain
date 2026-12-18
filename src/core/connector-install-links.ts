@@ -28,14 +28,14 @@ function linkableUrl(mcpUrl: string): string | null {
   return url.href;
 }
 
-export function cursorInstallLink(mcpUrl: string, name = 'gbrain'): string | null {
+export function cursorInstallLink(mcpUrl: string, name = 'tenxbrain'): string | null {
   const url = linkableUrl(mcpUrl);
   if (!url) return null;
   const config = Buffer.from(JSON.stringify({ url })).toString('base64');
   return `cursor://anysphere.cursor-deeplink/mcp/install?name=${encodeURIComponent(name)}&config=${encodeURIComponent(config)}`;
 }
 
-export function claudeConnectorLink(mcpUrl: string, name = 'GBrain'): string | null {
+export function claudeConnectorLink(mcpUrl: string, name = 'TenxBrain'): string | null {
   const url = linkableUrl(mcpUrl);
   if (!url) return null;
   return `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(name)}&connectorUrl=${encodeURIComponent(url)}`;
@@ -48,7 +48,7 @@ export function connectorInstallLinks(mcpUrl: string, isPublic: boolean): Connec
   return { ...(claude ? { claude } : {}), ...(cursor ? { cursor } : {}) };
 }
 
-/** The human lines for `gbrain mcp expose` and `--status`, in the Next block's two-column layout. */
+/** The human lines for `tenxbrain mcp expose` and `--status`, in the Next block's two-column layout. */
 export function installLinkLines(links: ConnectorInstallLinks, isPublic: boolean): string[] {
   const lines: string[] = [];
   if (links.claude) lines.push(`  Claude           ${links.claude}`, '                   Opens Claude\'s add-connector form with this URL filled in; review it and sign in there.');

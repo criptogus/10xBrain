@@ -6,7 +6,7 @@
  * limits emitted chunks up to ~2000 estimated tokens, so ~35% of a typical
  * vault could NEVER embed. The recipe now declares the per-model limit,
  * resolveMaxChunkTokens() maps it to a chunk-token cap (x 0.6 safety for the
- * cl100k-estimate vs wordpiece mismatch, GBRAIN_MAX_CHUNK_TOKENS escape
+ * cl100k-estimate vs wordpiece mismatch, TENX_MAX_CHUNK_TOKENS escape
  * hatch), and chunkText SPLITS (never truncates) to fit.
  */
 
@@ -27,11 +27,11 @@ import { withEnv } from './helpers/with-env.ts';
 
 /**
  * resolveMaxChunkTokens() defaults to process.env; tests that exercise the
- * no-arg path clear GBRAIN_MAX_CHUNK_TOKENS via withEnv (restores the prior
+ * no-arg path clear TENX_MAX_CHUNK_TOKENS via withEnv (restores the prior
  * ambient value — never mutates shard-global env permanently).
  */
 const withoutChunkTokenEnv = <T>(fn: () => T | Promise<T>) =>
-  withEnv({ GBRAIN_MAX_CHUNK_TOKENS: undefined }, fn);
+  withEnv({ TENX_MAX_CHUNK_TOKENS: undefined }, fn);
 
 beforeEach(() => {
   resetGateway();
@@ -90,33 +90,33 @@ describe('resolveMaxChunkTokens (#4530)', () => {
     });
   });
 
-  test('GBRAIN_MAX_CHUNK_TOKENS escape hatch wins, clamped to the default ceiling', () => {
+  test('TENX_MAX_CHUNK_TOKENS escape hatch wins, clamped to the default ceiling', () => {
     configureGateway({
       embedding_model: NV_MODEL,
       embedding_dimensions: 1024,
       env: { NVIDIA_API_KEY: 'nvapi-test' },
     });
-    expect(resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: '400' })).toBe(400);
-    expect(resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: '999999' })).toBe(DEFAULT_MAX_CHUNK_TOKENS);
-    expect(resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: '1' })).toBe(64); // floor
+    expect(resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: '400' })).toBe(400);
+    expect(resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: '999999' })).toBe(DEFAULT_MAX_CHUNK_TOKENS);
+    expect(resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: '1' })).toBe(64); // floor
     // Garbage falls through to the model/default resolution.
-    expect(resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: 'banana' })).toBe(NV_EXPECTED);
+    expect(resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: 'banana' })).toBe(NV_EXPECTED);
   });
 
-  test('wave-g: invalid GBRAIN_MAX_CHUNK_TOKENS warns once per process per value, not per call', () => {
+  test('wave-g: invalid TENX_MAX_CHUNK_TOKENS warns once per process per value, not per call', () => {
     // The resolver runs per chunkText site — a typo'd env var must not emit
     // one stderr line per page across a whole backfill.
     const seen: string[] = [];
     const orig = console.error;
     console.error = (...args: unknown[]) => { seen.push(args.join(' ')); };
     try {
-      resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: 'warn-once-probe' });
-      resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: 'warn-once-probe' });
-      resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: 'warn-once-probe' });
+      resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: 'warn-once-probe' });
+      resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: 'warn-once-probe' });
+      resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: 'warn-once-probe' });
       expect(seen.filter((l) => l.includes('warn-once-probe')).length).toBe(1);
       // A CHANGED (still-invalid) value warns again — once.
-      resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: 'warn-once-probe-2' });
-      resolveMaxChunkTokens({ GBRAIN_MAX_CHUNK_TOKENS: 'warn-once-probe-2' });
+      resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: 'warn-once-probe-2' });
+      resolveMaxChunkTokens({ TENX_MAX_CHUNK_TOKENS: 'warn-once-probe-2' });
       expect(seen.filter((l) => l.includes('warn-once-probe-2')).length).toBe(1);
     } finally {
       console.error = orig;

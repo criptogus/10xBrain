@@ -52,7 +52,7 @@ describe('boundedOkAsUnknown', () => {
       'sample_check',
       'Nothing found within the budget.',
       'ok',
-      { argv: ['gbrain', 'sample'] } as never,
+      { argv: ['tenxbrain', 'sample'] } as never,
       { partial: true },
     );
     const converted = boundedOkAsUnknown(check);

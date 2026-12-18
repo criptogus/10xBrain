@@ -44,7 +44,7 @@ for (const backend of testBackends()) {
   test(`#7327 [${backend}]: a re-screen of held symlinks cut short by deadlines resumes, converges with its holds, and shows progress`, () => managedBrain(async ({ engine, root }) => {
     mkdirSync(join(root, 'linked'));
     // GST-2515: links into a checkout outside this source (present on this host); a link to nothing is skipped, not held.
-    const other = mkdtempSync(join(tmpdir(), 'gbrain-7327-other-'));
+    const other = mkdtempSync(join(tmpdir(), 'tenxbrain-7327-other-'));
     for (let i = 0; i < N; i++) { writeFileSync(join(other, `x${i}.md`), `---\ntype: concept\ntitle: X${i}\n---\n\nOther ${i}.\n`); symlinkSync(join(other, `x${i}.md`), join(root, `linked/s${i}.md`)); }
     git(root, 'add', '-A'); git(root, 'commit', '-qm', 'symlinks');
     expect((await pass(engine)).result.status).toBe('first_sync');

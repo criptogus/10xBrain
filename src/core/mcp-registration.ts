@@ -1,7 +1,7 @@
 /**
  * mcp-registration.ts — shared MCP-registration helpers: the per-harness
  * registration profile (`registrationProfile`) and serve argv every stdio
- * registration gbrain writes or prints builds from (setup, readiness, init's
+ * registration tenxbrain writes or prints builds from (setup, readiness, init's
  * quickstart, `bootstrap hooks` for Claude Code / Codex / opencode, the
  * Hermes writer, the plugin generator), plus the HTTP+bearer
  * wiring helpers (extracted from src/commands/connect.ts for #4043 [F5]: the
@@ -17,10 +17,10 @@ import { STDIO_MEMBER_FLAG } from './stdio-member-flag.ts';
 export { shellQuote };
 
 /**
- * Where a stdio registration gbrain writes or prints is going: the harness
+ * Where a stdio registration tenxbrain writes or prints is going: the harness
  * decides the default profile (`registrationProfile`). `other` covers every
- * host gbrain only prints a line for (Grok Build, opencode, Pi, a generic
- * stdio host) and `gbrain mcp expose`.
+ * host tenxbrain only prints a line for (Grok Build, opencode, Pi, a generic
+ * stdio host) and `tenxbrain mcp expose`.
  */
 export type RegistrationHarness = 'claude-code' | 'codex' | 'hermes' | 'opencode' | 'openclaw' | 'other';
 
@@ -30,7 +30,7 @@ export interface RegistrationProfile { surface: McpSurface; advertise: McpSurfac
 /**
  * starter, listing only the seven memory verbs, correct and request_tools
  * (`serve --surface starter --advertise verbs`): every new registration's
- * profile from 2026-10-24 (gbrain-evals#191; harness-evals#70 approved the
+ * profile from 2026-10-24 (tenxbrain-evals#191; harness-evals#70 approved the
  * verbs listing on 2026-10-25), and still the default everywhere but Codex.
  * Everything starter allows stays callable, and request_tools returns any
  * tool's full schema.
@@ -56,13 +56,13 @@ export const FULL_PROFILE: Readonly<RegistrationProfile> = Object.freeze({ surfa
  */
 const SHIPPED_DEFAULT: Readonly<Partial<Record<RegistrationHarness, 'core' | 'starter' | 'full'>>> = { codex: 'core' };
 
-/** The harnesses whose default a config key can turn (`defaultSurfaceKey`): the ones gbrain setup writes an entry for. */
+/** The harnesses whose default a config key can turn (`defaultSurfaceKey`): the ones tenxbrain setup writes an entry for. */
 export const DEFAULT_SURFACE_HARNESSES = ['claude-code', 'codex', 'hermes'] as const;
 export type DefaultSurfaceHarness = typeof DEFAULT_SURFACE_HARNESSES[number];
 
 /**
  * The file-plane activation and rollback knob for one harness's default:
- * `gbrain config set mcp.default_surface_codex full|starter|core` overrides
+ * `tenxbrain config set mcp.default_surface_codex full|starter|core` overrides
  * Codex's default, and `config unset` returns to the shipped default. Setup
  * reads it on every run, so a re-run moves default-origin entries to it without
  * a release.
@@ -95,7 +95,7 @@ export function registrationProfile(harness: RegistrationHarness, config?: { mcp
   return { ...(choice === 'full' ? FULL_PROFILE : choice === 'core' ? CORE_PROFILE : STARTER_PROFILE) };
 }
 
-/** Whether an `mcp.allow_session_widen` value turns session widening off: the one check `gbrain serve` and setup share. */
+/** Whether an `mcp.allow_session_widen` value turns session widening off: the one check `tenxbrain serve` and setup share. */
 export function sessionWidenOff(v: unknown): boolean {
   return v === false || (typeof v === 'string' && /^(false|0|off|no)$/i.test(v.trim()));
 }
@@ -139,7 +139,7 @@ export function stdioServeArgv(bin: string, surface: McpSurface | null, advertis
 
 /**
  * The listing a registration writes. A surface the user chose (flag or
- * GBRAIN_SURFACE) is listed in full; an existing registration keeps its own
+ * TENX_SURFACE) is listed in full; an existing registration keeps its own
  * `--advertise` (none on registrations written before the verbs listing); a
  * new registration lists what its harness's default profile lists.
  */
@@ -178,7 +178,7 @@ export type UrlResult =
  * never a legitimate brain endpoint but IS a token-exfil target (e.g. the AWS/
  * GCP metadata service at 169.254.169.254). Deliberately does NOT block
  * localhost or RFC1918/LAN ranges: self-hosted brains on a private network are
- * a documented, supported topology (`gbrain serve --http --bind`).
+ * a documented, supported topology (`tenxbrain serve --http --bind`).
  */
 export function isLinkLocalOrMetadata(hostname: string): boolean {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
@@ -208,7 +208,7 @@ export function isLoopbackHostname(hostname: string): boolean {
 export function normalizeMcpUrl(input: string): UrlResult {
   const raw = (input ?? '').trim();
   if (!raw) {
-    return { ok: false, error: 'Missing MCP URL. Usage: gbrain connect <https://host/mcp> --token <bearer>' };
+    return { ok: false, error: 'Missing MCP URL. Usage: tenxbrain connect <https://host/mcp> --token <bearer>' };
   }
   // Require an explicit scheme. A bare `host:3131` parses as scheme `host:`
   // under WHATWG URL, so reject anything without `://`.
@@ -324,27 +324,27 @@ export function cmdString(binary: string, argv: string[]): string {
  */
 export const OAUTH_SECRET_NOTE =
   'Note: the client secret is sensitive — store it like a password. It mints ' +
-  'short-lived, scoped access tokens; revoke with `gbrain auth revoke-client`.';
+  'short-lived, scoped access tokens; revoke with `tenxbrain auth revoke-client`.';
 
 /**
  * Paste-ready OpenClaw wiring block, run on the OpenClaw machine (never the
- * host that printed it, so it names no host path): a thin gbrain install for
+ * host that printed it, so it names no host path): a thin tenxbrain install for
  * the OAuth client minted for it, then OpenClaw's own `mcp add` for that
- * thin client's `gbrain serve`, which is a stdio bridge to the brain host
+ * thin client's `tenxbrain serve`, which is a stdio bridge to the brain host
  * with this client's grant (#8543). The launcher resolves on the OpenClaw
  * machine. Deliberately NOT an mcpServers JSON entry: that key belongs to
- * installed bundle manifests, and the bundle plugin already registers gbrain.
- * A narrow home (`gbrainHome`) goes on both the init line and the entry.
+ * installed bundle manifests, and the bundle plugin already registers tenxbrain.
+ * A narrow home (`tenxbrainHome`) goes on both the init line and the entry.
  */
 export function openclawThinClientBlock(opts: {
   issuerUrl: string;
   mcpUrl: string;
   clientId: string;
   clientSecret: string;
-  gbrainHome?: string;
+  tenxbrainHome?: string;
 }): string {
-  const home = opts.gbrainHome ? `GBRAIN_HOME=${shellQuote(opts.gbrainHome)}` : '';
-  const init = (home ? `${home} ` : '') + cmdString('gbrain', [
+  const home = opts.tenxbrainHome ? `TENX_HOME=${shellQuote(opts.tenxbrainHome)}` : '';
+  const init = (home ? `${home} ` : '') + cmdString('tenxbrain', [
     'init',
     '--mcp-only',
     '--issuer-url', opts.issuerUrl,
@@ -352,18 +352,18 @@ export function openclawThinClientBlock(opts: {
     '--oauth-client-id', opts.clientId,
     '--oauth-client-secret', opts.clientSecret,
   ]);
-  const add = 'openclaw mcp add gbrain --command "$(command -v gbrain)" --arg serve --arg --surface --arg full'
+  const add = 'openclaw mcp add tenxbrain --command "$(command -v tenxbrain)" --arg serve --arg --surface --arg full'
     + (home ? ` --env ${home}` : '');
   return [
-    '# On the OpenClaw machine, install the gbrain CLI, then run:',
+    '# On the OpenClaw machine, install the tenxbrain CLI, then run:',
     init,
     add,
     '',
-    "On that thin client `gbrain serve` is a stdio bridge: OpenClaw's tool calls reach the brain host with this",
-    "client's grant and nothing more. If gbrain's OpenClaw bundle plugin is installed there, it already registers",
-    'gbrain: run only the init line.',
-    ...(home ? [] : ['To keep this client apart from another gbrain on that machine, put the same GBRAIN_HOME=<dir> before',
-      'the init line and add --env GBRAIN_HOME=<dir> to the mcp add line.']),
+    "On that thin client `tenxbrain serve` is a stdio bridge: OpenClaw's tool calls reach the brain host with this",
+    "client's grant and nothing more. If tenxbrain's OpenClaw bundle plugin is installed there, it already registers",
+    'tenxbrain: run only the init line.',
+    ...(home ? [] : ['To keep this client apart from another tenxbrain on that machine, put the same TENX_HOME=<dir> before',
+      'the init line and add --env TENX_HOME=<dir> to the mcp add line.']),
     "OpenClaw's native remote MCP client (streamable HTTP + `openclaw mcp login`) is the other scoped",
     'route, with its own OAuth login (docs/mcp/OPENCLAW.md).',
   ].join('\n');

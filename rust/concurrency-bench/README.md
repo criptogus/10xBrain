@@ -1,4 +1,4 @@
-# gbrain-concurrency-bench: many writers on one Rust brain
+# 10xbrain-concurrency-bench: many writers on one Rust brain
 
 This crate measures what happens when N writers (1, 4, 16, 64 threads) write one brain at the same
 time. It reports throughput, p50/p99 latency, and the error and conflict counts. The write-up and
@@ -9,7 +9,7 @@ is not part of `rust/Cargo.toml`.
 
 ## Two binaries
 
-- `store-bench` (`src/main.rs`) drives the real `gbrain-store` crate. One operation is one
+- `store-bench` (`src/main.rs`) drives the real `10xbrain-store` crate. One operation is one
   put-shaped write as an agent makes it: `submit_page_mutation` (about 2 KB of page body, one
   principal per writer, a unique request id), then `upsert_chunks` (4 chunks of about 1 KB), then
   `add_links_batch` (3 links). That is three store commits per operation. Two workloads:
@@ -32,7 +32,7 @@ cargo build --release --features raw
 ```
 
 Flags: `--writers 1,4,16,64`, `--secs N`, `--workloads disjoint,hot`, `--dir DIR` (default
-`/var/tmp/gbrain-cbench` for `store-bench` and `/var/tmp/gbrain-rawkv` for `rawkv-bench`; the
+`/var/tmp/10xbrain-cbench` for `store-bench` and `/var/tmp/10xbrain-rawkv` for `rawkv-bench`; the
 bench deletes and recreates its own subdirectories there), and for `rawkv-bench`
 `--modes serial/redb,occ/fjall,...`. Each line of output is one JSON result.
 

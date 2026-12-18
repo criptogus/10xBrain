@@ -28,9 +28,9 @@ const MiB = 1024 * 1024;
 test('a large soft delete killed between file removal and commit recovers the exact prior bytes from its staged copy', async () => {
   for (const kind of testBackends()) {
     for (const seam of ['publication:after_publication', 'publication:before_commit']) {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-large-delete-crash-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-large-delete-crash-'));
       const configPath = join(home, 'worker.json');
-      const database = `gbrain_test_large_delete_${randomUUID().replaceAll('-', '')}`;
+      const database = `tenxbrain_test_large_delete_${randomUUID().replaceAll('-', '')}`;
       let admin: ReturnType<typeof postgres> | undefined;
       let databaseUrl: string | undefined;
       if (kind === 'postgres') {
@@ -41,8 +41,8 @@ test('a large soft delete killed between file removal and commit recovers the ex
       }
       writeFileSync(configPath, JSON.stringify({ engine: kind, database_path: join(home, 'db'), database_url: databaseUrl, root: join(home, 'root'),
         sourceId: 'crash-example', slug: 'notes/large', bytes: 27 * MiB }));
-      const env = { ...process.env, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-        GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SWEEP: '0', OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+      const env = { ...process.env, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+        TENX_SKIP_STARTUP_HOOKS: '1', TENX_BACKUP_CHECK: '0', TENX_SWEEP: '0', OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
       const run = async (mode: string, boundary = ''): Promise<Record<string, any>> => {
         const child = Bun.spawn([process.execPath, worker, mode, configPath, boundary], { cwd: home, env, stdout: 'pipe', stderr: 'pipe' });
         const errors = new Response(child.stderr).text();

@@ -1,6 +1,6 @@
 /**
- * #8586: a harness session-start recall pull wrapped in <gbrain_recall> (or
- * <gbrain_turn_context>) at the top of the first user turn must be stripped by
+ * #8586: a harness session-start recall pull wrapped in <tenxbrain_recall> (or
+ * <tenxbrain_turn_context>) at the top of the first user turn must be stripped by
  * corpusTextForExtraction so corpus sweeps do not re-extract pulled facts back
  * into memory, while genuine user text and later turns remain intact.
  */
@@ -14,13 +14,13 @@ import { classifyCapturedFacts } from '../src/core/repair/captured-facts.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 
 describe('#8586 skip harness session-start pull block in first user turn', () => {
-  test('strips <gbrain_recall> block in first [user] turn while keeping user message and later turns', () => {
+  test('strips <tenxbrain_recall> block in first [user] turn while keeping user message and later turns', () => {
     const corpus = [
       '[user]',
-      '<gbrain_recall>',
+      '<tenxbrain_recall>',
       '## Entity: alice-example',
       '- Prefers tea over coffee (saved 2026-10-01)',
-      '</gbrain_recall>',
+      '</tenxbrain_recall>',
       'Let us review the Q4 roadmap today.',
       '',
       '[assistant]',
@@ -32,22 +32,22 @@ describe('#8586 skip harness session-start pull block in first user turn', () =>
 
     const extracted = corpusTextForExtraction('sess-1.txt', corpus);
     expect(extracted).not.toContain('Prefers tea over coffee');
-    expect(extracted).not.toContain('<gbrain_recall>');
+    expect(extracted).not.toContain('<tenxbrain_recall>');
     expect(extracted).toContain('Let us review the Q4 roadmap today.');
     expect(extracted).toContain('I just moved to Seattle.');
   });
 
-  test('strips <gbrain_turn_context> block in first [user] turn and in writeback turn files', () => {
-    const wb = '<gbrain_turn_context>\nStanding fact: Acme Corp is in Austin.\n</gbrain_turn_context>\nMy new office is in Denver.';
+  test('strips <tenxbrain_turn_context> block in first [user] turn and in writeback turn files', () => {
+    const wb = '<tenxbrain_turn_context>\nStanding fact: Acme Corp is in Austin.\n</tenxbrain_turn_context>\nMy new office is in Denver.';
     const wbOut = corpusTextForExtraction('sess-1.wb-0123456789abcdef01234567.txt', wb);
     expect(wbOut).not.toContain('Acme Corp is in Austin');
     expect(wbOut).toContain('My new office is in Denver.');
 
     const corpusOnlyPull = [
       '[user]',
-      '<gbrain_recall>',
+      '<tenxbrain_recall>',
       'Standing fact: Acme Corp is in Austin.',
-      '</gbrain_recall>',
+      '</tenxbrain_recall>',
       '',
       '[assistant]',
       'Ready.',
@@ -57,14 +57,14 @@ describe('#8586 skip harness session-start pull block in first user turn', () =>
     expect(out).toContain('[assistant]');
   });
 
-  test('strips <gbrain_recall> in first [user] turn even when recalled text contains a [tool] line', () => {
+  test('strips <tenxbrain_recall> in first [user] turn even when recalled text contains a [tool] line', () => {
     const corpus = [
       '[user]',
-      '<gbrain_recall>',
+      '<tenxbrain_recall>',
       'Recalled line one.',
       '[tool] read_file notes/a.md',
       'Recalled fact: Acme uses Go.',
-      '</gbrain_recall>',
+      '</tenxbrain_recall>',
       'Let us discuss the Q4 budget.',
       '',
       '[assistant]',
@@ -72,18 +72,18 @@ describe('#8586 skip harness session-start pull block in first user turn', () =>
     ].join('\n');
     const extracted = corpusTextForExtraction('sess-tool.txt', corpus);
     expect(extracted).not.toContain('Acme uses Go');
-    expect(extracted).not.toContain('<gbrain_recall>');
+    expect(extracted).not.toContain('<tenxbrain_recall>');
     expect(extracted).toContain('Let us discuss the Q4 budget.');
   });
 
   test('captured-facts repair keeps paste-only word subtraction paste-specific (does not classify recalled words as paste)', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-8586-cf-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-8586-cf-'));
     try {
       writeFileSync(join(dir, 'sess-cf.txt'), [
         '[user]',
-        '<gbrain_recall>',
+        '<tenxbrain_recall>',
         'Alice works on quantum cryptography.',
-        '</gbrain_recall>',
+        '</tenxbrain_recall>',
         '<pasted_content>unrelated boilerplate snippet</pasted_content>',
         'Sounds good.',
       ].join('\n'));
@@ -116,30 +116,30 @@ describe('#8586 skip harness session-start pull block in first user turn', () =>
       'First message with no pull block.',
       '',
       '[assistant]',
-      'Use <gbrain_recall>...</gbrain_recall> when prepending context.',
+      'Use <tenxbrain_recall>...</tenxbrain_recall> when prepending context.',
       '',
       '[user]',
-      'We documented <gbrain_recall>wrapper example</gbrain_recall> in the runbook.',
+      'We documented <tenxbrain_recall>wrapper example</tenxbrain_recall> in the runbook.',
     ].join('\n');
 
     const extracted = corpusTextForExtraction('sess-3.txt', corpus);
-    expect(extracted).toContain('Use <gbrain_recall>...</gbrain_recall>');
+    expect(extracted).toContain('Use <tenxbrain_recall>...</tenxbrain_recall>');
     expect(extracted).toContain('wrapper example');
   });
 
-  test('docs/guides/ambient-recall.md instructs placing pull in system prompt or hook context and documents <gbrain_recall>', () => {
+  test('docs/guides/ambient-recall.md instructs placing pull in system prompt or hook context and documents <tenxbrain_recall>', () => {
     const doc = readFileSync(join(import.meta.dir, '..', 'docs', 'guides', 'ambient-recall.md'), 'utf8');
     expect(doc).toContain('--append-system-prompt');
-    expect(doc).toContain('<gbrain_recall>');
+    expect(doc).toContain('<tenxbrain_recall>');
   });
 
-  test('planCorpusWindows strips <gbrain_recall> and <gbrain_turn_context> from the first [user] turn in all scrubber modes while preserving turn hashes and offsets', () => {
+  test('planCorpusWindows strips <tenxbrain_recall> and <tenxbrain_turn_context> from the first [user] turn in all scrubber modes while preserving turn hashes and offsets', () => {
     const recalled = 'Prefers tea over coffee (recalled).';
     const corpus = [
       '[user]',
-      '<gbrain_recall>',
+      '<tenxbrain_recall>',
       recalled,
-      '</gbrain_recall>',
+      '</tenxbrain_recall>',
       '',
       'Let us review the Q4 roadmap today.',
       '',
@@ -147,7 +147,7 @@ describe('#8586 skip harness session-start pull block in first user turn', () =>
       'Ready.',
       '',
       '[user]',
-      'Documented <gbrain_recall>literal tag example</gbrain_recall> in docs.',
+      'Documented <tenxbrain_recall>literal tag example</tenxbrain_recall> in docs.',
     ].join('\n');
     const turns = parseCorpusTurns(corpus);
     expect(turns).toHaveLength(3);
@@ -158,7 +158,7 @@ describe('#8586 skip harness session-start pull block in first user turn', () =>
       const wins = planCorpusWindows(turns, { turn: 0, offset: 0 }, 8000, new Set(), { scrubberMode });
       const combined = wins.map(w => w.text).join('\n');
       expect(combined).not.toContain(recalled);
-      expect(combined).not.toContain('<gbrain_recall>\n' + recalled);
+      expect(combined).not.toContain('<tenxbrain_recall>\n' + recalled);
       expect(combined).toContain('Let us review the Q4 roadmap today.');
       expect(combined).toContain('literal tag example');
     }
@@ -170,31 +170,31 @@ describe('#8586 skip harness session-start pull block in first user turn', () =>
     expect(turns[0]!.sha256).toBe(rawHash);
     expect(turns[0]!.body.length).toBe(rawBodyLen);
 
-    const onlyPull = parseCorpusTurns('[user]\n<gbrain_turn_context>\nPulled context\n</gbrain_turn_context>');
+    const onlyPull = parseCorpusTurns('[user]\n<tenxbrain_turn_context>\nPulled context\n</tenxbrain_turn_context>');
     const emptyWins = planCorpusWindows(onlyPull, { turn: 0, offset: 0 }, 8000, new Set(), { scrubberMode: 'on' });
     expect(emptyWins.map(w => w.text).join('').trim()).toBe('');
 
     const noisePlusPull = parseCorpusTurns([
       '[user]',
       '<command-name>/clear</command-name>',
-      '<gbrain_recall>',
+      '<tenxbrain_recall>',
       'Pulled fact only.',
-      '</gbrain_recall>',
+      '</tenxbrain_recall>',
     ].join('\n'));
     const shadowWins = planCorpusWindows(noisePlusPull, { turn: 0, offset: 0 }, 8000, new Set(), { scrubberMode: 'shadow' });
     expect(shadowWins[0]?.shadowWouldSkip).toBe(true);
     expect(shadowWins[0]?.text).not.toContain('Pulled fact only.');
   });
 
-  test('runCorpusWindows strips first-user-turn <gbrain_recall> before calling extract on SessionEnd transcripts', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-8586-cw-'));
+  test('runCorpusWindows strips first-user-turn <tenxbrain_recall> before calling extract on SessionEnd transcripts', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-8586-cw-'));
     try {
       const full = join(dir, 'sess-end.txt');
       const raw = [
         '[user]',
-        '<gbrain_recall>',
+        '<tenxbrain_recall>',
         'Pulled fact: Alice prefers green tea.',
-        '</gbrain_recall>',
+        '</tenxbrain_recall>',
         '',
         'We shipped the v2 parser today.',
       ].join('\n');

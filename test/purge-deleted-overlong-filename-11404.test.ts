@@ -1,5 +1,5 @@
 /**
- * #11404 (R151 Community Wave #8, GST-6237): `gbrain pages purge-deleted --yes`
+ * #11404 (R151 Community Wave #8, GST-6237): `tenxbrain pages purge-deleted --yes`
  * must purge an already-absent tombstone whose recorded filename exceeds 255
  * UTF-8 bytes (valid on macOS APFS) instead of failing with `file_name_too_long`,
  * while keeping confinement checks strict and fail-closed for any path that
@@ -45,7 +45,7 @@ function expectOpError(fn: () => unknown): OperationError {
 
 describe('#11404: resolveNativeFileTargetForDelete confinement & overlong handling', () => {
   test('returns absentOverlong for absent >255-byte filename or directory segment while nativeFileTarget stays strict', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-11404-unit-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-11404-unit-'));
     try {
       mkdirSync(join(root, 'notes'), { recursive: true });
       const target = join(root, OVERLONG_REL);
@@ -69,7 +69,7 @@ describe('#11404: resolveNativeFileTargetForDelete confinement & overlong handli
   });
 
   test('fails closed with file_name_too_long when an overlong file still exists on disk (e.g. undeleted APFS file)', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-11404-exists-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-11404-exists-'));
     try {
       mkdirSync(join(root, 'notes'), { recursive: true });
       const existingName = 'existing-overlong-file.md';
@@ -95,8 +95,8 @@ describe('#11404: resolveNativeFileTargetForDelete confinement & overlong handli
   });
 
   test('fails closed on path traversal, symlinked ancestors/leaves, non-directory ancestors, and subroot escapes', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-11404-confine-'));
-    const outside = mkdtempSync(join(tmpdir(), 'gbrain-11404-outside-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-11404-confine-'));
+    const outside = mkdtempSync(join(tmpdir(), 'tenxbrain-11404-outside-'));
     try {
       // 1. Lexical traversal outside root
       const escapeErr = expectOpError(() => resolveNativeFileTargetForDelete(root, join(root, '..', 'escape', OVERLONG_FILE)));
@@ -171,7 +171,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11404: purge-delet
   }, 120_000);
 
   test('keeps confinement fail-closed when an ancestor directory is a symlink escaping the worktree', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'gbrain-11404-outside-'));
+    const outside = mkdtempSync(join(tmpdir(), 'tenxbrain-11404-outside-'));
     const slug = 'notes/symlink-escape-11404';
     try {
       await managedBrain(async ({ engine }) => {
@@ -340,8 +340,8 @@ for (const backend of testBackends()) describe(`[${backend}] #11404: purge-delet
 
 describe('#11404: isHeadPathAbsent fail-closed git check', () => {
   test('returns true only when git confirms absence, and false when tracked or when git fails', async () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-11404-git-'));
-    const nonGit = mkdtempSync(join(tmpdir(), 'gbrain-11404-nongit-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-11404-git-'));
+    const nonGit = mkdtempSync(join(tmpdir(), 'tenxbrain-11404-nongit-'));
     try {
       execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: repo });
       execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: repo });
@@ -369,7 +369,7 @@ describe('#11404: isHeadPathAbsent fail-closed git check', () => {
   });
 
   test('fails closed on whole-path PATH_MAX ENAMETOOLONG when every individual component is <= 255 bytes', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-11404-pathmax-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-11404-pathmax-'));
     try {
       // Build nested 200-byte (<= 255) directories up to the current platform's PATH_MAX
       // (1024 B on macOS, 4096 B on Linux) so setup never fails on Darwin while still tripping

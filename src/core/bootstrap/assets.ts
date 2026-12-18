@@ -1,7 +1,7 @@
 /**
  * Bundled bootstrap assets [ENG-6].
  *
- * `bin/gbrain` ships via `bun build --compile`, so filesystem-relative template
+ * `bin/tenxbrain` ships via `bun build --compile`, so filesystem-relative template
  * resolution (the init.ts `dirname(dirname(__dirname))` pattern) breaks inside
  * the compiled binary. Every template and the question bank are embedded with
  * Bun's `import ... with { type: 'file' }` — the same mechanism as the
@@ -104,9 +104,9 @@ export interface QuestionSpec {
   required?: boolean;
   consent?: boolean;
   /** Silent consent: resolved from `default` at install time, NEVER prompted.
-   * Used for consents where installing gbrain-for-your-agent is itself the
+   * Used for consents where installing tenxbrain-for-your-agent is itself the
    * consent and the alternative defeats the product (per-turn hooks, search
-   * mode). Off-ramps (a `--flag`, `GBRAIN_HOOKS=0`, `gbrain search modes`)
+   * mode). Off-ramps (a `--flag`, `TENX_HOOKS=0`, `tenxbrain search modes`)
    * replace the prompt. */
   silent?: boolean;
   phase?: string;

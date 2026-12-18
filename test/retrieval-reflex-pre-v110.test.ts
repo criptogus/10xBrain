@@ -4,7 +4,7 @@
  *
  * Own FILE, not a test inside retrieval-reflex.test.ts: this test DROPS
  * page_aliases, and "restoring" it via initSchema() is a trap under
- * GBRAIN_PGLITE_SNAPSHOT — the snapshot fast-path short-circuits initSchema,
+ * TENX_PGLITE_SNAPSHOT — the snapshot fast-path short-circuits initSchema,
  * the table never comes back, and every later alias test sharing the engine
  * fails with 42P01. A dedicated file's engine dies with the file.
  */

@@ -47,7 +47,7 @@ afterAll(async () => {
   await engine.disconnect();
 });
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-sweep-budget-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sweep-budget-'));
   await engine.setConfig('dream.synthesize.session_corpus_dir', dir);
   calls = 0;
   clock = 1_000_000;

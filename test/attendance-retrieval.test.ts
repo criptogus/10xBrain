@@ -40,9 +40,9 @@ for (const kind of testBackends()) {
         await engine.initSchema();
         close = () => engine.disconnect();
       }
-      root = mkdtempSync(join(tmpdir(), 'gbrain-attendance-'));
-      packRoot = mkdtempSync(join(tmpdir(), 'gbrain-attendance-pack-'));
-      await engine.setConfig('schema_pack', 'gbrain-base');
+      root = mkdtempSync(join(tmpdir(), 'tenxbrain-attendance-'));
+      packRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-attendance-pack-'));
+      await engine.setConfig('schema_pack', 'tenxbrain-base');
       const base = (await loadActivePackForLocalEngine(engine))!.manifest;
       writeFileSync(join(packRoot, 'pack.json'), JSON.stringify({ ...base, name: 'attendance-fixture', link_types: [], frontmatter_links: [] }));
       // A pack that decides attendance itself (a phrase regex) keeps its own outgoing semantics.
@@ -137,7 +137,7 @@ for (const kind of testBackends()) {
         expect((await engine.getLinks(meeting, { sourceId })).filter(row => row.link_type === 'attended')).toHaveLength(incoming ? 0 : 1);
       });
       test(`${lane}: unavailable source-selected ontology preserves graph and watermark`, async () => {
-        await engine.setConfig('schema_pack', 'gbrain-base');
+        await engine.setConfig('schema_pack', 'tenxbrain-base');
         await seed(meeting, 'meeting', positive);
         await extract('db');
         const rows = () => engine.executeRaw('SELECT l.* FROM links l JOIN pages p ON p.id=l.from_page_id WHERE p.source_id=$1 ORDER BY l.id', [sourceId]);
@@ -771,7 +771,7 @@ for (const kind of testBackends()) {
       expect(await attendees()).toEqual([]);
       expect(await stamp()).not.toEqual(before);
     });
-    for (const packName of ['gbrain-base', 'company-brain']) test(`${packName}: shipped attendance mappings are canonical person -> meeting`, async () => {
+    for (const packName of ['tenxbrain-base', 'company-brain']) test(`${packName}: shipped attendance mappings are canonical person -> meeting`, async () => {
       await engine.setConfig('schema_pack', packName);
       await seed(meeting, 'meeting', positive, { attendees: [person] });
       await runExtract(engine, ['links', '--source', 'db', '--source-id', sourceId, '--include-frontmatter']);
@@ -811,7 +811,7 @@ for (const kind of testBackends()) {
       ]);
     });
     for (const [lane, packName] of [
-      ['prepare', 'attendance-fixture'], ['prepare', 'gbrain-base'],
+      ['prepare', 'attendance-fixture'], ['prepare', 'tenxbrain-base'],
       ['sweep', 'attendance-fixture'], ['fs-batch', 'attendance-fixture'],
       ['fs-incremental', 'attendance-fixture'], ['fs-sync', 'attendance-fixture'],
     ]) test(`${lane}/${packName}: retained link identities refresh their evidence`, async () => {
@@ -914,7 +914,7 @@ describe('shared and filesystem canonical attendance grammar', () => {
   const types = new Map([[person, 'person'], ['people/company-example', 'company'], [meeting, 'meeting']]);
   const resolver = { async resolve(value: string) { return types.has(value) ? value : null; } };
   test('nonmatching constrained attendance rules preserve pack ownership and outgoing mentions', async () => {
-    const pack = parseSchemaPackManifest({ api_version: 'gbrain-schema-pack-v1', name: 'constrained-attendance',
+    const pack = parseSchemaPackManifest({ api_version: 'tenxbrain-schema-pack-v1', name: 'constrained-attendance',
       version: '1.0.0', extends: null, page_types: [], frontmatter_links: [],
       link_types: [{ name: 'attended', inference: { page_type: 'meeting', target_type: 'person', regex: 'confirmed-attendance' } }] });
     const shared = await extractPageLinks(meeting, positive, {}, 'meeting', resolver, { pack, targetType: slug => types.get(slug) });
@@ -944,7 +944,7 @@ describe('shared and filesystem canonical attendance grammar', () => {
     expect(fs[0]).toMatchObject({ from_slug: 'đemo-example', to_slug: meeting, link_type: 'attended' });
   });
   test('a canonical mention does not reverse a separate pack-owned edge to the same target', async () => {
-    const pack = parseSchemaPackManifest({ api_version: 'gbrain-schema-pack-v1', name: 'mixed-attendance',
+    const pack = parseSchemaPackManifest({ api_version: 'tenxbrain-schema-pack-v1', name: 'mixed-attendance',
       version: '1.0.0', extends: null, page_types: [], frontmatter_links: [],
       link_types: [{ name: 'attended', inference: { regex: '\\bpresent\\b' } }] });
     const body = `present [Alice](../people/alice-example.md)\n\n${'Notes. '.repeat(100)}\n\n${positive}`;

@@ -1,5 +1,5 @@
 /**
- * #6377 `gbrain repair content` (src/commands/repair-content.ts), the
+ * #6377 `tenxbrain repair content` (src/commands/repair-content.ts), the
  * content-repair lane as one command.
  *
  * Protects: `content` is parsed like a kind but is a lane, never a RepairKind
@@ -32,15 +32,15 @@ import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-f
 import type { RepairResult } from '../src/core/repair/core.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-content-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-content-'));
 let engine: BrainEngine;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_FENCE_REPAIR_SCAN_MS: '60000', OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_FENCE_REPAIR_SCAN_MS: '60000', OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message: string) => { git(root, 'add', '.'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 const HOLDER = 'Alice Example', MCLAIM = 'Sentinelmanualrc77 opens an office';
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
-const T = '<!--- gbrain:takes:begin -->', TE = '<!--- gbrain:takes:end -->';
+const T = '<!--- tenxbrain:takes:begin -->', TE = '<!--- tenxbrain:takes:end -->';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
 const md = (title: string, body: string) => `---\ntitle: ${title}\n---\nA synthetic page.\n\n${body}`;
 const holder = () => `${T}\n${TH}\n| 1 | Synthetic take | take | ${HOLDER} | 0.7 | 2026-01 | chat |\n${TE}\n`;
@@ -78,7 +78,7 @@ test('content parses like a kind but is a lane: its flags are accepted, the kind
   expect(CONTENT_LANE).toBe('content');
   const parsed = parseRepairArgs(['content', '--source', 'notes', '--only', 'a.md', '--skip', 'b.md', '--no-llm', '--max-usd', '0.5', '--apply', '--expect', 'h1,h2', '--json', '--diff']);
   expect(parsed).toMatchObject({ kind: 'content', source: 'notes', only: ['a.md'], skip: ['b.md'], noLlm: true, maxUsd: 0.5, apply: true, expect: 'h1,h2', json: true, diff: true });
-  expect(() => parseRepairArgs(['content', '--slug', 'people/a'])).toThrow(/--slug applies only to gbrain repair fences/);
+  expect(() => parseRepairArgs(['content', '--slug', 'people/a'])).toThrow(/--slug applies only to tenxbrain repair fences/);
   expect(() => parseRepairArgs(['content', '--yes'])).toThrow(/--yes/);
   expect(() => parseRepairArgs(['content', '--include-ambiguous'])).toThrow(/--include-ambiguous applies only/);
   expect(() => parseRepairArgs(['content', 'fences'])).toThrow(/at most one kind/);
@@ -109,15 +109,15 @@ test('preview runs the lane read-only and prints each kind\'s hash; --apply --ex
   expect(fences.kind).toBe('fences');
   expect(fences.preview_hash).toBe(hash);
   expect(fences.listing!.map(entry => [entry.item, entry.class]).sort()).toEqual([[`${f.id}:people/holder.md`, 'resolver'], [`${f.id}:people/manual.md`, 'enum_unmapped']]);
-  expect(preview.apply_command).toBe(`gbrain repair content --source ${f.id} --apply --expect ${both}`);
-  expect(fences.apply_command).toBe(`gbrain repair fences --source ${f.id} --apply --expect ${hash}`);
+  expect(preview.apply_command).toBe(`tenxbrain repair content --source ${f.id} --apply --expect ${both}`);
+  expect(fences.apply_command).toBe(`tenxbrain repair fences --source ${f.id} --apply --expect ${hash}`);
   expect(currentExitCode()).toBe(0);
 
   const human = await cli(['content', '--source', f.id]);
   expect(human).toContain(`lane content (fences, slug-conflicts)`);
   expect(human).toContain(`preview hashes: fences=${hash}`);
   expect(human).toContain(`slug-conflicts=${slugHash}`);
-  expect(human).toContain(`apply: gbrain repair content --source ${f.id} --apply --expect ${both}`);
+  expect(human).toContain(`apply: tenxbrain repair content --source ${f.id} --apply --expect ${both}`);
   expectNoSecrets(human, ['Sentinelmanualrc77']);
 
   const applied = JSON.parse(await cli(['content', '--source', f.id, '--apply', '--expect', both, '--json'])) as LaneJson;

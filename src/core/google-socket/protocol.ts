@@ -87,7 +87,7 @@ export interface CallRequest {
 }
 export interface StatusRequest { op: 'status'; idempotency_key: string }
 export interface ToolsRequest { op: 'tools'; account: string; server: GoogleServer }
-/** Owner-only: answers a held prompt from the isolated channel (`gbrain google approvals answer`). */
+/** Owner-only: answers a held prompt from the isolated channel (`tenxbrain google approvals answer`). */
 export interface VerdictRequest { op: 'verdict'; request_id: string; choice: string }
 /** Owner-only: lists held prompts. */
 export interface PendingRequest { op: 'pending' }
@@ -119,7 +119,7 @@ export function parseRequest(raw: unknown): SocketRequest {
       let verdict: OwnerVerdict | undefined;
       if (raw.owner_verdict !== undefined) {
         if (!isObj(raw.owner_verdict)) throw new SocketError('malformed_request', '"owner_verdict" must be an object');
-        if (raw.owner_verdict.choice !== 'ALLOW_ONCE') throw new SocketError('broker_args_refused', 'owner_verdict carries ALLOW_ONCE only; durable choices go through gbrain google approvals');
+        if (raw.owner_verdict.choice !== 'ALLOW_ONCE') throw new SocketError('broker_args_refused', 'owner_verdict carries ALLOW_ONCE only; durable choices go through tenxbrain google approvals');
         verdict = { choice: 'ALLOW_ONCE', for_request: str(raw.owner_verdict, 'for_request', 64) };
       }
       return {

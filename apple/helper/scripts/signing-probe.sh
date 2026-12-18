@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless signing probe for GBrain Helper.app, run by .github/workflows/apple-helper.yml.
+# Headless signing probe for TenxBrain Helper.app, run by .github/workflows/apple-helper.yml.
 #
 # The question: on a Mac with no Apple developer account and nobody at the
 # screen, can a key and self-signed certificate made on that Mac sign the app
@@ -18,10 +18,10 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
-keychain="$work/gbrain-helper-signing.keychain-db"
-app="$work/GBrain Helper.app"
-bundle_id="io.gbrain.apple-helper"
-program="gbrain-apple-helper"
+keychain="$work/tenxbrain-helper-signing.keychain-db"
+app="$work/TenxBrain Helper.app"
+bundle_id="io.tenxbrain.apple-helper"
+program="tenxbrain-apple-helper"
 report="$work/report.md"
 saved_keychains=()
 trusted=0
@@ -48,7 +48,7 @@ note() {
 }
 
 macos="$(sw_vers -productVersion) ($(sw_vers -buildVersion)), $(uname -m)"
-note "## GBrain Helper signing probe"
+note "## TenxBrain Helper signing probe"
 note ""
 note "- macOS $macos"
 note "- $(swift --version 2>&1 | head -n 1)"
@@ -71,7 +71,7 @@ distinguished_name = dn
 x509_extensions = ext
 prompt = no
 [dn]
-CN = GBrain Helper Local Signing
+CN = TenxBrain Helper Local Signing
 [ext]
 basicConstraints = critical,CA:false
 keyUsage = critical,digitalSignature

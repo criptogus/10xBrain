@@ -66,6 +66,6 @@ export function markGitDurable(dir: string): void {
   git(dir, ['config', 'user.email', 'example@example.invalid']);
   git(dir, ['config', 'user.name', 'Example']);
   const hook = join(dir, '.git', 'hooks', 'post-commit');
-  writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
+  writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
   chmodSync(hook, 0o755);
 }

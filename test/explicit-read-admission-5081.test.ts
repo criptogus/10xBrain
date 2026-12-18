@@ -1,5 +1,5 @@
 /**
- * #5081 — a stdio connection bound by GBRAIN_SOURCE (or a .gbrain-source pin)
+ * #5081 — a stdio connection bound by TENX_SOURCE (or a .tenxbrain-source pin)
  * may name a federated source in an explicit `source_id` read.
  *
  * Pre-fix, `resolveRequestedScope` denied every explicit id outside the
@@ -13,7 +13,7 @@
  *
  * Contexts are built by the real stdio scope resolver
  * (`resolveMcpStdioSourceScope`) and calls go through `dispatchToolCall`, the
- * same path `gbrain serve` uses. The subprocess transport test lives in
+ * same path `tenxbrain serve` uses. The subprocess transport test lives in
  * test/serve-stdio-bound-explicit-read.test.ts.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -41,7 +41,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  outsideCwd = mkdtempSync(join(tmpdir(), 'gbrain-5081-cwd-'));
+  outsideCwd = mkdtempSync(join(tmpdir(), 'tenxbrain-5081-cwd-'));
   // Seeded 'default' is federated=true. work: the bound anchor (federated
   // unset). notes: federated. private: never federated. iso: opted out.
   const configs: Record<string, string> = {
@@ -50,7 +50,7 @@ beforeAll(async () => {
   for (const [id, config] of Object.entries(configs)) {
     await engine.executeRaw(
       `INSERT INTO sources (id, name, local_path, config) VALUES ($1, $1, $2, $3::text::jsonb)`,
-      [id, mkdtempSync(join(tmpdir(), `gbrain-5081-${id}-`)), config],
+      [id, mkdtempSync(join(tmpdir(), `tenxbrain-5081-${id}-`)), config],
     );
   }
   for (const id of SOURCES) {
@@ -79,7 +79,7 @@ async function stdioOpts(env: Record<string, string | undefined>, cwd = outsideC
   };
 }
 
-const bound = (id = 'work') => stdioOpts({ GBRAIN_SOURCE: id });
+const bound = (id = 'work') => stdioOpts({ TENX_SOURCE: id });
 
 async function call(opts: DispatchOpts, name: string, params: Record<string, unknown>) {
   const result = await dispatchToolCall(engine, name, params, opts);
@@ -106,37 +106,37 @@ const reads: Array<[name: string, params: (sourceId: string) => Record<string, u
 ];
 
 describe('#5081 — transport computes the explicit-read binding', () => {
-  test('GBRAIN_SOURCE binding: bound source + federated sources; unqualified scope stays scalar', async () => {
-    const scope = await withEnv({ GBRAIN_SOURCE: 'work' }, () => resolveMcpStdioSourceScope(engine, outsideCwd));
+  test('TENX_SOURCE binding: bound source + federated sources; unqualified scope stays scalar', async () => {
+    const scope = await withEnv({ TENX_SOURCE: 'work' }, () => resolveMcpStdioSourceScope(engine, outsideCwd));
     expect(scope.tier).toBe('env');
     expect(scope.localFederatedSourceIds).toBeUndefined();
     expect(scope.explicitReadBinding).toEqual({
-      sourceId: 'work', via: 'GBRAIN_SOURCE', sourceIds: ['work', 'default', 'notes'], optedOut: ['iso'],
+      sourceId: 'work', via: 'TENX_SOURCE', sourceIds: ['work', 'default', 'notes'], optedOut: ['iso'],
     });
   });
 
   test('E-T2: an isolated anchor (federated: false) admits only itself', async () => {
-    const scope = await withEnv({ GBRAIN_SOURCE: 'iso' }, () => resolveMcpStdioSourceScope(engine, outsideCwd));
+    const scope = await withEnv({ TENX_SOURCE: 'iso' }, () => resolveMcpStdioSourceScope(engine, outsideCwd));
     expect(scope.explicitReadBinding?.sourceIds).toEqual(['iso']);
   });
 
-  test('.gbrain-source pin produces a dotfile binding', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-5081-pin-'));
-    writeFileSync(join(dir, '.gbrain-source'), 'work\n');
-    const scope = await withEnv({ GBRAIN_SOURCE: undefined }, () => resolveMcpStdioSourceScope(engine, dir));
+  test('.tenxbrain-source pin produces a dotfile binding', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-5081-pin-'));
+    writeFileSync(join(dir, '.tenxbrain-source'), 'work\n');
+    const scope = await withEnv({ TENX_SOURCE: undefined }, () => resolveMcpStdioSourceScope(engine, dir));
     expect(scope.tier).toBe('dotfile');
-    expect(scope.explicitReadBinding?.via).toBe('.gbrain-source');
+    expect(scope.explicitReadBinding?.via).toBe('.tenxbrain-source');
     expect(scope.explicitReadBinding?.sourceIds).toEqual(['work', 'default', 'notes']);
   });
 
   test('an unbound stdio connection gets no binding (its federated widening is unchanged)', async () => {
-    const scope = await withEnv({ GBRAIN_SOURCE: undefined }, () => resolveMcpStdioSourceScope(engine, outsideCwd));
+    const scope = await withEnv({ TENX_SOURCE: undefined }, () => resolveMcpStdioSourceScope(engine, outsideCwd));
     expect(scope.explicitReadBinding).toBeUndefined();
     expect(scope.localFederatedSourceIds).toEqual(['default', 'notes']);
   });
 });
 
-describe('#5081 — explicit reads from a GBRAIN_SOURCE-bound stdio connection', () => {
+describe('#5081 — explicit reads from a TENX_SOURCE-bound stdio connection', () => {
   for (const [name, params, sources] of reads) {
     test(`${name}: an explicit federated source is admitted and returns only that source`, async () => {
       const { isError, body } = await call(await bound(), name, params('notes'));
@@ -149,9 +149,9 @@ describe('#5081 — explicit reads from a GBRAIN_SOURCE-bound stdio connection',
       expect(isError).toBe(true);
       expect(['permission_denied', 'scope_denied']).toContain(body.error);
       expect(body.suggestion).toBe(
-        'This connection is bound to source work (GBRAIN_SOURCE). private is not federated; the brain owner can run '
+        'This connection is bound to source work (TENX_SOURCE). private is not federated; the brain owner can run '
         // A1: the quoted command is the rendered fix, so it names the brain.
-        + '`gbrain sources federate private --brain host` on the brain host, or start this connection without GBRAIN_SOURCE.',
+        + '`tenxbrain sources federate private --brain host` on the brain host, or start this connection without TENX_SOURCE.',
       );
     });
   }
@@ -175,7 +175,7 @@ describe('#5081 — explicit reads from a GBRAIN_SOURCE-bound stdio connection',
     const { body } = await call(await bound(), 'search', { query: MARKER, source_id: 'iso' });
     expect(body.error).toBe('permission_denied');
     expect(body.suggestion).toContain('iso opted out of federation (federated: false)');
-    expect(body.suggestion).toContain('`gbrain sources federate iso --brain host`');
+    expect(body.suggestion).toContain('`tenxbrain sources federate iso --brain host`');
   });
 
   test('unqualified reads stay scalar on the bound source', async () => {
@@ -194,23 +194,23 @@ describe('#5081 — explicit reads from a GBRAIN_SOURCE-bound stdio connection',
     const { isError, body } = await call(await bound('iso'), 'search', { query: MARKER, source_id: 'notes' });
     expect(isError).toBe(true);
     expect(body.suggestion).toBe(
-      'This connection is bound to source iso (GBRAIN_SOURCE). iso opted out of federation (federated: false), so it '
-      + 'reads no other source; the brain owner can run `gbrain sources federate iso --brain host` on the brain host, or start this '
-      + 'connection without GBRAIN_SOURCE.',
+      'This connection is bound to source iso (TENX_SOURCE). iso opted out of federation (federated: false), so it '
+      + 'reads no other source; the brain owner can run `tenxbrain sources federate iso --brain host` on the brain host, or start this '
+      + 'connection without TENX_SOURCE.',
     );
     const own = await call(await bound('iso'), 'search', { query: MARKER, source_id: 'iso' });
     expect(sourcesOf(own.body)).toEqual(['iso']);
   });
 
-  test('.gbrain-source binding names the pin in its hint', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-5081-pin-'));
-    writeFileSync(join(dir, '.gbrain-source'), 'work\n');
-    const opts = await stdioOpts({ GBRAIN_SOURCE: undefined }, dir);
+  test('.tenxbrain-source binding names the pin in its hint', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-5081-pin-'));
+    writeFileSync(join(dir, '.tenxbrain-source'), 'work\n');
+    const opts = await stdioOpts({ TENX_SOURCE: undefined }, dir);
     expect(sourcesOf((await call(opts, 'search', { query: MARKER, source_id: 'notes' })).body)).toEqual(['notes']);
     const { body } = await call(opts, 'search', { query: MARKER, source_id: 'private' });
     expect(body.suggestion).toBe(
-      'This connection is bound to source work (.gbrain-source). private is not federated; the brain owner can run '
-      + '`gbrain sources federate private --brain host` on the brain host, or start this connection outside the directory pinned by .gbrain-source.',
+      'This connection is bound to source work (.tenxbrain-source). private is not federated; the brain owner can run '
+      + '`tenxbrain sources federate private --brain host` on the brain host, or start this connection outside the directory pinned by .tenxbrain-source.',
     );
   });
 });
@@ -271,13 +271,13 @@ describe('#5081 — HTTP tokens and unbound stdio keep the no-widening rule', ()
     const { body } = await call(await noGrantOpts(), 'search', { query: MARKER, source_id: 'private' });
     expect(body.error).toBe('permission_denied');
     expect(body.suggestion).toBe(
-      'private is not federated; the brain owner can run `gbrain sources federate private` on the brain host, '
+      'private is not federated; the brain owner can run `tenxbrain sources federate private` on the brain host, '
       + 'or omit source_id to read within this connection\'s sources.',
     );
   });
 
   test('unbound stdio: an explicit federated read is a subset of its unqualified read', async () => {
-    const opts = await stdioOpts({ GBRAIN_SOURCE: undefined });
+    const opts = await stdioOpts({ TENX_SOURCE: undefined });
     const explicit = sourcesOf((await call(opts, 'search', { query: MARKER, source_id: 'notes' })).body);
     const unqualified = sourcesOf((await call(opts, 'search', { query: MARKER })).body);
     expect(explicit).toEqual(['notes']);
@@ -298,7 +298,7 @@ describe('#5081 — HTTP tokens and unbound stdio keep the no-widening rule', ()
     expect(body.error).toBe('permission_denied');
     expect(body.suggestion).toBe(
       'Your token is not granted notes; ask the brain owner to grant it '
-      + '(gbrain auth rescope-client client-a --federated-read work,notes).',
+      + '(tenxbrain auth rescope-client client-a --federated-read work,notes).',
     );
   });
 

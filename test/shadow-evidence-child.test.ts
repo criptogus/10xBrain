@@ -34,7 +34,7 @@ manifestIsRunningBuild();
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-shadow-evidence-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-evidence-')); dirs.push(d); return d; };
 const tick = (): Promise<void> => new Promise((r) => setImmediate(r));
 
 const SEED = { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as unknown as SeedRecord;
@@ -118,7 +118,7 @@ describe('per-operation usage', () => {
     const dir = tmp(); // unseeded, so attach builds no follower; the epoch manifest is written by hand
     writeManifest(dir, 'e1');
     const engine = fakePrimary();
-    const attached = attachShadowParts(engine, dir, SAMPLE_NONE as never, { gbrainArgv: ['never-spawned'] });
+    const attached = attachShadowParts(engine, dir, SAMPLE_NONE as never, { tenxbrainArgv: ['never-spawned'] });
     await attached.engine.getPage('a');
     await attached.engine.listPages();
     for (const hook of (engine as unknown as { hooks: Array<() => Promise<void>> }).hooks) await hook();
@@ -132,7 +132,7 @@ describe('per-operation usage', () => {
   test('the first call of a class is on disk before any flush: a used, sampled-out class reaches readiness after an abrupt exit', async () => {
     const dir = tmp();
     writeManifest(dir, 'e1');
-    const attached = attachShadowParts(fakePrimary(), dir, SAMPLE_NONE as never, { gbrainArgv: ['never-spawned'] });
+    const attached = attachShadowParts(fakePrimary(), dir, SAMPLE_NONE as never, { tenxbrainArgv: ['never-spawned'] });
     await attached.engine.getPage('a'); // no flush, no disconnect: the process "dies" here
     await attached.engine.getPage('b');
     expect(usageLines(dir).map((l) => Object.keys(l.ops))).toEqual([['getPage']]); // one small append, not one per call
@@ -657,22 +657,22 @@ describe('evidence epoch in the child', () => {
   test('the build (commit, version, addon target) is recorded when the epoch starts and survives a TS update that changes nothing relevant', async () => {
     const dir = seeded();
     const engine = () => ({ async connect() {}, async disconnect() {}, getPage: async () => ({ slug: 'a' }) }) as never;
-    const build = (commit: string | null) => () => ({ gbrain_commit: commit, gbrain_version: '9.9.9', addon_target: 'linux-x64-glibc' });
+    const build = (commit: string | null) => () => ({ tenxbrain_commit: commit, tenxbrain_version: '9.9.9', addon_target: 'linux-x64-glibc' });
     await runChild(dir, [], { openEngine: engine, build: build('c'.repeat(40)) });
     const first = manifest(dir);
-    expect(first.build).toEqual({ gbrain_commit: 'c'.repeat(40), gbrain_version: '9.9.9', addon_target: 'linux-x64-glibc' });
-    await runChild(dir, [], { openEngine: engine, build: build('d'.repeat(40)) }); // a new gbrain commit, same relevant inputs
+    expect(first.build).toEqual({ tenxbrain_commit: 'c'.repeat(40), tenxbrain_version: '9.9.9', addon_target: 'linux-x64-glibc' });
+    await runChild(dir, [], { openEngine: engine, build: build('d'.repeat(40)) }); // a new tenxbrain commit, same relevant inputs
     expect(manifest(dir)).toEqual(first);
     await runChild(dir, [], { openEngine: engine, build: build('e'.repeat(40)), addonSha256: () => 'b'.repeat(64) }); // a new epoch records the build it started with
-    expect(manifest(dir).build).toMatchObject({ gbrain_commit: 'e'.repeat(40) });
+    expect(manifest(dir).build).toMatchObject({ tenxbrain_commit: 'e'.repeat(40) });
   });
 
-  test('without an injected build the child records this gbrain\'s version and this machine\'s addon target; an unstamped source run has no commit', async () => {
+  test('without an injected build the child records this tenxbrain\'s version and this machine\'s addon target; an unstamped source run has no commit', async () => {
     const dir = seeded();
     await runChild(dir, [], { openEngine: () => ({ async connect() {}, async disconnect() {} }) as never });
     const { VERSION } = await import('../src/version.ts');
     const { detectAddonTarget } = await import('../src/core/rust-engine/addon-target.ts');
-    expect(manifest(dir).build).toEqual({ gbrain_commit: null, gbrain_version: VERSION, addon_target: detectAddonTarget() });
+    expect(manifest(dir).build).toEqual({ tenxbrain_commit: null, tenxbrain_version: VERSION, addon_target: detectAddonTarget() });
   });
 
   test('the readiness policy hash defaults to policyHash(READINESS_POLICY) from engine-swap/policy.ts', async () => {

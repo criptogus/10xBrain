@@ -1,7 +1,7 @@
 /**
  * GBRA-231: shared agents read as the audience their harness names (plan v6 section 4).
  *
- * 1. Protects: a shared agent's call carrying an audience (the X-Gbrain-On-Behalf-Of header or request-level
+ * 1. Protects: a shared agent's call carrying an audience (the X-tenxbrain-On-Behalf-Of header or request-level
  *    _meta.on_behalf_of) reads only the pages every audience entry may read (page readers and folder rules), within
  *    the agent's source grant; a guest reads no restricted page; the agent's own member binding never adds to it; a
  *    channel audience never sees a visibility: private page, whatever the agent's grant or an operator hatch says. The
@@ -25,7 +25,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../src/core/grants/legacy-token.ts';
@@ -104,7 +104,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, { id: string; token: string }> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const verify = async (who: string) => await provider().verifyAccessToken(tokens[who]!.token) as unknown as AuthInfo;
 
     async function call(who: string | null, op: string, params: Record<string, unknown>, ch: Channels = {}, extra: { sessionId?: string } = {}) {
@@ -249,7 +249,7 @@ for (const kind of testBackends()) {
       expect(out.text).not.toContain(PAGES.alice.canary);
       const fix = out.json.fix as Record<string, unknown>;
       expect({ next: fix.next, argv: fix.argv }).toEqual({ next: 'tell_user_to_run',
-        argv: ['gbrain', 'auth', 'rescope', '--token', 'narrow', '--may-act-for', 'member:alice-example,member:bob-example'] });
+        argv: ['tenxbrain', 'auth', 'rescope', '--token', 'narrow', '--may-act-for', 'member:alice-example,member:bob-example'] });
       expect((await call('narrow', 'get_page', { slug: PAGES.alice.slug }, { header: 'ghost-example' })).json.code).toBe('on_behalf_of_not_permitted');
       expect((await call('plain', 'get_page', { slug: PAGES.alice.slug }, { meta: ['alice-example'] })).json.code).toBe('on_behalf_of_not_permitted');
       expect((await call('bot', 'get_page', { slug: PAGES.alice.slug }, { header: 'group:team-b' })).json.code).toBe('on_behalf_of_not_permitted');
@@ -279,7 +279,7 @@ for (const kind of testBackends()) {
       expect(await quiet({ header: 'alice-example' })).toBe(true);
       expect(await quiet({ header: 'alice-example, bob-example' })).toBe(false);
       expect(await quiet({})).toBe(true);
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         expect((await call('bot', 'get_page', { slug: PAGES.quiet.slug }, { header: 'alice-example' })).text).toContain(PAGES.quiet.canary);
         expect((await call('bot', 'get_page', { slug: PAGES.quiet.slug }, { header: 'alice-example, guest' })).text).not.toContain(PAGES.quiet.canary);
         expect((await call('bot', 'search', { query: 'planning notes', match: 'keyword', fields: 'full', limit: 30 }, { header: 'group:team-a' })).text).not.toContain(PAGES.quiet.canary);
@@ -472,7 +472,7 @@ for (const kind of testBackends()) {
     test('a stdio server refuses every audience until mcp.stdio_may_act_for lists it', async () => {
       const refused = await call(null, 'get_page', { slug: PAGES.alice.slug }, { meta: ['alice-example'] });
       expect(refused.json.code).toBe('on_behalf_of_not_permitted');
-      expect(((refused.json.fix as Record<string, unknown>).argv as string[]).slice(0, 5)).toEqual(['gbrain', 'config', 'set', STDIO_MAY_ACT_FOR_KEY, 'member:alice-example']);
+      expect(((refused.json.fix as Record<string, unknown>).argv as string[]).slice(0, 5)).toEqual(['tenxbrain', 'config', 'set', STDIO_MAY_ACT_FOR_KEY, 'member:alice-example']);
       await engine.setConfig(STDIO_MAY_ACT_FOR_KEY, 'alice-example,guest');
       try {
         expect((await call(null, 'get_page', { slug: PAGES.alice.slug }, { meta: ['alice-example'] })).text).toContain(PAGES.alice.canary);
@@ -496,11 +496,11 @@ for (const kind of testBackends()) {
           });
           return await res.text();
         };
-        expect(await post({ 'x-gbrain-on-behalf-of': 'alice-example' })).toContain(PAGES.alice.canary);
+        expect(await post({ 'x-tenxbrain-on-behalf-of': 'alice-example' })).toContain(PAGES.alice.canary);
         expect(await post({}, { on_behalf_of: ['alice-example'] })).toContain(PAGES.alice.canary);
-        expect(await post({ 'X-Gbrain-On-Behalf-Of': 'bob-example' })).not.toContain(PAGES.alice.canary);
+        expect(await post({ 'X-tenxbrain-On-Behalf-Of': 'bob-example' })).not.toContain(PAGES.alice.canary);
         expect(await post({})).not.toContain(PAGES.alice.canary);
-        const conflict = await post({ 'x-gbrain-on-behalf-of': 'alice-example' }, { on_behalf_of: ['bob-example'] });
+        const conflict = await post({ 'x-tenxbrain-on-behalf-of': 'alice-example' }, { on_behalf_of: ['bob-example'] });
         expect(conflict).toContain('on_behalf_of_invalid_audience');
         expect(conflict).not.toContain(PAGES.alice.canary);
       } finally {
@@ -563,8 +563,8 @@ describe('shared agents on an unrestricted brain (pglite, repo-less)', () => {
       await addGroup(engine, 'room-b');
       const minted = await mintLegacyToken(engine, { name: 'chan-bot', scopes: ['read'], takesHolders: ['world'], sourceGrant: ['obo-open-src'] });
       await bindCredential(engine, { kind: 'token', id: minted.id }, { mayActFor: ['guest', 'group:room-a', 'group:room-b'] });
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         __resetPrivateVisibilityCacheForTests();
         const auth = await provider.verifyAccessToken(minted.token) as unknown as AuthInfo;
         const read = async (op: string, params: Record<string, unknown>, header?: string) => (await dispatchToolCall(engine, op, params, {

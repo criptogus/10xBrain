@@ -1,5 +1,5 @@
 /**
- * W4 weekly change diff (10x plan, wave 4a): `delta {beliefs: true}` and `gbrain beliefs changes` answer "what changed this
+ * W4 weekly change diff (10x plan, wave 4a): `delta {beliefs: true}` and `tenxbrain beliefs changes` answer "what changed this
  * week" as a cited belief diff from the belief ledger: before, after, cause and an evidence pointer per belief, netted over
  * the window. Each cell runs on PGLite and on Postgres when DATABASE_URL is set; forced probes show the cell can fail.
  */
@@ -82,7 +82,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
         '- **2019-02-01** | linkedin — Joined [Acme](../companies/acme-example) as CTO', '- **2025-03-01** | linkedin — Joined [Widget](../companies/widget-co) as CTO', ...extra, ''].join('\n');
       await b.put('people/alice-example', timeline([]));
       const t0 = await at(b);
-      await b.put('people/alice-example', timeline(['- **2025-03-01** | gbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)']));
+      await b.put('people/alice-example', timeline(['- **2025-03-01** | tenxbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)']));
       const t1 = await at(b);
       const end = (await changes(b, t0, t1)).changes.find(c => c.kind === 'link_transition' && c.subject.transition === 'end')!;
       expect(end).toMatchObject({ change: 'added', upper_bound: true, subject: { to: 'companies/acme-example', date: '2025-03-01', producer: 'dream' } });
@@ -282,7 +282,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
       expect(brief((await changes(b, t0, t1, { remote: true })).changes)).toEqual([['take', 'removed', 'Acme will sell']]);
     }), 120_000);
 
-    test('gbrain beliefs changes prints the same diff for an entity and a --since window, and refuses a bad --since', () => brain(async b => {
+    test('tenxbrain beliefs changes prints the same diff for an entity and a --since window, and refuses a bad --since', () => brain(async b => {
       await b.put(slug, beliefPage({ facts: ['Acme sells widgets'] }));
       const t0 = await at(b);
       await b.put(slug, beliefPage({ facts: ['Acme sells gadgets'] }));

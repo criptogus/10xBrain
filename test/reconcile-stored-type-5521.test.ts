@@ -19,16 +19,16 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { loadActivePackForEngine } from '../src/core/schema-pack/engine-resolution.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-stored-type-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-stored-type-'));
 let engine: PGLiteEngine;
 beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-  const packDir = join(home, '.gbrain', 'schema-packs', 'path-typed');
+  const packDir = join(home, '.tenxbrain', 'schema-packs', 'path-typed');
   mkdirSync(packDir, { recursive: true });
-  writeFileSync(join(packDir, 'pack.yaml'), `api_version: gbrain-schema-pack-v1
+  writeFileSync(join(packDir, 'pack.yaml'), `api_version: tenxbrain-schema-pack-v1
 name: path-typed
 version: 1.0.0
-extends: gbrain-base-v2
+extends: tenxbrain-base-v2
 page_types:
   - name: standup
     primitive: temporal
@@ -43,7 +43,7 @@ page_types:
 `);
 }, 60_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -51,7 +51,7 @@ afterAll(async () => {
 /** Imports `rel` from `content`, rewrites the file to `onDisk` and runs `check` as the source's canonical owner. */
 async function imported<T>(rel: string, content: string, onDisk: string, pack: string | undefined,
   check: (page: { id: string; root: string; slug: string; stored: Page }) => Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: pack, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  return withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: pack, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     const id = `stored-type-${randomUUID().slice(0, 8)}`, root = join(home, id), slug = rel.replace(/\.md$/, '');
     mkdirSync(join(root, 'standups'), { recursive: true });
     writeFileSync(join(root, rel), content);

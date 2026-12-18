@@ -7,11 +7,11 @@
  * rather than opening a second (impossible) connection. Engine-uniform
  * since #4245: Postgres brains listen too (the hook lane is engine-free by
  * design, so IPC through a serve is its only DB path there) — socket +
- * secret key off hash12(database_url) under ~/.gbrain/run via
+ * secret key off hash12(database_url) under ~/.tenxbrain/run via
  * resolveSocketPathForConfig.
  *
  * Pre-#4474 this block lived inline in the STDIO path (src/mcp/server.ts)
- * only, so `gbrain serve --http` — the exact posture `gbrain bootstrap
+ * only, so `tenxbrain serve --http` — the exact posture `tenxbrain bootstrap
  * harness` targets — never bound the socket and every wired lifecycle hook
  * degraded to `no_serve` forever (with serve-delegated sync losing its
  * rung too). Both transports now bind through this helper.
@@ -116,7 +116,7 @@ async function assembleScopedTurn(engine: BrainEngine, sourceId: string, req: Tu
     priorContextText: req.priorContextText,
     sessionId: req.sessionId,
     maxBytes: briefOn ? Math.max(1024, (req.maxBytes ?? TURN_CONTEXT_DEFAULT_MAX_BYTES) - BRIEF_MAX_BYTES - 2) : req.maxBytes,
-    // Per-request config read: `gbrain serve` is long-running, and the
+    // Per-request config read: `tenxbrain serve` is long-running, and the
     // lexical-arms switch reverts a false-fire regression on the NEXT turn
     // (adversarial F3).
     lexicalArms: lexicalArmsEnabled(loadConfig()),
@@ -232,9 +232,9 @@ export async function bindResolveIpcForServe(
     // runner import/registration failure can never take resolve /
     // turn_context / context_pack down with it (this whole block's shared
     // catch would otherwise swallow the error and start NO listener).
-    // Kill switch: GBRAIN_SERVE_SYNC_IPC=0 → the kinds are simply not
+    // Kill switch: TENX_SERVE_SYNC_IPC=0 → the kinds are simply not
     // registered and clients get 'unsupported_kind' (the polite refusal).
-    const delegation = process.env.GBRAIN_SERVE_SYNC_IPC !== '0' && !opts.lean;
+    const delegation = process.env.TENX_SERVE_SYNC_IPC !== '0' && !opts.lean;
     let syncHandlers: Pick<IpcHandlers, 'sync_start' | 'sync_status' | 'sync_abort' | 'sync_nudge'> = {};
     if (delegation) {
       try {
@@ -259,7 +259,7 @@ export async function bindResolveIpcForServe(
     }
     // Serve-delegated maintenance sweep (#677) — same posture, own
     // try/catch so a runner failure never takes the other kinds down.
-    // Shares the GBRAIN_SERVE_SYNC_IPC kill switch (one delegation family).
+    // Shares the TENX_SERVE_SYNC_IPC kill switch (one delegation family).
     let sweepHandlers: Pick<IpcHandlers, 'sweep_start' | 'sweep_status'> = {};
     if (delegation) {
       try {
@@ -299,7 +299,7 @@ export async function bindResolveIpcForServe(
                 suppression: req.suppression,
                 // v0.46.15 kill switch: either side may disable — a client
                 // `false` wins, else the server's own file-config gate.
-                // Config is re-read PER REQUEST (adversarial F3): `gbrain
+                // Config is re-read PER REQUEST (adversarial F3): `tenxbrain
                 // serve` is long-running, and the switch's whole value is
                 // reverting a false-fire regression on the NEXT TURN with a
                 // config edit — a startup snapshot would freeze it until a

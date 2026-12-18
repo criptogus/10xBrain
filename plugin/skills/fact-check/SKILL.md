@@ -159,7 +159,7 @@ Read [hardening.md](hardening.md) for the full `#11257` eval-loop hardened opera
 ## When it fails
 
 Follow the [agent operator protocol](../conventions/agent-operator-protocol.md)
-for any gbrain error `code`, exit code, `[AGENT]` block, or notice block:
+for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block:
 - Required lane unavailable: increment `Missing_lane`, return `BLOCKED`, and
   list every unchecked claim.
 - `revision_conflict` during approved Phase 4 edits: stop, reload the latest
@@ -167,7 +167,7 @@ for any gbrain error `code`, exit code, `[AGENT]` block, or notice block:
 
 ## Anti-Patterns
 
-- Running hybrid `gbrain search` on private draft names before keyword-first
+- Running hybrid `10xbrain search` on private draft names before keyword-first
   check and privacy consent.
 - Reading only the default 256 KB remote `body: "auto"` outline window
   (instead of `body: "full"` or `body: "window"` cursor pagination) when

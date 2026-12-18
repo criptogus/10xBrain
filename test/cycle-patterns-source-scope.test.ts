@@ -37,7 +37,7 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
 
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-scope-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-scope-'));
 
   const db = (engine as any).db;
   await db.exec(`
@@ -100,7 +100,7 @@ describe('#1586: the patterns phase scopes its writes to the cycle source', () =
   });
 
   test('a foreign source still lands under .sources/<id>/', async () => {
-    const foreignDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-foreign-'));
+    const foreignDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-foreign-'));
     try {
       const refs = await collectChildPutPageSlugs(engine as any, [2001], SOURCE_ID);
       // brainDir belongs to 'default' here, so 'coast' is foreign to it.
@@ -113,7 +113,7 @@ describe('#1586: the patterns phase scopes its writes to the cycle source', () =
   });
 
   test('#4077: abort during reverse-write stops the current and all remaining file writes', async () => {
-    const abortDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-abort-'));
+    const abortDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-abort-'));
     const controller = new AbortController();
     const refs = [
       { slug: 'wiki/personal/patterns/abort-first', source_id: SOURCE_ID },

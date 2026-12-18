@@ -12,7 +12,7 @@
  *   #7905: a derived page a maintenance job publishes (`submit_job` with a
  *   derivation declaration: patterns, concepts, claim-source rewrites) authors
  *   its content too, so it stamps the marker at its declared tier.
- * - ENG-1: gbrain-managed fence edits (remember / takes fence appends, proposal
+ * - ENG-1: tenxbrain-managed fence edits (remember / takes fence appends, proposal
  *   accept strikes, loop and relink maintenance) and add_timeline_entry rewrite
  *   the page body without authoring it, so the page keeps its stored tier
  *   (withTrustKeep); the fence or timeline row carries the writer's tier and
@@ -47,7 +47,7 @@ import { getMember } from '../access/members.ts';
 import { ownerReadsRestrictedOn } from '../access/owner.ts';
 import { asciiLower } from '../edge-whitespace.ts';
 
-/** Page writes that only edit a gbrain-managed fence (or strike a row) and keep the page's tier. */
+/** Page writes that only edit a tenxbrain-managed fence (or strike a row) and keep the page's tier. */
 const FENCE_EDIT_OPERATIONS = ['remember', 'takes_add', 'takes_update', 'takes_supersede', 'takes_resolve', 'takes_remove',
   'decide_proposal', 'loops_close', 'relink_facts', 'retire_connector_facts', 'add_timeline_entry', 'add_link', 'remove_link', 'trust_release'];
 /** Page writes whose caller supplies the page content: they stamp the marker and can lower the page (CEO-12). */
@@ -137,7 +137,7 @@ export function trustLoweringRefusalCopy(opts: {
   const detail = opts.storedTier && opts.writerTier ? JSON.stringify({ stored_tier: opts.storedTier, writer_tier: opts.writerTier }) : undefined;
   const fix = (SAFE_TRUST_FIX_SLUG.test(opts.slug) || isOpPageSlug(opts.slug)) && SAFE_TRUST_FIX_SOURCE.test(opts.sourceId)
     ? readFix(TRUST_LOWERING_FIX_WHY, {
-      argv: ['gbrain', 'get', '--source', opts.sourceId, '--json', '--', opts.slug],
+      argv: ['tenxbrain', 'get', '--source', opts.sourceId, '--json', '--', opts.slug],
       mcp: { tool: 'get_page', arguments: { slug: opts.slug, source_id: opts.sourceId } },
     })
     : undefined;
@@ -310,7 +310,7 @@ async function ownerReader(engine: BrainEngine, frontmatter: Record<string, unkn
 }
 
 /**
- * GST-2521: the owner's label door (`gbrain repair visibility`, its `--readers` setter, `gbrain repair private-labels`)
+ * GST-2521: the owner's label door (`tenxbrain repair visibility`, its `--readers` setter, `tenxbrain repair private-labels`)
  * keeps the page's tier, so it raises the page's label guard to operator_curated when it leaves the page private by its
  * labels or naming readers: a later write below that is held from widening them. A door that leaves no such label
  * removes the guard. In the door's own transaction, after its write.

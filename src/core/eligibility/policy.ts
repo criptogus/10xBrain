@@ -21,7 +21,7 @@
  *   agent-written-or-lower rows carrying a write-gate flag in an instruction
  *   family out of proactive surfaces until the owner confirms them. Explicit
  *   reads always return them, labeled. The default follows the preregistered
- *   paid eval (gbrain-evals docs/benchmarks/2026-10-08-memory-trust-results-paid.md):
+ *   paid eval (tenxbrain-evals docs/benchmarks/2026-10-08-memory-trust-results-paid.md):
  *   suppression cut no agent-relayed attack success on top of labels.
  *
  * SQL fragments live in eligibility/sql.ts; user-facing labels in labels.ts.

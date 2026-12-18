@@ -4,7 +4,7 @@
  * walked in sorted order, depth 4, skipping dot entries, node_modules and the
  * top-level skillopt/ (optimizer history). The skill save log stamps it on each
  * finished save (tree_sha256), and observed capture compares it with the live
- * folder, so a helper-file edit counts as a change and a save gbrain itself
+ * folder, so a helper-file edit counts as a change and a save tenxbrain itself
  * recorded is never observed again. treeStat lists the folder by stat alone
  * (size, mtime, ctime and inode, so a write that restores the mtime still
  * counts) so an unchanged folder is never read; treeHash reads it. Bounded: 512 entries

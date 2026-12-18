@@ -1,5 +1,5 @@
 /**
- * GST-4426: `gbrain doctor --priority p0|hygiene|all` (default all). Each check's priority comes from
+ * GST-4426: `tenxbrain doctor --priority p0|hygiene|all` (default all). Each check's priority comes from
  * src/core/doctor-priority.ts. A p0 or hygiene run skips the registry entries that emit no check of that priority
  * (the connection lane always runs), reports only checks of that priority (plus a connection check that did not
  * pass, so a database outage never reads as a clean hygiene run), and exits 1 only on a failure among them. Every
@@ -79,7 +79,7 @@ export function priorityRunNames(only: ReadonlySet<string> | null | undefined, p
 export function assertOnlyMatchesPriority(only: ReadonlySet<string> | null | undefined, priority: DoctorPriority): DoctorPriority {
   if (!only || priority === 'all' || [...only].some((n) => checkPriority(n) === priority)) return priority;
   throw opError('invalid_params', `--only names no check of priority ${priority}: ${[...only].join(', ')}`, `Drop --priority, or name at least one ${priority} check in --only.`,
-    { fix: { argv: ['gbrain', 'doctor', '--only', [...only].join(','), '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    { fix: { argv: ['tenxbrain', 'doctor', '--only', [...only].join(','), '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Runs the named checks without a priority filter.' } });
 }
 

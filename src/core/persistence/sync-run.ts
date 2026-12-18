@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { addSizeState, type PageSizeState, type SyncSizeStates } from '../page-embedding-budget.ts';
 import type { BrainEngine, PageSnapshot } from '../engine.ts';
 import type { SyncOpts, SyncResult } from '../../commands/sync.ts';
-import { loadConfig, type GBrainConfig } from '../config.ts';
+import { loadConfig, type TenxBrainConfig } from '../config.ts';
 import { OperationError, opError } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
 import type { RegistryCode } from '../error-registry.ts';
@@ -194,12 +194,12 @@ export interface ManagedSyncBreaker {
 function breakerResult(cursor: Cursor, pending: Pending, done: WriteRequest, remote: boolean): SyncResult {
   const trip = cursor.breaker!.tripped!, interrupted = trip.interrupted ?? 0, prepared = trip.stalled - interrupted;
   const causes = [prepared ? `${prepared} could not finish preparing${trip.step ? ` at step ${trip.step}` : ''}` : '', interrupted ? `${interrupted} had their statements ended by the database (write_interrupted)` : ''].filter(Boolean).join(', ');
-  const fix: ManagedSyncBreaker['fix'] = { argv: ['gbrain', 'sources', 'writer', 'status', '--source', cursor.sourceId, '--json'], consent: [], actor: remote ? 'host_admin' : 'agent', requires_exclusive: false,
-    docs: 'docs/guides/write-refusals.md#preparation_systemic', verify: { argv: ['gbrain', 'sources', 'status', cursor.sourceId, '--json'] },
+  const fix: ManagedSyncBreaker['fix'] = { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', cursor.sourceId, '--json'], consent: [], actor: remote ? 'host_admin' : 'agent', requires_exclusive: false,
+    docs: 'docs/guides/write-refusals.md#preparation_systemic', verify: { argv: ['tenxbrain', 'sources', 'status', cursor.sourceId, '--json'] },
     why: `${trip.stalled} write(s) of this sync ran out of attempts: ${causes} (${trip.rule === 'consecutive' ? `${trip.streak} in a row with no page committed between them` : 'more than a source should hold'}), `
-      + 'so the run stopped instead of holding every file: the write owner, not the files, is the likely cause. Writer status (read-only) shows the owner process, its gbrain version and the step '
-      + 'each stuck write reached; fix what it names or upgrade gbrain, then rerun the same sync: it re-freezes the stopped entry and re-screens the files this run held.',
-    ...(remote ? { user_message: `A managed sync of source ${cursor.sourceId} stopped because ${trip.stalled} writes ran out of attempts (${causes}). Please run 'gbrain sources writer status --source ${cursor.sourceId} --json' on the brain host, fix what it names, then rerun the sync.` } : {}) };
+      + 'so the run stopped instead of holding every file: the write owner, not the files, is the likely cause. Writer status (read-only) shows the owner process, its tenxbrain version and the step '
+      + 'each stuck write reached; fix what it names or upgrade tenxbrain, then rerun the same sync: it re-freezes the stopped entry and re-screens the files this run held.',
+    ...(remote ? { user_message: `A managed sync of source ${cursor.sourceId} stopped because ${trip.stalled} writes ran out of attempts (${causes}). Please run 'tenxbrain sources writer status --source ${cursor.sourceId} --json' on the brain host, fix what it names, then rerun the sync.` } : {}) };
   return { ...result(cursor, 'blocked_by_failures'), failedFiles: 1, failureCodes: [{ code: PREPARATION_STALLED, count: prepared }, { code: 'write_interrupted', count: interrupted }].filter(code => code.count > 0),
     breaker: { code: 'preparation_systemic', rule: trip.rule, stalled: trip.stalled, consecutive: trip.streak, step: trip.step, request_id: trip.request_id, fix },
     ...(remote ? {} : { managedWrite: writeDiagnostic(cursor, pending, done) }) };
@@ -217,7 +217,7 @@ const header = ({ entries, companyPlan: _plan, ...value }: Cursor): CursorHeader
 function syncRunRefusal(code: RegistryCode, message: string, retry: Parameters<typeof checkpointRetryCommand>[0], cause: string): OperationError {
   return opError(code, message, `${cause} Pages committed earlier in this run stay committed. Check the source with the command in fix, then run: ${checkpointRetryCommand(retry)}`,
     { fix: readFix(`Shows source ${retry.sourceId}'s owner and every pending, failed or recovering request, read-only.`,
-      { argv: ['gbrain', 'sources', 'writer', 'status', '--source', retry.sourceId, '--json'] }) });
+      { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', retry.sourceId, '--json'] }) });
 }
 class MissingSyncManifest extends OperationError {
   constructor(readonly cursor: CursorHeader) { super('storage_error', 'The durable sync manifest is unavailable.'); }
@@ -413,7 +413,7 @@ async function freezeEntryOnce(engine: BrainEngine, cursor: Cursor, key: string,
       const blob = company?.entries.get(entry.path);
       if (company?.receiptId !== cursor.companyReceiptId || !blob || blob.disposition !== 'included') throw syncRunRefusal('plan_stale', 'The durable cursor does not match its approved content manifest.',
         retry,
-        `Source ${cursor.sourceId}'s approved company-brain content manifest no longer includes ${entry.path} for this run (its approval changed, or the file is no longer an included path), so nothing was imported for it. If the approval changed, inspect and approve the repository again first (gbrain sources inspect --help).`);
+        `Source ${cursor.sourceId}'s approved company-brain content manifest no longer includes ${entry.path} for this run (its approval changed, or the file is no longer an included path), so nothing was imported for it. If the approval changed, inspect and approve the repository again first (tenxbrain sources inspect --help).`);
       content = (await readCommittedBlob(cursor.companyPlan.revision!, blob, cursor.companyPlan.limits)).toString('utf8');
       assertActive();
     } else content = imageBytes ? frozenImageIntent(imageBytes).content : entry.action === 'import' && !oversize && !bodyRef ? pinnedContent(cursor, entry) : null;
@@ -589,7 +589,7 @@ export const PREPARATION_STALLED = 'preparation_stalled';
 const preparationStalled = (row: Pick<WriteRequest, 'state' | 'error_code'>) => row.state === 'failed' && outOfAttemptsHold(row.error_code);
 /** The run's page requests, as `persistence_requests_sync_run_open` indexes them. */
 const SYNC_PAGE_KINDS_SQL = "intent->>'kind' IN ('managed_sync_import','managed_sync_delete')";
-/** The `gbrain sync` arguments a hold or receipt prints to resume this cursor with its own options. */
+/** The `tenxbrain sync` arguments a hold or receipt prints to resume this cursor with its own options. */
 const resumeArgsOf = (cursor: Cursor, run: { syncOptions: SyncCursorOptions; repoPath?: string }) => cursor.resumeArgs ??
   managedSyncResumeArgs({ sourceId: cursor.sourceId, processingOptions: cursor.processingOptions, syncOptions: cursor.syncOptions ?? run.syncOptions, repoPath: run.repoPath });
 
@@ -713,7 +713,7 @@ export const STOPS_PER_ENTRY = 3;
 
 /**
  * #6712: the entry of a request that did not commit and whose fault is not the page's (a transport fault proven by its
- * receipt, a systemic stop an earlier invocation recorded, or a legacy knock-on an older gbrain cancelled) is re-frozen in
+ * receipt, a systemic stop an earlier invocation recorded, or a legacy knock-on an older tenxbrain cancelled) is re-frozen in
  * place under a fresh request (#8729: in a pass, the retry's own `passRequestId`, never the failed one): the cursor does not advance past it and the failed receipt is recorded as converted
  * (`convertedFromFailed`), so it never blocks the checkpoint. Bounded by `STOPS_PER_ENTRY` re-freezes in a row at the
  * entry (`Pending.stops`); null past the bound, so the failure is recorded and the next sync takes the entry again (a pass re-classifies its path; a company run retries its recorded stop).
@@ -916,7 +916,7 @@ const WAIVER_RUN_MAX = 64;
  * screen admits it (the per-entry path then skips its screen: it would prepare the same frozen entry again); otherwise the
  * cursor past the waived prefix (or as another run moved it), with the entry that ended the prefix saved as pending.
  */
-async function waiveRun(engine: BrainEngine, cursor: Cursor, head: Pending, key: string, config: GBrainConfig, assertActive: () => void,
+async function waiveRun(engine: BrainEngine, cursor: Cursor, head: Pending, key: string, config: TenxBrainConfig, assertActive: () => void,
   frozenRun: Parameters<typeof freezeEntry>[4], drainStartedAt: number, limit: number, onProgress: SyncOpts['onProgress']): Promise<Cursor | 'admit' | null> {
   // The run's screens share one memo of root-level path facts (screening-paths.ts); waiveNoopRun re-validates each entry.
   // GBRA-75 wave 9: and one bounded-read session (bounded-reads.ts), so the run's screens share one transaction.
@@ -963,7 +963,7 @@ async function prescreenRun(engine: BrainEngine, cursor: Cursor, key: string, ru
 }
 
 /** waiveRun's screens: the head, then its followers four at a time while each one screens as a waiver. */
-async function screenWaiverRun(engine: BrainEngine, cursor: Cursor, head: Pending, key: string, config: GBrainConfig, assertActive: () => void,
+async function screenWaiverRun(engine: BrainEngine, cursor: Cursor, head: Pending, key: string, config: TenxBrainConfig, assertActive: () => void,
   frozenRun: Parameters<typeof freezeEntry>[4], limit: number): Promise<WaiverRunEntry[] | null> {
   const first = await screenWaiver(engine, cursor, head, config, frozenRun.signal);
   if (!first) return null;
@@ -986,7 +986,7 @@ async function screenWaiverRun(engine: BrainEngine, cursor: Cursor, head: Pendin
 }
 
 /** #5984 bulk: freezes the followers of an eligible head and records them with it as the cursor's group. */
-async function formGroup(engine: BrainEngine, head: Cursor, pending: Pending, key: string, bulk: BulkPass, config: GBrainConfig, freezeAt: FreezeAt,
+async function formGroup(engine: BrainEngine, head: Cursor, pending: Pending, key: string, bulk: BulkPass, config: TenxBrainConfig, freezeAt: FreezeAt,
   assertActive: () => void): Promise<Cursor> {
   const followers = await freezeFollowers(engine, head, config, groupSize(head, bulk) - 1, freezeAt(head), [...inFlight(head), ...dependencyKeys(pending)]);
   if (!followers.length) return head;
@@ -1076,7 +1076,7 @@ async function admissionRoom(engine: BrainEngine, cursor: Cursor): Promise<numbe
   const used = (key: string) => Number(counters.find(row => row.key === key)?.outstanding ?? 0);
   return Math.min(limits.principalOutstanding - used(principalKey(cursor.authority.writer.principal)), limits.brainOutstanding - used('brain')) - 10;
 }
-async function admitAhead(engine: BrainEngine, cursor: Cursor, key: string, bulk: BulkPass, config: GBrainConfig, freezeAt: FreezeAt,
+async function admitAhead(engine: BrainEngine, cursor: Cursor, key: string, bulk: BulkPass, config: TenxBrainConfig, freezeAt: FreezeAt,
   assertActive: () => void): Promise<Cursor> {
   if (!bulk.settings.enabled || !cursor.group?.length) return cursor;
   const lane = laneRunOf(cursor, bulk);
@@ -1151,7 +1151,7 @@ async function admitWindowGroup(engine: BrainEngine, cursor: Cursor, key: string
  * pending entry, so the single path settles it by its fault class; #6712: the
  * members after it stay admitted at the head of the window.
  */
-async function groupStep(engine: BrainEngine, cursor: Cursor, key: string, bulk: BulkPass, config: GBrainConfig, wait: { waitMs: number; signal?: AbortSignal; whileHeldMs?: number },
+async function groupStep(engine: BrainEngine, cursor: Cursor, key: string, bulk: BulkPass, config: TenxBrainConfig, wait: { waitMs: number; signal?: AbortSignal; whileHeldMs?: number },
   drainStartedAt: number, onProgress: SyncOpts['onProgress'], ahead?: (cursor: Cursor) => Promise<Cursor>): Promise<{ cursor: Cursor } | { result: SyncResult }> {
   const signal = wait.signal;
   const members = cursor.group!;

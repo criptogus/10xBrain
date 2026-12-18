@@ -162,8 +162,8 @@ describe('F-Eval: hermetic write-path mini-eval (real phase, scripted transport)
     engine = new PGLiteEngine();
     await engine.connect({ engine: 'pglite' } as never);
     await engine.initSchema();
-    brainDir = mkdtempSync(join(tmpdir(), 'gbrain-minieval-brain-'));
-    corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-minieval-corpus-'));
+    brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-minieval-brain-'));
+    corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-minieval-corpus-'));
   });
   afterAll(async () => {
     __setChatTransportForTests(null);
@@ -269,8 +269,8 @@ describe('F-Eval: hermetic write-path mini-eval (real phase, scripted transport)
   }, 120_000);
 
   test('kill switch: quote_verify=false leaves fabricated quotes intact and reports quote_verify null; a declining child completes and counts in children_zero_pages (#5590)', async () => {
-    const brainDir2 = mkdtempSync(join(tmpdir(), 'gbrain-minieval-brain2-'));
-    const corpusDir2 = mkdtempSync(join(tmpdir(), 'gbrain-minieval-corpus2-'));
+    const brainDir2 = mkdtempSync(join(tmpdir(), 'tenxbrain-minieval-brain2-'));
+    const corpusDir2 = mkdtempSync(join(tmpdir(), 'tenxbrain-minieval-corpus2-'));
     try {
       const scaffold = 'people/alice-example';
       await importFromContent(engine, scaffold, '---\ntype: person\n---\nAlice Example, a founder.', { noEmbed: true, remote: false, sourceId: 'default' });

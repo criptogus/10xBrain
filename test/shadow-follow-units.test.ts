@@ -31,7 +31,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-follow-units-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-follow-units-')); dirs.push(d); return d; };
 
 const SEED = { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as unknown as SeedRecord;
 const STATE = { version: SHADOW_STATE_VERSION, enabled: true, started_at: 'x', sample_rate: 0.1, queue_bound: 1, plan_hash: 'h', brain: 'b', primary_engine: 'pglite' } as ShadowState;
@@ -294,7 +294,7 @@ describe('follow child', () => {
   test('a displacement also rechecks every copied relation whose column the primary sets to NULL when the displaced row goes (a page\'s files)', () => {
     // test-reads-source-ok[structural]: the SET NULL references are DDL text (src/schema.sql); a new one must join the displaced set, and no runtime call lists them
     const schema = readFileSync(join(import.meta.dir, '..', 'src', 'schema.sql'), 'utf8');
-    const seedDir = join(import.meta.dir, '..', 'rust', 'crates', 'gbrain-store', 'src', 'seed');
+    const seedDir = join(import.meta.dir, '..', 'rust', 'crates', 'tenxbrain-store', 'src', 'seed');
     // test-reads-source-ok[structural]: which relations the Rust seed copies is its table list (rust seed sources); the TS follower has no runtime view of it
     const seed = ['history.rs', 'follow.rs', 'core.rs'].map((f) => readFileSync(join(seedDir, f), 'utf8')).join('\n');
     const copied = (table: string): boolean => seed.includes(`("${table}",`) || seed.includes(`"${table}" =>`);
@@ -312,9 +312,9 @@ describe('follow child', () => {
     expect(checked).toBeGreaterThan(0); // files.page_id at least
   });
 
-  test("the dependents a displacement rechecks are the store's DEPENDENTS (rust/crates/gbrain-store/src/seed/follow.rs)", () => {
+  test("the dependents a displacement rechecks are the store's DEPENDENTS (rust/crates/tenxbrain-store/src/seed/follow.rs)", () => {
     // test-reads-source-ok[structural]: the store's DEPENDENTS is a Rust constant the addon does not export; the TS copy must match it row for row
-    const rust = readFileSync(join(import.meta.dir, '..', 'rust', 'crates', 'gbrain-store', 'src', 'seed', 'follow.rs'), 'utf8');
+    const rust = readFileSync(join(import.meta.dir, '..', 'rust', 'crates', 'tenxbrain-store', 'src', 'seed', 'follow.rs'), 'utf8');
     const block = rust.slice(rust.indexOf('const DEPENDENTS'), rust.indexOf('];', rust.indexOf('const DEPENDENTS')));
     const parents = new Map<string, string[]>();
     let depth = 0;
@@ -1031,7 +1031,7 @@ describe('status --json', () => {
   test('carries every final field, with honest empty values before anything ran', async () => {
     const home = tmp();
     const out: string[] = [];
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
       const dir = shadowDirFor(shadowBrainKey(config)!);
       mkdirSync(dir, { recursive: true });
@@ -1197,10 +1197,10 @@ describe('the follower\'s two write counts', () => {
   test('`inFlight` ignores a batch naming only relations outside the seed plan, so a read sampled across a lock or lease write is not marked behind (outside-voice p14 finding 4, fix-check p13 finding 11)', async () => {
     const planned = new ShadowFollower({ reads: { pauseMs: 0, read: async () => { throw new Error('no reads'); }, close: async () => {} } as never, send: () => true,
       rpc: async () => ({ relations: [{ relation: 'pages' }], carried: [], not_copied: [], gap_columns: [] }) as never });
-    planned.publish(batch(1, [{ kind: 'relation', relation: 'gbrain_cycle_locks', reason: 'raw_sql' }]));
+    planned.publish(batch(1, [{ kind: 'relation', relation: 'tenxbrain_cycle_locks', reason: 'raw_sql' }]));
     expect(planned.inFlight()).toBe(true); // the plan is not read yet: every batch counts
     await planned.settle();
-    planned.publish(batch(2, [{ kind: 'relation', relation: 'gbrain_cycle_locks', reason: 'raw_sql' }, rows('minion_jobs')]));
+    planned.publish(batch(2, [{ kind: 'relation', relation: 'tenxbrain_cycle_locks', reason: 'raw_sql' }, rows('minion_jobs')]));
     expect(planned.inFlight()).toBe(false); // master: true, so a real mismatch read now was booked stale
     await planned.settle();
     planned.publish(batch(3, [rows('minion_jobs')]));

@@ -18,7 +18,7 @@ import { openRustEngine } from '../src/core/rust-engine.ts';
 import { storedSeedIdAt } from '../src/core/rust-engine/store.ts';
 
 let temporary: string;
-beforeAll(() => { temporary = mkdtempSync(join(tmpdir(), 'gbrain-open-verified-probe-')); });
+beforeAll(() => { temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-open-verified-probe-')); });
 afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 
 const coded = (code: string): Error => Object.assign(new Error(`fake addon: ${code}`), { code });

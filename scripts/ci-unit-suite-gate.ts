@@ -19,7 +19,7 @@ export type Scope = { unit: 'skip' | 'run'; why: string };
 const CHANGELOG = /^(changelog\.d\/[^/]+\.md|CHANGELOG\.md)$/;
 const VERSION = /^\d+(?:\.\d+){2,3}$/;
 const OPENCLAW_ROOT = 'openclaw.plugin.json';
-const OPENCLAW_SLIM = 'plugins/gbrain-context-engine/openclaw.plugin.json';
+const OPENCLAW_SLIM = 'plugins/tenxbrain-context-engine/openclaw.plugin.json';
 
 function changedLines(patch: string): string[] {
   return patch.split('\n').filter(line => /^[+-]/.test(line)).map(line => line.slice(1));
@@ -88,7 +88,7 @@ export function unitScope(files: PrFile[], changed: number, policy: Policy): Sco
     const root = bumps.get(OPENCLAW_ROOT);
     const slim = bumps.get(OPENCLAW_SLIM);
     if (!version || !root || !slim || root.from !== slim.from || root.to !== slim.to || version.from !== slim.from || version.to !== slim.to) {
-      return { unit: 'run', why: 'VERSION, openclaw.plugin.json and plugins/gbrain-context-engine/openclaw.plugin.json must bump together' };
+      return { unit: 'run', why: 'VERSION, openclaw.plugin.json and plugins/tenxbrain-context-engine/openclaw.plugin.json must bump together' };
     }
   }
   return { unit: 'skip', why: stamps ? 'release-only: only release stamps and changelog entries change' : 'changelog-only: only changelog entries change' };

@@ -2,11 +2,11 @@
  * GST-2692: three remaining paths on a strict source that dropped a fact or wrote it to the database before Git.
  *
  * 1. Protects: on a source whose pages are canonical in Git (`canonical: git`),
- *    - the Google loops job's commitment fact is never dropped by a passing database error while gbrain admits it (the
+ *    - the Google loops job's commitment fact is never dropped by a passing database error while tenxbrain admits it (the
  *      holding-page access read, held-fact-move.ts holdingPageFor, rethrows such an error since GST-2667): the job ends
  *      retryable with no loop row written for it, and its retry writes the fact on memory/unattributed with the loop
  *      row pointing at it;
- *    - an owner's `gbrain trust release` of a held fact with managed persistence disabled refuses `git_home_required`
+ *    - an owner's `tenxbrain trust release` of a held fact with managed persistence disabled refuses `git_home_required`
  *      (`persistence_disabled`, a fix that previews turning managed persistence back on) with nothing written and the
  *      fact still held, for an entity with a page and one without.
  * 2. Fails when: loops-extract.ts swallows the error in its best-effort catch (master 6b88a1ce: `extracted`, the loop
@@ -41,7 +41,7 @@ const HOLD = 'memory/unattributed';
 const ENTITY = 'people/bob-example';
 const PAGED = 'people/carol-example';
 const EMAIL = 'emails/invoice-thread';
-const ACCESS_READ = 'gbrain_access_state_unreadable() AS unreadable';
+const ACCESS_READ = 'tenxbrain_access_state_unreadable() AS unreadable';
 const usage = { input_tokens: 10, output_tokens: 10, cache_read_tokens: 0, cache_creation_tokens: 0 };
 let chatReply = '{"commitments":[],"decisions_pending":[]}';
 const gitRepo = ({ root }: { root: string }) => { writeFileSync(join(root, '.gitignore'), '\n'); durableGitRepo(root, ['.gitignore']); };
@@ -172,7 +172,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2692: held and 
       seen[arm] = { status: result.status, code: result.code, reason: result.reason, fix: result.fix?.argv, names: result.message?.includes(slug) ?? false, hold: await holdStatus(engine, refs[arm]),
         rows: await factRows(engine, claim), commits: commits(root, claim) };
     }
-    const refused = { status: null, code: 'git_home_required', reason: 'persistence_disabled', fix: ['gbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--dry-run', '--json'],
+    const refused = { status: null, code: 'git_home_required', reason: 'persistence_disabled', fix: ['tenxbrain', 'sources', 'writer', 'activate', '--confirm-quiesced', '--dry-run', '--json'],
       names: true, hold: 'held', rows: [], commits: [] };
     seen.requests = (await releaseRequests(engine)).length;
     expect(seen).toEqual({ pageless: refused, paged: refused, requests: 0 });

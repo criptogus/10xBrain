@@ -31,7 +31,7 @@ import { renderFactsTable } from '../src/core/facts-fence.ts';
 import { recordFactWithdrawal } from '../src/core/facts/withdrawal.ts';
 import { readShadowLevel } from '../src/core/persistence/sync-pass.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-sync-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-sync-'));
 const engines: BrainEngine[] = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -56,7 +56,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) { await engine.executeRaw('DELETE FROM oauth_clients WHERE source_id=$1', [id]); await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]); } await engine.disconnect(); }
   });
@@ -64,7 +64,7 @@ afterAll(async () => {
   rmSync(home,{recursive:true,force:true});
 });
 
-test('managed schema restart preserves source and brain identities without triggering a seed write', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('managed schema restart preserves source and brain identities without triggering a seed write', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const before = await engine.executeRaw('SELECT brain_id FROM persistence_brain WHERE singleton=1');
     const source = await engine.executeRaw("SELECT incarnation FROM sources WHERE id='default'");
@@ -76,7 +76,7 @@ test('managed schema restart preserves source and brain identities without trigg
   }
 }),120_000);
 
-test('imports files without rewriting bytes and checkpoints only committed page receipts', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('imports files without rewriting bytes and checkpoints only committed page receipts', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const bytes = '---\ntitle: Example note\n---\nA stable useful observation about the project.\n';
     const f = await fixture(engine, { 'notes/example.md': bytes });
@@ -92,7 +92,7 @@ test('imports files without rewriting bytes and checkpoints only committed page 
   }
 }),120_000);
 
-test('a pinned import that trails the current page and its working-tree bytes is skipped, not a conflict', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a pinned import that trails the current page and its working-tree bytes is skipped, not a conflict', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const current = '---\ntitle: Example note\n---\nThe current observation, already in the database.\n';
     const pinned = '---\ntitle: Example note\n---\nAn older observation that Git still carries.\n';
@@ -123,7 +123,7 @@ test('a pinned import that trails the current page and its working-tree bytes is
   }
 }),120_000);
 
-test('after a trailing-commit skip, the commit that carries the page bytes imports as a no-op', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('after a trailing-commit skip, the commit that carries the page bytes imports as a no-op', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const current = '---\ntitle: Trailing note\n---\nThe page body the coordinator already published.\n';
     const pinned = '---\ntitle: Trailing note\n---\nThe body an earlier commit still carries.\n';
@@ -153,7 +153,7 @@ async function lastSyncMs(engine: BrainEngine, id: string): Promise<number> {
   return Date.parse(String(row.last_sync_at));
 }
 
-test('managed sync refreshes quiet-source freshness only after a complete up-to-date check', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('managed sync refreshes quiet-source freshness only after a complete up-to-date check', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'notes/example.md': 'A stable observation for heartbeat coverage.\n' });
     await performManagedSync(engine, { sourceId: f.id, noPull: true });
@@ -182,7 +182,7 @@ test('managed sync refreshes quiet-source freshness only after a complete up-to-
   }
 }),120_000);
 
-test('a stale up-to-date run does not stamp a source re-added under a new incarnation', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a stale up-to-date run does not stamp a source re-added under a new incarnation', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, { 'notes/example.md': 'A stable observation for incarnation coverage.\n' });
     await performManagedSync(engine, { sourceId: f.id, noPull: true });
@@ -217,7 +217,7 @@ test('a stale up-to-date run does not stamp a source re-added under a new incarn
   }
 }),120_000);
 
-test('an interrupted first pass resumes at the newer HEAD, never advances early and never re-imports what it imported', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('an interrupted first pass resumes at the newer HEAD, never advances early and never re-imports what it imported', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, {'a.md':'First stable observation about engineering.\n','b.md':'Original second observation about engineering.\n'});
     const abort = new AbortController();
@@ -238,7 +238,7 @@ test('an interrupted first pass resumes at the newer HEAD, never advances early 
   }
 }),120_000);
 
-test('attached working-tree changes require opt-in and delete retains exact physical identity', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('attached working-tree changes require opt-in and delete retains exact physical identity', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f=await fixture(engine,{'notes/a.md':'Committed observation for the source.\n'});
     await performManagedSync(engine,{sourceId:f.id,noPull:true});
@@ -253,7 +253,7 @@ test('attached working-tree changes require opt-in and delete retains exact phys
   }
 }),120_000);
 
-test('managed discovery unions persisted hidden-path waivers with explicit patterns', async () => withEnv({GBRAIN_HOME:home},async()=>{
+test('managed discovery unions persisted hidden-path waivers with explicit patterns', async () => withEnv({TENX_HOME:home},async()=>{
   for(const engine of engines){
     const previous = await engine.getConfig('sync.include_hidden');
     try {
@@ -277,7 +277,7 @@ test('managed discovery unions persisted hidden-path waivers with explicit patte
   }
 }),120_000);
 
-test('subpath exclusions and unsupported code/pull paths refuse before canonical writes', async () => withEnv({GBRAIN_HOME:home},async()=>{
+test('subpath exclusions and unsupported code/pull paths refuse before canonical writes', async () => withEnv({TENX_HOME:home},async()=>{
   for(const engine of engines){
     const f=await fixture(engine,{'wiki/a.md':'Included source observation.\n','wiki/private/b.md':'Excluded source observation.\n','outside.md':'Another source observation.\n'},'wiki');
     const result=await performManagedSync(engine,{sourceId:f.id,noPull:true,exclude:['private/**']}); expect(result.added).toBe(1);
@@ -291,7 +291,7 @@ test('subpath exclusions and unsupported code/pull paths refuse before canonical
   }
 }),120_000);
 
-test('a write between batches cannot be overwritten by an older enumerated Git page', async () => withEnv({GBRAIN_HOME:home},async()=>{
+test('a write between batches cannot be overwritten by an older enumerated Git page', async () => withEnv({TENX_HOME:home},async()=>{
   for(const engine of engines){
     const f=await fixture(engine,{'a.md':'First original observation about the system.\n','b.md':'Second original observation about the system.\n'});
     let changed: Promise<void>|undefined;
@@ -312,7 +312,7 @@ test('a write between batches cannot be overwritten by an older enumerated Git p
   }
 }),120_000);
 
-test('remote sync keeps submit_job authority and rejects option upgrades and current grant revocation', async () => withEnv({GBRAIN_HOME:home},async()=>{
+test('remote sync keeps submit_job authority and rejects option upgrades and current grant revocation', async () => withEnv({TENX_HOME:home},async()=>{
   for(const engine of engines){
     const f=await fixture(engine,{'a.md':'First permitted remote source observation.\n','b.md':'Second permitted remote source observation.\n'});
     const clientId=`sync-client-${randomUUID()}`;
@@ -335,7 +335,7 @@ test('remote sync keeps submit_job authority and rejects option upgrades and cur
 }),120_000);
 
 
-test.each([false, true])('raw bytes changing after preparation conflict without publishing and the same request replays', async newlineOnly => withEnv({GBRAIN_HOME:home},async()=>{
+test.each([false, true])('raw bytes changing after preparation conflict without publishing and the same request replays', async newlineOnly => withEnv({TENX_HOME:home},async()=>{
   for(const engine of engines){
     await disposePersistenceConsumer(engine);
     const original='Original source observation before admission.\n';
@@ -358,7 +358,7 @@ test.each([false, true])('raw bytes changing after preparation conflict without 
 }),120_000);
 
 test('managed terminal receipts survive a missing ledger and corrected retry uses a new ID', async () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       // #6340 holds a pinned-worktree conflict by default; `sync.holds=fail` keeps the blocking receipt this test is about.
       await engine.setConfig('sync.holds', 'fail');
@@ -393,7 +393,7 @@ test('managed terminal receipts survive a missing ledger and corrected retry use
       expect(replay.managedWrite?.write_request).toEqual(blocked.managedWrite!.write_request);
       expect(replay.status).toBe('blocked_by_failures');
       expect(loadSyncFailures().find(row => row.source_id === f.id)?.error).toContain(id);
-      await withEnv({ GBRAIN_SYNC_FAILURES_DIR: path }, async () => {
+      await withEnv({ TENX_SYNC_FAILURES_DIR: path }, async () => {
         const unavailable = await performManagedSync(engine, opts);
         expect(unavailable).toMatchObject({ status: 'blocked_by_failures', managedWrite: { ledger_recorded: false,
           write_request: { request_id: id, state: 'conflict' } } });
@@ -417,7 +417,7 @@ test('managed terminal receipts survive a missing ledger and corrected retry use
 // the stop was recorded read as unwritten and replayed the refusal (the flake of the test above, about 1 run in 7).
 // The mtimes are forced to either side of the stop so the old comparison fails deterministically in both directions.
 test('a pinned-worktree refusal replays on the file bytes, whatever the file mtime says', async () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       await engine.setConfig('sync.holds', 'fail');
       try {
@@ -447,7 +447,7 @@ test('a pinned-worktree refusal replays on the file bytes, whatever the file mti
   }), 120_000);
 
 test('pending durable sync retries keep the same request ID and do not claim committed imports', async () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       await disposePersistenceConsumer(engine);
       const f = await fixture(engine, { 'pending.md': 'An observation waiting for publication.\n' });
@@ -476,7 +476,7 @@ test('pending durable sync retries keep the same request ID and do not claim com
     }
   }), 120_000);
 
-test('continuous foreground arrivals cannot starve a bounded sync batch', async () => withEnv({GBRAIN_HOME:home},async()=>{
+test('continuous foreground arrivals cannot starve a bounded sync batch', async () => withEnv({TENX_HOME:home},async()=>{
   const { registerMutationPreparer, startPersistenceConsumer, foregroundWriteCompletions } = await import('../src/core/persistence/service.ts');
   registerMutationPreparer('test_sync_foreground',async()=>{
     await new Promise(resolve=>setTimeout(resolve,40));
@@ -525,7 +525,7 @@ test('continuous foreground arrivals cannot starve a bounded sync batch', async 
 // Page identity must survive repeated suffixes. Existing sync cases only used
 // extension-free slugs; this exercises actual publication, without a new seam.
 test('managed sync preserves extension-bearing slugs and their distinct extension-free siblings', async () =>
-  withEnv({ GBRAIN_HOME: home }, async () => {
+  withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const content = (title: string, body: string) => `---\ntype: note\ntitle: ${title}\n---\n${body}\n`;
       const ordinary = content('Ordinary', 'The ordinary page remains separate.');
@@ -559,7 +559,7 @@ test('managed sync preserves extension-bearing slugs and their distinct extensio
   }), 120_000);
 
 test('managed sync still rejects conflicting explicit slugs on extension-bearing paths', async () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       const f = await fixture(engine, { 'notes/example.md.md':
         '---\ntype: note\ntitle: Example\nslug: notes/other\n---\nA conflicting identity must not be imported.\n' });
@@ -573,7 +573,7 @@ test('managed sync still rejects conflicting explicit slugs on extension-bearing
   }), 120_000);
 
 test('managed sync leaves reserved skillpack paths to the skill publisher instead of blocking (#5852)', async () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       const page = (title: string) => `---\ntype: concept\ntitle: ${title}\n---\n${title} content.\n`;
       const f = await fixture(engine, {
@@ -625,7 +625,7 @@ const note = (body: string) => `---\ntitle: Example\n---\n${body}\n`;
 
 // #6712 PR 4b: the live pass classifies a soft-deleted page whose file is gone at the pinned commit as `untracked` (settled), so it is never a
 // candidate, waived or admitted; only a live page whose file is gone is deleted.
-test('soft-deleted pages whose files are gone are not pass candidates; only the live page is deleted', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('soft-deleted pages whose files are gone are not pass candidates; only the live page is deleted', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await deletedFixture(engine, { 'a.md': note('First'), 'b.md': note('Second'), 'c.md': note('Third'), 'd.md': note('Fourth') }, ['a', 'b', 'c']);
     const [{ sequence: seen }] = await engine.executeRaw<{ sequence: string }>('SELECT max(sequence)::text AS sequence FROM persistence_requests WHERE source_id=$1', [f.id]);
@@ -645,7 +645,7 @@ test('soft-deleted pages whose files are gone are not pass candidates; only the 
 
 // #6712 PR 4b: a soft-deleted page whose file is gone is no pass candidate (nothing is read or waived), so the revocation
 // lands on a live page's delete: its screen re-reads the page, and the revoked grant refuses before any admission.
-test('revoked sync authority refuses before any delete is admitted', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('revoked sync authority refuses before any delete is admitted', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await deletedFixture(engine, { 'a.md': note('Live until the grant is revoked') }, []);
     const clientId = `sync-client-${randomUUID()}`;
@@ -671,7 +671,7 @@ test('revoked sync authority refuses before any delete is admitted', async () =>
 // pass a soft-deleted page whose file is gone is no candidate (above). What survives is the delete of a live page whose file
 // is gone, and these rows pin its two data guarantees: a database edit landing between the pass's read and its delete is
 // never overwritten, and an unfinished foreground request on the page is never overtaken by the delete.
-test('a database edit of a live page between the pass\'s screen and its delete is held concurrent_write; the page and the edit stay', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('a database edit of a live page between the pass\'s screen and its delete is held concurrent_write; the page and the edit stay', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   for (const engine of engines) {
     const f = await deletedFixture(engine, { 'a.md': note('Live until its file is removed') }, []);
     const edited = 'A concurrent database-only edit that the delete must not overwrite.';
@@ -686,7 +686,7 @@ test('a database edit of a live page between the pass\'s screen and its delete i
   }
 }), 120_000);
 
-test.each(['rename', 'database-only'] as const)('an unfinished %s request for a live page is never overtaken by the pass\'s delete', async kind => withEnv({ GBRAIN_HOME: home }, async () => {
+test.each(['rename', 'database-only'] as const)('an unfinished %s request for a live page is never overtaken by the pass\'s delete', async kind => withEnv({ TENX_HOME: home }, async () => {
   let hold = Promise.withResolvers<void>();
   registerMutationPreparer('test_pass_delete_hold', async () => { await hold.promise; return { observedRevision: null, noop: true, apply: async () => ({ status: 'complete' }) }; });
   try {
@@ -724,7 +724,7 @@ test.each(['rename', 'database-only'] as const)('an unfinished %s request for a 
 }), 120_000);
 
 test('a CRLF-only working copy of a committed edit imports the committed bytes on the pass, with no refusal or receipt', async () =>
-  withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       await engine.setConfig('sync.holds', 'fail');
       try {
@@ -765,7 +765,7 @@ test('the waiver lookup for unfinished page requests is served by the request in
   }
 }, 60_000);
 
-test('a fact withdrawn between sync preparation and canonical file writeback conflicts without publishing', async () => withEnv({GBRAIN_HOME:home},async()=>{
+test('a fact withdrawn between sync preparation and canonical file writeback conflicts without publishing', async () => withEnv({TENX_HOME:home},async()=>{
   for(const engine of engines){
     const f=await fixture(engine,{'a.md':'An original observation before the withdrawal race.\n'});
     await performManagedSync(engine,{sourceId:f.id,noPull:true,noEmbed:true,noExtract:true});

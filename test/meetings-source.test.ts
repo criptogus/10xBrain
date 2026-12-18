@@ -39,8 +39,8 @@ function fireflies(fake: Fake) {
   return async (_url: string, init: RequestInit) => {
     const { query, variables } = JSON.parse(String(init.body)) as { query: string; variables: Record<string, unknown> };
     if (fake.rateLimited) return json({ errors: [{ message: 'Too many requests', extensions: { code: 'too_many_requests', metadata: { retryAfter: 600 } } }] });
-    if (query.includes('GbrainUser')) { fake.calls.push('user'); return json({ data: { user: { user_id: fake.userId, email: fake.email, name: 'Owner Example' } } }); }
-    if (query.includes('GbrainTranscripts')) {
+    if (query.includes('tenxbrainUser')) { fake.calls.push('user'); return json({ data: { user: { user_id: fake.userId, email: fake.email, name: 'Owner Example' } } }); }
+    if (query.includes('tenxbrainTranscripts')) {
       fake.calls.push('list');
       const from = Date.parse(String(variables.fromDate)); const to = Date.parse(String(variables.toDate));
       const hits = fake.meetings.filter(m => m.date >= from && m.date < to).sort((a, b) => b.date - a.date);
@@ -60,13 +60,13 @@ function fireflies(fake: Fake) {
   };
 }
 
-const provider = (fake: Fake, now = () => NOW) => firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'gbrain-test', now,
+const provider = (fake: Fake, now = () => NOW) => firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'tenxbrain-test', now,
   fetchImpl: fireflies(fake), sleep: async () => {} });
 
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-meetings-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-meetings-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
 }, 120_000);
@@ -170,7 +170,7 @@ describe('repo-less brain (record: database)', () => {
   });
 
   test('sources add --kind meetings on a repo-less brain records to the database and keeps no directory', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await addSource(engine, { id: 'meet-added', meetings: { provider: 'fireflies', record: 'auto', transcript: 'none', private: false } });
     });
     const [row] = await engine.executeRaw<{ local_path: string | null; config: Record<string, unknown> }>('SELECT local_path, config FROM sources WHERE id=$1', ['meet-added']);
@@ -191,7 +191,7 @@ describe('Git-recorded brain (record: git, unmanaged)', () => {
     git(repo, 'config', 'user.name', 'Test Example');
     git(repo, 'commit', '-q', '--allow-empty', '-m', 'init');
     const dir = join(repo, 'meetings-source');
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await addSource(engine, { id: 'meet-git', meetings: { provider: 'fireflies', record: 'auto', transcript: 'none', private: false, dir } });
     });
     const [src] = await engine.executeRaw<{ config: Record<string, unknown> }>('SELECT config FROM sources WHERE id=$1', ['meet-git']);
@@ -270,19 +270,19 @@ describe('review fixes (#7970 /ship)', () => {
   test('a listing that never ends stops at the page cap', async () => {
     const fake: Fake = { userId: 'u-cap', email: OWNER, calls: [], meetings: Array.from({ length: 60 }, (_, i) => ({ id: `mtg-cap${i}`, title: `Cap ${i}`, date: NOW - DAY - i * 60_000 })) };
     const inner = fireflies(fake);
-    const stuck = firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'gbrain-test', now: () => NOW, sleep: async () => {},
+    const stuck = firefliesProvider({ token: 'synthetic-fixture-key', userAgent: 'tenxbrain-test', now: () => NOW, sleep: async () => {},
       fetchImpl: async (url: string, init: RequestInit) => {
         const body = JSON.parse(String(init.body)) as { query: string; variables: Record<string, unknown> };
-        if (body.query.includes('GbrainTranscripts')) body.variables.skip = 0;
+        if (body.query.includes('tenxbrainTranscripts')) body.variables.skip = 0;
         return inner(url, { ...init, body: JSON.stringify(body) });
       } });
     const { id, cfg } = await meetingsSource();
     await expect(runMeetingsSync(engine, id, cfg, options, { provider: stuck, now: () => NOW })).rejects.toThrow(/listing_unbounded/);
   });
 
-  test('gbrain sync reaches a repo-less meetings source instead of asking for a local_path', async () => {
+  test('tenxbrain sync reaches a repo-less meetings source instead of asking for a local_path', async () => {
     const { id } = await meetingsSource();
-    await withEnv({ GBRAIN_HOME: join(home, 'cli-home'), GBRAIN_CONNECTOR_FIREFLIES_TOKEN: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(home, 'cli-home'), TENX_CONNECTOR_FIREFLIES_TOKEN: undefined }, async () => {
       await expect(performSync(engine, { sourceId: id, noPull: true, noEmbed: true, noExtract: true } as never)).rejects.toMatchObject({ code: 'connector_auth_required' });
     });
   });

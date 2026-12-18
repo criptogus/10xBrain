@@ -1,5 +1,5 @@
 /**
- * CLI handler for gbrain repair backfill-attended (GST-5469 / GST-5452 Item 1).
+ * CLI handler for tenxbrain repair backfill-attended (GST-5469 / GST-5452 Item 1).
  * Dry-run by default; mutates links only with --apply, in short keyset-cursor batches.
  */
 import type { BrainEngine } from '../core/engine.ts';
@@ -42,7 +42,7 @@ export function renderBackfillAttendedResult(result: BackfillAttendedResult): st
     const sourcePart = result.source_ids.length === 1 ? ` --source ${result.source_ids[0]}` : '';
     const applyPart = result.mode === 'apply' ? ' --apply' : '';
     const limitPart = result.limit !== null ? ` --limit ${result.limit}` : '';
-    lines.push(`  next window: gbrain repair backfill-attended${sourcePart} --batch-size ${result.batch_size}${limitPart} --after ${result.next_after}${applyPart}`);
+    lines.push(`  next window: tenxbrain repair backfill-attended${sourcePart} --batch-size ${result.batch_size}${limitPart} --after ${result.next_after}${applyPart}`);
   }
   return lines.join('\n');
 }

@@ -107,7 +107,7 @@ describe('OpenClaw assemble() path stays loadable under Node (#6906)', () => {
   test('the guard detects a Bun file-asset import', () => {
     expect(bunOnlyChain([join(root, 'src/core/schema-pack/load-active.ts')])).toEqual([
       'src/core/schema-pack/load-active.ts',
-      'src/core/schema-pack/bundled-assets.ts -> ./base/gbrain-base.yaml',
+      'src/core/schema-pack/bundled-assets.ts -> ./base/tenxbrain-base.yaml',
     ]);
   });
 

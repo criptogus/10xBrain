@@ -24,7 +24,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall, type ToolResult } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -167,7 +167,7 @@ for (const kind of testBackends()) {
   describe('memory_recall and memory_write (' + kind + ', repo-less)', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const tokens: Record<string, string> = {};
     const verify = async (bearer: string) => await provider().verifyAccessToken(bearer) as unknown as AuthInfo;
     type Who = { token: string; actor?: string; audience?: string };
@@ -632,7 +632,7 @@ for (const kind of testBackends()) {
       expect({ isError: replay.isError, fact_ids: replay.structured?.fact_ids }).toEqual({ isError: false, fact_ids: replayed.structured!.fact_ids });
       expect(await active(aliceId!)).toBe(false);
       expect(await active(bobId!)).toBe(true);
-      const [ledger] = await engine.executeRaw<{ subject: string }>('SELECT subject FROM fact_withdrawals WHERE source_id = $1 AND fact_hash = gbrain_fact_fingerprint($2)', [SRC, claim]);
+      const [ledger] = await engine.executeRaw<{ subject: string }>('SELECT subject FROM fact_withdrawals WHERE source_id = $1 AND fact_hash = tenxbrain_fact_fingerprint($2)', [SRC, claim]);
       expect(ledger!.subject).toBe('memory/members/alice-example');
       expect((await recall(alice, 'standup Thursdays')).all).not.toContain('canaryforget');
       expect((await recall(bob, 'standup Thursdays')).text).toContain(claim);
@@ -714,7 +714,7 @@ for (const kind of testBackends()) {
           expect(called.result!.structuredContent.error).toMatchObject({ code: 'actor_not_attested', reason: 'audience_not_supported' });
           expect(JSON.stringify(called)).not.toContain('canary');
           for (const method of ['tools/list', 'resources/list', 'resources/read']) {
-            const out = await post(tokens.legacy!, headers, { method, params: method === 'resources/read' ? { uri: 'gbrain://capabilities' } : {} });
+            const out = await post(tokens.legacy!, headers, { method, params: method === 'resources/read' ? { uri: 'tenxbrain://capabilities' } : {} });
             expect(out.result).toBeUndefined();
             expect(out.error!.data).toMatchObject({ code: 'actor_not_attested', reason: 'audience_not_supported' });
           }

@@ -141,11 +141,11 @@ const TERMINAL = "('completed', 'failed', 'dead', 'cancelled')";
 
 const WRITE_TERMINAL = "('failed', 'conflict', 'cancelled')";
 
-const JOB_EVENT = 'gbrain.job.finished';
+const JOB_EVENT = 'tenxbrain.job.finished';
 
-const WRITE_EVENT = 'gbrain.write.settled';
+const WRITE_EVENT = 'tenxbrain.write.settled';
 
-const CRON_EVENT = 'gbrain.cron.finished';
+const CRON_EVENT = 'tenxbrain.cron.finished';
 
 const CREATED_US = '(floor(extract(epoch FROM w.created_at) * 1000000))::bigint::text';
 

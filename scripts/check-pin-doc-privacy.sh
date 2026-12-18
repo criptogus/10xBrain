@@ -11,24 +11,24 @@
 #      placeholders (<tmp>, $HOME, ~/) — never as a real username path.
 #      Bare `~/.grok`-style spellings are fine (that IS the placeholder).
 #   2. No key material: long high-entropy tokens with known prefixes
-#      (sk-…, xai-…, gbrain_<64+hex-ish>, ANTHROPIC/OPENAI/XAI key shapes).
+#      (sk-…, xai-…, tenxbrain_<64+hex-ish>, ANTHROPIC/OPENAI/XAI key shapes).
 #      npm `sha512-…` integrity pins are EXPECTED content — excluded.
 #   3. No obvious account ids: emails outside example.com/invalid domains.
 #
 # SKIP-GRACEFUL: no pin docs yet → SKIP (exit 0). Test override:
-# GBRAIN_PIN_PRIVACY_GUARD_ROOT points file resolution at a fixture tree.
+# TENX_PIN_PRIVACY_GUARD_ROOT points file resolution at a fixture tree.
 # BSD/GNU portable.
 
 set -uo pipefail
 
-ROOT="${GBRAIN_PIN_PRIVACY_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+ROOT="${TENX_PIN_PRIVACY_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 shopt -s nullglob
 PIN_DOCS=("$ROOT"/docs/mcp/*-CLI-PIN.md)
 shopt -u nullglob
 
 if [ "${#PIN_DOCS[@]}" -eq 0 ]; then
   echo "check-pin-doc-privacy: SKIP (no docs/mcp/*-CLI-PIN.md yet)"
-  echo "GBRAIN_CHECK_SKIPPED: no docs/mcp/*-CLI-PIN.md"
+  echo "TENX_CHECK_SKIPPED: no docs/mcp/*-CLI-PIN.md"
   exit 0
 fi
 
@@ -47,7 +47,7 @@ for doc in "${PIN_DOCS[@]}"; do
 
   # 2. Key material. sha512- npm integrity pins are expected; exclude lines
   #    carrying them before scanning for long secret-shaped runs.
-  hits=$(grep -v 'sha512-' "$doc" | grep -nE '(sk-[A-Za-z0-9_-]{20,}|xai-[A-Za-z0-9_-]{20,}|gbrain_[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16})' || true)
+  hits=$(grep -v 'sha512-' "$doc" | grep -nE '(sk-[A-Za-z0-9_-]{20,}|xai-[A-Za-z0-9_-]{20,}|tenxbrain_[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16})' || true)
   if [ -n "$hits" ]; then
     fail=1
     echo "FAIL: $rel carries key-shaped material — redact before committing:" >&2

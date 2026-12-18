@@ -14,7 +14,7 @@
  *
  * Hermetic: no DB, no network, no real audit dir. We override `auditPath`
  * to a tmpdir-scoped JSONL so tests can read it back without touching
- * `~/.gbrain`. `withEnv` covers the GBRAIN_AUDIT_DIR escape hatch.
+ * `~/.tenxbrain`. `withEnv` covers the TENX_AUDIT_DIR escape hatch.
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -35,7 +35,7 @@ let stderrCapture: string;
 let origStderrWrite: typeof process.stderr.write;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-budget-test-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-budget-test-'));
   auditPath = join(tmp, 'budget.jsonl');
   _resetBudgetTrackerWarningsForTest();
   stderrCapture = '';
@@ -149,7 +149,7 @@ describe('BudgetTracker.reserve', () => {
 
   test('v0.41.20.0: slash-prefix anthropic/claude-* under --max-cost does NOT no_pricing throw (THE FIX)', () => {
     // Pre-v0.41.20.0: lookupPricing only split modelId on ':'. CLI users
-    // running `gbrain brainstorm --judge-model anthropic/claude-sonnet-4-6
+    // running `tenxbrain brainstorm --judge-model anthropic/claude-sonnet-4-6
     // --max-cost 5` hit TX2 no_pricing because the slash-form id silently
     // missed ANTHROPIC_PRICING (closes #1540).
     const t = new BudgetTracker({ maxCostUsd: 10.0, label: 'test', auditPath });
@@ -231,7 +231,7 @@ describe('BudgetTracker.reserve', () => {
   });
 
   test('claude-cli:<alias> chat model under a cap prices at the canonical model rate (no no_pricing throw)', () => {
-    // `gbrain enrich --thin` with chat_model = claude-cli:haiku TX2 hard-failed
+    // `tenxbrain enrich --thin` with chat_model = claude-cli:haiku TX2 hard-failed
     // at reserve() with reason no_pricing at EVERY --max-usd tried: the
     // gateway reserves with the pre-alias-resolution model string, and
     // `haiku` is a recipe alias, not a pricing key. lookupPricing resolves

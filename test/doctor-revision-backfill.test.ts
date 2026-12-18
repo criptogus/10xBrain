@@ -3,7 +3,7 @@
  * the page revision backfill.
  *
  * Protects: doctor reports ok once `pages.knowledge_revision` is NOT NULL;
- * warns with the pending count and `gbrain apply-migrations --force-schema`
+ * warns with the pending count and `tenxbrain apply-migrations --force-schema`
  * while pages still wait for their revision; names failed rows by page id,
  * source:slug, attempt and error, and points at the torn-page preview when
  * only rows with spent attempts remain. The backfill completes on a managed
@@ -52,9 +52,9 @@ async function check(engine: BrainEngine): Promise<Check> {
 }
 
 async function unmanagedBrain(databaseUrl: string | undefined, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-revision-backfill-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-revision-backfill-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         for (const slug of SLUGS) await engine.putPage(slug, { type: 'note', title: slug, compiled_truth: `Body of ${slug}.` }, { sourceId: 'default' });
@@ -82,9 +82,9 @@ for (const backend of testBackends()) {
         const result = await check(engine);
         expect(result.status).toBe('warn');
         expect(result.message).toContain('3 page(s) still have no revision');
-        expect(result.message).toContain('gbrain apply-migrations --force-schema');
-        expect(result.fix).toMatchObject({ argv: ['gbrain', 'apply-migrations', '--force-schema'], actor: 'agent',
-          verify: { argv: ['gbrain', 'doctor', '--only', 'revision_backfill', '--json'] } });
+        expect(result.message).toContain('tenxbrain apply-migrations --force-schema');
+        expect(result.fix).toMatchObject({ argv: ['tenxbrain', 'apply-migrations', '--force-schema'], actor: 'agent',
+          verify: { argv: ['tenxbrain', 'doctor', '--only', 'revision_backfill', '--json'] } });
         expect(result.details).toMatchObject({ column: 'nullable', pending: 3, resumable: 3, failed: [] });
 
         expect((await resumePageRevisionBackfill(engine, { log: () => {} })).status).toBe('complete');
@@ -105,15 +105,15 @@ for (const backend of testBackends()) {
         expect(both.message).toContain(`page id ${ids['notes/rev-a']} (default:notes/rev-a, attempt 1 of 3: ${error})`);
         expect(both.message).toContain(`page id ${ids['notes/rev-b']} (default:notes/rev-b, attempt 3 of 3: ${error})`);
         expect(both.message).toContain('1 of them used all 3 attempts');
-        expect(both.fix).toMatchObject({ argv: ['gbrain', 'apply-migrations', '--force-schema'] });
+        expect(both.fix).toMatchObject({ argv: ['tenxbrain', 'apply-migrations', '--force-schema'] });
         expect(both.details).toMatchObject({ pending: 2, resumable: 1 });
 
         await engine.executeRaw("UPDATE pages SET knowledge_revision = gen_random_uuid() WHERE slug = 'notes/rev-a'");
         const spent = await check(engine);
         expect(spent.status).toBe('warn');
         expect(spent.message).not.toContain('apply-migrations');
-        expect(spent.message).toContain('gbrain repair orphan-children');
-        expect(spent.fix).toMatchObject({ argv: ['gbrain', 'repair', 'orphan-children'] });
+        expect(spent.message).toContain('tenxbrain repair orphan-children');
+        expect(spent.fix).toMatchObject({ argv: ['tenxbrain', 'repair', 'orphan-children'] });
         expect(spent.details).toMatchObject({ pending: 1, resumable: 0, failed: [expect.objectContaining({ slug: 'notes/rev-b', attempts: 3 })] });
       });
     }, 120_000);

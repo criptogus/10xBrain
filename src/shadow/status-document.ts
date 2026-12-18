@@ -1,5 +1,5 @@
 /**
- * The shadow status document: the one object `gbrain engine shadow status --json` prints and the engine swap reads
+ * The shadow status document: the one object `tenxbrain engine shadow status --json` prints and the engine swap reads
  * (src/core/engine-swap/readiness.ts `ShadowStatus` names the fields the swap uses; every other field is ignored).
  * One builder, so the swap never reads a second format.
  */

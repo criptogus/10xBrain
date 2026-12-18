@@ -1,6 +1,6 @@
 /**
- * GST-4066: a single-file gbrain binary embeds the shared conventions its skills link to as ../conventions/<file>,
- * so a host running it has no conventions folder on disk and those links do not open. `gbrain skillpack conventions
+ * GST-4066: a single-file tenxbrain binary embeds the shared conventions its skills link to as ../conventions/<file>,
+ * so a host running it has no conventions folder on disk and those links do not open. `tenxbrain skillpack conventions
  * <dir>` writes the embedded files into <dir>/conventions, never overwriting a file you changed.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -15,15 +15,15 @@ import { readdirSync } from 'node:fs';
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 function emptyHome(): string {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-conventions-4066-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-conventions-4066-'));
   roots.push(home);
   return home;
 }
 const SKILLS = join(import.meta.dir, '..', 'skills');
-const cli = (home: string, args: string[]) => runCli(['skillpack', 'conventions', ...args], { env: { HOME: home, GBRAIN_HOME: home }, cwd: home });
+const cli = (home: string, args: string[]) => runCli(['skillpack', 'conventions', ...args], { env: { HOME: home, TENX_HOME: home }, cwd: home });
 const EXPECTED = [...new Set(bundledSkills('owner').flatMap(s => s.assets).filter(a => a.startsWith('conventions/')))].sort();
 
-describe('gbrain skillpack conventions', () => {
+describe('tenxbrain skillpack conventions', () => {
   test('writes every convention the bundled skills link to into <dir>/conventions, byte-identical, with no brain', async () => {
     const home = emptyHome();
     const out = join(home, 'host-skills');
@@ -32,7 +32,7 @@ describe('gbrain skillpack conventions', () => {
     expect(EXPECTED.length).toBeGreaterThan(0);
     expect(JSON.parse(r.stdout)).toMatchObject({ schema_version: 1, conventions_dir: join(out, 'conventions'), written: EXPECTED, unchanged: [], kept: [] });
     for (const f of EXPECTED) expect(readFileSync(join(out, f), 'utf8')).toBe(readFileSync(join(SKILLS, f), 'utf8'));
-    expect(existsSync(join(home, '.gbrain'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain'))).toBe(false);
   });
 
   test('a second run changes nothing, and a convention you edited is kept and named', async () => {
@@ -54,7 +54,7 @@ describe('gbrain skillpack conventions', () => {
     const home = emptyHome();
     const bare = await cli(home, []);
     expect(bare.exitCode).not.toBe(0);
-    expect(bare.stderr).toContain('gbrain skillpack conventions <dir>');
+    expect(bare.stderr).toContain('tenxbrain skillpack conventions <dir>');
     const extra = await cli(home, [join(home, 'a'), join(home, 'b')]);
     expect(extra.exitCode).not.toBe(0);
     expect(existsSync(join(home, 'a'))).toBe(false);
@@ -65,10 +65,10 @@ describe('gbrain skillpack conventions', () => {
     mkdirSync(dir, { recursive: true });
     const target = join(dir, 'quality.md');
     writeFileSync(target, 'written by someone else meanwhile\n');
-    expect(writeIfAbsent(target, 'gbrain copy\n')).toBe(false);
+    expect(writeIfAbsent(target, 'tenxbrain copy\n')).toBe(false);
     expect(readFileSync(target, 'utf8')).toBe('written by someone else meanwhile\n');
-    expect(writeIfAbsent(join(dir, 'fresh.md'), 'gbrain copy\n')).toBe(true);
-    expect(readFileSync(join(dir, 'fresh.md'), 'utf8')).toBe('gbrain copy\n');
+    expect(writeIfAbsent(join(dir, 'fresh.md'), 'tenxbrain copy\n')).toBe(true);
+    expect(readFileSync(join(dir, 'fresh.md'), 'utf8')).toBe('tenxbrain copy\n');
     expect(readdirSync(dir).sort()).toEqual(['fresh.md', 'quality.md']);
   });
 });

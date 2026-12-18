@@ -23,12 +23,12 @@ const SLUG = 'notes/timeline-correction-example';
 const BODY = 'Synthetic note body for the timeline correction path.';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-timeline-correction-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-timeline-correction-'));
 
 async function dispatchToolCall(...args: Parameters<typeof dispatchToolCallImpl>) {
   return withEnv({
-    GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined,
-    ANTHROPIC_API_KEY: undefined, OPENROUTER_API_KEY: undefined, VOYAGE_API_KEY: undefined, GBRAIN_EMBEDDING_MODEL: undefined,
+    TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined,
+    ANTHROPIC_API_KEY: undefined, OPENROUTER_API_KEY: undefined, VOYAGE_API_KEY: undefined, TENX_EMBEDDING_MODEL: undefined,
   }, async () => {
     try { return await dispatchToolCallImpl(...args); }
     finally { await disposePersistenceConsumer(args[0]); }
@@ -43,8 +43,8 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
   await engine.putPage(SLUG, { type: 'note', title: 'Timeline correction fixture', compiled_truth: BODY, timeline: '' }, { sourceId: SOURCE });
 });
 

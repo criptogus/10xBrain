@@ -1,6 +1,6 @@
 /**
  * #4116 regression: bun-global installs hoist @electric-sql/pglite OUT of
- * gbrain's own node_modules on upgrade, and the old eager static
+ * tenxbrain's own node_modules on upgrade, and the old eager static
  * `../../node_modules/...` file imports then rejected at MODULE LOAD, killing
  * every command with "Cannot find module ... pglite.wasm".
  *
@@ -43,7 +43,7 @@ afterAll(() => {
 
 /** Build TMP/pkg/src/core with real COPIES of the two source files. */
 function makeFakePackage(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-hoisted-4116-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-hoisted-4116-'));
   cleanups.push(root);
   const core = join(root, 'pkg', 'src', 'core');
   mkdirSync(core, { recursive: true });

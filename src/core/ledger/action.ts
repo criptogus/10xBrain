@@ -3,7 +3,7 @@
  * actions/YYYY/MM/<id>. Its frontmatter is a fixed shape, validated strictly: an unknown key, a bad
  * status or an impossible transition is refused, never stored. Money is per action and never
  * annualized. minutes_saved counts as an estimate until the owner confirms that exact number
- * (gbrain ledger confirm --minutes sets minutes_confirmed); confirming the amounts alone never
+ * (tenxbrain ledger confirm --minutes sets minutes_confirmed); confirming the amounts alone never
  * confirms the minutes. claim_basis and minutes_confirmed are server-owned (store.ts computes
  * them), so no writer sets "evidenced", "user_confirmed" or minutes_confirmed itself.
  */
@@ -78,7 +78,7 @@ const isoTime = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.pars
 
 /**
  * Validate a stored or proposed agent_action frontmatter. A write refuses every key outside the shape. A read
- * (`{ read: true }`) ignores keys it does not know, so an action a newer gbrain wrote still counts here.
+ * (`{ read: true }`) ignores keys it does not know, so an action a newer tenxbrain wrote still counts here.
  */
 export function validateActionFrontmatter(fm: Record<string, unknown>, opts: { read?: boolean } = {}): ActionValidation {
   const fail = (field: string, message: string): ActionValidation => ({ ok: false, field, message });
@@ -97,7 +97,7 @@ export function validateActionFrontmatter(fm: Record<string, unknown>, opts: { r
   if (!isoTime(a.at)) return fail('action.at', 'action.at must be an ISO timestamp');
   if (!text(a.summary, MAX_SUMMARY)) return fail('action.summary', `action.summary is required, at most ${MAX_SUMMARY} characters`);
   for (const k of ['counterparty', 'harness'] as const) if (a[k] !== undefined && !text(a[k])) return fail(`action.${k}`, `action.${k} must be text of at most ${MAX_TEXT} characters`);
-  if (!text(a.actor)) return fail('action.actor', 'action.actor is required (gbrain stamps it)');
+  if (!text(a.actor)) return fail('action.actor', 'action.actor is required (tenxbrain stamps it)');
   const m = fm.money as Record<string, unknown> | undefined;
   if (m) {
     if (typeof m.currency !== 'string' || !/^[A-Z]{3}$/.test(m.currency)) return fail('money.currency', 'money.currency must be a three-letter code like USD');
@@ -108,7 +108,7 @@ export function validateActionFrontmatter(fm: Record<string, unknown>, opts: { r
     if (m.estimated !== undefined && typeof m.estimated !== 'boolean') return fail('money.estimated', 'money.estimated must be true or false');
   }
   if (fm.minutes_saved !== undefined && !(typeof fm.minutes_saved === 'number' && Number.isFinite(fm.minutes_saved) && fm.minutes_saved >= 0 && fm.minutes_saved <= 100_000)) return fail('minutes_saved', 'minutes_saved must be a number of minutes');
-  if (fm.minutes_confirmed !== undefined && typeof fm.minutes_confirmed !== 'boolean') return fail('minutes_confirmed', 'minutes_confirmed must be true or false (gbrain ledger confirm --minutes sets it)');
+  if (fm.minutes_confirmed !== undefined && typeof fm.minutes_confirmed !== 'boolean') return fail('minutes_confirmed', 'minutes_confirmed must be true or false (tenxbrain ledger confirm --minutes sets it)');
   if (fm.minutes_confirmed === true && fm.minutes_saved === undefined) return fail('minutes_confirmed', 'minutes_confirmed goes with minutes_saved');
   const evidence = fm.evidence ?? [];
   if (!Array.isArray(evidence) || evidence.length > MAX_EVIDENCE) return fail('evidence', `evidence must be a list of at most ${MAX_EVIDENCE} refs`);
@@ -128,9 +128,9 @@ export function validateActionFrontmatter(fm: Record<string, unknown>, opts: { r
     if (!amount(h.amount) || typeof h.currency !== 'string' || !/^[A-Z]{3}$/.test(h.currency) || !isoTime(h.expires_at) || (h.dispatched_at !== undefined && !isoTime(h.dispatched_at))) return fail('hold', 'hold is {amount, currency, expires_at, dispatched_at?}');
   }
   if (fm.request_id !== undefined && !text(fm.request_id, 128)) return fail('request_id', 'request_id must be text of at most 128 characters');
-  if (fm.request_hash !== undefined && !(typeof fm.request_hash === 'string' && /^[0-9a-f]{64}$/.test(fm.request_hash))) return fail('request_hash', 'request_hash is a sha256 hex digest (gbrain stamps it)');
+  if (fm.request_hash !== undefined && !(typeof fm.request_hash === 'string' && /^[0-9a-f]{64}$/.test(fm.request_hash))) return fail('request_hash', 'request_hash is a sha256 hex digest (tenxbrain stamps it)');
   const lr = fm.last_request as Record<string, unknown> | undefined;
-  if (lr && (!text(lr.id, 128) || typeof lr.hash !== 'string' || !/^[0-9a-f]{64}$/.test(lr.hash))) return fail('last_request', 'last_request is {id, hash} (gbrain stamps it)');
+  if (lr && (!text(lr.id, 128) || typeof lr.hash !== 'string' || !/^[0-9a-f]{64}$/.test(lr.hash))) return fail('last_request', 'last_request is {id, hash} (tenxbrain stamps it)');
   return { ok: true, record: fm as unknown as ActionRecord };
 }
 

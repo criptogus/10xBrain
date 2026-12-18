@@ -11,7 +11,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/cosmo-hollybrook",
-      "content": "---\ntitle: Cosmo Hollybrook\ntype: person\naliases: [cosmo]\n---\n\n# Cosmo Hollybrook\n\nCosmo Hollybrook is the founder of Skylarkift.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Cosmo Hollybrook chairs the Skylarkift board | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Cosmo Hollybrook\ntype: person\naliases: [cosmo]\n---\n\n# Cosmo Hollybrook\n\nCosmo Hollybrook is the founder of Skylarkift.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Cosmo Hollybrook chairs the Skylarkift board | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s2",

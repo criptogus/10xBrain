@@ -5,7 +5,7 @@
  * and the never-run report on doctorReportRemote; (2) fails when a forced
  * retry still reads as wedged or a skipped host migration stays silent;
  * (3) test/doctor-minions-check.test.ts covers only the local doctor;
- * (4) no production seam (real PGLite engine, isolated GBRAIN_HOME).
+ * (4) no production seam (real PGLite engine, isolated TENX_HOME).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -21,15 +21,15 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await engine.disconnect(); });
 
 function homeWithLedger(entries: Array<Record<string, unknown>>): string {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-remote-ledger-'));
-  mkdirSync(join(home, '.gbrain', 'migrations'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
-  writeFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), entries.map(e => JSON.stringify(e)).join('\n') + '\n');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-remote-ledger-'));
+  mkdirSync(join(home, '.tenxbrain', 'migrations'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+  writeFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), entries.map(e => JSON.stringify(e)).join('\n') + '\n');
   return home;
 }
 
 async function ledgerRow(entries: Array<Record<string, unknown>>) {
-  return withEnv({ GBRAIN_HOME: homeWithLedger(entries), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () =>
+  return withEnv({ TENX_HOME: homeWithLedger(entries), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () =>
     (await doctorReportRemote(engine, { remote: true })).checks.find(c => c.name === 'minions_migration'));
 }
 
@@ -37,7 +37,7 @@ describe('remote doctor migration ledger row', () => {
   test('after --force-retry the version is pending, not wedged', async () => {
     const row = await ledgerRow(['partial', 'partial', 'partial', 'retry'].map(status => ({ version: '0.53.0', status })));
     expect(row?.status).toBe('warn');
-    expect(row?.message).toBe('1 host migration(s) not run yet on brain host: 0.53.0. Run on the host: gbrain apply-migrations --yes');
+    expect(row?.message).toBe('1 host migration(s) not run yet on brain host: 0.53.0. Run on the host: tenxbrain apply-migrations --yes');
   }, 60_000);
 
   test('a host migration a newer one skipped past is reported as never run', async () => {

@@ -3,7 +3,7 @@
  * behind the page (`page_facts_reconcile`, src/core/facts/reconcile-watermark.ts).
  *
  * Protects: on an unmanaged brain, a fence imported by a standalone
- * `gbrain sync` reaches the facts index on the next dream cycle even though
+ * `tenxbrain sync` reaches the facts index on the next dream cycle even though
  * the cycle's own sync is a no-op; removing a page's whole fence expires its
  * fence rows (`cli:` rows and withdrawals untouched); an edit to an already
  * indexed fence is reconciled; a second run with nothing changed reconciles
@@ -36,19 +36,19 @@ import { withEnv } from './helpers/with-env.ts';
 
 const fence = (rows: string): string => `## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 const row = (n: number, claim: string): string => `| ${n} | ${claim} | fact | 1.0 | world | high | 2024-01-01 |  | notes |  |`;
 const body = (rows: string): string => `# Page\n\nProse.\n\n${fence(rows)}`;
 
 async function brain(databaseUrl: string | undefined, run: (b: { engine: BrainEngine; home: string }) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-facts-drain-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-drain-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -125,7 +125,7 @@ for (const backend of testBackends()) {
   test(`${backend}: removing the whole fence holds its rows; the empty fence expires them; cli: facts and withdrawals survive`, () => brain(databaseUrl, async ({ engine }) => {
     await put(engine, 'people/alice-example', body(`${row(1, 'Claim one')}\n${row(2, 'Claim two')}`));
     await drainRun(engine);
-    await engine.insertFacts( // gbrain-allow-direct-insert: test fixture for a conversation-origin row
+    await engine.insertFacts( // tenxbrain-allow-direct-insert: test fixture for a conversation-origin row
       [{ fact: 'Said in a meeting', kind: 'fact', source: 'cli:session-1', row_num: 100, source_markdown_slug: 'people/alice-example' }],
       { source_id: 'default' },
     );
@@ -147,7 +147,7 @@ for (const backend of testBackends()) {
 
   test(`${backend}: malformed pages at the head of the drain do not starve later pages`, () => brain(databaseUrl, async ({ engine }) => {
     for (const n of [1, 2, 3]) {
-      await put(engine, `people/broken-${n}`, `# Broken\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim |\n|---|---|\n| x | not a row |\n<!--- gbrain:facts:end -->\n`);
+      await put(engine, `people/broken-${n}`, `# Broken\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim |\n|---|---|\n| x | not a row |\n<!--- tenxbrain:facts:end -->\n`);
     }
     await put(engine, 'people/tail', body(row(1, 'Tail claim')));
     const first = await drainRun(engine, { drain: { pageLimit: 2 } });
@@ -198,7 +198,7 @@ for (const backend of testBackends()) {
     const check = { status: 'ok' as 'ok' | 'warn' | 'fail', message: 'all extractors healthy', details: {} as Record<string, unknown> };
     applyFactsReconcileBacklog(check, backlog);
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('to reconcile every page now run: gbrain dream --phase extract_facts');
+    expect(check.message).toContain('to reconcile every page now run: tenxbrain dream --phase extract_facts');
     await runExtractFacts(engine, {});
     expect(await readFactsReconcileBacklog(engine)).toEqual({ pending: 0, invalid: [] });
   }), 60_000);

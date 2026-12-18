@@ -28,7 +28,7 @@ import { installFaultHook } from '../src/core/persistence/fault-points.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-replay-w411-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-w411-db-'));
 const logger = { info() {}, warn() {}, error() {} };
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -53,11 +53,11 @@ test('a replay refused because the page file drifted is classified file_database
 }, 240_000);
 
 async function driftCase(engine: BrainEngine): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-replay-w411-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-replay-w411-'));
   const root = join(dir, 'brain'); mkdirSync(root);
   const sourceId = `w411-${randomUUID().slice(0, 8)}`;
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       await engine.setConfig('sync.write_through', 'true');
       await claimWorktree(engine, sourceId, root);
@@ -86,7 +86,7 @@ async function driftCase(engine: BrainEngine): Promise<void> {
       expect(again.residuals).toEqual({ file_database_drift: 1 });
       const [entry] = again.listing ?? [];
       expect(entry?.class).toBe('file_database_drift');
-      expect(entry?.detail).toContain(`gbrain sources reconcile ${sourceId} people/bob-example --preview`);
+      expect(entry?.detail).toContain(`tenxbrain sources reconcile ${sourceId} people/bob-example --preview`);
 
       // Once the page is written again (a reconcile commits a new revision), the write is a replay candidate again.
       await engine.executeRaw(`ALTER TABLE pages DISABLE TRIGGER USER`);

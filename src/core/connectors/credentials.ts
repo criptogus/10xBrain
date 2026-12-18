@@ -2,7 +2,7 @@
  * credentials.ts — outbound connector credential store.
  *
  * Session cookies / bearer tokens are password-equivalent, so they live
- * file-plane at `~/.gbrain/connectors/<provider>.json` @0600 (dir 0700),
+ * file-plane at `~/.tenxbrain/connectors/<provider>.json` @0600 (dir 0700),
  * matching `saveConfig`'s posture — off the DB, off the wire, off `sources.config`
  * by construction. No op ever returns the raw value; `connectors status` shows
  * only provenance + expiry.
@@ -11,7 +11,7 @@
  * escape hatch wins) and returns `{cred, source}` so status never lies about
  * where a credential came from:
  *
- *   GBRAIN_CONNECTOR_<PROVIDER>_COOKIE / _TOKEN  (env)  >  <provider>.json  (file)
+ *   TENX_CONNECTOR_<PROVIDER>_COOKIE / _TOKEN  (env)  >  <provider>.json  (file)
  */
 
 import {
@@ -24,7 +24,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import type {
   ConnectorCredential,
   CredentialProviderName,
@@ -33,9 +33,9 @@ import type {
   HelperTokenProviderName,
 } from './types.ts';
 
-/** `~/.gbrain/connectors` (GBRAIN_HOME honored via `gbrainPath`). */
+/** `~/.tenxbrain/connectors` (TENX_HOME honored via `tenxbrainPath`). */
 export function connectorsDir(): string {
-  return gbrainPath('connectors');
+  return tenxbrainPath('connectors');
 }
 
 export function credentialPath(provider: CredentialProviderName): string {
@@ -90,8 +90,8 @@ export function deleteCredential(provider: CredentialProviderName): boolean {
   }
 }
 
-const ENV_COOKIE = (p: CredentialProviderName) => `GBRAIN_CONNECTOR_${p.toUpperCase()}_COOKIE`;
-const ENV_TOKEN = (p: CredentialProviderName) => `GBRAIN_CONNECTOR_${p.toUpperCase()}_TOKEN`;
+const ENV_COOKIE = (p: CredentialProviderName) => `TENX_CONNECTOR_${p.toUpperCase()}_COOKIE`;
+const ENV_TOKEN = (p: CredentialProviderName) => `TENX_CONNECTOR_${p.toUpperCase()}_TOKEN`;
 
 /**
  * Resolve a credential with provenance: env cookie/token ABOVE the file.
@@ -121,7 +121,7 @@ export interface ResolvedApiToken { token: string; source: 'token_env' | 'env' |
 
 /**
  * An API-token provider's key for a source. A source that names `tokenEnv` reads only that variable (unset fails
- * instead of falling back to another key); otherwise env `GBRAIN_CONNECTOR_<P>_TOKEN` wins over the 0600 file.
+ * instead of falling back to another key); otherwise env `TENX_CONNECTOR_<P>_TOKEN` wins over the 0600 file.
  * `name` says where it came from (a variable name or the file path), never the value.
  */
 export function resolveApiToken(provider: TokenProviderName | HelperTokenProviderName, tokenEnv?: string): ResolvedApiToken | null {

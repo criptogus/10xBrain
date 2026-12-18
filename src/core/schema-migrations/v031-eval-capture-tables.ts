@@ -10,10 +10,10 @@ export const v031: Migration = {
   //     traffic via src/core/operations.ts. query column is CHECK-capped
   //     at 50KB; PII is scrubbed before insert by src/core/eval-capture-scrub.ts.
   //     remote distinguishes MCP callers (untrusted) from local CLI; job_id +
-  //     subagent_id let gbrain-evals partition replay by run.
+  //     subagent_id let tenxbrain-evals partition replay by run.
   //   eval_capture_failures: insert-side audit trail. When logEvalCandidate
   //     fails (DB down, RLS reject, CHECK violation, scrubber exception),
-  //     the capture path records the reason here so `gbrain doctor` can
+  //     the capture path records the reason here so `tenxbrain doctor` can
   //     surface silent drops cross-process. In-process counters don't work
   //     because doctor runs in a separate process from the MCP server.
   //

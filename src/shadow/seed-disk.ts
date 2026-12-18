@@ -1,5 +1,5 @@
 /**
- * The disk estimate of the shadow seed (`gbrain engine shadow seed`): how many bytes the new store needs, how many the
+ * The disk estimate of the shadow seed (`tenxbrain engine shadow seed`): how many bytes the new store needs, how many the
  * destination volume has free, and the refusal text when it is not enough. Everything here is pure or takes its
  * file-system call as a dependency, so the CLI wires it and tests drive it without a real disk.
  *
@@ -9,7 +9,7 @@
  * of its own: they are never read as enough space. `--skip-disk-check` skips the admission check and an unknown estimate,
  * never the 1 GiB floor that is rechecked between pieces (`checkRuntimeFloor`).
  *
- * Redaction: nothing here carries a raw absolute path or raw driver text. A path shows as `$GBRAIN_HOME/...` or as an
+ * Redaction: nothing here carries a raw absolute path or raw driver text. A path shows as `$TENX_HOME/...` or as an
  * opaque store id (`displayPath`); a failure detail is an errno code or a SQLSTATE and nothing else.
  */
 import { createHash } from 'node:crypto';
@@ -45,7 +45,7 @@ export const EMBEDDING_STORE_FACTOR = 2;
  * Bytes the Rust store occupies on disk per copied row of a relation, text and indexes included, embeddings not (those are
  * `embeddingBytesPerChunk`).
  *
- * Measured 2026-11-28 with the addon at rust/target/addon/gbrain_engine.linux-x64-glibc.node (linux-x64-glibc), on a
+ * Measured 2026-11-28 with the addon at rust/target/addon/tenxbrain_engine.linux-x64-glibc.node (linux-x64-glibc), on a
  * synthetic PGLite brain of 1500 pages seeded through `runSeed` (batch 500): page bodies log-normal and skewed (mean 2.7 KB
  * of text, a tail to 60 KB), about 2.3 chunks of 1500 characters per page, 2 tags, 3 links, 1 timeline entry per page, 1 fact per
  * 2 pages. Method: after each relation the store was copied with `snapshotTo` and the ALLOCATED bytes (`st_blocks x 512`; the file
@@ -365,21 +365,21 @@ export function checkRuntimeFloor(free: FreeBytesResult): DiskCheck {
 // ---- Display ----
 
 /**
- * A path as the operator may see it: `$GBRAIN_HOME/...` when it is under the home, otherwise an opaque store id (a short
+ * A path as the operator may see it: `$TENX_HOME/...` when it is under the home, otherwise an opaque store id (a short
  * sha256 of the resolved path), never the raw absolute path.
  */
-export function displayPath(path: string, gbrainHome: string): string {
+export function displayPath(path: string, tenxbrainHome: string): string {
   const abs = resolve(path);
-  const rel = relative(resolve(gbrainHome), abs);
-  if (rel === '') return '$GBRAIN_HOME';
-  if (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)) return `$GBRAIN_HOME/${rel.split(sep).join('/')}`;
+  const rel = relative(resolve(tenxbrainHome), abs);
+  if (rel === '') return '$TENX_HOME';
+  if (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)) return `$TENX_HOME/${rel.split(sep).join('/')}`;
   return `store-${createHash('sha256').update(abs).digest('hex').slice(0, 12)}`;
 }
 
 export interface DiskDisplayContext {
   /** The store path the check was about (raw; shown only through `displayPath`). */
   path: string;
-  gbrainHome: string;
+  tenxbrainHome: string;
   estimate?: SeedEstimate;
 }
 
@@ -402,7 +402,7 @@ export function drillNoteLine(recordsFileBytes: number): string {
 /** The lines of a refusal, fix first: free or add the shortfall; then the informed override; then the facts. Empty for ok. */
 export function diskRefusalLines(check: DiskCheck, ctx: DiskDisplayContext): string[] {
   if (check.status === 'ok') return [];
-  const shown = displayPath(ctx.path, ctx.gbrainHome);
+  const shown = displayPath(ctx.path, ctx.tenxbrainHome);
   const skip = check.phase === 'runtime'
     ? 'No flag skips this 1 GiB floor between pieces; the seed stopped at its last checkpoint and resumes with the same command.'
     : `To go ahead without the check, rerun with ${SKIP_DISK_CHECK_FLAG} (an informed override; the 1 GiB floor between pieces still applies).`;
@@ -436,7 +436,7 @@ export function diskFailureObject(check: DiskCheck, ctx: DiskDisplayContext): Re
   const e = ctx.estimate;
   const common = {
     phase: check.phase,
-    path: displayPath(ctx.path, ctx.gbrainHome),
+    path: displayPath(ctx.path, ctx.tenxbrainHome),
     estimate_bytes: e ? e.bytes : null,
     estimate_source: e ? e.source : null,
     embedding_dimensions: e ? e.embedding_dimensions : null,

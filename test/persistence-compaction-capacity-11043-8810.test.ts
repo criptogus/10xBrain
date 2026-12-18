@@ -54,7 +54,7 @@ for (const kind of testBackends()) {
     let scratch: string;
 
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-11043-8810-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-11043-8810-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
 
@@ -65,7 +65,7 @@ for (const kind of testBackends()) {
 
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => fn(engine));
+      await withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => fn(engine));
     }, 120_000);
 
     check('#11043 listCompactableReceipts orders by (completed_at, sequence) and skips unfinished effects', async engine => {

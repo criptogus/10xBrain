@@ -392,7 +392,7 @@ describe('engine parity: a hidden page at an aliased slug fails closed', () => {
   // A parity case counts a typed refusal as a pass, and the Rust member refuses these options, so this reads the store.
   test('the Rust store answers nothing for a hidden page at an aliased slug, never the alias target', async () => {
     const arm = arms().find((a) => a.backend === 'rust');
-    if (!arm) return; // GBRAIN_TEST_RUST_ARM is off: nothing to read
+    if (!arm) return; // TENX_TEST_RUST_ARM is off: nothing to read
     await resetArm(arm);
     const engine = arm.engine;
     await aliasOf(engine, 'notes/never-written', 'notes/target-missing');

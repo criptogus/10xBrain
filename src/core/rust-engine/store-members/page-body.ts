@@ -64,7 +64,7 @@ function bodyError(refusal: BodyRefusal): Error {
       return opError('revision_changed', `Page ${refusal.slug} moved to body generation ${refusal.current} while this write was prepared at ${refusal.expected}.`,
         'Another write published first. Read the page again and repeat this write against its current revision.',
         { legacy_error: 'invalid_params', detail: JSON.stringify({ expected_generation: refusal.expected, current_generation: refusal.current }),
-          fix: readFix('Returns the current revision and size.', { argv: ['gbrain', 'get', '--source', refusal.source_id, '--', refusal.slug],
+          fix: readFix('Returns the current revision and size.', { argv: ['tenxbrain', 'get', '--source', refusal.source_id, '--', refusal.slug],
             mcp: { tool: 'get_page', arguments: { slug: refusal.slug, source_id: refusal.source_id, body: 'none' } } }) });
     case 'chunks_stale':
       return opError('revision_changed', `Page ${refusal.slug ?? refusal.page_id} moved to body generation ${refusal.current_generation ?? 'none'} while chunks for generation ${refusal.staged_generation} were staged.`,
@@ -172,7 +172,7 @@ export const createSegmentedPageShell: StoreMember<[slug: string, meta: Segmente
 
 export const flipBodyGeneration = async function flipBodyGeneration(this: RustEngine, brain: StoreBrain, input: BodyFlipInput): Promise<BodyFlipResult> {
   if (input.newGeneration !== input.expectedGeneration + 1) throw new TypeError('newGeneration must be expectedGeneration + 1');
-  const sent = { ...input, keepRevision: this._txScope?.settings.get('gbrain.materializing_revision') || null, closeOccurrences: [...input.closeOccurrences], retireChunkOccurrences: [...input.retireChunkOccurrences], meta: metaInput(input.meta) };
+  const sent = { ...input, keepRevision: this._txScope?.settings.get('tenxbrain.materializing_revision') || null, closeOccurrences: [...input.closeOccurrences], retireChunkOccurrences: [...input.retireChunkOccurrences], meta: metaInput(input.meta) };
   return bodyCall('flipBodyGeneration', () => brain.flipBodyGeneration(sent));
 };
 

@@ -31,9 +31,9 @@ export interface EpochInputs {
 
 /** The build that opened the epoch. Recorded once and never an epoch input: an update that changes no input keeps it. */
 export interface EpochBuild {
-  /** The 40-hex commit a release build stamps (`--define GBRAIN_BUILD_COMMIT`); null for an unstamped run. */
-  gbrain_commit: string | null;
-  gbrain_version: string;
+  /** The 40-hex commit a release build stamps (`--define TENX_BUILD_COMMIT`); null for an unstamped run. */
+  tenxbrain_commit: string | null;
+  tenxbrain_version: string;
   addon_target: string | null;
 }
 
@@ -47,12 +47,12 @@ export interface EpochManifest {
 }
 
 /** Set by `bun build --define` in the release and `bun run build` compiles (the same stamp as skills/resolver/build.ts). */
-declare const GBRAIN_BUILD_COMMIT: string | undefined;
+declare const TENX_BUILD_COMMIT: string | undefined;
 
 /** This process's build: the stamped commit (a malformed stamp is none), the package version and the addon target. */
 export function currentBuild(): EpochBuild {
-  const stamp = typeof GBRAIN_BUILD_COMMIT === 'string' && /^[0-9a-f]{40}$/.test(GBRAIN_BUILD_COMMIT) ? GBRAIN_BUILD_COMMIT : null;
-  return { gbrain_commit: stamp, gbrain_version: VERSION, addon_target: detectAddonTarget() };
+  const stamp = typeof TENX_BUILD_COMMIT === 'string' && /^[0-9a-f]{40}$/.test(TENX_BUILD_COMMIT) ? TENX_BUILD_COMMIT : null;
+  return { tenxbrain_commit: stamp, tenxbrain_version: VERSION, addon_target: detectAddonTarget() };
 }
 
 export const epochPath = (dir: string): string => join(dir, 'evidence', 'epoch.json');
@@ -83,7 +83,7 @@ export function readEpochStateRaw(dir: string): EpochRead {
     const i = m?.inputs;
     if (!(m?.version === 1 && typeof m.epoch_id === 'string' && Number.isFinite(Date.parse(m.started_at)) && i && typeof i.seed_id === 'string')) return { kind: 'unreadable' };
     const b = m.build;
-    const ok = b && typeof b === 'object' && (b.gbrain_commit === null || typeof b.gbrain_commit === 'string') && typeof b.gbrain_version === 'string' && (b.addon_target === null || typeof b.addon_target === 'string');
+    const ok = b && typeof b === 'object' && (b.tenxbrain_commit === null || typeof b.tenxbrain_commit === 'string') && typeof b.tenxbrain_version === 'string' && (b.addon_target === null || typeof b.addon_target === 'string');
     return { kind: 'epoch', epoch: ok ? m : { ...m, build: undefined } };
   } catch { return { kind: 'unreadable' }; } // silent-read-ok: not silent; the caller that needs the manifest reads it as a failure, never as no epoch
 }

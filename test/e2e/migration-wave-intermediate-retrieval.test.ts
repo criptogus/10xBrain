@@ -16,12 +16,12 @@ for (const kind of ['pglite', 'postgres'] as const) {
   test.skipIf(kind === 'postgres' && !process.env.DATABASE_URL)(`${kind}: partial failed migration, reopened readers and resumed completion never mix vector generations`, async () => {
     const fixture = await migrationWaveFixture(kind);
     const engine = fixture.engine;
-    const home = mkdtempSync(join(tmpdir(), 'migration-wave-retrieval-home-')); mkdirSync(join(home, '.gbrain'));
+    const home = mkdtempSync(join(tmpdir(), 'migration-wave-retrieval-home-')); mkdirSync(join(home, '.tenxbrain'));
     try {
       await runSchemaTransition(engine, 8);
       await engine.setConfig('embedding_model', oldModel); await engine.setConfig('embedding_dimensions', '8');
       configureGateway({ embedding_model: oldModel, embedding_dimensions: 8, env: { OPENAI_API_KEY: 'synthetic-only' } });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: oldModel, embedding_dimensions: 8, openai_api_key: 'synthetic-only' }));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: kind, embedding_model: oldModel, embedding_dimensions: 8, openai_api_key: 'synthetic-only' }));
       for (const slug of ['synthetic-good-page', 'synthetic-failed-page']) {
         await engine.putPage(slug, { type: 'note', title: slug, compiled_truth: `${slug} canonical retained text` });
         await installFixtureChunks(engine, slug, [{ chunk_index: 0, chunk_source: 'compiled_truth', chunk_text: `${slug} canonical retained text`, model: oldModel, embedding: vector }]);
@@ -44,7 +44,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
         });
         return { values, warnings: [], embeddings, usage: { tokens: values.length * 8 } };
       });
-      const flow = () => withEnv({ GBRAIN_HOME: home, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, async () => {
+      const flow = () => withEnv({ TENX_HOME: home, TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, async () => {
         const opts = { to: model, dim: 8, reranker: 'off', maxCostUsd: 1, quiet: true };
         return executeMigrationFlow(engine, await planMigrationFlow(engine, opts), opts);
       });

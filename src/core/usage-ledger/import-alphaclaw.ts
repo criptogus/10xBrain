@@ -185,7 +185,7 @@ export function importAlphaClawUsageDb(
   }
 
   const nowMs = opts.nowMs ?? Date.now();
-  const tempDir = mkdtempSync(join(tmpdir(), 'gbrain-alphaclaw-snap-'));
+  const tempDir = mkdtempSync(join(tmpdir(), 'tenxbrain-alphaclaw-snap-'));
   let snapHandle: ConsistentSourceHandle | null = null;
   let snapDb: Database | null = null;
   try {

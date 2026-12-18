@@ -18,10 +18,10 @@ export interface AdmittingCursor { authority: { writer: { principal: Principal }
 export function localResumeRequired(sourceId: string): OperationError {
   return opError('sync_in_progress', `Source ${sourceId} has an unfinished sync run that another writer started.`,
     `A remote caller resumes only its own sync runs, so nothing was synced. The brain host's CLI finishes the run with the command in fix.`,
-    { reason: 'local_resume_required', fix: { argv: ['gbrain', 'sync', '--no-pull', '--source', sourceId], consent: [], actor: 'user', requires_exclusive: false,
+    { reason: 'local_resume_required', fix: { argv: ['tenxbrain', 'sync', '--no-pull', '--source', sourceId], consent: [], actor: 'user', requires_exclusive: false,
       why: `Finishes the unfinished sync run of source ${sourceId} under the brain host's CLI writer.`,
       user_message: `Source ${sourceId} has an unfinished sync that another writer started. Please run the command shown in a terminal on the brain host.`,
-      verify: { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'] } } });
+      verify: { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'] } } });
 }
 /** The principal that admitted (or will admit) a frozen member: the authority frozen in its own intent. */
 export const admittedBy = (member: AdmittedMember, cursor: AdmittingCursor): Principal => member.intent.syncAuthority?.writer.principal ?? cursor.authority.writer.principal;

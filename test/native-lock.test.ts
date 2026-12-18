@@ -10,7 +10,7 @@ const locks: NativeLockHandle[] = [];
 const children: ReturnType<typeof spawnHolder>[] = [];
 const fixture = resolve(import.meta.dir, 'fixtures/native-lock-process.ts');
 function temporary(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-native-lock-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-native-lock-'));
   roots.push(root);
   return root;
 }

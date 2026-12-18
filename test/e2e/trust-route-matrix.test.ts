@@ -18,7 +18,7 @@
  * local TTY cell (the typed token) is covered in-process by
  * test/trust-owner-actions.test.ts and test/forget-purge-cli.test.ts.
  *
- * Postgres only (a real `gbrain serve --http` and thin-client CLI
+ * Postgres only (a real `tenxbrain serve --http` and thin-client CLI
  * processes). Run: DATABASE_URL=... bun run test:e2e
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -51,7 +51,7 @@ describeWhen('memory-trust route matrix (DX-19) over serve-http, a thin client a
   const spawn = async (args: string[], home: string): Promise<RunResult> => {
     const proc = Bun.spawn({
       cmd: ['bun', '--no-env-file', 'run', CLI, ...args],
-      env: keylessBrainEnv(process.env, home, { GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: hostUrl, GBRAIN_NON_INTERACTIVE: '1' }),
+      env: keylessBrainEnv(process.env, home, { TENX_REMOTE_CLIENT_SECRET: undefined, TENX_DATABASE_URL: undefined, DATABASE_URL: hostUrl, TENX_NON_INTERACTIVE: '1' }),
       stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
     });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
@@ -79,11 +79,11 @@ describeWhen('memory-trust route matrix (DX-19) over serve-http, a thin client a
     });
     return [...(await res.text()).matchAll(/"name"\s*:\s*"([a-z_]+)"/g)].map(m => m[1]);
   }
-  const tokenFrom = (r: RunResult) => /^\s+(gbrain_\S+)\s*$/m.exec(r.stdout)?.[1] ?? '';
+  const tokenFrom = (r: RunResult) => /^\s+(tenxbrain_\S+)\s*$/m.exec(r.stdout)?.[1] ?? '';
 
   beforeAll(async () => {
-    hostHome = mkdtempSync(join(tmpdir(), 'gbrain-trust-matrix-host-'));
-    clientHome = mkdtempSync(join(tmpdir(), 'gbrain-trust-matrix-client-'));
+    hostHome = mkdtempSync(join(tmpdir(), 'tenxbrain-trust-matrix-host-'));
+    clientHome = mkdtempSync(join(tmpdir(), 'tenxbrain-trust-matrix-client-'));
     database = await isolatedPersistencePostgres(DATABASE_URL!);
     hostUrl = database.databaseUrl;
     const init = await host(['init', '--non-interactive', '--no-embedding', '--url', hostUrl]);
@@ -100,7 +100,7 @@ describeWhen('memory-trust route matrix (DX-19) over serve-http, a thin client a
 
     server = await startServeHttp({
       cwd: process.cwd(),
-      env: keylessBrainEnv(process.env, hostHome, { GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: hostUrl }),
+      env: keylessBrainEnv(process.env, hostHome, { TENX_REMOTE_CLIENT_SECRET: undefined, TENX_DATABASE_URL: undefined, DATABASE_URL: hostUrl }),
       timeoutMs: 20_000,
     });
 
@@ -135,7 +135,7 @@ describeWhen('memory-trust route matrix (DX-19) over serve-http, a thin client a
   test('serve-http agent token: confirm is insufficient_scope with a fix for the user, purge is trusted_local_only, owner actions are not tools', async () => {
     const confirm = await mcp(agentToken, 'confirm_memory', { ref: `f${factId}` });
     expect(confirm).toContain('insufficient_scope');
-    expect(confirm).toContain('gbrain trust confirm');
+    expect(confirm).toContain('tenxbrain trust confirm');
     expect(await mcp(agentToken, 'purge_fact', { id: factId, dry_run: true })).toContain('trusted_local_only');
     const listed = await tools(agentToken);
     expect(listed).toContain('confirm_memory');
@@ -154,7 +154,7 @@ describeWhen('memory-trust route matrix (DX-19) over serve-http, a thin client a
     }
     const purge = await spawn(['forget', String(factId), '--purge', '--yes', '--request-id', crypto.randomUUID()], clientHome);
     expect(purge.exitCode, cliDiagnostic('thin client forget --purge', purge)).not.toBe(0);
-    expect(purge.stderr).toContain(`gbrain forget ${factId} --purge`);
+    expect(purge.stderr).toContain(`tenxbrain forget ${factId} --purge`);
     expect(await tierOf(factId)).toBe('agent_written');
     expect(await holdStatus(holdId)).toBe('held');
     expect(await sql('SELECT 1 FROM facts WHERE id = $1', [factId])).toHaveLength(1);

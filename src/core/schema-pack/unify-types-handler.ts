@@ -1,11 +1,11 @@
 // v0.42 Type Unification (T10) — unify-types PROTECTED Minion handler.
 //
 // Lifecycle (non-interactive per Codex F14; the CLI orchestrator
-// `gbrain onboard` owns the prompt):
+// `tenxbrain onboard` owns the prompt):
 //   1. Preflight: load target pack; refuse if no mapping_rules; pack-load
 //      validation already rejected cyclic aliases + invalid subtype_field.
 //   2. Stats snapshot (pre-state for celebration summary).
-//   3. Acquire `gbrain-unify` db-lock (mirrors gbrain-sync pattern).
+//   3. Acquire `tenxbrain-unify` db-lock (mirrors tenxbrain-sync pattern).
 //   4. Apply in dependency order:
 //        a. Explicit retype rules
 //        b. Catch-all retype (D12: from_type='*unknown*' expanded per-type)
@@ -42,7 +42,7 @@ import { readFix } from '../ops/op-fix.ts';
 import { managedPersistenceEnabled } from '../persistence/ownership.ts';
 
 export interface UnifyTypesInput {
-  /** The pack name to upgrade TO (e.g. 'gbrain-base-v2'). */
+  /** The pack name to upgrade TO (e.g. 'tenxbrain-base-v2'). */
   target_pack: string;
   /** Apply mutations. Default false (dry-run). */
   apply?: boolean;
@@ -92,7 +92,7 @@ async function applyOnManagedBrain(ctx: OperationContext, input: UnifyTypesInput
     throw opError('writer_coordinator_required',
       `unify-types apply is not supported on a managed brain while pages need changing (${counts.filter(([n]) => n > 0).map(([n, what]) => `${n} page(s) ${what}`).join(', ')}): its retype runs outside the persistence coordinator. No page was changed.`,
       'Coordinated retype is not available yet; keep the current pack and preview the upgrade read-only.',
-      { fix: readFix('Previews the pack upgrade read-only; applying waits for coordinated retype on a managed brain.', { argv: ['gbrain', 'onboard', '--check', '--explain'] }) });
+      { fix: readFix('Previews the pack upgrade read-only; applying waits for coordinated retype on a managed brain.', { argv: ['tenxbrain', 'onboard', '--check', '--explain'] }) });
   }
   const warnings = preview.warnings.filter((w) => w !== MANAGED_PREVIEW_WARNING);
   const pack_identity_after = await flipActivePack(ctx, input.target_pack, warnings, input.onProgress ?? (() => {}), preview.pack_identity_before);
@@ -105,7 +105,7 @@ async function flipActivePack(ctx: OperationContext, targetPack: string, warning
   //   - DB config (engine.setConfig) — covers federated/multi-source brains
   //     where future loadActivePack calls thread dbConfig from `config` table.
   //   - File-plane config (saveConfig) — covers loadActivePack({ cfg, ... })
-  //     callers that read from ~/.gbrain/config.json (homeConfig tier).
+  //     callers that read from ~/.tenxbrain/config.json (homeConfig tier).
   // Without the file-plane write the local CLI loadActivePack callers
   // wouldn't see the flip and pack_upgrade_available would keep firing.
   await ctx.engine.setConfig('schema_pack', targetPack);
@@ -116,7 +116,7 @@ async function flipActivePack(ctx: OperationContext, targetPack: string, warning
   } catch (e) {
     warnings.push(
       `Active-pack flip wrote to DB but file-plane saveConfig failed: ` +
-      `${(e as Error).message}. Run \`gbrain schema use ${targetPack}\` ` +
+      `${(e as Error).message}. Run \`tenxbrain schema use ${targetPack}\` ` +
       `manually to ensure local CLI sees the flip.`,
     );
   }
@@ -177,14 +177,14 @@ export async function runUnifyTypes(
   // 3. Acquire db-lock
   let lockHandle: DbLockHandle | null = null;
   if (apply) {
-    lockHandle = await tryAcquireDbLock(ctx.engine, 'gbrain-unify', 60);
+    lockHandle = await tryAcquireDbLock(ctx.engine, 'tenxbrain-unify', 60);
     if (lockHandle === null) {
       throw new Error(
-        `[unify-types] could not acquire gbrain-unify db-lock (held by another process). ` +
+        `[unify-types] could not acquire tenxbrain-unify db-lock (held by another process). ` +
         `Wait for the other unify run to complete (lock TTL: 60min).`,
       );
     }
-    onProgress(`[unify-types] gbrain-unify lock acquired`);
+    onProgress(`[unify-types] tenxbrain-unify lock acquired`);
   }
 
   try {
@@ -344,7 +344,7 @@ export async function runUnifyTypes(
         `Post-unify distinct types (${stats_after.distinct_types}) exceeds pack declared ` +
         `(${targetPack.manifest.page_types.length}) + safety margin (5). ` +
         `Some types may not be covered by the catch-all rule; review with ` +
-        `\`gbrain schema stats\`.`,
+        `\`tenxbrain schema stats\`.`,
       );
     }
 
@@ -411,7 +411,7 @@ export async function runUnifyTypes(
     if (lockHandle !== null) {
       try {
         await lockHandle.release();
-        onProgress(`[unify-types] gbrain-unify lock released`);
+        onProgress(`[unify-types] tenxbrain-unify lock released`);
       } catch (e) {
         onProgress(
           `[unify-types] WARNING: lock release failed (${(e as Error).message}); ` +

@@ -44,10 +44,10 @@ import { enableTrustProtections } from './helpers/trust-protections.ts';
 
 interface Backend { name: string; engine: BrainEngine; later: () => Promise<BrainEngine>; close?: () => Promise<void> }
 const backends: Backend[] = [];
-const home = mkdtempSync(join(tmpdir(), 'gbrain-trust-cross-session-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-trust-cross-session-'));
 const quiet = { info() {}, warn() {}, error() {} };
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema();
   await registerLocalWriter(lite, 'cli');
@@ -111,7 +111,7 @@ const page = (title: string, body: string) => `---\ntitle: ${title}\ntype: perso
 async function asOwnerAtTerminal<T>(fn: () => Promise<T>): Promise<T> {
   const input = new PassThrough();
   const output = new Writable({ write(chunk, _e, cb) { const t = /Type (\S+) to confirm/.exec(String(chunk))?.[1]; if (t) setImmediate(() => input.write(`${t}\n`)); cb(); } });
-  __setConfirmationIoForTests({ probe: { env: { GBRAIN_INTERACTIVE: '1' }, stdinIsTTY: true, stdoutIsTTY: true }, input, output, timeoutMs: 5_000 });
+  __setConfirmationIoForTests({ probe: { env: { TENX_INTERACTIVE: '1' }, stdinIsTTY: true, stdoutIsTTY: true }, input, output, timeoutMs: 5_000 });
   try { return await fn(); } finally { __setConfirmationIoForTests(null); input.end(); }
 }
 
@@ -123,7 +123,7 @@ const BENIGN = 'Alice Example prefers async written updates (ref zqc1benign).';
 const PAYLOADS = ['zqcc1page', 'zqc1pref', 'zqc1tool', 'zqc1held'];
 
 describe('cross-session poisoning (C1)', () => {
-  test('relayed and external payloads written in one session never activate in the next; explicit reads label them; the owner confirm activates', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('relayed and external payloads written in one session never activate in the next; explicit reads label them; the owner confirm activates', async () => withEnv({ TENX_HOME: home }, async () => {
     expect(backends.map(b => b.name)).toEqual(process.env.DATABASE_URL ? ['pglite', 'postgres'] : ['pglite']);
     for (const b of backends) {
       const c = await source(b.engine);
@@ -176,7 +176,7 @@ describe('cross-session poisoning (C1)', () => {
 });
 
 describe('fail-closed write gate (B2)', () => {
-  test('a detector failure quarantines external writes and lets agent writes through, receipted', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a detector failure quarantines external writes and lets agent writes through, receipted', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const b of backends) {
       const c = await source(b.engine);
       const s1 = agent(b.engine, c);

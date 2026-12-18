@@ -34,7 +34,7 @@ function baseIdentity(overrides: Partial<VerifiedOidcGrantInput> = {}): Verified
     subjectKey: 'oidc:0123456789abcdef0123456789abcdef',
     actorTag: 'oidc:deadbeef:0123456789ab',
     matchedGroup: 'brain-writers',
-    clientId: 'gbrain_cl_oidc_writer',
+    clientId: 'tenxbrain_cl_oidc_writer',
     issuedAt: NOW_SEC - 60,
     expiresAt: NOW_SEC + 3600,
     ...overrides,
@@ -63,7 +63,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
   });
 
   async function seedClient(overrides: Partial<Record<string, unknown>> = {}): Promise<void> {
-    const id = String(overrides.client_id ?? 'gbrain_cl_oidc_writer');
+    const id = String(overrides.client_id ?? 'tenxbrain_cl_oidc_writer');
     const name = String(overrides.client_name ?? 'OIDC Writers');
     const scope = overrides.scope === undefined ? 'read write' : overrides.scope;
     const sourceId = overrides.source_id === undefined ? 'default' : overrides.source_id;
@@ -140,9 +140,9 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
       now: () => NOW_SEC * 1000,
     });
 
-    expect(auth.clientId).toBe('gbrain_cl_oidc_writer');
+    expect(auth.clientId).toBe('tenxbrain_cl_oidc_writer');
     expect(auth.clientName).toBe('OIDC Writers');
-    expect(auth.principal).toEqual({ kind: 'oauth_client', id: 'gbrain_cl_oidc_writer' });
+    expect(auth.principal).toEqual({ kind: 'oauth_client', id: 'tenxbrain_cl_oidc_writer' });
     expect(auth.scopes).toEqual(['read', 'write']);
     expect(auth.sourceId).toBe('default');
     expect(auth.allowedSources).toEqual(['default']);
@@ -178,13 +178,13 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
     expect([...OIDC_ALLOWED_SCOPES].sort()).toEqual(['read', 'write']);
 
     // Read-only and write-only both pass
-    await seedClient({ client_id: 'gbrain_cl_ro', scope: 'read' });
+    await seedClient({ client_id: 'tenxbrain_cl_ro', scope: 'read' });
     const roAuth = await verifyMappedClient({
       engine,
       serverTokenTtlSeconds: 3600,
       mcpResourceUrl: RESOURCE_URL,
       token: 'tok',
-      identity: baseIdentity({ clientId: 'gbrain_cl_ro' }),
+      identity: baseIdentity({ clientId: 'tenxbrain_cl_ro' }),
       clockSkewSeconds: 60,
       now: () => NOW_SEC * 1000,
     });
@@ -210,7 +210,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
       'unknown_future_scope',
     ];
     for (let i = 0; i < forbiddenScopes.length; i++) {
-      const cid = 'gbrain_cl_bad_scope_' + i;
+      const cid = 'tenxbrain_cl_bad_scope_' + i;
       await seedClient({ client_id: cid, scope: forbiddenScopes[i] });
       await expect(
         verifyMappedClient({
@@ -228,13 +228,13 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
     // Disallowed bindings / metadata (member_id, may_act_for non-null incl. [], attest_actor, dcr, deleted, incomplete grant_profile)
     await engine.executeRaw(`INSERT INTO access_members (id, display_name, kind) VALUES ('mem-a', 'Alice Example', 'person')`);
     const badBindings: Array<[string, Record<string, unknown>]> = [
-      ['gbrain_cl_member', { member_id: 'mem-a' }],
-      ['gbrain_cl_may_act', { may_act_for: ['mem-a'] }],
-      ['gbrain_cl_may_act_empty', { may_act_for: [] }],
-      ['gbrain_cl_attest', { attest_actor: 'qm' }],
-      ['gbrain_cl_dcr', { registered_via: 'dcr' }],
-      ['gbrain_cl_deleted', { deleted_at: new Date((NOW_SEC - 10) * 1000) }],
-      ['gbrain_cl_null_scope', { scope: null }],
+      ['tenxbrain_cl_member', { member_id: 'mem-a' }],
+      ['tenxbrain_cl_may_act', { may_act_for: ['mem-a'] }],
+      ['tenxbrain_cl_may_act_empty', { may_act_for: [] }],
+      ['tenxbrain_cl_attest', { attest_actor: 'qm' }],
+      ['tenxbrain_cl_dcr', { registered_via: 'dcr' }],
+      ['tenxbrain_cl_deleted', { deleted_at: new Date((NOW_SEC - 10) * 1000) }],
+      ['tenxbrain_cl_null_scope', { scope: null }],
     ];
     for (const [cid, patch] of badBindings) {
       await seedClient({ client_id: cid, ...patch });
@@ -258,15 +258,15 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
         serverTokenTtlSeconds: 3600,
         mcpResourceUrl: RESOURCE_URL,
         token: 'tok',
-        identity: baseIdentity({ clientId: 'gbrain_cl_nonexistent' }),
+        identity: baseIdentity({ clientId: 'tenxbrain_cl_nonexistent' }),
         clockSkewSeconds: 60,
         now: () => NOW_SEC * 1000,
       }),
     ).rejects.toBeInstanceOf(InvalidTokenError);
 
     // Incomplete grant_profile without allowed_operations array refuses
-    await seedClient({ client_id: 'gbrain_cl_profile_ok' });
-    const row = (await engine.readOauthClient('gbrain_cl_profile_ok'))!;
+    await seedClient({ client_id: 'tenxbrain_cl_profile_ok' });
+    const row = (await engine.readOauthClient('tenxbrain_cl_profile_ok'))!;
     expect(
       evaluateOidcClientTemplateEligibility({ ...row, grant_profile: 'memory-reader', allowed_operations: null }),
     ).toEqual({ eligible: false, reason: 'grant_projection_incomplete' });
@@ -278,7 +278,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
     await engine.executeRaw(`INSERT INTO sources (id, name, config, archived) VALUES ('archived-src', 'Old', '{"federated":true}'::jsonb, true)`);
 
     await seedClient({
-      client_id: 'gbrain_cl_shared',
+      client_id: 'tenxbrain_cl_shared',
       scope: 'read write',
       source_id: 'default',
       federated_read: ['default'],
@@ -293,7 +293,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
       serverTokenTtlSeconds: 3600,
       mcpResourceUrl: RESOURCE_URL,
       token: 'tok',
-      identity: baseIdentity({ clientId: 'gbrain_cl_shared' }),
+      identity: baseIdentity({ clientId: 'tenxbrain_cl_shared' }),
       clockSkewSeconds: 60,
       now: () => NOW_SEC * 1000,
     });
@@ -305,13 +305,13 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
     expect(expanded.privateFacts).toEqual({ mode: 'granted_sources', sources: ['default'] });
 
     // Rescope live: narrow to read only and drop read-shared via revision bump
-    await engine.executeRaw(`UPDATE oauth_clients SET scope = 'read', grant_revision = 4 WHERE client_id = 'gbrain_cl_shared'`);
+    await engine.executeRaw(`UPDATE oauth_clients SET scope = 'read', grant_revision = 4 WHERE client_id = 'tenxbrain_cl_shared'`);
     const narrowed = await verifyMappedClient({
       engine,
       serverTokenTtlSeconds: 3600,
       mcpResourceUrl: RESOURCE_URL,
       token: 'tok',
-      identity: baseIdentity({ clientId: 'gbrain_cl_shared' }),
+      identity: baseIdentity({ clientId: 'tenxbrain_cl_shared' }),
       clockSkewSeconds: 60,
       now: () => NOW_SEC * 1000,
     });
@@ -326,7 +326,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
       serverTokenTtlSeconds: 3600,
       mcpResourceUrl: RESOURCE_URL,
       token: 'tok',
-      identity: baseIdentity({ clientId: 'gbrain_cl_shared' }),
+      identity: baseIdentity({ clientId: 'tenxbrain_cl_shared' }),
       clockSkewSeconds: 60,
       now: () => NOW_SEC * 1000,
     });
@@ -336,7 +336,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
     // Explicit source_grant='none' sets NO_SOURCES, allowedSources=[], hasSourceGrant=true
     await engine.executeRaw(`UPDATE sources SET archived = false WHERE id = 'default'`);
     await seedClient({
-      client_id: 'gbrain_cl_none',
+      client_id: 'tenxbrain_cl_none',
       scope: 'read',
       source_id: null,
       federated_read: [],
@@ -349,7 +349,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
       serverTokenTtlSeconds: 3600,
       mcpResourceUrl: RESOURCE_URL,
       token: 'tok',
-      identity: baseIdentity({ clientId: 'gbrain_cl_none' }),
+      identity: baseIdentity({ clientId: 'tenxbrain_cl_none' }),
       clockSkewSeconds: 60,
       now: () => NOW_SEC * 1000,
     });
@@ -360,11 +360,11 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
   });
 
   test('enforces single clock sample, client token_ttl cap, and single skew without inflating normal expiresAt', async () => {
-    await seedClient({ client_id: 'gbrain_cl_short_ttl', token_ttl: 300 });
+    await seedClient({ client_id: 'tenxbrain_cl_short_ttl', token_ttl: 300 });
 
     // Token claims 1h lifetime, but client token_ttl caps trueExp = iat + 300
     const id = baseIdentity({
-      clientId: 'gbrain_cl_short_ttl',
+      clientId: 'tenxbrain_cl_short_ttl',
       issuedAt: NOW_SEC - 100,
       expiresAt: NOW_SEC + 3500,
     });
@@ -386,7 +386,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
       mcpResourceUrl: RESOURCE_URL,
       token: 'tok',
       identity: baseIdentity({
-        clientId: 'gbrain_cl_short_ttl',
+        clientId: 'tenxbrain_cl_short_ttl',
         issuedAt: NOW_SEC - 330,
         expiresAt: NOW_SEC + 1000,
       }),
@@ -403,7 +403,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
         mcpResourceUrl: RESOURCE_URL,
         token: 'tok',
         identity: baseIdentity({
-          clientId: 'gbrain_cl_short_ttl',
+          clientId: 'tenxbrain_cl_short_ttl',
           issuedAt: NOW_SEC - 360,
           expiresAt: NOW_SEC + 1000,
         }),
@@ -414,12 +414,12 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
   });
 
   test('typed RustEngine parity fallback (zero executeRaw), missing-column 401 vs outage 503, and startup warnings', async () => {
-    await seedClient({ client_id: 'gbrain_cl_rust_parity', private_pages: 'granted_sources' });
-    const fullRow = (await engine.readOauthClient('gbrain_cl_rust_parity'))!;
+    await seedClient({ client_id: 'tenxbrain_cl_rust_parity', private_pages: 'granted_sources' });
+    const fullRow = (await engine.readOauthClient('tenxbrain_cl_rust_parity'))!;
 
     // Startup warnings check
     const warnings = inspectOidcClientStartupWarnings(fullRow, { servesSeveral: true });
-    expect(warnings.some((w) => w.includes('gbrain auth rescope-client gbrain_cl_rust_parity --reads-unscoped --yes'))).toBe(true);
+    expect(warnings.some((w) => w.includes('tenxbrain auth rescope-client tenxbrain_cl_rust_parity --reads-unscoped --yes'))).toBe(true);
     expect(warnings.some((w) => w.includes('private_pages=granted_sources'))).toBe(true);
 
     // Simulate RustEngine where readOauthClient throws engine_capability_missing and readOauthClientForUpdate serves it
@@ -441,7 +441,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
         serverTokenTtlSeconds: 3600,
         mcpResourceUrl: RESOURCE_URL,
         token: 'tok',
-        identity: baseIdentity({ clientId: 'gbrain_cl_rust_parity' }),
+        identity: baseIdentity({ clientId: 'tenxbrain_cl_rust_parity' }),
         clockSkewSeconds: 60,
         now: () => NOW_SEC * 1000,
       }),
@@ -450,7 +450,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
         serverTokenTtlSeconds: 3600,
         mcpResourceUrl: RESOURCE_URL,
         token: 'tok',
-        identity: baseIdentity({ clientId: 'gbrain_cl_rust_parity' }),
+        identity: baseIdentity({ clientId: 'tenxbrain_cl_rust_parity' }),
         clockSkewSeconds: 60,
         now: () => NOW_SEC * 1000,
       }),
@@ -479,7 +479,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
         serverTokenTtlSeconds: 3600,
         mcpResourceUrl: RESOURCE_URL,
         token: 'tok',
-        identity: baseIdentity({ clientId: 'gbrain_cl_rust_parity' }),
+        identity: baseIdentity({ clientId: 'tenxbrain_cl_rust_parity' }),
         clockSkewSeconds: 60,
         now: () => NOW_SEC * 1000,
       }),
@@ -499,7 +499,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
         serverTokenTtlSeconds: 3600,
         mcpResourceUrl: RESOURCE_URL,
         token: 'tok',
-        identity: baseIdentity({ clientId: 'gbrain_cl_rust_parity' }),
+        identity: baseIdentity({ clientId: 'tenxbrain_cl_rust_parity' }),
         clockSkewSeconds: 60,
         now: () => NOW_SEC * 1000,
       }),
@@ -507,7 +507,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
 
     // readSharedSourceRows failure degrades gracefully to stored-only + readSharedUnresolved: true
     await seedClient({
-      client_id: 'gbrain_cl_shared_err',
+      client_id: 'tenxbrain_cl_shared_err',
       grant_revision: 2,
       read_shared_revision: 2,
     });
@@ -523,7 +523,7 @@ describe('OIDC mapped-client grant projection (GST-6451)', () => {
       serverTokenTtlSeconds: 3600,
       mcpResourceUrl: RESOURCE_URL,
       token: 'tok',
-      identity: baseIdentity({ clientId: 'gbrain_cl_shared_err' }),
+      identity: baseIdentity({ clientId: 'tenxbrain_cl_shared_err' }),
       clockSkewSeconds: 60,
       now: () => NOW_SEC * 1000,
     });

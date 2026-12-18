@@ -156,7 +156,7 @@ for (const backend of testBackends()) {
           { event_id: 'evt-456', account: 'alice@example.com', organizer: 'bob@example.com' },
         );
 
-        // 7. Re-imported call_import meeting (gbrain import --calls frontmatter) -> MUST STAY QUOTED.
+        // 7. Re-imported call_import meeting (tenxbrain import --calls frontmatter) -> MUST STAY QUOTED.
         await putOwner(
           CALL_IMPORT_FM_MEETING,
           'meeting',
@@ -479,7 +479,7 @@ for (const backend of testBackends()) {
         );
         await tx.putPage(TAKES_MEETING, {
           type: 'meeting', title: 'Takes fence meeting',
-          compiled_truth: `Notes\n\n<!--- gbrain:takes:begin -->\n- [1] agent take\n<!--- gbrain:takes:end -->`,
+          compiled_truth: `Notes\n\n<!--- tenxbrain:takes:begin -->\n- [1] agent take\n<!--- tenxbrain:takes:end -->`,
           timeline: '', frontmatter: {},
         });
       });
@@ -516,7 +516,7 @@ for (const backend of testBackends()) {
       expect(takesGet.compiled_truth).toContain(MARKER(TAKES_MEETING));
 
       // Malformed facts fence also fails closed.
-      expect(isOperatorAuthoredMeetingContent({}, 'Notes\n<!--- gbrain:facts:begin -->\n| bad | table |\n<!--- gbrain:facts:end -->', 'inline')).toBe(false);
+      expect(isOperatorAuthoredMeetingContent({}, 'Notes\n<!--- tenxbrain:facts:begin -->\n| bad | table |\n<!--- tenxbrain:facts:end -->', 'inline')).toBe(false);
     }, 120_000);
 
     test('red-team#3: owner confirmation (owner:confirm / trust_release) of an agent-written meeting is not treated as operator file authorship', async () => {
@@ -688,7 +688,7 @@ for (const backend of testBackends()) {
       expect(txEv!.kind).toContain(MARKER(EV_TX));
     }, 120_000);
 
-    test('p3/red-team#1 & #3: add_timeline_entry, gbrain:links fence, and trust_claim/trust_backfill channels fail closed (stay quoted)', async () => {
+    test('p3/red-team#1 & #3: add_timeline_entry, tenxbrain:links fence, and trust_claim/trust_backfill channels fail closed (stay quoted)', async () => {
       // p3/red-team#1a: remote add_timeline_entry runs under withTrustKeep (preserving operator_curated + sync write_origin on pages)
       // while appending caller-authored text into pages.timeline — must quote the page on get_page, fetch, and search.
       const TL_KEEP = 'meetings/2026-09-08-timeline-keep';
@@ -734,7 +734,7 @@ for (const backend of testBackends()) {
       expect(ownerTlGet.quoted).toBeUndefined();
       expect(ownerTlGet.timeline ?? '').not.toContain('[quoted conversation excerpt');
 
-      // p3/red-team#1b: gbrain:links:begin fence (written by add_link under withTrustKeep) fails closed.
+      // p3/red-team#1b: tenxbrain:links:begin fence (written by add_link under withTrustKeep) fails closed.
       const LINKS_KEEP = 'meetings/2026-09-08-links-keep';
       await asOwner(engine, async tx => {
         await tx.putPage(LINKS_KEEP, {
@@ -743,11 +743,11 @@ for (const backend of testBackends()) {
             'Plain operator notes.',
             '',
             '## Links',
-            '<!--- gbrain:links:begin -->',
+            '<!--- tenxbrain:links:begin -->',
             '| to | type | source | valid_from | valid_until | context |',
             '|---|---|---|---|---|---|',
             `| companies/acme-example | mentions | manual |  |  | ${TOOL_CALL} |`,
-            '<!--- gbrain:links:end -->',
+            '<!--- tenxbrain:links:end -->',
           ].join('\n'),
           timeline: '', frontmatter: {},
         });
@@ -757,7 +757,7 @@ for (const backend of testBackends()) {
       );
       expect(linksGet.quoted).toBe('transcript');
       expect(linksGet.compiled_truth).toContain(MARKER(LINKS_KEEP));
-      expect(isOperatorAuthoredMeetingContent({}, 'Notes\n<!--- gbrain:links:begin -->\n| companies/acme-example | mentions | manual |  |  | ctx |\n<!--- gbrain:links:end -->', 'inline')).toBe(false);
+      expect(isOperatorAuthoredMeetingContent({}, 'Notes\n<!--- tenxbrain:links:begin -->\n| companies/acme-example | mentions | manual |  |  | ctx |\n<!--- tenxbrain:links:end -->', 'inline')).toBe(false);
 
       // p3/red-team#3: trust_claim and trust_backfill lift legacy unstamped rows without affirmative file-write provenance — must stay quoted.
       const CLAIMED = 'meetings/2026-09-09-trust-claimed';
@@ -787,7 +787,7 @@ for (const backend of testBackends()) {
     }, 120_000);
 
     test('Step 11 outside-voice#1, #3, #4, #5: pruned-version quarantine, stale chunk_id, unindexed facts fence, and meeting->transcript retype', async () => {
-      // outside-voice#4: unindexed gbrain:facts:begin row (no matching facts row -> row_tier === null) fails closed.
+      // outside-voice#4: unindexed tenxbrain:facts:begin row (no matching facts row -> row_tier === null) fails closed.
       const UNINDEXED_FACTS = 'meetings/2026-09-10-unindexed-facts';
       const unindexedBody = [
         '# Meeting notes',

@@ -139,7 +139,7 @@ describe('extract_atoms reads the appended tail and keeps the partial dispositio
       const check = checks.find(c => c.name === 'extraction_input_truncated')!;
       expect(check.status, backend).toBe('warn');
       expect(check.message, backend).toContain(`${sourceId}:${slug}`);
-      expect(check.fix, backend).toMatchObject({ argv: ['gbrain', 'config', 'set', KNOB, '<n>'], ask_user: true });
+      expect(check.fix, backend).toMatchObject({ argv: ['tenxbrain', 'config', 'set', KNOB, '<n>'], ask_user: true });
     }
   }, 120_000);
 

@@ -18,9 +18,9 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
-  home = mkdtempSync(join(tmpdir(), 'gbrain-takes-source-'));
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-source-'));
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
   _resetCliExitVerdictForTests();
 });
 afterEach(async () => {
@@ -46,15 +46,15 @@ async function call(args: string[], source?: string) {
   const log = spyOn(console, 'log').mockImplementation((...values: unknown[]) => logs.push(values.join(' ')));
   const error = spyOn(console, 'error').mockImplementation((...values: unknown[]) => errors.push(values.join(' ')));
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: source, GBRAIN_BRAIN_ID: 'host', DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => runTakes(engine, args));
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: source, TENX_BRAIN_ID: 'host', DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => runTakes(engine, args));
     return { logs: logs.join('\n'), errors: errors.join('\n'), code: currentExitCode() };
   } finally { log.mockRestore(); error.mockRestore(); }
 }
 const take = () => renderTakesFence([{ rowNum: 3, claim: 'Current claim', kind: 'take', holder: 'self', weight: 0.8, active: true }]);
 const add = (claim: string, root: string, slug = 'shared/page') => ['add', slug, '--claim', claim, '--kind', 'take', '--who', 'self', '--dir', root];
 
-describe('gbrain takes CLI source scoping through the durable coordinator', () => {
-  test('GBRAIN_SOURCE selects the matching page and canonical root among identical slugs (#2684)', async () => {
+describe('tenxbrain takes CLI source scoping through the durable coordinator', () => {
+  test('TENX_SOURCE selects the matching page and canonical root among identical slugs (#2684)', async () => {
     const other = await seed(); const target = await seed('dept'); const before = readFileSync(other.file, 'utf8');
     const result = await call(add('Dept-scoped claim', target.root), 'dept');
     expect(result).toMatchObject({ code: 0 });
@@ -73,7 +73,7 @@ describe('gbrain takes CLI source scoping through the durable coordinator', () =
     expect(readFileSync(target.file, 'utf8')).toContain('Default claim');
   });
 
-  test('unknown GBRAIN_SOURCE fails without falling back or touching any page', async () => {
+  test('unknown TENX_SOURCE fails without falling back or touching any page', async () => {
     const target = await seed(); const before = readFileSync(target.file, 'utf8');
     const result = await call(add('Should never land', target.root), 'ghost');
     expect(result.code).toBe(1); expect(result.errors).toContain('Source "ghost" not found');

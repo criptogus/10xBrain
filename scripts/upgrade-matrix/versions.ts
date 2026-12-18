@@ -110,7 +110,7 @@ export async function fetchReleases(repo: string, enough: (releases: Release[]) 
   const auth = token();
   for (let page = 1; page <= 30; page++) {
     const res = await fetchImpl('https://api.github.com/repos/' + repo + '/releases?per_page=100&page=' + page, {
-      headers: { accept: 'application/vnd.github+json', 'user-agent': 'gbrain-upgrade-matrix', ...(auth ? { authorization: 'Bearer ' + auth } : {}) },
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'tenxbrain-upgrade-matrix', ...(auth ? { authorization: 'Bearer ' + auth } : {}) },
     });
     if (!res.ok) throw new Error('GET releases page ' + page + ' returned HTTP ' + res.status + (auth ? '' : ' (unauthenticated: set GITHUB_TOKEN)'));
     const rows = await res.json() as Array<{ tag_name: string; published_at: string | null; draft: boolean }>;

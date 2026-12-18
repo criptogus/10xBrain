@@ -50,18 +50,18 @@ export function requireLedgerPoliciesSql(table: string, commands: readonly Polic
  * page_retrievals has no foreign key (v224): this statement trigger removes the rows of hard-deleted pages. A schema
  * blob fragment, so every boot's replay keeps this body.
  */
-export const PAGE_RETRIEVALS_FORGET_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_forget_page_retrievals() RETURNS trigger
+export const PAGE_RETRIEVALS_FORGET_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_forget_page_retrievals() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM gbrain_deleted_pages) THEN
+  IF EXISTS (SELECT 1 FROM tenxbrain_deleted_pages) THEN
     ${requireMaintainerPoliciesSql('page_retrievals', ['SELECT', 'DELETE'], '    ')}
-    DELETE FROM page_retrievals r USING gbrain_deleted_pages d WHERE r.page_id = d.id;
+    DELETE FROM page_retrievals r USING tenxbrain_deleted_pages d WHERE r.page_id = d.id;
   END IF;
   RETURN NULL;
 END $$;`;
 
 /** A page leaving its source or soft-deleted (or restored) drops its atom scan state (v163). Migration-only. */
-export const CLEAR_ATOM_PAGE_STATE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_clear_atom_page_state() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+export const CLEAR_ATOM_PAGE_STATE_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_clear_atom_page_state() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 BEGIN
   IF NEW.deleted_at IS DISTINCT FROM OLD.deleted_at OR NEW.source_id IS DISTINCT FROM OLD.source_id THEN
     ${requireMaintainerPoliciesSql('extract_atoms_page_state', ['SELECT', 'DELETE'], '    ')}

@@ -11,7 +11,7 @@
  * read. The CLI's teardown drain flushes what a short-lived command buffered; a hard kill loses it.
  *
  * Retention: at most once an hour per process, rows older than RETENTION_DAYS and rows beyond MAX_ROWS (oldest
- * first) are deleted. Readers: `gbrain access log` and `gbrain access who-read` (commands/access-read-log.ts).
+ * first) are deleted. Readers: `tenxbrain access log` and `tenxbrain access who-read` (commands/access-read-log.ts).
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { BrainEngine } from '../engine.ts';

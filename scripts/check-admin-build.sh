@@ -9,13 +9,13 @@
 # react/vite/etc. are present, then runs Vite's build which performs
 # TypeScript type-check + bundle.
 #
-# Skip with GBRAIN_SKIP_ADMIN_BUILD=1 (e.g., for fast inner-loop test
+# Skip with TENX_SKIP_ADMIN_BUILD=1 (e.g., for fast inner-loop test
 # runs that don't touch admin/src). Production CI must NOT skip.
 set -euo pipefail
 
-if [ "${GBRAIN_SKIP_ADMIN_BUILD:-0}" = "1" ]; then
-  echo "[check:admin-build] GBRAIN_SKIP_ADMIN_BUILD=1, skipping"
-  echo "GBRAIN_CHECK_SKIPPED: GBRAIN_SKIP_ADMIN_BUILD=1"
+if [ "${TENX_SKIP_ADMIN_BUILD:-0}" = "1" ]; then
+  echo "[check:admin-build] TENX_SKIP_ADMIN_BUILD=1, skipping"
+  echo "TENX_CHECK_SKIPPED: TENX_SKIP_ADMIN_BUILD=1"
   exit 0
 fi
 
@@ -23,7 +23,7 @@ cd "$(dirname "$0")/.."
 
 if [ ! -d admin ]; then
   echo "[check:admin-build] no admin/ directory, skipping"
-  echo "GBRAIN_CHECK_SKIPPED: no admin/ directory"
+  echo "TENX_CHECK_SKIPPED: no admin/ directory"
   exit 0
 fi
 
@@ -36,6 +36,6 @@ bun install --silent >/dev/null 2>&1 || bun install
 # error, missing symbol, or Vite bundling error. Never into the committed
 # admin/dist/: vite empties its outDir first, so a parallel verify check that
 # reads tracked files (check:privacy) would find them missing mid-build.
-out=$(mktemp -d "${TMPDIR:-/tmp}/gbrain-admin-build.XXXXXX")
+out=$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-admin-build.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 bun run build --outDir "$out" --emptyOutDir

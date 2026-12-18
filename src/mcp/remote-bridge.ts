@@ -1,5 +1,5 @@
 /**
- * Thin-client `gbrain serve`: a stdio MCP server that relays every request to
+ * Thin-client `tenxbrain serve`: a stdio MCP server that relays every request to
  * the remote brain with this install's stored OAuth credential (#8543).
  *
  * Nothing here opens an engine or runs an operation handler, and no page text
@@ -14,7 +14,7 @@
  * Bridge-built answers (a transport failure, a refusal that never left this
  * machine, a bridge fault) are v1 envelopes from remote-bridge-errors.ts.
  * stdout carries JSON-RPC only; the bridge's own lines go to stderr as
- * `[gbrain-bridge]`. The lifecycle (signals, bounded EOF drain, MCP_STDIO=1,
+ * `[tenxbrain-bridge]`. The lifecycle (signals, bounded EOF drain, MCP_STDIO=1,
  * parent watchdog) is local serve's, from stdio-lifecycle.ts.
  */
 import { randomUUID } from 'node:crypto';
@@ -22,7 +22,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult, type Tool } from '@modelcontextprotocol/sdk/types.js';
 import type { RenderContext } from '../core/agent-output.ts';
-import { configDir, type GBrainConfig } from '../core/config.ts';
+import { configDir, type TenxBrainConfig } from '../core/config.ts';
 import { suggestNearest } from '../core/levenshtein.ts';
 import { forwardRemoteToolCall, listRemoteToolDefs, RemoteMcpError, type RemoteToolDefs } from '../core/mcp-client.ts';
 import { OPERATION_MANIFEST } from '../core/operation-manifest.generated.ts';
@@ -40,9 +40,9 @@ import { stripUrlSecrets } from '../core/url-redact.ts';
 /** The client name the host sees. Not the thin client's, so the host serves the lean rows and windowed pages any remote agent gets. */
 export const BRIDGE_CLIENT_NAME = BRIDGE_STDIO_CLIENT_NAME;
 const BRIDGE_CLIENT_CAPS = [COMPACT_CATALOG_CAP] as const;
-/** Per-call timeout (the CLI's think default); the SDK's own 60 s would cut think off. `gbrain --timeout=Ns serve` overrides it. */
+/** Per-call timeout (the CLI's think default); the SDK's own 60 s would cut think off. `tenxbrain --timeout=Ns serve` overrides it. */
 export const BRIDGE_DEFAULT_TIMEOUT_MS = 180_000;
-/** The first gbrain whose hosts enforce a request-level `_meta.on_behalf_of` and report it as `_meta.access.audience`. */
+/** The first tenxbrain whose hosts enforce a request-level `_meta.on_behalf_of` and report it as `_meta.access.audience`. */
 export const AUDIENCE_MIN_HOST_VERSION = '0.60.543.0';
 
 export interface RemoteBridgeOptions {
@@ -60,9 +60,9 @@ export interface RemoteBridgeOptions {
   forward?: typeof forwardRemoteToolCall;
 }
 
-/** Whether a host's initialize `serverInfo` names a gbrain at least `min` (four-part versions). */
+/** Whether a host's initialize `serverInfo` names a tenxbrain at least `min` (four-part versions). */
 export function hostAtLeast(server: { name?: string; version?: string } | undefined, min: string): boolean {
-  if (server?.name !== 'gbrain' || typeof server.version !== 'string') return false;
+  if (server?.name !== 'tenxbrain' || typeof server.version !== 'string') return false;
   const have = server.version.split('.').map(Number);
   const need = min.split('.').map(Number);
   if (have.some(n => !Number.isInteger(n))) return false;
@@ -75,7 +75,7 @@ export function hostAtLeast(server: { name?: string; version?: string } | undefi
 const isPlainObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Start the bridge on this process's stdio. Resolves once the transport is connected; the lifecycle exits the process. */
-export async function startRemoteStdioBridge(cfg: GBrainConfig, opts: RemoteBridgeOptions = {}): Promise<void> {
+export async function startRemoteStdioBridge(cfg: TenxBrainConfig, opts: RemoteBridgeOptions = {}): Promise<void> {
   const deps: StdioLifecycleDeps = {
     stdin: process.stdin, signals: process, exit: exitAfterStdoutDrains(), log: (msg: string) => console.error(msg),
     getParentPid: readLiveParentPid, setInterval: (fn, ms) => setInterval(fn, ms), clearInterval: (h) => clearInterval(h as ReturnType<typeof setInterval>),
@@ -103,7 +103,7 @@ type BridgeSurfaceState = ReturnType<typeof createStdioSurfaceState>;
 type BridgeCatalogSurface = Pick<BridgeSurfaceState, 'widenAllowed' | 'surface' | 'allowedOps' | 'enabledPackOps'>;
 
 interface BridgePackDeps {
-  cfg: GBrainConfig;
+  cfg: TenxBrainConfig;
   session: BridgeSurfaceState;
   listing: ReturnType<typeof stdioToolListing>;
   render: RenderContext;
@@ -171,7 +171,7 @@ async function runBridgeEnablePack(
   }
   const pack = norm.pack;
   const dryRun = args.dry_run === true;
-  const persistent = 'For a lasting full surface, set GBRAIN_SURFACE=full in the env of this harness\'s MCP server entry for gbrain (or edit its --surface) and start a new session.';
+  const persistent = 'For a lasting full surface, set TENX_SURFACE=full in the env of this harness\'s MCP server entry for tenxbrain (or edit its --surface) and start a new session.';
   const packSet = packOps(pack);
   let change: Record<string, unknown>;
   if (session.surface === 'full') {
@@ -192,12 +192,12 @@ async function runBridgeEnablePack(
     if (!session.widenAllowed) {
       return bridgeRefusal({ code: 'permission_denied', message: 'Session widening is off for this bridge (mcp.allow_session_widen is false), so request_tools cannot load opt-in packs into it.',
         why: 'The owner of this machine turned stdio session widening off.', suggestion: persistent,
-        fix: { argv: ['gbrain', 'serve', '--surface', 'full'], consent: [], actor: 'user', requires_exclusive: false, why: `The bridge surface is a start flag of this harness entry. ${persistent}` } }, render) as CallToolResult;
+        fix: { argv: ['tenxbrain', 'serve', '--surface', 'full'], consent: [], actor: 'user', requires_exclusive: false, why: `The bridge surface is a start flag of this harness entry. ${persistent}` } }, render) as CallToolResult;
     }
     const forced = readForceSurfaceEnv();
     if (forced && forced !== 'full') {
       change = { persisted: false, scope: 'session', ...(dryRun ? { dry_run: true } : {}), pack, enabled: false, surface: session.surface, enabled_packs: [...session.enabledPacks], tools: [],
-        note: `GBRAIN_MCP_FORCE_SURFACE caps this bridge at '${forced}', so opt-in pack '${pack}' cannot be enabled in this session.` };
+        note: `TENX_MCP_FORCE_SURFACE caps this bridge at '${forced}', so opt-in pack '${pack}' cannot be enabled in this session.` };
       if (dryRun) return { content: [{ type: 'text', text: JSON.stringify(change, null, 2) }] };
     } else if (dryRun) {
       return { content: [{ type: 'text', text: JSON.stringify({ persisted: false, scope: 'session', dry_run: true, pack, surface: session.surface, enabled_packs: [...session.enabledPacks] }, null, 2) }] };
@@ -248,18 +248,18 @@ async function runBridgeWidenSession(
     return bridgeRefusal({ code: 'invalid_params', message: 'request_tools detail must be one of: summary, full.', why: 'detail selects between the compact area summary and per-tool one-line summaries.',
       suggestion: 'Pass detail "summary" or "full", or omit it.' }, render) as CallToolResult;
   }
-  const persistent = `For a lasting change, set GBRAIN_SURFACE=${requested} in the env of this harness's MCP server entry for gbrain (or edit its --surface) and start a new session.`;
+  const persistent = `For a lasting change, set TENX_SURFACE=${requested} in the env of this harness's MCP server entry for tenxbrain (or edit its --surface) and start a new session.`;
   session.widenAllowed = await sessionWidenAllowed(null, cfg);
   if (!session.widenAllowed) {
     return bridgeRefusal({ code: 'permission_denied', message: 'Session widening is off for this bridge (mcp.allow_session_widen is false), so request_tools cannot add tools to it.',
       why: 'The owner of this machine turned stdio session widening off.', suggestion: persistent,
-      fix: { argv: ['gbrain', 'serve', '--surface', requested], consent: [], actor: 'user', requires_exclusive: false, why: `The bridge surface is a start flag of this harness entry. ${persistent}` } }, render) as CallToolResult;
+      fix: { argv: ['tenxbrain', 'serve', '--surface', requested], consent: [], actor: 'user', requires_exclusive: false, why: `The bridge surface is a start flag of this harness entry. ${persistent}` } }, render) as CallToolResult;
   }
   const target = clampSurface(requested);
   let change: Record<string, unknown>;
   if (!surfaceWiderThan(target, session.surface)) {
     change = { persisted: false, scope: 'session', ...(args.dry_run === true ? { dry_run: true } : {}), surface: session.surface, widened: false,
-      note: target !== requested ? `GBRAIN_MCP_FORCE_SURFACE caps this bridge at '${target}', so this session stays at '${session.surface}'.` : `This session already serves '${session.surface}', which includes everything in '${requested}'.` };
+      note: target !== requested ? `TENX_MCP_FORCE_SURFACE caps this bridge at '${target}', so this session stays at '${session.surface}'.` : `This session already serves '${session.surface}', which includes everything in '${requested}'.` };
     if (args.dry_run === true) {
       return { content: [{ type: 'text', text: JSON.stringify({ ...change, ...(norm.pack !== undefined ? { pack: norm.pack } : {}) }, null, 2) }] };
     }
@@ -461,7 +461,7 @@ function narrowCoreToolSchema(tool: Tool, op: OperationMeta | undefined, surface
 
 /** Discover core tools hidden behind a host's narrowed advertise list via request_tools; returns true once resolved. */
 async function discoverCoreTools(
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   forward: typeof forwardRemoteToolCall,
   missing: string[],
   timeoutMs: number,
@@ -490,7 +490,7 @@ async function discoverCoreTools(
   }
 }
 
-async function runBridge(cfg: GBrainConfig, opts: RemoteBridgeOptions, deps: StdioLifecycleDeps, log: (line: string) => void, home: string): Promise<void> {
+async function runBridge(cfg: TenxBrainConfig, opts: RemoteBridgeOptions, deps: StdioLifecycleDeps, log: (line: string) => void, home: string): Promise<void> {
   const remote = cfg.remote_mcp;
   const mcpUrl = remote?.mcp_url ?? '';
   const timeoutMs = opts.timeoutMs ?? BRIDGE_DEFAULT_TIMEOUT_MS;
@@ -500,7 +500,7 @@ async function runBridge(cfg: GBrainConfig, opts: RemoteBridgeOptions, deps: Std
 
   const resolved = resolveStdioSurface(opts.surface ?? null, cfg);
   if (resolved.invalidEnv !== undefined) {
-    log(`${BRIDGE_LOG_PREFIX} surface_env_invalid: ignoring GBRAIN_SURFACE="${resolved.invalidEnv}" (use verbs | core | starter | full); serving '${resolved.surface}' (source: ${SURFACE_SOURCE_LABEL[resolved.source]})`);
+    log(`${BRIDGE_LOG_PREFIX} surface_env_invalid: ignoring TENX_SURFACE="${resolved.invalidEnv}" (use verbs | core | starter | full); serving '${resolved.surface}' (source: ${SURFACE_SOURCE_LABEL[resolved.source]})`);
   }
   let server: Server | null = null;
   const notify = () => { Promise.resolve(server?.sendToolListChanged()).catch(() => { /* best-effort */ }); };
@@ -540,7 +540,7 @@ async function runBridge(cfg: GBrainConfig, opts: RemoteBridgeOptions, deps: Std
     const unknown = hostTools.filter(t => !byName.has(t.name) && !warnedUnknown.has(t.name)).map(t => t.name);
     if (unknown.length) {
       for (const n of unknown) warnedUnknown.add(n);
-      log(`${BRIDGE_LOG_PREFIX} not listing ${unknown.length} host tool(s) this gbrain does not know under a narrowed surface: ${unknown.join(', ')}`);
+      log(`${BRIDGE_LOG_PREFIX} not listing ${unknown.length} host tool(s) this tenxbrain does not know under a narrowed surface: ${unknown.join(', ')}`);
     }
     return hostTools
       .filter(t => byName.has(t.name) && (!session.allowedOps || session.allowedOps.has(t.name)))
@@ -566,10 +566,10 @@ async function runBridge(cfg: GBrainConfig, opts: RemoteBridgeOptions, deps: Std
     return callable.filter(t => names.has(t.name));
   };
 
-  server = new Server({ name: 'gbrain', version: VERSION, description: MCP_SERVER_DESCRIPTION },
+  server = new Server({ name: 'tenxbrain', version: VERSION, description: MCP_SERVER_DESCRIPTION },
     { capabilities: { tools: { listChanged: true } }, instructions: resolveMcpInstructions(cfg, process.env) });
   installInstructionsResolver(server, async () => {
-    const relay = `This MCP server is a gbrain stdio bridge: it relays every call to the remote brain at ${endpointLabel(mcpUrl)}, which decides what each call may read or write.`;
+    const relay = `This MCP server is a tenxbrain stdio bridge: it relays every call to the remote brain at ${endpointLabel(mcpUrl)}, which decides what each call may read or write.`;
     try {
       const defs = await list(cfg, { clientName: BRIDGE_CLIENT_NAME, clientCapabilities: BRIDGE_CLIENT_CAPS, timeoutMs: Math.min(timeoutMs, 15_000) });
       return `${defs.instructions ?? resolveMcpInstructions(cfg, process.env)}\n\n${relay}`;
@@ -664,10 +664,10 @@ async function runBridge(cfg: GBrainConfig, opts: RemoteBridgeOptions, deps: Std
 
   const audienceUnsupported = (hostVersion: string | undefined): CallToolResult => bridgeRefusal({
     code: 'host_upgrade_required',
-    message: `This call names an audience (_meta.on_behalf_of), but the brain host${hostVersion ? ` (gbrain ${hostVersion})` : ''} cannot be shown to enforce one, so the bridge did not relay it.`,
-    why: `A host older than gbrain ${AUDIENCE_MIN_HOST_VERSION} ignores a request-level audience and would answer with the credential's whole view; the bridge never relays an audience-narrowed call it cannot verify.`,
-    suggestion: 'Upgrade gbrain on the brain host (gbrain upgrade there), or ask its operator to; until then, call without the audience only if every reader of the answer may see this credential\'s whole view.',
-    fix: { argv: ['gbrain', 'upgrade'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'The audience is enforced by the brain host; only an upgrade there adds it.' },
+    message: `This call names an audience (_meta.on_behalf_of), but the brain host${hostVersion ? ` (tenxbrain ${hostVersion})` : ''} cannot be shown to enforce one, so the bridge did not relay it.`,
+    why: `A host older than tenxbrain ${AUDIENCE_MIN_HOST_VERSION} ignores a request-level audience and would answer with the credential's whole view; the bridge never relays an audience-narrowed call it cannot verify.`,
+    suggestion: 'Upgrade tenxbrain on the brain host (tenxbrain upgrade there), or ask its operator to; until then, call without the audience only if every reader of the answer may see this credential\'s whole view.',
+    fix: { argv: ['tenxbrain', 'upgrade'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'The audience is enforced by the brain host; only an upgrade there adds it.' },
   }, render, { client_version: VERSION, ...(hostVersion ? { host_version: hostVersion } : {}), min_host_version: AUDIENCE_MIN_HOST_VERSION }) as CallToolResult;
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => track(async () => {
@@ -683,7 +683,7 @@ async function runBridge(cfg: GBrainConfig, opts: RemoteBridgeOptions, deps: Std
       if (session.allowedOps && !session.allowedOps.has(name)) {
         const hint = hiddenToolHint(op as Operation | undefined, { transport: 'stdio', remote: true, surface: session.surface, allowedOps: session.allowedOps, readOnly: false }, canWiden);
         return bridgeRefusal({ code: 'unknown_tool', message: `${name} is not in this session's '${session.surface}' tool surface.`,
-          why: hint ? 'The bridge was started with a narrower --surface (or GBRAIN_SURFACE) than the brain host grants.' : `${name} is not a tool this connection can call.`,
+          why: hint ? 'The bridge was started with a narrower --surface (or TENX_SURFACE) than the brain host grants.' : `${name} is not a tool this connection can call.`,
           suggestion: hint?.suggestion ?? 'Call request_tools for the tools this connection can call.', ...(hint ? { fix: hint.fix } : {}) }, render) as CallToolResult;
       }
       if (op && session.surface === 'core') {
@@ -739,7 +739,7 @@ async function runBridge(cfg: GBrainConfig, opts: RemoteBridgeOptions, deps: Std
         const ledger = ledgerRecovery(w.tool, w.requestId);
         const requestId = ledger ? (ledger.extra.request_id as string | undefined) : w.requestId;
         const fix = ledger?.recovery
-          ?? (requestId ? `gbrain write-request -- ${requestId}` : 'ask the brain host owner whether it took effect before resending');
+          ?? (requestId ? `tenxbrain write-request -- ${requestId}` : 'ask the brain host owner whether it took effect before resending');
         log(`${BRIDGE_LOG_PREFIX} code=write_outcome_unknown tool=${w.tool} submission_status=unknown${requestId ? ` request_id=${requestId}` : ''} fix="${fix}"`);
       }
     },

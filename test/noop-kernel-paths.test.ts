@@ -25,12 +25,12 @@ import { withEnv } from './helpers/with-env.ts';
 // connector-checkpoint-identity.test.ts). Each path screens through its own
 // publication preparer; changed items and pending projection work still admit.
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-noop-kernel-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-noop-kernel-'));
 const engines: BrainEngine[] = [];
 // Company admission needs an empty brain, so that case gets its own stores.
 const companyStores: Array<{ engine: BrainEngine; close: () => Promise<void> }> = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 beforeAll(async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);

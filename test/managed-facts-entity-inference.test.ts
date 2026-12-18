@@ -36,9 +36,9 @@ function chatStub(facts: Array<{ fact: string; entity: string | null }>) {
 }
 
 test('managed extract_facts links an inferred subject with its note and keeps a similar fact', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-infer-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-infer-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.putPage('companies/acme-example', { type: 'company', title: 'Acme Example', compiled_truth: 'A registered entity.' }, { sourceId: 'default' });
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       __setEmbedTransportForTests((async ({ values }: { values: string[] }) => ({ embeddings: values.map(() => Array(1536).fill(0.01)) })) as never);

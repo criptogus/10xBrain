@@ -1,18 +1,18 @@
 /**
  * GST-4933 (Prompt 1 Section A Item 7, scope a7-marker: A1):
- * Keeps the parent-directory physical-root reservation (`.gbrain-owner-<sha256(root)>.json`)
+ * Keeps the parent-directory physical-root reservation (`.tenxbrain-owner-<sha256(root)>.json`)
  * intact by design and pins the three user-facing fixes around it:
  *   (a) Untracked subdirectories inside an enclosing Git repo (e.g. dotfiles $HOME)
  *       stay rooted at their own directory on `sources add --force`, `claimWorktree`,
  *       `claimedWorktreeRoot`, and plain-directory `sync`, instead of hoisting markers
  *       into the enclosing Git repo and blocking unrelated sibling folders.
- *   (b) Read-only classic/`--db-only` `gbrain import <dir>` succeeds when every covering
+ *   (b) Read-only classic/`--db-only` `tenxbrain import <dir>` succeeds when every covering
  *       marker names a verified foreign `brain_id` and this brain has no overlapping
  *       registered `local_path`, while failing closed on same-brain, overlapping,
  *       unverified/empty, world-readable, symlinked, or mixed markers (and on writes).
  *   (c) Foreign-owner `sources add` / `writer claim` refusals (real and dry-run) name
  *       the blocking parent reservation/stamp path, owning `brain_id`, and safe exits
- *       (`gbrain import`, deactivate, or retired-brain cleanup), while keeping
+ *       (`tenxbrain import`, deactivate, or retired-brain cleanup), while keeping
  *       `automaticClaim` (remote write path) path-free and foreign-id-free.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -73,20 +73,20 @@ function makeDotfilesHome(dir: string): string {
   git(dir, 'config', 'user.email', 'example@example.invalid');
   git(dir, 'config', 'commit.gpgsign', 'false');
   writeFileSync(join(dir, '.bashrc'), 'export EDITOR=vi\n');
-  writeFileSync(join(dir, '.gitignore'), '.gbrain/\n');
+  writeFileSync(join(dir, '.gitignore'), '.tenxbrain/\n');
   git(dir, 'add', '.bashrc', '.gitignore');
   git(dir, 'commit', '-qm', 'dotfiles');
   return dir;
 }
 
 function runCli(home: string, args: string[]) {
-  const gbrainHome = join(home, '.gbrain');
+  const tenxbrainHome = join(home, '.tenxbrain');
   const env: Record<string, string> = {
     PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
     HOME: home,
-    GBRAIN_HOME: gbrainHome,
-    GBRAIN_NO_DAEMON: '1',
-    GBRAIN_SKIP_POST_UPGRADE: '1',
+    TENX_HOME: tenxbrainHome,
+    TENX_NO_DAEMON: '1',
+    TENX_SKIP_POST_UPGRADE: '1',
     NO_COLOR: '1',
   };
   const proc = spawnSync(process.execPath, ['run', CLI_ENTRY, ...args], {
@@ -103,7 +103,7 @@ function runCli(home: string, args: string[]) {
 }
 
 for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${kind})`, () => {
-  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-a7-')));
+  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-a7-')));
   let engineA: BrainEngine;
   let engineB: BrainEngine;
   let engineClassic: BrainEngine;
@@ -124,7 +124,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       engineB = new PGLiteEngine(); await engineB.connect({}); await engineB.initSchema();
       engineClassic = new PGLiteEngine(); await engineClassic.connect({}); await engineClassic.initSchema();
     }
-    // When GBRAIN_PGLITE_SNAPSHOT is active, every fresh PGLiteEngine clones the same snapshotted brain_id.
+    // When TENX_PGLITE_SNAPSHOT is active, every fresh PGLiteEngine clones the same snapshotted brain_id.
     // Assign distinct brain_ids so engineA, engineB, and engineClassic always represent three separate brains.
     await engineA.executeRaw('UPDATE persistence_brain SET brain_id=$1::uuid, enabled=true WHERE singleton=1', [randomUUID()]);
     await engineB.executeRaw('UPDATE persistence_brain SET brain_id=$1::uuid, enabled=true WHERE singleton=1', [randomUUID()]);
@@ -136,7 +136,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
   }, 180_000);
 
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: scratch }, async () => {
+    await withEnv({ TENX_HOME: scratch }, async () => {
       await disposePersistenceConsumer(engineA);
       await disposePersistenceConsumer(engineB);
       await disposePersistenceConsumer(engineClassic);
@@ -178,7 +178,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
 
     const srcA = `notes-${randomUUID().slice(0, 6)}`;
     const srcB = `sib-${randomUUID().slice(0, 6)}`;
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineA, 'cli');
       const added = await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcA, path: notes, requireGitContent: false });
       expect(added).toMatchObject({ state: 'committed' });
@@ -187,11 +187,11 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       // Enclosing repo is NOT claimed or stamped.
       expect(existsSync(join(outer, PHYSICAL_ROOT_MARKER))).toBe(false);
       expect(existsSync(physicalRootReservationPath(outer))).toBe(false);
-      expect(existsSync(join(outer, '.git', 'gbrain-managed.json'))).toBe(false);
+      expect(existsSync(join(outer, '.git', 'tenxbrain-managed.json'))).toBe(false);
       // The subdir itself holds its own stamp and sibling reservation (excluded from outer git status).
       expect(existsSync(join(notes, PHYSICAL_ROOT_MARKER))).toBe(true);
       expect(existsSync(physicalRootReservationPath(notes))).toBe(true);
-      expect(git(outer, 'status', '--porcelain')).not.toContain('.gbrain-owner-');
+      expect(git(outer, 'status', '--porcelain')).not.toContain('.tenxbrain-owner-');
       // Plain-directory sync works end-to-end on the untracked subdir as a plain folder instead of syncing outer.
       expect(await plainDirectorySyncRoot(engineA, { sourceId: srcA }, true)).toBe(notes);
       const synced = await performSync(engineA, { sourceId: srcA, noPull: true, noEmbed: true });
@@ -201,7 +201,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     });
 
     // A second managed brain adds the unrelated untracked sibling cleanly.
-    await withEnv({ GBRAIN_HOME: homeB, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeB, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineB, 'cli');
       const added = await runManagedSourceLifecycle(engineB, { operation: 'add', sourceId: srcB, path: sibling, requireGitContent: false });
       expect(added).toMatchObject({ state: 'committed' });
@@ -215,7 +215,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     const preSrc = `pre-${randomUUID().slice(0, 6)}`;
     const homeClassic = join(base, 'home-classic');
     mkdirSync(homeClassic, { recursive: true });
-    await withEnv({ GBRAIN_HOME: homeClassic, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeClassic, TENX_SOURCE: undefined }, async () => {
       await engineClassic.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [preSrc, preUntracked]);
       const bound = await claimWorktree(engineClassic, preSrc, preUntracked);
       expect(bound.local_path).toBe(preUntracked);
@@ -243,9 +243,9 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     });
 
     // createDirectory: true for a not-yet-existing connector dir under dotfiles home stays rooted at itself.
-    const connectorDir = join(outer, '.gbrain', 'clones', `conn-${randomUUID().slice(0, 6)}`);
+    const connectorDir = join(outer, '.tenxbrain', 'clones', `conn-${randomUUID().slice(0, 6)}`);
     const connSrc = `conn-${randomUUID().slice(0, 6)}`;
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineA, 'cli');
       const added = await runManagedSourceLifecycle(engineA, {
         operation: 'add',
@@ -275,7 +275,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     writeFileSync(join(nested, 'charlie-example.md'), noteMd('Charlie Example', 'Nested note.'));
 
     const srcA = `owned-${randomUUID().slice(0, 6)}`;
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineA, 'cli');
       expect(await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcA, path: notes, requireGitContent: false }))
         .toMatchObject({ state: 'committed' });
@@ -290,7 +290,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     // Classic brain with disjoint/null local_path imports read-only cleanly (both root and subdir).
     const classicSrc = `imp-${randomUUID().slice(0, 6)}`;
     await engineClassic.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,NULL)', [classicSrc]);
-    await withEnv({ GBRAIN_HOME: homeClassic, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeClassic, TENX_SOURCE: undefined }, async () => {
       const res = await runImport(engineClassic, ['--no-embed', '--source', classicSrc, notes]);
       expect(res.errors).toBe(0);
       expect(res.imported).toBe(2);
@@ -339,7 +339,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       const ownDir = join(base, 'own-marked');
       mkdirSync(ownDir, { recursive: true });
       writeFileSync(join(ownDir, 'note.md'), noteMd('Own Note', 'Same brain marker.'));
-      writeFileSync(join(ownDir, '.gbrain-managed'), JSON.stringify({ version: 1, managed: true, brain_id: brainIdClassic }), { mode: 0o600 });
+      writeFileSync(join(ownDir, '.tenxbrain-managed'), JSON.stringify({ version: 1, managed: true, brain_id: brainIdClassic }), { mode: 0o600 });
       const ownErr = await refusalOf(runImport(engineClassic, ['--no-embed', '--source', classicSrc, ownDir]));
       expect(ownErr).toBeInstanceOf(ImportAbortError);
       expect(ownErr!.message).toContain('writer_coordinator_required');
@@ -364,7 +364,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       writeFileSync(join(symDir, 'note.md'), noteMd('Sym Note', 'Symlinked marker.'));
       const targetJson = join(base, 'real-managed.json');
       writeFileSync(targetJson, JSON.stringify({ version: 1, managed: true, brain_id: brainIdA }), { mode: 0o600 });
-      symlinkSync(targetJson, join(symDir, '.gbrain-managed'));
+      symlinkSync(targetJson, join(symDir, '.tenxbrain-managed'));
       const symErr = await refusalOf(runImport(engineClassic, ['--no-embed', '--source', classicSrc, symDir]));
       expect(symErr).toBeInstanceOf(ImportAbortError);
       expect(symErr!.message).toContain('writer_coordinator_required');
@@ -374,8 +374,8 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       const mixedInner = join(mixedOuter, 'inner');
       mkdirSync(mixedInner, { recursive: true });
       writeFileSync(join(mixedInner, 'note.md'), noteMd('Mixed Note', 'Mixed markers.'));
-      writeFileSync(join(mixedInner, '.gbrain-managed'), JSON.stringify({ version: 1, managed: true, brain_id: brainIdA }), { mode: 0o600 });
-      writeFileSync(join(mixedOuter, '.gbrain-managed'), '');
+      writeFileSync(join(mixedInner, '.tenxbrain-managed'), JSON.stringify({ version: 1, managed: true, brain_id: brainIdA }), { mode: 0o600 });
+      writeFileSync(join(mixedOuter, '.tenxbrain-managed'), '');
       const mixedErr = await refusalOf(runImport(engineClassic, ['--no-embed', '--source', classicSrc, mixedInner]));
       expect(mixedErr).toBeInstanceOf(ImportAbortError);
       expect(mixedErr!.message).toContain('writer_coordinator_required');
@@ -395,7 +395,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
 
     const srcA = `fa-${randomUUID().slice(0, 6)}`;
     const srcB = `fb-${randomUUID().slice(0, 6)}`;
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineA, 'cli');
       expect(await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcA, path: notes, requireGitContent: false }))
         .toMatchObject({ state: 'committed' });
@@ -407,7 +407,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     expect(existsSync(reservationPath)).toBe(true);
     expect(existsSync(stampPath)).toBe(true);
 
-    await withEnv({ GBRAIN_HOME: homeB, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeB, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineB, 'cli');
 
       // 1. Intact directory: both dry-run and real add refuse with actionable foreign_ownership_marker diagnostic.
@@ -425,15 +425,15 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
         expect(err!.message).toContain(brainIdB);
         expect(err!.message).toContain(reservationPath);
         expect(err!.message).toContain(stampPath);
-        expect(err!.suggestion).toContain('gbrain import');
-        expect(err!.suggestion).toContain('gbrain sources writer deactivate --dry-run');
+        expect(err!.suggestion).toContain('tenxbrain import');
+        expect(err!.suggestion).toContain('tenxbrain sources writer deactivate --dry-run');
         expect(err!.suggestion).toContain(reservationPath);
         expect(err!.fix).toMatchObject({ ask_user: true, actor: 'user' });
         expect(err!.fix!.user_message).toContain(brainIdA);
       }
 
       // 2. Remote / automaticClaim (both dryRun and real) stays strictly path-free and foreign-brain-id-free.
-      // Also verify writer_claim administration dry-run and real paths enrich with gbrain sources writer claim.
+      // Also verify writer_claim administration dry-run and real paths enrich with tenxbrain sources writer claim.
       await runManagedSourceLifecycle(engineB, { operation: 'add', sourceId: srcB });
       try {
         for (const dryRun of [true, false]) {
@@ -443,7 +443,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
           expect(remoteClaimErr).toMatchObject({ code: 'recovery_required', detail: 'foreign_ownership_marker' });
           expect(remoteClaimErr!.message).not.toContain(parent);
           expect(remoteClaimErr!.message).not.toContain(brainIdA);
-          expect(remoteClaimErr!.message).not.toContain('.gbrain-owner-');
+          expect(remoteClaimErr!.message).not.toContain('.tenxbrain-owner-');
           expect(remoteClaimErr!.suggestion).not.toContain(parent);
           expect(remoteClaimErr!.suggestion).not.toContain(brainIdA);
         }
@@ -453,7 +453,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
         }));
         expect(adminDryErr).toMatchObject({ code: 'recovery_required', detail: 'foreign_ownership_marker' });
         expect(adminDryErr!.message).toContain(reservationPath);
-        expect(adminDryErr!.suggestion).toContain('gbrain sources writer claim');
+        expect(adminDryErr!.suggestion).toContain('tenxbrain sources writer claim');
 
         const statusRes = await runPersistenceAdministration(engineB, 'writer_status', { source_id: srcB });
         const adminState = String((statusRes as { admin_state?: string }).admin_state ?? '');
@@ -462,7 +462,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
         }));
         expect(adminRealErr).toMatchObject({ code: 'recovery_required', detail: 'foreign_ownership_marker' });
         expect(adminRealErr!.message).toContain(reservationPath);
-        expect(adminRealErr!.suggestion).toContain('gbrain sources writer claim');
+        expect(adminRealErr!.suggestion).toContain('tenxbrain sources writer claim');
       } finally {
         await runManagedSourceLifecycle(engineB, { operation: 'remove', sourceId: srcB, confirmDestructive: true });
       }
@@ -480,7 +480,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
         expect(err!.message).toContain(reservationPath);
         expect(err!.message).toContain(brainIdA);
         expect(err!.message).not.toContain(stampPath);
-        expect(err!.suggestion).toContain('gbrain import');
+        expect(err!.suggestion).toContain('tenxbrain import');
       }
 
       // Parent reservation stays untouched in dirname(notes).
@@ -528,7 +528,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     writeFileSync(join(untracked, 'alice-example.md'), noteMd('Alice Example', 'Untracked note.'));
 
     const srcRefresh = `ref-${randomUUID().slice(0, 6)}`;
-    await withEnv({ GBRAIN_HOME: homeA }, async () => {
+    await withEnv({ TENX_HOME: homeA }, async () => {
       await registerLocalWriter(engineA, 'cli');
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcRefresh, path: untracked, requireGitContent: false });
       const refreshErr = await refusalOf(refreshWorktree(engineA, srcRefresh));
@@ -545,10 +545,10 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     const srcParent = `par-${randomUUID().slice(0, 6)}`;
     const srcChild = `chi-${randomUUID().slice(0, 6)}`;
     const childResPath = physicalRootReservationPath(childUnderOwned);
-    await withEnv({ GBRAIN_HOME: homeA }, async () => {
+    await withEnv({ TENX_HOME: homeA }, async () => {
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcParent, path: ownedParent, requireGitContent: false });
     });
-    await withEnv({ GBRAIN_HOME: homeB }, async () => {
+    await withEnv({ TENX_HOME: homeB }, async () => {
       await registerLocalWriter(engineB, 'cli');
       for (const dryRun of [true, false]) {
         const err = await refusalOf(runManagedSourceLifecycle(engineB, {
@@ -561,12 +561,12 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       expect(existsSync(childResPath)).toBe(false);
     });
     // Parent owner remains healthy and upgraded hoisted bindings re-claim idempotently (Fix #4).
-    await withEnv({ GBRAIN_HOME: homeA }, async () => {
+    await withEnv({ TENX_HOME: homeA }, async () => {
       const binding = await getWorktreeBinding(engineA, srcParent);
       expect(binding?.local_path).toBe(ownedParent);
       const srcHoisted = `hoi-${randomUUID().slice(0, 6)}`;
       await engineA.transaction(async (tx) => {
-        await tx.executeRaw(`SELECT set_config('gbrain.topology_change', 'on', true)`);
+        await tx.executeRaw(`SELECT set_config('tenxbrain.topology_change', 'on', true)`);
         await tx.executeRaw(
           `INSERT INTO sources(id, name, local_path, config, archived) VALUES($1, $1, $2, '{}', false)`,
           [srcHoisted, childUnderOwned],
@@ -603,12 +603,12 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     mkdirSync(encChild, { recursive: true });
     writeFileSync(join(encChild, 'dave-example.md'), noteMd('Dave Example', 'Child under parent.'));
     const srcEnc = `enc-${randomUUID().slice(0, 6)}`;
-    await withEnv({ GBRAIN_HOME: homeA }, async () => {
+    await withEnv({ TENX_HOME: homeA }, async () => {
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcForeignGit, path: foreignGitRepo, requireGitContent: false });
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcEnc, path: encChild, requireGitContent: false });
     });
 
-    await withEnv({ GBRAIN_HOME: homeC }, async () => {
+    await withEnv({ TENX_HOME: homeC }, async () => {
       // Clear any prior bootstrap anchor so this tests fresh classic bootstrap adoption.
       await engineClassic.executeRaw(`DELETE FROM config WHERE key IN ('sync.repo_path', 'sync.last_commit')`);
       const fgRes = await runImport(engineClassic, ['--no-embed', foreignGitRepo]);
@@ -656,7 +656,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       const badHyphens = join(dir, 'bad-hyphens');
       mkdirSync(badHyphens, { recursive: true });
       writeFileSync(join(badHyphens, 'eve-example.md'), noteMd('Eve Example', 'Bad hyphens.'));
-      writeFileSync(join(badHyphens, '.gbrain-managed'), JSON.stringify({ version: 1, managed: true, brain_id: '------------------------------------' }), { mode: 0o600 });
+      writeFileSync(join(badHyphens, '.tenxbrain-managed'), JSON.stringify({ version: 1, managed: true, brain_id: '------------------------------------' }), { mode: 0o600 });
       const badHyphenErr = await refusalOf(runImport(engineClassic, ['--no-embed', '--source', encSrc, badHyphens]));
       expect(badHyphenErr).toBeInstanceOf(ImportAbortError);
       expect(badHyphenErr!.message).toContain('writer_coordinator_required');
@@ -670,7 +670,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       expect(badStampErr!.message).toContain('writer_coordinator_required');
     });
 
-    await withEnv({ GBRAIN_HOME: homeA }, async () => {
+    await withEnv({ TENX_HOME: homeA }, async () => {
       await runManagedSourceLifecycle(engineA, { operation: 'remove', sourceId: srcForeignGit, confirmDestructive: true });
       await runManagedSourceLifecycle(engineA, { operation: 'remove', sourceId: srcEnc, confirmDestructive: true });
     });
@@ -698,7 +698,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
 
     // #2: the enclosing dotfiles repository is hardened; the untracked folder bound on its own must not commit into it.
     mkdirSync(join(outer, '.git', 'hooks'), { recursive: true });
-    writeFileSync(join(outer, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n', { mode: 0o755 });
+    writeFileSync(join(outer, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n', { mode: 0o755 });
     expect(await gitDurabilityPolicy(null, outer)).toEqual({ durable: true, source: 'legacy_hook' });
     expect(await gitDurabilityPolicy({ git_durability: 'enabled' }, outer)).toEqual({ durable: true, source: 'binding' });
     expect(await gitDurabilityPolicy(null, notes)).toMatchObject({ durable: false });
@@ -723,27 +723,27 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     writeFileSync(join(requested, 'alice-example.md'), noteMd('Alice Example', 'Notes under a home another brain owns.'));
     const srcA = `p3a-${randomUUID().slice(0, 6)}`;
     const srcB = `p3b-${randomUUID().slice(0, 6)}`;
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineA, 'cli');
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcA, path: owned, requireGitContent: false });
     });
 
     // #3: the owning root is named, but the read-only import exit is the directory the user asked for, never the whole home.
-    await withEnv({ GBRAIN_HOME: homeB, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeB, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineB, 'cli');
       for (const dryRun of [true, false]) {
         const err = await refusalOf(runManagedSourceLifecycle(engineB, { operation: 'add', sourceId: srcB, path: requested, requireGitContent: false, dryRun }));
         expect(err).toMatchObject({ code: 'recovery_required', detail: 'foreign_ownership_marker' });
         expect(err!.message).toContain(`'${owned}' belongs to brain ${brainIdA}`);
-        expect(err!.suggestion).toContain(`gbrain import '${requested}' --no-embed`);
-        expect(err!.suggestion).not.toContain(`gbrain import '${owned}' --no-embed`);
+        expect(err!.suggestion).toContain(`tenxbrain import '${requested}' --no-embed`);
+        expect(err!.suggestion).not.toContain(`tenxbrain import '${owned}' --no-embed`);
         expect(err!.fix!.user_message).toContain(`'${requested}'`);
       }
       await runManagedSourceLifecycle(engineB, { operation: 'add', sourceId: srcB });
       try {
         const adminErr = await refusalOf(runPersistenceAdministration(engineB, 'writer_claim', { source_id: srcB, path: requested, dry_run: true }));
         expect(adminErr).toMatchObject({ code: 'recovery_required', detail: 'foreign_ownership_marker' });
-        expect(adminErr!.suggestion).toContain(`gbrain import '${requested}' --no-embed`);
+        expect(adminErr!.suggestion).toContain(`tenxbrain import '${requested}' --no-embed`);
         const remoteErr = await refusalOf(runManagedSourceLifecycle(engineB, { operation: 'claim', sourceId: srcB, path: requested, automaticClaim: true, dryRun: true }));
         expect(remoteErr).toMatchObject({ code: 'recovery_required', detail: 'foreign_ownership_marker' });
         expect(`${remoteErr!.message} ${remoteErr!.suggestion}`).not.toContain(base);
@@ -762,7 +762,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     writeFileSync(join(copied, 'carol-example.md'), noteMd('Carol Example', 'A folder holding a copied stamp.'));
     writeFileSync(join(copied, PHYSICAL_ROOT_MARKER), readFileSync(stampPath), { mode: 0o600 });
     expect(verifiedForeignRootEvidence(copied, brainIdClassic, [])).toBe(false);
-    await withEnv({ GBRAIN_HOME: homeC, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeC, TENX_SOURCE: undefined }, async () => {
       const copySrc = `p3c-${randomUUID().slice(0, 6)}`;
       await engineClassic.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,NULL)', [copySrc]);
       const copyErr = await refusalOf(runImport(engineClassic, ['--no-embed', '--source', copySrc, copied]));
@@ -786,7 +786,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       expect(walk.stdout.trim()).toBe('null');
     }
 
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await runManagedSourceLifecycle(engineA, { operation: 'remove', sourceId: srcA, confirmDestructive: true });
     });
   }, 180_000);
@@ -809,13 +809,13 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     const srcParent = `p3p-${randomUUID().slice(0, 6)}`;
     const srcHoisted = `p3h-${randomUUID().slice(0, 6)}`;
     const srcForeign = `p3f-${randomUUID().slice(0, 6)}`;
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineA, 'cli');
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcParent, path: parent, requireGitContent: false });
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcForeign, path: foreignRepo, requireGitContent: false });
       const binding = await getWorktreeBinding(engineA, srcParent);
       await engineA.transaction(async (tx) => {
-        await tx.executeRaw(`SELECT set_config('gbrain.topology_change', 'on', true)`);
+        await tx.executeRaw(`SELECT set_config('tenxbrain.topology_change', 'on', true)`);
         await tx.executeRaw(`INSERT INTO sources(id, name, local_path, config, archived) VALUES($1, $1, $2, '{}', false)`, [srcHoisted, child]);
         const [srcRow] = await tx.executeRaw<{ incarnation: string }>(`SELECT incarnation::text AS incarnation FROM sources WHERE id=$1`, [srcHoisted]);
         await tx.executeRaw(
@@ -831,7 +831,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       await runManagedSourceLifecycle(engineA, { operation: 'remove', sourceId: srcParent, confirmDestructive: true });
     });
 
-    await withEnv({ GBRAIN_HOME: homeC, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeC, TENX_SOURCE: undefined }, async () => {
       // #7: a read-only import of a foreign repository's notes.md must not heal the destination's own notes.md failure.
       recordFailures('default', [{ path: 'notes.md', error: 'parse error in the destination source' }], 'a'.repeat(40));
       try {
@@ -862,7 +862,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       }
     });
 
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await runManagedSourceLifecycle(engineA, { operation: 'remove', sourceId: srcForeign, confirmDestructive: true });
     });
   }, 180_000);
@@ -912,14 +912,14 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     const srcForeignB = `ab-${randomUUID().slice(0, 6)}`;
 
     // 1 & 2: reconcileSources must skip enclosed plain & stray-.git bindings without locking or fetching outer.
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineA, 'cli');
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcPlain, path: untracked, requireGitContent: false });
       await runManagedSourceLifecycle(engineA, { operation: 'add', sourceId: srcStray, path: strayGit, requireGitContent: false });
 
       expect(await reconcileSources(engineA, { sourceIds: [srcPlain] })).toEqual([{ sources: [], root: '', managed: false, status: 'no_repo', ahead: 0, behind: 0 }]);
       expect(await reconcileSources(engineA, { sourceIds: [srcStray] })).toEqual([{ sources: [], root: '', managed: false, status: 'no_repo', ahead: 0, behind: 0 }]);
-      expect(existsSync(join(outer, '.git', 'gbrain-reconcile.lock'))).toBe(false);
+      expect(existsSync(join(outer, '.git', 'tenxbrain-reconcile.lock'))).toBe(false);
       expect(git(outer, 'rev-parse', `refs/remotes/origin/${outerBranch}`)).toBe(initialOuterHead);
 
       // Stray empty .git/ dir (and dangling gitdir: file) under an enclosing repo must stay plain for durability, inspection, and refresh.
@@ -944,11 +944,11 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     });
 
     // Classic unmanaged source on an untracked subdir under outer must also skip locking/fetching outer.
-    await withEnv({ GBRAIN_HOME: homeC, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeC, TENX_SOURCE: undefined }, async () => {
       await engineClassic.executeRaw(`INSERT INTO sources(id, name, local_path, config, archived) VALUES($1, $1, $2, '{}', false)`, [srcClassic, untracked]);
       try {
         expect(await reconcileSources(engineClassic, { sourceIds: [srcClassic] })).toEqual([{ sources: [], root: '', managed: false, status: 'no_repo', ahead: 0, behind: 0 }]);
-        expect(existsSync(join(outer, '.git', 'gbrain-reconcile.lock'))).toBe(false);
+        expect(existsSync(join(outer, '.git', 'tenxbrain-reconcile.lock'))).toBe(false);
         expect(git(outer, 'rev-parse', `refs/remotes/origin/${outerBranch}`)).toBe(initialOuterHead);
       } finally {
         await engineClassic.executeRaw('DELETE FROM sources WHERE id=$1', [srcClassic]);
@@ -958,7 +958,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
     // 3: Real add / claim / automaticClaim against a foreign directory containing a symlink must refuse
     //    with foreign_ownership_marker BEFORE hashing the foreign directory (no writer_manifest_unsafe leak).
     symlinkSync('/tmp/nonexistent-target-example', join(untracked, 'secret-link-name.md'));
-    await withEnv({ GBRAIN_HOME: homeB, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeB, TENX_SOURCE: undefined }, async () => {
       await registerLocalWriter(engineB, 'cli');
       const localAddErr = await refusalOf(runManagedSourceLifecycle(engineB, { operation: 'add', sourceId: srcForeignB, path: untracked, requireGitContent: false }));
       expect(localAddErr).toMatchObject({ code: 'recovery_required', detail: 'foreign_ownership_marker' });
@@ -978,7 +978,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
       await disposePersistenceConsumer(engineB);
     });
 
-    await withEnv({ GBRAIN_HOME: homeA, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: homeA, TENX_SOURCE: undefined }, async () => {
       rmSync(join(untracked, 'secret-link-name.md'), { force: true });
       await runManagedSourceLifecycle(engineA, { operation: 'remove', sourceId: srcPlain, confirmDestructive: true });
       await runManagedSourceLifecycle(engineA, { operation: 'remove', sourceId: srcStray, confirmDestructive: true });
@@ -987,7 +987,7 @@ for (const kind of testBackends()) describe(`GST-4933 A7 owner-marker fixes (${k
 });
 
 describe('GST-4933 A7 fresh-HOME CLI end-to-end regressions', () => {
-  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-a7-cli-')));
+  const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-a7-cli-')));
   afterAll(() => {
     rmSync(scratch, { recursive: true, force: true });
   });
@@ -1034,7 +1034,7 @@ describe('GST-4933 A7 fresh-HOME CLI end-to-end regressions', () => {
     expect(conflict.status).not.toBe(0);
     expect(conflict.stderr).toContain('recovery_required');
     expect(conflict.stderr).toContain(physicalRootReservationPath(notes));
-    expect(conflict.stderr).toContain('gbrain import');
+    expect(conflict.stderr).toContain('tenxbrain import');
 
     // 5. Same after rm -rf <dir> && mkdir <dir>: still names the parent reservation.
     rmSync(notes, { recursive: true, force: true });
@@ -1043,6 +1043,6 @@ describe('GST-4933 A7 fresh-HOME CLI end-to-end regressions', () => {
     expect(conflictRecreated.status).not.toBe(0);
     expect(conflictRecreated.stderr).toContain('recovery_required');
     expect(conflictRecreated.stderr).toContain(physicalRootReservationPath(notes));
-    expect(conflictRecreated.stderr).toContain('gbrain import');
+    expect(conflictRecreated.stderr).toContain('tenxbrain import');
   }, 240_000);
 });

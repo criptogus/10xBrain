@@ -22,7 +22,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { startHttpTransport } from '../../src/mcp/http-transport.ts';
 import { RateLimiter } from '../../src/mcp/rate-limit.ts';
 import { materializedPage } from '../../src/core/persistence/segmented-apply.ts';
@@ -105,14 +105,14 @@ for (const backend of backends) describe(`upload sessions over every transport (
   let home: string;
   let env: Record<string, string>;
   let engine: BrainEngine;
-  let config: GBrainConfig;
+  let config: TenxBrainConfig;
   let closePostgres: (() => Promise<void>) | undefined;
-  const legacyBearer = `gbrain_${randomBytes(32).toString('hex')}`;
+  const legacyBearer = `tenxbrain_${randomBytes(32).toString('hex')}`;
   const expected = new Map<string, string>();
 
   async function cli(args: string[], cliHome = home) {
     const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], {
-      cwd: cliHome, env: { ...env, HOME: cliHome, GBRAIN_HOME: cliHome }, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' });
+      cwd: cliHome, env: { ...env, HOME: cliHome, TENX_HOME: cliHome }, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' });
     const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
     return { stdout, stderr, code };
   }
@@ -143,10 +143,10 @@ for (const backend of backends) describe(`upload sessions over every transport (
   }
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), `gbrain-upload-transport-${backend}-`));
+    home = mkdtempSync(join(tmpdir(), `tenxbrain-upload-transport-${backend}-`));
     env = keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_ENGINE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: undefined,
-      GBRAIN_SWEEP: '0', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_UPDATE_CHECK: '0', GBRAIN_NO_BANNER: '1', GBRAIN_NO_RETRY_CONNECT: '1', NODE_ENV: 'test',
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_ENGINE: undefined, TENX_SOURCE: undefined, TENX_BRAIN_ID: undefined,
+      TENX_SWEEP: '0', TENX_SKIP_STARTUP_HOOKS: '1', TENX_UPDATE_CHECK: '0', TENX_NO_BANNER: '1', TENX_NO_RETRY_CONNECT: '1', NODE_ENV: 'test',
     });
     if (backend === 'postgres') {
       const isolated = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
@@ -159,9 +159,9 @@ for (const backend of backends) describe(`upload sessions over every transport (
       await engine.connect(config);
       await engine.initSchema();
     }
-    config = { ...config, embedding_disabled: true } as GBrainConfig;
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify(config));
+    config = { ...config, embedding_disabled: true } as TenxBrainConfig;
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify(config));
     await engine.executeRaw('INSERT INTO access_tokens (name, token_hash, scopes) VALUES ($1, $2, $3::text[])',
       ['upload-legacy', createHash('sha256').update(legacyBearer).digest('hex'), ['read', 'write']]);
   }, 180_000);
@@ -173,7 +173,7 @@ for (const backend of backends) describe(`upload sessions over every transport (
   });
 
   test('legacy HTTP transport: 1 MiB cap', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const server = await startHttpTransport({ port: 0, engine, surface: 'full', limiters: {
         ip: new RateLimiter({ limit: 10_000, windowMs: 60_000, lruCap: 100 }), token: new RateLimiter({ limit: 10_000, windowMs: 60_000, lruCap: 100 }) } });
       const client = new Client({ name: 'upload-legacy-http', version: '1' });
@@ -197,10 +197,10 @@ for (const backend of backends) describe(`upload sessions over every transport (
     const port = await freePort();
     const base = `http://127.0.0.1:${port}`;
     const server = spawn(process.execPath, ['--no-env-file', CLI, 'serve', '--http', '--bind', '127.0.0.1', '--port', String(port), '--public-url', base],
-      { cwd: home, env: { ...env, HOME: home, GBRAIN_HOME: home }, stdio: ['ignore', 'ignore', 'pipe'] });
+      { cwd: home, env: { ...env, HOME: home, TENX_HOME: home }, stdio: ['ignore', 'ignore', 'pipe'] });
     let serverErr = '';
     server.stderr?.on('data', (d: Buffer) => { serverErr = (serverErr + d.toString()).slice(-6000); });
-    const thinHome = mkdtempSync(join(tmpdir(), 'gbrain-upload-thin-'));
+    const thinHome = mkdtempSync(join(tmpdir(), 'tenxbrain-upload-thin-'));
     const client = new Client({ name: `upload-${name}`, version: '1' });
     try {
       let ready = false;
@@ -213,8 +213,8 @@ for (const backend of backends) describe(`upload sessions over every transport (
         body: new URLSearchParams({ grant_type: 'client_credentials', client_id: clientId!, client_secret: clientSecret!, scope: 'read write' }) });
       const { access_token } = await minted.json() as { access_token: string };
       await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${access_token}` } } }));
-      mkdirSync(join(thinHome, '.gbrain'), { recursive: true });
-      writeFileSync(join(thinHome, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(thinHome, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(thinHome, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'postgres', remote_mcp: { issuer_url: base, mcp_url: `${base}/mcp`, oauth_client_id: clientId, oauth_client_secret: clientSecret } }));
       await fn(client, thinHome);
     } catch (error) {
@@ -266,7 +266,7 @@ for (const backend of backends) describe(`upload sessions over every transport (
 
   test('stdio: 64 MiB inbound, capped at 4 MiB per part', async () => {
     const transport = new StdioClientTransport({ command: process.execPath, args: ['--no-env-file', CLI, 'serve'], cwd: home,
-      env: { ...env, HOME: home, GBRAIN_HOME: home }, stderr: 'pipe' });
+      env: { ...env, HOME: home, TENX_HOME: home }, stderr: 'pipe' });
     let stderr = '';
     transport.stderr?.on('data', data => { stderr = (stderr + String(data)).slice(-6000); });
     const client = new Client({ name: 'upload-stdio', version: '1' });

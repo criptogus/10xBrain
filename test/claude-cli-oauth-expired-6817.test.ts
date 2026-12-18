@@ -1,10 +1,10 @@
 /**
  * #6817: an expired claude-cli login reports `Failed to authenticate: OAuth session expired and could not be
  * refreshed` in an error envelope with no API status. The classifier read it as an unknown (transient) failure,
- * so `gbrain dream --drain` exited 11 and a retry loop restarted it until the login was fixed. It is an auth
+ * so `tenxbrain dream --drain` exited 11 and a retry loop restarted it until the login was fixed. It is an auth
  * failure: the drain must exit 1 and name the blocker.
  *
- * A POSIX shell stub at GBRAIN_CLAUDE_CLI_BIN plays the CLI, and the drain runs through the real gateway `chat()`
+ * A POSIX shell stub at TENX_CLAUDE_CLI_BIN plays the CLI, and the drain runs through the real gateway `chat()`
  * with the claude-cli recipe, the real extract_atoms phase and the real drain-to-exit mapping.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -33,7 +33,7 @@ async function withCli<T>(run: () => Promise<T>): Promise<T> {
   const bin = join(dir, 'claude');
   writeFileSync(bin, `#!/bin/sh\ncat > /dev/null\ncat "${response}"\nexit 1\n`);
   chmodSync(bin, 0o755);
-  try { return await withEnv({ GBRAIN_CLAUDE_CLI_BIN: bin, CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined }, run); }
+  try { return await withEnv({ TENX_CLAUDE_CLI_BIN: bin, CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined }, run); }
   finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

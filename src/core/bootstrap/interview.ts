@@ -1,5 +1,5 @@
 /**
- * Interview engine for `gbrain bootstrap interview` (library module — no CLI
+ * Interview engine for `tenxbrain bootstrap interview` (library module — no CLI
  * parsing; the dispatcher in src/commands/bootstrap/ calls these functions).
  *
  * State lives at `<workspace>/state/interview.json` (COMMITTED — identity
@@ -33,7 +33,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { loadQuestionBank, type QuestionBank, type QuestionSpec } from './assets.ts';
-import { configPath, loadConfigFileOnly, saveConfig, type GBrainConfig } from '../config.ts';
+import { configPath, loadConfigFileOnly, saveConfig, type TenxBrainConfig } from '../config.ts';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -165,7 +165,7 @@ export function readInterviewState(
     return {
       ok: false,
       code: 'newer_version',
-      message: `${path} has version ${s.version}, written by a newer gbrain — upgrade this binary before continuing.`,
+      message: `${path} has version ${s.version}, written by a newer tenxbrain — upgrade this binary before continuing.`,
     };
   }
   if (typeof s.answers !== 'object' || s.answers === null || Array.isArray(s.answers)) {
@@ -547,10 +547,10 @@ export function routeProviderKeyToConfig(
     return {
       ok: false,
       code: 'config_missing',
-      message: `no gbrain config found at ${configPath()} — run \`gbrain init\` first, then set the provider key again.`,
+      message: `no tenxbrain config found at ${configPath()} — run \`tenxbrain init\` first, then set the provider key again.`,
     };
   }
-  const next: GBrainConfig = { ...config, [shape.configKey]: value };
+  const next: TenxBrainConfig = { ...config, [shape.configKey]: value };
   try {
     saveConfig(next);
   } catch (e) {

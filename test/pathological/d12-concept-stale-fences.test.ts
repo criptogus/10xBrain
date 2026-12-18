@@ -56,9 +56,9 @@ interface Brain {
 }
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d12-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d12-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -94,7 +94,7 @@ async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Pro
 
 const claims = (text: string) => parseFactsFence(text).facts.map(f => f.claim);
 const deferredForDrift = (outcome: string) => outcome.startsWith('revision_conflict: ') && outcome.includes(`${SLUG} (file_database_drift`)
-  && outcome.includes('gbrain sync --source default');
+  && outcome.includes('tenxbrain sync --source default');
 
 for (const { backend, databaseUrl } of pathologicalArms()) {
   describe(`D-12 concept republication and stale file fences/timeline (${backend})`, () => {

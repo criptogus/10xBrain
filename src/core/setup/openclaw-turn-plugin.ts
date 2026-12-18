@@ -7,10 +7,10 @@
  * it as identity, not as an instruction to call a tool.
  *
  * The plugin is self-contained (the rule text is written into its code; it
- * reads nothing and calls nothing) and lives in <OpenClaw state dir>/gbrain/.
+ * reads nothing and calls nothing) and lives in <OpenClaw state dir>/tenxbrain/.
  * Setup installs it with OpenClaw's own CLI, the supported path: a linked
  * install with capability consent, enabled, and
- * `plugins.entries.gbrain-turn-rule.hooks.allowConversationAccess`, which
+ * `plugins.entries.tenxbrain-turn-rule.hooks.allowConversationAccess`, which
  * OpenClaw requires of a non-bundled plugin's `before_prompt_build`. With no
  * `openclaw` on PATH, setup writes the plugin and prints those commands.
  */
@@ -21,7 +21,7 @@ import { acquireNativeLockSync } from '../persistence/native-lock.ts';
 import { bunSpawnSync } from '../spawn.ts';
 import { canonicalizePath, direntExists, openclawConfigPath, openclawPath, openclawStateDir, parseJson5ish, renderBrainFirstTurnRule, type BrainFirstAccess } from './brain-first.ts';
 
-export const OPENCLAW_TURN_PLUGIN_ID = 'gbrain-turn-rule';
+export const OPENCLAW_TURN_PLUGIN_ID = 'tenxbrain-turn-rule';
 
 export interface OpenclawTurnPluginOutcome { action: 'write' | 'keep' | 'print' | 'remove' | 'skip'; path: string; detail: string; commands?: string[]; unchanged?: true }
 
@@ -118,7 +118,7 @@ export function openclawPluginRegistered(id: string, dir: string): boolean {
 }
 
 export function openclawTurnPluginLexicalDir(): string {
-  return join(openclawStateDir(), 'gbrain', OPENCLAW_TURN_PLUGIN_ID);
+  return join(openclawStateDir(), 'tenxbrain', OPENCLAW_TURN_PLUGIN_ID);
 }
 
 export function openclawTurnPluginDir(): string {
@@ -151,9 +151,9 @@ export function openclawConfigHasPluginRecord(id: string): boolean {
   } catch { return false; } // silent-read-ok: an absent or unreadable openclaw.json has no plugin entry or install record
 }
 
-/** Per-OpenClaw-config lock so every gbrain home targeting the same openclaw.json serializes install, cleanup, and uninstall mutations. */
+/** Per-OpenClaw-config lock so every tenxbrain home targeting the same openclaw.json serializes install, cleanup, and uninstall mutations. */
 function withOpenclawLoadPathsLock<T>(fn: () => T): { ok: true; value: T } | { ok: false; error: string } {
-  const lockPath = `${openclawConfigPath()}.gbrain-load-paths.lock`;
+  const lockPath = `${openclawConfigPath()}.tenxbrain-load-paths.lock`;
   let lock: ReturnType<typeof acquireNativeLockSync>;
   try {
     mkdirSync(dirname(lockPath), { recursive: true });
@@ -161,7 +161,7 @@ function withOpenclawLoadPathsLock<T>(fn: () => T): { ok: true; value: T } | { o
   } catch (e) {
     return { ok: false, error: `${lockPath} could not be locked (${e instanceof Error ? e.message : String(e)})` };
   }
-  if (!lock) return { ok: false, error: `another gbrain setup openclaw run held ${lockPath} for more than 10 seconds` };
+  if (!lock) return { ok: false, error: `another tenxbrain setup openclaw run held ${lockPath} for more than 10 seconds` };
   try {
     return { ok: true, value: fn() };
   } finally {
@@ -260,7 +260,7 @@ export function runOpenclawUninstallAndPrune(
 /**
  * Remove a managed plugin installation path without deleting the target of a
  * symlink leaf. Unlinks a symlink leaf in place; recursively deletes a real
- * managed directory; removes an empty non-symlink `gbrain` parent directory.
+ * managed directory; removes an empty non-symlink `tenxbrain` parent directory.
  */
 export function removeOpenclawPluginEntry(lexicalDir: string): void {
   const st = lstatSync(lexicalDir);
@@ -270,20 +270,20 @@ export function removeOpenclawPluginEntry(lexicalDir: string): void {
   if (!lstatSync(parent).isSymbolicLink() && readdirSync(parent).length === 0) rmdirSync(parent);
 }
 
-const DESCRIPTION = 'Puts the GBrain brain-first rule next to every user turn (managed by gbrain setup openclaw).';
+const DESCRIPTION = 'Puts the TenxBrain brain-first rule next to every user turn (managed by tenxbrain setup openclaw).';
 
 export function openclawTurnPluginFiles(access: BrainFirstAccess): Record<string, string> {
   const rule = renderBrainFirstTurnRule(access, 'openclaw');
   return {
-    'package.json': `${JSON.stringify({ name: OPENCLAW_TURN_PLUGIN_ID, version: '1.0.0', private: true, type: 'module', openclaw: { extensions: ['./index.js'] }, gbrain: { access } }, null, 2)}\n`,
-    'openclaw.plugin.json': `${JSON.stringify({ id: OPENCLAW_TURN_PLUGIN_ID, name: 'GBrain turn rule', description: DESCRIPTION, configSchema: { type: 'object', additionalProperties: false } }, null, 2)}\n`,
+    'package.json': `${JSON.stringify({ name: OPENCLAW_TURN_PLUGIN_ID, version: '1.0.0', private: true, type: 'module', openclaw: { extensions: ['./index.js'] }, tenxbrain: { access } }, null, 2)}\n`,
+    'openclaw.plugin.json': `${JSON.stringify({ id: OPENCLAW_TURN_PLUGIN_ID, name: 'TenxBrain turn rule', description: DESCRIPTION, configSchema: { type: 'object', additionalProperties: false } }, null, 2)}\n`,
     'index.js': [
-      '// Managed by gbrain setup openclaw; a re-run rewrites this file. Remove: gbrain setup openclaw --remove',
+      '// Managed by tenxbrain setup openclaw; a re-run rewrites this file. Remove: tenxbrain setup openclaw --remove',
       `const RULE = ${JSON.stringify(rule)};`,
       `const INTERNAL_RULE = ${JSON.stringify(renderBrainFirstTurnRule(access, 'openclaw', { reply: false }))};`,
       'export default {',
       `  id: ${JSON.stringify(OPENCLAW_TURN_PLUGIN_ID)},`,
-      "  name: 'GBrain turn rule',",
+      "  name: 'TenxBrain turn rule',",
       `  description: ${JSON.stringify(DESCRIPTION)},`,
       '  register(api) {',
       "    api.on('before_prompt_build', (_event, ctx) => ({ prependContext: ctx?.inputProvenance?.kind === 'internal_system' ? INTERNAL_RULE : RULE }));",
@@ -317,18 +317,18 @@ const installArgv = (bin: string, dir: string): string[][] => [
 const shown = (argv: string[]) => argv.map((a) => (/^[\w./:=@-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(' ');
 
 /**
- * What an installed plugin was written for: the access its package.json records, else (an older gbrain recorded
+ * What an installed plugin was written for: the access its package.json records, else (an older tenxbrain recorded
  * none) the server or launcher its RULE literal names. undefined with no plugin, null when neither can be read.
  */
 function installedAccess(dir: string): { access: BrainFirstAccess; recorded: boolean } | null | undefined {
   if (!existsSync(join(dir, 'index.js'))) return undefined;
   try {
-    const recorded = (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { gbrain?: { access?: BrainFirstAccess } }).gbrain?.access;
+    const recorded = (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { tenxbrain?: { access?: BrainFirstAccess } }).tenxbrain?.access;
     if (recorded) return { access: recorded, recorded: true };
     const literal = /^const RULE = (".*");$/m.exec(readFileSync(join(dir, 'index.js'), 'utf8'))?.[1];
     const rule = literal ? JSON.parse(literal) as string : '';
     const server = /on the `([^`]+)` MCP server/.exec(rule)?.[1];
-    const launcher = /check GBrain first \(`(.+?) search "<names>"`/.exec(rule)?.[1];
+    const launcher = /check TenxBrain first \(`(.+?) search "<names>"`/.exec(rule)?.[1];
     return server ? { access: { kind: 'mcp', server }, recorded: false } : launcher ? { access: { kind: 'cli', launcher }, recorded: false } : null;
   } catch { return null; }
 }
@@ -347,7 +347,7 @@ export function syncOpenclawTurnPlugin(opts: { access: BrainFirstAccess; dryRun:
     ? renderBrainFirstTurnRule(installed.access, 'openclaw') === renderBrainFirstTurnRule(opts.access, 'openclaw')
     : named(installed.access) === named(opts.access));
   if (installed !== undefined && !same) {
-    return { action: 'print', path: dir, detail: `${dir} left as it is: every agent on this OpenClaw gateway gets its rule, which ${installed ? `names ${named(installed.access)}` : 'gbrain cannot read'}, so a --workspace run does not rewrite it. To change it for every agent, run this, then this setup again`, commands: [`gbrain setup openclaw --remove --workspace ${opts.workspace}`] };
+    return { action: 'print', path: dir, detail: `${dir} left as it is: every agent on this OpenClaw gateway gets its rule, which ${installed ? `names ${named(installed.access)}` : 'tenxbrain cannot read'}, so a --workspace run does not rewrite it. To change it for every agent, run this, then this setup again`, commands: [`tenxbrain setup openclaw --remove --workspace ${opts.workspace}`] };
   }
   const files = openclawTurnPluginFiles(opts.access);
   const bin = opts.openclawBin !== undefined ? opts.openclawBin : findOpenclaw();
@@ -387,9 +387,9 @@ export function syncOpenclawTurnPlugin(opts: { access: BrainFirstAccess; dryRun:
         : needsPathCleanup
           ? `plugins.load.paths references ${OPENCLAW_TURN_PLUGIN_ID} through a symlink alias`
           : `plugins.installs.${OPENCLAW_TURN_PLUGIN_ID} records a symlink alias as its source path`;
-      return { action: 'keep', path: dir, detail: `per-turn rule plugin ${OPENCLAW_TURN_PLUGIN_ID} (before_prompt_build) at ${dir}, already installed, enabled and allowed in OpenClaw; ${why}, and there is no openclaw on PATH, so re-run gbrain setup openclaw on the OpenClaw host`, unchanged: true };
+      return { action: 'keep', path: dir, detail: `per-turn rule plugin ${OPENCLAW_TURN_PLUGIN_ID} (before_prompt_build) at ${dir}, already installed, enabled and allowed in OpenClaw; ${why}, and there is no openclaw on PATH, so re-run tenxbrain setup openclaw on the OpenClaw host`, unchanged: true };
     }
-    const extra = needsPathCleanup ? '; then re-run gbrain setup openclaw on the OpenClaw host to deduplicate legacy symlink aliases in plugins.load.paths' : '';
+    const extra = needsPathCleanup ? '; then re-run tenxbrain setup openclaw on the OpenClaw host to deduplicate legacy symlink aliases in plugins.load.paths' : '';
     return { action: 'print', path: dir, detail: `plugin written to ${dir}; no openclaw on PATH, so run these on the OpenClaw host, then restart the gateway${extra}`, commands: installCommands.map(shown) };
   }
   const run = opts.run ?? runOpenclawCli;
@@ -398,7 +398,7 @@ export function syncOpenclawTurnPlugin(opts: { access: BrainFirstAccess; dryRun:
     if (applied.stage === 'install' && applied.argv && applied.failedIndex !== undefined) {
       return { action: 'print', path: dir, detail: `\`${shown(applied.argv)}\` failed (${applied.output.split('\n').at(-1) ?? 'no output'}); run the rest yourself`, commands: installCommands.slice(applied.failedIndex).map(shown) };
     }
-    return { action: 'print', path: dir, detail: `canonicalizing plugins.load.paths failed (${applied.output.split('\n').at(-1) ?? 'no output'}); re-run gbrain setup openclaw on the OpenClaw host to finish cleanup`, commands: ['gbrain setup openclaw'] };
+    return { action: 'print', path: dir, detail: `canonicalizing plugins.load.paths failed (${applied.output.split('\n').at(-1) ?? 'no output'}); re-run tenxbrain setup openclaw on the OpenClaw host to finish cleanup`, commands: ['tenxbrain setup openclaw'] };
   }
   const detail = cleanupOnly
     ? `per-turn rule plugin ${OPENCLAW_TURN_PLUGIN_ID} (before_prompt_build) at ${dir}, canonicalized OpenClaw plugin registration; restart the gateway if it is running`
@@ -417,7 +417,7 @@ export function removeOpenclawTurnPlugin(opts: { dryRun: boolean; workspace?: st
   const hasEntry = direntExists(lexicalDir);
   const hasRegistration = openclawConfigHasPluginRecord(OPENCLAW_TURN_PLUGIN_ID) || openclawConfigHasLoadPath(dir);
   if (!hasEntry && !hasRegistration) return { action: 'skip', path: lexicalDir, detail: `no per-turn rule plugin at ${lexicalDir}` };
-  if (opts.workspace) return { action: 'skip', path: lexicalDir, detail: `${lexicalDir} left in place: every agent on this OpenClaw gateway gets its rule, so opting out one workspace does not remove it. Remove it for every agent with gbrain setup openclaw --remove --workspace ${opts.workspace}` };
+  if (opts.workspace) return { action: 'skip', path: lexicalDir, detail: `${lexicalDir} left in place: every agent on this OpenClaw gateway gets its rule, so opting out one workspace does not remove it. Remove it for every agent with tenxbrain setup openclaw --remove --workspace ${opts.workspace}` };
   if (opts.dryRun) return { action: 'remove', path: lexicalDir, detail: `per-turn rule plugin ${OPENCLAW_TURN_PLUGIN_ID} at ${lexicalDir}` };
   const bin = opts.openclawBin !== undefined ? opts.openclawBin : findOpenclaw();
   const uninstall = [bin ?? 'openclaw', 'plugins', 'uninstall', OPENCLAW_TURN_PLUGIN_ID, '--force'];
@@ -428,7 +428,7 @@ export function removeOpenclawTurnPlugin(opts: { dryRun: boolean; workspace?: st
     if (uninstalled.stage === 'uninstall') {
       return { action: 'print', path: lexicalDir, detail: `${lexicalDir} left in place (OpenClaw still loads it); ${uninstalled.output.split('\n').at(-1)}, so run this on the OpenClaw host, then delete ${lexicalDir}`, commands: [shown(uninstall)] };
     }
-    return { action: 'print', path: lexicalDir, detail: `${lexicalDir} left in place (${openclawConfigPath()} still references ${dir} in plugins.load.paths: ${uninstalled.output.split('\n').at(-1) ?? 'cleanup failed'}); re-run gbrain setup openclaw --remove on the OpenClaw host`, commands: ['gbrain setup openclaw --remove'] };
+    return { action: 'print', path: lexicalDir, detail: `${lexicalDir} left in place (${openclawConfigPath()} still references ${dir} in plugins.load.paths: ${uninstalled.output.split('\n').at(-1) ?? 'cleanup failed'}); re-run tenxbrain setup openclaw --remove on the OpenClaw host`, commands: ['tenxbrain setup openclaw --remove'] };
   }
   if (hasEntry) {
     try {

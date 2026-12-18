@@ -14,7 +14,7 @@ import { tryAcquireNativeLock } from '../src/core/persistence/native-lock.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const directory = mkdtempSync(join(tmpdir(), 'gbrain-physical-root-'));
+const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-physical-root-'));
 let engine: PGLiteEngine;
 let otherBrain: PGLiteEngine;
 beforeAll(async () => {
@@ -29,14 +29,14 @@ async function fixture() {
   const sources = [`physical-${randomUUID()}`, `physical-${randomUUID()}`];
   for (const source of sources) await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, root]);
   const hosts: string[] = [];
-  for (const home of homes) hosts.push(await withEnv({ GBRAIN_HOME: home }, () => localHostId()));
+  for (const home of homes) hosts.push(await withEnv({ TENX_HOME: home }, () => localHostId()));
   return { base, root, homes, sources, hosts };
 }
 
 test('separate homes cannot give the same physical checkout two owner IDs', async () => {
   const f = await fixture();
-  const first = await withEnv({ GBRAIN_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
-  await withEnv({ GBRAIN_HOME: f.homes[1] }, async () => {
+  const first = await withEnv({ TENX_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
+  await withEnv({ TENX_HOME: f.homes[1] }, async () => {
     await expect(claimWorktree(engine, f.sources[1], f.root, f.hosts[1])).rejects.toMatchObject({ code: 'recovery_required' });
   });
   expect(await getWorktreeBinding(engine, f.sources[1], f.hosts[1])).toBeNull();
@@ -49,7 +49,7 @@ test('separate homes cannot give the same physical checkout two owner IDs', asyn
 test('a prepared claim survives rollback and only its original host can resume its ID', async () => {
   const f = await fixture();
   let reserved!: Awaited<ReturnType<typeof reservePhysicalRoot>>;
-  await withEnv({ GBRAIN_HOME: f.homes[0] }, async () => {
+  await withEnv({ TENX_HOME: f.homes[0] }, async () => {
     await expect(engine.transaction(async tx => {
       await tx.executeRaw('SELECT singleton FROM persistence_brain WHERE singleton=1 FOR UPDATE');
       reserved = await reservePhysicalRoot(tx, f.root, { hostId: f.hosts[0] });
@@ -58,28 +58,28 @@ test('a prepared claim survives rollback and only its original host can resume i
   });
   expect(existsSync(join(f.root, PHYSICAL_ROOT_MARKER))).toBe(false);
   expect(hasManagedRootMarker(join(f.root, 'page.md'))).toBe(true);
-  await withEnv({ GBRAIN_HOME: f.homes[1] }, async () => {
+  await withEnv({ TENX_HOME: f.homes[1] }, async () => {
     await expect(claimWorktree(engine, f.sources[1], f.root, f.hosts[1])).rejects.toMatchObject({ code: 'recovery_required' });
   });
-  const resumed = await withEnv({ GBRAIN_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
+  const resumed = await withEnv({ TENX_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
   expect(resumed.worktree_id).toBe(reserved.worktreeId);
   expect(readPhysicalRootReservation(f.root)?.token).toBe(reserved.token);
   const stamp = readFileSync(join(f.root, PHYSICAL_ROOT_MARKER), 'utf8');
-  await withEnv({ GBRAIN_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
+  await withEnv({ TENX_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
   expect(readFileSync(join(f.root, PHYSICAL_ROOT_MARKER), 'utf8')).toBe(stamp);
 });
 
 test('copying or replacing a checkout cannot create or recover physical ownership', async () => {
   const f = await fixture();
-  const binding = await withEnv({ GBRAIN_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
+  const binding = await withEnv({ TENX_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
   const copy = join(f.base, 'copy'); cpSync(f.root, copy, { recursive: true });
-  await withEnv({ GBRAIN_HOME: f.homes[0] }, async () => {
+  await withEnv({ TENX_HOME: f.homes[0] }, async () => {
     await expect(claimWorktree(engine, f.sources[1], copy, f.hosts[0])).rejects.toMatchObject({ code: 'recovery_required' });
   });
   const old = join(f.base, 'old'); renameSync(f.root, old); cpSync(old, f.root, { recursive: true });
   await expect(acquireWorktree(binding)).rejects.toMatchObject({ code: 'recovery_required' });
   const released = await tryAcquireNativeLock(binding.coordination_path!); expect(released).not.toBeNull(); await released?.release();
-  await withEnv({ GBRAIN_HOME: f.homes[0] }, async () => {
+  await withEnv({ TENX_HOME: f.homes[0] }, async () => {
     await expect(claimWorktree(engine, f.sources[0], f.root, f.hosts[0])).rejects.toMatchObject({ code: 'recovery_required' });
   });
   expect(readPhysicalRootReservation(f.root)?.worktreeId).toBe(binding.worktree_id);
@@ -88,8 +88,8 @@ test('copying or replacing a checkout cannot create or recover physical ownershi
 test('an overlapping ancestor claim is refused across homes and retains the original root', async () => {
   const f = await fixture();
   const child = join(f.root, 'child'); mkdirSync(child);
-  const binding = await withEnv({ GBRAIN_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], child, f.hosts[0]));
-  await withEnv({ GBRAIN_HOME: f.homes[1] }, async () => {
+  const binding = await withEnv({ TENX_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], child, f.hosts[0]));
+  await withEnv({ TENX_HOME: f.homes[1] }, async () => {
     await expect(claimWorktree(engine, f.sources[1], f.root, f.hosts[1])).rejects.toMatchObject({ code: 'recovery_required' });
   });
   expect(await getWorktreeBinding(engine, f.sources[1], f.hosts[1])).toBeNull();
@@ -101,9 +101,9 @@ test('another brain\'s reservation under the checkout\'s .git refuses the outer 
   const nested = join(f.root, '.git', 'child'); mkdirSync(nested, { recursive: true });
   const source = `physical-${randomUUID()}`;
   await otherBrain.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, nested]);
-  const binding = await withEnv({ GBRAIN_HOME: f.homes[1] }, () => claimWorktree(otherBrain, source, nested, f.hosts[1]));
+  const binding = await withEnv({ TENX_HOME: f.homes[1] }, () => claimWorktree(otherBrain, source, nested, f.hosts[1]));
   expect(readPhysicalRootReservation(nested)?.worktreeId).toBe(binding.worktree_id);
-  await withEnv({ GBRAIN_HOME: f.homes[0] }, async () => {
+  await withEnv({ TENX_HOME: f.homes[0] }, async () => {
     await expect(claimWorktree(engine, f.sources[0], f.root, f.hosts[0])).rejects.toMatchObject({ code: 'recovery_required' });
   });
   expect(await getWorktreeBinding(engine, f.sources[0], f.hosts[0])).toBeNull();
@@ -112,11 +112,11 @@ test('another brain\'s reservation under the checkout\'s .git refuses the outer 
 
 test('missing or torn ownership metadata fails closed even for an existing owner', async () => {
   const f = await fixture();
-  const binding = await withEnv({ GBRAIN_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
+  const binding = await withEnv({ TENX_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
   rmSync(join(f.root, PHYSICAL_ROOT_MARKER));
   // #8368: a marker missing from the directory its reservation still identifies has its own code, and still fails closed.
   await expect(acquireWorktree(binding)).rejects.toMatchObject({ code: 'owner_marker_missing' });
-  await withEnv({ GBRAIN_HOME: f.homes[0] }, async () => {
+  await withEnv({ TENX_HOME: f.homes[0] }, async () => {
     await expect(claimWorktree(engine, f.sources[0], f.root, f.hosts[0])).rejects.toMatchObject({ code: 'owner_marker_missing' });
   });
   writeFileSync(physicalRootReservationPath(f.root), '{torn');
@@ -125,7 +125,7 @@ test('missing or torn ownership metadata fails closed even for an existing owner
 
 test('verified staged replacement preserves reservation and validates both sides of the rename crash window', async () => {
   const f = await fixture();
-  const binding = await withEnv({ GBRAIN_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
+  const binding = await withEnv({ TENX_HOME: f.homes[0] }, () => claimWorktree(engine, f.sources[0], f.root, f.hosts[0]));
   const identity = { hostId: f.hosts[0], worktreeId: binding.worktree_id, coordinationPath: binding.coordination_path! };
   const before = readPhysicalRootReservation(f.root)!;
   const stage = join(f.base, 'stage'); mkdirSync(stage); writeFileSync(join(stage, 'page.md'), 'Canonical example');
@@ -159,7 +159,7 @@ test.skipIf(!process.env.DATABASE_URL)('two real PostgreSQL processes with disti
     holding = pg.engine.transaction(async tx => { await tx.executeRaw('SELECT singleton FROM persistence_brain WHERE singleton=1 FOR UPDATE'); ready(); await gate; });
     await acquired;
     for (let index = 0; index < 2; index++) children.push(Bun.spawn([process.execPath, join(import.meta.dir, 'helpers/physical-root-claim-child.ts'), f.sources[index], f.root],
-      { env: { ...process.env, GBRAIN_HOME: f.homes[index], DATABASE_URL: url.toString() }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' }));
+      { env: { ...process.env, TENX_HOME: f.homes[index], DATABASE_URL: url.toString() }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' }));
     const deadline = performance.now() + 30_000;
     while (!f.homes.every(home => existsSync(join(home, 'ready')))) {
       if (performance.now() > deadline) throw new Error('Claim processes did not become ready');

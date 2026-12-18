@@ -203,8 +203,8 @@ export function assertHouseholdTransition(previous: { type?: string | null; fron
   if (HOUSEHOLD_TRANSITIONS[from as HouseholdStatus].includes(to as HouseholdStatus)) return;
   const allowed = HOUSEHOLD_TRANSITIONS[from as HouseholdStatus];
   throw opError('household_transition', `${slug}: a household record cannot move from status ${from} to ${to}, so nothing was written.`,
-    allowed.length ? `From ${from} a record can move to ${allowed.join(' or ')}; record what happened with household_mark (gbrain household mark ${slug} <event>).`
-      : `An archived record is final; add a new one with household_add (gbrain household add <kind> --title <title>).`);
+    allowed.length ? `From ${from} a record can move to ${allowed.join(' or ')}; record what happened with household_mark (tenxbrain household mark ${slug} <event>).`
+      : `An archived record is final; add a new one with household_add (tenxbrain household add <kind> --title <title>).`);
 }
 
 /**
@@ -246,7 +246,7 @@ export async function placeHouseholdFrontmatter(engine: Pick<BrainEngine, 'execu
  * Records whose stored audience or readers are wider than the placement table now says (a subject became a child, or
  * lost its classification, after the record's last write; or the record was written with no reader list while the brain
  * served one person, and it now serves several). Remote reads (household_due, at_risk, the at_risk digest) leave them
- * out until `gbrain household replace` rewrites them, so a reclassification never leaks through a stale readers list.
+ * out until `tenxbrain household replace` rewrites them, so a reclassification never leaks through a stale readers list.
  */
 export async function stalePlacements(engine: Pick<BrainEngine, 'executeRaw' | 'getConfig' | 'getPage'>, records: readonly HouseholdRecord[],
   stored: ReadonlyMap<string, Record<string, unknown> | null | undefined>): Promise<string[]> {
@@ -288,7 +288,7 @@ function reclassifyRefusal(message: string, hint: string, argv: string[], why: s
 /** The one refusal a remote non-owner gets for making a subject a child on a brain that serves several people, before any record about it is read. */
 export function nonOwnerChildRefusal(subject: string) {
   return opError('household_reclassify', `Only the brain's owner can make ${subject} a child, since the household records about it have to be narrowed to adults, so nothing was written.`,
-    `Ask the brain's owner to run gbrain household replace --about ${subject} --role child on the brain host, or to add this record as the owner.`);
+    `Ask the brain's owner to run tenxbrain household replace --about ${subject} --role child on the brain host, or to add this record as the owner.`);
 }
 
 /**
@@ -298,7 +298,7 @@ export function nonOwnerChildRefusal(subject: string) {
 export function nonOwnerRoleRefusal(subject: string, role: string) {
   if (role === 'child') return nonOwnerChildRefusal(subject);
   return opError('household_reclassify', `Only the brain's owner can give, change or remove the household_role of ${subject} on a brain that serves several people, since the household records about it are placed from it, so nothing was written.`,
-    `Ask the brain's owner to run gbrain household replace --about ${subject}${role ? ' --role ' + role : ''} on the brain host, or to make this change as the owner.`);
+    `Ask the brain's owner to run tenxbrain household replace --about ${subject}${role ? ' --role ' + role : ''} on the brain host, or to make this change as the owner.`);
 }
 
 /**
@@ -317,7 +317,7 @@ export function nonOwnerRoleRefusal(subject: string, role: string) {
  *   another type, move it from adults to shared (dropping a child from about, removing audience: adults, changing its
  *   kind), or widen its stored readers.
  *
- * gbrain household replace --about (or a trusted local write) makes these changes on the brain host.
+ * tenxbrain household replace --about (or a trusted local write) makes these changes on the brain host.
  */
 export async function householdWriteAdmission(engine: Pick<BrainEngine, 'executeRaw' | 'getConfig' | 'getPage' | 'listPages'>, sourceId: string, slug: string,
   parsed: { type: string; frontmatter: Record<string, unknown>; tags: readonly string[]; compiled_truth?: string | null; timeline?: string | null },
@@ -325,7 +325,7 @@ export async function householdWriteAdmission(engine: Pick<BrainEngine, 'execute
   const live = previous && !previous.deleted_at ? previous : null;
   if (live?.type === HOUSEHOLD_TYPE && parsed.type !== HOUSEHOLD_TYPE && remote) {
     throw reclassifyRefusal(`Only the brain's owner can change ${slug} from a household record to another type, since that would drop the readers the placement table gives it, so nothing was written.`,
-      'Keep type: household, or ask the brain\'s owner to make the change on the brain host.', ['gbrain', 'get', slug], 'Shows the record as stored; changes nothing.');
+      'Keep type: household, or ask the brain\'s owner to make the change on the brain host.', ['tenxbrain', 'get', slug], 'Shows the record as stored; changes nothing.');
   }
   if (live?.frontmatter?.household_role !== undefined || parsed.frontmatter.household_role !== undefined) await subjectAdmission(engine, sourceId, slug, parsed, live, remote, owner);
   if (parsed.type !== HOUSEHOLD_TYPE) return;
@@ -335,7 +335,7 @@ export async function householdWriteAdmission(engine: Pick<BrainEngine, 'execute
   const widened = record.frontmatter?.household_audience === 'adults' && decision.audience !== 'adults';
   if (widened || await readersWiden(engine, readerList(parsed.frontmatter.readable_by), readerList(record.frontmatter?.readable_by))) {
     throw reclassifyRefusal(`This write would let more people read ${slug} than read it now (a child dropped from about, audience: adults removed, a shared kind, or wider readable_by), and only the brain's owner can widen a household record, so nothing was written.`,
-      'Keep the record\'s about, audience, kind and readable_by as stored, or ask the brain\'s owner to make the change on the brain host.', ['gbrain', 'get', slug], 'Shows the record as stored; changes nothing.');
+      'Keep the record\'s about, audience, kind and readable_by as stored, or ask the brain\'s owner to make the change on the brain host.', ['tenxbrain', 'get', slug], 'Shows the record as stored; changes nothing.');
   }
 }
 
@@ -349,16 +349,16 @@ async function subjectAdmission(engine: Pick<BrainEngine, 'executeRaw' | 'getCon
   if (remote && owner && (before !== role || from !== to) && await placedReaders(engine, 'adults') && !await owner()) throw nonOwnerRoleRefusal(slug, role);
   if (remote && from !== to && (from === 'child' || (to === 'not_child' && (await recordsAbout(engine, sourceId, slug)).some(row => heldBySubject(row.frontmatter))))) {
     throw reclassifyRefusal('Only the brain\'s owner can take ' + slug + ' out of household_role child, or give it a role that would widen household records already kept to adults because of it, so nothing was written.',
-      'Keep the page\'s type and household_role as they are, or ask the brain\'s owner to run gbrain household replace --about ' + slug + (keep ? '' : ' --role ' + role) + '.',
-      ['gbrain', 'household', 'replace', '--about', slug, ...(keep ? [] : ['--role', role])], 'Changes the role on the brain host and re-places the records about it.');
+      'Keep the page\'s type and household_role as they are, or ask the brain\'s owner to run tenxbrain household replace --about ' + slug + (keep ? '' : ' --role ' + role) + '.',
+      ['tenxbrain', 'household', 'replace', '--about', slug, ...(keep ? [] : ['--role', role])], 'Changes the role on the brain host and re-places the records about it.');
   }
   if (from === to || to === 'not_child' || from === 'child') return;
   const shared = await sharedRecordsAbout(engine, sourceId, slug);
   if (!shared.length) return;
   throw reclassifyRefusal(shared.length + ' household record(s) about ' + slug + ' are shared with helpers, and this change would leave them readable by helpers, so nothing was written.',
-    to === 'child' ? 'Classify it with household_add (about_role child) or gbrain household replace --about ' + slug + ' --role child, which narrows those records to adults in the same step.'
-      : 'Run gbrain household replace --about ' + slug + ' first, which narrows those records to adults, then make this change again.',
-    ['gbrain', 'household', 'replace', '--about', slug, ...(to === 'child' ? ['--role', 'child'] : [])], 'Narrows the records about the subject to adults, then sets its role.');
+    to === 'child' ? 'Classify it with household_add (about_role child) or tenxbrain household replace --about ' + slug + ' --role child, which narrows those records to adults in the same step.'
+      : 'Run tenxbrain household replace --about ' + slug + ' first, which narrows those records to adults, then make this change again.',
+    ['tenxbrain', 'household', 'replace', '--about', slug, ...(to === 'child' ? ['--role', 'child'] : [])], 'Narrows the records about the subject to adults, then sets its role.');
 }
 
 /**
@@ -366,7 +366,7 @@ async function subjectAdmission(engine: Pick<BrainEngine, 'executeRaw' | 'getCon
  * subject while live household records are about it (their readers were written from its role), and nobody deletes a
  * subject while records about it are still shared with helpers (they would stay wider than the table, which reads an
  * absent subject as unclassified). On a brain that serves several people a remote caller other than the owner cannot
- * delete a subject at all, refused the same way whatever records exist. gbrain household replace --about narrows the
+ * delete a subject at all, refused the same way whatever records exist. tenxbrain household replace --about narrows the
  * records first.
  */
 export async function householdDeleteAdmission(engine: BrainEngine, sourceId: string, slug: string, ctxRemote: boolean | undefined, owner: boolean): Promise<void> {
@@ -376,13 +376,13 @@ export async function householdDeleteAdmission(engine: BrainEngine, sourceId: st
   if (await remoteTargetHidden(engine, ctxRemote, sourceId, slug)) return;
   if (remote && !owner && await placedReaders(engine, 'adults')) {
     throw reclassifyRefusal('Only the brain\'s owner can delete ' + slug + ', since it has a household_role and the household records about it may have to be narrowed first, so nothing was deleted.',
-      'Ask the brain\'s owner to run gbrain household replace --about ' + slug + ' (it narrows the records about it to adults), then delete the page on the brain host.',
-      ['gbrain', 'household', 'replace', '--about', slug], 'Narrows the records about the subject to adults before it is deleted.');
+      'Ask the brain\'s owner to run tenxbrain household replace --about ' + slug + ' (it narrows the records about it to adults), then delete the page on the brain host.',
+      ['tenxbrain', 'household', 'replace', '--about', slug], 'Narrows the records about the subject to adults before it is deleted.');
   }
   const records = await recordsAbout(engine, sourceId, slug);
   const shared = subjectClass(page) === 'not_child' ? await sharedRecordsAbout(engine, sourceId, slug) : [];
   if (!shared.length && !(remote && records.length)) return;
   throw reclassifyRefusal(records.length + ' household record(s) are about ' + slug + (shared.length ? ' and ' + shared.length + ' of them are shared with helpers' : '') + ', so only the brain\'s owner can delete it, after narrowing them; nothing was deleted.',
-    'Ask the brain\'s owner to run gbrain household replace --about ' + slug + ' (it narrows the records about it to adults), then delete the page on the brain host.',
-    ['gbrain', 'household', 'replace', '--about', slug], 'Narrows the records about the subject to adults before it is deleted.');
+    'Ask the brain\'s owner to run tenxbrain household replace --about ' + slug + ' (it narrows the records about it to adults), then delete the page on the brain host.',
+    ['tenxbrain', 'household', 'replace', '--about', slug], 'Narrows the records about the subject to adults before it is deleted.');
 }

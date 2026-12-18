@@ -113,7 +113,7 @@ describe('test-shard.sh — exclusion contract', () => {
     const workflow = yaml.load(fs.readFileSync(resolve(REPO_ROOT, '.github/workflows/test.yml'), 'utf8'));
     const exportStep = workflow.jobs['slow-entity-resolve-perf'].steps.find((step: { run?: string }) =>
       step.run?.includes('bun test test/export-scale.slow.test.ts'));
-    expect(exportStep.env.GBRAIN_TEST_EXPORT_SCALE_PAGES).toContain("'100001'");
+    expect(exportStep.env.TENX_TEST_EXPORT_SCALE_PAGES).toContain("'100001'");
     const persistence = yaml.load(fs.readFileSync(resolve(REPO_ROOT, '.github/workflows/persistence-validation.yml'), 'utf8'));
     expect(persistence.jobs.reconciliation.strategy.matrix.engine).toContain('pglite');
     expect(persistence.jobs.reconciliation.steps.some((step: { run?: string }) =>
@@ -148,7 +148,7 @@ describe('test-shard.sh — LPT balance contract', () => {
   // LPT balances WALLCLOCK (sum of weights), not file count. Shard weights live
   // in CI cache / .context/shard-weights (never committed to git). On a cold
   // cache we degrade deterministically to uniform weights; with cached weights
-  // (via GBRAIN_SHARD_WEIGHTS_DIR) wallclock imbalance stays ≤ 1.5.
+  // (via TENX_SHARD_WEIGHTS_DIR) wallclock imbalance stays ≤ 1.5.
   let weightsMap = new Map<string, number>();
   let weightsLoaded = false;
   beforeAll(() => {
@@ -199,7 +199,7 @@ describe('test-shard.sh — LPT balance contract', () => {
     expect(ratio).toBeLessThanOrEqual(1.5);
   }, 60_000);
 
-  it('weighted LPT via GBRAIN_SHARD_WEIGHTS_DIR balances skewed runtimes within 1.5x', () => {
+  it('weighted LPT via TENX_SHARD_WEIGHTS_DIR balances skewed runtimes within 1.5x', () => {
     const fs = require('fs');
     const os = require('os');
     const path = require('path');
@@ -214,14 +214,14 @@ describe('test-shard.sh — LPT balance contract', () => {
       w.set(f, ms);
       raw[f] = ms;
     });
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-test-shard-weights-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-test-shard-weights-'));
     try {
       fs.writeFileSync(path.join(dir, 'test-weights.json'), JSON.stringify(raw));
       const shards = Array.from({ length: 4 }, (_, i) =>
         execFileSync('bash', [SHARD_SH, '--dry-run-list', String(i + 1), '4'], {
           cwd: REPO_ROOT,
           encoding: 'utf-8',
-          env: { ...process.env, GBRAIN_SHARD_WEIGHTS_DIR: dir },
+          env: { ...process.env, TENX_SHARD_WEIGHTS_DIR: dir },
         })
           .split('\n')
           .map((s) => s.trim())
@@ -266,7 +266,7 @@ describe('test-shard.sh — execution order contract', () => {
     const { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('fs');
     const { tmpdir } = require('os');
     const { join } = require('path');
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-test-shard-order-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-test-shard-order-'));
     try {
       for (const dir of ['scripts/lib', 'test', 'evals', 'bin']) mkdirSync(join(root, dir), { recursive: true });
       copyFileSync(SHARD_SH, join(root, 'scripts/test-shard.sh'));
@@ -294,8 +294,8 @@ exec "$REAL_BUN" "$@"
         REAL_BUN: process.execPath,
         ORDER_LOG: join(root, 'order.log'),
         ARGV_LOG: join(root, 'argv.log'),
-        GBRAIN_NO_SNAPSHOT: '1',
-        GBRAIN_TEST_RECEIPT_DIR: join(root, 'receipts'),
+        TENX_NO_SNAPSHOT: '1',
+        TENX_TEST_RECEIPT_DIR: join(root, 'receipts'),
         COVERAGE_DIR: '',
       };
       const planned = execFileSync('bash', [join(root, 'scripts/test-shard.sh'), '--dry-run-list', '1', '1'], { cwd: root, encoding: 'utf-8', env })
@@ -323,18 +323,18 @@ exec "$REAL_BUN" "$@"
     }
   }, 60_000);
 
-  it('isolates per-shard GBRAIN_HOME without overriding HOME and cleans it up on exit', () => {
+  it('isolates per-shard TENX_HOME without overriding HOME and cleans it up on exit', () => {
     const { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('fs');
     const { tmpdir } = require('os');
     const { join } = require('path');
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-test-shard-home-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-test-shard-home-'));
     try {
       for (const dir of ['scripts/lib', 'test', 'evals', 'bin', 'ambient-home', 'user-home']) mkdirSync(join(root, dir), { recursive: true });
       copyFileSync(SHARD_SH, join(root, 'scripts/test-shard.sh'));
       copyFileSync(resolve(REPO_ROOT, 'scripts/lib/test-env.sh'), join(root, 'scripts/lib/test-env.sh'));
       writeFileSync(join(root, 'test/check-home.test.ts'),
         "import { test } from 'bun:test';\nimport { writeFileSync } from 'fs';\n" +
-        "test('records env', () => { writeFileSync(process.env.ENV_LOG!, JSON.stringify({ home: process.env.HOME, gbrainHome: process.env.GBRAIN_HOME })); });\n");
+        "test('records env', () => { writeFileSync(process.env.ENV_LOG!, JSON.stringify({ home: process.env.HOME, tenxbrainHome: process.env.TENX_HOME })); });\n");
       writeFileSync(join(root, 'bin/bun'), [
         '#!/usr/bin/env bash',
         'set -eu',
@@ -355,17 +355,17 @@ exec "$REAL_BUN" "$@"
         PATH: `${join(root, 'bin')}:${process.env.PATH}`,
         REAL_BUN: process.execPath,
         HOME: userHome,
-        GBRAIN_HOME: ambientHome,
+        TENX_HOME: ambientHome,
         ENV_LOG: envLog,
-        GBRAIN_NO_SNAPSHOT: '1',
+        TENX_NO_SNAPSHOT: '1',
         COVERAGE_DIR: '',
       };
       execFileSync('bash', [join(root, 'scripts/test-shard.sh'), '1', '1'], { cwd: root, encoding: 'utf-8', env, stdio: 'pipe' });
-      const seen = JSON.parse(readFileSync(envLog, 'utf-8')) as { home: string; gbrainHome: string };
+      const seen = JSON.parse(readFileSync(envLog, 'utf-8')) as { home: string; tenxbrainHome: string };
       expect(seen.home).toBe(userHome);
-      expect(seen.gbrainHome).not.toBe(ambientHome);
-      expect(seen.gbrainHome).toContain('gbrain-shard-1.');
-      expect(existsSync(seen.gbrainHome)).toBe(false);
+      expect(seen.tenxbrainHome).not.toBe(ambientHome);
+      expect(seen.tenxbrainHome).toContain('tenxbrain-shard-1.');
+      expect(existsSync(seen.tenxbrainHome)).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

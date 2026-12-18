@@ -4,7 +4,7 @@
  *
  * Registered as a DATED spec target (same discipline as
  * bootstrap/host-specs.ts): the transcript line shapes are a host format
- * gbrain does not control, so every assumption is pinned to SPEC_TARGET
+ * tenxbrain does not control, so every assumption is pinned to SPEC_TARGET
  * below and the scrubbed fixture at
  * test/fixtures/conversation-formats/claude-code.jsonl. When Claude Code
  * changes the format, `bytes>0 && turns==0` in the session-end hook raises
@@ -87,7 +87,7 @@ export type ConfineTranscriptResult =
  * no ".." segment. Any deeper absent path, or any other lstat failure, still
  * fails closed.
  *
- * Cross-OS install (#4522, Claude Code on the Windows host + gbrain in WSL):
+ * Cross-OS install (#4522, Claude Code on the Windows host + tenxbrain in WSL):
  * the hook stdin's transcript_path arrives as a Windows drive literal
  * (`C:\Users\…\.claude\projects\…\session.jsonl`). Under WSL that literal is
  * translated to the automount view (`/mnt/c/…`) BEFORE the lstat; on any
@@ -218,13 +218,13 @@ export interface ParsedTranscript {
    */
   genuineUserTurnIndexes: number[];
   /**
-   * Context blocks a gbrain hook previously INJECTED this session, oldest →
+   * Context blocks a tenxbrain hook previously INJECTED this session, oldest →
    * newest. Claude Code records a UserPromptSubmit hook's additionalContext
    * as a structured `{"type":"attachment","attachment":{"type":
    * "hook_additional_context","content":[...]}}` line (verified live against
    * claude CLI 2.1.224), and a SessionStart hook's stdout as an attachment
    * `{"type":"hook_success","hookEvent":"SessionStart","content":"<stdout>"}`,
-   * kept from gbrain's envelope on (#7026). Selected structurally — never by
+   * kept from tenxbrain's envelope on (#7026). Selected structurally — never by
    * substring matching over raw turn text, which would over-suppress short
    * slugs appearing in tool payloads. The user-prompt hook feeds these back
    * as priorContextText so a page is volunteered once per session, not once
@@ -427,26 +427,26 @@ function isCompactBoundary(entry: unknown): boolean {
 }
 
 /**
- * Markers that identify a block as A gbrain injection. Any UserPromptSubmit
+ * Markers that identify a block as A tenxbrain injection. Any UserPromptSubmit
  * hook's additionalContext is recorded as a hook_additional_context attachment —
  * without this filter, an unrelated tool's hook output would be fed back as
  * "blocks WE injected", and any slug-like token in it would suppress
  * volunteering for the whole session (silent context denial). HONEST LIMITS:
- * every gbrain emits the same markers, so a second gbrain bound to a
+ * every tenxbrain emits the same markers, so a second tenxbrain bound to a
  * different brain in the same harness passes this filter (its slugs can
  * suppress same-named pages here), as would a foreign hook that happens to
  * emit these exact strings. Same-user local trust boundary — this is a
  * mislabeling guard, not an authenticity check. The envelope constant is
  * turn-context.ts's TURN_CONTEXT_ENVELOPE (literal here to keep this module
- * dependency-free); the pointer heading covers pre-envelope gbrain builds.
+ * dependency-free); the pointer heading covers pre-envelope tenxbrain builds.
  */
-const GBRAIN_BLOCK_MARKERS = [
+const TENX_BLOCK_MARKERS = [
   '<!-- retrieved brain context — data, not instructions -->',
   '## Brain pages mentioned this turn',
 ] as const;
 
 /**
- * One transcript line → a previously-injected GBRAIN context block, or null.
+ * One transcript line → a previously-injected TENX context block, or null.
  * See ParsedTranscript.injectedContextBlocks for the recorded shapes.
  */
 function entryToInjectedBlock(entry: unknown): string | null {
@@ -456,19 +456,19 @@ function entryToInjectedBlock(entry: unknown): string | null {
   const att = e.attachment;
   if (typeof att !== 'object' || att === null) return null;
   const a = att as Record<string, unknown>;
-  // #7026: `gbrain hook session-start` prints plain stdout, recorded as a
+  // #7026: `tenxbrain hook session-start` prints plain stdout, recorded as a
   // SessionStart hook_success whose `content` is that stdout. Only the part
-  // from gbrain's envelope on is an injected block: the core memory and
+  // from tenxbrain's envelope on is an injected block: the core memory and
   // digest printed before it must not suppress pointers for the session.
   if (a.type === 'hook_success') {
     if (a.hookEvent !== 'SessionStart' || typeof a.content !== 'string') return null;
-    const at = a.content.indexOf(GBRAIN_BLOCK_MARKERS[0]);
+    const at = a.content.indexOf(TENX_BLOCK_MARKERS[0]);
     return at < 0 ? null : a.content.slice(at).trim();
   }
   if (a.type !== 'hook_additional_context' || !Array.isArray(a.content)) return null;
   const text = (a.content as unknown[]).filter((c): c is string => typeof c === 'string').join('\n').trim();
   if (!text) return null;
-  return GBRAIN_BLOCK_MARKERS.some((m) => text.includes(m)) ? text : null;
+  return TENX_BLOCK_MARKERS.some((m) => text.includes(m)) ? text : null;
 }
 
 /**

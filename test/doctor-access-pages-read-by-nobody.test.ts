@@ -52,8 +52,8 @@ async function cases(engine: BrainEngine): Promise<void> {
   const check = await run(engine);
   expect(check.status).toBe('warn');
   expect(check.details!.sample).toEqual(['default:notes/bob-private-example', 'default:notes/team-a-example', 'default:people/dave-example/onboarding']);
-  expect(check.message).toContain('gbrain access member handover bob-example');
-  expect(check.fix!.argv).toEqual(['gbrain', 'access', 'member', 'handover', 'bob-example']);
+  expect(check.message).toContain('tenxbrain access member handover bob-example');
+  expect(check.fix!.argv).toEqual(['tenxbrain', 'access', 'member', 'handover', 'bob-example']);
   expect(await engine.executeRaw('SELECT slug, frontmatter FROM pages ORDER BY slug')).toEqual(before);
 }
 

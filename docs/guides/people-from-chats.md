@@ -1,38 +1,38 @@
 # People from your chats
 
-People you talk about keep turning up in the facts gbrain extracts from your chat transcripts ("Alice Example joined
+People you talk about keep turning up in the facts 10xbrain extracts from your chat transcripts ("Alice Example joined
 Acme Example", "my sister started a bakery"), but nobody made them a page, so those facts hang off a bare name.
-`gbrain people candidates` lists the people who come up often enough to deserve a page. You approve each one:
-`gbrain people promote` makes the page and moves the facts onto it, `reject` and `hold` set a name aside, and
+`10xbrain people candidates` lists the people who come up often enough to deserve a page. You approve each one:
+`10xbrain people promote` makes the page and moves the facts onto it, `reject` and `hold` set a name aside, and
 `undo` reverses a promote exactly. Nothing is created on its own.
 
 ## Who can run it
 
 Only the brain's owner, at a shell on the brain host. MCP callers, remote and thin-client CLIs, and member launchers
-(`GBRAIN_ENFORCED_MEMBER`) are refused with `people_owner_only`. The tables behind it are readable by the brain's own
+(`TENX_ENFORCED_MEMBER`) are refused with `people_owner_only`. The tables behind it are readable by the brain's own
 database role only. It works the same on a brain with no git repository; on a brain with one, nothing it writes about
 private chat facts is committed to git.
 
 ## Candidates
 
 ```bash
-gbrain people candidates            # the default source
-gbrain people candidates --json     # evidence, digests and counts for scripts
+10xbrain people candidates            # the default source
+10xbrain people candidates --json     # evidence, digests and counts for scripts
 ```
 
 A candidate is a name, a first name ("Carol") or a relationship ("my sister") that your chat facts mention in at least
 3 conversations, 5 facts and over 7 days, and that has no page yet. Each one shows its facts, the conversations they
 came from, any existing page with the same name, a model label if the [model check](#model-check) ran, and the digest
 promote needs. Names below the thresholds are counted, not listed. Change the thresholds with
-`gbrain config set people.candidates.min_conversations|min_facts|min_span_days <n>`. Listing is free and only reads.
+`10xbrain config set people.candidates.min_conversations|min_facts|min_span_days <n>`. Listing is free and only reads.
 
 ## Promote
 
 ```bash
-gbrain people promote <candidate> --dry-run                 # shows the page and the facts it would move, plus a digest
-gbrain people promote <candidate> --expect <digest>         # does exactly what the dry run showed
-gbrain people promote <candidate> --into people/alice-example --alias "Alice" --expect <digest>
-gbrain people promote relationship/sister --slug people/dana-example --name "Dana Example" --expect <digest>
+10xbrain people promote <candidate> --dry-run                 # shows the page and the facts it would move, plus a digest
+10xbrain people promote <candidate> --expect <digest>         # does exactly what the dry run showed
+10xbrain people promote <candidate> --into people/alice-example --alias "Alice" --expect <digest>
+10xbrain people promote relationship/sister --slug people/dana-example --name "Dana Example" --expect <digest>
 ```
 
 The dry run is the preview; the real run needs its digest and refuses with `preview_changed` if the facts moved since.
@@ -52,17 +52,17 @@ which `undo` takes. If a promote stops partway (a crash, a pending write), runni
 
 ## Reject and hold
 
-`gbrain people reject <candidate>` hides a name that is not a person worth a page (a product, a band, a support bot).
-`gbrain people hold <candidate>` marks a name two different people share: it then moves only with
+`10xbrain people reject <candidate>` hides a name that is not a person worth a page (a product, a band, a support bot).
+`10xbrain people hold <candidate>` marks a name two different people share: it then moves only with
 `--facts <id,id,...>` naming one person's rows, and never onto a page that would answer for both. Each verdict is a
-decision you reverse with `gbrain dedupe undo <decision id>`. A verdict about private facts stays in the database and
+decision you reverse with `10xbrain dedupe undo <decision id>`. A verdict about private facts stays in the database and
 names no one. If an earlier verdict for the same name is already committed to git, a database-only one refuses
 (`people_verdict_refused`); undo the committed one first.
 
 ## Undo
 
 ```bash
-gbrain people undo <receipt>
+10xbrain people undo <receipt>
 ```
 
 Moves back the facts the promote moved, removes the aliases it added and deletes the page it created, if nothing
@@ -70,14 +70,14 @@ changed them since; anything that changed is left alone and listed. A created pa
 later `--into` merge, or a conversation extracted again, whose new rows keep the promote's link) is kept
 (`kept_in_use`). After an undo the same candidate can be promoted again to the same page name. When a moved fact or the page was purged, the receipt is cleared with it and undo refuses
 with reason `purged`. While a write of the promote is still queued, undo refuses with reason `write_pending`: wait for it
-with `gbrain write-request <id>`, then undo again. A promote and an undo of the same receipt never run at the same
+with `10xbrain write-request <id>`, then undo again. A promote and an undo of the same receipt never run at the same
 time; the second one is refused as busy until the first finishes.
 
 ## Unsettled promotes
 
-`gbrain doctor` reports `people_promotions_pending` when a promote stopped before it finished. Each one holds its
+`10xbrain doctor` reports `people_promotions_pending` when a promote stopped before it finished. Each one holds its
 candidate, so a second promote of it is busy (`people_promote_busy`). Finish it with the promote command doctor
-prints, or release it with `gbrain people undo <receipt>`.
+prints, or release it with `10xbrain people undo <receipt>`.
 
 ## Model check
 
@@ -86,7 +86,7 @@ Off by default. When on, the `synthesize_people` step of the nightly cycle asks 
 promote preview show the label; it only informs them, and you still approve every page.
 
 ```bash
-gbrain config set cycle.synthesize_people.enabled true
+10xbrain config set cycle.synthesize_people.enabled true
 ```
 
 Turning it on prints which provider and model will receive each candidate's name and up to 8 of its facts, private

@@ -9,7 +9,7 @@
  *    rollouts.
  *
  * 2. Opt-in hermetic config for claude-cli children: resolveHermeticConfigDir
- *    maps GBRAIN_CLAUDE_CLI_HERMETIC_CONFIG to the child's CLAUDE_CONFIG_DIR
+ *    maps TENX_CLAUDE_CLI_HERMETIC_CONFIG to the child's CLAUDE_CONFIG_DIR
  *    (off by default — the config dir carries the CLI's session credentials,
  *    so the empty-dir form logs the child out wherever the CLI reads its
  *    session from the config dir; hermetic mode is a deliberate choice,
@@ -112,7 +112,7 @@ describe('#4119 — resolveHermeticConfigDir (opt-in)', () => {
   test('1/true → per-process isolated dir, created on demand', () => {
     const dir = resolveHermeticConfigDir('1');
     expect(dir).not.toBeNull();
-    expect(dir).toContain('gbrain-claude-cli-config-');
+    expect(dir).toContain('tenxbrain-claude-cli-config-');
     expect(existsSync(dir!)).toBe(true);
     // Stable across calls (same process → same dir).
     expect(resolveHermeticConfigDir('true')).toBe(dir);

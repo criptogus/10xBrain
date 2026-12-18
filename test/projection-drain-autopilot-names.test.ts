@@ -20,35 +20,35 @@ function stepsIn(env: Record<string, string>, mint: boolean): { steps: string; s
     + `process.stdout.write(JSON.stringify({ steps: residentDrainSteps(4242), suffix: resolveAutopilotJob().suffix }));\n`;
   const childEnv: Record<string, string> = {};
   for (const [k, v] of Object.entries({ ...process.env, ...env })) if (v !== undefined) childEnv[k] = v;
-  delete childEnv.GBRAIN_AUTOPILOT_LABEL;
+  delete childEnv.TENX_AUTOPILOT_LABEL;
   const r = spawnSync(process.execPath, ['-e', script], { env: childEnv, encoding: 'utf-8' });
   if (r.status !== 0) throw new Error(`child failed: ${r.stderr}`);
   return JSON.parse(r.stdout);
 }
 
 describe('projection drain steps name this brain\'s autopilot job', () => {
-  test('a non-default GBRAIN_HOME brain gets its own suffixed launchd label and systemd unit', () => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-drain-names-')));
+  test('a non-default TENX_HOME brain gets its own suffixed launchd label and systemd unit', () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-drain-names-')));
     try {
       mkdirSync(join(root, 'home'), { recursive: true });
       mkdirSync(join(root, 'brain-b'), { recursive: true });
-      const { steps, suffix } = stepsIn({ HOME: join(root, 'home'), GBRAIN_HOME: join(root, 'brain-b') }, true);
+      const { steps, suffix } = stepsIn({ HOME: join(root, 'home'), TENX_HOME: join(root, 'brain-b') }, true);
       expect(suffix).toMatch(/^[0-9a-f]{8}$/);
-      expect(steps).toContain(`systemctl --user stop gbrain-autopilot-${suffix}.service`);
-      expect(steps).toContain(`launchctl bootout gui/$(id -u)/com.gbrain.autopilot.${suffix}`);
-      expect(steps).not.toContain('systemctl --user stop gbrain-autopilot.service');
+      expect(steps).toContain(`systemctl --user stop tenxbrain-autopilot-${suffix}.service`);
+      expect(steps).toContain(`launchctl bootout gui/$(id -u)/com.tenxbrain.autopilot.${suffix}`);
+      expect(steps).not.toContain('systemctl --user stop tenxbrain-autopilot.service');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
   test('the default brain keeps the shared names', () => {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-drain-names-')));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-drain-names-')));
     try {
       mkdirSync(join(root, 'home'), { recursive: true });
-      const { steps } = stepsIn({ HOME: join(root, 'home'), GBRAIN_HOME: '' }, false);
-      expect(steps).toContain('systemctl --user stop gbrain-autopilot.service');
-      expect(steps).toContain('launchctl bootout gui/$(id -u)/com.gbrain.autopilot ');
+      const { steps } = stepsIn({ HOME: join(root, 'home'), TENX_HOME: '' }, false);
+      expect(steps).toContain('systemctl --user stop tenxbrain-autopilot.service');
+      expect(steps).toContain('launchctl bootout gui/$(id -u)/com.tenxbrain.autopilot ');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

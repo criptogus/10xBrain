@@ -45,7 +45,7 @@ beforeEach(async () => {
   // (migration v14) — mirror that. A fresh PGLite seed leaves it NULL.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (engine as any).db.query(
-    `UPDATE sources SET local_path = '/tmp/gbrain-extract-facts-phase-test' WHERE id = 'default'`,
+    `UPDATE sources SET local_path = '/tmp/tenxbrain-extract-facts-phase-test' WHERE id = 'default'`,
   );
 });
 
@@ -79,11 +79,11 @@ Body.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 
@@ -238,7 +238,7 @@ describe('runExtractFacts — happy path', () => {
   });
 
   test('refuses destructive reconcile when canonical Markdown is newer than the pages cache', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-facts-stale-cache-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-stale-cache-'));
     try {
       // Point the default source at a real canonical tree for this case.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -289,7 +289,7 @@ describe('runExtractFacts — happy path', () => {
   });
 
   test('page lock closes the empty-fence delete race with a concurrent canonical writer', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-facts-empty-race-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-empty-race-'));
     const lockRoot = join(root, '.locks');
     const slug = 'people/empty-race';
     try {
@@ -340,7 +340,7 @@ describe('runExtractFacts — happy path', () => {
   }, 15_000);
 
   test('page lock closes the transactional drift-replace race with a concurrent canonical writer', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-facts-drift-race-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-drift-race-'));
     const lockRoot = join(root, '.locks');
     const slug = 'people/drift-race';
     try {
@@ -398,7 +398,7 @@ describe('runExtractFacts — happy path', () => {
     // Twin of the stale-refusal test above with ONE difference: the on-disk
     // file carries the same body as the pages row. Pins the comparison itself,
     // so a normally synced page is never mistaken for a stale one.
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-facts-fresh-cache-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-fresh-cache-'));
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (engine as any).db.query(
@@ -441,7 +441,7 @@ describe('runExtractFacts — happy path', () => {
     // With write-through off the fence writers already treat the file as
     // non-canonical (fence-write.ts legacy fallback), so the staleness check
     // must not hold the DB hostage to a mirror nobody maintains.
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-facts-wt-off-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-wt-off-'));
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (engine as any).db.query(
@@ -483,7 +483,7 @@ describe('runExtractFacts — happy path', () => {
 
   test('a page lock held past the deadline degrades to FACTS_PAGE_LOCK_TIMEOUT and the run continues', async () => {
     // One wedged page must cost a warning, not the rest of the phase run.
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-facts-lock-timeout-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-lock-timeout-'));
     const lockRoot = join(root, '.locks');
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -799,7 +799,7 @@ describe('runExtractFacts — happy path', () => {
     // GBRA-161 PR 2: the mention is still not a fence (no FACTS_FENCE_BELOW_SENTINEL), so the page's fence is absent and
     // holds; the empty fence, written beside the same mention, is the genuine deletion and is not blocked by it.
     await expectAbsentHoldsThenEmptyFenceRetires('people/alice',
-      body => putPageWithTimeline('people/alice', body, '## Docs\n\n```markdown\n<!--- gbrain:facts:begin -->\nexample only\n```\n'), '# Alice\n\nThe real Facts fence was removed.\n');
+      body => putPageWithTimeline('people/alice', body, '## Docs\n\n```markdown\n<!--- tenxbrain:facts:begin -->\nexample only\n```\n'), '# Alice\n\nThe real Facts fence was removed.\n');
   });
 
   test('#3625 adversarial review finding: the marker merely quoted in prose does not block a genuine deletion', async () => {
@@ -811,7 +811,7 @@ describe('runExtractFacts — happy path', () => {
     // GBRA-161 PR 2: the mention is still not a fence (no FACTS_FENCE_BELOW_SENTINEL), so the page's fence is absent and
     // holds; the empty fence, written beside the same mention, is the genuine deletion and is not blocked by it.
     await expectAbsentHoldsThenEmptyFenceRetires('people/alice',
-      body => putPageWithTimeline('people/alice', body, '> Historical docs mention the token <!--- gbrain:facts:begin -->, but this is not a fence.\n'), '# Alice\n\nThe real Facts fence was removed.\n');
+      body => putPageWithTimeline('people/alice', body, '> Historical docs mention the token <!--- tenxbrain:facts:begin -->, but this is not a fence.\n'), '# Alice\n\nThe real Facts fence was removed.\n');
   });
 
   test('#3625 control: a genuine unbalanced marker (own line, not inside a code block) still blocks deletion', async () => {
@@ -825,7 +825,7 @@ describe('runExtractFacts — happy path', () => {
     await putPageWithTimeline(
       'people/alice',
       '# Alice\n\nNo compiled fence.\n',
-      '<!--- gbrain:facts:begin -->\nPRIVATE_UNBALANCED_ROW\n',
+      '<!--- tenxbrain:facts:begin -->\nPRIVATE_UNBALANCED_ROW\n',
     );
     const r = await runExtractFacts(engine, { slugs: ['people/alice'] });
 
@@ -848,7 +848,7 @@ describe('runExtractFacts — happy path', () => {
     // GBRA-161 PR 2: the mention is still not a fence (no FACTS_FENCE_BELOW_SENTINEL), so the page's fence is absent and
     // holds; the empty fence, written beside the same mention, is the genuine deletion and is not blocked by it.
     await expectAbsentHoldsThenEmptyFenceRetires('people/alice',
-      body => putPageWithTimeline('people/alice', body, '## Docs\r\n\r\n```markdown\r\n<!--- gbrain:facts:begin -->\r\nexample only\r\n```\r\n'), '# Alice\n\nThe real Facts fence was removed.\n');
+      body => putPageWithTimeline('people/alice', body, '## Docs\r\n\r\n```markdown\r\n<!--- tenxbrain:facts:begin -->\r\nexample only\r\n```\r\n'), '# Alice\n\nThe real Facts fence was removed.\n');
   });
 
   test('#3625 adversarial review round 2: two identical code-block mentions of the marker do not false-positive', async () => {
@@ -857,7 +857,7 @@ describe('runExtractFacts — happy path', () => {
     ));
     await runExtractFacts(engine, { slugs: ['people/alice'] });
 
-    const codeBlock = '```markdown\n<!--- gbrain:facts:begin -->\nexample only\n```\n';
+    const codeBlock = '```markdown\n<!--- tenxbrain:facts:begin -->\nexample only\n```\n';
     // GBRA-161 PR 2: the mention is still not a fence (no FACTS_FENCE_BELOW_SENTINEL), so the page's fence is absent and
     // holds; the empty fence, written beside the same mention, is the genuine deletion and is not blocked by it.
     await expectAbsentHoldsThenEmptyFenceRetires('people/alice',
@@ -892,12 +892,12 @@ Some body content.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded Acme | fact | 1.0 | world | high | 2017-01-01 |  |  linkedin |  |
 | 2 | Prefers async | preference | 0.85 | world | medium | 2026-04-29 |  |  OH |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 
 <!-- timeline -->
 `;
@@ -921,21 +921,21 @@ Some body content.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded Acme | fact | 1.0 | world | high | 2017-01-01 |  |  linkedin |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 
 <!-- timeline -->
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Prefers async | preference | 0.85 | world | medium | 2026-04-29 |  |  OH |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
     await importFromContent(engine, 'people/alice', misplaced, { noEmbed: true, remote: true });
 
@@ -944,7 +944,7 @@ Some body content.
     // precondition (#2044 did NOT restore anything away, and a fence marker
     // really did land in timeline) before trusting the assertions below.
     expect(parseFactsFence(page!.compiled_truth ?? '').facts).toHaveLength(1);
-    expect((page!.timeline ?? '')).toContain('gbrain:facts:begin');
+    expect((page!.timeline ?? '')).toContain('tenxbrain:facts:begin');
 
     const r = await runExtractFacts(engine, { slugs: ['people/alice'] });
     expect(r.factsDeleted).toBe(0);
@@ -1398,7 +1398,7 @@ describe('runExtractFacts — multi-source isolation', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (engine as any).db.query(
       `INSERT INTO sources (id, name, local_path, config)
-       VALUES ('work', 'work', '/tmp/gbrain-extract-facts-work-src', '{}'::jsonb)
+       VALUES ('work', 'work', '/tmp/tenxbrain-extract-facts-work-src', '{}'::jsonb)
        ON CONFLICT (id) DO UPDATE SET local_path = EXCLUDED.local_path`,
     );
 
@@ -1620,7 +1620,7 @@ describe('runExtractFacts — v0.46 (#3014) supersession transport + heal', () =
     expect(row1.expired_at).toBeNull();
   });
 
-  // Existing data: the full walk that `gbrain dream --phase extract_facts` runs clears it without a page edit.
+  // Existing data: the full walk that `tenxbrain dream --phase extract_facts` runs clears it without a page edit.
   test('#9069: a live row stored with a wrong link by an older build is cleared by a full reconcile, page unchanged', async () => {
     await putPage('people/deal', LIVE_NOTE_FENCE);
     await runExtractFacts(engine, { slugs: ['people/deal'] });

@@ -1,6 +1,6 @@
 /**
- * Tests for `gbrain relay` CLI wiring, daemon force-exit exemptions,
- * `gbrain_rl_` / `gbrain_ru_` secret-scan detection, and engine-free execution.
+ * Tests for `tenxbrain relay` CLI wiring, daemon force-exit exemptions,
+ * `tenxbrain_rl_` / `tenxbrain_ru_` secret-scan detection, and engine-free execution.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { spawnSync } from '../src/core/spawn.ts';
 let workDir: string;
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-cli-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-cli-'));
   chmodSync(workDir, 0o700);
 });
 
@@ -26,8 +26,8 @@ function runCli(args: string[], extraEnv: Record<string, string> = {}) {
     cwd: join(import.meta.dir, '..'),
     env: {
       ...process.env,
-      GBRAIN_HOME: workDir,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1',
+      TENX_HOME: workDir,
+      TENX_SKIP_STARTUP_HOOKS: '1',
       ...extraEnv,
     },
     encoding: 'utf8',
@@ -35,7 +35,7 @@ function runCli(args: string[], extraEnv: Record<string, string> = {}) {
   });
 }
 
-describe('gbrain relay CLI & security hooks', () => {
+describe('tenxbrain relay CLI & security hooks', () => {
   test('shouldForceExitAfterMain exempts relay serve and relay listen daemons but keeps one-shot subcommands', () => {
     expect(shouldForceExitAfterMain(['relay', 'serve'])).toBe(false);
     expect(shouldForceExitAfterMain(['relay', 'listen', '--harness', 'openclaw'])).toBe(false);
@@ -45,13 +45,13 @@ describe('gbrain relay CLI & security hooks', () => {
     expect(shouldForceExitAfterMain(['relay', 'canary'])).toBe(true);
   });
 
-  test('secret-scan catches relay bearer tokens (gbrain_rl_)', () => {
+  test('secret-scan catches relay bearer tokens (tenxbrain_rl_)', () => {
     const sampleHex = '0123456789abcdef'.repeat(4);
-    const rlHits = scanText(`Authorization: Bearer ${'gbrain_' + 'rl_' + sampleHex}`);
-    expect(rlHits.some((f) => f.pattern === 'gbrain_token')).toBe(true);
+    const rlHits = scanText(`Authorization: Bearer ${'tenxbrain_' + 'rl_' + sampleHex}`);
+    expect(rlHits.some((f) => f.pattern === 'tenxbrain_token')).toBe(true);
   });
 
-  test('gbrain relay --help, token mint/list/revoke, and status run engine-free', () => {
+  test('tenxbrain relay --help, token mint/list/revoke, and status run engine-free', () => {
     const helpRes = runCli(['relay', '--help']);
     expect(helpRes.status).toBe(0);
     expect(helpRes.stdout).toContain('POST /relay/mcp');
@@ -67,7 +67,7 @@ describe('gbrain relay CLI & security hooks', () => {
     ]);
     expect(mintRes.status, mintRes.stderr).toBe(0);
     const minted = JSON.parse(mintRes.stdout.trim());
-    expect(minted.token).toMatch(/^gbrain_rl_[0-9a-f]{64}$/);
+    expect(minted.token).toMatch(/^tenxbrain_rl_[0-9a-f]{64}$/);
     expect(minted.record.child_id).toBe('leo');
     expect(minted.record.device_id).toBe('ipad-leo');
 
@@ -120,8 +120,8 @@ describe('gbrain relay CLI & security hooks', () => {
       '--require-mfk',
       '--db-path', dbPath,
       '--json',
-    ], { GBRAIN_RELAY_YOUTUBE_API_KEY: '' });
+    ], { TENX_RELAY_YOUTUBE_API_KEY: '' });
     expect(badCat.status).not.toBe(0);
-    expect(badCat.stderr).toContain('GBRAIN_RELAY_YOUTUBE_API_KEY');
+    expect(badCat.stderr).toContain('TENX_RELAY_YOUTUBE_API_KEY');
   });
 });

@@ -24,8 +24,8 @@ const none = { typeAdds: [], typeRemoves: [] };
 const pack = async (name: string) => (await loadResolvedPackByName(name)).manifest;
 
 describe('linkable entity types', () => {
-  test('gbrain-base-v2 (init default): account and its alias crm are linkable; product is not', async () => {
-    const types = linkableTypesFor(await pack('gbrain-base-v2'), none);
+  test('tenxbrain-base-v2 (init default): account and its alias crm are linkable; product is not', async () => {
+    const types = linkableTypesFor(await pack('tenxbrain-base-v2'), none);
     for (const t of ['person', 'company', 'organization', 'entity', 'account', 'crm', 'contact', 'startup']) expect(types).toContain(t);
     expect(types).not.toContain('product');
     expect(types).not.toContain('project');
@@ -37,21 +37,21 @@ describe('linkable entity types', () => {
     for (const t of ['customer', 'competitor', 'supplier', 'distributor', 'entity']) expect(types).toContain(t);
   });
 
-  test('legacy gbrain-base keeps its own entity types; no pack keeps the four', async () => {
-    const legacy = linkableTypesFor(await pack('gbrain-base'), none);
+  test('legacy tenxbrain-base keeps its own entity types; no pack keeps the four', async () => {
+    const legacy = linkableTypesFor(await pack('tenxbrain-base'), none);
     expect(legacy).toContain('person');
     expect(legacy).not.toContain('account');
     expect(linkableTypesFor(null, none)).toEqual([...ALWAYS_LINKABLE_TYPES].sort());
   });
 
   test('a type: entity page stays linkable under every bundled pack', async () => {
-    for (const name of ['gbrain-base', 'gbrain-base-v2', 'company-brain', 'gbrain-recommended', 'gbrain-everything']) {
+    for (const name of ['tenxbrain-base', 'tenxbrain-base-v2', 'company-brain', 'tenxbrain-recommended', 'tenxbrain-everything']) {
       expect(linkableTypesFor(await pack(name), none)).toContain('entity');
     }
   });
 
   test('mentions.entity_types adds and removes, but never the four always-linkable types', async () => {
-    const v2 = await pack('gbrain-base-v2');
+    const v2 = await pack('tenxbrain-base-v2');
     const types = linkableTypesFor(v2, { typeAdds: ['project'], typeRemoves: ['account', 'person'] });
     expect(types).toContain('project');
     expect(types).not.toContain('account');
@@ -65,7 +65,7 @@ describe('linkable entity types', () => {
   });
 
   test('canonical type maps stored aliases through the pack; untyped pages group as untyped', async () => {
-    const v2 = await pack('gbrain-base-v2');
+    const v2 = await pack('tenxbrain-base-v2');
     expect(canonicalTypeOf('crm', v2)).toBe('account');
     expect(canonicalTypeOf('account', v2)).toBe('account');
     expect(canonicalTypeOf('ticket', v2)).toBe('ticket');
@@ -86,7 +86,7 @@ describe('derived aliases', () => {
   });
 
   test('a code inside a private facts fence is never derived', () => {
-    const body = 'Account code: PUBL\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Ticker: SECR | fact | 1.0 | private | medium | 2026-01-01 |  | test |  |\n<!--- gbrain:facts:end -->\n';
+    const body = 'Account code: PUBL\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Ticker: SECR | fact | 1.0 | private | medium | 2026-01-01 |  | test |  |\n<!--- tenxbrain:facts:end -->\n';
     const norms = deriveEntityAliases({ title: 'CRM record: Widget Co', compiled_truth: body }).aliases.map(a => a.alias_norm);
     expect(norms).toContain('publ');
     expect(norms).not.toContain('secr');

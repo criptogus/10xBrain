@@ -1,5 +1,5 @@
 /**
- * Request metrics and health probes for `gbrain serve --http` (#3893,
+ * Request metrics and health probes for `tenxbrain serve --http` (#3893,
  * reimplemented from @y2688's community PR).
  *
  * In-process counters plus a Prometheus text exposition (format 0.0.4).
@@ -76,15 +76,15 @@ export function metricsTrackingMiddleware(counters: MetricsCounters): RequestHan
 
 /**
  * #6650: writer terminal-failure gauges per source, from the same bounded aggregate doctor reads. Admin-gated with the
- * rest of /metrics, never on /health. A read that did not finish sets `gbrain_writer_terminal_failures_known 0` and
+ * rest of /metrics, never on /health. A read that did not finish sets `tenxbrain_writer_terminal_failures_known 0` and
  * emits no per-source series, so a scraper sees unknown rather than zero.
  */
 export function renderTerminalFailureMetrics(summary: TerminalSummary): string {
   const known = summary.status === 'ok';
   const lines = [
-    '# HELP gbrain_writer_terminal_failures_known 1 when the terminal-failure aggregate finished within its deadline, 0 when unknown.',
-    '# TYPE gbrain_writer_terminal_failures_known gauge',
-    `gbrain_writer_terminal_failures_known ${known ? 1 : 0}`,
+    '# HELP tenxbrain_writer_terminal_failures_known 1 when the terminal-failure aggregate finished within its deadline, 0 when unknown.',
+    '# TYPE tenxbrain_writer_terminal_failures_known gauge',
+    `tenxbrain_writer_terminal_failures_known ${known ? 1 : 0}`,
     '',
   ];
   if (!known) return lines.join('\n');
@@ -93,12 +93,12 @@ export function renderTerminalFailureMetrics(summary: TerminalSummary): string {
     ['unresolved', `Unresolved terminal write receipts in the last ${summary.window_days} days (not superseded, not historical, not blocking).`, s => s.unresolved.rows],
     ['historical', `Non-blocking terminal write receipts in the last ${summary.window_days} days that a later write superseded or a fixed release explains.`, s => s.historical_rows],
     ['new_24h', 'Terminal write receipts that ended in the last 24 hours.', s => s.new_last_24h],
-    ['defects', 'Unresolved terminal write receipts of a gbrain defect class.', s => s.defects.reduce((n, d) => n + d.rows, 0)],
+    ['defects', 'Unresolved terminal write receipts of a tenxbrain defect class.', s => s.defects.reduce((n, d) => n + d.rows, 0)],
   ];
   const label = (id: string) => id.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n');
   for (const [name, help, value] of series) {
-    lines.push(`# HELP gbrain_writer_terminal_failures_${name} ${help}`, `# TYPE gbrain_writer_terminal_failures_${name} gauge`);
-    for (const source of summary.sources) lines.push(`gbrain_writer_terminal_failures_${name}{source="${label(source.source_id)}"} ${value(source)}`);
+    lines.push(`# HELP tenxbrain_writer_terminal_failures_${name} ${help}`, `# TYPE tenxbrain_writer_terminal_failures_${name} gauge`);
+    for (const source of summary.sources) lines.push(`tenxbrain_writer_terminal_failures_${name}{source="${label(source.source_id)}"} ${value(source)}`);
     lines.push('');
   }
   return lines.join('\n');
@@ -137,10 +137,10 @@ export function renderCapacityMetrics(snapshot: CapacitySnapshot): string {
     ['days_to_exhaustion', 'Days until admission refuses at the 7-day rate (absent when the rate is zero or beyond ten years).', row => row.days_to_exhaustion],
   ];
   for (const [name, help, value] of series) {
-    lines.push(`# HELP gbrain_write_capacity_${name} ${help}`, `# TYPE gbrain_write_capacity_${name} gauge`);
+    lines.push(`# HELP tenxbrain_write_capacity_${name} ${help}`, `# TYPE tenxbrain_write_capacity_${name} gauge`);
     for (const row of snapshot.rows) {
       const v = value(row);
-      if (v !== null) lines.push(`gbrain_write_capacity_${name}{scope="${label(row.scope)}",resource="${row.resource}"} ${v}`);
+      if (v !== null) lines.push(`tenxbrain_write_capacity_${name}{scope="${label(row.scope)}",resource="${row.resource}"} ${v}`);
     }
     lines.push('');
   }
@@ -159,29 +159,29 @@ export function renderPrometheusMetrics(
     : '0';
   const uptimeSeconds = ((now - counters.startedAt) / 1000).toFixed(1);
   return [
-    '# HELP gbrain_requests_total Total HTTP requests served.',
-    '# TYPE gbrain_requests_total counter',
-    `gbrain_requests_total ${counters.requests}`,
+    '# HELP tenxbrain_requests_total Total HTTP requests served.',
+    '# TYPE tenxbrain_requests_total counter',
+    `tenxbrain_requests_total ${counters.requests}`,
     '',
-    '# HELP gbrain_errors_total Total HTTP responses with status >= 400.',
-    '# TYPE gbrain_errors_total counter',
-    `gbrain_errors_total ${counters.errors}`,
+    '# HELP tenxbrain_errors_total Total HTTP responses with status >= 400.',
+    '# TYPE tenxbrain_errors_total counter',
+    `tenxbrain_errors_total ${counters.errors}`,
     '',
-    '# HELP gbrain_error_ratio Errors / requests since server start.',
-    '# TYPE gbrain_error_ratio gauge',
-    `gbrain_error_ratio ${errorRatio}`,
+    '# HELP tenxbrain_error_ratio Errors / requests since server start.',
+    '# TYPE tenxbrain_error_ratio gauge',
+    `tenxbrain_error_ratio ${errorRatio}`,
     '',
-    '# HELP gbrain_latency_ms_p50 Request latency p50 (ms) over the retained window.',
-    '# TYPE gbrain_latency_ms_p50 gauge',
-    `gbrain_latency_ms_p50 ${p50}`,
+    '# HELP tenxbrain_latency_ms_p50 Request latency p50 (ms) over the retained window.',
+    '# TYPE tenxbrain_latency_ms_p50 gauge',
+    `tenxbrain_latency_ms_p50 ${p50}`,
     '',
-    '# HELP gbrain_latency_ms_p99 Request latency p99 (ms) over the retained window.',
-    '# TYPE gbrain_latency_ms_p99 gauge',
-    `gbrain_latency_ms_p99 ${p99}`,
+    '# HELP tenxbrain_latency_ms_p99 Request latency p99 (ms) over the retained window.',
+    '# TYPE tenxbrain_latency_ms_p99 gauge',
+    `tenxbrain_latency_ms_p99 ${p99}`,
     '',
-    '# HELP gbrain_uptime_seconds Seconds since the HTTP server started.',
-    '# TYPE gbrain_uptime_seconds gauge',
-    `gbrain_uptime_seconds ${uptimeSeconds}`,
+    '# HELP tenxbrain_uptime_seconds Seconds since the HTTP server started.',
+    '# TYPE tenxbrain_uptime_seconds gauge',
+    `tenxbrain_uptime_seconds ${uptimeSeconds}`,
     '',
   ].join('\n');
 }
@@ -337,7 +337,7 @@ export async function probeDeepHealth(
   if (consumerRestartRequired(engine, consumerStatus)) {
     const result = unavailable('persistence_restart_required', 'The persistence consumer of this serve reports restart_required: it claims no write until the process restarts');
     if (result.ok || !selfExitSuppressed(engine)) return result;
-    return { ...result, body: { ...result.body, self_exit_suppressed: true, fix: `self_exit_suppressed: this serve already exited on its own 3 times within the hour, so it is not exiting again; restart it by hand and investigate (gbrain sources writer status --json). ${result.body.fix}` } };
+    return { ...result, body: { ...result.body, self_exit_suppressed: true, fix: `self_exit_suppressed: this serve already exited on its own 3 times within the hour, so it is not exiting again; restart it by hand and investigate (tenxbrain sources writer status --json). ${result.body.fix}` } };
   }
   if (pendingDeepProbes.has(engine)) return unavailable('deep_health_probe_failed', 'Deep health probe still pending from an earlier request (a pooled SELECT 1 has not answered)', 'pending');
   const started = Date.now();

@@ -1,5 +1,5 @@
 /**
- * `gbrain transcripts ingest` on a writer-claimed (managed) brain (#5235).
+ * `tenxbrain transcripts ingest` on a writer-claimed (managed) brain (#5235).
  *
  * Protects: on a managed brain the direct importer is refused
  * (writer_coordinator_required), so each rendered part must be submitted as a
@@ -61,7 +61,7 @@ function exportFile(name: string, grown: boolean): string {
 }
 
 async function ingest(path: string, opts: { context?: boolean; dryRun?: boolean } = {}) {
-  return withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  return withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const context = opts.context === false ? undefined : await makeContext(engine, { source: 'default', dry_run: opts.dryRun === true });
     return runTranscriptsIngest(engine, { paths: [path], sourceId: 'default', format: 'chatgpt', dryRun: opts.dryRun, context });
   });
@@ -91,10 +91,10 @@ describe('transcripts ingest on a writer-claimed brain', () => {
     expect(repeat.pages).toMatchObject({ imported: 0, skipped: 1, errored: 0 });
   }, 120_000);
 
-  test('`gbrain transcripts ingest` passes the dispatcher\'s makeContext through to the coordinated path', async () => {
+  test('`tenxbrain transcripts ingest` passes the dispatcher\'s makeContext through to the coordinated path', async () => {
     await claimBrain();
     const path = exportFile('a.json', false);
-    await withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () =>
+    await withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () =>
       runTranscripts(engine, ['ingest', path, '--format', 'chatgpt', '--source', 'default', '--quiet'], { makeContext }));
     const [page] = await conversationPages();
     expect(await pageRequests()).toEqual([{ slug: page!.slug, state: 'committed', principal_kind: 'local_cli' }]);

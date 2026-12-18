@@ -18,8 +18,8 @@
     "embedding_dims": 384,
     "embeddings_sha256": "35723141e7ebabb95b9de8f39e85e646e3e7eda392791cc0d311efd680e1d4e6",
     "candidate_k": 5,
-    "gbrain_git_head": "91081f319b724bd1ca1a82d4636d0cc7eadae208",
-    "gbrain_tree_dirty": false
+    "tenxbrain_git_head": "91081f319b724bd1ca1a82d4636d0cc7eadae208",
+    "tenxbrain_tree_dirty": false
   },
   "sources": [
     {

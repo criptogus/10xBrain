@@ -5,12 +5,12 @@
  * The regression this pins: v0.42 added
  * `autopilot.incremental_extract_include_frontmatter`, but only the autopilot
  * cycle read it. performSync's inline extract, the GitHub/Google source inline
- * extracts, the `extract_stale` minion and `gbrain maintain` extracted body
+ * extracts, the `extract_stale` minion and `tenxbrain maintain` extracted body
  * links only AND then stamped `links_extracted_at`, so with the knob on a page
  * came out of an unattended sync marked fresh without its frontmatter edges,
  * and the cycle's stale drain never revisited it.
  *
- * Serial: points GBRAIN_HOME (via withEnv) at a hermetic config dir so the
+ * Serial: points TENX_HOME (via withEnv) at a hermetic config dir so the
  * machine's real file-plane config cannot leak into the file/DB precedence
  * assertions.
  */
@@ -38,14 +38,14 @@ function engineWith(values: Record<string, string | null>) {
 }
 
 function writeConfigFile(cfg: Record<string, unknown>) {
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(cfg, null, 2) + '\n');
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(cfg, null, 2) + '\n');
 }
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-extract-fm-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-extract-fm-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
 });
 
 afterEach(() => {
@@ -87,7 +87,7 @@ describe('resolveIncludeFrontmatter', () => {
 
   test('a non-boolean file-plane value falls through to the DB plane instead of winning as false (#2120 class)', () => inHome(async () => {
     // A hand-edited config.json with "true" (string) or 1 used to short-circuit
-    // to false AND shadow the DB plane — so `gbrain config set <key> true` was
+    // to false AND shadow the DB plane — so `tenxbrain config set <key> true` was
     // a silent no-op. Only a real boolean is a file-plane answer.
     for (const garbled of ['true', 1, 'yes']) {
       writeConfigFile({ autopilot: { incremental_extract_include_frontmatter: garbled } });
@@ -135,7 +135,7 @@ describe('extractLinksForSlugs honours the knob with no per-call option', () => 
     const engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-extract-fm-repo-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-extract-fm-repo-'));
     try {
       mkdirSync(join(dir, 'people'), { recursive: true });
       mkdirSync(join(dir, 'companies'), { recursive: true });

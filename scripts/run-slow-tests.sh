@@ -8,12 +8,12 @@ set -euo pipefail
 # #3485: unit/slow tests need no database — strip ambient DB URLs at this
 # wrapper boundary so the bunfig preload guard passes and nothing can reach a
 # real brain. The e2e wrapper (run-e2e.sh) is the only lane that keeps them.
-unset DATABASE_URL GBRAIN_DATABASE_URL
-# An ambient GBRAIN_HOME (a dev shell configured for a real brain) must not
-# reach unit tests either: the gbrain-home-preload respects a pre-set value
+unset DATABASE_URL TENX_DATABASE_URL
+# An ambient TENX_HOME (a dev shell configured for a real brain) must not
+# reach unit tests either: the tenxbrain-home-preload respects a pre-set value
 # (the e2e wrapper needs that), so strip it at this boundary and let the
 # preload allocate per-run scratch instead.
-unset GBRAIN_HOME
+unset TENX_HOME
 cd "$(dirname "$0")/.."
 
 # --dry-run-list prints the selection; --dry-run-list-exclusive prints only
@@ -77,7 +77,7 @@ echo "[run-slow-tests] running ${#slow_files[@]} slow files (CI runs these as pa
 receipt_begin primary all "" "" "" "${slow_files[@]}"
 rc=0
 if [ -n "${TEST_RECEIPT_DIR:-}" ]; then
-  GBRAIN_TEST_PERF_RECEIPT_DIR="$TEST_RECEIPT_DIR" bun test --timeout=120000 ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} "${slow_files[@]}" || rc=$?
+  TENX_TEST_PERF_RECEIPT_DIR="$TEST_RECEIPT_DIR" bun test --timeout=120000 ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} "${slow_files[@]}" || rc=$?
 else
   bun test --timeout=120000 ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} "${slow_files[@]}" || rc=$?
 fi

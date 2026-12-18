@@ -15,7 +15,7 @@
  * The explicit grammar is a full statement on its own: it names the relation
  * and the target, so a closure survives even after the stale positive
  * sentence is deleted. Lines whose timeline source label starts with
- * `gbrain-dream` carry producer 'dream' (an applied contradiction proposal).
+ * `tenxbrain-dream` carry producer 'dream' (an applied contradiction proposal).
  *
  * Contract and examples: docs/guides/temporal-edges.md.
  */
@@ -183,7 +183,7 @@ export function datedLines(content: string): DatedLine[] {
     if (fence) continue;
     const m = DATED_LINE_RE.exec(line) ?? DATED_HEADING_RE.exec(line);
     if (!m || !normalizePartialDate(m[1])) continue;
-    out.push({ date: m[1], text: m[2], dream: /^gbrain-dream\b/i.test(m[2].trim()) });
+    out.push({ date: m[1], text: m[2], dream: /^tenxbrain-dream\b/i.test(m[2].trim()) });
   }
   return out;
 }

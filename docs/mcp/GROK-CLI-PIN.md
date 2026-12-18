@@ -108,15 +108,15 @@ when the row is tool-only). No per-message timestamps in the JSONL.
   releases: `use -e A=1 -e B=2, not --env A=1 B=2` — the hermes replace-bug class is
   fixed upstream). Server names: letters, numbers, hyphens, underscores only.
 - **Add is LAZY: exit 0 always, NO handshake at add time, no interactive prompt**
-  (`Added stdio MCP server 'gbrain' … to user config` / `File modified:
+  (`Added stdio MCP server '10xbrain' … to user config` / `File modified:
   $GROK_HOME/config.toml`). Adding a NONEXISTENT command also exits 0. Never assert
   add's exit code; never treat `enabled = true` in the saved TOML as a handshake
   proof (it is written unconditionally).
 - Scope: `-s user` (default) → `~/.grok/config.toml`; `-s project` →
   `./.grok/config.toml` (committable; reference secrets as `${VAR}`).
 - **Bare command names resolve via the CALLER'S PATH** (verified): registering
-  `-- gbrain serve --surface verbs` with a PATH-prefixed bin dir works — doctor
-  resolved bare `gbrain` to the staged wrapper and completed the handshake. The
+  `-- 10xbrain serve --surface verbs` with a PATH-prefixed bin dir works — doctor
+  resolved bare `10xbrain` to the staged wrapper and completed the handshake. The
   bun-run wrapper shim (`#!/bin/sh\nexec bun run <abs>/src/cli.ts "$@"`) works as the
   staged binary (the fallback lane when a compiled binary is unavailable).
 - Startup timeout: per-server `startup_timeout_sec` (default 30) or global env
@@ -125,8 +125,8 @@ when the row is tool-only). No per-message timestamps in the JSONL.
 
 ## Saved config schema (verbatim, from a real add)
 ```toml
-[mcp_servers.gbrain]
-command = "/tmp/<staged-bin>/gbrain"
+[mcp_servers.tenxbrain]
+command = "/tmp/<staged-bin>/10xbrain"
 args = [
     "serve",
     "--surface",
@@ -134,9 +134,9 @@ args = [
 ]
 enabled = true
 
-[mcp_servers.gbrain.env]
-GBRAIN_SOURCE = "workspace"
-GBRAIN_HOME = "/tmp/<brain-home>"
+[mcp_servers.tenxbrain.env]
+TENX_SOURCE = "workspace"
+TENX_HOME = "/tmp/<brain-home>"
 ```
 Full schema keys (from grok's own shipped user guide, `$GROK_HOME/docs/user-guide/`):
 `command`, `args`, `env`, `enabled` (default true), `startup_timeout_sec` (default
@@ -166,7 +166,7 @@ with `source: ".mcp.json"`) but the server check reports **`folder untrusted`** 
 fresh tmp HOME + fresh cwd ⇒ vendor entries structurally cannot activate (door
 provenance guarantee), and on an operator's machine the fallback only engages for
 folders they already trusted — the live-lane warning (operator `~/.claude.json`
-carrying `mcpServers.gbrain`) still applies for trusted folders.
+carrying `mcpServers.tenxbrain`) still applies for trusted folders.
 
 ## When the door goes red (triage)
 | Failure class | Signature | Remediation |
@@ -200,7 +200,7 @@ the sign-in copy (or a persistently textless screen) with the friction
 recorded — that IS the keyless measurement.
 
 ## Supported-version policy
-gbrain's grok integration is verified against **Grok Build v1.0.4** (this pin). The
+10xbrain's grok integration is verified against **Grok Build v1.0.4** (this pin). The
 canary CI leg (enabled with the secret) tracks latest and is continue-on-error; the
 pinned lane is the deterministic gate. **Pending auth** (requires `XAI_API_KEY`):
 paid one-shot smoke, authed model list + per-turn cost pins, credential-file

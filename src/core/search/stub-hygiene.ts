@@ -245,7 +245,7 @@ export function isThinContactStubText(
 ): boolean {
   const trimmed = rawText.trim();
   if (!trimmed || trimmed.length > THIN_CONTACT_MAX_BODY_CHARS) return false;
-  if (/gbrain:facts:begin/i.test(trimmed) || FACTS_TABLE_ROW_RE.test(trimmed) || SUBSTANTIVE_SECTION_RE.test(trimmed)) {
+  if (/tenxbrain:facts:begin/i.test(trimmed) || FACTS_TABLE_ROW_RE.test(trimmed) || SUBSTANTIVE_SECTION_RE.test(trimmed)) {
     return false;
   }
 

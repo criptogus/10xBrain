@@ -14,7 +14,7 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { withEnv } from '../helpers/with-env.ts';
 import { hasDatabase } from './helpers.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-replace-8729-pg-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-replace-8729-pg-'));
 let engine: PostgresEngine;
 let close: (() => Promise<void>) | undefined;
 
@@ -24,7 +24,7 @@ let close: (() => Promise<void>) | undefined;
     engine = pg.engine; close = pg.close;
   }, 120_000);
   afterAll(async () => {
-    if (engine) await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+    if (engine) await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
     await close?.();
     rmSync(home, { recursive: true, force: true });
   });

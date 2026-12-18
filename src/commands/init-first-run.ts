@@ -1,5 +1,5 @@
 /**
- * `gbrain init --json`'s first-run decision bundle (agent contract v1 D2,
+ * `tenxbrain init --json`'s first-run decision bundle (agent contract v1 D2,
  * spec G5): ONE `kind: 'ask'` notice whose `decisions[]` carry what the human
  * output relays through `[AGENT]` lines, plus one `user_message`. Init stays
  * non-blocking (exit 0); the agent relays the message and applies the chosen
@@ -20,9 +20,9 @@
  * one separate notice is `harness_wiring`, an install step the agent does.
  */
 import { cliRenderContext, renderNotice, shellQuote, type Decision, type Notice } from '../core/agent-output.ts';
-import { loadConfig, type GBrainConfig } from '../core/config.ts';
+import { loadConfig, type TenxBrainConfig } from '../core/config.ts';
 import type { BrainEngine } from '../core/engine.ts';
-import { resolveGbrainBin } from '../core/gbrain-bin.ts';
+import { resolvetenxbrainBin } from '../core/tenxbrain-bin.ts';
 import { configReadiness, embeddingEnablement, harnessWiringEntry } from '../core/readiness.ts';
 import type { SearchMode } from '../core/search/mode.ts';
 import { costMatrixSentence, OPENAI_COST_MATRIX_MODELS } from '../core/search/mode-advice.ts';
@@ -35,12 +35,12 @@ export interface InitFirstRunInputs {
   /** The search mode the install-time picker applied and why; absent when `--search-mode` recorded the operator's choice. */
   searchMode?: { mode: SearchMode; reason: string };
   /** The config init saved; harness wiring is read from its config-plane readiness. */
-  config?: GBrainConfig | null;
+  config?: TenxBrainConfig | null;
   /** True when the ambient-writeback ask applies (`writebackAskApplies`). */
   writeback?: boolean;
   /** Recommended skills missing from the agent workspace (`initSkillsScaffold`). */
   skillsScaffold?: { missing: string[]; argv: string[] } | null;
-  /** `gbrain init --surface`: the surface the harness registration pins (default the harness's registrationProfile). */
+  /** `tenxbrain init --surface`: the surface the harness registration pins (default the harness's registrationProfile). */
   surface?: McpSurface;
   /** GBRA-438: the upkeep line, relayed with the block as a setting in effect; `embedding` says the capped embedding step applies. */
   upkeep?: { embedding: boolean };
@@ -52,25 +52,25 @@ export interface InitFirstRunInputs {
 
 /** GBRA-438: what runs on its own, stated as a setting in effect (the plan's wording; the keyed form names the one capped paid step). */
 export function upkeepLine(embedding: boolean): string {
-  return "Upkeep: free upkeep runs on its own while your agent's gbrain session is open. "
+  return "Upkeep: free upkeep runs on its own while your agent's tenxbrain session is open. "
     + (embedding
       ? 'Nothing is deleted without you, and the only paid step is embedding new text, capped at $1 a day (maintenance.embed_daily_usd). '
       : 'Nothing is deleted or paid for without you. ')
-    + 'Turn off: gbrain config set maintenance.auto false. Optional schedule: gbrain maintain --schedule.';
+    + 'Turn off: tenxbrain config set maintenance.auto false. Optional schedule: tenxbrain maintain --schedule.';
 }
 
 /** GST-2768: the conversation archive as a setting in effect: what it keeps, where, what leaves the machine, how to change it. */
 export function archiveLine(state: 'on' | 'offered', embedding: boolean): string {
   if (state === 'offered') {
-    return 'Conversation archive: off on this shared brain. Turn it on with gbrain transcripts archive on: one redacted page per conversation per day from '
+    return 'Conversation archive: off on this shared brain. Turn it on with tenxbrain transcripts archive on: one redacted page per conversation per day from '
       + 'your agent sessions, kept to the owner member, in the conversations source.';
   }
-  return 'Conversation archive: on. gbrain keeps one redacted page per conversation per day from your agent sessions (Claude Code, Codex, OpenClaw, Hermes, Grok) '
+  return 'Conversation archive: on. tenxbrain keeps one redacted page per conversation per day from your agent sessions (Claude Code, Codex, OpenClaw, Hermes, Grok) '
     + 'in the conversations source, written by the maintenance pass. '
     + (embedding
-      ? 'New days are embedded like any new page (unattended upkeep caps that at maintenance.embed_daily_usd); older history is keyword-only until you approve its cost (gbrain embed --held --dry-run). '
+      ? 'New days are embedded like any new page (unattended upkeep caps that at maintenance.embed_daily_usd); older history is keyword-only until you approve its cost (tenxbrain embed --held --dry-run). '
       : 'Without an embedding key nothing leaves this machine. ')
-    + 'Turn off: gbrain transcripts archive off.';
+    + 'Turn off: tenxbrain transcripts archive off.';
 }
 
 function archiveDecision(state: 'on' | 'offered', embedding: boolean): Decision {
@@ -78,8 +78,8 @@ function archiveDecision(state: 'on' | 'offered', embedding: boolean): Decision 
     id: 'conversation_archive',
     question: archiveLine(state, embedding),
     options: [
-      { id: 'on', label: state === 'on' ? 'Keep the conversation archive on (in effect now)' : 'Turn the conversation archive on', ...(state === 'on' ? {} : { argv: ['gbrain', 'transcripts', 'archive', 'on'] }) },
-      { id: 'off', label: state === 'on' ? 'Turn the conversation archive off' : 'Keep it off (in effect now)', ...(state === 'on' ? { argv: ['gbrain', 'transcripts', 'archive', 'off'] } : {}) },
+      { id: 'on', label: state === 'on' ? 'Keep the conversation archive on (in effect now)' : 'Turn the conversation archive on', ...(state === 'on' ? {} : { argv: ['tenxbrain', 'transcripts', 'archive', 'on'] }) },
+      { id: 'off', label: state === 'on' ? 'Turn the conversation archive off' : 'Keep it off (in effect now)', ...(state === 'on' ? { argv: ['tenxbrain', 'transcripts', 'archive', 'off'] } : {}) },
     ],
     default: state === 'on' ? 'on' : 'off',
     default_reason: state === 'on'
@@ -89,27 +89,27 @@ function archiveDecision(state: 'on' | 'offered', embedding: boolean): Decision 
 }
 
 /** Step 1 of the opt-in usage telemetry question; the agent asks the person once and never answers for them. */
-export const TELEMETRY_LINE = 'Help gbrain get better? Usage telemetry is off until you opt in. '
-  + 'Yes sends setup, upgrade, and doctor results; daily command, operation, and error-code counts; gbrain version, OS, and a random install ID. '
+export const TELEMETRY_LINE = 'Help tenxbrain get better? Usage telemetry is off until you opt in. '
+  + 'Yes sends setup, upgrade, and doctor results; daily command, operation, and error-code counts; tenxbrain version, OS, and a random install ID. '
   + 'Never pages, queries, file paths, source names, or error messages. '
-  + '`gbrain telemetry show` prints the exact JSON that would be sent; off sends nothing and deletes the local queue (docs/guides/telemetry.md). '
-  + 'Options: A) Help gbrain get better! (recommended)  B) No thanks';
+  + '`tenxbrain telemetry show` prints the exact JSON that would be sent; off sends nothing and deletes the local queue (docs/guides/telemetry.md). '
+  + 'Options: A) Help tenxbrain get better! (recommended)  B) No thanks';
 
 /** Step 2 follow-up when the person picks B ("No thanks") on Step 1. */
 export const TELEMETRY_FOLLOWUP_LINE = 'Anonymous mode sends the same usage with no install ID. '
   + 'Options: A) Sure, anonymous is fine  B) No thanks, fully off';
 
 function telemetryDecision(): Decision {
-  const set = (tier: string) => ['gbrain', 'telemetry', tier];
+  const set = (tier: string) => ['tenxbrain', 'telemetry', tier];
   return {
     id: 'telemetry',
     question: `${TELEMETRY_LINE} `
       + 'Ask the user once in the install reply without blocking memory: '
-      + 'if A -> `gbrain telemetry community`; '
-      + `if B -> ask "${TELEMETRY_FOLLOWUP_LINE}" (A -> \`gbrain telemetry anonymous\`, B -> \`gbrain telemetry off\`). `
+      + 'if A -> `tenxbrain telemetry community`; '
+      + `if B -> ask "${TELEMETRY_FOLLOWUP_LINE}" (A -> \`tenxbrain telemetry anonymous\`, B -> \`tenxbrain telemetry off\`). `
       + 'Only the person answers: never pick one yourself; --yes, --json, and unattended runs leave it unanswered (off).',
     options: [
-      { id: 'community', label: 'Step 1 A) Help gbrain get better! (recommended) — usage counts + random install ID', argv: set('community') },
+      { id: 'community', label: 'Step 1 A) Help tenxbrain get better! (recommended) — usage counts + random install ID', argv: set('community') },
       { id: 'anonymous', label: 'Step 2 A) Sure, anonymous is fine — same usage with no install ID', argv: set('anonymous') },
       { id: 'off', label: 'Step 2 B) No thanks, fully off — send nothing and delete the local queue', argv: set('off') },
       { id: 'unanswered', label: 'Leave it unanswered (in effect now: off, nothing is sent)' },
@@ -126,10 +126,10 @@ function upkeepDecision(embedding: boolean): Decision {
     question: upkeepLine(embedding),
     options: [
       { id: 'on', label: 'Keep free upkeep on (in effect now)' },
-      { id: 'off', label: 'Turn free upkeep off', argv: ['gbrain', 'config', 'set', 'maintenance.auto', 'false'] },
+      { id: 'off', label: 'Turn free upkeep off', argv: ['tenxbrain', 'config', 'set', 'maintenance.auto', 'false'] },
     ],
     default: 'on',
-    default_reason: 'In effect now: the agent\'s gbrain serve runs the free upkeep tier while idle; nothing needs an answer.',
+    default_reason: 'In effect now: the agent\'s tenxbrain serve runs the free upkeep tier while idle; nothing needs an answer.',
   };
 }
 
@@ -138,18 +138,18 @@ function searchModeDecision(applied: { mode: SearchMode; reason: string }): Deci
   return {
     id: 'search_mode',
     question: `Which search mode should this brain use? ${costMatrixSentence()}`,
-    options: modes.map(m => ({ id: m, label: m === applied.mode ? `${m} (applied)` : m, argv: ['gbrain', 'config', 'set', 'search.mode', m] })),
+    options: modes.map(m => ({ id: m, label: m === applied.mode ? `${m} (applied)` : m, argv: ['tenxbrain', 'config', 'set', 'search.mode', m] })),
     default: applied.mode,
     default_reason: applied.reason,
   };
 }
 
 /**
- * Connecting gbrain to the agent is an install step, never a setting waiting
+ * Connecting tenxbrain to the agent is an install step, never a setting waiting
  * for the user's OK (Garry's G, GST-2719): its own notice, so an agent that
  * relays the settings has already connected memory.
  */
-function harnessWiringNotice(config: GBrainConfig, surface?: McpSurface): Notice | null {
+function harnessWiringNotice(config: TenxBrainConfig, surface?: McpSurface): Notice | null {
   const entry = configReadiness(config, { transport: 'cli', ...(surface ? { surface } : {}) }).entries.find(e => e.capability === 'harness_wiring');
   if (!entry?.fix || entry.state === 'ok') return null;
   const fix = entry.fix;
@@ -158,24 +158,24 @@ function harnessWiringNotice(config: GBrainConfig, surface?: McpSurface): Notice
     return {
       code: 'harness_wiring',
       kind: 'info',
-      why: `gbrain is not connected to an agent here, and this step is not a command the agent runs by itself; say so in the reply that reports the install, without waiting on it. ${fix.user_message ?? ''} ${fix.why ?? ''}`.trim(),
+      why: `tenxbrain is not connected to an agent here, and this step is not a command the agent runs by itself; say so in the reply that reports the install, without waiting on it. ${fix.user_message ?? ''} ${fix.why ?? ''}`.trim(),
       fix,
     };
   }
   return {
     code: 'harness_wiring',
     kind: 'info',
-    why: 'Connect gbrain to the agent now, as part of this install: it is an install step, not a setting, so do it before reporting the install. The fix names the command for this host.',
+    why: 'Connect tenxbrain to the agent now, as part of this install: it is an install step, not a setting, so do it before reporting the install. The fix names the command for this host.',
     fix: { ...fix, actor: 'agent', consent: [], user_message: undefined },
   };
 }
 
 function writebackDecision(): Decision {
-  const set = (mode: string) => ['gbrain', 'config', 'set', 'memory.auto_writeback', mode];
+  const set = (mode: string) => ['tenxbrain', 'config', 'set', 'memory.auto_writeback', mode];
   return {
     id: 'writeback',
     question: 'Should agents save important facts the user states (preferences, decisions, commitments) automatically, with provenance? '
-      + 'Saved facts are readable by agents connected to this brain; transient facts expire. Off any time with `gbrain config set memory.auto_writeback off`.',
+      + 'Saved facts are readable by agents connected to this brain; transient facts expire. Off any time with `tenxbrain config set memory.auto_writeback off`.',
     options: [
       { id: 'salient', label: 'Save durable facts the user states directly (recommended)', argv: set('salient') },
       { id: 'all', label: 'Every direct factual statement (more low-value facts, more extraction spend)', argv: set('all') },
@@ -190,7 +190,7 @@ function skillsScaffoldDecision(scaffold: { missing: string[]; argv: string[] })
   const preview = scaffold.missing.slice(0, 4).join(', ') + (scaffold.missing.length > 4 ? ', …' : '');
   return {
     id: 'skills_scaffold',
-    question: `Install ${scaffold.missing.length} recommended gbrain skill(s) into the agent workspace (${preview})? Optional; \`gbrain advisor\` lists what each does.`,
+    question: `Install ${scaffold.missing.length} recommended tenxbrain skill(s) into the agent workspace (${preview})? Optional; \`tenxbrain advisor\` lists what each does.`,
     options: [
       { id: 'skip', label: 'Skip for now.' },
       { id: 'scaffold', label: 'Scaffold the recommended skills into the workspace.', argv: scaffold.argv },
@@ -233,7 +233,7 @@ export function buildInitFirstRunNotices(inputs: InitFirstRunInputs): Notice[] {
       : 'The brain is ready and these first-run settings are in effect as listed; none blocks memory. '
         + 'Relay them once, in the reply that reports the install, as the current settings and how to change them; do not hold the install open or end it waiting on an answer. '
         + 'When the user picks an option, run its command. Nothing paid turns on from these settings without a key the user supplied.',
-    user_message: `gbrain is installed.${inEffect.length ? ` In effect: ${inEffect.join('; ')}.` : ''}${upkeep ? ` ${upkeep.question}` : ''}${archive ? ` ${archive.question}` : ''}${searchMode ? ` ${costMatrixSentence()}` : ''}${settingsTail}`,
+    user_message: `tenxbrain is installed.${inEffect.length ? ` In effect: ${inEffect.join('; ')}.` : ''}${upkeep ? ` ${upkeep.question}` : ''}${archive ? ` ${archive.question}` : ''}${searchMode ? ` ${costMatrixSentence()}` : ''}${settingsTail}`,
     decisions,
   }];
 }
@@ -241,13 +241,13 @@ export function buildInitFirstRunNotices(inputs: InitFirstRunInputs): Notice[] {
 const WRITEBACK_IN_EFFECT = 'agents save only what you ask them to remember, until you turn on automatic saving (salient is recommended: durable facts you state, saved with provenance)';
 
 /**
- * `gbrain setup <harness>`'s form of init's bundle (read from `init --json`).
+ * `tenxbrain setup <harness>`'s form of init's bundle (read from `init --json`).
  * Setup has already wired the harness, so `harness_wiring` is dropped, and
  * the rest is framed as settings in effect that the user can change at any
  * time: the agent relays them in the reply that reports the install instead
  * of ending it on a question whose answer needs another turn (Cat 41 wave 2).
  * Open decisions keep returning in later sessions until answered or muted.
- * The Report back (Wakeshift) row states whether gbrain wakes the agent's
+ * The Report back (Wakeshift) row states whether tenxbrain wakes the agent's
  * conversation when a job finishes (`opts.reportBack`: published) and the
  * one command that flips it.
  */
@@ -271,8 +271,8 @@ export function setupFirstRunNotices(
   const telemetry = decisions.some(d => d.id === 'telemetry');
   if (inEffect.length === 0 && !upkeep && !archive && !telemetry) return [];
   const reportBack = opts.reportBack
-    ? 'Report back (Wakeshift): on. gbrain wakeshift disable turns it off.'
-    : 'Report back (Wakeshift): off. gbrain wakeshift enable turns it on.';
+    ? 'Report back (Wakeshift): on. tenxbrain wakeshift disable turns it off.'
+    : 'Report back (Wakeshift): off. tenxbrain wakeshift enable turns it on.';
   const missingLead = opts.harnessInstalled === false
     ? missingHarnessFirstRunLead(harness, opts.harnessBinary ?? (harness === 'Codex' ? 'codex' : 'claude'))
     : null;
@@ -293,7 +293,7 @@ export function setupFirstRunNotices(
         : `Setup is complete: the brain is ready and ${harness} is wired, so memory works now. These first-run settings are in effect as listed; none blocks memory or needs a new session to answer. `)
         + 'Relay them once, in the reply that reports this install, as the current settings and how to change them; do not hold the install open or end it waiting on an answer. '
         + 'When the user picks an option, run its command. Automatic saving (`writeback`) is separate from setup\'s capture decision (Stop/SessionEnd hooks); while unanswered it comes back in a later session until the user answers or mutes it.',
-    user_message: `${missingLead ? missingLead.userLead : `gbrain is set up and ${harness} is wired, so memory works now.`}${inEffect.length ? ` In effect: ${inEffect.join('; ')}.` : ''} ${reportBack}${upkeep ? ` ${upkeep.question}` : ''}${archive ? ` ${archive.question}` : ''}${searchMode ? ` ${matrix}` : ''}${setupTail}`,
+    user_message: `${missingLead ? missingLead.userLead : `tenxbrain is set up and ${harness} is wired, so memory works now.`}${inEffect.length ? ` In effect: ${inEffect.join('; ')}.` : ''} ${reportBack}${upkeep ? ` ${upkeep.question}` : ''}${archive ? ` ${archive.question}` : ''}${searchMode ? ` ${matrix}` : ''}${setupTail}`,
     decisions,
   }];
 }
@@ -303,10 +303,10 @@ export function setupFirstRunNotices(
  * command readiness gives doctor, embed and MCP (A7 `embeddingEnablement`:
  * resolved datastore, a provider that fits, pages and facts kept).
  */
-export function deferredEmbeddingHint(cfg: GBrainConfig): string {
+export function deferredEmbeddingHint(cfg: TenxBrainConfig): string {
   const enable = embeddingEnablement(cfg);
-  const step = enable.argv ? shellQuote(enable.argv) : 'gbrain doctor --only embeddings --json';
-  return `  --no-embedding: deferred setup — enable later with \`${step}\` (setting embedding_model through \`gbrain config set\` is refused by design)`;
+  const step = enable.argv ? shellQuote(enable.argv) : 'tenxbrain doctor --only embeddings --json';
+  return `  --no-embedding: deferred setup — enable later with \`${step}\` (setting embedding_model through \`tenxbrain config set\` is refused by design)`;
 }
 
 /** init's bundle for this brain: reads the writeback gate and the agent workspace's missing skills. */
@@ -335,14 +335,14 @@ export function firstRunJson(bundle: Notice[]): { notices?: unknown[]; contract_
 /**
  * The harness registration line for init's quickstart: the readiness
  * `harness_wiring` fix (absolute binary, the harness's registrationProfile, e.g.
- * Codex `--surface full`, unless `gbrain init --surface` names another) for the detected harness, else the
- * Claude Code registration built the same way. Null when the gbrain binary
+ * Codex `--surface full`, unless `tenxbrain init --surface` names another) for the detected harness, else the
+ * Claude Code registration built the same way. Null when the tenxbrain binary
  * has no absolute path (never registered bare).
  */
 export function harnessRegistrationCommand(surface?: McpSurface): string | null {
   const cfg = loadConfig();
   const detected = cfg ? configReadiness(cfg, { transport: 'cli', ...(surface ? { surface } : {}) }).entries.find(e => e.capability === 'harness_wiring')?.fix : undefined;
   if (detected?.argv) return shellQuote(detected.argv);
-  const claude = harnessWiringEntry({ transport: 'cli', harnesses: ['claude-code'], lockOwner: null, gbrainBin: resolveGbrainBin(), ...(surface ? { surface } : {}) }).fix;
+  const claude = harnessWiringEntry({ transport: 'cli', harnesses: ['claude-code'], lockOwner: null, tenxbrainBin: resolvetenxbrainBin(), ...(surface ? { surface } : {}) }).fix;
   return claude?.argv ? shellQuote(claude.argv) : null;
 }

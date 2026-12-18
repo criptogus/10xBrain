@@ -51,8 +51,8 @@ function stoppedError(root: string, args: string[], stop: GitStop, timeoutMs: nu
   const how = stop.reason === 'timeout' ? `it ran past its ${Math.round(timeoutMs / 1000)} s limit and was stopped`
     : stop.reason === 'output_limit' ? `its output passed ${maxBuffer ? `the ${maxBuffer} byte limit` : 'the largest string this runtime can hold'} and it was stopped`
     : crashed ? `it crashed with ${stop.signal}`
-    : `it was killed by ${stop.signal}, from outside gbrain`;
-  return opError('git_command_stopped', `${what} in ${root} did not finish: ${how}. ${crashed ? 'Its partial output was not used' : 'Git itself is working; gbrain did not use its partial output'}.`,
+    : `it was killed by ${stop.signal}, from outside tenxbrain`;
+  return opError('git_command_stopped', `${what} in ${root} did not finish: ${how}. ${crashed ? 'Its partial output was not used' : 'Git itself is working; tenxbrain did not use its partial output'}.`,
     crashed
       ? `Git crashed (a corrupt repository or a git bug can cause it). Run git -C ${root} fsck, then rerun the same command once; if it crashes again, tell the user that ${what} in ${root} crashes.`
       : stop.reason === 'signal'
@@ -76,7 +76,7 @@ export function gitOk(root: string, args: string[], what: string, opts: GitOpts 
   const r = git(root, args, opts);
   if (r.code !== 0) {
     throw opError('git_unavailable', `git ${what} failed in ${root}: ${r.stderr.trim().slice(0, 300) || `exit ${r.code}`}`,
-      `Run git status in ${root}, fix what git reports, then rerun the same gbrain git commit-push command.`);
+      `Run git status in ${root}, fix what git reports, then rerun the same tenxbrain git commit-push command.`);
   }
   return r.stdout.trim();
 }

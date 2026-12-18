@@ -4,8 +4,8 @@
  *    doctor calibration_freshness, and takes scorecard/calibration (--who self)
  *  - owner alias aggregation (canonical slug, 'self', basename, unique aliases)
  *  - clear diagnostic distinguishing unresolved/undated bets from unmapped holder
- *  - gbrain takes grades --json BigInt serialization safety
- *  - gbrain takes scorecard --group-by holder single-scan / non-N+1 performance
+ *  - tenxbrain takes grades --json BigInt serialization safety
+ *  - tenxbrain takes scorecard --group-by holder single-scan / non-N+1 performance
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
@@ -168,18 +168,18 @@ describe('calibration / lsd / takes owner-holder resolution (GST-4658)', () => {
     });
     expect(ctx?.active_bias_tags).toEqual(['optimistic-timelines']);
 
-    // gbrain takes scorecard --who self aggregates all 5 owner takes (not 0, and not Bob's!)
+    // tenxbrain takes scorecard --who self aggregates all 5 owner takes (not 0, and not Bob's!)
     const scorecardJson = JSON.parse(await captureLog(() => runTakes(engine, ['scorecard', '--who', 'self', '--json'])));
     expect(scorecardJson.total_bets).toBe(5);
     expect(scorecardJson.resolved).toBe(5);
     expect(scorecardJson.correct).toBe(4);
     expect(scorecardJson.incorrect).toBe(1);
 
-    // gbrain takes calibration --who self also resolves owner aliases
+    // tenxbrain takes calibration --who self also resolves owner aliases
     const calibBuckets = JSON.parse(await captureLog(() => runTakes(engine, ['calibration', '--who', 'self', '--json'])));
     expect(calibBuckets.reduce((s: number, b: { n: number }) => s + b.n, 0)).toBe(5);
 
-    // gbrain takes journal --who self also resolves owner aliases
+    // tenxbrain takes journal --who self also resolves owner aliases
     const journalJson = JSON.parse(await captureLog(() => runTakes(engine, ['journal', '--who', 'self', '--json'])));
     expect(journalJson.totals.predictions).toBe(5);
 
@@ -256,7 +256,7 @@ describe('calibration / lsd / takes owner-holder resolution (GST-4658)', () => {
     expect(unresolved.summary).toContain('2 undated');
   });
 
-  test('gbrain takes grades --limit 100 --json serializes bigint take_id and row_num safely', async () => {
+  test('tenxbrain takes grades --limit 100 --json serializes bigint take_id and row_num safely', async () => {
     const fakeEngine = {
       kind: 'postgres',
       async executeRaw() {

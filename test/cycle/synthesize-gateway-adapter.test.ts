@@ -59,7 +59,7 @@ describe('makeJudgeClient — construction-time provider probe', () => {
   test('A1: returns null when verdict model is anthropic and no API key is configured', async () => {
     await withEnv({ ANTHROPIC_API_KEY: undefined }, async () => {
       // Use a synthetic config path to avoid surfacing a stored anthropic_api_key.
-      await withEnv({ GBRAIN_HOME: '/tmp/nonexistent-gbrain-home-for-A1' }, async () => {
+      await withEnv({ TENX_HOME: '/tmp/nonexistent-tenxbrain-home-for-A1' }, async () => {
         const judge = makeJudgeClient('claude-haiku-4-5-20251001');
         expect(judge).toBeNull();
       });
@@ -204,7 +204,7 @@ describe('JudgeClient.create — gateway routing + shape adapter', () => {
 
   test('A3b: DeepSeek verdict judge disables thinking for its own call only', async () => {
     // DeepSeek v4 models think by default and bill reasoning as OUTPUT tokens
-    // against max_tokens (recipe thinking_by_default, gbrain#4172). The triage
+    // against max_tokens (recipe thinking_by_default, tenxbrain#4172). The triage
     // judge wants the plain JSON verdict, so it turns thinking off per call
     // (ChatOpts.thinking 'off', #5331), which reaches the SDK as DeepSeek's knob.
     // No DEEPSEEK_API_KEY needed: non-anthropic construction skips the key

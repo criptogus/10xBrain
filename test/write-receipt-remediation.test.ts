@@ -46,24 +46,24 @@ describe('replayed receipts (B4)', () => {
       fix: { mcp: { tool: 'get_page', arguments: { slug: 'people/alice-example', source_id: 'notes' } }, actor: 'agent', next: 'run', consent: [] },
     });
     const cli = envelope(e, 'cli');
-    expect(cli.fix).toMatchObject({ argv: ['gbrain', 'get', '--source', 'notes', '--', 'people/alice-example'], next: 'run' });
-    expect(cli.suggestion).toContain('gbrain get --source notes -- people/alice-example');
+    expect(cli.fix).toMatchObject({ argv: ['tenxbrain', 'get', '--source', 'notes', '--', 'people/alice-example'], next: 'run' });
+    expect(cli.suggestion).toContain('tenxbrain get --source notes -- people/alice-example');
   });
 
   test('a replaced page keeps code page_identity_changed', () => {
     const e = replay(oldStyleRow({ error_message: 'The accepted page identity changed.' }));
-    expect(envelope(e, 'cli')).toMatchObject({ error: 'page_identity_changed', code: 'page_identity_changed', fix: { argv: ['gbrain', 'get', '--include-content', '--source', 'notes', '--', 'people/alice-example'] } });
+    expect(envelope(e, 'cli')).toMatchObject({ error: 'page_identity_changed', code: 'page_identity_changed', fix: { argv: ['tenxbrain', 'get', '--include-content', '--source', 'notes', '--', 'people/alice-example'] } });
   });
 
   test('revision_conflict fills the same read from receipt fields', () => {
     const e = replay(oldStyleRow({ state: 'conflict', error_code: 'revision_conflict', error_message: 'The page changed during preparation.' }));
-    expect(envelope(e, 'cli').fix?.command).toBe('gbrain get --include-content --source notes -- people/alice-example');
+    expect(envelope(e, 'cli').fix?.command).toBe('tenxbrain get --include-content --source notes -- people/alice-example');
   });
 
   test('an unsafe slug drops the template; the fix falls back to the receipt read', () => {
     const e = replay(oldStyleRow({ slug: '--yes', principal_kind: 'local_cli' }));
     const env = envelope(e, 'cli');
-    expect(env.fix?.argv).toEqual(['gbrain', 'write-request', '--', REQUEST_ID]);
+    expect(env.fix?.argv).toEqual(['tenxbrain', 'write-request', '--', REQUEST_ID]);
     expect(JSON.stringify(env)).not.toContain('{slug}');
   });
 });
@@ -71,8 +71,8 @@ describe('replayed receipts (B4)', () => {
 describe('principal-aware receipt recovery (A1)', () => {
   const storage = (over: Partial<WriteRequest>) => replay(oldStyleRow({ error_code: 'storage_error', error_message: 'disk full', ...over }));
 
-  test('CLI principal on the CLI: gbrain write-request', () => {
-    expect(envelope(storage({ principal_kind: 'local_cli' }), 'cli').fix).toMatchObject({ argv: ['gbrain', 'write-request', '--', REQUEST_ID], actor: 'agent', next: 'run' });
+  test('CLI principal on the CLI: tenxbrain write-request', () => {
+    expect(envelope(storage({ principal_kind: 'local_cli' }), 'cli').fix).toMatchObject({ argv: ['tenxbrain', 'write-request', '--', REQUEST_ID], actor: 'agent', next: 'run' });
   });
 
   test('stdio principal over stdio: get_write_request when callable, never the CLI command (a different principal)', () => {
@@ -83,13 +83,13 @@ describe('principal-aware receipt recovery (A1)', () => {
 
   test('receipt tool not callable: host inspection, actor host_admin', () => {
     const env = envelope(storage({ principal_kind: 'local_stdio' }), 'stdio', []);
-    expect(env.fix).toMatchObject({ argv: ['gbrain', 'sources', 'writer', 'status', 'notes', '--probe', '--json'], actor: 'host_admin', next: 'tell_user_to_run' });
+    expect(env.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'writer', 'status', 'notes', '--probe', '--json'], actor: 'host_admin', next: 'tell_user_to_run' });
   });
 
   test("another OAuth client's receipt over http: host inspection", () => {
-    const own = envelope(storage({ principal_kind: 'oauth_client', principal_id: 'gbrain_cl_a' }), 'http', ['get_write_request'], 'gbrain_cl_a');
+    const own = envelope(storage({ principal_kind: 'oauth_client', principal_id: 'tenxbrain_cl_a' }), 'http', ['get_write_request'], 'tenxbrain_cl_a');
     expect(own.fix?.mcp?.tool).toBe('get_write_request');
-    const other = envelope(storage({ principal_kind: 'oauth_client', principal_id: 'gbrain_cl_b' }), 'http', ['get_write_request'], 'gbrain_cl_a');
+    const other = envelope(storage({ principal_kind: 'oauth_client', principal_id: 'tenxbrain_cl_b' }), 'http', ['get_write_request'], 'tenxbrain_cl_a');
     expect(other.fix).toMatchObject({ actor: 'host_admin', next: 'tell_user_to_run' });
     expect(other.fix?.mcp).toBeUndefined();
   });
@@ -99,7 +99,7 @@ describe('principal-aware receipt recovery (A1)', () => {
     expect(e.code).toBe('write_pending');
     const env = toAgentError(e, { transport: 'cli', op: 'put_page', mutating: true, idempotent: false, outcome: 'pending', render: render('cli') });
     expect(env.retryable).toBe(false);
-    expect(env.fix?.argv).toEqual(['gbrain', 'write-request', '--', REQUEST_ID]);
+    expect(env.fix?.argv).toEqual(['tenxbrain', 'write-request', '--', REQUEST_ID]);
   });
 });
 
@@ -120,8 +120,8 @@ describe('live page identity errors and YAML locators', () => {
   });
 
   test('fillFixTemplate refuses unknown or missing fields', () => {
-    const t = { argv: ['gbrain', 'get', '--', '{slug}'], consent: [], actor: 'agent' as const, why: 'w', requires_exclusive: false };
-    expect(fillFixTemplate(t, { slug: 'a/b' })?.argv).toEqual(['gbrain', 'get', '--', 'a/b']);
+    const t = { argv: ['tenxbrain', 'get', '--', '{slug}'], consent: [], actor: 'agent' as const, why: 'w', requires_exclusive: false };
+    expect(fillFixTemplate(t, { slug: 'a/b' })?.argv).toEqual(['tenxbrain', 'get', '--', 'a/b']);
     expect(fillFixTemplate(t, {})).toBeUndefined();
     expect(fillFixTemplate(t, { slug: 'a b; rm' })).toBeUndefined();
   });

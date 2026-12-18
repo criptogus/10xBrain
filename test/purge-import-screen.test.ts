@@ -35,7 +35,7 @@ describe('purged-page import screen', () => {
       path: 'notes/leaked-key.md', root: '/nonexistent', snapshot: null, base: null, renamed: false, purgedPages: tombstones });
     expect(screen.status === 'refused' && screen.refusal.code).toBe('purged_content');
     const fix = gitHoldFix({ source_id: 'default', path: 'notes/leaked-key.md', code: 'purged_content', meta: { recovery_version: 1 } as never });
-    expect(fix.argv).toEqual(['gbrain', 'pages', 'purges', 'list', '--source', 'default']);
+    expect(fix.argv).toEqual(['tenxbrain', 'pages', 'purges', 'list', '--source', 'default']);
     expect(fix.actor).toBe('user');
   });
 });

@@ -116,9 +116,9 @@ describe('supervisor DB health failures', () => {
   });
 
   it('a failure that lands after the owner became configuration-blocked is not reported and does not reconnect', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-sup-health-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-sup-health-'));
     try {
-      await withEnv({ GBRAIN_HOME: root, HOME: root }, async () => {
+      await withEnv({ TENX_HOME: root, HOME: root }, async () => {
         const h = harness();
         const owner = new OwnerProcessingState('supervisor', 'fixture');
         try {

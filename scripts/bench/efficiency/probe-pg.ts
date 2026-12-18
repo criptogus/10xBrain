@@ -4,15 +4,15 @@
  *
  *   bun scripts/bench/efficiency/probe-pg.ts --label synth-full --tool list_pages --args '{"limit":50}' [--n 25] [--jit on|off|default]
  *
- * Starts one `gbrain serve` stdio process against engines/postgres-<label>, resets
+ * Starts one `tenxbrain serve` stdio process against engines/postgres-<label>, resets
  * pg_stat_statements on that brain's database, runs the tool N times, and prints
  * p50/p95 plus the statements that ran at least N times (calls, mean ms, share of
  * DB time). `--jit off` sets `ALTER DATABASE ... SET jit = off` for the run and resets
  * it afterwards, which is how the list_pages JIT finding was measured.
  *
- * Needs the bench container (gbrain-bench-pg) with pg_stat_statements preloaded:
- *   docker exec gbrain-bench-pg psql -U postgres -c "ALTER SYSTEM SET shared_preload_libraries='pg_stat_statements'"
- *   docker restart gbrain-bench-pg
+ * Needs the bench container (tenxbrain-bench-pg) with pg_stat_statements preloaded:
+ *   docker exec tenxbrain-bench-pg psql -U postgres -c "ALTER SYSTEM SET shared_preload_libraries='pg_stat_statements'"
+ *   docker restart tenxbrain-bench-pg
  * Prints statement text truncated to 140 chars; statements carry $n placeholders, never values.
  */
 import { existsSync } from 'node:fs';
@@ -24,7 +24,7 @@ const tool = flag('tool')!;
 const args = JSON.parse(flag('args', '{}')!);
 const N = Number(flag('n', '25'));
 const jit = flag('jit', 'default')!;
-const container = flag('container', process.env.BENCH_PG_CONTAINER ?? 'gbrain-bench-pg')!;
+const container = flag('container', process.env.BENCH_PG_CONTAINER ?? 'tenxbrain-bench-pg')!;
 const home = join(WORK, 'engines', `postgres-${label}`);
 if (!existsSync(home)) throw new Error(`no brain at ${home}`);
 const db = `bench_${label.replace(/[^a-z0-9]/gi, '_')}`;
@@ -39,7 +39,7 @@ async function psql(sql: string, dbName = db): Promise<string> {
 if (jit !== 'default') await psql(`ALTER DATABASE ${db} SET jit = ${jit === 'off' ? 'off' : 'on'}`, 'postgres');
 try {
   await psql('CREATE EXTENSION IF NOT EXISTS pg_stat_statements');
-  const proc = Bun.spawn([process.execPath, CLI, 'serve'], { cwd: REPO, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore', env: { ...process.env, GBRAIN_HOME: home } });
+  const proc = Bun.spawn([process.execPath, CLI, 'serve'], { cwd: REPO, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore', env: { ...process.env, TENX_HOME: home } });
   const pending = new Map<number, (m: any) => void>();
   (async () => {
     const reader = proc.stdout.getReader();

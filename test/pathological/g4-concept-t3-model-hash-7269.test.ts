@@ -37,9 +37,9 @@ async function revisions(engine: BrainEngine): Promise<Record<string, string>> {
 }
 
 async function world(databaseUrl: string | undefined, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-7269-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7269-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try { await run(engine); } finally { await close(); }

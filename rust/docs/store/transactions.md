@@ -3,7 +3,7 @@
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
 The native store and addon provide explicit transaction handles, savepoints, commit, rollback and page-key
-holds (`crates/gbrain-napi/src/families/transactions.rs`). `src/core/rust-engine/store-members/transactions.ts`
+holds (`crates/10xbrain-napi/src/families/transactions.rs`). `src/core/rust-engine/store-members/transactions.ts`
 serves them as `engine.transaction`, `engine.transactionDirect`, `engine.lockPageKeys`, `readTransactionSettings`,
 `applyTransactionSettings` and `declarePersistence`. The JavaScript callback, gating, re-entry and disconnect behaviour
 below is that adapter's contract. `beginSnapshotRead` is not served and refuses with `engine_capability_missing`, so
@@ -56,19 +56,19 @@ becomes visible to the brain in one commit, or not at all.
     `readTransactionSettings(names)` are `set_config(name, value, true)` and
     `current_setting(name, true)`:
     - Inside a transaction, a setting reads back what was last applied in it. The six write trust
-      settings and the three attribution settings (`gbrain.write_request`,
-      `gbrain.write_principal_kind`, `gbrain.write_principal_id`) go to the write context on the
+      settings and the three attribution settings (`10xbrain.write_request`,
+      `10xbrain.write_principal_kind`, `10xbrain.write_principal_id`) go to the write context on the
       transaction's handle ([`write_trust.md`](write_trust.md)). The store also holds
-      `gbrain.guest_note` and the managed writer scope settings (`gbrain.write_sources`,
-      `gbrain.git_protocol`, `gbrain.topology_change`), and its managed writer guard reads them there,
-      but the engine does not forward those: `gbrain.write_sources`, `gbrain.git_protocol`,
-      `gbrain.persistence_protocol` and `gbrain.writer_quiesced` stay on the transaction in
-      TypeScript (`RustTransactionScope.settings`), and `gbrain.guest_note` and
-      `gbrain.topology_change` refuse with `engine_capability_missing`.
-    - Any other custom name Postgres accepts, `gbrain` and one or more simple identifiers
-      (`^gbrain(\.[a-z_][a-z0-9_]*)+$`), stays on the transaction too, unless schema SQL reads it.
+      `10xbrain.guest_note` and the managed writer scope settings (`10xbrain.write_sources`,
+      `10xbrain.git_protocol`, `10xbrain.topology_change`), and its managed writer guard reads them there,
+      but the engine does not forward those: `10xbrain.write_sources`, `10xbrain.git_protocol`,
+      `10xbrain.persistence_protocol` and `10xbrain.writer_quiesced` stay on the transaction in
+      TypeScript (`RustTransactionScope.settings`), and `10xbrain.guest_note` and
+      `10xbrain.topology_change` refuse with `engine_capability_missing`.
+    - Any other custom name Postgres accepts, `10xbrain` and one or more simple identifiers
+      (`^10xbrain(\.[a-z_][a-z0-9_]*)+$`), stays on the transaction too, unless schema SQL reads it.
       The names the schema's triggers and functions read and no store writer reads yet
-      (`gbrain.materializing_revision`, `refresh_barrier`,
+      (`10xbrain.materializing_revision`, `refresh_barrier`,
       `trust_generation_bumped`, `graduation_run`, `shadow_capture_n`) refuse, so a caller never sets
       one that changes Postgres and nothing here.
     - `plan_cache_mode` stays on the transaction too, for the belief batch probe
@@ -104,19 +104,19 @@ becomes visible to the brain in one commit, or not at all.
     - A name never set reads `null`. A name set before on the engine reads `''`, as Postgres
       keeps a placeholder for it on the connection.
     - A name outside `^[a-z_][a-z0-9_.]*$` throws `Invalid transaction setting name: <name>`, as
-      on PGLite. Any other name (`gbrain.`, `gbrain..x`, `gbrain.1x`, a name with no dot, a
+      on PGLite. Any other name (`10xbrain.`, `10xbrain..x`, `10xbrain.1x`, a name with no dot, a
       schema-read name) refuses with `engine_capability_missing`, reason `transactions`,
       `detail: "member=<m> capability=transactions setting=<name> outcome=none written=nothing"`.
     - Two transactions never see each other's settings. The store admits one write transaction at
       a time: a second `begin_transaction` waits for the writer, and each transaction's handle has
       its own context, which starts empty.
     - `readCurrentWriteTrust()` (`store-members/write-context.ts`) is `readTransactionSettings`
-      for `gbrain.write_trust_tier` and `gbrain.write_origin`, returned as `{ tier, origin }`.
+      for `10xbrain.write_trust_tier` and `10xbrain.write_origin`, returned as `{ tier, origin }`.
       PGLite and Postgres send the text `persistence/context.ts` `currentWriteTrust` always sent
       (`CURRENT_WRITE_TRUST_SQL` in `src/core/engine-sql/transaction-settings.ts`).
     - `setWriteContext(input)` (same file) is the coordinated write's context in steps: it reads the
       seven `WRITE_CONTEXT_SETTINGS` ('' where unset) and the persistence identity, and sets nothing
-      when there is none. Otherwise it applies the source scope and `gbrain.git_protocol = '1'`, keeps
+      when there is none. Otherwise it applies the source scope and `10xbrain.git_protocol = '1'`, keeps
       an enclosing actor (one with a principal kind), and, for a declared tier, keeps an enclosing tier
       of lower nonzero rank and takes the declared origin or the enclosing one. PGLite and Postgres
       send `SET_WRITE_CONTEXT_SQL`, the one statement `withCoordinatedWrite` always sent.

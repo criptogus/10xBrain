@@ -4,19 +4,19 @@ Full eval-loop hardened operational workflow for `skills/citation-graph-ingest/S
 
 > **Convention:** see [conventions/brain-first.md](../conventions/brain-first.md) · [conventions/untrusted-content.md](../conventions/untrusted-content.md) · [conventions/test-before-bulk.md](../conventions/test-before-bulk.md)
 
-Turn an already-archived corpus of GBrain pages (court opinions, papers,
+Turn an already-archived corpus of 10xBrain pages (court opinions, papers,
 statutes, RFCs, or research notes) into a typed, verifiable citation graph using
-native GBrain links only — no custom scripts and no new pages created (hence
+native 10xBrain links only — no custom scripts and no new pages created (hence
 `writes_pages: false` with no `writes_to:`).
 
 ## What it is (and is NOT)
 
 - **Use for:** extracting directed, typed citation relationships between pages
-  already stored in a GBrain source (`<corpus-source>`), tagging every edge
+  already stored in a 10xBrain source (`<corpus-source>`), tagging every edge
   with `link_source: "citation-graph"` and quote-backed context, and verifying
   multi-hop traversal.
 - **Not for:** read-only inspection of an existing graph (`query` skill or
-  `gbrain graph-query`), automated untyped/mention link backfill (`maintain`
+  `10xbrain graph-query`), automated untyped/mention link backfill (`maintain`
   skill's `extract links` / `build link graph` phase), downloading or archiving
   new documents (`research-compendium`), checking whether factual claims are
   true (`fact-check`), or repairing inline Markdown citation syntax
@@ -24,10 +24,10 @@ native GBrain links only — no custom scripts and no new pages created (hence
 
 ## Contract
 
-- **Inputs:** an existing GBrain `<corpus-source>` (or explicit list of page
+- **Inputs:** an existing 10xBrain `<corpus-source>` (or explicit list of page
   slugs), optional focus slugs for verification walks, and explicit user
   approval before mutating schema packs or writing edges.
-- **Preconditions:** active GBrain CLI or MCP connection (`0.60.781.0+`).
+- **Preconditions:** active 10xBrain CLI or MCP connection (`0.60.781.0+`).
   - **MCP surface note:** link and schema ops are not on the core MCP surface;
     on a starter surface call `request_tools` first, or use the local CLI.
   - **Source binding note:** MCP `add_link` and `remove_link` have no per-call
@@ -81,7 +81,7 @@ Never fork or mutate a schema pack before Step 2b approval.
 
 - **CLI (exact effective pack for `<corpus-source>`):**
   ```bash
-  gbrain schema show --source <corpus-source> --json
+  10xbrain schema show --source <corpus-source> --json
   ```
 - **MCP:** call `get_active_schema_pack` and `list_schema_packs` for pack
   identity and bundled status. Do **not** rely on `schema_graph` to list
@@ -94,16 +94,16 @@ Never fork or mutate a schema pack before Step 2b approval.
 Compute `MISSING_VERBS = proposed_verbs_used - declared_link_types` once (do
 not hardcode a fixed 6-verb list, and do not skip `supersedes` if the target
 pack lacks it). If the active pack is bundled (read-only), plan a fork +
-per-source activation in Step 2b (`gbrain schema fork` +
-`gbrain config set schema_pack.source.<corpus-source> <custom-pack-name>`,
-verified with `gbrain schema active --source <corpus-source> --json`); over
+per-source activation in Step 2b (`10xbrain schema fork` +
+`10xbrain config set schema_pack.source.<corpus-source> <custom-pack-name>`,
+verified with `10xbrain schema active --source <corpus-source> --json`); over
 MCP-only on a bundled pack, return `PROPOSED GRAPH ONLY`.
 
 ### Step 1: Enumerate corpus exhaustively & snapshot existing links (READ-ONLY)
 
-Do not rely on bare `gbrain list --source <id>` (defaults to 50 pages).
+Do not rely on bare `10xbrain list --source <id>` (defaults to 50 pages).
 
-- **CLI:** run `gbrain list --source <corpus-source> --limit 100 --sort updated_asc --json`
+- **CLI:** run `10xbrain list --source <corpus-source> --limit 100 --sort updated_asc --json`
   (which returns a bare JSON array `[{ slug, ..., updated_at_iso }]`, with no
   `pagination.next` wrapper). While `length == 100`, advance using the **last
   row's** `updated_at_iso` and `slug` as `--updated-after` and
@@ -121,7 +121,7 @@ Do not rely on bare `gbrain list --source <id>` (defaults to 50 pages).
   count and offer a 5-page pilot before reading the entire corpus through an
   LLM.
 - **Before-image (per enumerated `from` page, including ended edges):** call
-  `gbrain links <slug> --source <corpus-source> --all --status all --json` (or
+  `10xbrain links <slug> --source <corpus-source> --all --status all --json` (or
   MCP `get_links({ slug, source_id: "<corpus-source>", status: "all", limit: 500 })`,
   looping with `cursor: next_cursor` until `next_cursor` is absent) for each
   candidate `from` page, and re-verify completely immediately before writing so
@@ -134,7 +134,7 @@ Do not rely on bare `gbrain list --source <id>` (defaults to 50 pages).
    already-declared verbs before consent; on newly registered verbs right after
    Step 3a):
    ```bash
-   gbrain link <from-slug> <to-slug> \
+   10xbrain link <from-slug> <to-slug> \
      --source <corpus-source> \
      --link-type <verb> \
      --link-source citation-graph \
@@ -160,13 +160,13 @@ Do not rely on bare `gbrain list --source <id>` (defaults to 50 pages).
    never pass multiple space-separated verbs to one call):
    ```bash
    # Only if active pack is bundled (read-only) — scope strictly to <corpus-source> via DB config Tier 3:
-   gbrain schema fork <active-pack> <custom-pack-name>
-   gbrain config set schema_pack.source.<corpus-source> <custom-pack-name>
-   gbrain schema active --source <corpus-source> --json
+   10xbrain schema fork <active-pack> <custom-pack-name>
+   10xbrain config set schema_pack.source.<corpus-source> <custom-pack-name>
+   10xbrain schema active --source <corpus-source> --json
 
    # Loop strictly over approved MISSING_VERBS:
    for verb in <missing-verb-1> <missing-verb-2>; do
-     gbrain schema add-link-type "$verb" --pack <custom-pack-name>
+     10xbrain schema add-link-type "$verb" --pack <custom-pack-name>
    done
    ```
    Via MCP (requires admin scope on an **already-editable, non-bundled** pack):
@@ -184,7 +184,7 @@ Do not rely on bare `gbrain list --source <id>` (defaults to 50 pages).
    in Step 1; journal each confirmed write):
    ```bash
    # CLI
-   gbrain link <from-slug> <to-slug> \
+   10xbrain link <from-slug> <to-slug> \
      --source <corpus-source> \
      --link-type relies_on \
      --link-source citation-graph \
@@ -204,12 +204,12 @@ Do not rely on bare `gbrain list --source <id>` (defaults to 50 pages).
 ### Step 4: Verify with a multi-hop walk & journaled rollback recipe
 
 Run a 2-hop traversal on at least one hub slug to confirm edges resolve
-(note: `gbrain graph-query` prints an indented text tree and takes no `--json`
-flag; use `gbrain links --json` or MCP `traverse_graph` for structured rows):
+(note: `10xbrain graph-query` prints an indented text tree and takes no `--json`
+flag; use `10xbrain links --json` or MCP `traverse_graph` for structured rows):
 
 ```bash
-gbrain graph-query <hub-slug> --source <corpus-source> --depth 2
-gbrain links <hub-slug> --source <corpus-source> --json
+10xbrain graph-query <hub-slug> --source <corpus-source> --depth 2
+10xbrain links <hub-slug> --source <corpus-source> --json
 ```
 
 **Rollback (strictly scoped to newly journaled edges):** undo ONLY edges
@@ -217,15 +217,15 @@ recorded in Step 3's write journal (never deleting pre-existing edges):
 
 ```bash
 # CLI
-gbrain unlink <from-slug> <to-slug> \
+10xbrain unlink <from-slug> <to-slug> \
   --source <corpus-source> \
   --link-type <verb> \
   --link-source citation-graph
 
 # Optional schema rollback (scoped to the exact pack and source changed):
-gbrain schema remove-link-type <verb> --pack <custom-pack-name>
+10xbrain schema remove-link-type <verb> --pack <custom-pack-name>
 # Or restore the prior per-source pack override (or unset if none existed before):
-gbrain config unset schema_pack.source.<corpus-source>
+10xbrain config unset schema_pack.source.<corpus-source>
 ```
 
 ```text
@@ -249,31 +249,31 @@ remove_link({ from: "<from-slug>", to: "<to-slug>", link_type: "<verb>", link_so
 - <hub-slug> --[relies_on, conf=0.91]--> <target-slug> --[extends, conf=0.88]--> <anchor-slug>
 
 ### Rollback journal
-- <M> newly written edges recorded with `link_source: "citation-graph"` (undo via `gbrain unlink`).
+- <M> newly written edges recorded with `link_source: "citation-graph"` (undo via `10xbrain unlink`).
 ```
 
 ## When it fails
 
 Follow the [agent operator protocol](../conventions/agent-operator-protocol.md)
-for any gbrain error `code`, exit code, `[AGENT]` block, or notice block:
-- `PACK_READONLY`: active pack is bundled; preview `gbrain schema fork` +
-  `gbrain config set schema_pack.source.<corpus-source> <custom-pack-name>` in
+for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block:
+- `PACK_READONLY`: active pack is bundled; preview `10xbrain schema fork` +
+  `10xbrain config set schema_pack.source.<corpus-source> <custom-pack-name>` in
   Step 2b (or return `PROPOSED GRAPH ONLY` on MCP-only).
 - `link_type already exists`: skip that verb and continue remaining approved
   missing verbs.
 - Partial write failure mid-batch: stop immediately, report journaled writes vs
-  remaining edges, and offer the scoped `gbrain unlink` rollback above.
+  remaining edges, and offer the scoped `10xbrain unlink` rollback above.
 
 ## Anti-Patterns
 
 - Invoking non-existent `add-link` / `remove-link` subcommands or `--type`
-  instead of `gbrain link` / `gbrain unlink` with `--link-type`.
+  instead of `10xbrain link` / `10xbrain unlink` with `--link-type`.
 - Passing `source` instead of `source_id` to MCP `list_pages` / `get_page`,
   or writing MCP links when the connection's bound source differs from
   `<corpus-source>`.
 - Using `schema_graph` to detect declared `link_types`, or hardcoding all 6
   verbs instead of `MISSING_VERBS`.
-- Claiming no existing pages change when managed-mode `gbrain link` updates
+- Claiming no existing pages change when managed-mode `10xbrain link` updates
   `## Links` fences and bumps `from`-page revisions.
 - Overwriting pre-existing edges without separate approval or creating stub
   pages for unresolved external citations.

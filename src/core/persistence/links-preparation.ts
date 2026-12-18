@@ -185,7 +185,7 @@ export async function prepareAutomaticLinks(engine: BrainEngine, slug: string,
         ...(wanted.rows.length ? { wanted: wanted.rows.slice(0, 10).map(row => ({ slug: row.target_ref, source_id: row.target_source_id })),
           wanted_message: 'These link targets have no page yet; each edge is created when its page is. Create the page if it is real, or fix the link if it is a typo.',
           fix: readFix(`Lists every link target in source ${sourceId} that has no page yet, with the pages that link to it, read-only.`,
-            { argv: ['gbrain', 'wanted', '--source-id', sourceId], mcp: { tool: 'wanted_pages', arguments: { source_id: sourceId } } }) } : {}) };
+            { argv: ['tenxbrain', 'wanted', '--source-id', sourceId], mcp: { tool: 'wanted_pages', arguments: { source_id: sourceId } } }) } : {}) };
     } catch (error) {
       if (!(error instanceof DerivedLinkEndpointChangedError)) throw error;
       return { created: 0, removed: 0, errors: 1, unresolved_count: Math.max(1, unresolved.length) };

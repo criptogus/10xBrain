@@ -42,7 +42,7 @@ beforeAll(async () => {
   target = new PGLiteEngine();
   await target.connect({});
   await target.initSchema();
-  outDir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-roundtrip-')));
+  outDir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-roundtrip-')));
 
   expect(slugifyPath(LEGACY_SLUG + '.md')).not.toBe(LEGACY_SLUG);
   expect(slugifyPath(CLEAN_SLUG + '.md')).toBe(CLEAN_SLUG);

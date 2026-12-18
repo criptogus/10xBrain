@@ -1,5 +1,5 @@
 /**
- * #6543 (D1): `gbrain repair <kind> --apply` stopped at the first accepted-but-pending write, so an approved set of N
+ * #6543 (D1): `tenxbrain repair <kind> --apply` stopped at the first accepted-but-pending write, so an approved set of N
  * slow items needed up to N+1 reruns. Now a pending item is kept (its receipt, the cursor before it) and the run goes on:
  * later items are admitted without a publication wait, at most a window of receipts stays unresolved, and they settle
  * against one shared wait budget. Every early stop settles first; a crash leaves the cursor before the first unresolved
@@ -28,7 +28,7 @@ import { getCliOptions, setCliOptions } from '../src/core/cli-options.ts';
 
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-repair-pending-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-pending-'));
 const quiet = { info() {}, warn() {}, error() {} };
 
 beforeAll(async () => {
@@ -50,7 +50,7 @@ async function brain(run: (engine: BrainEngine, source: string) => Promise<void>
     const dir = mkdtempSync(join(dataDir, 'case-'));
     const source = `repair-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw("DELETE FROM op_checkpoints WHERE op='repair'");
         await engine.executeRaw("DELETE FROM config WHERE key LIKE 'persistence.limits.%'");
         await engine.executeRaw('UPDATE sources SET archived=true WHERE archived IS NOT TRUE');
@@ -70,7 +70,7 @@ async function pagesWithHistory(engine: BrainEngine, sourceId: string, slugs: st
     [sourceId, slugs]), TEST_WRITE_ATTRIBUTION));
 }
 const marked = async (engine: BrainEngine, sourceId: string) => (await engine.executeRaw<{ slug: string }>(
-  `SELECT slug FROM pages WHERE source_id=$1 AND timeline LIKE '%gbrain:materialized%' ORDER BY slug`, [sourceId])).map(r => r.slug);
+  `SELECT slug FROM pages WHERE source_id=$1 AND timeline LIKE '%tenxbrain:materialized%' ORDER BY slug`, [sourceId])).map(r => r.slug);
 /** Slows the first `first` publications by `slowMs` and every later one by `restMs`. */
 function slowPublications(slowMs: number, opts: { first?: number; restMs?: number } = {}) {
   let seen = 0;
@@ -174,7 +174,7 @@ describe('#6543 D1: repair apply continues past accepted-but-pending writes', ()
       slowPublications(1_000);
       const result = await runRepair(ctxFor(engine, source, 0), spec.handler, scope, { apply: true, spec, embed: false,
         publicationOwner: async () => ({ alive: false, owner: 'the serve process (pid 4242), which reports restart_required' }) });
-      expect(result).toMatchObject({ applied: 0, complete: false, stopped: { reason: 'write_pending', fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', source, '--json'], actor: 'host_admin' } } });
+      expect(result).toMatchObject({ applied: 0, complete: false, stopped: { reason: 'write_pending', fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', source, '--json'], actor: 'host_admin' } } });
       expect(result.stopped!.message).toContain('nothing here publishes it (the serve process (pid 4242), which reports restart_required)');
       expect(result.pending).toEqual([{ item: `${source}:notes/a`, request_id: expect.any(String) }]);
     });

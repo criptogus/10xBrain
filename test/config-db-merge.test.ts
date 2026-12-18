@@ -28,7 +28,7 @@ import {
   _resetDbPlaneMergeMemoForTests,
   type DbPlaneEngineReader,
 } from '../src/core/config-db-merge.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 interface Counts {
   executeRaw: number;
@@ -94,7 +94,7 @@ describe('applyDbPlaneReadSideMerge — batched read (D2)', () => {
       chat_model: 'anthropic:claude-haiku-4-5',
       'cycle.auto_think.enabled': 'true',
     });
-    const merged: GBrainConfig = { engine: 'pglite' };
+    const merged: TenxBrainConfig = { engine: 'pglite' };
     await applyDbPlaneReadSideMerge(merged, engine);
 
     expect(counts.executeRaw).toBe(1);
@@ -116,7 +116,7 @@ describe('applyDbPlaneReadSideMerge — batched read (D2)', () => {
       'cycle.auto_think.enabled': 'true',
       'cycle.extract_atoms.budget_usd': '0.25',
     });
-    const merged: GBrainConfig = { engine: 'pglite' };
+    const merged: TenxBrainConfig = { engine: 'pglite' };
     await applyDbPlaneReadSideMerge(merged, engine);
 
     expect(merged.openai_api_key).toBe('sk-db-example');
@@ -140,7 +140,7 @@ describe('applyDbPlaneReadSideMerge — batched read (D2)', () => {
       chat_model: 'db-loser-model',
       'cycle.auto_think.enabled': 'false',
     });
-    const merged: GBrainConfig = {
+    const merged: TenxBrainConfig = {
       engine: 'pglite',
       openai_api_key: 'sk-file-winner',
       chat_model: 'file-winner-model',
@@ -160,7 +160,7 @@ describe('applyDbPlaneReadSideMerge — ~30s memo per engine handle (D2)', () =>
     await applyDbPlaneReadSideMerge({ engine: 'pglite' }, engine);
     expect(counts.executeRaw).toBe(1);
 
-    const second: GBrainConfig = { engine: 'pglite' };
+    const second: TenxBrainConfig = { engine: 'pglite' };
     await applyDbPlaneReadSideMerge(second, engine);
     expect(counts.executeRaw).toBe(1); // memo hit — no second round trip
     expect(second.chat_model).toBe('anthropic:claude-haiku-4-5'); // values still merge
@@ -186,8 +186,8 @@ describe('applyDbPlaneReadSideMerge — ~30s memo per engine handle (D2)', () =>
   test('distinct engine handles do not share the memo', async () => {
     const a = makeBatchEngine({ chat_model: 'model-a' });
     const b = makeBatchEngine({ chat_model: 'model-b' });
-    const mergedA: GBrainConfig = { engine: 'pglite' };
-    const mergedB: GBrainConfig = { engine: 'pglite' };
+    const mergedA: TenxBrainConfig = { engine: 'pglite' };
+    const mergedB: TenxBrainConfig = { engine: 'pglite' };
     await applyDbPlaneReadSideMerge(mergedA, a.engine);
     await applyDbPlaneReadSideMerge(mergedB, b.engine);
     expect(mergedA.chat_model).toBe('model-a');
@@ -209,7 +209,7 @@ describe('applyDbPlaneReadSideMerge — fail-open', () => {
         throw new Error('relation "config" does not exist');
       },
     };
-    const merged: GBrainConfig = { engine: 'pglite' };
+    const merged: TenxBrainConfig = { engine: 'pglite' };
     await applyDbPlaneReadSideMerge(merged, engine); // must not throw
     expect(merged.chat_model).toBeUndefined();
     expect(merged.cycle).toBeUndefined();
@@ -228,7 +228,7 @@ describe('applyDbPlaneReadSideMerge — per-key fallback (no executeRaw)', () =>
       chat_fallback_chain: '["anthropic:claude-haiku-4-5"]',
       'cycle.enrich_thin.enabled': 'true',
     });
-    const merged: GBrainConfig = { engine: 'pglite' };
+    const merged: TenxBrainConfig = { engine: 'pglite' };
     await applyDbPlaneReadSideMerge(merged, engine);
 
     expect(merged.anthropic_api_key).toBe('sk-ant-db-example');
@@ -265,7 +265,7 @@ describe('batched SQL shape on a real engine (PGLite)', () => {
     await engine.setConfig('cycle.auto_think.enabled', 'true');
     await engine.setConfig('cycle.empty_value', ''); // dbStr semantics: unset
 
-    const merged: GBrainConfig = { engine: 'pglite' };
+    const merged: TenxBrainConfig = { engine: 'pglite' };
     await applyDbPlaneReadSideMerge(merged, engine);
 
     expect(merged.chat_model).toBe('anthropic:claude-haiku-4-5');

@@ -23,10 +23,10 @@ describe('planner-stats catalog goldens', () => {
       const golden = text(file);
       expect(golden).toContain('"planner_stats_deltas": {');
       expect(golden).toContain('"planner_stats_state": {');
-      expect(golden).toContain('"gbrain_count_modifications()"');
+      expect(golden).toContain('"tenxbrain_count_modifications()"');
       for (const table of PLANNER_STATS_TABLES) {
         for (const [trigger, event, rows] of [['planner_stats_ins', 'INSERT', 'NEW'], ['planner_stats_upd', 'UPDATE', 'NEW'], ['planner_stats_del', 'DELETE', 'OLD']]) {
-          expect(golden).toContain(`"${table}.${trigger}": "CREATE TRIGGER ${trigger} AFTER ${event} ON public.${table} REFERENCING ${rows} TABLE AS ${rows.toLowerCase()}_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications()"`);
+          expect(golden).toContain(`"${table}.${trigger}": "CREATE TRIGGER ${trigger} AFTER ${event} ON public.${table} REFERENCING ${rows} TABLE AS ${rows.toLowerCase()}_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications()"`);
         }
       }
     }
@@ -37,7 +37,7 @@ describe('planner-stats catalog goldens', () => {
     expect(postgres.length).toBeGreaterThan(0);
     for (const file of postgres) {
       expect(text(file)).not.toContain('planner_stats');
-      expect(text(file)).not.toContain('gbrain_count_modifications');
+      expect(text(file)).not.toContain('tenxbrain_count_modifications');
     }
   });
 });

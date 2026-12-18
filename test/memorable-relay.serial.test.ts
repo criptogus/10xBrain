@@ -2,8 +2,8 @@
  * memorable-relay — the runHook-driven end-to-end matrix for the session-end
  * capture lanes (claude-code + codex), against a stub `memorable` binary.
  *
- * SERIAL: mutates process.env (GBRAIN_HOME / MEMORABLE_BIN / GBRAIN_MEMORABLE /
- * GBRAIN_MEMORABLE_CONFIG) around in-process runHook calls — isolation rule
+ * SERIAL: mutates process.env (TENX_HOME / MEMORABLE_BIN / TENX_MEMORABLE /
+ * TENX_MEMORABLE_CONFIG) around in-process runHook calls — isolation rule
  * R1 quarantine, same shape as hook-command.serial.test.ts.
  *
  * The relay child is spawned detached with stdio:'ignore', so the stub
@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { runHook } from '../src/commands/hook.ts';
 import { readSessionReceiptsTail, writeMemorableConsent } from '../src/core/context/hook-heartbeat.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_MEMORABLE', 'GBRAIN_MEMORABLE_CONFIG', 'MEMORABLE_BIN', 'GBRAIN_HOOKS'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_MEMORABLE', 'TENX_MEMORABLE_CONFIG', 'MEMORABLE_BIN', 'TENX_HOOKS'] as const;
 
 let tmp: string;
 const saved: Record<string, string | undefined> = {};
@@ -35,7 +35,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
 });
 
 afterEach(() => {
@@ -46,7 +46,7 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const home = () => join(tmp, '.gbrain');
+const home = () => join(tmp, '.tenxbrain');
 
 function writeGate(enabled: boolean): void {
   mkdirSync(home(), { recursive: true });
@@ -68,7 +68,7 @@ function stubEvidence(): void {
   const dir = join(tmp, 'memorable-cli');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ backend: 'local', consent: 'read-write' }));
-  process.env.GBRAIN_MEMORABLE_CONFIG = dir;
+  process.env.TENX_MEMORABLE_CONFIG = dir;
 }
 
 async function optInFully(): Promise<void> {
@@ -117,7 +117,7 @@ describe('claude-code lane (session-end hook)', () => {
   test('kill switch beats a fully-opted-in chain', async () => {
     await optInFully();
     const { marker } = stubRelay();
-    process.env.GBRAIN_MEMORABLE = 'off';
+    process.env.TENX_MEMORABLE = 'off';
     const { stdin, transcriptRoot } = claudeSetup('sess-kill');
     await runHook(['session-end'], { stdin, write: sink().write, transcriptRoot, spawnPush: () => {} });
     expect(await readSessionReceiptsTail(10)).toEqual([]);

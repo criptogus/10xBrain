@@ -19,7 +19,7 @@ import type { BrainEngine } from '../engine.ts';
 
 export const REVISION_BACKFILL_STATE_KEY = 'page_state.revision_backfill';
 /** Re-runs the schema migration pass, which resumes this backfill even when no migration is pending. */
-export const REVISION_BACKFILL_RESUME_COMMAND = 'gbrain apply-migrations --force-schema';
+export const REVISION_BACKFILL_RESUME_COMMAND = 'tenxbrain apply-migrations --force-schema';
 /** Passes a failing row is retried on before later passes stop retrying it. */
 export const REVISION_BACKFILL_MAX_ATTEMPTS = 3;
 const CHECK_NAME = 'pages_knowledge_revision_backfilled';
@@ -50,7 +50,7 @@ export interface RevisionBackfillStatus {
   failed: Array<FailedRow & { source_id: string; slug: string }>;
 }
 
-/** Read-only: where the backfill stands, for `gbrain doctor`. */
+/** Read-only: where the backfill stands, for `tenxbrain doctor`. */
 export async function readRevisionBackfillStatus(engine: BrainEngine): Promise<RevisionBackfillStatus> {
   const column = await engine.executeRaw<{ notnull: boolean }>(
     `SELECT attnotnull AS notnull FROM pg_attribute
@@ -74,7 +74,7 @@ export async function revisionBackfillExhausted(engine: BrainEngine, id: number)
 /**
  * Assign revisions to the given rows in one statement. A managed brain's
  * writer guard refuses a revision change outside a source capability, so the
- * statement grants exactly the rows' sources (`gbrain.write_sources`,
+ * statement grants exactly the rows' sources (`tenxbrain.write_sources`,
  * transaction-local, as schema migration v191 does) before any row updates;
  * no content column changes.
  */
@@ -82,7 +82,7 @@ async function assignRows(engine: BrainEngine, ids: number[]): Promise<void> {
   await engine.executeRaw(
     `UPDATE pages SET knowledge_revision = gen_random_uuid()
       WHERE id = ANY($1::bigint[]) AND knowledge_revision IS NULL
-        AND set_config('gbrain.write_sources',
+        AND set_config('tenxbrain.write_sources',
           (SELECT COALESCE(jsonb_agg(DISTINCT p.source_id), '[]'::jsonb)::text FROM pages p WHERE p.id = ANY($1::bigint[])), true) IS NOT NULL`,
     [ids]);
 }
@@ -139,7 +139,7 @@ export async function resumePageRevisionBackfill(
   if (failed.length > 0) {
     await save();
     if (announced || retried) log(`[migrate] page revision backfill: ${failed.length} row(s) could not be updated (page ids ${failed.slice(0, 10).map(f => f.id).join(', ')}${failed.length > 10 ? ', …' : ''}). `
-      + `Writes that name a revision for them are refused with revision_backfill_pending. Diagnose with: gbrain repair orphan-children (preview, includes the torn-TOAST probe). See docs/guides/repair.md#orphan-children`);
+      + `Writes that name a revision for them are refused with revision_backfill_pending. Diagnose with: tenxbrain repair orphan-children (preview, includes the torn-TOAST probe). See docs/guides/repair.md#orphan-children`);
     return { status: 'pending', backfilled: state.backfilled, failed };
   }
 

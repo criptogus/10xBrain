@@ -20,7 +20,7 @@ import { launchTty, ptySupported } from './helpers/tty-harness.ts';
 const REPO = join(import.meta.dir, '..');
 const MOD = join(REPO, 'src', 'core', 'interaction.ts');
 const MARKERS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'OPENCODE', 'OPENCODE_PID'];
-const TMP = mkdtempSync(join(tmpdir(), 'gbrain-interaction-'));
+const TMP = mkdtempSync(join(tmpdir(), 'tenxbrain-interaction-'));
 afterAll(() => rmSync(TMP, { recursive: true, force: true }));
 
 const DRIVER = `
@@ -52,7 +52,7 @@ interface Run { exitedOnItsOwn: boolean; result: unknown; stderr: string; elapse
 function cleanEnv(extra: Record<string, string>): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
-  for (const k of ['GBRAIN_STDIN_TIMEOUT_MS', 'GBRAIN_INTERACTIVE', 'GBRAIN_NON_INTERACTIVE', 'CI', ...MARKERS]) delete env[k];
+  for (const k of ['TENX_STDIN_TIMEOUT_MS', 'TENX_INTERACTIVE', 'TENX_NON_INTERACTIVE', 'CI', ...MARKERS]) delete env[k];
   return { ...env, ...extra };
 }
 
@@ -91,17 +91,17 @@ async function runDriver(mode: string, stdin: Stdin, opts: { env?: Record<string
 }
 
 describe('readStdinBounded on a real process stdin', () => {
-  test('slow first byte (8 s) succeeds, with the 5 s notice naming GBRAIN_STDIN_TIMEOUT_MS', async () => {
+  test('slow first byte (8 s) succeeds, with the 5 s notice naming TENX_STDIN_TIMEOUT_MS', async () => {
     const run = await runDriver('payload', { chunks: [{ afterMs: 8000, data: 'late payload' }], thenEnd: true }, { windowMs: 25_000 });
     expect(run.exitedOnItsOwn).toBe(true);
     expect(run.result).toEqual({ kind: 'data', text: 'late payload' });
     expect(run.stderr).toContain('waiting for stdin');
-    expect(run.stderr).toContain('GBRAIN_STDIN_TIMEOUT_MS');
+    expect(run.stderr).toContain('TENX_STDIN_TIMEOUT_MS');
     expect(run.stderr.match(/waiting for stdin/g)?.length).toBe(1);
   }, 30_000);
 
-  test('an open silent pipe times out at GBRAIN_STDIN_TIMEOUT_MS and the process exits with the pipe still open', async () => {
-    const run = await runDriver('payload', 'hold-open', { env: { GBRAIN_STDIN_TIMEOUT_MS: '300' } });
+  test('an open silent pipe times out at TENX_STDIN_TIMEOUT_MS and the process exits with the pipe still open', async () => {
+    const run = await runDriver('payload', 'hold-open', { env: { TENX_STDIN_TIMEOUT_MS: '300' } });
     expect(run.exitedOnItsOwn).toBe(true);
     expect(run.result).toEqual({ kind: 'timeout', phase: 'first_byte', bytes: 0 });
     expect(run.stderr).not.toContain('waiting for stdin');
@@ -153,21 +153,21 @@ describe('readLine and the interactivity notice', () => {
   }, 30_000);
 
   for (const cause of ['CLAUDECODE', 'CODEX_CI', 'CI']) {
-    test(`${cause} on two TTYs prints ONE stderr line per process naming it and GBRAIN_INTERACTIVE=1`, async () => {
+    test(`${cause} on two TTYs prints ONE stderr line per process naming it and TENX_INTERACTIVE=1`, async () => {
       const run = await runDriver('probe', 'closed-empty', { driverOpts: { env: { [cause]: '1' } } });
       expect(run.result).toEqual([false, false]);
       const lines = run.stderr.split('\n').filter(l => l.includes('prompts are off'));
       expect(lines.length).toBe(1);
       expect(lines[0]).toContain(cause);
-      expect(lines[0]).toContain('GBRAIN_INTERACTIVE=1');
+      expect(lines[0]).toContain('TENX_INTERACTIVE=1');
     }, 30_000);
   }
 
-  test('no notice for a human (CODEX_HOME only), GBRAIN_NON_INTERACTIVE, or the override', async () => {
+  test('no notice for a human (CODEX_HOME only), TENX_NON_INTERACTIVE, or the override', async () => {
     for (const [env, want] of [
       [{ CODEX_HOME: '/home/u/.codex' }, [true, true]],
-      [{ GBRAIN_NON_INTERACTIVE: '1', CLAUDECODE: '1' }, [false, false]],
-      [{ GBRAIN_INTERACTIVE: '1', CLAUDECODE: '1' }, [true, true]],
+      [{ TENX_NON_INTERACTIVE: '1', CLAUDECODE: '1' }, [false, false]],
+      [{ TENX_INTERACTIVE: '1', CLAUDECODE: '1' }, [true, true]],
     ] as const) {
       const run = await runDriver('probe', 'closed-empty', { driverOpts: { env } });
       expect(run.result).toEqual(want);
@@ -181,10 +181,10 @@ describe('readLine under a real pseudo-terminal', () => {
     test('PTY support is mandatory on CI', () => expect(ptySupported()).toBe(true));
   }
   const ptyTest = ptySupported() ? test : test.skip;
-  const ptyEnv = (extra: Record<string, string>) => ({ MODE: 'readline2', HOME: TMP, GBRAIN_HOME: join(TMP, '.gbrain'), ...extra });
+  const ptyEnv = (extra: Record<string, string>) => ({ MODE: 'readline2', HOME: TMP, TENX_HOME: join(TMP, '.tenxbrain'), ...extra });
 
   async function drive(extra: Record<string, string>, steps: (s: ReturnType<typeof launchTty>) => Promise<void>): Promise<string> {
-    const s = launchTty(['bun', '-e', DRIVER], { cwd: REPO, env: ptyEnv(extra), dropEnv: ['CI', 'GBRAIN_INTERACTIVE', 'GBRAIN_NON_INTERACTIVE', ...MARKERS].filter(k => !(k in extra)), timeoutMs: 30_000 });
+    const s = launchTty(['bun', '-e', DRIVER], { cwd: REPO, env: ptyEnv(extra), dropEnv: ['CI', 'TENX_INTERACTIVE', 'TENX_NON_INTERACTIVE', ...MARKERS].filter(k => !(k in extra)), timeoutMs: 30_000 });
     try {
       await steps(s);
       expect(await s.waitForExit(10_000)).toBe(0);
@@ -218,11 +218,11 @@ describe('readLine under a real pseudo-terminal', () => {
     expect(out).toContain('__RESULT__[{"kind":"eof"},{"kind":"eof"}]');
     expect(out).not.toContain('ONE> ');
     expect(out.match(/prompts are off: CLAUDECODE/g)?.length).toBe(1);
-    expect(out).toContain('GBRAIN_INTERACTIVE=1');
+    expect(out).toContain('TENX_INTERACTIVE=1');
   }, 40_000);
 
-  ptyTest('GBRAIN_INTERACTIVE=1 lets a human behind an agent marker answer', async () => {
-    const out = await drive({ CLAUDECODE: '1', GBRAIN_INTERACTIVE: '1' }, async s => {
+  ptyTest('TENX_INTERACTIVE=1 lets a human behind an agent marker answer', async () => {
+    const out = await drive({ CLAUDECODE: '1', TENX_INTERACTIVE: '1' }, async s => {
       await s.waitFor('ONE> ', { timeoutMs: 10_000 });
       s.send('y\r');
       await s.waitFor('TWO> ', { timeoutMs: 10_000 });

@@ -18,7 +18,7 @@ import type { WriteAuthority } from '../src/core/persistence/model.ts';
 import { exitCodeForCode } from '../src/core/error-catalogue.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
@@ -31,7 +31,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 /**
  * GBRA-108 design 1: the labelled-only grant (access_members.labelled_only, the labelled-only migration; off by default, set only by the operator
- * on the brain host with gbrain access member labelled-only <id> on|off).
+ * on the brain host with tenxbrain access member labelled-only <id> on|off).
  * 1. Protects: every credential bound to a labelled-only member reads only pages that name it (its id or one of its
  *    groups in readable_by, or a folder rule listing them), on every read path: MCP over HTTP tokens, the --as preview
  *    and the enforced member CLI's whole read surface. Unlabelled pages its source grant opens are hidden, and so is
@@ -112,7 +112,7 @@ describe('labelled-only grant: who may set it', () => {
     expect(row!.labelled_only).toBe(false);
     await setMemberLabelledOnly(engine, BOT, true, { remote: false });
     const owner = await setOwner(engine, BOT).catch(e => e);
-    expect(owner).toMatchObject({ code: 'access_labelled_only_owner', fix: { ask_user: true, argv: ['gbrain', 'access', 'member', 'labelled-only', BOT, 'off'] } });
+    expect(owner).toMatchObject({ code: 'access_labelled_only_owner', fix: { ask_user: true, argv: ['tenxbrain', 'access', 'member', 'labelled-only', BOT, 'off'] } });
     expect(await engine.getConfig('access.owner_member')).toBe(OWNER);
     await setMemberLabelledOnly(engine, BOT, false, { remote: false });
   });
@@ -137,7 +137,7 @@ for (const kind of testBackends()) {
       const doctor = async () => (await accessLabelledOnlyEntry.run({ engine: b.engine } as unknown as DoctorContext) as Array<{ name: string; status: string; message: string }>)[0]!;
       const authority = (): WriteAuthority => ({ version: 1, principal: { kind: 'legacy_token', id: writeToken.id }, remote: true, excludePrivate: true, sourceId: SRC,
         sourceIncarnation: 'unused', scopes: ['read', 'write'], operations: null, slugPrefixes: null } as WriteAuthority);
-      const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(b.engine), transaction: fn => b.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(b.engine), transaction: fn => b.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       /** One remote call as the bot's write token, or (`actor`) as the attest client naming that person. */
       async function wcall(op: string, params: Record<string, unknown>, actor?: string): Promise<{ isError: boolean; text: string; json: Record<string, any> }> {
         const auth = await provider().verifyAccessToken(actor ? attestClient.token : writeToken.token) as unknown as AuthInfo;

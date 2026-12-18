@@ -37,8 +37,8 @@ const BUCKETS: Array<[string, number]> = [['b0_1', 0.001], ['b1', 0.01], ['b4', 
 /** Pages of topic 0 that are moved to the clustered `topic` source. */
 const TOPIC_SOURCE = 'topic';
 
-const adminUrl = process.env.GBRAIN_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL ?? '';
-const dbName = `gbrain_test_vector_recall_${randomUUID().replaceAll('-', '')}`;
+const adminUrl = process.env.TENX_PGBOUNCER_DIRECT_URL ?? process.env.DATABASE_URL ?? '';
+const dbName = `tenxbrain_test_vector_recall_${randomUUID().replaceAll('-', '')}`;
 let admin: ReturnType<typeof postgres> | undefined;
 let engine: PostgresEngine;
 let queries: Float32Array[] = [];

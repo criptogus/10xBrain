@@ -3,8 +3,8 @@
  * since the last diet, description size, frontmatter triggers, and drift
  * against the running CLI (src/core/skill-drift.ts). Read-only, with no git,
  * database or model calls, so it behaves the same on repo-less brains.
- * Shared by `gbrain skillpack health`, the `skill_health` doctor check and
- * `gbrain maintain`; scripts/check-skill-health.ts enforces the same limits
+ * Shared by `tenxbrain skillpack health`, the `skill_health` doctor check and
+ * `tenxbrain maintain`; scripts/check-skill-health.ts enforces the same limits
  * on the bundled skills in CI.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -67,8 +67,8 @@ export interface SkillHealthEntry {
 
 export interface SkillHealthReport {
   skills_dir: string;
-  /** managed: a skills manifest or skills.lock.json is present, every skill is checked; bundled_copies: only copies of gbrain's bundled skills are checked; not_gbrain: nothing is checked. */
-  scope: 'managed' | 'bundled_copies' | 'not_gbrain';
+  /** managed: a skills manifest or skills.lock.json is present, every skill is checked; bundled_copies: only copies of tenxbrain's bundled skills are checked; not_tenxbrain: nothing is checked. */
+  scope: 'managed' | 'bundled_copies' | 'not_tenxbrain';
   skills: SkillHealthEntry[];
   findings: SkillHealthFinding[];
   /** False when no CLI surface was available, so commands, flags and tools were not checked. */
@@ -95,7 +95,7 @@ export function parseSkillBudgets(text: string): SkillBudgetRows {
   return out;
 }
 
-/** A folder gbrain manages: it holds a real skills manifest or skills lock (never a derived one). */
+/** A folder tenxbrain manages: it holds a real skills manifest or skills lock (never a derived one). */
 export function isManagedSkillsDir(dir: string): boolean {
   return existsSync(join(dir, 'manifest.json')) || existsSync(join(dir, SKILLS_MANIFEST_FILENAME));
 }
@@ -123,7 +123,7 @@ export interface SkillHealthOptions {
   surface: CliSurface | null;
   /** Rows of the bundle's skills/skill-budgets.tsv, applied to skills of the same name. */
   budgets: ReadonlyMap<string, SkillBudget>;
-  /** Slugs gbrain bundles; copies of them are checked even in a folder gbrain does not manage. */
+  /** Slugs tenxbrain bundles; copies of them are checked even in a folder tenxbrain does not manage. */
   bundled: ReadonlySet<string>;
   /** Check one skill only. */
   only?: string;
@@ -135,12 +135,12 @@ export function computeSkillHealth(opts: SkillHealthOptions): SkillHealthReport 
   const { skillsDir, surface, budgets, bundled, only } = opts;
   const scope: SkillHealthReport['scope'] = (opts.isManaged ?? isManagedSkillsDir)(skillsDir)
     ? 'managed'
-    : [...bundled].some(s => existsSync(join(skillsDir, s, 'SKILL.md'))) ? 'bundled_copies' : 'not_gbrain';
+    : [...bundled].some(s => existsSync(join(skillsDir, s, 'SKILL.md'))) ? 'bundled_copies' : 'not_tenxbrain';
   const report: SkillHealthReport = {
     skills_dir: skillsDir, scope, skills: [], findings: [], drift_checked: surface !== null,
     totals: { skills: 0, bytes: 0, invocations: 0, subcommands_unverified: 0, drift: 0, size: 0 },
   };
-  if (scope === 'not_gbrain' || !existsSync(skillsDir)) return report;
+  if (scope === 'not_tenxbrain' || !existsSync(skillsDir)) return report;
 
   const slugs = readdirSync(skillsDir, { withFileTypes: true })
     .filter(e => e.isDirectory() && existsSync(join(skillsDir, e.name, 'SKILL.md')))
@@ -155,11 +155,11 @@ export function computeSkillHealth(opts: SkillHealthOptions): SkillHealthReport 
     const desc = descriptionBytes(skillMd);
     const budget = budgets.get(skill);
     const ceiling = budget?.max ?? NEW_SKILL_CAP;
-    const verify = `gbrain skillpack health ${skill}`;
+    const verify = `tenxbrain skillpack health ${skill}`;
     const findings: SkillHealthFinding[] = [];
     const file = `${skill}/SKILL.md`;
     const upstream = bundled.has(skill)
-      ? `if this copy is unedited, read gbrain's current version with \`gbrain skillpack reference ${skill}\`; otherwise `
+      ? `if this copy is unedited, read tenxbrain's current version with \`tenxbrain skillpack reference ${skill}\`; otherwise `
       : '';
 
     if (bytes > ceiling) {
@@ -193,7 +193,7 @@ export function computeSkillHealth(opts: SkillHealthOptions): SkillHealthReport 
         for (const f of d.findings) {
           drift++;
           findings.push({ code: f.code, skill, file: f.file, line: f.line, observed: f.snippet,
-            expected: f.suggestion ? `'${f.suggestion}'` : 'a command, flag or tool this gbrain has', fix: f.remedy, verify });
+            expected: f.suggestion ? `'${f.suggestion}'` : 'a command, flag or tool this tenxbrain has', fix: f.remedy, verify });
         }
       }
     }
@@ -213,11 +213,11 @@ export function computeSkillHealth(opts: SkillHealthOptions): SkillHealthReport 
 
 /** One line for doctor, maintain and skillpack-check. */
 export function skillHealthSummary(r: SkillHealthReport): string {
-  if (r.scope === 'not_gbrain') return 'no gbrain skills in this folder';
+  if (r.scope === 'not_tenxbrain') return 'no tenxbrain skills in this folder';
   const t = r.totals;
   const kb = (t.bytes / 1024).toFixed(0);
   const head = r.drift_checked
-    ? `${t.skills} skill(s), ${kb} KB, ${t.invocations} gbrain invocation(s) (${t.subcommands_unverified} with undeclared subcommands, flags checked)`
+    ? `${t.skills} skill(s), ${kb} KB, ${t.invocations} tenxbrain invocation(s) (${t.subcommands_unverified} with undeclared subcommands, flags checked)`
     : `${t.skills} skill(s), ${kb} KB (commands and flags not checked outside the CLI)`;
   if (!r.findings.length) return `${head}; no findings`;
   const parts = [t.drift ? `${t.drift} drift` : '', t.size ? `${t.size} size/frontmatter` : ''].filter(Boolean).join(', ');

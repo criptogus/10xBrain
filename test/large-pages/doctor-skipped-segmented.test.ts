@@ -6,7 +6,7 @@
  *    in segments) reports the segmented pages it passed by:
  *    'skipped_segmented: N' on the check object (doctor --json) and a message
  *    ending in 'skipped (segmented): N' (the text line is 'name: message').
- *    'gbrain repair frontmatter' reports the same count in its preview and
+ *    'tenxbrain repair frontmatter' reports the same count in its preview and
  *    apply (residual 'skipped_segmented', warning 'skipped (segmented): N').
  *    A brain without segmented pages gets neither, so its output is unchanged.
  * 2. Fails when: a check drops the count (its segmented page is silently
@@ -40,9 +40,9 @@ import { conversationBody } from '../helpers/conversation-page.ts';
 import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-skipped-segmented-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-skipped-segmented-'));
 const logger = { info() {}, warn() {}, error() {} };
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 /** The checks whose scans read whole bodies. */
 const AFFECTED = ['core_memory', 'extract_health', 'fence_integrity', 'link_resolution_opportunity', 'markdown_body_completeness', 'oversized_pages', 'scraper_junk_pages'];
 

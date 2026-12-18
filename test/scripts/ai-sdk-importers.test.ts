@@ -14,13 +14,13 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 function run(files: Record<string, string>) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-sdk-guard-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-sdk-guard-'));
   dirs.push(root);
   for (const [rel, body] of Object.entries(files)) {
     mkdirSync(join(root, rel, '..'), { recursive: true });
     writeFileSync(join(root, rel), body);
   }
-  const r = spawnSync('bun', [GUARD], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: root } });
+  const r = spawnSync('bun', [GUARD], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: root } });
   return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
 }
 

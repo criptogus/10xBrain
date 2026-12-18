@@ -4,7 +4,7 @@
  *
  * The CLI's delegates ask here before they send work to a resident owner, so a Rust brain is routed the way a PGLite
  * brain is. A Rust owner takes persistence work (writes, sync, fact repair, refresh, code reindex) only when it is a
- * `gbrain serve` whose engine reports `persistence_journal`, the same check `maybeDelegateLocalOperation` makes on the
+ * `tenxbrain serve` whose engine reports `persistence_journal`, the same check `maybeDelegateLocalOperation` makes on the
  * Rust engine trunk (`inspectRustOwner` + `rustOwnerServesPersistence`). It must also answer its persistence socket:
  * until a Rust serve binds that socket, every caller keeps the engine path it takes today. Any other Rust owner leaves
  * the call to the engine path, which reaches the owner as its client and refuses typed where a capability is missing.
@@ -35,7 +35,7 @@ export function localBrainEngine(config: LocalBrainConfig | null | undefined): L
 export function residentPersistenceSocketPath(engine: LocalBrainEngine, config: LocalBrainConfig): string | null {
   switch (engine) {
     case 'pglite': return persistenceSocketPathForConfig(config as Parameters<typeof persistenceSocketPathForConfig>[0]);
-    case 'rust': return localIpcSocketPath(join(config.database_path!, '.gbrain-persistence.sock'));
+    case 'rust': return localIpcSocketPath(join(config.database_path!, '.tenxbrain-persistence.sock'));
     default: { const unreachable: never = engine; return unreachable; }
   }
 }
@@ -80,7 +80,7 @@ async function rustPersistenceOwner(databasePath: string, socketPath: string | n
 }
 
 /**
- * The live `gbrain serve` that takes a delegated sync or sweep over its hook socket, or null when the caller keeps
+ * The live `tenxbrain serve` that takes a delegated sync or sweep over its hook socket, or null when the caller keeps
  * the engine path. A Rust serve counts only once its hook socket and secret exist in the store directory; until a
  * Rust serve binds them, a Rust brain's sync and sweep run as they do today.
  */

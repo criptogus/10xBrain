@@ -1,12 +1,12 @@
 /**
- * #6377 Lane B (T3): `gbrain repair slug-conflicts` end to end on a managed
+ * #6377 Lane B (T3): `tenxbrain repair slug-conflicts` end to end on a managed
  * source, with the judgment model behind the gateway's chat transport seam.
  *
  * Protects: the deterministic tier removes a stray `slug:` line when the
  * named slug has no page and no file, or names a page of another type with
  * no title word in common, through the coordinated file repair (file
- * rewritten, imported, hold cleared, Git commit `gbrain: repair frontmatter
- * slug in <path>` with the `gbrain-repair:` trailer, a content_repair
+ * rewritten, imported, hold cleared, Git commit `tenxbrain: repair frontmatter
+ * slug in <path>` with the `tenxbrain-repair:` trailer, a content_repair
  * receipt); a slug that resolves through an alias to the file's own page,
  * which sync still holds, is `slug_page_mismatch` (#6696 C8); a duplicate pair goes to the model tier at apply time
  * while the preview calls no model; a stubbed `merge_into` writes nothing,
@@ -47,9 +47,9 @@ import { parseRepairArgs } from '../src/commands/repair.ts';
 import { slugConflictsRepair, type SlugConflictsPreviewDetails } from '../src/core/repair/slug-conflicts.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-slug-conflicts-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-slug-conflicts-'));
 let engine: PGLiteEngine;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: 'sk-test-not-used' };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: 'sk-test-not-used' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); };
 const quiet = { info() {}, warn() {}, error() {} };
@@ -81,7 +81,7 @@ async function managed(files: Record<string, string>) {
   const write = (path: string, content: string) => { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); };
   for (const [path, content] of Object.entries(files)) write(path, content);
   commit(root, 'fixture');
-  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw("INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,'{}')", [id, root]);
   await claimWorktree(engine, id, root);
@@ -136,7 +136,7 @@ test('deterministic tier: a stray slug (no page, no file) and a slug naming a pa
   expect((await s.sync()).held_count).toBe(2);
   // An alias to the file's own page: held by the screen, so the lane (#6696 C8: the same screen) keeps it as slug_page_mismatch.
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify([s.id])]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify([s.id])]);
     await tx.executeRaw('INSERT INTO slug_aliases (source_id, alias_slug, canonical_slug) VALUES ($1, $2, $3)', [s.id, 'people/carol', 'people/carol-example']);
   });
   s.write('people/carol-example.md', page('Carol Example', 'person', 'A synthetic person.', 'slug: people/carol\n')); commit(s.root, 'alias slug');
@@ -150,7 +150,7 @@ test('deterministic tier: a stray slug (no page, no file) and a slug naming a pa
   expect(details(preview).diffs.map(d => d.rule).sort()).toEqual(['absent_page', 'different_type']);
   expect(details(preview).diffs[0]!.diff).toContain('-slug: ');
   expect(preview.cost.llm_usd).toBe(0);
-  expect(preview.apply_command).toBe(`gbrain repair slug-conflicts --source ${s.id} --apply --expect ${hashOf(preview)}`);
+  expect(preview.apply_command).toBe(`tenxbrain repair slug-conflicts --source ${s.id} --apply --expect ${hashOf(preview)}`);
   expect(s.read('notes/stray.md')).toContain('slug: notes/nowhere-at-all');
   const applied = await s.run({ apply: true, expect: hashOf(preview) });
   expect(applied).toMatchObject({ mode: 'apply', applied: 2, repaired: 2, outcomes: { repaired: 2 } });
@@ -166,13 +166,13 @@ test('deterministic tier: a stray slug (no page, no file) and a slug naming a pa
   expect(rows[0]!.outcome.content_repair).toMatchObject({ actor: 'content-repair', hold_code: 'frontmatter_slug_conflict', action: 'remove_slug', confidence: 'high', model: null, cost_usd: 0 });
   await gitEffectsSettled(s.id);
   const log = git(s.root, 'log', '--format=%B');
-  expect(log).toContain('gbrain: repair frontmatter slug in notes/stray.md');
-  expect(log).toContain('gbrain-repair: frontmatter_slug_conflict deterministic high');
-  expect(git(s.root, 'log', '-1', '--format=%(trailers:key=gbrain-repair,valueonly)')).toMatch(/^frontmatter_slug_conflict deterministic high/);
+  expect(log).toContain('tenxbrain: repair frontmatter slug in notes/stray.md');
+  expect(log).toContain('tenxbrain-repair: frontmatter_slug_conflict deterministic high');
+  expect(git(s.root, 'log', '-1', '--format=%(trailers:key=tenxbrain-repair,valueonly)')).toMatch(/^frontmatter_slug_conflict deterministic high/);
   expect(git(s.root, 'status', '--porcelain')).toBe('');
   expectNoSecrets([holds, rows, surfaceOf(applied), log]);
   // The hold fix of the remaining (slug_page_mismatch) hold names the content repair preview.
-  expect(gitHoldItem(holds[0]!).fix.argv).toEqual(['gbrain', 'repair', 'content', '--source', s.id, '--only', 'people/carol-example.md']);
+  expect(gitHoldItem(holds[0]!).fix.argv).toEqual(['tenxbrain', 'repair', 'content', '--source', s.id, '--only', 'people/carol-example.md']);
 }), 240_000);
 
 test('model tier: a duplicate pair is judged at apply time; merge_into writes nothing and names the canonical for a person; the memo spends nothing twice; remove_slug applies through the coordinated path', () => each(async () => {
@@ -217,9 +217,9 @@ test('model tier: a duplicate pair is judged at apply time; merge_into writes no
   expect(status.needs_human).toBe(true);
   expect(status.human_reason).toContain('`people/alice-example`');
   expect(status.human_reason).toContain('`people/alice-example-2.md`');
-  expect(status.human_reason).toContain('gbrain does not merge pages by itself yet');
+  expect(status.human_reason).toContain('tenxbrain does not merge pages by itself yet');
   expect(status.human_reason).not.toContain(WHY);
-  expect(status.next).toMatchObject({ actor: 'user', argv: ['gbrain', 'repair', 'content', '--source', s.id, '--only', 'people/alice-example-2.md'] });
+  expect(status.next).toMatchObject({ actor: 'user', argv: ['tenxbrain', 'repair', 'content', '--source', s.id, '--only', 'people/alice-example-2.md'] });
   const item = gitHoldItem(holds[0]!);
   expect(item.docs).toBe('docs/guides/write-refusals.md#merge_recommended');
   expect(item.fix.user_message).toContain('people/alice-example');
@@ -231,8 +231,8 @@ test('model tier: a duplicate pair is judged at apply time; merge_into writes no
   expect(rows[0]!.outcome.content_repair.cost_usd).toBeGreaterThan(0);
   await gitEffectsSettled(s.id);
   const log = git(s.root, 'log', '--format=%B');
-  expect(log).toContain('gbrain: repair frontmatter slug in people/dan-other.md');
-  expect(log).toContain('gbrain-repair: frontmatter_slug_conflict llm medium');
+  expect(log).toContain('tenxbrain: repair frontmatter slug in people/dan-other.md');
+  expect(log).toContain('tenxbrain-repair: frontmatter_slug_conflict llm medium');
   // The memo: the same bytes, pages, model and prompt are never sent again; the hold keeps its verdict.
   const again = await s.run({ apply: true });
   expect(calls).toHaveLength(2);
@@ -295,11 +295,11 @@ test('a transient provider error keeps the memo and schedules a retry; changed_s
   const capped = await s.run({ apply: true });
   expect(calls).toHaveLength(0);
   expect(capped).toMatchObject({ applied: 0 });
-  expect(capped.stopped).toMatchObject({ reason: 'budget_exhausted', fix: { argv: ['gbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<usd>'], consent: ['paid'] } });
+  expect(capped.stopped).toMatchObject({ reason: 'budget_exhausted', fix: { argv: ['tenxbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<usd>'], consent: ['paid'] } });
   expect(capped.stopped!.message).toMatch(/resets at \d{4}-\d{2}-\d{2}T00:00:00\.000Z/);
   expect((await s.holds())[0]!.meta.content_repair).toMatchObject({ action: 'pending', reason: 'budget_exhausted' });
   expect((await s.holds())[0]!.meta.content_repair!.next_attempt_after).toMatch(/T00:00:00\.000Z$/);
-  expect(gitHoldItem((await s.holds())[0]!).fix).toMatchObject({ consent: ['paid'], argv: ['gbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<usd>'] });
+  expect(gitHoldItem((await s.holds())[0]!).fix).toMatchObject({ consent: ['paid'], argv: ['tenxbrain', 'config', 'set', 'fences.repair.max_usd_per_day', '<usd>'] });
   await engine.executeRaw("DELETE FROM config WHERE key='fences.repair.max_usd_per_day'");
   // With the cap back, the judgment runs once.
   expect(await s.run({ apply: true })).toMatchObject({ remaining: { content_repair_needs_human: 1 } });

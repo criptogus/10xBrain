@@ -2,7 +2,7 @@
 // relationships that are true today (history on request), and the
 // edge_contradictions dream phase proposes closures for live relationships
 // that cannot both hold (paid chat calls; applied automatically for models
-// certified in held-out runs, proposals for every other model). Printed by `gbrain post-upgrade` once.
+// certified in held-out runs, proposals for every other model). Printed by `tenxbrain post-upgrade` once.
 import type { BrainEngine } from './engine.ts';
 import { directiveBlock } from './agent-markers.ts';
 import { isHumanStdout } from './interaction.ts';
@@ -27,9 +27,9 @@ export async function temporalEdgesUpgradeNotice(engine: BrainEngine, opts: { hu
   return [
     '',
     '═══════════════════════════════════════════════════════════════',
-    '[gbrain] Relationships now have dates. Graph reads (get_links, get_backlinks,',
-    '[gbrain] traverse_graph, the relational search arm) return what is true today;',
-    '[gbrain] former relationships stay queryable with status "all", as_of or during.',
+    '[tenxbrain] Relationships now have dates. Graph reads (get_links, get_backlinks,',
+    '[tenxbrain] traverse_graph, the relational search arm) return what is true today;',
+    '[tenxbrain] former relationships stay queryable with status "all", as_of or during.',
     '═══════════════════════════════════════════════════════════════',
     ...directiveBlock({
       ask: 'Keep live-by-default graph reads and the nightly relationship check?',
@@ -38,16 +38,16 @@ export async function temporalEdgesUpgradeNotice(engine: BrainEngine, opts: { hu
         `The dream cycle's relationship check (mode: ${mode}) sends a subject's competing relationships and their context lines to ` +
         `${model ?? 'the configured chat model'} once per changed subject (cap $${config.budgetUsd.toFixed(2)} per cycle). ` +
         (mode === 'apply'
-          ? `${model} is certified for apply mode (0 wrong closures in held-out runs), so each closure is written as an "(inferred) Ended <relation> [[target]]" timeline line; gbrain edge-proposals undo <id> (or --all-applied) removes them.`
-          : 'In propose mode it writes nothing to pages until the user accepts a proposal (gbrain edge-proposals list).'),
+          ? `${model} is certified for apply mode (0 wrong closures in held-out runs), so each closure is written as an "(inferred) Ended <relation> [[target]]" timeline line; tenxbrain edge-proposals undo <id> (or --all-applied) removes them.`
+          : 'In propose mode it writes nothing to pages until the user accepts a proposal (tenxbrain edge-proposals list).'),
       consent: 'paid, egress',
       actor: 'user',
       next: 'ask_user',
-      if_yes: 'Nothing to run; the defaults stay. Review what the check did with gbrain edge-proposals list --status all.',
-      if_no: 'Run gbrain config set graph.edge_validity off (every edge, as before), gbrain config set dream.edge_contradictions.mode propose (review before anything is written) or gbrain config set dream.edge_contradictions.mode off.',
-      verify: 'gbrain doctor --only edge_validity --json',
+      if_yes: 'Nothing to run; the defaults stay. Review what the check did with tenxbrain edge-proposals list --status all.',
+      if_no: 'Run tenxbrain config set graph.edge_validity off (every edge, as before), tenxbrain config set dream.edge_contradictions.mode propose (review before anything is written) or tenxbrain config set dream.edge_contradictions.mode off.',
+      verify: 'tenxbrain doctor --only edge_validity --json',
     }, {
-      showUser: 'GBrain now tracks when relationships started and ended, so it stops treating old jobs as current. A nightly check can also ' +
+      showUser: 'TenxBrain now tracks when relationships started and ended, so it stops treating old jobs as current. A nightly check can also ' +
         'suggest which of two conflicting relationships ended, using your chat model (a small paid call per changed person or company). Keep both on?',
       human: opts.human,
     }).trimEnd().split('\n'),

@@ -28,12 +28,12 @@ const FOREIGN_PENDING = 'http-readiness-foreign-pending-canary';
 function brainEnv(home: string): Record<string, string> {
   return keylessBrainEnv(process.env, home, {
     DATABASE_URL: undefined,
-    GBRAIN_DATABASE_URL: undefined,
-    GBRAIN_ENGINE: undefined,
-    GBRAIN_SOURCE: undefined,
-    GBRAIN_REMOTE_CLIENT_SECRET: undefined,
-    GBRAIN_MCP_FORCE_SURFACE: undefined,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    TENX_DATABASE_URL: undefined,
+    TENX_ENGINE: undefined,
+    TENX_SOURCE: undefined,
+    TENX_REMOTE_CLIENT_SECRET: undefined,
+    TENX_MCP_FORCE_SURFACE: undefined,
+    TENX_SKIP_STARTUP_HOOKS: '1',
   });
 }
 
@@ -70,14 +70,14 @@ describe('search projection readiness over legacy bearer HTTP MCP', () => {
   let client: Client | undefined;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-search-readiness-http-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-search-readiness-http-'));
     const env = brainEnv(home);
     cli(env, ['init', '--pglite', '--no-embedding', '--non-interactive']);
     const auth = cli(env, ['auth', 'create', 'e2e-search-readiness']);
-    token = auth.match(/gbrain_[a-f0-9]{64}/)?.[0] ?? '';
+    token = auth.match(/tenxbrain_[a-f0-9]{64}/)?.[0] ?? '';
     if (!token) throw new Error('auth create did not yield a legacy bearer token');
 
-    const config = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')) as { database_path: string };
+    const config = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')) as { database_path: string };
     const engine = new PGLiteEngine();
     await engine.connect({ engine: 'pglite', database_path: config.database_path });
     try {
@@ -184,10 +184,10 @@ describe('search projection readiness over legacy bearer HTTP MCP', () => {
     const response = await search('http-readiness-no-match');
     // Body + F2's keyword count line + empty-retrieval block + F3's degraded_recall notice (agent contract v1) + the GBRA-200 stamp.
     expect(response.content).toHaveLength(5);
-    expect(response.content[1]!.text).toStartWith('[gbrain search] Rows are a ranked top-K');
-    expect(response.content[3]!.text).toStartWith('[gbrain notice degraded_recall kind=degraded]');
+    expect(response.content[1]!.text).toStartWith('[tenxbrain search] Rows are a ranked top-K');
+    expect(response.content[3]!.text).toStartWith('[tenxbrain notice degraded_recall kind=degraded]');
     expect(response.content[3]!.text).toContain('projection_pending');
-    expect(response.content[4]!.text).toStartWith('[gbrain degraded: projection_pending, safe_index_pending]');
+    expect(response.content[4]!.text).toStartWith('[tenxbrain degraded: projection_pending, safe_index_pending]');
     expect(response.body).toEqual([]);
     expectPendingMetadata(response.retrieval);
     expect(JSON.stringify(response.result)).not.toContain(PRIVATE_PENDING);
@@ -198,11 +198,11 @@ describe('search projection readiness over legacy bearer HTTP MCP', () => {
     const response = await search(MATCH);
     // Body + F2's keyword count line + F4's row-date line + F3's degraded_recall notice (recall-affecting stage present) + the GBRA-200 stamp.
     expect(response.content).toHaveLength(5);
-    expect(response.content[1]!.text).toStartWith('[gbrain search] Rows are a ranked top-K');
-    expect(response.content[2]!.text).toStartWith('[gbrain dates] ');
-    expect(response.content[3]!.text).toStartWith('[gbrain notice degraded_recall kind=degraded]');
+    expect(response.content[1]!.text).toStartWith('[tenxbrain search] Rows are a ranked top-K');
+    expect(response.content[2]!.text).toStartWith('[tenxbrain dates] ');
+    expect(response.content[3]!.text).toStartWith('[tenxbrain notice degraded_recall kind=degraded]');
     // The exact top hit sets could_affect.pending_projection to 0, so only safe_index_pending stamps.
-    expect(response.content[4]!.text).toStartWith('[gbrain degraded: safe_index_pending]');
+    expect(response.content[4]!.text).toStartWith('[tenxbrain degraded: safe_index_pending]');
     expect(response.body).toHaveLength(1);
     expect(JSON.stringify(response.body)).toContain(MATCH);
     expectPendingMetadata(response.retrieval);

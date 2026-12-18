@@ -37,12 +37,12 @@ const { PGLiteEngine } = await import('../src/core/pglite-engine.ts');
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedHome = process.env.GBRAIN_HOME;
+const savedHome = process.env.TENX_HOME;
 const MEETINGS = 12;
 
 beforeAll(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-5890-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-5890-'));
+  process.env.TENX_HOME = tmpHome;
   resetGateway();
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'sk-fake' } });
   engine = new PGLiteEngine();
@@ -60,8 +60,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await engine.disconnect();
   resetGateway();
-  if (savedHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedHome;
+  if (savedHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedHome;
   rmSync(tmpHome, { recursive: true, force: true });
 });
 

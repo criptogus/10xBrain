@@ -1,7 +1,7 @@
 /**
- * Rust engine shadow mode end to end (Phase S1 and the read half of S2): the CLI under a temporary GBRAIN_HOME, the
+ * Rust engine shadow mode end to end (Phase S1 and the read half of S2): the CLI under a temporary TENX_HOME, the
  * engine factory's off and on paths, the `rust_engine_addon` doctor check, and a real child process spawned by the
- * supervisor. Serial because it sets GBRAIN_HOME.
+ * supervisor. Serial because it sets TENX_HOME.
  */
 import { describe, expect, test } from 'bun:test';
 import { spawn } from 'node:child_process';
@@ -26,10 +26,10 @@ import type { EngineConfig } from '../src/core/types.ts';
 const REPO = join(import.meta.dir, '..');
 
 async function inHome<T>(fn: (home: string, config: EngineConfig) => Promise<T>): Promise<T> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-home-'));
   const config: EngineConfig = { engine: 'pglite', database_path: join(home, 'brain.pglite') };
   try {
-    return await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_CHILD: undefined, GBRAIN_RUST_ENGINE_ADDON: undefined }, () => fn(home, config));
+    return await withEnv({ TENX_HOME: home, TENX_SHADOW_CHILD: undefined, TENX_RUST_ENGINE_ADDON: undefined }, () => fn(home, config));
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -55,7 +55,7 @@ async function startShadow(config: EngineConfig): Promise<string> {
   return hash;
 }
 
-describe('gbrain engine shadow', () => {
+describe('tenxbrain engine shadow', () => {
   test('start previews a plan and needs --yes with the matching hash', async () => {
     await inHome(async (_home, config) => {
       const preview = capture();
@@ -93,7 +93,7 @@ describe('gbrain engine shadow', () => {
       const go = capture();
       expect(await runEngineShadow(['start', '--yes', '--expect', hash], { ...go.deps, config: () => config, ...unmanagedBrain })).toBe(1);
       expect(go.err[0]).toStartWith('engine shadow: rust_engine_addon_missing (');
-      expect(go.err[0]).toContain('gbrain engine install rust');
+      expect(go.err[0]).toContain('tenxbrain engine install rust');
       expect(existsSync(shadowDirFor(shadowBrainKey(config)!))).toBe(false);
     });
   });
@@ -102,7 +102,7 @@ describe('gbrain engine shadow', () => {
     await inHome(async (home, config) => {
       const hash = await startShadow(config);
       const dir = shadowDirFor(shadowBrainKey(config)!);
-      expect(dir.startsWith(join(home, '.gbrain', 'shadow'))).toBe(true);
+      expect(dir.startsWith(join(home, '.tenxbrain', 'shadow'))).toBe(true);
       const state = readShadowState(dir)!;
       expect(state).toMatchObject({ enabled: true, plan_hash: hash, sample_rate: 0.1, primary_engine: 'pglite' });
       expect(statSync(join(dir, 'state.json')).mode & 0o777).toBe(0o600);
@@ -141,7 +141,7 @@ describe('engine factory', () => {
     await inHome(async (_home, config) => {
       const engine = await createEngine(config);
       expect(isEngineView(engine)).toBe(false);
-      expect(existsSync(join(process.env.GBRAIN_HOME!, '.gbrain', 'shadow'))).toBe(false);
+      expect(existsSync(join(process.env.TENX_HOME!, '.tenxbrain', 'shadow'))).toBe(false);
     });
   });
 
@@ -152,7 +152,7 @@ describe('engine factory', () => {
       expect(isEngineView(engine)).toBe(true);
       const other = await createEngine({ engine: 'pglite', database_path: join(home, 'other.pglite') });
       expect(isEngineView(other)).toBe(false);
-      await withEnv({ GBRAIN_SHADOW_CHILD: '1' }, async () => {
+      await withEnv({ TENX_SHADOW_CHILD: '1' }, async () => {
         expect(isEngineView(await createEngine(config))).toBe(false);
       });
     });
@@ -202,8 +202,8 @@ describe('brain selection', () => {
       expect(readShadowState(dir)?.enabled).toBe(true);
       const ok = capture();
       expect(await runEngineShadow(['status'], { ...ok.deps, config: () => config, brainId: () => 'host' })).toBe(0);
-      // The default resolver reads GBRAIN_BRAIN_ID the way every command does.
-      await withEnv({ GBRAIN_BRAIN_ID: 'team' }, async () => {
+      // The default resolver reads TENX_BRAIN_ID the way every command does.
+      await withEnv({ TENX_BRAIN_ID: 'team' }, async () => {
         const env = capture();
         expect(await runEngineShadow(['stop', '--delete'], { ...env.deps, config: () => config })).toBe(2);
         expect(env.err.join('\n')).toContain('selects the brain team');
@@ -214,7 +214,7 @@ describe('brain selection', () => {
 });
 
 describe('real child process', () => {
-  test('the supervisor spawns gbrain engine shadow __child, which records each read and exits on EOF', async () => {
+  test('the supervisor spawns tenxbrain engine shadow __child, which records each read and exits on EOF', async () => {
     await inHome(async (_home, config) => {
       await startShadow(config);
       const dir = shadowDirFor(shadowBrainKey(config)!);

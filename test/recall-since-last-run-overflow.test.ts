@@ -1,5 +1,5 @@
 /**
- * `gbrain recall --since-last-run` must not skip facts when more than one
+ * `tenxbrain recall --since-last-run` must not skip facts when more than one
  * --limit window of new facts arrives between runs.
  *
  * Before this fix the cursor arm reads the NEWEST `limit` rows created
@@ -51,12 +51,12 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
   afterEach(() => { process.stdout.write = origWrite; });
 
   function tmpHome(): string {
-    const dir = join(tmpdir(), `gbrain-recall-overflow-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+    const dir = join(tmpdir(), `tenxbrain-recall-overflow-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     mkdirSync(dir, { recursive: true });
     return dir;
   }
 
-  /** One `gbrain recall` call; returns the delivered fact texts. */
+  /** One `tenxbrain recall` call; returns the delivered fact texts. */
   async function recall(args: string[]): Promise<string[]> {
     let out = '';
     process.stdout.write = ((chunk: string | Uint8Array) => { out += chunk.toString(); return true; }) as typeof process.stdout.write;
@@ -92,7 +92,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
 
   describe('--since-last-run never skips facts past one --limit window', () => {
     test('7 facts, --limit 3: successive runs deliver every fact exactly once', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         writeCursor('default', new Date(base - 1000), 'briefing');
         await seed(Array.from({ length: 7 }, (_, i) => ({ fact: `f${i}`, createdAt: at(i + 1) })));
 
@@ -105,7 +105,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
     });
 
     test('timestamp ties across the window boundary are neither skipped nor repeated', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         writeCursor('default', new Date(base - 1000), 'briefing');
         // Five rows share one microsecond-precision created_at.
         const tie = new Date(base + 5000).toISOString().replace('Z', '').padEnd(23, '0') + '123Z';
@@ -117,7 +117,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
     });
 
     test('a backdated (old valid_from) fact in the overflow still surfaces', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         writeCursor('default', new Date(base - 1000), 'briefing');
         const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
         await seed([
@@ -131,7 +131,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
     });
 
     test('facts arriving between runs while a backlog drains are not starved or skipped', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         writeCursor('default', new Date(base - 1000), 'briefing');
         await seed(Array.from({ length: 4 }, (_, i) => ({ fact: `old${i}`, createdAt: at(i + 1) })));
         const first = await recall(['--since-last-run', '--json', '--limit', '2']);
@@ -142,7 +142,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
     });
 
     test('a failed render does not advance the cursor', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         writeCursor('default', new Date(base - 1000), 'briefing');
         await seed(Array.from({ length: 3 }, (_, i) => ({ fact: `r${i}`, createdAt: at(i + 1) })));
         const before = readFileSync(_cursorPathForTests('default', 'briefing'), 'utf8');
@@ -156,7 +156,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
     });
 
     test('source isolation and briefing/watch custody hold while paging', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         await engine.executeRaw(`INSERT INTO sources (id, name) VALUES ('other', 'other') ON CONFLICT DO NOTHING`);
         writeCursor('default', new Date(base - 1000), 'briefing');
         await seed([
@@ -171,7 +171,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
     });
 
     test('entity and --grep filters apply before the window while paging', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         writeCursor('default', new Date(base - 1000), 'briefing');
         // Other-entity rows interleave and outnumber the target entity's rows.
         await seed(Array.from({ length: 9 }, (_, i) => ({
@@ -189,7 +189,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
     });
 
     test('a future or inconsistent keyset cannot skip the backlog (falls back to the legacy cursor)', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         await seed([{ fact: 'unseen', createdAt: at(1) }]);
         const path = _cursorPathForTests('default', 'briefing');
         const legacy = new Date(base - 1000).toISOString();
@@ -202,7 +202,7 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
     });
 
     test('caught-up run keeps the legacy wall-clock cursor and newest-first order', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         writeCursor('default', new Date(base - 1000), 'briefing');
         await seed(Array.from({ length: 3 }, (_, i) => ({ fact: `c${i}`, createdAt: at(i + 1) })));
         const t0 = Date.now();
@@ -214,10 +214,10 @@ for (const backend of testBackends()) describe(`recall --since-last-run paging (
       });
     });
     test('a cursor file written before the keyset existed keeps working, and a paged file stays readable by it', async () => {
-      await withEnv({ GBRAIN_HOME: tmpHome() }, async () => {
+      await withEnv({ TENX_HOME: tmpHome() }, async () => {
         writeCursor('default', new Date(base - 1000), 'briefing'); // creates the cursor dir
         const path = _cursorPathForTests('default', 'briefing');
-        // The exact bytes an older gbrain wrote: schema_version 1, wall clock only.
+        // The exact bytes an older tenxbrain wrote: schema_version 1, wall clock only.
         writeFileSync(path, JSON.stringify({ schema_version: 1, last_run_iso: new Date(base - 1000).toISOString() }) + '\n');
         await seed(Array.from({ length: 3 }, (_, i) => ({ fact: `v1-${i}`, createdAt: at(i + 1) })));
         expect(await recall(['--since-last-run', '--json', '--limit', '2'])).toEqual(['v1-1', 'v1-0']);

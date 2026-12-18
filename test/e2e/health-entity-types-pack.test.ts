@@ -31,8 +31,8 @@ import {
   writeEntityTypePacks,
 } from '../helpers/entity-types-pack-fixture.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-4772-health-pg-'));
-const env = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-4772-health-pg-'));
+const env = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, fn);
 
 describe.skipIf(!hasDatabase())('#4772 getHealth entity types come from the active pack (Postgres)', () => {
   let engine: PostgresEngine;

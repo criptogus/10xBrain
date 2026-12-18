@@ -12,7 +12,7 @@ import { setOwner } from '../src/core/access/owner.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
 import { codeClass, codeRetryable } from '../src/core/error-catalogue.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { assertLabelledOnlyCreate, authorizePageVisibility } from '../src/core/persistence/page-visibility.ts';
 import { ACCESS_RESTRICTIONS_KEY } from '../src/core/search/private-visibility.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
@@ -147,7 +147,7 @@ async function cli(engine: BrainEngine, args: string[]): Promise<void> {
   try { await runAccess(engine, [...args, '--json']); } finally { spy.mockRestore(); }
 }
 
-const provider = (engine: BrainEngine) => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = (engine: BrainEngine) => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 async function mint(engine: BrainEngine, name: string, member?: string): Promise<{ token: string; id: string }> {
   const minted = await mintLegacyToken(engine, { name, scopes: ['read', 'write'], takesHolders: ['world'], sourceGrant: [SRC] });

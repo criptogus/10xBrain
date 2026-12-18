@@ -1,8 +1,8 @@
 /**
- * `gbrain connect headers-helper` — print `{"Authorization":"Bearer <token>"}`
+ * `tenxbrain connect headers-helper` — print `{"Authorization":"Bearer <token>"}`
  * on stdout for Codex `http_headers_helper` and Claude Code `headersHelper`.
  *
- * Engine-free, zero local DB required. Reads credentials from GBrain's private
+ * Engine-free, zero local DB required. Reads credentials from TenxBrain's private
  * mode-0600 store (or an explicit `--credentials-file`), reuses or refreshes
  * OAuth access tokens via `remote-token-cache.ts`, and never leaks secrets to
  * stderr.
@@ -26,15 +26,15 @@ import { harnessAdapter } from '../core/harness/registry.ts';
 import { isValidName } from '../core/mcp-registration.ts';
 
 const HELP = [
-  'gbrain connect headers-helper [--refresh] [--timeout-ms <ms>]',
-  'gbrain connect headers-helper --harness <codex|claude-code> [--name <name>] [--refresh] [--timeout-ms <ms>]',
-  'gbrain connect headers-helper --credentials-file <private-file> [--refresh] [--timeout-ms <ms>]',
+  'tenxbrain connect headers-helper [--refresh] [--timeout-ms <ms>]',
+  'tenxbrain connect headers-helper --harness <codex|claude-code> [--name <name>] [--refresh] [--timeout-ms <ms>]',
+  'tenxbrain connect headers-helper --credentials-file <private-file> [--refresh] [--timeout-ms <ms>]',
   '',
   'For harness invocation (Codex http_headers_helper / Claude Code headersHelper):',
   'prints {"Authorization":"Bearer <token>"} on stdout. Reads credentials from',
-  "GBrain's mode-0600 store, renews expiring OAuth tokens via client_credentials,",
+  "TenxBrain's mode-0600 store, renews expiring OAuth tokens via client_credentials,",
   'and never logs secrets. Operators renewing tokens without printing a bearer',
-  'token to stdout should run: gbrain connect <url> --harness <codex|claude-code> --credentials-file <file> --install --headers-helper --fresh-token',
+  'token to stdout should run: tenxbrain connect <url> --harness <codex|claude-code> --credentials-file <file> --install --headers-helper --fresh-token',
 ].join('\n');
 
 function normalizeMcpDestinationUrl(raw: string): string {
@@ -107,7 +107,7 @@ export async function runHeadersHelper(args: string[], deps: RunHeadersHelperDep
       if (!isHeadersHelperHarness(adapter.id)) {
         throw new Error('--harness must be codex or claude-code for headers-helper');
       }
-      const name = rawName ?? 'gbrain';
+      const name = rawName ?? 'tenxbrain';
       if (!isValidName(name)) throw new Error('Invalid connection name');
       const storeRoot = headersHelperStoreRoot(adapter.id, name, defaultConfigPathForHeadersHelper(adapter.id));
       credentialsPath = headersHelperCredentialsPath(storeRoot);

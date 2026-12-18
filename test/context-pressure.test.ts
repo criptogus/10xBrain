@@ -9,7 +9,7 @@ import {
 
 const gate: PressureGate = { enabled: true, warn_ratio: 0.8, context_window: null, remember_callable: true };
 const dirs: string[] = [];
-const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'gbrain-pressure-')); dirs.push(d); return d; };
+const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-pressure-')); dirs.push(d); return d; };
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 const assistant = (used: number, model = 'claude-sonnet-5-5') => JSON.stringify({

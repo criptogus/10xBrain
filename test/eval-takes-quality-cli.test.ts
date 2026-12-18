@@ -41,7 +41,7 @@ describe('parseSubcmd — sub-subcommand dispatch', () => {
 
 describe('runReplayNoBrain — codex review #10 brain-routing', () => {
   let tmpDir: string;
-  beforeAll(() => { tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-cli-test-')); });
+  beforeAll(() => { tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-test-')); });
   afterAll(() => { rmSync(tmpDir, { recursive: true, force: true }); });
 
   test('exits 2 with usage when no path given', async () => {
@@ -109,7 +109,7 @@ describe('runEvalTakesQuality regress — inconclusive receipt handling', () => 
   let engine: PGLiteEngine;
 
   beforeAll(async () => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-regress-cli-'));
+    tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-regress-cli-'));
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -164,7 +164,7 @@ describe('runEvalTakesQuality regress — inconclusive receipt handling', () => 
     }));
 
     const exit = await withEnv({
-      GBRAIN_HOME: tmpDir,
+      TENX_HOME: tmpDir,
       GOOGLE_GENERATIVE_AI_API_KEY: undefined,
       GEMINI_API_KEY: undefined,
       ANTHROPIC_API_KEY: 'sk-ant-test',
@@ -208,7 +208,7 @@ describe('runEvalTakesQuality regress — inconclusive receipt handling', () => 
     let exit = -1;
     try {
       exit = await withEnv({
-        GBRAIN_HOME: tmpDir,
+        TENX_HOME: tmpDir,
         GOOGLE_GENERATIVE_AI_API_KEY: undefined,
         GEMINI_API_KEY: undefined,
         ANTHROPIC_API_KEY: 'sk-ant-test',

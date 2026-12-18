@@ -9,7 +9,7 @@
  *
  * Who may do what: the owner (a trusted local caller, or a remote credential bound to the owner) writes active rules
  * at once; they render in the standing-rules section only after the owner confirms that exact revision at a terminal
- * (gbrain correct at a TTY with no agent marker, or gbrain rules approve <id>@<revision>). On a brain with one user, a
+ * (tenxbrain correct at a TTY with no agent marker, or tenxbrain rules approve <id>@<revision>). On a brain with one user, a
  * local stdio agent speaking for itself counts as that user's own agent (GST-4067). Any other caller's rule
  * stays proposed and its fact unchanged until the owner approves it. Guests and tool output are refused.
  *
@@ -201,7 +201,7 @@ async function soloLocalAgent(ctx: OperationContext): Promise<boolean> {
 async function authorOf(ctx: OperationContext): Promise<CorrectReceipt['author']> {
   const local = ctx.remote === false;
   const owner = local || ownerSpeaksForItself(ctx) || await soloLocalAgent(ctx);
-  const client = local ? 'gbrain CLI' : oneLine(ctx.auth?.clientName || callerMember() || 'an agent').slice(0, 60);
+  const client = local ? 'tenxbrain CLI' : oneLine(ctx.auth?.clientName || callerMember() || 'an agent').slice(0, 60);
   return { owner, member: local ? null : callerMember(), client };
 }
 
@@ -280,19 +280,19 @@ export function nextFor(r: CorrectReceipt, remote: boolean): CorrectNext | null 
   const src = r.source_id && r.source_id !== 'default' ? ['--source', r.source_id] : [];
   const srcText = src.length ? ` ${src.join(' ')}` : '';
   const revision = r.steps.activate?.revision ?? r.steps.rule?.revision ?? '';
-  if (r.state === 'pending') return { who: 'caller', why: `The ${r.step} write is accepted and still in flight.`, argv: ['gbrain', 'correct', 'status', r.receipt_id], mcp: { tool: 'correct', arguments: { receipt_id: r.receipt_id } } };
+  if (r.state === 'pending') return { who: 'caller', why: `The ${r.step} write is accepted and still in flight.`, argv: ['tenxbrain', 'correct', 'status', r.receipt_id], mcp: { tool: 'correct', arguments: { receipt_id: r.receipt_id } } };
   if (r.state === 'partial') {
     const retry = !remote || RETRYABLE.has(r.error?.code ?? 'interrupted');
     return retry
-      ? { who: 'caller', why: `Stopped at the ${r.step} step${r.error ? ` (${r.error.code})` : ''}; resuming repeats only the steps not yet committed.`, argv: ['gbrain', 'correct', 'resume', r.receipt_id], mcp: { tool: 'correct', arguments: { receipt_id: r.receipt_id, resume: true } } }
-      : { who: 'host_operator', why: `Stopped at the ${r.step} step (${r.error?.code}); this connection cannot clear that, so the brain host's operator resumes it.`, argv: ['gbrain', 'correct', 'resume', r.receipt_id],
-        user_message: `A correction stopped part way. On the brain host, run: gbrain correct resume ${r.receipt_id}` };
+      ? { who: 'caller', why: `Stopped at the ${r.step} step${r.error ? ` (${r.error.code})` : ''}; resuming repeats only the steps not yet committed.`, argv: ['tenxbrain', 'correct', 'resume', r.receipt_id], mcp: { tool: 'correct', arguments: { receipt_id: r.receipt_id, resume: true } } }
+      : { who: 'host_operator', why: `Stopped at the ${r.step} step (${r.error?.code}); this connection cannot clear that, so the brain host's operator resumes it.`, argv: ['tenxbrain', 'correct', 'resume', r.receipt_id],
+        user_message: `A correction stopped part way. On the brain host, run: tenxbrain correct resume ${r.receipt_id}` };
   }
-  if (r.state === 'proposed') return { who: 'owner', code: 'rule_proposed', why: 'The rule is proposed; the owner approves it, which also fixes the fact.', argv: ['gbrain', 'rules', 'approve', `${id}@${revision}`, ...src],
-    user_message: `Your agent proposed a standing rule: "${r.rule.text}". To approve it, run in your own terminal: gbrain rules approve ${id}@${revision}${srcText}` };
-  if (r.state === 'conflicted') return { who: 'caller', why: `The rule page changed under the ${r.step} step, so nothing more was written.`, argv: ['gbrain', 'rules', 'show', id, ...src] };
+  if (r.state === 'proposed') return { who: 'owner', code: 'rule_proposed', why: 'The rule is proposed; the owner approves it, which also fixes the fact.', argv: ['tenxbrain', 'rules', 'approve', `${id}@${revision}`, ...src],
+    user_message: `Your agent proposed a standing rule: "${r.rule.text}". To approve it, run in your own terminal: tenxbrain rules approve ${id}@${revision}${srcText}` };
+  if (r.state === 'conflicted') return { who: 'caller', why: `The rule page changed under the ${r.step} step, so nothing more was written.`, argv: ['tenxbrain', 'rules', 'show', id, ...src] };
   if (!r.confirmed) return { who: 'owner', code: 'rule_proposed', why: 'The rule is active for retrieval; it joins the standing-rules section once the owner confirms this revision.',
-    argv: ['gbrain', 'rules', 'approve', `${id}@${revision}`, ...src], user_message: `To have your agents load "${r.rule.text}" at session start, run in your own terminal: gbrain rules approve ${id}@${revision}${srcText}` };
+    argv: ['tenxbrain', 'rules', 'approve', `${id}@${revision}`, ...src], user_message: `To have your agents load "${r.rule.text}" at session start, run in your own terminal: tenxbrain rules approve ${id}@${revision}${srcText}` };
   return null;
 }
 
@@ -376,7 +376,7 @@ async function advance(ctx: OperationContext, r: CorrectReceipt, owner: boolean,
           await __correctFaults.before?.(step, r);
           const now = await engine.readPageSnapshot(r.rule.slug, { sourceId: r.source_id });
           const exists = () => opError('rule_exists', `${ruleIdOf(r.rule.slug)} was written by another call before this correction's first write, so nothing was written.`,
-            `Run gbrain rules show ${ruleIdOf(r.rule.slug)}; approve that rule, or save this one with different words.`);
+            `Run tenxbrain rules show ${ruleIdOf(r.rule.slug)}; approve that rule, or save this one with different words.`);
           if (now && !now.page.deleted_at) throw exists();
           let own = await getWriteRequest(engine as never, submittedBy, parseWriteRequestId(requestId)!);
           if (own && own.state !== 'committed' && !ENDED_UNCOMMITTED.has(own.state)) {
@@ -392,19 +392,19 @@ async function advance(ctx: OperationContext, r: CorrectReceipt, owner: boolean,
         const entity = r.fact.action === 'replace' ? r.fact.entity : null;
         const own = tried ? await getWriteRequest(engine as never, submittedBy, parseWriteRequestId(requestId)!) : null;
         if (own?.state === 'committed' && !writesFact(own, r.fact, r.source_id, entity)) {
-          throw new OperationError('rule_transition', 'Another write already used this correction\'s fact request, so the fact was left as it is.', `Run gbrain rules show ${ruleIdOf(r.rule.slug)}.`);
+          throw new OperationError('rule_transition', 'Another write already used this correction\'s fact request, so the fact was left as it is.', `Run tenxbrain rules show ${ruleIdOf(r.rule.slug)}.`);
         }
         if (own?.state !== 'committed') {
           const snap = await engine.readPageSnapshot(r.rule.slug, { sourceId: r.source_id });
           const live = snap && !snap.page.deleted_at ? readRule({ ...snap.page, source_id: r.source_id }) : null;
           if (!live || live.status !== 'proposed' || live.receipt !== r.receipt_id || String(snap!.revision) !== r.steps.rule?.revision) {
-            throw new OperationError('rule_transition', 'The rule page changed or was retired before its fact was fixed, so the fact was left unchanged.', `Run gbrain rules show ${ruleIdOf(r.rule.slug)}.`);
+            throw new OperationError('rule_transition', 'The rule page changed or was retired before its fact was fixed, so the fact was left unchanged.', `Run tenxbrain rules show ${ruleIdOf(r.rule.slug)}.`);
           }
         }
         await __correctFaults.before?.(step, r);
         const target = r.fact.action === 'replace' && own?.state !== 'committed' ? await readForgetTarget(engine, Number(r.fact.id), r.source_id, false, false) : null;
         if (r.fact.action === 'replace' && own?.state !== 'committed' && (target?.entity_slug?.toLowerCase() ?? null) !== (r.fact.entity?.toLowerCase() ?? null)) {
-          throw new OperationError('rule_transition', 'The fact is no longer on the page this correction names, so the fact was left unchanged.', `Run gbrain rules show ${ruleIdOf(r.rule.slug)}.`);
+          throw new OperationError('rule_transition', 'The fact is no longer on the page this correction names, so the fact was left unchanged.', `Run tenxbrain rules show ${ruleIdOf(r.rule.slug)}.`);
         }
         if (own && !['committed', 'conflict', 'failed', 'cancelled'].includes(own.state)) {
           throw new OperationError('write_pending', 'The write is accepted and is still pending.', 'Read the receipt again with correct {receipt_id}; it finishes the step once the write commits.');
@@ -434,7 +434,7 @@ async function advance(ctx: OperationContext, r: CorrectReceipt, owner: boolean,
         await __correctFaults.before?.(step, r);
         const own = tried && r.steps.activate?.principal ? await getWriteRequest(engine as never, r.steps.activate.principal, parseWriteRequestId(requestId)!) : null;
         if (own && (own.operation !== 'put_page' || own.source_id !== r.source_id || own.slug !== r.rule.slug)) {
-          throw new OperationError('rule_transition', 'Another write already used this correction\'s activation request, so the rule was left as it is.', `Run gbrain rules show ${ruleIdOf(r.rule.slug)}.`);
+          throw new OperationError('rule_transition', 'Another write already used this correction\'s activation request, so the rule was left as it is.', `Run tenxbrain rules show ${ruleIdOf(r.rule.slug)}.`);
         }
         if (own && !['committed', 'conflict', 'failed', 'cancelled'].includes(own.state)) {
           throw new OperationError('write_pending', 'The write is accepted and is still pending.', 'Read the receipt again with correct {receipt_id}; it finishes the step once the write commits.');
@@ -453,7 +453,7 @@ async function advance(ctx: OperationContext, r: CorrectReceipt, owner: boolean,
             const snap = await engine.readPageSnapshot(r.rule.slug, { sourceId: r.source_id });
             const live = snap && !snap.page.deleted_at ? readRule({ ...snap.page, source_id: r.source_id }) : null;
             if (!isRuleSlug(r.rule.slug) || !live || live.status !== 'proposed' || live.receipt !== r.receipt_id || String(snap!.revision) !== r.steps.rule?.revision || !(await soloLocalAgent(ctx))) {
-              throw new OperationError('rule_transition', 'The rule page changed, was retired, or the brain gained an owner or member before the rule was made active, so it was left as it is.', `Run gbrain rules show ${ruleIdOf(r.rule.slug)}.`);
+              throw new OperationError('rule_transition', 'The rule page changed, was retired, or the brain gained an owner or member before the rule was made active, so it was left as it is.', `Run tenxbrain rules show ${ruleIdOf(r.rule.slug)}.`);
             }
             await asOwner(engine, () => activate(localRulesCtx(engine, r.source_id)));
           }
@@ -497,7 +497,7 @@ async function chooseSlug(engine: BrainEngine, sourceId: string, scope: RuleScop
   const existing = readRule({ ...snap.page, source_id: sourceId });
   if (existing && existing.status !== 'retired') {
     throw opError('rule_exists', `A ${existing.status} rule with these words already exists (${existing.id}), so nothing was written.`,
-      existing.status === 'proposed' ? `Ask the owner to approve it: gbrain rules approve ${existing.id}@${snap.revision}.` : 'Nothing to do: the rule is already saved.',
+      existing.status === 'proposed' ? `Ask the owner to approve it: tenxbrain rules approve ${existing.id}@${snap.revision}.` : 'Nothing to do: the rule is already saved.',
       undefined);
   }
   return `${slug}-${receiptId.slice(3, 9)}`;
@@ -587,7 +587,7 @@ const asOwner = <T>(engine: BrainEngine, fn: () => Promise<T>): Promise<T> =>
   withoutCallerAccess(() => withRemoteCaller(false, () => withRegisteredLocalWriter(engine, 'cli', () => fn())));
 
 const changedReceipt = (id: string) => opError('rule_transition', `The correction behind rule ${id} no longer matches what the rule page and the approval show, so nothing was approved.`,
-  `Retire it with gbrain rules retire ${id} and save the correction again.`);
+  `Retire it with tenxbrain rules retire ${id} and save the correction again.`);
 
 /**
  * Runs a stored receipt's remaining steps under its rule's lease, on the receipt as stored once the lease is held. An
@@ -603,7 +603,7 @@ async function continueReceipt(ctx: OperationContext, r: CorrectReceipt, probe?:
     if (ruleSlugOf(ruleIdOf(r.rule.slug)) !== r.rule.slug || !audienceHolds(r.rule) || (r.fact.entity && namesRule(r.fact.entity))) throw changedReceipt(ruleIdOf(r.rule.slug));
     const fact = approvedFact(r.fact);
     const on = fact ? (await readForgetTarget(ctx.engine, Number(fact.id), r.source_id, false, false))?.entity_slug : null;
-    const argv = ['gbrain', 'correct', 'resume', r.receipt_id];
+    const argv = ['tenxbrain', 'correct', 'resume', r.receipt_id];
     const bound = approvalDigest(ruleDigest(r.rule), fact);
     proof = await confirmOnTerminal({ argv, digest: bound, probe, subject: 'correction',
       summary: [`Correction ${r.receipt_id}, saved by ${oneLine(r.author.client)}: rule ${ruleIdOf(r.rule.slug)} (${r.rule.scope}): ${oneLine(r.rule.text)}`,
@@ -702,7 +702,7 @@ export async function runCorrect(ctx: OperationContext, p: Record<string, unknow
   const underCap = async (stored: Awaited<ReturnType<typeof readAllReceipts>>) => {
     if (remote && stored.filter(({ receipt: r }) => r?.principal?.split('|')[0] === principalKey(principal) && OPEN_STATES.has(r.state)).length >= OPEN_RECEIPTS_PER_PRINCIPAL) {
       throw opError('correct_proposals_capped', `This connection already has ${OPEN_RECEIPTS_PER_PRINCIPAL} corrections waiting (proposed or unfinished), so nothing was written.`,
-        'Ask the owner to approve or retire the waiting rules (gbrain rules list shows them), or finish a stopped correction with correct {receipt_id, resume: true}.');
+        'Ask the owner to approve or retire the waiting rules (tenxbrain rules list shows them), or finish a stopped correction with correct {receipt_id, resume: true}.');
     }
   };
   const stored = await readAllReceipts(ctx.engine);
@@ -711,7 +711,7 @@ export async function runCorrect(ctx: OperationContext, p: Record<string, unknow
   const slug = await chooseSlug(ctx.engine, input.source_id, input.scope, input.rule, receiptId, input.scope === 'me' && !ownerSubject ? (author.member ?? key) : '');
   const fact: ApprovedFact | null = input.fact_id ? { action: input.corrected_fact ? 'replace' : 'withdraw', id: input.fact_id, text: input.corrected_fact } : null;
   const proof = !remote && !terminalAuthorityProblem(opts.probe)
-    ? await confirmOnTerminal({ argv: ['gbrain', 'correct'], subject: 'standing rule', digest: approvalDigest(ruleDigest({ slug, scope: input.scope, text: input.rule, corrects: input.corrects, checks: input.checks }), fact), probe: opts.probe,
+    ? await confirmOnTerminal({ argv: ['tenxbrain', 'correct'], subject: 'standing rule', digest: approvalDigest(ruleDigest({ slug, scope: input.scope, text: input.rule, corrects: input.corrects, checks: input.checks }), fact), probe: opts.probe,
       summary: [`Standing rule (${input.scope}): ${input.rule}`, ...(fact ? [factLine(fact)] : [])] })
     : null;
   const day = new Date().toISOString().slice(0, 10);
@@ -776,7 +776,7 @@ export function localRulesCtx(engine: BrainEngine, sourceId = 'default'): Operat
 }
 
 /**
- * #10466: `gbrain rules approve` / `retire` wait for the commit like every other owner CLI write. The waits run inside one
+ * #10466: `tenxbrain rules approve` / `retire` wait for the commit like every other owner CLI write. The waits run inside one
  * rule lease, which another caller may take over once it is RULE_LEASE_STALE_MS old, and an approval writes at most three
  * times under it (proposal, fact, activation), so each wait is capped at a third of a minute under that age.
  */
@@ -786,7 +786,7 @@ export function ownerCliRulesCtx(engine: BrainEngine, sourceId: string): Operati
 
 function staleRevision(id: string, revision: string, current: string | null): OperationError {
   return opError('rule_revision_stale', `Revision ${revision} is not the current revision of rule ${id}${current ? ` (it is ${current})` : ''}, so nothing was approved.`,
-    `Run gbrain rules show ${id} to read the current revision, then approve that one.`);
+    `Run tenxbrain rules show ${id} to read the current revision, then approve that one.`);
 }
 
 /**
@@ -798,21 +798,21 @@ export async function approveRule(engine: BrainEngine, ref: string, opts: { sour
   const id = at > 0 ? ref.slice(0, at) : ref;
   const revision = at > 0 ? ref.slice(at + 1) : '';
   const slug = ruleSlugOf(id);
-  if (!slug || !revision) throw opError('invalid_params', `Approve a rule as <id>@<revision>, like me/no-cto-1a2b3c@<revision>; got "${ref.slice(0, 80)}".`, 'gbrain rules list shows each rule\'s id and revision.');
+  if (!slug || !revision) throw opError('invalid_params', `Approve a rule as <id>@<revision>, like me/no-cto-1a2b3c@<revision>; got "${ref.slice(0, 80)}".`, 'tenxbrain rules list shows each rule\'s id and revision.');
   const sourceId = opts.sourceId ?? 'default';
   const snap = await engine.readPageSnapshot(slug, { sourceId });
   const current = snap && !snap.page.deleted_at ? String(snap.revision) : null;
   if (current !== revision) throw staleRevision(ruleIdOf(slug), revision, current);
   const rule = readRule({ ...snap!.page, source_id: sourceId });
-  if (!rule) throw opError('rule_transition', `${slug} is not a well-formed standing rule (type rule with scope, status and rule), so nothing was approved.`, `Run gbrain rules show ${ruleIdOf(slug)}.`);
-  if (rule.status === 'retired') throw opError('rule_transition', `Rule ${rule.id} is retired; a retired rule is never revived, so nothing was approved.`, 'Save a new rule with gbrain correct.');
+  if (!rule) throw opError('rule_transition', `${slug} is not a well-formed standing rule (type rule with scope, status and rule), so nothing was approved.`, `Run tenxbrain rules show ${ruleIdOf(slug)}.`);
+  if (rule.status === 'retired') throw opError('rule_transition', `Rule ${rule.id} is retired; a retired rule is never revived, so nothing was approved.`, 'Save a new rule with tenxbrain correct.');
   const digest = ruleDigest(rule);
   const stored = rule.status === 'proposed' && rule.receipt ? await readReceipt(engine, rule.receipt) : null;
   const receipt = stored && stored.rule.slug === slug ? stored : null;
   const fact = receipt ? approvedFact(receipt.fact) : null;
   if (receipt?.fact.entity && namesRule(receipt.fact.entity)) {
     throw opError('invalid_params', `Rule ${rule.id}'s fact change would write onto the standing rule page ${receipt.fact.entity.slice(0, 80)}, so nothing was approved.`,
-      'Retire it with gbrain rules retire and save the correction again with the fact\'s own page as entity.');
+      'Retire it with tenxbrain rules retire and save the correction again with the fact\'s own page as entity.');
   }
   if (receipt) {
     const audience = audienceHolds(receipt.rule);
@@ -822,10 +822,10 @@ export async function approveRule(engine: BrainEngine, ref: string, opts: { sour
   const shown = receipt?.rule ?? rule;
   const target = fact ? await readForgetTarget(engine, Number(fact.id), sourceId, false, false) : null;
   if (fact?.action === 'replace' && (receipt!.fact.entity?.toLowerCase() ?? null) !== (target?.entity_slug?.toLowerCase() ?? null)) throw changedReceipt(rule.id);
-  const argv = ['gbrain', 'rules', 'approve', `${rule.id}@${revision}`];
+  const argv = ['tenxbrain', 'rules', 'approve', `${rule.id}@${revision}`];
   const bound = approvalDigest(digest, fact);
   const proof = opts.proof ? opts.proof(bound) : await confirmOnTerminal({ argv, digest: bound, probe: opts.probe, subject: 'standing rule',
-    summary: [`Rule ${rule.id} (${rule.scope}, ${rule.status}): ${oneLine(rule.text)}`, `Saved: ${oneLine(rule.attribution) || 'outside gbrain correct'}`,
+    summary: [`Rule ${rule.id} (${rule.scope}, ${rule.status}): ${oneLine(rule.text)}`, `Saved: ${oneLine(rule.attribution) || 'outside tenxbrain correct'}`,
       `Applies to: ${shown.scope === 'team' ? 'every agent in this brain' : shown.readable_by?.length ? `the agents of member ${shown.readable_by.map(oneLine).join(', ')}` : 'your own agents'}`,
       ...(rule.corrects ? [`Corrects: ${oneLine(rule.corrects)}`] : []),
       ...(fact ? [`Approving also changes a fact. ${factLine(fact)} (${!target ? 'the fact is not found' : target.entity_slug ? `on ${target.entity_slug}` : 'on no entity page'})`] : []),
@@ -868,7 +868,7 @@ export async function approveRule(engine: BrainEngine, ref: string, opts: { sour
 /** Retire a rule (owner, local): it stops rendering at once and is never revived. */
 export async function retireRule(engine: BrainEngine, id: string, opts: { sourceId?: string } = {}): Promise<Record<string, unknown>> {
   const slug = ruleSlugOf(id);
-  if (!slug) throw opError('invalid_params', `"${id.slice(0, 80)}" is not a rule id (me/<name> or team/<name>).`, 'gbrain rules list shows each rule\'s id.');
+  if (!slug) throw opError('invalid_params', `"${id.slice(0, 80)}" is not a rule id (me/<name> or team/<name>).`, 'tenxbrain rules list shows each rule\'s id.');
   const sourceId = opts.sourceId ?? 'default';
   return withRuleLease(engine, sourceId, slug, () => retireHeld(engine, slug, sourceId));
 }
@@ -876,7 +876,7 @@ export async function retireRule(engine: BrainEngine, id: string, opts: { source
 async function retireHeld(engine: BrainEngine, slug: string, sourceId: string): Promise<Record<string, unknown>> {
   const snap = await engine.readPageSnapshot(slug, { sourceId });
   const rule = snap && !snap.page.deleted_at ? readRule({ ...snap.page, source_id: sourceId }) : null;
-  if (!rule) throw opError('page_not_found', `No standing rule ${ruleIdOf(slug)}.`, 'gbrain rules list shows each rule\'s id.');
+  if (!rule) throw opError('page_not_found', `No standing rule ${ruleIdOf(slug)}.`, 'tenxbrain rules list shows each rule\'s id.');
   if (rule.status === 'retired') {
     await settleRetired(engine, rule.receipt, slug);
     return { retired: true, rule_id: rule.id, unchanged: true };

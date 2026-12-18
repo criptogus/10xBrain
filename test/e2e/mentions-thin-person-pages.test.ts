@@ -54,7 +54,7 @@ async function sweep(engine: BrainEngine) {
 }
 
 async function scenario(engine: BrainEngine) {
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
   await put(engine, 'people/alice', 'person', 'Alice', 'Stub.', { x_handle: 'unknown' });
   await put(engine, 'people/alicetweets', 'person', 'alicetweets', 'Stub.');
   await put(engine, 'people/ally', 'person', 'Ally', 'Stub.');

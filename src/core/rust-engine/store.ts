@@ -99,13 +99,13 @@ export interface RustStore {
   /** Asks the snapshot `opId` to stop; true when one was running. It returns at once and does not wait for the copy. */
   snapshotCancel(opId: string): boolean;
   /**
-   * `gbrain backup restore` only (not a BrainEngine member): one read of what could still run in a restored store, the
+   * `tenxbrain backup restore` only (not a BrainEngine member): one read of what could still run in a restored store, the
    * authority it holds and the settings a restore changes, with the named `blockers` that refuse a publish. An addon built
    * before the restore step lacks it (`restoreAddonSupportsSafety`).
    */
   restoreCensus(purgeRequestIds: string[]): Promise<RestoreCensus>;
   /**
-   * `gbrain backup restore` only: detaches sources, rebases managed paths and origins, turns off automation settings,
+   * `tenxbrain backup restore` only: detaches sources, rebases managed paths and origins, turns off automation settings,
    * cancels unfinished jobs, in one write transaction. It revokes nothing: a live OAuth client or local writer is the
    * blocker `archived_authority`. Rejects `restore_refused` while a blocker stands, `invalid_argument` when the plan
    * does not match the store and `invalid_state` for a restore id already applied; each leaves the store as it was.
@@ -264,9 +264,9 @@ export interface SeedImportResult {
   losses: Record<string, number>;
 }
 
-const NO_HELD_RECORD = 'this addon has no seedOwnerOnlyHeld: install the addon built with this gbrain';
+const NO_HELD_RECORD = 'this addon has no seedOwnerOnlyHeld: install the addon built with this tenxbrain';
 
-const NO_STORED_SEED_ID = 'this addon has no storedSeedId: install the addon built with this gbrain';
+const NO_STORED_SEED_ID = 'this addon has no storedSeedId: install the addon built with this tenxbrain';
 
 /** How a caller opens the store beyond its path. */
 export interface OpenRustStoreOptions {
@@ -284,7 +284,7 @@ export async function openRustStore(addon: object, databasePath: string, options
   const pool = new Pool(STORE_POOL_THREADS);
   const brain = new Brain(pool);
   try {
-    await brain.open(databasePath, { schemaVersion: LATEST_SCHEMA_VERSION, createdBy: 'gbrain', ...(options.keepSeedFormat ? { keepSeedFormat: true } : {}) });
+    await brain.open(databasePath, { schemaVersion: LATEST_SCHEMA_VERSION, createdBy: 'tenxbrain', ...(options.keepSeedFormat ? { keepSeedFormat: true } : {}) });
   } catch (error) {
     await pool.shutdown(0).catch(() => undefined);
     throw mapStoreError(error, { member: 'connect' });

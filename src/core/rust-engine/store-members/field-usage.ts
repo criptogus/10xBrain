@@ -1,6 +1,6 @@
 /**
- * The field usage sample read of `gbrain schema detect --fields` (BrainEngine readFieldUsageSamples), served by
- * gbrain-store `field_usage` (rust/docs/store/field-usage.md). The store keeps the same two master behaviours as
+ * The field usage sample read of `tenxbrain schema detect --fields` (BrainEngine readFieldUsageSamples), served by
+ * tenxbrain-store `field_usage` (rust/docs/store/field-usage.md). The store keeps the same two master behaviours as
  * engine-sql/field-usage.ts: pages of an archived source count, and a segmented page samples a null body.
  */
 import type { FieldUsageQuery, FieldUsageTypeSample } from '../../engine-sql/field-usage.ts';

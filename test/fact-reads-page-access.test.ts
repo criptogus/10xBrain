@@ -21,7 +21,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { readsUnscopedOnPurpose } from './helpers/reads-unscoped.ts';
@@ -56,7 +56,7 @@ const textOf = (out: { isError?: boolean; content: Array<{ text: string }>; _met
 /** One engine and source, with local and token-authenticated remote callers through MCP dispatch. */
 function callers(engine: () => BrainEngine, source: string) {
   const tokens: Record<string, string> = {};
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine()), transaction: fn => engine().transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine()), transaction: fn => engine().transaction(tx => fn(sqlQueryForEngine(tx))) });
   return {
     tokens,
     async local(op: string, params: Record<string, unknown>): Promise<Out> {

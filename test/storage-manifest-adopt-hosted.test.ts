@@ -1,10 +1,10 @@
 /**
- * GST-1943: `gbrain storage adopt` and JSONL import on a brain with a Git checkout (managed persistence, PGLite). Git stays
+ * GST-1943: `tenxbrain storage adopt` and JSONL import on a brain with a Git checkout (managed persistence, PGLite). Git stays
  * the parent. Protects:
  *   - adopt and import refuse storage_manifest_missing until storage init has hosted the shelf, and write nothing;
  *   - after init, the adopt apply commits each card to the hosted repository (origin adopt) and tags the original through
  *     its own source's page door, deleting nothing; finalize then soft-deletes the original.
- * .serial: real git subprocesses and a GBRAIN_HOME swap.
+ * .serial: real git subprocesses and a TENX_HOME swap.
  */
 import { describe, expect, test } from 'bun:test';
 import { dirname, join } from 'node:path';

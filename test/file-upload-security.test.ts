@@ -18,9 +18,9 @@ describe('validateUploadPath', () => {
   let outside: string;
 
   beforeAll(() => {
-    sandbox = mkdtempSync(join(tmpdir(), 'gbrain-upload-'));
+    sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-upload-'));
     root = realpathSync(sandbox);
-    outside = mkdtempSync(join(tmpdir(), 'gbrain-outside-'));
+    outside = mkdtempSync(join(tmpdir(), 'tenxbrain-outside-'));
   });
 
   afterAll(() => {

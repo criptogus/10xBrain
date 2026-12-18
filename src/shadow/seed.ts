@@ -41,10 +41,10 @@ export const DEFAULT_SEED_BUDGET_MS = 30 * 60_000;
 /** The largest `--batch-rows`: one batch is held in memory twice (the read and the store call). */
 export const MAX_SEED_BATCH_ROWS = 10_000;
 /** Sets the seed budget in minutes when `--budget-minutes` is not given; `0` or `none` means no limit. */
-export const SEED_BUDGET_ENV = 'GBRAIN_SHADOW_SEED_BUDGET_MINUTES';
+export const SEED_BUDGET_ENV = 'TENX_SHADOW_SEED_BUDGET_MINUTES';
 
 /**
- * A seed budget in minutes, as `--budget-minutes` or `GBRAIN_SHADOW_SEED_BUDGET_MINUTES` give it, in milliseconds:
+ * A seed budget in minutes, as `--budget-minutes` or `TENX_SHADOW_SEED_BUDGET_MINUTES` give it, in milliseconds:
  * null for `0` or `none` (no limit), undefined for text that is not a number of minutes.
  */
 export function parseSeedBudgetMs(raw: string): number | null | undefined {
@@ -106,7 +106,7 @@ export interface SeedRecord {
   /** Rows of brain state the store did not copy and the seed does not name as a loss, by gap. */
   unseeded_gap_rows: Record<string, number>;
   unseeded_gap_rows_total: number;
-  /** `minion_jobs` rows not yet finished: `gbrain jobs list` on the seeded store does not show them. */
+  /** `minion_jobs` rows not yet finished: `tenxbrain jobs list` on the seeded store does not show them. */
   non_terminal_jobs: number;
   /** Pages whose body is stored in segments: the seeded store reads them as shells, without their text. */
   segmented_pages: number;
@@ -114,10 +114,10 @@ export interface SeedRecord {
   digests?: true;
 }
 
-export const RESEED_STEPS = 'gbrain engine shadow reseed --plan (it prints the steps and a plan_hash), then gbrain engine shadow reseed --yes --expect <plan_hash> (the old store is moved aside, never deleted, and shadow mode is turned on again if it was on)';
+export const RESEED_STEPS = 'tenxbrain engine shadow reseed --plan (it prints the steps and a plan_hash), then tenxbrain engine shadow reseed --yes --expect <plan_hash> (the old store is moved aside, never deleted, and shadow mode is turned on again if it was on)';
 
 /** What to do when seed.json exists and cannot be read: nothing deletes the store, and neither `seed --restart` nor `reseed` can act on it. */
-export const SEED_RECORD_UNREADABLE_STEP = 'Restore seed.json from a backup, or move both store/ and seed.json out of the shadow directory yourself (the store is kept, never deleted), then run gbrain engine shadow seed.';
+export const SEED_RECORD_UNREADABLE_STEP = 'Restore seed.json from a backup, or move both store/ and seed.json out of the shadow directory yourself (the store is kept, never deleted), then run tenxbrain engine shadow seed.';
 
 export interface SeedOptions {
   primaryEngine: string;
@@ -141,7 +141,7 @@ export interface SeedOptions {
 }
 
 /** What to run after a budget stop: a larger budget, with `--restart` to clear the partial store first. */
-export const SEED_BUDGET_FIX = `Raise the budget and seed again from the start: gbrain engine shadow seed --restart --budget-minutes <n> (or set ${SEED_BUDGET_ENV}; 0 or none means no limit). --restart deletes the partial Rust store first; nothing in the brain changes`;
+export const SEED_BUDGET_FIX = `Raise the budget and seed again from the start: tenxbrain engine shadow seed --restart --budget-minutes <n> (or set ${SEED_BUDGET_ENV}; 0 or none means no limit). --restart deletes the partial Rust store first; nothing in the brain changes`;
 
 export class SeedBudgetError extends Error {
   constructor(readonly relation: string, readonly budgetMs: number) {
@@ -149,7 +149,7 @@ export class SeedBudgetError extends Error {
   }
 }
 
-/** Columns the pages read adds from `page_projection_jobs` (rust/crates/gbrain-store/src/seed/core.rs). */
+/** Columns the pages read adds from `page_projection_jobs` (rust/crates/tenxbrain-store/src/seed/core.rs). */
 const PROJECTION_JOB_COLUMNS = [
   ['projection_job_revision', 'j.revision'],
   ['projection_job_reason', 'j.reason'],
@@ -176,7 +176,7 @@ export async function primaryOwnerOnlyHeld(query: SeedQuery): Promise<boolean> {
 }
 
 /**
- * What the primary's owner-only guard reads (`gbrain_owner_only_lineage()`): `held`, its held flag; `guarded`, the flag or an
+ * What the primary's owner-only guard reads (`tenxbrain_owner_only_lineage()`): `held`, its held flag; `guarded`, the flag or an
  * owner-only source this login reads, so a copy that loses the flag's comment still sees the guard on; `marks`, whether it
  * has an `owner_only_marks` table at all (a primary without one protects nothing by marks). The flag is read first, from the
  * catalog: a held primary is guarded whatever this login may read, and the sources are read only when the flag is off. A
@@ -195,7 +195,7 @@ export async function primaryOwnerOnlyGuard(query: SeedQuery): Promise<{ held: b
 /**
  * Whether this login's reads of `owner_only_marks` are incomplete (row-level security limits them, or it cannot select
  * them), so a mark missing from what it reads may still exist. False only on a primary that has no such table. The v328
- * test runs here, in the same statement, whatever version the primary's `gbrain_owner_only_marks_denied` is at: a
+ * test runs here, in the same statement, whatever version the primary's `tenxbrain_owner_only_marks_denied` is at: a
  * function from v322 counts any permissive policy as complete. A primary without that function (a schema before v322)
  * is judged by the v328 test alone, so a marks table it does have is never read as complete for want of the function.
  */
@@ -208,10 +208,10 @@ export async function ownerOnlyMarksUnreadable(query: SeedQuery): Promise<boolea
 async function marksDeniedExpr(query: SeedQuery): Promise<string | null> {
   // The helper reads `public.owner_only_marks`: it speaks for the table the rows come from only when that is the one.
   const [check] = await query(`SELECT (pg_catalog.to_regclass('${MARKS_TABLE}') IS NOT NULL)::text AS marks,
-    (pg_catalog.to_regprocedure('public.gbrain_owner_only_marks_denied(text)') IS NOT NULL AND pg_catalog.to_regclass('${MARKS_TABLE}') = pg_catalog.to_regclass('public.owner_only_marks'))::text AS helper`);
+    (pg_catalog.to_regprocedure('public.tenxbrain_owner_only_marks_denied(text)') IS NOT NULL AND pg_catalog.to_regclass('${MARKS_TABLE}') = pg_catalog.to_regclass('public.owner_only_marks'))::text AS helper`);
   if (check?.marks !== 'true') return null;
   const rel = `'${MARKS_TABLE}'::pg_catalog.regclass`;
-  const helper = check.helper === 'true' ? "public.gbrain_owner_only_marks_denied('r') OR " : '';
+  const helper = check.helper === 'true' ? "public.tenxbrain_owner_only_marks_denied('r') OR " : '';
   return `${helper}NOT (${ownerOnlyReadsCompleteExpr(rel, "'r'")})`;
 }
 
@@ -314,7 +314,7 @@ function guardedCount(query: SeedQuery, guard: string | null, refused: (table: s
 /**
  * Seeds `target` from `primary` in one read-only snapshot and returns the record to write as `seed.json`.
  * Throws `SeedBudgetError` past the budget; the store then holds a partial seed and must be replaced
- * (`gbrain engine shadow seed --restart`). A seed never resumes into a partial store: every row it copies must come
+ * (`tenxbrain engine shadow seed --restart`). A seed never resumes into a partial store: every row it copies must come
  * from the one snapshot it reads.
  */
 export async function runSeed(primary: BrainEngine, target: SeedTarget, opts: SeedOptions): Promise<SeedRecord> {
@@ -531,7 +531,7 @@ export type SeedSwapCheck =
  * while any gap holds a row (the store would serve answers without that brain state).
  */
 export function seedSwapCheck(record: SeedRecord | null): SeedSwapCheck {
-  if (!record) return { ok: false, code: 'not_seeded', message: 'The Rust store was never seeded: run gbrain engine shadow seed.' };
+  if (!record) return { ok: false, code: 'not_seeded', message: 'The Rust store was never seeded: run tenxbrain engine shadow seed.' };
   const gaps = Object.fromEntries(Object.entries(record.unseeded_gap_rows).filter(([, n]) => n > 0));
   if (record.unseeded_gap_rows_total > 0 || Object.keys(gaps).length) {
     const named = Object.entries(gaps).map(([g, n]) => `${g} ${n}`).join(', ');

@@ -3,7 +3,7 @@ import { embed, getEmbeddingDimensions, getEmbeddingModel } from './ai/gateway.t
 import { withAIInvocationGuard } from './ai/invocation-guard.ts';
 import { BudgetExhausted, BudgetTracker, loadPricingOverrides } from './budget/budget-tracker.ts';
 import { assertEmbeddingEnabled, readFactsEmbeddingDim } from './embedding-dim-check.ts';
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 import { redactConnectionInfo } from './audit/redact-connection-info.ts';
 import { redactUrlsInText } from './url-redact.ts';
 import { redactFindings } from './secret-scan.ts';
@@ -61,7 +61,7 @@ export function refusedFactsLine(result: Pick<EmbedFactsResult, 'refused_oversiz
   return `[embed] ${result.refused_oversized} fact(s) are longer than the embedding input limit and were skipped, not truncated (first: ${result.refused_samples[0]}). ${result.refused_fix}`;
 }
 
-export async function embedStaleFacts(engine: BrainEngine, opts: EmbedFactsOpts, selectedConfig: GBrainConfig | null = null): Promise<EmbedFactsResult> {
+export async function embedStaleFacts(engine: BrainEngine, opts: EmbedFactsOpts, selectedConfig: TenxBrainConfig | null = null): Promise<EmbedFactsResult> {
   const { signal: externalSignal, assertOwned, migrationDrain, ...wireOptions } = opts;
   opts = { ...validateEmbedFactsOptions(wireOptions), signal: migrationDrain?.signal ?? externalSignal,
     assertOwned: migrationDrain?.assertOwned ?? assertOwned };
@@ -72,8 +72,8 @@ export async function embedStaleFacts(engine: BrainEngine, opts: EmbedFactsOpts,
   if (verified && (verified.remote || verified.principal.kind !== 'local_cli' || verified.grant.slugPrefixes !== null
     || !verified.grant.sourceIds.includes('*') && !verified.grant.sourceIds.includes(opts.sourceId))) {
     throw opError('permission_denied', 'Fact backfill requires a trusted source-wide CLI grant',
-      `The registered CLI writer cannot repair every fact of source ${opts.sourceId}: fact repair needs the local CLI lane with no slug prefixes and a grant covering that source. Show the grant to the user; widening it (gbrain auth local-writer register cli --replace) is their decision.`,
-      { fix: readFix('Shows the local writer registrations and their grants, read-only.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] }) });
+      `The registered CLI writer cannot repair every fact of source ${opts.sourceId}: fact repair needs the local CLI lane with no slug prefixes and a grant covering that source. Show the grant to the user; widening it (tenxbrain auth local-writer register cli --replace) is their decision.`,
+      { fix: readFix('Shows the local writer registrations and their grants, read-only.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] }) });
   }
   const [source] = await engine.executeRaw<{ incarnation: string }>(
     'SELECT incarnation::text FROM sources WHERE id=$1 AND archived=false', [opts.sourceId]);
@@ -88,7 +88,7 @@ export async function embedStaleFacts(engine: BrainEngine, opts: EmbedFactsOpts,
        FROM persistence_local_writers WHERE id=$1::uuid`, [authority.principal.id]);
     if (row?.unrestricted_slugs !== true) throw opError('permission_denied', 'Fact backfill requires a current source-wide CLI grant',
       `The current CLI writer registration has slug prefixes, so it cannot repair every fact of source ${opts.sourceId}. Show the grant to the user; replacing it with an unprefixed grant is their decision.`,
-      { fix: readFix('Shows the local writer registrations and their grants, read-only.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] }) });
+      { fix: readFix('Shows the local writer registrations and their grants, read-only.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] }) });
   };
   await authorize(engine);
   const model = getEmbeddingModel();

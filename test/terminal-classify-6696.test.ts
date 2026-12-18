@@ -18,8 +18,8 @@ describe('classifyTerminal (#6696 C10)', () => {
     const byReason = classifyTerminal({ ...base, error_code: 'source_changed', compacted: true, error_detail: { reason: 'canonical_file_missing' } })!;
     for (const verdict of [byMessage, byReason]) {
       expect(verdict).toMatchObject({ category: 'canonical_file_missing', code: 'source_changed', class: 'page', safe_actions: ['repair'], needs_human: true, defect: false });
-      expect(verdict.action.argv).toEqual(['gbrain', 'repair', 'ghost-pages', '--source', 'src']);
-      expect(verdict.action.verify?.argv).toEqual(['gbrain', 'sources', 'writer', 'failures', 'src', '--json']);
+      expect(verdict.action.argv).toEqual(['tenxbrain', 'repair', 'ghost-pages', '--source', 'src']);
+      expect(verdict.action.verify?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'failures', 'src', '--json']);
       expect(verdict.action.docs).toBe('docs/guides/write-refusals.md#canonical_file_missing');
     }
   });
@@ -29,6 +29,6 @@ describe('classifyTerminal (#6696 C10)', () => {
     expect(TERMINAL_FIXED_IN).toMatchObject({ fence_unrenderable: '0.60.218.0' });
     expect(classifyTerminal({ ...refusal, build: '0.60.217.0' })).toMatchObject({ category: 'fence_unrenderable', historical: true, defect: true, fixed_in: '0.60.218.0' });
     expect(classifyTerminal({ ...refusal, build: '0.60.218.0' })).toMatchObject({ category: 'fence_unrenderable', historical: false, defect: true });
-    expect(classifyTerminal({ ...refusal, build: '0.60.217.0' })!.action.argv).toEqual(['gbrain', 'doctor', '--only', 'fence_integrity', '--json']);
+    expect(classifyTerminal({ ...refusal, build: '0.60.217.0' })!.action.argv).toEqual(['tenxbrain', 'doctor', '--only', 'fence_integrity', '--json']);
   });
 });

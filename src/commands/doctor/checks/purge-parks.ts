@@ -29,7 +29,7 @@ export async function checkPurgeParkedPages(engine: BrainEngine): Promise<Check>
     name: NAME, status: 'warn', details: { parked: parked.length, truncated: parked.length > pages.length, pages },
     message: `${parked.length} soft-deleted page(s) are parked after ${PURGE_PARK_LIMIT} failed purges each, so the purge phase no longer resubmits them: ${listed}`
       + `${parked.length > pages.length ? ` (first ${pages.length} of ${parked.length} shown)` : ''}. Fix the cause the last error names, then retry each once.`,
-    fix: { argv: ['gbrain', 'pages', 'purge-deleted', '--retry-parked', '--yes'], preview_argv: ['gbrain', 'pages', 'purge-deleted', '--retry-parked', '--dry-run', '--json'],
+    fix: { argv: ['tenxbrain', 'pages', 'purge-deleted', '--retry-parked', '--yes'], preview_argv: ['tenxbrain', 'pages', 'purge-deleted', '--retry-parked', '--dry-run', '--json'],
       consent: ['destructive'], actor: 'agent', ask_user: true, requires_exclusive: false, verify: doctorVerify(NAME),
       why: 'Purges every expired soft-deleted page and tries each parked one once more; a page that fails again stays parked.',
       user_message: `Permanently purge the expired soft-deleted pages, retrying the ${parked.length} parked one(s) once? Purged pages cannot be restored.` },
@@ -69,9 +69,9 @@ export async function checkDerivedOriginParked(engine: BrainEngine): Promise<Che
   return {
     name: ORIGIN_NAME, status: 'warn', details: { parked: parks.length, truncated: parks.length > origins.length, origins },
     message: `${parks.length} soft-deleted page(s) are kept from the purge, because a page derived from each reads as private only through it and could not be labelled private: ${listed}`
-      + `${parks.length > origins.length ? ` (first ${origins.length} of ${parks.length} shown)` : ''}. Fix the cause each reason names, or give the blocking page its own visibility label; the next purge labels the rest and frees the origin, and the purge after removes it (a consented gbrain pages purge-deleted does both).`
+      + `${parks.length > origins.length ? ` (first ${origins.length} of ${parks.length} shown)` : ''}. Fix the cause each reason names, or give the blocking page its own visibility label; the next purge labels the rest and frees the origin, and the purge after removes it (a consented tenxbrain pages purge-deleted does both).`
       + `${finish.length ? ` An owner purge of ${finish.length} of them was held: once its blocking page is labelled, finish it as a new request with ${finish.join('; ')}, which writes the purge tombstones the automatic purge does not.` : ''}`,
-    ...(first ? { fix: agentFix(['gbrain', 'repair', 'visibility', '--source', first.source_id, '--slug', first.blocking_slug!],
+    ...(first ? { fix: agentFix(['tenxbrain', 'repair', 'visibility', '--source', first.source_id, '--slug', first.blocking_slug!],
       'Previews giving the blocking page its own visibility label; nothing is written.', ORIGIN_NAME) } : {}),
   };
 }

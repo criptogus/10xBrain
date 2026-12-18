@@ -46,7 +46,7 @@ export const FACTS_MEMBERS = {
   lockApprovedFacts: 'implemented',
   expireApprovedFacts: 'implemented',
   replaceVersionChangeReasons: 'implemented',
-  // Exact-21 (7.4): the repair members the gbrain repair applies close.
+  // Exact-21 (7.4): the repair members the tenxbrain repair applies close.
   supersedeDuplicateFacts: 'implemented',
   linkStruckDuplicateFacts: 'implemented',
   restoreExtractorFact: 'implemented',

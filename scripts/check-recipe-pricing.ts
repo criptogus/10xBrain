@@ -8,7 +8,7 @@
  * touchpoint lists, is stale and fails too. This is the class that hid the
  * DeepSeek S1: a recipe gained `deepseek-flash` while the table never did.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture root). There the recipes come from
+ * Seam: TENX_GUARD_ROOT (fixture root). There the recipes come from
  * `<root>/recipes.json` (an array of `{ id, unpriced_models?, touchpoints }`);
  * prices still come from the real tables.
  */
@@ -25,7 +25,7 @@ interface RecipeLike {
 
 const KIND: Record<string, BudgetKind> = { chat: 'chat', expansion: 'chat', embedding: 'embed', reranker: 'rerank', decide: 'decide' };
 
-const root = process.env.GBRAIN_GUARD_ROOT;
+const root = process.env.TENX_GUARD_ROOT;
 const recipes: RecipeLike[] = root
   ? JSON.parse(readFileSync(join(root, 'recipes.json'), 'utf8'))
   : listRecipes() as unknown as RecipeLike[];

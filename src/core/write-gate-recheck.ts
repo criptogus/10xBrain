@@ -10,7 +10,7 @@
  *  - The notes are read once, bounded and oldest first, and only those exact note ids are consumed, so a note another
  *    purge appends during the run stays for the next run.
  *  - Each held write is checked in its own short transaction that locks only that held row (`FOR UPDATE`) and no page
- *    key (`gbrain trust release` locks the held row before page keys, so taking page keys first here could deadlock with
+ *    key (`tenxbrain trust release` locks the held row before page keys, so taking page keys first here could deadlock with
  *    it). It is deleted only while it is still unbound, has no candidate list, still has the version a selected note
  *    recorded (a held write re-opened after the purge is a later write and stays), no page row at all, live or
  *    soft-deleted, is at a slug it reaches, and no page a note recorded as kept for still exists (a purge's scrub of the

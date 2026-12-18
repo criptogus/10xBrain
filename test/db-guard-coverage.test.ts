@@ -11,7 +11,7 @@
  * only: no database connection, no DATABASE_URL required.
  *
  * KNOWN BLIND SPOTS (documented, not silent): a test that only passes the
- * ambient URL into a SPAWNED subprocess (gbrain CLI) has no in-file connect
+ * ambient URL into a SPAWNED subprocess (tenxbrain CLI) has no in-file connect
  * idiom and is invisible here — the preload guard and the spawned CLI's own
  * config path are the layers that cover it. Destructive helpers living in
  * non-test files (other than setupDB) are likewise unscanned.
@@ -50,7 +50,7 @@ function walk(dir: string, out: string[] = []): string[] {
  * Reads an ambient database URL AND constructs a connection path. Detection is
  * at the ASSIGNMENT site (any binding name), not a connect-site identifier
  * allowlist — `const url = process.env.DATABASE_URL!; connect({ database_url:
- * url })` and GBRAIN_DATABASE_URL spellings must not evade the scan
+ * url })` and TENX_DATABASE_URL spellings must not evade the scan
  * (fail-closed: prefer flagging a guarded file over missing an unguarded one).
  */
 /**
@@ -82,9 +82,9 @@ function readsAmbientDatabaseUrl(src: string): boolean {
     // target here so the R1 isolation lint doesn't read this scanner's own
     // pattern as a mutation.)
     if (/delete\s+process\.env/.test(line)) continue;
-    if (/process\.env\.(GBRAIN_)?DATABASE_URL\b/.test(line)) return true;
-    // bracket notation: process.env['DATABASE_URL'] / ["GBRAIN_DATABASE_URL"]
-    if (/process\.env\[\s*['"`](GBRAIN_)?DATABASE_URL['"`]\s*\]/.test(line)) return true;
+    if (/process\.env\.(TENX_)?DATABASE_URL\b/.test(line)) return true;
+    // bracket notation: process.env['DATABASE_URL'] / ["TENX_DATABASE_URL"]
+    if (/process\.env\[\s*['"`](TENX_)?DATABASE_URL['"`]\s*\]/.test(line)) return true;
   }
   return false;
 }
@@ -161,8 +161,8 @@ describe('scan classifiers (the gate must be able to fire)', () => {
       `const dbUrl = process.env.DATABASE_URL;\npg = new PostgresEngine();\nawait pg.connect({ database_url: dbUrl } as never);`,
       // arbitrary binding name — the exact idiom the old allowlist missed
       `const url = process.env.DATABASE_URL!;\nengine = new PostgresEngine();\nawait engine.connect({ database_url: url });`,
-      // GBRAIN_DATABASE_URL is honored by the runtime and must not evade the scan
-      `const u = process.env.GBRAIN_DATABASE_URL;\nconst engine = new PostgresEngine();\nawait engine.connect({ database_url: u });`,
+      // TENX_DATABASE_URL is honored by the runtime and must not evade the scan
+      `const u = process.env.TENX_DATABASE_URL;\nconst engine = new PostgresEngine();\nawait engine.connect({ database_url: u });`,
       // db.connect() path (no engine construction in the test file itself)
       `const url = process.env.DATABASE_URL;\nawait db.connect({ database_url: url });`,
     ];
@@ -225,7 +225,7 @@ describe('scan classifiers (the gate must be able to fire)', () => {
     const scrub = 'delete ' + 'process.env.';
     expect(
       connectsToAmbientDatabaseUrl(
-        `${scrub}DATABASE_URL;\n${scrub}GBRAIN_DATABASE_URL;\nconst e = await createEngine(cfg);`,
+        `${scrub}DATABASE_URL;\n${scrub}TENX_DATABASE_URL;\nconst e = await createEngine(cfg);`,
       ),
     ).toBe(false);
   });
@@ -234,7 +234,7 @@ describe('scan classifiers (the gate must be able to fire)', () => {
     for (const src of [
       'await sql.unsafe(`DROP TRIGGER IF EXISTS t ON oauth_tokens`);',
       'await sql.unsafe(`DROP FUNCTION IF EXISTS f()`);',
-      "psqlish('DROP DATABASE gbrain');",
+      "psqlish('DROP DATABASE tenxbrain');",
     ]) {
       expect(runsDestructiveSql(src)).toBe(true);
     }

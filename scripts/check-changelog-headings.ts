@@ -8,7 +8,7 @@
  * a release newer than the working tree's VERSION: since PRs carry no version, a
  * branch that lands without containing master is behind master's newest releases,
  * and its merged tree carries them.
- * Base ref: $GBRAIN_CHANGELOG_BASE_REF, default origin/master; unavailable: fails
+ * Base ref: $TENX_CHANGELOG_BASE_REF, default origin/master; unavailable: fails
  * under CI=true, skips locally. Exit 0 ok or skipped, 1 refused.
  * Docs: docs/RELEASING.md#release-restamp
  */
@@ -30,7 +30,7 @@ export function main(opts: { cwd?: string; env?: Record<string, string | undefin
   const root = opts.cwd ?? process.cwd();
   const env = opts.env ?? process.env;
   const log = opts.log ?? ((line: string) => console.log(line));
-  const ref = env.GBRAIN_CHANGELOG_BASE_REF || 'origin/master';
+  const ref = env.TENX_CHANGELOG_BASE_REF || 'origin/master';
   const base = spawnSync('git', ['show', `${ref}:CHANGELOG.md`], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   if (base.status !== 0) {
     if (env.CI === 'true') {
@@ -39,7 +39,7 @@ export function main(opts: { cwd?: string; env?: Record<string, string | undefin
       return 1;
     }
     log(`skip: check-changelog-headings: ${ref} is not available`);
-    log(`GBRAIN_CHECK_SKIPPED: base ref ${ref} unavailable`);
+    log(`TENX_CHECK_SKIPPED: base ref ${ref} unavailable`);
     return 0;
   }
   const file = join(root, 'CHANGELOG.md');

@@ -28,12 +28,12 @@ describe('isInteractive decision table', () => {
     ['CI=1', { CI: '1' }, TTY, false],
     ['CI=false is not CI', { CI: 'false' }, TTY, true],
     ['CI=0 is not CI', { CI: '0' }, TTY, true],
-    ['GBRAIN_NON_INTERACTIVE=1', { GBRAIN_NON_INTERACTIVE: '1' }, TTY, false],
-    ['GBRAIN_INTERACTIVE=1 overrides an agent marker', { CLAUDECODE: '1', GBRAIN_INTERACTIVE: '1' }, TTY, true],
-    ['GBRAIN_INTERACTIVE=1 overrides CI', { CI: 'true', GBRAIN_INTERACTIVE: '1' }, TTY, true],
-    ['GBRAIN_INTERACTIVE=1 overrides GBRAIN_NON_INTERACTIVE', { GBRAIN_NON_INTERACTIVE: '1', GBRAIN_INTERACTIVE: '1' }, TTY, true],
-    ['GBRAIN_INTERACTIVE=1 cannot conjure a TTY', { GBRAIN_INTERACTIVE: '1' }, { stdinIsTTY: false, stdoutIsTTY: true }, false],
-    ['GBRAIN_INTERACTIVE=0 is not an override', { CLAUDECODE: '1', GBRAIN_INTERACTIVE: '0' }, TTY, false],
+    ['TENX_NON_INTERACTIVE=1', { TENX_NON_INTERACTIVE: '1' }, TTY, false],
+    ['TENX_INTERACTIVE=1 overrides an agent marker', { CLAUDECODE: '1', TENX_INTERACTIVE: '1' }, TTY, true],
+    ['TENX_INTERACTIVE=1 overrides CI', { CI: 'true', TENX_INTERACTIVE: '1' }, TTY, true],
+    ['TENX_INTERACTIVE=1 overrides TENX_NON_INTERACTIVE', { TENX_NON_INTERACTIVE: '1', TENX_INTERACTIVE: '1' }, TTY, true],
+    ['TENX_INTERACTIVE=1 cannot conjure a TTY', { TENX_INTERACTIVE: '1' }, { stdinIsTTY: false, stdoutIsTTY: true }, false],
+    ['TENX_INTERACTIVE=0 is not an override', { CLAUDECODE: '1', TENX_INTERACTIVE: '0' }, TTY, false],
     ...MARKERS.map((m): [string, NodeJS.ProcessEnv, typeof TTY, boolean] => [`agent marker ${m}`, { [m]: '1' }, TTY, false]),
   ];
   for (const [name, env, ttys, want] of rows) {

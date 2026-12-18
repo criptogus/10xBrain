@@ -2,7 +2,7 @@
  * guest_source doctor check (GBRA-504 slice 4).
  *
  * Protects: not_applicable without a guest source; ok for a guest source with its flags, ceiling and a live writer
- * whose grant is exactly the guest source, read by every owner credential; fail, naming gbrain guests init as the
+ * whose grant is exactly the guest source, read by every owner credential; fail, naming tenxbrain guests init as the
  * repair, when the two guest records disagree (a guest_sources row whose config lost guest: true, or a config that says
  * guest with no guest_sources row), when a writer names a removed client, or when a writer's grant reaches another
  * source; warn, with
@@ -13,7 +13,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
@@ -28,7 +28,7 @@ const PLAIN = 'source-a';
 const OWNER = 'alice-example';
 
 let engine: PGLiteEngine;
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 const client = async (name: string, source: string, reads?: string[]) => (await provider().registerClientManual(name, ['client_credentials'], 'read write', [], source, reads)).clientId;
 const federated = async (id: string) => (await engine.executeRaw<{ federated_read: string[] }>('SELECT federated_read FROM oauth_clients WHERE client_id = $1', [id]))[0]!.federated_read;
 
@@ -72,8 +72,8 @@ describe('guest_source doctor check', () => {
     const check = await guestSourceCheck(engine);
     expect(check.status).toBe('fail');
     expect(check.message).toContain('source ' + SRC + ' has a guest_sources row but its config does not say guest: true');
-    expect(check.message).toContain('repair: gbrain guests init --source ' + SRC + ' --yes');
-    expect(check.fix?.argv).toEqual(['gbrain', 'guests', 'init', '--source', SRC, '--yes']);
+    expect(check.message).toContain('repair: tenxbrain guests init --source ' + SRC + ' --yes');
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'guests', 'init', '--source', SRC, '--yes']);
   }, 60_000);
 
   test('a source whose config says guest but has no guest_sources row fails as a disagreement and names the repair', async () => {
@@ -82,8 +82,8 @@ describe('guest_source doctor check', () => {
     const check = await guestSourceCheck(engine);
     expect(check.status).toBe('fail');
     expect(check.message).toContain('source ' + PLAIN + ' says guest: true in its config but has no guest_sources row');
-    expect(check.message).toContain('repair: gbrain guests init --source ' + PLAIN + ' --yes');
-    expect(check.fix?.argv).toEqual(['gbrain', 'guests', 'init', '--source', PLAIN, '--yes']);
+    expect(check.message).toContain('repair: tenxbrain guests init --source ' + PLAIN + ' --yes');
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'guests', 'init', '--source', PLAIN, '--yes']);
   }, 60_000);
 
   test('a writer naming a removed client, or a writer granted another source, fails', async () => {
@@ -104,8 +104,8 @@ describe('guest_source doctor check', () => {
     const [rev] = await engine.executeRaw<{ grant_revision: number }>('SELECT grant_revision FROM oauth_clients WHERE client_id = $1', [ownerClient]);
     const check = await guestSourceCheck(engine);
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain auth rescope --client ' + ownerClient + ' --read-sources ' + PLAIN + ',' + SRC + ' --if-version ' + rev!.grant_revision);
-    expect(check.message).toContain('gbrain guests grant-owner-clients');
+    expect(check.message).toContain('tenxbrain auth rescope --client ' + ownerClient + ' --read-sources ' + PLAIN + ',' + SRC + ' --if-version ' + rev!.grant_revision);
+    expect(check.message).toContain('tenxbrain guests grant-owner-clients');
     expect(await federated(ownerClient)).toEqual([PLAIN]);
   }, 60_000);
 
@@ -115,7 +115,7 @@ describe('guest_source doctor check', () => {
     const check = await guestSourceCheck(engine);
     expect(check.status).toBe('warn');
     expect(check.message).toContain('min_trust');
-    expect(check.message).toContain('gbrain auth set-min-trust ' + ownerClient + ' external_untrusted');
+    expect(check.message).toContain('tenxbrain auth set-min-trust ' + ownerClient + ' external_untrusted');
   }, 60_000);
 });
 

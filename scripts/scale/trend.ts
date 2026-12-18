@@ -14,7 +14,7 @@
  *    "ceilings stable" when N >= 5 nightly runs each have every engine/size
  *    under every ceiling and budget, with a coefficient of variation <= 15%
  *    per metric. Enforcement then flips with the repo variable
- *    GBRAIN_SCALE_ENFORCE_CEILINGS=1, a reviewed human step.
+ *    TENX_SCALE_ENFORCE_CEILINGS=1, a reviewed human step.
  * 2. Which sizes run tonight (the one cadence rule)? 10k + 20k nightly until
  *    the import-rate gate has passed at 20k on both engines on five
  *    consecutive nights (a missing 20k report counts as not passed), then
@@ -81,7 +81,7 @@ export function assessCeilings(runs: TrendRun[]): { stable: boolean; lines: stri
     }
   }
   lines.push(stable
-    ? 'ceilings stable: a reviewer may set the repo variable GBRAIN_SCALE_ENFORCE_CEILINGS=1 (gh variable set GBRAIN_SCALE_ENFORCE_CEILINGS --body 1).'
+    ? 'ceilings stable: a reviewer may set the repo variable TENX_SCALE_ENFORCE_CEILINGS=1 (gh variable set TENX_SCALE_ENFORCE_CEILINGS --body 1).'
     : 'ceilings not stable yet: keep them report-only.');
   return { stable, lines };
 }
@@ -108,7 +108,7 @@ function reportsUnder(dir: string): TrendReport[] {
     if (!name.endsWith('.json')) continue;
     try {
       const parsed = JSON.parse(readFileSync(path, 'utf8')) as TrendReport & { harness?: string };
-      if (parsed.harness === 'gbrain-scale') found.push(parsed);
+      if (parsed.harness === 'tenxbrain-scale') found.push(parsed);
     } catch { /* not a scale report */ }
   }
   return found;
@@ -123,7 +123,7 @@ function gh(args: string[]): string {
 function fetchRuns(count: number): TrendRun[] {
   const listed = JSON.parse(gh(['run', 'list', '--workflow', 'scale-tier.yml', '--event', 'schedule', '--status', 'completed',
     '--limit', String(count), '--json', 'databaseId'])) as Array<{ databaseId: number }>;
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-scale-trend-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-scale-trend-'));
   return listed.map(({ databaseId }) => {
     const dir = join(root, String(databaseId));
     try { gh(['run', 'download', String(databaseId), '--pattern', 'scale-report-*', '--dir', dir]); } catch { /* a run with no reports counts as empty */ }

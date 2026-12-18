@@ -8,7 +8,7 @@
  * timers, and a bind that lands after `close()` is closed rather than left listening. Fails on master: the survivor
  * binds once at boot, gets nothing, and never retries, so the hook gets `IPC_UNAVAILABLE` until a serve restarts.
  *
- * Serial: spawns a child serve and binds real Unix sockets under a temp GBRAIN_HOME.
+ * Serial: spawns a child serve and binds real Unix sockets under a temp TENX_HOME.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -47,8 +47,8 @@ afterAll(async () => { if (engine) await engine.disconnect(); }, 60_000);
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-ipc-rebind-'));
-  mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+  mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 });
 afterEach(() => {
   if (child && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
@@ -56,7 +56,7 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const env = () => ({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined, GBRAIN_SERVE_SYNC_IPC: '0' });
+const env = () => ({ TENX_HOME: tmp, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined, TENX_SERVE_SYNC_IPC: '0' });
 const inBrain = <T>(fn: () => Promise<T>) => withEnv(env(), fn);
 
 /** A real serve process that binds the source + legacy sockets and then just stays alive. */
@@ -68,7 +68,7 @@ async function startOwnerProcess(source: string): Promise<ChildProcess> {
     setInterval(() => {}, 1_000);
   `;
   const proc = spawn(process.execPath, ['-e', script], {
-    env: { ...process.env, GBRAIN_HOME: tmp, GBRAIN_SERVE_SYNC_IPC: '0', GBRAIN_DATABASE_URL: '', DATABASE_URL: '' },
+    env: { ...process.env, TENX_HOME: tmp, TENX_SERVE_SYNC_IPC: '0', TENX_DATABASE_URL: '', DATABASE_URL: '' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let out = '';

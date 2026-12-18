@@ -13,7 +13,7 @@
  * buildGatewayConfig, configureGateway, chatWithFallback), the precedence is
  * wrong, or the hop notice fires zero or more than one time per process.
  * Seams: the generateText transport (no network); a real PGLite brain for the
- * DB plane; a throwaway GBRAIN_HOME for the file plane.
+ * DB plane; a throwaway TENX_HOME for the file plane.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -141,9 +141,9 @@ describe('chat_fallback_on_refusal through the real loader', () => {
   afterAll(async () => { await engine.disconnect(); });
 
   function home(fileOnRefusal?: boolean): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-on-refusal-'));
-    mkdirSync(join(dir, '.gbrain'), { recursive: true });
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-on-refusal-'));
+    mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'pglite', database_path: join(dir, 'brain.pglite'), chat_model: PRIMARY, chat_fallback_chain: [FALLBACK],
       ...(fileOnRefusal !== undefined ? { chat_fallback_on_refusal: fileOnRefusal } : {}),
     }));
@@ -155,10 +155,10 @@ describe('chat_fallback_on_refusal through the real loader', () => {
     { name: 'unset (default false)', fallsBack: false },
     { name: 'DB true', db: 'true', fallsBack: true },
     { name: 'config.json true', file: true, fallsBack: true },
-    { name: 'GBRAIN_CHAT_FALLBACK_ON_REFUSAL=true', env: 'true', fallsBack: true },
+    { name: 'TENX_CHAT_FALLBACK_ON_REFUSAL=true', env: 'true', fallsBack: true },
     { name: 'DB false', db: 'false', fallsBack: false },
     { name: 'config.json false', file: false, fallsBack: false },
-    { name: 'GBRAIN_CHAT_FALLBACK_ON_REFUSAL=false', env: 'false', fallsBack: false },
+    { name: 'TENX_CHAT_FALLBACK_ON_REFUSAL=false', env: 'false', fallsBack: false },
     { name: 'env true over config.json false', env: 'true', file: false, fallsBack: true },
     { name: 'env off over DB true', env: 'off', db: 'true', fallsBack: false },
     { name: 'config.json true over DB false', file: true, db: 'false', fallsBack: true },
@@ -170,8 +170,8 @@ describe('chat_fallback_on_refusal through the real loader', () => {
       else await engine.setConfig('chat_fallback_on_refusal', db);
       _resetDbPlaneMergeMemoForTests();
       await withEnv({
-        GBRAIN_HOME: home(file), GBRAIN_CHAT_FALLBACK_ON_REFUSAL: env, GBRAIN_CHAT_FALLBACK_CHAIN: undefined,
-        GBRAIN_CHAT_MODEL: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: 'fake-openai',
+        TENX_HOME: home(file), TENX_CHAT_FALLBACK_ON_REFUSAL: env, TENX_CHAT_FALLBACK_CHAIN: undefined,
+        TENX_CHAT_MODEL: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: 'fake-openai',
       }, async () => {
         const merged = await loadConfigWithEngine(engine, loadConfig());
         configureGateway(buildGatewayConfig(merged!));
@@ -193,8 +193,8 @@ describe('chat_fallback_on_refusal through the real loader', () => {
     await engine.unsetConfig('chat_fallback_on_refusal');
     _resetDbPlaneMergeMemoForTests();
     await withEnv({
-      GBRAIN_HOME: home(), GBRAIN_CHAT_FALLBACK_ON_REFUSAL: undefined, GBRAIN_CHAT_FALLBACK_CHAIN: undefined,
-      GBRAIN_CHAT_MODEL: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: 'fake-openai',
+      TENX_HOME: home(), TENX_CHAT_FALLBACK_ON_REFUSAL: undefined, TENX_CHAT_FALLBACK_CHAIN: undefined,
+      TENX_CHAT_MODEL: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: 'fake-openai',
     }, async () => {
       configureGateway(buildGatewayConfig((await loadConfigWithEngine(engine, loadConfig()))!));
       installTransport({ 'claude-sonnet-4-6': 'outage' });
@@ -216,7 +216,7 @@ describe('first-hop notice', () => {
     expect(queued[0]!.kind).toBe('safety');
     expect(queued[0]!.why).toContain(PRIMARY);
     expect(queued[0]!.why).toContain(FALLBACK);
-    expect(queued[0]!.fix?.argv).toEqual(['gbrain', 'doctor', '--only', 'chat_fallback_chain', '--json']);
+    expect(queued[0]!.fix?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'chat_fallback_chain', '--json']);
     await ask();
     expect(takeChatFallbackHopNotices()).toEqual([]);
     expect(attempts).toEqual(['claude-sonnet-4-6', 'gpt-5.6-luna', 'claude-sonnet-4-6', 'gpt-5.6-luna', 'claude-sonnet-4-6', 'gpt-5.6-luna']);
@@ -229,7 +229,7 @@ describe('first-hop notice', () => {
     const [notice] = takeChatFallbackHopNotices();
     expect(notice!.why).toContain('refused it');
     expect(notice!.why).toContain('chat_fallback_on_refusal is set to true');
-    expect(notice!.why).toContain('gbrain doctor --only chat_fallback_chain');
+    expect(notice!.why).toContain('tenxbrain doctor --only chat_fallback_chain');
   });
 
   test('no hop, no notice', async () => {

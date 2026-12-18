@@ -255,11 +255,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-bakeoff"
+name = "10xbrain-bakeoff"
 version = "0.1.0"
 dependencies = [
  "fjall",
- "gbrain-sim",
+ "10xbrain-sim",
  "heed",
  "libc",
  "rayon",
@@ -270,20 +270,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "gbrain-concurrency-bench"
+name = "10xbrain-concurrency-bench"
 version = "0.1.0"
 dependencies = [
- "gbrain-bakeoff",
- "gbrain-store",
+ "10xbrain-bakeoff",
+ "10xbrain-store",
  "serde_json",
 ]
 
 [[package]]
-name = "gbrain-sim"
+name = "10xbrain-sim"
 version = "0.0.0"
 
 [[package]]
-name = "gbrain-store"
+name = "10xbrain-store"
 version = "0.0.0"
 dependencies = [
  "fjall",

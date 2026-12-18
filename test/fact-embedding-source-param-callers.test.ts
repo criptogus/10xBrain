@@ -95,7 +95,7 @@ for (const backend of testBackends()) describe(`callers of the scoped embedding 
     }
     for (const [subject, claim] of [['*', claims[1]![0]], ['people/someone-else-example', claims[2]![0]]]) {
       await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-        VALUES ($1, 'world', $2, gbrain_fact_fingerprint($3))`, [OTHER, subject, claim]);
+        VALUES ($1, 'world', $2, tenxbrain_fact_fingerprint($3))`, [OTHER, subject, claim]);
     }
   }, 120_000);
 
@@ -162,7 +162,7 @@ for (const backend of testBackends()) describe(`callers of the scoped embedding 
     await engine.executeRaw(`INSERT INTO facts (source_id, fact, kind, source, visibility, entity_slug)
       SELECT $1, 'scoped claim number ' || n, 'fact', 'notes', 'world', 'ghost-scoped-' || n FROM generate_series(1, 150) n`, [local]);
     await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-      SELECT $1, 'world', 'people/sample-' || n, gbrain_fact_fingerprint('far source claim ' || n) FROM generate_series(1, 2500) n`, [far]);
+      SELECT $1, 'world', 'people/sample-' || n, tenxbrain_fact_fingerprint('far source claim ' || n) FROM generate_series(1, 2500) n`, [far]);
     await engine.executeRaw('ANALYZE facts');
     await engine.executeRaw('ANALYZE fact_withdrawals');
     const calls: Call[] = [];

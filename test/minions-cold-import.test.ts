@@ -8,7 +8,7 @@ const moduleUrl = (name: string) => new URL(`../src/core/minions/${name}`, impor
 
 for (const entry of ['types.ts', 'handlers/subagent.ts', 'worker.ts']) {
   test(`cold ${entry} import preserves unrecoverable error identity`, () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-minion-import-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-minion-import-'));
     try {
       // A fresh process is essential: a warm test module registry hides cycles.
       const script = `
@@ -25,7 +25,7 @@ for (const entry of ['types.ts', 'handlers/subagent.ts', 'worker.ts']) {
         }));
       `;
       const child = Bun.spawnSync([process.execPath, '--no-env-file', '-e', script], {
-        cwd: home, env: keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }),
+        cwd: home, env: keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }),
         stdout: 'pipe', stderr: 'pipe', timeout: 20_000,
       });
       expect(child.exitCode, child.stderr.toString()).toBe(0);

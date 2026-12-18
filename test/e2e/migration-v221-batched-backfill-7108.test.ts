@@ -101,9 +101,9 @@ async function writers(table: string, where = 'true'): Promise<number> {
 describeE2E('#7108: v221 backfills in resumable batches (Postgres)', () => {
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(DATABASE_URL!);
-    backoff = process.env.GBRAIN_MIGRATE_BACKOFF_MS;
-    process.env.GBRAIN_MIGRATE_BACKOFF_MS = '0';
-    scratchName = `gbrain_test_v221_${randomUUID().replaceAll('-', '')}`;
+    backoff = process.env.TENX_MIGRATE_BACKOFF_MS;
+    process.env.TENX_MIGRATE_BACKOFF_MS = '0';
+    scratchName = `tenxbrain_test_v221_${randomUUID().replaceAll('-', '')}`;
     admin = postgres(DATABASE_URL!, { max: 1, prepare: false });
     await admin.unsafe(`CREATE DATABASE ${scratchName}`);
     const url = new URL(DATABASE_URL!);
@@ -124,8 +124,8 @@ describeE2E('#7108: v221 backfills in resumable batches (Postgres)', () => {
       await admin.unsafe(`DROP DATABASE IF EXISTS ${scratchName} WITH (FORCE)`);
       await admin.end();
     }
-    if (backoff === undefined) delete process.env.GBRAIN_MIGRATE_BACKOFF_MS;
-    else process.env.GBRAIN_MIGRATE_BACKOFF_MS = backoff;
+    if (backoff === undefined) delete process.env.TENX_MIGRATE_BACKOFF_MS;
+    else process.env.TENX_MIGRATE_BACKOFF_MS = backoff;
   });
 
   test('a backfill that outlives the statement budget as one statement completes in batches', async () => {
@@ -219,9 +219,9 @@ describeE2E('#7108: v221 backfills in resumable batches (Postgres)', () => {
     expect(await version()).toBe(220);
     const record = await readMigrationTimeout(engine!, 220);
     expect(record).toMatchObject({ version: 221, name: 'chunk_embedding_pending_since', batched: true, idle_pids: [] });
-    const advice = migrationTimeoutAdvice(record!, { argv: ['gbrain', 'doctor', '--json'] });
+    const advice = migrationTimeoutAdvice(record!, { argv: ['tenxbrain', 'doctor', '--json'] });
     expect(advice.fix.ask_user).toBe(true);
-    expect(advice.fix.argv).toEqual(['gbrain', 'apply-migrations', '--yes', '--statement-timeout', '120']);
+    expect(advice.fix.argv).toEqual(['tenxbrain', 'apply-migrations', '--yes', '--statement-timeout', '120']);
     const failure = schemaPendingError({ reason: 'still_behind', current: 220, latest: LATEST_VERSION, pending: [221], timeout: record! },
       { consent: [], actor: 'agent', why: 'unused', requires_exclusive: false });
     expect(failure.code).toBe('migrations_pending');

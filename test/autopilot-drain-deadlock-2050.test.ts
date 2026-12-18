@@ -77,7 +77,7 @@ async function seedReflections(): Promise<void> {
 
 describe('#2050 — patterns parent must not deadlock on its own child (postgres path)', () => {
   test('child is drained inline on a private queue instead of waiting out the parent', async () => {
-    const brainDir = mkdtempSync(join(tmpdir(), 'gbrain-2050-patterns-'));
+    const brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-2050-patterns-'));
     try {
       await seedReflections();
       // Small wait window: on master the child is never claimed (no worker in

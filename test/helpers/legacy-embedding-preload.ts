@@ -34,7 +34,7 @@ function applyLegacy() {
   configureGateway(legacyGatewayConfig());
 }
 
-if (process.env.GBRAIN_DEBUG_PRELOAD === '1') {
+if (process.env.TENX_DEBUG_PRELOAD === '1') {
   console.error('[legacy-embedding-preload] applying OpenAI/1536');
 }
 

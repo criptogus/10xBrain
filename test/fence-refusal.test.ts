@@ -24,7 +24,7 @@ import { publicFailureDetail } from '../src/core/persistence/publication-failure
 import { OperationError } from '../src/core/ops/contract.ts';
 import type { ParsedPage } from '../src/core/import-file.ts';
 
-const F = '<!--- gbrain:facts:begin -->', FE = '<!--- gbrain:facts:end -->', T = '<!--- gbrain:takes:begin -->', TE = '<!--- gbrain:takes:end -->';
+const F = '<!--- tenxbrain:facts:begin -->', FE = '<!--- tenxbrain:facts:end -->', T = '<!--- tenxbrain:takes:begin -->', TE = '<!--- tenxbrain:takes:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const TH = '| # | claim | kind | who | weight | since | source |\n|---|---|---|---|---|---|---|';
 // Unique strings that must never leave the page: a claim, a holder and a kind.
@@ -38,7 +38,7 @@ const file = (body: string) => `---\ntitle: Example page\n---\n${body}\n`;
 
 const cases: Array<[name: string, body: string, timeline: string, expected: Record<string, unknown>]> = [
   ['missing end marker', `Intro\n\n${F}\n${FH}\n${fact(1)}\n`, '', { reason: 'unparseable', fence: 'facts', section: 'body', line: 3 }],
-  ['two-dash takes markers', `<!-- gbrain:takes:begin -->\n${TH}\n${take(1)}\n<!-- gbrain:takes:end -->`, '', { reason: 'marker_near_miss', fence: 'takes', line: 1 }],
+  ['two-dash takes markers', `<!-- tenxbrain:takes:begin -->\n${TH}\n${take(1)}\n<!-- tenxbrain:takes:end -->`, '', { reason: 'marker_near_miss', fence: 'takes', line: 1 }],
   ['repeated marker', `${facts(fact(1))}\n\n${facts(fact(2))}`, '', { reason: 'repeated_marker', fence: 'facts', section: 'body' }],
   ['unknown facts kind', facts(fact(1, KIND)), '', { reason: 'enum_unmapped', fence: 'facts', rows: [1], columns: ['kind'], line: 4 }],
   ['unknown takes kind', takes(take(2, 'brain', KIND)), '', { reason: 'takes_kind_unsupported', fence: 'takes', rows: [2], columns: ['kind'] }],
@@ -70,7 +70,7 @@ describe('the shared fence check', () => {
       // E3: wire error stays invalid_params; the canonical code and reason are typed.
       expect({ code: error.code, canonical: error.canonicalCode, reason: error.reason }).toEqual({ code: 'invalid_params', canonical: 'invalid_fence', reason: expected.reason as string });
       expect(error.message).toBe(fenceMessage(defect!));
-      expect(error.fix?.argv).toEqual(['gbrain', 'get', '--source', 'default', '--', 'notes/example']);
+      expect(error.fix?.argv).toEqual(['tenxbrain', 'get', '--source', 'default', '--', 'notes/example']);
       for (const secret of [CLAIM, HOLDER, KIND, 'Sentinel']) expect(error.message).not.toContain(secret);
 
       // #6188: with fences.normalize=false the coordinated screen refuses exactly what the projection refuses, at the same location.
@@ -108,7 +108,7 @@ describe('the shared fence check', () => {
 
 /**
  * Every reason the screen and the projection can put in a refusal, hold or
- * receipt. #6188 PR4: their holds and source steps route to `gbrain repair
+ * receipt. #6188 PR4: their holds and source steps route to `tenxbrain repair
  * fences` (D6), never to frontmatter repair.
  */
 const PR1_REASONS: readonly FenceReason[] = ['repeated_marker', 'missing_begin', 'marker_near_miss', 'unparseable', 'no_header', 'row_before_header',
@@ -128,7 +128,7 @@ describe('every PR1 reason routes to the fence repair, never to frontmatter repa
     }
   });
 
-  test('hold fixes and source steps for every PR1 reason name gbrain repair fences; messages, suggestions and fixes never name frontmatter repair', () => {
+  test('hold fixes and source steps for every PR1 reason name tenxbrain repair fences; messages, suggestions and fixes never name frontmatter repair', () => {
     for (const reason of PR1_REASONS) {
       const location: FenceMessageLocation = { reason, fence: 'takes', section: 'body', rows: [2], columns: ['who'], line: 5 };
       const error = fenceOperationError(location, 'notes/example', 'default');
@@ -137,8 +137,8 @@ describe('every PR1 reason routes to the fence repair, never to frontmatter repa
       const fix = gitHoldFix({ source_id: 'default', path: 'notes/example.md', code: 'invalid_fence', slug: 'notes/example', page_id: 1,
         meta: { reason, recovery_version: RECOVERY_VERSION, fence: location } });
       const steps = holdRepairSteps('default', { fences: 1, others: 0 });
-      expect(fix.argv).toEqual(['gbrain', 'repair', 'fences', '--source', 'default', '--only', 'notes/example.md']);
-      expect(steps.argv).toEqual(['gbrain', 'repair', 'content', '--source', 'default']); // #6377: the source-level step is the content lane
+      expect(fix.argv).toEqual(['tenxbrain', 'repair', 'fences', '--source', 'default', '--only', 'notes/example.md']);
+      expect(steps.argv).toEqual(['tenxbrain', 'repair', 'content', '--source', 'default']); // #6377: the source-level step is the content lane
       const texts = [error.message, error.suggestion, JSON.stringify(error.fix), receipt?.suggestion, hold.message, JSON.stringify(fix),
         writeFailureDiagnostic('invalid_params', error.message).suggestion, steps.text];
       for (const text of texts) expect(text ?? '').not.toContain('repair frontmatter');

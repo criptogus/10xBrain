@@ -2,12 +2,12 @@
  * The one PostgreSQL the keyword-search goldens and generated tables are measured against: PGLite
  * 0.5.16, which is PostgreSQL 18.6 on a C.UTF-8 database. The repository's own PGLite (0.4.3) is a
  * different PostgreSQL, so this installs the exact version into a scratch directory and never reads
- * node_modules. Used by rust/crates/gbrain-store/tests/fixtures/regen-search-goldens.ts and
+ * node_modules. Used by rust/crates/tenxbrain-store/tests/fixtures/regen-search-goldens.ts and
  * rust/scripts/gen-parser-charclass.ts.
  *
  * The install is pinned to the byte: it downloads npm's 0.5.16 tarball, checks it against the
  * integrity hash npm publishes for it (the package has no dependencies, so the tarball is everything
- * installed) and unpacks it. Without $GBRAIN_PGLITE_GOLDEN_DIR each run gets its own new directory,
+ * installed) and unpacks it. Without $TENX_PGLITE_GOLDEN_DIR each run gets its own new directory,
  * so two runs on one machine never share or reuse a scratch copy.
  */
 import { execFileSync } from 'node:child_process';
@@ -27,12 +27,12 @@ export function integrityOf(bytes: Uint8Array): string {
 }
 
 /**
- * Installs PGLite 0.5.16 and returns its entry file. The directory is $GBRAIN_PGLITE_GOLDEN_DIR when
+ * Installs PGLite 0.5.16 and returns its entry file. The directory is $TENX_PGLITE_GOLDEN_DIR when
  * set (reused only when it holds this exact verified copy), else a new temp directory for this run that is removed when the process exits.
  */
 export async function installPglite(): Promise<string> {
-  const shared = process.env.GBRAIN_PGLITE_GOLDEN_DIR;
-  const scratch = shared || mkdtempSync(join(tmpdir(), `gbrain-pglite-golden-${PGLITE_VERSION}-`));
+  const shared = process.env.TENX_PGLITE_GOLDEN_DIR;
+  const scratch = shared || mkdtempSync(join(tmpdir(), `tenxbrain-pglite-golden-${PGLITE_VERSION}-`));
   // A per-run directory is this run's alone, so it goes when the process exits.
   if (!shared) process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
   const pkgDir = join(scratch, 'node_modules/@electric-sql/pglite');

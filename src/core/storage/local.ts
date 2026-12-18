@@ -23,7 +23,7 @@ export interface LocalStorageOptions {
 
 const SHARED_WORLD_WRITABLE_ROOTS = new Set(['/tmp', '/private/tmp', '/var/tmp', '/private/var/tmp']);
 const BOUNDED_READ_CHUNK_BYTES = 64 * 1024;
-const PARTIAL_FILE_RE = /^\.gbrain-stage\.[0-9a-f]{24}\.partial$/;
+const PARTIAL_FILE_RE = /^\.tenxbrain-stage\.[0-9a-f]{24}\.partial$/;
 
 function isWorldWritable(mode: number): boolean {
   return process.platform !== 'win32' && (mode & 0o002) !== 0;
@@ -245,7 +245,7 @@ export class LocalStorage implements StorageBackend {
   private partialPath(full: string): string {
     // Fixed 38-byte staging name stays under NAME_MAX=255 regardless of destination basename length.
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- full is containedKey() under canonicalBase; random hex sibling stays in the same directory
-    return join(dirname(full), `.gbrain-stage.${randomBytes(12).toString('hex')}.partial`);
+    return join(dirname(full), `.tenxbrain-stage.${randomBytes(12).toString('hex')}.partial`);
   }
 
   private assertNoSymlinkSegments(fullPath: string, originalPath: string): void {

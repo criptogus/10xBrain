@@ -1,6 +1,6 @@
 /**
- * runPostFusionStages must honor operator recency config (GBRAIN_RECENCY_DECAY
- * env / gbrain.yml `recency:`), not just the baked-in DEFAULT_RECENCY_DECAY.
+ * runPostFusionStages must honor operator recency config (TENX_RECENCY_DECAY
+ * env / tenxbrain.yml `recency:`), not just the baked-in DEFAULT_RECENCY_DECAY.
  *
  * Regression guard: the hybrid recency stage previously imported
  * DEFAULT_RECENCY_DECAY directly, so overrides reached only the
@@ -61,12 +61,12 @@ function makeResult(slug: string): SearchResult {
 const RECENCY_ONLY = { applyBacklinks: false, salience: 'off', recency: 'on' } as const;
 
 describe('runPostFusionStages recency config wiring', () => {
-  test('GBRAIN_RECENCY_DECAY evergreen override suppresses the boost on the hybrid path', async () => {
+  test('TENX_RECENCY_DECAY evergreen override suppresses the boost on the hybrid path', async () => {
     // `custom/` is absent from DEFAULT_RECENCY_DECAY. Without honoring the env,
     // the slug falls to DEFAULT_FALLBACK (90d/0.5) and gets boosted. Declaring
     // it evergreen (0/0) must short-circuit the boost — proof the env reached
     // the hybrid stage.
-    await withEnv({ GBRAIN_RECENCY_DECAY: 'custom/:0:0' }, async () => {
+    await withEnv({ TENX_RECENCY_DECAY: 'custom/:0:0' }, async () => {
       const results = [makeResult('custom/foo')];
       await runPostFusionStages(makeEngine(30), results, RECENCY_ONLY);
 
@@ -75,11 +75,11 @@ describe('runPostFusionStages recency config wiring', () => {
     });
   });
 
-  test('GBRAIN_RECENCY_DECAY custom coefficient/halflife flows into the applied factor', async () => {
+  test('TENX_RECENCY_DECAY custom coefficient/halflife flows into the applied factor', async () => {
     // Pin an aggressive config for a prefix the defaults don't carry. The
     // applied factor must match the custom config, not DEFAULT_FALLBACK.
     const halflife = 14, coefficient = 2.0, daysOld = 14;
-    await withEnv({ GBRAIN_RECENCY_DECAY: `custom/:${halflife}:${coefficient}` }, async () => {
+    await withEnv({ TENX_RECENCY_DECAY: `custom/:${halflife}:${coefficient}` }, async () => {
       const results = [makeResult('custom/foo')];
       await runPostFusionStages(makeEngine(daysOld), results, RECENCY_ONLY);
 

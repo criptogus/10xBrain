@@ -32,7 +32,7 @@ describe('alert verdict per page-class check', () => {
 
   for (const [name, level] of PAGE_CHECK_LEVELS) {
     test(`${name} fail pages (act) with its own fix`, () => {
-      const fix = { argv: ['gbrain', 'doctor', '--only', name, '--json'], consent: [], actor: 'agent' as const, why: 'example', requires_exclusive: false };
+      const fix = { argv: ['tenxbrain', 'doctor', '--only', name, '--json'], consent: [], actor: 'agent' as const, why: 'example', requires_exclusive: false };
       const checks = healthy().map((c) => c.name === name ? { ...c, status: 'fail' as const, message: `${name} broke`, fix } : c);
       const alert = computeDoctorReport(checks, { alertRan: ALL }).alert!;
       expect(alert.level).toBe('act');
@@ -56,9 +56,9 @@ describe('alert verdict per page-class check', () => {
     const { tmpdir } = await import('node:os');
     const home = mkdtempSync(join(tmpdir(), 'alert-advisory-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
-        mkdirSync(join(home, '.gbrain', 'migrations'), { recursive: true });
-        writeFileSync(join(home, '.gbrain', 'migrations', 'pending-host-work.jsonl'), JSON.stringify({ type: 'autopilot-install-needs-repo', status: 'pending', detected_at: '2026-10-31T00:00:00.000Z', repo: '/tmp/brain-example', install_argv: ['gbrain', 'autopilot', '--install', '--yes', '--repo', '/tmp/brain-example'], recommendation: 'opt-in' }) + '\n');
+      await withEnv({ TENX_HOME: home }, async () => {
+        mkdirSync(join(home, '.tenxbrain', 'migrations'), { recursive: true });
+        writeFileSync(join(home, '.tenxbrain', 'migrations', 'pending-host-work.jsonl'), JSON.stringify({ type: 'autopilot-install-needs-repo', status: 'pending', detected_at: '2026-10-31T00:00:00.000Z', repo: '/tmp/brain-example', install_argv: ['tenxbrain', 'autopilot', '--install', '--yes', '--repo', '/tmp/brain-example'], recommendation: 'opt-in' }) + '\n');
         const suggestion = autopilotInstallPendingCheck();
         expect(suggestion?.name).toBe('minions_migration');
         expect(suggestion?.status).toBe('warn');
@@ -102,7 +102,7 @@ describe('alert verdict per page-class check', () => {
     const u = alert.unknown[0]!;
     expect(u).toMatchObject({ code: 'doctor_alert_unknown', check: 'jsonb_integrity', reason: 'budget', budget_ms: 30_000 });
     expect(u.fix.argv).toEqual((timedOut.fix as { argv: string[] }).argv);
-    expect(u.fix.argv?.slice(0, 5)).toEqual(['gbrain', 'doctor', '--only', 'jsonb_integrity', '--budget-ms']);
+    expect(u.fix.argv?.slice(0, 5)).toEqual(['tenxbrain', 'doctor', '--only', 'jsonb_integrity', '--budget-ms']);
     expect(u.message).toContain('--budget-ms');
     expect(u.message).toContain('--tier standard');
   });
@@ -162,7 +162,7 @@ describe('remote alert items', () => {
     const render = { transport: 'http' as const, isCallable: () => false, preapproved: () => false };
     const checks = healthy().map((c) => c.name === 'persistence_write_stall'
       ? { ...c, status: 'warn' as const, message: 'Request r1 on source source-a, root /home/alice-example/brain/notes, is stuck',
-        fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', 'source-a', '--json'], consent: [], actor: 'agent' as const, why: 'read-only', requires_exclusive: false } }
+        fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'source-a', '--json'], consent: [], actor: 'agent' as const, why: 'read-only', requires_exclusive: false } }
       : c.name === 'rls' ? { ...c, status: 'fail' as const, message: 'exposed at /var/lib/example/brain' } : c);
     const alert = computeDoctorReport(checks, { alertRan: ALL, render }).alert!;
     expect(alert.level).toBe('act');
@@ -253,7 +253,7 @@ describe('alert tier on a real repo-less PGLite brain', () => {
       const report = await run();
       expect(report.alert!.level).toBe('act');
       expect(report.alert!.items.map((i) => i.check)).toEqual(['jsonb_integrity']);
-      expect(report.alert!.items[0]!.message).toContain('gbrain repair-jsonb');
+      expect(report.alert!.items[0]!.message).toContain('tenxbrain repair-jsonb');
     } finally {
       await engine.executeRaw(`UPDATE pages SET frontmatter = (frontmatter #>> '{}')::jsonb WHERE slug = 'notes/alpha-example'`);
     }

@@ -1,5 +1,5 @@
 /**
- * GBRA-218 (A2) folder rules across gbrain export and import, on repo-less
+ * GBRA-218 (A2) folder rules across tenxbrain export and import, on repo-less
  * PGLite brains: an export carries the applied rulebook (never a held
  * widening), import installs it before publishing any page and keeps that
  * barrier across a failure and a rerun, several sources travel as
@@ -38,7 +38,7 @@ const silenced = async <T>(fn: () => Promise<T>): Promise<T> => {
 describe('folder rules across export and import (pglite, repo-less)', () => {
   let from: BrainEngine; let to: BrainEngine;
   const dirs: string[] = [];
-  const fresh = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-access-x-'))); dirs.push(d); return d; };
+  const fresh = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-access-x-'))); dirs.push(d); return d; };
 
   beforeAll(async () => {
     from = new PGLiteEngine(); await from.connect({ engine: 'pglite' } as never); await from.initSchema();
@@ -62,7 +62,7 @@ describe('folder rules across export and import (pglite, repo-less)', () => {
   test('a one-source export carries the applied rulebook, not the held widening', async () => {
     const dir = fresh();
     await silenced(() => runExport(from, ['--dir', dir, '--source', 'src-a']));
-    for (const f of ['.gbrain/access.yml', '.gbrain/access.approved']) {
+    for (const f of ['.tenxbrain/access.yml', '.tenxbrain/access.approved']) {
       const parsed = parsePolicyYaml(readFileSync(join(dir, f), 'utf8'));
       expect(parsed.ok && parsed.rules).toEqual([ALICE]);
     }
@@ -93,8 +93,8 @@ describe('folder rules across export and import (pglite, repo-less)', () => {
   test('several sources travel as source-qualified files, including one with no page, and import maps them explicitly', async () => {
     const dir = fresh();
     await silenced(() => runExport(from, ['--dir', dir]));
-    expect(existsSync(join(dir, '.gbrain/access.yml'))).toBe(false);
-    const qualified = (s: string) => { const p = parsePolicyYaml(readFileSync(join(dir, '.gbrain/access', s + '.yml'), 'utf8')); return p.ok ? p.rules : p.problems; };
+    expect(existsSync(join(dir, '.tenxbrain/access.yml'))).toBe(false);
+    const qualified = (s: string) => { const p = parsePolicyYaml(readFileSync(join(dir, '.tenxbrain/access', s + '.yml'), 'utf8')); return p.ok ? p.rules : p.problems; };
     expect(qualified('src-a')).toEqual([ALICE]);
     expect(qualified('src-b')).toEqual([rule('partners', 'partners/', ['member:bob-example'])]);
     expect(qualified('src-c')).toEqual([rule('partners', 'partners/', ['member:carol-example'])]);
@@ -123,6 +123,6 @@ describe('folder rules across export and import (pglite, repo-less)', () => {
     await expect(exportPolicyFiles(from, 'src-c')).rejects.toMatchObject({ code: 'access_policy_invalid' });
     await expect(exportPolicyFiles(from, null)).rejects.toMatchObject({ code: 'access_policy_invalid' });
     await clearPolicyInvalid(from, 'src-c');
-    expect((await exportPolicyFiles(from, null)).map(f => f.path)).toEqual(['.gbrain/access/src-a.yml', '.gbrain/access/src-b.yml', '.gbrain/access/src-c.yml']);
+    expect((await exportPolicyFiles(from, null)).map(f => f.path)).toEqual(['.tenxbrain/access/src-a.yml', '.tenxbrain/access/src-b.yml', '.tenxbrain/access/src-c.yml']);
   }, 60_000);
 });

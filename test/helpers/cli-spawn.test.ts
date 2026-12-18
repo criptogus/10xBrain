@@ -49,12 +49,12 @@ describe('runCli', () => {
     expect(r.stdout).not.toContain('late');
   });
 
-  test('hermetic env: DATABASE_URL / GBRAIN_DATABASE_URL stripped, startup hooks skipped', async () => {
+  test('hermetic env: DATABASE_URL / TENX_DATABASE_URL stripped, startup hooks skipped', async () => {
     await withEnv(
-      { DATABASE_URL: 'postgres://leak', GBRAIN_DATABASE_URL: 'postgres://leak2' },
+      { DATABASE_URL: 'postgres://leak', TENX_DATABASE_URL: 'postgres://leak2' },
       async () => {
         const r = await runCli([
-          `console.log([process.env.DATABASE_URL, process.env.GBRAIN_DATABASE_URL, process.env.GBRAIN_SKIP_STARTUP_HOOKS].map(v => v ?? 'unset').join('|'));`,
+          `console.log([process.env.DATABASE_URL, process.env.TENX_DATABASE_URL, process.env.TENX_SKIP_STARTUP_HOOKS].map(v => v ?? 'unset').join('|'));`,
         ]);
         expect(r.exitCode).toBe(0);
         expect(r.stdout.trim()).toBe('unset|unset|1');
@@ -62,11 +62,11 @@ describe('runCli', () => {
     );
   });
 
-  test('opts.home sets HOME and GBRAIN_HOME; opts.env undefined deletes a key', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-cli-spawn-home-'));
+  test('opts.home sets HOME and TENX_HOME; opts.env undefined deletes a key', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-spawn-home-'));
     try {
       const r = await runCli(
-        [`console.log([process.env.HOME, process.env.GBRAIN_HOME].join('|'));`],
+        [`console.log([process.env.HOME, process.env.TENX_HOME].join('|'));`],
         { home },
       );
       expect(r.stdout.trim()).toBe(`${home}|${home}`);
@@ -74,10 +74,10 @@ describe('runCli', () => {
       rmSync(home, { recursive: true, force: true });
     }
 
-    await withEnv({ GBRAIN_CLI_SPAWN_TEST_VAR: 'ambient' }, async () => {
+    await withEnv({ TENX_CLI_SPAWN_TEST_VAR: 'ambient' }, async () => {
       const r = await runCli(
-        [`console.log(process.env.GBRAIN_CLI_SPAWN_TEST_VAR ?? 'unset');`],
-        { env: { GBRAIN_CLI_SPAWN_TEST_VAR: undefined } },
+        [`console.log(process.env.TENX_CLI_SPAWN_TEST_VAR ?? 'unset');`],
+        { env: { TENX_CLI_SPAWN_TEST_VAR: undefined } },
       );
       expect(r.stdout.trim()).toBe('unset');
     });
@@ -130,7 +130,7 @@ describe('runCliBatch', () => {
     // subprocess instead, this becomes a resolved nonzero-exit batch and the
     // assertion needs revisiting). Reap-of-siblings is exercised implicitly:
     // both argvs share the broken target, and the catch path awaits them.
-    _setSpawnTarget(['/nonexistent-gbrain-cli-spawn-fixture']);
+    _setSpawnTarget(['/nonexistent-tenxbrain-cli-spawn-fixture']);
     await expect(runCliBatch([[], []], { width: 2 })).rejects.toThrow();
   });
 });
@@ -157,7 +157,7 @@ describe('runCliMemo', () => {
     const a = await runCliMemo(argv);
     const b = await runCliMemo([`console.log('memo-fixture');/*v2*/`]);
     expect(b).not.toBe(a);
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-cli-memo-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-memo-home-'));
     try {
       const c = await runCliMemo(argv, { home });
       expect(c).not.toBe(a);

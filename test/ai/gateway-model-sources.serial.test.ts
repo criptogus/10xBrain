@@ -36,9 +36,9 @@ const origWrite = process.stderr.write.bind(process.stderr);
 
 function env(extra: Record<string, string | undefined> = {}) {
   return {
-    GBRAIN_HOME: tmpHome, ANTHROPIC_API_KEY: 'sk-ant-test', OPENAI_API_KEY: undefined,
-    GBRAIN_MODEL: undefined, GBRAIN_CHAT_MODEL: undefined, GBRAIN_EXPANSION_MODEL: undefined,
-    GBRAIN_MODEL_DISCOVERY: 'off', ...extra,
+    TENX_HOME: tmpHome, ANTHROPIC_API_KEY: 'sk-ant-test', OPENAI_API_KEY: undefined,
+    TENX_MODEL: undefined, TENX_CHAT_MODEL: undefined, TENX_EXPANSION_MODEL: undefined,
+    TENX_MODEL_DISCOVERY: 'off', ...extra,
   };
 }
 
@@ -50,7 +50,7 @@ async function reconfigure(extra: Record<string, string | undefined> = {}) {
 }
 
 beforeEach(() => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-gw-sources-'));
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-gw-sources-'));
   stub = new StubEngine();
   resetGateway();
   _resetDeprecationWarningsForTest();
@@ -63,7 +63,7 @@ afterEach(() => {
   rmSync(tmpHome, { recursive: true, force: true });
 });
 
-/** Run `gbrain config` against the stub; returns stdout and stderr lines. */
+/** Run `tenxbrain config` against the stub; returns stdout and stderr lines. */
 async function config(args: string[], extra: Record<string, string | undefined> = {}): Promise<{ out: string[]; err: string[] }> {
   const out: string[] = [];
   const err: string[] = [];
@@ -79,8 +79,8 @@ async function config(args: string[], extra: Record<string, string | undefined> 
 }
 
 function pinFile(key: string, value: string): string {
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-  const path = join(tmpHome, '.gbrain', 'config.json');
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+  const path = join(tmpHome, '.tenxbrain', 'config.json');
   writeFileSync(path, JSON.stringify({ engine: 'pglite', [key]: value }));
   return path;
 }
@@ -90,7 +90,7 @@ for (const [key, touchpoint, model] of [
   ['expansion_model', 'expansion', 'anthropic:claude-sonnet-4-6'],
 ] as const) {
   const selected = () => touchpoint === 'chat' ? getChatModel() : getExpansionModel();
-  const pinEnv = touchpoint === 'chat' ? 'GBRAIN_CHAT_MODEL' : 'GBRAIN_EXPANSION_MODEL';
+  const pinEnv = touchpoint === 'chat' ? 'TENX_CHAT_MODEL' : 'TENX_EXPANSION_MODEL';
   const OTHER = 'anthropic:claude-haiku-4-5-20251001';
 
   describe(`#6795: DB-plane ${key}`, () => {
@@ -109,7 +109,7 @@ for (const [key, touchpoint, model] of [
       expect(getGatewayModelSource(touchpoint, selected())).toEqual({ source: 'tier_default', origin: 'built-in default' });
     });
 
-    test('a file pin, its env var, GBRAIN_MODEL and models.* keys all outrank it', async () => {
+    test('a file pin, its env var, TENX_MODEL and models.* keys all outrank it', async () => {
       stub.set(key, model);
       pinFile(key, OTHER);
       await reconfigure();
@@ -117,8 +117,8 @@ for (const [key, touchpoint, model] of [
       expect(getGatewayModelSource(touchpoint, selected())).toEqual({ source: 'file_config', origin: `${key} (config.json)` });
       await reconfigure({ [pinEnv]: 'anthropic:claude-sonnet-4-6' });
       expect(getGatewayModelSource(touchpoint, selected())).toEqual({ source: 'env', origin: pinEnv });
-      rmSync(join(tmpHome, '.gbrain', 'config.json'));
-      await reconfigure({ GBRAIN_MODEL: OTHER });
+      rmSync(join(tmpHome, '.tenxbrain', 'config.json'));
+      await reconfigure({ TENX_MODEL: OTHER });
       expect(selected()).toBe(OTHER);
       stub.set(`models.${touchpoint}`, 'anthropic:claude-sonnet-4-6');
       await reconfigure();
@@ -145,13 +145,13 @@ for (const [key, touchpoint, model] of [
       expect(await stub.getConfig(key)).toBe(model);
       expect(readFileSync(path, 'utf8')).toBe(before);
       expect(text.err.join('\n')).toContain(`[config] WARN: ${key} was stored in the database, but the ${key} pin in ${path} outranks it`);
-      expect(text.err.join('\n')).toContain(`gbrain config unset ${key} --file`);
+      expect(text.err.join('\n')).toContain(`tenxbrain config unset ${key} --file`);
       expect(text.err.join('\n')).not.toContain(OTHER);
       const { out } = await config(['set', key, model, '--json']);
       const doc = JSON.parse(out.join(''));
       expect(doc).toMatchObject({ key, written: true, effective: false, shadowed_by: { kind: 'file', name: path } });
       expect(doc.notices[0]).toMatchObject({ code: 'config_write_shadowed', kind: 'degraded',
-        fix: { argv: ['gbrain', 'config', 'unset', key, '--file'], next: 'ask_user', verify: { argv: ['gbrain', 'config', 'get', key] } } });
+        fix: { argv: ['tenxbrain', 'config', 'unset', key, '--file'], next: 'ask_user', verify: { argv: ['tenxbrain', 'config', 'get', key] } } });
       expect(JSON.stringify(doc)).not.toContain(OTHER);
       const unset = await config(['unset', key, '--file']);
       expect(unset.out).toEqual([`Unset ${key} (file plane: ${path})`]);
@@ -167,8 +167,8 @@ for (const [key, touchpoint, model] of [
       expect(doc).toMatchObject({ effective: false, shadowed_by: { kind: 'env', name: pinEnv } });
       expect(doc.notices[0].fix).toMatchObject({ argv: ['unset', pinEnv], actor: 'user', next: 'tell_user_to_run' });
       expect(JSON.stringify(doc)).not.toContain(OTHER);
-      const generic = JSON.parse((await config(['set', key, model, '--json'], { GBRAIN_MODEL: OTHER })).out.join(''));
-      expect(generic.shadowed_by).toEqual({ kind: 'env', name: 'GBRAIN_MODEL' });
+      const generic = JSON.parse((await config(['set', key, model, '--json'], { TENX_MODEL: OTHER })).out.join(''));
+      expect(generic.shadowed_by).toEqual({ kind: 'env', name: 'TENX_MODEL' });
     });
 
     test('a shadowing models.* key is named; the fix unsets that key after asking', async () => {
@@ -177,7 +177,7 @@ for (const [key, touchpoint, model] of [
         stub.set(name, OTHER);
         const doc = JSON.parse((await config(['set', key, model, '--json'])).out.join(''));
         expect(doc).toMatchObject({ effective: false, shadowed_by: { kind: 'config_key', name } });
-        expect(doc.notices[0].fix).toMatchObject({ argv: ['gbrain', 'config', 'unset', name], next: 'ask_user' });
+        expect(doc.notices[0].fix).toMatchObject({ argv: ['tenxbrain', 'config', 'unset', name], next: 'ask_user' });
       }
     });
 
@@ -207,14 +207,14 @@ describe('gateway model provenance', () => {
   });
 
   test('a servable config.json pin reports file_config; its env override reports env', async () => {
-    mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', chat_model: 'anthropic:claude-opus-4-7' }));
+    mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', chat_model: 'anthropic:claude-opus-4-7' }));
     await reconfigure();
     expect(getChatModel()).toBe('anthropic:claude-opus-4-7');
     expect(getGatewayModelSource('chat', getChatModel())).toEqual({ source: 'file_config', origin: 'chat_model (config.json)' });
 
-    await reconfigure({ GBRAIN_EXPANSION_MODEL: 'anthropic:claude-haiku-4-5-20251001' });
-    expect(getGatewayModelSource('expansion', getExpansionModel())).toEqual({ source: 'env', origin: 'GBRAIN_EXPANSION_MODEL' });
+    await reconfigure({ TENX_EXPANSION_MODEL: 'anthropic:claude-haiku-4-5-20251001' });
+    expect(getGatewayModelSource('expansion', getExpansionModel())).toEqual({ source: 'env', origin: 'TENX_EXPANSION_MODEL' });
   });
 
   test('nothing configured -> tier_default / built-in default', async () => {

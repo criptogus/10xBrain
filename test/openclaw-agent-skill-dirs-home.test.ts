@@ -9,7 +9,7 @@ import { join, relative } from 'node:path';
 import { withEnv } from './helpers/with-env.ts';
 import { openclawExtraDirs, openclawSkillRoots } from '../src/core/setup/openclaw-skill-plugin.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-oc-agent-skills-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-oc-agent-skills-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 test("a roster agent's ~/ workspace resolves under OPENCLAW_HOME", async () => {

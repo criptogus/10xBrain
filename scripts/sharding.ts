@@ -10,7 +10,7 @@
  * assign each to the bin (shard) with the current minimum total. Worst-
  * case makespan is within 4/3 of optimal. Runs in O(n log n).
  *
- * Weights live in .context/shard-weights/ (or GBRAIN_SHARD_WEIGHTS_DIR), restored
+ * Weights live in .context/shard-weights/ (or TENX_SHARD_WEIGHTS_DIR), restored
  * CI run logs via scripts/mine-shard-weights.ts. Files absent from the
  * weights map fall back to the corpus p75 (not zero — that would
  * favor unknown new files into the smallest shard, defeating balance).
@@ -52,7 +52,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..");
-export const SHARD_WEIGHTS_DIR_ENV = "GBRAIN_SHARD_WEIGHTS_DIR";
+export const SHARD_WEIGHTS_DIR_ENV = "TENX_SHARD_WEIGHTS_DIR";
 export const DEFAULT_SHARD_WEIGHTS_DIR = ".context/shard-weights";
 export const LANE_WEIGHT_FILES = {
   unit: "test-weights.json",

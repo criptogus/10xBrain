@@ -1,7 +1,7 @@
 /**
  * ontology_propose on a managed brain (eval wave N1-1).
  *
- * `gbrain init` turns managed persistence on, and the managed writer guard
+ * `tenxbrain init` turns managed persistence on, and the managed writer guard
  * refuses direct `facts` writes. An ontology observation is a database-only
  * fact row, so ontology_propose commits it as a coordinated write holding the
  * source capability and the entity's page key, like manual links. A direct
@@ -26,7 +26,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-managed-ontology-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-ontology-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   if (backends.includes('pglite')) {
@@ -49,11 +49,11 @@ const ctxFor = (engine: BrainEngine, sourceId: string): OperationContext =>
 
 async function managed(run: (engine: BrainEngine, sourceId: string) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-ontology-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-ontology-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `onto-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await claimWorktree(engine, sourceId, root);

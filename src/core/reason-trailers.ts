@@ -1,6 +1,6 @@
 /**
- * GBRA-217 (A6, A7): page change reasons read back from Git. A commit gbrain makes, and an outside commit made with
- * `git commit --trailer "gbrain-reason: <path>: <text>"`, carries one `gbrain-reason` trailer per path. Sync mirrors
+ * GBRA-217 (A6, A7): page change reasons read back from Git. A commit tenxbrain makes, and an outside commit made with
+ * `git commit --trailer "tenxbrain-reason: <path>: <text>"`, carries one `tenxbrain-reason` trailer per path. Sync mirrors
  * them into page history (`page_versions.change_reason` on the snapshot the import archives); purge finds the commits
  * whose reason quotes a purged claim and tombstones them (`reason_purge_tombstones`, text-free), so no later import
  * brings that reason back.
@@ -244,14 +244,14 @@ export function reasonScanNotices(scan: SyncReasonScan | null | undefined, sourc
     notices.push({ code: scan.status === 'capped' ? 'reason_scan_capped' : 'reason_scan_failed', kind: 'degraded',
       why: `Source ${sourceId} synced, but reading change reasons from Git for ${scan.range} ${what}. Content was imported; every reason in this pass is stored as empty and each imported page is marked as having a history gap. `
         + 'This release does not backfill reasons for that range, and a later sync will not rescan it. The reasons are still in Git.',
-      fix: { argv: ['git', 'log', '--first-parent', '--format=%H %(trailers:key=gbrain-reason,valueonly)', scan.range], consent: [], actor: 'user', requires_exclusive: false,
+      fix: { argv: ['git', 'log', '--first-parent', '--format=%H %(trailers:key=tenxbrain-reason,valueonly)', scan.range], consent: [], actor: 'user', requires_exclusive: false,
         why: 'Lists the reasons Git holds for the range this pass could not read; read-only, nothing in the brain changes.' } });
   }
   if (scan.secrets.length) {
     const named = scan.secrets.slice(0, 10).map(hit => `${hit.commit.slice(0, 12)} ${hit.path}`).join(', ');
     const more = scan.secrets.length > 10 ? `, and ${scan.secrets.length - 10} more` : '';
     notices.push({ code: 'reason_trailer_secret', kind: 'safety',
-      why: `A gbrain-reason trailer already in Git looks like it holds a secret (${named}${more}); that reason was not stored. Git history keeps the commit message, so rotate the credential.`,
+      why: `A tenxbrain-reason trailer already in Git looks like it holds a secret (${named}${more}); that reason was not stored. Git history keeps the commit message, so rotate the credential.`,
       user_message: `A commit message in source ${sourceId} appears to contain a credential (${named}${more}). Rotate it: Git history keeps the commit text.` });
   }
   return notices;
@@ -291,7 +291,7 @@ export type PurgeTrailerScan =
   | { status: 'capped'; cap: number };
 
 /**
- * A7: the commits on the first-parent line of HEAD (`from..HEAD` for a recheck) whose `gbrain-reason` trailer quotes one of
+ * A7: the commits on the first-parent line of HEAD (`from..HEAD` for a recheck) whose `tenxbrain-reason` trailer quotes one of
  * `needles` (case-insensitive, both canonicalised as a stored reason is: whitespace runs and control characters folded),
  * each with the path its trailer names: the touched path it prefixes, else the text before its first ": ". Capped at
  * the purge cap, or at `limit` when the user chose one (then older commits are not read).

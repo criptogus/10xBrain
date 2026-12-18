@@ -36,7 +36,7 @@ import { patternStatementTemplate, type PatternStatementSlots } from '../calibra
 // pack's calibration_domains declarations into per-domain Brier+accuracy+
 // extras scorecards stored in calibration_profiles.domain_scorecards JSONB.
 import { aggregateDomainScorecards, type DomainScorecards } from '../calibration/domain-aggregators.ts';
-import { GBrainError } from '../types.ts';
+import { TenxBrainError } from '../types.ts';
 import type { OperationContext } from '../operations.ts';
 import type { BrainEngine, TakesScorecard } from '../engine.ts';
 import type { PhaseStatus, CyclePhase } from '../cycle.ts';
@@ -270,7 +270,7 @@ async function buildColdStartCalibrationResult(
     return {
       summary:
         `calibration_profile: holder=${holder} has only ${scorecard.resolved} resolved takes (need >=5 for a profile; ` +
-        `${unresolvedBets} unresolved take(s) remain${undatedNote} — resolve takes with \`gbrain takes resolve\` or \`gbrain takes grade\`)`,
+        `${unresolvedBets} unresolved take(s) remain${undatedNote} — resolve takes with \`tenxbrain takes resolve\` or \`tenxbrain takes grade\`)`,
       details: {
         ...result,
         skipped: 'insufficient_data',
@@ -312,7 +312,7 @@ async function buildColdStartCalibrationResult(
       summary:
         `calibration_profile: holder=${holder} has only ${scorecard.resolved} resolved takes (need >=5 for a profile; ` +
         `no takes found for ${holders.join(', ')} — unmapped holder? Existing take holders: ${listed}. ` +
-        `Set \`gbrain config set emotional_weight.user_holder <holder>\` or pass \`--holder <holder>\`)`,
+        `Set \`tenxbrain config set emotional_weight.user_holder <holder>\` or pass \`--holder <holder>\`)`,
       details: {
         ...result,
         skipped: 'insufficient_data',
@@ -341,7 +341,7 @@ class CalibrationProfilePhase extends BaseCyclePhase {
   protected readonly budgetUsdDefault = 0.5;
 
   protected override mapErrorCode(err: unknown): string {
-    if (err instanceof GBrainError) return err.problem;
+    if (err instanceof TenxBrainError) return err.problem;
     if (err instanceof Error) {
       if (err.message.includes('voice_gate')) return 'CALIBRATION_VOICE_GATE_EXHAUSTED';
     }
@@ -385,7 +385,7 @@ class CalibrationProfilePhase extends BaseCyclePhase {
       warnings: [],
     };
 
-    // gbrain#4168: this phase runs last in the calibration trio and makes
+    // tenxbrain#4168: this phase runs last in the calibration trio and makes
     // 1-2 LLM calls with no interior loop to break out of — so the deadline
     // check is a pre-flight gate: if the job budget is already inside the
     // reserve, skip cleanly (the next cycle regenerates from fresher data

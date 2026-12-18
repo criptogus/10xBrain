@@ -1,5 +1,5 @@
 /**
- * Thin re-export over src/core/net-guard.ts for GBrain Agent Relay v2 webhooks
+ * Thin re-export over src/core/net-guard.ts for TenxBrain Agent Relay v2 webhooks
  * and ecosystem drivers (Section 7.2). Keeps one battle-tested connect-time
  * IP-pinned client shared with OIDC without dependency inversion or drift.
  */

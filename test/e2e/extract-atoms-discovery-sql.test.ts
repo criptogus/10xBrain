@@ -14,7 +14,7 @@
  *
  * Type allowlist updated for e1e1f3bac (PR #2615): discovery now honors the
  * active schema pack's `extractable: true` flags in addition to the legacy
- * 6-type floor. Under the default `gbrain-base` pack that makes `note`
+ * 6-type floor. Under the default `tenxbrain-base` pack that makes `note`
  * extractable; the non-extractable control type here is `person`
  * (pack-declared `extractable: false`).
  *
@@ -82,7 +82,7 @@ describeIfDB('v0.41.2.1 D10 — discoverExtractablePages on real Postgres', () =
   test('returns extractable rows when seeded', async () => {
     await seedPage({ slug: 'meeting/a', type: 'meeting', content_hash: 'hash-A-1234567890abc' });
     await seedPage({ slug: 'source/b', type: 'source', content_hash: 'hash-B-1234567890abc' });
-    // e1e1f3bac (PR #2615): `note` is pack-extractable under gbrain-base, so
+    // e1e1f3bac (PR #2615): `note` is pack-extractable under tenxbrain-base, so
     // it IS discovered now. `person` (extractable: false) is the skip control.
     await seedPage({ slug: 'notes/kept', type: 'note', content_hash: 'hash-N-1234567890abc' });
     await seedPage({ slug: 'people/skip', type: 'person', content_hash: 'hash-P-1234567890abc' });
@@ -103,7 +103,7 @@ describeIfDB('v0.41.2.1 D10 — discoverExtractablePages on real Postgres', () =
       await seedPage({ slug: `${type}/x`, type, content_hash: `hash-${type}-1234567890ab` });
     }
     // e1e1f3bac (PR #2615): `note` is now pack-extractable, so the
-    // non-extractable control is `person` (extractable: false in gbrain-base).
+    // non-extractable control is `person` (extractable: false in tenxbrain-base).
     await seedPage({ slug: 'person/skip', type: 'person', content_hash: 'hash-pers-1234567890' });
 
     const discovered = await discoverExtractablePages(engine, 'default');

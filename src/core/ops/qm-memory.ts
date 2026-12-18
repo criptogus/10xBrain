@@ -229,7 +229,7 @@ function parseFacts(raw: unknown, actorId: string): Array<Record<string, unknown
       throw invalid(`${at}.provenance must be 1 to ${MEMORY_WRITE_PROVENANCE_MAX} characters.`, 'Pass where the fact came from, for example "slack:C0123/p1700000000".');
     }
     if (CONTROL_RE.test(f.provenance as string) || /^qm:/i.test(provenance)) {
-      throw invalid(`${at}.provenance must be one line of text that does not start with qm:.`, 'gbrain adds qm:<actor id> itself; pass only where the fact came from, without line breaks or control characters.');
+      throw invalid(`${at}.provenance must be one line of text that does not start with qm:.`, 'tenxbrain adds qm:<actor id> itself; pass only where the fact came from, without line breaks or control characters.');
     }
     if (f.kind !== undefined && !(MEMORY_WRITE_KINDS as readonly unknown[]).includes(f.kind)) {
       throw invalid(`${at}.kind is not a fact kind.`, `Use one of: ${MEMORY_WRITE_KINDS.join(', ')}, or omit it (fact).`);
@@ -480,7 +480,7 @@ const memory_propose: Operation = {
 
 /**
  * A successful memory_recall or memory_write result as QM reads it: the model's text alone in `content` (notices stay
- * in `_meta.gbrain_notices`, so memory_recall's text stays within max_chars) and the result in `structuredContent`.
+ * in `_meta.tenxbrain_notices`, so memory_recall's text stays within max_chars) and the result in `structuredContent`.
  * A refusal keeps its JSON text block and gains `structuredContent.error` (code, message, reason, detail, fix), as the actor
  * refusals carry it, so QM classifies every error from structuredContent. Dry runs and every other tool pass through.
  * GST-1158 F2: a personal tool (QM_PERSONAL_OPS) is rewritten the same way only for an attested person (`personal`):

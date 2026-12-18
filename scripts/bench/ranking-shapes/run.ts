@@ -2,14 +2,14 @@
 /**
  * Ranking-shape bench runner (GBRA-154 retrieval ranking wave).
  *
- * Builds a fresh PGLite brain in a temp GBRAIN_HOME (never ~/.gbrain) from the
+ * Builds a fresh PGLite brain in a temp TENX_HOME (never ~/.tenxbrain) from the
  * synthetic fixture at test/fixtures/ranking-shapes, then runs every question
  * through search, query and query --expand via the CLI of the checkout given by
  * --repo, scores the results and writes results.json + summary.md.
  *
  * Usage:
  *   bun scripts/bench/ranking-shapes/run.ts --out /tmp/rs-master [--repo /path/to/checkout]
- *     [--fixtures dir] [--cache-dir ~/.cache/gbrain-ranking-shapes] [--limit 20]
+ *     [--fixtures dir] [--cache-dir ~/.cache/tenxbrain-ranking-shapes] [--limit 20]
  *     [--variants search,query,query-expand] [--max-questions N] [--home dir] [--keep-home]
  *     [--fast] [--embedding-model openai:text-embedding-3-large] [--config key=value,key=value]
  *
@@ -19,7 +19,7 @@
  * per request body. Cached entries remember the upstream latency and the proxy
  * replays it, so wall times stay realistic; --fast skips the replay.
  *
- * --config applies 'gbrain config set key value' after init (for example search.reranker.enabled=false to score without the reranker).
+ * --config applies 'tenxbrain config set key value' after init (for example search.reranker.enabled=false to score without the reranker).
  *
  * --home reuses an already-built brain (skips init/sync/embed) so scoring changes
  * can be iterated without a rebuild. The brain schema belongs to the checkout that
@@ -50,7 +50,7 @@ const args = parseArgs(process.argv.slice(2));
 const REPO = resolve(String(args.repo ?? SCRIPT_ROOT));
 const FIXTURES = resolve(String(args.fixtures ?? join(SCRIPT_ROOT, 'test/fixtures/ranking-shapes')));
 const OUT = resolve(String(args.out ?? 'ranking-shapes-out'));
-const CACHE = resolve(String(args['cache-dir'] ?? join(homedir(), '.cache/gbrain-ranking-shapes')));
+const CACHE = resolve(String(args['cache-dir'] ?? join(homedir(), '.cache/tenxbrain-ranking-shapes')));
 const LIMIT = Number(args.limit ?? 20);
 const EMBEDDING_MODEL = String(args['embedding-model'] ?? 'openai:text-embedding-3-large');
 const VARIANTS = String(args.variants ?? 'search,query,query-expand').split(',') as Variant[];
@@ -187,13 +187,13 @@ let PROXY_PORT = 0;
 async function cli(cliArgs: string[], extraEnv: Record<string, string> = {}, timeoutMs = 600_000): Promise<Ran> {
   const env: Record<string, string> = {
     ...(process.env as Record<string, string>),
-    GBRAIN_HOME: HOME,
+    TENX_HOME: HOME,
     OPENAI_BASE_URL: 'http://127.0.0.1:' + PROXY_PORT + '/openai/v1',
     ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + PROXY_PORT + '/anthropic/v1',
     NO_COLOR: '1',
     ...extraEnv,
   };
-  delete env.GBRAIN_CONTRIBUTOR_MODE;
+  delete env.TENX_CONTRIBUTOR_MODE;
   const t0 = performance.now();
   const p = Bun.spawn(['bun', 'run', join(REPO, 'src/cli.ts'), ...cliArgs], { cwd: REPO, env, stdout: 'pipe', stderr: 'pipe' });
   const timer = setTimeout(() => p.kill(), timeoutMs);
@@ -218,7 +218,7 @@ async function buildBrain(workdir: string, proxy: ReturnType<typeof startProxy>)
   const info: Record<string, unknown> = {};
   mkdirSync(HOME, { recursive: true });
   need(await cli(['init', '--pglite', '--embedding-model', EMBEDDING_MODEL, '--search-mode', 'balanced', '--non-interactive']), 'init');
-  const cfgPath = join(HOME, '.gbrain/config.json');
+  const cfgPath = join(HOME, '.tenxbrain/config.json');
   const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
   cfg.provider_base_urls = { ...(cfg.provider_base_urls ?? {}), voyage: 'http://127.0.0.1:' + proxy.port + '/voyage/v1' };
   writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
@@ -347,7 +347,7 @@ PROXY_PORT = Number(proxy.port);
 const tmpRoot = mkdtempSync(join(tmpdir(), 'ranking-shapes-'));
 const reuse = typeof args.home === 'string';
 HOME = reuse ? resolve(String(args.home)) : join(tmpRoot, 'home');
-if (HOME === join(homedir())) throw new Error('refusing to use the real home as GBRAIN_HOME');
+if (HOME === join(homedir())) throw new Error('refusing to use the real home as TENX_HOME');
 
 const version = (await cli(['--version'])).stdout.trim();
 const commit = Bun.spawnSync(['git', 'rev-parse', '--short', 'HEAD'], { cwd: REPO }).stdout.toString().trim();
@@ -378,7 +378,7 @@ let done = 0;
 for (const q of qs) {
   for (const v of VARIANTS) {
     const callLog = join(logDir, q.id + '-' + v + '.jsonl');
-    const r = await cli([...VARIANT_ARGS[v], q.question, '--json', '--limit', String(LIMIT)], { GBRAIN_AI_CALL_LOG: callLog });
+    const r = await cli([...VARIANT_ARGS[v], q.question, '--json', '--limit', String(LIMIT)], { TENX_AI_CALL_LOG: callLog });
     const rows = parseRows(r.stdout);
     const calls = existsSync(callLog) ? readFileSync(callLog, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
     const llm = calls.filter((c: any) => c.kind === 'chat' || c.kind === 'expansion');

@@ -1,13 +1,13 @@
 /**
- * Core type definitions and wire constants for GBrain Agent Relay v2
+ * Core type definitions and wire constants for TenxBrain Agent Relay v2
  * (physically isolated under src/relay-session/ — zero coupling with Relay v1
  * or BrainEngine).
  */
 
 export const RELAY_V2_SQLITE_SCHEMA_VERSION = 2 as const;
-export const RELAY_V2_TOKEN_PREFIX = 'gbrain_rs_' as const;
-export const RELAY_V1_TOKEN_PREFIX = 'gbrain_rl_' as const;
-export const RELAY_V2_ED25519_SCHEME = 'gbrain-relay-ed25519-v1' as const;
+export const RELAY_V2_TOKEN_PREFIX = 'tenxbrain_rs_' as const;
+export const RELAY_V1_TOKEN_PREFIX = 'tenxbrain_rl_' as const;
+export const RELAY_V2_ED25519_SCHEME = 'tenxbrain-relay-ed25519-v1' as const;
 export const RELAY_V2_DEFAULT_HOST = '127.0.0.1' as const;
 export const RELAY_V2_DEFAULT_PORT = 8720 as const;
 

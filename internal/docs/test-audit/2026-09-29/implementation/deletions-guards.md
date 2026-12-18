@@ -4,7 +4,7 @@ Base: master @ a6eca5e (v0.59.17.0). All probes were temporary edits reverted by
 (`(scratch) pr2/probe.py`); raw output for every row is in `(scratch) pr2/probes.log`
 (48 probe records). "git:<path>" means the deleted/trimmed test was materialized from HEAD next to
 its original path for the probe run. Postgres probes ran against a local `pgvector/pgvector:pg16`
-container with `GBRAIN_TEST_ALLOW_DATABASE_URL=1`.
+container with `TENX_TEST_ALLOW_DATABASE_URL=1`.
 
 Evidence cases: **R** = retained contract (surviving owner + executed mutation failure),
 **A** = intentionally abandoned contract (disposition + reachability/promise evidence),
@@ -29,16 +29,16 @@ Evidence cases: **R** = retained contract (surviving owner + executed mutation f
 | Deleted test | Case | Probe edit | Result | Surviving owner | Owner result |
 |---|---|---|---|---|---|
 | `test/readme-hero-anchors.test.ts` (5) | V | lane probe P1 (meaning-preserving reword fails it); imports no product code | — | README links/commands/privacy owned by `docs-navigation`, `docs-cli-commands`, `check:privacy` | — |
-| `test/docs-bootstrap-persistence-table.test.ts` (2) | V | `src/commands/hook.ts`: `GBRAIN_STOP_PUSH === '0'` check removed | 2 / 0 (blind) | `test/hook-command.serial.test.ts` › "GBRAIN_STOP_PUSH=0 disables the per-turn push" | pass at baseline → **fail** under mutant (10 other push-spawn cases fail at baseline in this sandbox; environment) |
+| `test/docs-bootstrap-persistence-table.test.ts` (2) | V | `src/commands/hook.ts`: `TENX_STOP_PUSH === '0'` check removed | 2 / 0 (blind) | `test/hook-command.serial.test.ts` › "TENX_STOP_PUSH=0 disables the per-turn push" | pass at baseline → **fail** under mutant (10 other push-spawn cases fail at baseline in this sandbox; environment) |
 | `test/docs-timeline-extraction-guide.test.ts` (2) | V | imports no product code; pins doc wording only | — | behavior: `test/extract.test.ts` | — |
 | `docs-mcp-deploy` 7 doc-only pins | V | `src/commands/serve-http.ts`: nonce TTL 5 → 60 min | 9 / 0 (blind) | none (prose); route anchor test kept | — |
-| `docs-mcp-deploy` › "auth help points at the owner login flow" | R (moved) | now asserts spawned `gbrain auth --help` output | — | `test/cli-help-discoverability.test.ts` › "auth help points at the owner login flow…" (new, 4 strings incl. "do not GET the generated link") | passes |
+| `docs-mcp-deploy` › "auth help points at the owner login flow" | R (moved) | now asserts spawned `10xbrain auth --help` output | — | `test/cli-help-discoverability.test.ts` › "auth help points at the owner login flow…" (new, 4 strings incl. "do not GET the generated link") | passes |
 | `skillopt/deadline-and-hermetic` #4741 (2) | V | lane probe P5: reworded retracted claim passes | — | none (comment/doc wording) | — |
 | 16 per-guard "wired into verify" tests (tool-catalog 1, no-tracked-symlinks 2, check-bootstrap-guards 5, privacy-script-wired 5, check-engine-dynamic-import 3) | R | `scripts/run-verify-parallel.sh`: all 7 target guards dropped from CHECKS | — | `test/scripts/run-verify-parallel.test.ts` › "every manifest guard is executed by verify or explicitly exempt" | 7 / 2, missing list names all 7 |
 | (same) precondition | — | all 7 targets (`check-tool-catalog-fresh.sh`, `check-no-tracked-symlinks.sh`, `check-bootstrap-tag.sh`, `check-bootstrap-templates.sh`, `check-grok-pin.sh`, `check-privacy.sh`, `check-engine-dynamic-import.sh`) are `scripts/guards-manifest.tsv` rows; none is in `EXECUTION_EXEMPT` | — | — | — |
 | "test.yml runs `bun run verify`" (privacy-script-wired) + "verify delegates to run-verify-parallel.sh" | R (moved) | `.github/workflows/test.yml`: verify step → `echo skipped` | — | `test/scripts/ci-gates.test.ts` › "the verify job runs `bun run verify`, which dispatches through run-verify-parallel.sh" (new) | 8 / 1 |
 | 5 real-repo `checkResolvable` duplicates (resolver ×2, check-resolvable ×3) | R | `skills/RESOLVER.md`: row points at missing `academic-verifyx/SKILL.md` | resolver 152/2, check-resolvable 50/2 | `check-resolvable` › "repo skills/ pass check-resolvable cleanly" + `check:resolver` in verify | 48 / 1 |
-| `ambient-recall-templates` › rendered template-repo HEARTBEAT pin | R | rendered copy only: `gbrain context-pack` → `gbrain ctx-pack` | 3 / 1 | `scripts/check-bootstrap-templates.sh` (verify) + `check-bootstrap-guards` › "check-bootstrap-templates.sh passes on this repo" | rc=1 / 46 / 1 |
+| `ambient-recall-templates` › rendered template-repo HEARTBEAT pin | R | rendered copy only: `10xbrain context-pack` → `10xbrain ctx-pack` | 3 / 1 | `scripts/check-bootstrap-templates.sh` (verify) + `check-bootstrap-guards` › "check-bootstrap-templates.sh passes on this repo" | rc=1 / 46 / 1 |
 
 ## Cross-cutting patterns
 
@@ -50,10 +50,10 @@ Evidence cases: **R** = retained contract (surviving owner + executed mutation f
 | iron-rule R4, R5, inventory | V | `expect(true).toBe(true)` / self-comparison of a local literal; cites nonexistent `test/source-isolation-pglite.test.ts` | — | — | — |
 | 4 "phase functions exported for unit testing" + `__testing` exports (v0_12_0, v0_12_2, v0_13_0, v0_21_0) | V + A (seam) | `v0_12_0.ts`: `phaseASchema` throws on entry | typeof probe passes (4 / 1 overall) | `migrations-v0_12_0` › "dry-run skips all side-effect phases" | fails; `__testing` had zero other callers (grep) |
 | ~29 typeof / "module imports" probes in 16 files (enrichment-service 4, transcription 3, doctor 3, code-callers-cli 2 [whole file], cycle-abort 1, eval-whoknows 1, whoknows 1, salience 1, extract 1, migrate 1, v0_37_fix_wave 1, gateway-chat 2, operations-embedding-column 2, query-op-autocut 1, query-op-adaptive-return 1, agent-harness 4) | V | `src/core/transcription.ts`: `transcribe` throws on entry | old file 4 / 2 (3 probes still pass) | same file's behavioral tests; missing exports fail `bun run typecheck` (tsconfig includes test) | 1 / 2 |
-| `v0_37_fix_wave` › "GBrainConfig includes voyage_api_key (TS compile guard)" | V | body never references the field; `expect(true)` | — | typecheck over real consumers | — |
+| `v0_37_fix_wave` › "10xBrainConfig includes voyage_api_key (TS compile guard)" | V | body never references the field; `expect(true)` | — | typecheck over real consumers | — |
 | `schema-pack-manifest-v041_2` › AggregatorKind tautology | V | `count_based` renamed | tautology passes, 2 siblings fail | same file › "exposes exactly 4 v1 aggregator kinds", "accepts all 4 aggregator kinds" | 18 / 2 |
 | `link-extraction-relative-path` › "flat layout unchanged…" (byte-identical duplicate) | R | `link-extraction.ts`: `founded` not inferred | 13 / 1 | `link-extraction-dir-whitelist-2576` › "verb inference works for non-whitelisted dirs" | 9 / 1 |
-| `e2e/schema-cathedral` T22d block (2) | R | `artifact/index.ts`: `.gbrain-schema` unrecognized | 7 / 1 | `test/artifact-abstraction.test.ts` | 5 / 1 |
+| `e2e/schema-cathedral` T22d block (2) | R | `artifact/index.ts`: `.tenxbrain-schema` unrecognized | 7 / 1 | `test/artifact-abstraction.test.ts` | 5 / 1 |
 | `e2e/cjk-roundtrip` › "vector path skip-gracefully" | V | unconditional `expect(true).toBe(true)`, imports nothing | — | — | — |
 
 ## Seams

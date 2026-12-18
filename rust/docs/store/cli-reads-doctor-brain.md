@@ -3,10 +3,10 @@
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
 These are the page, tag, fact, source and checkpoint statements that the storage-manifest, conversation-archive,
-backup-coverage, git-hold and connector-checkpoint `gbrain doctor` checks ran through `executeRaw`. PGLite and Postgres run the
+backup-coverage, git-hold and connector-checkpoint `10xbrain doctor` checks ran through `executeRaw`. PGLite and Postgres run the
 same SQL as before (`src/core/engine-sql/doctor-brain.ts`; the one composed statement is pinned by
 `test/doctor-brain-sql.test.ts`). The TypeScript side is `src/core/rust-engine/store-members/doctor-brain.ts` and the Rust side
-is `crates/gbrain-store/src/cli_reads/doctor_brain.rs` (behavior pinned by `tests/cli_reads_doctor_brain.rs`).
+is `crates/10xbrain-store/src/cli_reads/doctor_brain.rs` (behavior pinned by `tests/cli_reads_doctor_brain.rs`).
 
 ## Served by the store
 

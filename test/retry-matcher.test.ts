@@ -88,9 +88,9 @@ describe('isRetryableConnError', () => {
     expect(isRetryableConnError(new Error('write CONNECTION_ENDED localhost:6543'))).toBe(true);
   });
 
-  // The getter self-heal throws a GBrainError whose `problem` field is
+  // The getter self-heal throws a TenxBrainError whose `problem` field is
   // 'No database connection' — the existing typed-shape match must keep firing.
-  test('matches the instance-pool-reaped GBrainError shape (problem field)', () => {
+  test('matches the instance-pool-reaped TenxBrainError shape (problem field)', () => {
     const err = { problem: 'No database connection', message: 'instance pool torn down' };
     expect(isRetryableConnError(err)).toBe(true);
   });
@@ -158,7 +158,7 @@ describe('isConnectTimeoutError (#5946)', () => {
     ['a statement timeout', pgError('57014', 'canceling statement due to statement timeout')],
     ['a lock timeout', pgError('55P03', 'could not obtain lock on relation')],
     ['an ended connection', pgError('CONNECTION_ENDED', 'write CONNECTION_ENDED db.example.test:5432')],
-    ['a different code with an unrelated message', pgError('3D000', 'database "gbrain" does not exist')],
+    ['a different code with an unrelated message', pgError('3D000', 'database "tenxbrain" does not exist')],
   ])('does not match %s', (_label, err) => {
     expect(isConnectTimeoutError(err)).toBe(false);
   });

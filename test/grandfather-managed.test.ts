@@ -31,9 +31,9 @@ import { classifyTerminal } from '../src/core/persistence/terminal-classify.ts';
 type FixtureOptions = { databaseUrl?: string; setup?: (f: { engine: BrainEngine; root: string }) => Promise<void> };
 async function fixture(run: (f: { engine: BrainEngine; ctx: OperationContext; home: string; root: string; slug: string }) => Promise<void>,
   { databaseUrl, setup }: FixtureOptions = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-grandfather-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-grandfather-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         const root = join(home, 'content'); mkdirSync(root);
@@ -117,10 +117,10 @@ const DB_ONLY_CACHE = `${DB_ONLY_SLUG}.md`;
 // ignored db_only cache file reaches the path that refuses unsafe targets.
 // Transcript ingestion publishes db_only pages before persistence activation;
 // a direct import is refused once the source is managed.
-const dbOnlySource = (gbrainYml: string, { cache = false } = {}) => async ({ engine, root }: { engine: BrainEngine; root: string }) => {
-  writeFileSync(join(root, 'gbrain.yml'), gbrainYml);
+const dbOnlySource = (tenxbrainYml: string, { cache = false } = {}) => async ({ engine, root }: { engine: BrainEngine; root: string }) => {
+  writeFileSync(join(root, 'tenxbrain.yml'), tenxbrainYml);
   writeFileSync(join(root, '.gitignore'), 'conversations/\n');
-  durableGitRepo(root, ['.gitignore', 'gbrain.yml']);
+  durableGitRepo(root, ['.gitignore', 'tenxbrain.yml']);
   await importFromContent(engine, DB_ONLY_SLUG, '---\ntype: conversation\ntitle: Probe session\n---\n\nTranscript body.\n', { sourceId: 'default', noEmbed: true });
   if (cache) {
     const snapshot = (await engine.readPageSnapshot(DB_ONLY_SLUG, { sourceId: 'default' }))!;
@@ -189,11 +189,11 @@ test('the missing-file guard still refuses outside declared db_only dirs', () =>
 }, { setup: dbOnlySource(declaring('conversations/')) }), 120_000);
 
 // Derive-phase output (atoms/, concepts/, ...) is database-only by design and never
-// declared in gbrain.yml; extraction writes it before persistence activation.
+// declared in tenxbrain.yml; extraction writes it before persistence activation.
 const ATOM_SLUG = 'atoms/2026-09-02/probe-atom';
 const derivedSource = async ({ engine, root }: { engine: BrainEngine; root: string }) => {
-  writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_tracked:\n    - notes/\n');
-  durableGitRepo(root, ['gbrain.yml']);
+  writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_tracked:\n    - notes/\n');
+  durableGitRepo(root, ['tenxbrain.yml']);
   await importFromContent(engine, ATOM_SLUG, '---\ntype: atom\ntitle: Probe atom\nsource_slug: notes/example\n---\n\nAn atom derived from a public note.\n', { sourceId: 'default', noEmbed: true });
 };
 
@@ -223,14 +223,14 @@ const invalidStorage: Array<[string, string]> = [
   ['overlapping tiers', 'storage:\n  db_tracked:\n    - conversations/\n  db_only:\n    - conversations/\n'],
   ['a multi-line flow-style db_only', 'storage:\n  db_only: [conversations/,\n    archive/]\n'],
 ];
-for (const [name, gbrainYml] of invalidStorage) {
-  test(`${name} in gbrain.yml only turn the missing-file refusal into storage_error`, () => fixture(async ({ engine, ctx, root }) => {
-    writeFileSync(join(root, 'gbrain.yml'), gbrainYml);
+for (const [name, tenxbrainYml] of invalidStorage) {
+  test(`${name} in tenxbrain.yml only turn the missing-file refusal into storage_error`, () => fixture(async ({ engine, ctx, root }) => {
+    writeFileSync(join(root, 'tenxbrain.yml'), tenxbrainYml);
     const before = (await engine.readPageSnapshot(DB_ONLY_SLUG, { sourceId: 'default' }))!;
     await expect(replacePage(ctx, DB_ONLY_SLUG, 'Replacement transcript.')).rejects.toMatchObject({ code: 'storage_error' });
     expect((await engine.readPageSnapshot(DB_ONLY_SLUG, { sourceId: 'default' }))?.revision).toBe(before.revision);
     expect(existsSync(join(root, 'conversations'))).toBe(false);
-    // New pages never read gbrain.yml: both publish their file as on baseline.
+    // New pages never read tenxbrain.yml: both publish their file as on baseline.
     for (const slug of ['notes/created', 'conversations/sessions/created']) {
       expect(await submitPageMutation(ctx, { operation: 'put_page', params: { slug, request_id: randomUUID(),
         content: '---\ntype: note\ntitle: Created\n---\n\nCreated body.\n' } })).toMatchObject({ state: 'committed', write_through: { written: true } });

@@ -20,7 +20,7 @@ import { getEngine, hasDatabase, setupDB, teardownDB } from './helpers.ts';
     setCliOptions({ quiet: true, progressJson: false, progressInterval: 1000, explain: false, timeoutMs: null, brain: null });
     await setupDB();
     engine = await getEngine();
-    await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
     await seedParityBrain(engine);
     await engine.setConfig('entity.names_references', 'false');
   }, 120_000);

@@ -11,7 +11,7 @@
  * Protects:
  * - doctor `sync_rows_behind_checkpoint` compares each row with the file at the checkpoint commit (not the record, not
  *   the working tree) and warns with the count and the preview command; a plain sync does not heal the row;
- * - `gbrain repair rows-behind` previews the rows (writes nothing), applies exactly the previewed set through the managed
+ * - `tenxbrain repair rows-behind` previews the rows (writes nothing), applies exactly the previewed set through the managed
  *   import of the checkpoint's bytes, and the check is clean afterwards;
  * - a database edit made since the last import, a held path and a path changed after the checkpoint are not behind; a
  *   row with no import record is listed apart and joins the set only with --include-ambiguous;
@@ -138,8 +138,8 @@ for (const backend of testBackends()) describe(`[${backend}] #8071: rows behind 
     const warned = await doctor(engine);
     expect(categorizeCheck(CHECK)).toBe('brain');
     expect(warned).toMatchObject({ name: CHECK, status: 'warn', details: { count: 1, sources: [{ source_id: 'default', checkpoint: head, behind: 1, samples: ['notes/a'] }] } });
-    expect(warned.message).toContain('gbrain repair rows-behind --source default');
-    expect(warned.fix.argv).toEqual(['gbrain', 'repair', 'rows-behind', '--source', 'default', '--json']);
+    expect(warned.message).toContain('tenxbrain repair rows-behind --source default');
+    expect(warned.fix.argv).toEqual(['tenxbrain', 'repair', 'rows-behind', '--source', 'default', '--json']);
 
     expect(EXPLICIT_REPAIR_REGISTRY.map(spec => spec.kind)).toContain(KIND);
     const requestsBefore = (await engine.executeRaw('SELECT 1 FROM persistence_requests')).length;
@@ -286,7 +286,7 @@ for (const backend of testBackends()) describe(`[${backend}] #8071: rows behind 
     expect(warned.message).toContain('replaces any database-only edit');
 
     // gstack-timing-ok: a 1 ms scan deadline forces the time-bounded path; no elapsed time is asserted
-    const partial = await withEnv({ GBRAIN_DOCTOR_ROWS_BEHIND_TIMEOUT_MS: '1' }, async () => { await new Promise(resolve => setTimeout(resolve, 5)); return doctor(engine); });
+    const partial = await withEnv({ TENX_DOCTOR_ROWS_BEHIND_TIMEOUT_MS: '1' }, async () => { await new Promise(resolve => setTimeout(resolve, 5)); return doctor(engine); });
     expect(partial).toMatchObject({ status: 'ok', details: { sources: [{ complete: false }] } });
     expect(partial.message).toMatch(/stopped after \d+ page\(s\)/);
   }, { databaseUrl, setup }), 240_000);
@@ -381,7 +381,7 @@ for (const backend of testBackends()) describe(`[${backend}] #8071: rows behind 
     writeFileSync(join(root, 'notes/big/index.md'), note('notes/big', 'A long index line.\n'.repeat(5_000)));
     commit(root, 'indexes');
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
-    const trace = join(tmpdir(), `gbrain-rows-behind-trace-${randomUUID()}.log`);
+    const trace = join(tmpdir(), `tenxbrain-rows-behind-trace-${randomUUID()}.log`);
     try {
       const scan = await withEnv({ GIT_TRACE: trace }, () => scanRowsBehind(engine, 'default'));
       expect(scan).toMatchObject({ status: 'known', complete: true, behind: [], pages: 9 });
@@ -412,8 +412,8 @@ for (const backend of testBackends()) describe(`[${backend}] #8071: rows behind 
   }, { databaseUrl, setup }), 240_000);
 
   test('repo-less: a brain with no checkout is not applicable and the preview lists nothing', async () => {
-    const home = (await import('node:fs')).mkdtempSync(join((await import('node:os')).tmpdir(), 'gbrain-rows-behind-'));
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    const home = (await import('node:fs')).mkdtempSync(join((await import('node:os')).tmpdir(), 'tenxbrain-rows-behind-'));
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         await engine.putPage('notes/a', { type: 'concept', title: 'notes/a', compiled_truth: 'A page only the database holds.' }, { sourceId: 'default' });

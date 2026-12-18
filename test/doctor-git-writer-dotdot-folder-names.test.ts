@@ -20,7 +20,7 @@ import type { DoctorContext } from '../src/commands/doctor/context.ts';
 import type { Check } from '../src/commands/doctor.ts';
 
 let engine: PGLiteEngine;
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-git-writer-dotdot-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-git-writer-dotdot-')));
 const git = (cwd: string, args: string[]) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 const write = (root: string, rel: string, body: string) => { mkdirSync(dirname(join(root, rel)), { recursive: true }); writeFileSync(join(root, rel), body); };
 let n = 0;

@@ -98,7 +98,7 @@ function configuredDbUrlForClassify(): string | null {
   }
   return cachedClassifyUrl;
 }
-/** The brain this process serves: `serve --brain` / GBRAIN_BRAIN_ID / .gbrain-mount / host. */
+/** The brain this process serves: `serve --brain` / TENX_BRAIN_ID / .tenxbrain-mount / host. */
 function servedBrainId(): string | undefined {
   try {
     return resolveBrainId(getCliOptions().brain);
@@ -141,7 +141,7 @@ export function __resetBackupNoticeForTests(): void {
  * thin clients — the host's backup posture is operational metadata their
  * token scope doesn't grant (the mcp.publish_advisor discipline), and a
  * remote-triggered record() must not spend the LOCAL notice budget. Local CLI
- * callers (`gbrain call`, opts.remote === false) are excluded too — the
+ * callers (`tenxbrain call`, opts.remote === false) are excluded too — the
  * cli.ts startup rail owns that surface. The hourly recheck latch keeps the
  * healthy steady state at zero file reads per tool call.
  */
@@ -160,7 +160,7 @@ function maybeBackupNotice(notices: Notice[], opts: DispatchOpts): void {
     if (!text) return;
     notices.push({
       code: 'backup_coverage', kind: 'coaching', why: text,
-      fix: { argv: ['gbrain', 'backup', 'status'], consent: [], actor: 'user', why: 'Lists each asset without a git remote and its fix command.', requires_exclusive: false },
+      fix: { argv: ['tenxbrain', 'backup', 'status'], consent: [], actor: 'user', why: 'Lists each asset without a git remote and its fix command.', requires_exclusive: false },
     });
     backupNoticeShown = true;
     gate.record();
@@ -195,16 +195,16 @@ export interface DispatchOpts {
   /** GST-359 C1: the x-qm-actor header the HTTP transport read (a trusted system names the person); stdio never sets it. */
   actor?: ActorChannels;
   /**
-   * GBRA-231: the shared-agent audience channels the transport read from the request (the X-Gbrain-On-Behalf-Of
+   * GBRA-231: the shared-agent audience channels the transport read from the request (the X-tenxbrain-On-Behalf-Of
    * header, request-level `_meta`), set by harness code. Never populated from tool arguments, which are refused.
    */
   onBehalfOf?: AudienceChannels;
   /**
-   * GBRA-498: the room channels the transport read (the X-Gbrain-Room header, request-level _meta.room), set by harness
+   * GBRA-498: the room channels the transport read (the X-tenxbrain-Room header, request-level _meta.room), set by harness
    * code. A `room` tool argument is read too, and can only add people (access/room.ts).
    */
   room?: RoomChannels;
-  /** GBRA-504: the guest attribution channels the transport read (the X-Gbrain-Guest header, request-level _meta.guest). */
+  /** GBRA-504: the guest attribution channels the transport read (the X-tenxbrain-Guest header, request-level _meta.guest). */
   guest?: GuestChannels;
   /** GBRA-498 (internal): the room this call declared, resolved by dispatchToolCall; never set by a transport. */
   roomDeclaration?: RoomDeclaration;
@@ -212,11 +212,11 @@ export interface DispatchOpts {
   roomAttested?: boolean;
   /** #6696 (A5): set by the trusted transport for the user's own agent calls; never from wire params. */
   admissionOrigin?: OperationContext['admissionOrigin'];
-  /** The caller's self-declared agent label (X-Gbrain-Agent-Label), parsed by the transport; recorded only, never authority. */
+  /** The caller's self-declared agent label (X-tenxbrain-Agent-Label), parsed by the transport; recorded only, never authority. */
   agentLabel?: string;
   /** Configuration selected by the resident transport, never populated from wire params. */
   config?: OperationContext['config'];
-  /** Defaults to true (remote/untrusted). Local CLI callers (`gbrain call`) pass false. */
+  /** Defaults to true (remote/untrusted). Local CLI callers (`tenxbrain call`) pass false. */
   remote?: boolean;
   /** Override the default stderr logger (e.g. CLI uses console.* directly). */
   logger?: OperationContext['logger'];
@@ -231,7 +231,7 @@ export interface DispatchOpts {
   transport?: OperationContext['transport'];
   /** The transport's inbound frame cap (OperationContext.inboundFrameBytes). */
   inboundFrameBytes?: number;
-  /** false: a read the brain host makes with a member's key to prove what it reads (gbrain household template --status), never logged as that member's read. */
+  /** false: a read the brain host makes with a member's key to prove what it reads (tenxbrain household template --status), never logged as that member's read. */
   readLog?: boolean;
   /**
    * v0.28: per-token allow-list for the takes.holder field. Threaded by
@@ -245,13 +245,13 @@ export interface DispatchOpts {
    * v0.31 (eD4): tenancy axis for facts hot memory ops (extract_facts,
    * recall, forget_fact). When set, the OperationContext receives a
    * matching `sourceId`. CLI dispatch resolves this from --source flag /
-   * GBRAIN_SOURCE / .gbrain-source / 'default'; HTTP MCP transport
+   * TENX_SOURCE / .tenxbrain-source / 'default'; HTTP MCP transport
    * resolves it from the per-token allow-list (eE3).
    */
   sourceId?: string;
   /**
    * #3242: federated read set for callers with NO explicit source scope
-   * (stdio without GBRAIN_SOURCE; legacy HTTP tokens without an operator-set
+   * (stdio without TENX_SOURCE; legacy HTTP tokens without an operator-set
    * `permissions.source_id` grant). Transport-computed, never derived from
    * caller params. See OperationContext.localFederatedSourceIds.
    */
@@ -260,12 +260,12 @@ export interface DispatchOpts {
   localSourceImplicit?: boolean; localSourceFromCheckout?: boolean; // the implicit source came from the cwd checkout (OperationContext.localSourceFromCheckout)
   /**
    * #5081: explicit-read admission for a stdio connection bound by
-   * GBRAIN_SOURCE or a .gbrain-source pin. Stdio transport only; see
+   * TENX_SOURCE or a .tenxbrain-source pin. Stdio transport only; see
    * OperationContext.explicitReadBinding.
    */
   explicitReadBinding?: OperationContext['explicitReadBinding'];
   /**
-   * `gbrain serve --source-guard` (plugin lanes): when set, write/admin ops
+   * `tenxbrain serve --source-guard` (plugin lanes): when set, write/admin ops
    * are blocked unless the source resolution tier proves the binding is
    * deliberate or unambiguous (see WRITE_SAFE_SOURCE_TIERS in
    * source-resolver.ts). The transport passes the tier that WON the
@@ -360,7 +360,7 @@ export interface DispatchOpts {
   writeWaitMs?: number;
   /** PR B: the owner socket answers a write deferred behind a refresh as the write_pending error, so its CLI exits 10 and polls. */
   pendingAsError?: boolean;
-  /** Shape-only X-Gbrain-Client hints (thinClient, legacyBridgeCatalog); never authority. */
+  /** Shape-only X-tenxbrain-Client hints (thinClient, legacyBridgeCatalog); never authority. */
   thinClient?: boolean; legacyBridgeCatalog?: boolean;
   /** C1: search/query row shape chosen by the transport (OperationContext.resultRows); unset = lean for remote callers. */
   resultRows?: OperationContext['resultRows'];
@@ -388,7 +388,7 @@ export interface DispatchOpts {
  * not named.
  *
  * Operators who want full payloads for debugging set `--log-full-params` on
- * `gbrain serve --http`; that path bypasses this helper and writes the raw
+ * `tenxbrain serve --http`; that path bypasses this helper and writes the raw
  * JSON, with a loud startup warning.
  */
 export interface ParamSummary {
@@ -593,7 +593,7 @@ export function deferredWriteResult(e: unknown, notices: Notice[], opts: Dispatc
   if (opts.pendingAsError || !(e instanceof OperationError) || (e.code !== 'write_pending' && e.writeError !== 'write_pending') || !e.writeRequest?.deferred) return null;
   const receipt = publicWriteReceipt(e.writeRequest);
   return toolResultWithNotices({ status: 'pending', request_id: receipt.request_id, receipt, deferred: e.writeRequest.deferred,
-    next: { tool: 'get_write_request', arguments: { request_id: receipt.request_id }, cli: `gbrain write-request ${receipt.request_id}`, retry_after_ms: receipt.retry_after_ms } },
+    next: { tool: 'get_write_request', arguments: { request_id: receipt.request_id }, cli: `tenxbrain write-request ${receipt.request_id}`, retry_after_ms: receipt.retry_after_ms } },
   admitNotices(notices, opts), dispatchRenderContext(opts));
 }
 
@@ -678,7 +678,7 @@ export function dispatchRenderContext(opts: DispatchOpts): RenderContext {
   };
 }
 
-/** `gbrain call`'s failure envelope: same normaliser, CLI render context, the op's own effect tags. */
+/** `tenxbrain call`'s failure envelope: same normaliser, CLI render context, the op's own effect tags. */
 export function localCallErrorEnvelope(tool: string, e: unknown) {
   const op = operations.find(o => o.name === tool);
   return toAgentError(e, {
@@ -873,7 +873,7 @@ type ToolTail = Parameters<NonNullable<OperationContext['emitToolTail']>>[0];
 
 /**
  * Wakeshift's addition: its text (at most 2,000 characters) as the LAST text block, its meta merged into `_meta`
- * under gbrain's own keys, which it never replaces (a conversation credential: never logged).
+ * under tenxbrain's own keys, which it never replaces (a conversation credential: never logged).
  */
 function appendToolTail(out: ToolResult, tail: ToolTail): void {
   if (tail.text) out.content.push({ type: 'text', text: tail.text.slice(0, 16_000) });
@@ -1092,7 +1092,7 @@ export async function dispatchToolCall(
       // anything is admitted; anything else keeps the caller's own error path.
       if (!(e instanceof OperationError) || !/^(on_behalf_of_|actor_|requester_scope_(required|unknown)$)/.test(String(e.code))) {
         if (actorNamed) return withStructuredError(errorResult(e, opts, { op: name }));
-        if (e instanceof OperationError || (e as { code?: unknown } | null)?.code === 'GBRAIN_RECOVERED_RETRY') return errorResult(e, opts, { op: name });
+        if (e instanceof OperationError || (e as { code?: unknown } | null)?.code === 'TENX_RECOVERED_RETRY') return errorResult(e, opts, { op: name });
         throw e;
       }
       assertion(e.code as AudienceAuditEvent['outcome'], e.reason);
@@ -1115,7 +1115,7 @@ export async function dispatchToolCall(
       // GST-1158 F2: a personal read's structuredContent repeats its JSON, so the final frame is measured again.
       if (!personal || shaped === out || shaped.isError || !QM_PERSONAL_OPS.has(name) || op?.mutating !== false) return shaped;
       const over = await frameOverCap(shaped, { remote: true, transport: opts.transport === 'stdio' ? 'stdio' : 'http', engine, config: opts.config ?? loadConfig() });
-      return over ? fitRefusalNotices(Array.isArray(out._meta?.gbrain_notices) ? out._meta.gbrain_notices as RenderedNotice[] : [], over.cap, carried => qmMemoryToolResult(name, errorResult(resultTooLargeError(name, callParams ?? {}, over), scoped, { op: name, mutating: false, idempotent: op.idempotent === true, renderedNotices: carried }), true)) : shaped;
+      return over ? fitRefusalNotices(Array.isArray(out._meta?.tenxbrain_notices) ? out._meta.tenxbrain_notices as RenderedNotice[] : [], over.cap, carried => qmMemoryToolResult(name, errorResult(resultTooLargeError(name, callParams ?? {}, over), scoped, { op: name, mutating: false, idempotent: op.idempotent === true, renderedNotices: carried }), true)) : shaped;
     });
   };
   if (name === 'search' || name === 'query') return withSearchConnectionBudget(() => withRequestConfigSnapshot(engine, run));
@@ -1125,7 +1125,7 @@ export async function dispatchToolCall(
 }
 
 /**
- * GST-359 C1: the refusal of a call that named an attested actor: gbrain's envelope (top-level `code` in the JSON text
+ * GST-359 C1: the refusal of a call that named an attested actor: tenxbrain's envelope (top-level `code` in the JSON text
  * block) plus `structuredContent.error`, both of which QM reads. The single seam where memory_recall answers
  * actor_unlinked as a success instead (GST-359 D): empty content and structuredContent {facts: [], truncated: false,
  * code: 'actor_unlinked'}, the code also in `_meta.access`, so a person not yet linked reads nothing and QM's turn goes on.
@@ -1148,7 +1148,7 @@ function withStructuredError(out: ToolResult): ToolResult {
 }
 
 /**
- * GST-359 D: the refusal both HTTP transports give a request carrying x-qm-audience (a channel audience gbrain does
+ * GST-359 D: the refusal both HTTP transports give a request carrying x-qm-audience (a channel audience tenxbrain does
  * not serve yet), before any work: the tools/call result (with structuredContent.error) and the JSON-RPC error for
  * every other method that would read (tools/list, resources).
  */
@@ -1277,14 +1277,14 @@ async function dispatchResolvedCall(
     if (sentinelWrite || (await sourceGuardBlocksWrite(engine, opts.sourceGuardTier))) {
       logVerb(false);
       const refusal = opError('source_binding_required', sentinelWrite
-          ? 'GBRAIN_SOURCE=__all__ is a read-span sentinel, not a write target — a write cannot resolve to "all sources". ' +
-            'Set GBRAIN_SOURCE to a concrete source id for writes.'
+          ? 'TENX_SOURCE=__all__ is a read-span sentinel, not a write target — a write cannot resolve to "all sources". ' +
+            'Set TENX_SOURCE to a concrete source id for writes.'
           : 'This brain has more than one source to choose from and the MCP server runs with --source-guard: ' +
           `write/admin operations need an explicit source binding so they cannot land in the wrong source (resolution tier: ${opts.sourceGuardTier}).`,
-        'Set GBRAIN_SOURCE=<source-id> in the environment that launches this MCP server ' +
+        'Set TENX_SOURCE=<source-id> in the environment that launches this MCP server ' +
           '(plugin installs pass it through — the user-global stdio serve binds the source from the env, not a flag). ' +
-          'List sources with `gbrain sources list`. Reads are unaffected.',
-        { fix: { argv: ['gbrain', 'sources', 'list'], consent: [], actor: 'user', why: 'Names the source id to bind with GBRAIN_SOURCE.', requires_exclusive: false } });
+          'List sources with `tenxbrain sources list`. Reads are unaffected.',
+        { fix: { argv: ['tenxbrain', 'sources', 'list'], consent: [], actor: 'user', why: 'Names the source id to bind with TENX_SOURCE.', requires_exclusive: false } });
       if (isVerb) refusal.protocolVersion = MEMORY_VERBS_VERSION;
       return errorResult(refusal, opts, { op: name });
     }
@@ -1337,7 +1337,7 @@ async function dispatchResolvedCall(
   // Remote callers must arrive with a resolved source scope. Every shipped
   // transport passes sourceId explicitly (serve-http from the OAuth client
   // row, http-transport from the legacy token grant, stdio from
-  // GBRAIN_SOURCE); a remote call reaching the 'default' fallback means a
+  // TENX_SOURCE); a remote call reaching the 'default' fallback means a
   // programmatic caller skipped scope resolution, and silently landing in
   // the shared 'default' source is the cross-source leak class behind
   // #1924 / #1371. Trusted local callers (remote === false) keep the
@@ -1347,12 +1347,12 @@ async function dispatchResolvedCall(
     return errorResult(opError('missing_source_scope',
       `Remote tool call '${name}' carries no resolved sourceId; refusing the shared 'default' source fallback. Pass an explicit sourceId resolved from the caller's grant.`,
       viaClient
-        ? `This connection has no source grant. The brain host operator binds one to this client (gbrain auth rescope-client ${opts.auth!.clientId} --source <source-id>), then the call works.`
-        : 'This MCP server resolved no source. Set GBRAIN_SOURCE to a registered source id in the environment that launches it, then restart it.',
+        ? `This connection has no source grant. The brain host operator binds one to this client (tenxbrain auth rescope-client ${opts.auth!.clientId} --source <source-id>), then the call works.`
+        : 'This MCP server resolved no source. Set TENX_SOURCE to a registered source id in the environment that launches it, then restart it.',
       { fix: hostFix({ remote: true, transport: viaClient ? 'http' : 'stdio' },
-        viaClient ? ['gbrain', 'auth', 'clients', '--json'] : ['gbrain', 'sources', 'list'],
-        viaClient ? 'Shows each OAuth client\'s write source; the operator binds this client to one with `gbrain auth rescope-client`.'
-          : 'Lists the source ids GBRAIN_SOURCE can name.') }), opts, { op: name });
+        viaClient ? ['tenxbrain', 'auth', 'clients', '--json'] : ['tenxbrain', 'sources', 'list'],
+        viaClient ? 'Shows each OAuth client\'s write source; the operator binds this client to one with `tenxbrain auth rescope-client`.'
+          : 'Lists the source ids TENX_SOURCE can name.') }), opts, { op: name });
   }
 
   const ctx = buildOperationContext(engine, safeParams, opts);
@@ -1374,7 +1374,7 @@ async function dispatchResolvedCall(
   }
 
   // Agent contract v1 (A6): the model-visible notice channel. Producers call
-  // ctx.emitNotice; success renders prefixed extra blocks + _meta.gbrain_notices,
+  // ctx.emitNotice; success renders prefixed extra blocks + _meta.tenxbrain_notices,
   // failure renders the envelope's `notices` key (one block).
   const notices: Notice[] = [];
   ctx.emitNotice = (n) => { if (n) notices.push(n); };
@@ -1415,7 +1415,7 @@ async function dispatchResolvedCall(
       ? await withVerifiedLocalRegistration(engine, registration, async verified => {
         if (!verified.remote) throw opError('permission_denied', 'This registration is not an agent-facing connection.',
           `${name} on this stdio connection needs the agent-facing stdio writer registration, which only the user can create in a terminal on the brain host.`,
-          { fix: hostFix(ctx, ['gbrain', 'auth', 'local-writer', 'register', 'stdio', '--dry-run', '--json'],
+          { fix: hostFix(ctx, ['tenxbrain', 'auth', 'local-writer', 'register', 'stdio', '--dry-run', '--json'],
             'Previews the agent-facing stdio registration; the user reruns it without --dry-run (with --replace and the complete grant when a registration exists).') });
         return op.handler(ctx, safeParams);
       })

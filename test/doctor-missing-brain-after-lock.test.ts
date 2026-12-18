@@ -1,8 +1,8 @@
 /**
- * `gbrain doctor` re-checks the datastore once it holds the PGLite lock.
+ * `tenxbrain doctor` re-checks the datastore once it holds the PGLite lock.
  *
  * The missing-brain refusal (src/commands/doctor/missing-brain.ts) runs before doctor connects. But connecting
- * first waits for the datastore's kernel lock (another gbrain process may hold it), and the folder can be moved or
+ * first waits for the datastore's kernel lock (another tenxbrain process may hold it), and the folder can be moved or
  * unmounted during that wait. Without a second look, the connect takes the lock and builds a new empty brain at
  * the path, which a plain run then migrates and reports healthy. The re-check runs under the held lock, before
  * anything is created, refuses the same way (`brain_missing`) and releases the lock.
@@ -26,9 +26,9 @@ let home: string;
 let store: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-after-lock-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-after-lock-'));
   expect((await runCli(['init', '--pglite', '--no-embedding'], { home, timeoutMs: 120_000 })).exitCode).toBe(0);
-  store = join(home, '.gbrain', 'brain.pglite');
+  store = join(home, '.tenxbrain', 'brain.pglite');
   expect(existsSync(join(store, 'PG_VERSION'))).toBe(true);
 }, 180_000);
 
@@ -37,7 +37,7 @@ afterAll(() => {
 });
 
 describe('the guard seam, with no timing involved', () => {
-  const withHome = (run: () => Promise<void>) => withEnv({ HOME: home, GBRAIN_HOME: home }, run);
+  const withHome = (run: () => Promise<void>) => withEnv({ HOME: home, TENX_HOME: home }, run);
 
   test('acquireLock runs an installed guard under the held lock, before it creates the folder, and releases the lock when it throws', async () => {
     const dir = join(home, 'seam', 'brain.pglite');
@@ -46,7 +46,7 @@ describe('the guard seam, with no timing involved', () => {
     try {
       await expect(acquireLock(dir, { timeoutMs: 0 })).rejects.toThrow('refused by guard');
     } finally { remove(); }
-    expect(seen.map((d) => join(d, '.gbrain-lock'))).toEqual([pgliteLockDirFor(dir)]);
+    expect(seen.map((d) => join(d, '.tenxbrain-lock'))).toEqual([pgliteLockDirFor(dir)]);
     expect(existsSync(dir)).toBe(false);
     const free = await acquireKernelLockOnly(dir, { lockDir: pgliteLockDirFor(dir), timeoutMs: 0 });
     await releaseLock(free);
@@ -82,8 +82,8 @@ describe('the guard seam, with no timing involved', () => {
 });
 
 describe('the guard judges the datastore this run was about to open, not whatever the config says later', () => {
-  const withHome = (fn: () => Promise<void>) => withEnv({ HOME: home, GBRAIN_HOME: home }, fn);
-  const configFile = () => join(home, '.gbrain', 'config.json');
+  const withHome = (fn: () => Promise<void>) => withEnv({ HOME: home, TENX_HOME: home }, fn);
+  const configFile = () => join(home, '.tenxbrain', 'config.json');
   /** Point `database_path` somewhere else (an operator editing the config while doctor waits); returns the undo. */
   const repoint = (to: string) => {
     const original = readFileSync(configFile(), 'utf8');
@@ -142,7 +142,7 @@ describe('the guard judges the datastore this run was about to open, not whateve
 
 describe('doctor.ts keeps the guard installed while a connect it abandoned at the budget is still waiting', () => {
   test('--budget-ms expires on a pending connect: the guard outlives run() and goes only when that connect settles', async () => {
-    await withEnv({ HOME: home, GBRAIN_HOME: home }, async () => {
+    await withEnv({ HOME: home, TENX_HOME: home }, async () => {
       const moved = `${store}.budget`;
       let settle: (e: unknown) => void = () => {};
       const pending = new Promise<never>((_, reject) => { settle = reject; });

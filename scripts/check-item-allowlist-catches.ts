@@ -34,7 +34,7 @@
  * current tree. It exists for shrinking: a raised or added row does not pass
  * review; adopt classifyItemFailure / ItemRun instead.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture root; baseline read from
+ * Seam: TENX_GUARD_ROOT (fixture root; baseline read from
  * <root>/scripts/item-allowlist-catches-baseline.tsv).
  */
 import { spawnSync } from 'node:child_process';
@@ -232,7 +232,7 @@ function srcFiles(root: string): string[] {
 
 function main(): number {
   const git = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
-  const root = process.env.GBRAIN_GUARD_ROOT ?? (git.status === 0 ? git.stdout.trim() : process.cwd());
+  const root = process.env.TENX_GUARD_ROOT ?? (git.status === 0 ? git.stdout.trim() : process.cwd());
   const baselinePath = join(root, BASELINE_REL);
   const files = srcFiles(root);
   const sites = files.flatMap(f => findAllowlistCatches(f, readFileSync(join(root, f), 'utf8')));

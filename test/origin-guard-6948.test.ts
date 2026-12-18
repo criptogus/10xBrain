@@ -37,8 +37,8 @@ import type { FrontmatterPreviewDetails } from '../src/core/repair/frontmatter.t
 import * as guard from '../src/core/persistence/origin-guard.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-origin-guard-6948-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-origin-guard-6948-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const engines: Array<[string, BrainEngine]> = [];
 let engine: PGLiteEngine;
 let closePostgres: (() => Promise<void>) | undefined;

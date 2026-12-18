@@ -1,17 +1,17 @@
 /**
  * GST-6295: deterministic regression suite for the teardown race between an
- * exiting stdio `gbrain serve` MCP child process and post-ticket
- * `gbrain transcripts archive run` on PGLite.
+ * exiting stdio `tenxbrain serve` MCP child process and post-ticket
+ * `tenxbrain transcripts archive run` on PGLite.
  *
  * Covers both sides of the race:
- *   1. `gbrain serve` teardown: unified stdio shutdown (in-flight RPC drain not
+ *   1. `tenxbrain serve` teardown: unified stdio shutdown (in-flight RPC drain not
  *      short-circuited by duplicate server.ts listeners), clean SIGTERM
  *      disconnect + lock removal, fast parent-PID watchdog, and bounded forced
  *      exit without stacking a second stdout-drain wait while holding the lock.
  *   2. PGLite lock acquisition / `transcripts archive run`: waiting cleanly for
- *      a closing or exiting `gbrain serve` with bounded adaptive backoff while
+ *      a closing or exiting `tenxbrain serve` with bounded adaptive backoff while
  *      preserving fast-fail and strict mutual exclusion against a genuinely
- *      live, non-closing `gbrain serve`.
+ *      live, non-closing `tenxbrain serve`.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ function recallTextViaCli(home: string, query: string): string {
     stderr: 'pipe',
   });
   if (res.exitCode !== 0) {
-    throw new Error(`gbrain recall failed (${res.exitCode}): ${res.stderr.toString()}`);
+    throw new Error(`tenxbrain recall failed (${res.exitCode}): ${res.stderr.toString()}`);
   }
   return res.stdout.toString();
 }
@@ -58,7 +58,7 @@ const __realConsoleInfo = console.info;
 const __realConsoleDebug = console.debug;
 
 function makeTempHome(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-gst6295-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-gst6295-'));
   roots.push(dir);
   return dir;
 }
@@ -67,7 +67,7 @@ function isolatedEnv(home: string, extra: Record<string, string> = {}): Record<s
   return {
     PATH: process.env.PATH ?? '',
     HOME: home,
-    GBRAIN_HOME: home,
+    TENX_HOME: home,
     TZ: 'UTC',
     ...extra,
   };
@@ -81,9 +81,9 @@ function initPgliteBrain(home: string): string {
     stderr: 'pipe',
   });
   if (res.exitCode !== 0) {
-    throw new Error(`gbrain init failed (${res.exitCode}): ${res.stderr.toString()}`);
+    throw new Error(`tenxbrain init failed (${res.exitCode}): ${res.stderr.toString()}`);
   }
-  const cfg = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8')) as { database_path: string };
+  const cfg = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8')) as { database_path: string };
   return cfg.database_path;
 }
 
@@ -146,8 +146,8 @@ afterEach(async () => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () => {
-  test('transcripts archive run succeeds instead of hitting pglite_busy while exiting gbrain serve releases the lock', async () => {
+describe('GST-6295: tenxbrain serve teardown vs transcripts archive run race', () => {
+  test('transcripts archive run succeeds instead of hitting pglite_busy while exiting tenxbrain serve releases the lock', async () => {
     const home = makeTempHome();
     const dataDir = initPgliteBrain(home);
     const serve = spawnServe(home);
@@ -163,7 +163,7 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
     expect(rememberLine).toContain('"id":2');
 
     // Start transcripts archive run right as the coding CLI begins tearing down
-    // gbrain serve: close stdin 800ms after spawning archive so archive enters
+    // tenxbrain serve: close stdin 800ms after spawning archive so archive enters
     // acquireLock while serve is still live/exiting (deterministic race).
     const arch = Bun.spawn(
       [process.execPath, '--no-env-file', CLI, 'transcripts', 'archive', 'run', '--quiet-minutes', '0', '--json'],
@@ -191,11 +191,11 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
     expect(doc.enabled).toBe(true);
 
     // Verify the write committed before lock release survived cleanly and the lock is free.
-    expect(existsSync(join(dataDir, '.gbrain-lock'))).toBe(false);
+    expect(existsSync(join(dataDir, '.tenxbrain-lock'))).toBe(false);
     expect(recallTextViaCli(home, '8443')).toContain('8443');
   }, 60_000);
 
-  test('SIGTERM on stdio gbrain serve runs graceful disconnect, removes .gbrain-lock, and unblocks transcripts archive run', async () => {
+  test('SIGTERM on stdio tenxbrain serve runs graceful disconnect, removes .tenxbrain-lock, and unblocks transcripts archive run', async () => {
     const home = makeTempHome();
     const dataDir = initPgliteBrain(home);
     const serve = spawnServe(home);
@@ -208,7 +208,7 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
       params: { name: 'remember', arguments: { fact: 'Beta worker uses queue-07', provenance: 'gst6295-sigterm' } },
     });
     expect(await serve.readLine()).toContain('"id":2');
-    expect(existsSync(join(dataDir, '.gbrain-lock'))).toBe(true);
+    expect(existsSync(join(dataDir, '.tenxbrain-lock'))).toBe(true);
 
     serve.proc.kill('SIGTERM');
     const [serveCode, serveErr] = await Promise.all([
@@ -216,11 +216,11 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
       new Response(serve.proc.stderr).text(),
     ]);
 
-    // Graceful disconnect removes .gbrain-lock cleanly instead of process-cleanup
-    // killing the process mid-disconnect with exit 143 and leaving .gbrain-lock behind.
+    // Graceful disconnect removes .tenxbrain-lock cleanly instead of process-cleanup
+    // killing the process mid-disconnect with exit 143 and leaving .tenxbrain-lock behind.
     expect(serveCode).toBe(0);
     expect(serveErr).toContain('graceful exit (SIGTERM)');
-    expect(existsSync(join(dataDir, '.gbrain-lock'))).toBe(false);
+    expect(existsSync(join(dataDir, '.tenxbrain-lock'))).toBe(false);
 
     const arch = Bun.spawn(
       [process.execPath, '--no-env-file', CLI, 'transcripts', 'archive', 'run', '--quiet-minutes', '0', '--json'],
@@ -262,13 +262,13 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
     expect(replyLine).not.toBeNull();
     expect(replyLine).toContain('"id":3');
     expect(serveErr).toContain('graceful exit (stdin-');
-    expect(serveErr).not.toContain('[gbrain-serve] shutdown:');
-    expect(existsSync(join(dataDir, '.gbrain-lock'))).toBe(false);
+    expect(serveErr).not.toContain('[tenxbrain-serve] shutdown:');
+    expect(existsSync(join(dataDir, '.tenxbrain-lock'))).toBe(false);
 
     expect(recallTextViaCli(home, '4200ms')).toContain('4200ms');
   }, 60_000);
 
-  test('genuinely live non-closing gbrain serve still refuses with pglite_busy (mutual exclusion intact)', async () => {
+  test('genuinely live non-closing tenxbrain serve still refuses with pglite_busy (mutual exclusion intact)', async () => {
     const home = makeTempHome();
     const dataDir = initPgliteBrain(home);
     const serve = spawnServe(home);
@@ -283,7 +283,7 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
     // transcripts archive run honors bounded wait and refuses with pglite_busy when serve never exits.
     const arch = Bun.spawn(
       [process.execPath, '--no-env-file', CLI, 'transcripts', 'archive', 'run', '--quiet-minutes', '0', '--json'],
-      { env: isolatedEnv(home, { GBRAIN_SERVE_TEARDOWN_WAIT_MS: '300' }), cwd: home, stdout: 'pipe', stderr: 'pipe' },
+      { env: isolatedEnv(home, { TENX_SERVE_TEARDOWN_WAIT_MS: '300' }), cwd: home, stdout: 'pipe', stderr: 'pipe' },
     );
     children.push(arch);
     const [archCode, archOut, archErr] = await Promise.all([
@@ -500,7 +500,7 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
       await Bun.sleep(20);
     }
 
-    const lockDir = join(dataDir, '.gbrain-lock');
+    const lockDir = join(dataDir, '.tenxbrain-lock');
     const meta = readMetadata(lockDir)!;
     expect(meta.subcommand).toBe('serve');
     expect(meta.owner_token).toBeTruthy();
@@ -585,12 +585,12 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
 
   test('engine-connect helpers bound liveServeWaitMs cleanly and unwrap ENGINE_ROOT for closing markers', async () => {
     expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, {})).toBe(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS);
-    expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, { GBRAIN_SERVE_TEARDOWN_WAIT_MS: '0' })).toBe(0);
-    expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, { GBRAIN_SERVE_TEARDOWN_WAIT_MS: '250' })).toBe(250);
-    expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, { GBRAIN_SERVE_TEARDOWN_WAIT_MS: '999999' })).toBe(MAX_LIVE_SERVE_WAIT_MS);
-    expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, { GBRAIN_SERVE_TEARDOWN_WAIT_MS: 'bad' })).toBe(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS);
+    expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, { TENX_SERVE_TEARDOWN_WAIT_MS: '0' })).toBe(0);
+    expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, { TENX_SERVE_TEARDOWN_WAIT_MS: '250' })).toBe(250);
+    expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, { TENX_SERVE_TEARDOWN_WAIT_MS: '999999' })).toBe(MAX_LIVE_SERVE_WAIT_MS);
+    expect(resolveLiveServeWaitMs(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS, { TENX_SERVE_TEARDOWN_WAIT_MS: 'bad' })).toBe(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS);
     expect(liveServeWaitMsForCliCommand('transcripts', ['archive', 'run'], {})).toBe(DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS);
-    expect(liveServeWaitMsForCliCommand('transcripts', ['archive', 'run'], { GBRAIN_SERVE_TEARDOWN_WAIT_MS: '0' })).toBe(0);
+    expect(liveServeWaitMsForCliCommand('transcripts', ['archive', 'run'], { TENX_SERVE_TEARDOWN_WAIT_MS: '0' })).toBe(0);
     expect(liveServeWaitMsForCliCommand('search', ['hello'], {})).toBeUndefined();
 
     // retryOnLiveServeLock recovers when serve releases and passes decreasing remaining budget.
@@ -966,13 +966,13 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
     }
   });
 
-  test('orphaned gbrain serve after abrupt parent SIGKILL (even with no ps binary / MCP_STDIO=1) exits cleanly and unblocks transcripts archive run', async () => {
+  test('orphaned tenxbrain serve after abrupt parent SIGKILL (even with no ps binary / MCP_STDIO=1) exits cleanly and unblocks transcripts archive run', async () => {
     const runOrphanCase = async (extraChildEnv: Record<string, string>) => {
       const home = makeTempHome();
       const dataDir = initPgliteBrain(home);
       const pidFile = join(home, 'serve.pid');
       const parentFile = join(home, 'orphan-parent.ts');
-      const childEnv = { PATH: '', HOME: home, GBRAIN_HOME: home, TZ: 'UTC', ...extraChildEnv };
+      const childEnv = { PATH: '', HOME: home, TENX_HOME: home, TZ: 'UTC', ...extraChildEnv };
       writeFileSync(parentFile, [
         'import { writeFileSync } from "node:fs";',
         'const NL = String.fromCharCode(10);',
@@ -1002,7 +1002,7 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
         throw new Error('parent did not write serve.pid: ' + await new Response(parent.stderr).text());
       }
       const servePid = Number(readFileSync(pidFile, 'utf8').trim());
-      expect(existsSync(join(dataDir, '.gbrain-lock'))).toBe(true);
+      expect(existsSync(join(dataDir, '.tenxbrain-lock'))).toBe(true);
 
       try {
         // Simulate Harbor 1200s timeout abruptly SIGKILLing the parent coding CLI.
@@ -1024,7 +1024,7 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
         expect({ archCode, archErr }).toEqual({ archCode: 0, archErr: expect.any(String) });
         expect(archErr).not.toContain('pglite_busy');
         expect(JSON.parse(archOut)).toMatchObject({ mode: 'run', enabled: true });
-        expect(existsSync(join(dataDir, '.gbrain-lock'))).toBe(false);
+        expect(existsSync(join(dataDir, '.tenxbrain-lock'))).toBe(false);
         const isPidRunning = (pid: number): boolean => {
           if (process.platform === 'linux') {
             try {
@@ -1071,14 +1071,14 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
     // Case B: MCP_STDIO=1 (stdin EOF ignored, isolating Linux /proc/self/stat 1s parent-PID watchdog with no ps).
     if (process.platform === 'linux') await runOrphanCase({ MCP_STDIO: '1' });
 
-    // Case C: parent SIGKILLed DURING boot right after .gbrain-lock appears (tests eager PROCESS_LAUNCH_PPID capture).
+    // Case C: parent SIGKILLed DURING boot right after .tenxbrain-lock appears (tests eager PROCESS_LAUNCH_PPID capture).
     if (process.platform === 'linux') {
       const home = makeTempHome();
       const dataDir = initPgliteBrain(home);
       const pidFile = join(home, 'boot-serve.pid');
       const errFile = join(home, 'boot-serve.err');
       const parentFile = join(home, 'boot-orphan-parent.ts');
-      const childEnv = { PATH: '', HOME: home, GBRAIN_HOME: home, TZ: 'UTC', MCP_STDIO: '1' };
+      const childEnv = { PATH: '', HOME: home, TENX_HOME: home, TZ: 'UTC', MCP_STDIO: '1' };
       writeFileSync(parentFile, [
         'import { writeFileSync } from "node:fs";',
         `const child = Bun.spawn([process.execPath, "--no-env-file", ${JSON.stringify(CLI)}, "serve", "--surface", "starter", "--advertise", "verbs"], { env: ${JSON.stringify(childEnv)}, cwd: ${JSON.stringify(home)}, stdin: "pipe", stdout: "pipe", stderr: Bun.file(${JSON.stringify(errFile)}) });`,
@@ -1087,7 +1087,7 @@ describe('GST-6295: gbrain serve teardown vs transcripts archive run race', () =
       ].join('\n'));
       const parent = Bun.spawn([process.execPath, '--no-env-file', parentFile], { env: isolatedEnv(home), cwd: home, stdout: 'pipe', stderr: 'pipe' });
       children.push(parent);
-      const lockPath = join(dataDir, '.gbrain-lock');
+      const lockPath = join(dataDir, '.tenxbrain-lock');
       const dl = Date.now() + 20_000;
       while ((!existsSync(pidFile) || !existsSync(lockPath)) && Date.now() < dl) await Bun.sleep(15);
       expect(existsSync(pidFile)).toBe(true);

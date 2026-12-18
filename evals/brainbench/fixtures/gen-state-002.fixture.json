@@ -11,7 +11,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/ronan-pellwarden",
-      "content": "---\ntitle: Ronan Pellwarden\ntype: person\naliases: [ronan]\n---\n\n# Ronan Pellwarden\n\nRonan Pellwarden is the founder of Saplingrove Works.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Ronan Pellwarden lives in Osaka | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Ronan Pellwarden\ntype: person\naliases: [ronan]\n---\n\n# Ronan Pellwarden\n\nRonan Pellwarden is the founder of Saplingrove Works.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Ronan Pellwarden lives in Osaka | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s2",

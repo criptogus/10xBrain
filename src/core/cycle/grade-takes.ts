@@ -48,7 +48,7 @@ import { QUARANTINE_KEY } from '../quarantine.ts';
 import { rethrowCapabilityRefusal } from '../engine-capability-refusal.ts';
 import { createGlobalLlmHaltTracker, haltedClassOf, type GlobalLlmErrorClass } from '../ai/errors.ts';
 import { splitProviderModelId } from '../model-id.ts';
-import { GBrainError } from '../types.ts';
+import { TenxBrainError } from '../types.ts';
 import type { OperationContext } from '../operations.ts';
 import type { BrainEngine, Take, TakeResolution } from '../engine.ts';
 import type { PhaseStatus, CyclePhase } from '../cycle.ts';
@@ -244,7 +244,7 @@ export function aggregateEnsemble(
 export type EvidenceRetrieverFn = (take: Take, scope: ScopedReadOpts) => Promise<string>;
 
 export interface GradeTakesOpts extends BasePhaseOpts {
-  /** Override the phase wall-clock deadline (tests). Default: 30 min, clamped to the job deadline (gbrain#4168). */
+  /** Override the phase wall-clock deadline (tests). Default: 30 min, clamped to the job deadline (tenxbrain#4168). */
   deadlineMs?: number;
   /** Minimum age in months before a take is eligible for grading. Default 6. */
   minAgeMonths?: number;
@@ -274,7 +274,7 @@ export interface GradeTakesOpts extends BasePhaseOpts {
    * lives in the takes resolution layer, not here.
    */
   autoResolveThreshold?: number;
-  /** Identifier recorded as resolved_by when auto-applying. Default 'gbrain:grade_takes'. */
+  /** Identifier recorded as resolved_by when auto-applying. Default 'tenxbrain:grade_takes'. */
   resolvedByLabel?: string;
   /**
    * v0.36.1.0 (T11 / E4) — gstack-learnings coupling on incorrect/partial
@@ -337,7 +337,7 @@ export interface GradeTakesResult {
   ensemble_invoked: number;
   /** E2 ensemble (T5): count of takes where ensemble produced 3/3 unanimous. */
   ensemble_unanimous: number;
-  /** gbrain#4168: true when the phase deadline fired mid-loop (partial result). */
+  /** tenxbrain#4168: true when the phase deadline fired mid-loop (partial result). */
   deadline_hit: boolean;
 }
 
@@ -696,7 +696,7 @@ function verdictToResolution(verdict: JudgeVerdict, resolvedByLabel: string): Ta
 }
 
 /**
- * Hard wall-clock deadline for the grade_takes phase (gbrain#4168). Same
+ * Hard wall-clock deadline for the grade_takes phase (tenxbrain#4168). Same
  * clean-partial-exit contract as propose_takes: judge calls have long tails,
  * and without a phase deadline the worker's job timeout killed the phase
  * mid-write instead of letting it bank completed verdicts.
@@ -709,7 +709,7 @@ class GradeTakesPhase extends BaseCyclePhase {
   protected readonly budgetUsdDefault = 3.0;
 
   protected override mapErrorCode(err: unknown): string {
-    if (err instanceof GBrainError) return err.problem;
+    if (err instanceof TenxBrainError) return err.problem;
     if (err instanceof Error) {
       if (err.message.includes('budget') || err.message.includes('Budget')) return 'CALIBRATION_GRADE_BUDGET_EXHAUSTED';
       if (err.message.includes('parse')) return 'CALIBRATION_GRADE_PARSE_FAIL';
@@ -735,7 +735,7 @@ class GradeTakesPhase extends BaseCyclePhase {
     const autoResolve = opts.autoResolve // D17 default OFF; an unreadable key stays off
       ?? isConfigTruthy(await Promise.resolve(engine.getConfig?.('cycle.grade_takes.auto_resolve.enabled')).catch(() => null));
     const autoResolveThreshold = opts.autoResolveThreshold ?? GRADE_TAKES_AUTO_RESOLVE_THRESHOLD;
-    const resolvedByLabel = opts.resolvedByLabel ?? 'gbrain:grade_takes';
+    const resolvedByLabel = opts.resolvedByLabel ?? 'tenxbrain:grade_takes';
     // One resolved string drives the judge call, the verdict-cache key, and
     // the stored judge_model_id — the convention propose_takes adopted in
     // v0.42.62. Previously the default judge call passed NO model hint (it
@@ -772,7 +772,7 @@ class GradeTakesPhase extends BaseCyclePhase {
       deadline_hit: false,
     };
 
-    // gbrain#4168: relative phase deadline clamped to the job's absolute
+    // tenxbrain#4168: relative phase deadline clamped to the job's absolute
     // deadline minus the reserve — same clean partial-exit contract as
     // propose_takes (break, bank verdicts already written, report).
     const phaseStartMs = Date.now();
@@ -1101,7 +1101,7 @@ class GradeTakesPhase extends BaseCyclePhase {
       offset += takes.length - leftWindowPlace;
     }
     if (parkedSkipped > 0) {
-      result.warnings.push(`${parkedSkipped} take(s) parked after ${GRADE_TAKES_MAX_PARSE_ATTEMPTS} unparseable judge replies were skipped; they retry when the judge model, prompt, call options or claim changes, or after \`gbrain config unset grade_takes.parse_backoff\``);
+      result.warnings.push(`${parkedSkipped} take(s) parked after ${GRADE_TAKES_MAX_PARSE_ATTEMPTS} unparseable judge replies were skipped; they retry when the judge model, prompt, call options or claim changes, or after \`tenxbrain config unset grade_takes.parse_backoff\``);
     }
 
     if (opts.reporter) opts.reporter.finish();

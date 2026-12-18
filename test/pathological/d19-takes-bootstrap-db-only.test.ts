@@ -75,9 +75,9 @@ interface Brain {
 }
 
 async function withBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>, opts: { bound?: boolean } = {}): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d19-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d19-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -118,7 +118,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
   describe(`D-19 takes bootstrap on database-only pages (${backend})`, () => {
     test('D-19 storage.db_only page with no file: the claim lands in the database fence and no file is created', async () => {
       await withBrain(databaseUrl, async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - concepts/\n');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - concepts/\n');
         const r = await expectUnitNotAborted(() => b.run());
         const body = await b.body();
         expect({ extracted: r.claims_extracted, skipped: r.skipped, file: b.file(), kept: body.startsWith(BODY.trim()), fence: fenceClaims(body), takes: await b.takes(),
@@ -149,7 +149,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
     if (backend === 'postgres') test('D-19 Postgres, unbound source: a db_only page is skipped owner_unavailable and the run goes on', async () => {
       await withBrain(databaseUrl, async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - concepts/\n');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - concepts/\n');
         await b.engine.putPage('writing/acme-example-essay', { type: 'writing', title: 'Acme Example essay', compiled_truth: BODY });
         await b.engine.executeRaw("UPDATE pages SET source_path = 'writing/acme-example-essay.md' WHERE source_id = 'default' AND slug = 'writing/acme-example-essay'");
         mkdirSync(join(b.root, 'writing'), { recursive: true });
@@ -177,7 +177,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
     if (backend === 'pglite') test('D-19 mixed order, unbound PGLite: after the database-only put_page binds the source, a file-backed page is routed through put_page and the batch finishes', async () => {
       await withBrain(databaseUrl, async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - concepts/\n');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - concepts/\n');
         await b.engine.putPage(ESSAY, { type: 'writing', title: 'Acme Example essay', compiled_truth: BODY });
         await b.engine.executeRaw("UPDATE pages SET source_path = $1, updated_at = now() - interval '1 hour' WHERE source_id = 'default' AND slug = $2", [`${ESSAY}.md`, ESSAY]);
         const snapshot = (await b.engine.readPageSnapshot(ESSAY, { sourceId: 'default' }))!;

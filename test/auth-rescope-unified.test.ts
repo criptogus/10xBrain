@@ -1,5 +1,5 @@
 /**
- * F3 (O-CEO-8, O-DX-4): `gbrain auth rescope`, one grant editor for legacy
+ * F3 (O-CEO-8, O-DX-4): `tenxbrain auth rescope`, one grant editor for legacy
  * tokens and OAuth clients, run as a real CLI subprocess against a sandboxed
  * PGLite brain.
  *
@@ -12,7 +12,7 @@
  * token and a client refuses; `--migrate-legacy --dry-run` writes nothing (10);
  * harness rotation mints a unified token that keeps explicit empty lists (7).
  * Serial: each CLI call is a subprocess that takes the PGLite lock, and the
- * rotation mint opens the brain through GBRAIN_HOME.
+ * rotation mint opens the brain through TENX_HOME.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createEngine } from '../src/core/engine-factory.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine, executeRawJsonb } from '../src/core/sql-query.ts';
 import { mintHarnessToken } from '../src/core/bootstrap/harness.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
@@ -35,8 +35,8 @@ let root: string, home: string, db: string;
 function env(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
-  return { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
+  return { ...out, HOME: home, TENX_HOME: home, TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0' };
 }
 
 async function cli(...args: string[]) {
@@ -66,8 +66,8 @@ beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'gb-rescope-unified-'));
   home = join(root, 'home');
   db = join(root, 'db');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
   await withBrain(async engine => {
     await engine.initSchema();
     await engine.executeRaw("INSERT INTO sources(id,name) VALUES('other','other') ON CONFLICT DO NOTHING");
@@ -133,7 +133,7 @@ describe('tokens', () => {
       expect((await engine.executeRaw<{ source_grant: string }>('SELECT source_grant FROM access_tokens WHERE id = $1::uuid', [minted.id]))[0].source_grant).toBe('none');
       return minted;
     });
-    const rotated = await withEnv({ GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined },
+    const rotated = await withEnv({ TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined },
       () => mintHarnessToken({ name: 'bootstrap-harness', scopes: ['read', 'write'], allowedOperations: ['get_page', 'search'],
         carry: { fromId: prior.id, explicitSource: false, policyAdded: [] } }));
     const row = await withBrain(async engine => (await engine.executeRaw<Record<string, unknown>>('SELECT * FROM access_tokens WHERE id = $1::uuid', [rotated.id]))[0]);
@@ -186,7 +186,7 @@ describe('9. OAuth clients', () => {
 
   test('rescope --client and rescope-client write identical rows; --sources none refuses', async () => {
     const [a, b] = await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       return [await provider.registerClientManual('client-a-example', ['client_credentials'], 'read write'),
         await provider.registerClientManual('client-b-example', ['client_credentials'], 'read write')];
     });
@@ -213,7 +213,7 @@ describe('9. OAuth clients', () => {
 
   test('--operations all drops a profile snapshot on both client spellings; a token refuses it', async () => {
     const [a, b] = await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const register = (name: string) => provider.registerClientManual(name, ['client_credentials'], 'read write', [], 'default', undefined, undefined, undefined,
         resolveGrantProfile({ profile: 'memory-writer', sourceId: 'default' }));
       return [await register('client-all-a-example'), await register('client-all-b-example')];
@@ -234,7 +234,7 @@ describe('9. OAuth clients', () => {
 
   test('rescope --client with no grant flag prints the operation snapshot and the slug prefixes', async () => {
     const client = await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       return provider.registerClientManual('client-ops-example', ['client_credentials'], 'read write');
     });
     expect((await cli('auth', 'rescope', '--client', client.clientId, '--operations', 'get_page,put_page')).exitCode).toBe(0);
@@ -245,7 +245,7 @@ describe('9. OAuth clients', () => {
 
   test('#6993 rescope --client with no grant flag prints the stored grants and writes nothing; an unknown id is client_not_found', async () => {
     const client = await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       return provider.registerClientManual('client-print-example', ['client_credentials'], 'read write');
     });
     const before = await clientRow(client.clientId);
@@ -264,8 +264,8 @@ describe('9. OAuth clients', () => {
     expect(missing.exitCode).toBe(1);
     const error = JSON.parse(missing.stdout) as { error: { code: string; fix: { argv: string[] } } };
     expect(error.error.code).toBe('client_not_found');
-    expect(error.error.fix.argv.slice(0, 4)).toEqual(['gbrain', 'auth', 'clients', '--json']);
-    expect(missing.stderr).toContain('Fix: Run gbrain auth clients --json');
+    expect(error.error.fix.argv.slice(0, 4)).toEqual(['tenxbrain', 'auth', 'clients', '--json']);
+    expect(missing.stderr).toContain('Fix: Run tenxbrain auth clients --json');
 
     const repairOnly = await cli('auth', 'rescope', '--client', client.clientId, '--repair');
     expect(repairOnly.exitCode).toBe(1);
@@ -274,7 +274,7 @@ describe('9. OAuth clients', () => {
 
   test('a bare name that matches both a token and a client refuses as ambiguous', async () => {
     const client = await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       return provider.registerClientManual('shared-name-example', ['client_credentials'], 'read');
     });
     expect((await cli('auth', 'create', 'shared-name-example')).exitCode).toBe(0);

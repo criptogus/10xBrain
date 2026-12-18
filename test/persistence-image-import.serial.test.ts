@@ -23,7 +23,7 @@ const { registerLocalWriter } = await import('../src/core/persistence/identity.t
 const { importImageFile } = await import('../src/core/import-file.ts');
 
 const home = mkdtempSync(join(tmpdir(), 'managed-image-import-'));
-const env = { GBRAIN_HOME: home, GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'false',
+const env = { TENX_HOME: home, TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'false',
   OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const engines: BrainEngine[] = [];
 let closePg: (() => Promise<void>) | undefined;

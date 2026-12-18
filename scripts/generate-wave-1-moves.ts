@@ -531,7 +531,7 @@ If the method's domain is migrated (a ${code('migrated')} row in ${code('scripts
 the SQL now lives once in ${code('src/core/engine-sql/<domain>.ts')} and both engines delegate to it. Apply
 the fix there once, not in ${code('pglite-engine.ts')} and ${code('postgres-engine.ts')}. Keep master's
 Postgres text byte for byte unless the fix changes SQL on purpose, then refresh the SQL-text golden
-(${code('GBRAIN_TEST_UPDATE_GOLDENS=1 bun test --timeout=60000 test/engine-sql-sql-text.test.ts')}) and say why in the PR.
+(${code('TENX_TEST_UPDATE_GOLDENS=1 bun test --timeout=60000 test/engine-sql-sql-text.test.ts')}) and say why in the PR.
 Run ${code('bun test --timeout=60000 test/engine-sql-*.test.ts')} and the domain's parity E2E. If the domain is not migrated,
 fix both engines as before; a new SQL-bearing engine member fails ${code('check:engine-sql-ratchet')}.
 
@@ -560,7 +560,7 @@ The ${code('handleCliOnly')} switch became ${code('src/cli/command-table.ts')} p
 command in ${code('src/cli/commands/')}. A new command is one record plus its module; a new flag on an
 existing command is an edit to the command's implementation. Then ${code('bun run build:flag-registry')}
 and ${code('bun test --timeout=60000 test/cli-command-table.test.ts test/cli-flag-validation.test.ts')}. A new command
-changes the membership and dispatch goldens: regenerate them with ${code('GBRAIN_TEST_UPDATE_GOLDENS=1')}
+changes the membership and dispatch goldens: regenerate them with ${code('TENX_TEST_UPDATE_GOLDENS=1')}
 and review the diff.
 
 ### serve-http route
@@ -592,7 +592,7 @@ is a module plus one registration line, and changes ${code('test/fixtures/golden
 ${code('hybridSearch')} and ${code('hybridSearchCached')} run as named stages under
 ${code('src/core/search/hybrid/')} (request, arms, rank, cache stages, keyword-only, degraded). Apply the
 fix in the stage that owns the code. The deterministic output is pinned exactly:
-${code('bun test --timeout=60000 test/hybrid-golden.test.ts')}. A retrieval change also needs ${code('gbrain eval replay')}.
+${code('bun test --timeout=60000 test/hybrid-golden.test.ts')}. A retrieval change also needs ${code('tenxbrain eval replay')}.
 
 ### Generated-file conflicts: regenerate, never hand-merge
 

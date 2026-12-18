@@ -1,13 +1,13 @@
 # Multi-language full-text search
 
-GBrain's keyword search arm uses Postgres full-text search (tsvector/tsquery).
-The tokenizer language is configurable via the `GBRAIN_FTS_LANGUAGE`
+10xBrain's keyword search arm uses Postgres full-text search (tsvector/tsquery).
+The tokenizer language is configurable via the `TENX_FTS_LANGUAGE`
 environment variable. Default: `english`.
 
 ## How it works
 
 Postgres text-search configurations control stemming and stop-word removal.
-`GBRAIN_FTS_LANGUAGE` is read by `src/core/fts-language.ts` and applied on
+`TENX_FTS_LANGUAGE` is read by `src/core/fts-language.ts` and applied on
 both sides of the search:
 
 - **Query side** — `websearch_to_tsquery('<lang>', $query)` in both engines
@@ -25,9 +25,9 @@ names). Invalid values fall back to `english` with a warning.
 Set the env var to any configuration your Postgres instance ships:
 
 ```bash
-export GBRAIN_FTS_LANGUAGE=portuguese
-export GBRAIN_FTS_LANGUAGE=spanish
-export GBRAIN_FTS_LANGUAGE=german
+export TENX_FTS_LANGUAGE=portuguese
+export TENX_FTS_LANGUAGE=spanish
+export TENX_FTS_LANGUAGE=german
 ```
 
 List what's available:
@@ -42,19 +42,19 @@ configurations as stock Postgres.
 ## First install vs. changing language later
 
 On first install (or upgrade), the `configurable_fts_language` schema
-migration reads `GBRAIN_FTS_LANGUAGE` and stamps the trigger functions with
+migration reads `TENX_FTS_LANGUAGE` and stamps the trigger functions with
 that language. After the migration has run, changing the env var alone does
 NOT retokenize existing rows — the migration shows as applied and is skipped.
 Use the explicit command:
 
 ```bash
-export GBRAIN_FTS_LANGUAGE=portuguese
-gbrain reindex-search-vector --dry-run    # preview: language + row counts
-gbrain reindex-search-vector --yes        # recreate triggers + backfill + rebuild the facts keyword index
+export TENX_FTS_LANGUAGE=portuguese
+10xbrain reindex-search-vector --dry-run    # preview: language + row counts
+10xbrain reindex-search-vector --yes        # recreate triggers + backfill + rebuild the facts keyword index
 ```
 
 The stamp survives later schema work: `initSchema()` — including the replay
-behind `gbrain init --migrate-only` on every upgrade — applies the schema
+behind `10xbrain init --migrate-only` on every upgrade — applies the schema
 template under the configured language, so it re-creates the trigger
 functions as they already are instead of reverting them to `english`.
 
@@ -86,11 +86,11 @@ ALTER TEXT SEARCH CONFIGURATION pt_br
   WITH unaccent, portuguese_stem;
 ```
 
-Then point GBrain at it:
+Then point 10xBrain at it:
 
 ```bash
-export GBRAIN_FTS_LANGUAGE=pt_br
-gbrain reindex-search-vector --yes
+export TENX_FTS_LANGUAGE=pt_br
+10xbrain reindex-search-vector --yes
 ```
 
 Note: custom configurations require a real Postgres instance (e.g. the
@@ -103,21 +103,21 @@ command runs, or Postgres will reject the trigger recreation with
 - One language per brain: the setting is global to the database, not
   per-source. Mixed-language brains should pick the dominant language (the
   vector-search arm is language-agnostic and covers the rest).
-- Keep `GBRAIN_FTS_LANGUAGE` set consistently in every environment that
+- Keep `TENX_FTS_LANGUAGE` set consistently in every environment that
   writes to the brain (CLI shells, MCP server, cron jobs) — a writer without
   the env var tokenizes new rows in `english` until the next reindex.
 - Remote title matching (MCP and other safe-chunks callers) reads the title
   lexemes stored in `pages.search_vector`, so it follows the language those
   vectors were built with. After a language change, run
-  `gbrain reindex-search-vector` so remote title search tokenizes like the
+  `10xbrain reindex-search-vector` so remote title search tokenizes like the
   query.
 - **Interrupted reindex:** the trigger flip commits before the backfill, so a
   `reindex-search-vector` run killed mid-way (crash, full disk, SIGKILL)
   leaves new writes in the new language and un-backfilled rows in the old one
   — keyword search then matches only part of the corpus. The command records
-  an in-progress marker plus a per-batch checkpoint, `gbrain doctor` fails
+  an in-progress marker plus a per-batch checkpoint, `10xbrain doctor` fails
   with `fts_reindex_incomplete` until the run completes, and re-running with
-  the same `GBRAIN_FTS_LANGUAGE` resumes from the checkpoint rather than
+  the same `TENX_FTS_LANGUAGE` resumes from the checkpoint rather than
   starting over. Budget minutes, not seconds, on brains with 100K+ chunks.
 - **CJK (Chinese / Japanese / Korean):** none of the built-in snowball
   configurations can tokenize CJK text, so the FTS arm would return nothing
@@ -128,7 +128,7 @@ command runs, or Postgres will reject the trigger recreation with
   with corpus size. Note the routing is query-driven: any query containing
   CJK characters takes the fallback today, even on a Postgres instance with
   a CJK-aware extension (`pgroonga` / `zhparser`) installed. Wiring a
-  CJK-capable `GBRAIN_FTS_LANGUAGE` config past the fallback is a filed
+  CJK-capable `TENX_FTS_LANGUAGE` config past the fallback is a filed
   follow-up.
   <a id="cjk-keyword-budget"></a>In hybrid search the fallback keeps every term required first and, when
   that finds fewer rows than requested, matches any term, ranking chunks by
@@ -137,7 +137,7 @@ command runs, or Postgres will reject the trigger recreation with
   all-terms match already fills the request. Direct keyword reads stay
   all-terms. The hybrid keyword arm also has one time budget,
   `search.cjk_keyword_deadline_ms` (integer milliseconds, default 3000,
-  range 500 to 30000; `gbrain config set search.cjk_keyword_deadline_ms
+  range 500 to 30000; `10xbrain config set search.cjk_keyword_deadline_ms
   5000`). On Postgres the bounded arm narrows matching chunk IDs first
   (ordering longer, more selective CJK terms first and deferring
   term-frequency scoring to primary-key lookups over matched IDs). When

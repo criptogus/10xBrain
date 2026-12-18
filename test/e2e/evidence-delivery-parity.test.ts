@@ -65,7 +65,7 @@ const gatewayFromProcessEnv = () => configureGateway({ ...LEGACY_EMBEDDING_CONFI
 
 async function keyless<T>(fn: () => Promise<T>): Promise<T> {
   try {
-    return await withEnv({ ...Object.fromEntries(PROVIDER_ENV_KEYS.map(k => [k, undefined])), GBRAIN_HOME: emptyHome() }, async () => {
+    return await withEnv({ ...Object.fromEntries(PROVIDER_ENV_KEYS.map(k => [k, undefined])), TENX_HOME: emptyHome() }, async () => {
       gatewayFromProcessEnv();
       return fn();
     });

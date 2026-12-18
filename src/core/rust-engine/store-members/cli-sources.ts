@@ -2,7 +2,7 @@ import type {SourceDeleteResult} from '../../engine-sql/sources.ts';
 import {refusing} from './constraint-errors.ts';
 /**
  * Source-resolution members (BrainEngine listLocalPathSources, listSourceRoutingRows, countDefaultSourceSplit, readSourceRow) served by
- * gbrain-store `cli_reads::sources` and `cli_reads::import` (rust/docs/store/sources.md).
+ * tenxbrain-store `cli_reads::sources` and `cli_reads::import` (rust/docs/store/sources.md).
  */
 import type { SourceRecordRow } from '../../engine.ts';
 import type { ActiveSourceConfigRow, DefaultSourceSplit, LocalPathSourceRow, ReasonPurgeTombstone, SourceCheckRow, SourceRoutingRow } from '../../engine-sql/sources.ts';

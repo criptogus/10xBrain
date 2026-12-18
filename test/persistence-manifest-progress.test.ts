@@ -17,7 +17,7 @@ function sink() {
 }
 
 function withWorktree<T>(count: number, run: (root: string) => T): T {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-manifest-progress-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-progress-'));
   try { writeLargeWorktree(root, count); return run(root); } finally { rmSync(root, { recursive: true, force: true }); }
 }
 

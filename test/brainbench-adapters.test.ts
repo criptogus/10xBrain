@@ -192,7 +192,7 @@ describe('sentinel isolation (the engine-sharing guarantee, eng-review D9)', () 
     await engine.insertFact(
       { fact: 'sentinel fact brainbench isolation', source: 'bench:test', embedding: null },
       { source_id: 'default' },
-    ); // gbrain-allow-direct-insert: isolation probe in a throwaway benchmark brain
+    ); // tenxbrain-allow-direct-insert: isolation probe in a throwaway benchmark brain
     await resetTables(engine);
     const pages = await engine.executeRaw<{ n: string }>(
       `SELECT COUNT(*)::text AS n FROM pages WHERE slug = 'people/alice-example'`,

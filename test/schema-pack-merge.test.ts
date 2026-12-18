@@ -39,7 +39,7 @@ function mk(name: string, over: Partial<SchemaPackManifest> = {}): SchemaPackMan
     name,
     version: '1.0.0',
     description: '',
-    gbrain_min_version: '0.38.0',
+    tenxbrain_min_version: '0.38.0',
     extends: null,
     borrow_from: [],
     page_types: [],

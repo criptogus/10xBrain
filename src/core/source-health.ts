@@ -1,7 +1,7 @@
 /**
  * Per-source health metrics (v0.40 D12 + D9 + D17 + D19).
  *
- * Single source of truth for `gbrain sources status` AND `gbrain doctor`'s
+ * Single source of truth for `tenxbrain sources status` AND `tenxbrain doctor`'s
  * `federation_health` check. Sharing the implementation prevents the dashboard
  * and the doctor warning from drifting.
  *
@@ -104,8 +104,8 @@ export function resolvePriorityLabel(
   if (!_warnedSources.has(sourceId)) {
     _warnedSources.add(sourceId);
     process.stderr.write(
-      `[gbrain] source "${sourceId}": invalid config.priority value ${JSON.stringify(raw)}; ` +
-      `falling back to 'normal'. Fix: gbrain sources config set ${sourceId} priority normal\n`,
+      `[tenxbrain] source "${sourceId}": invalid config.priority value ${JSON.stringify(raw)}; ` +
+      `falling back to 'normal'. Fix: tenxbrain sources config set ${sourceId} priority normal\n`,
     );
   }
   return 'normal';
@@ -193,14 +193,14 @@ function parseCommitTime(stdout: string): number | null {
 /**
  * Resolve the staleness-ceiling in seconds.
  *
- * `GBRAIN_STALENESS_CEILING_HOURS` overrides; otherwise it tracks
- * `GBRAIN_SYNC_FRESHNESS_FAIL_HOURS` (default 72) so the ceiling and the check
+ * `TENX_STALENESS_CEILING_HOURS` overrides; otherwise it tracks
+ * `TENX_SYNC_FRESHNESS_FAIL_HOURS` (default 72) so the ceiling and the check
  * that reads it cannot drift apart by default, while still being separable
  * during an incident.
  */
 export function resolveStalenessCeilingSeconds(): number {
-  const base = resolveHoursEnv('GBRAIN_SYNC_FRESHNESS_FAIL_HOURS', 72);
-  return Math.floor(resolveHoursEnv('GBRAIN_STALENESS_CEILING_HOURS', base) * 3600);
+  const base = resolveHoursEnv('TENX_SYNC_FRESHNESS_FAIL_HOURS', 72);
+  return Math.floor(resolveHoursEnv('TENX_STALENESS_CEILING_HOURS', base) * 3600);
 }
 
 /**
@@ -285,7 +285,7 @@ export async function computeAllSourceMetrics(
   const chunkCounts = await chunkCountsBySource(engine);
   const jobCounts = await jobCountsBySource(engine);
   const now = Date.now();
-  // v0.41.32.0: LOCAL callers (gbrain sources status/audit) opt into a live
+  // v0.41.32.0: LOCAL callers (tenxbrain sources status/audit) opt into a live
   // commit-hash probe; the REMOTE federation_health path leaves it off and
   // reads the stored column (no subprocess on a DB-supplied local_path).
   const probeContent = opts?.probeContent === true;
@@ -322,7 +322,7 @@ export async function computeAllSourceMetrics(
     //         │                          reflog entry that moved HEAD off
     //         │                          last_commit, else the notifier's
     //         │                          first_due_at, else wall-clock since the
-    //         │                          last sync. Caller: `gbrain sources status`.
+    //         │                          last sync. Caller: `tenxbrain sources status`.
     //         │
     //         └─ probeContent: false ──► lagFromContentMs (column read)
     //                                    REMOTE-SAFE: no subprocess, because a
@@ -335,7 +335,7 @@ export async function computeAllSourceMetrics(
     //                                    Callers: doctor `federation_health`,
     //                                    doctor `sync_freshness` (via its own
     //                                    clone-unavailable branch), and
-    //                                    `buildSyncStatusReport` (gbrain status).
+    //                                    `buildSyncStatusReport` (tenxbrain status).
     //                                    A persisted first_due_at raises it to
     //                                    the time the commit has been due.
     //

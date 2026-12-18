@@ -17,6 +17,6 @@ test('a page replaced before its queued extraction reads the current page, on th
   const row = { slug: 'people/alice-example', source_id: 'notes', page_id: '7' } as unknown as WriteRequest;
   const error = await caught(() => prepareTimelineExtract(engine, row));
   expect(envelopeFor(error)).toMatchObject({ code: 'page_identity_changed',
-    fix: { argv: ['gbrain', 'get', '--source', 'notes', '--', 'people/alice-example'], next: 'run' } });
+    fix: { argv: ['tenxbrain', 'get', '--source', 'notes', '--', 'people/alice-example'], next: 'run' } });
   expect(envelopeFor(error, 'stdio', ['get_page']).fix).toMatchObject({ mcp: { tool: 'get_page', arguments: { slug: 'people/alice-example', source_id: 'notes' } }, next: 'run' });
 });

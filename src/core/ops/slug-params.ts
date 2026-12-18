@@ -187,7 +187,7 @@ export function alsoPrefixes<K extends string>(key: K, prefix: string): { [P in 
 
 /** Two pages are stored under spellings that normalize to one slug and the caller sent neither: name both, never pick one. */
 function ambiguousSpelling(op: string, raw: string, a: string, b: string) {
-  const retry = (slug: string) => ({ argv: ['gbrain', 'get', '--', slug], mcp: { tool: op, arguments: { slug } } });
+  const retry = (slug: string) => ({ argv: ['tenxbrain', 'get', '--', slug], mcp: { tool: op, arguments: { slug } } });
   return opError('invalid_params',
     `The slug ${JSON.stringify(raw)} is ambiguous: this brain stores two pages whose slugs read the same, ${JSON.stringify(a)} (${spellingKind(a)}) and ${JSON.stringify(b)} (${spellingKind(b)}), and ${JSON.stringify(raw)} is neither of them exactly.`,
     `Send the exact stored spelling, ${JSON.stringify(a)} or ${JSON.stringify(b)} (copy it from list_pages or search), and nothing is read until then.`, {

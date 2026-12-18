@@ -106,15 +106,15 @@ for (const backend of testBackends()) {
     test('MCP search, query and recall carry no degraded stamp and no degraded_recall notice, and still record the keyword-only run', async () => {
       await engine.setConfig('embedding_disabled', 'true');
       __resetProcessNoticeLedgerForTests();
-      await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, async () => {
+      await withEnv({ TENX_BACKUP_CHECK: '0' }, async () => {
         for (const [op, params] of [['search', { query: 'heron pricing' }], ['query', { query: 'heron pricing' }], ['recall', { query: 'heron pricing' }],
           ['search', { query: 'zebra flamingo' }]] as const) {
           const res = await dispatchToolCall(engine, op, { ...params }, { remote: true, transport: 'stdio', sourceId: 'default' }) as
             { content: Array<{ text: string }>; _meta?: Record<string, unknown>; isError?: boolean };
           expect(res.isError).toBeFalsy();
           expect(res._meta?.degraded).toBeUndefined();
-          expect(res.content.map(c => c.text).join('\n')).not.toContain('[gbrain degraded:');
-          const notices = (res._meta?.gbrain_notices ?? []) as Array<{ code: string; kind: string; why?: string }>;
+          expect(res.content.map(c => c.text).join('\n')).not.toContain('[tenxbrain degraded:');
+          const notices = (res._meta?.tenxbrain_notices ?? []) as Array<{ code: string; kind: string; why?: string }>;
           expect(notices.filter(n => n.code === 'degraded_recall' || n.kind === 'degraded')).toEqual([]);
           if (op === 'recall') {
             expect(JSON.parse(res.content[0]!.text).search_degraded).toBe(RECALL_KEYWORD_ONLY_OPTED_OUT);
@@ -139,12 +139,12 @@ for (const backend of testBackends()) {
       await engine.setConfig('embedding_disabled', 'false');
       __resetProcessNoticeLedgerForTests();
       configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
-      await withEnv({ GBRAIN_BACKUP_CHECK: '0', OPENAI_API_KEY: undefined }, async () => {
+      await withEnv({ TENX_BACKUP_CHECK: '0', OPENAI_API_KEY: undefined }, async () => {
         const res = await dispatchToolCall(engine, 'search', { query: 'heron pricing' }, { remote: true, transport: 'stdio', sourceId: 'default' }) as
           { content: Array<{ text: string }>; _meta?: Record<string, unknown> };
         expect((res._meta?.degraded as { reasons: string[] }).reasons).toContain('embed_unavailable');
-        expect(res.content[res.content.length - 1]!.text).toContain('[gbrain degraded: embed_unavailable');
-        expect(((res._meta?.gbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code)).toContain('degraded_recall');
+        expect(res.content[res.content.length - 1]!.text).toContain('[tenxbrain degraded: embed_unavailable');
+        expect(((res._meta?.tenxbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code)).toContain('degraded_recall');
         const recall = await dispatchToolCall(engine, 'recall', { query: 'heron pricing' }, { remote: true, transport: 'stdio', sourceId: 'default' }) as
           { _meta?: Record<string, unknown> };
         expect((recall._meta?.degraded as { reasons: string[] }).reasons).toContain('embed_unavailable');

@@ -106,7 +106,7 @@ export async function listSegmentChunkRows(tx: Raw, pageId: number, occurrenceId
 }
 
 export async function setMaterializingRevision(tx: Raw, revision: string): Promise<void> {
-  await tx.executeRaw("SELECT set_config('gbrain.materializing_revision', $1, true)", [revision]);
+  await tx.executeRaw("SELECT set_config('tenxbrain.materializing_revision', $1, true)", [revision]);
 }
 
 export async function restorePageUpdatedAt(tx: Raw, pageId: number, updatedUs: string): Promise<void> {

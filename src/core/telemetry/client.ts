@@ -1,7 +1,7 @@
 /**
- * gbrain's opt-in usage telemetry, client side (docs/guides/telemetry.md).
+ * tenxbrain's opt-in usage telemetry, client side (docs/guides/telemetry.md).
  *
- * Off unless the person answered yes. After an off answer, or with GBRAIN_TELEMETRY=off,
+ * Off unless the person answered yes. After an off answer, or with TENX_TELEMETRY=off,
  * nothing here writes a file or opens a connection. Before any answer, setup
  * and upgrade events wait in a local pending file that is sent only after a
  * yes and deleted on off.
@@ -12,18 +12,18 @@
  *     land in counts/<day>.json, one bucket per transport, build and traffic
  *     source, each folded into one
  *     daily_rollup per finished day at send time;
- *   - a detached gbrain telemetry sync posts at most once per 6 hours, up to
+ *   - a detached tenxbrain telemetry sync posts at most once per 6 hours, up to
  *     100 events and 45,000 bytes, with a 10 s timeout.
  * Every field passes an allowlist: fixed values from enums.json, versions by
- * pattern, error codes from the registry and names from gbrain's own command
+ * pattern, error codes from the registry and names from tenxbrain's own command
  * and operation tables, checked by the callers. Nothing from a page, a query,
  * a path or an error message is ever a field. Files live under
- * <GBRAIN_HOME>/.gbrain/telemetry, mode 0600, written by atomic rename.
+ * <TENX_HOME>/.tenxbrain/telemetry, mode 0600, written by atomic rename.
  */
 import { randomUUID } from 'crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
-import { configDir, isThinClient, loadConfigFileOnly, type GBrainConfig } from '../config.ts';
+import { configDir, isThinClient, loadConfigFileOnly, type TenxBrainConfig } from '../config.ts';
 import { VERSION } from '../../version.ts';
 import { isNewerVersion } from '../semver.ts';
 import enumsJson from './enums.json';
@@ -188,7 +188,7 @@ function updateSettings(change: (s: Settings) => Settings | null, required: bool
 }
 
 export function forcedOff(): boolean {
-  return process.env.GBRAIN_TELEMETRY?.trim().toLowerCase() === 'off';
+  return process.env.TENX_TELEMETRY?.trim().toLowerCase() === 'off';
 }
 function readInstallationIds(raw: unknown): Record<string, string> {
   if (!isPlainObject(raw)) return {};
@@ -390,7 +390,7 @@ function countMap(keyOk: (k: string) => boolean) {
 }
 const FIELDS: Record<string, (v: unknown) => unknown> = {
   event_type: v => oneOf('event_type', v),
-  gbrain_version: matching(VERSION_RE),
+  tenxbrain_version: matching(VERSION_RE),
   os: v => oneOf('os', v) ?? 'other',
   arch: v => oneOf('arch', v) ?? 'other',
   bun_version: matching(/^[0-9]{1,3}\.[0-9]{1,3}$/),
@@ -432,15 +432,15 @@ export function sanitize(e: Row): Row | null {
     const kept = check(v);
     if (kept !== undefined) out[k] = kept;
   }
-  return out.event_type && out.gbrain_version ? out : null;
+  return out.event_type && out.tenxbrain_version ? out : null;
 }
 
-export function deploymentOf(cfg: GBrainConfig | null, transport: Transport = 'none'): string {
+export function deploymentOf(cfg: TenxBrainConfig | null, transport: Transport = 'none'): string {
   if (transport === 'http') return 'self_hosted_http';
   if (isThinClient(cfg)) {
     let host = '';
     try { host = new URL(cfg?.remote_mcp?.mcp_url ?? '').hostname; } catch { /* unknown */ }
-    return /(^|\.)gbrain\.io$/.test(host) ? 'thin_client_hosted' : 'thin_client_self_hosted';
+    return /(^|\.)tenxbrain\.io$/.test(host) ? 'thin_client_hosted' : 'thin_client_self_hosted';
   }
   if (cfg?.engine === 'pglite') return 'local_pglite';
   if (cfg?.engine === 'postgres') return 'local_postgres';
@@ -458,7 +458,7 @@ function installMethod(): string {
 }
 
 function trafficSource(): string {
-  const label = oneOf('source', process.env.GBRAIN_TELEMETRY_SOURCE?.trim());
+  const label = oneOf('source', process.env.TENX_TELEMETRY_SOURCE?.trim());
   if (label) return label;
   if (process.env.NODE_ENV === 'test') return 'test';
   if (process.env.CI) return 'ci';
@@ -468,7 +468,7 @@ function trafficSource(): string {
 function environmentFields(transport: Transport = 'none'): Row {
   const bun = /^([0-9]+)\.([0-9]+)/.exec(typeof Bun !== 'undefined' ? Bun.version : '');
   return {
-    gbrain_version: VERSION,
+    tenxbrain_version: VERSION,
     os: process.platform,
     arch: process.arch,
     bun_version: bun ? `${bun[1]}.${bun[2]}` : undefined,
@@ -521,7 +521,7 @@ export function recordEvent(fields: Row): void {
  * Before the person answers, setup and upgrade events wait in pending.jsonl
  * (at most 50, 7 days). A yes moves them into the queue; off deletes them.
  * Nothing in that file is sent unless the person says yes, and nothing is
- * held when no gbrain home exists yet (a refused setup creates no directory).
+ * held when no tenxbrain home exists yet (a refused setup creates no directory).
  */
 const HELD_TYPES = new Set(['setup', 'upgrade']);
 const MAX_HELD_EVENTS = 50;
@@ -580,9 +580,9 @@ function bump(transport: Transport, map: (typeof COUNT_KEYS)[number], key: strin
     }
   } catch { /* silent-read-ok: telemetry never breaks a command, and a failed read sends nothing */ }
 }
-/** Callers pass only names from gbrain's command table. */
+/** Callers pass only names from tenxbrain's command table. */
 export const countCommand = (name: string) => bump('none', 'command_counts', name);
-/** Callers pass only names from gbrain's operation table. */
+/** Callers pass only names from tenxbrain's operation table. */
 export const countOperation = (name: string, transport: Transport) => bump(transport, 'operation_counts', name);
 /** Callers pass only codes from the error registry. */
 export const countErrorCode = (code: string) => bump('none', 'error_code_counts', code);
@@ -671,8 +671,8 @@ function buildRollupRow(day: string, bucketKey: string, counts: Bucket, settings
   if (parts.length !== 3) return null;
   const [transport, version, source] = parts as [Transport, string, string];
   if (!TRANSPORTS.includes(transport) || !version || !source) return null;
-  const clean = sanitize({ ...environmentFields(transport), gbrain_version: version, source, ...counts, event_type: 'daily_rollup', rollup_day: day, transport });
-  if (!clean || clean.gbrain_version !== version || clean.source !== source || !COUNT_KEYS.some(k => clean[k])) return null;
+  const clean = sanitize({ ...environmentFields(transport), tenxbrain_version: version, source, ...counts, event_type: 'daily_rollup', rollup_day: day, transport });
+  if (!clean || clean.tenxbrain_version !== version || clean.source !== source || !COUNT_KEYS.some(k => clean[k])) return null;
   const stamped = stamp(`${day}T12:00:00.000Z`, clean);
   return rowFitsBatch(stamped) ? stamped : null;
 }
@@ -866,7 +866,7 @@ export async function syncTelemetry(opts: { force?: boolean; now?: number } = {}
       const latestId = latest.tier === 'community' ? boundIdForCanonical(canon, latest) : undefined;
       if (epochOf(latest) !== epoch || latest.tier !== settings.tier || latestId !== usedId) return { status: 'busy' };
       try {
-        reqPromise = fetch(`${endpoint.url}/functions/v1/gbrain-telemetry-ingest`, {
+        reqPromise = fetch(`${endpoint.url}/functions/v1/tenxbrain-telemetry-ingest`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: endpoint.key },
           body: payload,
@@ -1014,7 +1014,7 @@ export async function forgetInstallation(): Promise<{
     }
     let res: Response;
     try {
-      res = await fetch(`${endpoint.url}/functions/v1/gbrain-telemetry-ingest`, {
+      res = await fetch(`${endpoint.url}/functions/v1/tenxbrain-telemetry-ingest`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: endpoint.key },
         body: JSON.stringify({ forget: target.id }),
@@ -1104,7 +1104,7 @@ export async function fetchPulse(now = Date.now()): Promise<PulseResult> {
   if (!endpoint) return { ok: false, reason: 'blocked' };
   let res: Response;
   try {
-    res = await fetch(`${endpoint.url}/functions/v1/gbrain-telemetry-pulse`, { headers: { apikey: endpoint.key }, redirect: 'error', signal: AbortSignal.timeout(10_000) });
+    res = await fetch(`${endpoint.url}/functions/v1/tenxbrain-telemetry-pulse`, { headers: { apikey: endpoint.key }, redirect: 'error', signal: AbortSignal.timeout(10_000) });
   } catch {
     return { ok: false, reason: 'offline' };
   }
@@ -1118,9 +1118,9 @@ export async function fetchPulse(now = Date.now()): Promise<PulseResult> {
 
 /**
  * The first run of a newer version at tier on records one upgrade event. An
- * older build running after a newer one (the old `gbrain upgrade` process
+ * older build running after a newer one (the old `tenxbrain upgrade` process
  * finishing after its post-upgrade child, or two installs sharing one
- * GBRAIN_HOME) records nothing and never moves last_run_version back.
+ * TENX_HOME) records nothing and never moves last_run_version back.
  */
 export function noteRunVersion(channel?: string): void {
   try {

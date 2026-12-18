@@ -43,14 +43,14 @@ type Meta = import('../src/core/types.ts').HybridSearchMeta;
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedGbrainHome = process.env.GBRAIN_HOME;
-const savedFtsLanguage = process.env.GBRAIN_FTS_LANGUAGE;
+const savedtenxbrainHome = process.env.TENX_HOME;
+const savedFtsLanguage = process.env.TENX_FTS_LANGUAGE;
 
 /** Pin the process FTS language (undefined = unset → the 'english' default).
  * getFtsLanguage() memoizes, so the cache is reset on every change. */
 function setFtsLanguage(language: string | undefined): void {
-  if (language === undefined) delete process.env.GBRAIN_FTS_LANGUAGE;
-  else process.env.GBRAIN_FTS_LANGUAGE = language;
+  if (language === undefined) delete process.env.TENX_FTS_LANGUAGE;
+  else process.env.TENX_FTS_LANGUAGE = language;
   resetFtsLanguageCache();
 }
 
@@ -69,8 +69,8 @@ async function search(query: string): Promise<{
 }
 
 beforeAll(async () => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-fts-cache-key-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-fts-cache-key-'));
+  process.env.TENX_HOME = tmpHome;
 
   setFtsLanguage(undefined);
 
@@ -100,10 +100,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
-  if (savedFtsLanguage === undefined) delete process.env.GBRAIN_FTS_LANGUAGE;
-  else process.env.GBRAIN_FTS_LANGUAGE = savedFtsLanguage;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
+  if (savedFtsLanguage === undefined) delete process.env.TENX_FTS_LANGUAGE;
+  else process.env.TENX_FTS_LANGUAGE = savedFtsLanguage;
   resetFtsLanguageCache();
   try { await engine.disconnect(); } catch { /* ignore */ }
   resetGateway();

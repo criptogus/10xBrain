@@ -32,10 +32,10 @@ import { withEnv } from '../helpers/with-env.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 import { reconstructedPage, segmentedPageRow } from '../helpers/segmented-page-checks.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-shrink-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-shrink-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const huge = conversationPage(PAGE_MAX_BYTES + 1024 * 1024, { seed: 71 });
 const shrunk = conversationPage(2 * 1024 * 1024, { seed: 71 });
 

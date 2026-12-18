@@ -1,8 +1,8 @@
 /**
- * #6383: the gbrain side of the pool-health work, without a database.
+ * #6383: the tenxbrain side of the pool-health work, without a database.
  *
  * Protects: the in-flight budget derives from the pool's statement_timeout
- * plus `GBRAIN_PG_STUCK_GRACE_MS` and switches off with the timeout or with
+ * plus `TENX_PG_STUCK_GRACE_MS` and switches off with the timeout or with
  * `0`/`off`; the three warn lines keep the `code= cause= fix= docs=` contract
  * and name a statement by keyword and table only; the stall watch speaks on
  * the second quiet tick and announces recovery once; `/health?deep=1`
@@ -32,24 +32,24 @@ describe('in-flight budget', () => {
   });
 
   test('resolveInflightTimeoutSeconds is statement_timeout plus a 30 s default grace, in whole seconds', async () => {
-    await withEnv({ GBRAIN_PG_STUCK_GRACE_MS: undefined }, async () => {
+    await withEnv({ TENX_PG_STUCK_GRACE_MS: undefined }, async () => {
       expect(resolveInflightTimeoutSeconds('5min')).toBe(330);
       expect(resolveInflightTimeoutSeconds('1800000')).toBe(1830);
     });
-    await withEnv({ GBRAIN_PG_STUCK_GRACE_MS: '500' }, async () => {
+    await withEnv({ TENX_PG_STUCK_GRACE_MS: '500' }, async () => {
       expect(resolveInflightTimeoutSeconds('500ms')).toBe(1);
     });
   });
 
   test('the watchdog is off without a statement timeout and with grace 0 or off', async () => {
-    await withEnv({ GBRAIN_PG_STUCK_GRACE_MS: undefined }, async () => { expect(resolveInflightTimeoutSeconds(undefined)).toBeNull(); });
-    await withEnv({ GBRAIN_PG_STUCK_GRACE_MS: '0' }, async () => { expect(resolveInflightTimeoutSeconds('5min')).toBeNull(); });
-    await withEnv({ GBRAIN_PG_STUCK_GRACE_MS: 'off' }, async () => { expect(resolveInflightTimeoutSeconds('5min')).toBeNull(); });
-    await withEnv({ GBRAIN_PG_STUCK_GRACE_MS: 'nonsense' }, async () => { expect(resolveInflightTimeoutSeconds('5min')).toBe(330); });
+    await withEnv({ TENX_PG_STUCK_GRACE_MS: undefined }, async () => { expect(resolveInflightTimeoutSeconds(undefined)).toBeNull(); });
+    await withEnv({ TENX_PG_STUCK_GRACE_MS: '0' }, async () => { expect(resolveInflightTimeoutSeconds('5min')).toBeNull(); });
+    await withEnv({ TENX_PG_STUCK_GRACE_MS: 'off' }, async () => { expect(resolveInflightTimeoutSeconds('5min')).toBeNull(); });
+    await withEnv({ TENX_PG_STUCK_GRACE_MS: 'nonsense' }, async () => { expect(resolveInflightTimeoutSeconds('5min')).toBe(330); });
   });
 
   test('poolHealthOptions carries the hooks and the budget into postgres.js options', async () => {
-    await withEnv({ GBRAIN_PG_STUCK_GRACE_MS: undefined }, async () => {
+    await withEnv({ TENX_PG_STUCK_GRACE_MS: undefined }, async () => {
       const onstuck = () => {};
       const ondesync = () => {};
       const options = poolHealthOptions({ onstuck, ondesync }, '5min');
@@ -65,8 +65,8 @@ describe('in-flight budget', () => {
 describe('warn lines', () => {
   test('pg_connection_stuck names the pool, the age, the queue depth and the statement by keyword and table only', () => {
     const line = formatStuckConnectionWarning('read', { age_ms: 330_412.6, queued: 3, statement: "SELECT p.id FROM pages p WHERE p.slug = $1 AND secret = 'x'" });
-    expect(line).toContain('[gbrain] warn code=pg_connection_stuck pool=read age_ms=330413 queued=3 sql=SELECT_pages');
-    expect(line).toContain('fix="gbrain doctor --json" docs=docs/ENGINES.md#pg-connection-stuck');
+    expect(line).toContain('[tenxbrain] warn code=pg_connection_stuck pool=read age_ms=330413 queued=3 sql=SELECT_pages');
+    expect(line).toContain('fix="tenxbrain doctor --json" docs=docs/ENGINES.md#pg-connection-stuck');
     expect(line).not.toContain('secret');
   });
 
@@ -92,7 +92,7 @@ describe('warn lines', () => {
 
   test('pg_connection_desync names the message type, the connection and the last statement by keyword and table only', () => {
     const line = formatDesyncWarning('read', { message: 'C', connection: 7, statement: "SELECT enabled FROM persistence_brain WHERE singleton = 1 AND note = 'secret'" });
-    expect(line).toContain('[gbrain] warn code=pg_connection_desync pool=read message=C connection=7 sql=SELECT_persistence_brain');
+    expect(line).toContain('[tenxbrain] warn code=pg_connection_desync pool=read message=C connection=7 sql=SELECT_persistence_brain');
     expect(line).toContain('docs=docs/ENGINES.md#pg-connection-desync');
     expect(line).not.toContain('secret');
     expect(formatDesyncWarning('direct', { message: '\n', connection: -1, statement: '' })).toContain('message=? connection=0');

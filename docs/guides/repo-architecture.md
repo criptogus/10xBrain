@@ -68,9 +68,9 @@ agent-repo/
 ### Brain Repo (world knowledge)
 
 What you know. People, companies, deals, meetings, ideas, media.
-This is the repo GBrain indexes.
+This is the repo 10xBrain indexes.
 
-On `gbrain-base-v2`, `originals/` and `ideas/` both use `type: concept`.
+On `10xbrain-base-v2`, `originals/` and `ideas/` both use `type: concept`.
 Set `subtype: original` or `subtype: idea` in frontmatter; see
 [Idea Capture](idea-capture.md#the-authorship-test).
 
@@ -114,7 +114,7 @@ The brain is the permanent record. The agent repo is replaceable.
 ### Why Two Repos
 
 **Independence.** You can switch AI agents (OpenClaw -> Hermes -> custom) without
-losing your knowledge. You can switch knowledge tools (GBrain -> something else)
+losing your knowledge. You can switch knowledge tools (10xBrain -> something else)
 without losing your agent setup.
 
 **Scale.** The brain grows large (10,000+ files). The agent repo stays small
@@ -123,8 +123,8 @@ without losing your agent setup.
 **Privacy.** The brain contains sensitive information (people, deals, personal
 notes). The agent repo contains operational config. Different access controls.
 
-**GBrain indexes registered brain repos.** Register with `gbrain sources add <id> --path ~/brain`
-and run `gbrain sync --source <id>`; the agent repo is not indexed by default.
+**10xBrain indexes registered brain repos.** Register with `10xbrain sources add <id> --path ~/brain`
+and run `10xbrain sync --source <id>`; the agent repo is not indexed by default.
 
 **Multi-source nuance.** With multi-source brains
 ([multi-source-brains.md](multi-source-brains.md)), "the brain repo" means
@@ -146,12 +146,12 @@ agent config.
    belongs in the brain. Agent configs, skills, cron jobs, and operational
    state are replaceable. People, companies, ideas, and meetings are not.
 
-3. **Don't casually index the agent repo.** Running `gbrain sync` against
+3. **Don't casually index the agent repo.** Running `10xbrain sync` against
    the agent repo pollutes search results with operational config instead
    of world knowledge. (Registering it deliberately as an isolated source
    is different — see the multi-source nuance above. Pin the working
-   directory to the right source with a `.gbrain-source` dotfile via
-   `gbrain sources attach <id>`.)
+   directory to the right source with a `.tenxbrain-source` dotfile via
+   `10xbrain sources attach <id>`.)
 
 ## How to Verify
 
@@ -165,10 +165,10 @@ agent config.
    switched to a different person?" If the answers don't match the file's
    location, it's in the wrong repo.
 
-3. **Verify GBrain only indexes brain.** Run `gbrain stats` and check the
+3. **Verify 10xBrain only indexes brain.** Run `10xbrain stats` and check the
    indexed paths. None should point to the agent repo directory. If agent
    config files appear in search results, the sync target is misconfigured.
 
 ---
 
-*Part of the [GBrain Skillpack](../GBRAIN_SKILLPACK.md).*
+*Part of the [10xBrain Skillpack](../TENX_SKILLPACK.md).*

@@ -8,11 +8,11 @@ import { hashToken } from '../src/core/utils.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 test('live client secret gates journal recovery after rotation; resumed credentials renew instead of replaying access tokens', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-delivery-recovery-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-delivery-recovery-'));
   const engine = new PGLiteEngine();
   try {
     await engine.connect({ engine: 'pglite' }); await engine.initSchema();
-    await withEnv({ GBRAIN_HOME: root }, async () => {
+    await withEnv({ TENX_HOME: root }, async () => {
       const input = { name: 'recovery-example', harness: 'muse', url: 'https://brain.example.com/mcp' };
       const created = await provisionHarnessGrant(engine, input, 'test');
       const resumed = await provisionHarnessGrant(engine, { ...input, clientId: created.grant.clientId, resume: true }, 'test');

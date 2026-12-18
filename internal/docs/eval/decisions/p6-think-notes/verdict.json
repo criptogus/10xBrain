@@ -13,16 +13,16 @@
       "verdict": "inconclusive",
       "arms": {
         "baseline": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7c1796a95adc86aeb9c8b6f5b603b4b3943bd0b508d607a569d75e703590ebe0",
           "loaded_git_head": "0cba0ec9c35612d8652bcdaf55dbdb4f55d32c39"
         },
         "candidate": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7c1796a95adc86aeb9c8b6f5b603b4b3943bd0b508d607a569d75e703590ebe0",
@@ -180,16 +180,16 @@
       "verdict": "inconclusive",
       "arms": {
         "baseline": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7c1796a95adc86aeb9c8b6f5b603b4b3943bd0b508d607a569d75e703590ebe0",
           "loaded_git_head": "0cba0ec9c35612d8652bcdaf55dbdb4f55d32c39"
         },
         "candidate": {
-          "package": "gbrain",
-          "declared_pin": "github:garrytan/gbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
+          "package": "tenxbrain",
+          "declared_pin": "github:garrytan/tenxbrain#739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "declared_sha": "739e5cc89ca43b9b9351f0f203c7b12a7c0c571c",
           "version": "0.60.48.0",
           "package_sha256": "7c1796a95adc86aeb9c8b6f5b603b4b3943bd0b508d607a569d75e703590ebe0",

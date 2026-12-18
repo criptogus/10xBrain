@@ -1,5 +1,5 @@
 /**
- * `gbrain repair unwithdrawn-facts` (#8819): restore fact rows a facts-fence generation retired although no fence of
+ * `tenxbrain repair unwithdrawn-facts` (#8819): restore fact rows a facts-fence generation retired although no fence of
  * their page ever held them.
  *
  * Before the fix, the page publication's projection and the extract_facts reconcile retired every fact row attached to a
@@ -55,7 +55,7 @@ import { afterCursor, type RepairHandler, type RepairItem, type RepairItemOutcom
 
 export const UNWITHDRAWN_FACTS_INTENT = 'managed_maintenance_restore_unwithdrawn_facts';
 const previewFix = (sourceId: string) => readFix('Previews the unwithdrawn-facts repair without changing anything.',
-  { argv: ['gbrain', 'repair', 'unwithdrawn-facts', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'repair', 'unwithdrawn-facts', '--source', sourceId, '--json'] });
 
 export type UnwithdrawnFactClass = 'evidenced' | 'ambiguous' | 'excluded';
 
@@ -116,7 +116,7 @@ export async function classifyUnwithdrawnFacts(db: BrainEngine, sourceIds: strin
            ${isWithdrawnFactSql({ subjectSql: withdrawalCoversFactSql('w', 'f'), fpExpr: 'fp.fp', fpV1Expr: 'fp.fp_v1' })} AS withdrawn,
            EXISTS (SELECT 1 FROM facts a WHERE a.source_id = f.source_id AND a.source_markdown_slug = r.slug
              AND a.expired_at IS NULL AND (a.valid_until IS NULL OR a.valid_until > now())
-             AND gbrain_fact_fingerprint(a.fact) = fp.fp AND a.entity_slug IS NOT DISTINCT FROM f.entity_slug
+             AND tenxbrain_fact_fingerprint(a.fact) = fp.fp AND a.entity_slug IS NOT DISTINCT FROM f.entity_slug
              AND (a.attributed_to IS NULL OR f.attributed_to IS NULL OR a.attributed_to = f.attributed_to)) AS active_duplicate
       FROM retired r
       JOIN facts f ON f.id = r.fact_id AND f.source_id = r.source_id
@@ -200,7 +200,7 @@ function detail(fact: UnwithdrawnFactCandidate): string {
 async function previewCommand(engine: BrainEngine, scope: RepairScope, includeAmbiguous: boolean): Promise<string> {
   const [{ n }] = await engine.executeRaw<{ n: number | string }>('SELECT count(*)::int AS n FROM sources WHERE archived IS NOT TRUE');
   const narrowed = scope.source_ids.length === 1 && Number(n) > 1;
-  return `gbrain repair unwithdrawn-facts${narrowed ? ` --source ${scope.source_ids[0]}` : ''}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
+  return `tenxbrain repair unwithdrawn-facts${narrowed ? ` --source ${scope.source_ids[0]}` : ''}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
 }
 
 function requestIdFor(hash: string, page: Pick<UnwithdrawnFactsPage, 'source_id' | 'slug'>): string {
@@ -257,7 +257,7 @@ export const unwithdrawnFactsRepair: RepairHandler = {
     }
     const command = await previewCommand(engine, scope, includeAmbiguous);
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair unwithdrawn-facts --apply restores only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair unwithdrawn-facts --apply restores only the set a preview printed.',
         `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash>`,
         'docs/guides/repair.md#explicit-only-repair-kinds');
     }

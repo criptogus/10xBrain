@@ -11,7 +11,7 @@
  *
  * One module, one memo, imported by both planes.
  *
- * The warning prefix is `[gbrain]` rather than `[gbrain doctor]` because these vars are
+ * The warning prefix is `[tenxbrain]` rather than `[tenxbrain doctor]` because these vars are
  * now read outside doctor. No test asserted the old prefix (verified before the move).
  */
 
@@ -38,7 +38,7 @@ export function resolveEnvNumber(
     if (!_envNumberWarned.has(varName)) {
       _envNumberWarned.add(varName);
       console.warn(
-        `[gbrain] Ignoring invalid ${varName}=${raw}; using default ${fallback}${opts?.unit ?? ''}.`,
+        `[tenxbrain] Ignoring invalid ${varName}=${raw}; using default ${fallback}${opts?.unit ?? ''}.`,
       );
     }
     return fallback;
@@ -56,7 +56,7 @@ export function resolveHoursEnv(varName: string, fallback: number): number {
  *
  * For env vars that are disabled-unless-set, where `resolveEnvNumber`'s
  * "fall back to a default" shape does not apply (e.g.
- * `GBRAIN_EXTRACTION_LAG_FAIL_PCT`, whose absence means "no hard fail"), but
+ * `TENX_EXTRACTION_LAG_FAIL_PCT`, whose absence means "no hard fail"), but
  * whose invalid-value warning must still fire exactly once per process.
  * Exposed instead of the raw Set so the memo stays encapsulated.
  */

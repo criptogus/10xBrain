@@ -45,7 +45,7 @@ beforeAll(() => {
       return new Response('{"detail":"no"}', { status });
     },
   });
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-rerank-reason-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-rerank-reason-'));
 });
 
 afterAll(() => {
@@ -63,7 +63,7 @@ async function rerankVia(baseUrl: string, timeoutMs = 2_000): Promise<{ reason?:
     base_urls: { voyage: baseUrl },
   } as any);
   let reason: RerankFailedReason | undefined;
-  const out = await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, () => applyReranker('which note', rows(), {
+  const out = await withEnv({ TENX_AUDIT_DIR: auditDir }, () => applyReranker('which note', rows(), {
     enabled: true, topNIn: 30, topNOut: null, model: 'voyage:rerank-2.5', timeoutMs,
     onFailure: (r) => { reason = r; },
   }));
@@ -82,7 +82,7 @@ describe('rerank failure reasons on the real wire path', () => {
     const { reason } = await rerankVia(`http://127.0.0.1:${server.port}/0`, 150);
     expect(reason).toBe('timeout');
     expect(performance.now() - t0).toBeLessThan(1_500);
-    const row = await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, () => readRecentRerankFailures(1).at(-1));
+    const row = await withEnv({ TENX_AUDIT_DIR: auditDir }, () => readRecentRerankFailures(1).at(-1));
     expect(row?.reason).toBe('timeout');
   });
 
@@ -107,7 +107,7 @@ describe('rerank failure reasons on the real wire path', () => {
 
   test('a spend cap reports budget', async () => {
     let reason: RerankFailedReason | undefined;
-    await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, () => applyReranker('which note', rows(), {
+    await withEnv({ TENX_AUDIT_DIR: auditDir }, () => applyReranker('which note', rows(), {
       enabled: true, topNIn: 30, topNOut: null,
       rerankerFn: async () => { throw new BudgetExhausted('spend cap reached', { reason: 'cost', spent: 1, cap: 1 }); },
       onFailure: (r) => { reason = r; },
@@ -118,10 +118,10 @@ describe('rerank failure reasons on the real wire path', () => {
 
 describe('the held-out run, reproduced: a stale proxied reranker base URL', () => {
   test('hybridSearch with the reranker on and provider_base_urls.voyage on a dead port stamps rerank_failed: unreachable and keeps fused order', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-rerank-reason-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-rerank-reason-home-'));
     const engine = new PGLiteEngine();
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_AUDIT_DIR: auditDir }, async () => {
         await engine.connect({});
         await engine.initSchema();
         for (const s of ['alpha', 'beta', 'gamma']) {

@@ -52,7 +52,7 @@ describe('#6621 confirm_memory needs memory_confirm, not just a snapshot', () =>
     let gate = 'allowed';
     try {
       await requireOwnerConfirmation({ remote: true, auth: { scopes: ['read', 'write', 'admin'] } } as never,
-        { ref: 'f1', token: 't', summary: 's', command: ['gbrain', 'trust', 'confirm', 'f1'] });
+        { ref: 'f1', token: 't', summary: 's', command: ['tenxbrain', 'trust', 'confirm', 'f1'] });
     } catch (e) { gate = (e as { code?: string }).code ?? String(e); }
     expect(gate).toBe('insufficient_scope');
   });
@@ -77,10 +77,10 @@ describe('#6663 membership operations on a grant with no snapshot', () => {
     expect(gate).toBe('permission_denied');
     const d = diagnose(gaps, false);
     expect(d.blockers).toContainEqual({ blocker: 'explicit_approval', excluded_count: MEMBERSHIP.length });
-    expect(d.fix?.argv).toEqual(['gbrain', 'auth', 'rescope', '--token', 't', '--refresh-operations']);
-    expect(d.fix?.then_argv).toEqual(['gbrain', 'auth', 'rescope', '--token', 't', '--refresh-operations', '--add', '<OPERATIONS>']);
+    expect(d.fix?.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--token', 't', '--refresh-operations']);
+    expect(d.fix?.then_argv).toEqual(['tenxbrain', 'auth', 'rescope', '--token', 't', '--refresh-operations', '--add', '<OPERATIONS>']);
     const client = diagnose(gaps, false, { kind: 'oauth_client', id: 'c1' } as never);
-    expect(client.fix?.then_argv).toEqual(['gbrain', 'auth', 'rescope', '--client', 'c1', '--operations', '<OPERATIONS>']);
+    expect(client.fix?.then_argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', 'c1', '--operations', '<OPERATIONS>']);
   });
 
   test('a snapshot that names a membership operation reaches it', async () => {

@@ -306,8 +306,8 @@ describe('published-works Gate 7: Rust pre-work refusal & engine-free CLI help',
     expect(httpCalls).toBe(0);
   });
 
-  test('works --help, works import --help, works feeds --help, and published-works --help succeed with empty GBRAIN_HOME and closed stdin', async () => {
-    const emptyHome = mkdtempSync(join(tmpdir(), 'gbrain-works-help-'));
+  test('works --help, works import --help, works feeds --help, and published-works --help succeed with empty TENX_HOME and closed stdin', async () => {
+    const emptyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-works-help-'));
     try {
       for (const argv of [
         ['works', '--help'],
@@ -317,7 +317,7 @@ describe('published-works Gate 7: Rust pre-work refusal & engine-free CLI help',
       ]) {
         const res = await runCli(argv, { home: emptyHome });
         expect(res.exitCode, `${argv.join(' ')} stderr=${res.stderr}`).toBe(0);
-        expect(res.stdout).toContain('Usage: gbrain works');
+        expect(res.stdout).toContain('Usage: tenxbrain works');
       }
     } finally {
       rmSync(emptyHome, { recursive: true, force: true });
@@ -534,28 +534,28 @@ describe('published-works Pass 1 hardening regressions', () => {
     // 4. extractProviderTranscript extracts ## Transcript without capturing ## Transcript (Owner Attached)
     const sampleBody = '# Title\n\n## Description\n\nDesc\n\n## Transcript\n\nHello caption world.\n\n## Notes\n\nFooter';
     expect(extractProviderTranscript(sampleBody)).toBe('Hello caption world.');
-    const ownerOnlyBody = '# Title\n\n## Transcript (Owner Attached)\n\n<!-- gbrain:owner-transcript:start -->\nOwner\n<!-- gbrain:owner-transcript:end -->';
+    const ownerOnlyBody = '# Title\n\n## Transcript (Owner Attached)\n\n<!-- tenxbrain:owner-transcript:start -->\nOwner\n<!-- tenxbrain:owner-transcript:end -->';
     expect(extractProviderTranscript(ownerOnlyBody)).toBeNull();
   });
 });
 
 describe('published-works Round 3 regressions (pure)', () => {
   const privateFacts = [
-    '<!--- gbrain:facts:begin -->',
+    '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
     '| 1 | PRIVATE_ROW_CANARY_417 | fact | 1.0 | private | high | 2026-03-01 |  | manual |  |',
-    '<!--- gbrain:facts:end -->',
+    '<!--- tenxbrain:facts:end -->',
   ].join('\n');
 
-  test('caption reuse never copies a heading-less private facts fence (or any gbrain fence) that follows the captions', () => {
+  test('caption reuse never copies a heading-less private facts fence (or any tenxbrain fence) that follows the captions', () => {
     const body = `# Title\n\n## Transcript\n\nHello caption world.\n\n${privateFacts}\n\nTrailing operator note.`;
     expect(parseFactsFence(body).facts.length).toBe(1);
     const reused = extractProviderTranscript(body)!;
     expect(reused).toBe('Hello caption world.');
     expect(reused).not.toContain('PRIVATE_ROW_CANARY_417');
 
-    const takes = '<!--- gbrain:takes:begin -->\n| # | claim |\n|---|---|\n| 1 | TAKES_ROW_CANARY_522 |\n<!--- gbrain:takes:end -->';
+    const takes = '<!--- tenxbrain:takes:begin -->\n| # | claim |\n|---|---|\n| 1 | TAKES_ROW_CANARY_522 |\n<!--- tenxbrain:takes:end -->';
     expect(extractProviderTranscript(`## Transcript\n\nCaption line.\n${takes}`)).toBe('Caption line.');
 
     // A fence quoted in a balanced code block is still a fence to the privacy boundary.
@@ -563,9 +563,9 @@ describe('published-works Round 3 regressions (pure)', () => {
     expect(extractProviderTranscript(quoted) ?? '').not.toContain('PRIVATE_ROW_CANARY_417');
 
     // An unpaired marker makes the section ambiguous: nothing is reused.
-    const unbalanced = '## Transcript\n\nCaption line.\n\n<!--- gbrain:facts:begin -->\n| 1 | PRIVATE_ROW_CANARY_417 | fact |\n';
+    const unbalanced = '## Transcript\n\nCaption line.\n\n<!--- tenxbrain:facts:begin -->\n| 1 | PRIVATE_ROW_CANARY_417 | fact |\n';
     expect(extractProviderTranscript(unbalanced)).toBeNull();
-    const strayEnd = '## Transcript\n\n| 1 | PRIVATE_ROW_CANARY_417 | fact |\n<!--- gbrain:facts:end -->\n';
+    const strayEnd = '## Transcript\n\n| 1 | PRIVATE_ROW_CANARY_417 | fact |\n<!--- tenxbrain:facts:end -->\n';
     expect(extractProviderTranscript(strayEnd)).toBeNull();
 
     // A `## Transcript` heading inside a fence is not the provider section.

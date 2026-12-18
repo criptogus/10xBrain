@@ -1,5 +1,5 @@
 /**
- * #6907 (GBRA-133): `gbrain backup check` on a large or slow repository.
+ * #6907 (GBRA-133): `tenxbrain backup check` on a large or slow repository.
  *  - A dirty tree whose `git status --porcelain` passed 1 MiB overflowed the
  *    probe's buffer (ENOBUFS) and read `unknown / probe_failed` instead of
  *    `dirty`; the whole listing was read before anything was decided.
@@ -10,7 +10,7 @@
  *
  * Protects: the dirtiness read stops at the first line that is not
  * physical-root metadata (a 1.3 MB listing reads dirty); the remote slot is
- * `backup.remote_timeout_ms` (env GBRAIN_BACKUP_REMOTE_TIMEOUT_MS wins),
+ * `backup.remote_timeout_ms` (env TENX_BACKUP_REMOTE_TIMEOUT_MS wins),
  * clamped to 0.5-30 s, and scales the sweep budget; a timed-out probe is
  * counted in totals.remote_timeouts and named as a timeout, never as a missing
  * backup. Engine arms read the brain's config row: PGLite always, Postgres when
@@ -35,9 +35,9 @@ const tmp = (prefix: string) => { const dir = mkdtempSync(join(tmpdir(), prefix)
 
 /** A repository pushed to a local bare origin. */
 function pushedRepo(): { root: string; bare: string } {
-  const bare = tmp('gbrain-6907-bare-');
+  const bare = tmp('tenxbrain-6907-bare-');
   git(bare, 'init', '-q', '--bare', '-b', 'main');
-  const root = join(tmp('gbrain-6907-'), 'brain'); mkdirSync(root);
+  const root = join(tmp('tenxbrain-6907-'), 'brain'); mkdirSync(root);
   git(root, 'init', '-q', '-b', 'main');
   writeFileSync(join(root, 'a.md'), '# a\n');
   git(root, 'add', '-A'); git(root, '-c', 'user.email=example@example.invalid', '-c', 'user.name=Example', 'commit', '-qm', 'a');
@@ -88,8 +88,8 @@ describe('#6907 backup check on a large or slow repository', () => {
 for (const { backend, databaseUrl } of pathologicalArms()) {
   describe(`#6907 remote timeout from the brain's config (${backend})`, () => {
     test('#6907 timeout: a 3 s remote is verified with backup.remote_timeout_ms 6000; at the default it times out and is reported as a timeout, not a missing backup', async () => {
-      const home = tmp('gbrain-6907-home-');
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_BACKUP_REMOTE_TIMEOUT_MS: undefined }, async () => {
+      const home = tmp('tenxbrain-6907-home-');
+      await withEnv({ TENX_HOME: home, TENX_BACKUP_REMOTE_TIMEOUT_MS: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         const { root, bare } = pushedRepo();
         const server = slowRemote(bare, 3_000);

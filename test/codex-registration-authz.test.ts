@@ -1,4 +1,4 @@
-// I1: `gbrain setup codex` registers `serve --surface full` by default. This file proves that the
+// I1: `tenxbrain setup codex` registers `serve --surface full` by default. This file proves that the
 // wider registration grants a Codex connection nothing an owner's starter session could not already
 // reach by calling request_tools {surface:"full"} (stdio widens itself unless mcp.allow_session_widen
 // is false), and that every check that is not the surface still holds on the full surface: read-only

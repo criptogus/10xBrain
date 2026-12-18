@@ -12,12 +12,12 @@
  * `coverage.test.ts` fails when the checked-in list is stale.
  *
  * A method counts as covered only through a harness case: those run on every
- * arm (PGLite always, Postgres with DATABASE_URL, Rust with GBRAIN_TEST_RUST_ARM=1) and the harness
+ * arm (PGLite always, Postgres with DATABASE_URL, Rust with TENX_TEST_RUST_ARM=1) and the harness
  * proves each declared method was really called.
  *
  * The per-arm columns say what each arm must do for the method: `yes` (runs
  * and is compared), `serves` (the Rust engine serves the member, so with
- * GBRAIN_TEST_RUST_ARM=1 it must return the same answer, or end on the typed refusal of an
+ * TENX_TEST_RUST_ARM=1 it must return the same answer, or end on the typed refusal of an
  * option or input it declines (a served member can refuse part of its surface: a
  * `source_path` write, `listColumnsOnly`, a vector, a fuzzy `resolveSlugs`, a
  * multi-source `getChunks`), or differ only the way a row in
@@ -326,7 +326,7 @@ export const FAMILIES: Record<string, readonly string[]> = {
     'setDecideCalibrationRetired', 'storeDecideQualification', 'upsertDecideState'],
   // alias_fanout_reads: the alias reads of search's alias fan-out and the entity card (engine-sql/alias-fanout-reads.ts)
   alias_fanout_reads: ['findPagesByTitles', 'listSlugAliases', 'resolveCaseSensitiveAliases', 'readPageTitle', 'readPageAliasRows', 'readEntityAliasRows'],
-  // cli_reads_export: the reads gbrain export ran through executeRaw (engine-sql/export-reads.ts)
+  // cli_reads_export: the reads tenxbrain export ran through executeRaw (engine-sql/export-reads.ts)
   cli_reads_export: ['listExportPageKeys', 'readExportWithdrawalLedgerBytes', 'listExportWithdrawals', 'readExportPageRows', 'normalizeFenceLines',
     'readSegmentedPageHead', 'readBodyManifestRows', 'readBodyManifestMeta', 'listAccessPolicySourceIds', 'readBodyManifestOutline',
     'listForcedCutSeqs', 'readSegmentedVersionBodyBytes'],
@@ -520,7 +520,7 @@ export function buildCoverage(methods = interfaceMethods()): CoverageReport {
     '# covered = called by a test/engine-parity harness case; the per-arm columns say where that case runs.',
     '# legacy_e2e = called by the Postgres-gated test/e2e/engine-parity*.test.ts suite (informational).',
     '# pglite/postgres/rust = what each arm must do: yes (runs, compared), serves (the Rust engine serves the member: with',
-    '#   GBRAIN_TEST_RUST_ARM=1 its case must match PGLite, end on the typed refusal of an option or input the member declines',
+    '#   TENX_TEST_RUST_ARM=1 its case must match PGLite, end on the typed refusal of an option or input the member declines',
     '#   (source_path writes, listColumnsOnly, vectors, fuzzy resolveSlugs, multi-source getChunks), or differ only as a row in',
     '#   test/rust-expected-divergence/ names),',
     '#   refuses:<capability> (throws engine_capability_missing), n/a:<why> (no such member on that arm), - (not covered).',

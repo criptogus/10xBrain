@@ -43,15 +43,15 @@ export interface ManagedSyncFailure {
    * (a receipt from before #6643); the victim is then the only request named.
    */
   root_cause?: ManagedSyncRootCause;
-  /** #6712 PR 3 (L7): the gbrain version that recorded the failure; absent on failures recorded before it was kept. */
-  gbrain_version?: string;
+  /** #6712 PR 3 (L7): the tenxbrain version that recorded the failure; absent on failures recorded before it was kept. */
+  tenxbrain_version?: string;
 }
 export interface ManagedSyncRootCause { request_id: string | null; slug: string | null; state: string | null; code: string | null; message: string | null;
   /** The cursor fence cause when the root is a cursor refusal (`outside_fence`, `run_replaced`, `window_dropped`). */
   cause?: string; unknown?: true }
 
 export async function recordManagedSyncFailure(engine: BrainEngine, value: Omit<ManagedSyncFailure, 'first_seen' | 'attempts' | 'repeats'> & { first_seen?: string }): Promise<{ failure: ManagedSyncFailure; ledgerRecorded: boolean }> {
-  const failure = { ...value, gbrain_version: VERSION, first_seen: value.first_seen ?? new Date().toISOString(), attempts: 1, repeats: 1 };
+  const failure = { ...value, tenxbrain_version: VERSION, first_seen: value.first_seen ?? new Date().toISOString(), attempts: 1, repeats: 1 };
   const recorded = await engine.transaction(async tx => {
     await tx.executeRaw("SELECT set_config('synchronous_commit','on',true)");
     const [row] = await tx.executeRaw<{ completed_keys: [ManagedSyncFailure] }>(`
@@ -153,7 +153,7 @@ export async function clearSettledManagedSyncFailures(engine: BrainEngine, run: 
 export interface ManagedFailureAcknowledgement { cleared: ManagedSyncFailure[]; refused: Array<{ failure: ManagedSyncFailure; reason: string }> }
 
 /**
- * #6288: `gbrain sync --source <id> --acknowledge-managed <request_id|path>` (host CLI only). Removes the matching recorded
+ * #6288: `tenxbrain sync --source <id> --acknowledge-managed <request_id|path>` (host CLI only). Removes the matching recorded
  * failures only when the imported state already settles them; anything else is refused by reason, so no content is skipped.
  */
 export async function acknowledgeManagedSyncFailures(engine: BrainEngine, run: ManagedSyncImported, selector: string): Promise<ManagedFailureAcknowledgement> {

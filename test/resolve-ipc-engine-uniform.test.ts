@@ -3,7 +3,7 @@
  * IPC listener").
  *
  * Postgres brains have no PGLite data dir, so their serve IPC socket +
- * turn_context secret key off hash12(database_url) under ~/.gbrain/run
+ * turn_context secret key off hash12(database_url) under ~/.tenxbrain/run
  * (0700). PGLite brains keep the data-dir socket unchanged (old serves and
  * hooks keep pairing). A postgres config carrying a LEFTOVER database_path
  * must never key off the path (the v0.45.7 gate, preserved).
@@ -33,15 +33,15 @@ const URL_B = 'postgresql://user:hunter2@db.example.com:5432/brain_b';
 let tmp: string;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-ipc-uniform-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-ipc-uniform-'));
 });
 
 afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-/** Every assertion runs with GBRAIN_HOME pointed at this test's sandbox dir. */
-const inSandboxHome = <T>(fn: () => T | Promise<T>) => withEnv({ GBRAIN_HOME: tmp }, fn);
+/** Every assertion runs with TENX_HOME pointed at this test's sandbox dir. */
+const inSandboxHome = <T>(fn: () => T | Promise<T>) => withEnv({ TENX_HOME: tmp }, fn);
 
 describe('resolveSocketPathForConfig (#4245)', () => {
   it('returns null when there is no keying material', async () => {

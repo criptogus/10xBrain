@@ -24,12 +24,12 @@ describe('connectors sync --source CLI validation', () => {
     ['claude', '--source', '--dry-run'],
   ]) {
     test(`rejects a missing source value: ${args.join(' ')}`, async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-connectors-sync-cli-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-connectors-sync-cli-'));
       tempHomes.push(home);
       await withEnv({
-        GBRAIN_HOME: home,
-        GBRAIN_CONNECTOR_CLAUDE_COOKIE: undefined,
-        GBRAIN_CONNECTOR_CLAUDE_TOKEN: undefined,
+        TENX_HOME: home,
+        TENX_CONNECTOR_CLAUDE_COOKIE: undefined,
+        TENX_CONNECTOR_CLAUDE_TOKEN: undefined,
       }, async () => {
         const error = await runConnectorSyncCmd({ getConfig: async () => 'configured-source' } as never, args).then(() => null, (e: unknown) => e);
         // Agent contract v1: invalid_params (exit 2 through renderCliError) with a fix that names the missing input.
@@ -37,9 +37,9 @@ describe('connectors sync --source CLI validation', () => {
         const e = error as OperationError;
         expect(e.code).toBe('invalid_params');
         expect(e.message).toContain('--source requires a value');
-        expect(e.suggestion).toContain('Usage: gbrain connectors sync');
+        expect(e.suggestion).toContain('Usage: tenxbrain connectors sync');
         expect(e.why).toBeTruthy();
-        expect(e.fix?.argv).toEqual(['gbrain', 'connectors', 'sync', 'claude', '--source', '<SOURCE_ID>', ...args.slice(2)]);
+        expect(e.fix?.argv).toEqual(['tenxbrain', 'connectors', 'sync', 'claude', '--source', '<SOURCE_ID>', ...args.slice(2)]);
         expect(e.fix?.inputs?.[0]?.name).toBe('SOURCE_ID');
         const rendered = renderCliError(e, { json: true, command: 'connectors', tty: false });
         expect(rendered.exitCode).toBe(2);
@@ -61,7 +61,7 @@ describe('connectors sync provider usage errors', () => {
       const e = error as OperationError;
       expect(e.code).toBe('invalid_params');
       expect(e.message).toContain(message);
-      expect(e.fix?.argv).toEqual(['gbrain', 'connectors', 'sync', '<PROVIDER>', ...args.filter(a => a !== 'bogus')]);
+      expect(e.fix?.argv).toEqual(['tenxbrain', 'connectors', 'sync', '<PROVIDER>', ...args.filter(a => a !== 'bogus')]);
       expect(renderCliError(e, { json: false, command: 'connectors', tty: false }).exitCode).toBe(2);
       expect(currentExitCode()).toBe(0);
     });
@@ -72,7 +72,7 @@ describe('connectors sync provider usage errors', () => {
     const log = console.log;
     console.log = (...values: unknown[]) => lines.push(values.join(' '));
     try { await runConnectorSyncCmd({ getConfig: async () => null } as never, ['--help']); } finally { console.log = log; }
-    expect(lines.join('\n')).toContain('Usage: gbrain connectors sync');
+    expect(lines.join('\n')).toContain('Usage: tenxbrain connectors sync');
     expect(currentExitCode()).toBe(0);
   });
 });

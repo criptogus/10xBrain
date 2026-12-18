@@ -43,14 +43,14 @@ import { TEST_WRITE_ATTRIBUTION } from '../helpers/write-attribution.ts';
 import { withEnv } from '../helpers/with-env.ts';
 
 const CLAIM = ['Gate', 'code', 'is', '7731'].join(' ');
-const FENCE = `<!--- gbrain:facts:begin -->
+const FENCE = `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${CLAIM} | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |
 | 2 | Likes green tea | preference | 1.0 | world | medium | 2026-01-01 |  | chat |  |
-<!--- gbrain:facts:end -->`;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-staging-texts-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+<!--- tenxbrain:facts:end -->`;
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-staging-texts-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const ctx = (engine: BrainEngine): OperationContext => ({ engine, sourceId: 'default', remote: false, dryRun: false,
   config: { engine: engine.kind }, logger: { info() {}, warn() {}, error() {} } } as OperationContext);
 const purge = operations.find(o => o.name === 'purge_fact')!;

@@ -1,10 +1,10 @@
 /**
  * GST-4069 review fixes. 1. Protects: the history-choice refusal setup prints when a brain turns shared names the brain
  * the run was pointed at (--brain), so following either printed choice acts on that brain and not the host; a Claude
- * Code entry the gbrain plugin owns gets no brain pin in its receipt, because setup wrote no entry that carries one.
+ * Code entry the tenxbrain plugin owns gets no brain pin in its receipt, because setup wrote no entry that carries one.
  * 2. Fails when: the printed re-run drops --brain, or the receipt records a brain_id the registered entry never carries.
  * 3. Existing coverage: setup-company-access.test.ts (the refusal's counts), setup-brain-pin-gst4069.test.ts (the pin).
- * 4. Real seams: historyRefusal and applyClaudeSetup against a temp HOME written by a real `gbrain setup` run.
+ * 4. Real seams: historyRefusal and applyClaudeSetup against a temp HOME written by a real `tenxbrain setup` run.
  */
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
@@ -28,26 +28,26 @@ describe('GST-4069 review fixes', () => {
     const refusal = historyRefusal(status, preview, { serves: 'several', dryRun: false }, 'claude-code', ROSTER, { id: 'owner-example', from: 'flag' });
     expect(refusal).toMatchObject({ code: 'setup_history_choice_required' });
     const fix = (refusal as unknown as { fix: { argv: string[]; verify: { argv: string[] } } }).fix;
-    expect(fix.argv.slice(0, 4)).toEqual(['gbrain', '--brain', 'example-mount', 'setup']);
-    expect(fix.verify.argv.slice(0, 3)).toEqual(['gbrain', '--brain', 'example-mount']);
-    expect(refusal!.suggestion).toContain('gbrain --brain example-mount setup claude-code --serves several');
+    expect(fix.argv.slice(0, 4)).toEqual(['tenxbrain', '--brain', 'example-mount', 'setup']);
+    expect(fix.verify.argv.slice(0, 3)).toEqual(['tenxbrain', '--brain', 'example-mount']);
+    expect(refusal!.suggestion).toContain('tenxbrain --brain example-mount setup claude-code --serves several');
     expect(refusal!.suggestion).toContain('--open-history');
-    expect(refusal!.suggestion!.split('gbrain --brain example-mount setup').length).toBe(3);
+    expect(refusal!.suggestion!.split('tenxbrain --brain example-mount setup').length).toBe(3);
   });
 
   test('without --brain the printed re-runs stay as they were', () => {
     const refusal = historyRefusal(status, preview, { serves: 'several', dryRun: false }, 'claude-code', ROSTER, undefined);
-    expect((refusal as unknown as { fix: { argv: string[] } }).fix.argv.slice(0, 3)).toEqual(['gbrain', 'setup', 'claude-code']);
+    expect((refusal as unknown as { fix: { argv: string[] } }).fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'setup', 'claude-code']);
   });
 
-  test('an entry the gbrain plugin owns records no brain pin, since setup wrote no entry that carries GBRAIN_BRAIN_ID', async () => {
+  test('an entry the tenxbrain plugin owns records no brain pin, since setup wrote no entry that carries TENX_BRAIN_ID', async () => {
     const b: Box = box();
     expect((await setup(b, ['claude-code', '--json'])).exitCode).toBe(0);
     const r = readSetupReceipt(receipt(b)).setup!;
-    await withEnv({ ...CLEAN, HOME: b.home, GBRAIN_HOME: b.gbrainHome, CODEX_HOME: join(b.home, '.codex'), XDG_CONFIG_HOME: undefined }, async () => {
-      const plan = { name: r.name, scope: r.scope, launcher: r.launcher, brainHome: r.gbrain_home, sourceId: r.source_id, surface: r.surface, advertise: r.advertise ?? null, events: Object.keys(r.hooks.owned) as never, brainId: 'example-mount' };
-      const done = await applyClaudeSetup(plan, r.consent, { pluginOwner: 'gbrain@example-marketplace', brainCreated: false });
-      expect(done.receipt.mcp_plugin).toBe('gbrain@example-marketplace');
+    await withEnv({ ...CLEAN, HOME: b.home, TENX_HOME: b.tenxbrainHome, CODEX_HOME: join(b.home, '.codex'), XDG_CONFIG_HOME: undefined }, async () => {
+      const plan = { name: r.name, scope: r.scope, launcher: r.launcher, brainHome: r.tenxbrain_home, sourceId: r.source_id, surface: r.surface, advertise: r.advertise ?? null, events: Object.keys(r.hooks.owned) as never, brainId: 'example-mount' };
+      const done = await applyClaudeSetup(plan, r.consent, { pluginOwner: 'tenxbrain@example-marketplace', brainCreated: false });
+      expect(done.receipt.mcp_plugin).toBe('tenxbrain@example-marketplace');
       expect(done.receipt.brain_id).toBeUndefined();
     });
     expect(readSetupReceipt(receipt(b)).setup!.brain_id).toBeUndefined();

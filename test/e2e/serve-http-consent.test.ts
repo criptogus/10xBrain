@@ -16,7 +16,7 @@ let adminCookie = '';
 let adminSetCookie = '';
 const BOOTSTRAP = 'synthetic-consent-admin-test-token';
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-consent-test-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-consent-test-'));
   const probe = createServer();
   await new Promise<void>(resolve => probe.listen(0, '127.0.0.1', resolve));
   const address = probe.address();
@@ -25,8 +25,8 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${address.port}`;
   child = spawn(process.execPath, [join(import.meta.dir, '../fixtures/oauth-consent-server.ts')], {
     cwd: join(import.meta.dir, '../..'),
-    env: { ...process.env, NODE_ENV: 'test', GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '',
-      GBRAIN_TEST_HTTP_PORT: String(address.port), GBRAIN_ADMIN_BOOTSTRAP_TOKEN: BOOTSTRAP },
+    env: { ...process.env, NODE_ENV: 'test', TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '',
+      TENX_TEST_HTTP_PORT: String(address.port), TENX_ADMIN_BOOTSTRAP_TOKEN: BOOTSTRAP },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';
@@ -90,7 +90,7 @@ test('login, magic-link recovery, consent authentication and single-use approval
   const redirect = new URL((await approved.json() as any).redirectUrl);
   expect(redirect.origin).toBe(base);
   expect(redirect.searchParams.get('state')).toBe('synthetic-state');
-  expect(redirect.searchParams.get('code')).toStartWith('gbrain_code_');
+  expect(redirect.searchParams.get('code')).toStartWith('tenxbrain_code_');
   expect((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ decision: 'approve', csrf: details.csrf }) })).status).toBe(410);
 }, 15_000);
 
@@ -122,7 +122,7 @@ test('a self-registered public client cannot obtain or redeem a code without own
   expect(client.client_secret).toBeUndefined();
   await expectPending(client.client_id, 'read write');
   const forged = await fetch(`${base}/token`, { method: 'POST', body: new URLSearchParams({
-    grant_type: 'authorization_code', code: 'gbrain_code_' + 'a'.repeat(43), code_verifier: TEST_PKCE_VERIFIER,
+    grant_type: 'authorization_code', code: 'tenxbrain_code_' + 'a'.repeat(43), code_verifier: TEST_PKCE_VERIFIER,
     client_id: client.client_id, redirect_uri: foreignRedirect }) });
   expect(forged.status).toBe(400);
   expect((await forged.json() as any).error).toBe('invalid_grant');
@@ -199,7 +199,7 @@ test('owner registration, safe lookup, delivery recovery and lifecycle work for 
     expect(found.status).toBe(200);
     const text = await found.text();
     expect(text).not.toContain('client_secret_hash');
-    expect(text).not.toContain('gbrain_cs_');
+    expect(text).not.toContain('tenxbrain_cs_');
     const recovered = await fetch(`${base}/admin/api/recover-client`, owner({ clientId: created.clientId }));
     expect(recovered.status).toBe(200);
     const artifact = await recovered.json() as any;

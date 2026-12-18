@@ -12,7 +12,7 @@ import { applyChunkFtsMigration } from '../postgres-engine/chunk-fts-schema.ts';
 // Omitted from `src/schema.sql` so boot-time schema replay adds zero locks.
 // On populated brains (> 25,000 chunks), `v354` finishes inside `initSchema()`
 // in < 150 ms leaving `search.chunk_fts_state = 'pending'`, and the out-of-band
-// direct-connection builder (`gbrain repair chunk-fts --apply`, `gbrain maintain
+// direct-connection builder (`tenxbrain repair chunk-fts --apply`, `tenxbrain maintain
 // --safe`, resident maintenance) completes backfill + `CREATE INDEX CONCURRENTLY
 // idx_chunk_fts_l8b` outside advisory lock 42. Empty and small brains
 // (`<= 25,000` chunks) finish inline so fresh installs never strand in `pending`.

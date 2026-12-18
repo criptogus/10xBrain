@@ -1,5 +1,5 @@
 /**
- * Signs requests to GBrain Helper's send route, \`POST /v1/imessage/send\`, the way the helper checks them (\`GBrain-Sign\`,
+ * Signs requests to TenxBrain Helper's send route, \`POST /v1/imessage/send\`, the way the helper checks them (\`TenxBrain-Sign\`,
  * Ed25519). The caller's computer keeps the private key; the Mac stores only the public half. Pure functions with no brain,
  * repository or database, so the same code serves a repo-less brain. Test vectors shared with the helper's Swift tests live in
  * apple/helper/Tests/HelperCoreTests/Fixtures/send-sign-vectors.json.
@@ -7,8 +7,8 @@
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign, type KeyObject } from 'node:crypto';
 
 export const SEND_ROUTE = '/v1/imessage/send';
-export const SEND_SCHEME = 'GBrain-Sign';
-export const SEND_SIGN_VERSION = 'GBRAIN-SIGN-V1';
+export const SEND_SCHEME = 'TenxBrain-Sign';
+export const SEND_SIGN_VERSION = 'TENX-SIGN-V1';
 export const SEND_TEXT_MAX_UTF16 = 4000;
 export const SEND_TEXT_MAX_GRAPHEMES = 2000;
 
@@ -17,7 +17,7 @@ const IDEMPOTENCY_KEY = /^[A-Za-z0-9._-]{8,128}$/;
 
 export interface SendKeyPair {
   privateKey: KeyObject;
-  /** The raw 32-byte public key in base64url, the form \`gbrain-apple-helper send-key add\` takes. */
+  /** The raw 32-byte public key in base64url, the form \`tenxbrain-apple-helper send-key add\` takes. */
   publicKey: string;
 }
 

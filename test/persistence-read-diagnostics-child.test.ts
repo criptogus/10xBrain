@@ -6,7 +6,7 @@ import { childEnvironment } from '../scripts/persistence/validate.ts';
 import { summarizeReadRuns } from '../scripts/persistence/read-metrics.ts';
 
 async function child(code: string) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-read-diagnostics-test-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-read-diagnostics-test-'));
   const script = join(home, 'run.ts');
   writeFileSync(script, code);
   try {
@@ -31,7 +31,7 @@ test('tiny keyless manifest retains diagnostics without claiming a full gate', a
   const result = await child(`
     import { readFileSync } from 'node:fs';
     import { runReadPerformance } from ${performanceImport};
-    const manifest = process.env.GBRAIN_HOME + '/diagnostics.json';
+    const manifest = process.env.TENX_HOME + '/diagnostics.json';
     await runReadPerformance({ ...${options}, manifest });
     console.log(JSON.stringify({ diagnostic_test: true, result: JSON.parse(readFileSync(manifest, 'utf8')) }));
   `);

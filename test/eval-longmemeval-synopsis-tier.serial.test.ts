@@ -1,5 +1,5 @@
 /**
- * `gbrain eval longmemeval --mode tokenmax` builds the per-chunk synopsis
+ * `tenxbrain eval longmemeval --mode tokenmax` builds the per-chunk synopsis
  * vectors production builds for that mode (fake chat + embed transports; no
  * provider is called).
  *
@@ -24,7 +24,7 @@ const FIXTURE = join(import.meta.dir, 'fixtures', 'longmemeval-mini.jsonl');
 const DIMS = 1536;
 const MODEL = 'anthropic:claude-haiku-4-5-20251001';
 const tmp = mkdtempSync(join(tmpdir(), 'lme-synopsis-'));
-const prevModelEnv = process.env.GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL;
+const prevModelEnv = process.env.TENX_CONTEXTUAL_SYNOPSIS_MODEL;
 
 let embedInputs: string[] = [];
 let chatModels: string[] = [];
@@ -55,7 +55,7 @@ async function run(args: string[]): Promise<{ rows: any[]; summary: any; err: st
 }
 
 beforeAll(() => {
-  process.env.GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL = MODEL;
+  process.env.TENX_CONTEXTUAL_SYNOPSIS_MODEL = MODEL;
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: DIMS, env: { OPENAI_API_KEY: 'sk-test' } });
   __setEmbedTransportForTests(embedTransport);
   __setChatTransportForTests(async (opts) => {
@@ -76,8 +76,8 @@ afterAll(() => {
   __setChatTransportForTests(null);
   __setEmbedTransportForTests(null);
   resetGateway();
-  if (prevModelEnv === undefined) delete process.env.GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL;
-  else process.env.GBRAIN_CONTEXTUAL_SYNOPSIS_MODEL = prevModelEnv;
+  if (prevModelEnv === undefined) delete process.env.TENX_CONTEXTUAL_SYNOPSIS_MODEL;
+  else process.env.TENX_CONTEXTUAL_SYNOPSIS_MODEL = prevModelEnv;
   rmSync(tmp, { recursive: true, force: true });
 });
 

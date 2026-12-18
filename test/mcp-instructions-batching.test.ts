@@ -9,7 +9,7 @@
  * question" and nothing mentioned keyword OR or `entity` names.
  */
 import { describe, expect, test } from 'bun:test';
-import { buildMcpInstructions, GBRAIN_MCP_INSTRUCTIONS } from '../src/mcp/instructions.ts';
+import { buildMcpInstructions, TENX_MCP_INSTRUCTIONS } from '../src/mcp/instructions.ts';
 import { SEARCH_DESCRIPTION } from '../src/core/operations-descriptions.ts';
 
 const answering = (text: string) => text.split('\n').find(l => l.includes('Answering from the brain')) ?? '';
@@ -17,7 +17,7 @@ const only = (...names: string[]) => ({ tools: { callable: (op: string) => names
 
 describe('batching guidance', () => {
   test('the default contract batches lists through entity names or one keyword OR search and keeps going', () => {
-    const clause = answering(GBRAIN_MCP_INSTRUCTIONS);
+    const clause = answering(TENX_MCP_INSTRUCTIONS);
     expect(clause).toContain('keep going until the evidence is complete');
     expect(clause).toContain('Keep separate parts of a question in separate searches, but batch lists');
     expect(clause).toContain('(`entity` with `names` or one keyword `search` for "A" OR "B" OR …)');

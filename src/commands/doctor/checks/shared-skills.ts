@@ -19,13 +19,13 @@ export async function checkSharedSkillsSources(engine: BrainEngine): Promise<Che
     const parked = views.filter(view => view.parked);
     if (!optedOut.length && !parked.length) return null;
     const details = { opted_out: optedOut, parked: parked.map(view => ({ source_id: view.source_id, limit: view.parked!.limit, parked_at: view.parked!.parked_at })), docs: SHARED_SKILLS_OPT_OUT_DOCS };
-    const off = optedOut.length ? `Opted out of shared-skills adoption (config.shared_skills=false): ${optedOut.join(', ')}; turn one back on with gbrain sources shared-skills <id> on.` : '';
+    const off = optedOut.length ? `Opted out of shared-skills adoption (config.shared_skills=false): ${optedOut.join(', ')}; turn one back on with tenxbrain sources shared-skills <id> on.` : '';
     if (!parked.length) return { name: 'shared_skills_sources', status: 'ok', message: off, details };
     return {
       name: 'shared_skills_sources', status: 'warn', details,
       message: `${parked.length} source(s) parked by the shared-skills migration because the pack exceeds an inventory bound: `
         + `${parked.map(view => `${view.source_id} (${view.parked!.limit})`).join(', ')}. The migration completes and skips them until the bound is raised, the source opts out, or it is released. ${off}`.trim(),
-      fix: agentFix(['gbrain', 'sources', 'shared-skills', parked[0]!.source_id, 'status', '--json'],
+      fix: agentFix(['tenxbrain', 'sources', 'shared-skills', parked[0]!.source_id, 'status', '--json'],
         'Shows the parked bound and the three ways to resume (raise the bound, opt out, or shrink and release); it changes nothing.', 'shared_skills_sources', { docs: SHARED_SKILLS_OPT_OUT_DOCS }),
     };
   } catch (error) {

@@ -98,7 +98,7 @@ for (const backend of testBackends()) describe(`git-gap census (git-canonical G1
   test('a forgotten fact renders withdrawn, and a file still showing it active differs', async () => {
     await engine.putPage('forget/inline', { type: 'note', title: 'Inline', compiled_truth: renderFactsTable([fact('Forgotten synthetic claim')]), timeline: '' });
     const before = await rendered('forget/inline');
-    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',gbrain_fact_fingerprint($1))", ['Forgotten synthetic claim']);
+    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,fact_hash) VALUES ('default','world',tenxbrain_fact_fingerprint($1))", ['Forgotten synthetic claim']);
     const after = await snapshotOf('forget/inline');
     expect(parseFactsFence(before).facts[0]!.active).toBe(true);
     expect(parseFactsFence(inlineExportMarkdown(after)).facts[0]!.active).toBe(false);
@@ -119,7 +119,7 @@ for (const backend of testBackends()) describe(`git-gap census (git-canonical G1
     const before = await exported(await snapshotOf('seg/page'));
     expect(await compare(before, await snapshotOf('seg/page'))).toEqual({ state: 'equal' });
     expect(await compare(Buffer.concat([before, Buffer.from('x')]), await snapshotOf('seg/page'))).toEqual({ state: 'differs', paths: ['/body'] });
-    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES ('default','world','*',gbrain_fact_fingerprint($1))", ['Segmented synthetic claim']);
+    await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES ('default','world','*',tenxbrain_fact_fingerprint($1))", ['Segmented synthetic claim']);
     const after = await snapshotOf('seg/page');
     expect(await compare(before, after)).toEqual({ state: 'differs', paths: ['/body'] });
     expect(await compare(await exported(after), after)).toEqual({ state: 'equal' });
@@ -189,7 +189,7 @@ for (const backend of testBackends()) describe(`git-gap census (git-canonical G1
     const record = async (slug: string, blob: string, revision: string) => {
       const id = await pageId(slug);
       await engine.transaction(async tx => recordSyncImportProvenance(tx, { source_id: 'default', incarnation,
-      page_id: id, origin: `${slug}.md`, raw_sha256: 'x', blob_oid: blob, disk_blob_oid: blob, gbrain_version: 'test', revision }));
+      page_id: id, origin: `${slug}.md`, raw_sha256: 'x', blob_oid: blob, disk_blob_oid: blob, tenxbrain_version: 'test', revision }));
     };
     const imported = original('notes/git-edited');
     await record('notes/git-edited', imported, await revisionOf('notes/git-edited'));
@@ -324,7 +324,7 @@ for (const backend of testBackends()) describe(`git-gap census (git-canonical G1
         [`default:${incarnation}:${path}`, JSON.stringify([{ source_id: 'default', incarnation, path, code, page_id: null, meta: {} }])]);
     }
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
       const [request] = await tx.executeRaw<{ id: string }>(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,source_id,source_incarnation,slug,digest,authority,
           intent_bytes,terminal_reservation) VALUES ('local_cli','test',$1::uuid,'put_page','default',$2::uuid,'notes/filed','x','{}'::jsonb,0,0) RETURNING id::text`, [randomUUID(), incarnation]);
       await tx.executeRaw(`INSERT INTO persistence_effects(request_id,kind,data,state,source_id,source_incarnation) VALUES ($1::uuid,'git',$2::text::jsonb,'failed','default',$3::uuid)`,
@@ -360,13 +360,13 @@ for (const backend of testBackends()) describe(`git-gap census (git-canonical G1
     const root = tempDir('git-gap-policy-');
     git(root, 'init', '-q');
     await useCheckout(root);
-    put(root, 'gbrain.yml', 'storage:\n  db_only: [notes/,\n    archive/]\n');
+    put(root, 'tenxbrain.yml', 'storage:\n  db_only: [notes/,\n    archive/]\n');
     await expect(censusGitGap(engine, 'default', { sample: 0 })).rejects.toMatchObject({ code: 'storage_error' });
-    put(root, 'gbrain.yml', 'storage:\n  db_only: [notes/]\n');
+    put(root, 'tenxbrain.yml', 'storage:\n  db_only: [notes/]\n');
     expect((await censusGitGap(engine, 'default', { sample: 0 })).declared.db_only_prefix).toBe(1);
-    put(root, 'gbrain.yml', 'storage:\n  db_only:\n    - Notes/\n');
+    put(root, 'tenxbrain.yml', 'storage:\n  db_only:\n    - Notes/\n');
     expect((await censusGitGap(engine, 'default', { sample: 0 })).declared.db_only_prefix).toBe(1);
-    rmSync(join(root, 'gbrain.yml'));
+    rmSync(join(root, 'tenxbrain.yml'));
     await engine.putPage('private/origin', { type: 'note', title: 'Origin', compiled_truth: 'Secret.', timeline: '', frontmatter: { visibility: 'private' } });
     await engine.putPage('notes/summary', { type: 'note', title: 'Summary', compiled_truth: 'Digest.', timeline: '', frontmatter: { derived_from: ['private/origin'] } });
     expect(await censusGitGap(engine, 'default', { sample: 0 })).toMatchObject({ pages: 3, declared: { private: 1, lineage_private: 1 }, states: { undeclared_database_only: 1 } });
@@ -392,7 +392,7 @@ for (const backend of testBackends()) describe(`git-gap census (git-canonical G1
       states: { equal: 1, undeclared_database_only: 1 } });
     expect(check!.message).toContain('default: 2 live page(s), 1 equal, 1 undeclared_database_only');
     expect(check!.message).not.toContain('notes/');
-    const [late] = await withEnv({ GBRAIN_DOCTOR_GIT_GAP_TIMEOUT_MS: '1' }, () =>
+    const [late] = await withEnv({ TENX_DOCTOR_GIT_GAP_TIMEOUT_MS: '1' }, () =>
       dbAheadOfGitEntry.run({ engine, progress: { heartbeat: () => {} }, entryDeadlineAt: Date.now() } as never)) as Array<{ status: string; details: any }>;
     expect(late).toMatchObject({ status: 'warn', details: { partial_sources: ['default'], health: 'unknown', reason: 'bound', bound: 'git_gap_timeout' } });
   });
@@ -404,7 +404,7 @@ for (const backend of testBackends()) describe(`git-gap census (git-canonical G1
     await engine.putPage('notes/a', { type: 'note', title: 'A', compiled_truth: 'Body A.', timeline: '' });
     put(root, 'notes/a.md', await rendered('notes/a'));
     commitAll(root, 'init');
-    const [late] = await withEnv({ GBRAIN_DOCTOR_GIT_GAP_TIMEOUT_MS: '1' }, () =>
+    const [late] = await withEnv({ TENX_DOCTOR_GIT_GAP_TIMEOUT_MS: '1' }, () =>
       dbAheadOfGitEntry.run({ engine, progress: { heartbeat: () => {} }, entryDeadlineAt: Date.now() } as never)) as Array<{ status: string; message: string; details: any }>;
     expect(late!.status).toBe('warn');
     expect(late!.details).toMatchObject({ health: 'unknown', reason: 'bound' });

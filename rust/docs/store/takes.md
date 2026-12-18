@@ -6,7 +6,7 @@ Takes (`takes`, one row per `(page_id, row_num)`) and synthesis evidence (`synth
 by a synthesis page). The TypeScript members (`src/core/rust-engine/store-members/takes.ts`) do what the
 shared SQL module does before its statement runs: weight normalization (`buildTakeRows`,
 `normalizeWeightForStorage`), defaults, limit clamps, `deriveResolutionTuple`, `finalizeScorecard` and every
-`GBrainError` (`TAKE_ROW_NOT_FOUND`, `TAKE_RESOLVED_IMMUTABLE`, `TAKE_ALREADY_RESOLVED`). The store answers
+`10xBrainError` (`TAKE_ROW_NOT_FOUND`, `TAKE_RESOLVED_IMMUTABLE`, `TAKE_ALREADY_RESOLVED`). The store answers
 with plain statuses and the two store error codes.
 
 Keys (tag `A`, `keys::TAKE`):

@@ -11,7 +11,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -37,11 +37,11 @@ describe('an owner-twin archive run while a personal-era run still holds the che
   const home = emptyHome();
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'archive-twin-marker-')));
   let bearer = '';
-  const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+  const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 
   async function otherReads(): Promise<string[]> {
     __resetPrivateVisibilityCacheForTests();
-    const auth = await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }).verifyAccessToken(bearer) as unknown as AuthInfo;
+    const auth = await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }).verifyAccessToken(bearer) as unknown as AuthInfo;
     const sourceId = auth.sourceId ?? 'default';
     const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, sourceId);
     const leaks: string[] = [];

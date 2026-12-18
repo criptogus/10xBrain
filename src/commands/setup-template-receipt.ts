@@ -1,6 +1,6 @@
 /**
  * Setup template receipts (agent platform plan, H2 finding d8; lane 5's O1 reuses this shape). A template run
- * (`gbrain setup <harness> --shape household`) records what it did here, one JSON file per run under
+ * (`tenxbrain setup <harness> --shape household`) records what it did here, one JSON file per run under
  * <configDir>/setup-receipts/, 0600 in a 0700 folder. A receipt names its target (template, harness, brain and source)
  * so `--status` and `--resume` never act on another brain or source, and it keeps each key's issuance (the token row)
  * apart from its delivery (the 0600 key file): a resume that finds a key issued but never delivered refuses instead of
@@ -52,7 +52,7 @@ export const receiptDir = (): string => join(configDir(), RECEIPT_DIR);
 
 /**
  * The brain a receipt names. Mounted brains share the host's config directory (and its receipt folder), so a mounted
- * brain adds its id (--brain, GBRAIN_BRAIN_ID, .gbrain-mount) and a receipt written on one brain never reads as
+ * brain adds its id (--brain, TENX_BRAIN_ID, .tenxbrain-mount) and a receipt written on one brain never reads as
  * another's. The host keeps brainIdentity() alone, the identity every earlier receipt carries.
  */
 export function receiptBrain(): string {
@@ -93,7 +93,7 @@ export function loadReceipt(id: string, template: string, dir: string = receiptD
   const r = RECEIPT_ID_RE.test(id) ? parse(join(dir, `${id}.json`)) : null;
   if (r && r.template === template) return r;
   throw opError('setup_receipt_not_found', `No ${template} setup receipt "${id}" is on this machine (${dir}).`,
-    `Read the newest receipt with gbrain ${template} template --status, or run the template again with --yes (every step is idempotent).`);
+    `Read the newest receipt with tenxbrain ${template} template --status, or run the template again with --yes (every step is idempotent).`);
 }
 
 /** The newest receipt of `template` for this brain, narrowed to a source and harness when given; null when there is none. */
@@ -118,7 +118,7 @@ export function assertReceiptTarget(r: TemplateReceipt, target: { source_id?: st
   ];
   if (!wrong.length) return;
   throw opError('setup_receipt_target_mismatch', `Setup receipt ${r.id} names another ${wrong.join(' and ')}; nothing was read or written.`,
-    `Run it for the receipt's own target: gbrain ${r.template} template --status --receipt ${r.id} --source ${r.source_id}${r.harness ? ` --harness ${r.harness}` : ''}.`);
+    `Run it for the receipt's own target: tenxbrain ${r.template} template --status --receipt ${r.id} --source ${r.source_id}${r.harness ? ` --harness ${r.harness}` : ''}.`);
 }
 
 export const stepState = (r: TemplateReceipt, id: string): ReceiptStepState | undefined => r.steps.find(s => s.id === id)?.state;

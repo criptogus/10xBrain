@@ -3,7 +3,7 @@
  *
  * 1. Post-import extraction. Before, the sync hook parsed every markdown file in the tree for page types
  *    (loadFsPageTypes) to extract the links of a few changed pages. Now it parses only the files of the link
- *    endpoints those pages ask about, and the links equal the whole-tree parse that full gbrain extract still runs:
+ *    endpoints those pages ask about, and the links equal the whole-tree parse that full tenxbrain extract still runs:
  *    a target typed in its frontmatter (off its path's type), a target whose newer file is not imported, a target
  *    never imported, and a schema-pack page-type change all resolve the same.
  * 2. The ghost-page report. Before, a managed sync scanned every live page of the source before it returned (and so
@@ -43,7 +43,7 @@ import { md, record, withProbeEngine, withProbeRepo } from './s-blockers-fixture
 
 const FILLER = 40;
 const PAGE = 'people/alice-example';
-const packFile = (name: string, notePrefixes: string[]) => JSON.stringify({ api_version: 'gbrain-schema-pack-v1', name, version: '1.0.0', extends: null,
+const packFile = (name: string, notePrefixes: string[]) => JSON.stringify({ api_version: 'tenxbrain-schema-pack-v1', name, version: '1.0.0', extends: null,
   page_types: [{ name: 'person', primitive: 'entity', path_prefixes: ['people/'] }, { name: 'note', primitive: 'annotation', path_prefixes: notePrefixes }],
   link_types: [], frontmatter_links: [] });
 const pageBody = (round: number) => `---\ntype: person\ntitle: Alice Example\n---\nRound ${round}.\n\n`
@@ -136,15 +136,15 @@ describe('GBRA-133 2b.2: the ghost report runs after the sync, rate-limited per 
       const spy = spyOn(ghostPages, 'scanGhostSource').mockImplementation(async (...args) => { scans++; await gate; return original(...args); });
       try {
         // A clean sync and its scan, then the file leaves the checkout (interval 0: each landed sync may claim a scan).
-        await withEnv({ GBRAIN_SYNC_GHOST_INTERVAL_MS: '0' }, async () => { release(); await sync(); await settle(); });
+        await withEnv({ TENX_SYNC_GHOST_INTERVAL_MS: '0' }, async () => { release(); await sync(); await settle(); });
         unlinkSync(join(root, 'notes/gone.md'));
         gate = new Promise<void>(resolve => { release = resolve; });
         scans = 0;
-        const first = await withEnv({ GBRAIN_SYNC_GHOST_INTERVAL_MS: '0' }, () => Promise.race([sync(), Bun.sleep(30_000).then(() => 'still scanning' as const)]));
+        const first = await withEnv({ TENX_SYNC_GHOST_INTERVAL_MS: '0' }, () => Promise.race([sync(), Bun.sleep(30_000).then(() => 'still scanning' as const)]));
         expect(first).not.toBe('still scanning');
         expect(scans).toBe(1);
         expect(decisions()).toEqual(['scan_started', 'scan_done', 'scan_started']);
-        await withEnv({ GBRAIN_SYNC_GHOST_INTERVAL_MS: '600000' }, async () => {
+        await withEnv({ TENX_SYNC_GHOST_INTERVAL_MS: '600000' }, async () => {
           // While the scan runs, a sync neither waits for it nor starts another.
           await sync();
           expect(scans).toBe(1);
@@ -156,7 +156,7 @@ describe('GBRA-133 2b.2: the ghost report runs after the sync, rate-limited per 
           const reported = await sync();
           expect(scans).toBe(1);
           expect(decisions().at(-1)).toBe('rate_limited');
-          expect(reported.ghostPages).toMatchObject({ count: 1, samples: ['notes/gone'], fix: { argv: ['gbrain', 'repair', 'ghost-pages', '--source', 'default'] } });
+          expect(reported.ghostPages).toMatchObject({ count: 1, samples: ['notes/gone'], fix: { argv: ['tenxbrain', 'repair', 'ghost-pages', '--source', 'default'] } });
         });
       } finally { release(); spy.mockRestore(); await settle(); }
       record({ case: '2b.2', backend, scans, decisions: decisions() });
@@ -169,14 +169,14 @@ describe('GBRA-133 2b.3: commit-triggered syncs stay off the resident\'s path', 
   const model = 'openai:text-embedding-3-small';
   const vectors = (values: string[]) => ({ embeddings: values.map(() => new Array(1536).fill(0.01)), usage: { tokens: values.length } }) as never;
   async function embedBrain(databaseUrl: string | undefined, keyed: boolean, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-2b-embed-'));
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'pglite', embedding_model: model, embedding_dimensions: 1536,
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-2b-embed-'));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'pglite', embedding_model: model, embedding_dimensions: 1536,
       ...(keyed ? { openai_api_key: 'synthetic-deferred-embed-key' } : {}) }));
     const runner = await import('../../src/core/serve-sync-runner.ts');
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, GBRAIN_EMBED_CONCURRENCY: '1',
-        GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined, GBRAIN_DEFERRED_EMBED_RETRY_MS: '20' }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, TENX_EMBED_CONCURRENCY: '1',
+        TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined, TENX_DEFERRED_EMBED_RETRY_MS: '20' }, async () => {
         runner.__resetDelegatedSyncForTests();
         configureGateway({ embedding_model: model, embedding_dimensions: 1536, env: keyed ? { OPENAI_API_KEY: 'synthetic-deferred-embed-key' } : {} });
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
@@ -264,7 +264,7 @@ describe('GBRA-133 2b.3: commit-triggered syncs stay off the resident\'s path', 
   }
 
   test('a --no-pull cost estimate prices local HEAD and fetches nothing', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-2b-cost-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-2b-cost-'));
     try {
       const sh = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', ...args], { cwd, encoding: 'utf8' }).trim();
       const remote = join(home, 'remote.git'), local = join(home, 'local'), writer = join(home, 'writer');
@@ -274,7 +274,7 @@ describe('GBRA-133 2b.3: commit-triggered syncs stay off the resident\'s path', 
       sh(home, 'clone', '-q', remote, local);
       const base = sh(local, 'rev-parse', 'HEAD');
       writeFileSync(join(writer, 'b.md'), md('b')); sh(writer, 'add', '-A'); sh(writer, 'commit', '-qm', 'b'); sh(writer, 'push', '-q', 'origin', 'HEAD:main');
-      await withEnv({ GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => {
+      await withEnv({ TENX_GIT_ALLOW_FILE_TRANSPORT: '1' }, async () => {
         const row = { local_path: local, config: {}, last_commit: base, chunker_version: 'test-chunker' };
         estimateInlineNewTokens([row], 'test-chunker', { noPull: true } as never);
         expect(sh(local, 'rev-parse', 'refs/remotes/origin/main')).toBe(base);

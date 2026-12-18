@@ -3,7 +3,7 @@
  *
  * Protects: a two-word name with no page keeps the bare basename key (three spellings collapse; a first name or a topic
  * keeps none; the setting off keeps today's NULL) and gets a slot from the tagging call; no page is ever created; a page
- * written later adopts the key's facts on reads, and `gbrain facts relink --conversation --unbacked` moves them durably
+ * written later adopts the key's facts on reads, and `tenxbrain facts relink --conversation --unbacked` moves them durably
  * (alias, merged and suffix pages; the preview writes nothing; a world fact never lands on a private page); keys stay
  * per source; a remote caller never reads a private key fact; a forgotten or purged claim never comes back, whether it
  * was forgotten under the key, source-wide before this change, or under a page that is gone; consolidate never reads a
@@ -17,7 +17,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import type { OperationContext } from '../src/core/ops/contract.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { runExtractConversationFactsCore } from '../src/commands/extract-conversation-facts.ts';
@@ -35,7 +35,7 @@ import { registerLocalWriter } from '../src/core/persistence/identity.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
@@ -47,7 +47,7 @@ import { withEnv } from './helpers/with-env.ts';
 
 const CONVO = 'conversations/2026-03-10/alice-chat';
 const JOINED = 'Alice Example joined Acme Example as head of design.';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-unbacked-keys-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-unbacked-keys-'));
 let engine: BrainEngine;
 
 const fact = (text: string, entity: string | null, kind = 'fact'): ExtractedFact =>
@@ -83,7 +83,7 @@ async function active(claim: string, sourceId = 'default') {
   return (await rows(`source_id = '${sourceId}' AND fact = '${claim.replace(/'/g, "''")}'`)).filter(r => !r.expired);
 }
 const relink = (opts: { dryRun?: boolean; sourceId?: string; slugs?: string[] } = {}) =>
-  runConversationRelink(engine, { engine: engine.kind } as GBrainConfig, { sourceId: opts.sourceId ?? 'default', unbacked: true, dryRun: opts.dryRun, slugs: opts.slugs });
+  runConversationRelink(engine, { engine: engine.kind } as TenxBrainConfig, { sourceId: opts.sourceId ?? 'default', unbacked: true, dryRun: opts.dryRun, slugs: opts.slugs });
 
 for (const backend of testBackends()) {
   describe(backend, () => {
@@ -190,7 +190,7 @@ for (const backend of testBackends()) {
       expect((await rows()).map(r => r.entity_slug)).toEqual(keyed);
       const out: string[] = [];
       const log = spyOn(console, 'log').mockImplementation((line: unknown) => { out.push(String(line)); });
-      try { expect(await runFactsCommand(engine, ['relink', '--conversation', '--unbacked'], { engine: engine.kind } as GBrainConfig, 'default')).toBe(0); }
+      try { expect(await runFactsCommand(engine, ['relink', '--conversation', '--unbacked'], { engine: engine.kind } as TenxBrainConfig, 'default')).toBe(0); }
       finally { log.mockRestore(); }
       expect(out.join('\n')).toContain('Linked 3 conversation fact(s)');
       const after = await rows();
@@ -215,8 +215,8 @@ for (const backend of testBackends()) {
     test('a claim withdrawn source-wide, or under a page that is gone, never comes back under a key', async () => {
       const visibility = 'world';
       await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES
-        ('default', $1, '*', gbrain_fact_fingerprint('Alice Example moved to Lisbon.')),
-        ('default', $1, 'people/alice-example', gbrain_fact_fingerprint('Alice Example likes tea.'))`, [visibility]);
+        ('default', $1, '*', tenxbrain_fact_fingerprint('Alice Example moved to Lisbon.')),
+        ('default', $1, 'people/alice-example', tenxbrain_fact_fingerprint('Alice Example likes tea.'))`, [visibility]);
       await extract([fact('Alice Example moved to Lisbon.', 'Alice Example'), fact('Alice Example likes tea.', 'Alice Example'),
         fact('Alice Example bikes to work.', 'Alice Example')]);
       expect((await rows()).map(r => [r.entity_slug, r.expired])).toEqual([['alice-example', true], ['alice-example', true], ['alice-example', false]]);
@@ -227,7 +227,7 @@ for (const backend of testBackends()) {
       expect(await engine.executeRaw(`SELECT expired_at IS NOT NULL AS expired FROM facts WHERE entity_slug = 'people/bob-example'`)).toEqual([{ expired: false }]);
     });
 
-    test('a purged key fact is purged source-wide and stays out of a re-extraction after a page is written', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('a purged key fact is purged source-wide and stays out of a re-extraction after a page is written', async () => withEnv({ TENX_HOME: home }, async () => {
       await registerLocalWriter(engine, 'cli');
       const ctx = { engine, sourceId: 'default', remote: false, dryRun: false, config: { engine: engine.kind },
         logger: { info() {}, warn() {}, error() {} } } as unknown as OperationContext;
@@ -238,7 +238,7 @@ for (const backend of testBackends()) {
       await purge.handler(ctx, { id: Number(row!.id), confirm: dry.confirm_token, expected_revision: dry.expected_revision, request_id: randomUUID() });
       expect(await engine.executeRaw<{ subject: string }>('SELECT DISTINCT subject FROM fact_purges')).toEqual([{ subject: '*' }]);
       // A tombstone under another subject also keeps the claim off a key.
-      await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ('default', 'world', 'people/bob-example', gbrain_fact_fingerprint('Alice Example likes tea.'))`);
+      await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ('default', 'world', 'people/bob-example', tenxbrain_fact_fingerprint('Alice Example likes tea.'))`);
       await page('people/alice-example', 'person', 'Alice Example');
       const again = await extract([fact('Alice Example moved to Lisbon.', 'Alice Example'), fact('Alice Example likes tea.', 'Carol Example'),
         fact('Alice Example bikes to work.', 'Alice Example')], { force: true });
@@ -275,7 +275,7 @@ for (const backend of testBackends()) {
 
     test('an owner-bound caller still reads a key fact after a private people/<key> page is written; a member the page does not name loses it', async () => {
       await extract([fact('Alice Example moved to Lisbon.', 'Alice Example')]);
-      const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: (fn: never) => engine.transaction(tx => (fn as (s: unknown) => Promise<unknown>)(sqlQueryForEngine(tx))) } as never);
+      const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: (fn: never) => engine.transaction(tx => (fn as (s: unknown) => Promise<unknown>)(sqlQueryForEngine(tx))) } as never);
       for (const id of ['bob-example', 'carol-example']) await addMember(engine, id);
       await setOwner(engine, 'carol-example');
       const auths: Record<string, unknown> = {};

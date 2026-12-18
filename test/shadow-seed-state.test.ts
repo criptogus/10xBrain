@@ -12,7 +12,7 @@
  * that comes back different from the primary, a gap that stays counted after the copy, a token hash in the seed record.
  * Not covered elsewhere: the Rust tests import hand-written rows; this file reads them from a real primary.
  *
- * The read-back tests need the addon `bun run rust:build` writes and skip without it (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a
+ * The read-back tests need the addon `bun run rust:build` writes and skip without it (TENX_TEST_RUST_ADDON_REQUIRED=1 makes a
  * missing addon an error). The test that reads the rows and sends them to a recording target needs no addon. Postgres:
  * test/e2e/shadow-seed-state.test.ts.
  */
@@ -33,10 +33,10 @@ import {
 } from './helpers/shadow-seed-state-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -54,13 +54,13 @@ beforeEach(async () => { await resetPgliteState(primary); });
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-state-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-state-'));
   dirs.push(dir);
   return dir;
 }
 
 async function seedHere() {
-  addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   return seedInto(primary, addon, tempDir(), 'pglite');
 }
 

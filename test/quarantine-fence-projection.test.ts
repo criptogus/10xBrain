@@ -25,8 +25,8 @@ const JUNK = 'Scraped wall text: Cloudflare Ray ID: 8f2a. Please wait.';
 const page = (title: string, lead: string) => `---\ntitle: ${title}\ntype: note\n---\n\n${lead}\n\n${fences}\n`;
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-q-fences-'));
-const env = { GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-q-fences-'));
+const env = { TENX_HOME: home, TENX_AUDIT_DIR: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined };
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); });
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 

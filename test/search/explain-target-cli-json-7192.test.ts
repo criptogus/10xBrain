@@ -1,5 +1,5 @@
 /**
- * #7192: \`gbrain search|query --explain-target <source>:<slug> --json\` puts the
+ * #7192: \`tenxbrain search|query --explain-target <source>:<slug> --json\` puts the
  * diagnosis and its cause in stdout JSON (it used to ride only stderr), with the
  * fix rendered as a runnable command. Without --explain-target the output stays
  * a bare array.
@@ -29,7 +29,7 @@ describe('#7192 explain_target in CLI --json', () => {
     expect(out.explain_target).toMatchObject({ code: 'target_beyond_limit', state: 'dropped', last_rank: 3 });
     expect(out.explain_target.arms).toEqual([{ arm: 'vector', rank: 1 }, { arm: 'keyword', rank: 3 }]);
     expect(out.explain_target.why).toContain('arm ranks: vector #1, keyword #3');
-    expect(out.explain_target.fix).toMatchObject({ next: 'run', argv: ['gbrain', 'search', 'acme-example terms', '--limit', '8', '--no-expand', '--json'] });
+    expect(out.explain_target.fix).toMatchObject({ next: 'run', argv: ['tenxbrain', 'search', 'acme-example terms', '--limit', '8', '--no-expand', '--json'] });
     expect(diag.fix?.mcp).toEqual({ tool: 'search', arguments: { query: 'acme-example terms', limit: 8, expand: false } });
     expect(out.explain_target.fix.command).toContain('--limit 8');
   });
@@ -42,7 +42,7 @@ describe('#7192 explain_target in CLI --json', () => {
     captureRetrievalMeta('retrieval', { explain_target: diag });
     const out = JSON.parse(formatResult('search', [], { json: true, explain_target: 'notes/x' }));
     expect(out.results).toEqual([]);
-    expect(out.explain_target.fix).toMatchObject({ next: 'ask_user', argv: ['gbrain', 'query', 'q', '--expand'] });
+    expect(out.explain_target.fix).toMatchObject({ next: 'ask_user', argv: ['tenxbrain', 'query', 'q', '--expand'] });
     expect(diag.fix?.consent).toEqual(['paid', 'egress']);
   });
 
@@ -54,7 +54,7 @@ describe('#7192 explain_target in CLI --json', () => {
     t.observe('limit_slice', pool.slice(0, 1));
     const diag = diagnoseTrace(t, pool.slice(0, 1), { tool: 'query', arguments: { query: 'q', limit: 1, types: ['meeting'], source_ids: ['source-a', 'source-b'] } });
     expect(diag.code).toBe('target_beyond_limit');
-    expect(diag.fix?.argv).toEqual(['gbrain', 'query', 'q', '--limit', '7', '--types', '["meeting"]', '--source-ids', '["source-a","source-b"]']);
+    expect(diag.fix?.argv).toEqual(['tenxbrain', 'query', 'q', '--limit', '7', '--types', '["meeting"]', '--source-ids', '["source-a","source-b"]']);
     expect(diag.fix?.mcp?.arguments).toEqual({ query: 'q', limit: 7, types: ['meeting'], source_ids: ['source-a', 'source-b'] });
   });
 

@@ -3,7 +3,7 @@
  * owner copies one committed generation while writers keep going, ends the copy when its caller is gone or the disk or
  * the clock says stop, and reports a terminal state only after the files are gone and the read is released.
  *
- * Needs the addon `bun run rust:build` writes; skips without it (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes it an error).
+ * Needs the addon `bun run rust:build` writes; skips without it (TENX_TEST_RUST_ADDON_REQUIRED=1 makes it an error).
  * Fails on: a copy that keeps writing after its caller was killed, a status that says terminal while the target still
  * exists, a second copy admitted while one runs, a copy that ignores the free-space reserve or the age budget, a remote
  * caller that reaches the copy (in process or over the socket), a copy that holds a later commit.
@@ -23,10 +23,10 @@ import { withRequestSignal } from '../src/core/request-signal.ts';
 import { OperationError } from '../src/core/ops/contract.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -52,8 +52,8 @@ const plenty: FsStats = { bavail: 1_000_000_000, bsize: 4096, blocks: 2_000_000_
 
 (HAVE_ADDON ? describe : describe.skip)('the owner snapshot', () => {
   beforeAll(async () => {
-    addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    root = mkdtempSync(join(tmpdir(), 'gbrain-snap-'));
+    addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-snap-'));
     dir = join(root, 'brain');
     owner = openRustEngine({ addon, databasePath: dir });
     await owner.connect({ engine: 'pglite', database_path: dir } as never);
@@ -221,8 +221,8 @@ const plenty: FsStats = { bavail: 1_000_000_000, bsize: 4096, blocks: 2_000_000_
     expect(done.state).toBe('done');
   }, 30_000);
   test('the default scratch target under the home folder is accepted, and a target directly in a world-writable directory is refused before anything is made', async () => {
-    // The shape the shadow drill uses: <home>/.gbrain/shadow/<brain>/drills/<scratch>, every directory the user owns.
-    const drills = join(root, 'home', '.gbrain', 'shadow', 'pglite-0123456789ab', 'drills');
+    // The shape the shadow drill uses: <home>/.tenxbrain/shadow/<brain>/drills/<scratch>, every directory the user owns.
+    const drills = join(root, 'home', '.tenxbrain', 'shadow', 'pglite-0123456789ab', 'drills');
     mkdirSync(drills, { recursive: true });
     expect((await snapshotStore(owner, join(drills, 'scratch-1'), { opId: nextId() }, { statfs: () => plenty })).state).toBe('done');
     if (process.platform === 'win32') return;

@@ -1,6 +1,6 @@
 /**
  * #7324: a managed brain (write-through on) whose library/ cards were committed, then declared storage.db_only in
- * gbrain.yml, untracked and ignored. On a real managed brain (PGLite, and Postgres through the E2E wrapper), this
+ * tenxbrain.yml, untracked and ignored. On a real managed brain (PGLite, and Postgres through the E2E wrapper), this
  * protects:
  * - a managed sync, incremental and full, keeps every live page under a declared db_only dir whose file left Git (an
  *   ignored cache file still on disk, or no file at all): zero deletions, while a committed-then-removed page outside
@@ -51,7 +51,7 @@ function untrackLibrary(root: string) {
   commit(root, 'untrack library');
 }
 function declareDbOnly(root: string) {
-  writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - library/\n');
+  writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - library/\n');
   commit(root, 'declare library db_only');
 }
 

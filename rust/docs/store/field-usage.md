@@ -2,9 +2,9 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-The page sample read of `gbrain schema detect --fields` (`src/core/schema-pack/field-usage.ts` runFieldUsage). The
+The page sample read of `10xbrain schema detect --fields` (`src/core/schema-pack/field-usage.ts` runFieldUsage). The
 TypeScript statements are in `src/core/engine-sql/field-usage.ts`; the store module is
-`rust/crates/gbrain-store/src/field_usage.rs`; the addon method is in `rust/crates/gbrain-napi/src/families/field_usage.rs`.
+`rust/crates/10xbrain-store/src/field_usage.rs`; the addon method is in `rust/crates/10xbrain-napi/src/families/field_usage.rs`.
 
 Keys: none of its own. The read scans the core page rows once. It decodes only a page's id, source,
 type and deletion stamp to count it, and decodes the whole record only for a page that enters a

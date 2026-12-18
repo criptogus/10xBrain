@@ -10,7 +10,7 @@ import { runPersistenceEffects } from '../../src/core/persistence/effects.ts';
 import { localHostId } from '../../src/core/persistence/identity.ts';
 import { addMember } from '../../src/core/access/members.ts';
 import { setOwner } from '../../src/core/access/owner.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { mintLegacyToken } from '../../src/core/token-mint.ts';
 import { dispatchToolCall } from '../../src/mcp/dispatch.ts';
@@ -27,13 +27,13 @@ export const commitFiles = (root: string, paths: string[], message: string) => {
 export const page = (slug: string, canary: string, extra: string[] = []) => ['---', `title: Example ${slug}`, 'type: note', ...extra, 'owner_note: kept', '---', '',
   `Body of ${slug} ${canary}.`, ''].join('\n');
 
-/** `gbrain repair <argv> --json`, previewed and then applied with the preview's hash; the applied result. */
+/** `tenxbrain repair <argv> --json`, previewed and then applied with the preview's hash; the applied result. */
 export async function repairApply(engine: BrainEngine, argv: string[]): Promise<{ applied: number; outcome_items?: Array<{ item: string; outcome: string }> }> {
   const run = async (args: string[]) => {
     let out = '';
     const log = console.log;
     console.log = (...parts: unknown[]) => { out += parts.map(String).join(' ') + '\n'; };
-    try { await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => runRepairCommand(engine, [...args, '--json'])); } finally { console.log = log; _resetCliExitVerdictForTests(); }
+    try { await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => runRepairCommand(engine, [...args, '--json'])); } finally { console.log = log; _resetCliExitVerdictForTests(); }
     const parsed = JSON.parse(out);
     return parsed.results?.[0] ?? parsed;
   };
@@ -67,7 +67,7 @@ export async function seedMembers(engine: BrainEngine, others: string[] = []): P
 export async function unboundReads(engine: BrainEngine, slug: string, canary: string): Promise<boolean> {
   __resetPrivateVisibilityCacheForTests();
   const minted = await mintLegacyToken(engine, { name: `unbound-${crypto.randomUUID()}`, scopes: ['read'], takesHolders: ['world'], sourceGrant: ['default'] });
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const auth = await provider.verifyAccessToken(minted.token) as unknown as AuthInfo;
   const out = await dispatchToolCall(engine, 'get_page', { slug }, { remote: true, transport: 'http', auth, sourceId: auth.sourceId ?? 'default',
     takesHoldersAllowList: auth.takesHoldersAllowList ?? ['world'] });

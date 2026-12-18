@@ -39,32 +39,32 @@ export interface AppendedRange { start: number; end: number; sha256: string }
 /**
  * Commit metadata a trusted local preparer attaches to a page file target
  * (a fence or content repair): the subject when the file commits alone, its
- * body line when it commits with other files, and the `gbrain-repair:` Git
+ * body line when it commits with other files, and the `tenxbrain-repair:` Git
  * trailer (`<hold_code> <tier> <confidence>`) the Git effect prints after a
  * blank line, so `git log --format=%(trailers)` finds every repair commit.
  * Location only, never page text.
  */
 export interface GitCommitNote { subject: string; line: string; trailers?: string[] }
 const safe = (path: string) => path.replace(/[\u0000-\u001f\u007f]/g, '?');
-/** A fence-repaired file's note: `fenceRepairCommitSubject` alone, `<path> (<classes>)` as its line in a batched commit, trailer `gbrain-repair: invalid_fence <tier> high`. */
+/** A fence-repaired file's note: `fenceRepairCommitSubject` alone, `<path> (<classes>)` as its line in a batched commit, trailer `tenxbrain-repair: invalid_fence <tier> high`. */
 export function fenceRepairCommit(path: string, classes: readonly string[], tier: FenceRepairReceipt['tier'] = 'deterministic'): GitCommitNote {
-  return { subject: fenceRepairCommitSubject(path, classes), line: `${safe(path)} (${classes.join(', ')})`, trailers: [`gbrain-repair: invalid_fence ${tier} high`] };
+  return { subject: fenceRepairCommitSubject(path, classes), line: `${safe(path)} (${classes.join(', ')})`, trailers: [`tenxbrain-repair: invalid_fence ${tier} high`] };
 }
-/** #6377 a slug-conflict repair's note: `gbrain: repair frontmatter slug in <path>`, `<path> (frontmatter_slug_conflict)` in a batch, trailer from the receipt's tier and confidence. */
+/** #6377 a slug-conflict repair's note: `tenxbrain: repair frontmatter slug in <path>`, `<path> (frontmatter_slug_conflict)` in a batch, trailer from the receipt's tier and confidence. */
 export function contentRepairCommit(path: string, receipt: Pick<ContentRepairReceipt, 'tier' | 'confidence'>): GitCommitNote {
   return { subject: contentRepairCommitSubject(path), line: `${safe(path)} (frontmatter_slug_conflict)`, trailers: [contentRepairTrailer(receipt)] };
 }
 /** GST-1601: the trailer key of an adopted local edit's commit; its values ride the commit-ledger line (`adopted`). */
-export const ADOPTED_TRAILER_KEY = 'gbrain-adopted';
+export const ADOPTED_TRAILER_KEY = 'tenxbrain-adopted';
 /**
- * GST-1601 an adopted local edit's note: subject `gbrain: adopt local edit to <path>`, trailers
- * `gbrain-adopted: <path>: worktree blob <blob> over revision <revision>` and `gbrain-author: unknown` (nobody coordinated the edit).
+ * GST-1601 an adopted local edit's note: subject `tenxbrain: adopt local edit to <path>`, trailers
+ * `tenxbrain-adopted: <path>: worktree blob <blob> over revision <revision>` and `tenxbrain-author: unknown` (nobody coordinated the edit).
  */
 export function localEditAdoptionCommit(path: string, blob: string, revision: string): GitCommitNote {
-  return { subject: `gbrain: adopt local edit to ${safe(path)}`, line: `${safe(path)} (adopted local edit)`,
-    trailers: [`${ADOPTED_TRAILER_KEY}: ${safe(path)}: worktree blob ${blob} over revision ${revision}`, 'gbrain-author: unknown'] };
+  return { subject: `tenxbrain: adopt local edit to ${safe(path)}`, line: `${safe(path)} (adopted local edit)`,
+    trailers: [`${ADOPTED_TRAILER_KEY}: ${safe(path)}: worktree blob ${blob} over revision ${revision}`, 'tenxbrain-author: unknown'] };
 }
-/** The `gbrain-adopted:` values among a commit's notes, for its ledger line. */
+/** The `tenxbrain-adopted:` values among a commit's notes, for its ledger line. */
 export function adoptedBy(trailers: Iterable<string>): string[] {
   const key = `${ADOPTED_TRAILER_KEY}: `;
   return [...trailers].filter(trailer => trailer.startsWith(key)).map(trailer => trailer.slice(key.length));
@@ -80,10 +80,10 @@ export type SettlementProof = { kind: 'db_only'; worktree_id: string; targets: S
   | { kind: 'superseded_remote'; former_worktree_id: string; worktree_id: string; targets: SettledTarget[] }
   | { kind: 'former_binding_retired'; reason: 'source_replaced' | 'page_moved'; former_worktree_id: string | null; former_incarnation: string;
     worktree_id: string; source_incarnation: string | null; targets: RetiredTarget[] };
-/** The disposition `gbrain sources writer settle-effects` records on a Git effect whose retry can never succeed. */
+/** The disposition `tenxbrain sources writer settle-effects` records on a Git effect whose retry can never succeed. */
 export interface EffectSettlement { reason: SettlementProof['kind']; at: string; host_id: string; plan_hash: string; proof: SettlementProof }
 /** `page_body_segmented`: a segmented page an older binary's mirror or Git scan passed by; this one mirrors and commits it. */
-/** `preview_changed`: a `gbrain repair segmented-mirror` target whose file or render no longer has the hash its preview approved (`data.approved_file`). */
+/** `preview_changed`: a `tenxbrain repair segmented-mirror` target whose file or render no longer has the hash its preview approved (`data.approved_file`). */
 export interface SkippedTarget { slug: string; reason: 'metafile' | 'file_database_drift' | 'page_body_segmented' | 'withdrawal_not_mirrored' | 'preview_changed' }
 /** The code a page behind a failed withdrawal mirror is parked with: its file may still hold the withdrawn text. */
 export const WITHHELD_BY_MIRROR = 'withdrawal_mirror_failed';
@@ -159,7 +159,7 @@ export interface PersistenceEffect {
     retried?: number;
     /** #5396: scan targets passed without a file publication (a sync-skip metafile, or a file with an uncoordinated local edit). */
     skipped?: SkippedTarget[];
-    /** A `gbrain repair segmented-mirror` target: the file and render SHA-256 its preview approved; the mirror rewrites the file only while both still match. */
+    /** A `tenxbrain repair segmented-mirror` target: the file and render SHA-256 its preview approved; the mirror rewrites the file only while both still match. */
     approved_file?: { slug: string; file_sha256: string; expected_sha256: string };
     /** GBRA-130 A-12: pages whose file this withdrawal mirror rewrote, recorded by its recovery with the cursor step. */
     published?: string[];

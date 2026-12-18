@@ -70,7 +70,7 @@ describe('issue #2557 — queue_health catches deferred embed with no worker', (
     expect(check.status).toBe('warn');
     expect(check.message).toContain('embed-backfill');
     expect(check.message).toContain('no live worker');
-    expect(check.message).toContain('gbrain jobs work --queue default');
+    expect(check.message).toContain('tenxbrain jobs work --queue default');
   });
 
   it('does not warn for old embed-backfill jobs when a worker is live on that queue', async () => {
@@ -135,15 +135,15 @@ describe('issue #1801 fix #3 — computeWedgedQueueCheck', () => {
     await seed('default', 'cycle', 'waiting');
     await seed('default', 'cycle', 'completed', { updatedAtSql: "now() - interval '20 min'" });
     const { WorkerRegistryUnreadableError } = await import('../src/core/minions/worker-registry.ts');
-    const readWorkers = () => { throw new WorkerRegistryUnreadableError('/home/alice-example/.gbrain/workers', 'EACCES', null); };
+    const readWorkers = () => { throw new WorkerRegistryUnreadableError('/home/alice-example/.tenxbrain/workers', 'EACCES', null); };
     const remote = await computeWedgedQueueCheck(pgLike, { readWorkers, remote: true });
     expect(remote.status).toBe('fail');
     expect(JSON.stringify(remote)).not.toContain('/home/alice-example');
     expect(remote.details).toMatchObject({ worker_registry_unreadable: true, worker_registry_errno: 'EACCES', worker_registry_path_redacted: true });
     expect(remote.details).not.toHaveProperty('worker_registry_path');
     const local = await computeWedgedQueueCheck(pgLike, { readWorkers });
-    expect(local.details?.worker_registry_path).toBe('/home/alice-example/.gbrain/workers');
-    expect(local.message).toContain('EACCES at /home/alice-example/.gbrain/workers');
+    expect(local.details?.worker_registry_path).toBe('/home/alice-example/.tenxbrain/workers');
+    expect(local.message).toContain('EACCES at /home/alice-example/.tenxbrain/workers');
   });
 
   it('mixed stuck + no-worker queues → both messages, details count each subset', async () => {
@@ -224,7 +224,7 @@ describe('issue #1801 fix #3 — computeWedgedQueueCheck', () => {
     expect(check.status).toBe('fail');
     // The bare pair (for 'default') terminates with a backtick — no --queue —
     // and the comma-join carries the per-queue variant right behind it.
-    expect(check.message).toContain('`gbrain jobs supervisor stop && gbrain jobs supervisor start`, `');
+    expect(check.message).toContain('`tenxbrain jobs supervisor stop && tenxbrain jobs supervisor start`, `');
     expect(check.message).toContain("--queue 'q-side'");
   });
 
@@ -256,7 +256,7 @@ describe('orphaned private dream queues', () => {
     expect(check.message).toContain('supervisor restart cannot consume');
     // No owner metadata seeded → the legacy bucket, whose ONLY advertised
     // remediation is the retriage preview (never a worker restart).
-    expect(check.message).toContain('gbrain dream retriage');
+    expect(check.message).toContain('tenxbrain dream retriage');
     expect(check.details).toMatchObject({
       orphaned_private_queues: 1,
       waiting_jobs: 1,
@@ -343,7 +343,7 @@ describe('orphaned private dream queues — cycle-lock liveness + ownership corr
 
   async function seedLock(id: string, acquiredAtSql: string): Promise<void> {
     await base.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
        VALUES ($1, 1234, 'test-host', ${acquiredAtSql}, now() + interval '10 min', now())
        ON CONFLICT (id) DO UPDATE SET acquired_at = ${acquiredAtSql}, ttl_expires_at = now() + interval '10 min'`,
       [id],
@@ -355,13 +355,13 @@ describe('orphaned private dream queues — cycle-lock liveness + ownership corr
   }
 
   beforeEach(async () => {
-    await base.executeRaw('DELETE FROM gbrain_cycle_locks');
+    await base.executeRaw('DELETE FROM tenxbrain_cycle_locks');
   });
 
   it('a live per-source lock acquired BEFORE the queue was born suppresses it (possibly owned)', async () => {
     const q = inlineQueueName(2 * 3600_000); // born 2h ago
     await seedWithData(q, 'waiting', { source_id: 'repo-a' }, { createdAtSql: "now() - interval '2 hours'" });
-    await seedLock('gbrain-cycle:repo-a', "now() - interval '3 hours'"); // acquired before birth
+    await seedLock('tenxbrain-cycle:repo-a', "now() - interval '3 hours'"); // acquired before birth
     const check = await computeOrphanedPrivateQueueCheck(pgLike);
     expect(check.status).toBe('ok');
     expect((check.details as any)?.suppressed_by_live_lock).toBe(1);
@@ -370,7 +370,7 @@ describe('orphaned private dream queues — cycle-lock liveness + ownership corr
   it('a live lock acquired AFTER the queue was born cannot own it — still flagged', async () => {
     const q = inlineQueueName(2 * 3600_000); // born 2h ago
     await seedWithData(q, 'waiting', { source_id: 'repo-a' }, { createdAtSql: "now() - interval '2 hours'" });
-    await seedLock('gbrain-cycle:repo-a', "now() - interval '30 min'"); // new cycle, acquired after birth
+    await seedLock('tenxbrain-cycle:repo-a', "now() - interval '30 min'"); // new cycle, acquired after birth
     const check = await computeOrphanedPrivateQueueCheck(pgLike);
     expect(check.status).toBe('fail');
     expect(check.message).toContain(q);
@@ -379,7 +379,7 @@ describe('orphaned private dream queues — cycle-lock liveness + ownership corr
   it("a live lock for a DIFFERENT source does not suppress another source's dead queue", async () => {
     const q = inlineQueueName(2 * 3600_000);
     await seedWithData(q, 'waiting', { source_id: 'repo-a' }, { createdAtSql: "now() - interval '2 hours'" });
-    await seedLock('gbrain-cycle:repo-b', "now() - interval '3 hours'");
+    await seedLock('tenxbrain-cycle:repo-b', "now() - interval '3 hours'");
     const check = await computeOrphanedPrivateQueueCheck(pgLike);
     expect(check.status).toBe('fail');
   });
@@ -389,7 +389,7 @@ describe('orphaned private dream queues — cycle-lock liveness + ownership corr
     const newQ = inlineQueueName(90 * 60_000);  // born after acquisition, >60m old → suppressed
     await seedWithData(oldQ, 'waiting', {}, { createdAtSql: "now() - interval '4 hours'" });
     await seedWithData(newQ, 'waiting', {}, { createdAtSql: "now() - interval '90 min'" });
-    await seedLock('gbrain-cycle', "now() - interval '2 hours'");
+    await seedLock('tenxbrain-cycle', "now() - interval '2 hours'");
     const check = await computeOrphanedPrivateQueueCheck(pgLike);
     expect(check.status).toBe('fail');
     expect(check.message).toContain(oldQ);
@@ -411,9 +411,9 @@ describe('orphaned private dream queues — cycle-lock liveness + ownership corr
     expect((check.details as any)?.paused_jobs).toBe(1);
   });
 
-  it('GBRAIN_ORPHANED_PRIVATE_QUEUE_MINUTES overrides the age threshold', async () => {
+  it('TENX_ORPHANED_PRIVATE_QUEUE_MINUTES overrides the age threshold', async () => {
     await seedWithData('dream-inline-fresh-orphan', 'waiting', {}, { createdAtSql: "now() - interval '10 min'" });
-    await withEnv({ GBRAIN_ORPHANED_PRIVATE_QUEUE_MINUTES: '5' }, async () => {
+    await withEnv({ TENX_ORPHANED_PRIVATE_QUEUE_MINUTES: '5' }, async () => {
       const check = await computeOrphanedPrivateQueueCheck(pgLike);
       expect(check.status).toBe('fail'); // 10min > 5min override; default 60 would pass
     });
@@ -426,8 +426,8 @@ describe('orphaned private dream queues — cycle-lock liveness + ownership corr
     // BEFORE the queue was born — db-lock's steal path would not kill this
     // holder, so doctor must not point operators at cancelling its queue.
     await base.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
-       VALUES ('gbrain-cycle:repo-slow', 1234, 'test-host', now() - interval '3 hours', now() - interval '1 min', now() - interval '30 sec')`,
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+       VALUES ('tenxbrain-cycle:repo-slow', 1234, 'test-host', now() - interval '3 hours', now() - interval '1 min', now() - interval '30 sec')`,
     );
     const check = await computeOrphanedPrivateQueueCheck(pgLike);
     expect(check.status).toBe('ok');
@@ -440,7 +440,7 @@ describe('orphaned private dream queues — cycle-lock liveness + ownership corr
     // after acquiring the lock. A 30s gap must suppress, not flag.
     const q = inlineQueueName(2 * 3600_000);
     await seedWithData(q, 'waiting', { source_id: 'repo-skew' }, { createdAtSql: "now() - interval '2 hours'" });
-    await seedLock('gbrain-cycle:repo-skew', "now() - interval '2 hours' + interval '30 sec'");
+    await seedLock('tenxbrain-cycle:repo-skew', "now() - interval '2 hours' + interval '30 sec'");
     const check = await computeOrphanedPrivateQueueCheck(pgLike);
     expect(check.status).toBe('ok');
     expect((check.details as any)?.suppressed_by_live_lock).toBe(1);
@@ -451,7 +451,7 @@ describe('orphaned private dream queues — classify cap, buckets, flagged-only 
   beforeEach(async () => {
     // Leftover live cycle locks from earlier describes must not suppress
     // these candidates via the ownership correlation.
-    await base.executeRaw('DELETE FROM gbrain_cycle_locks');
+    await base.executeRaw('DELETE FROM tenxbrain_cycle_locks');
   });
 
   it('caps classification at 100 candidates and reports the remainder as unclassified (fail path)', async () => {
@@ -503,7 +503,7 @@ describe('orphaned private dream queues — classify cap, buckets, flagged-only 
     const check = await computeOrphanedPrivateQueueCheck(pgLike);
     expect(check.status).toBe('fail');
     expect(check.message).toContain('inspect it with');
-    expect(check.message).toContain('gbrain jobs get');
+    expect(check.message).toContain('tenxbrain jobs get');
     expect(check.details).toMatchObject({
       owner_pending_queues: 1,
       recoverable_queues: 0,
@@ -511,7 +511,7 @@ describe('orphaned private dream queues — classify cap, buckets, flagged-only 
     });
   });
 
-  it('PGLite recoverable fixture advertises `gbrain dream` as the trigger, never the supervisor', async () => {
+  it('PGLite recoverable fixture advertises `tenxbrain dream` as the trigger, never the supervisor', async () => {
     // Terminal owner + aged + expired lease → recoverable bucket. On PGLite
     // the engine-aware remediation must name the dream trigger (a supervisor
     // command is impossible advice — no worker process can ever run there).
@@ -527,7 +527,7 @@ describe('orphaned private dream queues — classify cap, buckets, flagged-only 
     const check = await computeOrphanedPrivateQueueCheck(base as unknown as BrainEngine);
     expect(check.status).toBe('fail');
     expect(check.message).toContain('Auto-recovery cancels the metadata-backed queue(s)');
-    expect(check.message).toContain('trigger now: `gbrain dream`');
+    expect(check.message).toContain('trigger now: `tenxbrain dream`');
     expect(check.message).not.toContain('supervisor start`');
   });
 

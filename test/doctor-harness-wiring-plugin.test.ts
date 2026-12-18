@@ -1,8 +1,8 @@
 /**
- * #6082: `harness_wiring` counts a harness whose config enables a gbrain
+ * #6082: `harness_wiring` counts a harness whose config enables a tenxbrain
  * plugin as wired, through the same enabledPluginLanes() list
  * `plugin_lane_collision` reads, so the two checks agree. Hermetic temp HOME,
- * CODEX_HOME, CLAUDE_CONFIG_DIR and GBRAIN_HOME; no serve is spawned (the
+ * CODEX_HOME, CLAUDE_CONFIG_DIR and TENX_HOME; no serve is spawned (the
  * registration read only, smoke off).
  */
 import { describe, expect, test } from 'bun:test';
@@ -25,7 +25,7 @@ function box(): Box {
     root,
     env: {
       HOME: home,
-      GBRAIN_HOME: join(root, 'gbrain-home'),
+      TENX_HOME: join(root, 'tenxbrain-home'),
       CODEX_HOME: join(root, 'codex'),
       CLAUDE_CONFIG_DIR: join(root, 'claude'),
       XDG_CONFIG_HOME: join(root, 'xdg'),
@@ -36,19 +36,19 @@ function box(): Box {
 
 function codexPlugin(b: Box): void {
   mkdirSync(b.env.CODEX_HOME!, { recursive: true });
-  writeFileSync(join(b.env.CODEX_HOME!, 'config.toml'), '[plugins."gbrain@gbrain"]\nenabled = true\n');
+  writeFileSync(join(b.env.CODEX_HOME!, 'config.toml'), '[plugins."tenxbrain@tenxbrain"]\nenabled = true\n');
 }
 
 /** The brain-first block is its own verdict (GBRA-188): record an opt-out so these tests read the plugin-lane wiring alone. */
 function blockOptedOut(b: Box, harness: string): void {
-  mkdirSync(join(b.env.GBRAIN_HOME!, '.gbrain'), { recursive: true });
-  writeFileSync(join(b.env.GBRAIN_HOME!, '.gbrain', 'agent-instructions.json'), JSON.stringify({ version: 1, entries: [{ harness, path: join(b.root, 'AGENTS.md'),
+  mkdirSync(join(b.env.TENX_HOME!, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(b.env.TENX_HOME!, '.tenxbrain', 'agent-instructions.json'), JSON.stringify({ version: 1, entries: [{ harness, path: join(b.root, 'AGENTS.md'),
     status: 'declined', block_version: 2, writer: 'test', created_file: false, updated_at: '2026-10-28T00:00:00.000Z' }] }));
 }
 
 function claudePlugin(b: Box): void {
   mkdirSync(b.env.CLAUDE_CONFIG_DIR!, { recursive: true });
-  writeFileSync(join(b.env.CLAUDE_CONFIG_DIR!, 'settings.json'), JSON.stringify({ enabledPlugins: { 'gbrain@gbrain': true } }));
+  writeFileSync(join(b.env.CLAUDE_CONFIG_DIR!, 'settings.json'), JSON.stringify({ enabledPlugins: { 'tenxbrain@tenxbrain': true } }));
 }
 
 describe('harness_wiring with an enabled plugin lane (#6082)', () => {
@@ -59,9 +59,9 @@ describe('harness_wiring with an enabled plugin lane (#6082)', () => {
     await withEnv(b.env, async () => {
       const check = await harnessWiringCheck({ smoke: false });
       expect(check.status).toBe('ok');
-      expect(check.details).toMatchObject({ reason: 'plugin_lane_enabled', plugins: ['gbrain@gbrain'], harnesses: ['codex'] });
+      expect(check.details).toMatchObject({ reason: 'plugin_lane_enabled', plugins: ['tenxbrain@tenxbrain'], harnesses: ['codex'] });
       expect(check.message).toMatch(/does not smoke-test plugin lanes/);
-      expect(enabledPluginLanes()).toEqual([{ harness: 'codex', plugin: 'gbrain@gbrain' }]);
+      expect(enabledPluginLanes()).toEqual([{ harness: 'codex', plugin: 'tenxbrain@tenxbrain' }]);
       const collision = (await bootstrapDoctorChecks(null)).filter((c) => c.name === 'plugin_lane_collision');
       expect(collision.map((c) => c.status)).toEqual(['ok']);
     });
@@ -85,7 +85,7 @@ describe('harness_wiring with an enabled plugin lane (#6082)', () => {
     await withEnv(b.env, async () => {
       const check = await harnessWiringCheck({ smoke: false });
       expect(check.status).toBe('warn');
-      expect(check.message).toMatch(/^Claude Code is installed but has no gbrain MCP registration/);
+      expect(check.message).toMatch(/^Claude Code is installed but has no tenxbrain MCP registration/);
       expect(check.message).not.toContain('Codex');
     });
   });
@@ -93,11 +93,11 @@ describe('harness_wiring with an enabled plugin lane (#6082)', () => {
   test('no plugin → the unchanged missing-registration warning', async () => {
     const b = box();
     mkdirSync(b.env.CODEX_HOME!, { recursive: true });
-    writeFileSync(join(b.env.CODEX_HOME!, 'config.toml'), '[plugins."gbrain@gbrain"]\nenabled = false\n');
+    writeFileSync(join(b.env.CODEX_HOME!, 'config.toml'), '[plugins."tenxbrain@tenxbrain"]\nenabled = false\n');
     await withEnv(b.env, async () => {
       const check = await harnessWiringCheck({ smoke: false });
       expect(check.status).toBe('warn');
-      expect(check.message).toMatch(/^Codex is installed but has no gbrain MCP registration/);
+      expect(check.message).toMatch(/^Codex is installed but has no tenxbrain MCP registration/);
       expect(enabledPluginLanes()).toEqual([]);
     });
   });

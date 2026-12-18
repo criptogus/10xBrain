@@ -4,7 +4,7 @@ import { installFixtureChunks } from './helpers/page-projection.ts';
  *
  * ChatGPT's deep-research mode requires an MCP server to expose a
  * `search`/`fetch` PAIR: search results carry an `id`, and `fetch(id)`
- * returns OpenAI's `{ id, title, text, url, metadata }` shape. gbrain had
+ * returns OpenAI's `{ id, title, text, url, metadata }` shape. tenxbrain had
  * `search` but no `fetch` (and results carried no `id`), so the connector
  * worked in normal chat and failed in deep research. Pins:
  *   - the `fetch` op exists, is remote-allowed read scope, returns the shape
@@ -81,7 +81,7 @@ describe('fetch op (#4039 deep-research contract)', () => {
     expect(res.id).toBe('people/alice-example');
     expect(res.title).toBe(fenceTranscriptText('Alice Example', 'people/alice-example')); // #8377: a remote reader gets a page below the owner's tier quoted, title included
     expect(String(res.text)).toContain('Alice runs widget-co.');
-    expect(String(res.url)).toBe('gbrain://page/default/people/alice-example');
+    expect(String(res.url)).toBe('tenxbrain://page/default/people/alice-example');
     const metadata = res.metadata as Record<string, unknown>;
     expect(metadata.type).toBe('person');
     expect(metadata.source_id).toBe('default');
@@ -102,7 +102,7 @@ describe('fetch op (#4039 deep-research contract)', () => {
     await engine.putPage('people/bob-example', {
       type: 'person',
       title: 'Bob Example',
-      compiled_truth: 'Bob intro.\n\n<!--- gbrain:takes:begin -->\n| SECRET-TAKE |\n<!--- gbrain:takes:end -->\n',
+      compiled_truth: 'Bob intro.\n\n<!--- tenxbrain:takes:begin -->\n| SECRET-TAKE |\n<!--- tenxbrain:takes:end -->\n',
       frontmatter: {},
     }, { sourceId: 'default' });
     const remoteRes = (await fetch_op.handler(ctxOf({ remote: true }), { id: 'people/bob-example' })) as Record<string, unknown>;

@@ -7,7 +7,7 @@
  * write waits out a short fence (bounded) and commits, past the cap it is refused and nothing is journaled; background
  * writes are not delayed; a database-only (repo-less) source is never fenced.
  * Regression it catches: master returned `{failed: 1}` with isError false and exit 0 (`undefined (fact #undefined)`),
- * rendered the refusal as class server with `fix: gbrain doctor`, and refused every write at once.
+ * rendered the refusal as class server with `fix: tenxbrain doctor`, and refused every write at once.
  * Seams: the real refresh state machine paused at its drained boundary (`hooks.boundary`); the wait cap test seam.
  */
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
@@ -104,7 +104,7 @@ test('remember (single) refused by the fence keeps the frozen unavailable code a
     const out = await call(f, 'remember', { fact: 'alice-example likes jazz', entity: 'people/alice-example', provenance: 'test' });
     expect(out.isError).toBe(true);
     expect(out.body).toMatchObject({ error: 'unavailable', code: 'worktree_refreshing', class: 'retryable', retryable: true });
-    expect(out.body.fix).toMatchObject({ next: 'wait', argv: ['gbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json', '--brain', 'host'] });
+    expect(out.body.fix).toMatchObject({ next: 'wait', argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json', '--brain', 'host'] });
   }));
 }), 120_000);
 
@@ -227,13 +227,13 @@ test('a background write is refused at once (its producer retries), and a databa
 
 test('CLI: remember --items whose every item the fence refused exits 1; a refused put exits 1 with next wait', async () => {
   if (!backends.includes('pglite')) return;
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-8621-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-8621-'));
   const home = join(dir, 'home');
   try {
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    const cfg = { engine: 'pglite' as const, database_path: join(home, '.gbrain', 'brain.pglite') };
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(cfg));
-    const alpha = await withEnv({ GBRAIN_HOME: home }, async () => {
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    const cfg = { engine: 'pglite' as const, database_path: join(home, '.tenxbrain', 'brain.pglite') };
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
+    const alpha = await withEnv({ TENX_HOME: home }, async () => {
       const engine = await createEngine(cfg);
       await engine.connect(cfg); await engine.initSchema();
       try {
@@ -249,7 +249,7 @@ test('CLI: remember --items whose every item the fence refused exits 1; a refuse
       } finally { await disposePersistenceConsumer(engine); await engine.disconnect(); }
     });
     const run = (args: string[], input?: string) => spawnSync('bun', ['run', 'src/cli.ts', ...args], { cwd: process.cwd(), encoding: 'utf8', input, timeout: 120_000,
-      env: { ...process.env, GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_SKIP_STARTUP_HOOKS: '1' } });
+      env: { ...process.env, TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_SKIP_STARTUP_HOOKS: '1' } });
     const batch = run(['remember', '--items', JSON.stringify([{ fact: 'alice-example likes tea', entity: 'people/alice-example', provenance: 'test' }]), '--source-id', alpha]);
     expect(batch.status).toBe(1);
     expect(batch.stderr).toContain('worktree_refreshing');

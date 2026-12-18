@@ -48,7 +48,7 @@ import { getBrainHotMemoryMeta, __resetHotMemoryCacheForTests } from '../src/cor
 import { entitySavedFacts } from '../src/core/search/entity-facts.ts';
 import { resolveQueryEntities } from '../src/core/search/alias-fanout.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { setOwner } from '../src/core/access/owner.ts';
@@ -377,7 +377,7 @@ for (const backend of testBackends()) {
       }
       /** search's saved_facts (the named entity's facts, then the word matches) as the caller gets them. */
       const searchSaved = async (as: As) => shown((await op(as, 'search', { query: 'Alice Example' })).meta?.retrieval?.saved_facts);
-      /** Local `gbrain recall --json`. */
+      /** Local `tenxbrain recall --json`. */
       async function cliRecall(args: string[]): Promise<Shown> {
         let out = '';
         const write = process.stdout.write.bind(process.stdout);
@@ -392,7 +392,7 @@ for (const backend of testBackends()) {
       });
       /** Credentials as serve --http verifies them: the owner's, and another member's (world-only facts). */
       async function credentials(): Promise<Record<'owner' | 'member', As>> {
-        const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+        const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
         const out = {} as Record<'owner' | 'member', As>;
         for (const [who, member] of [['owner', 'owner-example'], ['member', 'bob-example']] as const) {
           await engine.executeRaw('INSERT INTO access_members (id) VALUES ($1) ON CONFLICT DO NOTHING', [member]);
@@ -484,7 +484,7 @@ for (const backend of testBackends()) {
         await extract(change());
         const home = emptyHome();
         try {
-          expect(await withEnv({ GBRAIN_HOME: home }, () => cliRecall([ALICE, '--since-last-run'])))
+          expect(await withEnv({ TENX_HOME: home }, () => cliRecall([ALICE, '--since-last-run'])))
             .toEqual({ [ACME.fact]: P2, [BETA.fact]: null, [TEA.fact]: null, [GARDEN.fact]: null });
         } finally {
           rmSync(home, { recursive: true, force: true });

@@ -40,7 +40,7 @@ test('command JSON preview and apply expose truthful scope and progress without 
     await engine.disconnect();
     const run = async (extra: string[]) => {
       const proc = Bun.spawn([process.execPath, 'run', join(import.meta.dir, 'helpers/google-attachments-command.ts')], {
-        env: { ...process.env, ...env, GBRAIN_TEST_GMAIL_COMMAND: JSON.stringify({ database, unavailable, args: ['backfill', '--source', f.id, '--json', ...extra] }) }, stdout: 'pipe', stderr: 'pipe',
+        env: { ...process.env, ...env, TENX_TEST_GMAIL_COMMAND: JSON.stringify({ database, unavailable, args: ['backfill', '--source', f.id, '--json', ...extra] }) }, stdout: 'pipe', stderr: 'pipe',
       });
       const [stdout, stderr, exit] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
       expect(stdout + stderr).not.toContain('sensitive-name-not-for-logs');

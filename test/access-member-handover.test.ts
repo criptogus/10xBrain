@@ -1,5 +1,5 @@
 /**
- * GBRA-582 item 9 (leaver handover, PR 2): \`gbrain access member handover\` gives a disabled member's pages to someone
+ * GBRA-582 item 9 (leaver handover, PR 2): \`tenxbrain access member handover\` gives a disabled member's pages to someone
  * who still reads them.
  *
  * 1. Protects: the preview groups the leaver's pages (kept, folder, shared, source, memory) and names who gains and
@@ -332,7 +332,7 @@ for (const backend of testBackends()) {
       const status = await json<Record>(engine, ['member', 'handover', '--status', applied.id]);
       expect(status.state).toBe('applied');
       expect(readFileSync(join(root, 'notes/bob-private-example.md'), 'utf8')).toContain('readable_by: [owner-example]');
-      expect(readFileSync(join(root, '.gbrain', 'access.yml'), 'utf8')).toContain('owner-example');
+      expect(readFileSync(join(root, '.tenxbrain', 'access.yml'), 'utf8')).toContain('owner-example');
       expect(await readersOf(engine, 'people/bob-example/journal')).toEqual(['owner-example']);
     }, { databaseUrl, setup }), 240_000);
   });

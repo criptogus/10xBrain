@@ -1,12 +1,12 @@
 /**
- * Tests for `gbrain init --mcp-only` — thin-client setup branch.
+ * Tests for `tenxbrain init --mcp-only` — thin-client setup branch.
  *
  * Strategy: subprocess invocation against a tiny in-process HTTP server that
  * mimics the host's OAuth + /mcp endpoints. Subprocess because runInit calls
  * process.exit() on error paths, which breaks in-proc test isolation.
  *
- * Each test sets `GBRAIN_HOME` to a fresh tempdir so the config write is
- * isolated and we can inspect the resulting `~/.gbrain/config.json` without
+ * Each test sets `TENX_HOME` to a fresh tempdir so the config write is
+ * isolated and we can inspect the resulting `~/.tenxbrain/config.json` without
  * polluting the developer's home.
  */
 
@@ -79,7 +79,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-init-mcp-only-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-init-mcp-only-'));
   discoveryStatus = 200;
   tokenStatus = 200;
   mcpStatus = 200;
@@ -103,14 +103,14 @@ async function run(args: string[], extraEnv: Record<string, string | undefined> 
   for (const [k, v] of Object.entries(process.env)) {
     if (v !== undefined) env[k] = v;
   }
-  env.GBRAIN_HOME = tmp;
+  env.TENX_HOME = tmp;
   // Strip DB env vars so loadConfig() doesn't pick them up.
   delete env.DATABASE_URL;
-  delete env.GBRAIN_DATABASE_URL;
-  delete env.GBRAIN_REMOTE_CLIENT_SECRET;
-  delete env.GBRAIN_REMOTE_ISSUER_URL;
-  delete env.GBRAIN_REMOTE_MCP_URL;
-  delete env.GBRAIN_REMOTE_CLIENT_ID;
+  delete env.TENX_DATABASE_URL;
+  delete env.TENX_REMOTE_CLIENT_SECRET;
+  delete env.TENX_REMOTE_ISSUER_URL;
+  delete env.TENX_REMOTE_MCP_URL;
+  delete env.TENX_REMOTE_CLIENT_ID;
   for (const [k, v] of Object.entries(extraEnv)) {
     if (v === undefined) delete env[k];
     else env[k] = v;
@@ -131,9 +131,9 @@ async function run(args: string[], extraEnv: Record<string, string | undefined> 
   return { exitCode, stdout, stderr };
 }
 
-function configPath(): string { return join(tmp, '.gbrain', 'config.json'); }
+function configPath(): string { return join(tmp, '.tenxbrain', 'config.json'); }
 
-describe('gbrain init --mcp-only — happy path', () => {
+describe('tenxbrain init --mcp-only — happy path', () => {
   test('writes remote_mcp config and creates NO local DB', async () => {
     const r = await run([
       'init', '--mcp-only', '--json',
@@ -151,7 +151,7 @@ describe('gbrain init --mcp-only — happy path', () => {
     expect(cfg.remote_mcp.oauth_client_id).toBe('cid');
     expect(cfg.remote_mcp.oauth_client_secret).toBe('csecret');
     // CRITICAL: thin-client install must not have created a PGLite file.
-    expect(existsSync(join(tmp, '.gbrain', 'brain.pglite'))).toBe(false);
+    expect(existsSync(join(tmp, '.tenxbrain', 'brain.pglite'))).toBe(false);
     // database fields must NOT be set
     expect(cfg.database_url).toBeUndefined();
     expect(cfg.database_path).toBeUndefined();
@@ -167,7 +167,7 @@ describe('gbrain init --mcp-only — happy path', () => {
       '--issuer-url', `http://127.0.0.1:${port}`,
       '--mcp-url', `http://127.0.0.1:${port}/mcp`,
       '--oauth-client-id', 'cid',
-    ], { GBRAIN_REMOTE_CLIENT_SECRET: 'env-secret' });
+    ], { TENX_REMOTE_CLIENT_SECRET: 'env-secret' });
     expect(r.exitCode).toBe(0);
     const cfg = JSON.parse(readFileSync(configPath(), 'utf-8'));
     expect(cfg.remote_mcp).toBeDefined();
@@ -191,7 +191,7 @@ describe('gbrain init --mcp-only — happy path', () => {
   });
 });
 
-describe('gbrain init --mcp-only — required-flag errors', () => {
+describe('tenxbrain init --mcp-only — required-flag errors', () => {
   test('missing --issuer-url exits 2 (usage) with clear error', async () => {
     const r = await run([
       'init', '--mcp-only', '--json',
@@ -241,7 +241,7 @@ describe('gbrain init --mcp-only — required-flag errors', () => {
   });
 });
 
-describe('gbrain init --mcp-only — pre-flight smoke failures', () => {
+describe('tenxbrain init --mcp-only — pre-flight smoke failures', () => {
   test('discovery 404 → exits 1 with discovery_http reason', async () => {
     discoveryStatus = 404;
     const r = await run([
@@ -285,7 +285,7 @@ describe('gbrain init --mcp-only — pre-flight smoke failures', () => {
     expect(existsSync(configPath())).toBe(false);
     const parsed = JSON.parse(r.stdout.trim().split('\n').pop()!);
     expect(parsed).toMatchObject({ reason: 'token_rate_limited', status: 429, retry_after_s: 900 });
-    expect(parsed.message).toContain('GBRAIN_OAUTH_TOKEN_RATE_LIMIT_MAX');
+    expect(parsed.message).toContain('TENX_OAUTH_TOKEN_RATE_LIMIT_MAX');
     expect(parsed.message).not.toContain('register-client');
   });
 
@@ -320,13 +320,13 @@ describe('gbrain init --mcp-only — pre-flight smoke failures', () => {
   });
 });
 
-describe('gbrain init re-run guard', () => {
+describe('tenxbrain init re-run guard', () => {
   const remoteArgs = () => ['init', '--mcp-only', '--json', '--issuer-url', `http://127.0.0.1:${port}`, '--mcp-url', `http://127.0.0.1:${port}/mcp`, '--oauth-client-id', 'fixture-client', '--oauth-client-secret', 'fixture-secret'];
 
   test('local brain requires explicit conversion and preserves both config and data', async () => {
-    const data = join(tmp, '.gbrain', 'brain.pglite'); mkdirSync(data, { recursive: true });
+    const data = join(tmp, '.tenxbrain', 'brain.pglite'); mkdirSync(data, { recursive: true });
     writeFileSync(join(data, 'keep'), 'existing memory');
-    const original = JSON.stringify({ engine: 'pglite', database_path: data, schema_pack: 'gbrain-base' });
+    const original = JSON.stringify({ engine: 'pglite', database_path: data, schema_pack: 'tenxbrain-base' });
     writeFileSync(configPath(), original);
     const refused = await run(remoteArgs());
     expect(refused.exitCode).toBe(1);
@@ -336,15 +336,15 @@ describe('gbrain init re-run guard', () => {
     expect(converted.exitCode).toBe(0);
     const config = JSON.parse(readFileSync(configPath(), 'utf8'));
     expect(config.openai_api_key).toBeUndefined(); expect(config.database_url).toBeUndefined();
-    expect(config.schema_pack).toBe('gbrain-base');
+    expect(config.schema_pack).toBe('tenxbrain-base');
     expect(readFileSync(join(data, 'keep'), 'utf8')).toBe('existing memory');
-    const backups = readdirSync(join(tmp, '.gbrain')).filter(name => name.startsWith('config.json.before-conversion-'));
+    const backups = readdirSync(join(tmp, '.tenxbrain')).filter(name => name.startsWith('config.json.before-conversion-'));
     expect(backups).toHaveLength(1);
-    expect(readFileSync(join(tmp, '.gbrain', backups[0]), 'utf8')).toBe(original);
+    expect(readFileSync(join(tmp, '.tenxbrain', backups[0]), 'utf8')).toBe(original);
   });
 
   test('malformed configuration is never treated as an empty installation', async () => {
-    mkdirSync(join(tmp, '.gbrain')); writeFileSync(configPath(), '{conflict');
+    mkdirSync(join(tmp, '.tenxbrain')); writeFileSync(configPath(), '{conflict');
     const result = await run([...remoteArgs(), '--force']);
     expect(result.exitCode).toBe(1);
     expect(JSON.parse(result.stdout.trim().split('\n').pop()!).reason).toBe('invalid_existing_config');
@@ -352,7 +352,7 @@ describe('gbrain init re-run guard', () => {
   });
 
   function seedThinClientConfig() {
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
     writeFileSync(configPath(), JSON.stringify({
       engine: 'postgres',
       remote_mcp: {
@@ -364,7 +364,7 @@ describe('gbrain init re-run guard', () => {
     }, null, 2));
   }
 
-  test('default `gbrain init` (no flags) refuses when remote_mcp is set', async () => {
+  test('default `tenxbrain init` (no flags) refuses when remote_mcp is set', async () => {
     seedThinClientConfig();
     const r = await run(['init', '--json', '--non-interactive']);
     expect(r.exitCode).toBe(1);
@@ -373,7 +373,7 @@ describe('gbrain init re-run guard', () => {
     expect(parsed.mcp_url).toBe('https://existing.example/mcp');
   });
 
-  test('`gbrain init --pglite` refuses when remote_mcp is set', async () => {
+  test('`tenxbrain init --pglite` refuses when remote_mcp is set', async () => {
     seedThinClientConfig();
     const r = await run(['init', '--pglite', '--json', '--non-interactive']);
     expect(r.exitCode).toBe(1);
@@ -381,7 +381,7 @@ describe('gbrain init re-run guard', () => {
     expect(parsed.reason).toBe('thin_client_config_present');
   });
 
-  test('`gbrain init --mcp-only` (no --force) refuses when remote_mcp is already set', async () => {
+  test('`tenxbrain init --mcp-only` (no --force) refuses when remote_mcp is already set', async () => {
     seedThinClientConfig();
     const r = await run([
       'init', '--mcp-only', '--json',
@@ -398,7 +398,7 @@ describe('gbrain init re-run guard', () => {
     expect(cfg.remote_mcp.oauth_client_id).toBe('old-cid');
   });
 
-  test('`gbrain init --mcp-only --force` overwrites existing thin-client config', async () => {
+  test('`tenxbrain init --mcp-only --force` overwrites existing thin-client config', async () => {
     seedThinClientConfig();
     const r = await run([
       'init', '--mcp-only', '--force', '--json',
@@ -414,29 +414,29 @@ describe('gbrain init re-run guard', () => {
   });
 });
 
-describe('gbrain init --mcp-only — non-argv secret contract & help/docs guidance (#11538)', () => {
-  test('init --help documents GBRAIN_REMOTE_* env vars, avoids argv secret in EXAMPLES, and notes persistence limits', async () => {
+describe('tenxbrain init --mcp-only — non-argv secret contract & help/docs guidance (#11538)', () => {
+  test('init --help documents TENX_REMOTE_* env vars, avoids argv secret in EXAMPLES, and notes persistence limits', async () => {
     const r = await run(['init', '--help']);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toContain('GBRAIN_REMOTE_ISSUER_URL');
-    expect(r.stdout).toContain('GBRAIN_REMOTE_MCP_URL');
-    expect(r.stdout).toContain('GBRAIN_REMOTE_CLIENT_ID');
-    expect(r.stdout).toContain('GBRAIN_REMOTE_CLIENT_SECRET');
-    expect(r.stdout).toContain('~/.gbrain/.env');
+    expect(r.stdout).toContain('TENX_REMOTE_ISSUER_URL');
+    expect(r.stdout).toContain('TENX_REMOTE_MCP_URL');
+    expect(r.stdout).toContain('TENX_REMOTE_CLIENT_ID');
+    expect(r.stdout).toContain('TENX_REMOTE_CLIENT_SECRET');
+    expect(r.stdout).toContain('~/.tenxbrain/.env');
     expect(r.stdout).toContain('config.json');
     expect(r.stdout).toContain('docs/architecture/topologies.md');
     const examples = r.stdout.slice(r.stdout.indexOf('EXAMPLES'), r.stdout.indexOf('NOTES'));
-    expect(examples).toContain('gbrain init --mcp-only --issuer-url');
+    expect(examples).toContain('tenxbrain init --mcp-only --issuer-url');
     expect(examples).not.toContain('--oauth-client-secret');
   });
 
   const envKv = (key: string, value: string) => `${key}=${value}`;
 
-  test('~/.gbrain/.env supplies GBRAIN_REMOTE_CLIENT_SECRET to init and later doctor without argv or shell env', async () => {
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true, mode: 0o700 });
-    const envFile = join(tmp, '.gbrain', '.env');
+  test('~/.tenxbrain/.env supplies TENX_REMOTE_CLIENT_SECRET to init and later doctor without argv or shell env', async () => {
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true, mode: 0o700 });
+    const envFile = join(tmp, '.tenxbrain', '.env');
     const fixtureValue = 'fixture-dotenv-value';
-    writeFileSync(envFile, `${envKv('GBRAIN_REMOTE_CLIENT_SECRET', fixtureValue)}\n`, { mode: 0o600 });
+    writeFileSync(envFile, `${envKv('TENX_REMOTE_CLIENT_SECRET', fixtureValue)}\n`, { mode: 0o600 });
 
     const r = await run([
       'init', '--mcp-only', '--json',
@@ -456,7 +456,7 @@ describe('gbrain init --mcp-only — non-argv secret contract & help/docs guidan
     }
 
     lastTokenSecret = '';
-    const doc = await run(['doctor', '--json'], { GBRAIN_DOCTOR_SKIP_SCOPE_PROBE: '1' });
+    const doc = await run(['doctor', '--json'], { TENX_DOCTOR_SKIP_SCOPE_PROBE: '1' });
     expect(doc.exitCode).toBe(0);
     expect(lastTokenSecret).toBe(fixtureValue);
     const docJson = JSON.parse(doc.stdout.trim().split('\n').pop()!);
@@ -465,13 +465,13 @@ describe('gbrain init --mcp-only — non-argv secret contract & help/docs guidan
     expect(credCheck?.message).toContain('secret_source=env');
   });
 
-  test('all four GBRAIN_REMOTE_* vars in ~/.gbrain/.env work with bare init --mcp-only', async () => {
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true, mode: 0o700 });
-    writeFileSync(join(tmp, '.gbrain', '.env'), [
-      envKv('GBRAIN_REMOTE_ISSUER_URL', `http://127.0.0.1:${port}`),
-      envKv('GBRAIN_REMOTE_MCP_URL', `http://127.0.0.1:${port}/mcp`),
-      envKv('GBRAIN_REMOTE_CLIENT_ID', 'example-client-all-env'),
-      envKv('GBRAIN_REMOTE_CLIENT_SECRET', 'fixture-all-env-value'),
+  test('all four TENX_REMOTE_* vars in ~/.tenxbrain/.env work with bare init --mcp-only', async () => {
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(tmp, '.tenxbrain', '.env'), [
+      envKv('TENX_REMOTE_ISSUER_URL', `http://127.0.0.1:${port}`),
+      envKv('TENX_REMOTE_MCP_URL', `http://127.0.0.1:${port}/mcp`),
+      envKv('TENX_REMOTE_CLIENT_ID', 'example-client-all-env'),
+      envKv('TENX_REMOTE_CLIENT_SECRET', 'fixture-all-env-value'),
     ].join('\n') + '\n', { mode: 0o600 });
 
     const r = await run(['init', '--mcp-only', '--json']);
@@ -484,7 +484,7 @@ describe('gbrain init --mcp-only — non-argv secret contract & help/docs guidan
     });
   });
 
-  test('one-shot shell GBRAIN_REMOTE_CLIENT_SECRET is not persisted to config.json or ~/.gbrain/.env, and matching flag is not persisted either', async () => {
+  test('one-shot shell TENX_REMOTE_CLIENT_SECRET is not persisted to config.json or ~/.tenxbrain/.env, and matching flag is not persisted either', async () => {
     const fixtureValue = 'fixture-matching-value';
     const r = await run([
       'init', '--mcp-only', '--json',
@@ -492,29 +492,29 @@ describe('gbrain init --mcp-only — non-argv secret contract & help/docs guidan
       '--mcp-url', `http://127.0.0.1:${port}/mcp`,
       '--oauth-client-id', 'example-client',
       '--oauth-client-secret', fixtureValue,
-    ], { GBRAIN_REMOTE_CLIENT_SECRET: fixtureValue });
+    ], { TENX_REMOTE_CLIENT_SECRET: fixtureValue });
     expect(r.exitCode).toBe(0);
-    expect(existsSync(join(tmp, '.gbrain', '.env'))).toBe(false);
+    expect(existsSync(join(tmp, '.tenxbrain', '.env'))).toBe(false);
     const cfg = JSON.parse(readFileSync(configPath(), 'utf-8'));
     expect(cfg.remote_mcp.oauth_client_secret).toBeUndefined();
 
-    const docMissing = await run(['doctor', '--json'], { GBRAIN_DOCTOR_SKIP_SCOPE_PROBE: '1' });
+    const docMissing = await run(['doctor', '--json'], { TENX_DOCTOR_SKIP_SCOPE_PROBE: '1' });
     expect(docMissing.exitCode).toBe(1);
     const missingJson = JSON.parse(docMissing.stdout.trim().split('\n').pop()!);
     const credCheck = missingJson.checks.find((c: { name: string }) => c.name === 'oauth_credentials');
     expect(credCheck?.message).toContain('No client_secret available');
 
     const docWithEnv = await run(['doctor', '--json'], {
-      GBRAIN_DOCTOR_SKIP_SCOPE_PROBE: '1',
-      GBRAIN_REMOTE_CLIENT_SECRET: fixtureValue,
+      TENX_DOCTOR_SKIP_SCOPE_PROBE: '1',
+      TENX_REMOTE_CLIENT_SECRET: fixtureValue,
     });
     expect(docWithEnv.exitCode).toBe(0);
   });
 
-  test('export-prefixed lines in ~/.gbrain/.env are ignored and shell env overrides ~/.gbrain/.env over config.json', async () => {
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true, mode: 0o700 });
-    const envFile = join(tmp, '.gbrain', '.env');
-    writeFileSync(envFile, `export ${envKv('GBRAIN_REMOTE_CLIENT_SECRET', 'fixture-exported')}\n`, { mode: 0o600 });
+  test('export-prefixed lines in ~/.tenxbrain/.env are ignored and shell env overrides ~/.tenxbrain/.env over config.json', async () => {
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true, mode: 0o700 });
+    const envFile = join(tmp, '.tenxbrain', '.env');
+    writeFileSync(envFile, `export ${envKv('TENX_REMOTE_CLIENT_SECRET', 'fixture-exported')}\n`, { mode: 0o600 });
     const ignored = await run([
       'init', '--mcp-only', '--json',
       '--issuer-url', `http://127.0.0.1:${port}`,
@@ -534,15 +534,15 @@ describe('gbrain init --mcp-only — non-argv secret contract & help/docs guidan
     ]);
     expect(flagInit.exitCode).toBe(0);
 
-    writeFileSync(envFile, `${envKv('GBRAIN_REMOTE_CLIENT_SECRET', 'fixture-dotenv')}\n`, { mode: 0o600 });
-    const dotDoc = await run(['doctor', '--json'], { GBRAIN_DOCTOR_SKIP_SCOPE_PROBE: '1' });
+    writeFileSync(envFile, `${envKv('TENX_REMOTE_CLIENT_SECRET', 'fixture-dotenv')}\n`, { mode: 0o600 });
+    const dotDoc = await run(['doctor', '--json'], { TENX_DOCTOR_SKIP_SCOPE_PROBE: '1' });
     expect(dotDoc.exitCode).toBe(0);
     expect(lastTokenSecret).toBe('fixture-dotenv');
 
     const shellFixture = 'fixture-shell';
     const shellDoc = await run(['doctor', '--json'], {
-      GBRAIN_DOCTOR_SKIP_SCOPE_PROBE: '1',
-      GBRAIN_REMOTE_CLIENT_SECRET: shellFixture,
+      TENX_DOCTOR_SKIP_SCOPE_PROBE: '1',
+      TENX_REMOTE_CLIENT_SECRET: shellFixture,
     });
     expect(shellDoc.exitCode).toBe(0);
     expect(lastTokenSecret).toBe(shellFixture);

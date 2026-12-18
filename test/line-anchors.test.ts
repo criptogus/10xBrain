@@ -18,7 +18,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operations, OperationError, type OperationContext } from '../src/core/operations.ts';
 import { dispatchToolCall, type DispatchOpts } from '../src/mcp/dispatch.ts';
@@ -51,7 +51,7 @@ let engine: PGLiteEngine;
 
 const makeCtx = (remote: boolean, notices?: Array<{ code: string; why: string }>): OperationContext => ({
   engine,
-  config: {} as GBrainConfig,
+  config: {} as TenxBrainConfig,
   logger: { info() {}, warn() {}, error() {} },
   dryRun: false,
   remote,
@@ -150,9 +150,9 @@ beforeAll(async () => {
   // 2) Facts-1 vs Facts-12+Takes: adding 11 private Facts rows + 25 Takes lines causes 0-line shift (no line-count oracle).
   const publicLead = ['# Privacy Anchor Check', '', 'Public intro line 3.', 'Public intro line 4.'].join('\n');
   const publicTail = ['## Public Findings', '', 'zzpublicanchorline is the verified public target.', 'Public closing line.'].join('\n');
-  const heavyTakes = `<!--- gbrain:takes:begin -->\n## ${PRIVATE.takesHeading} takes\n` +
+  const heavyTakes = `<!--- tenxbrain:takes:begin -->\n## ${PRIVATE.takesHeading} takes\n` +
     Array.from({ length: 25 }, (_, i) => `${PRIVATE.takes} private take line ${i + 1}`).join('\n') +
-    `\n<!--- gbrain:takes:end -->`;
+    `\n<!--- tenxbrain:takes:end -->`;
   const factsOnePrivate = renderFactsTable([
     factRow('zzworldfact baseline public fact', 'world'),
     factRow(`${PRIVATE.privateFact} secret detail 1`, 'private'),
@@ -354,7 +354,7 @@ describe('get_page slug#line=N[-M]', () => {
     };
     for (const surface of ['starter', 'core', 'full'] as const) {
       const opts: DispatchOpts = { ...baseOpts, surface, surfaceCeiling: 'full', allowedOps: allowedOpNames(operations, surface) };
-      const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(engine, 'get_page', { slug: 'docs/auth-spec#line=42' }, opts));
       expect(res.isError, surface).not.toBe(true);
       const body = JSON.parse(res.content[0]!.text) as Record<string, any>;
@@ -363,7 +363,7 @@ describe('get_page slug#line=N[-M]', () => {
       expect(body.focus_line, surface).toBe(42);
       expect(body.slug, surface).toBe('docs/auth-spec');
 
-      const rangeRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const rangeRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(engine, 'get_page', { slug: 'docs/auth-spec#line=42-80' }, opts));
       expect(rangeRes.isError, surface).not.toBe(true);
       const rangeBody = JSON.parse(rangeRes.content[0]!.text) as Record<string, any>;
@@ -698,7 +698,7 @@ describe('delivery-time line_start / line_end', () => {
       allowedOps: allowedOpNames(operations, 'starter'),
       auth: { token: 't', clientId: 'starter-search', clientName: 's', scopes: ['read'], expiresAt: Date.now() / 1000 + 3600 },
     };
-    const winRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const winRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'search', { query: 'item-42', return_unit: 'window' }, opts));
     expect(winRes.isError).not.toBe(true);
     const winRows = JSON.parse(winRes.content[0]!.text) as Array<Record<string, any>>;
@@ -709,14 +709,14 @@ describe('delivery-time line_start / line_end', () => {
     expect(target!.page_id).toBeUndefined();
 
     // Starter jump directly using returned line_start/line_end
-    const jumpRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const jumpRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'get_page', { slug: `${target!.slug}#line=${target!.line_start}-${target!.line_end}` }, opts));
     expect(jumpRes.isError).not.toBe(true);
     const jumped = JSON.parse(jumpRes.content[0]!.text) as Record<string, any>;
     expect(jumped.window.text).toContain('item-42');
 
     // Bare return_unit: chunk omits line_start/line_end
-    const chunkRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+    const chunkRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
       dispatchToolCall(engine, 'search', { query: 'item-42', return_unit: 'chunk' }, opts));
     expect(chunkRes.isError).not.toBe(true);
     const chunkRows = JSON.parse(chunkRes.content[0]!.text) as Array<Record<string, any>>;
@@ -1082,7 +1082,7 @@ describe('delivery-time line_start / line_end', () => {
   test('failed confirmed(out) suppresses line_anchor_past_eof notice; NOTICE_CODES registers it and formatGetPage avoids duplicate stderr', async () => {
     expect((NOTICE_CODES as Record<string, { kind: string }> ).line_anchor_past_eof?.kind).toBe('info');
 
-    // Local CLI formatGetPage should not duplicate [gbrain] notice on stderr (applyCliOpNotices emits it)
+    // Local CLI formatGetPage should not duplicate [tenxbrain] notice on stderr (applyCliOpNotices emits it)
     const stderrWrites: string[] = [];
     const origWrite = process.stderr.write.bind(process.stderr);
     (process.stderr as { write: typeof process.stderr.write }).write = ((chunk: string | Uint8Array) => {

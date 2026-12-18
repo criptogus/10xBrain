@@ -1,5 +1,5 @@
 /**
- * Regression tests for garrytan/gbrain#12266 and garrytan/gbrain#10681:
+ * Regression tests for garrytan/tenxbrain#12266 and garrytan/tenxbrain#10681:
  *   1. Request-scoped config snapshot + parallel pressure gate in resolve-ipc-binding
  *      (with setConfig & acknowledgeFirstSession CAS write-through consistency).
  *   2. Explicit non-embedding column projection in listFactsSince / listFactsKeyset / listFactsBySession.
@@ -204,9 +204,9 @@ describe('#12266: resolve-ipc-binding config snapshot, write-through, and parall
       );
       const dataDir = join(tmp, 'db');
       mkdirSync(dataDir, { recursive: true });
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
       const cfg = { engine: 'pglite' as const, database_path: dataDir };
-      writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+      writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 
       let perKeyConfigReads = 0;
       let bulkConfigReads = 0;
@@ -216,7 +216,7 @@ describe('#12266: resolve-ipc-binding config snapshot, write-through, and parall
         return origQuery(sql, params);
       };
 
-      await withEnv({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: tmp, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
         const secret = ensureIpcSecretForConfig(cfg)!;
         const binding = await bindResolveIpcForServe(engine, 'default', undefined, { lean: true });
         try {
@@ -323,10 +323,10 @@ describe('#12266: resolve-ipc-binding config snapshot, write-through, and parall
     // including a concurrent external update to FIRST_SESSION_KEY that forces CAS retry.
     const tmp = mkdtempSync(join(tmpdir(), 'gb-first-snap-'));
     try {
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
       await engine.setConfig('brain.audience', 'personal');
       await engine.setConfig('brain.audience.origin', 'explicit');
-      await withEnv({ GBRAIN_HOME: tmp }, async () => {
+      await withEnv({ TENX_HOME: tmp }, async () => {
         const { recordInstallReceipt } = await import('../src/core/onboard/setup-history.ts');
         await recordInstallReceipt(engine, {
           harness: 'claude-code',
@@ -397,9 +397,9 @@ describe('#12266: resolve-ipc-binding config snapshot, write-through, and parall
     try {
       const dataDir = join(tmp, 'db');
       mkdirSync(dataDir, { recursive: true });
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
       const cfg = { engine: 'pglite' as const, database_path: dataDir };
-      writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+      writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 
       // Deterministic barrier: listFactsSince waits until readPressureGate enters getConfig('memory.pressure.enabled')
       // (with a bounded safety timeout so serial regression fails fast instead of hanging).
@@ -435,7 +435,7 @@ describe('#12266: resolve-ipc-binding config snapshot, write-through, and parall
         },
       });
 
-      await withEnv({ GBRAIN_HOME: tmp, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: tmp, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
         const secret = ensureIpcSecretForConfig(cfg)!;
         const binding = await bindResolveIpcForServe(spied, 'default', undefined, { lean: true });
         try {
@@ -740,7 +740,7 @@ describe('#10681 & #12266: single resolveEntitiesToPointers pass & batched overl
     ] as const;
 
     for (const [slug, title] of names) {
-      const body = `${title} works on core systems.\n<!-- gbrain:facts:begin -->\n- ${title} is an engineer\n<!-- gbrain:facts:end -->`;
+      const body = `${title} works on core systems.\n<!-- tenxbrain:facts:begin -->\n- ${title} is an engineer\n<!-- tenxbrain:facts:end -->`;
       await engine.executeRaw(
         `INSERT INTO pages (slug, source_id, type, title, compiled_truth, timeline)
          VALUES ($1, 'default', 'person', $2, $3, '')`,

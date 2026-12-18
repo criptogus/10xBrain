@@ -15,10 +15,10 @@ import { runPull } from '../src/commands/sources-harden.ts';
 
 // #2943 root cause: `env: process.env` is REQUIRED here. Bun snapshots
 // process.env at startup, so without it the spawned git — and any post-commit
-// hook it fires — is blind to beforeEach's HOME/GBRAIN_HOME mutations (the
-// same Bun quirk as #2747, see resolveGbrainCliPath in brain-repo-durability).
-// Pre-fix, the hook under test resolved ${GBRAIN_HOME:-$HOME/.gbrain} to the
-// OPERATOR'S REAL ~/.gbrain: it wrote its log lines there (polluting the real
+// hook it fires — is blind to beforeEach's HOME/TENX_HOME mutations (the
+// same Bun quirk as #2747, see resolvetenxbrainCliPath in brain-repo-durability).
+// Pre-fix, the hook under test resolved ${TENX_HOME:-$HOME/.tenxbrain} to the
+// OPERATOR'S REAL ~/.tenxbrain: it wrote its log lines there (polluting the real
 // brain-push.log on every run), the LOCAL-ONLY test never saw them in the
 // temp log it polls, and the assertion only passed when the scaffolding push
 // from beforeEach (spawned by hardenBrainRepo WITH explicit env) happened to
@@ -61,28 +61,28 @@ async function waitForOrigin(bare: string, expectSha: string, ms = 30_000): Prom
 // regression test below pins that.
 
 let root: string, work: string, bare: string;
-let oldHome: string | undefined, oldGbrainHome: string | undefined, oldPath: string | undefined;
+let oldHome: string | undefined, oldtenxbrainHome: string | undefined, oldPath: string | undefined;
 
-// #6530: the helper and hook delegate to `gbrain git commit-push`. Tests put a
-// `gbrain` on PATH that runs this checkout's CLI under the current bun, so
-// harden captures it (resolveGbrainCliPath) exactly as it captures a real install.
-function installGbrainShim(dir: string): void {
-  const bin = join(dir, 'gbrain-bin');
+// #6530: the helper and hook delegate to `tenxbrain git commit-push`. Tests put a
+// `tenxbrain` on PATH that runs this checkout's CLI under the current bun, so
+// harden captures it (resolvetenxbrainCliPath) exactly as it captures a real install.
+function installtenxbrainShim(dir: string): void {
+  const bin = join(dir, 'tenxbrain-bin');
   mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, 'gbrain'), `#!/usr/bin/env bash\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(import.meta.dir, '..', 'src', 'cli.ts'))} "$@"\n`, { mode: 0o755 });
+  writeFileSync(join(bin, 'tenxbrain'), `#!/usr/bin/env bash\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(import.meta.dir, '..', 'src', 'cli.ts'))} "$@"\n`, { mode: 0o755 });
   process.env.PATH = `${bin}:${process.env.PATH ?? ''}`;
 }
 
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), 'bdh-'));
-  oldHome = process.env.HOME; oldGbrainHome = process.env.GBRAIN_HOME; oldPath = process.env.PATH;
-  installGbrainShim(root);
+  oldHome = process.env.HOME; oldtenxbrainHome = process.env.TENX_HOME; oldPath = process.env.PATH;
+  installtenxbrainShim(root);
   process.env.HOME = mkdtempSync(join(root, 'home-'));
-  // CX2-8: GBRAIN_HOME is a PARENT dir (config.ts semantics — `.gbrain` is
+  // CX2-8: TENX_HOME is a PARENT dir (config.ts semantics — `.tenxbrain` is
   // appended by both the TS resolver and the bash template), so the
-  // effective home is $HOME/.gbrain.
-  process.env.GBRAIN_HOME = process.env.HOME;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+  // effective home is $HOME/.tenxbrain.
+  process.env.TENX_HOME = process.env.HOME;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
   bare = mkdtempSync(join(root, 'origin-')) + '.git';
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare], { stdio: 'ignore', env: process.env });
   work = mkdtempSync(join(root, 'work-'));
@@ -95,9 +95,9 @@ beforeEach(async () => {
 });
 afterEach(() => {
   if (oldHome === undefined) delete process.env.HOME; else process.env.HOME = oldHome;
-  if (oldGbrainHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = oldGbrainHome;
+  if (oldtenxbrainHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = oldtenxbrainHome;
   process.env.PATH = oldPath;
-  delete process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT;
+  delete process.env.TENX_GIT_ALLOW_FILE_TRANSPORT;
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -189,20 +189,20 @@ describe('durability push remote confirmation (#5138)', () => {
     // whose commit is a merge (pushes_merge).
     writeFileSync(join(bin, 'git'), `#!/usr/bin/env bash
 set -eu
-pushes_merge() { local _spec="\${@: -1}"; "$GBRAIN_TEST_REAL_GIT" rev-parse -q --verify "\${_spec%%:*}^2" >/dev/null 2>&1; }
+pushes_merge() { local _spec="\${@: -1}"; "$TENX_TEST_REAL_GIT" rev-parse -q --verify "\${_spec%%:*}^2" >/dev/null 2>&1; }
 GIT_SUB=""; _i=1
 while [ "$_i" -le "$#" ]; do
   _a="\${!_i}"
   case "$_a" in -C|-c) _i=$((_i + 2)) ;; -*) _i=$((_i + 1)) ;; *) GIT_SUB="$_a"; break ;; esac
 done
 ${script.replaceAll('"$1"', '"$GIT_SUB"')}
-exec "$GBRAIN_TEST_REAL_GIT" "$@"
+exec "$TENX_TEST_REAL_GIT" "$@"
 `, { mode: 0o755 });
     return {
       ...process.env,
       PATH: `${bin}:${process.env.PATH ?? ''}`,
-      GBRAIN_TEST_REAL_GIT: Bun.which('git')!,
-      GBRAIN_TEST_PUSH_MARKER: join(root, 'push-attempted'),
+      TENX_TEST_REAL_GIT: Bun.which('git')!,
+      TENX_TEST_PUSH_MARKER: join(root, 'push-attempted'),
     };
   }
 
@@ -268,7 +268,7 @@ exec "$GBRAIN_TEST_REAL_GIT" "$@"
     else git(work, 'config', `url.${target}.pushInsteadOf`, bare);
     writeFileSync(join(work, 'README.md'), 'unrelated dirty edit\n');
     const env = interceptGit(`if [ "$1" = push ]; then
-  "$GBRAIN_TEST_REAL_GIT" "$@"
+  "$TENX_TEST_REAL_GIT" "$@"
   exit 1
 fi
 if [ "$1" = ls-remote ] || [ "$1" = fetch ]; then
@@ -280,7 +280,7 @@ fi`);
     expect(result.status).toBe(0);
     expect(originHead(target)).toBe(intendedHead);
     expect(originHead(bare)).not.toBe(intendedHead);
-    const log = readFileSync(join(process.env.HOME!, '.gbrain', 'brain-push.log'), 'utf8');
+    const log = readFileSync(join(process.env.HOME!, '.tenxbrain', 'brain-push.log'), 'utf8');
     expect(log).toContain('ok-already-on-remote main');
     expect(log).not.toContain('synthetic-destination-credential');
   });
@@ -295,7 +295,7 @@ fi`);
     }
     writeFileSync(join(work, 'README.md'), 'unrelated dirty edit\n');
     const env = interceptGit(`if [ "$1" = push ]; then
-  "$GBRAIN_TEST_REAL_GIT" "$@" || true
+  "$TENX_TEST_REAL_GIT" "$@" || true
   exit 1
 fi`);
 
@@ -311,19 +311,19 @@ fi`);
   test.each(['initial', 'retry'])('pushes the captured SHA when HEAD moves during the %s push', (attempt) => {
     if (attempt === 'retry') advanceRemote();
     const env = interceptGit(`if [ "$1" = push ]; then
-  if [ "$GBRAIN_TEST_PUSH_ATTEMPT" = initial ] || pushes_merge "$@"; then
-    "$GBRAIN_TEST_REAL_GIT" rev-parse HEAD >"$GBRAIN_TEST_PUSH_MARKER"
-    "$GBRAIN_TEST_REAL_GIT" reset --hard HEAD^ >/dev/null
-    "$GBRAIN_TEST_REAL_GIT" "$@"
+  if [ "$TENX_TEST_PUSH_ATTEMPT" = initial ] || pushes_merge "$@"; then
+    "$TENX_TEST_REAL_GIT" rev-parse HEAD >"$TENX_TEST_PUSH_MARKER"
+    "$TENX_TEST_REAL_GIT" reset --hard HEAD^ >/dev/null
+    "$TENX_TEST_REAL_GIT" "$@"
     exit 1
   fi
-  : >"$GBRAIN_TEST_PUSH_MARKER"
+  : >"$TENX_TEST_PUSH_MARKER"
 fi`);
-    env.GBRAIN_TEST_PUSH_ATTEMPT = attempt;
+    env.TENX_TEST_PUSH_ATTEMPT = attempt;
 
     const result = pushOnly(env);
 
-    const captured = readFileSync(env.GBRAIN_TEST_PUSH_MARKER!, 'utf8').trim();
+    const captured = readFileSync(env.TENX_TEST_PUSH_MARKER!, 'utf8').trim();
     expect(result.status).toBe(0);
     if (attempt === 'initial') expect(originHead(bare)).toBe(captured);
     else {
@@ -340,15 +340,15 @@ fi`);
     if (attempt === 'retry') advanceRemote();
     const remoteHead = originHead(bare);
     const env = interceptGit(`if [ "$1" = push ]; then
-  if [ "$GBRAIN_TEST_PUSH_ATTEMPT" = initial ] || pushes_merge "$@"; then
-    "$GBRAIN_TEST_REAL_GIT" rev-parse HEAD >"$GBRAIN_TEST_PUSH_MARKER"
-    "$GBRAIN_TEST_REAL_GIT" reset --hard "$GBRAIN_TEST_REMOTE_HEAD" >/dev/null
+  if [ "$TENX_TEST_PUSH_ATTEMPT" = initial ] || pushes_merge "$@"; then
+    "$TENX_TEST_REAL_GIT" rev-parse HEAD >"$TENX_TEST_PUSH_MARKER"
+    "$TENX_TEST_REAL_GIT" reset --hard "$TENX_TEST_REMOTE_HEAD" >/dev/null
     exit 1
   fi
-  : >"$GBRAIN_TEST_PUSH_MARKER"
+  : >"$TENX_TEST_PUSH_MARKER"
 fi`);
-    env.GBRAIN_TEST_PUSH_ATTEMPT = attempt;
-    env.GBRAIN_TEST_REMOTE_HEAD = remoteHead;
+    env.TENX_TEST_PUSH_ATTEMPT = attempt;
+    env.TENX_TEST_REMOTE_HEAD = remoteHead;
 
     const result = pushOnly(env);
 
@@ -381,11 +381,11 @@ fi`);
       : git(work, 'commit-tree', 'HEAD^{tree}', '-p', intendedHead, '-m', 'remote descendant');
     writeFileSync(join(work, 'README.md'), 'unrelated dirty edit\n');
     const env = interceptGit(`if [ "$1" = push ]; then
-  "$GBRAIN_TEST_REAL_GIT" push origin "$GBRAIN_TEST_REMOTE_HEAD:refs/heads/main"
+  "$TENX_TEST_REAL_GIT" push origin "$TENX_TEST_REMOTE_HEAD:refs/heads/main"
   echo "simulated stale expected-ref rejection" >&2
   exit 1
 fi`);
-    env.GBRAIN_TEST_REMOTE_HEAD = remoteHead;
+    env.TENX_TEST_REMOTE_HEAD = remoteHead;
 
     const result = pushOnly(env);
 
@@ -394,7 +394,7 @@ fi`);
     // #6530: the checkout catches up to the published tip (fast-forward only; the dirty file is untouched).
     expect(git(work, 'rev-parse', 'HEAD')).toBe(remoteHead);
     expect(readFileSync(join(work, 'README.md'), 'utf8')).toBe('unrelated dirty edit\n');
-    const log = readFileSync(join(process.env.HOME!, '.gbrain', 'brain-push.log'), 'utf8');
+    const log = readFileSync(join(process.env.HOME!, '.tenxbrain', 'brain-push.log'), 'utf8');
     expect(log).toContain('ok-already-on-remote main');
     expect(log).not.toContain('rebase-pull');
     expect(log).not.toContain('LOCAL-ONLY');
@@ -405,9 +405,9 @@ fi`);
     const remoteHead = advanceRemote();
     const env = interceptGit(`if [ "$1" = push ]; then
   if ! pushes_merge "$@"; then
-    : >"$GBRAIN_TEST_PUSH_MARKER"
+    : >"$TENX_TEST_PUSH_MARKER"
   else
-    "$GBRAIN_TEST_REAL_GIT" "$@"
+    "$TENX_TEST_REAL_GIT" "$@"
     echo "simulated lost push acknowledgement" >&2
     exit 1
   fi
@@ -420,7 +420,7 @@ fi`);
     expect(originHead(bare)).not.toBe(intendedHead);
     expect(git(work, 'merge-base', '--is-ancestor', remoteHead, 'HEAD')).toBe('');
     expect(git(bare, 'show', 'main:pending.md')).toBe('pending');
-    expect(readFileSync(join(process.env.HOME!, '.gbrain', 'brain-push.log'), 'utf8')).toContain('ok-already-on-remote main');
+    expect(readFileSync(join(process.env.HOME!, '.tenxbrain', 'brain-push.log'), 'utf8')).toContain('ok-already-on-remote main');
   });
 
   test('checks again after recovery fails while another pusher lands the commit', () => {
@@ -429,7 +429,7 @@ fi`);
     // recovery fails while another pusher lands the commit.
     const env = interceptGit(`if [ "$1" = push ]; then exit 1; fi
 if [ "$1" = fetch ]; then
-  "$GBRAIN_TEST_REAL_GIT" push origin HEAD:refs/heads/main
+  "$TENX_TEST_REAL_GIT" push origin HEAD:refs/heads/main
   exit 1
 fi`);
 
@@ -450,7 +450,7 @@ fi`);
     const result = pushOnly();
 
     expect(result.status).not.toBe(0);
-    expect(readFileSync(join(process.env.HOME!, '.gbrain', 'brain-push.log'), 'utf8')).toContain('LOCAL-ONLY, NEEDS ATTENTION');
+    expect(readFileSync(join(process.env.HOME!, '.tenxbrain', 'brain-push.log'), 'utf8')).toContain('LOCAL-ONLY, NEEDS ATTENTION');
   });
 
   test('does not accept containment on another remote branch', () => {
@@ -464,7 +464,7 @@ fi`);
 
     expect(result.status).not.toBe(0);
     expect(originHead(bare)).not.toBe(intendedHead);
-    expect(readFileSync(join(process.env.HOME!, '.gbrain', 'brain-push.log'), 'utf8')).toContain('LOCAL-ONLY, NEEDS ATTENTION');
+    expect(readFileSync(join(process.env.HOME!, '.tenxbrain', 'brain-push.log'), 'utf8')).toContain('LOCAL-ONLY, NEEDS ATTENTION');
   });
 
   test('keeps exit 4 and the failure message when the remote rejects every push', () => {
@@ -499,7 +499,7 @@ fi`);
     expect(existsSync(join(work, '.git', 'rebase-merge'))).toBe(false);
     expect(existsSync(join(work, '.git', 'MERGE_HEAD'))).toBe(false);
     // #6530: a same-file conflict is its own outcome (integrate_conflict), not a lost push.
-    expect(readFileSync(join(process.env.HOME!, '.gbrain', 'brain-push.log'), 'utf8')).toContain('CONFLICT, NEEDS ATTENTION');
+    expect(readFileSync(join(process.env.HOME!, '.tenxbrain', 'brain-push.log'), 'utf8')).toContain('CONFLICT, NEEDS ATTENTION');
     expect(getLastPushOutcome('main').status).toBe('needs_attention');
   });
 });
@@ -516,7 +516,7 @@ describe('post-commit hook (D9 local, D7 self-contained)', () => {
     // ...and the hook never fired during harden: give a would-be detached
     // push ample time to write its brain-push.log line, then assert silence.
     await new Promise(r => setTimeout(r, 2_000));
-    const log = join(process.env.HOME!, '.gbrain', 'brain-push.log');
+    const log = join(process.env.HOME!, '.tenxbrain', 'brain-push.log');
     const lines = existsSync(log) ? readFileSync(log, 'utf-8') : '';
     expect(lines).not.toMatch(/\[push\]/);
   }, 60_000);
@@ -539,7 +539,7 @@ describe('post-commit hook (D9 local, D7 self-contained)', () => {
     git(work, 'remote', 'set-url', 'origin', join(root, 'gone2.git'));
     writeFileSync(join(work, 'orphan.md'), 'o\n');
     git(work, 'add', 'orphan.md'); git(work, 'commit', '-qm', 'orphan');
-    const log = join(process.env.HOME!, '.gbrain', 'brain-push.log');
+    const log = join(process.env.HOME!, '.tenxbrain', 'brain-push.log');
     const deadline = Date.now() + 30_000;
     let found = false;
     while (Date.now() < deadline) {
@@ -573,7 +573,7 @@ describe('durability schedule (installCron:true) [D2/D12]', () => {
 
       // The scheduled COMMAND: a DB-free `sources pull` wrapper for THIS repo,
       // written to <home>/brain-pull-<sourceId>.sh regardless of platform.
-      const wrapper = join(process.env.HOME!, '.gbrain', `brain-pull-${sourceId}.sh`);
+      const wrapper = join(process.env.HOME!, '.tenxbrain', `brain-pull-${sourceId}.sh`);
       expect(existsSync(wrapper)).toBe(true);
       const body = readFileSync(wrapper, 'utf-8');
       expect(body).toContain(`sources pull --path '${toplevel}' --branch 'main'`);
@@ -582,7 +582,7 @@ describe('durability schedule (installCron:true) [D2/D12]', () => {
       // deterministic — assert the plist directly; the step detail names the
       // interval on the darwin path.
       if (process.platform === 'darwin') {
-        const plist = join(process.env.HOME!, 'Library', 'LaunchAgents', `com.gbrain.brain-pull.${sourceId}.plist`);
+        const plist = join(process.env.HOME!, 'Library', 'LaunchAgents', `com.tenxbrain.brain-pull.${sourceId}.plist`);
         expect(existsSync(plist)).toBe(true);
         const xml = readFileSync(plist, 'utf-8');
         expect(xml).toContain('<key>StartInterval</key><integer>900</integer>'); // 900s = 15m
@@ -592,7 +592,7 @@ describe('durability schedule (installCron:true) [D2/D12]', () => {
 
       // Invoke the scheduled command directly to PROVE it performs the pull.
       // Advance origin from a second clone, then run the exact DB-free pull the
-      // wrapper execs (`gbrain sources pull --path <repo> --branch main`).
+      // wrapper execs (`tenxbrain sources pull --path <repo> --branch main`).
       const other = mkdtempSync(join(root, 'other-'));
       execFileSync('git', ['-c', 'protocol.file.allow=always', 'clone', '-q', bare, other], { stdio: 'ignore', env: process.env });
       git(other, 'config', 'user.email', 'o@o.o'); git(other, 'config', 'user.name', 'other');
@@ -619,7 +619,7 @@ describe('durability schedule (installCron:true) [D2/D12]', () => {
 // timeout means NO push happened and nothing confirmed the remote, so it must
 // not exit 0. The detached post-commit hook keeps rc 0 on the same branch of
 // the shared template: skipping a push another holder is already performing
-// is its designed coalescing outcome. GBRAIN_PUSH_LOCK_WAIT_SECONDS shortens
+// is its designed coalescing outcome. TENX_PUSH_LOCK_WAIT_SECONDS shortens
 // flock's wait so the test doesn't burn the 30s default.
 describe('#4682 — push-lock timeout is fail-loud for the helper only', () => {
   const flockPath = Bun.which('flock');
@@ -659,12 +659,12 @@ describe('#4682 — push-lock timeout is fail-loud for the helper only', () => {
       try {
         execFileSync('bash', [join(work, 'scripts', 'brain-commit-push.sh'), '--push-only', 'main'], {
           cwd: work, stdio: ['ignore', 'pipe', 'pipe'],
-          env: { ...process.env, GBRAIN_PUSH_LOCK_WAIT_SECONDS: '1' },
+          env: { ...process.env, TENX_PUSH_LOCK_WAIT_SECONDS: '1' },
         });
       } catch (e: any) { code = e.status ?? 1; }
       expect(code).not.toBe(0); // pre-fix: exit 0 with no push and no remote-head check
       // The unconfirmed push was logged, and the commit is still NOT on origin.
-      const log = join(process.env.HOME!, '.gbrain', 'brain-push.log');
+      const log = join(process.env.HOME!, '.tenxbrain', 'brain-push.log');
       expect(readFileSync(log, 'utf-8')).toContain('LOCAL-ONLY, NEEDS ATTENTION: main');
       expect(originHead(bare)).not.toBe(head);
     } finally {
@@ -675,10 +675,10 @@ describe('#4682 — push-lock timeout is fail-loud for the helper only', () => {
   test('#6530: helper and hook keep their ownership banners, declare protocol 2, and never rebase, stash or reset the shared tree', () => {
     const helper = readFileSync(join(work, 'scripts', 'brain-commit-push.sh'), 'utf-8');
     const hook = readFileSync(join(work, '.git', 'hooks', 'post-commit'), 'utf-8');
-    expect(helper).toContain('# gbrain brain-commit-push helper (v0.42.44+)');
-    expect(hook).toContain('# gbrain brain-durability post-commit hook (v0.42.44+)');
+    expect(helper).toContain('# tenxbrain brain-commit-push helper (v0.42.44+)');
+    expect(hook).toContain('# tenxbrain brain-durability post-commit hook (v0.42.44+)');
     for (const body of [helper, hook]) {
-      expect(body).toContain('# gbrain-protocol: 2');
+      expect(body).toContain('# tenxbrain-protocol: 2');
       const commands = body.split('\n').filter(line => !line.trimStart().startsWith('#') && !line.includes('echo '));
       for (const banned of [/git pull/, /git rebase/, /git stash/, /reset --hard/, /push --force/, /--autostash(?!\S)/]) {
         expect(commands.filter(line => banned.test(line))).toEqual([]);

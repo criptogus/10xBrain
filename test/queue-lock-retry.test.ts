@@ -27,12 +27,12 @@ function isAuthorityInventory(sql: string): boolean {
     sql.includes('submission_authority IS DISTINCT FROM');
 }
 
-const AUDIT_DIR = join(tmpdir(), `gbrain-queue-lock-retry-${process.pid}-${Date.now()}`);
-// Fast retry + isolated audit dir so the test doesn't sleep ~1s or pollute ~/.gbrain.
+const AUDIT_DIR = join(tmpdir(), `tenxbrain-queue-lock-retry-${process.pid}-${Date.now()}`);
+// Fast retry + isolated audit dir so the test doesn't sleep ~1s or pollute ~/.tenxbrain.
 const FAST_ENV = {
-  GBRAIN_BULK_RETRY_BASE_MS: '1',
-  GBRAIN_BULK_RETRY_MAX_MS: '2',
-  GBRAIN_AUDIT_DIR: AUDIT_DIR,
+  TENX_BULK_RETRY_BASE_MS: '1',
+  TENX_BULK_RETRY_MAX_MS: '2',
+  TENX_AUDIT_DIR: AUDIT_DIR,
 };
 
 describe('MinionQueue lock-path recovery (issue #1678)', () => {

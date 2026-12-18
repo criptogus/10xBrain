@@ -217,7 +217,7 @@ describe('worker with jobIsolation=process (PGLite + fake child)', () => {
   test('missing executable blocks once and releases only the owned claim', async () => {
     const first = await queue.add('isotest', {});
     const second = await queue.add('isotest', {});
-    const worker = makeWorker('/nonexistent/gbrain-binary', []);
+    const worker = makeWorker('/nonexistent/tenxbrain-binary', []);
     const events: unknown[] = [];
     worker.on('unhealthy', event => events.push(event));
     await worker.start();
@@ -238,7 +238,7 @@ describe('worker with jobIsolation=process (PGLite + fake child)', () => {
       outcome: 'error', errorKind: 'local_configuration', protocolVersion: 1,
       reasonCode: 'postgres_cancellation_unavailable', message: 'fixture fault',
     });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-typed-unconfirmed-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-typed-unconfirmed-'));
     const grandchildPid = join(dir, 'grandchild.pid');
     const grandchild = join(dir, 'grandchild.cjs');
     const parent = join(dir, 'parent.cjs');
@@ -246,7 +246,7 @@ describe('worker with jobIsolation=process (PGLite + fake child)', () => {
     writeFileSync(parent, `const fs = require('node:fs');
       require('node:child_process').spawn(process.execPath, [${JSON.stringify(grandchild)}], { stdio: 'ignore' }).unref();
       while (!fs.existsSync(${JSON.stringify(grandchildPid)})) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
-      fs.writeFileSync(process.env.GBRAIN_JOB_RESULT_PATH, ${JSON.stringify(outcome)});`);
+      fs.writeFileSync(process.env.TENX_JOB_RESULT_PATH, ${JSON.stringify(outcome)});`);
     try {
       const worker = makeWorker(process.execPath, [parent]);
       const internals = worker as unknown as {
@@ -283,7 +283,7 @@ describe('worker with jobIsolation=process (PGLite + fake child)', () => {
       outcome: 'error', errorKind: 'local_configuration', protocolVersion: 1,
       reasonCode: 'postgres_cancellation_unavailable', message: 'fixture fault',
     });
-    const program = `require('node:fs').writeFileSync(process.env.GBRAIN_JOB_RESULT_PATH, ${JSON.stringify(outcome)});`;
+    const program = `require('node:fs').writeFileSync(process.env.TENX_JOB_RESULT_PATH, ${JSON.stringify(outcome)});`;
     const worker = makeWorker(process.execPath, ['-e', program]);
     const began = performance.now();
     await worker.start();

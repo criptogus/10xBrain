@@ -4,12 +4,12 @@
  * Closes plan item B14. Runs the v0_22_4 orchestrator against a real PGLite
  * brain with two registered sources and synthetic malformed brain pages on
  * disk. Asserts:
- *   - audit phase writes ~/.gbrain/migrations/v0.22.4-audit.json with the
+ *   - audit phase writes ~/.tenxbrain/migrations/v0.22.4-audit.json with the
  *     expected per-source counts.
  *   - emit-todo phase appends one entry per source-with-issues to
- *     ~/.gbrain/migrations/pending-host-work.jsonl, each pointing at
+ *     ~/.tenxbrain/migrations/pending-host-work.jsonl, each pointing at
  *     skills/migrations/v0.22.4.md (dotted convention) with the exact
- *     gbrain frontmatter validate <source-path> --fix command.
+ *     tenxbrain frontmatter validate <source-path> --fix command.
  *   - The migration is audit-only — no fixture page is mutated during
  *     apply-migrations.
  *
@@ -32,7 +32,7 @@ import { v0_22_4, __setTestEngineOverride } from '../../src/commands/migrations/
 
 // Cold-path opt-out: drives the real v0_22_4 migration orchestrator — the
 // engine under migration must be a cold build, not a snapshot restore.
-delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+delete process.env.TENX_PGLITE_SNAPSHOT;
 
 const fence = '---';
 
@@ -42,7 +42,7 @@ let brainRootA: string;
 let brainRootB: string;
 let engine: PGLiteEngine;
 let originalHome: string | undefined;
-let originalGbrainHome: string | undefined;
+let originaltenxbrainHome: string | undefined;
 const originalContents = new Map<string, string>();
 
 beforeAll(async () => {
@@ -53,7 +53,7 @@ beforeAll(async () => {
   mkdirSync(tmpHome, { recursive: true });
   mkdirSync(brainRootA, { recursive: true });
   mkdirSync(brainRootB, { recursive: true });
-  mkdirSync(join(tmpHome, '.gbrain', 'migrations'), { recursive: true });
+  mkdirSync(join(tmpHome, '.tenxbrain', 'migrations'), { recursive: true });
 
   // Seed fixture brain pages on disk. Source A has 2 broken pages
   // (NESTED_QUOTES + NULL_BYTES); source B has 1 broken page (NESTED_QUOTES)
@@ -91,15 +91,15 @@ beforeAll(async () => {
   );
   __setTestEngineOverride(engine);
 
-  // Redirect ~/.gbrain/migrations/ output. The orchestrator resolves it via
-  // gbrainPath(): GBRAIN_HOME is a PARENT dir with '.gbrain' appended, so
-  // GBRAIN_HOME=tmpHome routes the audit JSON and pending-host-work to
-  // `tmpHome/.gbrain/migrations/`. HOME moves too so any HOME-based read
+  // Redirect ~/.tenxbrain/migrations/ output. The orchestrator resolves it via
+  // tenxbrainPath(): TENX_HOME is a PARENT dir with '.tenxbrain' appended, so
+  // TENX_HOME=tmpHome routes the audit JSON and pending-host-work to
+  // `tmpHome/.tenxbrain/migrations/`. HOME moves too so any HOME-based read
   // stays inside the tmpdir.
   originalHome = process.env.HOME;
-  originalGbrainHome = process.env.GBRAIN_HOME;
+  originaltenxbrainHome = process.env.TENX_HOME;
   process.env.HOME = tmpHome;
-  process.env.GBRAIN_HOME = tmpHome;
+  process.env.TENX_HOME = tmpHome;
 });
 
 afterAll(async () => {
@@ -107,8 +107,8 @@ afterAll(async () => {
   if (engine) await engine.disconnect();
   if (originalHome === undefined) delete process.env.HOME;
   else process.env.HOME = originalHome;
-  if (originalGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = originalGbrainHome;
+  if (originaltenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = originaltenxbrainHome;
   rmSync(workdir, { recursive: true, force: true });
 });
 
@@ -131,7 +131,7 @@ describe('E2E: v0.22.4 frontmatter-guard migration', () => {
   });
 
   test('audit JSON report exists and has per-source counts', () => {
-    const reportPath = join(tmpHome, '.gbrain', 'migrations', 'v0.22.4-audit.json');
+    const reportPath = join(tmpHome, '.tenxbrain', 'migrations', 'v0.22.4-audit.json');
     expect(existsSync(reportPath)).toBe(true);
     const report = JSON.parse(readFileSync(reportPath, 'utf8'));
 
@@ -159,7 +159,7 @@ describe('E2E: v0.22.4 frontmatter-guard migration', () => {
   });
 
   test('pending-host-work.jsonl carries one entry per source-with-issues', () => {
-    const jsonlPath = join(tmpHome, '.gbrain', 'migrations', 'pending-host-work.jsonl');
+    const jsonlPath = join(tmpHome, '.tenxbrain', 'migrations', 'pending-host-work.jsonl');
     expect(existsSync(jsonlPath)).toBe(true);
     const lines = readFileSync(jsonlPath, 'utf8').split('\n').filter(Boolean);
     expect(lines.length).toBe(2);
@@ -174,7 +174,7 @@ describe('E2E: v0.22.4 frontmatter-guard migration', () => {
       // migration doc at skills/migrations/v0.22.4.md, NOT the underscored
       // TS module path.
       expect(e.skill).toBe('skills/migrations/v0.22.4.md');
-      expect(e.command).toContain('gbrain frontmatter validate');
+      expect(e.command).toContain('tenxbrain frontmatter validate');
       expect(e.command).toContain('--fix');
       expect(e.command).toContain(e.source_path);
     }
@@ -194,7 +194,7 @@ describe('E2E: v0.22.4 frontmatter-guard migration', () => {
       dryRun: false,
       noAutopilotInstall: true,
     });
-    const jsonlPath = join(tmpHome, '.gbrain', 'migrations', 'pending-host-work.jsonl');
+    const jsonlPath = join(tmpHome, '.tenxbrain', 'migrations', 'pending-host-work.jsonl');
     const lines = readFileSync(jsonlPath, 'utf8').split('\n').filter(Boolean);
     expect(lines.length).toBe(2);
   });

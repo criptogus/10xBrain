@@ -8,20 +8,20 @@ import { PostgresEngine } from '../src/core/postgres-engine.ts';
 import { assertSafeE2eDatabaseUrl } from './helpers/db-guard.ts';
 import { pumpText, waitForText } from './helpers/stream-text.ts';
 
-const host = process.env.GBRAIN_TEST_OPENCLAW_BIN;
+const host = process.env.TENX_TEST_OPENCLAW_BIN;
 const root = resolve(import.meta.dir, '..');
 
 describe.skipIf(!host)('pinned OpenClaw native context-engine startup', () => {
   test('loads the shipped plugin and injects the correct workspace into new conversations after restart', async () => {
-    const databaseUrl = process.env.GBRAIN_TEST_OPENCLAW_DATABASE_URL;
-    if (!databaseUrl) throw new Error('GBRAIN_TEST_OPENCLAW_DATABASE_URL must point to an isolated test Postgres');
+    const databaseUrl = process.env.TENX_TEST_OPENCLAW_DATABASE_URL;
+    if (!databaseUrl) throw new Error('TENX_TEST_OPENCLAW_DATABASE_URL must point to an isolated test Postgres');
     assertSafeE2eDatabaseUrl(databaseUrl);
-    const database = `gbrain_openclaw_${crypto.randomUUID().replaceAll('-', '')}_test`;
+    const database = `tenxbrain_openclaw_${crypto.randomUUID().replaceAll('-', '')}_test`;
     const fixtureUrl = new URL(databaseUrl);
     fixtureUrl.pathname = `/${database}`;
     const admin = postgres(databaseUrl, { max: 1 });
     const engine = new PostgresEngine();
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-openclaw-native-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-openclaw-native-'));
     const requests: Record<string, unknown>[] = [];
     const server = createServer(async (request, response) => {
       let body = '';
@@ -45,10 +45,10 @@ describe.skipIf(!host)('pinned OpenClaw native context-engine startup', () => {
       PATH: process.env.PATH ?? '',
       HOME: dir,
       TMPDIR: dir,
-      GBRAIN_HOME: dir,
+      TENX_HOME: dir,
       OPENCLAW_CONFIG_PATH: configPath,
       OPENCLAW_STATE_DIR: join(dir, '.openclaw'),
-      GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1',
+      TENX_CI_DISABLE_TEST_ENV_FILE: '1',
     };
     async function run(args: string[]) {
       const child = Bun.spawn([host!, ...args], { env, cwd: otherWorkspace, stdout: 'pipe', stderr: 'pipe' });
@@ -77,8 +77,8 @@ describe.skipIf(!host)('pinned OpenClaw native context-engine startup', () => {
         await engine.executeRaw("INSERT INTO pages (slug, source_id, type, title, compiled_truth, timeline) VALUES ('people/alice-example', $1, 'person', 'Alice Example', $2, '')", [source, synopsis]);
       }
       await engine.executeRaw("INSERT INTO pages (slug, source_id, type, title, compiled_truth, timeline) VALUES ('people/earlier-example', 'main-source', 'person', 'Earlier Example', 'Historical entity only.', '')");
-      mkdirSync(join(dir, '.gbrain'), { recursive: true });
-      writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({
+      mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({
         engine: 'postgres', database_url: fixtureUrl.toString(),
         retrieval_reflex: true, retrieval_reflex_window_turns: 1, retrieval_reflex_volunteer: false,
       }));
@@ -99,7 +99,7 @@ describe.skipIf(!host)('pinned OpenClaw native context-engine startup', () => {
           entries: { main: { workspace }, other: { workspace: otherWorkspace } },
         },
         tools: { deny: ['*'] },
-        mcp: { servers: { gbrain: { enabled: false } } },
+        mcp: { servers: { tenxbrain: { enabled: false } } },
         gateway: { mode: 'local' },
         // No network at startup: the pinned gateway otherwise checks telemetry.openclaw.ai for a newer
         // release and downloads the hosted model catalog from catalog.openclaw.ai on every start.
@@ -112,7 +112,7 @@ describe.skipIf(!host)('pinned OpenClaw native context-engine startup', () => {
       expect(inspection.plugin.imported).toBe(true);
       expect(inspection.plugin.activated).toBe(true);
       expect(inspection.plugin.kind).toBe('context-engine');
-      expect(inspection.plugin.contextEngineIds).toEqual(['gbrain-context', manifest.id]);
+      expect(inspection.plugin.contextEngineIds).toEqual(['tenxbrain-context', manifest.id]);
       expect(inspection.diagnostics.filter((diagnostic: { level: string }) => diagnostic.level === 'error')).toEqual([]);
       await run(['config', 'validate']);
       for (const [session, prompt] of [
@@ -126,7 +126,7 @@ describe.skipIf(!host)('pinned OpenClaw native context-engine startup', () => {
       expect(requests).toHaveLength(4);
       for (const request of requests.slice(0, 3)) {
         const messages = JSON.stringify(request.messages);
-        expect(messages).toContain('Live Context (deterministic, injected by gbrain-context engine)');
+        expect(messages).toContain('Live Context (deterministic, injected by tenxbrain-context engine)');
         expect(messages).toContain('correct-workspace-canary');
         expect(messages).not.toContain('wrong-workspace-canary');
       }
@@ -166,11 +166,11 @@ describe.skipIf(!host)('pinned OpenClaw native context-engine startup', () => {
         gateway.kill();
         await gateway.exited;
       }
-      const spool = join(dir, '.gbrain', 'transcripts', 'corpus', 'sourced');
+      const spool = join(dir, '.tenxbrain', 'transcripts', 'corpus', 'sourced');
       const segments = (existsSync(spool) ? readdirSync(spool) : []).filter((name) => name.includes('.seg-') && name.endsWith('.txt'));
       expect(segments).toHaveLength(1);
       expect(readFileSync(join(spool, segments[0]!), 'utf8')).toContain('Tell me about Alice Example.');
-      const heartbeat = join(dir, '.gbrain', 'integrations', 'hooks', 'heartbeat.jsonl');
+      const heartbeat = join(dir, '.tenxbrain', 'integrations', 'hooks', 'heartbeat.jsonl');
       const checkpoints = (existsSync(heartbeat) ? readFileSync(heartbeat, 'utf8').trim().split('\n') : [])
         .map((line) => JSON.parse(line)).filter((entry) => entry.event === 'openclaw-compact');
       expect(checkpoints).toHaveLength(1);

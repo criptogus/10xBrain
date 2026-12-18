@@ -10,7 +10,7 @@
  * the confirmation). Each test fails on the writer-fingerprint seal for its own reason: it asserts the verdict.
  * Regression it catches: a restart trusted because the recorded evidence did not move while an unrecorded write did.
  * Needs DATABASE_URL; skips without it. The PREPARE TRANSACTION case needs a server with max_prepared_transactions > 0
- * and runs only when GBRAIN_TEST_PREPARED_DATABASE_URL names one (it is listed as skipped otherwise).
+ * and runs only when TENX_TEST_PREPARED_DATABASE_URL names one (it is listed as skipped otherwise).
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -36,7 +36,7 @@ import { heldConfig, type HeldConfig } from '../../src/shadow/config-held.ts';
 import { intervalDigest, rowDigest, sortKey } from '../../src/shadow/follow-digest.ts';
 
 const d = hasDatabase() ? describe : describe.skip;
-const preparedUrl = process.env.GBRAIN_TEST_PREPARED_DATABASE_URL ?? '';
+const preparedUrl = process.env.TENX_TEST_PREPARED_DATABASE_URL ?? '';
 
 type Template = Awaited<ReturnType<typeof persistencePostgresTemplate>>;
 let template: Template;
@@ -168,7 +168,7 @@ async function throwawayRole(grants: string[], bypassRls = false, attributes = '
 
 /** Everything a brain needs for a seal check: a probe relation, installed hooks, and a seed record that names the relations the seed copied. */
 async function prepare(): Promise<void> {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-seal-token-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-seal-token-'));
   dirs.push(dir);
   copy = null;
   copyFails = false;
@@ -267,7 +267,7 @@ d('the seal change token on Postgres', () => {
       VALUES (gen_random_uuid(), 4242, 'seal-bookkeeping', 'serve', 'full', now(), now(), '/seal/host.json', '/seal', '0.60.100.0')`;
     await sql`INSERT INTO sync_notifier_leases (host_id, owner_id, resident_kind, pid, expires_at) VALUES ('seal-bookkeeping-host', 'owner-1', 'serve', 4242, now() + interval '1 hour')`;
     // What a wrapped session's writer observer records about itself (the hooks add the sessions row on their own).
-    await sql`INSERT INTO engine_writer_observations (host_id, application_name, process_kind, gbrain_version) VALUES ('seal-bookkeeping-host', ${app}, 'serve', '0.60.100.0')`;
+    await sql`INSERT INTO engine_writer_observations (host_id, application_name, process_kind, tenxbrain_version) VALUES ('seal-bookkeeping-host', ${app}, 'serve', '0.60.100.0')`;
     if (alsoWrite) await sql.unsafe(alsoWrite);
     await finish(sql, app);
   }
@@ -885,11 +885,11 @@ d('the seal change token on Postgres', () => {
     try {
       for (let i = 0; i < 100 && (await admin`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = ${db} AND pid <> pg_backend_pid()`)[0]!.n > 0; i++) await new Promise((r) => setTimeout(r, 100));
     } finally { await admin.end({ timeout: 5 }); }
-    const saved = process.env.GBRAIN_DIRECT_DATABASE_URL;
-    process.env.GBRAIN_DIRECT_DATABASE_URL = was; // an explicit direct URL to the same server
+    const saved = process.env.TENX_DIRECT_DATABASE_URL;
+    process.env.TENX_DIRECT_DATABASE_URL = was; // an explicit direct URL to the same server
     const dual = new PostgresEngine();
     try { await dual.connect({ database_url: was, poolSize: 2 }); } finally {
-      if (saved === undefined) delete process.env.GBRAIN_DIRECT_DATABASE_URL; else process.env.GBRAIN_DIRECT_DATABASE_URL = saved;
+      if (saved === undefined) delete process.env.TENX_DIRECT_DATABASE_URL; else process.env.TENX_DIRECT_DATABASE_URL = saved;
     }
     expect(dual.connectionManager?.isDualPoolActive()).toBe(true);
     engine = dual;
@@ -994,7 +994,7 @@ d('the seal change token on Postgres', () => {
 });
 
 const p = hasDatabase() && preparedUrl ? describe : describe.skip;
-p('the seal change token with prepared transactions (GBRAIN_TEST_PREPARED_DATABASE_URL, max_prepared_transactions > 0)', () => {
+p('the seal change token with prepared transactions (TENX_TEST_PREPARED_DATABASE_URL, max_prepared_transactions > 0)', () => {
   let prepared: Template;
   beforeAll(async () => { assertSafeE2eDatabaseUrl(preparedUrl); prepared = await persistencePostgresTemplate(preparedUrl); }, 120_000);
   afterAll(async () => { await prepared.dispose(); });
@@ -1020,12 +1020,12 @@ p('the seal change token with prepared transactions (GBRAIN_TEST_PREPARED_DATABA
  * backend pid is a number only its own server can vouch for, so a foreign connection on the primary that carries the
  * sealing process's name and happens to share a pid with a direct connection must still be refused.
  *
- * The two-server cases need GBRAIN_TEST_SECOND_SERVER_URL: a superuser URL to a throwaway `test` database on a second
+ * The two-server cases need TENX_TEST_SECOND_SERVER_URL: a superuser URL to a throwaway `test` database on a second
  * server (it advances that server's pids with COPY FROM PROGRAM until its next backend gets the foreign pid on the
  * primary); they are listed as skipped without it. The proxy case needs only DATABASE_URL: an in-process TCP proxy
  * rewrites the pid in BackendKeyData to the foreign connection's pid, as a pooler that hands out its own pids could.
  */
-const secondUrl = process.env.GBRAIN_TEST_SECOND_SERVER_URL ?? '';
+const secondUrl = process.env.TENX_TEST_SECOND_SERVER_URL ?? '';
 const x = hasDatabase() ? describe : describe.skip;
 x('the seal on a dual-pool brain whose direct connections are not proven its own', () => {
   beforeAll(async () => { assertSafeE2eDatabaseUrl(process.env.DATABASE_URL!); template = await persistencePostgresTemplate(process.env.DATABASE_URL!); }, 120_000);
@@ -1044,13 +1044,13 @@ x('the seal on a dual-pool brain whose direct connections are not proven its own
     try {
       for (let i = 0; i < 100 && (await admin`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = ${db} AND pid <> pg_backend_pid()`)[0]!.n > 0; i++) await new Promise((r) => setTimeout(r, 100));
     } finally { await admin.end({ timeout: 5 }); }
-    const saved = { url: process.env.GBRAIN_DIRECT_DATABASE_URL, size: process.env.GBRAIN_DIRECT_POOL_SIZE };
-    process.env.GBRAIN_DIRECT_DATABASE_URL = directUrl(was);
-    process.env.GBRAIN_DIRECT_POOL_SIZE = String(o.size ?? 1);
+    const saved = { url: process.env.TENX_DIRECT_DATABASE_URL, size: process.env.TENX_DIRECT_POOL_SIZE };
+    process.env.TENX_DIRECT_DATABASE_URL = directUrl(was);
+    process.env.TENX_DIRECT_POOL_SIZE = String(o.size ?? 1);
     const dual = new PostgresEngine();
     try { await dual.connect({ database_url: o.primary ?? was, poolSize: 2 }); } finally {
-      if (saved.url === undefined) delete process.env.GBRAIN_DIRECT_DATABASE_URL; else process.env.GBRAIN_DIRECT_DATABASE_URL = saved.url;
-      if (saved.size === undefined) delete process.env.GBRAIN_DIRECT_POOL_SIZE; else process.env.GBRAIN_DIRECT_POOL_SIZE = saved.size;
+      if (saved.url === undefined) delete process.env.TENX_DIRECT_DATABASE_URL; else process.env.TENX_DIRECT_DATABASE_URL = saved.url;
+      if (saved.size === undefined) delete process.env.TENX_DIRECT_POOL_SIZE; else process.env.TENX_DIRECT_POOL_SIZE = saved.size;
     }
     expect(dual.connectionManager?.isDualPoolActive()).toBe(true);
     engine = dual;
@@ -1320,7 +1320,7 @@ x('the seal on a dual-pool brain whose direct connections are not proven its own
   }, 120_000);
 
   const twoPlain = secondUrl && plaintext ? test : test.skip;
-  twoPlain(`a proxy whose probe connection goes to another server and is retired before the identity read, which then reaches the primary: the direct pool is not proven, and a foreign writer whose pid a later direct connection holds is refused (other_writer_open)${tlsSkip}${secondUrl ? '' : ' [skipped: needs GBRAIN_TEST_SECOND_SERVER_URL]'}`, async () => {
+  twoPlain(`a proxy whose probe connection goes to another server and is retired before the identity read, which then reaches the primary: the direct pool is not proven, and a foreign writer whose pid a later direct connection holds is refused (other_writer_open)${tlsSkip}${secondUrl ? '' : ' [skipped: needs TENX_TEST_SECOND_SERVER_URL]'}`, async () => {
     assertSafeE2eDatabaseUrl(secondUrl);
     const admin = postgres(secondUrl, { max: 1, onnotice: () => undefined });
     const db = await databaseName();

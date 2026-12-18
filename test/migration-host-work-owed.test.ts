@@ -5,7 +5,7 @@
  * and next step; nothing advises a forced retry. Ordinary commands follow apply-migrations: once a newer migration ran
  * past the wedge they print nothing about it. A named run of it still refuses, with the read-only inspect as its fix.
  *
- * One throwaway PGLite brain drives the CLI (HOME / GBRAIN_HOME per subprocess; process.env is never mutated); the
+ * One throwaway PGLite brain drives the CLI (HOME / TENX_HOME per subprocess; process.env is never mutated); the
  * notice, both doctors and the upgrade message run in-process against a ledger-only home.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -30,7 +30,7 @@ import { codeEntry } from '../src/core/error-catalogue.ts';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const OWED = '0.53.0';
-const INSPECT = ['gbrain', 'apply-migrations', '--migration', OWED, '--dry-run', '--json'];
+const INSPECT = ['tenxbrain', 'apply-migrations', '--migration', OWED, '--dry-run', '--json'];
 const FORCE_RETRY = '--force-retry';
 const owedRow = (n: number) => ({ ts: `2026-10-0${n}T00:00:00.000Z`, version: OWED, status: 'partial', apply_migrations_pending: true,
   phases: [{ name: 'content-checkpoints', status: 'complete', detail: 'Mechanical inventory is durable; publication and enrollment are NOT complete.' }] });
@@ -44,13 +44,13 @@ let engine: PGLiteEngine;
 
 async function cli(args: string[]): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], {
-    cwd: REPO, env: { ...process.env, HOME: home, GBRAIN_HOME: home, GBRAIN_NO_AUTOPILOT_INSTALL: '1' }, stdout: 'pipe', stderr: 'pipe',
+    cwd: REPO, env: { ...process.env, HOME: home, TENX_HOME: home, TENX_NO_AUTOPILOT_INSTALL: '1' }, stdout: 'pipe', stderr: 'pipe',
   });
   const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
   return { exitCode, stdout, stderr };
 }
 
-const ledgerPath = () => join(home, '.gbrain', 'migrations', 'completed.jsonl');
+const ledgerPath = () => join(home, '.tenxbrain', 'migrations', 'completed.jsonl');
 const ledger = () => readFileSync(ledgerPath(), 'utf8');
 /**
  * The fresh brain's ledger with v0.53.0 replaced by three partial runs that recorded host work. With
@@ -67,7 +67,7 @@ function owe(superseded: boolean): void {
 }
 
 beforeAll(async () => {
-  home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-host-work-owed-')));
+  home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-host-work-owed-')));
   expect((await cli(['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
   expect((await cli(['apply-migrations', '--yes', '--no-autopilot-install'])).exitCode).toBe(0);
   base = ledger().split('\n').filter(line => line.trim());
@@ -188,16 +188,16 @@ describe('apply-migrations with a wedged migration that still owes host work', (
 
 describe('the other surfaces say the same thing', () => {
   function ledgerHome(superseded: boolean, wedge: object[] = [1, 2, 3].map(owedRow)): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-host-work-owed-ledger-'));
-    mkdirSync(join(dir, '.gbrain', 'migrations'), { recursive: true });
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-host-work-owed-ledger-'));
+    mkdirSync(join(dir, '.tenxbrain', 'migrations'), { recursive: true });
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
     const rows = [...wedge, { version: '0.60.31', status: 'complete', ...(superseded ? {} : { fresh_install: true }) }];
-    writeFileSync(join(dir, '.gbrain', 'migrations', 'completed.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
+    writeFileSync(join(dir, '.tenxbrain', 'migrations', 'completed.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
     return dir;
   }
   const scoped = <T>(superseded: boolean, fn: () => Promise<T>, wedge?: object[]) => {
     const dir = ledgerHome(superseded, wedge);
-    return withEnv({ HOME: dir, GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, fn)
+    return withEnv({ HOME: dir, TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, fn)
       .finally(() => rmSync(dir, { recursive: true, force: true }));
   };
 
@@ -271,11 +271,11 @@ describe('the other surfaces say the same thing', () => {
     expect(line).not.toContain(`--migration ${LEGACY}`);
   }, 120_000);
 
-  test('the doctor code has a registry row: gbrain errors explains it, its default fix is read-only and it never advises a forced retry', async () => {
+  test('the doctor code has a registry row: tenxbrain errors explains it, its default fix is read-only and it never advises a forced retry', async () => {
     const entry = codeEntry('migration_host_work_owed');
     expect(entry?.class).toBe('host_only');
     expect(entry?.retryable).toBe(false);
-    expect(entry!.fix!.argv).toEqual(['gbrain', 'apply-migrations', '--list', '--json']);
+    expect(entry!.fix!.argv).toEqual(['tenxbrain', 'apply-migrations', '--list', '--json']);
     expect(entry!.suggestion).toContain('--dry-run --json');
     expect(entry!.suggestion).toContain('shared_skills_unmanifested');
     expect(JSON.stringify(entry)).not.toContain(FORCE_RETRY);
@@ -368,7 +368,7 @@ describe('doctor, connected, reads which sources are in conflict now', () => {
     live = new PGLiteEngine();
     await live.connect({});
     await live.initSchema();
-    pack = mkdtempSync(join(tmpdir(), 'gbrain-host-work-owed-pack-'));
+    pack = mkdtempSync(join(tmpdir(), 'tenxbrain-host-work-owed-pack-'));
     writeFileSync(join(pack, 'skillpack.json'), '[]');
   }, 120_000);
   afterAll(async () => {
@@ -377,14 +377,14 @@ describe('doctor, connected, reads which sources are in conflict now', () => {
   });
 
   async function owedChecks(): Promise<Check[]> {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-host-work-owed-doctor-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-host-work-owed-doctor-'));
     try {
-      mkdirSync(join(dir, '.gbrain', 'migrations'), { recursive: true });
-      writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+      mkdirSync(join(dir, '.tenxbrain', 'migrations'), { recursive: true });
+      writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
       const rows = [...[1, 2, 3].map(owedRow), { version: '0.60.31', status: 'complete' }];
-      writeFileSync(join(dir, '.gbrain', 'migrations', 'completed.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
+      writeFileSync(join(dir, '.tenxbrain', 'migrations', 'completed.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n');
       const ctx = { engine: live, progress: { heartbeat() {}, finish() {} }, args: [] } as unknown as DoctorContext;
-      return await withEnv({ HOME: dir, GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined },
+      return await withEnv({ HOME: dir, TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined },
         async () => (await minionsMigrationEntry.run(ctx) as Check[]).filter(c => (c.details as any)?.code === 'migration_host_work_owed'));
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
@@ -431,10 +431,10 @@ describe('the advice for each conflict code', () => {
     const message = hostWorkOwedMessage([OWED], conflicts);
     expect(message).toContain('source-a (shared_skills_unmanifested)');
     expect(message).toContain('skillpack.json');
-    expect(message).toContain('gbrain sources shared-skills source-a off');
+    expect(message).toContain('tenxbrain sources shared-skills source-a off');
     expect(message).not.toContain(FORCE_RETRY);
     const fix = hostWorkOwedFix([OWED], conflicts);
-    expect(fix).toMatchObject({ argv: INSPECT, then: { ask_user: true, argv: ['gbrain', 'sources', 'shared-skills', 'source-a', 'off'] } });
+    expect(fix).toMatchObject({ argv: INSPECT, then: { ask_user: true, argv: ['tenxbrain', 'sources', 'shared-skills', 'source-a', 'off'] } });
     expect(JSON.stringify(fix)).not.toContain(FORCE_RETRY);
   });
 });

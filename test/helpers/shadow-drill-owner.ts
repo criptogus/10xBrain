@@ -10,7 +10,7 @@ import { openRustEngine } from '../../src/core/rust-engine.ts';
 
 const [addonPath, shadowDir] = process.argv.slice(2) as [string, string];
 const store = `${shadowDir}/store`;
-const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: addonPath } });
+const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: addonPath } });
 const engine = openRustEngine({ addon, databasePath: store });
 await engine.connect({ database_path: store } as never);
 /** A page with one chunk, as the shadow's follower writes them, so the keyword index has something to search. */

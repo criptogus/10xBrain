@@ -5,7 +5,7 @@
  * context wiring serves BOTH execution modes:
  *
  *   inline  — the worker builds it against its own engine/queue;
- *   process — `gbrain jobs run-child` builds it against the CHILD's engine
+ *   process — `tenxbrain jobs run-child` builds it against the CHILD's engine
  *             (child-owns-engine design: every write below is token-fenced,
  *             so a reclaimed job's orphan child degrades to a no-op writer).
  *
@@ -16,7 +16,7 @@ import type { BrainEngine } from '../engine.ts';
 import type { MinionQueue } from './queue.ts';
 import type { MinionJob, MinionJobContext, TokenUpdate } from './types.ts';
 
-const LOCK_TOKEN_SYMBOL = Symbol.for('gbrain.minionJob.lockToken');
+const LOCK_TOKEN_SYMBOL = Symbol.for('tenxbrain.minionJob.lockToken');
 export function lockTokenForJob(job: MinionJobContext): string | undefined {
   const token = (job as unknown as Record<symbol, unknown>)[LOCK_TOKEN_SYMBOL];
   return typeof token === 'string' ? token : undefined;

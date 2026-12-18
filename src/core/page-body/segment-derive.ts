@@ -347,12 +347,12 @@ export async function deleteRewrittenDerivations(engine: BrainEngine, pageId: nu
 export interface DerivationNeedles { needles: string[]; patterns: string[] }
 
 /**
- * The claims in the form the derivation predicates take, normalized by the database (gbrain_fact_normalize, then
+ * The claims in the form the derivation predicates take, normalized by the database (tenxbrain_fact_normalize, then
  * foldSql), so the needle and the rows go through the same SQL. A claim that normalizes to nothing matches nothing.
  */
 export async function derivationNeedles(engine: Pick<BrainEngine, 'executeRaw'>, claims: readonly string[]): Promise<DerivationNeedles> {
   const list = [...new Set(claims.filter(Boolean))];
-  const rows = list.length ? await engine.executeRaw<{ f: string }>(`SELECT DISTINCT f COLLATE "C" AS f FROM (SELECT ${foldSql('gbrain_fact_normalize(c)')} AS f
+  const rows = list.length ? await engine.executeRaw<{ f: string }>(`SELECT DISTINCT f COLLATE "C" AS f FROM (SELECT ${foldSql('tenxbrain_fact_normalize(c)')} AS f
     FROM unnest($1::text[]) c) x WHERE f <> '' ORDER BY f`, [list]) : [];
   // A word holding a control character is spelled \uXXXX in a row's JSON text, so it cannot prefilter.
   const pattern = (text: string) => ['', ...text.split(' ').filter(t => t && !/[\u0000-\u001f]/.test(t)).map(t => t.replace(/[\\%_]/g, '\\$&')), ''].join('%');

@@ -5,7 +5,7 @@
  * pass validation, fail the database's timestamptz cast inside both lexical
  * arms, be swallowed as a degraded arm and come back as []. It is now
  * rejected up front, and a datetime cast error that still reaches an arm is
- * surfaced instead of swallowed. (gbrain-evals N3 temporal-asof, bug 4.)
+ * surfaced instead of swallowed. (tenxbrain-evals N3 temporal-asof, bug 4.)
  *
  * Synthetic data only.
  */

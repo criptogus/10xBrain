@@ -2,7 +2,7 @@
  * v0.34 W3 — MCP exposure of code-intel ops.
  *
  * Pre-v0.34 code-callers / code-callees / code-def / code-refs lived in
- * CLI_ONLY at cli.ts:30. Agents calling gbrain via MCP couldn't reach
+ * CLI_ONLY at cli.ts:30. Agents calling tenxbrain via MCP couldn't reach
  * them and fell through to text search.
  *
  * This E2E pins:
@@ -31,7 +31,7 @@ import {
   CODE_REFS_DESCRIPTION,
 } from '../../src/core/operations-descriptions.ts';
 import { resetPgliteState } from '../helpers/reset-pglite.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { Logger } from '../../src/core/operations.ts';
 
 let engine: PGLiteEngine;
@@ -81,11 +81,11 @@ describe('v0.34 W3 — code-intel MCP ops registered', () => {
     }
   });
 
-  test('gbrain call dispatches code_def on the trusted local host', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-code-local-'));
-    const dbPath = join(home, '.gbrain', 'brain.pglite');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath }));
+  test('tenxbrain call dispatches code_def on the trusted local host', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-code-local-'));
+    const dbPath = join(home, '.tenxbrain', 'brain.pglite');
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath }));
     const localEngine = new PGLiteEngine();
     try {
       await localEngine.connect({ engine: 'pglite', database_path: dbPath });
@@ -415,7 +415,7 @@ function makeCtx(engine: PGLiteEngine, sourceId: string): any {
   };
   return {
     engine,
-    config: {} as GBrainConfig,
+    config: {} as TenxBrainConfig,
     logger,
     dryRun: false,
     remote: false,

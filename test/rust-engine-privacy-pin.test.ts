@@ -1,5 +1,5 @@
 /**
- * Pins the Rust page-privacy policy (rust/crates/gbrain-store/src/facts/privacy.rs) to the SQL the engines run.
+ * Pins the Rust page-privacy policy (rust/crates/tenxbrain-store/src/facts/privacy.rs) to the SQL the engines run.
  *
  * The private-page rule is NOT shared as code. src/core/search/private-visibility.ts renders it as SQL for PGLite and
  * Postgres, and privacy.rs is a hand-written port that judges the same rule on stored records. The only thing the two
@@ -31,18 +31,18 @@ import {
   withoutCallerAccess,
 } from '../src/core/search/private-visibility.ts';
 
-const RUST_FILE = 'rust/crates/gbrain-store/src/facts/privacy.rs';
+const RUST_FILE = 'rust/crates/tenxbrain-store/src/facts/privacy.rs';
 // test-reads-source-ok[structural]: the Rust policy is hand-written beside the SQL rendering, so its constants are read from the source they must equal.
 const RUST = readFileSync(join(import.meta.dir, '..', RUST_FILE), 'utf8');
 // The owner-only rule itself (flag, kinds, the fact and page tests) lives in owner_only.rs, which privacy.rs calls.
-const OWNER_ONLY_RUST_FILE = 'rust/crates/gbrain-store/src/owner_only.rs';
+const OWNER_ONLY_RUST_FILE = 'rust/crates/tenxbrain-store/src/owner_only.rs';
 // test-reads-source-ok[structural]: the Rust owner-only rule is hand-written beside the SQL rendering, so its constants are read from the source they must equal.
 const OWNER_ONLY_RUST = readFileSync(join(import.meta.dir, '..', OWNER_ONLY_RUST_FILE), 'utf8');
 
 const HOW = `private-visibility.ts (or owner-only.ts) now renders a different private-page rule. Read ${RUST_FILE} against `
   + 'the new text: the Rust arm must hide the same pages, or the member must refuse the new rule with '
   + 'engine_capability_missing (private-provenance.ts). Then update this file and run the Rust arm of '
-  + 'test/engine-parity/search-privacy.test.ts (GBRAIN_TEST_RUST_ARM=1).';
+  + 'test/engine-parity/search-privacy.test.ts (TENX_TEST_RUST_ARM=1).';
 
 const pagesBaseline = (): string => normalizeConceptInputs(withoutCallerAccess(() => privatePagesFilterForCaller('p')));
 const factsBaseline = (): string => normalizeConceptInputs(withoutCallerAccess(() => privateProvenanceFilterUnderPolicy('facts')));
@@ -52,9 +52,9 @@ const digest = (text: string): string => createHash('sha256').update(text).diges
 const PINNED = {
   pages: '357b40ced0cb33966ec6078d77942ae7e814738d52fbff657820419d90508230',
   facts: '5e2a1b1fc5272930c349e4d961716caf022c953b4e6ba80e5bfc8f83e41994d2',
-  ownerOnlyLineage: digest(`((SELECT gbrain_owner_only_lineage()) AND gbrain_owner_only_lineage('pages', p.id))`),
-  ownerOnlyFactLineage: digest(`((SELECT gbrain_owner_only_lineage()) AND gbrain_owner_only_lineage('facts', facts.id))`),
-  ownerOnlyModeLineage: digest(`((SELECT gbrain_owner_only_lineage()) AND gbrain_owner_only_lineage('pages', p.id, (SELECT gbrain_owner_only_read_mode())))`),
+  ownerOnlyLineage: digest(`((SELECT tenxbrain_owner_only_lineage()) AND tenxbrain_owner_only_lineage('pages', p.id))`),
+  ownerOnlyFactLineage: digest(`((SELECT tenxbrain_owner_only_lineage()) AND tenxbrain_owner_only_lineage('facts', facts.id))`),
+  ownerOnlyModeLineage: digest(`((SELECT tenxbrain_owner_only_lineage()) AND tenxbrain_owner_only_lineage('pages', p.id, (SELECT tenxbrain_owner_only_read_mode())))`),
 } as const;
 
 /** The inputs the rendering reads, and whether privacy.rs models each (true) or documents it as empty or absent (false). */
@@ -68,11 +68,11 @@ const TABLES: Record<string, boolean> = {
   pg_catalog: true, // the held flag (a comment on owner_only_marks): a mark (any_marked, owner_only_marks.rs)
 };
 const FUNCTIONS: Record<string, boolean> = {
-  gbrain_access_origin_restricted: true, // origin_restricted
-  gbrain_access_state_unreadable: false, // the store keeps no access state: never unreadable
-  gbrain_access_folder_rules: false, // no folder rules
-  gbrain_access_lineage_rules: false, // no folder rules
-  gbrain_access_pending_covers: false, // no pending coverage
+  tenxbrain_access_origin_restricted: true, // origin_restricted
+  tenxbrain_access_state_unreadable: false, // the store keeps no access state: never unreadable
+  tenxbrain_access_folder_rules: false, // no folder rules
+  tenxbrain_access_lineage_rules: false, // no folder rules
+  tenxbrain_access_pending_covers: false, // no pending coverage
 };
 const KEYS = ['access', 'captured_via', 'confidentiality', 'derived_from', 'event', 'pinned_question', 'readable_by', 'source_slug', 'synthesized_by', 'visibility'];
 
@@ -95,7 +95,7 @@ describe('the no-caller page policy PGLite renders, against privacy.rs', () => {
   test('the rendering reads the tables, functions and frontmatter keys privacy.rs knows', () => {
     for (const [name, text] of [['pages', pagesBaseline()], ['facts', factsBaseline()]] as const) {
       const tables = found(text, /\b(?:FROM|JOIN)\s+([a-z_]+)/g);
-      const fns = found(text, /\b(gbrain_[a-z_]+)\s*\(/g);
+      const fns = found(text, /\b(tenxbrain_[a-z_]+)\s*\(/g);
       const keys = found(text, /(?:frontmatter\s*(?:->>|->|\?)\s*|\? )'([a-z_]+)'/g);
       const unknown = [
         ...tables.filter(t => !(t in TABLES)).map(t => `table ${t}`),
@@ -157,7 +157,7 @@ describe('the no-caller page policy PGLite renders, against privacy.rs', () => {
     const guard = OWNER_ONLY_RUST.slice(OWNER_ONLY_RUST.indexOf('pub(crate) fn guarded('));
     expect(guard.slice(0, guard.indexOf('\n    }\n')), 'the owner-only guard does not read the marks').toContain('!self.ids.is_empty() || self.marked');
     expect(OWNER_ONLY_RUST, 'the owner-only guard does not load the marks').toContain('marked: any_marked(read)?');
-    expect(ownerOnlyFactSql('facts', 'fn')).toContain(`gbrain_owner_only_lineage('facts', facts.id)`);
+    expect(ownerOnlyFactSql('facts', 'fn')).toContain(`tenxbrain_owner_only_lineage('facts', facts.id)`);
     const body = RUST.slice(RUST.indexOf('pub(crate) fn hidden_by_private_provenance'));
     expect(body, 'hidden_by_private_provenance does not apply the owner-only fact rule').toContain('owner_only.fact_hidden(read, policy.owner_only, row.id, &row.source_id)?');
     // The provenance page is judged restricted, except the remote floor of a caller that renders the short member-access

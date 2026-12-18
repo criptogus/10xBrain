@@ -7,9 +7,9 @@ facts and timeline entries. They make no model call, add nothing to writes,
 and work the same on PGLite, Postgres and a brain with no git repository.
 
 ```bash
-gbrain conflicts companies/acme-example            # attributes with more than one value
-gbrain entity-timeline companies/acme-example      # dated events, oldest first
-gbrain entity-timeline people/alice-example --after 2026-01-01 --limit 20
+10xbrain conflicts companies/acme-example            # attributes with more than one value
+10xbrain entity-timeline companies/acme-example      # dated events, oldest first
+10xbrain entity-timeline people/alice-example --after 2026-01-01 --limit 20
 ```
 
 Over MCP they are `find_conflicts` and `entity_timeline` (read scope, included on the default `starter` and `full` surfaces).
@@ -28,16 +28,16 @@ Every value and event names where it came from:
 | `quote` | The sentence, up to 240 characters |
 
 A paragraph is a block of text between blank lines. Headings, comments and
-gbrain-managed blocks such as the facts fence are not paragraphs, though the
+10xbrain-managed blocks such as the facts fence are not paragraphs, though the
 enclosing heading stack supplies entity context for pronoun or subject-omitted
 notes underneath it without entering the hash. Because the id is a hash of the
 paragraph text alone, it stays the same while the paragraph is unchanged,
 whatever else happens to the page, and a changed paragraph gets a new id.
-Read the paragraph with `gbrain get <page_slug>`.
+Read the paragraph with `10xbrain get <page_slug>`.
 
 ## Conflicts
 
-`gbrain conflicts <slug>` reads the entity page, pages that name or link to
+`10xbrain conflicts <slug>` reads the entity page, pages that name or link to
 it (the newest 100), and its active facts. It lists each attribute that has
 two or more values:
 
@@ -67,14 +67,14 @@ the page or fact window was full.
 
 ## Timeline
 
-`gbrain entity-timeline <slug>` lists the entity page's timeline entries,
+`10xbrain entity-timeline <slug>` lists the entity page's timeline entries,
 timeline entries on other pages that name the entity, and the entity's dated
 facts, oldest first. A fact that a newer fact replaced has `status:
 superseded`, one past its `valid_until` has `status: ended`; forgotten
 facts are left out. `--after` and `--before` take YYYY-MM-DD dates.
 `limit` (default 50, at most 200) keeps the newest events, and `truncated`
 says when older ones were left out. For one page's own timeline rows, use
-`gbrain timeline <slug>`.
+`10xbrain timeline <slug>`.
 
 ## Who sees what
 

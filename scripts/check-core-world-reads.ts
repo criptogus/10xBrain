@@ -7,7 +7,7 @@
  * This guard counts, per file under src/core (TypeScript compiler API), the
  * places that still reach the process or the machine instead:
  *
- *   load_config         loadConfig( calls (reads ~/.gbrain on every call)
+ *   load_config         loadConfig( calls (reads ~/.tenxbrain on every call)
  *   process_env         process.env / Bun.env references
  *   fs_import           imports or requires of fs, node:fs, fs/promises
  *   module_collection   module-level Map/Set/WeakMap/WeakSet built empty or
@@ -27,14 +27,14 @@
  * --prune lowers stale rows to the actual count and drops rows at zero; it
  * never raises a row or adds one.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root; baseline read from
+ * Seam: TENX_GUARD_ROOT (fixture tree root; baseline read from
  * <root>/scripts/core-world-reads-baseline.tsv).
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const BASELINE_REL = 'scripts/core-world-reads-baseline.tsv';
 const ANCHOR = 'docs/architecture/topologies.md#embedded-core-planned';
 export const METRICS = ['load_config', 'process_env', 'fs_import', 'module_collection', 'spawn_import', 'process_global', 'als_store'] as const;

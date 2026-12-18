@@ -37,7 +37,7 @@ import { requirePostgresTestDatabase, testBackends } from './helpers/test-backen
 const HOLD = 'memory/unattributed';
 const ENTITY = 'people/bob-example';
 const EMAIL = 'emails/invoice-thread';
-const ACCESS_READ = 'gbrain_access_state_unreadable() AS unreadable';
+const ACCESS_READ = 'tenxbrain_access_state_unreadable() AS unreadable';
 const usage = { input_tokens: 10, output_tokens: 10, cache_read_tokens: 0, cache_creation_tokens: 0 };
 let chatReply = '{"commitments":[],"decisions_pending":[]}';
 const gitRepo = ({ root }: { root: string }) => { writeFileSync(join(root, '.gitignore'), '\n'); durableGitRepo(root, ['.gitignore']); };
@@ -111,7 +111,7 @@ async function addPageRule(engine: BrainEngine) {
   finally { spy.mockRestore(); }
 }
 const unreadableAccess = (engine: BrainEngine) =>
-  engine.executeRaw('CREATE OR REPLACE FUNCTION gbrain_access_state_unreadable() RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$');
+  engine.executeRaw('CREATE OR REPLACE FUNCTION tenxbrain_access_state_unreadable() RETURNS boolean LANGUAGE sql STABLE AS $fn$ SELECT true $fn$');
 
 /** The loops job as its minion handler runs it, on one email page whose commitment names ENTITY (as in the GST-2635 test). */
 async function runLoopsJob({ engine, ctx }: ManagedBrain, claim: string) {

@@ -8,7 +8,7 @@ that checkout. A single-host Rust store reports the `managed_persistence` capabi
 `test/engine-parity/managed-*-on-rust.test.ts` files compare them with PGLite and Postgres on all three arms.
 
 Managed mode coordinates a checkout with native file locks on one host (`withTopologyLocks`,
-`GBRAIN_HOME/locks`), and file locks do not fence writers on two hosts. This is the single-host store. Managed mode on a
+`TENX_HOME/locks`), and file locks do not fence writers on two hosts. This is the single-host store. Managed mode on a
 multi-user store waits for the multi-user branch (slice 3), which moves those locks and the managed claims (coalesced
 Git, group completion, refresh, sync) to I-5 leases. On an engine that does not report `managed_persistence` each
 managed store member refuses exactly as the `executeRaw` it replaced did (`store-members/managed-hold.ts`). On an
@@ -37,20 +37,20 @@ takes none of them and adds no lock of its own (no file lock, no process-wide mu
 - An explicit transaction is Serialized: it holds the store's writer, so no other commit interleaves
   with what it read. The callers' compare-and-set checks on owner epoch, topology generation,
   incarnation and state stay as they are.
-- Under optimistic transactions (`GBRAIN_RUST_MULTIUSER=1`, lane L1) every record these members read
+- Under optimistic transactions (`TENX_RUST_MULTIUSER=1`, lane L1) every record these members read
   is in the transaction's read set, so a racing change aborts the commit with `write_conflict`
   instead of being missed.
 - The coalesced Git claim stamps each effect it read in the same write, so two claimers never both
   claim one effect.
-- The checkout-level native locks of `withTopologyLocks` (`GBRAIN_HOME/locks`) are the same on every
+- The checkout-level native locks of `withTopologyLocks` (`TENX_HOME/locks`) are the same on every
   engine: they guard the checkout's files on this host, not the store.
 - A drain lease fence a transaction passed holds for the rest of it, as the SQL's `FOR KEY SHARE` row lock
   does: the store records the fence (dropped when the savepoint it was passed in rolls back), and each
   guarded write in the transaction reads the lock again. A lock that expired, was released or was taken by
   another holder refuses `lease_lost` and writes nothing (`write_scope.rs`).
 - The managed writer trigger's check runs in the store, on every write: on a managed brain a guarded row's
-  source must be in `gbrain.write_sources`, a git-canonical source needs `gbrain.git_protocol`, and a source
-  topology change needs `gbrain.topology_change`, which `markTopologyChange` sets. A refusal is
+  source must be in `10xbrain.write_sources`, a git-canonical source needs `10xbrain.git_protocol`, and a source
+  topology change needs `10xbrain.topology_change`, which `markTopologyChange` sets. A refusal is
   `managed_writer_guard` and writes nothing.
 
 ## What each family answers
@@ -104,8 +104,8 @@ takes none of them and adds no lock of its own (no file lock, no process-wide mu
 
 ## Managed sync (`runSyncStatement`)
 
-`gbrain sync` of a managed source sends its reads and writes as named statements (`src/core/engine-sql/managed-sync-store.ts`
-holds the text PGLite and Postgres run; `rust/crates/gbrain-store/src/persistence/managed_sync_store.rs` answers each name on
+`10xbrain sync` of a managed source sends its reads and writes as named statements (`src/core/engine-sql/managed-sync-store.ts`
+holds the text PGLite and Postgres run; `rust/crates/10xbrain-store/src/persistence/managed_sync_store.rs` answers each name on
 Rust). One tagged read call (`syncStoreRows`) and one tagged write call (`syncStoreWrite`) carry them.
 
 - What it answers: the same columns, filters and row choice as the SQL (`DISTINCT ON`, `LIMIT`, `ORDER BY`), from the source,
@@ -116,7 +116,7 @@ Rust). One tagged read call (`syncStoreRows`) and one tagged write call (`syncSt
 - No transaction ids: the proof-carrying confirm round (`sync-pass-confirm.ts`) reads `xmin`, `age` and the `txid_*` snapshot
   functions, so a Rust brain takes the whole read each round (`proveConfirm` answers `no_xids`; the pass skips the mark).
 - Page faults, status and freshness (`managed_sync_status.rs`): the page-fault proofs (`pageChangeProof`, `idempotentDeletionProof`), the older
-  cursor's manifest read and checkpoint publication, `gbrain sync status` (the failure's clock, the live cursors, the knock-on receipts, the
+  cursor's manifest read and checkpoint publication, `10xbrain sync status` (the failure's clock, the live cursors, the knock-on receipts, the
   landing gaps), the dry run's writer state, the recorded stop, the hold sweep's soak counters and needs-human stamp, and the freshness
   aggregate (commit to searchable and to embedded, from the visible chunks of each sampled page). The knock-on predicate's strings
   (`sync-knock-on.ts`) go in as the statement's last parameter, as the doctor terminal reads send theirs.

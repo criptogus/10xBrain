@@ -5,8 +5,8 @@
  * Strictly separates three stages with zero query hints:
  *   Stage 1 (Capture):
  *     - put_page with frontmatter `supersedes: ["[[...]]"]` persists a live
- *       outgoing `supersedes` link on the default `gbrain-base` schema pack.
- *     - add_link({ link_type: 'supersedes' }) is accepted by `gbrain-base`.
+ *       outgoing `supersedes` link on the default `tenxbrain-base` schema pack.
+ *     - add_link({ link_type: 'supersedes' }) is accepted by `tenxbrain-base`.
  *   Stage 2 (Retrieval):
  *     - Isolated from Stage 1 (even with a pre-existing DB `supersedes` edge)
  *       AND end-to-end from Stage 1 public capture.
@@ -270,9 +270,9 @@ beforeEach(async () => {
   _resetPackLocatorForTests();
 });
 
-describe('GST-7051: Stage 1 Capture — supersedes edge persistence on default gbrain-base', () => {
+describe('GST-7051: Stage 1 Capture — supersedes edge persistence on default tenxbrain-base', () => {
   test('put_page with frontmatter supersedes persists an outgoing supersedes link without raw SQL', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       const links = await engine.executeRaw<{ from_slug: string; to_slug: string; link_type: string }>(`
         SELECT pf.slug AS from_slug, pt.slug AS to_slug, l.link_type
@@ -285,8 +285,8 @@ describe('GST-7051: Stage 1 Capture — supersedes edge persistence on default g
     });
   });
 
-  test('add_link accepts link_type=supersedes under default gbrain-base schema pack', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+  test('add_link accepts link_type=supersedes under default tenxbrain-base schema pack', async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const addLink = operationsByName['add_link']!;
       const ctx = makeCtx();
@@ -313,7 +313,7 @@ describe('GST-7051: Stage 1 Capture — supersedes edge persistence on default g
 
 describe('GST-7051: Stage 2 Retrieval (isolated from Stage 1) — pre-seeded supersedes edge', () => {
   test('keyless recall promotes canonical superseder #1 and projects superseded/superseded_by on results[]', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       // Pre-seed the edge directly so Stage 2 is tested independently of Stage 1 capture.
       await engine.addLink(PAGE_B, PAGE_A, '', 'supersedes', 'manual');
@@ -337,7 +337,7 @@ describe('GST-7051: Stage 2 Retrieval (isolated from Stage 1) — pre-seeded sup
 
 describe('GST-7051: Stage 2 Retrieval & Stage 3 Application — keyless PGLite end-to-end (zero hints)', () => {
   test('all 4 ongoing questions rank canonical decision #1, retain superseded study marked, pass 4-point Application rubric, and isolate negative control', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       const recall = operationsByName['recall']!;
 
@@ -393,7 +393,7 @@ describe('GST-7051: Stage 2 Retrieval & Stage 3 Application — keyless PGLite e
   });
 
   test('Application anti-false-positive guard: live recall without supersedes edge leaves historical study unmarked #1 and MUST FAIL Application', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -415,7 +415,7 @@ describe('GST-7051: Stage 2 Retrieval & Stage 3 Application — keyless PGLite e
 
 describe('GST-7051: Stage 2 & 3 — deterministic offline hybrid vector recall (zero API spend)', () => {
   test('hybrid recall preserves superseded/superseded_by on results[] and passes 4-point Application rubric + negative control', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base', OPENAI_API_KEY: 'sk-offline-test' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base', OPENAI_API_KEY: 'sk-offline-test' }, async () => {
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'sk-offline-test' } });
       __setEmbedTransportForTests((async (args: { values: string[] }) => ({
         embeddings: args.values.map(deterministicUnitVector),
@@ -455,7 +455,7 @@ describe('GST-7051: Stage 2 & 3 — deterministic offline hybrid vector recall (
 
 describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycle, exclusion, and degraded-currency guards', () => {
   test('private superseding page is NOT promoted or leaked to remote/excludePrivate recall callers', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -480,7 +480,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('soft-deleted superseding page is NOT promoted and does NOT mark older page superseded', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       await engine.executeRaw(`UPDATE pages SET deleted_at = now() WHERE slug = $1`, [PAGE_B]);
       const recall = operationsByName['recall']!;
@@ -493,7 +493,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('cross-source supersedes edge never leaks or promotes across sources', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await engine.executeRaw(`INSERT INTO sources (id, name) VALUES ('other', 'other') ON CONFLICT (id) DO NOTHING`);
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
@@ -522,7 +522,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('multi-hop supersession chain (v1 <- v2 <- v3) promotes terminal canonical v3 to #1 without losing v1', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -541,7 +541,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('mutual supersession cycle terminates cleanly without infinite loops or duplicate rows', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const addLink = operationsByName['add_link']!;
       const recall = operationsByName['recall']!;
@@ -560,7 +560,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('explicit -term exclusion is respected even for promoted superseding pages', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       const recall = operationsByName['recall']!;
       const out = await recall.handler(makeCtx(), { query: 'concurrency depth -adaptive', limit: 10 }) as RecallResponse;
@@ -572,7 +572,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('supersede_check_failed surfaces on _meta.retrieval.degraded when supersession read fails', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       const recall = operationsByName['recall']!;
       const metaEvents: Array<{ key: string; value: unknown }> = [];
@@ -595,7 +595,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('readable_by restricted superseding page is NOT promoted or leaked via superseded_by to ungranted remote callers', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -621,7 +621,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('owner-private derived superseding page (type: question) fails closed for remote callers', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -647,7 +647,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('self-edge guard: page declaring supersedes to itself or its own alias never creates a self-edge or marks itself superseded', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -673,7 +673,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('purged superseding page leaves no broken promotion or stale superseded_by reference', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       await engine.executeRaw(`DELETE FROM pages WHERE slug = $1`, [PAGE_B]);
       _resetSupersedeProbeForTests();
@@ -687,7 +687,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('NFC Unicode slug normalization: NFD frontmatter supersedes resolves NFC target and promotes canonical decision', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -724,7 +724,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('non-superseded recall rows keep the exact baseline key shape (no extra undefined keys)', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       const recall = operationsByName['recall']!;
       const out = await recall.handler(makeCtx(), { question: NEGATIVE_CONTROL_QUESTION, limit: 10 }) as RecallResponse;
@@ -874,7 +874,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('keyless recall re-sorts downranked superseded pages below higher-scoring active pages when superseder is excluded, and honors limit truncation', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
@@ -908,7 +908,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('quarantined superseder (QUARANTINE_KEY) is not promoted and strips superseded metadata from the historical page', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       await engine.executeRaw(
         `UPDATE pages SET frontmatter = COALESCE(frontmatter, '{}'::jsonb) || $1::jsonb WHERE slug = $2`,
@@ -929,7 +929,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('superseded_claim is emitted in recall results[] even when page-level superseded is absent', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const recall = operationsByName['recall']!;
       const baseCtx = makeCtx({ remote: false });
       const origSearchKeyword = engine.searchKeyword.bind(engine);
@@ -958,7 +958,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('add_link rejects self-supersession (exact and mixed-case slugs)', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const addLink = operationsByName['add_link']!;
       const ctx = makeCtx();
@@ -973,7 +973,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('hybrid recall under min_trust / trust.read_policy=filter never evicts trusted pages or leaks external_untrusted superseded_by', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base', OPENAI_API_KEY: 'sk-offline-test' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base', OPENAI_API_KEY: 'sk-offline-test' }, async () => {
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'sk-offline-test' } });
       __setEmbedTransportForTests((async (args: { values: string[] }) => ({
         embeddings: args.values.map(deterministicUnitVector),
@@ -1063,7 +1063,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('remote recall strips superseded_by and restores score when hop-0 superseder is unsealed (requireSafeChunks)', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       await seedSyntheticCorpusViaPublicOps();
       await engine.executeRaw(`UPDATE pages SET chunker_version = 0 WHERE slug = $1`, [PAGE_B]);
       const recall = operationsByName['recall']!;
@@ -1081,7 +1081,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('same-source qualified frontmatter supersedes self-ref is blocked and legacy self-edge never shadows a real superseder', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -1228,7 +1228,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('B1: remote unsealed superseder strips superseded_by across ALL chunks of a multi-chunk superseded page', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -1300,7 +1300,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('B2: 2-hop chain A <- B(sealed) <- C(unsealed null projection or chunker_version=-1) preserves sealed B on remote recall, and getChunkWindows refusal fails closed', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -1390,7 +1390,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('B3: recoverNonSelfSuperseder never hijacks promotion via a cross-source supersedes backlink beside a legacy self-edge', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -1487,7 +1487,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('B5: fence-lowered chunk on superseding page never evicts trusted predecessor at limit=1 under minTrust floor', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -1649,8 +1649,8 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
     expect(cyclicRow?.superseded_by).toBeUndefined();
   });
 
-  test('R3-3: hard-excluded slugs (atoms/_culled/*, GBRAIN_SEARCH_EXCLUDE) and pinned_question superseders are never promoted or leaked', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base', GBRAIN_SEARCH_EXCLUDE: 'archive/hidden/' }, async () => {
+  test('R3-3: hard-excluded slugs (atoms/_culled/*, TENX_SEARCH_EXCLUDE) and pinned_question superseders are never promoted or leaked', async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base', TENX_SEARCH_EXCLUDE: 'archive/hidden/' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -1841,7 +1841,7 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
   });
 
   test('P4-2: recoverNonSelfSuperseders rejects alternate supersedes edge from quarantined or untrusted origin beside legacy self-edge, and continues past cyclic first alt to valid second alt', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();
@@ -2050,8 +2050,8 @@ describe('GST-7051: Retrieval safety, confinement, cross-source, multi-hop, cycl
     expect(exactSlugCandidates('Projects/My Note.md')).toContain('projects/my-note');
   });
 
-  test('P6-1: default gbrain-base frontmatter supersedes resolves #6898-retired targets by exact slug/alias and never hijacks unrelated live pages via fuzzy title or keyword search', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+  test('P6-1: default tenxbrain-base frontmatter supersedes resolves #6898-retired targets by exact slug/alias and never hijacks unrelated live pages via fuzzy title or keyword search', async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const ctx = makeCtx();
 
@@ -2238,7 +2238,7 @@ Attempting to supersede missing Orion Launch Plan v1.`,
     expect(midOut.findIndex(r => r.slug === 'notes/p10-mid-b')).toBeLessThan(midOut.findIndex(r => r.slug === 'notes/p10-mid-c'));
 
     // Case 4 (adversarial-native #3): reconcileSourceLinks preserves aliased supersedes target via slug_aliases
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const ctx = makeCtx();
       await putPage.handler(ctx, {
@@ -2253,7 +2253,7 @@ Attempting to supersede missing Orion Launch Plan v1.`,
         slug: 'notes/p10-v2-current',
         content: '---\ntype: note\ntitle: P10 V2 Current\nsupersedes:\n  - notes/p10-v1-legacy\n---\nCurrent v2 body.',
       });
-      const pack = (await loadResolvedPackByName('gbrain-base')).manifest;
+      const pack = (await loadResolvedPackByName('tenxbrain-base')).manifest;
       const rec = await reconcileSourceLinks(engine, 'default', { pack });
       expect(rec.ok).toBe(true);
       const backlinks = await engine.getBacklinks('notes/p10-v1-archived');
@@ -2292,7 +2292,7 @@ Attempting to supersede missing Orion Launch Plan v1.`,
     execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-C', repoRoot, 'add', '.']);
     execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-C', repoRoot, 'commit', '-qm', 'p11 fixture']);
 
-    await withEnv({ GBRAIN_HOME: sandboxHome }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome }, async () => {
       const plan = await inspectCompanyBrain({ path: repoRoot, profile: 'company-brain' });
       expect(plan.ready).toBe(true);
       const connected = await connectCompanyBrain(engine, {

@@ -56,13 +56,13 @@ export function mapStoreError(error: unknown, ctx: StoreErrorContext): unknown {
       return opError('engine_closed', `The Rust engine's store is closed, so ${ctx.member} did not run.`,
         'Open the brain again with openEngine or connect() before calling it.', { detail: `member=${ctx.member}` });
     case 'store_locked':
-      return opError('rust_store_locked', 'Another gbrain process or engine has this brain open, so the Rust engine opened nothing.',
+      return opError('rust_store_locked', 'Another tenxbrain process or engine has this brain open, so the Rust engine opened nothing.',
         'Stop the other process that is using this brain, or disconnect the other engine, then try again.', { retryable: true, detail });
     case 'format_unknown':
     case 'store_corrupt':
     case 'store_io':
       return opError('rust_store_unreadable', `The Rust store could not complete ${ctx.member}: ${detail}`,
-        'Check the brain directory and the disk. For a newer format, upgrade gbrain; for damaged records, restore a backup.', { reason: code, detail });
+        'Check the brain directory and the disk. For a newer format, upgrade tenxbrain; for damaged records, restore a backup.', { reason: code, detail });
     case 'revision_conflict':
     case 'revision_required':
       return new PageRevisionConflictError(code === 'revision_required' ? undefined : (ctx.expectedRevision ?? null), ctx.currentRevision ?? null);

@@ -1,8 +1,8 @@
 /**
- * `gbrain engine status` — the engine-free detection primitive of the
+ * `tenxbrain engine status` — the engine-free detection primitive of the
  * db-availability loop. Spawned against the real cli.ts entrypoint (the
- * house pattern for CLI-surface tests) with GBRAIN_HOME pointed at a fresh
- * temp dir per test, so nothing touches the operator's real ~/.gbrain.
+ * house pattern for CLI-surface tests) with TENX_HOME pointed at a fresh
+ * temp dir per test, so nothing touches the operator's real ~/.tenxbrain.
  *
  * Pins:
  *   - unconfigured home → effective_engine null + no_url diagnosis + exit 1
@@ -22,10 +22,10 @@ import { join } from 'node:path';
 import { detectAddonTarget } from '../src/core/rust-engine/addon-target.ts';
 
 const ADDON_TARGET = detectAddonTarget();
-const BUILT_ADDON = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${ADDON_TARGET ?? 'unsupported'}.node`);
+const BUILT_ADDON = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${ADDON_TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = ADDON_TARGET !== null && existsSync(BUILT_ADDON);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT_ADDON} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT_ADDON} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
@@ -35,7 +35,7 @@ const REPO = join(import.meta.dir, '..');
 let home: string;
 
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-engine-status-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-status-'));
 });
 
 afterEach(() => {
@@ -54,12 +54,12 @@ function run(args: string[], envOverrides: Record<string, string> = {}, cwd: str
     encoding: 'utf8',
     env: {
       ...process.env,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       // Empty string = unset for every truthiness/length check in config.ts.
       DATABASE_URL: '',
-      GBRAIN_DATABASE_URL: '',
-      GBRAIN_BRAIN_ID: '',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', // no detached check-update child
+      TENX_DATABASE_URL: '',
+      TENX_BRAIN_ID: '',
+      TENX_SKIP_STARTUP_HOOKS: '1', // no detached check-update child
       ...envOverrides,
     },
     timeout: 60_000,
@@ -74,11 +74,11 @@ function parseReport(stdout: string): any {
 }
 
 function writeConfig(cfg: Record<string, unknown>): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(cfg));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 }
 
-describe('gbrain engine status', () => {
+describe('tenxbrain engine status', () => {
   test('unconfigured home: effective_engine null, no_url diagnosis, exit 1', () => {
     const { stdout, status } = run(['engine', 'status', '--json']);
     expect(status).toBe(1);
@@ -93,28 +93,28 @@ describe('gbrain engine status', () => {
   }, 60_000);
 
   test('pglite config: engine pglite, config-file-path source, lock not held, exit 0', () => {
-    writeConfig({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+    writeConfig({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
     const { stdout, status } = run(['engine', 'status', '--json']);
     expect(status).toBe(0);
     const report = parseReport(stdout);
     expect(report.effective_engine).toBe('pglite');
     expect(report.config_file_engine).toBe('pglite');
     expect(report.db_url_source).toBe('config-file-path');
-    expect(report.database_path).toBe(join(home, '.gbrain', 'brain.pglite'));
+    expect(report.database_path).toBe(join(home, '.tenxbrain', 'brain.pglite'));
     expect(report.pglite_lock.held).toBe(false);
     expect(report.config_diagnosis).toBeUndefined();
   }, 60_000);
 
   test('env URL override: postgres wins over the pglite config file, URL redacted', () => {
-    writeConfig({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+    writeConfig({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
     const { stdout, status } = run(['engine', 'status', '--json'], {
-      GBRAIN_DATABASE_URL: 'postgresql://u:p@localhost:59999/x',
+      TENX_DATABASE_URL: 'postgresql://u:p@localhost:59999/x',
     });
     expect(status).toBe(0);
     const report = parseReport(stdout);
     expect(report.effective_engine).toBe('postgres');
     expect(report.config_file_engine).toBe('pglite');
-    expect(report.db_url_source).toBe('env:GBRAIN_DATABASE_URL');
+    expect(report.db_url_source).toBe('env:TENX_DATABASE_URL');
     expect(report.database_url).toBe('postgresql://***@localhost:59999/x');
     // The password must never survive redaction, anywhere in the payload.
     expect(stdout).not.toContain(':p@');
@@ -122,7 +122,7 @@ describe('gbrain engine status', () => {
   }, 60_000);
 
   test('#427 shadow: cwd .env DATABASE_URL is excluded, env_shadowed diagnosis', () => {
-    const cwd = mkdtempSync(join(tmpdir(), 'gbrain-shadow-cwd-'));
+    const cwd = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-cwd-'));
     try {
       const url = 'postgresql://u:p@localhost:5/x';
       writeFileSync(join(cwd, '.env'), `DATABASE_URL=${url}\n`);
@@ -143,8 +143,8 @@ describe('gbrain engine status', () => {
 
   test('--probe against a closed port: classified conn_refused, exit 1, no raw password', () => {
     const { stdout, status } = run(['engine', 'status', '--json', '--probe'], {
-      GBRAIN_DATABASE_URL: 'postgresql://u:p@localhost:59987/x',
-      GBRAIN_NO_RETRY_CONNECT: '1',
+      TENX_DATABASE_URL: 'postgresql://u:p@localhost:59987/x',
+      TENX_NO_RETRY_CONNECT: '1',
     });
     expect(status).toBe(1);
     const report = parseReport(stdout);
@@ -177,21 +177,21 @@ describe('gbrain engine status', () => {
   }, 60_000);
 
   test('a rust brain reports the installed addon from disk; a pglite brain has no rust_addon block and no engines dir', () => {
-    writeConfig({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+    writeConfig({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
     expect(parseReport(run(['engine', 'status', '--json']).stdout).rust_addon).toBeUndefined();
     writeConfig({ engine: 'rust', database_path: join(home, 'brain.rust') });
-    const { stdout, status } = run(['engine', 'status', '--json'], { GBRAIN_RUST_ENGINE_ADDON: '' });
+    const { stdout, status } = run(['engine', 'status', '--json'], { TENX_RUST_ENGINE_ADDON: '' });
     expect(status).toBe(0);
     expect(parseReport(stdout).rust_addon).toMatchObject({
       target: ADDON_TARGET, override: false, installed: false, path: null, sha256: null, pinned_sha256: null,
     });
-    expect(existsSync(join(home, '.gbrain', 'engines'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'engines'))).toBe(false);
   }, 60_000);
 
   test('--probe on a rust brain whose addon is missing reports rust_engine_addon_missing, not an unclassified database error', () => {
     const store = join(home, 'brain.rust');
     writeConfig({ engine: 'rust', database_path: store });
-    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { GBRAIN_RUST_ENGINE_ADDON: join(home, 'missing.node') });
+    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { TENX_RUST_ENGINE_ADDON: join(home, 'missing.node') });
     expect(status).toBe(1);
     const report = parseReport(stdout);
     expect(report.effective_engine).toBe('rust');
@@ -200,14 +200,14 @@ describe('gbrain engine status', () => {
     expect(report.probe.refusal).toMatchObject({ code: 'rust_engine_addon_missing', reason: 'override_not_found' });
     expect(report.probe.diagnosis).toBeUndefined();
     expect(existsSync(store)).toBe(false);
-    expect(existsSync(join(home, '.gbrain', 'engines'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain', 'engines'))).toBe(false);
   }, 60_000);
 
   withAddon('--probe with the built addon and a MISSING rust store: data_dir_missing, store NOT created, exit 1', () => {
     // Opening a Rust store creates it, like PGLite: the read-only probe must report the missing path, not make it.
     const missing = join(home, 'no-such-dir', 'brain.rust');
     writeConfig({ engine: 'rust', database_path: missing });
-    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { GBRAIN_RUST_ENGINE_ADDON: BUILT_ADDON });
+    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { TENX_RUST_ENGINE_ADDON: BUILT_ADDON });
     expect(status).toBe(1);
     const report = parseReport(stdout);
     expect(report.effective_engine).toBe('rust');
@@ -219,7 +219,7 @@ describe('gbrain engine status', () => {
     const dir = join(home, 'empty-store');
     mkdirSync(dir);
     writeConfig({ engine: 'rust', database_path: dir });
-    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { GBRAIN_RUST_ENGINE_ADDON: BUILT_ADDON });
+    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { TENX_RUST_ENGINE_ADDON: BUILT_ADDON });
     expect(status).toBe(1);
     expect(parseReport(stdout).probe).toEqual({ ok: false, note: 'data_dir_missing' });
     expect(existsSync(join(dir, 'records.redb'))).toBe(false);
@@ -232,7 +232,7 @@ describe('gbrain engine status', () => {
     mkdirSync(dir);
     writeFileSync(join(dir, 'records.redb'), '');
     writeConfig({ engine: 'rust', database_path: dir });
-    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { GBRAIN_RUST_ENGINE_ADDON: BUILT_ADDON });
+    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { TENX_RUST_ENGINE_ADDON: BUILT_ADDON });
     expect(status).toBe(1);
     expect(parseReport(stdout).probe).toEqual({ ok: false, note: 'store_incomplete' });
     expect(statSync(join(dir, 'records.redb')).size).toBe(0);
@@ -244,12 +244,12 @@ describe('gbrain engine status', () => {
     // would make a new brain. The probe reports it and leaves the record file byte for byte, with no FORMAT made.
     const store = join(home, 'brain.rust');
     writeConfig({ engine: 'rust', database_path: store });
-    const init = run(['stats', '--json'], { GBRAIN_RUST_ENGINE_ADDON: BUILT_ADDON });
+    const init = run(['stats', '--json'], { TENX_RUST_ENGINE_ADDON: BUILT_ADDON });
     expect(init.status).toBe(0);
     rmSync(join(store, 'FORMAT'));
     const before = readFileSync(join(store, 'records.redb'));
     expect(before.length).toBeGreaterThan(0);
-    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { GBRAIN_RUST_ENGINE_ADDON: BUILT_ADDON });
+    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { TENX_RUST_ENGINE_ADDON: BUILT_ADDON });
     expect(status).toBe(1);
     expect(parseReport(stdout).probe).toEqual({ ok: false, note: 'store_incomplete' });
     expect(readFileSync(join(store, 'records.redb')).equals(before)).toBe(true);
@@ -260,10 +260,10 @@ describe('gbrain engine status', () => {
     const store = join(home, 'brain.rust');
     writeConfig({ engine: 'rust', database_path: store });
     // A first probe-free command opens and creates the store; the probe then reads it.
-    const init = run(['stats', '--json'], { GBRAIN_RUST_ENGINE_ADDON: BUILT_ADDON });
+    const init = run(['stats', '--json'], { TENX_RUST_ENGINE_ADDON: BUILT_ADDON });
     expect(init.status).toBe(0);
     expect(existsSync(store)).toBe(true);
-    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { GBRAIN_RUST_ENGINE_ADDON: BUILT_ADDON });
+    const { stdout, status } = run(['engine', 'status', '--json', '--probe'], { TENX_RUST_ENGINE_ADDON: BUILT_ADDON });
     const report = parseReport(stdout);
     expect(report.probe.ok).toBe(true);
     expect(report.probe.refusal).toBeUndefined();

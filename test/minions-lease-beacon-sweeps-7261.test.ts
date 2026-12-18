@@ -1,5 +1,5 @@
 /**
- * #7261: the drain-lease holder record (queue gbrain-drain-lease, written by a sync that holds the source's drain
+ * #7261: the drain-lease holder record (queue tenxbrain-drain-lease, written by a sync that holds the source's drain
  * lease) is an active row no worker claims, with attempts_started 0. The stall, timeout and wall-clock sweeps
  * matched it once its sync ran past two lock durations (or once its holder died), counted an attempt it never
  * started, and broke chk_attempts_order. The exception rolled back the whole sweep, so every other stalled job

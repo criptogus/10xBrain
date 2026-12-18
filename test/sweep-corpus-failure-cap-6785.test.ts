@@ -9,11 +9,11 @@
  *
  * Protects: the sweep and the compact harvest run the facts-absorb
  * owner-readiness preflight (#5362) before any model call and name
- * `gbrain sources writer status <id>`; a window that keeps failing after its
+ * `tenxbrain sources writer status <id>`; a window that keeps failing after its
  * model call is retried on the next sweep, then after 10, 20 and 40 minutes,
  * then stopped at 5 attempts, whatever the error label and however the file
  * grows; one extraction-config change re-arms it once; the operator retry
- * (`gbrain sweep --retry-failed --apply`, named as doctor's paid fix)
+ * (`tenxbrain sweep --retry-failed --apply`, named as doctor's paid fix)
  * extracts it and its facts land; the HTTP drain logs skip reasons and
  * thrown errors instead of discarding them. Stopped files never starve a
  * healthy one; a thrown window counts against the sweep total; a paid
@@ -78,7 +78,7 @@ describe('#6785: a claimed, not activated worktree is held before any model call
 
   /** A source whose checkout holds one entity page the extracted fact is fenced onto. */
   async function addCheckout(sourceId: string): Promise<string> {
-    const root = join(tmp(`gbrain-6785-${sourceId}-`), 'brain');
+    const root = join(tmp(`tenxbrain-6785-${sourceId}-`), 'brain');
     mkdirSync(join(root, 'people'), { recursive: true });
     writeFileSync(join(root, 'people/alice-example.md'), '---\ntitle: Alice Example\ntype: person\n---\nAlice Example.\n');
     if (sourceId === 'default') await engine.executeRaw(`UPDATE sources SET local_path = $1 WHERE id = 'default'`, [root]);
@@ -89,7 +89,7 @@ describe('#6785: a claimed, not activated worktree is held before any model call
 
   /** A fresh corpus dir holding one session file stamped for `sourceId`. */
   async function sessionFile(sourceId: string, session: string): Promise<string> {
-    const dir = tmp('gbrain-6785-corpus-');
+    const dir = tmp('tenxbrain-6785-corpus-');
     await engine.setConfig('dream.synthesize.session_corpus_dir', dir);
     const file = join(ensureCorpusSpoolDir(dir), sessionCorpusFileName(session, sourceId));
     writeFileSync(file, turnsText(2));
@@ -110,7 +110,7 @@ describe('#6785: a claimed, not activated worktree is held before any model call
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    home = tmp('gbrain-6785-home-');
+    home = tmp('tenxbrain-6785-home-');
     await engine.setConfig('sync.write_through', 'true');
     defaultRoot = await addCheckout('default');
     // Claimed and never activated, before any test runs.
@@ -125,7 +125,7 @@ describe('#6785: a claimed, not activated worktree is held before any model call
     await engine.disconnect();
   });
 
-  const sweep = (sourceId: string): Promise<SweepReport> => withEnv({ GBRAIN_HOME: home }, () =>
+  const sweep = (sourceId: string): Promise<SweepReport> => withEnv({ TENX_HOME: home }, () =>
     runMaintenanceSweep(engine, { sourceId, capabilities: KEYED, budgetMs: 120_000, log: (m) => logs.push(m) }));
 
   test('the claim lands mid-call: that one call is lost, and every later sweep holds the file without paying', async () => {
@@ -148,12 +148,12 @@ describe('#6785: a claimed, not activated worktree is held before any model call
     }
     expect(existsSync(file + CORPUS_INGESTED_SUFFIX)).toBe(false);
     expect(logs.join('\n')).toContain('(writer_coordinator_required)');
-    expect(logs.join('\n')).toContain('gbrain sources writer status default');
+    expect(logs.join('\n')).toContain('tenxbrain sources writer status default');
   });
 
   test('the compact harvest holds a segment of a claimed source without paying', async () => {
-    const dir = tmp('gbrain-6785-harvest-');
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    const dir = tmp('tenxbrain-6785-harvest-');
+    await withEnv({ TENX_HOME: home }, async () => {
       const w = writeSegment(dir, 'sess-claimed', turnsText(2, 10));
       appendSegmentLedger(dir, 'sess-claimed', w.hash);
       const name = segmentFileName('sess-claimed', w.hash);
@@ -172,7 +172,7 @@ describe('#6785: a claimed, not activated worktree is held before any model call
     const lines: string[] = [];
     const drain = armCorpusDrain(engine, { sourceId: 'claimed-example', env: {}, setIntervalFn: () => 0, clearIntervalFn: () => {}, log: (m: string) => lines.push(m) } as never)!;
     const before = chatCalls;
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await drain.tick();
       await drain.tick();
     });
@@ -180,13 +180,13 @@ describe('#6785: a claimed, not activated worktree is held before any model call
     expect(chatCalls).toBe(before);
     const text = lines.join('\n');
     expect(text).toContain('writer_coordinator_required');
-    expect(text).toContain('gbrain sources writer status claimed-example');
-    expect(lines.filter((l) => l.includes('gbrain sources writer status claimed-example')).length).toBe(1);
+    expect(text).toContain('tenxbrain sources writer status claimed-example');
+    expect(lines.filter((l) => l.includes('tenxbrain sources writer status claimed-example')).length).toBe(1);
 
     const failing: string[] = [];
     const broken = armCorpusDrain(engine, { env: {}, setIntervalFn: () => 0, clearIntervalFn: () => {},
       sweep: async () => { throw new Error('drain fixture failure'); }, log: (m: string) => failing.push(m) } as never)!;
-    await withEnv({ GBRAIN_HOME: home }, () => broken.tick());
+    await withEnv({ TENX_HOME: home }, () => broken.tick());
     broken.cancel();
     expect(failing.join('\n')).toContain('drain fixture failure');
   });
@@ -204,11 +204,11 @@ describe('#6785: a window that keeps failing after its model call is capped', ()
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
-    home = tmp('gbrain-6785-cap-home-');
+    home = tmp('tenxbrain-6785-cap-home-');
   }, 120_000);
 
   beforeEach(async () => {
-    dir = tmp('gbrain-6785-cap-');
+    dir = tmp('tenxbrain-6785-cap-');
     await engine.setConfig('dream.synthesize.session_corpus_dir', dir);
     failing = true;
     __setChatTransportForTests(async (): Promise<ChatResult> => {
@@ -229,7 +229,7 @@ describe('#6785: a window that keeps failing after its model call is capped', ()
 
   const at = async (nowMs: number, extra: { batchLimit?: number; env?: Record<string, string> } = {}): Promise<{ paid: boolean; calls: number; report: SweepReport }> => {
     const before = chatCalls;
-    const report = await withEnv({ GBRAIN_HOME: home, ...extra.env }, () =>
+    const report = await withEnv({ TENX_HOME: home, ...extra.env }, () =>
       runMaintenanceSweep(engine, { sourceId: 'default', capabilities: KEYED, budgetMs: 120_000, now: () => nowMs, log: (m) => logs.push(m),
         ...(extra.batchLimit ? { batchLimit: extra.batchLimit } : {}) }));
     return { paid: chatCalls > before, calls: chatCalls - before, report };
@@ -271,7 +271,7 @@ describe('#6785: a window that keeps failing after its model call is capped', ()
       expect(skipped(r.report, 'corpus_window_dead_lettered')).toBe(1);
     }
     expect(existsSync(file + CORPUS_INGESTED_SUFFIX)).toBe(false);
-    expect(logs.join('\n')).toContain('gbrain sweep --retry-failed');
+    expect(logs.join('\n')).toContain('tenxbrain sweep --retry-failed');
     const record = JSON.parse(readFileSync(file + '.failures.json', 'utf8'));
     expect(record.count).toBe(5);
     expect(record.last_code).toBe('provider_error');
@@ -302,11 +302,11 @@ describe('#6785: a window that keeps failing after its model call is capped', ()
     const file = join(dir, 'failing-session.txt');
     await capped(file, Date.UTC(2026, 9, 15, 12));
     const { buildMemoryWritebackCheck } = await import('../src/commands/doctor/checks/memory-writeback.ts');
-    const check = await withEnv({ GBRAIN_HOME: home }, () => buildMemoryWritebackCheck(engine));
+    const check = await withEnv({ TENX_HOME: home }, () => buildMemoryWritebackCheck(engine));
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain sweep --retry-failed --apply');
+    expect(check.message).toContain('tenxbrain sweep --retry-failed --apply');
     const fix = (check as { fix?: { argv: string[]; consent: string[] } }).fix;
-    expect(fix?.argv).toEqual(['gbrain', 'sweep', '--retry-failed', '--apply']);
+    expect(fix?.argv).toEqual(['tenxbrain', 'sweep', '--retry-failed', '--apply']);
     expect(fix?.consent).toEqual(['paid']);
 
     const { runSweep } = await import('../src/commands/sweep.ts');
@@ -368,13 +368,13 @@ describe('#6785: a window that keeps failing after its model call is capped', ()
     expect(existsSync(join(dir, 'a-stopped-1.txt') + CORPUS_INGESTED_SUFFIX)).toBe(false);
   });
 
-  test('a thrown window counts against the sweep total: GBRAIN_CORPUS_WINDOWS_PER_SWEEP=1 pays once', async () => {
+  test('a thrown window counts against the sweep total: TENX_CORPUS_WINDOWS_PER_SWEEP=1 pays once', async () => {
     for (const n of ['fail-1.txt', 'fail-2.txt']) writeFileSync(join(dir, n), turnsText(2));
     const spool = ensureCorpusSpoolDir(dir);
     await engine.setConfig('memory.auto_writeback', 'salient');
     try {
       for (const h of ['c', 'd']) writeFileSync(join(spool, wbFileName(`sess-${h}`, h.repeat(24), 'default')), '[user]\nWB I keep a written log of every decision I make.\n');
-      const r = await at(Date.UTC(2026, 9, 15, 12), { env: { GBRAIN_CORPUS_WINDOWS_PER_SWEEP: '1' } });
+      const r = await at(Date.UTC(2026, 9, 15, 12), { env: { TENX_CORPUS_WINDOWS_PER_SWEEP: '1' } });
       expect(r.calls).toBe(1);
       expect(skipped(r.report, 'corpus_window_cap')).toBeGreaterThan(0);
     } finally {
@@ -419,7 +419,7 @@ describe('#6785: a window that keeps failing after its model call is capped', ()
     await engine.setConfig('memory.auto_writeback', 'salient');
     const before = chatCalls;
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         for (let i = 0; i < 3; i++) {
           expect(scheduleCheckpointHarvest({ engine, sourceId: 'default', sessionId: 'sess-wb-stopped', corpusDir: spool, file: name, lane: 'writeback', capabilities: KEYED }).status).toBe('scheduled');
           await __drainCheckpointHarvestForTests();
@@ -444,14 +444,14 @@ describe('#6785: a window that keeps failing after its model call is capped', ()
     const drain = () => armCorpusDrain(engine, { env: {}, setIntervalFn: () => 0, clearIntervalFn: () => {},
       sweep: async () => { drained++; return { skipped: [] }; }, log: () => {} } as never)!;
     const d1 = drain();
-    await withEnv({ GBRAIN_HOME: home }, () => d1.tick());
+    await withEnv({ TENX_HOME: home }, () => d1.tick());
     d1.cancel();
     expect(drained).toBe(0);
 
     writeFileSync(file, turnsText(3));
     expect(corpusBacklog(dir, 30 * 1440 * MIN).pending).toBe(1);
     const d2 = drain();
-    await withEnv({ GBRAIN_HOME: home }, () => d2.tick());
+    await withEnv({ TENX_HOME: home }, () => d2.tick());
     d2.cancel();
     expect(drained).toBe(1);
 
@@ -459,14 +459,14 @@ describe('#6785: a window that keeps failing after its model call is capped', ()
     const { corpusFrontierKey } = await import('../src/core/context/corpus-windows.ts');
     stopped(file, (await corpusFrontierKey(file, 'rewritten.txt'))!);
     const d3 = drain();
-    await withEnv({ GBRAIN_HOME: home }, () => d3.tick());
+    await withEnv({ TENX_HOME: home }, () => d3.tick());
     d3.cancel();
     expect(drained).toBe(1);
 
     // The session is rewritten past the stopped window: that record no longer applies.
     writeFileSync(file, turnsText(2, 10));
     const d4 = drain();
-    await withEnv({ GBRAIN_HOME: home }, () => d4.tick());
+    await withEnv({ TENX_HOME: home }, () => d4.tick());
     d4.cancel();
     expect(drained).toBe(2);
   });

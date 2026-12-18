@@ -34,9 +34,9 @@ function inventory(root: string): Record<string, string> {
 }
 
 test('a real approved company source remains byte-identical across shared-skill migration and setup', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-shared-company-')), root = join(home, 'company');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-company-')), root = join(home, 'company');
   const databaseUrl = process.env.SHARED_SKILLS_EXPORT_DATABASE_URL;
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
     const git = (...args: string[]) => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', '-C', root, ...args], { encoding: 'utf8' }).trim();
     try {
@@ -89,8 +89,8 @@ test('a real approved company source remains byte-identical across shared-skill 
 }, 180_000);
 
 test('a source with config.shared_skills=false opts out of adoption without touching its files', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-shared-optout-'));
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-optout-'));
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine();
     try {
       const ctx: OperationContext = { engine, config: { engine: 'pglite' }, sourceId: 'default', remote: false, dryRun: false, logger: { info() {}, warn() {}, error() {} } };
@@ -113,8 +113,8 @@ test('a source with config.shared_skills=false opts out of adoption without touc
 }, 60_000);
 
 test('connector and unapproved external sources cannot receive packaged content or DB-export scaffolding', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-shared-connectors-'));
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-connectors-'));
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine();
     try {
       const ctx: OperationContext = { engine, config: { engine: 'pglite' }, sourceId: 'default', remote: false, dryRun: false, logger: { info() {}, warn() {}, error() {} } };

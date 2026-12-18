@@ -15,7 +15,7 @@ import type { MinionJobContext } from '../src/core/minions/types.ts';
 import { makeGitFixture } from './helpers/git-fixture.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 
-const workdir = mkdtempSync(join(tmpdir(), 'gbrain-sync-enabled-'));
+const workdir = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-enabled-'));
 const brain = join(workdir, 'brain');
 let engine: PGLiteEngine;
 

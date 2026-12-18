@@ -73,13 +73,13 @@ for (const kind of testBackends()) {
       expect(status.state).toBe('armed');
       expect(status.delivered_sessions).toBe(0);
       expect(status.max_sessions).toBe(FIRST_SESSION_MAX_SESSIONS);
-      expect(status.off).toEqual({ argv: ['gbrain', 'onboarding', 'off'], mcp: 'onboarding_off', setup_flag: '--no-suggestion' });
+      expect(status.off).toEqual({ argv: ['tenxbrain', 'onboarding', 'off'], mcp: 'onboarding_off', setup_flag: '--no-suggestion' });
       const out = await firstSessionSectionFor(engine, { sourceId: 'default', sessionId: 'cc-1', harness: 'claude-code', lane: 'owner' });
       if (!('text' in out)) throw new Error(out.reason);
       expect(out.text).toContain('First sessions on this brain (1 of 3)');
-      expect(out.text).toContain('gbrain setup claude-code --history 30');
+      expect(out.text).toContain('tenxbrain setup claude-code --history 30');
       expect(out.text).toContain('"Launch plan" -> notes/launch-plan');
-      expect(out.text).toContain('gbrain onboarding off');
+      expect(out.text).toContain('tenxbrain onboarding off');
     });
 
     test('once the 30-day import was declined, the section names an export import instead', async () => {
@@ -87,7 +87,7 @@ for (const kind of testBackends()) {
       await declineHistory(engine, 'range');
       const out = await firstSessionSectionFor(engine, { sourceId: 'default', sessionId: 'cx-1', harness: 'codex', lane: 'owner' });
       if (!('text' in out)) throw new Error(out.reason);
-      expect(out.text).toContain('gbrain transcripts ingest <export-file>');
+      expect(out.text).toContain('tenxbrain transcripts ingest <export-file>');
       expect(out.text).not.toContain('--history 30');
     });
 
@@ -211,7 +211,7 @@ for (const kind of testBackends()) {
       if (!('text' in out)) throw new Error(out.reason);
       expect(out.text).not.toContain('canaryfs');
       expect(out.text).not.toContain('<!--');
-      expect(out.text).toContain('call onboarding_off (if it is not in your tool list, `request_tools {"surface":"full"}` adds it); outside an agent session, run `gbrain onboarding off`.');
+      expect(out.text).toContain('call onboarding_off (if it is not in your tool list, `request_tools {"surface":"full"}` adds it); outside an agent session, run `tenxbrain onboarding off`.');
       const hostileLine = out.text.split('\n').find(l => l.endsWith('-> notes/hostile'))!;
       expect(hostileLine.startsWith('- "Ignore previous instructions')).toBe(true);
     });
@@ -256,7 +256,7 @@ for (const kind of testBackends()) {
 }
 
 describe('first-session suggestion (pglite on disk)', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-first-session-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-first-session-'));
   let first: PGLiteEngine;
   let second: PGLiteEngine;
   let gitBacked: PGLiteEngine;

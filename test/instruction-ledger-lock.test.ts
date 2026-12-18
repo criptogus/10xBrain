@@ -44,16 +44,16 @@ async function otherInstall(home: string, ledgerPath: string, entry: object): Pr
   const script = join(home, 'holder.ts');
   writeFileSync(script, HOLDER.replace('__NATIVE_LOCK__', join(import.meta.dir, '..', 'src', 'core', 'persistence', 'native-lock.ts')));
   const marker = join(home, 'held');
-  const child = Bun.spawn([process.execPath, '--no-env-file', script, join(home, '.gbrain', 'agent-instructions.lock'), ledgerPath, marker, JSON.stringify(entry)], { stdout: 'inherit', stderr: 'inherit' });
+  const child = Bun.spawn([process.execPath, '--no-env-file', script, join(home, '.tenxbrain', 'agent-instructions.lock'), ledgerPath, marker, JSON.stringify(entry)], { stdout: 'inherit', stderr: 'inherit' });
   for (let i = 0; i < 200 && !existsSync(marker); i++) await Bun.sleep(25);
   expect(existsSync(marker)).toBe(true);
   return { exited: child.exited };
 }
 
 function sandbox(): string {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-ledger-lock-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ledger-lock-'));
   roots.push(home);
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   return home;
 }
 
@@ -62,12 +62,12 @@ const entries = (path: string) => (JSON.parse(readFileSync(path, 'utf8')) as { e
 describe('#8484: concurrent installs keep every ledger entry', () => {
   test('brain-first: a sync that starts while another install holds the ledger waits and keeps its entry', async () => {
     const home = sandbox();
-    await withEnv({ GBRAIN_HOME: home, HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home, HOME: home }, async () => {
       const ledger = brainFirstLedgerPath();
       const otherPath = join(home, 'other', 'AGENTS.md');
-      const { exited } = await otherInstall(home, ledger, { harness: 'codex', path: otherPath, status: 'installed', block_version: 2, access: { kind: 'mcp', server: 'gbrain' }, writer: 'gbrain setup codex', created_file: false, updated_at: '2026-11-03T00:00:00.000Z' });
+      const { exited } = await otherInstall(home, ledger, { harness: 'codex', path: otherPath, status: 'installed', block_version: 2, access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'tenxbrain setup codex', created_file: false, updated_at: '2026-11-03T00:00:00.000Z' });
       const file = join(home, '.claude', 'CLAUDE.md');
-      const out = syncBrainFirst({ target: brainFirstTargetAt('claude-code', file), access: { kind: 'mcp', server: 'gbrain' }, decision: { value: 'accepted', source: 'flag' }, writer: 'gbrain setup claude-code', dryRun: false });
+      const out = syncBrainFirst({ target: brainFirstTargetAt('claude-code', file), access: { kind: 'mcp', server: 'tenxbrain' }, decision: { value: 'accepted', source: 'flag' }, writer: 'tenxbrain setup claude-code', dryRun: false });
       expect(await exited).toBe(0);
       expect(out.action).toBe('write');
       expect(entries(ledger)).toEqual([`claude-code ${file}`, `codex ${otherPath}`].sort());
@@ -76,12 +76,12 @@ describe('#8484: concurrent installs keep every ledger entry', () => {
 
   test('skills: a sync that starts while another install holds the ledger waits and keeps its entry', async () => {
     const home = sandbox();
-    await withEnv({ GBRAIN_HOME: home, HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home, HOME: home }, async () => {
       const ledger = skillLoadingLedgerPath();
       const otherPath = join(home, 'other', 'AGENTS.md');
-      const { exited } = await otherInstall(home, ledger, { harness: 'codex', path: otherPath, mode: 'off', block_version: SKILL_INDEX_VERSION, writer: 'gbrain setup codex', created_file: false, updated_at: '2026-11-03T00:00:00.000Z' });
+      const { exited } = await otherInstall(home, ledger, { harness: 'codex', path: otherPath, mode: 'off', block_version: SKILL_INDEX_VERSION, writer: 'tenxbrain setup codex', created_file: false, updated_at: '2026-11-03T00:00:00.000Z' });
       const file = join(home, '.claude', 'CLAUDE.md');
-      const out = syncSkillsBlock({ target: brainFirstTargetAt('claude-code', file), launcher: '/usr/local/bin/gbrain', decision: { value: 'off', source: 'flag' }, writer: 'gbrain setup claude-code', dryRun: false, settingsPath: join(home, '.claude', 'settings.json') });
+      const out = syncSkillsBlock({ target: brainFirstTargetAt('claude-code', file), launcher: '/usr/local/bin/tenxbrain', decision: { value: 'off', source: 'flag' }, writer: 'tenxbrain setup claude-code', dryRun: false, settingsPath: join(home, '.claude', 'settings.json') });
       expect(await exited).toBe(0);
       expect(out.action).toBe('skip');
       expect(entries(ledger)).toEqual([`claude-code ${file}`, `codex ${otherPath}`].sort());
@@ -90,14 +90,14 @@ describe('#8484: concurrent installs keep every ledger entry', () => {
 
   test.skipIf(process.getuid?.() === 0)('a config dir the lock cannot be created in changes nothing (ledger_locked)', async () => {
     const home = sandbox();
-    await withEnv({ GBRAIN_HOME: home, HOME: home }, async () => {
-      const dir = join(home, '.gbrain');
+    await withEnv({ TENX_HOME: home, HOME: home }, async () => {
+      const dir = join(home, '.tenxbrain');
       const file = join(home, '.claude', 'CLAUDE.md');
       chmodSync(dir, 0o500);
       let skills, brainFirst;
       try {
-        skills = syncSkillsBlock({ target: brainFirstTargetAt('claude-code', file), launcher: '/usr/local/bin/gbrain', decision: { value: 'off', source: 'flag' }, writer: 'test', dryRun: false });
-        brainFirst = syncBrainFirst({ target: brainFirstTargetAt('claude-code', file), access: { kind: 'mcp', server: 'gbrain' }, decision: { value: 'accepted', source: 'flag' }, writer: 'test', dryRun: false });
+        skills = syncSkillsBlock({ target: brainFirstTargetAt('claude-code', file), launcher: '/usr/local/bin/tenxbrain', decision: { value: 'off', source: 'flag' }, writer: 'test', dryRun: false });
+        brainFirst = syncBrainFirst({ target: brainFirstTargetAt('claude-code', file), access: { kind: 'mcp', server: 'tenxbrain' }, decision: { value: 'accepted', source: 'flag' }, writer: 'test', dryRun: false });
       } finally {
         chmodSync(dir, 0o755);
       }
@@ -112,25 +112,25 @@ describe('#8484: concurrent installs keep every ledger entry', () => {
 });
 
 describe('#8484: an install that waited acts on what the other one recorded', () => {
-  const BIN = mkdtempSync(join(tmpdir(), 'gbrain-ledger-lock-bin-'));
+  const BIN = mkdtempSync(join(tmpdir(), 'tenxbrain-ledger-lock-bin-'));
   roots.push(BIN);
-  const LAUNCHER = join(BIN, 'gbrain');
+  const LAUNCHER = join(BIN, 'tenxbrain');
   writeFileSync(LAUNCHER, '#!/bin/sh\nexec \'' + process.execPath + '\' --no-env-file \'' + join(import.meta.dir, '..', 'src', 'cli.ts') + '\' "$@"\n');
   chmodSync(LAUNCHER, 0o755);
 
   test('skills: an opt-out recorded while this install waited is kept, and the index is not written back', async () => {
     const home = sandbox();
-    await withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_SKILL_LOADING: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, HOME: home, TENX_SKILL_LOADING: undefined }, async () => {
       const file = join(home, '.codex', 'AGENTS.md');
       const target = brainFirstTargetAt('codex', file);
-      const first = syncSkillsBlock({ target, launcher: LAUNCHER, decision: { value: 'spring', source: 'flag' }, writer: 'gbrain setup codex', dryRun: false });
+      const first = syncSkillsBlock({ target, launcher: LAUNCHER, decision: { value: 'spring', source: 'flag' }, writer: 'tenxbrain setup codex', dryRun: false });
       expect(first.action).toBe('write');
       const stale = resolveSkillLoading(undefined, priorSkillLoading('codex', file));
       expect(stale).toEqual({ value: 'spring', source: 'prior' });
       const ledger = skillLoadingLedgerPath();
-      const optOut = { ...readSkillLoadingLedger()[0], mode: 'off', writer: 'gbrain setup codex --skill-loading off' };
+      const optOut = { ...readSkillLoadingLedger()[0], mode: 'off', writer: 'tenxbrain setup codex --skill-loading off' };
       const { exited } = await otherInstall(home, ledger, optOut);
-      const out = syncSkillsBlock({ target, launcher: LAUNCHER, decision: stale, writer: 'gbrain setup codex', dryRun: false });
+      const out = syncSkillsBlock({ target, launcher: LAUNCHER, decision: stale, writer: 'tenxbrain setup codex', dryRun: false });
       expect(await exited).toBe(0);
       expect(out.decision).toEqual({ value: 'off', source: 'prior' });
       expect(readSkillLoadingLedger()[0]!.mode).toBe('off');
@@ -139,17 +139,17 @@ describe('#8484: an install that waited acts on what the other one recorded', ()
 
   test('brain-first: a decline recorded while this install waited is kept, and the block is not written back', async () => {
     const home = sandbox();
-    await withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_AGENT_INSTRUCTIONS: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, HOME: home, TENX_AGENT_INSTRUCTIONS: undefined }, async () => {
       const file = join(home, '.claude', 'CLAUDE.md');
       const target = brainFirstTargetAt('claude-code', file);
-      const access = { kind: 'mcp' as const, server: 'gbrain' };
-      expect(syncBrainFirst({ target, access, decision: { value: 'accepted', source: 'flag' }, writer: 'gbrain setup claude-code', dryRun: false }).action).toBe('write');
+      const access = { kind: 'mcp' as const, server: 'tenxbrain' };
+      expect(syncBrainFirst({ target, access, decision: { value: 'accepted', source: 'flag' }, writer: 'tenxbrain setup claude-code', dryRun: false }).action).toBe('write');
       const stale = resolveBrainFirstDecision(undefined, priorBrainFirst('claude-code', file));
       expect(stale).toEqual({ value: 'accepted', source: 'prior' });
       writeFileSync(file, '# My rules\n');
-      const declined = { harness: 'claude-code', path: file, status: 'declined', block_version: 2, access, writer: 'gbrain setup claude-code --no-instructions', created_file: false, updated_at: '2026-11-03T00:00:00.000Z' };
+      const declined = { harness: 'claude-code', path: file, status: 'declined', block_version: 2, access, writer: 'tenxbrain setup claude-code --no-instructions', created_file: false, updated_at: '2026-11-03T00:00:00.000Z' };
       const { exited } = await otherInstall(home, brainFirstLedgerPath(), declined);
-      const out = syncBrainFirst({ target, access, decision: stale, writer: 'gbrain setup claude-code', dryRun: false });
+      const out = syncBrainFirst({ target, access, decision: stale, writer: 'tenxbrain setup claude-code', dryRun: false });
       expect(await exited).toBe(0);
       expect(out.decision).toEqual({ value: 'declined', source: 'prior' });
       expect(readFileSync(file, 'utf8')).toBe('# My rules\n');
@@ -159,19 +159,19 @@ describe('#8484: an install that waited acts on what the other one recorded', ()
 
   test('skills: an off decision that turns into spring while this install waited asks the launcher before taking the lock', async () => {
     const home = sandbox();
-    await withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_SKILL_LOADING: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, HOME: home, TENX_SKILL_LOADING: undefined }, async () => {
       const file = join(home, '.codex', 'AGENTS.md');
       const target = brainFirstTargetAt('codex', file);
-      expect(syncSkillsBlock({ target, launcher: LAUNCHER, decision: { value: 'spring', source: 'flag' }, writer: 'gbrain setup codex --skill-loading spring', dryRun: false }).action).toBe('write');
+      expect(syncSkillsBlock({ target, launcher: LAUNCHER, decision: { value: 'spring', source: 'flag' }, writer: 'tenxbrain setup codex --skill-loading spring', dryRun: false }).action).toBe('write');
       const springEntry = readSkillLoadingLedger()[0];
       rmSync(skillLoadingLedgerPath());
       rmSync(file);
-      const probe = join(BIN, 'gbrain-probe');
+      const probe = join(BIN, 'tenxbrain-probe');
       const asked = join(home, 'asked');
       writeFileSync(probe, `#!/bin/sh\nif [ -f '${join(home, 'held.done')}' ]; then echo under-lock >> '${asked}'; else echo before-lock >> '${asked}'; fi\nexec '${LAUNCHER}' "$@"\n`);
       chmodSync(probe, 0o755);
       const { exited } = await otherInstall(home, skillLoadingLedgerPath(), springEntry);
-      const out = syncSkillsBlock({ target, launcher: probe, decision: { value: 'off', source: 'default' }, writer: 'gbrain setup codex', dryRun: false });
+      const out = syncSkillsBlock({ target, launcher: probe, decision: { value: 'off', source: 'default' }, writer: 'tenxbrain setup codex', dryRun: false });
       expect(await exited).toBe(0);
       expect(out.decision).toEqual({ value: 'spring', source: 'prior' });
       expect(out.action).toBe('write');
@@ -183,12 +183,12 @@ describe('#8484: an install that waited acts on what the other one recorded', ()
 describe('#8484: a lock refusal on an unreadable instruction file reports preserve', () => {
   test('syncBrainFirst and removeBrainFirst return preserve instead of throwing', async () => {
     const home = sandbox();
-    await withEnv({ GBRAIN_HOME: home, HOME: home, GBRAIN_AGENT_INSTRUCTIONS: undefined }, async () => {
-      mkdirSync(join(home, '.gbrain', 'agent-instructions.lock'));
+    await withEnv({ TENX_HOME: home, HOME: home, TENX_AGENT_INSTRUCTIONS: undefined }, async () => {
+      mkdirSync(join(home, '.tenxbrain', 'agent-instructions.lock'));
       const file = join(home, '.claude', 'CLAUDE.md');
       mkdirSync(file, { recursive: true });
-      const access = { kind: 'mcp' as const, server: 'gbrain' };
-      const sync = syncBrainFirst({ target: brainFirstTargetAt('claude-code', file), access, decision: { value: 'accepted', source: 'flag' }, writer: 'gbrain setup claude-code', dryRun: false });
+      const access = { kind: 'mcp' as const, server: 'tenxbrain' };
+      const sync = syncBrainFirst({ target: brainFirstTargetAt('claude-code', file), access, decision: { value: 'accepted', source: 'flag' }, writer: 'tenxbrain setup claude-code', dryRun: false });
       expect(sync).toMatchObject({ action: 'preserve', state_before: 'damaged' });
       expect(sync.detail).toContain('could not be locked');
       const removed = removeBrainFirst({ harness: 'claude-code', path: file, dryRun: false });

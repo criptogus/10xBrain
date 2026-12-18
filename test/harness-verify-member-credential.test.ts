@@ -1,5 +1,5 @@
 /**
- * GST-2543: gbrain mcp verify's write check passes for a credential bound to a member, writes its fixture the way that
+ * GST-2543: tenxbrain mcp verify's write check passes for a credential bound to a member, writes its fixture the way that
  * credential may (a member's fact stays private on its own member page, never shared), reads it back and withdraws it.
  * 1. Protects: fact mode and page mode for a non-owner member, the owner and an unbound credential, on a repo-less brain.
  * 2. Fails when: the verifier's remember sends visibility "world", which a member credential is refused
@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { readsUnscopedOnPurpose } from './helpers/reads-unscoped.ts';
@@ -32,7 +32,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(who: string, op: string, params: Record<string, unknown>) {
       const auth = await provider().verifyAccessToken(tokens[who]) as unknown as AuthInfo;
@@ -42,7 +42,7 @@ for (const kind of testBackends()) {
     function peerFor(who: Who, errors: string[]): VerificationPeer {
       return {
         connect: async () => {}, close: async () => {},
-        readCapabilities: async () => ({ transport: 'oauth', client_id: 'gbrain_cl_verify_' + who, scopes: ['read', 'write'], source_id: 'default' }),
+        readCapabilities: async () => ({ transport: 'oauth', client_id: 'tenxbrain_cl_verify_' + who, scopes: ['read', 'write'], source_id: 'default' }),
         call: async (name, params) => {
           const out = await call(who, name, params);
           const text = out.content.map(c => c.text).join('\n');
@@ -52,7 +52,7 @@ for (const kind of testBackends()) {
       };
     }
 
-    const credentials = (who: Who, profile: string): HarnessCredentials => ({ version: 1, client_id: 'gbrain_cl_verify_' + who,
+    const credentials = (who: Who, profile: string): HarnessCredentials => ({ version: 1, client_id: 'tenxbrain_cl_verify_' + who,
       mcp_url: 'https://brain.example.com/mcp', issuer_url: 'https://brain.example.com', access_token: 'fixture-token', source_id: 'default', profile });
 
     beforeAll(async () => {

@@ -1,5 +1,5 @@
 /**
- * W9F item 7: `gbrain jobs supervisor stop` verifies the drain against the
+ * W9F item 7: `tenxbrain jobs supervisor stop` verifies the drain against the
  * run's own audit rows and real process identity.
  *
  * Protects: a worker pid recycled by an unrelated process (start time differs
@@ -15,7 +15,7 @@
  * audit) or SIGTERMs whatever process holds a stale PID file's pid.
  *
  * The "supervisor" is a `sleep` that exits on SIGTERM; its audit rows are
- * written by the test into a temp GBRAIN_AUDIT_DIR.
+ * written by the test into a temp TENX_AUDIT_DIR.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
@@ -33,8 +33,8 @@ const spawned: Array<ReturnType<typeof Bun.spawn>> = [];
 
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), 'sup-stop-identity-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') }));
 });
 afterAll(() => {
   for (const p of spawned) { try { p.kill('SIGKILL'); } catch { /* gone */ } }
@@ -72,7 +72,7 @@ async function runStop(
   writeFileSync(pidFile, pidFileBody);
   prepare?.(pidFile);
   const result = await runCli(['jobs', 'supervisor', 'stop', '--json', '--pid-file', pidFile],
-    { home, timeoutMs: 60_000, env: { GBRAIN_AUDIT_DIR: auditDir } });
+    { home, timeoutMs: 60_000, env: { TENX_AUDIT_DIR: auditDir } });
   const line = result.stdout.split('\n').find(l => l.startsWith('{'));
   return { exitCode: result.exitCode, payload: line ? JSON.parse(line) : null, stderr: result.stderr };
 }

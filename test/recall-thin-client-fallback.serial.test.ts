@@ -1,7 +1,7 @@
 /**
  * #4720 — thin-client mirror of the recall entity→text fallback.
  *
- * On a `gbrain init --mcp-only` install, `gbrain recall <term>` calls the
+ * On a `tenxbrain init --mcp-only` install, `tenxbrain recall <term>` calls the
  * remote `recall` tool. When the entity arm comes back empty for a bare
  * positional, the CLI retries ONCE as a fact-text grep over the wire:
  *   - the second call carries `grep: <term lowercased>` and NO `entity`;
@@ -18,12 +18,12 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-// Hermetic config home: loadConfig() must not read the machine's ~/.gbrain.
-const home = mkdtempSync(join(tmpdir(), 'gbrain-recall-thin-home-'));
-mkdirSync(join(home, '.gbrain'), { recursive: true });
-writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
-process.env.GBRAIN_HOME = home;
-delete process.env.GBRAIN_SOURCE;
+// Hermetic config home: loadConfig() must not read the machine's ~/.tenxbrain.
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-thin-home-'));
+mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+process.env.TENX_HOME = home;
+delete process.env.TENX_SOURCE;
 
 type Call = { name: string; params: Record<string, unknown> };
 const calls: Call[] = [];

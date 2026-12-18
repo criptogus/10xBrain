@@ -2,13 +2,13 @@
  * The tool map (three-features plan PR 3, item 9; R2-I, R2-J): which harness tool calls are outside actions, and what
  * the hook extracts from each. An entry maps tool-name globs (`*` matches any run of characters) to a verb, with an
  * optional input matcher (a JSON pointer into the tool input and a regular expression its string must match, so a
- * shell entry gates `gbrain delete --purge` and leaves every other shell command alone) and JSON-pointer extractors for
+ * shell entry gates `tenxbrain delete --purge` and leaves every other shell command alone) and JSON-pointer extractors for
  * the amount, currency and merchant. A tool no entry matches is unmapped and the hook stays silent.
  *
  * The map is a reserved config key (`policy.tool_map`) holding the entries and the owner's proof bound to their digest,
- * so only the owner changes it (gbrain policy map set|reset, or gbrain policy setup). A missing value is the shipped
+ * so only the owner changes it (tenxbrain policy map set|reset, or tenxbrain policy setup). A missing value is the shipped
  * default; a stored value whose proof does not verify reads as the default plus every stored entry, so an edited record
- * can add gates but never remove one. narrowing_only never writes it. GBrain's own MCP tools (mcp__gbrain__*) are never
+ * can add gates but never remove one. narrowing_only never writes it. TenxBrain's own MCP tools (mcp__tenxbrain__*) are never
  * mapped: dispatch enforces them (dispatch-guard.ts).
  */
 import { createHash } from 'node:crypto';
@@ -30,7 +30,7 @@ export interface ToolMapEntry {
    * which runs on at most MATCH_SCAN_MAX characters (a longer string counts as mapped, so it never fails open).
    */
   match?: { pointer: string; regex?: string; words?: string[][] };
-  /** A fixed string the raw hook input must contain for the shell prefilter to start gbrain (required with match). */
+  /** A fixed string the raw hook input must contain for the shell prefilter to start tenxbrain (required with match). */
   contains?: string;
   amount?: string;
   currency?: string;
@@ -39,10 +39,10 @@ export interface ToolMapEntry {
 
 const SHELL_TOOLS = ['Bash', 'exec', 'shell', 'local_shell'];
 
-/** The shipped default: gbrain's own irreversible shell deletes, and well-known send, spend and publish MCP tools. */
+/** The shipped default: tenxbrain's own irreversible shell deletes, and well-known send, spend and publish MCP tools. */
 export const DEFAULT_TOOL_MAP: readonly ToolMapEntry[] = [
-  { id: 'shell-gbrain-purge', tools: SHELL_TOOLS, verb: 'delete', contains: 'gbrain',
-    match: { pointer: '/command', words: [['gbrain', 'delete', '--purge'], ['gbrain', 'purge-deleted'], ['gbrain', 'jobs', 'submit', 'purge']] } },
+  { id: 'shell-tenxbrain-purge', tools: SHELL_TOOLS, verb: 'delete', contains: 'tenxbrain',
+    match: { pointer: '/command', words: [['tenxbrain', 'delete', '--purge'], ['tenxbrain', 'purge-deleted'], ['tenxbrain', 'jobs', 'submit', 'purge']] } },
   { id: 'mcp-send', tools: ['mcp__*__send_email', 'mcp__*__send_message', 'mcp__*__gmail_send*', 'mcp__*__*post_message'], verb: 'send' },
   { id: 'mcp-spend', tools: ['mcp__*__create_payment*', 'mcp__*__purchase*', 'mcp__*__checkout*'], verb: 'spend', amount: '/amount', currency: '/currency', merchant: '/merchant' },
   { id: 'mcp-publish', tools: ['mcp__*__publish_post', 'mcp__*__create_tweet', 'mcp__*__post_tweet'], verb: 'publish' },
@@ -61,9 +61,9 @@ const bareWord = (w: string): string => w.replace(/^['"(]+|['")]+$/g, '').replac
 /**
  * Whether one shell segment of `value` holds one of `lists` as words in order (not necessarily adjacent). Linear. A
  * backslash line continuation joins its lines first. The commands split at | ; & and newlines (once outside quotes, so
- * `gbrain delete "a;b" --purge` stays one command, and once anywhere), and each is read twice: whole (so
- * `gbrain delete "$(cat f)" --purge` is a purge) and cut again at a command substitution, subshell or group (so
- * `echo $(gbrain delete x --purge)` is one too). Every reading only adds matches.
+ * `tenxbrain delete "a;b" --purge` stays one command, and once anywhere), and each is read twice: whole (so
+ * `tenxbrain delete "$(cat f)" --purge` is a purge) and cut again at a command substitution, subshell or group (so
+ * `echo $(tenxbrain delete x --purge)` is one too). Every reading only adds matches.
  */
 function segmentHasWords(value: string, lists: readonly (readonly string[])[]): boolean {
   const joined = value.replace(/\\\r?\n/g, ' ');
@@ -112,7 +112,7 @@ export function toolMapProblem(entries: unknown): string | null {
       }
       // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- compiles the owner's own tool-map regex (at most 512 characters) only to check it parses; it is never run here
       if (typeof m.regex === 'string') try { new RegExp(m.regex); } catch { return `${at}: match.regex does not compile`; }
-      if (typeof x.contains !== 'string' || !x.contains || /[\t\n]/.test(x.contains)) return `${at}: an entry with match needs contains (a fixed string its input always contains, such as gbrain)`;
+      if (typeof x.contains !== 'string' || !x.contains || /[\t\n]/.test(x.contains)) return `${at}: an entry with match needs contains (a fixed string its input always contains, such as tenxbrain)`;
     }
     for (const k of ['amount', 'currency', 'merchant'] as const) if (x[k] !== undefined && (typeof x[k] !== 'string' || !POINTER_RE.test(x[k] as string))) return `${at}: ${k} is a JSON pointer like /amount`;
   }
@@ -137,14 +137,14 @@ export async function readToolMap(engine: Pick<BrainEngine, 'getConfig'>): Promi
   return { entries: [...DEFAULT_TOOL_MAP, ...extra], source: 'default', proof: null, unverified: true };
 }
 
-/** gbrain policy map set|reset: the owner confirms at the terminal, or `proof` comes from the owner session or setup's one code. */
+/** tenxbrain policy map set|reset: the owner confirms at the terminal, or `proof` comes from the owner session or setup's one code. */
 export async function setToolMap(engine: BrainEngine, entries: ToolMapEntry[], opts: { proof?: (digest: string) => OwnerProof; probe?: TerminalProbe } = {}): Promise<{ status: 'unchanged' | 'changed'; entries: number }> {
   const problem = toolMapProblem(entries);
-  if (problem) throw opError('invalid_params', `The tool map cannot be saved: ${problem}. Nothing was changed.`, 'Fix the map file and run gbrain policy map set <file> again; gbrain policy map --json prints the current one.');
+  if (problem) throw opError('invalid_params', `The tool map cannot be saved: ${problem}. Nothing was changed.`, 'Fix the map file and run tenxbrain policy map set <file> again; tenxbrain policy map --json prints the current one.');
   const read = await readToolMap(engine);
   const digest = toolMapDigest(entries);
   if (!read.unverified && toolMapDigest(read.entries) === digest) return { status: 'unchanged', entries: entries.length };
-  const argv = ['gbrain', 'policy', 'map', 'set'];
+  const argv = ['tenxbrain', 'policy', 'map', 'set'];
   const proof = opts.proof ? opts.proof(digest)
     : await confirmOnTerminal({ argv, digest, probe: opts.probe, subject: 'tool map change', route: OWNER_SESSION_ENFORCE_ROUTE,
       summary: [`Tool map: ${read.entries.length} → ${entries.length} entries`, ...entries.map(e => `  ${e.id}: ${e.tools.join(', ')} → ${e.verb}${e.match ? ' (when its input matches)' : ''}`)] });
@@ -176,8 +176,8 @@ function amountOf(input: unknown, e: ToolMapEntry, truncated: boolean): PolicyLi
   return parseLimit(`${raw}${typeof currency === 'string' ? ` ${currency}` : ''}`.trim()) ?? undefined;
 }
 
-/** gbrain's own MCP tools are enforced at dispatch, never by the hook. */
-export const isGbrainTool = (tool: string): boolean => /^mcp__gbrain[a-z0-9-]*__/i.test(tool);
+/** tenxbrain's own MCP tools are enforced at dispatch, never by the hook. */
+export const istenxbrainTool = (tool: string): boolean => /^mcp__tenxbrain[a-z0-9-]*__/i.test(tool);
 
 export interface MappedCall { entry: ToolMapEntry; effect: PolicyQuery; ambiguous?: true }
 
@@ -188,7 +188,7 @@ export interface MappedCall { entry: ToolMapEntry; effect: PolicyQuery; ambiguou
  * cut cannot tell which entry the full input matched.
  */
 export function matchToolCall(entries: readonly ToolMapEntry[], tool: string, input: unknown, truncated = false): MappedCall | null {
-  if (isGbrainTool(tool)) return null;
+  if (istenxbrainTool(tool)) return null;
   for (const entry of entries) {
     if (!entry.tools.some(g => globRegex(g).test(tool))) continue;
     if (entry.match && !truncated) {

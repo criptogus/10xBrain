@@ -1,5 +1,5 @@
 /**
- * `gbrain setup hermes` registers gbrain's MCP server through Hermes's own CLI
+ * `tenxbrain setup hermes` registers tenxbrain's MCP server through Hermes's own CLI
  * (`hermes mcp add`), so no agent has to edit Hermes's protected config.yaml.
  * A fake hermes stands in for the CLI: it answers `mcp add/test/remove` the
  * way Hermes v2026.9.24 does, including rewriting config.yaml as plain YAML
@@ -78,14 +78,14 @@ if (argv[0] === 'config' && argv[1] === 'set') {
 interface Box { root: string; home: string; bin: string; log: string; env: Record<string, string | undefined> }
 
 function box(opts: { hermes: boolean }): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-hermes-mcp-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-hermes-mcp-'));
   roots.push(root);
   const home = join(root, 'home');
   mkdirSync(join(home, '.hermes'), { recursive: true });
   writeFileSync(join(home, '.hermes', 'SOUL.md'), 'You are Hermes.\n');
   writeFileSync(join(home, '.hermes', 'config.yaml'), 'model:\n  default: x\n');
   mkdirSync(join(root, 'bin'));
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${CLI}' "$@"\n`);
   chmodSync(bin, 0o755);
   const log = join(root, 'hermes.log');
@@ -98,15 +98,15 @@ function box(opts: { hermes: boolean }): Box {
     chmodSync(hermes, 0o755);
   }
   return { root, home, bin, log, env: {
-    HOME: home, GBRAIN_HOME: home, HERMES_HOME: undefined, FAKE_HERMES_LOG: log, FAKE_HERMES_MODE: undefined,
+    HOME: home, TENX_HOME: home, HERMES_HOME: undefined, FAKE_HERMES_LOG: log, FAKE_HERMES_MODE: undefined,
     // No host hermes: only the fake under HOME, which setup must find off PATH.
     PATH: [dirname(process.execPath), '/usr/bin', '/bin'].join(':'),
-    GBRAIN_AGENT_INSTRUCTIONS: undefined, GBRAIN_SURFACE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_HOOKS: '0',
+    TENX_AGENT_INSTRUCTIONS: undefined, TENX_SURFACE: undefined, TENX_SOURCE: undefined, TENX_HOOKS: '0',
   } };
 }
 
-async function setup(b: Box, args: string[], gbrainBin = b.bin) {
-  const r = await runCli(['setup', 'hermes', '--gbrain-bin', gbrainBin, ...args, '--json'], { env: b.env, cwd: b.root });
+async function setup(b: Box, args: string[], tenxbrainBin = b.bin) {
+  const r = await runCli(['setup', 'hermes', '--tenxbrain-bin', tenxbrainBin, ...args, '--json'], { env: b.env, cwd: b.root });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc };
@@ -114,21 +114,21 @@ async function setup(b: Box, args: string[], gbrainBin = b.bin) {
 
 const config = (b: Box) => readFileSync(join(b.home, '.hermes', 'config.yaml'), 'utf8');
 const calls = (b: Box) => (existsSync(b.log) ? readFileSync(b.log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
-const launcher = (b: Box) => join(b.home, '.gbrain', 'hook-launcher', 'gbrain-hook');
+const launcher = (b: Box) => join(b.home, '.tenxbrain', 'hook-launcher', 'tenxbrain-hook');
 
-describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
-  test('registers gbrain with Hermes\'s CLI, keeps the turn-hook markers, and a re-run changes nothing', async () => {
+describe('tenxbrain setup hermes registers MCP through hermes mcp add', () => {
+  test('registers tenxbrain with Hermes\'s CLI, keeps the turn-hook markers, and a re-run changes nothing', async () => {
     const b = box({ hermes: true });
     const first = await setup(b, []);
     expect(first.exitCode).toBe(0);
     expect(first.doc.mcp).toMatchObject({ setup: 'write', docs: 'docs/mcp/HERMES.md' });
     const add = calls(b).find((c) => c.argv[1] === 'add');
-    expect(add.argv).toEqual(['mcp', 'add', 'gbrain', '--env', `GBRAIN_HOME=${b.home}`, '--connect-timeout', '60', '--command', launcher(b),
+    expect(add.argv).toEqual(['mcp', 'add', 'tenxbrain', '--env', `TENX_HOME=${b.home}`, '--connect-timeout', '60', '--command', launcher(b),
       '--args', b.bin, 'serve', '--surface', 'starter', '--advertise', 'verbs']);
     expect(add.stdin).toBe('y\ny\n');
-    const entry = (load(config(b)) as any).mcp_servers.gbrain;
-    expect(entry).toMatchObject({ command: launcher(b), enabled: true, env: { GBRAIN_HOME: b.home } });
-    expect(config(b)).toContain('# gbrain:turn-rule:begin');
+    const entry = (load(config(b)) as any).mcp_servers.tenxbrain;
+    expect(entry).toMatchObject({ command: launcher(b), enabled: true, env: { TENX_HOME: b.home } });
+    expect(config(b)).toContain('# tenxbrain:turn-rule:begin');
     const before = config(b);
     const again = await setup(b, []);
     expect(again.doc.mcp.setup).toBe('keep');
@@ -142,8 +142,8 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const changed = await setup(b, ['--surface', 'full']);
     expect(changed.doc.mcp.setup).toBe('write');
     const doc = load(config(b)) as any;
-    expect(doc.mcp_servers.gbrain.args).toEqual([b.bin, 'serve', '--surface', 'full']);
-    expect(config(b).split('\n').filter((l) => l === '# gbrain:turn-rule:begin')).toHaveLength(1);
+    expect(doc.mcp_servers.tenxbrain.args).toEqual([b.bin, 'serve', '--surface', 'full']);
+    expect(config(b).split('\n').filter((l) => l === '# tenxbrain:turn-rule:begin')).toHaveLength(1);
     expect(doc.hooks.pre_llm_call).toHaveLength(1);
   });
 
@@ -152,7 +152,7 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     await setup(b, ['--surface', 'full']);
     const again = await setup(b, []);
     expect(again.doc.mcp.setup).toBe('keep');
-    expect((load(config(b)) as any).mcp_servers.gbrain.args).toEqual([b.bin, 'serve', '--surface', 'full']);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain.args).toEqual([b.bin, 'serve', '--surface', 'full']);
     expect(calls(b).filter((c) => c.argv[1] === 'add')).toHaveLength(1);
   });
 
@@ -160,7 +160,7 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const b = box({ hermes: true });
     await setup(b, ['--surface', 'full']);
     await setup(b, []);
-    expect(config(b)).toContain('mcp__gbrain__get_page');
+    expect(config(b)).toContain('mcp__tenxbrain__get_page');
   });
 
   test('a bare re-run writes the brain-first block and turn rule for the verbs surface the entry keeps', async () => {
@@ -169,12 +169,12 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const again = await setup(v, []);
     expect(again.doc.mcp.setup).toBe('keep');
     expect(readFileSync(join(v.home, '.hermes', 'SOUL.md'), 'utf8')).toContain('`recall` for what was said or decided');
-    expect(config(v)).toContain('mcp__gbrain__remember');
+    expect(config(v)).toContain('mcp__tenxbrain__remember');
   });
 
   test('a malformed config.yaml is an MCP error on a bare run, and the rest of setup still runs', async () => {
     const b = box({ hermes: true });
-    writeFileSync(join(b.home, '.hermes', 'config.yaml'), 'mcp_servers: {gbrain: [a b\n');
+    writeFileSync(join(b.home, '.hermes', 'config.yaml'), 'mcp_servers: {tenxbrain: [a b\n');
     const r = await setup(b, []);
     expect(r.doc, r.stderr).not.toBeNull();
     expect(r.doc.mcp.setup).toBe('error');
@@ -186,17 +186,17 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const r = await setup(b, []);
     expect(r.exitCode).toBe(0);
     expect(r.doc.mcp.setup).toBe('print');
-    expect(r.doc.mcp.command).toContain("printf 'y\\ny\\n' | hermes mcp add gbrain");
+    expect(r.doc.mcp.command).toContain("printf 'y\\ny\\n' | hermes mcp add tenxbrain");
     expect((load(config(b)) as any).mcp_servers).toBeUndefined();
   });
 
-  test('an mcp_servers.gbrain entry gbrain did not write is left alone', async () => {
+  test('an mcp_servers.tenxbrain entry tenxbrain did not write is left alone', async () => {
     const b = box({ hermes: true });
-    writeFileSync(join(b.home, '.hermes', 'config.yaml'), 'mcp_servers:\n  gbrain:\n    url: https://brain.example/mcp\n');
+    writeFileSync(join(b.home, '.hermes', 'config.yaml'), 'mcp_servers:\n  tenxbrain:\n    url: https://brain.example/mcp\n');
     const r = await setup(b, []);
     expect(r.doc.mcp.setup).toBe('skip');
     expect(calls(b).some((c) => c.argv[1] === 'add')).toBe(false);
-    expect((load(config(b)) as any).mcp_servers.gbrain).toEqual({ url: 'https://brain.example/mcp' });
+    expect((load(config(b)) as any).mcp_servers.tenxbrain).toEqual({ url: 'https://brain.example/mcp' });
   });
 
   test('--remove takes the entry out with hermes mcp remove', async () => {
@@ -213,35 +213,35 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const r = await setup(b, []);
     expect(r.exitCode).toBe(1);
     expect(r.doc.mcp.setup).toBe('error');
-    expect(r.doc.mcp.detail).toContain('did not save the requested gbrain entry');
+    expect(r.doc.mcp.detail).toContain('did not save the requested tenxbrain entry');
     expect((load(config(b)) as any).mcp_servers).toBeUndefined();
   });
 
   test('an update whose handshake fails puts the working entry back and exits 1', async () => {
     const b = box({ hermes: true });
     await setup(b, []);
-    const before = (load(config(b)) as any).mcp_servers.gbrain;
+    const before = (load(config(b)) as any).mcp_servers.tenxbrain;
     b.env.FAKE_HERMES_MODE = 'test-fails';
     const r = await setup(b, ['--surface', 'full']);
     expect(r.exitCode).toBe(1);
     expect(r.doc.mcp.setup).toBe('error');
     expect(r.doc.mcp.detail).toContain('the previous entry was put back');
     expect(calls(b).some((c) => c.argv[0] === 'config' && c.argv[1] === 'set')).toBe(true);
-    expect((load(config(b)) as any).mcp_servers.gbrain).toEqual(before);
-    expect(config(b).split('\n').filter((l) => l === '# gbrain:turn-rule:begin')).toHaveLength(1);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain).toEqual(before);
+    expect(config(b).split('\n').filter((l) => l === '# tenxbrain:turn-rule:begin')).toHaveLength(1);
   });
 
-  test('a run without GBRAIN_HOME keeps the brain the entry already points at', async () => {
+  test('a run without TENX_HOME keeps the brain the entry already points at', async () => {
     const b = box({ hermes: true });
     await setup(b, []);
     const doc = load(config(b)) as any;
-    doc.mcp_servers.gbrain.env.GBRAIN_HOME = '/srv/brain-example';
+    doc.mcp_servers.tenxbrain.env.TENX_HOME = '/srv/brain-example';
     writeFileSync(join(b.home, '.hermes', 'config.yaml'), dump(doc));
-    b.env.GBRAIN_HOME = undefined;
+    b.env.TENX_HOME = undefined;
     const r = await setup(b, []);
     expect(r.doc.mcp.setup).toBe('keep');
     expect(calls(b).filter((c) => c.argv[1] === 'add')).toHaveLength(1);
-    expect((load(config(b)) as any).mcp_servers.gbrain.env.GBRAIN_HOME).toBe('/srv/brain-example');
+    expect((load(config(b)) as any).mcp_servers.tenxbrain.env.TENX_HOME).toBe('/srv/brain-example');
   });
 
   test('when Hermes writes its own hooks: key, the hook block stays out instead of becoming a duplicate key', async () => {
@@ -258,14 +258,14 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const b = box({ hermes: true });
     const r = await setup(b, ['--dry-run']);
     expect(r.doc.mcp.setup).toBe('write');
-    expect(r.doc.mcp.detail).toContain('would register MCP server gbrain');
+    expect(r.doc.mcp.detail).toContain('would register MCP server tenxbrain');
     expect(calls(b)).toHaveLength(0);
     expect((load(config(b)) as any).mcp_servers).toBeUndefined();
   });
 
-  test('a relative --gbrain-bin is never registered', async () => {
+  test('a relative --tenxbrain-bin is never registered', async () => {
     const b = box({ hermes: true });
-    const r = await setup(b, [], 'gbrain');
+    const r = await setup(b, [], 'tenxbrain');
     expect(r.doc.mcp.setup).toBe('print');
     expect(calls(b)).toHaveLength(0);
   });
@@ -281,41 +281,41 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const b = box({ hermes: true });
     await setup(b, []);
     const doc = load(config(b)) as any;
-    doc.mcp_servers.gbrain.args.push('--stdio-member', 'alice-example');
-    doc.mcp_servers.gbrain.connect_timeout = 120;
+    doc.mcp_servers.tenxbrain.args.push('--stdio-member', 'alice-example');
+    doc.mcp_servers.tenxbrain.connect_timeout = 120;
     writeFileSync(join(b.home, '.hermes', 'config.yaml'), dump(doc));
     const r = await setup(b, ['--surface', 'full']);
     expect(r.doc.mcp.setup).toBe('write');
-    const entry = (load(config(b)) as any).mcp_servers.gbrain;
+    const entry = (load(config(b)) as any).mcp_servers.tenxbrain;
     expect(entry.args).toEqual([b.bin, 'serve', '--surface', 'full', '--stdio-member', 'alice-example']);
     expect(entry.connect_timeout).toBe(120);
   });
 
-  test('an entry with environment beyond GBRAIN_HOME is left alone, so no value travels on a command line', async () => {
+  test('an entry with environment beyond TENX_HOME is left alone, so no value travels on a command line', async () => {
     const b = box({ hermes: true });
     await setup(b, []);
     const doc = load(config(b)) as any;
-    doc.mcp_servers.gbrain.env.GBRAIN_DATABASE_URL = 'postgresql://brain.example/db';
+    doc.mcp_servers.tenxbrain.env.TENX_DATABASE_URL = 'postgresql://brain.example/db';
     writeFileSync(join(b.home, '.hermes', 'config.yaml'), dump(doc));
     const r = await setup(b, ['--surface', 'full']);
     expect(r.doc.mcp.setup).toBe('skip');
-    expect(r.doc.mcp.detail).toContain('env GBRAIN_DATABASE_URL');
+    expect(r.doc.mcp.detail).toContain('env TENX_DATABASE_URL');
     expect(calls(b).filter((c) => c.argv[1] === 'add')).toHaveLength(1);
     expect(calls(b).some((c) => c.argv.some((a: string) => a.includes('brain.example')))).toBe(false);
-    expect((load(config(b)) as any).mcp_servers.gbrain.env.GBRAIN_DATABASE_URL).toBe('postgresql://brain.example/db');
+    expect((load(config(b)) as any).mcp_servers.tenxbrain.env.TENX_DATABASE_URL).toBe('postgresql://brain.example/db');
   });
 
   test('an entry with settings hermes mcp add would drop is left alone', async () => {
     const b = box({ hermes: true });
     await setup(b, []);
     const doc = load(config(b)) as any;
-    doc.mcp_servers.gbrain.tools = { include: ['recall'] };
+    doc.mcp_servers.tenxbrain.tools = { include: ['recall'] };
     writeFileSync(join(b.home, '.hermes', 'config.yaml'), dump(doc));
     const r = await setup(b, ['--surface', 'full']);
     expect(r.doc.mcp.setup).toBe('skip');
     expect(r.doc.mcp.detail).toContain('tools');
     expect(calls(b).filter((c) => c.argv[1] === 'add')).toHaveLength(1);
-    expect((load(config(b)) as any).mcp_servers.gbrain.tools).toEqual({ include: ['recall'] });
+    expect((load(config(b)) as any).mcp_servers.tenxbrain.tools).toEqual({ include: ['recall'] });
   });
 
   test('an update that Hermes does not save is an error, not a success', async () => {
@@ -325,7 +325,7 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const r = await setup(b, ['--surface', 'full']);
     expect(r.exitCode).toBe(1);
     expect(r.doc.mcp.setup).toBe('error');
-    expect((load(config(b)) as any).mcp_servers.gbrain.args).toEqual([b.bin, 'serve', '--surface', 'starter', '--advertise', 'verbs']);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain.args).toEqual([b.bin, 'serve', '--surface', 'starter', '--advertise', 'verbs']);
   });
 
   test('Hermes 1.x without --connect-timeout retries add, sets connect_timeout via config set, and keeps turn-hook markers', async () => {
@@ -339,12 +339,12 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     expect(adds).toHaveLength(2);
     expect(adds[0].argv).toContain('--connect-timeout');
     expect(adds[1].argv).not.toContain('--connect-timeout');
-    expect(adds[1].argv).toEqual(['mcp', 'add', 'gbrain', '--env', `GBRAIN_HOME=${b.home}`, '--command', launcher(b),
+    expect(adds[1].argv).toEqual(['mcp', 'add', 'tenxbrain', '--env', `TENX_HOME=${b.home}`, '--command', launcher(b),
       '--args', b.bin, 'serve', '--surface', 'starter', '--advertise', 'verbs']);
     const cfgSets = log.filter((c) => c.argv[0] === 'config' && c.argv[1] === 'set');
-    expect(cfgSets.map((c) => c.argv)).toEqual([['config', 'set', 'mcp_servers.gbrain.connect_timeout', '60']]);
-    expect((load(config(b)) as any).mcp_servers.gbrain.connect_timeout).toBe(60);
-    expect(config(b).split('\n').filter((l) => l === '# gbrain:turn-rule:begin')).toHaveLength(1);
+    expect(cfgSets.map((c) => c.argv)).toEqual([['config', 'set', 'mcp_servers.tenxbrain.connect_timeout', '60']]);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain.connect_timeout).toBe(60);
+    expect(config(b).split('\n').filter((l) => l === '# tenxbrain:turn-rule:begin')).toHaveLength(1);
     const before = config(b);
     const again = await setup(b, []);
     expect(again.exitCode).toBe(0);
@@ -359,18 +359,18 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     await setup(b, []);
     const doc = load(config(b)) as any;
     delete doc.hooks;
-    doc.mcp_servers.gbrain.args.push('--stdio-member', 'alice-example');
-    doc.mcp_servers.gbrain.connect_timeout = 120;
+    doc.mcp_servers.tenxbrain.args.push('--stdio-member', 'alice-example');
+    doc.mcp_servers.tenxbrain.connect_timeout = 120;
     const raw = config(b);
-    const markerIdx = raw.indexOf('# gbrain:turn-rule:begin');
+    const markerIdx = raw.indexOf('# tenxbrain:turn-rule:begin');
     writeFileSync(join(b.home, '.hermes', 'config.yaml'), dump(doc) + '\n' + raw.slice(markerIdx));
     const r = await setup(b, ['--surface', 'full']);
     expect(r.exitCode).toBe(0);
     expect(r.doc.mcp.setup).toBe('write');
-    const entry = (load(config(b)) as any).mcp_servers.gbrain;
+    const entry = (load(config(b)) as any).mcp_servers.tenxbrain;
     expect(entry.args).toEqual([b.bin, 'serve', '--surface', 'full', '--stdio-member', 'alice-example']);
     expect(entry.connect_timeout).toBe(120);
-    expect(config(b).split('\n').filter((l) => l === '# gbrain:turn-rule:begin')).toHaveLength(1);
+    expect(config(b).split('\n').filter((l) => l === '# tenxbrain:turn-rule:begin')).toHaveLength(1);
   });
 
   test('Hermes 1.x skips config set for dotted server names so config.yaml is never split into nested keys', () => {
@@ -379,8 +379,8 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const cfgPath = join(hermesHome, 'config.yaml');
     const seen: string[][] = [];
     const outcome = syncHermesMcp({
-      hermesHome, name: 'my.gbrain', command: launcher(b), gbrainBin: b.bin,
-      surface: 'starter', advertise: 'verbs', gbrainHome: b.home, dryRun: false, bin: '/fake/hermes',
+      hermesHome, name: 'my.tenxbrain', command: launcher(b), tenxbrainBin: b.bin,
+      surface: 'starter', advertise: 'verbs', tenxbrainHome: b.home, dryRun: false, bin: '/fake/hermes',
       run: (argv) => {
         seen.push(argv);
         if (argv[1] === 'mcp' && argv[2] === 'add' && argv.includes('--connect-timeout')) {
@@ -389,7 +389,7 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
         if (argv[1] === 'mcp' && argv[2] === 'add') {
           writeFileSync(cfgPath, dump({
             model: { default: 'x' },
-            mcp_servers: { 'my.gbrain': { command: launcher(b), args: [b.bin, 'serve', '--surface', 'starter', '--advertise', 'verbs'], env: { GBRAIN_HOME: b.home }, enabled: true } },
+            mcp_servers: { 'my.tenxbrain': { command: launcher(b), args: [b.bin, 'serve', '--surface', 'starter', '--advertise', 'verbs'], env: { TENX_HOME: b.home }, enabled: true } },
           }));
           return { ok: true, output: 'Saved' };
         }
@@ -399,7 +399,7 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     expect(outcome.action).toBe('write');
     expect(seen.some((a) => a[1] === 'config' && a[2] === 'set')).toBe(false);
     const doc = load(config(b)) as any;
-    expect(doc.mcp_servers['my.gbrain']).toMatchObject({ command: launcher(b), enabled: true });
+    expect(doc.mcp_servers['my.tenxbrain']).toMatchObject({ command: launcher(b), enabled: true });
     expect(doc.mcp_servers.my).toBeUndefined();
     expect(outcome.detail).toContain('connect_timeout');
   });
@@ -408,7 +408,7 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const b = box({ hermes: true });
     b.env.FAKE_HERMES_MODE = 'no-timeout-flag';
     await setup(b, []);
-    const before = (load(config(b)) as any).mcp_servers.gbrain;
+    const before = (load(config(b)) as any).mcp_servers.tenxbrain;
     b.env.FAKE_HERMES_MODE = 'no-timeout-flag,save-nothing';
     const r = await setup(b, ['--surface', 'full']);
     expect(r.exitCode).toBe(1);
@@ -416,8 +416,8 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     expect(r.doc.mcp.detail).toContain('the previous entry was put back');
     expect(r.doc.mcp.command).not.toContain('--connect-timeout');
     expect(calls(b).filter((c) => c.argv[0] === 'config' && c.argv[2]?.endsWith('.connect_timeout'))).toHaveLength(1);
-    expect((load(config(b)) as any).mcp_servers.gbrain).toEqual(before);
-    expect(config(b).split('\n').filter((l) => l === '# gbrain:turn-rule:begin')).toHaveLength(1);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain).toEqual(before);
+    expect(config(b).split('\n').filter((l) => l === '# tenxbrain:turn-rule:begin')).toHaveLength(1);
   });
 
   test('Hermes 1.x config set failure on connect_timeout fails setup and restores previous entry', async () => {
@@ -426,50 +426,50 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     await setup(b, []);
     const doc = load(config(b)) as any;
     delete doc.hooks;
-    doc.mcp_servers.gbrain.connect_timeout = 120;
+    doc.mcp_servers.tenxbrain.connect_timeout = 120;
     const raw = config(b);
-    const markerIdx = raw.indexOf('# gbrain:turn-rule:begin');
+    const markerIdx = raw.indexOf('# tenxbrain:turn-rule:begin');
     writeFileSync(join(b.home, '.hermes', 'config.yaml'), dump(doc) + '\n' + raw.slice(markerIdx));
-    const before = (load(config(b)) as any).mcp_servers.gbrain;
+    const before = (load(config(b)) as any).mcp_servers.tenxbrain;
     b.env.FAKE_HERMES_MODE = 'no-timeout-flag,config-set-timeout-fails';
     const r = await setup(b, ['--surface', 'full']);
     expect(r.exitCode).toBe(1);
     expect(r.doc.mcp.setup).toBe('error');
     expect(r.doc.mcp.detail).toContain('connect_timeout');
     expect(r.doc.mcp.detail).toContain('the previous entry was put back');
-    expect((load(config(b)) as any).mcp_servers.gbrain).toEqual(before);
-    expect(config(b).split('\n').filter((l) => l === '# gbrain:turn-rule:begin')).toHaveLength(1);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain).toEqual(before);
+    expect(config(b).split('\n').filter((l) => l === '# tenxbrain:turn-rule:begin')).toHaveLength(1);
   });
 
   test('Hermes 1.x config set silent no-op on connect_timeout fails setup and restores previous entry', async () => {
     const b = box({ hermes: true });
     b.env.FAKE_HERMES_MODE = 'no-timeout-flag';
     await setup(b, []);
-    const before = (load(config(b)) as any).mcp_servers.gbrain;
+    const before = (load(config(b)) as any).mcp_servers.tenxbrain;
     b.env.FAKE_HERMES_MODE = 'no-timeout-flag,config-set-timeout-noop';
     const r = await setup(b, ['--surface', 'full']);
     expect(r.exitCode).toBe(1);
     expect(r.doc.mcp.setup).toBe('error');
     expect(r.doc.mcp.detail).toContain('connect_timeout');
     expect(r.doc.mcp.detail).toContain('the previous entry was put back');
-    expect((load(config(b)) as any).mcp_servers.gbrain).toEqual(before);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain).toEqual(before);
   });
 
   test('Hermes 1.x handshake failure after setting connect_timeout puts the previous entry back', async () => {
     const b = box({ hermes: true });
     b.env.FAKE_HERMES_MODE = 'no-timeout-flag';
     await setup(b, []);
-    const before = (load(config(b)) as any).mcp_servers.gbrain;
+    const before = (load(config(b)) as any).mcp_servers.tenxbrain;
     b.env.FAKE_HERMES_MODE = 'no-timeout-flag,test-fails';
     const r = await setup(b, ['--surface', 'full']);
     expect(r.exitCode).toBe(1);
     expect(r.doc.mcp.setup).toBe('error');
     expect(r.doc.mcp.detail).toContain('the previous entry was put back');
-    expect((load(config(b)) as any).mcp_servers.gbrain).toEqual(before);
-    expect(config(b).split('\n').filter((l) => l === '# gbrain:turn-rule:begin')).toHaveLength(1);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain).toEqual(before);
+    expect(config(b).split('\n').filter((l) => l === '# tenxbrain:turn-rule:begin')).toHaveLength(1);
   });
 
-  test('Hermes 1.x writing its own hooks: key keeps gbrain hook block out across add + config set', async () => {
+  test('Hermes 1.x writing its own hooks: key keeps tenxbrain hook block out across add + config set', async () => {
     const b = box({ hermes: true });
     b.env.FAKE_HERMES_MODE = 'no-timeout-flag';
     await setup(b, []);
@@ -477,7 +477,7 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const r = await setup(b, ['--surface', 'full']);
     expect(r.exitCode).toBe(0);
     expect(r.doc.mcp.setup).toBe('write');
-    expect((load(config(b)) as any).mcp_servers.gbrain.connect_timeout).toBe(60);
+    expect((load(config(b)) as any).mcp_servers.tenxbrain.connect_timeout).toBe(60);
     expect(config(b).split('\n').filter((l) => /^hooks\s*:/.test(l))).toHaveLength(1);
     expect(() => load(config(b))).not.toThrow();
   });
@@ -486,14 +486,14 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     const b = box({ hermes: false });
     const hermesHome = join(b.home, '.hermes');
     const cfgPath = join(hermesHome, 'config.yaml');
-    const hookBlock = '# gbrain:turn-rule:begin\nhooks:\n  pre_llm_call:\n    - command: "/bin/echo x"\n      timeout: 10\n# gbrain:turn-rule:end\n';
+    const hookBlock = '# tenxbrain:turn-rule:begin\nhooks:\n  pre_llm_call:\n    - command: "/bin/echo x"\n      timeout: 10\n# tenxbrain:turn-rule:end\n';
     writeFileSync(cfgPath, `model:\n  default: x\n${hookBlock}`);
 
     // Unrelated failure must NOT retry without --connect-timeout.
     const unrelatedCalls: string[][] = [];
     const unrelated = syncHermesMcp({
-      hermesHome, name: 'gbrain', command: launcher(b), gbrainBin: b.bin,
-      surface: 'starter', advertise: 'verbs', gbrainHome: b.home, dryRun: false, bin: '/fake/hermes',
+      hermesHome, name: 'tenxbrain', command: launcher(b), tenxbrainBin: b.bin,
+      surface: 'starter', advertise: 'verbs', tenxbrainHome: b.home, dryRun: false, bin: '/fake/hermes',
       run: (argv) => {
         unrelatedCalls.push(argv);
         return { ok: false, output: 'hermes: error: unrecognized arguments: --env' };
@@ -501,28 +501,28 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     });
     expect(unrelated.action).toBe('error');
     expect(unrelatedCalls).toHaveLength(1);
-    expect(readFileSync(cfgPath, 'utf8')).toContain('# gbrain:turn-rule:begin');
+    expect(readFileSync(cfgPath, 'utf8')).toContain('# tenxbrain:turn-rule:begin');
 
     // Hermes 1.x fallback keeps the hook block set aside during both retry add and config set.
     const seenMarkersDuringRun: boolean[] = [];
     const outcome = syncHermesMcp({
-      hermesHome, name: 'gbrain', command: launcher(b), gbrainBin: b.bin,
-      surface: 'starter', advertise: 'verbs', gbrainHome: b.home, dryRun: false, bin: '/fake/hermes',
+      hermesHome, name: 'tenxbrain', command: launcher(b), tenxbrainBin: b.bin,
+      surface: 'starter', advertise: 'verbs', tenxbrainHome: b.home, dryRun: false, bin: '/fake/hermes',
       run: (argv) => {
-        seenMarkersDuringRun.push(readFileSync(cfgPath, 'utf8').includes('# gbrain:turn-rule:begin'));
+        seenMarkersDuringRun.push(readFileSync(cfgPath, 'utf8').includes('# tenxbrain:turn-rule:begin'));
         if (argv[1] === 'mcp' && argv[2] === 'add' && argv.includes('--connect-timeout')) {
           return { ok: false, output: 'hermes: error: unrecognized arguments: --connect-timeout 60' };
         }
         if (argv[1] === 'mcp' && argv[2] === 'add') {
           writeFileSync(cfgPath, dump({
             model: { default: 'x' },
-            mcp_servers: { gbrain: { command: launcher(b), args: [b.bin, 'serve', '--surface', 'starter', '--advertise', 'verbs'], env: { GBRAIN_HOME: b.home }, enabled: true } },
+            mcp_servers: { tenxbrain: { command: launcher(b), args: [b.bin, 'serve', '--surface', 'starter', '--advertise', 'verbs'], env: { TENX_HOME: b.home }, enabled: true } },
           }));
           return { ok: true, output: 'Saved' };
         }
         if (argv[1] === 'config' && argv[2] === 'set') {
           const doc = load(readFileSync(cfgPath, 'utf8')) as any;
-          doc.mcp_servers.gbrain.connect_timeout = Number(argv[4]);
+          doc.mcp_servers.tenxbrain.connect_timeout = Number(argv[4]);
           writeFileSync(cfgPath, dump(doc));
           return { ok: true, output: 'Updated' };
         }
@@ -532,7 +532,7 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     expect(outcome.action).toBe('write');
     // Calls 0 (failed add), 1 (retry add), 2 (config set) run with markers set aside; call 3 (mcp test) sees markers restored.
     expect(seenMarkersDuringRun).toEqual([false, false, false, true]);
-    expect(readFileSync(cfgPath, 'utf8').split('\n').filter((l) => l === '# gbrain:turn-rule:begin')).toHaveLength(1);
+    expect(readFileSync(cfgPath, 'utf8').split('\n').filter((l) => l === '# tenxbrain:turn-rule:begin')).toHaveLength(1);
   });
 
   test('syncHermesMcp defaults non-positive connect_timeout to 60, preserves string timeouts across updates, and validates string savedTimeout', () => {
@@ -544,12 +544,12 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
     for (const invalid of [0, -5]) {
       writeFileSync(cfgPath, dump({
         model: { default: 'x' },
-        mcp_servers: { gbrain: { command: launcher(b), args: [b.bin, 'serve', '--surface', 'starter'], env: { GBRAIN_HOME: b.home }, connect_timeout: invalid, enabled: true } },
+        mcp_servers: { tenxbrain: { command: launcher(b), args: [b.bin, 'serve', '--surface', 'starter'], env: { TENX_HOME: b.home }, connect_timeout: invalid, enabled: true } },
       }));
       const seenCfgArgs: string[][] = [];
       const res = syncHermesMcp({
-        hermesHome, name: 'gbrain', command: launcher(b), gbrainBin: b.bin,
-        surface: 'full', advertise: null, gbrainHome: b.home, dryRun: false, bin: '/fake/hermes',
+        hermesHome, name: 'tenxbrain', command: launcher(b), tenxbrainBin: b.bin,
+        surface: 'full', advertise: null, tenxbrainHome: b.home, dryRun: false, bin: '/fake/hermes',
         run: (argv) => {
           if (argv[1] === 'mcp' && argv[2] === 'add' && argv.includes('--connect-timeout')) {
             return { ok: false, output: 'hermes: error: unrecognized arguments: --connect-timeout' };
@@ -557,14 +557,14 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
           if (argv[1] === 'mcp' && argv[2] === 'add') {
             writeFileSync(cfgPath, dump({
               model: { default: 'x' },
-              mcp_servers: { gbrain: { command: launcher(b), args: [b.bin, 'serve', '--surface', 'full'], env: { GBRAIN_HOME: b.home }, enabled: true } },
+              mcp_servers: { tenxbrain: { command: launcher(b), args: [b.bin, 'serve', '--surface', 'full'], env: { TENX_HOME: b.home }, enabled: true } },
             }));
             return { ok: true, output: 'Saved' };
           }
           if (argv[1] === 'config' && argv[2] === 'set') {
             seenCfgArgs.push(argv);
             const doc = load(readFileSync(cfgPath, 'utf8')) as any;
-            doc.mcp_servers.gbrain.connect_timeout = argv[4]; // string "60"
+            doc.mcp_servers.tenxbrain.connect_timeout = argv[4]; // string "60"
             writeFileSync(cfgPath, dump(doc));
             return { ok: true, output: 'Updated' };
           }
@@ -572,17 +572,17 @@ describe('gbrain setup hermes registers MCP through hermes mcp add', () => {
         },
       });
       expect(res.action).toBe('write');
-      expect(seenCfgArgs).toEqual([['/fake/hermes', 'config', 'set', 'mcp_servers.gbrain.connect_timeout', '60']]);
+      expect(seenCfgArgs).toEqual([['/fake/hermes', 'config', 'set', 'mcp_servers.tenxbrain.connect_timeout', '60']]);
     }
 
     // String-stored connect_timeout ("120") is symmetrically preserved on subsequent updates.
     writeFileSync(cfgPath, dump({
       model: { default: 'x' },
-      mcp_servers: { gbrain: { command: launcher(b), args: [b.bin, 'serve', '--surface', 'starter'], env: { GBRAIN_HOME: b.home }, connect_timeout: '120', enabled: true } },
+      mcp_servers: { tenxbrain: { command: launcher(b), args: [b.bin, 'serve', '--surface', 'starter'], env: { TENX_HOME: b.home }, connect_timeout: '120', enabled: true } },
     }));
     const preview = syncHermesMcp({
-      hermesHome, name: 'gbrain', command: launcher(b), gbrainBin: b.bin,
-      surface: 'full', advertise: null, gbrainHome: b.home, dryRun: true, bin: '/fake/hermes',
+      hermesHome, name: 'tenxbrain', command: launcher(b), tenxbrainBin: b.bin,
+      surface: 'full', advertise: null, tenxbrainHome: b.home, dryRun: true, bin: '/fake/hermes',
     });
     expect(preview.action).toBe('write');
     expect(preview.command).toContain('--connect-timeout 120');

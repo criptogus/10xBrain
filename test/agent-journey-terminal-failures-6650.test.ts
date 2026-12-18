@@ -33,11 +33,11 @@ let home: string;
 let blocker: string;
 
 /** The shell an agent runs a rendered command in: split on spaces (every argv here is space-free). */
-const argvOf = (command: string) => { const parts = command.split(' '); expect(parts[0]).toBe('gbrain'); return parts.slice(1); };
+const argvOf = (command: string) => { const parts = command.split(' '); expect(parts[0]).toBe('tenxbrain'); return parts.slice(1); };
 const checkOf = (doc: Record<string, any>) => (doc.checks as Array<Record<string, any>>).find(c => c.name === CHECK)!;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-6650-journey-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-6650-journey-'));
   const init = await gb(home, ['init', '--pglite', '--no-embedding', '--json']);
   expect(init.exitCode).toBe(0);
   const root = join(home, SOURCE);
@@ -46,9 +46,9 @@ beforeAll(async () => {
   git('init', '-q');
   writeFileSync(join(root, 'held.md'), '---\ntitle: Held\n---\nA page whose publication left a recovery record.\n');
   git('add', '.'); git('-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'content');
-  await withEnv({ HOME: home, GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ HOME: home, TENX_HOME: home, TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const engine = new PGLiteEngine();
-    await engine.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+    await engine.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
     try {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,\'{}\')', [SOURCE, root]);
@@ -57,7 +57,7 @@ beforeAll(async () => {
       const binding = (await getWorktreeBinding(engine, SOURCE))!;
       // The on-disk brain's writer floor is protocol 2: the fixture rows are written in one transaction that declares it.
       await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
       const seed = async (o: { slug: string; state: string; code?: string; detail?: unknown; recovery?: unknown; build?: string; hoursAgo?: number }) => {
         const requestId = randomUUID();
         await tx.executeRaw(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,source_id,source_incarnation,slug,digest,authority,intent_bytes,
@@ -86,7 +86,7 @@ describe('terminal write failures: doctor warning to verified clear', () => {
     const groups = doc.groups as Array<Record<string, any>>;
     expect(groups.find(g => g.category === 'knock_on')).toMatchObject({ rows: 20 });
     expect(groups.find(g => g.category === 'caller_conflict')).toMatchObject({ rows: 6, needs_human: false });
-    for (const g of groups) expect(g.drill_down.slice(0, 5)).toEqual(['gbrain', 'sources', 'writer', 'failures', SOURCE]);
+    for (const g of groups) expect(g.drill_down.slice(0, 5)).toEqual(['tenxbrain', 'sources', 'writer', 'failures', SOURCE]);
   }, 120_000);
 
   test('three commands: warn → run the fix → its verify is ok', async () => {
@@ -97,12 +97,12 @@ describe('terminal write failures: doctor warning to verified clear', () => {
     // History never warns: the pre-fix knock-ons and the superseded refusal are counted apart from the blocker.
     expect(warned.details.historical_rows).toBe(21);
     expect(warned.fix.next).toBe('run');
-    expect(warned.fix.command).toBe(`gbrain sync --source ${SOURCE} --no-pull --json --brain host`);
+    expect(warned.fix.command).toBe(`tenxbrain sync --source ${SOURCE} --no-pull --json --brain host`);
 
     const fixed = await gb(home, argvOf(warned.fix.command), { timeoutMs: 120_000 });
     expect(fixed.exitCode).toBe(0);
 
-    expect(warned.fix.verify.argv.slice(0, 4)).toEqual(['gbrain', 'doctor', '--only', CHECK]);
+    expect(warned.fix.verify.argv.slice(0, 4)).toEqual(['tenxbrain', 'doctor', '--only', CHECK]);
     const verified = checkOf(oneDocument(await gb(home, warned.fix.verify.argv.slice(1)), 'doctor verify'));
     expect(verified.status).toBe('ok');
     expect(verified.details.active_blockers).toEqual([]);

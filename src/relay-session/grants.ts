@@ -1,6 +1,6 @@
 /**
  * Cryptographic grant minting, Ed25519 key generation, and role x resource
- * authorization helpers for GBrain Agent Relay v2.
+ * authorization helpers for TenxBrain Agent Relay v2.
  */
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { unlinkSync } from 'node:fs';

@@ -1,5 +1,5 @@
 /**
- * Harness-agnostic outbound relay listener (`gbrain relay listen --harness <id>`).
+ * Harness-agnostic outbound relay listener (`tenxbrain relay listen --harness <id>`).
  *
  * Connects to the relay control plane via the mode-0600 Unix-domain socket
  * (`UpstreamIpcClient`) or an injected `RelayStore`, routes typed
@@ -208,7 +208,7 @@ function validatePolicySection<T>(
 /**
  * Load and validate a private JSON policy snapshot file providing optional
  * per-child schedule, chores, rewards, and games responses for
- * `gbrain relay listen --policy-file`.
+ * `tenxbrain relay listen --policy-file`.
  */
 export function loadRelayPolicyFile(filePath: string): RelayPolicyProvider {
   assertPrivateFile(filePath, 'relay policy file');

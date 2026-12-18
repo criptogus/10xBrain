@@ -62,7 +62,7 @@ export async function getLegacySharedSkill(ctx: OperationContext, name: unknown,
       if (total > budget) {
         throw new OperationError('payload_too_large',
           `Skill ${skill.name} with required hardening_docs exceeds the ${MAX_SKILL_MD_BYTES}-byte cap.`,
-          'Raise GBRAIN_MAX_SKILL_MD_BYTES if this is a legitimately large skill.');
+          'Raise TENX_MAX_SKILL_MD_BYTES if this is a legitimately large skill.');
       }
       safeDocs.push(doc);
       sections.push(rendered);

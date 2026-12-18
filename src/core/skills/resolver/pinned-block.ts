@@ -1,4 +1,4 @@
-/** Thin wrapper over @gskills/core/resolver/pinned-block passing gbrain's Claude skills dir. */
+/** Thin wrapper over @gskills/core/resolver/pinned-block passing tenxbrain's Claude skills dir. */
 import {
   sessionStartPinnedBlock as coreSessionStartPinnedBlock,
   type Pin,

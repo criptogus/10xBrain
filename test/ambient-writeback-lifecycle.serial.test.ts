@@ -1,7 +1,7 @@
 /**
  * Ambient-writeback hermetic lifecycle (the brief's 5-step fixture) — ZERO
  * LLM, temp-everything, never touches a real brain (bunfig preload guards +
- * explicit temp GBRAIN_HOME/HOME here):
+ * explicit temp TENX_HOME/HOME here):
  *
  *   1. init a fresh personal PGLite brain → the one-time consent ask fires
  *      ([AGENT] block) — then the operator-relayed enable (config set).
@@ -37,23 +37,23 @@ import { withEnv } from './helpers/with-env.ts';
 import { withManagedFixtureWrite } from './helpers/managed-e2e-fixture-write.ts';
 
 const REPO = join(import.meta.dir, '..');
-let parent: string;      // GBRAIN_HOME parent
+let parent: string;      // TENX_HOME parent
 let homeDir: string;     // fake HOME
 let dataDir: string;     // pglite data dir (from init)
 
 function childEnv(): Record<string, string | undefined> {
   return {
     ...process.env,
-    GBRAIN_HOME: parent,
+    TENX_HOME: parent,
     HOME: homeDir,
     DATABASE_URL: undefined,
-    GBRAIN_DATABASE_URL: undefined,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
-    GBRAIN_NO_SKILL_NAG: '1',
+    TENX_DATABASE_URL: undefined,
+    TENX_SKIP_STARTUP_HOOKS: '1',
+    TENX_NO_SKILL_NAG: '1',
   } as Record<string, string | undefined>;
 }
 
-/** One stdio MCP session against `gbrain serve` (ndjson JSON-RPC). */
+/** One stdio MCP session against `tenxbrain serve` (ndjson JSON-RPC). */
 class StdioSession {
   private child: ChildProcess;
   private buf = '';
@@ -141,7 +141,7 @@ describe('ambient writeback — hermetic 5-step lifecycle', () => {
     });
     // G5: the ask is the `writeback` decision in init's one first-run bundle ([AGENT] block).
     expect(initOut).toContain('(id: writeback)');
-    expect(initOut).toContain('(run: gbrain config set memory.auto_writeback salient)');
+    expect(initOut).toContain('(run: tenxbrain config set memory.auto_writeback salient)');
     expect(initOut).toContain('default: off');
 
     // The ask fires ONCE: a second init pass over the same brain stays quiet
@@ -153,7 +153,7 @@ describe('ambient writeback — hermetic 5-step lifecycle', () => {
       env: childEnv() as NodeJS.ProcessEnv, encoding: 'utf8', timeout: 120_000,
     });
     expect(setOut).toContain('file + db planes');
-    const cfgRaw = JSON.parse(readFileSync(join(parent, '.gbrain', 'config.json'), 'utf8')) as {
+    const cfgRaw = JSON.parse(readFileSync(join(parent, '.tenxbrain', 'config.json'), 'utf8')) as {
       database_path?: string; memory?: { auto_writeback?: string };
     };
     expect(cfgRaw.memory?.auto_writeback).toBe('salient');
@@ -166,7 +166,7 @@ describe('ambient writeback — hermetic 5-step lifecycle', () => {
     const body = renderAmbientInstructionBlock({ mode: 'salient', transientTtl: '3d', visibility: 'world', serveUrl: 'http://127.0.0.1:0' });
     installAmbientWritebackBlockAt(agentsPath, body);
     const once = readFileSync(agentsPath, 'utf8');
-    expect(once).toContain('gbrain:ambient-writeback:begin');
+    expect(once).toContain('tenxbrain:ambient-writeback:begin');
     installAmbientWritebackBlockAt(agentsPath, body);
     expect(readFileSync(agentsPath, 'utf8')).toBe(once);
 
@@ -232,14 +232,14 @@ describe('ambient writeback — hermetic 5-step lifecycle', () => {
       message: { role: 'user', content: 'Thanks' }, uuid: 'u-1', sessionId: 's-fix',
       timestamp: '2026-09-01T10:00:00.000Z',
     }) + '\n');
-    await withEnv({ GBRAIN_HOME: parent, HOME: homeDir }, async () => {
+    await withEnv({ TENX_HOME: parent, HOME: homeDir }, async () => {
       const code = await runHook(['stop'], {
         write: () => {}, transcriptRoot: projRoot,
         stdin: JSON.stringify({ session_id: 's-fix', transcript_path: transcript }),
       });
       expect(code).toBe(0);
     });
-    const corpusDir = join(parent, '.gbrain', 'transcripts', 'corpus');
+    const corpusDir = join(parent, '.tenxbrain', 'transcripts', 'corpus');
     const wbFiles = existsSync(corpusDir) ? readdirSync(corpusDir).filter((f) => f.includes('.wb-')) : [];
     expect(wbFiles).toEqual([]);
 
@@ -270,8 +270,8 @@ describe('ambient writeback — hermetic 5-step lifecycle', () => {
     const env = childEnv() as NodeJS.ProcessEnv;
     const rwOut = execFileSync('bun', ['run', join(REPO, 'src/cli.ts'), 'auth', 'create', 'wb-rw', '--scopes', 'read,write'], { env, encoding: 'utf8' });
     const roOut = execFileSync('bun', ['run', join(REPO, 'src/cli.ts'), 'auth', 'create', 'wb-ro', '--scopes', 'read'], { env, encoding: 'utf8' });
-    const rwToken = (rwOut.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
-    const roToken = (roOut.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+    const rwToken = (rwOut.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
+    const roToken = (roOut.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     expect(rwToken).toBeTruthy();
     expect(roToken).toBeTruthy();
 
@@ -312,7 +312,7 @@ describe('ambient writeback — hermetic 5-step lifecycle', () => {
 
       const roInstructions = await initWith(roToken);
       expect(roInstructions).not.toContain('Ambient memory writeback');
-      expect(roInstructions).toContain('GBrain agent operating contract');
+      expect(roInstructions).toContain('TenxBrain agent operating contract');
     } finally {
       httpServe.kill('SIGTERM');
       await new Promise<void>((resolve) => {

@@ -16,12 +16,12 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 import { withEnv } from '../helpers/with-env.ts';
 import { hasDatabase } from './helpers.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-held-removal-segmented-pg-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-held-removal-segmented-pg-'));
 let engine: PostgresEngine;
 let close: (() => Promise<void>) | undefined;
 
 (hasDatabase() ? describe : describe.skip)('held-removal accept on a segmented page [postgres]', () => {
-  beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
     configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
     engine = pg.engine; close = pg.close;

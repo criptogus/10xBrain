@@ -22,7 +22,7 @@ import { isHttpServeInvocation } from '../src/core/serve-invocation.ts';
 const ENTRY = resolve(import.meta.dir, '..', 'src', 'core', 'serve-invocation.ts');
 
 async function logThroughClosedPipe(argv: string[]): Promise<{ exit: number | string | null; ticksAfterClose: number }> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-5079-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-5079-'));
   try {
     const marker = join(dir, 'ticks.log');
     const script = join(dir, 'child.ts');

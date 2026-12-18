@@ -116,7 +116,7 @@ test('PGLite, or a pool with no long-hold capacity, gets the engine itself; an e
   await expect(withBoundedReadSession(engine, async () => { throw new PoolCapacityError(); })).rejects.toBeInstanceOf(PoolCapacityError);
 });
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-bounded-session-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-bounded-session-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
@@ -173,7 +173,7 @@ const olderParserRecords = (engine: BrainEngine, sourceId: string) => engine.exe
   `UPDATE op_checkpoints SET completed_keys=jsonb_set(completed_keys,'{0,parser,parser_version}','"an-older-parser"'::jsonb) WHERE op=$1 AND starts_with(fingerprint, $2 || ':')`,
   [SYNC_IMPORT_PROVENANCE_OP, sourceId]);
 
-test('a full re-sync\'s waiver screens run their bounded reads on the waiver run\'s session, not one bounded transaction per read', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a full re-sync\'s waiver screens run their bounded reads on the waiver run\'s session, not one bounded transaction per read', () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const id = `brs-${randomUUID().replace(/-/g, '').slice(0, 16)}`, root = join(home, id);
     mkdirSync(root, { recursive: true }); git(root, 'init', '-q');

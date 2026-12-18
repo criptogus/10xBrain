@@ -51,7 +51,7 @@ try {
     assert.equal(typeof owner.discard, 'function');
     owner.release();
   } finally { await driver.end({ timeout: 1 }); }
-  console.log(JSON.stringify({ ok: true, gbrain_version: pkg.version, driver_version: driverPackage.version, runtime: Bun.version, platform: `${process.platform}-${process.arch}`, readiness_ms: readinessMs, total_ms: performance.now() - started, job_status: completed.status, handled, attempts_made: completed.attempts_made, stall_count: completed.stalled_counter }));
+  console.log(JSON.stringify({ ok: true, tenxbrain_version: pkg.version, driver_version: driverPackage.version, runtime: Bun.version, platform: `${process.platform}-${process.arch}`, readiness_ms: readinessMs, total_ms: performance.now() - started, job_status: completed.status, handled, attempts_made: completed.attempts_made, stall_count: completed.stalled_counter }));
 } finally {
   worker?.stop();
   await running;

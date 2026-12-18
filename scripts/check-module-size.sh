@@ -22,18 +22,18 @@
 #   4. unlisted src file > NEWFILE_CAP -> FAIL (split it, or add a TSV row
 #                                         consciously)
 #
-# Self-test seams: GBRAIN_GUARD_ROOT (fixture tree root; TSV read from
-# <root>/scripts/module-size-limits.tsv), GBRAIN_MODULE_SIZE_SLACK,
-# GBRAIN_MODULE_SIZE_NEWFILE_CAP.
+# Self-test seams: TENX_GUARD_ROOT (fixture tree root; TSV read from
+# <root>/scripts/module-size-limits.tsv), TENX_MODULE_SIZE_SLACK,
+# TENX_MODULE_SIZE_NEWFILE_CAP.
 
 set -uo pipefail
 
-ROOT="${GBRAIN_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+ROOT="${TENX_GUARD_ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$ROOT" || exit 1
 
 TSV="scripts/module-size-limits.tsv"
-SLACK="${GBRAIN_MODULE_SIZE_SLACK:-50}"
-NEWFILE_CAP="${GBRAIN_MODULE_SIZE_NEWFILE_CAP:-1500}"
+SLACK="${TENX_MODULE_SIZE_SLACK:-50}"
+NEWFILE_CAP="${TENX_MODULE_SIZE_NEWFILE_CAP:-1500}"
 
 if [ ! -f "$TSV" ]; then
   echo "FAIL: $TSV not found under $ROOT" >&2

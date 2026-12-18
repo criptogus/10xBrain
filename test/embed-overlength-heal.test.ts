@@ -51,7 +51,7 @@ function fatParagraph(n: number): string {
 }
 
 const withoutChunkTokenEnv = <T>(fn: () => T | Promise<T>) =>
-  withEnv({ GBRAIN_MAX_CHUNK_TOKENS: undefined }, fn);
+  withEnv({ TENX_MAX_CHUNK_TOKENS: undefined }, fn);
 
 beforeEach(() => {
   resetGateway();
@@ -185,7 +185,7 @@ describe('healPageAfterOverLength against a PGLite brain', () => {
       const after = await healPageAfterOverLength(engine, 'overlength-b', 'default', err, texts);
       expect(after.kind).toBe('skipped');
       if (after.kind === 'skipped') expect(['attempts_exhausted', 'cap_floor']).toContain(after.reason);
-      expect(describeOverLengthOutcome(after, 'overlength-b')).toContain('GBRAIN_MAX_CHUNK_TOKENS');
+      expect(describeOverLengthOutcome(after, 'overlength-b')).toContain('TENX_MAX_CHUNK_TOKENS');
     });
   });
 
@@ -212,7 +212,7 @@ describe('healPageAfterOverLength against a PGLite brain', () => {
     });
   });
 
-  test('a model with a declared cap, or an operator GBRAIN_MAX_CHUNK_TOKENS, is terminal: the declaration is the thing to fix', async () => {
+  test('a model with a declared cap, or an operator TENX_MAX_CHUNK_TOKENS, is terminal: the declaration is the thing to fix', async () => {
     const body = fatParagraph(40);
     await seed('overlength-d', body);
     const err = http(400, 'Input length 1460 exceeds maximum allowed token size 512');
@@ -223,7 +223,7 @@ describe('healPageAfterOverLength against a PGLite brain', () => {
       expect(describeOverLengthOutcome(declared, 'overlength-d')).toContain('max_input_tokens');
     });
     configureGateway({ embedding_model: UNDECLARED_MODEL, embedding_dimensions: 768, env: {} });
-    await withEnv({ GBRAIN_MAX_CHUNK_TOKENS: '1500' }, async () => {
+    await withEnv({ TENX_MAX_CHUNK_TOKENS: '1500' }, async () => {
       const pinned = await healPageAfterOverLength(engine, 'overlength-d', 'default', err, [body]);
       expect(pinned).toEqual({ kind: 'skipped', reason: 'declared_cap' });
     });

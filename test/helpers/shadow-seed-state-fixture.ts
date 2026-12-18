@@ -46,7 +46,7 @@ export async function fillStateFixture(engine: BrainEngine): Promise<StateFixtur
 
   const purge = (subject: string, claim: string, request: string) => engine.executeRaw(
     `INSERT INTO fact_purges (source_id, visibility, subject, fact_hash, request_id, actor, reason)
-     VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2), $3::uuid, 'owner', 'asked to forget')`, [subject, claim, request]);
+     VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2), $3::uuid, 'owner', 'asked to forget')`, [subject, claim, request]);
   await purge('*', PURGED_CLAIM, '0a1b2c3d-0000-4000-8000-00000000000a');
   await purge('people/alice-example', PURGED_ABOUT_ALICE, '0a1b2c3d-0000-4000-8000-00000000000b');
 
@@ -114,7 +114,7 @@ export async function expectTransitionParity(primary: BrainEngine, brain: Brain,
 /** fact_purges: isFactPurged and hasFactPurges. */
 export async function expectPurgeParity(primary: BrainEngine, brain: Brain): Promise<void> {
   const purged = async (visibility: string, claim: string, entity: string | null) => (await primary.executeRaw(
-    `SELECT 1 FROM fact_purges WHERE source_id = 'default' AND visibility = $1 AND fact_hash = gbrain_fact_fingerprint($2) AND (subject = '*' OR subject = $3::text) LIMIT 1`,
+    `SELECT 1 FROM fact_purges WHERE source_id = 'default' AND visibility = $1 AND fact_hash = tenxbrain_fact_fingerprint($2) AND (subject = '*' OR subject = $3::text) LIMIT 1`,
     [visibility, claim, entity])).length > 0;
   for (const [visibility, claim, entity] of [
     ['world', PURGED_CLAIM, null], ['world', PURGED_CLAIM, 'people/bob-example'], ['private', PURGED_CLAIM, null],

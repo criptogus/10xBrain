@@ -3,8 +3,8 @@
  * keyless journey (docs/designs/AGENT_OPERATOR_WAVE.md, Lane H).
  *
  * Each describe gets its own scratch database on the DATABASE_URL server
- * (`gbrain_test_agent_journey_<uuid>`, dropped afterwards) and a hermetic
- * HOME = GBRAIN_HOME from test/helpers/doctor-json-golden.ts (provider keys
+ * (`tenxbrain_test_agent_journey_<uuid>`, dropped afterwards) and a hermetic
+ * HOME = TENX_HOME from test/helpers/doctor-json-golden.ts (provider keys
  * removed, `fetch` refused by the no-network preload, non-TTY, stdin closed).
  * Every step is the real CLI (`bun --no-env-file src/cli.ts …`) or a real
  * stdio MCP session through @modelcontextprotocol/sdk, with hard timeouts.
@@ -20,19 +20,19 @@
  *     status-only tool: that mode is PGLite-lock specific), no degraded notice
  *     on this keyless-on-purpose brain, and on a brain missing the key it is
  *     configured to use the degraded recall notice as a separate
- *     `[gbrain notice ` block + _meta.gbrain_notices with content[0] still the
+ *     `[tenxbrain notice ` block + _meta.tenxbrain_notices with content[0] still the
  *     bare result, caller mistakes as one isError
  *     block (invalid_params: class, docs_cmd and an example call; a missing
  *     page: a runnable `fix` with the MCP re-invocation), the stdio wire value
  *     for an unknown tool unchanged from v0.60.37, readiness on
- *     gbrain://capabilities
+ *     tenxbrain://capabilities
  *   → doctor: agent_contract (E11) warns about the refused unattended run with
  *     the preapproval fix; with that engine-independent log set aside, health
  *     ≥ 90 with capped_by.
  * Postgres readiness (F4 keeps the existing degraded-serve path for Postgres):
  * a serve whose database does not exist yet completes the handshake, every
  * tool call returns one classified isError block with a fix, and once the
- * database exists (`gbrain init`, the fix) the same session recovers and
+ * database exists (`tenxbrain init`, the fix) the same session recovers and
  * recalls without a restart.
  *
  * Tier 1 (no API keys). Skips without DATABASE_URL.
@@ -46,7 +46,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import postgres from '#postgres';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
-import { makeDoctorHome, networkAttempts, runGbrain, type DoctorHome, type GbrainRun } from '../helpers/doctor-json-golden.ts';
+import { makeDoctorHome, networkAttempts, runtenxbrain, type DoctorHome, type tenxbrainRun } from '../helpers/doctor-json-golden.ts';
 import { PROVIDER_ENV_KEYS } from '../helpers/provider-env.ts';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -56,7 +56,7 @@ if (!DATABASE_URL) console.log('Skipping E2E agent journey on Postgres (DATABASE
 const CLI = join(import.meta.dir, '..', '..', 'src', 'cli.ts');
 const PRELOAD = join(import.meta.dir, '..', 'helpers', 'no-network-preload.ts');
 const MARKER = 'zelkova-pg-journey-7k2';
-const NOTICE_PREFIX = '[gbrain notice ';
+const NOTICE_PREFIX = '[tenxbrain notice ';
 
 const homes: DoctorHome[] = [];
 const drops: Array<() => Promise<void>> = [];
@@ -72,7 +72,7 @@ function admin() {
 /** A scratch database name on the DATABASE_URL server; `create` false leaves it absent. */
 async function scratchDatabase(create = true): Promise<{ name: string; url: string; sql: ReturnType<typeof postgres> }> {
   assertSafeE2eDatabaseUrl(DATABASE_URL!);
-  const name = `gbrain_test_agent_journey_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_agent_journey_${randomUUID().replaceAll('-', '')}`;
   const sql = admin();
   if (create) await sql.unsafe(`CREATE DATABASE ${name}`);
   const url = new URL(DATABASE_URL!);
@@ -88,9 +88,9 @@ async function brainQuery<T>(url: string, fn: (sql: ReturnType<typeof postgres>)
   try { return await fn(sql); } finally { await sql.end(); }
 }
 
-function doc(run: GbrainRun): Record<string, any> {
+function doc(run: tenxbrainRun): Record<string, any> {
   if (run.json === null || typeof run.json !== 'object') {
-    throw new Error(`gbrain ${run.args.join(' ')} (exit ${run.exitCode}) did not print one JSON document.\nstdout: ${run.stdout.slice(0, 2000)}\nstderr: ${run.stderr.slice(0, 2000)}`);
+    throw new Error(`tenxbrain ${run.args.join(' ')} (exit ${run.exitCode}) did not print one JSON document.\nstdout: ${run.stdout.slice(0, 2000)}\nstderr: ${run.stderr.slice(0, 2000)}`);
   }
   return run.json as Record<string, any>;
 }
@@ -100,16 +100,16 @@ function notOk(report: Record<string, any>): string[] {
     .filter(c => c.status !== 'ok').map(c => `${c.name} ${c.status}: ${c.message}`);
 }
 
-/** The hermetic child env runGbrain uses, for the MCP serve child. */
+/** The hermetic child env runtenxbrain uses, for the MCP serve child. */
 function serveEnv(h: DoctorHome): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
   for (const k of PROVIDER_ENV_KEYS) delete env[k];
-  for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_REMOTE_CLIENT_SECRET', 'GBRAIN_PGLITE_SNAPSHOT', 'GBRAIN_SKILLS_DIR', 'GBRAIN_SOURCE',
-    'GBRAIN_SERVE_FAIL_FAST', 'GBRAIN_SERVE_DEGRADED', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'CODEX_HOME', 'OPENCODE', 'OPENCODE_PID']) delete env[k];
+  for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_REMOTE_CLIENT_SECRET', 'TENX_PGLITE_SNAPSHOT', 'TENX_SKILLS_DIR', 'TENX_SOURCE',
+    'TENX_SERVE_FAIL_FAST', 'TENX_SERVE_DEGRADED', 'CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_SANDBOX', 'CODEX_CI', 'CODEX_HOME', 'OPENCODE', 'OPENCODE_PID']) delete env[k];
   Object.assign(env, {
-    HOME: h.home, GBRAIN_HOME: h.home, GBRAIN_AUDIT_DIR: join(h.home, 'audit'), GBRAIN_SKIP_STARTUP_HOOKS: '1',
-    GBRAIN_TEST_NET_LOG: h.netLog, NO_COLOR: '1', GBRAIN_NO_RETRY_CONNECT: '1',
+    HOME: h.home, TENX_HOME: h.home, TENX_AUDIT_DIR: join(h.home, 'audit'), TENX_SKIP_STARTUP_HOOKS: '1',
+    TENX_TEST_NET_LOG: h.netLog, NO_COLOR: '1', TENX_NO_RETRY_CONNECT: '1',
   });
   return env;
 }
@@ -150,7 +150,7 @@ function expectDegradedNotice(res: ToolResult, label: string): void {
   expect(res.content[0].text.startsWith(NOTICE_PREFIX), `${label}: content[0] must stay the bare result`).toBe(false);
   const blocks = res.content.slice(1).filter(c => c.text.startsWith(NOTICE_PREFIX));
   expect(blocks.some(b => b.text.startsWith(`${NOTICE_PREFIX}degraded_recall kind=degraded]`)), `${label}: ${JSON.stringify(res.content.map(c => c.text.slice(0, 80)))}`).toBe(true);
-  const meta = (res._meta?.gbrain_notices ?? []) as Array<{ code: string; kind: string; contract_version: number }>;
+  const meta = (res._meta?.tenxbrain_notices ?? []) as Array<{ code: string; kind: string; contract_version: number }>;
   expect(meta.some(n => n.code === 'degraded_recall' && n.kind === 'degraded' && n.contract_version === 1)).toBe(true);
 }
 
@@ -159,7 +159,7 @@ function expectNoDegradedNotice(res: ToolResult, label: string): void {
   expect(res.isError, label).toBeFalsy();
   expect(res.content[0].text.startsWith(NOTICE_PREFIX), `${label}: content[0] must stay the bare result`).toBe(false);
   expect(res.content.some(c => c.text.startsWith(`${NOTICE_PREFIX}degraded_recall`)), `${label}: ${JSON.stringify(res.content.map(c => c.text.slice(0, 80)))}`).toBe(false);
-  const meta = (res._meta?.gbrain_notices ?? []) as Array<{ code: string }>;
+  const meta = (res._meta?.tenxbrain_notices ?? []) as Array<{ code: string }>;
   expect(meta.map(n => n.code)).not.toContain('degraded_recall');
 }
 
@@ -170,14 +170,14 @@ function brainMissingItsKey(): Promise<DoctorHome> {
     const db = await scratchDatabase();
     const h = makeDoctorHome('agent-journey-pg-missing-key');
     homes.push(h);
-    const init = await runGbrain(h, ['init', '--non-interactive', '--url', db.url, '--embedding-model', 'openai:text-embedding-3-small', '--skip-embed-check', '--json'], {}, 120_000);
+    const init = await runtenxbrain(h, ['init', '--non-interactive', '--url', db.url, '--embedding-model', 'openai:text-embedding-3-small', '--skip-embed-check', '--json'], {}, 120_000);
     expect(init.exitCode, init.stderr).toBe(0);
     const notes = join(h.home, 'notes');
     mkdirSync(notes, { recursive: true });
     for (const n of ['alpha', 'beta', 'gamma']) {
       writeFileSync(join(notes, `${n}.md`), `---\ntitle: ${n} note\n---\n\n# ${n} note\n\nThe ${MARKER} ${n} fact lives here.\n`);
     }
-    const imported = await runGbrain(h, ['import', notes, '--no-embed']);
+    const imported = await runtenxbrain(h, ['import', notes, '--no-embed']);
     expect(imported.exitCode, imported.stderr).toBe(0);
     return h;
   })();
@@ -196,7 +196,7 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
     // A first install has no skills workspace in HOME (test/doctor-day-zero.test.ts does the same).
     rmSync(h.skillsDir, { recursive: true, force: true });
     const started = Date.now();
-    const init = await runGbrain(h, ['init', '--non-interactive', '--url', db.url, '--no-embedding', '--json'], {}, 120_000);
+    const init = await runtenxbrain(h, ['init', '--non-interactive', '--url', db.url, '--no-embedding', '--json'], {}, 120_000);
     timings.init_ms = Date.now() - started;
     expect(init.exitCode, init.stderr).toBe(0);
     const out = doc(init);
@@ -207,7 +207,7 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
   }, 180_000);
 
   test('day-zero doctor --json: no warn or fail, health ≥ 90, capped_by names the keyless cap', async () => {
-    const run = await runGbrain(h, ['doctor', '--json']);
+    const run = await runtenxbrain(h, ['doctor', '--json']);
     const report = doc(run);
     expect(report.engine).toBe('postgres');
     expect(notOk(report)).toEqual([]);
@@ -222,7 +222,7 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
     for (const n of ['alpha', 'beta', 'gamma']) {
       writeFileSync(join(notes, `${n}.md`), `---\ntitle: ${n} note\n---\n\n# ${n} note\n\nThe ${MARKER} ${n} fact lives here.\n`);
     }
-    const run = await runGbrain(h, ['import', notes, '--no-embed']);
+    const run = await runtenxbrain(h, ['import', notes, '--no-embed']);
     expect(run.exitCode, run.stderr).toBe(0);
     expect(run.stdout).toContain('3 pages imported');
     const [{ n }] = await brainQuery(db.url, sql => sql`SELECT count(*)::int AS n FROM pages`);
@@ -243,7 +243,7 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
     }));
     const before = await snapshot();
     // The keyless ceiling caps the default target 90; a reachable target makes the extract step runnable.
-    const run = await runGbrain(h, ['doctor', '--remediate', '--target-score', '30', '--json'], { GBRAIN_NON_INTERACTIVE: '1' });
+    const run = await runtenxbrain(h, ['doctor', '--remediate', '--target-score', '30', '--json'], { TENX_NON_INTERACTIVE: '1' });
     expect(run.exitCode, `${run.stdout}\n${run.stderr}`).toBe(3);
     const payload = doc(run);
     expect(payload).toMatchObject({ status: 'confirmation_required', error: 'confirmation_required', code: 'confirmation_required', actor: 'agent', contract_version: 1 });
@@ -256,12 +256,12 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
 
     // What the refusal asked about is real: the plan has a runnable step at that target.
     // (`--remediation-plan` is not observational: its normal startup applies the pending migrations.)
-    const plan = doc(await runGbrain(h, ['doctor', '--remediation-plan', '--target-score', '30', '--json']));
+    const plan = doc(await runtenxbrain(h, ['doctor', '--remediation-plan', '--target-score', '30', '--json']));
     expect(plan.target_unreachable).toBe(false);
     expect((plan.plan as Array<{ id: string }>).map(step => step.id)).toContain('extract.stale');
 
     // Doctor's normal (non-observational) startup leaves the schema current.
-    const migrated = await runGbrain(h, ['doctor', '--json']);
+    const migrated = await runtenxbrain(h, ['doctor', '--json']);
     expect(migrated.exitCode, migrated.stderr).toBe(0);
     expect((await brainQuery(db.url, sql => sql`SELECT value FROM config WHERE key = 'version'`))[0].value).toBe(latest[0].value);
   }, 240_000);
@@ -276,7 +276,7 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
         expect(instructions).toContain(NOTICE_PREFIX.trim());
         const tools = (await s.client.listTools()).tools.map(t => t.name);
         expect(tools).toContain('recall');
-        expect(tools).not.toContain('gbrain_status');
+        expect(tools).not.toContain('tenxbrain_status');
         if (surface === 'verbs') expect(tools).not.toContain('search');
         else expect(tools).toContain('search');
 
@@ -304,7 +304,7 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
         expect(networkAttempts(missingKeyHome)).toEqual([]);
 
         const mistake = expectOneBlockError(await call(s, op, { query: 5 }), `${surface} ${op} with a non-string query`);
-        expect(mistake).toMatchObject({ code: 'invalid_params', class: 'caller', retryable: false, docs_cmd: ['gbrain', 'errors', 'invalid_params'] });
+        expect(mistake).toMatchObject({ code: 'invalid_params', class: 'caller', retryable: false, docs_cmd: ['tenxbrain', 'errors', 'invalid_params'] });
         expect(mistake.suggestion).toContain(`Example: ${op} {"query": `);
 
         if (surface === 'full') {
@@ -319,7 +319,7 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
         expect(unknown.error).toBe('unknown_tool');
         expect(unknown.code).toBe('unknown_tool');
 
-        const caps = await s.client.readResource({ uri: 'gbrain://capabilities' });
+        const caps = await s.client.readResource({ uri: 'tenxbrain://capabilities' });
         const capabilities = JSON.parse((caps.contents[0] as { text: string }).text) as Record<string, any>;
         expect(Array.isArray(capabilities.readiness)).toBe(true);
         const embeddings = (capabilities.readiness as Array<Record<string, any>>).find(r => /embed/.test(String(r.capability ?? r.id ?? r.name)));
@@ -332,18 +332,18 @@ describeE2E('H4: keyless agent journey on Postgres', () => {
   }
 
   test('after the journey: E11 recorded the refusal; health ≥ 90 with capped_by; timings recorded', async () => {
-    const report = doc(await runGbrain(h, ['doctor', '--json']));
+    const report = doc(await runtenxbrain(h, ['doctor', '--json']));
     const contract = (report.checks as Array<Record<string, any>>).find(c => c.name === 'agent_contract')!;
     expect(contract.status).toBe('warn');
     expect(contract.message).toContain('doctor --remediate×1');
     expect(contract.fix).toMatchObject({ actor: 'user', consent: ['paid'] });
-    expect(contract.fix.argv.slice(0, 3)).toEqual(['gbrain', 'config', 'set']);
-    // The E11 log is a GBRAIN_HOME file (engine-independent) and keeps that deliberate refusal as a warn for 7 days;
+    expect(contract.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'config', 'set']);
+    // The E11 log is a TENX_HOME file (engine-independent) and keeps that deliberate refusal as a warn for 7 days;
     // the brain's own health is scored with it set aside.
-    const events = join(h.home, '.gbrain', 'agent-contract', 'events.jsonl');
+    const events = join(h.home, '.tenxbrain', 'agent-contract', 'events.jsonl');
     renameSync(events, `${events}.journey`);
     try {
-      const brain = doc(await runGbrain(h, ['doctor', '--json']));
+      const brain = doc(await runtenxbrain(h, ['doctor', '--json']));
       expect(brain.health_score, notOk(brain).join('\n')).toBeGreaterThanOrEqual(90);
       expect(brain.capped_by).toContain('embeddings_disabled');
     } finally {
@@ -359,23 +359,23 @@ describeE2E('H4: Postgres serve readiness keeps the degraded-serve path', () => 
     const db = await scratchDatabase(false);
     const h = makeDoctorHome('agent-journey-pg-degraded');
     homes.push(h);
-    mkdirSync(join(h.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(h.home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: db.url, embedding_disabled: true }));
+    mkdirSync(join(h.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(h.home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: db.url, embedding_disabled: true }));
 
     const s = await openServe(h, 'verbs');
     try {
       const tools = (await s.client.listTools()).tools.map(t => t.name);
       expect(tools).toContain('recall');
-      expect(tools).not.toContain('gbrain_status');
+      expect(tools).not.toContain('tenxbrain_status');
       const down = expectOneBlockError(await call(s, 'recall', { query: MARKER }), 'recall on a missing database');
       expect(down).toMatchObject({ error: 'unavailable', code: 'unavailable', reason: 'db_missing', protocol_version: 1 });
       // A1 surface rule: a CLI-only fix over stdio is the user's to run on this machine (host_admin is HTTP's actor).
       // A1: the fix names the served brain explicitly.
-      expect(down.fix).toMatchObject({ argv: ['gbrain', 'db-repair', '--brain', 'host'], actor: 'user', next: 'tell_user_to_run' });
+      expect(down.fix).toMatchObject({ argv: ['tenxbrain', 'db-repair', '--brain', 'host'], actor: 'user', next: 'tell_user_to_run' });
       expect(JSON.stringify(down)).not.toContain(db.url);
 
       await db.sql.unsafe(`CREATE DATABASE ${db.name}`);
-      const init = await runGbrain(h, ['init', '--non-interactive', '--url', db.url, '--no-embedding']);
+      const init = await runtenxbrain(h, ['init', '--non-interactive', '--url', db.url, '--no-embedding']);
       expect(init.exitCode, init.stderr).toBe(0);
       const remembered = await (async () => {
         const end = Date.now() + 60_000;

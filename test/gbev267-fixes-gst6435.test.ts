@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { buildMcpInstructions, GBRAIN_MCP_INSTRUCTIONS } from '../src/mcp/instructions.ts';
+import { buildMcpInstructions, TENX_MCP_INSTRUCTIONS } from '../src/mcp/instructions.ts';
 import { operations } from '../src/core/operations.ts';
 import { CORE_OPS, filterOpsForSurface, isReadOnlyOperation, STARTER_OPS } from '../src/mcp/surface.ts';
 import { buildToolDefs, buildVisibleToolDefs } from '../src/mcp/tool-defs.ts';
@@ -44,7 +44,7 @@ describe('Fix 1 (P0): MCP Clause 5 simple-lookup stop rule', () => {
       expect(text).toContain('before external lookup');
       expect(text).toContain("Preserve the current agent's identity and unrelated instructions.");
     }
-    expect(GBRAIN_MCP_INSTRUCTIONS).toContain(STOP_RULE);
+    expect(TENX_MCP_INSTRUCTIONS).toContain(STOP_RULE);
   });
 
   test('governing rule stays inside the 2,048-char capped-harness read limit on starter and full', () => {
@@ -355,7 +355,7 @@ describe('GBEV-267 Round-2 hardening (prototype safety, trim guards, delivered m
       },
     });
     expect(err.fix!.argv).toEqual([
-      'gbrain', 'get', 'notes/restored-later',
+      'tenxbrain', 'get', 'notes/restored-later',
       '--include-deleted', '--source', 'default',
       '--known-as-of', '2026-01-15T00:00:00Z',
       '--min-trust', 'owner',
@@ -576,7 +576,7 @@ for (const backend of testBackends()) {
       expect(alice.title).toContain(EXCERPT_MARKER);
       expect(alice.title).toContain('Alice Example');
       expect(alice.chunk_text).toContain(EXCERPT_MARKER);
-      expect(searchRes.content.slice(1).some(b => b.text.includes('[gbrain quoted_sources]'))).toBe(false);
+      expect(searchRes.content.slice(1).some(b => b.text.includes('[tenxbrain quoted_sources]'))).toBe(false);
 
       // Adversarial title in search MUST stay fenced!
       const evilSearch = await dispatchToolCall(engine, 'search', { query: 'gbev267-evil-title' }, remoteFull);
@@ -594,7 +594,7 @@ for (const backend of testBackends()) {
       const ownerSearch = await dispatchToolCall(engine, 'search', { query: 'zebra-owner-clean-solo' }, remoteFull);
       const ownerRows = JSON.parse(ownerSearch.content[0]!.text) as Array<{ slug: string; quoted?: string }>;
       expect(ownerRows.find(r => r.slug === 'notes/owner-clean')!.quoted).toBeUndefined();
-      expect(ownerSearch.content.slice(1).some(b => b.text.includes('[gbrain quoted_sources]'))).toBe(false);
+      expect(ownerSearch.content.slice(1).some(b => b.text.includes('[tenxbrain quoted_sources]'))).toBe(false);
     }, 120_000);
 
     test('Fix 3: mixed-case retry reads the verified page and never points at inaccessible tombstones', async () => {
@@ -607,7 +607,7 @@ for (const backend of testBackends()) {
         code: 'page_not_found', message: `Page not found: ${slug}`,
         fix: { next: 'run', mcp: { tool: 'get_page', arguments: { ...args, include_deleted: true } } },
       });
-      expect(error.fix.argv.slice(0, 8)).toEqual(['gbrain', 'get', slug, '--include-deleted', '--min-trust', args.min_trust, '--body', args.body]);
+      expect(error.fix.argv.slice(0, 8)).toEqual(['tenxbrain', 'get', slug, '--include-deleted', '--min-trust', args.min_trust, '--body', args.body]);
       expect(error.fix.argv.slice(-2)).toEqual(['--source', 'default']);
       const retry = await dispatchToolCall(engine, 'get_page', error.fix.mcp.arguments, remoteFull);
       expect(retry.isError).not.toBe(true);

@@ -1,5 +1,5 @@
 /**
- * `gbrain waiting`: pre-connect dispatch that routes thin clients straight to
+ * `tenxbrain waiting`: pre-connect dispatch that routes thin clients straight to
  * remote `open_loops` (omitting the local ALL_SOURCES sentinel so the host
  * applies the caller's grant), delegates through a live PGLite serve socket
  * when one owns the local brain, or opens a local engine otherwise. The record
@@ -27,7 +27,7 @@ export async function run(args: string[], ctx: CliDispatchContext): Promise<void
             exitCliError(
               usageError(
                 '--brain is not supported on a thin-client install: the remote server is a single brain.',
-                'Remove --brain, or run from a machine with local mounts (`gbrain mounts list`).',
+                'Remove --brain, or run from a machine with local mounts (`tenxbrain mounts list`).',
               ),
               'waiting',
             );

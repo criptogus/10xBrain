@@ -19,9 +19,9 @@ export const MARKER = 'quokka-journey-marker';
 export const PAGES = 3;
 /** The background onboarding refresh races these calls; test/mcp-onboarding.test.ts owns those notices, this journey pins the degraded one. */
 export const MISSING_KEY_INIT = ['init', '--pglite', '--embedding-model', 'openai:text-embedding-3-small', '--skip-embed-check', '--json'];
-export const QUIET_ONBOARDING = { GBRAIN_NO_ONBOARD_NUDGE: '1' };
+export const QUIET_ONBOARDING = { TENX_NO_ONBOARD_NUDGE: '1' };
 
-export function brainPath(home: string): string { return join(home, '.gbrain', 'brain.pglite'); }
+export function brainPath(home: string): string { return join(home, '.tenxbrain', 'brain.pglite'); }
 
 async function withBrain<T>(home: string, fn: (engine: PGLiteEngine) => Promise<T>): Promise<T> {
   const engine = new PGLiteEngine();
@@ -33,7 +33,7 @@ async function withBrain<T>(home: string, fn: (engine: PGLiteEngine) => Promise<
 async function brainState(home: string): Promise<BrainSnapshot> {
   const snap = await snapshotBrain(home, brainPath(home));
   for (const key of Object.keys(snap.files)) {
-    if (/(^|\/)\.gbrain\/(agent-contract|audit)(\/|$)/.test(key)) delete snap.files[key];
+    if (/(^|\/)\.tenxbrain\/(agent-contract|audit)(\/|$)/.test(key)) delete snap.files[key];
   }
   return snap;
 }
@@ -72,7 +72,7 @@ export function defineCliJourney(stdin: StdinMode): void {
     let home = '';
     const cli = (args: string[], timeoutMs = 120_000) => gb(home, args, { stdin, timeoutMs });
 
-    beforeAll(() => { home = mkdtempSync(join(tmpdir(), `gbrain-journey-${stdin}-`)); });
+    beforeAll(() => { home = mkdtempSync(join(tmpdir(), `tenxbrain-journey-${stdin}-`)); });
     afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
     test('init --pglite --no-embedding --json: one document with the first-run decision bundle', async () => {
@@ -133,7 +133,7 @@ export function defineCliJourney(stdin: StdinMode): void {
         effects: ['paid', 'destructive'], actor: 'agent', contract_version: 1,
       });
       expect(payload.fix.next).toBe('ask_user');
-      expect(payload.fix.argv.slice(0, 3)).toEqual(['gbrain', 'doctor', '--remediate']);
+      expect(payload.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'doctor', '--remediate']);
       expect(payload.fix.argv).toEqual(expect.arrayContaining(['--yes', '--expect', payload.plan_hash]));
       expect(payload.user_message).toBeTruthy();
       expect(await brainState(home)).toEqual(before);
@@ -160,7 +160,7 @@ export function defineCliJourney(stdin: StdinMode): void {
 
       // The user agreed: the agent runs fix.argv exactly as given.
       const fixArgv = payload.fix.argv as string[];
-      expect(fixArgv[0]).toBe('gbrain');
+      expect(fixArgv[0]).toBe('tenxbrain');
       const approved = await cli(fixArgv.slice(1), 240_000);
       expect(approved.exitCode, approved.stderr.slice(-3000)).toBe(0);
       const result = oneDocument(approved, 'approved doctor --remediate');

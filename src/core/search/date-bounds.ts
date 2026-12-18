@@ -300,7 +300,7 @@ export async function filterRowsByDateBounds<T extends { slug: string; source_id
  * Guard searchVector calls when date bounds are active so capability refusals or SQLSTATE datetime errors
  * caught by fail-open vector arms (unifiedRouting, image/both, salvage fan-out) are never silently swallowed.
  */
-export const VECTOR_CUTOFF_GUARD_TARGET = Symbol.for('gbrain.vectorCutoffGuardTarget');
+export const VECTOR_CUTOFF_GUARD_TARGET = Symbol.for('tenxbrain.vectorCutoffGuardTarget');
 
 export function withVectorCutoffGuard<E extends Pick<BrainEngine, 'searchVector'>>(
   engine: E,

@@ -1,7 +1,7 @@
 /**
  * Open loops: the upsert, list and close members (BrainEngine upsertOpenLoop, listOpenLoops, closeOpenLoop), the entity
  * card's open-loop read (readEntityOpenLoops, over the list read), over
- * `rust/crates/gbrain-store/src/facts/loops.rs`. The store returns times as ISO text; these members turn them into
+ * `rust/crates/tenxbrain-store/src/facts/loops.rs`. The store returns times as ISO text; these members turn them into
  * Dates, as the SQL engines return them, and loops-store.ts normalizes the rows the same way on every engine.
  *
  * Times sent to the store: ISO text ending in `Z` with at most 6 fractional digits passes as written. An ISO time

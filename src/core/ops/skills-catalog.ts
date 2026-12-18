@@ -181,7 +181,7 @@ const import_skill_proposal: Operation = {
   name: 'import_skill_proposal', description: 'Publish explicitly reviewed human-edited canonical skill files through the durable coordinator. Requires exact current file hashes and skill revision; trusted local operator only.',
   idempotent: true,
   outputRedaction: 'no_stored_text',
-  scope: 'admin', localOnly: true, cliOnly: { argv: ['gbrain', 'call', 'import_skill_proposal', '<params_json>'] }, mutating: true,
+  scope: 'admin', localOnly: true, cliOnly: { argv: ['tenxbrain', 'call', 'import_skill_proposal', '<params_json>'] }, mutating: true,
   params: { ...put_skill.params, expected_hashes: { type: 'object', required: true, description: 'Reviewed current SHA-256 hashes for every affected file and skillpack.json; null denotes an absent file.' } },
   handler: async (ctx, p) => (await import('../shared-skills/publication.ts')).importSharedSkillProposal(ctx, p),
 };
@@ -212,7 +212,7 @@ const get_skill_retention: Operation = {
   mutating: false,
   idempotent: true,
   outputRedaction: 'no_stored_text',
-  scope: 'admin', localOnly: true, cliOnly: { argv: ['gbrain', 'skill-retention'] },
+  scope: 'admin', localOnly: true, cliOnly: { argv: ['tenxbrain', 'skill-retention'] },
   cliHints: { name: 'skill-retention', positional: [] },
   params: { source_id: { type: 'string', description: 'Canonical source to inspect.' } },
   handler: async (ctx, p) => (await import('../shared-skills/retention.ts')).getSharedSkillRetention(ctx, typeof p.source_id === 'string' ? p.source_id : ctx.sourceId),
@@ -221,7 +221,7 @@ const prune_skill_revisions: Operation = {
   name: 'prune_skill_revisions', description: 'Prune one bounded batch of expired shared-skill history. Preserves heads, tombstones, pending publication refs, delivery leases, pins and permanent write receipts.',
   idempotent: false,
   outputRedaction: 'no_stored_text',
-  scope: 'admin', localOnly: true, cliOnly: { argv: ['gbrain', 'prune-skill-revisions'] }, mutating: true,
+  scope: 'admin', localOnly: true, cliOnly: { argv: ['tenxbrain', 'prune-skill-revisions'] }, mutating: true,
   cliHints: { name: 'prune-skill-revisions', positional: [] },
   params: { source_id: { type: 'string', description: 'Canonical source to prune.' } },
   handler: async (ctx, p) => (await import('../shared-skills/retention.ts')).pruneSharedSkillRevisions(ctx, typeof p.source_id === 'string' ? p.source_id : ctx.sourceId),
@@ -230,7 +230,7 @@ const retain_skill_revision: Operation = {
   name: 'retain_skill_revision', description: 'Pin an exact shared-skill revision for up to 24 hours under a bounded operator quota. Does not grant read or execution permission.',
   idempotent: false,
   outputRedaction: 'no_stored_text',
-  scope: 'admin', localOnly: true, cliOnly: { argv: ['gbrain', 'retain-skill-revision'] }, mutating: true,
+  scope: 'admin', localOnly: true, cliOnly: { argv: ['tenxbrain', 'retain-skill-revision'] }, mutating: true,
   cliHints: { name: 'retain-skill-revision', positional: [] },
   params: { ...sharedSkillKeyParams, source_incarnation: { type: 'string', required: true, description: 'Exact source incarnation.' },
     revision: { type: 'string', required: true, description: 'Exact existing immutable revision.' }, hours: { type: 'number', description: 'Pin lifetime greater than zero and at most 24 hours.' } },
@@ -286,8 +286,8 @@ const advisor: Operation = {
           'permission_denied',
           'The advisor is not published over MCP by the brain owner, so it is hidden from your ' +
             'tool catalog. Ask the owner to enable it if you need it.',
-          'The owner can enable it with `gbrain config set mcp.publish_advisor true`.',
-          { fix: hostFix(ctx, ['gbrain', 'config', 'set', 'mcp.publish_advisor', 'true'],
+          'The owner can enable it with `tenxbrain config set mcp.publish_advisor true`.',
+          { fix: hostFix(ctx, ['tenxbrain', 'config', 'set', 'mcp.publish_advisor', 'true'],
             'Publishing the advisor over MCP is the brain owner\'s choice; only the trusted CLI on the brain host changes it.') },
         );
         err.detail = 'config_key=mcp.publish_advisor';
@@ -315,16 +315,16 @@ const advisor: Operation = {
   },
   scope: 'read',
   // NOT localOnly — exposed over MCP (E1) behind mcp.publish_advisor.
-  // No cliHints: the CLI surface is the richer `gbrain advisor` command
+  // No cliHints: the CLI surface is the richer `tenxbrain advisor` command
   // (commands/advisor.ts) which adds --json exit codes + --apply.
   cliHints: { name: 'advisor', hidden: true },
 };
 
 /**
- * v0.41.19.0 — `gbrain status` thin-client surface.
+ * v0.41.19.0 — `tenxbrain status` thin-client surface.
  *
  * Returns a snapshot of sync freshness + last cycle state for thin-client
- * `gbrain status` callers. Per D2/D10 in the plan:
+ * `tenxbrain status` callers. Per D2/D10 in the plan:
  *
  *   - Scope: admin (NOT localOnly). The op exposes operational state
  *     including sync timestamps and cycle metadata. Locking it to admin
@@ -344,14 +344,14 @@ const advisor: Operation = {
  *     the whole snapshot.
  *
  *   - The local CLI composes the same data plus the local-only sections
- *     directly (no MCP round-trip when running against ~/.gbrain).
+ *     directly (no MCP round-trip when running against ~/.tenxbrain).
  */
 const get_status_snapshot: Operation = {
   name: 'get_status_snapshot',
   mutating: false,
   idempotent: true,
   outputRedaction: 'no_stored_text',
-  description: 'Snapshot for `gbrain status` thin-client mode: sync freshness + last cycle + queue depths + worker liveness. Admin-scope.',
+  description: 'Snapshot for `tenxbrain status` thin-client mode: sync freshness + last cycle + queue depths + worker liveness. Admin-scope.',
   params: {},
   handler: async (ctx) => {
     const { buildSyncStatusReport } = await import('../../commands/sync.ts');
@@ -411,7 +411,7 @@ const get_status_snapshot: Operation = {
     } catch {
       workers = { error: 'unavailable' as const };
     }
-    // #1984: report the brain server's version so a thin-client `gbrain status`
+    // #1984: report the brain server's version so a thin-client `tenxbrain status`
     // can surface remote_version alongside its own local CLI version.
     const { VERSION } = await import('../../version.ts');
     return { schema_version: 2 as const, version: VERSION, sync, cycle, queue, workers };

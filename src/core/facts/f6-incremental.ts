@@ -1,13 +1,13 @@
 /**
  * Strictly opt-in incremental F6 conversation fact extraction (GST-4655).
  *
- * When `GBRAIN_F6=1` (or `true` / `yes` / `on`), incremental page write doors
+ * When `TENX_F6=1` (or `true` / `yes` / `on`), incremental page write doors
  * (`put_page`, `edit_page`, `capture`, `append_page`, `put_pages`, and
  * incremental `sync`) run the conversation-facts extraction pipeline inline
  * after commit so immediate queries find facts from newly written conversation
  * pages without waiting for a bulk `/finish` or background drain.
  *
- * When `GBRAIN_F6` is unset or falsy, every entrypoint returns immediately on
+ * When `TENX_F6` is unset or falsy, every entrypoint returns immediately on
  * line 1 with zero database queries, zero dynamic imports, zero LLM calls, and
  * zero added latency.
  *
@@ -60,11 +60,11 @@ import { isRemoteCaller } from '../remote-caller.ts';
 import { isGuestWrite, skipsGuestNote } from '../guests/derived.ts';
 import { isGuestSource } from '../guests/note.ts';
 
-/** Per-invocation USD cap when GBRAIN_F6_EXTRACT_CAP_USD is unset. */
+/** Per-invocation USD cap when TENX_F6_EXTRACT_CAP_USD is unset. */
 export const DEFAULT_F6_INCREMENTAL_MAX_COST_USD = 0.5;
-/** Per-invocation wall-clock timeout when GBRAIN_F6_INCREMENTAL_TIMEOUT_MS is unset. */
+/** Per-invocation wall-clock timeout when TENX_F6_INCREMENTAL_TIMEOUT_MS is unset. */
 export const DEFAULT_F6_INCREMENTAL_TIMEOUT_MS = 30_000;
-/** Maximum changed pages inspected per incremental sync when GBRAIN_F6_INCREMENTAL_MAX_SYNC_SLUGS is unset. */
+/** Maximum changed pages inspected per incremental sync when TENX_F6_INCREMENTAL_MAX_SYNC_SLUGS is unset. */
 export const DEFAULT_F6_INCREMENTAL_MAX_SYNC_SLUGS = 100;
 
 const TYPES_CONFIG_KEY = 'cycle.conversation_facts_backfill.types';
@@ -118,13 +118,13 @@ export interface F6IncrementalResult {
  * Unset, empty, '0', 'false', 'no', 'off', or any other value returns false.
  */
 export function isF6IncrementalEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  const raw = env.GBRAIN_F6?.trim().toLowerCase();
+  const raw = env.TENX_F6?.trim().toLowerCase();
   return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
 }
 
 /**
  * Resolves the USD spend cap for an incremental F6 invocation.
- * An explicit GBRAIN_F6_EXTRACT_CAP_USD (including '0', meaning spend nothing)
+ * An explicit TENX_F6_EXTRACT_CAP_USD (including '0', meaning spend nothing)
  * is fail-closed: malformed or negative values return `cap: 0, explicit: true,
  * invalid: true` so a mistyped ceiling never falls open to an uncapped route.
  * When unset, defaults to DEFAULT_F6_INCREMENTAL_MAX_COST_USD with `explicit: false`.
@@ -132,7 +132,7 @@ export function isF6IncrementalEnabled(env: Record<string, string | undefined> =
 export function resolveF6IncrementalMaxCostUsd(
   env: Record<string, string | undefined> = process.env,
 ): { cap: number; explicit: boolean; invalid?: boolean } {
-  const raw = env.GBRAIN_F6_EXTRACT_CAP_USD?.trim();
+  const raw = env.TENX_F6_EXTRACT_CAP_USD?.trim();
   if (raw !== undefined && raw !== '') {
     if (STRICT_NON_NEGATIVE_DECIMAL.test(raw)) {
       const parsed = Number(raw);
@@ -148,7 +148,7 @@ export function resolveF6IncrementalMaxCostUsd(
 export function resolveF6IncrementalTimeoutMs(
   env: Record<string, string | undefined> = process.env,
 ): number {
-  const raw = env.GBRAIN_F6_INCREMENTAL_TIMEOUT_MS?.trim();
+  const raw = env.TENX_F6_INCREMENTAL_TIMEOUT_MS?.trim();
   if (raw !== undefined && raw !== '') {
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && parsed > 0) return parsed;
@@ -159,7 +159,7 @@ export function resolveF6IncrementalTimeoutMs(
 export function resolveF6IncrementalMaxSyncSlugs(
   env: Record<string, string | undefined> = process.env,
 ): number {
-  const raw = env.GBRAIN_F6_INCREMENTAL_MAX_SYNC_SLUGS?.trim();
+  const raw = env.TENX_F6_INCREMENTAL_MAX_SYNC_SLUGS?.trim();
   if (raw !== undefined && raw !== '') {
     const parsed = Number(raw);
     if (Number.isInteger(parsed) && parsed > 0) return parsed;
@@ -296,7 +296,7 @@ async function runIncrementalF6ForSlugs(
 
     const { cap, explicit, invalid } = resolveF6IncrementalMaxCostUsd();
     if (invalid) {
-      process.stderr.write(`[f6-incremental] skipped (${sourceId}): invalid GBRAIN_F6_EXTRACT_CAP_USD\n`);
+      process.stderr.write(`[f6-incremental] skipped (${sourceId}): invalid TENX_F6_EXTRACT_CAP_USD\n`);
       return { ran: false, skipped: 'invalid_cap' };
     }
     if (cap === 0) return { ran: false, skipped: 'budget_zero' };

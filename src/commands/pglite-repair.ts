@@ -1,10 +1,10 @@
 /**
- * `gbrain pglite-repair` — diagnose and repair a torn-WAL PGLite data dir
+ * `tenxbrain pglite-repair` — diagnose and repair a torn-WAL PGLite data dir
  * in place (#223 / #1670 / #2575 recovery, the manual surface for the
  * auto-repair that `PGLiteEngine.connect()` runs on `wasm-abort` failures).
  *
  * Never connects an engine (the whole point is that the DB won't open), so it
- * works when auto-repair is disabled (GBRAIN_PGLITE_WAL_REPAIR=off) or was
+ * works when auto-repair is disabled (TENX_PGLITE_WAL_REPAIR=off) or was
  * skipped. `--dry-run` is strictly read-only. The real run:
  *
  *   validate (BEFORE locking — `acquireLock` mkdirs the data dir, and a
@@ -12,13 +12,13 @@
  *   or `--yes --expect <plan_hash>`; non-TTY otherwise exits 3) →
  *   acquireLock (refuses a reaped acquisition: a corrupt-lock reap cannot
  *   prove the holder is dead, and WAL surgery under a possibly-live writer is
- *   never correct; a live `gbrain serve` holder fast-fails via
+ *   never correct; a live `tenxbrain serve` holder fast-fails via
  *   LiveServeLockError) → re-validate under the lock → repair → receipt.
  *
- * There is deliberately NO --force: force-removing `.gbrain-lock` while the
+ * There is deliberately NO --force: force-removing `.tenxbrain-lock` while the
  * holder is alive would reopen exactly the concurrent-writer corruption hole
  * #2348 closed. For catalog corruption (the `corrupt` classifier verdict) WAL
- * repair does not help — `gbrain reinit-pglite` is the rebuild path.
+ * repair does not help — `tenxbrain reinit-pglite` is the rebuild path.
  */
 
 import { join } from 'node:path';
@@ -26,7 +26,7 @@ import { shellQuote } from '../core/agent-output.ts';
 import { currentExitCode } from '../core/cli-force-exit.ts';
 import { HANDS_OFF_BRAIN_FILES, WAL_REPAIR_BACKUP_SUFFIX, WAL_REPAIR_RISK, walRepairPlan } from '../core/pglite-repair-consent.ts';
 import { consentGate } from '../core/consent-cli.ts';
-import { loadConfig, gbrainPath } from '../core/config.ts';
+import { loadConfig, tenxbrainPath } from '../core/config.ts';
 import { acquireLock, releaseLock, LiveServeLockError, msSinceLastReap } from '../core/pglite-lock.ts';
 import {
   clearRepairFailedMarker,
@@ -80,23 +80,23 @@ function parseArgs(args: string[]): RepairCmdOpts {
 }
 
 function printHelp(): void {
-  console.log(`gbrain pglite-repair — repair a torn-WAL PGLite data dir in place
+  console.log(`tenxbrain pglite-repair — repair a torn-WAL PGLite data dir in place
 
-The default gbrain engine (PGLite) can fail to open after an unclean shutdown
+The default tenxbrain engine (PGLite) can fail to open after an unclean shutdown
 (commonly a macOS-upgrade reboot) with "RuntimeError: Aborted()". The cause is
 torn WAL/checkpoint state on disk, not a macOS WASM bug. This command resets
 the WAL in place (pg_resetwal semantics): data files are preserved;
 transactions not checkpointed before the corruption may be lost, and indexes
-are not rebuilt, so run \`gbrain reindex --vectors\` afterwards. The
+are not rebuilt, so run \`tenxbrain reindex --vectors\` afterwards. The
 pre-repair pg_wal + pg_control are kept in a sibling backup directory.
 
 Usage:
-  gbrain pglite-repair --dry-run [--json] [--path <dir>]   diagnose only
-  gbrain pglite-repair [--yes --expect <plan_hash>] [--json] [--path <dir>]
+  tenxbrain pglite-repair --dry-run [--json] [--path <dir>]   diagnose only
+  tenxbrain pglite-repair [--yes --expect <plan_hash>] [--json] [--path <dir>]
                                                            repair (asks first)
-  gbrain pglite-repair --legacy-lock --dry-run [--json] [--path <dir>]
+  tenxbrain pglite-repair --legacy-lock --dry-run [--json] [--path <dir>]
                                                            preview a legacy lock
-  gbrain pglite-repair --legacy-lock [--yes --expect <plan_hash>] [--json] [--path <dir>]
+  tenxbrain pglite-repair --legacy-lock [--yes --expect <plan_hash>] [--json] [--path <dir>]
                                                            move it aside (asks first)
 
 Flags:
@@ -108,7 +108,7 @@ Flags:
                 user_message to the user).
   --json        Machine-readable output on stdout.
   --path <dir>  Repair a specific data dir (default: the configured brain).
-  --legacy-lock Act on a lock folder (.gbrain-lock) left by an older gbrain whose
+  --legacy-lock Act on a lock folder (.tenxbrain-lock) left by an older tenxbrain whose
                 owner cannot be proven dead (pglite_busy reason
                 legacy_owner_unverified) instead of the WAL. The preview's
                 evidence covers only this host and PID namespace; the removal
@@ -117,9 +117,9 @@ Flags:
 
 Notes:
   Auto-repair runs on ordinary commands by default; disable it with
-  GBRAIN_PGLITE_WAL_REPAIR=off and use this command deliberately.
+  TENX_PGLITE_WAL_REPAIR=off and use this command deliberately.
   Catalog corruption (58P01 / pgvector load failure) is NOT repairable in
-  place — use \`gbrain reinit-pglite\` for that class.`);
+  place — use \`tenxbrain reinit-pglite\` for that class.`);
 }
 
 function emitError(jsonOutput: boolean, code: string, message: string): void {
@@ -133,7 +133,7 @@ function emitError(jsonOutput: boolean, code: string, message: string): void {
 const BACKUP_SUFFIX = WAL_REPAIR_BACKUP_SUFFIX;
 const REPAIR_RISK = WAL_REPAIR_RISK;
 
-/** The exact undo of a WAL reset: the reset pg_wal set aside, the backed-up pg_wal and pg_control put back (run with gbrain stopped). */
+/** The exact undo of a WAL reset: the reset pg_wal set aside, the backed-up pg_wal and pg_control put back (run with tenxbrain stopped). */
 export function restoreCommand(dataDir: string, backupPath: string): string {
   return [
     ['mv', join(dataDir, 'pg_wal'), join(backupPath, 'pg_wal.reset-aside')],
@@ -151,7 +151,7 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
   } catch (err) {
     if (err instanceof UnknownFlagError) {
       const jsonOut = args.includes('--json');
-      emitError(jsonOut, 'unknown_flag', `${err.message}. Run \`gbrain pglite-repair --help\`.`);
+      emitError(jsonOut, 'unknown_flag', `${err.message}. Run \`tenxbrain pglite-repair --help\`.`);
       return 2;
     }
     throw err;
@@ -170,12 +170,12 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
       emitError(
         opts.jsonOutput,
         'not_pglite',
-        `gbrain pglite-repair is for PGLite brains (current engine: ${cfg?.engine || 'none'}). ` +
+        `tenxbrain pglite-repair is for PGLite brains (current engine: ${cfg?.engine || 'none'}). ` +
           'Pass --path <dir> to repair a specific data dir.',
       );
       return 1;
     }
-    dataDir = cfg.database_path || gbrainPath('brain.pglite');
+    dataDir = cfg.database_path || tenxbrainPath('brain.pglite');
   }
   if (opts.legacyLock) {
     const { runLegacyLockRepair } = await import('./pglite-repair-legacy-lock.ts');
@@ -214,7 +214,7 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
       if (!validation.ok) {
         console.log(`  Repairable: NO — ${validation.detail}`);
       } else {
-        const approved = shellQuote(['gbrain', 'pglite-repair', ...(opts.customPath ? ['--path', opts.customPath] : []), '--yes', '--expect', repairPlan(dataDir, diagnosis).plan_hash]);
+        const approved = shellQuote(['tenxbrain', 'pglite-repair', ...(opts.customPath ? ['--path', opts.customPath] : []), '--yes', '--expect', repairPlan(dataDir, diagnosis).plan_hash]);
         console.log(diagnosis.verdict === 'looks-healthy'
           ? '  Repairable: yes — but no unclean-shutdown markers found; repair is likely unnecessary. Repair ONLY if PGLite fails to open with `RuntimeError: Aborted()`.'
           : '  Repairable: yes — a WAL reset in place should let it open.');
@@ -222,7 +222,7 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
         console.log(`  The repair is the user's decision. Once they agree: ${approved}`);
       }
       if (repairFailed) {
-        console.log(`  Automatic repair failed${repairFailed.ts ? ` at ${new Date(repairFailed.ts).toISOString()}` : ''}; gbrain refuses to open this brain until a repair completes.`);
+        console.log(`  Automatic repair failed${repairFailed.ts ? ` at ${new Date(repairFailed.ts).toISOString()}` : ''}; tenxbrain refuses to open this brain until a repair completes.`);
         console.log(`  ${HANDS_OFF_BRAIN_FILES}`);
       }
     }
@@ -237,7 +237,7 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
     emitError(
       opts.jsonOutput,
       'refused_locked',
-      `another gbrain process (PID ${diagnosis.lockHolderPid}) is using this brain — stop it, then re-run.`,
+      `another tenxbrain process (PID ${diagnosis.lockHolderPid}) is using this brain — stop it, then re-run.`,
     );
     return 1;
   }
@@ -248,8 +248,8 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
       opts.jsonOutput,
       'refused_reap_quarantine',
       `a lock on this brain was reaped ${Math.round(sinceReap / 1000)}s ago from a holder whose ` +
-        'liveness could not be verified — that process may still be writing. Confirm no gbrain ' +
-        `process is running (\`pgrep -af gbrain\`), wait ${Math.ceil((REAP_QUARANTINE_MS - sinceReap) / 60000)} more minute(s), then re-run.`,
+        'liveness could not be verified — that process may still be writing. Confirm no tenxbrain ' +
+        `process is running (\`pgrep -af tenxbrain\`), wait ${Math.ceil((REAP_QUARANTINE_MS - sinceReap) / 60000)} more minute(s), then re-run.`,
     );
     return 1;
   }
@@ -265,11 +265,11 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
     actor: 'agent',
     what: `Reset the write-ahead log of the PGLite brain at ${dataDir}`,
     why: `The brain does not open cleanly (${diagnosis.verdict}: ${diagnosis.detail}); a WAL reset (pg_resetwal semantics) lets it open with its data files intact.`,
-    risk: `${REPAIR_RISK} Undo, with gbrain stopped: ${restoreCommand(dataDir, `${dataDir}${BACKUP_SUFFIX}<timestamp>`)} (the run prints the exact backup path and restore command).`,
+    risk: `${REPAIR_RISK} Undo, with tenxbrain stopped: ${restoreCommand(dataDir, `${dataDir}${BACKUP_SUFFIX}<timestamp>`)} (the run prints the exact backup path and restore command).`,
     user_message: `Your brain at ${dataDir} cannot open cleanly. Reset its write-ahead log now? Pages and facts on disk are kept, `
       + 'but changes from just before the crash may be lost; the old log is kept in a backup folder.',
-    argv: ['gbrain', 'pglite-repair', ...(opts.customPath ? ['--path', opts.customPath] : []), ...(opts.jsonOutput ? ['--json'] : [])],
-    preview_argv: ['gbrain', 'pglite-repair', ...(opts.customPath ? ['--path', opts.customPath] : []), '--dry-run', '--json'],
+    argv: ['tenxbrain', 'pglite-repair', ...(opts.customPath ? ['--path', opts.customPath] : []), ...(opts.jsonOutput ? ['--json'] : [])],
+    preview_argv: ['tenxbrain', 'pglite-repair', ...(opts.customPath ? ['--path', opts.customPath] : []), '--dry-run', '--json'],
     plan_hash: plan.plan_hash,
     selection: plan.selection,
     args: opts.yes ? [...args, '--yes'] : args,
@@ -286,7 +286,7 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
       emitError(
         opts.jsonOutput,
         'refused_live_serve',
-        `a live \`gbrain serve\` (MCP) process holds this brain — stop \`gbrain serve\` first, then re-run. ${String((err as Error).message)}`,
+        `a live \`tenxbrain serve\` (MCP) process holds this brain — stop \`tenxbrain serve\` first, then re-run. ${String((err as Error).message)}`,
       );
       return 1;
     }
@@ -295,7 +295,7 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
   }
   try {
     if (!lock.acquired) {
-      emitError(opts.jsonOutput, 'refused_locked', 'could not acquire the PGLite data-dir lock — another gbrain process is using this brain.');
+      emitError(opts.jsonOutput, 'refused_locked', 'could not acquire the PGLite data-dir lock — another tenxbrain process is using this brain.');
       return 1;
     }
     if (lock.reaped) {
@@ -306,7 +306,7 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
         opts.jsonOutput,
         'refused_reaped_lock',
         'the data-dir lock was acquired by reaping a prior holder’s lock — ' +
-          'another gbrain process may still be using this brain. Confirm no gbrain ' +
+          'another tenxbrain process may still be using this brain. Confirm no tenxbrain ' +
           'process is running, then re-run (a cleanly-acquired lock enables repair).',
       );
       return 1;
@@ -375,7 +375,7 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
         repaired_at: receipt.repairedAt,
         backups_on_disk: listRepairBackups(dataDir),
         restore_command: restoreCommand(receipt.dataDir, receipt.backupPath),
-        next_command: 'gbrain reindex --vectors',
+        next_command: 'tenxbrain reindex --vectors',
       }));
     } else {
       console.log('WAL reset complete.');
@@ -383,8 +383,8 @@ export async function runPgliteRepair(args: string[]): Promise<number> {
       console.log(`  Backup:        ${receipt.backupPath}${receipt.reusedEpisodeBackup ? ' (reused this episode’s existing backup)' : ''}`);
       console.log(`  Reset segment: ${receipt.resetSegment} (timeline ${receipt.timelineId}, ${receipt.walSegSize / (1024 * 1024)}MB segments)`);
       console.log('  Un-checkpointed transactions may be lost, and indexes are not rebuilt.');
-      console.log(`  Undo (with gbrain stopped): ${restoreCommand(receipt.dataDir, receipt.backupPath)}`);
-      console.log('  Next: rebuild the vector indexes with `gbrain reindex --vectors` (it reopens the brain), then run `gbrain doctor`.');
+      console.log(`  Undo (with tenxbrain stopped): ${restoreCommand(receipt.dataDir, receipt.backupPath)}`);
+      console.log('  Next: rebuild the vector indexes with `tenxbrain reindex --vectors` (it reopens the brain), then run `tenxbrain doctor`.');
     }
     return 0;
   } finally {

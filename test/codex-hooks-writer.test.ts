@@ -34,7 +34,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const BIN = '/usr/local/bin/gbrain';
+const BIN = '/usr/local/bin/tenxbrain';
 
 function readHooks(): { description?: string; hooks?: Record<string, Array<{ hooks: Array<{ command: string; timeout?: number }> }>> } {
   return JSON.parse(readFileSync(hooksPath, 'utf8'));
@@ -42,12 +42,12 @@ function readHooks(): { description?: string; hooks?: Record<string, Array<{ hoo
 
 describe('writeCodexHooks', () => {
   test('fresh write: hooks.json created with description + our entry; trust entry with the recipe hash', () => {
-    const res = writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    const res = writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     expect(res.ok).toBe(true);
     expect(res.trustKey).toBe(`${hooksPath}:session_end:0:0`);
 
     const doc = readHooks();
-    expect(doc.description).toContain('gbrain');
+    expect(doc.description).toContain('tenxbrain');
     const groups = doc.hooks!.SessionEnd!;
     expect(groups).toHaveLength(1);
     const handler = groups[0]!.hooks[0]!;
@@ -57,7 +57,7 @@ describe('writeCodexHooks', () => {
     expect(handler.command).toContain('nohup');
     expect(handler.timeout).toBe(3);
     // No baked source — runtime payload resolution only [OV2].
-    expect(handler.command).not.toContain('GBRAIN_SOURCE');
+    expect(handler.command).not.toContain('TENX_SOURCE');
 
     const cfg = readFileSync(configPath, 'utf8');
     expect(cfg).toContain(`[hooks.state.${JSON.stringify(res.trustKey)}]`);
@@ -66,13 +66,13 @@ describe('writeCodexHooks', () => {
   });
 
   test('idempotent: a re-run replaces our entry (one group, one trust block), never accumulates', () => {
-    writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
-    const res2 = writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
+    const res2 = writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     expect(res2.ok).toBe(true);
     expect(res2.replacedPrior).toBe(true);
     expect(readHooks().hooks!.SessionEnd!).toHaveLength(1);
     const cfg = readFileSync(configPath, 'utf8');
-    expect(cfg.match(/gbrain:codex-hooks-trust \(managed/g)).toHaveLength(1);
+    expect(cfg.match(/tenxbrain:codex-hooks-trust \(managed/g)).toHaveLength(1);
     expect(cfg.match(/trusted_hash/g)).toHaveLength(1);
   });
 
@@ -81,13 +81,13 @@ describe('writeCodexHooks', () => {
     writeFileSync(hooksPath, JSON.stringify(foreign));
     writeFileSync(configPath, `[hooks.state."${hooksPath}:session_end:0:0"]\ntrusted_hash = "sha256:user-owned"\n`);
 
-    const res = writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    const res = writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     expect(res.ok).toBe(true);
     expect(res.trustKey).toBe(`${hooksPath}:session_end:1:0`); // AFTER the foreign group
     const doc = readHooks();
     expect(doc.description).toBe('mine'); // never clobber a user description
     expect(doc.hooks!.SessionEnd![0]!.hooks[0]!.command).toBe('my-own-tool --flag');
-    expect(doc.hooks!.SessionEnd![1]!.hooks[0]!.command).toContain('gbrain');
+    expect(doc.hooks!.SessionEnd![1]!.hooks[0]!.command).toContain('tenxbrain');
     const cfg = readFileSync(configPath, 'utf8');
     // The user's own trust entry survives byte-for-byte outside our block.
     expect(cfg).toContain('sha256:user-owned');
@@ -96,7 +96,7 @@ describe('writeCodexHooks', () => {
 
   test('fail-closed: an unparseable hooks.json is never touched', () => {
     writeFileSync(hooksPath, '{definitely not json');
-    const res = writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    const res = writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     expect(res.ok).toBe(false);
     expect(res.reason).toBe('hooks_json_unparseable');
     expect(readFileSync(hooksPath, 'utf8')).toBe('{definitely not json');
@@ -105,7 +105,7 @@ describe('writeCodexHooks', () => {
 
   test('refusal: our exact table key already defined outside the managed block (double-define bricks codex)', () => {
     writeFileSync(configPath, `[hooks.state."${hooksPath}:session_end:0:0"]\ntrusted_hash = "sha256:foreign"\n`);
-    const res = writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    const res = writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     expect(res.ok).toBe(false);
     expect(res.reason).toBe('foreign_trust_entry');
     expect(readFileSync(configPath, 'utf8')).toContain('sha256:foreign');
@@ -115,8 +115,8 @@ describe('writeCodexHooks', () => {
   test('foreign config.toml content outside the block survives byte-for-byte across write + rewrite', () => {
     const userCfg = '# my codex config\nmodel = "gpt-5.6-sol"\n\n[mcp_servers.other]\nurl = "http://x"\n';
     writeFileSync(configPath, userCfg);
-    writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
-    writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
+    writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     const cfg = readFileSync(configPath, 'utf8');
     expect(cfg.startsWith('# my codex config\nmodel = "gpt-5.6-sol"')).toBe(true);
     expect(cfg).toContain('[mcp_servers.other]');
@@ -128,7 +128,7 @@ describe('removeCodexHooks', () => {
     const foreign = { hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: 'my-own-tool', timeout: 2 }] }] } };
     writeFileSync(hooksPath, JSON.stringify(foreign));
     writeFileSync(configPath, '[hooks.state."x:session_end:0:0"]\ntrusted_hash = "sha256:user-owned"\n');
-    writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
 
     const res = removeCodexHooks({ hooksPath, configPath });
     expect(res.removed).toBe(true);
@@ -137,8 +137,8 @@ describe('removeCodexHooks', () => {
     expect(doc.hooks!.SessionEnd![0]!.hooks[0]!.command).toBe('my-own-tool');
     const cfg = readFileSync(configPath, 'utf8');
     expect(cfg).toContain('sha256:user-owned');
-    expect(cfg).not.toContain('gbrain:codex-hooks-trust');
-    expect(cfg).not.toContain('gbrain');
+    expect(cfg).not.toContain('tenxbrain:codex-hooks-trust');
+    expect(cfg).not.toContain('tenxbrain');
   });
 
   test('absent files and unparseable hooks.json are calm non-destructive no-ops', () => {
@@ -153,17 +153,17 @@ describe('removeCodexHooks', () => {
 
 describe('buildCodexSessionEndCommand', () => {
   test('a path needing quoting stays intact through the $0 seam', () => {
-    const cmd = buildCodexSessionEndCommand("/opt/my tools/gbrain");
-    expect(cmd).toContain("'/opt/my tools/gbrain'");
-    expect(cmd).toContain('"$GBRAIN_BIN" hook session-end --harness codex');
+    const cmd = buildCodexSessionEndCommand("/opt/my tools/tenxbrain");
+    expect(cmd).toContain("'/opt/my tools/tenxbrain'");
+    expect(cmd).toContain('"$TENX_BIN" hook session-end --harness codex');
   });
 
   test('the TOP level is a single sh -c invocation ($SHELL may be fish/csh — only /bin/sh parses the POSIX script)', () => {
-    const cmd = buildCodexSessionEndCommand('/usr/local/bin/gbrain');
+    const cmd = buildCodexSessionEndCommand('/usr/local/bin/tenxbrain');
     expect(cmd.startsWith("sh -c '")).toBe(true);
     // the bin rides as the outer sh's $0, referenced (never re-quoted) inside
-    expect(cmd.endsWith(' /usr/local/bin/gbrain')).toBe(true);
-    expect(cmd).toContain('GBRAIN_BIN="$0"');
+    expect(cmd.endsWith(' /usr/local/bin/tenxbrain')).toBe(true);
+    expect(cmd).toContain('TENX_BIN="$0"');
   });
 });
 
@@ -181,7 +181,7 @@ describe('trust-hash golden vector', () => {
 
 describe('re-run with foreign groups AFTER ours (the index-shift class)', () => {
   test('replaces in place: the foreign index and OUR trust key both survive, no refusal', () => {
-    const first = writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    const first = writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     expect(first.trustKey).toBe(`${hooksPath}:session_end:0:0`);
     // User appends their own group AFTER ours and trusts it at index 1.
     const doc = readHooks();
@@ -190,7 +190,7 @@ describe('re-run with foreign groups AFTER ours (the index-shift class)', () => 
     const userTrust = `[hooks.state.${JSON.stringify(`${hooksPath}:session_end:1:0`)}]\ntrusted_hash = "sha256:user-owned"\n`;
     writeFileSync(configPath, readFileSync(configPath, 'utf8') + userTrust);
 
-    const rerun = writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    const rerun = writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     expect(rerun.ok).toBe(true); // NOT a foreign_trust_entry refusal of the user's own valid entry
     expect(rerun.trustKey).toBe(`${hooksPath}:session_end:0:0`); // ours stayed at its index
     const after = readHooks();
@@ -202,14 +202,14 @@ describe('re-run with foreign groups AFTER ours (the index-shift class)', () => 
   });
 
   test('a TOML-variant foreign header for OUR key is still refused (tolerant guard, not byte-exact)', () => {
-    writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     // Strip our managed block, then hand-write the same key with extra
     // whitespace — the pre-fix byte-exact guard missed this spelling and the
     // append produced a duplicate table (a hard TOML parse error in codex).
     removeCodexHooks({ hooksPath, configPath });
     const variant = `[ hooks.state.${JSON.stringify(`${hooksPath}:session_end:0:0`)} ]\ntrusted_hash = "sha256:foreign"\n`;
     writeFileSync(configPath, variant, { mode: 0o600 });
-    const res = writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    const res = writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     expect(res.ok).toBe(false);
     expect(res.reason).toBe('foreign_trust_entry');
   });
@@ -217,13 +217,13 @@ describe('re-run with foreign groups AFTER ours (the index-shift class)', () => 
 
 describe('removeCodexHooks description hygiene', () => {
   test('deletes the description only when it is byte-identical to ours', () => {
-    writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     removeCodexHooks({ hooksPath, configPath });
     expect(readHooks().description).toBeUndefined();
   });
 
   test('a user-authored description survives removal', () => {
-    writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     const doc = readHooks();
     doc.description = 'my own hooks file';
     writeFileSync(hooksPath, JSON.stringify(doc, null, 2));
@@ -232,7 +232,7 @@ describe('removeCodexHooks description hygiene', () => {
   });
 
   test('removal warns when foreign groups sat after ours (their trust indexes shift)', () => {
-    writeCodexHooks({ gbrainBin: BIN, hooksPath, configPath });
+    writeCodexHooks({ tenxbrainBin: BIN, hooksPath, configPath });
     const doc = readHooks();
     doc.hooks!.SessionEnd!.push({ hooks: [{ command: 'user-tool --own' }] });
     writeFileSync(hooksPath, JSON.stringify(doc, null, 2));

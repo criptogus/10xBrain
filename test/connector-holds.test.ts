@@ -111,7 +111,7 @@ test('#5740: a GitHub item failing 3 runs is held, the watermark advances past i
       // Run 4 skips the held item, so the sweep completes and the cursor moves past it.
       const fourth = await run();
       expect(fourth.status).not.toBe('partial');
-      expect(fourth.connectorHolds).toEqual({ held: 1, newly_held: 0, retry_command: `gbrain sources retry-held ${f.id}`, status_command: `gbrain sources status ${f.id}` });
+      expect(fourth.connectorHolds).toEqual({ held: 1, newly_held: 0, retry_command: `tenxbrain sources retry-held ${f.id}`, status_command: `tenxbrain sources status ${f.id}` });
       await disposePersistenceConsumer(engine);
       fx.since.length = 0;
       await run();
@@ -168,14 +168,14 @@ test('Gmail holds (managed and unmanaged): held after 3 runs, the floor passes i
     expect(status.held.map(h => h.key)).toEqual(['a1b2c3d4e5f60202']);
     const lines = connectorStatusLines(f.id, status).join('\n');
     expect(lines).toContain('1 held item(s)');
-    expect(lines).toContain(`gbrain sources retry-held ${f.id}`);
+    expect(lines).toContain(`tenxbrain sources retry-held ${f.id}`);
     const doctor = await connectorHeldItemsCheck(engine);
     expect(doctor).toMatchObject({ name: 'connector_held_items', status: 'warn' });
     expect(doctor.details?.sources).toEqual(expect.arrayContaining([expect.objectContaining({ source_id: f.id, held: 1 })]));
     // Unknown upstream date counts as inside the window: coverage is partial, and the empty answer says so.
     const answer = await waiting(engine, f.id);
     expect(answer.completeness).toBe('partial');
-    expect(answer.held).toEqual([expect.objectContaining({ key: thread('0202'), retry_command: `gbrain sources retry-held ${f.id}` })]);
+    expect(answer.held).toEqual([expect.objectContaining({ key: thread('0202'), retry_command: `tenxbrain sources retry-held ${f.id}` })]);
     expect(answer.text).toContain('No open loops found, but coverage is partial: 1 held item(s)');
     expect(answer.text).not.toContain('You are clean');
     // retry-held: --dry-run changes nothing; the real request survives until the next sync, which re-attempts and clears it.
@@ -322,14 +322,14 @@ test('managed abort path: a stolen lease records nothing and leaves the cursor u
     const fetchImpl = githubHoldsFetch(fx);
     const stealing = async (url: string) => {
       if (new URL(url).pathname.endsWith('/issues/2')) {
-        await engine.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [syncLockId(f.id)]);
+        await engine.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id=$1', [syncLockId(f.id)]);
       }
       return fetchImpl(url);
     };
     await runGitHubSync(engine, f.id, f.cfg, options, stealing).then(r => expect(r.status).toBe('partial'), (e: Error) => expect(e.name).toMatch(/LockStolenError|AbortError|OperationError/));
     await disposePersistenceConsumer(engine);
     expect(await sourceCheckpoint(engine, f.id)).toEqual(checkpoint);
-    await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [syncLockId(f.id)]);
+    await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [syncLockId(f.id)]);
     await pageFault(engine, f.id, null);
   }
 }), 240_000);
@@ -381,7 +381,7 @@ test(`connector_holds_exhausted: a run that would hold a ${HOLD_CAP + 1}st item 
     const errors = spyOn(console, 'error').mockImplementation(() => {});
     try {
       await expect(runGitHubSync(engine, f.id, f.cfg, options, githubHoldsFetch(fx))).rejects.toMatchObject({ code: 'connector_holds_exhausted',
-        suggestion: expect.stringContaining(`gbrain sources retry-held ${f.id}`) });
+        suggestion: expect.stringContaining(`tenxbrain sources retry-held ${f.id}`) });
     } finally { errors.mockRestore(); }
     expect(readFileSync(gitHubStateFile(f.dir), 'utf8')).toBe(before);
   }
@@ -463,9 +463,9 @@ test('waiting reports partial coverage when the hold state cannot be read', asyn
 test('a facts fence below the timeline sentinel of a connector page refuses the re-render with connector_fence_below_timeline; connector-fences repairs it', async () => withEnv(env, async () => {
   const { resolveRepairScope, runRepair } = await import('../src/core/repair/core.ts');
   const { connectorFencesRepair } = await import('../src/core/repair/connector-fences.ts');
-  const fence = '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
+  const fence = '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
     + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n'
-    + '| 1 | Ships weekly | fact | 1.0 | world | high | 2026-01-01 |  | remember |  |\n<!--- gbrain:facts:end -->';
+    + '| 1 | Ships weekly | fact | 1.0 | world | high | 2026-01-01 |  | remember |  |\n<!--- tenxbrain:facts:end -->';
   for (const engine of engines) {
     const f = await githubSource(engine, true);
     const fx = fakeGitHub();
@@ -478,7 +478,7 @@ test('a facts fence below the timeline sentinel of a connector page refuses the 
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     fx.issues[0] = { ...fx.issues[0], body: 'Body 1 edited upstream', updated_at: issueAt(4) };
     await expect(run()).rejects.toMatchObject({ code: 'connector_fence_below_timeline',
-      suggestion: expect.stringContaining(`gbrain repair connector-fences --source ${f.id}`) });
+      suggestion: expect.stringContaining(`tenxbrain repair connector-fences --source ${f.id}`) });
     await disposePersistenceConsumer(engine);
     const [stored] = await engine.executeRaw<{ timeline: string; compiled_truth: string }>(`SELECT timeline,compiled_truth FROM pages WHERE source_id=$1 AND slug='gh/acme-example/app/1'`, [f.id]);
     expect(stored.timeline).toContain('Ships weekly');
@@ -489,7 +489,7 @@ test('a facts fence below the timeline sentinel of a connector page refuses the 
     await disposePersistenceConsumer(engine);
     const [moved] = await engine.executeRaw<{ timeline: string; compiled_truth: string }>(`SELECT timeline,compiled_truth FROM pages WHERE source_id=$1 AND slug='gh/acme-example/app/1'`, [f.id]);
     expect(moved.compiled_truth).toContain('Ships weekly');
-    expect(moved.timeline ?? '').not.toContain('gbrain:facts');
+    expect(moved.timeline ?? '').not.toContain('tenxbrain:facts');
     // The re-render now carries the fence verbatim.
     expect((await run()).status).not.toBe('partial');
     await disposePersistenceConsumer(engine);

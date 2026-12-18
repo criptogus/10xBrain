@@ -1,10 +1,10 @@
 # Tier 3 fence-repair eval (#6188 T4)
 
-Measures how well a chat model repairs the facts and takes fences that the free repair rules (Tier 1) leave malformed, through the production Tier 3 path, and which models are accurate enough to be the default. The preregistration, its round 2 amendment, raw per-item results and verdicts live in gbrain-evals (`docs/benchmarks/2026-10-06-fence-repair-tier3*`).
+Measures how well a chat model repairs the facts and takes fences that the free repair rules (Tier 1) leave malformed, through the production Tier 3 path, and which models are accurate enough to be the default. The preregistration, its round 2 amendment, raw per-item results and verdicts live in 10xbrain-evals (`docs/benchmarks/2026-10-06-fence-repair-tier3*`).
 
 ## Current result
 
-Round 2, measured 2026-10-06 at gbrain `7d75e08c` (prompt version 2: a model may answer HOLD; a corrective re-ask only after gate (a) or (e); Tier 1 `stray_empty_cell`; extra text cells and split claims held before the model). Three runs per model. Gate-pass and false-accept count the fences that reach the model: 33 of the 40 held-out repairable fences (99 attempts per model) and 55 of the 66 round 1 repairable fences (165). The preregistered bar is gate-pass at least 80% and false-accept at most 1%, and a model qualifies only if it meets it on both sets; the held-out set, written before the round 2 code, decides.
+Round 2, measured 2026-10-06 at 10xbrain `7d75e08c` (prompt version 2: a model may answer HOLD; a corrective re-ask only after gate (a) or (e); Tier 1 `stray_empty_cell`; extra text cells and split claims held before the model). Three runs per model. Gate-pass and false-accept count the fences that reach the model: 33 of the 40 held-out repairable fences (99 attempts per model) and 55 of the 66 round 1 repairable fences (165). The preregistered bar is gate-pass at least 80% and false-accept at most 1%, and a model qualifies only if it meets it on both sets; the held-out set, written before the round 2 code, decides.
 
 | Model | Held-out gate-pass | Held-out false-accept | Round 1 gate-pass | Round 1 false-accept | USD per repair | Latency p50 / p95 | Qualifies |
 |---|---|---|---|---|---|---|---|
@@ -41,13 +41,13 @@ bun evals/fence-repair-tier3/harness.ts --oracle --fixtures heldout.jsonl
 
 # One live run of one model on a fresh throwaway brain (needs the provider key):
 bun evals/fence-repair-tier3/harness.ts --fixtures heldout.jsonl --model anthropic:claude-opus-5-5 --run 1 --out results/heldout-opus-5-5-run1.jsonl --max-usd 10
-bun evals/fence-repair-tier3/harness.ts --model default --run 1 --out results/default-run1.jsonl   # gbrain's own models.fence_repair resolution
+bun evals/fence-repair-tier3/harness.ts --model default --run 1 --out results/default-run1.jsonl   # 10xbrain's own models.fence_repair resolution
 
 # Score saved runs ($0), one set at a time:
 bun evals/fence-repair-tier3/harness.ts --score results/heldout-*.jsonl --json summary-heldout.json
 ```
 
-A live run sets `models.fence_repair` on its brain (unset for `default`, which resolves to the first measured model with a provider key and refuses to run when there is none), registers list prices gbrain's table lacks in `pricing.overrides` (as `gbrain pricing set` would; none today), and sets `fences.repair.max_usd_per_day` to `--max-usd`, which the daily ledger enforces as a hard ceiling. The per-page cap stays at the production default, so a call the cap cannot cover is refused exactly as in production. A provider error is retried twice after a pause, as the next maintenance run would retry it. Each result row records the tier and outcome (repaired, or held with its gate or failure class), the match against the ground truth, per-call tokens, ledger-priced USD, latency and the model's answer text.
+A live run sets `models.fence_repair` on its brain (unset for `default`, which resolves to the first measured model with a provider key and refuses to run when there is none), registers list prices 10xbrain's table lacks in `pricing.overrides` (as `10xbrain pricing set` would; none today), and sets `fences.repair.max_usd_per_day` to `--max-usd`, which the daily ledger enforces as a hard ceiling. The per-page cap stays at the production default, so a call the cap cannot cover is refused exactly as in production. A provider error is retried twice after a pause, as the next maintenance run would retry it. Each result row records the tier and outcome (repaired, or held with its gate or failure class), the match against the ground truth, per-call tokens, ledger-priced USD, latency and the model's answer text.
 
 Exit codes: 0 done, 1 oracle violation, 2 infrastructure (no key or no measured model, cap reached, a fixture that already compiles).
 

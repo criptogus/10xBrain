@@ -15,7 +15,7 @@ const engine = env.KIND === 'postgres' ? new PostgresEngine() : new PGLiteEngine
 await engine.connect(env.KIND === 'postgres' ? { database_url: env.DATABASE_URL, poolSize: 2 } : {} as never);
 const state = { version: 1, enabled: true, started_at: 'x', sample_rate: 1, write_sample_rate: 1, queue_bound: 64, plan_hash: 'h', brain: 'b', primary_engine: env.KIND };
 const parts = attachShadowParts(engine as never, dir, state as never, {
-  gbrainArgv: [process.execPath, join(import.meta.dir, 'shadow-pipe-exit-child.ts')],
+  tenxbrainArgv: [process.execPath, join(import.meta.dir, 'shadow-pipe-exit-child.ts')],
   supervisor: { stateCheckMs: 1e12, ...(env.DRAIN_MS ? { drainMs: Number(env.DRAIN_MS) } : {}) } as never,
 });
 let refused = 0;

@@ -1,5 +1,5 @@
 /**
- * `gbrain onboarding status|off`: the first-session suggestion (onboarding roadmap PR 2, core in
+ * `tenxbrain onboarding status|off`: the first-session suggestion (onboarding roadmap PR 2, core in
  * src/core/onboard/first-session.ts). status says whether it is armed and why not when it is off, plus the newest
  * startup session's outcome from the local hook record; off turns it off for this install and reads the stored state
  * back (exit 1 when the store does not say stopped). Trusted local CLI; agents use the MCP ops onboarding_status and
@@ -8,8 +8,8 @@
 import type { BrainEngine } from '../core/engine.ts';
 
 export const ONBOARDING_HELP = 'Usage:\n'
-  + '  gbrain onboarding status [--json]   Is the first-session suggestion armed, and why not when it is off\n'
-  + '  gbrain onboarding off [--json]      Turn it off for this install (verified against the stored state)\n\n'
+  + '  tenxbrain onboarding status [--json]   Is the first-session suggestion armed, and why not when it is off\n'
+  + '  tenxbrain onboarding off [--json]      Turn it off for this install (verified against the stored state)\n\n'
   + 'For the first 3 sessions within 14 days of setup on a new personal brain, the session-start context tells the\n'
   + 'agent to offer one thing it found in the brain, citing it, then one more import. setup --no-suggestion turns it\n'
   + 'off at install time; MCP: onboarding_status, onboarding_off. Guide: docs/guides/first-session-suggestion.md';
@@ -34,9 +34,9 @@ export async function runOnboarding(engine: BrainEngine, args: string[]): Promis
     const { stopFirstSession } = await import('../core/onboard/first-session.ts');
     const r = await stopFirstSession(engine, { by: args[args.indexOf('--by') + 1] === 'setup' && args.includes('--by') ? 'setup' : 'cli' });
     if (json) console.log(JSON.stringify(r, null, 2));
-    else console.log(r.verified ? `First-session suggestion: off (${r.already ? 'it already was' : 'verified in the stored state'}).` : 'First-session suggestion: the stop did not show up in the stored state; nothing is confirmed. Run gbrain onboarding status.');
+    else console.log(r.verified ? `First-session suggestion: off (${r.already ? 'it already was' : 'verified in the stored state'}).` : 'First-session suggestion: the stop did not show up in the stored state; nothing is confirmed. Run tenxbrain onboarding status.');
     if (!r.verified) (await import('../core/cli-force-exit.ts')).setCliExitVerdict(1);
     return;
   }
-  exitCliError(usageError(`unknown onboarding subcommand ${sub}.`, 'Pass status or off, for example gbrain onboarding status --json.'), 'onboarding', { json });
+  exitCliError(usageError(`unknown onboarding subcommand ${sub}.`, 'Pass status or off, for example tenxbrain onboarding status --json.'), 'onboarding', { json });
 }

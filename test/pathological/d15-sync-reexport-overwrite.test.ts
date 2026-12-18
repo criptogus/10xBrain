@@ -32,9 +32,9 @@ async function withBrain(databaseUrl: string | undefined, run: (b: {
   body(slug: string): Promise<string>; rendered(slug: string): Promise<string>;
   sync(on?: BrainEngine): Promise<string[]>;
 }) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-d15-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-d15-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -85,7 +85,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           const lines = await expectUnitNotAborted(() => b.sync());
           expect({ file: readFileSync(b.file(ALICE), 'utf8'), body: await b.body(ALICE) }).toEqual({ file, body });
           expect(readFileSync(b.file(BOB), 'utf8')).toBe(sibling);
-          expect(lines.some(line => line.includes(ALICE) && line.includes('file_database_drift') && line.includes('gbrain sync --source default'))).toBe(true);
+          expect(lines.some(line => line.includes(ALICE) && line.includes('file_database_drift') && line.includes('tenxbrain sync --source default'))).toBe(true);
           expect(lines.some(line => line.includes('1 re-export failure'))).toBe(true);
         });
       }, 180_000);
@@ -159,7 +159,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
         const lines = await expectUnitNotAborted(() => b.sync(failing));
         expect({ body: await b.body(ALICE), file: existsSync(b.file(ALICE)) }).toEqual({ body, file: false });
         expect(readFileSync(b.file(BOB), 'utf8')).toBe(sibling);
-        expect(lines.some(line => line.includes(ALICE) && line.includes('internal') && line.includes('gbrain sync --source default'))).toBe(true);
+        expect(lines.some(line => line.includes(ALICE) && line.includes('internal') && line.includes('tenxbrain sync --source default'))).toBe(true);
         expect(lines.some(line => line.includes('1 re-export failure'))).toBe(true);
       });
     }, 180_000);

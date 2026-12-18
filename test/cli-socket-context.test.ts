@@ -1,11 +1,11 @@
 /**
  * Warm CLI socket context parity: the serve builds the CLI's OperationContext
  * (src/core/cli-socket/execute.ts cliRequestContext) from the caller's
- * GBRAIN_SOURCE and cwd, mirroring makeContext in src/cli/main.ts.
+ * TENX_SOURCE and cwd, mirroring makeContext in src/cli/main.ts.
  *
  * 1. Protects: a warm search/query/get resolves the same source, tier-derived
  *    scope (implicit flag, federated set) and trust (remote: false) as the cold
- *    CLI, and the serve's own GBRAIN_SOURCE never leaks into a CLI request.
+ *    CLI, and the serve's own TENX_SOURCE never leaks into a CLI request.
  * 2. Fails when: makeContext gains or changes a field the mirror lacks, or the
  *    mirror reads process.env instead of the caller's routing.
  * 3. The E2E compares printed bytes for one routing; this pins every tier,
@@ -49,9 +49,9 @@ function comparable(ctx: Record<string, unknown>): Record<string, unknown> {
 }
 
 async function both(callerEnv: string | undefined, params: Record<string, unknown> = {}) {
-  const cold = await withEnv({ GBRAIN_SOURCE: callerEnv }, () => makeContext(engine, params, op));
-  // The serve runs with its own (different) GBRAIN_SOURCE; the caller's must win.
-  const warm = await withEnv({ GBRAIN_SOURCE: 'source-b' }, async () => cliRequestContext(engine, params, op,
+  const cold = await withEnv({ TENX_SOURCE: callerEnv }, () => makeContext(engine, params, op));
+  // The serve runs with its own (different) TENX_SOURCE; the caller's must win.
+  const warm = await withEnv({ TENX_SOURCE: 'source-b' }, async () => cliRequestContext(engine, params, op,
     { routing: { cwd: process.cwd(), source_env: callerEnv ?? null }, cli: { quiet: false, timeout_ms: null } },
     await mergedRequestConfig(engine), noop));
   return { cold: comparable(cold as unknown as Record<string, unknown>), warm: comparable(warm as unknown as Record<string, unknown>) };
@@ -66,7 +66,7 @@ describe('cliRequestContext mirrors makeContext', () => {
     expect(warm).toEqual(cold);
   });
 
-  test('caller GBRAIN_SOURCE tier, not the serve\'s', async () => {
+  test('caller TENX_SOURCE tier, not the serve\'s', async () => {
     const { cold, warm } = await both('default');
     expect(cold.sourceId).toBe('default');
     expect(cold.localSourceImplicit).toBeUndefined();

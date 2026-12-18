@@ -19,17 +19,17 @@ guard in lane C. Probe edits were reverted after each run.
 | `evals/embedding-provider-eval.json` | Privacy (E4, D-11: no history rewrite) | zero readers; it named a real person | `check-fixture-privacy` failed on it once evals/ entered its scope | `check-fixture-privacy.sh` (evals/ + docs/test-audit/) | passes after deletion |
 | `test/benchmark-search-quality.ts` | Broken, owned elsewhere (E5) | hard-coded 1536-d vectors; exits 100 on the 1024-d default | n/a | BrainBench CI gate (`scripts/ci-brainbench-gate.sh`) | n/a |
 | `test/fixtures/brainstorm-eval.jsonl`; `setLiteral`, `doctorSourceFiles`, `normalizeSqlText` | Unreferenced | `git grep -w`: definitions only / no reader | n/a | n/a | n/a |
-| `.gbrain-evals/eval-results.jsonl` | D-7 | gitignored and `git rm --cached`; the `--record` modes keep appending locally | n/a | n/a | n/a |
+| `.tenxbrain-evals/eval-results.jsonl` | D-7 | gitignored and `git rm --cached`; the `--record` modes keep appending locally | n/a | n/a | n/a |
 
 ## New tests and guards: discriminating mutations
 
 | Test / guard | Probe edit | Observed failure |
 |---|---|---|
-| `scripts/check-test-env-opt-ins.ts` (D7) | run on the pre-rename tree | 12 dead gates named: the compile smoke, 6x `GBRAIN_SKIP_SUBPROCESS_TESTS`, `GBRAIN_SKIP_LAUNCHD_E2E`, `GBRAIN_REQUIRE_LAUNCHD`, `GBRAIN_REQUIRE_COMPILE`, `GBRAIN_BASH32_REQUIRE`, `GBRAIN_ENFORCE_E5_BUDGET` |
+| `scripts/check-test-env-opt-ins.ts` (D7) | run on the pre-rename tree | 12 dead gates named: the compile smoke, 6x `TENX_SKIP_SUBPROCESS_TESTS`, `TENX_SKIP_LAUNCHD_E2E`, `TENX_REQUIRE_LAUNCHD`, `TENX_REQUIRE_COMPILE`, `TENX_BASH32_REQUIRE`, `TENX_ENFORCE_E5_BUDGET` |
 | `test/operator-env-preload.test.ts` › "renamed test opt-in ... stops the run" | delete the RENAMED loop in the preload | exit 0 instead of 2, no rename line |
-| `test/scripts/check-bash32.test.ts` › "refuses the pre-rename GBRAIN_BASH32_REQUIRE" | delete the old-name check in `check-bash32.sh` | exit 0 instead of 2 |
+| `test/scripts/check-bash32.test.ts` › "refuses the pre-rename TENX_BASH32_REQUIRE" | delete the old-name check in `check-bash32.sh` | exit 0 instead of 2 |
 | compile smoke (`binary-self-update-compiled.serial`) | was gated off | now 1 pass (0.6s) instead of 0 pass 1 skip |
-| `check-bash32.test.ts` real-parser cases | `GBRAIN_TEST_BASH32_REQUIRE=1` | 3 cases execute (were skipped under the stripped old name) |
+| `check-bash32.test.ts` real-parser cases | `TENX_TEST_BASH32_REQUIRE=1` | 3 cases execute (were skipped under the stripped old name) |
 | `bun run test:agent-voice` (D10) | add `'put_page'` to `READ_ONLY_OPS` in `recipes/agent-voice/code/tools.mjs` | 3 failures in `tools-allowlist.test.mjs` |
 | `check:jsonb-params` over the real tree (F1) | append an `executeRaw('... $1::jsonb', [JSON.stringify(x)])` to `src/core/sql-query.ts` | rc=1 naming `src/core/sql-query.ts:159` |
 | `check:image-decoders` (F2) | `avif_dec.wasm` -> `avif_dec_missing.wasm` in the smoketest import | rc=1 with the bun build error and Why/Fix (was a silent rc=1) |
@@ -96,7 +96,7 @@ in persistence-validation's `unit-postgres-arms` job (2 shards: 215 and 242
 pass, 0 fail, 0 skip on a fresh pgvector database). One allowlist row:
 `test/export-scale.slow.test.ts` (its 100,001-page arm passes but takes 527s).
 One real failure, fixed: `persistence-memory-mutations` shared the
-`gbrain_test` database and inherited another file's embedding width ("expected
+`10xbrain_test` database and inherited another file's embedding width ("expected
 1024 dimensions, not 1536"); it now uses `isolatedPersistencePostgres`.
 Guard probe: removing a file from the workflow list fails the guard with the
 exact fix line (`test/scripts/postgres-lane-coverage.test.ts`, 10 cases).
@@ -112,7 +112,7 @@ exact fix line (`test/scripts/postgres-lane-coverage.test.ts`, 10 cases).
 | same › page-prepare and coordinator rows | page-prepare:394; coordinator:265 | pin passes (blind) | `withdrawal-publication-file`; two `persistence-file-import` cases | fail (1; 3) |
 | same › sync code-file and rename rows | disable validate | equivalent mutants (code imports' validate is a no-op; `applyPrepared` repeats the rename check) | n/a | n/a |
 | `think-save-source` pins | clear the save scope in `think.ts`, `ops/takes.ts`, `auto-think.ts` | pin passes 5/5 (blind) | `think-cli-source-flag.serial` (CLI `--save` x3, think op), `auto-think-phase` (scoped cycle) | each fails under its probe |
-| `post-upgrade-banner` pin | `upgrade.ts:819` `if (Date.now() < 0) console.log(line)` | pin passes (blind) | `post-upgrade-banner` › real `gbrain post-upgrade` CLI block on a brain with findings | fails |
+| `post-upgrade-banner` pin | `upgrade.ts:819` `if (Date.now() < 0) console.log(line)` | pin passes (blind) | `post-upgrade-banner` › real `10xbrain post-upgrade` CLI block on a brain with findings | fails |
 | `autopilot-operator-pause` pins | disable worker gate 1 (`worker.ts:830`), gate 2 (`:894`), shadow the daemon's `autopilotPaused` | pin passes each time (blind) | in-process worker parks then runs after resume; released-un-run job claimed as the pause lands; spawned daemon reports the pause and resumes | each fails under its probe |
-| `embed-concurrency-pool-clamp` pins | `workers: Number(process.env.GBRAIN_EMBED_CONCURRENCY ?? 20)` at `embed.ts:1378` and `:2100` | pin passes 4/4 (blind) | `embed.serial` #5183 case (pool 3, both loops) | fails under each |
+| `embed-concurrency-pool-clamp` pins | `workers: Number(process.env.TENX_EMBED_CONCURRENCY ?? 20)` at `embed.ts:1378` and `:2100` | pin passes 4/4 (blind) | `embed.serial` #5183 case (pool 3, both loops) | fails under each |
 | `consent` source pin (~195) | extra argv on the post-upgrade `applyMigrations` call | pin passes (blind) | `upgrade-no-autopilot.serial` › "post-upgrade passes the opt-out to migrations"; the pin became a direct consent-matrix assertion | fails |

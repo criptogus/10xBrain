@@ -10,12 +10,12 @@
  *   6. takes_list (+ takes_search)
  *   7. find_orphans
  *   8. get_recent_salience (+ find_anomalies)
- *   9. gbrain recall <entity> (CLI local path)
- *  10. gbrain recall --grep <text> (and --since / bare / --source / GBRAIN_SOURCE)
+ *   9. tenxbrain recall <entity> (CLI local path)
+ *  10. tenxbrain recall --grep <text> (and --since / bare / --source / TENX_SOURCE)
  *
  * Invariants pinned:
  *   - Non-federated and archived sources stay out of unqualified local reads.
- *   - Explicit --source / source_id / source_ids / GBRAIN_SOURCE pins narrow to that source.
+ *   - Explicit --source / source_id / source_ids / TENX_SOURCE pins narrow to that source.
  *   - Remote callers (granted or no-grant) keep their existing scope posture unchanged.
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -468,9 +468,9 @@ for (const backend of testBackends()) {
       });
     });
 
-    describe('9 & 10. gbrain recall CLI (entity, --grep, --since, --source, GBRAIN_SOURCE)', () => {
+    describe('9 & 10. tenxbrain recall CLI (entity, --grep, --since, --source, TENX_SOURCE)', () => {
       test('unqualified local recall by entity and by --grep returns federated facts, excludes non-federated', async () => {
-        await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+        await withEnv({ TENX_SOURCE: undefined }, async () => {
           const byEntityRaw = await captureStdout(() => runRecall(engine, ['people/ada-probe', '--json']));
           const byEntity = JSON.parse(byEntityRaw) as { facts: Array<{ fact: string; source_id: string }> };
           expect(byEntity.facts.some(f => f.fact.includes('Prefers morning calls in fa') && f.source_id === 'fa')).toBe(true);
@@ -482,8 +482,8 @@ for (const backend of testBackends()) {
         });
       });
 
-      test('explicit --source and GBRAIN_SOURCE narrow recall to that source only', async () => {
-        await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      test('explicit --source and TENX_SOURCE narrow recall to that source only', async () => {
+        await withEnv({ TENX_SOURCE: undefined }, async () => {
           const defaultOnlyRaw = await captureStdout(() => runRecall(engine, ['--grep', 'morning', '--source', 'default', '--json']));
           const defaultOnly = JSON.parse(defaultOnlyRaw) as { facts: Array<{ source_id: string }> };
           expect(defaultOnly.facts.some(f => f.source_id === 'fa')).toBe(false);
@@ -494,7 +494,7 @@ for (const backend of testBackends()) {
           expect(faOnly.facts.every(f => f.source_id === 'fa')).toBe(true);
         });
 
-        await withEnv({ GBRAIN_SOURCE: 'default' }, async () => {
+        await withEnv({ TENX_SOURCE: 'default' }, async () => {
           const envPinnedRaw = await captureStdout(() => runRecall(engine, ['--grep', 'morning', '--json']));
           const envPinned = JSON.parse(envPinnedRaw) as { facts: Array<{ source_id: string }> };
           expect(envPinned.facts.some(f => f.source_id === 'fa')).toBe(false);
@@ -523,7 +523,7 @@ for (const backend of testBackends()) {
         }, { source_id: 'fa' });
         await engine.expireFact(supersededOld.id, { supersededBy: faSessionFact.id });
 
-        await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+        await withEnv({ TENX_SOURCE: undefined }, async () => {
           const bySince = JSON.parse(await captureStdout(() => runRecall(engine, ['--since', '2026-12-01', '--json']))) as { facts: Array<{ source_id: string; fact: string }> };
           expect(bySince.facts.some(f => f.source_id === 'fa' && f.fact.includes('Session milestone agreed in fa'))).toBe(true);
           expect(bySince.facts.some(f => f.source_id === 'priv')).toBe(false);
@@ -839,7 +839,7 @@ for (const backend of testBackends()) {
         expect(recallCursorKey('default', ['default', 'fa'])).toBe('default.fed');
         expect(recallCursorKey('default', ['default', 'fa', 'fb'])).toBe('default.fed');
 
-        const home = mkdtempSync(join(tmpdir(), 'gbrain-recall-cursor-12126-'));
+        const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-cursor-12126-'));
         try {
           const faFact = await engine.insertFact({
             fact: 'Unseen federated fact created before pinned default run',
@@ -853,7 +853,7 @@ for (const backend of testBackends()) {
           const recentIso = new Date(Date.now() - 5_000).toISOString();
           await engine.executeRaw('UPDATE facts SET created_at = $1 WHERE id = $2', [recentIso, faFact.id]);
 
-          await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+          await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
             // Pinned default run writes default.json at tStart (~now)
             await captureStdout(() => runRecall(engine, ['--source', 'default', '--since-last-run', '--session', 's-cur-1', '--json']));
 
@@ -868,7 +868,7 @@ for (const backend of testBackends()) {
 
         // Upgrade continuity: a pre-upgrade default.json (no pinned flag) from 3 days ago
         // must be adopted read-only by the first federated run so 2-day-old facts are delivered.
-        const upgradeHome = mkdtempSync(join(tmpdir(), 'gbrain-recall-upgrade-12126-'));
+        const upgradeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-upgrade-12126-'));
         try {
           const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
           const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
@@ -883,7 +883,7 @@ for (const backend of testBackends()) {
           }, { source_id: 'fa' });
           await engine.executeRaw('UPDATE facts SET created_at = $1 WHERE id = $2', [twoDaysAgo.toISOString(), olderFact.id]);
 
-          await withEnv({ GBRAIN_HOME: upgradeHome, GBRAIN_SOURCE: undefined }, async () => {
+          await withEnv({ TENX_HOME: upgradeHome, TENX_SOURCE: undefined }, async () => {
             const { writeCursor } = await import('../src/core/recall-cursor-state.ts');
             writeCursor('default', threeDaysAgo, 'briefing');
 
@@ -895,13 +895,13 @@ for (const backend of testBackends()) {
           rmSync(upgradeHome, { recursive: true, force: true });
         }
 
-        // Dotfile-pinned recall (.gbrain-source = 'default') must mark default.json as pinned
+        // Dotfile-pinned recall (.tenxbrain-source = 'default') must mark default.json as pinned
         // so a subsequent unqualified federated recall does not adopt it and skip unseen peer facts.
-        const dotHome = mkdtempSync(join(tmpdir(), 'gbrain-recall-dotfile-home-12126-'));
-        const dotDir = mkdtempSync(join(tmpdir(), 'gbrain-recall-dotfile-cwd-12126-'));
+        const dotHome = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-dotfile-home-12126-'));
+        const dotDir = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-dotfile-cwd-12126-'));
         const prevCwd = process.cwd();
         try {
-          writeFileSync(join(dotDir, '.gbrain-source'), 'default\n');
+          writeFileSync(join(dotDir, '.tenxbrain-source'), 'default\n');
           const dotScope = await resolveRecallSourceScope(engine, 'default', false, false, { cwd: dotDir, env: undefined });
           expect(dotScope).toEqual({ sourceId: 'default', sourceIds: ['default'], pinned: true });
 
@@ -916,7 +916,7 @@ for (const backend of testBackends()) {
           }, { source_id: 'fa' });
           await engine.executeRaw('UPDATE facts SET created_at = $1 WHERE id = $2', [new Date(Date.now() - 5_000).toISOString(), faDotFact.id]);
 
-          await withEnv({ GBRAIN_HOME: dotHome, GBRAIN_SOURCE: undefined }, async () => {
+          await withEnv({ TENX_HOME: dotHome, TENX_SOURCE: undefined }, async () => {
             process.chdir(dotDir);
             try {
               await captureStdout(() => runRecall(engine, ['--since-last-run', '--session', 's-dot-3', '--json']));
@@ -934,9 +934,9 @@ for (const backend of testBackends()) {
         }
 
         // Non-object / corrupt legacy cursor files must return null without throwing.
-        const corruptHome = mkdtempSync(join(tmpdir(), 'gbrain-recall-corrupt-12126-'));
+        const corruptHome = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-corrupt-12126-'));
         try {
-          await withEnv({ GBRAIN_HOME: corruptHome, GBRAIN_SOURCE: undefined }, async () => {
+          await withEnv({ TENX_HOME: corruptHome, TENX_SOURCE: undefined }, async () => {
             const { _cursorPathForTests, readUnpinnedRecallCursor, writeCursor } = await import('../src/core/recall-cursor-state.ts');
             writeCursor('default', new Date(Date.now() - 60_000), 'briefing');
             const p = _cursorPathForTests('default', 'briefing');
@@ -985,9 +985,9 @@ for (const backend of testBackends()) {
         await linkEntityIdentity(engine, { entityId: 'theo-linked-12126', slug: 'people/theo-linked', sourceId: 'default' });
         await linkEntityIdentity(engine, { entityId: 'theo-linked-12126', slug: 'people/theo-linked', sourceId: 'fa' });
 
-        const home = mkdtempSync(join(tmpdir(), 'gbrain-recall-namesake-12126-'));
+        const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-namesake-12126-'));
         try {
-          await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+          await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
             // 1. Direct entity arm refuses unlinked namesakes
             const byName = JSON.parse(await captureStdout(() => runRecall(engine, ['Sam Namesake', '--json']))) as {
               facts: unknown[];

@@ -12,10 +12,10 @@
  *   - none: every page-class check ran fresh and none pages.
  * act dominates unknown, which dominates none; both item lists are kept.
  *
- * gbrain doctor --alert runs the page class alone (the alert tier: every
+ * tenxbrain doctor --alert runs the page class alone (the alert tier: every
  * page-class entry, fresh, under ALERT_BUDGET_MS_DEFAULT), so a healthy brain
  * reaches none on every run. It keeps a consecutive-unknown counter per brain
- * on the file plane (doctor-alert-state.json under GBRAIN_HOME) so a cron can
+ * on the file plane (doctor-alert-state.json under TENX_HOME) so a cron can
  * page on the second unknown in a row. A remote report omits check messages
  * (they can carry local paths) and gives a host-admin step where no MCP fix exists.
  */
@@ -23,7 +23,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { atomicWriteFileSync } from '../../core/atomic-write.ts';
 import { cliRenderContext, redactForTransport, renderAction, type RenderContext, type RenderedAction } from '../../core/agent-output.ts';
-import { gbrainPath, loadConfig } from '../../core/config.ts';
+import { tenxbrainPath, loadConfig } from '../../core/config.ts';
 import { PAGE_CHECK_LEVELS, PAGE_CHECK_NAMES } from '../../core/doctor-categories.ts';
 import { DOCTOR_ALERT_ACT_EXIT_CODE, DOCTOR_ALERT_UNKNOWN_EXIT_CODE } from '../../core/exit-codes.ts';
 import type { Check, DoctorReport } from '../doctor.ts';
@@ -154,7 +154,7 @@ function actItem(c: Check, remote: boolean, render: RenderContext): AlertActItem
   const code = typeof c.details?.code === 'string' ? c.details.code : c.name;
   const docs = typeof c.details?.docs === 'string' ? c.details.docs : `${ALERT_DOCS}-act`;
   const fix = isRendered(c.fix) ? c.fix : remote
-    ? renderAction({ argv: ['gbrain', 'doctor', '--only', c.name, '--json'], consent: [], actor: 'host_admin', requires_exclusive: false, docs,
+    ? renderAction({ argv: ['tenxbrain', 'doctor', '--only', c.name, '--json'], consent: [], actor: 'host_admin', requires_exclusive: false, docs,
       why: `Run on the brain host: the local report says what ${c.name} found and how to fix it.` }, render)
     : undefined;
   return {
@@ -168,14 +168,14 @@ function actItem(c: Check, remote: boolean, render: RenderContext): AlertActItem
 function unknownItem(name: string, reason: AlertUnknownReason, c: Check | null, render: RenderContext): AlertUnknownItem {
   const budgetMs = typeof c?.details?.budget_ms === 'number' ? c.details.budget_ms : null;
   const fix = reason === 'budget' && isRendered(c?.fix) ? c!.fix as RenderedAction
-    : renderAction(agentFix(['gbrain', 'doctor', '--only', name, '--budget-ms', '0', '--json'],
+    : renderAction(agentFix(['tenxbrain', 'doctor', '--only', name, '--budget-ms', '0', '--json'],
       'Measures only this check now, with no overall budget; read-only.', name, { docs: ALERT_DOCS }), render);
   const budget = budgetMs !== null ? ` (budget ${budgetMs} ms)` : '';
   const step = fix.command ?? (fix.mcp ? `the ${fix.mcp.tool} tool` : 'the fix');
   return {
     code: 'doctor_alert_unknown', check: name, reason, budget_ms: budgetMs,
     message: `${name} ${UNKNOWN_WHY[reason]}${budget}, so its health is unknown, not clear. Measure it with ${step}, `
-      + 'run the full tier (gbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).',
+      + 'run the full tier (tenxbrain doctor --alert --tier standard --json) or raise the alert budget (--budget-ms).',
     fix,
   };
 }
@@ -196,7 +196,7 @@ function brainKey(): string {
  * still gets this run's count from what it read; null only when it could neither read nor write the state.
  */
 export function recordAlertStreak(alert: DoctorAlert, now = new Date()): DoctorAlert {
-  const path = gbrainPath(STATE_FILE);
+  const path = tenxbrainPath(STATE_FILE);
   type BrainState = { consecutive_unknown: number; last_level: AlertLevel; updated_at: string };
   let brains: Record<string, BrainState> = {};
   let readable = true;
@@ -229,7 +229,7 @@ export function alertExitCode(level: AlertLevel): number {
   return level === 'act' ? DOCTOR_ALERT_ACT_EXIT_CODE : level === 'unknown' ? DOCTOR_ALERT_UNKNOWN_EXIT_CODE : 0;
 }
 
-/** `gbrain doctor --alert`: print the verdict (with this brain's consecutive-unknown count) and return the exit code. */
+/** `tenxbrain doctor --alert`: print the verdict (with this brain's consecutive-unknown count) and return the exit code. */
 export function printAlertReport(report: DoctorReport, json: boolean): number {
   const alert = recordAlertStreak(report.alert!);
   if (json) {

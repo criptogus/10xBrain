@@ -1,6 +1,6 @@
 /**
  * A self-registered (DCR) connector after the owner changes its scope with
- * `gbrain auth rescope --client <id> --scopes ...`.
+ * `tenxbrain auth rescope --client <id> --scopes ...`.
  *
  * Browser connectors such as claude.ai repeat the scope they registered with on
  * every /authorize. Consent used to grant only that request intersected with the
@@ -17,19 +17,19 @@
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { rescopeClientGrant } from '../src/core/grants/service.ts';
 import { TEST_PKCE_VERIFIER, TEST_PKCE_CHALLENGE } from './helpers/oauth.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  provider = new GBrainOAuthProvider({ transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))), sql: sqlQueryForEngine(engine) });
+  provider = new TenxBrainOAuthProvider({ transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))), sql: sqlQueryForEngine(engine) });
 });
 
 afterAll(async () => {

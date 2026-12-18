@@ -38,7 +38,7 @@ function makeHarness(name: string, body: string): string {
   writeFileSync(
     path,
     `import { writeFileSync, renameSync } from 'node:fs';\n` +
-    `const RESULT = process.env.GBRAIN_JOB_RESULT_PATH;\n` +
+    `const RESULT = process.env.TENX_JOB_RESULT_PATH;\n` +
     `const writeOutcome = (o) => { writeFileSync(RESULT + '.tmp', JSON.stringify(o)); renameSync(RESULT + '.tmp', RESULT); };\n` +
     body +
     // Readiness handshake LAST (after the body installed its signal
@@ -70,7 +70,7 @@ function readiness(name: string): { env: Record<string, string | undefined>; wai
 }
 
 beforeAll(() => {
-  harnessDir = mkdtempSync(join(tmpdir(), 'gbrain-cjr-harness-'));
+  harnessDir = mkdtempSync(join(tmpdir(), 'tenxbrain-cjr-harness-'));
 });
 
 afterAll(() => {
@@ -94,11 +94,11 @@ describe('runJobInChild (real children)', () => {
     const harness = makeHarness(
       'success',
       `writeOutcome({ outcome: 'success', result: {
-         echoedToken: process.env.GBRAIN_JOB_LOCK_TOKEN,
-         isChild: process.env.GBRAIN_JOB_CHILD,
-         parentPid: process.env.GBRAIN_JOB_PARENT_PID,
-         poolSize: process.env.GBRAIN_POOL_SIZE,
-         directPoolSize: process.env.GBRAIN_DIRECT_POOL_SIZE,
+         echoedToken: process.env.TENX_JOB_LOCK_TOKEN,
+         isChild: process.env.TENX_JOB_CHILD,
+         parentPid: process.env.TENX_JOB_PARENT_PID,
+         poolSize: process.env.TENX_POOL_SIZE,
+         directPoolSize: process.env.TENX_DIRECT_POOL_SIZE,
          argv: process.argv.slice(2),
        }});\n` +
       `process.exit(0);\n`,
@@ -114,16 +114,16 @@ describe('runJobInChild (real children)', () => {
 
   // The shell opt-in travels to the isolated child as a FLAG (buildChildArgs):
   // the child re-runs the cwd-.env quarantine in the worker's cwd, so an
-  // env-only handoff of GBRAIN_ALLOW_SHELL_JOBS would be dropped again there.
-  test('--allow-shell-jobs pass-through: opts.env GBRAIN_ALLOW_SHELL_JOBS=1 appends the flag; any other value does not', async () => {
+  // env-only handoff of TENX_ALLOW_SHELL_JOBS would be dropped again there.
+  test('--allow-shell-jobs pass-through: opts.env TENX_ALLOW_SHELL_JOBS=1 appends the flag; any other value does not', async () => {
     const harness = makeHarness(
       'argv-echo',
       `writeOutcome({ outcome: 'success', result: { argv: process.argv.slice(2) } });\n` +
       `process.exit(0);\n`,
     );
-    const on = (await runJobInChild({ ...baseOpts(harness), env: { ...process.env, GBRAIN_ALLOW_SHELL_JOBS: '1' } })) as { argv: string[] };
+    const on = (await runJobInChild({ ...baseOpts(harness), env: { ...process.env, TENX_ALLOW_SHELL_JOBS: '1' } })) as { argv: string[] };
     expect(on.argv).toEqual(['jobs', 'run-child', '--job-id', '77', '--allow-shell-jobs']);
-    const off = (await runJobInChild({ ...baseOpts(harness), env: { ...process.env, GBRAIN_ALLOW_SHELL_JOBS: 'true' } })) as { argv: string[] };
+    const off = (await runJobInChild({ ...baseOpts(harness), env: { ...process.env, TENX_ALLOW_SHELL_JOBS: 'true' } })) as { argv: string[] };
     expect(off.argv).toEqual(['jobs', 'run-child', '--job-id', '77']);
   }, TEST_TIMEOUT_MS);
 
@@ -188,7 +188,7 @@ describe('runJobInChild (real children)', () => {
   test('spawn ENOENT → typed executable configuration failure', async () => {
     const opts = {
       ...baseOpts('/nonexistent'),
-      invocation: { cmd: '/nonexistent/gbrain-binary', argsPrefix: [] },
+      invocation: { cmd: '/nonexistent/tenxbrain-binary', argsPrefix: [] },
     };
     await expect(runJobInChild(opts)).rejects.toBeInstanceOf(LocalConfigurationError);
   }, TEST_TIMEOUT_MS);
@@ -326,18 +326,18 @@ describe('runJobInChild (real children)', () => {
     await expect(runJobInChild(baseOpts(notClaimed))).rejects.toBeInstanceOf(ChildNotClaimedError);
   }, TEST_TIMEOUT_MS);
 
-  test('child pool-size env: a STRICTER user GBRAIN_POOL_SIZE is respected; explicit child override wins; invalid falls back', async () => {
+  test('child pool-size env: a STRICTER user TENX_POOL_SIZE is respected; explicit child override wins; invalid falls back', async () => {
     const harness = makeHarness(
       'pool-echo',
-      `writeOutcome({ outcome: 'success', result: { poolSize: process.env.GBRAIN_POOL_SIZE } });\n` +
+      `writeOutcome({ outcome: 'success', result: { poolSize: process.env.TENX_POOL_SIZE } });\n` +
       `process.exit(0);\n`,
     );
     const run = (env: Record<string, string | undefined>) =>
       runJobInChild({ ...baseOpts(harness), env: { ...process.env, ...env } }) as Promise<{ poolSize: string }>;
 
-    expect((await run({ GBRAIN_POOL_SIZE: '2' })).poolSize).toBe('2'); // stricter user tuning respected
-    expect((await run({ GBRAIN_POOL_SIZE: '10' })).poolSize).toBe('3'); // never raised above the child default
-    expect((await run({ GBRAIN_POOL_SIZE: '2', GBRAIN_JOB_CHILD_POOL_SIZE: '5' })).poolSize).toBe('5'); // explicit knob wins
-    expect((await run({ GBRAIN_JOB_CHILD_POOL_SIZE: 'abc' })).poolSize).toBe('3'); // invalid → default
+    expect((await run({ TENX_POOL_SIZE: '2' })).poolSize).toBe('2'); // stricter user tuning respected
+    expect((await run({ TENX_POOL_SIZE: '10' })).poolSize).toBe('3'); // never raised above the child default
+    expect((await run({ TENX_POOL_SIZE: '2', TENX_JOB_CHILD_POOL_SIZE: '5' })).poolSize).toBe('5'); // explicit knob wins
+    expect((await run({ TENX_JOB_CHILD_POOL_SIZE: 'abc' })).poolSize).toBe('3'); // invalid → default
   }, TEST_TIMEOUT_MS);
 });

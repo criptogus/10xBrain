@@ -12,7 +12,7 @@ import type { BrainEngine } from '../../src/core/engine.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { hasDatabase, setupDB, teardownDB } from './helpers.ts';
 
-const backend = process.env.GBRAIN_TEST_BACKEND ?? 'postgres-direct';
+const backend = process.env.TENX_TEST_BACKEND ?? 'postgres-direct';
 const engineSql = (engine: BrainEngine) => (engine as unknown as { engineSql: SqlExecutor }).engineSql;
 
 const PROJECTION = `

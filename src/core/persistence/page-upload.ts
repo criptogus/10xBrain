@@ -37,7 +37,7 @@ export type UploadState = 'open' | 'sealed' | 'prepared' | 'committed' | 'aborte
 export const UPLOAD_PART_FRAME_CAP_BYTES = 4 * 1024 ** 2;
 /** Bytes of a part frame kept for the JSON-RPC envelope around the arguments. */
 export const UPLOAD_FRAME_RESERVE_BYTES = 4096;
-/** The legacy HTTP transport's default inbound cap (GBRAIN_HTTP_MAX_BODY_BYTES), assumed for an HTTP caller whose cap is unknown. */
+/** The legacy HTTP transport's default inbound cap (TENX_HTTP_MAX_BODY_BYTES), assumed for an HTTP caller whose cap is unknown. */
 export const LEGACY_HTTP_BODY_BYTES = 1024 ** 2;
 
 /**

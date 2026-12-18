@@ -32,7 +32,7 @@
  * fails, a lower count fails until its row is lowered (`--prune` lowers stale
  * rows and never raises one). `--print` prints the current counts.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root; baseline read from
+ * Seam: TENX_GUARD_ROOT (fixture tree root; baseline read from
  * <root>/scripts/engine-raw-sql-baseline.tsv).
  */
 import { readFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ import ts from 'typescript';
 import { isSqlText } from './check-engine-sql-ratchet.ts';
 import { runCountRatchet, tsFiles } from './lib/count-ratchet.ts';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 export const METRICS = ['execute_raw', 'sql_template', 'driver_call'] as const;
 export type Metric = (typeof METRICS)[number];
 

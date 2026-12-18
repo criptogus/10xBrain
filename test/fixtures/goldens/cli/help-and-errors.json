@@ -5,10 +5,10 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "gbrain <version> -- personal knowledge brain",
+        "tenxbrain <version> -- personal knowledge brain",
         "",
         "USAGE",
-        "  gbrain <command> [options]",
+        "  tenxbrain <command> [options]",
         "",
         "SETUP",
         "  mcp grant <name> --help           Grant hosted access; private credential handoff",
@@ -38,7 +38,7 @@
         "  telemetry [status|show|off|anonymous|community|forget|pulse]",
         "                                     Opt-in usage telemetry: off unless you say yes; show prints what is sent",
         "  usage [summary|sessions|session|timeseries|cache-health|runs|status|ingest|import-alphaclaw|import-claude-code]",
-        "                                     Box-local multi-harness usage, spend, and prompt-cache ledger (~/.gbrain/usage.sqlite)",
+        "                                     Box-local multi-harness usage, spend, and prompt-cache ledger (~/.tenxbrain/usage.sqlite)",
         "",
         "MEMORY (facts agents recall; MEMORY_VERBS v1)",
         "  remember \"<fact>\" --entity <slug>  Save a fact the user stated, with --provenance; world-visible",
@@ -46,7 +46,7 @@
         "  recall [<entity>] [--query <q>]    Find saved facts",
         "  forget <fact-id>                   Withdraw a fact",
         "  profile [--json]                   Your own profile: facts saved with remember --facet",
-        "  identity [--member <id>] [--json]  Who gbrain takes the owner to be, and the signals behind it",
+        "  identity [--member <id>] [--json]  Who tenxbrain takes the owner to be, and the signals behind it",
         "",
         "PAGES",
         "  get <slug>                         Read a page",
@@ -115,7 +115,7 @@
         "  extract links --source db --repair-attendance --source-id ID",
         "        [--limit 250] [--after-slug SLUG] [--json]",
         "        Apply: --apply-preview FILE --confirm DIGEST --yes --backup-verified --checkpoint FILE",
-        "  extract --explain <kind> [--json] Full details: gbrain extract --help",
+        "  extract --explain <kind> [--json] Full details: tenxbrain extract --help",
         "  publish <page.md> [--password]     Shareable HTML (strips private data, optional AES-256)",
         "  check-backlinks <check|fix> [dir]  Find/fix missing back-links across brain",
         "  lint <dir|file> [--fix]            Catch LLM artifacts, placeholder dates, bad frontmatter",
@@ -125,7 +125,7 @@
         "  salience [--days N] [--kind P]     v0.29: pages ranked by emotional + activity salience",
         "  anomalies [--since D] [--sigma N]  v0.29: cohort-based statistical anomalies (tag, type)",
         "  dedupe --preview [--json]          Likely duplicate person and company pages, with evidence; read-only",
-        "  feedback <status|reset>            retrieval feedback: learned page weights; rate answers with gbrain rate",
+        "  feedback <status|reset>            retrieval feedback: learned page weights; rate answers with tenxbrain rate",
         "  transcripts <ingest|status|recent> v0.46: import agent session logs + chat exports (local-only)",
         "  onboarding <status|off> [--json]   First-session suggestion: why it shows or not; turn it off",
         "  notices <mute|unmute|list|week1>   Mute/unmute coaching notices; manage week-1 discovery tip",
@@ -137,7 +137,7 @@
         "  compile-context --target <t>       Compile a deterministic, scanned, budgeted context",
         "        [--budget N] [--check]       file (claude-code | codex | openclaw)",
         "  decide <status|probe|enable|...>   System One decision support (Jev); every slot off by default",
-        "  apple-contacts <write|status>      Change Apple Contacts through GBrain Helper; writes off by default",
+        "  apple-contacts <write|status>      Change Apple Contacts through TenxBrain Helper; writes off by default",
         "  works <feeds|add|import|list|...>  Manage first-party published works catalog (alias: published-works)",
         "  memory-proposals list|show|approve|deny  QM's proposed timeline entries and links awaiting your decision",
         "  policy init|show|allow|ask|deny|edit|accept|check  When agents may send, spend, delete or sign up for you (advisory)",
@@ -169,7 +169,7 @@
         "  lsd <question> [--json]            Lateral Synaptic Drift: inverted-judge brainstorm",
         "        [--save|--no-save] [--limit N]    rewarding far-from-obvious + axiomatic inversions",
         "  think \"<question>\" [--anchor <s>]  Multi-hop cited synthesis across pages + takes + graph",
-        "        [--save] [--source <id>]          Full flags: gbrain think --help",
+        "        [--save] [--source <id>]          Full flags: tenxbrain think --help",
         "",
         "SOURCES (multi-repo / multi-brain)",
         "  sources list                       Show registered sources",
@@ -201,7 +201,7 @@
         "  reindex-code [--source id] [--yes] [--force] Explicit code-page reindex (v0.20.0; --force re-chunks unchanged pages)",
         "  reindex-search-vector [--dry-run] [--yes] [--json]",
         "                                Recreate FTS triggers + backfill under",
-        "                                $GBRAIN_FTS_LANGUAGE (default 'english')",
+        "                                $TENX_FTS_LANGUAGE (default 'english')",
         "  sync --strategy code               Sync code files into the brain",
         "",
         "JOBS (Minions)",
@@ -244,7 +244,7 @@
         "    --enable-dcr                     Enable Dynamic Client Registration (DCR clients default to authorization_code)",
         "    --enable-dcr-insecure            Also allow the consent-bypassing client_credentials grant on DCR (implies --enable-dcr)",
         "    --public-url URL                 Public issuer URL (required behind proxy/tunnel)",
-        "  connect <mcp-url> --token <t>      Wire Claude Code to a remote gbrain (bearer token)",
+        "  connect <mcp-url> --token <t>      Wire Claude Code to a remote tenxbrain (bearer token)",
         "        [--install] [--json]         Print the paste-ready command, or --install to run it",
         "  auth <create|list|revoke|...>      Manage legacy tokens + OAuth 2.1 clients",
         "  auth --help                        Full subcommand list (register-client,",
@@ -255,7 +255,7 @@
         "  version                            Version info",
         "  --tools-json                       Tool discovery (JSON)",
         "",
-        "Run gbrain <command> --help for command-specific help.",
+        "Run tenxbrain <command> --help for command-specific help.",
         ""
       ]
     },
@@ -264,10 +264,10 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "gbrain <version> -- personal knowledge brain",
+        "tenxbrain <version> -- personal knowledge brain",
         "",
         "USAGE",
-        "  gbrain <command> [options]",
+        "  tenxbrain <command> [options]",
         "",
         "SETUP",
         "  mcp grant <name> --help           Grant hosted access; private credential handoff",
@@ -297,7 +297,7 @@
         "  telemetry [status|show|off|anonymous|community|forget|pulse]",
         "                                     Opt-in usage telemetry: off unless you say yes; show prints what is sent",
         "  usage [summary|sessions|session|timeseries|cache-health|runs|status|ingest|import-alphaclaw|import-claude-code]",
-        "                                     Box-local multi-harness usage, spend, and prompt-cache ledger (~/.gbrain/usage.sqlite)",
+        "                                     Box-local multi-harness usage, spend, and prompt-cache ledger (~/.tenxbrain/usage.sqlite)",
         "",
         "MEMORY (facts agents recall; MEMORY_VERBS v1)",
         "  remember \"<fact>\" --entity <slug>  Save a fact the user stated, with --provenance; world-visible",
@@ -305,7 +305,7 @@
         "  recall [<entity>] [--query <q>]    Find saved facts",
         "  forget <fact-id>                   Withdraw a fact",
         "  profile [--json]                   Your own profile: facts saved with remember --facet",
-        "  identity [--member <id>] [--json]  Who gbrain takes the owner to be, and the signals behind it",
+        "  identity [--member <id>] [--json]  Who tenxbrain takes the owner to be, and the signals behind it",
         "",
         "PAGES",
         "  get <slug>                         Read a page",
@@ -374,7 +374,7 @@
         "  extract links --source db --repair-attendance --source-id ID",
         "        [--limit 250] [--after-slug SLUG] [--json]",
         "        Apply: --apply-preview FILE --confirm DIGEST --yes --backup-verified --checkpoint FILE",
-        "  extract --explain <kind> [--json] Full details: gbrain extract --help",
+        "  extract --explain <kind> [--json] Full details: tenxbrain extract --help",
         "  publish <page.md> [--password]     Shareable HTML (strips private data, optional AES-256)",
         "  check-backlinks <check|fix> [dir]  Find/fix missing back-links across brain",
         "  lint <dir|file> [--fix]            Catch LLM artifacts, placeholder dates, bad frontmatter",
@@ -384,7 +384,7 @@
         "  salience [--days N] [--kind P]     v0.29: pages ranked by emotional + activity salience",
         "  anomalies [--since D] [--sigma N]  v0.29: cohort-based statistical anomalies (tag, type)",
         "  dedupe --preview [--json]          Likely duplicate person and company pages, with evidence; read-only",
-        "  feedback <status|reset>            retrieval feedback: learned page weights; rate answers with gbrain rate",
+        "  feedback <status|reset>            retrieval feedback: learned page weights; rate answers with tenxbrain rate",
         "  transcripts <ingest|status|recent> v0.46: import agent session logs + chat exports (local-only)",
         "  onboarding <status|off> [--json]   First-session suggestion: why it shows or not; turn it off",
         "  notices <mute|unmute|list|week1>   Mute/unmute coaching notices; manage week-1 discovery tip",
@@ -396,7 +396,7 @@
         "  compile-context --target <t>       Compile a deterministic, scanned, budgeted context",
         "        [--budget N] [--check]       file (claude-code | codex | openclaw)",
         "  decide <status|probe|enable|...>   System One decision support (Jev); every slot off by default",
-        "  apple-contacts <write|status>      Change Apple Contacts through GBrain Helper; writes off by default",
+        "  apple-contacts <write|status>      Change Apple Contacts through TenxBrain Helper; writes off by default",
         "  works <feeds|add|import|list|...>  Manage first-party published works catalog (alias: published-works)",
         "  memory-proposals list|show|approve|deny  QM's proposed timeline entries and links awaiting your decision",
         "  policy init|show|allow|ask|deny|edit|accept|check  When agents may send, spend, delete or sign up for you (advisory)",
@@ -428,7 +428,7 @@
         "  lsd <question> [--json]            Lateral Synaptic Drift: inverted-judge brainstorm",
         "        [--save|--no-save] [--limit N]    rewarding far-from-obvious + axiomatic inversions",
         "  think \"<question>\" [--anchor <s>]  Multi-hop cited synthesis across pages + takes + graph",
-        "        [--save] [--source <id>]          Full flags: gbrain think --help",
+        "        [--save] [--source <id>]          Full flags: tenxbrain think --help",
         "",
         "SOURCES (multi-repo / multi-brain)",
         "  sources list                       Show registered sources",
@@ -460,7 +460,7 @@
         "  reindex-code [--source id] [--yes] [--force] Explicit code-page reindex (v0.20.0; --force re-chunks unchanged pages)",
         "  reindex-search-vector [--dry-run] [--yes] [--json]",
         "                                Recreate FTS triggers + backfill under",
-        "                                $GBRAIN_FTS_LANGUAGE (default 'english')",
+        "                                $TENX_FTS_LANGUAGE (default 'english')",
         "  sync --strategy code               Sync code files into the brain",
         "",
         "JOBS (Minions)",
@@ -503,7 +503,7 @@
         "    --enable-dcr                     Enable Dynamic Client Registration (DCR clients default to authorization_code)",
         "    --enable-dcr-insecure            Also allow the consent-bypassing client_credentials grant on DCR (implies --enable-dcr)",
         "    --public-url URL                 Public issuer URL (required behind proxy/tunnel)",
-        "  connect <mcp-url> --token <t>      Wire Claude Code to a remote gbrain (bearer token)",
+        "  connect <mcp-url> --token <t>      Wire Claude Code to a remote tenxbrain (bearer token)",
         "        [--install] [--json]         Print the paste-ready command, or --install to run it",
         "  auth <create|list|revoke|...>      Manage legacy tokens + OAuth 2.1 clients",
         "  auth --help                        Full subcommand list (register-client,",
@@ -514,7 +514,7 @@
         "  version                            Version info",
         "  --tools-json                       Tool discovery (JSON)",
         "",
-        "Run gbrain <command> --help for command-specific help.",
+        "Run tenxbrain <command> --help for command-specific help.",
         ""
       ]
     },
@@ -523,10 +523,10 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "gbrain <version> -- personal knowledge brain",
+        "tenxbrain <version> -- personal knowledge brain",
         "",
         "USAGE",
-        "  gbrain <command> [options]",
+        "  tenxbrain <command> [options]",
         "",
         "SETUP",
         "  mcp grant <name> --help           Grant hosted access; private credential handoff",
@@ -556,7 +556,7 @@
         "  telemetry [status|show|off|anonymous|community|forget|pulse]",
         "                                     Opt-in usage telemetry: off unless you say yes; show prints what is sent",
         "  usage [summary|sessions|session|timeseries|cache-health|runs|status|ingest|import-alphaclaw|import-claude-code]",
-        "                                     Box-local multi-harness usage, spend, and prompt-cache ledger (~/.gbrain/usage.sqlite)",
+        "                                     Box-local multi-harness usage, spend, and prompt-cache ledger (~/.tenxbrain/usage.sqlite)",
         "",
         "MEMORY (facts agents recall; MEMORY_VERBS v1)",
         "  remember \"<fact>\" --entity <slug>  Save a fact the user stated, with --provenance; world-visible",
@@ -564,7 +564,7 @@
         "  recall [<entity>] [--query <q>]    Find saved facts",
         "  forget <fact-id>                   Withdraw a fact",
         "  profile [--json]                   Your own profile: facts saved with remember --facet",
-        "  identity [--member <id>] [--json]  Who gbrain takes the owner to be, and the signals behind it",
+        "  identity [--member <id>] [--json]  Who tenxbrain takes the owner to be, and the signals behind it",
         "",
         "PAGES",
         "  get <slug>                         Read a page",
@@ -633,7 +633,7 @@
         "  extract links --source db --repair-attendance --source-id ID",
         "        [--limit 250] [--after-slug SLUG] [--json]",
         "        Apply: --apply-preview FILE --confirm DIGEST --yes --backup-verified --checkpoint FILE",
-        "  extract --explain <kind> [--json] Full details: gbrain extract --help",
+        "  extract --explain <kind> [--json] Full details: tenxbrain extract --help",
         "  publish <page.md> [--password]     Shareable HTML (strips private data, optional AES-256)",
         "  check-backlinks <check|fix> [dir]  Find/fix missing back-links across brain",
         "  lint <dir|file> [--fix]            Catch LLM artifacts, placeholder dates, bad frontmatter",
@@ -643,7 +643,7 @@
         "  salience [--days N] [--kind P]     v0.29: pages ranked by emotional + activity salience",
         "  anomalies [--since D] [--sigma N]  v0.29: cohort-based statistical anomalies (tag, type)",
         "  dedupe --preview [--json]          Likely duplicate person and company pages, with evidence; read-only",
-        "  feedback <status|reset>            retrieval feedback: learned page weights; rate answers with gbrain rate",
+        "  feedback <status|reset>            retrieval feedback: learned page weights; rate answers with tenxbrain rate",
         "  transcripts <ingest|status|recent> v0.46: import agent session logs + chat exports (local-only)",
         "  onboarding <status|off> [--json]   First-session suggestion: why it shows or not; turn it off",
         "  notices <mute|unmute|list|week1>   Mute/unmute coaching notices; manage week-1 discovery tip",
@@ -655,7 +655,7 @@
         "  compile-context --target <t>       Compile a deterministic, scanned, budgeted context",
         "        [--budget N] [--check]       file (claude-code | codex | openclaw)",
         "  decide <status|probe|enable|...>   System One decision support (Jev); every slot off by default",
-        "  apple-contacts <write|status>      Change Apple Contacts through GBrain Helper; writes off by default",
+        "  apple-contacts <write|status>      Change Apple Contacts through TenxBrain Helper; writes off by default",
         "  works <feeds|add|import|list|...>  Manage first-party published works catalog (alias: published-works)",
         "  memory-proposals list|show|approve|deny  QM's proposed timeline entries and links awaiting your decision",
         "  policy init|show|allow|ask|deny|edit|accept|check  When agents may send, spend, delete or sign up for you (advisory)",
@@ -687,7 +687,7 @@
         "  lsd <question> [--json]            Lateral Synaptic Drift: inverted-judge brainstorm",
         "        [--save|--no-save] [--limit N]    rewarding far-from-obvious + axiomatic inversions",
         "  think \"<question>\" [--anchor <s>]  Multi-hop cited synthesis across pages + takes + graph",
-        "        [--save] [--source <id>]          Full flags: gbrain think --help",
+        "        [--save] [--source <id>]          Full flags: tenxbrain think --help",
         "",
         "SOURCES (multi-repo / multi-brain)",
         "  sources list                       Show registered sources",
@@ -719,7 +719,7 @@
         "  reindex-code [--source id] [--yes] [--force] Explicit code-page reindex (v0.20.0; --force re-chunks unchanged pages)",
         "  reindex-search-vector [--dry-run] [--yes] [--json]",
         "                                Recreate FTS triggers + backfill under",
-        "                                $GBRAIN_FTS_LANGUAGE (default 'english')",
+        "                                $TENX_FTS_LANGUAGE (default 'english')",
         "  sync --strategy code               Sync code files into the brain",
         "",
         "JOBS (Minions)",
@@ -762,7 +762,7 @@
         "    --enable-dcr                     Enable Dynamic Client Registration (DCR clients default to authorization_code)",
         "    --enable-dcr-insecure            Also allow the consent-bypassing client_credentials grant on DCR (implies --enable-dcr)",
         "    --public-url URL                 Public issuer URL (required behind proxy/tunnel)",
-        "  connect <mcp-url> --token <t>      Wire Claude Code to a remote gbrain (bearer token)",
+        "  connect <mcp-url> --token <t>      Wire Claude Code to a remote tenxbrain (bearer token)",
         "        [--install] [--json]         Print the paste-ready command, or --install to run it",
         "  auth <create|list|revoke|...>      Manage legacy tokens + OAuth 2.1 clients",
         "  auth --help                        Full subcommand list (register-client,",
@@ -773,7 +773,7 @@
         "  version                            Version info",
         "  --tools-json                       Tool discovery (JSON)",
         "",
-        "Run gbrain <command> --help for command-specific help.",
+        "Run tenxbrain <command> --help for command-specific help.",
         ""
       ]
     },
@@ -782,7 +782,7 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "gbrain <version>"
+        "tenxbrain <version>"
       ]
     },
     {
@@ -790,7 +790,7 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "gbrain <version>"
+        "tenxbrain <version>"
       ]
     },
     {
@@ -798,8 +798,8 @@
       "exitCode": 2,
       "stderr": [
         "Error [unknown_command]: Unknown command: definitely-not-a-command",
-        "Fix: Run `gbrain --help` for available commands.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unknown_command"
+        "Fix: Run `tenxbrain --help` for available commands.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unknown_command"
       ],
       "stdout": []
     },
@@ -808,8 +808,8 @@
       "exitCode": 2,
       "stderr": [
         "Error [unknown_command]: Unknown command: definitely-not-a-command",
-        "Fix: Run `gbrain --help` for available commands.",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unknown_command"
+        "Fix: Run `tenxbrain --help` for available commands.",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unknown_command"
       ],
       "stdout": []
     },
@@ -818,9 +818,9 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "Usage: gbrain query <query> [options]",
+        "Usage: tenxbrain query <query> [options]",
         "",
-        "Hybrid search for concept/landscape questions and people/companies/projects by topic; adds fact rows. expand: one LLM call (expansion recovers synonyms; rarely helps). Still top-K; return_unit: sections or conversations. Lists: list_pages. Exact tokens: `search` is cheaper. Personal: get_recent_salience, find_anomalies; transcripts: `gbrain transcripts recent`. Do NOT assume 'crazy' means impressive (often difficult or emotionally charged). Needs an embedding key (else keyword-only); expansion needs a chat key. Fact rows: use follow_up. fields: \"full\" adds diagnostics.",
+        "Hybrid search for concept/landscape questions and people/companies/projects by topic; adds fact rows. expand: one LLM call (expansion recovers synonyms; rarely helps). Still top-K; return_unit: sections or conversations. Lists: list_pages. Exact tokens: `search` is cheaper. Personal: get_recent_salience, find_anomalies; transcripts: `tenxbrain transcripts recent`. Do NOT assume 'crazy' means impressive (often difficult or emotionally charged). Needs an embedding key (else keyword-only); expansion needs a chat key. Fact rows: use follow_up. fields: \"full\" adds diagnostics.",
         "",
         "Options:",
         "  <query>                    Question or topic (or image).",
@@ -859,8 +859,8 @@
         "  --explain-target           Expected page (slug or source:slug): why it is missing.",
         "",
         "Examples:",
-        "  gbrain query \"what changed at acme-example\" --types meeting --since 2026-01-01 --until 2026-03-31",
-        "  gbrain query \"open deals\" --where stage=seed,series-a --json --timings"
+        "  tenxbrain query \"what changed at acme-example\" --types meeting --since 2026-01-01 --until 2026-03-31",
+        "  tenxbrain query \"open deals\" --where stage=seed,series-a --json --timings"
       ]
     },
     {
@@ -868,7 +868,7 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "Usage: gbrain link-add <from> <to> [options]",
+        "Usage: tenxbrain link-add <from> <to> [options]",
         "",
         "Create a typed link (edge) from one page to another in the same source. Use when recording a relationship (works_at, invested_in, mentions); remote page writes already link [[wikilinks]] to existing pages as mentions (receipt auto_links), so add only typed links or ones the text lacks. Needs write scope; an explicit link_type must be declared by the active schema pack. On page_not_found: resolve both slugs with resolve_slugs.",
         "",
@@ -888,18 +888,18 @@
       "exitCode": 0,
       "stderr": [],
       "stdout": [
-        "Usage: gbrain lint",
+        "Usage: tenxbrain lint",
         "",
-        "gbrain lint - run gbrain --help for the full command list."
+        "tenxbrain lint - run tenxbrain --help for the full command list."
       ]
     },
     {
       "argv": "lint --definitely-not-a-flag",
       "exitCode": 2,
       "stderr": [
-        "Error [unknown_flag]: unknown flag --definitely-not-a-flag for 'gbrain lint'",
-        "Fix: gbrain lint --help",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#unknown_flag"
+        "Error [unknown_flag]: unknown flag --definitely-not-a-flag for 'tenxbrain lint'",
+        "Fix: tenxbrain lint --help",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#unknown_flag"
       ],
       "stdout": []
     },
@@ -907,9 +907,9 @@
       "argv": "get",
       "exitCode": 2,
       "stderr": [
-        "Error [invalid_params]: Missing required parameter 'slug' for 'gbrain get'.",
-        "Fix: Usage: gbrain get <slug> (see `gbrain get --help`).",
-        "Docs: https://github.com/garrytan/gbrain/blob/master/docs/guides/error-codes.md#invalid_params"
+        "Error [invalid_params]: Missing required parameter 'slug' for 'tenxbrain get'.",
+        "Fix: Usage: tenxbrain get <slug> (see `tenxbrain get --help`).",
+        "Docs: https://github.com/garrytan/tenxbrain/blob/master/docs/guides/error-codes.md#invalid_params"
       ],
       "stdout": []
     }

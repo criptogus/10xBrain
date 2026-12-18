@@ -75,7 +75,7 @@ export function verifySkillsManifest(dir: string, manifest: SkillsManifest): Ski
 
 /** Append-only record of every released hash of each bundled file; lives beside the lock, which records its hash. */
 export const SKILLS_LOCK_HISTORY_FILENAME = 'skills.lock.history.json';
-export const SKILLS_LOCK_HISTORY_SCHEMA = 'gbrain-skills-lock-history-v1';
+export const SKILLS_LOCK_HISTORY_SCHEMA = 'tenxbrain-skills-lock-history-v1';
 
 export interface SkillsLockHistory {
   schema_version: typeof SKILLS_LOCK_HISTORY_SCHEMA;

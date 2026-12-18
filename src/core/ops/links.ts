@@ -166,7 +166,7 @@ const add_link: Operation = {
       return { status: 'ok' };
     }
     try {
-      if (!dates) await ctx.engine.addLink( // gbrain-allow-direct-insert: add_link MCP op is the explicit canonical surface for manual link creation; auto-link reconciliation runs separately via auto_link post-hook
+      if (!dates) await ctx.engine.addLink( // tenxbrain-allow-direct-insert: add_link MCP op is the explicit canonical surface for manual link creation; auto-link reconciliation runs separately via auto_link post-hook
         p.from as string, p.to as string,
         (p.context as string) || '', linkType,
         linkSource, undefined, undefined,
@@ -175,7 +175,7 @@ const add_link: Operation = {
       if (dates) {
         const sourceId = ctx.sourceId ?? 'default';
         await maintenanceTransaction(ctx.engine, async tx => {
-          await tx.addLink(p.from as string, p.to as string, (p.context as string) || '', linkType, linkSource, undefined, undefined, // gbrain-allow-direct-insert: add_link with dated manual evidence, one maintenance transaction
+          await tx.addLink(p.from as string, p.to as string, (p.context as string) || '', linkType, linkSource, undefined, undefined, // tenxbrain-allow-direct-insert: add_link with dated manual evidence, one maintenance transaction
             linkOpts);
           await writeManualTransitions(tx, { from: p.from as string, to: p.to as string, linkType, sourceId }, dates);
         });
@@ -429,9 +429,9 @@ async function hintScopedLinkMiss(
     const command = direction === 'out' ? 'links' : 'backlinks';
     const label = readSources.length === 1 ? `source ${readSources[0]}` : `sources ${readSources.join(', ')}`;
     ctx.logger.warn(
-      `[gbrain] ${command}: no ${direction === 'out' ? 'outgoing' : 'incoming'} links for ${slug} in ${label}; ` +
+      `[tenxbrain] ${command}: no ${direction === 'out' ? 'outgoing' : 'incoming'} links for ${slug} in ${label}; ` +
       `found ${counts.map((c) => `${c.count} in source ${c.sourceId}`).join(', ')}. Rerun with:\n` +
-      counts.map((c) => `  gbrain ${command} ${slug} --source ${c.sourceId}`).join('\n'),
+      counts.map((c) => `  tenxbrain ${command} ${slug} --source ${c.sourceId}`).join('\n'),
     );
   } catch { /* the hint is best-effort; the empty result stands */ }
 }
@@ -616,16 +616,16 @@ const readScopeArgs = (p: Record<string, unknown>) => ({
 function chainFix(slug: string, status: string, hops: Array<Record<string, unknown>>, scope: Record<string, unknown>, emptyHop?: number): Action | undefined {
   const hopArgs = (hs: Array<Record<string, unknown>>) => hs.flatMap(h => [cliFlag('hop'), `${String(h.link_type)}:${String(h.toward)}`]);
   if (status === 'anchor_not_found') return readFix(`No page "${slug}" is visible in the searched sources; search for the entity to find its exact slug, then retry the chain with that slug.`,
-    { argv: ['gbrain', 'search', slug], mcp: { tool: 'search', arguments: { query: slug } } });
+    { argv: ['tenxbrain', 'search', slug], mcp: { tool: 'search', arguments: { query: slug } } });
   if (status === 'no_edges') return readFix(`"${slug}" has no typed ${String(hops[0]?.link_type)} edges in the needed direction; the relationship may only be written as plain mentions. A depth-1 walk shows what is linked.`,
-    { argv: ['gbrain', 'graph-query', slug, cliFlag('depth'), '1'], mcp: { tool: 'traverse_graph', arguments: { slug, depth: 1, ...scope } } });
+    { argv: ['tenxbrain', 'graph-query', slug, cliFlag('depth'), '1'], mcp: { tool: 'traverse_graph', arguments: { slug, depth: 1, ...scope } } });
   if (status === 'empty_hop' && emptyHop && emptyHop > 1) {
     const prefix = hops.slice(0, emptyHop - 1);
     return readFix(`Hop ${emptyHop} (${String(hops[emptyHop - 1]?.link_type)}) found no typed edges from the pages hop ${emptyHop - 1} reached; the shorter chain lists those pages so you can inspect them.`,
-      { argv: ['gbrain', 'graph-query', slug, ...hopArgs(prefix)], mcp: { tool: 'traverse_graph', arguments: { slug, hops: prefix, ...scope } } });
+      { argv: ['tenxbrain', 'graph-query', slug, ...hopArgs(prefix)], mcp: { tool: 'traverse_graph', arguments: { slug, hops: prefix, ...scope } } });
   }
   if (status === 'truncated') return readFix('A chain cap was hit (diagnostics.cap_hit names the cap and hop), so lower-ranked answers were dropped; narrow the chain or start from a more specific page for a complete list.',
-    { argv: ['gbrain', 'graph-query', slug, ...hopArgs(hops)], mcp: { tool: 'traverse_graph', arguments: { slug, hops, ...scope } } });
+    { argv: ['tenxbrain', 'graph-query', slug, ...hopArgs(hops)], mcp: { tool: 'traverse_graph', arguments: { slug, hops, ...scope } } });
   return undefined;
 }
 
@@ -670,7 +670,7 @@ const traverse_graph: Operation = {
       ? (p.depth as number)
       : directionDefaultedToBoth ? REMOTE_BIDIRECTIONAL_DEFAULT_DEPTH : DEFAULT_TRAVERSE_DEPTH;
     if (requestedDepth > TRAVERSE_DEPTH_CAP) {
-      ctx.logger.warn(`[gbrain] traverse_graph depth clamped from ${requestedDepth} to ${TRAVERSE_DEPTH_CAP}`);
+      ctx.logger.warn(`[tenxbrain] traverse_graph depth clamped from ${requestedDepth} to ${TRAVERSE_DEPTH_CAP}`);
     }
     const depth = Math.max(1, Math.min(requestedDepth, TRAVERSE_DEPTH_CAP));
     // v0.34.1 (#861 — P0 leak seal): thread caller's source scope so graph
@@ -685,7 +685,7 @@ const traverse_graph: Operation = {
     const scope = temporal.disabled ? readScope : { ...readScope, temporal };
     reportTemporal(ctx, 'traverse_graph', p, temporal, null);
     // Backward compat: trusted local no-filter callers keep the legacy
-    // GraphNode[] shape used by `gbrain graph`. Remote MCP callers need the
+    // GraphNode[] shape used by `tenxbrain graph`. Remote MCP callers need the
     // natural no-filter invocation to surface inbound-only typed edges too,
     // so they default to direction=both and get explicit GraphPath[] edges.
     if (linkType === undefined && requestedDirection === undefined && ctx.remote === false) {
@@ -697,7 +697,7 @@ const traverse_graph: Operation = {
     // The stderr note stays; a per-call notice (GBRA-200 stamps it) tells MCP callers, so the GraphPath[] wire shape stays unchanged.
     if (truncated) {
       ctx.logger.warn(
-        `[gbrain] traverse_graph output truncated (walk cap ${TRAVERSE_WALK_ROW_CAP} pages, ${TRAVERSE_PATH_ROW_CAP} edge rows; shallowest first). ` +
+        `[tenxbrain] traverse_graph output truncated (walk cap ${TRAVERSE_WALK_ROW_CAP} pages, ${TRAVERSE_PATH_ROW_CAP} edge rows; shallowest first). ` +
         `Lower depth or narrow with link_type/direction for a complete walk.`,
       );
       const why = `The walk stopped at its cap (${TRAVERSE_WALK_ROW_CAP} pages, ${TRAVERSE_PATH_ROW_CAP} edge rows; shallowest first), so deeper edges are missing; walk one level shallower or narrow with link_type or direction for a complete walk.`;

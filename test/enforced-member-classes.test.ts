@@ -2,7 +2,7 @@
  * GST-2476 G2: the enforced member allow-list (src/cli/enforced-member-classes.ts) classifies every CLI command and every
  * operation exactly once.
  *
- * 1. Protects: a new CLI command or operation cannot ship unclassified under GBRAIN_ENFORCED_MEMBER, and the table
+ * 1. Protects: a new CLI command or operation cannot ship unclassified under TENX_ENFORCED_MEMBER, and the table
  *    names nothing that no longer exists.
  * 2. Fails when: a command in CLI_COMMANDS or an operation in OPERATION_MANIFEST has no class, a classified name is
  *    stale or listed twice, or an unknown command stops resolving to refused.

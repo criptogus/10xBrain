@@ -21,7 +21,7 @@ export function runStoreBoundaryTest(script: string, ...args: string[]) {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     timeout: 30_000,
-    env: { ...process.env, GBRAIN_GUARD_ROOT: '' },
+    env: { ...process.env, TENX_GUARD_ROOT: '' },
   });
   return { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
@@ -31,7 +31,7 @@ function run(...args: string[]) {
 }
 
 function copyOfGood(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-store-boundaries-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-store-boundaries-'));
   tempDirs.push(dir);
   cpSync(join(FIXTURES, 'good'), dir, { recursive: true });
   return dir;
@@ -60,7 +60,7 @@ function removeAllowed(root: string, from: string, to: string) {
 }
 
 function exposeFactsThroughRootGlob(root: string) {
-  appendFileSync(join(root, 'rust/crates/gbrain-store/src', 'lib.rs'), '\npub use facts::*;\n');
+  appendFileSync(join(root, 'rust/crates/tenxbrain-store/src', 'lib.rs'), '\npub use facts::*;\n');
   allow(root, '(root)', 'facts');
 }
 
@@ -90,11 +90,11 @@ describe('check-store-boundaries.mjs', () => {
     const root = copyOfGood();
     expect(run('--root', root).code).toBe(0);
 
-    appendFileSync(join(root, 'rust/crates/gbrain-store/src/pages.rs'), '\nuse crate::facts::FactRecord;\n');
+    appendFileSync(join(root, 'rust/crates/tenxbrain-store/src/pages.rs'), '\nuse crate::facts::FactRecord;\n');
     const bad = run('--root', root);
     expect(bad.code).toBe(1);
     expect(bad.stdout).toContain(
-      'FAIL  rust/crates/gbrain-store/src/pages.rs:18 imports `crate::facts::FactRecord`: pages (pages) -> facts (facts) crosses a domain boundary',
+      'FAIL  rust/crates/tenxbrain-store/src/pages.rs:18 imports `crate::facts::FactRecord`: pages (pages) -> facts (facts) crosses a domain boundary',
     );
 
     allow(root, 'pages', 'facts');
@@ -217,7 +217,7 @@ describe('check-store-boundaries.mjs', () => {
     {
       name: 'loads a production #[path] module outside src',
       setup: (root) => {
-        const external = join(root, 'rust/crates/gbrain-store/external.rs');
+        const external = join(root, 'rust/crates/tenxbrain-store/external.rs');
         writeFileSync(external, 'pub fn edge() { let _: crate::facts::FactRecord; }\n');
         appendFileSync(join(root, STORE_SRC, 'lib.rs'), '\n#[path = "../external.rs"]\npub mod external;\n');
         addDomain(root, 'external', 'pages');
@@ -228,7 +228,7 @@ describe('check-store-boundaries.mjs', () => {
     {
       name: 'loads a cfg_attr path module',
       setup: (root) => {
-        writeFileSync(join(root, 'rust/crates/gbrain-store/cfg_external.rs'), 'pub fn edge() { let _: crate::facts::FactRecord; }\n');
+        writeFileSync(join(root, 'rust/crates/tenxbrain-store/cfg_external.rs'), 'pub fn edge() { let _: crate::facts::FactRecord; }\n');
         appendFileSync(join(root, STORE_SRC, 'lib.rs'), '\n#[cfg_attr(unix, path = "../cfg_external.rs")]\npub mod cfg_external;\n');
         addDomain(root, 'cfg_external', 'pages');
       },
@@ -238,7 +238,7 @@ describe('check-store-boundaries.mjs', () => {
     {
       name: 'loads a raw #[path] module name',
       setup: (root) => {
-        writeFileSync(join(root, 'rust/crates/gbrain-store/raw_external.rs'), 'pub fn edge() { let _: crate::facts::FactRecord; }\n');
+        writeFileSync(join(root, 'rust/crates/tenxbrain-store/raw_external.rs'), 'pub fn edge() { let _: crate::facts::FactRecord; }\n');
         appendFileSync(join(root, STORE_SRC, 'lib.rs'), '\n#[path = r#"../raw_external.rs"#]\npub mod raw_external;\n');
         addDomain(root, 'raw_external', 'pages');
       },
@@ -324,7 +324,7 @@ describe('check-store-boundaries.mjs', () => {
 
   it('allows imports into core without an allowlist row', () => {
     const root = copyOfGood();
-    appendFileSync(join(root, 'rust/crates/gbrain-store/src/facts.rs'), '\nuse crate::kv::Kv;\n');
+    appendFileSync(join(root, 'rust/crates/tenxbrain-store/src/facts.rs'), '\nuse crate::kv::Kv;\n');
     expect(run('--root', root).code).toBe(0);
   });
 
@@ -365,7 +365,7 @@ describe('check-store-boundaries.mjs', () => {
     expect(data).not.toBeNull();
     if (!data || 'error' in data) throw new Error('boundary data must load');
     const usedPairs = new Set<string>(
-      crossDomainEdges(analyzeCrate(join(REPO_ROOT, 'rust/crates/gbrain-store')), data.domainOf).map(({ from, to }: { from: string; to: string }) => `${from}\t${to}`),
+      crossDomainEdges(analyzeCrate(join(REPO_ROOT, 'rust/crates/tenxbrain-store')), data.domainOf).map(({ from, to }: { from: string; to: string }) => `${from}\t${to}`),
     );
     expect(allowlist).toEqual(usedPairs);
     const appendix = readFileSync(join(REPO_ROOT, 'docs/designs/RUST_STORE_CRATE_BOUNDARIES.md'), 'utf8').split('## Appendix A:')[1];
@@ -400,7 +400,7 @@ describe('check-store-boundaries.mjs', () => {
     expect(bad.stdout).toContain('duplicate_appendix');
   });
 
-  const STORE_SRC = 'rust/crates/gbrain-store/src';
+  const STORE_SRC = 'rust/crates/tenxbrain-store/src';
 
   it('requires a domain for a new inline top-level module, and ignores nested and test-only ones', () => {
     const root = copyOfGood();
@@ -456,7 +456,7 @@ describe('check-store-boundaries.mjs', () => {
   });
 
   it('passes its self-test on a CRLF checkout', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-store-boundaries-crlf-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-store-boundaries-crlf-'));
     tempDirs.push(dir);
     const scripts = join(dir, 'rust', 'scripts');
     mkdirSync(scripts, { recursive: true });
@@ -473,7 +473,7 @@ describe('check-store-boundaries.mjs', () => {
     const r = spawnSync(process.execPath, [join(scripts, 'check-store-boundaries.mjs'), '--self-test'], {
       encoding: 'utf8',
       timeout: 30_000,
-      env: { ...process.env, GBRAIN_GUARD_ROOT: '' },
+      env: { ...process.env, TENX_GUARD_ROOT: '' },
     });
     expect(r.stdout).toContain('ok    bad-new-use fixture fails');
     expect(r.stdout).not.toContain('FAIL');
@@ -499,8 +499,8 @@ describe('check-store-boundaries.mjs', () => {
   it('ignores documentation text but rejects a #[path] test module outside its directory', () => {
     const root = copyOfGood();
     appendFileSync(join(root, STORE_SRC, 'pages.rs'), '\n#[doc = "crate::facts::FactRecord"]\npub struct Documented;\n');
-    mkdirSync(join(root, 'rust/crates/gbrain-store/tests/common'), { recursive: true });
-    writeFileSync(join(root, 'rust/crates/gbrain-store/tests/common/mod.rs'), 'pub fn harmless() {}\n');
+    mkdirSync(join(root, 'rust/crates/tenxbrain-store/tests/common'), { recursive: true });
+    writeFileSync(join(root, 'rust/crates/tenxbrain-store/tests/common/mod.rs'), 'pub fn harmless() {}\n');
     appendFileSync(join(root, STORE_SRC, 'pages.rs'), '\n#[cfg(test)]\n#[path = "../tests/common/mod.rs"]\nmod common;\n');
     const r = run('--root', root);
     expect(r.stdout).toContain('[banned_module_path]');
@@ -750,7 +750,7 @@ describe('check-store-boundaries.mjs', () => {
   });
 
   it('review 15: selfTest accepts an explicit fixture directory independent of the script location', () => {
-    const fixtures = mkdtempSync(join(tmpdir(), 'gbrain-store-boundaries-fixtures-'));
+    const fixtures = mkdtempSync(join(tmpdir(), 'tenxbrain-store-boundaries-fixtures-'));
     tempDirs.push(fixtures);
     cpSync(FIXTURES, fixtures, { recursive: true });
     const runner = `import { selfTest } from ${JSON.stringify(pathToFileURL(SCRIPT).href)}; process.exitCode = selfTest(${JSON.stringify(fixtures)});`;
@@ -760,7 +760,7 @@ describe('check-store-boundaries.mjs', () => {
   });
 
   it('review 15: selfTest rejects an explicit fixture directory without bad cases or with an empty EXPECTED', () => {
-    const fixtures = mkdtempSync(join(tmpdir(), 'gbrain-store-boundaries-invalid-fixtures-'));
+    const fixtures = mkdtempSync(join(tmpdir(), 'tenxbrain-store-boundaries-invalid-fixtures-'));
     tempDirs.push(fixtures);
     cpSync(join(FIXTURES, 'good'), join(fixtures, 'good'), { recursive: true });
     const invoke = () => spawnSync(
@@ -1049,7 +1049,7 @@ describe('check-store-boundaries.mjs', () => {
       cwd: REPO_ROOT,
       encoding: 'utf8',
       timeout: 30_000,
-      env: { ...process.env, GBRAIN_GUARD_ROOT: '' },
+      env: { ...process.env, TENX_GUARD_ROOT: '' },
     });
     expect(Number(slow.stdout.trim())).toBe(fast);
     expect(fast).toBeGreaterThan(100);
@@ -1352,10 +1352,10 @@ const finalFiveCases: FinalCase[] = [
   { id: 'F2-invoked-unrelated', title: 'A generated namesake in a different module does not taint an ordinary import', allow: [['facts', 'pages']], files: { [file('kv')]: 'macro_rules! unrelated { () => { pub struct PageRecord; }; }\nunrelated!();\n', [file('pages')]: 'pub struct PageRecord;\n', [file('facts')]: 'use crate::pages::PageRecord;\npub fn take(_: PageRecord) {}\n' }, want: 0 },
   { id: 'F2-actual-generated', title: 'A literal generated definition still cannot be imported', files: { [file('kv')]: 'macro_rules! generated { () => { pub struct Made; }; }\ngenerated!();\n', [file('pages')]: 'use crate::kv::Made;\npub fn take(_: Made) {}\n' }, want: 1, diagnostic: 'banned_generated_item_import' },
   ...['pages', 'facts', 'core'].map(domain => ({ id: `F3-${domain}`, title: `${domain === 'pages' ? 'Allow' : 'Reject'} macro trait path with helper mapped to ${domain}`, domains: { pages_helper: domain }, allow: domain === 'facts' ? [['pages', 'pages_helper']] : [], files: { [file('pages_helper')]: 'pub trait Helper {}\n', [file('pages')]: 'pub struct PageRecord;\nmacro_rules! impl_helper { () => { impl $crate::pages_helper::Helper for PageRecord {} }; }\nimpl_helper!();\n' }, want: domain === 'pages' ? 0 : 1, ...(domain === 'pages' ? {} : { diagnostic: 'banned_macro_domain_path' }) })),
-  { id: 'F4-macro-parent', title: 'Reject parent-relative module loading emitted by a macro', files: { [file('pages')]: loader, 'rust/crates/gbrain-store/external.rs': 'pub fn harmless() {}\n' }, want: 1, diagnostic: 'banned_module_path' },
-  { id: 'F4-macro-hidden-cross', title: 'Reject loader even when its unseen target imports another domain', files: { [file('pages')]: loader, [file('facts')]: 'pub struct FactRecord;\n', 'rust/crates/gbrain-store/external.rs': 'use crate::facts::FactRecord;\npub fn take(_: FactRecord) {}\n' }, want: 1, diagnostic: 'banned_module_path' },
-  { id: 'F4-macro-hidden-same', title: 'Loader syntax prohibition does not depend on target domain', files: { [file('pages')]: 'pub struct PageRecord;\n' + loader, 'rust/crates/gbrain-store/external.rs': 'use crate::pages::PageRecord;\npub fn take(_: PageRecord) {}\n' }, want: 1, diagnostic: 'banned_module_path' },
-  { id: 'F4-direct-parent', title: 'Existing control rejects the same parent-relative loader outside a macro', files: { [file('pages')]: '#[path = "../external.rs"] mod external;\n', 'rust/crates/gbrain-store/external.rs': 'pub fn harmless() {}\n' }, want: 1, diagnostic: 'banned_module_path' },
+  { id: 'F4-macro-parent', title: 'Reject parent-relative module loading emitted by a macro', files: { [file('pages')]: loader, 'rust/crates/tenxbrain-store/external.rs': 'pub fn harmless() {}\n' }, want: 1, diagnostic: 'banned_module_path' },
+  { id: 'F4-macro-hidden-cross', title: 'Reject loader even when its unseen target imports another domain', files: { [file('pages')]: loader, [file('facts')]: 'pub struct FactRecord;\n', 'rust/crates/tenxbrain-store/external.rs': 'use crate::facts::FactRecord;\npub fn take(_: FactRecord) {}\n' }, want: 1, diagnostic: 'banned_module_path' },
+  { id: 'F4-macro-hidden-same', title: 'Loader syntax prohibition does not depend on target domain', files: { [file('pages')]: 'pub struct PageRecord;\n' + loader, 'rust/crates/tenxbrain-store/external.rs': 'use crate::pages::PageRecord;\npub fn take(_: PageRecord) {}\n' }, want: 1, diagnostic: 'banned_module_path' },
+  { id: 'F4-direct-parent', title: 'Existing control rejects the same parent-relative loader outside a macro', files: { [file('pages')]: '#[path = "../external.rs"] mod external;\n', 'rust/crates/tenxbrain-store/external.rs': 'pub fn harmless() {}\n' }, want: 1, diagnostic: 'banned_module_path' },
   { id: 'F4-direct-sibling', title: 'A direct same-directory module loader remains supported', files: { [file('pages')]: '#[path = "external.rs"] mod external;\n', [file('external')]: 'pub fn harmless() {}\n' }, want: 0 },
   { id: 'F5-cross-escaped', title: 'Reject escaped serde skip_serializing_if nested in cfg_attr', serde: true, files: { [file('pages')]: derive('#[cfg_attr(unix, serde(skip_serializing_if = "crate::f\\x61cts::skip"))]', 'facts'), [file('facts')]: 'pub fn skip(_: &u32) -> bool { false }\n' }, want: 1, diagnostic: 'escaped_path_string' },
   { id: 'F5-same-escaped', title: 'Nested serde escaped-path ban also holds for same-domain targets', serde: true, files: { [file('pages')]: derive('#[cfg_attr(unix, serde(skip_serializing_if = "crate::p\\x61ges::skip"))]', 'pages') }, want: 1, diagnostic: 'escaped_path_string' },
@@ -1598,7 +1598,7 @@ return finalSixCases;
     if (shape === 'outside-dir') { mkdirSync(join(root, 'outside_dir')); spawnSync('ln', ['-s', join(root, 'outside_dir'), target]); }
     else if (shape === 'outside-fifo') { spawnSync('mkfifo', [join(root, 'outside.rs')]); spawnSync('ln', ['-s', join(root, 'outside.rs'), target]); }
     else spawnSync('mkfifo', [target]);
-    const r = spawnSync(process.execPath, [SCRIPT, '--root', root], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 10_000, env: { ...process.env, GBRAIN_GUARD_ROOT: '' } });
+    const r = spawnSync(process.execPath, [SCRIPT, '--root', root], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 10_000, env: { ...process.env, TENX_GUARD_ROOT: '' } });
     expect(r.status).toBe(1);
     expect(r.stdout).toContain(shape === 'inside-fifo' ? '[source_not_file]' : '[source_outside_rust]');
   });

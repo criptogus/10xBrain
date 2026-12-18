@@ -15,10 +15,10 @@
  * - Zero `AFTER DELETE` PL/pgSQL trigger (native C `ON DELETE CASCADE` FK).
  * - `SECURITY INVOKER` + `SET search_path = pg_catalog, public, pg_temp` +
  *   #7637 `requireMaintainerPoliciesSql` fail-closed RLS policy checks.
- * - `FOR SHARE` on `pages` inside `gbrain_chunk_fts_sync_chunk` (conflicts with
+ * - `FOR SHARE` on `pages` inside `tenxbrain_chunk_fts_sync_chunk` (conflicts with
  *   `FOR NO KEY UPDATE` from `UPDATE pages SET type/slug/source_id`, while
  *   concurrent chunk inserts share the lock) and deterministic
- *   `ORDER BY chunk_id FOR UPDATE` in `gbrain_chunk_fts_sync_page_routing`.
+ *   `ORDER BY chunk_id FOR UPDATE` in `tenxbrain_chunk_fts_sync_page_routing`.
  * - C-level `WHEN (OLD.col IS DISTINCT FROM NEW.col ...)` trigger clauses
  *   (catching `BEFORE UPDATE` mutations from `chunk_search_vector_trigger`
  *   while skipping embedding-only updates).
@@ -43,12 +43,12 @@ import {
 export const CHUNK_FTS_TABLE = 'chunk_fts';
 export const CHUNK_FTS_INDEX_NAME = 'idx_chunk_fts_l8b';
 
-export const CHUNK_FTS_SYNC_CHUNK_FN = 'gbrain_chunk_fts_sync_chunk';
-export const CHUNK_FTS_SYNC_PAGE_ROUTING_FN = 'gbrain_chunk_fts_sync_page_routing';
+export const CHUNK_FTS_SYNC_CHUNK_FN = 'tenxbrain_chunk_fts_sync_chunk';
+export const CHUNK_FTS_SYNC_PAGE_ROUTING_FN = 'tenxbrain_chunk_fts_sync_page_routing';
 
-export const CHUNK_FTS_PAGES_ROUTING_TRG = 'gbrain_chunk_fts_pages_routing_trg';
-export const CHUNK_FTS_CHUNKS_INS_TRG = 'gbrain_chunk_fts_chunks_ins_trg';
-export const CHUNK_FTS_CHUNKS_UPD_TRG = 'gbrain_chunk_fts_chunks_upd_trg';
+export const CHUNK_FTS_PAGES_ROUTING_TRG = 'tenxbrain_chunk_fts_pages_routing_trg';
+export const CHUNK_FTS_CHUNKS_INS_TRG = 'tenxbrain_chunk_fts_chunks_ins_trg';
+export const CHUNK_FTS_CHUNKS_UPD_TRG = 'tenxbrain_chunk_fts_chunks_upd_trg';
 
 /** Small-brain inline threshold for v354: brains at or below this count finish inline; larger brains run out-of-band. */
 export const CHUNK_FTS_INLINE_THRESHOLD = 25_000;
@@ -426,7 +426,7 @@ END $chunk_fts_rls$;`;
  * - When `NEW.search_vector IS NULL`, deletes the projection row.
  */
 // engine-sql-ok: Postgres-only PL/pgSQL trigger function for chunk_fts sync
-export const CHUNK_FTS_SYNC_CHUNK_FN_SQL = `CREATE OR REPLACE FUNCTION gbrain_chunk_fts_sync_chunk() RETURNS trigger
+export const CHUNK_FTS_SYNC_CHUNK_FN_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_chunk_fts_sync_chunk() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE
   p_source TEXT;
@@ -476,7 +476,7 @@ END $fn$;`;
  * prevent deadlocks under concurrent routing updates.
  */
 // engine-sql-ok: Postgres-only PL/pgSQL trigger function for chunk_fts page routing sync
-export const CHUNK_FTS_SYNC_PAGE_ROUTING_FN_SQL = `CREATE OR REPLACE FUNCTION gbrain_chunk_fts_sync_page_routing() RETURNS trigger
+export const CHUNK_FTS_SYNC_PAGE_ROUTING_FN_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_chunk_fts_sync_page_routing() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE
   prev_lock_timeout TEXT;
@@ -594,7 +594,7 @@ export async function runShortLockBoundedDdl(
  * parent-first triggers (`pages` then `content_chunks`) in short lock-bounded
  * transactions.
  *
- * Shared by migration `v354` and `gbrain repair missing-tables`.
+ * Shared by migration `v354` and `tenxbrain repair missing-tables`.
  */
 // engine-sql-ok: Postgres-only chunk_fts schema DDL (table, STORAGE MAIN, RLS, triggers, optional empty-table index)
 export async function installChunkFtsSchemaObjects(
@@ -702,7 +702,7 @@ export async function resetChunkFtsProgress(engine: BrainEngine): Promise<void> 
 
 /**
  * Recreate `chunk_fts` table, empty-table index (inside lock-bounded DDL before
- * triggers attach), and triggers for `gbrain repair missing-tables`, resetting
+ * triggers attach), and triggers for `tenxbrain repair missing-tables`, resetting
  * backfill/reconcile progress before schema installation so concurrent readers
  * never observe a half-populated `chunk_fts` under stale `state='ready'`.
  */

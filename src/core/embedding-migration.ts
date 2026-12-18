@@ -36,16 +36,16 @@ export function detectEnvOverride(
   env: NodeJS.ProcessEnv = process.env,
 ): EnvOverrideWarning {
   const vars: EnvOverrideWarning['vars'] = [];
-  const envModel = env.GBRAIN_EMBEDDING_MODEL?.trim();
+  const envModel = env.TENX_EMBEDDING_MODEL?.trim();
   if (envModel && envModel !== targetModel) {
-    vars.push({ name: 'GBRAIN_EMBEDDING_MODEL', current: envModel, target: targetModel });
+    vars.push({ name: 'TENX_EMBEDDING_MODEL', current: envModel, target: targetModel });
   }
-  const envDimRaw = env.GBRAIN_EMBEDDING_DIMENSIONS?.trim();
+  const envDimRaw = env.TENX_EMBEDDING_DIMENSIONS?.trim();
   if (envDimRaw) {
     const envDim = Number(envDimRaw);
     if (!Number.isFinite(envDim) || envDim !== targetDim) {
       vars.push({
-        name: 'GBRAIN_EMBEDDING_DIMENSIONS',
+        name: 'TENX_EMBEDDING_DIMENSIONS',
         current: envDimRaw,
         target: String(targetDim),
       });
@@ -281,7 +281,7 @@ export const TEXT_EMBEDDING_DIM_PINNED_TABLES: ReadonlyArray<{
  * Dropping the column discards the stored vectors, which is correct: they are
  * in the OLD embedding space and unusable after the swap. query_cache is a
  * cache (refills on the next query); facts re-embed on their next write /
- * `gbrain extract` pass.
+ * `tenxbrain extract` pass.
  */
 async function transitionDimPinnedColumn(
   tx: { executeRaw: <T = unknown>(sql: string, params?: unknown[]) => Promise<T[]> },
@@ -369,7 +369,7 @@ export interface MigrationState {
  * home to gain, not four to miss.
  */
 export function renderResumeCommand(state: MigrationState): string {
-  return `gbrain migrate embeddings --to ${state.to_model} --dim ${state.to_dims} --yes`;
+  return `tenxbrain migrate embeddings --to ${state.to_model} --dim ${state.to_dims} --yes`;
 }
 
 /**
@@ -483,20 +483,20 @@ export type MigrationApplyResult =
 
 /**
  * Env-presence probe (distinct from detectEnvOverride, which fires only on a
- * MISMATCH): true when GBRAIN_EMBEDDING_* is set at all. env == target is not
+ * MISMATCH): true when TENX_EMBEDDING_* is set at all. env == target is not
  * refused — it proceeds with a loud notice (env-first deployments are
  * legitimate) — but every surface that reports config planes needs to know.
  */
 export function detectEnvPresence(
   env: NodeJS.ProcessEnv = process.env,
 ): { present: boolean; model: string | null; dims: string | null } {
-  const model = env.GBRAIN_EMBEDDING_MODEL?.trim() || null;
-  const dims = env.GBRAIN_EMBEDDING_DIMENSIONS?.trim() || null;
+  const model = env.TENX_EMBEDDING_MODEL?.trim() || null;
+  const dims = env.TENX_EMBEDDING_DIMENSIONS?.trim() || null;
   return { present: Boolean(model || dims), model, dims };
 }
 
 /**
- * Does the env FULLY pin the target? Requires GBRAIN_EMBEDDING_MODEL set and
+ * Does the env FULLY pin the target? Requires TENX_EMBEDDING_MODEL set and
  * equal to the target (dims, when set, must match too — detectEnvOverride
  * covers that). A dims-ONLY env var must NOT count: `present` would be true
  * and no mismatch "triggers", but the MODEL is unpinned — an env-canonical
@@ -509,7 +509,7 @@ export function envFullyPinsTarget(
   targetDim: number,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  const model = env.GBRAIN_EMBEDDING_MODEL?.trim();
+  const model = env.TENX_EMBEDDING_MODEL?.trim();
   if (!model || model !== targetModel) return false;
   return !detectEnvOverride(targetModel, targetDim, env).triggered;
 }
@@ -1043,9 +1043,9 @@ export async function verifyMigrationComplete(
   opts: {
     /** File-plane config read WITHOUT env merge (loadConfigFileOnly). */
     filePlane?: { model?: string | null; dims?: number | null } | null;
-    /** True when GBRAIN_EMBEDDING_* env exactly matches the target. */
+    /** True when TENX_EMBEDDING_* env exactly matches the target. */
     envMatchesTarget?: boolean;
-    /** True when GBRAIN_EMBEDDING_* env is set at all. */
+    /** True when TENX_EMBEDDING_* env is set at all. */
     envPresent?: boolean;
     ignoreMarker?: boolean;
   } = {},
@@ -1062,7 +1062,7 @@ export async function verifyMigrationComplete(
   // no matter what the DB says — a converged-looking brain is one process
   // restart away from re-poisoning. Never claim "nothing to migrate" here.
   if (opts.envPresent === true && opts.envMatchesTarget !== true) {
-    blockers.push('GBRAIN_EMBEDDING_* env vars override the runtime AWAY from the target — unset them (or pass --ignore-env-override)');
+    blockers.push('TENX_EMBEDDING_* env vars override the runtime AWAY from the target — unset them (or pass --ignore-env-override)');
   }
 
   const col = await readContentChunksEmbeddingDim(engine);
@@ -1197,7 +1197,7 @@ export async function verifyMigrationComplete(
 /**
  * Apply the non-embed half of the migration: env gate, state marker, schema
  * transition (dim changes only), DB-plane config, file-plane persistence
- * (via callback — the core module never touches ~/.gbrain), stale-signature
+ * (via callback — the core module never touches ~/.tenxbrain), stale-signature
  * invalidation (#3391: includeNullSignature), and query-cache purge.
  *
  */
@@ -1221,7 +1221,7 @@ export async function applyEmbeddingMigration(
     await withMigrationLeaseTransaction(engine, opts.assertOwned,
       tx => assertRetainedEmbeddingRebuildability(tx, plan.to_dims, plan.to_model, plan), { deadlockRetries: 3 });
     const readiness = await prepareEmbeddingProjections(engine, { repair: true, assertOwned: opts.assertOwned });
-    if (readiness.blocked) return { status: 'failed', reason: `projection_blocked: ${readiness.blocked} page(s) remain; no embedding invalidation performed. Canonical projection recovery may have made durable progress. Inspect blockers before retrying: archived sources require deliberate gbrain sources restore <id>; image pages are counted by class in gbrain doctor --only text_projection_readiness --json (gbrain projections drain seals the sealable ones). See docs/guides/embedding-migration.md#recovery.` };
+    if (readiness.blocked) return { status: 'failed', reason: `projection_blocked: ${readiness.blocked} page(s) remain; no embedding invalidation performed. Canonical projection recovery may have made durable progress. Inspect blockers before retrying: archived sources require deliberate tenxbrain sources restore <id>; image pages are counted by class in tenxbrain doctor --only text_projection_readiness --json (tenxbrain projections drain seals the sealable ones). See docs/guides/embedding-migration.md#recovery.` };
     await opts.assertOwned?.();
     // 1. State marker FIRST — a crash after any later step is resumable.
     //    Same-target re-apply PRESERVES the original started_at (set-if-

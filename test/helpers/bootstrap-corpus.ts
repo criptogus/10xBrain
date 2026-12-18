@@ -3,7 +3,7 @@
  * test/fixtures/bootstrap-corpus/. Consumed by the agent-bootstrap end-to-end
  * tests so they exercise real recall/graph behavior against a small, 100%
  * synthetic, privacy-safe world instead of depending on the sibling
- * gbrain-evals checkout (which may be absent in CI).
+ * tenxbrain-evals checkout (which may be absent in CI).
  *
  * Design notes for consumers:
  *   - loadCorpusPages writes through the REAL `put_page` operation handler
@@ -20,7 +20,7 @@
  *     test can assert the private ones never surface. Returns the count.
  *   - loadCorpusQueries returns the parsed gold cases (no engine needed).
  *
- * The loaders never mutate process.env; env sandboxing (GBRAIN_HOME /
+ * The loaders never mutate process.env; env sandboxing (TENX_HOME /
  * DATABASE_URL stripping) is the caller's responsibility.
  */
 

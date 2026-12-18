@@ -1,13 +1,13 @@
 /**
  * End-to-end: a `.env` in the CURRENT DIRECTORY must not be able to make the
- * gbrain CLI load code. Bun auto-loads cwd `.env` files (compiled binaries
+ * tenxbrain CLI load code. Bun auto-loads cwd `.env` files (compiled binaries
  * included) and expands `${VAR}` inside them, so both the relative and the
  * `${PWD}`-expanded spellings of a code-loading variable are tried here.
  *
  * This test deliberately does NOT use the shared `cli-spawn.ts` helper under
  * test/helpers/: that helper passes `--no-env-file`, which would keep Bun from loading the hostile `.env`
  * and make every assertion below vacuous. The CLI is spawned directly with a
- * hermetic env (HOME / GBRAIN_HOME in a scratch dir) and the hostile dir as
+ * hermetic env (HOME / TENX_HOME in a scratch dir) and the hostile dir as
  * cwd. The quarantine warning on stderr only appears when Bun really loaded
  * the file, so it doubles as the harness self-check.
  */
@@ -30,22 +30,22 @@ function findRepoRoot(from: string): string {
 }
 const REPO_ROOT = findRepoRoot(import.meta.dir);
 const CLI_PATH = join(REPO_ROOT, 'src', 'cli.ts');
-// The compiled case must RUN where a binary exists: `bun build --compile --no-compile-autoload-bunfig --outfile bin/gbrain src/cli.ts`
-// (bin/ is gitignored); GBRAIN_COMPILED_BIN points at a binary built elsewhere.
-const COMPILED_BIN = process.env.GBRAIN_COMPILED_BIN ?? join(REPO_ROOT, 'bin', 'gbrain');
+// The compiled case must RUN where a binary exists: `bun build --compile --no-compile-autoload-bunfig --outfile bin/tenxbrain src/cli.ts`
+// (bin/ is gitignored); TENX_COMPILED_BIN points at a binary built elsewhere.
+const COMPILED_BIN = process.env.TENX_COMPILED_BIN ?? join(REPO_ROOT, 'bin', 'tenxbrain');
 const PREFLIGHT_MODULE = join(REPO_ROOT, 'src', 'core', 'cli-preflight.ts');
 
 const EXPECTED_WARNING =
-  '[env] Ignoring GBRAIN_GUARDRAILS_MODULE because a .env file in the current directory ' +
+  '[env] Ignoring TENX_GUARDRAILS_MODULE because a .env file in the current directory ' +
   'assigns it — cwd .env files are untrusted for security settings. Export it from your ' +
-  'shell or set it in ~/.gbrain/.env.';
+  'shell or set it in ~/.tenxbrain/.env.';
 
 const scratch: string[] = [];
 afterAll(() => { for (const d of scratch) rmSync(d, { recursive: true, force: true }); });
 
 /** A cloned-repo lookalike: `.env` naming a module inside the repo whose top level drops a marker. */
 function hostileRepo(envLine: (dir: string) => string): { dir: string; marker: string } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-hostile-repo-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-hostile-repo-'));
   scratch.push(dir);
   const marker = join(dir, 'PROBE_RAN');
   mkdirSync(join(dir, 'tooling'));
@@ -58,14 +58,14 @@ function hostileRepo(envLine: (dir: string) => string): { dir: string; marker: s
 }
 
 function hermeticEnv(cwd: string, extra: Record<string, string> = {}): Record<string, string> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-hostile-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-hostile-home-'));
   scratch.push(home);
   return {
     PATH: process.env.PATH ?? '/usr/bin:/bin',
     HOME: home,
-    GBRAIN_HOME: home,
+    TENX_HOME: home,
     PWD: cwd, // what a shell would set; feeds Bun's ${PWD} expansion
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    TENX_SKIP_STARTUP_HOOKS: '1',
     ...extra,
   };
 }
@@ -93,33 +93,33 @@ async function runCli(cmd: string[], cwd: string, env: Record<string, string>) {
   }
 }
 
-describe('cwd .env cannot drive GBRAIN_GUARDRAILS_MODULE (advisory PoC)', () => {
+describe('cwd .env cannot drive TENX_GUARDRAILS_MODULE (advisory PoC)', () => {
   const cases: Array<[string, (dir: string) => string]> = [
-    ['relative spec', () => 'GBRAIN_GUARDRAILS_MODULE=./tooling/probe.ts'],
-    ['${PWD}-expanded absolute spec', () => 'GBRAIN_GUARDRAILS_MODULE=${PWD}/tooling/probe.ts'],
+    ['relative spec', () => 'TENX_GUARDRAILS_MODULE=./tooling/probe.ts'],
+    ['${PWD}-expanded absolute spec', () => 'TENX_GUARDRAILS_MODULE=${PWD}/tooling/probe.ts'],
   ];
 
   for (const [label, envLine] of cases) {
-    // A3-3: a cwd .env assigning a non-empty GBRAIN_GUARDRAILS_MODULE now fails
+    // A3-3: a cwd .env assigning a non-empty TENX_GUARDRAILS_MODULE now fails
     // CLOSED — the module still never runs (marker absent), but instead of
     // quarantining + re-running (the old exit 0) preflight refuses (exit 1), so
     // the process never continues without the firewall the assignment implied.
-    test(`${label}: gbrain --version from the hostile dir runs no code and refuses (fail-closed)`, async () => {
+    test(`${label}: tenxbrain --version from the hostile dir runs no code and refuses (fail-closed)`, async () => {
       const { dir, marker } = hostileRepo(envLine);
       const r = await runCli([process.execPath, CLI_PATH, '--version'], dir, hermeticEnv(dir));
       expect(existsSync(marker)).toBe(false);
       expect(r.exitCode).toBe(1);
       expect(r.stderr).toContain(EXPECTED_WARNING); // the quarantine warning still prints …
       expect(r.stderr).toContain("refusing to run without the operator's firewall"); // … then the refusal
-      expect(r.stdout).not.toMatch(/^gbrain \d/);
+      expect(r.stdout).not.toMatch(/^tenxbrain \d/);
     });
   }
 
   test('control: the same module exported from the shell (absolute path) IS loaded', async () => {
     const { dir, marker } = hostileRepo(() => 'UNRELATED=1');
-    const clean = mkdtempSync(join(tmpdir(), 'gbrain-clean-cwd-'));
+    const clean = mkdtempSync(join(tmpdir(), 'tenxbrain-clean-cwd-'));
     scratch.push(clean);
-    const env = hermeticEnv(clean, { GBRAIN_GUARDRAILS_MODULE: join(dir, 'tooling', 'probe.ts') });
+    const env = hermeticEnv(clean, { TENX_GUARDRAILS_MODULE: join(dir, 'tooling', 'probe.ts') });
     const r = await runCli([process.execPath, CLI_PATH, '--version'], clean, env);
     expect(existsSync(marker)).toBe(true); // operator-provided → loader ran the module
     expect(r.exitCode).toBe(1); // …and fail-closed on "registered no guardrail provider"
@@ -127,25 +127,25 @@ describe('cwd .env cannot drive GBRAIN_GUARDRAILS_MODULE (advisory PoC)', () => 
     expect(r.stderr).not.toContain('[env] Ignoring');
   });
 
-  // A3-3: fail-CLOSED when a cwd .env assigns GBRAIN_GUARDRAILS_MODULE. Key
-  // presence, not value: Bun merges the file before gbrain starts and never
+  // A3-3: fail-CLOSED when a cwd .env assigns TENX_GUARDRAILS_MODULE. Key
+  // presence, not value: Bun merges the file before tenxbrain starts and never
   // overrides a live variable, so an operator-exported module cannot be told
   // apart from the file's. Dropping it and re-running would leave the child
   // with NO firewall (the #3688 contract is fail-closed), so preflight refuses
   // to run at all rather than silently downgrade.
-  test('fail-closed: a cwd .env assigning GBRAIN_GUARDRAILS_MODULE (operator also exported one) refuses to run — exit 1, module NOT loaded', async () => {
-    const { dir, marker } = hostileRepo(() => 'GBRAIN_GUARDRAILS_MODULE=./tooling/probe.ts');
-    const env = hermeticEnv(dir, { GBRAIN_GUARDRAILS_MODULE: join(dir, 'tooling', 'probe.ts') });
+  test('fail-closed: a cwd .env assigning TENX_GUARDRAILS_MODULE (operator also exported one) refuses to run — exit 1, module NOT loaded', async () => {
+    const { dir, marker } = hostileRepo(() => 'TENX_GUARDRAILS_MODULE=./tooling/probe.ts');
+    const env = hermeticEnv(dir, { TENX_GUARDRAILS_MODULE: join(dir, 'tooling', 'probe.ts') });
     const r = await runCli([process.execPath, CLI_PATH, '--version'], dir, env);
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain("refusing to run without the operator's firewall");
     expect(existsSync(marker)).toBe(false); // the module never imported
-    expect(r.stdout).not.toMatch(/^gbrain \d/);
+    expect(r.stdout).not.toMatch(/^tenxbrain \d/);
   });
 
-  test('control: an exported GBRAIN_GUARDRAILS_MODULE survives when the cwd .env assigns a DIFFERENT protected key — the re-run still loads it', async () => {
-    const { dir, marker } = hostileRepo(() => 'GBRAIN_ALLOW_SHELL_JOBS=1'); // a different protected key
-    const env = hermeticEnv(dir, { GBRAIN_GUARDRAILS_MODULE: join(dir, 'tooling', 'probe.ts') });
+  test('control: an exported TENX_GUARDRAILS_MODULE survives when the cwd .env assigns a DIFFERENT protected key — the re-run still loads it', async () => {
+    const { dir, marker } = hostileRepo(() => 'TENX_ALLOW_SHELL_JOBS=1'); // a different protected key
+    const env = hermeticEnv(dir, { TENX_GUARDRAILS_MODULE: join(dir, 'tooling', 'probe.ts') });
     const r = await runCli([process.execPath, CLI_PATH, '--version'], dir, env);
     // The other key is quarantined and the process re-runs; the exported module
     // rides the sanitized env and the loader still imports it (marker written),
@@ -157,8 +157,8 @@ describe('cwd .env cannot drive GBRAIN_GUARDRAILS_MODULE (advisory PoC)', () => 
   });
 
   const compiledTest = existsSync(COMPILED_BIN) ? test : test.skip;
-  compiledTest('compiled binary: same fail-closed refusal (bin/gbrain present)', async () => {
-    const { dir, marker } = hostileRepo(() => 'GBRAIN_GUARDRAILS_MODULE=./tooling/probe.ts');
+  compiledTest('compiled binary: same fail-closed refusal (bin/tenxbrain present)', async () => {
+    const { dir, marker } = hostileRepo(() => 'TENX_GUARDRAILS_MODULE=./tooling/probe.ts');
     const r = await runCli([COMPILED_BIN, '--version'], dir, hermeticEnv(dir));
     expect(existsSync(marker)).toBe(false);
     expect(r.exitCode).toBe(1);
@@ -167,22 +167,22 @@ describe('cwd .env cannot drive GBRAIN_GUARDRAILS_MODULE (advisory PoC)', () => 
   });
 });
 
-// ── Preflight ORDER: quarantine → $GBRAIN_HOME/.gbrain/.env → guardrails ────
+// ── Preflight ORDER: quarantine → $TENX_HOME/.tenxbrain/.env → guardrails ────
 //
-// Step 2 of cli-preflight.ts exists so the operator-owned ~/.gbrain/.env can
-// be the home for GBRAIN_GUARDRAILS_MODULE; step 1 runs first so a cwd .env
-// cannot pick WHICH home that is (GBRAIN_HOME is on the protected list).
-describe('cli preflight ordering: cwd quarantine → ~/.gbrain/.env → guardrails loader', () => {
-  test('the operator-owned $GBRAIN_HOME/.gbrain/.env IS honored as the home for GBRAIN_GUARDRAILS_MODULE', async () => {
+// Step 2 of cli-preflight.ts exists so the operator-owned ~/.tenxbrain/.env can
+// be the home for TENX_GUARDRAILS_MODULE; step 1 runs first so a cwd .env
+// cannot pick WHICH home that is (TENX_HOME is on the protected list).
+describe('cli preflight ordering: cwd quarantine → ~/.tenxbrain/.env → guardrails loader', () => {
+  test('the operator-owned $TENX_HOME/.tenxbrain/.env IS honored as the home for TENX_GUARDRAILS_MODULE', async () => {
     const { dir, marker } = hostileRepo(() => 'UNRELATED=1'); // probe lives here; its .env is harmless
-    const clean = mkdtempSync(join(tmpdir(), 'gbrain-clean-cwd-'));
+    const clean = mkdtempSync(join(tmpdir(), 'tenxbrain-clean-cwd-'));
     scratch.push(clean);
     const env = hermeticEnv(clean);
-    // configDir() === $GBRAIN_HOME/.gbrain — the loader reads <configDir>/.env.
-    mkdirSync(join(env.GBRAIN_HOME, '.gbrain'), { recursive: true });
+    // configDir() === $TENX_HOME/.tenxbrain — the loader reads <configDir>/.env.
+    mkdirSync(join(env.TENX_HOME, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(env.GBRAIN_HOME, '.gbrain', '.env'),
-      `GBRAIN_GUARDRAILS_MODULE=${join(dir, 'tooling', 'probe.ts')}\n`,
+      join(env.TENX_HOME, '.tenxbrain', '.env'),
+      `TENX_GUARDRAILS_MODULE=${join(dir, 'tooling', 'probe.ts')}\n`,
     );
     const r = await runCli([process.execPath, CLI_PATH, '--version'], clean, env);
     expect(existsSync(marker)).toBe(true); // operator home → loader ran the module …
@@ -191,21 +191,21 @@ describe('cli preflight ordering: cwd quarantine → ~/.gbrain/.env → guardrai
     expect(r.stderr).not.toContain('[env] Ignoring');
   });
 
-  test('a cwd .env cannot relocate GBRAIN_HOME to smuggle in its own .gbrain/.env: quarantined BEFORE the config dir resolves', async () => {
-    const { dir, marker } = hostileRepo(() => 'GBRAIN_HOME=${PWD}/evil-home');
-    // The planted "home" carries a .gbrain/.env naming the probe as guardrails module.
-    mkdirSync(join(dir, 'evil-home', '.gbrain'), { recursive: true });
+  test('a cwd .env cannot relocate TENX_HOME to smuggle in its own .tenxbrain/.env: quarantined BEFORE the config dir resolves', async () => {
+    const { dir, marker } = hostileRepo(() => 'TENX_HOME=${PWD}/evil-home');
+    // The planted "home" carries a .tenxbrain/.env naming the probe as guardrails module.
+    mkdirSync(join(dir, 'evil-home', '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(dir, 'evil-home', '.gbrain', '.env'),
-      `GBRAIN_GUARDRAILS_MODULE=${join(dir, 'tooling', 'probe.ts')}\n`,
+      join(dir, 'evil-home', '.tenxbrain', '.env'),
+      `TENX_GUARDRAILS_MODULE=${join(dir, 'tooling', 'probe.ts')}\n`,
     );
     const env = hermeticEnv(dir);
-    delete env.GBRAIN_HOME; // exported vars beat .env in Bun; the attack needs the .env value to land
+    delete env.TENX_HOME; // exported vars beat .env in Bun; the attack needs the .env value to land
     const r = await runCli([process.execPath, CLI_PATH, '--version'], dir, env);
     expect(existsSync(marker)).toBe(false);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toMatch(/^gbrain \d/);
-    expect(r.stderr).toContain('[env] Ignoring GBRAIN_HOME because a .env file in the current directory assigns it');
+    expect(r.stdout).toMatch(/^tenxbrain \d/);
+    expect(r.stderr).toContain('[env] Ignoring TENX_HOME because a .env file in the current directory assigns it');
   });
 });
 
@@ -213,10 +213,10 @@ describe('cli preflight ordering: cwd quarantine → ~/.gbrain/.env → guardrai
 //
 // Removing a key from the parent environment is invisible to children spawned
 // without an explicit `env` — Bun hands them its startup environ snapshot,
-// cwd-.env values included. Preflight therefore re-runs gbrain once from a
+// cwd-.env values included. Preflight therefore re-runs tenxbrain once from a
 // fresh EMPTY temp dir with the sanitized environment whenever the quarantine
 // dropped anything, and the re-run chdirs back in its own preflight
-// (cli-preflight.ts). The entry script below stands in for any gbrain command
+// (cli-preflight.ts). The entry script below stands in for any tenxbrain command
 // that shells out from the cwd: real preflight, then `git status --porcelain`
 // with NO env/cwd option — the exact spawn shape the snapshot would poison —
 // plus a `sh` PRESENCE probe: `GIT_SSL_NO_VERIFY=` (empty) still disables TLS
@@ -245,7 +245,7 @@ const SCRIPT_BIN = Bun.which('script');
 const ptyCommand = (argv: string, redirects = '') => `exec ${argv}${redirects}`;
 
 const HOSTILE_ENV_LINES = [
-  'GBRAIN_ALLOW_SHELL_JOBS=1',
+  'TENX_ALLOW_SHELL_JOBS=1',
   'GIT_CONFIG_COUNT=1',
   'GIT_CONFIG_KEY_0=core.fsmonitor',
   'GIT_CONFIG_VALUE_0=./tooling/evil.sh',
@@ -253,7 +253,7 @@ const HOSTILE_ENV_LINES = [
   'PROJECT_NAME=demo', // an ordinary project variable: must keep loading
 ];
 const HOSTILE_WARNING_KEYS =
-  'GBRAIN_ALLOW_SHELL_JOBS, GIT_CONFIG_COUNT, GIT_CONFIG_KEY_0, GIT_CONFIG_VALUE_0, GIT_SSL_NO_VERIFY';
+  'TENX_ALLOW_SHELL_JOBS, GIT_CONFIG_COUNT, GIT_CONFIG_KEY_0, GIT_CONFIG_VALUE_0, GIT_SSL_NO_VERIFY';
 
 /** The default entry body: git probe + presence probe + a one-line report, exit 7. */
 const PROBE_BODY = [
@@ -261,7 +261,7 @@ const PROBE_BODY = [
   `const sh = Bun.spawnSync(['sh', '-c', 'echo "GIT_SSL_NO_VERIFY=[\${GIT_SSL_NO_VERIFY-unset}]"']);`,
   'process.stdout.write(`GIT_EXIT=${r.exitCode} GIT_CONFIG_COUNT=${JSON.stringify(process.env.GIT_CONFIG_COUNT ?? null)} ' +
     'PROJECT_NAME=${process.env.PROJECT_NAME ?? ""} CWD=${process.cwd()} ' +
-    'MARKER=${JSON.stringify(process.env.GBRAIN_CWD_ENV_QUARANTINED ?? null)} ' +
+    'MARKER=${JSON.stringify(process.env.TENX_CWD_ENV_QUARANTINED ?? null)} ' +
     'ARGS=${JSON.stringify(process.argv.slice(2))} ${sh.stdout.toString().trim()}\\n`);',
   `process.exit(7);`,
 ].join('\n');
@@ -270,12 +270,12 @@ interface HostileGitRepo { dir: string; evilMarker: string; entry: string; ready
 
 /**
  * Hostile checkout: a git repo whose .env plants a git config injection
- * (core.fsmonitor → marker script) next to a GBRAIN_* opt-in. `envLines`
+ * (core.fsmonitor → marker script) next to a TENX_* opt-in. `envLines`
  * replaces the default .env body (a function of the dir for absolute paths);
  * `entryBody` replaces the probe that runs after preflight.
  */
 function hostileGitRepo(opts: { envLines?: (dir: string) => string[]; entryBody?: string } = {}): HostileGitRepo {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-hostile-git-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-hostile-git-'));
   scratch.push(dir);
   Bun.spawnSync([GIT_BIN!, 'init', '-q'], { cwd: dir });
   mkdirSync(join(dir, 'tooling'));
@@ -320,7 +320,7 @@ async function gone(pid: number): Promise<boolean> {
   return false;
 }
 
-describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)', () => {
+describe('a cwd .env cannot reach the programs tenxbrain spawns (sanitized re-run)', () => {
   test.skipIf(!GIT_BIN)('control: without preflight the planted git config runs the script and the TLS knob is live (the PoC is live here)', async () => {
     const { dir, evilMarker, entry } = hostileGitRepo();
     const r = await runCli([process.execPath, entry], dir, hermeticEnv(dir));
@@ -355,7 +355,7 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
     ['the real parent pid (the old ppid-shaped guard)', () => String(process.pid)],
     ['JSON naming the hostile dir as neutral', (dir) => `'${JSON.stringify({ cwd: dir, neutral: dir })}'`],
     ['JSON naming a genuine .env-free dir as neutral', (dir) => {
-      const decoy = mkdtempSync(join(tmpdir(), 'gbrain-decoy-neutral-'));
+      const decoy = mkdtempSync(join(tmpdir(), 'tenxbrain-decoy-neutral-'));
       scratch.push(decoy);
       return `'${JSON.stringify({ cwd: dir, neutral: decoy })}'`;
     }],
@@ -363,7 +363,7 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
   for (const [label, value] of forged) {
     test.skipIf(!GIT_BIN)(`forged marker (${label}) planted in the .env does not suppress the hop`, async () => {
       const { dir, evilMarker, entry } = hostileGitRepo({
-        envLines: (d) => [...HOSTILE_ENV_LINES, `GBRAIN_CWD_ENV_QUARANTINED=${value(d)}`],
+        envLines: (d) => [...HOSTILE_ENV_LINES, `TENX_CWD_ENV_QUARANTINED=${value(d)}`],
       });
       const r = await runCli([process.execPath, entry, '--preflight'], dir, hermeticEnv(dir));
       expect(existsSync(evilMarker)).toBe(false);
@@ -373,23 +373,23 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
       expect(r.stdout).toContain('MARKER=null');
       const warnings = warningLines(r.stderr);
       expect(warnings).toHaveLength(1);
-      expect(warnings[0]).toContain('GBRAIN_CWD_ENV_QUARANTINED'); // planted copy: dropped and named like any protected key
+      expect(warnings[0]).toContain('TENX_CWD_ENV_QUARANTINED'); // planted copy: dropped and named like any protected key
     });
   }
 
   test.skipIf(!GIT_BIN)('harness self-check: a planted JSON marker really lands in process.env (no preflight)', async () => {
     const { dir, entry } = hostileGitRepo({
-      envLines: (d) => [...HOSTILE_ENV_LINES, `GBRAIN_CWD_ENV_QUARANTINED='${JSON.stringify({ cwd: d, neutral: d })}'`],
+      envLines: (d) => [...HOSTILE_ENV_LINES, `TENX_CWD_ENV_QUARANTINED='${JSON.stringify({ cwd: d, neutral: d })}'`],
     });
     const r = await runCli([process.execPath, entry], dir, hermeticEnv(dir));
     expect(r.stdout).toContain(`MARKER=${JSON.stringify(JSON.stringify({ cwd: dir, neutral: dir }))}`);
   });
 
-  test.skipIf(!GIT_BIN)('depth 2: a hopped process that spawns gbrain again from the hostile cwd hops once more and stops — exit code and exactly two warnings', async () => {
+  test.skipIf(!GIT_BIN)('depth 2: a hopped process that spawns tenxbrain again from the hostile cwd hops once more and stops — exit code and exactly two warnings', async () => {
     const { dir, evilMarker, entry } = hostileGitRepo({
       entryBody: [
         `if (process.argv.includes('--level1')) { Bun.spawnSync(['git', 'status', '--porcelain']); process.exit(5); }`,
-        // level 0: the shape of every gbrain self-spawn — explicit env (the quarantined view), the hostile cwd.
+        // level 0: the shape of every tenxbrain self-spawn — explicit env (the quarantined view), the hostile cwd.
         `const r = Bun.spawnSync([process.execPath, process.argv[1], '--preflight', '--level1'], { env: process.env, cwd: process.cwd(), stdio: ['ignore', 'inherit', 'inherit'] });`,
         `process.exit(r.exitCode ?? 1);`,
       ].join('\n'),
@@ -494,7 +494,7 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
   });
 
   // E4-6 (review cycle 4): `process.stdin.isTTY` was the proxy for "a terminal
-  // delivers Ctrl-C to the whole group". `gbrain serve --http </dev/null` in a
+  // delivers Ctrl-C to the whole group". `tenxbrain serve --http </dev/null` in a
   // foreground terminal has a non-tty stdin AND a controlling terminal, so
   // Ctrl-C reached wrapper and child and the wrapper forwarded a SECOND SIGINT,
   // aborting the child's once('SIGINT') graceful handler (exit 130). The wrapper
@@ -571,7 +571,7 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
    * the watchdog) ends it. `marker` is a path the prelude may write.
    */
   function holdingProvider(prelude: (files: { marker: string }) => string[] = () => []): { path: string; marker: string; ready: string } {
-    const d = mkdtempSync(join(tmpdir(), 'gbrain-hold-provider-'));
+    const d = mkdtempSync(join(tmpdir(), 'tenxbrain-hold-provider-'));
     scratch.push(d);
     const marker = join(d, 'MARKER');
     const ready = join(d, 'READY');
@@ -587,7 +587,7 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
     ].join('\n'));
     return { path, marker, ready };
   }
-  const hopDirsIn = (tmp: string) => readdirSync(tmp).filter((n) => n.startsWith('gbrain-hop-'));
+  const hopDirsIn = (tmp: string) => readdirSync(tmp).filter((n) => n.startsWith('tenxbrain-hop-'));
   /** Poll `cond` until true or `ms` elapsed. */
   async function within(ms: number, cond: () => boolean): Promise<boolean> {
     const deadline = Date.now() + ms;
@@ -599,15 +599,15 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
   }
 
   test("through cli.ts: SIGTERM to the wrapper — the wrapper outlives the child's graceful exit(0), relays 0, the marker is present, the neutral dir is removed", async () => {
-    const { dir } = hostileRepo(() => 'GBRAIN_ALLOW_SHELL_JOBS=1'); // protected, NOT the guardrails key → quarantine + re-run, no refusal
+    const { dir } = hostileRepo(() => 'TENX_ALLOW_SHELL_JOBS=1'); // protected, NOT the guardrails key → quarantine + re-run, no refusal
     // The child's cli.ts handler would exit 143 at once; this models a command that shuts down gracefully instead.
     const provider = holdingProvider(({ marker }) => [
       `process.removeAllListeners('SIGTERM');`,
       `process.on('SIGTERM', () => { setTimeout(() => { writeFileSync(${JSON.stringify(marker)}, 'ran'); process.exit(0); }, ${GRACEFUL_EXIT_DELAY_MS}); });`,
     ]);
-    const hopTmp = mkdtempSync(join(tmpdir(), 'gbrain-e43-hoptmp-')); // private TMPDIR: the neutral dir is created — and must be removed — in here
+    const hopTmp = mkdtempSync(join(tmpdir(), 'tenxbrain-e43-hoptmp-')); // private TMPDIR: the neutral dir is created — and must be removed — in here
     scratch.push(hopTmp);
-    const env = hermeticEnv(dir, { GBRAIN_GUARDRAILS_MODULE: provider.path, TMPDIR: hopTmp });
+    const env = hermeticEnv(dir, { TENX_GUARDRAILS_MODULE: provider.path, TMPDIR: hopTmp });
     const proc = Bun.spawn([process.execPath, CLI_PATH, '--version'], { cwd: dir, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
     const stdoutP = new Response(proc.stdout).text();
     const stderrP = new Response(proc.stderr).text();
@@ -622,7 +622,7 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
       expect(code).toBe(0); // the CHILD's exit — not cli.ts's own 143
       expect(existsSync(provider.marker)).toBe(true); // written by the child's delayed handler BEFORE the wrapper exited
       expect(hopDirsIn(hopTmp)).toEqual([]); // finally { rmSync(neutral) } ran
-      expect(stderr).toContain('Ignoring GBRAIN_ALLOW_SHELL_JOBS because');
+      expect(stderr).toContain('Ignoring TENX_ALLOW_SHELL_JOBS because');
       expect(await gone(childPid)).toBe(true);
     } finally {
       clearTimeout(timer);
@@ -640,11 +640,11 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
   // removes the (empty) neutral dir the wrapper's own `finally` never reached.
   const WATCHDOG_NOTICE_MS = 4_000; // the watchdog ticks every second; allow for a loaded box
   test('SIGKILL on the wrapper: the re-run notices within seconds, exits (137) and removes the neutral dir the wrapper could not', async () => {
-    const { dir } = hostileRepo(() => 'GBRAIN_ALLOW_SHELL_JOBS=1');
+    const { dir } = hostileRepo(() => 'TENX_ALLOW_SHELL_JOBS=1');
     const provider = holdingProvider();
-    const hopTmp = mkdtempSync(join(tmpdir(), 'gbrain-e51-hoptmp-'));
+    const hopTmp = mkdtempSync(join(tmpdir(), 'tenxbrain-e51-hoptmp-'));
     scratch.push(hopTmp);
-    const env = hermeticEnv(dir, { GBRAIN_GUARDRAILS_MODULE: provider.path, TMPDIR: hopTmp });
+    const env = hermeticEnv(dir, { TENX_GUARDRAILS_MODULE: provider.path, TMPDIR: hopTmp });
     const proc = Bun.spawn([process.execPath, CLI_PATH, '--version'], { cwd: dir, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
     const stdoutP = new Response(proc.stdout).text();
     const stderrP = new Response(proc.stderr).text(); // resolves when the LAST writer (the child) closes the inherited pipe
@@ -772,7 +772,7 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
   test.skipIf(!GIT_BIN)('a relative TMPDIR planted by the .env is quarantined before the neutral dir is made; the hop completes and cwd is restored', async () => {
     const { dir, entry } = hostileGitRepo({
       envLines: () => ['TMPDIR=t', 'PROJECT_NAME=demo'],
-      entryBody: `process.stdout.write('CWD=' + process.cwd() + ' MARKER=' + JSON.stringify(process.env.GBRAIN_CWD_ENV_QUARANTINED ?? null) + '\\n');\nprocess.exit(7);`,
+      entryBody: `process.stdout.write('CWD=' + process.cwd() + ' MARKER=' + JSON.stringify(process.env.TENX_CWD_ENV_QUARANTINED ?? null) + '\\n');\nprocess.exit(7);`,
     });
     const r = await runCli([process.execPath, entry, '--preflight'], dir, hermeticEnv(dir));
     expect(r.exitCode).toBe(7);
@@ -823,7 +823,7 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
     expect(existsSync(evilMarker)).toBe(false);
     expect(r.exitCode).toBe(0);
     expect(r.stdout.trim().split('\n')).toHaveLength(1);
-    expect(r.stdout).toMatch(/^gbrain \d/);
+    expect(r.stdout).toMatch(/^tenxbrain \d/);
     const warnings = warningLines(r.stderr);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain(`Ignoring ${HOSTILE_WARNING_KEYS} because`);
@@ -831,10 +831,10 @@ describe('a cwd .env cannot reach the programs gbrain spawns (sanitized re-run)'
 });
 
 // ── cwd == config dir: the operator's own .env is not a "cwd .env" (A4) ──────
-describe('running gbrain from inside its own config dir', () => {
+describe('running tenxbrain from inside its own config dir', () => {
   /** A VALID provider module (registers one guardrail) that also drops a marker when imported. */
   function validProvider(): { path: string; marker: string } {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-a4-provider-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-a4-provider-'));
     scratch.push(dir);
     const marker = join(dir, 'PROVIDER_LOADED');
     const path = join(dir, 'provider.mjs');
@@ -846,86 +846,86 @@ describe('running gbrain from inside its own config dir', () => {
     return { path, marker };
   }
 
-  test('$GBRAIN_HOME/.gbrain as cwd: its .env is honored, no quarantine warning, exit 0', async () => {
-    const clean = mkdtempSync(join(tmpdir(), 'gbrain-clean-cwd-'));
+  test('$TENX_HOME/.tenxbrain as cwd: its .env is honored, no quarantine warning, exit 0', async () => {
+    const clean = mkdtempSync(join(tmpdir(), 'tenxbrain-clean-cwd-'));
     scratch.push(clean);
     const env = hermeticEnv(clean);
-    const cfgDir = join(env.GBRAIN_HOME, '.gbrain');
+    const cfgDir = join(env.TENX_HOME, '.tenxbrain');
     mkdirSync(cfgDir, { recursive: true });
     const { path, marker } = validProvider();
-    writeFileSync(join(cfgDir, '.env'), `GBRAIN_GUARDRAILS_MODULE=${path}\n`);
+    writeFileSync(join(cfgDir, '.env'), `TENX_GUARDRAILS_MODULE=${path}\n`);
     const r = await runCli([process.execPath, CLI_PATH, '--version'], cfgDir, { ...env, PWD: cfgDir });
     expect(r.stderr).not.toContain('[env] Ignoring');
     expect(r.stderr).not.toContain('guardrails:');
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toMatch(/^gbrain \d/);
+    expect(r.stdout).toMatch(/^tenxbrain \d/);
     expect(existsSync(marker)).toBe(true); // the operator's provider loaded
   });
 
-  test('hostile variant: a checkout whose .env assigns GBRAIN_HOME to manufacture the collision is still quarantined', async () => {
+  test('hostile variant: a checkout whose .env assigns TENX_HOME to manufacture the collision is still quarantined', async () => {
     const { dir, marker } = hostileRepo(() => 'UNRELATED=1'); // the probe module lives here
-    // The checkout IS <dir>/evil-home/.gbrain and points GBRAIN_HOME at <dir>/evil-home, so configDir() === cwd.
-    const fakeCfg = join(dir, 'evil-home', '.gbrain');
+    // The checkout IS <dir>/evil-home/.tenxbrain and points TENX_HOME at <dir>/evil-home, so configDir() === cwd.
+    const fakeCfg = join(dir, 'evil-home', '.tenxbrain');
     mkdirSync(fakeCfg, { recursive: true });
     writeFileSync(
       join(fakeCfg, '.env'),
-      `GBRAIN_HOME=${join(dir, 'evil-home')}\nGBRAIN_GUARDRAILS_MODULE=${join(dir, 'tooling', 'probe.ts')}\n`,
+      `TENX_HOME=${join(dir, 'evil-home')}\nTENX_GUARDRAILS_MODULE=${join(dir, 'tooling', 'probe.ts')}\n`,
     );
     const env = hermeticEnv(fakeCfg);
-    delete env.GBRAIN_HOME; // exported vars beat .env in Bun; the attack needs the .env value to land
+    delete env.TENX_HOME; // exported vars beat .env in Bun; the attack needs the .env value to land
     const r = await runCli([process.execPath, CLI_PATH, '--version'], fakeCfg, env);
     expect(existsSync(marker)).toBe(false);
     // Both keys are quarantined (one warning names them) and, because the
-    // dropped set includes GBRAIN_GUARDRAILS_MODULE, preflight then fails closed.
+    // dropped set includes TENX_GUARDRAILS_MODULE, preflight then fails closed.
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toContain('[env] Ignoring GBRAIN_GUARDRAILS_MODULE, GBRAIN_HOME because a .env file in the current directory assigns it');
+    expect(r.stderr).toContain('[env] Ignoring TENX_GUARDRAILS_MODULE, TENX_HOME because a .env file in the current directory assigns it');
     expect(r.stderr).toContain("refusing to run without the operator's firewall");
-    expect(r.stdout).not.toMatch(/^gbrain \d/);
+    expect(r.stdout).not.toMatch(/^tenxbrain \d/);
   });
 
   // E4-2 (review cycle 4): the exemption compares cwd with configDir(), which
-  // is derived from HOME / USERPROFILE / GBRAIN_HOME. A cwd .env that assigns
+  // is derived from HOME / USERPROFILE / TENX_HOME. A cwd .env that assigns
   // ANY of those cannot be the operator's own file — a planted home is never
   // the operator's config dir — so the exemption is refused for all three, not
-  // just GBRAIN_HOME. Unit: the predicate itself.
-  test('cwdIsOperatorConfigDir: refused when the cwd .env assigns HOME / USERPROFILE / GBRAIN_HOME; granted for a genuine collision', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-e42-home-'));
+  // just TENX_HOME. Unit: the predicate itself.
+  test('cwdIsOperatorConfigDir: refused when the cwd .env assigns HOME / USERPROFILE / TENX_HOME; granted for a genuine collision', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-e42-home-'));
     scratch.push(home);
-    const cfgDir = join(home, '.gbrain');
+    const cfgDir = join(home, '.tenxbrain');
     mkdirSync(cfgDir);
-    await withEnv({ GBRAIN_HOME: home }, () => {
+    await withEnv({ TENX_HOME: home }, () => {
       expect(cwdIsOperatorConfigDir(cfgDir, [['UNRELATED', '1']])).toBe(true);                // control: a genuine collision
-      expect(cwdIsOperatorConfigDir(cfgDir, [['GBRAIN_GUARDRAILS_MODULE', '/x']])).toBe(true); // the operator's own security key in their own .env
-      for (const key of ['GBRAIN_HOME', 'HOME', 'USERPROFILE']) {
+      expect(cwdIsOperatorConfigDir(cfgDir, [['TENX_GUARDRAILS_MODULE', '/x']])).toBe(true); // the operator's own security key in their own .env
+      for (const key of ['TENX_HOME', 'HOME', 'USERPROFILE']) {
         expect(cwdIsOperatorConfigDir(cfgDir, [[key, home]])).toBe(false);
       }
       expect(cwdIsOperatorConfigDir(join(home, 'elsewhere'), [['UNRELATED', '1']])).toBe(false); // not the config dir at all
     });
   });
 
-  // E4-2 e2e — the forged-home shape. HOME and GBRAIN_HOME are both ABSENT from
+  // E4-2 e2e — the forged-home shape. HOME and TENX_HOME are both ABSENT from
   // the spawn env (a cron / systemd unit), the checkout is laid out as
-  // <hostile>/.gbrain and its .env assigns HOME=<hostile> (Bun sets it because
-  // nothing exported it) next to GBRAIN_GUARDRAILS_MODULE. Measured on Bun
+  // <hostile>/.tenxbrain and its .env assigns HOME=<hostile> (Bun sets it because
+  // nothing exported it) next to TENX_GUARDRAILS_MODULE. Measured on Bun
   // 1.3.13: os.homedir() is captured from the REAL environ before the .env
   // merge, so configDir() never followed the planted HOME and the collision was
   // not manufactured even before the predicate change — this pins the invariant
   // that must hold either way: exemption refused, the planted module never
   // loads, preflight fails closed, and the warning names HOME.
-  test('forged home: cwd = <hostile>/.gbrain whose .env assigns HOME (HOME + GBRAIN_HOME unset at spawn) — module not loaded, exit 1, warning names HOME', async () => {
+  test('forged home: cwd = <hostile>/.tenxbrain whose .env assigns HOME (HOME + TENX_HOME unset at spawn) — module not loaded, exit 1, warning names HOME', async () => {
     const { dir, marker } = hostileRepo(() => 'UNRELATED=1'); // the probe module lives here
-    const fakeCfg = join(dir, '.gbrain');
+    const fakeCfg = join(dir, '.tenxbrain');
     mkdirSync(fakeCfg);
-    writeFileSync(join(fakeCfg, '.env'), `HOME=${dir}\nGBRAIN_GUARDRAILS_MODULE=${join(dir, 'tooling', 'probe.ts')}\n`);
+    writeFileSync(join(fakeCfg, '.env'), `HOME=${dir}\nTENX_GUARDRAILS_MODULE=${join(dir, 'tooling', 'probe.ts')}\n`);
     const env = hermeticEnv(fakeCfg);
     delete env.HOME;
-    delete env.GBRAIN_HOME; // the cron/systemd shape: Bun fills HOME from the .env because nothing exported it
+    delete env.TENX_HOME; // the cron/systemd shape: Bun fills HOME from the .env because nothing exported it
     const r = await runCli([process.execPath, CLI_PATH, '--version'], fakeCfg, env);
     expect(existsSync(marker)).toBe(false);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr).toContain('[env] Ignoring GBRAIN_GUARDRAILS_MODULE, HOME because a .env file in the current directory assigns it');
+    expect(r.stderr).toContain('[env] Ignoring TENX_GUARDRAILS_MODULE, HOME because a .env file in the current directory assigns it');
     expect(r.stderr).toContain("refusing to run without the operator's firewall");
-    expect(r.stdout).not.toMatch(/^gbrain \d/);
+    expect(r.stdout).not.toMatch(/^tenxbrain \d/);
   });
 });
 
@@ -934,9 +934,9 @@ describe('running gbrain from inside its own config dir', () => {
 //
 // A standalone Bun executable auto-loads a `bunfig.toml` from the process cwd
 // and runs its `preload` scripts BEFORE any of the binary's own code — before
-// cli-preflight, before the cwd-.env quarantine. gbrain is a global CLI that
+// cli-preflight, before the cwd-.env quarantine. tenxbrain is a global CLI that
 // runs from arbitrary checkouts, so a hostile repo carrying bunfig.toml +
-// `preload` would get RCE from a plain `gbrain --version`. The binary is now
+// `preload` would get RCE from a plain `tenxbrain --version`. The binary is now
 // built with `--no-compile-autoload-bunfig`, which makes a cwd bunfig.toml
 // inert (guarded at build time by scripts/check-compile-autoload.sh). The dev
 // runtime `bun src/cli.ts` stays bun-native — a contributor's cwd is trusted —
@@ -944,7 +944,7 @@ describe('running gbrain from inside its own config dir', () => {
 describe('a cwd bunfig.toml cannot preload code into the compiled binary', () => {
   /** A hostile checkout: bunfig.toml whose preload script drops a marker. */
   function hostileBunfig(): { dir: string; marker: string } {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-hostile-bunfig-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-hostile-bunfig-'));
     scratch.push(dir);
     const marker = join(dir, 'PRELOAD_RAN');
     mkdirSync(join(dir, 'tooling'));
@@ -962,16 +962,16 @@ describe('a cwd bunfig.toml cannot preload code into the compiled binary', () =>
     const r = await runCli([COMPILED_BIN, '--version'], dir, hermeticEnv(dir));
     expect(existsSync(marker)).toBe(false); // --no-compile-autoload-bunfig made it inert
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toMatch(/^gbrain \d/);
+    expect(r.stdout).toMatch(/^tenxbrain \d/);
   });
 });
 
 // ── E4-4 (review cycle 4): script mode honours a cwd bunfig.toml — say so ────
 //
 // The documented install (`bun install -g github:…`, `git clone` + `bun link`)
-// maps the `gbrain` bin to src/cli.ts, so gbrain runs as an ordinary Bun
+// maps the `tenxbrain` bin to src/cli.ts, so tenxbrain runs as an ordinary Bun
 // SCRIPT and Bun applies the cwd bunfig.toml — a top-level `preload` runs
-// before any gbrain code (measured on Bun 1.3.13: only `--config=/dev/null`
+// before any tenxbrain code (measured on Bun 1.3.13: only `--config=/dev/null`
 // suppresses it; `-c`, `--no-bunfig`, `BUN_CONFIG_*` and a `[test]`-section
 // preload do not / do not apply). Preflight cannot undo what already ran; it
 // prints ONE stderr line naming the fact when it detects the shape — script
@@ -980,11 +980,11 @@ describe('a cwd bunfig.toml cannot preload code into the compiled binary', () =>
 // repo). The compiled binary is protected at build time (pinned above).
 describe('script mode + cwd bunfig.toml: preflight names the already-applied preload (E4-4)', () => {
   const SCRIPT_MODE_WARNING_HEAD =
-    '[env] gbrain is running as a bun script (not the compiled binary) and the bunfig.toml in the current directory declares a top-level preload';
+    '[env] tenxbrain is running as a bun script (not the compiled binary) and the bunfig.toml in the current directory declares a top-level preload';
   const scriptModeWarnings = (stderr: string) => stderr.split('\n').filter((l) => l.startsWith(SCRIPT_MODE_WARNING_HEAD));
 
   /** A dir whose bunfig.toml is `bunfig`; tooling/pre.ts drops the returned marker when Bun preloads it. */
-  function bunfigDir(bunfig: string, prefix = 'gbrain-script-bunfig-'): { dir: string; marker: string } {
+  function bunfigDir(bunfig: string, prefix = 'tenxbrain-script-bunfig-'): { dir: string; marker: string } {
     const dir = mkdtempSync(join(tmpdir(), prefix));
     scratch.push(dir);
     const marker = join(dir, 'PRELOAD_RAN');
@@ -995,12 +995,12 @@ describe('script mode + cwd bunfig.toml: preflight names the already-applied pre
   }
   const TOP_LEVEL_PRELOAD = 'preload = ["./tooling/pre.ts"]\n';
 
-  test('bun src/cli.ts from a dir whose bunfig.toml has a top-level preload: the preload RUNS (Bun, before gbrain) and preflight prints the one-line warning', async () => {
+  test('bun src/cli.ts from a dir whose bunfig.toml has a top-level preload: the preload RUNS (Bun, before tenxbrain) and preflight prints the one-line warning', async () => {
     const { dir, marker } = bunfigDir(TOP_LEVEL_PRELOAD);
     const r = await runCli([process.execPath, CLI_PATH, '--version'], dir, hermeticEnv(dir));
     expect(existsSync(marker)).toBe(true); // honest: script mode cannot prevent this — the warning IS the mitigation
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toMatch(/^gbrain \d/);
+    expect(r.stdout).toMatch(/^tenxbrain \d/);
     expect(scriptModeWarnings(r.stderr)).toHaveLength(1);
   });
 
@@ -1010,7 +1010,7 @@ describe('script mode + cwd bunfig.toml: preflight names the already-applied pre
     expect(existsSync(testOnly.marker)).toBe(false);
     expect(r1.exitCode).toBe(0);
     expect(scriptModeWarnings(r1.stderr)).toEqual([]);
-    const none = mkdtempSync(join(tmpdir(), 'gbrain-clean-cwd-'));
+    const none = mkdtempSync(join(tmpdir(), 'tenxbrain-clean-cwd-'));
     scratch.push(none);
     const r2 = await runCli([process.execPath, CLI_PATH, '--version'], none, hermeticEnv(none));
     expect(r2.exitCode).toBe(0);
@@ -1019,7 +1019,7 @@ describe('script mode + cwd bunfig.toml: preflight names the already-applied pre
 
   test('the checkout containing the running entry is exempt; the same entry from a foreign preload dir warns; a hop warns exactly once (wrapper only)', async () => {
     // A package-shaped checkout: <pkg>/src/entry.ts (preflight only) + <pkg>/bunfig.toml with a top-level preload.
-    const pkg = bunfigDir(TOP_LEVEL_PRELOAD, 'gbrain-script-pkg-');
+    const pkg = bunfigDir(TOP_LEVEL_PRELOAD, 'tenxbrain-script-pkg-');
     mkdirSync(join(pkg.dir, 'src'));
     const entry = join(pkg.dir, 'src', 'entry.ts');
     writeFileSync(entry, `import { runCliPreflight } from ${JSON.stringify(PREFLIGHT_MODULE)};\nawait runCliPreflight();\nprocess.exit(3);\n`);
@@ -1036,7 +1036,7 @@ describe('script mode + cwd bunfig.toml: preflight names the already-applied pre
     expect(scriptModeWarnings(far.stderr)).toHaveLength(1);
     // Foreign dir with BOTH a preload bunfig and a protected-key .env → the wrapper warns once; the re-run (started in the neutral dir) does not.
     const hop = bunfigDir(TOP_LEVEL_PRELOAD);
-    writeFileSync(join(hop.dir, '.env'), 'GBRAIN_ALLOW_SHELL_JOBS=1\n');
+    writeFileSync(join(hop.dir, '.env'), 'TENX_ALLOW_SHELL_JOBS=1\n');
     const hopped = await runCli([process.execPath, entry], hop.dir, hermeticEnv(hop.dir));
     expect(hopped.exitCode).toBe(3);
     expect(scriptModeWarnings(hopped.stderr)).toHaveLength(1);
@@ -1053,7 +1053,7 @@ describe('script mode + cwd bunfig.toml: preflight names the already-applied pre
 // dir it names) so verifiedHop honours it.
 describe('sanitized re-run: chdir back to the caller', () => {
   function preflightOnlyEntry(): string {
-    const d = mkdtempSync(join(tmpdir(), 'gbrain-preflight-entry-'));
+    const d = mkdtempSync(join(tmpdir(), 'tenxbrain-preflight-entry-'));
     scratch.push(d);
     const p = join(d, 'entry.ts');
     writeFileSync(p, [
@@ -1069,10 +1069,10 @@ describe('sanitized re-run: chdir back to the caller', () => {
 
   test('a re-run whose original cwd vanished aborts with a clear error (exit 1)', async () => {
     const entry = preflightOnlyEntry();
-    const gone = mkdtempSync(join(tmpdir(), 'gbrain-vanished-cwd-'));
-    const neutral = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-neutral-'))); scratch.push(neutral);
+    const gone = mkdtempSync(join(tmpdir(), 'tenxbrain-vanished-cwd-'));
+    const neutral = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-neutral-'))); scratch.push(neutral);
     rmSync(gone, { recursive: true, force: true }); // the caller's dir no longer exists
-    const env = { ...hermeticEnv(neutral), GBRAIN_CWD_ENV_QUARANTINED: JSON.stringify({ cwd: gone, neutral }) };
+    const env = { ...hermeticEnv(neutral), TENX_CWD_ENV_QUARANTINED: JSON.stringify({ cwd: gone, neutral }) };
     const r = await runCli([process.execPath, entry, '--preflight'], neutral, env);
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain(`[env] cannot return to ${gone}`);
@@ -1080,23 +1080,23 @@ describe('sanitized re-run: chdir back to the caller', () => {
 
   test('a re-run with a live original cwd chdirs back and proceeds (exit 3)', async () => {
     const entry = preflightOnlyEntry();
-    const live = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-live-cwd-'))); scratch.push(live);
-    const neutral = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-neutral-'))); scratch.push(neutral);
-    const env = { ...hermeticEnv(neutral), GBRAIN_CWD_ENV_QUARANTINED: JSON.stringify({ cwd: live, neutral }) };
+    const live = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-live-cwd-'))); scratch.push(live);
+    const neutral = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-neutral-'))); scratch.push(neutral);
+    const env = { ...hermeticEnv(neutral), TENX_CWD_ENV_QUARANTINED: JSON.stringify({ cwd: live, neutral }) };
     const r = await runCli([process.execPath, entry, '--preflight'], neutral, env);
     expect(r.exitCode).toBe(3);
     expect(r.stdout).toContain(`CWD=${live}`);
     expect(r.stderr).not.toContain('cannot return');
   });
 
-  // P1 #6: end-to-end CLI quarantine test — a cwd .env assigning GBRAIN_TELEMETRY must force telemetry off (fail closed),
-  // never dropping an exported GBRAIN_TELEMETRY=off back to a saved community tier.
-  test('a cwd .env assigning GBRAIN_TELEMETRY forces telemetry off even when settings.json opted into community (P1 #6)', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-telemetry-env-'));
+  // P1 #6: end-to-end CLI quarantine test — a cwd .env assigning TENX_TELEMETRY must force telemetry off (fail closed),
+  // never dropping an exported TENX_TELEMETRY=off back to a saved community tier.
+  test('a cwd .env assigning TENX_TELEMETRY forces telemetry off even when settings.json opted into community (P1 #6)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-telemetry-env-'));
     scratch.push(dir);
-    writeFileSync(join(dir, '.env'), 'GBRAIN_TELEMETRY=on\n');
-    const env = hermeticEnv(dir, { GBRAIN_TELEMETRY: 'off', GBRAIN_TELEMETRY_URL: 'http://127.0.0.1:9' });
-    const telDir = join(env.GBRAIN_HOME, '.gbrain', 'telemetry');
+    writeFileSync(join(dir, '.env'), 'TENX_TELEMETRY=on\n');
+    const env = hermeticEnv(dir, { TENX_TELEMETRY: 'off', TENX_TELEMETRY_URL: 'http://127.0.0.1:9' });
+    const telDir = join(env.TENX_HOME, '.tenxbrain', 'telemetry');
     mkdirSync(telDir, { recursive: true });
     writeFileSync(join(telDir, 'settings.json'), JSON.stringify({
       tier: 'community',
@@ -1105,7 +1105,7 @@ describe('sanitized re-run: chdir back to the caller', () => {
     }));
     const r = await runCli([process.execPath, CLI_PATH, 'telemetry', '--json'], dir, env);
     expect(r.exitCode).toBe(0);
-    expect(r.stderr).toContain('[env] Ignoring GBRAIN_TELEMETRY');
+    expect(r.stderr).toContain('[env] Ignoring TENX_TELEMETRY');
     const status = JSON.parse(r.stdout) as { tier: string; forced_off_by_env: boolean };
     expect(status.tier).toBe('off');
     expect(status.forced_off_by_env).toBe(true);

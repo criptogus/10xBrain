@@ -58,7 +58,7 @@ const DEGRADED_NOTICE_MAX_CHARS = 661;
  * brain never sees it. 116 measured, x 1.05.
  */
 const DEGRADED_STAMP_MAX_CHARS = 122;
-const isDegradedNotice = (text: string) => text.startsWith('[gbrain notice degraded_recall ') || text.startsWith(DEGRADED_STAMP_PREFIX);
+const isDegradedNotice = (text: string) => text.startsWith('[tenxbrain notice degraded_recall ') || text.startsWith(DEGRADED_STAMP_PREFIX);
 
 const PAGES: Array<[string, string, string]> = [
   ['crm/numbat-labs', 'CRM record: Numbat Labs', 'Account record. Account code: NULA. Segment: mid-market. Renewal owner: the platform team. Billing contact: Old Person.'],
@@ -91,7 +91,7 @@ afterAll(async () => { await engine?.disconnect(); });
 
 async function visible(name: 'search' | 'query'): Promise<{ res: ToolResult; text: string }> {
   const args = name === 'query' ? { query: 'Numbat Labs billing contact renewal', expand: false } : { query: 'Numbat Labs billing contact renewal' };
-  const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name, args, HTTP_CLIENT));
+  const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name, args, HTTP_CLIENT));
   expect(res.isError).not.toBe(true);
   const degraded = res.content.filter(c => isDegradedNotice(c.text) && !c.text.startsWith(DEGRADED_STAMP_PREFIX));
   expect(degraded.length).toBe(1);
@@ -109,7 +109,7 @@ describe('canonical remote result size', () => {
       expect(((res._meta?.retrieval as { degraded?: Array<{ stage: string }> })?.degraded ?? []).map(d => d.stage)).toContain('embed_unavailable');
       expect((res._meta?.retrieval as { vector_enabled?: boolean })?.vector_enabled).toBeUndefined();
       expect(res.content.length).toBeGreaterThan(1);
-      const full = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name,
+      const full = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name,
         { query: 'Numbat Labs billing contact renewal', ...(name === 'query' ? { expand: false } : {}), include_meta: true }, HTTP_CLIENT));
       expect((full._meta?.retrieval as { vector_enabled?: boolean }).vector_enabled).toBe(false);
     });
@@ -132,7 +132,7 @@ describe('canonical remote result size', () => {
       const rest = text.length - res.content[0].text.length;
       const body = JSON.parse(res.content[0].text);
       expect(JSON.stringify(body, null, 2).length + rest).toBeGreaterThan(CEILINGS[name]);
-      const full = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name,
+      const full = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, name,
         { query: 'Numbat Labs billing contact renewal', ...(name === 'query' ? { expand: false } : {}), fields: 'full' },
         HTTP_CLIENT));
       expect(full.content.filter(c => !isDegradedNotice(c.text)).map(c => c.text).join('\n').length).toBeGreaterThan(CEILINGS[name]);

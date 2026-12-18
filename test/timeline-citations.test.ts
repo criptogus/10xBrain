@@ -19,7 +19,7 @@ describe('#6184 inline-citation timeline parsing', () => {
   });
 
   test('a materialized marker line after a cited sentence is not part of it', () => {
-    expect(parseInlineCitationTimelineEntries('Met alice-example. [Source: Slack import, 2026-10-04]\n<!-- gbrain:materialized v1 aa7e494fedca -->'))
+    expect(parseInlineCitationTimelineEntries('Met alice-example. [Source: Slack import, 2026-10-04]\n<!-- tenxbrain:materialized v1 aa7e494fedca -->'))
       .toEqual([{ date: '2026-10-04', source: 'Slack import', summary: 'Met alice-example.' }]);
   });
 

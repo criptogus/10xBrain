@@ -247,17 +247,17 @@ describe('list_pages pagination meta for remote callers', () => {
     // Once-per-process notices (backup coverage, post-upgrade, a pending facts-drain notice) depend on what other tests
     // in the same shard leave behind; switch them off or clear them so this test counts only the listing notice.
     // The one-time behavior_changes disclosure fires on a brain older than its fresh-install grace (the restored PGLite
-    // snapshot is), once per brain per GBRAIN_HOME; a fresh brain in its own GBRAIN_HOME never owes it.
+    // snapshot is), once per brain per TENX_HOME; a fresh brain in its own TENX_HOME never owes it.
     await engine.executeRaw('UPDATE sources SET created_at = now()');
     __resetBehaviorNoticeForTests();
-    const noticeHome = mkdtempSync(join(tmpdir(), 'gbrain-list-pages-notice-'));
-    await withEnv({ GBRAIN_BACKUP_CHECK: 'off', GBRAIN_NO_ONBOARD_NUDGE: '1', GBRAIN_HOME: noticeHome }, async () => {
+    const noticeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-list-pages-notice-'));
+    await withEnv({ TENX_BACKUP_CHECK: 'off', TENX_NO_ONBOARD_NUDGE: '1', TENX_HOME: noticeHome }, async () => {
     const opts = { remote: true, transport: 'stdio' as const, sourceId: 'default' };
     const res = await dispatchToolCall(engine as any, 'list_pages', { limit: 10, type: 'note' }, opts);
     expect(res.isError).toBeUndefined();
     expect(JSON.parse(res.content[0].text)).toHaveLength(10);
     expect(res.content).toHaveLength(2);
-    expect(res.content[1].text.split('\n')[0]).toBe('[gbrain notice listing_truncated kind=info]');
+    expect(res.content[1].text.split('\n')[0]).toBe('[tenxbrain notice listing_truncated kind=info]');
     expect(res.content[1].text).toContain('fix: list_pages {"type":"note","limit":10,"offset":10}');
     expect(res.content[1].text).toContain('next: run');
     expect(res._meta?.pagination).toEqual({ truncated: true, limit: 10, next: { offset: 10 } });

@@ -4,7 +4,7 @@
  * Protects: identical content gives identical per-batch and root digests on
  * PGLite (C collation) and on a Postgres database created with en_US.utf8,
  * including text keys that differ only by case, '-' versus '_', spaces and
- * non-ASCII; every column type gbrain uses renders canonically (jsonb,
+ * non-ASCII; every column type tenxbrain uses renders canonically (jsonb,
  * vector/halfvec, timestamptz in UTC ISO, bytea hex, arrays, tsvector,
  * numeric, floats, generated columns); the root does not depend on batch size;
  * transforms change only the source side and never a key column; row filters
@@ -76,7 +76,7 @@ beforeAll(async () => {
   await seed(engine);
   if (!process.env.DATABASE_URL) return;
   assertSafeE2eDatabaseUrl(process.env.DATABASE_URL);
-  const name = `gbrain_test_digest_${randomUUID().replace(/-/g, '')}`;
+  const name = `tenxbrain_test_digest_${randomUUID().replace(/-/g, '')}`;
   const admin = postgres(process.env.DATABASE_URL, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${name} TEMPLATE template0 ENCODING 'UTF8' LC_COLLATE 'en_US.utf8' LC_CTYPE 'en_US.utf8'`);
   dropPostgres = async () => { await pg?.disconnect(); await admin.unsafe(`DROP DATABASE ${name} WITH (FORCE)`); await admin.end(); };

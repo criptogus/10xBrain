@@ -32,7 +32,7 @@ export interface ImportCheckpoint {
   /** Checkpoint payload schema. v1 is path-based with explicit producer metadata. */
   schema_version: 1;
   /** Producer marker for downstream consumers that validate before acting. */
-  owner: 'gbrain';
+  owner: 'tenxbrain';
   /** Checkpoint kind. Prevents unrelated checkpoint files from being treated as import state. */
   kind: 'import';
   /** Absolute brain directory the checkpoint was created against. Mismatch on resume → discard. */
@@ -48,7 +48,7 @@ export interface ImportCheckpoint {
 
 const OLD_FORMAT_LOG = 'Older checkpoint format detected — re-walking (cheap via content_hash)';
 export const IMPORT_CHECKPOINT_SCHEMA_VERSION = 1;
-export const IMPORT_CHECKPOINT_OWNER = 'gbrain';
+export const IMPORT_CHECKPOINT_OWNER = 'tenxbrain';
 export const IMPORT_CHECKPOINT_KIND = 'import';
 
 /**

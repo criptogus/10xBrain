@@ -1,6 +1,6 @@
 /**
  * Hardened destination staging & pre-/post-materialization audits for
- * GBrain Agent Relay v2 handoff (Fence C).
+ * TenxBrain Agent Relay v2 handoff (Fence C).
  *
  * Strictly engine-free; zero src/relay/ imports.
  */
@@ -161,7 +161,7 @@ export type StageHandoffWorkspaceResult =
 /**
  * PREPARE-ONLY destination staging (Fence C): validates manifest digest, checks
  * policy BEFORE checkout/apply, materializes isolated standalone .git repo into
- * <GBRAIN_HOME>/relay-worktrees/<session_id>/, and runs full-tree audit.
+ * <TENX_HOME>/relay-worktrees/<session_id>/, and runs full-tree audit.
  * Never starts any harness.
  */
 type PreparedStageWorktree =
@@ -352,7 +352,7 @@ function prepareStageWorktreeLocal(opts: StageHandoffWorkspaceOpts): PreparedSta
     cleanupOnFail,
     dstPinnedUrl,
     allowLoopbackHttp: urlCheck.allowLoopbackHttp,
-    localStageRef: 'refs/gbrain-handoff-stage/' + opts.handoffId,
+    localStageRef: 'refs/tenxbrain-handoff-stage/' + opts.handoffId,
   };
 }
 
@@ -467,7 +467,7 @@ function finishStageGitRef(
     }
   }
 
-  const tmpIdxDir = mkdtempSync(join(tmpdir(), 'gbrain-ho-co-'));
+  const tmpIdxDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ho-co-'));
   if (process.platform !== 'win32') chmodSync(tmpIdxDir, 0o700);
   try {
     const tmpIdx = join(tmpIdxDir, 'index');

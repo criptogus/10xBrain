@@ -13,7 +13,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine, executeRawJsonb, type SqlQuery } from '../src/core/sql-query.ts';
 import { GRANT_MIRROR_WINDOW_ENDS, grantFromTokenRow } from '../src/core/grants/model.ts';
 import { generateToken, hashToken } from '../src/core/utils.ts';
@@ -38,14 +38,14 @@ afterAll(async () => {
   await engine.disconnect();
 });
 
-const provider = (sql: SqlQuery = sqlQueryForEngine(engine)) => new GBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = (sql: SqlQuery = sqlQueryForEngine(engine)) => new TenxBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 const rowOf = async (id: string) => (await engine.executeRaw<Record<string, unknown>>('SELECT * FROM access_tokens WHERE id = $1::uuid', [id]))[0];
 const verify = async (token: string, sql?: SqlQuery) => ({ ...(await provider(sql).verifyAccessToken(token) as unknown as AuthInfo), expiresAt: 0 });
 
 /** A token exactly as an older binary writes it: JSONB grant only, no grant columns. */
 async function olderBinaryToken(permissions: unknown, scopes: string | null = '{read,write}') {
   const name = `legacy-${randomUUID().slice(0, 8)}`;
-  const token = generateToken('gbrain_');
+  const token = generateToken('tenxbrain_');
   const [row] = typeof permissions === 'string'
     ? await engine.executeRaw<{ id: string }>('INSERT INTO access_tokens (name, token_hash, scopes, permissions) VALUES ($1, $2, $3::text[], to_jsonb($4::text)) RETURNING id', [name, hashToken(token), scopes, permissions])
     : await executeRawJsonb<{ id: string }>(engine, 'INSERT INTO access_tokens (name, token_hash, scopes, permissions) VALUES ($1, $2, $3::text[], $4::jsonb) RETURNING id', [name, hashToken(token), scopes], [permissions]);
@@ -94,8 +94,8 @@ describe('schema migration converts legacy grants in bulk', () => {
     expect(shape.details).toMatchObject({ convertible_count: 0, legacy_shape_count: 1, mirror_window_ends: GRANT_MIRROR_WINDOW_ENDS });
     expect(shape.status).toBe('warn');
     expect(shape.details?.malformed).toContainEqual({ name: malformed.name, id: malformed.id,
-      argv: ['gbrain', 'auth', 'rescope', '--id', malformed.id, '--reset-default', 'sources,takes-holders,operations'] });
-    expect(shape.fix).toMatchObject({ consent: ['credentials'], argv: ['gbrain', 'auth', 'rescope', '--id', malformed.id, '--reset-default', 'sources,takes-holders,operations'] });
+      argv: ['tenxbrain', 'auth', 'rescope', '--id', malformed.id, '--reset-default', 'sources,takes-holders,operations'] });
+    expect(shape.fix).toMatchObject({ consent: ['credentials'], argv: ['tenxbrain', 'auth', 'rescope', '--id', malformed.id, '--reset-default', 'sources,takes-holders,operations'] });
 
     const revisions = await Promise.all(tokens.map(async t => (await rowOf(t.id)).grant_revision));
     await engine.setConfig('version', '200');

@@ -47,7 +47,7 @@ export function makeExtractConversationFactsHandler(engine: BrainEngine): Minion
       overrideDisabled: !!job.data.overrideDisabled,
       includeCron: typeof job.data.includeCron === 'boolean' || typeof job.data.includeCron === 'string' ? job.data.includeCron : undefined,
       // v0.41.15.0 (D9): round-trip --workers via job.data.workers so
-      // `gbrain extract-conversation-facts --background --workers 20`
+      // `tenxbrain extract-conversation-facts --background --workers 20`
       // works end-to-end.
       workers: typeof job.data.workers === 'number' ? job.data.workers : undefined,
     });

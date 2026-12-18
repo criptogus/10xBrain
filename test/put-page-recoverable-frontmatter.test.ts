@@ -1,7 +1,7 @@
 /**
- * #5988 Lane A: put_page accepts frontmatter gbrain can read exactly by
+ * #5988 Lane A: put_page accepts frontmatter tenxbrain can read exactly by
  * quoting it and writes the quoted canonical form, so anything written
- * through gbrain is clean on disk; frontmatter it would have to guess at is
+ * through tenxbrain is clean on disk; frontmatter it would have to guess at is
  * refused with a typed code, the key and line, and no raw value.
  *
  * Regression it catches: put_page refusing the issue's files (the R2
@@ -44,7 +44,7 @@ beforeEach(async () => {
   await resetPgliteState(engine);
   resetGateway();
   _resetWriteThroughCacheForTest();
-  fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-put-recoverable-'));
+  fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-put-recoverable-'));
   root = join(fixtureDir, 'brain'); mkdirSync(root);
   await engine.setConfig('sync.repo_path', root);
 });
@@ -57,7 +57,7 @@ afterEach(async () => {
 });
 
 function test(name: string, run: () => Promise<void>, timeout = 20_000) {
-  bunTest(name, () => withEnv({ GBRAIN_HOME: join(fixtureDir, 'home') }, async () => {
+  bunTest(name, () => withEnv({ TENX_HOME: join(fixtureDir, 'home') }, async () => {
     registration = await registerLocalWriter(engine, 'stdio', {
       sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['notes'],
     });

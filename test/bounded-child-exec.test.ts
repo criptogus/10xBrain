@@ -7,12 +7,12 @@ import { linuxStatIsDead } from '../src/core/bounded-child-exec.ts';
 import { execFileBounded, isDurabilityHardenedAsync } from '../src/core/brain-repo-durability.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-bounded-exec-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bounded-exec-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 // Hardened two ways, so losing either probe's output reads as "not hardened": one hook sits in
 // core.hooksPath, the other in a separate git directory that `<checkout>/.git/hooks` does not reach.
 const hooksPathRepo = join(dir, 'hooks-path'), separateGitDirRepo = join(dir, 'separate-git-dir');
-const hook = '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n';
+const hook = '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n';
 execFileSync('git', ['init', '-q', hooksPathRepo]);
 execFileSync('git', ['-C', hooksPathRepo, 'config', 'core.hooksPath', 'custom-hooks']);
 mkdirSync(join(hooksPathRepo, 'custom-hooks'));

@@ -8,8 +8,8 @@
  * fail-soft catches (torn/corrupt state files degrade to warn or silence,
  * never a throw).
  *
- * Isolation: every test builds a fresh tmp GBRAIN_HOME parent and runs the
- * probe inside `withEnv({ GBRAIN_HOME: parent })` — no direct process.env
+ * Isolation: every test builds a fresh tmp TENX_HOME parent and runs the
+ * probe inside `withEnv({ TENX_HOME: parent })` — no direct process.env
  * mutation, no PGLite engine (checks accept `engine: null`; the one
  * engine-shaped check gets a stub with just `getConfig`).
  */
@@ -24,7 +24,7 @@ import { finalizeCheckFixes } from '../src/commands/doctor/check-fix.ts';
 import { readBootId, readPidNs } from '../src/core/pglite-lock.ts';
 import { writeHarnessReceipt } from '../src/core/bootstrap/format.ts';
 import { buildClaudeHookCommand } from '../src/core/bootstrap/hooks.ts';
-import { GBRAIN_HARNESS_MARKER_VALUE } from '../src/core/bootstrap/host-specs.ts';
+import { TENX_HARNESS_MARKER_VALUE } from '../src/core/bootstrap/host-specs.ts';
 import { LATEST_VERSION } from '../src/core/migrate.ts';
 import { VERSION } from '../src/version.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
@@ -39,11 +39,11 @@ afterAll(() => {
   for (const d of tmpDirs) rmSync(d, { recursive: true, force: true });
 });
 
-/** Fresh GBRAIN_HOME parent + the effective home dir (`<parent>/.gbrain`). */
+/** Fresh TENX_HOME parent + the effective home dir (`<parent>/.tenxbrain`). */
 function makeHome(): { parent: string; home: string } {
   const parent = mkdtempSync(join(tmpdir(), 'gb-bdc-'));
   tmpDirs.push(parent);
-  const home = join(parent, '.gbrain');
+  const home = join(parent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   return { parent, home };
 }
@@ -149,7 +149,7 @@ function makeWorkspace(opts: { dirty?: boolean; clean?: boolean; ahead?: boolean
 }
 
 function run(parent: string, engine: BrainEngine | null = null): Promise<Check[]> {
-  return withEnv({ GBRAIN_HOME: parent }, () => bootstrapDoctorChecks(engine));
+  return withEnv({ TENX_HOME: parent }, () => bootstrapDoctorChecks(engine));
 }
 
 function byName(checks: Check[], name: string): Check | undefined {
@@ -166,8 +166,8 @@ describe('no-bootstrap-state gate', () => {
     expect(await run(parent)).toEqual([]);
   }, T);
 
-  test('unresolvable home (relative GBRAIN_HOME) → zero checks, no throw', async () => {
-    const checks = await withEnv({ GBRAIN_HOME: 'relative/not-absolute' }, () =>
+  test('unresolvable home (relative TENX_HOME) → zero checks, no throw', async () => {
+    const checks = await withEnv({ TENX_HOME: 'relative/not-absolute' }, () =>
       bootstrapDoctorChecks(null),
     );
     expect(checks).toEqual([]);
@@ -205,12 +205,12 @@ function harnessReceiptFixture(
   return {
     harness_receipt_version: 1,
     created_at: new Date().toISOString(),
-    created_by: `gbrain@${VERSION}`,
+    created_by: `tenxbrain@${VERSION}`,
     // an unroutable TEST-NET address so the /health probe fails fast + offline
     url: 'http://192.0.2.1:9/mcp',
     source_id: 'default',
     token: { name: 'bootstrap-harness', id: '33333333-3333-3333-3333-333333333333', minted: true },
-    targets: targets.map((t) => ({ host: 'claude-code', kind: 'mcp', scope: 'user', name: 'gbrain', ...t })),
+    targets: targets.map((t) => ({ host: 'claude-code', kind: 'mcp', scope: 'user', name: 'tenxbrain', ...t })),
     ...extra,
   } as never;
 }
@@ -245,7 +245,7 @@ describe('bootstrap_harness_health (#4043)', () => {
     const c = byName(checks, 'bootstrap_harness_health');
     expect(c?.status).toBe('fail');
     // #6743: per-id wording (this id has no enrollment to leave, so revoking it is safe).
-    expect(c?.message).toContain('44444444-4444-4444-4444-444444444444: status unknown; no enrollment holds it; a re-run revokes it (or `gbrain auth revoke` by id)');
+    expect(c?.message).toContain('44444444-4444-4444-4444-444444444444: status unknown; no enrollment holds it; a re-run revokes it (or `tenxbrain auth revoke` by id)');
   }, T);
 
   test('healthy receipt + unreachable serve → WARN (normal transient), never fail', async () => {
@@ -280,22 +280,22 @@ describe('bootstrap_harness_health (#4043)', () => {
 
 // ── 0b. harness hook carrier rows (#6171) ──────────────────────────────────
 
-const HOOK_BIN = '/opt/fake/gbrain';
-const HOOK_ENV = { GBRAIN_SOURCE: 'default', GBRAIN_HOOK_LANE: 'harness' };
+const HOOK_BIN = '/opt/fake/tenxbrain';
+const HOOK_ENV = { TENX_SOURCE: 'default', TENX_HOOK_LANE: 'harness' };
 
 /** A receipt whose claude-code hooks target names `settingsPath` (recorded launcher, no seat). */
 function writeHookReceipt(home: string, settingsPath: string, scope = 'user'): void {
   writeHarnessReceipt(home, harnessReceiptFixture([{ state: 'confirmed' }], {
     targets: [
-      { host: 'claude-code', kind: 'mcp', scope: 'user', name: 'gbrain', state: 'confirmed' },
-      { host: 'claude-code', kind: 'hooks', scope, path: settingsPath, marker: GBRAIN_HARNESS_MARKER_VALUE, launcher: HOOK_BIN, seat: '', state: 'confirmed' },
+      { host: 'claude-code', kind: 'mcp', scope: 'user', name: 'tenxbrain', state: 'confirmed' },
+      { host: 'claude-code', kind: 'hooks', scope, path: settingsPath, marker: TENX_HARNESS_MARKER_VALUE, launcher: HOOK_BIN, seat: '', state: 'confirmed' },
     ],
   }));
 }
 
 function hookGroups(events: readonly string[], marked: boolean, bin = HOOK_BIN): Record<string, unknown[]> {
   return Object.fromEntries(events.map((e) => [e, [{ hooks: [{
-    type: 'command', command: buildClaudeHookCommand(bin, e as never, HOOK_ENV), ...(marked ? { _gbrain: GBRAIN_HARNESS_MARKER_VALUE } : {}),
+    type: 'command', command: buildClaudeHookCommand(bin, e as never, HOOK_ENV), ...(marked ? { _tenxbrain: TENX_HARNESS_MARKER_VALUE } : {}),
   }] }]]));
 }
 
@@ -325,7 +325,7 @@ describe('bootstrap_harness_health hook carrier (#6171)', () => {
     expect(row?.details?.code).toBe('harness_hook_duplicates');
     expect(row?.details?.events).toEqual(['SessionStart', 'UserPromptSubmit', 'PreCompact']);
     const fix = row?.fix as { argv: string[]; consent: string[]; user_message?: string };
-    expect(fix.argv).toEqual(['gbrain', 'bootstrap', 'harness', '--project', project, '--no-capture', '--yes']);
+    expect(fix.argv).toEqual(['tenxbrain', 'bootstrap', 'harness', '--project', project, '--no-capture', '--yes']);
     expect(fix.consent).toEqual(['persistent_install']);
     expect(fix.user_message).toBeTruthy();
     const { parseHarnessArgs } = await import('../src/core/bootstrap/harness.ts');
@@ -345,13 +345,13 @@ describe('bootstrap_harness_health hook carrier (#6171)', () => {
     const [row] = rows(await offlineRun(parent));
     expect(row?.status).toBe('ok');
     expect(row?.details?.reason).toBe('harness_hook_marker_stripped');
-    expect(row?.message).toMatch(/2 harness hook entries .* carry no _gbrain marker/);
+    expect(row?.message).toMatch(/2 harness hook entries .* carry no _tenxbrain marker/);
   }, T);
 
   test('another launcher\'s lookalike → warn harness_hook_unowned; an unparseable carrier → warn naming the file', async () => {
     const { parent, home } = makeHome();
     const settings = join(parent, 'settings.json');
-    writeFileSync(settings, JSON.stringify({ hooks: { ...hookGroups(['Stop'], true), ...hookGroups(['SessionEnd'], false, '/opt/other/gbrain') } }));
+    writeFileSync(settings, JSON.stringify({ hooks: { ...hookGroups(['Stop'], true), ...hookGroups(['SessionEnd'], false, '/opt/other/tenxbrain') } }));
     writeHookReceipt(home, settings);
     const [row] = rows(await offlineRun(parent));
     expect(row?.status).toBe('warn');
@@ -462,7 +462,7 @@ describe('bootstrap_push_health', () => {
     writePushStatus(home, JSON.stringify({ ts: new Date().toISOString(), ok: true }));
     const c = byName(await run(parent), 'bootstrap_push_health');
     expect(c?.status).toBe('warn');
-    expect(c?.message).toBe(`last push ok (${JSON.parse(readFileSync(join(home, 'bootstrap', 'push-status.json'), 'utf8')).ts}), but ${ws} has 1 commit(s) not on origin — recent agent memory is unpushed. Run \`gbrain sources push --path ${ws}\`.`);
+    expect(c?.message).toBe(`last push ok (${JSON.parse(readFileSync(join(home, 'bootstrap', 'push-status.json'), 'utf8')).ts}), but ${ws} has 1 commit(s) not on origin — recent agent memory is unpushed. Run \`tenxbrain sources push --path ${ws}\`.`);
   }, T);
 
   test('last push FAILED → warn naming the reason (regardless of age)', async () => {
@@ -543,7 +543,7 @@ describe('bootstrap_push_health', () => {
     expect(c?.status).toBe('fail');
     expect(c?.message).toContain('DIRTY');
     expect(c?.message).toContain(ws);
-    expect(c?.message).toContain(`Run \`gbrain sources push --path ${ws}\`.`);
+    expect(c?.message).toContain(`Run \`tenxbrain sources push --path ${ws}\`.`);
     expect(c?.fix).toBeUndefined();
   }, T);
 
@@ -605,7 +605,7 @@ describe('bootstrap_push_health', () => {
 
 describe('bootstrap_serve_lock', () => {
   function writeLock(home: string, lock: Record<string, unknown>): void {
-    const lockDir = join(home, 'brain.pglite', '.gbrain-lock');
+    const lockDir = join(home, 'brain.pglite', '.tenxbrain-lock');
     mkdirSync(lockDir, { recursive: true });
     writeFileSync(join(lockDir, 'lock'), JSON.stringify(lock));
   }
@@ -690,7 +690,7 @@ describe('bootstrap_serve_lock', () => {
   test('a corrupt lock file probes to null — no check, no throw', async () => {
     const { parent, home } = makeHome();
     writeHeartbeat(home, [{ outcome: 'ok' }]);
-    const lockDir = join(home, 'brain.pglite', '.gbrain-lock');
+    const lockDir = join(home, 'brain.pglite', '.tenxbrain-lock');
     mkdirSync(lockDir, { recursive: true });
     writeFileSync(join(lockDir, 'lock'), 'not json{{{');
     expect(byName(await run(parent), 'bootstrap_serve_lock')).toBeUndefined();
@@ -745,7 +745,7 @@ describe('bootstrap_runbook_skew', () => {
     const { parent, home } = makeHome();
     const ws = makeWorkspace();
     writeReceipt(home, ws);
-    writeFileSync(join(ws, 'BOOTSTRAP_FOR_AGENTS.md'), '<!-- gbrain-runbook-stamp: 0.0.1 -->\n# runbook\n');
+    writeFileSync(join(ws, 'BOOTSTRAP_FOR_AGENTS.md'), '<!-- tenxbrain-runbook-stamp: 0.0.1 -->\n# runbook\n');
     const c = byName(await run(parent), 'bootstrap_runbook_skew');
     expect(c?.status).toBe('warn');
     expect(c?.message).toContain('0.0.1');
@@ -757,7 +757,7 @@ describe('bootstrap_runbook_skew', () => {
     const ws = makeWorkspace();
     writeReceipt(home, ws);
     expect(byName(await run(parent), 'bootstrap_runbook_skew')).toBeUndefined();
-    writeFileSync(join(ws, 'BOOTSTRAP_FOR_AGENTS.md'), `<!-- gbrain-runbook-stamp: ${VERSION} -->\n`);
+    writeFileSync(join(ws, 'BOOTSTRAP_FOR_AGENTS.md'), `<!-- tenxbrain-runbook-stamp: ${VERSION} -->\n`);
     expect(byName(await run(parent), 'bootstrap_runbook_skew')).toBeUndefined();
   }, T);
 });
@@ -827,7 +827,7 @@ describe('bootstrap_last_verify', () => {
 // Presence-only checks certify dead jobs as healthy, so the doctor probes
 // consent + liveness. These pin the two branch families a unit test can hold
 // deterministically: the non-local environment (no scheduler EXPECTED — ok)
-// and the consented-but-missing job (warn naming `gbrain sources harden`).
+// and the consented-but-missing job (warn naming `tenxbrain sources harden`).
 
 describe('bootstrap_durability_job [B7/D7]', () => {
   /** Env keys that would flip detectExecutionEnvironment away from local. */
@@ -857,7 +857,7 @@ describe('bootstrap_durability_job [B7/D7]', () => {
     writeReceipt(home, ws);
     writeConsent(ws, 'yes'); // even with consent, a cloud sandbox has no scheduler to check
     const checks = await withEnv(
-      { GBRAIN_HOME: parent, CLAUDE_CODE_REMOTE: 'true' },
+      { TENX_HOME: parent, CLAUDE_CODE_REMOTE: 'true' },
       () => bootstrapDoctorChecks(null),
     );
     const c = byName(checks, 'bootstrap_durability_job');
@@ -866,13 +866,13 @@ describe('bootstrap_durability_job [B7/D7]', () => {
     expect(c?.message).toContain('cloud-sandbox');
   }, T);
 
-  test('local + PERSIST_CRON=yes but NO scheduled job on disk → warn naming `gbrain sources harden`', async () => {
+  test('local + PERSIST_CRON=yes but NO scheduled job on disk → warn naming `tenxbrain sources harden`', async () => {
     const { parent, home } = makeHome();
     const ws = makeWorkspace();
     writeReceipt(home, ws);
     writeConsent(ws, 'yes');
     // HOME redirected: the launchd-plist / pull-log probes must never read the
-    // real machine's LaunchAgents (a developer's own gbrain install would flip
+    // real machine's LaunchAgents (a developer's own tenxbrain install would flip
     // the verdict). Fresh empty HOME → durabilityJobStatus kind 'none'.
     const fakeHome = mkdtempSync(join(tmpdir(), 'gb-bdc-fakehome-'));
     tmpDirs.push(fakeHome);
@@ -881,13 +881,13 @@ describe('bootstrap_durability_job [B7/D7]', () => {
     const environment = spyOn(await import('../src/core/execution-env.ts'), 'detectExecutionEnvironment').mockReturnValue('local');
     try {
       const checks = await withEnv(
-        { ...NEUTRAL_ENV, GBRAIN_HOME: parent, HOME: fakeHome },
+        { ...NEUTRAL_ENV, TENX_HOME: parent, HOME: fakeHome },
         () => bootstrapDoctorChecks(null),
       );
       const c = byName(checks, 'bootstrap_durability_job');
       expect(c?.status).toBe('warn');
       expect(c?.message).toContain('PERSIST_CRON=yes');
-      expect(c?.message).toContain('gbrain sources harden workspace');
+      expect(c?.message).toContain('tenxbrain sources harden workspace');
     } finally {
       environment.mockRestore();
     }
@@ -910,16 +910,16 @@ describe('fail-soft umbrella', () => {
   }, T);
 });
 
-// #5371: a managed canonical worktree refuses `gbrain sources push`, and the
-// ownership stamp gbrain writes into it is not unpushed work.
+// #5371: a managed canonical worktree refuses `tenxbrain sources push`, and the
+// ownership stamp tenxbrain writes into it is not unpushed work.
 describe('bootstrap_push_health on a managed canonical worktree (#5371)', () => {
-  const stamp = (ws: string) => writeFileSync(join(ws, '.gbrain-owner.json'), '{}');
-  const MANAGED_PROBE = 'gbrain sources writer status --probe --json';
+  const stamp = (ws: string) => writeFileSync(join(ws, '.tenxbrain-owner.json'), '{}');
+  const MANAGED_PROBE = 'tenxbrain sources writer status --probe --json';
   function expectManagedGuidance(c: Check | undefined, ws: string): void {
     expect(c?.message).toContain(`${ws} is a managed canonical worktree`);
     expect(c?.message).toContain('legacy bulk push is not available');
     expect(c?.message).toContain(MANAGED_PROBE);
-    expect(c?.message).not.toContain('gbrain sources push');
+    expect(c?.message).not.toContain('tenxbrain sources push');
   }
 
   test('stale push + tree whose only change is the ownership stamp → ok, confirmed clean', async () => {
@@ -996,7 +996,7 @@ describe('bootstrap_push_health on a managed canonical worktree (#5371)', () => 
     expect(c?.fix_unavailable_reason).toBeUndefined();
     expect(c?.fix).toMatchObject({
       next: 'run', command: MANAGED_PROBE, consent: [], actor: 'agent',
-      verify: { argv: ['gbrain', 'doctor', '--only', 'bootstrap_push_health', '--json'] },
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'bootstrap_push_health', '--json'] },
     });
     expect(String((c?.fix as { why?: string }).why)).toContain('changes nothing');
   }, T);

@@ -71,10 +71,10 @@ describeDatabase('live Postgres bulk config exclusion (#10881)', () => {
     expect(Buffer.byteLength(SAMPLE_LEDGER_VALUE, 'utf8')).toBeGreaterThan(35_000);
 
     // Capture the exact wire SQL that PostgresEngine.getAllConfig() actually sends.
-    const traceDir = mkdtempSync(join(tmpdir(), 'gbrain-bulk-cfg-trace-'));
+    const traceDir = mkdtempSync(join(tmpdir(), 'tenxbrain-bulk-cfg-trace-'));
     const traceFile = join(traceDir, 'trace.ndjson');
-    const prevTrace = process.env.GBRAIN_SQL_TRACE;
-    process.env.GBRAIN_SQL_TRACE = traceFile;
+    const prevTrace = process.env.TENX_SQL_TRACE;
+    process.env.TENX_SQL_TRACE = traceFile;
     const traced = new PostgresEngine();
     let all: Record<string, string>;
     let capturedSql: string[];
@@ -96,8 +96,8 @@ describeDatabase('live Postgres bulk config exclusion (#10881)', () => {
       }
     } finally {
       await traced.disconnect().catch(() => {});
-      if (prevTrace === undefined) delete process.env.GBRAIN_SQL_TRACE;
-      else process.env.GBRAIN_SQL_TRACE = prevTrace;
+      if (prevTrace === undefined) delete process.env.TENX_SQL_TRACE;
+      else process.env.TENX_SQL_TRACE = prevTrace;
       rmSync(traceDir, { recursive: true, force: true });
     }
 

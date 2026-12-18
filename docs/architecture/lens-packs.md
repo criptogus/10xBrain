@@ -1,29 +1,29 @@
 # Lens packs
 
-Four bundled schema packs that turn the gbrain dream cycle into a multi-lens
-brain. Activate one with `gbrain config set schema_pack <name>` and the cycle
-picks up the pack's declared phases on the next `gbrain dream` run.
+Four bundled schema packs that turn the 10xbrain dream cycle into a multi-lens
+brain. Activate one with `10xbrain config set schema_pack <name>` and the cycle
+picks up the pack's declared phases on the next `10xbrain dream` run.
 
 ## The four packs
 
 ```
-                gbrain-base
+                10xbrain-base
                        ▲
                        │ extends
         ┌──────────────┼──────────────────────┐
         │              │                       │
-   gbrain-creator  gbrain-investor      gbrain-engineer
+   10xbrain-creator  10xbrain-investor      10xbrain-engineer
    (atom + concept  (deal/thesis/        (learning bridge
     lifecycle)       bet_resolution)      for gstack)
         │              │                       │
         └──────────────┼───────────────────────┘
                        │ extends + borrow chain
                        ▼
-              gbrain-everything (meta-pack)
+              10xbrain-everything (meta-pack)
               one brain, three lenses active
 ```
 
-### gbrain-creator
+### 10xbrain-creator
 Atom + concept content-creator lifecycle. Drives two cycle phases:
 
 - `extract_atoms` — per source, Haiku extracts 1-3 atoms from each
@@ -40,9 +40,9 @@ One calibration domain: `concept_themes` / cluster_summary / [concept]
 — tier histogram + page count, not Brier (concepts don't have binary
 outcomes to score against).
 
-### gbrain-investor
+### 10xbrain-investor
 YC / investor lens. Declares 2 net-new page types on top of
-gbrain-base's deal/person/company/yc seed:
+10xbrain-base's deal/person/company/yc seed:
 
 - `thesis` (NEW) — investment thesis with thesis_text + key_bets[] +
   market_view + vintage. Files at `investing/theses/{slug}`. Extractable
@@ -58,7 +58,7 @@ takes), `founder_evaluation` (scalar_brier over person-attached takes),
 `market_call` (weighted_brier over thesis-attached takes; weighted by
 conviction so high-stakes misses cost more).
 
-### gbrain-engineer
+### 10xbrain-engineer
 Bridge-only pack. Declares `learning` page type + reuses base `code`.
 No new cycle phases — the daemon-side `gstack-learnings` IngestionSource watches `~/.gstack/projects/{repo}/learnings.jsonl` and emits
 each JSONL line as a `learning` page when this pack is active. Three
@@ -68,7 +68,7 @@ calibration domains: `architecture_calls` (scalar_brier),
 Speculative ADR/postmortem/refactor_thesis/tech_debt types are
 deferred — they'll ship when a real user authors the first one.
 
-### gbrain-everything
+### 10xbrain-everything
 Meta-pack stacking creator + investor + engineer via the
 `extends` + `borrow_from` chain. Single-active-pack constraint
 preserved — this IS the active pack; the registry walks extends +
@@ -78,10 +78,10 @@ borrow to materialize the merged view.
 [`schema-packs.md` § Merge contract](./schema-packs.md#merge-contract-extends--borrow_from).
 The one rule that matters here: `phases` and `calibration_domains` are
 **NOT** inherited (they gate cycle execution, so each pack must declare
-its own participation explicitly) — which is why `gbrain-everything`
+its own participation explicitly) — which is why `10xbrain-everything`
 re-declares all its phases and all 7 `calibration_domains`.
 
-Activate via `gbrain config set schema_pack gbrain-everything` and
+Activate via `10xbrain config set schema_pack 10xbrain-everything` and
 calibration_profile produces all 7 domain scorecards in one JSONB.
 
 ## Calibration profile domains
@@ -102,7 +102,7 @@ extras}` entry. Four aggregator algorithms (closed enum):
 
 Pack manifests declare domains with `{name, aggregator, page_types}`.
 Domain names are OPEN (third-party packs can declare new domain labels
-without a gbrain release). Aggregator algorithms are CLOSED (safe SQL
+without a 10xbrain release). Aggregator algorithms are CLOSED (safe SQL
 stays in code, validated at pack-load).
 
 ## take_domain_assignments table
@@ -118,14 +118,14 @@ investment in acme-example" can land in BOTH `deal_success` AND
 
 - **Atoms + concepts ship in the binary.** Your OpenClaw's parallel
   atom-pipeline-coordinator + atom-backfill-coordinator + concept-
-  synthesis crons can retire. One `gbrain dream` cron
+  synthesis crons can retire. One `10xbrain dream` cron
   covers everything.
-- **gstack learnings reach gbrain.** Engineer-pack-active brains
+- **gstack learnings reach 10xbrain.** Engineer-pack-active brains
   surface every gstack-logged learning as a queryable page within
   seconds of being written.
-- **Multi-lens calibration.** Activate gbrain-everything and see how
+- **Multi-lens calibration.** Activate 10xbrain-everything and see how
   often you're wrong on deals AND market calls AND architecture
-  AND effort estimates in one `gbrain calibration --json` call.
+  AND effort estimates in one `10xbrain calibration --json` call.
 - **Lossless OpenClaw migration.** The `markdown-greenfield`
   importer (mode='migration') re-ingests existing OpenClaw
   pages with permanent slug-keyed idempotency + per-row JSONL audit

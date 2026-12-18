@@ -3,7 +3,7 @@
  * managed purge reads per source) and the background admission check. A claimed source whose owner is this host
  * can publish only when its host binding names a canonical path and a coordination lock path and the physical root
  * still carries its marker and reservation (`assertPhysicalRoot`). A worktree whose state is still `active` can
- * fail it, for example after `.gbrain-owner.json` is deleted, so a state-only check misses it.
+ * fail it, for example after `.tenxbrain-owner.json` is deleted, so a state-only check misses it.
  *
  * A declared background producer (an explicit background origin or a withAdmissionOrigin('background') run; see
  * declaredBackground) verifies each source once per run (backgroundOwnerCheck caches the outcome for the surrounding

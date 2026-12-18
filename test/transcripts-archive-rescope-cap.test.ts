@@ -1,12 +1,12 @@
 /**
  * GST-2768: a personal archive with more folders than a source's rule limit (MAX_RULES) that becomes shared. The
- * re-scope keeps every earlier day to the owner, leaves a rulebook that still validates, and gbrain access rule list,
+ * re-scope keeps every earlier day to the owner, leaves a rulebook that still validates, and tenxbrain access rule list,
  * rule add and access apply keep working afterwards. Checked with remote=true credentials bound to members through
  * get_page and search. Repo-less PGLite; every value is synthetic.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -28,7 +28,7 @@ const SRC = 'conversations';
 const FOLDERS = 300;
 const NOW = new Date('2026-11-05T00:00:00Z');
 let engine: PGLiteEngine;
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); }, 60_000);
@@ -199,7 +199,7 @@ describe('what status and doctor say after the folder-cap fallback (pglite, remo
     const line = await statusLine();
     expect(line).toMatchObject({ code: 'archive_rescope_folder_cap' });
     expect(line!.message).toContain('now holds ' + (MAX_RULES + 1) + ' rules');
-    expect(line!.message).toContain('gbrain access rule export then import fails validation');
-    expect((await doctorLine()).message).toContain('gbrain access rule export then import fails validation');
+    expect(line!.message).toContain('tenxbrain access rule export then import fails validation');
+    expect((await doctorLine()).message).toContain('tenxbrain access rule export then import fails validation');
   }, 600_000);
 });

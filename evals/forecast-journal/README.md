@@ -1,6 +1,6 @@
 # Forecast-journal gate (W7)
 
-The $0 synthetic gate for the private forecast journal (`src/core/forecast-journal.ts`, `gbrain takes journal`, `gbrain takes scorecard --group-by`). It checks three things on placeholder holders of known skill and placeholder topic pages:
+The $0 synthetic gate for the private forecast journal (`src/core/forecast-journal.ts`, `10xbrain takes journal`, `10xbrain takes scorecard --group-by`). It checks three things on placeholder holders of known skill and placeholder topic pages:
 
 - whether the per-holder statistics rank holders in their true order;
 - whether the journal answers "who was right about T" and keeps the unresolved denominator;
@@ -10,7 +10,7 @@ The preregistration is [`PREREGISTRATION.md`](PREREGISTRATION.md).
 
 ## Current result
 
-**PASS.** Measured on 2026-10-17 at gbrain `65ed40ec6` (branch `capy/w7-forecast-journal`), using the instrument and preregistration frozen in that commit. It was one run of all 20 cohorts and 5,622 predictions. It cost $0 and took 7.4 s on in-memory PGLite.
+**PASS.** Measured on 2026-10-17 at 10xbrain `65ed40ec6` (branch `capy/w7-forecast-journal`), using the instrument and preregistration frozen in that commit. It was one run of all 20 cohorts and 5,622 predictions. It cost $0 and took 7.4 s on in-memory PGLite.
 
 | Criterion | Threshold | Result |
 |---|---|---|
@@ -25,7 +25,7 @@ The median ρ for raw accuracy is also 0.905, so on these cohorts shrinkage neit
 
 The set-F1 of 1.000 and the exact counts are a ceiling. The journal reads the resolutions it was given, so these criteria guard against regressions rather than measure something hard. The ranking criterion is the only one with sampling noise.
 
-The run's `summary.json` and `summary.md` are not committed here. They are mirrored into gbrain-evals when W7 ships.
+The run's `summary.json` and `summary.md` are not committed here. They are mirrored into 10xbrain-evals when W7 ships.
 
 ## What's here
 

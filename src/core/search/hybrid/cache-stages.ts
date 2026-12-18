@@ -151,7 +151,7 @@ export async function prepareSemanticCache(
     embeddingColumn: resolvedColCached.name,
     embeddingModel: resolvedColCached.embeddingModel,
     // #2825 — fold the resolved hard-exclude prefix list (defaults ∪
-    // GBRAIN_SEARCH_EXCLUDE ∪ per-call exclude_slug_prefixes, minus
+    // TENX_SEARCH_EXCLUDE ∪ per-call exclude_slug_prefixes, minus
     // include_slug_prefixes — exactly what the engines' query-build path
     // resolves) into the cache key so a row written under one exclude
     // policy can't be served to a lookup under another.

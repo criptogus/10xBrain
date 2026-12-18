@@ -1,5 +1,5 @@
 /**
- * GBrain OAuth 2.1 Provider — implements MCP SDK's OAuthServerProvider.
+ * TenxBrain OAuth 2.1 Provider — implements MCP SDK's OAuthServerProvider.
  *
  * Backed by raw SQL (PGLite or Postgres), not the BrainEngine interface.
  * OAuth is infrastructure, not brain operations.
@@ -77,7 +77,7 @@ export interface AgentClientBindings {
 // ---------------------------------------------------------------------------
 
 /**
- * Allow-list of RFC 7591 §2 `token_endpoint_auth_method` values gbrain
+ * Allow-list of RFC 7591 §2 `token_endpoint_auth_method` values tenxbrain
  * accepts at registration. Three values, chosen because the SDK's
  * `mcpAuthRouter` advertises exactly these three in
  * `token_endpoint_auth_methods_supported`:
@@ -87,9 +87,9 @@ export interface AgentClientBindings {
  * - `none` — public PKCE-only client (Claude Code, Cursor, ChatGPT custom connector)
  *
  * Three call sites enforce this set:
- *   1. CLI `gbrain auth register-client` (src/commands/auth.ts)
+ *   1. CLI `tenxbrain auth register-client` (src/commands/auth.ts)
  *   2. Admin `POST /admin/api/register-client` (src/commands/serve-http.ts)
- *   3. DCR `POST /register` (this file, GBrainClientsStore.registerClient)
+ *   3. DCR `POST /register` (this file, TenxBrainClientsStore.registerClient)
  *
  * **Read-tolerant by design.** `getClient` returns whatever is stored
  * verbatim — legacy rows with non-allowlist values (e.g. pre-v0.41.3
@@ -146,7 +146,7 @@ function asClientMetadataError(err: unknown): never {
   // base class — keeps the dependency surface stable across SDK versions.
   if (err && typeof err === 'object' && 'errorCode' in err) throw err;
   const message = err instanceof Error ? err.message : String(err);
-  console.warn(`[gbrain dcr] rejected registration: ${message}`);
+  console.warn(`[tenxbrain dcr] rejected registration: ${message}`);
   throw new InvalidClientMetadataError(message);
 }
 
@@ -226,7 +226,7 @@ export function coerceTimestamp(value: unknown): number | undefined {
   return n;
 }
 
-interface GBrainOAuthProviderOptions {
+interface TenxBrainOAuthProviderOptions {
   sql: SqlQuery;
   /** Required for grant issuance/rotation/revocation; registration and verification need only sql. */
   transaction?: OAuthTransaction;
@@ -278,7 +278,7 @@ interface GBrainOAuthProviderOptions {
 /**
  * Default lower clamp bound for DCR-requested token TTLs (#2179). Admins
  * override via the `oauth.dcr_ttl_min_seconds` / `oauth.dcr_ttl_max_seconds`
- * config keys, read once by `gbrain serve --http` at startup. There is
+ * config keys, read once by `tenxbrain serve --http` at startup. There is
  * deliberately NO fixed default max: an unset max derives fail-closed from
  * the operator's --token-ttl (`max(tokenTtl, min)`), so a self-registering
  * client can never out-live the server default without explicit admin opt-in.
@@ -316,7 +316,7 @@ export const dcrRegistrationContext = new AsyncLocalStorage<{ tokenTtlSeconds?: 
 // Clients Store
 // ---------------------------------------------------------------------------
 
-class GBrainClientsStore implements OAuthRegisteredClientsStore {
+class TenxBrainClientsStore implements OAuthRegisteredClientsStore {
   // #2179: DCR TTL bounds are required — the provider resolves fail-closed
   // defaults (max bounded by tokenTtl); no permissive fallback lives here.
   constructor(
@@ -361,7 +361,7 @@ class GBrainClientsStore implements OAuthRegisteredClientsStore {
     // DCR is unauthenticated network input. Every validation failure here
     // MUST become InvalidClientMetadataError (HTTP 400) — plain Errors are
     // converted to opaque 500 server_error by the MCP SDK register handler,
-    // which is what broke Warp/rmcp clients against gbrain.
+    // which is what broke Warp/rmcp clients against tenxbrain.
     let authMethod: TokenEndpointAuthMethod;
     let registeredScope: string;
     let grantTypes: string[];
@@ -384,7 +384,7 @@ class GBrainClientsStore implements OAuthRegisteredClientsStore {
         throw new InvalidClientMetadataError(
           'client_credentials grant is not permitted via dynamic client registration; ' +
           'restart the server with --enable-dcr-insecure to allow it, or register the ' +
-          'client via the gbrain CLI / admin API.',
+          'client via the tenxbrain CLI / admin API.',
         );
       }
 
@@ -401,7 +401,7 @@ class GBrainClientsStore implements OAuthRegisteredClientsStore {
       const { allowed, dropped } = filterAllowedScopes(requestedScopes);
       if (dropped.length > 0) {
         console.warn(
-          `[gbrain dcr] dropping unknown scopes from registration ` +
+          `[tenxbrain dcr] dropping unknown scopes from registration ` +
           `(client_name=${client.client_name || 'unnamed'}): ${dropped.join(' ')}`,
         );
       }
@@ -423,7 +423,7 @@ class GBrainClientsStore implements OAuthRegisteredClientsStore {
       asClientMetadataError(err);
     }
 
-    const clientId = generateToken('gbrain_cl_');
+    const clientId = generateToken('tenxbrain_cl_');
     // v0.34.1 (#909): RFC 7591 §2 — clients that authenticate at the token
     // endpoint via PKCE alone declare `token_endpoint_auth_method: "none"`.
     // For those clients the authorization server MUST NOT issue a client
@@ -437,7 +437,7 @@ class GBrainClientsStore implements OAuthRegisteredClientsStore {
     // `client_secret_post` and explicit `client_secret_basic`) still mint
     // a secret as before.
     const isPublicClient = authMethod === 'none';
-    const clientSecret = isPublicClient ? undefined : generateToken('gbrain_cs_');
+    const clientSecret = isPublicClient ? undefined : generateToken('tenxbrain_cs_');
     const secretHash = clientSecret ? hashToken(clientSecret) : null;
     const now = Math.floor(Date.now() / 1000);
 
@@ -569,20 +569,20 @@ class GBrainClientsStore implements OAuthRegisteredClientsStore {
 // OAuth Provider
 // ---------------------------------------------------------------------------
 
-export class GBrainOAuthProvider implements OAuthServerProvider {
+export class TenxBrainOAuthProvider implements OAuthServerProvider {
   // The SDK otherwise consumes the verifier and calls our exchange with
   // undefined. This provider validates S256 itself before consuming the code,
   // for both the SDK's public-client route and our confidential-client route.
   readonly skipLocalPkceValidation = true;
   private sql: SqlQuery;
   private transaction?: OAuthTransaction;
-  private _clientsStore: GBrainClientsStore;
+  private _clientsStore: TenxBrainClientsStore;
   private readonly dcrDisabled: boolean;
   private tokenTtl: number;
   private refreshTtl: number;
   readonly grants: OAuthGrants;
 
-  constructor(options: GBrainOAuthProviderOptions) {
+  constructor(options: TenxBrainOAuthProviderOptions) {
     this.sql = options.sql;
     this.transaction = options.transaction;
     this.dcrDisabled = options.dcrDisabled === true;
@@ -595,7 +595,7 @@ export class GBrainOAuthProvider implements OAuthServerProvider {
     // unless the admin explicitly configured a wider window.
     const dcrTtlMin = Math.min(options.dcrTtlMinSeconds ?? DEFAULT_DCR_TTL_MIN_SECONDS, TOKEN_TTL_MAX_SECONDS);
     const dcrTtlMax = Math.min(options.dcrTtlMaxSeconds ?? Math.max(this.tokenTtl, dcrTtlMin), TOKEN_TTL_MAX_SECONDS);
-    this._clientsStore = new GBrainClientsStore(
+    this._clientsStore = new TenxBrainClientsStore(
       this.sql,
       options.allowClientCredentialsDcr === true,
       dcrTtlMin,
@@ -816,7 +816,7 @@ export class GBrainOAuthProvider implements OAuthServerProvider {
       const issuedScopes = Array.isArray(row.scopes) ? row.scopes as string[] : [];
       const effectiveScopes = intersectGrantedScopes(issuedScopes, parseScopeString(String(row.current_scopes)));
       const grantProjectionDegraded = row.grant_profile != null && (row.grant_projection_present !== true || !Array.isArray(row.allowed_operations));
-      if (grantProjectionDegraded) throw new InvalidTokenError('Client grant schema incomplete; run gbrain apply-migrations --yes');
+      if (grantProjectionDegraded) throw new InvalidTokenError('Client grant schema incomplete; run tenxbrain apply-migrations --yes');
       // NULL expires_at is treated as expired (fail-closed). Schema permits NULL,
       // and the SDK's bearerAuth requires `typeof expiresAt === 'number'` — we
       // throw here rather than return an undefined-bearing AuthInfo.
@@ -1036,7 +1036,7 @@ export class GBrainOAuthProvider implements OAuthServerProvider {
     // Default is `client_secret_post` (RFC 7591 §2).
     const authMethod = validateTokenEndpointAuthMethod(tokenEndpointAuthMethod);
 
-    const clientId = generateToken('gbrain_cl_');
+    const clientId = generateToken('tenxbrain_cl_');
     // v0.41.3 (T2): atomic public-client INSERT. When the caller declares
     // `tokenEndpointAuthMethod: 'none'` we mint NO secret and INSERT with
     // client_secret_hash = NULL in a single statement. Pre-fix, the admin
@@ -1045,7 +1045,7 @@ export class GBrainOAuthProvider implements OAuthServerProvider {
     // (`client_secret_post` / `client_secret_basic`) get the secret minted
     // and hashed as before.
     const isPublicClient = authMethod === 'none';
-    const clientSecret = isPublicClient ? undefined : generateToken('gbrain_cs_');
+    const clientSecret = isPublicClient ? undefined : generateToken('tenxbrain_cs_');
     const secretHash = clientSecret ? hashToken(clientSecret) : null;
     const now = Math.floor(Date.now() / 1000);
 
@@ -1081,7 +1081,7 @@ export class GBrainOAuthProvider implements OAuthServerProvider {
       return { clientId, clientSecret };
     }
     if (grantPatch || hasScope(parseScopeString(scopes), 'agent')) {
-      throw new Error('Client grants require an up-to-date OAuth schema; run gbrain apply-migrations --yes');
+      throw new Error('Client grants require an up-to-date OAuth schema; run tenxbrain apply-migrations --yes');
     }
     try {
       if (agentBindings) {
@@ -1120,7 +1120,7 @@ export class GBrainOAuthProvider implements OAuthServerProvider {
         isUndefinedColumnError(err, 'bound_max_concurrent') ||
         isUndefinedColumnError(err, 'budget_usd_per_day')
       )) {
-        throw new Error('register-client --bound-* flags require an up-to-date OAuth schema; run `gbrain apply-migrations --yes` and retry.');
+        throw new Error('register-client --bound-* flags require an up-to-date OAuth schema; run `tenxbrain apply-migrations --yes` and retry.');
       }
       // Pre-v60 / pre-v61 brain: column missing. Fall back through both
       // projections so registration still works until apply-migrations.
@@ -1169,7 +1169,7 @@ export class GBrainOAuthProvider implements OAuthServerProvider {
    * DCR clients self-register with source_id='default' +
    * federated_read=['default'] and MUST NOT be able to widen their own
    * scope (fail-closed trust). This is the trusted-operator surface that
-   * changes it afterward: `gbrain auth rescope-client` (local CLI) and
+   * changes it afterward: `tenxbrain auth rescope-client` (local CLI) and
    * POST /admin/api/rescope-client (requireAdmin) both route here.
    *
    * Omitted fields are left untouched (COALESCE). Takes effect on the

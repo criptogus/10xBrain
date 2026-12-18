@@ -1,5 +1,5 @@
 /**
- * `gbrain skillpack scaffold` — bundled-skill scaffold + third-party sources.
+ * `tenxbrain skillpack scaffold` — bundled-skill scaffold + third-party sources.
  *
  * Peeled from src/commands/skillpack.ts (module-size ratchet). Behavior is
  * unchanged from the façade version. Flag-registry note: this file is scanned
@@ -11,7 +11,7 @@ import { join } from 'path';
 
 import {
   bundledSkillSlugs,
-  findGbrainRoot,
+  findtenxbrainRoot,
   loadBundleManifest,
   BundleError,
 } from '../../core/skillpack/bundle.ts';
@@ -29,7 +29,7 @@ import {
 } from '../../core/skillpack/scaffold-third-party.ts';
 import { SkillpackManifestError } from '../../core/skillpack/manifest-v1.ts';
 import { VERSION } from '../../version.ts';
-import { findGbrainOrDie, resolveWorkspace } from './shared.ts';
+import { findtenxbrainOrDie, resolveWorkspace } from './shared.ts';
 import { consentGate } from '../../core/consent-cli.ts';
 import { sharedTokenNotice, writeExposureNotice } from '../../core/grants/shared-exposure.ts';
 import { botHarnessForWorkspace, exposureServesVia } from '../shared-exposure-local.ts';
@@ -47,7 +47,7 @@ export async function cmdScaffold(args: string[]): Promise<void> {
   }
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'gbrain skillpack scaffold <name> | <source> | --all [--workspace PATH] [--dry-run] [--trust] [--no-cache] [--json]\n\n' +
+      'tenxbrain skillpack scaffold <name> | <source> | --all [--workspace PATH] [--dry-run] [--trust] [--no-cache] [--json]\n\n' +
       '<name>   — bundled skill slug (e.g. `book-mirror`)\n' +
       '<source> — third-party skillpack source. Accepted shapes:\n' +
       '             owner/repo                (expands to https://github.com/owner/repo)\n' +
@@ -56,7 +56,7 @@ export async function cmdScaffold(args: string[]): Promise<void> {
       '             ./local/pack.tgz          (local tarball)\n' +
       '\nFlags:\n' +
       '  --workspace PATH    Target workspace (default: auto-detected)\n' +
-      '  --all               Scaffold every bundled skill (gbrain only)\n' +
+      '  --all               Scaffold every bundled skill (tenxbrain only)\n' +
       '  --dry-run           Validate + report; no writes\n' +
       '  --trust             The user\'s approval to trust a new third-party author + pin\n' +
       '                      (without it a non-interactive run writes nothing and exits 3)\n' +
@@ -103,10 +103,10 @@ export async function cmdScaffold(args: string[]): Promise<void> {
 
   if (!all && name !== null && !isThirdPartyShape) {
     // Check if the kebab name matches a bundled-skill slug.
-    const gbrainRoot = findGbrainRoot();
-    if (gbrainRoot) {
+    const tenxbrainRoot = findtenxbrainRoot();
+    if (tenxbrainRoot) {
       try {
-        const manifest = loadBundleManifest(gbrainRoot);
+        const manifest = loadBundleManifest(tenxbrainRoot);
         const slugs = bundledSkillSlugs(manifest);
         if (!slugs.includes(name)) {
           // Not a bundled slug — try the registry.
@@ -138,17 +138,17 @@ export async function cmdScaffold(args: string[]): Promise<void> {
     return;
   }
 
-  const gbrainRoot = findGbrainOrDie();
+  const tenxbrainRoot = findtenxbrainOrDie();
   try {
     const result = runScaffold({
-      gbrainRoot,
+      tenxbrainRoot,
       targetWorkspace,
       skillSlug: all ? null : name!,
       dryRun,
     });
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- targetWorkspace is the local operator's own workspace root, the same root runScaffold just wrote under.
     if (!dryRun) await recordScaffoldBases(join(targetWorkspace, 'skills'), result.files);
-    for (const notice of movedSkillNotices(all ? bundledSkillSlugs(loadBundleManifest(gbrainRoot)) : [name!])) console.error(notice);
+    for (const notice of movedSkillNotices(all ? bundledSkillSlugs(loadBundleManifest(tenxbrainRoot)) : [name!])) console.error(notice);
     if (json) {
       console.log(JSON.stringify({ ok: true, dryRun: result.dryRun, summary: result.summary, files: result.files }, null, 2));
     } else {
@@ -163,7 +163,7 @@ export async function cmdScaffold(args: string[]): Promise<void> {
         // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
         const onboardingPath = join(targetWorkspace, 'skills', '_AGENT_README.md');
         console.log(
-          `\nNext: your agent walks \`skills/*/SKILL.md\` frontmatter \`triggers:\` for routing.\nIf this is a fresh install, read ${onboardingPath} for the agent contract.\nWhen gbrain ships an update later, run \`gbrain skillpack reference --all\` to sweep.`,
+          `\nNext: your agent walks \`skills/*/SKILL.md\` frontmatter \`triggers:\` for routing.\nIf this is a fresh install, read ${onboardingPath} for the agent contract.\nWhen tenxbrain ships an update later, run \`tenxbrain skillpack reference --all\` to sweep.`,
         );
       }
     }
@@ -207,7 +207,7 @@ async function runThirdPartyScaffold(opts: ThirdPartyScaffoldOptions): Promise<v
       if (!found) {
         console.error(
           `Error: no skillpack named "${cls.normalized}" in the registry (${loaded.registry_url}).\n` +
-            `Run \`gbrain skillpack search ${cls.normalized}\` for matches, or pass a full source (owner/repo, https URL, ./path, ./*.tgz).`,
+            `Run \`tenxbrain skillpack search ${cls.normalized}\` for matches, or pass a full source (owner/repo, https URL, ./path, ./*.tgz).`,
         );
         process.exit(2);
       }
@@ -253,7 +253,7 @@ async function runThirdPartyScaffold(opts: ThirdPartyScaffoldOptions): Promise<v
         risk: `Copies third-party skills from ${result.resolved.source} (${pin}) into ${opts.targetWorkspace}; your agent will follow them as instructions, including any scripts they reference. `
           + 'Trust is recorded for this exact author and pin; a different author or pin asks again.',
         user_message: `Install the skillpack ${m.name} by ${m.author} from ${result.resolved.source} (${pin})? Its skills become instructions your agent follows.`,
-        argv: ['gbrain', 'skillpack', 'scaffold', opts.spec, ...opts.args.filter(a => a !== opts.spec && a !== '--yes' && a !== '--trust')],
+        argv: ['tenxbrain', 'skillpack', 'scaffold', opts.spec, ...opts.args.filter(a => a !== opts.spec && a !== '--yes' && a !== '--trust')],
         args: opts.args,
       }, { json: opts.json, env: { preapprovals: {} } });
       if (!auth) return;
@@ -312,7 +312,7 @@ async function runThirdPartyScaffold(opts: ThirdPartyScaffoldOptions): Promise<v
       if (!opts.dryRun && summary && summary.wroteNew > 0) {
         console.log(
           `\nNext: your agent walks skills/*/SKILL.md frontmatter triggers: for routing.\n` +
-            `Run \`gbrain skillpack reference ${m.name}\` later if upstream changes.`,
+            `Run \`tenxbrain skillpack reference ${m.name}\` later if upstream changes.`,
         );
       }
     }

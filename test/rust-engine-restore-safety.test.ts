@@ -1,12 +1,12 @@
 /**
- * Restore safety on a Rust brain (src/core/backup/rust-restore-safety.ts, rust/crates/gbrain-store/src/restore.rs).
+ * Restore safety on a Rust brain (src/core/backup/rust-restore-safety.ts, rust/crates/tenxbrain-store/src/restore.rs).
  *
  * PGLite repairs a restored brain with SQL; a Rust store takes typed members instead. One scenario runs on both: the
  * PGLite arm runs the real restore functions (`quarantineSharedSkillRestore`, `quarantineRestoredExecution` and the job
  * UPDATE of `restorePgliteBackup`), the Rust arm runs `restoreCensus` -> `buildQuarantinePlan` -> `restoreQuarantine`,
  * and both must end in `EXPECTED`. The Rust arm needs the addon `bun run rust:build` writes (rust/target/addon) and
- * skips without it; GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error (the Rust CI job sets it), and
- * GBRAIN_TEST_RUST_ENGINE_ADDON names another addon file (an older one shows the Rust arm failing first).
+ * skips without it; TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error (the Rust CI job sets it), and
+ * TENX_TEST_RUST_ENGINE_ADDON names another addon file (an older one shows the Rust arm failing first).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -26,15 +26,15 @@ import {
 import type { RestoreCensus } from '../src/core/rust-engine/restore-types.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = process.env.GBRAIN_TEST_RUST_ENGINE_ADDON
-  ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = process.env.TENX_TEST_RUST_ENGINE_ADDON
+  ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 
-const temporary = mkdtempSync(join(tmpdir(), 'gbrain-restore-safety-'));
+const temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-restore-safety-'));
 afterAll(() => rmSync(temporary, { recursive: true, force: true }));
 
 const OLD = '/old/home';
@@ -131,7 +131,7 @@ async function pgliteArm(): Promise<Outcome & typeof PGLITE_REVOKES> {
 let addon: RustAddon | undefined;
 
 async function rustArm(): Promise<Outcome> {
-  addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   const dir = join(temporary, `rust-${Math.random().toString(36).slice(2)}`);
   const store = await openRustStore(addon, dir);
   const b = store.brain;
@@ -176,7 +176,7 @@ describe('one restore scenario, both engines', () => {
     expect(await rustArm()).toEqual(EXPECTED);
   });
   withAddon('Rust: the restored store has a fresh brain id in its records and in FORMAT, and opens again', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const dir = join(temporary, 'fresh-id');
     const first = await openRustStore(addon, dir);
     let previous: string;
@@ -200,7 +200,7 @@ describe('one restore scenario, both engines', () => {
     } finally { await again.close(); }
   });
   withAddon('Rust: an archive that holds a live OAuth client or local writer is refused by name before anything changes', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const plan = { restore_id: 'r-auth', sources: [{ id: 'default', local_path: null, rebased_path: null }], settings: [] };
     for (const [name, seed] of [
       ['oauth', (b: RustStore['brain']) => b.insertOauthClient({ client_id: 'c1', client_name: 'one', scope: 'read' })],
@@ -219,7 +219,7 @@ describe('one restore scenario, both engines', () => {
     }
   });
   withAddon('Rust: unfinished work refuses by name, and the refusal changes nothing', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const store = await openRustStore(addon, join(temporary, 'busy'));
     try {
       const before = await store.restoreCensus([]);
@@ -323,7 +323,7 @@ describe('refusals', () => {
 
 describe('store identity in an archive', () => {
   const store = census().store;
-  const metadata = { format_version: 1, kind: 'gbrain-rust', store: { engine_format_version: 5, schema_version: 319, brain_id: 'b', generation: 7 } };
+  const metadata = { format_version: 1, kind: 'tenxbrain-rust', store: { engine_format_version: 5, schema_version: 319, brain_id: 'b', generation: 7 } };
 
   test('a format-5 store in a container at version 1 matches', () => {
     expect(() => checkStoreIdentity(metadata, store)).not.toThrow();

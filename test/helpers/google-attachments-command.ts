@@ -5,7 +5,7 @@ import { disposePersistenceConsumer } from '../../src/core/persistence/service.t
 import { currentExitCode } from '../../src/core/cli-force-exit.ts';
 import { assertSafeE2eDatabaseUrl } from './db-guard.ts';
 
-const input = JSON.parse(process.env.GBRAIN_TEST_GMAIL_COMMAND!);
+const input = JSON.parse(process.env.TENX_TEST_GMAIL_COMMAND!);
 if (input.database.database_url) assertSafeE2eDatabaseUrl(input.database.database_url);
 const engine = input.database.engine === 'postgres' ? new PostgresEngine() : new PGLiteEngine();
 await engine.connect(input.database);

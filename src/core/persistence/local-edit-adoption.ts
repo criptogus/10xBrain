@@ -9,7 +9,7 @@
  * before publication ends `raw_file_changed` and nothing is written; a commit that moved HEAD or a cancelled caller
  * adopts nothing), archives the replaced revision with change_reason
  * `adopted_local_edit`, and, on a Git-durable checkout, commits only that file before its row commits: subject
- * `gbrain: adopt local edit to <path>`, trailers `gbrain-adopted:` and `gbrain-author: unknown`, a commit-ledger line
+ * `tenxbrain: adopt local edit to <path>`, trailers `tenxbrain-adopted:` and `tenxbrain-author: unknown`, a commit-ledger line
  * (`adopted`). A repo-less brain records the adoption in the database alone. The caller's claim is then released and its
  * write prepared again from scratch; its receipt names `adopted: { path, blob, replaced_revision }`.
  *
@@ -22,7 +22,7 @@
  * holds its worktree's queue meanwhile; a file over PAGE_MAX_BYTES (checked before it is read) or a page stored in
  * segments keeps the refusal; so do an unmerged path or a merge, cherry-pick, revert or rebase in progress, a file equal to
  * an earlier stored revision, and one missing a Facts or timeline row the last revision added (a stale editor buffer
- * saved over gbrain's write). The repo-less test walks up for `.git` (a source in a subdirectory of its repository). A
+ * saved over tenxbrain's write). The repo-less test walks up for `.git` (a source in a subdirectory of its repository). A
  * publication that failed after the adoption's commit landed is requeued by recovery and published again (its validate
  * accepts HEAD holding the adopted blob; the commit is then named, not repeated). An adoption another task is
  * publishing is waited on, never left to commit after its caller was refused. The adoption names its caller's claim and
@@ -38,7 +38,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { OperationError, opError, type OperationContext } from '../ops/contract.ts';
 import { PAGE_MAX_BYTES } from '../page-size-policy.ts';
 import { assertInlineBody, isSegmentedPage } from '../page-body/page-shape.ts';
@@ -107,7 +107,7 @@ const logAdoption = (row: WriteRequest, reason: string, error: unknown) => proce
   + `message="${String(error instanceof Error ? error.message : error).replace(/\s+/g, ' ').slice(0, 300)}"; the write keeps its file_database_drift refusal\n`);
 /** The adoption's request id, derived from the caller's write so a write adopts at most once. */
 function adoptionRequestId(row: Pick<WriteRequest, 'id'>): string {
-  const h = sha256(`gbrain:adopt-local-edit:${row.id}`);
+  const h = sha256(`tenxbrain:adopt-local-edit:${row.id}`);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${(8 + (parseInt(h[16]!, 16) & 3)).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
@@ -225,8 +225,8 @@ export async function assertAdoptionCaller(engine: BrainEngine, row: WriteReques
 }
 
 /**
- * #8824: the commit of this adoption when HEAD already holds it: the newest commit on the path is `gbrain: adopt local edit
- * to <path>` carrying this adoption's `gbrain-adopted:` trailer and commit-ledger line, its parent held the pre-adoption
+ * #8824: the commit of this adoption when HEAD already holds it: the newest commit on the path is `tenxbrain: adopt local edit
+ * to <path>` carrying this adoption's `tenxbrain-adopted:` trailer and commit-ledger line, its parent held the pre-adoption
  * blob, and HEAD holds the adopted blob. The ledger's commit line is best-effort (written after `git commit`), so the
  * intent line written before it also proves the commit when its `head_before` is the commit's parent and its message
  * digest is the commit's. Null otherwise, on a repo-less brain, or when Git or the ledger cannot be read.
@@ -289,7 +289,7 @@ async function publishAdoption(engine: BrainEngine, caller: WriteRequest, admitt
     });
     if (!claimed) return (await getWriteRequestById(engine, row.id))!;
     try {
-      const prepared = await prepareManagedFileRepairMutation(engine, claimed, { engine: engine.kind } as GBrainConfig);
+      const prepared = await prepareManagedFileRepairMutation(engine, claimed, { engine: engine.kind } as TenxBrainConfig);
       await localEditAdoptionSeams.beforePublish?.(path);
       row = await publishMutation(engine, claimed, prepared, undefined, {}, clock);
     } catch (error) { row = await finishUnpublishedFailure(engine, claimed, error, 'preparation', clock); }
@@ -362,7 +362,7 @@ export async function adoptLocalEdit(engine: BrainEngine, row: WriteRequest, err
       return null;
     }
     const params = admission.params;
-    const ctx = { engine, sourceId: row.source_id, remote: false, dryRun: false, config: { engine: engine.kind } as GBrainConfig,
+    const ctx = { engine, sourceId: row.source_id, remote: false, dryRun: false, config: { engine: engine.kind } as TenxBrainConfig,
       logger: { info() {}, warn() {}, error() {} } } as OperationContext;
     admitted = await withRegisteredLocalWriter(engine, 'cli', async writer => {
       if (await getWriteRequest(engine, writer.principal, params.request_id)) return null;
@@ -387,7 +387,7 @@ export async function adoptLocalEdit(engine: BrainEngine, row: WriteRequest, err
   }
   if (done.error_code === 'source_changed' && (done.error_detail as { origin?: string } | null)?.origin === 'raw_file_changed') {
     return { error: new OperationError('source_changed', done.error_message ?? 'The canonical file changed after preparation.',
-      `The canonical file of ${row.slug} in source ${row.source_id} changed again while gbrain adopted its local edit, so nothing was written. Read the file, then submit the write again with a new request_id.`) };
+      `The canonical file of ${row.slug} in source ${row.source_id} changed again while tenxbrain adopted its local edit, so nothing was written. Read the file, then submit the write again with a new request_id.`) };
   }
   return null;
 }

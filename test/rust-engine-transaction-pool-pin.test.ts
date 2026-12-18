@@ -64,10 +64,10 @@ describe('the Rust transaction pool has one worker on every shipped path', () =>
   test('on the Rust side only the napi transactions family begins a transaction outside tests', () => {
     const crates = join(ROOT, 'rust', 'crates');
     const beginners = readdirSync(crates)
-      .filter((crate) => crate !== 'gbrain-store')
+      .filter((crate) => crate !== 'tenxbrain-store')
       .flatMap((crate) => files(join(crates, crate, 'src'), (path) => path.endsWith('.rs') && !path.endsWith('_tests.rs')))
       .filter((path) => /\.begin_transaction\s*\(/.test(readFileSync(path, 'utf8')))
       .map((path) => relative(ROOT, path).split(sep).join('/'));
-    expect(beginners).toEqual(['rust/crates/gbrain-napi/src/families/transactions.rs']);
+    expect(beginners).toEqual(['rust/crates/tenxbrain-napi/src/families/transactions.rs']);
   });
 });

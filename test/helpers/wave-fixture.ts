@@ -85,7 +85,7 @@ export async function seedWaveFindings(brain: ManagedBrain, home: string, kinds:
     mkdirSync(self, { recursive: true });
     mkdirSync(corpus, { recursive: true });
     writeFileSync(join(self, 'self-session.jsonl'), '{}\n');
-    writeFileSync(join(corpus, 'self-session.txt'), 'captured from a gbrain claude-cli call');
+    writeFileSync(join(corpus, 'self-session.txt'), 'captured from a tenxbrain claude-cli call');
     await engine.setConfig('dream.synthesize.session_corpus_dir', corpus);
   }
   return { claudeDir, corpus };
@@ -95,7 +95,7 @@ export async function seedWaveFindings(brain: ManagedBrain, home: string, kinds:
 export async function waveBrain(run: (brain: ManagedBrain & { corpus: string }) => Promise<void>,
   opts: { databaseUrl?: string; kinds?: WaveFindingKind[] } = {}): Promise<void> {
   await managedBrain(async brain => {
-    const home = process.env.GBRAIN_HOME!;
+    const home = process.env.TENX_HOME!;
     const { claudeDir, corpus } = await seedWaveFindings(brain, home, opts.kinds);
     await withEnv({ CLAUDE_CONFIG_DIR: claudeDir }, () => run({ ...brain, corpus }));
   }, { databaseUrl: opts.databaseUrl });

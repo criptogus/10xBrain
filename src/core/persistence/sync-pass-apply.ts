@@ -8,7 +8,7 @@
  *   untracked copy in committed mode keeps it, and a working-mode `L = absent` alone retires nothing.
  * - **The mass-delete valve** (§2.6): the round's deletes go through #2828's `planReconcileDeletes`. A trip writes one
  *   `sync-deletes-withheld` record (refreshed each pass) and settles those deletes `withheld`; imports and the stamp
- *   proceed and no per-page hold is written. A cleared trip deletes the record. Only `GBRAIN_ALLOW_MASS_RECONCILE=1` in the
+ *   proceed and no per-page hold is written. A cleared trip deletes the record. Only `TENX_ALLOW_MASS_RECONCILE=1` in the
  *   owner host's environment applies the deletes; a remote caller never does.
  * - **Holds** (rows 6, 9; §3.1 settle mismatch; #6948): a path several live pages record as their origin is an
  *   `origin_conflict` hold of that path alone, with the shared verdict (origin-twins.ts) the sync-time heal acts on;
@@ -352,7 +352,7 @@ async function writePassHolds(engine: BrainEngine, level: ShadowLevel, input: Pa
     if (r.cls === 'delete_drift' && heldRenameOrigins.has(syncOriginPath(passEntryPaths(level, entry.path).sourcePath))) continue;
     if (r.cls === 'delete_drift' && r.uncommitted === 'storage_invalid') {
       pending.push({ entry, code: 'file_drift', slug: entry.slug, kind: 'uncommitted', meta: { side: 'deleted', state: 'file_gone', reason: 'storage_invalid', ...(entry.revision ? { page_revision: entry.revision } : {}) },
-        message: `${path}: the file is gone, but gbrain.yml's storage section is invalid or ambiguous about db_only (it does not load, declares db_only in a form that resolved no directory, or lists a deprecated supabase_only next to canonical keys), so sync cannot tell whether page ${entry.slug} is database-only; it held the path and kept the page instead of deleting it (#8007); the rest of the source synced.` });
+        message: `${path}: the file is gone, but tenxbrain.yml's storage section is invalid or ambiguous about db_only (it does not load, declares db_only in a form that resolved no directory, or lists a deprecated supabase_only next to canonical keys), so sync cannot tell whether page ${entry.slug} is database-only; it held the path and kept the page instead of deleting it (#8007); the rest of the source synced.` });
     } else if (r.cls === 'delete_drift' && r.uncommitted) {
       const why = r.uncommitted === 'ignored' ? '.gitignore excludes it, so Git never kept it' : r.uncommitted === 'origin_unknown' ? 'Git could not show whether a commit held it (its history read did not finish)' : 'no commit in its history holds it';
       pending.push({ entry, code: 'file_drift', slug: entry.slug, kind: 'uncommitted', meta: { side: 'deleted', state: 'file_gone', reason: r.uncommitted, ...(entry.revision ? { page_revision: entry.revision } : {}) },
@@ -468,7 +468,7 @@ async function adoptRecords(engine: BrainEngine, level: ShadowLevel, state: Pass
     const prior = records.get(entry.pageId!);
     const { sourcePath } = passEntryPaths(level, entry.path);
     const base: Omit<SyncImportProvenance, 'recorded_at' | 'validated'> = prior ? (({ recorded_at: _r, validated: _v, ...rest }) => rest)(prior)
-      : { source_id: level.sourceId, incarnation: level.incarnation, page_id: entry.pageId!, origin: sourcePath, raw_sha256: entry.state.levelSha256 ?? '', gbrain_version: VERSION, working: level.mode === 'working' };
+      : { source_id: level.sourceId, incarnation: level.incarnation, page_id: entry.pageId!, origin: sourcePath, raw_sha256: entry.state.levelSha256 ?? '', tenxbrain_version: VERSION, working: level.mode === 'working' };
     return { pageId: entry.pageId!, revision: entry.revision!, record: { ...base, blob_oid: entry.state.level!, disk_blob_oid: entry.state.diskOid ?? prior?.disk_blob_oid ?? entry.state.level!, revision: entry.revision! } };
   });
   state.adopted += (await writeRecords(engine, level, writes, state.recorded)).size;
@@ -527,7 +527,7 @@ async function sweepSlice(engine: BrainEngine, level: ShadowLevel, slice: Shadow
     const raw = entry.state.levelSha256 ?? (bytes ? sha256(bytes) : null);
     if (!raw) return [];
     return [{ pageId: entry.pageId!, revision: entry.revision!, record: { source_id: level.sourceId, incarnation: level.incarnation, page_id: entry.pageId!, origin: sourcePath, raw_sha256: raw,
-      blob_oid: entry.state.level!, disk_blob_oid: entry.state.diskOid ?? entry.state.level!, revision: entry.revision!, parser: syncImportParserFor(path, level.pack), gbrain_version: VERSION,
+      blob_oid: entry.state.level!, disk_blob_oid: entry.state.diskOid ?? entry.state.level!, revision: entry.revision!, parser: syncImportParserFor(path, level.pack), tenxbrain_version: VERSION,
       working: level.mode === 'working' } }];
   });
   const written = await writeRecords(engine, level, writes, state.recorded);
@@ -600,9 +600,9 @@ export function remoteReconcile(level: ShadowLevel, input: { committed: number; 
     else if (['drift', 'keep_db', 'deleted_edited', 'dirty', 'spelling', 'held'].includes(r.cls)) bump('drift');
   }
   if (input.grantPrefixes) unsettled.grant_scope = 1;
-  const verify = { argv: ['gbrain', 'sync', 'status', '--source', level.sourceId, '--json'] };
-  return { committed: input.committed, unsettled, fix: { argv: ['gbrain', 'sync', '--source', level.sourceId], consent: [], actor: 'user', requires_exclusive: false, verify,
-    user_message: `Run gbrain sync --source ${level.sourceId} on the brain host that owns this source: it settles what a remote caller cannot (${Object.keys(unsettled).join(', ') || 'the converged stamp'}).`,
+  const verify = { argv: ['tenxbrain', 'sync', 'status', '--source', level.sourceId, '--json'] };
+  return { committed: input.committed, unsettled, fix: { argv: ['tenxbrain', 'sync', '--source', level.sourceId], consent: [], actor: 'user', requires_exclusive: false, verify,
+    user_message: `Run tenxbrain sync --source ${level.sourceId} on the brain host that owns this source: it settles what a remote caller cannot (${Object.keys(unsettled).join(', ') || 'the converged stamp'}).`,
     why: `This remote sync committed ${input.committed} one-sided write(s). Holds, deletion markers, keep_db writes and the converged stamp are written only by the owner host's own sync, so the source is not stamped until it runs there.` } };
 }
 

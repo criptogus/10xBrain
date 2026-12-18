@@ -14,7 +14,7 @@ import { describe, expect, test } from 'bun:test';
 import { renameSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -124,7 +124,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
       const t2 = await at(b);
 
       const tokens = await mintCallers(b.engine, b.sourceId);
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(b.engine), transaction: fn => b.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(b.engine), transaction: fn => b.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       /** `owner-channel`: the owner's credential speaking for a channel audience that holds another member. */
       const call = async (who: string, op: string, params: Record<string, unknown>) => {
         const header = who === 'owner-channel' ? `member:${OWNER},member:bob-example` : undefined;

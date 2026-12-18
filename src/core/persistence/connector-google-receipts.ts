@@ -18,7 +18,7 @@ function receiptOwnershipRefusal(message: string, snapshot: PageSnapshot | null,
   if (!page) return opError('revision_conflict', message, `${cause} The page is missing, so there is nothing to repair; repeating the repair does not change this.`);
   return opError('revision_conflict', message, `${cause} Page ${page.slug} in ${page.source_id} was left untouched and repeating the repair does not change this; `
     + 'read its frontmatter and tell the user if its attachment metadata needs a manual fix.', {
-    fix: { argv: ['gbrain', 'get', '--source', page.source_id, '--', page.slug], consent: [], actor: 'agent', requires_exclusive: false,
+    fix: { argv: ['tenxbrain', 'get', '--source', page.source_id, '--', page.slug], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Shows the frontmatter the attachment repair refused to change.' },
   });
 }
@@ -26,8 +26,8 @@ function receiptOwnershipRefusal(message: string, snapshot: PageSnapshot | null,
 /** The Gmail page moved under an admitted receipt patch: the receipt is read first, then the repair re-reads the current page. */
 function receiptRaceRefusal(message: string, row: WriteRequest): OperationError {
   return opError('revision_conflict', message, `Page ${row.slug} in ${row.source_id} changed while its attachment receipts were being patched, so request ${row.request_id} was refused and the content was preserved. `
-    + `Read its receipt first (gbrain write-request -- ${row.request_id}); once it is final, gbrain google attachments backfill --source ${row.source_id} --retry-failed re-reads the current page.`, {
-    fix: { argv: ['gbrain', 'write-request', '--', row.request_id], consent: [], actor: 'agent', requires_exclusive: false,
+    + `Read its receipt first (tenxbrain write-request -- ${row.request_id}); once it is final, tenxbrain google attachments backfill --source ${row.source_id} --retry-failed re-reads the current page.`, {
+    fix: { argv: ['tenxbrain', 'write-request', '--', row.request_id], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'The receipt confirms whether the metadata patch published before anything is resubmitted.' },
   });
 }

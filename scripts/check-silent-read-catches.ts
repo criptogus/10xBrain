@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Silent read-catch ratchet (docs/ci-guards.md#silent-read-catches; the
- * "silent-failure class" of docs/research/gbrain-behavior-audit.md).
+ * "silent-failure class" of docs/research/tenxbrain-behavior-audit.md).
  *
  * A catch that turns a failed read into an empty answer tells the user "nothing
  * found" or "healthy" when the truth is "I could not look". The Rust engine copies
@@ -63,7 +63,7 @@
  *        bun scripts/check-silent-read-catches.ts --print | grep -P '\t<metric>\t' >> scripts/silent-read-catches-baseline.tsv
  *      then sort the file (rows are sorted by key) and add notes where a row maps to an audit finding.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture root; baseline read from <root>/scripts/silent-read-catches-baseline.tsv).
+ * Seam: TENX_GUARD_ROOT (fixture root; baseline read from <root>/scripts/silent-read-catches-baseline.tsv).
  */
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -71,7 +71,7 @@ import ts from 'typescript';
 import { runCountRatchet, tsFiles } from './lib/count-ratchet.ts';
 import { SILENT_READ_RULES, type SilentReadRule, type SiteContext } from './silent-read-rules.ts';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const BASELINE_REL = 'scripts/silent-read-catches-baseline.tsv';
 const DEFAULT_MARKER = 'silent-read-ok';
 export const METRICS: readonly string[] = SILENT_READ_RULES.map(r => r.metric);

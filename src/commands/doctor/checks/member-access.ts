@@ -4,7 +4,7 @@
  * preview-first command whose `verify` is the read-only check itself.
  *
  *  - access_readers_malformed: pages whose `readable_by` normalizes to nobody
- *    (gbrain_access_readers() = {!nobody}); remote callers cannot read them.
+ *    (tenxbrain_access_readers() = {!nobody}); remote callers cannot read them.
  *  - access_unknown_readers: readers naming no member or no group (a typo, or
  *    a member not added yet); a group with no members is reported apart.
  *  - access_recent_narrowings: pages whose live revision gained readers in the
@@ -12,7 +12,7 @@
  *    principal that wrote the revision when recorded.
  *  - access_page_readers_backfill: pages whose derived `page_readers` differs
  *    from their frontmatter (written before the migration); they read as
- *    nobody until `gbrain repair access` derives them.
+ *    nobody until `tenxbrain repair access` derives them.
  *
  * A brain that holds no member restriction (config access.restrictions_present)
  * is not applicable for all four; nothing is read.
@@ -29,13 +29,13 @@ const DOCS = 'docs/guides/write-refusals.md#readable_by_invalid';
 
 type PageRef = { source_id: string; slug: string };
 const ref = (p: PageRef) => `${p.source_id}:${p.slug}`;
-const showPage = (p: PageRef, name: string, why: string) => agentFix(['gbrain', 'get', '--source', p.source_id, '--', p.slug], why, name, { docs: DOCS });
+const showPage = (p: PageRef, name: string, why: string) => agentFix(['tenxbrain', 'get', '--source', p.source_id, '--', p.slug], why, name, { docs: DOCS });
 
 async function malformed(engine: BrainEngine): Promise<Check> {
   const name = 'access_readers_malformed';
   const rows = await engine.executeRaw<PageRef & { total: number }>(
     `SELECT source_id, slug, count(*) OVER ()::int AS total FROM pages
-      WHERE deleted_at IS NULL AND frontmatter->'readable_by' IS NOT NULL AND gbrain_access_readers(frontmatter) = ARRAY['!nobody']::text[]
+      WHERE deleted_at IS NULL AND frontmatter->'readable_by' IS NOT NULL AND tenxbrain_access_readers(frontmatter) = ARRAY['!nobody']::text[]
       ORDER BY source_id, slug LIMIT ${SAMPLE}`);
   const total = rows[0]?.total ?? 0;
   if (!total) return { name, status: 'ok', message: 'Every page that names readers names them validly.', details: { count: 0 } };
@@ -49,7 +49,7 @@ async function unknownReaders(engine: BrainEngine): Promise<Check> {
   const name = 'access_unknown_readers';
   const rows = await engine.executeRaw<{ reader: string; kind: 'unknown' | 'retired' | 'empty_group'; pages: number; sample: PageRef }>(
     `WITH named AS (
-       SELECT p.source_id, p.slug, r AS reader FROM pages p, unnest(gbrain_access_readers(p.frontmatter)) AS r
+       SELECT p.source_id, p.slug, r AS reader FROM pages p, unnest(tenxbrain_access_readers(p.frontmatter)) AS r
         WHERE p.deleted_at IS NULL AND p.frontmatter->'readable_by' IS NOT NULL AND r <> '!nobody'),
      classified AS (
        SELECT n.*, CASE
@@ -72,7 +72,7 @@ async function unknownReaders(engine: BrainEngine): Promise<Check> {
     message: `${unknown.length} reader(s) named in readable_by match no live member or group, so they let nobody in: `
       + `${unknown.slice(0, 5).map(r => `${r.reader} (${r.kind}, ${r.pages} page(s), e.g. ${ref(r.sample)})`).join('; ')}. `
       + `Fix the typo in the page, or add the member or group if it is meant to read.${emptyNote}`,
-    fix: { argv: ['gbrain', 'access', first.reader.startsWith('group:') ? 'group' : 'member', 'add', id], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
+    fix: { argv: ['tenxbrain', 'access', first.reader.startsWith('group:') ? 'group' : 'member', 'add', id], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
       why: `Adds ${first.reader} so the pages naming it become readable by it; this widens access, so ask the user first, and fix the page instead when the name is a typo.`,
       verify: doctorVerify(name), docs: DOCS } };
 }
@@ -80,7 +80,7 @@ async function unknownReaders(engine: BrainEngine): Promise<Check> {
 async function recentNarrowings(engine: BrainEngine): Promise<Check> {
   const name = 'access_recent_narrowings';
   const rows = await engine.executeRaw<PageRef & { readers: string[]; writer: string | null; updated_at: string; total: number }>(
-    `SELECT p.source_id, p.slug, gbrain_access_readers(p.frontmatter) AS readers, p.updated_at::text AS updated_at,
+    `SELECT p.source_id, p.slug, tenxbrain_access_readers(p.frontmatter) AS readers, p.updated_at::text AS updated_at,
             CASE WHEN p.revision_principal_kind IS NULL THEN NULL ELSE p.revision_principal_kind || ':' || p.revision_principal_id END AS writer,
             count(*) OVER ()::int AS total
        FROM pages p
@@ -103,14 +103,14 @@ async function backfill(engine: BrainEngine): Promise<Check> {
   const [row] = await engine.executeRaw<{ total: number }>(
     `SELECT count(*)::int AS total FROM pages
       WHERE (frontmatter->'readable_by' IS NOT NULL OR page_readers IS NOT NULL)
-        AND page_readers IS DISTINCT FROM gbrain_access_readers(frontmatter)`);
+        AND page_readers IS DISTINCT FROM tenxbrain_access_readers(frontmatter)`);
   const total = row?.total ?? 0;
   if (!total) return { name, status: 'ok', details: { count: 0 }, message: 'Every page that names readers has its derived readers.' };
   return { name, status: 'warn', details: { count: total, repair: 'access' },
     message: `${total} page(s) name readers in frontmatter but have no derived readers yet (written before member access), so they read as nobody for every remote caller, listed members included. `
-      + 'Preview with gbrain repair access, then apply the printed command after the user agrees; it never widens anything.',
-    fix: agentFix(['gbrain', 'repair', 'access', '--apply'], 'Derives the missing readers; run the preview first and apply after the user agrees. It only restores reads for listed members and never widens anything.', name,
-      { preview_argv: ['gbrain', 'repair', 'access', '--json'], ask_user: true, docs: DOCS }) };
+      + 'Preview with tenxbrain repair access, then apply the printed command after the user agrees; it never widens anything.',
+    fix: agentFix(['tenxbrain', 'repair', 'access', '--apply'], 'Derives the missing readers; run the preview first and apply after the user agrees. It only restores reads for listed members and never widens anything.', name,
+      { preview_argv: ['tenxbrain', 'repair', 'access', '--json'], ask_user: true, docs: DOCS }) };
 }
 
 /** One check's result, or the unknown-convention error when its read failed. */

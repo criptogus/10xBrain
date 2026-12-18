@@ -1,6 +1,6 @@
 /**
  * persistence-validation.yml's managed-sync convergence gate runs in three cells, each naming its chaos modes through
- * GBRAIN_TEST_CONVERGENCE_MODES (GST-4289). Every mode test/sync-convergence.serial.test.ts defines must run in exactly
+ * TENX_TEST_CONVERGENCE_MODES (GST-4289). Every mode test/sync-convergence.serial.test.ts defines must run in exactly
  * one cell on every event, or a mode would silently stop running.
  */
 import { describe, expect, test } from 'bun:test';
@@ -30,8 +30,8 @@ describe('managed-sync convergence cells (GST-4289)', () => {
   });
 
   test('each cell passes its modes to the harness, names them, and keeps its own evidence; no cell is event-gated', () => {
-    const step = job.steps.find(entry => entry.env?.GBRAIN_TEST_CONVERGENCE === '1')!;
-    expect(step.env!.GBRAIN_TEST_CONVERGENCE_MODES).toBe('${{ matrix.modes }}');
+    const step = job.steps.find(entry => entry.env?.TENX_TEST_CONVERGENCE === '1')!;
+    expect(step.env!.TENX_TEST_CONVERGENCE_MODES).toBe('${{ matrix.modes }}');
     expect(job.name).toContain('${{ matrix.modes }}');
     expect(JSON.stringify(job.steps)).toContain('convergence-bun-${{ matrix.bun }}-${{ matrix.modes }}');
     expect(job.if).not.toContain('matrix');

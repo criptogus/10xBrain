@@ -12,16 +12,16 @@ import { withEnv } from './helpers/with-env.ts';
 const cloneId = '12345678-abcd-4abc-8abc-123456789abc';
 
 async function fixture(targetName: string, run: (record: TopologyCloneRecovery, home: string) => Promise<void>) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-recovery-paths-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-paths-')));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const target = join(home, targetName);
       await run({
         version: 1, kind: 'clone', phase: 'aborting', operation: 'add',
         sourceId: 'recovery-source', incarnation: randomUUID(), worktreeId: randomUUID(),
         ownerHostId: localHostId(), ownerEpoch: '1', target,
-        stage: join(home, `.gbrain-clone-${targetName}-${cloneId}`),
-        aside: `${target}.gbrain-old-${cloneId}`, beforeHash: null, afterHash: null,
+        stage: join(home, `.tenxbrain-clone-${targetName}-${cloneId}`),
+        aside: `${target}.tenxbrain-old-${cloneId}`, beforeHash: null, afterHash: null,
         manifest: null, canonicalStamp: '', checkpoint: null, sourceRemoteUrl: null,
         input: { operation: 'add', sourceId: 'recovery-source', path: target }, cloneBudget: 65_536,
       }, home);
@@ -56,10 +56,10 @@ test.each(['canonical', 'brain.[v1]+(draft)$^{backup}', 'brain with spaces-è¨˜æ†
 
 test('clone recovery rejects malformed staging tokens and target prefix collisions', async () => fixture('brain.[v1]+(draft)', async (record, home) => {
   for (const suffix of ['', cloneId.slice(1), `${cloneId}a`, cloneId.toUpperCase(), `${cloneId.slice(0, -1)}g`, `extra-${cloneId}`]) {
-    await expectValidation({ ...record, stage: join(home, `.gbrain-clone-${basename(record.target)}-${suffix}`) }, false);
+    await expectValidation({ ...record, stage: join(home, `.tenxbrain-clone-${basename(record.target)}-${suffix}`) }, false);
   }
   for (const targetName of ['brainX[v1]+(draft)', 'brain.v1draft', `${basename(record.target)}-other`]) {
-    await expectValidation({ ...record, stage: join(home, `.gbrain-clone-${targetName}-${cloneId}`) }, false);
+    await expectValidation({ ...record, stage: join(home, `.tenxbrain-clone-${targetName}-${cloneId}`) }, false);
   }
 }));
 
@@ -69,10 +69,10 @@ test('clone recovery retains parent, canonical path, aside prefix and owner chec
     { aside: join(home, 'other', basename(record.aside)) },
     { stage: `${home}/./${basename(record.stage)}` },
     { target: `${home}/./canonical` },
-    { aside: `${record.target}-other.gbrain-old-${cloneId}` },
-    { aside: `${record.target}.gbrain-old-` },
-    { aside: `${record.target}.gbrain-old-${cloneId.toUpperCase()}` },
-    { aside: `${record.target}.gbrain-old-${cloneId}g` },
+    { aside: `${record.target}-other.tenxbrain-old-${cloneId}` },
+    { aside: `${record.target}.tenxbrain-old-` },
+    { aside: `${record.target}.tenxbrain-old-${cloneId.toUpperCase()}` },
+    { aside: `${record.target}.tenxbrain-old-${cloneId}g` },
     { ownerHostId: randomUUID() },
   ];
   for (const change of invalid) await expectValidation({ ...record, ...change }, false);

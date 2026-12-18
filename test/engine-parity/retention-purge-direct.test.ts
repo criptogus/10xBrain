@@ -6,7 +6,7 @@
  *  - Contract: upsertDerivedOriginPark, recordOwedPurgeRows, listOwedPurgeRecords, pruneOwedPurgeRecords,
  *    pruneOriginParkRecords, prunePurgeParkRecords, recordPurgeFailureRecord, markPurgeParksInactive,
  *    listReleasedPurgeOrigins, listRederiveHeldConceptIds and listExpiredPageIds answer the same on every engine arm
- *    (PGLite always; Postgres with DATABASE_URL; the Rust arm with GBRAIN_TEST_RUST_ARM=1).
+ *    (PGLite always; Postgres with DATABASE_URL; the Rust arm with TENX_TEST_RUST_ARM=1).
  *  - Regression: an engine that answers one of these differently changes which tombstones a retention purge removes or
  *    keeps, and which parks, owed purges and failure records it keeps.
  *  - Seam: the engine members, called with the arm's engine. Rows are seeded through typed members only (putPage,

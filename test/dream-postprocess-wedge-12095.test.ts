@@ -32,7 +32,7 @@ let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-dream-wedge-12095-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-wedge-12095-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -101,7 +101,7 @@ test('#12095: retitled re-run child settles into recovery_required PostprocessCo
       slug: retitledSlug,
       source_id: sourceId,
       code: 'recovery_required',
-      fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] },
+      fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] },
     });
     expect(conflicts[0]!.message).toContain(retitledSlug);
     expect(conflicts[0]!.message).toContain(sourceId);
@@ -157,7 +157,7 @@ test('#12095: pre-admission canonical_file_missing settles into source_changed P
       source_id: sourceId,
       code: 'source_changed',
       detail: CANONICAL_FILE_MISSING,
-      fix: { argv: ['gbrain', 'sources', 'reconcile', sourceId, ghostSlug, '--brain', 'host', '--preview', '--json'] },
+      fix: { argv: ['tenxbrain', 'sources', 'reconcile', sourceId, ghostSlug, '--brain', 'host', '--preview', '--json'] },
     });
     expect(conflicts[0]!.message).toContain(ghostSlug!);
     expect(conflicts[0]!.message).toContain(CANONICAL_FILE_MISSING);
@@ -226,7 +226,7 @@ test('#12095: pre-admission file_database_drift settles into source_changed Post
       source_id: sourceId,
       code: 'source_changed',
       detail: 'file_database_drift',
-      fix: { argv: ['gbrain', 'sources', 'reconcile', sourceId, '--brain', 'host', '--audit', '--conflicts', '--json'] },
+      fix: { argv: ['tenxbrain', 'sources', 'reconcile', sourceId, '--brain', 'host', '--audit', '--conflicts', '--json'] },
     });
     expect(conflicts[0]!.message).toContain(driftedSlug!);
     expect(conflicts[0]!.message).toContain('file_database_drift');

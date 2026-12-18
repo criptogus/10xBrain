@@ -7,4 +7,4 @@ triggers:
 
 # alpha
 
-Run `gbrain pages purgedeleted --dry-run`.
+Run `10xbrain pages purgedeleted --dry-run`.

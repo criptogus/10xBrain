@@ -7,7 +7,7 @@
  * env, and reports `thinking: 'disabled_below_floor'` in its provider metadata.
  * A larger cap, or no cap, leaves thinking to the CLI.
  *
- * A POSIX shell stub at GBRAIN_CLAUDE_CLI_BIN plays the CLI and records what it
+ * A POSIX shell stub at TENX_CLAUDE_CLI_BIN plays the CLI and records what it
  * was handed; no live CLI or provider account is used.
  */
 import { describe, expect, test } from 'bun:test';
@@ -38,7 +38,7 @@ async function call(maxOutputTokens: number | undefined): Promise<{ env: string;
   ].join('\n') + '\n');
   chmodSync(bin, 0o755);
   try {
-    const out = await withEnv({ GBRAIN_CLAUDE_CLI_BIN: bin, MAX_THINKING_TOKENS: undefined, CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined }, () =>
+    const out = await withEnv({ TENX_CLAUDE_CLI_BIN: bin, MAX_THINKING_TOKENS: undefined, CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined }, () =>
       new ClaudeCliLanguageModel('claude-sonnet-5-5').doGenerate({
         prompt: [{ role: 'user', content: [{ type: 'text', text: 'Reply OK' }] }],
         ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),

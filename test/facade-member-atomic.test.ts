@@ -32,13 +32,13 @@ function injectSecondStatement(engine: BrainEngine, marker: string, position = 2
 const WATCH_EXPIRES_AT = new Date(Date.now() + 30 * 86_400_000).toISOString();
 
 async function seedMember(engine: BrainEngine) {
-  await engine.openWakeWatch({ event: 'gbrain.job.finished', target: 'job-1', targetRef: null, principalKind: 'oauth_client', principalId: 'client',
+  await engine.openWakeWatch({ event: 'tenxbrain.job.finished', target: 'job-1', targetRef: null, principalKind: 'oauth_client', principalId: 'client',
     memberId: 'member', wakeUser: '00000000000000000000000000000001', wsSubscriptionId: 'member-watch', expiresAt: WATCH_EXPIRES_AT });
   await engine.recordWakeTermsAcceptance('member:member', TERMS);
 }
 
 async function seedCredential(engine: BrainEngine) {
-  await engine.openWakeWatch({ event: 'gbrain.job.finished', target: 'job-1', targetRef: null, principalKind: 'legacy_token', principalId: TOKEN,
+  await engine.openWakeWatch({ event: 'tenxbrain.job.finished', target: 'job-1', targetRef: null, principalKind: 'legacy_token', principalId: TOKEN,
     memberId: null, wakeUser: '00000000000000000000000000000001', wsSubscriptionId: 'credential-watch', expiresAt: WATCH_EXPIRES_AT });
   await engine.recordWakeTermsAcceptance(`legacy_token:${TOKEN}`, TERMS);
 }
@@ -59,7 +59,7 @@ async function addRelationship(engine: BrainEngine, from: string, to: string) {
   expect(await engine.writeManualLinkTransitions({ from, to, linkType: 'works_at', sourceId }, [{ kind: 'start', occurred_on: '2026-01-01' }])).toMatchObject({ inserted: 1 });
 }
 
-for (const backend of [...testBackends(), ...(process.env.GBRAIN_TEST_RUST_ARM === '1' ? ['rust'] : [])] as Backend[]) {
+for (const backend of [...testBackends(), ...(process.env.TENX_TEST_RUST_ARM === '1' ? ['rust'] : [])] as Backend[]) {
   describe(`facade multi-statement atomicity (${backend})`, () => {
     let opened: Opened;
     beforeAll(async () => {

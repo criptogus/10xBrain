@@ -83,7 +83,7 @@ describe('mintLegacyToken', () => {
       scopes: ['read', 'write'],
       sourceGrant: ['default', 'wiki'],
     });
-    expect(minted.token).toMatch(/^gbrain_[0-9a-f]{64}$/);
+    expect(minted.token).toMatch(/^tenxbrain_[0-9a-f]{64}$/);
     expect(minted.id).toMatch(/^[0-9a-f-]{36}$/);
 
     const rows = await sql`
@@ -137,7 +137,7 @@ describe('mintLegacyToken on a brain without the grant columns', () => {
 
   test('refuses with migrations_pending and a filled fix instead of writing a JSONB-only grant', async () => {
     const refusal = await mintLegacyToken(bare, { name: 'pre-columns', takesHolders: ['world'], scopes: ['read'] }).catch(e => e);
-    expect(refusal).toMatchObject({ code: 'migrations_pending', fix: { argv: ['gbrain', 'apply-migrations', '--yes'], actor: 'agent' } });
+    expect(refusal).toMatchObject({ code: 'migrations_pending', fix: { argv: ['tenxbrain', 'apply-migrations', '--yes'], actor: 'agent' } });
     expect(refusal.why).toBeTruthy();
     expect(await bare.executeRaw('SELECT 1 FROM access_tokens')).toHaveLength(0);
   });

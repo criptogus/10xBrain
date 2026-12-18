@@ -23,8 +23,8 @@ import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import postgres from '#postgres';
 import {
-  codeOf, DATABASE_URL, fixOf, gbrain, graduationTest, graduationTestIf, hostedRoleTarget, passwordLeaks, passwordOf, startGbrain, stateOf,
-  TARGET_ENV, release, waitForEvent, type GbrainResult, type TargetDb,
+  codeOf, DATABASE_URL, fixOf, tenxbrain, graduationTest, graduationTestIf, hostedRoleTarget, passwordLeaks, passwordOf, starttenxbrain, stateOf,
+  TARGET_ENV, release, waitForEvent, type tenxbrainResult, type TargetDb,
 } from '../helpers/graduation-e2e.ts';
 import { authority, expectGraduated, legacyCase, planAndRun, scratchRoot, targetRowState, type Case } from '../helpers/graduation-scenarios.ts';
 
@@ -42,17 +42,17 @@ const dockerAvailable = !!Bun.which('docker') && docker('info', '--format', '{{.
 
 /** A disposable pg16 server whose target database lives on a 64 MiB tmpfs tablespace. */
 async function tmpfsTarget(): Promise<TargetDb & { container: string; fill(leaveKb: number): void; drain(): void }> {
-  const container = `gbrain-graduation-enospc-${randomUUID().slice(0, 8)}`;
+  const container = `tenxbrain-graduation-enospc-${randomUUID().slice(0, 8)}`;
   const started = docker('run', '-d', '--name', container, '--tmpfs', '/small:rw,size=64m,mode=1777', '-e', 'POSTGRES_PASSWORD=postgres',
-    '-e', 'POSTGRES_DB=gbrain_test', '-p', '127.0.0.1::5432', 'pgvector/pgvector:pg16');
+    '-e', 'POSTGRES_DB=tenxbrain_test', '-p', '127.0.0.1::5432', 'pgvector/pgvector:pg16');
   if (started.code !== 0) throw new Error(`docker run: ${started.err}`);
   cleanups.push(async () => { docker('rm', '-f', container); });
   const port = docker('port', container, '5432/tcp').out.split(':').pop();
   for (let i = 0; i < 120 && docker('exec', container, 'pg_isready', '-U', 'postgres').code !== 0; i++) await Bun.sleep(500);
   await Bun.sleep(1000);
   docker('exec', '-u', 'postgres', container, 'mkdir', '-p', '/small/ts');
-  const admin = `postgresql://postgres:postgres@127.0.0.1:${port}/gbrain_test`;
-  const database = 'gbrain_test_graduation_enospc';
+  const admin = `postgresql://postgres:postgres@127.0.0.1:${port}/tenxbrain_test`;
+  const database = 'tenxbrain_test_graduation_enospc';
   const sql = postgres(admin, { max: 1, prepare: false, onnotice: () => {} });
   try {
     await sql.unsafe(`CREATE TABLESPACE small LOCATION '/small/ts'`);
@@ -75,7 +75,7 @@ describe.skipIf(!DATABASE_URL)('graduation: target faults', () => {
     const target = await tmpfsTarget();
     const c = await legacyCase('enospc', target);
     const { argv, env } = await planAndRun(c);
-    const child = startGbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['target_fenced'] } });
+    const child = starttenxbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['target_fenced'] } });
     const paused = await waitForEvent(c.events, e => e.event === 'paused', child);
     target.fill(128);
     release(c.events, paused.ordinal!);
@@ -85,12 +85,12 @@ describe.skipIf(!DATABASE_URL)('graduation: target faults', () => {
     const a = await authority(c);
     expect(a.target).toBe(false);
     expect(['copying', 'verify_failed', null]).toContain(await targetRowState(c.target.url));
-    const status = await gbrain(['migrate', '--status', '--json'], { home: c.fx.home });
+    const status = await tenxbrain(['migrate', '--status', '--json'], { home: c.fx.home });
     expect(status.code).toBe(0);
     expect(stateOf(status.json)).not.toBe('graduated');
 
     target.drain();
-    const resumed = await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 900_000 });
+    const resumed = await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home, timeoutMs: 900_000 });
     expect({ code: resumed.code, stderr: resumed.code === 0 ? '' : resumed.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
     await expectGraduated(c, 'after ENOSPC resume');
   }, 900_000);
@@ -100,26 +100,26 @@ describe.skipIf(!DATABASE_URL)('graduation: target faults', () => {
     cleanups.push(() => hosted.close());
     const c = await legacyCase('rotation', hosted);
     const oldUrl = hosted.url;
-    const results: GbrainResult[] = [];
+    const results: tenxbrainResult[] = [];
     const { argv, env, plan } = await planAndRun(c, { url: oldUrl });
     results.push(plan);
-    const child = startGbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['table_copied@pages'] } });
+    const child = starttenxbrain(argv, { home: c.fx.home, env, hooks: { events: c.events, pause: ['table_copied@pages'] } });
     await waitForEvent(c.events, e => e.event === 'paused', child);
     child.kill('SIGKILL');
     results.push(await child.exited);
 
     const newUrl = await hosted.rotatePassword();
-    const refused = await gbrain(['migrate', '--resume', '--json'], { home: c.fx.home });
+    const refused = await tenxbrain(['migrate', '--resume', '--json'], { home: c.fx.home });
     results.push(refused);
     expect(refused.code).toBe(1);
     expect(codeOf(refused.json)).toBe('graduation_target_auth_failed');
     expect(fixOf(refused.json)?.next).toBe('ask_user');
     expect(JSON.stringify(fixOf(refused.json))).toContain('--url-env');
 
-    const resumed = await gbrain(['migrate', '--resume', '--url-env', TARGET_ENV, '--json'], { home: c.fx.home, env: { [TARGET_ENV]: newUrl }, timeoutMs: 900_000 });
+    const resumed = await tenxbrain(['migrate', '--resume', '--url-env', TARGET_ENV, '--json'], { home: c.fx.home, env: { [TARGET_ENV]: newUrl }, timeoutMs: 900_000 });
     results.push(resumed);
     expect({ code: resumed.code, stderr: resumed.code === 0 ? '' : resumed.stderr.slice(-3000) }).toEqual({ code: 0, stderr: '' });
-    const status = await gbrain(['migrate', '--status', '--json'], { home: c.fx.home });
+    const status = await tenxbrain(['migrate', '--status', '--json'], { home: c.fx.home });
     results.push(status);
     await expectGraduated({ ...c, target: { ...hosted, url: newUrl } }, 'after rotation');
     expect(passwordLeaks(passwordOf(oldUrl), results, c.fx.dir)).toEqual([]);
@@ -132,11 +132,11 @@ describe.skipIf(!DATABASE_URL)('graduation: target faults', () => {
     const c = await legacyCase('ddl-mismatch');
     const elsewhere = await legacyCase('ddl-elsewhere');
     cleanups.push(() => c.target.close(), () => elsewhere.target.close());
-    const plan = await gbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--plan', '--json'],
-      { home: c.fx.home, env: { [TARGET_ENV]: c.target.url, GBRAIN_DIRECT_DATABASE_URL: elsewhere.target.url } });
+    const plan = await tenxbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--plan', '--json'],
+      { home: c.fx.home, env: { [TARGET_ENV]: c.target.url, TENX_DIRECT_DATABASE_URL: elsewhere.target.url } });
     const run = plan.code === 0
-      ? await gbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--yes', '--expect', String(plan.json?.plan_hash ?? plan.json?.planHash), '--json'],
-        { home: c.fx.home, env: { [TARGET_ENV]: c.target.url, GBRAIN_DIRECT_DATABASE_URL: elsewhere.target.url } })
+      ? await tenxbrain(['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--yes', '--expect', String(plan.json?.plan_hash ?? plan.json?.planHash), '--json'],
+        { home: c.fx.home, env: { [TARGET_ENV]: c.target.url, TENX_DIRECT_DATABASE_URL: elsewhere.target.url } })
       : plan;
     expect(codeOf(run.json)).toBe('graduation_target_ddl_unreachable');
     expect(fixOf(run.json)?.next).toBe('ask_user');

@@ -28,7 +28,7 @@ afterAll(() => resetGateway());
 function probe(lines: string[]): unknown {
   const out = Bun.spawnSync([process.execPath, '-e', lines.join('\n')], {
     cwd: REPO_ROOT,
-    env: { ...process.env, GBRAIN_HOME: '/nonexistent-gbrain-home' },
+    env: { ...process.env, TENX_HOME: '/nonexistent-tenxbrain-home' },
   });
   if (out.exitCode !== 0) throw new Error(out.stderr.toString());
   return JSON.parse(out.stdout.toString().trim().split('\n').pop()!);

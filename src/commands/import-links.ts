@@ -22,7 +22,7 @@ export interface ImportLinkExtractionSummary {
 
 /**
  * Extract wikilink and frontmatter graph edges (plus canonical timeline rows and
- * `links_extracted_at` watermarks) for pages imported by `gbrain import`, using the
+ * `links_extracted_at` watermarks) for pages imported by `tenxbrain import`, using the
  * same deterministic DB extractors as `sync` / `extract --stale` (zero LLM keys).
  * Imported slugs always run first; any remaining stale backlog (such as earlier
  * `wanted_links` origins unblocked by this import) drains within the same cap.

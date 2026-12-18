@@ -59,7 +59,7 @@ parityTest('take rows and health retain private, deleted, and other-source popul
   const otherPage = await engine.putPage('notes/other', page('Other'), { sourceId: 'other' });
 
   await engine.transaction(async tx => {
-    await tx.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_origin'], ['operator_curated', '"take-proof"']);
+    await tx.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_origin'], ['operator_curated', '"take-proof"']);
     await tx.addTakesBatch([
       { page_id: publicPage.id, row_num: 2, claim: 'on grid', kind: 'take', holder: 'fixture-holder', weight: 0.05 },
       { page_id: publicPage.id, row_num: 1, claim: 'stamped', kind: 'take', holder: 'fixture-holder', weight: 0.5 },

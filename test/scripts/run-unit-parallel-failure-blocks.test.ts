@@ -15,7 +15,7 @@ let root = '';
 let log = '';
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-failure-blocks-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-failure-blocks-'));
   mkdirSync(join(root, 'scripts', 'lib'), { recursive: true });
   mkdirSync(join(root, 'test'), { recursive: true });
   for (const f of ['lib/test-env.sh', 'run-unit-parallel.sh', 'run-unit-shard.sh', 'run-serial-tests.sh', 'sharding.ts']) {
@@ -32,7 +32,7 @@ beforeAll(() => {
   spawnSync('bash', [join(root, 'scripts', 'run-unit-parallel.sh'), '--shards', '1'], {
     cwd: root,
     stdio: 'ignore',
-    env: { ...process.env, GBRAIN_TEST_NO_MEM_ADAPT: '1', GBRAIN_TEST_NO_OOM_FALLBACK: '1' },
+    env: { ...process.env, TENX_TEST_NO_MEM_ADAPT: '1', TENX_TEST_NO_OOM_FALLBACK: '1' },
   });
   const path = join(root, '.context', 'test-failures.log');
   log = existsSync(path) ? readFileSync(path, 'utf-8') : '';

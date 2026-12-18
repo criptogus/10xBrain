@@ -14,7 +14,7 @@ return and writes a report. Everything stays on the brain's own machine. The rec
 
 ## What it keeps, and where
 
-Everything lives under `<gbrain home>/shadow/<brain>/` in owner-only files (mode 0600, folders 0700):
+Everything lives under `<10xbrain home>/shadow/<brain>/` in owner-only files (mode 0600, folders 0700):
 
 | Path | What it holds | Content? |
 |---|---|---|
@@ -29,24 +29,24 @@ Hashes are keyed with a per-brain secret in `capture/key`, so a short value cann
 ## Turn it on
 
 ```bash
-gbrain engine shadow capture on --yes
-gbrain engine shadow replay            # the first run only seeds the copies; recording starts now
+10xbrain engine shadow capture on --yes
+10xbrain engine shadow replay            # the first run only seeds the copies; recording starts now
 ```
 
-Then restart long-running gbrain processes (`gbrain serve`, an MCP server): only engines opened after capture is on
-record. `gbrain engine shadow capture status` lists how many processes are recording.
+Then restart long-running 10xbrain processes (`10xbrain serve`, an MCP server): only engines opened after capture is on
+record. `10xbrain engine shadow capture status` lists how many processes are recording.
 
-Each later `gbrain engine shadow replay` replays the recording since the last run, deletes that recording and its
+Each later `10xbrain engine shadow replay` replays the recording since the last run, deletes that recording and its
 copies, and seeds fresh copies for the next one. Run it once a night. It needs the Rust engine addon installed.
 
 The seed opens the brain itself. A PGLite brain can be open in only one process, so on a PGLite brain stop resident
-gbrain processes (`gbrain serve`, an MCP server) for the few minutes of the nightly run and start them again after. If
+10xbrain processes (`10xbrain serve`, an MCP server) for the few minutes of the nightly run and start them again after. If
 the brain cannot be opened, the run stops with `shadow_replay_seed_failed` before it retires anything, and the
 recording waits for the next run. A Postgres brain needs no window.
 
 The copies are PGLite and Rust. A difference shows that the two engines disagree, not which one is wrong. The copies
 get the brain's own embedding layout. A Postgres replay copy is not in this release: setting
-`GBRAIN_SHADOW_REPLAY_POSTGRES_URL` stops the run with `shadow_replay_postgres_unavailable` ("postgres replay arm not
+`TENX_SHADOW_REPLAY_POSTGRES_URL` stops the run with `shadow_replay_postgres_unavailable` ("postgres replay arm not
 in this release") before anything runs.
 
 ## What the replay does and does not do
@@ -103,9 +103,9 @@ in this release") before anything runs.
 
 ## Purge
 
-When you purge a page or fact, gbrain writes a line to its purge log. Any new purge-log line, or a purge log that
+When you purge a page or fact, 10xbrain writes a line to its purge log. Any new purge-log line, or a purge log that
 cannot be read, deletes the whole current recording and its copies (and any recording kept for a retry). It also deletes recordings and copies a crashed nightly run left behind. The process doing the purge does this at once, whether capture is on, off or turned off with
-`GBRAIN_SHADOW_CAPTURE=off`, as long as the brain has a capture directory. Other processes and the nightly run check
+`TENX_SHADOW_CAPTURE=off`, as long as the brain has a capture directory. Other processes and the nightly run check
 before they write. A running replay is stopped within seconds. Nothing purged is replayed. The next nightly run seeds new copies from
 the purged brain. Every purge path runs the same full cleanup, and `capture delete` and `engine shadow stop --delete` share one delete
 path that refuses while a replay runs. Reports and summaries hold no content, so a purge has nothing to remove there.
@@ -113,28 +113,28 @@ path that refuses while a replay runs. Reports and summaries hold no content, so
 ## Stop and delete
 
 ```bash
-gbrain engine shadow capture off                 # stops every recording process at its next write; deletes nothing
-GBRAIN_SHADOW_CAPTURE=off gbrain serve           # off for any process started with this variable
-gbrain engine shadow capture delete --yes        # deletes recordings, copies and reports (refused while a replay runs)
-gbrain engine shadow stop --delete               # deletes all shadow state, through the same locked path
+10xbrain engine shadow capture off                 # stops every recording process at its next write; deletes nothing
+TENX_SHADOW_CAPTURE=off 10xbrain serve           # off for any process started with this variable
+10xbrain engine shadow capture delete --yes        # deletes recordings, copies and reports (refused while a replay runs)
+10xbrain engine shadow stop --delete               # deletes all shadow state, through the same locked path
 ```
 
 ## Nightly run on the brain's host (for an operator agent)
 
 Nothing here needs the brain's owner. Run these on the brain's host only.
 
-1. Check: `gbrain engine shadow capture status --json` must succeed, and `gbrain doctor --json` must not report a
+1. Check: `10xbrain engine shadow capture status --json` must succeed, and `10xbrain doctor --json` must not report a
    Rust addon problem.
-2. First time only: `gbrain engine shadow capture on --yes`, then `gbrain engine shadow replay --json`, then restart
-   the host's resident gbrain processes.
-3. Schedule once a night, through the brain's gbrain wrapper: on a PGLite brain, stop the resident gbrain
-   processes, run `gbrain engine shadow replay --json`, start them again; on a Postgres brain, run the command alone. Use the wrapper (the one that sets
-   `GBRAIN_HOME`; see [cron-schedule.md](cron-schedule.md#calling-gbrain-unattended)). Keep stderr in the local log.
+2. First time only: `10xbrain engine shadow capture on --yes`, then `10xbrain engine shadow replay --json`, then restart
+   the host's resident 10xbrain processes.
+3. Schedule once a night, through the brain's 10xbrain wrapper: on a PGLite brain, stop the resident 10xbrain
+   processes, run `10xbrain engine shadow replay --json`, start them again; on a Postgres brain, run the command alone. Use the wrapper (the one that sets
+   `TENX_HOME`; see [cron-schedule.md](cron-schedule.md#calling-10xbrain-unattended)). Keep stderr in the local log.
 4. After each run, read the JSON on stdout. `status` is `replayed`, `seeded_only`, `purged` or `off`; on an error it
    is `error` with a `code` from the table below.
 5. Send off the host only `summary.json` (its path is in `summary`). Never send `report.json` paths with run names,
    the recording, the copies, stderr or the log.
-6. Stop with `gbrain engine shadow capture off`; delete with `gbrain engine shadow capture delete --yes`.
+6. Stop with `10xbrain engine shadow capture off`; delete with `10xbrain engine shadow capture delete --yes`.
 
 ## Errors
 
@@ -144,7 +144,7 @@ Nothing here needs the brain's owner. Run these on the brain's host only.
 | `shadow_replay_purged` | the purge log changed or cannot be read, or a purge's deletion is not finished; the recording was deleted | nothing (an unreadable log: make it readable; an unfinished deletion: rerun) | safe |
 | `shadow_replay_seed_failed` | the brain could not be opened for the seed (nothing retired), or seeding failed (partial copies deleted) | on PGLite stop resident processes; else read stderr, fix, rerun | after fix |
 | `shadow_replay_addon_unavailable` | no Rust addon for this release | install it | after fix |
-| `shadow_replay_postgres_unavailable` | postgres replay arm not in this release | unset `GBRAIN_SHADOW_REPLAY_POSTGRES_URL` | after fix |
+| `shadow_replay_postgres_unavailable` | postgres replay arm not in this release | unset `TENX_SHADOW_REPLAY_POSTGRES_URL` | after fix |
 | `shadow_replay_key_invalid` | the per-brain hash key `capture/key` is empty, short or not hex; nothing was written | delete `capture/key` (a new one is written; earlier summaries become incomparable) | after fix |
 | `shadow_replay_budget` | the run passed `--budget-minutes` (default 120) | raise the budget | safe |
 

@@ -8,7 +8,7 @@
  * operation-manifest.generated.ts) so MCP toolAnnotations() emits an explicit
  * boolean `destructiveHint` for every mutating tool without loading handlers.
  *
- * Classification rule (MCP ToolAnnotations spec, aligned with GBrain's
+ * Classification rule (MCP ToolAnnotations spec, aligned with TenxBrain's
  * git-backed, versioned, and history-preserving semantics):
  * - `true`: genuinely destructive, irreversible, unversioned-overwrite,
  *   removal, revocation, financial-reversal, or policy-override operations —

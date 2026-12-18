@@ -33,7 +33,7 @@ function renewalTimeoutMs(ttlMs: number): number {
 }
 
 const TTL_MS = DRAIN_LEASE_TTL_MINUTES * 60_000;
-const code = () => withEnv({ GBRAIN_LOCK_STEAL_GRACE_SECONDS: undefined }, () => ({
+const code = () => withEnv({ TENX_LOCK_STEAL_GRACE_SECONDS: undefined }, () => ({
   TtlMs: TTL_MS,
   RefreshMs: DRAIN_LEASE_REFRESH_MS,
   RenewTimeoutMs: renewalTimeoutMs(TTL_MS),

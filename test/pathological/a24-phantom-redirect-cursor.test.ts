@@ -34,20 +34,20 @@ const SOURCE = 'default';
 const NOTES = Array.from({ length: 60 }, (_, i) => `aaa-note-${String(i + 1).padStart(2, '0')}`);
 const fence = (claim: string) => `## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${claim} | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 interface Brain { engine: BrainEngine; brainDir: string; put(slug: string, body: string, type?: string): Promise<void> }
 
 function brain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-a24-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-a24-'));
   const brainDir = join(root, 'brain');
   mkdirSync(brainDir, { recursive: true });
-  return withEnv({ GBRAIN_AUDIT_DIR: join(root, 'audit'), GBRAIN_HOME: join(root, 'home'), GBRAIN_PHANTOM_REDIRECT_LIMIT: '50' }, async () => {
+  return withEnv({ TENX_AUDIT_DIR: join(root, 'audit'), TENX_HOME: join(root, 'home'), TENX_PHANTOM_REDIRECT_LIMIT: '50' }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
     try {
       const put = async (slug: string, body: string, type = 'note') => {
@@ -118,7 +118,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       const result = await expectUnitNotAborted(() => pass(failingResidue(b.engine, contentError, new Set([Number(bad!.id)])), b.brainDir));
       expect(result.redirected).toBe(1);
       expect(result.failures.length).toBe(1);
-      expectItemFailure(result.failures[0], { key: 'bbb-bad', code: 'invalid_data', fix: /gbrain dream --phase extract_facts --source default/ });
+      expectItemFailure(result.failures[0], { key: 'bbb-bad', code: 'invalid_data', fix: /tenxbrain dream --phase extract_facts --source default/ });
       expect(await live(b.engine, 'bbb-bad')).toBe(true);
       expectOthersUnchanged(before, await snapshotItems(b.engine, SOURCE), { expectProgress: ['zed', 'people/zed-example'], progressFields: ['deleted_at', 'content_hash'] });
     }), 120_000);

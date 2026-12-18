@@ -47,9 +47,9 @@ interface Brain {
 const page = (title: string, body: string) => `---\ntype: note\ntitle: ${title}\n---\n# ${title}\n\n${body}\n`;
 
 async function withBrain(databaseUrl: string | undefined, layout: Layout, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-8073-dream-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-8073-dream-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -172,8 +172,8 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
     test('a checkout carrying a canonical owner marker commits through the named-paths-only path', async () => {
       await withBrain(databaseUrl, 'git', async b => {
-        appendFileSync(join(b.root, '.git', 'info', 'exclude'), '.gbrain-owner.json\n');
-        writeFileSync(join(b.root, '.gbrain-owner.json'), '{}\n');
+        appendFileSync(join(b.root, '.git', 'info', 'exclude'), '.tenxbrain-owner.json\n');
+        writeFileSync(join(b.root, '.tenxbrain-owner.json'), '{}\n');
         const before = commitCount(b);
         const result = await b.reverseWrite([IDEA]);
         expect({ written: result.written, held: result.held, dirty: dirty(b), commits: commitCount(b) - before, paths: lastCommitPaths(b) })
@@ -183,8 +183,8 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
 
     test('storage.db_only: no file and no commit', async () => {
       await withBrain(databaseUrl, 'git', async b => {
-        writeFileSync(join(b.root, 'gbrain.yml'), 'storage:\n  db_only:\n    - wiki/originals\n');
-        b.git('add', 'gbrain.yml');
+        writeFileSync(join(b.root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - wiki/originals\n');
+        b.git('add', 'tenxbrain.yml');
         b.git('commit', '-qm', 'storage tiers');
         const head = b.git('rev-parse', 'HEAD');
         const result = await b.reverseWrite([IDEA]);

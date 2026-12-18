@@ -14,8 +14,8 @@ beforeAll(() => { unmanagedEngine = new PGLiteEngine(); managedEngine = new PGLi
 afterAll(async () => { await unmanagedEngine.disconnect(); await managedEngine.disconnect(); });
 
 test('unmanaged reinit refuses a live native owner and holds exclusion through rename', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-maintenance-lock-')); const path = join(home, 'brain.pglite');
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-maintenance-lock-')); const path = join(home, 'brain.pglite');
+  await withEnv({ TENX_HOME: home }, async () => {
     const engine = unmanagedEngine;
     try {
       await engine.connect({ database_path: path });
@@ -24,23 +24,23 @@ test('unmanaged reinit refuses a live native owner and holds exclusion through r
     } finally { await engine.disconnect(); }
     await backupUnmanagedPglite(path, `${path}.bak`);
     expect(existsSync(path)).toBe(false); expect(existsSync(`${path}.bak`)).toBe(true);
-    expect(existsSync(join(`${path}.bak`, '.gbrain-lock'))).toBe(false);
+    expect(existsSync(join(`${path}.bak`, '.tenxbrain-lock'))).toBe(false);
     expect(existsSync(getPgliteKernelLockPath(path)!)).toBe(true);
   });
   rmSync(home, { recursive: true, force: true });
 }, 30_000);
 
 test('managed PGLite datastore refusal survives disconnect and unavailable database bytes', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-maintenance-managed-')); const path = join(home, 'selected-brain.pglite');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-maintenance-managed-')); const path = join(home, 'selected-brain.pglite');
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const engine = managedEngine;
       try {
         await engine.connect({ database_path: path }); await engine.initSchema();
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
         await refreshManagedFilesystemRoots(engine);
       } finally { await engine.disconnect(); }
-      expect(existsSync(join(path, '.gbrain-managed'))).toBe(true);
+      expect(existsSync(join(path, '.tenxbrain-managed'))).toBe(true);
       // A corrupt/offline datastore does not require opening a second engine to
       // determine whether destructive maintenance is forbidden.
       rmSync(path, { recursive: true });

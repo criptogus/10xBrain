@@ -1,6 +1,6 @@
 /**
  * What the Tier 3 fence-repair eval measured (#6188 T4,
- * evals/fence-repair-tier3/; verdicts in gbrain-evals). The next eval run
+ * evals/fence-repair-tier3/; verdicts in tenxbrain-evals). The next eval run
  * updates both constants together.
  *
  * `FENCE_REPAIR_MEASURED_MODELS`: the models that met the preregistered
@@ -16,7 +16,7 @@
  *
  * `FENCE_REPAIR_MEASURED`: the sentence the behavior-change notice prints
  * about how often the model's rewrites are accepted. HTTP clients see it too,
- * so it names no model or provider (`gbrain models` names the model).
+ * so it names no model or provider (`tenxbrain models` names the model).
  */
 export const FENCE_REPAIR_MEASURED_MODELS: readonly string[] = ['openai:gpt-6.1-sol', 'anthropic:claude-opus-5-5'];
 

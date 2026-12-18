@@ -15,7 +15,7 @@ import { join, resolve } from 'path';
 
 const REPO_ROOT = resolve(import.meta.dir, '..');
 const DRIVER = join(REPO_ROOT, 'test', 'fixtures', 'mcp-stdio-list-driver.ts');
-const CHILD_STRIP = ['GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'GBRAIN_SURFACE', 'GBRAIN_MCP_FORCE_SURFACE', 'GBRAIN_MCP_INSTRUCTIONS'];
+const CHILD_STRIP = ['TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'TENX_SURFACE', 'TENX_MCP_FORCE_SURFACE', 'TENX_MCP_INSTRUCTIONS'];
 const dirs: string[] = [];
 afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 
@@ -33,14 +33,14 @@ const MODES: Mode[] = [
 async function handshake(mode: Mode, eager: boolean): Promise<{ initialize: string; tools: string }> {
   const parent = mkdtempSync(join(tmpdir(), 'gb-snap-'));
   dirs.push(parent);
-  mkdirSync(join(parent, '.gbrain'), { recursive: true });
-  writeFileSync(join(parent, '.gbrain', 'config.json'), JSON.stringify({
+  mkdirSync(join(parent, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(parent, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite', database_path: join(parent, 'db'), embedding_dimensions: 1536, ...(mode.mcp ? { mcp: mode.mcp } : {}),
   }));
   const env = { ...process.env } as Record<string, string>;
   for (const k of CHILD_STRIP) delete env[k];
   Object.assign(env, {
-    GBRAIN_HOME: parent, HOME: parent, GBRAIN_SWEEP: '0', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SERVE_SYNC_IPC: '0',
+    TENX_HOME: parent, HOME: parent, TENX_SWEEP: '0', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SERVE_SYNC_IPC: '0',
     SNAP_EAGER: eager ? '1' : '0', SNAP_SURFACE: mode.surface ?? '', SNAP_ACCESS: mode.access ?? '',
   });
   const proc = Bun.spawn([process.execPath, DRIVER], { cwd: parent, env, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });

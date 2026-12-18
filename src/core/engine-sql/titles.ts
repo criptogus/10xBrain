@@ -34,7 +34,7 @@
  * negated or phrase terms are evaluated on title lexemes only, so timeline
  * text (weight C) never changes which titles they see. Ranking uses the
  * weight-A slice (`ts_filter(..., '{a}')`). Matching follows the language
- * `search_vector` was built with; `gbrain reindex-search-vector` rebuilds it
+ * `search_vector` was built with; `tenxbrain reindex-search-vector` rebuilds it
  * after an FTS language change. A page with a NULL `search_vector` is absent
  * from the arm (the BEFORE INSERT/UPDATE trigger keeps it non-NULL). Local
  * callers' strict query still matches and ranks the whole vector (title weight
@@ -84,7 +84,7 @@ export async function searchTitles(
   // that silently violate the caller's filter.
   if (opts?.language || opts?.symbolKind) return [];
   if (opts?.limit && opts.limit > searchLimitCap()) {
-    console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
+    console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
   }
   type Attempt = { text: string; kind: 'whole' | 'title' | 'complete' | 'rare' };
   const statementFor = (chunkManifest: boolean, kind: Attempt['kind'] = 'whole') => buildSearchTitlesStatement(query, opts, { ...dialect, chunkManifest, relaxed: kind === 'title' || kind === 'rare', completeOnly: kind === 'complete', rareOnly: kind === 'rare' });

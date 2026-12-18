@@ -9,14 +9,14 @@ import { runCli } from './helpers/cli-spawn.ts';
 import { attendanceRepairHash, type AttendanceRepairPreview } from '../src/core/attendance-repair.ts';
 
 const flags = ['links', '--source', 'db', '--repair-attendance', '--source-id', 'repair-fixture'];
-const env = { GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: 'host', GBRAIN_SCHEMA_PACK: undefined,
-  GBRAIN_NO_BANNER: '1', GBRAIN_MODEL_DISCOVERY: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1',
+const env = { TENX_SOURCE: undefined, TENX_BRAIN_ID: 'host', TENX_SCHEMA_PACK: undefined,
+  TENX_NO_BANNER: '1', TENX_MODEL_DISCOVERY: 'off', TENX_SKIP_STARTUP_HOOKS: '1',
   ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined,
-  DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+  DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
 
 describe('attendance repair CLI authority and private receipts', () => {
   let home: string;
-  beforeAll(() => { home = mkdtempSync(join(tmpdir(), 'gbrain-repair-cli-')); mkdirSync(join(home, '.bun')); });
+  beforeAll(() => { home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-cli-')); mkdirSync(join(home, '.bun')); });
   afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
   test('embedded command rejects missing or remote local authority before engine use', async () => {
@@ -33,7 +33,7 @@ describe('attendance repair CLI authority and private receipts', () => {
       expect(result.stdout).toContain('--repair-attendance'); expect(result.stdout).toContain('--backup-verified');
       expect(result.stdout).toContain('--after-slug');
     }
-    expect(existsSync(join(home, '.gbrain'))).toBe(false);
+    expect(existsSync(join(home, '.tenxbrain'))).toBe(false);
   });
 
   test('preview accepts a bounded source-page slug cursor', () => {
@@ -68,7 +68,7 @@ describe('attendance repair CLI authority and private receipts', () => {
   }, 30_000);
 
   test('thin-client command refuses without a remote request or local datastore', async () => {
-    const thinHome = join(home, 'thin'); const brain = join(thinHome, '.gbrain'); mkdirSync(brain, { recursive: true });
+    const thinHome = join(home, 'thin'); const brain = join(thinHome, '.tenxbrain'); mkdirSync(brain, { recursive: true });
     let requests = 0;
     const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch() { requests++; return new Response('unexpected', { status: 500 }); } });
     writeFileSync(join(brain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(brain, 'absent-db'),
@@ -81,12 +81,12 @@ describe('attendance repair CLI authority and private receipts', () => {
   }, 30_000);
 
   test('real CLI preview is logical-read-only and exact private apply resumes idempotently', async () => {
-    const local = join(home, 'local'); const brain = join(local, '.gbrain'); const privateDir = join(local, 'private');
+    const local = join(home, 'local'); const brain = join(local, '.tenxbrain'); const privateDir = join(local, 'private');
     mkdirSync(brain, { recursive: true }); mkdirSync(privateDir, { mode: 0o700 });
     const databasePath = join(brain, 'brain.pglite');
     writeFileSync(join(brain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath }));
     const packDir = join(brain, 'schema-packs', 'repair-fixture'); mkdirSync(packDir, { recursive: true });
-    writeFileSync(join(packDir, 'pack.json'), JSON.stringify({ api_version: 'gbrain-schema-pack-v1', name: 'repair-fixture',
+    writeFileSync(join(packDir, 'pack.json'), JSON.stringify({ api_version: 'tenxbrain-schema-pack-v1', name: 'repair-fixture',
       version: '1.0.0', extends: null, page_types: [], link_types: [], frontmatter_links: [] }));
     const engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite', database_path: databasePath }); await engine.initSchema();
     await engine.setConfig('schema_pack', 'repair-fixture');

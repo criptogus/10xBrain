@@ -52,13 +52,13 @@ import { __setEmbedTransportForTests, configureGateway, resetGateway } from '../
 import { _resetCliExitVerdictForTests } from '../src/core/cli-force-exit.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-delegated-options-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-delegated-options-'));
 const SECRET = randomBytes(32).toString('hex');
 const servers: net.Server[] = [];
 const sources: string[] = [];
 let engine: BrainEngine;
 const embedded: string[] = [];
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_BACKUP_CHECK: 'off', GBRAIN_SYNC_NO_EXTRACT_NUDGE: '1', OPENAI_API_KEY: 'sk-test-delegated-options' };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_BACKUP_CHECK: 'off', TENX_SYNC_NO_EXTRACT_NUDGE: '1', OPENAI_API_KEY: 'sk-test-delegated-options' };
 
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
@@ -148,7 +148,7 @@ beforeAll(async () => {
 afterEach(() => { __resetDelegatedSyncForTests(); _resetCliExitVerdictForTests(); process.exitCode = 0; });
 afterAll(async () => {
   for (const server of servers) { try { server.close(); } catch { /* noop */ } }
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine);
     await engine.disconnect();
   });

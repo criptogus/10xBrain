@@ -2,14 +2,14 @@
 # scripts/bench/hnsw-scale-vm-setup.sh — bootstrap one Ubicloud VM for the
 # E5.4 HNSW scale bench (scripts/bench/hnsw-iterative-scan.ts --corpus latent).
 # Runs as user `ubi` (passwordless sudo) on a stock Ubuntu 24.04 image, inside
-# the synced checkout (~/work/gbrain). Installs Docker, bun and frozen
+# the synced checkout (~/work/tenxbrain). Installs Docker, bun and frozen
 # dependencies, and starts one pgvector/pgvector:pg16 server on
 # 127.0.0.1:5434 sized to the VM: shared_buffers 25% and effective_cache_size
 # 75% of RAM, SSD planner costs (random_page_cost 1.1, effective_io_concurrency
 # 200), a /dev/shm large enough for parallel HNSW builds, and the data
 # directory on the VM disk.
 #
-#   scripts/ubicloud/ubi-runner.sh ssh "$name" 'cd work/gbrain && bash scripts/bench/hnsw-scale-vm-setup.sh'
+#   scripts/ubicloud/ubi-runner.sh ssh "$name" 'cd work/tenxbrain && bash scripts/bench/hnsw-scale-vm-setup.sh'
 #   DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5434/postgres bun scripts/bench/hnsw-iterative-scan.ts --corpus latent ...
 set -euo pipefail
 
@@ -18,7 +18,7 @@ PG_IMAGE="${PG_IMAGE:-pgvector/pgvector:pg16}"
 t0=$(date +%s)
 step() { echo "[hnsw-scale-setup +$(( $(date +%s) - t0 ))s] $*"; }
 
-echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/99-gbrain-bench >/dev/null
+echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/99-tenxbrain-bench >/dev/null
 sudo rm -f /var/lib/man-db/auto-update
 apt_get() { sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get -qq -o Acquire::Languages=none "$@" >/dev/null; }
 

@@ -34,7 +34,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-segmented-ingest-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-ingest-'));
 }, 120_000);
 
 afterAll(async () => {

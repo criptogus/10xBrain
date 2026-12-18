@@ -16,9 +16,9 @@ afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: 
 const flags = (...args: string[]) => parseHarnessArgs(['--yes', '--no-hooks', '--harness', 'codex', ...args]);
 
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-bootstrap-skills-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-bootstrap-skills-'));
   roots.push(root);
-  const home = join(root, 'gbrain');
+  const home = join(root, 'tenxbrain');
   const brain = randomUUID();
   const mints: Array<Parameters<NonNullable<HarnessDeps['mint']>>[0] & { id: string; token: string }> = [];
   const revoked: string[] = [];
@@ -34,7 +34,7 @@ function fixture() {
     return state.receipt;
   };
   const deps: HarnessDeps = {
-    gbrainHome: home, isTTY: false, gbrainBin: '/synthetic/gbrain',
+    tenxbrainHome: home, isTTY: false, tenxbrainBin: '/synthetic/tenxbrain',
     userSettingsPath: join(root, 'claude', 'settings.json'), codexConfig: join(root, 'codex', 'config.toml'),
     opencodeConfig: join(root, 'opencode', 'opencode.json'), loadFileConfig: () => null,
     nativeSkillsDir: host => join(root, host, 'skills'),
@@ -46,7 +46,7 @@ function fixture() {
     mint: async options => {
       expect(existsSync(join(home, 'bootstrap', 'harness.json'))).toBe(true);
       if (mints.length + 1 === failMintAt) throw new Error('synthetic mint failure');
-      const result = { ...options, id: randomUUID(), token: `gbrain_${randomUUID().replaceAll('-', '').repeat(2)}` };
+      const result = { ...options, id: randomUUID(), token: `tenxbrain_${randomUUID().replaceAll('-', '').repeat(2)}` };
       mints.push(result);
       events.push(`mint:${result.id}`);
       return result;
@@ -111,7 +111,7 @@ test('fresh parent follows the catalog with an owned native router and a registr
   const adapter = JSON.parse(readFileSync(join(entry.root, 'shared-skills', 'receipt.json'), 'utf8'));
   expect(adapter.native).toBe('unverified');
   expect(adapter.native_registration).toBe('installed');
-  expect(readFileSync(adapter.native_router_path, 'utf8')).toContain('configured MCP connection "gbrain"');
+  expect(readFileSync(adapter.native_router_path, 'utf8')).toContain('configured MCP connection "tenxbrain"');
   expect(readFileSync(adapter.native_router_path, 'utf8')).toContain('sync_brain_skills');
   const agents = readFileSync(join(f.root, 'codex', 'AGENTS.md'), 'utf8');
   expect(agents.split(BRAIN_FIRST_BEGIN)).toHaveLength(2);
@@ -302,9 +302,9 @@ test('#6798: --status prints the stale-epoch hint only for a superseded enrollme
   expect(current).toContain('native activation unverified.');
   expect(current).not.toContain('--refresh-skills');
   expect(await statusText(async () => { throw new Error('brain unavailable'); }))
-    .toContain('(if the brain reports a newer enrollment epoch: gbrain bootstrap harness --refresh-skills)');
+    .toContain('(if the brain reports a newer enrollment epoch: tenxbrain bootstrap harness --refresh-skills)');
   expect(await statusText(async () => [{ host: entry.host, installation_id: installationId, local_epoch: 1, server_epoch: 2, active: false }]))
-    .toContain('enrollment superseded (server epoch 2, inactive): gbrain bootstrap harness --refresh-skills');
+    .toContain('enrollment superseded (server epoch 2, inactive): tenxbrain bootstrap harness --refresh-skills');
 });
 
 test('implicit source binding preserves the existing federated source ceiling for each principal', async () => {

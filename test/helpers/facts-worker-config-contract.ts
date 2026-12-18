@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { OperationContext } from '../../src/core/ops/contract.ts';
 import { configureGateway, resetGateway, isAvailable, __setChatTransportForTests, __setEmbedTransportForTests } from '../../src/core/ai/gateway.ts';
 import { operationsByName } from '../../src/core/operations.ts';
@@ -22,16 +22,16 @@ const FACT = 'A worker-specific preference is to review plans weekly.';
 const BODY = 'A synthetic meeting record describes a weekly planning preference. '.repeat(8);
 
 export async function exerciseFactsWorkerConfig(engine: BrainEngine): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-facts-worker-config-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-worker-config-'));
   const sourceId = 'facts-worker-config';
-  const selected: GBrainConfig = { engine: engine.kind, embedding_disabled: true,
+  const selected: TenxBrainConfig = { engine: engine.kind, embedding_disabled: true,
     embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, openai_api_key: 'test',
     ...(engine.kind === 'postgres' ? { database_url: process.env.DATABASE_URL } : {}) };
   const embeddedTexts: string[] = [];
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_MODEL_DISCOVERY: '0' }, async () => {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(selected));
+    await withEnv({ TENX_HOME: home, TENX_MODEL_DISCOVERY: '0' }, async () => {
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(selected));
       configureGateway({ embedding_model: selected.embedding_model, embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'test' } });
       __setChatTransportForTests(async () => ({ text: JSON.stringify({ facts: [{ fact: FACT, kind: 'preference', entity: 'people/example', confidence: 1, notability: 'high' }] }),
         blocks: [], stopReason: 'end', usage: { input_tokens: 1, output_tokens: 1, cache_read_tokens: 0, cache_creation_tokens: 0 }, model: 'test:stub', providerId: 'test' }));
@@ -82,7 +82,7 @@ export async function exerciseFactsWorkerConfig(engine: BrainEngine): Promise<vo
       expect(await engine.executeRaw("SELECT id FROM facts WHERE source_id=$1 AND fact=$2", [sourceId, FACT])).toHaveLength(1);
       const requests = await engine.executeRaw<{ principal_kind: string; principal_id: string }>("SELECT principal_kind,principal_id FROM persistence_requests WHERE source_id=$1 AND operation='extract_facts'", [sourceId]);
       for (const request of requests) expect(request).toEqual({ principal_kind: 'oauth_client', principal_id: 'worker-config-client' });
-      const explicit: GBrainConfig = { engine: engine.kind, embedding_disabled: false };
+      const explicit: TenxBrainConfig = { engine: engine.kind, embedding_disabled: false };
       const session = await prepareManagedFactsSession({ engine, sourceId, source: 'mcp:extract_facts', sessionId: null,
         operationContext: { ...context, config: explicit }, config: selected }, { turnText: BODY });
       expect(session?.config).toBe(explicit);

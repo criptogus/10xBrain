@@ -1,2 +1,2 @@
 declare function opError(...args: unknown[]): Error;
-export function f() { throw opError('invalid_params', 'Bad input.', 'Run `gbrain repair --help`.'); }
+export function f() { throw opError('invalid_params', 'Bad input.', 'Run `tenxbrain repair --help`.'); }

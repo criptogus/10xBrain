@@ -1,6 +1,6 @@
 /**
  * Timeline reads and checks: doctor's effective-date sample and timeline-history clock, the canonical projection's
- * stored-timeline read and row delete, `gbrain repair timeline`'s batched row read, segmented-page residual and
+ * stored-timeline read and row delete, `tenxbrain repair timeline`'s batched row read, segmented-page residual and
  * comment-markup count, and `extract timeline --prune-orphans`' page walk, which ran through `engine.executeRaw`, once
  * for both engines.
  *
@@ -22,7 +22,7 @@ export interface EffectiveDateFallbackRow { slug: string; frontmatter: unknown; 
 /** A page's own (non-event) timeline row: `date` is `YYYY-MM-DD`. */
 export interface OwnTimelineRow { id: number; date: string; source: string; summary: string; detail: string }
 
-/** A stored timeline row keyed by its page (`gbrain repair timeline`'s batch read). */
+/** A stored timeline row keyed by its page (`tenxbrain repair timeline`'s batch read). */
 export interface PageTimelineRow extends OwnTimelineRow { page_id: number }
 
 /** A stored row the projection deletes when it still matches: `removed` marks a row the new body dropped. */
@@ -101,7 +101,7 @@ export function deleteTimelineRows(exec: SqlExecutor, pageId: number, deletions:
           AND t.summary=d.summary AND t.detail=d.detail RETURNING t.date::text AS date, d.removed`, [pageId, json]);
 }
 
-/** The non-event timeline rows of `pageIds`, in the database's own order (`gbrain repair timeline`, one read per batch). */
+/** The non-event timeline rows of `pageIds`, in the database's own order (`tenxbrain repair timeline`, one read per batch). */
 export async function storedTimelineRowsByPageIds(exec: LegacyUnscopedRead, pageIds: readonly number[]): Promise<PageTimelineRow[]> {
   if (!pageIds.length) return [];
   return exec.executeRaw<PageTimelineRow>(`SELECT t.page_id, t.id, to_char(t.date, 'YYYY-MM-DD') AS date, t.source, t.summary, t.detail
@@ -110,7 +110,7 @@ export async function storedTimelineRowsByPageIds(exec: LegacyUnscopedRead, page
 
 /**
  * Live segmented pages of `sourceIds` carrying non-event timeline rows: the page and row counts and, when there is one,
- * the first `limit` pages by id (`gbrain repair timeline`'s residual). `limit` is the integer literal the caller's
+ * the first `limit` pages by id (`tenxbrain repair timeline`'s residual). `limit` is the integer literal the caller's
  * statement spelled (`LIMIT 10`), so the text sent is the caller's text.
  */
 export async function countSegmentedTimelinePages(exec: LegacyUnscopedRead, sourceIds: readonly string[], limit: number): Promise<SegmentedTimelinePages> {

@@ -19,7 +19,7 @@ for (const backend of testBackends()) {
     let dir: string;
 
     beforeAll(async () => {
-      dir = mkdtempSync(join(tmpdir(), `gbrain-run-child-scope-${backend}-`));
+      dir = mkdtempSync(join(tmpdir(), `tenxbrain-run-child-scope-${backend}-`));
       if (backend === 'postgres') {
         const pg = await isolatedPersistencePostgres(requirePostgresTestDatabase());
         engine = pg.engine;

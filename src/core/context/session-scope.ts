@@ -1,7 +1,7 @@
 /**
  * Fail-closed session/room scope privacy gate for the OpenClaw context engine.
  *
- * Aligns with gbrain-skill-resolver structural session-key taxonomy so shared
+ * Aligns with tenxbrain-skill-resolver structural session-key taxonomy so shared
  * groups, channels, relays, webhooks, unverified third-party DMs, non-owner
  * agents, unrecognized session keys, and subagents spawned from non-owner rooms
  * never receive owner-scoped brain memory (reflex pointers, core memory,
@@ -29,7 +29,7 @@ export const DEFAULT_OWNER_AGENT_IDS: readonly string[] = ['main'];
 export interface SessionScopePolicy {
   /** Allowlist of owner agent IDs (lowercased). Defaults to ['main']. */
   ownerAgentIds?: readonly string[];
-  /** Agents completely opted out of GBrain context/memory (overrides allowlists). */
+  /** Agents completely opted out of TenxBrain context/memory (overrides allowlists). */
   excludedAgentIds?: readonly string[];
   /** Optional allowlist of owner sessionKey glob patterns (* wildcard). */
   ownerSessionPatterns?: readonly string[];

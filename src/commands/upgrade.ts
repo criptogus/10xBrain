@@ -11,7 +11,7 @@ import { isHumanStderr, isHumanStdout, type InteractiveProbe } from '../core/int
 import { forwardProgressPast, hostWorkOwedForVersion, hostWorkOwedMessage, indexCompletedEntries, migrationLedgerSummary, wedgedLedgerHint } from '../core/migration-ledger.ts';
 import { loadCompletedMigrations } from '../core/preferences.ts';
 import { MIGRATIONS_RUNNING_EXIT_CODE, readMigrationLockHolder } from '../core/migration-orchestration-lock.ts';
-import { isThinClient, loadConfig, gbrainPath } from '../core/config.ts';
+import { isThinClient, loadConfig, tenxbrainPath } from '../core/config.ts';
 import { clearSnooze, clearUpdateCache, currentReleaseChannel, writeJustUpgraded, writeSwapReceipt, type ReleaseChannel } from '../core/self-upgrade.ts';
 import { handleRestartOnly, preflightHostRestart } from './upgrade-restart.ts';
 import { resolveStableRelease } from '../core/stable-channel.ts';
@@ -21,7 +21,7 @@ import { MOVEMENT_SUPERVISOR_STEP } from './movement-step.ts';
 import {
   BUN_FLOOR_EXIT_CODE,
   evaluateBunFloor,
-  globalGbrainSpec,
+  globaltenxbrainSpec,
   readBunLinkTarget,
   readHostBun,
   readPackageTarget,
@@ -31,7 +31,7 @@ import { askBunForBinDir, bunShimDir, moveAsideOrphanedShim, shimLinked } from '
 import { printAlphaBinaryFailure, printStableBinaryFailure } from './upgrade-binary-hints.ts';
 export { binaryKeyRecoveryHint } from './upgrade-binary-hints.ts';
 
-const GBRAIN_GITHUB_REPO = 'garrytan/gbrain';
+const TENX_GITHUB_REPO = 'garrytan/tenxbrain';
 
 /**
  * Compare the post-swap resolved version against the caller's target (#4366).
@@ -53,21 +53,21 @@ export function assessUpgradeOutcome(
 
 export async function runUpgrade(args: string[], opts: { targetVersion?: string } = {}) {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('Usage: gbrain upgrade [--channel stable|alpha] [--dry-run] [--stop-mcp] [--no-restart] [--swap-only] [--no-autopilot-install] [--no-bun-floor-check]\n       gbrain upgrade --restart-only [--stop-mcp] [--dry-run] [--json]\n\nSelf-update the CLI, then restart every gbrain process on this host onto the new build.\n\nDetects install method (bun, bun-link, binary) and runs the appropriate update.\nAfter upgrading, shows what\'s new and offers to set up new features.\n\n--channel <name>        stable (the default: weekly, sooner only for security, data-loss and stable-regression fixes,\n                       and only to a release whose gates passed on its exact code) or alpha (every published\n                       release; latest is an alias). Precedence: --channel, GBRAIN_RELEASE_CHANNEL,\n                       self_upgrade.channel, stable. Persist it as self_upgrade.channel in config.\n--stop-mcp              Stop MCP stdio servers agent harnesses started, instead of refusing; reconnect gbrain\n                       in each harness afterwards.\n--no-restart            Install without restarting anything (doctor reports runtime_build_skew until\n                       \'gbrain upgrade --restart-only\' runs).\n--restart-only          Restart serve, autopilot, the jobs supervisor and its worker (and, with --stop-mcp, MCP\n                       servers) onto the installed build, then verify every process reports it and the warm\n                       CLI socket accepts it. A process it cannot restart refuses with the exact step (exit 3).\n--dry-run               Print the effective channel, where it came from and what would install; change nothing.\n                       With --restart-only: print the restart plan instead.\n--no-autopilot-install  Skip autopilot installation and service rewrites.\n                       Also supported as GBRAIN_NO_AUTOPILOT_INSTALL=1.\n--no-bun-floor-check    Upgrade even when the target release\'s Bun floor cannot be read or is above\n                       this host\'s Bun (manual upgrades only). Docs: docs/guides/upgrades-auto-update.md#bun-floor.\n--swap-only  Perform ONLY the binary/source swap and skip post-upgrade\n             (migrations run on the next launch). Used by the autopilot\n             silent self-upgrade channel so the daemon can swap + relaunch\n             without a 30-min blocking post-upgrade inside its tick.');
+    console.log('Usage: tenxbrain upgrade [--channel stable|alpha] [--dry-run] [--stop-mcp] [--no-restart] [--swap-only] [--no-autopilot-install] [--no-bun-floor-check]\n       tenxbrain upgrade --restart-only [--stop-mcp] [--dry-run] [--json]\n\nSelf-update the CLI, then restart every tenxbrain process on this host onto the new build.\n\nDetects install method (bun, bun-link, binary) and runs the appropriate update.\nAfter upgrading, shows what\'s new and offers to set up new features.\n\n--channel <name>        stable (the default: weekly, sooner only for security, data-loss and stable-regression fixes,\n                       and only to a release whose gates passed on its exact code) or alpha (every published\n                       release; latest is an alias). Precedence: --channel, TENX_RELEASE_CHANNEL,\n                       self_upgrade.channel, stable. Persist it as self_upgrade.channel in config.\n--stop-mcp              Stop MCP stdio servers agent harnesses started, instead of refusing; reconnect tenxbrain\n                       in each harness afterwards.\n--no-restart            Install without restarting anything (doctor reports runtime_build_skew until\n                       \'tenxbrain upgrade --restart-only\' runs).\n--restart-only          Restart serve, autopilot, the jobs supervisor and its worker (and, with --stop-mcp, MCP\n                       servers) onto the installed build, then verify every process reports it and the warm\n                       CLI socket accepts it. A process it cannot restart refuses with the exact step (exit 3).\n--dry-run               Print the effective channel, where it came from and what would install; change nothing.\n                       With --restart-only: print the restart plan instead.\n--no-autopilot-install  Skip autopilot installation and service rewrites.\n                       Also supported as TENX_NO_AUTOPILOT_INSTALL=1.\n--no-bun-floor-check    Upgrade even when the target release\'s Bun floor cannot be read or is above\n                       this host\'s Bun (manual upgrades only). Docs: docs/guides/upgrades-auto-update.md#bun-floor.\n--swap-only  Perform ONLY the binary/source swap and skip post-upgrade\n             (migrations run on the next launch). Used by the autopilot\n             silent self-upgrade channel so the daemon can swap + relaunch\n             without a 30-min blocking post-upgrade inside its tick.');
     return;
   }
 
   // --swap-only: do the swap, skip the (potentially 30-min) post-upgrade. The
   // relaunched binary runs migrations on boot (split-brain guard). v0.42.
   const swapOnly = args.includes('--swap-only');
-  const noAutopilotInstall = args.includes('--no-autopilot-install') || process.env.GBRAIN_NO_AUTOPILOT_INSTALL === '1';
+  const noAutopilotInstall = args.includes('--no-autopilot-install') || process.env.TENX_NO_AUTOPILOT_INSTALL === '1';
   const checkBunFloor = !args.includes('--no-bun-floor-check');
-  // #5693: post-upgrade owns migrations. gbrain ships no postinstall now; the flag still tells an older release's postinstall to skip them.
-  const upgradeEnv = { ...process.env, GBRAIN_UPGRADE_OWNS_MIGRATIONS: '1', ...(noAutopilotInstall ? { GBRAIN_NO_AUTOPILOT_INSTALL: '1' } : {}) };
+  // #5693: post-upgrade owns migrations. tenxbrain ships no postinstall now; the flag still tells an older release's postinstall to skip them.
+  const upgradeEnv = { ...process.env, TENX_UPGRADE_OWNS_MIGRATIONS: '1', ...(noAutopilotInstall ? { TENX_NO_AUTOPILOT_INSTALL: '1' } : {}) };
 
   const json = jsonRequested(args);
   const stopMcp = args.includes('--stop-mcp');
-  const restartOpts = { stopMcp, json, rerunArgv: ['gbrain', 'upgrade', ...args.filter(a => a !== '--json')] };
+  const restartOpts = { stopMcp, json, rerunArgv: ['tenxbrain', 'upgrade', ...args.filter(a => a !== '--json')] };
   if (await handleRestartOnly(args, restartOpts)) return;
   if (await runUpgradeDryRun(args, json)) return;
   const noRestart = args.includes('--no-restart');
@@ -121,15 +121,15 @@ export async function runUpgrade(args: string[], opts: { targetVersion?: string 
       const bunGlobalRoot = resolveBunGlobalRoot();
       const pinned = await replacePinnedInstall(bunGlobalRoot, opts.targetVersion ?? null, { oldVersion, upgradeEnv, checkBunFloor, recovery, phase: 'pinned-reinstall' });
       if (pinned) { if (pinned === 'current') writeSwapReceipt({ outcome: 'not_installed', from: oldVersion, installed: oldVersion }); if (pinned === 'refused' || pinned === 'current') return; upgraded = pinned === 'installed'; break; }
-      if (checkBunFloor && refuseForBunFloor(await readPackageTarget(globalGbrainSpec(bunGlobalRoot)), opts.targetVersion)) return;
+      if (checkBunFloor && refuseForBunFloor(await readPackageTarget(globaltenxbrainSpec(bunGlobalRoot)), opts.targetVersion)) return;
       try {
-        execFileSync('bun', ['update', BUN_BACKEND, 'gbrain'], { cwd: bunGlobalRoot, env: upgradeEnv, stdio: 'inherit', timeout: 120_000 });
+        execFileSync('bun', ['update', BUN_BACKEND, 'tenxbrain'], { cwd: bunGlobalRoot, env: upgradeEnv, stdio: 'inherit', timeout: 120_000 });
         upgraded = true;
       } catch {
         if (installedDespiteFailure(oldVersion, method)) upgraded = true;
         else {
           console.error('Upgrade failed. Try running manually:');
-          console.error(`  cd ${bunGlobalRoot} && bun update ${BUN_BACKEND} gbrain`);
+          console.error(`  cd ${bunGlobalRoot} && bun update ${BUN_BACKEND} tenxbrain`);
         }
       }
       break;
@@ -139,19 +139,19 @@ export async function runUpgrade(args: string[], opts: { targetVersion?: string 
       // v0.42: real atomic self-update on the published targets
       // (darwin-arm64, linux-x64). Other platforms have no asset → notify.
       const { runBinarySelfUpdate } = await import('../core/binary-self-update.ts');
-      console.log('Updating gbrain binary (atomic download + replace)...');
+      console.log('Updating tenxbrain binary (atomic download + replace)...');
       const result = await runBinarySelfUpdate(process.execPath, { currentVersion: oldVersion });
       if (result.ok) {
         upgraded = true;
       } else if (result.reason === 'already_newer' || result.reason === 'concurrent_newer') {
         console.log(result.reason === 'concurrent_newer'
-          ? `${result.error ?? 'Another upgrade already installed a newer gbrain binary'}; existing binary unchanged.`
-          : `Already running gbrain ${oldVersion}, which is newer than the latest published release${result.targetVersion ? ` (${result.targetVersion})` : ''}; existing binary unchanged.`);
+          ? `${result.error ?? 'Another upgrade already installed a newer tenxbrain binary'}; existing binary unchanged.`
+          : `Already running tenxbrain ${oldVersion}, which is newer than the latest published release${result.targetVersion ? ` (${result.targetVersion})` : ''}; existing binary unchanged.`);
         return;
       } else if (result.reason === 'unsupported_platform' || result.reason === 'no_asset') {
         console.log('No published binary for this platform/arch.');
         console.log('Download the latest binary from GitHub Releases:');
-        console.log('  https://github.com/garrytan/gbrain/releases');
+        console.log('  https://github.com/garrytan/tenxbrain/releases');
       } else {
         const toVersion = opts.targetVersion ?? result.targetVersion;
         const { error, recover } = printAlphaBinaryFailure({ ...result, targetVersion: toVersion });
@@ -164,8 +164,8 @@ export async function runUpgrade(args: string[], opts: { targetVersion?: string 
     default:
       console.error('Could not detect installation method.');
       console.log('Try one of:');
-      console.log(`  bun update ${BUN_BACKEND} gbrain`);
-      console.log('  Download from https://github.com/garrytan/gbrain/releases');
+      console.log(`  bun update ${BUN_BACKEND} tenxbrain`);
+      console.log('  Download from https://github.com/garrytan/tenxbrain/releases');
   }
 
   if (!upgraded) {
@@ -187,10 +187,10 @@ export async function runUpgrade(args: string[], opts: { targetVersion?: string 
   const oldParsed = parseSemver(oldVersion);
   const unchanged = !!newParsed && !!oldParsed && newParsed.join('.') === oldParsed.join('.');
   if (unchanged) {
-    console.log(`No newer version was installed: still running gbrain ${newVersion}.`);
+    console.log(`No newer version was installed: still running tenxbrain ${newVersion}.`);
     writeSwapReceipt({ outcome: 'not_installed', from: oldVersion, installed: newVersion });
   } else {
-    console.log(newVersion ? `Upgrade complete. Now running: gbrain ${newVersion}` : 'Upgrade complete. Could not verify new version.');
+    console.log(newVersion ? `Upgrade complete. Now running: tenxbrain ${newVersion}` : 'Upgrade complete. Could not verify new version.');
   }
   // #4366: a still-older resolved version means the swap never happened
   // (exact-tag Git pins make `bun update` a successful no-op). Fail loudly
@@ -211,7 +211,7 @@ export async function runUpgrade(args: string[], opts: { targetVersion?: string 
     setCliExitVerdict(1);
     return;
   }
-  // #5311: a bare `gbrain upgrade` has no target, so the check above cannot
+  // #5311: a bare `tenxbrain upgrade` has no target, so the check above cannot
   // fire, and on an exact-tag Git pin `bun update` is a successful no-op.
   // When the version did not change and the global install pins a tag, say
   // so and exit non-zero instead of reporting an upgrade. #6718: the target is
@@ -271,18 +271,18 @@ export async function runUpgrade(args: string[], opts: { targetVersion?: string 
   // backfill on 50K+ brains regularly exceeded the old ceiling. The heartbeat
   // wiring added in v0.15.2 makes the long wait observable; a hard 300s
   // cap would still kill legit migrations mid-run. Override via
-  // GBRAIN_POST_UPGRADE_TIMEOUT_MS env var.
+  // TENX_POST_UPGRADE_TIMEOUT_MS env var.
   const postUpgradeTimeoutMs = Number(
-    process.env.GBRAIN_POST_UPGRADE_TIMEOUT_MS || 1_800_000,
+    process.env.TENX_POST_UPGRADE_TIMEOUT_MS || 1_800_000,
   );
   let migrationsLine = 'Migrations: complete';
-  const [gbrain, ...entry] = installedGbrain(method);
+  const [tenxbrain, ...entry] = installedtenxbrain(method);
   try {
-    execFileSync(gbrain, [...entry, 'post-upgrade', ...(noAutopilotInstall ? ['--no-autopilot-install'] : [])], { env: upgradeEnv, stdio: 'inherit', timeout: postUpgradeTimeoutMs });
+    execFileSync(tenxbrain, [...entry, 'post-upgrade', ...(noAutopilotInstall ? ['--no-autopilot-install'] : [])], { env: upgradeEnv, stdio: 'inherit', timeout: postUpgradeTimeoutMs });
   } catch (e) {
     migrationsLine = await describeMigrationFailure(e, newVersion);
     // post-upgrade is best-effort, don't fail the upgrade. BUT leave a
-    // trail so `gbrain doctor` can surface it and give the user a clear
+    // trail so `tenxbrain doctor` can surface it and give the user a clear
     // paste-ready recovery command. Silent failure here is how users end
     // up with half-upgraded brains and no signal. A competing runner is
     // not a failure: its own run finishes the migrations.
@@ -292,20 +292,20 @@ export async function runUpgrade(args: string[], opts: { targetVersion?: string 
       toVersion: newVersion,
       error: e instanceof Error ? e.message : String(e),
       recover: isThinClient(loadConfig())
-        ? 'Re-run: gbrain post-upgrade (database migrations run on the brain host)'
-        : 'Run: gbrain apply-migrations --yes',
+        ? 'Re-run: tenxbrain post-upgrade (database migrations run on the brain host)'
+        : 'Run: tenxbrain apply-migrations --yes',
     });
   }
   // Run features scan to show what's new and what to fix
   try {
-    execFileSync(gbrain, [...entry, 'features'], { stdio: 'inherit', timeout: 30_000 });
+    execFileSync(tenxbrain, [...entry, 'features'], { stdio: 'inherit', timeout: 30_000 });
   } catch {
     // features scan is best-effort
   }
   // GBRA-175: the new build restarts every process onto itself and verifies one build runs (this process is the old build).
   const restartLine = unchanged ? 'Restart: nothing to restart (no newer version was installed)'
-    : noRestart ? 'Restart: skipped (--no-restart). Run `gbrain upgrade --restart-only`; doctor reports runtime_build_skew until then'
-    : restartOntoNewBuild([gbrain, ...entry], stopMcp, newVersion);
+    : noRestart ? 'Restart: skipped (--no-restart). Run `tenxbrain upgrade --restart-only`; doctor reports runtime_build_skew until then'
+    : restartOntoNewBuild([tenxbrain, ...entry], stopMcp, newVersion);
   console.log(unchanged ? `Binary: no newer version installed (still ${newVersion})` : `Binary: installed ${newVersion || 'a new version (could not verify)'}`);
   console.log(migrationsLine);
   console.log(restartLine);
@@ -314,11 +314,11 @@ export async function runUpgrade(args: string[], opts: { targetVersion?: string 
 }
 
 /** GBRA-175: the new build restarts every process onto itself and verifies one build runs; returns the summary line. */
-function restartOntoNewBuild([gbrain, ...entry]: string[], stopMcp: boolean, newVersion: string): string {
-  const restart = spawnSync(gbrain!, [...entry, 'upgrade', '--restart-only', ...(stopMcp ? ['--stop-mcp'] : [])], { stdio: cliChildStdio(), env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' }, timeout: 900_000 });
-  if (restart.status === 0) return `Restart: every gbrain process on this host runs ${newVersion || 'the new build'}`;
+function restartOntoNewBuild([tenxbrain, ...entry]: string[], stopMcp: boolean, newVersion: string): string {
+  const restart = spawnSync(tenxbrain!, [...entry, 'upgrade', '--restart-only', ...(stopMcp ? ['--stop-mcp'] : [])], { stdio: cliChildStdio(), env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' }, timeout: 900_000 });
+  if (restart.status === 0) return `Restart: every tenxbrain process on this host runs ${newVersion || 'the new build'}`;
   setCliExitVerdict(restart.status ?? 1);
-  return `Restart: incomplete (exit ${restart.status ?? restart.signal ?? 'unknown'}). Follow the steps above, then run \`gbrain upgrade --restart-only\``;
+  return `Restart: incomplete (exit ${restart.status ?? restart.signal ?? 'unknown'}). Follow the steps above, then run \`tenxbrain upgrade --restart-only\``;
 }
 
 /**
@@ -327,7 +327,7 @@ function restartOntoNewBuild([gbrain, ...entry]: string[], stopMcp: boolean, new
  * then reports it after the no-op update).
  */
 async function replacePinnedInstall(globalRoot: string, requested: string | null, ctx: StableInstallContext): Promise<'installed' | 'failed' | 'refused' | 'current' | null> {
-  const channelPin = upstreamChannelPin(globalGbrainSpec(globalRoot));
+  const channelPin = upstreamChannelPin(globaltenxbrainSpec(globalRoot));
   if (channelPin) {
     const decision = resolveAlphaChannelPin(channelPin, requested, ctx.oldVersion, probeReleaseTag, latestPublishedVersion);
     return decision.kind === 'replace' ? installStableRelease('bun', { version: decision.target, commit: '' }, ctx) : decision.kind;
@@ -347,7 +347,7 @@ interface StableInstallContext { oldVersion: string; upgradeEnv: NodeJS.ProcessE
  * release commit, never backward or across a fork. binary: the release's own asset.
  */
 async function installStableRelease(method: string, target: { version: string; commit: string }, ctx: StableInstallContext): Promise<'installed' | 'failed' | 'refused'> {
-  const spec = `github:${GBRAIN_GITHUB_REPO}#v${target.version}`;
+  const spec = `github:${TENX_GITHUB_REPO}#v${target.version}`;
   if (method === 'unknown') {
     console.error('The stable channel installs through bun, a bun-link clone or the release binary, and this install method could not be detected. Nothing was changed.');
     console.error(`Reinstall on the stable release with: ${bunReinstallCommand(`#v${target.version}`)}`);
@@ -360,7 +360,7 @@ async function installStableRelease(method: string, target: { version: string; c
     const result = await runBinarySelfUpdate(process.execPath, { currentVersion: ctx.oldVersion, expectedVersion: target.version, fetchRelease: () => fetchReleaseByTag(`v${target.version}`) });
     if (result.ok) return 'installed';
     if (result.reason === 'concurrent_newer') {
-      console.log(`${result.error ?? 'Another upgrade already installed a newer gbrain binary'}; existing binary unchanged.`);
+      console.log(`${result.error ?? 'Another upgrade already installed a newer tenxbrain binary'}; existing binary unchanged.`);
       return 'refused';
     }
     const { error, recover } = printStableBinaryFailure(target.version, result);
@@ -401,11 +401,11 @@ async function installStableRelease(method: string, target: { version: string; c
     return 'refused';
   }
   const bun = (bunArgs: string[]) => execFileSync('bun', bunArgs, { env: ctx.upgradeEnv, stdio: cliChildStdio(), timeout: 300_000 });
-  // #10538: on Windows the running gbrain.exe launcher survives `bun remove -g` and blocks every `bun add -g` with EEXIST.
+  // #10538: on Windows the running tenxbrain.exe launcher survives `bun remove -g` and blocks every `bun add -g` with EEXIST.
   const shimDir = bunShimDir(ctx.upgradeEnv, process.platform === 'win32' ? () => askBunForBinDir(ctx.upgradeEnv) : undefined);
   let removed = false;
   try {
-    bun(['remove', '-g', 'gbrain']);
+    bun(['remove', '-g', 'tenxbrain']);
     removed = true;
     moveAsideOrphanedShim(shimDir);
     bun(['add', '-g', BUN_BACKEND, spec]);
@@ -413,14 +413,14 @@ async function installStableRelease(method: string, target: { version: string; c
   } catch {
     const linked = process.platform !== 'win32' || shimLinked(shimDir);
     if (linked && installedDespiteFailure(ctx.oldVersion, method)) return 'installed';
-    console.error(`Installing ${spec} failed. Restoring gbrain ${ctx.oldVersion}...`);
+    console.error(`Installing ${spec} failed. Restoring tenxbrain ${ctx.oldVersion}...`);
     const hint = reinstallHintLines(target.version, ctx.oldVersion, process.platform, shimDir);
     try {
-      try { bun(['remove', '-g', 'gbrain']); removed = true; } catch { /* the failed add may have registered nothing */ }
+      try { bun(['remove', '-g', 'tenxbrain']); removed = true; } catch { /* the failed add may have registered nothing */ }
       if (removed || !shimLinked(shimDir)) moveAsideOrphanedShim(shimDir);
-      bun(['add', '-g', BUN_BACKEND, `github:${GBRAIN_GITHUB_REPO}#v${ctx.oldVersion}`]);
+      bun(['add', '-g', BUN_BACKEND, `github:${TENX_GITHUB_REPO}#v${ctx.oldVersion}`]);
       if (installedVersion(method) !== ctx.oldVersion || (process.platform === 'win32' && !shimLinked(shimDir))) throw new Error('restored version or launcher not observed');
-      console.error(`Restored gbrain ${ctx.oldVersion}.`);
+      console.error(`Restored tenxbrain ${ctx.oldVersion}.`);
     } catch { console.error('Restore failed. Reinstall by hand:'); for (const line of hint) console.error(`  ${line}`); }
     recordUpgradeError({ phase: ctx.phase ?? 'stable-reinstall', fromVersion: ctx.oldVersion, toVersion: target.version, error: `bun add -g ${BUN_BACKEND} ${spec} failed`, recover: process.platform === 'win32' ? `${hint[0]} ${hint.slice(1).map((line, i) => `(${i + 1}) ${line}`).join(' ')}` : hint[0] });
     setCliExitVerdict(1);
@@ -429,7 +429,7 @@ async function installStableRelease(method: string, target: { version: string; c
 }
 
 /**
- * #5855: the Bun floor of the release `gbrain upgrade` would install for this
+ * #5855: the Bun floor of the release `tenxbrain upgrade` would install for this
  * install method (the autopilot channel's pre-swap check). The swap re-reads
  * it, so a floor raised in between still refuses there. GBRA-175: on the stable
  * channel (self_upgrade.channel) it is the stable release's floor.
@@ -437,16 +437,16 @@ async function installStableRelease(method: string, target: { version: string; c
 export async function readInstallTargetFloor(method: string, channel: ReleaseChannel | null = currentReleaseChannel()): Promise<TargetFloor> {
   if (channel !== 'alpha') {
     const stable = channel ? await resolveStableRelease() : null;
-    return !stable?.ok ? { ok: false, failedRead: `the stable channel's release (${stable ? stable.code : 'invalid channel'})` } : readPackageTarget(`github:${GBRAIN_GITHUB_REPO}#v${stable.version}`);
+    return !stable?.ok ? { ok: false, failedRead: `the stable channel's release (${stable ? stable.code : 'invalid channel'})` } : readPackageTarget(`github:${TENX_GITHUB_REPO}#v${stable.version}`);
   }
   if (method === 'bun-link') {
     const link = detectBunLink();
     return link ? readBunLinkTarget(link.repoRoot).target : { ok: false, failedRead: 'the bun-link source clone could not be found' };
   }
-  const spec = method === 'bun' ? globalGbrainSpec(resolveBunGlobalRoot()) : null;
+  const spec = method === 'bun' ? globaltenxbrainSpec(resolveBunGlobalRoot()) : null;
   if (upstreamChannelPin(spec)) {
     const version = latestPublishedVersion();
-    return version ? readPackageTarget(`github:${GBRAIN_GITHUB_REPO}#v${version}`) : { ok: false, failedRead: "the alpha channel's latest published release could not be resolved" };
+    return version ? readPackageTarget(`github:${TENX_GITHUB_REPO}#v${version}`) : { ok: false, failedRead: "the alpha channel's latest published release could not be resolved" };
   }
   return readPackageTarget(spec);
 }
@@ -470,17 +470,17 @@ function refuseForBunFloor(target: TargetFloor, targetVersion: string | undefine
 interface SmokeRecovery { method: string; oldVersion: string; repoRoot?: string; previousSha?: string }
 
 /**
- * #10536: how to run the gbrain this upgrade installed, so the checks after the swap never depend on the PATH of the
+ * #10536: how to run the tenxbrain this upgrade installed, so the checks after the swap never depend on the PATH of the
  * shell that ran the upgrade (a non-interactive shell often lacks Bun's bin directory). A release binary is replaced in
  * place. A bun or bun-link install runs the updated package's own entry with the Bun running this upgrade, never a
  * launcher in Bun's bin directory, which can be a Windows shim, sit under a BUN_INSTALL_BIN of the caller's or run another
- * install. With no entry on disk, a bare `gbrain` on PATH is the fallback.
+ * install. With no entry on disk, a bare `tenxbrain` on PATH is the fallback.
  */
-function installedGbrain(method: string): [string, ...string[]] {
-  if (method === 'binary') return [process.execPath && existsSync(process.execPath) ? process.execPath : 'gbrain'];
-  const root = method === 'bun' ? join(resolveBunGlobalRoot(), 'node_modules', 'gbrain') : method === 'bun-link' ? detectBunLink()?.repoRoot : undefined;
+function installedtenxbrain(method: string): [string, ...string[]] {
+  if (method === 'binary') return [process.execPath && existsSync(process.execPath) ? process.execPath : 'tenxbrain'];
+  const root = method === 'bun' ? join(resolveBunGlobalRoot(), 'node_modules', 'tenxbrain') : method === 'bun-link' ? detectBunLink()?.repoRoot : undefined;
   const entry = root ? join(root, 'src', 'cli.ts') : undefined;
-  return entry && existsSync(entry) ? [process.execPath, entry] : ['gbrain'];
+  return entry && existsSync(entry) ? [process.execPath, entry] : ['tenxbrain'];
 }
 
 /**
@@ -489,18 +489,18 @@ function installedGbrain(method: string): [string, ...string[]] {
  * exits non-zero; nothing is rolled back automatically.
  */
 function postSwapSmoke(newVersion: string, r: SmokeRecovery): boolean {
-  const [gbrain, ...entry] = installedGbrain(r.method);
-  const run = spawnSync(gbrain, [...entry, '--help'], {
+  const [tenxbrain, ...entry] = installedtenxbrain(r.method);
+  const run = spawnSync(tenxbrain, [...entry, '--help'], {
     encoding: 'utf-8',
     stdio: ['ignore', 'ignore', 'pipe'],
     timeout: 60_000,
-    env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+    env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1' },
   });
   if (run.status === 0) return true;
-  if (gbrain === 'gbrain' && !entry.length && (run.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') {
-    console.error(`gbrain ${newVersion || '(new version)'} was installed, but this upgrade found no gbrain executable to check that it starts: the updated package has no src/cli.ts and none is on PATH.`);
-    console.error('Recovery: add the directory gbrain is installed in to PATH, then run gbrain --help and gbrain post-upgrade.');
-    recordUpgradeError({ phase: 'post-swap-smoke', fromVersion: r.oldVersion, toVersion: newVersion || 'unknown', error: 'no gbrain executable found after the swap (no package entry, none on PATH)', recover: 'Add the directory gbrain is installed in to PATH, then run gbrain --help and gbrain post-upgrade' });
+  if (tenxbrain === 'tenxbrain' && !entry.length && (run.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') {
+    console.error(`tenxbrain ${newVersion || '(new version)'} was installed, but this upgrade found no tenxbrain executable to check that it starts: the updated package has no src/cli.ts and none is on PATH.`);
+    console.error('Recovery: add the directory tenxbrain is installed in to PATH, then run tenxbrain --help and tenxbrain post-upgrade.');
+    recordUpgradeError({ phase: 'post-swap-smoke', fromVersion: r.oldVersion, toVersion: newVersion || 'unknown', error: 'no tenxbrain executable found after the swap (no package entry, none on PATH)', recover: 'Add the directory tenxbrain is installed in to PATH, then run tenxbrain --help and tenxbrain post-upgrade' });
     setCliExitVerdict(1);
     return false;
   }
@@ -509,16 +509,16 @@ function postSwapSmoke(newVersion: string, r: SmokeRecovery): boolean {
   const back = r.method === 'bun-link' && r.repoRoot && r.previousSha
     ? `git -C ${r.repoRoot} checkout ${r.previousSha} && bun install`
     : r.method === 'bun' ? bunReinstallCommand(`#v${r.oldVersion}`) : null;
-  console.error(`gbrain ${newVersion || '(new version)'} was installed but does not start: \`gbrain --help\` failed (${why}).${detail ? `\n  ${detail}` : ''}`);
+  console.error(`tenxbrain ${newVersion || '(new version)'} was installed but does not start: \`tenxbrain --help\` failed (${why}).${detail ? `\n  ${detail}` : ''}`);
   console.error('Recovery:');
-  console.error('  If it names an old Bun: bun upgrade, then gbrain post-upgrade');
+  console.error('  If it names an old Bun: bun upgrade, then tenxbrain post-upgrade');
   if (back) console.error(`  To return to ${r.oldVersion}: ${back}`);
   recordUpgradeError({
     phase: 'post-swap-smoke',
     fromVersion: r.oldVersion,
     toVersion: newVersion || 'unknown',
-    error: `gbrain --help failed after the swap (${why})${detail ? `: ${detail}` : ''}`,
-    recover: back ? `bun upgrade && gbrain post-upgrade, or return to ${r.oldVersion}: ${back}` : 'bun upgrade && gbrain post-upgrade',
+    error: `tenxbrain --help failed after the swap (${why})${detail ? `: ${detail}` : ''}`,
+    recover: back ? `bun upgrade && tenxbrain post-upgrade, or return to ${r.oldVersion}: ${back}` : 'bun upgrade && tenxbrain post-upgrade',
   });
   setCliExitVerdict(1);
   return false;
@@ -527,12 +527,12 @@ function postSwapSmoke(newVersion: string, r: SmokeRecovery): boolean {
 /**
  * #5693: an install step can fail or time out after the new version is
  * already in place (postinstall work outlived the install timeout). Treat a
- * newer `gbrain --version` as a completed swap instead of reporting failure.
+ * newer `tenxbrain --version` as a completed swap instead of reporting failure.
  */
 function installedVersion(method: string): string | null {
   try {
-    const [gbrain, ...entry] = installedGbrain(method);
-    return execFileSync(gbrain, [...entry, '--version'], { encoding: 'utf-8', timeout: 10_000 }).trim().replace(/^gbrain\s*/i, '');
+    const [tenxbrain, ...entry] = installedtenxbrain(method);
+    return execFileSync(tenxbrain, [...entry, '--version'], { encoding: 'utf-8', timeout: 10_000 }).trim().replace(/^tenxbrain\s*/i, '');
   } catch {
     return null;
   }
@@ -542,7 +542,7 @@ function installedDespiteFailure(oldVersion: string, method: string): boolean {
   const observed = installedVersion(method);
   const o = observed ? parseSemver(observed) : null, prior = parseSemver(oldVersion);
   if (!o || !prior || !semverGt(o, prior)) return false;
-  console.log(`The install step did not finish cleanly, but gbrain ${observed} is installed. Migrations run in post-upgrade.`);
+  console.log(`The install step did not finish cleanly, but tenxbrain ${observed} is installed. Migrations run in post-upgrade.`);
   return true;
 }
 
@@ -551,10 +551,10 @@ export async function describeMigrationFailure(error: unknown, newVersion: strin
     const config = loadConfig();
     const holder = config ? await readMigrationLockHolder(config) : null;
     return `Migrations: running (host ${holder?.host ?? 'unknown'}, pid ${holder?.pid ?? 'unknown'}) in another apply-migrations. `
-      + 'Wait for it to finish; `gbrain doctor` shows migration progress.';
+      + 'Wait for it to finish; `tenxbrain doctor` shows migration progress.';
   }
   if (isThinClient(loadConfig())) {
-    return 'Migrations: post-upgrade did not finish on this thin-client install; local database migrations do not run here (run `gbrain apply-migrations --yes` on the brain host if host migrations are pending).';
+    return 'Migrations: post-upgrade did not finish on this thin-client install; local database migrations do not run here (run `tenxbrain apply-migrations --yes` on the brain host if host migrations are pending).';
   }
   const ledger = newVersion ? loadCompletedMigrations() : [];
   const history = indexCompletedEntries(ledger);
@@ -564,9 +564,9 @@ export async function describeMigrationFailure(error: unknown, newVersion: strin
   if (owed.length > 0 && wedged.length === 0) return `Migrations: wedged. ${hostWorkOwedMessage(owed)}`;
   if (wedged.length > 0) {
     return `Migrations: wedged (${wedged.map(v => `v${v}`).join(', ')} ended partial 3+ times in a row). Fix the cause recorded in ${wedgedLedgerHint()}, then run: `
-      + `${wedged.map(v => `gbrain apply-migrations --force-retry ${v}`).join(' && ')} && gbrain apply-migrations --yes`;
+      + `${wedged.map(v => `tenxbrain apply-migrations --force-retry ${v}`).join(' && ')} && tenxbrain apply-migrations --yes`;
   }
-  return 'Migrations: failed. Run: gbrain apply-migrations --yes';
+  return 'Migrations: failed. Run: tenxbrain apply-migrations --yes';
 }
 
 export function resolveBunGlobalRoot(): string {
@@ -600,15 +600,15 @@ const BUN_BACKEND = '--backend=copyfile';
  */
 export function bunReinstallCommand(ref: string): string {
   const tag = /^#(v\d[\w.]*)$/.exec(ref)?.[1];
-  const remove = `bun remove -g gbrain && bun add -g ${BUN_BACKEND} github:${GBRAIN_GITHUB_REPO}${ref}`;
+  const remove = `bun remove -g tenxbrain && bun add -g ${BUN_BACKEND} github:${TENX_GITHUB_REPO}${ref}`;
   return tag ? `${releaseTagProbeCommand(tag)} && ${remove}` : remove;
 }
 
-const GBRAIN_GIT_URL = `https://github.com/${GBRAIN_GITHUB_REPO}`;
+const TENX_GIT_URL = `https://github.com/${TENX_GITHUB_REPO}`;
 
 /** #6662: the shell guard a printed reinstall runs first, so a missing tag stops it before `bun remove`. */
 function releaseTagProbeCommand(tag: string): string {
-  return `git ls-remote --exit-code --tags ${GBRAIN_GIT_URL} refs/tags/${tag}`;
+  return `git ls-remote --exit-code --tags ${TENX_GIT_URL} refs/tags/${tag}`;
 }
 
 type GitRunner = (args: string[]) => { status: number | null; stdout: string };
@@ -624,13 +624,13 @@ const runGit: GitRunner = (args) => {
  * no ref matches; anything else (no git, offline, timeout) is unknown.
  */
 export function probeReleaseTag(version: string, git: GitRunner = runGit): 'published' | 'not_published' | 'unknown' {
-  const { status } = git(['ls-remote', '--exit-code', '--tags', GBRAIN_GIT_URL, `refs/tags/v${version}`]);
+  const { status } = git(['ls-remote', '--exit-code', '--tags', TENX_GIT_URL, `refs/tags/v${version}`]);
   return status === 0 ? 'published' : status === 2 ? 'not_published' : 'unknown';
 }
 
 /** #6662 (D24): the newest published `v<x>` release tag, or null when it cannot be read. */
 export function latestPublishedVersion(git: GitRunner = runGit): string | null {
-  const { status, stdout } = git(['ls-remote', '--tags', '--refs', GBRAIN_GIT_URL, 'v*']);
+  const { status, stdout } = git(['ls-remote', '--tags', '--refs', TENX_GIT_URL, 'v*']);
   if (status !== 0) return null;
   let best: string | null = null;
   for (const line of stdout.split('\n')) {
@@ -662,21 +662,21 @@ export function planPinnedReinstall(requested: string | null, oldVersion: string
 /**
  * #6662: the reinstall steps to print. The guarded one-liner works in POSIX
  * shells and PowerShell 7; Windows PowerShell 5.1 has no `&&`, so on Windows
- * each step is its own line, with the step that moves a leftover gbrain.exe launcher out of the add's way (#10538).
+ * each step is its own line, with the step that moves a leftover tenxbrain.exe launcher out of the add's way (#10538).
  * Always ends with the restore line for oldVersion.
  */
 export function reinstallHintLines(version: string, oldVersion: string, platform: NodeJS.Platform = process.platform, shimDir: string = platform === 'win32' ? bunShimDir(process.env, () => askBunForBinDir()) : ''): string[] {
   const tag = `v${version}`;
-  const restoreAdd = `bun add -g ${BUN_BACKEND} github:${GBRAIN_GITHUB_REPO}#v${oldVersion}`;
+  const restoreAdd = `bun add -g ${BUN_BACKEND} github:${TENX_GITHUB_REPO}#v${oldVersion}`;
   if (platform !== 'win32') return [bunReinstallCommand(`#${tag}`), `If the add fails, restore ${oldVersion} with: ${restoreAdd}`];
-  const shim = win32.join(shimDir, 'gbrain.exe');
+  const shim = win32.join(shimDir, 'tenxbrain.exe');
   const literal = (path: string) => `'${path.replaceAll("'", "''")}'`;
   return [
     'Run these one at a time, and stop if the first one fails (the tag is not published yet):',
     releaseTagProbeCommand(tag),
-    'bun remove -g gbrain',
+    'bun remove -g tenxbrain',
     `If ${shim} is still there, move it aside: Move-Item -LiteralPath ${literal(shim)} -Destination ${literal(`${shim}.stale`)} -Force`,
-    `bun add -g ${BUN_BACKEND} github:${GBRAIN_GITHUB_REPO}#${tag}`,
+    `bun add -g ${BUN_BACKEND} github:${TENX_GITHUB_REPO}#${tag}`,
     `If the add fails, move ${shim} aside the same way again, then restore ${oldVersion} with: ${restoreAdd}`,
   ];
 }
@@ -686,7 +686,7 @@ function printPinnedReinstall(plan: PinnedReinstallPlan, oldVersion: string, lea
     console.error(`v${plan.unpublished} is not published yet: its release tag is not on GitHub (tags are created after the release checks pass). Nothing was removed.`);
   }
   if (!plan.version) {
-    if (plan.unpublished) return console.error('Retry `gbrain upgrade` later.');
+    if (plan.unpublished) return console.error('Retry `tenxbrain upgrade` later.');
     console.error(lead);
     console.error(`  ${bunReinstallCommand('')}`);
     return;
@@ -697,19 +697,19 @@ function printPinnedReinstall(plan: PinnedReinstallPlan, oldVersion: string, lea
 
 function pinnedReinstallHint(plan: PinnedReinstallPlan): string {
   if (plan.version) return bunReinstallCommand(`#v${plan.version}`);
-  return plan.unpublished ? `v${plan.unpublished} is not published yet; retry gbrain upgrade later` : bunReinstallCommand('');
+  return plan.unpublished ? `v${plan.unpublished} is not published yet; retry tenxbrain upgrade later` : bunReinstallCommand('');
 }
 
 /**
- * #5311: the exact Git tag the bun global install pins gbrain to
- * (`github:garrytan/gbrain#v0.51.0`), or null for an unpinned or branch spec.
+ * #5311: the exact Git tag the bun global install pins tenxbrain to
+ * (`github:garrytan/tenxbrain#v0.51.0`), or null for an unpinned or branch spec.
  * With `commits`, a commit pin (`#<sha>`) counts too (GBRA-175).
  */
 export function bunGlobalExactTagPin(globalRoot: string, commits = false): string | null {
   try {
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- globalRoot is resolveBunGlobalRoot(): Bun's own global install dir from BUN_INSTALL or HOME
     const pkg = JSON.parse(readFileSync(join(globalRoot, 'package.json'), 'utf-8')) as { dependencies?: Record<string, string> };
-    const spec = pkg.dependencies?.gbrain;
+    const spec = pkg.dependencies?.tenxbrain;
     if (typeof spec !== 'string') return null;
     return /#v?\d+\.\d+(\.\d+)*$/.test(spec.trim()) || (commits && /#[0-9a-f]{7,40}$/.test(spec.trim())) ? spec.trim() : null;
   } catch {
@@ -728,7 +728,7 @@ function findBunInstallRootFromArgv(): string | null {
 
     let dir = dirname(realpathSync(argv1));
     for (let i = 0; i < 10; i++) {
-      if (basename(dir) === 'gbrain' && basename(dirname(dir)) === 'node_modules') {
+      if (basename(dir) === 'tenxbrain' && basename(dirname(dir)) === 'node_modules') {
         const root = dirname(dirname(dir));
         if (isBunGlobalRoot(root)) return root;
       }
@@ -744,19 +744,19 @@ function findBunInstallRootFromArgv(): string | null {
 
 function verifyUpgrade(method: string): string {
   try {
-    const [gbrain, ...entry] = installedGbrain(method);
-    const output = execFileSync(gbrain, [...entry, '--version'], { encoding: 'utf-8', timeout: 10_000 }).trim();
-    return output.replace(/^gbrain\s*/i, '').trim();
+    const [tenxbrain, ...entry] = installedtenxbrain(method);
+    const output = execFileSync(tenxbrain, [...entry, '--version'], { encoding: 'utf-8', timeout: 10_000 }).trim();
+    return output.replace(/^tenxbrain\s*/i, '').trim();
   } catch {
     return '';
   }
 }
 
 /**
- * Append a structured record to ~/.gbrain/upgrade-errors.jsonl when a
- * best-effort phase of the upgrade fails (e.g., `gbrain post-upgrade`
+ * Append a structured record to ~/.tenxbrain/upgrade-errors.jsonl when a
+ * best-effort phase of the upgrade fails (e.g., `tenxbrain post-upgrade`
  * silently bombing). Without this trail, users end up with half-upgraded
- * brains and no signal. `gbrain doctor` reads this file and surfaces the
+ * brains and no signal. `tenxbrain doctor` reads this file and surfaces the
  * paste-ready recovery hint. Failures here are themselves best-effort.
  */
 export function recordUpgradeError(record: {
@@ -768,7 +768,7 @@ export function recordUpgradeError(record: {
   recover: string;
 }): void {
   try {
-    const dir = gbrainPath();
+    const dir = tenxbrainPath();
     mkdirSync(dir, { recursive: true });
     const path = join(dir, 'upgrade-errors.jsonl');
     const line = JSON.stringify({
@@ -788,7 +788,7 @@ export function recordUpgradeError(record: {
 
 function saveUpgradeState(oldVersion: string, newVersion: string) {
   try {
-    const dir = gbrainPath();
+    const dir = tenxbrainPath();
     mkdirSync(dir, { recursive: true });
     const statePath = join(dir, 'upgrade-state.json');
     const state: Record<string, unknown> = existsSync(statePath)
@@ -812,7 +812,7 @@ function saveUpgradeState(oldVersion: string, newVersion: string) {
  *   1. Print feature_pitch headlines for migrations newer than the prior
  *      binary (cosmetic; runs only when upgrade-state.json is readable and
  *      has a from/to pair).
- *   2. Invoke `gbrain apply-migrations --yes` so the mechanical side of
+ *   2. Invoke `tenxbrain apply-migrations --yes` so the mechanical side of
  *      every outstanding migration actually executes (schema, smoke, prefs,
  *      host rewrites, autopilot install). This is the Codex H8 fix:
  *      previously runPostUpgrade early-returned when upgrade-state.json
@@ -863,13 +863,13 @@ async function applySelfUpgradeSetup(noAutopilotInstall: boolean): Promise<void>
       if (!su.mode_prompted) {
         console.log('');
         console.log('═══════════════════════════════════════════════════════════════');
-        console.log('[gbrain] Self-upgrade is ON in NOTIFY mode.');
-        console.log('[gbrain] Every gbrain invocation now checks for new versions and');
-        console.log('[gbrain] nudges when one is available. Apply with: gbrain self-upgrade');
-        console.log('[gbrain]');
-        console.log('[gbrain] Hands-off (silent quiet-hours auto-upgrade for always-on installs):');
-        console.log('[gbrain]   gbrain config set self_upgrade.mode auto');
-        console.log('[gbrain] Turn it off entirely: gbrain config set self_upgrade.mode off');
+        console.log('[tenxbrain] Self-upgrade is ON in NOTIFY mode.');
+        console.log('[tenxbrain] Every tenxbrain invocation now checks for new versions and');
+        console.log('[tenxbrain] nudges when one is available. Apply with: tenxbrain self-upgrade');
+        console.log('[tenxbrain]');
+        console.log('[tenxbrain] Hands-off (silent quiet-hours auto-upgrade for always-on installs):');
+        console.log('[tenxbrain]   tenxbrain config set self_upgrade.mode auto');
+        console.log('[tenxbrain] Turn it off entirely: tenxbrain config set self_upgrade.mode off');
         console.log('═══════════════════════════════════════════════════════════════');
         console.log('');
         su.mode_prompted = true;
@@ -888,7 +888,7 @@ async function applySelfUpgradeSetup(noAutopilotInstall: boolean): Promise<void>
     const { migrateSystemdUnitToRestartAlways } = await import('./autopilot.ts');
     const r = migrateSystemdUnitToRestartAlways();
     if (r.rewritten) {
-      console.log('[gbrain] Updated autopilot systemd unit to Restart=always (self-upgrade relaunch).');
+      console.log('[tenxbrain] Updated autopilot systemd unit to Restart=always (self-upgrade relaunch).');
     }
   } catch {
     /* best-effort */
@@ -897,9 +897,9 @@ async function applySelfUpgradeSetup(noAutopilotInstall: boolean): Promise<void>
 
 export async function runPostUpgrade(args: string[] = []): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('Usage: gbrain post-upgrade [--no-autopilot-install] [--json]');
+    console.log('Usage: tenxbrain post-upgrade [--no-autopilot-install] [--json]');
     console.log('Prints feature pitches for new migrations and runs apply-migrations.');
-    console.log('--no-autopilot-install (or GBRAIN_NO_AUTOPILOT_INSTALL=1) skips autopilot installation and service rewrites.');
+    console.log('--no-autopilot-install (or TENX_NO_AUTOPILOT_INSTALL=1) skips autopilot installation and service rewrites.');
     console.log('--json prints one result document on stdout (progress and banners go to stderr).');
     console.log('Idempotent — safe to re-run any time.');
     return;
@@ -908,8 +908,8 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
   const json = jsonRequested(args);
   const report: PostUpgradeReport = { status: 'ok', warnings: [] };
 
-  // v0.35.8.0: lay down ~/.gbrain/.gitignore retroactively. Existing users
-  // never re-run `gbrain init`, so init-only coverage misses them entirely
+  // v0.35.8.0: lay down ~/.tenxbrain/.gitignore retroactively. Existing users
+  // never re-run `tenxbrain init`, so init-only coverage misses them entirely
   // (codex F-CDX-8). Idempotent + non-clobbering — safe to run every upgrade.
   try {
     const { ensureGitignore } = await import('../core/config.ts');
@@ -920,11 +920,11 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
   // autonomy), inform once, and rewrite an existing systemd unit to
   // Restart=always so the silent channel's exit-for-relaunch respawns. All
   // file-plane + mechanical + idempotent; never blocks the upgrade.
-  const noAutopilotInstall = args.includes('--no-autopilot-install') || process.env.GBRAIN_NO_AUTOPILOT_INSTALL === '1';
+  const noAutopilotInstall = args.includes('--no-autopilot-install') || process.env.TENX_NO_AUTOPILOT_INSTALL === '1';
   await applySelfUpgradeSetup(noAutopilotInstall);
   // Cosmetic: print feature pitches for migrations newer than the prior binary.
   try {
-    const statePath = gbrainPath('upgrade-state.json');
+    const statePath = tenxbrainPath('upgrade-state.json');
     if (existsSync(statePath)) {
       const state = JSON.parse(readFileSync(statePath, 'utf-8'));
       const from = state?.last_upgrade?.from;
@@ -938,7 +938,7 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
             console.log(`NEW: ${m.featurePitch.headline}`);
             if (m.featurePitch.description) console.log(m.featurePitch.description);
             if (m.featurePitch.recipe) {
-              console.log(`Run \`gbrain integrations show ${m.featurePitch.recipe}\` to set it up.`);
+              console.log(`Run \`tenxbrain integrations show ${m.featurePitch.recipe}\` to set it up.`);
             }
             console.log('');
           }
@@ -950,7 +950,7 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
   }
 
   (await import('../core/setup/brain-first-upgrade-notice.ts')).printBrainFirstUpgradeNotice(); // GBRA-188: the command that writes a missing brain-first block
-  await (await import('../core/setup/hook-launcher-refresh.ts')).refreshHookLaunchers(); // #8424: hooks that start gbrain in the session's directory move onto the launcher
+  await (await import('../core/setup/hook-launcher-refresh.ts')).refreshHookLaunchers(); // #8424: hooks that start tenxbrain in the session's directory move onto the launcher
   (await import('../core/post-upgrade-notice.ts')).writePostUpgradeCliNotice(); // F7: safety notice ([AGENT] block for agents)
   const addonWarning = await (await import('./rust-addon-upgrade.ts')).refreshRustAddonForConfiguredBrain(); // Rust brain or shadow on only; best effort
   if (addonWarning) report.warnings.push(addonWarning);
@@ -968,13 +968,13 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
     if (exitCode !== undefined && exitCode !== 0) process.exit(finishPostUpgrade(json, report, exitCode, failure));
   } catch (e) {
     // Surface the error but don't throw — post-upgrade is best-effort.
-    // Users can re-run `gbrain apply-migrations` manually if they want
+    // Users can re-run `tenxbrain apply-migrations` manually if they want
     // to retry.
     const msg = e instanceof Error ? e.message : String(e);
     console.error(`\napply-migrations failed: ${msg}`);
     console.error(isThinClient(loadConfig())
-      ? 'Re-run `gbrain post-upgrade` after fixing local permissions (database migrations run on the brain host).'
-      : 'Run `gbrain apply-migrations --yes` manually to retry.');
+      ? 'Re-run `tenxbrain post-upgrade` after fixing local permissions (database migrations run on the brain host).'
+      : 'Run `tenxbrain apply-migrations --yes` manually to retry.');
     report.warnings.push(`apply-migrations failed: ${msg}`);
   }
 
@@ -1004,7 +1004,7 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
         // Entity mention index: [AGENT] catch-up line while pages are due (best-effort).
         await (await import('../core/mentions/upgrade-notice.ts')).printMentionIndexUpgradeNotice(engine);
         await (await import('../core/page-state/projection-upgrade-notice.ts')).printProjectionUpgradeNotice(engine); // #6803 image projections: read-only [AGENT] drain preview
-        // Large pages: re-index pages an older gbrain stored chunkless for size (keyless-safe, time-boxed, resumable).
+        // Large pages: re-index pages an older tenxbrain stored chunkless for size (keyless-safe, time-boxed, resumable).
         await (await import('../core/oversized-backfill.ts')).printOversizedBackfillUpgradeNotice(engine);
 
         // Temporal typed edges: one-shot [AGENT] notice (live-by-default graph reads + relationship check), best-effort.
@@ -1039,14 +1039,14 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
             const { total: affected, by_name } = await countTtlExpiredWaiting(engine, ttlNames);
             const parts = [...ttlNames].map(([name, hours]) => `${name} > ${hours}h: ${by_name[name] ?? 0}`);
             console.log('');
-            console.log(`⚠ [gbrain] Waiting-TTL is now active: queued jobs that never get claimed are`);
+            console.log(`⚠ [tenxbrain] Waiting-TTL is now active: queued jobs that never get claimed are`);
             console.log(`  cancelled after their per-type TTL (${parts.join('; ') || 'defaults'}).`);
             if (affected > 0) {
               console.log(`  ${affected} currently-queued job(s) already exceed their TTL and will be`);
               console.log(`  cancelled after a ${Math.round(ttlNoticeGraceMs() / 60_000)}min grace window`);
-              console.log(`  (auditable error_text; visible in 'gbrain jobs stats').`);
+              console.log(`  (auditable error_text; visible in 'tenxbrain jobs stats').`);
             }
-            console.log(`  Tune or disable: gbrain config set minions.ttl_waiting_hours.<name> <hours|0>`);
+            console.log(`  Tune or disable: tenxbrain config set minions.ttl_waiting_hours.<name> <hours|0>`);
             console.log('');
             await engine.setConfig(TTL_NOTICE_SHOWN_KEY, new Date().toISOString());
           }
@@ -1055,7 +1055,7 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
         }
 
         // PR1: skill-catalog publish consent. New installs default ON at
-        // `gbrain init`; EXISTING installs stay OFF (default-OFF runtime = no
+        // `tenxbrain init`; EXISTING installs stay OFF (default-OFF runtime = no
         // silent capability grant on upgrade) until the owner opts in HERE.
         // One-time, gated by `mcp.publish_skills_prompted`. Strongly recommended.
         try {
@@ -1070,15 +1070,15 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
               : 'No registered content root: choose a canonical source and complete host content migration first.';
             console.log('');
             console.log('═══════════════════════════════════════════════════════════════');
-            console.log('[gbrain] Publish your skills to MCP clients?');
-            console.log('[gbrain] Codex desktop, Claude Code/Cowork, and Perplexity can then');
-            console.log('[gbrain] DISCOVER approved source-scoped skill prose over `gbrain serve`.');
-            console.log('[gbrain] This makes your MCP server dramatically more useful.');
-            console.log('[gbrain]');
-            console.log(`[gbrain] ${dirLine}`);
-            console.log('[gbrain] Effect: the CONTENTS of your SKILL.md files become readable by');
-            console.log('[gbrain] remote MCP callers you have authorized. Source code is NOT exposed.');
-            console.log('[gbrain] Following updates, bundle bytes and skill editing require separate approval.');
+            console.log('[tenxbrain] Publish your skills to MCP clients?');
+            console.log('[tenxbrain] Codex desktop, Claude Code/Cowork, and Perplexity can then');
+            console.log('[tenxbrain] DISCOVER approved source-scoped skill prose over `tenxbrain serve`.');
+            console.log('[tenxbrain] This makes your MCP server dramatically more useful.');
+            console.log('[tenxbrain]');
+            console.log(`[tenxbrain] ${dirLine}`);
+            console.log('[tenxbrain] Effect: the CONTENTS of your SKILL.md files become readable by');
+            console.log('[tenxbrain] remote MCP callers you have authorized. Source code is NOT exposed.');
+            console.log('[tenxbrain] Following updates, bundle bytes and skill editing require separate approval.');
             console.log('═══════════════════════════════════════════════════════════════');
             const { isInteractive } = await import('../core/interaction.ts');
             const isTty = isInteractive();
@@ -1087,13 +1087,13 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
               enabled = await promptEnableSkillPublishing();
             } else {
               const { directiveBlock } = await import('../core/agent-markers.ts');
-              console.log(directiveBlock({ ask: 'Publish approved SKILL.md prose to authorized remote MCP clients?', why: 'Recommended: lets remote MCP clients discover approved skills.', actor: 'user', next: 'ask_user', if_yes: 'gbrain config set mcp.publish_skills true' }, { showUser: 'Enable skill publishing over remote MCP with: gbrain config set mcp.publish_skills true', human: json ? isHumanStderr() : isHumanStdout() }).trimEnd());
+              console.log(directiveBlock({ ask: 'Publish approved SKILL.md prose to authorized remote MCP clients?', why: 'Recommended: lets remote MCP clients discover approved skills.', actor: 'user', next: 'ask_user', if_yes: 'tenxbrain config set mcp.publish_skills true' }, { showUser: 'Enable skill publishing over remote MCP with: tenxbrain config set mcp.publish_skills true', human: json ? isHumanStderr() : isHumanStdout() }).trimEnd());
             }
             if (enabled) {
               await engine.setConfig('mcp.publish_skills', 'true');
-              console.log('[gbrain] Skill publishing ENABLED. Disable anytime: gbrain config set mcp.publish_skills false');
+              console.log('[tenxbrain] Skill publishing ENABLED. Disable anytime: tenxbrain config set mcp.publish_skills false');
             } else if (isTty) {
-              console.log('[gbrain] Left disabled. Enable later: gbrain config set mcp.publish_skills true');
+              console.log('[tenxbrain] Left disabled. Enable later: tenxbrain config set mcp.publish_skills true');
             }
             await engine.setConfig('mcp.publish_skills_prompted', 'true');
           }
@@ -1122,7 +1122,7 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
           const msg = re instanceof Error ? re.message : String(re);
           console.warn(`\nChunker-bump reindex skipped: ${msg}`);
           report.warnings.push(`chunker-bump reindex skipped: ${msg}`);
-          console.warn('Run `gbrain reindex --markdown` manually when ready.');
+          console.warn('Run `tenxbrain reindex --markdown` manually when ready.');
         }
 
         // Fix wave 3: run the wave checks once (full, not --fast) and relay a
@@ -1132,7 +1132,7 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
           const [brain] = await engine.executeRaw<{ brain_id: string }>('SELECT brain_id FROM persistence_brain WHERE singleton=1').catch(() => []);
           for (const line of await postUpgradeRecoveryBanner(engine, `host (${engine.kind}${brain ? `, id ${brain.brain_id}` : ''})`, { human: json ? isHumanStderr() : isHumanStdout() })) console.log(line);
         } catch (be) {
-          console.warn(`\nRecovery checks skipped: ${be instanceof Error ? be.message : String(be)}. Run \`gbrain doctor --remediation-plan\` to preview.`);
+          console.warn(`\nRecovery checks skipped: ${be instanceof Error ? be.message : String(be)}. Run \`tenxbrain doctor --remediation-plan\` to preview.`);
         }
       } finally {
         try { await engine.disconnect(); } catch { /* best-effort */ }
@@ -1141,12 +1141,12 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
   } catch (e) {
     // Non-fatal: connection or DDL failure here falls back to the existing
     // user-facing WARN. apply-migrations.ts:296-302 already surfaces the
-    // hint to run `gbrain init --migrate-only`.
+    // hint to run `tenxbrain init --migrate-only`.
     const msg = e instanceof Error ? e.message : String(e);
     console.warn(`\nSchema auto-apply skipped: ${msg}`);
     report.schema = 'skipped';
     report.warnings.push(`schema auto-apply skipped: ${msg}`);
-    if ((e as { code?: unknown }).code !== 'client_behind') console.warn('Run `gbrain init --migrate-only` manually if your brain is wedged.');
+    if ((e as { code?: unknown }).code !== 'client_behind') console.warn('Run `tenxbrain init --migrate-only` manually if your brain is wedged.');
   }
 
   // v0.25.1: agent-readable advisory listing recommended skills the
@@ -1159,22 +1159,22 @@ export async function runPostUpgrade(args: string[] = []): Promise<void> {
     // Best-effort cosmetic surface; never block post-upgrade.
   }
 
-  // v0.36 DX: skillpack reference sweep. After an upgrade, the gbrain bundle
+  // v0.36 DX: skillpack reference sweep. After an upgrade, the tenxbrain bundle
   // may have shipped changes to scaffolded skills the host already has on
   // disk. Run `reference --all` automatically and print a one-line-per-skill
   // summary so the agent + operator see what drifted without manually
   // running the sweep. Skipped silently when:
-  //   - GBRAIN_SKIP_REFERENCE_SWEEP=1 in env
-  //   - no target workspace can be auto-detected (gbrain installed but
+  //   - TENX_SKIP_REFERENCE_SWEEP=1 in env
+  //   - no target workspace can be auto-detected (tenxbrain installed but
   //     never scaffolded anywhere)
-  //   - the detected workspace IS the gbrain repo (dev-mode, would just
-  //     compare gbrain against itself)
+  //   - the detected workspace IS the tenxbrain repo (dev-mode, would just
+  //     compare tenxbrain against itself)
   //   - every scaffolded skill is identical (nothing to say)
   await postUpgradeReferenceSweep();
 
   // v0.41.18.0 (A4 + A18, T14): post-upgrade onboard banner. Fail-open;
   // doesn't engine-connect (lightweight TTY check only). The actual
-  // recommendations need engine access via `gbrain onboard --check`;
+  // recommendations need engine access via `tenxbrain onboard --check`;
   // the banner just nudges the user to run it.
   try {
     const { runUpgradeBanner } = await import('../core/onboard/init-nudge.ts');
@@ -1216,7 +1216,7 @@ function finishPostUpgrade(json: boolean, report: PostUpgradeReport, exitCode: n
   report.status = 'failed';
   if (!json) return exitCode;
   const e = failure ?? opError('migration_failed', `apply-migrations exited with status ${exitCode}.`,
-    'Read stderr for the failing migration, fix it, then run `gbrain post-upgrade` again.');
+    'Read stderr for the failing migration, fix it, then run `tenxbrain post-upgrade` again.');
   return writeCliError(e, 'post-upgrade', { json: true, stderr: false, legacy: { ...report } });
 }
 
@@ -1230,12 +1230,12 @@ function finishPostUpgrade(json: boolean, report: PostUpgradeReport, exitCode: n
  * auto-detected.
  */
 export async function postUpgradeReferenceSweep(
-  opts: { gbrainRoot?: string; targetWorkspace?: string } = {},
+  opts: { tenxbrainRoot?: string; targetWorkspace?: string } = {},
 ): Promise<void> {
-  if (process.env.GBRAIN_SKIP_REFERENCE_SWEEP) return;
+  if (process.env.TENX_SKIP_REFERENCE_SWEEP) return;
   try {
     const { autoDetectSkillsDirReadOnly } = await import('../core/repo-root.ts');
-    const { findGbrainRoot } = await import('../core/skillpack/bundle.ts');
+    const { findtenxbrainRoot } = await import('../core/skillpack/bundle.ts');
     const { runReferenceAll } = await import('../core/skillpack/reference.ts');
     const path = await import('path');
 
@@ -1247,14 +1247,14 @@ export async function postUpgradeReferenceSweep(
       targetWorkspace = path.resolve(detected.dir, '..');
     }
 
-    const gbrainRoot = opts.gbrainRoot ?? findGbrainRoot();
-    if (!gbrainRoot) return;
+    const tenxbrainRoot = opts.tenxbrainRoot ?? findtenxbrainRoot();
+    if (!tenxbrainRoot) return;
 
-    // Dev-mode guard: the detected workspace IS the gbrain repo. Sweeping
-    // gbrain against itself is always identical — print nothing.
-    if (path.resolve(targetWorkspace) === path.resolve(gbrainRoot)) return;
+    // Dev-mode guard: the detected workspace IS the tenxbrain repo. Sweeping
+    // tenxbrain against itself is always identical — print nothing.
+    if (path.resolve(targetWorkspace) === path.resolve(tenxbrainRoot)) return;
 
-    const result = runReferenceAll({ gbrainRoot, targetWorkspace });
+    const result = runReferenceAll({ tenxbrainRoot, targetWorkspace });
     // Drifted = skills the host has actually scaffolded that now differ from
     // the bundle (local edits are legitimate — this is advisory).
     const drifted = result.skills.filter(
@@ -1274,7 +1274,7 @@ export async function postUpgradeReferenceSweep(
     let newSkills: string[] = [];
     try {
       const { computeSkillCurrency } = await import('../core/skillpack/skill-currency.ts');
-      const currency = computeSkillCurrency({ gbrainRoot, targetWorkspace });
+      const currency = computeSkillCurrency({ tenxbrainRoot, targetWorkspace });
       const hasScaffolded = currency.counts.current > 0 || currency.counts.drifted > 0;
       if (hasScaffolded) {
         newSkills = currency.skills.filter(s => s.status === 'new').map(s => s.slug);
@@ -1293,7 +1293,7 @@ export async function postUpgradeReferenceSweep(
         `  ${newSkills.length} new built-in skill(s) not installed here: ${shown.join(', ')}` +
           (newSkills.length > shown.length ? `, … +${newSkills.length - shown.length} more` : ''),
       );
-      console.log('  Add them all: `gbrain skillpack sync`');
+      console.log('  Add them all: `tenxbrain skillpack sync`');
     }
     for (const s of drifted) {
       console.log(
@@ -1302,7 +1302,7 @@ export async function postUpgradeReferenceSweep(
     }
     console.log('');
     console.log(
-      'New skills → `gbrain skillpack sync`. Drifted skills → `gbrain skillpack reference <slug>` (local edits are yours; nothing is overwritten).\nSee `skills/_AGENT_README.md` for what your agent should do on update.\nSkip this sweep: `GBRAIN_SKIP_REFERENCE_SWEEP=1`.',
+      'New skills → `tenxbrain skillpack sync`. Drifted skills → `tenxbrain skillpack reference <slug>` (local edits are yours; nothing is overwritten).\nSee `skills/_AGENT_README.md` for what your agent should do on update.\nSkip this sweep: `TENX_SKIP_REFERENCE_SWEEP=1`.',
     );
   } catch {
     // Best-effort. Never block post-upgrade.
@@ -1328,7 +1328,7 @@ export function detectInstallMethod(): 'bun' | 'bun-link' | 'binary' | 'unknown'
   const execPath = process.execPath || '';
 
   // v0.28.5 cluster D: bun-link signal first.
-  // bun link puts a symlink at ~/.bun/bin/gbrain → either the source's bin
+  // bun link puts a symlink at ~/.bun/bin/tenxbrain → either the source's bin
   // entry (compiled CLI) OR src/cli.ts directly. Either way, realpath
   // resolves into a directory we can walk up from to find a .git/config
   // pointing at our repo.
@@ -1336,7 +1336,7 @@ export function detectInstallMethod(): 'bun' | 'bun-link' | 'binary' | 'unknown'
   if (bunLinkResult) return 'bun-link';
 
   // Check if running from node_modules (bun/npm install). Could be canonical
-  // (we publish under garrytan/gbrain) OR the squatter (npm `gbrain@1.3.x`).
+  // (we publish under garrytan/tenxbrain) OR the squatter (npm `tenxbrain@1.3.x`).
   // Sub-classify and warn loudly on suspect installs (#658).
   if (execPath.includes('node_modules') || process.argv[1]?.includes('node_modules')) {
     const verdict = classifyBunInstall();
@@ -1347,12 +1347,12 @@ export function detectInstallMethod(): 'bun' | 'bun-link' | 'binary' | 'unknown'
   }
 
   // A compiled binary runs from Bun's virtual entrypoint whatever its file is
-  // named, so a release asset run as gbrain-linux-x64 is still the binary.
-  if (execPath.endsWith('/gbrain') || execPath.endsWith('\\gbrain.exe') || /^(\/\$bunfs\/|[A-Za-z]:[\\/]~BUN[\\/])/.test(process.argv[1] ?? '')) {
+  // named, so a release asset run as tenxbrain-linux-x64 is still the binary.
+  if (execPath.endsWith('/tenxbrain') || execPath.endsWith('\\tenxbrain.exe') || /^(\/\$bunfs\/|[A-Za-z]:[\\/]~BUN[\\/])/.test(process.argv[1] ?? '')) {
     return 'binary';
   }
 
-  // #8464: never `clawhub update gbrain`. We publish no gbrain skill on ClawHub, and that
+  // #8464: never `clawhub update tenxbrain`. We publish no tenxbrain skill on ClawHub, and that
   // command installs whatever skill anyone else publishes under the name.
   return 'unknown';
 }
@@ -1361,7 +1361,7 @@ export function detectInstallMethod(): 'bun' | 'bun-link' | 'binary' | 'unknown'
  * Detect bun-link source-clone installs (closes #656, fixes #368).
  *
  * Walk up from argv[1] looking for a `.git/config` whose remote url
- * contains `garrytan/gbrain` (case-insensitive substring).
+ * contains `garrytan/tenxbrain` (case-insensitive substring).
  *
  * v0.28.5 gated on lstatSync(argv1).isSymbolicLink(), but bun resolves
  * the entire symlink chain before setting process.argv[1], so the check
@@ -1383,7 +1383,7 @@ export function detectBunLink(): { repoRoot: string } | null {
       if (existsSync(gitConfigPath)) {
         try {
           const cfg = readFileSync(gitConfigPath, 'utf-8');
-          if (cfg.toLowerCase().includes(GBRAIN_GITHUB_REPO.toLowerCase())) {
+          if (cfg.toLowerCase().includes(TENX_GITHUB_REPO.toLowerCase())) {
             return { repoRoot: dir };
           }
         } catch { /* unreadable config — not our case */ }
@@ -1402,11 +1402,11 @@ export function detectBunLink(): { repoRoot: string } | null {
 /**
  * v0.28.5 cluster D, signal 2 — bun install authenticity check (closes #658).
  *
- * When `bun add -g gbrain` (or `npm install -g gbrain`) installs from
- * npm, the package is the squatter — an unrelated `gbrain@1.3.x` that
+ * When `bun add -g tenxbrain` (or `npm install -g tenxbrain`) installs from
+ * npm, the package is the squatter — an unrelated `tenxbrain@1.3.x` that
  * silently overwrites our binary. This function reads the install
  * directory's package.json and checks two non-spoofable signals:
- *   - `repository.url` contains `garrytan/gbrain` (case-insensitive)
+ *   - `repository.url` contains `garrytan/tenxbrain` (case-insensitive)
  *   - the install dir contains a `src/cli.ts` file (squatter ships
  *     compiled binary, not source)
  *
@@ -1414,7 +1414,7 @@ export function detectBunLink(): { repoRoot: string } | null {
  * recovery message. Codex's plan-review noted these signals are spoofable
  * by a determined squatter — accepted; this is best-effort warning, not
  * an assertion. The right structural fix is publishing under a scoped
- * name like `@garrytan/gbrain` (tracked v0.29 follow-up).
+ * name like `@garrytan/tenxbrain` (tracked v0.29 follow-up).
  */
 function classifyBunInstall(): 'canonical' | 'suspect' {
   try {
@@ -1431,7 +1431,7 @@ function classifyBunInstall(): 'canonical' | 'suspect' {
           const repoUrl = (typeof pkg.repository === 'string'
             ? pkg.repository
             : pkg.repository?.url) ?? '';
-          if (repoUrl.toLowerCase().includes(GBRAIN_GITHUB_REPO.toLowerCase())) {
+          if (repoUrl.toLowerCase().includes(TENX_GITHUB_REPO.toLowerCase())) {
             return 'canonical';
           }
           // Source-marker fallback: our published-as-source install always
@@ -1456,18 +1456,18 @@ function classifyBunInstall(): 'canonical' | 'suspect' {
 
 function printSquatterRecovery(): void {
   console.warn('');
-  console.warn('  WARNING: gbrain install does not appear to be from garrytan/gbrain.');
+  console.warn('  WARNING: tenxbrain install does not appear to be from garrytan/tenxbrain.');
   console.warn('  This is likely the npm-name collision tracked in issue #658:');
-  console.warn('    https://www.npmjs.com/package/gbrain (an unrelated package).');
+  console.warn('    https://www.npmjs.com/package/tenxbrain (an unrelated package).');
   console.warn('');
   console.warn('  Recovery options:');
   console.warn('    1. Install from source:');
-  console.warn('         bun remove -g gbrain');
-  console.warn('         git clone https://github.com/garrytan/gbrain.git');
-  console.warn('         cd gbrain && bun install && bun link');
+  console.warn('         bun remove -g tenxbrain');
+  console.warn('         git clone https://github.com/garrytan/tenxbrain.git');
+  console.warn('         cd tenxbrain && bun install && bun link');
   console.warn('');
   console.warn('    2. Download a release binary:');
-  console.warn('         https://github.com/garrytan/gbrain/releases');
+  console.warn('         https://github.com/garrytan/tenxbrain/releases');
   console.warn('');
   console.warn('  See docs/INSTALL_FOR_AGENTS.md for the canonical install paths.');
   console.warn('');
@@ -1483,7 +1483,7 @@ export async function promptEnableSkillPublishing(
   opts: { input?: NodeJS.ReadableStream; output?: NodeJS.WritableStream; probe?: InteractiveProbe; timeoutMs?: number } = {},
 ): Promise<boolean> {
   const { readLine } = await import('../core/interaction.ts');
-  const answer = await readLine({ prompt: '[gbrain] Enable skill publishing now? (recommended) [Y/n] ', ...opts });
+  const answer = await readLine({ prompt: '[tenxbrain] Enable skill publishing now? (recommended) [Y/n] ', ...opts });
   if (answer.kind !== 'line') return false;
   const a = answer.text.toLowerCase();
   return a === '' || a === 'y' || a === 'yes';

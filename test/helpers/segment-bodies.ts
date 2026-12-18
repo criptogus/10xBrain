@@ -8,12 +8,12 @@ import { renderFactsRegion } from '../../src/core/remote-body.ts';
 import { initialEntryState, type EntryState } from '../../src/core/page-body/entry-state.ts';
 import { Segmenter, segmentProjectionParts, type SegmentOptions, type SegmentOut } from '../../src/core/page-body/segmenter.ts';
 
-export const FACTS_BLOCK = '<!--- gbrain:facts:begin -->\n'
+export const FACTS_BLOCK = '<!--- tenxbrain:facts:begin -->\n'
   + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
   + '|---|---|---|---|---|---|---|---|---|---|\n'
   + '| 1 | likes tea | preference | 0.9 | world | low | 2024-01-01 | | user | |\n'
   + '| 2 | private thing | fact | 0.9 | private | low | 2024-01-01 | | user | |\n'
-  + '<!--- gbrain:facts:end -->\n';
+  + '<!--- tenxbrain:facts:end -->\n';
 const B64_SAMPLE = 'MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu';
 /** Synthetic key text; the fence lines are assembled at runtime so no source line reads as a private key to secret scanners. */
 export const KEY_BODY = B64_SAMPLE;
@@ -22,10 +22,10 @@ export const PEM_BEGIN_RSA = `-----BEGIN RSA ${PRIVATE_KEY_TAIL}`;
 export const PEM_END_RSA = `-----END RSA ${PRIVATE_KEY_TAIL}`;
 export const PEM_BEGIN_PKCS8 = `-----BEGIN ${PRIVATE_KEY_TAIL}`;
 export const PEM_BLOCK = `${PEM_BEGIN_RSA}\n${KEY_BODY}\n${PEM_END_RSA}\n`;
-export const MARKER_BULLET = '<!-- gbrain:materialized v1 0123456789ab -->\n- **2024-01-02** | src — did a thing\n  detail line\n';
+export const MARKER_BULLET = '<!-- tenxbrain:materialized v1 0123456789ab -->\n- **2024-01-02** | src — did a thing\n  detail line\n';
 
 export const SOUP_ATOMS = [
-  '<!--- gbrain:facts:begin -->', '<!--- gbrain:facts:end -->', '<!--- gbrain:takes:begin -->', '<!--- gbrain:takes:end -->',
+  '<!--- tenxbrain:facts:begin -->', '<!--- tenxbrain:facts:end -->', '<!--- tenxbrain:takes:begin -->', '<!--- tenxbrain:takes:end -->',
   '```', '~~~', '````', '```js', '`', '\n', '\n', '\n\n', '\r\n', '\r', ' ', 'text words here', 'é', '😀', '\u2028',
   '## Heading 2024-03-05\n', '# Top\n', '### deep\n', `${PEM_BEGIN_RSA}\n`, `${KEY_BODY}\n`,
   `${PEM_END_RSA}\n`, MARKER_BULLET, '- **2024-01-02** | src — entry\n', '  detail line\n', FACTS_BLOCK,
@@ -67,7 +67,7 @@ export function bigPage(r: () => number, target: number, opts: { crlf?: boolean;
     else if (x < 0.6) p = `${pick(r, ['# Top', '## Section', '### deep', '## 2024-05-06', '#### deeper'])}\n`;
     else if (x < 0.65) p = `\`\`\`ts\nconst a${Math.floor(r() * 1000)} = 1;\nfunction f() { return a; }\n\`\`\`\n`;
     else if (x < 0.68) p = opts.facts === false ? paragraph(r) : FACTS_BLOCK;
-    else if (x < 0.7) p = `<!--- gbrain:takes:begin -->\n${paragraph(r)}<!--- gbrain:takes:end -->\n`;
+    else if (x < 0.7) p = `<!--- tenxbrain:takes:begin -->\n${paragraph(r)}<!--- tenxbrain:takes:end -->\n`;
     else if (x < 0.72) p = opts.keys === false ? paragraph(r) : PEM_BLOCK;
     else if (x < 0.75) p = MARKER_BULLET;
     else if (x < 0.8) p = '- **2024-02-03** | src — entry\n  more detail\n';

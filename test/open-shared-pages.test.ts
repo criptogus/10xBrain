@@ -2,7 +2,7 @@
  * GST-2670 (GBRA-502): pages every member's key can read on a brain that serves several people.
  *
  * 1. Protects: a brain that serves several people says how many pages no rule or readable_by restricts, per folder,
- *    in the access serves several preview and receipt, gbrain access serves, doctor (open_shared_pages) and
+ *    in the access serves several preview and receipt, tenxbrain access serves, doctor (open_shared_pages) and
  *    post-upgrade, with the labelling commands (owner first in every reader list) and an opt-in --labelled-only flag.
  *    A one-person brain, and one pinned to access.serves one, runs no query and prints nothing new. The count writes
  *    nothing, never depends on who asks, and a failed count never stops setup.
@@ -21,7 +21,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -83,11 +83,11 @@ for (const kind of testBackends()) {
     let close: () => Promise<void>;
     let home: string;
     const label = (roster: string[], apply = true, opts: { labelledOnly?: boolean } = {}) =>
-      withEnv({ GBRAIN_HOME: home, GBRAIN_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, roster, 'default', apply, true, opts));
+      withEnv({ TENX_HOME: home, TENX_SETUP_ABORT_AFTER: undefined }, () => labelSeveral(engine, roster, 'default', apply, true, opts));
     const doctor = async (remote = false) => (await openSharedPagesEntry.run({ engine, remote } as unknown as DoctorContext) as Array<Record<string, any>>)[0]!;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     async function listedAs(member: string): Promise<string[]> {
-      const token = readFileSync(join(home, '.gbrain', 'member-keys', `${member}.key`), 'utf8').trim();
+      const token = readFileSync(join(home, '.tenxbrain', 'member-keys', `${member}.key`), 'utf8').trim();
       const auth = await provider().verifyAccessToken(token) as unknown as AuthInfo;
       const sourceId = auth.sourceId ?? 'default';
       const localFederated = await noGrantFederatedScope(engine, auth.hasSourceGrant, sourceId);
@@ -99,7 +99,7 @@ for (const kind of testBackends()) {
     beforeAll(async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema(); close = () => engine.disconnect(); }
-      home = tempDir('gbrain-open-pages-');
+      home = tempDir('tenxbrain-open-pages-');
       for (const [slug, text] of PAGES) await importFromContent(engine, slug, text, { sourceId: 'default', noEmbed: true });
     }, 120_000);
     afterAll(async () => { await close?.(); }, 60_000);
@@ -172,7 +172,7 @@ for (const kind of testBackends()) {
       expect(c).toMatchObject({ name: 'open_shared_pages', status: 'warn' });
       expect(c.details.open_pages.total).toBe(6);
       expect(c.fix.ask_user).toBe(true);
-      expect(c.fix.argv.slice(0, 3)).toEqual(['gbrain', 'list', '--type']);
+      expect(c.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'list', '--type']);
       expect(c.fix.argv.join(' ')).not.toContain('<');
       const remote = await doctor(true);
       expect(JSON.stringify(remote.details)).not.toMatch(/chats|emails|notes|meetings/);
@@ -200,7 +200,7 @@ for (const kind of testBackends()) {
 
     test('the printed --labelled-only command leaves out the owner and names its source (GST-4069 S3), so running it is not BLOCKED', async () => {
       const text = receiptLines(await label(ROSTER, false)).join('\n');
-      const command = text.match(/gbrain access serves several --members (\S+) --source default --labelled-only --yes/);
+      const command = text.match(/tenxbrain access serves several --members (\S+) --source default --labelled-only --yes/);
       expect(command?.[1]).toBe('bob-example');
       const rerun = await label(command![1]!.split(','), false, { labelledOnly: true });
       expect(rerun.members.every(m => m.action !== 'blocked')).toBe(true);
@@ -219,7 +219,7 @@ for (const kind of testBackends()) {
       } finally { await setMemberLabelledOnly(engine, 'bob-example', false, { remote: false }); }
     }, 60_000);
 
-    test('gbrain access serves counts on a several-person brain unless --no-open-pages (the setup child) skips it', async () => {
+    test('tenxbrain access serves counts on a several-person brain unless --no-open-pages (the setup child) skips it', async () => {
       const spy = spyPages(engine);
       try {
         expect((await servesStatus(engine, { openPages: false })).open_pages).toBeUndefined();
@@ -266,7 +266,7 @@ for (const kind of testBackends()) {
     test('relaxed remote privacy counts the private pages a member key then lists', async () => {
       const before = await openPages(engine);
       expect(before.private).toBeGreaterThan(0);
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         expect(await listedAs('bob-example')).toContain('private/diary');
         const relaxed = await openPages(engine);
         expect(relaxed.private).toBe(0);
@@ -307,7 +307,7 @@ for (const kind of testBackends()) {
 
     test('a failed count is reported, never thrown: the preview, the receipt verdict and doctor go on', async () => {
       const original = engine.executeRaw;
-      (engine as any).executeRaw = function (this: BrainEngine, sql: string, params?: unknown[]) { return /gbrain_access_state_unreadable\(\) AS unreadable/.test(sql) ? Promise.resolve([{ unreadable: true }]) : original.call(this, sql, params as never); };
+      (engine as any).executeRaw = function (this: BrainEngine, sql: string, params?: unknown[]) { return /tenxbrain_access_state_unreadable\(\) AS unreadable/.test(sql) ? Promise.resolve([{ unreadable: true }]) : original.call(this, sql, params as never); };
       try {
         const r = await label(['bob-example'], false);
         expect(r.open_pages).toBeNull();

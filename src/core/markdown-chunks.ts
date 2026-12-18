@@ -53,10 +53,10 @@ const positiveEnv = (name: string, fallback: number) => {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n > 0 ? n : fallback;
 };
-/** Per-fence tree-sitter cap during a page write (GBRAIN_FENCE_PARSE_TIMEOUT_MS, default 2 s). */
-export const fenceParseTimeoutMs = () => positiveEnv('GBRAIN_FENCE_PARSE_TIMEOUT_MS', 2_000);
-/** All fences of one page together (GBRAIN_FENCE_PARSE_BUDGET_MS, default 5 s), well inside the 30 s preparation budget. */
-export const fenceParseBudgetMs = () => positiveEnv('GBRAIN_FENCE_PARSE_BUDGET_MS', 5_000);
+/** Per-fence tree-sitter cap during a page write (TENX_FENCE_PARSE_TIMEOUT_MS, default 2 s). */
+export const fenceParseTimeoutMs = () => positiveEnv('TENX_FENCE_PARSE_TIMEOUT_MS', 2_000);
+/** All fences of one page together (TENX_FENCE_PARSE_BUDGET_MS, default 5 s), well inside the 30 s preparation budget. */
+export const fenceParseBudgetMs = () => positiveEnv('TENX_FENCE_PARSE_BUDGET_MS', 5_000);
 
 /** Sanitize the complete body before scanning any fenced code. */
 function extractFencedChunks(markdown: string, startChunkIndex: number): Promise<ChunkInput[]> {
@@ -89,8 +89,8 @@ export async function fencedCodeChunks(markdown: string, startChunkIndex: number
   budget.fences -= fences.length;
   if (capped) {
     console.warn(
-      `[gbrain] markdown fence cap hit (${MAX_FENCES_PER_PAGE} fences/page); skipping additional fences. ` +
-      `Override via GBRAIN_MAX_FENCES_PER_PAGE env var.`,
+      `[tenxbrain] markdown fence cap hit (${MAX_FENCES_PER_PAGE} fences/page); skipping additional fences. ` +
+      `Override via TENX_MAX_FENCES_PER_PAGE env var.`,
     );
   }
 
@@ -109,7 +109,7 @@ export async function fencedCodeChunks(markdown: string, startChunkIndex: number
     // (their text is still in the page's body chunks).
     const remaining = fenceParseBudgetMs() - (performance.now() - started);
     if (remaining <= 0) {
-      console.warn(`[gbrain] fence parse budget (${fenceParseBudgetMs()}ms/page) spent; remaining fenced code stays in the prose chunks.`);
+      console.warn(`[tenxbrain] fence parse budget (${fenceParseBudgetMs()}ms/page) spent; remaining fenced code stays in the prose chunks.`);
       break;
     }
     try {
@@ -129,7 +129,7 @@ export async function fencedCodeChunks(markdown: string, startChunkIndex: number
     } catch (e: unknown) {
       // One fence failing shouldn't sink the page. Log + continue.
       console.warn(
-        `[gbrain] fence extraction failed for lang=${fence.lang}: ${e instanceof Error ? e.message : String(e)}`,
+        `[tenxbrain] fence extraction failed for lang=${fence.lang}: ${e instanceof Error ? e.message : String(e)}`,
       );
     }
   }

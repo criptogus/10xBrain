@@ -13,8 +13,8 @@
  *   - Clean completion clears the checkpoint.
  *
  * Test isolation:
- *   - `GBRAIN_HOME` env override via `withEnv` so we NEVER touch the real
- *     `~/.gbrain/import-checkpoint.json`. Pre-v0.33.2 this file did exactly
+ *   - `TENX_HOME` env override via `withEnv` so we NEVER touch the real
+ *     `~/.tenxbrain/import-checkpoint.json`. Pre-v0.33.2 this file did exactly
  *     that — see codex finding P2 in the plan.
  *   - PGLite via the canonical block (`beforeAll` + `resetPgliteState` +
  *     `afterAll`) per CLAUDE.md test-isolation rules R3 + R4.
@@ -30,9 +30,9 @@ import { permsEnforced } from './helpers/fs-perms.ts';
 import { runImport } from '../src/commands/import.ts';
 
 let engine: PGLiteEngine;
-let workspace: string;        // GBRAIN_HOME target — `${workspace}/.gbrain/` holds the checkpoint file
-let gbrainHomeDir: string;    // Resolves to `${workspace}/.gbrain` — the actual checkpoint dir
-let cpPath: string;           // The checkpoint file path inside gbrainHomeDir
+let workspace: string;        // TENX_HOME target — `${workspace}/.tenxbrain/` holds the checkpoint file
+let tenxbrainHomeDir: string;    // Resolves to `${workspace}/.tenxbrain` — the actual checkpoint dir
+let cpPath: string;           // The checkpoint file path inside tenxbrainHomeDir
 let brainDir: string;         // The brain content dir — fixture markdown lives here
 
 beforeAll(async () => {
@@ -47,15 +47,15 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  workspace = mkdtempSync(join(tmpdir(), 'gbrain-import-resume-home-'));
-  // GBRAIN_HOME is the parent dir; configDir() appends '.gbrain' itself.
-  // The checkpoint lives at `${workspace}/.gbrain/import-checkpoint.json`.
-  gbrainHomeDir = join(workspace, '.gbrain');
-  mkdirSync(gbrainHomeDir, { recursive: true });
-  cpPath = join(gbrainHomeDir, 'import-checkpoint.json');
+  workspace = mkdtempSync(join(tmpdir(), 'tenxbrain-import-resume-home-'));
+  // TENX_HOME is the parent dir; configDir() appends '.tenxbrain' itself.
+  // The checkpoint lives at `${workspace}/.tenxbrain/import-checkpoint.json`.
+  tenxbrainHomeDir = join(workspace, '.tenxbrain');
+  mkdirSync(tenxbrainHomeDir, { recursive: true });
+  cpPath = join(tenxbrainHomeDir, 'import-checkpoint.json');
   // #1728: realpath so planted checkpoints match runImport's canonicalized
   // dir (macOS tmpdir is a /var → /private/var symlink).
-  brainDir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-import-resume-brain-')));
+  brainDir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-import-resume-brain-')));
 });
 
 afterEach(() => {
@@ -82,7 +82,7 @@ function validMarkdown(slug: string, title = slug) {
 
 describe('runImport checkpoint resume — v0.33.2 path-based', () => {
   test('old positional checkpoint gets discarded with stderr log', async () => {
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       // Plant a pre-v0.33.2 positional checkpoint.
       writeFileSync(cpPath, JSON.stringify({
         dir: brainDir,
@@ -114,7 +114,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
   }, 30_000);
 
   test('v0.33.2 checkpoint with completedPaths skips already-done files', async () => {
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       writeBrainFile('a.md', validMarkdown('a'));
       writeBrainFile('b.md', validMarkdown('b'));
       expect((await runImport(engine, [brainDir, '--no-embed'])).imported).toBe(2);
@@ -138,7 +138,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
   }, 30_000);
 
   test('clean completion clears the checkpoint file', async () => {
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       writeBrainFile('only.md', validMarkdown('only'));
 
       // No prior checkpoint.
@@ -155,7 +155,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
   }, 30_000);
 
   test.each(['newer mtime', 'preserved mtime'])('preserved checkpoint rechecks edited files with %s', async (mtimeMode) => {
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       writeBrainFile('changed-example.md', validMarkdown('changed-example', 'Original example'));
       writeBrainFile('stable-example.md', validMarkdown('stable-example'));
       writeBrainFile('invalid-example.md', validMarkdown('wrong-example'));
@@ -193,7 +193,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
   }, 60_000);
 
   test('file edited after its database commit but before checkpoint flush is rechecked', async () => {
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       writeBrainFile('changed-example.md', validMarkdown('changed-example', 'Original example'));
       writeBrainFile('invalid-example.md', validMarkdown('wrong-example'));
       const filePath = join(brainDir, 'changed-example.md');
@@ -228,7 +228,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
   }, 60_000);
 
   test('a checkpoint from another source rechecks completed files without changing the original source', async () => {
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       await engine.executeRaw(
         `INSERT INTO sources (id, name) VALUES ('source-a-example', 'source-a-example'), ('source-b-example', 'source-b-example')`,
       );
@@ -273,7 +273,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
     // are individually expensive, `completed` can advance ~1 per several
     // minutes, putting the next boundary hours away — the run then never
     // converges under repeated kills.
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       // Three small good files (well under the 100-boundary) plus one that
       // exceeds the content-sanity block threshold. That throws, so `errors`
       // is non-zero and the checkpoint is PRESERVED rather than cleared —
@@ -308,7 +308,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
     // Guards the ordering of the final save: it runs BEFORE the
     // clear/preserve decision and only on the error path, so a fully clean
     // run must still end with no checkpoint file.
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       writeBrainFile('x.md', validMarkdown('x'));
       writeBrainFile('y.md', validMarkdown('y'));
 
@@ -319,7 +319,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
   }, 30_000);
 
   test('failed file does NOT enter completedPaths — next run retries it', async () => {
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       // Two healthy files plus one with a path-vs-frontmatter slug mismatch.
       // import-file.ts rejects path-derived 'people/bob' vs declared slug
       // 'wrong-slug' with a SLUG_MISMATCH failure (test/e2e/sync.test.ts uses
@@ -358,7 +358,7 @@ describe('runImport checkpoint resume — v0.33.2 path-based', () => {
   }, 60_000);
 
   test('checkpoint with mismatched dir is discarded silently (no migration log)', async () => {
-    await withEnv({ GBRAIN_HOME: workspace }, async () => {
+    await withEnv({ TENX_HOME: workspace }, async () => {
       writeBrainFile('one.md', validMarkdown('one'));
 
       // v0.33.2-shaped checkpoint pointing at a different brain dir.

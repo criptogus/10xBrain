@@ -15,18 +15,18 @@ const REPO = join(import.meta.dir, '..');
 
 describe('agent register pre-connect guards (cli.ts)', () => {
   test('thin client is refused with a structured JSON failure before any engine work', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-thin-'));
-    const dir = join(home, '.gbrain');
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-'));
+    const dir = join(home, '.tenxbrain');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'config.json'), JSON.stringify({
       remote_mcp: {
         issuer_url: 'https://brain.example.com',
         mcp_url: 'https://brain.example.com/mcp',
-        oauth_client_id: 'gbrain_cl_thin',
+        oauth_client_id: 'tenxbrain_cl_thin',
       },
     }));
-    const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: home };
-    delete env.GBRAIN_DATABASE_URL;
+    const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: home };
+    delete env.TENX_DATABASE_URL;
     delete env.DATABASE_URL;
     const proc = Bun.spawn([
       'bun', '--no-env-file', 'run', 'src/cli.ts',
@@ -57,9 +57,9 @@ describe('agent register pre-connect guards (cli.ts)', () => {
 describe('agent register live-serve + duplicate-name refusals (real PGLite brain)', () => {
   /** Shared PGLite brain home for both cases: init once, ~seconds. */
   async function initBrain(): Promise<{ home: string; env: Record<string, string | undefined> }> {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-guards-'));
-    const env: Record<string, string | undefined> = { ...process.env, HOME: home, GBRAIN_HOME: home };
-    delete env.GBRAIN_DATABASE_URL;
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-guards-'));
+    const env: Record<string, string | undefined> = { ...process.env, HOME: home, TENX_HOME: home };
+    delete env.TENX_DATABASE_URL;
     delete env.DATABASE_URL;
     const init = Bun.spawn(['bun', '--no-env-file', 'run', 'src/cli.ts', 'init', '--pglite'], {
       cwd: REPO, env, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore',
@@ -96,7 +96,7 @@ describe('agent register live-serve + duplicate-name refusals (real PGLite brain
       throw new Error(`first register: expected JSON stdout, got:\n${firstOut}\nstderr: ${firstErr}`);
     }
     expect(firstDoc.ok).toBe(true);
-    expect(firstDoc.client_id).toMatch(/^gbrain_cl_/);
+    expect(firstDoc.client_id).toMatch(/^tenxbrain_cl_/);
 
     // Reissue must also mint through a fresh transaction after rotating the
     // client secret; returning a client row alone does not wire the harness.
@@ -124,7 +124,7 @@ describe('agent register live-serve + duplicate-name refusals (real PGLite brain
     expect(dupDoc.message).toContain(firstDoc.client_id);
     expect(dupDoc.message).toContain('--reissue');
 
-    // Live PGLite serve: spawn `gbrain serve` (stdio) so it takes the
+    // Live PGLite serve: spawn `tenxbrain serve` (stdio) so it takes the
     // single-writer lock, then register must refuse PRE-connect with the
     // typed pglite_live_serve reason (never a 30s lock hang — enforce with
     // a wall-clock ceiling well under the lock timeout).
@@ -133,7 +133,7 @@ describe('agent register live-serve + duplicate-name refusals (real PGLite brain
     });
     try {
       // Wait for the serve to hold the lock (lock file appears).
-      const lockPath = join(home, '.gbrain', 'brain.pglite', '.gbrain-lock', 'lock');
+      const lockPath = join(home, '.tenxbrain', 'brain.pglite', '.tenxbrain-lock', 'lock');
       const { existsSync, readFileSync } = await import('node:fs');
       const deadline = Date.now() + 20_000;
       let holds = false;

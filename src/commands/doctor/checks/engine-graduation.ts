@@ -4,8 +4,8 @@
  *
  *   - graduation_interrupted (fail): a manifest or intent marker is in a
  *     non-terminal state and no live run owns it (or a stray brain sits at
- *     the graduated path). Fix: `gbrain migrate --resume`, rollback named.
- *     The run named by GBRAIN_GRADUATION_RUN (the verify step's own doctor
+ *     the graduated path). Fix: `tenxbrain migrate --resume`, rollback named.
+ *     The run named by TENX_GRADUATION_RUN (the verify step's own doctor
  *     child) is exempt.
  *   - A live run reports `ok` with its PID; a brain that never graduated
  *     emits nothing.
@@ -28,7 +28,7 @@ export function graduationStateCheck(opts: { env?: NodeJS.ProcessEnv; home?: str
   const runId = manifest?.runId ?? path?.marker?.runId;
   const state = manifest?.state ?? path?.marker?.state;
   if (!runId || !state) return null;
-  if (env.GBRAIN_GRADUATION_RUN && env.GBRAIN_GRADUATION_RUN === runId) return null;
+  if (env.TENX_GRADUATION_RUN && env.TENX_GRADUATION_RUN === runId) return null;
   if (path?.state === 'in_progress') {
     return { name: 'graduation_interrupted', status: 'ok', message: `Engine graduation ${runId} is running (PID ${path.marker?.pid}, ${state}).`, details: { run_id: runId, state, live: true } };
   }

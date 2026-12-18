@@ -36,7 +36,7 @@ let repoDir: string;
 
 beforeAll(async () => {
   if (skip) return;
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-lock-recovery-e2e-'));
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-lock-recovery-e2e-'));
   await setupDB();
 });
 
@@ -49,7 +49,7 @@ afterAll(async () => {
 beforeEach(async () => {
   if (skip) return;
   if (repoDir) { try { rmSync(repoDir, { recursive: true, force: true }); } catch { /* */ } }
-  repoDir = mkdtempSync(join(tmpdir(), 'gbrain-lock-recovery-repo-'));
+  repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-lock-recovery-repo-'));
   mkdirSync(join(repoDir, 'people'), { recursive: true });
   for (let i = 0; i < 5; i++) {
     writeFileSync(join(repoDir, 'people', `alice-example-${i}.md`), [
@@ -65,13 +65,13 @@ beforeEach(async () => {
 
   // Clean up any leftover lock rows from prior runs.
   const eng = getEngine();
-  try { await (eng as any).sql`DELETE FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-sync:%'`; } catch { /* */ }
+  try { await (eng as any).sql`DELETE FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-sync:%'`; } catch { /* */ }
 });
 
 function runCli(args: string[], env: Record<string, string | undefined> = {}): { code: number; stdout: string; stderr: string } {
   const fullEnv: Record<string, string | undefined> = {
     ...(process.env as Record<string, string | undefined>),
-    GBRAIN_HOME: tmpHome,
+    TENX_HOME: tmpHome,
     DATABASE_URL: process.env.DATABASE_URL!,
     ...env,
   };
@@ -110,7 +110,7 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
   test('lock-busy error message includes PID + hostname + age + --break-lock hint', async () => {
     // Acquire a lock from THIS process so the row exists for the subprocess to see.
     const eng = getEngine();
-    const lockKey = 'gbrain-sync:default';
+    const lockKey = 'tenxbrain-sync:default';
     const handle = await tryAcquireDbLock(eng, lockKey);
     expect(handle).not.toBeNull();
 
@@ -130,8 +130,8 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
     const eng = getEngine();
     // Insert a TTL-expired row with a fake PID on this host.
     await (eng as any).sql`
-      INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
-      VALUES ('gbrain-sync:default', 99999, ${hostname()}, NOW() - INTERVAL '1 hour', NOW() - INTERVAL '30 minutes')
+      INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+      VALUES ('tenxbrain-sync:default', 99999, ${hostname()}, NOW() - INTERVAL '1 hour', NOW() - INTERVAL '30 minutes')
     `;
 
     const result = runCli(['sync', '--break-lock', '--source', 'default']);
@@ -139,7 +139,7 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
     expect(result.stdout + result.stderr).toMatch(/broke lock.*ttl_expired/i);
 
     // Lock row should be gone.
-    const snap = await inspectLock(eng, 'gbrain-sync:default');
+    const snap = await inspectLock(eng, 'tenxbrain-sync:default');
     expect(snap).toBeNull();
   });
 
@@ -147,8 +147,8 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
     const eng = getEngine();
     // Use OUR pid → guaranteed alive on this host.
     await (eng as any).sql`
-      INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
-      VALUES ('gbrain-sync:default', ${process.pid}, ${hostname()}, NOW(), NOW() + INTERVAL '30 minutes')
+      INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+      VALUES ('tenxbrain-sync:default', ${process.pid}, ${hostname()}, NOW(), NOW() + INTERVAL '30 minutes')
     `;
 
     const result = runCli(['sync', '--break-lock', '--source', 'default']);
@@ -157,25 +157,25 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
     expect(result.stderr).toMatch(/--force-break-lock/);
 
     // Lock row should still exist.
-    const snap = await inspectLock(eng, 'gbrain-sync:default');
+    const snap = await inspectLock(eng, 'tenxbrain-sync:default');
     expect(snap).not.toBeNull();
 
     // Cleanup.
-    await (eng as any).sql`DELETE FROM gbrain_cycle_locks WHERE id = 'gbrain-sync:default'`;
+    await (eng as any).sql`DELETE FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-sync:default'`;
   });
 
   test('--force-break-lock clears even when holder PID is alive (with warning)', async () => {
     const eng = getEngine();
     await (eng as any).sql`
-      INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
-      VALUES ('gbrain-sync:default', ${process.pid}, ${hostname()}, NOW(), NOW() + INTERVAL '30 minutes')
+      INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+      VALUES ('tenxbrain-sync:default', ${process.pid}, ${hostname()}, NOW(), NOW() + INTERVAL '30 minutes')
     `;
 
     const result = runCli(['sync', '--force-break-lock', '--source', 'default']);
     expect(result.code).toBe(0);
     expect(result.stdout + result.stderr).toMatch(/[Ff]orce-broke lock|WARNING/);
 
-    const snap = await inspectLock(eng, 'gbrain-sync:default');
+    const snap = await inspectLock(eng, 'tenxbrain-sync:default');
     expect(snap).toBeNull();
   });
 
@@ -188,7 +188,7 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
   const BULK_FILES = 1000;
 
   function makeBulkRepo(dirName: string): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-lock-recovery-bulk-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-lock-recovery-bulk-'));
     mkdirSync(join(dir, dirName), { recursive: true });
     for (let i = 0; i < BULK_FILES; i++) {
       writeFileSync(join(dir, dirName, `note-${i}.md`), `---\ntype: note\ntitle: Bulk note ${i}\n---\n\nPlaceholder note ${i}.\n`);
@@ -204,7 +204,7 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
   async function startSyncAtLockBoundary(dir: string, opts: { importStarted: boolean } = { importStarted: true }) {
     const eng = getEngine();
     const child = spawn(CLI[0], [...CLI.slice(1), 'sync', '--repo', dir, '--full', '--yes', '--no-embed'], {
-      env: { ...process.env, GBRAIN_HOME: tmpHome, DATABASE_URL: process.env.DATABASE_URL! } as Record<string, string>,
+      env: { ...process.env, TENX_HOME: tmpHome, DATABASE_URL: process.env.DATABASE_URL! } as Record<string, string>,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stderr = '';
@@ -219,7 +219,7 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
     const atBoundary = () => lockHeld && (!opts.importStarted || /\[import\.files\] \d+\//.test(stderr));
     while (!exit && Date.now() < deadline && !atBoundary()) {
       if (!lockHeld) {
-        const snap = await inspectLock(eng, 'gbrain-sync:default');
+        const snap = await inspectLock(eng, 'tenxbrain-sync:default');
         lockHeld = !!snap && snap.holder_pid === child.pid;
       }
       await new Promise(r => setTimeout(r, 20));
@@ -245,7 +245,7 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
       const exit = await run.exited;
 
       expect(exit.code, run.stderr().slice(-2000)).toBe(143);
-      expect(await inspectLock(getEngine(), 'gbrain-sync:default')).toBeNull();
+      expect(await inspectLock(getEngine(), 'tenxbrain-sync:default')).toBeNull();
       expect(await importedCount('sigterm-bulk')).toBeLessThan(BULK_FILES);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -264,7 +264,7 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
       const exit = await run.exited;
 
       expect([0, 141] as Array<number | null>).toContain(exit.code);
-      expect(await inspectLock(getEngine(), 'gbrain-sync:default')).toBeNull();
+      expect(await inspectLock(getEngine(), 'tenxbrain-sync:default')).toBeNull();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -283,7 +283,7 @@ describeE2E('v0.41.6.0 — sync lock recovery scenarios', () => {
       // child must stop early and leave no lock row behind.
       expect([0, 141] as Array<number | null>).toContain(exit.code);
       expect(await importedCount('sigpipe-bulk')).toBeLessThan(BULK_FILES);
-      expect(await inspectLock(getEngine(), 'gbrain-sync:default')).toBeNull();
+      expect(await inspectLock(getEngine(), 'tenxbrain-sync:default')).toBeNull();
 
       const next = runCli(['sync', '--repo', repoDir, '--full', '--yes', '--no-embed']);
       expect(next.stdout + next.stderr).not.toMatch(/Another sync is in progress/);

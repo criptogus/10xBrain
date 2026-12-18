@@ -11,7 +11,7 @@
  * 2. Fails when: an idle run ignores maintenance.auto, reruns a round that is
  *    not due, drops the signal, skips the checkpoint on PGLite (or runs one on
  *    Postgres), or both serves run the global steps.
- * 3. Real seams: runCycle and the gbrain-cycle lease on PGLite and Postgres;
+ * 3. Real seams: runCycle and the tenxbrain-cycle lease on PGLite and Postgres;
  *    the cycle seam only gates the first phase.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -143,9 +143,9 @@ for (const kind of testBackends()) {
       await engine.setConfig('maintenance.last_run', JSON.stringify({ at: new Date(at).toISOString(), runner: 'serve', status: 'ok', steps: [], held: [], cursor: null,
         next_due_at: new Date(at + 24 * 60 * 60 * 1000).toISOString(), consecutive_failures: [] }));
       const check = await checkUnattendedMaintenance(engine);
-      expect(check).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'maintain', '--unattended'], consent: [] },
-        details: { alternative_fix: { argv: ['gbrain', 'maintain', '--schedule'], consent: ['persistent_install'], preview_argv: ['gbrain', 'maintain', '--schedule', '--dry-run'] } } });
-      expect(check.message).toContain('add the opt-in schedule with gbrain maintain --schedule');
+      expect(check).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'maintain', '--unattended'], consent: [] },
+        details: { alternative_fix: { argv: ['tenxbrain', 'maintain', '--schedule'], consent: ['persistent_install'], preview_argv: ['tenxbrain', 'maintain', '--schedule', '--dry-run'] } } });
+      expect(check.message).toContain('add the opt-in schedule with tenxbrain maintain --schedule');
       await engine.setConfig('maintenance.last_run', JSON.stringify({ at: new Date().toISOString(), runner: 'serve', status: 'ok', steps: [], held: [], cursor: null,
         next_due_at: new Date(Date.now() + 1000).toISOString(), consecutive_failures: [] }));
       expect((await checkUnattendedMaintenance(engine)).details).not.toHaveProperty('alternative_fix');

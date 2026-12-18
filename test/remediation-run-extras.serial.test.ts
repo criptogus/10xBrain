@@ -1,5 +1,5 @@
 // test/remediation-run-extras.serial.test.ts
-// Regression for PR #2161 takeover: `gbrain onboard --apply --auto` dropped
+// Regression for PR #2161 takeover: `tenxbrain onboard --apply --auto` dropped
 // onboard-check extraRemediations. Two distinct halves of the bug:
 //   1. runRemediation built the pre-flight plan + initial recs WITHOUT the
 //      extras, so an extras-only plan reported "Nothing to do".
@@ -9,8 +9,8 @@
 //      run already processed — extras carry static status:'remediable', so
 //      unfiltered threading would resubmit completed extras forever.
 //
-// SERIAL: mock.module (queue + wait-for-completion stubs, R2) + GBRAIN_HOME
-// env mutation so checkpoint files land in a tmpdir, not ~/.gbrain.
+// SERIAL: mock.module (queue + wait-for-completion stubs, R2) + TENX_HOME
+// env mutation so checkpoint files land in a tmpdir, not ~/.tenxbrain.
 
 import { describe, expect, test, beforeAll, afterAll, mock } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -40,11 +40,11 @@ mock.module('../src/core/minions/wait-for-completion.ts', () => ({
 
 let engine: PGLiteEngine;
 let home: string;
-const prevHome = process.env.GBRAIN_HOME;
+const prevHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-remextras-'));
-  process.env.GBRAIN_HOME = home;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-remextras-'));
+  process.env.TENX_HOME = home;
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -52,8 +52,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 

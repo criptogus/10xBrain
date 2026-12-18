@@ -2,9 +2,9 @@
 /**
  * Warm search stage probe on a loaded production-soak brain (GBRA-156): the
  * soak topology at --rtt-ms, the loopback mock provider with --embed-ms and
- * --rerank-ms, one stdio `gbrain serve` (a warm MCP caller), and --n search
+ * --rerank-ms, one stdio `tenxbrain serve` (a warm MCP caller), and --n search
  * calls whose `_meta.retrieval.timings` (stages_ms and parts_ms) are written
- * to <out>/calls.jsonl with the wall time. --trace records GBRAIN_SQL_TRACE.
+ * to <out>/calls.jsonl with the wall time. --trace records TENX_SQL_TRACE.
  *
  *   bun scripts/bench/production-soak/stage-probe.ts --fixture ~/soak/fixture --work ~/soak/work --out ~/probe \
  *     [--rtt-ms 66] [--n 40] [--warmup 5] [--embed-ms 200] [--rerank-ms 300] [--trace]
@@ -45,7 +45,7 @@ const qs = await queries(topo.direct(ready.db));
 await topo.setRtt(RTT);
 const mock = startMockProviders({ manifest: { seed: manifest.options.seed, chunks: manifest.pages * 4, pages: manifest.pages, dims: 1536 }, embedMs: EMBED, rerankMs: RERANK });
 writeConfig(HOME, topo.txn(ready.db), mock.url);
-const env = childEnv(HOME, mock.url, { GBRAIN_DIRECT_DATABASE_URL: topo.session(ready.db), ...(TRACE ? { GBRAIN_SQL_TRACE: join(OUT, 'trace-serve.jsonl') } : {}) });
+const env = childEnv(HOME, mock.url, { TENX_DIRECT_DATABASE_URL: topo.session(ready.db), ...(TRACE ? { TENX_SQL_TRACE: join(OUT, 'trace-serve.jsonl') } : {}) });
 const child = spawnChild([process.execPath, join(REPO, 'src', 'cli.ts'), 'serve'], { cwd: HOME, env, logFile: join(OUT, 'serve.log'), stdin: true });
 const client = new McpClient(child);
 await client.init();

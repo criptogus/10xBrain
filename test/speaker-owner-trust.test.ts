@@ -134,7 +134,7 @@ for (const backend of testBackends()) describe(`[${backend}] speaker_owner trust
     await importer(SLUG, page(OWNER));
     expect((await read())!.status).toBe('trusted');
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.write_principal_kind', 'local_stdio', true), set_config('gbrain.write_principal_id', 'stdio:example', true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.write_principal_kind', 'local_stdio', true), set_config('tenxbrain.write_principal_id', 'stdio:example', true)");
       await tx.executeRaw("UPDATE pages SET compiled_truth = compiled_truth || ' (edited)' WHERE source_id = 'default' AND slug = $1", [SLUG]);
     });
     const [row] = await engine.executeRaw<{ kind: string | null; req: string | null }>(

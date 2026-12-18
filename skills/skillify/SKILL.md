@@ -54,7 +54,7 @@ mutating: true
 
 > **Relationship to `/cross-modal-review`:** That skill is the manual mid-flow
 > "second opinion" gate (one model reviews work product before commit). This
-> skill's Phase 3 below uses `gbrain eval cross-modal` instead — three
+> skill's Phase 3 below uses `10xbrain eval cross-modal` instead — three
 > different-provider frontier models score-and-iterate on a documented
 > dimension list *before* tests cement behavior. Use `/cross-modal-review`
 > for ad-hoc second opinions; use Phase 3 here when skillifying a feature.
@@ -62,10 +62,10 @@ mutating: true
 ## Contract
 
 A feature is "properly skilled" when all 15 checklist items (0 + 1–14; 3b
-rides with item 3) pass. `gbrain skillify check` audits the mechanical items
+rides with item 3) pass. `10xbrain skillify check` audits the mechanical items
 (1–11); items 0, 3b, 12, 13, and 14 are procedural gates the agent verifies
 directly. Item 3 (cross-modal eval) is informational in the audit — it does
-not gate `gbrain skillify check`, but a missing or stale receipt is surfaced
+not gate `10xbrain skillify check`, but a missing or stale receipt is surfaced
 so the user knows where the gate stands.
 
 **Idempotency guarantee:** skillify can run on the same skill any number of
@@ -127,8 +127,8 @@ three intents, not one), do NOT build one skill covering them all. Stop,
 propose splitting into separate skillify targets, and ask the user which one
 to skillify first.
 
-DRY/MECE pre-check: draft it (`gbrain skills draft <slug>`) and run
-`gbrain skills check <slug> --json`, which names the nearest skills and the
+DRY/MECE pre-check: draft it (`10xbrain skills draft <slug>`) and run
+`10xbrain skills check <slug> --json`, which names the nearest skills and the
 phrases the draft would take. On overlap, merge into the existing skill (Mode
 B); if you keep both, record the one-sentence distinction in the new SKILL.md.
 
@@ -151,7 +151,7 @@ new input, or when a quality pass is requested.
    - **Quality pass:** no specific bug, just running the checklist again.
      Audit, cross-modal eval, fill gaps.
 3. Apply changes surgically — edit existing files, don't rewrite them (in a
-   harness folder: `gbrain skills evolve`, `diff`, `activate`, `undo`).
+   harness folder: `10xbrain skills evolve`, `diff`, `activate`, `undo`).
 4. Re-run ALL existing tests to ensure no regressions.
 5. Update the version in frontmatter (patch for bug fixes, minor for new
    capability).
@@ -178,7 +178,7 @@ Missing items: [check each of the 15]
 
 ## Phase 2: Write SKILL.md + Code (items 1-2)
 
-Save to the folder `gbrain skills save-dir --harness <yours> --skill <slug> --saver skillify` prints; scaffold with `gbrain skillify scaffold <slug> --skills-dir <folder>`. A `harness_user` folder skips Phases 4-5's test stub and resolver row.
+Save to the folder `10xbrain skills save-dir --harness <yours> --skill <slug> --saver skillify` prints; scaffold with `10xbrain skillify scaffold <slug> --skills-dir <folder>`. A `harness_user` folder skips Phases 4-5's test stub and resolver row.
 
 ### SKILL.md frontmatter template (copy-paste):
 
@@ -253,7 +253,7 @@ eval_contract:
 ### Wire the contract into the eval
 
 Pass the contract's goal as `--task` and its dimensions as `--dimensions` to
-`gbrain eval cross-modal`. The eval then measures the skill against ITS stated
+`10xbrain eval cross-modal`. The eval then measures the skill against ITS stated
 purpose, not a generic checklist. State hard-fail conditions inside the task
 text so judges zero the score when they fire ("If any claim is fabricated, the
 output fails regardless of other qualities").
@@ -279,7 +279,7 @@ evaluated.
 ### Step 3: Run the eval gate
 
 ```bash
-gbrain eval cross-modal \
+10xbrain eval cross-modal \
   --task "The eval contract's goal, including its hard-fail conditions" \
   --dimensions "dim_one,dim_two,dim_three" \
   --output skills/<slug>/SKILL.md
@@ -288,7 +288,7 @@ gbrain eval cross-modal \
 The command runs 3 judge models (frontier models from 3 different providers) in parallel,
 scores the OUTPUT against the TASK on the given dimensions (default: 5
 standard dimensions when `--dimensions` is omitted), and writes a receipt
-under `~/.gbrain/.gbrain/eval-receipts/<slug>-<sha8>.json` (the sha-8 binds
+under `~/.tenxbrain/.tenxbrain/eval-receipts/<slug>-<sha8>.json` (the sha-8 binds
 the receipt to the current SKILL.md content — re-running after edits writes a
 new receipt, so every iteration leaves its own baseline).
 
@@ -296,16 +296,16 @@ new receipt, so every iteration leaves its own baseline).
 
 | Slot | 1. flag | 2. brain config key | 3. fallback |
 |------|---------|---------------------|-------------|
-| A | `--slot-a-model <provider:model>` | `models.eval.cross_modal.slot_a` | gbrain's shipped default for slot A |
-| B | `--slot-b-model <provider:model>` | `models.eval.cross_modal.slot_b` | gbrain's shipped default for slot B |
-| C | `--slot-c-model <provider:model>` | `models.eval.cross_modal.slot_c` | gbrain's shipped default for slot C |
+| A | `--slot-a-model <provider:model>` | `models.eval.cross_modal.slot_a` | 10xbrain's shipped default for slot A |
+| B | `--slot-b-model <provider:model>` | `models.eval.cross_modal.slot_b` | 10xbrain's shipped default for slot B |
+| C | `--slot-c-model <provider:model>` | `models.eval.cross_modal.slot_c` | 10xbrain's shipped default for slot C |
 
 The brain config keys are the same ones the nightly quality probe reads, so
-pin them once (`gbrain config set models.eval.cross_modal.slot_a
+pin them once (`10xbrain config set models.eval.cross_modal.slot_a
 <provider:model>`) and every run — CLI or probe — judges with the same
-panel. `gbrain models` shows the panel the probe resolves. The shipped
+panel. `10xbrain models` shows the panel the probe resolves. The shipped
 defaults are three current frontier models from three providers; they move
-with gbrain releases, so do not copy literal ids into a skill — a slot whose
+with 10xbrain releases, so do not copy literal ids into a skill — a slot whose
 default provider has no key here is substituted with an available model from
 an unused provider first, then an unused keyed model, and the configured chat
 model as a last resort (#4636), and the receipt records the model that actually
@@ -362,17 +362,17 @@ CYCLE 3 (final):
 
 ### Provider configuration
 
-Models resolve through the gbrain AI gateway. Configure once with:
+Models resolve through the 10xbrain AI gateway. Configure once with:
 
 ```bash
-gbrain providers test    # see what's configured
-gbrain config            # set keys
+10xbrain providers test    # see what's configured
+10xbrain config            # set keys
 ```
 
-Each slot needs a key for its provider: `gbrain providers test --model
-<provider:model>` says whether a slot's model is reachable, and `gbrain
+Each slot needs a key for its provider: `10xbrain providers test --model
+<provider:model>` says whether a slot's model is reachable, and `10xbrain
 providers env <provider>` names the env var or `<vendor>_api_key` config key
-that recipe reads (`~/.gbrain/config.json` plus `process.env`). Pin the slots
+that recipe reads (`~/.tenxbrain/config.json` plus `process.env`). Pin the slots
 to providers you have keys for instead of acquiring keys for the defaults.
 
 ### Cost expectations
@@ -402,7 +402,7 @@ iteration's** eval on the same task and dimensions.
 1. Find the most recent prior receipt. Receipts are bound to the SKILL.md
    content sha, so every iteration leaves its own file:
    ```bash
-   ls -t ~/.gbrain/.gbrain/eval-receipts/<slug>-*.json | head -5
+   ls -t ~/.tenxbrain/.tenxbrain/eval-receipts/<slug>-*.json | head -5
    ```
 2. Read the baseline numbers from the prior receipt:
    ```bash
@@ -434,7 +434,7 @@ re-run a **representative live task** through the edited skill and eval'd the
 real output it would have produced.
 
 1. **Detect schedule backing:** check whether any cron entry or recurring
-   minion job invokes the skill (`gbrain jobs list`, plus the scheduler
+   minion job invokes the skill (`10xbrain jobs list`, plus the scheduler
    config per `skills/conventions/cron-via-minions.md`). If ≥1 job references
    the skill, this gate applies.
 2. **Pick the highest-bar representative task** — the input where quality is
@@ -481,13 +481,13 @@ NOW that eval has proven quality, write tests that lock it in:
 ## Phase 5: Resolver + Check-Resolvable (items 7-9)
 
 1. Add to skills/RESOLVER.md with trigger phrases users ACTUALLY type
-2. Resolver eval: `gbrain skills check <slug> --json` routes every trigger
+2. Resolver eval: `10xbrain skills check <slug> --json` routes every trigger
    and example here (no secret, no overlap); a draft goes live with
-   `gbrain skills activate <slug>`
+   `10xbrain skills activate <slug>`
 3. Check-resolvable: reachable from skills/RESOLVER.md, no MECE overlap, no
    DRY violations (shared logic in lib/), no ambiguous trigger routing
 
-After creating or updating a skill, re-run `gbrain check-resolvable --json`
+After creating or updating a skill, re-run `10xbrain check-resolvable --json`
 and resolve every flag: two skills confusable by the same trigger get
 disambiguating trigger words or a merge; a skill whose triggers are a subset
 of another's gets merged or made more specific.
@@ -501,15 +501,15 @@ of another's gets merged or made more specific.
 ### Scheduled-run observability (item 12) — for any schedule-backed skill
 
 If the skill backs a cron or recurring job, the job MUST run through minions
-(`gbrain jobs submit` from the cron line) rather than a bare shell pipeline,
+(`10xbrain jobs submit` from the cron line) rather than a bare shell pipeline,
 so every run leaves a job record with status, progress, and logs — ghost
 crons that run silently are the #1 source of observability bugs.
 
 **Verification:**
 
 ```bash
-gbrain jobs list             # the scheduled job appears with a status
-gbrain jobs get <id>         # per-run progress + result is inspectable
+10xbrain jobs list             # the scheduled job appears with a status
+10xbrain jobs get <id>         # per-run progress + result is inspectable
 ```
 
 Scheduling patterns live in `skills/conventions/cron-via-minions.md` and
@@ -520,11 +520,11 @@ Scheduling patterns live in `skills/conventions/cron-via-minions.md` and
 
 ```bash
 bun test test/<skill>.test.ts                    # unit tests
-gbrain skillify check skills/<slug>/scripts/<slug>.mjs --json | \
+10xbrain skillify check skills/<slug>/scripts/<slug>.mjs --json | \
   jq '.[] | .items[] | select(.name | contains("Cross-modal"))'
-ls -t ~/.gbrain/.gbrain/eval-receipts/<slug>-*.json | head -2   # receipt landed; prior baseline visible
-gbrain check-resolvable --json | jq .ok          # resolver clean
-gbrain skills saved <folder>/<slug> --saver skillify
+ls -t ~/.tenxbrain/.tenxbrain/eval-receipts/<slug>-*.json | head -2   # receipt landed; prior baseline visible
+10xbrain check-resolvable --json | jq .ok          # resolver clean
+10xbrain skills saved <folder>/<slug> --saver skillify
 ```
 
 ## Worked Example: Skillifying a "summarize-pr" Feature
@@ -613,31 +613,31 @@ Skillify produces three durable artifacts per skill:
 
 1. **The skill tree on disk.** `skills/<slug>/SKILL.md` (carrying its
    `eval_contract`), `scripts/<slug>.mjs`, `routing-eval.jsonl`, plus a
-   `test/<slug>.test.ts` skeleton. Generated by `gbrain skillify scaffold
+   `test/<slug>.test.ts` skeleton. Generated by `10xbrain skillify scaffold
    <name>` and refined by the agent into a real implementation.
 2. **A cross-modal eval receipt lineage** at
-   `~/.gbrain/.gbrain/eval-receipts/<slug>-<sha8>.json`. The sha-8 binds each
+   `~/.tenxbrain/.tenxbrain/eval-receipts/<slug>-<sha8>.json`. The sha-8 binds each
    receipt to the SKILL.md content that produced it, so prior receipts
-   persist as the no-regression baselines (Phase 3.5). `gbrain skillify
+   persist as the no-regression baselines (Phase 3.5). `10xbrain skillify
    check` surfaces the current receipt's status (`found` / `stale` /
    `missing`) as informational.
-3. **An audit verdict** from `gbrain skillify check`: `properly skilled` |
+3. **An audit verdict** from `10xbrain skillify check`: `properly skilled` |
    `close — create: <missing items>` | `needs skillify — run /skillify on
    <target>`. Score is `<passed>/<total>`. Required items gate the verdict;
    the cross-modal item is informational and never blocks PASS.
 
-JSON output (`gbrain skillify check --json`) includes the same fields plus
+JSON output (`10xbrain skillify check --json`) includes the same fields plus
 the per-item detail string, so agents can route on the structured envelope
 without parsing prose.
 
 ## When it fails
 
-Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any gbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
+Follow the [agent operator protocol](../conventions/agent-operator-protocol.md) for any 10xbrain error `code`, exit code, `[AGENT]` block or notice block. Specific to this skill:
 
-- `gbrain skillify check` reports failing checklist items: fix only those items and re-run; any edit must keep existing tests green (no-regression law).
-- `gbrain eval cross-modal` fails or lacks a provider key: report the eval as not run; do not mark the skill proven.
+- `10xbrain skillify check` reports failing checklist items: fix only those items and re-run; any edit must keep existing tests green (no-regression law).
+- `10xbrain eval cross-modal` fails or lacks a provider key: report the eval as not run; do not mark the skill proven.
 - `skill_save_unrecorded`: files are written; run its fix.
-- `gbrain check-resolvable` reports the new skill unreachable or overlapping: fix its RESOLVER row and re-run. Scaffolding appends the row under a placeholder `## Uncategorized` heading; move it into a fitting category.
+- `10xbrain check-resolvable` reports the new skill unreachable or overlapping: fix its RESOLVER row and re-run. Scaffolding appends the row under a placeholder `## Uncategorized` heading; move it into a fitting category.
 
 ## Anti-Patterns
 

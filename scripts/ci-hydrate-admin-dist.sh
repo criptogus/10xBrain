@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# #6756: ci:local mounts the named volume gbrain-ci-admin-dist over
+# #6756: ci:local mounts the named volume tenxbrain-ci-admin-dist over
 # /app/admin/dist (so the container's builds never write the host checkout),
 # and a new named volume starts empty: a fresh checkout's `bun run build` then
 # failed on the hashed bundles src/admin-embedded.ts imports. The runner calls

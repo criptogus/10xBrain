@@ -1,7 +1,7 @@
 /**
- * Opening gbrain's real engines for the baseline: createEngine (engine-factory.ts) + connect + initSchema,
+ * Opening tenxbrain's real engines for the baseline: createEngine (engine-factory.ts) + connect + initSchema,
  * exactly as the CLI does. The embedding column is vector(1024): the gateway is never configured here, so
- * initSchema falls back to gbrain's default shape (DEFAULT_EMBEDDING_DIMENSIONS = 1024, voyage:voyage-4),
+ * initSchema falls back to tenxbrain's default shape (DEFAULT_EMBEDDING_DIMENSIONS = 1024, voyage:voyage-4),
  * which is also the corpus dimension. No provider is called: every vector comes from the corpus.
  */
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,13 +17,13 @@ export interface StoreSpec {
   dataDir?: string;
   /** Postgres connection string. */
   databaseUrl?: string;
-  /** Postgres pool size (gbrain's own default is 10; the runner raises it so 16 clients are 16 connections). */
+  /** Postgres pool size (tenxbrain's own default is 10; the runner raises it so 16 clients are 16 connections). */
   poolMax?: number;
 }
 
 export const EMBEDDING_DIMS = DEFAULT_EMBEDDING_DIMENSIONS;
 export const EMBEDDING_MODEL = DEFAULT_EMBEDDING_MODEL;
-export const MARKER_COMMENT = 'gbrain-bakeoff-baseline';
+export const MARKER_COMMENT = 'tenxbrain-bakeoff-baseline';
 
 export function engineConfig(spec: StoreSpec): EngineConfig {
   if (spec.kind === 'pglite') {

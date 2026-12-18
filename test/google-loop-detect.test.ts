@@ -409,7 +409,7 @@ const CASES: CorpusCase[] = [
     ],
     expect: null,
   },
-  // ── Grace runs from the oldest unanswered message (gbrain-evals N7-1) ─────
+  // ── Grace runs from the oldest unanswered message (tenxbrain-evals N7-1) ─────
   // First sight of a thread (backfill, sync gap): a fresh nudge must not
   // restart the clock on a request that has waited past the window.
   {
@@ -555,7 +555,7 @@ describe('detectThreadLoop precision corpus', () => {
   });
 });
 
-// gbrain-evals N7 (2026-10-02 receipt, repros n7-2, n7-6, n7-7).
+// tenxbrain-evals N7 (2026-10-02 receipt, repros n7-2, n7-6, n7-7).
 describe('N7 open-loops wave regressions', () => {
   test('N7-7: a question mark inside a link is not an ask', () => {
     expect(asksQuestion('FYI, the doc: https://docs.example.com/view?id=42')).toBe(false);

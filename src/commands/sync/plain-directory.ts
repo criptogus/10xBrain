@@ -1,8 +1,8 @@
 /**
- * #7973: a source registered as a plain directory (`gbrain sources add --path <dir> --force`, no Git checkout at or
- * above it) syncs without Git: each run imports the directory's files the way `gbrain import` does on a repo-less
+ * #7973: a source registered as a plain directory (`tenxbrain sources add --path <dir> --force`, no Git checkout at or
+ * above it) syncs without Git: each run imports the directory's files the way `tenxbrain import` does on a repo-less
  * brain, where the database is the record. There are no commits to diff, so a file removed from the directory keeps
- * its page (`gbrain delete` removes one), and no commit bookmark is written.
+ * its page (`tenxbrain delete` removes one), and no commit bookmark is written.
  */
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative } from 'node:path';
@@ -51,7 +51,7 @@ export async function plainDirectorySyncRoot(engine: BrainEngine, opts: SyncOpts
     `Sync refused for source ${sourceId}: it last synced from Git commit ${source.last_commit.slice(0, 12)}, but ${root} is no longer inside a Git checkout.`,
     `Ask the user whether the checkout was moved or deleted. Restore the Git checkout at ${root} (or point the source at where it now lives) and sync again. Nothing was synced.`,
     { reason: 'checkout_missing', why: 'Importing a former Git checkout as a plain directory would overwrite pages edited since the last commit and stop deletions from propagating.',
-      fix: { argv: ['gbrain', 'sources', 'status', sourceId], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'sources', 'status', sourceId], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
         user_message: `Source ${sourceId} used to sync from a Git checkout at ${root}, but that folder is no longer a Git checkout. Was it moved or deleted? Restore it (or tell me where it lives now) and I will sync again.`,
         why: 'Shows the source and its registered path; nothing changes until the checkout is back.' } });
   }

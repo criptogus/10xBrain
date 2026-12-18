@@ -1,5 +1,5 @@
 /**
- * Pure, engine-free human formatters for `gbrain takes`, shared by the local
+ * Pure, engine-free human formatters for `tenxbrain takes`, shared by the local
  * CLI (`src/commands/takes.ts`) and thin-client routing
  * (`src/commands/thin-client-routing.ts`). Keep free of engine, database, and
  * filesystem imports.

@@ -1,12 +1,12 @@
 /**
- * GST-3637 (data loss): \`gbrain repair ghost-pages\` approves only a ghost whose file a commit deleted, since only then does
+ * GST-3637 (data loss): \`tenxbrain repair ghost-pages\` approves only a ghost whose file a commit deleted, since only then does
  * Git still hold what the file held. Before: a page whose file no commit ever held (a database-only stub, which holds the
  * only copy of its content) and a page whose file was lost from the working tree only (HEAD still holds it) were approved
  * for soft-delete like any other ghost, and purged 72 h later. Now:
  *   - the preview lists each apart (\`ghost_never_committed\`, \`ghost_worktree_only\`) with its restore route and approves
  *     only the committed deletion;
  *   - the soft-delete itself refuses each, so an approval saved before this check still keeps the page;
- *   - \`gbrain repair file-drift --prefer file\` (the other reader of the same check) skips the never-committed page;
+ *   - \`tenxbrain repair file-drift --prefer file\` (the other reader of the same check) skips the never-committed page;
  *   - a deletion Git cannot place is kept too (\`ghost_history_unknown\`).
  * Real PGLite (and Postgres when DATABASE_URL is set), a real managed sync and real Git.
  */
@@ -57,7 +57,7 @@ for (const backend of testBackends()) describe('[' + backend + '] GST-3637: ghos
     expect(classes).toEqual({ 'default:notes/committed': 'canonical_file_missing', ['default:' + STUB]: 'ghost_never_committed', 'default:notes/worktree': 'ghost_worktree_only' });
     const detail = (item: string) => preview.listing!.find(entry => entry.item === item)!.detail;
     expect(detail('default:' + STUB)).toContain('holds the only copy');
-    expect(detail('default:' + STUB)).toContain('gbrain repair file-drift --source default --slug ' + STUB + ' --prefer database');
+    expect(detail('default:' + STUB)).toContain('tenxbrain repair file-drift --source default --slug ' + STUB + ' --prefer database');
     expect(detail('default:notes/worktree')).toContain("git -C '" + root + "' checkout HEAD -- 'notes/worktree.md'");
     expect(preview.warnings!.some(line => line.includes('ghost_never_committed'))).toBe(true);
     expect(preview.warnings!.some(line => line.includes('ghost_worktree_only'))).toBe(true);
@@ -118,7 +118,7 @@ for (const backend of testBackends()) describe('[' + backend + '] GST-3637: ghos
     expect(preview.residuals).toMatchObject({ history_unknown: 1 });
     const entry = preview.listing!.find(row => row.item === 'default:notes/committed')!;
     expect(entry.class).toBe('ghost_history_unknown');
-    expect(entry.detail).toContain('gbrain delete notes/committed');
+    expect(entry.detail).toContain('tenxbrain delete notes/committed');
 
     const now = await ghostPageNow(engine, 'default', 'notes/committed');
     expect(now.ghost).not.toBeNull();

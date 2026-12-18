@@ -54,7 +54,7 @@ beforeAll(async () => {
   await engine.connect({ database_url: '' });
   await engine.initSchema();
   schemaVersion = (await engine.getConfig('version')) ?? '7';
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-evidence-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-evidence-'));
 }, 60_000);
 
 afterAll(async () => {

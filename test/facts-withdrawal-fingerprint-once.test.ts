@@ -25,7 +25,7 @@ function row(rowNum: number, claim: string, visibility: 'world' | 'private' = 'w
 
 async function withdraw(engine: BrainEngine, claim: string, opts: { visibility?: string; subject?: string; at?: string; legacy?: boolean } = {}) {
   await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash, withdrawn_at)
-    VALUES ('default', $1, $2, ${opts.legacy ? 'gbrain_fact_fingerprint_v1($3)' : 'gbrain_fact_fingerprint($3)'}, $4::timestamptz)`,
+    VALUES ('default', $1, $2, ${opts.legacy ? 'tenxbrain_fact_fingerprint_v1($3)' : 'tenxbrain_fact_fingerprint($3)'}, $4::timestamptz)`,
   [opts.visibility ?? 'world', opts.subject ?? SUBJECT, claim, opts.at ?? '2026-03-01T00:00:00Z']);
 }
 
@@ -61,7 +61,7 @@ for (const backend of testBackends()) {
     try {
       for (let i = 0; i < 400; i++) await withdraw(engine, `Unrelated withdrawn claim ${i}`);
       await withdraw(engine, 'Prefers email', { legacy: true });
-      const unbalanced = (visibility: string) => `# Alice Example\n\n<!--- gbrain:facts:begin -->\n` +
+      const unbalanced = (visibility: string) => `# Alice Example\n\n<!--- tenxbrain:facts:begin -->\n` +
         `| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n` +
         `|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n` +
         `| 1 | Prefers email | preference | 1.0 | ${visibility} | medium | 2026-01-01 |  | chat |  |\n`;

@@ -23,7 +23,7 @@
  * reranked order; autocut on text rows is unchanged; a non-relational query
  * is byte-identical for pin 3 vs 0; with the reranker off the pin is a no-op.
  *
- * .serial: sets GBRAIN_HOME + the process-global gateway config/transport seams.
+ * .serial: sets TENX_HOME + the process-global gateway config/transport seams.
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -48,7 +48,7 @@ const NON_RELATIONAL_Q = 'privately held company operating in its sector';
 
 let engine: PGLiteEngine;
 let queryVector: Float32Array;
-let prevGbrainHome: string | undefined;
+let prevtenxbrainHome: string | undefined;
 let isolatedHome: string;
 const rerankCalls: Array<{ query: string; documents: string[] }> = [];
 
@@ -75,12 +75,12 @@ async function invertedRerankTransport(_url: string, init: RequestInit): Promise
 }
 
 beforeAll(async () => {
-  // Hermetic config home so a contributor's ~/.gbrain embedding_dimensions
+  // Hermetic config home so a contributor's ~/.tenxbrain embedding_dimensions
   // can't outrank the 1536-d gateway stub (same idiom as
   // hybrid-reranker-integration.serial.test.ts, #1527).
-  prevGbrainHome = process.env.GBRAIN_HOME;
-  isolatedHome = mkdtempSync(join(tmpdir(), 'gbrain-rrp-home-'));
-  process.env.GBRAIN_HOME = isolatedHome;
+  prevtenxbrainHome = process.env.TENX_HOME;
+  isolatedHome = mkdtempSync(join(tmpdir(), 'tenxbrain-rrp-home-'));
+  process.env.TENX_HOME = isolatedHome;
 
   // VOYAGE_API_KEY in the gateway env snapshot only (never process.env): the
   // v0.48.2 no_key preflight must pass so the REAL rerank() path reaches the
@@ -112,8 +112,8 @@ afterAll(async () => {
   __setRerankTransportForTests(null);
   resetGateway();
   await engine.disconnect();
-  if (prevGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevGbrainHome;
+  if (prevtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevtenxbrainHome;
   rmSync(isolatedHome, { recursive: true, force: true });
 });
 

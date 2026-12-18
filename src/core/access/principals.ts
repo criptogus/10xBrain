@@ -2,7 +2,7 @@
  * GBRA-218: member and group principals for per-member read access.
  *
  * A page names its readers in frontmatter `readable_by` (a string or a list).
- * normalizeReaders() is the row twin of the SQL function gbrain_access_readers()
+ * normalizeReaders() is the row twin of the SQL function tenxbrain_access_readers()
  * (schema migration v282); test/access-principals.test.ts holds the two equal
  * on a generated corpus, so the predicate and every TypeScript check agree.
  *

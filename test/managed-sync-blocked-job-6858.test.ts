@@ -28,7 +28,7 @@ import type { DoctorContext } from '../src/commands/doctor/context.ts';
 import type { Check } from '../src/commands/doctor.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-6858-blocked-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6858-blocked-'));
 const engines: BrainEngine[] = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -36,7 +36,7 @@ function git(root: string, ...args: string[]): string { return execFileSync('git
 function commit(root: string, message: string): string { git(root, 'add', '.'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(root, 'rev-parse', 'HEAD'); }
 const note = (body: string) => `---\ntitle: Example\n---\n${body}\n`;
 // A pinned import whose canonical correction (a fixable facts fence) must rewrite a file that holds newer uncommitted bytes.
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const fixable = (body: string) => `---\ntitle: Fixable\n---\n${body}\n\n${FB}\n${FH}\n| 1 | Sentinelzq8 partners with an example vendor | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n${FBE}\n`;
 
@@ -70,7 +70,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.executeRaw("DELETE FROM config WHERE key='sync.holds'");
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]); await engine.disconnect(); }
@@ -79,7 +79,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('#6858: a freshness sync job whose managed run is blocked ends dead with the next step; doctor and get_brain_health go red past the threshold', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('#6858: a freshness sync job whose managed run is blocked ends dead with the next step; doctor and get_brain_health go red past the threshold', async () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   let nth = 0;
   for (const engine of engines) {
     const s = await blockedSource(engine);
@@ -95,13 +95,13 @@ test('#6858: a freshness sync job whose managed run is blocked ends dead with th
     // Before #6858 the handler returned the parked run (status blocked_by_failures) and the worker recorded the job completed.
     expect(thrown).toBeInstanceOf(UnrecoverableError);
     expect((thrown as Error).message).toContain(`Managed sync of source ${s.id} is blocked`);
-    expect((thrown as Error).message).toContain('Next: gbrain sync');
+    expect((thrown as Error).message).toContain('Next: tenxbrain sync');
     expect(progress.at(-1)).toMatchObject({ blocked: true, outcome: 'blocked', next: { safe_to_loop: false } });
 
     const blocked = await readBlockedManagedSyncs(engine, [s.id]);
     expect(blocked).toEqual([expect.objectContaining({ source_id: s.id, code: 'source_changed' })]);
     const [warned] = await check();
-    expect(warned).toMatchObject({ name: 'managed_sync_blocked', status: 'warn', fix: { argv: ['gbrain', 'sync', 'status', '--source', s.id, '--json'] } });
+    expect(warned).toMatchObject({ name: 'managed_sync_blocked', status: 'warn', fix: { argv: ['tenxbrain', 'sync', 'status', '--source', s.id, '--json'] } });
     expect(warned!.message).not.toContain('fixable.md');
     const fresh = await readBrainHealthBands(engine, { sourceIds: [s.id] }, Date.now() + 1_000_000 + nth);
     expect(fresh.sync_blocked.band).toBe('none');
@@ -119,7 +119,7 @@ test('#6858: a freshness sync job whose managed run is blocked ends dead with th
     // it is draining, not blocked. A pass that stops blocked again is blocked again, with the write's code.
     const outcome = (value: string) => engine.executeRaw("UPDATE op_checkpoints SET completed_keys=jsonb_set(completed_keys,'{0,telemetry,outcome}',to_jsonb($2::text)) WHERE op='managed-sync-pass' AND completed_keys->0->>'source_id'=$1", [s.id, value]);
     // The resumed pass holds the source's drain lease while it drains (#7596: an open pass no process holds was killed).
-    await engine.executeRaw(`INSERT INTO gbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at)
+    await engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks(id,holder_pid,holder_host,acquired_at,ttl_expires_at,last_refreshed_at)
       VALUES($1,$2,$3,now(),now()+interval '2 minutes',now())`, [syncLockId(s.id), process.pid, hostname()]);
     await outcome('open');
     expect(await readBlockedManagedSyncs(engine, [s.id])).toEqual([]);

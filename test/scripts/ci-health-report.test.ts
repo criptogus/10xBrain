@@ -12,10 +12,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CAPS, classify, collectHealth, firstAttempt, parseWindow, renderHealth, shardRatio, topFailingFiles, type Annotation, type Job, type Run } from '../../scripts/ci-health-report.ts';
 
-const repo = { full_name: 'garrytan/gbrain' };
+const repo = { full_name: 'garrytan/tenxbrain' };
 const run = (id: number, conclusion: string, attempt = 1, fork = false): Run => ({
   id, event: 'pull_request', status: 'completed', conclusion, run_attempt: attempt, created_at: '2026-10-01T00:00:00Z',
-  repository: repo, head_repository: fork ? { full_name: 'someone/gbrain' } : repo,
+  repository: repo, head_repository: fork ? { full_name: 'someone/tenxbrain' } : repo,
 });
 const shard = (id: number, name: string, secs: number, conclusion = 'success'): Job => ({
   id, name, conclusion, started_at: '2026-10-01T00:00:00Z', completed_at: new Date(Date.parse('2026-10-01T00:00:00Z') + secs * 1000).toISOString(),

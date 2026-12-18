@@ -47,7 +47,7 @@ afterAll(() => {
   resetGateway();
 });
 
-describe('gbrain takes extract --from-pages --json (#3962)', () => {
+describe('tenxbrain takes extract --from-pages --json (#3962)', () => {
   test('emits the extraction result as parseable JSON', async () => {
     const stdout = await captureStdout(() =>
       runTakes(engine, ['extract', '--from-pages', '--dry-run', '--yes', '--json']));
@@ -114,7 +114,7 @@ describe('takes extract --before cursor validation (#5059)', () => {
       const env = JSON.parse(rendered.stdout!);
       expect(env).toMatchObject({
         code: 'invalid_params',
-        fix: { argv: ['gbrain', 'takes', 'extract', '--from-pages', '--dry-run', '--json'], verify: { argv: ['gbrain', 'config', 'get', 'takes.bootstrap_enabled'] } },
+        fix: { argv: ['tenxbrain', 'takes', 'extract', '--from-pages', '--dry-run', '--json'], verify: { argv: ['tenxbrain', 'config', 'get', 'takes.bootstrap_enabled'] } },
       });
       expect(env.message).toContain('--before');
       expect(env.why).toBeTruthy();

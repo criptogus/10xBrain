@@ -13,7 +13,7 @@ const ROOT = resolve(import.meta.dir, '..', '..');
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 const scratch = (pkg: unknown) => {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-typecheck-state-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-typecheck-state-'));
   dirs.push(dir);
   writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg));
   return dir;
@@ -22,10 +22,10 @@ const scratch = (pkg: unknown) => {
 test("the buildinfo is the one the repo's typecheck script writes", () => {
   const script = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts.typecheck!;
   expect(script).toContain('--incremental');
-  expect(typecheckBuildInfo(ROOT)).toBe('node_modules/.cache/gbrain-typecheck.tsbuildinfo');
+  expect(typecheckBuildInfo(ROOT)).toBe('node_modules/.cache/tenxbrain-typecheck.tsbuildinfo');
   expect(typecheckBuildInfo(scratch({ scripts: { typecheck: 'tsc --noEmit' } }))).toBeNull();
   expect(typecheckBuildInfo(scratch({}))).toBeNull();
-  expect(typecheckBuildInfo(join(tmpdir(), 'gbrain-no-such-checkout'))).toBeNull();
+  expect(typecheckBuildInfo(join(tmpdir(), 'tenxbrain-no-such-checkout'))).toBeNull();
 });
 
 test('building the state runs the typecheck script and reports its exit code, even when it fails', async () => {
@@ -39,7 +39,7 @@ test('building the state runs the typecheck script and reports its exit code, ev
 });
 
 test('entries reached through a symlinked node_modules are re-rooted under the checkout, so they resolve on the VM', () => {
-  const top = mkdtempSync(join(tmpdir(), 'gbrain-typecheck-portable-'));
+  const top = mkdtempSync(join(tmpdir(), 'tenxbrain-typecheck-portable-'));
   dirs.push(top);
   const shared = join(top, 'main', 'node_modules'), root = join(top, 'work', 'gate');
   mkdirSync(join(shared, '.cache'), { recursive: true });

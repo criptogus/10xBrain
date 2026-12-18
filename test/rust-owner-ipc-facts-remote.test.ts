@@ -44,9 +44,9 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await engine.disconnect(); });
 
 async function fixture(run: () => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-facts-remote-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-remote-'));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await resetPgliteState(engine);
       await engine.setConfig('version', String(LATEST_SCHEMA_VERSION));
       await registerLocalWriter(engine, 'cli');

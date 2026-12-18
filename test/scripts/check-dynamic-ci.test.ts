@@ -24,7 +24,7 @@ const appendJobKey = (doc: Doc, key: string) => {
 
 describe('check-dynamic-ci.ts', () => {
   test('the real workflows pass', () => {
-    const r = spawnSync(process.execPath, [join(REPO, 'scripts/check-dynamic-ci.ts')], { encoding: 'utf8', env: { ...process.env, GBRAIN_GUARD_ROOT: '' } });
+    const r = spawnSync(process.execPath, [join(REPO, 'scripts/check-dynamic-ci.ts')], { encoding: 'utf8', env: { ...process.env, TENX_GUARD_ROOT: '' } });
     expect(r.status, r.stderr).toBe(0);
     expect(checkWorkflow('test.yml', real('test.yml'))).toEqual([]);
     expect(checkWorkflow('scale-tier.yml', real('scale-tier.yml'))).toEqual([]);

@@ -52,7 +52,7 @@ function rotatingEngine(dir: string): BrainEngine {
 
 describe('the shadow status document', () => {
   test('an epoch that rotates while the document is assembled never mixes two epochs', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-status-epoch-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-status-epoch-'));
     dirs.push(dir);
     const first = ensureEpoch(dir, INPUTS, STARTED);
     const doc = await shadowStatusDocument({ key: 'pglite-test', dir }, NOW, rotatingEngine(dir));
@@ -66,7 +66,7 @@ describe('the shadow status document', () => {
   });
 
   test('a stable epoch: the follower and the evidence fields name it', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-status-epoch-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-status-epoch-'));
     dirs.push(dir);
     const e = ensureEpoch(dir, INPUTS, STARTED);
     const doc = await shadowStatusDocument({ key: 'pglite-test', dir }, NOW);
@@ -84,7 +84,7 @@ describe('the shadow status document', () => {
 describe('the earliest READY date follows the minimum in force', () => {
   const DAY = 86_400_000;
   async function docFor(started: string, now: string, managed: boolean | null | undefined) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-status-min-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-status-min-'));
     dirs.push(dir);
     const state: ShadowState = {
       version: SHADOW_STATE_VERSION, enabled: true, started_at: started, sample_rate: 0.1, queue_bound: 64, plan_hash: 'h', brain: 'b',
@@ -118,7 +118,7 @@ describe('the earliest READY date follows the minimum in force', () => {
   });
 
   test('the saved report gives the same date as status, and the text keeps the hour that decides whether it beats the expiry', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-report-min-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-report-min-'));
     dirs.push(dir);
     const started = '2026-12-12T07:00:00.000Z'; // two days end Dec 14 07:00 UTC, one hour before the expiry
     ensureEpoch(dir, INPUTS, Date.parse(started));
@@ -129,7 +129,7 @@ describe('the earliest READY date follows the minimum in force', () => {
   });
 
   test('the text rounds the earliest READY time up to the next minute, so no reader acts early; the JSON keeps the exact time', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-report-min-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-report-min-'));
     dirs.push(dir);
     ensureEpoch(dir, INPUTS, Date.parse('2026-12-10T10:15:30.000Z')); // two days end Dec 12 10:15:30 UTC, far from the expiry
     const report = buildProvisionalReport(dir, 'pglite-test', null, new Date('2026-12-11T00:00:00.000Z'));
@@ -139,7 +139,7 @@ describe('the earliest READY date follows the minimum in force', () => {
   });
 
   test('two days that end in the last minute before the expiry print the exact time to the millisecond, never the expiry itself', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-report-min-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-report-min-'));
     dirs.push(dir);
     ensureEpoch(dir, INPUTS, Date.parse('2026-12-12T07:59:30.000Z')); // two days end Dec 14 07:59:30 UTC; rounding up would give 08:00, the expiry
     const report = buildProvisionalReport(dir, 'pglite-test', null, new Date('2026-12-13T00:00:00.000Z'));
@@ -153,7 +153,7 @@ describe('the earliest READY date follows the minimum in force', () => {
 
   // Started has the milliseconds of Date.now(): dropping them would print a time before the two days end.
   test('two days that end in the last millisecond before the expiry print that millisecond, never the second before it', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-report-min-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-report-min-'));
     dirs.push(dir);
     ensureEpoch(dir, INPUTS, Date.parse('2026-12-12T07:59:59.999Z')); // two days end Dec 14 07:59:59.999 UTC
     const report = buildProvisionalReport(dir, 'pglite-test', null, new Date('2026-12-13T00:00:00.000Z'));
@@ -167,7 +167,7 @@ describe('the earliest READY date follows the minimum in force', () => {
   });
 
   test('two days that end exactly at the expiry print the 14-day date in the text and the JSON', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-report-min-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-report-min-'));
     dirs.push(dir);
     ensureEpoch(dir, INPUTS, Date.parse('2026-12-12T08:00:00.000Z')); // two days end Dec 14 08:00:00 UTC, the expiry
     const report = buildProvisionalReport(dir, 'pglite-test', null, new Date('2026-12-13T00:00:00.000Z'));
@@ -181,7 +181,7 @@ describe('the earliest READY date follows the minimum in force', () => {
   test('when start recorded managed storage, status and the report label the shortened date as applying only to brains without managed mode', async () => {
     const LABEL = 'applies only to brains without managed mode';
     for (const managed of [true, false, null]) {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-status-label-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-status-label-'));
       dirs.push(dir);
       const started = '2026-12-10T00:00:00.000Z';
       const state: ShadowState = {
@@ -201,7 +201,7 @@ describe('the earliest READY date follows the minimum in force', () => {
       expect(renderProvisionalMarkdown(report).includes(LABEL)).toBe(managed === true);
     }
     // After the override has expired the date is the 14-day default for every brain, so there is nothing to label.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-status-label-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-status-label-'));
     dirs.push(dir);
     writeShadowState(dir, {
       version: SHADOW_STATE_VERSION, enabled: true, started_at: '2026-12-03T00:00:00.000Z', sample_rate: 0.1, queue_bound: 64, plan_hash: 'h',

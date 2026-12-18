@@ -18,7 +18,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { formatFenceDate, parseFactsFence, type ParsedFact } from '../facts-fence.ts';
 import { serializePageToMarkdown } from '../markdown.ts';
 import { assertInlineBody, bodyUnread } from '../page-body/page-shape.ts';
@@ -253,7 +253,7 @@ function restorePublishedFile(filePath: string, before: string, published: strin
   }
   console.warn(`[facts.proposal] ${slug} (file_database_drift: the proposal transaction failed after publication and the file changed again, `
     + `so its current bytes were preserved instead of restoring the old file. Check the database copy before retrying the proposal. `
-    + `Import the editor's file with gbrain sync --source ${sourceId}; if the database copy should win, re-save it with write-through on; `
+    + `Import the editor's file with tenxbrain sync --source ${sourceId}; if the database copy should win, re-save it with write-through on; `
     + `when both changed, ask the user which edit wins)`);
 }
 
@@ -374,16 +374,16 @@ async function undoUnmanaged(engine: BrainEngine, proposal: PairProposal, store:
 // Managed path: coordinator mutation `decide_proposal`
 // ---------------------------------------------------------------------------
 
-const proposalsFix = (why: string) => readFix(why, { argv: ['gbrain', 'decide', 'proposals', 'list', '--status', 'all', '--json'] });
+const proposalsFix = (why: string) => readFix(why, { argv: ['tenxbrain', 'decide', 'proposals', 'list', '--status', 'all', '--json'] });
 
 /** Coordinator preparer: the same plan as the unmanaged path, published by the coordinator as one unit. */
-export async function prepareProposalMutation(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareProposalMutation(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const p = row.intent as { proposal_id?: number; action?: ProposalAction; store?: string } | null;
   const id = Number(p?.proposal_id);
   const store = await pairStore(p?.store);
   if (row.operation !== DECIDE_PROPOSAL_OPERATION || !Number.isSafeInteger(id) || (p?.action !== 'accept' && p?.action !== 'undo') || row.authority.remote || !store) {
     throw opError('permission_denied', 'Unsupported decide proposal intent.',
-      `Request ${row.request_id} in source ${row.source_id} is not a local accept or undo of a proposal, so the coordinator refused it and nothing changed. Decide proposals from the brain host's CLI with gbrain decide proposals accept or undo.`,
+      `Request ${row.request_id} in source ${row.source_id} is not a local accept or undo of a proposal, so the coordinator refused it and nothing changed. Decide proposals from the brain host's CLI with tenxbrain decide proposals accept or undo.`,
       { fix: proposalsFix('Lists proposals with their ids and status, read-only.') });
   }
   const action = p.action;
@@ -418,7 +418,7 @@ export async function prepareProposalMutation(engine: BrainEngine, row: WriteReq
     if (page.observedRevision !== observedRevision) {
       throw opError('revision_conflict', 'The fact page changed during preparation.',
         `Fact page ${row.slug} in source ${row.source_id} changed while proposal ${id} (request ${row.request_id}) was prepared, so nothing was applied. Review the page and the proposal, then decide it again if it still applies.`,
-        { fix: readFix(`Shows page ${row.slug} as it is now, read-only.`, { argv: ['gbrain', 'get', '--source', row.source_id, '--', row.slug] }) });
+        { fix: readFix(`Shows page ${row.slug} as it is now, read-only.`, { argv: ['tenxbrain', 'get', '--source', row.source_id, '--', row.slug] }) });
     }
     return page;
   };
@@ -459,12 +459,12 @@ export async function prepareProposalMutation(engine: BrainEngine, row: WriteReq
   } };
 }
 
-async function preparePage(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+async function preparePage(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const { preparePageMutation } = await import('../persistence/page-prepare.ts');
   return preparePageMutation(engine, row, config);
 }
 
-async function submitManaged(engine: BrainEngine, proposal: PairProposal, action: ProposalAction, config: GBrainConfig, store: PairProposalStore): Promise<ProposalActionResult> {
+async function submitManaged(engine: BrainEngine, proposal: PairProposal, action: ProposalAction, config: TenxBrainConfig, store: PairProposalStore): Promise<ProposalActionResult> {
   const { initializeLocalPersistence, requestPrincipalForContext } = await import('../persistence/page-mutations.ts');
   const { submissionAuthority } = await import('../persistence/authority.ts');
   const { admitWrite } = await import('../persistence/journal.ts');
@@ -479,7 +479,7 @@ async function submitManaged(engine: BrainEngine, proposal: PairProposal, action
   if (!source || source.archived) {
     throw opError('source_changed', 'The proposal source is not active.',
       `Proposal ${proposal.id} belongs to source ${sourceId}, which is archived or missing, so nothing changed. Restore the source to decide it (the user's call), or reject the proposal.`,
-      { fix: readFix('Lists sources with their archived state, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+      { fix: readFix('Lists sources with their archived state, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   }
   const oldF = await loadPairFact(engine, proposal.old_fact_id);
   const slug = oldF?.source_markdown_slug ?? oldF?.entity_slug ?? 'memory/unattributed';
@@ -505,13 +505,13 @@ async function managed(engine: BrainEngine): Promise<boolean> {
 }
 
 /** Accept or undo one proposal through the brain's supersede write path. */
-export async function applyProposalAction(engine: BrainEngine, id: number, action: ProposalAction, config?: GBrainConfig,
+export async function applyProposalAction(engine: BrainEngine, id: number, action: ProposalAction, config?: TenxBrainConfig,
   store: PairProposalStore = DECIDE_PROPOSAL_STORE): Promise<ProposalActionResult> {
   const proposal = await store.get(engine, id);
   if (!proposal) return { id, action, status: 'not_found' };
   const want = action === 'accept' ? 'pending' : 'accepted';
   if (proposal.status !== want) return { id, action, status: 'refused', reason: proposal.status };
-  if (await managed(engine)) return submitManaged(engine, proposal, action, config ?? ({ engine: engine.kind } as GBrainConfig), store);
+  if (await managed(engine)) return submitManaged(engine, proposal, action, config ?? ({ engine: engine.kind } as TenxBrainConfig), store);
   return action === 'accept' ? acceptUnmanaged(engine, proposal, store) : undoUnmanaged(engine, proposal, store);
 }
 

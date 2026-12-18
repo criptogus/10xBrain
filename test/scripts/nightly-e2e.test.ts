@@ -11,7 +11,7 @@ const repo = join(import.meta.dir, '../..');
 const fullProfile = "github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_corpus)";
 const expected = Array.from({ length: 4 }, (_, i) => [`test/e2e/fixture-${i}-a.test.ts`, `test/e2e/fixture-${i}-b.test.ts`]);
 function fixture(fn: (root: string) => void, partitions = expected) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-nightly-e2e-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-nightly-e2e-'));
   try {
     for (let index = 0; index < partitions.length; index++) {
       const dir = join(root, `coverage-full-e2e-${index + 1}`);
@@ -101,21 +101,21 @@ describe('nightly E2E scheduling', () => {
     expect(job.services.postgres.image).toBe('pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f');
     const run = job.steps.find((step: any) => step.run === 'bash scripts/run-e2e.sh');
     expect(run.env.SHARD).toBe('${{ matrix.shard }}/4');
-    expect(run.env.DATABASE_URL).toContain('/gbrain_test');
+    expect(run.env.DATABASE_URL).toContain('/tenxbrain_test');
     expect(run.env.COVERAGE_DIR).toBe('${{ runner.temp }}/coverage');
     const bootstrap = job.steps.find((step: any) => step.name === 'Bootstrap isolated E2E schema');
     expect(job.steps.indexOf(bootstrap)).toBeLessThan(job.steps.indexOf(run));
-    expect(bootstrap.env).toEqual({ DATABASE_URL: run.env.DATABASE_URL, GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1', GBRAIN_MODEL_DISCOVERY: 'off' });
+    expect(bootstrap.env).toEqual({ DATABASE_URL: run.env.DATABASE_URL, TENX_CI_DISABLE_TEST_ENV_FILE: '1', TENX_MODEL_DISCOVERY: 'off' });
     fixture(root => {
       const home = join(root, 'home');
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      const sentinel = join(home, '.gbrain/config.json');
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      const sentinel = join(home, '.tenxbrain/config.json');
       writeFileSync(sentinel, '{"doNotTouch":true}\n');
       const result = spawnSync('bash', ['-e', '-c', bootstrap.run], {
         cwd: repo, encoding: 'utf8', timeout: 10000,
-        env: { ...process.env, ...bootstrap.env, RUNNER_TEMP: root, HOME: home, GBRAIN_HOME: home,
-          DATABASE_URL: 'postgresql://localhost:1/production', GBRAIN_DATABASE_URL: 'postgresql://localhost:1/also_production',
-          GBRAIN_E2E_ALLOW_DB: 'production', OPENAI_API_KEY: 'synthetic-bootstrap-canary' },
+        env: { ...process.env, ...bootstrap.env, RUNNER_TEMP: root, HOME: home, TENX_HOME: home,
+          DATABASE_URL: 'postgresql://localhost:1/production', TENX_DATABASE_URL: 'postgresql://localhost:1/also_production',
+          TENX_E2E_ALLOW_DB: 'production', OPENAI_API_KEY: 'synthetic-bootstrap-canary' },
       });
       expect(result.status).not.toBe(0);
       expect(result.stderr).toContain('does not look like a test database');
@@ -235,7 +235,7 @@ describe('full E2E shard classification (#6040)', () => {
   });
 
   test('the CLI reads this attempt\'s shard jobs and annotations, writes state and the summary', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-classify-shards-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-classify-shards-'));
     // main() prints a workflow command (::error/::warning/::notice). Printed to
     // this job's log, GitHub would turn it into a real annotation on the test
     // run, so it is captured and asserted here instead.

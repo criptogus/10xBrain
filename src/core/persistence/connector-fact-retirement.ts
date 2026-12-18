@@ -10,7 +10,7 @@
  * trust tier is kept (a fence edit, trust/page-write.ts). Local trusted callers only.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { opError, type OperationContext } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
 import { prepareFenceRowRetirement } from '../facts/fence-fact-append.ts';
@@ -42,11 +42,11 @@ async function ownedRows(db: BrainEngine, row: WriteRequest, intent: ConnectorFa
 function refusal(row: WriteRequest, message: string, what: string) {
   return opError('revision_conflict', message,
     what + ' Request ' + row.request_id + ' on ' + row.slug + ' in source ' + row.source_id + ' retired nothing; the connector plans it again on its next run.',
-    { fix: readFix('Reads the request\'s receipt, read-only.', { argv: ['gbrain', 'write-request', '--', row.request_id] }) });
+    { fix: readFix('Reads the request\'s receipt, read-only.', { argv: ['tenxbrain', 'write-request', '--', row.request_id] }) });
 }
 
 /** Coordinator preparer for operation retire_connector_facts. */
-export async function prepareConnectorFactRetirement(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareConnectorFactRetirement(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const intent = row.intent as ConnectorFactRetirementIntent | null;
   if (row.authority.remote || intent?.kind !== CONNECTOR_FACT_RETIREMENT_OPERATION || typeof intent.fact_source !== 'string' || !intent.fact_source
     || !Array.isArray(intent.fact_ids) || !intent.fact_ids.every(Number.isSafeInteger)) {
@@ -84,7 +84,7 @@ export async function retireConnectorFacts(engine: BrainEngine, sourceId: string
   const { admitWrite, getWriteRequest } = await import('./journal.ts');
   const { assertPersistenceAccepting, waitForWrite, writeResponse } = await import('./service.ts');
   const { resolveFactWriteTarget } = await import('./fact-write-target.ts');
-  const config = { engine: engine.kind } as GBrainConfig;
+  const config = { engine: engine.kind } as TenxBrainConfig;
   const ctx = { engine, sourceId, remote: false as const, config, dryRun: false, logger: { info() {}, warn() {}, error() {} } } as unknown as OperationContext;
   assertPersistenceAccepting(engine);
   await initializeLocalPersistence(ctx);

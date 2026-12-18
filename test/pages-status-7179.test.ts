@@ -1,5 +1,5 @@
 /**
- * `gbrain pages status <slug...>` (#7179): one read-only answer per page to "is this page searchable, and if not, why?".
+ * `tenxbrain pages status <slug...>` (#7179): one read-only answer per page to "is this page searchable, and if not, why?".
  * Each state of the `sources resolve-path` vocabulary a page can be in, the large-page embedding hold (still
  * pending_embedding, fixed by the held approval and never a spend), the Git sync hold on the page's file (code exactly
  * as `readGitHold` returns it, with its own fix), strict arguments, and the `slugs` filter on `listEmbeddingStateRows`.
@@ -24,13 +24,13 @@ import { gitHoldFix, readGitHold } from '../src/core/persistence/sync-holds.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
-import { makeDoctorHome, runGbrain } from './helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain } from './helpers/doctor-json-golden.ts';
 
 const backends = testBackends();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pages-status-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pages-status-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home };
 const VECTOR = 'array_fill(0.1::real, ARRAY[1536])::vector';
 
 beforeAll(async () => {
@@ -76,7 +76,7 @@ async function cli(engine: BrainEngine, args: string[]): Promise<string> {
   return lines.join('\n');
 }
 
-describe('gbrain pages status: embedding states', () => {
+describe('tenxbrain pages status: embedding states', () => {
   test('embedded, pending (worst chunk wins), chunkless with body, quarantined, missing and soft-deleted pages each read their state and fix', () => each(async engine => {
     const source = await newSource(engine);
     await page(engine, source, 'notes/alice-example', { vectors: [true, true] });
@@ -92,11 +92,11 @@ describe('gbrain pages status: embedding states', () => {
     expect(alice).toMatchObject({ slug: 'notes/alice-example', source_id: source, state: 'searchable', searchable: true, embedding_hold: null, hold: null,
       in_synced_commit: null, fix: null, page: { slug: 'notes/alice-example', deleted: false, chunks: 2, unembedded: 0 } });
     expect(acme).toMatchObject({ state: 'pending_embedding', searchable: 'keyword', page: { chunks: 3, unembedded: 2 },
-      fix: { argv: ['gbrain', 'embed', '--stale', '--catch-up', '--source', source, '--yes'], consent: ['paid'],
-        verify: { argv: ['gbrain', 'pages', 'status', 'notes/acme-example', '--source', source, '--json'] } } });
+      fix: { argv: ['tenxbrain', 'embed', '--stale', '--catch-up', '--source', source, '--yes'], consent: ['paid'],
+        verify: { argv: ['tenxbrain', 'pages', 'status', 'notes/acme-example', '--source', source, '--json'] } } });
     expect(acme!.why).toContain('2 chunk(s) still wait for a vector');
-    expect(stub).toMatchObject({ state: 'chunkless', searchable: false, page: { chunks: 0, unembedded: 0 }, fix: { argv: ['gbrain', 'embed', '--stale', '--catch-up', '--source', source, '--yes'] } });
-    expect(junk).toMatchObject({ state: 'quarantined', searchable: false, fix: { ask_user: true, argv: ['gbrain', 'quarantine', 'clear', 'notes/junk-example', '--source-id', source, '--force'] } });
+    expect(stub).toMatchObject({ state: 'chunkless', searchable: false, page: { chunks: 0, unembedded: 0 }, fix: { argv: ['tenxbrain', 'embed', '--stale', '--catch-up', '--source', source, '--yes'] } });
+    expect(junk).toMatchObject({ state: 'quarantined', searchable: false, fix: { ask_user: true, argv: ['tenxbrain', 'quarantine', 'clear', 'notes/junk-example', '--source-id', source, '--force'] } });
     expect(junk!.why).toContain('junk_pattern');
     expect(nobody).toMatchObject({ slug: 'notes/nobody-example', state: 'missing', searchable: false, page: null, source_path: null, fix: null });
     expect(gone).toMatchObject({ state: 'page_deleted', searchable: false, page: { deleted: true, chunks: 1 }, fix: null });
@@ -114,11 +114,11 @@ describe('gbrain pages status: embedding states', () => {
     const [large, edited] = out.pages;
     expect(large).toMatchObject({ state: 'pending_embedding', searchable: 'keyword', page: { chunks: 3, unembedded: 2 },
       embedding_hold: { state: 'held', reason: 'upgrade_backfill', updated_at: expect.any(String) } });
-    expect(large!.fix).toMatchObject({ ask_user: true, consent: ['paid', 'egress'], preview_argv: ['gbrain', 'embed', '--held', '--dry-run', '--source', source, '--json'] });
-    expect(large!.fix!.argv!.slice(0, 5)).toEqual(['gbrain', 'embed', '--slugs', 'notes/large-example', '--source']);
+    expect(large!.fix).toMatchObject({ ask_user: true, consent: ['paid', 'egress'], preview_argv: ['tenxbrain', 'embed', '--held', '--dry-run', '--source', source, '--json'] });
+    expect(large!.fix!.argv!.slice(0, 5)).toEqual(['tenxbrain', 'embed', '--slugs', 'notes/large-example', '--source']);
     expect(large!.fix!.argv).toContain('--max-usd');
     expect(large!.why).toContain('wait for embedding approval');
-    expect(edited).toMatchObject({ state: 'pending_embedding', embedding_hold: null, fix: { argv: ['gbrain', 'embed', '--stale', '--catch-up', '--source', source, '--yes'] } });
+    expect(edited).toMatchObject({ state: 'pending_embedding', embedding_hold: null, fix: { argv: ['tenxbrain', 'embed', '--stale', '--catch-up', '--source', source, '--yes'] } });
     const [budget] = await engine.executeRaw<{ state: string; spent_usd: number }>('SELECT state, spent_usd FROM page_embedding_budget WHERE page_id = $1', [held]);
     expect(budget).toMatchObject({ state: 'held', spent_usd: 0 });
     const [left] = await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM content_chunks WHERE page_id = $1 AND embedding IS NULL', [held]);
@@ -140,7 +140,7 @@ describe('gbrain pages status: embedding states', () => {
   }), 120_000);
 });
 
-describe('gbrain pages status: Git', () => {
+describe('tenxbrain pages status: Git', () => {
   const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const commit = (root: string) => { git(root, 'add', '-A'); git(root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', 'content'); return git(root, 'rev-parse', 'HEAD'); };
 
@@ -177,7 +177,7 @@ describe('gbrain pages status: Git', () => {
   }), 240_000);
 });
 
-describe('gbrain pages status: arguments', () => {
+describe('tenxbrain pages status: arguments', () => {
   test('no slug, an unknown option, or --source without a value is invalid_params before any read', async () => {
     const engine = engines[0]!;
     await expect(cli(engine, ['--json'])).rejects.toMatchObject({ code: 'invalid_params' });
@@ -189,11 +189,11 @@ describe('gbrain pages status: arguments', () => {
   test('CLI: a missing page exits 0 with its state; no slug exits 2 with one invalid_params envelope', async () => {
     const h = makeDoctorHome('pages-status');
     try {
-      expect((await runGbrain(h, ['init', '--pglite', '--no-embedding'])).exitCode).toBe(0);
-      const missing = await runGbrain(h, ['pages', 'status', 'notes/nobody-example', '--json']);
+      expect((await runtenxbrain(h, ['init', '--pglite', '--no-embedding'])).exitCode).toBe(0);
+      const missing = await runtenxbrain(h, ['pages', 'status', 'notes/nobody-example', '--json']);
       expect(missing.exitCode).toBe(0);
       expect(missing.json).toMatchObject({ source_id: 'default', pages: [{ slug: 'notes/nobody-example', state: 'missing', searchable: false }] });
-      const bad = await runGbrain(h, ['pages', 'status', '--json']);
+      const bad = await runtenxbrain(h, ['pages', 'status', '--json']);
       expect(bad.exitCode).toBe(2);
       expect(bad.json).toMatchObject({ code: 'invalid_params' });
     } finally {

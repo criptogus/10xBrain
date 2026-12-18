@@ -61,9 +61,9 @@ async function scenario(engine: BrainEngine, brainDir?: string) {
 
 describe('unchanged concept restores member provenance (#7548)', () => {
   test('unmanaged brain', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-7548-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7548-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         _resetWriteThroughCacheForTest();
         const { engine, close } = await isolatedSharedSkillsEngine();
         try {

@@ -24,7 +24,7 @@
  *
  * The descent is finite: MAX_OVERLENGTH_HEAL_ATTEMPTS per page per process,
  * never below MIN_USEFUL_CHUNK_TOKENS, and a model whose cap IS declared
- * (recipe `max_input_tokens` or GBRAIN_MAX_CHUNK_TOKENS) is terminal here
+ * (recipe `max_input_tokens` or TENX_MAX_CHUNK_TOKENS) is terminal here
  * because the declaration, not the chunking, is what needs fixing.
  */
 
@@ -109,7 +109,7 @@ export async function healPageAfterOverLength(
     return { kind: 'skipped', reason: 'unresolved_model' };
   }
   const { parsed, recipe } = resolved;
-  const pinned = env.GBRAIN_MAX_CHUNK_TOKENS;
+  const pinned = env.TENX_MAX_CHUNK_TOKENS;
   if ((pinned !== undefined && pinned.trim() !== '') || maxInputTokensForModel(recipe, parsed.modelId) !== undefined) {
     return { kind: 'skipped', reason: 'declared_cap' };
   }
@@ -143,12 +143,12 @@ export function describeOverLengthOutcome(outcome: OverLengthHealOutcome, slug: 
     case 'heal_failed':
       return `  ${slug}: embedder rejected a chunk as too long; the split could not be stored this pass and is retried at the learned cap on the next one.`;
     case 'declared_cap':
-      return `  ${slug}: embedder rejected a chunk as too long although the model's cap is declared (recipe max_input_tokens or GBRAIN_MAX_CHUNK_TOKENS); lower that declaration — the chunker already splits to it.`;
+      return `  ${slug}: embedder rejected a chunk as too long although the model's cap is declared (recipe max_input_tokens or TENX_MAX_CHUNK_TOKENS); lower that declaration — the chunker already splits to it.`;
     case 'attempts_exhausted':
     case 'cap_floor':
-      return `  ${slug}: embedder keeps rejecting a chunk as too long and no useful smaller cap is left (${outcome.reason}); set GBRAIN_MAX_CHUNK_TOKENS to the model's real per-input limit or declare max_input_tokens in its recipe, or mark the page embed_skip.`;
+      return `  ${slug}: embedder keeps rejecting a chunk as too long and no useful smaller cap is left (${outcome.reason}); set TENX_MAX_CHUNK_TOKENS to the model's real per-input limit or declare max_input_tokens in its recipe, or mark the page embed_skip.`;
     case 'nothing_to_split':
-      return `  ${slug}: embedder rejected a chunk as too long but every stored chunk already fits the derived cap; the estimate is under-counting for this model — set GBRAIN_MAX_CHUNK_TOKENS lower.`;
+      return `  ${slug}: embedder rejected a chunk as too long but every stored chunk already fits the derived cap; the estimate is under-counting for this model — set TENX_MAX_CHUNK_TOKENS lower.`;
   }
 }
 

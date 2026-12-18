@@ -1,16 +1,16 @@
 /**
  * #8896: the managed writer's Git effects scan what they publish. A script's plain `git commit` in a managed checkout
  * never passed the write path's scan; the Git effect's push used to publish it with the next page write, even after
- * `gbrain sources refresh` refused it with `publish_secret_found`.
+ * `tenxbrain sources refresh` refused it with `publish_secret_found`.
  * Protects: a checkout only ahead of its upstream whose unpublished commits add a value that looks like a secret is
  * refused `publish_secret_found` by `pushGitRoot` and nothing is pushed; a diverged checkout (the remote moved) is
  * refused by the keep-checkout publish its child runs, and nothing is pushed; a remote rewound past a commit holding
  * one (the tracking ref still names it) is not re-published; a remote without the branch refuses
  * instead of scanning nothing; a clean ahead checkout still pushes. Through the effect worker, the page write's Git
- * effect holds on `publish_secret_found` (the remote keeps its tip), `gbrain sync status` names the user's fix, and an
+ * effect holds on `publish_secret_found` (the remote keeps its tip), `tenxbrain sync status` names the user's fix, and an
  * allowlisted false positive releases it; commits the scan cannot read in full hold it as `publish_scan_unreadable`.
  * Seams: real repositories and a bare remote; the keep-checkout publish runs this checkout's own CLI
- * (GBRAIN_JOB_CHILD_CLI points at src/cli.ts); PGLite for the effect worker.
+ * (TENX_JOB_CHILD_CLI points at src/cli.ts); PGLite for the effect worker.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
@@ -37,7 +37,7 @@ import { git } from './helpers/git-publication.ts';
 import { withEnv, envForFile } from './helpers/with-env.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
 const token = 'ghp_' + 'Zt4q'.repeat(9);
 const config = { engine: 'pglite' as const, embedding_disabled: true };
@@ -48,8 +48,8 @@ interface Checkout { home: string; root: string; remote: string; other: string; 
 
 /** A checkout on main pushed to a bare remote, a second clone that can move the remote, and a child CLI wrapper. */
 function checkout(): Checkout {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-8896-'))); dirs.push(home);
-  const remote = join(home, 'remote.git'), root = join(home, 'brain'), other = join(home, 'other'), cli = join(home, 'gbrain-child');
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-8896-'))); dirs.push(home);
+  const remote = join(home, 'remote.git'), root = join(home, 'brain'), other = join(home, 'other'), cli = join(home, 'tenxbrain-child');
   writeFileSync(cli, `#!/bin/sh\nexec '${process.execPath}' '${resolve(import.meta.dir, '../src/cli.ts')}' "$@"\n`);
   chmodSync(cli, 0o700);
   git(home, 'init', '-q', '--bare', '-b', 'main', remote);
@@ -64,7 +64,7 @@ function checkout(): Checkout {
   return { home, root, remote, other, cli };
 }
 
-/** A script's plain `git commit`: never through gbrain's write path, so never scanned there. */
+/** A script's plain `git commit`: never through tenxbrain's write path, so never scanned there. */
 function scriptCommit(root: string, path: string, content: string): string {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), content);
@@ -79,8 +79,8 @@ function moveRemote(c: Checkout, path: string): string {
   return git(c.other, 'rev-parse', 'HEAD').trim();
 }
 const remoteTip = (c: Checkout) => git(c.remote, 'rev-parse', 'refs/heads/main').trim();
-const childEnv = (c: Checkout) => ({ GBRAIN_HOME: join(c.home, 'home'), GBRAIN_JOB_CHILD_CLI: c.cli, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1',
-  DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined });
+const childEnv = (c: Checkout) => ({ TENX_HOME: join(c.home, 'home'), TENX_JOB_CHILD_CLI: c.cli, TENX_GIT_ALLOW_FILE_TRANSPORT: '1',
+  DATABASE_URL: undefined, TENX_DATABASE_URL: undefined });
 async function refusal(run: Promise<unknown>) {
   try { await run; } catch (e) { return e as { code: string; message: string; suggestion?: string; detail?: string; fix?: { user_message?: string; ask_user?: boolean; argv?: string[] } }; }
   throw new Error('expected publish_secret_found');
@@ -151,7 +151,7 @@ describe('#8896 pushGitRoot scans the commits it publishes', () => {
     scriptCommit(c.root, 'notes/page.md', 'This machine\'s version\n');
     const error = await withEnv(childEnv(c), () => refusal(pushGitRoot(c.root)));
     expect(error.code).toBe('integrate_conflict');
-    expect(error.fix?.argv).toEqual(['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', c.root,
+    expect(error.fix?.argv).toEqual(['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', c.root,
       '--expect-remote', theirs, '--resolve', 'notes/page.md=<ours|theirs>']);
     expect(error.suggestion).toContain('--keep-checkout --scan-secrets --expect-remote');
     expect(remoteTip(c)).toBe(theirs);
@@ -165,7 +165,7 @@ describe('#8896 pushGitRoot scans the commits it publishes', () => {
     chmodSync(join(c.remote, 'hooks', 'pre-receive'), 0o755);
     const error = await withEnv(childEnv(c), () => refusal(pushGitRoot(c.root)));
     expect(error.code).toBe('push_unconfirmed');
-    expect(`${error.message} ${error.suggestion ?? ''}`).toContain('gbrain git commit-push --push-only --keep-checkout --scan-secrets');
+    expect(`${error.message} ${error.suggestion ?? ''}`).toContain('tenxbrain git commit-push --push-only --keep-checkout --scan-secrets');
     expect(remoteTip(c)).toBe(theirs);
   }, 120_000);
 
@@ -275,7 +275,7 @@ describe('#8896 pushGitRoot scans the commits it publishes', () => {
     const d = checkout();
     const page = scriptCommit(d.root, 'notes/page.md', `Saved note with ${token}\n`);
     recordCommit(d.root, { sha: page, writer: 'effect', ref: null, verified: true });
-    const ledger = join(d.root, '.git', 'gbrain', 'commit-ledger.jsonl');
+    const ledger = join(d.root, '.git', 'tenxbrain', 'commit-ledger.jsonl');
     rmSync(ledger); mkdirSync(ledger);
     expect((await withEnv(childEnv(d), () => refusal(pushGitRoot(d.root)))).code).toBe('publish_secret_found');
     expect(remoteTip(d)).not.toBe(page);
@@ -315,7 +315,7 @@ interface ManagedWrite { engine: BrainEngine; sourceId: string; worktreeId: stri
 
 /** A managed source on the checkout with git durability on; `script` commits into the checkout before one page write whose Git effect is queued. */
 async function managedWrite(c: Checkout, script: () => void, run: (w: ManagedWrite) => Promise<void>, body = 'After'): Promise<void> {
-  await withEnv({ ...childEnv(c), GBRAIN_AUDIT_DIR: join(c.home, 'audit'), GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined }, async () => {
+  await withEnv({ ...childEnv(c), TENX_AUDIT_DIR: join(c.home, 'audit'), TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine(undefined);
     try {
       await registerLocalWriter(engine, 'cli');
@@ -365,7 +365,7 @@ describe('#8896 through the effect worker', () => {
       expect(hold.fix).toMatchObject({ ask_user: true, actor: 'user' });
       expect(hold.fix.user_message).toContain('look like secrets');
 
-      writeFileSync(join(c.root, '.gbrain-scan-allow'), `${scanText(`Deploy token ${token}\n`)[0]!.fingerprint}\n`);
+      writeFileSync(join(c.root, '.tenxbrain-scan-allow'), `${scanText(`Deploy token ${token}\n`)[0]!.fingerprint}\n`);
       await w.runEffects();
       expect(await w.effect()).toMatchObject({ state: 'committed', error_code: null });
       expect(remoteTip(c)).toBe(git(c.root, 'rev-parse', 'HEAD').trim());
@@ -445,7 +445,7 @@ describe('#8896 through the effect worker', () => {
     }));
   }, 180_000);
 
-  test('a source-scan walk commits a page whose body holds a credential-shaped value as gbrain\'s own, so it still backs up', async () => {
+  test('a source-scan walk commits a page whose body holds a credential-shaped value as tenxbrain\'s own, so it still backs up', async () => {
     const c = checkout();
     await managedWrite(c, () => {}, async w => {
       const snapshot = (await w.engine.readPageSnapshot('notes/acme-example', { sourceId: w.sourceId }))!;
@@ -477,7 +477,7 @@ describe('#8896 through the effect worker', () => {
       for (let i = 0; i < 8 && (await w.effect()).state !== 'failed'; i++) await w.runEffects();
       expect(await w.effect()).toMatchObject({ state: 'failed', error_code: 'targets_parked' });
       expect(remoteTip(c)).toBe(before);
-      writeFileSync(join(c.root, '.gbrain-scan-allow'), `${scanText(`Deploy token ${token}\n`)[0]!.fingerprint}\n`);
+      writeFileSync(join(c.root, '.tenxbrain-scan-allow'), `${scanText(`Deploy token ${token}\n`)[0]!.fingerprint}\n`);
       expect(await retryParkedPushes(w.engine, w.worktreeId, false)).toMatchObject({ status: 'ok', requests: 1, queued: 1 });
       await w.runEffects();
       expect(await w.effect()).toMatchObject({ state: 'committed', error_code: null });
@@ -497,23 +497,23 @@ describe('#8896 the Git effect commit is made by plumbing', () => {
   }
 
   test('a checkout whose path holds a newline commits', async () => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-8896-'))); dirs.push(home);
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-8896-'))); dirs.push(home);
     const root = join(home, 'line\nbreak-brain');
     repo(root);
     writeFileSync(join(root, 'notes', 'a.md'), 'After\n');
-    const outcome = await withEnv({ GBRAIN_HOME: join(home, 'gbrain-home') }, () => commitGitTargets(root, ['notes/a.md']));
+    const outcome = await withEnv({ TENX_HOME: join(home, 'tenxbrain-home') }, () => commitGitTargets(root, ['notes/a.md']));
     expect(outcome.get('notes/a.md')).toEqual({ git: 'committed' });
     expect(git(root, 'show', 'HEAD:notes/a.md')).toBe('After\n');
   }, 60_000);
 
   test('an index another process reset after staging fails the commit instead of committing the old bytes', async () => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-8896-'))); dirs.push(home);
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-8896-'))); dirs.push(home);
     const root = join(home, 'brain');
     repo(root);
     const before = git(root, 'rev-parse', 'HEAD').trim();
     writeFileSync(join(root, 'notes', 'a.md'), 'After\n');
     const PATH = racingGit({ home, root, remote: '', other: '', cli: '' }, ['diff --cached'], 'after', `{git} -C '${root}' reset -q`);
-    const outcome = await withEnv({ PATH, GBRAIN_HOME: join(home, 'gbrain-home') }, () => commitGitTargets(root, ['notes/a.md']));
+    const outcome = await withEnv({ PATH, TENX_HOME: join(home, 'tenxbrain-home') }, () => commitGitTargets(root, ['notes/a.md']));
     expect(outcome.get('notes/a.md')).toBeInstanceOf(Error);
     expect(git(root, 'rev-parse', 'HEAD').trim()).toBe(before);
   }, 60_000);
@@ -535,23 +535,23 @@ describe('#8896 the Git effect commit is made by plumbing', () => {
   }
 
   test('the effect commit runs auto maintenance detached, so a repack never runs under the writer lock', async () => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-8896-'))); dirs.push(home);
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-8896-'))); dirs.push(home);
     const root = join(home, 'brain');
     repo(root);
     writeFileSync(join(root, 'notes', 'a.md'), 'After\n');
     const shim = maintenanceGit(home, false);
-    const outcome = await withEnv({ PATH: shim.PATH, GBRAIN_HOME: join(home, 'gbrain-home') }, () => commitGitTargets(root, ['notes/a.md']));
+    const outcome = await withEnv({ PATH: shim.PATH, TENX_HOME: join(home, 'tenxbrain-home') }, () => commitGitTargets(root, ['notes/a.md']));
     expect(outcome.get('notes/a.md')).toEqual({ git: 'committed' });
     expect(shim.calls()).toEqual(['maintenance run --auto --quiet --detach']);
   }, 60_000);
 
   test('on a git without maintenance --detach the effect commit still runs auto maintenance', async () => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-8896-'))); dirs.push(home);
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-8896-'))); dirs.push(home);
     const root = join(home, 'brain');
     repo(root);
     writeFileSync(join(root, 'notes', 'a.md'), 'After\n');
     const shim = maintenanceGit(home, true);
-    const outcome = await withEnv({ PATH: shim.PATH, GBRAIN_HOME: join(home, 'gbrain-home') }, () => commitGitTargets(root, ['notes/a.md']));
+    const outcome = await withEnv({ PATH: shim.PATH, TENX_HOME: join(home, 'tenxbrain-home') }, () => commitGitTargets(root, ['notes/a.md']));
     expect(outcome.get('notes/a.md')).toEqual({ git: 'committed' });
     expect(shim.calls()).toEqual(['maintenance run --auto --quiet --detach', 'maintenance run --auto --quiet']);
   }, 60_000);

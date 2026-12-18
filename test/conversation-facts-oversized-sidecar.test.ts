@@ -45,7 +45,7 @@ async function receipt(engine: BrainEngine): Promise<Record<string, unknown> | n
 describe('conversation facts: an oversized raw_transcript sidecar is skipped unread with a durable receipt', () => {
   const engines: Array<{ backend: string; engine: BrainEngine }> = [];
   let closePostgres: (() => Promise<void>) | undefined;
-  const repoDir = fs.mkdtempSync(join(tmpdir(), 'gbrain-oversized-sidecar-'));
+  const repoDir = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-oversized-sidecar-'));
   let chatCalls = 0;
 
   beforeAll(async () => {

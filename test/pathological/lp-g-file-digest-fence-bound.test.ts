@@ -38,8 +38,8 @@ import { pathologicalArms } from './harness.ts';
 /** The most a refusing read may pass the bound by inside the fence: a held-back UTF-8 sequence and the proving byte, with room to spare. */
 const LOOKAHEAD = 16;
 const M = SEGMENT_MAX_BYTES;
-const BEGIN = '<!--- gbrain:facts:begin -->';
-const END = '<!--- gbrain:facts:end -->';
+const BEGIN = '<!--- tenxbrain:facts:begin -->';
+const END = '<!--- tenxbrain:facts:end -->';
 const HEADER = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
   + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n';
 const row = (n: number) => `| ${n} | Routine note € number ${n} about the weekly planning meeting | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |\n`;
@@ -123,9 +123,9 @@ const homes: string[] = [];
 afterAll(() => { for (const home of homes) rmSync(home, { recursive: true, force: true }); });
 
 for (const { backend, databaseUrl } of pathologicalArms()) describe(`the drift check refuses an over-bound fence within the lookahead (${backend})`, () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-lp-g-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-lp-g-'));
   homes.push(home);
-  const env = () => ({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
+  const env = () => ({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
   let engine: BrainEngine;
   let close: () => Promise<void>;
   beforeAll(async () => withEnv(env(), async () => {
@@ -158,7 +158,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) describe(`the drift c
       expect(page!.body_storage).toBe('segmented');
       // Any '*' withdrawal applies to every page of the source, so the drift check overlays the file's fences.
       await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-        VALUES ($1, 'world', '*', gbrain_fact_fingerprint('Some unrelated withdrawn claim')) ON CONFLICT DO NOTHING`, [sourceId]);
+        VALUES ($1, 'world', '*', tenxbrain_fact_fingerprint('Some unrelated withdrawn claim')) ON CONFLICT DO NOTHING`, [sourceId]);
 
       // The fence begins on a 1 MiB step of the truth region, so its bound falls on a step boundary.
       const cut = huge.indexOf('midpointmarker') + 'midpointmarker'.length;

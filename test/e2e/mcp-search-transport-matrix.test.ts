@@ -10,7 +10,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { configureGateway, resetGateway } from '../../src/core/ai/gateway.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import { keylessBrainEnv } from '../helpers/provider-env.ts';
@@ -73,12 +73,12 @@ for (const backend of backends) describe(`search transport safety matrix (${back
   let home: string;
   let env: Record<string, string>;
   let engine: BrainEngine;
-  let config: GBrainConfig;
+  let config: TenxBrainConfig;
   let cleanupPostgres: (() => Promise<void>) | undefined;
   let provider: ReturnType<typeof Bun.serve>;
   let providerState: 'healthy' | 'timeout' | 'failure' = 'healthy';
   let embeddingCalls = 0;
-  const token = `gbrain_${randomBytes(32).toString('hex')}`;
+  const token = `tenxbrain_${randomBytes(32).toString('hex')}`;
 
   async function cli(args: string[]) {
     const proc = Bun.spawn(['bun', '--no-env-file', 'run', 'src/cli.ts', ...args], {
@@ -93,8 +93,8 @@ for (const backend of backends) describe(`search transport safety matrix (${back
 
   async function withStdio(binding: string | undefined, run: (client: Client, stderr: () => string) => Promise<void>) {
     const childEnv = { ...env };
-    if (binding === undefined) delete childEnv.GBRAIN_SOURCE;
-    else childEnv.GBRAIN_SOURCE = binding;
+    if (binding === undefined) delete childEnv.TENX_SOURCE;
+    else childEnv.TENX_SOURCE = binding;
     const transport = new StdioClientTransport({
       command: 'bun', args: ['--no-env-file', 'run', 'src/cli.ts', 'serve', '--surface', 'starter'],
       cwd: process.cwd(), env: childEnv, stderr: 'pipe',
@@ -150,7 +150,7 @@ for (const backend of backends) describe(`search transport safety matrix (${back
   }
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-search-matrix-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-search-matrix-'));
     provider = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
       if (request.method === 'GET') return Response.json({ data: [{ id: 'text-embedding-3-small' }] });
       embeddingCalls++;
@@ -166,9 +166,9 @@ for (const backend of backends) describe(`search transport safety matrix (${back
       }), usage: { prompt_tokens: 1, total_tokens: 1 } });
     } });
     env = keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_ENGINE: undefined,
-      GBRAIN_SOURCE: BOUND, GBRAIN_SCHEMA_PACK: 'gbrain-base-v2', GBRAIN_SWEEP: '0',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_RETRY_CONNECT: '1',
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_ENGINE: undefined,
+      TENX_SOURCE: BOUND, TENX_SCHEMA_PACK: 'tenxbrain-base-v2', TENX_SWEEP: '0',
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_RETRY_CONNECT: '1',
       OPENAI_API_KEY: 'synthetic-fixture', OPENAI_BASE_URL: `http://127.0.0.1:${provider.port}/v1`,
     });
     configureGateway({ embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536, env });
@@ -184,12 +184,12 @@ for (const backend of backends) describe(`search transport safety matrix (${back
       await engine.initSchema();
     }
     config = { ...config, embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536 };
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify(config));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify(config));
     await createManagedFixtureSource(engine, BOUND, { federated: false });
     await createManagedFixtureSource(engine, FEDERATED, { federated: true });
     await createManagedFixtureSource(engine, PRIVATE_SOURCE, { federated: false });
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       for (const [slug, word, source, visibility] of [
         ['notes/visible', VISIBLE, BOUND, 'world'], ['notes/private', PRIVATE, BOUND, 'private'],
         ['notes/foreign', FOREIGN, FEDERATED, 'world'], ['notes/private', PRIVATE, PRIVATE_SOURCE, 'private'],
@@ -265,7 +265,7 @@ for (const backend of backends) describe(`search transport safety matrix (${back
       expect(miss.meta.term_evidence).toBeUndefined();
       expect(absentMiss.meta.term_evidence).toBeUndefined();
       expect(miss.meta.degraded).toEqual([]);
-      expect(miss.content.find(c => c.text.startsWith('[gbrain notice empty_retrieval'))!.text).toContain('retrieval healthy');
+      expect(miss.content.find(c => c.text.startsWith('[tenxbrain notice empty_retrieval'))!.text).toContain('retrieval healthy');
     });
   }, 60_000);
 
@@ -275,8 +275,8 @@ for (const backend of backends) describe(`search transport safety matrix (${back
       expect((await search(client, FOREIGN, '__all__')).rows).toEqual([]);
       const denied = await client.callTool({ name: 'search', arguments: { query: VISIBLE, source_id: BOUND } });
       expect(denied.isError).toBe(true);
-      expect(stderr().match(/GBRAIN_SOURCE=__all__ does not grant all-source access to stdio MCP/g)).toHaveLength(1);
-      expect(stderr()).toContain('set GBRAIN_SOURCE to a registered source id');
+      expect(stderr().match(/TENX_SOURCE=__all__ does not grant all-source access to stdio MCP/g)).toHaveLength(1);
+      expect(stderr()).toContain('set TENX_SOURCE to a registered source id');
       expect(stderr()).not.toContain(PRIVATE);
     });
   }, 30_000);
@@ -323,13 +323,13 @@ for (const backend of backends) describe(`search transport safety matrix (${back
       }
       socket.pipe(upstream).pipe(socket);
     });
-    writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ ...config, database_url: unavailable.toString() }));
+    writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ ...config, database_url: unavailable.toString() }));
     try {
       await withStdio(BOUND, async (client, stderr) => {
         const failed = await client.callTool({ name: 'search', arguments: { query: VISIBLE } });
         expect(failed.isError).toBe(true);
         expect(JSON.stringify(failed)).toContain('database_error');
-        expect(JSON.stringify(failed)).toContain('GBRAIN_DB_ACCESS conn_refused');
+        expect(JSON.stringify(failed)).toContain('TENX_DB_ACCESS conn_refused');
         expect(stderr()).toContain('DEGRADED: database unreachable at startup');
         await new Promise<void>(resolve => proxy.listen(port, '127.0.0.1', resolve));
         let recovered = false;
@@ -358,7 +358,7 @@ for (const backend of backends) describe(`search transport safety matrix (${back
       try {
         const [exitCode, stderr] = await Promise.all([failedHttp.exited, new Response(failedHttp.stderr).text()]);
         expect(exitCode, fixtureDiagnostic('HTTP unavailable startup', stderr, [token])).toBe(1);
-        expect(stderr).toContain('GBRAIN_DB_ACCESS conn_refused');
+        expect(stderr).toContain('TENX_DB_ACCESS conn_refused');
       } finally {
         clearTimeout(deadline);
         failedHttp.kill();
@@ -371,7 +371,7 @@ for (const backend of backends) describe(`search transport safety matrix (${back
         expect(result.rows.every(row => row.source_id === BOUND)).toBe(true);
       });
     } finally {
-      writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify(config));
+      writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify(config));
       for (const socket of sockets) socket.destroy();
       if (proxy.listening) await new Promise<void>(resolve => proxy.close(() => resolve()));
     }
@@ -385,7 +385,7 @@ for (const backend of backends) describe(`search transport safety matrix (${back
           const miss = await search(client, query);
           expect(miss.rows).toEqual([]);
           expect(miss.meta.degraded ?? []).toEqual([]);
-          expect(miss.content.find(c => c.text.startsWith('[gbrain notice empty_retrieval'))!.text).toContain('retrieval healthy');
+          expect(miss.content.find(c => c.text.startsWith('[tenxbrain notice empty_retrieval'))!.text).toContain('retrieval healthy');
         }
       };
       await withStdio(BOUND, verify);

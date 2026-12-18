@@ -8,7 +8,7 @@
  * The value is read at pin, inside every group's admission transaction, and by the destructive kinds at publication, so
  * a change takes effect at the next group. An unrecognized stored value reads as `classify_only` (fail closed).
  *
- * `set_at`: the config table has no timestamp, so local `gbrain config set` (`writeSyncAdmission`) records the value
+ * `set_at`: the config table has no timestamp, so local `tenxbrain config set` (`writeSyncAdmission`) records the value
  * and the database's clock in an `op_checkpoints` row (`op='sync-admission'`, fingerprint `brain`) in the same
  * transaction as the config row. The row dates the stored value only while it names that value: a value written any
  * other way (or a row the checkpoint GC dropped) reads `set_at: null`. `syncAdmissionStatus` turns `effective` once
@@ -107,7 +107,7 @@ export async function writeSyncAdmission(engine: Pick<BrainEngine, 'transaction'
 /** `effective`'s two probes as SQL: `e` names the expressions they read (binds, or columns of an enclosing read). */
 function effectProbes(e: { lock: string; passOp: string; passKey: string; setAt: string; sourceId: string; incarnation: string; kinds: string }) {
   return {
-    pinned: `EXISTS (SELECT 1 FROM op_checkpoints p JOIN gbrain_cycle_locks l ON l.id=${e.lock} AND l.ttl_expires_at > now()
+    pinned: `EXISTS (SELECT 1 FROM op_checkpoints p JOIN tenxbrain_cycle_locks l ON l.id=${e.lock} AND l.ttl_expires_at > now()
           AND l.acquisition_token::text = p.completed_keys->0->>'lease_token'
         WHERE p.op=${e.passOp} AND p.fingerprint=${e.passKey} AND p.completed_keys->0->'telemetry'->>'outcome'='open'
           AND (${e.setAt} IS NULL OR (p.completed_keys->0->'telemetry'->>'started_at')::timestamptz < ${e.setAt}))`,

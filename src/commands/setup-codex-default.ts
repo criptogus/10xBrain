@@ -1,25 +1,25 @@
 /**
  * The default registration profile setup and `bootstrap hooks` give a harness, with Codex's
- * `mcp.allow_session_widen` read the way `gbrain serve` reads it: the brain database first, then the config file.
+ * `mcp.allow_session_widen` read the way `tenxbrain serve` reads it: the brain database first, then the config file.
  * Both commands are otherwise engine-free, so the database read is short, read-only and best effort. When it cannot
- * open the brain (a running gbrain server holds the PGLite lock, Postgres does not answer) and the config file would
+ * open the brain (a running tenxbrain server holds the PGLite lock, Postgres does not answer) and the config file would
  * register full, Codex never gets a new full registration: a new one gets starter, an existing one stays as it is,
  * and a note names the setting.
  */
 import { existsSync } from 'node:fs';
-import { toEngineConfig, type GBrainConfig } from '../core/config.ts';
+import { toEngineConfig, type TenxBrainConfig } from '../core/config.ts';
 import type { EngineConfig } from '../core/types.ts';
 import { profileFlags, registrationProfile, STARTER_PROFILE, type RegistrationHarness, type RegistrationProfile } from '../core/mcp-registration.ts';
 
 export const CODEX_DEFAULT_WHY = 'Codex does not reload its tool list, so core lists the essential memory tools directly under 5K tokens';
-const FULL_WHY = 'full lists every gbrain tool directly without relying on tool-list reload';
+const FULL_WHY = 'full lists every tenxbrain tool directly without relying on tool-list reload';
 const WIDEN_OFF_WHY = 'session widening is off on this brain (mcp.allow_session_widen), so request_tools cannot unlock tools there';
 const READ_TIMEOUT_MS = 1500;
 
 export type DbWidenRead = { value: string | null } | { unreadable: string };
 
 /** `mcp.allow_session_widen` from the brain database, read-only. `value: null`: no database yet, no row, or a failed read (serve then uses the file too). */
-export async function readSessionWidenDb(cfg: GBrainConfig, timeoutMs = READ_TIMEOUT_MS): Promise<DbWidenRead> {
+export async function readSessionWidenDb(cfg: TenxBrainConfig, timeoutMs = READ_TIMEOUT_MS): Promise<DbWidenRead> {
   const config = toEngineConfig(cfg);
   const local = Boolean(config.database_path);
   if (config.database_path && !existsSync(config.database_path)) return { value: null };
@@ -39,7 +39,7 @@ export async function readSessionWidenDb(cfg: GBrainConfig, timeoutMs = READ_TIM
   } catch (e) {
     await engine.disconnect().catch(() => undefined);
     const busy = (e as { code?: string }).code === 'pglite_busy';
-    return { unreadable: busy ? 'another gbrain process, such as a running Codex server, holds the brain' : local ? 'the brain could not be opened' : 'the brain database did not answer' };
+    return { unreadable: busy ? 'another tenxbrain process, such as a running Codex server, holds the brain' : local ? 'the brain could not be opened' : 'the brain database did not answer' };
   }
   try { return { value: await engine.getConfig('mcp.allow_session_widen') }; }
   catch { return { value: null }; }
@@ -51,7 +51,7 @@ export async function readSessionWidenDb(cfg: GBrainConfig, timeoutMs = READ_TIM
  * with no `mcp.default_surface_codex` knob, `probe` reads the database setting; `keep` is the registration that
  * stays when it cannot be read.
  */
-export async function harnessDefaultProfile(harness: RegistrationHarness, cfg: GBrainConfig | null,
+export async function harnessDefaultProfile(harness: RegistrationHarness, cfg: TenxBrainConfig | null,
   o: { note: (line: string) => void; probe: boolean; keep?: RegistrationProfile | null }, read = readSessionWidenDb): Promise<{ profile: RegistrationProfile; why: string }> {
   const file = registrationProfile(harness, cfg);
   const knob = cfg?.mcp?.default_surface_codex;

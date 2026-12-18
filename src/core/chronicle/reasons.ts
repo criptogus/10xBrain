@@ -33,12 +33,12 @@ interface ChronicleReason {
  * consent flag): it is the command to run after the user agrees, never before.
  */
 export function chronicleBackfillArgv(opts: { sourceId?: string; since: string; limit?: number; dryRun: boolean }): string[] {
-  return ['gbrain', 'chronicle-backfill', ...(opts.sourceId ? ['--source', opts.sourceId] : []),
+  return ['tenxbrain', 'chronicle-backfill', ...(opts.sourceId ? ['--source', opts.sourceId] : []),
     '--since', opts.since, '--limit', String(opts.limit ?? 50), opts.dryRun ? '--dry-run' : '--yes'];
 }
 
 /** The run-now pointer: the chronicle phase in the foreground (paid). */
-export const CHRONICLE_RUN_NOW_ARGV = ['gbrain', 'dream', '--phase', 'chronicle'] as const;
+export const CHRONICLE_RUN_NOW_ARGV = ['tenxbrain', 'dream', '--phase', 'chronicle'] as const;
 
 const backfill = (actor: Actor, why: string) => (ctx: ChronicleReasonContext): Action => ({
   argv: chronicleBackfillArgv({ sourceId: ctx.sourceId, since: ctx.since, dryRun: false }),
@@ -51,11 +51,11 @@ const FIX_ON_HOST = 'Only the brain host operator can extract these pages: previ
 
 export const CHRONICLE_REASONS = {
   auto_chronicle_off: { stage: 'decision',
-    meaning: () => 'Automatic event extraction is off on this brain by choice (`gbrain config set auto_chronicle false`).' },
+    meaning: () => 'Automatic event extraction is off on this brain by choice (`tenxbrain config set auto_chronicle false`).' },
   auto_chronicle_invalid: { stage: 'decision',
     meaning: () => 'auto_chronicle holds a value that is neither true nor false, so it reads as off.',
-    fix: () => ({ argv: ['gbrain', 'config', 'set', 'auto_chronicle', 'true'], consent: ['paid'], actor: 'agent',
-      why: 'Ask the user whether automatic extraction should be on (one paid chat call per eligible page) or off (`gbrain config set auto_chronicle false`).',
+    fix: () => ({ argv: ['tenxbrain', 'config', 'set', 'auto_chronicle', 'true'], consent: ['paid'], actor: 'agent',
+      why: 'Ask the user whether automatic extraction should be on (one paid chat call per eligible page) or off (`tenxbrain config set auto_chronicle false`).',
       requires_exclusive: false }) },
   slug_bound_client: { stage: 'decision',
     meaning: () => 'The writer is confined (slug-bound, delegated or namespace-restricted), so its writes never trigger extraction into life/events/.',
@@ -93,7 +93,7 @@ export const CHRONICLE_REASONS = {
     meaning: () => 'A newer revision replaced this content before extraction ran; the newer revision carries its own decision.' },
   daily_limit: { stage: 'execution',
     meaning: (ctx) => `The automatic daily limit (chronicle.auto_daily_limit = ${ctx.dailyLimit ?? 200} calls per rolling 24 hours) is used up; pending pages wait for a free slot.`,
-    fix: (ctx) => ({ argv: ['gbrain', 'config', 'set', 'chronicle.auto_daily_limit', String((ctx.dailyLimit ?? 200) * 2)],
+    fix: (ctx) => ({ argv: ['tenxbrain', 'config', 'set', 'chronicle.auto_daily_limit', String((ctx.dailyLimit ?? 200) * 2)],
       consent: ['paid'], actor: 'agent', requires_exclusive: false,
       why: 'Pending pages run on their own as slots free up. Raise the limit only if the user agrees to more paid calls per day.' }) },
   judge_llm_unavailable: { stage: 'execution',
@@ -101,8 +101,8 @@ export const CHRONICLE_REASONS = {
     fix: () => ({ consent: ['credentials'], actor: 'user', requires_exclusive: false,
       why: 'Ask the user to configure a chat provider key on the brain host (see docs/ai-providers/); pending pages run on the next cycle.' }) },
   no_pricing: { stage: 'execution',
-    meaning: (ctx) => `chronicle.job_budget_usd was set explicitly, and gbrain has no price for ${ctx.model ?? 'the chat model'}, so the cap cannot be enforced.`,
-    fix: (ctx) => ({ argv: ['gbrain', 'pricing', 'set', ctx.model ?? '<model>', ...pricingSetCommand('model', 'chat').split(' ').slice(4)],
+    meaning: (ctx) => `chronicle.job_budget_usd was set explicitly, and tenxbrain has no price for ${ctx.model ?? 'the chat model'}, so the cap cannot be enforced.`,
+    fix: (ctx) => ({ argv: ['tenxbrain', 'pricing', 'set', ctx.model ?? '<model>', ...pricingSetCommand('model', 'chat').split(' ').slice(4)],
       consent: [], actor: 'agent', requires_exclusive: false,
     why: 'Look up the model\'s current price and register it on the brain host; extraction retries on the next cycle.',
     inputs: [{ name: 'usd-per-1M-input-tokens', how: 'the provider pricing page' },
@@ -110,7 +110,7 @@ export const CHRONICLE_REASONS = {
       { name: 'pricing-page-url', how: 'the URL you read the price from' }] }) },
   budget_exhausted: { stage: 'execution',
     meaning: () => 'The extraction call cost more than chronicle.job_budget_usd allows for one page.',
-    fix: () => ({ argv: ['gbrain', 'config', 'set', 'chronicle.job_budget_usd', '0.50'], consent: ['paid'], actor: 'agent',
+    fix: () => ({ argv: ['tenxbrain', 'config', 'set', 'chronicle.job_budget_usd', '0.50'], consent: ['paid'], actor: 'agent',
       requires_exclusive: false, why: 'Raising the per-page cap lets long pages finish; ask the user before raising spend.' }) },
   campaign_exhausted: { stage: 'execution',
     meaning: () => 'The page used every attempt its capped backfill (chronicle-backfill --max-usd) authorized without finishing, so it stops before spending more.',
@@ -123,7 +123,7 @@ export const CHRONICLE_REASONS = {
       why: 'Wait for the retry; if it keeps failing, check the provider status and key.' }) },
   judge_truncated: { stage: 'execution',
     meaning: () => 'The extraction output hit chronicle.judge_max_tokens and was cut off, so nothing was written.',
-    fix: () => ({ argv: ['gbrain', 'config', 'set', 'chronicle.judge_max_tokens', '8000'], consent: ['paid'], actor: 'agent',
+    fix: () => ({ argv: ['tenxbrain', 'config', 'set', 'chronicle.judge_max_tokens', '8000'], consent: ['paid'], actor: 'agent',
       requires_exclusive: false, why: 'A higher output cap lets event-dense pages finish; ask the user before raising spend.' }) },
   judge_parse_failed: { stage: 'execution',
     meaning: () => 'The extraction output had no parseable JSON array, so nothing was written; the page retries on a later run.' },
@@ -179,7 +179,7 @@ export function chronicleBackstopReceipt(decision: ChronicleDecision, ctx: Chron
   const entry: ChronicleReason | undefined = (CHRONICLE_REASONS as Record<string, ChronicleReason>)[reason];
   if (!entry) {
     return { skipped: reason, stage: 'decision', why: `Extraction was skipped (${reason}).`,
-      fix: { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Read the auto_chronicle check for details.' } };
   }
   const fix = entry.fix?.(ctx);

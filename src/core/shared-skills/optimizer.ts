@@ -33,7 +33,7 @@ export async function sharedOptimizerSkillsDir(ctx: OperationContext, sourceId: 
       `This connection's grant is bound to a different source than ${sourceId}; optimize a skill from the granted source, or ask the brain host's operator to grant ${sourceId}.`);
   }
   const binding = await getWorktreeBinding(ctx.engine, sourceId);
-  const ownerFix = { fix: hostFix(ctx, ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'],
+  const ownerFix = { fix: hostFix(ctx, ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'],
     `Shows source ${sourceId}'s designated canonical owner and binding; optimization runs only on that host.`) };
   if (!binding || binding.source_incarnation !== incarnation || binding.state !== 'active' || binding.owner_host_id !== hostIdFor(ctx.engine) || !binding.local_path) {
     throw opError('owner_unavailable', 'Shared optimization must run on the active canonical owner.',
@@ -61,7 +61,7 @@ async function authorize(ctx: OperationContext, opts: SkillOptOpts): Promise<voi
     if (!Array.isArray(allowed) || !allowed.includes(opts.skillName)) {
       throw opError('permission_denied', 'The skill is not in skillopt.allowed_skills.',
         `Remote optimization is limited to the skills listed in skillopt.allowed_skills, and ${opts.skillName} is not one of them. Ask the user whether the brain host's operator should add it; nothing ran and nothing was spent.`,
-        { fix: hostFix(ctx, ['gbrain', 'config', 'get', 'skillopt.allowed_skills'], 'Shows which skills remote callers may optimize; adding one is the operator\'s decision.') });
+        { fix: hostFix(ctx, ['tenxbrain', 'config', 'get', 'skillopt.allowed_skills'], 'Shows which skills remote callers may optimize; adding one is the operator\'s decision.') });
     }
   }
   assertSkillCapability(active, 'skill_editor', 'put_skill');
@@ -94,7 +94,7 @@ export async function optimizeSharedSkill(opts: SkillOptOpts, run: (opts: SkillO
   const ctx = opts.operationContext && target ? { ...opts.operationContext, sourceId: target.source_id } : undefined;
   if (!ctx || ctx.engine !== opts.engine || !target) {
     throw opError('permission_denied', 'Shared optimization requires the original operation context.',
-      'Start shared-skill optimization through the run_skillopt operation (or gbrain skillopt) so its grant and target travel with it; nothing ran and nothing was spent.');
+      'Start shared-skill optimization through the run_skillopt operation (or tenxbrain skillopt) so its grant and target travel with it; nothing ran and nothing was spent.');
   }
   skillName(opts.skillName); skillName(target.pack_id, 'pack_id');
   requireUuid(target.source_incarnation); requireUuid(target.expected_revision); requireUuid(target.request_id);

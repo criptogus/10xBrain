@@ -1,34 +1,34 @@
 /**
- * GST-363 (PR 1): `gbrain access serves`, the labelling half of a brain that serves several people.
+ * GST-363 (PR 1): `tenxbrain access serves`, the labelling half of a brain that serves several people.
  *
- *   gbrain access serves [--json] [--no-open-pages]      Read-only: one or several, why, owner, stdio member, open pages
- *   gbrain access serves several --members a,b [--members-file f] [--source id] [--labelled-only] [--owner id] [--yes] [--json]
+ *   tenxbrain access serves [--json] [--no-open-pages]      Read-only: one or several, why, owner, stdio member, open pages
+ *   tenxbrain access serves several --members a,b [--members-file f] [--source id] [--labelled-only] [--owner id] [--yes] [--json]
  *
  * `several` previews, then with --yes: writes config access.serves = several, adds each member (existing ones are
  * kept), adds one folder rule per member (people/<member>/ readable by that member) through the folder-rule path
- * (preview, then write at the previewed revision; a git-store source commits .gbrain/access.yml through the commit
+ * (preview, then write at the previewed revision; a git-store source commits .tenxbrain/access.yml through the commit
  * door, a repo-less source writes the database revision log), and mints one key per member through the auth create
  * mint, bound to that member and written to a 0600 file under <configDir>/member-keys/, never inside a git work tree.
  * A preview with any BLOCKED line writes nothing; config access.serves is written last, once members, rules and keys
  * are in place. Every step is idempotent on the member id, so a re-run after a partial failure converges; the receipt names paths,
- * never key values. `gbrain setup <harness> --serves several` runs this as a child and adds the bound-read proof.
+ * never key values. `tenxbrain setup <harness> --serves several` runs this as a child and adds the bound-read proof.
  * GST-2670: the preview, the receipt and the read-only status also count the pages every member's key can still read
  * (core/access/open-pages.ts, best effort: a failed count never stops the run), and --labelled-only marks each member
  * of the roster labelled-only after the members step (never the owner, refused before anything is written).
  * GBRA-585 D: --owner <id> names the brain owner when none is configured (the member is added when missing, then
  * `access owner set`); a configured owner is kept. No credential is rebound: the receipt lists the live credentials
- * bound to no member, each with the `gbrain auth rescope … --member <owner>` command that binds it on purpose.
+ * bound to no member, each with the `tenxbrain auth rescope … --member <owner>` command that binds it on purpose.
  * GBRA-585 A: a key minted here gets a fixed source list (the federated grant kind): it writes to the run's source and
  * reads that source, `company` when it exists and every source federated at mint time (memberKeyReadSources). A
  * re-run adds sources to a key of this name that already holds a list for this source, and never removes one, but only
  * while that list is still the one setup last gave the key (permissions.setup_reads): a key changed by hand is skipped
  * and named with the rescope command, a source archived since is dropped from the list, and a key whose write source is
  * archived is BLOCKED (its write source never moves); any other kept key (today's default or scalar grant) is never changed. The preview names the list and what `company` holds.
- * GST-4043: without --source the run labels GBRAIN_SOURCE, then sources.default, not literal `default`; the directory it
- * runs from (a .gbrain-source file, a registered checkout) never decides where member keys write. A re-run on another source moves a list key setup minted (its list still the one setup gave it)
+ * GST-4043: without --source the run labels TENX_SOURCE, then sources.default, not literal `default`; the directory it
+ * runs from (a .tenxbrain-source file, a registered checkout) never decides where member keys write. A re-run on another source moves a list key setup minted (its list still the one setup gave it)
  * to write to that source, keeping what it read; any other key writing elsewhere is skipped with its rescope command.
  * GST-4069: that command makes the move alone (the new write source plus what the key reads now). An empty --source is
- * refused, and so is GBRAIN_SOURCE=__all__ without --source, since the members are labelled in one source.
+ * refused, and so is TENX_SOURCE=__all__ without --source, since the members are labelled in one source.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -132,11 +132,11 @@ export async function servesStatus(engine: BrainEngine, opts: { openPages?: bool
 async function planOwner(engine: BrainEngine, requested: string): Promise<NonNullable<ServesReceipt['owner']>> {
   const view = await ownerView(engine);
   if (view.owner) return { id: view.owner, action: 'keep' };
-  if (view.inactive) return { id: view.inactive.value, action: 'keep', detail: `configured as the owner but not usable (${view.inactive.reason}), so no caller reads as the owner; name an enabled member with gbrain access owner set <member>` };
+  if (view.inactive) return { id: view.inactive.value, action: 'keep', detail: `configured as the owner but not usable (${view.inactive.reason}), so no caller reads as the owner; name an enabled member with tenxbrain access owner set <member>` };
   const m = await getMember(engine, requested);
   if (!m) return { id: requested, action: 'add' };
-  if (m.status !== 'enabled') return { id: requested, action: 'blocked', detail: m.status === 'disabled' ? `member is disabled: enable it with gbrain access member enable ${requested}, or name another owner with --owner` : 'member id was removed and can never be reused; name another owner with --owner' };
-  if (m.labelled_only) return { id: requested, action: 'blocked', detail: `${requested} is labelled-only, and the owner reads the whole brain: clear it (gbrain access member labelled-only ${requested} off) or name another owner with --owner` };
+  if (m.status !== 'enabled') return { id: requested, action: 'blocked', detail: m.status === 'disabled' ? `member is disabled: enable it with tenxbrain access member enable ${requested}, or name another owner with --owner` : 'member id was removed and can never be reused; name another owner with --owner' };
+  if (m.labelled_only) return { id: requested, action: 'blocked', detail: `${requested} is labelled-only, and the owner reads the whole brain: clear it (tenxbrain access member labelled-only ${requested} off) or name another owner with --owner` };
   return { id: requested, action: 'set' };
 }
 
@@ -145,8 +145,8 @@ export async function unboundCredentials(engine: BrainEngine, owner: string): Pr
   const tokens = await engine.executeRaw<{ name: string }>('SELECT DISTINCT name FROM access_tokens WHERE revoked_at IS NULL AND member_id IS NULL ORDER BY name');
   const clients = await engine.executeRaw<{ client_id: string }>('SELECT client_id FROM oauth_clients WHERE deleted_at IS NULL AND member_id IS NULL ORDER BY client_id');
   return [
-    ...tokens.map(t => ({ kind: 'token' as const, name: t.name, command: `gbrain auth rescope --token ${t.name} --member ${owner}` })),
-    ...clients.map(c => ({ kind: 'client' as const, name: c.client_id, command: `gbrain auth rescope --client ${c.client_id} --member ${owner}` })),
+    ...tokens.map(t => ({ kind: 'token' as const, name: t.name, command: `tenxbrain auth rescope --token ${t.name} --member ${owner}` })),
+    ...clients.map(c => ({ kind: 'client' as const, name: c.client_id, command: `tenxbrain auth rescope --client ${c.client_id} --member ${owner}` })),
   ];
 }
 
@@ -155,7 +155,7 @@ async function plan(engine: BrainEngine, roster: string[], sourceId: string, lab
   const gitRoot = gitRootAbove(keyDir);
   if (gitRoot) {
     throw opError('access_serves_key_dir_in_git', `Member keys go to ${keyDir}, which is inside the git work tree at ${gitRoot}; a key there could be committed, so nothing was written.`,
-      'Point GBRAIN_HOME at a directory outside any git checkout (the default is your home directory), then run the command again.',
+      'Point TENX_HOME at a directory outside any git checkout (the default is your home directory), then run the command again.',
       { why: 'Key files hold live credentials and must never sit where a commit could pick them up.' });
   }
   const explicit = (await engine.getConfig(SERVES_KEY))?.trim();
@@ -165,9 +165,9 @@ async function plan(engine: BrainEngine, roster: string[], sourceId: string, lab
   for (const id of roster) {
     const m = await getMember(engine, id);
     const entry: ServesReceipt['members'][number] = !m ? { id, action: 'add' } : m.status === 'enabled' ? { id, action: 'keep' }
-      : { id, action: 'blocked', detail: m.status === 'disabled' ? `member is disabled: enable it with gbrain access member enable ${id}` : 'member id was removed and can never be reused; use a new id' };
+      : { id, action: 'blocked', detail: m.status === 'disabled' ? `member is disabled: enable it with tenxbrain access member enable ${id}` : 'member id was removed and can never be reused; use a new id' };
     if (labelledOnly && entry.action !== 'blocked') {
-      if (id === owner) Object.assign(entry, { action: 'blocked', detail: `${id} is the brain owner, who reads the whole brain, so it is never labelled-only: leave it out of this run or name another owner first (gbrain access owner set <member>)` });
+      if (id === owner) Object.assign(entry, { action: 'blocked', detail: `${id} is the brain owner, who reads the whole brain, so it is never labelled-only: leave it out of this run or name another owner first (tenxbrain access owner set <member>)` });
       else entry.labelled_only = m?.labelled_only ? 'keep' : 'set';
     } else if (m?.labelled_only && entry.action !== 'blocked') entry.labelled_only = 'keep';
     members.push(entry);
@@ -185,7 +185,7 @@ async function plan(engine: BrainEngine, roster: string[], sourceId: string, lab
     if (clash.prefix === r.rule.prefix && settled) return { id: clash.id, prefix: clash.prefix, readers: clash.readable_by, action: 'keep' };
     const readers = clash.readable_by.map(p => p.replace(/^member:/, '')).join(', ');
     return { id: r.rule.id, prefix: r.rule.prefix, readers: r.rule.readable_by, action: 'blocked',
-      detail: `rule "${clash.id}" on ${clash.prefix} already exists, readable by ${readers}, not by ${id} alone; change it with gbrain access rule add --id ${clash.id} --prefix ${clash.prefix} --readers ${hinted[i]} --source ${sourceId}` };
+      detail: `rule "${clash.id}" on ${clash.prefix} already exists, readable by ${readers}, not by ${id} alone; change it with tenxbrain access rule add --id ${clash.id} --prefix ${clash.prefix} --readers ${hinted[i]} --source ${sourceId}` };
   });
   const desired = await memberKeyReadSources(engine, sourceId);
   const companyRule = labelledOnly && desired.includes(COMPANY_SOURCE_ID) ? await planCompanyRule(engine, members, owner) : undefined;
@@ -197,13 +197,13 @@ async function plan(engine: BrainEngine, roster: string[], sourceId: string, lab
     if (members.find(m => m.id === id)?.action === 'blocked') keys.push({ member: id, token_name: name, path, action: 'blocked', detail: 'the member is not enabled' });
     else if (!token && existsSync(path)) keys.push({ member: id, token_name: name, path, action: 'blocked', detail: `a key file is already at ${path} but no live key is named ${name} (another brain's key, or one revoked by hand); move or delete the file, then run this again` });
     else if (!token) keys.push({ member: id, token_name: name, path, action: 'mint', reads: desired });
-    else if (token.member_id !== id) keys.push({ member: id, token_name: name, path, action: 'blocked', detail: `a token named ${name} exists but is not bound to ${id}; revoke it (gbrain auth revoke ${name}) or bind it (gbrain auth rescope --token ${name} --member ${id})` });
-    else if (!existsSync(path)) keys.push({ member: id, token_name: name, path, action: 'blocked', detail: `the key ${name} exists but its file is gone and a key is shown only once; revoke it (gbrain auth revoke ${name}) and run this again to mint a new one` });
-    else if (hashToken(readFileSync(path, 'utf8').trim()) !== token.token_hash) keys.push({ member: id, token_name: name, path, action: 'blocked', detail: `the file does not hold the live key ${name} (it was revoked and made again, or another brain wrote it); revoke it (gbrain auth revoke ${name}), delete ${path} and run this again to mint a new one` });
+    else if (token.member_id !== id) keys.push({ member: id, token_name: name, path, action: 'blocked', detail: `a token named ${name} exists but is not bound to ${id}; revoke it (tenxbrain auth revoke ${name}) or bind it (tenxbrain auth rescope --token ${name} --member ${id})` });
+    else if (!existsSync(path)) keys.push({ member: id, token_name: name, path, action: 'blocked', detail: `the key ${name} exists but its file is gone and a key is shown only once; revoke it (tenxbrain auth revoke ${name}) and run this again to mint a new one` });
+    else if (hashToken(readFileSync(path, 'utf8').trim()) !== token.token_hash) keys.push({ member: id, token_name: name, path, action: 'blocked', detail: `the file does not hold the live key ${name} (it was revoked and made again, or another brain wrote it); revoke it (tenxbrain auth revoke ${name}), delete ${path} and run this again to mint a new one` });
     else if (token.source_grant !== 'federated' && (token.source_id ?? 'default') === sourceId) keys.push({ member: id, token_name: name, path, action: 'keep' });
     else if (token.source_grant !== 'federated') {
       keys.push({ member: id, token_name: name, path, action: 'skipped',
-        detail: `it writes to ${token.source_id ?? 'default'} and setup did not mint it with a source list, so setup leaves it as it is; to move it to ${sourceId}, run gbrain auth rescope --token ${name} --sources ${[...new Set([sourceId, token.source_id ?? 'default'])].join(',')}` });
+        detail: `it writes to ${token.source_id ?? 'default'} and setup did not mint it with a source list, so setup leaves it as it is; to move it to ${sourceId}, run tenxbrain auth rescope --token ${name} --sources ${[...new Set([sourceId, token.source_id ?? 'default'])].join(',')}` });
     } else {
       const held = textList(token.federated_read);
       const adds = desired.filter(s => !held.includes(s));
@@ -213,14 +213,14 @@ async function plan(engine: BrainEngine, roster: string[], sourceId: string, lab
       const minted = setupReads(token.permissions);
       if (!active.has(token.source_id ?? 'default')) {
         keys.push({ member: id, token_name: name, path, action: 'blocked', reads: held,
-          detail: `its write source ${token.source_id} is archived, so setup leaves the key as it is and never moves where it writes; repoint it with gbrain auth rescope --token ${name} --sources <new write source>${reads.length ? `,${reads.join(',')}` : ''}, or revoke it with gbrain auth revoke ${name}` });
+          detail: `its write source ${token.source_id} is archived, so setup leaves the key as it is and never moves where it writes; repoint it with tenxbrain auth rescope --token ${name} --sources <new write source>${reads.length ? `,${reads.join(',')}` : ''}, or revoke it with tenxbrain auth revoke ${name}` });
       } else if (token.source_id !== sourceId) {
         if (minted && sameSet(minted, held) && minted[0] === token.source_id) keys.push({ member: id, token_name: name, path, action: 'keep', reads: [...new Set([sourceId, ...reads])], moves: token.source_id ?? 'default', adds });
         else keys.push({ member: id, token_name: name, path, action: 'skipped', reads: held,
-          detail: `it writes to ${token.source_id} and its source list (${held.join(', ')}) is not the one setup gave it, so setup leaves it as it is; to move it to ${sourceId}, run gbrain auth rescope --token ${name} --sources ${[...new Set([sourceId, ...live])].join(',')}` });
+          detail: `it writes to ${token.source_id} and its source list (${held.join(', ')}) is not the one setup gave it, so setup leaves it as it is; to move it to ${sourceId}, run tenxbrain auth rescope --token ${name} --sources ${[...new Set([sourceId, ...live])].join(',')}` });
       } else if (adds.length && !(minted && sameSet(minted, held))) {
         keys.push({ member: id, token_name: name, path, action: 'skipped', reads: held,
-          detail: `its source list (${held.join(', ')}) is not the one setup gave it${minted ? ` (${minted.join(', ')})` : ''}, so setup leaves it as it is and does not add ${adds.join(', ')}; to add them, run gbrain auth rescope --token ${name} --sources ${reads.join(',')}` });
+          detail: `its source list (${held.join(', ')}) is not the one setup gave it${minted ? ` (${minted.join(', ')})` : ''}, so setup leaves it as it is and does not add ${adds.join(', ')}; to add them, run tenxbrain auth rescope --token ${name} --sources ${reads.join(',')}` });
       } else keys.push({ member: id, token_name: name, path, action: 'keep', reads: adds.length ? reads : held, ...(adds.length ? { adds } : {}) });
     }
   }
@@ -237,7 +237,7 @@ async function planCompanyRule(engine: BrainEngine, members: ServesReceipt['memb
   const base = await currentFolderRules(engine, COMPANY_SOURCE_ID);
   const existing = base.find(b => b.prefix === at.prefix);
   const clash = existing ? undefined : base.find(b => b.id === at.id);
-  if (clash) return { ...at, readers: [], action: 'blocked', detail: `rule "${clash.id}" in source company already covers ${clash.prefix}; give it another id with gbrain access rule add --id <new id> --prefix ${clash.prefix} --source company, then run this again` };
+  if (clash) return { ...at, readers: [], action: 'blocked', detail: `rule "${clash.id}" in source company already covers ${clash.prefix}; give it another id with tenxbrain access rule add --id <new id> --prefix ${clash.prefix} --source company, then run this again` };
   const open = (await listMembers(engine)).filter(m => m.status === 'enabled' && !m.labelled_only).map(m => m.id);
   const held = existing?.readable_by ?? [];
   const adds = [...new Set([owner, ...members.filter(m => m.action !== 'blocked').map(m => m.id), ...open].map(m => `member:${m}`))].filter(p => !held.includes(p)).sort();
@@ -268,13 +268,13 @@ async function recordSetupReads(engine: BrainEngine, name: string, reads: string
 export async function keysStillReading(engine: BrainEngine, sourceId: string): Promise<Array<{ token: string; member: string; command: string }>> {
   const rows = await engine.executeRaw<{ name: string; member_id: string; federated_read: unknown }>(
     "SELECT name, member_id, federated_read FROM access_tokens WHERE revoked_at IS NULL AND member_id IS NOT NULL AND source_grant = 'federated' AND source_id <> $1 AND $1 = ANY(federated_read) ORDER BY name", [sourceId]);
-  return rows.map(r => ({ token: r.name, member: r.member_id, command: `gbrain auth rescope --token ${r.name} --sources ${textList(r.federated_read).filter(s => s !== sourceId).join(',')}` }));
+  return rows.map(r => ({ token: r.name, member: r.member_id, command: `tenxbrain auth rescope --token ${r.name} --sources ${textList(r.federated_read).filter(s => s !== sourceId).join(',')}` }));
 }
 
 /** `sources unfederate`: names each key keysStillReading finds, through `say`, and returns them for --json. */
 export async function keysStillReadingNotice(engine: BrainEngine, sourceId: string, say: (text: string) => void): Promise<Awaited<ReturnType<typeof keysStillReading>>> {
   const keys = await keysStillReading(engine, sourceId);
-  if (keys.length) say([`${keys.length} member key${keys.length === 1 ? '' : 's'} still read source ${sourceId}: a key gbrain setup minted keeps the sources it was given, and unfederating does not narrow it. To take ${sourceId} away from a key:`, ...keys.map(k => `  ${k.command}`)].join('\n'));
+  if (keys.length) say([`${keys.length} member key${keys.length === 1 ? '' : 's'} still read source ${sourceId}: a key tenxbrain setup minted keeps the sources it was given, and unfederating does not narrow it. To take ${sourceId} away from a key:`, ...keys.map(k => `  ${k.command}`)].join('\n'));
   return keys;
 }
 
@@ -312,7 +312,7 @@ export function writeKeyFile(path: string, token: string): void {
 }
 
 function abortAfter(step: string): void {
-  if (process.env.GBRAIN_SETUP_ABORT_AFTER === step) throw new Error(`GBRAIN_SETUP_ABORT_AFTER=${step}: stopped on purpose after ${step}.`);
+  if (process.env.TENX_SETUP_ABORT_AFTER === step) throw new Error(`TENX_SETUP_ABORT_AFTER=${step}: stopped on purpose after ${step}.`);
 }
 
 /** Plans, and with `apply` writes, the several-people labelling; a failure is reported in the receipt, never thrown. */
@@ -394,9 +394,9 @@ export function receiptLines(r: ServesReceipt): string[] {
     ...companyRuleLines(r),
     ...r.keys.map(k => `  key        ${k.member}: ${k.path} (${verb(k.action)}${k.action === 'blocked' ? '' : ', 0600'}; token ${k.token_name}${k.moves ? `; ${r.applied ? 'now writes to' : 'will write to'} ${r.source_id} instead of ${k.moves}` : ''}${k.adds?.length ? `; ${r.applied ? 'now also reads' : 'will also read'} ${k.adds.join(', ')}` : ''})${k.detail ? `: ${k.detail}` : ''}`),
     ...readsLines(r),
-    ...(writePending(r.rule_write) ? [`  The rules are not enforced yet: finish with gbrain access resume --source ${r.source_id}`] : []),
-    ...(writePending(r.company_rule?.write) && !companyHeld(r) ? [`  The company rule is not enforced yet: finish with gbrain access resume --source ${r.company_rule!.source}`] : []),
-    ...r.unlabeled.map(u => `  unlabeled  ${u.source}:${u.prefix} (${u.pages} page(s)) has no folder rule, so every member reads it: name its readers with gbrain access rule add --prefix ${u.prefix} --readers <list> --source ${u.source}, or add the person with --members`),
+    ...(writePending(r.rule_write) ? [`  The rules are not enforced yet: finish with tenxbrain access resume --source ${r.source_id}`] : []),
+    ...(writePending(r.company_rule?.write) && !companyHeld(r) ? [`  The company rule is not enforced yet: finish with tenxbrain access resume --source ${r.company_rule!.source}`] : []),
+    ...r.unlabeled.map(u => `  unlabeled  ${u.source}:${u.prefix} (${u.pages} page(s)) has no folder rule, so every member reads it: name its readers with tenxbrain access rule add --prefix ${u.prefix} --readers <list> --source ${u.source}, or add the person with --members`),
     ...openPagesLines(r, labelledOnlyCommand(r)),
     ...(r.error ? [`Stopped: ${r.error.message}`, `  Finished before it stopped: ${r.completed.join(', ') || 'nothing'}. Every step is idempotent: run the same command again to finish.`] : []),
     ...(r.applied ? [] : [blocked(r) ? 'Nothing written: fix each BLOCKED line, then run this again.' : 'Nothing written. Add --yes to apply.']),
@@ -413,7 +413,7 @@ export function companyRuleLines(r: ServesReceipt): string[] {
     `  rule       ${c.source}:${c.prefix} readable by ${names(c.readers)} (${verb})${c.detail ? `: ${c.detail}` : ''}`,
     ...(c.action === 'blocked' ? [] : [`             labelled-only members read the company pages through this rule; only keys bound to these members read pages under ${c.prefix}`]),
     ...(c.write ? [writeLine(c.write)] : []),
-    ...(companyHeld(r) ? [`             the added readers wait for approval, as every widening does: preview with gbrain access apply --source ${c.source}, then approve with the --yes --expect line it prints`] : []),
+    ...(companyHeld(r) ? [`             the added readers wait for approval, as every widening does: preview with tenxbrain access apply --source ${c.source}, then approve with the --yes --expect line it prints`] : []),
   ];
 }
 
@@ -440,7 +440,7 @@ function ownerVerb(action: NonNullable<ServesReceipt['owner']>['action'], applie
 /** The --labelled-only re-run for the members it would still change: never the owner, a BLOCKED member or one already labelled-only. */
 function labelledOnlyCommand(r: ServesReceipt): { labelledOnly?: string } {
   const ids = r.members.filter(m => m.action !== 'blocked' && !m.labelled_only && m.id !== r.open_pages?.owner).map(m => m.id);
-  return ids.length ? { labelledOnly: `gbrain access serves several --members ${ids.join(',')} --source ${r.source_id} --labelled-only --yes` } : {};
+  return ids.length ? { labelledOnly: `tenxbrain access serves several --members ${ids.join(',')} --source ${r.source_id} --labelled-only --yes` } : {};
 }
 
 export const receiptOk = (r: ServesReceipt): boolean => !r.error && !blocked(r) && !ruleWritePending(r) && (!r.applied || r.unlabeled.length === 0);
@@ -455,14 +455,14 @@ export async function runAccessServes(engine: BrainEngine, mode: string | undefi
       ...(s.serves === 'several' && s.open_pages !== undefined ? openPagesLines({ open_pages: s.open_pages ?? null, ...(s.open_pages_error ? { open_pages_error: s.open_pages_error } : {}) }) : [])].join('\n'));
     return;
   }
-  if (mode !== 'several') throw usageError(`Unknown access serves mode: ${mode}.`, 'gbrain access serves (read-only), or gbrain access serves several --members <id,...>. A one-person brain needs no step.');
+  if (mode !== 'several') throw usageError(`Unknown access serves mode: ${mode}.`, 'tenxbrain access serves (read-only), or tenxbrain access serves several --members <id,...>. A one-person brain needs no step.');
   const roster = readRoster(flagValue(args, '--members'), flagValue(args, '--members-file'));
-  if (!roster.length) throw rosterEmpty('gbrain access serves several');
+  if (!roster.length) throw rosterEmpty('tenxbrain access serves several');
   const owner = flagValue(args, '--owner');
   const flag = flagValue(args, '--source');
-  if (flag !== undefined && !flag.trim()) throw usageError('--source is empty, so it names no source.', 'Name the source the members are labelled in, as in --source default, or drop --source to label GBRAIN_SOURCE, then sources.default.');
-  const pinned = process.env.GBRAIN_SOURCE?.trim() || null;
-  if (flag === undefined && pinned === ALL_SOURCES) throw usageError('GBRAIN_SOURCE=__all__ spans every source, and the members are labelled in one source.', 'Name that source with --source <id> (gbrain sources list shows them), or unset GBRAIN_SOURCE to label sources.default.');
+  if (flag !== undefined && !flag.trim()) throw usageError('--source is empty, so it names no source.', 'Name the source the members are labelled in, as in --source default, or drop --source to label TENX_SOURCE, then sources.default.');
+  const pinned = process.env.TENX_SOURCE?.trim() || null;
+  if (flag === undefined && pinned === ALL_SOURCES) throw usageError('TENX_SOURCE=__all__ spans every source, and the members are labelled in one source.', 'Name that source with --source <id> (tenxbrain sources list shows them), or unset TENX_SOURCE to label sources.default.');
   const named = flag ?? pinned ?? ((await engine.getConfig('sources.default'))?.trim() || 'default');
   const source = await resolveSourceId(engine, named, undefined, { skipLocalSignals: true });
   const r = await labelSeveral(engine, roster, source, args.includes('--yes'), json, { labelledOnly: args.includes('--labelled-only'), ...(owner !== undefined ? { owner: assertAccessId(owner) } : {}) });

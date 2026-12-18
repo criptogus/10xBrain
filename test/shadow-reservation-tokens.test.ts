@@ -41,14 +41,14 @@ const sample = (reason = 'moved'): string => `{"t":"write","op":"putPage","outco
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 function rig(windowMs = 40) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-reserve-')); dirs.push(dir);
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-reserve-')); dirs.push(dir);
   const { epoch } = tallyOn(dir);
   writeFileSync(writeTallyPath(dir), JSON.stringify({ version: 1, epoch_id: epoch, updated_at: '', comparable: 1000, unexplained_difference: 0, uncomparable: 0, capability_missing: 0, capability_missing_by_family: {}, uncomparable_by_reason: {}, in_flight: [] }) + '\n');
   const children: Pipe[] = []; const sessions: string[] = []; const written: OwedRecord[] = [];
   const dead = spawnSync(process.execPath, ['-e', '0']).pid!;
   const sup = new ShadowSupervisor({
     dir, argv: ['x'], recordFault() {}, stillEnabled: () => true, maxBufferedBytes: 1_000_000, retryMs: 10, minBackoffMs: 0, owedWindowMs: windowMs,
-    spawn: ((_c: string, _a: string[], options: { env: Record<string, string> }) => { const c = new Pipe(dead); children.push(c); sessions.push(options.env.GBRAIN_SHADOW_SESSION!); return c; }) as never,
+    spawn: ((_c: string, _a: string[], options: { env: Record<string, string> }) => { const c = new Pipe(dead); children.push(c); sessions.push(options.env.TENX_SHADOW_SESSION!); return c; }) as never,
     writeOwed: (d: string, rec: OwedRecord) => { writeOwed(d, rec); written.push(rec); },
   } as never);
   const ownerPass = (): Record<string, number> => { const o = new WriteTally(dir, () => epoch, () => true, process.pid); o.recover(); o.save(); return readWriteTally(dir, epoch)!.uncomparable_by_reason; };

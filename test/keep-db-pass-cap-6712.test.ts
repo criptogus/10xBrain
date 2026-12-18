@@ -45,7 +45,7 @@ describe('#6712 PR 4b: keep_db writes per pass', () => {
     await engine.setConfig('sync.write_through', 'false');
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
     await databaseOnlyEdits(engine, ctx);
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  keep_db:\n    - notes/\n'); commit(root, 'keep_db');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  keep_db:\n    - notes/\n'); commit(root, 'keep_db');
     expect((await performManagedSync(engine, OPTS)).held ?? []).toEqual([]);
     // counts.keep_db_pending counts deferrals across the round's re-reads; the class counts the paths left waiting.
     const first = await telemetry(engine);

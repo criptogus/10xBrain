@@ -49,7 +49,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-3534: a pass wh
     write(root, 'w0');
     const binding = (await getWorktreeBinding(engine, 'default'))!;
     const asProtocol2 = (sql: string, params: unknown[] = []) => engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
       await tx.executeRaw(sql, params);
     });
     const { pass, confirms } = await movingPass(engine, root, writes(root), { 4: () => asProtocol2(`INSERT INTO persistence_requests(principal_kind,principal_id,request_id,operation,

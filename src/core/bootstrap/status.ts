@@ -1,5 +1,5 @@
 /**
- * `gbrain bootstrap status` — phase detection, the install log, and the
+ * `tenxbrain bootstrap status` — phase detection, the install log, and the
  * support blob (agent-bootstrap plan: D5, B1, B5, C1 skew check).
  *
  * [D5] THE phase list is defined ONCE, here, in TS. `bootstrap status --json`
@@ -14,7 +14,7 @@
  * crashed run writes artifacts without a log line and the status command is
  * exactly the resume entrypoint for that case.
  *
- * [B1] `<gbrain home>/bootstrap/install.jsonl` — one appended line per
+ * [B1] `<tenxbrain home>/bootstrap/install.jsonl` — one appended line per
  * dispatcher subcommand invocation ({ts, phase, outcome, duration_ms,
  * binary_version, harness?, workspace}). Append-only, never throws.
  *
@@ -32,7 +32,7 @@ import { join } from 'node:path';
 import { VERSION } from '../../version.ts';
 import { loadConfigFileOnly } from '../config.ts';
 import { binaryOnPath, detectExecutionEnvironment, type ExecutionEnvironment } from '../execution-env.ts';
-import { resolveGbrainHome } from '../gbrain-home.ts';
+import { resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { githubOwnerRepoString, isProxyBlocked403 } from '../repo-visibility.ts';
 
 import { CODEX_PROJECT_CONFIG, adoptedConnectionState } from './adopted-connections.ts';
@@ -47,8 +47,8 @@ import { interviewStatePath, status as interviewStatus } from './interview.ts';
 import {
   CLAUDE_COMMITTED_SETTINGS_FILE_RELPATH,
   CLAUDE_SETTINGS_FILE_RELPATH,
-  GBRAIN_HOOK_MARKER_KEY,
-  GBRAIN_HOOK_MARKER_VALUE,
+  TENX_HOOK_MARKER_KEY,
+  TENX_HOOK_MARKER_VALUE,
 } from './host-specs.ts';
 import { gitChildEnv } from '../git-env.ts';
 
@@ -82,7 +82,7 @@ export interface PhaseStatus {
 
 /** Everything a detector may look at, computed once per statusReport. */
 interface DetectCtx {
-  gbrainHomeDir: string;
+  tenxbrainHomeDir: string;
   manifest: ManifestState;
   receipt: InstallReceipt | null;
   configPresent: boolean;
@@ -168,7 +168,7 @@ export function probeOriginVisibility(origin: string): OriginVisibility {
 }
 
 /** True when either hook carrier — the gitignored `settings.local.json` OR
- * the committed `.claude/settings.json` [D12] — carries a gbrain marker. */
+ * the committed `.claude/settings.json` [D12] — carries a tenxbrain marker. */
 export function hooksInstalled(ws: string): boolean {
   try {
     const probe = (relpath: string): boolean => {
@@ -176,7 +176,7 @@ export function hooksInstalled(ws: string): boolean {
         const raw = readFileSync(join(ws, relpath), 'utf8');
         // Structural probe without a full merge: the marker key/value pair is
         // the idempotency contract host-specs.ts pins — substring is honest.
-        return raw.includes(`"${GBRAIN_HOOK_MARKER_KEY}"`) && raw.includes(`"${GBRAIN_HOOK_MARKER_VALUE}"`);
+        return raw.includes(`"${TENX_HOOK_MARKER_KEY}"`) && raw.includes(`"${TENX_HOOK_MARKER_VALUE}"`);
       } catch {
         return false;
       }
@@ -202,16 +202,16 @@ export const PHASES: PhaseSpec[] = [
   },
   {
     id: 'engine',
-    title: 'Local brain engine (gbrain init)',
-    resume_hint: 'gbrain init --pglite',
+    title: 'Local brain engine (tenxbrain init)',
+    resume_hint: 'tenxbrain init --pglite',
     detect: (_ws, ctx) =>
-      ctx.configPresent ? { state: 'done' } : { state: 'pending', detail: 'no gbrain config — engine not initialized' },
+      ctx.configPresent ? { state: 'done' } : { state: 'pending', detail: 'no tenxbrain config — engine not initialized' },
   },
   {
     id: 'interview',
     title: 'Identity interview (confirmed read-back)',
     resume_hint:
-      'gbrain bootstrap interview --init, then --set each answer, then --confirm <hash>. ' +
+      'tenxbrain bootstrap interview --init, then --set each answer, then --confirm <hash>. ' +
       'Claude Code and opencode: also record the MCP scope consent (--set MCP_SCOPE <project|user>) BEFORE --confirm',
     detect: (ws) => {
       const exists = existsSync(interviewStatePath(ws));
@@ -228,7 +228,7 @@ export const PHASES: PhaseSpec[] = [
   {
     id: 'render',
     title: 'Render identity files',
-    resume_hint: 'gbrain bootstrap render',
+    resume_hint: 'tenxbrain bootstrap render',
     detect: (ws, ctx) => {
       if (ctx.manifest.state === 'initialized') return { state: 'done' };
       if (ctx.manifest.state === 'template') {
@@ -245,7 +245,7 @@ export const PHASES: PhaseSpec[] = [
   {
     id: 'skills',
     title: 'Skill scaffold',
-    resume_hint: 'gbrain skillpack scaffold --all',
+    resume_hint: 'tenxbrain skillpack scaffold --all',
     detect: (ws, ctx) => {
       const dir = join(ws, 'skills');
       if (existsSync(dir)) {
@@ -268,11 +268,11 @@ export const PHASES: PhaseSpec[] = [
     // outside the harness being wired). Advisory prose; the grep pins in
     // scripts/check-bootstrap-templates.sh §(e) are the enforcement.
     resume_hint:
-      'gbrain bootstrap hooks --harness <claude-code|codex|opencode> — MCP scope consent applies on ' +
+      'tenxbrain bootstrap hooks --harness <claude-code|codex|opencode> — MCP scope consent applies on ' +
       'Claude Code and opencode (recorded during the interview, pre-confirm; opencode defaults to ' +
       'user-global — the sharing-safe choice, since it spawns project-config servers with no trust gate); ' +
       'Codex registrations are always user-global (no scope flag); a project-scoped .codex/config.toml server ' +
-      'you manage yourself is adopted, never rewritten: `gbrain bootstrap hooks --adopt --harness codex` after a passing verify',
+      'you manage yourself is adopted, never rewritten: `tenxbrain bootstrap hooks --adopt --harness codex` after a passing verify',
     detect: (ws, ctx) => {
       const regs = ctx.receipt?.registrations ?? [];
       if (regs.length > 0) {
@@ -288,7 +288,7 @@ export const PHASES: PhaseSpec[] = [
         return {
           state: 'partial',
           detail: 'hooks installed but MCP not registered (the harness CLI was not on PATH) — ' +
-            're-run `gbrain bootstrap hooks --harness <claude-code|codex>` once it is',
+            're-run `tenxbrain bootstrap hooks --harness <claude-code|codex>` once it is',
         };
       }
       if (hooksInstalled(ws)) return { state: 'done', detail: 'hooks present in .claude/settings.local.json' };
@@ -296,18 +296,18 @@ export const PHASES: PhaseSpec[] = [
       // in the workspace, logged in with `codex mcp login`. Detected is
       // PARTIAL (nothing proves it reaches the brain); adopted after a
       // passing verify is DONE; a fingerprint drift is PARTIAL again.
-      const adopted = adoptedConnectionState(ws, ctx.gbrainHomeDir);
+      const adopted = adoptedConnectionState(ws, ctx.tenxbrainHomeDir);
       if (adopted.state === 'adopted') {
         return { state: 'done', detail: `codex (project, adopted ${adopted.connection.adopted_at}): ${CODEX_PROJECT_CONFIG} mcp_servers.${adopted.connection.name}` };
       }
       if (adopted.state === 'drifted') {
-        return { state: 'partial', detail: `codex (project) adopted connection drifted — ${adopted.why}; re-run \`gbrain bootstrap verify\` then \`gbrain bootstrap hooks --adopt --harness codex\`` };
+        return { state: 'partial', detail: `codex (project) adopted connection drifted — ${adopted.why}; re-run \`tenxbrain bootstrap verify\` then \`tenxbrain bootstrap hooks --adopt --harness codex\`` };
       }
       if (adopted.state === 'detected') {
         return {
           state: 'partial',
           detail: `codex (project) detected, not verified: ${CODEX_PROJECT_CONFIG} defines mcp_servers.${adopted.detected.name} (${adopted.detected.transport}) — ` +
-            'run `gbrain bootstrap verify`, then `gbrain bootstrap hooks --adopt --harness codex` to adopt it (no user-global `codex mcp add` needed)',
+            'run `tenxbrain bootstrap verify`, then `tenxbrain bootstrap hooks --adopt --harness codex` to adopt it (no user-global `codex mcp add` needed)',
         };
       }
       return { state: 'pending' };
@@ -316,19 +316,19 @@ export const PHASES: PhaseSpec[] = [
   {
     id: 'repo',
     title: 'Private GitHub repo (durable body)',
-    resume_hint: 'gbrain bootstrap repo (or stay local-only; re-run any time)',
+    resume_hint: 'tenxbrain bootstrap repo (or stay local-only; re-run any time)',
     detect: (ws, ctx) => {
       const repoUrl = (ctx.receipt as (InstallReceipt & { repo_url?: string }) | null)?.repo_url;
       if (repoUrl) return { state: 'done', detail: repoUrl };
       const origin = gitOriginUrl(ws);
-      if (origin) return { state: 'partial', detail: `origin exists (${origin}) but not yet pushed — run \`gbrain bootstrap repo\` (adopts an empty repo you created), or \`gbrain bootstrap attach\` for an existing agent clone` };
+      if (origin) return { state: 'partial', detail: `origin exists (${origin}) but not yet pushed — run \`tenxbrain bootstrap repo\` (adopts an empty repo you created), or \`tenxbrain bootstrap attach\` for an existing agent clone` };
       return { state: 'pending' };
     },
   },
   {
     id: 'verify',
     title: 'End-to-end verify',
-    resume_hint: 'gbrain bootstrap verify',
+    resume_hint: 'tenxbrain bootstrap verify',
     detect: (_ws, ctx) => {
       if (!ctx.lastVerify) return { state: 'pending' };
       if (ctx.lastVerify.ok) return { state: 'done', detail: `last verify ${ctx.lastVerify.ts}` };
@@ -358,15 +358,15 @@ export interface InstallLogEntry {
   workspace: string;
 }
 
-export function installLogPath(gbrainHomeDir: string): string {
-  return join(gbrainHomeDir, 'bootstrap', 'install.jsonl');
+export function installLogPath(tenxbrainHomeDir: string): string {
+  return join(tenxbrainHomeDir, 'bootstrap', 'install.jsonl');
 }
 
 /** Append one line. Telemetry never throws [B1]. */
-export function appendInstallLog(gbrainHomeDir: string, entry: InstallLogEntry): void {
+export function appendInstallLog(tenxbrainHomeDir: string, entry: InstallLogEntry): void {
   try {
-    const p = installLogPath(gbrainHomeDir);
-    mkdirSync(join(gbrainHomeDir, 'bootstrap'), { recursive: true, mode: 0o700 });
+    const p = installLogPath(tenxbrainHomeDir);
+    mkdirSync(join(tenxbrainHomeDir, 'bootstrap'), { recursive: true, mode: 0o700 });
     appendFileSync(p, JSON.stringify(entry) + '\n', { mode: 0o600 });
   } catch {
     /* telemetry never breaks a subcommand */
@@ -374,9 +374,9 @@ export function appendInstallLog(gbrainHomeDir: string, entry: InstallLogEntry):
 }
 
 /** Last `n` entries (oldest → newest); torn lines skipped. */
-export function readInstallLog(gbrainHomeDir: string, n = 50): InstallLogEntry[] {
+export function readInstallLog(tenxbrainHomeDir: string, n = 50): InstallLogEntry[] {
   try {
-    const raw = readFileSync(installLogPath(gbrainHomeDir), 'utf8');
+    const raw = readFileSync(installLogPath(tenxbrainHomeDir), 'utf8');
     const lines = raw.split('\n').filter((l) => l.trim().length > 0);
     const out: InstallLogEntry[] = [];
     for (const line of lines.slice(-Math.max(0, n))) {
@@ -404,8 +404,8 @@ export interface VerifySummary {
 }
 
 /** Newest-first list of persisted verify runs under `<home>/bootstrap/`. */
-export function listVerifyRuns(gbrainHomeDir: string): VerifySummary[] {
-  const dir = join(gbrainHomeDir, 'bootstrap');
+export function listVerifyRuns(tenxbrainHomeDir: string): VerifySummary[] {
+  const dir = join(tenxbrainHomeDir, 'bootstrap');
   let names: string[];
   try {
     names = readdirSync(dir).filter((n) => /^verify-.*\.json$/.test(n)).sort().reverse();
@@ -438,9 +438,9 @@ export function listVerifyRuns(gbrainHomeDir: string): VerifySummary[] {
 // ---------------------------------------------------------------------------
 
 export const RUNBOOK_FILENAME = 'BOOTSTRAP_FOR_AGENTS.md';
-const STAMP_RE = /<!--\s*gbrain-runbook-stamp:\s*([^\s>]+)\s*-->/;
+const STAMP_RE = /<!--\s*tenxbrain-runbook-stamp:\s*([^\s>]+)\s*-->/;
 
-/** The `<!-- gbrain-runbook-stamp: X -->` value from `<dir>/BOOTSTRAP_FOR_AGENTS.md`,
+/** The `<!-- tenxbrain-runbook-stamp: X -->` value from `<dir>/BOOTSTRAP_FOR_AGENTS.md`,
  * or null when the runbook is absent/unstamped (skip — not every workspace
  * keeps the fetched runbook around). */
 export function readRunbookStamp(dir: string): string | null {
@@ -494,11 +494,11 @@ export interface StatusReport {
 }
 
 export interface StatusReportOpts {
-  gbrainHomeDir?: string;
+  tenxbrainHomeDir?: string;
 }
 
 export async function statusReport(ws: string, opts: StatusReportOpts = {}): Promise<StatusReport> {
-  const gbrainHomeDir = opts.gbrainHomeDir ?? resolveGbrainHome();
+  const tenxbrainHomeDir = opts.tenxbrainHomeDir ?? resolvetenxbrainHome();
 
   let config: ReturnType<typeof loadConfigFileOnly> = null;
   try {
@@ -507,11 +507,11 @@ export async function statusReport(ws: string, opts: StatusReportOpts = {}): Pro
     config = null;
   }
 
-  const verifyRuns = listVerifyRuns(gbrainHomeDir);
+  const verifyRuns = listVerifyRuns(tenxbrainHomeDir);
   const ctx: DetectCtx = {
-    gbrainHomeDir,
+    tenxbrainHomeDir,
     manifest: readManifest(ws),
-    receipt: readReceipt(gbrainHomeDir),
+    receipt: readReceipt(tenxbrainHomeDir),
     configPresent: config !== null,
     lastVerify: verifyRuns[0] ?? null,
   };

@@ -1,5 +1,5 @@
 /**
- * Serial (stubs globalThis.fetch): `gbrain self-upgrade --check-only --json`
+ * Serial (stubs globalThis.fetch): `tenxbrain self-upgrade --check-only --json`
  * surfaces the changelog so the notify prompt can tell the operator WHAT they'll
  * get, not just a version number. Network stubbed; the JSON shape + changelog
  * extraction are real.
@@ -32,7 +32,7 @@ function microBump(): string {
 function stub(tag: string | null, changelog: string): void {
   globalThis.fetch = (async (url: any) => {
     const u = String(url);
-    if (u.includes('/gbrain/latest-stable/VERSION')) {
+    if (u.includes('/tenxbrain/latest-stable/VERSION')) {
       if (tag === null) throw new Error('network down');
       return new Response(tag + '\n', { status: 200 });
     }
@@ -42,12 +42,12 @@ function stub(tag: string | null, changelog: string): void {
 }
 
 beforeEach(() => {
-  priorHome = process.env.GBRAIN_HOME;
-  priorChannel = process.env.GBRAIN_RELEASE_CHANNEL;
+  priorHome = process.env.TENX_HOME;
+  priorChannel = process.env.TENX_RELEASE_CHANNEL;
   // These cases cover the alpha channel (every release, VERSION at latest-stable); stable has its own suites.
-  process.env.GBRAIN_RELEASE_CHANNEL = 'alpha';
-  home = mkdtempSync(join(tmpdir(), 'gbrain-checkonly-'));
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_RELEASE_CHANNEL = 'alpha';
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-checkonly-'));
+  process.env.TENX_HOME = home;
   captured = [];
   console.log = (...a: unknown[]) => { captured.push(a.join(' ')); };
 });
@@ -55,10 +55,10 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = realFetch;
   console.log = realLog;
-  if (priorChannel === undefined) delete process.env.GBRAIN_RELEASE_CHANNEL;
-  else process.env.GBRAIN_RELEASE_CHANNEL = priorChannel;
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = priorHome;
+  if (priorChannel === undefined) delete process.env.TENX_RELEASE_CHANNEL;
+  else process.env.TENX_RELEASE_CHANNEL = priorChannel;
+  if (priorHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = priorHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -71,7 +71,7 @@ describe('self-upgrade --check-only surfaces what you get', () => {
     const out = JSON.parse(captured.join('\n'));
     expect(out.update_available).toBe(true);
     expect(out.latest_version).toBe(latest);
-    expect(out.release_url).toBe('https://github.com/garrytan/gbrain/blob/latest-stable/CHANGELOG.md');
+    expect(out.release_url).toBe('https://github.com/garrytan/tenxbrain/blob/latest-stable/CHANGELOG.md');
     expect(out.changelog_diff).toContain('Shiny new thing');
   });
 

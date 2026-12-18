@@ -6,7 +6,7 @@ import { resolveBrainId, __testing } from '../src/core/brain-resolver.ts';
 import { HOST_BRAIN_ID, type MountEntry } from '../src/core/brain-registry.ts';
 
 const toCleanup: string[] = [];
-const originalBrainId = process.env.GBRAIN_BRAIN_ID;
+const originalBrainId = process.env.TENX_BRAIN_ID;
 
 function mktmp(prefix = 'brain-resolver-'): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
@@ -16,12 +16,12 @@ function mktmp(prefix = 'brain-resolver-'): string {
 
 beforeEach(() => {
   // Clear relevant env so tests don't leak.
-  delete process.env.GBRAIN_BRAIN_ID;
+  delete process.env.TENX_BRAIN_ID;
 });
 
 afterEach(() => {
-  if (originalBrainId === undefined) delete process.env.GBRAIN_BRAIN_ID;
-  else process.env.GBRAIN_BRAIN_ID = originalBrainId;
+  if (originalBrainId === undefined) delete process.env.TENX_BRAIN_ID;
+  else process.env.TENX_BRAIN_ID = originalBrainId;
   while (toCleanup.length > 0) {
     const p = toCleanup.pop();
     if (!p) continue;
@@ -33,9 +33,9 @@ function noMounts(): MountEntry[] { return []; }
 
 describe('resolveBrainId — priority order', () => {
   test('explicit flag beats everything else', () => {
-    process.env.GBRAIN_BRAIN_ID = 'from-env';
+    process.env.TENX_BRAIN_ID = 'from-env';
     const dir = mktmp();
-    writeFileSync(join(dir, '.gbrain-mount'), 'from-dotfile\n');
+    writeFileSync(join(dir, '.tenxbrain-mount'), 'from-dotfile\n');
     const mounts: MountEntry[] = [
       { id: 'from-path', path: dir, engine: 'pglite', database_path: `${dir}/.pg`, enabled: true },
     ];
@@ -43,9 +43,9 @@ describe('resolveBrainId — priority order', () => {
   });
 
   test('env var beats dotfile + path', () => {
-    process.env.GBRAIN_BRAIN_ID = 'from-env';
+    process.env.TENX_BRAIN_ID = 'from-env';
     const dir = mktmp();
-    writeFileSync(join(dir, '.gbrain-mount'), 'from-dotfile\n');
+    writeFileSync(join(dir, '.tenxbrain-mount'), 'from-dotfile\n');
     const mounts: MountEntry[] = [
       { id: 'from-path', path: dir, engine: 'pglite', database_path: `${dir}/.pg`, enabled: true },
     ];
@@ -54,7 +54,7 @@ describe('resolveBrainId — priority order', () => {
 
   test('dotfile beats path-prefix', () => {
     const dir = mktmp();
-    writeFileSync(join(dir, '.gbrain-mount'), 'from-dotfile\n');
+    writeFileSync(join(dir, '.tenxbrain-mount'), 'from-dotfile\n');
     const mounts: MountEntry[] = [
       { id: 'from-path', path: dir, engine: 'pglite', database_path: `${dir}/.pg`, enabled: true },
     ];
@@ -78,11 +78,11 @@ describe('resolveBrainId — priority order', () => {
 });
 
 describe('resolveBrainId — dotfile behavior', () => {
-  test('walks up to find .gbrain-mount in ancestor', () => {
+  test('walks up to find .tenxbrain-mount in ancestor', () => {
     const parent = mktmp();
     const nested = join(parent, 'deep/nested/dir');
     mkdirSync(nested, { recursive: true });
-    writeFileSync(join(parent, '.gbrain-mount'), 'luther\n');
+    writeFileSync(join(parent, '.tenxbrain-mount'), 'luther\n');
     expect(resolveBrainId(null, nested, noMounts)).toBe('luther');
   });
 
@@ -91,14 +91,14 @@ describe('resolveBrainId — dotfile behavior', () => {
     const parent = join(grandparent, 'mid');
     const child = join(parent, 'deep');
     mkdirSync(child, { recursive: true });
-    writeFileSync(join(parent, '.gbrain-mount'), '!!!invalid!!!\n');
-    writeFileSync(join(grandparent, '.gbrain-mount'), 'valid-id\n');
+    writeFileSync(join(parent, '.tenxbrain-mount'), '!!!invalid!!!\n');
+    writeFileSync(join(grandparent, '.tenxbrain-mount'), 'valid-id\n');
     expect(resolveBrainId(null, child, noMounts)).toBe('valid-id');
   });
 
   test('accepts "host" in dotfile (explicit opt-out of mount routing)', () => {
     const dir = mktmp();
-    writeFileSync(join(dir, '.gbrain-mount'), `${HOST_BRAIN_ID}\n`);
+    writeFileSync(join(dir, '.tenxbrain-mount'), `${HOST_BRAIN_ID}\n`);
     // Even with a mount whose path contains cwd, dotfile wins and picks host.
     const mounts: MountEntry[] = [
       { id: 'would-match', path: dir, engine: 'pglite', database_path: `${dir}/.pg`, enabled: true },
@@ -108,7 +108,7 @@ describe('resolveBrainId — dotfile behavior', () => {
 
   test('trims whitespace + only uses first line', () => {
     const dir = mktmp();
-    writeFileSync(join(dir, '.gbrain-mount'), '  yc-media  \n# comment line\n');
+    writeFileSync(join(dir, '.tenxbrain-mount'), '  yc-media  \n# comment line\n');
     expect(resolveBrainId(null, dir, noMounts)).toBe('yc-media');
   });
 });
@@ -174,8 +174,8 @@ describe('resolveBrainId — validation', () => {
     expect(() => resolveBrainId('-leading', '/tmp', noMounts)).toThrow();
   });
 
-  test('invalid GBRAIN_BRAIN_ID value throws', () => {
-    process.env.GBRAIN_BRAIN_ID = 'UPPER';
+  test('invalid TENX_BRAIN_ID value throws', () => {
+    process.env.TENX_BRAIN_ID = 'UPPER';
     expect(() => resolveBrainId(null, '/tmp', noMounts)).toThrow();
   });
 

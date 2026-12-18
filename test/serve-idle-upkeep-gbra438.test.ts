@@ -227,7 +227,7 @@ describe('HTTP serve: the same idle tick, keyed on request activity', () => {
     expect(h.cleared).toContain(1);
   });
 
-  test('GBRAIN_SWEEP=0 (the idle tick switch) arms no HTTP idle tick', async () => {
+  test('TENX_SWEEP=0 (the idle tick switch) arms no HTTP idle tick', async () => {
     const h = httpHarness();
     h.stopServer();
     await runServe(engineOf('pglite'), ['--http'], { ...h.opts, sweepEnabled: false });

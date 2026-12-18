@@ -1,8 +1,8 @@
 /**
- * #3661 — `gbrain config set` must reject a flag it does not implement
+ * #3661 — `tenxbrain config set` must reject a flag it does not implement
  * instead of dropping it and writing anyway.
  *
- * The bug: `gbrain config set models.tier.subagent <value> --dry-run` printed
+ * The bug: `tenxbrain config set models.tier.subagent <value> --dry-run` printed
  * the normal "Set <key> = <value>" confirmation and persisted the mutation to
  * the DB config plane. `--dry-run` is implemented by sync/import/extract/
  * quarantine/pages, so an operator who had learned that habit got a live
@@ -17,7 +17,7 @@
  * Pre-fix, the two rejection tests fail on exit code AND on the persisted
  * value; the control tests pass on both trees (they pin the regression).
  *
- * Serial: spawns subprocesses against a pinned GBRAIN_HOME tmpdir.
+ * Serial: spawns subprocesses against a pinned TENX_HOME tmpdir.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
@@ -38,13 +38,13 @@ function cliEnv(): Record<string, string> {
   return {
     ...process.env as Record<string, string>,
     HOME: home,
-    GBRAIN_HOME: home,
-    GBRAIN_SKIP_STARTUP_HOOKS: '1',
+    TENX_HOME: home,
+    TENX_SKIP_STARTUP_HOOKS: '1',
     // Neutralize ambient routing signals from the invoking shell/CI so the
     // spawns can only ever reach the throwaway brain created below.
-    GBRAIN_BRAIN_ID: '',
-    GBRAIN_SOURCE: '',
-    GBRAIN_DATABASE_URL: '',
+    TENX_BRAIN_ID: '',
+    TENX_SOURCE: '',
+    TENX_DATABASE_URL: '',
     DATABASE_URL: '',
   };
 }
@@ -81,11 +81,11 @@ async function setBaseline(): Promise<void> {
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-config-set-flag-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  dbPath = join(home, '.gbrain', 'brain.pglite');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-config-set-flag-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  dbPath = join(home, '.tenxbrain', 'brain.pglite');
   writeFileSync(
-    join(home, '.gbrain', 'config.json'),
+    join(home, '.tenxbrain', 'config.json'),
     JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_dimensions: 1536 }) + '\n',
   );
   const engine = new PGLiteEngine();

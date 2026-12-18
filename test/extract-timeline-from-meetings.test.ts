@@ -112,11 +112,11 @@ describe('extractTimelineFromMeetings', () => {
       sourceId: 'team-b',
     });
 
-    const off = await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined }, () =>
+    const off = await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined }, () =>
       extractTimelineFromMeetings(engine, { dryRun: true }));
     expect(off).toMatchObject({ meetings_scanned: 1, entries_created: 0, entities_touched: 0 });
 
-    const on = await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () =>
+    const on = await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () =>
       extractTimelineFromMeetings(engine));
     expect(on).toMatchObject({ meetings_scanned: 1, entries_created: 1, entities_touched: 1, batch_errors: 0 });
     const timeline = await engine.getTimeline('people/alice-example', { sourceId: 'default' });
@@ -130,7 +130,7 @@ describe('extractTimelineFromMeetings', () => {
 
 // ─── #4542 — CLI surface: a zero-meeting run must WARN, not mimic success ──
 //
-// `gbrain extract timeline --from-meetings --source db` on a brain with no
+// `tenxbrain extract timeline --from-meetings --source db` on a brain with no
 // meeting-typed pages printed "0 entries on 0 entity pages from 0 meetings"
 // and exited 0 — indistinguishable from a healthy no-op. Worse,
 // --from-meetings REPLACES the default timeline pass (extract.ts runs it
@@ -180,7 +180,7 @@ describe('#4542 zero-meetings warning at the CLI surface', () => {
 // NULL even when frontmatter carries a parseable `date:`. The extractor used
 // to `continue` on those rows BEFORE counting them, so a whole agent-written
 // meeting corpus reported "0 meetings matched" with and without --source-id.
-// The date must come from the same recipe `gbrain backfill effective_date`
+// The date must come from the same recipe `tenxbrain backfill effective_date`
 // uses (computeEffectiveDate over frontmatter/filename), NOT from updated_at:
 // timeline_entries dedups on (page_id, date, summary, source), so an
 // import-timestamp row would survive as a duplicate next to the correctly
@@ -309,11 +309,11 @@ describe('wave review — attendee gate, date derivation, private meetings', () 
       from_source_id: 'team-b', to_source_id: 'default',
     }]);
 
-    const off = await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined }, () =>
+    const off = await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined }, () =>
       extractTimelineFromMeetings(engine, { gazetteer: new Map() }));
     expect(off).toMatchObject({ meetings_scanned: 1, entries_created: 0, entities_touched: 0 });
 
-    const on = await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () =>
+    const on = await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () =>
       extractTimelineFromMeetings(engine, { gazetteer: new Map() }));
     expect(on).toMatchObject({ meetings_scanned: 1, entries_created: 1, entities_touched: 1 });
   });

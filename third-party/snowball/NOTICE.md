@@ -1,6 +1,6 @@
 # Snowball English stemmer, ported to Rust
 
-`rust/crates/gbrain-store/src/keyword/stem.rs` ports the English stemmer of PostgreSQL's `english_stem` text
+`rust/crates/10xbrain-store/src/keyword/stem.rs` ports the English stemmer of PostgreSQL's `english_stem` text
 search dictionary. That stemmer is code that the Snowball compiler generated, plus the Snowball runtime library.
 Snowball is licensed under the BSD 3-clause licence. The complete licence text is `LICENSE` in this directory.
 It is the `COPYING` file of the Snowball repository (`https://github.com/snowballstem/snowball`) at tag `v2.2.0`,
@@ -26,7 +26,7 @@ The PostgreSQL parts of `stem.rs` (`dict_snowball.c` and `english.stop`) are des
 
 ## The word list in the English stemming golden
 
-`rust/crates/gbrain-store/tests/fixtures/english_stem.tsv` has two columns: a word, and what PostgreSQL 18.6
+`rust/crates/10xbrain-store/tests/fixtures/english_stem.tsv` has two columns: a word, and what PostgreSQL 18.6
 returns for `ts_lexize('english_stem', word)`. The lexeme column always comes from PostgreSQL, never from
 Snowball directly. The 50,477 words are, in order:
 

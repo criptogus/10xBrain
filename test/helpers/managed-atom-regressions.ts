@@ -61,11 +61,11 @@ export async function exerciseAtomRetrySourceIsolation(engine: BrainEngine): Pro
 }
 
 export async function exerciseAtomRetryFence(engine: BrainEngine, state: typeof retryStates[number], edit: typeof retryEdits[number]): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-atom-retry-fence-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-atom-retry-fence-'));
   const sourceId = `fence-${state}-${edit.replaceAll('_', '-')}`;
   let observedEngine = engine;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [sourceId]);
@@ -189,10 +189,10 @@ export async function exerciseAtomDisabledAuthority(engine: BrainEngine, scenari
 }
 
 export async function exerciseAtomWriteThroughPolicy(engine: BrainEngine, value: typeof atomWriteThroughValues[number], owner: typeof atomOwnerStates[number]): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-atom-write-through-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-atom-write-through-'));
   const sourceId = `atom-policy-${value.toLowerCase()}-${owner}`;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       const root = join(home, 'repo');

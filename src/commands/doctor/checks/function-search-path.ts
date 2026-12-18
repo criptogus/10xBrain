@@ -1,5 +1,5 @@
 /**
- * function_search_path doctor check (#7632): every gbrain function (PINNED_FUNCTION_NAMES) ends its pinned search_path
+ * function_search_path doctor check (#7632): every tenxbrain function (PINNED_FUNCTION_NAMES) ends its pinned search_path
  * with pg_temp.
  *
  * Without it, a session's temp table or view named like a ledger (fact_purges, page_purges, take_purges,
@@ -19,7 +19,7 @@ import { v277 } from '../../../core/schema-migrations/v277-function-search-path-
 
 const DOCS = 'docs/guides/troubleshooting.md#function-search-path';
 
-/** The gbrain functions whose pinned search_path does not end in pg_temp, and the schema-qualified ALTER that fixes each. */
+/** The tenxbrain functions whose pinned search_path does not end in pg_temp, and the schema-qualified ALTER that fixes each. */
 export async function functionSearchPathProblems(engine: BrainEngine): Promise<{ functions: string[]; fix: string[] }> {
   const rows = await engine.executeRaw<{ sig: string; qualified: string; path: string }>(
     `SELECT p.oid::regprocedure::text AS sig,
@@ -44,12 +44,12 @@ async function runFunctionSearchPath(ctx: DoctorContext): Promise<Check[]> {
     const risk = `${functions.length} function(s) do not end their search_path with pg_temp (${functions.join(', ')}), so a temp table or view named like a purge or withdrawal ledger hides it from the guard that reads it.`;
     const version = functions.length === 0 ? v277.version : parseInt(await engine.getConfig('version') || '0', 10);
     if (functions.length === 0) {
-      checks.push({ name: 'function_search_path', status: 'ok', message: 'Every gbrain function that pins a search_path ends it with pg_temp' });
+      checks.push({ name: 'function_search_path', status: 'ok', message: 'Every tenxbrain function that pins a search_path ends it with pg_temp' });
     } else if (version < v277.version) {
       checks.push({
         name: 'function_search_path', status: 'fail',
-        message: `${risk} This brain is at schema v${version}, below migration v${v277.version}, which appends pg_temp to every one its role owns: run gbrain apply-migrations --yes first, then check again.`,
-        fix: agentFix(['gbrain', 'apply-migrations', '--yes', '--no-autopilot-install'],
+        message: `${risk} This brain is at schema v${version}, below migration v${v277.version}, which appends pg_temp to every one its role owns: run tenxbrain apply-migrations --yes first, then check again.`,
+        fix: agentFix(['tenxbrain', 'apply-migrations', '--yes', '--no-autopilot-install'],
           `Runs the pending schema migrations, v${v277.version} among them, on the brain host; this check then names only the functions another role owns.`, 'function_search_path', { requires_exclusive: true, docs: DOCS }),
         details: { functions, schema_version: version },
       });

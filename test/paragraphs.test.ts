@@ -2,7 +2,7 @@
  * Paragraph ids and value-substitution claims (src/core/paragraphs.ts, GST-4444). Pure functions, no engine.
  *
  * Protects: a paragraph id is a content hash that survives edits elsewhere on the page and ignores headings,
- * frontmatter, comments and gbrain-managed blocks (the facts fence), so a facts rewrite never moves a citation;
+ * frontmatter, comments and tenxbrain-managed blocks (the facts fence), so a facts rewrite never moves a citation;
  * text claims find "<entity> <attribute> <Value>" only in sentences that name the entity, so two notes that give one
  * attribute different values disagree while unrelated sentences, other entities and dates yield nothing.
  */
@@ -30,7 +30,7 @@ describe('pageParagraphs', () => {
   });
 
   test('frontmatter, comments and the facts fence never become paragraphs; code blocks stay whole', () => {
-    const body = '---\ntitle: x\n---\nKept one.\n\n<!-- a note -->\n\n<!--- gbrain:facts:begin -->\n| fact |\n\n| row |\n<!--- gbrain:facts:end -->\n\n```\na\n\nb\n```\n';
+    const body = '---\ntitle: x\n---\nKept one.\n\n<!-- a note -->\n\n<!--- tenxbrain:facts:begin -->\n| fact |\n\n| row |\n<!--- tenxbrain:facts:end -->\n\n```\na\n\nb\n```\n';
     expect(pageParagraphs(body).map(p => p.text)).toEqual(['Kept one.', '``` a b ```']);
   });
 
@@ -40,7 +40,7 @@ describe('pageParagraphs', () => {
   });
 
   test('unclosed comments and managed openers parse in linear time', () => {
-    for (const opener of ['<!-- ', '<!--- gbrain:x:begin -->\n']) {
+    for (const opener of ['<!-- ', '<!--- tenxbrain:x:begin -->\n']) {
       const started = performance.now();
       pageParagraphs(`Kept one.\n\n${'x\n'.repeat(10)}${opener.repeat(40_000)}`);
       expect(performance.now() - started).toBeLessThan(1000);
@@ -48,7 +48,7 @@ describe('pageParagraphs', () => {
   });
 
   test('an unclosed managed block hides everything after its opening marker', () => {
-    const body = 'Kept one.\n\n<!--- gbrain:facts:begin -->\n| Acme example private row |\n\nAcme example builds widgets in Braga.\n';
+    const body = 'Kept one.\n\n<!--- tenxbrain:facts:begin -->\n| Acme example private row |\n\nAcme example builds widgets in Braga.\n';
     expect(pageParagraphs(body).map(p => p.text)).toEqual(['Kept one.']);
   });
 });

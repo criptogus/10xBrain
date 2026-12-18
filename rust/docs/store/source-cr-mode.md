@@ -2,10 +2,10 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-A source's own contextual-retrieval mode (`sources.contextual_retrieval_mode`), which `gbrain sources set-cr-mode` writes.
+A source's own contextual-retrieval mode (`sources.contextual_retrieval_mode`), which `10xbrain sources set-cr-mode` writes.
 A source with no mode falls through to the global mode. The TypeScript statement is in
-`src/core/engine-sql/source-cr-mode.ts`; the store module is `rust/crates/gbrain-store/src/source_cr_mode.rs`; the addon
-methods are in `rust/crates/gbrain-napi/src/families/source_cr_mode.rs`.
+`src/core/engine-sql/source-cr-mode.ts`; the store module is `rust/crates/10xbrain-store/src/source_cr_mode.rs`; the addon
+methods are in `rust/crates/10xbrain-napi/src/families/source_cr_mode.rs`.
 
 | Key | Value | Mirrors |
 | --- | --- | --- |

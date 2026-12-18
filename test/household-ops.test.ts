@@ -232,7 +232,7 @@ describe('one write admission on every path, and writes that keep their state (H
   });
 
   test('a large household file through the streamed import is held, never stored without admission (outside#1)', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-household-stream-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-household-stream-'));
     const path = join(dir, 'big.md');
     const policy = { ...(await readPageBodyPolicy(engine)), segmented: true };
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');

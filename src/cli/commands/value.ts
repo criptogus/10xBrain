@@ -1,4 +1,4 @@
-/** `gbrain value`: post-connect dispatch (record in src/cli/command-table.ts, logic in src/commands/value.ts). */
+/** `tenxbrain value`: post-connect dispatch (record in src/cli/command-table.ts, logic in src/commands/value.ts). */
 import type { BrainEngine } from '../../core/engine.ts';
 import type { CliDispatchContext } from '../command-table.ts';
 

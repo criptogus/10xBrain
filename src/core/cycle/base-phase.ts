@@ -62,7 +62,7 @@ export interface BasePhaseOpts {
   meter?: BudgetMeter;
   /**
    * Absolute wall-clock deadline (epoch ms) inherited from the owning job's
-   * claim-time `timeout_at` (gbrain#4168). Phases with their own relative
+   * claim-time `timeout_at` (tenxbrain#4168). Phases with their own relative
    * deadline (e.g. propose_takes' 30-min cap) clamp it via
    * `effectivePhaseDeadlineMs()` so the clean partial-exit path fires BEFORE
    * the worker's kill switch — without this, a phase default equal to (or,
@@ -187,7 +187,7 @@ export abstract class BaseCyclePhase {
   /**
    * Resolve the budget cap: the explicit opts.budgetUsd, then the file config's
    * budgetUsdKey (top-level, or under `cycle` keyed by the part after `cycle.`,
-   * the shape GBrainConfig.cycle carries), then the value `gbrain config set` stored (engine.getConfig,
+   * the shape TenxBrainConfig.cycle carries), then the value `tenxbrain config set` stored (engine.getConfig,
    * the plane every other paid dream phase reads), then the default. The cycle
    * hands these phases file-only config, so without the stored read an
    * operator's cap, a 0 included, never bound. An unreadable stored value keeps

@@ -17,7 +17,7 @@ times in each. A diagnostic outside the gate appends ", and when?" to the questi
 - Relational fixture: the reserve fired on 38 of 38, but the appended words already drop page recall to 0 with the
   key off, so this copy shows nothing.
 
-With the key off, `query` output on these sets matches garrytan/gbrain@eb696b3df, apart from wall-clock recency
+With the key off, `query` output on these sets matches garrytan/10xbrain@eb696b3df, apart from wall-clock recency
 scores. The facts arm's own gate-2 numbers are unchanged.
 
 Gate 1 (BEAM dev, harness lane) has not run.
@@ -62,7 +62,7 @@ With the key on, a `query` whose text carries a temporal cue gives saved facts a
 
 ## Gates
 
-1. **Harness lane, BEAM dev, combined lane, 8k token budget** (gbrain-evals harness provider). The same build, the
+1. **Harness lane, BEAM dev, combined lane, 8k token budget** (10xbrain-evals harness provider). The same build, the
    same cells and seeds, `search.temporal_fact_reserve` on vs off.
    - **Rule:** paired over the same questions, the key-on arm scores higher on temporal reasoning and higher on event
      ordering, and its pooled score over all BEAM dev categories is not lower.

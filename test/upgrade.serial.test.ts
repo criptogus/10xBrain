@@ -22,7 +22,7 @@ describe('upgrade command', () => {
     });
     const stdout = await new Response(proc.stdout).text();
     const exitCode = await proc.exited;
-    expect(stdout).toContain('Usage: gbrain upgrade');
+    expect(stdout).toContain('Usage: tenxbrain upgrade');
     expect(stdout).toContain('Detects install method');
     expect(exitCode).toBe(0);
   });
@@ -35,7 +35,7 @@ describe('upgrade command', () => {
     });
     const stdout = await new Response(proc.stdout).text();
     const exitCode = await proc.exited;
-    expect(stdout).toContain('Usage: gbrain upgrade');
+    expect(stdout).toContain('Usage: tenxbrain upgrade');
     expect(exitCode).toBe(0);
   });
 });
@@ -48,8 +48,8 @@ describe('detectInstallMethod — package-install classification (in-process)', 
   const originalExecPath = process.execPath;
 
   function detectFrom(pkg: Record<string, unknown>, entry: string, execPath?: string) {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-detect-'));
-    const pkgDir = join(root, 'node_modules', 'gbrain');
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-detect-'));
+    const pkgDir = join(root, 'node_modules', 'tenxbrain');
     const argv1 = join(pkgDir, entry);
     mkdirSync(dirname(argv1), { recursive: true });
     writeFileSync(join(pkgDir, 'package.json'), JSON.stringify(pkg));
@@ -69,40 +69,40 @@ describe('detectInstallMethod — package-install classification (in-process)', 
   }
 
   test('canonical by repository.url: bun, no squatter warning', () => {
-    const r = detectFrom({ name: 'gbrain', repository: { url: 'git+https://github.com/GarryTan/GBrain.git' } }, 'dist/cli.js');
+    const r = detectFrom({ name: 'tenxbrain', repository: { url: 'git+https://github.com/GarryTan/TenxBrain.git' } }, 'dist/cli.js');
     expect(r.method).toBe('bun');
     expect(r.warnings).toBe('');
   });
 
   test('canonical by shipped src/cli.ts marker when repository is absent', () => {
-    const r = detectFrom({ name: 'gbrain' }, 'src/cli.ts');
+    const r = detectFrom({ name: 'tenxbrain' }, 'src/cli.ts');
     expect(r.method).toBe('bun');
     expect(r.warnings).toBe('');
   });
 
   test('npm squatter (no repository, no source) warns with clone + release recovery (#658)', () => {
-    const r = detectFrom({ name: 'gbrain', version: '1.3.0' }, 'dist/cli.js');
+    const r = detectFrom({ name: 'tenxbrain', version: '1.3.0' }, 'dist/cli.js');
     expect(r.method).toBe('bun');
     expect(r.warnings).toContain('WARNING');
-    expect(r.warnings).toContain('git clone https://github.com/garrytan/gbrain.git');
-    expect(r.warnings).toContain('https://github.com/garrytan/gbrain/releases');
+    expect(r.warnings).toContain('git clone https://github.com/garrytan/tenxbrain.git');
+    expect(r.warnings).toContain('https://github.com/garrytan/tenxbrain/releases');
     expect(r.warnings).toContain('#658');
   });
 
   test('node_modules is checked before the compiled-binary execPath name', () => {
-    const r = detectFrom({ name: 'gbrain', repository: 'github:garrytan/gbrain' }, 'dist/cli.js', '/opt/bin/gbrain');
+    const r = detectFrom({ name: 'tenxbrain', repository: 'github:garrytan/tenxbrain' }, 'dist/cli.js', '/opt/bin/tenxbrain');
     expect(r.method).toBe('bun');
   });
 
   // #8464: a release asset run under its published name is the compiled binary, found by Bun's virtual entrypoint.
   for (const [argv1, execPath] of [
-    ['/$bunfs/root/gbrain-linux-x64', '/opt/bin/gbrain-linux-x64'],
-    ['/$bunfs/root/gbrain-darwin-arm64', '/Users/alice-example/Downloads/gbrain-darwin-arm64'],
+    ['/$bunfs/root/tenxbrain-linux-x64', '/opt/bin/tenxbrain-linux-x64'],
+    ['/$bunfs/root/tenxbrain-darwin-arm64', '/Users/alice-example/Downloads/tenxbrain-darwin-arm64'],
     ['B:\\~BUN\\root\\gb.exe', 'C:\\tools\\gb.exe'],
   ] as const) {
     test(`a compiled binary named ${execPath} is the binary install`, () => {
       const cwd = process.cwd();
-      const elsewhere = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-compiled-'));
+      const elsewhere = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-compiled-'));
       try {
         process.chdir(elsewhere);
         process.argv[1] = argv1;
@@ -144,7 +144,7 @@ describe('resolveBunGlobalRoot', () => {
   });
 
   test('uses canonical ~/.bun/install/global when present', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-home-'));
     try {
       delete process.env.BUN_INSTALL;
       process.env.HOME = home;
@@ -159,13 +159,13 @@ describe('resolveBunGlobalRoot', () => {
     }
   });
 
-  test('falls back to the package root above node_modules/gbrain', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-home-'));
-    const globalRoot = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-global-'));
+  test('falls back to the package root above node_modules/tenxbrain', () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-home-'));
+    const globalRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-global-'));
     try {
       delete process.env.BUN_INSTALL;
       process.env.HOME = home;
-      const cliPath = join(globalRoot, 'node_modules', 'gbrain', 'src', 'cli.ts');
+      const cliPath = join(globalRoot, 'node_modules', 'tenxbrain', 'src', 'cli.ts');
       mkdirSync(dirname(cliPath), { recursive: true });
       mkdirSync(join(globalRoot, 'node_modules'), { recursive: true });
       writeFileSync(join(globalRoot, 'package.json'), '{}');
@@ -200,7 +200,7 @@ describe('post-upgrade behavior (post v0.12.0 merge)', () => {
     const stdout = await new Response(proc.stdout).text();
     const exitCode = await proc.exited;
     expect(exitCode).toBe(0);
-    expect(stdout).toContain('Usage: gbrain post-upgrade');
+    expect(stdout).toContain('Usage: tenxbrain post-upgrade');
   });
 });
 
@@ -242,9 +242,9 @@ describe('runUpgrade target verification (#4366)', () => {
    *     issue's install);
    *   - a PATH `clawhub` CLI that answers every command and logs it to
    *     HOME/clawhub.log, which must never be run (#8464);
-   *   - a PATH-first `gbrain` shim that keeps reporting `observedVersion`;
+   *   - a PATH-first `tenxbrain` shim that keeps reporting `observedVersion`;
    *   - a pre-seeded upgrade-available marker so cache retention is observable;
-   *   - with `binaryResult`, the driver runs under a copy of bun named `gbrain`
+   *   - with `binaryResult`, the driver runs under a copy of bun named `tenxbrain`
    *     (detectInstallMethod keys on execPath's basename) and the driver mocks
    *     runBinarySelfUpdate to return that result, reaching the binary branch;
    *   - with `execName`, the driver runs outside any install under a copy of
@@ -265,13 +265,13 @@ describe('runUpgrade target verification (#4366)', () => {
     /** Lay out extra install-shape files under HOME before the spawn. */
     setup?: (home: string) => void;
   }): Promise<{ home: string; exitCode: number; stdout: string; stderr: string }> {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-target-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-target-'));
     const bin = join(home, 'bin');
     mkdirSync(bin);
     writeFileSync(join(bin, 'clawhub'), `#!/bin/sh\necho "$*" >> "${join(home, 'clawhub.log')}"\n${opts.clawhub ?? 'exit 0'}\n`);
-    writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\necho "gbrain ${opts.observedVersion}"\n`);
+    writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\necho "tenxbrain ${opts.observedVersion}"\n`);
     chmodSync(join(bin, 'clawhub'), 0o755);
-    chmodSync(join(bin, 'gbrain'), 0o755);
+    chmodSync(join(bin, 'tenxbrain'), 0o755);
     // #6662: verify-target probes the release tag with `git ls-remote`; report it published, offline.
     writeFileSync(join(bin, 'git'), `#!/bin/sh\ncase "$1" in ls-remote) exit 0;; esac\nexec ${JSON.stringify(Bun.which('git') ?? '/usr/bin/git')} "$@"\n`);
     chmodSync(join(bin, 'git'), 0o755);
@@ -282,20 +282,20 @@ describe('runUpgrade target verification (#4366)', () => {
       }
     }
 
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(home, '.gbrain', 'last-update-check'),
+      join(home, '.tenxbrain', 'last-update-check'),
       formatMarker({ kind: 'upgrade_available', current: OLD, latest: TARGET }) + '\n',
     );
 
     // The driver lives OUTSIDE the repo so detectInstallMethod() cannot see the
     // checkout's node_modules/.git ancestor.
     const globalInstall = opts.driverDir === undefined && !opts.binaryResult && !opts.execName;
-    const driverDir = join(home, globalInstall ? join('global', 'node_modules', 'gbrain', 'src') : opts.driverDir ?? '');
+    const driverDir = join(home, globalInstall ? join('global', 'node_modules', 'tenxbrain', 'src') : opts.driverDir ?? '');
     mkdirSync(driverDir, { recursive: true });
     if (globalInstall) {
       writeFileSync(join(home, 'global', 'package.json'), '{}');
-      writeFileSync(join(home, 'global', 'node_modules', 'gbrain', 'package.json'), JSON.stringify({ name: 'gbrain', repository: 'github:garrytan/gbrain' }));
+      writeFileSync(join(home, 'global', 'node_modules', 'tenxbrain', 'package.json'), JSON.stringify({ name: 'tenxbrain', repository: 'github:garrytan/tenxbrain' }));
       if (!opts.recordGitAndBun) {
         writeFileSync(join(bin, 'bun'), '#!/bin/sh\nexit 0\n');
         chmodSync(join(bin, 'bun'), 0o755);
@@ -318,7 +318,7 @@ describe('runUpgrade target verification (#4366)', () => {
     );
     let bunExec = process.execPath;
     if (opts.binaryResult || opts.execName) {
-      bunExec = join(home, 'exec', opts.execName ?? 'gbrain');
+      bunExec = join(home, 'exec', opts.execName ?? 'tenxbrain');
       mkdirSync(dirname(bunExec));
       copyFileSync(process.execPath, bunExec);
       chmodSync(bunExec, 0o755);
@@ -327,9 +327,9 @@ describe('runUpgrade target verification (#4366)', () => {
     const env: Record<string, string | undefined> = {
       ...process.env,
       HOME: home,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       // The install method's own path (alpha); the stable channel has its own suite (upgrade-stable-channel).
-      GBRAIN_RELEASE_CHANNEL: 'alpha',
+      TENX_RELEASE_CHANNEL: 'alpha',
       PATH: `${bin}:${process.env.PATH}`,
     };
     delete env.TEST_TARGET_VERSION;
@@ -355,13 +355,13 @@ describe('runUpgrade target verification (#4366)', () => {
     try {
       expect(exitCode).toBe(1);
       // The upgrade-available marker must survive so future nags still fire.
-      expect(existsSync(join(home, '.gbrain', 'last-update-check'))).toBe(true);
+      expect(existsSync(join(home, '.tenxbrain', 'last-update-check'))).toBe(true);
       // No false JUST_UPGRADED breadcrumb for an upgrade that never happened.
-      expect(existsSync(join(home, '.gbrain', 'just-upgraded-from'))).toBe(false);
+      expect(existsSync(join(home, '.tenxbrain', 'just-upgraded-from'))).toBe(false);
       // The operator gets the exact-tag reinstall remediation.
-      expect(stderr).toContain(`github:garrytan/gbrain#v${TARGET}`);
+      expect(stderr).toContain(`github:garrytan/tenxbrain#v${TARGET}`);
 
-      const errPath = join(home, '.gbrain', 'upgrade-errors.jsonl');
+      const errPath = join(home, '.tenxbrain', 'upgrade-errors.jsonl');
       const records = existsSync(errPath)
         ? readFileSync(errPath, 'utf-8').trim().split('\n').map((l) => JSON.parse(l))
         : [];
@@ -378,8 +378,8 @@ describe('runUpgrade target verification (#4366)', () => {
     });
     try {
       expect(exitCode).toBe(0);
-      expect(existsSync(join(home, '.gbrain', 'last-update-check'))).toBe(false);
-      expect(readFileSync(join(home, '.gbrain', 'just-upgraded-from'), 'utf-8').trim()).toBe(VERSION);
+      expect(existsSync(join(home, '.tenxbrain', 'last-update-check'))).toBe(false);
+      expect(readFileSync(join(home, '.tenxbrain', 'just-upgraded-from'), 'utf-8').trim()).toBe(VERSION);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -391,15 +391,15 @@ describe('runUpgrade target verification (#4366)', () => {
     });
     try {
       expect(exitCode).toBe(0);
-      expect(existsSync(join(home, '.gbrain', 'last-update-check'))).toBe(false);
-      expect(existsSync(join(home, '.gbrain', 'just-upgraded-from'))).toBe(true);
+      expect(existsSync(join(home, '.tenxbrain', 'last-update-check'))).toBe(false);
+      expect(existsSync(join(home, '.tenxbrain', 'just-upgraded-from'))).toBe(true);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
   // A failed binary swap must still name the release it attempted. With no
-  // caller target (plain `gbrain upgrade`), to_version comes from the release
+  // caller target (plain `tenxbrain upgrade`), to_version comes from the release
   // tag runBinarySelfUpdate resolved — never '' — so doctor can say which
   // version failed to install.
   for (const [reason, error] of [
@@ -413,7 +413,7 @@ describe('runUpgrade target verification (#4366)', () => {
         binaryResult: { ok: false, reason, targetVersion: TARGET, error },
       });
       try {
-        const errPath = join(home, '.gbrain', 'upgrade-errors.jsonl');
+        const errPath = join(home, '.tenxbrain', 'upgrade-errors.jsonl');
         const records = readFileSync(errPath, 'utf-8').trim().split('\n').map((l) => JSON.parse(l));
         const rec = records.find((r) => r.phase === 'binary-self-update');
         expect(rec?.to_version).toBe(TARGET);
@@ -428,15 +428,15 @@ describe('runUpgrade target verification (#4366)', () => {
   // fails_when=managed_by_homebrew falls into the generic branch's download advice again; why_new=binary-self-update tests
   // check the reason value only, not what upgrade prints; seam=none; no_claim=a real Cellar install (mocked self-update)
   test('a Homebrew-managed binary gets the brew command, not the manual download advice', async () => {
-    const error = 'Homebrew owns this binary; run: brew upgrade gbrain && gbrain post-upgrade';
+    const error = 'Homebrew owns this binary; run: brew upgrade tenxbrain && tenxbrain post-upgrade';
     const { home, stderr } = await runUpgradeAgainstFakeInstall({
       observedVersion: OLD,
       binaryResult: { ok: false, reason: 'managed_by_homebrew', targetVersion: TARGET, error },
     });
     try {
-      expect(stderr).toContain('brew upgrade gbrain && gbrain post-upgrade');
+      expect(stderr).toContain('brew upgrade tenxbrain && tenxbrain post-upgrade');
       expect(stderr).not.toContain('Download manually');
-      const records = readFileSync(join(home, '.gbrain', 'upgrade-errors.jsonl'), 'utf-8').trim().split('\n').map((l) => JSON.parse(l));
+      const records = readFileSync(join(home, '.tenxbrain', 'upgrade-errors.jsonl'), 'utf-8').trim().split('\n').map((l) => JSON.parse(l));
       expect(records.find((r) => r.phase === 'binary-self-update')?.hint).toBe(HOMEBREW_UPGRADE_COMMAND);
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -451,14 +451,14 @@ describe('runUpgrade target verification (#4366)', () => {
     try {
       expect(exitCode).toBe(1);
       const resolvedExecDir = realpathSync(join(home, 'exec'));
-      expect(stderr).toContain('https://raw.githubusercontent.com/garrytan/gbrain/stable/scripts/install.sh');
+      expect(stderr).toContain('https://raw.githubusercontent.com/garrytan/tenxbrain/stable/scripts/install.sh');
       expect(stderr).toContain(`--no-init --prefix '${resolvedExecDir}'`);
       expect(stderr).toContain('keeps a newer alpha binary intact');
       expect(stderr).not.toContain('--version');
       expect(stderr).not.toContain('mv -f');
-      expect(stderr).toContain(`'${join(resolvedExecDir, 'gbrain')}' upgrade --channel alpha`);
-      expect(stderr).toContain('github:garrytan/gbrain#stable');
-      expect(stderr).not.toMatch(/github:garrytan\/gbrain(?![#])/);
+      expect(stderr).toContain(`'${join(resolvedExecDir, 'tenxbrain')}' upgrade --channel alpha`);
+      expect(stderr).toContain('github:garrytan/tenxbrain#stable');
+      expect(stderr).not.toMatch(/github:garrytan\/tenxbrain(?![#])/);
       expect(stderr).not.toContain('reinstall via scripts/install.sh');
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -466,7 +466,7 @@ describe('runUpgrade target verification (#4366)', () => {
   });
 
   test('pq_key_unknown and managed_by_homebrew on stable binary print exact install prefix / Homebrew recovery and exit 1 (GST-5160)', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-stable-bin-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-stable-bin-'));
     try {
       const home = join(root, 'home');
       const execDir = join(root, 'stable-bin');
@@ -476,7 +476,7 @@ describe('runUpgrade target verification (#4366)', () => {
       mkdirSync(execDir, { recursive: true });
       mkdirSync(binDir, { recursive: true });
       mkdirSync(driverDir, { recursive: true });
-      const fakeExec = join(execDir, 'gbrain');
+      const fakeExec = join(execDir, 'tenxbrain');
       copyFileSync(process.execPath, fakeExec);
       chmodSync(fakeExec, 0o755);
 
@@ -496,7 +496,7 @@ exit 1
 
       for (const caseSpec of [
         { reason: 'pq_key_unknown', error: 'unknown key_id release-2027' },
-        { reason: 'managed_by_homebrew', error: 'Homebrew owns this binary; run: brew upgrade gbrain && gbrain post-upgrade' },
+        { reason: 'managed_by_homebrew', error: 'Homebrew owns this binary; run: brew upgrade tenxbrain && tenxbrain post-upgrade' },
       ] as const) {
         const driverPath = join(driverDir, `driver-${caseSpec.reason}.ts`);
         writeFileSync(
@@ -519,7 +519,7 @@ globalThis.fetch = (async () =>
       version: ${JSON.stringify(TARGET)},
       commit: ${JSON.stringify(commit)},
       tree: ${JSON.stringify('f'.repeat(40))},
-      soak_run: 'https://github.com/garrytan/gbrain/actions/runs/123456',
+      soak_run: 'https://github.com/garrytan/tenxbrain/actions/runs/123456',
       known_bad: [],
     }),
     { status: 200 },
@@ -536,7 +536,7 @@ process.exitCode = currentExitCode();
           env: {
             ...process.env,
             HOME: home,
-            GBRAIN_HOME: home,
+            TENX_HOME: home,
             PATH: `${binDir}:${process.env.PATH}`,
           },
           stdout: 'pipe',
@@ -546,10 +546,10 @@ process.exitCode = currentExitCode();
         const exitCode = await proc.exited;
         expect(exitCode).toBe(1);
         if (caseSpec.reason === 'pq_key_unknown') {
-          expect(stderr).toContain('https://raw.githubusercontent.com/garrytan/gbrain/stable/scripts/install.sh');
+          expect(stderr).toContain('https://raw.githubusercontent.com/garrytan/tenxbrain/stable/scripts/install.sh');
           expect(stderr).toContain(`--no-init --prefix '${realpathSync(execDir)}'`);
-          expect(stderr).toContain('github:garrytan/gbrain#stable');
-          expect(stderr).not.toMatch(/github:garrytan\/gbrain(?![#])/);
+          expect(stderr).toContain('github:garrytan/tenxbrain#stable');
+          expect(stderr).not.toMatch(/github:garrytan\/tenxbrain(?![#])/);
           expect(stderr).not.toContain('reinstall via scripts/install.sh');
         } else {
           expect(stderr).toContain(HOMEBREW_UPGRADE_COMMAND);
@@ -562,9 +562,9 @@ process.exitCode = currentExitCode();
 
   // ── install-method detection + upgrade commands (PATH-shimmed) ──────────
 
-  // #8464: `clawhub update gbrain` installs whatever skill anyone publishes as gbrain, so a working clawhub CLI on
+  // #8464: `clawhub update tenxbrain` installs whatever skill anyone publishes as tenxbrain, so a working clawhub CLI on
   // PATH must never become the install method, for a renamed release asset or any other undetected install.
-  for (const execName of ['gbrain-linux-x64', 'bun']) {
+  for (const execName of ['tenxbrain-linux-x64', 'bun']) {
     test(`an undetected install run as ${execName} never runs clawhub, even when the clawhub CLI works`, async () => {
       const { home, stdout, stderr } = await runUpgradeAgainstFakeInstall({ observedVersion: OLD, execName });
       try {
@@ -582,7 +582,7 @@ process.exitCode = currentExitCode();
     const started = Date.now();
     const { home, stdout } = await runUpgradeAgainstFakeInstall({
       observedVersion: OLD,
-      execName: 'gbrain-linux-x64',
+      execName: 'tenxbrain-linux-x64',
       clawhub: 'exec sleep 60',
     });
     try {
@@ -605,7 +605,7 @@ process.exitCode = currentExitCode();
       recordGitAndBun: true,
       setup: (h) => {
         mkdirSync(join(h, repoDir, '.git'), { recursive: true });
-        writeFileSync(join(h, repoDir, '.git', 'config'), '[remote "origin"]\n\turl = https://github.com/GarryTan/GBrain.git\n');
+        writeFileSync(join(h, repoDir, '.git', 'config'), '[remote "origin"]\n\turl = https://github.com/GarryTan/TenxBrain.git\n');
       },
     });
     try {
@@ -624,20 +624,20 @@ process.exitCode = currentExitCode();
     }
   });
 
-  test('bun global install: `bun update --backend=copyfile gbrain` runs in the bun global root', async () => {
+  test('bun global install: `bun update --backend=copyfile tenxbrain` runs in the bun global root', async () => {
     const { home, stdout } = await runUpgradeAgainstFakeInstall({
       observedVersion: OLD,
-      driverDir: join('global', 'node_modules', 'gbrain', 'src'),
+      driverDir: join('global', 'node_modules', 'tenxbrain', 'src'),
       recordGitAndBun: true,
       setup: (h) => {
         writeFileSync(join(h, 'global', 'package.json'), '{}');
-        writeFileSync(join(h, 'global', 'node_modules', 'gbrain', 'package.json'), JSON.stringify({ name: 'gbrain', repository: 'github:garrytan/gbrain' }));
+        writeFileSync(join(h, 'global', 'node_modules', 'tenxbrain', 'package.json'), JSON.stringify({ name: 'tenxbrain', repository: 'github:garrytan/tenxbrain' }));
       },
     });
     try {
       expect(stdout).toContain('Detected install method: bun');
       const calls = readFileSync(join(home, 'calls.log'), 'utf-8').trim().split('\n');
-      expect(calls).toEqual([`${realpathSync(join(home, 'global'))}|update --backend=copyfile gbrain`]);
+      expect(calls).toEqual([`${realpathSync(join(home, 'global'))}|update --backend=copyfile tenxbrain`]);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }

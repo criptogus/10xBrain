@@ -343,7 +343,7 @@ export class Segmenter {
     scanRegionLine(st.untrusted, false, text, byteStart, term, outU);
     const whole = text + term;
     segmenterWork.chars += whole.length;
-    const markers = whole.includes('gbrain:materialized') ? materializedMarkerSpans(whole) : [];
+    const markers = whole.includes('tenxbrain:materialized') ? materializedMarkerSpans(whole) : [];
     this.project(whole, text.length, byteStart, outT, outU, markers);
     const b = text.lastIndexOf(FACTS_FENCE_BEGIN);
     const e = text.lastIndexOf(FACTS_FENCE_END);

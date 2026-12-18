@@ -1,8 +1,8 @@
 name: Fix-wave gate
 
 # Outside contributions land only through an independent internal implementation
-# on a garrytan/gbrain branch (docs/RELEASING.md, "Fix-wave gate"). This check
-# fails every PR into master unless its head repository is garrytan/gbrain with
+# on a garrytan/tenxbrain branch (docs/RELEASING.md, "Fix-wave gate"). This check
+# fails every PR into master unless its head repository is garrytan/tenxbrain with
 # a matching repository id; no label or override can bypass it.
 #
 # pull_request_target runs this file and the checked-out script from the

@@ -36,7 +36,7 @@ let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   __setMaintenanceWriteWaitForTests(5_000);
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-taint-dream-db-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-taint-dream-db-'));
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
@@ -69,12 +69,12 @@ interface Fixture { engine: BrainEngine; sourceId: string; root: string; corpus:
 /** A source with a claimed worktree; `managed` turns the persistence coordinator on after seeding. */
 async function fixture(managed: boolean, seed: (f: Fixture) => Promise<void>, run: (f: Fixture) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-taint-dream-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-taint-dream-'));
     const f: Fixture = { engine, sourceId: `taint-${randomUUID().slice(0, 8)}`, root: join(dir, 'brain'),
       corpus: join(dir, 'corpus'), meetings: join(dir, 'meetings'), managed };
     for (const path of [f.root, f.corpus, f.meetings]) mkdirSync(path);
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-taint' }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), ANTHROPIC_API_KEY: 'sk-test-taint' }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [f.sourceId, f.root]);
         await engine.setConfig('sync.write_through', 'true');

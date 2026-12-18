@@ -6,7 +6,7 @@
  * marked superseded, with no exact undo. The cluster is now held unchanged and
  * reported with a count and an agent-actionable next step, on the unmanaged
  * writer, the managed submitter and the managed preparer of an already
- * admitted intent. `gbrain repair consolidate-ties` lists and, after a
+ * admitted intent. `tenxbrain repair consolidate-ties` lists and, after a
  * preview, restores facts an earlier release closed this way.
  *
  * Reproduction reported on issue #6023 (in-memory PGLite, synthetic fixture).
@@ -101,7 +101,7 @@ for (const backend of testBackends()) {
       const [held] = result.details.same_instant_clusters as Array<Record<string, unknown>>;
       expect(held).toMatchObject({ source_id: 'default', entity_slug: 'companies/probe-example', metric: 'deposit_amount', unit: 'USD', period: '2026-01-01' });
       expect([...(held.fact_ids as number[])].sort((a, b) => a - b)).toEqual([original, correction].sort((a, b) => a - b));
-      expect(held.fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'forget', '<FACT_ID>'] });
+      expect(held.fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'forget', '<FACT_ID>'] });
       expect(String(result.summary)).toContain('same effective time');
     });
 

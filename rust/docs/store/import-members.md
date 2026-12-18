@@ -7,7 +7,7 @@ origin refresh, the chunker stamp, the text projection seal, the in-place chunk 
 vector-reuse read. PGLite and Postgres run them from `src/core/engine-sql/pages.ts`,
 `engine-sql/chunks.ts` and `engine-sql/sources.ts`. The store answers the same members from its page,
 chunk and vector records and the source record's `chunker_version` field
-(`crates/gbrain-store/src/import_members.rs`); it adds no keys.
+(`crates/10xbrain-store/src/import_members.rs`); it adds no keys.
 `replaceDerivedAliases` is in the aliases family ([aliases.md](aliases.md)).
 
 Each write member has an `_in` function that runs in the caller's write transaction, so a page

@@ -2,7 +2,7 @@
  * Agents guess page types a brain does not have. A `types` filter naming only
  * missing types is lifted and the model is told which types exist; a filter
  * mixing real and missing types keeps the real ones and says so. Found by
- * gbrain-evals Cat 40, where type-filtered agent runs failed more often.
+ * tenxbrain-evals Cat 40, where type-filtered agent runs failed more often.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';

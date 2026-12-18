@@ -3,16 +3,16 @@ import { assertLegacyEngineMigration, assertUnmanagedCanonicalWriter } from '../
  * Engine migration: transfer brain data between PGLite and Postgres.
  *
  * Usage:
- *   gbrain migrate --to supabase [--url <connection_string>]   (PGLite -> Postgres: graduation, src/commands/migrate-graduation.ts)
- *   gbrain migrate --to pglite [--path <db_path>]
- *   gbrain migrate --to <engine> --force  (overwrite non-empty target)
+ *   tenxbrain migrate --to supabase [--url <connection_string>]   (PGLite -> Postgres: graduation, src/commands/migrate-graduation.ts)
+ *   tenxbrain migrate --to pglite [--path <db_path>]
+ *   tenxbrain migrate --to <engine> --force  (overwrite non-empty target)
  */
 
 import { opError } from '../core/ops/contract.ts';
 import { sqlEngineKind } from '../core/sql-engine-kind.ts';
 import { ItemRun } from '../core/item-failure.ts';
 import { createEngine } from '../core/engine-factory.ts';
-import { loadConfig, saveConfig, toEngineConfig, gbrainPath, effectiveEnvDatabaseUrl, type GBrainConfig } from '../core/config.ts';
+import { loadConfig, saveConfig, toEngineConfig, tenxbrainPath, effectiveEnvDatabaseUrl, type TenxBrainConfig } from '../core/config.ts';
 import type { BrainEngine } from '../core/engine.ts';
 import type { EffectiveDateSource, EngineConfig, Page, PageKind } from '../core/types.ts';
 import { writeFileSync, readFileSync, existsSync, unlinkSync, statSync, mkdirSync, renameSync } from 'fs';
@@ -47,19 +47,19 @@ interface MigrateOpts {
 function parseArgs(args: string[]): MigrateOpts {
   const toIdx = args.indexOf('--to');
   if (toIdx === -1 || !args[toIdx + 1]) {
-    throw opError('invalid_params', 'gbrain migrate needs --to <postgres|supabase|pglite>.',
-      'Usage: gbrain migrate --to <postgres|supabase|pglite> [--url <url>] [--path <path>] [--force]. Example: gbrain migrate --to pglite --path ~/.gbrain/brain.pglite');
+    throw opError('invalid_params', 'tenxbrain migrate needs --to <postgres|supabase|pglite>.',
+      'Usage: tenxbrain migrate --to <postgres|supabase|pglite> [--url <url>] [--path <path>] [--force]. Example: tenxbrain migrate --to pglite --path ~/.tenxbrain/brain.pglite');
   }
 
   const targetRaw = args[toIdx + 1];
   const targetEngine = targetRaw === 'supabase' ? 'postgres' : targetRaw as 'postgres' | 'pglite';
   if (targetEngine !== 'postgres' && targetEngine !== 'pglite') {
     throw opError('invalid_params', `Unknown target engine: "${targetRaw}". Use postgres (alias supabase) or pglite.`,
-      'Usage: gbrain migrate --to <postgres|supabase|pglite> [--url <url>] [--path <path>] [--force].',
-      { why: `gbrain migrate moves a brain between its two engines, postgres and pglite; "${targetRaw}" is neither.`,
-        fix: { argv: ['gbrain', 'migrate', '--to', '<engine>'], inputs: [{ name: 'engine', how: 'postgres (alias supabase) or pglite, whichever engine the user wants to move to.' }],
-          consent: [], actor: 'agent', requires_exclusive: true, verify: { argv: ['gbrain', 'engine', 'status', '--json'] },
-          why: 'Names an engine gbrain supports.' } });
+      'Usage: tenxbrain migrate --to <postgres|supabase|pglite> [--url <url>] [--path <path>] [--force].',
+      { why: `tenxbrain migrate moves a brain between its two engines, postgres and pglite; "${targetRaw}" is neither.`,
+        fix: { argv: ['tenxbrain', 'migrate', '--to', '<engine>'], inputs: [{ name: 'engine', how: 'postgres (alias supabase) or pglite, whichever engine the user wants to move to.' }],
+          consent: [], actor: 'agent', requires_exclusive: true, verify: { argv: ['tenxbrain', 'engine', 'status', '--json'] },
+          why: 'Names an engine tenxbrain supports.' } });
   }
 
   const urlIdx = args.indexOf('--url');
@@ -74,7 +74,7 @@ function parseArgs(args: string[]): MigrateOpts {
 }
 
 function getManifestPath(): string {
-  return gbrainPath('migrate-manifest.json');
+  return tenxbrainPath('migrate-manifest.json');
 }
 
 export interface MigrateManifest {
@@ -88,7 +88,7 @@ export interface MigrateManifest {
 export function migrationTargetId(config: EngineConfig): string {
   const locator = config.engine === 'postgres'
     ? config.database_url ?? ''
-    : resolve(config.database_path ?? gbrainPath('brain.pglite'));
+    : resolve(config.database_path ?? tenxbrainPath('brain.pglite'));
   return createHash('sha256')
     .update(JSON.stringify([config.engine, locator]))
     .digest('hex');
@@ -803,12 +803,12 @@ function markerBody(): string {
  * remove the drain).
  */
 function resolveDrainCapSeconds(): number {
-  const raw = process.env.GBRAIN_MIGRATE_QUIESCE_SECONDS;
+  const raw = process.env.TENX_MIGRATE_QUIESCE_SECONDS;
   if (raw === undefined || raw === '') return 300;
   if (raw === '0') return 0;
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0) {
-    console.warn(`[migrate] ignoring invalid GBRAIN_MIGRATE_QUIESCE_SECONDS=${JSON.stringify(raw)}; using 300.`);
+    console.warn(`[migrate] ignoring invalid TENX_MIGRATE_QUIESCE_SECONDS=${JSON.stringify(raw)}; using 300.`);
     return 300;
   }
   return n;
@@ -929,7 +929,7 @@ export async function quiesceAutopilot(engine?: BrainEngine): Promise<(() => voi
           // supervisor holds it continuously, so counting it would park
           // every drain at the cap and cry wolf. Actual work (cycle, sync,
           // embed backfill, unify, ...) holds its own rows.
-          .filter((l) => !l.id.startsWith('gbrain-supervisor:'));
+          .filter((l) => !l.id.startsWith('tenxbrain-supervisor:'));
       } catch (e) {
         console.warn(`[migrate] could not probe the lock table (${e instanceof Error ? e.message : String(e)}); relying on the pause marker alone.`);
         break;
@@ -999,7 +999,7 @@ function reportLoopRowFailures(tables: Record<string, MigrateSimpleTableResult>,
   console.error(`\n${failures.length} open-loop row(s) FAILED to copy:`);
   for (const f of failures.slice(0, 20)) console.error(`  - ${f.table} id ${f.id} (${f.code}): ${f.reason}`);
   if (failures.length > 20) console.error(`  ... and ${failures.length - 20} more`);
-  const retry = ['gbrain', 'migrate', '--to', opts.targetEngine, ...(opts.targetPath ? ['--path', opts.targetPath] : []), ...(opts.targetUrl ? ['--url', '<the same connection string>'] : [])];
+  const retry = ['tenxbrain', 'migrate', '--to', opts.targetEngine, ...(opts.targetPath ? ['--path', opts.targetPath] : []), ...(opts.targetUrl ? ['--url', '<the same connection string>'] : [])];
   console.error(`The active engine was NOT switched. Fix the cause each reason names on the target, then re-run: ${retry.join(' ')}`);
   setCliExitVerdict(1);
   return failures.length;
@@ -1007,14 +1007,14 @@ function reportLoopRowFailures(tables: Record<string, MigrateSimpleTableResult>,
 
 export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]): Promise<void> {
   const opts = parseArgs(args);
-  const sourceKind = sqlEngineKind(sourceEngine.kind, 'gbrain migrate'); // SQL on both sides: a Rust source refuses before any read.
+  const sourceKind = sqlEngineKind(sourceEngine.kind, 'tenxbrain migrate'); // SQL on both sides: a Rust source refuses before any read.
   await assertWindowsGraduationPlatform(sourceEngine, opts);
   const migration = { from: sourceKind, to: opts.targetEngine };
   await assertUnmanagedCanonicalWriter(sourceEngine, 'engine migration', { migration: { side: 'source', ...migration } });
   await assertLegacyEngineMigration(sourceEngine, { side: 'source', ...migration });
   const config = loadConfig();
   if (!config) {
-    console.error('No brain configured. Run: gbrain init');
+    console.error('No brain configured. Run: tenxbrain init');
     process.exit(1);
   }
 
@@ -1052,7 +1052,7 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
       return;
     }
   } else {
-    targetConfig.database_path = opts.targetPath || gbrainPath('brain.pglite');
+    targetConfig.database_path = opts.targetPath || tenxbrainPath('brain.pglite');
   }
   const targetId = migrationTargetId(targetConfig);
 
@@ -1099,7 +1099,7 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
     // a manifest tracking a previous attempt must not be trusted to skip
     // pages, regardless of whether the target LOOKED non-empty just now
     // (e.g. the target DB file was recreated out-of-band but
-    // ~/.gbrain/migrate-manifest.json survived) — round 2 of #3194.
+    // ~/.tenxbrain/migrate-manifest.json survived) — round 2 of #3194.
     manifest = null;
   } else if (targetStats.page_count > 0 && !resumingMatchingManifest) {
     console.error(`Target brain is not empty (${targetStats.page_count} pages).`);
@@ -1217,7 +1217,7 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
         const key = f.source_id === 'default' ? f.slug : `${f.source_id}::${f.slug}`;
         console.error(`  - ${key}: ${f.reason}`);
       }
-      console.error('Re-run `gbrain migrate` to retry the failed pages (already-copied pages resume via the manifest).');
+      console.error('Re-run `tenxbrain migrate` to retry the failed pages (already-copied pages resume via the manifest).');
       // Non-fatal so the run still copies links + config for everything that
       // DID land, but the process must exit non-zero — a partial migration
       // must never look identical to a clean one.
@@ -1264,7 +1264,7 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
       if (factsResult.failed.length > 10) {
         console.error(`  ... and ${factsResult.failed.length - 10} more`);
       }
-      console.error('Re-run `gbrain migrate` to retry (facts re-copy from scratch each run).');
+      console.error('Re-run `tenxbrain migrate` to retry (facts re-copy from scratch each run).');
       // Same contract as page failures: the run keeps going so everything
       // else lands, but it must exit non-zero and must not flip the config.
       setCliExitVerdict(1);
@@ -1275,7 +1275,7 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
     // allowlist (embedding_model / embedding_dimensions / chunk_strategy —
     // the v0.37 Lane C.4 schema metadata) silently dropped everything else:
     // sync anchors, search settings, feature toggles. Those three still copy
-    // as part of copy-all. The file-plane config (`~/.gbrain/config.json`)
+    // as part of copy-all. The file-plane config (`~/.tenxbrain/config.json`)
     // is untouched by this — the newConfig flip below preserves it.
     console.log('Copying config rows...');
     configResult = await copyMigrationConfig(sourceEngine, targetEngine);
@@ -1287,9 +1287,9 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
     // #3194: only flip the ACTIVE config when the migration is fully clean
     // (no page failures AND no fact-row failures). A partial migration
     // leaves the target's data incomplete; auto-switching
-    // every subsequent `gbrain` invocation onto that incomplete target would
+    // every subsequent `tenxbrain` invocation onto that incomplete target would
     // (a) make the failure invisible behind otherwise-normal usage and (b)
-    // break the natural retry — `gbrain migrate --to X` again would hit the
+    // break the natural retry — `tenxbrain migrate --to X` again would hit the
     // "Already using X engine" guard even though the migration never actually
     // finished. Leaving the file-plane config untouched keeps the source the
     // active engine, so a retry (which resumes via the still-intact manifest)
@@ -1305,13 +1305,13 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
       console.log(`Projections: ${drained.rebuilt} rebuilt, ${drained.superseded} superseded, ${drained.failed.length} failed, ${drained.remaining} still queued.`);
       if (projectionsFailed) {
         for (const f of drained.failed.slice(0, 10)) console.error(`  - ${f.source_id}/${f.slug}: ${f.reason}`);
-        console.error('The active engine was NOT switched: the target has pages whose text projection did not rebuild. Fix them (`gbrain projections drain` on the target names each next step), then re-run `gbrain migrate` to resume.');
+        console.error('The active engine was NOT switched: the target has pages whose text projection did not rebuild. Fix them (`tenxbrain projections drain` on the target names each next step), then re-run `tenxbrain migrate` to resume.');
         setCliExitVerdict(1);
       }
     }
     if (failures.length === 0 && factsResult.failed.length === 0 && loopRowsFailed === 0 && projectionsFailed === 0) {
-      const existingFile = (await import('../core/config.ts')).loadConfigFileOnly() ?? ({} as GBrainConfig);
-      const newConfig: GBrainConfig = {
+      const existingFile = (await import('../core/config.ts')).loadConfigFileOnly() ?? ({} as TenxBrainConfig);
+      const newConfig: TenxBrainConfig = {
         ...existingFile,
         engine: opts.targetEngine,
         ...(opts.targetEngine === 'postgres'
@@ -1320,12 +1320,12 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
       };
       saveConfig(newConfig);
       // An exported connection-string env var overrides the file config for
-      // every gbrain process (including the relaunched daemon), which would
+      // every tenxbrain process (including the relaunched daemon), which would
       // silently keep the whole brain on the OLD engine after this flip.
       const envUrl = effectiveEnvDatabaseUrl();
       if (envUrl && envUrl !== targetConfig.database_url) {
         console.warn('WARNING: a DATABASE_URL-style env var is exported and does not match the migration target.');
-        console.warn('It overrides config.json for every gbrain process — unset it (shell profile, launchd plist, systemd unit) or the brain stays on the old engine.');
+        console.warn('It overrides config.json for every tenxbrain process — unset it (shell profile, launchd plist, systemd unit) or the brain stays on the old engine.');
       }
       // Clean up the resume manifest — only safe once nothing is left pending.
       clearManifest();
@@ -1376,7 +1376,7 @@ export async function runMigrateEngine(sourceEngine: BrainEngine, args: string[]
       loopRowsFailed > 0 ? `${loopRowsFailed} open-loop row(s) failed` : '',
     ].filter(Boolean).join('; ');
     console.log(`\nMigration completed with errors. ${parts}. See failure list above.`);
-    console.log(`Config NOT switched — still using engine: ${config.engine}. Re-run \`gbrain migrate --to ${opts.targetEngine}\` to retry; already-copied pages resume via the manifest.`);
+    console.log(`Config NOT switched — still using engine: ${config.engine}. Re-run \`tenxbrain migrate --to ${opts.targetEngine}\` to retry; already-copied pages resume via the manifest.`);
   } else {
     console.log(`\nMigration complete. ${migrated} pages transferred.`);
     console.log(`Config updated to engine: ${opts.targetEngine}`);
@@ -1472,7 +1472,7 @@ async function verifyTarget(engine: BrainEngine, expectedPages: number, expected
     if (health.embed_coverage >= 0.9) {
       console.log(`  ok  embeddings: ${pct}% coverage, ${health.missing_embeddings} missing`);
     } else {
-      console.warn(`  WARN embeddings: ${pct}% coverage, ${health.missing_embeddings} missing. Run: gbrain embed --stale`);
+      console.warn(`  WARN embeddings: ${pct}% coverage, ${health.missing_embeddings} missing. Run: tenxbrain embed --stale`);
     }
   } catch (e) {
     console.warn(`  WARN embeddings: could not measure (${e instanceof Error ? e.message : String(e)})`);
@@ -1485,11 +1485,11 @@ async function verifyTarget(engine: BrainEngine, expectedPages: number, expected
     if (schemaVersion >= LATEST_VERSION) {
       console.log(`  ok  schema: version ${schemaVersion}`);
     } else {
-      console.warn(`  WARN schema: version ${schemaVersion} (latest: ${LATEST_VERSION}). Run: gbrain apply-migrations --yes`);
+      console.warn(`  WARN schema: version ${schemaVersion} (latest: ${LATEST_VERSION}). Run: tenxbrain apply-migrations --yes`);
     }
   } catch {
     console.warn('  WARN schema: version could not be read');
   }
 
-  console.log('  Full health check: gbrain doctor');
+  console.log('  Full health check: tenxbrain doctor');
 }

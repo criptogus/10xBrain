@@ -6,7 +6,7 @@
  *   - runSubagentViaGateway builds ChatToolDef[] + ToolHandler Map from ToolDef
  *   - Calls gateway.toolLoop() with persistence callbacks
  *   - Callbacks write subagent_messages (v2 ChatBlock shape) +
- *     subagent_tool_executions (with ordinal + gbrain_tool_use_id) under
+ *     subagent_tool_executions (with ordinal + tenxbrain_tool_use_id) under
  *     the write-ordering invariant
  *   - Returns SubagentResult mapped from gateway loop result
  *
@@ -340,10 +340,10 @@ describe('runSubagentViaGateway (v0.38 Slice 1 — full handler path through gat
     expect(executions[0].name).toBe('search');
     expect(executions[0].input).toEqual({ q: 'acme' });
 
-    // Verify v2 stable-ID persistence: ordinal + gbrain_tool_use_id populated.
+    // Verify v2 stable-ID persistence: ordinal + tenxbrain_tool_use_id populated.
     const toolRows = await engine.executeRaw<Record<string, unknown>>(
       `SELECT message_idx, tool_use_id, tool_name, status, ordinal,
-              gbrain_tool_use_id::text AS gbrain_tool_use_id, schema_version
+              tenxbrain_tool_use_id::text AS tenxbrain_tool_use_id, schema_version
          FROM subagent_tool_executions
         WHERE job_id = $1`,
       [jobId],
@@ -353,7 +353,7 @@ describe('runSubagentViaGateway (v0.38 Slice 1 — full handler path through gat
     expect(toolRows[0].status).toBe('complete');
     expect(toolRows[0].ordinal).toBe(0);
     expect(toolRows[0].schema_version).toBe(2); // v0.38 write
-    expect(String(toolRows[0].gbrain_tool_use_id)).toMatch(/^[0-9a-f-]{36}$/); // UUID v7
+    expect(String(toolRows[0].tenxbrain_tool_use_id)).toMatch(/^[0-9a-f-]{36}$/); // UUID v7
     expect(toolRows[0].tool_use_id).toBe('provider-tc-1'); // raw provider id preserved (#4155)
 
     // Token accumulation across both turns.
@@ -757,7 +757,7 @@ describe('runSubagentViaGateway (v0.38 Slice 1 — full handler path through gat
       `SELECT content_blocks FROM subagent_messages WHERE job_id = $1 ORDER BY message_idx DESC LIMIT 1`,
       [jobId],
     );
-    expect(JSON.stringify(lastMsg[0]?.content_blocks)).toContain('gbrain_doom_loop_stop');
+    expect(JSON.stringify(lastMsg[0]?.content_blocks)).toContain('tenxbrain_doom_loop_stop');
   });
 
   it('doom_loop: repeated DelegationDeniedError on gateway path is excluded from loop breaker (GST-5462)', async () => {

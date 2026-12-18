@@ -1,20 +1,20 @@
 /**
  * Fix wave 5 cross-lane journeys on a mounted PGLite brain (ENG-O14), with
- * real `gbrain serve` and CLI subprocesses under a sandboxed HOME and a
- * non-default GBRAIN_HOME (so #5195 gives this brain its own autopilot job):
+ * real `tenxbrain serve` and CLI subprocesses under a sandboxed HOME and a
+ * non-default TENX_HOME (so #5195 gives this brain its own autopilot job):
  *
- *   - #5237 + #5401 + #5195: a resident serve started in a `.gbrain-mount`
- *     project owns the mount; `gbrain projections drain` refuses with
+ *   - #5237 + #5401 + #5195: a resident serve started in a `.tenxbrain-mount`
+ *     project owns the mount; `tenxbrain projections drain` refuses with
  *     projection_owner_resident naming the mount and printing stop/drain/
  *     restart steps with this brain's autopilot names; a CLI write commits
  *     through the mounted owner; the printed manual-serve steps drain it.
- *   - #5157 + #5237: `POST /ingest` on `gbrain serve --http` in that project
+ *   - #5157 + #5237: `POST /ingest` on `tenxbrain serve --http` in that project
  *     returns 409 with the hint for a legacy live row of the mount, and after
  *     the printed recovery commands it returns 202.
  *
  * Serial: real serve children bind sockets and hold PGLite locks; each is
  * stopped in afterEach. A real launchd/systemd job is not installed: the
- * install id is minted the way `gbrain autopilot --install` mints it.
+ * install id is minted the way `tenxbrain autopilot --install` mints it.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -40,9 +40,9 @@ let job: { launchdLabel: string; systemdUnit: string };
 function env(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'GBRAIN_AUTOPILOT_LABEL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
-  return { ...out, HOME: userHome, GBRAIN_HOME: brainHome, GBRAIN_MOUNTS_PATH: join(brainHome, '.gbrain', 'mounts.json'),
-    GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0', GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS: '300' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'TENX_AUTOPILOT_LABEL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
+  return { ...out, HOME: userHome, TENX_HOME: brainHome, TENX_MOUNTS_PATH: join(brainHome, '.tenxbrain', 'mounts.json'),
+    TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0', TENX_SERVE_BOOT_TIMEOUT_SECONDS: '300' };
 }
 
 async function withBrain<T>(path: string, run: (engine: BrainEngine) => Promise<T>): Promise<T> {
@@ -60,7 +60,7 @@ async function freePort(): Promise<number> {
   });
 }
 
-/** Starts `gbrain serve [args]` in the project and waits until `ready` holds. */
+/** Starts `tenxbrain serve [args]` in the project and waits until `ready` holds. */
 async function startServe(args: string[], ready: () => Promise<boolean>) {
   serveStderr = '';
   serve = Bun.spawn(['bun', 'run', CLI, 'serve', ...args], { cwd: project, env: env(), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
@@ -93,10 +93,10 @@ async function cli(args: string[], extra: Record<string, string> = {}) {
   } finally { clearTimeout(timer); }
 }
 
-/** Runs a printed `gbrain …` command verbatim from the project. */
+/** Runs a printed `tenxbrain …` command verbatim from the project. */
 async function printed(command: string) {
   const args = argv(command);
-  expect(args[0]).toBe('gbrain');
+  expect(args[0]).toBe('tenxbrain');
   return cli(args.slice(1));
 }
 
@@ -109,17 +109,17 @@ beforeAll(async () => {
   hostDb = join(root, 'hdb');
   mountDb = join(root, 'mdb');
   project = join(root, 'p');
-  for (const dir of [userHome, join(brainHome, '.gbrain'), project, join(root, 'mount-clone')]) mkdirSync(dir, { recursive: true });
-  writeFileSync(join(brainHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: hostDb }));
-  writeFileSync(join(brainHome, '.gbrain', 'mounts.json'), JSON.stringify({ version: 1, mounts: [
+  for (const dir of [userHome, join(brainHome, '.tenxbrain'), project, join(root, 'mount-clone')]) mkdirSync(dir, { recursive: true });
+  writeFileSync(join(brainHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: hostDb }));
+  writeFileSync(join(brainHome, '.tenxbrain', 'mounts.json'), JSON.stringify({ version: 1, mounts: [
     { id: MOUNT, path: join(root, 'mount-clone'), engine: 'pglite', database_path: mountDb, enabled: true },
   ] }), { mode: 0o600 });
-  const dotfile = join(project, '.gbrain-mount');
+  const dotfile = join(project, '.tenxbrain-mount');
   writeFileSync(dotfile, `${MOUNT}\n`);
   chmodSync(dotfile, 0o644);
   for (const path of [hostDb, mountDb]) await withBrain(path, engine => engine.initSchema());
   // #5195: this non-default home gets its own autopilot job once installed; mint its id as the installer does.
-  job = await withEnv({ HOME: userHome, GBRAIN_HOME: brainHome, GBRAIN_AUTOPILOT_LABEL: undefined }, async () => {
+  job = await withEnv({ HOME: userHome, TENX_HOME: brainHome, TENX_AUTOPILOT_LABEL: undefined }, async () => {
     ensureAutopilotInstallId();
     const resolved = resolveAutopilotJob();
     expect(resolved.kind).toBe('suffixed');
@@ -146,18 +146,18 @@ describe('#5237 + #5401 + #5195 on a mounted PGLite resident', () => {
     expect(refused.exitCode).toBe(2);
     const body = JSON.parse(refused.stdout) as { error: string; message: string; suggestion: string };
     expect(body.error).toBe('projection_owner_resident');
-    expect(body.message).toContain(`The PGLite brain at ${mountDb} is held by gbrain serve (pid ${serve!.pid})`);
-    expect(body.suggestion).toContain(`gbrain doctor --brain ${MOUNT}`);
-    expect(body.suggestion).toContain(`launchctl bootout gui/$(id -u)/${job.launchdLabel} && { gbrain projections drain --brain ${MOUNT};`);
-    expect(body.suggestion).toContain(`systemctl --user stop ${job.systemdUnit} && { gbrain projections drain --brain ${MOUNT}; systemctl --user start ${job.systemdUnit}; }`);
-    expect(body.suggestion).not.toMatch(/com\.gbrain\.autopilot[ .]plist|gbrain-autopilot\.service/);
+    expect(body.message).toContain(`The PGLite brain at ${mountDb} is held by tenxbrain serve (pid ${serve!.pid})`);
+    expect(body.suggestion).toContain(`tenxbrain doctor --brain ${MOUNT}`);
+    expect(body.suggestion).toContain(`launchctl bootout gui/$(id -u)/${job.launchdLabel} && { tenxbrain projections drain --brain ${MOUNT};`);
+    expect(body.suggestion).toContain(`systemctl --user stop ${job.systemdUnit} && { tenxbrain projections drain --brain ${MOUNT}; systemctl --user start ${job.systemdUnit}; }`);
+    expect(body.suggestion).not.toMatch(/com\.tenxbrain\.autopilot[ .]plist|tenxbrain-autopilot\.service/);
 
     const put = await cli(['put', 'notes/mounted-example', '--content', '# Mounted example\n\nWritten through the resident owner.']);
     expect(put.stderr).not.toContain('owner_unavailable');
     expect(put.exitCode).toBe(0);
 
-    // The printed manual-serve steps, verbatim: stop it, run the drain, start gbrain serve again.
-    const manual = /a manual gbrain serve: stop it \(kill (\d+)\), run (gbrain projections drain --brain \S+), then start gbrain serve again/.exec(body.suggestion);
+    // The printed manual-serve steps, verbatim: stop it, run the drain, start tenxbrain serve again.
+    const manual = /a manual tenxbrain serve: stop it \(kill (\d+)\), run (tenxbrain projections drain --brain \S+), then start tenxbrain serve again/.exec(body.suggestion);
     expect(manual?.[1]).toBe(String(serve!.pid));
     await stopServe();
     const drained = await printed(`${manual![2]} --json`);
@@ -176,14 +176,14 @@ describe('#5237 + #5401 + #5195 on a mounted PGLite resident', () => {
 
 describe('#5157 /ingest through a mounted serve owner', () => {
   test('a legacy live row of the mount gives 409 with the hint; after the printed recovery commands /ingest returns 202', async () => {
-    // `gbrain auth` opens the host config's brain even inside a .gbrain-mount project, while the mounted serve verifies
+    // `tenxbrain auth` opens the host config's brain even inside a .tenxbrain-mount project, while the mounted serve verifies
     // tokens against the mount; so the token is minted with a config that names the mount's datastore.
     const tokenHome = join(root, 'token-home');
-    mkdirSync(join(tokenHome, '.gbrain'), { recursive: true });
-    writeFileSync(join(tokenHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: mountDb }));
-    const created = await cli(['auth', 'create', 'w5-journey', '--scopes', 'read,write'], { GBRAIN_HOME: tokenHome });
+    mkdirSync(join(tokenHome, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tokenHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: mountDb }));
+    const created = await cli(['auth', 'create', 'w5-journey', '--scopes', 'read,write'], { TENX_HOME: tokenHome });
     expect(created.exitCode).toBe(0);
-    const token = (created.stdout.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+    const token = (created.stdout.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     expect(token).not.toBe('');
     const port = await freePort();
     const base = `http://127.0.0.1:${port}`;
@@ -206,12 +206,12 @@ describe('#5157 /ingest through a mounted serve owner', () => {
     const body = await refused.json() as { error: string; message: string; hint: string; docs_url: string };
     expect(body).toMatchObject({ error: 'permission_denied', docs_url: 'docs/guides/repair.md#legacy-job-authority' });
     expect(body.message).toContain(`job ${jobId} (ingest_capture, waiting)`);
-    expect(body.hint).toStartWith('Stop producers (gbrain serve, gbrain autopilot) and workers');
+    expect(body.hint).toStartWith('Stop producers (tenxbrain serve, tenxbrain autopilot) and workers');
 
     const commands: string[] = [];
     await stopServe();
-    commands.push('stop gbrain serve');
-    const preview = /preview with (gbrain jobs authorize-legacy --select "[^"]+")/.exec(body.hint)?.[1];
+    commands.push('stop tenxbrain serve');
+    const preview = /preview with (tenxbrain jobs authorize-legacy --select "[^"]+")/.exec(body.hint)?.[1];
     expect(preview).toBeDefined();
     const previewed = await printed(preview!);
     expect(previewed.exitCode).toBe(0);
@@ -222,7 +222,7 @@ describe('#5157 /ingest through a mounted serve owner', () => {
     expect((await printed(apply!)).exitCode).toBe(0);
     commands.push(apply!);
     await http();
-    commands.push('restart gbrain serve');
+    commands.push('restart tenxbrain serve');
     const accepted = await ingest(content);
     expect(accepted.status).toBe(202);
     expect((await accepted.json() as { job_id: number }).job_id).toBe(jobId);

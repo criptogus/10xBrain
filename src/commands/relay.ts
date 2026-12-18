@@ -1,10 +1,10 @@
 /**
- * Standalone CLI command group: `gbrain relay <subcommand>`.
+ * Standalone CLI command group: `tenxbrain relay <subcommand>`.
  *
  * Strictly pre-connect and engine-free: NEVER connects to `BrainEngine` or
  * opens the owner brain database. Operates exclusively on the isolated
- * mode-0600 `RelayStore` (`~/.gbrain/relay/relay.sqlite` or
- * `GBRAIN_RELAY_POSTGRES_URL`) and the mode-0600 Unix-domain upstream socket.
+ * mode-0600 `RelayStore` (`~/.tenxbrain/relay/relay.sqlite` or
+ * `TENX_RELAY_POSTGRES_URL`) and the mode-0600 Unix-domain upstream socket.
  */
 import { readFileSync } from 'node:fs';
 import { setCliExitVerdict, writeStdoutFinal } from '../core/cli-force-exit.ts';
@@ -117,9 +117,9 @@ function parseOptionalInt(raw: string | undefined, name: string): number | undef
 }
 
 function openStoreFromArgs(args: string[]) {
-  const dbPath = readFlagValue(args, '--db-path') ?? process.env.GBRAIN_RELAY_DB_PATH ?? resolveDefaultRelayDbPath();
-  const postgresUrl = process.env.GBRAIN_RELAY_POSTGRES_URL;
-  const brainDatabaseUrl = process.env.GBRAIN_DATABASE_URL ?? process.env.DATABASE_URL;
+  const dbPath = readFlagValue(args, '--db-path') ?? process.env.TENX_RELAY_DB_PATH ?? resolveDefaultRelayDbPath();
+  const postgresUrl = process.env.TENX_RELAY_POSTGRES_URL;
+  const brainDatabaseUrl = process.env.TENX_DATABASE_URL ?? process.env.DATABASE_URL;
   if (!postgresUrl) {
     return withRelayV1InitGuard(dbPath, () => openRelayStore({ dbPath, postgresUrl, brainDatabaseUrl }));
   }
@@ -128,7 +128,7 @@ function openStoreFromArgs(args: string[]) {
 
 function defaultSocketPaths(args: string[]): { socketPath: string; secretPath: string } {
   const relayDir = resolveDefaultRelayDir();
-  const socketPath = readFlagValue(args, '--socket') ?? process.env.GBRAIN_RELAY_SOCKET_PATH ?? join(relayDir, 'upstream.sock');
+  const socketPath = readFlagValue(args, '--socket') ?? process.env.TENX_RELAY_SOCKET_PATH ?? join(relayDir, 'upstream.sock');
   const secretPath = readFlagValue(args, '--secret-path') ?? join(relayDir, 'upstream.secret');
   return { socketPath, secretPath };
 }
@@ -138,7 +138,7 @@ async function emitOutput(json: boolean, doc: unknown, human: string): Promise<v
 }
 
 async function printRelayHelp(): Promise<void> {
-  await writeStdoutFinal(`Usage: gbrain relay <subcommand> [options]
+  await writeStdoutFinal(`Usage: tenxbrain relay <subcommand> [options]
 
 Standalone, engine-free MCP relay surface (POST /relay/mcp, surface: "relay").
 Never touches the owner BrainEngine, /mcp, or /oauth/*.
@@ -228,13 +228,13 @@ async function runServe(args: string[]): Promise<void> {
   if (effectiveSurface === 'both') {
     if (hasFlag(args, '--behind-serve') || hasFlag(args, '--funnel')) {
       throw new Error(
-        'gbrain relay serve --surface both cannot be combined with --behind-serve or --funnel (Relay v1 does not permit proxied internet exposure; run --surface v2 separately for proxied listeners)',
+        'tenxbrain relay serve --surface both cannot be combined with --behind-serve or --funnel (Relay v1 does not permit proxied internet exposure; run --surface v2 separately for proxied listeners)',
       );
     }
     const explicitHost = readFlagValue(args, '--host');
     if (!explicitHost) {
       throw new Error(
-        'gbrain relay serve --surface both requires an explicit --host <ip> (v1 defaults to LAN while v2 defaults to loopback)',
+        'tenxbrain relay serve --surface both requires an explicit --host <ip> (v1 defaults to LAN while v2 defaults to loopback)',
       );
     }
     const deploy = deploymentFromArgs(args);
@@ -268,7 +268,7 @@ async function runServe(args: string[]): Promise<void> {
           allowPublicBind: deploy.allowPublicBind,
           allowedHosts,
           canary: { release_sha: v1ReleaseSha, config_hash: v1ConfigHash },
-          youtubeApiKey: process.env.GBRAIN_RELAY_YOUTUBE_API_KEY,
+          youtubeApiKey: process.env.TENX_RELAY_YOUTUBE_API_KEY,
           tls,
         },
         hostname,
@@ -307,7 +307,7 @@ async function runServe(args: string[]): Promise<void> {
       await emitOutput(
         jsonMode,
         info,
-        `gbrain relay listening on ${combined.v1Url} (v1) and ${combined.v2McpUrl} (v2)`,
+        `tenxbrain relay listening on ${combined.v1Url} (v1) and ${combined.v2McpUrl} (v2)`,
       );
       await waitForShutdownSignal(async () => {
         await combined?.stop();
@@ -351,7 +351,7 @@ async function runServe(args: string[]): Promise<void> {
     allowPublicBind: deploy.allowPublicBind,
     allowedHosts,
     canary: { release_sha: releaseSha, config_hash: configHash },
-    youtubeApiKey: process.env.GBRAIN_RELAY_YOUTUBE_API_KEY,
+    youtubeApiKey: process.env.TENX_RELAY_YOUTUBE_API_KEY,
     tls,
   });
 
@@ -364,7 +364,7 @@ async function runServe(args: string[]): Promise<void> {
     release_sha: releaseSha,
     config_hash: configHash,
   };
-  await emitOutput(jsonMode, info, `gbrain relay listening on ${mcpServer.url} (upstream socket: ${ipcServer.socketPath})`);
+  await emitOutput(jsonMode, info, `tenxbrain relay listening on ${mcpServer.url} (upstream socket: ${ipcServer.socketPath})`);
 
   await waitForShutdownSignal(async () => {
     await mcpServer.stop();
@@ -380,12 +380,12 @@ async function runListen(args: string[]): Promise<void> {
   }
   const ghomeDir =
     readFlagValue(args, '--ghome-dir') ??
-    process.env.GBRAIN_RELAY_GHOME_PATH ??
+    process.env.TENX_RELAY_GHOME_PATH ??
     join(resolveDefaultRelayDir(), 'ghome');
   const resolvedPath = readFlagValue(args, '--resolved-path');
   const triageInboxDir = readFlagValue(args, '--triage-inbox-dir');
-  const openclawBin = readFlagValue(args, '--openclaw-bin') ?? process.env.GBRAIN_RELAY_OPENCLAW_BIN;
-  const policyFile = readFlagValue(args, '--policy-file') ?? process.env.GBRAIN_RELAY_POLICY_PATH;
+  const openclawBin = readFlagValue(args, '--openclaw-bin') ?? process.env.TENX_RELAY_OPENCLAW_BIN;
+  const policyFile = readFlagValue(args, '--policy-file') ?? process.env.TENX_RELAY_POLICY_PATH;
   const pollIntervalMs = parseOptionalInt(readFlagValue(args, '--poll-ms'), '--poll-ms') ?? 2000;
   const reconcileIntervalMs = parseOptionalInt(readFlagValue(args, '--reconcile-ms'), '--reconcile-ms') ?? 5000;
   const once = hasFlag(args, '--once');
@@ -437,7 +437,7 @@ async function runListen(args: string[]): Promise<void> {
     startupError = err;
   });
   if (!jsonMode) {
-    console.log(`gbrain relay listen running (harness=${harness}, endpoint=${listener.endpointId})`);
+    console.log(`tenxbrain relay listen running (harness=${harness}, endpoint=${listener.endpointId})`);
   }
   await Promise.race([
     startPromise,
@@ -467,7 +467,7 @@ async function runToken(args: string[]): Promise<void> {
       const roleRaw = readFlagValue(rest, '--role') ?? 'kid_agent';
       const ttlDays = parseOptionalInt(readFlagValue(rest, '--ttl-days'), '--ttl-days') ?? 30;
       if (!deviceId || !childId) {
-        throw new Error('gbrain relay token mint requires --device <id> and --child <id>');
+        throw new Error('tenxbrain relay token mint requires --device <id> and --child <id>');
       }
       if (roleRaw !== 'kid_agent' && roleRaw !== 'parent_device') {
         throw new Error('--role must be kid_agent or parent_device');
@@ -516,7 +516,7 @@ async function runToken(args: string[]): Promise<void> {
         readFlagValue(rest, '--token-id') ??
         readFirstPositional(rest, new Set(['--db-path', '--token-id', '--child', '--device', '--role', '--ttl-days']));
       if (!tokenId) {
-        throw new Error('gbrain relay token revoke requires <token_id> or --token-id <id>');
+        throw new Error('tenxbrain relay token revoke requires <token_id> or --token-id <id>');
       }
       const revoked = store.revokeToken(tokenId);
       await emitOutput(
@@ -528,7 +528,7 @@ async function runToken(args: string[]): Promise<void> {
       return;
     }
 
-    throw new Error('Usage: gbrain relay token <mint|list|revoke> [options]');
+    throw new Error('Usage: tenxbrain relay token <mint|list|revoke> [options]');
   } finally {
     store.close();
   }
@@ -568,7 +568,7 @@ async function runCatalogRefresh(args: string[]): Promise<void> {
   const ageBand = readFlagValue(args, '--age-band') ?? '6-8';
   const channelsRaw = readFlagValue(args, '--channels');
   if (!childId || !channelsRaw) {
-    throw new Error('gbrain relay catalog-refresh requires --child <id> and --channels <UC...,UC...>');
+    throw new Error('tenxbrain relay catalog-refresh requires --child <id> and --channels <UC...,UC...>');
   }
   const allowedChannelIds = channelsRaw.split(',').map((s) => s.trim()).filter(Boolean);
   const blockedChannelIds = (readFlagValue(args, '--blocked-channels') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -583,7 +583,7 @@ async function runCatalogRefresh(args: string[]): Promise<void> {
   const catalogVersion = readFlagValue(args, '--version');
   const keyPath =
     readFlagValue(args, '--key-path') ??
-    process.env.GBRAIN_RELAY_SIGNING_KEY_PATH ??
+    process.env.TENX_RELAY_SIGNING_KEY_PATH ??
     join(resolveDefaultRelayDir(), 'catalog-signing.ed25519.der');
 
   const keyPair = ensureCatalogSigningKey(keyPath);
@@ -600,7 +600,7 @@ async function runCatalogRefresh(args: string[]): Promise<void> {
       keyPair,
       catalogVersion,
       ttlSeconds: ttlHours * 3600,
-      youtubeApiKey: process.env.GBRAIN_RELAY_YOUTUBE_API_KEY,
+      youtubeApiKey: process.env.TENX_RELAY_YOUTUBE_API_KEY,
       requireMadeForKids,
       minDurationSeconds,
       outPath,
@@ -635,7 +635,7 @@ async function runSyncDecision(args: string[]): Promise<void> {
   } else {
     const queueId = readFlagValue(args, '--queue-id');
     if (!queueId) {
-      throw new Error('gbrain relay sync-decision requires --file <json> or --queue-id <bobochang:op_id>');
+      throw new Error('tenxbrain relay sync-decision requires --file <json> or --queue-id <bobochang:op_id>');
     }
     const rawDecision = readFlagValue(args, '--decision');
     if (
@@ -672,7 +672,7 @@ async function runSyncDecision(args: string[]): Promise<void> {
   }
 
   const resolvedPath = readFlagValue(args, '--resolved-path');
-  const policyFile = readFlagValue(args, '--policy-file') ?? process.env.GBRAIN_RELAY_POLICY_PATH;
+  const policyFile = readFlagValue(args, '--policy-file') ?? process.env.TENX_RELAY_POLICY_PATH;
   const policyProvider = policyFile ? loadRelayPolicyFile(policyFile) : undefined;
   const choreStarsResolver = policyProvider?.getChoreList
     ? (work: { child_id: string; payload: Record<string, unknown> | null }): number => {
@@ -717,7 +717,7 @@ async function runHomeworkPush(args: string[]): Promise<void> {
   const direct = hasFlag(args, '--direct');
   const filePath = readFlagValue(args, '--file');
   if (!filePath) {
-    throw new Error('gbrain relay homework-push requires --file <json>');
+    throw new Error('tenxbrain relay homework-push requires --file <json>');
   }
   const rawParsed = readJsonFileOrThrow(filePath);
   const valid = validateIntentPayload('bobochang.homework.sync.v1', 'response', rawParsed);
@@ -752,7 +752,7 @@ async function runDigestList(args: string[]): Promise<void> {
   const jsonMode = isJsonMode(args);
   const childId = readFlagValue(args, '--child');
   if (!childId) {
-    throw new Error('gbrain relay digest-list requires --child <id>');
+    throw new Error('tenxbrain relay digest-list requires --child <id>');
   }
   const sinceIso = readFlagValue(args, '--since');
   if (sinceIso !== undefined && !isRfc3339DateTime(sinceIso)) {
@@ -929,7 +929,7 @@ export async function runRelayCommand(args: string[]): Promise<void> {
       if (isV2Serve && V2_SERVE_ALLOWED_FLAGS.has(flagName)) continue;
       if (V2_ONLY_FLAGS.has(flagName)) {
         throw new Error(
-          `Flag ${flagName} is only supported on Relay v2 commands (gbrain relay serve --v2 / grant / session / attach / canary --v2), not 'gbrain relay ${sub}'`,
+          `Flag ${flagName} is only supported on Relay v2 commands (tenxbrain relay serve --v2 / grant / session / attach / canary --v2), not 'tenxbrain relay ${sub}'`,
         );
       }
     }
@@ -969,7 +969,7 @@ export async function runRelayCommand(args: string[]): Promise<void> {
       return;
     default:
       throw new Error(
-        `Unknown relay subcommand "${sub}". Run 'gbrain relay --help' for serve, listen, token, grant, canary, catalog-refresh, sync-decision, homework-push, digest-list, status.`,
+        `Unknown relay subcommand "${sub}". Run 'tenxbrain relay --help' for serve, listen, token, grant, canary, catalog-refresh, sync-decision, homework-push, digest-list, status.`,
       );
   }
 }

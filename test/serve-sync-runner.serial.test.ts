@@ -3,7 +3,7 @@
  *
  * What these tests protect:
  *   - single-flight: a second start while a job runs answers `busy` fast;
- *     correctness still rests on the gbrain-sync row lock inside performSync.
+ *     correctness still rests on the tenxbrain-sync row lock inside performSync.
  *   - clientToken attach: a lost-ack retry finds its OWN job (running → same
  *     jobId; retained terminal → completed:true) instead of duplicate-running.
  *   - abort → typed partial → checkpoint resume: the abort/resume story the
@@ -81,7 +81,7 @@ describe('serve-sync-runner delegated jobs', () => {
   beforeEach(async () => {
     __resetDelegatedSyncForTests();
     await resetPgliteState(engine);
-    repoPath = mkdtempSync(join(tmpdir(), 'gbrain-ssr-'));
+    repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-ssr-'));
     gitInit(repoPath);
     mkdirSync(join(repoPath, 'topics'), { recursive: true });
     writeNote('alpha', 'Alpha Example');
@@ -338,9 +338,9 @@ describe('serve-sync-runner delegated jobs', () => {
 
   test('settle bound resolver clamps and defaults sanely', () => {
     expect(delegatedSyncSettleMs({})).toBe(3000);
-    expect(delegatedSyncSettleMs({ GBRAIN_SERVE_SYNC_SETTLE_MS: '8000' })).toBe(8000);
-    expect(delegatedSyncSettleMs({ GBRAIN_SERVE_SYNC_SETTLE_MS: '-5' })).toBe(3000);
-    expect(delegatedSyncSettleMs({ GBRAIN_SERVE_SYNC_SETTLE_MS: 'junk' })).toBe(3000);
-    expect(delegatedSyncSettleMs({ GBRAIN_SERVE_SYNC_SETTLE_MS: '999999' })).toBe(60_000);
+    expect(delegatedSyncSettleMs({ TENX_SERVE_SYNC_SETTLE_MS: '8000' })).toBe(8000);
+    expect(delegatedSyncSettleMs({ TENX_SERVE_SYNC_SETTLE_MS: '-5' })).toBe(3000);
+    expect(delegatedSyncSettleMs({ TENX_SERVE_SYNC_SETTLE_MS: 'junk' })).toBe(3000);
+    expect(delegatedSyncSettleMs({ TENX_SERVE_SYNC_SETTLE_MS: '999999' })).toBe(60_000);
   });
 });

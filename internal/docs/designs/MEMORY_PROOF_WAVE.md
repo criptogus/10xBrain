@@ -1,23 +1,23 @@
-<!-- /autoplan restore point: "/home/user/.gstack/projects/garrytan-gbrain/plan-memory-proof-wave-autoplan-restore-20261005-005821.md" -->
+<!-- /autoplan restore point: "/home/user/.gstack/projects/garrytan-10xbrain/plan-memory-proof-wave-autoplan-restore-20261005-005821.md" -->
 # Memory proof wave: matched receipts against extract-first memory servers
 
-Status: approved October 5, 2026 (as written; spend cap later raised to $2,800, margin set to 3.0 points). Revised after the CEO, DX and engineering reviews. Covers garrytan/gbrain and garrytan/gbrain-evals.
+Status: approved October 5, 2026 (as written; spend cap later raised to $2,800, margin set to 3.0 points). Revised after the CEO, DX and engineering reviews. Covers garrytan/10xbrain and garrytan/10xbrain-evals.
 
 ## Implementation plan
 
 ### Goal
 
 Find, with matched and reproducible receipts, the lowest total cost at which an agent memory
-reliably answers, corrects and withdraws what it was told, and show where gbrain is ahead of
+reliably answers, corrects and withdraws what it was told, and show where 10xbrain is ahead of
 the strongest extract-first memory server on that measure. "Extract-first" means a system
 that calls an LLM on writes to pull facts out of the text, keeps those facts in a database,
-and generates readable pages from it. gbrain's writes call no LLM, keep everything, and its
+and generates readable pages from it. 10xbrain's writes call no LLM, keep everything, and its
 markdown pages are the record. The comparator also keeps raw chunks and has correction
 operations; the wave tests workloads, not impossibility claims.
 
 **Primary claim (preregistered).** On untouched sealed conversations, under one audited
 protocol with the same answer model, judge and delivered-context targets for both systems,
-gbrain's graded accuracy on BEAM 500k + 1M is non-inferior to the comparator's (one-sided 95%
+10xbrain's graded accuracy on BEAM 500k + 1M is non-inferior to the comparator's (one-sided 95%
 bound of the paired difference above −2.0 points, small-cluster-robust bootstrap stratified by
 split, coverage validated by simulation), at a lower total cost per correct answer under a
 preregistered cost formula. Before any sealed cell runs, the preregistration states what is
@@ -63,34 +63,34 @@ single-turn 66/77 total and 33/43 active passes. Facts established while plannin
 
 | Need | Where it lives today |
 |---|---|
-| Batch writes with per-page receipts and `wait_ms` | `put_pages`, gbrain#6025 (merge train) |
+| Batch writes with per-page receipts and `wait_ms` | `put_pages`, 10xbrain#6025 (merge train) |
 | Unchanged-chunk embedding reuse on edit | `planEmbeddingReuse` in `src/core/embed-reuse.ts`, used by `src/core/import-file.ts` |
-| Observation / validity / recorded dates | `src/core/ai/date-grounding.ts`, gbrain#6020 (draft) |
-| Relationship edges with validity windows; multi-hop planner | gbrain#6018, gbrain#6019 (drafts) |
+| Observation / validity / recorded dates | `src/core/ai/date-grounding.ts`, 10xbrain#6020 (draft) |
+| Relationship edges with validity windows; multi-hop planner | 10xbrain#6018, 10xbrain#6019 (drafts) |
 | Token-budgeted evidence delivery (`return_unit` page/chunk) | `src/core/search/evidence-delivery.ts`; remote budgets clamp at 32k today |
 | Takes with holder, weight, prediction grading | `src/core/cycle/extract-takes.ts`, `grade-takes.ts` |
 | Scheduled saved-question answering | `src/core/cycle/auto-think.ts` (7 config keys incl. `enabled`, `auto_commit`, budget, cooldown, model; default off; not in the cycle dispatcher) |
 | Revision-guarded publication and same-transaction invalidation | `src/core/persistence/memory-prepare.ts`, `src/core/facts/withdrawal.ts` |
 | Consent machinery for paid work | `src/core/consent.ts`, `consent-preapproval.ts` |
-| Hermetic gbrain runs in evals | gbrain-evals `eval/runner/hermetic-env.ts`, `gbrain-under-test.ts` (`GBRAIN_UNDER_TEST`) |
-| Opaque LongMemEval session ids with scorer-only reverse map | gbrain-evals `eval/runner/longmemeval-session-ids.ts` |
-| Sealed-data commitment hashes, access log, `--decision-id` | gbrain-evals sealed-confirmation machinery |
-| Spend ledger (single Bun process, five paid hosts) | gbrain-evals `eval/runner/budget-ledger.ts` |
-| PrecisionMemBench gbrain adapters | gbrain-evals `eval/precisionmembench/` |
+| Hermetic 10xbrain runs in evals | 10xbrain-evals `eval/runner/hermetic-env.ts`, `10xbrain-under-test.ts` (`TENX_UNDER_TEST`) |
+| Opaque LongMemEval session ids with scorer-only reverse map | 10xbrain-evals `eval/runner/longmemeval-session-ids.ts` |
+| Sealed-data commitment hashes, access log, `--decision-id` | 10xbrain-evals sealed-confirmation machinery |
+| Spend ledger (single Bun process, five paid hosts) | 10xbrain-evals `eval/runner/budget-ledger.ts` |
+| PrecisionMemBench 10xbrain adapters | 10xbrain-evals `eval/precisionmembench/` |
 
-### Workstream A (gbrain-evals): one audited protocol, both systems
+### Workstream A (10xbrain-evals): one audited protocol, both systems
 
 A0. **Protocol and safety gate. Free contract work first; no broad paid run until it passes.**
-1. *Power simulation (free).* From the committed per-question files and gbrain's paired
+1. *Power simulation (free).* From the committed per-question files and 10xbrain's paired
    LongMemEval discordance, simulate the primary test on BEAM 500k + 1M (70 conversations,
    split by conversation 14 dev / 14 validation / 42 sealed). Validate the bootstrap's coverage.
    The result sets the margin and the go/no-go before money is spent.
-2. *Launcher.* `bun run harness:cell <cell-id>` in gbrain-evals installs the pinned harness
-   with `uv` (CPU wheels), registers the gbrain and comparator providers into the harness
+2. *Launcher.* `bun run harness:cell <cell-id>` in 10xbrain-evals installs the pinned harness
+   with `uv` (CPU wheels), registers the 10xbrain and comparator providers into the harness
    registry at runtime, sets resolved model ids through `OMB_*` variables with `.env` loading
    disabled, wraps the answer model, and runs the harness CLI. Output directories and
-   `memory_provider` fields use `gbrain` and `comparator`; a CI grep guard blocks the
-   comparator's product name in gbrain-evals.
+   `memory_provider` fields use `10xbrain` and `comparator`; a CI grep guard blocks the
+   comparator's product name in 10xbrain-evals.
 3. *Cell identity and resume.* A content-addressed cell id over dataset/split manifest hashes,
    code pins, resolved config, models, prompt and scorer revisions, lane, budget and mode.
    Stores, caches and outputs are namespaced by cell id. Actions: `plan` (estimate, no spend),
@@ -98,7 +98,7 @@ A0. **Protocol and safety gate. Free contract work first; no broad paid run unti
    judge) and refuses mismatches; sealed cells never use `--only-failed` or merged reruns.
    Each answer receipt keeps the exact serialized model request.
 4. *Paid-request boundary.* Every model, embedding and rerank request from the harness
-   (Python), the gbrain MCP child and the comparator server goes through one local metering
+   (Python), the 10xbrain MCP child and the comparator server goes through one local metering
    proxy (base-URL overrides per provider) that prices Gemini, Groq, OpenAI, Anthropic and
    Voyage requests, reserves before dispatch against one shared ledger, decodes actual usage,
    and refuses at the cap. Tests prove a zero balance blocks network dispatch from each
@@ -118,20 +118,20 @@ A0. **Protocol and safety gate. Free contract work first; no broad paid run unti
    never promoted to observation dates; both systems receive the same dates.
 8. *Delivered-context targets.* The wrapper counts the exact context text inserted into the
    final prompt (raw JSON included when a builder substitutes it) with `cl100k_base`. Prompts
-   are never truncated. Each system's knobs (gbrain `token_budget` with `return_unit`; the
+   are never truncated. Each system's knobs (10xbrain `token_budget` with `return_unit`; the
    comparator's fact and chunk budgets) are tuned on dev to hit each target, and cells are
-   gated on mean and p95 delivered tokens within ±10% of the target. gbrain's remote budget
+   gated on mean and p95 delivered tokens within ±10% of the target. 10xbrain's remote budget
    clamp is raised for this path and the run asserts no clamp occurred.
 9. *Mode smoke.* A free protocol smoke for every dataset × mode × provider (the `agentic-rag`
    constructor is fixed in the wrapper), then one tiny paid acceptance cell per provider path.
    Its measured usage rebuilds the cell ledger; if the ledger exceeds the cap, the plan comes
    back for approval before broad runs.
 
-A1. **gbrain provider.** About 300 lines of Python in gbrain-evals `eval/harness-provider/`.
-- Hermetic process contract (reusing `hermetic-env.ts` rules): absolute per-unit `GBRAIN_HOME`
-  and working directory, a pinned gbrain launcher from `GBRAIN_UNDER_TEST`, only the cell's
+A1. **10xbrain provider.** About 300 lines of Python in 10xbrain-evals `eval/harness-provider/`.
+- Hermetic process contract (reusing `hermetic-env.ts` rules): absolute per-unit `TENX_HOME`
+  and working directory, a pinned 10xbrain launcher from `TENX_UNDER_TEST`, only the cell's
   declared credentials, no service installation or background enrichment, children reaped on
-  success, interruption and failure. A sentinel test proves the operator's real `~/.gbrain` is
+  success, interruption and failure. A sentinel test proves the operator's real `~/.tenxbrain` is
   untouched, an unrelated key is never called and units can't read each other's pages.
 - `prepare`: copies one migrated template brain per isolation unit (500 units for
   LongMemEval); PersonaMem gets per-persona units for both systems.
@@ -140,10 +140,10 @@ A1. **gbrain provider.** About 300 lines of Python in gbrain-evals `eval/harness
   drained and no stale pages before the first question.
 - `retrieve`: `query` with `token_budget` and `return_unit: page`, each block with a one-line
   date header from the timestamp manifest.
-- `direct_answer` (agent mode): `gbrain think` with the same answer model; delivered tokens and
+- `direct_answer` (agent mode): `10xbrain think` with the same answer model; delivered tokens and
   tool calls recorded; agent mode is labeled exploratory.
 - One preregistered per-dataset config.
-- A quickstart linked from the gbrain-evals README: install, a keyless fixture that exercises the
+- A quickstart linked from the 10xbrain-evals README: install, a keyless fixture that exercises the
   real adapter end to end and writes a receipt (labeled a plumbing check), then `plan` and `run`
   for a paid cell. Every report row links its cell id and reproduce command. The cold-clone time
   to the first fixture receipt is measured and published.
@@ -156,14 +156,14 @@ config choice is confirmed on validation, and sealed runs once. A failed sealed 
 that decision. LongMemEval-S and LoCoMo10 are matched public benchmarks, not confirmation.
 
 A3. **Same-day comparator runs.** The comparator's current release runs as a pinned server
-beside gbrain on every primary and secondary cell: same day, same answer model, same targets,
+beside 10xbrain on every primary and secondary cell: same day, same answer model, same targets,
 blinded and shuffled joint re-judging that calls each dataset's own judge and asserts its model
 id. Its best supported mode (facts plus raw chunks) is used. The statistical comparator never
 switches after results are seen; committed rows appear as attributed historical reference with
 reproduction deltas.
 
 A4. **Lanes.** Raw-only, facts-only and combined for both systems where supported, on
-LongMemEval-S, LoCoMo10 and the dev slices. gbrain's facts lanes run its opt-in extraction and
+LongMemEval-S, LoCoMo10 and the dev slices. 10xbrain's facts lanes run its opt-in extraction and
 count that spend.
 
 A5. **Equal-context frontier.** Targets 4k, 8k, 16k and 32k plus each system's own default,
@@ -177,20 +177,20 @@ ratio, with sensitivity at 1× and 10× reads. Wall-clock ingest is reported, no
 
 A7. **Agent modes and the coding-agent benchmark.** `agentic-rag` and `agent` on the dev slices of
 LongMemEval-S, LoCoMo10 and LifeBench (exploratory). A spike runs the harness's coding-agent
-memory benchmark (61 tasks) with gbrain as the memory; the full run (budget line 6) follows a
+memory benchmark (61 tasks) with 10xbrain as the memory; the full run (budget line 6) follows a
 positive spike.
 
 A8. **Baselines.** The harness's hybrid-search baseline and a full-context reader where the
 history fits, on every primary cell.
 
 A9. **PrecisionMemBench and scale.** PrecisionMemBench in `retrieval` mode, reporting active
-passes, precision and recall with denominators. gbrain uses its zero-LLM write path and does not
+passes, precision and recall with denominators. 10xbrain uses its zero-LLM write path and does not
 claim `supports_filters`; a structural gap is reported, not chased. BEAM 10M runs for both systems (budget line 7); LongMemEval-M runs from line 8.
 
-### Workstream B (gbrain-evals): workload suites
+### Workstream B (10xbrain-evals): workload suites
 
 Each suite has a seeded generator, a `bun run eval:<suite>` entry point, a solvability check,
-a presence assertion, and runs both systems from the same raw records. Structure gbrain uses
+a presence assertion, and runs both systems from the same raw records. Structure 10xbrain uses
 (facts, typed edges, takes) is built inside the measured pipeline with its LLM spend counted;
 structured-oracle runs are separate ceilings. Readers: one fixed reader for all cells (the
 newest frontier Sonnet), plus a preregistered subset swept across the newest Opus, GPT, Sonnet
@@ -201,19 +201,19 @@ classified as absent from storage, stored but not retrieved, or delivered but mi
 facts-only and combined lanes for both systems.
 
 B2. **Corrections.** 100 seeded corrections. Each system uses its documented correction path at
-the frozen build (gbrain: edit the page and sync; `forget` then `remember`; `remember.replaces`
+the frozen build (10xbrain: edit the page and sync; `forget` then `remember`; `remember.replaces`
 as a named arm only if it has merged. Comparator: its edit/invalidate operation and document
 re-retain), plus an identical append-a-correction arm. Corrected-value accuracy and stale-answer
 rate after 1 and 5 unrelated writes; inspectability reported separately.
 
 B3. **Time and relationships.** The as-of and composed-question suites rendered as
-conversations; gbrain builds edges in-pipeline. An external-system comparison, not a
+conversations; 10xbrain builds edges in-pipeline. An external-system comparison, not a
 confirmation of the relationship features.
 
 B4. **Beliefs.** 150 questions on who holds a view, how its weight changed and which predictions
-resolved; gbrain extracts and grades takes in-pipeline.
+resolved; 10xbrain extracts and grades takes in-pipeline.
 
-### Workstream C (gbrain): product changes, gated on evidence
+### Workstream C (10xbrain): product changes, gated on evidence
 
 C1. **Dated evidence blocks.** Evidence delivery renders each block's observation date and, for
 facts, its validity window in a fixed one-line header, with unknown dates shown as unknown.
@@ -227,12 +227,12 @@ with `interleaveFusion` (each arm's #1, then each arm's #2, de-duplicated by fac
 (same entity, changed numbers or dates, private rows, concurrent corrections), not candidate
 recall alone. RRF stays everywhere else.
 
-C3. **Fix lane.** Where dev shows gbrain behind on a primary cell, up to three fix rounds, each
+C3. **Fix lane.** Where dev shows 10xbrain behind on a primary cell, up to three fix rounds, each
 confirmed on validation, never on sealed. A fix that doesn't confirm is removed.
 
 C4. **Pinned questions.** Replaces the config-list form of `auto_think`. Version 1 is
 owner-private.
-- *Surface.* CLI `gbrain questions pin|list|status|refresh|unpin`; MCP `questions_list` and
+- *Surface.* CLI `10xbrain questions pin|list|status|refresh|unpin`; MCP `questions_list` and
   `questions_status` (read scope, owner-capable grants only), `questions_pin`,
   `questions_refresh` and `questions_unpin` (write scope). Scope is a structured selector
   `{source, slug_prefix?, entity?}` defaulting to the current source; ids are source-qualified;
@@ -279,12 +279,12 @@ C4 is default-on only if it passes both gates; otherwise opt-in (safety passed) 
 
 ### Publication
 
-- gbrain-evals: preregistration first, then one report per workstream in `docs/benchmarks/`,
+- 10xbrain-evals: preregistration first, then one report per workstream in `docs/benchmarks/`,
   a README section with the primary claim, the matched public benchmarks (committed rows as
   attributed historical reference with reproduction deltas), costs, delivered tokens and tests.
   Receipts in `docs/receipts-manifest.json`, spend in `docs/budget-ledger.md`. The comparator is
   described by kind; no product names are added.
-- gbrain: verdicts in `docs/eval/decisions/<id>/` (README, decision.json, verdict.json, as
+- 10xbrain: verdicts in `docs/eval/decisions/<id>/` (README, decision.json, verdict.json, as
   existing decision folders on the program branches use), user docs for pinned questions,
   CHANGELOG. No competitor product names in any artifact this wave writes.
 
@@ -292,12 +292,12 @@ C4 is default-on only if it passes both gates; otherwise opt-in (safety passed) 
 
 1. A0 steps 1–9 (power simulation first) and A1; C2 in parallel.
 2. Dev: A3–A8 on dev slices; C1 and C3 decisions on validation.
-3. gbrain wave PR opened with C1–C3; the measured build is that PR's head SHA installed from
+3. 10xbrain wave PR opened with C1–C3; the measured build is that PR's head SHA installed from
    GitHub. The preregistration names the SHA.
 4. Sealed primary cells for both systems, then secondary cells the ledger can afford.
 5. B1–B4 in parallel with 2–4; C4 + B5 after dev results, in the same PR.
 6. Merge only after sealed results and B5; the merged `src/` tree is checked byte-identical to
-   the measured SHA's for every measured path, and the release notes cite it. gbrain-evals
+   the measured SHA's for every measured path, and the release notes cite it. 10xbrain-evals
    ships as one PR.
 
 ### Budget
@@ -320,14 +320,14 @@ back for approval.
 
 - An opinion network with a conviction score.
 - LLM extraction on every write by default.
-- Reducing the MCP tool count (gbrain#6027 owns the advertised surface; `questions_*` ops join
+- Reducing the MCP tool count (10xbrain#6027 owns the advertised surface; `questions_*` ops join
   the full surface only).
 - Partial-index and query-plan tuning.
 - Batch writes, date grounding, edge validity and the multi-hop planner (measured here, built
   in other PRs).
 - Sentence-level privacy projection for pinned questions shared with restricted grants (version 1
   is owner-private).
-- Submitting gbrain to the harness's upstream leaderboard (decided after sealed results).
+- Submitting 10xbrain to the harness's upstream leaderboard (decided after sealed results).
 
 ## Review record
 
@@ -384,7 +384,7 @@ lifecycle contract (C4).
 - A0 protocol audit gate: pinned harness/datasets/prompts, final-prompt token counting and hashing, opaque ids with leak guard, fallback answer model on an overlap, one joint judge pass, executable cell ledger with dispatch guard.
 - Splits by history: 20/20/60 dev/validation/sealed; fixes confirmed on validation only; LongMemEval-S and LoCoMo10 reported as matched public benchmarks, not confirmation.
 - Comparator runs in its best supported mode with its native correction operations; no impossibility claims.
-- gbrain structures used in B suites are built in-pipeline from the same raw records with their cost counted.
+- 10xbrain structures used in B suites are built in-pipeline from the same raw records with their cost counted.
 - Agent-mode lanes, coding-agent spike, hybrid and full-context baselines added.
 - C4 pinned questions carry the evidence-dependency and lifecycle contract and ship on only if B5 shows a win with zero stale leakage.
 - Freeze on a released tag; open PRs measured only as named arms.
@@ -425,7 +425,7 @@ DX DUAL VOICES — CONSENSUS TABLE:
 | Dimension | Native | Outside | Consensus |
 |---|---|---|---|
 | Getting started | No entry point, provider can't register, 298-package lock | No runnable first success | CONFIRMED: launcher + keyless fixture |
-| Isolation | Provider tests the global install | Init writes the operator's `~/.gbrain` | CONFIRMED: hermetic process contract |
+| Isolation | Provider tests the global install | Init writes the operator's `~/.tenxbrain` | CONFIRMED: hermetic process contract |
 | Resume / retries | Sealed machinery not reused | No cell identity, merges collide | CONFIRMED: content-addressed cells |
 | Pinned-question API | MCP pin starts paid spend; names; no first answer | No MCP refresh, read-scoped status, scope grammar | CONFIRMED |
 | Migration | 1 of 7 keys mapped | Disabled/zero/draft settings lost | CONFIRMED |
@@ -438,8 +438,8 @@ or `awaiting_refresh` with next step → status shows freshness and blocked reas
 MCP or CLI → unpin archives.
 
 <!-- autoplan-accepted:dx -->
-- Launcher registers both providers at runtime, sets resolved models via OMB_* with .env disabled, uses `gbrain`/`comparator` ids, and a CI grep guard blocks the comparator's name.
-- Hermetic per-unit GBRAIN_HOME, pinned GBRAIN_UNDER_TEST launcher, declared credentials only, children reaped; sentinel test proves the real home is untouched.
+- Launcher registers both providers at runtime, sets resolved models via OMB_* with .env disabled, uses `10xbrain`/`comparator` ids, and a CI grep guard blocks the comparator's name.
+- Hermetic per-unit TENX_HOME, pinned TENX_UNDER_TEST launcher, declared credentials only, children reaped; sentinel test proves the real home is untouched.
 - Content-addressed cell ids with plan/run/resume; resume only on matching stage receipts; budget refusals name the cell, spend and the non-spending next step.
 - README-linked quickstart with a keyless end-to-end fixture; cold-clone time measured.
 - Pinned questions: questions_* naming, structured scope with default, source-qualified idempotent ids, read-scoped list/status, MCP refresh, MCP pins inactive until consent, defined first answer, operator-envelope blocked reasons, context_pack withheld count.
@@ -457,10 +457,10 @@ reproduced the BEAM denominator inflation, the `bool("false")` judge pass and th
 Architecture (v3):
 
 ```
- gbrain-evals launcher (cell id, prereg hashes, OMB_* models)
+ 10xbrain-evals launcher (cell id, prereg hashes, OMB_* models)
    └─ harness (Python, pinned) ──► A0 wrapper: final-prompt capture, cl100k count,
         │                          provenance leak check, target gate, typed scorer
-        ├─ gbrain provider ── hermetic GBRAIN_HOME per unit ── stdio MCP: put_pages
+        ├─ 10xbrain provider ── hermetic TENX_HOME per unit ── stdio MCP: put_pages
         │     + completion barrier (batches terminal, embeddings drained) ── query
         │     (token_budget, return_unit=page, date header) / think (agent mode)
         └─ comparator provider (opaque-id wrapper) ── pinned current server
@@ -526,7 +526,7 @@ Decision Audit Trail (continued):
 | # | Phase | Decision | Classification | Principle | Rationale | Rejected |
 |---|---|---|---|---|---|---|
 | 12 | DX | Launcher + runtime provider registration | Mechanical (both) | P5 | harness registry is a hard-coded dict | provider file alone |
-| 13 | DX | Hermetic per-unit home | Mechanical (both) | P1 | init rewrites ~/.gbrain | --path only |
+| 13 | DX | Hermetic per-unit home | Mechanical (both) | P1 | init rewrites ~/.tenxbrain | --path only |
 | 14 | DX | Content-addressed cells, plan/run/resume | Mechanical (both) | P1 | collisions and repeat spend | dataset+system selector |
 | 15 | DX | MCP pins inactive until owner consent | Mechanical | P1 | write-scope agent could start paid work | pin = consent everywhere |
 | 16 | DX | Migration maps all 7 keys | Mechanical (both) | P1 | disabled lists must not become paid refresh | question-list-only import |
@@ -543,7 +543,7 @@ Decision Audit Trail (continued):
 
 ### Deferred to TODOS
 
-- A continuously re-run public lane on every gbrain release (pinned subset, cheap).
+- A continuously re-run public lane on every 10xbrain release (pinned subset, cheap).
 - Sentence-level privacy projection so pinned questions can be shared with restricted grants.
 
 
@@ -554,7 +554,7 @@ Decision Audit Trail (continued):
 3. (P1, A0) Content-addressed cells, plan/run/resume, request receipts.
 4. (P1, A0) Metering proxy and shared ledger, zero-balance tests per process.
 5. (P1, A0) Scorer conformance, provenance leak model, timestamp manifests, context targets, mode smoke.
-6. (P1, A1) gbrain provider with hermetic contract, template brains, completion barrier, quickstart.
+6. (P1, A1) 10xbrain provider with hermetic contract, template brains, completion barrier, quickstart.
 7. (P1, A2–A3) Grouping manifest sealed with existing machinery; comparator pinned server and opaque-id wrapper; joint re-judge.
 8. (P2, A4–A9) Lanes, frontier, cost formula, agent modes, coding spike, baselines, PrecisionMemBench.
 9. (P2, B1–B4) Workload suite generators and runs.
@@ -567,8 +567,8 @@ Decision Audit Trail (continued):
 Garry, October 5, 2026:
 - Plan: approved as written, pinned questions included behind the B5 safety gate.
 - Spend cap: $2,500 (adds the full coding-agent run, BEAM 10M and more frontier points).
-- Publication: in gbrain-evals, naming the public benchmark and datasets, not the competitor.
-- The existing dated citation row in gbrain-evals `docs/comparison-systems.md` stays as is.
+- Publication: in 10xbrain-evals, naming the public benchmark and datasets, not the competitor.
+- The existing dated citation row in 10xbrain-evals `docs/comparison-systems.md` stays as is.
 
 ### Decisions after the power simulation and the measured ledger (October 5, 2026)
 
@@ -576,4 +576,4 @@ Garry approved:
 - **Margin 3.0 points**, with the BEAM 100k reserve added to the primary endpoint: BEAM 100k + 500k + 1M, split by conversation (100k 4/4/12, 500k 7/7/21, 1M 7/7/21), so 54 sealed conversations. Simulated power at a true difference of 0 is 87% (central assumptions). The restricted wild cluster bootstrap-t with Webb weights is the primary method; CR1 t and cluster bootstrap-t are reported beside it. LifeBench and PersonaMem are descriptive rows only.
 - **Spend cap $2,800** (rebuilt ledger $2,720 at a 25% frontier sweep in the B suites).
 - **Answer model for every A cell: `gemini-3.8-flash`**, identical for both systems; judge `gemini-3.5-flash` (BEAM's harness judge) and the dataset's own judge elsewhere, in one joint blinded re-judge.
-- Agent mode runs on an OpenAI model until gbrain's native Google chat path accepts a base-URL override (added in this wave so it can be metered).
+- Agent mode runs on an OpenAI model until 10xbrain's native Google chat path accepts a base-URL override (added in this wave so it can be metered).

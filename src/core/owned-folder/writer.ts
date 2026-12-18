@@ -55,7 +55,7 @@ export async function writeOwnedState(engine: Exec, sourceId: string, kind: Conn
 
 export interface OwnedBatchInput {
   root: string;
-  /** Checkout-relative folder, `.gbrain-owned/<id>`. */
+  /** Checkout-relative folder, `.tenxbrain-owned/<id>`. */
   rel: string;
   sourceId: string;
   kind: string;
@@ -143,8 +143,8 @@ function symlinkOnPath(root: string, checkoutRel: string): boolean {
 }
 
 export function ownedConflict(path: string, why: string, sourceId: string): OperationError {
-  return new OperationError('owned_folder_conflict', `${path} ${why}, so gbrain left it as it is and kept those pages in the database only.`,
-    `Move the file out of ${OWNED_FOLDER_ROOT}/ (or restore the committed file: git checkout -- ${path}), then run gbrain sync --source ${sourceId}.`,
+  return new OperationError('owned_folder_conflict', `${path} ${why}, so tenxbrain left it as it is and kept those pages in the database only.`,
+    `Move the file out of ${OWNED_FOLDER_ROOT}/ (or restore the committed file: git checkout -- ${path}), then run tenxbrain sync --source ${sourceId}.`,
     'docs/guides/apple-setup.md#owned_folder_conflict');
 }
 
@@ -153,10 +153,10 @@ function readme(input: OwnedBatchInput): string {
   return [
     `# ${input.rel}`,
     '',
-    `gbrain keeps the pages of its \`${input.kind}\` source \`${input.sourceId}\` here, one file per chat per day. They are private: only the brain's owner reads them through gbrain, and they are ${where}.`,
+    `tenxbrain keeps the pages of its \`${input.kind}\` source \`${input.sourceId}\` here, one file per chat per day. They are private: only the brain's owner reads them through tenxbrain, and they are ${where}.`,
     '',
-    'gbrain writes this folder and nothing else should: a file edited or added by hand is left alone and its day stays in the database only.',
-    `To stop it, run \`gbrain sources remove ${input.sourceId}\`, which removes the folder in one commit. The repository's history still holds what was pushed.`,
+    'tenxbrain writes this folder and nothing else should: a file edited or added by hand is left alone and its day stays in the database only.',
+    `To stop it, run \`tenxbrain sources remove ${input.sourceId}\`, which removes the folder in one commit. The repository's history still holds what was pushed.`,
     '',
   ].join('\n');
 }
@@ -206,7 +206,7 @@ export function commitOwnedBatch(input: OwnedBatchInput, state: OwnedFolderState
       if (symlinkOnPath(root, path)) return 'is reached through a symlink';
       const exists = existsSync(join(root, path));
       const want = recorded[p];
-      if (!want) return exists || indexBlob(root, path) ? 'is a file gbrain did not write' : null;
+      if (!want) return exists || indexBlob(root, path) ? 'is a file tenxbrain did not write' : null;
       if (!exists) return 'was removed by hand';
       if (!lstatSync(join(root, path)).isFile()) return 'is not a regular file';
       if (blobOf(root, path) !== want || indexBlob(root, path) !== want) return 'was changed by hand';

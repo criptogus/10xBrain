@@ -13,7 +13,7 @@ import { importFromContent } from '../src/core/import-file.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { setOwner } from '../src/core/access/owner.ts';
 import { whoCanRead } from '../src/commands/access.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -79,10 +79,10 @@ function deterministicSlug(title: string, date: string, sourceKey?: string): str
 
 async function withBrain(backend: TestBackend, fn: (engine: BrainEngine, home: string) => Promise<void>): Promise<void> {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-atom-preserve-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-atom-preserve-'));
   const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       __resetPrivateVisibilityCacheForTests();
       await fn(engine, home);
     });
@@ -127,7 +127,7 @@ async function setupRemoteReaders(engine: BrainEngine, sourceId = SRC) {
     await engine.executeRaw(`UPDATE access_tokens SET private_pages = 'granted_sources' WHERE id = $1`, [minted.id]);
     tokens[role] = minted.token;
   }
-  const provider = new GBrainOAuthProvider({
+  const provider = new TenxBrainOAuthProvider({
     sql: sqlQueryForEngine(engine),
     transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
   });
@@ -1957,7 +1957,7 @@ for (const backend of testBackends()) {
         await disposePersistenceConsumer(engine);
         expect(r1.status).toBe('ok');
 
-        // Simulate gbrain trust backfill promoting pages.trust_tier from unknown -> agent_written from stamped frontmatter marker
+        // Simulate tenxbrain trust backfill promoting pages.trust_tier from unknown -> agent_written from stamped frontmatter marker
         await setTrustTier(engine, SRC, slug, 'agent_written');
 
         if (managed) await setManagedMode(engine, false);
@@ -2324,7 +2324,7 @@ for (const backend of testBackends()) {
 
     test('[core-edge] all-user-deleted transcript stamps tombstone so rerun skips LLM, and reuseUnchangedAtoms syncs pending lower_page revision', () => withBrain(backend, async (engine) => {
       // 1. All-user-deleted transcript writes transcript tombstone
-      const tmp = mkdtempSync(join(tmpdir(), 'gbrain-core-tombstone-'));
+      const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-core-tombstone-'));
       try {
         const txPath = join(tmp, '2026-07-12-all-deleted.txt');
         const txContent = 'Synthetic transcript whose single extracted atom was soft-deleted by the user. '.repeat(4);
@@ -2605,7 +2605,7 @@ for (const backend of testBackends()) {
 
     test('[p1-fix] unmanaged transcript release-held without context succeeds over pre-ledger atom, and managed retry preserves requested_visibility and generationKey', () => withBrain(backend, async (engine) => {
       // 1. Unmanaged transcript release-held (no context, no live generation yet) succeeds on pre-ledger extractor-owned transcript atom
-      const tmp = mkdtempSync(join(tmpdir(), 'gbrain-p1-fix-tx-'));
+      const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-p1-fix-tx-'));
       try {
         const txPath = join(tmp, '2026-07-13-held-transcript.txt');
         writeFileSync(txPath, 'Synthetic transcript for unmanaged release-held ownership check. '.repeat(4));
@@ -2816,7 +2816,7 @@ for (const backend of testBackends()) {
     }), 120_000);
 
     test('[p2-fix#3] relocated transcript preserves superseded user-deleted tombstones and retired atoms across unmanaged and managed re-extraction without duplication or revival', () => withBrain(backend, async (engine) => {
-      const tmp = mkdtempSync(join(tmpdir(), 'gbrain-p2-fix3-reloc-'));
+      const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-p2-fix3-reloc-'));
       try {
         const oldDir = join(tmp, 'root-old');
         const newDir = join(tmp, 'root-new');

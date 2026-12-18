@@ -17,7 +17,7 @@ export function countUnavailableReason(r: Record<string, unknown>): 'timeout' | 
 }
 
 /**
- * #9412: the CLI's stderr line for `gbrain search` / `gbrain query` (null when
+ * #9412: the CLI's stderr line for `tenxbrain search` / `tenxbrain query` (null when
  * the call carries no count). With rows, no literal match and no entity the
  * query names, it says the rows matched only by meaning, or, when the any-word
  * retry supplied rows, only some of the words.
@@ -53,5 +53,5 @@ export function cliKeywordCountLine(rows: unknown[], retrieval: Record<string, u
   }
   const unlisted = Array.isArray(r.keyword_unlisted_filters) && r.keyword_unlisted_filters.length
     ? ` (search ignores ${(r.keyword_unlisted_filters as string[]).map(f => `--${f.replace('_', '-')}`).join(', ')}, so it also lists pages this count left out)` : '';
-  return `Keyword matches: ${countWords(r.keyword_total, r.keyword_total_capped === true)} (pages containing these words, not a count of these rows). List them all with: gbrain search <words> --match keyword${unlisted}`;
+  return `Keyword matches: ${countWords(r.keyword_total, r.keyword_total_capped === true)} (pages containing these words, not a count of these rows). List them all with: tenxbrain search <words> --match keyword${unlisted}`;
 }

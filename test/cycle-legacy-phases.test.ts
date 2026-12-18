@@ -114,7 +114,7 @@ describe('runPhaseLint — result-mapping', () => {
   });
 });
 
-// #6134: the cycle and the minion lint handlers honor cycle.lint_exclude (basenames, like `gbrain lint --exclude`).
+// #6134: the cycle and the minion lint handlers honor cycle.lint_exclude (basenames, like `tenxbrain lint --exclude`).
 describe('cycle.lint_exclude (#6134)', () => {
   const README = 'Attachments for the deck, not a brain page.\n';
   function seedAttachments(): void {
@@ -166,7 +166,7 @@ describe('cycle.lint_exclude (#6134)', () => {
     let err: unknown;
     try { parseCycleLintExclude('wiki/attachments'); } catch (e) { err = e; }
     expect((err as { code?: string }).code).toBe('invalid_params');
-    expect((err as { fix?: { argv?: string[] } }).fix?.argv?.slice(0, 4)).toEqual(['gbrain', 'config', 'set', 'cycle.lint_exclude']);
+    expect((err as { fix?: { argv?: string[] } }).fix?.argv?.slice(0, 4)).toEqual(['tenxbrain', 'config', 'set', 'cycle.lint_exclude']);
   });
 });
 

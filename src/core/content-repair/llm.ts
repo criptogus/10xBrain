@@ -35,7 +35,7 @@ import { providerItemRefusal } from '../ai/errors.ts';
 import { chat, isThinkingModel, THINKING_MODEL_MAX_OUTPUT_TOKENS, type ChatResult } from '../ai/gateway.ts';
 import { thinkingOffControl, thinkingOffMaxOutputTokens } from '../ai/thinking-off.ts';
 import { mergedProviderEnv } from '../ai/provider-env.ts';
-import { loadConfig, type GBrainConfig } from '../config.ts';
+import { loadConfig, type TenxBrainConfig } from '../config.ts';
 import { providerKeyReady, resolveModel, TIER_DEFAULTS } from '../model-config.ts';
 import { dailyLedger, estimateChatCallUsd, FENCE_REPAIR_LEDGER, settleChatAnswerUsd, type DailyLedger } from '../budget/daily-ledger.ts';
 import { extractFailedChatAttempts, type ChatCallUsage } from '../budget/chat-usage.ts';
@@ -70,7 +70,7 @@ export async function resolveContentRepairModel(engine: Pick<BrainEngine, 'getCo
   return (await resolveContentRepairModelWithSource(engine, env)).model;
 }
 
-function fileConfig(): GBrainConfig | null {
+function fileConfig(): TenxBrainConfig | null {
   try { return loadConfig(); } catch { return null; }
 }
 
@@ -184,7 +184,7 @@ export async function callJudgment(engine: BrainEngine, model: string, input: Ju
   };
   const budget = judgmentTokenBudget(input, model);
   const quote = estimateChatCallUsd({ model, inputTokens: budget.inputTokens, maxOutputTokens: budget.maxOutputTokens, overrides: opts.overrides, capSource: opts.capSource });
-  if (!quote.ok) return transient('no_pricing', `A spend cap is set but gbrain has no price for ${model}; no call was made.`, { guidance: quote.guidance });
+  if (!quote.ok) return transient('no_pricing', `A spend cap is set but tenxbrain has no price for ${model}; no call was made.`, { guidance: quote.guidance });
   const estimate = quote.quote.usd;
   if (estimate > opts.perPageUsd + 1e-9) return transient('budget_exhausted', `The estimated model cost ($${estimate.toFixed(4)}) exceeds fences.repair.max_usd_per_page ($${opts.perPageUsd.toFixed(2)}).`);
   if (opts.allowanceUsd !== undefined && estimate > opts.allowanceUsd + 1e-9) {

@@ -1,10 +1,10 @@
 /**
- * Tests for `gbrain skillpack-check` — the agent-readable health report.
+ * Tests for `tenxbrain skillpack-check` — the agent-readable health report.
  *
  * Covers:
  *   - Healthy fresh install → exit 0, healthy:true, actions:[], no DB needed.
  *   - Half-migrated (partial entry in completed.jsonl) → exit 1,
- *     healthy:false, actions includes `gbrain apply-migrations --yes`,
+ *     healthy:false, actions includes `tenxbrain apply-migrations --yes`,
  *     summary mentions the action.
  *   - --quiet → no stdout, same exit code.
  *   - --help → prints usage, exits 0.
@@ -14,7 +14,7 @@
  * results. Sharing a home within a batch is safe: skillpack-check is
  * read-only against $HOME (doctor --fast reads filesystem state;
  * apply-migrations --list early-returns when no brain is configured).
- * DATABASE_URL / GBRAIN_DATABASE_URL are stripped by the helper so the
+ * DATABASE_URL / TENX_DATABASE_URL are stripped by the helper so the
  * report runs filesystem-only (the checks we care about live there).
  */
 
@@ -36,12 +36,12 @@ let broken: CliResult; // skillpack-check           (half-migrated home)
 let brokenQuiet: CliResult; // skillpack-check --quiet   (half-migrated home)
 
 beforeAll(async () => {
-  healthyHome = mkdtempSync(join(tmpdir(), 'gbrain-skillpack-check-test-'));
-  brokenHome = mkdtempSync(join(tmpdir(), 'gbrain-skillpack-check-test-'));
+  healthyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-skillpack-check-test-'));
+  brokenHome = mkdtempSync(join(tmpdir(), 'tenxbrain-skillpack-check-test-'));
 
   // Half-migrated fixture: a partial record in completed.jsonl trips the
   // minions_migration doctor check → apply-migrations action.
-  const migrationsDir = join(brokenHome, '.gbrain', 'migrations');
+  const migrationsDir = join(brokenHome, '.tenxbrain', 'migrations');
   mkdirSync(migrationsDir, { recursive: true });
   writeFileSync(
     join(migrationsDir, 'completed.jsonl'),
@@ -66,13 +66,13 @@ afterAll(() => {
   }
 });
 
-describe('gbrain skillpack-check', () => {
+describe('tenxbrain skillpack-check', () => {
   test('healthy fresh install → exit 0, healthy:true, empty actions', () => {
     expect(healthy.exitCode).toBe(0);
     const report = JSON.parse(healthy.stdout);
     expect(report.healthy).toBe(true);
     expect(report.actions).toEqual([]);
-    expect(report.summary).toBe('gbrain skillpack healthy');
+    expect(report.summary).toBe('tenxbrain skillpack healthy');
     expect(report.version).toBeTruthy();
     expect(report.ts).toBeTruthy();
   });
@@ -81,8 +81,8 @@ describe('gbrain skillpack-check', () => {
     expect(broken.exitCode).toBe(1);
     const report = JSON.parse(broken.stdout);
     expect(report.healthy).toBe(false);
-    expect(report.actions).toContain('gbrain apply-migrations --yes');
-    expect(report.summary).toContain('gbrain apply-migrations --yes');
+    expect(report.actions).toContain('tenxbrain apply-migrations --yes');
+    expect(report.summary).toContain('tenxbrain apply-migrations --yes');
     expect(report.summary).toContain('needs attention');
     // Doctor check surfaced the MINIONS HALF-INSTALLED line
     const doctorChecks = (report.doctor as { checks: Array<{ name: string; status: string }> }).checks;
@@ -119,7 +119,7 @@ describe('gbrain skillpack-check', () => {
   });
 });
 
-describe('gbrainSpawn — argv[1] vs execPath resolution (#4094)', () => {
+describe('tenxbrainSpawn — argv[1] vs execPath resolution (#4094)', () => {
   const originalArgv1 = process.argv[1];
   const originalExecPath = process.execPath;
 
@@ -130,44 +130,44 @@ describe('gbrainSpawn — argv[1] vs execPath resolution (#4094)', () => {
 
   test('compiled-binary bunfs argv[1]: execPath (the real on-disk binary) wins, not the unusable virtual path', () => {
     // Bun single-file compiled binary: argv[1] is a virtual bunfs path that
-    // ends in '/gbrain' but is not spawnable (ENOENT). execPath correctly
+    // ends in '/tenxbrain' but is not spawnable (ENOENT). execPath correctly
     // points at the real on-disk binary in this exact scenario.
-    process.argv[1] = '/$bunfs/root/gbrain';
-    process.execPath = '/usr/local/bin/gbrain';
-    const { cmd, prefix } = __testing.gbrainSpawn();
-    expect(cmd).toBe('/usr/local/bin/gbrain');
+    process.argv[1] = '/$bunfs/root/tenxbrain';
+    process.execPath = '/usr/local/bin/tenxbrain';
+    const { cmd, prefix } = __testing.tenxbrainSpawn();
+    expect(cmd).toBe('/usr/local/bin/tenxbrain');
     expect(prefix).toEqual([]);
   });
 
-  test('gbrain shim script on PATH: argv[1] is used when execPath is the bun runtime, not gbrain', () => {
-    process.argv[1] = '/usr/local/bin/gbrain';
+  test('tenxbrain shim script on PATH: argv[1] is used when execPath is the bun runtime, not tenxbrain', () => {
+    process.argv[1] = '/usr/local/bin/tenxbrain';
     process.execPath = '/opt/homebrew/Cellar/bun/1.2.15/bin/bun';
-    const { cmd, prefix } = __testing.gbrainSpawn();
-    expect(cmd).toBe('/usr/local/bin/gbrain');
+    const { cmd, prefix } = __testing.tenxbrainSpawn();
+    expect(cmd).toBe('/usr/local/bin/tenxbrain');
     expect(prefix).toEqual([]);
   });
 
   test('dev mode: `bun run src/cli.ts` prefixes with `bun run`', () => {
     process.argv[1] = '/repo/src/cli.ts';
     process.execPath = '/opt/homebrew/Cellar/bun/1.2.15/bin/bun';
-    const { cmd, prefix } = __testing.gbrainSpawn();
+    const { cmd, prefix } = __testing.tenxbrainSpawn();
     expect(cmd).toBe('bun');
     expect(prefix).toEqual(['run', '/repo/src/cli.ts']);
   });
 
-  test('neither argv[1] nor execPath resolves to gbrain: falls back to $PATH', () => {
+  test('neither argv[1] nor execPath resolves to tenxbrain: falls back to $PATH', () => {
     process.argv[1] = '/some/unrelated/entrypoint';
     process.execPath = '/opt/homebrew/Cellar/bun/1.2.15/bin/bun';
-    const { cmd, prefix } = __testing.gbrainSpawn();
-    expect(cmd).toBe('gbrain');
+    const { cmd, prefix } = __testing.tenxbrainSpawn();
+    expect(cmd).toBe('tenxbrain');
     expect(prefix).toEqual([]);
   });
 
-  test('Windows compiled binary: execPath ending in gbrain.exe wins over bunfs argv[1]', () => {
-    process.argv[1] = 'B:\\~BUN\\root\\gbrain.exe';
-    process.execPath = 'C:\\Program Files\\gbrain\\gbrain.exe';
-    const { cmd, prefix } = __testing.gbrainSpawn();
-    expect(cmd).toBe('C:\\Program Files\\gbrain\\gbrain.exe');
+  test('Windows compiled binary: execPath ending in tenxbrain.exe wins over bunfs argv[1]', () => {
+    process.argv[1] = 'B:\\~BUN\\root\\tenxbrain.exe';
+    process.execPath = 'C:\\Program Files\\tenxbrain\\tenxbrain.exe';
+    const { cmd, prefix } = __testing.tenxbrainSpawn();
+    expect(cmd).toBe('C:\\Program Files\\tenxbrain\\tenxbrain.exe');
     expect(prefix).toEqual([]);
   });
 });

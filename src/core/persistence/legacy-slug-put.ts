@@ -1,7 +1,7 @@
 /**
  * A put_page that names a page by the exact spelling it was stored under before writes composed slugs to
  * Unicode NFC (a decomposed `café` stored lowercase only). The write path stores the composed slug, so a put
- * by that spelling would create a second page that prints the same name. Until `gbrain repair slug-spelling` moves such a page, the put is refused: nothing moves, no revision is written and no composed twin is created.
+ * by that spelling would create a second page that prints the same name. Until `tenxbrain repair slug-spelling` moves such a page, the put is refused: nothing moves, no revision is written and no composed twin is created.
  * The page still opens by either spelling, with its tags and timeline.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -12,7 +12,7 @@ import { normalizeSlug, withStoredSlug } from '../utils.ts';
 import { managedPersistenceEnabled } from './ownership.ts';
 
 /** The command that previews moving the stored pages of a source to their normal spelling. */
-export const slugSpellingPreviewArgv = (sourceId: string): string[] => ['gbrain', 'repair', 'slug-spelling', '--source', sourceId];
+export const slugSpellingPreviewArgv = (sourceId: string): string[] => ['tenxbrain', 'repair', 'slug-spelling', '--source', sourceId];
 
 /**
  * The refusal for a put by the decomposed (or capitalised) spelling `stored` of a page whose normal slug is `slug`. On a
@@ -21,7 +21,7 @@ export const slugSpellingPreviewArgv = (sourceId: string): string[] => ['gbrain'
  * same on every engine.
  */
 export function legacySpellingRefusal(stored: string, slug: string, sourceId: string, managed = false) {
-  const read = { argv: ['gbrain', 'get', '--source', sourceId, '--', stored], mcp: { tool: 'get_page', arguments: { slug: stored, source_id: sourceId } } };
+  const read = { argv: ['tenxbrain', 'get', '--source', sourceId, '--', stored], mcp: { tool: 'get_page', arguments: { slug: stored, source_id: sourceId } } };
   const preview = slugSpellingPreviewArgv(sourceId);
   const kind = stored === stored.normalize('NFC') ? 'capitalised' : 'decomposed Unicode';
   const way = managed

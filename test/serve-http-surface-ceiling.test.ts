@@ -1,5 +1,5 @@
 /**
- * G6 (surface-verbs) — E2E: `gbrain serve --http --surface verbs` is a hard
+ * G6 (surface-verbs) — E2E: `tenxbrain serve --http --surface verbs` is a hard
  * tool-surface CEILING over a real HTTP boot. Hermetic PGLite (no Postgres /
  * Docker / DATABASE_URL), same boot pattern as connect-bearer.test.ts.
  *
@@ -16,7 +16,7 @@
  *      unknown name — hidden ops are uncallable, not just unlisted [c2]:
  *      { content: [{ type:'text', text: '{"error":"unknown_operation",...}' }],
  *        isError: true }.
- *   3. KILL SWITCH IS NARROW-ONLY (FOV-6a): GBRAIN_MCP_FORCE_SURFACE=full on
+ *   3. KILL SWITCH IS NARROW-ONLY (FOV-6a): TENX_MCP_FORCE_SURFACE=full on
  *      the SERVER process cannot widen a --surface verbs ceiling. Precedence
  *      reality: ceiling = clampSurface(cliCeiling) = min(cliCeiling, env), so
  *      the env var min()s IN — widening requires an explicit --surface restart.
@@ -43,7 +43,7 @@ import { operations } from '../src/core/operations.ts';
 import { fenceTranscriptText } from '../src/core/search/transcript-quote.ts';
 
 const PORT_A = 19833; // plain --surface verbs (unique across the e2e suite)
-const PORT_B = 19834; // --surface verbs + GBRAIN_MCP_FORCE_SURFACE=full
+const PORT_B = 19834; // --surface verbs + TENX_MCP_FORCE_SURFACE=full
 const BASE_A = `http://127.0.0.1:${PORT_A}`;
 const BASE_B = `http://127.0.0.1:${PORT_B}`;
 
@@ -67,8 +67,8 @@ describe('serve --http --surface verbs ceiling E2E (hermetic PGLite)', () => {
   // kill-switch value (server B sets its own explicitly).
   function brainEnv(home: string): Record<string, string | undefined> {
     return keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_MCP_FORCE_SURFACE: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined,
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_MCP_FORCE_SURFACE: undefined, TENX_REMOTE_CLIENT_SECRET: undefined,
     });
   }
 
@@ -94,8 +94,8 @@ describe('serve --http --surface verbs ceiling E2E (hermetic PGLite)', () => {
   }
 
   beforeAll(async () => {
-    homeA = mkdtempSync(join(tmpdir(), 'gbrain-surface-a-'));
-    homeB = mkdtempSync(join(tmpdir(), 'gbrain-surface-b-'));
+    homeA = mkdtempSync(join(tmpdir(), 'tenxbrain-surface-a-'));
+    homeB = mkdtempSync(join(tmpdir(), 'tenxbrain-surface-b-'));
     const envA = brainEnv(homeA);
     const envB = brainEnv(homeB);
 
@@ -103,7 +103,7 @@ describe('serve --http --surface verbs ceiling E2E (hermetic PGLite)', () => {
     // happen BEFORE serve spawns — PGLite is single-writer.
     cli(envA, ['init', '--pglite', '--no-embedding', '--non-interactive']);
     const authA = cli(envA, ['auth', 'create', 'e2e-surface-bare']);
-    bareTokenA = (authA.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+    bareTokenA = (authA.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     if (!bareTokenA) throw new Error("auth create did not yield a token");
 
     const reg = cli(envA, [
@@ -122,7 +122,7 @@ describe('serve --http --surface verbs ceiling E2E (hermetic PGLite)', () => {
     // ── Brain B: bare legacy token only (kill-switch server).
     cli(envB, ['init', '--pglite', '--no-embedding', '--non-interactive']);
     const authB = cli(envB, ['auth', 'create', 'e2e-surface-force']);
-    bareTokenB = (authB.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+    bareTokenB = (authB.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
     if (!bareTokenB) throw new Error("auth create did not yield a token");
 
     // ── Spawn both servers. B carries the kill switch set to FULL — the
@@ -140,7 +140,7 @@ describe('serve --http --surface verbs ceiling E2E (hermetic PGLite)', () => {
       '--bind', '127.0.0.1', '--port', String(PORT_B), '--public-url', BASE_B,
     ], {
       cwd: process.cwd(),
-      env: { ...envB, GBRAIN_MCP_FORCE_SURFACE: 'full' },
+      env: { ...envB, TENX_MCP_FORCE_SURFACE: 'full' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     serverB.stderr?.on('data', (d: Buffer) => { errB.text = (errB.text + d.toString()).slice(-4000); });
@@ -247,7 +247,7 @@ describe('serve --http --surface verbs ceiling E2E (hermetic PGLite)', () => {
     });
   }, 30_000);
 
-  test('kill switch cannot widen: GBRAIN_MCP_FORCE_SURFACE=full on the server process still serves exactly the 7 verbs', async () => {
+  test('kill switch cannot widen: TENX_MCP_FORCE_SURFACE=full on the server process still serves exactly the 7 verbs', async () => {
     expect(readyB).toBe(true);
     // Precedence reality (surface.ts clampSurface + serve-http.ts
     // resolveEffectiveSurface): ceiling = min(cliCeiling, env force). The env

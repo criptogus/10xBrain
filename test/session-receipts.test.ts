@@ -1,6 +1,6 @@
 /**
  * Tests for the additive session-receipts JSONL (session-receipts.ts).
- * Runs under a temp GBRAIN_HOME so nothing touches ~/.gbrain.
+ * Runs under a temp TENX_HOME so nothing touches ~/.tenxbrain.
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -27,18 +27,18 @@ import {
 } from '../src/core/context/hook-heartbeat.ts';
 
 function tempHome(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-receipts-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-receipts-'));
 }
 
 describe('session-receipts', () => {
   test('append then read round-trips the full entry', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         // The exact path the doctor check and the relay both hardcode — a
         // silent move breaks every consumer at once. (#4743 pin)
         expect(await sessionReceiptsPath()).toBe(
-          join(home, '.gbrain', 'integrations', 'hooks', 'session-receipts.jsonl'),
+          join(home, '.tenxbrain', 'integrations', 'hooks', 'session-receipts.jsonl'),
         );
         await appendSessionReceipt({
           session_id: 'sess-1',
@@ -67,7 +67,7 @@ describe('session-receipts', () => {
   test('the file is 0600 inside a 0700 directory, the heartbeat contract (#4743 pin)', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await appendSessionReceipt({
           session_id: 'sess-mode',
           harness: 'claude-code',
@@ -80,8 +80,8 @@ describe('session-receipts', () => {
         });
         const p = await sessionReceiptsPath();
         expect(statSync(p).mode & 0o777).toBe(0o600);
-        expect(statSync(join(home, '.gbrain', 'integrations', 'hooks')).mode & 0o777).toBe(0o700);
-        expect(statSync(join(home, '.gbrain', 'integrations')).mode & 0o777).toBe(0o700);
+        expect(statSync(join(home, '.tenxbrain', 'integrations', 'hooks')).mode & 0o777).toBe(0o700);
+        expect(statSync(join(home, '.tenxbrain', 'integrations')).mode & 0o777).toBe(0o700);
       });
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -89,12 +89,12 @@ describe('session-receipts', () => {
   });
 
   test('a receipt-write failure never throws into the hook it describes, and reports false (#4743 pin)', async () => {
-    // GBRAIN_HOME pointed at a path that cannot become a directory.
+    // TENX_HOME pointed at a path that cannot become a directory.
     const home = tempHome();
     const notADir = join(home, 'file');
     writeFileSync(notADir, 'x');
     try {
-      await withEnv({ GBRAIN_HOME: notADir }, async () => {
+      await withEnv({ TENX_HOME: notADir }, async () => {
         const wrote = await appendSessionReceipt({
           session_id: 'sess-broken',
           harness: 'claude-code',
@@ -115,7 +115,7 @@ describe('session-receipts', () => {
   test('multiple appends keep oldest → newest order, tail(n) takes the last n', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         for (const id of ['a', 'b', 'c']) {
           await appendSessionReceipt({
             session_id: id,
@@ -139,7 +139,7 @@ describe('session-receipts', () => {
   test('secret_scan_ok:false is preserved (the scan_unavailable degrade signal)', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await appendSessionReceipt({
           session_id: 'sess-unscanned',
           harness: 'opencode',
@@ -161,7 +161,7 @@ describe('session-receipts', () => {
   test('reading before any append returns an empty array, never throws', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         expect(await readSessionReceiptsTail(10)).toEqual([]);
         expect(await sessionReceiptsPath()).toContain('session-receipts.jsonl');
       });
@@ -173,7 +173,7 @@ describe('session-receipts', () => {
   // The relay must be able to tell "not installed" from "nothing to do" BEFORE
   // it spawns: spawn's ENOENT is async and lands after the heartbeat is written.
   test('resolveMemorableBin finds the CLI on PATH, and reports absence', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-bin-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bin-'));
     try {
       await withEnv({ PATH: dir, MEMORABLE_BIN: undefined }, async () => {
         expect(resolveMemorableBin()).toBeNull();
@@ -188,7 +188,7 @@ describe('session-receipts', () => {
   });
 
   test('MEMORABLE_BIN wins when it exists and is refused when it does not', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-bin-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bin-'));
     try {
       const explicit = join(dir, 'memorable-custom');
       writeFileSync(explicit, '#!/bin/sh\nexit 0\n');
@@ -216,7 +216,7 @@ describe('receipt compaction is bounded by bytes, not only by lines', () => {
   test('a few huge receipts compact even though the line count is tiny', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const fat = 'x'.repeat(4 * 1024 * 1024); // 4 MB of tool calls per receipt
         for (let i = 0; i < 12; i++) {
           await appendSessionReceipt({
@@ -290,7 +290,7 @@ describe('a resumed session does not re-record what it already recorded', () => 
   test('an identical re-emission writes nothing and reports it', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         expect(await appendSessionReceipt({ ...base, content_hash: 'hash-A' })).toBe(true);
         expect(await appendSessionReceipt({ ...base, content_hash: 'hash-A' })).toBe(false);
         expect(await appendSessionReceipt({ ...base, content_hash: 'hash-A' })).toBe(false);
@@ -302,7 +302,7 @@ describe('a resumed session does not re-record what it already recorded', () => 
   test('genuinely appended work has a new hash, and is still recorded and relayed', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         expect(await appendSessionReceipt({ ...base, content_hash: 'hash-A' })).toBe(true);
         expect(await appendSessionReceipt({ ...base, content_hash: 'hash-B' })).toBe(true);
         const tail = await readSessionReceiptsTail(50);
@@ -314,7 +314,7 @@ describe('a resumed session does not re-record what it already recorded', () => 
   test('deduplication is per session, so a different session is never suppressed', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         expect(await appendSessionReceipt({ ...base, content_hash: 'hash-A' })).toBe(true);
         expect(await appendSessionReceipt({ ...base, session_id: 'other', content_hash: 'hash-A' })).toBe(true);
         // and the first session can still be re-checked correctly afterwards
@@ -370,11 +370,11 @@ describe('resolveMemorableBin rejects what it cannot actually run', () => {
 });
 
 describe('a failed relay becomes visible instead of silent', () => {
-  /** The relay is spawned detached with stdio ignored, so gbrain could only
+  /** The relay is spawned detached with stdio ignored, so tenxbrain could only
    * ever verify the binary EXISTED. A `memorable record` that refused consent
-   * or hit a dead API was indistinguishable from success, and `gbrain doctor`
+   * or hit a dead API was indistinguishable from success, and `tenxbrain doctor`
    * could report a healthy relay while nothing had been recorded for weeks.
-   * The child reports its own outcome; gbrain reads the PREVIOUS one, so
+   * The child reports its own outcome; tenxbrain reads the PREVIOUS one, so
    * nothing is waited on and fire-and-forget is intact. */
   async function seed(home: string, lines: string[]): Promise<void> {
     const p = await relayResultsPath();
@@ -386,7 +386,7 @@ describe('a failed relay becomes visible instead of silent', () => {
   test('silence when the relay has never reported, or last succeeded', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         expect(await priorRelayFailure()).toBe(null);
         await seed(home, [rec({ ok: true })]);
         expect(await priorRelayFailure()).toBe(null);
@@ -397,7 +397,7 @@ describe('a failed relay becomes visible instead of silent', () => {
   test('a refusal surfaces as a heartbeat reason carrying its cause', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await seed(home, [rec({ ok: true }), rec({ ok: false, reason: 'consent' })]);
         expect(await priorRelayFailure()).toBe('memorable_relay_consent');
       });
@@ -407,7 +407,7 @@ describe('a failed relay becomes visible instead of silent', () => {
   test('a failure with no cause still surfaces, and a torn line never hides one', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await seed(home, [rec({ ok: false }), '{"torn']);
         expect(await priorRelayFailure()).toBe('memorable_relay_failed');
       });
@@ -417,7 +417,7 @@ describe('a failed relay becomes visible instead of silent', () => {
   test('a later success clears it, so the signal tracks the last run', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await seed(home, [rec({ ok: false, reason: 'consent' }), rec({ ok: true })]);
         expect(await priorRelayFailure()).toBe(null);
       });
@@ -433,15 +433,15 @@ describe('memorableGateAllowed — one gate vocabulary for hook, engine, doctor'
   test('kill switch beats config AND stamp, in all spellings; env can never enable', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await writeMemorableConsent();
         for (const v of ['0', 'false', 'off', 'no', 'FALSE', 'Off', 'n', 'disable', 'disabled', 'none', '0 ', ' off ']) {
-          await withEnv({ GBRAIN_MEMORABLE: v }, async () => {
+          await withEnv({ TENX_MEMORABLE: v }, async () => {
             expect(await memorableGateAllowed(on)).toEqual({ allowed: false, reason: 'kill_switch' });
           });
         }
         // A truthy env value does NOT bypass a disabled config — env only disables.
-        await withEnv({ GBRAIN_MEMORABLE: '1' }, async () => {
+        await withEnv({ TENX_MEMORABLE: '1' }, async () => {
           expect(await memorableGateAllowed({})).toEqual({ allowed: false, reason: 'disabled' });
           expect(await memorableGateAllowed(on)).toEqual({ allowed: true });
         });
@@ -452,7 +452,7 @@ describe('memorableGateAllowed — one gate vocabulary for hook, engine, doctor'
   test('anything but literal true is disabled — absent, null, string, false', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined }, async () => {
         expect((await memorableGateAllowed(undefined)).reason).toBe('disabled');
         expect((await memorableGateAllowed(null)).reason).toBe('disabled');
         expect((await memorableGateAllowed({})).reason).toBe('disabled');
@@ -467,10 +467,10 @@ describe('memorableGateAllowed — one gate vocabulary for hook, engine, doctor'
     } finally { rmSync(home, { recursive: true, force: true }); }
   });
 
-  test('enabled WITHOUT the gbrain-authored stamp is off — the `memorable enable` out-of-band state', async () => {
+  test('enabled WITHOUT the tenxbrain-authored stamp is off — the `memorable enable` out-of-band state', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined }, async () => {
         expect(await memorableGateAllowed(on)).toEqual({ allowed: false, reason: 'disclosure_missing' });
         await writeMemorableConsent();
         expect(await memorableGateAllowed(on)).toEqual({ allowed: true });
@@ -483,7 +483,7 @@ describe('memorableGateAllowed — one gate vocabulary for hook, engine, doctor'
   test('scope-binding: a stale disclosure hash or a missing harness invalidates the stamp', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined }, async () => {
         const p = await writeMemorableConsent();
         // Stale hash: the user consented to a DIFFERENT disclosure text.
         const stamp = JSON.parse(readFileSync(p, 'utf8')) as Record<string, unknown>;
@@ -512,15 +512,15 @@ describe('memorableConsentEvidence — the CLI-side opt-in, read fail-closed', (
   test('missing, unparseable, or unknown-backend config is not_initialized', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_MEMORABLE_CONFIG: join(home, 'nope') }, async () => {
+      await withEnv({ TENX_MEMORABLE_CONFIG: join(home, 'nope') }, async () => {
         expect(memorableConsentEvidence()).toEqual({ ok: false, reason: 'memorable_not_initialized' });
       });
       seedCliConfig(join(home, 'm1'), '{broken');
-      await withEnv({ GBRAIN_MEMORABLE_CONFIG: join(home, 'm1') }, async () => {
+      await withEnv({ TENX_MEMORABLE_CONFIG: join(home, 'm1') }, async () => {
         expect(memorableConsentEvidence()).toEqual({ ok: false, reason: 'memorable_not_initialized' });
       });
       seedCliConfig(join(home, 'm2'), JSON.stringify({ backend: 'mystery' }));
-      await withEnv({ GBRAIN_MEMORABLE_CONFIG: join(home, 'm2') }, async () => {
+      await withEnv({ TENX_MEMORABLE_CONFIG: join(home, 'm2') }, async () => {
         expect(memorableConsentEvidence()).toEqual({ ok: false, reason: 'memorable_not_initialized' });
       });
     } finally { rmSync(home, { recursive: true, force: true }); }
@@ -531,22 +531,22 @@ describe('memorableConsentEvidence — the CLI-side opt-in, read fail-closed', (
     try {
       for (const consent of ['deny', 'read-only', undefined]) {
         seedCliConfig(join(home, 'mc'), JSON.stringify({ backend: 'local', ...(consent ? { consent } : {}) }));
-        await withEnv({ GBRAIN_MEMORABLE_CONFIG: join(home, 'mc') }, async () => {
+        await withEnv({ TENX_MEMORABLE_CONFIG: join(home, 'mc') }, async () => {
           expect(memorableConsentEvidence()).toEqual({ ok: false, reason: 'memorable_consent_off' });
         });
       }
       seedCliConfig(join(home, 'mc'), JSON.stringify({ backend: 'local', consent: 'read-write' }));
-      await withEnv({ GBRAIN_MEMORABLE_CONFIG: join(home, 'mc') }, async () => {
+      await withEnv({ TENX_MEMORABLE_CONFIG: join(home, 'mc') }, async () => {
         expect(memorableConsentEvidence()).toEqual({ ok: true });
       });
     } finally { rmSync(home, { recursive: true, force: true }); }
   });
 
-  test('gbrain backend is ok — the gbrain-authored stamp is the evidence there', async () => {
+  test('tenxbrain backend is ok — the tenxbrain-authored stamp is the evidence there', async () => {
     const home = tempHome();
     try {
-      seedCliConfig(join(home, 'mg'), JSON.stringify({ backend: 'gbrain' }));
-      await withEnv({ GBRAIN_MEMORABLE_CONFIG: join(home, 'mg') }, async () => {
+      seedCliConfig(join(home, 'mg'), JSON.stringify({ backend: 'tenxbrain' }));
+      await withEnv({ TENX_MEMORABLE_CONFIG: join(home, 'mg') }, async () => {
         expect(memorableConsentEvidence()).toEqual({ ok: true });
       });
     } finally { rmSync(home, { recursive: true, force: true }); }
@@ -594,8 +594,8 @@ describe('recordAndRelayReceipt — shared receipt + fire-and-forget relay', () 
   test('records, surfaces the prior failure, and spawns record --session <id>', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home, PATH: stubBin(home), MEMORABLE_BIN: '', GBRAIN_MEMORABLE_CONFIG: evidenceDir(home) }, async () => {
-        const relayFile = join(home, '.gbrain', 'integrations', 'hooks', 'memorable-relay.jsonl');
+      await withEnv({ TENX_HOME: home, PATH: stubBin(home), MEMORABLE_BIN: '', TENX_MEMORABLE_CONFIG: evidenceDir(home) }, async () => {
+        const relayFile = join(home, '.tenxbrain', 'integrations', 'hooks', 'memorable-relay.jsonl');
         mkdirSync(dirname(relayFile), { recursive: true });
         writeFileSync(relayFile, JSON.stringify({ ts: 'x', session_id: 'old', ok: false, reason: 'consent' }) + '\n');
         const { calls, fn } = fakeSpawn();
@@ -611,7 +611,7 @@ describe('recordAndRelayReceipt — shared receipt + fire-and-forget relay', () 
   test('an identical re-emission is deduplicated and never spawns twice', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home, PATH: stubBin(home), MEMORABLE_BIN: '', GBRAIN_MEMORABLE_CONFIG: evidenceDir(home) }, async () => {
+      await withEnv({ TENX_HOME: home, PATH: stubBin(home), MEMORABLE_BIN: '', TENX_MEMORABLE_CONFIG: evidenceDir(home) }, async () => {
         const { calls, fn } = fakeSpawn();
         expect((await recordAndRelayReceipt(entry(), { spawnFn: fn })).recorded).toBe(true);
         const second = await recordAndRelayReceipt(entry(), { spawnFn: fn });
@@ -624,7 +624,7 @@ describe('recordAndRelayReceipt — shared receipt + fire-and-forget relay', () 
   test('missing binary records the receipt but degrades memorable_cli_missing, no spawn', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home, PATH: home, MEMORABLE_BIN: '', GBRAIN_MEMORABLE_CONFIG: evidenceDir(home) }, async () => {
+      await withEnv({ TENX_HOME: home, PATH: home, MEMORABLE_BIN: '', TENX_MEMORABLE_CONFIG: evidenceDir(home) }, async () => {
         const { calls, fn } = fakeSpawn();
         const res = await recordAndRelayReceipt(entry({ content_hash: 'hash-2' }), { spawnFn: fn });
         expect(res.recorded).toBe(true);
@@ -637,7 +637,7 @@ describe('recordAndRelayReceipt — shared receipt + fire-and-forget relay', () 
   test('a spawn that throws synchronously never throws out of the helper', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home, PATH: stubBin(home), MEMORABLE_BIN: '', GBRAIN_MEMORABLE_CONFIG: evidenceDir(home) }, async () => {
+      await withEnv({ TENX_HOME: home, PATH: stubBin(home), MEMORABLE_BIN: '', TENX_MEMORABLE_CONFIG: evidenceDir(home) }, async () => {
         const boom = (() => { throw new Error('EPERM'); }) as unknown as typeof import('node:child_process').spawn;
         const res = await recordAndRelayReceipt(entry({ content_hash: 'hash-3' }), { spawnFn: boom });
         expect(res.recorded).toBe(true);
@@ -666,7 +666,7 @@ describe('consent-before-egress: no CLI-side evidence, no spawn (receipt still l
   test('not initialized: receipt written, spawn skipped, reason surfaced', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE_CONFIG: join(home, 'absent') }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE_CONFIG: join(home, 'absent') }, async () => {
         const { calls, fn } = spy();
         const res = await recordAndRelayReceipt(entry2, { spawnFn: fn });
         expect(res.recorded).toBe(true);
@@ -683,7 +683,7 @@ describe('consent-before-egress: no CLI-side evidence, no spawn (receipt still l
       const dir = join(home, 'mcli');
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, 'config.json'), JSON.stringify({ backend: 'local', consent: 'deny' }));
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE_CONFIG: dir }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE_CONFIG: dir }, async () => {
         const { calls, fn } = spy();
         const res = await recordAndRelayReceipt({ ...entry2, content_hash: 'ev-2' }, { spawnFn: fn });
         expect(res.recorded).toBe(true);
@@ -700,7 +700,7 @@ describe('memorable-relay.jsonl is bounded: tail reads + hook-lane trim', () => 
   test('lastRelayResult stays correct when the file exceeds the 1MB tail window', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const p = await relayResultsPath();
         mkdirSync(dirname(p), { recursive: true });
         const rows: string[] = [];
@@ -716,7 +716,7 @@ describe('memorable-relay.jsonl is bounded: tail reads + hook-lane trim', () => 
   test('no trim while small or freshly-written under the force ceiling', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const p = await relayResultsPath();
         mkdirSync(dirname(p), { recursive: true });
         writeFileSync(p, line(1) + '\n');
@@ -736,7 +736,7 @@ describe('memorable-relay.jsonl is bounded: tail reads + hook-lane trim', () => 
   test('mtime-stale file above the threshold trims to the newest complete lines', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const p = await relayResultsPath();
         mkdirSync(dirname(p), { recursive: true });
         const rows: string[] = [];
@@ -758,7 +758,7 @@ describe('memorable-relay.jsonl is bounded: tail reads + hook-lane trim', () => 
   test('force-trim fires at the hard ceiling even with a fresh mtime', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const p = await relayResultsPath();
         mkdirSync(dirname(p), { recursive: true });
         const fat = (i: number) => JSON.stringify({ ts: `t${i}`, session_id: `s${i}`, ok: true, pad: 'y'.repeat(4000) });
@@ -778,7 +778,7 @@ describe('degrade ordering: a stale prior-run relay failure never masks current 
     const home = tempHome();
     try {
       // Evidence off + a seeded stale failure: current reason must come first.
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE_CONFIG: join(home, 'absent') }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE_CONFIG: join(home, 'absent') }, async () => {
         const p = await relayResultsPath();
         mkdirSync(dirname(p), { recursive: true });
         writeFileSync(p, JSON.stringify({ ts: 't', session_id: 'old', ok: false, reason: '<script>very$bad reason that is far beyond the clamp length limit</script>' }) + '\n');
@@ -835,7 +835,7 @@ describe('per-receipt harness scope-binding (consent never stretches over an und
   test('an opencode-stamped receipt is refused before the relay: no receipt, typed degrade', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const res = await recordAndRelayReceipt({
           session_id: 'oc-sess',
           harness: 'opencode',

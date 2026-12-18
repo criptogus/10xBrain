@@ -2,7 +2,7 @@
  * PGLite lifecycle test for storage tiering — D8 + D4 of v0.22.3.
  *
  * Per the plan: "the full PGLite lifecycle for D8's both-engines requirement.
- * gbrain.yml load → gbrain storage status → soft-warn message present →
+ * tenxbrain.yml load → tenxbrain storage status → soft-warn message present →
  * manageGitignore happy-path on a tmp dir. PGLite-specific path for the
  * slugPrefix filter."
  *
@@ -38,7 +38,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-pglite-test-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-test-'));
   __resetMissingStorageWarning();
   __resetPGLiteWarn();
   __resetPGLiteTierWarn();
@@ -63,9 +63,9 @@ function cleanup(): void {
   rmSync(tmp, { recursive: true, force: true });
 }
 
-function writeGbrainYml(): void {
+function writetenxbrainYml(): void {
   writeFileSync(
-    join(tmp, 'gbrain.yml'),
+    join(tmp, 'tenxbrain.yml'),
     `storage:
   db_tracked:
     - people/
@@ -84,9 +84,9 @@ describe('Storage tiering on PGLite — full lifecycle (D8 + D4)', () => {
     }
   });
 
-  test('getStorageStatus loads gbrain.yml and reports tier counts', async () => {
+  test('getStorageStatus loads tenxbrain.yml and reports tier counts', async () => {
     try {
-      writeGbrainYml();
+      writetenxbrainYml();
       await engine.putPage('people/alice', { type: 'person', title: 'Alice', compiled_truth: '', timeline: '' });
       await engine.putPage('media/x/tweet-1', { type: 'concept', title: 'Tweet', compiled_truth: '', timeline: '' });
       await engine.putPage('media/x/tweet-2', { type: 'concept', title: 'Tweet 2', compiled_truth: '', timeline: '' });
@@ -105,11 +105,11 @@ describe('Storage tiering on PGLite — full lifecycle (D8 + D4)', () => {
 
   test('#8007: getStorageStatus names a db_only declaration that resolved no directory; a one-line flow list resolves', async () => {
     try {
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [media/x/,\n    media/y/]\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [media/x/,\n    media/y/]\n');
       const unresolved = await getStorageStatus(engine, tmp);
       expect(unresolved.warnings.some(w => w.includes('storage.db_only but no directory resolved'))).toBe(true);
       expect(formatStorageStatusHuman(unresolved)).toContain('db_only: [a/, b/]');
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [media/x/, "media/y/"]\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [media/x/, "media/y/"]\n');
       const resolved = await getStorageStatus(engine, tmp);
       expect(resolved.config!.db_only).toEqual(['media/x/', 'media/y/']);
       expect(resolved.warnings.some(w => w.includes('no directory resolved'))).toBe(false);
@@ -120,11 +120,11 @@ describe('Storage tiering on PGLite — full lifecycle (D8 + D4)', () => {
 
   test('#8015: getStorageStatus names a deprecated supabase_only list canonical keys ignore, only its uncovered dirs', async () => {
     try {
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [media/x/]\n  supabase_only:\n    - media/x/\n    - archive/\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [media/x/]\n  supabase_only:\n    - media/x/\n    - archive/\n');
       const status = await getStorageStatus(engine, tmp);
       expect(status.warnings.filter(w => w.includes('deprecated supabase_only'))).toHaveLength(1);
       expect(status.warnings.find(w => w.includes('deprecated supabase_only'))).toContain('ignores it: archive/.');
-      writeFileSync(join(tmp, 'gbrain.yml'), 'storage:\n  db_only: [media/x/, archive/]\n  supabase_only:\n    - archive/\n');
+      writeFileSync(join(tmp, 'tenxbrain.yml'), 'storage:\n  db_only: [media/x/, archive/]\n  supabase_only:\n    - archive/\n');
       expect((await getStorageStatus(engine, tmp)).warnings.some(w => w.includes('deprecated supabase_only'))).toBe(false);
     } finally {
       cleanup();
@@ -133,7 +133,7 @@ describe('Storage tiering on PGLite — full lifecycle (D8 + D4)', () => {
 
   test('getStorageStatus scopes page checks to the source that owns the repo path (#4763)', async () => {
     try {
-      writeGbrainYml();
+      writetenxbrainYml();
       mkdirSync(join(tmp, 'media', 'x'), { recursive: true });
       writeFileSync(join(tmp, 'media', 'x', 'default-db-only.md'), 'file-backed default page');
 
@@ -171,7 +171,7 @@ describe('Storage tiering on PGLite — full lifecycle (D8 + D4)', () => {
 
   test('manageGitignore on PGLite emits the D4 soft-warn (once per process)', () => {
     try {
-      writeGbrainYml();
+      writetenxbrainYml();
       manageGitignore(tmp, 'pglite');
       expect(warnings.some((w) => /limited effect on PGLite/.test(w))).toBe(true);
       expect(existsSync(join(tmp, '.gitignore'))).toBe(true);
@@ -189,7 +189,7 @@ describe('Storage tiering on PGLite — full lifecycle (D8 + D4)', () => {
 
   test('manageGitignore on Postgres does NOT emit the PGLite warning', () => {
     try {
-      writeGbrainYml();
+      writetenxbrainYml();
       manageGitignore(tmp, 'postgres');
       expect(warnings.filter((w) => /limited effect on PGLite/.test(w))).toEqual([]);
     } finally {
@@ -210,9 +210,9 @@ describe('Storage tiering on PGLite — full lifecycle (D8 + D4)', () => {
     }
   });
 
-  test('end-to-end: gbrain.yml + putPage + storage status + .gitignore', async () => {
+  test('end-to-end: tenxbrain.yml + putPage + storage status + .gitignore', async () => {
     try {
-      writeGbrainYml();
+      writetenxbrainYml();
       await engine.putPage('people/alice', { type: 'person', title: 'Alice', compiled_truth: '', timeline: '' });
       await engine.putPage('media/x/tweet-1', { type: 'concept', title: 'T1', compiled_truth: '', timeline: '' });
 
@@ -228,7 +228,7 @@ describe('Storage tiering on PGLite — full lifecycle (D8 + D4)', () => {
       // .gitignore management produces a managed block.
       manageGitignore(tmp, 'pglite');
       const gitignore = readFileSync(join(tmp, '.gitignore'), 'utf-8');
-      expect(gitignore).toContain('# Auto-managed by gbrain');
+      expect(gitignore).toContain('# Auto-managed by tenxbrain');
       expect(gitignore).toContain('media/x/');
     } finally {
       cleanup();

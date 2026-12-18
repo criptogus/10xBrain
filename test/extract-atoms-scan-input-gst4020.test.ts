@@ -144,7 +144,7 @@ describe('GST-4020 extract_atoms input and skip', () => {
       const chat = copyingChat();
       await run(engine, sourceId, chat.chat);
       expect((await liveAtoms(engine, sourceId)).map(a => a.text).join('\n'), backend).toContain('canarywithdrawn3303');
-      await engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,gbrain_fact_fingerprint($4))', [sourceId, 'world', SLUG, withdrawn]);
+      await engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,tenxbrain_fact_fingerprint($4))', [sourceId, 'world', SLUG, withdrawn]);
       expect(await countExtractAtomsBacklog(engine, sourceId), backend).toBe(1);
       await run(engine, sourceId, chat.chat);
       expect(chat.prompts.length, backend).toBe(2);
@@ -198,7 +198,7 @@ describe('GST-4020 extract_atoms input and skip', () => {
       const withdrawn = 'Acme-example withdrawn launch claim canarywithdrawn3303';
       await put(engine, sourceId, PROSE('the launch') + '\n\n' + renderFactsTable([fact(1, withdrawn), fact(2, 'Acme-example retained launch claim canaryretained3305')]));
       await run(engine, sourceId, copyingChat().chat);
-      await engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,gbrain_fact_fingerprint($4))', [sourceId, 'world', SLUG, withdrawn]);
+      await engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,tenxbrain_fact_fingerprint($4))', [sourceId, 'world', SLUG, withdrawn]);
       const malformed = async (): Promise<ChatResult> => ({ text: 'not json', blocks: [{ type: 'text', text: 'not json' }], stopReason: 'end',
         usage: { input_tokens: 10, output_tokens: 10, cache_read_tokens: 0, cache_creation_tokens: 0 }, model: 'anthropic:claude-haiku-4-5', providerId: 'anthropic' });
       await runPhaseExtractAtoms(engine, { sourceId, _chat: malformed, _transcripts: [] });
@@ -251,7 +251,7 @@ describe('GST-4020 extract_atoms input and skip', () => {
       const body = `${WORLD_PAGE_BODY}\n\n${renderFactsTable([fact(1, withdrawn)])}`;
       await put(engine, sourceId, body);
       await run(engine, sourceId, copyingChat().chat);
-      await engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,gbrain_fact_fingerprint($4))', [sourceId, 'world', SLUG, withdrawn]);
+      await engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,tenxbrain_fact_fingerprint($4))', [sourceId, 'world', SLUG, withdrawn]);
       const empty = copyingChat(true);
       await run(engine, sourceId, empty.chat);
       expect(empty.prompts.length, backend).toBe(1);
@@ -324,7 +324,7 @@ describe('GST-4020 extract_atoms input and skip', () => {
       await put(engine, sourceId, `${PROSE('the launch')}\n\n${renderFactsTable([fact(1, withdrawn), fact(2, 'Acme-example retained launch claim canaryretained3305')])}`);
       const inner = copyingChat();
       const chat = async (opts: ChatOpts) => {
-        await engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,gbrain_fact_fingerprint($4))', [sourceId, 'world', SLUG, withdrawn]);
+        await engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,tenxbrain_fact_fingerprint($4))', [sourceId, 'world', SLUG, withdrawn]);
         return inner.chat(opts);
       };
       await run(engine, sourceId, chat);

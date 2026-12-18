@@ -25,8 +25,8 @@ import { withEnv } from './helpers/with-env.ts';
 import { PACKS, SRC_X, SRC_Y, putTyped, seedPerSourcePacks, writeEntityTypePacks } from './helpers/entity-types-pack-fixture.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-4772-doctor-'));
-const env = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-4772-doctor-'));
+const env = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, fn);
 
 beforeAll(async () => {
   engine = new PGLiteEngine();

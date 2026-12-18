@@ -1,11 +1,11 @@
 /**
- * GST-3328: a page with no import record (imported by an older gbrain) whose file changed in Git is held `file_drift` of
+ * GST-3328: a page with no import record (imported by an older tenxbrain) whose file changed in Git is held `file_drift` of
  * unknown side unless the page still holds its file's earlier content. The screen compared it with the file at the last
- * synced commit, and with the path's earlier committed versions only for holds an older gbrain wrote, so a page one commit
+ * synced commit, and with the path's earlier committed versions only for holds an older tenxbrain wrote, so a page one commit
  * further behind, or one whose last synced commit no longer resolves, stayed held although only Git had moved.
  *   - sync compares every such page with its file's earlier committed versions and imports the Git edit when one matches;
- *   - a hold the current screen already wrote is screened that way again after `gbrain sources retry-held` (or a new commit);
- *   - `gbrain repair file-drift --held` names the match and the retry instead of a per-page decision;
+ *   - a hold the current screen already wrote is screened that way again after `tenxbrain sources retry-held` (or a new commit);
+ *   - `tenxbrain repair file-drift --held` names the match and the retry instead of a per-page decision;
  *   - a page edited in the database stays held, and the doctor routes file-drift holds to the whole-set preview.
  * Real PGLite (and Postgres when DATABASE_URL is set), a managed worktree with real Git commits; no seams.
  */
@@ -46,7 +46,7 @@ for (const backend of testBackends()) {
     git(root, 'add', '-A'); git(root, 'commit', '-qm', 'notes');
   };
   const coordinated = (engine: BrainEngine, sql: string, params: unknown[] = []) => engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => tx.executeRaw(sql, params), TEST_WRITE_ATTRIBUTION));
-  /** What an older gbrain left: pages with no import record and a revision no sync request wrote (`edited` also changed in the database). */
+  /** What an older tenxbrain left: pages with no import record and a revision no sync request wrote (`edited` also changed in the database). */
   const unrecorded = async (engine: BrainEngine, edited: string[] = []) => {
     await coordinated(engine, "DELETE FROM op_checkpoints WHERE op='sync-import-provenance'");
     for (const slug of ['notes/a', 'notes/b', 'notes/c']) await coordinated(engine, `UPDATE pages SET compiled_truth = compiled_truth || $1, knowledge_revision = $2::uuid,
@@ -120,7 +120,7 @@ for (const backend of testBackends()) {
       (await repairRunner(engine, { apply: false, logger })).run('file-drift', await resolveRepairScope(engine, 'default'), { explicit: true, sourceFlag: 'default', held: true, side: 'unknown' }));
     const listed = (slug: string) => preview.listing!.find(entry => entry.item === `default:${slug}`)!;
     expect(listed('notes/a').class).toBe('prefer_file');
-    expect(String(listed('notes/a').detail)).toContain('an earlier version, so only the file moved since (Git is the parent): gbrain sources retry-held default re-screens it');
+    expect(String(listed('notes/a').detail)).toContain('an earlier version, so only the file moved since (Git is the parent): tenxbrain sources retry-held default re-screens it');
     expect(String(listed('notes/b').detail)).not.toContain('retry-held');
     expect(await held(engine)).toEqual(['notes/a.md', 'notes/b.md']);
 
@@ -143,7 +143,7 @@ for (const backend of testBackends()) {
     const preview = await withVerifiedLocalRegistration(engine, await registerLocalWriter(engine, 'cli'), async () =>
       (await repairRunner(engine, { apply: false, logger })).run('file-drift', await resolveRepairScope(engine, 'default'), { explicit: true, sourceFlag: 'default', held: true, side: 'unknown' }));
     const listed = (slug: string) => preview.listing!.find(entry => entry.item === `default:${slug}`)!;
-    expect(String(listed('notes/a').detail)).toContain('an earlier version, so only the file moved since (Git is the parent): gbrain sources retry-held default re-screens it');
+    expect(String(listed('notes/a').detail)).toContain('an earlier version, so only the file moved since (Git is the parent): tenxbrain sources retry-held default re-screens it');
     expect(String(listed('notes/b').detail)).not.toContain('retry-held');
 
     await retryHeld(engine, 'default');
@@ -203,10 +203,10 @@ for (const backend of testBackends()) {
 test('the doctor routes file-drift holds to the whole-set preview, on a writable source and on a read-only mirror', () => {
   for (const mirror of [false, true]) {
     const { text } = holdRepairSteps('source-a', { fences: 0, others: 0, drift: 1300, ...(mirror ? { mirror: true } : {}) });
-    expect(text).toContain('gbrain repair file-drift --source source-a --held');
+    expect(text).toContain('tenxbrain repair file-drift --source source-a --held');
     expect(text).not.toContain('--state file_gone');
     expect(text).not.toContain('--slug <slug>');
-    expect(text).toContain('gbrain sources retry-held source-a');
+    expect(text).toContain('tenxbrain sources retry-held source-a');
     expect(text).toContain('uncommitted');
   }
 });

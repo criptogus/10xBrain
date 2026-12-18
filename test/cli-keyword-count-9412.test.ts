@@ -1,6 +1,6 @@
 /**
- * #9412: the CLI prints the literal keyword-match count. `gbrain search` and
- * `gbrain query` write one stderr line saying how many pages contain the
+ * #9412: the CLI prints the literal keyword-match count. `tenxbrain search` and
+ * `tenxbrain query` write one stderr line saying how many pages contain the
  * query's words (the signal MCP `search` already carried), so an agent on
  * the CLI can tell "the brain has no record of this" from "a few pages
  * matched by meaning". `--json` stays the bare result array; the count rides
@@ -88,8 +88,8 @@ describe('query op: the same strict keyword count as search', () => {
   });
 
   test('MCP query shows the count line, pointing at search for the full list', async () => {
-    const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'query', { query: 'halcyonite' }, { remote: true, transport: 'http', sourceId: 'default' }));
-    const line = res.content.map(c => c.text).find(t => t.startsWith('[gbrain search] ')) ?? '';
+    const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () => dispatchToolCall(engine, 'query', { query: 'halcyonite' }, { remote: true, transport: 'http', sourceId: 'default' }));
+    const line = res.content.map(c => c.text).find(t => t.startsWith('[tenxbrain search] ')) ?? '';
     expect(line).toContain('Keyword matches: 4 pages');
     expect(line).toContain('List every keyword match with the search tool and match: "keyword".');
   });
@@ -112,7 +112,7 @@ const ROW = { slug: 'notes/a', score: 0.5, chunk_text: 'x', page_id: 1 };
 describe('CLI stderr: the literal keyword count', () => {
   test('a counted hybrid search names the count and how to list every match', () => {
     const { err } = render('search', [ROW], { keyword_total: 3, keyword_truncated: true });
-    expect(err).toContain('Keyword matches: 3 pages (pages containing these words, not a count of these rows). List them all with: gbrain search <words> --match keyword');
+    expect(err).toContain('Keyword matches: 3 pages (pages containing these words, not a count of these rows). List them all with: tenxbrain search <words> --match keyword');
   });
 
   test('a query count under filters search cannot take says the listing holds more pages', () => {

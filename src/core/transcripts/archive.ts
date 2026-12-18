@@ -2,7 +2,7 @@
  * archive.ts — the built-in conversation archive (GST-2768): on by default on a personal brain, offered on a shared one
  * (archive-default.ts); the maintenance pass runs it (archive-maintenance.ts).
  *
- * gbrain transcripts archive run | backfill --from --to | status | adopt-legacy | on | off.
+ * tenxbrain transcripts archive run | backfill --from --to | status | adopt-legacy | on | off.
  *
  * Each run reads every readable harness (the file adapters through harnessRoots(), OpenClaw archived session files,
  * and the OpenClaw Gateway), redacts each session as a whole, cuts it into local days in the source's pinned
@@ -28,11 +28,11 @@
  * is committed where repository readers could read it.
  *
  * Write paths: managed persistence goes through the coordinator; an unmanaged repository source gets the redacted
- * files written, committed with gbrain git commit-push -- <paths>, then imported by sync (git stays the parent); any
+ * files written, committed with tenxbrain git commit-push -- <paths>, then imported by sync (git stays the parent); any
  * other brain writes the database directly. Nothing refuses for lack of a repository.
  *
  * Embedding: pages are written keyword-only. Backfilled pages are held in page_embedding_budget (reason
- * archive_backfill) until the owner approves the previewed cost with gbrain embed --held. The open day is held
+ * archive_backfill) until the owner approves the previewed cost with tenxbrain embed --held. The open day is held
  * (archive_open_day) until it closes or has been quiet for transcripts.archive.quiet_minutes. No fact extraction.
  */
 
@@ -272,7 +272,7 @@ export interface ArchiveRunOpts {
   makeContext?: (sourceId: string) => Promise<OperationContext>;
   /** Test seam: the redaction pass (default redactSession over the whole session). */
   redact?: (session: ParsedSession) => RedactedSession;
-  /** Repository path: commit the written files (default gbrain git commit-push -- <paths>). */
+  /** Repository path: commit the written files (default tenxbrain git commit-push -- <paths>). */
   commitPaths?: (root: string, paths: string[], message: string) => Promise<void>;
   /** Stop starting new readers and conversations at this instant (epoch ms); what was not reached waits for the next run. */
   deadlineAtMs?: number;
@@ -469,7 +469,7 @@ async function reconcileWithoutRunLock(engine: BrainEngine, sourceId: string, pr
 
 /**
  * The owner-only re-scope for every archive source written while the brain was personal, run by the commands that can
- * turn a brain shared (gbrain access member add and member enable, gbrain access owner set, gbrain config set
+ * turn a brain shared (tenxbrain access member add and member enable, tenxbrain access owner set, tenxbrain config set
  * brain.audience) so earlier pages are kept to the owner before a second member reads them, not at the next archive
  * run or maintenance pass. Returns each source whose re-scope was due, with why it could not apply (null when it did).
  * It holds the source's archive run lock. While a run that started on the personal brain holds it, that run keeps
@@ -491,7 +491,7 @@ export async function rescopeArchiveOnShared(engine: BrainEngine): Promise<Array
       if (!(err instanceof LockUnavailableError)) throw err;
       await reconcileAudience(engine, sourceId, privacy, false);
       const skipped = await archiveRescopeSkipped(engine, sourceId);
-      out.push({ source_id: sourceId, skipped: skipped?.code !== 'archive_rescope_pending' ? skipped : { code: 'archive_rescope_pending', message: 'Conversation archive pages archived so far are kept to the owner, but an archive run that started while this brain was personal is writing source ' + sourceId + ' now and its new pages are not (gbrain status --section locks --json shows the holder); once it finishes, run gbrain transcripts archive run.' } });
+      out.push({ source_id: sourceId, skipped: skipped?.code !== 'archive_rescope_pending' ? skipped : { code: 'archive_rescope_pending', message: 'Conversation archive pages archived so far are kept to the owner, but an archive run that started while this brain was personal is writing source ' + sourceId + ' now and its new pages are not (tenxbrain status --section locks --json shows the holder); once it finishes, run tenxbrain transcripts archive run.' } });
       continue;
     }
     out.push({ source_id: sourceId, skipped: await archiveRescopeSkipped(engine, sourceId) });
@@ -500,7 +500,7 @@ export async function rescopeArchiveOnShared(engine: BrainEngine): Promise<Array
 }
 
 /**
- * Before a member change that adds an enabled member (gbrain access member add, or member enable of a disabled one)
+ * Before a member change that adds an enabled member (tenxbrain access member add, or member enable of a disabled one)
  * and so may make the brain shared: keeps the archive pages written while personal to the owner first, so the member's
  * credentials never read them, even for the moment between the change and rescopeArchiveOnShared. The audience is not
  * recorded here; rescopeArchiveOnShared does that once the change has committed. Throws when the re-scope fails, so the
@@ -526,14 +526,14 @@ export async function archiveRescopeSkipped(engine: BrainEngine, sourceId?: stri
   const privacy = await resolvePrivacy(engine);
   if (!privacy.shared) return null;
   if (!privacy.owner) {
-    return { code: 'archive_rescope_owner_unset', message: 'Conversation archive pages written while this brain was personal are not yet kept to the owner, because the shared brain names no owner; run gbrain access owner set <member>, which applies the owner-only rules at once.' };
+    return { code: 'archive_rescope_owner_unset', message: 'Conversation archive pages written while this brain was personal are not yet kept to the owner, because the shared brain names no owner; run tenxbrain access owner set <member>, which applies the owner-only rules at once.' };
   }
   const policy = await import('../access/policy.ts');
-  const pending: ArchiveRescopeSkip = { code: 'archive_rescope_pending', message: 'Conversation archive pages written while this brain was personal are not yet kept to the owner; the next maintenance pass applies the owner-only rules, or run gbrain transcripts archive run now.' };
+  const pending: ArchiveRescopeSkip = { code: 'archive_rescope_pending', message: 'Conversation archive pages written while this brain was personal are not yet kept to the owner; the next maintenance pass applies the owner-only rules, or run tenxbrain transcripts archive run now.' };
   if ((await engine.executeRaw('SELECT 1 FROM sources WHERE id = $1', [configured])).length === 0) return pending;
   if (await policy.readAccessStore(engine, configured) !== 'git') return pending;
   if ((await policy.appliedRules(engine, configured)).some(r => r.prefix === 'conversations/')) return null;
-  return { code: 'archive_rescope_git_rules', message: 'Conversation archive pages written while this brain was personal are not yet kept to the owner, because source ' + configured + ' keeps its access rules in git; add a rule with prefix conversations/ and readable_by [' + privacy.owner + '] to its .gbrain/access.yml and sync.' };
+  return { code: 'archive_rescope_git_rules', message: 'Conversation archive pages written while this brain was personal are not yet kept to the owner, because source ' + configured + ' keeps its access rules in git; add a rule with prefix conversations/ and readable_by [' + privacy.owner + '] to its .tenxbrain/access.yml and sync.' };
 }
 
 /**
@@ -553,7 +553,7 @@ async function rescopeCapped(engine: BrainEngine, sourceId: string): Promise<Arc
   const ownerOnly = owner ? normalizeRule({ prefix: 'conversations/', readable_by: [owner] }) : null;
   const kept = !!ownerOnly && 'rule' in ownerOnly && rule.readable_by.join() === ownerOnly.rule.readable_by.join();
   const over = rules.length > MAX_RULES
-    ? 'Source ' + sourceId + ' now holds ' + rules.length + ' rules, more than the ' + MAX_RULES + ' a rule file accepts, so gbrain access rule export then import fails validation until you remove one of its other rules.'
+    ? 'Source ' + sourceId + ' now holds ' + rules.length + ' rules, more than the ' + MAX_RULES + ' a rule file accepts, so tenxbrain access rule export then import fails validation until you remove one of its other rules.'
     : '';
   if (!kept) return over ? { code: 'archive_rescope_folder_cap', message: over } : null;
   return { code: 'archive_rescope_folder_cap', message: 'Conversation archive pages written while this brain was personal fill ' + folders + ' folders, and one owner-only rule per folder with the source\'s other rules would pass the ' + MAX_RULES + ' rules a source holds, so one rule keeps the whole conversations/ folder of source ' + sourceId + ' to the owner: group conversations archived since stay owner-only too, and widening that conversations/ rule opens every earlier personal day to the same readers, not just one chat.' + (over ? ' ' + over : '') };
@@ -571,10 +571,10 @@ async function ensureSource(engine: BrainEngine, sourceId: string): Promise<{ lo
   return { local_path: null };
 }
 
-const offFix: Action = { argv: ['gbrain', 'transcripts', 'archive', 'on'], consent: [], actor: 'user', why: 'Turns the conversation archive on for this brain: it is off here because it was turned off, or because a shared brain is only offered it.', requires_exclusive: false };
+const offFix: Action = { argv: ['tenxbrain', 'transcripts', 'archive', 'on'], consent: [], actor: 'user', why: 'Turns the conversation archive on for this brain: it is off here because it was turned off, or because a shared brain is only offered it.', requires_exclusive: false };
 const ownerFix: Action = {
-  argv: ['gbrain', 'access', 'owner', 'set', '<MEMBER>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
-  inputs: [{ name: 'MEMBER', how: 'Ask the user which enabled member is the brain owner (gbrain access member list).' }],
+  argv: ['tenxbrain', 'access', 'owner', 'set', '<MEMBER>'], consent: [], actor: 'user', ask_user: true, requires_exclusive: false,
+  inputs: [{ name: 'MEMBER', how: 'Ask the user which enabled member is the brain owner (tenxbrain access member list).' }],
   why: 'On a shared brain every archive page is kept to the owner member; with none named the archive holds every day and writes nothing.',
 } as Action;
 
@@ -673,7 +673,7 @@ async function readReaders(engine: BrainEngine, readers: ArchiveReader[], scanOp
         if (entry.newest && (!newest || entry.newest > newest)) newest = entry.newest;
       }
       reads.set(reader.name, { harness: reader.harness, conversations: found, ...(newest ? { newest } : {}) });
-      if (found === 0) result.info.push('no readable sessions for ' + reader.harness + '; use gbrain connectors or an export with gbrain transcripts ingest');
+      if (found === 0) result.info.push('no readable sessions for ' + reader.harness + '; use tenxbrain connectors or an export with tenxbrain transcripts ingest');
     } catch (err) {
       if (classifyItemFailure(err).scope === 'run') throw err;
       const e = err as { code?: string; message?: string; fix?: Action };
@@ -714,7 +714,7 @@ export async function runTranscriptArchive(engine: BrainEngine, opts: ArchiveRun
   if (dryRun) return archiveSource(engine, opts, { enabled, sourceId, privacy });
   const { opError } = await import('../ops/contract.ts');
   const unproven = () => opError('archive_audience_unproven', 'The brain\'s audience could not be checked (its client-usage read failed), so the conversation archive wrote nothing: a page written as personal could be open to other members.',
-    'Rerun gbrain transcripts archive run; if it repeats, declare the audience with gbrain config set brain.audience personal|shared.');
+    'Rerun tenxbrain transcripts archive run; if it repeats, declare the audience with tenxbrain config set brain.audience personal|shared.');
   if (privacy.unproven) throw unproven();
   // One run per source at a time: a run decides from the ledger it read at its start, so an overlapping run could publish
   // older history over what the other run just wrote.
@@ -727,7 +727,7 @@ export async function runTranscriptArchive(engine: BrainEngine, opts: ArchiveRun
       const locked = await effectiveSource(engine, opts.sourceId);
       if (locked.sourceId !== sourceId) {
         throw opError('archive_audience_changed', 'The brain\'s audience changed while the conversation archive was starting, so it now archives into source ' + locked.sourceId + ' instead of ' + sourceId + '; this run read and wrote nothing.',
-          'Rerun gbrain transcripts archive run.');
+          'Rerun tenxbrain transcripts archive run.');
       }
       if (locked.privacy.unproven) throw unproven();
       if (!await archiveEnabled(engine)) return off(sourceId === await configuredSource(engine, opts.sourceId));
@@ -736,7 +736,7 @@ export async function runTranscriptArchive(engine: BrainEngine, opts: ArchiveRun
   } catch (err) {
     if (!(err instanceof LockUnavailableError)) throw err;
     throw opError('archive_run_busy', 'Another conversation archive run holds source ' + sourceId + ', so this run read and wrote nothing.',
-      'Wait for the other run to finish, then rerun; gbrain status --section locks --json shows the holder.');
+      'Wait for the other run to finish, then rerun; tenxbrain status --section locks --json shows the holder.');
   }
 }
 
@@ -792,7 +792,7 @@ async function archiveSource(engine: BrainEngine, opts: ArchiveRunOpts, ctx: { e
     if (!opts.from || !DAY_RE.test(opts.from) || (opts.to && !DAY_RE.test(opts.to))) {
       const { opError } = await import('../ops/contract.ts');
       throw opError('invalid_params', 'backfill needs --from YYYY-MM-DD (and an optional --to YYYY-MM-DD); nothing was read.',
-        'Run gbrain transcripts archive backfill --from 2026-01-01 --to 2026-01-31.');
+        'Run tenxbrain transcripts archive backfill --from 2026-01-01 --to 2026-01-31.');
     }
     from = opts.from;
     to = opts.to ?? today;
@@ -954,7 +954,7 @@ async function archiveSource(engine: BrainEngine, opts: ArchiveRunOpts, ctx: { e
       });
       const before = prior(outcome.day);
       // GST-3216: a day archived before speaker_owner existed gets the marker only on a write it needs anyway; adding
-      // it alone would rewrite every archived day of a session that is read again (`gbrain identity backfill` covers
+      // it alone would rewrite every archived day of a session that is read again (`tenxbrain identity backfill` covers
       // stored Google and iMessage connector pages, not archived transcript days).
       ({ rendered, contentHash } = maybeKeepPlainArchiveDay(before?.hash, dayInput, rendered, contentHash));
       const allowMutableRewrite = conv.harness === 'gemini-cli' && (conv.session.meta.raw as { mutable_clean_parse?: unknown } | undefined)?.mutable_clean_parse === true;
@@ -1094,7 +1094,7 @@ async function resolveArchiveMaxBytes(engine: BrainEngine, override?: number): P
   const parsed = parseTranscriptMaxBytes(raw, ARCHIVE_MAX_BYTES_KEY);
   if (!parsed.ok) {
     const { opError } = await import('../ops/contract.ts');
-    throw opError('invalid_params', parsed.error, 'Set a valid size with gbrain config set transcripts.archive.max_bytes 1gb (up to 16gb), or unset it.');
+    throw opError('invalid_params', parsed.error, 'Set a valid size with tenxbrain config set transcripts.archive.max_bytes 1gb (up to 16gb), or unset it.');
   }
   return parsed.bytes;
 }
@@ -1199,7 +1199,7 @@ async function assertAudienceUnchanged(engine: BrainEngine, sourceId: string, wa
   if (now.shared === wasShared && !now.unproven) return;
   const { opError } = await import('../ops/contract.ts');
   throw opError('archive_audience_changed', 'The brain\'s audience changed while the conversation archive was writing source ' + sourceId + ', so it stopped before writing the next day; days already written stay as they are and the owner-only re-scope covers them.',
-    'Rerun gbrain transcripts archive run.');
+    'Rerun tenxbrain transcripts archive run.');
 }
 
 async function flushWrites(engine: BrainEngine, opts: ArchiveRunOpts, target: { sourceId: string; writeMode: ArchiveRunResult['write_mode']; root: string | null; context?: OperationContext; shared?: boolean }, writes: DayWrite[]): Promise<void> {
@@ -1223,7 +1223,7 @@ async function flushWrites(engine: BrainEngine, opts: ArchiveRunOpts, target: { 
       }
     }
     try {
-      await (opts.commitPaths ?? defaultCommit)(root, paths, 'gbrain: archive ' + writes.filter(w => w.ledger).length + ' conversation day(s)');
+      await (opts.commitPaths ?? defaultCommit)(root, paths, 'tenxbrain: archive ' + writes.filter(w => w.ledger).length + ' conversation day(s)');
       await (opts.syncSource ?? defaultSync)(engine, sourceId, root);
     } catch (err) {
       const e = err as { code?: string; message?: string };
@@ -1345,7 +1345,7 @@ export async function archiveStatus(engine: BrainEngine, opts: { sourceId?: stri
     const newest = read?.newest ? localDay(read.newest, zone) : null;
     if (!read?.at) { out.harnesses.push({ ...row, newest_session_day: newest }); continue; }
     out.harnesses.push({ ...row, conversations: read.conversations ?? 0, newest_session_day: newest, read_at: read.at, ...(read.mode ? { read_mode: read.mode } : {}),
-      ...(newest ? {} : { info: 'no readable sessions for ' + reader.harness + '; use gbrain connectors or an export with gbrain transcripts ingest' }) });
+      ...(newest ? {} : { info: 'no readable sessions for ' + reader.harness + '; use tenxbrain connectors or an export with tenxbrain transcripts ingest' }) });
   }
   const rescope = await archiveRescopeSkipped(engine, opts.sourceId);
   if (rescope) out.rescope = rescope;

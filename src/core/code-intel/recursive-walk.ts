@@ -128,7 +128,7 @@ async function disambiguateSymbol(
 
 /**
  * Languages of every chunk defining a qualified symbol. A bare name can be
- * defined in several files and languages at once (gbrain-evals N13-3: a Go
+ * defined in several files and languages at once (tenxbrain-evals N13-3: a Go
  * and a Python `shared_helper` share the qualified name), so the gate must
  * see all of them, not one arbitrary row.
  */

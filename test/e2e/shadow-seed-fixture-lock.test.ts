@@ -15,7 +15,7 @@ import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { probeFixture, withFixtureBuildLock } from '../../scripts/bench/shadow-seed-synthetic-fixture.ts';
 
 const adminUrl = process.env.DATABASE_URL ?? '';
-const needs = [[adminUrl !== '' && process.env.GBRAIN_TEST_ALLOW_DATABASE_URL === '1', 'DATABASE_URL with GBRAIN_TEST_ALLOW_DATABASE_URL=1']] as const;
+const needs = [[adminUrl !== '' && process.env.TENX_TEST_ALLOW_DATABASE_URL === '1', 'DATABASE_URL with TENX_TEST_ALLOW_DATABASE_URL=1']] as const;
 
 const dbUrl = (name: string): string => { const u = new URL(adminUrl); u.pathname = `/${name}`; return u.toString(); };
 const made: string[] = [];

@@ -35,13 +35,13 @@ afterAll(async () => { await disposePersistenceConsumer(engine); await engine.di
  */
 async function spawnCliBounded(args: string[], cwd: string, wallMs: number) {
   const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], {
-    cwd, env: { ...process.env, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
+    cwd, env: { ...process.env, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expiry = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       try { child.kill(9); } catch { /* already exited */ }
-      reject(new Error(`gbrain ${args.join(' ')} did not exit within ${wallMs}ms (#5332)`));
+      reject(new Error(`tenxbrain ${args.join(' ')} did not exit within ${wallMs}ms (#5332)`));
     }, wallMs);
   });
   try {
@@ -54,9 +54,9 @@ async function spawnCliBounded(args: string[], cwd: string, wallMs: number) {
 }
 
 async function isolated<T>(run: (dir: string) => Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-admin-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-test-'));
   try {
-    return await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => run(dir));
+    return await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => run(dir));
   } finally { await disposePersistenceConsumer(engine); rmSync(dir, { force: true, recursive: true }); }
 }
 
@@ -161,10 +161,10 @@ describe('local writer administration', () => {
     const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
     mkdirSync(config.database_path);
     const lock = await acquireLock(config.database_path);
-    const metadata = lock.lockPath ?? join(config.database_path, '.gbrain-lock', 'lock');
+    const metadata = lock.lockPath ?? join(config.database_path, '.tenxbrain-lock', 'lock');
     writeFileSync(metadata, JSON.stringify({ ...JSON.parse(readFileSync(metadata, 'utf8')), subcommand: 'serve' }));
-    mkdirSync(join(dir, '.gbrain'), { recursive: true });
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
+    mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
     const provider = await createPersistenceIpcProvider(engine, config);
     const binding = (await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, provider))!;
     try {
@@ -214,7 +214,7 @@ describe('administration refusals name their own next step', () => {
 
   test('a grant naming an inactive source names it and reads the source list', () => isolated(async () => {
     const env = envelopeFor(await caught(() => runPersistenceAdministration(engine, 'local_writer_register', { lane: 'stdio', source_ids: ['missing-source'] })));
-    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'sources', 'list', '--json'], next: 'run' } });
+    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], next: 'run' } });
     expect(env.suggestion).toContain('missing-source');
   }));
 
@@ -226,28 +226,28 @@ describe('administration refusals name their own next step', () => {
 
   test('activation without --confirm-quiesced points at the reviewed status', () => isolated(async () => {
     const env = envelopeFor(await caught(() => runPersistenceAdministration(engine, 'writer_activate', {})));
-    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--json'], next: 'run' } });
+    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'], next: 'run' } });
     expect(env.suggestion).toContain('--admin-intent writer_activate');
   }));
 
   test('deactivate with a source previews the brain-wide change instead', () => isolated(async () => {
     const env = envelopeFor(await caught(() => runPersistenceAdministration(engine, 'writer_deactivate', { source_id: 'default' })));
-    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'sources', 'writer', 'deactivate', '--dry-run', '--json'], next: 'run' } });
+    expect(env).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'sources', 'writer', 'deactivate', '--dry-run', '--json'], next: 'run' } });
   }));
 
   test('revoke with a malformed id reads the writer list; a non-boolean flag names its CLI form', () => isolated(async () => {
     const revoke = envelopeFor(await caught(() => runPersistenceAdministration(engine, 'local_writer_revoke', { id: 'nope' })));
-    expect(revoke).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'], next: 'run' } });
+    expect(revoke).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'], next: 'run' } });
     const dryRun = envelopeFor(await caught(() => runPersistenceAdministration(engine, 'local_writer_revoke', { id: 'nope', dry_run: 'yes' })));
     expect(dryRun.suggestion).toContain('--dry-run');
   }));
 
   test('CLI usage refusals name the exact usage and offer the group help', async () => {
     const duplicate = envelopeFor(await caught(() => parsePersistenceAdminArgs('writer', ['claim', 'default', '--source', 'other'])));
-    expect(duplicate).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'sources', 'writer', '--help'], next: 'run' } });
+    expect(duplicate).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'sources', 'writer', '--help'], next: 'run' } });
     expect(duplicate.suggestion).toContain('default and other');
     const unknown = envelopeFor(await caught(() => parsePersistenceAdminArgs('local-writer', ['list', '--force'])));
-    expect(unknown).toMatchObject({ fix: { argv: ['gbrain', 'auth', 'local-writer', '--help'] } });
+    expect(unknown).toMatchObject({ fix: { argv: ['tenxbrain', 'auth', 'local-writer', '--help'] } });
     expect(unknown.suggestion).toContain('Remove --force');
   });
 });

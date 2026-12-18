@@ -10,8 +10,8 @@
  *
  * The working tree, index and current branch are never touched (git plumbing on a temporary index). An existing
  * branch is reused only when it already points at a commit with the same parent and tree; otherwise the script
- * refuses and names the branch to delete or the --branch to pass. Measure the ref with gbrain-evals
- * `--gbrain <this checkout>@<sha>`.
+ * refuses and names the branch to delete or the --branch to pass. Measure the ref with tenxbrain-evals
+ * `--tenxbrain <this checkout>@<sha>`.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -105,7 +105,7 @@ function main(argv: readonly string[]): void {
     git(['branch', branch, sha]);
   }
   if (argv.includes('--json')) console.log(JSON.stringify({ sha, branch, base: baseSha, units, kind: armArg !== undefined ? 'arm' : 'package' }));
-  else console.log(`${sha}\n(${label} on ${baseSha.slice(0, 9)}, branch ${branch}${existing ? ', reused' : ''}; measure with --gbrain ${process.cwd()}@${sha})`);
+  else console.log(`${sha}\n(${label} on ${baseSha.slice(0, 9)}, branch ${branch}${existing ? ', reused' : ''}; measure with --tenxbrain ${process.cwd()}@${sha})`);
 }
 
 if (import.meta.main) main(process.argv.slice(2));

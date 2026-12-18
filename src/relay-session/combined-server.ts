@@ -95,7 +95,7 @@ export function startCombinedRelayServer(opts: CombinedRelayServerOptions): Comb
   const hostname = opts.hostname?.trim();
   if (!hostname) {
     throw new Error(
-      'gbrain relay serve --surface both requires an explicit --host <ip> (v1 defaults to LAN while v2 defaults to loopback)',
+      'tenxbrain relay serve --surface both requires an explicit --host <ip> (v1 defaults to LAN while v2 defaults to loopback)',
     );
   }
   const v1Path = opts.v1.endpointPath ?? '/relay/mcp';

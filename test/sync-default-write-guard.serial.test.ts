@@ -1,5 +1,5 @@
 /**
- * #4583 — `gbrain sync` refuses an UNSCOPED single-source run that would
+ * #4583 — `tenxbrain sync` refuses an UNSCOPED single-source run that would
  * silently land in source 'default' on a bulk-non-default brain.
  *
  * The hermetic + real-PGLite guard suites pin `assessDefaultWriteGuard`
@@ -12,7 +12,7 @@
  *     exempt and proceeds past the gate;
  *   - `--source default` (tier 'flag', never seed_default) proceeds and the
  *     pages land in 'default' on purpose;
- *   - `GBRAIN_ALLOW_DEFAULT_WRITE=1` (scripted pipelines) proceeds likewise.
+ *   - `TENX_ALLOW_DEFAULT_WRITE=1` (scripted pipelines) proceeds likewise.
  *
  * Serial: owns a real PGLite engine + process.exit spy, and drives the full
  * `runSync` entry (a real git fixture is imported on the pass-through paths).
@@ -38,7 +38,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-sync-guard-home-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-guard-home-'));
 }, 60_000);
 
 afterAll(async () => {
@@ -55,14 +55,14 @@ beforeEach(async () => {
   for (const id of ['vault-a', 'vault-b']) {
     await engine.executeRaw(
       `INSERT INTO sources (id, name, local_path) VALUES ($1, $1, $2) ON CONFLICT (id) DO UPDATE SET local_path = EXCLUDED.local_path`,
-      [id, `/nonexistent/gbrain-sync-guard/${id}`],
+      [id, `/nonexistent/tenxbrain-sync-guard/${id}`],
     );
   }
   await importFromContent(engine, 'a/one', '---\ntype: note\ntitle: one\n---\n# one\n', { noEmbed: true, sourceId: 'vault-a' });
   await importFromContent(engine, 'a/two', '---\ntype: note\ntitle: two\n---\n# two\n', { noEmbed: true, sourceId: 'vault-a' });
   await importFromContent(engine, 'b/one', '---\ntype: note\ntitle: three\n---\n# three\n', { noEmbed: true, sourceId: 'vault-b' });
 
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-sync-guard-repo-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-guard-repo-'));
   execSync('git init', { cwd: repo, stdio: 'pipe' });
   execSync('git config user.email "t@t.com"', { cwd: repo, stdio: 'pipe' });
   execSync('git config user.name "T"', { cwd: repo, stdio: 'pipe' });
@@ -118,14 +118,14 @@ const REFUSAL = "Refusing unscoped sync: it would write to source 'default'";
 describe('#4583 runSync — unscoped seed_default write refusal', () => {
   test('unscoped sync from a non-source cwd exits 1 with the refusal and writes nothing to default', async () => {
     await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined },
+      { TENX_HOME: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined },
       async () => {
         const r = await runSyncCaptured(['--full', '--no-embed', '--no-pull', '--repo', repo]);
         expect(r.exitCode).toBe(1);
         expect(r.stderr).toContain(REFUSAL);
         // The refusal names the distribution + every escape hatch.
         expect(r.stderr).toContain('2 non-default source(s)');
-        expect(r.stderr).toContain('GBRAIN_ALLOW_DEFAULT_WRITE=1');
+        expect(r.stderr).toContain('TENX_ALLOW_DEFAULT_WRITE=1');
         expect(r.stderr).toContain('--source default');
       },
     );
@@ -137,7 +137,7 @@ describe('#4583 runSync — unscoped seed_default write refusal', () => {
 
   test('--all is exempt: proceeds past the gate into the per-source fan-out', async () => {
     await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined },
+      { TENX_HOME: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined },
       async () => {
         // --missing-path skip: both local_paths are absent on this host, so the
         // fan-out classifies them and returns — proving the run got PAST the
@@ -156,7 +156,7 @@ describe('#4583 runSync — unscoped seed_default write refusal', () => {
 
   test('--source default is the explicit escape: proceeds and lands the pages in default on purpose', async () => {
     await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined },
+      { TENX_HOME: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined },
       async () => {
         const r = await runSyncCaptured(['--full', '--no-embed', '--no-pull', '--repo', repo, '--source', 'default']);
         expect(r.stderr).not.toContain(REFUSAL);
@@ -167,9 +167,9 @@ describe('#4583 runSync — unscoped seed_default write refusal', () => {
     expect(counts['default']).toBeGreaterThan(0);
   }, 60_000);
 
-  test('GBRAIN_ALLOW_DEFAULT_WRITE=1 is the scripted escape: an unscoped sync proceeds', async () => {
+  test('TENX_ALLOW_DEFAULT_WRITE=1 is the scripted escape: an unscoped sync proceeds', async () => {
     await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: '1' },
+      { TENX_HOME: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: '1' },
       async () => {
         const r = await runSyncCaptured(['--full', '--no-embed', '--no-pull', '--repo', repo]);
         expect(r.stderr).not.toContain(REFUSAL);
@@ -184,7 +184,7 @@ describe('#4583 runSync — unscoped seed_default write refusal', () => {
   // can tell the preview apart from a refusal) and lets the preview run.
   test('--dry-run proceeds past the gate: warns, previews, writes nothing', async () => {
     await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined },
+      { TENX_HOME: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined },
       async () => {
         const r = await runSyncCaptured(['--dry-run', '--no-embed', '--no-pull', '--repo', repo]);
         expect(r.exitCode === undefined || r.exitCode === 0).toBe(true);

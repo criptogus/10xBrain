@@ -36,7 +36,7 @@ const connectors_status: Operation = {
     'last_sync_at, auth_error_at, auto_sync, and the incremental watermark. ' +
     'Local-only; credentials never cross the wire.',
   scope: 'read',
-  localOnly: true, cliOnly: { argv: ['gbrain', 'connectors', 'status'] },
+  localOnly: true, cliOnly: { argv: ['tenxbrain', 'connectors', 'status'] },
   params: {
     provider: {
       type: 'string',
@@ -45,8 +45,8 @@ const connectors_status: Operation = {
   },
   handler: async (ctx, p) => {
     if (ctx.remote === true) {
-      throw hostOnlyError(ctx, 'permission_denied', 'connectors_status is local-only — call via the gbrain CLI.',
-        ['gbrain', 'connectors', 'status', ...(p.provider === 'chatgpt' || p.provider === 'claude' ? [p.provider] : [])],
+      throw hostOnlyError(ctx, 'permission_denied', 'connectors_status is local-only — call via the tenxbrain CLI.',
+        ['tenxbrain', 'connectors', 'status', ...(p.provider === 'chatgpt' || p.provider === 'claude' ? [p.provider] : [])],
         'Connector credentials live on the brain host, so only its CLI reads their status.');
     }
     const only = typeof p.provider === 'string' ? p.provider : undefined;
@@ -84,7 +84,7 @@ const connector_sync: Operation = {
     'Local-only (uses on-disk credentials).',
   scope: 'write',
   mutating: true,
-  localOnly: true, cliOnly: { argv: ['gbrain', 'connectors', 'sync', '<provider>'] },
+  localOnly: true, cliOnly: { argv: ['tenxbrain', 'connectors', 'sync', '<provider>'] },
   params: {
     provider: { type: 'string', required: true, description: "'chatgpt' or 'claude'." },
     full: { type: 'boolean', description: 'Ignore the watermark and re-scan everything.' },
@@ -93,8 +93,8 @@ const connector_sync: Operation = {
   },
   handler: async (ctx, p) => {
     if (ctx.remote === true) {
-      throw hostOnlyError(ctx, 'permission_denied', 'connector_sync is local-only — call via the gbrain CLI.',
-        ['gbrain', 'connectors', 'sync', ...(p.provider === 'chatgpt' || p.provider === 'claude' ? [p.provider] : []), '--dry-run'],
+      throw hostOnlyError(ctx, 'permission_denied', 'connector_sync is local-only — call via the tenxbrain CLI.',
+        ['tenxbrain', 'connectors', 'sync', ...(p.provider === 'chatgpt' || p.provider === 'claude' ? [p.provider] : []), '--dry-run'],
         'Connector syncs use credentials stored on the brain host; the dry run previews how many conversations would import.');
     }
     const provider = typeof p.provider === 'string' ? p.provider : '';

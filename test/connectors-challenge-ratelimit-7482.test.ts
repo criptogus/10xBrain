@@ -98,7 +98,7 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
   if (home) rmSync(home, { recursive: true, force: true });
-  home = mkdtempSync(join(tmpdir(), 'gbrain-connector-7482-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-connector-7482-'));
 });
 
 function conversations(n: number): FixtureConversation[] {
@@ -117,7 +117,7 @@ async function sync(state: FixtureState) {
   const srv = startFixture(chatgptHandler(state));
   const fetchImpl: ConnectorFetch = (url, init) => fetch(url.replace(CHATGPT_BASE_URL, srv.baseUrl), init);
   try {
-    return await withEnv({ GBRAIN_HOME: home, GBRAIN_CONNECTOR_CHATGPT_COOKIE: undefined, GBRAIN_CONNECTOR_CHATGPT_TOKEN: undefined }, async () => {
+    return await withEnv({ TENX_HOME: home, TENX_CONNECTOR_CHATGPT_COOKIE: undefined, TENX_CONNECTOR_CHATGPT_TOKEN: undefined }, async () => {
       saveCredential({ provider: 'chatgpt', strategy: 'browser-session', cookie: 'sessionKey=fixture', savedAt: new Date(0).toISOString() });
       return runConnectorSync(engine, { provider: 'chatgpt', sourceId: 'default', deps: { fetchImpl, now: () => NOW_MS, sleep: () => Promise.resolve() } });
     });

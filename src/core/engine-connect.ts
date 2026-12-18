@@ -15,7 +15,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { parse as parseJsonc, type ParseError } from 'jsonc-parser';
 import type { BrainEngine } from './engine.ts';
-import { isThinClient, loadConfig, toEngineConfig, type GBrainConfig } from './config.ts';
+import { isThinClient, loadConfig, toEngineConfig, type TenxBrainConfig } from './config.ts';
 import { buildGatewayConfig } from './ai/build-gateway-config.ts';
 import { claudeUserMcpConfigPath, claudeUserSettingsPath, opencodeConfigDir } from './bootstrap/host-specs.ts';
 import { opError } from './ops/contract.ts';
@@ -26,7 +26,7 @@ import { withPgliteClosingWaitCap } from './pglite-lifecycle.ts';
 /** The CLI-owned pieces the connect records into (cli.ts passes its dispatch context). */
 export interface EngineConnectHooks {
   /** The config each connected engine was opened with; read by startup completion and makeContext. */
-  SELECTED_CONFIG_BY_ENGINE: WeakMap<BrainEngine, GBrainConfig>;
+  SELECTED_CONFIG_BY_ENGINE: WeakMap<BrainEngine, TenxBrainConfig>;
   /** Migrations, retired-marker cleanup and the DB-plane config merge after the connect. */
   completeStartup(engine: BrainEngine, opts?: EngineConnectOptions): Promise<void>;
 }
@@ -42,16 +42,16 @@ export const ONE_SHOT_READ_SHARED_BUFFERS = '32MB';
 
 /**
  * Postgres connections for a process that runs one read operation and exits. Each connection a pool opens is a
- * TCP and auth handshake behind a remote pooler, and a cold `gbrain search` opened five with the default pool for
+ * TCP and auth handshake behind a remote pooler, and a cold `tenxbrain search` opened five with the default pool for
  * statements that mostly wait on one another. Two keep the read's parallel arms overlapping (the same wall clock as
- * ten at 40 ms RTT) for three fewer handshakes. GBRAIN_POOL_SIZE still sets it.
+ * ten at 40 ms RTT) for three fewer handshakes. TENX_POOL_SIZE still sets it.
  */
 export const ONE_SHOT_READ_POOL_MAX = 2;
 
 /**
- * Bounded wait for post-session archive runs when a sibling stdio `gbrain serve`
+ * Bounded wait for post-session archive runs when a sibling stdio `tenxbrain serve`
  * is still tearing down (parent exit / stdin EOF drain / PGLite checkpoint + close).
- * Overridable via GBRAIN_SERVE_TEARDOWN_WAIT_MS (clamped to [0, MAX_LIVE_SERVE_WAIT_MS]).
+ * Overridable via TENX_SERVE_TEARDOWN_WAIT_MS (clamped to [0, MAX_LIVE_SERVE_WAIT_MS]).
  */
 export const DEFAULT_ARCHIVE_LIVE_SERVE_WAIT_MS = 15_000;
 export const MAX_LIVE_SERVE_WAIT_MS = 60_000;
@@ -63,7 +63,7 @@ export interface EngineConnectOptions {
   readOnly?: boolean;
   /** Narrow ENG-O1 boundary for bare repair previews: permits only saveApprovedSet on a read-only engine. */
   allowPreviewApprovalWrite?: boolean;
-  /** Allow security access_read_log auditing on live `gbrain serve --access read-only`. */
+  /** Allow security access_read_log auditing on live `tenxbrain serve --access read-only`. */
   allowAuditLog?: boolean;
   /**
    * The process runs one read-scope operation and exits: sizes PGLite's buffer pool (see above), reads the
@@ -76,14 +76,14 @@ export interface EngineConnectOptions {
   oneShotRead?: boolean;
   /**
    * Bounded wait (ms) to retry `LiveServeLockError` on PGLite while a sibling
-   * `gbrain serve` finishes tearing down. `0` / unset keeps instant fail-fast
+   * `tenxbrain serve` finishes tearing down. `0` / unset keeps instant fail-fast
    * against a non-closing live serve.
    */
   liveServeWaitMs?: number;
 }
 
 export function resolveLiveServeWaitMs(defaultMs: number, env?: NodeJS.ProcessEnv): number {
-  const raw = env?.GBRAIN_SERVE_TEARDOWN_WAIT_MS;
+  const raw = env?.TENX_SERVE_TEARDOWN_WAIT_MS;
   if (raw !== undefined && raw.trim() !== '') {
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && parsed >= 0) {
@@ -110,7 +110,7 @@ const LIVE_SERVE_RETRY_BACKOFF_MS = [50, 100, 200, 400, 500] as const;
 /**
  * Retry a PGLite connect on `LiveServeLockError` with bounded adaptive backoff
  * so post-session commands (`transcripts archive run`) survive a sibling
- * `gbrain serve` that is still exiting, while preserving mutual exclusion and
+ * `tenxbrain serve` that is still exiting, while preserving mutual exclusion and
  * surfacing the real `LiveServeLockError` if the serve stays alive past the bound.
  * Passes the monotonic remaining budget (ms) to `connect` so inner closing-serve
  * waits share the exact same deadline and never stack past `waitMs`.
@@ -195,16 +195,16 @@ function parseHttpUrl(value: unknown): URL | null {
   }
 }
 
-function isHostedGbrainHost(hostname: string): boolean {
+function isHostedtenxbrainHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
-  return lower === 'gbrain.io' || lower.endsWith('.gbrain.io');
+  return lower === 'tenxbrain.io' || lower.endsWith('.tenxbrain.io');
 }
 
-function hasGbrainAuthHeader(headers: unknown): boolean {
+function hastenxbrainAuthHeader(headers: unknown): boolean {
   if (!isRecord(headers)) return false;
   for (const [key, val] of Object.entries(headers)) {
     if (key.toLowerCase() !== 'authorization' || typeof val !== 'string') continue;
-    if (val.includes('GBRAIN_REMOTE_TOKEN') || /^Bearer\s+gbrain_/i.test(val.trim())) return true;
+    if (val.includes('TENX_REMOTE_TOKEN') || /^Bearer\s+tenxbrain_/i.test(val.trim())) return true;
   }
   return false;
 }
@@ -275,7 +275,7 @@ function isInconclusiveRead(read: BoundedReadResult): boolean {
 
 function checkInstalledConnectionReceipt(receipt: ReceiptLookup | undefined, name: string, url: URL): EntryMatch {
   if (!receipt || name === '.' || name === '..' || !SAFE_RECEIPT_NAME_RE.test(name)) return 'none';
-  const read = readBoundedText(join(receipt.dir, `.gbrain-connection-${receipt.adapterId}-${name}.json`));
+  const read = readBoundedText(join(receipt.dir, `.tenxbrain-connection-${receipt.adapterId}-${name}.json`));
   if (read.status === 'absent') return 'none';
   if (read.status !== 'ok') return 'inconclusive';
   const parsed = parseJsonObject(read.text);
@@ -313,20 +313,20 @@ function resolveConfigUrl(raw: unknown, env: NodeJS.ProcessEnv): ResolvedEntryUr
   return url ? { kind: 'url', url } : { kind: 'invalid' };
 }
 
-function hasGbrainHeadersHelper(value: unknown): boolean {
-  return typeof value === 'string' && /\bgbrain\b/.test(value) && /\bheaders-helper\b/.test(value);
+function hastenxbrainHeadersHelper(value: unknown): boolean {
+  return typeof value === 'string' && /\btenxbrain\b/.test(value) && /\bheaders-helper\b/.test(value);
 }
 
-function hasGbrainIdentityWithoutUrl(name: string, entry: Record<string, unknown>): boolean {
-  if (name === 'gbrain') return true;
-  if (entry.bearer_token_env_var === 'GBRAIN_REMOTE_TOKEN') return true;
-  if (hasGbrainHeadersHelper(entry.http_headers_helper) || hasGbrainHeadersHelper(entry.headersHelper)) return true;
-  return hasGbrainAuthHeader(entry.headers) || hasGbrainAuthHeader(entry.http_headers);
+function hastenxbrainIdentityWithoutUrl(name: string, entry: Record<string, unknown>): boolean {
+  if (name === 'tenxbrain') return true;
+  if (entry.bearer_token_env_var === 'TENX_REMOTE_TOKEN') return true;
+  if (hastenxbrainHeadersHelper(entry.http_headers_helper) || hastenxbrainHeadersHelper(entry.headersHelper)) return true;
+  return hastenxbrainAuthHeader(entry.headers) || hastenxbrainAuthHeader(entry.http_headers);
 }
 
 type EntryMatch = 'matched' | 'inconclusive' | 'none';
 
-function classifyRemoteGbrainEntry(name: string, entry: unknown, env: NodeJS.ProcessEnv, receipt?: ReceiptLookup): EntryMatch {
+function classifyRemotetenxbrainEntry(name: string, entry: unknown, env: NodeJS.ProcessEnv, receipt?: ReceiptLookup): EntryMatch {
   if (!isRecord(entry)) return 'none';
   if (entry.disabled === true || entry.enabled === false) return 'none';
   if (entry.command !== undefined) return 'none';
@@ -336,10 +336,10 @@ function classifyRemoteGbrainEntry(name: string, entry: unknown, env: NodeJS.Pro
   }
   const resolved = resolveConfigUrl(entry.url, env);
   if (resolved.kind === 'unresolved-env') {
-    return hasGbrainIdentityWithoutUrl(name, entry) ? 'inconclusive' : 'none';
+    return hastenxbrainIdentityWithoutUrl(name, entry) ? 'inconclusive' : 'none';
   }
   if (resolved.kind !== 'url') return 'none';
-  if (hasGbrainIdentityWithoutUrl(name, entry) || isHostedGbrainHost(resolved.url.hostname)) return 'matched';
+  if (hastenxbrainIdentityWithoutUrl(name, entry) || isHostedtenxbrainHost(resolved.url.hostname)) return 'matched';
   return checkInstalledConnectionReceipt(receipt, name, resolved.url);
 }
 
@@ -376,7 +376,7 @@ function applyServerLayer(
   }
 }
 
-function scanEffectiveRemoteGbrain(
+function scanEffectiveRemotetenxbrain(
   effective: Map<string, EffectiveServerEntry>,
   harness: DetectedRemoteMcpHarness['harness'],
   env: NodeJS.ProcessEnv,
@@ -384,7 +384,7 @@ function scanEffectiveRemoteGbrain(
 ): HarnessScanResult {
   let inconclusive = false;
   for (const [name, { entry, scope, urlOrigin }] of effective) {
-    const status = classifyRemoteGbrainEntry(name, entry, env, urlOrigin === 'user' ? userReceipt : undefined);
+    const status = classifyRemotetenxbrainEntry(name, entry, env, urlOrigin === 'user' ? userReceipt : undefined);
     if (status === 'matched') return { detected: { harness, scope }, inconclusive: false };
     if (status === 'inconclusive') inconclusive = true;
   }
@@ -541,7 +541,7 @@ function detectClaudeRemoteMcp(cwd: string | null, env: NodeJS.ProcessEnv, opts?
   if (managedCfg) applyServerLayer(effective, managedCfg.mcpServers, 'user', true, 'managed');
 
   const receipt: ReceiptLookup = { dir: dirname(userConfigPath), adapterId: 'claude-code' };
-  const scanned = scanEffectiveRemoteGbrain(effective, 'claude-code', env, receipt);
+  const scanned = scanEffectiveRemotetenxbrain(effective, 'claude-code', env, receipt);
   return scanned.detected ? scanned : { detected: null, inconclusive: inconclusive || scanned.inconclusive };
 }
 
@@ -574,7 +574,7 @@ function detectCodexRemoteMcp(cwd: string | null, env: NodeJS.ProcessEnv): Harne
   }
 
   const receipt: ReceiptLookup = { dir: dirname(userConfigPath), adapterId: 'codex' };
-  const scanned = scanEffectiveRemoteGbrain(effective, 'codex', env, receipt);
+  const scanned = scanEffectiveRemotetenxbrain(effective, 'codex', env, receipt);
   return scanned.detected ? scanned : { detected: null, inconclusive: inconclusive || scanned.inconclusive };
 }
 
@@ -605,11 +605,11 @@ function detectOpencodeRemoteMcp(cwd: string | null, env: NodeJS.ProcessEnv): Ha
   }
 
   const receipt: ReceiptLookup = { dir: ocDir, adapterId: 'opencode' };
-  const scanned = scanEffectiveRemoteGbrain(effective, 'opencode', env, receipt);
+  const scanned = scanEffectiveRemotetenxbrain(effective, 'opencode', env, receipt);
   return scanned.detected ? scanned : { detected: null, inconclusive: inconclusive || scanned.inconclusive };
 }
 
-function scanRemoteGbrainMcp(
+function scanRemotetenxbrainMcp(
   cwd: string | null = safeCwd(),
   env: NodeJS.ProcessEnv = process.env,
   opts?: RemoteMcpDetectOptions,
@@ -633,24 +633,24 @@ function scanRemoteGbrainMcp(
   return { detected: null, inconclusiveHarness };
 }
 
-/** Detect an enabled remote HTTP gbrain MCP registration across supported harnesses. */
-export function detectRemoteGbrainMcp(
+/** Detect an enabled remote HTTP tenxbrain MCP registration across supported harnesses. */
+export function detectRemotetenxbrainMcp(
   cwd: string | null = safeCwd(),
   env?: NodeJS.ProcessEnv,
   opts?: RemoteMcpDetectOptions,
 ): DetectedRemoteMcpHarness | null {
-  return scanRemoteGbrainMcp(cwd, env, opts).detected;
+  return scanRemotetenxbrainMcp(cwd, env, opts).detected;
 }
 
 /** No config on this machine: the classified error with the keyless-init fix (omitted when remote MCP is configured). */
 export function noBrainError(cwd: string | null = safeCwd(), opts?: RemoteMcpDetectOptions) {
-  const scan = scanRemoteGbrainMcp(cwd, undefined, opts);
+  const scan = scanRemotetenxbrainMcp(cwd, undefined, opts);
   if (scan.detected) {
     const harnessLabel = REMOTE_MCP_HARNESS_LABEL[scan.detected.harness];
     return opError(
       'no_brain',
-      `No local brain is configured; ${harnessLabel} is configured to reach gbrain over remote MCP.`,
-      'Use the gbrain MCP tools instead of local CLI brain commands, or configure a hosted/remote connection (`gbrain init --help`). Do not run `gbrain init`: it would create an empty local brain beside the remote one.',
+      `No local brain is configured; ${harnessLabel} is configured to reach tenxbrain over remote MCP.`,
+      'Use the tenxbrain MCP tools instead of local CLI brain commands, or configure a hosted/remote connection (`tenxbrain init --help`). Do not run `tenxbrain init`: it would create an empty local brain beside the remote one.',
     );
   }
   if (scan.inconclusiveHarness) {
@@ -658,11 +658,11 @@ export function noBrainError(cwd: string | null = safeCwd(), opts?: RemoteMcpDet
     return opError(
       'no_brain',
       `No local brain is configured, and the ${harnessLabel} MCP config could not be fully inspected.`,
-      `Check whether ${harnessLabel} already reaches gbrain over remote MCP; if not, run \`gbrain init --pglite --no-embedding\` (or \`gbrain init --help\` for hosted and Postgres options). Automatic init is omitted to avoid creating an empty local brain beside a remote one.`,
+      `Check whether ${harnessLabel} already reaches tenxbrain over remote MCP; if not, run \`tenxbrain init --pglite --no-embedding\` (or \`tenxbrain init --help\` for hosted and Postgres options). Automatic init is omitted to avoid creating an empty local brain beside a remote one.`,
     );
   }
-  return opError('no_brain', 'No brain configured. Run: gbrain init', 'Run `gbrain init --pglite --no-embedding` for a local keyless brain, or `gbrain init --help` for hosted and Postgres options.', {
-    fix: { argv: ['gbrain', 'init', '--pglite', '--no-embedding'], consent: [], actor: 'agent', requires_exclusive: false,
+  return opError('no_brain', 'No brain configured. Run: tenxbrain init', 'Run `tenxbrain init --pglite --no-embedding` for a local keyless brain, or `tenxbrain init --help` for hosted and Postgres options.', {
+    fix: { argv: ['tenxbrain', 'init', '--pglite', '--no-embedding'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Creates a local PGLite brain with no API keys; nothing leaves this machine.' },
   });
 }
@@ -691,12 +691,12 @@ export async function connectEngineForServe(hooks: EngineConnectHooks, opts: Eng
   const probeOnly = opts.probeOnly === true || readOnly;
   const engineConfig = !opts.oneShotRead ? toEngineConfig(config)
     : config.engine === 'pglite' ? { ...toEngineConfig(config), pglite_shared_buffers: ONE_SHOT_READ_SHARED_BUFFERS }
-    : { ...toEngineConfig(config), ...(process.env.GBRAIN_POOL_SIZE ? {} : { pool_max: ONE_SHOT_READ_POOL_MAX }) };
+    : { ...toEngineConfig(config), ...(process.env.TENX_POOL_SIZE ? {} : { pool_max: ONE_SHOT_READ_POOL_MAX }) };
   const engine = readOnly
     ? await (await import('./engine-construct.ts')).constructEngine(engineConfig)
     : await (await import('./engine-factory.ts')).createEngine(engineConfig);
   hooks.SELECTED_CONFIG_BY_ENGINE.set(engine, config);
-  const noRetry = process.argv.includes('--no-retry-connect') || process.env.GBRAIN_NO_RETRY_CONNECT === '1';
+  const noRetry = process.argv.includes('--no-retry-connect') || process.env.TENX_NO_RETRY_CONNECT === '1';
   const { connectWithRetry } = await import('./db.ts');
   const explicitCap = noRetry ? 0 : opts.liveServeWaitMs;
   try {

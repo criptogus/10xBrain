@@ -1,5 +1,5 @@
 /**
- * `gbrain pglite-repair` command surface (#223 WAL-repair wave) — SERIAL:
+ * `tenxbrain pglite-repair` command surface (#223 WAL-repair wave) — SERIAL:
  * the happy path does a real persistent-PGLite cold start (create → corrupt
  * pg_wal → repair in place → reconnect), which is too heavy + lock-contended
  * for the parallel unit shards.
@@ -67,7 +67,7 @@ async function withInteractiveAnswer<T>(answer: string, fn: () => Promise<T>): P
 }
 
 function writeLockFile(dir: string, lock: Record<string, unknown>): string {
-  const lockDir = join(dir, '.gbrain-lock');
+  const lockDir = join(dir, '.tenxbrain-lock');
   mkdirSync(lockDir, { recursive: true });
   writeFileSync(join(lockDir, 'lock'), JSON.stringify(lock), { mode: 0o644 });
   return lockDir;
@@ -141,9 +141,9 @@ async function approvedPlanHash(dir: string): Promise<string> {
 const backupDirsBeside = (dir: string): string[] =>
   readdirSync(join(dir, '..')).filter((n) => n.startsWith(`${basename(dir)}.wal-repair-backup-`));
 
-describe('gbrain pglite-repair — dry-run is strictly read-only', () => {
+describe('tenxbrain pglite-repair — dry-run is strictly read-only', () => {
   test('1. dry-run on a corrupt-ish layout: exit 0, JSON diagnosis, zero mutation', async () => {
-    const parent = tmp('gbrain-repair-dry-');
+    const parent = tmp('tenxbrain-repair-dry-');
     const dir = join(parent, 'brain.pglite');
     makeFakeLayout(dir);
     writeFileSync(join(dir, 'postmaster.pid'), `${deadPid()}\n`); // unclean-shutdown marker from a provably dead PID
@@ -176,7 +176,7 @@ describe('gbrain pglite-repair — dry-run is strictly read-only', () => {
   });
 
   test('2. dry-run on a missing path: exit 0, validation.ok false, path NOT created', async () => {
-    const missing = join(tmp('gbrain-repair-dry-missing-'), 'never-created.pglite');
+    const missing = join(tmp('tenxbrain-repair-dry-missing-'), 'never-created.pglite');
 
     const cap = captureConsole();
     let rc: number;
@@ -196,9 +196,9 @@ describe('gbrain pglite-repair — dry-run is strictly read-only', () => {
   });
 });
 
-describe('gbrain pglite-repair — refusals (validate before lock, never mkdir a typo)', () => {
+describe('tenxbrain pglite-repair — refusals (validate before lock, never mkdir a typo)', () => {
   test('3. non-dry-run on a missing path: exit 1, refused_missing-dir, path NOT created', async () => {
-    const missing = join(tmp('gbrain-repair-missing-'), 'typo.pglite');
+    const missing = join(tmp('tenxbrain-repair-missing-'), 'typo.pglite');
 
     const cap = captureConsole();
     let rc: number;
@@ -217,13 +217,13 @@ describe('gbrain pglite-repair — refusals (validate before lock, never mkdir a
   });
 
   test('5. live lock holder: exit 1, refused_locked, no repair attempted', async () => {
-    const dir = join(tmp('gbrain-repair-locked-'), 'brain.pglite');
+    const dir = join(tmp('tenxbrain-repair-locked-'), 'brain.pglite');
     makeFakeLayout(dir);
     const lockDir = writeLockFile(dir, {
       pid: process.pid, // this test process — provably alive
       acquired_at: Date.now(),
       refreshed_at: Date.now(),
-      command: 'gbrain embed',
+      command: 'tenxbrain embed',
       subcommand: 'embed',
     });
 
@@ -246,7 +246,7 @@ describe('gbrain pglite-repair — refusals (validate before lock, never mkdir a
   });
 
   test('6. reaped (dead-PID) lock: exit 1, refused_reaped_lock', async () => {
-    const dir = join(tmp('gbrain-repair-reaped-'), 'brain.pglite');
+    const dir = join(tmp('tenxbrain-repair-reaped-'), 'brain.pglite');
     makeFakeLayout(dir);
     writeLockFile(dir, {
       pid: deadPid(), // dead in this exact boot/PID namespace — eligible for migration
@@ -254,7 +254,7 @@ describe('gbrain pglite-repair — refusals (validate before lock, never mkdir a
       boot_id: process.platform === 'linux' ? readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() : null,
       acquired_at: Date.now() - 60_000,
       refreshed_at: Date.now() - 60_000,
-      command: 'gbrain embed',
+      command: 'tenxbrain embed',
       subcommand: 'embed',
     });
 
@@ -277,13 +277,13 @@ describe('gbrain pglite-repair — refusals (validate before lock, never mkdir a
   }, 30_000);
 
   test('7. live serve holder: exit 1, refused_locked names the PID', async () => {
-    const dir = join(tmp('gbrain-repair-serve-'), 'brain.pglite');
+    const dir = join(tmp('tenxbrain-repair-serve-'), 'brain.pglite');
     makeFakeLayout(dir);
     const lockDir = writeLockFile(dir, {
       pid: process.pid, // alive — the pre-lock diagnosis catches it as 'locked'
       acquired_at: Date.now(),
       refreshed_at: Date.now(),
-      command: 'gbrain serve',
+      command: 'tenxbrain serve',
       subcommand: 'serve',
     });
 
@@ -305,9 +305,9 @@ describe('gbrain pglite-repair — refusals (validate before lock, never mkdir a
   });
 });
 
-describe('gbrain pglite-repair — TTY + config gates', () => {
+describe('tenxbrain pglite-repair — TTY + config gates', () => {
   test('8. non-TTY without the bound approval refuses: exit 3, consent payload with risk + undo, zero mutation', async () => {
-    const dir = join(tmp('gbrain-repair-notty-'), 'brain.pglite');
+    const dir = join(tmp('tenxbrain-repair-notty-'), 'brain.pglite');
     makeFakeLayout(dir);
 
     const cap = captureConsole();
@@ -317,9 +317,9 @@ describe('gbrain pglite-repair — TTY + config gates', () => {
     let rc: number;
     let bare: number;
     try {
-      rc = await withEnv({ GBRAIN_NON_INTERACTIVE: '1' }, () => runPgliteRepair(['--path', dir, '--json'])); // no --yes
+      rc = await withEnv({ TENX_NON_INTERACTIVE: '1' }, () => runPgliteRepair(['--path', dir, '--json'])); // no --yes
       // A bare --yes retry is not the user's approval of this plan.
-      bare = await withEnv({ GBRAIN_NON_INTERACTIVE: '1' }, () => runPgliteRepair(['--path', dir, '--yes', '--json']));
+      bare = await withEnv({ TENX_NON_INTERACTIVE: '1' }, () => runPgliteRepair(['--path', dir, '--yes', '--json']));
     } finally {
       process.stdout.write = write;
       cap.restore();
@@ -331,8 +331,8 @@ describe('gbrain pglite-repair — TTY + config gates', () => {
     const out = JSON.parse(stdout.slice(0, stdout.indexOf('\n}\n') + 2));
     expect(out).toMatchObject({ code: 'confirmation_required', effects: ['destructive'], actor: 'agent' });
     expect(out.risk).toContain('may be lost');
-    expect(out.risk).toContain('Undo, with gbrain stopped: mv');
-    expect(out.fix.argv).toEqual(['gbrain', 'pglite-repair', '--path', dir, '--json', '--yes', '--expect', out.plan_hash]);
+    expect(out.risk).toContain('Undo, with tenxbrain stopped: mv');
+    expect(out.fix.argv).toEqual(['tenxbrain', 'pglite-repair', '--path', dir, '--json', '--yes', '--expect', out.plan_hash]);
     expect(out.user_message).toContain('Reset its write-ahead log now?');
     // Refused BEFORE any surgery: no backup dir, no sidecar.
     expect(backupDirsBeside(dir)).toEqual([]);
@@ -347,14 +347,14 @@ describe('gbrain pglite-repair — TTY + config gates', () => {
     // "Aborted" branch. This pins that a "y" answer is honored end-to-end
     // through the actual interactive confirm gate (not just via the shared
     // helper's own unit tests in test/confirm-prompt.test.ts).
-    const dir = join(tmp('gbrain-repair-interactive-'), 'brain.pglite');
+    const dir = join(tmp('tenxbrain-repair-interactive-'), 'brain.pglite');
     makeFakeLayout(dir);
 
     const cap = captureConsole();
     const origOutTty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
     Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true });
     try {
-      await withEnv({ GBRAIN_INTERACTIVE: '1' }, () => withInteractiveAnswer('y', () => runPgliteRepair(['--path', dir, '--json'])));
+      await withEnv({ TENX_INTERACTIVE: '1' }, () => withInteractiveAnswer('y', () => runPgliteRepair(['--path', dir, '--json'])));
     } finally {
       cap.restore();
       if (origOutTty) Object.defineProperty(process.stdout, 'isTTY', origOutTty);
@@ -372,19 +372,19 @@ describe('gbrain pglite-repair — TTY + config gates', () => {
   }, 30_000);
 
   test('10. no --path with a non-pglite configured engine: exit 1, not_pglite', async () => {
-    // Hermetic GBRAIN_HOME (same convention as apply-migrations-pglite-spawn):
-    // configDir() appends '.gbrain', so the config lands at <home>/.gbrain/.
-    const home = tmp('gbrain-repair-home-');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    // Hermetic TENX_HOME (same convention as apply-migrations-pglite-spawn):
+    // configDir() appends '.tenxbrain', so the config lands at <home>/.tenxbrain/.
+    const home = tmp('tenxbrain-repair-home-');
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'postgres', database_url: 'postgresql://localhost:5432/x' }) + '\n',
     );
 
     const cap = captureConsole();
     let rc: number;
     try {
-      rc = await withEnv({ GBRAIN_HOME: home }, () => runPgliteRepair(['--yes', '--json']));
+      rc = await withEnv({ TENX_HOME: home }, () => runPgliteRepair(['--yes', '--json']));
     } finally {
       cap.restore();
     }
@@ -397,9 +397,9 @@ describe('gbrain pglite-repair — TTY + config gates', () => {
   });
 });
 
-describe('gbrain pglite-repair — the happy path (real PGLite)', () => {
+describe('tenxbrain pglite-repair — the happy path (real PGLite)', () => {
   test('4. corrupt pg_wal → repair in place → data survives, no auto-repair on reconnect', async () => {
-    const dir = join(tmp('gbrain-repair-happy-'), 'brain.pglite');
+    const dir = join(tmp('tenxbrain-repair-happy-'), 'brain.pglite');
 
     // 1) Real brain with a probe row, closed cleanly.
     const engine = new PGLiteEngine();
@@ -459,7 +459,7 @@ describe('gbrain pglite-repair — the happy path (real PGLite)', () => {
   }, 180_000);
 });
 
-describe('gbrain pglite-repair — argument + quarantine hardening (adversarial fixes)', () => {
+describe('tenxbrain pglite-repair — argument + quarantine hardening (adversarial fixes)', () => {
   test('unknown flag is rejected (exit 2), not silently ignored on a destructive command', async () => {
     const cap = captureConsole();
     let rc: number;
@@ -504,7 +504,7 @@ describe('gbrain pglite-repair — argument + quarantine hardening (adversarial 
   });
 });
 
-describe('gbrain pglite-repair — interactive confirm wiring (#4318 residual)', () => {
+describe('tenxbrain pglite-repair — interactive confirm wiring (#4318 residual)', () => {
   test('asks through the consent primitive, not a local prompt', () => {
     // #4318 class: a local promptYesNo/readline here once read a typed "y" as
     // decline. The prompt now lives in requireConsent (interaction.readLine on

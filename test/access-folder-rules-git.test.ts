@@ -1,10 +1,10 @@
 /**
  * GBRA-218 (PR A2): folder rules on a git-backed source.
  *
- * 1. Protects: `<source root>/.gbrain/access.yml` is read by sync from the synced
+ * 1. Protects: `<source root>/.tenxbrain/access.yml` is read by sync from the synced
  *    commit (also when it is the only changed path) and applied before the
  *    commit's pages are imported; narrowing applies, widening is held until
- *    gbrain access apply, which commits `.gbrain/access.approved` through the
+ *    tenxbrain access apply, which commits `.tenxbrain/access.approved` through the
  *    door. A malformed file keeps the last applied rules and hides what it
  *    touches. A rebuilt database reaches the same rules from git alone. The
  *    persisted store survives a removed .git, and rule migrate moves rules
@@ -14,7 +14,7 @@
  *    a migrate or a missing checkout drops rules.
  * 3. Existing coverage (access-folder-rules) pins the database store.
  * 4. Real seams: real git repositories (one with a bare remote), performSync,
- *    gbrain git commit-push through commitPolicyFile, the CLI module, PGLite.
+ *    tenxbrain git commit-push through commitPolicyFile, the CLI module, PGLite.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -37,7 +37,7 @@ function writePage(root: string, slug: string, body = 'Notes.') {
   writeFileSync(join(root, `${slug}.md`), `---\ntype: note\ntitle: ${slug}\n---\n# ${slug}\n\n${body}\n`);
 }
 function writePolicy(root: string, text: string, file = POLICY_FILE) {
-  mkdirSync(join(root, '.gbrain'), { recursive: true });
+  mkdirSync(join(root, '.tenxbrain'), { recursive: true });
   writeFileSync(join(root, file), text);
 }
 const POLICY = (rules: Array<[string, string, string]>) => ['version: 1', 'rules:', ...rules.flatMap(([id, prefix, readers]) => [`  - id: ${id}`, `    prefix: ${prefix}`, `    readable_by: [${readers}]`])].join('\n') + '\n';
@@ -74,7 +74,7 @@ describe('folder access rules, git store', () => {
       await e.initSchema();
       spares.push(e);
     }
-    root = mkdtempSync(join(tmpdir(), 'gbrain-frgit-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-frgit-'));
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'config', 'user.email', 't@t.co');
     git(root, 'config', 'user.name', 't');
@@ -105,7 +105,7 @@ describe('folder access rules, git store', () => {
     expect((await policyStatus(engine, SRC)).held).toEqual([]);
   }, 120_000);
 
-  test('a committed widening is held; gbrain access apply commits access.approved through the door and applies it', async () => {
+  test('a committed widening is held; tenxbrain access apply commits access.approved through the door and applies it', async () => {
     writePolicy(root, POLICY([['team', 'partners/', 'alice-example, bob-example']]));
     git(root, 'commit', '-q', '-am', 'drop alice rule');
     await sync(engine, root);
@@ -114,7 +114,7 @@ describe('folder access rules, git store', () => {
     const preview = await cli(engine, ['apply', '--source', SRC]);
     expect(preview.widening[0].gains).toEqual(['bob-example']);
     const applied = await cli(engine, ['apply', '--source', SRC, '--yes', '--expect', preview.plan_hash]);
-    expect({ outcome: applied.git.outcome, path: applied.git.path }).toEqual({ outcome: 'committed_local', path: '.gbrain/access.approved' });
+    expect({ outcome: applied.git.outcome, path: applied.git.path }).toEqual({ outcome: 'committed_local', path: '.tenxbrain/access.approved' });
     expect(git(root, 'log', '-1', '--format=%s')).toContain('approve folder rules');
     expect((await readCommittedPolicy(root)).approved).toContain('id: team');
     expect((await policyStatus(engine, SRC)).rules.map(r => r.id)).toEqual(['team']);
@@ -123,13 +123,13 @@ describe('folder access rules, git store', () => {
 
   test('a hand-edited access.approved does not widen: the removal stays held and the file is reported', async () => {
     writePolicy(root, POLICY([]));
-    writePolicy(root, POLICY([]), '.gbrain/access.approved');
+    writePolicy(root, POLICY([]), '.tenxbrain/access.approved');
     git(root, 'commit', '-q', '-am', 'remove everything by hand');
     const r = await syncAccessPolicyAt(engine, SRC, root);
     expect({ approved: r?.approved_file, held: r?.proposal?.held.map(h => h.rule) }).toEqual({ approved: 'untrusted', held: ['team'] });
     expect((await policyStatus(engine, SRC)).rules.map(r => r.id)).toEqual(['team']);
     writePolicy(root, POLICY([['team', 'partners/', 'alice-example, bob-example']]));
-    writePolicy(root, POLICY([['team', 'partners/', 'alice-example, bob-example']]), '.gbrain/access.approved');
+    writePolicy(root, POLICY([['team', 'partners/', 'alice-example, bob-example']]), '.tenxbrain/access.approved');
     git(root, 'commit', '-q', '-am', 'restore');
     await syncAccessPolicyAt(engine, SRC, root);
     expect((await policyStatus(engine, SRC)).held).toEqual([]);
@@ -177,7 +177,7 @@ describe('folder access rules, git store', () => {
     expect({ rules: s.rules.map(r => r.id), invalid: s.invalid }).toEqual({ rules: ['team'], invalid: [] });
   }, 120_000);
 
-  test('gbrain access rule add on a git source commits access.yml through the door and applies it at once', async () => {
+  test('tenxbrain access rule add on a git source commits access.yml through the door and applies it at once', async () => {
     const r = await cli(engine, ['rule', 'add', '--source', SRC, '--prefix', 'partners/alice-example/', '--readers', 'alice-example', '--id', 'alice', '--yes']);
     expect({ store: r.store, state: r.state, outcome: r.git.outcome, path: r.git.path }).toEqual({ store: 'git', state: 'applied', outcome: 'committed_local', path: POLICY_FILE });
     expect((await readCommittedPolicy(root)).yml).toContain('id: alice');
@@ -188,7 +188,7 @@ describe('folder access rules, git store', () => {
   test('a busy commit lock refuses after one retry and leaves the file as it was', async () => {
     const lock = acquireCommitLock(root);
     try {
-      await withEnv({ GBRAIN_COMMIT_LOCK_WAIT_SECONDS: '0' }, async () => {
+      await withEnv({ TENX_COMMIT_LOCK_WAIT_SECONDS: '0' }, async () => {
         expect(() => commitPolicyFile(root, POLICY_FILE, () => 'version: 1\nrules: []\n', 'should not land')).toThrow(expect.objectContaining({ code: 'commit_lock_busy' }));
       });
     } finally { lock.release(); }
@@ -232,8 +232,8 @@ describe('folder access rules, git store', () => {
   }, 120_000);
 
   test('a commit with a bare remote pushes, and two sources in one repo each read their own root', async () => {
-    const bare = mkdtempSync(join(tmpdir(), 'gbrain-frgit-bare-'));
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-frgit-two-'));
+    const bare = mkdtempSync(join(tmpdir(), 'tenxbrain-frgit-bare-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-frgit-two-'));
     try {
       git(bare, 'init', '-q', '--bare', '-b', 'main');
       git(repo, 'init', '-q', '-b', 'main');
@@ -266,7 +266,7 @@ describe('a moved prefix on a git source (L4)', () => {
   let engine: PGLiteEngine;
   const hidden = async (slug: string) => {
     const [row] = await engine.executeRaw<{ hidden: boolean }>(
-      `SELECT (folder_rule_ids IS NOT NULL OR gbrain_access_pending_covers(source_id, slug)) AS hidden FROM pages WHERE source_id = $1 AND slug = $2`, [SRC, slug]);
+      `SELECT (folder_rule_ids IS NOT NULL OR tenxbrain_access_pending_covers(source_id, slug)) AS hidden FROM pages WHERE source_id = $1 AND slug = $2`, [SRC, slug]);
     return row?.hidden;
   };
 
@@ -274,7 +274,7 @@ describe('a moved prefix on a git source (L4)', () => {
     engine = new PGLiteEngine();
     await engine.connect({ engine: 'pglite' } as never);
     await engine.initSchema();
-    root = mkdtempSync(join(tmpdir(), 'gbrain-frgit-move-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-frgit-move-'));
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'config', 'user.email', 't@t.co');
     git(root, 'config', 'user.name', 't');
@@ -304,7 +304,7 @@ describe('a moved prefix on a git source (L4)', () => {
     expect(preview.widening.map((w: { change: { kind: string; prefix: string }; sample: string[] }) => ({ kind: w.change.kind, prefix: w.change.prefix, sample: w.sample })))
       .toEqual([{ kind: 'prefix_released', prefix: 'projects/old-example/', sample: ['projects/old-example/doc'] }]);
     const applied = await cli(engine, ['apply', '--source', SRC, '--yes', '--expect', preview.plan_hash]);
-    expect(applied.git.path).toBe('.gbrain/access.approved');
+    expect(applied.git.path).toBe('.tenxbrain/access.approved');
     expect({ old: await hidden('projects/old-example/doc'), new: await hidden('projects/new-example/doc') }).toEqual({ old: false, new: true });
     expect((await policyStatus(engine, SRC)).rules.map(r => `${r.id}:${r.prefix}`)).toEqual(['mv:projects/new-example/']);
   }, 120_000);
@@ -322,7 +322,7 @@ describe('a rebuild keeps a held removal held (GBRA-218 Step 11)', () => {
       await e.initSchema();
       engines.push(e);
     }
-    root = mkdtempSync(join(tmpdir(), 'gbrain-frgit-rebuild-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-frgit-rebuild-'));
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'config', 'user.email', 't@t.co');
     git(root, 'config', 'user.name', 't');
@@ -368,7 +368,7 @@ describe('a rebuild keeps a deletion or a pre-approval narrowing held (GBRA-218 
     return { rules: s.rules.map(r => r.id), held: s.held.map(h => `${h.rule}:${h.kind}`).sort() };
   };
   const repo = () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-frgit-replay-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-frgit-replay-'));
     roots.push(root);
     git(root, 'init', '-q', '-b', 'main');
     git(root, 'config', 'user.email', 't@t.co');
@@ -424,7 +424,7 @@ describe('a rebuild keeps a deletion or a pre-approval narrowing held (GBRA-218 
 
   test('a shallow checkout cannot be rebuilt: the source reads as nobody until its history is fetched', async () => {
     const root = await narrowThenRemove(engines[6]!);
-    const shallow = mkdtempSync(join(tmpdir(), 'gbrain-frgit-shallow-'));
+    const shallow = mkdtempSync(join(tmpdir(), 'tenxbrain-frgit-shallow-'));
     roots.push(shallow);
     execFileSync('git', ['clone', '-q', '--depth', '1', `file://${root}`, shallow], { stdio: 'ignore' });
     const fresh = await seedBrain(engines[7]!, shallow);
@@ -452,7 +452,7 @@ describe('a rebuild keeps a deletion or a pre-approval narrowing held (GBRA-218 
   test('a narrowing already in access.yml when an older rulebook was approved stays applied on a rebuilt database', async () => {
     const root = repo();
     writePolicy(root, POLICY([['team', 'partners/', 'alice-example, bob-example'], ['alice', 'partners/alice-example/', 'alice-example']]));
-    writePolicy(root, POLICY([['team', 'partners/', 'alice-example, bob-example']]), '.gbrain/access.approved');
+    writePolicy(root, POLICY([['team', 'partners/', 'alice-example, bob-example']]), '.tenxbrain/access.approved');
     git(root, 'add', '-A');
     git(root, 'commit', '-q', '-m', 'pages, policy and an older approved rulebook');
     const live = await seedBrain(engines[2]!, root);

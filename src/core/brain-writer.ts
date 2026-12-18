@@ -5,7 +5,7 @@ import { assertManagedFilesystemWrite } from './persistence/filesystem-guard.ts'
  * Thin layer on top of `parseMarkdown(..., {validate:true})` (the canonical
  * source of frontmatter validation rules) and `isSyncable()` (the canonical
  * brain-page filter). Three consumers call into this module: the
- * `gbrain frontmatter` CLI, the `frontmatter_integrity` doctor subcheck, and
+ * `tenxbrain frontmatter` CLI, the `frontmatter_integrity` doctor subcheck, and
  * the v0.22.4 migration audit phase. Single source of truth — no parallel
  * validation stack.
  *
@@ -13,7 +13,7 @@ import { assertManagedFilesystemWrite } from './persistence/filesystem-guard.ts'
  * path. Pre-write backups are the safety contract (works for both git and
  * non-git brain repos; the existing src/core/dry-fix.ts:getWorkingTreeStatus
  * rejects non-git repos as unsafe, which is the wrong shape for brain
- * rewrites). Backups live under ~/.gbrain/backups/frontmatter/... instead of
+ * rewrites). Backups live under ~/.tenxbrain/backups/frontmatter/... instead of
  * beside source files so bulk repair never litters the user's workspace.
  */
 
@@ -24,7 +24,7 @@ import { join, relative, resolve, dirname, basename } from 'path';
 import type { BrainEngine } from './engine.ts';
 import { isConnectorSourceKind } from './persistence/connector-kinds.ts';
 import type { ProgressReporter } from './progress.ts';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { collectGitVisibleFiles } from './git-visible-files.ts';
 import {
   classifyImportHold,
@@ -66,7 +66,7 @@ export interface AuditFix {
 export type RecoverabilityByCode = Partial<Record<ParseValidationCode, { recoverable: number; unrecoverable: number }>>;
 
 /**
- * #5988: files `gbrain repair frontmatter` can fix, by the cause it fixes:
+ * #5988: files `tenxbrain repair frontmatter` can fix, by the cause it fixes:
  * recoverable `YAML_PARSE`, `needs_interpretation` (the held reading needs a
  * fold or a duplicate-key choice), a `#`-leading value YAML read as a comment
  * (`FRONTMATTER_COMMENT_VALUE` on title/name/description/summary),
@@ -147,7 +147,7 @@ function sourceKey(sourcePath: string): string {
 }
 
 export function defaultFrontmatterBackupRoot(runId = makeFrontmatterBackupRunId()): string {
-  return gbrainPath('backups', 'frontmatter', runId);
+  return tenxbrainPath('backups', 'frontmatter', runId);
 }
 
 export function createFrontmatterBackup(filePath: string, opts: FrontmatterBackupOpts = {}): string {
@@ -193,7 +193,7 @@ function rewriteKeepsYamlValue(before: string, after: string): boolean {
  *   - NESTED_QUOTES     — rewrite `"... "inner" ..."` to single-quoted outer
  *   - MISSING_CLOSE     — insert `---` before the first heading found inside
  *                          the YAML zone
- *   - SLUG_MISMATCH     — remove `slug:` line (gbrain derives slug from path)
+ *   - SLUG_MISMATCH     — remove `slug:` line (tenxbrain derives slug from path)
  *                          when `opts.filePath` is given. It must be the path
  *                          the slug derives from (relative to the brain or
  *                          source root, #5053), never an absolute path.
@@ -388,7 +388,7 @@ export function autoFixFrontmatter(
 
   // 4. SLUG_MISMATCH — remove `slug:` line if filePath is provided and the
   //    declared slug doesn't match the path-derived one. Per PR #392 spec,
-  //    gbrain derives slug from path; the field shouldn't be in frontmatter.
+  //    tenxbrain derives slug from path; the field shouldn't be in frontmatter.
   if (opts?.filePath) {
     const expectedSlug = slugifyPath(opts.filePath);
     // Use the (possibly partially-fixed) working content to detect whether
@@ -531,7 +531,7 @@ export class BrainWriterError extends Error {
 
 /**
  * Path-guarded brain page writer. Always writes a backup under
- * ~/.gbrain/backups/frontmatter/... before any in-place mutation (the contract
+ * ~/.tenxbrain/backups/frontmatter/... before any in-place mutation (the contract
  * that replaces git-tree-clean for non-git brain repos). Throws
  * BrainWriterError if filePath is not under sourcePath.
  */
@@ -648,7 +648,7 @@ export function frontmatterScanHead(content: string): string {
 /** Timeout-arm winner for the COUNT-vs-deadline race in scanBrainSources.
  *  A unique object so it can never collide with a legitimate COUNT result
  *  (number | null). Module-private. */
-const DEADLINE_SENTINEL: unique symbol = Symbol('gbrain.scan.deadline');
+const DEADLINE_SENTINEL: unique symbol = Symbol('tenxbrain.scan.deadline');
 
 export async function scanBrainSources(
   engine: BrainEngine,
@@ -952,7 +952,7 @@ function scanOneSource(
  * Pre-v0.38.2.0 this walker descended into every subtree and let
  * `isSyncable` filter at the leaf — paying the IO cost of stat'ing hundreds
  * of thousands of vendor entries that were never going to be parsed. That
- * was the root cause of the `gbrain doctor` hang on 216K-page brains
+ * was the root cause of the `tenxbrain doctor` hang on 216K-page brains
  * reported in PR #1287.
  *
  * Optional `visitDir(dir)` is fired once per directory the walker decides

@@ -28,7 +28,7 @@ describe.skipIf(!url)('extract_atoms drain stops on Postgres', () => {
   ))[0].n);
 
   test('a job abort during a blocked final recount cancels the query and releases the cycle lock', async () => {
-    const lockId = 'gbrain-cycle:e2e-drain-bound';
+    const lockId = 'tenxbrain-cycle:e2e-drain-bound';
     const job = new AbortController();
     let calls = 0;
     const started = Date.now();
@@ -49,7 +49,7 @@ describe.skipIf(!url)('extract_atoms drain stops on Postgres', () => {
     );
     expect(Date.now() - started).toBeLessThan(10_000);
     expect(result).toMatchObject({ stopped: 'aborted', remaining: 9, batches: 1, extracted: 1 });
-    expect(await engine.executeRaw('SELECT id FROM gbrain_cycle_locks WHERE id = $1', [lockId])).toEqual([]);
+    expect(await engine.executeRaw('SELECT id FROM tenxbrain_cycle_locks WHERE id = $1', [lockId])).toEqual([]);
     let left = await sleepers();
     for (let i = 0; i < 30 && left > 0; i++) {
       await new Promise((r) => setTimeout(r, 100));
@@ -59,7 +59,7 @@ describe.skipIf(!url)('extract_atoms drain stops on Postgres', () => {
   }, 30_000);
 
   test('a lease taken over mid-batch returns lock_lost with the partial counters', async () => {
-    const lockId = 'gbrain-cycle:e2e-drain-lease';
+    const lockId = 'tenxbrain-cycle:e2e-drain-lease';
     let reason: unknown = null;
     try {
       const result = await runExtractAtomsDrain(
@@ -67,7 +67,7 @@ describe.skipIf(!url)('extract_atoms drain stops on Postgres', () => {
           withLock: (work) => withRefreshingLock(engine, lockId, (signal) => work(signal), { ttlMinutes: 0.02, refreshIntervalMs: 100 }),
           countRemaining: async () => 6,
           runBatch: async ({ signal }) => {
-            await engine.executeRaw('UPDATE gbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1', [lockId]);
+            await engine.executeRaw('UPDATE tenxbrain_cycle_locks SET acquisition_token = gen_random_uuid() WHERE id = $1', [lockId]);
             await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
             reason = signal.reason;
             return { extracted: 2, skipped: 0 };
@@ -79,7 +79,7 @@ describe.skipIf(!url)('extract_atoms drain stops on Postgres', () => {
       expect(result).toMatchObject({ stopped: 'lock_lost', batches: 1, extracted: 2, remaining: 6 });
       expect((reason as Error).name).toBe('LockStolenError');
     } finally {
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id = $1', [lockId]);
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id = $1', [lockId]);
     }
   }, 30_000);
 });

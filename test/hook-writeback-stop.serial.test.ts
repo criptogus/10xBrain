@@ -18,7 +18,7 @@ import { CLAUDE_CLI_CWD_PREFIX } from '../src/core/ai/providers/claude-cli-scrat
 import { startResolveIpcServer, ensureIpcSecret, resolveSocketPath, type ContextPackRequest, } from '../src/core/context/resolve-ipc.ts';
 import type { TurnContextResult } from '../src/core/context/turn-context.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_STOP_PUSH', 'DATABASE_URL', 'GBRAIN_DATABASE_URL'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_SOURCE', 'TENX_HOOKS', 'TENX_STOP_PUSH', 'DATABASE_URL', 'TENX_DATABASE_URL'] as const;
 
 let tmp: string;
 let saved: Record<string, string | undefined>;
@@ -28,7 +28,7 @@ beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-wbstop-'));
   saved = {};
   for (const k of ENV_KEYS) { saved[k] = process.env[k]; delete process.env[k]; }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
 });
 
 afterEach(() => {
@@ -41,8 +41,8 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const home = () => join(tmp, '.gbrain');
-// #6268: turn files land in the corpus spool; without GBRAIN_SOURCE or a serve the stamp is unresolved.
+const home = () => join(tmp, '.tenxbrain');
+// #6268: turn files land in the corpus spool; without TENX_SOURCE or a serve the stamp is unresolved.
 const corpus = () => join(home(), 'transcripts', 'corpus', 'sourced');
 
 function writeConfig(opts: { writeback?: string; dataDir?: string }): string {
@@ -267,9 +267,9 @@ describe('hook stop — ambient writeback banking', () => {
     expect(hb.map((e) => e.reason).sort()).toEqual(['no_serve', 'wb_dup']);
   });
 
-  test('serve UP: prompt-harvest ask rides the compact-bank IPC lane with bankOnly + wb basename + trigger + GBRAIN_SOURCE (OV-A6)', async () => {
+  test('serve UP: prompt-harvest ask rides the compact-bank IPC lane with bankOnly + wb basename + trigger + TENX_SOURCE (OV-A6)', async () => {
     const dataDir = writeConfig({ writeback: 'salient' });
-    process.env.GBRAIN_SOURCE = 'wiki';
+    process.env.TENX_SOURCE = 'wiki';
     mkdirSync(dataDir, { recursive: true });
     const secret = ensureIpcSecret(dataDir);
     const seen: ContextPackRequest[] = [];
@@ -298,7 +298,7 @@ describe('hook stop — ambient writeback banking', () => {
     expect(seen[0].bankOnly).toBe(true);
     expect(seen[0].trigger).toBe('writeback-bank');
     expect(seen[0].sourceId).toBe('wiki');
-    // `.src-wiki` banks GBRAIN_SOURCE in the NAME so the sweep fallback
+    // `.src-wiki` banks TENX_SOURCE in the NAME so the sweep fallback
     // files the turn into the same source the IPC lane carries here
     // (source-isolation invariant — adversarial review, this wave).
     expect(seen[0].flushCorpusFile).toMatch(/^s-wb\.wb-[0-9a-f]{24}\.src-wiki\.txt$/);
@@ -338,7 +338,7 @@ describe('hook stop — pasted content (#5812)', () => {
   });
 });
 
-describe('hook stop — gbrain claude-cli self-capture (#5820)', () => {
+describe('hook stop — tenxbrain claude-cli self-capture (#5820)', () => {
   const PROMPT = 'Extract the facts from the following page and return them as JSON objects.';
 
   test('a Stop payload from a claude-cli scratch session banks nothing: by-design self_capture', async () => {

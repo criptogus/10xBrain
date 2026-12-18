@@ -4,7 +4,7 @@ One file per planned removal or rename of something stable promises to keep
 (see [What stays the same on stable](../docs/STABILITY.md#what-stays-the-same-on-stable)):
 a command, a documented flag, an MCP tool or parameter, a documented config
 key, a page-format rule, an exit code, a top-level `--json` field or a skill
-gbrain bundles.
+10xbrain bundles.
 
 ## Before you remove or rename something
 
@@ -17,8 +17,8 @@ gbrain bundles.
    ```markdown
    ---
    surface: cli-flag
-   name: gbrain <command> --old-name
-   replacement: gbrain <command> --new-name
+   name: 10xbrain <command> --old-name
+   replacement: 10xbrain <command> --new-name
    owner: <who removes it>
    remove_after: 2026-12-07
    ---
@@ -28,7 +28,7 @@ gbrain bundles.
 
    `surface` is one of `cli-command`, `cli-flag`, `mcp-tool`, `mcp-param`,
    `config-key`, `page-format`, `exit-code`, `json-field` or `bundled-skill`
-   (a skill name, as `gbrain bundled-skill <name>` and `gbrain skillpack
+   (a skill name, as `10xbrain bundled-skill <name>` and `10xbrain skillpack
    scaffold <name>` take it; the moved skills' records are written by
    `bun scripts/announce-moved-skills.ts` from skills/moved-skills.json).
    `remove_after` is at least 14 days after the stable release that first

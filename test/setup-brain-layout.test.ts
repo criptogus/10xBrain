@@ -1,5 +1,5 @@
 /**
- * GST-2731: \`gbrain setup <harness> --shape personal|company|both [--notes <dir>] [--docs <dir>] [--team]\` (setup-brain-layout.ts).
+ * GST-2731: \`tenxbrain setup <harness> --shape personal|company|both [--notes <dir>] [--docs <dir>] [--team]\` (setup-brain-layout.ts).
  *
  * Authoring gate:
  *  1. Protects: the starter pages are create-only empty forms, the notes and docs
@@ -14,7 +14,7 @@
  *     than its source, a call page under conversations/, a missing archive line.
  *  3. New flags on an existing command; test/setup-claude-install.test.ts covers the Claude Code install.
  *
- * This file holds the in-process units. The gbrain setup runs are split by shape so no file fills a CI shard on its own
+ * This file holds the in-process units. The tenxbrain setup runs are split by shape so no file fills a CI shard on its own
  * (GST-4082): test/setup-brain-layout-personal.test.ts, -company.test.ts, -transcripts.test.ts and
  * -transcripts-members.test.ts, with their fixture in test/helpers/setup-brain-layout-box.ts.
  */
@@ -97,31 +97,31 @@ describe('layout units', () => {
       const failed = { shape: 'personal', pages: [{ slug: 'me/facts', action: 'failed', detail: 'locked' }], notes: null, block: null, check: { ok: true, query: null, detail: '' }, next_question: null } as any;
       return [...d.options.filter((o) => o.argv).map((o) => o.argv!), ...layoutNotices(failed, 'claude-code', scope).map((n) => n.fix!.argv!)];
     };
-    for (const argv of argvs('project')) expect(argv.slice(0, 5)).toEqual(['gbrain', 'setup', 'claude-code', '--scope', 'project']);
+    for (const argv of argvs('project')) expect(argv.slice(0, 5)).toEqual(['tenxbrain', 'setup', 'claude-code', '--scope', 'project']);
     for (const argv of argvs()) expect(argv).not.toContain('--scope');
-    expect(renderLayoutBlock('claude-code', 'project')).toContain('Remove: gbrain setup claude-code --scope project --shape none');
-    expect(renderLayoutBlock('claude-code')).toContain('Remove: gbrain setup claude-code --shape none');
+    expect(renderLayoutBlock('claude-code', 'project')).toContain('Remove: tenxbrain setup claude-code --scope project --shape none');
+    expect(renderLayoutBlock('claude-code')).toContain('Remove: tenxbrain setup claude-code --shape none');
   });
 
   test('a pinned source rides every command and child the layout runs', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-layout-src-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-src-'));
     roots.push(root);
     writeFileSync(join(root, 'a.md'), '# A\n');
     const calls: string[][] = [];
-    const o = applyBrainLayout({ harness: 'claude-code', source: 'private', launcher: 'gbrain', instructionsPath: null, flags: { brain: 'personal', notes: root, dryRun: false },
+    const o = applyBrainLayout({ harness: 'claude-code', source: 'private', launcher: 'tenxbrain', instructionsPath: null, flags: { brain: 'personal', notes: root, dryRun: false },
       run: (argv) => { calls.push(argv); return { code: 0, stdout: '[]', stderr: '' }; } })!;
-    expect(o.notes!.argv).toEqual(['gbrain', 'import', root, '--no-embed', '--source', 'private']);
-    expect(brainShapeDecision('claude-code', [], 'user', 'private').options.find((x) => x.id === 'personal')!.argv).toEqual(['gbrain', 'setup', 'claude-code', '--source', 'private', '--shape', 'personal']);
-    expect(renderLayoutBlock('claude-code', 'user', 'private')).toContain('Remove: gbrain setup claude-code --source private --shape none');
+    expect(o.notes!.argv).toEqual(['tenxbrain', 'import', root, '--no-embed', '--source', 'private']);
+    expect(brainShapeDecision('claude-code', [], 'user', 'private').options.find((x) => x.id === 'personal')!.argv).toEqual(['tenxbrain', 'setup', 'claude-code', '--source', 'private', '--shape', 'personal']);
+    expect(renderLayoutBlock('claude-code', 'user', 'private')).toContain('Remove: tenxbrain setup claude-code --source private --shape none');
   });
 
   test('a starter page is written only when get says page_not_found', () => {
     const calls: string[][] = [];
-    const o = applyBrainLayout({ harness: 'claude-code', launcher: 'gbrain', instructionsPath: null, flags: { brain: 'personal', notes: null, dryRun: false },
+    const o = applyBrainLayout({ harness: 'claude-code', launcher: 'tenxbrain', instructionsPath: null, flags: { brain: 'personal', notes: null, dryRun: false },
       run: (argv) => { calls.push(argv); return argv[1] === 'get' ? { code: 1, stdout: '{"code":"file_held"}', stderr: 'Error [file_held]: held' } : { code: 0, stdout: '', stderr: '' }; } })!;
     expect(o.pages.map((p) => p.action)).toEqual(['failed', 'failed', 'failed']);
     expect(calls.some((c) => c[1] === 'put')).toBe(false);
-    const wrote = applyBrainLayout({ harness: 'claude-code', launcher: 'gbrain', instructionsPath: null, flags: { brain: 'personal', notes: null, dryRun: false },
+    const wrote = applyBrainLayout({ harness: 'claude-code', launcher: 'tenxbrain', instructionsPath: null, flags: { brain: 'personal', notes: null, dryRun: false },
       run: (argv) => (argv[1] === 'get' ? { code: 1, stdout: '{"code":"page_not_found"}', stderr: '' } : { code: 0, stdout: '', stderr: '' }) })!;
     expect(wrote.pages.map((p) => p.action)).toEqual(['write', 'write', 'write']);
   });
@@ -129,18 +129,18 @@ describe('layout units', () => {
   test('a rerun handed out after a --team run keeps --team', () => {
     const o = (company: any) => ({ shape: 'both', pages: [{ slug: 'me/facts', source: null, action: 'failed', detail: 'busy' }], notes: null, docs: null, company, block: null, check: { ok: true, query: null, detail: '' }, next_question: null }) as any;
     const fix = (company: any) => layoutNotices(o(company), 'claude-code').find((n) => n.code === 'brain_layout_pages_pending')!.fix!;
-    expect(fix({ source: 'company', action: 'team', federated: null, root: null }).argv).toEqual(['gbrain', 'setup', 'claude-code', '--shape', 'both', '--team']);
-    expect(fix(null).argv).toEqual(['gbrain', 'setup', 'claude-code', '--shape', 'both']);
+    expect(fix({ source: 'company', action: 'team', federated: null, root: null }).argv).toEqual(['tenxbrain', 'setup', 'claude-code', '--shape', 'both', '--team']);
+    expect(fix(null).argv).toEqual(['tenxbrain', 'setup', 'claude-code', '--shape', 'both']);
   });
 
   test('a company folder that is not an empty folder is never adopted, and the block and the fix say so', () => {
     for (const occupy of [(p: string) => { mkdirSync(p); writeFileSync(join(p, 'mine.md'), '# Mine\n'); }, (p: string) => writeFileSync(p, 'a file\n')]) {
-      const root = mkdtempSync(join(tmpdir(), 'gbrain-layout-occupied-'));
+      const root = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-occupied-'));
       roots.push(root);
       occupy(join(root, 'company'));
       const instructions = join(root, 'CLAUDE.md');
       const calls: string[][] = [];
-      const o = applyBrainLayout({ harness: 'claude-code', launcher: 'gbrain', instructionsPath: instructions, flags: { brain: 'both', notes: null, docs: null, dryRun: false },
+      const o = applyBrainLayout({ harness: 'claude-code', launcher: 'tenxbrain', instructionsPath: instructions, flags: { brain: 'both', notes: null, docs: null, dryRun: false },
         run: (argv) => {
           calls.push(argv);
           if (argv[1] === 'sources') return { code: 0, stdout: JSON.stringify({ sources: [{ id: 'default', local_path: join(root, 'default'), federated: true }] }), stderr: '' };
@@ -159,7 +159,7 @@ describe('layout units', () => {
   });
 
   test('requested company imports are failed imports, not skipped, when the company source cannot be set up', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-layout-blocked-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-blocked-'));
     roots.push(root);
     mkdirSync(join(root, 'company'));
     writeFileSync(join(root, 'company', 'mine.md'), '# Mine\n');
@@ -167,7 +167,7 @@ describe('layout units', () => {
     const calls = join(root, 'calls');
     mkdirSync(docs);
     mkdirSync(calls);
-    const o = applyBrainLayout({ harness: 'claude-code', launcher: 'gbrain', instructionsPath: null, flags: { brain: 'company', docs, transcripts: calls, dryRun: false },
+    const o = applyBrainLayout({ harness: 'claude-code', launcher: 'tenxbrain', instructionsPath: null, flags: { brain: 'company', docs, transcripts: calls, dryRun: false },
       run: (argv) => {
         if (argv[1] === 'sources') return { code: 0, stdout: JSON.stringify({ sources: [{ id: 'default', local_path: join(root, 'default'), federated: true }] }), stderr: '' };
         return argv[1] === 'get' ? { code: 1, stdout: '{"code":"page_not_found"}', stderr: '' } : { code: 0, stdout: '', stderr: '' };
@@ -180,10 +180,10 @@ describe('layout units', () => {
 
   test('personal pages land before the company source exists, and either sources add reply reads as federated', () => {
     for (const reply of [{ federated: true }, { config: { federated: true } }]) {
-      const root = mkdtempSync(join(tmpdir(), 'gbrain-layout-order-'));
+      const root = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-order-'));
       roots.push(root);
       const calls: string[][] = [];
-      const o = applyBrainLayout({ harness: 'claude-code', launcher: 'gbrain', instructionsPath: null, flags: { brain: 'both', notes: null, docs: null, dryRun: false },
+      const o = applyBrainLayout({ harness: 'claude-code', launcher: 'tenxbrain', instructionsPath: null, flags: { brain: 'both', notes: null, docs: null, dryRun: false },
         run: (argv) => {
           calls.push(argv);
           if (argv[1] === 'sources' && argv[2] === 'list') return { code: 0, stdout: JSON.stringify({ sources: [{ id: 'default', local_path: join(root, 'default'), federated: true }] }), stderr: '' };
@@ -197,7 +197,7 @@ describe('layout units', () => {
   });
 
   test('the notes count does not follow symlinked folders', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-layout-loop-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-loop-'));
     roots.push(root);
     symlinkSync(root, join(root, 'loop-a'));
     symlinkSync(root, join(root, 'loop-b'));
@@ -208,7 +208,7 @@ describe('layout units', () => {
 
 describe('transcripts units', () => {
   test('--transcripts needs a local company shape', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-layout-calls-flag-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-calls-flag-'));
     roots.push(dir);
     const parse = (args: string[]) => parseLayoutFlags((f) => { const i = args.indexOf(f); return i < 0 ? undefined : args[i + 1]; }, (f) => args.includes(f), 'claude-code');
     expect(parse(['--shape', 'personal', '--transcripts', dir])).toContain('--shape company or both');
@@ -219,11 +219,11 @@ describe('transcripts units', () => {
   });
 
   test('a call folder over the inline limit is handed to the agent as the import command', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-layout-calls-bulk-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-calls-bulk-'));
     roots.push(dir);
     for (let i = 0; i < 501; i++) writeFileSync(join(dir, `call-${i}.txt`), 'hello\n');
     const calls: string[][] = [];
-    const o = applyBrainLayout({ harness: 'claude-code', launcher: 'gbrain', instructionsPath: null, flags: { brain: 'company', transcripts: dir, dryRun: false },
+    const o = applyBrainLayout({ harness: 'claude-code', launcher: 'tenxbrain', instructionsPath: null, flags: { brain: 'company', transcripts: dir, dryRun: false },
       run: (argv) => {
         calls.push(argv);
         if (argv[1] === 'sources') return { code: 0, stdout: JSON.stringify({ sources: [{ id: 'company', local_path: '/c', federated: true }] }), stderr: '' };
@@ -233,7 +233,7 @@ describe('transcripts units', () => {
     expect(calls.some((c) => c[1] === 'import')).toBe(false);
     const n = layoutNotices(o, 'claude-code').find((x) => x.code === 'brain_layout_import_pending')!;
     expect(n.why).toContain('more than 500 call files');
-    expect(n.fix!.argv).toEqual(['gbrain', 'import', dir, '--calls', '--prefix', 'company/calls', '--no-embed', '--source', 'company']);
+    expect(n.fix!.argv).toEqual(['tenxbrain', 'import', dir, '--calls', '--prefix', 'company/calls', '--no-embed', '--source', 'company']);
   });
 
   test('with a chat model key, the call line says extraction can send call text to the chat provider; without one, nothing leaves', () => {
@@ -245,7 +245,7 @@ describe('transcripts units', () => {
     const keyless = { name: 'auto_chronicle', details: { enabled: true, chat_available: false, daily_limit: 25 } };
     expect(callEgress([keyless, atomsOn])).toEqual({ leaves: false, detail: 'nothing; no extraction reads call pages here, and embedding waits for your approval' });
     expect(callEgress([{ name: 'auto_chronicle', details: { enabled: false } }, { name: 'extract_atoms_backlog', details: { pack_declares_phase: false } }]).leaves).toBe(false);
-    const unchecked = { leaves: null, detail: 'could not be checked; gbrain doctor --only auto_chronicle,extract_atoms_backlog shows it' };
+    const unchecked = { leaves: null, detail: 'could not be checked; tenxbrain doctor --only auto_chronicle,extract_atoms_backlog shows it' };
     expect(callEgress([])).toEqual(unchecked);
     expect(callEgress([{ name: 'transcript_archive_freshness', details: { enabled: true } }, chronicleOn])).toEqual(unchecked);
   });
@@ -254,28 +254,28 @@ describe('transcripts units', () => {
     const o = { shape: 'company', pages: [], notes: null, docs: null, company: null, block: null, check: { ok: true, query: null, detail: 'nothing to check' }, next_question: null,
       transcripts: { dir: '/calls', files: 2, action: 'imported', argv: [], imported: 2, unchanged: 0, kept: 0, redactions: 1, readers: { members: 'every_source_reader', serves: 'one', detail: 'everyone who can read source company (this brain serves one person)' },
         egress: { leaves: true, detail: 'with a chat model key set, atom extraction (within cycle.extract_atoms.budget_usd) can send call text to your chat provider, within the limits you set; embedding waits for your approval' } },
-      archive: { state: 'offered', detail: 'offered, not on: this brain may serve more than one person (gbrain transcripts archive on turns it on)' } } as any;
+      archive: { state: 'offered', detail: 'offered, not on: this brain may serve more than one person (tenxbrain transcripts archive on turns it on)' } } as any;
     const lines = describeLayout(o, false);
     expect(lines).toContain('           readable by: everyone who can read source company (this brain serves one person)');
     expect(lines).toContain('           what leaves this machine: with a chat model key set, atom extraction (within cycle.extract_atoms.budget_usd) can send call text to your chat provider, within the limits you set; embedding waits for your approval');
     expect(lines.find((l) => l.startsWith('  calls '))).toContain('2 new, 0 unchanged, 0 kept, 1 credential(s) redacted');
-    expect(lines).toContain('  archive  conversation archive offered, not on: this brain may serve more than one person (gbrain transcripts archive on turns it on)');
+    expect(lines).toContain('  archive  conversation archive offered, not on: this brain may serve more than one person (tenxbrain transcripts archive on turns it on)');
     const scoped = { ...o, transcripts: { ...o.transcripts, readers: undefined, calls: [
       { slug: 'company/calls/2026-03-05-hiring-debrief', readers: ['owner-example', 'alice-example'], unmatched: ['dave-example'] },
       { slug: 'company/calls/2026-02-01-weekly-sync', readers: ['owner-example'], unmatched: [] }] } };
     const kept = describeLayout(scoped, false);
     expect(kept).toContain('           each kept to the people on it (the owner reads every call):');
     expect(kept).toContain('             company/calls/2026-03-05-hiring-debrief  owner-example, alice-example');
-    expect(kept).toContain('                 not matched: "dave-example". To add a reader: gbrain repair visibility --source company --slug company/calls/2026-03-05-hiring-debrief --readers owner-example,alice-example,<member>');
+    expect(kept).toContain('                 not matched: "dave-example". To add a reader: tenxbrain repair visibility --source company --slug company/calls/2026-03-05-hiring-debrief --readers owner-example,alice-example,<member>');
     expect(kept).toContain('             company/calls/2026-02-01-weekly-sync  owner-example (no other attendee matched a member)');
     expect(kept.some((l) => l.includes('readable by'))).toBe(false);
-    const open = describeLayout({ ...o, transcripts: { ...o.transcripts, not_scoped: { reason: 'stdio_unbound', why: 'New calls were imported open.', command: 'gbrain setup claude-code --stdio-member owner-example' } } }, false);
-    expect(open).toContain('           calls kept open, as before: New calls were imported open. Run: gbrain setup claude-code --stdio-member owner-example');
+    const open = describeLayout({ ...o, transcripts: { ...o.transcripts, not_scoped: { reason: 'stdio_unbound', why: 'New calls were imported open.', command: 'tenxbrain setup claude-code --stdio-member owner-example' } } }, false);
+    expect(open).toContain('           calls kept open, as before: New calls were imported open. Run: tenxbrain setup claude-code --stdio-member owner-example');
   });
 
   test('at a terminal, a local company brain asks for a call-transcript folder after the docs folder', async () => {
-    const docs = mkdtempSync(join(tmpdir(), 'gbrain-layout-ask-docs-'));
-    const calls = mkdtempSync(join(tmpdir(), 'gbrain-layout-ask-calls-'));
+    const docs = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-ask-docs-'));
+    const calls = mkdtempSync(join(tmpdir(), 'tenxbrain-layout-ask-calls-'));
     roots.push(docs, calls);
     const answering = (answers: string[]) => {
       const prompts: string[] = [];

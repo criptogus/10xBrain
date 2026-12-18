@@ -3,11 +3,11 @@
  * Postgres twin: test/e2e/shadow-off-cost.test.ts. Probe: test/helpers/shadow-off-cost-probe.ts.
  *
  * Protects: createEngine() (src/core/engine-factory.ts) wraps the engine in the shadow Proxy (src/shadow/wrapper.ts, which
- * carries the follow hook from src/shadow/follow.ts) only when `gbrain engine shadow start` turned shadow on for the brain.
+ * carries the follow hook from src/shadow/follow.ts) only when `tenxbrain engine shadow start` turned shadow on for the brain.
  * A brain that never did gets the plain engine, and a putPage / addLink / deletePage / transaction on it sends the database
  * exactly the statements a directly constructed engine sends.
  *
- * What it pins, on a real PGLite brain opened through the production factory with no shadow state under GBRAIN_HOME:
+ * What it pins, on a real PGLite brain opened through the production factory with no shadow state under TENX_HOME:
  *   1. The engine is not a Proxy and is the same kind of object as a directly constructed PGLite engine (same prototype, same own fields,
  *      no shadow or follow name anywhere on it). The only field the factory adds is its own `disconnect`.
  *   2. None of attach.ts, wrapper.ts, follow.ts, follower.ts, invalidations.ts is loaded in the process, checked in a fresh
@@ -42,10 +42,10 @@ const runs = (async () => {
   turnShadowOn(unseededHome, { engine: 'pglite', database_path: unseededPath });
   turnShadowOn(seededHome, { engine: 'pglite', database_path: seededPath }, { seeded: true });
   const [off, direct, onUnseeded, onSeeded] = await Promise.all([
-    runProbe('factory', 'pglite', { GBRAIN_HOME: offHome, PROBE_DB_PATH: join(offHome, 'brain.pglite') }),
-    runProbe('direct', 'pglite', { GBRAIN_HOME: directHome, PROBE_DB_PATH: join(directHome, 'brain.pglite') }),
-    runProbe('factory', 'pglite', { GBRAIN_HOME: unseededHome, PROBE_DB_PATH: unseededPath }),
-    runProbe('factory', 'pglite', { GBRAIN_HOME: seededHome, PROBE_DB_PATH: seededPath }),
+    runProbe('factory', 'pglite', { TENX_HOME: offHome, PROBE_DB_PATH: join(offHome, 'brain.pglite') }),
+    runProbe('direct', 'pglite', { TENX_HOME: directHome, PROBE_DB_PATH: join(directHome, 'brain.pglite') }),
+    runProbe('factory', 'pglite', { TENX_HOME: unseededHome, PROBE_DB_PATH: unseededPath }),
+    runProbe('factory', 'pglite', { TENX_HOME: seededHome, PROBE_DB_PATH: seededPath }),
   ]);
   return { off, direct, onUnseeded, onSeeded, offHome };
 })();
@@ -54,7 +54,7 @@ runs.catch(() => undefined); // surfaced by each test's await; keeps an early fa
 describe('shadow mode off costs nothing (PGLite)', () => {
   test('the brain has no shadow state and the factory engine is the primary engine itself, not a Proxy', async () => {
     const { off, direct, offHome } = await runs;
-    expect(existsSync(join(offHome, '.gbrain', 'shadow'))).toBe(false);
+    expect(existsSync(join(offHome, '.tenxbrain', 'shadow'))).toBe(false);
     expect(off.constructorName).toBe('PGLiteEngine');
     expectSameEngineObject(off, direct);
   }, 180_000);

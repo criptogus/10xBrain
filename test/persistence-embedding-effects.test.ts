@@ -43,7 +43,7 @@ for (const kind of testBackends()) {
     const model = 'test:model';
     const vectors = () => [new Float32Array(1536).fill(0.1)];
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-embedding-effects-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-embedding-effects-'));
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(databaseUrl!));
       else {
         engine = new PGLiteEngine();
@@ -55,7 +55,7 @@ for (const kind of testBackends()) {
       if (close) await close();
       if (scratch) rmSync(scratch, { recursive: true, force: true });
     });
-    const check = (name: string, fn: () => Promise<void>) => test(name, () => withEnv({ GBRAIN_HOME: scratch }, fn), 120_000);
+    const check = (name: string, fn: () => Promise<void>) => test(name, () => withEnv({ TENX_HOME: scratch }, fn), 120_000);
     async function fixture(body = 'Current') {
       await registerLocalWriter(engine, 'cli');
       const sourceId = `embedding-${randomUUID()}`;

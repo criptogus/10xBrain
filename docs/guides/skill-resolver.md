@@ -8,8 +8,8 @@ five suggestions, at most 400 tokens) for the harness to put in front of the
 model.
 
 - **Off by default.** Nothing changes until you build a catalog and wire a
-  harness to call `gbrain skills resolve`, or turn on the hook lane with
-  `gbrain setup <claude-code|codex|hermes> --skill-loading resolve` (OpenClaw and
+  harness to call `10xbrain skills resolve`, or turn on the hook lane with
+  `10xbrain setup <claude-code|codex|hermes> --skill-loading resolve` (OpenClaw and
   Pi: the plugin and extension below; Cursor: pinned skills only, below).
   Setup writes nothing for it otherwise.
 - **Words, plus meaning when the brain can embed.** Word matching (BM25F v4)
@@ -22,7 +22,7 @@ model.
   [model picker](#model-picker-opt-in) off, nothing leaves the machine and
   the same message always gets the same block.
 - **No brain needed.** It works on a keyless, repo-less or brainless install,
-  on a thin client, and while `gbrain serve` holds the PGLite lock. It never
+  on a thin client, and while `10xbrain serve` holds the PGLite lock. It never
   reads or writes the brain.
 
 ## Quick start (no brain needed)
@@ -30,11 +30,11 @@ model.
 ```bash
 mkdir -p skills-example/deploy
 printf -- '---\nname: deploy\ndescription: Ship a service to production after the tests pass\n---\nRun the tests, then deploy.\n' > skills-example/deploy/SKILL.md
-gbrain skills index build --catalog example --dir skills-example
-gbrain skills resolve --catalog example --text "deploy the api to production" --harness claude-code
-gbrain skills resolve --catalog example --text "deploy the api to production" --json
-gbrain skills index status --catalog example
-gbrain skills index remove --catalog example
+10xbrain skills index build --catalog example --dir skills-example
+10xbrain skills resolve --catalog example --text "deploy the api to production" --harness claude-code
+10xbrain skills resolve --catalog example --text "deploy the api to production" --json
+10xbrain skills index status --catalog example
+10xbrain skills index remove --catalog example
 ```
 
 ## Build a catalog per harness
@@ -44,14 +44,14 @@ One catalog per skill set. Names are 1-64 characters of `a-z`, `0-9`, `_` and
 
 | Harness | Build | Notes |
 |---|---|---|
-| Claude Code | `gbrain skills index build --catalog claude-user --dir ~/.claude/skills --harness claude-code` | Plugin skills get their `<plugin>:` prefix from `.claude-plugin/plugin.json`. |
-| Claude Code plugins | `gbrain skills index build --catalog claude-code-plugins --claude-plugins ~/.claude --harness claude-code` | The enabled user-scope plugins (`enabledPlugins` in `settings.json`, install paths from `plugins/installed_plugins.json`), each skill as `<plugin>:<skill>`. |
-| Codex | `gbrain skills index build --catalog codex-user --dir ~/.codex/skills --harness codex` | Suggestion lines carry the SKILL.md path; Codex opens it. |
+| Claude Code | `10xbrain skills index build --catalog claude-user --dir ~/.claude/skills --harness claude-code` | Plugin skills get their `<plugin>:` prefix from `.claude-plugin/plugin.json`. |
+| Claude Code plugins | `10xbrain skills index build --catalog claude-code-plugins --claude-plugins ~/.claude --harness claude-code` | The enabled user-scope plugins (`enabledPlugins` in `settings.json`, install paths from `plugins/installed_plugins.json`), each skill as `<plugin>:<skill>`. |
+| Codex | `10xbrain skills index build --catalog codex-user --dir ~/.codex/skills --harness codex` | Suggestion lines carry the SKILL.md path; Codex opens it. |
 | Hermes, qm | `--dir <skills dir> --harness hermes` (or `qm`) | The id is the name the loader takes. |
-| Pi, Cursor | `--dir <skills dir> --harness pi` (or `cursor`) | Suggestion lines carry the SKILL.md path; the agent reads the file. For Pi, `gbrain setup pi --skill-loading resolve` builds `pi-user` for you (see below); for Cursor, `gbrain setup cursor --skill-loading resolve` builds the project's `cursor-project-<16 hex>` catalog for pinned skills. |
-| OpenClaw | `openclaw skills list --json \| gbrain skills index build --catalog openclaw-main --from-json - --dir <skills dir> --harness openclaw` | The list builds as is: the name is the id, and a skill OpenClaw hides from the model is skipped as ineligible. Each listed skill takes its body, path and triggers from the `--dir` skill of the same name; folder-only skills stay out. |
-| Other adapters | `gbrain skills index build --catalog <name> --from-json - --harness <h>` | The adapter pipes its skill list (schema below) and owns rebuilds. |
-| gbrain's own skills | `gbrain skills index build --catalog gbrain --bundled` | Rebuilt when the gbrain version changes. |
+| Pi, Cursor | `--dir <skills dir> --harness pi` (or `cursor`) | Suggestion lines carry the SKILL.md path; the agent reads the file. For Pi, `10xbrain setup pi --skill-loading resolve` builds `pi-user` for you (see below); for Cursor, `10xbrain setup cursor --skill-loading resolve` builds the project's `cursor-project-<16 hex>` catalog for pinned skills. |
+| OpenClaw | `openclaw skills list --json \| 10xbrain skills index build --catalog openclaw-main --from-json - --dir <skills dir> --harness openclaw` | The list builds as is: the name is the id, and a skill OpenClaw hides from the model is skipped as ineligible. Each listed skill takes its body, path and triggers from the `--dir` skill of the same name; folder-only skills stay out. |
+| Other adapters | `10xbrain skills index build --catalog <name> --from-json - --harness <h>` | The adapter pipes its skill list (schema below) and owns rebuilds. |
+| 10xbrain's own skills | `10xbrain skills index build --catalog 10xbrain --bundled` | Rebuilt when the 10xbrain version changes. |
 
 - `--dir` is repeatable; earlier directories win duplicate ids (the loser is
   listed in the receipt as `duplicate_id`). A symlink that leaves the root
@@ -68,7 +68,7 @@ One catalog per skill set. Names are 1-64 characters of `a-z`, `0-9`, `_` and
   offered to the model picker. It still loads when the turn names it
   (`use the reports skill`, `/reports`), and its reason then says so; add
   `replaced_by: <skill>` and the reason reads `deprecated, use <skill>
-  instead`. It also leaves the trigger index that `gbrain check-resolvable`
+  instead`. It also leaves the trigger index that `10xbrain check-resolvable`
   and the routing eval read: its frontmatter triggers and its RESOLVER.md rows
   are dropped, and it is not reported as unreachable.
 - `--routing <file>` adds the rows of one RESOLVER-style routing table to
@@ -85,7 +85,7 @@ One catalog per skill set. Names are 1-64 characters of `a-z`, `0-9`, `_` and
   Each ranks with its own variant; the session's no-repeat set and budget are
   shared.
 
-The ranker variant (v4, with backward-compatible v3 index reads; tokenizer `gbrain-skill-lex-v2`) is chosen per
+The ranker variant (v4, with backward-compatible v3 index reads; tokenizer `10xbrain-skill-lex-v2`) is chosen per
 catalog: **T** when at least 25% of skills carry triggers or routing rows, else
 **D**. Both variants score each trigger or routing phrase and each
 `references/*.md` child doc as its own candidate with IDF phrase coverage and
@@ -98,7 +98,7 @@ OpenClaw worker. Constants are recorded in the receipt.
 
 ## Hook lane: Claude Code and Codex
 
-`gbrain setup claude-code --skill-loading resolve` (or `codex`) turns on a
+`10xbrain setup claude-code --skill-loading resolve` (or `codex`) turns on a
 per-turn hook that puts the block in front of the model on every prompt:
 
 1. It builds the user catalog `claude-code-user` from `~/.claude/skills` and
@@ -107,7 +107,7 @@ per-turn hook that puts the block in front of the model on every prompt:
    skill found it stops with `skill_resolver_setup_incomplete` and writes
    nothing else.
 2. It sets `skills.resolver.enabled` and `skills.resolver.harnesses` in
-   `~/.gbrain/config.json`. A brainless install stays brainless: the file
+   `~/.tenxbrain/config.json`. A brainless install stays brainless: the file
    holds no engine, so nothing reads it as a brain.
 3. It adds the lane's own hook: Claude Code gets UserPromptSubmit and
    SessionStart entries marked `skill-resolver-v1` in `~/.claude/settings.json`;
@@ -117,23 +117,23 @@ per-turn hook that puts the block in front of the model on every prompt:
 4. It prints a sample block and `skill resolver: on; N skills; fresh`.
 
 `--dry-run` lists every write, and re-running changes nothing. A bare
-`gbrain setup <harness>` refreshes a lane that is on.
+`10xbrain setup <harness>` refreshes a lane that is on.
 
-**Hermes**: `gbrain setup hermes --skill-loading resolve` builds `hermes-user`
+**Hermes**: `10xbrain setup hermes --skill-loading resolve` builds `hermes-user`
 from `$HERMES_HOME/skills` (nested category folders included) and adds the
-lane's `pre_llm_call` entry to gbrain's marked `hooks:` block in
+lane's `pre_llm_call` entry to 10xbrain's marked `hooks:` block in
 `$HERMES_HOME/config.yaml`, the same block that carries the brain-first turn
 rule, approving it in `shell-hooks-allowlist.json`. Each lane owns only its
 own entry: `--no-instructions` drops the turn rule and keeps the resolver,
 `--skill-loading off` the reverse, and the block goes with its last entry.
 Hermes splits the command like a shell would but runs no shell, so it starts
 with `/usr/bin/env`:
-`/usr/bin/env GBRAIN_HOOK_LANE=skill-resolver <launcher> /abs/path/to/gbrain hook user-prompt --harness hermes`.
+`/usr/bin/env TENX_HOOK_LANE=skill-resolver <launcher> /abs/path/to/10xbrain hook user-prompt --harness hermes`.
 When config.yaml already has a `hooks:` section of yours, setup refuses with
 the entry to paste under it; once pasted, the next run approves and keeps it.
 `--skill-loading off` withdraws that approval but leaves your own section
 alone, so delete the pasted entry yourself. A Hermes with no SOUL.md still gets the resolver. `hermes hooks doctor` checks
-the entry on the Hermes host, and gbrain's doctor `skill_resolver` check
+the entry on the Hermes host, and 10xbrain's doctor `skill_resolver` check
 covers Hermes.
 
 The lane reads `extra.user_message`, `session_id`, `cwd`, `extra.sender_id`,
@@ -145,14 +145,14 @@ never refused. Hermes compacts in place, keeping the session id, and tells
 hooks nothing, so a first turn, or a history shorter than the last turn saw,
 starts the session's dedupe fresh. To show suggestions only on turns from
 some senders (a group chat), list them:
-`gbrain config set skills.resolver.per_harness.hermes.owner_sender_ids <id>,<id>`;
+`10xbrain config set skills.resolver.per_harness.hermes.owner_sender_ids <id>,<id>`;
 a turn from anyone else, or with no sender, then gets no block.
 
-Pinned skills for Hermes (`gbrain skills pin add <id> --catalog hermes-user`)
+Pinned skills for Hermes (`10xbrain skills pin add <id> --catalog hermes-user`)
 go in a marked block in `$HERMES_HOME/SOUL.md` while the lane is on, so every
 turn sees them; with no pins there is no block, and SOUL.md is never created.
 
-The lane runs the resolver in the hook process (never through `gbrain serve`),
+The lane runs the resolver in the hook process (never through `10xbrain serve`),
 so it works with serve down and with no brain. Each block names the skill ids
 and gives the harness's own load line; Codex lines also carry the SKILL.md path.
 The lane always exits 0 and prints nothing when it cannot deliver:
@@ -176,9 +176,9 @@ The lane always exits 0 and prints nothing when it cannot deliver:
   `skills.resolver.pinned` (skill ids the harness always loads itself, never
   suggested). `skills.resolver.per_harness.<harness>.top_k`, `.min_match`
   and `.top_gate` override one harness; what it leaves out falls back to the
-  global key, and an entry that is not an object counts as unset. Set them with `gbrain config set`; a bad value makes the lane
+  global key, and an entry that is not an object counts as unset. Set them with `10xbrain config set`; a bad value makes the lane
   log `skill_resolver_config_invalid` and deliver nothing.
-- **Extra skill directories:** `gbrain config set
+- **Extra skill directories:** `10xbrain config set
   skills.resolver.per_harness.claude-code.dirs /abs/dir,/abs/other` (or
   `.codex.dirs`; at most 32 absolute paths) adds directories to that
   harness's user catalog. Setup builds the catalog from the default directory
@@ -191,15 +191,15 @@ The lane always exits 0 and prints nothing when it cannot deliver:
   claude-code-user` or `codex-user`; Codex lines carry the SKILL.md path)
   and then the text in
   `skills.resolver.per_harness.<claude-code|codex>.session_start`, as the
-  hook's `additionalContext`. Set the text with `gbrain config set
+  hook's `additionalContext`. Set the text with `10xbrain config set
   skills.resolver.per_harness.claude-code.session_start "<text>"`: plain
   text of at most 600 tokens (about 2,400 characters), no control characters
-  but newlines and tabs. Both live in `~/.gbrain/config.json`, so they work
+  but newlines and tabs. Both live in `~/.tenxbrain/config.json`, so they work
   with no brain and no brain repository. With neither set, SessionStart
   prints nothing. Each part has its own cap, so the block is held to the
   harness's 10,000-character hook output cap rather than
   `lane_payload_chars`. An install from before the SessionStart entry
-  (doctor shows its hook `outdated`) needs one setup run first; `gbrain
+  (doctor shows its hook `outdated`) needs one setup run first; `10xbrain
   skills pin` says so.
 - **Session cleanup:** after the dedupe commit the lane runs one session GC
   pass before it exits, at most 64 files and never past the deadline.
@@ -221,7 +221,7 @@ The lane always exits 0 and prints nothing when it cannot deliver:
   `codex-user`. Each is built in the background the first time the project is
   seen and merged by name only. Stale catalogs rebuild the same way, at most
   once a minute; `skills.resolver.auto_rebuild false` or
-  `GBRAIN_SKILLS_NO_AUTOREBUILD=1` stops both.
+  `TENX_SKILLS_NO_AUTOREBUILD=1` stops both.
 - **Compaction:** a SessionStart with `source: compact` (Claude Code, and Codex
   0.165 and later) resets the session, so skills can be offered again, and
   prints the pins and session-start note again. A Codex
@@ -233,26 +233,26 @@ time as `worker_ms`, catalogs, with the model picker on, `router`: who
 answered, the fallback code and the picker's wait, and with skill vectors,
 `vectors`: whether the turn ranked with them, the fallback code and the wait
 for the message's vector; never turn text) to `skill-index/logs/lane-<UTC date>.jsonl`, one file per day,
-kept 14 days and capped at 2 MB a day. `gbrain doctor` (`skill_resolver`, and
+kept 14 days and capped at 2 MB a day. `10xbrain doctor` (`skill_resolver`, and
 `harness_wiring`'s details) reports the hook, each catalog's freshness and
 the recent error codes; it says nothing while the resolver is off. When 20%
 or more of at least 20 recent prompts from a harness that is on timed out, it
 warns with [`skill_resolve_timeout`](#skill_resolve_timeout) and the counts. A hook from
 before the compaction reset (UserPromptSubmit without SessionStart) shows as
-`outdated` and warns with its fix, `gbrain setup codex --skill-loading
+`outdated` and warns with its fix, `10xbrain setup codex --skill-loading
 resolve` (or `claude-code`).
 
 Compiled binaries carry the lane's worker as a second entrypoint
 (`bun build --compile src/cli.ts src/core/skills/resolver/hook-worker.ts`); a
 binary built without it delivers nothing and logs `skill_resolver_internal`.
-The release and `bun run build` also pass `--define GBRAIN_BUILD_COMMIT=<sha>`,
-so a compiled binary's build receipts record `gbrain_commit`.
+The release and `bun run build` also pass `--define TENX_BUILD_COMMIT=<sha>`,
+so a compiled binary's build receipts record `10xbrain_commit`.
 
 ## OpenClaw plugin
 
 OpenClaw runs its turns inside one long-lived gateway, so a per-turn CLI call
-is too slow there. `gbrain setup openclaw --skill-loading resolve --gbrain-bin <abs path>`
-installs a separate plugin, `gbrain-skill-resolver`, that ranks inside the
+is too slow there. `10xbrain setup openclaw --skill-loading resolve --10xbrain-bin <abs path>`
+installs a separate plugin, `10xbrain-skill-resolver`, that ranks inside the
 gateway's Node process instead:
 
 1. It builds one catalog per agent, `openclaw-<agent>`, from every skill
@@ -260,10 +260,10 @@ gateway's Node process instead:
    folders, managed, Skill Workshop, custodian and bundled skills, and each
    extra dir (`skills.load.extraDirs` and plugin skill folders). When two
    folders hold a skill of the same name, the catalog keeps the copy OpenClaw
-   loads. It writes the Node library to `~/.gbrain/lib/<sha256>.mjs`.
-2. It writes the plugin to `<openclaw state dir>/gbrain/gbrain-skill-resolver`
-   and its state to `~/.gbrain/openclaw-skill-resolver.json` (mode 0600). The
-   state names `gbrain_home` (the gbrain home the plugin reads, so another
+   loads. It writes the Node library to `~/.tenxbrain/lib/<sha256>.mjs`.
+2. It writes the plugin to `<openclaw state dir>/10xbrain/10xbrain-skill-resolver`
+   and its state to `~/.tenxbrain/openclaw-skill-resolver.json` (mode 0600). The
+   state names `10xbrain_home` (the 10xbrain home the plugin reads, so another
    tool can check it agrees) and, per agent, the mode, catalog, top_k, floor,
    top_gate when set, pinned block, rollout knobs, the skill folders with
    their OpenClaw source (`skill_roots`; `skill_dirs` lists the same
@@ -292,10 +292,10 @@ command fails on a later run, the skills it hid at the last run it answered
 stay hidden, and setup says so; on a first setup, or when it lists none of the
 catalog's skills (usually a different workspace), nothing is filtered and
 setup says so. Run setup again after you
-change which skills an agent can use; `gbrain doctor --only skill_resolver`
+change which skills an agent can use; `10xbrain doctor --only skill_resolver`
 asks OpenClaw again (read-only) and warns when the plugin still suggests a
 skill OpenClaw now hides or no longer lists; its fix,
-`gbrain setup openclaw --skills-index-only`, re-reads that list and rewrites
+`10xbrain setup openclaw --skills-index-only`, re-reads that list and rewrites
 only the plugin state. A
 `--skill-loading` re-run that changes nothing runs no install command for
 either plugin when OpenClaw's config already loads, enables and allows it and
@@ -328,7 +328,7 @@ OpenClaw sends one) resolves nothing new and commits nothing again: it gets
 the first attempt's block back when it resends the user's text, and nothing
 when it sends other text or its transcript already holds that block, so the
 model sees the block once. It is logged as `retry`. It
-loads the library only from `~/.gbrain/lib`, owned by the gateway's user, not
+loads the library only from `~/.tenxbrain/lib`, owned by the gateway's user, not
 writable by others and matching the recorded sha256.
 
 Flipping modes or knobs only rewrites the state file, which the plugin reads
@@ -347,7 +347,7 @@ cleanup of the old worker so active turns never hit a cold respawn inside the de
   context (default), or once per session as the session-start brief (see
   below). Conversation pins always go in the system context. To keep some pins
   on every turn and send others once per session, leave this at `system` and
-  add the once-per-session ones with `gbrain skills pin add <id> --brief`.
+  add the once-per-session ones with `10xbrain skills pin add <id> --brief`.
 - `--operator-rule "<line>"`: one line from you, sent on every owner turn in
   the system context, ahead of the pins, in its own `<operator_rule>` block
   (for example `--operator-rule "Ask before you send, spend, delete or publish."`).
@@ -383,10 +383,10 @@ cleanup of the old worker so active turns never hit a cold respawn inside the de
   agent's workspace overrides a shared copy and lacks `audience: owner` in its
   front matter: the name is never pinned in a conversation and is suggested in
   one only on a verified owner sender's group turn
-  ([shared group sessions](#shared-group-sessions)), and gbrain never edits the host's skill files. Each run adds to the agent's
+  ([shared group sessions](#shared-group-sessions)), and 10xbrain never edits the host's skill files. Each run adds to the agent's
   list; `--no-owner-skill <name>` (repeatable) removes a name. The setup
   output (`owner_skills` per agent in `--json`) and `owner_skill_ids` in
-  `~/.gbrain/openclaw-skill-resolver.json` show the list. A name not in the
+  `~/.tenxbrain/openclaw-skill-resolver.json` show the list. A name not in the
   catalog yet is kept, with a note, so it is owner-only once installed.
 - `--suggest-in owner|conversation|cron|relay` (comma-separated, default `owner,conversation`): which session classes
   get suggestions. Pins are unaffected. Opting in to `cron` (isolated `agentTurn` crons only) or `relay` (inter-session relays) delivers read-only, non-owner suggestions only: `appendContext` only (no `appendSystemContext`, pins, brief, or withdrawal), `owner_sender: false`, `audience: owner` skills never included, no session dedupe or brief state written to disk, and `read_only: true` logged. Heartbeats, webhooks, subagents, `event` triggers, and non-isolated crons stay silent.
@@ -396,7 +396,7 @@ cleanup of the old worker so active turns never hit a cold respawn inside the de
   skills block, or the turn hook
   ([skill_resolver_send_guard_set](#skill_resolver_send_guard_set)); add
   `--send-guard off` to drop the guard with the plugin, or pass `--remove`
-  (which takes precedence over ambient `GBRAIN_SKILL_LOADING=off|spring`).
+  (which takes precedence over ambient `TENX_SKILL_LOADING=off|spring`).
 
 The rule line, the pins and the brief reach the model only while the agent's
 mode is `live`. In `shadow` the plugin injects nothing at all, and `off`
@@ -408,11 +408,11 @@ defaults (3, `description` and the resolver's gate); the global `skills.resolver
 OpenClaw already loads, which are never suggested. The plugin reads these the
 way every lane does, so a bad value makes setup refuse with
 `skill_resolver_config_invalid` and write nothing; a change takes effect at
-the next `gbrain setup openclaw`.
+the next `10xbrain setup openclaw`.
 
 Each turn appends one line (agent, outcome, duration, error code, arm,
 suggested ids, the timing split (`worker_wait_ms`, `rank_ms`, and `cold` for the first resolve after worker spawn or index reload), the session class, each suggestion's OpenClaw source and, with
-the model picker on, `router`, which `gbrain doctor` counts; never
+the model picker on, `router`, which `10xbrain doctor` counts; never
 turn text) to `skill-index/logs/openclaw-<date>.jsonl`, and a `read` line
 when the model opens a skill, by `skills_read` or by `read` of its
 `SKILL.md` path, directly or through `dispatch_action` (counted once),
@@ -431,8 +431,8 @@ brief, and worker index rebuilds record `rebuild_cause` (`skill_changed_hook`,
 background refreshes for stale conversation pins log `stale_pins`),
 debouncing and coalescing bursts per catalog (while running immediate rebuilds
 for missing or incompatible indexes) and queueing across multiple catalogs.
-`gbrain doctor --only skill_resolver` reports the plugin, the library, the
-gbrain home, each agent's catalog, pins, skill listing and read reach and, over
+`10xbrain doctor --only skill_resolver` reports the plugin, the library, the
+10xbrain home, each agent's catalog, pins, skill listing and read reach and, over
 the last 24 hours, the turns, outcomes, rebuild counts by cause
 (`rebuilds` and `rebuilds_by_cause`), how many reads were of suggested skills
 (also split by session class and by source), the deadline-miss rate and the
@@ -454,10 +454,10 @@ An opt-in lock on outbound tool calls, set per agent by the host. It is off
 until you set it, and it only looks at tools on a pinned list.
 
 ```bash
-gbrain setup openclaw --skills-index-only --agent main --send-guard ask
-gbrain setup openclaw --skills-index-only --agent main --send-guard owner-direct --owner-sender <your sender id>
-gbrain setup openclaw --skills-index-only --agent main --send-guard-allow send_email   # a scheduled job may send mail
-gbrain setup openclaw --status --json                                                # what each agent has, for gskills
+10xbrain setup openclaw --skills-index-only --agent main --send-guard ask
+10xbrain setup openclaw --skills-index-only --agent main --send-guard owner-direct --owner-sender <your sender id>
+10xbrain setup openclaw --skills-index-only --agent main --send-guard-allow send_email   # a scheduled job may send mail
+10xbrain setup openclaw --status --json                                                # what each agent has, for gskills
 ```
 
 - `--send-guard off` (the default) changes nothing.
@@ -497,9 +497,9 @@ gbrain setup openclaw --status --json                                           
   tool names in four classes (`send`, `spend`, `delete`, `publish`),
   normalized across case, hyphens, underscores, whitespace, collision suffixes
   (`-2`), and MCP server prefixes (`<server>__`, `<server>:`, `<server>/`,
-  `<server>.`). A newer list reaches the gateway only through a gbrain release
+  `<server>.`). A newer list reaches the gateway only through a 10xbrain release
   and a setup run that rewrites the plugin, so what asks never changes on its
-  own. Only the exact `gbrain` MCP server is exempt (look-alike server names
+  own. Only the exact `10xbrain` MCP server is exempt (look-alike server names
   still ask), and an unlisted tool is never touched.
 - OpenClaw's `message` and `cron` tools ask by action. For `message`, reads,
   reactions and pins never ask; deletes ask as `delete`; every other action, a
@@ -517,12 +517,12 @@ gbrain setup openclaw --status --json                                           
   `event.agentId`, `ctx.sessionKey`, and `event.sessionKey`; if no agent id
   can be determined and any agent in the state or opt-in record has a guard
   active, it fails closed and asks (`send_guard_agent_unknown`). If the state
-  file is missing, damaged or from a newer gbrain, an agent that ever had
+  file is missing, damaged or from a newer 10xbrain, an agent that ever had
   `ask` or `owner-direct` asks, because setup keeps a separate opt-in record
-  (`openclaw-send-guard.json` in the gbrain home, mode 0600). An agent that
+  (`openclaw-send-guard.json` in the 10xbrain home, mode 0600). An agent that
   never opted in stays off. `--send-guard off` keeps the record; `--remove`
   deletes it with the plugin (and takes precedence over ambient
-  `GBRAIN_SKILL_LOADING=off|spring`). Turning the resolver off for the last
+  `TENX_SKILL_LOADING=off|spring`). Turning the resolver off for the last
   agent that has it on refuses before mutating `AGENTS.md`, skills blocks, or
   the turn hook while any agent still has a guard set
   ([skill_resolver_send_guard_set](#skill_resolver_send_guard_set)), because
@@ -548,7 +548,7 @@ Each turn gets a session class, and the class decides what the plugin adds:
 | Class | When | Pins | Suggestions | `audience: owner` skills |
 |---|---|---|---|---|
 | `owner`, `main` | the agent owner's own session | operator rule and owner pins every turn, the session-start brief once | yes | yes |
-| `direct`, `group`, `channel`, `conversation`, `unknown` | anyone else's DM, a group, a channel, or a session gbrain cannot place | conversation rule and pins | yes | never, except a verified owner sender's turn in a `group` |
+| `direct`, `group`, `channel`, `conversation`, `unknown` | anyone else's DM, a group, a channel, or a session 10xbrain cannot place | conversation rule and pins | yes | never, except a verified owner sender's turn in a `group` |
 | `relay`, `cron` | an inter-session relay or isolated `agentTurn` scheduled run | none | none by default; read-only non-owner suggestions when opted in via `--suggest-in` | never |
 | `heartbeat`, `webhook`, `internal` | a heartbeat, a webhook, a subagent, or a non-isolated cron | none | none | never |
 
@@ -621,34 +621,34 @@ any other non-empty `audience` (a list, a typo, `true`, a number, a mapping)
 is treated as `owner`, and so is an `Audience:` key in another letter case (a
 leading byte order mark is ignored), and an `audience:` line in front matter
 that does not parse or is never closed (no second `---`), so a mistake never
-makes a skill public. A catalog built before gbrain recorded
+makes a skill public. A catalog built before 10xbrain recorded
 audiences suggests nothing and pins nothing outside the owner's sessions and
 a verified owner sender's group turns until it is rebuilt, which happens on its own after an upgrade.
 
-**The session-start brief.** Pins added with `gbrain skills pin add <id>
+**The session-start brief.** Pins added with `10xbrain skills pin add <id>
 --brief` arrive once, in a `<session_brief>` block on the first turn of each
 owner session, and again after a compaction, while the other pins and the
 operator rule stay on every turn. With `--pins-route first_turn`, the owner's
-every-turn pins join the brief too. gbrain records each session by OpenClaw's durable session id in
-`~/.gbrain/openclaw-session-briefs.jsonl`, so a gateway restart or a retried
+every-turn pins join the brief too. 10xbrain records each session by OpenClaw's durable session id in
+`~/.tenxbrain/openclaw-session-briefs.jsonl`, so a gateway restart or a retried
 run never repeats the brief; a new session (`/new`, a reset) gets a new one.
 
 ## Pi extension
 
 Pi runs extensions inside its own Node process, so the resolver goes there as
 an extension instead of a per-turn CLI call.
-`gbrain setup pi --skill-loading resolve --gbrain-bin <abs path>`:
+`10xbrain setup pi --skill-loading resolve --10xbrain-bin <abs path>`:
 
 1. Builds one catalog, `pi-user`, from the skill directories Pi loads in every
    project: `$PI_CODING_AGENT_DIR/skills` (default `~/.pi/agent/skills`) and
    `~/.agents/skills`. Project skills (`.pi/skills`, a project's
    `.agents/skills`) are not in it.
-2. Writes the Node library to `~/.gbrain/lib/<sha256>.mjs` (the same one the
-   OpenClaw plugin uses), the state to `~/.gbrain/pi-skill-resolver.json`
+2. Writes the Node library to `~/.tenxbrain/lib/<sha256>.mjs` (the same one the
+   OpenClaw plugin uses), the state to `~/.tenxbrain/pi-skill-resolver.json`
    (mode 0600) and the extension to
-   `$PI_CODING_AGENT_DIR/extensions/gbrain-skill-resolver/`.
+   `$PI_CODING_AGENT_DIR/extensions/10xbrain-skill-resolver/`.
 3. Runs one turn through the extension under Node, and, with `pi` on PATH,
-   checks that `pi --help` lists the extension's `--gbrain-skill-resolver`
+   checks that `pi --help` lists the extension's `--10xbrain-skill-resolver`
    flag. If it does not, Pi is not loading the extension: setup exits 3 with
    `skill_resolver_plugin_not_installed` (check that `PI_CODING_AGENT_DIR` is
    the same for Pi and for setup).
@@ -660,7 +660,7 @@ the session and replays it on later turns, and a skill already suggested in a
 session is not suggested again, so each suggestion costs its tokens once.
 After a compaction (`session_compact`) the session starts fresh, so skills can
 be offered again. Pinned skills go in a system prompt section,
-`<gbrain_pinned_skills>`, on every run with the same text, so the prompt
+`<10xbrain_pinned_skills>`, on every run with the same text, so the prompt
 cache keeps working. Runs Pi starts itself (`messageType: custom`) get the pins
 but no suggestions. A pinned skill is never suggested, and neither is a skill
 Pi does not show the model on that run (not loaded, or
@@ -673,13 +673,13 @@ nothing and is logged as `timeout`. Measured with Pi 1.5.2 on a 4-core cloud
 machine, a cold `pi -p` run waited 70 to 100 ms, and the whole run took about
 150 ms longer than with `--no-extensions`. Each run appends one line (outcome,
 duration, suggested ids; never the prompt) to
-`skill-index/logs/pi-<date>.jsonl`, and `gbrain doctor --only skill_resolver`
+`skill-index/logs/pi-<date>.jsonl`, and `10xbrain doctor --only skill_resolver`
 reports the extension, the library, the catalog and the last day's runs.
 
 Coverage is partial: Pi started with extensions off (`pi --no-extensions`, or
 a program that embeds Pi with `noExtensions`, as QM does) loads no extension,
-so those sessions get nothing, and doctor says so. `gbrain skills pin add <id>
---catalog pi-user` updates the pins from Pi's next run. `gbrain setup pi
+so those sessions get nothing, and doctor says so. `10xbrain skills pin add <id>
+--catalog pi-user` updates the pins from Pi's next run. `10xbrain setup pi
 --skill-loading off` removes the extension and the state; pins stay in
 config.json.
 
@@ -690,25 +690,25 @@ request, so there are no per-turn suggestions, and no check on this machine
 can see Cursor's request, so this route is unverified. Doctor reports Cursor
 as partial: pinned only, no per-turn hook, unverified.
 
-Run `gbrain setup cursor --skill-loading resolve` in the project:
+Run `10xbrain setup cursor --skill-loading resolve` in the project:
 
 1. Setup builds the project's catalog, `cursor-project-<16 hex>`, from the skill
    directories Cursor loads there: the project's `.agents/skills`,
    `.cursor/skills`, `.claude/skills` and `.codex/skills`, then the same four
    under your home directory. It records the project in
-   `~/.gbrain/cursor-skill-pins.json`.
-2. Pins come from `gbrain skills pin add <id> --catalog <that catalog>` (setup
+   `~/.tenxbrain/cursor-skill-pins.json`.
+2. Pins come from `10xbrain skills pin add <id> --catalog <that catalog>` (setup
    prints the name). A pin the catalog does not hold is left out. With no pins
    there is no rule file.
 3. The pins go in their own always-applied rule,
-   `.cursor/rules/gbrain-pinned-skills.mdc`, with each skill's SKILL.md path.
-   Your own rules and gbrain's brain-first rule are never touched, and a file
-   at that path that gbrain did not write is left alone (setup exits 1).
+   `.cursor/rules/10xbrain-pinned-skills.mdc`, with each skill's SKILL.md path.
+   Your own rules and 10xbrain's brain-first rule are never touched, and a file
+   at that path that 10xbrain did not write is left alone (setup exits 1).
 4. Inside a git repository the rule's path goes in the repository's
    `info/exclude` (never `.gitignore`), so it is never committed.
 
-`gbrain skills pin add|remove` rewrites the rule from any directory, and
-Cursor applies it from its next request. `gbrain setup cursor --skill-loading
+`10xbrain skills pin add|remove` rewrites the rule from any directory, and
+Cursor applies it from its next request. `10xbrain setup cursor --skill-loading
 off` in the project removes the rule, its exclude line and the record; pins
 stay in config.json. The pins sit beside the skills index that
 `--skill-loading spring` writes into the brain-first rule: resolve leaves that
@@ -716,16 +716,16 @@ index alone, and spring leaves the pins alone.
 
 ## Pinned skills
 
-Pins are the operator's always-on skills for one catalog. gbrain ships none,
+Pins are the operator's always-on skills for one catalog. 10xbrain ships none,
 and a catalog with no pins gets no pinned block. They differ from
-`skills.resolver.pinned`: a pin is shown by gbrain on every turn, while a
-`pinned` skill is one the harness already shows, so gbrain only leaves it out.
+`skills.resolver.pinned`: a pin is shown by 10xbrain on every turn, while a
+`pinned` skill is one the harness already shows, so 10xbrain only leaves it out.
 
 ```bash
-gbrain skills pin add deploy-example --catalog openclaw-main --line "Before any production deploy"
-gbrain skills pin add house-rules-example --catalog openclaw-main --class owner,conversation
-gbrain skills pin list --catalog openclaw-main
-gbrain skills pin remove deploy-example --catalog openclaw-main
+10xbrain skills pin add deploy-example --catalog openclaw-main --line "Before any production deploy"
+10xbrain skills pin add house-rules-example --catalog openclaw-main --class owner,conversation
+10xbrain skills pin list --catalog openclaw-main
+10xbrain skills pin remove deploy-example --catalog openclaw-main
 ```
 
 On OpenClaw a pin shows in the owner's own sessions unless `--class` says
@@ -741,7 +741,7 @@ their own, and are never also suggested.
 A pin OpenClaw hides from the agent, loads from another folder, or marks
 `audience: owner` (in a conversation) is left out of the block, and setup
 names it (`skill_resolver_pin_withheld`). After the catalog is rebuilt (a skill
-edit, or `gbrain skills index build`), conversations get no pins until the
+edit, or `10xbrain skills index build`), conversations get no pins until the
 plugin's background refresh renders them from the new build; the turn log says
 `pins_stale: true`, and a refresh that fails is tried again on a later turn.
 
@@ -764,7 +764,7 @@ skill's text into one vector with the brain's own embedding model, and each
 turn embeds the message with the same model and compares the two.
 
 - **When it is on.** Wherever the brain has an embedding model
-  (`embedding_model` in `~/.gbrain/config.json`, the one `gbrain init` set
+  (`embedding_model` in `~/.tenxbrain/config.json`, the one `10xbrain init` set
   for your pages) with its key, for catalogs built for Claude Code or Codex
   (or with no `--harness`) in user scope. There is no separate setting.
   OpenClaw, Pi, Hermes and project catalogs keep word matching only. A brain
@@ -777,7 +777,7 @@ turn embeds the message with the same model and compares the two.
   (`VOYAGE_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` or
   `GEMINI_API_KEY`, or the matching key in `config.json`);
   `OPENAI_BASE_URL` and `GOOGLE_GENERATIVE_AI_BASE_URL` point it at a proxy.
-  `gbrain setup claude-code --skill-loading resolve` (and `codex`) says so
+  `10xbrain setup claude-code --skill-loading resolve` (and `codex`) says so
   when vectors are on.
 - **How it ranks.** The skills whose cosine with the message reaches the
   model's floor (below) join the word ranking, and the two lists are fused by
@@ -855,15 +855,15 @@ want. The model picker fixes that: a small, fast model reads your skill list
 none. It is off by default, and nothing changes until you turn it on:
 
 ```bash
-gbrain config set skills.resolver.router true
+10xbrain config set skills.resolver.router true
 ```
 
-`gbrain setup claude-code --skill-loading resolve` (and `codex`) prints this
+`10xbrain setup claude-code --skill-loading resolve` (and `codex`) prints this
 line when a model key is configured.
 
 What it does on each turn:
 
-- **Where it runs.** `gbrain skills resolve`, the Claude Code and Codex hook
+- **Where it runs.** `10xbrain skills resolve`, the Claude Code and Codex hook
   lanes (via `skills.resolver.router`), and the OpenClaw plugin when opted in
   separately via `skills.resolver.per_harness.openclaw.router` (strictly off by
   default so turning on `skills.resolver.router` for Claude Code or Codex never
@@ -887,7 +887,7 @@ What it does on each turn:
   does not apply to them. When it says the message needs no skill, the block is
   empty (`no_skill_reason: "no_match"`), except for a skill the turn names.
 - **When it can't answer.** The turn is the word matcher's, byte for byte, and
-  `router.fallback.code` says why (the codes are below). `gbrain doctor` shows
+  `router.fallback.code` says why (the codes are below). `10xbrain doctor` shows
   the last 24 hours of picker turns, fallbacks by code and today's spend.
 
 | Setting | Default | |
@@ -916,14 +916,14 @@ endpoint can be the picker, a self-hosted or fine-tuned one included: set
 | `skills.resolver.router_api_key_env` | the name of the environment variable holding its key, like `MY_MODEL_API_KEY`; unset sends no key |
 | `skills.resolver.router_usd_per_mtok` | `[input, output]` or `[input, output, cached input]` in USD per million tokens, so the daily cap holds; required (`0,0` for a free one). Without the third value, cached input is charged at the input rate |
 | `skills.resolver.router_extra_body` | optional: a JSON object of at most 4,096 bytes added to each request body, like `{"reasoning_effort": "none"}` for a model that should answer without reasoning. It may set only sampling and reasoning controls (`temperature`, `top_p`, `top_k`, `min_p`, `seed`, `presence_penalty`, `frequency_penalty`, `repetition_penalty`, `reasoning_effort`, `thinking`, `chat_template_kwargs`), so it can't add billable input such as tools or lift the output cap the daily spend cap counts on. Its bytes count toward each call's reservation, and it applies to `compat:` models only |
-| `skills.resolver.router_prompt_version` | optional: for a model trained on the picker's request, the picker prompt version it was trained on (`prompt_version` in a catalog's `picker.json`). When gbrain moves to a new version the picker turns itself off with `config_invalid` instead of sending the model a request it was not trained on |
+| `skills.resolver.router_prompt_version` | optional: for a model trained on the picker's request, the picker prompt version it was trained on (`prompt_version` in a catalog's `picker.json`). When 10xbrain moves to a new version the picker turns itself off with `config_invalid` instead of sending the model a request it was not trained on |
 
 ```bash
-gbrain config set skills.resolver.router_model compat:acme/skill-picker-1
-gbrain config set skills.resolver.router_base_url https://models.example.com/v1
-gbrain config set skills.resolver.router_api_key_env MY_MODEL_API_KEY
-gbrain config set skills.resolver.router_usd_per_mtok 0.1,0.5
-gbrain config set skills.resolver.router_extra_body '{"reasoning_effort": "none"}'
+10xbrain config set skills.resolver.router_model compat:acme/skill-picker-1
+10xbrain config set skills.resolver.router_base_url https://models.example.com/v1
+10xbrain config set skills.resolver.router_api_key_env MY_MODEL_API_KEY
+10xbrain config set skills.resolver.router_usd_per_mtok 0.1,0.5
+10xbrain config set skills.resolver.router_extra_body '{"reasoning_effort": "none"}'
 ```
 
 **Cost and wait.** A turn sends the skill list and the message, about 9,000
@@ -941,7 +941,7 @@ HTTPS, with your key (with a `compat:` model, to the endpoint you set). A
 redirect from that address is refused, so the request goes nowhere else. Keys come from the environment (`ANTHROPIC_API_KEY`,
 `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` or `GEMINI_API_KEY`) or from
 `anthropic_api_key`, `openai_api_key` or `google_api_key` in
-`~/.gbrain/config.json`; `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL` and
+`~/.tenxbrain/config.json`; `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL` and
 `GOOGLE_GENERATIVE_AI_BASE_URL` point it at a proxy. The message is sent as
 text to route: only skill ids from your catalog are kept from the reply. A
 refused request (an HTTP 4xx) from the provider itself is not charged to the
@@ -952,7 +952,7 @@ may bill it.
 
 The picker did not answer within `router_timeout_ms`. Occasional timeouts are
 normal; many mean a slow provider or network. Raise the wait (at most 2500, or 2000 in Claude Code)
-with `gbrain config set skills.resolver.router_timeout_ms 2000`, or pick a
+with `10xbrain config set skills.resolver.router_timeout_ms 2000`, or pick a
 faster model with `skills.resolver.router_model`.
 
 ### router_fallback: provider_error
@@ -969,8 +969,8 @@ set `skills.resolver.router_model` to a model whose key you have. For a
 ### router_fallback: daily_cap
 
 Today's spend (UTC) reached `router_max_usd_per_day`; the word matcher answers
-until 00:00 UTC. `gbrain doctor` shows the spend and the cap. To raise it:
-`gbrain config set skills.resolver.router_max_usd_per_day 1`. A cap below one
+until 00:00 UTC. `10xbrain doctor` shows the spend and the cap. To raise it:
+`10xbrain config set skills.resolver.router_max_usd_per_day 1`. A cap below one
 call's largest cost refuses every call, even with nothing spent; raising the
 cap is the fix.
 
@@ -982,20 +982,20 @@ if it repeats, the model may not suit the prompt: try the default model.
 ### router_fallback: no_known_ids
 
 The reply named no skill in your catalog. One-off failures are harmless; if it
-repeats, rebuild the catalog (`gbrain skills index build`) so the picker sees
+repeats, rebuild the catalog (`10xbrain skills index build`) so the picker sees
 current ids.
 
 ### router_fallback: config_invalid
 
 A `skills.resolver.router_*` value is out of range, or
-`router_prompt_version` names a version other than the one this gbrain sends.
+`router_prompt_version` names a version other than the one this 10xbrain sends.
 The turn is not refused: the picker stays off until the value is fixed or unset
-(`gbrain config unset skills.resolver.router_timeout_ms`).
+(`10xbrain config unset skills.resolver.router_timeout_ms`).
 
 ### router_fallback: no_pricing
 
-gbrain has no price for `router_model`, so the daily cap could not be
-enforced and no call was made. Use a model gbrain prices (the defaults are),
+10xbrain has no price for `router_model`, so the daily cap could not be
+enforced and no call was made. Use a model 10xbrain prices (the defaults are),
 or for a `compat:` model set `skills.resolver.router_usd_per_mtok`.
 
 ### router_fallback: ledger_unavailable
@@ -1019,9 +1019,9 @@ The JSON Schemas are checked in under `docs/schemas/`:
   carries `vectors`.
 - `skill-resolver.v1.build-input.json`: the `--from-json` catalog,
   `[{id, name, description?, when_to_use?, triggers?, routing?, body?, path?,
-  eligible?, disable_model_invocation?, deprecated?, replaced_by?, audience?, gbrain_jobs?}]`. With the
+  eligible?, disable_model_invocation?, deprecated?, replaced_by?, audience?, 10xbrain_jobs?}]`. With the
   same fields a SKILL.md folder has (`when_to_use`, `disable-model-invocation`,
-  `deprecated`, `replaced_by`, `audience`, `gbrain_jobs`), a JSON build gives
+  `deprecated`, `replaced_by`, `audience`, `10xbrain_jobs`), a JSON build gives
   the same `catalog_hash` and `index_hash` as the folder build.
 - `skill-resolver.v1.build-receipt.json`: the build receipt, also saved as
   `receipt.json` beside the index.
@@ -1075,14 +1075,14 @@ index, top 5), each request ranked once with no session:
 the set's dev half (5 of 31, against 8 of 31 at 0.55); on the held-out test
 half it gives 2 of 30 no-skill blocks and loses 1 of 113 skill requests.
 A threshold that fits one catalog and one kind of turn is not known to fit
-another. The [gbrain-evals gate probe](https://github.com/garrytan/gbrain-evals/tree/main/docs/benchmarks/2026-11-07-skill-ranker-offline),
+another. The [10xbrain-evals gate probe](https://github.com/garrytan/tenxbrain-evals/tree/main/docs/benchmarks/2026-11-07-skill-ranker-offline),
 on turns written to break length-based gates (terse skill requests, long
 no-skill messages), found no threshold that removed false suggestions there
 without hiding many right ones. In ordinary use, one-word requests that match only a skill's body, and catalogs
 where many skills share the request's words, score lower and are the first
 to lose their block. Set `skills.resolver.top_gate` (or
 `per_harness.<harness>.top_gate`) to tune it, or to `0` to turn it off.
-`gbrain skills resolve` reads only those two keys, and only when neither
+`10xbrain skills resolve` reads only those two keys, and only when neither
 `--top-gate` nor the input's `top_gate` is given. A bad value there exits 1
 with `skill_resolver_config_invalid`; under `--fail-open` it prints a warning
 on stderr and keeps the default.
@@ -1140,7 +1140,7 @@ home, at most 1,000 files a pass, with async I/O after the commit settles;
 the hook lane awaits a 64-file pass before it exits), and on each build and
 status.
 
-Measured block size at k=5 over the Step 1 test turns on gbrain's own skills:
+Measured block size at k=5 over the Step 1 test turns on 10xbrain's own skills:
 median 267 tokens (Claude Code), 268 (Hermes), 270 (qm), 334 (Codex) and 339
 (OpenClaw, both with paths); the largest was 366. The hard cap is 400.
 
@@ -1150,14 +1150,14 @@ median 267 tokens (Claude Code), 268 (Hermes), 270 (qm), 334 (Codex) and 339
 existing index with `meta.index_stale: true` and writes `stale.stamp` once (a
 later stale turn leaves it alone; a `--from-json -` catalog, which only its
 adapter rebuilds, never gets one); the rebuild runs from
-`gbrain skills index build` (which prints the exact command in
+`10xbrain skills index build` (which prints the exact command in
 `skills index status`). For a `--dir` or `--claude-plugins` catalog the turn
 checks file sizes and mtimes, at most 1,024 per turn and a full sweep at most
 once a minute;
 `skills index status` re-reads the source and re-hashes the index. A bundled
-catalog is stale after a gbrain upgrade; a `--from-json` catalog is never
-rebuilt by gbrain: the adapter passes `expected_catalog_hash` and rebuilds
-on `skill_catalog_mismatch`. Set `GBRAIN_SKILLS_NO_AUTOREBUILD=1` (or
+catalog is stale after a 10xbrain upgrade; a `--from-json` catalog is never
+rebuilt by 10xbrain: the adapter passes `expected_catalog_hash` and rebuilds
+on `skill_catalog_mismatch`. Set `TENX_SKILLS_NO_AUTOREBUILD=1` (or
 `skills.resolver.auto_rebuild: false`) to stop stale stamps being written.
 
 Builds take a lease file with an expiry; a crashed build's lease is reclaimed
@@ -1168,8 +1168,8 @@ wins: nothing is published.
 
 With no embedding model and the model picker off, nothing leaves the
 machine; see [Skill vectors](#skill-vectors) and
-[Model picker](#model-picker-opt-in) for what each sends. Everything lives under `$GBRAIN_HOME/.gbrain/skill-index/`
-(`~/.gbrain/skill-index/` by default):
+[Model picker](#model-picker-opt-in) for what each sends. Everything lives under `$TENX_HOME/.tenxbrain/skill-index/`
+(`~/.tenxbrain/skill-index/` by default):
 
 | Path | Holds |
 |---|---|
@@ -1183,12 +1183,12 @@ machine; see [Skill vectors](#skill-vectors) and
 | `logs/lane-<date>.jsonl`, `logs/resolver-<date>.log` | one line per lane turn, and scrubbed stack traces of unexpected failures; never turn text; one file per day, kept 14 days |
 | `logs/session-gc.stamp` | empty; its mtime is the last session GC |
 
-The hook lane also writes `$GBRAIN_HOME/.gbrain/skill-surfaced.json`, outside
+The hook lane also writes `$TENX_HOME/.tenxbrain/skill-surfaced.json`, outside
 `skill-index/`: the names of the skills it surfaced and the UTC day, plus the
 days it ran for each harness; never turn text. From plugin code 18 on, the
-OpenClaw plugin also writes `$GBRAIN_HOME/.gbrain/skill-activated.json`: the
+OpenClaw plugin also writes `$TENX_HOME/.tenxbrain/skill-activated.json`: the
 names of the skills an agent read on a turn that was not automated, and the
-UTC day; never turn text. `gbrain skills candidates`
+UTC day; never turn text. `10xbrain skills candidates`
 reads both ([skill-development.md](skill-development.md#check-a-skill-before-it-goes-live)).
 
 The block never echoes the user's text. Summaries (each skill's description
@@ -1198,11 +1198,11 @@ escaped.
 
 ## Turning it off
 
-Stop calling `gbrain skills resolve` from the harness, or set
+Stop calling `10xbrain skills resolve` from the harness, or set
 `skills.resolver.session_token_budget` to 0. For the hook lane,
-`gbrain setup <harness> --skill-loading off` (or `setup --remove`) removes the
+`10xbrain setup <harness> --skill-loading off` (or `setup --remove`) removes the
 hook, the config keys, that harness's catalogs and, once no harness is left,
-the session state and the lane log. `gbrain skills index remove --catalog <name>`
+the session state and the lane log. `10xbrain skills index remove --catalog <name>`
 deletes a catalog; deleting `skill-index/` removes everything.
 
 ## Latency
@@ -1216,7 +1216,7 @@ pull requests that touch the resolver.
 
 With [skill vectors](#skill-vectors) on, a turn also waits for the
 message's vector, so the provider's round trip dominates. Measured through
-real hook processes (gbrain's own 76 skills, 60 turns each, one cloud
+real hook processes (10xbrain's own 76 skills, 60 turns each, one cloud
 machine, November 2026):
 
 | Embedding model | Hook p50 | Hook p95 |
@@ -1232,18 +1232,18 @@ falls back to words.
 
 ## Library
 
-`import { buildSkillIndex, resolveSkills } from 'gbrain/skill-resolver'` for
+`import { buildSkillIndex, resolveSkills } from '10xbrain/skill-resolver'` for
 Bun. Node adapters load one dependency-free ES module built from the same
 source as the CLI:
 
-- `gbrain skills library --json` writes it from the installed gbrain to
-  `GBRAIN_HOME/lib/gbrain-skill-resolver.mjs` (`--out <file.mjs>` for another
-  path) and prints `{path, sha256, bytes, gbrain_version}`. Run it again
-  after each upgrade; the module exports `GBRAIN_VERSION` so an adapter can
+- `10xbrain skills library --json` writes it from the installed 10xbrain to
+  `TENX_HOME/lib/10xbrain-skill-resolver.mjs` (`--out <file.mjs>` for another
+  path) and prints `{path, sha256, bytes, 10xbrain_version}`. Run it again
+  after each upgrade; the module exports `TENX_VERSION` so an adapter can
   see a skew. A compiled binary has no source to build from and refuses with
   `skill_source_unreadable`.
-- Each release attaches `gbrain-skill-resolver.mjs` and
-  `gbrain-skill-resolver.mjs.sha256` (`sha256sum -c` format), smoke-tested
+- Each release attaches `10xbrain-skill-resolver.mjs` and
+  `10xbrain-skill-resolver.mjs.sha256` (`sha256sum -c` format), smoke-tested
   under Node before publishing.
 
 The CLI JSON contract stays the primary interface.
@@ -1256,7 +1256,7 @@ await r.commit();
 
 `RESOLVER_FEATURES` lists what this build supports beyond the first v1
 release (for example `min_match_strength`), so an adapter can check before
-it sends a field an older gbrain would refuse.
+it sends a field an older 10xbrain would refuse.
 
 On an event loop that must not block, commit with async I/O instead:
 `if (r.pending) await commitSessionAsync(home, r.pending.key, r.pending.delta)`
@@ -1297,12 +1297,12 @@ one bounded pass that returns how many files it deleted.
 ### skill_index_missing
 
 The catalog was never built (or was removed). Build it with
-`gbrain skills index build --catalog <name> ...`; `--fail-open` turns proceed
+`10xbrain skills index build --catalog <name> ...`; `--fail-open` turns proceed
 without a block meanwhile.
 
 ### skill_index_incompatible
 
-The index or receipt was written by an incompatible gbrain or is corrupt. The
+The index or receipt was written by an incompatible 10xbrain or is corrupt. The
 fix is the build command recorded in the receipt; a `--from-json -` catalog
 is rebuilt by its adapter.
 
@@ -1320,7 +1320,7 @@ holder is reclaimed when its lease expires.
 ### skill_resolve_timeout
 
 The turn ran past the caller's deadline. Nothing was committed. Check the
-catalog size with `gbrain skills index status`: catalogs over 200 skills get
+catalog size with `10xbrain skills index status`: catalogs over 200 skills get
 100 ms instead of 50 ms in every harness. For OpenClaw, doctor names the
 deadline that was missed and the p50, p95 and p99 turn durations, and warns
 above 5% over at least 20 turns. From the hook lane, doctor
@@ -1340,8 +1340,8 @@ several catalogs and pass them together.
 ### skill_source_unreadable
 
 A `--dir` or `--routing` path does not exist or cannot be read, or
-`gbrain skills library` ran from a compiled binary, which carries no source to
-build the Node library from: download the release's `gbrain-skill-resolver.mjs`
+`10xbrain skills library` ran from a compiled binary, which carries no source to
+build the Node library from: download the release's `10xbrain-skill-resolver.mjs`
 and its `.sha256` instead.
 
 ### skill_source_invalid
@@ -1356,22 +1356,22 @@ setting (`top_k`, `min_match`, `top_gate`, `pinned`, `per_harness`, including a
 `dirs` list that is not absolute paths, or a `session_start` text that is
 empty, over 600 tokens or holds control characters, or either key on a
 harness other than `claude-code` or `codex`) is out of range, or
-GBRAIN_HOME is not an absolute path.
+TENX_HOME is not an absolute path.
 
 ### skill_resolver_config_unreadable
 
-`~/.gbrain/config.json` exists but is not a JSON object gbrain can read (or is
+`~/.tenxbrain/config.json` exists but is not a JSON object 10xbrain can read (or is
 over 1 MB). Setup refuses and writes nothing, the hook lane prints nothing,
-and `gbrain config set skills.resolver.*` refuses; gbrain never rewrites the
-file. Fix or move it, then run `gbrain setup <harness> --skill-loading resolve`.
+and `10xbrain config set skills.resolver.*` refuses; 10xbrain never rewrites the
+file. Fix or move it, then run `10xbrain setup <harness> --skill-loading resolve`.
 
 ### skill_resolver_setup_incomplete
 
-`gbrain setup <harness> --skill-loading resolve` found no model-invocable
+`10xbrain setup <harness> --skill-loading resolve` found no model-invocable
 skill in the directories it scanned (named in the message), the catalog build
-failed, or no absolute gbrain binary was found for the hook. Nothing was
+failed, or no absolute 10xbrain binary was found for the hook. Nothing was
 written (an empty catalog is removed). Add a skill there, or pass
-`--gbrain-bin`, and run setup again; `--dry-run` shows what it would scan.
+`--10xbrain-bin`, and run setup again; `--dry-run` shows what it would scan.
 On OpenClaw, a run that sets `--send-guard ask` or `owner-direct` and skips an
 agent for one of these reasons ends with this code and names the agent, since
 that agent has no guard yet; the agents it built keep their new settings.
@@ -1379,13 +1379,13 @@ that agent has no guard yet; the agents it built keep their new settings.
 ### skill_resolver_internal
 
 An unexpected failure; a scrubbed trace was written to
-`skill-index/logs/resolver-<UTC date>.log`. Run `gbrain skills index status` and report it
+`skill-index/logs/resolver-<UTC date>.log`. Run `10xbrain skills index status` and report it
 if it repeats.
 
 ### skill_catalog_unknown
 
 The catalog name is invalid, or several catalogs exist and none was named.
-`gbrain skills index status` lists them. Exit 2.
+`10xbrain skills index status` lists them. Exit 2.
 
 ### skill_resolve_no_input
 
@@ -1399,15 +1399,15 @@ unknown field, `top_k` outside 1-8, a bad session id). Exit 2.
 
 ### skill_resolver_plugin_not_installed
 
-`gbrain setup openclaw` wrote the plugin and its state, but OpenClaw has not
+`10xbrain setup openclaw` wrote the plugin and its state, but OpenClaw has not
 loaded it: no `openclaw` on PATH, an `openclaw` command failed (named in the
 message), or `plugins inspect` does not show it loaded. Exit 3. Run the
 commands the message lists on the OpenClaw host, restart the gateway, then
-`gbrain doctor --only skill_resolver`.
+`10xbrain doctor --only skill_resolver`.
 
 ### skill_resolver_host_not_local
 
-The plugin runs inside the gateway and needs this gbrain home, library and
+The plugin runs inside the gateway and needs this 10xbrain home, library and
 binary on the same machine, but this machine has neither `openclaw` nor an
 OpenClaw state directory. Run setup on the OpenClaw host.
 
@@ -1420,7 +1420,7 @@ The message carries the library or worker code; fix that and run setup again.
 
 A pin names a skill that is not in its catalog. `pin add` refuses and writes
 nothing; an existing pin whose skill disappeared is left out of the block.
-Check the id with `gbrain skills pin list --catalog <c>`.
+Check the id with `10xbrain skills pin list --catalog <c>`.
 
 ### skill_resolver_pin_withheld
 
@@ -1431,21 +1431,21 @@ skill filter), or remove the pin.
 
 ### skill_resolver_library_missing
 
-No `~/.gbrain/lib/<sha256>.mjs` for the sha256 the plugin state names, so
-turns proceed without suggestions. Run `gbrain setup openclaw --skills-index-only`.
+No `~/.tenxbrain/lib/<sha256>.mjs` for the sha256 the plugin state names, so
+turns proceed without suggestions. Run `10xbrain setup openclaw --skills-index-only`.
 
 ### skill_resolver_library_mismatch
 
-The library file is outside `~/.gbrain/lib`, not owned by the gateway's user,
+The library file is outside `~/.tenxbrain/lib`, not owned by the gateway's user,
 writable by group or others, or does not hash to the recorded sha256, so the
-plugin refused it. Run `gbrain setup openclaw --skills-index-only` and check
-what else writes the gbrain home.
+plugin refused it. Run `10xbrain setup openclaw --skills-index-only` and check
+what else writes the 10xbrain home.
 
 ### skill_resolver_library_skew
 
-The installed gbrain is a different version from the library the plugin runs
+The installed 10xbrain is a different version from the library the plugin runs
 and a refresh did not fix it; the plugin keeps the last good library and stops
-retrying for a day. Run `gbrain setup openclaw --skills-index-only` and read
+retrying for a day. Run `10xbrain setup openclaw --skills-index-only` and read
 its error.
 
 ### skill_resolver_worker_crash
@@ -1456,7 +1456,7 @@ suggestions and it restarts with backoff. Report it if it repeats.
 ### skill_resolver_worker_stuck
 
 The worker missed the deadline three turns in a row and was restarted. A
-loaded host misses more often; `gbrain doctor --only skill_resolver` shows the
+loaded host misses more often; `10xbrain doctor --only skill_resolver` shows the
 miss rate.
 
 ### skill_resolver_worker_unavailable
@@ -1467,7 +1467,7 @@ suggestions. Nothing to do when it is rare.
 ### skill_resolver_state_missing
 
 The plugin state has no entry for this agent, so the self-test had nothing to
-run. Run `gbrain setup openclaw --skill-loading resolve --agent <id>`.
+run. Run `10xbrain setup openclaw --skill-loading resolve --agent <id>`.
 
 ### skill_resolver_host_load_cut
 
@@ -1478,11 +1478,11 @@ them. An agent with the skill listing off whose `read` may open any path is
 not warned: the block names each path. Setup leaves those skills out of the agent's suggestions and names them;
 doctor warns when the plugin still suggests one (the limits changed since
 setup ran). To get them back, raise those limits in `openclaw.json` or split
-the root, then run setup again. gbrain never edits these limits itself.
+the root, then run setup again. 10xbrain never edits these limits itself.
 
 ### skill_resolver_plugin_outdated
 
-The plugin code installed in OpenClaw is older than this gbrain's, so it
+The plugin code installed in OpenClaw is older than this 10xbrain's, so it
 ignores settings added since: the operator rule line, `--brief` pins,
 `--require-owner-sender` and `--owner-skill`, before version 7 it does
 not withdraw the owner's context on another person's turn, and before
@@ -1491,13 +1491,13 @@ id alone, without the trigger and chat checks, and before version 10 its turn
 lines do not say `owner_sender` and a verified owner sender's group turns get
 no owner-only suggestions, and before version 18 it does not record skill
 activations in `skill-activated.json`. This happens when only the state was refreshed
-(`--skills-index-only`, which the plugin runs on its own after a gbrain
+(`--skills-index-only`, which the plugin runs on its own after a 10xbrain
 upgrade), or when the files are new but the gateway has not restarted since
-(doctor reads the version each logged turn ran). Rerun the `gbrain setup
+(doctor reads the version each logged turn ran). Rerun the `10xbrain setup
 openclaw` command you installed with, keeping its `--workspace`, `--name`
 and `--agent` flags, so it rewrites and reinstalls the plugin, then restart the
 gateway once. Until the new code runs, doctor does not count
-`--require-owner-sender` as in force, and `gbrain skills pin` says `--brief`
+`--require-owner-sender` as in force, and `10xbrain skills pin` says `--brief`
 pins are not delivered.
 
 ### skill_resolver_send_guard_outdated
@@ -1506,20 +1506,20 @@ An agent has `--send-guard ask` or `owner-direct` set, but the plugin code
 installed in OpenClaw, or the code the gateway ran on its newest logged turn,
 is older than version 13, so no send, spend, delete or publish asks yet.
 `--skills-index-only` saves the setting without rewriting the plugin. Rerun
-the `gbrain setup openclaw` command you installed with, keeping its
+the `10xbrain setup openclaw` command you installed with, keeping its
 `--workspace`, `--name`, `--agent` and `--skill-loading` flags (the warning
-names the command for the agent's own mode), then restart the gateway once. `gbrain setup openclaw --status --json` reads `enforced: true` once
+names the command for the agent's own mode), then restart the gateway once. `10xbrain setup openclaw --status --json` reads `enforced: true` once
 the gateway runs the new code.
 
 ### skill_resolver_send_guard_set
 
-`gbrain setup openclaw --skill-loading off` (or `spring`) would leave no agent
+`10xbrain setup openclaw --skill-loading off` (or `spring`) would leave no agent
 with the resolver on, which uninstalls the plugin, but an agent still has
 `--send-guard ask` or `owner-direct` set. The guard runs inside the plugin, so
 the run refuses and writes nothing rather than drop it. It counts the agents
 the opt-in record names too, so a missing or damaged state file refuses the
 same way. Add `--send-guard off` to the same command
-(`gbrain setup openclaw --skill-loading off --send-guard off`) to drop the
+(`10xbrain setup openclaw --skill-loading off --send-guard off`) to drop the
 guard with the plugin, or use `--remove` to take the plugin, the state and the
 guard out in one step. With `--agent`, `--send-guard off` drops only the named
 agents' guards, so the run still refuses while any other agent has one; the
@@ -1540,7 +1540,7 @@ the bare id the channel reports (for example `123456789` on Telegram), or the
 matches only on turns from that channel:
 
 ```bash
-gbrain setup openclaw --skills-index-only --agent main --owner-sender <your sender id>
+10xbrain setup openclaw --skills-index-only --agent main --owner-sender <your sender id>
 ```
 
 or add `--require-owner-sender` to treat the main session as another person's
@@ -1568,6 +1568,6 @@ sender).
 
 Doctor found skills the plugin still suggests that OpenClaw now hides from the
 agent's model (not eligible on this host, outside the agent's skill filter, or
-model invocation off). Run `gbrain setup openclaw --skills-index-only` (doctor
+model invocation off). Run `10xbrain setup openclaw --skills-index-only` (doctor
 prints it): it re-reads OpenClaw's list and stops suggesting them, installing
 nothing.

@@ -2,7 +2,7 @@
  * ChildWorkerSupervisor — Pure spawn-and-respawn core for child workers.
  *
  * Extracted from MinionSupervisor (src/core/minions/supervisor.ts) so it can
- * be reused by both MinionSupervisor (standalone `gbrain jobs supervisor`
+ * be reused by both MinionSupervisor (standalone `tenxbrain jobs supervisor`
  * daemon) and the autopilot command (src/commands/autopilot.ts). Pre-fix
  * those two had separate spawn loops with different crash-counting bugs;
  * this class is the single source of truth.
@@ -83,7 +83,7 @@ export interface ChildWorkerSupervisorOpts {
   onConfigurationBlocked?: (status: OwnerProcessingStatus | null) => void;
   _startupReadyTimeoutMs?: number;
   _startupKillGraceMs?: number;
-  /** Path to the gbrain CLI binary. */
+  /** Path to the tenxbrain CLI binary. */
   cliPath: string;
   /** Worker argv after cliPath (e.g. ['jobs', 'work', '--max-rss', '2048']). */
   args: string[];
@@ -462,7 +462,7 @@ export class ChildWorkerSupervisor {
       try {
         if (this.opts.processingState) {
           Object.assign(env, this.opts.processingState.prepareChild());
-          neutralCwd = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-worker-')));
+          neutralCwd = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-worker-')));
           env[CWD_ENV_QUARANTINED_MARKER] = JSON.stringify({ cwd: originalCwd, neutral: neutralCwd });
         }
         child = spawn(spawnCmd, spawnArgs, {

@@ -10,7 +10,7 @@
  *    still carry a parser-reserved frontmatter key.
  *  - Regression: an engine that drifts on the stale predicate (NULL stamp,
  *    older than the extractor version, edited since the stamp, soft-deleted or
- *    quarantined pages) makes `gbrain extract --stale` and the
+ *    quarantined pages) makes `tenxbrain extract --stale` and the
  *    `links_extraction_lag` doctor check re-extract a whole brain or never
  *    extract an edited page.
  *  - Why existing coverage misses it: the per-engine extraction tests never

@@ -20,14 +20,14 @@ export async function runGoogleAttachmentBackfill(engine: BrainEngine, sourceId:
     if (!managed) {
       throw opError('writer_coordinator_required', 'Historical attachment repair requires managed persistence. No metadata was changed.',
         `Source ${sourceId} is not managed by the persistence coordinator, and this repair never enables it. Check the source's writer state; turning on managed persistence is the user's decision.`,
-        { fix: readFix(`Shows source ${sourceId}'s writer and persistence state.`, { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }) });
+        { fix: readFix(`Shows source ${sourceId}'s writer and persistence state.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] }) });
     }
     if (!cfg.account || !cfg.services.includes('gmail')) {
       throw opError('invalid_params', 'Select a Gmail source for attachment repair.',
         `Source ${sourceId} is not a connected Gmail source; pass --source with a Google source that syncs Gmail.`,
-        { fix: readFix('Lists the registered sources with their connector kind.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+        { fix: readFix('Lists the registered sources with their connector kind.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
     }
-    if (cfg.access === 'gbrainio') throw new CredentialError('gbrainio_unsupported', ' (attachment repair downloads raw attachments)');
+    if (cfg.access === 'tenxbrainio') throw new CredentialError('tenxbrainio_unsupported', ' (attachment repair downloads raw attachments)');
     let tokens: GoogleAccessProvider;
     if (cfg.access === 'command') tokens = new CommandAccessProvider(cfg.tokenCommand ?? '');
     else if (cfg.access === 'env') tokens = new EnvAccessProvider(cfg.tokenEnv ?? '');
@@ -65,7 +65,7 @@ export async function backfillGmailAttachments(engine: BrainEngine, managed: Man
     !Number.isSafeInteger(cursor.unavailableMessages ?? 0) || (cursor.unavailableMessages ?? 0) < 0 ||
     cursor.afterPageId < 0 || cursor.throughPageId < cursor.afterPageId)) {
     throw opError('revision_conflict', 'Attachment backfill checkpoint does not match this account. No metadata was changed.',
-      `Source ${managed.sourceId}'s saved attachment-repair cursor belongs to another account than ${account} or is malformed. Show the user the source's sync state and ask how to proceed; gbrain will not reset the cursor itself.`);
+      `Source ${managed.sourceId}'s saved attachment-repair cursor belongs to another account than ${account} or is malformed. Show the user the source's sync state and ask how to proceed; tenxbrain will not reset the cursor itself.`);
   }
   if (!cursor) {
     const [row] = await engine.executeRaw<{ id: number | null }>(
@@ -87,7 +87,7 @@ export async function backfillGmailAttachments(engine: BrainEngine, managed: Man
     if (row.account !== account || typeof row.thread_id !== 'string' || !/^[A-Za-z0-9]{1,128}$/.test(row.thread_id)) {
       throw opError('revision_conflict', 'Historical Gmail page ownership is unknown. Content and the current cursor were preserved.',
         `Page ${row.slug} in ${managed.sourceId} has no thread id for ${account}, so its attachments cannot be matched. Inspect the page and tell the user; the repair stops here so the cursor stays on it.`,
-        { fix: readFix(`Reads ${row.slug}'s frontmatter (account, thread_id).`, { argv: ['gbrain', 'get', '--source', managed.sourceId, '--', row.slug] }) });
+        { fix: readFix(`Reads ${row.slug}'s frontmatter (account, thread_id).`, { argv: ['tenxbrain', 'get', '--source', managed.sourceId, '--', row.slug] }) });
     }
     let fetched: GmailThreadAttachmentReceipts;
     try {
@@ -95,7 +95,7 @@ export async function backfillGmailAttachments(engine: BrainEngine, managed: Man
       if (thread.threadId !== row.thread_id || !thread.messages.length) {
         throw opError('revision_conflict', 'Gmail metadata does not match the historical page. Content and the current cursor were preserved.',
           `Gmail returned a different or empty thread for page ${row.slug} in ${managed.sourceId}. Inspect the page and tell the user before repeating the repair; nothing was changed.`,
-          { fix: readFix(`Reads ${row.slug}'s stored thread metadata.`, { argv: ['gbrain', 'get', '--source', managed.sourceId, '--', row.slug] }) });
+          { fix: readFix(`Reads ${row.slug}'s stored thread metadata.`, { argv: ['tenxbrain', 'get', '--source', managed.sourceId, '--', row.slug] }) });
       }
       fetched = threadAttachmentReceipts(thread);
     } catch (error) {

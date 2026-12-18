@@ -12,7 +12,7 @@
  * e.g. on :5435). Restores the original column width in afterAll so later
  * e2e files see the schema they expect.
  *
- *   Run: DATABASE_URL=postgres://...gbrain_test bun test test/e2e/migrate-embeddings-postgres.test.ts
+ *   Run: DATABASE_URL=postgres://...tenxbrain_test bun test test/e2e/migrate-embeddings-postgres.test.ts
  */
 import { installFixtureChunks } from '../helpers/page-projection.ts';
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -82,7 +82,7 @@ async function seedEmbedded(slug: string, text: string, signature: string | null
 
 d('embedding migration (live Postgres + pgvector)', () => {
   beforeAll(async () => {
-    for (const k of ['GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS']) {
+    for (const k of ['TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS']) {
       savedEnv[k] = process.env[k];
       delete process.env[k];
     }

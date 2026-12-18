@@ -39,7 +39,7 @@ beforeAll(async () => {
   if (!hasDatabase()) return;
   await setupDB();
   queue = new MinionQueue(getEngine());
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-e2e-isolation-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-isolation-'));
 });
 
 afterAll(async () => {
@@ -104,8 +104,8 @@ describeDb('process isolation on real Postgres', () => {
       {
         env: {
           ...process.env,
-          GBRAIN_DATABASE_URL: process.env.DATABASE_URL,
-          GBRAIN_TEST_ALLOW_DATABASE_URL: '1',
+          TENX_DATABASE_URL: process.env.DATABASE_URL,
+          TENX_TEST_ALLOW_DATABASE_URL: '1',
           [CHILD_ENV.lockToken]: 'e2e-cli-tok',
           [CHILD_ENV.resultPath]: resultPath,
           [CHILD_ENV.parentPid]: String(process.pid),

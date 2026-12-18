@@ -144,7 +144,7 @@ describe('the planning job\'s macOS step (GST-4289) and the macos-scope job\'s (
     return [...new Set(['.github/workflows/test.yml', ...scripts, ...named, ...pkg])].filter(f => existsSync(join(root, f)) && statSync(join(root, f)).isFile());
   })();
   /** A checkout of those files whose origin/master is the same commit, and a second clone that moves master. */
-  const fixture = mkdtempSync(join(tmpdir(), 'gbrain-ci-macos-repo-'));
+  const fixture = mkdtempSync(join(tmpdir(), 'tenxbrain-ci-macos-repo-'));
   afterAll(() => rmSync(fixture, { recursive: true, force: true }));
   const git = (cwd: string, ...args: string[]) => {
     const result = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd, encoding: 'utf8' });
@@ -163,7 +163,7 @@ describe('the planning job\'s macOS step (GST-4289) and the macos-scope job\'s (
   const base = git(work, 'rev-parse', 'HEAD');
   /** Runs the step with a fake gh; `pulls` answers the open-pull-request lookup, `pr` the pull request's JSON, `files` its file list, `compare` the compare API JSON (or 'exit 1'), `jobs` the reused run's jobs. */
   const exec = (env: Record<string, string>, gh: { pulls?: string; pullsJson?: unknown; pr?: string; files?: string; compare?: unknown; compareCmd?: string; jobs?: string } = {}) => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-ci-macos-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-ci-macos-'));
     try {
       let pullsHandler = gh.pulls ?? 'echo 7';
       if (gh.pullsJson !== undefined) {
@@ -286,8 +286,8 @@ describe('the planning job\'s macOS step (GST-4289) and the macos-scope job\'s (
     finally { git(work, 'remote', 'set-url', 'origin', join(fixture, 'origin.git')); }
   }, 60_000);
 
-  test('a PR-less gbrain-train/* shadow dispatch diffs master...HEAD via compare API, skips non-macOS diffs, and fails closed on macOS paths, errors, truncation, or non-train refs (GST-6963)', () => {
-    const trainRef = 'gbrain-train/slot-2-pr-11493';
+  test('a PR-less tenxbrain-train/* shadow dispatch diffs master...HEAD via compare API, skips non-macOS diffs, and fails closed on macOS paths, errors, truncation, or non-train refs (GST-6963)', () => {
+    const trainRef = 'tenxbrain-train/slot-2-pr-11493';
     const trainEnv = (overrides: Record<string, string> = {}) => ({
       EVENT: 'workflow_dispatch',
       REF_NAME: trainRef,
@@ -305,7 +305,7 @@ describe('the planning job\'s macOS step (GST-4289) and the macos-scope job\'s (
     const darwinSkips = ['GSTACK_SKIP native-locks / darwin-arm64 / Bun 1.4.4', 'GSTACK_SKIP native-locks / darwin-x64 / Bun 1.4.4'];
     const ran = { output: 'macos=run', skips: [] };
 
-    // (a) PR-less gbrain-train/* touching only non-macOS files resolves macos=skip and prints both GSTACK_SKIP lines.
+    // (a) PR-less tenxbrain-train/* touching only non-macOS files resolves macos=skip and prints both GSTACK_SKIP lines.
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'docs/a.md' }, { filename: 'src/core/search/hybrid.ts' }]) }))
       .toEqual({ output: 'macos=skip', skips: darwinSkips });
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'docs/new.md', previous_filename: 'docs/old.md' }], { status: 'diverged', behind_by: 3 }) }))
@@ -316,7 +316,7 @@ describe('the planning job\'s macOS step (GST-4289) and the macos-scope job\'s (
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'scripts/check-trailing-newline.sh' }]) }))
       .toEqual({ output: 'macos=skip', skips: darwinSkips });
 
-    // (b) PR-less gbrain-train/* touching any macOS-relevant file (direct, renamed out, forced, or gate-input drift) resolves macos=run.
+    // (b) PR-less tenxbrain-train/* touching any macOS-relevant file (direct, renamed out, forced, or gate-input drift) resolves macos=run.
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'docs/a.md' }, { filename: 'src/core/guarded-http.ts' }]) })).toEqual(ran);
     expect(exec(trainEnv(), { pullsJson: [], compare: comparePayload([{ filename: 'docs/moved.md', previous_filename: 'src/core/backup/archive.ts' }]) })).toEqual(ran);
     expect(exec(trainEnv({ FORCE: 'true' }), { pullsJson: [], compare: comparePayload([{ filename: 'docs/a.md' }]) })).toEqual(ran);
@@ -343,26 +343,26 @@ describe('the planning job\'s macOS step (GST-4289) and the macos-scope job\'s (
     expect(exec(trainEnv({ GITHUB_SHA: '0'.repeat(40) }), { pullsJson: [], compare: skipCompare })).toEqual(ran);
     expect(exec(trainEnv({ GITHUB_SHA: 'not-a-sha' }), { pullsJson: [], compare: skipCompare })).toEqual(ran);
     expect(exec(trainEnv(), { pullsJson: [{ number: 7 }, { number: 8 }], compare: skipCompare })).toEqual(ran);
-    // An open PR on gbrain-train/* uses the PR path and never falls back to compare when the PR check fails closed.
+    // An open PR on tenxbrain-train/* uses the PR path and never falls back to compare when the PR check fails closed.
     expect(exec(trainEnv(), { pullsJson: [{ number: 7 }], pr: pr(base, 1, 'rust-engine/main'), compare: skipCompare })).toEqual(ran);
     expect(exec(trainEnv(), { pullsJson: [{ number: 7 }], pr: pr(base, 1, 'master'), files: files(['docs/a.md']) }))
       .toEqual({ output: 'macos=skip', skips: darwinSkips });
 
-    // (d) Non-gbrain-train/* PR-less refs, tags, empty suffixes, mismatched GITHUB_REF, and query-unsafe names fail closed without calling compare.
+    // (d) Non-tenxbrain-train/* PR-less refs, tags, empty suffixes, mismatched GITHUB_REF, and query-unsafe names fail closed without calling compare.
     for (const bad of [
       { REF_NAME: 'branch', GITHUB_REF: 'refs/heads/branch' },
       { REF_NAME: 'master', GITHUB_REF: 'refs/heads/master' },
-      { REF_NAME: 'gbrain-train', GITHUB_REF: 'refs/heads/gbrain-train' },
-      { REF_NAME: 'gbrain-train/', GITHUB_REF: 'refs/heads/gbrain-train/' },
-      { REF_NAME: 'gbrain-train-other', GITHUB_REF: 'refs/heads/gbrain-train-other' },
-      { REF_NAME: 'foo/gbrain-train/slot-1', GITHUB_REF: 'refs/heads/foo/gbrain-train/slot-1' },
+      { REF_NAME: 'tenxbrain-train', GITHUB_REF: 'refs/heads/tenxbrain-train' },
+      { REF_NAME: 'tenxbrain-train/', GITHUB_REF: 'refs/heads/tenxbrain-train/' },
+      { REF_NAME: 'tenxbrain-train-other', GITHUB_REF: 'refs/heads/tenxbrain-train-other' },
+      { REF_NAME: 'foo/tenxbrain-train/slot-1', GITHUB_REF: 'refs/heads/foo/tenxbrain-train/slot-1' },
       { REF_NAME: trainRef, GITHUB_REF: `refs/tags/${trainRef}` },
       { REF_NAME: trainRef, GITHUB_REF: '' },
-      { REF_NAME: trainRef, GITHUB_REF: 'refs/heads/gbrain-train/other' },
-      { REF_NAME: 'gbrain-train/slot-1/', GITHUB_REF: 'refs/heads/gbrain-train/slot-1/' },
-      { REF_NAME: 'gbrain-train//slot-1', GITHUB_REF: 'refs/heads/gbrain-train//slot-1' },
-      { REF_NAME: 'gbrain-train/slot&state=closed', GITHUB_REF: 'refs/heads/gbrain-train/slot&state=closed' },
-      { REF_NAME: 'gbrain-train/slot..escape', GITHUB_REF: 'refs/heads/gbrain-train/slot..escape' },
+      { REF_NAME: trainRef, GITHUB_REF: 'refs/heads/tenxbrain-train/other' },
+      { REF_NAME: 'tenxbrain-train/slot-1/', GITHUB_REF: 'refs/heads/tenxbrain-train/slot-1/' },
+      { REF_NAME: 'tenxbrain-train//slot-1', GITHUB_REF: 'refs/heads/tenxbrain-train//slot-1' },
+      { REF_NAME: 'tenxbrain-train/slot&state=closed', GITHUB_REF: 'refs/heads/tenxbrain-train/slot&state=closed' },
+      { REF_NAME: 'tenxbrain-train/slot..escape', GITHUB_REF: 'refs/heads/tenxbrain-train/slot..escape' },
     ]) {
       expect(exec(trainEnv(bad), { pullsJson: [] }), JSON.stringify(bad)).toEqual(ran);
     }

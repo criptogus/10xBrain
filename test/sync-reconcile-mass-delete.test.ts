@@ -102,22 +102,22 @@ describe('planReconcileDeletes — mass-delete safety valve (#2828)', () => {
   });
 });
 
-describe('massReconcileAllowed — GBRAIN_ALLOW_MASS_RECONCILE escape hatch (#2828)', () => {
+describe('massReconcileAllowed — TENX_ALLOW_MASS_RECONCILE escape hatch (#2828)', () => {
   test('=1 restores the old behavior', () => {
-    expect(massReconcileAllowed({ GBRAIN_ALLOW_MASS_RECONCILE: '1' })).toBe(true);
+    expect(massReconcileAllowed({ TENX_ALLOW_MASS_RECONCILE: '1' })).toBe(true);
   });
 
   test('unset or any other value keeps the valve active', () => {
     expect(massReconcileAllowed({})).toBe(false);
-    expect(massReconcileAllowed({ GBRAIN_ALLOW_MASS_RECONCILE: '0' })).toBe(false);
-    expect(massReconcileAllowed({ GBRAIN_ALLOW_MASS_RECONCILE: 'true' })).toBe(false);
+    expect(massReconcileAllowed({ TENX_ALLOW_MASS_RECONCILE: '0' })).toBe(false);
+    expect(massReconcileAllowed({ TENX_ALLOW_MASS_RECONCILE: 'true' })).toBe(false);
   });
 
   test('effective gate: the valve blocks the delete unless the override is set', () => {
     const plan = scenario(21, 11);
     // This mirrors the guard in performFullSync.
     const blocked = plan.massDelete && !massReconcileAllowed({});
-    const overridden = plan.massDelete && !massReconcileAllowed({ GBRAIN_ALLOW_MASS_RECONCILE: '1' });
+    const overridden = plan.massDelete && !massReconcileAllowed({ TENX_ALLOW_MASS_RECONCILE: '1' });
     expect(blocked).toBe(true); // skip delete + loud warning
     expect(overridden).toBe(false); // old behavior restored
   });

@@ -1,5 +1,5 @@
 /**
- * #3390 — `gbrain migrate embeddings` END-TO-END on PGLite.
+ * #3390 — `tenxbrain migrate embeddings` END-TO-END on PGLite.
  *
  * The full command flow with a fake embedding transport:
  *   1. Disposable brain seeded via the REAL embed pipeline on a fake 1024d
@@ -16,10 +16,10 @@
  *      signature (including the formerly-NULL one), state marker cleared,
  *      query cache purged, vector search works against the new column.
  *
- * Named `.serial.test.ts`: the whole file runs under a temp GBRAIN_HOME +
+ * Named `.serial.test.ts`: the whole file runs under a temp TENX_HOME +
  * an installed fake embed transport for its entire lifecycle (beforeAll →
- * afterAll), which withEnv() cannot wrap. GBRAIN_HOME is pointed at a temp dir so the file-plane config write
- * (persistEmbeddingFileConfig) never touches the developer's ~/.gbrain.
+ * afterAll), which withEnv() cannot wrap. TENX_HOME is pointed at a temp dir so the file-plane config write
+ * (persistEmbeddingFileConfig) never touches the developer's ~/.tenxbrain.
  */
 import { describe, test, expect, beforeAll, afterAll, spyOn } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'fs';
@@ -42,7 +42,7 @@ import {
 const FROM_DIMS = 1024;
 const TO_DIMS = 1536;
 const PAGES = ['page-1', 'page-2', 'page-3', 'page-4', 'page-5', 'page-6'];
-const PROBE_TEXT = 'gbrain embedding migration probe';
+const PROBE_TEXT = 'tenxbrain embedding migration probe';
 
 let engine: PGLiteEngine;
 let tmpHome: string;
@@ -98,14 +98,14 @@ async function columnDims(): Promise<number> {
 
 beforeAll(async () => {
   // Isolate the file-plane config.
-  for (const k of ['GBRAIN_HOME', 'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS', 'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL']) {
+  for (const k of ['TENX_HOME', 'TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS', 'OPENAI_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL']) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-migrate-e2e-'));
-  process.env.GBRAIN_HOME = tmpHome;
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migrate-e2e-'));
+  process.env.TENX_HOME = tmpHome;
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'pglite',
     embedding_model: 'voyage:voyage-4',
     embedding_dimensions: FROM_DIMS,
@@ -169,7 +169,7 @@ describe('migrate embeddings — full flow on PGLite', () => {
     expect(await columnDims()).toBe(FROM_DIMS);
     expect(await engine.getConfig(MIGRATION_STATE_KEY)).toBeFalsy();
     // Config file untouched.
-    const cfg = JSON.parse(readFileSync(join(tmpHome, '.gbrain', 'config.json'), 'utf-8'));
+    const cfg = JSON.parse(readFileSync(join(tmpHome, '.tenxbrain', 'config.json'), 'utf-8'));
     expect(cfg.embedding_model).toBe('voyage:voyage-4');
   });
 
@@ -184,7 +184,7 @@ describe('migrate embeddings — full flow on PGLite', () => {
     expect(jsonCode).toBe(3);
     const payload = JSON.parse(stdout.slice(stdout.lastIndexOf('{\n  "status": "confirmation_required"')));
     expect(payload).toMatchObject({ code: 'confirmation_required', effects: ['paid', 'destructive'] });
-    expect(payload.fix.argv).toEqual(['gbrain', 'migrate', 'embeddings', '--to', 'openai:text-embedding-3-small', '--max-cost-usd', '1', '--json', '--yes']);
+    expect(payload.fix.argv).toEqual(['tenxbrain', 'migrate', 'embeddings', '--to', 'openai:text-embedding-3-small', '--max-cost-usd', '1', '--json', '--yes']);
     expect(payload.risk).toContain('existing vectors are dropped');
     expect(await columnDims()).toBe(FROM_DIMS);
   });
@@ -211,7 +211,7 @@ describe('migrate embeddings — full flow on PGLite', () => {
     // Schema + config swapped BEFORE the re-embed, so the partial run is
     // already in the new space.
     expect(await columnDims()).toBe(TO_DIMS);
-    const cfg = JSON.parse(readFileSync(join(tmpHome, '.gbrain', 'config.json'), 'utf-8'));
+    const cfg = JSON.parse(readFileSync(join(tmpHome, '.tenxbrain', 'config.json'), 'utf-8'));
     expect(cfg.embedding_model).toBe('openai:text-embedding-3-small');
     expect(cfg.embedding_dimensions).toBe(TO_DIMS);
     expect(await engine.getConfig('embedding_model')).toBe('openai:text-embedding-3-small');

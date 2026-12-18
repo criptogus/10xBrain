@@ -1,6 +1,6 @@
 import { assertManagedFilesystemWrite } from './persistence/filesystem-guard.ts';
 /**
- * gbrain remote-source git helpers (v0.28).
+ * tenxbrain remote-source git helpers (v0.28).
  *
  * Single source of SSRF-defensive git invocations. parseRemoteUrl delegates
  * to isInternalUrl from src/core/url-safety.ts (covers scheme allowlist,
@@ -12,7 +12,7 @@ import { assertManagedFilesystemWrite } from './persistence/filesystem-guard.ts'
  *
  * Tailscale 100.64/10 trips the integrations.ts allowlist (CGNAT line in
  * url-safety.ts isPrivateIpv4). For self-hosted internal git servers
- * reachable only via Tailscale, set GBRAIN_ALLOW_PRIVATE_REMOTES=1; loud
+ * reachable only via Tailscale, set TENX_ALLOW_PRIVATE_REMOTES=1; loud
  * stderr warning at use site is the operator's signal.
  */
 import { execFileSync } from './spawn.ts';
@@ -49,7 +49,7 @@ export interface ParsedRemoteUrl {
  * Rejects: non-https schemes, embedded credentials, path traversal, and
  * internal/private targets via isInternalUrl.
  *
- * GBRAIN_ALLOW_PRIVATE_REMOTES=1 lets the URL through with a stderr warning.
+ * TENX_ALLOW_PRIVATE_REMOTES=1 lets the URL through with a stderr warning.
  * Needed for self-hosted git over Tailscale (CGNAT 100.64/10) and similar.
  */
 export function parseRemoteUrl(s: string): ParsedRemoteUrl {
@@ -78,15 +78,15 @@ export function parseRemoteUrl(s: string): ParsedRemoteUrl {
     throw new RemoteUrlError('path_traversal', 'URL must not contain path-traversal (..)');
   }
   if (isInternalUrl(s)) {
-    if (process.env.GBRAIN_ALLOW_PRIVATE_REMOTES === '1') {
+    if (process.env.TENX_ALLOW_PRIVATE_REMOTES === '1') {
       console.error(
-        `[gbrain] WARN: GBRAIN_ALLOW_PRIVATE_REMOTES=1, accepting internal/private URL: ${url.hostname}`,
+        `[tenxbrain] WARN: TENX_ALLOW_PRIVATE_REMOTES=1, accepting internal/private URL: ${url.hostname}`,
       );
     } else {
       throw new RemoteUrlError(
         'internal_target',
         `URL targets internal/private network: ${url.hostname} ` +
-          `(set GBRAIN_ALLOW_PRIVATE_REMOTES=1 for self-hosted git over Tailscale or similar)`,
+          `(set TENX_ALLOW_PRIVATE_REMOTES=1 for self-hosted git over Tailscale or similar)`,
       );
     }
   }
@@ -193,7 +193,7 @@ export function cloneRepo(url: string, destDir: string, opts: CloneOpts = {}): v
 /**
  * Pull a repo with --ff-only and the same SSRF-defensive flags as cloneRepo.
  * #3836: global flags build via durableSsrfFlags() so the documented
- * GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1 escape hatch reaches sync's pull —
+ * TENX_GIT_ALLOW_FILE_TRANSPORT=1 escape hatch reaches sync's pull —
  * self-hosted local-filesystem remotes could clone but never pull. Default
  * stays `never`; the origin was already validated at clone time.
  *
@@ -434,7 +434,7 @@ export function hasTrackedContent(path: string): boolean {
 }
 
 // ── Durability helpers (v0.42.44) ───────────────────────────────────────────
-// Used by the brain-repo durability feature (`gbrain sources harden/pull`) and
+// Used by the brain-repo durability feature (`tenxbrain sources harden/pull`) and
 // the DB-free pull cron. These are the auth-capable, rebase-aware counterparts
 // to the strict read-only `pullRepo` (which stays `--ff-only` for `sync.ts`).
 

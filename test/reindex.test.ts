@@ -1,7 +1,7 @@
 /**
  * v0.32.7 CJK wave — reindex sweep tests.
  *
- * Drives `gbrain reindex --markdown` against an in-memory PGLite brain,
+ * Drives `tenxbrain reindex --markdown` against an in-memory PGLite brain,
  * verifies the chunker_version sweep updates rows below the current
  * MARKDOWN_CHUNKER_VERSION and is idempotent on re-run.
  */
@@ -78,7 +78,7 @@ async function captureOutput<T>(fn: () => Promise<T>): Promise<{ result: T; stdo
   }
 }
 
-describe('gbrain reindex --markdown (v0.32.7)', () => {
+describe('tenxbrain reindex --markdown (v0.32.7)', () => {
   // #5937 (absorbed in agent contract v1 D4)
   test('rejects invalid --limit values before dispatching any reindex mode', () => {
     for (const value of ['NaN', '0', '-1', '1.5', '1oops', '9007199254740992']) {
@@ -469,7 +469,7 @@ describe('gbrain reindex --markdown (v0.32.7)', () => {
   });
 
   test('source-file import errors are surfaced, counted, and fail the CLI', async () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-reindex-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-reindex-'));
     try {
       // #5988: `title: Re: ...` now imports by quoting; a mis-indented list cannot be read.
       writeFileSync(join(repo, 'bad.md'), '---\ntype: note\ntags:\n  - a\n - b\n---\nbody\n');
@@ -488,7 +488,7 @@ describe('gbrain reindex --markdown (v0.32.7)', () => {
   });
 
   test('successful source-file imports are counted and indexed', async () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-reindex-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-reindex-'));
     try {
       writeFileSync(join(repo, 'source.md'), '---\ntype: note\ntitle: Source page\n---\nfile-backed body\n');
       await seedLegacyPage('source', 'old body', 'source.md');

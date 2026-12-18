@@ -23,7 +23,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { revisionActor, unmanagedBrain } from './helpers/unmanaged-attribution.ts';
 
 const engines: BrainEngine[] = [];
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-write-attribution-import-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-write-attribution-import-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {

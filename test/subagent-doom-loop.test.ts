@@ -410,7 +410,7 @@ describe('DoomLoopTracker config, authority clamp, and fingerprinting', () => {
   });
 
   test('legacy stack trace and gateway error message normalize identically', () => {
-    const legacyErr = `OperationError: Page "notes/missing-example" not found (request_id=98765 at 2026-12-07T08:00:00.123Z, id=123e4567-e89b-12d3-a456-426614174000)\n    at getPage (/workspace/gbrain/src/core/ops/pages.ts:42:11)`;
+    const legacyErr = `OperationError: Page "notes/missing-example" not found (request_id=98765 at 2026-12-07T08:00:00.123Z, id=123e4567-e89b-12d3-a456-426614174000)\n    at getPage (/workspace/tenxbrain/src/core/ops/pages.ts:42:11)`;
     const gatewayErr = `Page "notes/missing-example" not found (request_id=11111 at 2026-12-07T09:15:30Z, id=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee)`;
     expect(normalizeErrorOutcome(legacyErr)).toBe(normalizeErrorOutcome(gatewayErr));
   });
@@ -493,8 +493,8 @@ describe('Outbound wire warning proof & raw DB ledger preservation', () => {
     const tr = lastUser.content.find(b => b.type === 'tool_result')!;
     expect(String(tr.content)).toContain('[system] Loop warning:');
     // Server-owned config/stop blocks must NEVER leak onto outbound wire
-    expect(JSON.stringify(turn4Msgs)).not.toContain('gbrain_doom_loop_config');
-    expect(JSON.stringify(turn4Msgs)).not.toContain('gbrain_doom_loop_stop');
+    expect(JSON.stringify(turn4Msgs)).not.toContain('tenxbrain_doom_loop_config');
+    expect(JSON.stringify(turn4Msgs)).not.toContain('tenxbrain_doom_loop_stop');
     // No consecutive user messages
     for (let i = 1; i < turn4Msgs.length; i++) {
       expect(turn4Msgs[i]!.role === 'user' && turn4Msgs[i - 1]!.role === 'user').toBe(false);
@@ -555,13 +555,13 @@ describe('Outbound wire warning proof & raw DB ledger preservation', () => {
       burst: false,
     });
 
-    // Turn 4 outbound toModelMessages() payload MUST include _gbrain_loop_warning inside role:'tool'
+    // Turn 4 outbound toModelMessages() payload MUST include _tenxbrain_loop_warning inside role:'tool'
     const turn4Wire = mock.capturedModelMessages[3]!;
     const toolMsgs = (turn4Wire as Array<{ role: string; content: unknown }>).filter(m => m.role === 'tool');
     expect(toolMsgs.length).toBe(3);
-    expect(JSON.stringify(toolMsgs[2])).toContain('_gbrain_loop_warning');
+    expect(JSON.stringify(toolMsgs[2])).toContain('_tenxbrain_loop_warning');
     expect(JSON.stringify(toolMsgs[2])).toContain('[system] Loop warning:');
-    expect(JSON.stringify(turn4Wire)).not.toContain('gbrain_doom_loop_config');
+    expect(JSON.stringify(turn4Wire)).not.toContain('tenxbrain_doom_loop_config');
 
     // DB output stays raw/unmutated
     const execRows = await engine.executeRaw<{ output: unknown }>(
@@ -946,9 +946,9 @@ describe('Accounting, intra-turn burst, audit privacy, and skillopt default', ()
   });
 
   test('audit JSONL logs doom_loop_warn/stop with sanitized unknown tool_name and zero PII/inputs/hashes', async () => {
-    const tmpAudit = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-doom-audit-'));
+    const tmpAudit = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-doom-audit-'));
     try {
-      await withEnv({ GBRAIN_AUDIT_DIR: tmpAudit }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: tmpAudit }, async () => {
         const secretPayload = 'PRIVATE_SECRET_INPUT_ALICE_EXAMPLE_999';
         const client = new FakeMessagesClient(Array.from({ length: 5 }, (_, i) => ({
           content: [{ type: 'tool_use', id: `u_${i}`, name: 'invented_secret_tool_xyz', input: { secret: secretPayload } }] as any,
@@ -1051,7 +1051,7 @@ describe('Accounting, intra-turn burst, audit privacy, and skillopt default', ()
       const msgsP = await engine.executeRaw<{ role: string; content_blocks: unknown }>(
         'SELECT role, content_blocks FROM subagent_messages WHERE job_id = $1 ORDER BY message_idx', [ctxP.id],
       );
-      expect(msgsP.some(m => JSON.stringify(m.content_blocks).includes('gbrain_doom_loop_stop'))).toBe(false);
+      expect(msgsP.some(m => JSON.stringify(m.content_blocks).includes('tenxbrain_doom_loop_stop'))).toBe(false);
 
       // 2. RateLeaseUnavailableError requeues before turn runs and never counts toward doom-loop
       const holderJob = await queue.add('subagent', { prompt: 'holder' }, {}, { allowProtectedSubmit: true });
@@ -1158,7 +1158,7 @@ describe('Accounting, intra-turn burst, audit privacy, and skillopt default', ()
         message_idx: 2,
         role: 'user',
         content_blocks: [{
-          type: 'gbrain_doom_loop_stop',
+          type: 'tenxbrain_doom_loop_stop',
           version: 1,
           message_idx: 1,
           ordinal: 4,
@@ -1239,7 +1239,7 @@ describe('Accounting, intra-turn burst, audit privacy, and skillopt default', ()
     expect(stripped.output).toEqual({ result: 'exact-payload' });
   });
 
-  test('R51-fix4: persisted gbrain_doom_loop_stop returns cleanly even if agent.use_gateway_loop is disabled for non-Anthropic model', async () => {
+  test('R51-fix4: persisted tenxbrain_doom_loop_stop returns cleanly even if agent.use_gateway_loop is disabled for non-Anthropic model', async () => {
     await engine.setConfig('agent.use_gateway_loop', 'false');
     const job = await queue.add('subagent', { prompt: 'non-anthro stop', model: 'openai:gpt-5.4' }, {}, { allowProtectedSubmit: true });
     const jobId = job.id;
@@ -1254,7 +1254,7 @@ describe('Accounting, intra-turn burst, audit privacy, and skillopt default', ()
         JSON.stringify([{ type: 'tool-call', toolCallId: 'c1', toolName: 'brain_get_page', input: { slug: 'notes/a' } }]),
         JSON.stringify([
           { type: 'tool-result', toolCallId: 'c1', toolName: 'brain_get_page', output: { content: 'same' } },
-          { type: 'gbrain_doom_loop_stop', version: 1, message_idx: 1, ordinal: 0, tool_name: 'brain_get_page', kind: 'read', count: 5, window_size: 10, burst: false },
+          { type: 'tenxbrain_doom_loop_stop', version: 1, message_idx: 1, ordinal: 0, tool_name: 'brain_get_page', kind: 'read', count: 5, window_size: 10, burst: false },
         ]),
       ],
     );
@@ -1284,7 +1284,7 @@ describe('Accounting, intra-turn burst, audit privacy, and skillopt default', ()
   test('R51-fix2: upgrade replay honors already-committed 6th-call write instead of fabricating DOOM_LOOP_SKIP_MESSAGE', async () => {
     const job = await queue.add('subagent', { prompt: 'upgrade replay' }, {}, { allowProtectedSubmit: true });
     const jobId = job.id;
-    // Older worker: no gbrain_doom_loop_config in msg 0, 6-call batch in msg 1,
+    // Older worker: no tenxbrain_doom_loop_config in msg 0, 6-call batch in msg 1,
     // all 6 rows already settled in subagent_tool_executions before crash.
     const toolUses = [
       ...Array.from({ length: 5 }, (_, i) => ({ type: 'tool_use', id: `tu_${i}`, name: 'brain_get_page', input: { slug: 'notes/a' } })),

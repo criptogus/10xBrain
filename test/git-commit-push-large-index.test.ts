@@ -16,10 +16,10 @@ import { join } from 'node:path';
 import { git as run } from '../src/core/git/git-run.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-large-index-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-large-index-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid',
-  GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' };
+  TENX_GIT_ALLOW_FILE_TRANSPORT: '1' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
   '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', maxBuffer: Infinity, stdio: ['ignore', 'pipe', 'pipe'] });
 const FILES = 15_000;
@@ -89,7 +89,7 @@ describe('a git child that does not exit on its own', () => {
     try { run(brain, ['-c', 'alias.crash=!kill -SEGV $PPID', 'crash']); } catch (e) { error = e; }
     expect(error).toMatchObject({ code: 'git_command_stopped', reason: 'signal' });
     expect(error.message).toContain('crashed with SIGSEGV');
-    expect(error.message).not.toContain('from outside gbrain');
+    expect(error.message).not.toContain('from outside tenxbrain');
     expect(error.suggestion).not.toContain('Something on this machine stopped git');
   });
 

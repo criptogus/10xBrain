@@ -76,7 +76,7 @@ const put = (engine: BrainEngine, sourceId: string, body: string, frontmatter: R
   engine.putPage(slug, { type: 'note', title: 'Launch review', compiled_truth: body, timeline: '', frontmatter }, { sourceId });
 const run = (engine: BrainEngine, sourceId: string, chat: ReturnType<typeof copyingChat>['chat']) => runPhaseExtractAtoms(engine, { sourceId, _chat: chat, _transcripts: [] });
 const withdraw = (engine: BrainEngine, sourceId: string, claim: string, subject = SLUG) =>
-  engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,gbrain_fact_fingerprint($4))', [sourceId, 'world', subject, claim]);
+  engine.executeRaw('INSERT INTO fact_withdrawals(source_id, visibility, subject, fact_hash) VALUES($1,$2,$3,tenxbrain_fact_fingerprint($4))', [sourceId, 'world', subject, claim]);
 const restrictFolder = (engine: BrainEngine, sourceId: string) => proposeRevision(engine, sourceId,
   [{ id: 'restricted', prefix: 'restricted-example/', readable_by: ['member:alice-example'] }], { origin: 'cli', store: 'database' });
 const contentHash = async (engine: BrainEngine, sourceId: string, slug: string) => (await engine.executeRaw<{ h: string }>(
@@ -264,7 +264,7 @@ describe('GST-4061 managed extract_atoms after withdrawals and renames', () => {
   let home: string;
   beforeAll(async () => {
     configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
-    home = mkdtempSync(join(tmpdir(), 'gbrain-gst4061-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-gst4061-'));
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -287,7 +287,7 @@ describe('GST-4061 managed extract_atoms after withdrawals and renames', () => {
   });
   const managed = async (index: number, body: (sourceId: string) => Promise<void>) => {
     const sourceId = `gst4061-managed-${index}`;
-    try { await withEnv({ GBRAIN_HOME: home }, () => body(sourceId)); }
+    try { await withEnv({ TENX_HOME: home }, () => body(sourceId)); }
     finally { await disposePersistenceConsumer(engine); }
   };
   /** A write the test makes as the brain's sync would, outside the persistence coordinator. */

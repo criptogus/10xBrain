@@ -1,12 +1,12 @@
 /**
  * #11350: prevent quadratic Merge Anti Join / Nested Loop Join Filter plans when
  * joining `facts` against a small, never-analyzed (or stale-stats) `fact_withdrawals`
- * table in `gbrain embed --stale --facts`, `gbrain doctor --only fact_take_vectors`,
+ * table in `tenxbrain embed --stale --facts`, `tenxbrain doctor --only fact_take_vectors`,
  * and sibling multi-row withdrawal checks.
  *
  * Reported by @PropFunderBrett: on Postgres with ~96k facts and ~39 unanalyzed
  * `fact_withdrawals` rows, the planner merged on `visibility` alone and pushed
- * `w.fact_hash = gbrain_fact_fingerprint*(f.fact)` into Join Filter, recomputing
+ * `w.fact_hash = tenxbrain_fact_fingerprint*(f.fact)` into Join Filter, recomputing
  * fingerprints once per (fact, withdrawal) pair (>2 min statement_timeout).
  *
  * Runs on both PGLite and real Postgres (through the e2e twin).
@@ -49,10 +49,10 @@ const PRE_11350_ELIGIBLE = `f.expired_at IS NULL AND f.superseded_by IS NULL
   AND NOT (f.source = ANY($2::text[]))
   AND NOT EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id=f.source_id
     AND w.visibility=f.visibility AND w.subject = ANY(${WITHDRAWAL_SUBJECTS})
-    AND w.fact_hash = gbrain_fact_fingerprint(f.fact))
+    AND w.fact_hash = tenxbrain_fact_fingerprint(f.fact))
   AND NOT EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id=f.source_id
     AND w.visibility=f.visibility AND w.subject = ANY(${WITHDRAWAL_SUBJECTS})
-    AND w.fact_hash = gbrain_fact_fingerprint_v1(f.fact))
+    AND w.fact_hash = tenxbrain_fact_fingerprint_v1(f.fact))
   AND EXISTS (SELECT 1 FROM sources s WHERE s.id=f.source_id AND NOT s.archived)
   AND NOT EXISTS (SELECT 1 FROM pages p WHERE p.source_id=f.source_id
     AND p.slug=f.source_markdown_slug AND p.deleted_at IS NOT NULL)`;
@@ -94,21 +94,21 @@ function hasVisibilityOrSourceOnlyMergeAntiJoin(root: PlanNode): boolean {
 function hasUnbarricadedFingerprintInFilter(root: PlanNode): boolean {
   // When a LATERAL (OFFSET 0) Result node computes the fingerprints once per fact,
   // Postgres prints the Result Var reference in parenthesized form inside upper nodes
-  // (e.g. `w.fact_hash = (gbrain_fact_fingerprint(f.fact))`) while the actual function
+  // (e.g. `w.fact_hash = (tenxbrain_fact_fingerprint(f.fact))`) while the actual function
   // evaluation runs inside the Result node with Actual Loops <= |facts|. Without the
-  // Result barrier, `gbrain_fact_fingerprint` in Join Filter/Filter executes per pair.
+  // Result barrier, `tenxbrain_fact_fingerprint` in Join Filter/Filter executes per pair.
   const nodes = collectNodes(root);
   const hasLateralResultBarrier = nodes.some(n => n['Node Type'] === 'Result');
   return nodes.some(n => {
     const jf = n['Join Filter'] ?? '';
     const flt = n['Filter'] ?? '';
     const text = jf + '\n' + flt;
-    if (!text.includes('gbrain_fact_fingerprint')) return false;
+    if (!text.includes('tenxbrain_fact_fingerprint')) return false;
     if (hasLateralResultBarrier) {
       // Every reference inside Join Filter / Filter must be a parenthesized Result Var
-      // reference `(gbrain_fact_fingerprint(_v1)?(f.fact))`, never a bare call.
-      const stripped = text.replace(/\(gbrain_fact_fingerprint(?:_v1)?\([^()]*\)\)/g, '');
-      return stripped.includes('gbrain_fact_fingerprint');
+      // reference `(tenxbrain_fact_fingerprint(_v1)?(f.fact))`, never a bare call.
+      const stripped = text.replace(/\(tenxbrain_fact_fingerprint(?:_v1)?\([^()]*\)\)/g, '');
+      return stripped.includes('tenxbrain_fact_fingerprint');
     }
     return true;
   });
@@ -155,13 +155,13 @@ for (const backend of testBackends()) describe(`fact_withdrawals anti-join plan 
       `INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
        SELECT $1, w.vis, w.subject, w.fp FROM facts f
          CROSS JOIN LATERAL (VALUES
-           (f.fact = 'Source A claim 2.', f.visibility, '*', gbrain_fact_fingerprint(f.fact)),
-           (f.fact = 'Source A claim 4.', f.visibility, '*', gbrain_fact_fingerprint_v1(f.fact)),
-           (f.fact = 'Source A claim 6.', f.visibility, f.entity_slug, gbrain_fact_fingerprint(f.fact)),
-           (f.fact = 'Source A claim 8.', f.visibility, 'people/other-example', gbrain_fact_fingerprint(f.fact)),
-           (f.fact = 'Source A claim 10.', 'private', '*', gbrain_fact_fingerprint_v1(f.fact)),
-           (f.fact = 'Member private claim 1.', 'private', 'memory/members/alice-example', gbrain_fact_fingerprint(f.fact)),
-           (f.fact = 'Member private claim 2.', 'private', '*', gbrain_fact_fingerprint(f.fact))
+           (f.fact = 'Source A claim 2.', f.visibility, '*', tenxbrain_fact_fingerprint(f.fact)),
+           (f.fact = 'Source A claim 4.', f.visibility, '*', tenxbrain_fact_fingerprint_v1(f.fact)),
+           (f.fact = 'Source A claim 6.', f.visibility, f.entity_slug, tenxbrain_fact_fingerprint(f.fact)),
+           (f.fact = 'Source A claim 8.', f.visibility, 'people/other-example', tenxbrain_fact_fingerprint(f.fact)),
+           (f.fact = 'Source A claim 10.', 'private', '*', tenxbrain_fact_fingerprint_v1(f.fact)),
+           (f.fact = 'Member private claim 1.', 'private', 'memory/members/alice-example', tenxbrain_fact_fingerprint(f.fact)),
+           (f.fact = 'Member private claim 2.', 'private', '*', tenxbrain_fact_fingerprint(f.fact))
          ) AS w(hit, vis, subject, fp)
         WHERE f.source_id = $1 AND w.hit ON CONFLICT DO NOTHING`,
       [SOURCE_A],
@@ -316,7 +316,7 @@ for (const backend of testBackends()) describe(`fact_withdrawals anti-join plan 
         name: 'value card factsRow',
         sql: `SELECT count(*) FILTER (WHERE NOT wd)::int AS active, count(*) FILTER (WHERE wd)::int AS withdrawn
                 FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM fact_withdrawals LIMIT 1)
-                                  THEN EXISTS (SELECT 1 FROM (SELECT gbrain_fact_fingerprint(f.fact) AS fp, gbrain_fact_fingerprint_v1(f.fact) AS fp_v1 OFFSET 0) fp
+                                  THEN EXISTS (SELECT 1 FROM (SELECT tenxbrain_fact_fingerprint(f.fact) AS fp, tenxbrain_fact_fingerprint_v1(f.fact) AS fp_v1 OFFSET 0) fp
                                                 WHERE ${isWithdrawnFactSql({ subjectSql: withdrawalCoversFactSql('w', 'f'), fpExpr: 'fp.fp', fpV1Expr: 'fp.fp_v1' })})
                                   ELSE false END AS wd
                         FROM facts f
@@ -505,7 +505,7 @@ for (const backend of testBackends()) describe(`fact_withdrawals anti-join plan 
           `EXPLAIN (ANALYZE, FORMAT JSON)
             SELECT count(*) FILTER (WHERE NOT wd)::int AS active, count(*) FILTER (WHERE wd)::int AS withdrawn
               FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM fact_withdrawals LIMIT 1)
-                                THEN EXISTS (SELECT 1 FROM (SELECT gbrain_fact_fingerprint(f.fact) AS fp, gbrain_fact_fingerprint_v1(f.fact) AS fp_v1 OFFSET 0) fp
+                                THEN EXISTS (SELECT 1 FROM (SELECT tenxbrain_fact_fingerprint(f.fact) AS fp, tenxbrain_fact_fingerprint_v1(f.fact) AS fp_v1 OFFSET 0) fp
                                               WHERE ${isWithdrawnFactSql({ subjectSql: withdrawalCoversFactSql('w', 'f'), fpExpr: 'fp.fp', fpV1Expr: 'fp.fp_v1' })})
                                 ELSE false END AS wd
                       FROM facts f

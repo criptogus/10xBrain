@@ -7,7 +7,7 @@
  * without ending the statement, and the awaiting caller (the consumer's
  * `expired_claims` phase in the live report) parks on a promise that never
  * settles. `runUnsafe` now discards the reserved connection once the
- * statement is still unsettled `GBRAIN_CANCEL_SETTLE_MS` after the cancel,
+ * statement is still unsettled `TENX_CANCEL_SETTLE_MS` after the cancel,
  * so the promise rejects (CONNECTION_DESTROYED) and the caller moves on.
  *
  * Hermetic: Object.create(PostgresEngine.prototype) with a fake pool whose
@@ -59,7 +59,7 @@ const run = (engine: PostgresEngine, signal: AbortSignal) =>
 describe('#6278: a cancelled statement the pooler never ends settles client-side', () => {
 
   test('cancel resolves, the statement stays unsettled, the connection is discarded at the settle window and the caller gets CONNECTION_DESTROYED', async () => {
-    await withEnv({ GBRAIN_CANCEL_SETTLE_MS: '150' }, async () => {
+    await withEnv({ TENX_CANCEL_SETTLE_MS: '150' }, async () => {
       const log: string[] = [];
       const engine = makeEngine(hangingPool(log, { cancelEndsStatement: false }));
       const abort = new AbortController();
@@ -77,7 +77,7 @@ describe('#6278: a cancelled statement the pooler never ends settles client-side
   });
 
   test('a cancel the server honours ends the statement with 57014 before the settle window; nothing is discarded', async () => {
-    await withEnv({ GBRAIN_CANCEL_SETTLE_MS: '2000' }, async () => {
+    await withEnv({ TENX_CANCEL_SETTLE_MS: '2000' }, async () => {
       const log: string[] = [];
       const engine = makeEngine(hangingPool(log, { cancelEndsStatement: true }));
       const abort = new AbortController();
@@ -92,7 +92,7 @@ describe('#6278: a cancelled statement the pooler never ends settles client-side
   });
 
   test('a statement that finishes before the settle window never arms a discard', async () => {
-    await withEnv({ GBRAIN_CANCEL_SETTLE_MS: '150' }, async () => {
+    await withEnv({ TENX_CANCEL_SETTLE_MS: '150' }, async () => {
       const log: string[] = [];
       const pool = hangingPool(log, { cancelEndsStatement: false });
       let resolveStatement: ((rows: unknown[]) => void) | undefined;

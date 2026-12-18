@@ -12,7 +12,7 @@
  * same member count once, and a client bound to nobody counts by itself, so
  * 2 members or 3 people read as shared evidence — and
  * `reasons[]` always names what decided, so doctor can surface a
- * misclassification and the one-line fix (`gbrain config set brain.audience
+ * misclassification and the one-line fix (`tenxbrain config set brain.audience
  * personal|shared`).
  *
  * Fail direction: a config read failure → 'unknown' (nudge surfaces stay
@@ -28,7 +28,7 @@
  */
 
 import type { BrainEngine } from '../engine.ts';
-import { loadConfigFileOnly, saveConfig, type GBrainConfig } from '../config.ts';
+import { loadConfigFileOnly, saveConfig, type TenxBrainConfig } from '../config.ts';
 import { getCliOptions } from '../cli-options.ts';
 import { readClientOpUsage } from '../mcp-usage.ts';
 import { resolveBrainId } from '../brain-resolver.ts';
@@ -63,19 +63,19 @@ export interface DeclaredBrainAudience {
 type BrainConfigMirror = { audience?: string; audience_auto?: boolean };
 
 /** True when config.json's brain.audience was auto-stamped by solo init/setup (not operator-set). */
-export function isAutoStampedAudience(cfg: GBrainConfig | null | undefined): boolean {
+export function isAutoStampedAudience(cfg: TenxBrainConfig | null | undefined): boolean {
   return (cfg?.brain as BrainConfigMirror | undefined)?.audience_auto === true;
 }
 
 /** Write an explicit brain.audience to config.json and clear any auto-stamp marker. */
-export function writeExplicitFileAudience(cfg: GBrainConfig, audience: 'personal' | 'shared'): void {
+export function writeExplicitFileAudience(cfg: TenxBrainConfig, audience: 'personal' | 'shared'): void {
   const next: BrainConfigMirror = { ...(cfg.brain as BrainConfigMirror | undefined), audience };
   delete next.audience_auto;
   cfg.brain = next;
 }
 
 /** Remove brain.audience and any auto-stamp marker from config.json; returns true if anything changed. */
-export function clearFileAudience(cfg: GBrainConfig | null | undefined): boolean {
+export function clearFileAudience(cfg: TenxBrainConfig | null | undefined): boolean {
   const b = cfg?.brain as BrainConfigMirror | undefined;
   if (!b || (!('audience' in b) && !('audience_auto' in b))) return false;
   delete b.audience;
@@ -85,7 +85,7 @@ export function clearFileAudience(cfg: GBrainConfig | null | undefined): boolean
 
 export async function readDeclaredBrainAudience(
   engine: Pick<BrainEngine, 'getConfig'>,
-  fileCfg?: GBrainConfig | null,
+  fileCfg?: TenxBrainConfig | null,
 ): Promise<DeclaredBrainAudience> {
   let dbRaw: string | null;
   try {
@@ -93,7 +93,7 @@ export async function readDeclaredBrainAudience(
   } catch {
     return { value: null, source: null, unreadable: true };
   }
-  let resolvedFileCfg: GBrainConfig | null = fileCfg ?? null;
+  let resolvedFileCfg: TenxBrainConfig | null = fileCfg ?? null;
   let fileRaw: string | null = null;
   try {
     if (resolveBrainId(getCliOptions().brain) === HOST_BRAIN_ID) {
@@ -180,7 +180,7 @@ async function tryInsertAutoPersonal(engine: Pick<BrainEngine, 'getConfig' | 'se
  */
 export async function ensureSoloDeclaredAudience(
   engine: Pick<BrainEngine, 'getConfig' | 'setConfig'>,
-  config: GBrainConfig,
+  config: TenxBrainConfig,
   opts: { fresh: boolean; skip?: boolean },
 ): Promise<boolean> {
   if (opts.skip || !opts.fresh) return false;
@@ -191,7 +191,7 @@ export async function ensureSoloDeclaredAudience(
   const serves = (await engine.getConfig('access.serves'))?.trim().toLowerCase();
   if (serves === 'several') return false;
   if (!(await tryInsertAutoPersonal(engine))) return false;
-  config.brain = { ...(config.brain as BrainConfigMirror | undefined), audience: 'personal', audience_auto: true } as GBrainConfig['brain'];
+  config.brain = { ...(config.brain as BrainConfigMirror | undefined), audience: 'personal', audience_auto: true } as TenxBrainConfig['brain'];
   return true;
 }
 
@@ -200,7 +200,7 @@ export async function ensureSoloDeclaredAudience(
  * Writes brain.audience=personal with auto-origin markers ONLY if undeclared on
  * both planes, access.serves !== 'several', and the usage heuristic reads personal.
  */
-export async function applySetupAutoAudience(engine: BrainEngine, cfg: GBrainConfig, hostPlane: boolean): Promise<boolean> {
+export async function applySetupAutoAudience(engine: BrainEngine, cfg: TenxBrainConfig, hostPlane: boolean): Promise<boolean> {
   const decl = await readDeclaredBrainAudience(engine, hostPlane ? cfg : null);
   if (decl.unreadable || decl.value !== null || decl.invalid) return false;
   const serves = (await engine.getConfig('access.serves'))?.trim().toLowerCase();
@@ -209,7 +209,7 @@ export async function applySetupAutoAudience(engine: BrainEngine, cfg: GBrainCon
   if (inferred.audience !== 'personal' || inferred.unproven) return false;
   if (!(await tryInsertAutoPersonal(engine))) return false;
   if (hostPlane) {
-    cfg.brain = { ...(cfg.brain as BrainConfigMirror | undefined), audience: 'personal', audience_auto: true } as GBrainConfig['brain'];
+    cfg.brain = { ...(cfg.brain as BrainConfigMirror | undefined), audience: 'personal', audience_auto: true } as TenxBrainConfig['brain'];
     saveConfig(cfg);
   }
   return true;
@@ -219,7 +219,7 @@ export async function applySetupAutoAudience(engine: BrainEngine, cfg: GBrainCon
  * #11372: when converting a solo brain to multi-user (--serves several / team / household),
  * clear an automatic init/setup personal stamp while preserving explicit operator declarations.
  */
-export async function clearAutoStampedAudience(engine: BrainEngine, cfg: GBrainConfig | null, hostPlane: boolean): Promise<boolean> {
+export async function clearAutoStampedAudience(engine: BrainEngine, cfg: TenxBrainConfig | null, hostPlane: boolean): Promise<boolean> {
   const origin = (await engine.getConfig(BRAIN_AUDIENCE_ORIGIN_KEY))?.trim().toLowerCase();
   const dbVal = (await engine.getConfig(BRAIN_AUDIENCE_KEY))?.trim().toLowerCase();
   const fileAuto = hostPlane && isAutoStampedAudience(cfg);
@@ -241,7 +241,7 @@ export async function clearAutoStampedAudience(engine: BrainEngine, cfg: GBrainC
 
 export async function classifyBrainAudience(
   engine: BrainEngine,
-  fileCfg?: GBrainConfig | null,
+  fileCfg?: TenxBrainConfig | null,
 ): Promise<BrainAudienceResult> {
   const decl = await readDeclaredBrainAudience(engine, fileCfg);
   if (decl.unreadable) {
@@ -276,7 +276,7 @@ export async function classifyBrainAudience(
         audience: 'shared',
         reasons: [
           ...reasons,
-          `heuristic: ${humans.length} distinct non-automation MCP clients active in 30d, ${counted} (shared at 2 members or ${SHARED_CLIENT_THRESHOLD} people) — declare the truth with: gbrain config set brain.audience personal|shared`,
+          `heuristic: ${humans.length} distinct non-automation MCP clients active in 30d, ${counted} (shared at 2 members or ${SHARED_CLIENT_THRESHOLD} people) — declare the truth with: tenxbrain config set brain.audience personal|shared`,
         ],
       };
     }

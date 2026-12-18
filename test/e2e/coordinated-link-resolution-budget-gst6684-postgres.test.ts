@@ -119,9 +119,9 @@ describe.skipIf(!hasDatabase())('GST-6684 coordinated link resolution budget and
     try {
       result = await withEnv(
         {
-          GBRAIN_LINK_RESOLUTION_GLOBAL_BASENAME: undefined,
-          GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined,
-          GBRAIN_WRITER_LINT_ON_PUT_PAGE: undefined,
+          TENX_LINK_RESOLUTION_GLOBAL_BASENAME: undefined,
+          TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined,
+          TENX_WRITER_LINT_ON_PUT_PAGE: undefined,
         },
         () => submitPageMutation(makeCtx(remoteEngine), {
           operation: 'put_page',
@@ -346,9 +346,9 @@ describe.skipIf(!hasDatabase())('GST-6684 coordinated link resolution budget and
         try {
           receipt = await withEnv(
             {
-              GBRAIN_LINK_RESOLUTION_GLOBAL_BASENAME: undefined,
-              GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: undefined,
-              GBRAIN_WRITER_LINT_ON_PUT_PAGE: undefined,
+              TENX_LINK_RESOLUTION_GLOBAL_BASENAME: undefined,
+              TENX_LINK_RESOLUTION_CROSS_SOURCE: undefined,
+              TENX_WRITER_LINT_ON_PUT_PAGE: undefined,
             },
             () => submitPageMutation(makeCtx(proxyEngine), {
               operation: 'put_page',

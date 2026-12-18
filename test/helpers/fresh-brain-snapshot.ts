@@ -2,7 +2,7 @@
  * State snapshot of a keyless PGLite brain for the E8 fresh-install audit
  * (`test/migrations-fresh-install-audit.serial.test.ts`): the public schema
  * (columns, indexes, constraints), per-table row counts, the config table and
- * the GBRAIN_HOME file tree. Two equal snapshots taken around an orchestrator
+ * the TENX_HOME file tree. Two equal snapshots taken around an orchestrator
  * run prove the orchestrator changed nothing.
  *
  * File-tree noise every engine open produces is excluded by name, each with
@@ -11,7 +11,7 @@
  *   logical state is the schema/config/row-count part of the snapshot);
  * - lock files and owner records (rewritten with the opener's pid);
  * - the CLI startup hook's update cache and its one-time channel notice marker;
- * - Bun's install cache under HOME (not gbrain state).
+ * - Bun's install cache under HOME (not tenxbrain state).
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -31,7 +31,7 @@ const VOLATILE_FILE = [
   /(^|\/)\.locks(\/|$)/,
   /(^|\/)locks\//,
   /\.lock$/,
-  /\.gbrain-owner\.json$/,
+  /\.tenxbrain-owner\.json$/,
   /(^|\/)\.bun(\/|$)/,
   /(^|\/)\.capy(\/|$)/,
   /(^|\/)persistence\/[^/]+\.(cli|stdio|http)\.json$/,

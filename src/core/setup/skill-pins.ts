@@ -1,10 +1,10 @@
 /**
  * skill-pins.ts — the operator's always-on skills for one catalog
- * (`gbrain skills pin add|remove|list`), stored in the file plane at
+ * (`tenxbrain skills pin add|remove|list`), stored in the file plane at
  * config.json `skills.resolver.pins.<catalog>` so a `--skill-loading off`
  * (which removes the derived skill-index state) never deletes them.
  *
- * gbrain ships no pins: a catalog with none renders no pinned block. The
+ * tenxbrain ships no pins: a catalog with none renders no pinned block. The
  * pin rules and the renderer (unknown pins left out, PIN_BLOCK_TOKEN_CAP,
  * same pins same bytes) live in src/core/skills/resolver/pinned-block.ts,
  * re-exported here; this module reads and writes the config. The Claude

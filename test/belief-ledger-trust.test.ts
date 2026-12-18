@@ -42,7 +42,7 @@ import { beliefBrain, beliefEngineCase, beliefPage, readEvents, shape, type Beli
 import { unmarkedPublications } from '../src/core/belief/coverage-report.ts';
 import { forgetFactInFence } from '../src/core/facts/forget.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-belief-trust-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-belief-trust-'));
 const quiet = { info() {}, warn() {}, error() {} };
 const owner = { confirmation: { via: 'tty' as const } };
 
@@ -88,7 +88,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
   describe(`belief ledger trust and identity writers (${engineCase.name})`, () => {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
-    beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
       configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
       if (engineCase.databaseUrl) ({ engine, close } = await isolatedPersistencePostgres(engineCase.databaseUrl));
       else { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engine = lite; }
@@ -112,7 +112,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
           auth: { token: '', clientId: minted.id, principal: { kind: 'legacy_token', id: minted.id } as Principal, sourceId, allowedSources: [sourceId], scopes: ['read', 'write'] } } as unknown as OperationContext,
         local: { ...base, remote: false } as unknown as OperationContext };
     }
-    const withHome = (fn: () => Promise<void>) => () => withEnv({ GBRAIN_HOME: home }, fn);
+    const withHome = (fn: () => Promise<void>) => () => withEnv({ TENX_HOME: home }, fn);
 
     test('forget: fact.withdrawn and page.view_changed with the pre-withdrawal body kept as a version; the struck body publishes with them', withHome(async () => {
       const b = await brain();

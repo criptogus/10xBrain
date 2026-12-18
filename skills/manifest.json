@@ -1,5 +1,5 @@
 {
-  "name": "gbrain",
+  "name": "tenxbrain",
   "version": "0.32.3.0",
   "conformance_version": "1.0.0",
   "description": "Personal knowledge brain with hybrid RAG search \u2014 GStack mod for agent platforms",
@@ -42,7 +42,7 @@
     {
       "name": "setup",
       "path": "setup/SKILL.md",
-      "description": "Add keyless GBrain memory to an existing agent, or connect a hosted brain while preserving identity and configuration"
+      "description": "Add keyless TenxBrain memory to an existing agent, or connect a hosted brain while preserving identity and configuration"
     },
     {
       "name": "mcp-access",
@@ -157,37 +157,37 @@
     {
       "name": "minion-orchestrator",
       "path": "minion-orchestrator/SKILL.md",
-      "description": "Unified Minions skill for deterministic shell jobs and LLM subagent orchestration. Submit, monitor, steer, pause/resume, replay. Replaces the older gbrain-jobs routing intent and sessions_spawn for durable observable background work."
+      "description": "Unified Minions skill for deterministic shell jobs and LLM subagent orchestration. Submit, monitor, steer, pause/resume, replay. Replaces the older tenxbrain-jobs routing intent and sessions_spawn for durable observable background work."
     },
     {
       "name": "schema-author",
       "path": "schema-author/SKILL.md",
-      "description": "Evolve the active schema pack. Add page types, propose new types from a corpus scan, backfill page.type via sync. Wraps the 14 gbrain schema CLI verbs + 9 MCP ops shipped in v0.40.7.0."
+      "description": "Evolve the active schema pack. Add page types, propose new types from a corpus scan, backfill page.type via sync. Wraps the 14 tenxbrain schema CLI verbs + 9 MCP ops shipped in v0.40.7.0."
     },
     {
       "name": "skillify",
       "path": "skillify/SKILL.md",
-      "description": "Meta skill. Turn any raw feature into a properly-skilled, tested, resolvable, evaled unit. Paired with gbrain check-resolvable gives user-controllable auto-skill-creation."
+      "description": "Meta skill. Turn any raw feature into a properly-skilled, tested, resolvable, evaled unit. Paired with tenxbrain check-resolvable gives user-controllable auto-skill-creation."
     },
     {
       "name": "skillpack-check",
       "path": "skillpack-check/SKILL.md",
-      "description": "Agent-readable gbrain health report. Wraps doctor + apply-migrations --list into one JSON blob with exit codes. Cron-friendly for morning-briefing pipelines."
+      "description": "Agent-readable tenxbrain health report. Wraps doctor + apply-migrations --list into one JSON blob with exit codes. Cron-friendly for morning-briefing pipelines."
     },
     {
       "name": "skillpack-harvest",
       "path": "skillpack-harvest/SKILL.md",
-      "description": "Editorial workflow for lifting a proven skill from a host repo back into gbrain. Pairs with `gbrain skillpack harvest` CLI. Drives the genericization checklist that scrubs fork-specific names + real entities before files land in gbrain core."
+      "description": "Editorial workflow for lifting a proven skill from a host repo back into tenxbrain. Pairs with `tenxbrain skillpack harvest` CLI. Drives the genericization checklist that scrubs fork-specific names + real entities before files land in tenxbrain core."
     },
     {
       "name": "smoke-test",
       "path": "smoke-test/SKILL.md",
-      "description": "Post-restart smoke tests + auto-fix for gbrain and OpenClaw environments"
+      "description": "Post-restart smoke tests + auto-fix for tenxbrain and OpenClaw environments"
     },
     {
-      "name": "gbrain-upgrade",
-      "path": "gbrain-upgrade/SKILL.md",
-      "description": "Keep gbrain current: act on the UPGRADE_AVAILABLE marker per self_upgrade.mode (notify prompt or silent auto)"
+      "name": "tenxbrain-upgrade",
+      "path": "tenxbrain-upgrade/SKILL.md",
+      "description": "Keep tenxbrain current: act on the UPGRADE_AVAILABLE marker per self_upgrade.mode (notify prompt or silent auto)"
     },
     {
       "name": "book-mirror",
@@ -222,7 +222,7 @@
     {
       "name": "archive-crawler",
       "path": "archive-crawler/SKILL.md",
-      "description": "Universal archivist for personal file archives (Dropbox/B2/email exports). Filters for high-value content within an explicit gbrain.yml allow-list scan_paths gate."
+      "description": "Universal archivist for personal file archives (Dropbox/B2/email exports). Filters for high-value content within an explicit tenxbrain.yml allow-list scan_paths gate."
     },
     {
       "name": "academic-verify",
@@ -232,7 +232,7 @@
     {
       "name": "brain-pdf",
       "path": "brain-pdf/SKILL.md",
-      "description": "Generate a publication-quality PDF from any brain page via the gstack make-pdf binary; strips private sections the way gbrain publish does, sanitizes emoji, applies running headers."
+      "description": "Generate a publication-quality PDF from any brain page via the gstack make-pdf binary; strips private sections the way tenxbrain publish does, sanitizes emoji, applies running headers."
     },
     {
       "name": "voice-note-ingest",
@@ -242,7 +242,7 @@
     {
       "name": "cold-start",
       "path": "cold-start/SKILL.md",
-      "description": "Day-one brain bootstrapping: sequence the highest-leverage data sources (contacts, calendar, email, conversations, social, archives) to go from empty brain to useful brain. Agents never hold raw OAuth tokens or API keys: Google data comes through gbrain's own connector, an offline export, or a host's credential gateway."
+      "description": "Day-one brain bootstrapping: sequence the highest-leverage data sources (contacts, calendar, email, conversations, social, archives) to go from empty brain to useful brain. Agents never hold raw OAuth tokens or API keys: Google data comes through tenxbrain's own connector, an offline export, or a host's credential gateway."
     },
     {
       "name": "ask-user",
@@ -255,14 +255,14 @@
       "description": "Compress an agent's routing file (RESOLVER.md or AGENTS.md) by replacing skill-per-row tables with functional-area dispatcher entries. Two-layer dispatch keeps every sub-skill reachable at ~50% of the file size."
     },
     {
-      "name": "gbrain-advisor",
-      "path": "gbrain-advisor/SKILL.md",
-      "description": "Proactive 'make the most of gbrain' coaching. Runs gbrain advisor on a cadence and pings the user with the top high-leverage actions for their brain. Read-only; always asks before fixing."
+      "name": "tenxbrain-advisor",
+      "path": "tenxbrain-advisor/SKILL.md",
+      "description": "Proactive 'make the most of tenxbrain' coaching. Runs tenxbrain advisor on a cadence and pings the user with the top high-leverage actions for their brain. Read-only; always asks before fixing."
     },
     {
       "name": "brain-taxonomist",
       "path": "brain-taxonomist/SKILL.md",
-      "description": "Filing gate consulted before every brain page write. Reads the active schema pack via `gbrain schema show --json`; emits a recommended filing path with reasoning."
+      "description": "Filing gate consulted before every brain page write. Reads the active schema pack via `tenxbrain schema show --json`; emits a recommended filing path with reasoning."
     },
     {
       "name": "eiirp",
@@ -272,12 +272,12 @@
     {
       "name": "schema-unify",
       "path": "schema-unify/SKILL.md",
-      "description": "Migrate a brain off a noisy 24+-type pack onto gbrain-base-v2 (15 canonical types). 7-phase workflow: brain \u2192 assess \u2192 propose \u2192 apply \u2192 sync \u2192 verify \u2192 commit. Wraps the v0.41.22 unify-types PROTECTED Minion handler."
+      "description": "Migrate a brain off a noisy 24+-type pack onto tenxbrain-base-v2 (15 canonical types). 7-phase workflow: brain \u2192 assess \u2192 propose \u2192 apply \u2192 sync \u2192 verify \u2192 commit. Wraps the v0.41.22 unify-types PROTECTED Minion handler."
     },
     {
       "name": "skill-optimizer",
       "path": "skill-optimizer/SKILL.md",
-      "description": "Self-evolving skill optimization via gbrain skillopt \u2014 SkillOpt-paper-grounded text-space optimizer with validation gating (median-of-3 + epsilon=0.05), bundled-skill safety, bootstrap review sentinel, per-skill DB lock, and atomic versioned writes."
+      "description": "Self-evolving skill optimization via tenxbrain skillopt \u2014 SkillOpt-paper-grounded text-space optimizer with validation gating (median-of-3 + epsilon=0.05), bundled-skill safety, bootstrap review sentinel, per-skill DB lock, and atomic versioned writes."
     },
     {
       "name": "measure-before-you-fix",
@@ -372,7 +372,7 @@
     {
       "name": "db-repair",
       "path": "db-repair/SKILL.md",
-      "description": "Auto-fix gbrain Postgres access: GBRAIN_DB_ACCESS marker -> diagnose -> tiered gbrain db-repair ladder -> verify"
+      "description": "Auto-fix tenxbrain Postgres access: TENX_DB_ACCESS marker -> diagnose -> tiered tenxbrain db-repair ladder -> verify"
     },
     {
       "name": "postgres-adopt",
@@ -382,16 +382,16 @@
     {
       "name": "remote-mcp",
       "path": "remote-mcp/SKILL.md",
-      "description": "Publish the user's own gbrain over MCP with `gbrain mcp expose` (Tailscale by default, Funnel only for cloud agents), keep the server alive as a user service, then grant, install and verify one least-privilege client per consumer."
+      "description": "Publish the user's own tenxbrain over MCP with `tenxbrain mcp expose` (Tailscale by default, Funnel only for cloud agents), keep the server alive as a user service, then grant, install and verify one least-privilege client per consumer."
     }
   ],
   "dependencies": {
     "runtime": "bun",
-    "package": "gbrain"
+    "package": "tenxbrain"
   },
   "setup": {
     "skill": "setup",
-    "description": "Auto-provision Supabase or PGLite and configure GBrain (< 2 min)"
+    "description": "Auto-provision Supabase or PGLite and configure TenxBrain (< 2 min)"
   },
   "recipes_dir": "recipes/",
   "resolver": "RESOLVER.md",

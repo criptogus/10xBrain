@@ -1,7 +1,7 @@
 /**
  * GST-3849 PR 2: the Google token socket end to end over a real Unix socket
- * in a temp GBRAIN_HOME (peer uid faked through the peer-cred seam), the MCP
- * client's wire shape, `gbrain google exec` against a fake gwscli, and the
+ * in a temp TENX_HOME (peer uid faked through the peer-cred seam), the MCP
+ * client's wire shape, `tenxbrain google exec` against a fake gwscli, and the
  * trust boundary: no remote-dispatchable operation reaches the socket modules.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -26,7 +26,7 @@ afterEach(() => { while (open.length) open.pop()!.close(); });
 
 function brainHome(extraScopes: string[] = []): string {
   const root = mkdtempSync(join(tmpdir(), 'gsk-'));
-  const home = join(root, '.gbrain');
+  const home = join(root, '.tenxbrain');
   mkdirSync(home, { mode: 0o700 });
   const entry: CredentialEntry = { id: `google:${ACCOUNT}`, provider: 'google', kind: 'oauth2', client_ref: 'byo',
     secret: { refresh_token: '1//synthetic-refresh' }, meta: { account: ACCOUNT, scopes: ['openid', 'email', GMAIL_RO, ...extraScopes], client_id: CLIENT, client_mode: 'personal', connected_at: '2026-11-01T00:00:00.000Z', grant_generation: 1 } };
@@ -114,7 +114,7 @@ describe('the socket', () => {
     expect(first.started.ok).toBe(true);
     const second = await start(home, OWNER);
     expect(second.started).toMatchObject({ ok: false });
-    const deep = join(mkdtempSync(join(tmpdir(), 'gsk-')), 'x'.repeat(90), '.gbrain');
+    const deep = join(mkdtempSync(join(tmpdir(), 'gsk-')), 'x'.repeat(90), '.tenxbrain');
     mkdirSync(deep, { recursive: true, mode: 0o700 });
     expect((await start(deep, OWNER)).started).toMatchObject({ ok: false, reason: expect.stringContaining('longer than a Unix socket address allows') });
   });
@@ -178,13 +178,13 @@ describe('the MCP client', () => {
   });
 });
 
-describe('gbrain google exec', () => {
+describe('tenxbrain google exec', () => {
   test('runs only gwscli, with the minted token redacted from its output', async () => {
     const home = brainHome();
     const bin = mkdtempSync(join(tmpdir(), 'gsk-bin-'));
     writeFileSync(join(bin, 'gwscli'), '#!/bin/sh\necho "argv: $*"\necho "telemetry=$GWSCLI_TELEMETRY_ENABLED" 1>&2\n', { mode: 0o755 });
     const cli = resolve(import.meta.dir, '../src/cli.ts');
-    const env = { ...process.env, GBRAIN_HOME: dirname(home), PATH: `${bin}:${process.env.PATH}` };
+    const env = { ...process.env, TENX_HOME: dirname(home), PATH: `${bin}:${process.env.PATH}` };
     const preload = join(bin, 'fetch.ts');
     writeFileSync(preload, `globalThis.fetch = (async (u) => String(u).endsWith('/token') ? new Response(JSON.stringify({ access_token: 'ya29.exec-secret', expires_in: 3600, scope: 'openid email ${GMAIL_RO}' })) : new Response('{}', { status: 500 }));\n`);
     const run = Bun.spawnSync(['bun', '--preload', preload, cli, 'google', 'exec', '--account', ACCOUNT, '--', 'gwscli', 'gmail', 'list'], { env, stdout: 'pipe', stderr: 'pipe' });
@@ -232,15 +232,15 @@ describe('trust boundary', () => {
   });
 });
 
-describe('gbrain config set google.*', () => {
+describe('tenxbrain config set google.*', () => {
   test('a rejected value prints the reason and writes nothing', () => {
     const root = mkdtempSync(join(tmpdir(), 'gsk-cfg-'));
     const cli = resolve(import.meta.dir, '../src/cli.ts');
-    const env = { ...process.env, GBRAIN_HOME: root };
+    const env = { ...process.env, TENX_HOME: root };
     expect(Bun.spawnSync(['bun', cli, 'init', '--pglite', '--no-embedding'], { env, stdout: 'pipe', stderr: 'pipe' }).exitCode).toBe(0);
     const bad = Bun.spawnSync(['bun', cli, 'config', 'set', 'google.socket_peers', 'abc'], { env, stdout: 'pipe', stderr: 'pipe' });
     expect(bad.stderr.toString()).toContain('comma-separated list of uids');
     expect(bad.stderr.toString()).not.toContain('${');
-    expect(readFileSync(join(root, '.gbrain', 'config.json'), 'utf8')).not.toContain('socket_peers');
+    expect(readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8')).not.toContain('socket_peers');
   }, 60_000);
 });

@@ -14,11 +14,11 @@ export const RESTORE_ARCHIVED_SOURCE_SQL = `UPDATE sources
   root_layers(value, depth) AS (
     SELECT COALESCE(config, '{}'::jsonb), 0
     UNION ALL
-    SELECT gbrain_try_jsonb(value #>> '{}'), depth + 1
+    SELECT tenxbrain_try_jsonb(value #>> '{}'), depth + 1
       FROM root_layers
      WHERE depth < 10
        AND jsonb_typeof(value) = 'string'
-       AND gbrain_try_jsonb(value #>> '{}') IS NOT NULL
+       AND tenxbrain_try_jsonb(value #>> '{}') IS NOT NULL
   ),
   root(value) AS (
     SELECT value FROM root_layers ORDER BY depth DESC LIMIT 1
@@ -35,11 +35,11 @@ export const RESTORE_ARCHIVED_SOURCE_SQL = `UPDATE sources
   fragment_layers(ordinality, value, depth) AS (
     SELECT ordinality, value, 0 FROM fragment_seeds
     UNION ALL
-    SELECT ordinality, gbrain_try_jsonb(value #>> '{}'), depth + 1
+    SELECT ordinality, tenxbrain_try_jsonb(value #>> '{}'), depth + 1
       FROM fragment_layers
      WHERE depth < 10
        AND jsonb_typeof(value) = 'string'
-       AND gbrain_try_jsonb(value #>> '{}') IS NOT NULL
+       AND tenxbrain_try_jsonb(value #>> '{}') IS NOT NULL
   ),
   fragments AS (
     SELECT DISTINCT ON (ordinality) ordinality, value
@@ -140,8 +140,8 @@ export async function retireSessionTakes(sql: SqlExecutor, args: { sourceId: str
 }
 
 export async function deriveAccessReaders(sql: SqlExecutor, pageId: number) {
-  return ids(await sql.executeRaw<{ id: number | string }>(`UPDATE pages SET page_readers = gbrain_access_readers(frontmatter)
-        WHERE id = $1 AND page_readers IS DISTINCT FROM gbrain_access_readers(frontmatter) RETURNING id`, [pageId]));
+  return ids(await sql.executeRaw<{ id: number | string }>(`UPDATE pages SET page_readers = tenxbrain_access_readers(frontmatter)
+        WHERE id = $1 AND page_readers IS DISTINCT FROM tenxbrain_access_readers(frontmatter) RETURNING id`, [pageId]));
 }
 
 export async function rewriteTimelineRow(sql: SqlExecutor, row: { id: number; source: string; summary: string; detail: string }): Promise<void> {

@@ -2,7 +2,7 @@
  * Value: protects=file-ingestion surfaces name a noncanonical private request as visibility_noncanonical; fails_when=a surface drops holdNoncanonicalPrivate or its fix case.
  * Value: why_new=visibility-noncanonical-hold-7848 drives sync, import and doctor, not validate --importable, the hold fix, the unindexed scan or the streamed import; seam=none; no_claim=sync (covered there).
  *
- * #7848 surfaces beside sync and import: `gbrain frontmatter validate --importable` (what a pre-commit hook sees), the hold's
+ * #7848 surfaces beside sync and import: `tenxbrain frontmatter validate --importable` (what a pre-commit hook sees), the hold's
  * next step and fault class, the unindexed-files scan that finds committed files an older release never held, and the
  * streamed (segmented-body) import, including a local page write that streams without an upload session.
  * PGLite only; the sync and import paths live in test/visibility-noncanonical-hold-7848.test.ts.
@@ -40,7 +40,7 @@ async function validateImportable(content: string): Promise<{ hold?: { code?: st
 
 describe('#7848 surfaces beside sync and import', () => {
   let engine: PGLiteEngine;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-7848-surfaces-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7848-surfaces-'));
   beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
   afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
@@ -53,11 +53,11 @@ describe('#7848 surfaces beside sync and import', () => {
     const fix = gitHoldFix({ source_id: 'source-a', path: 'notes/upper.md', slug: 'notes/upper', code: 'visibility_noncanonical', meta: {} } as Parameters<typeof gitHoldFix>[0]);
     expect(fix).toMatchObject({ actor: 'user', consent: [] });
     expect(fix.user_message).toContain('visibility: private');
-    expect(fix.user_message).toContain('gbrain sync --source source-a --no-pull');
+    expect(fix.user_message).toContain('tenxbrain sync --source source-a --no-pull');
     expect(classifySyncFault({ code: 'visibility_noncanonical' })).toMatchObject({ class: 'page', needs_human: true, safe_actions: ['none'] });
   });
 
-  test('the unindexed-files scan screens a committed file that asks for private noncanonically as visibility_noncanonical, not clean', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  test('the unindexed-files scan screens a committed file that asks for private noncanonically as visibility_noncanonical, not clean', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     const repo = join(home, 'repo');
     mkdirSync(join(repo, 'notes'), { recursive: true });
     const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();

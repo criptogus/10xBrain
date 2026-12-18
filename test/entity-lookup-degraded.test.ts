@@ -5,7 +5,7 @@
  * throws. Before the fix the arm-2 / alias / hydrate reads each ended in a bare `catch`, so the call answered
  * `found:false` with nothing marking it partial and an agent told the user the entity does not exist. Now the answer
  * carries the typed degraded stage `entity_lookup_failed` (the shape search uses): `_meta.degraded` plus the
- * `[gbrain degraded: ...]` text block on MCP. The Rust engine's typed capability refusal still ends the call.
+ * `[tenxbrain degraded: ...]` text block on MCP. The Rust engine's typed capability refusal still ends the call.
  * Synthetic names only.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -237,13 +237,13 @@ describe('what does not change', () => {
 });
 
 // A lookup that SUCCEEDS and finds nothing is a real miss: it must stay a plain `found:false`, never a degraded result,
-// and it still exits 12 under GBRAIN_FAIL_ON_EMPTY=1 (#7177). Only a failed read earns `entity_lookup_failed`.
+// and it still exits 12 under TENX_FAIL_ON_EMPTY=1 (#7177). Only a failed read earns `entity_lookup_failed`.
 describe('a lookup that succeeds and finds nothing stays a real miss', () => {
   let home: string;
   beforeAll(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-entity-miss-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') }));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-entity-miss-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') }));
   });
   afterAll(() => { rmSync(home, { recursive: true, force: true }); });
 
@@ -251,7 +251,7 @@ describe('a lookup that succeeds and finds nothing stays a real miss', () => {
     const r = spawnSync('bun', ['run', 'src/cli.ts', 'entity', 'Nobody Example', '--json'], {
       cwd: process.cwd(),
       encoding: 'utf8',
-      env: { ...process.env, GBRAIN_HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_FAIL_ON_EMPTY: '', ...env },
+      env: { ...process.env, TENX_HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '', TENX_SKIP_STARTUP_HOOKS: '1', TENX_FAIL_ON_EMPTY: '', ...env },
       timeout: 120_000,
     });
     return { stdout: r.stdout ?? '', stderr: r.stderr ?? '', status: r.status ?? -1 };
@@ -267,8 +267,8 @@ describe('a lookup that succeeds and finds nothing stays a real miss', () => {
     expect(r.stderr).not.toContain('entity_lookup_failed');
   }, 180_000);
 
-  test('CLI --json with GBRAIN_FAIL_ON_EMPTY=1: still exits 12, still no degraded key', () => {
-    const r = cli({ GBRAIN_FAIL_ON_EMPTY: '1' });
+  test('CLI --json with TENX_FAIL_ON_EMPTY=1: still exits 12, still no degraded key', () => {
+    const r = cli({ TENX_FAIL_ON_EMPTY: '1' });
     expect(r.status).toBe(12);
     const body = JSON.parse(r.stdout);
     expect(body.found).toBe(false);

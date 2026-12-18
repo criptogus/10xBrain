@@ -382,7 +382,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
         for (const slug of ['people/bob-example', 'people/carol-example']) await b.put(slug, beliefPage({ type: 'person', title: slug }));
         const off = await doctor(b);
         expect(off).toMatchObject({ status: 'ok', severity: 'info', readiness_state: 'disabled_by_choice',
-          fix: { argv: ['gbrain', 'beliefs', 'enable', '--source', b.sourceId], ask_user: true } });
+          fix: { argv: ['tenxbrain', 'beliefs', 'enable', '--source', b.sourceId], ask_user: true } });
         await b.enable();
         const clean = await doctor(b, { tier: 'deep' });
         expect(clean.status).toBe('ok');
@@ -390,7 +390,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
         expect(clean.details!.sources).toMatchObject([{ source_id: b.sourceId, certified: true, drift: { count: 0, exact: true } }]);
         await bypassLink(b, 'people/bob-example');
         const drifted = await doctor(b);
-        expect(drifted).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'beliefs', 'reconcile', '--source', b.sourceId, '--json'], actor: 'agent' } });
+        expect(drifted).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'beliefs', 'reconcile', '--source', b.sourceId, '--json'], actor: 'agent' } });
         expect(drifted.message).toContain(`${b.sourceId}: 1 drifted slug(s) (e.g. companies/acme-example)`);
         const before = await b.lastId();
         const fixed = await doctor(b, { doFix: true });
@@ -627,9 +627,9 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
       });
     }, 120_000);
 
-    test('#37: gbrain beliefs resolves the source through the ambient chain, and a bare --source is refused', async () => {
+    test('#37: tenxbrain beliefs resolves the source through the ambient chain, and a bare --source is refused', async () => {
       await brain(async b => {
-        await withEnv({ GBRAIN_SOURCE: b.sourceId }, () => runBeliefs(b.engine, ['enable']));
+        await withEnv({ TENX_SOURCE: b.sourceId }, () => runBeliefs(b.engine, ['enable']));
         expect((await latestCoverage(b.engine, b.sourceId))?.type).toBe('coverage.complete');
         expect(await latestCoverage(b.engine, 'default')).toBeNull();
         await runBeliefs(b.engine, ['disable', '--source']);

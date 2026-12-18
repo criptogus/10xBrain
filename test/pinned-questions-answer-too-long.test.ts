@@ -86,7 +86,7 @@ describe('pinned-question refresh output cap (#7306)', () => {
     await refreshPin(engine, sourceId, slug, { trigger: 'manual', full: true, chat: cliCapError, leaseOwner: 't' });
     const receipt = await questionStatus(localCtx(engine, sourceId), { id });
     expect(receipt.blocked_reason).toBe('answer_too_long');
-    expect(receipt.fix).toMatchObject({ argv: ['gbrain', 'config', 'set', MAX_OUTPUT_TOKENS_KEY, '<tokens>'], actor: 'user', consent: ['paid'] });
+    expect(receipt.fix).toMatchObject({ argv: ['tenxbrain', 'config', 'set', MAX_OUTPUT_TOKENS_KEY, '<tokens>'], actor: 'user', consent: ['paid'] });
     expect(receipt.fix!.argv).not.toContain('--full');
   });
 

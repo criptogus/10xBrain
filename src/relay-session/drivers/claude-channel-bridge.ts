@@ -1,7 +1,7 @@
 /**
  * Zero-dep Unix-domain socket (AF_UNIX) PreToolUse / Elicitation hook bridge,
  * read-only supervisor CLAUDE_CONFIG_DIR manager, and optional claude/channel
- * stdio notification helpers for GBrain Agent Relay v2 ClaudeCliDriver
+ * stdio notification helpers for TenxBrain Agent Relay v2 ClaudeCliDriver
  * (Sections 1.1, 5.3, 7.2, 9.2 PR 4).
  *
  * Security invariants:
@@ -206,14 +206,14 @@ function pickShortUdsBaseDir(
   const candidates: string[] = [];
   if (explicitDir && explicitDir.trim()) candidates.push(resolve(explicitDir.trim()));
   if (process.platform === 'darwin') {
-    if (env.TMPDIR && env.TMPDIR.trim()) candidates.push(join(env.TMPDIR.trim(), `gbrain-${uid}`));
-    candidates.push(join(tmpdir(), `gbrain-${uid}`), `/tmp/gbrain-${uid}`);
+    if (env.TMPDIR && env.TMPDIR.trim()) candidates.push(join(env.TMPDIR.trim(), `tenxbrain-${uid}`));
+    candidates.push(join(tmpdir(), `tenxbrain-${uid}`), `/tmp/tenxbrain-${uid}`);
   } else {
     if (env.XDG_RUNTIME_DIR && env.XDG_RUNTIME_DIR.trim()) {
-      candidates.push(join(env.XDG_RUNTIME_DIR.trim(), `gbrain-${uid}`));
+      candidates.push(join(env.XDG_RUNTIME_DIR.trim(), `tenxbrain-${uid}`));
     }
-    if (env.TMPDIR && env.TMPDIR.trim()) candidates.push(join(env.TMPDIR.trim(), `gbrain-${uid}`));
-    candidates.push(join(tmpdir(), `gbrain-${uid}`), `/tmp/gbrain-${uid}`);
+    if (env.TMPDIR && env.TMPDIR.trim()) candidates.push(join(env.TMPDIR.trim(), `tenxbrain-${uid}`));
+    candidates.push(join(tmpdir(), `tenxbrain-${uid}`), `/tmp/tenxbrain-${uid}`);
   }
   for (const dir of [...new Set(candidates)]) {
     const sampleSock = join(dir, 'ch-1234567890ab.sock');
@@ -221,7 +221,7 @@ function pickShortUdsBaseDir(
       return ensureVerifiedUdsDir(dir, 'relay v2 claude hook UDS directory');
     }
   }
-  return ensureVerifiedUdsDir(`/tmp/gbrain-${uid}`, 'relay v2 claude hook UDS directory');
+  return ensureVerifiedUdsDir(`/tmp/tenxbrain-${uid}`, 'relay v2 claude hook UDS directory');
 }
 
 function normalizeRelativePath(rawPath: string, workspaceRoot: string): string {
@@ -727,15 +727,15 @@ export class ClaudeHookUdsBridge {
       resp = isApprove
         ? buildElicitationResponse('accept', {
             content: input.formValues ?? {},
-            reason: input.note ?? 'Approved once via GBrain Agent Relay v2',
+            reason: input.note ?? 'Approved once via TenxBrain Agent Relay v2',
           })
         : buildElicitationResponse('decline', {
-            reason: input.note ?? 'Denied via GBrain Agent Relay v2',
+            reason: input.note ?? 'Denied via TenxBrain Agent Relay v2',
           });
     } else {
       resp = isApprove
-        ? buildPreToolUseResponse('allow', input.note ?? 'Approved once via GBrain Agent Relay v2')
-        : buildPreToolUseResponse('deny', input.note ?? 'Denied via GBrain Agent Relay v2');
+        ? buildPreToolUseResponse('allow', input.note ?? 'Approved once via TenxBrain Agent Relay v2')
+        : buildPreToolUseResponse('deny', input.note ?? 'Denied via TenxBrain Agent Relay v2');
     }
 
     let delivered = 0;
@@ -881,7 +881,7 @@ function shellSingleQuote(value: string): string {
 
 /**
  * Resolve an executable absolute command line for Claude Code's PreToolUse and
- * Elicitation hook commands using the current gbrain CLI or compiled binary.
+ * Elicitation hook commands using the current tenxbrain CLI or compiled binary.
  */
 export function resolveDefaultClaudeHookCommand(bridgeClientConfigPath: string): string {
   const execBase = basename(process.execPath).toLowerCase();
@@ -1117,7 +1117,7 @@ export function parseClaudeChannelNotification(
 
 /**
  * Executable hook-bridge client invoked by Claude Code's PreToolUse and
- * Elicitation hooks (`gbrain relay hook-bridge --config <bridge-client.json>`).
+ * Elicitation hooks (`tenxbrain relay hook-bridge --config <bridge-client.json>`).
  * Always returns a valid Claude hook JSON payload and fails closed on any error.
  */
 export async function runClaudeHookBridgeCli(opts: {

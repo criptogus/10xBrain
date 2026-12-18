@@ -27,8 +27,8 @@ const OUTPUT = loadSchema('skill-resolver.v1.turn-output');
 const CATALOG = loadSchema('skill-resolver.v1.build-input');
 const RECEIPT = loadSchema('skill-resolver.v1.build-receipt');
 const SKILLS = [
-  { id: 'gbrain:deploy', name: 'deploy', description: 'Ship a service to production after the tests pass', path: '/skills/deploy/SKILL.md' },
-  { id: 'gbrain:reports', name: 'reports', description: 'Write weekly status reports', triggers: ['status report'] },
+  { id: 'tenxbrain:deploy', name: 'deploy', description: 'Ship a service to production after the tests pass', path: '/skills/deploy/SKILL.md' },
+  { id: 'tenxbrain:reports', name: 'reports', description: 'Write weekly status reports', triggers: ['status report'] },
   { id: 'x:off', name: 'off', eligible: false },
 ];
 
@@ -56,7 +56,7 @@ describe('build input (the --from-json catalog)', () => {
   });
   test('accepted catalogs validate; refused ones do not', () => {
     const openclaw = { workspaceDir: '/work/acme-example', managedSkillsDir: '/work/acme-example/skills', skills: [{ name: 'deploy', description: 'Ship it', eligible: true, disabled: false, modelVisible: true, emoji: 'x' }] };
-    const deprecated = [...SKILLS, { id: 'x:old', name: 'old', deprecated: true, replaced_by: 'gbrain:reports' }];
+    const deprecated = [...SKILLS, { id: 'x:old', name: 'old', deprecated: true, replaced_by: 'tenxbrain:reports' }];
     for (const g of [SKILLS, { skills: SKILLS }, [], openclaw, deprecated]) { expect(validate(CATALOG, g)).toEqual([]); expect(() => readJsonSource(JSON.stringify(g))).not.toThrow(); }
     for (const b of [{ workspaceDir: '/w', skills: [{ description: 'no name' }] }, { workspaceDir: '/w', skills: [{ name: 'a', disabled: 'yes' }] }]) {
       expect(validate(CATALOG, b).length).toBeGreaterThan(0);

@@ -1,9 +1,9 @@
 /**
- * BrainEngine parity — the statements `gbrain export` ran through `executeRaw`.
+ * BrainEngine parity — the statements `tenxbrain export` ran through `executeRaw`.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: each member below returns the same observable result on every engine arm (PGLite always; Postgres
- *    with DATABASE_URL; the Rust arm with GBRAIN_TEST_RUST_ARM=1, where these members are held as raw_sql and the arm
+ *    with DATABASE_URL; the Rust arm with TENX_TEST_RUST_ARM=1, where these members are held as raw_sql and the arm
  *    answers what the harness records for a held member).
  *  - Regression: an engine that answers one of these differently writes a different export tree; the Rust engine has
  *    no SQL, so each statement has to exist as a typed member it can implement.

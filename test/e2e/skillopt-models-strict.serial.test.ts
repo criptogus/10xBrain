@@ -76,9 +76,9 @@ const origWrite = process.stderr.write.bind(process.stderr);
 let stderr = '';
 
 const ENV = () => ({
-  GBRAIN_HOME: tmpHome, GBRAIN_AUDIT_DIR: skillsDir, ANTHROPIC_API_KEY: 'sk-ant-test', OPENAI_API_KEY: undefined,
-  GBRAIN_MODEL: undefined, GBRAIN_CHAT_MODEL: undefined, GBRAIN_EXPANSION_MODEL: undefined,
-  GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_MODEL_DISCOVERY: 'off',
+  TENX_HOME: tmpHome, TENX_AUDIT_DIR: skillsDir, ANTHROPIC_API_KEY: 'sk-ant-test', OPENAI_API_KEY: undefined,
+  TENX_MODEL: undefined, TENX_CHAT_MODEL: undefined, TENX_EXPANSION_MODEL: undefined,
+  TENX_EMBEDDING_MODEL: undefined, TENX_MODEL_DISCOVERY: 'off',
 });
 const inEnv = <T>(fn: () => Promise<T>) => withEnv(ENV(), fn);
 
@@ -106,8 +106,8 @@ async function explicitEverything(deep = OPUS): Promise<void> {
   await engine.setConfig('models.tier.utility', HAIKU);
   await engine.setConfig('models.chat', SONNET);
   await engine.setConfig('search.reranker.model', 'voyage:rerank-2.5');
-  fs.mkdirSync(path.join(tmpHome, '.gbrain'), { recursive: true });
-  fs.writeFileSync(path.join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_model: 'openai:text-embedding-3-large' }));
+  fs.mkdirSync(path.join(tmpHome, '.tenxbrain'), { recursive: true });
+  fs.writeFileSync(path.join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_model: 'openai:text-embedding-3-large' }));
   await reconfigureGatewayWithEngine(engine);
 }
 
@@ -195,8 +195,8 @@ describe('runSkillOpt models plan', () => {
       await reconfigureGatewayWithEngine(engine);
       const msg = await strictCode(runSkillOpt(await baseOpts()));
       expect(chatCalls).toBe(0);
-      expect(msg).toContain(`gbrain config set models.tier.deep ${SONNET}`);
-      expect(msg).toContain(`gbrain config set models.tier.utility ${SONNET}`);
+      expect(msg).toContain(`tenxbrain config set models.tier.deep ${SONNET}`);
+      expect(msg).toContain(`tenxbrain config set models.tier.utility ${SONNET}`);
       expect(fs.existsSync(path.join(skillsDir, currentAuditFilename()))).toBe(false);
     });
   });
@@ -340,7 +340,7 @@ describe('guarded bootstrap', () => {
       expect(preview.models_plan.map((e) => e.touchpoint)).toEqual(['optimizer']);
       expect(chatCalls).toBe(0);
       const msg = await strictCode(bootstrap({ modelsStrict: true }));
-      expect(msg).toContain('gbrain config set models.tier.deep');
+      expect(msg).toContain('tenxbrain config set models.tier.deep');
       expect(chatCalls).toBe(0);
     });
   });

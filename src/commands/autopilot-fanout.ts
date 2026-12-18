@@ -423,7 +423,7 @@ export function selectSourcesForDispatch(
  * dispatch when `shouldFullCycle` is true.
  *
  * Fallback path: if `listAllSources` returns 0 rows (fresh install before
- * `gbrain sources add`, or `sources` table not migrated yet), submit ONE
+ * `tenxbrain sources add`, or `sources` table not migrated yet), submit ONE
  * legacy autopilot-cycle with no source_id so the existing single-source
  * brain keeps working.
  */
@@ -588,7 +588,7 @@ export async function dispatchPerSource(
       // normalizeQueuedSourcePhases passes a freshness subset through as-is.
       // #5198: a claimed source awaiting activation is treated the same way,
       // so its cycle does not fail on a sync that is refused by contract, and
-      // so is a gbrain-owned content directory where sync does not apply (P4.2).
+      // so is a tenxbrain-owned content directory where sync does not apply (P4.2).
       const skip = await automaticSyncSkip(engine, src, activationPending);
       if (skip?.reason !== 'sync_disabled') reportAutomaticSyncSkip(src.id, skip, 'fanout_sync_skipped', opts.jsonMode === true, opts.jsonMode ? emit : log);
       const syncDisabled = !!skip;
@@ -704,7 +704,7 @@ export function isGlobalMaintenanceStale(lastGlobalAtIso: string | null, now = D
 
 /**
  * #4578: the global maintenance job deadline. Precedence:
- * GBRAIN_GLOBAL_MAINTENANCE_TIMEOUT_MS > config autopilot.global_maintenance_timeout_ms
+ * TENX_GLOBAL_MAINTENANCE_TIMEOUT_MS > config autopilot.global_maintenance_timeout_ms
  * > the autopilot full-cycle default. Values below one minute are ignored.
  */
 export async function resolveGlobalMaintenanceTimeoutMs(engine: BrainEngine, fallbackMs: number): Promise<number> {
@@ -712,7 +712,7 @@ export async function resolveGlobalMaintenanceTimeoutMs(engine: BrainEngine, fal
     const n = raw ? Number(raw) : NaN;
     return Number.isSafeInteger(n) && n >= 60_000 ? n : null;
   };
-  return parse(process.env.GBRAIN_GLOBAL_MAINTENANCE_TIMEOUT_MS)
+  return parse(process.env.TENX_GLOBAL_MAINTENANCE_TIMEOUT_MS)
     ?? parse(await engine.getConfig('autopilot.global_maintenance_timeout_ms'))
     ?? fallbackMs;
 }

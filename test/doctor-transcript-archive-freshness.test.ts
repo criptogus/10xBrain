@@ -2,7 +2,7 @@
  * GST-2768 PR 3: the transcript_archive_freshness doctor check. Off is ok with no noise; with the archive on it warns
  * when the newest archived day is more than transcripts.archive.stale_days behind the newest session day the last run
  * read (fix: archive run, or backfill --from when the gap is wider than one run); the check itself reads no reader, when no maintenance pass has run
- * the archive in that long (fix: gbrain autopilot --install), and lists held days with their codes; a harness with
+ * the archive in that long (fix: tenxbrain autopilot --install), and lists held days with their codes; a harness with
  * no readable sessions is informational. PGLite, synthetic sessions only.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -79,8 +79,8 @@ describe('transcript_archive_freshness', () => {
     expect(check.status).toBe('warn');
     expect(check.message).toContain('codex');
     expect(check.message).toContain('3 day(s) behind');
-    expect(check.fix?.argv).toEqual(['gbrain', 'transcripts', 'archive', 'run']);
-    expect(check.fix?.verify?.argv).toEqual(['gbrain', 'doctor', '--only', 'transcript_archive_freshness', '--json']);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'transcripts', 'archive', 'run']);
+    expect(check.fix?.verify?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'transcript_archive_freshness', '--json']);
   }, 60_000);
 
   test('a gap wider than one run names the backfill with --from', async () => {
@@ -90,7 +90,7 @@ describe('transcript_archive_freshness', () => {
     const readers = [staticReader('codex', [said('codex-old-2026-11-01', '2026-11-01T08:00:00.000Z'), said('codex-new', '2026-11-09T08:00:00.000Z')])];
     const check = await checkTranscriptArchiveFreshness(engine, { readers, nowMs: NOW.getTime() });
     expect(check.status).toBe('warn');
-    expect(check.fix?.argv).toEqual(['gbrain', 'transcripts', 'archive', 'backfill', '--from', '2026-11-02']);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'transcripts', 'archive', 'backfill', '--from', '2026-11-02']);
   }, 60_000);
 
   test('an archive in step with its sessions and a recent pass is ok', async () => {
@@ -108,7 +108,7 @@ describe('transcript_archive_freshness', () => {
     const check = await checkTranscriptArchiveFreshness(engine, { readers, nowMs: NOW.getTime() });
     expect(check.status).toBe('warn');
     expect(check.message).toContain('codex: no archive run has read codex successfully since 2026-11-01T12:00:00.000Z');
-    expect(check.fix?.argv).toEqual(['gbrain', 'transcripts', 'archive', 'run']);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'transcripts', 'archive', 'run']);
   }, 60_000);
 
   test('a harness with no readable sessions is informational', async () => {
@@ -136,7 +136,7 @@ describe('transcript_archive_freshness', () => {
     const check = await checkTranscriptArchiveFreshness(engine, { readers, nowMs: NOW.getTime() });
     expect(check.status).toBe('warn');
     expect(check.message).toContain('no maintenance pass has run the archive');
-    expect(check.fix?.argv).toEqual(['gbrain', 'autopilot', '--install']);
+    expect(check.fix?.argv).toEqual(['tenxbrain', 'autopilot', '--install']);
   }, 60_000);
 
   test('a recorded maintenance error is shown', async () => {

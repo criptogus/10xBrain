@@ -1224,7 +1224,7 @@ function stripCrossOriginSensitiveHeaders(headers: Record<string, string>): Reco
       lower === 'authorization' ||
       lower === 'cookie' ||
       lower === 'proxy-authorization' ||
-      lower.startsWith('x-gbrain-') ||
+      lower.startsWith('x-tenxbrain-') ||
       lower.startsWith('webhook-')
     ) continue;
     out[k] = v;

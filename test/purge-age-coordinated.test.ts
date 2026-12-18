@@ -1,5 +1,5 @@
 /**
- * The coordinated purge (the `purge` job, the cycle phase, `gbrain pages purge-deleted`) refuses an age that is not a
+ * The coordinated purge (the `purge` job, the cycle phase, `tenxbrain pages purge-deleted`) refuses an age that is not a
  * finite number of hours, 0 or more, before any step runs. The recorded-tombstone expiry used to clamp a negative age
  * to 0 and hard-delete every recorded tombstone even though the engine purge itself refuses that age. The carry and its
  * read-only forecast (the manual purge's preview) refuse the same ages. Runs on PGLite, and on Postgres when

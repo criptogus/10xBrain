@@ -13,18 +13,18 @@ const opts = {
 
 describe('v0.29.1 migration', () => {
   let tmp: string;
-  let oldGbrainHome: string | undefined;
+  let oldtenxbrainHome: string | undefined;
 
   beforeEach(async () => {
-    oldGbrainHome = process.env.GBRAIN_HOME;
-    tmp = mkdtempSync(join(tmpdir(), 'gbrain-v0291-'));
-    process.env.GBRAIN_HOME = tmp;
+    oldtenxbrainHome = process.env.TENX_HOME;
+    tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-v0291-'));
+    process.env.TENX_HOME = tmp;
 
-    const gbrainHome = join(tmp, '.gbrain');
+    const tenxbrainHome = join(tmp, '.tenxbrain');
     const dbPath = join(tmp, 'brain-db');
-    mkdirSync(gbrainHome, { recursive: true });
+    mkdirSync(tenxbrainHome, { recursive: true });
     writeFileSync(
-      join(gbrainHome, 'config.json'),
+      join(tenxbrainHome, 'config.json'),
       JSON.stringify({ engine: 'pglite', database_path: dbPath }, null, 2) + '\n',
     );
 
@@ -38,8 +38,8 @@ describe('v0.29.1 migration', () => {
   });
 
   afterEach(() => {
-    if (oldGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = oldGbrainHome;
+    if (oldtenxbrainHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = oldtenxbrainHome;
     rmSync(tmp, { recursive: true, force: true });
   });
 

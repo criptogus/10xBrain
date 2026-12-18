@@ -13,7 +13,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { operations } from '../src/core/operations.ts';
 import type { OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 const del = operations.find((o) => o.name === 'delta')!;
@@ -22,7 +22,7 @@ const putPage = operations.find((o) => o.name === 'put_page')!;
 function localCtx(): OperationContext {
   return {
     engine,
-    config: {} as GBrainConfig,
+    config: {} as TenxBrainConfig,
     logger: { info: () => {}, warn: () => {}, error: () => {} },
     dryRun: false,
     remote: false,

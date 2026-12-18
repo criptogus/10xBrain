@@ -59,7 +59,7 @@ const WHY: Record<GrammarDiagnostic['reason'], string> = {
 
 const verifyFor = (slug: string, sourceId: string): Action => readFix(
   'Re-reads this page\'s line-grammar findings after an edit, read-only.',
-  { argv: ['gbrain', 'get', '--source', sourceId, '--grammar-diagnostics', '--', slug],
+  { argv: ['tenxbrain', 'get', '--source', sourceId, '--grammar-diagnostics', '--', slug],
     mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, grammar_diagnostics: true } } });
 
 /** The bare form of a decorated relation line (`- **works_at** [[x]]` -> `- works_at [[x]]`). */
@@ -76,7 +76,7 @@ export function segmentedGrammarSkip(slug: string, sourceId: string): LineGramma
     state: 'skipped', reason: 'page_body_segmented',
     message: `Line-grammar diagnostics parse the whole body as one string, and page ${slug} stores its body in segments, so they were skipped; nothing about this page's typed lines is known. The rest of this response is complete.`,
     fix: readFix("Returns the page's outline and its first window, to read its typed lines directly.",
-      { argv: ['gbrain', 'get', '--source', sourceId, '--body', 'auto', '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, body: 'auto' } } }),
+      { argv: ['tenxbrain', 'get', '--source', sourceId, '--body', 'auto', '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, body: 'auto' } } }),
   };
 }
 
@@ -104,7 +104,7 @@ export async function lineGrammarReport(engine: BrainEngine, opts: {
     return {
       state: 'diagnostics_failed',
       message: `Line-grammar diagnostics could not read the brain's grammar settings or schema pack (${(e as Error).message}); nothing about this page's typed lines is known.`,
-      fix: readFix('Checks the brain\'s configuration and schema pack health, read-only.', { argv: ['gbrain', 'doctor', '--json'] }),
+      fix: readFix('Checks the brain\'s configuration and schema pack health, read-only.', { argv: ['tenxbrain', 'doctor', '--json'] }),
     };
   }
   const parsed = parseLineGrammar(opts.body, { declaredTypes, explainGuards: opts.limit === undefined });
@@ -119,7 +119,7 @@ export async function lineGrammarReport(engine: BrainEngine, opts: {
     state: 'ok', enabled: settings.enabled, mode: 'effective', pack,
     relations: parsed.relations.length, facts: parsed.facts.length, findings, total: all.length, details_truncated: truncated,
     ...(truncated ? { more: readFix('Lists every line-grammar finding for this page, read-only.', {
-      argv: ['gbrain', 'get', '--source', opts.sourceId, '--grammar-diagnostics', '--', opts.slug],
+      argv: ['tenxbrain', 'get', '--source', opts.sourceId, '--grammar-diagnostics', '--', opts.slug],
       mcp: { tool: 'get_page', arguments: { slug: opts.slug, source_id: opts.sourceId, grammar_diagnostics: true } } }) } : {}),
   };
 }

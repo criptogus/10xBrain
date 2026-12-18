@@ -1,9 +1,9 @@
 /**
- * `gbrain repair duplicate-facts` (#7043): retire exact copies of one active
+ * `tenxbrain repair duplicate-facts` (#7043): retire exact copies of one active
  * fact, keeping a fenced copy when there is one, else the oldest.
  *
  * A group is the active facts of one source and visibility (and one speaker)
- * that share `gbrain_fact_fingerprint`; near duplicates (rewordings) are never
+ * that share `tenxbrain_fact_fingerprint`; near duplicates (rewordings) are never
  * grouped. The oldest fenced row is kept, or the oldest row (created_at, then
  * id) when none is fenced (G4: the page file is the record, so a database-only
  * legacy copy of a fenced claim is the one retired; keeping it instead held
@@ -75,10 +75,10 @@ export async function findDuplicateFacts(engine: BrainEngine, sourceIds: string[
   const rows = await engine.executeRaw<{ id: number | string; source_id: string; visibility: string; fp: string; fact: string; entity_slug: string | null;
     fenced: boolean; row_num: number | string | null; source_markdown_slug: string | null; speaker: string }>(`
     SELECT * FROM (
-      SELECT f.id, f.source_id, f.visibility, gbrain_fact_fingerprint(f.fact) AS fp, f.fact, f.entity_slug, f.row_num, f.source_markdown_slug, f.created_at,
+      SELECT f.id, f.source_id, f.visibility, tenxbrain_fact_fingerprint(f.fact) AS fp, f.fact, f.entity_slug, f.row_num, f.source_markdown_slug, f.created_at,
              COALESCE(f.attributed_to, '') AS speaker,
              (f.row_num IS NOT NULL AND f.source_markdown_slug IS NOT NULL AND COALESCE(f.source, '') NOT LIKE 'cli:%') AS fenced,
-             count(*) OVER (PARTITION BY f.source_id, f.visibility, COALESCE(f.attributed_to, ''), gbrain_fact_fingerprint(f.fact)) AS n
+             count(*) OVER (PARTITION BY f.source_id, f.visibility, COALESCE(f.attributed_to, ''), tenxbrain_fact_fingerprint(f.fact)) AS n
         FROM facts f
        WHERE f.source_id = ANY($1::text[]) AND f.expired_at IS NULL AND (f.valid_until IS NULL OR f.valid_until > now())
          AND f.superseded_by IS NULL AND COALESCE(f.source, '') <> ALL($2::text[])
@@ -127,7 +127,7 @@ interface ApprovedGroup extends DuplicateGroup { selection: { source_ids: string
 interface GroupItem extends RepairItem { group: DuplicateGroup; hash: string; last: boolean }
 
 function previewCommand(scope: RepairScope, includeCrossEntity: boolean): string {
-  return `gbrain repair duplicate-facts${scope.source_ids.length === 1 ? ` --source ${scope.source_ids[0]}` : ''}${includeCrossEntity ? ' --include-cross-entity' : ''}`;
+  return `tenxbrain repair duplicate-facts${scope.source_ids.length === 1 ? ` --source ${scope.source_ids[0]}` : ''}${includeCrossEntity ? ' --include-cross-entity' : ''}`;
 }
 
 const sourcesOf = (engine: BrainEngine, scope: RepairScope) => engine.executeRaw<{ id: string; incarnation: string }>(
@@ -181,7 +181,7 @@ export const duplicateFactsRepair: RepairHandler = {
           ...(repeatedFenceCopies ? { repeated_fence: repeatedFenceCopies } : {}) } };
     }
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair duplicate-facts --apply retires only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair duplicate-facts --apply retires only the set a preview printed.',
         `Preview first: ${command} — show the user the listing, then run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`,
         'docs/guides/repair.md#explicit-only-repair-kinds');
     }
@@ -213,7 +213,7 @@ export const duplicateFactsRepair: RepairHandler = {
 async function unchanged(db: BrainEngine, group: DuplicateGroup, rows: DuplicateRow[]): Promise<DuplicateRow[]> {
   const live = await db.executeRaw<{ id: number | string; entity_slug: string | null; row_num: number | string | null; source_markdown_slug: string | null }>(
     `SELECT id, entity_slug, row_num, source_markdown_slug FROM facts
-      WHERE source_id=$1 AND id=ANY($2::bigint[]) AND visibility=$3 AND gbrain_fact_fingerprint(fact)=$4
+      WHERE source_id=$1 AND id=ANY($2::bigint[]) AND visibility=$3 AND tenxbrain_fact_fingerprint(fact)=$4
         AND expired_at IS NULL AND (valid_until IS NULL OR valid_until > now()) AND superseded_by IS NULL`,
     [group.source_id, rows.map(r => r.id), group.visibility, group.fingerprint]);
   const byId = new Map(live.map(r => [Number(r.id), r]));

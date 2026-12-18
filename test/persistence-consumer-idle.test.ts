@@ -13,12 +13,12 @@ import { admission, fixtures, initializeFixtures, prepared, selectFixtureHost, t
 import { withEnv } from './helpers/with-env.ts';
 import { waitFor } from './helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-consumer-idle-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-consumer-idle-'));
 const config: HarnessConfig = {
   kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
   seed: 5370, schedules: 0, operations: 0, sourceIds: ['consumer-idle'], principalIds: [randomUUID()],
 };
-const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
 let engine: PGLiteEngine;
 
 beforeAll(async () => withEnv(env, async () => {

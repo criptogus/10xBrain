@@ -1,8 +1,8 @@
 # 01. Storage engine seam: BrainEngine, engine-sql, and raw-SQL bypass
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Reference repo: `garrytan/gbrain` (v0.60.733.0, commit 36bd05806a). All paths below are relative to that root unless marked otherwise.
+Reference repo: `garrytan/10xbrain` (v0.60.733.0, commit 36bd05806a). All paths below are relative to that root unless marked otherwise.
 
 Legend: **[V]** verified by reading the code. **[C]** counted with a ripgrep regex, so approximate (comments and docs can match). **[I]** inferred from the code, not executed.
 
@@ -64,7 +64,7 @@ Key shape facts [V]:
 - `createEngine(config)` (src/core/engine-factory.ts) calls `constructEngine`, registers a chat-usage sink, and wraps `disconnect` to deregister it. [V]
 - `constructEngine(config)` (src/core/engine-construct.ts) switches on `config.engine` (`'pglite'` or `'postgres'`, default `'postgres'`) and dynamically imports `PGLiteEngine` or `PostgresEngine`. Any other value throws; a `'sqlite'` value gets a specific error. [V]
 - `openEngine(settings)` (src/core/engine-open.ts, experimental) is the settings-only path. It requires `embedded_core: true`. It validates every key (unknown keys are rejected). It requires `host.id` as a UUID. It rejects `pool.max` outside 1-100. It reads no env vars, config file, or home dir. Default embedded pool is `DEFAULT_EMBEDDED_POOL_MAX = 4`. After `disconnect()` the engine is closed for good, and `connect()` throws `engine_closed`. [V]
-- `connectEngineForServe` (src/core/engine-connect.ts) is the CLI and serve path. Sequence: `loadConfig` → `configureGateway` → `createEngine` → `connectWithRetry` (db.ts) → `gateGraduationConnect` → `completeStartup` (migrations). One-shot read tuning: PGLite `shared_buffers = '32MB'` (`ONE_SHOT_READ_SHARED_BUFFERS`), Postgres `pool_max = 2` (`ONE_SHOT_READ_POOL_MAX`) unless `GBRAIN_POOL_SIZE` is set. [V]
+- `connectEngineForServe` (src/core/engine-connect.ts) is the CLI and serve path. Sequence: `loadConfig` → `configureGateway` → `createEngine` → `connectWithRetry` (db.ts) → `gateGraduationConnect` → `completeStartup` (migrations). One-shot read tuning: PGLite `shared_buffers = '32MB'` (`ONE_SHOT_READ_SHARED_BUFFERS`), Postgres `pool_max = 2` (`ONE_SHOT_READ_POOL_MAX`) unless `TENX_POOL_SIZE` is set. [V]
 - `engineKey(engine)` (src/core/engine-key.ts) walks page-transaction clones and views back to the root engine, so per-engine caches (AI gateway, settings) key on the real engine. [V]
 - Engine scope (src/core/engine-scope.ts, engine-scope-store.ts) uses `AsyncLocalStorage`. A call with no scope in a process holding an open embedded engine is refused (`engine_scope_required`). [V]
 
@@ -127,7 +127,7 @@ Brands (src/core/engine-sql/brands.ts) [V]:
 - `check-engine-sql-brands.ts` rejects these keys anywhere else and rejects `as unknown as` next to executor types.
 
 Scope binding (src/core/postgres-engine.ts:331-409) [V]:
-- Opt-in by env var `GBRAIN_RLS_SCOPE_BINDING=1|true` (:363-364). Off by default.
+- Opt-in by env var `TENX_RLS_SCOPE_BINDING=1|true` (:363-364). Off by default.
 - When on, a source-scoped read runs in `readTransaction` and issues `set_config('app.scopes', <csv or '*'>, true)`. Precedence matches `sourceScopeOpts`: federated array > scalar > `'*'`.
 - The documented policy shape is `current_setting('app.scopes', true) = '*' OR source_id = ANY(string_to_array(current_setting('app.scopes', true), ','))` (:338-342).
 - The app layer (`sourceScopeOpts`) stays the mandatory first layer. RLS is defense in depth. The comment says only reads routed through `withScopedReadTransaction` are backstopped.
@@ -136,8 +136,8 @@ Scope binding (src/core/postgres-engine.ts:331-409) [V]:
 ## 8. Connection and pool lifecycle
 
 Postgres [V]:
-- `connect(config)` (postgres-engine.ts:433). With `config.poolSize`, it creates an instance pool: `max = min(config.poolSize, db.resolvePoolSize(...))`, `idle_timeout: 20`, `max_lifetime`, `connect_timeout`, `types: { bigint: BigInt }`, NOTICE silenced unless `GBRAIN_PG_NOTICES=1`, and `prepare` chosen by URL (PgBouncer transaction-mode detection). Session timeouts (`statement_timeout`, `idle_in_transaction_session_timeout`) come from db.ts.
-- Pool size: `DEFAULT_POOL_SIZE_FALLBACK = 10` (src/core/db.ts:62), overridden by `GBRAIN_POOL_SIZE` (db.ts:246-253).
+- `connect(config)` (postgres-engine.ts:433). With `config.poolSize`, it creates an instance pool: `max = min(config.poolSize, db.resolvePoolSize(...))`, `idle_timeout: 20`, `max_lifetime`, `connect_timeout`, `types: { bigint: BigInt }`, NOTICE silenced unless `TENX_PG_NOTICES=1`, and `prepare` chosen by URL (PgBouncer transaction-mode detection). Session timeouts (`statement_timeout`, `idle_in_transaction_session_timeout`) come from db.ts.
+- Pool size: `DEFAULT_POOL_SIZE_FALLBACK = 10` (src/core/db.ts:62), overridden by `TENX_POOL_SIZE` (db.ts:246-253).
 - `ConnectionManager` owns a read pool and an optional direct pool (dual-pool, for a session-mode URL alongside a transaction-mode pooler).
 - `disconnect()` (:516) → `disconnectInternal` (:526): runs `registerBeforeDisconnect` stops first, then tears down the direct pool, then the read pool.
 - `reconnect()` (:2859) reuses `_savedConfig`, guarded by `_reconnecting`.
@@ -146,8 +146,8 @@ Postgres [V]:
 PGLite [V]:
 - `connect` (pglite-engine.ts:799) → `_connectWithRootRegistration` (:808) → `_connectInternal` (:887).
 - Data dir is `config.database_path`; undefined means in-memory.
-- Exclusive file lock via `acquireLock(dataDir)` (src/core/pglite-lock.ts:319). Failure message: "Could not acquire PGLite lock. Another gbrain process is using the database." `releaseLock` at pglite-lock.ts:410.
-- In-memory snapshot fast-restore only when `GBRAIN_PGLITE_SNAPSHOT` is set and the engine is not embedded (pglite-engine.ts:917).
+- Exclusive file lock via `acquireLock(dataDir)` (src/core/pglite-lock.ts:319). Failure message: "Could not acquire PGLite lock. Another 10xbrain process is using the database." `releaseLock` at pglite-lock.ts:410.
+- In-memory snapshot fast-restore only when `TENX_PGLITE_SNAPSHOT` is set and the engine is not embedded (pglite-engine.ts:917).
 - WAL repair on `wasm-abort`, and a "repair failed" marker that blocks the open. Both are described in comments in `_connectInternal`.
 - Embedded WASM bundle with its own `vector` and `pg_trgm` extensions replaces the stock ones (pglite-engine.ts:33; src/core/pglite-embedded-assets.ts:267).
 - `disconnect()` (:1050) → `_closeInternal` (:1088): checkpoint, then close, then release the lock. A failed close retains the lock until process exit.
@@ -273,7 +273,7 @@ Postgres-only feature usage across `src` (regex hits in `.ts` files, comments in
 1. Which of the roughly 1,140 raw-SQL files are on the hot path (ingest, search, put_page, minions claim) and which are admin or maintenance (purge, repair, migrate-engine)? The port order depends on this.
 2. Where does the SQL for `Contradictions` (6 methods), `Versions` (3), and `keywordBoundedRead` callers live? Neither is a baseline row, and no `engine-sql` module is named for them. I did not trace the delegation.
 3. Does the ratchet need a helper-level scan (SQL inside functions that take `Pick<BrainEngine,'executeRaw'>`), or is the feedback store case the only one? I found one confirmed case.
-4. Is `GBRAIN_RLS_SCOPE_BINDING` enabled in any production deployment? The code paths are there; usage is not verified.
+4. Is `TENX_RLS_SCOPE_BINDING` enabled in any production deployment? The code paths are there; usage is not verified.
 5. How many of the 482 engine-kind branch sites are behavior branches versus config parsing? A regex cannot tell them apart.
 6. The doc at docs/ENGINES.md:1613 says "the interface assumes no SQL", but `BrainEngine` has `executeRaw(sql: string)`. Which statement the Rust design should follow is a product decision.
 7. Does the Rust core need to keep Postgres as a supported engine? If yes, the SQL seam must stay; if no, the escape hatch can be retired after porting.

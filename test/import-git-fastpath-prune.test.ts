@@ -31,7 +31,7 @@ function rel(files: string[]): string[] {
 }
 
 beforeAll(() => {
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-fastpath-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-fastpath-'));
   execSync('git init', { cwd: repo, stdio: 'pipe' });
   execSync('git config user.email "t@t.t"', { cwd: repo, stdio: 'pipe' });
   execSync('git config user.name "T"', { cwd: repo, stdio: 'pipe' });
@@ -93,7 +93,7 @@ describe('#2607 — git fast path excludes what incremental sync excludes', () =
   });
 
   test('--include-gitignored falls back to filesystem walk for ignored content', () => {
-    const ignoredRepo = mkdtempSync(join(tmpdir(), 'gbrain-include-ignored-'));
+    const ignoredRepo = mkdtempSync(join(tmpdir(), 'tenxbrain-include-ignored-'));
     try {
       execSync('git init', { cwd: ignoredRepo, stdio: 'pipe' });
       writeFileSync(join(ignoredRepo, '.gitignore'), 'Meetings/\n');

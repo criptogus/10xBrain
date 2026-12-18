@@ -335,7 +335,7 @@ export async function futureAmendsStayVisible(engine: BrainEngine, today: string
   const reader = { ...ctx(engine), emitNotice: (n: { code: string }) => { notices.push(n.code); }, emitResponseMeta: (k: string, v: unknown) => { meta[k] = v; } } as OperationContext;
   const backlinks = await op('get_backlinks').handler(reader, { slug: 'contracts/msa-example' }) as Array<{ from_slug: string; link_type: string }>;
   expect(backlinks.map(b => `${b.from_slug}:${b.link_type}`)).toEqual(['contracts/msa-example-amendment-2:amends']);
-  expect((meta['gbrain.temporal'] as { hidden: number }).hidden).toBe(1);
+  expect((meta['tenxbrain.temporal'] as { hidden: number }).hidden).toBe(1);
   expect(notices).toContain('former_relationships_hidden');
 
   for (const params of [{ as_of: today }, { as_of: addDays(today, -30) }]) {

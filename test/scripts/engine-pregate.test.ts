@@ -15,7 +15,7 @@
  * 5. Protects: a delta is shown only against a baseline of the same sample, a partial baseline refresh keeps the
  *    engines it did not measure, and the report names the embedding endpoint without user information or query.
  *    Regression: deltas against other questions, a baseline that loses Postgres, or a credential in report.json.
- * 6. Protects: the scratch brains are created outside the gbrain checkout, where gbrain init accepts them.
+ * 6. Protects: the scratch brains are created outside the tenxbrain checkout, where tenxbrain init accepts them.
  *    Regression: a work directory under the report directory makes every init refuse with local_conflict.
  * 7. Protects: a run with a failed question gets no delta and never replaces the baseline, the proxy refuses a model
  *    whose vectors it does not hold, and no provider key or embedding override reaches the in-process search.
@@ -36,14 +36,14 @@
  * 12. Protects: the admin password leaves the database URL (and so argv and config.json) and goes to PGPASSWORD; a
  *    `database` URL parameter cannot point init at another database; the embedding endpoint must be this machine.
  *    Regression: a password in `ps` output or report files, or benchmark text sent to a remote server.
- * 13. Protects: a gbrain call past its timeout is a recorded failure that stops that engine only; the other engines
+ * 13. Protects: a tenxbrain call past its timeout is a recorded failure that stops that engine only; the other engines
  *     still run and the report is still written with their results.
  *     Regression: a killed call read as an answer (exit -1), or ~30 more calls each waiting out the full timeout.
  *     A child that cannot start rejects too, instead of an uncaught error that ends the run before the report.
- * 14. Protects: the Rust arm is selected the way gbrain selects it (config `engine: "rust"`, then `gbrain init`), and a
+ * 14. Protects: the Rust arm is selected the way tenxbrain selects it (config `engine: "rust"`, then `tenxbrain init`), and a
  *     Rust arm that never got a working brain is a visible FAIL that fails the workflow, never a quiet pass. Init only
  *     keeps the config, so a pass also needs the import smoke to write and read back, and retrieval to score a question.
- *     Regression: `gbrain init --rust` (no such flag) refused every night and the run still went green.
+ *     Regression: `tenxbrain init --rust` (no such flag) refused every night and the run still went green.
  * 15. Protects: a keyword search that finds nothing scores 0 and counts in the mean; it is not left out as degraded.
  *     Regression: hard questions dropped from the keyword mean read as a higher score.
  * 16. Protects: the dataset download is bounded, and the report upload does not depend on the hidden-path rule.
@@ -57,7 +57,7 @@
  *     FAIL but the report and the workflow error say in plain words that it is the known, expected gap.
  *     Regression: the known gap reads like a new break, or a note turns the failure into a pass.
  * 19. Protects: a sample the question budget cut short (stopped early, or fewer rows than questions) is incomplete, so
- *     it gets no delta and --write-baseline refuses it; every gbrain call ends by one run deadline, so slow calls that
+ *     it gets no delta and --write-baseline refuses it; every tenxbrain call ends by one run deadline, so slow calls that
  *     each stay under the per-call limit can not use up the step; a question counts as scored only with a scored arm,
  *     so a Rust run with no usable score fails retrieval.
  *     Regression: a cut-short sample stored as the full baseline, a run with no report, or a false green Rust check.
@@ -81,7 +81,7 @@ import { allArmsCount, embedResponseProblem } from '../../scripts/engine-pregate
 import { PAGE_NAMES, PAID_ENV, PROXY_IDLE_S, armOutcome, armScored, baselineFor, baselineMismatch, cleanup, databaseUrlFor, engineSettings, localEndpoint, pageName, runQuestions, sessionPages, classifyCases, lmeComplete, compareToBaseline, endpointLabel, nextBaseline, settlesWithin, workParent, startEmbedProxy, cachedVector, type BaselineFile, type EmbedCacheLike } from '../../scripts/engine-pregate.ts';
 import { CLI_TIMEOUT, seedOutcome, checkEngines, meanMetrics, renderMarkdown, rustInitPlan, rustInitProblem, rustStatus, spawnBounded, stopOnTimeout, type EngineReport } from '../../scripts/engine-pregate.ts';
 import { CONFORMANCE_CASES } from '../../src/core/verbs/conformance-fixtures.ts';
-import { runCli as runGbrain } from '../helpers/cli-spawn.ts';
+import { runCli as runtenxbrain } from '../helpers/cli-spawn.ts';
 
 const fence = CONFORMANCE_CASES.find(c => /never leaks private facts to remote callers/.test(c.name))!;
 const other = CONFORMANCE_CASES.find(c => c !== fence)!;
@@ -132,7 +132,7 @@ const knownGapRust = (): EngineReport => {
   const gap = { status: 'refuse' as const, detail: "engine_capability_missing: This brain's engine does not support readLedgerSource yet (it needs the persistence_journal capability), so nothing ran." };
   const surface = { cases: [], seeded: true, ms: 1 };
   return { engine: 'rust', ran: true, init_path: 'p', init: ok, ms: 1, import_smoke: { import: gap, get: gap, search: gap, list: gap, pages_listed: null, ms: 1 }, verbs: { cli: surface, mcp: surface },
-    lme: { questions: 48, scored: 0, answered: 1, scoreable: 40, all_arms: 0, errors: 1, first_error: `gbrain import: ${gap.detail}`, stopped_early: 'stopped after question 1: the engine refused the import', degraded: {}, arms: {}, ms: 1, vs_baseline: {} } };
+    lme: { questions: 48, scored: 0, answered: 1, scoreable: 40, all_arms: 0, errors: 1, first_error: `tenxbrain import: ${gap.detail}`, stopped_early: 'stopped after question 1: the engine refused the import', degraded: {}, arms: {}, ms: 1, vs_baseline: {} } };
 };
 
 const wholeLme = () => {
@@ -346,8 +346,8 @@ describe('run completeness and paid-provider environment', () => {
   });
 
   test('matches provider keys and embedding overrides, not the local endpoint or database', () => {
-    for (const k of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GBRAIN_EMBEDDING_MODEL', 'GBRAIN_EMBEDDING_DIMENSIONS', 'AWS_SECRET_ACCESS_KEY', 'HF_API_TOKEN']) expect(PAID_ENV.test(k)).toBe(true);
-    for (const k of ['OLLAMA_BASE_URL', 'DATABASE_URL', 'PATH', 'GBRAIN_HOME', 'RUNNER_TEMP']) expect(PAID_ENV.test(k)).toBe(false);
+    for (const k of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'TENX_EMBEDDING_MODEL', 'TENX_EMBEDDING_DIMENSIONS', 'AWS_SECRET_ACCESS_KEY', 'HF_API_TOKEN']) expect(PAID_ENV.test(k)).toBe(true);
+    for (const k of ['OLLAMA_BASE_URL', 'DATABASE_URL', 'PATH', 'TENX_HOME', 'RUNNER_TEMP']) expect(PAID_ENV.test(k)).toBe(false);
   });
 
   test('the search has no timeout of its own, so the question drain waits for the search itself', () => {
@@ -746,13 +746,13 @@ describe('cancelling questions and bounded cleanup', () => {
     const stuck = ['sh', '-c', `setsid sh -c 'echo $$ >> "${pidFile}"; exec sleep 30' & exec sleep 30`];
     try {
       let t = Date.now();
-      await expect(spawnBounded(stuck, 'gbrain import', { env: { PATH: process.env.PATH ?? '' }, cwd: dir, timeoutMs: 200, graceMs: 200 }))
-        .rejects.toThrow(`${CLI_TIMEOUT}: gbrain import ran over 0.2 s and was killed`);
+      await expect(spawnBounded(stuck, 'tenxbrain import', { env: { PATH: process.env.PATH ?? '' }, cwd: dir, timeoutMs: 200, graceMs: 200 }))
+        .rejects.toThrow(`${CLI_TIMEOUT}: tenxbrain import ran over 0.2 s and was killed`);
       expect(Date.now() - t).toBeLessThan(3_000);
       const ac = new AbortController();
       setTimeout(() => ac.abort(), 200);
       t = Date.now();
-      const cancelled = await spawnBounded(stuck, 'gbrain search', { env: { PATH: process.env.PATH ?? '' }, cwd: dir, timeoutMs: 20_000, graceMs: 200, signal: ac.signal });
+      const cancelled = await spawnBounded(stuck, 'tenxbrain search', { env: { PATH: process.env.PATH ?? '' }, cwd: dir, timeoutMs: 20_000, graceMs: 200, signal: ac.signal });
       expect(Date.now() - t).toBeLessThan(3_000);
       expect(cancelled.code).toBe(-1);
     } finally {
@@ -830,18 +830,18 @@ describe('database URL and embedding endpoint', () => {
 
 const WORKFLOW = () => readFileSync(new URL('../../.github/workflows/engine-pregate-nightly.yml', import.meta.url), 'utf8');
 const reportOf = (engines: EngineReport[]) => renderMarkdown({
-  started_at: '2026-12-04T00:00:00Z', gbrain: { version: 'x', commit: 'abc' }, addon: { present: true, path: '/a' },
+  started_at: '2026-12-04T00:00:00Z', tenxbrain: { version: 'x', commit: 'abc' }, addon: { present: true, path: '/a' },
   embedding: { model: 'ollama:all-minilm', cost: '$0' }, sample: { questions: 1, per_type: 1, seed: 42, dataset_sha256: 'd' },
   engines, rust: rustStatus(engines), ms: 1,
 });
 
-describe('a gbrain call past its timeout', () => {
+describe('a tenxbrain call past its timeout', () => {
   test('is killed and rejects with cli_timeout, never resolves as an answer', async () => {
     const t = Date.now();
-    await expect(spawnBounded([process.execPath, '-e', 'await Bun.sleep(10000)'], 'gbrain import', { env: { PATH: process.env.PATH ?? '' }, cwd: tmpdir(), timeoutMs: 200 }))
-      .rejects.toThrow(`${CLI_TIMEOUT}: gbrain import ran over 0.2 s and was killed`);
+    await expect(spawnBounded([process.execPath, '-e', 'await Bun.sleep(10000)'], 'tenxbrain import', { env: { PATH: process.env.PATH ?? '' }, cwd: tmpdir(), timeoutMs: 200 }))
+      .rejects.toThrow(`${CLI_TIMEOUT}: tenxbrain import ran over 0.2 s and was killed`);
     expect(Date.now() - t).toBeLessThan(5000);
-    const ok = await spawnBounded([process.execPath, '-e', 'console.log("hi")'], 'gbrain get', { env: { PATH: process.env.PATH ?? '' }, cwd: tmpdir(), timeoutMs: 10_000 });
+    const ok = await spawnBounded([process.execPath, '-e', 'console.log("hi")'], 'tenxbrain get', { env: { PATH: process.env.PATH ?? '' }, cwd: tmpdir(), timeoutMs: 10_000 });
     expect(ok.code).toBe(0);
     expect(ok.stdout.trim()).toBe('hi');
   });
@@ -849,15 +849,15 @@ describe('a gbrain call past its timeout', () => {
   test('one run deadline caps the total time of all calls, not only each call', async () => {
     expect(callBudgetMs(1000 + 10 * 60_000, 'x', 1000)).toBe(CALL_TIMEOUT_MS);
     expect(callBudgetMs(1500, 'x', 1000)).toBe(500);
-    expect(() => callBudgetMs(1000, 'gbrain import', 1000)).toThrow(`${CLI_TIMEOUT}: the run deadline passed before gbrain import`);
+    expect(() => callBudgetMs(1000, 'tenxbrain import', 1000)).toThrow(`${CLI_TIMEOUT}: the run deadline passed before tenxbrain import`);
     // Three calls of 300 ms, each far under the per-call limit, against a 500 ms run deadline: the second is killed at
     // the deadline and the third never starts, so the three together end near 500 ms, not 900 ms.
     const deadline = performance.now() + 500;
-    const call = async () => spawnBounded(['sleep', '0.3'], 'gbrain call', { env: { PATH: process.env.PATH ?? '' }, cwd: tmpdir(), timeoutMs: callBudgetMs(deadline, 'gbrain call') });
+    const call = async () => spawnBounded(['sleep', '0.3'], 'tenxbrain call', { env: { PATH: process.env.PATH ?? '' }, cwd: tmpdir(), timeoutMs: callBudgetMs(deadline, 'tenxbrain call') });
     const t = performance.now();
     expect((await call()).code).toBe(0);
-    await expect(call()).rejects.toThrow(`${CLI_TIMEOUT}: gbrain call ran over`);
-    await expect(call()).rejects.toThrow(`${CLI_TIMEOUT}: the run deadline passed before gbrain call`);
+    await expect(call()).rejects.toThrow(`${CLI_TIMEOUT}: tenxbrain call ran over`);
+    await expect(call()).rejects.toThrow(`${CLI_TIMEOUT}: the run deadline passed before tenxbrain call`);
     expect(performance.now() - t).toBeLessThan(800);
   });
 
@@ -876,15 +876,15 @@ describe('a gbrain call past its timeout', () => {
   });
 
   test('a child that cannot start rejects instead of crashing the run', async () => {
-    await expect(spawnBounded(['/nonexistent/gbrain-pregate-missing-binary'], 'gbrain init', { env: { PATH: process.env.PATH ?? '' }, cwd: tmpdir(), timeoutMs: 10_000 }))
-      .rejects.toThrow(/^gbrain init could not start: /);
+    await expect(spawnBounded(['/nonexistent/tenxbrain-pregate-missing-binary'], 'tenxbrain init', { env: { PATH: process.env.PATH ?? '' }, cwd: tmpdir(), timeoutMs: 10_000 }))
+      .rejects.toThrow(/^tenxbrain init could not start: /);
   });
 
   test('stops a conformance surface: later calls fail at once and the timeout is kept for the caller', async () => {
     let calls = 0;
     const guarded = stopOnTimeout({
       async listTools() { return []; },
-      async callTool(name) { calls++; if (name === 'slow') throw new Error(`${CLI_TIMEOUT}: gbrain call slow ran over 180 s and was killed`); if (name === 'bad') throw new Error('refused'); return { isError: false, text: '{}' }; },
+      async callTool(name) { calls++; if (name === 'slow') throw new Error(`${CLI_TIMEOUT}: tenxbrain call slow ran over 180 s and was killed`); if (name === 'bad') throw new Error('refused'); return { isError: false, text: '{}' }; },
     });
     await expect(guarded.callTool('bad', {})).rejects.toThrow('refused');
     expect(guarded.timedOut()).toBeNull();
@@ -897,9 +897,9 @@ describe('a gbrain call past its timeout', () => {
 
   test('stops the LongMemEval run of that engine after the question it hit', async () => {
     let ran = 0;
-    const out = await runQuestions(['a', 'b'], async () => { ran++; throw new Error(`${CLI_TIMEOUT}: gbrain embed ran over 180 s and was killed`); }, (_q, err) => err, { questionMs: 1000, drainMs: 50 });
+    const out = await runQuestions(['a', 'b'], async () => { ran++; throw new Error(`${CLI_TIMEOUT}: tenxbrain embed ran over 180 s and was killed`); }, (_q, err) => err, { questionMs: 1000, drainMs: 50 });
     expect(ran).toBe(1);
-    expect(out.stopped).toContain('a gbrain call timed out');
+    expect(out.stopped).toContain('a tenxbrain call timed out');
   });
 
   test('fails that engine only: the next engine still runs and the report keeps both', async () => {
@@ -908,30 +908,30 @@ describe('a gbrain call past its timeout', () => {
       order.push(rep.engine);
       rep.ran = true;
       rep.init = { status: 'pass', detail: '' };
-      if (rep.engine === 'pglite') throw new Error(`${CLI_TIMEOUT}: gbrain import ran over 180 s and was killed`);
+      if (rep.engine === 'pglite') throw new Error(`${CLI_TIMEOUT}: tenxbrain import ran over 180 s and was killed`);
       rep.import_smoke = { import: { status: 'pass', detail: '' }, get: { status: 'pass', detail: '' }, search: { status: 'pass', detail: '' }, list: { status: 'pass', detail: '' }, pages_listed: 20, ms: 1 };
     });
     expect(order).toEqual(['pglite', 'postgres']);
     expect(engines[0]!.error).toStartWith(CLI_TIMEOUT);
     expect(engines[1]!.error).toBeUndefined();
     const md = reportOf(engines);
-    expect(md).toContain('**pglite: FAIL.** Its checks stopped: cli_timeout: gbrain import ran over 180 s');
+    expect(md).toContain('**pglite: FAIL.** Its checks stopped: cli_timeout: tenxbrain import ran over 180 s');
     expect(md).toContain('| postgres | pass |');
   });
 });
 
 describe('the Rust arm', () => {
-  test('is selected the way gbrain selects it: init keeps a config that names the rust engine', async () => {
+  test('is selected the way tenxbrain selects it: init keeps a config that names the rust engine', async () => {
     const home = mkdtempSync(join(tmpdir(), 'pregate-rust-'));
     try {
       const plan = rustInitPlan(home);
       expect(plan.config.engine).toBe('rust');
       expect(String(plan.config.database_path)).toStartWith(home);
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(plan.config));
-      const r = await runGbrain(plan.args, { home });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(plan.config));
+      const r = await runtenxbrain(plan.args, { home });
       expect(r.exitCode).toBe(0);
-      const kept = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+      const kept = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
       expect(rustInitProblem(r.stdout, kept, plan.config)).toBeNull();
     } finally {
       rmSync(home, { recursive: true, force: true });
@@ -939,9 +939,9 @@ describe('the Rust arm', () => {
   });
 
   test('init that reports another engine or rewrites the config is a failure', () => {
-    const want = { engine: 'rust', database_path: '/h/.gbrain/brain.rust' };
+    const want = { engine: 'rust', database_path: '/h/.tenxbrain/brain.rust' };
     expect(rustInitProblem('{"engine":"pglite"}', { engine: 'pglite' }, want)).toContain('not "rust"');
-    expect(rustInitProblem('{"engine":"rust"}', { engine: 'pglite', database_path: '/x' }, want)).toBe('gbrain init rewrote the Rust config');
+    expect(rustInitProblem('{"engine":"rust"}', { engine: 'pglite', database_path: '/x' }, want)).toBe('tenxbrain init rewrote the Rust config');
   });
 
   test('passes only when it ran, its init passed and the brain worked; anything else is a visible FAIL', () => {
@@ -968,7 +968,7 @@ describe('the Rust arm', () => {
     expect(rustStatus([{ ...base, import_smoke: { ...base.import_smoke!, get: { status: 'fail', detail: 'get printed no page text' } } }]).status).toBe('fail');
     expect(rustStatus([{ ...base, lme: undefined }]).status).toBe('fail');
     expect(rustStatus([{ ...base, lme: { ...lme, scored: 0, errors: 2, first_error: 'init: refused' } }]).detail).toBe('LongMemEval retrieval scored no question: init: refused');
-    expect(rustStatus([{ ...base, lme: { ...lme, scored: 1, stopped_early: `${CLI_TIMEOUT}: gbrain import` } }]).detail).toStartWith('LongMemEval retrieval stopped early: cli_timeout');
+    expect(rustStatus([{ ...base, lme: { ...lme, scored: 1, stopped_early: `${CLI_TIMEOUT}: tenxbrain import` } }]).detail).toStartWith('LongMemEval retrieval stopped early: cli_timeout');
     // Search and list results are report-only: a refused search on a working store still passes.
     expect(rustStatus([{ ...base, import_smoke: { ...base.import_smoke!, search: refused } }]).status).toBe('pass');
   });
@@ -1013,7 +1013,7 @@ describe('the Rust arm', () => {
     expect(rustStatus([knownGapRust()]).expected).toBe(RUST_IMPORT_GAP);
     const lme = knownGapRust().lme!;
     const mixed: Array<[string, Partial<EngineReport>]> = [
-      ['retrieval failed: cli_timeout', { lme: { ...lme, first_error: `${CLI_TIMEOUT}: gbrain import ran over 180 s`, stopped_early: `stopped after question 1: ${CLI_TIMEOUT}` } }],
+      ['retrieval failed: cli_timeout', { lme: { ...lme, first_error: `${CLI_TIMEOUT}: tenxbrain import ran over 180 s`, stopped_early: `stopped after question 1: ${CLI_TIMEOUT}` } }],
       ['2 errored questions', { lme: { ...lme, errors: 2 } }],
       ['retrieval stopped early: stopped before question 2: the 900 s budget', { lme: { ...lme, stopped_early: 'stopped before question 2: the 900 s budget for all questions ran out' } }],
       ['retrieval cleanup failed', { lme: { ...lme, cleanup_errors: ['snapshot dispose: x'] } }],

@@ -143,7 +143,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
       expect(cosineCalls).toBe(0);
     });
 
-    test('GBRAIN_SEARCH_SALVAGE=off also routes empty 57014 vector pool to searchVectorFallback (vector_enabled=false)', async () => {
+    test('TENX_SEARCH_SALVAGE=off also routes empty 57014 vector pool to searchVectorFallback (vector_enabled=false)', async () => {
       const timedOutEngine = overlayEngine(engine, {
         searchVector: async (_emb: Float32Array, opts?: SearchOpts) => {
           opts?.onVectorPoolMeta?.({
@@ -159,7 +159,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
         },
       });
 
-      await withEnv({ GBRAIN_SEARCH_SALVAGE: 'off' }, async () => {
+      await withEnv({ TENX_SEARCH_SALVAGE: 'off' }, async () => {
         let meta: HybridSearchMeta | undefined;
         const rows = await hybridSearch(timedOutEngine, 'acme telemetry switches', {
           expansion: false,
@@ -312,7 +312,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
         searchKeywordPages: async () => { throw pgStatementTimeout(); },
       });
 
-      const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(timeoutEngine, 'search', { query: 'telemetry', match: 'keyword', limit: 5 }, {
           remote: true,
           transport: 'http',
@@ -325,7 +325,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
       expect(meta.retrieval?.degraded).toContainEqual({ stage: 'keyword_arm_failed', reason: 'timeout' });
       expect(meta.degraded?.reasons).toContain('keyword_arm_failed');
       const visible = res.content.map(c => c.text).join('\n');
-      expect(visible).toContain('[gbrain degraded:');
+      expect(visible).toContain('[tenxbrain degraded:');
       expect(visible).toContain('keyword_arm_failed');
       expect(visible).not.toContain('No more keyword matches.');
       expect(visible).toContain('Keyword page read timed out');
@@ -340,7 +340,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
       captureRetrievalNotices('search', cliRows, cliMeta, { query: 'telemetry', match: 'keyword' }, { engine: 'pglite' } as never);
       const cliOut = applyCliOpNotices(cliRows, true, { op: 'search', retrieval: cliMeta });
       expect(cliOut.stderr).toContain('keyword_arm_failed');
-      expect(cliOut.stderr).toContain('[gbrain degraded:');
+      expect(cliOut.stderr).toContain('[tenxbrain degraded:');
       const cliCount = cliKeywordCountLine(cliRows, cliMeta);
       expect(cliCount).not.toContain('No more keyword matches.');
       expect(cliCount).toContain('Keyword page read timed out');
@@ -398,7 +398,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
         },
       });
 
-      const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(timeoutEngine, 'search', { query: 'telemetry', limit: 5 }, {
           remote: true,
           transport: 'http',
@@ -412,13 +412,13 @@ describe('search timeout fallbacks (GST-7032)', () => {
       expect(meta.retrieval?.degraded).toContainEqual({ stage: 'keyword_arm_failed', reason: 'timeout' });
       expect(meta.degraded?.reasons).toContain('keyword_arm_failed');
       const visible = res.content.map(c => c.text).join('\n');
-      expect(visible).toContain('[gbrain degraded:');
+      expect(visible).toContain('[tenxbrain degraded:');
       expect(visible).toContain('keyword_arm_failed');
 
       const skippedEngine = overlayEngine(engine, {
         searchKeyword: async () => { throw new KeywordSkippedAfterTimeoutError(45); },
       });
-      const skipped = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const skipped = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(skippedEngine, 'search', { query: 'telemetry', limit: 5 }, {
           remote: true,
           transport: 'http',
@@ -471,7 +471,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
         },
       });
 
-      const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(timeoutEngine, 'recall', {
           query: '"acme telemetry" -deprecated',
           budget_tokens: 2000,
@@ -485,7 +485,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
       const meta = res._meta as { retrieval?: { degraded?: unknown[] }; degraded?: { reasons: string[] } };
       expect(meta.retrieval?.degraded).toContainEqual({ stage: 'keyword_arm_failed', reason: 'timeout' });
       expect(meta.degraded?.reasons).toContain('keyword_arm_failed');
-      expect(res.content.map(c => c.text).join('\n')).toContain('[gbrain degraded:');
+      expect(res.content.map(c => c.text).join('\n')).toContain('[tenxbrain degraded:');
     });
 
     test('primary operator query KeywordSkippedAfterTimeoutError returns ranked saved facts with skipped_after_timeout', async () => {
@@ -559,7 +559,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
       const cjkTimeoutEngine = overlayEngine(engine, {
         searchKeyword: async () => { throw pgStatementTimeout(); },
       });
-      const mcpRes = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const mcpRes = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(cjkTimeoutEngine, 'search', { query: '좌석 업그레이드', limit: 5 }, {
           remote: true,
           transport: 'http',
@@ -596,7 +596,7 @@ describe('search timeout fallbacks (GST-7032)', () => {
       expect(isKeywordStatementTimeout(Object.assign(new Error('invalid input syntax for type timestamp'), { code: '22007' }))).toBe(false);
       expect(isKeywordStatementTimeout({ name: 'AbortError', message: 'aborted' })).toBe(false);
       const callerCancelled = Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
-      Object.defineProperty(callerCancelled, Symbol.for('gbrain.callerCancelled'), { value: true });
+      Object.defineProperty(callerCancelled, Symbol.for('tenxbrain.callerCancelled'), { value: true });
       expect(isKeywordStatementTimeout(callerCancelled)).toBe(false);
       expect(isKeywordStatementTimeout(Object.assign(new Error('annulation de la requete'), { code: '57014' }))).toBe(false);
     });

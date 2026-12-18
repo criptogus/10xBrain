@@ -45,16 +45,16 @@ function page(): string {
   rows.splice(Math.floor(ROWS / 2), 0, row(ROWS, CLAIM, 'world'));
   // Place a private row past WITHDRAWAL_LIMITS.matchRows (16,384) to exercise batch #2 discovery without chunk fallback.
   rows.push(row(ROWS + 1, LATE_PRIVATE_CLAIM, 'private'));
-  return `---\ntitle: Fence Example\ntype: person\n---\n\n# Fence Example\n\n<!--- gbrain:facts:begin -->\n${HEADER}${rows.join('\n')}\n<!--- gbrain:facts:end -->\n\nAfter the fence.\n`;
+  return `---\ntitle: Fence Example\ntype: person\n---\n\n# Fence Example\n\n<!--- tenxbrain:facts:begin -->\n${HEADER}${rows.join('\n')}\n<!--- tenxbrain:facts:end -->\n\nAfter the fence.\n`;
 }
 
 const homes: string[] = [];
 afterAll(() => { for (const home of homes) rmSync(home, { recursive: true, force: true }); });
 
 for (const { backend, databaseUrl } of pathologicalArms()) describe(`a purge from a >16,384-row split fence succeeds via chunked discovery (${backend})`, () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-lp-f-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-lp-f-'));
   homes.push(home);
-  const env = () => ({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
+  const env = () => ({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined });
   let engine: BrainEngine;
   let close: () => Promise<void>;
   beforeAll(async () => withEnv(env(), async () => {
@@ -83,7 +83,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) describe(`a purge fro
         [1, 'world', CLAIM],
         [2, 'private', LATE_PRIVATE_CLAIM],
       ] as const) {
-        const [{ hash }] = await engine.executeRaw<{ hash: string }>('SELECT gbrain_fact_fingerprint($1) AS hash', [claim]);
+        const [{ hash }] = await engine.executeRaw<{ hash: string }>('SELECT tenxbrain_fact_fingerprint($1) AS hash', [claim]);
         const target: PurgeTarget = {
           id,
           source_id: 'default',

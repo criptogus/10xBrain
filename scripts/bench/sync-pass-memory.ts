@@ -7,7 +7,7 @@
  *   bun scripts/bench/sync-pass-memory.ts cli  ... [--mode convert|sync] [--embed] [--extract] [--full] [--kill-after <s>] [--db-url <pooler url>]
  *   bun scripts/bench/sync-pass-memory.ts embed-seed ...   (embeds the template's pages through the stub, as a brain that already has vectors)
  *   (--tag <name> names the template and run databases, so several seeds can live side by side)
- * cli runs the real gbrain CLI as a child (GBRAIN_MEMORY_TRACE on, embeddings through a loopback stub with --embed) and
+ * cli runs the real tenxbrain CLI as a child (TENX_MEMORY_TRACE on, embeddings through a loopback stub with --embed) and
  * samples its RSS from /proc once a second.
  *
  * seed builds a managed Postgres brain whose default source holds --pages committed files written over --commits commits
@@ -39,10 +39,10 @@ const soak = { ...DEFAULTS, pages: Math.ceil(PAGES / 0.52) + 1, hugeMb: 1, overs
 const soakPlan = FIXTURE ? planSource(soak, 0) : null;
 if (soakPlan && soakPlan.lives < PAGES) throw new Error(`the fixture plan has ${soakPlan.lives} pages, fewer than --pages`);
 const tag = (flag('tag', 'probe') ?? 'probe').replace(/[^a-z0-9_]/gi, '_').toLowerCase();
-const SEED_DB = `gbrain_${tag}_seed`, RUN_DB = `gbrain_${tag}_run`;
+const SEED_DB = `tenxbrain_${tag}_seed`, RUN_DB = `tenxbrain_${tag}_run`;
 const home = join(dir, 'home'), root = join(home, 'content');
-process.env.GBRAIN_HOME = home;
-delete process.env.DATABASE_URL; delete process.env.GBRAIN_DATABASE_URL;
+process.env.TENX_HOME = home;
+delete process.env.DATABASE_URL; delete process.env.TENX_DATABASE_URL;
 
 const git = (...a: string[]) => execFileSync('git', ['-C', root, '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }).trim();
 const dbUrl = (name: string) => { const u = new URL(adminUrl); u.pathname = '/' + name; return u.toString(); };
@@ -141,7 +141,7 @@ async function seed(): Promise<void> {
       const ids = await tx.executeRaw<{ id: string }>("UPDATE pages SET type='concept', frontmatter=frontmatter || jsonb_build_object('type','concept','legacy_type',type,'subtype','imported','probe_label','database-ahead'), "
         + "knowledge_revision=gen_random_uuid(), revision_write_request_id=NULL WHERE source_id='default' AND id IN (" + ahead + ") RETURNING id::text", [AHEAD]);
       await tx.executeRaw("DELETE FROM op_checkpoints WHERE op='sync-import-provenance' AND split_part(fingerprint, ':', 3) = ANY($1::text[])", [ids.map(row => row.id)]);
-      // Pages an older gbrain imported: equal to their files, with no import record.
+      // Pages an older tenxbrain imported: equal to their files, with no import record.
       if (LEGACY) await tx.executeRaw("DELETE FROM op_checkpoints WHERE op='sync-import-provenance' AND split_part(fingerprint, ':', 3) IN (SELECT id::text FROM pages WHERE source_id='default' ORDER BY slug DESC LIMIT $1)", [LEGACY]);
       if (DBONLY) await tx.executeRaw("INSERT INTO pages(source_id,slug,type,title,compiled_truth,timeline,frontmatter,database_only_reason) "
         + "SELECT 'default','dbonly/p'||lpad(n::text,6,'0'),'note','Database page '||n,'Only in the database '||n||'.','',jsonb_build_object('type','note','title','Database page '||n),'db_only' "
@@ -205,16 +205,16 @@ async function run(): Promise<void> {
 }
 
 
-/** The gbrain config of a CLI run: the database, and embeddings through the stub (`--embed`) or off. */
+/** The tenxbrain config of a CLI run: the database, and embeddings through the stub (`--embed`) or off. */
 function writeConfig(database: string, embed: boolean): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: flag('db-url', '') ? dbUrlAt(flag('db-url')!, database) : dbUrl(database),
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: flag('db-url', '') ? dbUrlAt(flag('db-url')!, database) : dbUrl(database),
     self_upgrade: { mode: 'off' }, ...(embed ? { embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1024 } : { embedding_disabled: true }) }, null, 2) + '\n');
 }
 const dbUrlAt = (base: string, name: string) => { const u = new URL(base); u.pathname = '/' + name; return u.toString(); };
 const rssOf = (pid: number) => { try { const m = /VmRSS:\s+(\d+) kB/.exec(readFileSync(`/proc/${pid}/status`, 'utf8')); return m ? Math.round(Number(m[1]) / 1024) : null; } catch { return null; } };
 
-/** Runs the gbrain CLI with the run's home and the stub's environment, sampling its RSS once a second; stdout, stderr and the samples are kept. */
+/** Runs the tenxbrain CLI with the run's home and the stub's environment, sampling its RSS once a second; stdout, stderr and the samples are kept. */
 async function runCli(argv: string[], env: Record<string, string>, name: string, killAfterS?: number): Promise<{ code: number | null; stdout: string; stderr: string; peakMb: number }> {
   const child = Bun.spawn([process.execPath, join(import.meta.dir, '../../src/cli.ts'), ...argv], { cwd: root, env, stdout: 'pipe', stderr: 'pipe' });
   const out = join(dir, `samples-${name}.ndjson`);
@@ -264,7 +264,7 @@ async function cliRun(): Promise<void> {
     }
   }
   writeConfig(target, embed || seedEmbed);
-  const env: Record<string, string> = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', GBRAIN_HOME: home, GBRAIN_MEMORY_TRACE: flag('trace', '10')!,
+  const env: Record<string, string> = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', TENX_HOME: home, TENX_MEMORY_TRACE: flag('trace', '10')!,
     ...(stub ? { OPENAI_API_KEY: 'bench-stub-key', OPENAI_BASE_URL: stub.url } : {}) };
   try {
     if (seedEmbed) {

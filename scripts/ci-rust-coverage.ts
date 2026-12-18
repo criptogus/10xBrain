@@ -66,8 +66,8 @@ export function inventory(files: string[], read: (file: string) => string, class
     const source = read(file), entry = classes.get(file), tests = holdsTests(source);
     // Scanner input fixtures contain sample test syntax, not Cargo targets.
     if (entry?.kind === 'fixture') {
-      const scannerInput = /^rust\/scripts\/store-boundaries\/fixtures\/[^/]+\/rust\/crates\/gbrain-store\/src\/[^/]+\.rs$/.test(file);
-      const historicalGenerator = file === 'rust/crates/gbrain-store/tests/fixtures/shadow_seed_v0_60_766/generate.rs';
+      const scannerInput = /^rust\/scripts\/store-boundaries\/fixtures\/[^/]+\/rust\/crates\/tenxbrain-store\/src\/[^/]+\.rs$/.test(file);
+      const historicalGenerator = file === 'rust/crates/tenxbrain-store/tests/fixtures/shadow_seed_v0_60_766/generate.rs';
       if (!scannerInput && !historicalGenerator) errors.push(`fixture classification is not a non-Cargo input: ${file}`);
       continue;
     }

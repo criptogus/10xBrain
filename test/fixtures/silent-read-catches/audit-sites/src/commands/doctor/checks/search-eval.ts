@@ -15,7 +15,7 @@ export async function checkSearchMode(engine: BrainEngine): Promise<Check> {
     const loaded = await loadSearchModeConfig(engine);
     const resetReranker = resolveSearchMode({ mode: loaded.mode }).reranker_model;
     const context = !mode
-      ? 'search.mode is unset (using balanced fallback). Run `gbrain search modes` to see what is running and pick a mode explicitly.'
+      ? 'search.mode is unset (using balanced fallback). Run `tenxbrain search modes` to see what is running and pick a mode explicitly.'
       : overrideKeys.length === 0
         ? `Mode: ${mode} (no per-key overrides — mode bundle is canonical).`
         : `Mode: ${mode} with ${overrideKeys.length} per-key override(s) (${overrideKeys.join(', ')}).`;
@@ -40,14 +40,14 @@ export async function checkSearchMode(engine: BrainEngine): Promise<Check> {
         status: 'ok',
         message:
           `${context} The override equals the mode bundle's own default, so it is redundant: ` +
-          `gbrain config unset ${redundant.join(' ')}`,
+          `tenxbrain config unset ${redundant.join(' ')}`,
       };
     }
 
     return {
       name: 'search_mode',
       status: 'ok',
-      message: `${context} To consolidate to the pure mode bundle: gbrain search modes --reset`,
+      message: `${context} To consolidate to the pure mode bundle: tenxbrain search modes --reset`,
     };
   } catch (e) {
     return {

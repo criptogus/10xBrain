@@ -26,7 +26,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-xa-signal-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-xa-signal-'));
 });
 
 afterAll(async () => {
@@ -61,7 +61,7 @@ async function cycleWithSignal(signal: AbortSignal, onFirstCall: () => void): Pr
     return atomsAnswer();
   });
   try {
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_SCHEMA_PACK: 'gbrain-creator' }, () =>
+    await withEnv({ TENX_HOME: emptyHome(), TENX_SCHEMA_PACK: 'tenxbrain-creator' }, () =>
       runCycle(engine, { brainDir, phases: ['extract_atoms'], signal }).catch(() => undefined));
     // An unsignalled phase keeps running after the cycle returns; give it room.
     await new Promise((r) => setTimeout(r, 600));

@@ -15,7 +15,7 @@ the same saved retrieved sessions. It does not run retrieval, generate summaries
 change gold answers, or enable a production feature.
 
 Inputs are the public LongMemEval-S cleaned dataset and the September 6 D1 receipt
-from `garrytan/gbrain-evals`. Their SHA-256 pins are checked before use. That
+from `garrytan/10xbrain-evals`. Their SHA-256 pins are checked before use. That
 receipt preserves session IDs and order, not historical chunk rankings or answer
 text. Results describe fresh answers over historical candidates, not the current
 retrieval system's accuracy.

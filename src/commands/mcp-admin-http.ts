@@ -22,7 +22,7 @@ export function redactAdminValue(value: unknown, secrets: readonly string[] = []
   if (typeof value === 'string') {
     let result = value;
     for (const secret of secrets) if (secret) result = result.split(secret).join('[redacted]');
-    return result.replace(/gbrain_(?:cs|at|rt|code)_[A-Za-z0-9_-]+/g, '[redacted]')
+    return result.replace(/tenxbrain_(?:cs|at|rt|code)_[A-Za-z0-9_-]+/g, '[redacted]')
       .replace(/(\/admin\/auth\/)[A-Za-z0-9_-]+/g, '$1[redacted]');
   }
   if (Array.isArray(value)) return value.map(item => redactAdminValue(item, secrets));
@@ -38,7 +38,7 @@ export function adminServerBase(input: string): string {
   return normalized.url.replace(/\/mcp\/?$/, '');
 }
 
-export function hasAdminCredential(args: string[], envToken = process.env.GBRAIN_ADMIN_BOOTSTRAP_TOKEN): boolean {
+export function hasAdminCredential(args: string[], envToken = process.env.TENX_ADMIN_BOOTSTRAP_TOKEN): boolean {
   return args.includes('--admin-token-file') || envToken !== undefined;
 }
 
@@ -54,9 +54,9 @@ export function createMcpAdminHttp(options: McpAdminHttpOptions) {
       throw new McpAdminError('admin_credential_file_invalid', 'The explicit --admin-token-file must name a readable, nonempty private regular file (0600), without symlinks.', undefined,
         'Ask the server administrator to place the current owner bootstrap credential in a private file and pass that file with --admin-token-file.');
     }
-  } else token = (options.bootstrapToken ?? process.env.GBRAIN_ADMIN_BOOTSTRAP_TOKEN)?.trim();
-  if (!token) throw new McpAdminError('admin_credentials_required', 'Use --admin-token-file <private-file> or GBRAIN_ADMIN_BOOTSTRAP_TOKEN from the server owner. An MCP OAuth token does not administer clients.', undefined,
-    'Ask the server administrator for the current owner bootstrap credential, then supply it through a private --admin-token-file or GBRAIN_ADMIN_BOOTSTRAP_TOKEN.');
+  } else token = (options.bootstrapToken ?? process.env.TENX_ADMIN_BOOTSTRAP_TOKEN)?.trim();
+  if (!token) throw new McpAdminError('admin_credentials_required', 'Use --admin-token-file <private-file> or TENX_ADMIN_BOOTSTRAP_TOKEN from the server owner. An MCP OAuth token does not administer clients.', undefined,
+    'Ask the server administrator for the current owner bootstrap credential, then supply it through a private --admin-token-file or TENX_ADMIN_BOOTSTRAP_TOKEN.');
   const timeoutMs = options.timeoutMs ?? 30_000;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 300_000) throw new McpAdminError('invalid_timeout', '--timeout-ms must be between 100 and 300000.');
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -110,7 +110,7 @@ export function createMcpAdminHttp(options: McpAdminHttpOptions) {
     if (cookie) return;
     const response = await send('/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }, false);
     await body(response, false, undefined, true);
-    cookie = response.headers.get('set-cookie')?.match(/(?:^|[, ]\s*)(gbrain_admin=[^;,\s]+)/)?.[1];
+    cookie = response.headers.get('set-cookie')?.match(/(?:^|[, ]\s*)(tenxbrain_admin=[^;,\s]+)/)?.[1];
     if (!cookie) throw new McpAdminError('admin_authentication_failed', 'The server did not return an owner session cookie.');
   }
 

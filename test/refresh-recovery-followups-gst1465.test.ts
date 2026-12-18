@@ -1,7 +1,7 @@
 /**
  * GST-1465, GST-1472, GST-1477: the refresh-recovery follow-ups from the GST-1457 reviews (#8661).
  *
- * Protects: "git is the parent" on every manual way out of an interrupted `gbrain sources refresh`. `--abandon` never lifts the fence
+ * Protects: "git is the parent" on every manual way out of an interrupted `tenxbrain sources refresh`. `--abandon` never lifts the fence
  * while a member's database is past the start commit, whether its `last_commit` moved or a sliced pass imported part of the target
  * (GST-1465 #1), or while a sync pass that pinned the target still holds a member's drain lease (GST-1465 #2). Every way out a refusal
  * or writer status names actually finishes the refresh, or the refusal names its own distinct reason: a HEAD past the target (GST-1472
@@ -133,7 +133,7 @@ test('GST-1465 #2: --abandon refuses while a pass that pinned the target holds a
     await refused(refreshWorktree(f.engine, f.alpha, { resume: true }), 'refresh_recovery_required');
     const held = await refused(refreshWorktree(f.engine, f.alpha, { abandon: true }), 'sync_drain_lease_held');
     expect(held.message).toContain(f.alpha);
-    expect(held.suggestion).toContain(`gbrain sources refresh ${f.alpha} --abandon`);
+    expect(held.suggestion).toContain(`tenxbrain sources refresh ${f.alpha} --abandon`);
     expect(await states(f)).toEqual(['recovery_required']);
   } finally { installFaultHook(undefined); release(); await pass; }
   const after = await settle(refreshWorktree(f.engine, f.alpha, { abandon: true }));
@@ -161,7 +161,7 @@ for (const state of ['fenced', 'merged'] as const) {
     expect(f.head()).toBe(target);
     const past = commitFile(f.root, 'alpha/three.md', page('Alpha three', 'A local commit on top of the target.'));
     const abandon = await refused(refreshWorktree(f.engine, f.alpha, { abandon: true }), 'refresh_in_progress');
-    expect(abandon.suggestion).toContain(`gbrain sources refresh ${f.alpha} --resume`);
+    expect(abandon.suggestion).toContain(`tenxbrain sources refresh ${f.alpha} --resume`);
     expect(abandon.suggestion).not.toContain('reset --hard');
     expect(await states(f)).toEqual([state]);
     expect(await refreshWorktree(f.engine, f.alpha, { resume: true })).toMatchObject({ refresh_id: orphan.id, status: 'completed' });
@@ -192,7 +192,7 @@ test('GST-1472 #2: members synced to diverged lines refuse with the divergence n
   git(f.root, 'reset', '-q', '--hard', old);
   const resume = await refused(refreshWorktree(f.engine, f.alpha, { resume: true }), 'refresh_recovery_required');
   for (const text of [resume.message!, resume.suggestion!]) { expect(text).toContain(alphaLine); expect(text).toContain(betaLine); }
-  expect(resume.fix).toMatchObject({ ask_user: true, then: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
+  expect(resume.fix).toMatchObject({ ask_user: true, then: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
   expect(resume.fix!.argv).not.toEqual(['git', '-C', f.root, 'merge', '--ff-only', target]);
   expect(resume.fix!.user_message).toContain(alphaLine);
   const status = await writerStatusRow(f);
@@ -225,7 +225,7 @@ test('GST-1472 #3: a member commit git cannot place refuses with that reason, ne
     const unplaced = await refused(refreshWorktree(f.engine, f.alpha, { resume: true }), 'refresh_recovery_required');
     expect(unplaced.message, step).toContain(elsewhere);
     expect(unplaced.message, step).toContain('cannot place');
-    expect(unplaced.fix, step).toMatchObject({ argv: ['git', '-C', f.root, 'fetch', '--all', '--no-tags', '--quiet'], then: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
+    expect(unplaced.fix, step).toMatchObject({ argv: ['git', '-C', f.root, 'fetch', '--all', '--no-tags', '--quiet'], then: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--resume'] } });
     expect((await writerStatusRow(f)).fix.why, step).toContain(elsewhere);
     expect((await writerStatusRow(f)).fix.why, step).not.toContain('finishes it once HEAD is');
   }
@@ -249,12 +249,12 @@ test('GST-1477 #1: writer status read off the owner host says the member check n
   const elsewhere = randomUUID();
   await f.engine.executeRaw(`UPDATE persistence_worktree_refreshes SET outcome=jsonb_set(outcome,'{holder,host_id}',to_jsonb($2::text)) WHERE id=$1::uuid`, [orphan.id, elsewhere]);
   const remote = await writerStatusRow(f);
-  expect(remote).toMatchObject({ liveness: 'unknown', auto_recovery: 'none', fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json'], actor: 'host_admin' } });
+  expect(remote).toMatchObject({ liveness: 'unknown', auto_recovery: 'none', fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', f.alpha, '--json'], actor: 'host_admin' } });
   expect(remote.fix.why).toContain('owner host');
   expect(remote.fix.why).toContain(elsewhere);
   expect(remote.fix.why).not.toContain('already synced past');
   await f.engine.executeRaw(`UPDATE persistence_worktree_refreshes SET outcome=jsonb_set(outcome,'{holder,host_id}','null'::jsonb) WHERE id=$1::uuid`, [orphan.id]);
-  expect(await writerStatusRow(f)).toMatchObject({ fix: { argv: ['gbrain', 'sources', 'refresh', f.alpha, '--abandon'] } });
+  expect(await writerStatusRow(f)).toMatchObject({ fix: { argv: ['tenxbrain', 'sources', 'refresh', f.alpha, '--abandon'] } });
   expect((await refreshWorktree(f.engine, f.alpha, { abandon: true })).status).toBe('abandoned');
 }), 180_000);
 

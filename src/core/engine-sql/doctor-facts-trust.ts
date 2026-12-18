@@ -1,5 +1,5 @@
 /**
- * Doctor facts, fence and trust reads: the statements `gbrain doctor` checks (and the readers they share) ran through
+ * Doctor facts, fence and trust reads: the statements `tenxbrain doctor` checks (and the readers they share) ran through
  * `executeRaw`, each with the same text and parameters, on the engine's own `executeRaw`; only their home moved.
  * PGLite and Postgres run these exact statements. Each variant is one constant; the connector kind list is the constant
  * CONNECTOR_KIND_LIST_SQL, and the named claim read binds its ids through sqlFragment.

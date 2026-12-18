@@ -11,9 +11,9 @@
  *    itself by stripping foreign listeners, so THIS pin is the only
  *    thing that fails if the install moves back to module scope.
  *
- * 2. test/helpers/gbrain-home-preload.ts sets GBRAIN_HOME to per-run
+ * 2. test/helpers/tenxbrain-home-preload.ts sets TENX_HOME to per-run
  *    scratch when unset and respects a pre-set value. Every unit test's
- *    isolation from the operator's real ~/.gbrain depends on it.
+ *    isolation from the operator's real ~/.tenxbrain depends on it.
  *
  * Both pins spawn a fresh bun process: the contracts are about
  * process-start module-load behavior, which can't be observed in-process.
@@ -53,27 +53,27 @@ describe('cli.ts module-import signal-handler contract', () => {
   });
 });
 
-describe('gbrain-home-preload contract', () => {
-  const PRELOAD = join(REPO, 'test', 'helpers', 'gbrain-home-preload.ts');
+describe('tenxbrain-home-preload contract', () => {
+  const PRELOAD = join(REPO, 'test', 'helpers', 'tenxbrain-home-preload.ts');
 
-  test('sets GBRAIN_HOME to per-run scratch when unset', () => {
+  test('sets TENX_HOME to per-run scratch when unset', () => {
     const script = [
       `await import(${JSON.stringify(PRELOAD)});`,
-      `console.log(JSON.stringify({ home: process.env.GBRAIN_HOME ?? null }));`,
+      `console.log(JSON.stringify({ home: process.env.TENX_HOME ?? null }));`,
     ].join('\n');
-    const out = runBunEval(script, { GBRAIN_HOME: undefined });
+    const out = runBunEval(script, { TENX_HOME: undefined });
     const parsed = JSON.parse(out.split('\n').pop()!) as { home: string | null };
     expect(parsed.home).not.toBeNull();
-    expect(parsed.home!).toContain('gbrain-test-home-');
+    expect(parsed.home!).toContain('tenxbrain-test-home-');
   });
 
-  test('respects a pre-set GBRAIN_HOME (the e2e wrapper sets its own)', () => {
+  test('respects a pre-set TENX_HOME (the e2e wrapper sets its own)', () => {
     const script = [
       `await import(${JSON.stringify(PRELOAD)});`,
-      `console.log(JSON.stringify({ home: process.env.GBRAIN_HOME ?? null }));`,
+      `console.log(JSON.stringify({ home: process.env.TENX_HOME ?? null }));`,
     ].join('\n');
-    const out = runBunEval(script, { GBRAIN_HOME: '/tmp/gbrain-preload-preset-pin' });
+    const out = runBunEval(script, { TENX_HOME: '/tmp/tenxbrain-preload-preset-pin' });
     const parsed = JSON.parse(out.split('\n').pop()!) as { home: string | null };
-    expect(parsed.home).toBe('/tmp/gbrain-preload-preset-pin');
+    expect(parsed.home).toBe('/tmp/tenxbrain-preload-preset-pin');
   });
 });

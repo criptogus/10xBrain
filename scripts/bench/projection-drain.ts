@@ -5,7 +5,7 @@
  *   bun scripts/bench/projection-drain.ts --engine pglite [--images 93000] [--text 0] [--reimport 0] [--protected 0] [--out receipt.json]
  *   bun scripts/bench/projection-drain.ts --url <postgres-url> [--admin-url <url>] [same counts]
  *
- * Postgres: --admin-url (default --url) creates a scratch database `gbrain_bench_drain_<n>` on --url's host with
+ * Postgres: --admin-url (default --url) creates a scratch database `tenxbrain_bench_drain_<n>` on --url's host with
  * the same credentials and drops it afterwards. PGLite: a scratch data dir, removed afterwards.
  *
  * Fixture (initSchema, one source): --images image pages exactly as the importer leaves them (chunker_version at
@@ -66,20 +66,20 @@ async function phase<T>(name: string, run: () => Promise<T>): Promise<T> {
   return result;
 }
 const BATCH = 10_000;
-const PROTECTED = '<!--- gbrain:takes:begin -->\nbench protected text\n<!--- gbrain:takes:end -->';
+const PROTECTED = '<!--- tenxbrain:takes:begin -->\nbench protected text\n<!--- tenxbrain:takes:end -->';
 const NOTE = Array.from({ length: 30 }, (_, i) => `Paragraph ${i} of an example note about acme-example and alice-example with enough words to chunk.`).join('\n\n');
 const VECTOR = '[' + Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0)).join(',') + ']';
 
 async function openEngine(): Promise<BrainEngine> {
   const { createEngine } = await import('../../src/core/engine-factory.ts');
   if (engineKind === 'pglite') {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-bench-drain-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-drain-'));
     cleanups.push(async () => rmSync(dir, { recursive: true, force: true }));
     const engine = await createEngine({ engine: 'pglite' });
     await engine.connect({ database_path: join(dir, 'brain.pglite') });
     return engine;
   }
-  const name = `gbrain_bench_drain_${Date.now()}`;
+  const name = `tenxbrain_bench_drain_${Date.now()}`;
   const admin = postgres(adminUrl!, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${name}`);
   cleanups.push(async () => { await admin.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await admin.end(); });

@@ -1,5 +1,5 @@
 /**
- * BrainBench corpus generator (decision 22 — benchmark-grade, gbrain-evals
+ * BrainBench corpus generator (decision 22 — benchmark-grade, tenxbrain-evals
  * standard).
  *
  * Deterministic: Mulberry32 PRNG, seed 42. Two runs produce byte-identical
@@ -29,7 +29,7 @@ import { join } from 'node:path';
 import { generateTrustCorpus, TRUST_COUNTS } from './gen-trust.ts';
 
 // ---------------------------------------------------------------------------
-// PRNG (Mulberry32 — gbrain-evals amara-life convention)
+// PRNG (Mulberry32 — tenxbrain-evals amara-life convention)
 // ---------------------------------------------------------------------------
 
 export const SEED = 42;

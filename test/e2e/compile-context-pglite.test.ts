@@ -3,7 +3,7 @@
  * DATABASE_URL. Pins, in order: empty-brain header-only; double-run byte
  * identity; meta honesty (whole-output tokens <= budget); world-grade
  * fences (private fence rows never reach compiled output); scan drops
- * reported + .gbrain-scan-allow un-drops; check-mode exit codes (0 same /
+ * reported + .tenxbrain-scan-allow un-drops; check-mode exit codes (0 same /
  * 1 diff / 2 error); the claude-code file + import instruction; codex
  * AGENTS.md splice idempotency + damaged-marker abort; and the dup-slug
  * cross-source pin (the source flag compiles the right page).
@@ -32,12 +32,12 @@ beforeAll(async () => {
   // Isolation: the sensitivity scan reads the operator pattern file under
   // the real home and the blocklist from the environment — both must not
   // bleed into this suite.
-  for (const key of ['HOME', 'GBRAIN_SOURCE', 'AGENT_VOICE_PII_BLOCKLIST']) {
+  for (const key of ['HOME', 'TENX_SOURCE', 'AGENT_VOICE_PII_BLOCKLIST']) {
     savedEnv[key] = process.env[key];
   }
   fakeHome = mkdtempSync(join(tmpdir(), 'compile-ctx-home-'));
   process.env.HOME = fakeHome;
-  delete process.env.GBRAIN_SOURCE;
+  delete process.env.TENX_SOURCE;
   delete process.env.AGENT_VOICE_PII_BLOCKLIST;
 
   cwd = mkdtempSync(join(tmpdir(), 'compile-ctx-ws-'));
@@ -86,7 +86,7 @@ describe('compile-context e2e (PGLite)', () => {
     async () => {
       const r = await run(['--target', 'claude-code', '--stdout']);
       expect(r.code).toBe(0);
-      expect(r.stdout).toContain('<!-- gbrain:compiled-context digest=sha256:');
+      expect(r.stdout).toContain('<!-- tenxbrain:compiled-context digest=sha256:');
       expect(r.stdout).not.toContain('## ');
       expect(r.stdout).not.toContain('no entries fit'); // empty, not over-budget
     },
@@ -110,12 +110,12 @@ describe('compile-context e2e (PGLite)', () => {
       type: 'note',
       title: 'The Manifesto',
       compiled_truth: [
-        '<!--- gbrain:facts:begin -->',
+        '<!--- tenxbrain:facts:begin -->',
         '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
         '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
         `| 1 | ${PRIVATE_FACT} | fact | 1.0 | private | high |  |  |  |  |`,
         '| 2 | The manifesto is public knowledge | fact | 1.0 | world | high |  |  |  |  |',
-        '<!--- gbrain:facts:end -->',
+        '<!--- tenxbrain:facts:end -->',
         '',
         'World-visible prose sentence for the manifesto.',
       ].join('\n'),
@@ -149,7 +149,7 @@ describe('compile-context e2e (PGLite)', () => {
     expect(r.stdout).not.toContain(PRIVATE_FACT); // private row stripped
   });
 
-  test('scan drop is reported (slug + family, never the text) and .gbrain-scan-allow un-drops it', async () => {
+  test('scan drop is reported (slug + family, never the text) and .tenxbrain-scan-allow un-drops it', async () => {
     await engine.putPage('concepts/leaky', {
       type: 'note',
       title: 'Leaky page',
@@ -180,13 +180,13 @@ describe('compile-context e2e (PGLite)', () => {
     await engine.deletePage('concepts/leaky');
   });
 
-  test('claude-code target writes .claude/gbrain-context.md + prints the import line', async () => {
+  test('claude-code target writes .claude/tenxbrain-context.md + prints the import line', async () => {
     const r = await run(['--target', 'claude-code']);
     expect(r.code).toBe(0);
-    const path = join(cwd, '.claude', 'gbrain-context.md');
+    const path = join(cwd, '.claude', 'tenxbrain-context.md');
     expect(existsSync(path)).toBe(true);
-    expect(readFileSync(path, 'utf-8')).toContain('gbrain:compiled-context');
-    expect(r.stdout).toContain('@.claude/gbrain-context.md');
+    expect(readFileSync(path, 'utf-8')).toContain('tenxbrain:compiled-context');
+    expect(r.stdout).toContain('@.claude/tenxbrain-context.md');
   });
 
   test('check mode: 0 when fresh, 1 after the brain changes, 0 after recompile', async () => {
@@ -218,7 +218,7 @@ describe('compile-context e2e (PGLite)', () => {
     expect(afterFirst).toContain('Hand-written guidance stays.');
     expect(afterFirst).toContain(COMPILED_BLOCK_BEGIN);
     expect(afterFirst).toContain(COMPILED_BLOCK_END);
-    expect(afterFirst).toContain('gbrain:compiled-context digest=sha256:');
+    expect(afterFirst).toContain('tenxbrain:compiled-context digest=sha256:');
 
     const second = await run(['--target', 'codex']);
     expect(second.code).toBe(0);

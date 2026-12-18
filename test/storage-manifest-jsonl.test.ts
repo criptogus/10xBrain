@@ -68,7 +68,7 @@ describe('storage shelf JSONL export and import', () => {
     expect((await exportShelfJsonl(target)).lines).toEqual([]);
     const { cards: _c, ...plan } = await previewImport(target, 'shelf.jsonl', text);
     expect(plan.lines.map((l) => l.action)).toEqual(['create', 'create', 'create']);
-    expect(plan.apply).toEqual(['gbrain', 'storage', 'import', '--jsonl', 'shelf.jsonl', '--apply', '--expect', plan.plan_hash]);
+    expect(plan.apply).toEqual(['tenxbrain', 'storage', 'import', '--jsonl', 'shelf.jsonl', '--apply', '--expect', plan.plan_hash]);
     expect(await target.executeRaw("SELECT 1 FROM sources WHERE id='storage'")).toEqual([]);
     expect(await applyImport(ctx(target), 'shelf.jsonl', text, 'f'.repeat(64)).then(() => null, (e) => e.code)).toBe('preview_changed');
 
@@ -140,8 +140,8 @@ describe('storage shelf JSONL export and import', () => {
     const text = `${JSON.stringify(card('dataset-w'))}\n`;
     const { cards: _c, ...plan } = await previewImport(target, 'pending.jsonl', text);
     const held = await applyImport(ctx(target, { writeWaitMs: 0 }), 'pending.jsonl', text, plan.plan_hash);
-    expect(held).toMatchObject({ side_effects: 'partial', created: [], pending: [{ item: 'dataset-w', poll: ['gbrain', 'write-request', expect.any(String)] }],
-      rerun: ['gbrain', 'storage', 'import', '--jsonl', 'pending.jsonl', '--apply', '--expect', plan.plan_hash] });
+    expect(held).toMatchObject({ side_effects: 'partial', created: [], pending: [{ item: 'dataset-w', poll: ['tenxbrain', 'write-request', expect.any(String)] }],
+      rerun: ['tenxbrain', 'storage', 'import', '--jsonl', 'pending.jsonl', '--apply', '--expect', plan.plan_hash] });
     expect(held.failure).toBeUndefined();
     for (let i = 0; i < 100 && !(await target.executeRaw("SELECT 1 FROM pages WHERE source_id = 'storage' AND slug = 'dataset-w'")).length; i++) await new Promise((r) => setTimeout(r, 100));
     expect(await applyImport(ctx(target), 'pending.jsonl', text, plan.plan_hash)).toMatchObject({ side_effects: 'none', identical: ['dataset-w'] });

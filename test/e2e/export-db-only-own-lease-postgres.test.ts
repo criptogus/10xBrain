@@ -1,6 +1,6 @@
 /**
  * #5842: on Postgres, `apply-migrations --export-db-only` holds its own
- * orchestration lease (a `gbrain_cycle_locks` row) while the export's
+ * orchestration lease (a `tenxbrain_cycle_locks` row) while the export's
  * quiescence check refused on ANY lock row, so the export could never run.
  *
  * Protects: the runner's own lease (matched by id and acquisition token) does
@@ -32,7 +32,7 @@ describe.skipIf(!databaseUrl)('#5842 export-db-only quiescence on Postgres', () 
     const sql = postgres(databaseUrl!, { max: 1, onnotice: () => {} });
     try {
       await sql`UPDATE persistence_brain SET enabled = false, activated_at = NULL WHERE singleton = 1`;
-      await sql`DELETE FROM gbrain_cycle_locks`;
+      await sql`DELETE FROM tenxbrain_cycle_locks`;
       for (const table of ['persistence_requests', 'persistence_topology_changes', 'persistence_source_bindings',
         'persistence_worktrees', 'persistence_host_bindings', 'persistence_local_writers', 'shared_skill_state']) {
         await sql.unsafe(`TRUNCATE ${table} CASCADE`);
@@ -44,9 +44,9 @@ describe.skipIf(!databaseUrl)('#5842 export-db-only quiescence on Postgres', () 
 
   async function run(args: string[]) {
     const env: NodeJS.ProcessEnv = {
-      PATH: process.env.PATH!, HOME: home, GBRAIN_HOME: home,
-      DATABASE_URL: databaseUrl!, GBRAIN_DATABASE_URL: databaseUrl!,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_GITIGNORE: '1',
+      PATH: process.env.PATH!, HOME: home, TENX_HOME: home,
+      DATABASE_URL: databaseUrl!, TENX_DATABASE_URL: databaseUrl!,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_GITIGNORE: '1',
     };
     const proc = Bun.spawn([process.execPath, cli, ...args], { cwd: home, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
     const [code, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
@@ -56,14 +56,14 @@ describe.skipIf(!databaseUrl)('#5842 export-db-only quiescence on Postgres', () 
   async function prepare() {
     assertSafeE2eDatabaseUrl(databaseUrl!);
     await setupDB();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-5842-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-5842-'));
     const init = await run(['init', '--non-interactive', '--no-embedding', '--url', databaseUrl!]);
     expect({ code: init.code, out: init.code ? init.out : '' }).toEqual({ code: 0, out: '' });
     const sql = postgres(databaseUrl!, { max: 1, onnotice: () => {} });
     try {
       await sql`UPDATE sources SET local_path = NULL WHERE id = 'default'`;
       await sql`DELETE FROM config WHERE key = 'sync.repo_path'`;
-      await sql`DELETE FROM gbrain_cycle_locks`;
+      await sql`DELETE FROM tenxbrain_cycle_locks`;
       await sql`TRUNCATE persistence_requests CASCADE`;
     } finally { await sql.end(); }
     await getEngine().putPage('notes/fixture', { type: 'note', title: 'Fixture', compiled_truth: 'Saved before the export.', timeline: '' }, { sourceId: 'default' });
@@ -85,8 +85,8 @@ describe.skipIf(!databaseUrl)('#5842 export-db-only quiescence on Postgres', () 
     await prepare();
     const sql = postgres(databaseUrl!, { max: 1, onnotice: () => {} });
     try {
-      await sql`INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
-        VALUES ('gbrain-cycle', 1, 'other-host', now(), now() + interval '1 hour', now(), gen_random_uuid())`;
+      await sql`INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+        VALUES ('tenxbrain-cycle', 1, 'other-host', now(), now() + interval '1 hour', now(), gen_random_uuid())`;
     } finally { await sql.end(); }
     const root = join(home, 'canonical');
     const result = await run(exportArgs(root));

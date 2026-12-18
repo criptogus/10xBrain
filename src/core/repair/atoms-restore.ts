@@ -1,5 +1,5 @@
 /**
- * `gbrain repair atoms-restore` (#7013): bring back atoms a managed re-extraction retired when its model
+ * `tenxbrain repair atoms-restore` (#7013): bring back atoms a managed re-extraction retired when its model
  * returned no atoms for their origin. An empty extraction retired every earlier atom of the origin by soft delete
  * stamped `retired_by: managed-reextract`, and the purge then removed them for good.
  *
@@ -19,7 +19,7 @@
  * maintenance transaction. Neither changes the origin's extraction state.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
@@ -96,7 +96,7 @@ function sameAtom(live: RestorableAtom | undefined, approved: RestorableAtom): b
 }
 
 function previewCommand(scope: RepairScope): string {
-  return `gbrain repair atoms-restore${scope.source_ids.length === 1 ? ` --source ${scope.source_ids[0]}` : ''}`;
+  return `tenxbrain repair atoms-restore${scope.source_ids.length === 1 ? ` --source ${scope.source_ids[0]}` : ''}`;
 }
 
 function item(atom: RestorableAtom, hash: string, last: boolean): RestoreItem {
@@ -126,7 +126,7 @@ export const atomsRestoreRepair: RepairHandler = {
           detail: `origin ${atom.origin_kind} ${atom.origin}, hash ${atom.hash}, retired ${atom.retired_at ?? 'at an unrecorded time'}` })) };
     }
     if (!opts.expect) {
-      throw new OperationError('invalid_params', 'gbrain repair atoms-restore --apply restores only the set a preview printed.',
+      throw new OperationError('invalid_params', 'tenxbrain repair atoms-restore --apply restores only the set a preview printed.',
         `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash>`,
         'docs/guides/repair.md#explicit-only-repair-kinds');
     }
@@ -175,10 +175,10 @@ async function restoreAtom(ctx: OperationContext, atom: RestorableAtom): Promise
 }
 
 const previewFix = (sourceId: string) => readFix('Previews the atoms-restore repair without changing anything.',
-  { argv: ['gbrain', 'repair', 'atoms-restore', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'repair', 'atoms-restore', '--source', sourceId, '--json'] });
 
 /** Preparer for `managed_maintenance_restore_reextract_atom`: rechecks the rule under the atom's and its origin's page locks, then publishes the atom live. */
-export async function prepareAtomRestore(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareAtomRestore(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const atom = row.intent!.atom as RestorableAtom;
   if (!atom || atom.slug !== row.slug || atom.source_id !== row.source_id || atom.id !== Number(row.page_id) || atom.version_id === null) {
     throw opError('invalid_params', 'The atom restore intent does not name its atom.',

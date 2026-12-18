@@ -7,22 +7,22 @@
 # last one before a wedge shows what was running. A status carries only the cell, the current step or suite and its
 # elapsed seconds, free memory, swap in use, the load average and the busiest process names; never the environment.
 #
-#   heartbeat.sh start        start the loop (it posts on every label change and every GBRAIN_HEARTBEAT_INTERVAL_S)
+#   heartbeat.sh start        start the loop (it posts on every label change and every TENX_HEARTBEAT_INTERVAL_S)
 #   heartbeat.sh mark LABEL   the current step or suite; needs no token, the loop posts it
 #   heartbeat.sh stop RESULT  end the loop, its in-flight post included, then post the terminal `success` status (retried
 #                             on a failed request), so nothing is left pending
 #   heartbeat.sh describe     print the description the next status would carry
 #
-# start and stop read GH_TOKEN, GITHUB_REPOSITORY, GBRAIN_HEARTBEAT_SHA and GBRAIN_HEARTBEAT_CELL. Every command does
-# nothing unless GBRAIN_HEARTBEAT_ENABLED=1 (the workflow sets 0 for a fork's pull request, whose token cannot write).
+# start and stop read GH_TOKEN, GITHUB_REPOSITORY, TENX_HEARTBEAT_SHA and TENX_HEARTBEAT_CELL. Every command does
+# nothing unless TENX_HEARTBEAT_ENABLED=1 (the workflow sets 0 for a fork's pull request, whose token cannot write).
 # bash 3.2 compatible.
 set -u
 
-dir="${GBRAIN_HEARTBEAT_DIR:-${RUNNER_TEMP:-/tmp}/gbrain-native-heartbeat}"
-interval="${GBRAIN_HEARTBEAT_INTERVAL_S:-30}"
+dir="${TENX_HEARTBEAT_DIR:-${RUNNER_TEMP:-/tmp}/tenxbrain-native-heartbeat}"
+interval="${TENX_HEARTBEAT_INTERVAL_S:-30}"
 
 safe() { tr -cd 'A-Za-z0-9._/-' | cut -c1-"$1"; }
-cell=$(printf '%s' "${GBRAIN_HEARTBEAT_CELL:-}" | safe 32)
+cell=$(printf '%s' "${TENX_HEARTBEAT_CELL:-}" | safe 32)
 CONTEXT="diag/native-heartbeat${cell:+/$cell}"
 
 mem_free_pct() {
@@ -66,7 +66,7 @@ post() {
   local url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-}" code rc
   code=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -X POST \
     -H "Authorization: Bearer ${GH_TOKEN:-}" -H 'Accept: application/vnd.github+json' \
-    "${GITHUB_API_URL:-https://api.github.com}/repos/${GITHUB_REPOSITORY:-}/statuses/${GBRAIN_HEARTBEAT_SHA:-}" \
+    "${GITHUB_API_URL:-https://api.github.com}/repos/${GITHUB_REPOSITORY:-}/statuses/${TENX_HEARTBEAT_SHA:-}" \
     -d "{\"state\":\"$1\",\"context\":\"$CONTEXT\",\"description\":\"$2\",\"target_url\":\"$url\"}" 2>/dev/null)
   rc=$?
   case "$code" in 2[0-9][0-9]) [ "$rc" = 0 ] && return 0 ;; esac
@@ -76,7 +76,7 @@ post() {
 
 loop() {
   local end last="" label next=0 now
-  end=$(( ${GBRAIN_JOB_DEADLINE:-$(( $(date +%s) + 1200 ))} + 300 ))
+  end=$(( ${TENX_JOB_DEADLINE:-$(( $(date +%s) + 1200 ))} + 300 ))
   while [ ! -e "$dir/stopped" ] && [ "$(date +%s)" -lt "$end" ]; do
     label=$(cat "$dir/label" 2>/dev/null)
     now=$(date +%s)
@@ -89,7 +89,7 @@ loop() {
   done
 }
 
-[ "${GBRAIN_HEARTBEAT_ENABLED:-0}" = 1 ] || exit 0
+[ "${TENX_HEARTBEAT_ENABLED:-0}" = 1 ] || exit 0
 case "${1:-}" in
   start)
     mkdir -p "$dir" && rm -f "$dir/stopped"

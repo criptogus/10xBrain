@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 /**
- * #7866: the speed and side effects of `gbrain sources canonical --to git --apply` on a synthetic production-shaped source.
+ * #7866: the speed and side effects of `tenxbrain sources canonical --to git --apply` on a synthetic production-shaped source.
  * Opt-in, never run in CI.
  *
  *   bun scripts/bench/conversion-strict-pass.ts [--pages 25000] [--timebox-min 30] [--legacy 1]
- *     [--database-url postgres://postgres:postgres@localhost:5434/gbrain_test] [--work ~/.capy/work/conversion-bench] [--label <name>] [--out <file.json>]
+ *     [--database-url postgres://postgres:postgres@localhost:5434/tenxbrain_test] [--work ~/.capy/work/conversion-bench] [--label <name>] [--out <file.json>]
  *
  * It builds a Git checkout of N markdown pages in nested directories, syncs it into a fresh Postgres database (created and
- * dropped), and with --legacy 1 leaves the pages as an older gbrain did: every chunk holding a vector for its text and no
+ * dropped), and with --legacy 1 leaves the pages as an older tenxbrain did: every chunk holding a vector for its text and no
  * contextual-mode stamp. It then plans the conversion and applies it with nothing changed, timing each step and counting
  * the write requests and embedding effects the apply made. An apply still running at --timebox-min is stopped and its
  * rate read from the pages it settled. It prints one JSON report on stdout and writes it to --out.
@@ -25,7 +25,7 @@ function flag(name: string, fallback: string): string {
 const PAGES = Number(flag('pages', '25000'));
 const TIMEBOX_MS = Number(flag('timebox-min', '30')) * 60_000;
 const LEGACY = flag('legacy', '1') === '1';
-const DATABASE_URL = flag('database-url', process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5434/gbrain_test');
+const DATABASE_URL = flag('database-url', process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5434/tenxbrain_test');
 const WORK = resolve(flag('work', join(homedir(), '.capy', 'work', 'conversion-bench')));
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 }).trim();
 const LABEL = flag('label', git(REPO, 'rev-parse', '--short', 'HEAD'));
@@ -59,7 +59,7 @@ async function main() {
   const { applyGitConversion, planGitConversion } = await import('../../src/core/persistence/git-conversion.ts');
   const home = join(WORK, `home-${process.pid}`);
   rmSync(home, { recursive: true, force: true }); mkdirSync(home, { recursive: true });
-  process.env.GBRAIN_HOME = home; delete process.env.DATABASE_URL; delete process.env.GBRAIN_DATABASE_URL;
+  process.env.TENX_HOME = home; delete process.env.DATABASE_URL; delete process.env.TENX_DATABASE_URL;
   let t = performance.now();
   const root = checkout();
   const report: Record<string, unknown> = { label: LABEL, pages: PAGES, legacy: LEGACY, checkout_s: seconds(performance.now() - t) };

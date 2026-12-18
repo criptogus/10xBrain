@@ -6,11 +6,11 @@
  * several agents feed. ENGINE-FREE: pure fs + crypto, usable from the hook
  * command and the OpenClaw context engine.
  *
- * Label: `GBRAIN_SEAT` (operator-chosen, lowercased, `SEAT_LABEL_RE`). Absent
+ * Label: `TENX_SEAT` (operator-chosen, lowercased, `SEAT_LABEL_RE`). Absent
  * ⇒ `home-<8 hex>`, the first 8 hex chars of sha256 over the harness home's
  * realpath — the raw path never leaves the machine, because the seat lands in
  * page frontmatter that may be committed to git. An invalid label falls back
- * to the home seat and reports `seat_label_invalid`. `GBRAIN_SEAT=off` is the
+ * to the home seat and reports `seat_label_invalid`. `TENX_SEAT=off` is the
  * opt-out: no seat is recorded, so synthesized pages carry none.
  *
  * Sidecar: `<sessionId>.seat.json` (0600, tmp+rename) beside the corpus
@@ -36,16 +36,16 @@ export type SeatReason = 'seat_label_invalid' | 'seat_conflict' | 'seat_write_fa
 /** Fixed heartbeat recovery hints (constant text, never content). */
 const SEAT_REASON_HINTS: Record<SeatReason, string> = {
   seat_label_invalid:
-    'GBRAIN_SEAT is not a valid seat label (1-64 chars of a-z 0-9 . _ -, starting with a letter or digit); ' +
-    'sessions are credited to the harness-home seat until you re-run `gbrain bootstrap hooks --seat <label>` ' +
-    'or `gbrain bootstrap harness --seat <label>` with a valid label',
+    'TENX_SEAT is not a valid seat label (1-64 chars of a-z 0-9 . _ -, starting with a letter or digit); ' +
+    'sessions are credited to the harness-home seat until you re-run `tenxbrain bootstrap hooks --seat <label>` ' +
+    'or `tenxbrain bootstrap harness --seat <label>` with a valid label',
   seat_conflict:
     'this session was first captured under a different seat; the first seat is kept for the whole session. ' +
     'No action needed unless the session was resumed from another agent home on purpose',
   seat_write_failed:
     'the seat sidecar could not be written beside the session corpus, so pages synthesized from this session ' +
     'carry no seat; make the corpus dir (dream.synthesize.session_corpus_dir, default ' +
-    '~/.gbrain/transcripts/corpus) writable by this user (`ls -ld` it); the next capture of the session records the seat',
+    '~/.tenxbrain/transcripts/corpus) writable by this user (`ls -ld` it); the next capture of the session records the seat',
 };
 
 export function seatReasonHint(reason: string | undefined): string | undefined {
@@ -118,9 +118,9 @@ function homeSeat(dir: string): string {
   return `home-${createHash('sha256').update(real, 'utf8').digest('hex').slice(0, 8)}`;
 }
 
-/** The session's seat; null when `GBRAIN_SEAT=off` turned seat capture off. */
+/** The session's seat; null when `TENX_SEAT=off` turned seat capture off. */
 export function resolveSeat(opts: { env: Env; harness?: string; transcriptPath?: string | null }): ResolvedSeat | null {
-  const raw = opts.env.GBRAIN_SEAT;
+  const raw = opts.env.TENX_SEAT;
   const reasons: SeatReason[] = [];
   if (raw !== undefined && raw.trim() !== '') {
     const label = normalizeSeatLabel(raw);

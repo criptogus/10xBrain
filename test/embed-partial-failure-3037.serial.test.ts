@@ -7,7 +7,7 @@ import { mockEmbedProjectionEngine as mockEngine, embeddingUpdates } from './hel
  * inside a try whose catch only logged to stderr: when the batch threw,
  * upsertChunks never ran, so EVERY sibling chunk stayed NULL (~8.6x blast
  * radius from a single bad chunk), and EmbedResult had no failure field —
- * `gbrain embed` exited 0 on a total no-op.
+ * `tenxbrain embed` exited 0 on a total no-op.
  *
  * Pinned here:
  *   1. --stale and --all: a page with ONE bad chunk still embeds its other
@@ -62,11 +62,11 @@ function permanentBatchError(): Error {
 beforeEach(() => {
   embedCalls = [];
   embedBatchBehavior = null;
-  process.env.GBRAIN_EMBED_CONCURRENCY = '1';
+  process.env.TENX_EMBED_CONCURRENCY = '1';
 });
 
 afterEach(() => {
-  delete process.env.GBRAIN_EMBED_CONCURRENCY;
+  delete process.env.TENX_EMBED_CONCURRENCY;
 });
 
 // Behavior: the whole-page batch 400s; retried per-chunk, only 'BAD' fails.
@@ -206,7 +206,7 @@ describe('#3037 — one bad chunk no longer darkens its page', () => {
     });
 
     test('a read that failed before the run was aborted is still counted', async () => {
-      // GBRAIN_EMBED_CONCURRENCY=1 (beforeEach): first-failed is read first.
+      // TENX_EMBED_CONCURRENCY=1 (beforeEach): first-failed is read first.
       const controller = new AbortController();
       const engine = mockEngine({
         listPages: async () => ['first-failed', 'then-aborted'].map((slug) => ({ slug, source_id: 'default' })),

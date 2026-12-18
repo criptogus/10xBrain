@@ -66,8 +66,8 @@ function todayUtc(): string {
     .toISOString().slice(0, 10);
 }
 
-const FENCE_BEGIN = '<!--- gbrain:facts:begin -->';
-const FENCE_END = '<!--- gbrain:facts:end -->';
+const FENCE_BEGIN = '<!--- tenxbrain:facts:begin -->';
+const FENCE_END = '<!--- tenxbrain:facts:end -->';
 
 /**
  * A superseded row is struck like a forgotten one but carries the parser's
@@ -149,7 +149,7 @@ async function reassertOwnExpiry(tx: BrainEngine, factId: number, sourceId: stri
  * the row's `expired_at` is already non-null.
  *
  * Reason defaults to `'forgotten'` when the caller doesn't provide one
- * (matches the existing `gbrain forget` CLI which takes no reason
+ * (matches the existing `tenxbrain forget` CLI which takes no reason
  * argument). MCP `forget_fact` op can pass a more specific reason
  * when the user provides it.
  */
@@ -390,7 +390,7 @@ export async function forgetFactInFence(
           if (!existsSync(filePath) || readFileSync(filePath, 'utf-8') !== body) return false;
           if (stored ? !await bestEffortStoredBodyMirror(tx, row.source_id, slug, stored,
             savepoint => mirrorFileBody(savepoint, row.source_id, slug, tmpBody, stored), err => {
-              mirrorWarning = `FACTS_PAGE_MIRROR_FAILED: ${slug} (source ${row.source_id}): ${err instanceof Error ? err.message : String(err)}; page cache stale until gbrain sync --source ${row.source_id}`;
+              mirrorWarning = `FACTS_PAGE_MIRROR_FAILED: ${slug} (source ${row.source_id}): ${err instanceof Error ? err.message : String(err)}; page cache stale until tenxbrain sync --source ${row.source_id}`;
               console.warn(`[facts.forget] ${mirrorWarning}`);
             }) : await readStoredBody(tx, row.source_id, slug, true)) return false;
           if (!existsSync(filePath) || readFileSync(filePath, 'utf-8') !== body) throw new WithdrawalFileChanged();

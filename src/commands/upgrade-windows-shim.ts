@@ -1,13 +1,13 @@
 /**
- * #10538: on Windows, Bun links a global package's bin as a small launcher, `<bin>\gbrain.exe`, next to its
- * `gbrain.bunx` metadata. `gbrain upgrade` runs through that launcher and Windows keeps a running executable open, so
- * `bun remove -g gbrain` deletes the package and `gbrain.bunx` but leaves `gbrain.exe`, and the next `bun add -g`
- * (the restore too) fails with `failed to link gbrain: EEXIST`, leaving a launcher that only prints
+ * #10538: on Windows, Bun links a global package's bin as a small launcher, `<bin>\tenxbrain.exe`, next to its
+ * `tenxbrain.bunx` metadata. `tenxbrain upgrade` runs through that launcher and Windows keeps a running executable open, so
+ * `bun remove -g tenxbrain` deletes the package and `tenxbrain.bunx` but leaves `tenxbrain.exe`, and the next `bun add -g`
+ * (the restore too) fails with `failed to link tenxbrain: EEXIST`, leaving a launcher that only prints
  * `could not find bin metadata file`. Windows does let a running executable be renamed, so the upgrade moves the orphaned
  * launcher aside before each add, and a later run deletes the launchers moved aside once nothing holds them.
  *
- * Safety: only `gbrain.exe` and `gbrain.exe.stale[.<n>...]` directly inside Bun's own bin directory are ever touched,
- * only a regular file small enough to be Bun's launcher is moved (a compiled gbrain release binary is tens of MB), and
+ * Safety: only `tenxbrain.exe` and `tenxbrain.exe.stale[.<n>...]` directly inside Bun's own bin directory are ever touched,
+ * only a regular file small enough to be Bun's launcher is moved (a compiled tenxbrain release binary is tens of MB), and
  * nothing happens off Windows.
  */
 import { existsSync, lstatSync, readdirSync, renameSync, rmSync } from 'fs';
@@ -15,8 +15,8 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { execFileSync } from '../core/spawn.ts';
 
-const SHIM = 'gbrain.exe';
-const STALE_SHIM = /^gbrain\.exe\.stale(\.\d+)*$/;
+const SHIM = 'tenxbrain.exe';
+const STALE_SHIM = /^tenxbrain\.exe\.stale(\.\d+)*$/;
 /** Bun's Windows launcher is a few KB. */
 const MAX_SHIM_BYTES = 1024 * 1024;
 
@@ -25,9 +25,9 @@ function inBinDir(dir: string, name: string): string {
   return join(dir, name);
 }
 
-/** Whether Bun linked the launcher's metadata (`gbrain.bunx`) in `dir`. */
+/** Whether Bun linked the launcher's metadata (`tenxbrain.bunx`) in `dir`. */
 export function shimLinked(dir: string): boolean {
-  return existsSync(inBinDir(dir, 'gbrain.bunx'));
+  return existsSync(inBinDir(dir, 'tenxbrain.bunx'));
 }
 
 /**
@@ -81,7 +81,7 @@ export function removeStaleShims(dir: string): string[] {
 
 /**
  * Moves the launcher out of the way of the next `bun add -g`. Call it only where no installed package owns the launcher:
- * right after `bun remove -g gbrain`, or after a failed add. Returns the move, or null when nothing was moved.
+ * right after `bun remove -g tenxbrain`, or after a failed add. Returns the move, or null when nothing was moved.
  */
 export function moveAsideOrphanedShim(dir: string, platform: NodeJS.Platform = process.platform, pid: number = process.pid): { from: string; to: string } | null {
   if (platform !== 'win32') return null;

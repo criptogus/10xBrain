@@ -40,7 +40,7 @@ function overlaps(seg: SegmentOut, start: number, end: number): boolean {
 describe('prepareSegmentChunks', () => {
   test('a one-segment page chunks like prepareMarkdownChunks', async () => {
     const body = '# Notes\n\nIntro paragraph about acme-example.\n\n' + FACTS_BLOCK + '\nMiddle text.\n\n'
-      + '<!--- gbrain:takes:begin -->\nsecret take\n<!--- gbrain:takes:end -->\n\n```ts\nexport function f(a: number) { return a + 1; }\n```\n\n'
+      + '<!--- tenxbrain:takes:begin -->\nsecret take\n<!--- tenxbrain:takes:end -->\n\n```ts\nexport function f(a: number) { return a + 1; }\n```\n\n'
       + 'More prose 2024-04-05.\n\n' + 'filler words here. '.repeat(400) + '\n';
     const [seg, ...rest] = segment(body);
     expect(rest).toEqual([]);

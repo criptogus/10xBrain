@@ -112,7 +112,7 @@ for (const backend of testBackends()) describe(`mention prefilter round trips ($
   beforeAll(async () => {
     if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); close = () => engine.disconnect(); }
-    await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
   }, 180_000);
 
   afterAll(async () => { await close?.(); }, 180_000);

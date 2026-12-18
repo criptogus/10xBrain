@@ -1,6 +1,6 @@
 /**
  * Real MCP servers for agent-contract surface tests (Lane H3): the production
- * `gbrain serve --http` app (`buildServeHttpApp`) and the legacy bearer
+ * `tenxbrain serve --http` app (`buildServeHttpApp`) and the legacy bearer
  * transport (`startHttpTransport`), each listening on an ephemeral loopback
  * port over a caller-owned engine, plus the raw JSON-RPC and thin-client
  * plumbing to talk to them.
@@ -13,7 +13,7 @@
 import type { Server } from 'node:http';
 import express from 'express';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import type { Operation } from '../../src/core/ops/contract.ts';
 import { operations } from '../../src/core/operations.ts';
 import { buildServeHttpApp } from '../../src/commands/serve-http.ts';
@@ -104,11 +104,11 @@ export async function clientCredentialsToken(app: LiveServeHttp, clientId: strin
 }
 
 /** The thin client's config for a registered client (callRemoteTool input). */
-export function thinClientConfig(app: LiveServeHttp, client: { clientId: string; clientSecret: string }): GBrainConfig {
+export function thinClientConfig(app: LiveServeHttp, client: { clientId: string; clientSecret: string }): TenxBrainConfig {
   return {
     engine: 'postgres',
     remote_mcp: { issuer_url: app.base, mcp_url: app.mcpUrl, oauth_client_id: client.clientId, oauth_client_secret: client.clientSecret },
-  } as GBrainConfig;
+  } as TenxBrainConfig;
 }
 
 /** One JSON-RPC POST to /mcp; returns the parsed response (SSE `data:` line or plain JSON). */

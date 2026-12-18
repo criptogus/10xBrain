@@ -178,7 +178,7 @@ describe('managed loops catch-up at a usage limit', () => {
     const logs: string[] = [];
     let reads = 0;
     const r = await runLoopsCatchup({ engine, sourceId: SRC, state, log: (l: string) => logs.push(l), myAddresses: new Set(['a@example.com']), inFlight: new Set<string>(),
-      fetchThread: async () => { reads++; throw new CredentialError('gbrainio_limit_reached'); } });
+      fetchThread: async () => { reads++; throw new CredentialError('tenxbrainio_limit_reached'); } });
     expect(reads).toBe(1);
     expect(r).toMatchObject({ enqueued: 0 });
     expect(state.loops_catchup?.done).toBe(false);

@@ -18,10 +18,10 @@ import { withEnv } from './helpers/with-env.ts';
 describe('doctor shared_stdio_binding (pglite, repo-less)', () => {
   let engine: BrainEngine;
   let home: string;
-  const doctor = (env: Record<string, string | undefined> = {}) => withEnv({ HOME: home, GBRAIN_HOME: home, PATH: '', OPENCLAW_STATE_DIR: undefined, OPENCLAW_PROFILE: undefined, HERMES_HOME: undefined, ...env },
+  const doctor = (env: Record<string, string | undefined> = {}) => withEnv({ HOME: home, TENX_HOME: home, PATH: '', OPENCLAW_STATE_DIR: undefined, OPENCLAW_PROFILE: undefined, HERMES_HOME: undefined, ...env },
     async () => (await sharedStdioBindingEntry.run({ engine } as unknown as DoctorContext) as Array<Record<string, any>>)[0]!);
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-shared-stdio-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-stdio-'));
     engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema();
     await engine.setConfig('access.serves', 'several');
   }, 120_000);
@@ -57,12 +57,12 @@ describe('doctor shared_stdio_binding (pglite, repo-less)', () => {
     await engine.setConfig('mcp.stdio_member', 'alice-example');
     const hermes = join(home, 'hermes'); mkdirSync(hermes);
     const viaHermes = await doctor({ HERMES_HOME: hermes });
-    expect(viaHermes).toMatchObject({ name: 'shared_stdio_binding', status: 'fail', fix: { argv: ['gbrain', 'config', 'unset', 'mcp.stdio_member'], ask_user: true } });
+    expect(viaHermes).toMatchObject({ name: 'shared_stdio_binding', status: 'fail', fix: { argv: ['tenxbrain', 'config', 'unset', 'mcp.stdio_member'], ask_user: true } });
     expect(viaHermes.message).toContain('Hermes');
     expect(viaHermes.message).toContain('alice-example');
     const openclaw = join(home, 'openclaw-state'); mkdirSync(openclaw);
     const viaOpenClaw = await doctor({ OPENCLAW_STATE_DIR: openclaw });
-    expect(viaOpenClaw).toMatchObject({ status: 'fail', fix: { argv: ['gbrain', 'config', 'unset', 'mcp.stdio_member'] } });
+    expect(viaOpenClaw).toMatchObject({ status: 'fail', fix: { argv: ['tenxbrain', 'config', 'unset', 'mcp.stdio_member'] } });
     expect(viaOpenClaw.message).toContain('OpenClaw');
     expect(JSON.stringify([viaHermes, viaOpenClaw])).not.toContain('config set mcp.stdio_member');
     await engine.unsetConfig('mcp.stdio_member');

@@ -19,13 +19,13 @@ import { CAPTURE_LANES as DEDUP_LANES } from '../src/core/facts/capture-dedup.ts
 import { CAPTURE_LANES as REPAIR_LANES } from '../src/core/repair/captured-facts.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { WRITEBACK_RESTART_AFTER_OFF, writebackOffMessage, writebackUnsetMessage } from '../src/core/facts/writeback-config.ts';
-import { flagRejection, gbrainInvocations, liveCliVerbs } from './helpers/cli-command-surface.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import { flagRejection, tenxbrainInvocations, liveCliVerbs } from './helpers/cli-command-surface.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 function engineWith(db: Record<string, string | null>, opts: { throws?: boolean } = {}): BrainEngine {
   return { getConfig: async (k: string) => { if (opts.throws) throw new Error('db down'); return db[k] ?? null; } } as unknown as BrainEngine;
 }
-const file = (mode?: string): GBrainConfig => ({ engine: 'pglite', ...(mode === undefined ? {} : { memory: { auto_writeback: mode } }) }) as GBrainConfig;
+const file = (mode?: string): TenxBrainConfig => ({ engine: 'pglite', ...(mode === undefined ? {} : { memory: { auto_writeback: mode } }) }) as TenxBrainConfig;
 async function cfgFor(dbMode: string | null, fileMode?: string, throws = false): Promise<WritebackConfig> {
   return resolveWritebackConfig(engineWith({ 'memory.auto_writeback': dbMode }, { throws }), file(fileMode), { gate: true });
 }
@@ -79,11 +79,11 @@ describe('ambient capture inventory', () => {
 });
 
 describe('operator text names what stopped and only commands that exist', () => {
-  const commandsIn = (lines: readonly string[]) => [...lines.join(' ').matchAll(/`(gbrain [^`]+)`/g)].flatMap((m) => gbrainInvocations(m[1]));
+  const commandsIn = (lines: readonly string[]) => [...lines.join(' ').matchAll(/`(tenxbrain [^`]+)`/g)].flatMap((m) => tenxbrainInvocations(m[1]));
   test('config set off names the stopped lanes, what keeps working, the restart list, review and full-removal commands', () => {
     const text = writebackOffMessage().join('\n');
     for (const needle of ['Stop-hook turn capture', 'compaction harvest', 'SessionEnd transcript', 'Not stopped', 'remember / extract_facts',
-      'gbrain serve', 'OpenClaw gateway', 'hook:compact', 'sweep:corpus', 'gbrain bootstrap harness --remove']) {
+      'tenxbrain serve', 'OpenClaw gateway', 'hook:compact', 'sweep:corpus', 'tenxbrain bootstrap harness --remove']) {
       expect(text).toContain(needle);
     }
   });
@@ -101,7 +101,7 @@ describe('operator text names what stopped and only commands that exist', () => 
     const err = await assertAmbientCaptureAdmissible(engineWith({ 'memory.auto_writeback': 'off' }), 'sweep:corpus').then(() => null, (e) => e);
     expect(err?.code).toBe('ambient_capture_off');
     const argv = err.fix.argv as string[];
-    expect(argv[0]).toBe('gbrain');
+    expect(argv[0]).toBe('tenxbrain');
     expect(flagRejection({ verb: argv[1], argv: argv.slice(1) })).toBeNull();
     expect(await assertAmbientCaptureAdmissible(engineWith({ 'memory.auto_writeback': 'off' }), 'mcp:extract_facts')).toBeUndefined();
   });

@@ -16,8 +16,8 @@ import { withEnv } from './helpers/with-env.ts';
 import { withQueueMembers } from './helpers/queue-engine-members.ts';
 
 async function isolated(fn: (root: string) => Promise<void>): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-blocked-owner-'));
-  try { await withEnv({ GBRAIN_HOME: root, HOME: root }, () => fn(root)); }
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-blocked-owner-'));
+  try { await withEnv({ TENX_HOME: root, HOME: root }, () => fn(root)); }
   finally { rmSync(root, { recursive: true, force: true }); }
 }
 
@@ -28,7 +28,7 @@ describe('configuration-blocked worker ownership', () => {
     const statusModule = pathToFileURL(join(import.meta.dir, '../src/core/minions/processing-state.ts')).href;
     const supervisorModule = pathToFileURL(join(import.meta.dir, '../src/core/minions/child-worker-supervisor.ts')).href;
     const poisonedPath = join(root, 'untrusted-status');
-    writeFileSync(join(root, '.env'), `GBRAIN_WORKER_STATUS_PATH=${poisonedPath}\nGBRAIN_WORKER_STATUS_TOKEN=untrusted\n`);
+    writeFileSync(join(root, '.env'), `TENX_WORKER_STATUS_PATH=${poisonedPath}\nTENX_WORKER_STATUS_TOKEN=untrusted\n`);
     const worker = join(root, 'worker.ts');
     writeFileSync(worker, `
 import {writeFileSync} from 'node:fs';
@@ -37,7 +37,7 @@ import {writeWorkerProcessingStatus} from ${JSON.stringify(statusModule)};
 const neutral=JSON.parse(process.env[CWD_ENV_QUARANTINED_MARKER]!).neutral;
 await runCliPreflight();
 const published=writeWorkerProcessingStatus({state:'ready'});
-writeFileSync('worker-observation.json',JSON.stringify({cwd:process.cwd(),neutral,marker:process.env[CWD_ENV_QUARANTINED_MARKER]??null,published,supervised:process.env.GBRAIN_SUPERVISED,path:process.env.GBRAIN_WORKER_STATUS_PATH}));
+writeFileSync('worker-observation.json',JSON.stringify({cwd:process.cwd(),neutral,marker:process.env[CWD_ENV_QUARANTINED_MARKER]??null,published,supervised:process.env.TENX_SUPERVISED,path:process.env.TENX_WORKER_STATUS_PATH}));
 process.exit(1);
 `);
     const parent = join(root, 'parent.ts');
@@ -47,11 +47,11 @@ import {OwnerProcessingState} from ${JSON.stringify(statusModule)};
 import {ChildWorkerSupervisor} from ${JSON.stringify(supervisorModule)};
 quarantineCwdDotenv();
 const state=new OwnerProcessingState('supervisor','fixture');
-await new ChildWorkerSupervisor({cliPath:process.execPath,args:['./worker.ts'],env:{...process.env,GBRAIN_SUPERVISED:undefined},processingState:state,maxCrashes:1,hardStopMaxCrashes:1,isStopping:()=>false,onMaxCrashesExceeded:()=>{},onEvent:()=>{}}).run();
+await new ChildWorkerSupervisor({cliPath:process.execPath,args:['./worker.ts'],env:{...process.env,TENX_SUPERVISED:undefined},processingState:state,maxCrashes:1,hardStopMaxCrashes:1,isStopping:()=>false,onMaxCrashesExceeded:()=>{},onEvent:()=>{}}).run();
 state.close();
 `);
     const child = Bun.spawn([process.execPath, '--no-env-file', parent], {
-      cwd: root, env: { ...process.env, GBRAIN_WORKER_STATUS_PATH: poisonedPath, GBRAIN_WORKER_STATUS_TOKEN: 'untrusted' }, stdout: 'pipe', stderr: 'pipe',
+      cwd: root, env: { ...process.env, TENX_WORKER_STATUS_PATH: poisonedPath, TENX_WORKER_STATUS_TOKEN: 'untrusted' }, stdout: 'pipe', stderr: 'pipe',
     });
     const stdout = new Response(child.stdout).text();
     const stderr = new Response(child.stderr).text();
@@ -130,7 +130,7 @@ setTimeout(()=>{writeWorkerProcessingStatus({state:'configuration_blocked',reaso
     const other = spawn('sleep', ['30'], { stdio: 'ignore' });
     try {
       const otherPid = other.pid!;
-      const autopilot = { readProcessCommand: () => 'gbrain autopilot' };
+      const autopilot = { readProcessCommand: () => 'tenxbrain autopilot' };
       expect(readAutopilotProcessingStatus()).toBeNull();
       writeFileSync(autopilotLockPath(), String(process.pid));
       expect(readAutopilotProcessingStatus()?.owner_pid).toBe(process.pid);
@@ -170,13 +170,13 @@ setTimeout(()=>{writeWorkerProcessingStatus({state:'configuration_blocked',reaso
     state.close();
   })));
 
-  test('managed spawns leave GBRAIN_SUPERVISED to the owner and always hand off the status channel', async () => withEnv({ GBRAIN_SUPERVISED: '1' }, () => isolated(async (root) => {
+  test('managed spawns leave TENX_SUPERVISED to the owner and always hand off the status channel', async () => withEnv({ TENX_SUPERVISED: '1' }, () => isolated(async (root) => {
     const statusModule = pathToFileURL(join(import.meta.dir, '../src/core/minions/processing-state.ts')).href;
     const observations = join(root, 'observations');
     const worker = join(root, 'env-observer.ts');
     writeFileSync(worker, `import {appendFileSync} from 'node:fs';
 import {writeWorkerProcessingStatus} from ${JSON.stringify(statusModule)};
-appendFileSync(${JSON.stringify(observations)},JSON.stringify({supervised:process.env.GBRAIN_SUPERVISED??null,path:Boolean(process.env.GBRAIN_WORKER_STATUS_PATH),token:Boolean(process.env.GBRAIN_WORKER_STATUS_TOKEN),published:writeWorkerProcessingStatus({state:'ready'})})+'\\n');
+appendFileSync(${JSON.stringify(observations)},JSON.stringify({supervised:process.env.TENX_SUPERVISED??null,path:Boolean(process.env.TENX_WORKER_STATUS_PATH),token:Boolean(process.env.TENX_WORKER_STATUS_TOKEN),published:writeWorkerProcessingStatus({state:'ready'})})+'\\n');
 process.exit(1);`);
     const observe = async (kind: 'autopilot' | 'supervisor', env: NodeJS.ProcessEnv) => {
       const state = new OwnerProcessingState(kind, 'fixture');
@@ -186,8 +186,8 @@ process.exit(1);`);
       }).run();
       state.close();
     };
-    await observe('autopilot', { ...process.env, GBRAIN_SUPERVISED: undefined });
-    await observe('supervisor', { ...process.env, GBRAIN_SUPERVISED: '1' });
+    await observe('autopilot', { ...process.env, TENX_SUPERVISED: undefined });
+    await observe('supervisor', { ...process.env, TENX_SUPERVISED: '1' });
     const [autopilot, supervisor] = readFileSync(observations, 'utf8').trim().split('\n').map(line => JSON.parse(line));
     expect(autopilot).toEqual({ supervised: null, path: true, token: true, published: true });
     expect(supervisor).toEqual({ supervised: '1', path: true, token: true, published: true });
@@ -207,7 +207,7 @@ setInterval(()=>{},1000);`);
     writeFileSync(ownerScript, `import {OwnerProcessingState} from ${JSON.stringify(statusModule)};
 import {ChildWorkerSupervisor} from ${JSON.stringify(supervisorModule)};
 const state=new OwnerProcessingState('autopilot','default');
-const sup=new ChildWorkerSupervisor({cliPath:process.execPath,args:[${JSON.stringify(worker)}],env:{...process.env,GBRAIN_SUPERVISED:undefined},processingState:state,maxCrashes:5,isStopping:()=>false,onMaxCrashesExceeded:()=>{},onEvent:()=>{}});
+const sup=new ChildWorkerSupervisor({cliPath:process.execPath,args:[${JSON.stringify(worker)}],env:{...process.env,TENX_SUPERVISED:undefined},processingState:state,maxCrashes:5,isStopping:()=>false,onMaxCrashesExceeded:()=>{},onEvent:()=>{}});
 if (sup.isTiniDetected) process.exit(3);
 void sup.run();
 setInterval(()=>{},1000);`);
@@ -258,8 +258,8 @@ setInterval(()=>{},1000);`);
     const worker = join(root, 'unwritable.ts');
     writeFileSync(worker, `import {mkdirSync,appendFileSync,writeFileSync,unlinkSync} from 'node:fs';
 import {reportWorkerReady} from ${JSON.stringify(reporter)};
-unlinkSync(process.env.GBRAIN_WORKER_STATUS_PATH!);
-mkdirSync(process.env.GBRAIN_WORKER_STATUS_PATH!);
+unlinkSync(process.env.TENX_WORKER_STATUS_PATH!);
+mkdirSync(process.env.TENX_WORKER_STATUS_PATH!);
 try {reportWorkerReady();writeFileSync(${JSON.stringify(join(root, 'admitted'))},'unexpected');}
 catch(error){appendFileSync(${JSON.stringify(join(root, 'publication-failures'))},String(error)+'\\n');process.exit(1);}`);
     let spawns = 0;
@@ -267,7 +267,7 @@ catch(error){appendFileSync(${JSON.stringify(join(root, 'publication-failures'))
     let timeouts = 0;
     const sup = new ChildWorkerSupervisor({
       cliPath: process.execPath, args: [worker], processingState: state,
-      env: { ...process.env, GBRAIN_SUPERVISED: undefined }, maxCrashes: 1, hardStopMaxCrashes: 2,
+      env: { ...process.env, TENX_SUPERVISED: undefined }, maxCrashes: 1, hardStopMaxCrashes: 2,
       _startupReadyTimeoutMs: 10_000, _backoffFloorMs: 1, isStopping: () => false,
       onMaxCrashesExceeded: () => { hardStops++; },
       onEvent: e => {
@@ -303,22 +303,22 @@ catch(error){appendFileSync(${JSON.stringify(join(root, 'publication-failures'))
   }));
 
   test('publication rejects absent channels, retired generations, and another bound worker PID', async () => isolated(async (root) => {
-    const missing = { GBRAIN_WORKER_STATUS_PATH: join(root, 'missing', 'status.json'), GBRAIN_WORKER_STATUS_TOKEN: 'fixture-token' };
+    const missing = { TENX_WORKER_STATUS_PATH: join(root, 'missing', 'status.json'), TENX_WORKER_STATUS_TOKEN: 'fixture-token' };
     expect(writeWorkerProcessingStatus({ state: 'ready' }, missing)).toBe(false);
     expect(existsSync(join(root, 'missing'))).toBe(false);
     const state = new OwnerProcessingState('supervisor', 'fixture');
     const first = state.prepareChild();
-    expect(writeWorkerProcessingStatus({ state: 'ready' }, { ...first, GBRAIN_WORKER_STATUS_TOKEN: 'wrong-token' })).toBe(false);
-    const status = JSON.parse(readFileSync(first.GBRAIN_WORKER_STATUS_PATH!, 'utf8'));
-    writeFileSync(first.GBRAIN_WORKER_STATUS_PATH!, JSON.stringify({ ...status, worker_pid: process.pid + 1 }));
+    expect(writeWorkerProcessingStatus({ state: 'ready' }, { ...first, TENX_WORKER_STATUS_TOKEN: 'wrong-token' })).toBe(false);
+    const status = JSON.parse(readFileSync(first.TENX_WORKER_STATUS_PATH!, 'utf8'));
+    writeFileSync(first.TENX_WORKER_STATUS_PATH!, JSON.stringify({ ...status, worker_pid: process.pid + 1 }));
     expect(writeWorkerProcessingStatus({ state: 'ready' }, first)).toBe(false);
     const current = state.prepareChild();
     expect(writeWorkerProcessingStatus({ state: 'ready' }, first)).toBe(false);
-    expect(existsSync(first.GBRAIN_WORKER_STATUS_PATH!)).toBe(false);
+    expect(existsSync(first.TENX_WORKER_STATUS_PATH!)).toBe(false);
     expect(writeWorkerProcessingStatus({ state: 'starting', stage: 'worker_startup' }, current)).toBe(true);
     state.waiting('startup_timeout');
     expect(writeWorkerProcessingStatus({ state: 'ready' }, current)).toBe(false);
-    expect(existsSync(current.GBRAIN_WORKER_STATUS_PATH!)).toBe(false);
+    expect(existsSync(current.TENX_WORKER_STATUS_PATH!)).toBe(false);
     state.close();
   }));
 
@@ -329,7 +329,7 @@ catch(error){appendFileSync(${JSON.stringify(join(root, 'publication-failures'))
     let intercepted = false;
     const rename = spyOn(fs, 'renameSync').mockImplementation((from, to) => {
       originalRename(from, to);
-      if (to === previous.GBRAIN_WORKER_STATUS_PATH && !intercepted) {
+      if (to === previous.TENX_WORKER_STATUS_PATH && !intercepted) {
         intercepted = true;
         state.prepareChild();
       }
@@ -338,7 +338,7 @@ catch(error){appendFileSync(${JSON.stringify(join(root, 'publication-failures'))
       expect(writeWorkerProcessingStatus({ state: 'ready' }, previous)).toBe(false);
       expect(intercepted).toBe(true);
       expect(state.snapshot.processing_ready).toBe(false);
-      expect(existsSync(previous.GBRAIN_WORKER_STATUS_PATH!)).toBe(false);
+      expect(existsSync(previous.TENX_WORKER_STATUS_PATH!)).toBe(false);
     } finally {
       rename.mockRestore();
       state.close();
@@ -378,11 +378,11 @@ setInterval(()=>{},1000);`);
 
   for (const kind of ['supervisor', 'autopilot'] as const) {
     test.skipIf(process.platform === 'win32')(`${kind} survives Restart=always, retains singleton and recovers only after explicit restart`, async () => isolated(async (root) => {
-      mkdirSync(join(root, '.gbrain'), { recursive: true });
-      writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres' }));
+      mkdirSync(join(root, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres' }));
       const fixture = join(root, 'owner.ts');
       const worker = join(root, 'cli.ts');
-      writeFileSync(join(root, 'gbrain'), `#!${process.execPath}\nprocess.exit(99);\n`, { mode: 0o755 });
+      writeFileSync(join(root, 'tenxbrain'), `#!${process.execPath}\nprocess.exit(99);\n`, { mode: 0o755 });
       const statusModule = pathToFileURL(join(import.meta.dir, '../src/core/minions/processing-state.ts')).href;
       const ownerModule = pathToFileURL(join(import.meta.dir, kind === 'supervisor' ? '../src/core/minions/supervisor.ts' : '../src/commands/autopilot.ts')).href;
       const pidFile = join(root, 'supervisor.pid');
@@ -395,7 +395,7 @@ if (!existsSync(${JSON.stringify(join(root, 'repaired'))})) {
  writeWorkerProcessingStatus({state:'configuration_blocked',reason_code:'postgres_cancellation_unavailable'});
  process.exit(16);
 }
-writeWorkerProcessingStatus({state:'ready',worker_identity:{executable:'/fixture/gbrain',version:'1.0.0'}});
+writeWorkerProcessingStatus({state:'ready',worker_identity:{executable:'/fixture/tenxbrain',version:'1.0.0'}});
 appendFileSync(${JSON.stringify(join(root, 'handlers'))}, 'completed\\n');
 setInterval(()=>{}, 1000);
 process.on('SIGTERM',()=>process.exit(0));
@@ -417,7 +417,7 @@ ${kind === 'supervisor'
       let outerRestarts = 0;
       const launch = () => {
         owner = spawn(process.execPath, [fixture], {
-          env: { ...process.env, HOME: root, GBRAIN_HOME: root, PATH: `${root}:${process.env.PATH}`, OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+          env: { ...process.env, HOME: root, TENX_HOME: root, PATH: `${root}:${process.env.PATH}`, OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', TENX_SKIP_STARTUP_HOOKS: '1' },
           stdio: ['ignore', 'pipe', 'pipe'],
         });
         owner.stdout?.on('data', data => { logs += data; });
@@ -444,7 +444,7 @@ ${kind === 'supervisor'
         expect(owner!.pid).toBe(firstPid);
         expect(readFileSync(join(root, 'spawns'), 'utf8').trim().split('\n')).toHaveLength(1);
         expect(readdirSync(root)).not.toContain('handlers');
-        const lock = kind === 'supervisor' ? pidFile : join(root, '.gbrain', 'autopilot.lock');
+        const lock = kind === 'supervisor' ? pidFile : join(root, '.tenxbrain', 'autopilot.lock');
         expect(readFileSync(lock, 'utf8').trim().split('\n')[0]).toBe(String(firstPid));
         writeFileSync(join(root, 'repaired'), 'yes');
         await new Promise(r => setTimeout(r, 150));
@@ -519,7 +519,7 @@ ${kind === 'supervisor'
     const freshEnv = state.prepareChild();
     expect(writeWorkerProcessingStatus({ state: 'configuration_blocked', reason_code: 'child_protocol_incompatible' }, oldEnv)).toBe(false);
     expect(state.snapshot.processing_state).toBe('starting');
-    writeWorkerProcessingStatus({ state: 'ready', worker_identity: { executable: '/fixture/gbrain', version: '1.2.3' }, child_identity: { executable: '/fixture/child', version: '1.2.2', protocol_version: 1 } }, freshEnv);
+    writeWorkerProcessingStatus({ state: 'ready', worker_identity: { executable: '/fixture/tenxbrain', version: '1.2.3' }, child_identity: { executable: '/fixture/child', version: '1.2.2', protocol_version: 1 } }, freshEnv);
     expect(state.snapshot.processing_ready).toBe(true);
     writeWorkerProcessingStatus({ state: 'configuration_blocked', reason_code: 'child_protocol_incompatible' }, freshEnv);
     expect(state.blocked).toBe(true);

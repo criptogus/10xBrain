@@ -1,4 +1,4 @@
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { withGoogleAccount } from './connector-fixture.ts';
 import type { BrainEngine } from '../../src/core/engine.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
@@ -10,8 +10,8 @@ import { assertSafeE2eDatabaseUrl } from './db-guard.ts';
 import type { WriteRequest } from '../../src/core/persistence/model.ts';
 import { writeSync } from 'node:fs';
 
-const input = JSON.parse(process.env.GBRAIN_TEST_CONNECTOR_RESTART!);
-const config: GBrainConfig = input.database;
+const input = JSON.parse(process.env.TENX_TEST_CONNECTOR_RESTART!);
+const config: TenxBrainConfig = input.database;
 if (config.database_url) assertSafeE2eDatabaseUrl(config.database_url);
 const engine: BrainEngine = config.engine === 'pglite' ? new PGLiteEngine() : new PostgresEngine();
 await engine.connect(config);

@@ -1,9 +1,9 @@
 /**
- * GST-2767: `gbrain embed --status --source <id> --json` answered internal_error "Page not found: <id>": embed has no
+ * GST-2767: `tenxbrain embed --status --source <id> --json` answered internal_error "Page not found: <id>": embed has no
  * --status mode, so the run fell through to the single-page branch, which took the first argument not starting with
  * `--` as the slug, the source id. The slug is now the first argument that is neither a flag nor a flag's value, and an
  * unknown flag is refused as unknown_flag (exit 2) before consent or any provider call.
- * Seams: none; the real CLI against a keyless PGLite brain under a temp GBRAIN_HOME.
+ * Seams: none; the real CLI against a keyless PGLite brain under a temp TENX_HOME.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { embedSlugTarget } from '../src/commands/embed-slug-args.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-embed-args-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-embed-args-'));
 beforeAll(async () => {
   const init = await runCli(['init', '--pglite', '--no-embedding'], { home, timeoutMs: 120_000 });
   expect(init.exitCode).toBe(0);
@@ -34,7 +34,7 @@ test('a flag no embed mode takes is refused as unknown_flag, naming the read-onl
   try { embedSlugTarget(['--status', '--source', 'source-a', '--json']); } catch (e) { caught = e as typeof caught; }
   expect(caught?.code).toBe('unknown_flag');
   expect(caught?.detail).toBe('--status');
-  expect(caught?.suggestion).toContain('gbrain embed --stale --dry-run --json');
+  expect(caught?.suggestion).toContain('tenxbrain embed --stale --dry-run --json');
 });
 
 test('CLI: embed --status --source <id> --json exits 2 with unknown_flag instead of looking the source id up as a page', async () => {
@@ -45,8 +45,8 @@ test('CLI: embed --status --source <id> --json exits 2 with unknown_flag instead
   expect(e).toMatchObject({ code: 'unknown_flag', detail: '--status' });
   expect(e.why).toContain('--status');
   expect(e.fix).toMatchObject({ next: 'run', consent: [] });
-  expect(e.fix?.argv?.slice(0, 7)).toEqual(['gbrain', 'embed', '--stale', '--dry-run', '--json', '--source', 'source-a']);
-  expect(e.fix?.verify?.argv?.slice(0, 5)).toEqual(['gbrain', 'doctor', '--only', 'embedding_state', '--json']);
+  expect(e.fix?.argv?.slice(0, 7)).toEqual(['tenxbrain', 'embed', '--stale', '--dry-run', '--json', '--source', 'source-a']);
+  expect(e.fix?.verify?.argv?.slice(0, 5)).toEqual(['tenxbrain', 'doctor', '--only', 'embedding_state', '--json']);
 }, 180_000);
 
 test('CLI: embed --source <id> <slug> --dry-run reads the slug, not the source id', async () => {

@@ -14,7 +14,7 @@ import { discoverTranscripts, readSingleTranscript } from '../src/core/cycle/tra
 const body = 'alice-example and bob-example review the launch checklist. '.repeat(60);
 let dir: string;
 
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'gbrain-transcript-fm-date-')); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'tenxbrain-transcript-fm-date-')); });
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
 function dated(): Map<string, string | null> {

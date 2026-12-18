@@ -36,8 +36,8 @@ import { waitFor } from '../helpers/wait-for.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { fileSha, writeCanonicalPage } from '../helpers/large-page-file.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-recovery-ceiling-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recovery-ceiling-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 const MiB = 1024 * 1024;
 const OLD_DEFAULT = 256 * MiB;

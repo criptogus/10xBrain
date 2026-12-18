@@ -24,7 +24,7 @@ async function runQuarantine(ctx: DoctorContext): Promise<Check[]> {
       name: 'quarantined_pages',
       status: n > 0 ? 'warn' : 'ok',
       message: n > 0
-        ? `${n} page(s) quarantined as junk (hidden from search). Review with 'gbrain quarantine list'; clear a false positive with 'gbrain quarantine clear <slug> --force' (it stays cleared until the page changes; a pattern that misfires brain-wide is turned off with content_sanity.disabled_patterns).`
+        ? `${n} page(s) quarantined as junk (hidden from search). Review with 'tenxbrain quarantine list'; clear a false positive with 'tenxbrain quarantine clear <slug> --force' (it stays cleared until the page changes; a pattern that misfires brain-wide is turned off with content_sanity.disabled_patterns).`
         : 'No quarantined pages',
     });
   } catch (err) {
@@ -44,7 +44,7 @@ async function runQuarantine(ctx: DoctorContext): Promise<Check[]> {
       name: 'flagged_pages',
       status: n > 0 ? 'warn' : 'ok',
       message: n > 0
-        ? `${n} page(s) flagged (markup-heavy or oversize) — still searchable, agent warned on retrieval. Review with 'gbrain quarantine list --include-flagged'.`
+        ? `${n} page(s) flagged (markup-heavy or oversize) — still searchable, agent warned on retrieval. Review with 'tenxbrain quarantine list --include-flagged'.`
         : 'No flagged pages',
     });
   } catch (err) {
@@ -142,7 +142,7 @@ export async function runContentSanity(engine: any) {
       checks.push({
         name: 'content_sanity_audit_recent',
         status: 'ok',
-        message: 'No content-sanity events in last 7 days (audit JSONL is local to this host; share GBRAIN_AUDIT_DIR for multi-host visibility)',
+        message: 'No content-sanity events in last 7 days (audit JSONL is local to this host; share TENX_AUDIT_DIR for multi-host visibility)',
       });
     } else {
       const summary = summarizeContentSanityEvents(events);
@@ -174,7 +174,7 @@ export async function runContentSanity(engine: any) {
       checks.push({
         name: 'content_sanity_audit_recent',
         status,
-        message: `${events.length} events (hard=${hardBlocked} [hard_block=${summary.by_type.hard_block} reject=${summary.by_type.reject} quarantine=${summary.by_type.quarantine}] soft=${softBlocked} [soft_block=${summary.by_type.soft_block} flag=${summary.by_type.flag}] warn=${summary.by_type.warn})${topPatterns ? ', patterns: ' + topPatterns : ''}${topSources ? ', sources: ' + topSources : ''}. (Local audit only — multi-host operators set GBRAIN_AUDIT_DIR.)`,
+        message: `${events.length} events (hard=${hardBlocked} [hard_block=${summary.by_type.hard_block} reject=${summary.by_type.reject} quarantine=${summary.by_type.quarantine}] soft=${softBlocked} [soft_block=${summary.by_type.soft_block} flag=${summary.by_type.flag}] warn=${summary.by_type.warn})${topPatterns ? ', patterns: ' + topPatterns : ''}${topSources ? ', sources: ' + topSources : ''}. (Local audit only — multi-host operators set TENX_AUDIT_DIR.)`,
       });
     }
   } catch (err) {

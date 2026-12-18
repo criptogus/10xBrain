@@ -396,7 +396,7 @@ Sorted by area, then newest commit first. `pr` is the last `(#N)` in the subject
 | `7c27fa129` | #2128 | 2026-06-12 | SYNC | `sync-other` | 1 | high | - | PRUNE_DIR_NAMES lacked vendor/dist/build/venv; code sync walked ~50k dependency files (#1483) |
 | `959af1068` | #1980 | 2026-06-08 | SYNC | `sync-other` | 1 | high | - | sync checkpoint not durable under pool exhaustion/kills; append-only checkpoint deltas, time-based flush, lock-thrash fix (#1794) |
 | `612753f31` | #1975 | 2026-06-08 | SYNC | `sync-other` | 2 | medium | - | performSyncInner: unreachable/orphaned last_commit forced a full re-walk that never advanced the bookmark (#1970); rename-to-unsyncable left stale page (F-C) |
-| `b31de6613` | #1960 | 2026-06-07 | SYNC | `sync-other` | 1 | high | - | performSyncInner validate_repo_state: recloneIfMissing could delete a user working tree; now only gbrain-owned clones (#1881) |
+| `b31de6613` | #1960 | 2026-06-07 | SYNC | `sync-other` | 1 | high | - | performSyncInner validate_repo_state: recloneIfMissing could delete a user working tree; now only 10xbrain-owned clones (#1881) |
 | `5a06af5a5` | #1956 | 2026-06-07 | SYNC | `sync-other` | 2 | high | - | new sync-failure-ledger.ts: parse-failed then deleted file left permanent open ledger row; non-string frontmatter titles crashed import (#1939) |
 | `bde11bb18` | #1807 | 2026-06-03 | SYNC | `sync-other` | 1 | high | - | sync hung/piled up orphans with no bound; out-of-band hard-deadline watchdog resolveSyncHardDeadline (#1633) |
 | `fd2fde9d2` | #1808 | 2026-06-03 | SYNC | `sync-other` | 1 | medium | - | performSyncInner: killed incremental sync lost all progress; pinned-target op-checkpoint added (#1794) |
@@ -498,7 +498,7 @@ Sorted by area, then newest commit first. `pr` is the last `(#N)` in the subject
 | `bb2e88c42` | #2287 | 2026-06-21 | DOCTOR | `doctor-check-logic` | 1 | medium | - | body: doctor read the HOME-derived pidfile rather than the canonical one |
 | `9bf96db80` | #2255 | 2026-06-17 | DOCTOR | `doctor-check-logic` | 1 | high | - | checkSyncFreshness reported an actively-running sync as stale; uses live lock (BUG 4) |
 | `4ee530f3c` | #2141 | 2026-06-12 | DOCTOR | `doctor-other` | 1 | medium | - | runDoctor set process.exitCode directly; teardown/exit verdict via setCliExitVerdict (pool leak when DB checks throw) |
-| `7c27fa129` | #2128 | 2026-06-12 | DOCTOR | `doctor-check-logic` | 4 | high | - | body: "five correctness fixes — stale locks, content sanity, graph coverage, ... gateway guard"; stale-lock report only knew gbrain-sync: prefix |
+| `7c27fa129` | #2128 | 2026-06-12 | DOCTOR | `doctor-check-logic` | 4 | high | - | body: "five correctness fixes — stale locks, content sanity, graph coverage, ... gateway guard"; stale-lock report only knew 10xbrain-sync: prefix |
 | `7c27fa129` | #2128 | 2026-06-12 | DOCTOR | `doctor-other` | 1 | medium | - | body: exit code fix among the five doctor correctness fixes |
 | `7c27fa129` | #2128 | 2026-06-12 | DOCTOR | `doctor-new-check` | 1 | high | - | new idx_timeline_dedup shape check (#2038) |
 | `03ffc6ebd` | #2015 | 2026-06-09 | DOCTOR | `feature-not-fix` | 1 | medium | - | doctor --fix now reaps dead-holder sync/cycle locks (#1972 self-heal path) |
@@ -506,7 +506,7 @@ Sorted by area, then newest commit first. `pr` is the last `(#N)` in the subject
 | `613da9409` | #1943 | 2026-06-07 | DOCTOR | `doctor-new-check` | 1 | high | - | new supervisor_singleton check (#1849) |
 | `f4959348c` | #1824 | 2026-06-03 | DOCTOR | `doctor-check-logic` | 1 | high | - | remote queue_health queried column `state` not `status`; error swallowed so check was a no-op (#1801) |
 | `f4959348c` | #1824 | 2026-06-03 | DOCTOR | `doctor-new-check` | 1 | high | - | new wedged_queue check (#1801) |
-| `fd2fde9d2` | #1808 | 2026-06-03 | DOCTOR | `doctor-new-check` | 1 | high | - | new pool_budget check for GBRAIN_MAX_CONNECTIONS (#1794) |
+| `fd2fde9d2` | #1808 | 2026-06-03 | DOCTOR | `doctor-new-check` | 1 | high | - | new pool_budget check for TENX_MAX_CONNECTIONS (#1794) |
 | `bea2d3e6c` | #1797 | 2026-06-03 | DOCTOR | `doctor-new-check` | 1 | high | - | new hidden_by_search_policy check (#1777) |
 | `766604dea` | #1735 | 2026-06-01 | DOCTOR | `doctor-new-check` | 1 | high | - | new extract_atoms_backlog check (#1678 silent backlog) |
 | `f79c1306a` | #1656 | 2026-05-30 | DOCTOR | `doctor-check-logic` | 2 | high | - | checkSyncFreshness: untracked files counted as staleness; remote path shelled out to git on a DB-supplied local_path |
@@ -538,8 +538,8 @@ Sorted by area, then newest commit first. `pr` is the last `(#N)` in the subject
 | `ff53a4c9b` | #776 | 2026-05-09 | DOCTOR | `doctor-check-logic` | 1 | high | - | doctor skills-dir auto-detect differed from check-resolvable; missed the workspace env var fallback |
 | `1d78013c0` | #697 | 2026-05-06 | DOCTOR | `doctor-new-check` | 1 | high | - | new embedding_provider live smoke-test check |
 | `e2961c04b` | #447 | 2026-04-26 | DOCTOR | `doctor-check-logic` | 1 | high | - | old partial migration record flagged 'MINIONS HALF-INSTALLED' forever after newer complete migrations |
-| `08b3698e9` | #356 | 2026-04-23 | DOCTOR | `doctor-other` | 1 | medium | - | migrate error message referenced gbrain doctor --locks which did not exist; flag added |
-| `275158137` | #343 | 2026-04-23 | DOCTOR | `doctor-check-logic` | 1 | high | - | RLS check hardcoded 10 gbrain tables; other public tables invisible |
+| `08b3698e9` | #356 | 2026-04-23 | DOCTOR | `doctor-other` | 1 | medium | - | migrate error message referenced 10xbrain doctor --locks which did not exist; flag added |
+| `275158137` | #343 | 2026-04-23 | DOCTOR | `doctor-check-logic` | 1 | high | - | RLS check hardcoded 10 10xbrain tables; other public tables invisible |
 | `fcf40a12f` | #301 | 2026-04-21 | DOCTOR | `doctor-new-check` | 1 | high | - | new pgbouncer_prepare check |
 | `ff10796a0` | #248 | 2026-04-21 | DOCTOR | `doctor-check-logic` | 1 | high | - | schema_version check did not flag migrations-never-ran (#218 postinstall) |
 | `ff10796a0` | #248 | 2026-04-21 | DOCTOR | `feature-not-fix` | 1 | medium | - | new opt-in --index-audit |
@@ -548,13 +548,13 @@ Sorted by area, then newest commit first. `pr` is the last `(#N)` in the subject
 | `013b348c2` | #216 | 2026-04-19 | DOCTOR | `doctor-new-check` | 2 | high | - | new jsonb_integrity and markdown_body_completeness detection checks |
 | `b7e3005b5` | #129 | 2026-04-14 | DOCTOR | `feature-not-fix` | 1 | medium | - | composite health score and features teaser added to doctor output |
 | `6e1e82628` | #5689 | 2026-09-29 | HTTP | `http-auth` | 1 | high | - | serve-http.ts resource-bound token check used exact string compare; now canonicalOAuthResource(); /mcp bearer scope hint read->read,write |
-| `668b9bac3` | #5130 | 2026-09-15 | HTTP | `http-auth` | 1 | high | - | oauth-provider.ts GBrainClientsStore.registerClient: DCR scope ceiling via dcrScopeViolation (advisory fix); discovery scopesSupported narrowed |
+| `668b9bac3` | #5130 | 2026-09-15 | HTTP | `http-auth` | 1 | high | - | oauth-provider.ts 10xBrainClientsStore.registerClient: DCR scope ceiling via dcrScopeViolation (advisory fix); discovery scopesSupported narrowed |
 | `7fb6617db` | #5122 | 2026-09-15 | HTTP | `http-auth` | 1 | high | - | serve-http-oauth.ts withBearerScopeHint adds scope= to WWW-Authenticate; agent scope removed from DCR discovery (read-only OAuth bootstrap) |
 | `f1fbdfba1` | #5097 | 2026-09-15 | HTTP | `http-other` | 1 | high | - | serve-http.ts waitForHttpServerLifecycle: close() could wait forever; adds close deadline + WeakRef socket tracker |
 | `a6be012a3` | #5027 | 2026-09-10 | HTTP | `http-auth` | 1 | high | - | body "enforce consent ... transactional OAuth grants"; new serve-http-oauth.ts mountConfidentialOAuth /token client auth; oauth-provider grant rework |
 | `43597b19e` | #4954 | 2026-09-07 | HTTP | `http-auth` | 1 | medium | - | serve-http.ts protected-resource metadata URL made path-aware via getOAuthProtectedResourceMetadataUrl + legacy PRM path rewrite (OAuth discovery) |
 | `e9a14c952` | - | 2026-09-01 | HTTP | `unrelated-touch` | 1 | high | - | serve-http.ts + http-transport.ts call-site swap buildMcpInstructions -> resolveMcpInstructions; fix lives in mcp/instructions.ts |
-| `3f2f30048` | #4701 | 2026-08-29 | HTTP | `feature-not-fix` | 1 | medium | - | adds GBRAIN_MCP_INSTRUCTIONS to HTTP initialize responses (new operating-contract instructions), no HTTP defect |
+| `3f2f30048` | #4701 | 2026-08-29 | HTTP | `feature-not-fix` | 1 | medium | - | adds TENX_MCP_INSTRUCTIONS to HTTP initialize responses (new operating-contract instructions), no HTTP defect |
 | `c860a411f` | #4654 | 2026-08-28 | HTTP | `http-auth` | 1 | high | - | serve-http.ts /admin/login and /admin/api/issue-magic-link had no rate limiter; adminAuthRateLimiter added |
 | `3464179ce` | #4650 | 2026-08-27 | HTTP | `feature-not-fix` | 1 | high | - | new serve-http-metrics.ts + admin-gated /metrics route (#3893 reimplementation); new surface, not a defect in existing code |
 | `77bb9d8c2` | #4565 | 2026-08-26 | HTTP | `http-other` | 1 | high | - | serve-http.ts probeLiveness: timed-out SELECT 1 kept running; now abortable engine.executeRaw with AbortController |
@@ -584,10 +584,10 @@ Sorted by area, then newest commit first. `pr` is the last `(#N)` in the subject
 | `cd9bd3f73` | #1976 | 2026-07-17 | HTTP | `http-auth` | 1 | medium | - | oauth-provider.ts registerClientManual gains AgentClientBindings (bound_tools/source/brain/slug prefixes); agent clients could not be bound |
 | `26d2f8abf` | #2892 | 2026-07-16 | HTTP | `http-other` | 3 | medium | - | serve-http.ts calibration routes: nonexistent takes.page_slug column, raw bigint res.json crash, Date .slice crash / month-precision ::date cast |
 | `bb3376e3b` | #2625 | 2026-07-16 | HTTP | `http-auth` | 1 | high | - | serve-http.ts resolveBootstrapToken: generated admin token printed to non-TTY stdout (log leak) (#2624) |
-| `dde1132a2` | #2399 | 2026-07-02 | HTTP | `http-auth` | 1 | high | - | oauth-provider.ts GBrainClientsStore: DCR clients defaulted to consent-bypassing client_credentials; now authorization_code unless --enable-dcr-insecure (#1353) |
+| `dde1132a2` | #2399 | 2026-07-02 | HTTP | `http-auth` | 1 | high | - | oauth-provider.ts 10xBrainClientsStore: DCR clients defaulted to consent-bypassing client_credentials; now authorization_code unless --enable-dcr-insecure (#1353) |
 | `7c27fa129` | #2128 | 2026-06-12 | HTTP | `http-auth` | 1 | high | - | oauth-provider.ts authorize: omitted scope granted empty set, tokens failed insufficient_scope forever; now defaults to registered scope, clamped |
 | `1eb430a2d` | #1999 | 2026-06-08 | HTTP | `http-auth` | 1 | high | - | http-transport.ts legacy bearer token federated_read grant (permissions.source_id array) not threaded into AuthInfo (#1336) |
-| `6af0c91e5` | #1403 | 2026-05-25 | HTTP | `http-auth` | 2 | high | - | serve-http.ts OAuth CORS lockdown + GBRAIN_HTTP_TRUST_PROXY resolution; pre-register without DCR path did not work |
+| `6af0c91e5` | #1403 | 2026-05-25 | HTTP | `http-auth` | 2 | high | - | serve-http.ts OAuth CORS lockdown + TENX_HTTP_TRUST_PROXY resolution; pre-register without DCR path did not work |
 | `6a10bad8e` | #1367 | 2026-05-24 | HTTP | `feature-not-fix` | 1 | high | - | serve-http.ts new /admin/api/jobs/watch dashboard route |
 | `6987934eb` | #1308 | 2026-05-22 | HTTP | `http-other` | 1 | high | - | serve-http.ts /ingest returned 500 HTML on missing body; now 400 JSON (BUG-2) |
 | `6987934eb` | #1308 | 2026-05-22 | HTTP | `http-auth` | 1 | medium | - | serve-http.ts admin register-client ignored `scope` and threw on arrays; normalizeScopesInput (WARN-9) |

@@ -1,7 +1,7 @@
 /**
  * GST-3747: the CLI and a real serve --http agree on personal sources: quin's --as preview and a real serve --http.
  *
- * 1. Protects: `gbrain <read> --as quin-example` previews exactly what quin's key reads over a real `gbrain serve --http`:
+ * 1. Protects: `tenxbrain <read> --as quin-example` previews exactly what quin's key reads over a real `tenxbrain serve --http`:
  *    another member's personal source is out of get (named and unnamed), search, query, find and --source __all__, the
  *    member's own personal source stays, and the owner's and pat's keys read what their members preview. Naming another
  *    member's personal source over HTTP is refused with permission_denied unless the key's grant names it.
@@ -11,7 +11,7 @@
  *    test/access-as.serial.test.ts (--as readers and privacy). The three access-member-personal-sources*.serial files
  *    split one suite so each stays well under the serial runner's per-file cap (GST-3002).
  * 4. Real seams: src/cli.ts as subprocesses on a keyless repo-less PGLite brain set up with the documented commands
- *    (test/helpers/personal-sources-cli.ts), then a real `gbrain serve --http` answering MCP tools/call over fetch.
+ *    (test/helpers/personal-sources-cli.ts), then a real `tenxbrain serve --http` answering MCP tools/call over fetch.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { spawn, type ChildProcess } from 'node:child_process';

@@ -1,8 +1,8 @@
 /**
  * Design 2 (GST-3989, approved 2026-11-29): a team brain on PGLite runs as one always-on server on this computer, and
  * Postgres once a second computer joins. A stdio entry would hold the PGLite brain itself and keep every member's HTTP
- * key out, so `gbrain setup <harness> --template team` issues the owner a member key too and wires the owner's agent
- * over HTTP with it (`gbrain bootstrap harness --token-file`), like every member's. The key stays off gbrain's own
+ * key out, so `tenxbrain setup <harness> --template team` issues the owner a member key too and wires the owner's agent
+ * over HTTP with it (`tenxbrain bootstrap harness --token-file`), like every member's. The key stays off tenxbrain's own
  * command lines and the output; Claude Code's registration still hands it to `claude mcp add`.
  */
 import type { Notice } from '../core/agent-output.ts';
@@ -27,26 +27,26 @@ export interface TeamServerRun {
   /** No brain yet: setup creates a keyless PGLite one first. */
   fresh: boolean;
   dryRun: boolean;
-  /** The gbrain plugin that serves this host's entry, if any; it binds no member. */
+  /** The tenxbrain plugin that serves this host's entry, if any; it binds no member. */
   plugin: string | null;
-  /** setup's own consent: hooks unless --no-hooks or GBRAIN_HOOKS=0, transcript capture only with --capture. */
+  /** setup's own consent: hooks unless --no-hooks or TENX_HOOKS=0, transcript capture only with --capture. */
   hooks: boolean;
   capture: boolean;
-  /** What setup's consent resolution said (an opt-out that won, GBRAIN_HOOKS=0). */
+  /** What setup's consent resolution said (an opt-out that won, TENX_HOOKS=0). */
   consentNotes: string[];
   /** --no-instructions: the bootstrap child writes no brain-first block either. */
   noInstructions: boolean;
   /** A harness installed here whose sessions serve several people (sharedStdioHarness): they would inherit the owner's key. */
   shared: string | null;
-  /** The GBRAIN_HOME this run sets up: an earlier `gbrain setup` of this install is retired by its receipt. */
+  /** The TENX_HOME this run sets up: an earlier `tenxbrain setup` of this install is retired by its receipt. */
   brainHome: string;
 }
 
-/** Only the brain on this computer runs as the team server; a mount chosen with --brain or GBRAIN_BRAIN_ID keeps setup's other lane. */
-export const hostBrainChosen = (): boolean => { const b = getCliOptions().brain ?? process.env.GBRAIN_BRAIN_ID?.trim(); return !b || b === HOST_BRAIN_ID; };
+/** Only the brain on this computer runs as the team server; a mount chosen with --brain or TENX_BRAIN_ID keeps setup's other lane. */
+export const hostBrainChosen = (): boolean => { const b = getCliOptions().brain ?? process.env.TENX_BRAIN_ID?.trim(); return !b || b === HOST_BRAIN_ID; };
 
 /**
- * An earlier `gbrain setup` of this install under the same name: its stdio entry and hooks (transcript capture included)
+ * An earlier `tenxbrain setup` of this install under the same name: its stdio entry and hooks (transcript capture included)
  * would outlive the HTTP wiring that replaces them, so they are removed by the fingerprints its receipt recorded.
  */
 async function retireSetup(r: TeamServerRun, dryRun: boolean): Promise<Step[]> {
@@ -55,13 +55,13 @@ async function retireSetup(r: TeamServerRun, dryRun: boolean): Promise<Step[]> {
     if (r.harness === 'codex') {
       const path = codexSetupPaths(r.name).receiptPath;
       const prior = readCodexSetupReceipt(path).setup;
-      return prior && prior.status !== 'removed' && prior.gbrain_home === r.brainHome ? (await removeCodexSetup(prior, path, { dryRun })).steps.map(note) : [];
+      return prior && prior.status !== 'removed' && prior.tenxbrain_home === r.brainHome ? (await removeCodexSetup(prior, path, { dryRun })).steps.map(note) : [];
     }
     const path = claudeSetupPaths({ name: r.name, scope: 'user' }).receiptPath;
     const prior = readSetupReceipt(path).setup;
-    return prior && prior.status !== 'removed' && prior.gbrain_home === r.brainHome && prior.scope === 'user' ? (await removeClaudeSetup(prior, path, { dryRun })).steps.map(note) : [];
+    return prior && prior.status !== 'removed' && prior.tenxbrain_home === r.brainHome && prior.scope === 'user' ? (await removeClaudeSetup(prior, path, { dryRun })).steps.map(note) : [];
   } catch (e) {
-    return [{ step: 'mcp', action: 'preserve', detail: `setup's earlier ${r.label} connection could not be removed (${(e as Error).message}); remove it with gbrain setup ${r.harness} --remove` }];
+    return [{ step: 'mcp', action: 'preserve', detail: `setup's earlier ${r.label} connection could not be removed (${(e as Error).message}); remove it with tenxbrain setup ${r.harness} --remove` }];
   }
 }
 type Step = { step: string; action: string; detail: string };
@@ -77,36 +77,36 @@ export interface TeamServerDeps {
 
 export async function runTeamServerSetup(r: TeamServerRun, d: TeamServerDeps): Promise<number> {
   if (r.scope === 'project') {
-    process.stderr.write('gbrain setup: a team brain is wired at user scope only (the owner connects over HTTP); drop --scope project.\n');
+    process.stderr.write('tenxbrain setup: a team brain is wired at user scope only (the owner connects over HTTP); drop --scope project.\n');
     return 2;
   }
   if (r.shared) {
     return d.refuse(opError('setup_team_unbound', `The team template sets this brain to serve several people, but ${r.shared} is installed on this host, and the sessions it starts for other people would inherit the owner's key from ${r.label}'s user-scope entry. Nothing was written.`,
-      `Set up the team without wiring this host (gbrain access team --members ... --yes), then connect each person's own agent with their own member key.`));
+      `Set up the team without wiring this host (tenxbrain access team --members ... --yes), then connect each person's own agent with their own member key.`));
   }
   if (r.plugin) {
-    return d.refuse(opError('setup_team_unbound', `The team template sets this brain to serve several people, but a gbrain plugin serves this host's ${r.harness} connection and binds it to no member; the owner's own agent would then not read as the owner. Nothing was written.`,
-      'Disable the gbrain plugin for this host, then run setup again.'));
+    return d.refuse(opError('setup_team_unbound', `The team template sets this brain to serve several people, but a tenxbrain plugin serves this host's ${r.harness} connection and binds it to no member; the owner's own agent would then not read as the owner. Nothing was written.`,
+      'Disable the tenxbrain plugin for this host, then run setup again.'));
   }
   const wire = [r.launcher, 'bootstrap', 'harness', '--harness', r.harness, '--name', r.name, ...(r.source ? ['--source', r.source] : []), ...(r.hooks ? [] : ['--no-hooks']), ...(r.capture ? [] : ['--no-capture']), ...(r.noInstructions ? ['--no-instructions'] : [])];
-  const shown = (keyPath: string) => ['gbrain', ...wire.slice(1), '--token-file', keyPath, '--yes'].join(' ');
+  const shown = (keyPath: string) => ['tenxbrain', ...wire.slice(1), '--token-file', keyPath, '--yes'].join(' ');
   const notes = [
     ...r.consentNotes,
-    `A team brain runs as one always-on server on this computer: start and keep \`gbrain serve --http\` running (or \`gbrain mcp expose\`); ${r.label} connects to it at http://127.0.0.1:3131/mcp with the owner's own key.`,
-    'When a second computer runs gbrain on this brain, move it to Postgres first: gbrain migrate --to postgres.',
+    `A team brain runs as one always-on server on this computer: start and keep \`tenxbrain serve --http\` running (or \`tenxbrain mcp expose\`); ${r.label} connects to it at http://127.0.0.1:3131/mcp with the owner's own key.`,
+    'When a second computer runs tenxbrain on this brain, move it to Postgres first: tenxbrain migrate --to postgres.',
   ];
-  const steps: Step[] = r.fresh ? [{ step: 'brain', action: 'create', detail: 'gbrain init --pglite --no-embedding' }] : [];
+  const steps: Step[] = r.fresh ? [{ step: 'brain', action: 'create', detail: 'tenxbrain init --pglite --no-embedding' }] : [];
   if (r.dryRun) {
     steps.push(...await retireSetup(r, true));
     steps.push({ step: 'mcp', action: 'write', detail: `${r.label} connects over HTTP with the owner's own key (${shown('<owner key>')})` },
-      { step: 'hooks', action: r.hooks ? 'write' : 'skip', detail: !r.hooks ? 'no hooks (--no-hooks)' : r.capture ? 'per-turn and transcript capture hooks' : `per-turn hooks; no transcript capture (accept with --capture)${r.harness === 'codex' ? "; an earlier gbrain SessionEnd capture hook is removed" : ''}` });
+      { step: 'hooks', action: r.hooks ? 'write' : 'skip', detail: !r.hooks ? 'no hooks (--no-hooks)' : r.capture ? 'per-turn and transcript capture hooks' : `per-turn hooks; no transcript capture (accept with --capture)${r.harness === 'codex' ? "; an earlier tenxbrain SessionEnd capture hook is removed" : ''}` });
     const layout = await d.layout();
     return d.finish({ dryRun: true, steps, states: [], verify: null, notices: layout.notices([]), notes, layout: layout.outcome });
   }
   let notices: Notice[] = [];
   if (r.fresh) {
     try { notices = d.init(); } catch (e) {
-      process.stderr.write(`gbrain setup: ${(e as Error).message}\n`);
+      process.stderr.write(`tenxbrain setup: ${(e as Error).message}\n`);
       return 1;
     }
   }
@@ -120,17 +120,17 @@ export async function runTeamServerSetup(r: TeamServerRun, d: TeamServerDeps): P
   // bootstrap harness skips the Codex capture hook under --no-capture but never removes one an earlier setup wrote, so a declined capture removes it here.
   if (r.harness === 'codex' && !r.capture) {
     const removed = removeCodexHooks();
-    if (removed.removed) steps.push({ step: 'hooks', action: 'remove', detail: `gbrain's SessionEnd transcript capture hook in ${removed.hooksPath} (capture declined)` });
+    if (removed.removed) steps.push({ step: 'hooks', action: 'remove', detail: `tenxbrain's SessionEnd transcript capture hook in ${removed.hooksPath} (capture declined)` });
   }
   const child = bunSpawnSync([...wire, '--token-file', key.path, '--yes', '--json'], { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env });
   let status = 'failed';
   try { status = (JSON.parse(child.stdout?.toString() ?? '') as { status?: string }).status ?? status; } catch { /* no result document */ }
   const wired = child.exitCode === 0 || child.exitCode === HARNESS_PENDING_VERIFY_EXIT_CODE;
   steps.push({ step: 'mcp', action: wired ? 'write' : 'failed', detail: `${r.label} over HTTP with the owner's own key (${shown(key.path)}): ${status}` });
-  if (!wired) process.stderr.write(`${child.stderr?.toString() ?? ''}gbrain setup: the team is set up, but wiring ${r.label} failed; fix the error above, then run: ${shown(key.path)}\n`);
+  if (!wired) process.stderr.write(`${child.stderr?.toString() ?? ''}tenxbrain setup: the team is set up, but wiring ${r.label} failed; fix the error above, then run: ${shown(key.path)}\n`);
   const verify: Verify = status === 'ok'
-    ? { ok: true, reason: 'http_verified', message: 'gbrain serve --http answered with the owner key.' }
-    : { ok: false, reason: status, message: 'Wired while no gbrain serve --http answered; start it, then re-run the same gbrain bootstrap harness command to verify.' };
+    ? { ok: true, reason: 'http_verified', message: 'tenxbrain serve --http answered with the owner key.' }
+    : { ok: false, reason: status, message: 'Wired while no tenxbrain serve --http answered; start it, then re-run the same tenxbrain bootstrap harness command to verify.' };
   const code = await d.finish({ dryRun: false, steps, states: wired ? ['configured', ...(verify.ok ? ['connection-verified'] : [])] : [], verify, notices: layout.notices(notices), notes, layout: layout.outcome });
   return wired ? code : 1;
 }

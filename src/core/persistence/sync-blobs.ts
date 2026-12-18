@@ -170,7 +170,7 @@ export function readFilterDrivers(gitRoot: string, target: string, gitPaths: str
     if (lost) out.set(path, lost);
     return !lost;
   });
-  const scratch = checkAttrSource ? null : mkdtempSync(join(tmpdir(), 'gbrain-attributes-'));
+  const scratch = checkAttrSource ? null : mkdtempSync(join(tmpdir(), 'tenxbrain-attributes-'));
   const env = scratch ? { GIT_INDEX_FILE: join(scratch, 'index') } : {};
   try {
     if (scratch) read(['read-tree', target], undefined, env);

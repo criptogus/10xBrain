@@ -45,7 +45,7 @@ mock.module('node:fs', () => ({
 
 const { hermesAdapter } = await import('../src/core/transcripts/hermes.ts');
 
-const root = fs.mkdtempSync(join(tmpdir(), 'gbrain-hermes-7067-'));
+const root = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-hermes-7067-'));
 afterAll(() => {
   writer?.close();
   fs.rmSync(root, { recursive: true, force: true });
@@ -78,7 +78,7 @@ async function drain(path: string) {
 }
 
 function hermesTempDirs(): number {
-  return fs.readdirSync(tmpdir()).filter((n) => n.startsWith('gbrain-hermes-') && !n.startsWith('gbrain-hermes-7067-')).length;
+  return fs.readdirSync(tmpdir()).filter((n) => n.startsWith('tenxbrain-hermes-') && !n.startsWith('tenxbrain-hermes-7067-')).length;
 }
 
 describe('hermes snapshot under a concurrent checkpoint (#7067)', () => {

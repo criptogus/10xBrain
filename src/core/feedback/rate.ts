@@ -77,7 +77,7 @@ export async function rateAnswer(ctx: OperationContext, input: RateInput): Promi
       'Tell the user ratings are off. Only the brain owner can turn them on, on the brain host.',
       {
         docs: `${DOCS}#feedback_disabled`,
-        fix: { argv: ['gbrain', 'config', 'set', settings.enabled ? 'feedback.learn' : 'feedback.enabled', 'true'], consent: [], actor: 'user', why: 'Turns rating-driven ranking on for this brain.', requires_exclusive: false },
+        fix: { argv: ['tenxbrain', 'config', 'set', settings.enabled ? 'feedback.learn' : 'feedback.enabled', 'true'], consent: [], actor: 'user', why: 'Turns rating-driven ranking on for this brain.', requires_exclusive: false },
       });
   }
   const answerId = typeof input.answer_id === 'string' ? input.answer_id.trim() : '';

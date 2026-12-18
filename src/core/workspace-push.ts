@@ -2,12 +2,12 @@ import { assertManagedFilesystemWrite, isManagedFilesystemPath, managedFilesyste
 import { OWNERSHIP_MARKER_GLOBS } from './persistence/root-metadata.ts';
 import { OperationError } from './ops/contract.ts';
 /**
- * workspace-push.ts — the `gbrain sources push` core: scan-gated
+ * workspace-push.ts — the `tenxbrain sources push` core: scan-gated
  * add → commit → pull → push for an agent-workspace repo
  * (agent-bootstrap plan: D6, G6, G8, G14/A5, B4, CX2-3, CX2-6, CX2-7, S3#2).
  *
  * The WHOLE sequence runs under ONE cross-platform lock [G14/A5, CX2-6]:
- * an atomic-mkdir lock dir at `<gbrainHome>/locks/push-<hash>.lock` with an
+ * an atomic-mkdir lock dir at `<tenxbrainHome>/locks/push-<hash>.lock` with an
  * owner file ({pid, acquired_at, token}). flock(1) is NOT a dependency
  * (absent on macOS, the v1 target). Steal policy applies the pid-reuse
  * learning (pglite-lock #2058/#2348): a holder is stolen ONLY when its pid
@@ -20,24 +20,24 @@ import { OperationError } from './ops/contract.ts';
  *      a workspace layout registers `repo/brain` as the source dir while the
  *      enclosing repo owns `.git`; push always operates on the root.
  *   2. deny-glob backstop [G6]: a TRACKED file matching the deny list
- *      (`*.pglite`, `.env*`, `*.pem`, `*.key`, `.gbrain/**`) HARD-FAILS the
+ *      (`*.pglite`, `.env*`, `*.pem`, `*.key`, `.tenxbrain/**`) HARD-FAILS the
  *      push regardless of .gitignore state (a truncated .gitignore can't
  *      leak). Untracked deny matches — INCLUDING gitignored ones — are
  *      excluded from staging, loudly.
  *   3. `git add -A` FIRST, then un-stage any staged deny match. Repo-local
- *      git identity (`gbrain-bootstrap` / `bootstrap@localhost`) is set ONLY
+ *      git identity (`tenxbrain-bootstrap` / `bootstrap@localhost`) is set ONLY
  *      when none exists, so a commit can never fail on a fresh machine.
  *   4. secret scan (src/core/secret-scan.ts) over the STAGED blobs
  *      (`git cat-file -p :<path>`, size-capped, binary-skipped) so scanned
  *      bytes == committed bytes — no scan→stage TOCTOU window. Findings
  *      block the commit (index restored to HEAD, disk untouched) and name
- *      file+pattern; per-finding override via `<ws>/.gbrain-scan-allow`.
+ *      file+pattern; per-finding override via `<ws>/.tenxbrain-scan-allow`.
  *   5. commit (skipped when clean).
  *   6. COMMIT FIRST, then `divergenceSafePull` [CX2-7] — pulling before
  *      committing returns `skipped_dirty` and strands local work.
  *   7. push — even on a clean tree: a prior failed run may have left local
  *      ahead of origin.
- *   8. write `<gbrainHome>/bootstrap/push-status.json` {ts, ok, reason?,
+ *   8. write `<tenxbrainHome>/bootstrap/push-status.json` {ts, ok, reason?,
  *      ahead?} on success AND failure [B4] (doctor + SessionStart digest
  *      read it).
  *
@@ -48,7 +48,7 @@ import { OperationError } from './ops/contract.ts';
  * the gate keeps working where gh is broken/blocked. Unverifiable visibility
  * is a refusal with the per-rung reason, never fail-open. Escape hatches for
  * self-hosted git you trust, loudly logged, most-portable last: CLI
- * `allowUnverifiedRemote` > env GBRAIN_ALLOW_UNVERIFIED_REMOTE=1 > file-plane
+ * `allowUnverifiedRemote` > env TENX_ALLOW_UNVERIFIED_REMOTE=1 > file-plane
  * config `push.allow_unverified_remote` (readable by detached hook children
  * that can never see a shell export or the DB plane).
  */
@@ -61,7 +61,7 @@ import { createHash, randomBytes } from 'crypto';
 import { execFileSync, spawn } from './spawn.ts';
 import { GIT_ENV, GIT_ENV_AUTH, GIT_SSRF_SUBCOMMAND_FLAGS, detectDefaultBranch, divergenceSafePull, type PullStrategy } from './git-remote.ts';
 import { loadConfigFileOnly } from './config.ts';
-import { ensureGbrainHome } from './gbrain-home.ts';
+import { ensuretenxbrainHome } from './tenxbrain-home.ts';
 import { invalidateBackupStatus, loadBackupStatus } from './backup/status-file.ts';
 import {
   githubOwnerRepoString,
@@ -114,7 +114,7 @@ export interface WorkspacePushResult {
   findings?: PushSecretFinding[];
   /** Staged paths the secret scan could not read (fail-closed block reason). */
   unscannable?: string[];
-  /** blocked_secrets: `.gbrain-scan-allow` lines that allow nothing (a malformed rule entry, an unknown rule name). */
+  /** blocked_secrets: `.tenxbrain-scan-allow` lines that allow nothing (a malformed rule entry, an unknown rule name). */
   allowlistProblems?: AllowlistProblem[];
   /** blocked_history: the refusal's code, what to do (a longer `--scan-timeout` after a timeout) and its findings JSON (never a value). */
   code?: string;
@@ -124,7 +124,7 @@ export interface WorkspacePushResult {
 
 /** Troubleshooting section for push refusals (DX-8 in docs/guides/write-refusals.md). */
 export const SECRET_SCAN_REFUSAL_DOCS =
-  'https://github.com/garrytan/gbrain/blob/master/docs/guides/write-refusals.md#secret-scan-refusals-and-redaction';
+  'https://github.com/garrytan/tenxbrain/blob/master/docs/guides/write-refusals.md#secret-scan-refusals-and-redaction';
 
 /**
  * An allowlist line that suppressed a private key's header-only value before
@@ -144,9 +144,9 @@ export interface StaleAllowlistEntry {
  */
 export interface PushSecretFinding extends SecretFinding {
   file: string;
-  /** The gbrain version that added or changed the rule, when the scanner reports one. */
+  /** The tenxbrain version that added or changed the rule, when the scanner reports one. */
   since?: string;
-  /** Absolute path of the `.gbrain-scan-allow` file the gate reads. */
+  /** Absolute path of the `.tenxbrain-scan-allow` file the gate reads. */
   allowlistPath: string;
   /** Shell command appending this finding's fingerprint to the allowlist. */
   allowCommand: string;
@@ -182,7 +182,7 @@ export interface WorkspacePushOpts {
  * are denied like credentials; the ownership token never reaches a remote.
  */
 export const PUSH_DENY_GLOBS: readonly string[] = [
-  '*.pglite', '.env*', '*.pem', '*.key', '.gbrain/**', ...OWNERSHIP_MARKER_GLOBS, '.gbrain-bootstrap.lock/**',
+  '*.pglite', '.env*', '*.pem', '*.key', '.tenxbrain/**', ...OWNERSHIP_MARKER_GLOBS, '.tenxbrain-bootstrap.lock/**',
 ];
 
 /**
@@ -224,7 +224,7 @@ export function pushLockDir(repoRoot: string): string {
   let canonical = repoRoot;
   try { canonical = realpathSync(repoRoot); } catch { /* absent or unresolvable: hash the raw path */ }
   const hash = createHash('sha256').update(canonical).digest('hex').slice(0, 16);
-  return join(ensureGbrainHome(), 'locks', `push-${hash}.lock`);
+  return join(ensuretenxbrainHome(), 'locks', `push-${hash}.lock`);
 }
 
 function readLockOwner(lockDir: string): LockOwner | null {
@@ -356,11 +356,11 @@ function gitBuffer(root: string, args: string[], timeoutMs = 60_000): Buffer {
 /**
  * Mirror of git-remote.ts's private `durableSsrfFlags()`: push acts on an
  * ALREADY-configured origin; the file transport honors the same env escape
- * hatch (`GBRAIN_GIT_ALLOW_FILE_TRANSPORT=1`) the durability paths and the
+ * hatch (`TENX_GIT_ALLOW_FILE_TRANSPORT=1`) the durability paths and the
  * test suite use. Default stays `never`.
  */
 function pushSsrfFlags(): string[] {
-  const fileAllow = process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT === '1' ? 'always' : 'never';
+  const fileAllow = process.env.TENX_GIT_ALLOW_FILE_TRANSPORT === '1' ? 'always' : 'never';
   return [
     '-c', 'http.followRedirects=false',
     '-c', `protocol.file.allow=${fileAllow}`,
@@ -498,7 +498,7 @@ function ensureLocalIdentity(root: string): void {
     git(root, ['config', 'user.email', 'bootstrap@localhost']);
   }
   if (tryGit(root, ['config', '--get', 'user.name']) === null) {
-    git(root, ['config', 'user.name', 'gbrain-bootstrap']);
+    git(root, ['config', 'user.name', 'tenxbrain-bootstrap']);
   }
 }
 
@@ -535,8 +535,8 @@ export async function verifyRemotePrivacy(root: string): Promise<RemotePrivacyVe
   return { verdict: 'unverifiable', detail: v.detail };
 }
 
-/** File-plane escape hatch [D18]: `gbrain config set push.allow_unverified_remote true`.
- * Read tolerantly from ~/.gbrain/config.json — detached hook children never see
+/** File-plane escape hatch [D18]: `tenxbrain config set push.allow_unverified_remote true`.
+ * Read tolerantly from ~/.tenxbrain/config.json — detached hook children never see
  * a shell export, and the DB plane is unreadable while a serve holds the
  * single-writer lock, so the file plane is the only channel that always works. */
 export function configAllowsUnverifiedRemote(): boolean {
@@ -554,10 +554,10 @@ export function configAllowsUnverifiedRemote(): boolean {
 /** Legacy single-file location (pre-per-root). Read-only compatibility: the
  * reader consults it only when NO per-root files exist yet (fresh upgrade). */
 export function pushStatusPath(): string {
-  return join(ensureGbrainHome(), 'bootstrap', 'push-status.json');
+  return join(ensuretenxbrainHome(), 'bootstrap', 'push-status.json');
 }
 
-/** Stable short key for per-root state files [D3/D13]: one gbrain home serves
+/** Stable short key for per-root state files [D3/D13]: one tenxbrain home serves
  * many bootstrap workspaces, so every push/debounce/announce state file is
  * keyed by workspace root — a single shared file is last-writer-wins, which
  * either masks one workspace's failure or defeats another's debounce. */
@@ -566,7 +566,7 @@ export function workspaceRootHash(root: string): string {
 }
 
 export function pushStatusPathForRoot(root: string): string {
-  return join(ensureGbrainHome(), 'bootstrap', `push-status-${workspaceRootHash(root)}.json`);
+  return join(ensuretenxbrainHome(), 'bootstrap', `push-status-${workspaceRootHash(root)}.json`);
 }
 
 /** One parsed push-status record [D8: one reader, three formatters]. */
@@ -615,7 +615,7 @@ function pushStatusRootState(root: unknown): 'present' | 'gone' | 'unreadable' {
  * record of a workspace that no longer exists, or unreadable. Per-root files
  * win; the legacy global file is consulted only when none exist. */
 function classifyPushStatusFiles(): Array<PushStatusEntry | 'gone' | 'unreadable'> {
-  const dir = join(ensureGbrainHome(), 'bootstrap');
+  const dir = join(ensuretenxbrainHome(), 'bootstrap');
   let names: string[] = [];
   try {
     names = readdirSync(dir).filter((n) => PUSH_STATUS_FILE_RE.test(n));
@@ -665,7 +665,7 @@ export function pushStatusRecordCounts(): { gone: number; unreadable: number } {
  * reader skips corrupt files silently; doctor pairs this with an empty read
  * to say "status present but unreadable" instead of saying nothing. */
 export function pushStatusFilesExist(): boolean {
-  const dir = join(ensureGbrainHome(), 'bootstrap');
+  const dir = join(ensuretenxbrainHome(), 'bootstrap');
   try {
     if (readdirSync(dir).some((n) => PUSH_STATUS_FILE_RE.test(n))) return true;
   } catch {
@@ -718,7 +718,7 @@ const PUSH_REASON_MAX_CHARS = 140;
 export function blockedSecretsReason(findings: readonly PushSecretFinding[]): string {
   const first = findings[0]!;
   const head = `${findings.length} secret finding(s), first `;
-  const tail = ` [${first.pattern}]; nothing committed. Run gbrain sources push for fix steps`;
+  const tail = ` [${first.pattern}]; nothing committed. Run tenxbrain sources push for fix steps`;
   const budget = PUSH_REASON_MAX_CHARS - head.length - tail.length;
   const loc = `${first.file}:${first.line}`;
   const shown = loc.length <= budget ? loc : `...${loc.slice(-Math.max(1, budget - 3))}`;
@@ -742,11 +742,11 @@ function staleHeaderOnlyEntry(legacyFingerprint: string | undefined, allowlist: 
   });
 }
 
-/** The exact `gbrain sources push` invocation that re-runs this push from any directory. */
+/** The exact `tenxbrain sources push` invocation that re-runs this push from any directory. */
 function pushRetryCommand(opts: WorkspacePushOpts): string {
   return [
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- display only: the printed retry command names the caller's own workspace dir; nothing is read or written here.
-    'gbrain sources push --path', shellQuote(resolve(opts.dir)),
+    'tenxbrain sources push --path', shellQuote(resolve(opts.dir)),
     ...(opts.branch ? ['--branch', shellQuote(opts.branch)] : []),
     ...(opts.allowUnverifiedRemote ? ['--allow-unverified-remote'] : []),
   ].join(' ');
@@ -776,12 +776,12 @@ export function buildPushFindings(input: {
 }
 
 /**
- * Human rendering of a `blocked_secrets` result for `gbrain sources push`.
+ * Human rendering of a `blocked_secrets` result for `tenxbrain sources push`.
  * Every line comes from the structured findings, so the CLI text and the
  * `--json` output carry the same commands.
  */
 export function formatBlockedSecrets(findings: readonly PushSecretFinding[]): string[] {
-  const version = (since: string) => `gbrain v${since.replace(/^v/, '')}`;
+  const version = (since: string) => `tenxbrain v${since.replace(/^v/, '')}`;
   const lines = ['PUSH BLOCKED — secret scan findings (nothing committed):'];
   for (const f of findings) {
     lines.push(`  ${f.file}:${f.line} [${f.pattern}] ${f.redactedPreview}`);
@@ -884,11 +884,11 @@ export function managedPushRefusal(dir: string, root: string | null | undefined,
   const source = managed?.sourceId;
   const name = source ?? '<source>';
   const error = new OperationError('writer_coordinator_required',
-    `${managed?.root ?? root ?? dir} is the managed canonical worktree${source ? ` of source ${source}` : ''}; gbrain sources push is not its Git writer.`,
-    `Page writes there are committed and pushed by the persistence owner's Git effect, not by sources push. Check it with gbrain sources writer status${source ? ` ${source}` : ''} --json `
-    + `(git_durability, parked effects). If git_durability is off or unknown, enable it with gbrain sources writer git-durability ${name} --enable --dry-run, then the apply command it prints; `
-    + `after a push credential change, gbrain sources writer git-durability ${name} --pat-file <path> re-wires it and retries the parked pushes. `
-    + 'Files that are not gbrain pages (MEMORY.md, daily notes) are not published by the owner: review the diff and push them with plain git; the sources push secret scan does not run then.');
+    `${managed?.root ?? root ?? dir} is the managed canonical worktree${source ? ` of source ${source}` : ''}; tenxbrain sources push is not its Git writer.`,
+    `Page writes there are committed and pushed by the persistence owner's Git effect, not by sources push. Check it with tenxbrain sources writer status${source ? ` ${source}` : ''} --json `
+    + `(git_durability, parked effects). If git_durability is off or unknown, enable it with tenxbrain sources writer git-durability ${name} --enable --dry-run, then the apply command it prints; `
+    + `after a push credential change, tenxbrain sources writer git-durability ${name} --pat-file <path> re-wires it and retries the parked pushes. `
+    + 'Files that are not tenxbrain pages (MEMORY.md, daily notes) are not published by the owner: review the diff and push them with plain git; the sources push secret scan does not run then.');
   error.detail = cause.detail;
   return error;
 }
@@ -914,7 +914,7 @@ function pushScannedHead(root: string, branch: string, log: (line: string) => vo
   if (base && tryGit(root, ['merge-base', '--is-ancestor', base, target]) === null) {
     return { status: 'push_failed', reason: `local ${branch} does not contain origin/${branch}; nothing pushed (rerun to pull first)` };
   }
-  const refusal = stagedScanPublishRefusal(root, base, target, { timeoutMs: scanTimeoutMs, progress: log, retryArgv: ['gbrain', 'sources', 'push', '--path', root] });
+  const refusal = stagedScanPublishRefusal(root, base, target, { timeoutMs: scanTimeoutMs, progress: log, retryArgv: ['tenxbrain', 'sources', 'push', '--path', root] });
   if (refusal) {
     log(`PUSH BLOCKED: ${refusal.code}: ${refusal.message}`);
     return { status: 'blocked_history', code: refusal.code, reason: `${refusal.code}: ${refusal.message}`, suggestion: refusal.suggestion,
@@ -1135,7 +1135,7 @@ export async function workspacePush(opts: WorkspacePushOpts): Promise<WorkspaceP
     try {
       const clean = tryGit(root, ['diff', '--cached', '--quiet']) !== null;
       if (!clean) {
-        commitRecorded(root, opts.commitMessage ?? 'gbrain: workspace push');
+        commitRecorded(root, opts.commitMessage ?? 'tenxbrain: workspace push');
         committed = true;
       }
     } catch (e) {
@@ -1160,8 +1160,8 @@ export async function workspacePush(opts: WorkspacePushOpts): Promise<WorkspaceP
     // copy ("for self-hosted git you trust", never "push to public repos").
     const unverifiedVia = opts.allowUnverifiedRemote
       ? 'the allow-unverified-remote flag'
-      : process.env.GBRAIN_ALLOW_UNVERIFIED_REMOTE === '1'
-        ? 'GBRAIN_ALLOW_UNVERIFIED_REMOTE=1'
+      : process.env.TENX_ALLOW_UNVERIFIED_REMOTE === '1'
+        ? 'TENX_ALLOW_UNVERIFIED_REMOTE=1'
         : configAllowsUnverifiedRemote()
           ? 'config push.allow_unverified_remote (sticky — unset it once verification works)'
           : null;
@@ -1181,8 +1181,8 @@ export async function workspacePush(opts: WorkspacePushOpts): Promise<WorkspaceP
         } else {
           const reason =
             `cannot verify origin visibility (${privacy.detail}) — refusing to push. ` +
-            `Pass --allow-unverified-remote (or set GBRAIN_ALLOW_UNVERIFIED_REMOTE=1, or ` +
-            '`gbrain config set push.allow_unverified_remote true`) for self-hosted git you trust.';
+            `Pass --allow-unverified-remote (or set TENX_ALLOW_UNVERIFIED_REMOTE=1, or ` +
+            '`tenxbrain config set push.allow_unverified_remote true`) for self-hosted git you trust.';
           log(`PUSH REFUSED: ${reason}`);
           return finish({
             ok: false, status: 'refused_visibility', repoRoot: root, branch, committed, reason,

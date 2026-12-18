@@ -4,7 +4,7 @@
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: each member returns the same answer on every engine arm (PGLite always; Postgres with DATABASE_URL;
- *    the Rust arm through test/engine-parity/harness.ts with GBRAIN_TEST_RUST_ARM=1). State: a key keeps its last
+ *    the Rust arm through test/engine-parity/harness.ts with TENX_TEST_RUST_ARM=1). State: a key keeps its last
  *    value, an absent key reads null, `ensureDecideState` keeps the first value and answers the stored one, a
  *    delete forgets one key only, and a null value or a NUL byte is refused. Spend: a request id keeps its first
  *    row, `dailyDecideSpend` adds typesafe spend from `since` on (and the remote part), costs add in insertion
@@ -19,14 +19,14 @@
  *    replaces its three columns (null included) and stamps `qualified_at`, retire stamps and un-retire clears
  *    `retired_at` and answers whether the row exists, and a bad row or id refuses with nothing recorded.
  *  - Regression: an engine whose ensure overwrites, whose upsert keeps the first value, or whose delete drops more
- *    than its key hands `gbrain decide` a receipt salt that changes between runs (receipts stop joining) or a
+ *    than its key hands `tenxbrain decide` a receipt salt that changes between runs (receipts stop joining) or a
  *    kill-switch that comes back after it was cleared; one that double-counts a retried request id, counts a
  *    non-typesafe provider, or records the good rows of a refused batch shows a wrong daily spend against the budget.
  *    One that counts egress by substring, counts a plain error as a mixed-model decision, replays another slot's
  *    receipts, or prunes spend with the receipts shows wrong slot usage, a wrong mixed-model alert, a replay that
  *    answers for the wrong slot, or a budget that forgets what it spent. One that lists retired calibrations, lists
  *    them oldest first, keeps an old qualification when the new one is null, or reports a retire of a missing row
- *    as done has `gbrain decide` calibrate against a withdrawn profile or show an operator the wrong qualification.
+ *    as done has `tenxbrain decide` calibrate against a withdrawn profile or show an operator the wrong qualification.
  *  - Why existing coverage misses it: the decide store tests (test/decide/runtime.test.ts, test/decide/core.test.ts) run these statements on PGLite alone; no case
  *    compares engines.
  *  - Seam: none. Real engines, typed methods only (no executeRaw: D18). A write the engine refuses is compared as

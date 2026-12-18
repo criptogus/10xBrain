@@ -1,4 +1,4 @@
-//! The gbrain-owned optimistic transaction layer (FoundationDB style), shared by every base store.
+//! The tenxbrain-owned optimistic transaction layer (FoundationDB style), shared by every base store.
 //!
 //! A transaction reads from a base-store snapshot (so it never blocks) and records the keys and
 //! ranges it read plus the writes it makes in memory. Commit sends the transaction to ONE ordered
@@ -584,7 +584,7 @@ impl Db {
         let (pub2, stats2) = (published.clone(), stats.clone());
         let (max_txns, max_bytes) = (opts.max_batch_txns, opts.max_batch_bytes);
         let thread = std::thread::Builder::new()
-            .name("gbrain-commit-pipeline".into())
+            .name("tenxbrain-commit-pipeline".into())
             .spawn(move || {
                 while let Ok(first) = rx.recv() {
                     let mut pending = vec![first];

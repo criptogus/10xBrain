@@ -21,7 +21,7 @@ let engine: PGLiteEngine;
 const dirs: string[] = [];
 
 async function add(args: string[]): Promise<{ stdout: string; stderr: string }> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-sources-add-default-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sources-add-default-'));
   dirs.push(dir);
   const out: string[] = [];
   const err: string[] = [];
@@ -59,7 +59,7 @@ describe('a new source on a single-user brain joins default search', () => {
     const { stdout, stderr } = await add(['personal-a']);
     expect(await federated('personal-a')).toBe(true);
     expect(stdout).toContain('federated: true');
-    expect(stdout).toContain('gbrain sources unfederate personal-a');
+    expect(stdout).toContain('tenxbrain sources unfederate personal-a');
     expect(stderr).not.toContain('source_not_in_default_search');
   });
 
@@ -79,7 +79,7 @@ describe('a new source on a single-user brain joins default search', () => {
   test('a retried add of a source that now exists normalizes the same way (idempotent replay)', async () => {
     const { withDefaultSearchChoice } = await import('../src/core/source-default-search.ts');
     await add(['personal-retry']);
-    const again = await withDefaultSearchChoice(engine, { id: 'personal-retry', localPath: '/tmp/gbrain-retry-example' } as never);
+    const again = await withDefaultSearchChoice(engine, { id: 'personal-retry', localPath: '/tmp/tenxbrain-retry-example' } as never);
     expect(again.federated).toBe(true);
   });
 
@@ -117,7 +117,7 @@ describe('a brain that is shared or serves several people keeps new sources out,
 });
 
 describe('federating a source on a keyless PGLite brain', () => {
-  test('says embedding is off instead of telling the user to run gbrain embed --stale', async () => {
+  test('says embedding is off instead of telling the user to run tenxbrain embed --stale', async () => {
     await add(['keyless-a', '--no-federated']);
     await engine.putPage('notes/keyless', { type: 'note', title: 'K', compiled_truth: 'A page with a chunk to embed.', timeline: '' }, { sourceId: 'keyless-a' });
     await engine.upsertChunks('notes/keyless', [{ chunk_index: 0, chunk_text: 'A page with a chunk to embed.', chunk_source: 'compiled_truth' }], { sourceId: 'keyless-a' });
@@ -134,7 +134,7 @@ describe('federating a source on a keyless PGLite brain', () => {
     }
     const text = out.join('\n');
     expect(text).toContain('embedding is disabled on this brain');
-    expect(text).not.toContain('gbrain embed --stale');
+    expect(text).not.toContain('tenxbrain embed --stale');
   });
 });
 

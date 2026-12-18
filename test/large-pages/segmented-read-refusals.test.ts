@@ -5,7 +5,7 @@
  * 1. Protects:
  *    - get_page body 'full' refuses with page_body_segmented for a trusted local
  *      caller and for a remote MCP caller alike, with a fix that reads it in
- *      pieces (body 'auto', argv and mcp); gbrain's thin client keeps its
+ *      pieces (body 'auto', argv and mcp); tenxbrain's thin client keeps its
  *      paging signal, page_too_large_for_inline. The fix runs and answers.
  *    - grammar_diagnostics on a segmented page answers the read with a
  *      structured `line_grammar: { state: 'skipped', reason }` instead of
@@ -29,7 +29,7 @@ import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import { OperationError, type OperationContext } from '../../src/core/ops/contract.ts';
 import { operationsByName } from '../../src/core/operations.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { EXCERPT_LEAD_BYTES } from '../../src/core/verbs/entity-card-identity.ts';
 import { conversationBody } from '../helpers/conversation-page.ts';
 import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts';
@@ -75,7 +75,7 @@ for (const kind of testBackends()) {
 
     afterAll(async () => { for (const close of closers) await close(); });
 
-    const ctx = (engine: BrainEngine, remote: boolean, thinClient = false): OperationContext => ({ engine, config: {} as GBrainConfig, logger: noopLogger,
+    const ctx = (engine: BrainEngine, remote: boolean, thinClient = false): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: noopLogger,
       dryRun: false, remote, sourceId: 'default', ...(remote ? { transport: 'stdio', thinClient, auth: { token: 'fixture', clientId: 'refusal-client',
         principal: { kind: 'oauth_client', id: 'refusal-client' }, scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } : {}) } as unknown as OperationContext);
     const call = async (storage: 'inline' | 'segmented', op: string, params: Record<string, unknown>, remote = false, thin = false) =>
@@ -89,7 +89,7 @@ for (const kind of testBackends()) {
         expect(e.code).toBe('page_body_segmented');
         expect(e.canonicalCode).toBe('page_body_segmented');
         expect(e.fix?.mcp).toEqual({ tool: 'get_page', arguments: { slug: SLUG, source_id: 'default', body: 'auto' } });
-        expect(e.fix?.argv).toEqual(['gbrain', 'get', '--source', 'default', '--body', 'auto', '--', SLUG]);
+        expect(e.fix?.argv).toEqual(['tenxbrain', 'get', '--source', 'default', '--body', 'auto', '--', SLUG]);
         expect(e.suggestion).toContain("body: 'auto'");
       }
       const thin = await refusal(call('segmented', 'get_page', { slug: SLUG }, true, true));

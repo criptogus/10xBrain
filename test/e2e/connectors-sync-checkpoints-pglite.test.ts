@@ -12,7 +12,7 @@
  * fix recovers with one (consent-gated) `connectors sync --full`.
  *
  * Real ConnectorClient against the scriptable fixture backend, real ingest,
- * isolated GBRAIN_HOME. No network, no provider spend.
+ * isolated TENX_HOME. No network, no provider spend.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -45,14 +45,14 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await engine.disconnect();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
 });
 beforeEach(async () => {
   await resetPgliteState(engine);
   tmp = mkdtempSync(join(tmpdir(), 'gb-connectors-ckpt-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp;
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp;
   saveCredential({ provider: 'chatgpt', strategy: 'browser-session', cookie: 'sessionKey=fixture', savedAt: new Date(0).toISOString() });
 });
 afterEach(() => {
@@ -435,7 +435,7 @@ describe('#6387 Claude retries use the organization that listed the conversation
     expect(hits).toEqual([]);
     expect(held.held).toEqual(['old-b']);
     expect(held.status).toBe('partial');
-    expect(held.hint).toContain('gbrain connectors sync claude --full');
+    expect(held.hint).toContain('tenxbrain connectors sync claude --full');
 
     const full = await runClaude(convs, hits, { full: true });
     expect(hits).toContain('org-b/old-b');

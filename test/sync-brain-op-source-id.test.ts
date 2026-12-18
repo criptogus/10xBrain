@@ -33,7 +33,7 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
 
-  repoPath = mkdtempSync(join(tmpdir(), 'gbrain-syncop-'));
+  repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-syncop-'));
   execSync('git init', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.email "test@test.com"', { cwd: repoPath, stdio: 'pipe' });
   execSync('git config user.name "Test"', { cwd: repoPath, stdio: 'pipe' });

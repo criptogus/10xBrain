@@ -32,7 +32,7 @@ import { prepareRemoteJob, withSubmissionAuthority } from '../src/core/minions/s
 import type { OperationContext } from '../src/core/ops/contract.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-pass-handover-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-pass-handover-'));
 const homes = { a: join(home, 'writer-a'), b: join(home, 'writer-b'), c: join(home, 'writer-c') };
 let engine: PGLiteEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -42,7 +42,7 @@ beforeAll(async () => {
 }, 120_000);
 afterEach(() => installFaultHook(undefined));
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: homes.a }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: homes.a }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 const NAMES = ['a', 'b', 'c', 'd'];
@@ -61,12 +61,12 @@ async function fixture() {
 const env = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 /** Each writer is its own local CLI registration on the same host: the host identity is shared, the registration is not. */
 function shareHost(writer: keyof typeof homes): void {
-  const from = join(homes.a, '.gbrain', 'persistence', 'host.json'), dir = join(homes[writer], '.gbrain', 'persistence');
+  const from = join(homes.a, '.tenxbrain', 'persistence', 'host.json'), dir = join(homes[writer], '.tenxbrain', 'persistence');
   if (writer === 'a' || !existsSync(from)) return;
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   if (!existsSync(join(dir, 'host.json'))) { copyFileSync(from, join(dir, 'host.json')); chmodSync(join(dir, 'host.json'), 0o600); }
 }
-const as = <T>(writer: keyof typeof homes, fn: () => Promise<T>) => { shareHost(writer); return withEnv({ GBRAIN_HOME: homes[writer], ...env }, fn); };
+const as = <T>(writer: keyof typeof homes, fn: () => Promise<T>) => { shareHost(writer); return withEnv({ TENX_HOME: homes[writer], ...env }, fn); };
 const opts = (sourceId: string): SyncOpts => ({ sourceId, noPull: true, noEmbed: true, noExtract: true });
 const requests = async (id: string) => engine.executeRaw<{ request_id: string; principal_id: string; kind: string; state: string; writer: string | null }>(
   `SELECT request_id::text AS request_id, principal_id, intent->>'kind' AS kind, state, intent->'syncAuthority'->'writer'->'principal'->>'id' AS writer

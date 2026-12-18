@@ -28,7 +28,7 @@ import { makeSyncHandler } from '../src/core/minions/handlers/sync.ts';
 // token; a plain CLI sync follows a live holder within its budget instead of draining beside it. Each test here fails on
 // the base (no lease: both drainers run, nothing is fenced, nothing is followed).
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-lease-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-lease-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -38,7 +38,7 @@ beforeAll(async () => {
 }, 120_000);
 afterEach(() => { installFaultHook(undefined); registerRunDeadline(null); });
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+  await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
 });
 async function fixture(engine: BrainEngine) {
@@ -53,7 +53,7 @@ async function fixture(engine: BrainEngine) {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
   return id;
 }
-const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
   for (const engine of engines) await fn(engine);
 });
 const plain = (sourceId: string, extra: Partial<SyncOpts> = {}): SyncOpts => ({ sourceId, noPull: true, noEmbed: true, noExtract: true, ...extra });
@@ -75,12 +75,12 @@ test('the lease is the per-source sync lock with a short TTL a dead holder loses
   const id = await fixture(engine);
   const holder = hold(engine, id);
   await holder.ready;
-  const [row] = await engine.executeRaw<{ ttl_seconds: number }>('SELECT extract(epoch from ttl_expires_at - acquired_at)::int AS ttl_seconds FROM gbrain_cycle_locks WHERE id=$1', [syncLockId(id)]);
+  const [row] = await engine.executeRaw<{ ttl_seconds: number }>('SELECT extract(epoch from ttl_expires_at - acquired_at)::int AS ttl_seconds FROM tenxbrain_cycle_locks WHERE id=$1', [syncLockId(id)]);
   expect(row!.ttl_seconds).toBe(DRAIN_LEASE_TTL_MINUTES * 60);
   expect(DRAIN_LEASE_TTL_MINUTES * 60_000 + 60_000).toBeLessThan(15 * 60_000);
   expect(await readDrainHolder(engine, id)).toMatchObject({ kind: 'serve', id: 'serve-example', pid: process.pid, version: expect.any(String), progress: { committed: 0 } });
   await holder.release();
-  expect(await engine.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id=$1', [syncLockId(id)])).toHaveLength(0);
+  expect(await engine.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id=$1', [syncLockId(id)])).toHaveLength(0);
 }), 120_000);
 
 test('a job, the cycle and sync_brain skip a busy lease with SyncLockBusyError; a nested pass inside the lease runs under it', async () => isolated(async engine => {
@@ -124,7 +124,7 @@ test('out of budget the follower is resumable with sync_drain_lease_held, the ho
       holder: { kind: 'serve', id: 'serve-example', pid: process.pid, host: expect.any(String), started_at: expect.any(String), last_heartbeat_at: expect.any(String),
         version: expect.any(String), progress: { committed: 0 } } } });
   expect(result.leaseHeld!.fix.why).toContain('--break-lock');
-  const next = drainNext(result, `gbrain sync --source ${id} --no-pull`, id);
+  const next = drainNext(result, `tenxbrain sync --source ${id} --no-pull`, id);
   expect(next).toMatchObject({ code: 'sync_drain_lease_held', safe_to_loop: true, retry_after_ms: 60_000, fix: { next: 'wait' } });
   expect(await managedRows(engine, id)).toEqual({ cursors: 0, requests: 0 });
   await holder.release();
@@ -134,7 +134,7 @@ test('Ctrl-C stops following at once and leaves the holder holding the lease', a
   const id = await fixture(engine);
   const holder = hold(engine, id);
   await holder.ready;
-  const token = async () => (await engine.executeRaw<{ t: string }>('SELECT acquisition_token::text AS t FROM gbrain_cycle_locks WHERE id=$1', [syncLockId(id)]))[0]?.t;
+  const token = async () => (await engine.executeRaw<{ t: string }>('SELECT acquisition_token::text AS t FROM tenxbrain_cycle_locks WHERE id=$1', [syncLockId(id)]))[0]?.t;
   const before = await token();
   const interrupt = new AbortController();
   setTimeout(() => interrupt.abort(new Error('SIGINT')), 500);
@@ -150,10 +150,10 @@ test('a holder that heartbeats but makes no progress for the stall window stops 
   const id = await fixture(engine);
   const holder = hold(engine, id, 'cli');
   await holder.ready;
-  await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquired_at=now()-make_interval(secs => $2) WHERE id=$1`, [syncLockId(id), HOLDER_STALL_MS / 1000 + 60]);
+  await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquired_at=now()-make_interval(secs => $2) WHERE id=$1`, [syncLockId(id), HOLDER_STALL_MS / 1000 + 60]);
   const result = await performSync(engine, plain(id, { followDrainLease: true, deadlineAtMs: Date.now() + 30_000 }));
   expect(result.drain).toMatchObject({ outcome: 'blocked', stop_reason: 'drain_stalled', stall: { cause: 'no_progress', owner_kind: 'cli', lease_holder: { kind: 'cli' } } });
-  const next = drainNext(result, `gbrain sync --source ${id} --no-pull`, id);
+  const next = drainNext(result, `tenxbrain sync --source ${id} --no-pull`, id);
   expect(next).toMatchObject({ code: 'drain_stalled', cause: 'no_progress', safe_to_loop: false });
   expect(next?.why).toContain('--break-lock');
   await holder.release();
@@ -163,7 +163,7 @@ test('#7327: a holder writing only holds is progressing; the follower waits inst
   const id = await fixture(engine);
   const holder = hold(engine, id, 'job');
   await holder.ready;
-  await engine.executeRaw(`UPDATE gbrain_cycle_locks SET acquired_at=now()-make_interval(secs => $2) WHERE id=$1`, [syncLockId(id), HOLDER_STALL_MS / 1000 + 60]);
+  await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET acquired_at=now()-make_interval(secs => $2) WHERE id=$1`, [syncLockId(id), HOLDER_STALL_MS / 1000 + 60]);
   const [binding] = await engine.executeRaw<{ incarnation: string }>('SELECT source_incarnation::text AS incarnation FROM persistence_source_bindings WHERE source_id=$1', [id]);
   await engine.transaction(tx => writeGitHold(tx, { source_id: id, incarnation: binding!.incarnation, path: 'linked/a.md', source_path: 'linked/a.md', slug: 'linked/a', page_id: null,
     code: 'file_unreadable', message: 'Sync did not read linked/a.md: it is a symlink.', upstream_version: null, observed_at: new Date().toISOString(), run_id: 'run-1', mode: 'managed',
@@ -183,7 +183,7 @@ test('fencing: a pass whose lease was taken over after its TTL admits nothing an
   installFaultHook(async (point, detail) => {
     if (point !== 'sync:lease_acquired' || detail.sourceId !== id || thief) return;
     // The holder pauses past its TTL (no heartbeat inside the steal grace) and another process takes the lease over.
-    await engine.executeRaw(`UPDATE gbrain_cycle_locks SET ttl_expires_at=now()-interval '1 minute', last_refreshed_at=now()-interval '1 hour' WHERE id=$1`, [syncLockId(id)]);
+    await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET ttl_expires_at=now()-interval '1 minute', last_refreshed_at=now()-interval '1 hour' WHERE id=$1`, [syncLockId(id)]);
     thief = await tryAcquireDbLock(engine, syncLockId(id), DRAIN_LEASE_TTL_MINUTES);
     expect(thief).not.toBeNull();
   });
@@ -202,7 +202,7 @@ test('fencing: a pass whose lease expired untaken admits nothing and advances no
   installFaultHook(async (point, detail) => {
     if (point !== 'sync:lease_acquired' || detail.sourceId !== id || lapsed) return;
     lapsed = true;
-    await engine.executeRaw(`UPDATE gbrain_cycle_locks SET ttl_expires_at=now()-interval '1 second' WHERE id=$1`, [syncLockId(id)]);
+    await engine.executeRaw(`UPDATE tenxbrain_cycle_locks SET ttl_expires_at=now()-interval '1 second' WHERE id=$1`, [syncLockId(id)]);
   });
   const stale = await performSync(engine, plain(id));
   installFaultHook(undefined);
@@ -238,7 +238,7 @@ test('the follower stops before the process watchdog: the lesser of its deadline
   expect(followStopAt(now)).toBeGreaterThan(now + 9 * 60_000);
 });
 
-// The cron recipe doctor prints (`gbrain sync --all --no-pull --hard-deadline 13m`) against a live serve holder: it follows the
+// The cron recipe doctor prints (`tenxbrain sync --all --no-pull --hard-deadline 13m`) against a live serve holder: it follows the
 // serve instead of refusing or draining beside it, and finishes the source once the serve's drain ends.
 test('doctor\'s cron recipe follows a live serve holder and finishes the source; --no-delegate does not bypass the lease', async () => isolated(async engine => {
   const id = await fixture(engine);

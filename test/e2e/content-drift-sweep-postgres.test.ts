@@ -21,7 +21,7 @@ import { installFixtureChunks } from '../helpers/page-projection.ts';
 
 const d = hasDatabase() ? describe : describe.skip;
 const url = process.env.DATABASE_URL;
-const previousTimeout = process.env.GBRAIN_STATEMENT_TIMEOUT;
+const previousTimeout = process.env.TENX_STATEMENT_TIMEOUT;
 const FILLER_PAGES = 60;
 const CHUNKS_PER_PAGE = 100;
 /** Row ranks (0-based, id order) of the drifted filler chunks; the batch size is 5000. */
@@ -106,14 +106,14 @@ d('#7117 content-drift sweep under statement_timeout (Postgres)', () => {
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(url!);
     engine = await setupDB();
-    process.env.GBRAIN_STATEMENT_TIMEOUT = '1500ms';
+    process.env.TENX_STATEMENT_TIMEOUT = '1500ms';
     slow = new PostgresEngine();
     await slow.connect({ engine: 'postgres', database_url: url!, poolSize: 3 });
   }, 60_000);
 
   afterAll(async () => {
     release?.();
-    if (previousTimeout === undefined) delete process.env.GBRAIN_STATEMENT_TIMEOUT; else process.env.GBRAIN_STATEMENT_TIMEOUT = previousTimeout;
+    if (previousTimeout === undefined) delete process.env.TENX_STATEMENT_TIMEOUT; else process.env.TENX_STATEMENT_TIMEOUT = previousTimeout;
     await slow?.disconnect();
     await teardownDB();
   });

@@ -1,10 +1,10 @@
 /**
  * #5232 / O-DX-1 / O-ENG-1: the CLI write exit contract, asserted on real CLI
  * processes. Committed → 0; admitted but pending → PENDING_WRITE_EXIT_CODE
- * (0 with --accept-pending or GBRAIN_ACCEPT_PENDING=1); terminal failure → 1;
+ * (0 with --accept-pending or TENX_ACCEPT_PENDING=1); terminal failure → 1;
  * pre-admission refusal → 1 even with the opt-in; lost transport → 1 with an
  * unknown submission, distinct from pending. Covers generated write commands,
- * `gbrain call` and custom mutation commands over a resident-owner socket and
+ * `tenxbrain call` and custom mutation commands over a resident-owner socket and
  * an HTTP thin client. The direct path runs in pending-write-exit-owner.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -27,9 +27,9 @@ afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: tru
 type Outcome = 'committed' | 'pending' | 'pending_once' | 'failed' | 'closing' | 'silent';
 
 async function spawnCli(dir: string, args: string[], env: Record<string, string | undefined> = {}, stdin?: string) {
-  const childEnv: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host',
-    GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_WRITE_WAIT_MS: undefined, GBRAIN_ACCEPT_PENDING: undefined, ...env };
-  for (const name of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE']) delete childEnv[name];
+  const childEnv: Record<string, string | undefined> = { ...process.env, TENX_HOME: dir, TENX_BRAIN_ID: 'host',
+    TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_WRITE_WAIT_MS: undefined, TENX_ACCEPT_PENDING: undefined, ...env };
+  for (const name of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE']) delete childEnv[name];
   const child = Bun.spawn([process.execPath, CLI, ...args], { cwd: dir, env: childEnv, stdin: stdin === undefined ? 'ignore' : new Blob([stdin]),
     stdout: 'pipe', stderr: 'pipe' });
   const watchdog = setTimeout(() => child.kill('SIGKILL'), 25_000);
@@ -52,13 +52,13 @@ async function withOwner(outcome: Outcome, run: (dir: string, calls: Persistence
   dirs.push(dir);
   const databasePath = join(dir, 'db');
   const config = { engine: 'pglite' as const, database_path: databasePath };
-  mkdirSync(join(dir, '.gbrain', 'persistence'), { recursive: true });
+  mkdirSync(join(dir, '.tenxbrain', 'persistence'), { recursive: true });
   mkdirSync(databasePath, { recursive: true });
   const lock = await acquireLock(databasePath);
-  const metadataPath = lock.lockPath ?? join(databasePath, '.gbrain-lock', 'lock');
+  const metadataPath = lock.lockPath ?? join(databasePath, '.tenxbrain-lock', 'lock');
   writeFileSync(metadataPath, JSON.stringify({ ...JSON.parse(readFileSync(metadataPath, 'utf8')), subcommand: 'serve' }));
-  writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
-  writeFileSync(join(dir, '.gbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'a'.repeat(64), lane: 'cli' }), { mode: 0o600 });
+  writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
+  writeFileSync(join(dir, '.tenxbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'a'.repeat(64), lane: 'cli' }), { mode: 0o600 });
   const calls: PersistenceIpcRequest[] = [];
   const binding = await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, {
     brainId: BRAIN,
@@ -87,7 +87,7 @@ async function withOwner(outcome: Outcome, run: (dir: string, calls: Persistence
 
 const COMMANDS: Array<[string, (dir: string) => string[], string?]> = [
   ['generated put', () => ['put', 'notes/example', '--request-id', ID, '--json'], '---\ntitle: Example\n---\n\nBody.\n'],
-  ['gbrain call', () => ['call', 'put_page', JSON.stringify({ slug: 'notes/example', content: 'Body.', request_id: ID })]],
+  ['tenxbrain call', () => ['call', 'put_page', JSON.stringify({ slug: 'notes/example', content: 'Body.', request_id: ID })]],
   ['custom capture', dir => { writeFileSync(join(dir, 'in.md'), '# Example\n'); return ['capture', '--file', join(dir, 'in.md'), '--request-id', ID, '--json']; }],
 ];
 
@@ -96,12 +96,12 @@ describe('resident owner: pending-write exit codes', () => {
     test(`${label}: committed 0, pending ${PENDING_WRITE_EXIT_CODE}, opt-in 0, failure 1`, async () => {
       const cases: Array<[Outcome, string[], Record<string, string>, number]> = [
         ['committed', [], {}, 0],
-        ['pending', [], { GBRAIN_WRITE_WAIT_MS: '0' }, PENDING_WRITE_EXIT_CODE],
-        ['pending', ['--accept-pending'], { GBRAIN_WRITE_WAIT_MS: '0' }, 0],
-        ['pending', [], { GBRAIN_WRITE_WAIT_MS: '0', GBRAIN_ACCEPT_PENDING: '1' }, 0],
-        ['pending', ['--no-accept-pending'], { GBRAIN_WRITE_WAIT_MS: '0', GBRAIN_ACCEPT_PENDING: '1' }, PENDING_WRITE_EXIT_CODE],
+        ['pending', [], { TENX_WRITE_WAIT_MS: '0' }, PENDING_WRITE_EXIT_CODE],
+        ['pending', ['--accept-pending'], { TENX_WRITE_WAIT_MS: '0' }, 0],
+        ['pending', [], { TENX_WRITE_WAIT_MS: '0', TENX_ACCEPT_PENDING: '1' }, 0],
+        ['pending', ['--no-accept-pending'], { TENX_WRITE_WAIT_MS: '0', TENX_ACCEPT_PENDING: '1' }, PENDING_WRITE_EXIT_CODE],
         ['failed', ['--accept-pending'], {}, 1],
-        ['closing', ['--accept-pending'], { GBRAIN_ACCEPT_PENDING: '1' }, 1],
+        ['closing', ['--accept-pending'], { TENX_ACCEPT_PENDING: '1' }, 1],
       ];
       for (const [outcome, extra, env, expected] of cases) {
         await withOwner(outcome, async (dir, calls) => {
@@ -113,9 +113,9 @@ describe('resident owner: pending-write exit codes', () => {
             expect(body.write_request).toMatchObject({ request_id: ID, state: 'running' });
             expect(body).toMatchObject({ request_id: ID, state: 'running' });
             // #6255: the poll command is the envelope's receipt fix, pinned to the brain it ran against.
-            expect(body.poll_command).toBe(`gbrain write-request --brain host -- ${ID}`);
+            expect(body.poll_command).toBe(`tenxbrain write-request --brain host -- ${ID}`);
             expect(body.poll_command).toBe(body.fix.argv.join(' '));
-            expect(result.stderr).toContain(`Poll: gbrain write-request --brain host -- ${ID}`);
+            expect(result.stderr).toContain(`Poll: tenxbrain write-request --brain host -- ${ID}`);
           }
         });
       }
@@ -125,7 +125,7 @@ describe('resident owner: pending-write exit codes', () => {
   test('the CLI wait travels to the owner and bounds one exchange with admission headroom', async () => {
     await withOwner('committed', async (dir, calls) => {
       expect((await spawnCli(dir, ['call', 'put_page', JSON.stringify({ slug: 'notes/a', content: 'A', request_id: ID }), '--wait', '45'])).code).toBe(0);
-      expect((await spawnCli(dir, ['call', 'put_page', JSON.stringify({ slug: 'notes/a', content: 'A', request_id: ID })], { GBRAIN_WRITE_WAIT_MS: '7000' })).code).toBe(0);
+      expect((await spawnCli(dir, ['call', 'put_page', JSON.stringify({ slug: 'notes/a', content: 'A', request_id: ID })], { TENX_WRITE_WAIT_MS: '7000' })).code).toBe(0);
       expect((await spawnCli(dir, ['call', 'put_page', JSON.stringify({ slug: 'notes/a', content: 'A', request_id: ID })])).code).toBe(0);
       // An explicit --timeout shorter than wait + headroom asks the owner to stop early.
       expect((await spawnCli(dir, ['call', 'put_page', JSON.stringify({ slug: 'notes/a', content: 'A', request_id: ID }), '--timeout=20s'])).code).toBe(0);
@@ -160,15 +160,15 @@ describe('resident owner: pending-write exit codes', () => {
     });
   }, 60_000);
 
-  test('a malformed --wait or GBRAIN_WRITE_WAIT_MS refuses before any write is sent, naming the fix', async () => {
+  test('a malformed --wait or TENX_WRITE_WAIT_MS refuses before any write is sent, naming the fix', async () => {
     await withOwner('committed', async (dir, calls) => {
       const result = await spawnCli(dir, ['call', 'put_page', '{}', '--wait', 'soon']);
       expect(result.code).not.toBe(0);
       expect(result.stderr).toContain('--wait requires a number of seconds');
-      const env = await spawnCli(dir, ['call', 'put_page', JSON.stringify({ slug: 'notes/a', content: 'A' })], { GBRAIN_WRITE_WAIT_MS: 'soon' });
+      const env = await spawnCli(dir, ['call', 'put_page', JSON.stringify({ slug: 'notes/a', content: 'A' })], { TENX_WRITE_WAIT_MS: 'soon' });
       expect(env.code).toBe(1);
       expect(JSON.parse(env.stdout)).toMatchObject({ error: 'invalid_write_wait', docs: 'docs/guides/write-refusals.md#invalid_write_wait' });
-      expect(env.stderr).toContain('Fix: unset GBRAIN_WRITE_WAIT_MS');
+      expect(env.stderr).toContain('Fix: unset TENX_WRITE_WAIT_MS');
       expect(calls).toHaveLength(0);
     });
   }, 30_000);
@@ -178,7 +178,7 @@ describe('resident owner: pending-write exit codes', () => {
       const result = await spawnCli(dir, ['call', 'put_page', JSON.stringify({ slug: 'notes/a', content: 'A', request_id: ID }), '--wait', '0']);
       expect(result.code).toBe(PENDING_WRITE_EXIT_CODE);
       expect(result.stderr).toContain(`Request: ${ID} (running)`);
-      expect(result.stderr).toContain(`Poll: gbrain write-request --brain host -- ${ID}`);
+      expect(result.stderr).toContain(`Poll: tenxbrain write-request --brain host -- ${ID}`);
       expect(result.stderr).toContain('#cli-exit-status-for-writes');
     });
   }, 30_000);
@@ -212,8 +212,8 @@ async function withThinServer(outcome: Outcome, run: (dir: string, calls: Record
   } });
   const dir = mkdtempSync(join(tmpdir(), 'gb-pending-thin-'));
   dirs.push(dir);
-  mkdirSync(join(dir, '.gbrain'));
-  writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', remote_mcp: {
+  mkdirSync(join(dir, '.tenxbrain'));
+  writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', remote_mcp: {
     issuer_url: `http://127.0.0.1:${server.port}`, mcp_url: `http://127.0.0.1:${server.port}/mcp`,
     oauth_client_id: 'fixture', oauth_client_secret: 'fixture' } }));
   try { await run(dir, calls); } finally { await server.stop(true); }
@@ -232,7 +232,7 @@ describe('HTTP thin client: pending-write exit codes', () => {
         ['pending', ['--wait', '0'], {}, PENDING_WRITE_EXIT_CODE],
         ['pending', ['--wait', '0', '--accept-pending'], {}, 0],
         ['failed', ['--accept-pending'], {}, 1],
-        ['closing', [], { GBRAIN_ACCEPT_PENDING: '1' }, 1],
+        ['closing', [], { TENX_ACCEPT_PENDING: '1' }, 1],
       ];
       for (const [outcome, extra, env, expected] of cases) {
         await withThinServer(outcome, async (dir, calls) => {

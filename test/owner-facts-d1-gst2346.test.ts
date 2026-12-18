@@ -22,7 +22,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests, withCallerAccess } from '../src/core/search/private-visibility.ts';
@@ -59,7 +59,7 @@ type Channels = { actor?: string; audience?: string };
 /** An owner, two members and every non-owner credential shape, in sourceId of an initialized engine. */
 async function seedCallers(engine: BrainEngine, sourceId: string,
   writePage: (slug: string, content: string) => Promise<unknown> = (slug, content) => importFromContent(engine, slug, content, { sourceId })) {
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   __resetPrivateVisibilityCacheForTests();
   for (const id of ['alice-example', 'bob-example', OWNER]) await addMember(engine, id);
   await setOwner(engine, OWNER);
@@ -324,7 +324,7 @@ for (const kind of testBackends()) {
     test("a private fact on a page kept from remote writers stays with the brain host, and the refusal names it", async () => {
       const id = await hostFact('Initech host kept a sealed audit canaryhostinitech', { entity: INITECH });
       const out = await h.call('owner', 'forget', { id });
-      expect([out.isError, out.json.error, out.text.includes('brain host'), out.text.includes('gbrain forget ' + id)]).toEqual([true, 'scope_denied', true, true]);
+      expect([out.isError, out.json.error, out.text.includes('brain host'), out.text.includes('tenxbrain forget ' + id)]).toEqual([true, 'scope_denied', true, true]);
       expect((await h.row('canaryhostinitech'))!.active).toBe(true);
     }, 120_000);
 

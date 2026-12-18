@@ -41,7 +41,7 @@ import { createConnectorFixture, googleConfig, options, settleConnectorWrites } 
 import { withEnv } from './helpers/with-env.ts';
 import { testBackends } from './helpers/test-backends.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-slug-stores-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-slug-stores-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const OTHER = 'companies/acme-example';
@@ -112,7 +112,7 @@ async function otherUntouched(engine: BrainEngine) {
   expect(await residue(engine, OTHER)).toEqual(only(['default'], ['default:before']));
 }
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const backends = testBackends();
   if (backends.includes('pglite')) { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite); }
   if (backends.includes('postgres')) {
@@ -127,7 +127,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe('#9146 every hard delete removes the page\'s slug-keyed stores', () => {
-  test('(A) delete_page purge:true scrubs the source\'s rows and its holds', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('(A) delete_page purge:true scrubs the source\'s rows and its holds', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/alice-example';
       await seed(engine, slug);
@@ -140,7 +140,7 @@ describe('#9146 every hard delete removes the page\'s slug-keyed stores', () => 
     }
   }), 120_000);
 
-  test('(B) the expired-tombstone purge scrubs the rows and keeps a hold that arrived after the soft delete', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('(B) the expired-tombstone purge scrubs the rows and keeps a hold that arrived after the soft delete', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/bob-example';
       await seed(engine, slug);
@@ -155,7 +155,7 @@ describe('#9146 every hard delete removes the page\'s slug-keyed stores', () => 
     }
   }), 120_000);
 
-  test('(B) the expired-tombstone purge keeps a hold the same content re-opened after the soft delete', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('(B) the expired-tombstone purge keeps a hold the same content re-opened after the soft delete', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/erin-example';
       await seed(engine, slug);
@@ -172,7 +172,7 @@ describe('#9146 every hard delete removes the page\'s slug-keyed stores', () => 
     }
   }), 120_000);
 
-  test('(D) the batch deletePages scrubs the rows and the slug\'s holds', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('(D) the batch deletePages scrubs the rows and the slug\'s holds', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/carol-example';
       await seed(engine, slug);
@@ -182,7 +182,7 @@ describe('#9146 every hard delete removes the page\'s slug-keyed stores', () => 
     }
   }), 120_000);
 
-  test('removing a source drops its notices and holds along with the stores that cascade', () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('removing a source drops its notices and holds along with the stores that cascade', () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const slug = 'people/dave-example';
       await seed(engine, slug);
@@ -217,7 +217,7 @@ pgliteTest('#9146 (E) a restore that replays a page purge scrubs the rows and ho
     await slugRows(b.engine, src, slug);
     await slugRows(b.engine, src, OTHER);
   });
-  const archive = join(fb.home, 'archive.gbrain-backup');
+  const archive = join(fb.home, 'archive.tenxbrain-backup');
   await createPgliteBackup({ root: fb.home, output: archive });
   await fb.open(async b => {
     const snapshot = await b.engine.readPageSnapshot(slug, { sourceId: src });
@@ -226,7 +226,7 @@ pgliteTest('#9146 (E) a restore that replays a page purge scrubs the rows and ho
   const into = join(fb.home, 'restored');
   const result = await restorePgliteBackup({ archive, into });
   expect(result.purge_replay.replays.map(x => x.scope)).toEqual(['page']);
-  const { brain, close } = await openFileBeliefBrain(join(into, '.gbrain', 'brain.pglite'), src, join(into, 'content'));
+  const { brain, close } = await openFileBeliefBrain(join(into, '.tenxbrain', 'brain.pglite'), src, join(into, 'content'));
   try {
     expect(await residue(brain.engine, slug)).toEqual(only([], []));
     expect(await residue(brain.engine, OTHER)).toEqual(only([src], [`${src}:before`]));

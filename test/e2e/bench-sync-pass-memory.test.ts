@@ -21,7 +21,7 @@ describe.skipIf(!url)('sync-pass memory probe', () => {
     const work = mkdtempSync(join(tmpdir(), 'sync-pass-memory-smoke-'));
     const tag = `smoke_${process.pid}`;
     const probe = (...argv: string[]) => spawnSync(process.execPath, [BENCH, ...argv, '--url', url!, '--dir', work, '--tag', tag],
-      { encoding: 'utf8', env: { ...process.env, GBRAIN_HOME: join(work, 'home') }, timeout: 240_000 });
+      { encoding: 'utf8', env: { ...process.env, TENX_HOME: join(work, 'home') }, timeout: 240_000 });
     try {
       const seeded = probe('seed', '--pages', '40', '--ahead', '8', '--commits', '4');
       expect(seeded.status, seeded.stderr).toBe(0);
@@ -35,7 +35,7 @@ describe.skipIf(!url)('sync-pass memory probe', () => {
       expect(samples.every(sample => typeof sample.phase === 'string' && sample.rss_mb > 0)).toBe(true);
     } finally {
       const admin = postgres(url!, { max: 1, prepare: false, onnotice: () => {} });
-      for (const db of [`gbrain_${tag}_run`, `gbrain_${tag}_seed`]) await admin.unsafe(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
+      for (const db of [`tenxbrain_${tag}_run`, `tenxbrain_${tag}_seed`]) await admin.unsafe(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
       await admin.end();
       rmSync(work, { recursive: true, force: true });
     }

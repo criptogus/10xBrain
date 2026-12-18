@@ -1,5 +1,5 @@
 /**
- * GST-4006 / #9817 (gbrain-evals#671): a filtered joined vector search turns materialization off only when it has a
+ * GST-4006 / #9817 (tenxbrain-evals#671): a filtered joined vector search turns materialization off only when it has a
  * date bound (alone or with a type filter) and the brain holds at least DATE_FILTER_MATERIAL_OFF_MIN_CHUNKS chunks by
  * the planner's estimate. Every other search keeps the planner's plan, and #10507's enable_sort setting and exact
  * fallback routing still follow the index walk alone.

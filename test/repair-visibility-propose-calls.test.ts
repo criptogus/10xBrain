@@ -1,5 +1,5 @@
 /**
- * GST-2904 (GBRA-592, decision M and P, PR 2): gbrain repair visibility --propose covers imported calls.
+ * GST-2904 (GBRA-592, decision M and P, PR 2): tenxbrain repair visibility --propose covers imported calls.
  *
  * 1. Protects: calls written by the importer before calls were kept to their attendees (no readable_by, attendees only in
  *    the call header) get a proposal of the owner plus the matched attendees, owner first, even when some names match
@@ -8,7 +8,7 @@
  *    unmatched address still gets no proposal. Nothing changes until the admin applies.
  * 2. Fails when: a call page is skipped, a partial match drops the call, a name is guessed, the owner is missing or not
  *    first, or a non-call page loses today's all-or-nothing rule.
- * 3. Real seams: runCallImport with --readers source (pages byte-identical to the importer before PR 1), the gbrain repair
+ * 3. Real seams: runCallImport with --readers source (pages byte-identical to the importer before PR 1), the tenxbrain repair
  *    CLI module, PGLite repo-less (Postgres through test/e2e). Placeholder names only.
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
@@ -56,20 +56,20 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     let home: string;
-    const repair = (args: string[]) => withEnv({ GBRAIN_HOME: home }, () => capture(() => runRepairCommand(engine, args)));
+    const repair = (args: string[]) => withEnv({ TENX_HOME: home }, () => capture(() => runRepairCommand(engine, args)));
     const propose = async (): Promise<VisibilityProposal> => JSON.parse(await repair(['visibility', '--propose', '--source', SRC, '--json']));
 
     beforeAll(async () => {
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema(); close = () => engine.disconnect(); }
-      home = tempDir('gbrain-propose-calls-');
+      home = tempDir('tenxbrain-propose-calls-');
       await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING', [SRC]);
       await addMember(engine, OWNER, { email: 'owner@acme-example.test' });
       await addMember(engine, 'alice-example', { name: 'Alice Example', email: 'alice@acme-example.test' });
       await addMember(engine, 'bob-example', { email: 'bob@acme-example.test' });
       await addMember(engine, 'carol-example', { email: 'carol@acme-example.test' });
       await setOwner(engine, OWNER);
-      const dir = tempDir('gbrain-propose-calls-src-');
+      const dir = tempDir('tenxbrain-propose-calls-src-');
       for (const [name, text] of Object.entries(CALLS)) writeFileSync(join(dir, name), text);
       _resetCliExitVerdictForTests();
       await capture(() => runCallImport(engine, dir, ['--calls', '--prefix', 'company/calls', '--readers', 'source'], { sourceId: SRC, json: false, unboundStdio: () => [] }));

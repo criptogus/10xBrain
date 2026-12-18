@@ -402,16 +402,16 @@ arm loses a relation line or a correctly typed world-v1 edge.
 
 ```bash
 bun scripts/q2-typing-package.ts --base <ref> --arm U2            # or --units U1,U2,U34,U5,U6
-bun eval/runner/temporal-edges.ts --gbrain ../gbrain@<sha> --seeds 3,5 --e5-probe \
+bun eval/runner/temporal-edges.ts --10xbrain ../10xbrain@<sha> --seeds 3,5 --e5-probe \
   --pack eval/data/p3-single-value/works-at-one-per-from.yaml --single-value-pass \
-  --dev-phrasing-file ../gbrain/test/fixtures/q2-dev-phrasings/signed-on.json      # in gbrain-evals
-GBRAIN_EVAL_CONFIG=line_grammar.enabled=true bun eval/runner/line-grammar-typing.ts --gbrain ../gbrain@<sha>
-GBRAIN_EVAL_CONFIG=line_grammar.enabled=true bun eval/runner/relation-line-variants.ts --seeds 1,2,3 --type-rows --gbrain ../gbrain@<sha>
-bun scripts/q2-typing-dev.ts dump --evals ../gbrain-evals --root . --units U2 --phrasing test/fixtures/q2-dev-phrasings/signed-on.json --out /tmp/u2.json
+  --dev-phrasing-file ../10xbrain/test/fixtures/q2-dev-phrasings/signed-on.json      # in 10xbrain-evals
+TENX_EVAL_CONFIG=line_grammar.enabled=true bun eval/runner/line-grammar-typing.ts --10xbrain ../10xbrain@<sha>
+TENX_EVAL_CONFIG=line_grammar.enabled=true bun eval/runner/relation-line-variants.ts --seeds 1,2,3 --type-rows --10xbrain ../10xbrain@<sha>
+bun scripts/q2-typing-dev.ts dump --evals ../10xbrain-evals --root . --units U2 --phrasing test/fixtures/q2-dev-phrasings/signed-on.json --out /tmp/u2.json
 bun scripts/q2-typing-dev.ts compare --base /tmp/none.json --arm /tmp/u2.json
 ```
 
-`--dev-phrasing-file` was patched into a local gbrain-evals copy the way the harness lane adds it (not yet pushed
+`--dev-phrasing-file` was patched into a local 10xbrain-evals copy the way the harness lane adds it (not yet pushed
 there when these runs were made). Zero model calls; no paid run.
 
 ## Landing merge (master b5f12b12, v0.60.117.0)

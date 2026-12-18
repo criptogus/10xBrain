@@ -30,8 +30,8 @@ beforeAll(async () => {
   await engine.initSchema();
   await runSchemaTransition(engine, dimensions);
   home = mkdtempSync(join(tmpdir(), 'migration-facts-drain-'));
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_model: model,
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_model: model,
     embedding_dimensions: dimensions, openai_api_key: 'synthetic-only' }));
 }, 60_000);
 
@@ -49,7 +49,7 @@ afterEach(() => { __setEmbedTransportForTests(null); resetGateway(); });
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
 async function flow() {
-  return withEnv({ GBRAIN_HOME: home, GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, async () => {
+  return withEnv({ TENX_HOME: home, TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, async () => {
     const options = { to: model, dim: dimensions, reranker: 'off', maxCostUsd: 1, quiet: true };
     return executeMigrationFlow(engine, await planMigrationFlow(engine, options), options);
   });
@@ -156,7 +156,7 @@ test('lease loss during a later fact batch refuses its vectors and preserves ear
   await seed('z-neighbor', 1);
   transport(async values => {
     if (values.includes('a-partial claim 101')) {
-      await engine.executeRaw('DELETE FROM gbrain_cycle_locks WHERE id=$1', [GLOBAL_MIGRATION_LOCK_ID]);
+      await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks WHERE id=$1', [GLOBAL_MIGRATION_LOCK_ID]);
     }
   });
   const result = await flow();

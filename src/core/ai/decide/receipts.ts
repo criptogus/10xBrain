@@ -73,7 +73,7 @@ export async function buildReceiptRows(engine: BrainEngine, input: ReceiptInput)
       rank: q.rank ?? null,
       k_used: input.kUsed ?? null,
       remote: input.remote === true,
-      run_meta: input.runMeta ?? (process.env.GBRAIN_DECIDE_SLOTS ? `GBRAIN_DECIDE_SLOTS=${process.env.GBRAIN_DECIDE_SLOTS}` : null),
+      run_meta: input.runMeta ?? (process.env.TENX_DECIDE_SLOTS ? `TENX_DECIDE_SLOTS=${process.env.TENX_DECIDE_SLOTS}` : null),
     };
   });
 }

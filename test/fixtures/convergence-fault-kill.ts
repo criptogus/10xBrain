@@ -1,7 +1,7 @@
 /**
  * The one preload for test/sync-convergence.serial.test.ts: acts once, at the
  * nth hit of one named persistence fault point (`fault-points.ts`), after
- * writing a marker that records where. Configured by GBRAIN_TEST_CONVERGENCE_FAULT =
+ * writing a marker that records where. Configured by TENX_TEST_CONVERGENCE_FAULT =
  * {"point","nth","marker"[,"operation"][,"path"][,"action"][,...action fields]}.
  * `operation` and `path` filter the hits counted (a hit without that detail
  * never matches). The actions (ACTIONS):
@@ -35,8 +35,8 @@ const ACTIONS = {
   },
 } satisfies Record<string, (fault: Fault, point: FaultPoint, nth: number) => unknown>;
 
-const raw = process.env.GBRAIN_TEST_CONVERGENCE_FAULT;
-if (!raw) throw new Error('convergence-fault-kill needs GBRAIN_TEST_CONVERGENCE_FAULT.');
+const raw = process.env.TENX_TEST_CONVERGENCE_FAULT;
+if (!raw) throw new Error('convergence-fault-kill needs TENX_TEST_CONVERGENCE_FAULT.');
 const fault = JSON.parse(raw) as Fault;
 const action = fault.action ?? 'kill';
 if (!(action in ACTIONS)) throw new Error(`convergence-fault-kill: unknown action '${action}' (known: ${Object.keys(ACTIONS).join(', ')}).`);

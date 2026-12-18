@@ -66,7 +66,7 @@ async function runCli(
   timeoutMs = 120_000,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const base = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !k.startsWith('GBRAIN_')),
+    Object.entries(process.env).filter(([k]) => !k.startsWith('TENX_')),
   ) as Record<string, string>;
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], {
     cwd: REPO,
@@ -99,7 +99,7 @@ describe('GST-5088 Bug 1: closed template/bracket YAML frontmatter scalars', () 
     await memEngine.connect({ database_url: '' });
     await memEngine.initSchema();
 
-    gitHome = mkdtempSync(join(tmpdir(), 'gbrain-svelte-git-'));
+    gitHome = mkdtempSync(join(tmpdir(), 'tenxbrain-svelte-git-'));
     gitEngine = new PGLiteEngine();
     await gitEngine.connect({ engine: 'pglite', database_path: join(gitHome, 'brain.pglite') });
     await gitEngine.initSchema();
@@ -198,16 +198,16 @@ describe('GST-5088 Bug 1: closed template/bracket YAML frontmatter scalars', () 
     })).rejects.toThrow(/Invalid YAML frontmatter/);
   }, 60_000);
 
-  test('gbrain import exits 0 on a repo-less PGLite brain with Svelte docs and surfaces a clean non-fatal note', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-svelte-repoless-'));
-    const docsDir = mkdtempSync(join(tmpdir(), 'gbrain-svelte-docs-'));
+  test('tenxbrain import exits 0 on a repo-less PGLite brain with Svelte docs and surfaces a clean non-fatal note', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-svelte-repoless-'));
+    const docsDir = mkdtempSync(join(tmpdir(), 'tenxbrain-svelte-docs-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(home, '.gbrain', 'config.json'),
+        join(home, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'pglite',
-          database_path: join(home, '.gbrain', 'brain.pglite'),
+          database_path: join(home, '.tenxbrain', 'brain.pglite'),
           embedding_dimensions: 1536,
         }) + '\n',
       );
@@ -220,7 +220,7 @@ describe('GST-5088 Bug 1: closed template/bracket YAML frontmatter scalars', () 
           doc(`title: ${title}`, `Details about ${title}.\n`),
         );
       }
-      const env = { HOME: home, GBRAIN_HOME: home };
+      const env = { HOME: home, TENX_HOME: home };
       const init = await runCli(['init', '--migrate-only'], env);
       expect(init.exitCode).toBe(0);
 
@@ -238,7 +238,7 @@ describe('GST-5088 Bug 1: closed template/bracket YAML frontmatter scalars', () 
 
   test('git-backed managed sync imports Svelte docs with exact titles and zero holds', async () => {
     const repo = join(gitHome, 'repo');
-    await withEnv({ GBRAIN_HOME: gitHome, GBRAIN_SYNC_FAILURES_DIR: gitHome }, async () => {
+    await withEnv({ TENX_HOME: gitHome, TENX_SYNC_FAILURES_DIR: gitHome }, async () => {
       mkdirSync(join(repo, 'docs'), { recursive: true });
       await makeGitFixture(repo);
       writeFileSync(join(repo, 'docs', 'render.md'), doc('title: {@render ...}\ntype: concept', 'Render tag docs.\n'));
@@ -259,11 +259,11 @@ describe('GST-5088 Bug 1: closed template/bracket YAML frontmatter scalars', () 
       expect(ifPage?.page.title).toBe('{#if ...}');
     });
 
-    // Managed git-backed gbrain import also reports recovered YAML frontmatter on stderr.
+    // Managed git-backed tenxbrain import also reports recovered YAML frontmatter on stderr.
     const importDocs = join(gitHome, 'incoming');
-    mkdirSync(join(gitHome, '.gbrain'), { recursive: true });
+    mkdirSync(join(gitHome, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(gitHome, '.gbrain', 'config.json'),
+      join(gitHome, '.tenxbrain', 'config.json'),
       JSON.stringify({
         engine: 'pglite',
         database_path: join(gitHome, 'brain.pglite'),
@@ -278,7 +278,7 @@ describe('GST-5088 Bug 1: closed template/bracket YAML frontmatter scalars', () 
 
     const managedImp = await runCli(
       ['import', importDocs, '--source', 'svelte-src', '--no-embed', '--json'],
-      { HOME: gitHome, GBRAIN_HOME: gitHome },
+      { HOME: gitHome, TENX_HOME: gitHome },
     );
     expect(managedImp.exitCode, managedImp.stderr || managedImp.stdout).toBe(0);
     const payload = JSON.parse(managedImp.stdout);

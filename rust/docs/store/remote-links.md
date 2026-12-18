@@ -5,8 +5,8 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 The reads and writes of the `links` effect of a remote page write (`src/core/persistence/effect-links.ts`, link_source
 `mcp-remote-mention`) and the re-arm of a finished batch's `links` effects (`persistence/effect-journal.ts`
 `queueLinksReconcile`). The TypeScript statements are in `src/core/engine-sql/remote-links.ts`; the store module is
-`rust/crates/gbrain-store/src/remote_links.rs`, with the re-arm in `persistence/effect_worker.rs`; the addon methods
-are in `rust/crates/gbrain-napi/src/families/remote_links.rs`. The family adds no keys: it reads links through the
+`rust/crates/10xbrain-store/src/remote_links.rs`, with the re-arm in `persistence/effect_worker.rs`; the addon methods
+are in `rust/crates/10xbrain-napi/src/families/remote_links.rs`. The family adds no keys: it reads links through the
 origin index of `links.rs` and pages through `pages.rs`. Which targets get an edge stays with the effect.
 
 | JS | Resolves | Mirrors |

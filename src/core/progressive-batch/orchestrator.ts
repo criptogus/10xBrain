@@ -1,7 +1,7 @@
 /**
  * v0.41.16.0 — Progressive-batch primitive orchestrator.
  *
- * The single seam every batch-style gbrain operation routes through.
+ * The single seam every batch-style tenxbrain operation routes through.
  * Replaces 12+ ad-hoc cost-prompt / TTY-grace / ramp-up patterns
  * scattered across reindex, reindex-multimodal, book-mirror,
  * brainstorm, eval-suspected-contradictions, post-upgrade-reembed,
@@ -29,14 +29,14 @@
  *
  * Stages (4): trial(10), ramp_100(100), ramp_500(500), full(rest).
  * Stage counts override-able via Policy.stages OR env var
- * `GBRAIN_PROGRESSIVE_BATCH_STAGES=10,100,500`.
+ * `TENX_PROGRESSIVE_BATCH_STAGES=10,100,500`.
  *
  * Env overrides:
- *   - GBRAIN_PROGRESSIVE_BATCH_DISABLED=1 — skip ramp, go to full,
+ *   - TENX_PROGRESSIVE_BATCH_DISABLED=1 — skip ramp, go to full,
  *     stderr-warn at orchestrator entry.
- *   - GBRAIN_PROGRESSIVE_BATCH_AUTO=1 — skip interactive grace
+ *   - TENX_PROGRESSIVE_BATCH_AUTO=1 — skip interactive grace
  *     window (cron / launchd / Minion workers).
- *   - GBRAIN_PROGRESSIVE_BATCH_STAGES=10,100,500 — override default
+ *   - TENX_PROGRESSIVE_BATCH_STAGES=10,100,500 — override default
  *     stage list.
  */
 
@@ -76,7 +76,7 @@ function generateOperationId(): string {
 }
 
 /**
- * Parse `GBRAIN_PROGRESSIVE_BATCH_STAGES` env override.
+ * Parse `TENX_PROGRESSIVE_BATCH_STAGES` env override.
  * Returns null when unset / invalid (caller falls through to
  * Policy.stages or DEFAULT_STAGES).
  *
@@ -97,7 +97,7 @@ export function parseEnvStages(raw: string | undefined): number[] | null {
 
 /**
  * Resolve the stage item-count list. Precedence:
- *   1. env GBRAIN_PROGRESSIVE_BATCH_STAGES (if parseable)
+ *   1. env TENX_PROGRESSIVE_BATCH_STAGES (if parseable)
  *   2. Policy.stages
  *   3. DEFAULT_STAGES ([10, 100, 500])
  *
@@ -105,7 +105,7 @@ export function parseEnvStages(raw: string | undefined): number[] | null {
  * Exported for unit tests.
  */
 export function resolveStages(policy: Policy): number[] {
-  const envStages = parseEnvStages(process.env.GBRAIN_PROGRESSIVE_BATCH_STAGES);
+  const envStages = parseEnvStages(process.env.TENX_PROGRESSIVE_BATCH_STAGES);
   if (envStages !== null) return envStages;
   if (policy.stages !== undefined) return policy.stages;
   return [...DEFAULT_STAGES];
@@ -169,7 +169,7 @@ function trackerHeadroom(tracker: BudgetTracker): number | null {
  * SIGINT was received (caller should abort). Resolves to `false`
  * if the timeout elapsed without interrupt.
  *
- * Defensively removes its listener on exit so other gbrain handlers
+ * Defensively removes its listener on exit so other tenxbrain handlers
  * don't see double-delivery.
  *
  * Exported for unit tests (call with ms=0 to short-circuit).
@@ -392,10 +392,10 @@ export async function runProgressiveBatch<T>(
   let cumulativeAttempts = 0;
 
   // Resolve env-driven disable BEFORE anything else.
-  const disabled = process.env.GBRAIN_PROGRESSIVE_BATCH_DISABLED === '1';
+  const disabled = process.env.TENX_PROGRESSIVE_BATCH_DISABLED === '1';
   if (disabled) {
     process.stderr.write(
-      `[progressive-batch] DISABLED via GBRAIN_PROGRESSIVE_BATCH_DISABLED=1 — skipping ramp for label=${label}\n`,
+      `[progressive-batch] DISABLED via TENX_PROGRESSIVE_BATCH_DISABLED=1 — skipping ramp for label=${label}\n`,
     );
   }
 
@@ -478,7 +478,7 @@ export async function runProgressiveBatch<T>(
 
   const stagesCompleted: Stage[] = [];
   const interactiveMs = policy.interactiveAbortMs ?? 0;
-  const interactiveOn = interactiveMs > 0 && process.env.GBRAIN_PROGRESSIVE_BATCH_AUTO !== '1' && isInteractive() && !disabled;
+  const interactiveOn = interactiveMs > 0 && process.env.TENX_PROGRESSIVE_BATCH_AUTO !== '1' && isInteractive() && !disabled;
   const maxErrorRate = policy.maxErrorRate ?? 0.02;
 
   for (let i = 0; i < stageSequence.length; i++) {
@@ -748,7 +748,7 @@ async function emitStageReport(
 
 /**
  * Re-export the public types so callers can do
- *   `import { runProgressiveBatch, type Verifier } from 'gbrain/progressive-batch'`
+ *   `import { runProgressiveBatch, type Verifier } from 'tenxbrain/progressive-batch'`
  * without dragging in the internal audit/types/stage-report modules.
  */
 export type {

@@ -180,9 +180,9 @@ describe('#2397: allow-list resolution ladder (engine repo beats compiled-binary
   beforeAll(async () => {
     // Temp dirs first so afterAll cleanup never sees undefined paths even
     // if the (load-sensitive) PGLite init times out.
-    repoA = mkdtempSync(join(tmpdir(), 'gbrain-2397-repoA-'));
-    repoB = mkdtempSync(join(tmpdir(), 'gbrain-2397-repoB-'));
-    foreignCwd = mkdtempSync(join(tmpdir(), 'gbrain-2397-cwd-'));
+    repoA = mkdtempSync(join(tmpdir(), 'tenxbrain-2397-repoA-'));
+    repoB = mkdtempSync(join(tmpdir(), 'tenxbrain-2397-repoB-'));
+    foreignCwd = mkdtempSync(join(tmpdir(), 'tenxbrain-2397-cwd-'));
     writeRules(repoA, ['wiki/from-config-repo/*', 'config-repo-only/*']);
     writeRules(repoB, ['wiki/from-default-source/*']);
     engine = new PGLiteEngine();
@@ -218,7 +218,7 @@ describe('#2397: allow-list resolution ladder (engine repo beats compiled-binary
   });
 
   test('cwd rung still wins over the engine rung (dev runs from the brain repo)', async () => {
-    // bun test runs from the gbrain repo root, so the cwd candidate exists
+    // bun test runs from the tenxbrain repo root, so the cwd candidate exists
     // and wins even though sync.repo_path points at repoA.
     const globs = await loadAllowedSlugPrefixes('wiki', engine);
     expect(globs).toContain('dream-cycle-summaries/*');
@@ -255,7 +255,7 @@ describe('#2397: allow-list resolution ladder (engine repo beats compiled-binary
   // the legacy NO_ALLOWLIST hard failure ([] → the phases' loud error)
   // instead of silently shadowing the operator's file with bundled defaults.
   test('present-but-invalid operator file keeps the hard failure (end-to-end via the engine rung)', async () => {
-    const badRepo = mkdtempSync(join(tmpdir(), 'gbrain-2397-bad-'));
+    const badRepo = mkdtempSync(join(tmpdir(), 'tenxbrain-2397-bad-'));
     try {
       mkdirSync(join(badRepo, 'skills'), { recursive: true });
       writeFileSync(join(badRepo, 'skills', '_brain-filing-rules.json'), '{ not json');
@@ -269,7 +269,7 @@ describe('#2397: allow-list resolution ladder (engine repo beats compiled-binary
   });
 
   test('present file with valid JSON but malformed globs also hard-fails', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-2397-malformed-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-2397-malformed-'));
     try {
       const path = join(dir, '_brain-filing-rules.json');
       writeFileSync(path, JSON.stringify({ dream_synthesize_paths: { globs: 'not-an-array' } }));
@@ -283,7 +283,7 @@ describe('#2397: allow-list resolution ladder (engine repo beats compiled-binary
   });
 
   test('fail-open to the bundled defaults ONLY when no candidate file exists', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-2397-absent-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-2397-absent-'));
     try {
       const absent = [join(dir, 'nope', '_brain-filing-rules.json'), join(dir, 'also-nope.json')];
       const globs = __filingRulesTesting.loadFromCandidates(absent, 'notes');

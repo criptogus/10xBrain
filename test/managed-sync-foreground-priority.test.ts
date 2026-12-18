@@ -1,7 +1,7 @@
 /**
  * #5984 Phase 4.5 (Postgres only): an agent's page write from another process goes ahead of the queued sync
  * groups of a draining managed sync that do not name its page, waits in order behind one that does, and a
- * stream of writes still lets the drain publish a group after each one. `GBRAIN_SYNC_FOREGROUND_PRIORITY=0`
+ * stream of writes still lets the drain publish a group after each one. `TENX_SYNC_FOREGROUND_PRIORITY=0`
  * restores the FIFO (and fails the first case).
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -21,7 +21,7 @@ import { installFaultHook } from '../src/core/persistence/fault-points.ts';
 import { setClaimOwnerForTest } from '../src/core/persistence/claim-phase.ts';
 import { laneClaimsInFlight } from '../src/core/persistence/sync-lanes.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-fg-priority-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fg-priority-'));
 let engine: BrainEngine | undefined;
 let databaseUrl = '';
 let closePostgres: (() => Promise<void>) | undefined;
@@ -65,7 +65,7 @@ function recordClaims(e: BrainEngine): { claims: Map<string, number>; restore: (
 function writer(source: string, slugs: string[], intervalMs = 0, go?: string, preparingHoldMs = 0, ready?: string) {
   const out = join(home, `worker-${randomUUID()}.json`);
   const child = Bun.spawn([process.execPath, join(import.meta.dir, 'fixtures', 'foreground-put-page-worker.ts')], { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
-    env: { ...process.env, GBRAIN_HOME: home, WORKER_DATABASE_URL: databaseUrl, WORKER_SOURCE: source, WORKER_SLUGS: slugs.join(',') || '-', WORKER_INTERVAL_MS: String(intervalMs), WORKER_OUT: out, ...(go ? { WORKER_GO: go } : {}), ...(ready ? { WORKER_READY: ready } : {}),
+    env: { ...process.env, TENX_HOME: home, WORKER_DATABASE_URL: databaseUrl, WORKER_SOURCE: source, WORKER_SLUGS: slugs.join(',') || '-', WORKER_INTERVAL_MS: String(intervalMs), WORKER_OUT: out, ...(go ? { WORKER_GO: go } : {}), ...(ready ? { WORKER_READY: ready } : {}),
       ...(preparingHoldMs ? { WORKER_PREPARING_HOLD_MS: String(preparingHoldMs) } : {}) } });
   return async () => {
     const [stderr, code] = await Promise.all([new Response(child.stderr).text(), child.exited]);
@@ -80,7 +80,7 @@ beforeAll(async () => {
   engine = pg.engine; closePostgres = pg.close; databaseUrl = pg.databaseUrl;
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -212,7 +212,7 @@ async function writeDuringDrain(lanes: number, slug: (queued: Row[]) => string, 
 }
 
 for (const [lanes, force, inFlight] of [[2, false, false], [1, false, false], [2, true, false], [2, true, true]] as const) {
-  test(`a write to a page no queued group names commits before another sync group starts (lanes ${lanes})${force ? ', forced probe: the lanes finish their groups before the write is admitted' : ''}${inFlight ? ', and a claim is past the parking point when the test parks' : ''}`, async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+  test(`a write to a page no queued group names commits before another sync group starts (lanes ${lanes})${force ? ', forced probe: the lanes finish their groups before the write is admitted' : ''}${inFlight ? ', and a claim is past the parking point when the test parks' : ''}`, async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
     if (!engine) return;
     resetWriteSwitches();
     const run = await writeDuringDrain(lanes, () => `notes/foreground-${lanes}${force ? '-forced' : ''}${inFlight ? '-in-flight' : ''}`, 0, 0, force, inFlight);
@@ -233,7 +233,7 @@ for (const [lanes, force, inFlight] of [[2, false, false], [1, false, false], [2
   }), 300_000);
 }
 
-test('a write the writer\'s own process claimed but cannot publish beside the lanes still holds back new lane heads', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('a write the writer\'s own process claimed but cannot publish beside the lanes still holds back new lane heads', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   resetWriteSwitches();
   // The write is claimed by a process other than the drain's (the writer's own, or the drain's stamped as another's) and
@@ -247,7 +247,7 @@ test('a write the writer\'s own process claimed but cannot publish beside the la
   expect(heads.filter(row => { const claimed = run.claims.get(row.id) ?? Infinity; return claimed >= start && claimed < end; }).map(row => row.slug)).toEqual([]);
 }), 300_000);
 
-test('a write publishes beside the running lane groups instead of waiting for them, and the lanes keep starting groups', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('a write publishes beside the running lane groups instead of waiting for them, and the lanes keep starting groups', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   resetWriteSwitches();
   const run = await writeDuringDrain(2, () => 'notes/beside-lanes', 20_000);
@@ -259,7 +259,7 @@ test('a write publishes beside the running lane groups instead of waiting for th
   expect(run.final.filter(row => row.kind?.startsWith('managed_sync_import')).every(row => row.state === 'committed')).toBe(true);
 }), 300_000);
 
-test('a write to a page a queued group names waits for that group and settles after it, in order', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('a write to a page a queued group names waits for that group and settles after it, in order', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   resetWriteSwitches();
   const run = await writeDuringDrain(2, queued => queued.at(-1)!.slug);
@@ -277,7 +277,7 @@ test('a write to a page a queued group names waits for that group and settles af
   expect(put.completed!).toBeLessThanOrEqual(lastSync + 5_000);
 }), 300_000);
 
-test('a stream of writes from another process still lets the drain publish a group after each write', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+test('a stream of writes from another process still lets the drain publish a group after each write', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
   if (!engine) return;
   resetWriteSwitches();
   const e = engine, source = await fixture(e, 64);

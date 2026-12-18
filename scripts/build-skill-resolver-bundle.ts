@@ -2,8 +2,8 @@
 /**
  * Build the skill resolver library (src/core/skills/resolver/index.ts) as
  * one dependency-free ES module for Node adapters: the release asset
- * gbrain-skill-resolver.mjs and its .sha256 (docs/guides/skill-resolver.md#library).
- * Same builder as `gbrain skills library` (src/commands/skill-resolver-library.ts).
+ * tenxbrain-skill-resolver.mjs and its .sha256 (docs/guides/skill-resolver.md#library).
+ * Same builder as `tenxbrain skills library` (src/commands/skill-resolver-library.ts).
  *
  * Usage: bun scripts/build-skill-resolver-bundle.ts --out <file.mjs> [--smoke]
  * Writes <file.mjs>.sha256 beside it (sha256sum format). --smoke imports the
@@ -37,7 +37,7 @@ if (args.includes('--smoke')) {
       "const t = await m.resolveSkills({ message: 'deploy the service', session_id: 's1' }, { home, catalogs: ['c'] });",
       "if (t.output.suggestions[0]?.id !== 'x:deploy' || t.output.suggestions[0]?.match_strength !== 'name' || b.catalog.skill_count < 1) { console.error(JSON.stringify(t.output)); process.exit(1); }",
       "if (!(await m.commitSessionAsync(home, t.pending.key, t.pending.delta))) { console.error('commitSessionAsync did not commit'); process.exit(1); }",
-      `if (m.GBRAIN_VERSION !== ${JSON.stringify(VERSION)}) { console.error('GBRAIN_VERSION ' + m.GBRAIN_VERSION); process.exit(1); }`,
+      `if (m.TENX_VERSION !== ${JSON.stringify(VERSION)}) { console.error('TENX_VERSION ' + m.TENX_VERSION); process.exit(1); }`,
       "if (typeof m.noteActivated !== 'function' || !(await m.noteActivated(home, 'x:deploy', 'openclaw'))) { console.error('noteActivated failed'); process.exit(1); }",
       "const off = await m.buildSkillIndexOffThread({ catalog: 'w', fromJson: JSON.stringify([{ id: 'x:invoice', name: 'invoice', description: 'Draft an invoice for a customer' }]), fromJsonStdin: true }, { home });",
       "const offBundled = await m.buildSkillIndexOffThread({ catalog: 'gb-off', bundled: true }, { home });",
@@ -47,7 +47,7 @@ if (args.includes('--smoke')) {
       "const w = await h.resolve({ message: 'draft an invoice' });",
       "h.close();",
       "if (off.catalog.skill_count !== 1 || offBundled.catalog.skill_count !== b.catalog.skill_count || w.output.suggestions[0]?.id !== 'x:invoice') { console.error(JSON.stringify({ w: w.output, offBundled: offBundled.catalog.skill_count })); process.exit(1); }",
-      "console.log(JSON.stringify({ node: process.version, gbrain_version: m.GBRAIN_VERSION, bundled_skills: b.catalog.skill_count, off_thread_bundled: offBundled.catalog.skill_count, top: t.output.suggestions[0].id, off_thread: off.catalog.name, warm_top: w.output.suggestions[0].id }));",
+      "console.log(JSON.stringify({ node: process.version, tenxbrain_version: m.TENX_VERSION, bundled_skills: b.catalog.skill_count, off_thread_bundled: offBundled.catalog.skill_count, top: t.output.suggestions[0].id, off_thread: off.catalog.name, warm_top: w.output.suggestions[0].id }));",
     ].join('\n'));
     const run = Bun.spawnSync(['node', probe], { stdout: 'pipe', stderr: 'pipe', cwd: home });
     process.stdout.write(run.stdout.toString());

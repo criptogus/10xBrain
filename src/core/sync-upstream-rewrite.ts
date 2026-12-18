@@ -19,10 +19,10 @@
  * Codes: `upstream_rewritten` (the baseline is not an ancestor of the new
  * upstream: a force-push removed commits) and `upstream_unknown` (no usable
  * baseline, so a force-push cannot be told from local commits) are fixed by
- * `gbrain sources reset-upstream` after the user agrees (a merge would bring
+ * `tenxbrain sources reset-upstream` after the user agrees (a merge would bring
  * back the commits a force-push removed); `upstream_diverged` (local commits
  * beside an upstream that moved forward normally) is fixed by
- * `gbrain git commit-push --pull`. Nothing is classified while a rebase,
+ * `tenxbrain git commit-push --pull`. Nothing is classified while a rebase,
  * merge, cherry-pick or revert is in progress in the checkout.
  */
 import { existsSync } from 'node:fs';
@@ -200,34 +200,34 @@ export function divergenceReport(o: UpstreamDivergence): UpstreamDivergenceRepor
   const message = o.code === 'upstream_rewritten'
     ? `${where}: the upstream was rewritten (force-pushed): ${short(o.previous_upstream)}, the upstream commit this checkout last contained, is not in the new upstream ${short(o.upstream)}, so the pull cannot fast-forward. ${keeps}`
     : o.code === 'upstream_unknown'
-      ? `${where}: local HEAD ${short(o.local)} and upstream ${short(o.upstream)} have diverged and gbrain has no record of the upstream before this fetch, so it cannot tell a force-push from local commits. ${keeps}`
+      ? `${where}: local HEAD ${short(o.local)} and upstream ${short(o.upstream)} have diverged and tenxbrain has no record of the upstream before this fetch, so it cannot tell a force-push from local commits. ${keeps}`
       : `${where}: this checkout has commits that are not on the upstream, and the upstream moved forward to ${short(o.upstream)}, so the pull cannot fast-forward. ${keeps}`;
   return { ...o, message, fix: upstreamFix(o) };
 }
 
-const doctorVerify = { argv: ['gbrain', 'doctor', '--only', 'sync_failures', '--json'] };
+const doctorVerify = { argv: ['tenxbrain', 'doctor', '--only', 'sync_failures', '--json'] };
 
 function followUpSync(o: UpstreamDivergence): Action {
-  return { argv: ['gbrain', 'sync', '--source', o.source_id], consent: [], actor: 'agent', requires_exclusive: false, verify: doctorVerify,
+  return { argv: ['tenxbrain', 'sync', '--source', o.source_id], consent: [], actor: 'agent', requires_exclusive: false, verify: doctorVerify,
     why: 'The next sync pulls the upstream (now a fast-forward or already up to date), imports its commits and clears the upstream report.' };
 }
 
 /** The typed next step: a reset bound to the observed commits (ask the user first), or the shared-checkout pull for plain divergence. */
 export function upstreamFix(o: UpstreamDivergence): Action {
   if (o.code === 'upstream_diverged') {
-    return { argv: ['gbrain', 'git', 'commit-push', '--pull', '--path', o.repo], consent: [], actor: 'agent', requires_exclusive: false, verify: doctorVerify,
+    return { argv: ['tenxbrain', 'git', 'commit-push', '--pull', '--path', o.repo], consent: [], actor: 'agent', requires_exclusive: false, verify: doctorVerify,
       why: 'Brings the upstream commits in beside the local ones (fast-forward or an in-memory merge under the commit lock); nothing is pushed and no commit is dropped.',
       docs: UPSTREAM_DOCS, then: followUpSync(o) };
   }
-  const reset = ['gbrain', 'sources', 'reset-upstream', o.source_id, '--expect-local', o.local, '--expect-upstream', o.upstream];
+  const reset = ['tenxbrain', 'sources', 'reset-upstream', o.source_id, '--expect-local', o.local, '--expect-upstream', o.upstream];
   return {
     ask_user: true, argv: reset, preview_argv: [...reset, '--dry-run'], consent: ['destructive'], actor: 'agent', requires_exclusive: true, verify: doctorVerify, docs: UPSTREAM_DOCS,
     why: o.code === 'upstream_rewritten'
       ? 'A merge would bring back the commits the force-push removed, so the checkout is reset to the new upstream instead; the reset keeps the old history under a backup ref and refuses local commits that were never on the upstream.'
-      : 'Without a record of the old upstream gbrain cannot tell whether the local-only commits were removed by a force-push or never pushed; the reset preview names any commit that was never on the upstream before anything moves.',
+      : 'Without a record of the old upstream tenxbrain cannot tell whether the local-only commits were removed by a force-push or never pushed; the reset preview names any commit that was never on the upstream before anything moves.',
     user_message: o.code === 'upstream_rewritten'
       ? `The upstream of source ${o.source_id} was force-pushed. Reset the local checkout to the new upstream ${short(o.upstream)}? The current history (${short(o.local)}) is kept under a backup ref.`
-      : `Source ${o.source_id}'s checkout and its upstream have diverged and gbrain cannot tell why. Preview resetting it to the upstream ${short(o.upstream)}? The current history is kept under a backup ref.`,
+      : `Source ${o.source_id}'s checkout and its upstream have diverged and tenxbrain cannot tell why. Preview resetting it to the upstream ${short(o.upstream)}? The current history is kept under a backup ref.`,
     then: followUpSync(o),
   };
 }

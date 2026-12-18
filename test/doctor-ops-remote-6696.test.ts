@@ -5,7 +5,7 @@
  *   sources, cached 60 s per engine and scope.
  * - `run_doctor` takes `tier: "ops"` and `only`, runs only the ops sections and
  *   refuses other tiers and unknown names.
- * - The thin client's `gbrain doctor --tier ops` / `--only persistence_capacity`
+ * - The thin client's `tenxbrain doctor --tier ops` / `--only persistence_capacity`
  *   asks the serve what it lists: run_doctor with the parameters, else the
  *   read-scope bands, else the structured handoff `doctor_tier_unavailable`.
  * - `/admin/api/ops` is served from one ops run a minute.
@@ -24,7 +24,7 @@ import { opsCheckNames } from '../src/commands/doctor/registry.ts';
 import { capacityVerify } from '../src/core/persistence/capacity-view.ts';
 import { runScopedRemoteDoctor } from '../src/core/doctor-remote-tier.ts';
 import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-force-exit.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 
@@ -89,7 +89,7 @@ describe('get_brain_health bands', () => {
     expect(['none', '1-9', '10-99', '100-999', '1000+', 'unknown']).toContain(acme.unsearchable.band);
     expect(typeof acme.unsearchable.lower_bound).toBe('boolean');
     expect(['none', '1-9', '10-99', '100-999', '1000+', 'unknown']).toContain(acme.ghost_pages.band);
-    expect(acme.host_command).toEqual(['gbrain', 'doctor', '--tier', 'ops', '--json']);
+    expect(acme.host_command).toEqual(['tenxbrain', 'doctor', '--tier', 'ops', '--json']);
     const wire = JSON.stringify([acme, fund, all]);
     expect(wire).not.toMatch(/alice-example|"12"|:12\b|:15\b|:3\b/);
   });
@@ -117,7 +117,7 @@ describe('get_brain_health bands', () => {
   });
 
   test('capacity fixes verify through MCP get_brain_health and the CLI', () => {
-    expect(capacityVerify()).toMatchObject({ argv: ['gbrain', 'doctor', '--only', 'persistence_capacity', '--json'], mcp: { tool: 'get_brain_health', arguments: {} } });
+    expect(capacityVerify()).toMatchObject({ argv: ['tenxbrain', 'doctor', '--only', 'persistence_capacity', '--json'], mcp: { tool: 'get_brain_health', arguments: {} } });
   });
 });
 
@@ -208,11 +208,11 @@ describe('thin-client doctor --tier ops / --only routing', () => {
   });
   afterEach(() => { while (restore.length) restore.pop()!(); _resetCliExitVerdictForTests(); });
 
-  const config = (): GBrainConfig => ({ engine: 'postgres', remote_mcp: { issuer_url: `http://localhost:${port}`, mcp_url: `http://localhost:${port}/mcp`,
-    oauth_client_id: `client-${randomUUID()}`, oauth_client_secret: 's' } } as GBrainConfig);
+  const config = (): TenxBrainConfig => ({ engine: 'postgres', remote_mcp: { issuer_url: `http://localhost:${port}`, mcp_url: `http://localhost:${port}/mcp`,
+    oauth_client_id: `client-${randomUUID()}`, oauth_client_secret: 's' } } as TenxBrainConfig);
   const tool = (name: string, props: string[] = []) => ({ name, inputSchema: { type: 'object', properties: Object.fromEntries(props.map((p) => [p, { type: 'string' }])) } });
   const bands = { schema_version: 1, status: 'attention', capacity: { band: 'low', days: '7_to_30', max_pct_band: '80-95', forecast: 'available' },
-    write_failures: { band: '1-9', active_blockers: 'none', window_days: 30 }, host_command: ['gbrain', 'doctor', '--tier', 'ops', '--json'] };
+    write_failures: { band: '1-9', active_blockers: 'none', window_days: 30 }, host_command: ['tenxbrain', 'doctor', '--tier', 'ops', '--json'] };
 
   test('an admin token on a current serve: run_doctor with tier ops', async () => {
     listed = [tool('run_doctor', ['tier', 'only']), tool('get_brain_health')];
@@ -238,7 +238,7 @@ describe('thin-client doctor --tier ops / --only routing', () => {
     await runScopedRemoteDoctor(config(), { tier: 'ops', only: null, json: true, label: '--tier ops' });
     expect(calls).toEqual([]);
     expect(out).toContain('doctor_tier_unavailable');
-    expect(out).toContain('gbrain doctor --tier ops --json');
+    expect(out).toContain('tenxbrain doctor --tier ops --json');
     expect(currentExitCode()).not.toBe(0);
   });
 

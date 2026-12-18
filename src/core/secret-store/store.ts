@@ -36,7 +36,7 @@ export interface SealResult { id: string; created: boolean; key_id: string; key_
 export interface SecretEntryInsert { id: string; sourceId: string; rule: string; ciphertext: string; nonce: string; tag: string; keyId: string; keyHost: string; valueMac: string }
 export type SecretEntryConflictTarget = 'source_value' | 'any';
 
-const aad = (id: string, sourceId: string, rule: string) => Buffer.from(`gbrain-secret-store-v1\0${id}\0${sourceId}\0${rule}`);
+const aad = (id: string, sourceId: string, rule: string) => Buffer.from(`tenxbrain-secret-store-v1\0${id}\0${sourceId}\0${rule}`);
 const macOf = (key: Buffer, value: string) => createHmac('sha256', macKeyOf(key)).update(value, 'utf8').digest('hex');
 
 /** The write half of seal and sealWithId, retaining their distinct historical conflict contracts. */
@@ -53,7 +53,7 @@ export const secretsAudit = createAuditWriter<{ ts: string } & Record<string, un
 
 function keyMissing(keyId: string) {
   return opError('secret_store_key_missing', `The key ${keyId} that sealed this entry is not on this host (${SECRET_STORE_KEY_ENV} or ${keyringDir()}), so the original cannot be read here.`,
-    `Put the key back: import its escrow copy with gbrain secrets key import <file> --passphrase-stdin, or set ${SECRET_STORE_KEY_ENV} to the key the other host uses; gbrain secrets key status lists the keys this host can read.`);
+    `Put the key back: import its escrow copy with tenxbrain secrets key import <file> --passphrase-stdin, or set ${SECRET_STORE_KEY_ENV} to the key the other host uses; tenxbrain secrets key status lists the keys this host can read.`);
 }
 
 /** Seals one value (or returns the entry that already holds it) and returns its id. */
@@ -73,7 +73,7 @@ export async function seal(engine: BrainEngine, input: { sourceId: string; rule:
   const inserted = await insertSecretEntry(engine, { id, sourceId: input.sourceId, rule: input.rule, ciphertext: ciphertext.toString('base64'), nonce: nonce.toString('base64'), tag: cipher.getAuthTag().toString('base64'), keyId: key.id, keyHost: storeHost(), valueMac: mac }, 'source_value');
   const winner = inserted[0]?.id
     ?? (await engine.executeRaw<{ id: string }>('SELECT id FROM secret_store WHERE source_id=$1 AND value_mac=$2', [input.sourceId, mac]))[0]?.id;
-  if (!winner) throw opError('secret_store_unwritable', 'The secret store row could not be written or read back.', 'Run gbrain doctor --json and check the database.');
+  if (!winner) throw opError('secret_store_unwritable', 'The secret store row could not be written or read back.', 'Run tenxbrain doctor --json and check the database.');
   return { id: winner, created: winner === id, key_id: key.id, ...(key.created ? { key_created: key.id } : {}) };
 }
 
@@ -115,9 +115,9 @@ export async function recordOccurrence(engine: BrainEngine, o: OccurrenceInput):
 
 export async function entryRow(engine: BrainEngine, id: string): Promise<EntryRow> {
   requireLegacyPart5Sql(engine, 'readSecretEntry');
-  if (!ENTRY_ID.test(id)) throw opError('invalid_params', `${JSON.stringify(id)} is not a secret store id (ss_ followed by 12 hex).`, 'Copy the id (ss_ then 12 hex) from the end of the marker in the page, or from gbrain secrets list.');
+  if (!ENTRY_ID.test(id)) throw opError('invalid_params', `${JSON.stringify(id)} is not a secret store id (ss_ followed by 12 hex).`, 'Copy the id (ss_ then 12 hex) from the end of the marker in the page, or from tenxbrain secrets list.');
   const [row] = await engine.executeRaw<EntryRow>('SELECT id,source_id,rule,ciphertext,nonce,tag,key_id,key_host,value_mac,status,created_at::text AS created_at FROM secret_store WHERE id=$1', [id]);
-  if (!row) throw opError('not_found', `No secret store entry ${id}.`, 'gbrain secrets list shows the entries this brain holds.');
+  if (!row) throw opError('not_found', `No secret store entry ${id}.`, 'tenxbrain secrets list shows the entries this brain holds.');
   return row;
 }
 
@@ -134,7 +134,7 @@ export function openEntry(row: EntryRow): string {
     return value;
   } catch {
     throw opError('secret_store_key_mismatch', `Entry ${row.id} does not authenticate under key ${row.key_id}: the row was changed or moved, so its original is not returned.`,
-      'Check the entry with gbrain secrets list --json; an entry restored from a backup must keep its id, source and rule.');
+      'Check the entry with tenxbrain secrets list --json; an entry restored from a backup must keep its id, source and rule.');
   }
 }
 

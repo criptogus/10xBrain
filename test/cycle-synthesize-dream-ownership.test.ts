@@ -76,7 +76,7 @@ describe('dream output ownership', () => {
 
     // The reverse-written file of the human page carries no dream marker either,
     // so the next sync cannot import one.
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-dream-ownership-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-dream-ownership-'));
     try {
       await reverseWriteRefs(engine as never, dir, refs, 'default');
       expect(readFileSync(join(dir, `${human}.md`), 'utf8')).not.toContain('dream_generated');

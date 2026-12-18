@@ -11,7 +11,7 @@
  *  - `refused`: a typed `engine_capability_missing` refusal, with PGLite doing something else (a refusal is a
  *    statement that the store does not answer this exactly, so it must be a typed one and never a near answer).
  *
- * The test needs the addon `bun run rust:build` writes and skips without it (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a
+ * The test needs the addon `bun run rust:build` writes and skips without it (TENX_TEST_RUST_ADDON_REQUIRED=1 makes a
  * missing addon an error, as in test/rust-engine-store.test.ts).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -24,8 +24,8 @@ import { createRustSource, openRustBrain, removeBrainDir, rustArmAddonPath, type
 
 const TARGET = detectAddonTarget();
 const HAVE_ADDON = TARGET !== null && existsSync(rustArmAddonPath());
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${rustArmAddonPath()} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${rustArmAddonPath()} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
 

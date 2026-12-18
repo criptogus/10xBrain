@@ -1,5 +1,5 @@
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { operations } from '../operations.ts';
 import { opError, OperationError, type AuthInfo } from '../ops/contract.ts';
 import { hasScope, operationScopesAllowed } from '../scope.ts';
@@ -21,7 +21,7 @@ import { NoticeLedger } from '../notice-ledger.ts';
 import { trustedCliRequired } from '../ops/op-fix.ts';
 import type { Action } from '../agent-output.ts';
 
-const localWritersFix: Action = { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'agent',
+const localWritersFix: Action = { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'], consent: [], actor: 'agent',
   why: 'Shows this brain\'s local writer registrations with their grants, read-only.', requires_exclusive: false };
 
 /**
@@ -37,12 +37,12 @@ const LOCAL_CLI_LOCAL_ONLY_OPS = new Set(['takes_remove', 'takes_rebuild']);
  * engine path and get a typed refusal instead of a socket that fails on its first request. The same check decides
  * whether a Rust owner publishes the socket and whether a CLI sends writes to it (owner-ipc/client.ts).
  */
-export async function servePersistenceIpcProvider(engine: BrainEngine, config: GBrainConfig): Promise<PersistenceIpcProvider | undefined> {
+export async function servePersistenceIpcProvider(engine: BrainEngine, config: TenxBrainConfig): Promise<PersistenceIpcProvider | undefined> {
   return rustOwnerServesPersistence(engine.capabilities) ? createPersistenceIpcProvider(engine, config) : undefined;
 }
 
 /** Resident lifecycle owns the consumer; each connection proves its own durable registration. */
-export async function createPersistenceIpcProvider(engine: BrainEngine, config: GBrainConfig): Promise<PersistenceIpcProvider> {
+export async function createPersistenceIpcProvider(engine: BrainEngine, config: TenxBrainConfig): Promise<PersistenceIpcProvider> {
   for (const lane of ['cli', 'stdio'] as const) {
     try { await registerLocalWriter(engine, lane); }
     catch (error) {
@@ -65,7 +65,7 @@ export async function createPersistenceIpcProvider(engine: BrainEngine, config: 
     const localSkillAdministration = !verified.remote && verified.principal.kind === 'local_cli'
       && (['get_skill_policy', 'set_skill_policy', 'get_skill_retention', 'prune_skill_revisions', 'retain_skill_revision', 'import_skill_proposal'].includes(request.operation)
         || LOCAL_CLI_OWNER_OPERATIONS.has(request.operation));
-    // GST-5927: trusted unrestricted local CLI reads of brain-wide stats (gbrain stats) delegate cleanly like everyday reads;
+    // GST-5927: trusted unrestricted local CLI reads of brain-wide stats (tenxbrain stats) delegate cleanly like everyday reads;
     // restricted local_cli grants and untrusted stdio/remote callers still require explicit admin scope.
     const localCliStatsRead = !verified.remote && verified.principal.kind === 'local_cli'
       && request.operation === 'get_stats' && unrestricted && hasScope(verified.grant.scopes, 'read');
@@ -73,7 +73,7 @@ export async function createPersistenceIpcProvider(engine: BrainEngine, config: 
       || (verified.remote && !operationScopesAllowed(verified.grant.scopes, operation))
       || (verified.grant.operations !== null && !verified.grant.operations.includes(operation.name))) {
       throw opError('permission_denied', 'The local writer grant excludes this operation.',
-        `This CLI's writer grant does not cover ${request.operation}. Review the grant; widening it with gbrain auth local-writer register --replace is a credentials change the user approves.`,
+        `This CLI's writer grant does not cover ${request.operation}. Review the grant; widening it with tenxbrain auth local-writer register --replace is a credentials change the user approves.`,
         { fix: localWritersFix });
     }
     const sourceId = await resolveSourceId(engine, request.routing.source, request.routing.cwd, { skipLocalSignals: true });
@@ -90,7 +90,7 @@ export async function createPersistenceIpcProvider(engine: BrainEngine, config: 
       allowedSources: unrestricted ? undefined : verified.grant.sourceIds };
     const params = !unrestricted && request.operation === 'get_page' && request.params.source_id === undefined
       ? { ...request.params, source_id: sourceId } : request.params;
-    // `gbrain transcripts recent` through the live owner: the verified local CLI reads the host's transcript
+    // `tenxbrain transcripts recent` through the live owner: the verified local CLI reads the host's transcript
     // files directly, as it does without a serve (localOnly ops never dispatch off the stdio pipe).
     if (request.operation === 'get_recent_transcripts') {
       if (verified.remote || verified.principal.kind !== 'local_cli') throw trustedCliRequired('Raw transcripts are read only by this host\'s trusted CLI.');
@@ -131,7 +131,7 @@ export async function createPersistenceIpcProvider(engine: BrainEngine, config: 
     // GBRA-498: the trusted local CLI's --room is marked here, where the brain is; any other lane's answer goes back
     // unmarked and the CLI marks every item unknown.
     const answer = async (): Promise<unknown> => {
-      if (withMeta) return { [PERSISTENCE_META_KEY]: { result: body, meta: { degraded: result._meta?.degraded, gbrain_notices: result._meta?.gbrain_notices, retrieval: result._meta?.retrieval } } };
+      if (withMeta) return { [PERSISTENCE_META_KEY]: { result: body, meta: { degraded: result._meta?.degraded, tenxbrain_notices: result._meta?.tenxbrain_notices, retrieval: result._meta?.retrieval } } };
       if (request.room === undefined || verified.remote || verified.principal.kind !== 'local_cli') return body;
       const { assessRoom, readRoomDeclaration } = await import('../access/room.ts');
       const room = await assessRoom(engine, { op: request.operation, result: body, sourceId,

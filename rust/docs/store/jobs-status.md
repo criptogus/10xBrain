@@ -3,7 +3,7 @@
 Part of the store contract in [rust/README.md](../../README.md) and of the jobs family ([jobs.md](jobs.md)): the rules
 there apply to every method here.
 
-Eleven reads over `minion_jobs` (and `pages`, for one of them) that `gbrain status`, `gbrain jobs stats`, the facts
+Eleven reads over `minion_jobs` (and `pages`, for one of them) that `10xbrain status`, `10xbrain jobs stats`, the facts
 drain backlog, the source health report and the sync status report ask for. The SQL engines run the statements in
 `src/core/engine-sql/jobs-status.ts`; this store answers them from the job rows (`src/jobs/status.rs`). The members are
 in `src/core/rust-engine/store-members/jobs-status.ts`, which turns the ISO strings into `Date`s as PGLite returns them.

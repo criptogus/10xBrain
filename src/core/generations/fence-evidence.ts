@@ -64,7 +64,7 @@ export async function factsFenceHeld(db: BrainEngine, input: { sourceId: string;
     const versions: Array<{ id: number; compiled_truth: string; timeline: string | null }> = await db.executeRaw(`SELECT v.id, v.compiled_truth, v.timeline FROM page_versions v
         JOIN pages p ON p.id = v.page_id
        WHERE p.source_id = $1 AND p.slug = $2 AND v.compiled_truth IS NOT NULL AND ($3::bigint IS NULL OR v.id < $3::bigint)
-         AND (strpos(v.compiled_truth, 'gbrain:facts:') > 0 OR strpos(COALESCE(v.timeline, ''), 'gbrain:facts:') > 0)
+         AND (strpos(v.compiled_truth, 'tenxbrain:facts:') > 0 OR strpos(COALESCE(v.timeline, ''), 'tenxbrain:facts:') > 0)
        ORDER BY v.id DESC LIMIT $4`, [sourceId, slug, before, VERSION_BATCH]);
     for (const version of versions) markHeld(fenceRowKeys(version, slug, sourceId));
     if (versions.length < VERSION_BATCH) break;

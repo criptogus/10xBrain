@@ -115,10 +115,10 @@ function expectedFloor(stdout: string): number {
 describe('pglite disconnect watchdog vs a wedged event loop (#4284, Bun-pinned)', () => {
   test('wedge-watchdog: the out-of-band watchdog SIGKILLs a loop-starved close at deadline+grace', async () => {
     const r = await runFixture('wedge-watchdog', {
-      GBRAIN_PGLITE_SNAPSHOT: undefined, // prove cold connect() does not import unrelated registry sinks
-      GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: String(CLOSE_TIMEOUT_MS),
-      GBRAIN_PGLITE_CLOSE_WATCHDOG_MS: String(WATCHDOG_DEADLINE_MS),
-      GBRAIN_PGLITE_CLOSE_WATCHDOG_GRACE_MS: String(WATCHDOG_GRACE_MS),
+      TENX_PGLITE_SNAPSHOT: undefined, // prove cold connect() does not import unrelated registry sinks
+      TENX_PGLITE_CLOSE_TIMEOUT_MS: String(CLOSE_TIMEOUT_MS),
+      TENX_PGLITE_CLOSE_WATCHDOG_MS: String(WATCHDOG_DEADLINE_MS),
+      TENX_PGLITE_CLOSE_WATCHDOG_GRACE_MS: String(WATCHDOG_GRACE_MS),
     }, 12_000);
 
     // The watchdog — not this test — must be the killer, by SIGKILL: the
@@ -157,10 +157,10 @@ describe('pglite disconnect watchdog vs a wedged event loop (#4284, Bun-pinned)'
 
   test('wedge-control: WITHOUT the watchdog, nothing in-process fires — the #4284 regression pin', async () => {
     const r = await runFixture('wedge-control', {
-      GBRAIN_PGLITE_SNAPSHOT: undefined, // prove cold connect() does not import unrelated registry sinks
-      GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: String(CLOSE_TIMEOUT_MS),
-      GBRAIN_PGLITE_CLOSE_WATCHDOG_MS: undefined,
-      GBRAIN_PGLITE_CLOSE_WATCHDOG_GRACE_MS: undefined,
+      TENX_PGLITE_SNAPSHOT: undefined, // prove cold connect() does not import unrelated registry sinks
+      TENX_PGLITE_CLOSE_TIMEOUT_MS: String(CLOSE_TIMEOUT_MS),
+      TENX_PGLITE_CLOSE_WATCHDOG_MS: undefined,
+      TENX_PGLITE_CLOSE_WATCHDOG_GRACE_MS: undefined,
     }, 5_000);
 
     // Anchor: the wedge actually ran. Without this, a pre-ARMED hang (e.g. a
@@ -185,10 +185,10 @@ describe('pglite disconnect watchdog vs a wedged event loop (#4284, Bun-pinned)'
 
   test('clean-watchdog: a units-typo deadline clamps UP to the floor and a healthy disconnect is never killed', async () => {
     const r = await runFixture('clean-watchdog', {
-      GBRAIN_PGLITE_SNAPSHOT: undefined, // prove cold init does not import unrelated registry sinks
-      GBRAIN_PGLITE_CLOSE_TIMEOUT_MS: String(CLOSE_TIMEOUT_MS),
-      GBRAIN_PGLITE_CLOSE_WATCHDOG_MS: '100', // "100", thinking seconds — the units-typo footgun
-      GBRAIN_PGLITE_CLOSE_WATCHDOG_GRACE_MS: String(WATCHDOG_GRACE_MS),
+      TENX_PGLITE_SNAPSHOT: undefined, // prove cold init does not import unrelated registry sinks
+      TENX_PGLITE_CLOSE_TIMEOUT_MS: String(CLOSE_TIMEOUT_MS),
+      TENX_PGLITE_CLOSE_WATCHDOG_MS: '100', // "100", thinking seconds — the units-typo footgun
+      TENX_PGLITE_CLOSE_WATCHDOG_GRACE_MS: String(WATCHDOG_GRACE_MS),
     }, 30_000);
 
     // Healthy disconnect: clean exit, marker printed, nothing killed anything.

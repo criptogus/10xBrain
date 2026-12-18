@@ -31,7 +31,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-materialize-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-materialize-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
@@ -81,7 +81,7 @@ async function fixture(run: (f: Fixture) => Promise<void>) {
         JOIN pages p ON p.id=t.page_id WHERE p.source_id=$1 AND p.slug=$2 AND t.event_page_id IS NULL ORDER BY t.date,t.summary`, [sourceId, slug]),
     };
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await claimWorktree(engine, sourceId, root);
         await run(f);
@@ -144,7 +144,7 @@ describe('#5567 database-only rows are materialized as marked bullets', () => {
       await f.put(slug, page('Draft.'), { force: true });
       await f.put(slug, page('Draft without history.'), { expected_revision: await f.revision(slug) });
       expect(await f.timeline(slug)).toEqual([]);
-      expect(await f.body(slug)).not.toContain('gbrain:materialized');
+      expect(await f.body(slug)).not.toContain('tenxbrain:materialized');
     });
   });
 
@@ -167,7 +167,7 @@ describe('#5567 database-only rows are materialized as marked bullets', () => {
       const withoutMarker = f.file(slug).replace(`${materializedMarker(normalized)}\n`, '');
       await f.put(slug, withoutMarker, { expected_revision: await f.revision(slug) });
       expect(await f.timeline(slug)).toEqual([normalized]);
-      expect(await f.body(slug)).not.toContain('gbrain:materialized');
+      expect(await f.body(slug)).not.toContain('tenxbrain:materialized');
     });
   });
 
@@ -190,7 +190,7 @@ describe('#5567 database-only rows are materialized as marked bullets', () => {
       await f.put(slug, page('Draft.', '- **2026-07-01** | legacy — Kickoff held before write-through'));
       await f.legacy(slug, { date: '2026-07-01', source: 'legacy', summary: 'Kickoff  held before write-through ' });
       await f.put(slug, page('Edited.', '- **2026-07-01** | legacy — Kickoff held before write-through'), { force: true });
-      expect(await f.body(slug)).not.toContain('gbrain:materialized');
+      expect(await f.body(slug)).not.toContain('tenxbrain:materialized');
       expect((await f.timeline(slug)).map(r => r.summary)).toEqual(['Kickoff held before write-through']);
     });
   });
@@ -200,7 +200,7 @@ describe('#5567 database-only rows are materialized as marked bullets', () => {
       await f.put(slug, page('Draft.'));
       await f.legacy(slug, { date: '2026-07-05', source: 'meeting  notes', summary: 'Spaced source' });
       for (const body of ['Edited.', 'Edited again.', 'Edited once more.']) await f.put(slug, page(body), { force: true });
-      expect((await f.body(slug)).match(/gbrain:materialized/g)?.length).toBe(1);
+      expect((await f.body(slug)).match(/tenxbrain:materialized/g)?.length).toBe(1);
       expect(await f.timeline(slug)).toEqual([{ date: '2026-07-05', source: 'meeting  notes', summary: 'Spaced source', detail: '' }]);
     });
   });
@@ -215,7 +215,7 @@ describe('#5567 database-only rows are materialized as marked bullets', () => {
       ];
       for (const row of kept) await f.legacy(slug, row);
       await f.put(slug, page('Edited.'), { force: true });
-      expect(await f.body(slug)).not.toContain('gbrain:materialized');
+      expect(await f.body(slug)).not.toContain('tenxbrain:materialized');
       expect((await f.timeline(slug)).map(r => r.summary).sort()).toEqual(kept.map(r => r.summary).sort());
     });
   });
@@ -248,7 +248,7 @@ describe('#5567 database-only rows are materialized as marked bullets', () => {
         WHERE p.source_id=$1 AND p.slug=$2`, [f.sourceId, slug]);
       expect(chunks.length).toBeGreaterThan(0);
       expect(chunks.some(c => c.chunk_text.includes('Kickoff held'))).toBe(true);
-      expect(chunks.some(c => c.chunk_text.includes('gbrain:materialized'))).toBe(false);
+      expect(chunks.some(c => c.chunk_text.includes('tenxbrain:materialized'))).toBe(false);
     });
   });
 });
@@ -305,7 +305,7 @@ describe('#5567 marker parsing', () => {
       { date: '2026-07-01', source: 'legacy', summary: 'Kickoff held before write-through', detail: 'pre-write-through evidence' },
     ]);
     expect(extractTimelineFromContent(body, slug).map(e => e.summary)).toEqual(['Earlier bullet', 'Kickoff held before write-through']);
-    expect(sanitizeRemoteBody(body)).not.toContain('gbrain:materialized');
+    expect(sanitizeRemoteBody(body)).not.toContain('tenxbrain:materialized');
     expect(sanitizeRemoteBody(body, { keepMaterializedMarkers: true })).toContain(materializedMarker(normalized));
   });
 
@@ -338,7 +338,7 @@ describe('#6226 rows the older citation reading stored', () => {
       await f.put(slug, page(cited));
       await f.legacy(slug, { ...oldRow, detail: `Source: ${oldSource}` });
       await f.put(slug, page(`${cited}\n\nA later edit.`), { expected_revision: await f.revision(slug) });
-      expect(await f.body(slug)).not.toContain('gbrain:materialized');
+      expect(await f.body(slug)).not.toContain('tenxbrain:materialized');
       expect(f.file(slug)).not.toContain(`| ${oldSource} —`);
       expect(await f.timeline(slug)).toEqual(current);
     });
@@ -358,7 +358,7 @@ describe('#6226 rows the older citation reading stored', () => {
       await f.put(slug, page(cited));
       await f.legacy(slug, { ...oldRow, detail: 'confirmed by phone' });
       await f.put(slug, page(`${cited}\n\nA later edit.`), { expected_revision: await f.revision(slug) });
-      expect(await f.body(slug)).not.toContain('gbrain:materialized');
+      expect(await f.body(slug)).not.toContain('tenxbrain:materialized');
       expect(await f.timeline(slug)).toEqual([{ ...oldRow, detail: 'confirmed by phone' }, ...current]
         .sort((a, b) => a.date.localeCompare(b.date) || a.summary.localeCompare(b.summary)));
     });

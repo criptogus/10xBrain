@@ -7,7 +7,7 @@
  * "between us" or another claim in the same window. On an unmanaged brain and in a managed batch, a marked fact on a
  * world page publishes private while the page's other facts stay world. A frozen row's `visibility` accepts only 'private': any other value blocks its page and is never coerced.
  * The brain owner's credential reads a marked fact exactly as it reads a fact from a private page today, and a member or
- * an unbound credential reads neither (R94). With GBRAIN_TEST_OLDER_CHECKOUT naming a checkout from before the key, an older
+ * an unbound credential reads neither (R94). With TENX_TEST_OLDER_CHECKOUT naming a checkout from before the key, an older
  * binary publishes a marked row at its page's visibility and does not fail.
  * Regression: a keep-quiet claim stored world, a row visibility that widens or is coerced, an owner read that loses one.
  * Seams: the gateway chat transport stub and the Core's injected extractor (no provider call), tokens minted by the token
@@ -28,7 +28,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { maintenancePreflight } from '../src/core/persistence/prepared-maintenance.ts';
 import { submitPageMutation } from '../src/core/persistence/page-mutations.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -122,7 +122,7 @@ describe('an unmanaged brain', () => {
   }, 60_000);
   test('a claim purged while it was world is never narrowed back into memory', async () => {
     await engine.executeRaw('DELETE FROM facts');
-    await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, fact_hash) VALUES('default', 'world', gbrain_fact_fingerprint($1))`, [QUIET]);
+    await engine.executeRaw(`INSERT INTO fact_purges(source_id, visibility, fact_hash) VALUES('default', 'world', tenxbrain_fact_fingerprint($1))`, [QUIET]);
     expect(await extractPage('conversations/2026-03-11/chat-example')).toEqual([{ fact: WORLD, visibility: 'world' },
       { fact: BETWEEN, visibility: 'private' }, { fact: ASSISTANT, visibility: 'world' }]);
   }, 60_000);
@@ -186,7 +186,7 @@ for (const backend of testBackends()) {
       };
       await mint('owner', OWNER); await mint('member', BOB); await mint('unbound', undefined);
       await setOwner(engine, OWNER);
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const reads = async (who: string) => {
         __resetPrivateVisibilityCacheForTests();
         const auth = await provider.verifyAccessToken(tokens[who]!) as unknown as AuthInfo & { takesHoldersAllowList?: string[] };
@@ -217,7 +217,7 @@ for (const backend of testBackends()) {
     }
   }, 180_000);
 
-  const older = process.env.GBRAIN_TEST_OLDER_CHECKOUT;
+  const older = process.env.TENX_TEST_OLDER_CHECKOUT;
   test.skipIf(!older)(`${backend}: an older binary publishes a marked row at its page's visibility and does not fail`, async () => {
     await managedBrain(async brain => {
       const { engine } = brain;

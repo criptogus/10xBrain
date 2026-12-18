@@ -1,9 +1,9 @@
 /**
- * GBRA-582 item 9 (leaver handover, PR 2): \`gbrain access member handover <member>\` gives a disabled or removed member's
+ * GBRA-582 item 9 (leaver handover, PR 2): \`tenxbrain access member handover <member>\` gives a disabled or removed member's
  * pages to someone who can still read them, so nothing they kept to themselves ends up readable by no member.
  *
  * It is a planner over the existing writers: page readers go through the label-only readers write (repair/readers.ts,
- * the same door as \`gbrain repair visibility --readers\`), folder rules through the store's rule write and approval
+ * the same door as \`tenxbrain repair visibility --readers\`), folder rules through the store's rule write and approval
  * (commands/access-rules.ts writeApprovedRules) and personal-source bindings through access/member-sources.ts. Nothing
  * here writes a page or a rule any other way.
  *
@@ -89,7 +89,7 @@ async function targetMember(engine: BrainEngine, choice: string, leaver: string)
   const m = await getMember(engine, id);
   const reason = !m ? 'unknown' : m.id === leaver ? 'leaver' : m.status !== 'enabled' ? m.status : m.kind === 'audience' ? 'audience_target' : null;
   if (reason) throw opError('access_member_invalid', reason === 'audience_target' ? 'Member "' + id + '" is an audience; hand pages to a person.' : reason === 'leaver' ? 'Pages cannot be handed back to the leaver.'
-    : 'Member "' + id + '" is ' + (m ? m.status : 'unknown') + '.', 'Pick an enabled person: gbrain access member list.', { reason });
+    : 'Member "' + id + '" is ' + (m ? m.status : 'unknown') + '.', 'Pick an enabled person: tenxbrain access member list.', { reason });
   return id;
 }
 
@@ -123,16 +123,16 @@ const leaverRule = (rule: FolderRule, ctx: PlanContext) => rule.readable_by.leng
 /** Plans the handover: every item it would write, grouped, with who gains and loses access. Writes only the approved set. */
 export async function previewHandover(engine: BrainEngine, rawMember: string, choices: HandoverChoices): Promise<HandoverPreview> {
   const leaver = await getMember(engine, rawMember);
-  if (!leaver) throw opError('not_found', 'No member "' + rawMember + '".', 'List members with gbrain access member list --all.');
+  if (!leaver) throw opError('not_found', 'No member "' + rawMember + '".', 'List members with tenxbrain access member list --all.');
   if (leaver.status === 'enabled') throw handoverError('handover_member_enabled', 'Member "' + leaver.id + '" is still enabled; hand over pages only after it is switched off.',
-    'gbrain access member disable ' + leaver.id, 'A handover takes pages away from the member; while it is enabled it would lose its own pages.');
+    'tenxbrain access member disable ' + leaver.id, 'A handover takes pages away from the member; while it is enabled it would lose its own pages.');
   const ctx = await planContext(engine, leaver);
   const keptTarget = await targetMember(engine, choices.kept, leaver.id);
   const folderTarget = await targetMember(engine, choices.folder, leaver.id);
   const sourceTarget = await targetMember(engine, choices.source, leaver.id);
   const needsOwner = (['kept', 'folder'] as const).find(g => choices[g] === 'owner');
   if (needsOwner && !ctx.owner) throw handoverError('handover_owner_unset', 'The ' + needsOwner + ' group goes to the owner, but this brain names no owner.',
-    'gbrain access owner set <member>', 'Without an owner the default would leave the pages readable by no member.');
+    'tenxbrain access owner set <member>', 'Without an owner the default would leave the pages readable by no member.');
   const items: HandoverItem[] = [];
   const warnings: string[] = [];
   const sources = (await engine.executeRaw<{ id: string }>('SELECT id FROM sources WHERE archived IS NOT TRUE ORDER BY id')).map(r => r.id);
@@ -152,7 +152,7 @@ export async function previewHandover(engine: BrainEngine, rawMember: string, ch
   }
   const folderRules = new Map<string, FolderRule[]>(sources.map(s => [s, (rulesBefore.get(s) ?? []).filter(r => leaverRule(r, ctx))]));
   const rows = await engine.executeRaw<{ id: number; source_id: string; slug: string; frontmatter: unknown }>(
-    'SELECT id, source_id, slug, frontmatter FROM pages WHERE deleted_at IS NULL AND frontmatter ? \'readable_by\' AND gbrain_access_readers(frontmatter) && $1::text[] ORDER BY source_id, slug LIMIT ' + (READERS_MAX_PAGES + 1),
+    'SELECT id, source_id, slug, frontmatter FROM pages WHERE deleted_at IS NULL AND frontmatter ? \'readable_by\' AND tenxbrain_access_readers(frontmatter) && $1::text[] ORDER BY source_id, slug LIMIT ' + (READERS_MAX_PAGES + 1),
     [[...ctx.leaverPrincipals]]);
   if (rows.length > READERS_MAX_PAGES) warnings.push('More than ' + READERS_MAX_PAGES + ' pages name ' + leaver.id + '; this handover lists the first ' + READERS_MAX_PAGES + ' and a second run takes the rest.');
   let memory = 0;
@@ -175,7 +175,7 @@ export async function previewHandover(engine: BrainEngine, rawMember: string, ch
   }
   const [memoryPage] = await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM pages WHERE deleted_at IS NULL AND slug = $1', [MEMBER_PAGE_PREFIX + leaver.id]);
   const [memoryFacts] = await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM facts f JOIN pages p ON p.id = f.page_id WHERE p.deleted_at IS NULL AND p.slug = $1', [MEMBER_PAGE_PREFIX + leaver.id]).catch(() => [{ n: 0 }]);
-  if (leaver.status === 'removed') warnings.push(leaver.id + ' was removed, so its group memberships were dropped: pages it read only through a group cannot be attributed to it. gbrain doctor lists pages no member reads.');
+  if (leaver.status === 'removed') warnings.push(leaver.id + ' was removed, so its group memberships were dropped: pages it read only through a group cannot be attributed to it. tenxbrain doctor lists pages no member reads.');
   for (const binding of leaver.status === 'removed' ? [] : await listMemberSources(engine, { member: leaver.id })) {
     if (sourceTarget) items.push({ kind: 'binding', group: 'source', source_id: binding.source_id, from: leaver.id, to: sourceTarget });
   }
@@ -240,7 +240,7 @@ async function readRecord(engine: BrainEngine, where: string, value: string): Pr
 
 export async function getHandover(engine: BrainEngine, id: string): Promise<HandoverRecord> {
   const r = await readRecord(engine, 'id', id);
-  if (!r) throw opError('not_found', 'No handover "' + id + '".', 'gbrain access member handover <member> previews one; its apply prints the handover id.');
+  if (!r) throw opError('not_found', 'No handover "' + id + '".', 'tenxbrain access member handover <member> previews one; its apply prints the handover id.');
   return r;
 }
 
@@ -280,8 +280,8 @@ export interface ApplyOptions { ctx: OperationContext; expect: string; previewCo
  */
 export async function applyHandover(engine: BrainEngine, member: string, opts: ApplyOptions): Promise<HandoverRecord> {
   const leaver = await getMember(engine, member);
-  if (!leaver) throw opError('not_found', 'No member "' + member + '".', 'List members with gbrain access member list --all.');
-  if (!opts.undo && leaver.status === 'enabled') throw handoverError('handover_member_enabled', 'Member "' + leaver.id + '" is enabled again; nothing was written.', 'gbrain access member disable ' + leaver.id, 'A handover takes pages away from the member.');
+  if (!leaver) throw opError('not_found', 'No member "' + member + '".', 'List members with tenxbrain access member list --all.');
+  if (!opts.undo && leaver.status === 'enabled') throw handoverError('handover_member_enabled', 'Member "' + leaver.id + '" is enabled again; nothing was written.', 'tenxbrain access member disable ' + leaver.id, 'A handover takes pages away from the member.');
   if (opts.undo && leaver.status !== 'enabled') throw undoRefusal(leaver);
   const id = handoverId(opts.expect);
   let record = await readRecord(engine, 'plan_hash', opts.expect);
@@ -368,7 +368,7 @@ export async function applyHandover(engine: BrainEngine, member: string, opts: A
 async function refuseHeldRules(engine: BrainEngine, source: string): Promise<void> {
   if ((await coverageRows(engine, source)).some(c => c.reason === 'pending')) await resumePolicy(engine, source);
   if ((await previewApply(engine, source)).widening.length) throw handoverError('handover_rules_held', 'Source ' + source + ' has a folder-rule change waiting for approval; the handover would approve it too, so its folder rules were not written.',
-    'gbrain access apply --source ' + source, 'Approving a rule change installs every change waiting for that source, and a handover approves only what it showed.');
+    'tenxbrain access apply --source ' + source, 'Approving a rule change installs every change waiting for that source, and a handover approves only what it showed.');
 }
 
 /** True while a page write of the handover still waits for its Git commit. */
@@ -395,8 +395,8 @@ export async function handoverStatus(engine: BrainEngine, id: string): Promise<H
 
 function undoRefusal(leaver: MemberRecord): OperationError {
   return leaver.status === 'removed'
-    ? opError('handover_undo_member_disabled', 'Member "' + leaver.id + '" was removed; its handover cannot be undone.', 'Removed ids are never reused. Give the pages to a member with a new handover or gbrain repair visibility --readers.', { reason: 'removed' })
-    : handoverError('handover_undo_member_disabled', 'Member "' + leaver.id + '" is disabled; undoing now would leave its pages readable by no member again.', 'gbrain access member enable ' + leaver.id, 'Undo restores the readers the member had, which only helps once it reads again.', 'disabled');
+    ? opError('handover_undo_member_disabled', 'Member "' + leaver.id + '" was removed; its handover cannot be undone.', 'Removed ids are never reused. Give the pages to a member with a new handover or tenxbrain repair visibility --readers.', { reason: 'removed' })
+    : handoverError('handover_undo_member_disabled', 'Member "' + leaver.id + '" is disabled; undoing now would leave its pages readable by no member again.', 'tenxbrain access member enable ' + leaver.id, 'Undo restores the readers the member had, which only helps once it reads again.', 'disabled');
 }
 
 /** The undo preview: each item the handover wrote, reversed, minus items changed since (counted as skipped). */

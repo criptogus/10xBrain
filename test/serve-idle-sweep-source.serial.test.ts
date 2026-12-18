@@ -1,7 +1,7 @@
 /**
  * #4679 — the serve idle maintenance sweep must target the SAME source the
- * stdio dispatch and the startup sweep resolve (GBRAIN_SOURCE > .gbrain-source
- * dotfile > local_path > sources.default > …), not `GBRAIN_SOURCE || 'default'`.
+ * stdio dispatch and the startup sweep resolve (TENX_SOURCE > .tenxbrain-source
+ * dotfile > local_path > sources.default > …), not `TENX_SOURCE || 'default'`.
  *
  * Pre-fix, a dotfile/local_path-scoped stdio serve wrote MCP pages into that
  * source with auto_links {skipped:'remote'} while every idle sweep reconciled
@@ -76,10 +76,10 @@ async function waitFor(pred: () => boolean, ms = 5_000): Promise<void> {
 }
 
 describe('serve idle sweep source resolution (#4679)', () => {
-  test('idle sweep resolves through the stdio source ladder (dotfile), not GBRAIN_SOURCE || default', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-idle-sweep-'));
+  test('idle sweep resolves through the stdio source ladder (dotfile), not TENX_SOURCE || default', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-idle-sweep-'));
     scratchDirs.push(dir);
-    const dotfile = join(dir, '.gbrain-source');
+    const dotfile = join(dir, '.tenxbrain-source');
     writeFileSync(dotfile, 'wiki\n');
     chmodSync(dotfile, 0o600);
 
@@ -104,7 +104,7 @@ describe('serve idle sweep source resolution (#4679)', () => {
 
     process.chdir(dir);
     try {
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         await runServe(engine, [], serveOpts);
         expect(timers.length).toBe(1);
         timers[0].fn(); // tick 1 attaches the stdin activity listener
@@ -123,7 +123,7 @@ describe('serve idle sweep source resolution (#4679)', () => {
     const armed: string[] = [];
     for (const [kind, args] of [['postgres', ['--access', 'read-only']], ['postgres', ['--access=read-only']], ['postgres', []], ['pglite', ['--access', 'read-only']]] as const) {
       let timers = 0;
-      await withEnv({ GBRAIN_SOURCE: undefined }, () => runServe({ ...makeEngine(['default']), kind } as BrainEngine, [...args], {
+      await withEnv({ TENX_SOURCE: undefined }, () => runServe({ ...makeEngine(['default']), kind } as BrainEngine, [...args], {
         stdin: new EventEmitter() as never, signals: new EventEmitter() as never, exit: () => {}, log: () => {}, startMcpServer: async () => {},
         getParentPid: () => 1, probeWatchdog: () => true, setInterval: () => { timers++; return { unref() {} }; }, clearInterval: () => {},
         mcpStdio: false, bootTimeoutMs: 0, sweepEnabled: true, factsDrain: false,
@@ -137,7 +137,7 @@ describe('serve idle sweep source resolution (#4679)', () => {
     const started: string[] = [];
     for (const [kind, args] of [['postgres', ['--access', 'read-only']], ['postgres', ['--access=read-only']], ['postgres', []], ['pglite', ['--access', 'read-only']]] as const) {
       tickerStarts.length = 0;
-      await withEnv({ GBRAIN_SOURCE: undefined }, () => runServe({ ...makeEngine(['default']), kind } as BrainEngine, [...args], {
+      await withEnv({ TENX_SOURCE: undefined }, () => runServe({ ...makeEngine(['default']), kind } as BrainEngine, [...args], {
         stdin: new EventEmitter() as never, signals: new EventEmitter() as never, exit: () => {}, log: () => {}, startMcpServer: async () => {},
         getParentPid: () => 1, probeWatchdog: () => true, setInterval: () => ({ unref() {} }), clearInterval: () => {},
         mcpStdio: false, bootTimeoutMs: 0, sweepEnabled: false, factsDrain: {},

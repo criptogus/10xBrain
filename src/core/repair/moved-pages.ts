@@ -1,5 +1,5 @@
 /**
- * `gbrain repair moved-pages --source <id> [--slug <old-slug>]...` (GST-2584): fold a page left behind by a file that moved
+ * `tenxbrain repair moved-pages --source <id> [--slug <old-slug>]...` (GST-2584): fold a page left behind by a file that moved
  * into the page the moved file imported as.
  *
  * Sync follows a move only when it happens. When the old page's deletion was held (a managed source holds `file_gone`
@@ -19,7 +19,7 @@
  * A repo-less brain has no file that could move, so the preview lists nothing.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from '../persistence/coordinator.ts';
 import type { WriteRequest } from '../persistence/model.ts';
 import { opError, OperationError, type OperationContext } from '../ops/contract.ts';
@@ -60,7 +60,7 @@ const sameOwner = (a: GhostOwner | undefined, b: GhostOwner) => !!a && a.host_id
 export const MOVED_PAGES_CONSENT_TEXT = {
   what: 'Fold each previewed page whose file moved into the page the moved file imported as',
   why: 'Each old page was left behind when its file moved while its deletion was held; Git shows the moved file started from exactly what the old page still holds, or the moved page holds every line of the old page, so folding it loses no edit.',
-  risk: `The old page's links in every role, relationship dates, timeline, raw data, files, user tags, aliases, facts and saved versions move to the moved page, its slug becomes an alias, its hold is cleared, and it is soft-deleted and purged ${MOVED_PAGES_PURGE_FUSE_HOURS} h later; gbrain restore brings back its text as a database-only page until then, and moved references stay on the moved page. No file is written.`,
+  risk: `The old page's links in every role, relationship dates, timeline, raw data, files, user tags, aliases, facts and saved versions move to the moved page, its slug becomes an alias, its hold is cleared, and it is soft-deleted and purged ${MOVED_PAGES_PURGE_FUSE_HOURS} h later; tenxbrain restore brings back its text as a database-only page until then, and moved references stay on the moved page. No file is written.`,
   user_message: `Fold the previewed pages whose file moved into their moved pages? Each old page is soft-deleted and purged after ${MOVED_PAGES_PURGE_FUSE_HOURS} h`,
 };
 
@@ -86,11 +86,11 @@ export const movedPagesRepair: RepairHandler = {
   kind: 'moved-pages',
   embeds: false,
   async plan(engine, scope, after, opts): Promise<RepairPlan> {
-    if (opts?.remote === true) throw trustedCliRequired('gbrain repair moved-pages runs only from the trusted local CLI on the brain host.');
+    if (opts?.remote === true) throw trustedCliRequired('tenxbrain repair moved-pages runs only from the trusted local CLI on the brain host.');
     if (scope.source_ids.length !== 1) {
-      throw opError('invalid_params', 'gbrain repair moved-pages needs --source <id>.',
-        'Moved files are read from each source\'s own canonical checkout; name one source, e.g. gbrain repair moved-pages --source default.',
-        { fix: readFix('Lists the registered sources.', { argv: ['gbrain', 'sources', 'list', '--json'] }), docs: DOCS });
+      throw opError('invalid_params', 'tenxbrain repair moved-pages needs --source <id>.',
+        'Moved files are read from each source\'s own canonical checkout; name one source, e.g. tenxbrain repair moved-pages --source default.',
+        { fix: readFix('Lists the registered sources.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }), docs: DOCS });
     }
     const sourceId = scope.source_ids[0]!;
     const command = shellQuote(movedPagesPreviewArgv(sourceId));
@@ -130,7 +130,7 @@ export const movedPagesRepair: RepairHandler = {
       if (pairs.length) await saveApprovedSet<ApprovedPair>(engine, { command: 'moved-pages', hash }, pairs.map(pair => ({ ...pair, owner, selection: scope.source_ids })));
       const warnings = [
         ...(missing.length ? [`Not a live page whose file is gone in source ${sourceId}, so nothing to fold: ${missing.join(', ')}.`] : []),
-        ...(mass ? [`${pairs.length} fold(s) against ${scan.file_backed} file-backed page(s) (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%): the apply refuses unless GBRAIN_ALLOW_MASS_RECONCILE=1; check the source first.`] : []),
+        ...(mass ? [`${pairs.length} fold(s) against ${scan.file_backed} file-backed page(s) (more than ${Math.round(MASS_RECONCILE_RATIO * 100)}%): the apply refuses unless TENX_ALLOW_MASS_RECONCILE=1; check the source first.`] : []),
         ...((scan.truncated || scan.ghosts.length > ghosts.length) && !slugs ? [`More pages whose file is gone may exist past the first ${GHOST_REPAIR_LIMIT} checked; apply this set, or name pages with --slug (repair file-drift --held lists each moved page's command), then preview again.`] : []),
         ...(held.length ? [`${held.length} page(s) whose file is gone are not proven moved and are never folded by this apply; each lists why.`] : []),
         ...(pairs.length ? [MOVED_PAGES_CONSENT_TEXT.risk] : []),
@@ -143,7 +143,7 @@ export const movedPagesRepair: RepairHandler = {
         details: { pairs, held, mass_fold: mass, truncated: scan.truncated, purge_fuse_hours: MOVED_PAGES_PURGE_FUSE_HOURS, docs: DOCS } };
     }
     if (!opts.expect) {
-      throw opError('invalid_params', 'gbrain repair moved-pages --apply folds only the set a preview printed.',
+      throw opError('invalid_params', 'tenxbrain repair moved-pages --apply folds only the set a preview printed.',
         `Preview first: ${command} — then, after the user agrees, run the apply command it prints: ${command} --apply --expect <preview-hash> --yes`, { fix: previewFix(sourceId), docs: DOCS });
     }
     const approved = await loadApprovedSet<ApprovedPair>(engine, { command: 'moved-pages', hash: opts.expect, previewCommand: command,
@@ -151,7 +151,7 @@ export const movedPagesRepair: RepairHandler = {
     if (approved.items.some(pair => JSON.stringify(pair.selection) !== JSON.stringify(scope.source_ids) || !sameOwner(owner, pair.owner))) throw previewChangedError(opts.expect, command);
     if (scan.file_backed > MASS_RECONCILE_MIN_PAGES && approved.items.length > scan.file_backed * MASS_RECONCILE_RATIO && !massReconcileAllowed()) {
       throw opError('moved_pages_mass_fold_refused', `Refusing to fold ${approved.items.length} moved page(s) of source ${sourceId}: that soft-deletes more than ${Math.round(MASS_RECONCILE_RATIO * 100)}% of its ${scan.file_backed} file-backed page(s).`,
-        'That many moved pages at once almost always means a re-import under other paths or the wrong checkout, not a backlog; nothing was changed. If it is genuinely intended, ask the user, then rerun the same apply command with GBRAIN_ALLOW_MASS_RECONCILE=1.',
+        'That many moved pages at once almost always means a re-import under other paths or the wrong checkout, not a backlog; nothing was changed. If it is genuinely intended, ask the user, then rerun the same apply command with TENX_ALLOW_MASS_RECONCILE=1.',
         { fix: previewFix(sourceId), docs: DOCS });
     }
     const items = approved.items.map(({ selection: _selection, owner: pairOwner, ...pair }, index) => item(pair, pairOwner, opts.expect!, index === approved.items.length - 1));
@@ -209,7 +209,7 @@ async function applyFold(tx: BrainEngine, pair: MovedPair, incarnation: string):
     twin: { page_id: pair.old.page_id, slug: pair.old.slug } });
   const versions = await tx.executeRaw('UPDATE page_versions SET page_id=$2 WHERE page_id=$1 RETURNING id', [pair.old.page_id, pair.survivor.page_id]);
   const holdCleared = await clearGitHold(tx, { sourceId: pair.source_id, incarnation, path: pair.old.path, observedAt: pair.observed_at });
-  const restore = ['gbrain', 'restore', pair.old.slug, '--source-id', pair.source_id];
+  const restore = ['tenxbrain', 'restore', pair.old.slug, '--source-id', pair.source_id];
   return { status: 'moved_page_folded', source_id: pair.source_id, old_slug: pair.old.slug, old_path: pair.old.path, survivor_slug: pair.survivor.slug, survivor_path: pair.survivor.path,
     move_commit: pair.move_commit, old_blob: pair.old_blob, evidence: pair.evidence, links_moved: merged.links_moved.length, link_ids: merged.links_moved, facts_moved: merged.facts_moved.length,
     transitions_moved: merged.transitions_moved, tags_moved: merged.tags_moved, versions_moved: versions.length, deduplicated: merged.deduplicated, hold_cleared: holdCleared, restore_argv: restore,
@@ -246,7 +246,7 @@ export async function foldMovedPage(ctx: OperationContext, pair: MovedPair, owne
  * re-checks the proof and both pages, publishes no file (the old file is gone, the moved file stays as it is), and
  * re-checks both pages under the locks.
  */
-export async function prepareMovedPageFold(engine: BrainEngine, row: WriteRequest, _config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareMovedPageFold(engine: BrainEngine, row: WriteRequest, _config: TenxBrainConfig): Promise<PreparedMutation> {
   const pair = row.intent!.pair as MovedPair | undefined;
   const owner = (row.intent!.owner as GhostOwner | null | undefined) ?? null;
   if (row.authority.remote || !pair || pair.old?.slug !== row.slug || pair.source_id !== row.source_id || pair.old.page_id !== Number(row.page_id) || !pair.survivor) {

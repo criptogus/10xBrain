@@ -1,5 +1,5 @@
 /**
- * GST-2843: a read-only mirror whose every held page came due for one re-check (holds an older gbrain wrote) stayed
+ * GST-2843: a read-only mirror whose every held page came due for one re-check (holds an older tenxbrain wrote) stayed
  * blocked / pass_abandoned after GST-2515.
  *   - A stopped pass that re-checked held pages and cleared their re-check trigger saved work, so it does not build the
  *     abandoned streak; a pass that re-checks the same holds on every pass still does, and still ends abandoned.
@@ -58,7 +58,7 @@ const mirror = (engine: BrainEngine) => engine.executeRaw(`UPDATE sources SET co
 const incarnation = async (engine: BrainEngine) => (await engine.executeRaw<{ i: string }>("SELECT incarnation::text AS i FROM sources WHERE id='default'"))[0]!.i;
 const holdRows = async (engine: BrainEngine) => (await engine.executeRaw<{ r: { path: string; code: string; upstream_version: string | null; held_at: string; meta: Record<string, unknown> } }>(
   "SELECT completed_keys->0 AS r FROM op_checkpoints WHERE op='sync-hold' ORDER BY fingerprint")).map(({ r }) => r);
-/** Pages as an older gbrain left them: no import record, and a revision no import or write request produced. */
+/** Pages as an older tenxbrain left them: no import record, and a revision no import or write request produced. */
 const legacy = async (engine: BrainEngine) => {
   await coordinated(engine, "DELETE FROM op_checkpoints WHERE op='sync-import-provenance'");
   await coordinated(engine, "UPDATE pages SET knowledge_revision=gen_random_uuid(), revision_write_request_id=NULL WHERE source_id='default'");
@@ -96,7 +96,7 @@ describe.each(testBackends())('GST-2843: stopped passes that only re-check holds
 
   test('a stopped pass that re-checked old holds and cleared their trigger saved work: no abandoned streak, and the plain sync finishes', () => managedBrain(async ({ engine, root }) => {
     await unknownHolds(engine, root, 12);
-    // An older gbrain wrote these holds before the drift screen's current version, so every one is due for one re-check.
+    // An older tenxbrain wrote these holds before the drift screen's current version, so every one is due for one re-check.
     await engine.executeRaw("UPDATE op_checkpoints SET completed_keys=jsonb_set(completed_keys,'{0,meta,drift_version}','2'::jsonb) WHERE op='sync-hold'");
     const inc = await incarnation(engine);
     for (let pass = 0; pass < 3; pass++) await stoppedSync(engine, 2);
@@ -161,7 +161,7 @@ describe.each(testBackends())('GST-2843: stopped passes that only re-check holds
     expect((await readPassRow(engine, 'default', inc))?.value.obligations.abandoned_streak).toBeGreaterThanOrEqual(2);
     const status: any = await readSyncStatus(engine, 'default');
     expect([status.state, status.reason]).toEqual(['blocked', 'pass_abandoned']);
-    expect(status.next.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(status.next.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     expect(status.next.user_message ?? '').not.toContain('needs a decision');
     expect(status.needs_human).toBe(false);
     expect(status.needs_human_from).toMatchObject({ kind: 'hold', code: 'file_drift' });
@@ -221,7 +221,7 @@ describe.each(testBackends())('GST-2843: the held comparison on a read-only mirr
     const compared = await repair(engine, { held: true }) as Plan;
     const why = Object.fromEntries((compared.details!.pages as Array<{ slug: string; would: string; why: string }>).map(page => [page.slug, page.why]));
     for (const slug of ['notes/newer-file', 'notes/newer-page']) {
-      expect(why[slug]).toContain('gbrain repair file-drift --source default --held --side unknown --prefer file --whole-class');
+      expect(why[slug]).toContain('tenxbrain repair file-drift --source default --held --side unknown --prefer file --whole-class');
       expect(why[slug]).toContain('database-only');
     }
     expect(why['notes/newer-page']).toContain('kept_newer_page');
@@ -237,11 +237,11 @@ describe.each(testBackends())('GST-2843: the held comparison on a read-only mirr
     const compared = await repair(engine, { held: true }) as Plan;
     const [page] = (compared.details!.pages as Array<{ slug: string; would: string; why: string }>).filter(found => found.slug === 'notes/same');
     expect(page!.would).toBe('needs_human');
-    const keep = 'this source is a read-only mirror: to keep the deletion, preview gbrain repair file-drift --source default --held --side deleted --state tombstone_edited --prefer database ';
+    const keep = 'this source is a read-only mirror: to keep the deletion, preview tenxbrain repair file-drift --source default --held --side deleted --state tombstone_edited --prefer database ';
     expect(page!.why).toContain(`so a person decides; ${keep}`);
     expect(page!.why).not.toContain('--prefer file');
     expect(page!.why).not.toContain('--whole-class');
-    expect(page!.why.indexOf('gbrain sources mirror-writable default')).toBeGreaterThan(page!.why.indexOf(keep));
+    expect(page!.why.indexOf('tenxbrain sources mirror-writable default')).toBeGreaterThan(page!.why.indexOf(keep));
   }, { databaseUrl, setup: heldSetup }), 240_000);
 });
 
@@ -286,7 +286,7 @@ describe.each(testBackends())('GST-2869: a re-hold that settled nothing is not s
     const before = '2026-01-01T00:00:00.000Z', started = '2026-01-02T00:00:00.000Z', during = '2026-01-02T00:05:00.000Z';
     const hold = (path: string, attempts: number) => [`default:${inc}:${path}`, JSON.stringify([{ version: 1, source_id: 'default', incarnation: inc, path, source_path: path, slug: null,
       page_id: null, code: 'preparation_stalled', message: 'synthetic', upstream_version: null, observed_at: during, held_at: before, updated_at: during, run_id: 'pass-1', mode: 'managed',
-      meta: { recovery_version: RECOVERY_VERSION, attempts, stall: { request_id: 'r', step: null, attempts: 1, gbrain_version: VERSION } } }])]; // pregate-literal: RECOVERY_VERSION=1 attempts: 1 is stall count; recovery_version uses RECOVERY_VERSION
+      meta: { recovery_version: RECOVERY_VERSION, attempts, stall: { request_id: 'r', step: null, attempts: 1, tenxbrain_version: VERSION } } }])]; // pregate-literal: RECOVERY_VERSION=1 attempts: 1 is stall count; recovery_version uses RECOVERY_VERSION
     const insert = (rows: string[][]) => coordinated(engine, "INSERT INTO op_checkpoints(op,fingerprint,completed_keys) SELECT 'sync-hold', f, k::jsonb FROM unnest($1::text[], $2::text[]) AS t(f, k)",
       [rows.map(([fingerprint]) => fingerprint), rows.map(([, keys]) => keys)]);
     await insert([hold('a/capped.md', HOLD_ATTEMPTS_NEEDS_HUMAN)]);
@@ -308,7 +308,7 @@ describe.each(testBackends())('GST-2843: counts past a window or a listing limit
     expect(last.details!.window).toMatchObject({ remaining: 0, complete: true });
     expect(last.complete).toBe(true);
     // A listing that reads 50 holds (the sync result's detail cap) still counts all 230 per code.
-    const status = (await withEnv({ GBRAIN_SYNC_HOLD_CAP: '50' }, () => readGitHoldStatuses(engine, ['default']))).get('default')!;
+    const status = (await withEnv({ TENX_SYNC_HOLD_CAP: '50' }, () => readGitHoldStatuses(engine, ['default']))).get('default')!;
     const json: any = gitHoldStatusJson('default', status, { mode: 'summary' });
     expect([json.count, json.truncated, status.items.length]).toEqual([230, true, 50]);
     expect(json.by_code).toEqual([expect.objectContaining({ code: 'file_drift', count: 230 })]);

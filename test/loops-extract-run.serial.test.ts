@@ -1093,7 +1093,7 @@ describe('#10514 thread re-extraction retires prior open commitment and decision
     const cases = [
       { id: 'th-inc-fm', fm: { thread_incomplete: true }, body: 'Alice: Thanks!' },
       { id: 'th-inc-trunc', fm: {}, body: 'Alice: Long message...\n[truncated]\n\nBob: Thanks!' },
-      { id: 'th-inc-omit', fm: {}, body: '_message omitted by gbrain.io (conversation cut to fit)_\n\nBob: Thanks!' },
+      { id: 'th-inc-omit', fm: {}, body: '_message omitted by tenxbrain.io (conversation cut to fit)_\n\nBob: Thanks!' },
     ];
     for (const c of cases) {
       const slug = `emails/${c.id}`;

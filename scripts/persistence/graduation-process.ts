@@ -1,7 +1,7 @@
 /**
  * Child-process plumbing for engine graduation tests and measurements: the
  * real CLI (`bun src/cli.ts`) or another binary with an isolated
- * HOME/GBRAIN_HOME and no provider keys or ambient database URLs, optional
+ * HOME/TENX_HOME and no provider keys or ambient database URLs, optional
  * boundary hooks (test/helpers/graduation-hooks-preload.ts), MCP stdio and
  * HTTP clients, and the accessors that read the graduation JSON contract.
  * Shared by test/e2e/graduation-*.test.ts and graduation-ttv.ts.
@@ -14,8 +14,8 @@ export const PRELOAD = join(REPO, 'test', 'helpers', 'graduation-hooks-preload.t
 
 const PROVIDER_KEYS = /^(OPENAI|ANTHROPIC|VOYAGE|GEMINI|GOOGLE|TYPESAFE|JEV_TYPESAFE|OPENROUTER|GROQ|MISTRAL|COHERE|DEEPSEEK|XAI)_/;
 
-export interface GbrainResult { code: number; signal: string | null; stdout: string; stderr: string; json: Record<string, any> | null; ms: number }
-export interface GbrainOpts {
+export interface tenxbrainResult { code: number; signal: string | null; stdout: string; stderr: string; json: Record<string, any> | null; ms: number }
+export interface tenxbrainOpts {
   home: string;
   env?: Record<string, string | undefined>;
   timeoutMs?: number;
@@ -26,20 +26,20 @@ export interface GbrainOpts {
   binary?: string;
 }
 
-function childEnv(opts: GbrainOpts): Record<string, string> {
+function childEnv(opts: tenxbrainOpts): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !PROVIDER_KEYS.test(k)) env[k] = v;
-  delete env.DATABASE_URL; delete env.GBRAIN_DATABASE_URL; delete env.GBRAIN_DIRECT_DATABASE_URL; delete env.GBRAIN_REMOTE_CLIENT_SECRET;
-  Object.assign(env, { HOME: opts.home, GBRAIN_HOME: opts.home, GBRAIN_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1' });
+  delete env.DATABASE_URL; delete env.TENX_DATABASE_URL; delete env.TENX_DIRECT_DATABASE_URL; delete env.TENX_REMOTE_CLIENT_SECRET;
+  Object.assign(env, { HOME: opts.home, TENX_HOME: opts.home, TENX_SKIP_STARTUP_HOOKS: '1', NO_COLOR: '1' });
   if (opts.hooks) {
-    env.GBRAIN_TEST_GRADUATION_EVENTS = opts.hooks.events;
-    env.GBRAIN_TEST_GRADUATION_PAUSE = (opts.hooks.pause ?? []).join(',');
+    env.TENX_TEST_GRADUATION_EVENTS = opts.hooks.events;
+    env.TENX_TEST_GRADUATION_PAUSE = (opts.hooks.pause ?? []).join(',');
   }
   for (const [k, v] of Object.entries(opts.env ?? {})) { if (v === undefined) delete env[k]; else env[k] = v; }
   return env;
 }
 
-function command(argv: string[], opts: GbrainOpts): string[] {
+function command(argv: string[], opts: tenxbrainOpts): string[] {
   if (opts.binary) return [opts.binary, ...argv];
   return [process.execPath, '--no-env-file', ...(opts.hooks ? ['--preload', PRELOAD] : []), CLI, ...argv];
 }
@@ -53,13 +53,13 @@ export function jsonDoc(stdout: string): Record<string, any> | null {
   try { return JSON.parse(start >= 0 ? text.slice(start + 1) : text); } catch { return null; }
 }
 
-export interface GbrainChild {
+export interface tenxbrainChild {
   pid: number;
-  exited: Promise<GbrainResult>;
+  exited: Promise<tenxbrainResult>;
   kill(signal?: NodeJS.Signals): void;
 }
 
-export function startGbrain(argv: string[], opts: GbrainOpts): GbrainChild {
+export function starttenxbrain(argv: string[], opts: tenxbrainOpts): tenxbrainChild {
   const started = Date.now();
   const child = Bun.spawn(command(argv, opts), { cwd: REPO, env: childEnv(opts), stdin: opts.stdin === undefined ? 'ignore' : new TextEncoder().encode(opts.stdin),
     stdout: 'pipe', stderr: 'pipe' });
@@ -73,8 +73,8 @@ export function startGbrain(argv: string[], opts: GbrainOpts): GbrainChild {
   return { pid: child.pid, exited, kill: (signal = 'SIGKILL') => { if (child.exitCode === null) child.kill(signal); } };
 }
 
-export async function gbrain(argv: string[], opts: GbrainOpts): Promise<GbrainResult> {
-  return startGbrain(argv, opts).exited;
+export async function tenxbrain(argv: string[], opts: tenxbrainOpts): Promise<tenxbrainResult> {
+  return starttenxbrain(argv, opts).exited;
 }
 
 // ── Contract accessors (one place to fix if the CLI's JSON names move) ───────
@@ -93,7 +93,7 @@ function parseRpc(text: string): Record<string, any> {
   return JSON.parse(data ?? text);
 }
 
-/** One stateless JSON-RPC tools/call against `gbrain serve --http`. */
+/** One stateless JSON-RPC tools/call against `tenxbrain serve --http`. */
 export async function mcpHttpCall(base: string, token: string, tool: string, args: Record<string, unknown> = {}): Promise<{ status: number; rpc: Record<string, any> | null }> {
   const res = await fetch(`${base}/mcp`, { method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
@@ -107,12 +107,12 @@ export async function mcpHttpCall(base: string, token: string, tool: string, arg
 export interface StdioSession {
   /** Resolves with the JSON-RPC response, or with null when serve exited first. */
   call(tool: string, args?: Record<string, unknown>): Promise<Record<string, any> | null>;
-  close(): Promise<GbrainResult>;
-  exited: Promise<GbrainResult>;
+  close(): Promise<tenxbrainResult>;
+  exited: Promise<tenxbrainResult>;
 }
 
-/** `gbrain serve` over stdio, initialized, as an MCP host would launch it. */
-export async function mcpStdioSession(opts: GbrainOpts & { argv?: string[] }): Promise<StdioSession> {
+/** `tenxbrain serve` over stdio, initialized, as an MCP host would launch it. */
+export async function mcpStdioSession(opts: tenxbrainOpts & { argv?: string[] }): Promise<StdioSession> {
   const started = Date.now();
   const child = Bun.spawn(command(['serve', ...(opts.argv ?? [])], opts), { cwd: REPO, env: childEnv(opts), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
   const pending = new Map<number, (value: Record<string, any> | null) => void>();

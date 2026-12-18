@@ -39,7 +39,7 @@ beforeEach(async () => {
   await engine.setConfig('brain.audience', 'personal');
   await setArchiveEnabled(engine, true);
   await engine.executeRaw('UPDATE persistence_brain SET enabled = true WHERE singleton = 1');
-  await withEnv({ GBRAIN_HOME: dir }, () => registerLocalWriter(engine, 'cli'));
+  await withEnv({ TENX_HOME: dir }, () => registerLocalWriter(engine, 'cli'));
   return () => rmSync(dir, { recursive: true, force: true });
 });
 
@@ -50,7 +50,7 @@ const readers = () => [staticReader('openclaw', [conversation('openclaw', 'sessi
 ], { chatType: 'direct', verified: true, cronJob: CRON })])];
 
 function archive(dryRun = false) {
-  return withEnv({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () =>
+  return withEnv({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () =>
     runTranscriptArchive(engine, { mode: 'backfill', from: '2026-10-01', to: '2026-10-02', readers: readers(), dryRun,
       makeContext: source => makeContext(engine, { source, dry_run: false }), now: new Date('2026-10-10T00:00:00Z') }));
 }

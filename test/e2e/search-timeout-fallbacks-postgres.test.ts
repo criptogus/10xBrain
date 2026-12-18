@@ -88,7 +88,7 @@ describe.skipIf(!RUN)('real Postgres 16 SQLSTATE 57014 search timeout fallbacks 
     await adminEngine.executeRaw('ANALYZE content_chunks');
     await adminEngine.executeRaw('ANALYZE facts');
 
-    roleName = `gbrain_prb_${randomBytes(6).toString('hex')}`;
+    roleName = `tenxbrain_prb_${randomBytes(6).toString('hex')}`;
     const roleUrl = new URL(isolated.databaseUrl);
     const dbName = roleUrl.pathname.replace(/^\//, '');
     const authClause = roleUrl.password ? ` PASSWORD '${roleUrl.password.replace(/'/g, "''")}'` : '';
@@ -149,7 +149,7 @@ describe.skipIf(!RUN)('real Postgres 16 SQLSTATE 57014 search timeout fallbacks 
   test('1. search --match keyword (non-CJK) hits real PG16 57014 and degrades cleanly instead of crashing', async () => {
     await setSearchTimeoutSim('keyword', 2.5);
     try {
-      const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(searchEngine, 'search', { query: 'telemetry', match: 'keyword', limit: 5 }, {
           remote: true,
           transport: 'http',
@@ -173,7 +173,7 @@ describe.skipIf(!RUN)('real Postgres 16 SQLSTATE 57014 search timeout fallbacks 
     await searchEngine.setConfig('search.mcp_keyword_only', 'true');
     await setSearchTimeoutSim('keyword', 2.5);
     try {
-      const first = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const first = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(searchEngine, 'search', { query: 'quokka', limit: 5 }, {
           remote: true,
           transport: 'http',
@@ -186,7 +186,7 @@ describe.skipIf(!RUN)('real Postgres 16 SQLSTATE 57014 search timeout fallbacks 
       expect(firstMeta.retrieval?.degraded).toContainEqual({ stage: 'keyword_arm_failed', reason: 'timeout' });
       expect(firstMeta.degraded?.reasons).toContain('keyword_arm_failed');
 
-      const second = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const second = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(searchEngine, 'search', { query: 'quokka', limit: 5 }, {
           remote: true,
           transport: 'http',
@@ -207,7 +207,7 @@ describe.skipIf(!RUN)('real Postgres 16 SQLSTATE 57014 search timeout fallbacks 
     await searchEngine.setConfig('embedding.enabled', 'false');
     await setSearchTimeoutSim('keyword', 2.5);
     try {
-      const res = await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, () =>
+      const res = await withEnv({ TENX_BACKUP_CHECK: '0' }, () =>
         dispatchToolCall(searchEngine, 'recall', {
           query: '"acme quokka" -obsolete',
           budget_tokens: 2000,

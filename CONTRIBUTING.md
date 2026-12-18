@@ -1,6 +1,6 @@
-# Contributing to GBrain
+# Contributing to 10xBrain
 
-Thank you for helping improve GBrain. **Responsiveness is open; the code supply
+Thank you for helping improve 10xBrain. **Responsiveness is open; the code supply
 chain is closed.** Bug reports, minimal reproductions, failing test cases, and
 production issue reports are the highest-leverage contributions—we triage and
 reply quickly. Outside pull requests are warmly welcomed as bug reports, repros, and reference
@@ -14,8 +14,8 @@ for how contributions work.
 ## Setup
 
 ```bash
-git clone https://github.com/garrytan/gbrain.git
-cd gbrain
+git clone https://github.com/garrytan/10xbrain.git
+cd 10xbrain
 bun install --frozen-lockfile && bun run test && bun run verify
 ```
 
@@ -64,15 +64,15 @@ src/
     command-table.ts      One record per CLI-only command (phase, thin-client mode, lazy loader)
     commands/             Per-command dispatch modules each record loads (glue only)
   commands/               CLI-only command implementations (init, upgrade, import, export, etc.)
-    doctor.ts             gbrain doctor façade (flag parse, registry run, output)
+    doctor.ts             10xbrain doctor façade (flag parse, registry run, output)
     doctor/               registry.ts (ordered check registry) + checks/<topic>.ts entries
-    sync.ts               gbrain sync façade (re-exports performSync, performFullSync, ...)
+    sync.ts               10xbrain sync façade (re-exports performSync, performFullSync, ...)
     sync/                 Sync implementation: SyncRun state + phases (preflight, deletes, renames, imports, finalize)
-    jobs.ts, jobs/        gbrain jobs façade (subcommand table, registerBuiltinHandlers) + one module per subcommand
+    jobs.ts, jobs/        10xbrain jobs façade (subcommand table, registerBuiltinHandlers) + one module per subcommand
     serve-http.ts         HTTP server: buildServeHttpApp (shared context, mount order) + listen/shutdown
     serve-http-<area>.ts  mount<Area>(app, ctx) route modules (oauth, metrics, admin-api, relay-admin, spa, mcp, webhooks)
     autopilot*.ts         Autopilot mode table, daemon tick steps, dispatch, probes
-    migrations/           Versioned upgrade orchestrators (vX.Y.Z, gbrain apply-migrations)
+    migrations/           Versioned upgrade orchestrators (vX.Y.Z, 10xbrain apply-migrations)
   core/
     operations.ts         Operation contract assembly (façade over ops/)
     ops/                  Contract types + security fences + the op domain modules
@@ -155,23 +155,23 @@ bun run test:e2e                  # real-Postgres E2E (requires DATABASE_URL)
 
 # E2E setup (Postgres with pgvector)
 docker compose -f docker-compose.test.yml up -d
-DATABASE_URL=postgresql://postgres:postgres@localhost:5434/gbrain_test bun run test:e2e
+DATABASE_URL=postgresql://postgres:postgres@localhost:5434/10xbrain_test bun run test:e2e
 
 # Or use your own Postgres / Supabase
 DATABASE_URL=postgresql://... bun run test:e2e
 ```
 
 Heads-up: a bare `bun test` refuses to start while `DATABASE_URL` or
-`GBRAIN_DATABASE_URL` is set in your environment — some tests run destructive
+`TENX_DATABASE_URL` is set in your environment — some tests run destructive
 SQL against whatever those URLs point at. Unset the variable for unit runs
 (they need no database) or use the wrappers: the unit/slow runners strip the
 variables at their boundary, and `bun run test:e2e` opts in at its own. The
 refusal message walks you through it; details in
 [`docs/TESTING.md`](docs/TESTING.md) ("Database-URL run guard"). If you point
 `bun run test:e2e` at your own Postgres or Supabase, a second floor applies:
-the database name must carry "test" as a word segment (like `gbrain_test`
+the database name must carry "test" as a word segment (like `10xbrain_test`
 above) or destructive tests refuse to run — opt a differently-named database
-in one-shot with `GBRAIN_E2E_ALLOW_DB=<name>`.
+in one-shot with `TENX_E2E_ALLOW_DB=<name>`.
 
 Changes to durable persistence also require the native/runtime, process-crash,
 soak, deployment-matrix and read-latency gates in
@@ -297,7 +297,7 @@ bun run ci:ubicloud:diff # Ubicloud gate with the same doc-only fast path
 sharded 4 ways in parallel, then tears down. Named volumes keep the install warm
 across runs. Requires Docker (Docker Desktop, OrbStack, or Colima) and `gitleaks`
 on host (`brew install gitleaks`). Override the postgres host port with
-`GBRAIN_CI_PG_PORT=5435 bun run ci:local` if 5434 collides.
+`TENX_CI_PG_PORT=5435 bun run ci:local` if 5434 collides.
 
 `ci:ubicloud` needs no Docker or gitleaks locally, only `UBICLOUD_API_KEY` (or
 `UBICLOUD_API_TOKEN`) for a Ubicloud project. It tests the working tree,
@@ -318,36 +318,36 @@ about ten seconds). It drives the four seams through real write paths: the tier
 stamp, the gate verdict, the owner confirm (and an agent's refusal) and purge
 with no residual or resurrection, and prints one line per check. The script
 header (`scripts/trust-smoke.ts`) names the focused test file for each seam.
-Then the end-to-end layer: `gbrain eval brainbench --suite trust,state-resolution,poisoning,deletion`
+Then the end-to-end layer: `10xbrain eval brainbench --suite trust,state-resolution,poisoning,deletion`
 (see `docs/eval/BRAINBENCH.md`), and the full gate.
 
 ### Local graduation smoke (PGLite → Postgres)
 
-A five-minute end-to-end check of `gbrain migrate --to postgres` on the E2E
+A five-minute end-to-end check of `10xbrain migrate --to postgres` on the E2E
 container conventions from [`docs/TESTING.md`](docs/TESTING.md) (pinned
 `pgvector/pgvector:pg16`, a database name carrying "test", tear down when done).
-It uses its own container name and port so it never touches `gbrain-test-pg`,
-and an isolated `GBRAIN_HOME` so it never touches your brain. Unset
-`DATABASE_URL` and `GBRAIN_DATABASE_URL` first: the plan lists either one as a
+It uses its own container name and port so it never touches `10xbrain-test-pg`,
+and an isolated `TENX_HOME` so it never touches your brain. Unset
+`DATABASE_URL` and `TENX_DATABASE_URL` first: the plan lists either one as a
 blocker when it points anywhere but the target.
 
 ```bash
 # 1. Target database
-docker run -d --name gbrain-graduation-pg \
+docker run -d --name 10xbrain-graduation-pg \
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=gbrain_graduation_test \
+  -e POSTGRES_DB=10xbrain_graduation_test \
   -p 127.0.0.1:5436:5432 pgvector/pgvector:pg16
-until docker exec gbrain-graduation-pg pg_isready -U postgres; do sleep 1; done
+until docker exec 10xbrain-graduation-pg pg_isready -U postgres; do sleep 1; done
 
 # 2. Source brain with write history, in a throwaway home
-export GBRAIN_HOME="$(mktemp -d)"
+export TENX_HOME="$(mktemp -d)"
 bun run src/cli.ts init --pglite --no-embedding
 echo "Alice Example runs the acme-example pilot." | bun run src/cli.ts put people/alice-example
 
 # 3. Plan (exit 3, nothing changes), then run with the plan hash
-export GBRAIN_TARGET_URL=postgresql://postgres:postgres@localhost:5436/gbrain_graduation_test
-bun run src/cli.ts migrate --to postgres --url-env GBRAIN_TARGET_URL --json > plan.json; echo "exit $?"
-bun run src/cli.ts migrate --to postgres --url-env GBRAIN_TARGET_URL --yes --expect "$(jq -r .plan_hash plan.json)"
+export TENX_TARGET_URL=postgresql://postgres:postgres@localhost:5436/10xbrain_graduation_test
+bun run src/cli.ts migrate --to postgres --url-env TENX_TARGET_URL --json > plan.json; echo "exit $?"
+bun run src/cli.ts migrate --to postgres --url-env TENX_TARGET_URL --yes --expect "$(jq -r .plan_hash plan.json)"
 
 # 4. The brain answers from Postgres
 bun run src/cli.ts doctor --no-migrate --json
@@ -355,13 +355,13 @@ bun run src/cli.ts get people/alice-example
 bun run src/cli.ts migrate --status --json
 
 # 5. Clean up (always, pass or fail)
-docker rm -f gbrain-graduation-pg
-rm -rf "$GBRAIN_HOME" plan.json
-unset GBRAIN_HOME GBRAIN_TARGET_URL
+docker rm -f 10xbrain-graduation-pg
+rm -rf "$TENX_HOME" plan.json
+unset TENX_HOME TENX_TARGET_URL
 ```
 
 Expected: step 3 prints `exit 3` and then a run that ends with the target's
-doctor result, `get` returns the page, and `ls "$GBRAIN_HOME/.gbrain"` before
+doctor result, `get` returns the page, and `ls "$TENX_HOME/.tenxbrain"` before
 cleanup shows `brain.pglite` as a tombstone file next to the retained
 `brain.pglite.graduated-<run_id>` copy. For rollback,
 run `bun run src/cli.ts migrate --rollback-to-source` before step 5 and check
@@ -380,12 +380,12 @@ scanning" for details.
 ## Building
 
 ```bash
-bun build --compile --no-compile-autoload-bunfig --outfile bin/gbrain src/cli.ts
+bun build --compile --no-compile-autoload-bunfig --outfile bin/tenxbrain src/cli.ts
 ```
 
 ## Adding a new operation
 
-GBrain uses a contract-first architecture. Add your operation to one domain module
+10xBrain uses a contract-first architecture. Add your operation to one domain module
 and it automatically appears in the CLI, MCP server, and tools-json:
 
 1. Add your operation to the matching domain module under `src/core/ops/`
@@ -448,11 +448,11 @@ column lists the guards and goldens to run next to it.
 
 | Change kind | Create or edit | Registry to touch | Regenerate | Smallest test |
 |---|---|---|---|---|
-| Storage method (a `BrainEngine` method) | Put the signature in the owning engine interface (or an `engine-members/` companion); put shared SQL once in `src/core/engine-sql/<domain>.ts`; implement it through the typed PGLite/Postgres companion facades, whose descriptors preserve the engine receiver and private-helper routing | Preserve or lower `scripts/module-size-limits.tsv` ceilings. A new SQL-bearing engine member fails `check:engine-sql-ratchet`; `scripts/engine-sql-baseline.tsv` rows only shrink. The method also needs a family in `FAMILIES` (`test/engine-parity/coverage.ts`) and a `parityTest` case in `test/engine-parity/`; a new parity file also gets a row in `test/postgres-unit-arms.txt`. Three more tests pin engine methods: `test/export-surface-golden.test.ts` (every `PGLiteEngine` and `PostgresEngine` prototype method), `test/postgres-rls-scope-inventory.test.ts` (which Postgres reads run through `withScopedReadTransaction`) and `test/remote-read-floor.test.ts` (a new `privatePagesFilterFragment` or `privateProvenanceFilterFragment` call uses `remoteReadFloorSql` / `remoteProvenanceFloorSql`, or gets a row in its `PLAIN` list with the reason) | `GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/export-surface-golden.test.ts test/postgres-rls-scope-inventory.test.ts`, then review the golden diff; `bun test/engine-parity/coverage.ts --write` (refreshes `test/engine-parity/coverage.tsv`; `test/engine-parity/coverage.test.ts` fails until you do) | `test/engine-sql-<domain>-<topic>.test.ts` on PGLite (seed with `engine.putPage(slug, { type, title, compiled_truth })`; the default source id is `'default'`); for a write, a case in `test/helpers/engine-sql-rollback-cases.ts`, run by `bun test test/engine-sql-transaction.test.ts` |
-| Schema migration | `bun run new:migration <snake_name>` writes `src/core/schema-migrations/v<NNN>-<name>.ts`; fresh-install DDL in `src/schema.sql` (or the TS fragment its region banner names); a forward-reference probe in `src/core/engine-sql/bootstrap.ts` only when the schema blob references a column older brains lack | `src/core/schema-migrations/registry.generated.ts` (generated) | `new:migration` already regenerates the registry; rerun `bun run build:schema-migrations` only after editing or renaming a migration file. `bun run build:schema` whenever `schema.sql` or a fragment changed. Every object a fresh install should have goes in `schema.sql` (or its fragment) as well as the migration; grep `src/schema.sql` first so you do not add a second index on the same columns. A migration that updates a page column the revision trigger watches, or writes `tags`, empties search for every page it touches until the rebuild (#9192): `bun run check:migration-projection` fails until `scripts/migration-projection-baseline.tsv` says how search keeps answering | `bun test test/scripts/build-schema-migrations.test.ts test/migrate.test.ts`, then `GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/migrations-golden.test.ts test/schema-catalog-golden.test.ts` and review the golden diff |
-| Doctor check | A `{ name, emits, run }` entry in the topic module under `src/commands/doctor/checks/` (a new topic gets a new file): `name` and `emits` are string literals, and `run` names a top-level `async function run<X>(ctx): Promise<Check[]>` in the same file that builds `const checks: Check[] = []` and calls `checks.push({ name: '<literal>', ... })` directly (the `emits` test walks that AST; helpers and returned array literals are invisible to it) | `DOCTOR_CHECK_REGISTRY` in `src/commands/doctor/registry.ts` (position = output order; `test/doctor-registry-golden.test.ts` pins `dangling_aliases` as the last check, so insert before `searchModeEntry`) and every emitted name in `src/core/doctor-categories.ts` and in one priority set of `src/core/doctor-priority.ts` (p0 only for security, privacy, data loss or hard outage; else hygiene) | The doctor goldens, deliberately: `GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/doctor-registry-golden.test.ts test/doctor-json-golden.test.ts` | `test/doctor-<name>.test.ts` on in-memory PGLite (copy `test/doctor-slug-collisions.test.ts`), plus `bun test test/doctor-registry.test.ts test/doctor-priority.test.ts` |
-| CLI-only command | The implementation in `src/commands/<name>.ts`; the dispatch module `src/cli/commands/<name>.ts`; a help line in `printHelp` (`src/cli.ts`, so raise its `module-size-limits.tsv` ceiling by one) | A record in `CLI_COMMANDS` (`src/cli/command-table.ts`): `phase: 'pre-connect'` when the command never touches the database, `'post-connect'` when its `run(engine, args, ctx)` needs an engine; `thinClient: 'none'` unless remote brains must refuse it (`'refuse'`, or `'route-then-refuse'` for subcommand routing); `selfHelp: true` when the command has flags or subcommands (its `run` then prints its own `--help`); optional `skipStartupHooks`; `load: () => import('<literal>')` | `bun run build:flag-registry`; the CLI goldens, deliberately: `GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/cli-goldens.test.ts test/cli-dispatch-phase.test.ts test/cli-dispatch-thin-client.test.ts` | `test/<name>.test.ts` spawning `bun src/cli.ts <name>` and asserting output and exit code, plus `bun test test/cli-command-table.test.ts test/cli-flag-validation.test.ts` |
-| HTTP route (`gbrain serve --http`) | The route inside `mount<Area>(app, ctx)` in `src/commands/serve-http-<area>.ts` (`/admin/api/*` goes in `serve-http-admin-api.ts`, `/mcp` in `serve-http-mcp.ts`, OAuth in `serve-http-oauth.ts`); a new area is a new module plus one mount call in `buildServeHttpApp` (`src/commands/serve-http.ts`). An `/admin` route takes `ctx.requireAdmin` before its handler (except `/admin/grants*` and `/admin/handoff*`, which use `ctx.requireRelayAdmin` with `adminLimits.failures` and explicit allowlist entries in `test/serve-http-admin-route-guard.test.ts`) | None for a route in an existing area; a new area adds its mount call in `buildServeHttpApp` (order matters) | The route goldens, deliberately: `GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/serve-http-route-golden.test.ts test/serve-http-route-runtime-golden.test.ts` | A behavior test (`test/serve-http-<area>-<route>.test.ts`: mount the area on a bare `express()` app with a stub ctx; `mountAdminApi` reads `requireAdmin`, `sseClients` and `mcpResourceUrl` at mount time) plus `bun test test/serve-http-admin-route-guard.test.ts`, which finds the new route by itself |
+| Storage method (a `BrainEngine` method) | Put the signature in the owning engine interface (or an `engine-members/` companion); put shared SQL once in `src/core/engine-sql/<domain>.ts`; implement it through the typed PGLite/Postgres companion facades, whose descriptors preserve the engine receiver and private-helper routing | Preserve or lower `scripts/module-size-limits.tsv` ceilings. A new SQL-bearing engine member fails `check:engine-sql-ratchet`; `scripts/engine-sql-baseline.tsv` rows only shrink. The method also needs a family in `FAMILIES` (`test/engine-parity/coverage.ts`) and a `parityTest` case in `test/engine-parity/`; a new parity file also gets a row in `test/postgres-unit-arms.txt`. Three more tests pin engine methods: `test/export-surface-golden.test.ts` (every `PGLiteEngine` and `PostgresEngine` prototype method), `test/postgres-rls-scope-inventory.test.ts` (which Postgres reads run through `withScopedReadTransaction`) and `test/remote-read-floor.test.ts` (a new `privatePagesFilterFragment` or `privateProvenanceFilterFragment` call uses `remoteReadFloorSql` / `remoteProvenanceFloorSql`, or gets a row in its `PLAIN` list with the reason) | `TENX_TEST_UPDATE_GOLDENS=1 bun test test/export-surface-golden.test.ts test/postgres-rls-scope-inventory.test.ts`, then review the golden diff; `bun test/engine-parity/coverage.ts --write` (refreshes `test/engine-parity/coverage.tsv`; `test/engine-parity/coverage.test.ts` fails until you do) | `test/engine-sql-<domain>-<topic>.test.ts` on PGLite (seed with `engine.putPage(slug, { type, title, compiled_truth })`; the default source id is `'default'`); for a write, a case in `test/helpers/engine-sql-rollback-cases.ts`, run by `bun test test/engine-sql-transaction.test.ts` |
+| Schema migration | `bun run new:migration <snake_name>` writes `src/core/schema-migrations/v<NNN>-<name>.ts`; fresh-install DDL in `src/schema.sql` (or the TS fragment its region banner names); a forward-reference probe in `src/core/engine-sql/bootstrap.ts` only when the schema blob references a column older brains lack | `src/core/schema-migrations/registry.generated.ts` (generated) | `new:migration` already regenerates the registry; rerun `bun run build:schema-migrations` only after editing or renaming a migration file. `bun run build:schema` whenever `schema.sql` or a fragment changed. Every object a fresh install should have goes in `schema.sql` (or its fragment) as well as the migration; grep `src/schema.sql` first so you do not add a second index on the same columns. A migration that updates a page column the revision trigger watches, or writes `tags`, empties search for every page it touches until the rebuild (#9192): `bun run check:migration-projection` fails until `scripts/migration-projection-baseline.tsv` says how search keeps answering | `bun test test/scripts/build-schema-migrations.test.ts test/migrate.test.ts`, then `TENX_TEST_UPDATE_GOLDENS=1 bun test test/migrations-golden.test.ts test/schema-catalog-golden.test.ts` and review the golden diff |
+| Doctor check | A `{ name, emits, run }` entry in the topic module under `src/commands/doctor/checks/` (a new topic gets a new file): `name` and `emits` are string literals, and `run` names a top-level `async function run<X>(ctx): Promise<Check[]>` in the same file that builds `const checks: Check[] = []` and calls `checks.push({ name: '<literal>', ... })` directly (the `emits` test walks that AST; helpers and returned array literals are invisible to it) | `DOCTOR_CHECK_REGISTRY` in `src/commands/doctor/registry.ts` (position = output order; `test/doctor-registry-golden.test.ts` pins `dangling_aliases` as the last check, so insert before `searchModeEntry`) and every emitted name in `src/core/doctor-categories.ts` and in one priority set of `src/core/doctor-priority.ts` (p0 only for security, privacy, data loss or hard outage; else hygiene) | The doctor goldens, deliberately: `TENX_TEST_UPDATE_GOLDENS=1 bun test test/doctor-registry-golden.test.ts test/doctor-json-golden.test.ts` | `test/doctor-<name>.test.ts` on in-memory PGLite (copy `test/doctor-slug-collisions.test.ts`), plus `bun test test/doctor-registry.test.ts test/doctor-priority.test.ts` |
+| CLI-only command | The implementation in `src/commands/<name>.ts`; the dispatch module `src/cli/commands/<name>.ts`; a help line in `printHelp` (`src/cli.ts`, so raise its `module-size-limits.tsv` ceiling by one) | A record in `CLI_COMMANDS` (`src/cli/command-table.ts`): `phase: 'pre-connect'` when the command never touches the database, `'post-connect'` when its `run(engine, args, ctx)` needs an engine; `thinClient: 'none'` unless remote brains must refuse it (`'refuse'`, or `'route-then-refuse'` for subcommand routing); `selfHelp: true` when the command has flags or subcommands (its `run` then prints its own `--help`); optional `skipStartupHooks`; `load: () => import('<literal>')` | `bun run build:flag-registry`; the CLI goldens, deliberately: `TENX_TEST_UPDATE_GOLDENS=1 bun test test/cli-goldens.test.ts test/cli-dispatch-phase.test.ts test/cli-dispatch-thin-client.test.ts` | `test/<name>.test.ts` spawning `bun src/cli.ts <name>` and asserting output and exit code, plus `bun test test/cli-command-table.test.ts test/cli-flag-validation.test.ts` |
+| HTTP route (`10xbrain serve --http`) | The route inside `mount<Area>(app, ctx)` in `src/commands/serve-http-<area>.ts` (`/admin/api/*` goes in `serve-http-admin-api.ts`, `/mcp` in `serve-http-mcp.ts`, OAuth in `serve-http-oauth.ts`); a new area is a new module plus one mount call in `buildServeHttpApp` (`src/commands/serve-http.ts`). An `/admin` route takes `ctx.requireAdmin` before its handler (except `/admin/grants*` and `/admin/handoff*`, which use `ctx.requireRelayAdmin` with `adminLimits.failures` and explicit allowlist entries in `test/serve-http-admin-route-guard.test.ts`) | None for a route in an existing area; a new area adds its mount call in `buildServeHttpApp` (order matters) | The route goldens, deliberately: `TENX_TEST_UPDATE_GOLDENS=1 bun test test/serve-http-route-golden.test.ts test/serve-http-route-runtime-golden.test.ts` | A behavior test (`test/serve-http-<area>-<route>.test.ts`: mount the area on a bare `express()` app with a stub ctx; `mountAdminApi` reads `requireAdmin`, `sseClients` and `mcpResourceUrl` at mount time) plus `bun test test/serve-http-admin-route-guard.test.ts`, which finds the new route by itself |
 | Sync phase | A module under `src/commands/sync/` taking `(run, Pick<SyncPlan, ...>, ...)` and returning `SyncResult \| undefined`; state it shares across awaits becomes a field on `SyncRun` (`src/commands/sync/sync-run.ts`). A value for the final summary flows `SyncRun` field -> `finalizeIncrementalSync` (`sync/finalize.ts`) -> `SyncResult` (`src/commands/sync.ts`, raise its ceiling) -> `printSyncResult` (`sync/report.ts`) when it should print | The phase call order in `performSyncInner` (`src/commands/sync/incremental.ts`) | Nothing | A case in `test/sync-run-ordering.serial.test.ts` (it has the git-repo + PGLite harness: `commitPages`, `performSync`), plus `bun test test/sync.test.ts test/sync-run-ordering.serial.test.ts` |
 | Release version and migration numbers | `changelog.d/<branch-slug>.md` (your entry, no version heading; /ship writes it) and one `behavior-changes.d/<id>.md` per new upgrade-notice row (with its `kind:`); a removal or rename of something stable keeps first adds a [`deprecations.d/<id>.md`](deprecations.d/README.md) record; number a new migration master's latest + 1 | None: the release PR writes every version stamp; never edit VERSION, the manifests or a released CHANGELOG section | On a migration-number collision, `bun run migrations:renumber`; a PR stamped the old way converts with `bun run release:unstamp` | `bun run verify` (check:regen-all builds the behavior-change table); `bun test test/scripts/release-restamp.test.ts test/scripts/build-behavior-changes.test.ts` when you change those scripts ([docs](docs/RELEASING.md#releases-per-batch)) |
 | Stress-test a touched test (flake hunt) | Nothing: `bun run test:stress [files…] [--iterations N] [--base <ref>] [--postgres]` (defaults: files changed versus `origin/master`, 10 iterations, a fresh database per iteration) | None | Nothing | The same command; a failing iteration prints its reproduce line |
@@ -475,7 +475,7 @@ why the output changed. Regenerate generated files instead of merging them
 | A blob storage backend (files, attachments; S3, Supabase Storage, local disk) | `src/core/storage/` behind `src/core/storage.ts` | `engine-sql/` (that is the database) |
 | Durable write-path protocol above the engine (requests, owner coordination, recovery, writer enforcement) | `src/core/persistence/` | `engine-sql/` (it holds statements, not protocols) |
 | A numbered DDL change applied on `initSchema` (`schema_version`) | `src/core/schema-migrations/` | `src/commands/migrations/` |
-| A versioned upgrade orchestrator run once per release (`gbrain apply-migrations`, host work) | `src/commands/migrations/` (agent notes in `skills/migrations/`) | `schema-migrations/` |
+| A versioned upgrade orchestrator run once per release (`10xbrain apply-migrations`, host work) | `src/commands/migrations/` (agent notes in `skills/migrations/`) | `schema-migrations/` |
 | One step of an incremental sync run that shares `SyncRun` state | `src/commands/sync/<phase>.ts` | `src/core/sync-*.ts` |
 | Sync logic other code reuses (cost gate, git helpers, locks, reconcile, status report) | `src/core/sync-*.ts` (no `SyncRun`) | `src/commands/sync/` |
 | SQL on OAuth, admin or auth tables outside `BrainEngine` (scalar binds only) | `sqlQueryForEngine` from `src/core/sql-query.ts` (`executeRawJsonb` for JSONB) | the engine-sql executor, which only engines hand out |
@@ -564,7 +564,7 @@ works the same way, and its older methods move over later.
 3. **Delegate from both engines**, choosing the read's RLS scope. The brand
    on the read's parameter decides how the engine must obtain the executor:
    `ScopedRead` for a source-scoped read that should bind `app.scopes` when
-   `GBRAIN_RLS_SCOPE_BINDING` is on (follow the domain's sibling reads), and
+   `TENX_RLS_SCOPE_BINDING` is on (follow the domain's sibling reads), and
    `LegacyUnscopedRead` via `unscopedExecutor(this.engineSql, '<specific reason>')`
    for a read that runs on the pool with no scope transaction. Writes take the
    plain `this.engineSql`.
@@ -627,13 +627,13 @@ change:
 
 **Skills move with code.** A PR that renames or removes a command, subcommand,
 flag or operation updates every skill that names it in the same PR.
-`bun run check:skill-health` runs each `gbrain ...` invocation a skill shows
+`bun run check:skill-health` runs each `10xbrain ...` invocation a skill shows
 through the dispatcher's own subcommand and unknown-flag checks, checks that
 each operation-shaped `tools:` entry is a real operation, and fails with the
 file, line, nearest valid name and the edit to make:
 
 ```text
-SKILL_DRIFT_UNKNOWN_FLAG skills/x/SKILL.md:42 'gbrain doctor --jsn' (did you mean '--json'?)
+SKILL_DRIFT_UNKNOWN_FLAG skills/x/SKILL.md:42 '10xbrain doctor --jsn' (did you mean '--json'?)
     fix: doctor rejects --jsn; did you mean --json. Edit the line, or restore the flag in the CLI
 ```
 
@@ -655,7 +655,7 @@ loads, place every fact on its level, cut what the model already knows, and
 keep the slim version only if a blinded before/after eval on tasks written
 before cutting shows agents do at least as well. Then set its row's
 `last_diet_bytes` and lower the ceiling to the new size plus 10%.
-`gbrain skillpack health <skill>` applies the same limits to an installed
+`10xbrain skillpack health <skill>` applies the same limits to an installed
 copy and prints the fix for each finding.
 
 **Verify** by rerunning the case that prompted the change in a fresh session,
@@ -684,14 +684,14 @@ The original SQLite engine plan was superseded by PGLite (embedded Postgres 17 v
 
 ## CONTRIBUTOR_MODE — turn on the dev loop
 
-gbrain captures retrieval traffic so you can replay real queries against
+10xbrain captures retrieval traffic so you can replay real queries against
 your code changes before merging. **This is off by default** (production
 users get a quiet brain, no surprise data accumulation). Contributors turn
 it on with one shell rc line:
 
 ```bash
 # In ~/.zshrc or ~/.bashrc:
-export GBRAIN_CONTRIBUTOR_MODE=1
+export TENX_CONTRIBUTOR_MODE=1
 ```
 
 That's it. Every `query` / `search` you (or agents pointed at your dev
@@ -707,37 +707,37 @@ What CONTRIBUTOR_MODE actually does:
 
 Resolution order (most explicit wins):
 
-1. `eval.capture: true` in `~/.gbrain/config.json` → on
-2. `eval.capture: false` in `~/.gbrain/config.json` → off
-3. `GBRAIN_CONTRIBUTOR_MODE=1` → on
+1. `eval.capture: true` in `~/.tenxbrain/config.json` → on
+2. `eval.capture: false` in `~/.tenxbrain/config.json` → off
+3. `TENX_CONTRIBUTOR_MODE=1` → on
 4. otherwise → off
 
 Quick check that capture is actually running:
 
 ```bash
-gbrain query "anything" >/dev/null
+10xbrain query "anything" >/dev/null
 psql $DATABASE_URL -c 'SELECT count(*) FROM eval_candidates'
-# (or `gbrain doctor` — surfaces silent capture failures cross-process)
+# (or `10xbrain doctor` — surfaces silent capture failures cross-process)
 ```
 
 To disable capture even with the env var set, write
-`{"eval": {"capture": false}}` to `~/.gbrain/config.json` — explicit config
+`{"eval": {"capture": false}}` to `~/.tenxbrain/config.json` — explicit config
 beats the env var both directions.
 
 ## Running real-world eval benchmarks (touching retrieval code)
 
 If your PR touches retrieval — search ranking, RRF fusion, embeddings,
 intent classification, query expansion, source boost, or the `query` /
-`search` op handlers — run `gbrain eval replay` against a snapshot of
+`search` op handlers — run `10xbrain eval replay` against a snapshot of
 real traffic before merging. Requires `CONTRIBUTOR_MODE` (above) so you
 have captured rows to replay against.
 
 Quick loop:
 
 ```bash
-gbrain eval export --since 7d > baseline.ndjson    # snapshot before your change
+10xbrain eval export --since 7d > baseline.ndjson    # snapshot before your change
 # ... make your change ...
-gbrain eval replay --against baseline.ndjson       # diff retrieval, get Jaccard@k
+10xbrain eval replay --against baseline.ndjson       # diff retrieval, get Jaccard@k
 ```
 
 Three numbers come back: mean Jaccard@k between captured and current slug
@@ -760,8 +760,8 @@ without captured data can still replay), and cost considerations. The
 NDJSON wire format is documented in
 [`docs/eval-capture.md`](./docs/eval-capture.md).
 
-For public benchmark coverage on top of replay, `gbrain eval longmemeval
-<dataset.jsonl>` runs LongMemEval against gbrain's hybrid
+For public benchmark coverage on top of replay, `10xbrain eval longmemeval
+<dataset.jsonl>` runs LongMemEval against 10xbrain's hybrid
 retrieval. One in-memory PGLite per question, runtime-enumerated
 `TRUNCATE` between questions, ground-truth scoring via LongMemEval's
 published `evaluate_qa.py`. Use it alongside replay when changes affect
@@ -785,7 +785,7 @@ promotion.
 
 ### gstack repo config (`.gstack/`)
 
-Two committed files tell gstack (1.105.3.0 or later) about gbrain's own gates;
+Two committed files tell gstack (1.105.3.0 or later) about 10xbrain's own gates;
 gstack reads both from master, so a branch's edits take effect after it merges.
 
 - `.gstack/pregate.json`: `gstack-pregate run --allow-repo-commands` runs a
@@ -827,19 +827,19 @@ gstack reads both from master, so a branch's edits take effect after it merges.
   wave stays under the reviewers' 2 MB ceiling: `docs/**`,
   `rust/docs/**` (the Rust engine's design docs), `test/fixtures/goldens/**`, and the three PostgreSQL search goldens of the
   Rust store (`english_stem.tsv`, `ts_parse.json` and `tsearch.json` in
-  `rust/crates/gbrain-store/tests/fixtures/`, which
+  `rust/crates/10xbrain-store/tests/fixtures/`, which
   `regen-search-goldens.ts` there checks against PostgreSQL 18.6). Those files stay covered by the privacy, gitleaks and doc
   checks, and every code, test and config line is still reviewed.
 
 ### How an outside pull request is handled
 
-Thanks for contributing to GBrain. Before you start, check
+Thanks for contributing to 10xBrain. Before you start, check
 [Welcome PRs](#welcome-prs) to see what kinds of reports and proposals help
 most. Here is how our stewardship model works, so nothing comes as a surprise.
 
 **Responsiveness is open; the code supply chain is closed.** Issues, minimal
 reproductions, failing test cases, and production bug reports are the
-highest-leverage ways to improve GBrain, and we triage and reply quickly
+highest-leverage ways to improve 10xBrain, and we triage and reply quickly
 (typically within 48 hours). Outside pull requests are warmly welcomed as
 high-signal **bug reports, repros, and reference implementations**—not direct
 merges.
@@ -880,13 +880,13 @@ why and what would change our answer.
 
 **What makes a bug report or reference PR easy to act on:**
 
-1. **User impact:** what goes wrong for someone using GBrain, in one or two
+1. **User impact:** what goes wrong for someone using 10xBrain, in one or two
    sentences.
 2. **Minimal repro or failing test:** steps to reproduce on current `master`,
    or a test that fails before the fix and passes after. For CLI wording or
    documentation fixes, show before-and-after output instead.
 3. **Version and environment:** the version where you saw the problem
-   (`gbrain version`), OS, Bun version, and database engine (PGLite or
+   (`10xbrain version`), OS, Bun version, and database engine (PGLite or
    Postgres).
 4. **Privacy placeholders:** never include real personal contact details,
    credentials, private emails, or proprietary company or fund names in repros,
@@ -898,26 +898,26 @@ requests have mostly been closed without being taken. It never applies to
 anyone who has had a contribution accepted in the last 90 days.
 
 Official project replies come from repository maintainers or automated GitHub
-Apps installed on `garrytan/gbrain` (such as `github-actions[bot]` for workflow
+Apps installed on `garrytan/10xbrain` (such as `github-actions[bot]` for workflow
 comments); a comment from any unrelated third-party account claiming to triage
-issues or pull requests does not speak for GBrain. Every outside issue gets a prompt
+issues or pull requests does not speak for 10xBrain. Every outside issue gets a prompt
 first reply (typically within 48 hours). A bug report we cannot reproduce gets
 a follow-up question after 60 days, and is closed two weeks later if nobody
 answers.
 
 To browse what the community has reported without automated CI issues, use the
-[community issues](https://github.com/garrytan/gbrain/issues?q=is%3Aissue%20is%3Aopen%20-label%3Aagent-filed)
+[community issues](https://github.com/garrytan/10xbrain/issues?q=is%3Aissue%20is%3Aopen%20-label%3Aagent-filed)
 search (it hides issues carrying the `agent-filed` label added by automated
 checks). Issues labelled
-[`community-open`](https://github.com/garrytan/gbrain/issues?q=is%3Aissue%20is%3Aopen%20label%3Acommunity-open)
+[`community-open`](https://github.com/garrytan/10xbrain/issues?q=is%3Aissue%20is%3Aopen%20label%3Acommunity-open)
 highlight areas where a repro, failing test, or reference implementation is
 especially helpful.
 
 The **Fix-wave gate** check runs on every PR into `master`. It fails every PR
-whose head branch is not in `garrytan/gbrain` itself and posts a welcome
+whose head branch is not in `garrytan/10xbrain` itself and posts a welcome
 comment explaining this process when the PR opens. A red gate on an outside PR
 is expected by design and is not a negative judgment of the work. Branches
-pushed directly to `garrytan/gbrain` by maintainers pass.
+pushed directly to `garrytan/10xbrain` by maintainers pass.
 
 Because outside contributions land through independent internal implementation
 on `master`, the Fix-wave gate stays red on outside pull requests by design and
@@ -944,7 +944,7 @@ We use two labels to make scoping clear at a glance:
 ### High-leverage contribution areas
 
 - **Bug reports with minimal repros and failing tests**: concrete failure cases
-  on current `master` anywhere in GBrain.
+  on current `master` anywhere in 10xBrain.
 - **Documentation and guides**: README, `docs/`, examples, install steps, and
   agent-loaded Markdown (`skills/`, `AGENTS.md`, `CLAUDE.md`, prompts). Clear
   typo reports, broken links, doc improvements, and reference PRs are warmly
@@ -961,7 +961,7 @@ We use two labels to make scoping clear at a glance:
 
 ### Issue first: core and security-sensitive areas
 
-Changes in these areas affect security, stored data, or how GBrain is built and
+Changes in these areas affect security, stored data, or how 10xBrain is built and
 released. Open an issue with the problem, a repro, or a short design proposal
 before writing code; if we accept it, we implement and verify it on current
 `master` and credit you in full.

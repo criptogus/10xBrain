@@ -20,7 +20,7 @@
       "sha": "1111111111111111111111111111111111111111",
       "repo": {
         "id": 2000000002,
-        "full_name": "alice-example/gbrain",
+        "full_name": "alice-example/tenxbrain",
         "fork": true
       },
       "user": {
@@ -32,13 +32,13 @@
       "sha": "2222222222222222222222222222222222222222",
       "repo": {
         "id": 1000000001,
-        "full_name": "garrytan/gbrain"
+        "full_name": "garrytan/tenxbrain"
       }
     }
   },
   "repository": {
     "id": 1000000001,
-    "full_name": "garrytan/gbrain"
+    "full_name": "garrytan/tenxbrain"
   },
   "sender": {
     "login": "garrytan",

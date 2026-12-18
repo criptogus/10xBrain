@@ -75,7 +75,7 @@ describe('dashboard mint', () => {
     expect(status).toBe(200);
     expect(body).toMatchObject({ name: 'dash-default', scopes_applied: ['read', 'write'], sources_applied: 'default',
       takes_holders_applied: ['world'], defaults_applied: ['scopes', 'sources', 'takes_holders'] });
-    expect(body.token).toStartWith('gbrain_');
+    expect(body.token).toStartWith('tenxbrain_');
     const row = await rowOf(body.id);
     expect(row.scopes).toEqual(['read', 'write']);
     expect(row).toMatchObject({ source_grant: 'default', takes_holders: ['world'], grant_revision: 1 });
@@ -115,7 +115,7 @@ describe('dashboard mint', () => {
     expect(scope.body.message).toContain('"wrtie"');
     expect(scope.body.message).toContain('read, ');
     expect(scope.body.why).toBeTruthy();
-    expect(scope.body.fix.argv).toEqual(['gbrain', 'auth', 'create', 'dash-typo', '--scopes', 'read,write']);
+    expect(scope.body.fix.argv).toEqual(['tenxbrain', 'auth', 'create', 'dash-typo', '--scopes', 'read,write']);
     for (const bad of [{ name: 'dash-x', scopes: [] }, { name: 'dash-x', sources: ['nope'] }, { name: 'dash-x', sources: ['../x'] },
       { name: 'dash-x', takes_holders: ['Not A Holder'] }, { name: '' }, { name: 'x'.repeat(129) }, { name: 'dash-x', scopes: 7 }]) {
       const res = await post('/admin/api/api-keys', bad);
@@ -151,11 +151,11 @@ describe('dashboard list and revoke', () => {
 describe('doctor legacy_token_null_scope', () => {
   test('counts NULL-scope tokens with a per-token rescope command and an ask-first fix', async () => {
     const name = 'pre-fix-dashboard-key';
-    const [legacy] = await engine.executeRaw<{ id: string }>('INSERT INTO access_tokens (name, token_hash) VALUES ($1, $2) RETURNING id', [name, hashToken(generateToken('gbrain_'))]);
+    const [legacy] = await engine.executeRaw<{ id: string }>('INSERT INTO access_tokens (name, token_hash) VALUES ($1, $2) RETURNING id', [name, hashToken(generateToken('tenxbrain_'))]);
     const check = (await doctor()).legacy_token_null_scope;
     expect(check.status).toBe('warn');
     const tokens = check.details?.tokens as Array<{ id: string; name: string; argv: string[] }>;
-    expect(tokens).toContainEqual({ id: legacy.id, name, argv: ['gbrain', 'auth', 'rescope', '--id', legacy.id, '--scopes', 'read,write'] });
+    expect(tokens).toContainEqual({ id: legacy.id, name, argv: ['tenxbrain', 'auth', 'rescope', '--id', legacy.id, '--scopes', 'read,write'] });
     expect(check.fix).toMatchObject({ consent: ['credentials'], actor: 'agent' });
     expect((check.fix as { user_message?: string }).user_message).toContain('full read, write and admin');
     await engine.executeRaw("UPDATE access_tokens SET scopes = '{read,write}' WHERE id = $1::uuid", [legacy.id]);

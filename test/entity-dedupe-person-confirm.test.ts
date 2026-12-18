@@ -106,7 +106,7 @@ test('a cross-source group holding two pages of one source is never confirmed or
   expect((await cliJson(['confirm'])).entries.map((e: { id: string }) => e.id)).not.toContain(cross.id);
   const refusal = await cli(['confirm', cross.id]).then(() => null, (e: unknown) => e as { code: string; reason: string; message: string });
   expect(refusal).toMatchObject({ code: 'dedupe_group_not_confirmable', reason: 'same_source_members' });
-  expect(refusal!.message).toContain('gbrain dedupe reject');
+  expect(refusal!.message).toContain('tenxbrain dedupe reject');
   expect(await identities()).toEqual([]);
 });
 
@@ -125,7 +125,7 @@ test("doctor's reject suggestion for a decision with no group id names its ident
   await engine.applyIdentityDecisions({ upsert: [{ decision_id: decisionId(members), verdict: 'same', members, group_id: null, entity_id: 'alice-identity',
     canonical: members[0]!, decided_by: 'owner', decided_at: '2026-11-18T00:00:00Z', origin: 'database', home_source_id: null, git_blob: null }] });
   const check = await doctor();
-  expect(check.fix.user_message).toContain('`gbrain dedupe reject alice-identity`');
+  expect(check.fix.user_message).toContain('`tenxbrain dedupe reject alice-identity`');
   await cli(['reject', 'alice-identity']);
   expect((await engine.listIdentityDecisions()).decisions.map(d => d.verdict)).toEqual(['different']);
 });

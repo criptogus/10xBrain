@@ -10,15 +10,15 @@
  *   fenced role).
  * - `ownersWithoutHeartbeat`: the owner identities stamped on this host's
  *   running claims that have no heartbeat row (doctor
- *   `consumers_without_heartbeat`): an older gbrain writes no row, so this is
+ *   `consumers_without_heartbeat`): an older tenxbrain writes no row, so this is
  *   the only evidence such a process leaves.
  * - `hostIdentityMismatches`: a worktree this filesystem holds whose binding
  *   belongs to another host identity (doctor `host_identity_mismatch`): the
  *   same machine id in both `host.json` files, or (containers without a
  *   machine id) the binding's local path exists here with its managed marker
  *   and this process's `host.json` was minted after the binding under a
- *   different `HOME`/`GBRAIN_HOME`. A re-minted identity never re-owns a
- *   binding; the fix is `GBRAIN_HOME` on the supervisor.
+ *   different `HOME`/`TENX_HOME`. A re-minted identity never re-owns a
+ *   binding; the fix is `TENX_HOME` on the supervisor.
  */
 import { existsSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -76,20 +76,20 @@ export interface HostIdentityMismatch {
   this_host: { host_id: string; host_json_path: string; minted_under: Record<string, unknown> | null };
   /** The owner's identity file, from its heartbeat row when one exists (`unknown` otherwise). */
   owner_host: { host_id: string; host_json_path: string | 'unknown'; persistence_home: string | 'unknown'; minted_under: Record<string, unknown> | 'unknown'; last_seen: string | null };
-  /** The one-line fix for the supervisor: `GBRAIN_HOME=<owner's home>` (the parent value; config appends `.gbrain`). */
+  /** The one-line fix for the supervisor: `TENX_HOME=<owner's home>` (the parent value; config appends `.tenxbrain`). */
   fix_env: string | null;
 }
 
 type OwnerBinding = { worktree_id: string; owner_host_id: string; local_path: string; created_at: string; source_ids: string[] | null };
 type OwnerRow = { host_id: string; host_json_path: string; persistence_home: string; minted_under: unknown; renewed_at: string };
 
-/** The `GBRAIN_HOME` parent value a supervisor sets so this process mints under the owner's home: the owner's `gbrain_home`, else its persistence home's grandparent (`<home>/.gbrain/persistence`). */
+/** The `TENX_HOME` parent value a supervisor sets so this process mints under the owner's home: the owner's `tenxbrain_home`, else its persistence home's grandparent (`<home>/.tenxbrain/persistence`). */
 function fixEnv(owner: OwnerRow | undefined): string | null {
   // An identity given at open (engine-open.ts) has no home to point a supervisor at.
   if (isEmbeddedIdentityValue(owner?.host_json_path) || isEmbeddedIdentityValue(owner?.persistence_home)) return null;
   const minted = owner ? parse(owner.minted_under) : null;
-  if (typeof minted?.gbrain_home === 'string' && minted.gbrain_home) return `GBRAIN_HOME=${minted.gbrain_home}`;
-  if (owner?.persistence_home) return `GBRAIN_HOME=${dirname(dirname(owner.persistence_home))}`;
+  if (typeof minted?.tenxbrain_home === 'string' && minted.tenxbrain_home) return `TENX_HOME=${minted.tenxbrain_home}`;
+  if (owner?.persistence_home) return `TENX_HOME=${dirname(dirname(owner.persistence_home))}`;
   return null;
 }
 function parse(value: unknown): Record<string, unknown> | null {
@@ -121,7 +121,7 @@ export async function hostIdentityMismatches(engine: BrainEngine, me: LocalHostI
     const owner = owners.find(row => row.host_id === binding.owner_host_id);
     const ownerMinted = owner ? parse(owner.minted_under) : null;
     const sameMachine = !!me.minted_under?.machine_id && ownerMinted?.machine_id === me.minted_under.machine_id;
-    const differentHome = !ownerMinted || ownerMinted.home !== me.minted_under?.home || ownerMinted.gbrain_home !== me.minted_under?.gbrain_home;
+    const differentHome = !ownerMinted || ownerMinted.home !== me.minted_under?.home || ownerMinted.tenxbrain_home !== me.minted_under?.tenxbrain_home;
     const mintedAfter = myMintedAt !== null && myMintedAt > Date.parse(binding.created_at);
     const onThisFilesystem = !sameMachine && exists(binding.local_path) && marked(binding.local_path) && mintedAfter && differentHome;
     if (!sameMachine && !onThisFilesystem) continue;

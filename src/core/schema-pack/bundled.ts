@@ -3,18 +3,18 @@
 // (CLI/MCP inspection, active-pack loading, mutation guards, upgrade
 // discovery) on this one list so they cannot drift.
 //
-// v0.39 T8 — gbrain-base + gbrain-recommended.
+// v0.39 T8 — tenxbrain-base + tenxbrain-recommended.
 // v0.41 T4 — lens packs: creator, investor, engineer, everything (meta-pack).
-// v0.42 type-unification — gbrain-base-v2, the 15-type canonical successor.
+// v0.42 type-unification — tenxbrain-base-v2, the 15-type canonical successor.
 
 export const BUNDLED_PACK_NAMES = [
-  'gbrain-base',
-  'gbrain-recommended',
-  'gbrain-creator',
-  'gbrain-investor',
-  'gbrain-engineer',
-  'gbrain-everything',
-  'gbrain-base-v2',
+  'tenxbrain-base',
+  'tenxbrain-recommended',
+  'tenxbrain-creator',
+  'tenxbrain-investor',
+  'tenxbrain-engineer',
+  'tenxbrain-everything',
+  'tenxbrain-base-v2',
   'company-brain',
 ] as const;
 

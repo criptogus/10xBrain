@@ -1,5 +1,5 @@
 /**
- * #9919: gbrain jobs cancel --group <unknown> exited 1, but with --json it printed jobs: 0 and exited 0, because
+ * #9919: tenxbrain jobs cancel --group <unknown> exited 1, but with --json it printed jobs: 0 and exited 0, because
  * the JSON branch returned before the empty-group check.
  *
  * 1. Protects: an empty spend group exits 1 in both modes; --json prints a structured not_found error.

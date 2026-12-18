@@ -1,6 +1,6 @@
 /**
- * GBRA-199: a harness or bot grant a gbrain install path mints (`gbrain mcp
- * provision` profiles, `gbrain agent register` presets) calls the full
+ * GBRA-199: a harness or bot grant a tenxbrain install path mints (`tenxbrain mcp
+ * provision` profiles, `tenxbrain agent register` presets) calls the full
  * surface but lists only the memory verbs and request_tools over HTTP, like a
  * stdio registration with `--advertise verbs`. An operator's explicit surface
  * lists that surface in full, and a grant that was operator-pinned before
@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import express from 'express';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { readClientGrant, resolveGrantProfile } from '../src/core/grants/service.ts';
 import { provisionHarnessGrant } from '../src/commands/mcp-provision.ts';
@@ -28,18 +28,18 @@ import { filterOpsForSurface, INSTALL_SURFACE_SET_BY } from '../src/mcp/surface.
 import { withEnv } from './helpers/with-env.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 let home: string;
 let server: Server;
 let base: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-install-listing-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-install-listing-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
   await engine.setConfig('eval.capture', 'false');
-  provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const app = express();
   server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const address = server.address();
@@ -81,7 +81,7 @@ const VERBS_LISTING = [...filterOpsForSurface(operations, 'verbs').map(o => o.na
 
 describe('install-default grants list the memory verbs over HTTP', () => {
   test('a provisioned memory-writer lists the verbs, correct and request_tools, and an unlisted write stays callable', async () => {
-    const created = await withEnv({ GBRAIN_HOME: home }, () => provisionHarnessGrant(engine,
+    const created = await withEnv({ TENX_HOME: home }, () => provisionHarnessGrant(engine,
       { name: 'listing-writer-example', harness: 'generic', url: `${base}/mcp`, profile: 'memory-writer' }, 'test'));
     expect(created.grant.surface).toBe('full');
     expect(created.grant.surfaceSetBy).toBe(INSTALL_SURFACE_SET_BY);
@@ -94,7 +94,7 @@ describe('install-default grants list the memory verbs over HTTP', () => {
   }, 60_000);
 
   test('an operator rescope to --surface full lists the whole surface', async () => {
-    const created = await withEnv({ GBRAIN_HOME: home }, () => provisionHarnessGrant(engine,
+    const created = await withEnv({ TENX_HOME: home }, () => provisionHarnessGrant(engine,
       { name: 'listing-operator-example', harness: 'generic', url: `${base}/mcp`, profile: 'memory-writer' }, 'test'));
     await provider.rescopeClient(created.grant.clientId, { surface: 'full' });
     expect((await readClientGrant(engine, created.grant.clientId)).surfaceSetBy).toBe('operator');
@@ -122,7 +122,7 @@ describe('install-default grants list the memory verbs over HTTP', () => {
 
 describe('GST-4055: request_tools {surface} reaches every later stateless session of the same OAuth client, and only that client', () => {
   test('widen in one request, then each new request lists and calls the wider surface; another client and an anonymous caller do not', async () => {
-    const make = (name: string) => withEnv({ GBRAIN_HOME: home }, () => provisionHarnessGrant(engine, { name, harness: 'generic', url: `${base}/mcp`, profile: 'memory-writer' }, 'test'));
+    const make = (name: string) => withEnv({ TENX_HOME: home }, () => provisionHarnessGrant(engine, { name, harness: 'generic', url: `${base}/mcp`, profile: 'memory-writer' }, 'test'));
     const widening = await make('stateless-widen-example');
     const bystander = await make('stateless-bystander-example');
     const bearer = await token(widening.grant.clientId, widening.credentials!.client_secret!);

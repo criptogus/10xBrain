@@ -30,7 +30,7 @@
  *   - Fail-open everywhere. No key / offline / 4xx / malformed body / cache
  *     unwritable → keep whatever we had (stale cache, else static fallback).
  *     Discovery must never break a connect.
- *   - Kill switch: GBRAIN_MODEL_DISCOVERY=off|0 disables refresh (the test
+ *   - Kill switch: TENX_MODEL_DISCOVERY=off|0 disables refresh (the test
  *     preload sets it — no network in test lanes; incident escape hatch in
  *     prod).
  *
@@ -202,7 +202,7 @@ export function rankOpenAIChatModels(
 
 // File-identity-keyed memo: the sync read fires per model resolution on OpenAI-keyed
 // installs — statSync is far cheaper than read+parse, and staleness is
-// already tolerated by design. Keyed on path too (GBRAIN_HOME can change in
+// already tolerated by design. Keyed on path too (TENX_HOME can change in
 // tests). mtime alone is insufficient: two fast writes can share an observed
 // timestamp, while an external atomic rename can preserve it deliberately.
 // ino changes across atomic replacement, whether the write comes from this
@@ -275,7 +275,7 @@ let _warnedUnpriced: string | null = null;
 // every engine connect and every gateway-refresh job. One attempt per
 // backoff window, success or fail. The attempt stamp is BOTH module state
 // (fast path) and persisted in the cache file (short-lived CLI processes —
-// each `gbrain <cmd>` is a fresh process, so module state alone would re-pay
+// each `tenxbrain <cmd>` is a fresh process, so module state alone would re-pay
 // the timeout per invocation on an offline shell).
 const FAILURE_BACKOFF_MS = 10 * 60 * 1000;
 let _lastAttemptAt = 0;
@@ -348,14 +348,14 @@ export interface RefreshOpts {
 /**
  * Refresh the discovery cache from `GET /v1/models`, at most once per TTL.
  * Best-effort by contract: never throws, never blocks longer than
- * FETCH_TIMEOUT_MS, no-ops without a key, with GBRAIN_MODEL_DISCOVERY=off, or
- * when a `gbrain setup` receipt recorded provider use as declined.
+ * FETCH_TIMEOUT_MS, no-ops without a key, with TENX_MODEL_DISCOVERY=off, or
+ * when a `tenxbrain setup` receipt recorded provider use as declined.
  * Call site: the gateway's discoverBeforeOpenAICall, once per reconfigure,
  * when an OpenAI-routed call is about to go out (#6607: never on engine
  * connect, so a brain that never calls OpenAI sends nothing).
  */
 export async function refreshLatestOpenAIModels(opts: RefreshOpts = {}): Promise<void> {
-  const disc = process.env.GBRAIN_MODEL_DISCOVERY;
+  const disc = process.env.TENX_MODEL_DISCOVERY;
   if (disc === 'off' || disc === '0') return;
   const env = opts.env ?? process.env;
   const apiKey = env.OPENAI_API_KEY;
@@ -383,7 +383,7 @@ export async function refreshLatestOpenAIModels(opts: RefreshOpts = {}): Promise
   );
   const effectivePersistedAttempt = legacyPreUpgradeStamp ? 0 : persistedAttempt;
   if (!opts.force && Date.now() - Math.max(moduleAttempt, effectivePersistedAttempt) < FAILURE_BACKOFF_MS) return;
-  // A key in the environment is not consent: `gbrain setup` recorded provider
+  // A key in the environment is not consent: `tenxbrain setup` recorded provider
   // use as declined for this install, so discovery never contacts the account.
   // An unreadable record fails closed (no request).
   try { if (providerDeclineRecord()) return; } catch { return; }

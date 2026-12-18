@@ -1,9 +1,9 @@
 /**
- * Scoped GBRAIN_PGLITE_SNAPSHOT overrides. Extracts the inline W0 pattern
+ * Scoped TENX_PGLITE_SNAPSHOT overrides. Extracts the inline W0 pattern
  * from test/migrate.test.ts (save → delete → restore-exact-prior, including
  * was-undefined → delete) into a composable helper.
  *
- * Why: PGLiteEngine.connect() reads GBRAIN_PGLITE_SNAPSHOT to warm-start from
+ * Why: PGLiteEngine.connect() reads TENX_PGLITE_SNAPSHOT to warm-start from
  * a schema snapshot. Tests whose premise is an EMPTY PGLite (no config table,
  * pre-migration state) must opt out for the connect they own — and restore
  * the exact prior value so later engines in the same shard process still get
@@ -21,14 +21,14 @@
 import { withEnv } from './with-env.ts';
 
 /**
- * Run fn with GBRAIN_PGLITE_SNAPSHOT set to `value` (undefined = deleted),
+ * Run fn with TENX_PGLITE_SNAPSHOT set to `value` (undefined = deleted),
  * restoring the exact prior state via try/finally.
  */
 export async function withSnapshotValue<T>(
   value: string | undefined,
   fn: () => T | Promise<T>,
 ): Promise<T> {
-  return withEnv({ GBRAIN_PGLITE_SNAPSHOT: value }, fn);
+  return withEnv({ TENX_PGLITE_SNAPSHOT: value }, fn);
 }
 
 /** Run fn with the PGLite snapshot fast path disabled (true cold start). */

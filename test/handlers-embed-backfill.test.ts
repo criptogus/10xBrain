@@ -40,7 +40,7 @@ afterAll(async () => {
 beforeEach(async () => {
   // Clean minion_jobs + lock rows. Preserve config (schema version + flags).
   await engine.executeRaw('DELETE FROM minion_jobs');
-  await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-embed-backfill:%'`);
+  await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-embed-backfill:%'`);
   await engine.unsetConfig('pricing.overrides');
   await engine.unsetConfig('embed.backfill_max_usd');
   await engine.unsetConfig('spend.posture');
@@ -103,7 +103,7 @@ describe('embed-backfill handler — D2 lock contract', () => {
         expect(opts?.assertOwned).toBeDefined();
         await opts!.assertOwned!();
         await engine.transaction(tx => opts!.assertOwned!(tx));
-        await engine.executeRaw("UPDATE gbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='gbrain-embed-backfill:default'");
+        await engine.executeRaw("UPDATE tenxbrain_cycle_locks SET acquisition_token=gen_random_uuid() WHERE id='tenxbrain-embed-backfill:default'");
         await expect(engine.transaction(tx => opts!.assertOwned!(tx))).rejects.toThrow('stolen');
         expect(opts!.signal!.aborted).toBe(true);
         checked = true;
@@ -116,7 +116,7 @@ describe('embed-backfill handler — D2 lock contract', () => {
 
   test('IRON-RULE: second call returns already_in_progress when lock is held', async () => {
     // Hold the per-source lock externally
-    const lock = await tryAcquireDbLock(engine, 'gbrain-embed-backfill:default', 60);
+    const lock = await tryAcquireDbLock(engine, 'tenxbrain-embed-backfill:default', 60);
     expect(lock).not.toBeNull();
 
     try {
@@ -137,7 +137,7 @@ describe('embed-backfill handler — D2 lock contract', () => {
     await engine.executeRaw(
       `INSERT INTO sources (id, name, config) VALUES ('other-src', 'other-src', '{"federated":true}') ON CONFLICT (id) DO NOTHING`,
     );
-    const lockA = await tryAcquireDbLock(engine, 'gbrain-embed-backfill:default', 60);
+    const lockA = await tryAcquireDbLock(engine, 'tenxbrain-embed-backfill:default', 60);
     expect(lockA).not.toBeNull();
     try {
       // 'other-src' should still succeed
@@ -154,7 +154,7 @@ describe('embed-backfill handler — D2 lock contract', () => {
     await handler(fakeJob({ sourceId: 'default' }));
 
     // After handler returns, the lock row should NOT block a fresh acquire.
-    const lock = await tryAcquireDbLock(engine, 'gbrain-embed-backfill:default', 60);
+    const lock = await tryAcquireDbLock(engine, 'tenxbrain-embed-backfill:default', 60);
     expect(lock).not.toBeNull();
     await lock?.release();
   });
@@ -168,7 +168,7 @@ describe('embed-backfill handler — D2 lock contract', () => {
     }
     // Lock was never acquired (throw happened in parseParams pre-lock),
     // so the row should be cleanly absent. Verify a fresh acquire works.
-    const lock = await tryAcquireDbLock(engine, 'gbrain-embed-backfill:default', 60);
+    const lock = await tryAcquireDbLock(engine, 'tenxbrain-embed-backfill:default', 60);
     expect(lock).not.toBeNull();
     await lock?.release();
   });
@@ -203,7 +203,7 @@ describe('embed-backfill handler — #4283 honesty gates', () => {
       runStale: async () => ({ ...drainBase, embedded: 0, chunksProcessed: 10, invalidated: 10 }),
     });
     await expect(handler(fakeJob({ sourceId: 'default' }))).rejects.toThrow();
-    const lock = await tryAcquireDbLock(engine, 'gbrain-embed-backfill:default', 60);
+    const lock = await tryAcquireDbLock(engine, 'tenxbrain-embed-backfill:default', 60);
     expect(lock).not.toBeNull();
     await lock?.release();
   });
@@ -437,7 +437,7 @@ describe('embed-backfill handler — #4571 unpriced embedding models', () => {
     // the wedged-drain shape and previously had NO watchdog (it bypasses
     // runEmbedCore). Wedge the drain: it honors the abort signal (as the
     // real embedStaleForSource does) but otherwise never settles.
-    await withEnv({ GBRAIN_EMBED_STALL_ABORT_SECONDS: '1' }, async () => {
+    await withEnv({ TENX_EMBED_STALL_ABORT_SECONDS: '1' }, async () => {
       const handler = makeEmbedBackfillHandler(engine, {
         runStale: async (_e, _s, opts) =>
           await new Promise((resolve) => {

@@ -26,12 +26,12 @@ let home: string;
 
 function childEnv(): Record<string, string> {
   return keylessBrainEnv(process.env, home, {
-    DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined,
-    GBRAIN_NON_INTERACTIVE: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_BANNER: '1', NO_COLOR: '1',
+    DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined,
+    TENX_NON_INTERACTIVE: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_BANNER: '1', NO_COLOR: '1',
   });
 }
 
-async function gbrain(args: string[]): Promise<{ code: number; out: string }> {
+async function tenxbrain(args: string[]): Promise<{ code: number; out: string }> {
   const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], { cwd: home, env: childEnv(), stdin: Bun.file('/dev/null'), stdout: 'pipe', stderr: 'pipe' });
   const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
   return { code, out: `${stdout}\n${stderr}` };
@@ -47,10 +47,10 @@ async function session<T>(serveArgs: string[], fn: (client: Client, changed: () 
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-advertised-'));
-  const init = await gbrain(['init', '--pglite', '--no-embedding']);
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-advertised-'));
+  const init = await tenxbrain(['init', '--pglite', '--no-embedding']);
   if (init.code !== 0) throw new Error(`init failed: ${init.out}`);
-  const set = await gbrain(['config', 'set', 'mcp.advertised_surface', 'verbs']);
+  const set = await tenxbrain(['config', 'set', 'mcp.advertised_surface', 'verbs']);
   if (set.code !== 0) throw new Error(`config set failed: ${set.out}`);
 }, 180_000);
 afterAll(() => { rmSync(home, { recursive: true, force: true }); });
@@ -127,7 +127,7 @@ describe('stdio session', () => {
 
   test('search rows carry id when fetch is callable: callable full / advertised starter yes, a starter session only after request_tools widens it', async () => {
     const rowsOf = (res: unknown) => JSON.parse((res as { content: Array<{ text: string }> }).content[0].text) as Array<Record<string, unknown>>;
-    const advertise = await gbrain(['config', 'set', 'mcp.advertised_surface', 'starter']);
+    const advertise = await tenxbrain(['config', 'set', 'mcp.advertised_surface', 'starter']);
     expect(advertise.code).toBe(0);
     try {
       await session([], async (client) => {
@@ -153,13 +153,13 @@ describe('stdio session', () => {
         expect(fetched.isError).toBeFalsy();
       });
     } finally {
-      const restore = await gbrain(['config', 'set', 'mcp.advertised_surface', 'verbs']);
+      const restore = await tenxbrain(['config', 'set', 'mcp.advertised_surface', 'verbs']);
       expect(restore.code).toBe(0);
     }
   }, 180_000);
 
   test('serve --surface full --advertise verbs (an explicit full registration) lists the verbs and request_tools over any config, instructs from that list, and keeps every operation callable', async () => {
-    const advertise = await gbrain(['config', 'set', 'mcp.advertised_surface', 'full']);
+    const advertise = await tenxbrain(['config', 'set', 'mcp.advertised_surface', 'full']);
     expect(advertise.code).toBe(0);
     try {
       await session(['--surface', 'full', '--advertise', 'verbs'], async (client) => {
@@ -179,7 +179,7 @@ describe('stdio session', () => {
         expect((await client.listTools()).tools.map(t => t.name)).toContain('put_page');
       });
     } finally {
-      const restore = await gbrain(['config', 'set', 'mcp.advertised_surface', 'verbs']);
+      const restore = await tenxbrain(['config', 'set', 'mcp.advertised_surface', 'verbs']);
       expect(restore.code).toBe(0);
     }
   }, 180_000);

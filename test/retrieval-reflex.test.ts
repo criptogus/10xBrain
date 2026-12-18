@@ -13,7 +13,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { normalizeAlias } from '../src/core/search/alias-normalize.ts';
 import { resolveEntitiesToPointers } from '../src/core/context/retrieval-reflex.ts';
 import { extractCandidates } from '../src/core/context/entity-salience.ts';
-import { createGBrainContextEngine } from '../src/core/context-engine.ts';
+import { createTenxBrainContextEngine } from '../src/core/context-engine.ts';
 import { disposeReflex, lexicalArmsEnabled } from '../src/core/context/reflex.ts';
 import { TAKES_FENCE_BEGIN, TAKES_FENCE_END } from '../src/core/takes-fence.ts';
 
@@ -201,7 +201,7 @@ describe('resolveEntitiesToPointers', () => {
 
   // The pre-v110 alias-table-absence case lives in its own file
   // (test/retrieval-reflex-pre-v110.test.ts): it DROPS page_aliases, and
-  // "restoring" via initSchema() is a trap under GBRAIN_PGLITE_SNAPSHOT —
+  // "restoring" via initSchema() is a trap under TENX_PGLITE_SNAPSHOT —
   // the snapshot fast-path short-circuits initSchema, the table never comes
   // back, and every later alias test in the sharing file fails with 42P01.
 });
@@ -209,13 +209,13 @@ describe('resolveEntitiesToPointers', () => {
 describe('context-engine assemble() — Retrieval Reflex integration', () => {
   // Each test wraps its body in withEnv (NOT a beforeEach env mutation) so the
   // flag is restored even on throw — required by check-test-isolation rule R1.
-  const REFLEX_ON = { GBRAIN_RETRIEVAL_REFLEX: 'true' };
+  const REFLEX_ON = { TENX_RETRIEVAL_REFLEX: 'true' };
 
   test('regression: a named entity with a page surfaces a pointer (host resolver path)', async () => {
     await withEnv(REFLEX_ON, async () => {
       await seed('people/alice-example', 'Alice Example', 'Alice is a founder.');
       // Inject a resolver the way the OpenClaw host (ctx.brainQuery) or serve IPC would.
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws',
         resolveEntities: (candidates, opts) =>
           resolveEntitiesToPointers(engine, 'default', candidates, opts),
@@ -233,7 +233,7 @@ describe('context-engine assemble() — Retrieval Reflex integration', () => {
   test('turn delivered via `prompt` with empty `messages` still fires the reflex (codex-app-server path)', async () => {
     await withEnv(REFLEX_ON, async () => {
       await seed('people/alice-example', 'Alice Example', 'Alice is a founder.');
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-prompt',
         resolveEntities: (candidates, opts) =>
           resolveEntitiesToPointers(engine, 'default', candidates, opts),
@@ -251,11 +251,11 @@ describe('context-engine assemble() — Retrieval Reflex integration', () => {
   });
 
   test('the separate current prompt wins over a historical user message without changing caller messages', async () => {
-    await withEnv({ ...REFLEX_ON, GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS: '1', GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER: 'false' }, async () => {
+    await withEnv({ ...REFLEX_ON, TENX_RETRIEVAL_REFLEX_WINDOW_TURNS: '1', TENX_RETRIEVAL_REFLEX_VOLUNTEER: 'false' }, async () => {
       await seed('people/alice-example', 'Alice Example', 'Alice is a founder.');
       await seed('people/bob-example', 'Bob Example', 'Bob is a founder.');
       const seen: string[] = [];
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-prompt-ignored',
         resolveEntities: (candidates, opts) => {
           seen.push(...candidates.map((c) => c.query));
@@ -277,11 +277,11 @@ describe('context-engine assemble() — Retrieval Reflex integration', () => {
   });
 
   test('fenced repeated text remains historical while a legacy included current turn is not duplicated', async () => {
-    await withEnv({ ...REFLEX_ON, GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS: '1', GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER: 'false' }, async () => {
+    await withEnv({ ...REFLEX_ON, TENX_RETRIEVAL_REFLEX_WINDOW_TURNS: '1', TENX_RETRIEVAL_REFLEX_VOLUNTEER: 'false' }, async () => {
       const prompt = 'tell me about Alice Example';
       const messages = [{ role: 'user', content: prompt }];
       const seen: Array<{ priorContextText?: string; candidates: string[] }> = [];
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-repeat',
         resolveEntities: async (candidates, opts) => {
           seen.push({ priorContextText: opts.priorContextText, candidates: candidates.map((candidate) => candidate.query) });
@@ -305,7 +305,7 @@ describe('context-engine assemble() — Retrieval Reflex integration', () => {
 
   test('no resolver available (PGLite, no serve/host) → no throw, live context still present', async () => {
     await withEnv(REFLEX_ON, async () => {
-      const ce = createGBrainContextEngine({ workspaceDir: '/tmp/rr-test-ws-2' });
+      const ce = createTenxBrainContextEngine({ workspaceDir: '/tmp/rr-test-ws-2' });
       const res = await ce.assemble({
         sessionId: 's2',
         messages: [{ role: 'user', content: 'what about Alice Example?' }],
@@ -319,7 +319,7 @@ describe('context-engine assemble() — Retrieval Reflex integration', () => {
   test('zero salient candidates → no brain touch, no pointer block', async () => {
     await withEnv(REFLEX_ON, async () => {
       let called = false;
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-3',
         resolveEntities: async () => { called = true; return null; },
       });
@@ -339,7 +339,7 @@ describe('context-engine assemble() — Retrieval Reflex integration', () => {
   test('weak-only smalltalk reaches the resolver but yields no pointer block', async () => {
     await withEnv(REFLEX_ON, async () => {
       let called = false;
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-3b',
         resolveEntities: async (candidates) => {
           called = true;
@@ -358,7 +358,7 @@ describe('context-engine assemble() — Retrieval Reflex integration', () => {
   test('suppression uses PRIOR turns only, not the current message', async () => {
     await withEnv(REFLEX_ON, async () => {
       await seed('people/alice-example', 'Alice Example', 'A founder.');
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-4',
         resolveEntities: (candidates, opts) =>
           resolveEntitiesToPointers(engine, 'default', candidates, opts),
@@ -378,12 +378,12 @@ describe('context-engine assemble() — Retrieval Reflex integration', () => {
 });
 
 describe('v0.43 (#2095) — rolling window extraction through assemble()', () => {
-  const REFLEX_ON = { GBRAIN_RETRIEVAL_REFLEX: 'true' };
+  const REFLEX_ON = { TENX_RETRIEVAL_REFLEX: 'true' };
 
   test('entity named ONLY in a previous assistant turn yields a pointer now', async () => {
     await withEnv(REFLEX_ON, async () => {
       await seed('people/alice-example', 'Alice Example', 'Alice is a founder.');
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-w1',
         resolveEntities: (candidates, opts) =>
           resolveEntitiesToPointers(engine, 'default', candidates, opts),
@@ -403,9 +403,9 @@ describe('v0.43 (#2095) — rolling window extraction through assemble()', () =>
   });
 
   test('window=1 reproduces the legacy current-turn-only behavior', async () => {
-    await withEnv({ ...REFLEX_ON, GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS: '1' }, async () => {
+    await withEnv({ ...REFLEX_ON, TENX_RETRIEVAL_REFLEX_WINDOW_TURNS: '1' }, async () => {
       await seed('people/alice-example', 'Alice Example', 'Alice is a founder.');
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-w2',
         resolveEntities: (candidates, opts) =>
           resolveEntitiesToPointers(engine, 'default', candidates, opts),
@@ -425,7 +425,7 @@ describe('v0.43 (#2095) — rolling window extraction through assemble()', () =>
   test('windowed suppression is slug-only: a prior-turn MENTION does not suppress (codex D7)', async () => {
     await withEnv(REFLEX_ON, async () => {
       await seed('people/alice-example', 'Alice Example', 'A founder.');
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-w3',
         resolveEntities: (candidates, opts) =>
           resolveEntitiesToPointers(engine, 'default', candidates, opts),
@@ -448,7 +448,7 @@ describe('v0.43 (#2095) — rolling window extraction through assemble()', () =>
   test('windowed suppression still drops an already-surfaced page (slug in prior context)', async () => {
     await withEnv(REFLEX_ON, async () => {
       await seed('people/alice-example', 'Alice Example', 'A founder.');
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-w4',
         resolveEntities: (candidates, opts) =>
           resolveEntitiesToPointers(engine, 'default', candidates, opts),
@@ -467,7 +467,7 @@ describe('v0.43 (#2095) — rolling window extraction through assemble()', () =>
   test('fail-open: a throwing resolver under windowing never breaks the turn', async () => {
     await withEnv(REFLEX_ON, async () => {
       await seed('people/alice-example', 'Alice Example', 'A founder.');
-      const ce = createGBrainContextEngine({
+      const ce = createTenxBrainContextEngine({
         workspaceDir: '/tmp/rr-test-ws-w5',
         resolveEntities: async () => { throw new Error('resolver exploded'); },
       });
@@ -617,15 +617,15 @@ describe('windowTurnCount — knob edge semantics', () => {
     // read the env var directly, or the documented escape hatch is dead and
     // the window silently defaults to 4. withEnv() (not raw process.env
     // mutation) keeps the linter + isolation guard happy.
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS: '1' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_WINDOW_TURNS: '1' }, async () => {
       expect(windowTurnCount(null)).toBe(1);
     });
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS: '7' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_WINDOW_TURNS: '7' }, async () => {
       expect(windowTurnCount(null)).toBe(7);
       // Env wins over a config value too (env is the higher-precedence plane).
       expect(windowTurnCount({ retrieval_reflex_window_turns: 3 } as never)).toBe(7);
     });
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS: 'not-a-number' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_WINDOW_TURNS: 'not-a-number' }, async () => {
       // Garbage env falls through to config / default, not a crash.
       expect(windowTurnCount(null)).toBe(4);
     });
@@ -633,39 +633,39 @@ describe('windowTurnCount — knob edge semantics', () => {
 });
 
 describe('lexicalArmsEnabled — kill-switch resolution (env > config > default-ON)', () => {
-  const cfg = (o: object) => o as import('../src/core/config.ts').GBrainConfig;
+  const cfg = (o: object) => o as import('../src/core/config.ts').TenxBrainConfig;
 
   test('defaults ON with no env and no config', async () => {
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: undefined }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: undefined }, async () => {
       expect(lexicalArmsEnabled(null)).toBe(true);
       expect(lexicalArmsEnabled(cfg({}))).toBe(true);
     });
   });
 
   test('config file-plane key disables and re-enables', async () => {
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: undefined }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: undefined }, async () => {
       expect(lexicalArmsEnabled(cfg({ retrieval_reflex_lexical_arms: false }))).toBe(false);
       expect(lexicalArmsEnabled(cfg({ retrieval_reflex_lexical_arms: true }))).toBe(true);
     });
   });
 
   test('env beats config in BOTH directions (incident escape hatch)', async () => {
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: 'false' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: 'false' }, async () => {
       expect(lexicalArmsEnabled(cfg({ retrieval_reflex_lexical_arms: true }))).toBe(false);
     });
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: '0' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: '0' }, async () => {
       expect(lexicalArmsEnabled(null)).toBe(false);
     });
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: 'true' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: 'true' }, async () => {
       expect(lexicalArmsEnabled(cfg({ retrieval_reflex_lexical_arms: false }))).toBe(true);
     });
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: '1' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: '1' }, async () => {
       expect(lexicalArmsEnabled(cfg({ retrieval_reflex_lexical_arms: false }))).toBe(true);
     });
   });
 
   test('empty-string env falls through to config (not treated as set)', async () => {
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: '' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: '' }, async () => {
       expect(lexicalArmsEnabled(cfg({ retrieval_reflex_lexical_arms: false }))).toBe(false);
       expect(lexicalArmsEnabled(null)).toBe(true);
     });
@@ -673,11 +673,11 @@ describe('lexicalArmsEnabled — kill-switch resolution (env > config > default-
 
   test('incident-hatch parse is case-insensitive with common negatives (F11)', async () => {
     for (const v of ['FALSE', 'False', 'OFF', 'off', 'No', ' 0 ']) {
-      await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: v }, async () => {
+      await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: v }, async () => {
         expect(lexicalArmsEnabled(null)).toBe(false);
       });
     }
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS: 'TRUE' }, async () => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS: 'TRUE' }, async () => {
       expect(lexicalArmsEnabled(cfg({ retrieval_reflex_lexical_arms: false }))).toBe(true);
     });
   });

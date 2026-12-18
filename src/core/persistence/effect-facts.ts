@@ -35,12 +35,12 @@ export async function authorizeFactsBackstop(engine: BrainEngine, row: WriteRequ
     const [current] = await engine.executeRaw<{ bound_slug_prefixes: unknown }>('SELECT bound_slug_prefixes FROM oauth_clients WHERE client_id=$1', [row.principal_id]);
     if (current?.bound_slug_prefixes != null) throw opError('permission_denied', 'The current writer grant is confined.',
       `OAuth client ${row.principal_id} is now bound to slug prefixes, so facts from ${row.slug} are not extracted; the page itself is written. Widening the grant is the brain host operator's decision.`,
-      { fix: readFix('Lists the OAuth clients with their bound slug prefixes, read-only.', { argv: ['gbrain', 'auth', 'clients', '--json'] }) });
+      { fix: readFix('Lists the OAuth clients with their bound slug prefixes, read-only.', { argv: ['tenxbrain', 'auth', 'clients', '--json'] }) });
   } else if (row.principal_kind === 'local_cli' || row.principal_kind === 'local_stdio') {
     const [current] = await engine.executeRaw<{ prefixes: unknown }>("SELECT grant_ceiling->'slugPrefixes' AS prefixes FROM persistence_local_writers WHERE id=$1::uuid", [row.principal_id]);
     if (current?.prefixes != null) throw opError('permission_denied', 'The current writer grant is confined.',
       `Local writer ${row.principal_id} now has slug prefixes, so facts from ${row.slug} are not extracted; the page itself is written. Replacing the grant is the user's decision.`,
-      { fix: readFix('Lists the local writer registrations and their grants, read-only.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] }) });
+      { fix: readFix('Lists the local writer registrations and their grants, read-only.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] }) });
   }
 }
 

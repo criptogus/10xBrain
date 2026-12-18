@@ -46,26 +46,26 @@ async function fencedTarget(engine: BrainEngine) {
   return { sourceId, runId };
 }
 
-test('the verifying target of this run inherits the source flag; every other combination still fails never-synced', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('the verifying target of this run inherits the source flag; every other combination still fails never-synced', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const { sourceId, runId } = await fencedTarget(engine);
-    const freshness = (env: Record<string, string | undefined>) => withEnv({ GBRAIN_HOME: home, ...env }, () => checkSyncFreshness(engine));
-    expect(await freshness({ GBRAIN_GRADUATION_RUN: runId, GBRAIN_GRADUATION_SOURCE_PERSISTENCE: 'enabled' }))
+    const freshness = (env: Record<string, string | undefined>) => withEnv({ TENX_HOME: home, ...env }, () => checkSyncFreshness(engine));
+    expect(await freshness({ TENX_GRADUATION_RUN: runId, TENX_GRADUATION_SOURCE_PERSISTENCE: 'enabled' }))
       .toMatchObject({ status: 'ok', details: { writer_owned_count: 1, stale_count: 0 } });
-    for (const env of [{ GBRAIN_GRADUATION_RUN: runId, GBRAIN_GRADUATION_SOURCE_PERSISTENCE: 'disabled' },
-      { GBRAIN_GRADUATION_RUN: runId, GBRAIN_GRADUATION_SOURCE_PERSISTENCE: undefined },
-      { GBRAIN_GRADUATION_RUN: randomUUID(), GBRAIN_GRADUATION_SOURCE_PERSISTENCE: 'enabled' },
-      { GBRAIN_GRADUATION_RUN: undefined, GBRAIN_GRADUATION_SOURCE_PERSISTENCE: 'enabled' }]) {
+    for (const env of [{ TENX_GRADUATION_RUN: runId, TENX_GRADUATION_SOURCE_PERSISTENCE: 'disabled' },
+      { TENX_GRADUATION_RUN: runId, TENX_GRADUATION_SOURCE_PERSISTENCE: undefined },
+      { TENX_GRADUATION_RUN: randomUUID(), TENX_GRADUATION_SOURCE_PERSISTENCE: 'enabled' },
+      { TENX_GRADUATION_RUN: undefined, TENX_GRADUATION_SOURCE_PERSISTENCE: 'enabled' }]) {
       const check = await freshness(env);
       expect(check.status).toBe('fail');
       expect(check.message).toContain(`'${sourceId}': no successful sync recorded`);
     }
     for (const row of ["state='verified'", "role='source'"]) {
       await engine.executeRaw(`UPDATE persistence_graduation SET ${row}`);
-      expect((await freshness({ GBRAIN_GRADUATION_RUN: runId, GBRAIN_GRADUATION_SOURCE_PERSISTENCE: 'enabled' })).status).toBe('fail');
+      expect((await freshness({ TENX_GRADUATION_RUN: runId, TENX_GRADUATION_SOURCE_PERSISTENCE: 'enabled' })).status).toBe('fail');
       await engine.executeRaw("UPDATE persistence_graduation SET state='verifying',role='target'");
     }
     await engine.executeRaw('DELETE FROM persistence_graduation');
-    expect((await freshness({ GBRAIN_GRADUATION_RUN: runId, GBRAIN_GRADUATION_SOURCE_PERSISTENCE: 'enabled' })).status).toBe('fail');
+    expect((await freshness({ TENX_GRADUATION_RUN: runId, TENX_GRADUATION_SOURCE_PERSISTENCE: 'enabled' })).status).toBe('fail');
   }
 }), 120_000);

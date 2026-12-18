@@ -35,7 +35,7 @@ import { writerAdminTransaction } from '../engine-sql/writer-admin.ts';
 
 const writerStatusFix = (sourceId: string): Action => readFix(
   `Shows source ${sourceId}'s owner host, epoch, worktree state, admin_state and any publication still recovering, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 
 /** The binding contract and its statement live in engine-sql/write-misc.ts; these re-exports keep the import sites. */
 export { WORKTREE_BINDING_SQL, type GitDurabilitySetting, type WorktreeBinding } from '../engine-sql/write-misc.ts';
@@ -74,11 +74,11 @@ export async function managedPersistenceEnabled(engine: RawSqlEngine): Promise<b
 /**
  * #6331: the verify-step doctor of an engine graduation runs on the fenced target before cutover sets
  * `persistence_brain.enabled`. It judges writer ownership from the source's flag, which the parent passes in
- * GBRAIN_GRADUATION_SOURCE_PERSISTENCE, honored only while the target's graduation row is this run's `verifying` target.
+ * TENX_GRADUATION_SOURCE_PERSISTENCE, honored only while the target's graduation row is this run's `verifying` target.
  */
 export async function graduationVerifyInheritsPersistence(engine: BrainEngine): Promise<boolean> {
-  const runId = process.env.GBRAIN_GRADUATION_RUN;
-  if (process.env.GBRAIN_GRADUATION_SOURCE_PERSISTENCE !== 'enabled' || !runId) return false;
+  const runId = process.env.TENX_GRADUATION_RUN;
+  if (process.env.TENX_GRADUATION_SOURCE_PERSISTENCE !== 'enabled' || !runId) return false;
   const row = await readGraduationRow(engine);
   return row?.role === 'target' && row.state === 'verifying' && row.run_id === runId;
 }
@@ -128,7 +128,7 @@ export async function claimWorktree(engine: BrainEngine, sourceId: string, path:
   const lockPath = resolveCoordinationLock(root, candidateId, { reservation: existingPhysical?.coordinationPath }, hostId).path;
   const probe = await tryAcquireNativeLock(lockPath);
   if (!probe) throw opError('writer_lock_unavailable', 'Cannot acquire the new worktree coordination lock.',
-    `Another gbrain process holds the coordination lock for this checkout, so source ${sourceId} was not claimed. Check writer status and run the claim again once that process has finished.`,
+    `Another tenxbrain process holds the coordination lock for this checkout, so source ${sourceId} was not claimed. Check writer status and run the claim again once that process has finished.`,
     { fix: writerStatusFix(sourceId) });
   await probe.release();
   await claimWorktreeBinding(engine, async (store, tx) => {
@@ -137,7 +137,7 @@ export async function claimWorktree(engine: BrainEngine, sourceId: string, path:
     const source = await store.lockSource(sourceId);
     if (!source || source.archived) throw opError('source_changed', 'Only an active registered source can claim a worktree.',
       `Source ${sourceId} is missing or archived, so it cannot own a checkout; nothing was claimed. Check the registered sources; restoring an archived source is the user's decision.`,
-      { fix: readFix('Lists the registered sources with their archived state, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+      { fix: readFix('Lists the registered sources with their archived state, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
     const current = await store.binding(sourceId, hostId);
     if (current) {
       const sameRoot = current.local_path === root || (!!current.local_path && containsPath(current.local_path, root)
@@ -243,9 +243,9 @@ async function lockWorktree(binding: WorktreeBinding, waitMs: number, signal: Ab
         error.suggestion = `The directory at ${binding.local_path} is not the one this owner stamped (${isNewDeviceDirectoryMessage(error.message)
           ? 'a new directory on another filesystem device; owner token, brain, worktree and root match'
           : 'inode or birth time changed; owner token, brain, worktree, root and device match'}). `
-          + `If this checkout was restored or recreated at its recorded path, on the brain host run gbrain sources writer status ${binding.source_id} and note admin_state, `
-          + `then gbrain sources writer transfer prepare ${binding.source_id} --self-transfer --confirm-relocated-root --admin-intent writer_transfer_prepare --expected-state <admin_state>, `
-          + `then gbrain sources writer transfer accept ${binding.source_id} --path ${binding.local_path} --expected-epoch ${binding.owner_epoch} --manifest <manifest digest printed by prepare> `
+          + `If this checkout was restored or recreated at its recorded path, on the brain host run tenxbrain sources writer status ${binding.source_id} and note admin_state, `
+          + `then tenxbrain sources writer transfer prepare ${binding.source_id} --self-transfer --confirm-relocated-root --admin-intent writer_transfer_prepare --expected-state <admin_state>, `
+          + `then tenxbrain sources writer transfer accept ${binding.source_id} --path ${binding.local_path} --expected-epoch ${binding.owner_epoch} --manifest <manifest digest printed by prepare> `
           + `--self-transfer --confirm-relocated-root --admin-intent writer_transfer_accept --expected-state <admin_state from a fresh status>. Retry the original write with the same request_id afterwards; never remove the ownership markers.`;
         error.fix = relocatedRootTransferFix(binding.source_id, { root: binding.local_path, epoch: String(binding.owner_epoch) });
         throw error;
@@ -255,9 +255,9 @@ async function lockWorktree(binding: WorktreeBinding, waitMs: number, signal: Ab
       const why = !engine ? 'this caller cannot verify database ownership'
         : readPhysicalRootStamp(binding.local_path)?.birth === '0' ? 'this filesystem reports no birth time'
           : 'database ownership of this checkout did not verify';
-      error.suggestion = `The automatic device re-stamp did not apply because ${why}. On the brain host, run gbrain sources writer status ${binding.source_id} and note admin_state, `
-        + `then gbrain sources writer transfer prepare ${binding.source_id} --self-transfer --admin-intent writer_transfer_prepare --expected-state <admin_state>, `
-        + `then gbrain sources writer transfer accept ${binding.source_id} --path ${binding.local_path} --expected-epoch ${binding.owner_epoch} --manifest <manifest digest printed by prepare> `
+      error.suggestion = `The automatic device re-stamp did not apply because ${why}. On the brain host, run tenxbrain sources writer status ${binding.source_id} and note admin_state, `
+        + `then tenxbrain sources writer transfer prepare ${binding.source_id} --self-transfer --admin-intent writer_transfer_prepare --expected-state <admin_state>, `
+        + `then tenxbrain sources writer transfer accept ${binding.source_id} --path ${binding.local_path} --expected-epoch ${binding.owner_epoch} --manifest <manifest digest printed by prepare> `
         + `--self-transfer --admin-intent writer_transfer_accept --expected-state <admin_state from a fresh status>. Retry the original write with the same request_id afterwards.`;
       throw error;
     } catch (failure) { await lock.release(); throw failure; }
@@ -318,8 +318,8 @@ export function successorManifestMismatch(sourceId: string, root: string, expect
     'The transfer was prepared over every file of the old checkout, ignored files included; prepare it again so it covers tracked Git files only.',
     `Source ${sourceId}'s transfer manifest ${expected} was recorded by an older release over every file in the owner's checkout, including files Git ignores (such as .env files), so a clean clone at ${root} cannot match it and nothing was accepted. `
       + `Do not copy ignored files across. On the owner host, prepare the transfer again (it now records tracked Git files only), then accept with the new epoch and manifest it prints.`,
-    { fix: { argv: ['gbrain', 'sources', 'writer', 'transfer', 'prepare', sourceId, '--admin-intent', 'writer_transfer_prepare', '--expected-state', '<admin_state>'],
-      inputs: [{ name: 'admin_state', how: `admin_state from gbrain sources writer status ${sourceId} --json on the owner host` }],
+    { fix: { argv: ['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', sourceId, '--admin-intent', 'writer_transfer_prepare', '--expected-state', '<admin_state>'],
+      inputs: [{ name: 'admin_state', how: `admin_state from tenxbrain sources writer status ${sourceId} --json on the owner host` }],
       consent: [], actor: 'host_admin', requires_exclusive: false, docs: 'docs/architecture/topologies.md#transfer-manifest-scope',
       why: 'Re-records the transfer manifest over tracked Git files on the owner host; the successor then accepts with the printed epoch and manifest.' } });
   const untracked = candidate.scope === 'git' && candidate.untracked_count ? ` ${candidate.untracked_count} untracked file(s) here that Git does not ignore are not part of the manifest and do not cause this.` : '';
@@ -420,7 +420,7 @@ export async function cancelWriterTransfer(engine: BrainEngine, sourceId: string
     { fix: writerStatusFix(sourceId) });
   const lock = await acquireNativeLock(binding.coordination_path, { timeoutMs: 5000 });
   if (!lock) throw opError('write_pending', 'The worktree is busy; retry the cancel.',
-    `Another gbrain process holds source ${sourceId}'s coordination lock, so the transfer was not cancelled. Run the cancel again once that process has finished.`,
+    `Another tenxbrain process holds source ${sourceId}'s coordination lock, so the transfer was not cancelled. Run the cancel again once that process has finished.`,
     { fix: writerStatusFix(sourceId) });
   try {
     return await writerAdminTransaction(engine, async store => {
@@ -458,7 +458,7 @@ export async function acceptWriterTransfer(engine: BrainEngine, sourceId: string
   let probed = false, probeFailure: string | undefined;
   const lock = await acquireNativeLock(coordination, { timeoutMs: 5000 });
   if (!lock) throw opError('write_pending', 'Successor worktree is busy.',
-    `Another gbrain process holds the successor checkout's coordination lock, so source ${sourceId}'s transfer was not accepted. Run transfer accept again once that process has finished.`,
+    `Another tenxbrain process holds the successor checkout's coordination lock, so source ${sourceId}'s transfer was not accepted. Run transfer accept again once that process has finished.`,
     { fix: writerStatusFix(sourceId) });
   try {
     // #6099: verify in the scope the owner recorded (a manifest an older release prepared is in tree scope).

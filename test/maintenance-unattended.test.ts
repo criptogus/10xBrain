@@ -41,10 +41,10 @@ import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-f
 const KEYLESS: SafePhaseProviders = { embedding: false, decideConflict: false, fenceRepairModel: false, contentRepairModel: false };
 const KEYED: SafePhaseProviders = { ...KEYLESS, embedding: true };
 const HOUR = 60 * 60 * 1000;
-const FENCE = (claim: string) => ['## Facts', '<!--- gbrain:facts:begin -->',
+const FENCE = (claim: string) => ['## Facts', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
-  '| 1 | ' + claim + ' | fact | 1.0 | world | medium | 2017-01-01 |  | chat |  |', '<!--- gbrain:facts:end -->', ''].join('\n');
+  '| 1 | ' + claim + ' | fact | 1.0 | world | medium | 2017-01-01 |  | chat |  |', '<!--- tenxbrain:facts:end -->', ''].join('\n');
 
 describe('the unattended step list', () => {
   test('free and filesystem phases only, plus the bookkeeping GC; never the purge or a paid phase', () => {
@@ -80,7 +80,7 @@ for (const kind of testBackends()) {
     let stopObserving: () => void;
 
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), 'gbrain-upkeep-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-upkeep-'));
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema(); close = () => engine.disconnect(); }
       stopObserving = observeAIInvocations((event) => { calls.push(event.call.kind); });
@@ -121,12 +121,12 @@ for (const kind of testBackends()) {
       __setEmbedTransportForTests((async ({ values }: { values: string[] }) => ({ embeddings: values.map(() => new Array(dims).fill(0.01)) })) as never);
     }
 
-    const upkeep = (e: BrainEngine, opts: Parameters<typeof runUnattendedMaintenance>[1]) => withEnv({ GBRAIN_HOME: home }, () => runUnattendedMaintenance(e, opts));
+    const upkeep = (e: BrainEngine, opts: Parameters<typeof runUnattendedMaintenance>[1]) => withEnv({ TENX_HOME: home }, () => runUnattendedMaintenance(e, opts));
 
     async function maintainJson(args: string[]): Promise<Record<string, unknown>> {
       const out: string[] = [];
       const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { out.push(a.map(String).join(' ')); });
-      try { await withEnv({ GBRAIN_HOME: home }, () => runMaintain(engine, args)); } finally { spy.mockRestore(); }
+      try { await withEnv({ TENX_HOME: home }, () => runMaintain(engine, args)); } finally { spy.mockRestore(); }
       return JSON.parse(out.join('\n'));
     }
 
@@ -160,7 +160,7 @@ for (const kind of testBackends()) {
 
       for (const args of [['--purge', '--yes'], ['--purge', '--yes', '--expect', 'stale0hash00']]) {
         _resetCliExitVerdictForTests();
-        await withEnv({ GBRAIN_HOME: home }, () => runMaintain(engine, args));
+        await withEnv({ TENX_HOME: home }, () => runMaintain(engine, args));
         expect(currentExitCode()).toBe(1);
         expect(await remaining()).toEqual(['notes/gone', 'notes/recent']);
       }
@@ -227,7 +227,7 @@ for (const kind of testBackends()) {
 
     describe('error contract, one test per row', () => {
       test('lock held by another cycle: cycle_already_running, exit 0, wait', async () => {
-        const held = await tryAcquireDbLock(engine, 'gbrain-cycle', 5);
+        const held = await tryAcquireDbLock(engine, 'tenxbrain-cycle', 5);
         try {
           const outcome = await upkeep(engine, { runner: 'test', providers: KEYLESS });
           expect(outcome).toMatchObject({ status: 'skipped', exit: 0, code: 'cycle_already_running', fix: { actor: 'provider' } });
@@ -246,13 +246,13 @@ for (const kind of testBackends()) {
         await engine.setConfig('version', '1');
         try {
           const outcome = await upkeep(engine, { runner: 'test', providers: KEYLESS });
-          expect(outcome).toMatchObject({ status: 'skipped', exit: 0, code: 'migrations_pending', fix: { argv: ['gbrain', 'apply-migrations', '--yes'], actor: 'agent' } });
+          expect(outcome).toMatchObject({ status: 'skipped', exit: 0, code: 'migrations_pending', fix: { argv: ['tenxbrain', 'apply-migrations', '--yes'], actor: 'agent' } });
         } finally { await engine.setConfig('version', version!); }
       });
 
       test('low write capacity: the capacity code, exit 0, tell_user_to_run', async () => {
         const outcome = await upkeep(engine, { runner: 'test', providers: KEYLESS,
-          capacityPaused: async () => ({ command: 'gbrain config set persistence.capacity.max_request_ids 2000000', config_key: 'persistence.capacity.max_request_ids' }) });
+          capacityPaused: async () => ({ command: 'tenxbrain config set persistence.capacity.max_request_ids 2000000', config_key: 'persistence.capacity.max_request_ids' }) });
         expect(outcome).toMatchObject({ status: 'skipped', exit: 0, code: 'write_capacity_backpressure', fix: { actor: 'host_admin' } });
       });
 
@@ -467,7 +467,7 @@ for (const kind of testBackends()) {
       test('warn overdue, with a free fix on a keyless brain', async () => {
         await record(NOW - 72 * HOUR);
         const check = await checkUnattendedMaintenance(engine, { nowMs: NOW });
-        expect(check).toMatchObject({ status: 'warn', details: { state: 'overdue' }, fix: { argv: ['gbrain', 'maintain', '--unattended'], consent: [] } });
+        expect(check).toMatchObject({ status: 'warn', details: { state: 'overdue' }, fix: { argv: ['tenxbrain', 'maintain', '--unattended'], consent: [] } });
       });
 
       test('warn after 3 failures', async () => {
@@ -492,7 +492,7 @@ for (const kind of testBackends()) {
         await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [join(home, 'content')]);
         const check = await withEnv({ OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined, GEMINI_API_KEY: undefined }, () => checkCycleFreshness(engine));
         expect(check.status).toBe('warn');
-        expect(check.fix).toMatchObject({ argv: ['gbrain', 'dream', '--source', 'default'], consent: [] });
+        expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'dream', '--source', 'default'], consent: [] });
       });
     });
   });

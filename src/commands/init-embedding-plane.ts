@@ -1,6 +1,6 @@
 /**
  * GBRA-248 W0b: a re-init that fell back to keyless only because no provider
- * key was in reach (a cold GBRAIN_HOME, a container restarted without its
+ * key was in reach (a cold TENX_HOME, a container restarted without its
  * key) must not write embedding_disabled over a content database that already
  * carries an embedding identity. It keeps the database's model and width in
  * the file plane instead and says which key to set. Only stored vectors make
@@ -46,5 +46,5 @@ export async function recordInitEmbedding(engine: BrainEngine, model: string, di
 export function keptEmbeddingNotice(kept: KeptEmbedding): string {
   let key = 'the provider API key';
   try { key = resolveRecipe(splitProviderModelId(kept.model).provider !== null ? kept.model : `openai:${kept.model}`).recipe.auth_env?.required?.[0] ?? key; } catch { /* unknown provider: generic wording */ }
-  return `  Embedding: kept this database's ${kept.model} (${kept.dimensions}d) instead of disabling embeddings; no provider key was found. Set ${key}, then run gbrain embed --stale to embed pages written meanwhile.`;
+  return `  Embedding: kept this database's ${kept.model} (${kept.dimensions}d) instead of disabling embeddings; no provider key was found. Set ${key}, then run tenxbrain embed --stale to embed pages written meanwhile.`;
 }

@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { saveConfig, type GBrainConfig } from '../src/core/config.ts';
+import { saveConfig, type TenxBrainConfig } from '../src/core/config.ts';
 import { createPersistenceIpcProvider } from '../src/core/persistence/provider.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { readLocalWriter, registerLocalWriter, revokeLocalWriter, type LocalRegistration, type LocalGrant } from '../src/core/persistence/identity.ts';
@@ -26,15 +26,15 @@ let binding: PersistenceIpcBinding;
 let registration: LocalRegistration;
 let brainId: string;
 let calls: number;
-let selectedConfig: GBrainConfig;
+let selectedConfig: TenxBrainConfig;
 const inHome = <T>(run: () => Promise<T>) => withEnv({
-  GBRAIN_HOME: root, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined,
-  DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+  TENX_HOME: root, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined,
+  DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
 }, run);
 const config = () => ({ engine: 'pglite' as const, database_path: join(root, 'db'), embedding_disabled: false });
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-facts-resident-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-resident-'));
   await inHome(async () => {
     configureGateway({ embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536, env: {} });
     engine = new PGLiteEngine();
@@ -191,7 +191,7 @@ describe('resident managed fact-vector repair', () => {
     const run = async (extra: string[], expectedStatus = 0) => {
       const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'),
         'embed', '--stale', '--facts', '--source', sourceId, '--json', ...extra], {
-        cwd: root, env: { ...process.env, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe',
+        cwd: root, env: { ...process.env, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe',
       });
       const [stdout, stderr, status] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect({ status, stderr }).toMatchObject({ status: expectedStatus });

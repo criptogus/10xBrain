@@ -9,9 +9,9 @@ Read-only discovery. Checkout at `2ede415` (v0.59.11.0). The tree was left clean
   - **PR/push `selected-e2e`**: diff-selected via `select-e2e.ts`. Escape-hatch paths (`operations.ts`, `src/core/ops/`, `skills/`, workflows, `package.json`, …) select ALL files, minus `E2E_EXCLUSIONS`. Runs sequentially per shard through `run-e2e.sh` with `DATABASE_URL`. **No provider keys** are passed.
   - **Named jobs**: `jsonb-parity`, `tier1`, and `tier2` (skills.test.ts, with keys).
   - **Nightly `coverage-full-e2e`**: the whole `test/e2e/*.test.ts` glob, 4 shards, with coverage, plus OPENAI/ANTHROPIC keys (no VOYAGE/OPENROUTER/GOOGLE).
-- **`run-e2e.sh` scrubs `GBRAIN_REAL_*` / `HERMES_` / `GROK_` / `OPENCODE_`**, so the real-agent door files structurally skip in every e2e lane. Their venue is `heavy-tests.yml`.
+- **`run-e2e.sh` scrubs `TENX_REAL_*` / `HERMES_` / `GROK_` / `OPENCODE_`**, so the real-agent door files structurally skip in every e2e lane. Their venue is `heavy-tests.yml`.
 - **`persistence-validation.yml`** is `workflow_call`ed from `test.yml` on every PR. By name it runs `test/e2e/reconcile-crash*.test.ts` (postgres × Bun 1.3.11/1.3.13), `reconcile-pgbouncer`, `extract-atoms-page-state`, and `scripts/persistence/matrix.ts`.
-- **No PgBouncer service in `e2e.yml`**, so files gated on `GBRAIN_PGBOUNCER_URL` are skip-only in GitHub e2e. They execute only under `ci:local`/`ci:ubicloud`.
+- **No PgBouncer service in `e2e.yml`**, so files gated on `TENX_PGBOUNCER_URL` are skip-only in GitHub e2e. They execute only under `ci:local`/`ci:ubicloud`.
 
 ## Category counts (312 files, 71,361 LOC, 2,877 s)
 
@@ -46,7 +46,7 @@ Key-gated behaviour: on PR `selected-e2e`, every OPENAI/ANTHROPIC-gated describe
 
 ### 2. Attendance wrappers re-run the PGLite arm already run by the unit lane: rewrite at the wrapper (HIGH confidence)
 - **Files:** `test/e2e/attendance-retrieval-postgres.test.ts`, `test/e2e/attendance-repair-postgres.test.ts`, `test/e2e/extract-timeline-attendance-postgres.test.ts`. Each is one line, `import '../X.test.ts'`.
-- **Mechanism:** the imported scenarios use `for (const kind of ['pglite', ...(process.env.DATABASE_URL ? ['postgres'] : [])])`. They don't use `testBackends()`, so under the e2e `DATABASE_URL` they register **both** arms. The unit lane (URL stripped) already runs the PGLite arm. All 19 other wrappers use `registerPostgresTests` + `testBackends()`/connector-fixture, which honour `GBRAIN_TEST_BACKEND=postgres`.
+- **Mechanism:** the imported scenarios use `for (const kind of ['pglite', ...(process.env.DATABASE_URL ? ['postgres'] : [])])`. They don't use `testBackends()`, so under the e2e `DATABASE_URL` they register **both** arms. The unit lane (URL stripped) already runs the PGLite arm. All 19 other wrappers use `registerPostgresTests` + `testBackends()`/connector-fixture, which honour `TENX_TEST_BACKEND=postgres`.
 - **Measured against local pgvector pg16:**
   - `attendance-retrieval-postgres`: 387 tests, **183 PGLite (20.1 s) + 183 Postgres (21.9 s)**.
   - `attendance-repair-postgres`: 173 tests, **86 PGLite (22.7 s) + 87 Postgres (24.4 s)**.
@@ -60,7 +60,7 @@ Key-gated behaviour: on PR `selected-e2e`, every OPENAI/ANTHROPIC-gated describe
 
 ### 3. `test/e2e/v030_1-integration-pglite.test.ts`: delete, keeping 2 registry assertions in a unit file (HIGH confidence)
 - **Tests:** 14 tests across Lanes B/C/D/E + "Cross-lane integration".
-- **Why slow:** `beforeEach` does a cold `initSchema` (the file deletes `GBRAIN_PGLITE_SNAPSHOT`). Every test, including pure checkpoint helpers, pays about 2 s. Measured locally: 14 pass, each test 1.97–2.68 s, 30.3 s wall.
+- **Why slow:** `beforeEach` does a cold `initSchema` (the file deletes `TENX_PGLITE_SNAPSHOT`). Every test, including pure checkpoint helpers, pays about 2 s. Measured locally: 14 pass, each test 1.97–2.68 s, 30.3 s wall.
 - **Mutation probe:** I made `validateCheckpoint` return `resumeAt: 'pull'`. The e2e file fails 1 test; the owner `test/upgrade-checkpoint.serial.test.ts` fails "partial completion → resumeAt = next un-completed step" in **0.42 ms**.
 - **Per-lane surviving owners (same PGLite/pure boundary):**
   - **Lane E** (round-trip, resumeAt, brain_mismatch, all_complete): `upgrade-checkpoint.serial.test.ts` "writes and reads a complete checkpoint", "partial completion…", "X2: brain mismatch…", "all steps complete…".
@@ -126,7 +126,7 @@ TODOS.md:6806 ("Non-tier-1 e2e files run in no required CI lane") is the same fi
 - `db-guard.test.ts`: fine to move, but keep it.
 
 ## Retained false positives
-- **22 Postgres wrappers** (491 s, 78 LOC; e.g. `persistence-embedding-effects`, `managed-connector-retry`, `projection-recovery-parity`, `google-attachments-postgres`). Tiny files, but each is the Postgres arm of a shared scenario gated by `requirePostgresTestDatabase` + `GBRAIN_TEST_BACKEND=postgres`. A PGLite pass doesn't establish JSONB, locking or pool behaviour (TESTING.md). Only the 3 attendance wrappers double-run (Candidate 2).
+- **22 Postgres wrappers** (491 s, 78 LOC; e.g. `persistence-embedding-effects`, `managed-connector-retry`, `projection-recovery-parity`, `google-attachments-postgres`). Tiny files, but each is the Postgres arm of a shared scenario gated by `requirePostgresTestDatabase` + `TENX_TEST_BACKEND=postgres`. A PGLite pass doesn't establish JSONB, locking or pool behaviour (TESTING.md). Only the 3 attendance wrappers double-run (Candidate 2).
 - **`db-guard.test.ts`** (332 ms): a pure unit test sitting in e2e, but the only direct truth table for `assertSafeE2eDatabaseUrl`, the destructive-DB safety guard. `db-guard-coverage.test.ts` tests the scanner, not the predicate. Security contract. Keep; lane-move it.
 - **`persistence-runtime-matrix.test.ts`** (45 s weight): skip-only in GitHub e2e (no PgBouncer). Under `ci:local`/`ci:ubicloud` it is the local stand-in for persistence-validation's "Execute all 24 deployment cases", which ci:local does not otherwise run.
 - **`minions-field-report-repro`**: the probe showed it is the sole worker-routing owner (shrink it, don't delete).

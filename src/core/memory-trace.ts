@@ -1,11 +1,11 @@
 /**
  * #7644 / #7596: an opt-in memory trace for long commands (a conversion apply, a sync). With
- * `GBRAIN_MEMORY_TRACE=<seconds>` set (1 to 3600; any other value is off), the command writes one stderr line every that
+ * `TENX_MEMORY_TRACE=<seconds>` set (1 to 3600; any other value is off), the command writes one stderr line every that
  * many seconds: its label, the seconds since it started, `process.memoryUsage()` in MB (rss, heap used, external,
  * array buffers), what the caller says it is doing, and under Bun the ten most numerous JavaScriptCore heap object types.
  * It reads nothing from the brain and writes nothing else, so it is safe to turn on for a run that misbehaves on a host.
  */
-export const MEMORY_TRACE_ENV = 'GBRAIN_MEMORY_TRACE';
+export const MEMORY_TRACE_ENV = 'TENX_MEMORY_TRACE';
 const TOP_TYPES = 10;
 
 /** The trace interval in ms from the environment, or null when the trace is off. */
@@ -28,7 +28,7 @@ export async function memoryTraceLine(label: string, startedAt: number, state?: 
       types = Object.fromEntries(Object.entries(heapStats().objectTypeCounts).sort((a, b) => b[1] - a[1]).slice(0, TOP_TYPES));
     } catch { /* not every runtime exposes heap statistics */ }
   }
-  return `[gbrain memory] ${JSON.stringify({ label, t_s: Math.round((Date.now() - startedAt) / 1000), rss_mb: mb(m.rss), heap_used_mb: mb(m.heapUsed),
+  return `[tenxbrain memory] ${JSON.stringify({ label, t_s: Math.round((Date.now() - startedAt) / 1000), rss_mb: mb(m.rss), heap_used_mb: mb(m.heapUsed),
     external_mb: mb(m.external), array_buffers_mb: mb(m.arrayBuffers), ...(state ? { state } : {}), ...(types ? { types } : {}) })}`;
 }
 

@@ -334,7 +334,7 @@ describe('GST-5929: recall({ question }) without query searches pages on factles
         }),
       ).rejects.toMatchObject({ code: 'scope_denied' });
 
-      // 4. GBRAIN_ENFORCED_MEMBER CLI recall passes retrieval meta to degradedStampFor on keyword timeout.
+      // 4. TENX_ENFORCED_MEMBER CLI recall passes retrieval meta to degradedStampFor on keyword timeout.
       await addMember(engine, 'alice-example', { name: 'Alice Example' });
       await engine.setConfig('embedding.enabled', 'false');
       try {
@@ -342,7 +342,7 @@ describe('GST-5929: recall({ question }) without query searches pages on factles
         enforcedTimeoutEngine.searchKeyword = async () => {
           throw Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
         };
-        const enforcedOut = await withEnv({ GBRAIN_ENFORCED_MEMBER: 'alice-example' }, () =>
+        const enforcedOut = await withEnv({ TENX_ENFORCED_MEMBER: 'alice-example' }, () =>
           oneShotRecallResult(enforcedTimeoutEngine, parseFlags(['--question', 'compiler verbose switch']), { cwd: process.cwd(), env: undefined }),
         );
         expect(enforcedOut.degraded?.reasons).toContain('keyword_arm_failed');

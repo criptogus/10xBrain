@@ -2,7 +2,7 @@
  * #6696 B2 (Garry decision d2b): what a remote agent without admin scope may
  * see of brain health — bands, never exact counters, slugs, paths, request ids
  * or principal identities. Served by the read-scope operation
- * `get_brain_health` and the thin client's `gbrain doctor --only
+ * `get_brain_health` and the thin client's `tenxbrain doctor --only
  * persistence_capacity` when its token lacks admin.
  *
  * Capacity is brain-wide host state (one band for the brain and every
@@ -86,5 +86,5 @@ async function computeBands(engine: BrainEngine, sourceIds: string[] | undefined
   const unknown = bands.capacity.band === 'unknown' || failures.band === 'unknown';
   const attention = bands.capacity.band === 'low' || bands.capacity.band === 'critical' || (failures.active_blockers !== 'none' && failures.active_blockers !== 'unknown')
     || (ghostPages.band !== 'none' && ghostPages.band !== 'unknown') || (syncBlocked.band !== 'none' && syncBlocked.band !== 'unknown');
-  return { schema_version: 1, status: attention ? 'attention' : unknown ? 'unknown' : 'ok', ...bands, host_command: ['gbrain', 'doctor', '--tier', 'ops', '--json'] };
+  return { schema_version: 1, status: attention ? 'attention' : unknown ? 'unknown' : 'ok', ...bands, host_command: ['tenxbrain', 'doctor', '--tier', 'ops', '--json'] };
 }

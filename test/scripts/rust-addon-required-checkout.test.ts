@@ -79,7 +79,7 @@ describe('rust-addon-required tests the commit under review across prepare, shar
 
   test('own addon cache is saved only by the aggregator after all shards pass verification, with exact key and no restore-keys', () => {
     const aggSteps = workflow.jobs['rust-addon-required']!.steps;
-    const saveAddon = aggSteps.find(s => s.uses?.startsWith('actions/cache/save@') && String(s.with?.path ?? '').includes('gbrain_engine.linux-x64-glibc.node'));
+    const saveAddon = aggSteps.find(s => s.uses?.startsWith('actions/cache/save@') && String(s.with?.path ?? '').includes('tenxbrain_engine.linux-x64-glibc.node'));
     expect(saveAddon).toBeDefined();
     expect(saveAddon!.if).toContain("steps.verify.outcome == 'success'");
     expect(saveAddon!.if).toContain("engine-hit != 'true'");
@@ -150,7 +150,7 @@ describe('rust-addon-required tests the commit under review across prepare, shar
       try {
         mkdirSync(join(dir, 'rust/target/addon'), { recursive: true });
         mkdirSync(join(dir, '.context/shard-weights'), { recursive: true });
-        const addonPath = join(dir, 'rust/target/addon/gbrain_engine.linux-x64-glibc.node');
+        const addonPath = join(dir, 'rust/target/addon/tenxbrain_engine.linux-x64-glibc.node');
         const weightsPath = join(dir, '.context/shard-weights/rust-addon-weights.json');
         const addonBody = 'binary-addon-bytes';
         const weightsBody = '{"shadow-seed-pieces":270000}\n';
@@ -209,7 +209,7 @@ describe('rust-addon-required tests the commit under review across prepare, shar
       try {
         mkdirSync(join(dir, 'rust/target/addon'), { recursive: true });
         const body = 'verified-addon-payload';
-        writeFileSync(join(dir, 'rust/target/addon/gbrain_engine.linux-x64-glibc.node'), body);
+        writeFileSync(join(dir, 'rust/target/addon/tenxbrain_engine.linux-x64-glibc.node'), body);
         const good = sha256(body);
         const run = (EXPECTED_ADDON_SHA256: string) =>
           spawnSync('bash', ['-e', '-c', aggCacheVerifyStep.run!], { cwd: dir, encoding: 'utf8', env: { PATH: process.env.PATH!, EXPECTED_ADDON_SHA256 } });

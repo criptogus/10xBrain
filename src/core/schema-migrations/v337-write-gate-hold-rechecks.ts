@@ -6,7 +6,7 @@ import { WRITE_GATE_HOLD_RECHECKS_SQL } from '../write-gate-schema.ts';
 //
 // Held writes a purge kept only because the rename record still led to another page are noted here, so the
 // maintenance sweep (write-gate-recheck.ts) can remove the ones two side-by-side purges leave behind. New table only;
-// held writes left behind before this upgrade are not noted (`gbrain doctor` keeps listing them).
+// held writes left behind before this upgrade are not noted (`tenxbrain doctor` keeps listing them).
 export const v337: Migration = {
   version: 337,
   name: 'write_gate_hold_rechecks',

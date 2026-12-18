@@ -25,7 +25,7 @@ import type { DoctorContext } from '../src/commands/doctor/context.ts';
 
 let engine: PGLiteEngine;
 const roots: string[] = [];
-const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'gbrain-shared-exposure-')); roots.push(d); return d; };
+const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-exposure-')); roots.push(d); return d; };
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -53,7 +53,7 @@ async function token(name: string, sources?: string[]) {
   return grantFromTokenRow(full!);
 }
 const doctor = async (extra: Partial<DoctorContext> = {}, home = tmp()) =>
-  withEnv({ GBRAIN_HOME: home, HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude') }, async () =>
+  withEnv({ TENX_HOME: home, HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude') }, async () =>
     (await unscopedMultiUserTokenEntry.run({ engine, args: [], ...extra } as DoctorContext) as any[])[0]);
 
 describe('chat census', () => {
@@ -114,11 +114,11 @@ describe('read sets', () => {
     expect(await credentialReadSources(engine, { ...client, scopes: ['write_only_scope_x'] })).toEqual([]);
   });
 
-  test('a stdio server pinned with GBRAIN_SOURCE reads that source alone', async () => {
+  test('a stdio server pinned with TENX_SOURCE reads that source alone', async () => {
     await reset();
     await runSources(engine, ['add', 'fed-a', '--federated']);
-    expect((await withEnv({ GBRAIN_SOURCE: undefined }, () => stdioReadSources(engine, tmp()))).sort()).toEqual(['default', 'fed-a']);
-    expect(await withEnv({ GBRAIN_SOURCE: 'fed-a' }, () => stdioReadSources(engine, tmp()))).toEqual(['fed-a']);
+    expect((await withEnv({ TENX_SOURCE: undefined }, () => stdioReadSources(engine, tmp()))).sort()).toEqual(['default', 'fed-a']);
+    expect(await withEnv({ TENX_SOURCE: 'fed-a' }, () => stdioReadSources(engine, tmp()))).toEqual(['fed-a']);
   });
 });
 
@@ -138,17 +138,17 @@ describe('signals and the warning', () => {
     expect(split.code).toBe('unscoped_multi_user_token');
     expect(split.kind).toBe('safety');
     expect(split.why).toContain('another person\'s messages');
-    expect(split.why).toContain('gbrain auth rescope --token bot --sources <source>');
-    expect(split.why).toContain('gbrain sources unfederate <id>');
-    expect(split.fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'auth', 'rescope', '--token', 'bot', '--member', '<member>'], consent: ['credentials'] });
+    expect(split.why).toContain('tenxbrain auth rescope --token bot --sources <source>');
+    expect(split.why).toContain('tenxbrain sources unfederate <id>');
+    expect(split.fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'auth', 'rescope', '--token', 'bot', '--member', '<member>'], consent: ['credentials'] });
     const one = sharedTokenNotice({ kind: 'oauth_client', id: 'c1' }, { census: within })!;
     expect(one.why).toContain('the chat sits in one source (default), so a source grant cannot separate it');
     expect(one.why).not.toContain('--sources');
-    expect(one.why).toContain('gbrain auth rescope --client c1 --member <id>');
+    expect(one.why).toContain('tenxbrain auth rescope --client c1 --member <id>');
     expect(one.why).toContain('the fix is per-person access, not per-call narrowing');
     expect(split.why).toContain('the fix is per-person access, not per-call narrowing');
-    expect(one.why).toContain('gbrain auth create <name> --may-act-for <members>');
-    expect(one.fix!.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', 'c1', '--member', '<member>']);
+    expect(one.why).toContain('tenxbrain auth create <name> --may-act-for <members>');
+    expect(one.fix!.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', 'c1', '--member', '<member>']);
     for (const n of [split, one]) {
       expect(n.why).toContain('visibility: private (hidden from this agent unless its access may read private pages)');
       expect(n.why).not.toContain('hidden from every remote caller');
@@ -156,17 +156,17 @@ describe('signals and the warning', () => {
       expect(n.why).not.toContain('not scoped to a person');
       expect(n.why).toContain('source_ids narrows only the call that sends it, so recall, list_pages or any read without it reads the token\'s full grant');
       expect(n.why).not.toContain('narrow single calls');
-      expect(n.why).toContain('gbrain access member add <id>, then gbrain auth create <name> --member <id>');
+      expect(n.why).toContain('tenxbrain access member add <id>, then tenxbrain auth create <name> --member <id>');
       expect(n.why).toContain('Never bind a shared agent\'s credential to one person: it then reads as that person for everyone who talks to it.');
-      expect(n.why).not.toContain('gbrain#7812');
+      expect(n.why).not.toContain('tenxbrain#7812');
       expect(n.user_message).toBe(n.fix!.user_message);
     }
     const bot = sharedTokenNotice({ kind: 'stdio', harness: 'hermes' }, { harness: 'hermes' })!;
-    expect(bot.why).toContain('GBRAIN_SOURCE=<source>');
-    expect(bot.why).toContain('gbrain auth create <name> --member <id>');
+    expect(bot.why).toContain('TENX_SOURCE=<source>');
+    expect(bot.why).toContain('tenxbrain auth create <name> --member <id>');
     expect(exposureFix({ kind: 'stdio', harness: 'hermes' }).why).not.toContain('cannot tell');
     expect(sharedTokenNotice({ kind: 'stdio', harness: 'claude-code' }, { harness: 'claude-code' })).toBeNull();
-    expect(exposureFix({ kind: 'stdio', harness: 'hermes' }).argv).toEqual(['gbrain', 'config', 'set', 'mcp.stdio_may_act_for', '<members>']);
+    expect(exposureFix({ kind: 'stdio', harness: 'hermes' }).argv).toEqual(['tenxbrain', 'config', 'set', 'mcp.stdio_may_act_for', '<members>']);
   });
 
   test('Claude Code channel plugins and bot workspaces are read from config paths', () => {
@@ -197,7 +197,7 @@ describe('doctor unscoped_multi_user_token', () => {
     const warn = await doctor();
     expect(warn.status).toBe('warn');
     expect(warn.message).toContain('The token "team-bot" reaches 2 channels in chan-a, chan-b');
-    expect(warn.fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'auth', 'rescope', '--token', 'team-bot', '--member', '<member>'] });
+    expect(warn.fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'auth', 'rescope', '--token', 'team-bot', '--member', '<member>'] });
     expect(categorizeCheck('unscoped_multi_user_token')).toBeDefined();
     await engine.executeRaw('DELETE FROM access_tokens');
     await token('team-bot', ['chan-a']);
@@ -219,8 +219,8 @@ describe('doctor unscoped_multi_user_token', () => {
   test('a wired bot harness with no multi-channel chat is information; with it, a warning', async () => {
     await reset();
     const home = tmp();
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'agent-instructions.json'), JSON.stringify({ entries: [{ harness: 'hermes', path: join(home, '.hermes', 'SOUL.md'), status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'gbrain' }, writer: 'gbrain setup hermes' }] }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'agent-instructions.json'), JSON.stringify({ entries: [{ harness: 'hermes', path: join(home, '.hermes', 'SOUL.md'), status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'tenxbrain setup hermes' }] }));
     const info = await doctor({}, home);
     expect(info).toMatchObject({ status: 'ok', severity: 'info' });
     expect(info.message).toContain('hermes serves a chat agent');
@@ -228,19 +228,19 @@ describe('doctor unscoped_multi_user_token', () => {
     await chat('chats/b', '#beta, Jul 2');
     const warn = await doctor({}, home);
     expect(warn.status).toBe('warn');
-    expect(warn.message).toContain('The gbrain access hermes uses reaches 2 channels');
+    expect(warn.message).toContain('The tenxbrain access hermes uses reaches 2 channels');
   });
 
   test('GST-4043: the fix doctor gives a bot harness (config mcp.stdio_may_act_for) is the one that clears its warning', async () => {
     await reset();
     const home = tmp();
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'agent-instructions.json'), JSON.stringify({ entries: [{ harness: 'hermes', path: join(home, '.hermes', 'SOUL.md'), status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'gbrain' }, writer: 'gbrain setup hermes' }] }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'agent-instructions.json'), JSON.stringify({ entries: [{ harness: 'hermes', path: join(home, '.hermes', 'SOUL.md'), status: 'installed', block_version: 1, access: { kind: 'mcp', server: 'tenxbrain' }, writer: 'tenxbrain setup hermes' }] }));
     await chat('chats/a', '#alpha, Jul 2');
     await chat('chats/b', '#beta, Jul 2');
     const warn = await doctor({}, home);
     expect(warn.status).toBe('warn');
-    expect(warn.fix.argv).toEqual(['gbrain', 'config', 'set', 'mcp.stdio_may_act_for', '<members>']);
+    expect(warn.fix.argv).toEqual(['tenxbrain', 'config', 'set', 'mcp.stdio_may_act_for', '<members>']);
     await engine.setConfig(warn.fix.argv[3], 'alice-example,bob-example');
     try {
       expect((await doctor({}, home)).status).toBe('ok');

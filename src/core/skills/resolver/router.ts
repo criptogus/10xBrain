@@ -1,4 +1,4 @@
-/** Thin wrapper over @gskills/core/resolver/router adapting gbrain home -> configFile. */
+/** Thin wrapper over @gskills/core/resolver/router adapting tenxbrain home -> configFile. */
 import { join } from 'node:path';
 import {
   pickSkills as corePickSkills,

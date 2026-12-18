@@ -3,7 +3,7 @@
 # upstream tarball plus patches/postgres@3.4.9.patch. vendor/update-postgres.sh --check rebuilds them and compares every
 # byte, so a fix made in one copy but missing from the patch or the other two copies fails here.
 # The rebuild downloads from the npm registry and GitHub: under CI an unreachable download fails the check; on a machine
-# without network it is a recorded skip (GBRAIN_CHECK_SKIPPED), never a pass.
+# without network it is a recorded skip (TENX_CHECK_SKIPPED), never a pass.
 # Wired into bun run verify (single guard registry: scripts/guards-manifest.tsv).
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -15,7 +15,7 @@ if bash vendor/update-postgres.sh --check >"$log" 2>&1; then
 fi
 if grep -q '^curl: (' "$log"; then
   if [[ -z "${CI:-}" ]]; then
-    echo "GBRAIN_CHECK_SKIPPED: the pinned upstream download failed (no network?); vendor/postgres was not compared"
+    echo "TENX_CHECK_SKIPPED: the pinned upstream download failed (no network?); vendor/postgres was not compared"
     exit 0
   fi
   cat "$log"

@@ -1,6 +1,6 @@
 /**
  * #6865: files of a managed Git source that are committed, eligible for sync,
- * and neither indexed nor held. An older gbrain refused some files before
+ * and neither indexed nor held. An older tenxbrain refused some files before
  * refusals became holds (a stray frontmatter `slug:` line, unreadable YAML);
  * incremental discovery never visits an unchanged file with no page and no
  * hold, so those files stay absent from search and nothing reports them.
@@ -215,7 +215,7 @@ export async function findUnindexedFiles(engine: BrainEngine, sourceId: string, 
     slug_taken: 0, deleted_page: 0, scheduled: 0, by_code: {}, samples: [], metafile_skipped: 0, metafile_samples: [], files: [], scheduled_paths: [] };
   if (!scan.target) return scan;
   const scaffolding = (path: string) => isSyncMetafile(path) && !matchesAnyGlob(scope ? path.slice(scope.length + 1) : path, exclude)
-    && !isReservedSkillBundlePath(sourcePath(path)) && eligible(`${path.slice(0, path.lastIndexOf('/') + 1)}gbrain-metafile-probe${path.slice(path.lastIndexOf('.'))}`);
+    && !isReservedSkillBundlePath(sourcePath(path)) && eligible(`${path.slice(0, path.lastIndexOf('/') + 1)}tenxbrain-metafile-probe${path.slice(path.lastIndexOf('.'))}`);
   const retry = new Set(await readGitHoldRetryPaths(engine, sourceId, incarnation));
   const pastDeadline = () => opts.deadlineAt !== undefined && now() >= opts.deadlineAt;
   let screened = 0;

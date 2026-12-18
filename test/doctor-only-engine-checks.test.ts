@@ -1,5 +1,5 @@
 /**
- * #6303: `gbrain doctor --only <check>` for a check that a pre-gate entry only
+ * #6303: `tenxbrain doctor --only <check>` for a check that a pre-gate entry only
  * emits with an engine must connect the engine. `onlyNeedsEngine` used to look
  * only past the DB-checks gate, so `--only dream_paid_loop` ran engine-free and
  * reported "Could not connect" / "Not run". Pre-gate entries now declare those
@@ -20,7 +20,7 @@ let engine: PGLiteEngine;
 let home: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-only-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-only-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -60,7 +60,7 @@ describe('doctor --only engine need (#6303)', () => {
     const real = (checks: { name: string; message?: string }[]) => new Set(checks
       .filter((c) => !c.message?.startsWith('No finding') && !c.message?.startsWith('Not run'))
       .map((c) => c.name));
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const without = real(await buildChecks(null, args));
       const withEngine = real(await buildChecks(engine, args));
       const undeclared = [...withEngine]
@@ -71,7 +71,7 @@ describe('doctor --only engine need (#6303)', () => {
   });
 
   test('--only dream_paid_loop with an engine returns the real check', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const checks = await buildChecks(engine, ['--only', 'dream_paid_loop', '--json']);
       const check = checks.find((c) => c.name === 'dream_paid_loop')!;
       expect(check.status).toBe('ok');

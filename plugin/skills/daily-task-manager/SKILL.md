@@ -47,7 +47,7 @@ For `review`, return the grouped active-task list instead of a single task_id. W
 
 ## Tool Interface
 
-Use ONLY the declared tools. `get_page("ops/tasks")` to read, `put_page("ops/tasks", …)` to write, `add_timeline_entry` for the audit trail, `search` for cross-referencing. Do not shell out to `gbrain` CLI verbs from this skill; the tools are the interface. (When the user runs this manually outside an agent, the CLI equivalents are `gbrain get ops/tasks` / `gbrain put ops/tasks` — equivalents only, not the skill's interface. Put it back to the source the `get` read it from: add `--source-id <that source>`, or the put is refused when `ops/tasks` lives in another source.)
+Use ONLY the declared tools. `get_page("ops/tasks")` to read, `put_page("ops/tasks", …)` to write, `add_timeline_entry` for the audit trail, `search` for cross-referencing. Do not shell out to `10xbrain` CLI verbs from this skill; the tools are the interface. (When the user runs this manually outside an agent, the CLI equivalents are `10xbrain get ops/tasks` / `10xbrain put ops/tasks` — equivalents only, not the skill's interface. Put it back to the source the `get` read it from: add `--source-id <that source>`, or the put is refused when `ops/tasks` lives in another source.)
 
 ## Action Routing
 
@@ -82,7 +82,7 @@ Map user intent deterministically before touching state:
 
 ## Hardening notes
 
-Read [hardening.md](hardening.md) for the full `#11257` eval-loop hardened operational workflow, safety gates, and verified CLI/MCP commands for this skill (kept past the 4,096-byte BM25F routing prefix so calibrated `v0.60.781.0` routing stays intact; auto-inlined via `hardening_docs` by inlining GBrain skill loaders such as `gbrain bundled-skill`, MCP v1 `get_skill`, brain-resident `locate`, and `getLegacySharedSkill`).
+Read [hardening.md](hardening.md) for the full `#11257` eval-loop hardened operational workflow, safety gates, and verified CLI/MCP commands for this skill (kept past the 4,096-byte BM25F routing prefix so calibrated `v0.60.781.0` routing stays intact; auto-inlined via `hardening_docs` by inlining 10xBrain skill loaders such as `10xbrain bundled-skill`, MCP v1 `get_skill`, brain-resident `locate`, and `getLegacySharedSkill`).
 
 - **Authoritative override of locked prefix (read-only `Load` vs authorized initialization):** Because the routing prefix above is byte-locked inside `[0, 4096)` for calibrated `#11257` BM25F routing, this note and the auto-inlined [hardening.md](hardening.md) **supersede** the legacy `## Phases` Step 1 (`Load`) and `## Edge Cases` (`First run`) initialization rules wherever they conflict (preserving `## Phases` Step 4's `Review: Read-only. Never mutates.` guarantee):
   - **Read-only `Load` and `review` / `list`:** `Load` only calls `get_page("ops/tasks")` — never create `ops/tasks`, never copy `ops/tasks.md`, and never call `put_page` or `add_timeline_entry` during `Load`. On read-only `review` / `list`, whether `ops/tasks` exists, is absent without legacy data, or is absent while legacy `ops/tasks.md` exists, perform **zero writes** (`saved: false`) and **never request page creation or legacy copy**.
@@ -128,7 +128,7 @@ Returns contract above.
 ## When it fails
 
 Follow the [agent operator protocol](../conventions/agent-operator-protocol.md)
-for any gbrain error `code`, exit code, `[AGENT]` block, or notice block.
+for any 10xbrain error `code`, exit code, `[AGENT]` block, or notice block.
 Specific to this skill:
 
 - **`revision_conflict` or `revision_required`:** re-read complete `ops/tasks`,
@@ -143,7 +143,7 @@ Specific to this skill:
 
 ## Anti-Patterns
 
-- Never rename `## P1 — Today` (breaks GBrain `resolveTodayTasks`) or change
+- Never rename `## P1 — Today` (breaks 10xBrain `resolveTodayTasks`) or change
   `<!-- id: t-YYYYMMDD-NN -->` / `(completed: YYYY-MM-DD)` grammar (breaks
   `task-hygiene/scripts/audit.mjs`).
 - Never write a whole-page `put_page` from an outlined or windowed `get_page`.

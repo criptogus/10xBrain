@@ -4,7 +4,7 @@
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: ensureDreamMapConfigRow, lockDreamMapConfigRow, writeDreamMapConfigRow and readDreamJobStatus answer
- *    the same on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm with GBRAIN_TEST_RUST_ARM=1).
+ *    the same on every engine arm (PGLite always; Postgres with DATABASE_URL; the Rust arm with TENX_TEST_RUST_ARM=1).
  *  - Regression: an engine that answers one of these differently resets a breaker map that exists, loses a written map,
  *    creates a row on a write to a missing key, or reports a job that is gone.
  *  - Seam: the engine members, called with the arm's engine, each inside a transaction as the callers run them. The

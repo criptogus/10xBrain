@@ -141,7 +141,7 @@ export interface TurnOriginMeta {
   groupMeta?: Omit<TurnOriginMeta, 'pieceStart' | 'quietClaims' | 'quietSha' | 'groupMeta'>;
 }
 
-const TURN_ORIGIN_SYMBOL = Symbol.for('gbrain.conversationTurnOriginMeta');
+const TURN_ORIGIN_SYMBOL = Symbol.for('tenxbrain.conversationTurnOriginMeta');
 type MessageWithOrigin = ConversationMessage & { [TURN_ORIGIN_SYMBOL]?: TurnOriginMeta };
 
 function digestQuietClaims(claims: readonly Set<string>[]): string {

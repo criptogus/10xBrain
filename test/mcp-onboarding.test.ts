@@ -3,7 +3,7 @@
  * the affinity map, per-class result predicates, the cache (cold, persisted,
  * TTL), dedupe/budget/mute through dispatch's ledger, the first-run bundle
  * on the second call, HTTP silence, and the stdio mute fix (mute_notice over
- * stdio, `gbrain notices unmute`, a fresh process).
+ * stdio, `tenxbrain notices unmute`, a fresh process).
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -22,7 +22,7 @@ import {
 } from '../src/core/onboard/mcp-onboarding.ts';
 import { __resetFirstSessionQuietForTests, markFirstSessionDelivered } from '../src/core/onboard/first-session.ts';
 import { processNoticeLedger, setNoticeMuted } from '../src/core/notice-ledger.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 
@@ -53,7 +53,7 @@ function newProcess(now: () => number = Date.now): void {
 async function inHome<T>(fn: () => Promise<T>, env: Record<string, string | undefined> = {}): Promise<T> {
   const home = mkdtempSync(join(tmpdir(), 'gb-onboard-mcp-'));
   try {
-    return await withEnv({ GBRAIN_HOME: home, GBRAIN_NO_ONBOARD_NUDGE: undefined, ...env }, fn);
+    return await withEnv({ TENX_HOME: home, TENX_NO_ONBOARD_NUDGE: undefined, ...env }, fn);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -76,7 +76,7 @@ const stdio = (allowedOps: ReadonlySet<string> | null = STARTER) => ({
   ...(allowedOps ? { allowedOps, surface: 'starter' as const } : {}),
 });
 const call = (name: string, params: Record<string, unknown>, opts = stdio()) => dispatchToolCall(engine as never, name, params, opts);
-const notices = (r: ToolResult) => ((r._meta?.gbrain_notices ?? []) as Array<{ code: string; kind: string; why: string; user_message?: string; fix?: { next: string; mcp?: { tool: string }; command?: string }; decisions?: Array<{ id: string }> }>);
+const notices = (r: ToolResult) => ((r._meta?.tenxbrain_notices ?? []) as Array<{ code: string; kind: string; why: string; user_message?: string; fix?: { next: string; mcp?: { tool: string }; command?: string }; decisions?: Array<{ id: string }> }>);
 const codes = (r: ToolResult) => notices(r).map(n => n.code);
 const onboard = (r: ToolResult) => codes(r).filter(c => c.startsWith('onboard_'));
 
@@ -115,11 +115,11 @@ describe('opportunity notices on stdio', () => {
     await inHome(async () => {
       await seedGaps();
       await __warmOnboardingCacheForTests(engine as never);
-      const config = { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small' } as GBrainConfig;
+      const config = { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small' } as TenxBrainConfig;
       const stale = await mcpOnboardingNotices({ engine: engine as never, op: 'search', result: [], meta: { retrieval: { degraded: [] } }, config, render: dispatchRenderContext(stdio()) });
       const admitted = processNoticeLedger().admit(stale, { transport: 'stdio' });
       expect(admitted.map(n => n.code)).toEqual(['onboard_stale_chunks']);
-      expect(admitted[0].why).toContain('gbrain embed --stale');
+      expect(admitted[0].why).toContain('tenxbrain embed --stale');
       expect(admitted[0].why).toContain('ask the user first');
       expect(onboard(await call('get_backlinks', { slug: 'people/alice-example' }))).toEqual(['onboard_link_coverage']);
     }, { OPENAI_API_KEY: key });
@@ -131,11 +131,11 @@ describe('opportunity notices on stdio', () => {
       await seedGaps();
       await __warmOnboardingCacheForTests(engine as never);
       const render = dispatchRenderContext(stdio());
-      const keyless = { engine: 'pglite', embedding_disabled: true } as GBrainConfig;
-      const staleOnly = async (meta: Record<string, unknown>, config: GBrainConfig) =>
+      const keyless = { engine: 'pglite', embedding_disabled: true } as TenxBrainConfig;
+      const staleOnly = async (meta: Record<string, unknown>, config: TenxBrainConfig) =>
         (await mcpOnboardingNotices({ engine: engine as never, op: 'search', result: [], meta, config, render })).filter(n => n.code === 'onboard_stale_chunks');
       expect(await staleOnly({}, keyless)).toEqual([]);
-      const configured = { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small' } as GBrainConfig;
+      const configured = { engine: 'pglite', embedding_model: 'openai:text-embedding-3-small' } as TenxBrainConfig;
       const degraded = { retrieval: { degraded: [{ stage: 'embed_unavailable', reason: 'no_provider' }] } };
       expect(await staleOnly(degraded, configured)).toEqual([]);
       expect((await staleOnly({ retrieval: { degraded: [] } }, configured)).length).toBe(1);
@@ -188,7 +188,7 @@ describe('opportunity notices on stdio', () => {
     });
   });
 
-  test('GBRAIN_NO_ONBOARD_NUDGE=1 silences notices and the first-run bundle', async () => {
+  test('TENX_NO_ONBOARD_NUDGE=1 silences notices and the first-run bundle', async () => {
     await inHome(async () => {
       await seedGaps();
       await __warmOnboardingCacheForTests(engine as never);
@@ -196,7 +196,7 @@ describe('opportunity notices on stdio', () => {
         const r = await call(name, name === 'recall' ? { query: 'x' } : name === 'get_backlinks' ? { slug: 'people/alice-example' } : {});
         expect(codes(r).filter(c => c.startsWith('onboard_') || c === 'first_run_decisions' || c === 'features_auto_fix')).toEqual([]);
       }
-    }, { GBRAIN_NO_ONBOARD_NUDGE: '1' });
+    }, { TENX_NO_ONBOARD_NUDGE: '1' });
   });
 
   test('a rendered notice tells an MCP-only agent to relay the CLI preview, or runs get_health where it is callable', async () => {
@@ -205,9 +205,9 @@ describe('opportunity notices on stdio', () => {
       await __warmOnboardingCacheForTests(engine as never);
       const starter = notices(await call('get_backlinks', { slug: 'people/alice-example' })).find(n => n.code === 'onboard_link_coverage')!;
       expect(starter.fix?.next).toBe('tell_user_to_run');
-      expect(starter.fix?.command).toContain('gbrain onboard --check');
+      expect(starter.fix?.command).toContain('tenxbrain onboard --check');
       expect(starter.user_message).toBeTruthy();
-      expect(starter.why).toContain('gbrain extract links');
+      expect(starter.why).toContain('tenxbrain extract links');
       newProcess();
       await __warmOnboardingCacheForTests(engine as never);
       const full = notices(await call('get_backlinks', { slug: 'people/alice-example' }, stdio(null))).find(n => n.code === 'onboard_link_coverage')!;
@@ -222,7 +222,7 @@ describe('opportunity notices on stdio', () => {
       await __warmOnboardingCacheForTests(engine as never);
       const readOnly = new Set(operations.filter(o => STARTER_OPS.has(o.name) && isReadOnlyOperation(o)).map(o => o.name));
       const ro = notices(await call('get_backlinks', { slug: 'people/alice-example' }, stdio(readOnly))).find(n => n.code === 'onboard_link_coverage')!;
-      expect(ro.why).toContain('gbrain notices mute onboard_link_coverage');
+      expect(ro.why).toContain('tenxbrain notices mute onboard_link_coverage');
       expect(ro.why).not.toContain('mute_notice');
       newProcess();
       await __warmOnboardingCacheForTests(engine as never);
@@ -283,7 +283,7 @@ describe('stdio mutes', () => {
     });
   });
 
-  test('an MCP mute, then `gbrain notices unmute`, then a fresh process shows the notice again', async () => {
+  test('an MCP mute, then `tenxbrain notices unmute`, then a fresh process shows the notice again', async () => {
     await inHome(async () => {
       await seedGaps();
       await call('mute_notice', { code: 'onboard_link_coverage' });

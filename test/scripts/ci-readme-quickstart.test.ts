@@ -20,7 +20,7 @@ import {
   renderQuickstartCommand,
   runReadmeQuickstart,
   splitShellComment,
-  tokenizeGbrainCommand,
+  tokenizetenxbrainCommand,
   writeQuickstartNotes,
 } from '../../scripts/ci-readme-quickstart.ts';
 
@@ -34,7 +34,7 @@ afterAll(() => {
 });
 
 const VALID_README = [
-  '# GBrain',
+  '# TenxBrain',
   '',
   '## What it looks like',
   '',
@@ -51,9 +51,9 @@ const VALID_README = [
   '### Self-hosted',
   '',
   '```bash',
-  'bun install -g github:garrytan/gbrain#stable',
-  'gbrain --version',
-  'gbrain setup claude-code   # initializes ~/.gbrain (PGLite)',
+  'bun install -g github:garrytan/tenxbrain#stable',
+  'tenxbrain --version',
+  'tenxbrain setup claude-code   # initializes ~/.tenxbrain (PGLite)',
   '```',
   '',
   '<details>',
@@ -67,17 +67,17 @@ const VALID_README = [
   '',
   '```bash',
   '# Offline sample brain',
-  'gbrain sources demo company-brain',
+  'tenxbrain sources demo company-brain',
   '',
-  'gbrain import <path-to-markdown-folder> --no-embed',
-  'gbrain search "pricing"',
-  'gbrain backlinks <slug>    # typed incoming links (e.g. companies/acme)',
+  'tenxbrain import <path-to-markdown-folder> --no-embed',
+  'tenxbrain search "pricing"',
+  'tenxbrain backlinks <slug>    # typed incoming links (e.g. companies/acme)',
   '```',
   '',
-  '### Hosted (gbrain.io)',
+  '### Hosted (tenxbrain.io)',
   '',
   '```bash',
-  'claude mcp add gbrain https://gbrain.io/mcp',
+  'claude mcp add tenxbrain https://tenxbrain.io/mcp',
   '```',
   '',
 ].join('\n');
@@ -87,18 +87,18 @@ describe('extractReadmeQuickstart', () => {
     const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
     const spec = extractReadmeQuickstart(readme);
 
-    expect(spec.installCommand).toBe('bun install -g github:garrytan/gbrain#stable');
+    expect(spec.installCommand).toBe('bun install -g github:garrytan/tenxbrain#stable');
     expect(spec.searchQuery).toBe('pricing');
     expect(spec.targetSlug).toBe('companies/acme');
     expect(spec.examplePersonMarkdown).toContain('company: "[[companies/acme]]"');
     expect(spec.examplePersonMarkdown).toContain('[[companies/acme]]');
     expect(spec.commands.map((c) => splitShellComment(c).code.trim())).toEqual([
-      'gbrain --version',
-      'gbrain setup claude-code',
-      'gbrain sources demo company-brain',
-      'gbrain import <path-to-markdown-folder> --no-embed',
-      'gbrain search "pricing"',
-      'gbrain backlinks <slug>',
+      'tenxbrain --version',
+      'tenxbrain setup claude-code',
+      'tenxbrain sources demo company-brain',
+      'tenxbrain import <path-to-markdown-folder> --no-embed',
+      'tenxbrain search "pricing"',
+      'tenxbrain backlinks <slug>',
     ]);
   });
 
@@ -112,20 +112,20 @@ describe('extractReadmeQuickstart', () => {
 
   test('fails closed on npm install trap, missing steps, or malformed blocks', () => {
     expect(() =>
-      extractReadmeQuickstart(VALID_README.replace('bun install -g github:garrytan/gbrain#stable', 'npm install -g gbrain')),
+      extractReadmeQuickstart(VALID_README.replace('bun install -g github:garrytan/tenxbrain#stable', 'npm install -g tenxbrain')),
     ).toThrow(/npm instead of GitHub Bun install/);
 
     expect(() => extractReadmeQuickstart(VALID_README.replace('### Self-hosted', '### Local'))).toThrow(
       /### Self-hosted/,
     );
 
-    expect(() => extractReadmeQuickstart(VALID_README.replace('gbrain search "pricing"\n', ''))).toThrow(
-      /missing a "gbrain search"/,
+    expect(() => extractReadmeQuickstart(VALID_README.replace('tenxbrain search "pricing"\n', ''))).toThrow(
+      /missing a "tenxbrain search"/,
     );
 
     expect(() =>
-      extractReadmeQuickstart(VALID_README.replace('gbrain backlinks <slug>    # typed incoming links (e.g. companies/acme)\n', '')),
-    ).toThrow(/missing a "gbrain backlinks"/);
+      extractReadmeQuickstart(VALID_README.replace('tenxbrain backlinks <slug>    # typed incoming links (e.g. companies/acme)\n', '')),
+    ).toThrow(/missing a "tenxbrain backlinks"/);
 
     expect(() => extractReadmeQuickstart(VALID_README.replace('</details>', ''))).toThrow(/Unclosed <details>/);
 
@@ -136,30 +136,30 @@ describe('extractReadmeQuickstart', () => {
 
   test('rejects shell metacharacters, command substitutions, and redirections in README commands', () => {
     const maliciousVariants = [
-      'gbrain --version; echo pwned',
-      'gbrain --version | cat',
-      'gbrain setup claude-code || true',
-      'gbrain setup claude-code && echo ok',
-      'gbrain --version &',
-      'gbrain search "$(id)"',
-      'gbrain search "`id`"',
-      'gbrain search $(id)',
-      'gbrain search `id`',
-      'gbrain search "$HOME"',
-      'gbrain search $HOME',
-      'gbrain --version > /tmp/out',
-      'gbrain --version 2>&1',
-      'gbrain import < /etc/passwd',
-      'gbrain import <<EOF',
-      'gbrain (subshell)',
-      'gbrain --version\necho pwned',
+      'tenxbrain --version; echo pwned',
+      'tenxbrain --version | cat',
+      'tenxbrain setup claude-code || true',
+      'tenxbrain setup claude-code && echo ok',
+      'tenxbrain --version &',
+      'tenxbrain search "$(id)"',
+      'tenxbrain search "`id`"',
+      'tenxbrain search $(id)',
+      'tenxbrain search `id`',
+      'tenxbrain search "$HOME"',
+      'tenxbrain search $HOME',
+      'tenxbrain --version > /tmp/out',
+      'tenxbrain --version 2>&1',
+      'tenxbrain import < /etc/passwd',
+      'tenxbrain import <<EOF',
+      'tenxbrain (subshell)',
+      'tenxbrain --version\necho pwned',
     ];
 
     for (const cmd of maliciousVariants) {
-      expect(() => tokenizeGbrainCommand(cmd), `expected reject for: ${cmd}`).toThrow();
+      expect(() => tokenizetenxbrainCommand(cmd), `expected reject for: ${cmd}`).toThrow();
       if (!cmd.includes('\n')) {
         expect(
-          () => extractReadmeQuickstart(VALID_README.replace('gbrain --version', cmd)),
+          () => extractReadmeQuickstart(VALID_README.replace('tenxbrain --version', cmd)),
           `expected extractReadmeQuickstart reject for: ${cmd}`,
         ).toThrow();
       }
@@ -167,24 +167,24 @@ describe('extractReadmeQuickstart', () => {
   });
 
   test('extracts search query and target slug cleanly across boolean and valued flags without flag-value fallback', () => {
-    const withBoolFlag = VALID_README.replace('gbrain search "pricing"', 'gbrain search --json "pricing"');
+    const withBoolFlag = VALID_README.replace('tenxbrain search "pricing"', 'tenxbrain search --json "pricing"');
     expect(extractReadmeQuickstart(withBoolFlag).searchQuery).toBe('pricing');
 
     const withValuedFlag = VALID_README.replace(
-      'gbrain search "pricing"',
-      'gbrain search --source default --limit 5 "pricing"',
+      'tenxbrain search "pricing"',
+      'tenxbrain search --source default --limit 5 "pricing"',
     );
     expect(extractReadmeQuickstart(withValuedFlag).searchQuery).toBe('pricing');
 
-    const missingPositional = VALID_README.replace('gbrain search "pricing"', 'gbrain search --source default');
+    const missingPositional = VALID_README.replace('tenxbrain search "pricing"', 'tenxbrain search --source default');
     expect(() => extractReadmeQuickstart(missingPositional)).toThrow(/Could not extract search query term/);
 
-    const searchModesOnly = VALID_README.replace('gbrain search "pricing"', 'gbrain search modes');
-    expect(() => extractReadmeQuickstart(searchModesOnly)).toThrow(/missing a "gbrain search"/);
+    const searchModesOnly = VALID_README.replace('tenxbrain search "pricing"', 'tenxbrain search modes');
+    expect(() => extractReadmeQuickstart(searchModesOnly)).toThrow(/missing a "tenxbrain search"/);
 
     const valuedBacklinksFlag = VALID_README.replace(
-      'gbrain backlinks <slug>    # typed incoming links (e.g. companies/acme)',
-      'gbrain backlinks --source default <slug>    # typed incoming links (e.g. companies/acme)',
+      'tenxbrain backlinks <slug>    # typed incoming links (e.g. companies/acme)',
+      'tenxbrain backlinks --source default <slug>    # typed incoming links (e.g. companies/acme)',
     );
     expect(extractReadmeQuickstart(valuedBacklinksFlag).targetSlug).toBe('companies/acme');
   });
@@ -192,22 +192,22 @@ describe('extractReadmeQuickstart', () => {
 
 describe('renderQuickstartCommand and clean env', () => {
   test('substitutes placeholders at argv token level, supports quoted placeholders, and fails on unresolved placeholders', () => {
-    const rendered = renderQuickstartCommand('gbrain import <path-to-markdown-folder> --no-embed   # keep <ignored>', {
+    const rendered = renderQuickstartCommand('tenxbrain import <path-to-markdown-folder> --no-embed   # keep <ignored>', {
       notesDir: '/tmp/my notes/dir',
       targetSlug: 'companies/acme',
     });
     expect(rendered.args).toEqual(['import', '/tmp/my notes/dir', '--no-embed']);
-    expect(rendered.codeWithoutComment).toBe("gbrain import '/tmp/my notes/dir' --no-embed");
-    expect(rendered.executableLine).toBe("gbrain import '/tmp/my notes/dir' --no-embed # keep <ignored>");
+    expect(rendered.codeWithoutComment).toBe("tenxbrain import '/tmp/my notes/dir' --no-embed");
+    expect(rendered.executableLine).toBe("tenxbrain import '/tmp/my notes/dir' --no-embed # keep <ignored>");
 
-    const quotedPlaceholder = renderQuickstartCommand('gbrain import "<path-to-markdown-folder>" --no-embed', {
+    const quotedPlaceholder = renderQuickstartCommand('tenxbrain import "<path-to-markdown-folder>" --no-embed', {
       notesDir: '/tmp/my notes/dir',
       targetSlug: 'companies/acme',
     });
     expect(quotedPlaceholder.args).toEqual(['import', '/tmp/my notes/dir', '--no-embed']);
 
     expect(() =>
-      renderQuickstartCommand('gbrain get <unknown-arg>', {
+      renderQuickstartCommand('tenxbrain get <unknown-arg>', {
         notesDir: '/tmp/notes',
         targetSlug: 'companies/acme',
       }),
@@ -215,8 +215,8 @@ describe('renderQuickstartCommand and clean env', () => {
   });
 
   test('preserves hash characters inside quoted shell strings', () => {
-    expect(splitShellComment('gbrain search "Q3 #pricing" # trailing note')).toEqual({
-      code: 'gbrain search "Q3 #pricing"',
+    expect(splitShellComment('tenxbrain search "Q3 #pricing" # trailing note')).toEqual({
+      code: 'tenxbrain search "Q3 #pricing"',
       comment: '# trailing note',
     });
   });
@@ -230,23 +230,23 @@ describe('renderQuickstartCommand and clean env', () => {
     });
     expect(() => assertKeylessEnv(env)).not.toThrow();
     expect(env.HOME).toBe('/tmp/clean-home');
-    expect(env.GBRAIN_HOME).toBe('/tmp/clean-home');
-    expect(env.GBRAIN_SKIP_STARTUP_HOOKS).toBe('1');
+    expect(env.TENX_HOME).toBe('/tmp/clean-home');
+    expect(env.TENX_SKIP_STARTUP_HOOKS).toBe('1');
     expect(env.OPENAI_API_KEY).toBeUndefined();
     expect(env.ANTHROPIC_API_KEY).toBeUndefined();
 
     expect(() => assertKeylessEnv({ ...env, OPENAI_API_KEY: 'sk-test' })).toThrow(/OPENAI_API_KEY/);
     expect(() => assertKeylessEnv({ ...env, DATABASE_URL: 'postgres://localhost/db' })).toThrow(/DATABASE_URL/);
     expect(() => assertKeylessEnv({ ...env, OLLAMA_BASE_URL: 'http://127.0.0.1:11434' })).toThrow(/OLLAMA_BASE_URL/);
-    expect(() => assertKeylessEnv({ ...env, GBRAIN_EMBEDDING_MODEL: 'openai:text-embedding-3-small' })).toThrow(
-      /GBRAIN_EMBEDDING_MODEL/,
+    expect(() => assertKeylessEnv({ ...env, TENX_EMBEDDING_MODEL: 'openai:text-embedding-3-small' })).toThrow(
+      /TENX_EMBEDDING_MODEL/,
     );
     expect(() => assertKeylessEnv({ ...env, PGHOST: 'localhost' })).toThrow(/PGHOST/);
-    expect(() => assertKeylessEnv({ ...env, GBRAIN_HOME: '/tmp/other' })).toThrow(/HOME === GBRAIN_HOME/);
+    expect(() => assertKeylessEnv({ ...env, TENX_HOME: '/tmp/other' })).toThrow(/HOME === TENX_HOME/);
   });
 
   test('writeQuickstartNotes refuses target slugs that collide with generated person or meeting notes', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-qs-notes-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-qs-notes-'));
     tempDirs.push(dir);
     const spec = extractReadmeQuickstart(VALID_README);
     expect(() => writeQuickstartNotes(dir, { ...spec, targetSlug: 'people/alice' })).toThrow(/collides/);
@@ -420,9 +420,9 @@ describe('runReadmeQuickstart end-to-end smoke (stubbed CLI)', () => {
   function makeStubCli(
     mode: 'pass' | 'no-search-hit' | 'untyped-edge-only' | 'setup-fail' | 'setup-missing-mcp',
   ): string {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-qs-stub-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-qs-stub-'));
     tempDirs.push(dir);
-    const stubPath = join(dir, 'stub-gbrain');
+    const stubPath = join(dir, 'stub-tenxbrain');
     const searchJson =
       mode === 'no-search-hit'
         ? '[]'
@@ -461,10 +461,10 @@ describe('runReadmeQuickstart end-to-end smoke (stubbed CLI)', () => {
       mode === 'setup-fail'
         ? '    echo "setup failed" >&2; exit 1'
         : mode === 'setup-missing-mcp'
-          ? '    mkdir -p "$HOME/.gbrain" && echo "Brain ready without MCP config"'
+          ? '    mkdir -p "$HOME/.tenxbrain" && echo "Brain ready without MCP config"'
           : [
-              '    mkdir -p "$HOME/.gbrain" "$HOME/.claude"',
-              `    printf '{"mcpServers":{"gbrain":{"command":"/bin/gbrain"}}}\n' > "$HOME/.claude.json"`,
+              '    mkdir -p "$HOME/.tenxbrain" "$HOME/.claude"',
+              `    printf '{"mcpServers":{"tenxbrain":{"command":"/bin/tenxbrain"}}}\n' > "$HOME/.claude.json"`,
               `    printf '{"hooks":{"SessionStart":[]}}\n' > "$HOME/.claude/settings.json"`,
               '    echo "Brain ready"',
             ].join('\n');
@@ -475,10 +475,10 @@ describe('runReadmeQuickstart end-to-end smoke (stubbed CLI)', () => {
         '#!/usr/bin/env bash',
         'set -euo pipefail',
         'if [ -n "${OPENAI_API_KEY:-}" ] || [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo "key leaked" >&2; exit 9; fi',
-        'if [ "$HOME" != "$GBRAIN_HOME" ]; then echo "HOME mismatch" >&2; exit 8; fi',
+        'if [ "$HOME" != "$TENX_HOME" ]; then echo "HOME mismatch" >&2; exit 8; fi',
         'case "$1" in',
         '  --version)',
-        '    echo "gbrain 0.60.999.0"',
+        '    echo "tenxbrain 0.60.999.0"',
         '    ;;',
         '  setup)',
         setupBlock,

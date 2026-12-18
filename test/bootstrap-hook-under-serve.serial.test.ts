@@ -3,8 +3,8 @@
  * hook-under-serve + lock-contention — the PERMANENT pins the reviews
  * mandated).
  *
- * A REAL `gbrain serve` subprocess (bun src/cli.ts serve) runs against a
- * temp PGLite brain under a sandboxed GBRAIN_HOME while the in-process hook
+ * A REAL `tenxbrain serve` subprocess (bun src/cli.ts serve) runs against a
+ * temp PGLite brain under a sandboxed TENX_HOME while the in-process hook
  * command exercises the stdin→IPC→stdout contract:
  *
  *   Pin 1 — `runHook(['user-prompt'])` with a live serve holding the PGLite
@@ -87,8 +87,8 @@ const DOCUMENTED_LIVE_SERVE_REASONS = new Set([
 
 const SAVED_ENV: Record<string, string | undefined> = {};
 const ENV_KEYS = [
-  'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_BRAIN_ID',
-  'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_SWEEP', 'GBRAIN_BOOTSTRAP_ABORT_AFTER',
+  'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_BRAIN_ID',
+  'TENX_SOURCE', 'TENX_HOOKS', 'TENX_SWEEP', 'TENX_BOOTSTRAP_ABORT_AFTER',
 ];
 
 // Short prefix — the IPC unix socket lives under database_path and socket
@@ -122,21 +122,21 @@ async function pollFor(pred: () => boolean, deadlineMs: number, label: string): 
 beforeAll(async () => {
   for (const k of ENV_KEYS) SAVED_ENV[k] = process.env[k];
   // Ambient-state strip: a dev/CI DATABASE_URL must not flip the sandboxed
-  // brain to Postgres; GBRAIN_HOOKS/SWEEP must not leak in either direction.
-  delete process.env.GBRAIN_DATABASE_URL;
+  // brain to Postgres; TENX_HOOKS/SWEEP must not leak in either direction.
+  delete process.env.TENX_DATABASE_URL;
   delete process.env.DATABASE_URL;
-  delete process.env.GBRAIN_BRAIN_ID;
-  delete process.env.GBRAIN_HOOKS;
-  delete process.env.GBRAIN_BOOTSTRAP_ABORT_AFTER;
+  delete process.env.TENX_BRAIN_ID;
+  delete process.env.TENX_HOOKS;
+  delete process.env.TENX_BOOTSTRAP_ABORT_AFTER;
 
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-hus-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   dbDir = join(tmpParent, 'db');
-  process.env.GBRAIN_HOME = tmpParent;
-  // The serve binds its IPC turn_context handler to GBRAIN_SOURCE; the hook
+  process.env.TENX_HOME = tmpParent;
+  // The serve binds its IPC turn_context handler to TENX_SOURCE; the hook
   // sends the same claim — both sides must agree [CX2-10].
-  process.env.GBRAIN_SOURCE = 'workspace';
+  process.env.TENX_SOURCE = 'workspace';
 
   writeFileSync(
     join(home, 'config.json'),
@@ -165,17 +165,17 @@ beforeAll(async () => {
 
   // REAL serve subprocess. stdin stays open (a stdin EOF is serve's shutdown
   // signal); env is passed EXPLICITLY (Bun.spawn without env uses the startup
-  // snapshot and would miss the sandboxed GBRAIN_HOME).
+  // snapshot and would miss the sandboxed TENX_HOME).
   serveProc = Bun.spawn(['bun', 'run', join(REPO_ROOT, 'src', 'cli.ts'), 'serve'], {
     cwd: REPO_ROOT,
     env: {
       ...process.env,
-      GBRAIN_HOME: tmpParent,
+      TENX_HOME: tmpParent,
       HOME: tmpParent,
-      GBRAIN_SOURCE: 'workspace',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1',
-      GBRAIN_SWEEP: '0',
-      GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS: '300',
+      TENX_SOURCE: 'workspace',
+      TENX_SKIP_STARTUP_HOOKS: '1',
+      TENX_SWEEP: '0',
+      TENX_SERVE_BOOT_TIMEOUT_SECONDS: '300',
     } as Record<string, string>,
     stdin: 'pipe',
     stdout: 'pipe',
@@ -327,7 +327,7 @@ describe('bootstrap hook under a live serve (serial e2e) [A7]', () => {
       lockErr = e;
     }
     expect(lockErr).toBeInstanceOf(LiveServeLockError);
-    expect((lockErr as Error).message).toContain('gbrain serve');
+    expect((lockErr as Error).message).toContain('tenxbrain serve');
   }, 90_000);
 
   test('Pin 3: compact banks the window into the session cursor; the post-compaction session-start serves a warm pack carrying the seeded entity', async () => {
@@ -437,7 +437,7 @@ describe('bootstrap hook under a live serve (serial e2e) [A7]', () => {
     expect(hb.outcome).toBe('ok'); // IPC round trip reached the serve
     expect(hb.segment).toBe('segment_banked');
     // Durability artifacts on disk, content-addressed, since-boundary only.
-    const corpusDir = join(tmpParent, '.gbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
+    const corpusDir = join(tmpParent, '.tenxbrain', 'transcripts', 'corpus', 'sourced'); // #6268: the spool
     const segs = readdirSync(corpusDir).filter((f) => f.startsWith('e2e-seg-sess.seg-') && f.endsWith('.txt'));
     expect(segs).toHaveLength(1);
     const body = readFileSync(join(corpusDir, segs[0]), 'utf8');

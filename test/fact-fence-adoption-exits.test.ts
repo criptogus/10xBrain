@@ -26,7 +26,7 @@
  *   reconciliation and booking the source's facts fence as an
  *   `integrity_guard` halt.
  * - G4: a legacy row that copies a fenced claim of its page (`duplicate_claim`)
- *   is never adopted; `gbrain repair duplicate-facts` keeps the fence row and
+ *   is never adopted; `tenxbrain repair duplicate-facts` keeps the fence row and
  *   retires the legacy copy onto it, and the page then leaves the guard.
  *   Before, the repair kept an older legacy copy and held the fence row.
  * Seams: planFence against an engine stub, the managed-brain helper for the
@@ -245,7 +245,7 @@ describe('extract_facts: an unadoptable row holds only its own phantom (#6650)',
     const brainDir = path.join(root, 'brain');
     fs.mkdirSync(path.join(root, 'audit'), { recursive: true });
     try {
-      await withEnv({ GBRAIN_AUDIT_DIR: path.join(root, 'audit') }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: path.join(root, 'audit') }, async () => {
         await engine.executeRaw("UPDATE sources SET local_path = $1 WHERE id = 'default'", [brainDir]);
         const write = (slug: string, body: string) => {
           fs.mkdirSync(path.dirname(path.join(brainDir, `${slug}.md`)), { recursive: true });
@@ -281,7 +281,7 @@ describe('extract_facts: an unadoptable row holds only its own phantom (#6650)',
 
   test('held phantoms do not use up the pass cap: a later phantom still redirects', async () => {
     await withBrain(async ({ engine, brainDir }) => {
-      await withEnv({ GBRAIN_PHANTOM_REDIRECT_LIMIT: '1' }, async () => {
+      await withEnv({ TENX_PHANTOM_REDIRECT_LIMIT: '1' }, async () => {
         await engine.putPage('aaron', { type: 'person', title: 'aaron', compiled_truth: '# aaron\n', frontmatter: {}, timeline: '' });
         await engine.executeRaw(`INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, notability, valid_from, source, confidence)
           VALUES ('default', 'aaron', '   ', 'fact', 'world', 'medium', '2026-03-01', 'mcp:remember', 0.8)`);
@@ -325,7 +325,7 @@ for (const backend of testBackends()) {
     const claim = 'Alice example has a private appointment';
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fence-adoption-unmanaged-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -429,7 +429,7 @@ for (const backend of testBackends()) {
         const lines: string[] = [];
         const original = console.log;
         console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
-        try { await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, ['duplicate-facts', ...args, '--json'])); } finally { console.log = original; }
+        try { await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, ['duplicate-facts', ...args, '--json'])); } finally { console.log = original; }
         return JSON.parse(lines.join('\n')).results[0] as { preview_hash: string; residuals: Record<string, number> };
       };
       const preview = await repair([]);
@@ -454,7 +454,7 @@ async function unmanagedFilePage(databaseUrl: string | undefined, body: string,
   run: (brain: { engine: BrainEngine; brainDir: string; file: string; home: string }) => Promise<void>): Promise<void> {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fence-adoption-g4-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         expect(await managedPersistenceEnabled(engine)).toBe(false);

@@ -20,7 +20,7 @@ import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember, bindCredential, getMember } from '../src/core/access/members.ts';
 import { listMemberLinks } from '../src/core/access/actor.ts';
@@ -38,10 +38,10 @@ for (const kind of testBackends()) {
     let server: Server;
     let base = '';
     const sessions = new Map<string, number>();
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const register = async (name: string, grantTypes: string[]) => (await provider().registerClientManual(name + '-' + randomUUID().slice(0, 8), grantTypes, 'read write', [], 'default'));
     async function call(method: 'GET' | 'POST', path: string, body?: unknown, owner = true) {
-      const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(owner ? { Cookie: 'gbrain_admin=owner-session' } : {}) },
+      const res = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(owner ? { Cookie: 'tenxbrain_admin=owner-session' } : {}) },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
       return { status: res.status, json: await res.json() as Record<string, any> };
     }

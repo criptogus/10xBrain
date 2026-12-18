@@ -1,5 +1,5 @@
 /**
- * GST-3743: gbrain's own derived writes stay out of a checkout nothing on this host commits. A source other than
+ * GST-3743: tenxbrain's own derived writes stay out of a checkout nothing on this host commits. A source other than
  * `default` whose root is a Git checkout that is neither git-canonical nor durable on this host is fed from another
  * writer's remote: a managed atom run and a sync import's fence normalization keep their result in the database, write
  * no file, leave `git status` clean, and every import of one sync pass reports the same database-only reason. A durable
@@ -22,10 +22,10 @@ import { performManagedSync } from '../src/core/persistence/sync-run.ts';
 import { foreignCheckout } from '../src/core/persistence/git-durability-policy.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-foreign-checkout-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-foreign-checkout-'));
 let engine: PGLiteEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const fixable = (title: string) => `---\ntitle: ${title}\n---\nA synthetic page.\n\n${FB}\n${FH}\n| 1 | Example claim about acme-example | partnership | 1.0 | private | medium | 2026-01-01 |  | chat |  |\n${FBE}\n`;
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation.\n`;
@@ -40,7 +40,7 @@ async function source(files: Record<string, string>, opts: { durable?: boolean; 
   for (const [path, content] of Object.entries(files)) { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); }
   if (opts.git !== false) {
     git(root, 'init', '-q'); git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
-    if (opts.durable) { writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755); }
+    if (opts.durable) { writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n'); chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755); }
     git(root, 'add', '-A'); git(root, 'commit', '-qm', 'fixture', '--allow-empty');
   }
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -51,7 +51,7 @@ async function source(files: Record<string, string>, opts: { durable?: boolean; 
   return { id, root };
 }
 
-test('a sync pass over a foreign checkout normalizes in the database only, writes no file and reports one mode for every import', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('a sync pass over a foreign checkout normalizes in the database only, writes no file and reports one mode for every import', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   const s = await source({ 'notes/a.md': note('A'), 'notes/b.md': note('B'), 'people/fixable.md': fixable('Fixable') });
   expect(await foreignCheckout(engine, s.id, await getWorktreeBinding(engine, s.id))).toBe(true);
   const before = readFileSync(join(s.root, 'people/fixable.md'), 'utf8');
@@ -71,7 +71,7 @@ test('a sync pass over a foreign checkout normalizes in the database only, write
   await disposePersistenceConsumer(engine);
 }), 180_000);
 
-test('control: a durable checkout of the same shape still gets its normalized file', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+test('control: a durable checkout of the same shape still gets its normalized file', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
   const s = await source({ 'people/fixable.md': fixable('Fixable') }, { durable: true });
   expect(await foreignCheckout(engine, s.id, await getWorktreeBinding(engine, s.id))).toBe(false);
   const before = readFileSync(join(s.root, 'people/fixable.md'), 'utf8');
@@ -95,7 +95,7 @@ async function extractInto(s: { id: string; root: string }) {
   return { result, atoms };
 }
 
-test('a managed atom run over a foreign checkout publishes its atoms database-only and leaves the checkout clean', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a managed atom run over a foreign checkout publishes its atoms database-only and leaves the checkout clean', () => withEnv({ TENX_HOME: home }, async () => {
   const s = await source({ 'README.md': 'Fed from another writer.\n' });
   const { result, atoms } = await extractInto(s);
   expect(result.status).toBe('ok');
@@ -110,7 +110,7 @@ test('a managed atom run over a foreign checkout publishes its atoms database-on
   for (const receipt of receipts) expect(receipt).toEqual({ mode: 'database', skipped: 'foreign_checkout' });
 }), 180_000);
 
-test('control: a plain folder the host claimed still gets its atom files', () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('control: a plain folder the host claimed still gets its atom files', () => withEnv({ TENX_HOME: home }, async () => {
   const s = await source({ 'README.md': 'A plain folder.\n' }, { git: false });
   const { atoms } = await extractInto(s);
   expect(atoms).toHaveLength(1);

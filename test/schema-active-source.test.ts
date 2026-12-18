@@ -18,8 +18,8 @@ let home: string;
 let brokenHome: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-schema-active-source-'));
-  const brain = join(home, '.gbrain');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-active-source-'));
+  const brain = join(home, '.tenxbrain');
   mkdirSync(brain, { recursive: true });
   const databasePath = join(brain, 'brain.pglite');
   writeFileSync(join(brain, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath }));
@@ -27,16 +27,16 @@ beforeAll(async () => {
   await engine.connect({ engine: 'pglite', database_path: databasePath });
   try {
     await engine.initSchema();
-    await engine.setConfig('schema_pack.source.default', 'gbrain-base-v2');
+    await engine.setConfig('schema_pack.source.default', 'tenxbrain-base-v2');
   } finally {
     await engine.disconnect();
   }
 
-  brokenHome = mkdtempSync(join(tmpdir(), 'gbrain-schema-active-broken-'));
-  mkdirSync(join(brokenHome, '.gbrain'), { recursive: true });
+  brokenHome = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-active-broken-'));
+  mkdirSync(join(brokenHome, '.tenxbrain'), { recursive: true });
   const notADirectory = join(brokenHome, 'not-a-database');
   writeFileSync(notADirectory, 'plain file, not a PGLite data directory');
-  writeFileSync(join(brokenHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: notADirectory }));
+  writeFileSync(join(brokenHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: notADirectory }));
 }, 60_000);
 
 afterAll(() => {
@@ -44,7 +44,7 @@ afterAll(() => {
   rmSync(brokenHome, { recursive: true, force: true });
 });
 
-async function run(args: string[], gbrainHome = home): Promise<{ stdout: string; stderr: string; exitCode: number }> {
+async function run(args: string[], tenxbrainHome = home): Promise<{ stdout: string; stderr: string; exitCode: number }> {
   const out: string[] = [];
   const err: string[] = [];
   let exitCode = 0;
@@ -54,7 +54,7 @@ async function run(args: string[], gbrainHome = home): Promise<{ stdout: string;
   const stderrWrite = spyOn(process.stderr, 'write').mockImplementation(((chunk: unknown) => { err.push(String(chunk)); return true; }) as never);
   const exit = spyOn(process, 'exit').mockImplementation(((code?: number) => { exitCode = code ?? 0; throw new Error('__exit__'); }) as never);
   try {
-    await withEnv({ GBRAIN_HOME: gbrainHome, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SCHEMA_PACK: undefined },
+    await withEnv({ TENX_HOME: tenxbrainHome, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SCHEMA_PACK: undefined },
       () => runSchema(['active', ...args]));
   } catch (e) {
     if ((e as Error).message !== '__exit__') throw e;
@@ -68,7 +68,7 @@ describe('#6090 schema active --source', () => {
   test('text mode honors the per-source pack and names what it resolved', async () => {
     const r = await run(['--source', 'default']);
     expect(r.exitCode).toBe(0);
-    expect(r.stdout).toContain('Active pack: gbrain-base-v2');
+    expect(r.stdout).toContain('Active pack: tenxbrain-base-v2');
     expect(r.stdout).toContain('Resolved for source default: per-source-db');
   }, 60_000);
 
@@ -76,7 +76,7 @@ describe('#6090 schema active --source', () => {
     const r = await run(['--source', 'default', '--json']);
     expect(r.exitCode).toBe(0);
     expect(JSON.parse(r.stdout)).toMatchObject({
-      schema_version: 1, pack: 'gbrain-base-v2', resolved_from: 'per-source-db', source_id: 'default', database: 'read',
+      schema_version: 1, pack: 'tenxbrain-base-v2', resolved_from: 'per-source-db', source_id: 'default', database: 'read',
     });
   }, 60_000);
 
@@ -89,29 +89,29 @@ describe('#6090 schema active --source', () => {
   }, 60_000);
 
   test('an unknown source is refused with unknown_source and a sources list fix', async () => {
-    const r = await runCli(['schema', 'active', '--source', 'no-such-source', '--json'], { home, cwd: home, env: { GBRAIN_SCHEMA_PACK: undefined }, timeoutMs: 60_000 });
+    const r = await runCli(['schema', 'active', '--source', 'no-such-source', '--json'], { home, cwd: home, env: { TENX_SCHEMA_PACK: undefined }, timeoutMs: 60_000 });
     expect(r.exitCode).not.toBe(0);
     const doc = JSON.parse(r.stdout);
     expect(doc.code).toBe('unknown_source');
-    expect(doc.fix.argv.slice(0, 4)).toEqual(['gbrain', 'sources', 'list', '--json']);
+    expect(doc.fix.argv.slice(0, 4)).toEqual(['tenxbrain', 'sources', 'list', '--json']);
   }, 60_000);
 
   test('#10201 a configured pack that is not installed is refused with invalid_params and a schema list fix', async () => {
-    const r = await runCli(['schema', 'active', '--json'], { home, cwd: home, env: { GBRAIN_SCHEMA_PACK: 'missing-pack-example' }, timeoutMs: 60_000 });
+    const r = await runCli(['schema', 'active', '--json'], { home, cwd: home, env: { TENX_SCHEMA_PACK: 'missing-pack-example' }, timeoutMs: 60_000 });
     expect(r.exitCode).not.toBe(0);
     const doc = JSON.parse(r.stdout);
     expect(doc.code).toBe('invalid_params');
     expect(doc.message).toContain('missing-pack-example');
-    expect(doc.fix.argv.slice(0, 3)).toEqual(['gbrain', 'schema', 'list']);
+    expect(doc.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'schema', 'list']);
   }, 60_000);
 
   test('an unreadable database is a degraded read: --json exits nonzero, text mode marks it', async () => {
-    const json = await runCli(['schema', 'active', '--json'], { home: brokenHome, cwd: brokenHome, env: { GBRAIN_SCHEMA_PACK: undefined }, timeoutMs: 60_000 });
+    const json = await runCli(['schema', 'active', '--json'], { home: brokenHome, cwd: brokenHome, env: { TENX_SCHEMA_PACK: undefined }, timeoutMs: 60_000 });
     expect(json.exitCode).not.toBe(0);
     const doc = JSON.parse(json.stdout);
     expect(doc).toMatchObject({ code: 'database_error', degraded: true, database: 'unreadable' });
     expect(typeof doc.pack).toBe('string');
-    expect(doc.fix.argv.slice(0, 3)).toEqual(['gbrain', 'doctor', '--json']);
+    expect(doc.fix.argv.slice(0, 3)).toEqual(['tenxbrain', 'doctor', '--json']);
 
     const text = await run([], brokenHome);
     expect(text.exitCode).toBe(0);

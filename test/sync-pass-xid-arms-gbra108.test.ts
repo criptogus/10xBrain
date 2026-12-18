@@ -89,7 +89,7 @@ function layout(now: bigint, seed: number, at?: bigint): Layout {
 
 const backends = testBackends();
 const engines: Array<[string, BrainEngine]> = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-xid-arms-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-xid-arms-'));
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {

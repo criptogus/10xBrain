@@ -21,27 +21,27 @@ const d = hasDatabase() ? describe : describe.skip;
 const KEY = encodeWakeshiftKey(Buffer.alloc(32, 11));
 let fake: FakeWakeshift;
 let home: string;
-const prevHome = process.env.GBRAIN_HOME;
+const prevHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
   if (!hasDatabase()) return;
   await setupDB();
-  home = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-pg-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  process.env.GBRAIN_HOME = home;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-pg-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  process.env.TENX_HOME = home;
   delete process.env.WAKESHIFT_API_KEY;
   resetWakeshiftEnvKeyForTests();
-  writeFileSync(join(home, '.gbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
-  chmodSync(join(home, '.gbrain', 'wakeshift.key'), 0o600);
+  writeFileSync(join(home, '.tenxbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
+  chmodSync(join(home, '.tenxbrain', 'wakeshift.key'), 0o600);
   fake = startFakeWakeshift(KEY);
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', wakeshift: { enabled: true, url: fake.url } }), { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', wakeshift: { enabled: true, url: fake.url } }), { mode: 0o600 });
 });
 
 afterAll(async () => {
   if (!hasDatabase()) return;
   fake.stop();
   await teardownDB();
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -90,7 +90,7 @@ d('wakeshift on Postgres', () => {
 
   test('an owner-bound watch rescoped below admin ends with job_not_visible instead of emitting (GST-4023)', async () => {
     const engine = getEngine();
-    const config = (extra: Record<string, unknown>) => writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', wakeshift: { enabled: true, url: fake.url, ...extra } }), { mode: 0o600 });
+    const config = (extra: Record<string, unknown>) => writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', wakeshift: { enabled: true, url: fake.url, ...extra } }), { mode: 0o600 });
     config({ terms_url: 'https://example.com/terms', privacy_url: 'https://example.com/privacy' });
     await engine.executeRaw("INSERT INTO access_members (id) VALUES ('owner-example') ON CONFLICT (id) DO UPDATE SET disabled_at = NULL, tombstoned_at = NULL");
     await engine.setConfig('access.owner_member', 'owner-example');
@@ -121,7 +121,7 @@ d('wakeshift on Postgres', () => {
 
   test('an owner-bound legacy token whose write source is archived ends with job_not_visible instead of emitting (GST-4045)', async () => {
     const engine = getEngine();
-    const config = (extra: Record<string, unknown>) => writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', wakeshift: { enabled: true, url: fake.url, ...extra } }), { mode: 0o600 });
+    const config = (extra: Record<string, unknown>) => writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', wakeshift: { enabled: true, url: fake.url, ...extra } }), { mode: 0o600 });
     config({ terms_url: 'https://example.com/terms', privacy_url: 'https://example.com/privacy' });
     await engine.executeRaw("INSERT INTO access_members (id) VALUES ('owner-example') ON CONFLICT (id) DO UPDATE SET disabled_at = NULL, tombstoned_at = NULL");
     await engine.setConfig('access.owner_member', 'owner-example');

@@ -46,5 +46,5 @@ may still meet a typed refusal there. They are filed in `TODOS.md`:
   lacks) and the repair write (a write path).
 - `attempts.ts`, `hold-fix.ts`, `repair-io.ts`, `uncommitted.ts`: repair-side reads the doctor calls with `.catch`.
 
-Tests: `crates/gbrain-store/tests/cli_reads_doctor_fence.rs`, `test/engine-parity/doctor-fence-census.test.ts` (PGLite, Postgres and Rust),
+Tests: `crates/10xbrain-store/tests/cli_reads_doctor_fence.rs`, `test/engine-parity/doctor-fence-census.test.ts` (PGLite, Postgres and Rust),
 `test/fence-census-sql.test.ts`.

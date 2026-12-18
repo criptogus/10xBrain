@@ -1,5 +1,5 @@
 /**
- * `gbrain bootstrap attach` — machine-two adoption of an existing agent
+ * `tenxbrain bootstrap attach` — machine-two adoption of an existing agent
  * workspace [CX-P1.5, CX2-1].
  *
  * A cloned repo carrying an `initialized: true` agent.json enters attach mode:
@@ -48,8 +48,8 @@ export interface AttachStep {
 }
 
 export interface AttachWorkspaceOptions {
-  /** The gbrain home receiving the install receipt (default: configDir()). */
-  gbrainHomeDir?: string;
+  /** The tenxbrain home receiving the install receipt (default: configDir()). */
+  tenxbrainHomeDir?: string;
   /** Target harness for the hooks/MCP steps' descriptions. */
   harness?: 'claude-code' | 'codex' | 'opencode';
   /** Recorded as the receipt's created_by (the attaching binary's version). */
@@ -70,35 +70,35 @@ export function attachWorkspace(workspaceDir: string, opts: AttachWorkspaceOptio
     case 'absent':
       throw new BootstrapError(
         'NOT_A_WORKSPACE',
-        `not an agent workspace (no agent.json in ${workspaceDir}) — clone a bootstrapped workspace, or run \`gbrain bootstrap render\` to create one`,
+        `not an agent workspace (no agent.json in ${workspaceDir}) — clone a bootstrapped workspace, or run \`tenxbrain bootstrap render\` to create one`,
       );
     case 'template':
       throw new BootstrapError(
         'TEMPLATE_UNINITIALIZED',
-        'this is an uninitialized template — run `gbrain bootstrap render` (attach is for clones of an already-bootstrapped workspace)',
+        'this is an uninitialized template — run `tenxbrain bootstrap render` (attach is for clones of an already-bootstrapped workspace)',
       );
     case 'invalid':
       throw new BootstrapError('MANIFEST_INVALID', `agent.json is invalid: ${state.reason}`);
     case 'newer_format':
       throw new BootstrapError(
         'NEWER_FORMAT',
-        `agent.json format_version ${state.manifest.format_version} is newer than this gbrain understands — upgrade gbrain first`,
+        `agent.json format_version ${state.manifest.format_version} is newer than this tenxbrain understands — upgrade tenxbrain first`,
       );
     case 'initialized':
       break;
   }
   const manifest = state.manifest;
 
-  const gbrainHomeDir = opts.gbrainHomeDir ?? configDir();
+  const tenxbrainHomeDir = opts.tenxbrainHomeDir ?? configDir();
   const resolvedWs = realpathOrResolve(workspaceDir);
-  // Pre-write guard [CX2-12]: a receipt from a NEWER gbrain refuses (upgrade
+  // Pre-write guard [CX2-12]: a receipt from a NEWER tenxbrain refuses (upgrade
   // first — readReceipt alone would return null and silently clobber its
   // created_paths/registrations); an unreadable receipt is backed up loudly.
-  const guard = guardReceiptOverwrite(gbrainHomeDir);
+  const guard = guardReceiptOverwrite(tenxbrainHomeDir);
   if (guard.brokenBackupPath) {
     console.error(`WARNING: the install receipt was unreadable; backed it up to ${guard.brokenBackupPath} and wrote a fresh one.`);
   }
-  const existing = readReceipt(gbrainHomeDir);
+  const existing = readReceipt(tenxbrainHomeDir);
   const sameWorkspace = existing !== null && realpathOrResolve(existing.workspace_dir) === resolvedWs;
 
   // Record repo_url from the adopted origin so the no-daemon push gate
@@ -133,14 +133,14 @@ export function attachWorkspace(workspaceDir: string, opts: AttachWorkspaceOptio
   };
   // writeReceipt assumes the bootstrap/ subdir exists; attach runs on a fresh
   // machine where nothing has created it yet.
-  mkdirSync(join(gbrainHomeDir, 'bootstrap'), { recursive: true });
-  writeReceipt(gbrainHomeDir, receipt);
+  mkdirSync(join(tenxbrainHomeDir, 'bootstrap'), { recursive: true });
+  writeReceipt(tenxbrainHomeDir, receipt);
 
   const harness = opts.harness ?? 'claude-code';
   const steps: AttachStep[] = [
     {
       kind: 'register_source',
-      description: `register ${resolvedWs}/brain as gbrain source '${manifest.source_id}' (gbrain sources add)`,
+      description: `register ${resolvedWs}/brain as tenxbrain source '${manifest.source_id}' (tenxbrain sources add)`,
     },
     {
       kind: 'hooks_repair',
@@ -148,11 +148,11 @@ export function attachWorkspace(workspaceDir: string, opts: AttachWorkspaceOptio
     },
     {
       kind: 'mcp_add',
-      description: `register the gbrain MCP server with ${harness} (GBRAIN_SOURCE=${manifest.source_id})`,
+      description: `register the tenxbrain MCP server with ${harness} (TENX_SOURCE=${manifest.source_id})`,
     },
     {
       kind: 'verify',
-      description: 'run `gbrain bootstrap verify` to confirm the attached workspace end-to-end',
+      description: 'run `tenxbrain bootstrap verify` to confirm the attached workspace end-to-end',
     },
   ];
 

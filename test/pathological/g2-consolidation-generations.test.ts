@@ -1,7 +1,7 @@
 /**
  * GBRA-161 PR 2 (B-17, #6023): the dream consolidate phase publishes through the generation primitive. A cluster whose
  * typed claims tie at one instant is held (`generation_held`, reason `tie`) with nothing written; a strict
- * chronological chain records each member's before-state, and `gbrain repair generations --kind consolidation --mode
+ * chronological chain records each member's before-state, and `tenxbrain repair generations --kind consolidation --mode
  * restore` reopens it. PGLite; Postgres when DATABASE_URL is set.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -25,9 +25,9 @@ const SLUG = 'companies/probe-example';
 const VECTOR = '[' + [1, ...Array(1535).fill(0)].join(',') + ']';
 
 async function withBrain(databaseUrl: string | undefined, run: (engine: BrainEngine) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-g2c-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-g2c-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {

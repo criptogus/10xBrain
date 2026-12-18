@@ -17,9 +17,9 @@ import { makeGitFixture } from '../helpers/git-fixture.ts';
   let postgres: BrainEngine;
 
   beforeAll(async () => {
-    temporary = mkdtempSync(join(tmpdir(), 'gbrain-backup-parity-'));
-    originalHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = temporary;
+    temporary = mkdtempSync(join(tmpdir(), 'tenxbrain-backup-parity-'));
+    originalHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = temporary;
     const root = join(temporary, 'memory');
     remote = join(temporary, 'origin.git');
     mkdirSync(root);
@@ -44,8 +44,8 @@ import { makeGitFixture } from '../helpers/git-fixture.ts';
   afterAll(async () => {
     if (pglite) await pglite.disconnect();
     await teardownDB();
-    if (originalHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = originalHome;
+    if (originalHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = originalHome;
     if (temporary) rmSync(temporary, { recursive: true, force: true });
   });
 

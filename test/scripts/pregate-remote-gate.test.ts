@@ -1,5 +1,5 @@
 /**
- * scripts/pregate-remote-gate.sh — gbrain's gstack-pregate remote gate.
+ * scripts/pregate-remote-gate.sh — tenxbrain's gstack-pregate remote gate.
  *
  * Protects: the receipt gstack-pregate --remote reads to clear the
  * requires-remote obligation on a small machine (PREGATE_REMOTE: tree=…
@@ -13,11 +13,11 @@
  * once per PR, at handoff).
  * Remote-gate reuse: a clean tree whose Test and E2E full runs passed on GitHub
  * takes its receipt from them (same line, byte for byte) and starts no gate; a
- * failed full run refuses; a dirty tree, no repository, GBRAIN_PREGATE_REUSE=0
+ * failed full run refuses; a dirty tree, no repository, TENX_PREGATE_REUSE=0
  * or no reuse runs the gate.
- * Seams: GBRAIN_PREGATE_GATE_CMD replaces `bun run ci:ubicloud:diff`,
- * GBRAIN_PREGATE_REUSE_CMD replaces `bun scripts/ci-reuse.ts --gate`,
- * GBRAIN_PREGATE_REPO names the repository.
+ * Seams: TENX_PREGATE_GATE_CMD replaces `bun run ci:ubicloud:diff`,
+ * TENX_PREGATE_REUSE_CMD replaces `bun scripts/ci-reuse.ts --gate`,
+ * TENX_PREGATE_REPO names the repository.
  * --list: prints the gate command's --list output (the inventory gstack's
  * clear --run checks runs against) without UBI_OWNER or a gate; a failing or
  * empty inventory exits non-zero.
@@ -64,7 +64,7 @@ afterEach(() => rmSync(repo, { recursive: true, force: true }));
 function run(gate: string, env: Record<string, string | undefined> = {}, raw = false) {
   const r = spawnSync('bash', [SCRIPT], {
     cwd: repo, encoding: 'utf8',
-    env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: 'gbra0test', UBI_LEFT_FILE: undefined, PREGATE_TREE: undefined, GBRAIN_PREGATE_REPO: undefined, GBRAIN_PREGATE_REUSE: undefined, GBRAIN_PREGATE_REUSE_CMD: undefined, GBRAIN_PREGATE_GATE_CMD: raw ? gate : `${LEFT0}; ${gate}`, ...env },
+    env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: 'gbra0test', UBI_LEFT_FILE: undefined, PREGATE_TREE: undefined, TENX_PREGATE_REPO: undefined, TENX_PREGATE_REUSE: undefined, TENX_PREGATE_REUSE_CMD: undefined, TENX_PREGATE_GATE_CMD: raw ? gate : `${LEFT0}; ${gate}`, ...env },
   });
   return { code: r.status, out: r.stdout, err: r.stderr };
 }
@@ -98,7 +98,7 @@ describe('pregate-remote-gate.sh', () => {
     writeFileSync(gate, `echo "args: $*"; ${LEFT0}; printf '%s\\n' '=== ci-ubicloud summary ===' '  unit     4 passed, 0 failed, 1s compute'\n`);
     const r = spawnSync('bash', [SCRIPT, '--vms', '8'], {
       cwd: repo, encoding: 'utf8',
-      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: 'gbra0test', GBRAIN_PREGATE_GATE_CMD: `bash ${gate}` } as Record<string, string>,
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: 'gbra0test', TENX_PREGATE_GATE_CMD: `bash ${gate}` } as Record<string, string>,
     });
     expect(r.stdout).toContain('args: --vms 8');
     expect(r.stdout.trim().split('\n').at(-1)).toBe(`PREGATE_REMOTE: tree=${contentTree()} tests=4 failed=0`);
@@ -112,7 +112,7 @@ describe('pregate-remote-gate.sh', () => {
     chmodSync(join(bin, 'bun'), 0o755);
     const r = spawnSync('bash', [SCRIPT, '--lanes', 'unit'], {
       cwd: repo, encoding: 'utf8',
-      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: 'gbra0test', PATH: `${bin}:${process.env.PATH}`, GBRAIN_PREGATE_GATE_CMD: undefined, PREGATE_TREE: undefined },
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: 'gbra0test', PATH: `${bin}:${process.env.PATH}`, TENX_PREGATE_GATE_CMD: undefined, PREGATE_TREE: undefined },
     });
     expect(r.stdout).toContain('fake-bun: run ci:ubicloud:diff --lanes unit');
     expect(r.stdout.trim().split('\n').at(-1)).toBe(`PREGATE_REMOTE: tree=${contentTree()} tests=1 failed=0`);
@@ -185,7 +185,7 @@ describe('pregate-remote-gate.sh', () => {
     it('runs the reuse check without the model and database keys the gate strips', () => {
       const keys = ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY', 'JEV_TYPESAFE_API_KEY', 'DATABASE_URL'];
       const seen = keys.map(k => `echo "${k}=\${${k}:-unset}" >> .git/reuse-env`).join('; ');
-      run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser(`${seen}; exit 4`), ...Object.fromEntries(keys.map(k => [k, 'secret-example'])) });
+      run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser(`${seen}; exit 4`), ...Object.fromEntries(keys.map(k => [k, 'secret-example'])) });
       expect(spawnSync('cat', [join(repo, '.git', 'reuse-env')], { encoding: 'utf8' }).stdout.trim().split('\n')).toEqual(keys.map(k => `${k}=unset`));
     });
 
@@ -197,7 +197,7 @@ describe('pregate-remote-gate.sh', () => {
         writeFileSync(join(repo, path), `changed ${path}\n`);
         git('add', '.');
         git('commit', '-q', '-m', `change ${path}`);
-        const r = run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser("echo 'GBRAIN_REUSE_RESULT tests=9 failed=0'") });
+        const r = run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser("echo 'TENX_REUSE_RESULT tests=9 failed=0'") });
         expect(ran('reuse-args')).toBe(false);
         expect(ran('gate-ran')).toBe(true);
         expect(r.err).toContain(`pregate-remote-gate: the tree changes ${path} since its merge base with origin/master`);
@@ -207,7 +207,7 @@ describe('pregate-remote-gate.sh', () => {
       // Without origin/master to compare against, reuse is not trusted either.
       git('update-ref', '-d', 'refs/remotes/origin/master');
       rmSync(join(repo, '.git', 'reuse-args'), { force: true });
-      run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser("echo 'GBRAIN_REUSE_RESULT tests=9 failed=0'") });
+      run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser("echo 'TENX_REUSE_RESULT tests=9 failed=0'") });
       expect(ran('reuse-args')).toBe(false);
     });
 
@@ -225,7 +225,7 @@ describe('pregate-remote-gate.sh', () => {
       git('add', '.');
       git('commit', '-q', '-m', 'branch change');
       git('update-ref', 'refs/remotes/origin/master', master);
-      const r = run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser("echo 'GBRAIN_REUSE_RESULT tests=9 failed=0'") });
+      const r = run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser("echo 'TENX_REUSE_RESULT tests=9 failed=0'") });
       expect(r.err).not.toContain('the tree changes .github/workflows/test.yml');
       expect(ran('reuse-args')).toBe(true);
       expect(ran('gate-ran')).toBe(false);
@@ -233,7 +233,7 @@ describe('pregate-remote-gate.sh', () => {
     });
 
     it('takes the receipt from the full runs, with the gate\'s exact line, and starts no gate', () => {
-      const r = run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser("echo '[ci-reuse] gate: Test run passed'; echo 'GBRAIN_REUSE_RESULT tests=58853 failed=0'") });
+      const r = run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser("echo '[ci-reuse] gate: Test run passed'; echo 'TENX_REUSE_RESULT tests=58853 failed=0'") });
       const tree = git('rev-parse', 'HEAD^{tree}');
       expect(r.out.endsWith(`PREGATE_REMOTE: tree=${tree} tests=58853 failed=0\n`)).toBe(true);
       expect(r.code).toBe(0);
@@ -243,7 +243,7 @@ describe('pregate-remote-gate.sh', () => {
     });
 
     it('a full run on the tree that failed refuses: exit 1, no receipt, no gate', () => {
-      const r = run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser('exit 3') });
+      const r = run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser('exit 3') });
       expect(r.out).not.toContain('PREGATE_REMOTE:');
       expect(r.err).toContain(`pregate-remote-gate: a full run on tree ${git('rev-parse', 'HEAD^{tree}')} failed`);
       expect(r.code).toBe(1);
@@ -251,7 +251,7 @@ describe('pregate-remote-gate.sh', () => {
     });
 
     it('a reused run that recorded failed tests prints its receipt with exit 1, and starts no gate', () => {
-      const r = run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser("echo 'GBRAIN_REUSE_RESULT tests=10 failed=2'") });
+      const r = run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser("echo 'TENX_REUSE_RESULT tests=10 failed=2'") });
       expect(r.out.endsWith(`PREGATE_REMOTE: tree=${git('rev-parse', 'HEAD^{tree}')} tests=10 failed=2\n`)).toBe(true);
       expect(r.code).toBe(1);
       expect(ran('gate-ran')).toBe(false);
@@ -260,7 +260,7 @@ describe('pregate-remote-gate.sh', () => {
     it('a reuse step that exits 0 without a result line, or exits with any other code, runs the gate', () => {
       for (const body of ["echo '[ci-reuse] gate: something'", 'exit 2']) {
         rmSync(join(repo, '.git', 'gate-ran'), { force: true });
-        const r = run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser(body) });
+        const r = run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser(body) });
         expect(ran('gate-ran')).toBe(true);
         expect(r.out.trim().split('\n').at(-1)).toBe(`PREGATE_REMOTE: tree=${contentTree()} tests=4 failed=0`);
         expect(r.code).toBe(0);
@@ -268,25 +268,25 @@ describe('pregate-remote-gate.sh', () => {
     });
 
     it('no reuse runs the gate, whose summary is the receipt', () => {
-      const r = run(gateMarking, { GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE_CMD: reuser('exit 4') });
+      const r = run(gateMarking, { TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE_CMD: reuser('exit 4') });
       expect(ran('gate-ran')).toBe(true);
       expect(r.out.trim().split('\n').at(-1)).toBe(`PREGATE_REMOTE: tree=${contentTree()} tests=4 failed=0`);
       expect(r.code).toBe(0);
     });
 
-    it('a dirty tree, GBRAIN_PREGATE_REUSE=0 or no repository never asks for reuse', () => {
-      const env = { GBRAIN_PREGATE_REUSE_CMD: reuser("echo 'GBRAIN_REUSE_RESULT tests=9 failed=0'") };
-      run(gateMarking, { ...env, GBRAIN_PREGATE_REPO: 'owner-example/repo-example', GBRAIN_PREGATE_REUSE: '0' });
+    it('a dirty tree, TENX_PREGATE_REUSE=0 or no repository never asks for reuse', () => {
+      const env = { TENX_PREGATE_REUSE_CMD: reuser("echo 'TENX_REUSE_RESULT tests=9 failed=0'") };
+      run(gateMarking, { ...env, TENX_PREGATE_REPO: 'owner-example/repo-example', TENX_PREGATE_REUSE: '0' });
       run(gateMarking, env);
       writeFileSync(join(repo, 'edited.txt'), 'not committed\n');
-      const dirty = run(gateMarking, { ...env, GBRAIN_PREGATE_REPO: 'owner-example/repo-example' });
+      const dirty = run(gateMarking, { ...env, TENX_PREGATE_REPO: 'owner-example/repo-example' });
       expect(ran('reuse-args')).toBe(false);
       expect(dirty.out.trim().split('\n').at(-1)).toBe(`PREGATE_REMOTE: tree=${contentTree()} tests=4 failed=0`);
     });
 
     it('reads the repository from the origin remote', () => {
       git('remote', 'add', 'origin', 'https://git.example.invalid/owner-example/repo-example.git');
-      run(gateMarking, { GBRAIN_PREGATE_REUSE_CMD: reuser('exit 4') });
+      run(gateMarking, { TENX_PREGATE_REUSE_CMD: reuser('exit 4') });
       expect(spawnSync('cat', [join(repo, '.git', 'reuse-args')], { encoding: 'utf8' }).stdout).toContain('--repo owner-example/repo-example');
     });
   });
@@ -298,7 +298,7 @@ describe('pregate-remote-gate.sh --list', () => {
   const list = (gate: string | undefined, args: string[] = [], env: Record<string, string> = {}) => {
     const r = spawnSync('bash', [SCRIPT, '--list', ...args], {
       cwd: repo, encoding: 'utf8',
-      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: undefined, UBI_LEFT_FILE: undefined, GBRAIN_PREGATE_GATE_CMD: gate, ...env },
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: undefined, UBI_LEFT_FILE: undefined, TENX_PREGATE_GATE_CMD: gate, ...env },
     });
     return { code: r.status, out: r.stdout, err: r.stderr };
   };
@@ -309,7 +309,7 @@ describe('pregate-remote-gate.sh --list', () => {
     writeFileSync(gate, 'echo "args: $*" >&2; echo "cwd: $PWD" >&2; printf "%s\\n" test/a.test.ts test/e2e/b.test.ts\n');
     const r = spawnSync('bash', [SCRIPT, '--list', '--lanes', 'unit'], {
       cwd: join(repo, 'sub'), encoding: 'utf8',
-      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: undefined, GBRAIN_PREGATE_GATE_CMD: `bash ${gate}` },
+      env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', UBI_OWNER: undefined, TENX_PREGATE_GATE_CMD: `bash ${gate}` },
     });
     expect(r.status, r.stderr).toBe(0);
     expect(r.stdout).toBe('test/a.test.ts\ntest/e2e/b.test.ts\n');
@@ -356,7 +356,7 @@ describe('pregate-remote-gate.sh --list', () => {
       expect(r.err).toContain('no inventory');
       git('update-ref', 'refs/remotes/origin/master', 'HEAD');
     }
-    refused(list(gate, [], { GBRAIN_PREGATE_REUSE: '0' }));
+    refused(list(gate, [], { TENX_PREGATE_REUSE: '0' }));
     git('update-ref', '-d', 'refs/remotes/origin/master');
     refused(list(gate));
     expect(spawnSync('test', ['-e', join(repo, '.git', 'list-ran')]).status).not.toBe(0);
@@ -398,7 +398,7 @@ describe('ship_lanes_from (/ship lanes carried from CI, docs/ci-event-parity.md#
   it("lists each lane's files through the full gate's --list, so a tree that changes the CI reuse files never carries its own runs", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
-      expect(lanes[r.command]!.inventory).toBe(`GBRAIN_PREGATE_GATE_CMD='bun run ci:ubicloud' bash scripts/pregate-remote-gate.sh --list --lanes ${r.gateLanes}`);
+      expect(lanes[r.command]!.inventory).toBe(`TENX_PREGATE_GATE_CMD='bun run ci:ubicloud' bash scripts/pregate-remote-gate.sh --list --lanes ${r.gateLanes}`);
     }
   });
 

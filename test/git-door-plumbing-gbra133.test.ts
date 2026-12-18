@@ -36,7 +36,7 @@ const roots: string[] = [];
 
 /** A repository on branch main whose files carry an old mtime, so no index entry is racily clean. */
 function repo(files: Record<string, string>, sub = ''): string {
-  const top = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-door-plumbing-')));
+  const top = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-door-plumbing-')));
   roots.push(top);
   git(top, 'init', '-q', '-b', 'main');
   git(top, 'config', 'user.name', 'Example Writer'); git(top, 'config', 'user.email', 'writer@example.invalid');
@@ -210,8 +210,8 @@ describe('G2 plumbing door commit', () => {
   test('the message and trailers are the porcelain path\'s, alone and in a group', async () => {
     const seed = { 'notes/a.md': 'a\n', 'notes/b.md': 'b\n', 'notes/c.md': 'c\n' };
     const notes: Record<string, GitCommitNote> = {
-      'notes/a.md': { subject: 'gbrain: repair notes/a.md  ', line: 'notes/a.md (invalid_fence)', trailers: ['gbrain-repair: invalid_fence deterministic high'] },
-      'notes/b.md': { subject: 'gbrain: repair notes/b.md', line: 'notes/b.md (frontmatter_slug_conflict)', trailers: ['gbrain-repair: frontmatter_slug_conflict deterministic high'] },
+      'notes/a.md': { subject: 'tenxbrain: repair notes/a.md  ', line: 'notes/a.md (invalid_fence)', trailers: ['tenxbrain-repair: invalid_fence deterministic high'] },
+      'notes/b.md': { subject: 'tenxbrain: repair notes/b.md', line: 'notes/b.md (frontmatter_slug_conflict)', trailers: ['tenxbrain-repair: frontmatter_slug_conflict deterministic high'] },
     };
     for (const paths of [['notes/a.md'], ['notes/c.md'], ['notes/a.md', 'notes/b.md', 'notes/c.md']]) {
       const porcelain = repo(seed), plumbing = repo(seed);
@@ -244,7 +244,7 @@ describe('G2 plumbing door commit', () => {
     put(detached, 'notes/a.md', 'a, second revision\n');
     expect(await refusal(door(detached, 'notes/a.md'))).toMatchObject({ code: 'git_detached_head' });
     expect(git(detached, 'rev-parse', 'HEAD')).toBe(head);
-    const unborn = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-door-plumbing-')));
+    const unborn = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-door-plumbing-')));
     roots.push(unborn);
     git(unborn, 'init', '-q', '-b', 'main');
     put(unborn, 'notes/a.md', 'a\n');

@@ -13,7 +13,7 @@ import { pathWithinRoot, runEvalCompare } from '../src/commands/eval-compare.ts'
 let tmp: string;
 
 beforeAll(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-eval-compare-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-eval-compare-'));
 });
 
 afterAll(() => {
@@ -116,7 +116,7 @@ describe('runEvalCompare', () => {
     const path = join(tmp, 'does-not-exist.jsonl');
     const out = await captureRun(() => runEvalCompare(['--md', '--input', path]));
     expect(out).toContain('No eval-results.jsonl found');
-    expect(out).toContain('gbrain eval longmemeval <dataset.jsonl> --mode <mode> --record');
+    expect(out).toContain('tenxbrain eval longmemeval <dataset.jsonl> --mode <mode> --record');
   });
 
   test('--modes filter narrows the table', async () => {
@@ -229,8 +229,8 @@ describe('runEvalCompare — paired statistics from per-query rows', () => {
 
 describe('per-query paths stay inside the repository root', () => {
   test('pathWithinRoot refuses .., outside absolute paths and escaping symlinks', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-eval-root-'));
-    const outside = mkdtempSync(join(tmpdir(), 'gbrain-eval-outside-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-eval-root-'));
+    const outside = mkdtempSync(join(tmpdir(), 'tenxbrain-eval-outside-'));
     try {
       mkdirSync(join(root, 'runs'));
       writeFileSync(join(root, 'runs', 'a.jsonl'), '{}\n');
@@ -251,7 +251,7 @@ describe('per-query paths stay inside the repository root', () => {
   });
 
   test('a ledger record pointing outside the root is refused with a clear reason and never read', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'gbrain-eval-outside-'));
+    const outside = mkdtempSync(join(tmpdir(), 'tenxbrain-eval-outside-'));
     const cwd = process.cwd();
     process.chdir(tmp);
     try {

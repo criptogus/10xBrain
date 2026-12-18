@@ -12,7 +12,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { maybeRunWorkerStartupRecovery } from '../src/commands/jobs.ts';
 import { surfaceFileSource } from './helpers/source-surface.ts';
 
-const TEST_PID_FILE = join(tmpdir(), `gbrain-supervisor-test-${process.pid}.pid`);
+const TEST_PID_FILE = join(tmpdir(), `tenxbrain-supervisor-test-${process.pid}.pid`);
 
 afterEach(() => {
   try { unlinkSync(TEST_PID_FILE); } catch { /* noop */ }
@@ -30,7 +30,7 @@ interface IntegrationHarness {
 
 /** Create per-test temp files + a fake worker shell script. */
 function makeHarness(name: string, workerBody: string): IntegrationHarness {
-  const tmpRoot = join(tmpdir(), `gbrain-sup-test-${name}-${process.pid}-${Date.now()}`);
+  const tmpRoot = join(tmpdir(), `tenxbrain-sup-test-${name}-${process.pid}-${Date.now()}`);
   mkdirSync(tmpRoot, { recursive: true });
   const pidFile = join(tmpRoot, 'supervisor.pid');
   const auditDir = join(tmpRoot, 'audit');
@@ -70,9 +70,9 @@ function spawnSupervisor(h: IntegrationHarness, overrides: Record<string, string
   // LIFECYCLE (audit events, exit code, pidfile cleanup), so pin the hard
   // ceiling to the soft budget by default — the degraded path is unit-tested in
   // child-worker-supervisor.test.ts. Tests that want true degraded behavior
-  // pass GBRAIN_SUPERVISOR_HARD_STOP_CRASHES explicitly.
-  if (env.GBRAIN_SUPERVISOR_HARD_STOP_CRASHES === undefined) {
-    env.GBRAIN_SUPERVISOR_HARD_STOP_CRASHES = env.SUP_MAX_CRASHES;
+  // pass TENX_SUPERVISOR_HARD_STOP_CRASHES explicitly.
+  if (env.TENX_SUPERVISOR_HARD_STOP_CRASHES === undefined) {
+    env.TENX_SUPERVISOR_HARD_STOP_CRASHES = env.SUP_MAX_CRASHES;
   }
 
   const child = spawn('bun', [join(import.meta.dir, 'fixtures/supervisor-runner.ts')], {
@@ -99,13 +99,13 @@ function spawnSupervisor(h: IntegrationHarness, overrides: Record<string, string
 
 /** Read the audit JSONL for the current week. */
 function readAudit(auditDir: string) {
-  const origEnv = process.env.GBRAIN_AUDIT_DIR;
-  process.env.GBRAIN_AUDIT_DIR = auditDir;
+  const origEnv = process.env.TENX_AUDIT_DIR;
+  process.env.TENX_AUDIT_DIR = auditDir;
   try {
     return readSupervisorEvents();
   } finally {
-    if (origEnv === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-    else process.env.GBRAIN_AUDIT_DIR = origEnv;
+    if (origEnv === undefined) delete process.env.TENX_AUDIT_DIR;
+    else process.env.TENX_AUDIT_DIR = origEnv;
   }
 }
 
@@ -121,7 +121,7 @@ async function waitFor(pred: () => boolean, timeoutMs: number, tickMs = 20): Pro
 
 describe('MinionSupervisor', () => {
   describe('resolveHardStopMaxCrashes (issue #1994)', () => {
-    const KEY = 'GBRAIN_SUPERVISOR_HARD_STOP_CRASHES';
+    const KEY = 'TENX_SUPERVISOR_HARD_STOP_CRASHES';
     afterEach(() => { delete process.env[KEY]; });
 
     it('defaults to maxCrashes × 10 when no override', () => {
@@ -476,8 +476,8 @@ describe('MinionSupervisor', () => {
   });
 
   describe('integration: env-var inheritance regression (codex #9 / eng #8)', () => {
-    it('strips inherited GBRAIN_ALLOW_SHELL_JOBS when allowShellJobs=false, even if parent has it set', async () => {
-      const outFile = join(tmpdir(), `gbrain-sup-env-${process.pid}-${Date.now()}.txt`);
+    it('strips inherited TENX_ALLOW_SHELL_JOBS when allowShellJobs=false, even if parent has it set', async () => {
+      const outFile = join(tmpdir(), `tenxbrain-sup-env-${process.pid}-${Date.now()}.txt`);
       try { unlinkSync(outFile); } catch { /* may not exist */ }
 
       // Worker writes env to OUT_FILE then exits 1. exit=1 is required (not
@@ -485,12 +485,12 @@ describe('MinionSupervisor', () => {
       // crashCount — the supervisor would respawn forever. The test's
       // assertion is on the OUT_FILE contents (env plumbing), not the
       // exit code, so any non-zero code that trips SUP_MAX_CRASHES=1 works.
-      const h = makeHarness('env-strip-outfile', `printf '%s\\n' "\${GBRAIN_ALLOW_SHELL_JOBS-UNSET}" > "$OUT_FILE" ; exit 1`);
+      const h = makeHarness('env-strip-outfile', `printf '%s\\n' "\${TENX_ALLOW_SHELL_JOBS-UNSET}" > "$OUT_FILE" ; exit 1`);
 
       try {
         const sup = spawnSupervisor(h, {
           OUT_FILE: outFile,
-          GBRAIN_ALLOW_SHELL_JOBS: '1',  // parent has it
+          TENX_ALLOW_SHELL_JOBS: '1',  // parent has it
           SUP_ALLOW_SHELL_JOBS: '0',     // supervisor says NO
           SUP_MAX_CRASHES: '1',
         });
@@ -507,13 +507,13 @@ describe('MinionSupervisor', () => {
       }
     }, 15_000);
 
-    it('DOES pass GBRAIN_ALLOW_SHELL_JOBS to child when allowShellJobs is true', async () => {
-      const outFile = join(tmpdir(), `gbrain-sup-env-ok-${process.pid}-${Date.now()}.txt`);
+    it('DOES pass TENX_ALLOW_SHELL_JOBS to child when allowShellJobs is true', async () => {
+      const outFile = join(tmpdir(), `tenxbrain-sup-env-ok-${process.pid}-${Date.now()}.txt`);
       try { unlinkSync(outFile); } catch { /* may not exist */ }
 
       // Worker exits 1 (not 0) so SUP_MAX_CRASHES=1 actually trips. See
       // the comment on the env-strip test above for the v0.33 rationale.
-      const h = makeHarness('env-pass-on-opt-in', `printf '%s\\n' "\${GBRAIN_ALLOW_SHELL_JOBS-UNSET}" > "$OUT_FILE" ; exit 1`);
+      const h = makeHarness('env-pass-on-opt-in', `printf '%s\\n' "\${TENX_ALLOW_SHELL_JOBS-UNSET}" > "$OUT_FILE" ; exit 1`);
 
       try {
         const sup = spawnSupervisor(h, {
@@ -533,14 +533,14 @@ describe('MinionSupervisor', () => {
     }, 15_000);
   });
 
-  describe('integration: GBRAIN_SUPERVISED env var (v0.22.14)', () => {
-    it('sets GBRAIN_SUPERVISED=1 on spawned worker child', async () => {
-      const outFile = join(tmpdir(), `gbrain-sup-supervised-${process.pid}-${Date.now()}.txt`);
+  describe('integration: TENX_SUPERVISED env var (v0.22.14)', () => {
+    it('sets TENX_SUPERVISED=1 on spawned worker child', async () => {
+      const outFile = join(tmpdir(), `tenxbrain-sup-supervised-${process.pid}-${Date.now()}.txt`);
       try { unlinkSync(outFile); } catch { /* may not exist */ }
 
       // exit 1 required post-D1/D2 to trip SUP_MAX_CRASHES=1; clean exits
       // no longer count toward the crash limit.
-      const h = makeHarness('supervised-env', `printf '%s\n' "\${GBRAIN_SUPERVISED-UNSET}" > "$OUT_FILE" ; exit 1`);
+      const h = makeHarness('supervised-env', `printf '%s\n' "\${TENX_SUPERVISED-UNSET}" > "$OUT_FILE" ; exit 1`);
 
       try {
         const sup = spawnSupervisor(h, {
@@ -614,7 +614,7 @@ describe('MinionSupervisor', () => {
 
   describe('integration: --max-rss spawn args (v0.21, auto-sized v0.41.39.0)', () => {
     it('passes an explicit --max-rss through to the spawned worker', async () => {
-      const outFile = join(tmpdir(), `gbrain-sup-maxrss-${process.pid}-${Date.now()}.txt`);
+      const outFile = join(tmpdir(), `tenxbrain-sup-maxrss-${process.pid}-${Date.now()}.txt`);
       try { unlinkSync(outFile); } catch { /* may not exist */ }
 
       // SUP_MAX_RSS pins an explicit cap; the supervisor must pass it through
@@ -643,7 +643,7 @@ describe('MinionSupervisor', () => {
     // instead of the old flat 2048 footgun. Same machine → the in-test
     // resolveDefaultMaxRssMb() equals what the spawned supervisor computes.
     it('auto-sizes --max-rss when no explicit cap is given', async () => {
-      const outFile = join(tmpdir(), `gbrain-sup-maxrss-auto-${process.pid}-${Date.now()}.txt`);
+      const outFile = join(tmpdir(), `tenxbrain-sup-maxrss-auto-${process.pid}-${Date.now()}.txt`);
       try { unlinkSync(outFile); } catch { /* may not exist */ }
 
       const { resolveDefaultMaxRssMb } = await import('../src/core/minions/rss-default.ts');
@@ -726,7 +726,7 @@ describe('MinionSupervisor', () => {
       const childId = await seedOrphanQueue();
       const diagnostic = spyOn(console, 'error').mockImplementation(() => {});
       try {
-        await maybeRunWorkerStartupRecovery(queue, { GBRAIN_SUPERVISED: '1' }, true);
+        await maybeRunWorkerStartupRecovery(queue, { TENX_SUPERVISED: '1' }, true);
 
         const rows = await engine.executeRaw<{ status: string; error_text: string | null }>(
           `SELECT status, error_text FROM minion_jobs WHERE id = $1`,
@@ -734,7 +734,7 @@ describe('MinionSupervisor', () => {
         );
         expect(rows[0]!.status).toBe('cancelled');
         expect(rows[0]!.error_text).toContain('worker startup recovery');
-        expect(diagnostic).toHaveBeenCalledWith('[gbrain jobs] private-queue startup recovery: cancelled 1 job(s) across 1 orphaned queue(s)');
+        expect(diagnostic).toHaveBeenCalledWith('[tenxbrain jobs] private-queue startup recovery: cancelled 1 job(s) across 1 orphaned queue(s)');
       } finally { diagnostic.mockRestore(); }
     });
 
@@ -747,9 +747,9 @@ describe('MinionSupervisor', () => {
       const diagnostic = spyOn(console, 'error').mockImplementation(() => {});
       try {
         await expect(
-          maybeRunWorkerStartupRecovery(new MinionQueue(throwingEngine), { GBRAIN_SUPERVISED: '1' }, true),
+          maybeRunWorkerStartupRecovery(new MinionQueue(throwingEngine), { TENX_SUPERVISED: '1' }, true),
         ).resolves.toBeUndefined();
-        expect(diagnostic).toHaveBeenCalledWith('[gbrain jobs] private-queue startup recovery failed: injected executeRaw failure');
+        expect(diagnostic).toHaveBeenCalledWith('[tenxbrain jobs] private-queue startup recovery failed: injected executeRaw failure');
       } finally { diagnostic.mockRestore(); }
     });
 

@@ -154,15 +154,15 @@ function freezeClock(at: number) { mockNow = at; }
 function advanceClock(deltaMs: number) { mockNow += deltaMs; }
 
 async function startTest(cfg: FakeEngineConfig & { lruCap?: number; ipLimit?: number; tokenLimit?: number; corsOrigin?: string; bodyCap?: number; trustProxy?: boolean; mcpInstructions?: string } = {}): Promise<TestServer> {
-  if (cfg.corsOrigin) process.env.GBRAIN_HTTP_CORS_ORIGIN = cfg.corsOrigin;
-  else delete process.env.GBRAIN_HTTP_CORS_ORIGIN;
-  if (cfg.bodyCap) process.env.GBRAIN_HTTP_MAX_BODY_BYTES = String(cfg.bodyCap);
-  else delete process.env.GBRAIN_HTTP_MAX_BODY_BYTES;
-  if (cfg.trustProxy) process.env.GBRAIN_HTTP_TRUST_PROXY = '1';
-  else delete process.env.GBRAIN_HTTP_TRUST_PROXY;
+  if (cfg.corsOrigin) process.env.TENX_HTTP_CORS_ORIGIN = cfg.corsOrigin;
+  else delete process.env.TENX_HTTP_CORS_ORIGIN;
+  if (cfg.bodyCap) process.env.TENX_HTTP_MAX_BODY_BYTES = String(cfg.bodyCap);
+  else delete process.env.TENX_HTTP_MAX_BODY_BYTES;
+  if (cfg.trustProxy) process.env.TENX_HTTP_TRUST_PROXY = '1';
+  else delete process.env.TENX_HTTP_TRUST_PROXY;
   // #4748: deployment identity via the env override plane.
-  if (cfg.mcpInstructions) process.env.GBRAIN_MCP_INSTRUCTIONS = cfg.mcpInstructions;
-  else delete process.env.GBRAIN_MCP_INSTRUCTIONS;
+  if (cfg.mcpInstructions) process.env.TENX_MCP_INSTRUCTIONS = cfg.mcpInstructions;
+  else delete process.env.TENX_MCP_INSTRUCTIONS;
 
   const engine = makeFakeEngine(cfg);
   const clock = () => mockNow || Date.now();
@@ -287,7 +287,7 @@ describe('http-transport: auth', () => {
       );
     } finally {
       identityServer.stop();
-      delete process.env.GBRAIN_MCP_INSTRUCTIONS;
+      delete process.env.TENX_MCP_INSTRUCTIONS;
     }
   });
 
@@ -471,7 +471,7 @@ describe('http-transport: localOnly confinement (WP1/D7)', () => {
 // --------------------------------------------------------------------------
 
 describe('http-transport: CORS', () => {
-  test('10. no GBRAIN_HTTP_CORS_ORIGIN + browser request → no ACAO header', async () => {
+  test('10. no TENX_HTTP_CORS_ORIGIN + browser request → no ACAO header', async () => {
     const srv = await startTest({});
     try {
       const r = await fetch(`${srv.url}/health`, { headers: { 'Origin': 'https://evil.example' } });
@@ -579,8 +579,8 @@ describe('http-transport: body cap', () => {
       expect(r.status).toBe(413);
       const body = await r.json() as { error: string; suggestion: string };
       expect(body.error).toBe('payload_too_large');
-      expect(body.suggestion).toBe('Nothing was processed: this transport reads at most 100 bytes per request (GBRAIN_HTTP_MAX_BODY_BYTES on the brain host). Send put_pages as smaller batches, a new request_id per call. '
-        + 'Do not split a page: one page over this limit goes by file instead, so ask the user to write it into the brain repository and run gbrain sync, or to run gbrain import <file> or gbrain put <slug> < file on the brain host.');
+      expect(body.suggestion).toBe('Nothing was processed: this transport reads at most 100 bytes per request (TENX_HTTP_MAX_BODY_BYTES on the brain host). Send put_pages as smaller batches, a new request_id per call. '
+        + 'Do not split a page: one page over this limit goes by file instead, so ask the user to write it into the brain repository and run tenxbrain sync, or to run tenxbrain import <file> or tenxbrain put <slug> < file on the brain host.');
     } finally { srv.stop(); }
   });
 
@@ -743,7 +743,7 @@ describe('http-transport: mcp_request_log audit', () => {
     const srv = await startTest({ validTokens: new Map([[hash(TOK), { id: 'a-2', name: 'audit-denied' }]]) });
     try {
       // Pin the gate OFF on the DB plane (which wins over the file plane) so
-      // the developer's real ~/.gbrain/config.json can't flip this test —
+      // the developer's real ~/.tenxbrain/config.json can't flip this test —
       // the call-time backstop then denies with detail config_key=…
       (srv.engine as { getConfig?: (k: string) => Promise<string | null> }).getConfig =
         async (key: string) => (key === 'mcp.publish_skills' ? 'false' : null);

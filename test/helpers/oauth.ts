@@ -3,7 +3,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
 import type { AuthorizationParams } from '@modelcontextprotocol/sdk/server/auth/provider.js';
 import type { Response } from 'express';
-import type { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import type { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import type { OAuthTransaction } from '../../src/core/oauth-grants.ts';
 import type { SqlQuery } from '../../src/core/sql-query.ts';
 
@@ -20,7 +20,7 @@ export function pgliteOAuthTransaction(db: PGlite): OAuthTransaction {
 }
 
 /** Existing grant tests explicitly simulate the owner's decision after authorization. */
-export async function authorizeAsOwner(provider: GBrainOAuthProvider, client: OAuthClientInformationFull, params: AuthorizationParams, res: Response): Promise<void> {
+export async function authorizeAsOwner(provider: TenxBrainOAuthProvider, client: OAuthClientInformationFull, params: AuthorizationParams, res: Response): Promise<void> {
   let pendingUrl = '';
   await provider.authorize(client, params, { redirect: (url: string) => { pendingUrl = url; } } as Response);
   const id = new URL(pendingUrl, 'https://brain.example').searchParams.get('oauth_request');

@@ -18,7 +18,7 @@ checks and the admin build each use more than one core, so the self-test
 
 Add a new check as one line in the right block of `CHECKS`. Add to
 `SOLO_CHECKS` only a check that times itself. The 120 s per-check cap
-(`GBRAIN_VERIFY_TIMEOUT`) applies to both phases.
+(`TENX_VERIFY_TIMEOUT`) applies to both phases.
 
 Every run writes `outcomes.tsv` in the log directory with each check's
 outcome and wall seconds, and the summary line names the five slowest checks,
@@ -40,13 +40,13 @@ v0.60.687.0, which reached the old 6,144 MB ceiling and aborted one CI run
 ## macOS typecheck cap
 
 The macOS 26 validation job (`macos-validation.yml`) runs every verify
-check, typecheck included, with `GBRAIN_VERIFY_TIMEOUT: '240'`. A cold tsc
+check, typecheck included, with `TENX_VERIFY_TIMEOUT: '240'`. A cold tsc
 takes 110-142 s alone on the 3-core arm64 runner (no swap, memory 57-76%
 free) and 121-167 s inside verify, past the 120 s per-check cap that every
 other runner keeps. 240 s is about 1.4x the slowest measured run. A day-old
 incremental cache does not help: one edit to a widely imported file costs a
 124 s recheck. `test/scripts/run-verify-parallel.test.ts` pins that only this
-workflow sets `GBRAIN_VERIFY_TIMEOUT` and that `test.yml`'s Linux verify job
+workflow sets `TENX_VERIFY_TIMEOUT` and that `test.yml`'s Linux verify job
 keeps the 120 s default. If a check passes 240 s here, find what grew before
 raising it again.
 

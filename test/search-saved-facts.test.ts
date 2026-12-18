@@ -2,7 +2,7 @@
  * Facts saved with remember are not page chunks, so page search never returned
  * them. search/query now append the active facts that share most of the
  * query's words, under recall's scope and visibility rules. Found by
- * gbrain-evals Cat 40 (write-back tasks).
+ * tenxbrain-evals Cat 40 (write-back tasks).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';

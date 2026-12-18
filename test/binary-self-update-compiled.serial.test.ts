@@ -17,7 +17,7 @@ const HARNESS = join(import.meta.dir, 'helpers', 'binary-self-update-smoke-harne
 
 describe('binary-self-update integrity verify — compiled binary (offline)', () => {
   test('real crypto (SHA-256 + ML-DSA-65) + base64 + JSON verify path runs under release bun build --compile flags', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-smoke-build-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-smoke-build-'));
     const out = join(dir, 'smoke-harness');
     try {
       execFileSync(

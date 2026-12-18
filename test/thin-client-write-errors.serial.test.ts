@@ -40,15 +40,15 @@ async function run(mode: 'timeout' | 'pending' | 'conflict' | 'interrupt', json 
     }
     return Response.json({ jsonrpc: '2.0', id: body.id, result });
   } });
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-thin-write-errors-')); roots.push(root);
-  mkdirSync(join(root, '.gbrain'));
-  writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', remote_mcp: {
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-write-errors-')); roots.push(root);
+  mkdirSync(join(root, '.tenxbrain'));
+  writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', remote_mcp: {
     issuer_url: `http://127.0.0.1:${server.port}`, mcp_url: `http://127.0.0.1:${server.port}/mcp`,
     oauth_client_id: 'fixture', oauth_client_secret: 'fixture',
   } }));
   // #5232: no client-side replay here; the fixture answers pending forever.
-  const env: Record<string, string | undefined> = { ...process.env, GBRAIN_HOME: root, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_WRITE_WAIT_MS: '0' };
-  for (const name of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE']) delete env[name];
+  const env: Record<string, string | undefined> = { ...process.env, TENX_HOME: root, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_WRITE_WAIT_MS: '0' };
+  for (const name of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE']) delete env[name];
   const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...command, ...(json ? ['--json'] : []), mode === 'interrupt' ? '--timeout=10s' : '--timeout=3s'], {
     cwd: root, env, stdout: 'pipe', stderr: 'pipe',
   });

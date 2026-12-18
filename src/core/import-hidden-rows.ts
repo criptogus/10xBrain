@@ -75,7 +75,7 @@ function mergeHiddenFactRowsIntoBody(
     }
     if (merge.renumbered.length > 0) {
       console.warn(
-        `[gbrain] #2044 merge on ${slug}: ${merge.renumbered.length} incoming fact row(s) reused ` +
+        `[tenxbrain] #2044 merge on ${slug}: ${merge.renumbered.length} incoming fact row(s) reused ` +
         `row number(s) belonging to privacy-hidden row(s) and were renumbered ` +
         `(${merge.renumbered.map((r) => `#${r.from}->#${r.to}`).join(', ')}); ` +
         `the hidden row(s) keep their original numbers.`,

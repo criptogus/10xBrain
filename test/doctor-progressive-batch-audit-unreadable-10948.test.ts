@@ -28,7 +28,7 @@ interface DoctorCheck {
 let home = '';
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-10948-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-10948-'));
 });
 
 afterAll(() => {
@@ -46,8 +46,8 @@ function runDoctorAuditCheck(auditDir: string): DoctorCheck {
       env: {
         ...process.env,
         HOME: home,
-        GBRAIN_HOME: join(home, '.gbrain'),
-        GBRAIN_AUDIT_DIR: auditDir,
+        TENX_HOME: join(home, '.tenxbrain'),
+        TENX_AUDIT_DIR: auditDir,
       },
     },
   );
@@ -67,17 +67,17 @@ describe('createAuditWriter.readRecentChecked (#10948)', () => {
     });
     const now = new Date('2026-12-09T12:00:00.000Z');
 
-    const absent = await withEnv({ GBRAIN_AUDIT_DIR: join(home, 'does-not-exist') }, () => writer.readRecentChecked(7, now));
+    const absent = await withEnv({ TENX_AUDIT_DIR: join(home, 'does-not-exist') }, () => writer.readRecentChecked(7, now));
     expect(absent).toEqual({ events: [], unreadable: [] });
 
     const notDir = join(home, 'unit-file');
     writeFileSync(notDir, 'x');
-    const fileRes = await withEnv({ GBRAIN_AUDIT_DIR: notDir }, () => writer.readRecentChecked(7, now));
+    const fileRes = await withEnv({ TENX_AUDIT_DIR: notDir }, () => writer.readRecentChecked(7, now));
     expect(fileRes).toEqual({ events: [], unreadable: ['audit directory: not a directory'] });
 
     const danglingDir = join(home, 'unit-dangling-dir');
     symlinkSync(join(home, 'missing-dir-target'), danglingDir);
-    const danglingDirRes = await withEnv({ GBRAIN_AUDIT_DIR: danglingDir }, () => writer.readRecentChecked(7, now));
+    const danglingDirRes = await withEnv({ TENX_AUDIT_DIR: danglingDir }, () => writer.readRecentChecked(7, now));
     expect(danglingDirRes).toEqual({ events: [], unreadable: ['audit directory: ENOENT'] });
 
     const partialDir = join(home, 'unit-partial');
@@ -86,7 +86,7 @@ describe('createAuditWriter.readRecentChecked (#10948)', () => {
     const prevFile = writer.computeFilename(new Date(now.getTime() - 7 * 86_400_000));
     writeFileSync(join(partialDir, curFile), JSON.stringify({ ts: now.toISOString(), label: 'ok' }) + '\n');
     mkdirSync(join(partialDir, prevFile));
-    const partialRes = await withEnv({ GBRAIN_AUDIT_DIR: partialDir }, () => writer.readRecentChecked(7, now));
+    const partialRes = await withEnv({ TENX_AUDIT_DIR: partialDir }, () => writer.readRecentChecked(7, now));
     expect(partialRes.events).toEqual([{ ts: now.toISOString(), label: 'ok' }]);
     expect(partialRes.unreadable).toEqual([`${prevFile}: EISDIR`]);
   });
@@ -104,9 +104,9 @@ describe('createAuditWriter.readRecentChecked (#10948)', () => {
     writeFileSync(join(dir, curFile), JSON.stringify({ ts: now.toISOString(), label: 'visible' }) + '\n');
     chmodSync(dir, 0o111);
     try {
-      const checked = await withEnv({ GBRAIN_AUDIT_DIR: dir }, () => writer.readRecentChecked(7, now));
+      const checked = await withEnv({ TENX_AUDIT_DIR: dir }, () => writer.readRecentChecked(7, now));
       expect(checked).toEqual({ events: [{ ts: now.toISOString(), label: 'visible' }], unreadable: [] });
-      const plain = await withEnv({ GBRAIN_AUDIT_DIR: dir }, () => writer.readRecent(7, now));
+      const plain = await withEnv({ TENX_AUDIT_DIR: dir }, () => writer.readRecent(7, now));
       expect(plain).toEqual([{ ts: now.toISOString(), label: 'visible' }]);
     } finally {
       chmodSync(dir, 0o755);

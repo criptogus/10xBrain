@@ -6,7 +6,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { collectMarkdownFiles, collectSyncableFiles } from '../src/commands/import.ts';
 
-// These tests exercise the filesystem walker that feeds `gbrain import`.
+// These tests exercise the filesystem walker that feeds `tenxbrain import`.
 // They target L002 (report/findings.md): a malicious symlink inside a shared
 // brain directory must not cause the walker to read files outside the brain
 // root. See src/commands/import.ts:collectMarkdownFiles.
@@ -17,8 +17,8 @@ describe('collectMarkdownFiles — symlink containment', () => {
 
   beforeEach(() => {
     // Fresh directories per test so symlinks can't cross-contaminate runs.
-    root = mkdtempSync(join(tmpdir(), 'gbrain-walker-root-'));
-    secretDir = mkdtempSync(join(tmpdir(), 'gbrain-walker-secret-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-walker-root-'));
+    secretDir = mkdtempSync(join(tmpdir(), 'tenxbrain-walker-secret-'));
   });
 
   afterEach(() => {
@@ -95,7 +95,7 @@ describe('collectSyncableFiles — malformed-filename exclusion (both routes)', 
   const JUNK = '[foo.md](https-example).md';
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-walker-malformed-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-walker-malformed-'));
     writeFileSync(join(root, 'legit.md'), '# legit\n');
     writeFileSync(join(root, JUNK), '# junk\n');
     mkdirSync(join(root, 'notes'));
@@ -136,7 +136,7 @@ describe('collectSyncableFiles — malformed-filename exclusion (both routes)', 
 
 describe('collectSyncableFiles — 64-bit NTFS/VirtioFS inodes (#10870)', () => {
   test('visits distinct directories whose 64-bit inodes round to the same Number', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-walker-bigint-inodes-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-walker-bigint-inodes-'));
     const first = join(root, 'first');
     const second = join(root, 'second');
     const firstInode = -8074875493278981046n;
@@ -167,7 +167,7 @@ describe('collectSyncableFiles — 64-bit NTFS/VirtioFS inodes (#10870)', () => 
   });
 
   test('still skips a genuine directory cycle sharing the same 64-bit bigint inode', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-walker-bigint-cycle-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-walker-bigint-cycle-'));
     const first = join(root, 'first');
     const second = join(root, 'second');
     const sameInode = -8074875493278981046n;

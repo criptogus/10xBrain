@@ -1,12 +1,12 @@
 /**
- * `gbrain sources status` view of each managed connector source's state row:
+ * `tenxbrain sources status` view of each managed connector source's state row:
  * upgrade recovery, account pin continuity, pending receipts and the last
  * run's counts. Never includes the pinned account or installation id.
  *
  * #5988: also each Git source's held files (`readGitHoldStatuses`, limited
- * in SQL to `GBRAIN_SYNC_HOLD_CAP`) and the blocked sync requests recent runs
+ * in SQL to `TENX_SYNC_HOLD_CAP`) and the blocked sync requests recent runs
  * converted in place, shown beside connector holds. Only `sources status` and `sources retry-held` merge
- * the two; `readAllSourceHolds`, `gbrain waiting` and doctor
+ * the two; `readAllSourceHolds`, `tenxbrain waiting` and doctor
  * `connector_held_items` stay connector-only.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -69,9 +69,9 @@ const recoverySettled = (failure: ConnectorRunFailure | null | undefined, retain
 /** #6831: the read-only next step for a recorded connector run failure: its receipt when it names one, else the source's status. */
 function connectorFailureFix(sourceId: string, failure: ConnectorRunFailure): Action {
   return failure.request_id
-    ? { argv: ['gbrain', 'write-request', '--', failure.request_id], consent: [], actor: 'agent', requires_exclusive: false,
+    ? { argv: ['tenxbrain', 'write-request', '--', failure.request_id], consent: [], actor: 'agent', requires_exclusive: false,
       why: `Read-only: the receipt of ${failure.slug ?? 'the item'} the last connector run of ${sourceId} ended on, with its error and fix.` }
-    : { argv: ['gbrain', 'sources', 'status', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    : { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: `Read-only: the connector state of ${sourceId}, including the error its last run ended on.` };
 }
 
@@ -128,10 +128,10 @@ export function connectorStatusLines(sourceId: string, status: ConnectorSourceSt
     lines.push(`    ${status.purged_items.length} item(s) recently skipped as purged content (the purge tombstone working; they do not stop the sync): `
       + status.purged_items.slice(0, HELD_STATUS_LIMIT).map(item => `${item.slug} (${day(item.at)})`).join(', ')
       + `${status.purged_items.length > HELD_STATUS_LIMIT ? `, +${status.purged_items.length - HELD_STATUS_LIMIT} more` : ''}`);
-    lines.push('    to let one back in, the owner clears its tombstone on the brain host: gbrain pages unpurge <slug>');
+    lines.push('    to let one back in, the owner clears its tombstone on the brain host: tenxbrain pages unpurge <slug>');
   }
   if (status.upgrade_recovery === 'resumed') {
-    lines.push(`    resumed from pre-upgrade checkpoint of ${status.resumed_from}; content selection since then is unverified; to re-walk: gbrain sync --source ${sourceId} --reset-checkpoint`);
+    lines.push(`    resumed from pre-upgrade checkpoint of ${status.resumed_from}; content selection since then is unverified; to re-walk: tenxbrain sync --source ${sourceId} --reset-checkpoint`);
   } else if (status.upgrade_recovery === 'rewalking_once') {
     lines.push('    re-walking its window once after the upgrade (an expected admission spike, not #5470 churn)');
   }
@@ -146,7 +146,7 @@ const day = (iso: string | null) => (iso ? iso.slice(0, 16).replace('T', ' ') : 
 /** Held items: up to HELD_STATUS_LIMIT per source, then "+N more", and the retry command once. */
 export function heldItemLines(sourceId: string, held: ItemHoldRecord[]): string[] {
   if (!held.length) return [];
-  const lines = [`    ${held.length} held item(s) (they do not block freshness; \`gbrain waiting\` reports partial coverage):`];
+  const lines = [`    ${held.length} held item(s) (they do not block freshness; \`tenxbrain waiting\` reports partial coverage):`];
   for (const record of held.slice(0, HELD_STATUS_LIMIT)) {
     const label = [record.meta.sender, record.meta.subject ?? record.meta.title].filter(Boolean).join(' · ') || 'metadata unknown';
     lines.push(`      ${record.key}  ${label}  ${record.code} (${record.class})  first ${day(record.first_failed_at)}, last ${day(record.last_failed_at)}, `
@@ -154,17 +154,17 @@ export function heldItemLines(sourceId: string, held: ItemHoldRecord[]): string[
       + `${record.legacy ? ' [carried from the pre-upgrade poison ledger]' : ''}`);
   }
   if (held.length > HELD_STATUS_LIMIT) lines.push(`      +${held.length - HELD_STATUS_LIMIT} more; --json lists all`);
-  lines.push(`    re-attempt them on the next sync: gbrain sources retry-held ${sourceId}`);
+  lines.push(`    re-attempt them on the next sync: tenxbrain sources retry-held ${sourceId}`);
   return lines;
 }
 
 /** `sources status <id>` naming no registered, unarchived source. */
 export function statusSourceNotFound(sourceId: string) {
   return opError('not_found', `Source "${sourceId}" was not found (or is archived).`, 'List the registered sources, then run sources status with one of their ids.',
-    { fix: readFix('Lists the registered sources and their ids, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    { fix: readFix('Lists the registered sources and their ids, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
 }
 
-/** A Git source's held files: the outstanding count and up to `GBRAIN_SYNC_HOLD_CAP` of them in detail. */
+/** A Git source's held files: the outstanding count and up to `TENX_SYNC_HOLD_CAP` of them in detail. */
 export interface GitHoldStatus {
   count: number;
   items: GitHoldItem[];
@@ -199,7 +199,7 @@ export async function readGitHoldStatuses(engine: Pick<BrainEngine, 'executeRaw'
     const perCode = codeCounts?.get(sourceId);
     out.set(sourceId, { count: source?.count ?? 0, items, ...((source?.count ?? 0) > items.length ? { truncated: true as const, ...(perCode ? { code_counts: perCode } : {}) } : {}),
       ...(converted ? { recent_conversions: converted } : {}),
-      sync_argv: ['gbrain', 'sync', '--source', sourceId, ...(managed ? ['--no-pull'] : [])] });
+      sync_argv: ['tenxbrain', 'sync', '--source', sourceId, ...(managed ? ['--no-pull'] : [])] });
   }
   return out;
 }
@@ -237,11 +237,11 @@ export function gitHoldStatusJson(sourceId: string, status: GitHoldStatus, listi
   if (listing.mode === 'page') {
     const page = pageSortedRows(items, item => [item.path], listing.request, `sources_status_git_holds:${sourceId}`);
     const next = page.next_cursor === null ? null
-      : ['gbrain', 'sources', 'status', sourceId, '--json', '--limit', String(page.limit), '--cursor', page.next_cursor];
+      : ['tenxbrain', 'sources', 'status', sourceId, '--json', '--limit', String(page.limit), '--cursor', page.next_cursor];
     return { ...head, returned: page.returned, limit: page.limit, complete: page.complete, next_cursor: page.next_cursor, next_command: next, items: page.rows };
   }
   if (items.length <= HELD_STATUS_LIMIT) return { ...head, items };
-  return { ...head, items_complete: false, items_command: ['gbrain', 'sources', 'status', sourceId, '--json', '--holds'], items: items.slice(0, HELD_STATUS_LIMIT) };
+  return { ...head, items_complete: false, items_command: ['tenxbrain', 'sources', 'status', sourceId, '--json', '--holds'], items: items.slice(0, HELD_STATUS_LIMIT) };
 }
 
 /** Held files: up to HELD_STATUS_LIMIT per source with each one's next step, then the re-screen and retry commands; then recent conversions. */
@@ -251,8 +251,8 @@ export function gitHoldStatusLines(sourceId: string, status: GitHoldStatus): str
     lines.push(`  ${sourceId}: ${status.count} held file(s): not imported, and they do not block sync. A page whose newer file is held keeps its last good revision and is read-only for put_page until the file is repaired.`);
     for (const item of status.items.slice(0, HELD_STATUS_LIMIT)) lines.push(`    ${holdLine(item, 'Held').trim()} Held since ${day(item.held_since)}.`);
     if (status.count > HELD_STATUS_LIMIT) lines.push(`      +${status.count - HELD_STATUS_LIMIT} more; --json lists ${status.truncated ? `the first ${status.items.length}` : 'all'}`);
-    lines.push(`    Most holds re-screen on the next sync by themselves (the file changed or was deleted, or a newer gbrain can read it): ${status.sync_argv.join(' ')}`);
-    lines.push(`    to re-screen the held files on that sync even if nothing changed: gbrain sources retry-held ${sourceId}`);
+    lines.push(`    Most holds re-screen on the next sync by themselves (the file changed or was deleted, or a newer tenxbrain can read it): ${status.sync_argv.join(' ')}`);
+    lines.push(`    to re-screen the held files on that sync even if nothing changed: tenxbrain sources retry-held ${sourceId}`);
   }
   if (status.recent_conversions?.length) {
     lines.push(`  ${sourceId}: ${status.recent_conversions.length} blocked sync request(s) recently converted in place (the file was held or re-read instead of blocking the source):`);

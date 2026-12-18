@@ -1,11 +1,11 @@
 /**
  * Wakeshift PR 2 on a repo-less PGLite brain against a fake Wakeshift (test/helpers/fake-wakeshift.ts):
- * gbrain.write.settled (committed, failed, recovering, a foreign id reading like get_write_request's not_found, and a
- * git-canonical source), gbrain.cron.finished (unregistered name, registered run, emit while off), the shared-brain
+ * tenxbrain.write.settled (committed, failed, recovering, a foreign id reading like get_write_request's not_found, and a
+ * git-canonical source), tenxbrain.cron.finished (unregistered name, registered run, emit while off), the shared-brain
  * agreement step (enable needs links, accept, changed links re-ask, an unaccepted watch ends), forget on remove
  * (member remove, token revoke, client delete) and the gate staying inert when off.
  *
- * Serial: every test runs under withEnv with GBRAIN_HOME at a temporary home holding config.json and the 0600 key file.
+ * Serial: every test runs under withEnv with TENX_HOME at a temporary home holding config.json and the 0600 key file.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -41,20 +41,20 @@ let fake: FakeWakeshift;
 let home: string;
 let writer: Awaited<ReturnType<typeof registerLocalWriter>>;
 
-const inHome = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, WAKESHIFT_API_KEY: undefined }, async () => {
+const inHome = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, WAKESHIFT_API_KEY: undefined }, async () => {
   resetWakeshiftEnvKeyForTests();
   return fn();
 });
 
 function writeConfig(wakeshift: Record<string, unknown> | null): void {
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...(wakeshift ? { wakeshift } : {}) }), { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...(wakeshift ? { wakeshift } : {}) }), { mode: 0o600 });
 }
-const fileConfig = () => JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+const fileConfig = () => JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-pr2-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-pr2-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
   fake = startFakeWakeshift(KEY);
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -129,19 +129,19 @@ async function cli(args: string[]): Promise<{ out: string; err: string; error?: 
   try { await inHome(() => runWakeshift(engine, args)); return { out, err }; } catch (error) { return { out, err, error }; } finally { console.log = log0; console.error = err0; }
 }
 
-describe('gbrain.write.settled', () => {
+describe('tenxbrain.write.settled', () => {
   test('a committed write wakes during the watch call with a pointer payload and no slug or text', async () => {
     const id = await writeNote('notes/settled-a');
     const r = await call('watch_write_request', { request_id: id, harness: 'claude-code' });
     expect(r.isError).toBeFalsy();
-    expect(body(r)).toMatchObject({ watching: true, request_id: id, event: 'gbrain.write.settled', state: 'committed', already_settled: true });
+    expect(body(r)).toMatchObject({ watching: true, request_id: id, event: 'tenxbrain.write.settled', state: 'committed', already_settled: true });
     const sub = paths('/event-subscriptions')[0]!;
-    expect(sub.body).toMatchObject({ name: 'gbrain.write.settled', arguments: { request_id: id }, once: true, ttl: '7d' });
+    expect(sub.body).toMatchObject({ name: 'tenxbrain.write.settled', arguments: { request_id: id }, once: true, ttl: '7d' });
     expect(emits()).toHaveLength(1);
     const e = emits()[0]!.body;
     expect(e.payload).toMatchObject({ request_id: id, state: 'committed', operation: 'put_page', source_id: 'default', next: `get_write_request ${id}` });
-    expect(e.text).toBe(`gbrain: write request ${id} (put_page) committed. Call get_write_request ${id} for the receipt.`);
-    expect(e.id).toMatch(new RegExp(`^gbrain\\.write\\.settled:${id}:committed:\\d+:\\d+:[0-9a-f]{12}$`));
+    expect(e.text).toBe(`tenxbrain: write request ${id} (put_page) committed. Call get_write_request ${id} for the receipt.`);
+    expect(e.id).toMatch(new RegExp(`^tenxbrain\\.write\\.settled:${id}:committed:\\d+:\\d+:[0-9a-f]{12}$`));
     const raw = JSON.stringify(e);
     for (const leak of ['notes/settled-a', 'canary', 'alice-example', 'Private']) expect(raw).not.toContain(leak);
     expect((await drain()).delivered).toBe(0);
@@ -176,7 +176,7 @@ describe('gbrain.write.settled', () => {
   });
 
   test('a watch on a git-canonical source wakes when the write commits to the checkout', async () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-repo-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-repo-'));
     const gitEngine = new PGLiteEngine();
     await gitEngine.connect({});
     await gitEngine.initSchema();
@@ -209,7 +209,7 @@ describe('gbrain.write.settled', () => {
     await call('watch_cron', { name: 'nightly-digest' });
     const listed = body(await call('list_watches', {})).watches;
     expect(listed.map((w: Record<string, unknown>) => [w.event, w.target])).toEqual([
-      ['gbrain.cron.finished', 'nightly-digest'], ['gbrain.job.finished', String(job)], ['gbrain.write.settled', id]]);
+      ['tenxbrain.cron.finished', 'nightly-digest'], ['tenxbrain.job.finished', String(job)], ['tenxbrain.write.settled', id]]);
     expect(listed[1].job).toBe(job);
     expect(listed[2].request_id).toBe(id);
     expect(body(await call('unwatch', { request_id: id }))).toMatchObject({ request_id: id, ended: 1 });
@@ -222,7 +222,7 @@ describe('gbrain.write.settled', () => {
   });
 });
 
-describe('gbrain.cron.finished', () => {
+describe('tenxbrain.cron.finished', () => {
   test('an unregistered name reads not_found and nothing reaches Wakeshift', async () => {
     const r = await call('watch_cron', { name: 'never-added' });
     expect(r.isError).toBe(true);
@@ -235,8 +235,8 @@ describe('gbrain.cron.finished', () => {
     expect((await cli(['emit', 'cron.finished', '--name', 'nightly-digest', '--status', 'ok'])).err).toBe('');
     await engine.executeRaw("UPDATE wake_cron_runs SET finished_at = now() - interval '1 minute'");
     const r = await call('watch_cron', { name: 'nightly-digest' });
-    expect(body(r)).toMatchObject({ watching: true, cron: 'nightly-digest', event: 'gbrain.cron.finished', wakes: 'once, on the next run' });
-    expect(paths('/event-subscriptions')[0]!.body).toMatchObject({ name: 'gbrain.cron.finished', arguments: { name: 'nightly-digest' }, once: true, ttl: '7d' });
+    expect(body(r)).toMatchObject({ watching: true, cron: 'nightly-digest', event: 'tenxbrain.cron.finished', wakes: 'once, on the next run' });
+    expect(paths('/event-subscriptions')[0]!.body).toMatchObject({ name: 'tenxbrain.cron.finished', arguments: { name: 'nightly-digest' }, once: true, ttl: '7d' });
     expect((await drain()).delivered).toBe(0);
     const emitted = await cli(['emit', 'cron.finished', '--name', 'nightly-digest', '--status', 'failed']);
     expect(emitted.error).toBeUndefined();
@@ -246,7 +246,7 @@ describe('gbrain.cron.finished', () => {
     const e = emits()[0]!.body;
     expect(e.payload).toMatchObject({ name: 'nightly-digest', status: 'failed', next: 'watch_cron nightly-digest to hear about its next run' });
     expect(e.payload.finished_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(e.id).toMatch(/^gbrain\.cron\.finished:nightly-digest:\d+:failed:\d+:[0-9a-f]{12}$/);
+    expect(e.id).toMatch(/^tenxbrain\.cron\.finished:nightly-digest:\d+:failed:\d+:[0-9a-f]{12}$/);
     const listed = await cli(['cron', 'list', '--json']);
     expect(JSON.parse(listed.out).crons).toMatchObject([{ name: 'nightly-digest', last_status: 'failed' }]);
   });
@@ -277,7 +277,7 @@ describe('gbrain.cron.finished', () => {
 
   test('an unregistered emit is recorded with a stderr hint, and doctor names it', async () => {
     const r = await cli(['emit', 'cron.finished', '--name', 'typo-cron', '--status', 'ok']);
-    expect(r.err).toContain('gbrain wakeshift cron add typo-cron');
+    expect(r.err).toContain('tenxbrain wakeshift cron add typo-cron');
     const checks = await doctorChecks();
     expect(checks[0]).toMatchObject({ status: 'warn', details: { unregistered_crons_7d: ['typo-cron'] } });
   });
@@ -297,7 +297,7 @@ describe('shared-brain terms', () => {
     expect(ok.error).toBeUndefined();
     expect(fileConfig().wakeshift).toEqual({ enabled: true, url: fake.url, terms_url: TERMS, privacy_url: PRIVACY, manifest_hash: wakeshiftManifestHash() });
     expect(fake.calls.find(c => c.path === '/manifest/merge')!.body.events.map((e: { name: string }) => e.name))
-      .toEqual(['gbrain.job.finished', 'gbrain.write.settled', 'gbrain.cron.finished']);
+      .toEqual(['tenxbrain.job.finished', 'tenxbrain.write.settled', 'tenxbrain.cron.finished']);
     expect(JSON.parse(ok.out).terms_version).toMatch(/^[0-9a-f]{16}$/);
     const again = await cli(['enable', '--yes', '--url', fake.url]);
     expect(again.error).toBeUndefined();
@@ -500,16 +500,16 @@ describe('status, doctor and the gate', () => {
     writeConfig({ enabled: true, url: fake.url, manifest_hash: wakeshiftManifestHash() });
     const on = await run() as Array<{ status: string; message: string }>;
     expect(on[0]).toMatchObject({ status: 'warn' });
-    expect(on[0]!.message).toContain('gbrain apply-migrations --yes');
+    expect(on[0]!.message).toContain('tenxbrain apply-migrations --yes');
   });
 
   test('status and doctor say when the published manifest is older than this build', async () => {
     writeConfig({ enabled: true, url: fake.url, manifest_hash: 'feedfacefeedface' });
     const st = JSON.parse((await cli(['status', '--json'])).out);
-    expect(st.manifest).toEqual({ current: false, fix: 'gbrain wakeshift enable' });
+    expect(st.manifest).toEqual({ current: false, fix: 'tenxbrain wakeshift enable' });
     const checks = await doctorChecks();
     expect(checks[0]).toMatchObject({ status: 'warn', details: { manifest_current: false } });
-    expect(checks[0]!.message).toContain('gbrain wakeshift enable');
+    expect(checks[0]!.message).toContain('tenxbrain wakeshift enable');
     writeConfig({ enabled: true, url: fake.url, manifest_hash: wakeshiftManifestHash() });
     expect(JSON.parse((await cli(['status', '--json'])).out).manifest).toEqual({ current: true });
   });
@@ -524,17 +524,17 @@ describe('status, doctor and the gate', () => {
     await engine.executeRaw("INSERT INTO wake_forgets (wake_user, state, last_error) VALUES ('0123456789abcdef0123456789abcdef', 'dead', 'bad_request')");
     const dead = await doctorChecks();
     expect(dead[0]).toMatchObject({ status: 'warn', details: { dead_forgets_30d: 1 } });
-    expect(dead[0]!.message).toContain('gbrain wakeshift test');
+    expect(dead[0]!.message).toContain('tenxbrain wakeshift test');
     await engine.executeRaw("INSERT INTO wake_forgets (wake_user) VALUES ('fedcba9876543210fedcba9876543210')");
     writeConfig({ enabled: false, url: fake.url });
     const off = await doctorChecks();
     expect(off[0]).toMatchObject({ status: 'warn', details: { enabled: false, pending_forgets: 1 } });
-    expect(off[0]!.message).toContain('gbrain wakeshift enable');
+    expect(off[0]!.message).toContain('tenxbrain wakeshift enable');
   });
 
   test('the manifest carries both new events, personal and deleted on delivery', () => {
     const events = wakeshiftManifest().events as Array<Record<string, any>>;
-    for (const name of ['gbrain.write.settled', 'gbrain.cron.finished']) {
+    for (const name of ['tenxbrain.write.settled', 'tenxbrain.cron.finished']) {
       const e = events.find(x => x.name === name)!;
       expect(e).toMatchObject({ personal: true, delete_on_delivery: true });
       expect(e.payload.additionalProperties).toBe(false);

@@ -49,7 +49,7 @@ async function rejection(promise: Promise<unknown>): Promise<Error & Record<stri
 
 /** A fresh brain directory, removed when `body` ends. */
 async function withBrainDir(body: (dir: string) => Promise<void>): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-store-smoke-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-store-smoke-'));
   try {
     await body(join(root, 'brain'));
   } finally {
@@ -335,7 +335,7 @@ export const cases: Case[] = [
       }
       assert.ok(caught instanceof Error);
       assert.equal(caught.code, 'internal_error');
-      assert.match(String(caught.diagnosticId), /^gbrain-\d+-\d+$/);
+      assert.match(String(caught.diagnosticId), /^tenxbrain-\d+-\d+$/);
       assert.ok(!caught.message.includes('on purpose'), 'the panic text must not reach callers');
       assert.equal(addon.sumF32(new Float32Array([4])), 4, 'the next call still works');
     },
@@ -346,7 +346,7 @@ export const cases: Case[] = [
       const pool = new addon.Pool(1);
       const error = await rejection(pool.probePanic());
       assert.equal(error.code, 'internal_error');
-      assert.match(String(error.diagnosticId), /^gbrain-\d+-\d+$/);
+      assert.match(String(error.diagnosticId), /^tenxbrain-\d+-\d+$/);
       assert.equal(await pool.sumF32(new Float32Array([1, 2])), 3, 'the only worker survived');
       assert.equal(pool.state, 'running');
       await pool.shutdown(1000);
@@ -801,8 +801,8 @@ export const cases: Case[] = [
         const brain = new addon.Brain(pool);
         await brain.open(dir);
         await brain.putPage('people/alice', { type: 'note', title: 'Alice', compiled_truth: 'Alice likes zebra stripes.' });
-        // A fixed seed keeps CI repeatable; set GBRAIN_FUZZ_SEED and GBRAIN_FUZZ_ROUNDS to hunt harder by hand.
-        const rng = mulberry32(Number(process.env.GBRAIN_FUZZ_SEED ?? 0x6b72ae1f));
+        // A fixed seed keeps CI repeatable; set TENX_FUZZ_SEED and TENX_FUZZ_ROUNDS to hunt harder by hand.
+        const rng = mulberry32(Number(process.env.TENX_FUZZ_SEED ?? 0x6b72ae1f));
         const seen = new Map<string, number>();
         const failures: string[] = [];
         let ok = 0;
@@ -827,7 +827,7 @@ export const cases: Case[] = [
         };
 
         // 1. About 10 seeded hostile calls for each sampled method (the first is its valid sample).
-        const perMethod = Number(process.env.GBRAIN_FUZZ_ROUNDS ?? 10);
+        const perMethod = Number(process.env.TENX_FUZZ_ROUNDS ?? 10);
         for (let round = 0; round < perMethod; round++) {
           for (const method of fuzzMethods) await callMethod(method, fuzzArgs(rng, method, round), `round ${round}`);
         }

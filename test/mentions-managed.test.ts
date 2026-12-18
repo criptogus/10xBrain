@@ -24,7 +24,7 @@ const put = (ctx: OperationContext, slug: string, type: string, title: string, b
 
 test('managed brain: import writes derived aliases; sync-style extraction writes no mention rows; extract --stale links them', async () => {
   await managedBrain(async ({ engine, ctx }) => {
-    await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
     await put(ctx, 'crm/123', 'crm', 'CRM record: Quormiro Capital', 'Account code: QUCO');
     await put(ctx, 'tickets/t1', 'ticket', 'Ticket 1', 'Customer: QUCO\nStatus: Open');
     await disposePersistenceConsumer(engine);

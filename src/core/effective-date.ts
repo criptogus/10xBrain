@@ -123,7 +123,7 @@ function utcCalendarDate(year: number, month: number, day: number, h = 0, m = 0,
  * Marks a frontmatter Date the YAML parser built from an offset-less datetime
  * (`2024-03-15T10:00:00`): its UTC fields hold the author's wall-clock time.
  */
-export const NAIVE_DATETIME = Symbol.for('gbrain.naive-datetime');
+export const NAIVE_DATETIME = Symbol.for('tenxbrain.naive-datetime');
 
 /** Whether `timeZone` names an IANA zone this runtime knows. */
 export function isValidTimeZone(timeZone: string): boolean {

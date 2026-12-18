@@ -1,6 +1,6 @@
 /**
  * The Postgres half of the native config writers' owner-only hold (the Rust half is
- * `archive_restore_checkpoint_and_attach_hold_an_owner_only_source_as_sql_does` in gbrain-store).
+ * `archive_restore_checkpoint_and_attach_hold_an_owner_only_source_as_sql_does` in tenxbrain-store).
  *
  * 1. Protects: the sources trigger (`BEFORE INSERT OR UPDATE OF config`) holds the brain when archive, restore, the sync
  *    checkpoint or attach writes the config of an owner-only source the primary never held for (a restore with triggers
@@ -25,16 +25,16 @@ const VAULT = 'vault-example';
   let engine: PostgresEngine;
   let close: () => Promise<void>;
 
-  const held = async () => (await engine.executeRaw<{ held: boolean }>('SELECT gbrain_owner_only_held() AS held'))[0]!.held;
+  const held = async () => (await engine.executeRaw<{ held: boolean }>('SELECT tenxbrain_owner_only_held() AS held'))[0]!.held;
 
   /** An owner-only source written with the sources trigger off, and the held flag cleared: the primary never held for it. */
   async function unflaggedVault(archived: boolean): Promise<string> {
     await engine.executeRaw('DELETE FROM sources WHERE id = $1', [VAULT]);
-    await engine.executeRaw('ALTER TABLE sources DISABLE TRIGGER gbrain_owner_only_source_changed_trg');
+    await engine.executeRaw('ALTER TABLE sources DISABLE TRIGGER tenxbrain_owner_only_source_changed_trg');
     try {
       await engine.executeRaw(`INSERT INTO sources (id, name, config, archived) VALUES ($1, $1, '{"owner_only": true}'::jsonb, $2)`, [VAULT, archived]);
     } finally {
-      await engine.executeRaw('ALTER TABLE sources ENABLE TRIGGER gbrain_owner_only_source_changed_trg');
+      await engine.executeRaw('ALTER TABLE sources ENABLE TRIGGER tenxbrain_owner_only_source_changed_trg');
     }
     await engine.executeRaw('COMMENT ON TABLE owner_only_marks IS NULL');
     expect(await held()).toBe(false);

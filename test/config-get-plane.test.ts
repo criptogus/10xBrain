@@ -1,10 +1,10 @@
 /**
- * #2120 — `gbrain config get` must resolve the file/env plane, not just the
+ * #2120 — `tenxbrain config get` must resolve the file/env plane, not just the
  * DB plane. Pre-fix, `get` called only `engine.getConfig(key)`, so a
- * runtime-effective key in ~/.gbrain/config.json reported not-found while
+ * runtime-effective key in ~/.tenxbrain/config.json reported not-found while
  * the runtime happily used it.
  *
- * Hermetic: GBRAIN_HOME points at a tmp dir (configDir() honors it) via
+ * Hermetic: TENX_HOME points at a tmp dir (configDir() honors it) via
  * withEnv (check-test-isolation R1), and the engine is a getConfig-only
  * stub — the `get` path touches nothing else.
  */
@@ -20,8 +20,8 @@ import { loadConfig } from '../src/core/config.ts';
 import { withEnv } from './helpers/with-env.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-config-get-'));
-mkdirSync(join(home, '.gbrain'), { recursive: true });
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-config-get-'));
+mkdirSync(join(home, '.tenxbrain'), { recursive: true });
 
 function stubEngine(dbValues: Record<string, string>): BrainEngine {
   return {
@@ -32,10 +32,10 @@ function stubEngine(dbValues: Record<string, string>): BrainEngine {
 }
 
 function writeFileConfig(cfg: Record<string, unknown>): void {
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(cfg));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
 }
 
-/** Run `config get <key>` with GBRAIN_HOME pinned to the tmp brain and the
+/** Run `config get <key>` with TENX_HOME pinned to the tmp brain and the
  *  chat-model + anthropic-key env overlays cleared (loadConfig folds
  *  ANTHROPIC_API_KEY into anthropic_api_key, which the #3943 pins read),
  *  capturing output + exit code. `extraArgs` lands flags around the key. */
@@ -55,7 +55,7 @@ async function runGet(
   }) as never);
   try {
     await withEnv(
-      { GBRAIN_HOME: home, GBRAIN_CHAT_MODEL: undefined, ANTHROPIC_API_KEY: undefined },
+      { TENX_HOME: home, TENX_CHAT_MODEL: undefined, ANTHROPIC_API_KEY: undefined },
       () => runConfig(stubEngine(dbValues), ['get', ...(extraArgs.before ?? []), key, ...(extraArgs.after ?? [])]),
     );
   } catch (e) {
@@ -187,7 +187,7 @@ describe('#5358 — config get resolves publish-gate keys the way the runtime ga
     writeFileConfig({ engine: 'pglite', mcp: { [leaf]: true } });
     const db = { [key]: 'false' };
     const { logs } = await runGet(db, key);
-    const runtime = await withEnv({ GBRAIN_HOME: home }, () =>
+    const runtime = await withEnv({ TENX_HOME: home }, () =>
       readPublishGate(stubEngine(db), loadConfig(), key as PublishGateKey, 'http'));
     expect(logs).toEqual([String(runtime)]);
   });
@@ -206,7 +206,7 @@ describe('#7346 — config get and show redact secrets nested in an object value
     const logSpy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { logs.push(a.join(' ')); });
     const errSpy = spyOn(console, 'error').mockImplementation(() => {});
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runConfig(stubEngine({}), ['show']));
+      await withEnv({ TENX_HOME: home }, () => runConfig(stubEngine({}), ['show']));
     } finally {
       logSpy.mockRestore();
       errSpy.mockRestore();
@@ -243,19 +243,19 @@ describe('#7346 — config get and show redact secrets nested in an object value
 describe('GST-3449 — config get on a registered key left at its default', () => {
   test('a write switch with no value prints its default and says it is unset', async () => {
     writeFileConfig({ engine: 'pglite' });
-    const { logs, errs, exit } = await withEnv({ GBRAIN_SINGLE_CONSUMER: undefined }, () => runGet({}, 'persistence.single_consumer'));
+    const { logs, errs, exit } = await withEnv({ TENX_SINGLE_CONSUMER: undefined }, () => runGet({}, 'persistence.single_consumer'));
     expect(exit).toBeNull();
     expect(logs).toEqual(['false']);
-    expect(errs.join('\n')).toContain('[config] source: built-in default (unset; GBRAIN_SINGLE_CONSUMER or gbrain config set persistence.single_consumer <value> overrides it)');
+    expect(errs.join('\n')).toContain('[config] source: built-in default (unset; TENX_SINGLE_CONSUMER or tenxbrain config set persistence.single_consumer <value> overrides it)');
     expect(errs.join('\n')).not.toContain('Config key not found');
   });
 
   test('the env override is the value in effect while the key is unset, and a set value still wins', async () => {
     writeFileConfig({ engine: 'pglite' });
-    const env = await withEnv({ GBRAIN_SINGLE_CONSUMER: '1' }, () => runGet({}, 'persistence.single_consumer'));
+    const env = await withEnv({ TENX_SINGLE_CONSUMER: '1' }, () => runGet({}, 'persistence.single_consumer'));
     expect(env.logs).toEqual(['true']);
-    expect(env.errs.join('\n')).toContain('GBRAIN_SINGLE_CONSUMER env (the config key is unset)');
-    const set = await withEnv({ GBRAIN_SINGLE_CONSUMER: undefined }, () => runGet({ 'persistence.single_consumer': 'true' }, 'persistence.single_consumer'));
+    expect(env.errs.join('\n')).toContain('TENX_SINGLE_CONSUMER env (the config key is unset)');
+    const set = await withEnv({ TENX_SINGLE_CONSUMER: undefined }, () => runGet({ 'persistence.single_consumer': 'true' }, 'persistence.single_consumer'));
     expect(set.logs).toEqual(['true']);
     expect(set.errs.join('\n')).toContain('db plane');
   });

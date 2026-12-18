@@ -33,7 +33,7 @@ beforeAll(async () => {
   await engine.connect({});
   await engine.initSchema();
   schemaVersion = (await engine.getConfig('version'))!;
-  repoPath = mkdtempSync(join(tmpdir(), 'gbrain-global-resume-'));
+  repoPath = mkdtempSync(join(tmpdir(), 'tenxbrain-global-resume-'));
 }, 60_000);
 afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
@@ -65,7 +65,7 @@ describe('autopilot-global-maintenance resumes across jobs (#4578)', () => {
     await engine.setConfig(GLOBAL_MAINTENANCE_PROGRESS_KEY, JSON.stringify({ running_phase: 'orphans', running_job: '6999:0', next_phase: 'orphans' }));
     const result = await run({});
     expect(result.report.phases.find((p: { phase: string }) => p.phase === 'orphans'))
-      .toMatchObject({ status: 'skipped', details: { reason: 'timed_out_previous_job', recovery: 'gbrain dream --phase orphans' } });
+      .toMatchObject({ status: 'skipped', details: { reason: 'timed_out_previous_job', recovery: 'tenxbrain dream --phase orphans' } });
     expect(result.report.phases.find((p: { phase: string }) => p.phase === 'purge')?.status).not.toBe('skipped');
     expect(await engine.getConfig(LAST_GLOBAL_AT_KEY)).toBeNull();
     const progress = await readGlobalMaintenanceProgress(engine);
@@ -77,7 +77,7 @@ describe('autopilot-global-maintenance resumes across jobs (#4578)', () => {
     expect(await resolveGlobalMaintenanceTimeoutMs(engine, 1_800_000)).toBe(1_800_000);
     await engine.setConfig('autopilot.global_maintenance_timeout_ms', '7200000');
     expect(await resolveGlobalMaintenanceTimeoutMs(engine, 1_800_000)).toBe(7_200_000);
-    await withEnv({ GBRAIN_GLOBAL_MAINTENANCE_TIMEOUT_MS: '5400000' }, async () => {
+    await withEnv({ TENX_GLOBAL_MAINTENANCE_TIMEOUT_MS: '5400000' }, async () => {
       expect(await resolveGlobalMaintenanceTimeoutMs(engine, 1_800_000)).toBe(5_400_000);
     });
     const added: Array<{ opts: { timeout_ms: number } }> = [];
@@ -107,11 +107,11 @@ describe('global_maintenance_timeouts doctor check (#4578)', () => {
     expect(check.status).toBe('warn');
     expect(check.details).toMatchObject({
       code: 'global_maintenance_timeouts',
-      fix: { kind: 'run_command', argv: ['gbrain', 'dream', '--phase', 'embed'] },
+      fix: { kind: 'run_command', argv: ['tenxbrain', 'dream', '--phase', 'embed'] },
       docs: 'docs/guides/troubleshooting.md#global-maintenance-timeouts',
       phases: [{ phase: 'embed', consecutive_deaths: 3 }],
     });
-    expect(check.message).toContain('gbrain dream --phase embed');
+    expect(check.message).toContain('tenxbrain dream --phase embed');
     expect(check.message).toContain('autopilot.global_maintenance_timeout_ms');
   });
 
@@ -140,7 +140,7 @@ describe('global_maintenance_timeouts doctor check (#4578)', () => {
     expect(check.status).toBe('warn');
     expect(check.message).toContain('dream.patterns.subagent_timeout_ms');
     expect(check.message).toContain('autopilot.global_maintenance_timeout_ms');
-    expect(check.message).toContain('gbrain dream --phase patterns');
+    expect(check.message).toContain('tenxbrain dream --phase patterns');
     expect(check.message).toContain('paid');
     expect(check.details).toMatchObject({ child_timeouts: [{ phase: 'patterns', consecutive_deaths: 3 }] });
     expect(check.message).not.toContain('synthesize');

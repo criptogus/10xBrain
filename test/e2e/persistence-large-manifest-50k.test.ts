@@ -26,7 +26,7 @@ const FILES = 50_000;
 const STORED_MANIFEST_CEILING_BYTES = 4096;
 const PEAK_RSS_GROWTH_CEILING_MB = 1024;
 const databaseUrl = requirePostgresTestDatabase();
-const directory = mkdtempSync(join(tmpdir(), 'gbrain-50k-manifest-'));
+const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-50k-manifest-'));
 const template = join(directory, 'template');
 let totalBytes = 0;
 beforeAll(() => { totalBytes = writeLargeWorktree(template, FILES); }, 300_000);
@@ -51,7 +51,7 @@ for (const backend of ['postgres', 'pglite'] as const) describe(`50,000-file wor
 
   test('sources add, claim and writer transfer commit with a compact manifest', async () => {
     const home = join(directory, backend);
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await registerLocalWriter(engine, 'cli');
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       const rssBefore = peakRssMb();
@@ -60,7 +60,7 @@ for (const backend of ['postgres', 'pglite'] as const) describe(`50,000-file wor
       const add = await measured(() => runManagedSourceLifecycle(engine, { operation: 'add', sourceId: 'scale-added', path: added }));
       expect(add.value).toMatchObject({ state: 'committed' });
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['scale-claimed', claimed]);
       });
       const claim = await measured(() => claimWorktree(engine, 'scale-claimed', claimed));

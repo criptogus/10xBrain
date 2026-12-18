@@ -25,7 +25,7 @@ import {
   formatDefaultWriteWarning,
   assessUnscopedDefaultWrite,
   nonCanonicalCheckoutError,
-  GBRAIN_ALLOW_DEFAULT_WRITE_ENV,
+  TENX_ALLOW_DEFAULT_WRITE_ENV,
 } from '../src/core/source-resolver.ts';
 import { normalizeGitRemoteUrl } from '../src/core/git/remote-origin.ts';
 import { withEnv } from './helpers/with-env.ts';
@@ -117,17 +117,17 @@ describe('assessDefaultWriteGuard', () => {
 
 describe('defaultWriteAllowedByEnv', () => {
   test('true only for the literal "1"', async () => {
-    await withEnv({ [GBRAIN_ALLOW_DEFAULT_WRITE_ENV]: '1' }, async () => {
+    await withEnv({ [TENX_ALLOW_DEFAULT_WRITE_ENV]: '1' }, async () => {
       expect(defaultWriteAllowedByEnv()).toBe(true);
     });
   });
   test('false when unset', async () => {
-    await withEnv({ [GBRAIN_ALLOW_DEFAULT_WRITE_ENV]: undefined }, async () => {
+    await withEnv({ [TENX_ALLOW_DEFAULT_WRITE_ENV]: undefined }, async () => {
       expect(defaultWriteAllowedByEnv()).toBe(false);
     });
   });
   test('false for any other value', async () => {
-    await withEnv({ [GBRAIN_ALLOW_DEFAULT_WRITE_ENV]: 'true' }, async () => {
+    await withEnv({ [TENX_ALLOW_DEFAULT_WRITE_ENV]: 'true' }, async () => {
       expect(defaultWriteAllowedByEnv()).toBe(false);
     });
   });
@@ -145,28 +145,28 @@ describe('formatDefaultWriteRefusal', () => {
 
   test('defaults the scope flag to --source (sync)', () => {
     const msg = formatDefaultWriteRefusal('sync', a);
-    expect(msg).toContain('gbrain sync --source <id>');
-    expect(msg).toContain('gbrain sync --source default');
+    expect(msg).toContain('tenxbrain sync --source <id>');
+    expect(msg).toContain('tenxbrain sync --source default');
   });
 
   test('honors a custom scope flag (import uses --source-id)', () => {
     const msg = formatDefaultWriteRefusal('import <dir>', a, '--source-id');
-    expect(msg).toContain('gbrain import <dir> --source-id <id>');
-    expect(msg).toContain('gbrain import <dir> --source-id default');
+    expect(msg).toContain('tenxbrain import <dir> --source-id <id>');
+    expect(msg).toContain('tenxbrain import <dir> --source-id default');
     expect(msg).not.toContain('--source <id>');
   });
 
   test('spells out the env escape hatch', () => {
     const msg = formatDefaultWriteRefusal('sync', a);
-    expect(msg).toContain(`${GBRAIN_ALLOW_DEFAULT_WRITE_ENV}=1 gbrain sync`);
+    expect(msg).toContain(`${TENX_ALLOW_DEFAULT_WRITE_ENV}=1 tenxbrain sync`);
   });
 });
 
 describe('formatDefaultWriteWarning', () => {
-  test('one line, points at GBRAIN_SOURCE when no flag exists on the surface', () => {
+  test('one line, points at TENX_SOURCE when no flag exists on the surface', () => {
     const msg = formatDefaultWriteWarning({ shouldGuard: true, defaultPages: 3, nonDefaultPages: 900, nonDefaultSources: 2 });
     expect(msg.split('\n')).toHaveLength(1);
-    expect(msg).toContain('GBRAIN_SOURCE=<id>');
+    expect(msg).toContain('TENX_SOURCE=<id>');
     expect(msg).toContain('2 non-default source(s)');
   });
 
@@ -180,12 +180,12 @@ describe('assessUnscopedDefaultWrite warning (stdio MCP lane, keyed on the RESOL
   test('warns for a mutating call on tier seed_default when the guard fires', async () => {
     const msg = (await assessUnscopedDefaultWrite(makeStub(BULK_NON_DEFAULT), 'seed_default', true)).warning;
     expect(msg).not.toBeNull();
-    expect(msg).toContain('GBRAIN_SOURCE=<id>');
+    expect(msg).toContain('TENX_SOURCE=<id>');
   });
 
   // The rework class: master's stdio dispatch resolves the FULL ambient chain,
   // so a dotfile / local_path / brain_default pin lands the write in a REAL
-  // source — keying the warn on raw GBRAIN_SOURCE absence (the PR's original
+  // source — keying the warn on raw TENX_SOURCE absence (the PR's original
   // shape) would false-positive on every one of these.
   for (const tier of ['flag', 'env', 'dotfile', 'local_path', 'brain_default', 'sole_non_default'] as const) {
     test(`stays silent on tier '${tier}' even on a bulk-non-default brain`, async () => {
@@ -204,7 +204,7 @@ describe('assessUnscopedDefaultWrite warning (stdio MCP lane, keyed on the RESOL
   });
 
   test('honors the env escape hatch', async () => {
-    await withEnv({ [GBRAIN_ALLOW_DEFAULT_WRITE_ENV]: '1' }, async () => {
+    await withEnv({ [TENX_ALLOW_DEFAULT_WRITE_ENV]: '1' }, async () => {
       expect((await assessUnscopedDefaultWrite(makeStub(BULK_NON_DEFAULT), 'seed_default', true)).warning).toBeNull();
     });
   });

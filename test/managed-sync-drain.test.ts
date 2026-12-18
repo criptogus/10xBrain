@@ -15,7 +15,7 @@ import { performSync } from '../src/commands/sync/perform.ts';
 import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-drain-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-drain-'));
 const engines: BrainEngine[] = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -53,7 +53,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       for (const id of sources) await engine.executeRaw('DELETE FROM sources WHERE id=$1', [id]); await engine.disconnect(); }
   });
@@ -61,7 +61,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('a drain re-enters sliced passes over one cursor until it is synced and records its drain window', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a drain re-enters sliced passes over one cursor until it is synced and records its drain window', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, 5);
     const drainStartedAt = Date.now();
@@ -76,7 +76,7 @@ test('a drain re-enters sliced passes over one cursor until it is synced and rec
   }
 }), 180_000);
 
-test('a transaction open elsewhere in the cluster, holding back the cluster xmin, does not keep the drain from folding its stamp into the last import', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a transaction open elsewhere in the cluster, holding back the cluster xmin, does not keep the drain from folding its stamp into the last import', async () => withEnv({ TENX_HOME: home }, async () => {
   const engine = engines.find(candidate => candidate.kind === 'postgres');
   if (!engine) return;
   const f = await fixture(engine, 3);
@@ -102,7 +102,7 @@ test('a transaction open elsewhere in the cluster, holding back the cluster xmin
   expect(source!.last_commit).toBe(git(f.root, 'rev-parse', 'HEAD'));
 }), 180_000);
 
-test('a stopped drain is resumable, its backlog is readable from any process, and a rerun finishes it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a stopped drain is resumable, its backlog is readable from any process, and a rerun finishes it', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const engine of engines) {
     const f = await fixture(engine, 6);
     const stop = new AbortController();
@@ -117,7 +117,7 @@ test('a stopped drain is resumable, its backlog is readable from any process, an
     const before = await imported();
     expect(before).toBeGreaterThan(0);
     const [backlog] = await readManagedSyncBacklog(engine, [f.id]);
-    expect(backlog).toMatchObject({ source_id: f.id, remaining: 6 - before, resume_command: `gbrain sync --source ${f.id} --no-pull --no-embed`,
+    expect(backlog).toMatchObject({ source_id: f.id, remaining: 6 - before, resume_command: `tenxbrain sync --source ${f.id} --no-pull --no-embed`,
       rate_pages_per_min: null, pass: { outcome: 'resumable', stop_reason: 'timeout' } });
     expect(backlog!.index + backlog!.remaining).toBe(backlog!.total);
     const second = await performSync(engine, { sourceId: f.id, noPull: true, noEmbed: true, drain: true });
@@ -129,7 +129,7 @@ test('a stopped drain is resumable, its backlog is readable from any process, an
   }
 }), 180_000);
 
-test('the CLI reports outcome, drain and next in one JSON envelope with the outcome exit code', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_NO_DELEGATE: '1' }, async () => {
+test('the CLI reports outcome, drain and next in one JSON envelope with the outcome exit code', async () => withEnv({ TENX_HOME: home, TENX_SYNC_NO_DELEGATE: '1' }, async () => {
   const { runSyncInner } = await import('../src/commands/sync/run.ts');
   const { currentExitCode, _resetCliExitVerdictForTests } = await import('../src/core/cli-force-exit.ts');
   const { registerRunDeadline } = await import('../src/core/forward-progress.ts');

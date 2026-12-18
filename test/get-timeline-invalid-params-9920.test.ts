@@ -1,6 +1,6 @@
 /**
  * #9920: get_timeline passed after/before/since/until and limit straight to SQL, so a malformed date or a
- * negative limit came back as internal_error with a "run gbrain doctor" hint.
+ * negative limit came back as internal_error with a "run tenxbrain doctor" hint.
  *
  * 1. Protects: a window date that is not a YYYY-MM-DD calendar day, or a limit that is not a positive
  *    integer, is invalid_params naming the field, before any read.

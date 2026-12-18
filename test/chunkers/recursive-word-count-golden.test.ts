@@ -6,7 +6,7 @@
  *
  * Regenerate (only for an intentional boundary change, which also needs a
  * MARKDOWN_CHUNKER_VERSION bump):
- *   GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/chunkers/recursive-word-count-golden.test.ts
+ *   TENX_TEST_UPDATE_GOLDENS=1 bun test test/chunkers/recursive-word-count-golden.test.ts
  */
 import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
@@ -16,7 +16,7 @@ import { chunkText } from '../../src/core/chunkers/recursive.ts';
 import { fuzzCases } from './word-count-fuzz-corpus.ts';
 
 const FILE = join(import.meta.dir, '..', 'fixtures', 'goldens', 'chunker', 'word-count-fuzz.json');
-const UPDATE = process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1';
+const UPDATE = process.env.TENX_TEST_UPDATE_GOLDENS === '1';
 const SEED = 7301;
 const COUNT = 1500;
 

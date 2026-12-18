@@ -40,7 +40,7 @@ function gitCheckout(root: string): void {
 }
 
 test('git scope hashes tracked files only and never opens an ignored one', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-manifest-scope-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-scope-'));
   try {
     const root = join(home, 'brain'); gitCheckout(root);
     // An unreadable ignored file would throw if it were opened.
@@ -62,7 +62,7 @@ test('git scope hashes tracked files only and never opens an ignored one', () =>
 });
 
 test('W4.4: a checkout Git cannot read refuses instead of hashing every file (ignored .env included)', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-manifest-damaged-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-damaged-'));
   try {
     const root = join(home, 'brain'); gitCheckout(root);
     writeFileSync(join(root, '.git', 'HEAD'), 'garbage\n');
@@ -81,7 +81,7 @@ test('W4.4: a checkout Git cannot read refuses instead of hashing every file (ig
 });
 
 test('a tracked submodule refuses writer_manifest_unsafe; a tracked symlink hashes its target string and never reads the target', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-manifest-unsafe-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-unsafe-'));
   try {
     const root = join(home, 'brain'); gitCheckout(root);
     const plain = worktreeManifest(root, { withFiles: true });
@@ -107,7 +107,7 @@ test('a tracked submodule refuses writer_manifest_unsafe; a tracked symlink hash
 });
 
 test('an index entry that leaves the checkout refuses writer_manifest_unsafe and the outside file is never hashed', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-manifest-escape-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-escape-'));
   try {
     const root = join(home, 'brain'); gitCheckout(root);
     writeFileSync(join(home, 'secret'), 'NOT-A-REAL-SECRET\n');
@@ -122,13 +122,13 @@ test('an index entry that leaves the checkout refuses writer_manifest_unsafe and
 });
 
 test('a tree-scope transfer an older release prepared refuses with a re-prepare fix on a Git successor', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-manifest-rescope-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-rescope-'));
   try {
     const root = join(home, 'clone'); gitCheckout(root);
     const legacy = { digest: 'a'.repeat(64), file_count: 5 };
     const error = successorManifestMismatch('notes-example', root, legacy.digest, legacy, worktreeManifest(root, { scope: 'tree' }));
     expect(error).toMatchObject({ code: 'writer_manifest_rescope_required' });
-    expect((error as { fix?: { argv: string[] } }).fix?.argv.slice(0, 6)).toEqual(['gbrain', 'sources', 'writer', 'transfer', 'prepare', 'notes-example']);
+    expect((error as { fix?: { argv: string[] } }).fix?.argv.slice(0, 6)).toEqual(['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', 'notes-example']);
     expect(error.suggestion).toContain('Do not copy ignored files');
     const current = successorManifestMismatch('notes-example', root, 'b'.repeat(64), { ...legacy, scope: 'git' }, worktreeManifest(root));
     expect(current).toMatchObject({ code: 'writer_manifest_mismatch' });
@@ -146,9 +146,9 @@ for (const backend of testBackends()) describe(`#6099 git-scoped manifests (${ba
   afterAll(async () => { if (!engine) return; await disposePersistenceConsumer(engine); if (close) await close(); else await engine.disconnect(); });
 
   async function fixture(run: (home: string) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-manifest-git-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-manifest-git-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         if (backend === 'pglite') await resetPgliteState(engine as PGLiteEngine);
         await registerLocalWriter(engine, 'cli');
         await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');

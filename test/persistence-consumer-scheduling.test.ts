@@ -16,13 +16,13 @@ import { withEnv } from './helpers/with-env.ts';
 import { waitFor } from './helpers/wait-for.ts';
 import { awaitWrite, disposePersistenceConsumer, registerMutationPreparer, startPersistenceConsumer, waitForWrite, WRITE_POLL_START_MS } from '../src/core/persistence/service.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-consumer-scheduling-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-consumer-scheduling-'));
 const config: HarnessConfig = {
   kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
   seed: 5105, schedules: 0, operations: 0,
   sourceIds: ['consumer-scheduling', 'consumer-scheduling-other'], principalIds: [randomUUID()],
 };
-const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
 let engine: PGLiteEngine;
 
 beforeAll(async () => withEnv(env, async () => {
@@ -212,7 +212,7 @@ test('distinct stalled receipt reads stay capped and shutdown drains every retai
 
 // #6278: this pair pins the pre-deadline behaviour (a preparer that ignores its signal stays `running` past the budget) and
 // runs verbatim with the `preparation_deadlines` switch off; the switch-on variants follow it.
-for (const cooperates of [true, false]) test(`preparation deadline retains tracking and fences late results (cooperative=${cooperates})`, async () => withEnv({ ...env, GBRAIN_PREPARATION_DEADLINES: '0' }, async () => {
+for (const cooperates of [true, false]) test(`preparation deadline retains tracking and fences late results (cooperative=${cooperates})`, async () => withEnv({ ...env, TENX_PREPARATION_DEADLINES: '0' }, async () => {
   resetWriteSwitches();
   const sources = await fixtures(engine, config);
   const row = await admitWrite(engine, admission(config, sources[0], `deadline-${cooperates}`, 'deadline body'));
@@ -1021,7 +1021,7 @@ test('a recovery-blocked pending head is classified as blocked with its request 
   try {
     const waited = await awaitWrite(engine, row, { engine: 'pglite' }, { waitMs: 600 });
     expect(waited).toMatchObject({ kind: 'blocked', request_id: row.request_id, cause: 'recovery_required',
-      command: `gbrain sources writer status ${sources[0].id} --json` });
+      command: `tenxbrain sources writer status ${sources[0].id} --json` });
     expect(await waitForWrite(engine, row, { engine: 'pglite' }, 100)).toMatchObject({ id: row.id, state: 'queued', blocked_reason: 'recovery_required' });
   } finally {
     await disposePersistenceConsumer(engine);

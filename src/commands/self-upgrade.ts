@@ -19,12 +19,12 @@ import { loadConfig, saveConfig } from '../core/config.ts';
 import { CLEAR_NEVER_INSTALLED_APPLY, findNeverInstalledFailures } from '../core/self-upgrade-recovery.ts';
 
 /**
- * `gbrain self-upgrade --clear-never-installed [--apply] [--json]` (#6828).
+ * `tenxbrain self-upgrade --clear-never-installed [--apply] [--json]` (#6828).
  * Preview by default: lists each `self_upgrade.failed_versions` entry the
  * audit proves was never installed (a no-op swap reported "swapped" and the
  * relaunch of the same version recorded it known-bad) and the entries it
  * keeps. `--apply` removes exactly the proven entries from the file-plane
- * config. Reversible: `gbrain config set self_upgrade.failed_versions` puts
+ * config. Reversible: `tenxbrain config set self_upgrade.failed_versions` puts
  * one back. Nothing else changes and nothing is installed.
  */
 function runClearNeverInstalled(apply: boolean, json: boolean): void {
@@ -67,12 +67,12 @@ function runClearNeverInstalled(apply: boolean, json: boolean): void {
 }
 
 /**
- * `gbrain self-upgrade [--check-only] [--snooze] [--force] [--json] [--channel stable|alpha] [--no-bun-floor-check]`
+ * `tenxbrain self-upgrade [--check-only] [--snooze] [--force] [--json] [--channel stable|alpha] [--no-bun-floor-check]`
  *
  * The universal substrate every agent ecosystem (Codex / Claude Code / Hermes /
  * OpenClaw / Perplexity-server) can call to stay current. The CLI startup hook
  * emits a marker; the agent skill / autopilot daemon act on it by running THIS
- * command. The action is always the hardcoded `gbrain upgrade` — never
+ * command. The action is always the hardcoded `tenxbrain upgrade` — never
  * parameterized by any marker content (forged-marker guard).
  *
  *   --check-only  Report whether an upgrade is available; never apply.
@@ -80,17 +80,17 @@ function runClearNeverInstalled(apply: boolean, json: boolean): void {
  *   --force       Apply even if not behind (re-run the install-method swap).
  *   --json        Machine-readable output for the check.
  *   --channel     stable or alpha for this run (latest is an alias for alpha).
- *   --no-bun-floor-check  Passed through to `gbrain upgrade` (#5855).
+ *   --no-bun-floor-check  Passed through to `tenxbrain upgrade` (#5855).
  */
 export async function runSelfUpgrade(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'Usage: gbrain self-upgrade [--check-only] [--force] [--json] [--channel stable|alpha] [--no-bun-floor-check]\n' +
-        '       gbrain self-upgrade --snooze [--json]\n' +
-        '       gbrain self-upgrade --clear-never-installed [--apply] [--json]\n\n' +
-        'Check for and apply gbrain updates on this install\'s release channel (stable by default;\n' +
+      'Usage: tenxbrain self-upgrade [--check-only] [--force] [--json] [--channel stable|alpha] [--no-bun-floor-check]\n' +
+        '       tenxbrain self-upgrade --snooze [--json]\n' +
+        '       tenxbrain self-upgrade --clear-never-installed [--apply] [--json]\n\n' +
+        'Check for and apply tenxbrain updates on this install\'s release channel (stable by default;\n' +
         'alpha follows every release). The shared entry point used by the CLI startup marker,\n' +
-        'the gbrain-upgrade agent skill, and the autopilot silent channel.\n\n' +
+        'the tenxbrain-upgrade agent skill, and the autopilot silent channel.\n\n' +
         '  --check-only  Report whether an upgrade is available, on which channel and why; do not apply.\n' +
         '  --snooze      "Not now": hold this channel\'s update notice for 24h, then 48h, then 7d,\n' +
         '                however many releases ship meanwhile; an upgrade clears it.\n' +
@@ -181,23 +181,23 @@ export async function runSelfUpgrade(args: string[]): Promise<void> {
     } else if (failure) {
       console.log(`${failure.message} ${failure.fix}`);
     } else if (withdrawn) {
-      console.log(`gbrain ${VERSION} was withdrawn from the stable channel. Run: gbrain self-upgrade (installs the current stable, ${offered})`);
+      console.log(`tenxbrain ${VERSION} was withdrawn from the stable channel. Run: tenxbrain self-upgrade (installs the current stable, ${offered})`);
     } else if (offered) {
-      console.log(`Update available on the ${channel} channel: ${VERSION} -> ${offered}. Run: gbrain self-upgrade`);
+      console.log(`Update available on the ${channel} channel: ${VERSION} -> ${offered}. Run: tenxbrain self-upgrade`);
       if (changelogDiff) {
         console.log('\nWhat changed:\n');
         console.log(changelogDiff);
       }
       if (release?.url) console.log(`\nRelease: ${release.url}`);
     } else {
-      console.log(`gbrain ${VERSION} is up to date on the ${channel} channel.`);
+      console.log(`tenxbrain ${VERSION} is up to date on the ${channel} channel.`);
     }
     return;
   }
 
-  // Stable is resolved and verified again by gbrain upgrade (record + tags), which refuses with the typed code.
+  // Stable is resolved and verified again by tenxbrain upgrade (record + tags), which refuses with the typed code.
   if (!offered && !force && !stableFailure) {
-    console.log(`gbrain ${VERSION} is up to date on the ${channel} channel.`);
+    console.log(`tenxbrain ${VERSION} is up to date on the ${channel} channel.`);
     return;
   }
 
@@ -209,16 +209,16 @@ export async function runSelfUpgrade(args: string[]): Promise<void> {
   });
 }
 
-/** `gbrain self-upgrade --snooze`: record "Not now" for the offered version on this channel. */
+/** `tenxbrain self-upgrade --snooze`: record "Not now" for the offered version on this channel. */
 function runSnooze(channel: ReleaseChannel, json: boolean): void {
   const offered = pendingUpgradeVersion(VERSION, Date.now(), channel);
   if (!offered) {
     if (json) console.log(JSON.stringify({ snoozed: false, channel, reason: 'no update is pending on this channel' }, null, 2));
-    else console.log(`No gbrain update is pending on the ${channel} channel; nothing to snooze.`);
+    else console.log(`No tenxbrain update is pending on the ${channel} channel; nothing to snooze.`);
     return;
   }
   const record = writeSnooze(offered, Date.now(), channel);
   const until = new Date(record.until).toISOString();
   if (json) console.log(JSON.stringify({ snoozed: true, channel, version: offered, level: record.level, until }, null, 2));
-  else console.log(`Snoozed the gbrain ${offered} update on the ${channel} channel until ${until} (run gbrain self-upgrade any time).`);
+  else console.log(`Snoozed the tenxbrain ${offered} update on the ${channel} channel until ${until} (run tenxbrain self-upgrade any time).`);
 }

@@ -34,7 +34,7 @@ import { testWaitMs } from './helpers/wait-for.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-maintenance-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-maintenance-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let restoreWriteWait: () => void = () => {};
 // Cases that drive a publication into write_pending on purpose wait a short
@@ -63,11 +63,11 @@ afterAll(async () => {
 
 async function fixture(run: (engine: BrainEngine, sourceId: string, root: string) => Promise<void>, owner = true) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-maintenance-test-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-maintenance-test-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `maintenance-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
@@ -354,8 +354,8 @@ test('paused owner retains an admitted consolidation and a fresh process publish
       database_url: databaseUrl, embedding_disabled: true };
     await engine.disconnect();
     const child = Bun.spawn([process.execPath, 'test/helpers/maintenance-restart.ts'], {
-      cwd: process.cwd(), env: { ...process.env, GBRAIN_MAINTENANCE_TEST_CONFIG: JSON.stringify(config),
-      GBRAIN_MAINTENANCE_TEST_REQUEST: row.id }, stdout: 'pipe', stderr: 'pipe' });
+      cwd: process.cwd(), env: { ...process.env, TENX_MAINTENANCE_TEST_CONFIG: JSON.stringify(config),
+      TENX_MAINTENANCE_TEST_REQUEST: row.id }, stdout: 'pipe', stderr: 'pipe' });
     const code = await child.exited;
     const stderr = await new Response(child.stderr).text();
     await engine.connect(config);
@@ -421,7 +421,7 @@ for (const failure of ['commit', 'withdrawal'] as const) {
       const prepared = await prepareMaintenanceMutation(engine, row, { engine: engine.kind, embedding_disabled: true });
       if (failure === 'withdrawal') {
         const [fact] = await engine.executeRaw<{ id: number }>('SELECT id FROM facts WHERE source_id=$1 ORDER BY id LIMIT 1', [sourceId]);
-        // A current forget queues behind the claimed request on its root; a gbrain before G4 sharing the brain still commits
+        // A current forget queues behind the claimed request on its root; a tenxbrain before G4 sharing the brain still commits
         // its withdrawal database-first, at any moment (test/helpers/legacy-forget.ts).
         await legacyForget({ engine, sourceId, remote: false, config: { engine: engine.kind }, dryRun: false,
           logger: { info() {}, warn() {}, error() {} } }, Number(fact.id));

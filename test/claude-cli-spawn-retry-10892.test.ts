@@ -126,7 +126,7 @@ function installStubClaude(exitCode = 0, version = '2.1.334 (Claude Code)', targ
 
 function generate(
   abortSignal?: AbortSignal,
-  extraEnv: Record<string, string | undefined> = { GBRAIN_CLAUDE_CLI_BIN: bin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: '1' },
+  extraEnv: Record<string, string | undefined> = { TENX_CLAUDE_CLI_BIN: bin, TENX_CLAUDE_CLI_USER_SETTINGS: '1' },
 ) {
   return withEnv(extraEnv, () =>
     new ClaudeCliLanguageModel('claude-sonnet-5-5').doGenerate({ prompt: PROMPT, abortSignal } as LanguageModelV2CallOptions));
@@ -252,7 +252,7 @@ describe('claude-cli spawn retry — deterministic unit cases (#10892)', () => {
 
     let caught: unknown;
     try {
-      await withEnv({ GBRAIN_CLAUDE_CLI_BIN: bin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: '1' }, () =>
+      await withEnv({ TENX_CLAUDE_CLI_BIN: bin, TENX_CLAUDE_CLI_USER_SETTINGS: '1' }, () =>
         new ClaudeCliLanguageModel('claude-sonnet-5-5').doGenerate({
           prompt: [{ role: 'system', content: canary }, ...PROMPT],
         } as LanguageModelV2CallOptions));
@@ -535,7 +535,7 @@ describe.skipIf(process.platform === 'win32')('claude-cli spawn retry — real P
     claudeCliSpawnRetry.delaysMs = [40, 80, 160, 320];
     const timer = setTimeout(() => installStubClaude(0, '2.1.334 (Claude Code)', probeBin), 10);
     try {
-      const out = await generate(undefined, { GBRAIN_CLAUDE_CLI_BIN: probeBin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: undefined });
+      const out = await generate(undefined, { TENX_CLAUDE_CLI_BIN: probeBin, TENX_CLAUDE_CLI_USER_SETTINGS: undefined });
       expect(out.content).toEqual([{ type: 'text', text: 'ok' }]);
       expect(stubRuns()).toBe(1);
       const argv = readFileSync(argvPath, 'utf8').trimEnd().split('\n').map(l => l.slice(1, -1));
@@ -586,7 +586,7 @@ describe.skipIf(process.platform === 'win32')('claude-cli spawn retry — real P
     claudeCliSpawnRetry.delaysMs = [];
     const canary = 'REAL_BUN_SPAWNARGS_CANARY_10892';
     const callWithSystemPrompt = (sysContent: string) =>
-      withEnv({ GBRAIN_CLAUDE_CLI_BIN: bin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: '1' }, () =>
+      withEnv({ TENX_CLAUDE_CLI_BIN: bin, TENX_CLAUDE_CLI_USER_SETTINGS: '1' }, () =>
         new ClaudeCliLanguageModel('claude-sonnet-5-5').doGenerate({
           prompt: [{ role: 'system', content: sysContent }, ...PROMPT],
         } as LanguageModelV2CallOptions));
@@ -632,7 +632,7 @@ describe.skipIf(process.platform === 'win32')('claude-cli spawn retry — real P
     const upgradeBin = join(dir, 'claude-warm-upgrade');
     try {
       installStubClaude(0, '2.1.313 (Claude Code)', upgradeBin);
-      await generate(undefined, { GBRAIN_CLAUDE_CLI_BIN: upgradeBin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: undefined });
+      await generate(undefined, { TENX_CLAUDE_CLI_BIN: upgradeBin, TENX_CLAUDE_CLI_USER_SETTINGS: undefined });
       const oldArgv = readFileSync(argvPath, 'utf8').trimEnd().split('\n').map(l => l.slice(1, -1));
       expect(oldArgv).not.toContain('--setting-sources');
 
@@ -648,7 +648,7 @@ describe.skipIf(process.platform === 'win32')('claude-cli spawn retry — real P
         return child;
       }) as typeof realSpawn;
 
-      const out = await generate(undefined, { GBRAIN_CLAUDE_CLI_BIN: upgradeBin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: undefined });
+      const out = await generate(undefined, { TENX_CLAUDE_CLI_BIN: upgradeBin, TENX_CLAUDE_CLI_USER_SETTINGS: undefined });
       expect(out.content).toEqual([{ type: 'text', text: 'ok' }]);
       expect(attempts).toBe(2);
       const newArgv = readFileSync(argvPath, 'utf8').trimEnd().split('\n').map(l => l.slice(1, -1));
@@ -663,7 +663,7 @@ describe.skipIf(process.platform === 'win32')('claude-cli spawn retry — real P
     try {
       // 1. Warm the cache with 2.1.334 -> --setting-sources is passed.
       installStubClaude(0, '2.1.334 (Claude Code)', isoBin);
-      await generate(undefined, { GBRAIN_CLAUDE_CLI_BIN: isoBin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: undefined });
+      await generate(undefined, { TENX_CLAUDE_CLI_BIN: isoBin, TENX_CLAUDE_CLI_USER_SETTINGS: undefined });
       expect(readFileSync(argvPath, 'utf8')).toContain('--setting-sources');
 
       // 2. Delete binary during npm update; attempt 0 spawn fails ENOENT, attempt 1 --version
@@ -683,7 +683,7 @@ describe.skipIf(process.platform === 'win32')('claude-cli spawn retry — real P
       }) as typeof realSpawn;
 
       try {
-        const out = await generate(undefined, { GBRAIN_CLAUDE_CLI_BIN: isoBin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: undefined });
+        const out = await generate(undefined, { TENX_CLAUDE_CLI_BIN: isoBin, TENX_CLAUDE_CLI_USER_SETTINGS: undefined });
         expect(out.content).toEqual([{ type: 'text', text: 'ok' }]);
         expect(spawnArgvs.length).toBe(2);
         for (const args of spawnArgvs) {
@@ -702,7 +702,7 @@ describe.skipIf(process.platform === 'win32')('claude-cli spawn retry — real P
     try {
       // 1. Warm the cache with 2.1.334 -> --setting-sources is passed.
       installStubClaude(0, '2.1.334 (Claude Code)', keepBin);
-      await generate(undefined, { GBRAIN_CLAUDE_CLI_BIN: keepBin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: undefined });
+      await generate(undefined, { TENX_CLAUDE_CLI_BIN: keepBin, TENX_CLAUDE_CLI_USER_SETTINGS: undefined });
       expect(readFileSync(argvPath, 'utf8')).toContain('--setting-sources');
 
       // 2. Simulate spawn ENOENT followed by a retry where --version prints garbled output
@@ -720,14 +720,14 @@ describe.skipIf(process.platform === 'win32')('claude-cli spawn retry — real P
         return child;
       }) as typeof realSpawn;
 
-      const retried = await generate(undefined, { GBRAIN_CLAUDE_CLI_BIN: keepBin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: undefined });
+      const retried = await generate(undefined, { TENX_CLAUDE_CLI_BIN: keepBin, TENX_CLAUDE_CLI_USER_SETTINGS: undefined });
       expect(retried.content).toEqual([{ type: 'text', text: 'ok' }]);
       expect(attempts).toBe(2);
       expect(readFileSync(argvPath, 'utf8')).toContain('--setting-sources');
 
       // 3. Subsequent call after cache survived must still pass --setting-sources.
       claudeCliSpawnRetry.spawn = undefined;
-      await generate(undefined, { GBRAIN_CLAUDE_CLI_BIN: keepBin, GBRAIN_CLAUDE_CLI_USER_SETTINGS: undefined });
+      await generate(undefined, { TENX_CLAUDE_CLI_BIN: keepBin, TENX_CLAUDE_CLI_USER_SETTINGS: undefined });
       expect(readFileSync(argvPath, 'utf8')).toContain('--setting-sources');
     } finally {
       rmSync(keepBin, { force: true });

@@ -68,14 +68,14 @@ const SOURCE_READ = ADMISSION_SOURCE_SQL;
 afterEach(() => { installFaultHook(undefined); resetWriteSwitches(); });
 
 d('single page writes on Postgres (Phase 4.1-4.4)', () => {
-  test('a put_page file write publishes as a group of one; GBRAIN_SINGLE_WRITE_GROUP=0 and persistence.single_write_group=false restore publishMutation', async () => {
+  test('a put_page file write publishes as a group of one; TENX_SINGLE_WRITE_GROUP=0 and persistence.single_write_group=false restore publishMutation', async () => {
     await managedBrain(async ({ engine, ctx, root }) => {
       const groups = countStatements(engine, GROUP_COMPLETION);
       try {
         expect((await put(ctx, 'notes/fast', 'Fast path.')).state).toBe('committed');
         expect(groups.count()).toBe(1);
         expect(readFileSync(join(root, 'notes/fast.md'), 'utf8')).toContain('Fast path.');
-        await withEnv({ GBRAIN_SINGLE_WRITE_GROUP: '0' }, async () => {
+        await withEnv({ TENX_SINGLE_WRITE_GROUP: '0' }, async () => {
           resetWriteSwitches();
           expect((await put(ctx, 'notes/env-off', 'Env off.')).state).toBe('committed');
         });
@@ -92,7 +92,7 @@ d('single page writes on Postgres (Phase 4.1-4.4)', () => {
     }, { databaseUrl: url() });
   }, 120_000);
 
-  test('the pre-admission cache answers repeated source reads; GBRAIN_PREADMIT_CACHE=0 and persistence.preadmit_cache=false read every time', async () => {
+  test('the pre-admission cache answers repeated source reads; TENX_PREADMIT_CACHE=0 and persistence.preadmit_cache=false read every time', async () => {
     await managedBrain(async ({ engine, ctx }) => {
       const reads = countStatements(engine, SOURCE_READ);
       try {
@@ -100,7 +100,7 @@ d('single page writes on Postgres (Phase 4.1-4.4)', () => {
         const afterFirst = reads.count();
         await put(ctx, 'notes/c-2', 'Second.');
         expect(reads.count()).toBe(afterFirst);
-        await withEnv({ GBRAIN_PREADMIT_CACHE: '0' }, async () => {
+        await withEnv({ TENX_PREADMIT_CACHE: '0' }, async () => {
           resetWriteSwitches();
           await put(ctx, 'notes/c-3', 'Third.');
         });
@@ -155,7 +155,7 @@ d('single page writes on Postgres (Phase 4.1-4.4)', () => {
 
   for (const caseName of ['revoked writer', 'archived source', 'moved binding', 'refreshing worktree'] as const) {
     test(`a ${caseName} after the cache was filled refuses the next write with the same error as without the cache`, async () => {
-      const outcome = async (cache: '0' | '1') => withEnv({ GBRAIN_PREADMIT_CACHE: cache }, async () => {
+      const outcome = async (cache: '0' | '1') => withEnv({ TENX_PREADMIT_CACHE: cache }, async () => {
         resetWriteSwitches();
         let refused: { code?: string; message?: string } | null = null;
         await managedBrain(async ({ engine, ctx }) => {
@@ -166,7 +166,7 @@ d('single page writes on Postgres (Phase 4.1-4.4)', () => {
             await revokeLocalWriter(engine, row!.principal_id);
           }
           const administered = (sql: string) => engine.transaction(async tx => {
-            await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true),set_config('gbrain.persistence_protocol','2',true)");
+            await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true),set_config('tenxbrain.persistence_protocol','2',true)");
             await tx.executeRaw(sql);
           });
           if (caseName === 'archived source') await administered("UPDATE sources SET archived=true WHERE id='default'");
@@ -205,9 +205,9 @@ d('single page writes on Postgres (Phase 4.1-4.4)', () => {
     await managedBrain(async ({ ctx }) => {
       for (const [first, second] of [['1', '0'], ['0', '1']] as const) {
         const params = { slug: `notes/replay-${first}`, request_id: randomUUID(), content: page('Replay', `Replayed ${first}.`) };
-        const original = await withEnv({ GBRAIN_SINGLE_WRITE_GROUP: first }, async () => { resetWriteSwitches();
+        const original = await withEnv({ TENX_SINGLE_WRITE_GROUP: first }, async () => { resetWriteSwitches();
           return submitPageMutation(ctx, { operation: 'put_page', params: { ...params }, waitMs: 20_000 }); });
-        const replayed = await withEnv({ GBRAIN_SINGLE_WRITE_GROUP: second }, async () => { resetWriteSwitches();
+        const replayed = await withEnv({ TENX_SINGLE_WRITE_GROUP: second }, async () => { resetWriteSwitches();
           return submitPageMutation(ctx, { operation: 'put_page', params: { ...params }, waitMs: 20_000 }); });
         expect(original.state).toBe('committed');
         expect(replayed).toEqual(original);
@@ -218,7 +218,7 @@ d('single page writes on Postgres (Phase 4.1-4.4)', () => {
   }, 120_000);
 
   test('a replay of a committed request after its writer was revoked refuses with the cache on, as with it off', async () => {
-    const outcome = (cache: '0' | '1') => withEnv({ GBRAIN_PREADMIT_CACHE: cache }, async () => {
+    const outcome = (cache: '0' | '1') => withEnv({ TENX_PREADMIT_CACHE: cache }, async () => {
       resetWriteSwitches();
       let replay: { code?: string; message?: string } | null = null;
       await managedBrain(async ({ engine, ctx }) => {
@@ -267,9 +267,9 @@ d('single page writes on Postgres (Phase 4.1-4.4)', () => {
       await disposePersistenceConsumer(engine);
       // A recovering request whose canonical file matches neither its prior nor its published bytes stays blocked.
       const path = join(root, 'notes/blocked.md');
-      writeFileSync(path, 'edited outside gbrain\n');
+      writeFileSync(path, 'edited outside tenxbrain\n');
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(`UPDATE persistence_requests SET state='recovering',execution_token=gen_random_uuid(),blocked_reason='unexpected_file_bytes',
           recovery=$1::text::jsonb WHERE slug='notes/head'`, [JSON.stringify({ version: 1, path, root, before: null, beforeHash: 'a'.repeat(64), afterHash: 'b'.repeat(64), mode: null,
           ownerEpoch: '1', attempt: randomUUID(), staging: {} })]);

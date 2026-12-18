@@ -1,9 +1,9 @@
 /**
- * Provenance-aware ranking: a page gbrain itself generated ranks below a
+ * Provenance-aware ranking: a page tenxbrain itself generated ranks below a
  * primary record about the same entity that matches the same query, because a
  * summary is not evidence.
  *
- * Generated means a gbrain-owned marker only: frontmatter `dream_generated:
+ * Generated means a tenxbrain-owned marker only: frontmatter `dream_generated:
  * true` (dream synthesis output) or `type: extract_receipt`. Every such row is
  * stamped `provenance: "generated"`. It is demoted (score x GENERATED_FACTOR)
  * only when the query names an entity (search/alias-fanout.ts

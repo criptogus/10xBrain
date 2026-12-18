@@ -52,19 +52,19 @@ function privateSummary(result: CliResult) {
 export function ownerJourney(transport: 'stdio' | 'http') {
   for (const enabled of [false, true]) {
     test(`${transport} resident owner: preview, resolve, pending/restart/replay, and independent remember readback with activation ${enabled ? 'on' : 'off'}`, async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-owner-'));
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-owner-'));
       const root = join(home, 'workspace');
       const file = join(root, 'people/example.md');
       const config = { engine: 'pglite' as const, database_path: join(home, 'db') };
       const env = keylessBrainEnv(process.env, home, {
-        DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_DIRECT_DATABASE_URL: undefined,
-        GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: sourceId,
-        GBRAIN_HOOKS: undefined, GBRAIN_SWEEP: '0', GBRAIN_BACKUP_CHECK: '0', GBRAIN_NO_BANNER: '1',
-        GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS: '120',
+        DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_DIRECT_DATABASE_URL: undefined,
+        TENX_REMOTE_CLIENT_SECRET: undefined, TENX_BRAIN_ID: 'host', TENX_SOURCE: sourceId,
+        TENX_HOOKS: undefined, TENX_SWEEP: '0', TENX_BACKUP_CHECK: '0', TENX_NO_BANNER: '1',
+        TENX_SKIP_STARTUP_HOOKS: '1', TENX_SERVE_BOOT_TIMEOUT_SECONDS: '120',
       });
       const isolatedEnv: Record<string, string | undefined> = { ...env,
-        ...Object.fromEntries([...PROVIDER_ENV_KEYS, 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_DIRECT_DATABASE_URL',
-          'GBRAIN_REMOTE_CLIENT_SECRET', 'GBRAIN_HOOKS'].map(key => [key, undefined])) };
+        ...Object.fromEntries([...PROVIDER_ENV_KEYS, 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_DIRECT_DATABASE_URL',
+          'TENX_REMOTE_CLIENT_SECRET', 'TENX_HOOKS'].map(key => [key, undefined])) };
       let owner: ReturnType<typeof Bun.spawn> | undefined;
       let ownerStdout = '', ownerStderr = '';
       let readers: Promise<void>[] = [];
@@ -125,9 +125,9 @@ export function ownerJourney(transport: 'stdio' | 'http') {
 
       try {
         await withEnv(isolatedEnv, async () => {
-          mkdirSync(join(home, '.gbrain'), { recursive: true });
+          mkdirSync(join(home, '.tenxbrain'), { recursive: true });
           mkdirSync(join(root, 'people'), { recursive: true });
-          writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify(config));
+          writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify(config));
           await engine.connect(config); await engine.initSchema();
           await engine.setConfig('search.mcp_keyword_only', 'true');
           await engine.executeRaw("INSERT INTO sources(id,name,local_path,last_commit,last_sync_at,config) VALUES($1,$1,$2,'example-checkpoint',now(),'{\"fixture\":true}')", [sourceId, root]);
@@ -217,7 +217,7 @@ export function ownerJourney(transport: 'stdio' | 'http') {
           expect(page.source_id).toBe(sourceId);
           expect(page.frontmatter).toEqual(resolved.result.frontmatter);
           expect(parseMarkdown(readFileSync(file, 'utf8'), slug).frontmatter).toEqual(page.frontmatter);
-          const backupDir = join(home, '.gbrain/reconciliation-previews');
+          const backupDir = join(home, '.tenxbrain/reconciliation-previews');
           const backupPath = join(backupDir, applied.outcome.backup_reference);
           const backupBytes = readFileSync(backupPath);
           const backup = JSON.parse(backupBytes.toString());

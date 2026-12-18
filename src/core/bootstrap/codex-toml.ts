@@ -114,7 +114,7 @@ function findBlock(lines: string[]): BlockSpan {
   if (begins.length === 0 && ends.length === 0) return { begin: -1, end: -1 };
   if (begins.length !== 1 || ends.length !== 1 || begins[0] > ends[0]) {
     throw new Error(
-      `the gbrain-managed block markers in this config.toml are damaged ` +
+      `the tenxbrain-managed block markers in this config.toml are damaged ` +
         `(${begins.length} begin / ${ends.length} end${begins.length === 1 && ends.length === 1 ? ', out of order' : ''}) — ` +
         `the file was hand-edited inside the managed region. Fix the markers (or delete the whole block) and re-run.`,
     );
@@ -319,14 +319,14 @@ export function writeCodexHttpServerBlock(
     parsedRemainder = parseToml(remainderText);
   } catch (e) {
     throw new Error(
-      `${configPath} does not parse as TOML outside the gbrain-managed block ` +
+      `${configPath} does not parse as TOML outside the tenxbrain-managed block ` +
         `(${(e as Error).message}) — fix the config (codex itself cannot read it either) and re-run.`,
     );
   }
   const servers = parsedRemainder.mcp_servers;
   if (isTable(servers) && servers[block.name] !== undefined && !isToolsOnly(servers[block.name])) {
     throw new Error(
-      `[mcp_servers.${block.name}] is already defined in ${configPath} outside the gbrain-managed block — ` +
+      `[mcp_servers.${block.name}] is already defined in ${configPath} outside the tenxbrain-managed block — ` +
         `refusing to double-define it (that is a hard TOML parse error). ` +
         `Remove the existing entry (codex mcp remove ${block.name}) or pick another name (--name).`,
     );
@@ -362,7 +362,7 @@ export function writeCodexHttpServerBlock(
       // without copying the migrated plaintext bearer token into config.toml.bak.
       const redactedLines = [
         ...lines.slice(0, span.begin),
-        '# gbrain managed block redacted on migration to http_headers_helper',
+        '# tenxbrain managed block redacted on migration to http_headers_helper',
         ...lines.slice(span.end + 1),
       ];
       atomicWriteToml(backupPath, redactedLines.join('\n'), crlf, true);
@@ -405,7 +405,7 @@ export function removeCodexHttpServerBlock(
 
   const { remainder, hadBlock } = stripBlock(lines);
   if (!hadBlock) {
-    return { configPath, removed: false, backupPath: null, notes: ['no gbrain-managed block — nothing to remove'] };
+    return { configPath, removed: false, backupPath: null, notes: ['no tenxbrain-managed block — nothing to remove'] };
   }
 
   // Validate what we are about to write back — never leave codex unreadable.
@@ -421,7 +421,7 @@ export function removeCodexHttpServerBlock(
   return { configPath, removed: true, backupPath, notes };
 }
 
-// ── Hash-owned single tables (`gbrain setup codex`) ─────────────────────────
+// ── Hash-owned single tables (`tenxbrain setup codex`) ─────────────────────────
 //
 // Setup owns individual tables (`[mcp_servers.<name>]`, each
 // `[hooks.state."<key>"]`) by the fingerprint of their parsed value, not by
@@ -499,7 +499,7 @@ function assignmentKeyOf(line: string): string | null {
 }
 
 function canAppendTableHeader(text: string, before: Record<string, unknown>, path: string[]): boolean {
-  const probeKey = '__gbrain_append_probe__';
+  const probeKey = '__tenxbrain_append_probe__';
   const body = text.replace(/\n*$/, '');
   const candidate = `${body ? `${body}\n\n` : ''}${codexTomlHeader(path)}\n${probeKey} = true\n`;
   let after: Record<string, unknown>;
@@ -516,7 +516,7 @@ function removeTableSpan(lines: string[], path: string[]): string | null {
   if (end < 0) end = lines.length;
   while (end > start + 1 && /^\s*(#.*)?$/.test(lines[end - 1]!)) end--;
   let from = start;
-  if (from > 0 && lines[from - 1]!.startsWith('# gbrain setup')) from--;
+  if (from > 0 && lines[from - 1]!.startsWith('# tenxbrain setup')) from--;
   if (from > 0 && lines[from - 1]!.trim() === '') from--;
   const kept = [...lines.slice(0, from), ...lines.slice(end)];
   while (from === 0 && kept.length > 0 && kept[0]!.trim() === '') kept.shift();
@@ -535,8 +535,8 @@ export interface CodexTomlTableInspection {
 
 /**
  * Inspect `path` in `configPath`, distinguishing keys inside `[path]`'s own header
- * block from keys defined by separate subtable sections (such as `[mcp_servers.gbrain.env]`
- * or `[mcp_servers.gbrain.tools.<tool>]`). Throws when the file does not parse.
+ * block from keys defined by separate subtable sections (such as `[mcp_servers.tenxbrain.env]`
+ * or `[mcp_servers.tenxbrain.tools.<tool>]`). Throws when the file does not parse.
  */
 export function inspectCodexTomlTable(configPath: string, path: string[]): CodexTomlTableInspection {
   if (!existsSync(configPath)) return { value: undefined, hasOwnHeader: false, subtables: undefined };
@@ -711,7 +711,7 @@ export function appendCodexTomlTable(
 
 /**
  * Remove `[path]`: its header line through the line before the next header
- * (plus a directly preceding `# gbrain setup` comment and one separating blank
+ * (plus a directly preceding `# tenxbrain setup` comment and one separating blank
  * line). `unlocatable` when no such header line exists or the edit would change
  * anything but this table (it was split, re-rendered or extended); the file is
  * then left as it was. When `preserveSubtables` is given, separate subtable
@@ -786,7 +786,7 @@ export function prependCodexTomlTopLevelInt(configPath: string, key: string, val
 
 /**
  * Remove the one top-level `key = <value>` line above the first table header (plus a directly preceding
- * `# gbrain setup` comment and one following blank line). `unlocatable` when there is no single such line or the edit
+ * `# tenxbrain setup` comment and one following blank line). `unlocatable` when there is no single such line or the edit
  * would change anything but that key; the file is then left as it was.
  */
 export function removeCodexTomlTopLevelInt(configPath: string, key: string, value: number, opts: { dryRun?: boolean } = {}): 'removed' | 'absent' | 'unlocatable' {
@@ -802,7 +802,7 @@ export function removeCodexTomlTopLevelInt(configPath: string, key: string, valu
   const hits = lines.map((l, i) => (isLine(l) && (firstHeader < 0 || i < firstHeader) ? i : -1)).filter((i) => i >= 0);
   if (hits.length !== 1) return 'unlocatable';
   let from = hits[0]!, to = hits[0]! + 1;
-  if (from > 0 && lines[from - 1]!.startsWith('# gbrain setup')) from--;
+  if (from > 0 && lines[from - 1]!.startsWith('# tenxbrain setup')) from--;
   if (to < lines.length - 1 && lines[to]!.trim() === '') to++;
   const kept = [...lines.slice(0, from), ...lines.slice(to)];
   while (kept.length > 0 && kept[kept.length - 1]!.trim() === '') kept.pop();

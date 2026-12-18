@@ -11,7 +11,7 @@ let engine: PGLiteEngine;
 let root: string;
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-drain-window-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-drain-window-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
@@ -38,11 +38,11 @@ async function seedSourceWithBacklog(source: string) {
     'kind', 'page', 'pageId', p.id, 'contentHash', p.content_hash)), '2000-01-01'::timestamptz
     FROM pages p JOIN sources s ON s.id = p.source_id WHERE s.id = $1`, [source]);
   await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash,withdrawn_at)
-    VALUES($1, 'world', '*', gbrain_fact_fingerprint('Synthetic claim withdrawn.'), '2000-01-02')`, [source]);
+    VALUES($1, 'world', '*', tenxbrain_fact_fingerprint('Synthetic claim withdrawn.'), '2000-01-02')`, [source]);
 }
 
 test('clean window stop continues same UTC day; waiting, failed, or non-window stops do not (#10674)', async () => {
-  await withEnv({ GBRAIN_HOME: root, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+  await withEnv({ TENX_HOME: root, TENX_SCHEMA_PACK: undefined }, async () => {
     const source = 'source-window';
     const queue = new MinionQueue(engine);
     await seedSourceWithBacklog(source);
@@ -92,7 +92,7 @@ test('clean window stop continues same UTC day; waiting, failed, or non-window s
 }, 120_000);
 
 test('very large max_usd_per_day queries latest same-day job directly without enumerating key arrays', async () => {
-  await withEnv({ GBRAIN_HOME: root, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+  await withEnv({ TENX_HOME: root, TENX_SCHEMA_PACK: undefined }, async () => {
     const source = 'source-huge-cap';
     const queue = new MinionQueue(engine);
     await seedSourceWithBacklog(source);

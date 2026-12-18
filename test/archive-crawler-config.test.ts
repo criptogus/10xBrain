@@ -2,10 +2,10 @@
  * Tests for src/core/archive-crawler-config.ts (D12 + codex HIGH-4 fix).
  *
  * The canonical safety contract: archive-crawler refuses to run unless
- * `archive-crawler.scan_paths:` is explicitly set in gbrain.yml.
+ * `archive-crawler.scan_paths:` is explicitly set in tenxbrain.yml.
  * These tests pin every gate in that contract:
- *   - missing gbrain.yml -> missing_section
- *   - gbrain.yml without the section -> missing_section
+ *   - missing tenxbrain.yml -> missing_section
+ *   - tenxbrain.yml without the section -> missing_section
  *   - empty scan_paths -> empty_scan_paths
  *   - relative path -> invalid_path
  *   - path traversal (..) -> invalid_path
@@ -14,7 +14,7 @@
  *   - deny_paths optional
  *   - isPathAllowed: prefix match + deny override + prefix boundary
  *
- * PLATFORM NOTE: these tests must run on both POSIX (gbrain CI is
+ * PLATFORM NOTE: these tests must run on both POSIX (tenxbrain CI is
  * 100% ubuntu-latest) and Windows. POSIX path literals cannot be
  * shared across both, because `/home/user` is NOT a drive-qualified
  * absolute path on Windows — `path.resolve('/home/user')` returns
@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 function writeYaml(content: string): string {
-  const path = join(workdir, 'gbrain.yml');
+  const path = join(workdir, 'tenxbrain.yml');
   writeFileSync(path, content);
   return path;
 }
@@ -77,7 +77,7 @@ describe('loadArchiveCrawlerConfig — D12 missing_section', () => {
     }
   });
 
-  it('throws missing_section when gbrain.yml does not exist', () => {
+  it('throws missing_section when tenxbrain.yml does not exist', () => {
     expect(() => loadArchiveCrawlerConfig(workdir)).toThrow(ArchiveCrawlerConfigError);
     try {
       loadArchiveCrawlerConfig(workdir);
@@ -86,7 +86,7 @@ describe('loadArchiveCrawlerConfig — D12 missing_section', () => {
     }
   });
 
-  it('throws missing_section when gbrain.yml exists but has no archive-crawler section', () => {
+  it('throws missing_section when tenxbrain.yml exists but has no archive-crawler section', () => {
     writeYaml('storage:\n  db_tracked:\n    - originals/\n');
     expect(() => loadArchiveCrawlerConfig(workdir)).toThrow(ArchiveCrawlerConfigError);
     try {
@@ -286,7 +286,7 @@ describe('isPathAllowed — platform-specific comparison semantics', () => {
     const config = normalizeAndValidateArchiveCrawlerConfig({
       scan_paths: [join(ROOT, 'writing')],
     });
-    // A user may legitimately write forward slashes in gbrain.yml on
+    // A user may legitimately write forward slashes in tenxbrain.yml on
     // Windows; Win32 accepts them. Comparison must not care.
     expect(isPathAllowed('C:/gbtest/writing/essay.md', config)).toBe(true);
   });

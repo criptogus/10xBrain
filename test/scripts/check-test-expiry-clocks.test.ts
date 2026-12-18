@@ -8,7 +8,7 @@ import { scanSource } from '../../scripts/check-test-expiry-clocks.ts';
 const REPO = join(import.meta.dir, '../..');
 
 function runGuardOnTree(files: Record<string, string>) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-expiry-guard-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-expiry-guard-'));
   try {
     for (const [rel, body] of Object.entries(files)) {
       const full = join(root, rel);
@@ -18,7 +18,7 @@ function runGuardOnTree(files: Record<string, string>) {
     const r = spawnSync('bun', ['scripts/check-test-expiry-clocks.ts'], {
       cwd: REPO,
       encoding: 'utf8',
-      env: { ...process.env, GBRAIN_GUARD_ROOT: root },
+      env: { ...process.env, TENX_GUARD_ROOT: root },
     });
     return { status: r.status, stdout: r.stdout, stderr: r.stderr };
   } finally {

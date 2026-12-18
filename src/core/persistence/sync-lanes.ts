@@ -242,7 +242,7 @@ function predecessorOf(rows: WriteRequest[]): string | null {
   return typeof after === 'string' ? after : null;
 }
 
-const CALLER_CANCELLED = Symbol.for('gbrain.callerCancelled');
+const CALLER_CANCELLED = Symbol.for('tenxbrain.callerCancelled');
 
 /** True when a signalled query failed due to confirmed caller abort rather than an independent DB or timeout error. */
 export function isConfirmedCallerAbort(error: unknown, signal: AbortSignal | undefined): boolean {

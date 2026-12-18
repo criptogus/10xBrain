@@ -1,5 +1,5 @@
 /**
- * The approved spend cap of a foreground `gbrain embed` run (fix wave 13
+ * The approved spend cap of a foreground `tenxbrain embed` run (fix wave 13
  * P1.18, from PR #6400). Consent returns an Authorization with `cap_usd`; the
  * run spends under a BudgetTracker holding that cap, so every embedding,
  * multimodal and OCR call reserves before it is sent. The first refused
@@ -15,7 +15,7 @@ import { withBudgetTracker } from './ai/gateway.ts';
 import { shellQuote } from './shell-quote.ts';
 
 /** Abort reason set by `embedCostCap` on exhaustion so install paths distinguish a cost-cap stop from operator/watchdog cancellation. */
-export const COST_CAP_ABORT_REASON = Symbol.for('gbrain.costCapAbort');
+export const COST_CAP_ABORT_REASON = Symbol.for('tenxbrain.costCapAbort');
 
 export function isCostCapAbort(signal?: AbortSignal | null): boolean {
   return Boolean(signal?.aborted && signal.reason === COST_CAP_ABORT_REASON);
@@ -89,7 +89,7 @@ export function noteEmbedCostStop(result: EmbedCostStopFields, refusal: BudgetEx
   if (refusal.projected !== undefined) result.projected_usd = refusal.projected;
   if (refusal.outstanding !== undefined) result.outstanding_usd = refusal.outstanding;
   if (refusal.capSource) result.cap_source = refusal.capSource;
-  result.resume_command = ['gbrain', 'embed', ...resume].map(shellQuote).join(' ');
+  result.resume_command = ['tenxbrain', 'embed', ...resume].map(shellQuote).join(' ');
 }
 
 /** The stdout verdict line for a cost-cap stop. */

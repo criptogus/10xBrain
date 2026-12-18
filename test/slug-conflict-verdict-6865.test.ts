@@ -35,7 +35,7 @@ describe('#6865 slug-conflict verdicts', () => {
     expect(verdict.human_reason).not.toContain('Decide which page keeps the slug');
     expect(verdict.human_reason).not.toContain('decide which page keeps the slug');
     const fix = contentHoldFix({ source_id: 'default', path: PATH, meta: { content_repair: s } });
-    expect(fix.argv).toEqual(['gbrain', 'repair', 'frontmatter', '--source', 'default', '--only', PATH, '--include-ambiguous']);
+    expect(fix.argv).toEqual(['tenxbrain', 'repair', 'frontmatter', '--source', 'default', '--only', PATH, '--include-ambiguous']);
     expect(fix.why).toContain('INVALID_DATE');
   });
 

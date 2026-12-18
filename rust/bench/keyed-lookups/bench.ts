@@ -9,10 +9,10 @@
  * exports `commitProfile` the write path's commit time is split into the closure, redb's commit call and the rest.
  *
  * Usage:
- *   bun rust/bench/keyed-lookups/bench.ts --addon <gbrain_engine.*.node> --label after \
+ *   bun rust/bench/keyed-lookups/bench.ts --addon <tenxbrain_engine.*.node> --label after \
  *     [--pages 10000] [--runs 3] [--queries 60] [--out result.json]
  *
- * To bench an older tree with this script, set GBRAIN_BENCH_ROOT to that checkout: the script then loads gbrain's
+ * To bench an older tree with this script, set TENX_BENCH_ROOT to that checkout: the script then loads tenxbrain's
  * code from there (its TypeScript and its addon are the "before" arm).
  */
 import { createHash } from 'node:crypto';
@@ -34,18 +34,18 @@ const LABEL = arg('--label', 'run')!;
 const OUT = arg('--out');
 /** `--keep <dir>`: move the last run's brain there instead of deleting it (to time a later build's format upgrade). */
 const KEEP = arg('--keep');
-const ADDON = resolve(arg('--addon') ?? process.env.GBRAIN_RUST_ENGINE_ADDON ?? '');
-const ROOT = resolve(process.env.GBRAIN_BENCH_ROOT ?? join(import.meta.dir, '..', '..', '..'));
+const ADDON = resolve(arg('--addon') ?? process.env.TENX_RUST_ENGINE_ADDON ?? '');
+const ROOT = resolve(process.env.TENX_BENCH_ROOT ?? join(import.meta.dir, '..', '..', '..'));
 if (!ADDON.endsWith('.node')) throw new Error('--addon must name the addon .node file');
 
 const load = async <T>(rel: string): Promise<T> => (await import(join(ROOT, rel))) as T;
 
-// A private GBRAIN_HOME, so the operator's ~/.gbrain/config.json (for example a keyless `embedding_disabled` brain)
+// A private TENX_HOME, so the operator's ~/.tenxbrain/config.json (for example a keyless `embedding_disabled` brain)
 // does not decide whether the bench brain embeds; its config sets the embedding width the store records at creation.
-const HOME = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'gbrain-keyed-bench-home-'));
-mkdirSync(join(HOME, '.gbrain'));
-writeFileSync(join(HOME, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536 }));
-process.env.GBRAIN_HOME = HOME;
+const HOME = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'tenxbrain-keyed-bench-home-'));
+mkdirSync(join(HOME, '.tenxbrain'));
+writeFileSync(join(HOME, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536 }));
+process.env.TENX_HOME = HOME;
 process.on('exit', () => rmSync(HOME, { recursive: true, force: true }));
 
 const { loadRustAddon } = await load<typeof import('../../../src/core/rust-engine/addon-loader.ts')>('src/core/rust-engine/addon-loader.ts');
@@ -86,7 +86,7 @@ function timedEngine<E extends object>(engine: E, times: MemberTimes): E {
 type Profile = { writes: number; write_body_ns: number; commits: number; commit_ns: number; redb_commit_ns: number };
 
 async function oneRun(addon: unknown, run: number, keep?: string) {
-  const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'gbrain-keyed-bench-'));
+  const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'tenxbrain-keyed-bench-'));
   const engine = openRustEngine({ addon: addon as never, databasePath: dir });
   await engine.connect({ engine: 'pglite', database_path: dir } as never);
   // No reranker and no autocut: nothing leaves the machine, and the query path is the same in every arm.
@@ -181,11 +181,11 @@ function machine() {
 }
 
 async function main() {
-  process.env.GBRAIN_SWEEP ??= '0';
+  process.env.TENX_SWEEP ??= '0';
   gateway.configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: DIMS, env: { OPENAI_API_KEY: 'sk-bench-local-only' } } as never);
   gateway.__setEmbedTransportForTests((async ({ values }: { values: string[] }) =>
     ({ embeddings: values.map(vectorFor), values, usage: { tokens: values.length }, warnings: [] })) as never);
-  const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: ADDON } });
+  const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: ADDON } });
   const runs = [];
   for (let r = 1; r <= RUNS; r++) {
     const result = await oneRun(addon, r, r === RUNS ? KEEP : undefined);

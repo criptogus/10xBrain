@@ -1,7 +1,7 @@
 /**
  * Embedding pass for typed take claims.
  *
- * Runs from `gbrain takes embed` and, unless `takes.auto_embed` is off, from
+ * Runs from `tenxbrain takes embed` and, unless `takes.auto_embed` is off, from
  * every `embed --stale` drain (which the cycle's embed phase and the
  * embedding-model migration drain both use). A take is stale when it has no
  * vector, its claim changed since it was embedded, or another model or width
@@ -39,9 +39,9 @@ export interface EmbedTakesResult {
   dryRun: boolean;
 }
 
-/** `takes.auto_embed` (config) with `GBRAIN_EMBED_TAKES` (env) taking precedence; default on. */
+/** `takes.auto_embed` (config) with `TENX_EMBED_TAKES` (env) taking precedence; default on. */
 export async function takesAutoEmbedEnabled(engine: Pick<BrainEngine, 'getConfig'>): Promise<boolean> {
-  const raw = process.env.GBRAIN_EMBED_TAKES ?? await engine.getConfig('takes.auto_embed');
+  const raw = process.env.TENX_EMBED_TAKES ?? await engine.getConfig('takes.auto_embed');
   return raw == null || !['0', 'false', 'off', 'no'].includes(raw.trim().toLowerCase());
 }
 
@@ -85,7 +85,7 @@ export async function embedStaleTakes(
     result.failures = stale.length;
     result.failure_samples.push(
       `takes_embedding_width_mismatch: takes.embedding is ${columnDims === null ? 'absent' : `${columnDims}d`}, the configured model is ${dims}d. ` +
-      'Fix: gbrain migrate embeddings --status',
+      'Fix: tenxbrain migrate embeddings --status',
     );
     return result;
   }

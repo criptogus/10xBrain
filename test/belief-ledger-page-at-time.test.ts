@@ -340,7 +340,7 @@ for (const engineCase of testBackends().map(beliefEngineCase)) {
       expect(await preimageGaps(b.engine, b.sourceId)).toEqual([]);
       expect((await doctor(b)).status).toBe('ok');
       // With the test-only check off, the same skipped preimage commits, and doctor names it.
-      await withEnv({ GBRAIN_BELIEF_PREIMAGE_CHECK: '0' }, () => rawRename('notes/moved-example', 'notes/moved-again-example'));
+      await withEnv({ TENX_BELIEF_PREIMAGE_CHECK: '0' }, () => rawRename('notes/moved-example', 'notes/moved-again-example'));
       await fillCommitMarks(b.engine, b.sourceId);
       const moved = (await b.events(before)).filter(e => e.subject_kind === 'page' && e.slug === 'notes/moved-again-example' && e.value?.revision_before).at(-1)!;
       const gaps = await preimageGaps(b.engine, b.sourceId);

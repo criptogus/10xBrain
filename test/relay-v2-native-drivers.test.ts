@@ -71,7 +71,7 @@ import { resolveWorkerUdsPath } from '../src/relay-session/worker-uds.ts';
 const tmpDirs: string[] = [];
 const cleanups: Array<() => Promise<void> | void> = [];
 
-function makeTmpDir(prefix = 'gbrain-rv2-p4-'): string {
+function makeTmpDir(prefix = 'tenxbrain-rv2-p4-'): string {
   const d = mkdtempSync(join(tmpdir(), prefix));
   chmodSync(d, 0o700);
   tmpDirs.push(d);
@@ -171,7 +171,7 @@ emit({
   env_keys: Object.keys(process.env).sort(),
 });
 
-// Execute the REAL hook command configured in --settings (gbrain relay hook-bridge --config ...)
+// Execute the REAL hook command configured in --settings (tenxbrain relay hook-bridge --config ...)
 async function callHookBridge(reqBody: Record<string, unknown>): Promise<Record<string, unknown>> {
   const settingsFile = flagVal('--settings') ?? join(configDir, 'hooks-settings.json');
   const settings = JSON.parse(readFileSync(settingsFile, 'utf8')) as {
@@ -362,7 +362,7 @@ async function handleLine(line: string): Promise<void> {
   }
 
   if (text === 'SPLIT_SECRET') {
-    const tok = ['gbrain', 'rs', '0123456789abcdef'.repeat(4)].join('_');
+    const tok = ['tenxbrain', 'rs', '0123456789abcdef'.repeat(4)].join('_');
     emit({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'prefix ' + tok.slice(0, 14) } } });
     await new Promise((r) => setTimeout(r, 40));
     emit({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: tok.slice(14) + ' suffix' } } });
@@ -625,7 +625,7 @@ async function handleRpc(line: string): Promise<void> {
     }
 
     if (text === 'SPLIT_SECRET') {
-      const tok = ['gbrain', 'rs', 'fedcba9876543210'.repeat(4)].join('_');
+      const tok = ['tenxbrain', 'rs', 'fedcba9876543210'.repeat(4)].join('_');
       send({ jsonrpc: '2.0', method: 'item/agentMessage/delta', params: { itemId: 'it_' + tid, delta: 'before ' + tok.slice(0, 12) } });
       await new Promise((r) => setTimeout(r, 40));
       send({ jsonrpc: '2.0', method: 'item/agentMessage/delta', params: { itemId: 'it_' + tid, delta: tok.slice(12) + ' after' } });
@@ -671,7 +671,7 @@ async function handleRpc(line: string): Promise<void> {
 
 describe('Relay v2 PR 4 — Zero-Dep ClaudeCliDriver & ClaudeHookUdsBridge', () => {
   test('blocks planted .claude/settings.local.json + .mcp.json, locks CLAUDE_CONFIG_DIR 0500, scrubs env, and runs PreToolUse once-only + canonical_action_sha256 positive & semantic-mutation negative checks', async () => {
-    const root = makeTmpDir('gbrain-rv2-claude-');
+    const root = makeTmpDir('tenxbrain-rv2-claude-');
     const ws = join(root, 'workspace');
     mkdirSync(join(ws, '.claude'), { recursive: true });
     // Plant hostile repo-local settings & MCP config
@@ -696,8 +696,8 @@ describe('Relay v2 PR 4 — Zero-Dep ClaudeCliDriver & ClaudeHookUdsBridge', () 
       ANTHROPIC_API_KEY: 'test',
       [CLAUDE_CLI_BIN_ENV_VAR]: `${process.execPath} ${fakeBin}`,
       // Ambient secrets that buildCleanHarnessEnv() MUST scrub:
-      GBRAIN_DATABASE_URL: 'postgres://example.invalid/db',
-      GBRAIN_RELAY_V2_DB_PATH: join(root, 'local.sqlite'),
+      TENX_DATABASE_URL: 'postgres://example.invalid/db',
+      TENX_RELAY_V2_DB_PATH: join(root, 'local.sqlite'),
       DATABASE_URL: 'postgres://example.invalid/other',
       SUPABASE_SERVICE_ROLE_KEY: 'test',
       AWS_SECRET_ACCESS_KEY: 'test',
@@ -765,8 +765,8 @@ describe('Relay v2 PR 4 — Zero-Dep ClaudeCliDriver & ClaudeHookUdsBridge', () 
       expect(metaDoc.config_dir_write_blocked).toBe(true);
     }
     for (const forbidden of [
-      'GBRAIN_DATABASE_URL',
-      'GBRAIN_RELAY_V2_DB_PATH',
+      'TENX_DATABASE_URL',
+      'TENX_RELAY_V2_DB_PATH',
       'DATABASE_URL',
       'SUPABASE_SERVICE_ROLE_KEY',
       'AWS_SECRET_ACCESS_KEY',
@@ -963,7 +963,7 @@ describe('Relay v2 PR 4 — Zero-Dep ClaudeCliDriver & ClaudeHookUdsBridge', () 
   });
 
   test('ClaudeCliDriver --bare profile requires API key, advertises supports_approvals=false and can_enforce_approvals=false, and blocks approvals/resume', async () => {
-    const root = makeTmpDir('gbrain-rv2-claude-bare-');
+    const root = makeTmpDir('tenxbrain-rv2-claude-bare-');
     const ws = join(root, 'ws');
     mkdirSync(ws, { recursive: true });
     const fakeBin = writeFakeClaudeScript(root);
@@ -1058,7 +1058,7 @@ describe('Relay v2 PR 4 — Zero-Dep ClaudeCliDriver & ClaudeHookUdsBridge', () 
       expect(parsed?.params.content).toBe('Run unit tests in src/auth.ts');
       expect(parsed?.params.meta.source).toBe('relay-v2');
     }
-    const synthToken = ['gbrain', 'rs', 'a1b2c3d4e5f60718'.repeat(4)].join('_');
+    const synthToken = ['tenxbrain', 'rs', 'a1b2c3d4e5f60718'.repeat(4)].join('_');
     const blocked = buildClaudeChannelNotification(`Use token ${synthToken}`);
     expect(blocked.ok).toBe(false);
   });
@@ -1066,7 +1066,7 @@ describe('Relay v2 PR 4 — Zero-Dep ClaudeCliDriver & ClaudeHookUdsBridge', () 
 
 describe('Relay v2 PR 4 — Flag-Gated CodexAppServerDriver', () => {
   test('flag-gating, stdio/unix transport guard, and schema-hash mismatch refusal', async () => {
-    const root = makeTmpDir('gbrain-rv2-codex-gate-');
+    const root = makeTmpDir('tenxbrain-rv2-codex-gate-');
     const fakeBin = writeFakeCodexScript(root);
     const badSchemaBin = writeFakeCodexScript(root, { name: 'fake-codex-bad.ts', omitTurnSteer: true });
     const env = {
@@ -1083,7 +1083,7 @@ describe('Relay v2 PR 4 — Flag-Gated CodexAppServerDriver', () => {
 
     // 2. Transport validation: stdio:// and local unix:// allowed; ws:// / wss:// / mcp-server refused
     expect(validateCodexListenTransport('stdio://').kind).toBe('stdio');
-    const shortSockDir = makeTmpDir('gbrain-cx-');
+    const shortSockDir = makeTmpDir('tenxbrain-cx-');
     expect(validateCodexListenTransport(`unix://${join(shortSockDir, 'c.sock')}`).kind).toBe('unix');
     expect(() => validateCodexListenTransport('ws://127.0.0.1:8787')).toThrow('only stdio:// and local unix://');
     expect(() => validateCodexListenTransport('wss://example.com/ws')).toThrow('only stdio:// and local unix://');
@@ -1136,7 +1136,7 @@ describe('Relay v2 PR 4 — Flag-Gated CodexAppServerDriver', () => {
   });
 
   test('strict steer_now turn_already_ended vs auto started_new_turn, reconnect approval dedupe & approval_conflict, env scrubbing, and 16 KiB sanitizer', async () => {
-    const root = makeTmpDir('gbrain-rv2-codex-live-');
+    const root = makeTmpDir('tenxbrain-rv2-codex-live-');
     const ws = join(root, 'ws');
     mkdirSync(ws, { recursive: true });
     const fakeBin = writeFakeCodexScript(root);
@@ -1146,7 +1146,7 @@ describe('Relay v2 PR 4 — Flag-Gated CodexAppServerDriver', () => {
       TMPDIR: root,
       [CODEX_APP_SERVER_BIN_ENV_VAR]: `${process.execPath} ${fakeBin}`,
       DATABASE_URL: 'postgres://example.invalid/db',
-      GBRAIN_RELAY_V2_DB_PATH: join(root, 'hidden.sqlite'),
+      TENX_RELAY_V2_DB_PATH: join(root, 'hidden.sqlite'),
       AWS_SECRET_ACCESS_KEY: 'test',
       NODE_OPTIONS: '--require /tmp/bad.js',
     };
@@ -1179,7 +1179,7 @@ describe('Relay v2 PR 4 — Flag-Gated CodexAppServerDriver', () => {
       env_keys: string[];
     };
     expect(envMsg.env_keys).not.toContain('DATABASE_URL');
-    expect(envMsg.env_keys).not.toContain('GBRAIN_RELAY_V2_DB_PATH');
+    expect(envMsg.env_keys).not.toContain('TENX_RELAY_V2_DB_PATH');
     expect(envMsg.env_keys).not.toContain('AWS_SECRET_ACCESS_KEY');
     expect(envMsg.env_keys).not.toContain('NODE_OPTIONS');
 
@@ -1296,7 +1296,7 @@ describe('Relay v2 PR 4 — Flag-Gated CodexAppServerDriver', () => {
 
 describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & Security Guards', () => {
   test('end-to-end Core + UDS worker daemon runs claude-cli PreToolUse approval & codex-app-server steer_now/auto/approval_conflict', async () => {
-    const root = makeTmpDir('gbrain-rv2-e2e-');
+    const root = makeTmpDir('tenxbrain-rv2-e2e-');
     const ws = join(root, 'repo');
     mkdirSync(ws, { recursive: true });
     const fakeClaude = writeFakeClaudeScript(root);
@@ -1498,7 +1498,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
     expect(JSON.stringify(clamped)).toContain('[depth_clamped_object]');
 
     // 2. worker-uds ensureDir=false prefers an existing socket in secondary fallback base
-    const tmpBase = makeTmpDir('gbrain-u-');
+    const tmpBase = makeTmpDir('tenxbrain-u-');
     const dirA = join(tmpBase, 'a');
     const dirB = join(tmpBase, 'b');
     mkdirSync(dirA, { recursive: true, mode: 0o700 });
@@ -1557,7 +1557,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
     expect(pushedBatches.flat()).toEqual(['ev_ok_1', 'ev_ok_2']);
 
     // 4. sweeper marks stale targets offline cleanly
-    const swRoot = makeTmpDir('gbrain-rv2-sw-');
+    const swRoot = makeTmpDir('tenxbrain-rv2-sw-');
     const swStore = openRelayV2Store({ dbPath: join(swRoot, 'sw.sqlite') });
     cleanups.push(() => swStore.close());
     const wg = issueRelayV2Grant(swStore, {
@@ -1610,7 +1610,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
   });
 
   test('ClaudeCliDriver & CodexAppServerDriver native resume, CLI worker probe opt-in flags, and bound_session_id isolation across operations', async () => {
-    const root = makeTmpDir('gbrain-rv2-resume-cli-');
+    const root = makeTmpDir('tenxbrain-rv2-resume-cli-');
     const ws = join(root, 'ws');
     mkdirSync(ws, { recursive: true });
     const fakeClaude = writeFakeClaudeScript(root);
@@ -1724,7 +1724,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
   });
 
   test('Pass 1 review regressions: real hook-bridge shim fail-closed, durable --session-id/--resume transcript, honest idle steer, unified expires_at, and backward-compatible ACP-only worker grants', async () => {
-    const root = makeTmpDir('gbrain-rv2-p1reg-');
+    const root = makeTmpDir('tenxbrain-rv2-p1reg-');
     const ws = join(root, 'ws');
     mkdirSync(ws, { recursive: true });
     const fakeClaude = writeFakeClaudeScript(root);
@@ -1869,7 +1869,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
     chmodSync(fakeAcpBin, 0o755);
     const bothEnv = {
       ...claudeEnv,
-      GBRAIN_RELAY_V2_CLAUDE_CODE_BIN: fakeAcpBin,
+      TENX_RELAY_V2_CLAUDE_CODE_BIN: fakeAcpBin,
     };
     const acpOnlyGrant = issueRelayV2Grant(store, {
       principal_id: 'legacy-worker',
@@ -1926,7 +1926,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
   });
 
   test('Pass 1 Codex regressions & complete Claude/Codex approval state-matrix wire tests', async () => {
-    const root = makeTmpDir('gbrain-rv2-matrix-');
+    const root = makeTmpDir('tenxbrain-rv2-matrix-');
     const ws = join(root, 'ws');
     mkdirSync(ws, { recursive: true });
     const fakeClaude = writeFakeClaudeScript(root);
@@ -2155,7 +2155,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
       }
       await p;
       const resp = JSON.parse(String(clEvents.filter((e) => e.kind === 'message.complete').pop()!.payload.text).replace(/^HOOK_RESP:/, '')) as Record<string, unknown>;
-      // Live gbrain relay hook-bridge CLI stdout MUST emit strictly documented hookSpecificOutput
+      // Live tenxbrain relay hook-bridge CLI stdout MUST emit strictly documented hookSpecificOutput
       // with NO top-level decision and NO continue:false (which would kill the entire Claude session).
       expect(Object.keys(resp)).toEqual(['hookSpecificOutput']);
       const hso = resp.hookSpecificOutput as Record<string, unknown>;
@@ -2170,7 +2170,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
   });
 
   test('Pass 2 review regressions: enabled_drivers config persistence, multi-file paths_rel risk, legacy string/id worker grants, OAuth probe, thread/resume policy, item/updated, system-frame steer, and adapter expires_at', async () => {
-    const root = makeTmpDir('gbrain-rv2-p2reg-');
+    const root = makeTmpDir('tenxbrain-rv2-p2reg-');
     const ws = join(root, 'ws');
     mkdirSync(ws, { recursive: true });
     const fakeClaude = writeFakeClaudeScript(root);
@@ -2325,7 +2325,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
       trustTier: 'owner_only',
       canEnforceApprovals: false,
       configPath: join(root, 'empty-cfg.json'),
-      env: { ...oauthEnv, GBRAIN_RELAY_V2_CODEX_BIN: `${process.execPath} ${fakeCodex}` },
+      env: { ...oauthEnv, TENX_RELAY_V2_CODEX_BIN: `${process.execPath} ${fakeCodex}` },
       rpc: new RelayV2WorkerRpcClient({ mode: 'http', baseUrl: server.workerBaseUrl, bearerToken: partialGrant.token }),
     });
     cleanups.push(() => partDaemon.stop());
@@ -2423,7 +2423,7 @@ describe('Relay v2 PR 4 — DriverRegistry, End-to-End Worker Daemon, Polish & S
   });
 
   test('Pass 3 R12 regressions: Codex queue no-in-memory-ACK + Core hold, initial prompt failure rejection, unix socket collision guard, diff_sha256 verification, approval_transport_gone, malformed schema pin rejection, FIFO bisection retry, stale turn/completed, and Claude non-delta dedupe + hook timeout + bare policy guard', async () => {
-    const root = makeTmpDir('gbrain-rv2-p3reg-');
+    const root = makeTmpDir('tenxbrain-rv2-p3reg-');
     const ws = join(root, 'ws');
     mkdirSync(ws, { recursive: true });
     const fakeClaude = writeFakeClaudeScript(root);

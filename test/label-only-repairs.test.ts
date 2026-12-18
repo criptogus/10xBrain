@@ -1,16 +1,16 @@
 /**
  * GST-2468: an operator repair that only changes privacy labels is not an agent content write.
  *
- * 1. Protects: gbrain repair visibility (its alias class and the slug-bound --slug form an operator uses for one page) and
- *    gbrain repair private-labels (clear and restore) keep the page's trust tier, file no lower_page proposal and change
+ * 1. Protects: tenxbrain repair visibility (its alias class and the slug-bound --slug form an operator uses for one page) and
+ *    tenxbrain repair private-labels (clear and restore) keep the page's trust tier, file no lower_page proposal and change
  *    only the label lines of the page's file, on a file whose frontmatter has a slug key, a source_kind the row's
  *    provenance column does not hold, and keys in a non-canonical order. A plain local put_page that adds the same label
- *    still lowers the page and files its proposal, as an agent edit does (trust/channel.ts). gbrain trust backfill
+ *    still lowers the page and files its proposal, as an agent edit does (trust/channel.ts). tenxbrain trust backfill
  *    --label-lowerings lists each lower_page proposal as label-only or content, by proposer, and changes nothing.
  * 2. Fails when: a label repair lowers the tier, files a proposal, re-renders the file (a key dropped, a value or the key
  *    order changed, a provenance stamp or trust marker added), or a plain put_page stops lowering.
  * 3. Real seams: the managed-brain harness (claimed Git worktree, managed sync, the maintenance door, the Git effect),
- *    remote:false, the gbrain repair command entry; a repo-less brain with no managed persistence. PGLite, and Postgres
+ *    remote:false, the tenxbrain repair command entry; a repo-less brain with no managed persistence. PGLite, and Postgres
  *    with DATABASE_URL.
  */
 import { describe, expect, test } from 'bun:test';
@@ -51,7 +51,7 @@ async function capture(fn: () => Promise<void>): Promise<string> {
   return printed;
 }
 const repair = async (engine: BrainEngine, argv: string[]) => {
-  const out = await withEnv({ GBRAIN_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, [...argv, '--json'])));
+  const out = await withEnv({ TENX_INTERACTIVE: '0', CI: '1' }, () => capture(() => runRepairCommand(engine, [...argv, '--json'])));
   _resetCliExitVerdictForTests();
   return JSON.parse(out).results[0];
 };
@@ -125,8 +125,8 @@ for (const backend of testBackends()) describe('[' + backend + '] label-only ope
     const header = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |' + NL
       + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|' + NL;
     const withFacts = (visibility: string) => file(slug, 'visibility: private').replace('Second paragraph.' + NL, 'Second paragraph.' + NL + NL + '## Facts' + NL + NL
-      + '<!--- gbrain:facts:begin -->' + NL + NL + header + '| 1 | Alice Example works at acme-example. | fact | 1.0 | ' + visibility + ' | medium | 2026-10-01 |  | test |  |' + NL
-      + '<!--- gbrain:facts:end -->' + NL);
+      + '<!--- tenxbrain:facts:begin -->' + NL + NL + header + '| 1 | Alice Example works at acme-example. | fact | 1.0 | ' + visibility + ' | medium | 2026-10-01 |  | test |  |' + NL
+      + '<!--- tenxbrain:facts:end -->' + NL);
     await seed(engine, root, { [slug]: withFacts('world') });
     const live = "SELECT id, visibility, trust_tier::text AS tier FROM facts WHERE source_markdown_slug=$1 AND expired_at IS NULL ORDER BY id";
     const [before] = await engine.executeRaw<{ id: number; visibility: string; tier: string }>(live, [slug]);
@@ -162,10 +162,10 @@ for (const backend of testBackends()) describe('[' + backend + '] label-only ope
     expect(git(root, 'ls-files', 'email').trim()).toBe('email/.keep');
   }, { databaseUrl, setup: ({ root }) => {
     writeFileSync(join(root, '.gitignore'), 'archive/' + NL);
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:' + NL + '  db_only:' + NL + '    - email' + NL);
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:' + NL + '  db_only:' + NL + '    - email' + NL);
     mkdirSync(join(root, 'email'), { recursive: true });
     writeFileSync(join(root, 'email', '.keep'), '');
-    durableGitRepo(root, ['.gitignore', 'gbrain.yml', 'email/.keep']);
+    durableGitRepo(root, ['.gitignore', 'tenxbrain.yml', 'email/.keep']);
   } }), 180_000);
 
   test('repair private-labels clear and restore change only the label lines, and keep the tier', () => managedBrain(async ({ engine, root }) => {
@@ -215,9 +215,9 @@ for (const backend of testBackends()) describe('[' + backend + '] label-only ope
 for (const backend of testBackends()) describe('[' + backend + '] label-only operator repairs on a repo-less brain', () => {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
   test('repair visibility --slug keeps the tier and files no proposal', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-label-repoless-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-label-repoless-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           const seed = async (sourceId: string, slug: string) => {
@@ -242,16 +242,16 @@ for (const backend of testBackends()) describe('[' + backend + '] label-only ope
   }, 180_000);
 
   test('repair visibility facts turns a more trusted fence row private in place: no world copy, tier kept, no contest', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-label-repoless-facts-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-label-repoless-facts-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           const slug = 'notes/fact-example';
-          const fence = '## Facts' + NL + NL + '<!--- gbrain:facts:begin -->' + NL + NL
+          const fence = '## Facts' + NL + NL + '<!--- tenxbrain:facts:begin -->' + NL + NL
             + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |' + NL
             + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|' + NL
-            + '| 1 | Alice Example works at acme-example. | fact | 1.0 | world | medium | 2026-10-01 |  | test |  |' + NL + '<!--- gbrain:facts:end -->' + NL;
+            + '| 1 | Alice Example works at acme-example. | fact | 1.0 | world | medium | 2026-10-01 |  | test |  |' + NL + '<!--- tenxbrain:facts:end -->' + NL;
           const content = file(slug, 'visibility: private').replace('Second paragraph.' + NL, 'Second paragraph.' + NL + NL + fence);
           expect((await importFromContent(engine, slug, content, { noEmbed: true, sourceId: 'default' })).status).toBe('imported');
           await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], () => withTrustBackfill(tx, async () => {
@@ -274,9 +274,9 @@ for (const backend of testBackends()) describe('[' + backend + '] label-only ope
 
   /** A brain without managed persistence whose source `source-b` has a checkout holding the page's file. */
   async function checkoutBrain(fn: (brain: { engine: BrainEngine; slug: string; path: string; before: string; row: () => Promise<{ tier: string; frontmatter: Record<string, unknown> }> }) => Promise<void>) {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-label-checkout-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-label-checkout-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           const slug = 'notes/filed-example', checkout = join(home, 'checkout'), path = join(checkout, slug + '.md');

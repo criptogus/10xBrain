@@ -23,23 +23,23 @@
 #
 # SKIP-GRACEFUL: missing pin doc, missing workflow, or no opencode-door job yet →
 # SKIP (exit 0), matching scripts/check-bootstrap-tag.sh. Test override:
-# GBRAIN_OPENCODE_PIN_GUARD_ROOT points file resolution at a fixture tree.
+# TENX_OPENCODE_PIN_GUARD_ROOT points file resolution at a fixture tree.
 # BSD/GNU portable (no \t escapes, no GNU-only flags).
 
 set -euo pipefail
 
-ROOT="${GBRAIN_OPENCODE_PIN_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+ROOT="${TENX_OPENCODE_PIN_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 PIN_FILE="$ROOT/docs/mcp/OPENCODE-CLI-PIN.md"
 WORKFLOW="$ROOT/.github/workflows/heavy-tests.yml"
 
 if [ ! -f "$WORKFLOW" ]; then
   echo "check-opencode-pin: SKIP (no $WORKFLOW)"
-  echo "GBRAIN_CHECK_SKIPPED: no heavy-tests.yml"
+  echo "TENX_CHECK_SKIPPED: no heavy-tests.yml"
   exit 0
 fi
 if ! grep -q '^  opencode-door:' "$WORKFLOW"; then
   echo "check-opencode-pin: SKIP (no opencode-door job in heavy-tests.yml yet)"
-  echo "GBRAIN_CHECK_SKIPPED: no opencode-door job in heavy-tests.yml"
+  echo "TENX_CHECK_SKIPPED: no opencode-door job in heavy-tests.yml"
   exit 0
 fi
 # Once the opencode-door job EXISTS, a missing pin doc is a FAILURE, not a skip —

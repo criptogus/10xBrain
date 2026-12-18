@@ -15,7 +15,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { getBrainHotMemoryMeta, __resetHotMemoryCacheForTests } from '../src/core/facts/meta-hook.ts';
 import { REMOTE_PRIVATE_PAGES_KEY, __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
 import { runThink, type ThinkLLMClient } from '../src/core/think/index.ts';
@@ -61,7 +61,7 @@ for (const kind of testBackends()) {
     const ids: Record<string, number> = {};
 
     const ctxOf = (remote: boolean | undefined, extra: Partial<OperationContext> = {}): OperationContext => ({
-      engine, config: {} as GBrainConfig, logger: noopLogger, dryRun: false, remote: remote as boolean,
+      engine, config: {} as TenxBrainConfig, logger: noopLogger, dryRun: false, remote: remote as boolean,
       transport: 'stdio', sourceId: 'default', ...extra,
     } as OperationContext);
     const local = (extra: Partial<OperationContext> = {}) => ctxOf(false, extra);

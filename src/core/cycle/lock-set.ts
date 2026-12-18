@@ -2,8 +2,8 @@
  * A set of cycle leases held as one (#6242).
  *
  * A source-scoped cycle that also runs brain-wide phases holds its source
- * lease (`gbrain-cycle:<source>`) and, when it can get it, the shared
- * maintenance lease (`gbrain-cycle`). `acquireLeaseSet` takes the required
+ * lease (`tenxbrain-cycle:<source>`) and, when it can get it, the shared
+ * maintenance lease (`tenxbrain-cycle`). `acquireLeaseSet` takes the required
  * ids, then the optional ones, without waiting, in that fixed order with
  * duplicates dropped. A busy required lease or any acquire that throws
  * releases everything taken so far, so a failed attempt never strands a row;
@@ -20,7 +20,7 @@ import type { CyclePhase, PhaseResult } from '../cycle.ts';
 import type { LockSnapshot } from '../db-lock.ts';
 import { PHASE_SCOPE } from './phase-scope.ts';
 
-export const MAINTENANCE_LEASE_ID = 'gbrain-cycle';
+export const MAINTENANCE_LEASE_ID = 'tenxbrain-cycle';
 export const MAINTENANCE_LOCK_BUSY = 'maintenance_lock_busy';
 
 export interface Lease {
@@ -64,7 +64,7 @@ export async function acquireLeaseSet(
   const held: Lease[] = [];
   const rollback = async () => {
     await combineLeases(held).release().catch((e: unknown) => {
-      console.error(`[cycle] lease rollback release failed: ${e instanceof Error ? e.message : String(e)} — a row may remain in gbrain_cycle_locks until TTL expiry`);
+      console.error(`[cycle] lease rollback release failed: ${e instanceof Error ? e.message : String(e)} — a row may remain in tenxbrain_cycle_locks until TTL expiry`);
     });
   };
   const take = async (id: string): Promise<Lease | null> => {
@@ -96,11 +96,11 @@ export async function acquireLeaseSet(
 /** The skipped result for a brain-wide phase whose maintenance lease another cycle holds. */
 export function maintenanceLockBusySkip(phase: CyclePhase, holder: LockSnapshot | null): PhaseResult {
   const fix: Action = {
-    argv: ['gbrain', 'dream', '--phase', phase],
+    argv: ['tenxbrain', 'dream', '--phase', phase],
     consent: ['paid'],
     actor: 'agent',
     why: `Runs ${phase} once ${MAINTENANCE_LEASE_ID} is free (the holder usually runs it itself); LLM-backed phases spend, so ask the user first.`,
-    verify: { argv: ['gbrain', 'status', '--section', 'locks', '--json'] },
+    verify: { argv: ['tenxbrain', 'status', '--section', 'locks', '--json'] },
     requires_exclusive: false,
   };
   const by = holder ? ` by pid ${holder.holder_pid} on ${holder.holder_host}` : '';

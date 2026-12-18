@@ -38,12 +38,12 @@ import { serveOwnerEngine, type OwnerEngineServer } from '../src/core/rust-engin
 import { callerIsRemote, connectOwner, installOwnerClient } from '../src/core/rust-engine/owner-ipc/client.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const sandbox = mkdtempSync(join(tmpdir(), 'gbrain-owner-remote-scope-'));
+const sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-remote-scope-'));
 const root = join(sandbox, 'repo');
 const brainHome = join(sandbox, 'home');
 let engine: PGLiteEngine;
 
-const isolated = <T>(fn: () => T | Promise<T>): Promise<T> => withEnv({ GBRAIN_HOME: brainHome, DATABASE_URL: undefined }, fn);
+const isolated = <T>(fn: () => T | Promise<T>): Promise<T> => withEnv({ TENX_HOME: brainHome, DATABASE_URL: undefined }, fn);
 
 beforeAll(async () => isolated(async () => {
   mkdirSync(root); mkdirSync(brainHome);
@@ -166,7 +166,7 @@ describe('a job a remote call queued is a remote caller when the worker runs it'
   let queue: MinionQueue;
 
   beforeAll(async () => {
-    ownerDir = mkdtempSync(join(tmpdir(), 'gbrain-owner-remote-scope-owner-'));
+    ownerDir = mkdtempSync(join(tmpdir(), 'tenxbrain-owner-remote-scope-owner-'));
     const fake = {
       kind: 'pglite', capabilities: new Set<string>(),
       putPage: async (slug: unknown) => { reached.push(`putPage:${String(slug)}`); return { slug }; },

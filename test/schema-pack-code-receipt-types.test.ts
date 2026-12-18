@@ -1,6 +1,6 @@
 /**
- * #6818 + PR #6915: the stock base pack (gbrain-base-v2, the init default)
- * and packs extending it (company-brain) declare the two page types gbrain's
+ * #6818 + PR #6915: the stock base pack (tenxbrain-base-v2, the init default)
+ * and packs extending it (company-brain) declare the two page types tenxbrain's
  * own writers stamp outside the canonical content taxonomy: `code` (the code
  * importer, import-file.ts) and `extract_receipt` (the extract receipt
  * writer, under extracts/).
@@ -26,7 +26,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
 }, 120_000);
 
 afterAll(async () => {
@@ -34,8 +34,8 @@ afterAll(async () => {
 }, 60_000);
 
 describe('#6818 code and extract_receipt page types in the stock base pack', () => {
-  test('gbrain-base-v2 declares code as non-extractable media and extract_receipt as an extracts/ annotation', () => {
-    const base = loadPackFromFile(bundledPackPath('gbrain-base-v2')!);
+  test('tenxbrain-base-v2 declares code as non-extractable media and extract_receipt as an extracts/ annotation', () => {
+    const base = loadPackFromFile(bundledPackPath('tenxbrain-base-v2')!);
     expect(classifyStoredType('code', base)).toEqual({ kind: 'canonical' });
     expect(classifyStoredType('extract_receipt', base)).toEqual({ kind: 'canonical' });
     expect(base.page_types.find(t => t.name === 'code')).toMatchObject({
@@ -50,7 +50,7 @@ describe('#6818 code and extract_receipt page types in the stock base pack', () 
   });
 
   test('company-brain inherits both declarations', () => {
-    const base = loadPackFromFile(bundledPackPath('gbrain-base-v2')!);
+    const base = loadPackFromFile(bundledPackPath('tenxbrain-base-v2')!);
     const company = mergeInheritedManifest([base], loadPackFromFile(bundledPackPath('company-brain')!), { page_types: [], link_types: [] });
     expect(classifyStoredType('code', company)).toEqual({ kind: 'canonical' });
     expect(classifyStoredType('extract_receipt', company)).toEqual({ kind: 'canonical' });

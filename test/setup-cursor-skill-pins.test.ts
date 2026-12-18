@@ -1,19 +1,19 @@
 /**
- * GBRA-435 PR 3: gbrain setup cursor --skill-loading resolve|off, Cursor's
+ * GBRA-435 PR 3: tenxbrain setup cursor --skill-loading resolve|off, Cursor's
  * pinned skills only (src/core/setup/cursor-skill-pins.ts), plus its half
  * of doctor's skill_resolver check.
  *
  * Protects: setup run in a project builds that project's catalog from the
  * skill directories Cursor loads and records the project; with no pins there
- * is no rule file; gbrain skills pin add writes a separate always-applied
- * rule (.cursor/rules/gbrain-pinned-skills.mdc) that names each pinned
+ * is no rule file; tenxbrain skills pin add writes a separate always-applied
+ * rule (.cursor/rules/tenxbrain-pinned-skills.mdc) that names each pinned
  * skill's SKILL.md and leaves out a pin the catalog does not hold; inside git
  * the rule's path goes in info/exclude (from a subdirectory too), so it is
- * never committed; a rule file gbrain did not write is never touched; off
+ * never committed; a rule file tenxbrain did not write is never touched; off
  * removes the rule, the exclude line and the record, keeping the pins, the
  * user's exclude lines and the brain-first rule; doctor reports Cursor as
  * partial (pinned only, no per-turn hook, unverified); a brainless home
- * stays brainless and a plain gbrain setup cursor writes no pins.
+ * stays brainless and a plain tenxbrain setup cursor writes no pins.
  */
 import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -26,8 +26,8 @@ setDefaultTimeout(120_000);
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
-const RULE = join('.cursor', 'rules', 'gbrain-pinned-skills.mdc');
-const BRAIN_FIRST = join('.cursor', 'rules', 'gbrain-brain-first.mdc');
+const RULE = join('.cursor', 'rules', 'tenxbrain-pinned-skills.mdc');
+const BRAIN_FIRST = join('.cursor', 'rules', 'tenxbrain-brain-first.mdc');
 
 interface Box { root: string; home: string; repo: string; project: string; env: Record<string, string | undefined> }
 
@@ -42,7 +42,7 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 function box(opts: { git?: boolean; sub?: string; skills?: boolean } = {}): Box {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-cursor-pins-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-cursor-pins-')));
   roots.push(root);
   const home = join(root, 'home');
   const repo = join(root, 'repo');
@@ -54,7 +54,7 @@ function box(opts: { git?: boolean; sub?: string; skills?: boolean } = {}): Box 
     skill(join(project, '.cursor', 'skills'), 'deploy-service', 'Use when you deploy a service to production');
     skill(join(project, '.agents', 'skills'), 'email-triage', 'Use when you triage the email inbox');
   }
-  return { root, home, repo, project, env: { HOME: home, GBRAIN_HOME: home, GBRAIN_SKILL_LOADING: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } };
+  return { root, home, repo, project, env: { HOME: home, TENX_HOME: home, TENX_SKILL_LOADING: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } };
 }
 
 async function cli(b: Box, args: string[]) {
@@ -64,12 +64,12 @@ async function cli(b: Box, args: string[]) {
   return { ...r, doc };
 }
 const setup = (b: Box, extra: string[]) => cli(b, ['setup', 'cursor', ...extra]);
-const gbrainHome = (b: Box) => join(b.home, '.gbrain');
-const statePath = (b: Box) => join(gbrainHome(b), 'cursor-skill-pins.json');
+const tenxbrainHome = (b: Box) => join(b.home, '.tenxbrain');
+const statePath = (b: Box) => join(tenxbrainHome(b), 'cursor-skill-pins.json');
 const rulePath = (b: Box) => join(b.project, RULE);
 const exclude = (b: Box) => { try { return readFileSync(join(b.repo, '.git', 'info', 'exclude'), 'utf8'); } catch { return ''; } };
 
-describe('gbrain setup cursor --skill-loading resolve (pinned skills only)', () => {
+describe('tenxbrain setup cursor --skill-loading resolve (pinned skills only)', () => {
   test('resolve records the project catalog and writes no rule while there are no pins; a brainless home stays brainless', async () => {
     const b = box();
     const r = await setup(b, ['--skill-loading', 'resolve']);
@@ -85,7 +85,7 @@ describe('gbrain setup cursor --skill-loading resolve (pinned skills only)', () 
     const st = JSON.parse(readFileSync(statePath(b), 'utf8'));
     expect(st.projects[b.project]).toMatchObject({ catalog: p.catalog, pinned_ids: [] });
     expect(st.projects[b.project].skill_dirs).toEqual([join(b.project, '.agents', 'skills'), join(b.project, '.cursor', 'skills')]);
-    const cfg = existsSync(join(gbrainHome(b), 'config.json')) ? JSON.parse(readFileSync(join(gbrainHome(b), 'config.json'), 'utf8')) : {};
+    const cfg = existsSync(join(tenxbrainHome(b), 'config.json')) ? JSON.parse(readFileSync(join(tenxbrainHome(b), 'config.json'), 'utf8')) : {};
     expect(cfg.engine).toBeUndefined();
     expect(cfg.database_url).toBeUndefined();
   });
@@ -97,14 +97,14 @@ describe('gbrain setup cursor --skill-loading resolve (pinned skills only)', () 
     expect(add.exitCode).toBe(0);
     expect(add.doc.cursor_rule.steps.find((s: any) => s.step === 'rule')).toMatchObject({ action: 'write' });
     const rule = readFileSync(rulePath(b), 'utf8');
-    expect(rule.startsWith('---\ndescription: Pinned skills, managed by gbrain')).toBe(true);
+    expect(rule.startsWith('---\ndescription: Pinned skills, managed by tenxbrain')).toBe(true);
     expect(rule).toContain('alwaysApply: true\n---\n<pinned_skills>\n');
     expect(rule).toContain('- id: "deploy-service" when: "deploys and rollbacks" path: "' + join(b.project, '.cursor', 'skills', 'deploy-service', 'SKILL.md') + '"');
     expect(rule).toContain('read the SKILL.md at its path');
     expect(exclude(b).split('\n')).toContain('/' + RULE);
     writeFileSync(join(b.project, '.cursor', 'rules', 'team.mdc'), 'a rule the user commits\n');
     const status = git(b.repo, 'status', '--porcelain', '--untracked-files=all');
-    expect(status).not.toContain('gbrain-pinned-skills.mdc');
+    expect(status).not.toContain('tenxbrain-pinned-skills.mdc');
     expect(status).toContain('.cursor/rules/team.mdc');
     const again = await setup(b, []);
     expect(again.exitCode).toBe(0);
@@ -121,7 +121,7 @@ describe('gbrain setup cursor --skill-loading resolve (pinned skills only)', () 
     const b = box();
     const catalog = (await setup(b, ['--skill-loading', 'resolve'])).doc.skill_pins.catalog;
     await cli(b, ['skills', 'pin', 'add', 'email-triage', '--catalog', catalog]);
-    const cfgPath = join(gbrainHome(b), 'config.json');
+    const cfgPath = join(tenxbrainHome(b), 'config.json');
     const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
     cfg.skills.resolver.pins[catalog].push({ name: 'gone-skill' });
     writeFileSync(cfgPath, JSON.stringify(cfg));
@@ -139,7 +139,7 @@ describe('gbrain setup cursor --skill-loading resolve (pinned skills only)', () 
     const catalog = (await setup(b, ['--skill-loading', 'resolve'])).doc.skill_pins.catalog;
     await cli(b, ['skills', 'pin', 'add', 'deploy-service', '--catalog', catalog]);
     expect(exclude(b).split('\n')).toContain('/apps/web/' + RULE);
-    expect(git(b.repo, 'status', '--porcelain', '--untracked-files=all')).not.toContain('gbrain-pinned-skills.mdc');
+    expect(git(b.repo, 'status', '--porcelain', '--untracked-files=all')).not.toContain('tenxbrain-pinned-skills.mdc');
   });
 
   test('outside git the rule is written and setup says nothing was excluded', async () => {
@@ -160,10 +160,10 @@ describe('gbrain setup cursor --skill-loading resolve (pinned skills only)', () 
     const r = await runCli(['skills', 'pin', 'add', 'deploy-service', '--catalog', catalog, '--json'], { env: b.env, cwd: b.home, timeoutMs: 110_000 });
     expect(JSON.parse(r.stdout).cursor_rule.error).toMatchObject({ code: 'skill_resolver_setup_incomplete' });
     expect(existsSync(b.project)).toBe(false);
-    expect(JSON.parse(readFileSync(join(gbrainHome(b), 'config.json'), 'utf8')).skills.resolver.pins[catalog]).toEqual([{ name: 'deploy-service' }]);
+    expect(JSON.parse(readFileSync(join(tenxbrainHome(b), 'config.json'), 'utf8')).skills.resolver.pins[catalog]).toEqual([{ name: 'deploy-service' }]);
   });
 
-  test('a rule file gbrain did not write is left as it is and setup exits non-zero', async () => {
+  test('a rule file tenxbrain did not write is left as it is and setup exits non-zero', async () => {
     const b = box();
     mkdirSync(join(b.project, '.cursor', 'rules'), { recursive: true });
     writeFileSync(rulePath(b), '---\nalwaysApply: true\n---\nMy own rule.\n');
@@ -189,36 +189,36 @@ describe('gbrain setup cursor --skill-loading resolve (pinned skills only)', () 
     expect(exclude(b).split('\n')).toContain('my-scratch/');
     expect(exclude(b).split('\n')).not.toContain('/' + RULE);
     expect(existsSync(join(b.project, BRAIN_FIRST))).toBe(true);
-    const cfg = JSON.parse(readFileSync(join(gbrainHome(b), 'config.json'), 'utf8'));
+    const cfg = JSON.parse(readFileSync(join(tenxbrainHome(b), 'config.json'), 'utf8'));
     expect(cfg.skills.resolver.pins[catalog]).toEqual([{ name: 'deploy-service' }]);
     expect((await setup(b, ['--skill-loading', 'off'])).doc.skill_pins).toBeUndefined();
   });
 
   test('resolve leaves the spring skills index in the brain-first rule, and spring leaves the pins rule', async () => {
     const b = box();
-    const launcher = join(b.root, 'gbrain');
+    const launcher = join(b.root, 'tenxbrain');
     writeFileSync(launcher, `#!/bin/sh\nexec '${process.execPath}' --no-env-file '${join(import.meta.dir, '..', 'src', 'cli.ts')}' "$@"\n`, { mode: 0o755 });
-    const spring = await setup(b, ['--skill-loading', 'spring', '--gbrain-bin', launcher]);
+    const spring = await setup(b, ['--skill-loading', 'spring', '--tenxbrain-bin', launcher]);
     expect(spring.exitCode).toBe(0);
     expect(spring.doc.skills).toMatchObject({ action: 'write', decision: { value: 'spring' } });
     const index = readFileSync(join(b.project, BRAIN_FIRST), 'utf8');
-    const r = await setup(b, ['--skill-loading', 'resolve', '--gbrain-bin', launcher]);
+    const r = await setup(b, ['--skill-loading', 'resolve', '--tenxbrain-bin', launcher]);
     expect(r.exitCode).toBe(0);
     expect(r.doc.skills?.action).not.toBe('remove');
     expect(readFileSync(join(b.project, BRAIN_FIRST), 'utf8')).toBe(index);
     await cli(b, ['skills', 'pin', 'add', 'deploy-service', '--catalog', r.doc.skill_pins.catalog]);
     const rule = readFileSync(rulePath(b), 'utf8');
-    const again = await setup(b, ['--skill-loading', 'spring', '--gbrain-bin', launcher]);
+    const again = await setup(b, ['--skill-loading', 'spring', '--tenxbrain-bin', launcher]);
     expect(again.exitCode).toBe(0);
     expect(readFileSync(rulePath(b), 'utf8')).toBe(rule);
     expect(readFileSync(join(b.project, BRAIN_FIRST), 'utf8')).toBe(index);
-    const declined = await setup(b, ['--skill-loading', 'resolve', '--no-instructions', '--gbrain-bin', launcher]);
+    const declined = await setup(b, ['--skill-loading', 'resolve', '--no-instructions', '--tenxbrain-bin', launcher]);
     expect(declined.exitCode).toBe(0);
     expect(declined.doc.skills).toMatchObject({ action: 'remove' });
-    expect(existsSync(join(b.project, BRAIN_FIRST)) ? readFileSync(join(b.project, BRAIN_FIRST), 'utf8') : '').not.toContain('gbrain:skills');
+    expect(existsSync(join(b.project, BRAIN_FIRST)) ? readFileSync(join(b.project, BRAIN_FIRST), 'utf8') : '').not.toContain('tenxbrain:skills');
   });
 
-  test('a plain gbrain setup cursor writes no pins, and a project with no skill directory refuses resolve', async () => {
+  test('a plain tenxbrain setup cursor writes no pins, and a project with no skill directory refuses resolve', async () => {
     const b = box({ skills: false });
     const plain = await setup(b, []);
     expect(plain.exitCode).toBe(0);
@@ -234,14 +234,14 @@ describe('gbrain setup cursor --skill-loading resolve (pinned skills only)', () 
     const b = box();
     const catalog = (await setup(b, ['--skill-loading', 'resolve'])).doc.skill_pins.catalog;
     await cli(b, ['skills', 'pin', 'add', 'deploy-service', '--catalog', catalog]);
-    const v = await cursorSkillView(gbrainHome(b));
+    const v = await cursorSkillView(tenxbrainHome(b));
     expect(v).toMatchObject({ coverage: 'partial', coverage_note: 'pinned only, no per-turn hook, unverified' });
     expect(v!.projects).toEqual([{ project: b.project, catalog, rule: 'present', fresh: true, stale_reason: null, skills: 2, pins: 1 }]);
     const ok = describeCursorSkillView(v!);
     expect(ok.problem).toBeNull();
     expect(ok.line).toContain('(partial: pinned only, no per-turn hook, unverified)');
     unlinkSync(rulePath(b));
-    const gone = describeCursorSkillView((await cursorSkillView(gbrainHome(b)))!);
+    const gone = describeCursorSkillView((await cursorSkillView(tenxbrainHome(b)))!);
     expect(gone.problem).toMatchObject({ code: 'skill_resolver_plugin_not_installed', project: b.project });
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Cross-rerun links-walk progress for `gbrain extract all --source db` (#10477).
+ * Cross-rerun links-walk progress for `tenxbrain extract all --source db` (#10477).
  * Uses only engine.getConfig/setConfig/unsetConfig so it works identically on PGLite,
  * Postgres, and Rust without any schema migration or raw SQL.
  *

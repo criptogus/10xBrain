@@ -1,5 +1,5 @@
-# Rendered by gbrain bootstrap — the deny side of the persistence contract.
-# `gbrain sources push` and `bootstrap verify` also enforce a deny-glob list
+# Rendered by 10xbrain bootstrap — the deny side of the persistence contract.
+# `10xbrain sources push` and `bootstrap verify` also enforce a deny-glob list
 # independently of this file (a truncated .gitignore must not leak secrets).
 
 # Credentials and secrets — never committed
@@ -14,18 +14,18 @@
 .pypirc
 
 # Local databases and engine state — derived, machine-local
-.gbrain/
+.10xbrain/
 *.pglite
 *.sqlite
 *.sqlite3
 *.db
 
 # Ownership markers and the bootstrap lock — this machine's claim on the
-# checkout, never content (`gbrain sources push` denies them as well)
-.gbrain-owner.json
-.gbrain-owner-*.json
-.gbrain-owner.json.*.tmp
-.gbrain-bootstrap.lock/
+# checkout, never content (`10xbrain sources push` denies them as well)
+.10xbrain-owner.json
+.10xbrain-owner-*.json
+.10xbrain-owner.json.*.tmp
+.10xbrain-bootstrap.lock/
 
 # Machine-local state (committed state/ files are allowlisted explicitly)
 state/*.local

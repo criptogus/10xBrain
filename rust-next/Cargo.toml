@@ -1,12 +1,12 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/gbrain-next-domain",
-    "crates/gbrain-next-storage",
-    "crates/gbrain-next-index",
-    "crates/gbrain-next-sim",
-    "crates/gbrain-next",
-    "crates/gbrain-next-standalone",
+    "crates/tenxbrain-next-domain",
+    "crates/tenxbrain-next-storage",
+    "crates/tenxbrain-next-index",
+    "crates/tenxbrain-next-sim",
+    "crates/tenxbrain-next",
+    "crates/tenxbrain-next-standalone",
 ]
 
 [workspace.package]
@@ -14,7 +14,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
-repository = "https://github.com/garrytan/gbrain"
+repository = "https://github.com/garrytan/tenxbrain"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -35,11 +35,11 @@ struct_excessive_bools = "allow"
 too_many_lines = "allow"
 
 [workspace.dependencies]
-gbrain-next-domain = { path = "crates/gbrain-next-domain" }
-gbrain-next-storage = { path = "crates/gbrain-next-storage" }
-gbrain-next-index = { path = "crates/gbrain-next-index" }
-gbrain-next-sim = { path = "crates/gbrain-next-sim" }
-gbrain-next = { path = "crates/gbrain-next" }
+tenxbrain-next-domain = { path = "crates/tenxbrain-next-domain" }
+tenxbrain-next-storage = { path = "crates/tenxbrain-next-storage" }
+tenxbrain-next-index = { path = "crates/tenxbrain-next-index" }
+tenxbrain-next-sim = { path = "crates/tenxbrain-next-sim" }
+tenxbrain-next = { path = "crates/tenxbrain-next" }
 lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 redb = "5.0.1"
 rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }

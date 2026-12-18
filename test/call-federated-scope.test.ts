@@ -1,9 +1,9 @@
 /**
- * #3874 — `gbrain call` must compute the SAME federated read scope as the
+ * #3874 — `tenxbrain call` must compute the SAME federated read scope as the
  * direct CLI path. Pre-fix, call.ts resolved via bare resolveSourceId and
  * never computed localFederatedSourceIds, so an unqualified
- * `gbrain call resolve_slugs ...` on a federated multi-source brain silently
- * saw only the scalar source while `gbrain query` spanned the federated set.
+ * `tenxbrain call resolve_slugs ...` on a federated multi-source brain silently
+ * saw only the scalar source while `tenxbrain query` spanned the federated set.
  */
 import { describe, test, expect } from 'bun:test';
 import { runCall } from '../src/commands/call.ts';
@@ -32,9 +32,9 @@ function makeEngine(capture: { resolveSlugsOpts: unknown[] }): BrainEngine {
   } as unknown as BrainEngine;
 }
 
-describe('#3874 gbrain call federated scope parity', () => {
+describe('#3874 tenxbrain call federated scope parity', () => {
   test('direct call errors retain the typed receipt in delivered JSON and set a failing exit verdict', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const receipt = { request_id: '10000000-0000-4000-8000-000000000001', state: 'conflict' as const, retry_after_ms: null };
       const error = new OperationError('revision_conflict', 'The observed revision is stale.');
       error.writeRequest = receipt;
@@ -53,7 +53,7 @@ describe('#3874 gbrain call federated scope parity', () => {
   });
 
   test('ambient-tier resolution widens unqualified reads across federated sources', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const capture = { resolveSlugsOpts: [] as unknown[] };
       const engine = makeEngine(capture);
       const outs: string[] = [];
@@ -68,7 +68,7 @@ describe('#3874 gbrain call federated scope parity', () => {
   });
 
   test('explicit --source keeps the scalar scope (no widening)', async () => {
-    await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_SOURCE: undefined }, async () => {
       const capture = { resolveSlugsOpts: [] as unknown[] };
       const engine = makeEngine(capture);
       await runCall(

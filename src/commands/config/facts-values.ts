@@ -10,11 +10,11 @@ export async function refuseInvalidFactsConfigValue(key: string, value: string):
   // #6231: page-write extraction reads only the notability filters.
   if (key === PAGE_WRITE_NOTABILITY_FILTER_KEY && !parseNotabilityFilter(value)) {
     exitCliError(usageError(`${key} must be one of ${NOTABILITY_FILTERS.join(', ')} (got "${inertText(value, 80)}"). Nothing was written.`,
-      `Re-run with a valid value, e.g. gbrain config set ${key} medium-and-up.`, {
+      `Re-run with a valid value, e.g. tenxbrain config set ${key} medium-and-up.`, {
         why: 'Page-write fact extraction reads only these filters.',
-        fix: { argv: ['gbrain', 'config', 'set', key, '<FILTER>'], inputs: [{ name: 'FILTER', how: `One of ${NOTABILITY_FILTERS.join(', ')}; ask the user which tiers page writes should keep.` }],
+        fix: { argv: ['tenxbrain', 'config', 'set', key, '<FILTER>'], inputs: [{ name: 'FILTER', how: `One of ${NOTABILITY_FILTERS.join(', ')}; ask the user which tiers page writes should keep.` }],
           consent: [], actor: 'agent', why: 'Sets which notability tiers a page write\'s fact extraction keeps.',
-          verify: { argv: ['gbrain', 'config', 'get', key] }, requires_exclusive: false },
+          verify: { argv: ['tenxbrain', 'config', 'get', key] }, requires_exclusive: false },
       }), 'config');
   }
   if (key.startsWith('facts.drain_')) {

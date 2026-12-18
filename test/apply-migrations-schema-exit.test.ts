@@ -2,8 +2,8 @@
  * #6089 exit matrix off Postgres. PGLite keeps skipping the pre-flight (#1100)
  * and checks the schema version in-process after the orchestrators released
  * the datastore; an unreachable Postgres stays non-fatal (apply-migrations,
- * in-process `gbrain post-upgrade`) and says so with the
- * GBRAIN_DB_ACCESS marker. The Postgres cases live in
+ * in-process `tenxbrain post-upgrade`) and says so with the
+ * TENX_DB_ACCESS marker. The Postgres cases live in
  * test/e2e/apply-migrations-schema-exit.test.ts.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -17,8 +17,8 @@ import { collect, makeHome, spawnDriver } from './helpers/apply-migrations-lock-
 import { parseDocument, writeSchemaDriver, type SchemaDriverOpts } from './helpers/apply-migrations-schema-driver.ts';
 
 const REPO = resolve(import.meta.dir, '..');
-const UNREACHABLE = { engine: 'postgres' as const, database_url: 'postgresql://postgres:postgres@127.0.0.1:1/gbrain_unreachable_6089' };
-const work = mkdtempSync(join(tmpdir(), 'gbrain-schema-exit-'));
+const UNREACHABLE = { engine: 'postgres' as const, database_url: 'postgresql://postgres:postgres@127.0.0.1:1/tenxbrain_unreachable_6089' };
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-exit-'));
 const AT_HEAD = join(work, 'at-head.pglite');
 const BEHIND = join(work, 'behind.pglite');
 const homes: string[] = [];
@@ -103,12 +103,12 @@ describe('apply-migrations schema check on PGLite (#6089)', () => {
 });
 
 describe('apply-migrations with Postgres unreachable stays non-fatal and says so (#6089)', () => {
-  test('apply-migrations --yes: filesystem-only orchestrators run, exit 0, GBRAIN_DB_ACCESS marker', async () => {
+  test('apply-migrations --yes: filesystem-only orchestrators run, exit 0, TENX_DB_ACCESS marker', async () => {
     const home = postgresHome();
     const r = await run(home, { migrations: ['noop'], args: ['--yes', '--non-interactive', '--json'] });
     expect(r.code, r.out).toBe(0);
     expect(r.log).toBe('ran noop\n');
-    expect(r.stderr).toMatch(/^GBRAIN_DB_ACCESS \w+$/m);
+    expect(r.stderr).toMatch(/^TENX_DB_ACCESS \w+$/m);
     expect(r.stderr).toContain('schema version was not checked');
     expect(parseDocument(r.stdout).database.status).toBe('unreachable');
   }, 120_000);
@@ -120,12 +120,12 @@ describe('apply-migrations with Postgres unreachable stays non-fatal and says so
     expect(r.log).toBe('');
   }, 120_000);
 
-  test('gbrain post-upgrade (in-process apply-migrations) is not failed by it', async () => {
+  test('tenxbrain post-upgrade (in-process apply-migrations) is not failed by it', async () => {
     const home = postgresHome();
     const r = await run(home, { migrations: ['noop'], args: ['--json', '--no-autopilot-install'], entry: 'post-upgrade' });
     expect(r.code, r.out).toBe(0);
     expect(r.log).toBe('ran noop\n');
-    expect(r.stderr).toMatch(/^GBRAIN_DB_ACCESS \w+$/m);
+    expect(r.stderr).toMatch(/^TENX_DB_ACCESS \w+$/m);
     expect(parseDocument(r.stdout).apply_migrations).toEqual({ exit_code: 0 });
   }, 180_000);
 

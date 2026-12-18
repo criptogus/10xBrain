@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "skill-saves.v1.json",
-  "title": "gbrain skill save log: gbrain skills saves --json (schema_version 1)",
-  "description": "Skill saves recorded by GBrain's skill-creator and skillify, oldest first, after a cursor. Metadata only, never file contents. Readers ignore unknown event, saver and target.kind values and unknown fields; schema_version changes only on a breaking change. Feature probe: `gbrain skills saves --json --limit 0` prints schema_version 1, a saves array and a string next_cursor.",
+  "title": "tenxbrain skill save log: tenxbrain skills saves --json (schema_version 1)",
+  "description": "Skill saves recorded by TenxBrain's skill-creator and skillify, oldest first, after a cursor. Metadata only, never file contents. Readers ignore unknown event, saver and target.kind values and unknown fields; schema_version changes only on a breaking change. Feature probe: `tenxbrain skills saves --json --limit 0` prints schema_version 1, a saves array and a string next_cursor.",
   "type": "object",
   "required": [
     "schema_version",
@@ -99,22 +99,22 @@
         },
         "event": {
           "type": "string",
-          "description": "created, updated, restored (gbrain skills undo put a kept version back), deleted (gbrain skills retire, or observed capture, saw the folder removed; skill_md_sha256 and files are null) or pending (a save into this folder started; no later created or updated means only that folder needs a look). Unknown values: ignore."
+          "description": "created, updated, restored (tenxbrain skills undo put a kept version back), deleted (tenxbrain skills retire, or observed capture, saw the folder removed; skill_md_sha256 and files are null) or pending (a save into this folder started; no later created or updated means only that folder needs a look). Unknown values: ignore."
         },
         "saver": {
           "type": "string",
-          "description": "skill-creator, skillify, skillify-scaffold, gbrain-activate, gbrain-undo, gbrain-retire, gbrain-follow, manual, observed (gbrain skills saves --refresh saw a change made by hand or by another tool: a net change at that moment, not one exact save), ... Unknown values: ignore."
+          "description": "skill-creator, skillify, skillify-scaffold, tenxbrain-activate, tenxbrain-undo, tenxbrain-retire, tenxbrain-follow, manual, observed (tenxbrain skills saves --refresh saw a change made by hand or by another tool: a net change at that moment, not one exact save), ... Unknown values: ignore."
         },
         "prev_skill_md_sha256": {
           "type": [
             "string",
             "null"
           ],
-          "description": "gbrain-activate, gbrain-undo and gbrain-retire: SHA-256 of the SKILL.md this save replaced or removed; null for a new skill."
+          "description": "tenxbrain-activate, tenxbrain-undo and tenxbrain-retire: SHA-256 of the SKILL.md this save replaced or removed; null for a new skill."
         },
         "check": {
           "type": "object",
-          "description": "gbrain-activate: the gbrain skills check that let the skill go live.",
+          "description": "tenxbrain-activate: the tenxbrain skills check that let the skill go live.",
           "properties": {
             "verdict": {
               "type": "string"
@@ -126,7 +126,7 @@
         },
         "restored_from": {
           "type": "string",
-          "description": "gbrain-undo: the version (gbrain skills versions) that was live before the restore."
+          "description": "tenxbrain-undo: the version (tenxbrain skills versions) that was live before the restore."
         },
         "tree_sha256": {
           "type": "string",

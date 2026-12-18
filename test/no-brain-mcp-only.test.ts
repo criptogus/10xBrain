@@ -1,7 +1,7 @@
 /**
- * On an MCP-only machine (no local ~/.gbrain/config.json, but an agent harness
- * reaches gbrain over remote HTTP MCP), noBrainError() must omit the automatic
- * `gbrain init` fix so an agent does not initialize an empty local shadow brain
+ * On an MCP-only machine (no local ~/.tenxbrain/config.json, but an agent harness
+ * reaches tenxbrain over remote HTTP MCP), noBrainError() must omit the automatic
+ * `tenxbrain init` fix so an agent does not initialize an empty local shadow brain
  * beside the real remote brain (#10975).
  */
 import { describe, expect, test } from 'bun:test';
@@ -14,7 +14,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 
 function withIsolatedMachine<T>(fn: (dirs: { home: string; cwd: string }) => Promise<T> | T): Promise<T> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-no-brain-mcp-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-no-brain-mcp-'));
   const home = join(root, 'home');
   const cwd = join(root, 'workspace');
   mkdirSync(home, { recursive: true });
@@ -23,12 +23,12 @@ function withIsolatedMachine<T>(fn: (dirs: { home: string; cwd: string }) => Pro
     withEnv(
       {
         HOME: home,
-        GBRAIN_HOME: home,
+        TENX_HOME: home,
         CLAUDE_CONFIG_DIR: undefined,
         CODEX_HOME: undefined,
         XDG_CONFIG_HOME: undefined,
         DATABASE_URL: undefined,
-        GBRAIN_DATABASE_URL: undefined,
+        TENX_DATABASE_URL: undefined,
       },
       () => fn({ home, cwd }),
     ),
@@ -36,12 +36,12 @@ function withIsolatedMachine<T>(fn: (dirs: { home: string; cwd: string }) => Pro
 }
 
 describe('noBrainError on MCP-only machines (#10975)', () => {
-  test('omits gbrain init fix when Claude Code user config registers HTTP gbrain MCP', async () => {
+  test('omits tenxbrain init fix when Claude Code user config registers HTTP tenxbrain MCP', async () => {
     await withIsolatedMachine(({ home, cwd }) => {
       const secretUrl = ['https://', 'user:secret-token-probe', '@', 'brain.example.test/mcp?api_key=leakcheck'].join('');
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: secretUrl } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: secretUrl } } }),
       );
       const err = noBrainError(cwd);
       expect(err.code).toBe('no_brain');
@@ -49,7 +49,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       expect(err.message).toContain('Claude Code');
       expect(err.message).toContain('remote MCP');
       expect(err.suggestion).toContain('MCP');
-      expect(err.suggestion).toContain('Do not run `gbrain init`');
+      expect(err.suggestion).toContain('Do not run `tenxbrain init`');
       const serialized = JSON.stringify(err.toJSON());
       expect(serialized).not.toContain('secret-token-probe');
       expect(serialized).not.toContain('leakcheck');
@@ -63,7 +63,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       mkdirSync(claudeDir, { recursive: true });
       writeFileSync(
         join(claudeDir, '.claude.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
       await withEnv({ CLAUDE_CONFIG_DIR: claudeDir }, () => {
         const err = noBrainError(cwd);
@@ -73,11 +73,11 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
     });
   });
 
-  test('omits gbrain init fix for hosted gbrain.io server under a custom alias', async () => {
+  test('omits tenxbrain init fix for hosted tenxbrain.io server under a custom alias', async () => {
     await withIsolatedMachine(({ home, cwd }) => {
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ mcpServers: { 'gbrain-io': { type: 'http', url: 'https://gbrain.io/mcp' } } }),
+        JSON.stringify({ mcpServers: { 'tenxbrain-io': { type: 'http', url: 'https://tenxbrain.io/mcp' } } }),
       );
       const err = noBrainError(cwd);
       expect(err.code).toBe('no_brain');
@@ -92,7 +92,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
         join(home, '.claude.json'),
         JSON.stringify({
           projects: { '/unused': { history: padding } },
-          mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } },
+          mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } },
         }),
       );
       const err = noBrainError(cwd);
@@ -108,25 +108,25 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       mkdirSync(otherDir, { recursive: true });
       writeFileSync(
         join(cwd, '.mcp.json'),
-        JSON.stringify({ mcpServers: { 'gbrain-io': { type: 'http', url: 'https://gbrain.io/mcp' } } }),
+        JSON.stringify({ mcpServers: { 'tenxbrain-io': { type: 'http', url: 'https://tenxbrain.io/mcp' } } }),
       );
-      // Unapproved repo .mcp.json must NOT suppress gbrain init.
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      // Unapproved repo .mcp.json must NOT suppress tenxbrain init.
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       // Approved in ~/.claude.json projects[cwd].enabledMcpjsonServers.
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ projects: { [cwd]: { enabledMcpjsonServers: ['gbrain-io'] } } }),
+        JSON.stringify({ projects: { [cwd]: { enabledMcpjsonServers: ['tenxbrain-io'] } } }),
       );
       expect(noBrainError(cwd).fix).toBeUndefined();
-      expect(noBrainError(otherDir).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(otherDir).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       // Explicit disabledMcpjsonServers overrides enableAllProjectMcpServers.
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ projects: { [cwd]: { enableAllProjectMcpServers: true, disabledMcpjsonServers: ['gbrain-io'] } } }),
+        JSON.stringify({ projects: { [cwd]: { enableAllProjectMcpServers: true, disabledMcpjsonServers: ['tenxbrain-io'] } } }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       // Approved via gitignored .claude/settings.local.json when not disabled.
       writeFileSync(join(home, '.claude.json'), JSON.stringify({ projects: {} }));
@@ -142,10 +142,10 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       rmSync(join(cwd, '.claude'), { recursive: true, force: true });
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ projects: { [cwd]: { mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } } } }),
+        JSON.stringify({ projects: { [cwd]: { mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } } } }),
       );
       expect(noBrainError(cwd).fix).toBeUndefined();
-      expect(noBrainError(otherDir).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(otherDir).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
     });
   });
 
@@ -161,30 +161,30 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       // Approved .mcp.json at repo root is detected from nested subdirectory.
       writeFileSync(
         join(repo, '.mcp.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ projects: { [repo]: { enabledMcpjsonServers: ['gbrain'] } } }),
+        JSON.stringify({ projects: { [repo]: { enabledMcpjsonServers: ['tenxbrain'] } } }),
       );
       expect(noBrainError(sub).fix).toBeUndefined();
-      expect(noBrainError(outside).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(outside).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       // Local-scope projects[repo].mcpServers in ~/.claude.json is detected from nested subdirectory.
       rmSync(join(repo, '.mcp.json'));
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ projects: { [repo]: { mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } } } }),
+        JSON.stringify({ projects: { [repo]: { mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } } } }),
       );
       expect(noBrainError(sub).fix).toBeUndefined();
 
       // Claude local-scope projects entry ABOVE repo root must not leak into nested repo.
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ projects: { [cwd]: { mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } } } }),
+        JSON.stringify({ projects: { [cwd]: { mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } } } }),
       );
-      expect(noBrainError(repo).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
-      expect(noBrainError(sub).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(repo).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(sub).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       // Codex project config at repo root requires trust_level = "trusted" on the repo root (not untrusted or unrecorded).
       rmSync(join(home, '.claude.json'));
@@ -192,15 +192,15 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       mkdirSync(join(sub, '.codex'), { recursive: true });
       writeFileSync(
         join(repo, '.codex', 'config.toml'),
-        '[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\n',
+        '[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\n',
       );
       writeFileSync(
         join(sub, '.codex', 'config.toml'),
-        '[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\n',
+        '[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\n',
       );
       // Unrecorded repo must NOT load .codex/config.toml (root or subdir).
-      expect(noBrainError(repo).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
-      expect(noBrainError(sub).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(repo).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(sub).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       // Explicitly untrusted repo root must block subdir .codex/config.toml too.
       mkdirSync(join(home, '.codex'), { recursive: true });
@@ -208,7 +208,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
         join(home, '.codex', 'config.toml'),
         `[projects."${repo}"]\ntrust_level = "untrusted"\n`,
       );
-      expect(noBrainError(sub).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(sub).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       // Trusted repo root loads repo-root .codex/config.toml from nested subdir, not outside repo.
       rmSync(join(sub, '.codex'), { recursive: true, force: true });
@@ -217,33 +217,33 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
         `[projects."${repo}"]\ntrust_level = "trusted"\n`,
       );
       expect(noBrainError(sub).fix).toBeUndefined();
-      expect(noBrainError(outside).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(outside).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       // opencode project config at repo root is detected from subdirectory; non-git parent config does not leak down.
       rmSync(join(repo, '.codex'), { recursive: true, force: true });
       writeFileSync(
         join(repo, 'opencode.json'),
-        JSON.stringify({ mcp: { gbrain: { type: 'remote', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcp: { tenxbrain: { type: 'remote', url: 'https://brain.example.test/mcp' } } }),
       );
       expect(noBrainError(sub).fix).toBeUndefined();
 
       rmSync(join(repo, 'opencode.json'));
       writeFileSync(
         join(cwd, 'opencode.json'),
-        JSON.stringify({ mcp: { gbrain: { type: 'remote', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcp: { tenxbrain: { type: 'remote', url: 'https://brain.example.test/mcp' } } }),
       );
-      expect(noBrainError(sub).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
-      expect(noBrainError(outside).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(sub).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(outside).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
     });
   });
 
-  test('omits gbrain init fix when Codex user or project config registers HTTP gbrain MCP', async () => {
+  test('omits tenxbrain init fix when Codex user or project config registers HTTP tenxbrain MCP', async () => {
     await withIsolatedMachine(async ({ home, cwd }) => {
       const codexDir = join(home, '.codex');
       mkdirSync(codexDir, { recursive: true });
       writeFileSync(
         join(codexDir, 'config.toml'),
-        '[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\n',
+        '[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\n',
       );
       const userErr = noBrainError(cwd);
       expect(userErr.code).toBe('no_brain');
@@ -252,9 +252,9 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
 
       writeFileSync(
         join(codexDir, 'config.toml'),
-        '[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\nenabled = false\n',
+        '[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\nenabled = false\n',
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       writeFileSync(
         join(codexDir, 'config.toml'),
@@ -263,7 +263,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       mkdirSync(join(cwd, '.codex'), { recursive: true });
       writeFileSync(
         join(cwd, '.codex', 'config.toml'),
-        '[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\n',
+        '[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\n',
       );
       expect(noBrainError(cwd).fix).toBeUndefined();
 
@@ -271,7 +271,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       mkdirSync(customCodex, { recursive: true });
       writeFileSync(
         join(customCodex, 'config.toml'),
-        '[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\n',
+        '[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\n',
       );
       rmSync(join(cwd, '.codex', 'config.toml'));
       await withEnv({ CODEX_HOME: customCodex }, () => {
@@ -280,13 +280,13 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
     });
   });
 
-  test('omits gbrain init fix when opencode user or project JSONC/JSON registers remote gbrain MCP', async () => {
+  test('omits tenxbrain init fix when opencode user or project JSONC/JSON registers remote tenxbrain MCP', async () => {
     await withIsolatedMachine(({ home, cwd }) => {
       const ocDir = join(home, '.config', 'opencode');
       mkdirSync(ocDir, { recursive: true });
       writeFileSync(
         join(ocDir, 'opencode.jsonc'),
-        '{\n  // remote brain\n  "mcp": { "gbrain": { "type": "remote", "url": "https://brain.example.test/mcp", } }\n}\n',
+        '{\n  // remote brain\n  "mcp": { "tenxbrain": { "type": "remote", "url": "https://brain.example.test/mcp", } }\n}\n',
       );
       const err = noBrainError(cwd);
       expect(err.code).toBe('no_brain');
@@ -295,61 +295,61 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
 
       writeFileSync(
         join(ocDir, 'opencode.jsonc'),
-        JSON.stringify({ mcp: { gbrain: { type: 'remote', url: 'https://brain.example.test/mcp', enabled: false } } }),
+        JSON.stringify({ mcp: { tenxbrain: { type: 'remote', url: 'https://brain.example.test/mcp', enabled: false } } }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       writeFileSync(
         join(cwd, 'opencode.json'),
-        JSON.stringify({ mcp: { gbrain: { type: 'remote', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcp: { tenxbrain: { type: 'remote', url: 'https://brain.example.test/mcp' } } }),
       );
       expect(noBrainError(cwd).fix).toBeUndefined();
     });
   });
 
-  test('keeps gbrain init fix for clean machine, stdio MCP, unrelated MCP servers, invalid URLs, or malformed configs', async () => {
+  test('keeps tenxbrain init fix for clean machine, stdio MCP, unrelated MCP servers, invalid URLs, or malformed configs', async () => {
     await withIsolatedMachine(({ home, cwd }) => {
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'stdio', command: 'gbrain', args: ['serve'] } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'stdio', command: 'tenxbrain', args: ['serve'] } } }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       writeFileSync(
         join(home, '.claude.json'),
         JSON.stringify({ mcpServers: { other: { type: 'http', url: 'https://other.example.test/mcp' } } }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'file:///tmp/not-http' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'file:///tmp/not-http' } } }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
 
       writeFileSync(join(home, '.claude.json'), '{not-json');
       mkdirSync(join(home, '.codex'), { recursive: true });
       writeFileSync(join(home, '.codex', 'config.toml'), '[[broken toml');
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
     });
   });
 
-  test('recognizes self-hosted gbrain connect --install registrations under custom names (Astra #1)', async () => {
+  test('recognizes self-hosted tenxbrain connect --install registrations under custom names (Astra #1)', async () => {
     await withIsolatedMachine(({ home, cwd }) => {
-      // Codex connect --agent codex --name team --install writes bearer_token_env_var = "GBRAIN_REMOTE_TOKEN".
+      // Codex connect --agent codex --name team --install writes bearer_token_env_var = "TENX_REMOTE_TOKEN".
       const codexDir = join(home, '.codex');
       mkdirSync(codexDir, { recursive: true });
       writeFileSync(
         join(codexDir, 'config.toml'),
-        '[mcp_servers.team]\nurl = "https://brain.team.example.test/mcp"\nbearer_token_env_var = "GBRAIN_REMOTE_TOKEN"\n',
+        '[mcp_servers.team]\nurl = "https://brain.team.example.test/mcp"\nbearer_token_env_var = "TENX_REMOTE_TOKEN"\n',
       );
       expect(noBrainError(cwd).fix).toBeUndefined();
       expect(noBrainError(cwd).message).toContain('Codex');
       rmSync(join(codexDir, 'config.toml'));
 
-      // opencode connect --agent opencode --name team --install writes {env:GBRAIN_REMOTE_TOKEN} header.
+      // opencode connect --agent opencode --name team --install writes {env:TENX_REMOTE_TOKEN} header.
       const ocDir = join(home, '.config', 'opencode');
       mkdirSync(ocDir, { recursive: true });
       writeFileSync(
@@ -359,7 +359,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
             team: {
               type: 'remote',
               url: 'https://brain.team.example.test/mcp',
-              headers: { Authorization: 'Bearer {env:GBRAIN_REMOTE_TOKEN}' },
+              headers: { Authorization: 'Bearer {env:TENX_REMOTE_TOKEN}' },
             },
           },
         }),
@@ -377,9 +377,9 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
           },
         }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
       writeFileSync(
-        join(home, '.gbrain-connection-claude-code-team.json'),
+        join(home, '.tenxbrain-connection-claude-code-team.json'),
         JSON.stringify({ status: 'installed', mcp_url: 'https://brain.team.example.test/mcp' }),
       );
       expect(noBrainError(cwd).fix).toBeUndefined();
@@ -392,13 +392,13 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       // Claude user settings.json approves .mcp.json via enabledMcpjsonServers.
       writeFileSync(
         join(cwd, '.mcp.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
       mkdirSync(join(home, '.claude'), { recursive: true });
       writeFileSync(
         join(home, '.claude', 'settings.json'),
-        JSON.stringify({ enabledMcpjsonServers: ['gbrain'] }),
+        JSON.stringify({ enabledMcpjsonServers: ['tenxbrain'] }),
       );
       expect(noBrainError(cwd).fix).toBeUndefined();
 
@@ -408,11 +408,11 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       writeFileSync(
         join(home, '.claude.json'),
         JSON.stringify({
-          mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } },
-          projects: { [cwd]: { disabledMcpServers: ['gbrain'] } },
+          mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } },
+          projects: { [cwd]: { disabledMcpServers: ['tenxbrain'] } },
         }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
       rmSync(join(home, '.claude.json'));
 
       // Codex trusted project enabled = false overrides an enabled user-scope entry.
@@ -420,14 +420,14 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       mkdirSync(codexDir, { recursive: true });
       writeFileSync(
         join(codexDir, 'config.toml'),
-        `[mcp_servers.gbrain]\nurl = "https://brain.example.test/mcp"\n[projects."${cwd}"]\ntrust_level = "trusted"\n`,
+        `[mcp_servers.tenxbrain]\nurl = "https://brain.example.test/mcp"\n[projects."${cwd}"]\ntrust_level = "trusted"\n`,
       );
       mkdirSync(join(cwd, '.codex'), { recursive: true });
       writeFileSync(
         join(cwd, '.codex', 'config.toml'),
-        '[mcp_servers.gbrain]\nenabled = false\n',
+        '[mcp_servers.tenxbrain]\nenabled = false\n',
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
       rmSync(join(codexDir, 'config.toml'));
       rmSync(join(cwd, '.codex'), { recursive: true, force: true });
 
@@ -436,24 +436,24 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       mkdirSync(ocDir, { recursive: true });
       writeFileSync(
         join(ocDir, 'opencode.jsonc'),
-        JSON.stringify({ mcp: { gbrain: { type: 'remote', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcp: { tenxbrain: { type: 'remote', url: 'https://brain.example.test/mcp' } } }),
       );
       writeFileSync(
         join(cwd, 'opencode.json'),
-        JSON.stringify({ mcp: { gbrain: { enabled: false } } }),
+        JSON.stringify({ mcp: { tenxbrain: { enabled: false } } }),
       );
-      expect(noBrainError(cwd).fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(noBrainError(cwd).fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
     });
   });
 
-  test('treats an oversized harness config (>cap) as inconclusive rather than offering consent-free gbrain init (Astra #3)', async () => {
+  test('treats an oversized harness config (>cap) as inconclusive rather than offering consent-free tenxbrain init (Astra #3)', async () => {
     await withIsolatedMachine(({ home, cwd }) => {
       // >2 MiB project opencode.json exceeds MAX_HARNESS_CONFIG_BYTES -> inconclusive, omit automatic fix.
       writeFileSync(join(cwd, 'opencode.json'), ' '.repeat(2_200_000));
       const err = noBrainError(cwd);
       expect(err.code).toBe('no_brain');
       expect(err.fix).toBeUndefined();
-      expect(err.suggestion).toContain('gbrain init --pglite --no-embedding');
+      expect(err.suggestion).toContain('tenxbrain init --pglite --no-embedding');
       expect(err.message).toContain('opencode');
     });
   });
@@ -463,8 +463,8 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       writeFileSync(
         join(home, '.claude.json'),
         JSON.stringify({
-          mcpServers: { gbrain: { type: 'stdio', command: 'gbrain', args: ['serve'] } },
-          projects: { [cwd]: { mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } } },
+          mcpServers: { tenxbrain: { type: 'stdio', command: 'tenxbrain', args: ['serve'] } },
+          projects: { [cwd]: { mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } } },
         }),
       );
       const err = noBrainError(cwd);
@@ -478,21 +478,21 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
     await withIsolatedMachine(async ({ home, cwd }) => {
       writeFileSync(
         join(cwd, '.mcp.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: '${GBRAIN_TEST_MCP_ENDPOINT}' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: '${TENX_TEST_MCP_ENDPOINT}' } } }),
       );
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ projects: { [cwd]: { enabledMcpjsonServers: ['gbrain'] } } }),
+        JSON.stringify({ projects: { [cwd]: { enabledMcpjsonServers: ['tenxbrain'] } } }),
       );
-      // Unset env var -> inconclusive (no automatic gbrain init fix, no env var leak).
+      // Unset env var -> inconclusive (no automatic tenxbrain init fix, no env var leak).
       const unsetErr = noBrainError(cwd);
       expect(unsetErr.code).toBe('no_brain');
       expect(unsetErr.fix).toBeUndefined();
-      expect(JSON.stringify(unsetErr.toJSON())).not.toContain('GBRAIN_TEST_MCP_ENDPOINT');
+      expect(JSON.stringify(unsetErr.toJSON())).not.toContain('TENX_TEST_MCP_ENDPOINT');
 
       // Set env var -> expanded in memory and confirmed detected (no URL/secret leak).
       const expandedEndpoint = ['https://', 'user:secret-probe', '@', 'brain.example.test/mcp'].join('');
-      await withEnv({ GBRAIN_TEST_MCP_ENDPOINT: expandedEndpoint }, () => {
+      await withEnv({ TENX_TEST_MCP_ENDPOINT: expandedEndpoint }, () => {
         const setErr = noBrainError(cwd);
         expect(setErr.code).toBe('no_brain');
         expect(setErr.fix).toBeUndefined();
@@ -507,13 +507,13 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
     await withIsolatedMachine(async ({ home, cwd }) => {
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
       const prev = process.cwd();
       process.chdir(cwd);
       try {
         await expect(
-          planGraduation({ to: 'postgres', url: 'postgres://localhost:5432/gbrain', drainTimeoutMs: 1000, force: false, yes: false }),
+          planGraduation({ to: 'postgres', url: 'postgres://localhost:5432/tenxbrain', drainTimeoutMs: 1000, force: false, yes: false }),
         ).rejects.toMatchObject({ code: 'no_brain', fix: undefined });
       } finally {
         process.chdir(prev);
@@ -531,7 +531,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       // Alongside valid Claude remote MCP: Claude match wins without being discarded by opencode.
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
       const err = noBrainError(cwd);
       expect(err.code).toBe('no_brain');
@@ -545,7 +545,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       const managedPath = join(home, 'managed-mcp.json');
       writeFileSync(
         managedPath,
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
       const detected = noBrainError(cwd, { claudeManagedMcpPath: managedPath });
       expect(detected.code).toBe('no_brain');
@@ -571,22 +571,22 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
     await withIsolatedMachine(({ home, cwd }) => {
       writeFileSync(
         join(cwd, '.mcp.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
       writeFileSync(
         join(home, '.claude.json'),
         JSON.stringify({
           projects: {
             [cwd]: {
-              enabledMcpjsonServers: ['gbrain'],
-              mcpServers: { gbrain: { command: 'gbrain', args: ['serve'] } },
+              enabledMcpjsonServers: ['tenxbrain'],
+              mcpServers: { tenxbrain: { command: 'tenxbrain', args: ['serve'] } },
             },
           },
         }),
       );
       const err = noBrainError(cwd);
       expect(err.code).toBe('no_brain');
-      expect(err.fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(err.fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
     });
   });
 
@@ -604,7 +604,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
         ].join('\n'),
       );
       writeFileSync(
-        join(codexDir, '.gbrain-connection-codex-my-brain.json'),
+        join(codexDir, '.tenxbrain-connection-codex-my-brain.json'),
         JSON.stringify({ status: 'installed', mcp_url: 'https://selfhosted.example.test/mcp' }),
       );
       mkdirSync(join(cwd, '.codex'), { recursive: true });
@@ -624,16 +624,16 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       );
       const overridden = noBrainError(cwd);
       expect(overridden.code).toBe('no_brain');
-      expect(overridden.fix?.argv).toEqual(['gbrain', 'init', '--pglite', '--no-embedding']);
+      expect(overridden.fix?.argv).toEqual(['tenxbrain', 'init', '--pglite', '--no-embedding']);
     });
   });
 
-  test.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('treats EACCES config read failure as inconclusive rather than offering consent-free gbrain init (Astra #6)', async () => {
+  test.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('treats EACCES config read failure as inconclusive rather than offering consent-free tenxbrain init (Astra #6)', async () => {
     await withIsolatedMachine(({ home, cwd }) => {
       const userCfg = join(home, '.claude.json');
       writeFileSync(
         userCfg,
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
       chmodSync(userCfg, 0o000);
       try {
@@ -647,18 +647,18 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
     });
   });
 
-  test('real CLI stats / stats --json omit gbrain init fix on an MCP-only machine and preserve v1 contract', async () => {
+  test('real CLI stats / stats --json omit tenxbrain init fix on an MCP-only machine and preserve v1 contract', async () => {
     await withIsolatedMachine(async ({ home, cwd }) => {
       writeFileSync(
         join(home, '.claude.json'),
-        JSON.stringify({ mcpServers: { gbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
+        JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url: 'https://brain.example.test/mcp' } } }),
       );
       const env = { CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, XDG_CONFIG_HOME: undefined };
       const human = await runCli(['stats'], { home, cwd, env });
       expect(human.exitCode).toBe(1);
       expect(human.stderr).toContain('Error [no_brain]:');
       expect(human.stderr).toContain('remote MCP');
-      expect(human.stderr).not.toContain('Fix: gbrain init');
+      expect(human.stderr).not.toContain('Fix: tenxbrain init');
 
       const json = await runCli(['stats', '--json'], { home, cwd, env });
       expect(json.exitCode).toBe(1);
@@ -666,7 +666,7 @@ describe('noBrainError on MCP-only machines (#10975)', () => {
       expect(doc.code).toBe('no_brain');
       expect(doc.contract_version).toBe(1);
       expect(doc.fix).toBeUndefined();
-      expect(doc.suggestion).toContain('Do not run `gbrain init`');
+      expect(doc.suggestion).toContain('Do not run `tenxbrain init`');
     });
   }, 60_000);
 });

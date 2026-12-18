@@ -58,7 +58,7 @@ describe('doctor auto_chronicle', () => {
     expect(main.details).toMatchObject({ severity: 'info', readiness: 'missing', daily_limit: 200, ledger_available: true });
     const notice = byName(checks, 'auto_chronicle_default_on');
     expect(notice).toMatchObject({ status: 'ok', details: { code: 'auto_chronicle_default_on', severity: 'info', ask_user: true } });
-    expect(notice.message).toContain('gbrain config set auto_chronicle false');
+    expect(notice.message).toContain('tenxbrain config set auto_chronicle false');
     expect(notice.message).toContain('$50.00 per day');
     for (const c of checks) expect(categorizeCheck(c.name)).toBe('brain');
   });
@@ -75,14 +75,14 @@ describe('doctor auto_chronicle', () => {
     await engine.setConfig('auto_chronicle', 'flase');
     const main = byName(await doctor(), 'auto_chronicle');
     expect(main).toMatchObject({ status: 'warn', details: { code: 'auto_chronicle_invalid', enabled: false,
-      fix: { argv: ['gbrain', 'config', 'set', 'auto_chronicle', 'true'], consent: ['paid'] } } });
+      fix: { argv: ['tenxbrain', 'config', 'set', 'auto_chronicle', 'true'], consent: ['paid'] } } });
   });
 
   test('a malformed chronicle.* row falls back and warns with the set command', async () => {
     await engine.setConfig('chronicle.auto_daily_limit', '-3');
     const check = byName(await doctor(), 'chronicle_config_invalid');
     expect(check).toMatchObject({ status: 'warn', details: { code: 'chronicle_config_invalid',
-      fix: { argv: ['gbrain', 'config', 'set', 'chronicle.auto_daily_limit', '200'] } } });
+      fix: { argv: ['tenxbrain', 'config', 'set', 'chronicle.auto_daily_limit', '200'] } } });
   });
 
   test('pending pages and no chat provider warn with the credentials fix', async () => {
@@ -106,7 +106,7 @@ describe('doctor auto_chronicle', () => {
     expect(main.status).toBe('ok');
     expect(main.message).toContain('Last 24 h: 4 of 10 automatic extraction calls; largest writer oauth_client:client-a used 30% of the daily limit');
     expect(main.message).toContain('3 extracted, 0 failed, 1 skipped (history 1); $0.03 known spend + 1 unpriced call(s)');
-    expect(main.message).toContain('gbrain dream --phase chronicle');
+    expect(main.message).toContain('tenxbrain dream --phase chronicle');
     expect(main.details).toMatchObject({ readiness: 'ok', auto_calls_24h: 4,
       spend_7d: { knownUsd: 0.03, unpricedCalls: 1, incompleteRecords: 0 } });
   });
@@ -118,7 +118,7 @@ describe('doctor auto_chronicle', () => {
     await insertChronicleLedgerRow(engine, { slug: 'meetings/a', state: 'failed', reason: 'no_pricing' });
     const main = byName(await doctor(), 'auto_chronicle');
     expect(main).toMatchObject({ status: 'warn', details: { code: 'no_pricing', fix: { actor: 'agent' } } });
-    expect((main.details!.fix as { argv: string[] }).argv.slice(0, 3)).toEqual(['gbrain', 'pricing', 'set']);
+    expect((main.details!.fix as { argv: string[] }).argv.slice(0, 3)).toEqual(['tenxbrain', 'pricing', 'set']);
   });
 
   test('the default-on notice survives a stamped banner and clears on an explicit answer', async () => {
@@ -135,8 +135,8 @@ describe('advisor', () => {
     const findings = await collectChronicle.collect(advisorCtx());
     expect(findings.some((f) => f.id === 'auto_chronicle_no_effect')).toBe(false);
     const f = findings.find((x) => x.id === 'auto_chronicle_default_on')!;
-    expect(f).toMatchObject({ severity: 'info', ask_user: true, fix: { command_argv: ['gbrain', 'config', 'set', 'auto_chronicle', 'true'] } });
-    expect(f.detail).toContain('gbrain config set auto_chronicle false');
+    expect(f).toMatchObject({ severity: 'info', ask_user: true, fix: { command_argv: ['tenxbrain', 'config', 'set', 'auto_chronicle', 'true'] } });
+    expect(f.detail).toContain('tenxbrain config set auto_chronicle false');
   });
 
   test('swap-only upgrade: the stamped banner does not clear the finding; an explicit set does', async () => {
@@ -163,9 +163,9 @@ describe('advisor', () => {
     await insertChronicleLedgerRow(engine, { slug: 'meetings/c', state: 'pending' });
     const findings = await collectChronicle.collect(advisorCtx());
     expect(findings.find((f) => f.id === 'chronicle_daily_limit')).toMatchObject({ ask_user: true,
-      fix: { command_argv: ['gbrain', 'config', 'set', 'chronicle.auto_daily_limit', '4'] } });
+      fix: { command_argv: ['tenxbrain', 'config', 'set', 'chronicle.auto_daily_limit', '4'] } });
     expect(findings.find((f) => f.id === 'chronicle_coverage_gap')?.fix.command_argv).toEqual(
-      ['gbrain', 'chronicle-backfill', '--since', '2026-09-04', '--limit', '50', '--dry-run']);
+      ['tenxbrain', 'chronicle-backfill', '--since', '2026-09-04', '--limit', '50', '--dry-run']);
     const main = byName(await doctor(), 'auto_chronicle');
     expect(main.message).toContain('The daily limit is used up, so pending pages wait');
     expect(main.message).not.toContain('to run them now');

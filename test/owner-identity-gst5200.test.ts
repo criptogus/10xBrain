@@ -122,21 +122,21 @@ describe('GST-5200 Defect 1: CODEX_THREAD_ID worker fallback & cwd .env quaranti
     })).toEqual(AGENT_DETECTED);
   });
 
-  test('GBRAIN_SESSION_AGENT precedence and speaker_owner_override_detected note with CODEX_THREAD_ID', () => {
+  test('TENX_SESSION_AGENT precedence and speaker_owner_override_detected note with CODEX_THREAD_ID', () => {
     const dir = mkdtempSync(join(tmp, 'decision-'));
     expect(resolveSessionSpeaker({
-      env: { GBRAIN_SESSION_AGENT: 'orchestrator', CODEX_THREAD_ID: 'orch-1' },
+      env: { TENX_SESSION_AGENT: 'orchestrator', CODEX_THREAD_ID: 'orch-1' },
       sessionId: 'work-2',
       ancestry: () => [],
     })).toEqual({ kind: 'agent', principal: 'orchestrator', source: 'env' });
     expect(resolveSessionSpeaker({
-      env: { GBRAIN_SESSION_AGENT: 'off', CODEX_THREAD_ID: 'orch-1' },
+      env: { TENX_SESSION_AGENT: 'off', CODEX_THREAD_ID: 'orch-1' },
       sessionId: 'work-2',
       ancestry: () => [],
     })).toEqual({ kind: 'skip' });
 
     const override = hookSpeakerDecision(dir, 'work-3', {
-      env: { GBRAIN_SESSION_AGENT: 'owner', CODEX_THREAD_ID: 'orch-1' },
+      env: { TENX_SESSION_AGENT: 'owner', CODEX_THREAD_ID: 'orch-1' },
       ancestry: () => [],
     }, 'codex');
     expect(override).toEqual({ bank: true, reasons: ['speaker_owner_override_detected'] });
@@ -152,12 +152,12 @@ describe('GST-5200 Defect 1: CODEX_THREAD_ID worker fallback & cwd .env quaranti
 
   test('end-to-end hook session-end --harness codex writes agent-launched/detected sidecar when detached (empty ancestry) with CODEX_THREAD_ID, and no sidecar for top-level owner', async () => {
     const home = mkdtempSync(join(tmp, 'hook-home-'));
-    const gbrainDir = join(home, '.gbrain');
+    const tenxbrainDir = join(home, '.tenxbrain');
     const codexHome = join(home, 'codex');
     const sessionsDir = join(codexHome, 'sessions', '2026', '08', '01');
-    mkdirSync(gbrainDir, { recursive: true });
+    mkdirSync(tenxbrainDir, { recursive: true });
     mkdirSync(sessionsDir, { recursive: true });
-    writeFileSync(join(gbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'pglite'), memory: { auto_writeback: 'all' } }));
+    writeFileSync(join(tenxbrainDir, 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'pglite'), memory: { auto_writeback: 'all' } }));
 
     const writeRollout = (sid: string, prompt: string) => {
       const p = join(sessionsDir, `rollout-2026-08-01T10-00-00-${sid}.jsonl`);
@@ -174,11 +174,11 @@ describe('GST-5200 Defect 1: CODEX_THREAD_ID worker fallback & cwd .env quaranti
     const workerRollout = writeRollout(workerSid, 'Worker brief: summarize repository status.');
     const ownerRollout = writeRollout(ownerSid, 'I prefer tea over coffee.');
 
-    await withEnv({ GBRAIN_HOME: home, CODEX_HOME: codexHome, GBRAIN_STOP_PUSH: '0' }, async () => {
+    await withEnv({ TENX_HOME: home, CODEX_HOME: codexHome, TENX_STOP_PUSH: '0' }, async () => {
       const workerCode = await runHook(['session-end', '--harness', 'codex'], {
         harness: 'codex',
         stdin: JSON.stringify({ session_id: workerSid, transcript_path: workerRollout, cwd: home, hook_event_name: 'SessionEnd', reason: 'other' }),
-        env: { HOME: home, GBRAIN_HOME: home, CODEX_HOME: codexHome, CODEX_THREAD_ID: '0196f8c0-orch-0000-8000-000000000000' },
+        env: { HOME: home, TENX_HOME: home, CODEX_HOME: codexHome, CODEX_THREAD_ID: '0196f8c0-orch-0000-8000-000000000000' },
         processAncestry: () => [],
         write: () => {},
         spawnPush: () => {},
@@ -188,7 +188,7 @@ describe('GST-5200 Defect 1: CODEX_THREAD_ID worker fallback & cwd .env quaranti
       const ownerCode = await runHook(['session-end', '--harness', 'codex'], {
         harness: 'codex',
         stdin: JSON.stringify({ session_id: ownerSid, transcript_path: ownerRollout, cwd: home, hook_event_name: 'SessionEnd', reason: 'other' }),
-        env: { HOME: home, GBRAIN_HOME: home, CODEX_HOME: codexHome },
+        env: { HOME: home, TENX_HOME: home, CODEX_HOME: codexHome },
         processAncestry: () => [],
         write: () => {},
         spawnPush: () => {},
@@ -196,12 +196,12 @@ describe('GST-5200 Defect 1: CODEX_THREAD_ID worker fallback & cwd .env quaranti
       expect(ownerCode).toBe(0);
     });
 
-    const corpusDir = join(gbrainDir, 'transcripts', 'corpus', 'sourced');
+    const corpusDir = join(tenxbrainDir, 'transcripts', 'corpus', 'sourced');
     expect(readSpeakerSidecar(corpusDir, workerSid)).toMatchObject({ principal: 'agent-launched', source: 'detected', harness: 'codex' });
     expect(readSpeakerSidecar(corpusDir, ownerSid)).toBeNull();
   });
 
-  test.skipIf(process.platform === 'win32')('detached legacy SessionEnd hook (no GBRAIN_HOOK_ANCESTRY) still detects Codex worker via CODEX_THREAD_ID while keeping top-level owner as owner', async () => {
+  test.skipIf(process.platform === 'win32')('detached legacy SessionEnd hook (no TENX_HOOK_ANCESTRY) still detects Codex worker via CODEX_THREAD_ID while keeping top-level owner as owner', async () => {
     const sub = mkdtempSync(join(tmp, 'detached-'));
     mkdirSync(join(sub, 'bin'));
     writeFileSync(join(sub, 'probe.ts'), [
@@ -211,25 +211,25 @@ describe('GST-5200 Defect 1: CODEX_THREAD_ID worker fallback & cwd .env quaranti
       "writeFileSync(process.env.PROBE_OUT!, JSON.stringify(resolveSessionSpeaker({ env: process.env, sessionId: payload.session_id })));",
       '',
     ].join('\n'));
-    writeFileSync(join(sub, 'bin', 'gbrain'), ['#!/bin/sh', 'sleep 0.3', `exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(sub, 'probe.ts'))}`, ''].join('\n'));
-    // Legacy pre-#10903 detaching command: no GBRAIN_HOOK_ANCESTRY recorded before nohup detach.
-    const legacyHook = `t="$(mktemp)"; cat >"$t"; GBRAIN_PAYLOAD="$t" GBRAIN_BIN="$0" nohup sh -c '"$GBRAIN_BIN" <"$GBRAIN_PAYLOAD"; rm -f "$GBRAIN_PAYLOAD"' >/dev/null 2>&1 &`;
+    writeFileSync(join(sub, 'bin', 'tenxbrain'), ['#!/bin/sh', 'sleep 0.3', `exec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(sub, 'probe.ts'))}`, ''].join('\n'));
+    // Legacy pre-#10903 detaching command: no TENX_HOOK_ANCESTRY recorded before nohup detach.
+    const legacyHook = `t="$(mktemp)"; cat >"$t"; TENX_PAYLOAD="$t" TENX_BIN="$0" nohup sh -c '"$TENX_BIN" <"$TENX_PAYLOAD"; rm -f "$TENX_PAYLOAD"' >/dev/null 2>&1 &`;
     writeFileSync(join(sub, 'bin', 'codex'), [
       '#!/bin/sh',
       'case "$2" in',
       `  orchestrate) CODEX_THREAD_ID="0196f8c0-orch-0001" sh -c '"$0" exec work "$1"' "$0" "$3"; sleep 1 ;;`,
-      `  work) printf '{"session_id":"0196f8c0-work-0002"}' | sh -c "$HOOK_CMD" "$GBRAIN_FAKE" ;;`,
+      `  work) printf '{"session_id":"0196f8c0-work-0002"}' | sh -c "$HOOK_CMD" "$TENX_FAKE" ;;`,
       'esac',
       '',
     ].join('\n'));
-    chmodSync(join(sub, 'bin', 'gbrain'), 0o755);
+    chmodSync(join(sub, 'bin', 'tenxbrain'), 0o755);
     chmodSync(join(sub, 'bin', 'codex'), 0o755);
 
     const runCase = async (stage: 'orchestrate' | 'work', outName: string) => {
       const out = join(sub, outName);
-      const env: Record<string, string | undefined> = { ...process.env, HOOK_CMD: legacyHook, GBRAIN_FAKE: join(sub, 'bin', 'gbrain'), PROBE_OUT: out };
-      delete env.GBRAIN_SESSION_AGENT;
-      delete env.GBRAIN_HOOK_ANCESTRY;
+      const env: Record<string, string | undefined> = { ...process.env, HOOK_CMD: legacyHook, TENX_FAKE: join(sub, 'bin', 'tenxbrain'), PROBE_OUT: out };
+      delete env.TENX_SESSION_AGENT;
+      delete env.TENX_HOOK_ANCESTRY;
       delete env.CODEX_THREAD_ID;
       const r = spawnSync('/bin/sh', ['-c', '"$0" exec "$1" task </dev/null >/dev/null 2>&1 &', join(sub, 'bin', 'codex'), stage], { env, stdio: 'ignore' });
       expect(r.status).toBe(0);
@@ -417,7 +417,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-5200 Defect 2: 
     expect(rows.map(r => r.entity_slug)).toEqual([null, null]);
   });
 
-  test('unmarked page (gbrain capture meeting / recorder_label_absorbs): 100% fail-closed, never binds attributed_to="user" to owner', async () => {
+  test('unmarked page (tenxbrain capture meeting / recorder_label_absorbs): 100% fail-closed, never binds attributed_to="user" to owner', async () => {
     await seedPeople();
     const meeting = [
       '---', 'type: meeting', 'title: Offsite planning', 'date: 2026-08-03', '---', '',

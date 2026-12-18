@@ -26,14 +26,14 @@ beforeAll(async () => {
 afterAll(async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); resetGateway(); });
 
 test('a structural refusal dead-letters after one attempt with structural_refusal text and no model call', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-drain-structural-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-drain-structural-'));
   const root = join(home, 'checkout');
   mkdirSync(root);
   let calls = 0;
   __setChatTransportForTests(async () => { calls++; throw new Error('the model must not be called'); });
   const worker = new MinionWorker(engine, { pollInterval: 30 });
   try {
-    await withEnv({ GBRAIN_HOME: join(home, 'home'), ANTHROPIC_API_KEY: 'sk-test-structural' }, async () => {
+    await withEnv({ TENX_HOME: join(home, 'home'), ANTHROPIC_API_KEY: 'sk-test-structural' }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['git-unowned', root]);
       for (const n of [1, 2]) {
         await engine.putPage(`notes/unowned-${n}`, { type: 'note', title: `Unowned ${n}`,

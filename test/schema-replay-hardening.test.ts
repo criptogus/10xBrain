@@ -231,11 +231,11 @@ describe('GST-7031 lock-internal schema replay fast-path', () => {
     expect(slept).toBe(0);
   });
 
-  test('resolveSwapLockTimeoutMs defaults to 5s when unset and honors explicit GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS', async () => {
-    await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: undefined }, async () => {
+  test('resolveSwapLockTimeoutMs defaults to 5s when unset and honors explicit TENX_SCHEMA_LOCK_TIMEOUT_SECONDS', async () => {
+    await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: undefined }, async () => {
       expect(resolveSwapLockTimeoutMs()).toBe(5_000);
     });
-    await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '15' }, async () => {
+    await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '15' }, async () => {
       expect(resolveSwapLockTimeoutMs()).toBe(15_000);
     });
   });

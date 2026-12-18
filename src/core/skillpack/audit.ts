@@ -2,13 +2,13 @@
  * skillpack/audit.ts — JSONL audit log for skillpack lifecycle events.
  *
  * Pattern mirrors src/core/audit-slug-fallback.ts + src/core/rerank-audit.ts:
- * ISO-week-rotated JSONL at `~/.gbrain/audit/skillpack-YYYY-Www.jsonl`.
+ * ISO-week-rotated JSONL at `~/.tenxbrain/audit/skillpack-YYYY-Www.jsonl`.
  *
  * One line per scaffold / scaffold-third-party / reference-applied /
  * doctor-run / search event. Best-effort writes — never throws; failures
  * log a stderr warning.
  *
- * `gbrain doctor`'s skillpack_activity check reads the last 7 days to
+ * `tenxbrain doctor`'s skillpack_activity check reads the last 7 days to
  * surface "installed N packs in the last week" as info.
  */
 
@@ -16,7 +16,7 @@ import { assertLegacySkillFilesystemWrite } from './writer-guard.ts';
 import { appendFileSync, mkdirSync, readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { dirname, join } from 'path';
 
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 
 /** Audit event kind. */
 export type SkillpackAuditEventKind =
@@ -66,11 +66,11 @@ function computeIsoWeekFilename(now: Date = new Date()): string {
   return `skillpack-${yyyy}-W${ww}.jsonl`;
 }
 
-/** Resolve the audit directory; honors GBRAIN_AUDIT_DIR. */
+/** Resolve the audit directory; honors TENX_AUDIT_DIR. */
 function resolveAuditDir(): string {
-  const override = process.env.GBRAIN_AUDIT_DIR;
+  const override = process.env.TENX_AUDIT_DIR;
   if (override && override.trim()) return override.trim();
-  return gbrainPath('audit');
+  return tenxbrainPath('audit');
 }
 
 /** Append an event. Best-effort: stderr warn on failure, never throws. */
@@ -90,7 +90,7 @@ export function logSkillpackEvent(event: Omit<SkillpackAuditEvent, 'ts'>): void 
   }
 }
 
-/** Read recent events. Used by `gbrain doctor` for the activity surface. */
+/** Read recent events. Used by `tenxbrain doctor` for the activity surface. */
 export function readRecentSkillpackEvents(days: number): SkillpackAuditEvent[] {
   const auditDir = resolveAuditDir();
   if (!existsSync(auditDir)) return [];

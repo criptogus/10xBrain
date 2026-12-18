@@ -666,7 +666,7 @@ export async function fetchTemporalDateRescue(
       const code = typeof err === 'object' && err !== null ? (err as { code?: unknown }).code : undefined;
       const msg = err instanceof Error ? err.message : String(err);
       if (code !== 'engine_capability_missing' && !msg.includes('engine_capability_missing')) {
-        warnOncePerProcess('temporal-date-boost-rescue-failed', `[gbrain] temporal date rescue arm failed (fail-open): ${msg}`);
+        warnOncePerProcess('temporal-date-boost-rescue-failed', `[tenxbrain] temporal date rescue arm failed (fail-open): ${msg}`);
       }
       return [];
     });

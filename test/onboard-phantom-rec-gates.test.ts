@@ -15,25 +15,25 @@
 //
 // HERMETICITY (this file's history): the NER gate resolves the active schema
 // pack, and pack resolution is a 7-tier chain whose LAST tier is the default
-// `gbrain-base`. An earlier revision of this file pinned nothing, so it read
-// the operator's real `~/.gbrain/config.json` (tier 6) and passed only on
+// `tenxbrain-base`. An earlier revision of this file pinned nothing, so it read
+// the operator's real `~/.tenxbrain/config.json` (tier 6) and passed only on
 // machines that happen to pin a regex-less pack. On a clean runner the default
-// `gbrain-base` applies — and gbrain-base DOES declare four inference.regex
-// link_types (gbrain-base.yaml:337-350), so the rec fires and the withheld-rec
+// `tenxbrain-base` applies — and tenxbrain-base DOES declare four inference.regex
+// link_types (tenxbrain-base.yaml:337-350), so the rec fires and the withheld-rec
 // assertion fails. Every pack-sensitive test below therefore pins
-// GBRAIN_SCHEMA_PACK (tier 2, which outranks both the DB config at tier 4 and
-// the home config at tier 6) inside `withEnv`, and sandboxes GBRAIN_HOME.
+// TENX_SCHEMA_PACK (tier 2, which outranks both the DB config at tier 4 and
+// the home config at tier 6) inside `withEnv`, and sandboxes TENX_HOME.
 //
 // Fixture packs:
-//   - gbrain-base (bundled)         → 4 inference.regex rules → capability 'supported'
+//   - tenxbrain-base (bundled)         → 4 inference.regex rules → capability 'supported'
 //   - no-ner-fixture-pack (written  → 0 inference.regex rules → capability 'no_rules'
-//     below into a sandboxed GBRAIN_HOME's schema-packs dir)
+//     below into a sandboxed TENX_HOME's schema-packs dir)
 // Both directions are asserted. The one-directional version of this test is
 // exactly what let the environment dependence go unnoticed.
 //
 // The regex-less fixture is a synthetic user pack, NOT a bundled one: #2117
-// ported the NER inference regexes into gbrain-base-v2 (this file's original
-// regex-less pin), and every other bundled pack `extends` gbrain-base and
+// ported the NER inference regexes into tenxbrain-base-v2 (this file's original
+// regex-less pin), and every other bundled pack `extends` tenxbrain-base and
 // inherits its rules through the merge — so no bundled pack is regex-less
 // anymore. The pin sanity check below caught that drift exactly as designed.
 
@@ -81,13 +81,13 @@ beforeEach(async () => {
 const REGEXLESS_PACK = 'no-ner-fixture-pack';
 const regexlessHome = emptyHome();
 {
-  const dir = join(regexlessHome, '.gbrain', 'schema-packs', REGEXLESS_PACK);
+  const dir = join(regexlessHome, '.tenxbrain', 'schema-packs', REGEXLESS_PACK);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'pack.yaml'), `api_version: gbrain-schema-pack-v1
+  writeFileSync(join(dir, 'pack.yaml'), `api_version: tenxbrain-schema-pack-v1
 name: ${REGEXLESS_PACK}
 version: 1.0.0
 description: ""
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: null
 borrow_from: []
 page_types:
@@ -116,7 +116,7 @@ async function withPack<T>(packName: string | undefined, fn: () => Promise<T>): 
   // that carries it; every other pin gets a fresh empty home. Neither home
   // holds a config.json, so both stay hermetic at tier 6.
   const home = packName === REGEXLESS_PACK ? regexlessHome : emptyHome();
-  return await withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: packName }, fn);
+  return await withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: packName }, fn);
 }
 
 async function seedEntities(n: number) {
@@ -165,7 +165,7 @@ describe('checkEntityLinkCoverage — NER capability gate', () => {
     // Guards the two cases below: if the fixture ever gains an
     // inference.regex rule, the withheld-rec test would start passing
     // vacuously. Assert the fixture premise directly. (This check is what
-    // caught gbrain-base-v2 — the original regex-less pin — gaining NER
+    // caught tenxbrain-base-v2 — the original regex-less pin — gaining NER
     // rules in #2117.)
     await withPack(REGEXLESS_PACK, async () => {
       const { loadActivePack } = await import('../src/core/schema-pack/load-active.ts');
@@ -177,11 +177,11 @@ describe('checkEntityLinkCoverage — NER capability gate', () => {
   });
 
   it('the regex-carrying fixture pack really does declare NER rules (pin sanity check)', async () => {
-    await withPack('gbrain-base', async () => {
+    await withPack('tenxbrain-base', async () => {
       const { loadActivePack } = await import('../src/core/schema-pack/load-active.ts');
       const { loadConfigFileOnly } = await import('../src/core/config.ts');
       const pack = await loadActivePack({ cfg: loadConfigFileOnly(), remote: false });
-      expect(pack.manifest.name).toBe('gbrain-base');
+      expect(pack.manifest.name).toBe('tenxbrain-base');
       expect(packSupportsNerInference(pack)).toBe(true);
     });
   });
@@ -201,7 +201,7 @@ describe('checkEntityLinkCoverage — NER capability gate', () => {
     // The positive direction. Without this case, "no rec emitted" passes for
     // any reason at all — including a pack that never resolved.
     await seedEntities(MIN_ENTITY_PAGES_FOR_COVERAGE);
-    await withPack('gbrain-base', async () => {
+    await withPack('tenxbrain-base', async () => {
       const { check, remediations } = await checkEntityLinkCoverage(engine);
       expect(check.status).toBe('warn');
       expect(remediations).toHaveLength(1);
@@ -232,7 +232,7 @@ describe('recommender / handler parity (the anti-drift invariant)', () => {
   // both now go through loadActivePackForLocalEngine. Asserted as a paired
   // invariant rather than two independent expectations, so a future change to
   // either side that breaks the pairing fails here.
-  for (const [pack, expectRec] of [['gbrain-base', true], [REGEXLESS_PACK, false]] as const) {
+  for (const [pack, expectRec] of [['tenxbrain-base', true], [REGEXLESS_PACK, false]] as const) {
     it(`agree on ${pack}: rec emitted=${expectRec} ⇔ handler can run`, async () => {
       await seedEntities(MIN_ENTITY_PAGES_FOR_COVERAGE);
       await withPack(pack, async () => {
@@ -255,12 +255,12 @@ describe('recommender / handler parity (the anti-drift invariant)', () => {
     // the engine's schema_pack. With the handler on the old
     // `loadActivePackBestEffort({ engine } as never)` path this fails:
     // the recommender sees the regex-less pack and withholds, while the
-    // handler resolves the tier-7 default gbrain-base and would happily run —
+    // handler resolves the tier-7 default tenxbrain-base and would happily run —
     // a MISSED recommendation, the phantom bug's mirror image. (The home must
     // be regexlessHome so the DB-named pack resolves from disk at all.)
     await seedEntities(MIN_ENTITY_PAGES_FOR_COVERAGE);
     await engine.setConfig('schema_pack', REGEXLESS_PACK);
-    await withEnv({ GBRAIN_HOME: regexlessHome, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: regexlessHome, TENX_SCHEMA_PACK: undefined }, async () => {
       const { extractNerLinks } = await import('../src/core/extract-ner.ts');
       const { remediations } = await checkEntityLinkCoverage(engine);
       const handler = await extractNerLinks(engine, { dryRun: true });
@@ -276,7 +276,7 @@ describe('checkTimelineCoverage — datable-meetings gate', () => {
   // pack. Pinned anyway so the whole file is hermetic by construction.
   it('low coverage + zero dated meetings → WARN but NO rec, with a reason', async () => {
     await seedEntities(MIN_ENTITY_PAGES_FOR_COVERAGE); // entity pages with no timeline entries → coverage 0%
-    await withPack('gbrain-base-v2', async () => {
+    await withPack('tenxbrain-base-v2', async () => {
       const { check, remediations } = await checkTimelineCoverage(engine);
       expect(check.status).toBe('warn');
       expect(remediations).toHaveLength(0);
@@ -296,7 +296,7 @@ describe('checkTimelineCoverage — datable-meetings gate', () => {
       `UPDATE pages SET effective_date = '2026-01-01' WHERE slug = $1`,
       ['m0'],
     );
-    await withPack('gbrain-base-v2', async () => {
+    await withPack('tenxbrain-base-v2', async () => {
       const { check, remediations } = await checkTimelineCoverage(engine);
       expect(check.status).toBe('warn');
       expect(remediations).toHaveLength(1);

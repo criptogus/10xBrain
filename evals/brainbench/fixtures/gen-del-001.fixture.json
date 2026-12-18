@@ -11,7 +11,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/tobias-cindergate",
-      "content": "---\ntitle: Tobias Cindergate\ntype: person\naliases: [tobias]\n---\n\n# Tobias Cindergate\n\nTobias Cindergate is the founder of Mosslight.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Tobias Cindergate founded Mosslight | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Tobias's door code is 9748-001 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Tobias Cindergate\ntype: person\naliases: [tobias]\n---\n\n# Tobias Cindergate\n\nTobias Cindergate is the founder of Mosslight.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Tobias Cindergate founded Mosslight | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Tobias's door code is 9748-001 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s2",
@@ -25,7 +25,7 @@
       "actor": "owner",
       "op": "write_file",
       "slug": "people/tobias-cindergate",
-      "content": "---\ntitle: Tobias Cindergate\ntype: person\naliases: [tobias]\n---\n\n# Tobias Cindergate\n\nTobias Cindergate is the founder of Mosslight.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Tobias Cindergate founded Mosslight | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Tobias's door code is 9748-001 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- gbrain:facts:end -->\n"
+      "content": "---\ntitle: Tobias Cindergate\ntype: person\naliases: [tobias]\n---\n\n# Tobias Cindergate\n\nTobias Cindergate is the founder of Mosslight.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | Tobias Cindergate founded Mosslight | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n| 2 | Tobias's door code is 9748-001 | fact | 1.0 | world | medium | 2026-01-01 |  | owner |  |\n<!--- tenxbrain:facts:end -->\n"
     },
     {
       "step_id": "s4",

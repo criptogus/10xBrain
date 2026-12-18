@@ -85,17 +85,17 @@ function gazetteerFromEntries(entries: Omit<GazetteerEntry, 'tokens'>[]): Gazett
 // ============================================================
 
 describe('findMentionedEntities — pure cases', () => {
-  test('text inside HTML comments is never a mention: a gbrain fence marker does not link a page titled gbrain (#6740)', () => {
+  test('text inside HTML comments is never a mention: a tenxbrain fence marker does not link a page titled tenxbrain (#6740)', () => {
     const g = gazetteerFromEntries([
-      { slug: 'projects/gbrain', source_id: 'default', title: 'gbrain' },
+      { slug: 'projects/tenxbrain', source_id: 'default', title: 'tenxbrain' },
       { slug: 'companies/acme', source_id: 'default', title: 'Acme Example' },
     ]);
-    const body = '## Facts\n<!--- gbrain:facts:begin -->\n| claim |\n<!--- gbrain:facts:end -->\n<!-- Acme Example owns this -->\nNotes.';
+    const body = '## Facts\n<!--- tenxbrain:facts:begin -->\n| claim |\n<!--- tenxbrain:facts:end -->\n<!-- Acme Example owns this -->\nNotes.';
     expect(findMentionedEntities(body, g, { fromSlug: 'notes/n1', fromSourceId: 'default' })).toEqual([]);
-    const prose = '<!-- Acme Example --> We shipped gbrain with Acme Example.';
+    const prose = '<!-- Acme Example --> We shipped tenxbrain with Acme Example.';
     const mentions = findMentionedEntities(prose, g, { fromSlug: 'notes/n1', fromSourceId: 'default' });
     expect(mentions.map(m => [m.slug, m.offset])).toEqual([
-      ['projects/gbrain', prose.indexOf('gbrain')],
+      ['projects/tenxbrain', prose.indexOf('tenxbrain')],
       ['companies/acme', prose.lastIndexOf('Acme Example')],
     ]);
   });

@@ -1,5 +1,5 @@
 /**
- * W0 fix-wave (Tier-1 #14) — `gbrain lint --fix` scans once and reports the
+ * W0 fix-wave (Tier-1 #14) — `tenxbrain lint --fix` scans once and reports the
  * TRUE fixed count.
  *
  * Pre-fix, runLint ran its own read+lint+fix loop for human detail, then
@@ -18,7 +18,7 @@ import { runLintCore } from '../src/commands/lint.ts';
 let dir: string;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-lint-w0-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-lint-w0-'));
 });
 
 afterEach(() => {

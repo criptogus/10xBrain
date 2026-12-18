@@ -2,10 +2,10 @@
  * Per-member tokens on one shared brain: two bearer tokens, one granted
  * source-a and one granted source-b, call `search` (hybrid and
  * `match: "keyword"`), `query` and `recall` concurrently from one process
- * against one real `gbrain serve --http` on Postgres. Each token's results
+ * against one real `tenxbrain serve --http` on Postgres. Each token's results
  * stay inside its own grant on every call, and `source_ids` cannot carry
  * either token into the other member's source. Two more tokens carry the
- * multi-source grant `gbrain auth rescope --token <name> --sources` writes
+ * multi-source grant `tenxbrain auth rescope --token <name> --sources` writes
  * (the member's own source plus a shared one): each reads its own and the
  * shared source, never the other member's. GBRA-156: each member source also
  * holds a `visibility: private` page; the multi-source tokens carry
@@ -21,7 +21,7 @@
  * 3. Existing coverage (serve-http-source-grant) pins one token at a time.
  * 4. No production seam.
  *
- * Run: DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1 \
+ * Run: DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1 \
  *        bun test test/e2e/serve-http-member-tokens.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -61,7 +61,7 @@ describeE2E('/mcp per-member tokens on one shared brain', () => {
   const rescope = (name: string, mode: string) => rescopeLegacyToken(engine, parseRescopeTokenArgs([name, '--private-pages', mode]));
 
   async function insertToken(name: string, sourceId: string): Promise<string> {
-    const token = generateToken('gbrain_');
+    const token = generateToken('tenxbrain_');
     await getConn().unsafe(
       `INSERT INTO access_tokens (id, name, token_hash, permissions) VALUES (gen_random_uuid(), $1, $2, $3::text::jsonb)`,
       [name, hashToken(token), JSON.stringify({ takes_holders: ['world'], source_id: sourceId })],

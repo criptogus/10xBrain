@@ -45,7 +45,7 @@
 // Config:
 //   Reads dream.synthesize.session_corpus_dir + meeting_transcripts_dir
 //   via loadConfigWithEngine() (D9 #10: precedence is file > DB > defaults;
-//   no GBRAIN_DREAM_* env vars exist). Closes PR #1416's silent-config bug
+//   no TENX_DREAM_* env vars exist). Closes PR #1416's silent-config bug
 //   for this caller.
 //
 // Budget: $0.30/source/run, key `cycle.extract_atoms.budget_usd`.
@@ -62,7 +62,7 @@ import { observationDateLine, observationDateRule } from '../ai/date-grounding.t
 import { isConsumerDateGroundingOn } from '../facts/extract.ts';
 import type { BrainEngine, LinkBatchInput } from '../engine.ts';
 import type { PhaseResult } from '../cycle.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { ProgressReporter } from '../progress.ts';
 import { chat as gatewayChat, withBudgetTracker } from '../ai/gateway.ts';
 import { createGlobalLlmHaltTracker, haltedClassOf, providerContentBlockReason, type GlobalLlmErrorClass } from '../ai/errors.ts';
@@ -131,7 +131,7 @@ const TRANSIENT_EXTRACT_ERROR_RE =
 // v0.41.2.1 (D2): brain-page discovery constants.
 //
 // Legacy floor: the pre-pack hardcoded atom-extraction types. Retained as a
-// back-compat union member so a gbrain-base brain never loses an extraction
+// back-compat union member so a tenxbrain-base brain never loses an extraction
 // target when we begin honoring the pack manifest's `extractable` flags.
 const LEGACY_EXTRACTABLE_TYPES = [
   'meeting', 'source', 'article', 'video', 'book', 'original',
@@ -187,7 +187,7 @@ export function unionExtractableTypes(packExtractable: Iterable<string>, packExc
  * Resolve the atom-extraction type allowlist from the active schema pack.
  * Closes the D2 TODO of honoring the pack manifest (so a type declared
  * extractable — e.g. `note` — actually extracts) while preserving behavior for
- * gbrain-base via the legacy-floor union. Fail-soft: any pack-load error falls
+ * tenxbrain-base via the legacy-floor union. Fail-soft: any pack-load error falls
  * back to the legacy floor.
  */
 async function resolveExtractableTypes(): Promise<string[]> {
@@ -216,7 +216,7 @@ export interface ExtractAtomsOpts {
    * Test seam: alternative config loader. Sync OR async — extended in
    * v0.41.2.1 to allow loadConfigWithEngine() (async) to be the default.
    */
-  _loadConfig?: () => GBrainConfig | Promise<GBrainConfig | null> | null;
+  _loadConfig?: () => TenxBrainConfig | Promise<TenxBrainConfig | null> | null;
   /** Test seam: skip transcript discovery; use these transcripts directly. */
   _transcripts?: Array<{ filePath: string; content: string; contentHash: string; root?: { path: string; label: string } }>;
   /**
@@ -260,7 +260,7 @@ export interface ExtractAtomsOpts {
   stopSignal?: AbortSignal;
   /** #5856/#5854: one drain attempt's state shared by its batches: the first batch's BudgetTracker (one cap per attempt) and one publish wait. */
   attempt?: { budgetTracker?: BudgetTracker; writeWait?: MaintenanceWriteWait };
-  /** #9820 (`gbrain batch pickup`): apply stored batch answers only; capture nothing, call no model. */
+  /** #9820 (`tenxbrain batch pickup`): apply stored batch answers only; capture nothing, call no model. */
   batchReplayOnly?: boolean;
   /** Test seam: the batch lane's provider transport. */
   _batchDeps?: BatchLaneDeps;
@@ -632,7 +632,7 @@ export async function tombstonedTranscriptsForHashes(
       // Un-migrated brain: the table lands with v146. Once per process, not a
       // full error line on every cycle until the operator migrates.
       warnOncePerProcess('extract_atoms.transcript_state_missing',
-        `[extract_atoms] extract_atoms_transcript_state is missing (run gbrain migrate); transcript failure counts and tombstones are off until then.`);
+        `[extract_atoms] extract_atoms_transcript_state is missing (run tenxbrain migrate); transcript failure counts and tombstones are off until then.`);
       return new Set();
     }
     console.error(`[extract_atoms] transcript tombstone check failed (assuming none tombstoned): ${isTimeoutError(err) ? 'timeout' : 'provider_error'}`); // class only: an error message can carry a connection string
@@ -644,10 +644,10 @@ export const EXTRACT_ATOMS_MODEL_KEY = 'models.dream.extract_atoms';
 
 /**
  * The model resolution `runPhaseExtractAtoms` uses, shared with the
- * `gbrain models` row so the two cannot diverge (`source` and `label` come
+ * `tenxbrain models` row so the two cannot diverge (`source` and `label` come
  * from the SAME call as `model`). Chain (#6675, decision D3 option B):
  * `models.dream.extract_atoms` > `models.tier.utility` > the key-aware
- * `resolveTierDefault('utility')`. `models.default` and `GBRAIN_MODEL` are
+ * `resolveTierDefault('utility')`. `models.default` and `TENX_MODEL` are
  * deliberately skipped: a frontier generic default must not become the model
  * of the highest-volume dream phase (its cost cap prices the utility tier).
  * Values are trimmed and alias-resolved like `resolveModelDetailed`'s steps.
@@ -972,7 +972,7 @@ export async function runPhaseExtractAtoms(
     }
   }
 
-  // ── gbrain#4148 helpers ────────────────────────────────────────────
+  // ── tenxbrain#4148 helpers ────────────────────────────────────────────
   let malformedOutputs = 0, stoppedOutputs = 0; // #6260: stopped = clipped, or empty under an unconfirmed stop
   const tombstonedForFailures: string[] = [];
   // v146: transcript tombstones ride a SEPARATE array. `tombstoned_for_failures`
@@ -992,7 +992,7 @@ export async function runPhaseExtractAtoms(
   let hardFailureCount = 0;
   let writesPending = 0; // #5601: accepted atom batches still publishing (progress, not failures)
   let heldFailed = 0;
-  // GBRA-161: one run id for the receipt and every generation this run publishes (`gbrain repair generations --run`).
+  // GBRA-161: one run id for the receipt and every generation this run publishes (`tenxbrain repair generations --run`).
   const runId = `atoms-${Date.now().toString(36)}-${sourceId.slice(0, 4)}`;
   let inputTruncated = 0; // #6503: items cut at the input cap this run (partial disposition, see extract-atoms-input.ts)
 
@@ -1055,7 +1055,7 @@ export async function runPhaseExtractAtoms(
     }
   }
 
-  // gbrain#4148 content-deterministic classes: hash-keyed bounded tombstone (v146: transcripts too).
+  // tenxbrain#4148 content-deterministic classes: hash-keyed bounded tombstone (v146: transcripts too).
   async function recordDeterministicFailure(item: WorkItem, source: string, error: string): Promise<void> {
     hardFailureCount++;
     await atomBatchApplied(batchRun, item); // #9820: a replayed answer that fails deterministically is consumed too
@@ -1139,7 +1139,7 @@ export async function runPhaseExtractAtoms(
 
       estimatedSpendUsd = budgetTracker.totalSpent;
 
-      // gbrain#4148: typed outcome — malformed output is a FAILURE (counted
+      // tenxbrain#4148: typed outcome — malformed output is a FAILURE (counted
       // toward the bounded tombstone below), never a zero-yield success.
       const parseOutcome = parseAtomsOutcome(result.text, result.stopReason);
       if (!parseOutcome.ok) {
@@ -1159,7 +1159,7 @@ export async function runPhaseExtractAtoms(
         // unchanged (edits re-eligibilize, mirroring atom-row staleness).
         // Only stamped after a SUCCESSFUL chat call — LLM failures take the
         // catch path below and stay retryable, and malformed output is
-        // counted above (gbrain#4148), never stamped as success.
+        // counted above (tenxbrain#4148), never stamped as success.
         //
         // v146: transcripts now stamp too, IMMEDIATELY, exactly as pages do —
         // a zero-yield is a settled answer about this content, not a failure,
@@ -1186,7 +1186,7 @@ export async function runPhaseExtractAtoms(
       }
 
       if (!opts.dryRun) {
-        // gbrain#4148 completion receipt: atoms import with a PROVISIONAL
+        // tenxbrain#4148 completion receipt: atoms import with a PROVISIONAL
         // source_hash (`pending:<hash>`) that discovery's NOT-EXISTS check
         // can never match, then ONE flip UPDATE marks the whole item done
         // after every atom persisted. Pre-fix, atom writes were per-atom
@@ -1291,7 +1291,7 @@ export async function runPhaseExtractAtoms(
           }
           if (!managed) totalAtomsExtracted++;
         }
-        // #3961: bank the provenance edges so `gbrain backlinks <source-page>`
+        // #3961: bank the provenance edges so `tenxbrain backlinks <source-page>`
         // and the graph surface atom lineage. ON CONFLICT-deduped by the
         // batch write, so a retry after either this write or the completion
         // flip converges instead of duplicating. #4733: this MUST precede the
@@ -1346,7 +1346,7 @@ export async function runPhaseExtractAtoms(
       if (concurrent) { if (concurrent === 'done') duplicatesSkipped++; else if (concurrent === 'held') heldFailed++; else writesPending++; continue; }
       const written = managed && origin ? await atomWriteFailure(engine, managed, origin, err) : null; // #7514: never a provider error
       if (written) { hardFailureCount++; failures.push({ source: originLabel, ...written }); continue; }
-      // gbrain#4148: classify. Transient provider/infra errors (timeouts,
+      // tenxbrain#4148: classify. Transient provider/infra errors (timeouts,
       // rate limits, 5xx, network) stay retryable and are NOT counted toward
       // any tombstone. A provider content block (prompt-level refusal) is
       // content-deterministic: it takes the bounded tombstone path before the
@@ -1411,7 +1411,7 @@ export async function runPhaseExtractAtoms(
     }
   }
   if (!opts.dryRun && !hardStopped) {
-    // gbrain#4148 / TRANSIENT_EXTRACT_ERROR_RE: transient provider/infra
+    // tenxbrain#4148 / TRANSIENT_EXTRACT_ERROR_RE: transient provider/infra
     // failures (rate limits, timeouts, 5xx, network) are "retryable, never
     // counted" by design — count only hardFailureCount here, not
     // failures.length (which stays inclusive, for CLI/receipt reporting),

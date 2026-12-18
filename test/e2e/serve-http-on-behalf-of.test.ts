@@ -1,7 +1,7 @@
 /**
- * GBRA-231 shared agents over the real `gbrain serve --http` (serve-http-mcp.ts): one bot token whose
+ * GBRA-231 shared agents over the real `tenxbrain serve --http` (serve-http-mcp.ts): one bot token whose
  * may_act_for lists two members reads, per call, only what the asserted audience may read, from the
- * X-Gbrain-On-Behalf-Of header or request-level _meta.on_behalf_of, and every response names that view in
+ * X-tenxbrain-On-Behalf-Of header or request-level _meta.on_behalf_of, and every response names that view in
  * _meta.access.
  *
  * 1. Protects: the shared-agent read boundary on the production HTTP transport, not only dispatch.
@@ -10,7 +10,7 @@
  * 3. Existing coverage: test/access-on-behalf-of.test.ts pins dispatch and the legacy bearer transport.
  * 4. No production seam.
  *
- * Run: DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1 bun test test/e2e/serve-http-on-behalf-of.test.ts
+ * Run: DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1 bun test test/e2e/serve-http-on-behalf-of.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { setupDB, teardownDB, hasDatabase, removeMembers } from './helpers.ts';
@@ -77,7 +77,7 @@ describeE2E('/mcp shared agent on_behalf_of over serve --http', () => {
     const res = await fetch(`${BASE}/mcp`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${bot}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
-        ...(ch.header !== undefined ? { 'X-Gbrain-On-Behalf-Of': ch.header } : {}) },
+        ...(ch.header !== undefined ? { 'X-tenxbrain-On-Behalf-Of': ch.header } : {}) },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
         params: { name: 'get_page', arguments: { slug }, ...(ch.meta ? { _meta: { on_behalf_of: ch.meta } } : {}) } }),
     });
@@ -104,12 +104,12 @@ describeE2E('/mcp shared agent on_behalf_of over serve --http', () => {
     expect((named.meta?.access as Record<string, unknown>).member).toBeNull();
   }, 60_000);
 
-  test('GBRA-498: a room from the X-Gbrain-Room header or request _meta.room marks the answer over serve --http', async () => {
+  test('GBRA-498: a room from the X-tenxbrain-Room header or request _meta.room marks the answer over serve --http', async () => {
     const roomCall = async (ch: { header?: string; meta?: string[] }) => {
       const res = await fetch(BASE + '/mcp', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + bot, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
-          ...(ch.header !== undefined ? { 'X-Gbrain-Room': ch.header } : {}) },
+          ...(ch.header !== undefined ? { 'X-tenxbrain-Room': ch.header } : {}) },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
           params: { name: 'get_page', arguments: { slug: 'notes/room-open' }, ...(ch.meta ? { _meta: { room: ch.meta } } : {}) } }),
       });
@@ -130,7 +130,7 @@ describeE2E('/mcp shared agent on_behalf_of over serve --http', () => {
   test('an audience outside may_act_for reads nothing and names the operator command', async () => {
     const out = await call(PAGES.alice.slug, { header: 'alice-example, eve-example' });
     expect(out.text).toContain('on_behalf_of_not_permitted');
-    expect(out.text).toContain('gbrain auth rescope --token obo-e2e-bot');
+    expect(out.text).toContain('tenxbrain auth rescope --token obo-e2e-bot');
     expect(out.text).not.toContain(PAGES.alice.canary);
   }, 30_000);
 });

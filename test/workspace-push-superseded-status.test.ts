@@ -2,7 +2,7 @@
  * #5799: a push-status record that a managed worktree has superseded must not
  * feed the hook's FAILING banner or staleness note. The predicate is pure
  * apart from the managed-root marker lookup, exercised here with a real
- * `.gbrain-managed` marker in a temp dir; no git, no engine, no env mutation.
+ * `.tenxbrain-managed` marker in a temp dir; no git, no engine, no env mutation.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,12 +14,12 @@ let dir: string;
 let managedRoot: string;
 let plainRoot: string;
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-push-superseded-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-push-superseded-'));
   managedRoot = join(dir, 'managed');
   plainRoot = join(dir, 'plain');
   mkdirSync(managedRoot);
   mkdirSync(plainRoot);
-  writeFileSync(join(managedRoot, '.gbrain-managed'), '');
+  writeFileSync(join(managedRoot, '.tenxbrain-managed'), '');
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

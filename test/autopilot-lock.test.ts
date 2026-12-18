@@ -7,12 +7,12 @@ import {
   decideLockAcquisition,
   isPidAlive,
 } from '../src/commands/autopilot.ts';
-import { looksLikeGbrainAutopilotCommand, readProcessCommand } from '../src/core/autopilot-lock.ts';
+import { looksLiketenxbrainAutopilotCommand, readProcessCommand } from '../src/core/autopilot-lock.ts';
 
 let tmp: string;
 let lockPath: string;
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-lock-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-lock-'));
   lockPath = join(tmp, 'autopilot.lock');
 });
 
@@ -46,11 +46,11 @@ describe('decideLockAcquisition', () => {
     });
   });
 
-  test('keeps a lock whose holder is a live gbrain autopilot process', () => {
+  test('keeps a lock whose holder is a live tenxbrain autopilot process', () => {
     writeFileSync(lockPath, '1234');
     expect(decideLockAcquisition(lockPath, process.pid, {
       isPidAlive: (pid) => pid === 1234,
-      readProcessCommand: () => 'gbrain autopilot --repo repo',
+      readProcessCommand: () => 'tenxbrain autopilot --repo repo',
     })).toEqual({
       action: 'exit',
       holderPid: 1234,
@@ -58,7 +58,7 @@ describe('decideLockAcquisition', () => {
     });
   });
 
-  test('keeps a STALE lock whose holder is a live gbrain autopilot process', () => {
+  test('keeps a STALE lock whose holder is a live tenxbrain autopilot process', () => {
     // The age gate applies only to non-autopilot holders: a genuine autopilot
     // sibling is never stolen no matter how old the lockfile mtime is.
     writeFileSync(lockPath, '1234');
@@ -66,7 +66,7 @@ describe('decideLockAcquisition', () => {
     utimesSync(lockPath, stale, stale);
     expect(decideLockAcquisition(lockPath, process.pid, {
       isPidAlive: (pid) => pid === 1234,
-      readProcessCommand: () => 'gbrain autopilot --repo repo',
+      readProcessCommand: () => 'tenxbrain autopilot --repo repo',
     })).toEqual({
       action: 'exit',
       holderPid: 1234,
@@ -155,11 +155,11 @@ describe('readProcessCommand', () => {
     const cmd = readProcessCommand(1234, {
       readCmdlineFile: (path) => {
         seen.push(path);
-        return Buffer.from('gbrain\0autopilot\0--repo\0repo\0');
+        return Buffer.from('tenxbrain\0autopilot\0--repo\0repo\0');
       },
     });
     expect(seen).toEqual(['/proc/1234/cmdline']);
-    expect(cmd).toBe('gbrain autopilot --repo repo');
+    expect(cmd).toBe('tenxbrain autopilot --repo repo');
   });
 
   test('falls back to ps when the cmdline probe throws', () => {
@@ -195,15 +195,15 @@ describe('readProcessCommand', () => {
       },
       execFile: (file, args) => {
         calls.push([file, args]);
-        return 'C:\\Users\\u\\.bun\\bin\\gbrain.exe autopilot --repo C:\\brain\r\n';
+        return 'C:\\Users\\u\\.bun\\bin\\tenxbrain.exe autopilot --repo C:\\brain\r\n';
       },
     });
-    expect(cmd).toBe('C:\\Users\\u\\.bun\\bin\\gbrain.exe autopilot --repo C:\\brain');
+    expect(cmd).toBe('C:\\Users\\u\\.bun\\bin\\tenxbrain.exe autopilot --repo C:\\brain');
     expect(calls).toHaveLength(1);
     expect(calls[0][0]).toBe('powershell.exe');
     expect(calls[0][1].join(' ')).toContain('Get-CimInstance Win32_Process');
     expect(calls[0][1].join(' ')).toContain('ProcessId=1234');
-    expect(looksLikeGbrainAutopilotCommand(cmd!)).toBe(true);
+    expect(looksLiketenxbrainAutopilotCommand(cmd!)).toBe(true);
   });
 
   test('win32: returns null when powershell fails or the process is gone (#4563)', () => {
@@ -224,20 +224,20 @@ describe('readProcessCommand', () => {
   });
 });
 
-describe('looksLikeGbrainAutopilotCommand', () => {
+describe('looksLiketenxbrainAutopilotCommand', () => {
   test('matches packaged and source-tree autopilot invocations', () => {
-    expect(looksLikeGbrainAutopilotCommand('gbrain autopilot --repo repo')).toBe(true);
-    expect(looksLikeGbrainAutopilotCommand('./gbrain/src/cli.ts autopilot')).toBe(true);
-    expect(looksLikeGbrainAutopilotCommand('bun src/cli.ts autopilot --repo repo')).toBe(true);
+    expect(looksLiketenxbrainAutopilotCommand('tenxbrain autopilot --repo repo')).toBe(true);
+    expect(looksLiketenxbrainAutopilotCommand('./tenxbrain/src/cli.ts autopilot')).toBe(true);
+    expect(looksLiketenxbrainAutopilotCommand('bun src/cli.ts autopilot --repo repo')).toBe(true);
   });
 
   test('matches a Windows command line with the executable quoted under a path with spaces', () => {
-    expect(looksLikeGbrainAutopilotCommand('"C:\\Program Files\\gbrain\\gbrain.exe" autopilot --repo "C:\\my brain"')).toBe(true);
+    expect(looksLiketenxbrainAutopilotCommand('"C:\\Program Files\\tenxbrain\\tenxbrain.exe" autopilot --repo "C:\\my brain"')).toBe(true);
   });
 
   test('rejects unrelated live processes', () => {
-    expect(looksLikeGbrainAutopilotCommand('/sbin/launchd')).toBe(false);
-    expect(looksLikeGbrainAutopilotCommand('/usr/bin/python worker.py')).toBe(false);
+    expect(looksLiketenxbrainAutopilotCommand('/sbin/launchd')).toBe(false);
+    expect(looksLiketenxbrainAutopilotCommand('/usr/bin/python worker.py')).toBe(false);
   });
 
   for (const extension of ['ts', 'js', 'mjs']) {
@@ -255,7 +255,7 @@ describe('looksLikeGbrainAutopilotCommand', () => {
       `bun ../src/cli.${extension} autopilot`,
       `node /project/dist/cli.${extension} autopilot --repo repo`,
     ])('matches quoted and unquoted source paths: %s', (command) => {
-      expect(looksLikeGbrainAutopilotCommand(command)).toBe(true);
+      expect(looksLiketenxbrainAutopilotCommand(command)).toBe(true);
     });
   }
 
@@ -266,9 +266,9 @@ describe('looksLikeGbrainAutopilotCommand', () => {
     'bun "C:/Users/Example User/project/src/cli.ts.bak" autopilot',
     'bun "C:/Users/Example User/project/src/cli.jsx" autopilot',
     'bun "C:/Users/Example User/project/src/cli.ts"suffix autopilot',
-    'other-gbrain autopilot',
+    'other-tenxbrain autopilot',
     'python worker.py autopilot',
   ])('rejects commands outside script and argument boundaries: %s', (command) => {
-    expect(looksLikeGbrainAutopilotCommand(command)).toBe(false);
+    expect(looksLiketenxbrainAutopilotCommand(command)).toBe(false);
   });
 });

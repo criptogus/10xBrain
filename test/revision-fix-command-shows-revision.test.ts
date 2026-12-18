@@ -14,14 +14,14 @@ let home: string;
 async function cli(args: string[]) {
   const child = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], {
     cwd: home, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore',
-    env: { PATH: process.env.PATH, HOME: home, GBRAIN_HOME: home, GBRAIN_DISABLE_UPDATE_CHECK: '1', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' },
+    env: { PATH: process.env.PATH, HOME: home, TENX_HOME: home, TENX_DISABLE_UPDATE_CHECK: '1', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' },
   });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { stdout, stderr, code };
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-revision-fix-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-revision-fix-'));
   const init = await cli(['init', '--pglite', '--no-embedding']);
   expect(init.code, init.stderr).toBe(0);
 }, 120_000);
@@ -38,7 +38,7 @@ describe('revision_required fix command', () => {
     const envelope = JSON.parse(refused.stdout);
     expect(envelope.code).toBe('revision_required');
     const argv: string[] = envelope.fix.argv;
-    expect(argv[0]).toBe('gbrain');
+    expect(argv[0]).toBe('tenxbrain');
 
     const read = await cli(['get', 'notes/bob', '--json']);
     const revision: string = JSON.parse(read.stdout).revision;

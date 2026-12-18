@@ -39,7 +39,7 @@ const EFFECT_FENCE_CLEAR_SQL = `NOT EXISTS (SELECT 1 FROM persistence_worktree_r
 /** `settleNoopEmbeddingRows`: $1 the effect ids. The runner's claim and completion of a no-op effect, in one update. */
 export const NOOP_SETTLE_UPDATE_SQL = `UPDATE persistence_effects SET state='committed', error_code=NULL, attempts=attempts+1,
         data=data-'retry_slugs'-'target_failures'-'failing_target', execution_token=NULL, claim_expires_at=NULL, claim_owner=NULL, outcome='{}'::jsonb, updated_at=now()
-      WHERE id=ANY($1::text[]::bigint[]) AND state='queued' AND recovery IS NULL AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING id, request_id`;
+      WHERE id=ANY($1::text[]::bigint[]) AND state='queued' AND recovery IS NULL AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING id, request_id`;
 
 /** One effect of the locked window: its id as text and the page it names (null when its data names none). */
 export interface NoopSettleWindowRow { id: string; page_id: number | null }

@@ -5,7 +5,7 @@
  * refusal as a generic error: it counted the item but never took the bounded content-block tombstone, and the same item
  * went back to the model on every run.
  *
- * A POSIX shell stub at GBRAIN_CLAUDE_CLI_BIN plays the CLI; the extract_atoms case runs the real gateway `chat()` with
+ * A POSIX shell stub at TENX_CLAUDE_CLI_BIN plays the CLI; the extract_atoms case runs the real gateway `chat()` with
  * the claude-cli recipe, so the error is built by the real adapter and normalized by the real gateway.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -49,7 +49,7 @@ async function withCli<T>(body: unknown, run: () => Promise<T>): Promise<T> {
   const bin = join(dir, 'claude');
   writeFileSync(bin, `#!/bin/sh\ncat > /dev/null\ncat "${response}"\nexit 1\n`);
   chmodSync(bin, 0o755);
-  try { return await withEnv({ GBRAIN_CLAUDE_CLI_BIN: bin, CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined }, run); }
+  try { return await withEnv({ TENX_CLAUDE_CLI_BIN: bin, CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined }, run); }
   finally { rmSync(dir, { recursive: true, force: true }); }
 }
 

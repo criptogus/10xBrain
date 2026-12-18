@@ -8,7 +8,7 @@
  * Regression it catches: a Postgres text form (a `datemultirange`, a `uuid`, a `text[]`, a `timestamptz` with a zone offset,
  * `jsonb` key order) that decodes differently from the PGLite text the other file produces.
  * Needs DATABASE_URL; the read-back tests also need the addon `bun run rust:build` writes and skip without it
- * (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). The test that the seed reads and sends every column
+ * (TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). The test that the seed reads and sends every column
  * without a token hash in its record needs no addon, so this file always runs against the database.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -29,10 +29,10 @@ import {
 } from '../helpers/shadow-seed-state-fixture.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const d = hasDatabase() ? describe : describe.skip;
 const withAddon = test.skipIf(!HAVE_ADDON);
@@ -44,7 +44,7 @@ let addon: RustAddon;
 const dirs: string[] = [];
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-state-pg-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-state-pg-'));
   dirs.push(dir);
   return dir;
 }
@@ -60,7 +60,7 @@ const keyOf: Record<(typeof STATE_RELATIONS)[number], string[]> = {
 d('shadow seed of the identity, link, purge and token relations from Postgres', () => {
   beforeAll(async () => {
     template = await persistencePostgresTemplate(process.env.DATABASE_URL!);
-    if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   }, 120_000);
   afterAll(async () => { await template.dispose(); });
   beforeEach(async () => { ({ engine, close } = await template.clone()); }, 60_000);

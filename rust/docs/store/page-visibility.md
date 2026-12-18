@@ -8,7 +8,7 @@ A remote page write first learns whether its caller may see the page it names, w
 caller reads, what its visibility check opens with, and whether a stored writer carries a slug fence. PGLite and
 Postgres ran these reads through `executeRaw` in `src/core/persistence/page-visibility.ts` (`remoteTargetHidden`,
 `remotePageAccess`, `authorizePageVisibility` and `storedOwnerSpeaksForItself`). The SQL now lives in `src/core/engine-sql/page-visibility.ts`. The store answers
-the page reads from its page records (`crates/gbrain-store/src/page_visibility.rs`) and the fence from the
+the page reads from its page records (`crates/10xbrain-store/src/page_visibility.rs`) and the fence from the
 local writer registration it already keeps; it adds no keys.
 
 | JS | Resolves | Mirrors |

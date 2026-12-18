@@ -55,7 +55,7 @@ beforeAll(async () => {
   await engine.initSchema();
   stdio = await registerLocalWriter(engine, 'stdio');
   cli = await registerLocalWriter(engine, 'cli');
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-takes-ops-repo-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-ops-repo-'));
   await engine.setConfig('sync.repo_path', repo);
   for (const slug of ['people/alice-example', 'companies/acme-example', 'notes/lockrace', 'notes/registered-root']) {
     await seedFixture(slug);
@@ -253,7 +253,7 @@ describe('takes_resolve', () => {
   });
 
   test('resolves a Git-root source_path when local_path is a repo subdirectory', async () => {
-    const gitRoot = mkdtempSync(join(tmpdir(), 'gbrain-takes-scoped-source-'));
+    const gitRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-scoped-source-'));
     extraRoots.push(gitRoot);
     mkdirSync(join(gitRoot, '.git'));
     const sourceRoot = join(gitRoot, 'public', 'changelog');
@@ -329,7 +329,7 @@ describe('takes-write guards (invalid_input / row_inactive / md-absent / mcp_res
       // Newline in the claim: fence cells are single-line.
       { slug: 'notes/guards-input', claim: 'line one\nline two', kind: 'fact', holder: 'world' },
       // Fence-marker text in the claim: fence-injection refusal.
-      { slug: 'notes/guards-input', claim: 'contains gbrain:takes marker', kind: 'fact', holder: 'world' },
+      { slug: 'notes/guards-input', claim: 'contains tenxbrain:takes marker', kind: 'fact', holder: 'world' },
       // Out-of-range weight (docs promise 0..1; DB would clamp → md/DB divergence).
       { slug: 'notes/guards-input', claim: 'ok claim', kind: 'fact', holder: 'world', weight: 7 },
       // Malformed since date (must be YYYY-MM or YYYY-MM-DD).
@@ -457,7 +457,7 @@ describe('takes-write adversarial regressions (F1 cross-holder / P1-2 containmen
   });
 
   test('P1-2: a symlinked page dir that escapes the repo root is refused; nothing is written outside the tree', async () => {
-    const external = mkdtempSync(join(tmpdir(), 'gbrain-takes-external-'));
+    const external = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-external-'));
     extraRoots.push(external);
     // repo/escape-link → external (a sibling tree outside the repo root).
     symlinkSync(external, join(repo, 'escape-link'), 'dir');
@@ -507,7 +507,7 @@ describe('takes-write adversarial regressions (F1 cross-holder / P1-2 containmen
   });
 
   test('P1-1: a source with its own local_path publishes only under its registered root', async () => {
-    const sourceRoot = mkdtempSync(join(tmpdir(), 'gbrain-takes-source-root-'));
+    const sourceRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-takes-source-root-'));
     extraRoots.push(sourceRoot);
     const sourceId = 'takes-own-root';
     await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, sourceRoot]);
@@ -551,7 +551,7 @@ describe('concurrency [ENG-E4/EV11]', () => {
 
 // #3605: shared-repo pages whose on-disk file name differs from the slug.
 // The recorded `source_path` (or a contained `file://` `source_uri` from
-// `gbrain capture --file`) is the file of record; the slug-derived path
+// `tenxbrain capture --file`) is the file of record; the slug-derived path
 // minted a stray twin on add and refused update/resolve with
 // takes_mirror_unavailable even though the page's file was right there.
 describe('takes-write recorded source_path routing (#3605)', () => {

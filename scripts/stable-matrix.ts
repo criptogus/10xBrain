@@ -19,7 +19,7 @@ import { failingFrom, ISSUE_LABEL, ISSUE_MARKER, parseRedFrom } from './upgrade-
 
 export const MATRIX_WORKFLOW = '.github/workflows/upgrade-matrix.yml';
 export const MATRIX_RECEIPT_ARTIFACT = 'upgrade-matrix-receipt';
-export const MATRIX_RECEIPT_SCHEMA = 'gbrain-upgrade-matrix-run/1';
+export const MATRIX_RECEIPT_SCHEMA = 'tenxbrain-upgrade-matrix-run/1';
 /** The `important:` classes that may pass an open upgrade break (with a run that fails only on the from-versions it names). */
 export const BREAK_PASS_CLASSES = ['security', 'data-loss'] as const;
 

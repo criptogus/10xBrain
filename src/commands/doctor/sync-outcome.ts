@@ -57,9 +57,9 @@ export async function noSuccessfulSync(engine: BrainEngine, sourceId: string, di
   if (attempt.live_job && attempt.state !== 'holds_pending' && liveCeilingMs !== undefined && runningMs > liveCeilingMs) {
     const ranFor = runningMs >= 3600_000 ? `${Math.floor(runningMs / 3600_000)}h` : `${Math.max(1, Math.floor(runningMs / 60_000))}m`;
     return {
-      issue: `Source ${display}: no successful sync recorded; sync job #${attempt.job_id} has run for ${ranFor} without finishing; inspect it with \`gbrain jobs get ${attempt.job_id}\``,
+      issue: `Source ${display}: no successful sync recorded; sync job #${attempt.job_id} has run for ${ranFor} without finishing; inspect it with \`tenxbrain jobs get ${attempt.job_id}\``,
       entry: { ...base, code: 'sync_no_successful_sync', reason: 'last_attempt_unsuccessful',
-        fix: { argv: ['gbrain', 'jobs', 'get', String(attempt.job_id), '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify: VERIFY, docs: DOCS,
+        fix: { argv: ['tenxbrain', 'jobs', 'get', String(attempt.job_id), '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify: VERIFY, docs: DOCS,
           why: `Read-only: sync job #${attempt.job_id} of ${sourceId} keeps its job lock but has run past the staleness ceiling; read its progress before cancelling it.` } },
     };
   }
@@ -74,12 +74,12 @@ export async function noSuccessfulSync(engine: BrainEngine, sourceId: string, di
     entry: { ...base, held: 0, code: 'sync_usage_limited', reason: 'usage_limit',
       fix: waitFix(`The last sync of ${sourceId} stopped at the provider's usage limit with nothing else failed; the unread range stays open and the next scheduled sync resumes it. Starting one now would hit the same limit.`) },
   };
-  const retry: Action = { argv: ['gbrain', 'sync', '--source', sourceId, ...(managed ? ['--no-pull'] : [])], consent: [], actor: 'agent', requires_exclusive: false,
+  const retry: Action = { argv: ['tenxbrain', 'sync', '--source', sourceId, ...(managed ? ['--no-pull'] : [])], consent: [], actor: 'agent', requires_exclusive: false,
     verify: VERIFY, docs: DOCS, why: `No successful sync of ${sourceId} is recorded; this runs one and stamps last_sync_at when it succeeds.` };
   const inspect: Action = attempt.job_id !== null && !managed
-    ? { argv: ['gbrain', 'jobs', 'get', String(attempt.job_id), '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify: VERIFY, docs: DOCS,
+    ? { argv: ['tenxbrain', 'jobs', 'get', String(attempt.job_id), '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify: VERIFY, docs: DOCS,
       why: `Read-only: sync job #${attempt.job_id}'s status, result and error, before retrying.` }
-    : { argv: ['gbrain', 'sync', 'status', '--source', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify: VERIFY, docs: DOCS,
+    : { argv: ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'], consent: [], actor: 'agent', requires_exclusive: false, verify: VERIFY, docs: DOCS,
       why: `Read-only: the held files of ${sourceId}, each with its safe action, and the next step.` };
   const fix = attempt.state === 'attempt_queued'
     ? waitFix(`Sync job #${attempt.job_id} of ${sourceId} is queued or running; wait for it instead of starting another.`)
@@ -89,7 +89,7 @@ export async function noSuccessfulSync(engine: BrainEngine, sourceId: string, di
   const what = attempt.state === 'no_attempt'
     ? `no attempt recorded${attempt.unreadable ? ` (last attempt unreadable: ${attempt.unreadable})` : ''}`
     : `last attempt ${attempt.last_attempt_at ?? 'at an unknown time'}, result ${attempt.result ?? 'unknown'}, ${attempt.held} held`;
-  const step = attempt.state === 'attempt_queued' ? 'wait for the queued sync' : attempt.state === 'holds_pending' ? `inspect holds with \`gbrain sync status --source ${sourceId}\``
+  const step = attempt.state === 'attempt_queued' ? 'wait for the queued sync' : attempt.state === 'holds_pending' ? `inspect holds with \`tenxbrain sync status --source ${sourceId}\``
     : `run \`${retry.argv!.join(' ')}\``;
   return {
     issue: `Source ${display}: no successful sync recorded; ${what}; ${step}`,
@@ -99,30 +99,30 @@ export async function noSuccessfulSync(engine: BrainEngine, sourceId: string, di
 }
 
 /**
- * A content directory only its content-setup receipt claims (an owned root outside gbrain's own content directory) is
+ * A content directory only its content-setup receipt claims (an owned root outside tenxbrain's own content directory) is
  * writer-owned only while persistence is on; otherwise it still has no successful sync, but sync refuses it
  * (`sync_not_applicable`), so the step named is the import that refusal names.
  */
 export function receiptContentDirectory(dir: SyncContentDirectory, display: string): { issue: string; entry: SyncOutcomeEntry } {
   const fix = syncNotApplicableError(dir).fix!;
   return {
-    issue: `Source ${display}: no successful sync recorded; its content-setup receipt makes it a gbrain-owned content directory, where sync does not apply; add files with \`${fix.argv!.join(' ')}\``,
+    issue: `Source ${display}: no successful sync recorded; its content-setup receipt makes it a tenxbrain-owned content directory, where sync does not apply; add files with \`${fix.argv!.join(' ')}\``,
     entry: { source_id: dir.sourceId, code: 'sync_no_successful_sync', reason: 'content_directory', last_attempt_at: null, result: null, held: 0, job_id: null, fix },
   };
 }
 
 /**
- * C-7 (#6892): a gbrain-owned content source never syncs, and doctor exempts it only while its content receipt names
+ * C-7 (#6892): a tenxbrain-owned content source never syncs, and doctor exempts it only while its content receipt names
  * the source's root. A receipt left on an old root (a transfer or relocation, or a set-path still to run) is
- * `content_receipt_stale`, fixed by the preview of `gbrain repair content-receipt-root`, never by a sync that refuses.
+ * `content_receipt_stale`, fixed by the preview of `tenxbrain repair content-receipt-root`, never by a sync that refuses.
  */
 function contentReceiptStale(sourceId: string, display: string): { issue: string; entry: SyncOutcomeEntry } {
-  const fix = agentFix(['gbrain', 'repair', 'content-receipt-root', '--source', sourceId],
+  const fix = agentFix(['tenxbrain', 'repair', 'content-receipt-root', '--source', sourceId],
     `The content receipt of ${sourceId} names another root than the source and its owner binding (a writer transfer or relocation moved it). `
       + 'The preview checks the owner\'s tree against the recorded manifest and prints the apply command with its hash, or names what to fix first; writes nothing.',
     'sync_freshness', { docs: 'docs/guides/repair.md#content-receipt-root' });
   return {
-    issue: `Source ${display}: no successful sync recorded; it is a gbrain-owned content directory whose content receipt names an old root, so sync does not apply and doctor cannot exempt it; run \`${fix.argv!.join(' ')}\``,
+    issue: `Source ${display}: no successful sync recorded; it is a tenxbrain-owned content directory whose content receipt names an old root, so sync does not apply and doctor cannot exempt it; run \`${fix.argv!.join(' ')}\``,
     entry: { source_id: sourceId, code: 'content_receipt_stale', reason: 'receipt_root_moved', last_attempt_at: null, result: null, held: 0, job_id: null, fix },
   };
 }
@@ -149,14 +149,14 @@ export async function stoppedConnectorIssues(engine: BrainEngine, sources: Array
 
 /**
  * #6834: the fix for stale managed sources whose unfinished cursor no sync can publish (its checkpoint lost to a
- * `last_commit` that moved outside the run): `gbrain repair managed-sync-orphans` retires it, so the remedy is the
+ * `last_commit` that moved outside the run): `tenxbrain repair managed-sync-orphans` retires it, so the remedy is the
  * preview, not another sync. Null when none of them has a `checkpoint_moved` cursor or the read fails.
  */
 export async function checkpointMovedFix(engine: BrainEngine, staleIds: string[]): Promise<{ fix: Action; note: string } | null> {
   const moved = (await classifyManagedSyncOrphans(engine, staleIds).catch(() => ({ orphans: [] }))).orphans.filter(orphan => orphan.reason === 'checkpoint_moved');
   if (!moved.length) return null;
   const ids = [...new Set(moved.map(orphan => orphan.source_id))];
-  const fix = agentFix(['gbrain', 'repair', 'managed-sync-orphans', ...(ids.length === 1 ? ['--source', ids[0]!] : [])],
+  const fix = agentFix(['tenxbrain', 'repair', 'managed-sync-orphans', ...(ids.length === 1 ? ['--source', ids[0]!] : [])],
     `The unfinished sync of ${ids.join(', ')} can never checkpoint (its source's last_commit moved outside the run), so a plain sync stays blocked. The preview lists the cursor and prints the apply command with its hash; writes nothing.`,
     'sync_freshness', { docs: 'docs/guides/repair.md#managed-sync-orphans' });
   return { fix, note: `. ${fix.why} Run \`${fix.argv!.join(' ')}\`` };

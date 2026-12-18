@@ -40,7 +40,7 @@ async function setupRig(): Promise<TestRig> {
   await engine.initSchema();
   return {
     engine,
-    brainDir: '/tmp/gbrain-patterns-test',
+    brainDir: '/tmp/tenxbrain-patterns-test',
     cleanup: async () => {
       try { await engine.disconnect(); } catch { /* */ }
     },
@@ -101,7 +101,7 @@ describe('E2E patterns — disabled', () => {
     }
   }, 30_000);
 
-  // issue #2860 — `gbrain dream --phase patterns --once` must bypass the
+  // issue #2860 — `tenxbrain dream --phase patterns --once` must bypass the
   // enabled gate WITHOUT touching config (the whole point: the old
   // toggle-on/run/toggle-off workaround left `enabled` stuck true forever
   // if the process died between steps, running patterns hourly and

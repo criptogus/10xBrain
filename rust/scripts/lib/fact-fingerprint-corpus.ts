@@ -1,8 +1,8 @@
 /**
  * The claim corpus the fact-fingerprint differential runs: the Rust engine's `fact_fingerprint`,
- * `fact_fingerprint_v1` and `fact_normalize` (rust/crates/gbrain-store/src/trust/fingerprint.rs and
- * facts.rs) against the SQL functions `gbrain_fact_fingerprint`, `gbrain_fact_fingerprint_v1` and
- * `gbrain_fact_normalize` (src/core/facts/withdrawal-schema.ts).
+ * `fact_fingerprint_v1` and `fact_normalize` (rust/crates/tenxbrain-store/src/trust/fingerprint.rs and
+ * facts.rs) against the SQL functions `tenxbrain_fact_fingerprint`, `tenxbrain_fact_fingerprint_v1` and
+ * `tenxbrain_fact_normalize` (src/core/facts/withdrawal-schema.ts).
  *
  * Withdrawals and purge tombstones key on these fingerprints, so one differing byte would let a
  * forgotten claim come back. The corpus therefore aims at what the SQL does per character
@@ -21,7 +21,7 @@
  * them the same way.
  *
  * rust/scripts/fact-fingerprint-fixture.ts runs this corpus through PGLite and writes the fixture
- * rust/crates/gbrain-store/tests/fixtures/fact_fingerprints.json.
+ * rust/crates/tenxbrain-store/tests/fixtures/fact_fingerprints.json.
  */
 
 export interface CorpusRow {
@@ -279,7 +279,7 @@ export function fingerprintCorpus(): CorpusRow[] {
   return rows;
 }
 
-/** What the SQL functions answer for one claim. `normalize` is `gbrain_fact_normalize`. */
+/** What the SQL functions answer for one claim. `normalize` is `tenxbrain_fact_normalize`. */
 export interface FingerprintAnswer {
   normalize: string;
   fingerprint: string;
@@ -292,8 +292,8 @@ export interface SqlArm {
 }
 
 /**
- * Runs `texts` through the database's own `gbrain_fact_normalize`, `gbrain_fact_fingerprint` and
- * `gbrain_fact_fingerprint_v1`. The normalized text comes back as UTF-8 hex and is decoded here,
+ * Runs `texts` through the database's own `tenxbrain_fact_normalize`, `tenxbrain_fact_fingerprint` and
+ * `tenxbrain_fact_fingerprint_v1`. The normalized text comes back as UTF-8 hex and is decoded here,
  * because a client text decoder may drop a leading U+FEFF. The texts travel as one JSON array
  * bound as text and cast to jsonb (never a JSON string bound straight into `::jsonb`).
  */
@@ -303,8 +303,8 @@ export async function sqlFingerprints(arm: SqlArm, texts: readonly string[]): Pr
   for (let start = 0; start < texts.length; start += batch) {
     const slice = texts.slice(start, start + batch);
     const rows = await arm.executeRaw<{ ord: number | string; n: string; fp: string; v1: string }>(
-      `SELECT u.ord, encode(convert_to(gbrain_fact_normalize(u.t), 'UTF8'), 'hex') AS n,
-              gbrain_fact_fingerprint(u.t) AS fp, gbrain_fact_fingerprint_v1(u.t) AS v1
+      `SELECT u.ord, encode(convert_to(tenxbrain_fact_normalize(u.t), 'UTF8'), 'hex') AS n,
+              tenxbrain_fact_fingerprint(u.t) AS fp, tenxbrain_fact_fingerprint_v1(u.t) AS v1
          FROM jsonb_array_elements_text($1::text::jsonb) WITH ORDINALITY AS u(t, ord)
         ORDER BY u.ord`,
       [JSON.stringify(slice)],

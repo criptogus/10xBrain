@@ -1,17 +1,17 @@
 /**
- * v0.36.1.0 (T7) — `gbrain calibration` CLI.
+ * v0.36.1.0 (T7) — `tenxbrain calibration` CLI.
  *
  * Reads the latest calibration profile from the DB and prints it. Mirror of
- * the v0.29 `gbrain salience` / `gbrain anomalies` shape (pure data fn + JSON
+ * the v0.29 `tenxbrain salience` / `tenxbrain anomalies` shape (pure data fn + JSON
  * formatter + human formatter + thin CLI dispatch).
  *
  * Sub-commands:
- *   gbrain calibration                              — print active profile for default holder
- *   gbrain calibration --holder <id>                — print for a specific holder
- *   gbrain calibration --json                       — machine output
- *   gbrain calibration --regenerate                 — run the calibration_profile phase now
- *   gbrain calibration --undo-wave <version>        — D18 undo command (Lane D adds the impl)
- *   gbrain calibration ab-report                    — D19 A/B harness report (Lane D adds the impl)
+ *   tenxbrain calibration                              — print active profile for default holder
+ *   tenxbrain calibration --holder <id>                — print for a specific holder
+ *   tenxbrain calibration --json                       — machine output
+ *   tenxbrain calibration --regenerate                 — run the calibration_profile phase now
+ *   tenxbrain calibration --undo-wave <version>        — D18 undo command (Lane D adds the impl)
+ *   tenxbrain calibration ab-report                    — D19 A/B harness report (Lane D adds the impl)
  *
  * MCP op: `get_calibration_profile` (scope: read) routes the same read path.
  * Source-scoping via sourceScopeOpts(ctx) on the MCP path keeps multi-source
@@ -21,8 +21,8 @@
 import type { BrainEngine } from '../core/engine.ts';
 import { runPhaseCalibrationProfile } from '../core/cycle/calibration-profile.ts';
 import { sourceScopeOpts, type OperationContext } from '../core/operations.ts';
-import type { GBrainConfig } from '../core/config.ts';
-import { GBrainError } from '../core/types.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
+import { TenxBrainError } from '../core/types.ts';
 import { resolveOwnerHolders } from '../core/owner-holder.ts';
 
 export interface CalibrationProfileRow {
@@ -85,7 +85,7 @@ export function formatProfileText(profile: CalibrationProfileRow | null, holder:
     return (
       `No calibration profile yet for holder "${holder}".\n` +
       `Build one by resolving 5+ takes then running:\n` +
-      `  gbrain dream --phase calibration_profile\n` +
+      `  tenxbrain dream --phase calibration_profile\n` +
       `Or wait for the next autopilot cycle.`
     );
   }
@@ -117,7 +117,7 @@ export function formatProfileText(profile: CalibrationProfileRow | null, holder:
 }
 
 /** Build an OperationContext shape suitable for the cycle phase from a CLI engine. */
-function ctxFromCli(engine: BrainEngine, config: GBrainConfig, sourceId: string): OperationContext {
+function ctxFromCli(engine: BrainEngine, config: TenxBrainConfig, sourceId: string): OperationContext {
   return {
     engine,
     config,
@@ -166,7 +166,7 @@ function parseArgs(args: string[]): { sub?: string; opts: RunCalibrationArgs } {
 export async function runCalibration(
   engine: BrainEngine,
   args: string[],
-  config: GBrainConfig,
+  config: TenxBrainConfig,
 ): Promise<void> {
   const { opts } = parseArgs(args);
   const resolvedOwner = await resolveOwnerHolders(engine, {
@@ -175,7 +175,7 @@ export async function runCalibration(
     remote: false,
   });
   const holder = resolvedOwner.canonical;
-  // Resolve --source / GBRAIN_SOURCE / .gbrain-source so the (now reachable, #2035)
+  // Resolve --source / TENX_SOURCE / .tenxbrain-source so the (now reachable, #2035)
   // calibration command targets the right source in a multi-source brain instead
   // of always reading `default`. No signal → 'default' (prior behavior).
   const { resolveSourceId } = await import('../core/source-resolver.ts');
@@ -261,7 +261,7 @@ export async function getCalibrationProfileOp(
   params: { holder?: string | null },
 ): Promise<CalibrationProfileRow | null> {
   if (params.holder !== undefined && params.holder !== null && (typeof params.holder !== 'string' || params.holder.trim().length === 0)) {
-    throw new GBrainError(
+    throw new TenxBrainError(
       'INVALID_HOLDER',
       'get_calibration_profile.holder must be a non-empty string',
       'pass holder="<slug>" or omit to default to the owner holder (config emotional_weight.user_holder, else "self")',

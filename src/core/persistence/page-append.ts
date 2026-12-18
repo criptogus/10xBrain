@@ -24,7 +24,7 @@ import { normalizeSlug } from '../utils.ts';
 import { createHash } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { OperationContext } from '../operations.ts';
 import type { PageSnapshot } from '../page-state/types.ts';
 import { OperationError, opError } from '../ops/contract.ts';
@@ -229,7 +229,7 @@ async function regionTail(engine: BrainEngine, snapshot: PageSnapshot, region: A
 function tailChangedError(sourceId: string, slug: string, tail: RegionTail | null): { fix: ReturnType<typeof readFix>; detail: string } {
   const current = tail ? sha256Hex(tail.bytes) : null;
   const read = readFix(current ? `Returns the current revision and tail_sha256 (now ${current}).` : 'Returns the current revision and size.', {
-    argv: ['gbrain', 'get', '--source', sourceId, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, body: 'none' } } });
+    argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug], mcp: { tool: 'get_page', arguments: { slug, source_id: sourceId, body: 'none' } } });
   return { detail: JSON.stringify({ current_tail_sha256: current, ...(tail ? { tail_region: tail.region } : {}) }),
     fix: current ? { ...read, then: { mcp: { tool: 'append_page', arguments: { slug, source_id: sourceId, expected_tail_sha256: current } }, consent: [], actor: 'agent',
       why: 'Appends against the current tail, once the reread shows the text is still missing.', requires_exclusive: false,
@@ -246,7 +246,7 @@ function revisionRefusal(row: WriteRequest, current: string): OperationError {
   return opError('revision_changed', `Page ${row.slug} changed since expected_revision was read (now ${current}), so nothing was appended.`,
     'Read the page again with get_page body: \'none\' and append against its current revision with a new request_id, or omit expected_revision to append unconditionally.',
     { detail: JSON.stringify({ current_revision: current }),
-      fix: readFix('Returns the current revision and size.', { argv: ['gbrain', 'get', '--source', row.source_id, '--', row.slug],
+      fix: readFix('Returns the current revision and size.', { argv: ['tenxbrain', 'get', '--source', row.source_id, '--', row.slug],
         mcp: { tool: 'get_page', arguments: { slug: row.slug, source_id: row.source_id, body: 'none' } } }) });
 }
 
@@ -532,7 +532,7 @@ export async function prepareSegmentedSpliceMutation(engine: BrainEngine, row: W
 }
 
 /** The preparer of an append_page request (service.ts dispatch). */
-export async function prepareAppendMutation(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
+export async function prepareAppendMutation(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, signal?: AbortSignal, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
   signal?.throwIfAborted();
   const intent = row.intent as unknown as AppendIntent;
   const stored = await engine.readPageSnapshot(row.slug, { sourceId: row.source_id, includeDeleted: true });

@@ -47,7 +47,7 @@ export interface NotStressed { file: string; reason: string }
  * the export-scale and old-binary rows to the workflow.
  */
 export const SPECIAL_FILES: Record<string, Partial<Profile>> = {
-  'test/export-scale.slow.test.ts': { timeoutMs: 900_000, vars: { GBRAIN_TEST_EXPORT_SCALE_PAGES: '10001' } },
+  'test/export-scale.slow.test.ts': { timeoutMs: 900_000, vars: { TENX_TEST_EXPORT_SCALE_PAGES: '10001' } },
   'test/entity-resolve-perf.slow.test.ts': { timeoutMs: 300_000 },
   'test/entity-card-perf.slow.test.ts': { timeoutMs: 300_000 },
   'test/eval-brainbench-e2e.slow.test.ts': { timeoutMs: 300_000 },
@@ -89,7 +89,7 @@ let lanes: Map<string, string> | undefined;
  * How a file's DATABASE_URL-gated PostgreSQL arm runs. A file in
  * test/postgres-unit-arms.txt or a DATABASE_URL workflow step runs it with
  * DATABASE_URL set (`armed`); a file whose only lane is a test/e2e wrapper
- * (registerPostgresTests, GBRAIN_TEST_BACKEND=postgres) runs it only through
+ * (registerPostgresTests, TENX_TEST_BACKEND=postgres) runs it only through
  * that wrapper, so the wrapper is stressed instead.
  */
 export function armMode(root: string, file: string): { armed: boolean; wrapper?: string } {

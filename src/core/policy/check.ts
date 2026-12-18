@@ -21,13 +21,13 @@ export { APPROVAL_VERBS } from './table.ts';
 export const HARNESS_APPROVALS_LINE = 'Advice only: keep following your harness\'s own approvals, and ask the user whenever requires_approval is true.';
 const MODE_NOTES: Record<EnforcementMode, string> = {
   advisory: HARNESS_APPROVALS_LINE,
-  enforced: 'Enforced: gbrain refuses its own outside actions this policy denies or asks about; ask the user whenever requires_approval is true, and keep your harness\'s own approvals too.',
-  host: 'Your host decides: this answer is advice only and gbrain never overrides your host\'s approvals.',
+  enforced: 'Enforced: tenxbrain refuses its own outside actions this policy denies or asks about; ask the user whenever requires_approval is true, and keep your harness\'s own approvals too.',
+  host: 'Your host decides: this answer is advice only and tenxbrain never overrides your host\'s approvals.',
 };
-/** Who decides whether the action runs: the harness (advisory), gbrain for its own actions (enforced) or the owner's host. */
-const AUTHORITY: Record<EnforcementMode, 'harness' | 'gbrain' | 'host'> = { advisory: 'harness', enforced: 'gbrain', host: 'host' };
+/** Who decides whether the action runs: the harness (advisory), tenxbrain for its own actions (enforced) or the owner's host. */
+const AUTHORITY: Record<EnforcementMode, 'harness' | 'tenxbrain' | 'host'> = { advisory: 'harness', enforced: 'tenxbrain', host: 'host' };
 
-const STATE_RANK: Record<PolicyState, number> = { none: 0, ok: 1, changed_outside_gbrain: 2, unapproved: 3, malformed: 4 };
+const STATE_RANK: Record<PolicyState, number> = { none: 0, ok: 1, changed_outside_tenxbrain: 2, unapproved: 3, malformed: 4 };
 
 /**
  * The scopes this request reads. Local callers, owner credentials and unbound credentials (no audience, identity or
@@ -65,18 +65,18 @@ function scopeView(p: ServedPolicy): ScopeView {
 
 /** The one next step a non-ok state carries: always a read the agent can run, or the owner's accept. */
 export function stateFix(p: ServedPolicy): Action | null {
-  if (p.state === 'malformed') return { argv: ['gbrain', 'policy', 'show', '--check'], consent: [], actor: 'agent', requires_exclusive: false,
+  if (p.state === 'malformed') return { argv: ['tenxbrain', 'policy', 'show', '--check'], consent: [], actor: 'agent', requires_exclusive: false,
     why: `The ${p.scope} policy page is malformed at line ${p.parse_error?.line}, column ${p.parse_error?.column}, so ${p.authoritative ? 'agents still get the last approved revision' : 'every outside action answers ask'} until it is fixed.` };
-  if (p.state === 'changed_outside_gbrain' && p.foreign && p.foreign.revision !== 'deleted') return {
-    argv: ['gbrain', 'policy', 'accept', p.foreign.revision, ...(p.scope === 'company' ? ['--scope', 'company'] : [])], consent: [], actor: 'user', requires_exclusive: false,
-    why: `The ${p.scope} policy page was changed outside gbrain (revision ${p.foreign.revision}, by ${p.foreign.author}); agents still get the last approved revision.`,
+  if (p.state === 'changed_outside_tenxbrain' && p.foreign && p.foreign.revision !== 'deleted') return {
+    argv: ['tenxbrain', 'policy', 'accept', p.foreign.revision, ...(p.scope === 'company' ? ['--scope', 'company'] : [])], consent: [], actor: 'user', requires_exclusive: false,
+    why: `The ${p.scope} policy page was changed outside tenxbrain (revision ${p.foreign.revision}, by ${p.foreign.author}); agents still get the last approved revision.`,
     user_message: 'Review the change, then run this in your own terminal, outside the agent session, to approve it: '
-      + `gbrain policy accept ${p.foreign.revision}${p.scope === 'company' ? ' --scope company' : ''}` };
+      + `tenxbrain policy accept ${p.foreign.revision}${p.scope === 'company' ? ' --scope company' : ''}` };
   if (p.state === 'unapproved' && p.reapproval && p.page_revision) return {
-    argv: ['gbrain', 'policy', 'accept', p.page_revision, ...(p.scope === 'company' ? ['--scope', 'company'] : [])], consent: [], actor: 'user', requires_exclusive: false,
-    why: `policy_upgrade_reapproval: the ${p.scope} policy's approval no longer verifies after an upgrade or rollback, so every outside action answers ask until the owner accepts revision ${p.page_revision} again (gbrain policy show lists it first).`,
-    user_message: `Your agent policy needs approving again after the gbrain upgrade. Review it with gbrain policy show, then run this in your own terminal: gbrain policy accept ${p.page_revision}${p.scope === 'company' ? ' --scope company' : ''}` };
-  if (p.state === 'unapproved') return { argv: ['gbrain', 'policy', 'show'], consent: [], actor: 'agent', requires_exclusive: false,
+    argv: ['tenxbrain', 'policy', 'accept', p.page_revision, ...(p.scope === 'company' ? ['--scope', 'company'] : [])], consent: [], actor: 'user', requires_exclusive: false,
+    why: `policy_upgrade_reapproval: the ${p.scope} policy's approval no longer verifies after an upgrade or rollback, so every outside action answers ask until the owner accepts revision ${p.page_revision} again (tenxbrain policy show lists it first).`,
+    user_message: `Your agent policy needs approving again after the tenxbrain upgrade. Review it with tenxbrain policy show, then run this in your own terminal: tenxbrain policy accept ${p.page_revision}${p.scope === 'company' ? ' --scope company' : ''}` };
+  if (p.state === 'unapproved') return { argv: ['tenxbrain', 'policy', 'show'], consent: [], actor: 'agent', requires_exclusive: false,
     why: `The ${p.scope} policy page has no owner approval, so every outside action answers ask until the owner accepts it.` };
   return null;
 }
@@ -105,8 +105,8 @@ export interface PolicyCheckAnswer {
   policy_revision: string | null;
   policy_state: PolicyState;
   enforcement: EnforcementMode;
-  /** Who decides whether it runs: the harness (advisory), gbrain for its own outside actions (enforced), or the owner's host. */
-  authority: 'harness' | 'gbrain' | 'host';
+  /** Who decides whether it runs: the harness (advisory), tenxbrain for its own outside actions (enforced), or the owner's host. */
+  authority: 'harness' | 'tenxbrain' | 'host';
   reason: string;
   note: string;
   scopes: ScopeView[];
@@ -142,7 +142,7 @@ export function budgetExhausted(what: string, e: ExhaustedBudget): OperationErro
   return opError('policy_budget_exhausted', `The ${e.window} budget of rule ${e.rule_id} (${e.limit}) has ${e.left} left, less than this amount, so ${what} did not run and nothing was held.`,
     `Do not retry before ${e.window_resets_at}, when the ${e.window} budget resets; tell the user the budget is spent.`,
     { detail: `rule_id=${e.rule_id}; policy_revision=${e.policy_revision ?? ''}; window_resets_at=${e.window_resets_at}`, retryable: true,
-      fix: { argv: ['gbrain', 'policy', 'check', 'spend', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the budgets and what is left, read-only.' } });
+      fix: { argv: ['tenxbrain', 'policy', 'check', 'spend', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the budgets and what is left, read-only.' } });
 }
 
 /**
@@ -178,7 +178,7 @@ export async function checkPolicy(engine: BrainEngine, q: PolicyCheckInput, scop
   const budgets: BudgetView[] = [];
   for (const p of live) {
     const windowed = p.authoritative ? p.rules.filter(r => r.verb === q.verb && r.limit && r.window && r.window !== 'per_action') : [];
-    // A usage read that fails is a budget gbrain could not read, which asks; it never ends the check with an error.
+    // A usage read that fails is a budget tenxbrain could not read, which asks; it never ends the check with an error.
     const usage: ReadonlyMap<string, WindowUsage | null> = windowed.length && opts.usage
       ? await opts.usage(windowed, q).catch(() => new Map(windowed.map(r => [r.id, null] as const))) : new Map<string, WindowUsage | null>();
     budgets.push(...windowed.map(r => budgetView(p.scope, r, usage.get(r.id))));

@@ -71,8 +71,8 @@ const QUESTION_EMBED_WARNINGS: ReadonlySet<string> = new Set(['QUESTION_EMBED_FA
 /** think's gather reports a degraded retrieval stage as `GATHER_DEGRADED:<stage>`. */
 export const GATHER_DEGRADED_PREFIX = 'GATHER_DEGRADED:';
 
-/** The marker that opens the one-line text form; `[gbrain degraded: <code>, <code>]`. */
-export const DEGRADED_STAMP_PREFIX = '[gbrain degraded: ';
+/** The marker that opens the one-line text form; `[tenxbrain degraded: <code>, <code>]`. */
+export const DEGRADED_STAMP_PREFIX = '[tenxbrain degraded: ';
 
 type Stage = { stage?: unknown; reason?: unknown };
 

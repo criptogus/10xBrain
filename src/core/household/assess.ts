@@ -30,7 +30,7 @@ export interface ProposedAction {
   purpose: SpendPurpose | null;
   item_slug: string;
   summary: string;
-  /** Always true at launch: GBrain never acts, and every outside household action needs the user's yes in the harness. */
+  /** Always true at launch: TenxBrain never acts, and every outside household action needs the user's yes in the harness. */
   requires_approval: true;
   policy_advice: PolicyAdvice | null;
   /** The day from which acting makes sense (next date minus lead days, never before as_of). */

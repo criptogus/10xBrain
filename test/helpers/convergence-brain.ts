@@ -64,7 +64,7 @@ export function prng(seed: number): () => number {
 
 // ---------------------------------------------------------------- the status oracle
 
-/** Every `gbrain sync status --json` field the operator loop reads (sync-status.ts `SyncStatus`). */
+/** Every `tenxbrain sync status --json` field the operator loop reads (sync-status.ts `SyncStatus`). */
 export const STATUS_FIELDS = ['source_id', 'run_id', 'cursor', 'committed_last_10m', 'live_job_id', 'holds', 'last_error', 'needs_human',
   'resume_argv', 'checkpoint_blockers', 'cursors', 'terminal_failures', 'next'] as const;
 export interface StatusExpectation { holds?: Array<{ code: string; path: string }>; needsHuman?: boolean }
@@ -160,10 +160,10 @@ export function bigPage(facts: number, timeline: number, version: string): strin
   const bullets = Array.from({ length: timeline }, (_, i) => `- **${day(i)}** | Synthetic event ${i + 1} at acme-example`);
   return [
     '---', 'type: company', 'title: Acme Example', '---', '', '# Acme Example', '', ...paragraphs.flatMap(p => [p, '']),
-    '## Facts', '', '<!--- gbrain:facts:begin -->',
+    '## Facts', '', '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
-    ...rows, '<!--- gbrain:facts:end -->', '', '<!-- timeline -->', '', ...bullets, '',
+    ...rows, '<!--- tenxbrain:facts:end -->', '', '<!-- timeline -->', '', ...bullets, '',
   ].join('\n');
 }
 export const entityText = '---\ntype: person\ntitle: Alice Example\n---\n\nAlice Example works with acme-example.\n';
@@ -260,16 +260,16 @@ export class Brain {
 
   childEnv(extra: Record<string, string | undefined> = {}): Record<string, string> {
     return keylessBrainEnv(process.env, this.home, {
-      DATABASE_URL: this.pooledUrl, GBRAIN_DATABASE_URL: undefined, GBRAIN_DIRECT_DATABASE_URL: this.directUrl,
-      GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: SOURCE, GBRAIN_SWEEP: '0', GBRAIN_HOOKS: undefined,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_SKILL_NAG: '1', GBRAIN_SERVE_BOOT_TIMEOUT_SECONDS: '300',
-      GBRAIN_SYNC_NO_DELEGATE: undefined, GBRAIN_TEST_CONVERGENCE_FAULT: undefined,
+      DATABASE_URL: this.pooledUrl, TENX_DATABASE_URL: undefined, TENX_DIRECT_DATABASE_URL: this.directUrl,
+      TENX_BRAIN_ID: 'host', TENX_SOURCE: SOURCE, TENX_SWEEP: '0', TENX_HOOKS: undefined,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_SKILL_NAG: '1', TENX_SERVE_BOOT_TIMEOUT_SECONDS: '300',
+      TENX_SYNC_NO_DELEGATE: undefined, TENX_TEST_CONVERGENCE_FAULT: undefined,
       ...extra,
     });
   }
   faultArgs(fault?: Fault): { preload: string[]; env: Record<string, string | undefined> } {
     if (!fault) return { preload: [], env: {} };
-    return { preload: ['--preload', FAULT_PRELOAD], env: { GBRAIN_TEST_CONVERGENCE_FAULT: JSON.stringify(fault) } };
+    return { preload: ['--preload', FAULT_PRELOAD], env: { TENX_TEST_CONVERGENCE_FAULT: JSON.stringify(fault) } };
   }
   spawnCli(args: string[], opts: { fault?: Fault; stdin?: string; timeoutMs?: number } = {}): SyncRun {
     const { preload, env } = this.faultArgs(opts.fault);
@@ -292,8 +292,8 @@ export class Brain {
   async setup(seed: (b: Brain) => void, config: Record<string, string> = {}): Promise<void> {
     assertSafeE2eDatabaseUrl(this.knobs.directTarget);
     this.home = mkdtempSync(join(tmpdir(), 'gb-conv-'));
-    mkdirSync(join(this.home, '.gbrain'));
-    this.database = `gbrain_test_${this.knobs.tag.replaceAll('-', '_')}_${randomUUID().replaceAll('-', '')}`;
+    mkdirSync(join(this.home, '.tenxbrain'));
+    this.database = `tenxbrain_test_${this.knobs.tag.replaceAll('-', '_')}_${randomUUID().replaceAll('-', '')}`;
     this.admin = postgres(this.knobs.directTarget, { max: 1, prepare: false });
     await this.admin.unsafe(`CREATE DATABASE ${this.database}`);
     const direct = new URL(this.knobs.directTarget); direct.pathname = `/${this.database}`;
@@ -305,15 +305,15 @@ export class Brain {
     const viaDirect = new URL(direct); viaDirect.hostname = '127.0.0.1'; viaDirect.port = String(this.directProxy.port);
     this.pooledUrl = viaPooled.toString(); this.directUrl = viaDirect.toString();
     this.engine = new PostgresEngine();
-    await withEnv({ GBRAIN_HOME: this.home, GBRAIN_DIRECT_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: this.home, TENX_DIRECT_DATABASE_URL: undefined }, async () => {
       await this.engine!.connect({ database_url: direct.toString(), poolSize: 4 });
       await this.engine!.initSchema();
     });
-    writeFileSync(join(this.home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: this.pooledUrl, embedding_disabled: true }));
+    writeFileSync(join(this.home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: this.pooledUrl, embedding_disabled: true }));
     this.repo = mkdtempSync(join(tmpdir(), 'gb-conv-repo-'));
     this.git('init', '-q'); this.git('config', 'user.email', 'example@example.invalid'); this.git('config', 'user.name', 'Example');
     seed(this);
-    await withEnv({ GBRAIN_HOME: this.home }, async () => {
+    await withEnv({ TENX_HOME: this.home }, async () => {
       await this.engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await this.engine!.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,\'{}\')', [SOURCE, this.repo]);
       await claimWorktree(this.engine!, SOURCE, this.repo);
@@ -488,7 +488,7 @@ export function fileHash(slug: string, content: string): string {
   return contentHash({ title: parsed.title, type: parsed.type, compiled_truth: parsed.compiled_truth, timeline: parsed.timeline, frontmatter: parsed.frontmatter, tags: [...parsed.tags].sort() });
 }
 
-/** One stdio MCP session against a spawned `gbrain serve`; the serve is the host's resident persistence owner. */
+/** One stdio MCP session against a spawned `tenxbrain serve`; the serve is the host's resident persistence owner. */
 export class StdioServe {
   readonly child: ChildProcess;
   stderr = '';

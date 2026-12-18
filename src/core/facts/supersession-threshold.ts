@@ -11,11 +11,11 @@
  * `provider:model@dims`, and a model with no calibrated entry does not
  * supersede by cosine at all: the new fact is inserted, and the conflict
  * review sweep (decide slot `conflict`, where enabled) judges the pair.
- * Exact-text duplicates (`gbrain_fact_fingerprint`) are decided before any
+ * Exact-text duplicates (`tenxbrain_fact_fingerprint`) are decided before any
  * cosine and are unaffected.
  *
  * Operators register a measured value without a release:
- *   gbrain config set facts.supersession_thresholds '{"openai:text-embedding-3-large@1536": 0.97}'
+ *   tenxbrain config set facts.supersession_thresholds '{"openai:text-embedding-3-large@1536": 0.97}'
  * A value of "off" disables cosine supersession for a calibrated model.
  */
 export const SUPERSESSION_THRESHOLDS_KEY = 'facts.supersession_thresholds';

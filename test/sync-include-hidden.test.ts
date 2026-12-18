@@ -75,7 +75,7 @@ describe('collectSyncableFiles — import.ts entry point (git-ls-files fast path
   let dir: string;
 
   function setup(): void {
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-include-hidden-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-include-hidden-'));
     gitInit(dir);
     mkdirSync(join(dir, '.dira', 'entries'), { recursive: true });
     writeFileSync(join(dir, '.dira', 'entries', 'dec-0001.md'), '---\ntype: note\ntitle: A\n---\n\nbody');

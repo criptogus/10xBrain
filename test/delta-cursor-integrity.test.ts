@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operations, type OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { getSessionContextState, upsertSessionContextState } from '../src/core/context/session-state.ts';
 import { assembleDeltaContext } from '../src/core/context/turn-context.ts';
 import { renderNotice, type Notice, type RenderContext } from '../src/core/agent-output.ts';
@@ -65,7 +65,7 @@ for (const kind of testBackends()) {
     const faults: Faults = { failing: new Set(), throwOnAccess: new Set(), sql: null, delayMs: 0 };
     let notices: Notice[] = [];
     const ctx = (): OperationContext => ({
-      engine: faulty(engine, faults), config: {} as GBrainConfig, logger: noopLogger, dryRun: false, remote: false, sourceId: 'default',
+      engine: faulty(engine, faults), config: {} as TenxBrainConfig, logger: noopLogger, dryRun: false, remote: false, sourceId: 'default',
       emitNotice: (n: Notice) => { notices.push(n); },
     } as OperationContext);
     const call = async (p: Record<string, unknown>): Promise<R> => (await del.handler(ctx(), p)) as R;
@@ -283,7 +283,7 @@ for (const kind of testBackends()) {
         expect(renderNotice(c, rc).fix?.next).toBe('report');
       }
       expect(renderNotice(a, stdio).fix?.mcp).toEqual({ tool: 'delta', arguments: { session_id: 's1' } });
-      expect(renderNotice(a, cli).fix?.argv).toEqual(['gbrain', 'delta', '--session-id', 's1']);
+      expect(renderNotice(a, cli).fix?.argv).toEqual(['tenxbrain', 'delta', '--session-id', 's1']);
       expect(Number((await factsCursor()).n)).toBe(3);
       faults.failing.clear();
       await call({ session_id: 's1' });

@@ -11,7 +11,7 @@
  *  - a submitter that crashed after its upsert (no job queued) is drained the same way after a resident starts;
  *  - a dry run stays read-only (no marker read, cleared or written);
  *  - the push webhook coalesces a second push into the waiting job and keeps the newer sha; a managed push answers
- *    refresh_required (409) with the gbrain sources refresh fix and queues nothing;
+ *    refresh_required (409) with the tenxbrain sources refresh fix and queues nothing;
  *  - sync trigger --json reports queued then coalesced on either engine (stdout keeps job_id=N, exit 0), and with no
  *    resident watching the source adds resident: null and the no_resident notice with its fix.
  * Real git, real store, real handler, real delegated runner. PGLite always, Postgres when DATABASE_URL is set.
@@ -66,9 +66,9 @@ async function submitGitHubPush(engine: BrainEngine, sourceId: string, after: un
 }
 
 async function classicBrain(databaseUrl: string | undefined, run: (b: { engine: BrainEngine; root: string }) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-marker-handoff-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-marker-handoff-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_NOTIFIER: undefined, GBRAIN_NOTIFIER_CLASSIC_SOURCES: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_NOTIFIER: undefined, TENX_NOTIFIER_CLASSIC_SOURCES: undefined }, async () => {
       __resetDelegatedSyncForTests();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
@@ -202,7 +202,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
           expect(currentExitCode()).toBe(0);
           const text = await quietly(() => runSyncTrigger(engine, ['--source', SOURCE]));
           expect(text.out).toEqual([`job_id=${a.job_id}`]);
-          expect(text.err.filter(l => l.startsWith('[gbrain notice no_resident]'))).toHaveLength(1);
+          expect(text.err.filter(l => l.startsWith('[tenxbrain notice no_resident]'))).toHaveLength(1);
         } finally { _resetCliExitVerdictForTests(); }
       });
     }, 120_000);

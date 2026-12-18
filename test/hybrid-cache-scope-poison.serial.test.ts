@@ -47,14 +47,14 @@ setDefaultTimeout(30_000);
 
 let engine: InstanceType<typeof PGLiteEngine>;
 let tmpHome: string;
-const savedGbrainHome = process.env.GBRAIN_HOME;
+const savedtenxbrainHome = process.env.TENX_HOME;
 
 beforeAll(async () => {
-  // Hermetic config home so the developer's real ~/.gbrain/config.json
+  // Hermetic config home so the developer's real ~/.tenxbrain/config.json
   // can't leak an embedding_model that flips the cache consult to
   // 'disabled' via isCacheSafe.
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-cache-scope-poison-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cache-scope-poison-'));
+  process.env.TENX_HOME = tmpHome;
 
   // Pin the gateway to a 1536d provider BEFORE initSchema so the
   // query_cache.embedding column is sized for the mock vectors. The fake
@@ -88,8 +88,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (savedGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = savedGbrainHome;
+  if (savedtenxbrainHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = savedtenxbrainHome;
   try { await engine.disconnect(); } catch { /* ignore */ }
   resetGateway();
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }

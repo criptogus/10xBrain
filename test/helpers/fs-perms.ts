@@ -18,7 +18,7 @@ let _permsEnforced: boolean | undefined;
 /** True when the host actually refuses writes into a read-only directory. */
 export function permsEnforced(): boolean {
   if (_permsEnforced !== undefined) return _permsEnforced;
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-perm-probe-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-perm-probe-'));
   try {
     const ro = join(root, 'ro');
     mkdirSync(ro);

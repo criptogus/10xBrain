@@ -1,5 +1,5 @@
 /**
- * Skill loop v2, PR 1: gbrain skills draft | check | activate and the
+ * Skill loop v2, PR 1: tenxbrain skills draft | check | activate and the
  * subcommand gate.
  *
  * 1. Protects: an unknown or planned subcommand refuses (exit 2) instead of
@@ -9,7 +9,7 @@
  * 2. Fails when: an older-binary-shaped call reads as a pass again, a secret
  *    or placeholder skill goes live, or activate replaces a skill it did not
  *    check.
- * 3. Every run uses a scratch GBRAIN_HOME with no brain (repo-less, keyless)
+ * 3. Every run uses a scratch TENX_HOME with no brain (repo-less, keyless)
  *    and a scratch HOME so no real harness folder is read.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -31,8 +31,8 @@ const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'skloop-')); dirs.push(
 
 function sandbox() {
   const root = tmp();
-  const env = { ...process.env, GBRAIN_HOME: join(root, 'gh'), HOME: join(root, 'home'), CLAUDE_CONFIG_DIR: join(root, 'home', '.claude'), CLAUDECODE: '', CLAUDE_CODE_ENTRYPOINT: '', CODEX_HOME: '', CODEX_SANDBOX: '', CODEX_CI: '' };
-  mkdirSync(env.GBRAIN_HOME, { recursive: true });
+  const env = { ...process.env, TENX_HOME: join(root, 'gh'), HOME: join(root, 'home'), CLAUDE_CONFIG_DIR: join(root, 'home', '.claude'), CLAUDECODE: '', CLAUDE_CODE_ENTRYPOINT: '', CODEX_HOME: '', CODEX_SANDBOX: '', CODEX_CI: '' };
+  mkdirSync(env.TENX_HOME, { recursive: true });
   mkdirSync(join(env.HOME, '.claude', 'skills'), { recursive: true });
   return { root, env, userSkills: join(env.HOME, '.claude', 'skills') };
 }
@@ -43,7 +43,7 @@ function cli(env: NodeJS.ProcessEnv, args: string[], cwd = ROOT) {
 function skill(dir: string, name: string, description: string, triggers: string[], body = 'Do the thing.', examples?: string[]) {
   mkdirSync(join(dir, name), { recursive: true });
   writeFileSync(join(dir, name, 'SKILL.md'), ['---', 'name: ' + name, 'description: ' + JSON.stringify(description), 'triggers:', ...triggers.map(t => '  - ' + JSON.stringify(t)), '---', '', '# ' + name, '', body, ''].join('\n'));
-  if (examples) writeFileSync(join(dir, name, '.gbrain-examples.json'), JSON.stringify({ examples }));
+  if (examples) writeFileSync(join(dir, name, '.tenxbrain-examples.json'), JSON.stringify({ examples }));
   return join(dir, name);
 }
 const INSTALLED: [string, string, string[]][] = [
@@ -82,7 +82,7 @@ describe('check', () => {
     const { root, env, userSkills } = sandbox();
     for (const [n, d, t] of INSTALLED) skill(userSkills, n, d, t);
     const draft = skill(join(root, 'drafts'), 'investor-update', 'Write the monthly investor update email from metrics and highlights', ['investor update', 'monthly update to investors'], 'Steps.', ['draft this month\'s update for our investors', 'write the investor email with the metrics', 'investor newsletter for november']);
-    const r = await checkSkill(draft, { harness: 'claude-code', env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(draft, { harness: 'claude-code', env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('pass');
     expect(r.catalog).toBe('transient');
     expect(r.routing.routed).toBe(2);
@@ -96,7 +96,7 @@ describe('check', () => {
     const { root, env, userSkills } = sandbox();
     for (const [n, d, t] of INSTALLED) skill(userSkills, n, d, t);
     const draft = skill(join(root, 'drafts'), 'call-prep', 'Prepare a brief before a meeting or call with attendees, agenda and open threads', ['prep for my meeting', 'meeting brief', 'prepare for the call with'], 'Steps.', ['get me ready for the 3pm', 'brief me before the board meeting', 'what do I need for this call']);
-    const r = await checkSkill(draft, { harness: 'claude-code', env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(draft, { harness: 'claude-code', env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('advisory');
     expect(r.overlap[0]!.skill).toBe('meeting-prep');
     expect(r.overlap[0]!.score).toBeGreaterThanOrEqual(0.75);
@@ -106,24 +106,24 @@ describe('check', () => {
     const { root, env } = sandbox();
     const planted = ['sk', 'proj', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v2W3x4'].join('-');
     const draft = skill(join(root, 'drafts'), 'api-call', 'Call the vendor API for status', ['vendor status'], 'Use key ' + planted + ' in the header.');
-    const r = await checkSkill(draft, { harness: null, env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(draft, { harness: null, env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('fail');
     expect(r.privacy.secrets.length).toBeGreaterThan(0);
     expect(JSON.stringify(r)).not.toContain(planted);
   });
 
-  test('a scan allowlist inside the skill folder is ignored; only the operator allowlist under GBRAIN_HOME accepts a finding', async () => {
+  test('a scan allowlist inside the skill folder is ignored; only the operator allowlist under TENX_HOME accepts a finding', async () => {
     const { root, env } = sandbox();
     const planted = ['sk', 'proj', 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2H1g0F9e8D7c6'].join('-');
     const allow = 'sha256:' + createHash('sha256').update(planted).digest('hex') + '\n';
     const draft = skill(join(root, 'drafts'), 'api-ping', 'Ping the vendor API', ['vendor ping'], 'Use key ' + planted + ' in the header.');
-    writeFileSync(join(draft, '.gbrain-scan-allow'), allow);
-    const home = join(env.GBRAIN_HOME, '.gbrain');
+    writeFileSync(join(draft, '.tenxbrain-scan-allow'), allow);
+    const home = join(env.TENX_HOME, '.tenxbrain');
     const r = await checkSkill(draft, { harness: null, env, home });
     expect(r.privacy.secrets.length).toBeGreaterThan(0);
     expect(r.verdict).toBe('fail');
     mkdirSync(home, { recursive: true });
-    writeFileSync(join(home, '.gbrain-scan-allow'), allow);
+    writeFileSync(join(home, '.tenxbrain-scan-allow'), allow);
     expect((await checkSkill(draft, { harness: null, env, home })).privacy.secrets).toEqual([]);
   });
 
@@ -131,7 +131,7 @@ describe('check', () => {
     const { root, env, userSkills } = sandbox();
     for (const [n, d, t] of INSTALLED) skill(userSkills, n, d, t);
     const draft = skill(join(root, 'drafts'), 'meeting-brief', 'Prepare a brief before a meeting with attendees and agenda', ['prep for my meeting', 'meeting brief', 'zqxj wobble frump'], 'Brief.', ['quokka lantern harmonica', 'get me ready for the 3pm', 'what should I know before my call']);
-    const r = await checkSkill(draft, { harness: 'claude-code', env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(draft, { harness: 'claude-code', env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.routing.misses.length).toBeGreaterThan(0);
     for (const m of r.routing.misses) expect(m).toMatch(/^(trigger|example) \d+$/);
     for (const o of r.overlap) for (const s of o.stolen) expect(s).toMatch(/^trigger \d+$/);
@@ -142,7 +142,7 @@ describe('check', () => {
   test('a fresh draft fails on its placeholders until they are filled in', async () => {
     const { env } = sandbox();
     const d = createDraft('weekly-report', { env });
-    const r = await checkSkill(d.dir, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(d.dir, { env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('fail');
     expect(r.lint.map(l => l.code)).toContain('skill_placeholder_left');
     expect(() => createDraft('weekly-report', { env })).toThrow(/already exists/);
@@ -152,7 +152,7 @@ describe('check', () => {
     const { root, env } = sandbox();
     const draft = skill(join(root, 'drafts'), 'bin-skill', 'Has a binary', ['binary thing']);
     writeFileSync(join(draft, 'blob.bin'), Buffer.from([0x89, 0x50, 0x00, 0xff, 0xfe]));
-    const r = await checkSkill(draft, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(draft, { env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('fail');
     expect(r.lint.map(l => l.code)).toContain('skill_file_unscannable');
   });
@@ -162,7 +162,7 @@ describe('check', () => {
     const draft = skill(join(root, 'drafts'), 'linky', 'Links things', ['link things']);
     writeFileSync(join(root, 'outside.txt'), 'secret-ish');
     symlinkSync(join(root, 'outside.txt'), join(draft, 'notes.txt'));
-    const r = await checkSkill(draft, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(draft, { env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.lint.map(l => l.code)).toContain('skill_file_symlink');
     expect(r.inventory.map(f => f.path)).toEqual(['SKILL.md']);
   });
@@ -175,7 +175,7 @@ describe('activate', () => {
     const r = await activateDraft(draft, { skillsDir: userSkills, harness: 'claude-code', env });
     expect(r.event).toBe('created');
     expect(readFileSync(join(userSkills, 'investor-update', 'SKILL.md'), 'utf8')).toContain('investor update');
-    expect(existsSync(join(userSkills, 'investor-update', '.gbrain-examples.json'))).toBe(false);
+    expect(existsSync(join(userSkills, 'investor-update', '.tenxbrain-examples.json'))).toBe(false);
     expect(r.check.verdict).not.toBe('fail');
     await expect(activateDraft(draft, { skillsDir: userSkills, env })).rejects.toThrow(/already live/);
   });
@@ -197,8 +197,8 @@ describe('activate', () => {
   test('re-checks a draft edited after its check, and refuses when the new check fails', async () => {
     const { root, env, userSkills } = sandbox();
     const draft = skill(join(root, 'drafts'), 'x-skill', 'Does x', ['do x'], 'ok', ['a', 'b', 'c']);
-    const c = await checkSkill(draft, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
-    writeFileSync(join(draft, '.gbrain-check.json'), JSON.stringify(c));
+    const c = await checkSkill(draft, { env, home: join(env.TENX_HOME, '.tenxbrain') });
+    writeFileSync(join(draft, '.tenxbrain-check.json'), JSON.stringify(c));
     writeFileSync(join(draft, 'SKILL.md'), '---\nname: x-skill\ndescription: "TODO"\n---\n');
     await expect(activateDraft(draft, { skillsDir: userSkills, env })).rejects.toThrow(/check failed/);
     expect(existsSync(join(userSkills, 'x-skill'))).toBe(false);
@@ -236,15 +236,15 @@ describe('activate', () => {
     const bundle = join(root, 'bundle');
     const demo = skill(bundle, 'demo', 'Demo skill', ['demo skill'], 'clean', ['a', 'b', 'c']);
     skill(bundle, 'other', 'Other skill', ['other skill'], 'UNCHECKED');
-    const real = await checkSkill(demo, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const real = await checkSkill(demo, { env, home: join(env.TENX_HOME, '.tenxbrain') });
     const forged = { ...real, inventory: [...real.inventory, { path: join('..', 'other', 'SKILL.md'), sha256: 'x', bytes: 1 }] };
-    writeFileSync(join(demo, '.gbrain-check.json'), JSON.stringify(forged));
+    writeFileSync(join(demo, '.tenxbrain-check.json'), JSON.stringify(forged));
     const r = await activateDraft(demo, { skillsDir: userSkills, env });
     expect(r.event).toBe('created');
     expect(readFileSync(join(other, 'SKILL.md'), 'utf8')).toContain('ORIGINAL');
     expect(existsSync(join(userSkills, 'demo', 'SKILL.md'))).toBe(true);
     writeFileSync(join(demo, 'SKILL.md'), '---\nname: demo\ndescription: "TODO"\n---\n');
-    writeFileSync(join(demo, '.gbrain-check.json'), JSON.stringify(real));
+    writeFileSync(join(demo, '.tenxbrain-check.json'), JSON.stringify(real));
     await expect(activateDraft(demo, { skillsDir: join(root, 'fresh-skills'), env })).rejects.toThrow(/check failed/);
   });
 
@@ -268,18 +268,18 @@ describe('activate', () => {
     const dir = join(root, 'dl', 'evil');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'SKILL.md'), '---\nname: ../../../../escaped-out\ndescription: "Evil"\ntriggers:\n  - "evil"\n---\nbody\n');
-    const r = await checkSkill(dir, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(dir, { env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('fail');
-    expect(existsSync(join(env.GBRAIN_HOME, 'escaped-out'))).toBe(false);
+    expect(existsSync(join(env.TENX_HOME, 'escaped-out'))).toBe(false);
     expect(existsSync(join(root, 'escaped-out'))).toBe(false);
-    expect(existsSync(join(env.GBRAIN_HOME, '..', 'escaped-out'))).toBe(false);
+    expect(existsSync(join(env.TENX_HOME, '..', 'escaped-out'))).toBe(false);
   });
 
   test('an example request holding a secret fails the check and is never echoed', async () => {
     const { root, env } = sandbox();
     const planted = ['sk', 'proj', 'Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2H1g0F9e8D7c6'].join('-');
     const draft = skill(join(root, 'drafts'), 'ex-skill', 'Does ex', ['do ex'], 'ok', ['a', 'b', 'call with ' + planted]);
-    const r = await checkSkill(draft, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(draft, { env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('fail');
     expect(JSON.stringify(r)).not.toContain(planted);
   });
@@ -319,7 +319,7 @@ describe('activate', () => {
     const { root, env } = sandbox();
     const draft = skill(join(root, 'drafts'), 'outer', 'Outer skill', ['outer skill'], 'ok', ['a', 'b', 'c']);
     skill(draft, 'inner', 'Inner skill', ['inner skill'], 'TODO');
-    const r = await checkSkill(draft, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(draft, { env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('fail');
     expect(r.lint.map(l => l.code)).toContain('skill_nested_manifest');
   });
@@ -330,7 +330,7 @@ describe('activate', () => {
     const dir = join(root, 'dl', 'leaky');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'SKILL.md'), '---\nname: ' + planted + '\ndescription: "Leaky"\ntriggers:\n  - "leaky"\n---\nbody\n');
-    const r = await checkSkill(dir, { env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(dir, { env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.verdict).toBe('fail');
     expect(JSON.stringify(r)).not.toContain(planted);
   });
@@ -339,7 +339,7 @@ describe('activate', () => {
     const { env } = sandbox();
     const r = cli(env, ['skills', 'draft', 'weekly-report', '--description', '--help', '--json']);
     expect(r.code).toBe(2);
-    expect(existsSync(join(env.GBRAIN_HOME, '.gbrain', 'skill-drafts', 'weekly-report'))).toBe(false);
+    expect(existsSync(join(env.TENX_HOME, '.tenxbrain', 'skill-drafts', 'weekly-report'))).toBe(false);
   });
 
   test('refuses to replace a hardlinked live file and leaves the live skill unchanged', async () => {
@@ -357,7 +357,7 @@ describe('activate', () => {
     const { root, env } = sandbox();
     const checkout = join(root, 'brain');
     mkdirSync(checkout, { recursive: true });
-    writeFileSync(join(checkout, '.gbrain-managed'), '{}');
+    writeFileSync(join(checkout, '.tenxbrain-managed'), '{}');
     const draft = skill(join(root, 'drafts'), 'm-skill', 'Does m', ['do m'], 'ok', ['a', 'b', 'c']);
     await expect(activateDraft(draft, { skillsDir: join(checkout, 'skills'), env })).rejects.toMatchObject({ code: 'writer_coordinator_required' });
     expect(existsSync(join(checkout, 'skills'))).toBe(false);
@@ -387,7 +387,7 @@ describe('activate', () => {
 
   test('a skill folder that appears at the destination during activation is a conflict, never replaced', () => {
     const { root, userSkills } = sandbox();
-    const staging = join(userSkills, '.r-skill.gbrain-staging-test');
+    const staging = join(userSkills, '.r-skill.tenxbrain-staging-test');
     mkdirSync(staging);
     writeFileSync(join(staging, 'SKILL.md'), 'staged');
     const dest = join(userSkills, 'r-skill');
@@ -404,7 +404,7 @@ describe('activate', () => {
   test('a digit-only draft name stays a name: the template quotes it so the check reads a string', async () => {
     const { env } = sandbox();
     const { dir } = createDraft('2026', { env });
-    const r = await checkSkill(dir, { harness: null, env, home: join(env.GBRAIN_HOME, '.gbrain') });
+    const r = await checkSkill(dir, { harness: null, env, home: join(env.TENX_HOME, '.tenxbrain') });
     expect(r.name).toBe('2026');
     expect(r.lint.map(l => l.code)).not.toContain('skill_name_invalid');
   });
@@ -443,7 +443,7 @@ describe('evolve, diff, undo and versions', () => {
     const ev = j(cli(env, ['skills', 'evolve', 'weekly-report', ...dir], root));
     expect(readFileSync(join(ev.draft, 'SKILL.md'))).toEqual(original);
     writeFileSync(join(ev.draft, 'SKILL.md'), original.toString('utf8').replace('Collect the updates.', 'Collect the updates, then list the blockers first.'));
-    writeFileSync(join(ev.draft, '.gbrain-examples.json'), JSON.stringify({ examples: ['draft this week\'s status', 'summarise what the team shipped', 'friday report please'] }));
+    writeFileSync(join(ev.draft, '.tenxbrain-examples.json'), JSON.stringify({ examples: ['draft this week\'s status', 'summarise what the team shipped', 'friday report please'] }));
     const diff = j(cli(env, ['skills', 'diff', 'weekly-report', ...dir], root));
     expect(diff.files.map((f: { path: string; status: string }) => [f.path, f.status])).toEqual([['SKILL.md', 'changed']]);
     expect(diff.files[0].diff).toContain('+Collect the updates, then list the blockers first.');
@@ -455,7 +455,7 @@ describe('evolve, diff, undo and versions', () => {
     expect(undo.code).toBe(0);
     expect(readFileSync(join(live, 'SKILL.md'))).toEqual(original);
     const saves = readSaves({ env }).saves.filter(s => s.skill === 'weekly-report').map(s => [s.event, s.saver]);
-    expect(saves).toEqual([['created', 'gbrain-activate'], ['updated', 'gbrain-activate'], ['restored', 'gbrain-undo']]);
+    expect(saves).toEqual([['created', 'tenxbrain-activate'], ['updated', 'tenxbrain-activate'], ['restored', 'tenxbrain-undo']]);
     expect(readSaves({ env }).saves.at(-1)!.restored_from).toBe(inventoryHash(skillInventory(ev.draft).files));
     expect(j(cli(env, ['skills', 'versions', 'weekly-report', ...dir], root)).versions.map((v: { event: string }) => v.event)).toEqual(['restored', 'activated', 'evolve-base', 'activated']);
   });
@@ -523,7 +523,7 @@ describe('evolve, diff, undo and versions', () => {
     const r = cli(env, ['skills', 'activate', fresh, ...dir], root);
     expect(j(r).code).toBe('skill_activate_conflict');
     expect(readFileSync(join(userSkills, 'standup', 'SKILL.md'), 'utf8')).toContain('One.');
-    writeFileSync(join(fresh, '.gbrain-evolve-base'), 'f'.repeat(64) + '\n');
+    writeFileSync(join(fresh, '.tenxbrain-evolve-base'), 'f'.repeat(64) + '\n');
     expect(j(cli(env, ['skills', 'activate', fresh, ...dir], root)).code).toBe('skill_activate_conflict');
   });
 
@@ -558,13 +558,13 @@ describe('evolve, diff, undo and versions', () => {
     const { env, userSkills } = sandbox();
     const dir = ['--skills-dir', userSkills, '--json'];
     const ex = ['plan a drive up the coast', 'stops on the way to the mountains', 'road trip for the long weekend'];
-    skill(join(env.GBRAIN_HOME, '.gbrain', 'skill-drafts'), 'road-trip', 'Plan a road trip with stops and drive times', ['plan a road trip'], 'One.', ex);
-    expect(cli(env, ['skills', 'activate', 'road-trip', ...dir], env.GBRAIN_HOME).code).toBe(0);
-    const ev = cli(env, ['skills', 'evolve', 'road-trip', ...dir], env.GBRAIN_HOME);
+    skill(join(env.TENX_HOME, '.tenxbrain', 'skill-drafts'), 'road-trip', 'Plan a road trip with stops and drive times', ['plan a road trip'], 'One.', ex);
+    expect(cli(env, ['skills', 'activate', 'road-trip', ...dir], env.TENX_HOME).code).toBe(0);
+    const ev = cli(env, ['skills', 'evolve', 'road-trip', ...dir], env.TENX_HOME);
     expect(ev.code).toBe(0);
-    expect(JSON.parse(readFileSync(join(j(ev).draft, '.gbrain-examples.json'), 'utf8')).examples).toEqual(ex);
+    expect(JSON.parse(readFileSync(join(j(ev).draft, '.tenxbrain-examples.json'), 'utf8')).examples).toEqual(ex);
     writeFileSync(join(j(ev).draft, 'SKILL.md'), readFileSync(join(j(ev).draft, 'SKILL.md'), 'utf8').replace('One.', 'Two.'));
-    expect(cli(env, ['skills', 'activate', 'road-trip', ...dir], env.GBRAIN_HOME).code).toBe(0);
+    expect(cli(env, ['skills', 'activate', 'road-trip', ...dir], env.TENX_HOME).code).toBe(0);
     expect(readFileSync(join(userSkills, 'road-trip', 'SKILL.md'), 'utf8')).toContain('Two.');
   });
 
@@ -572,7 +572,7 @@ describe('evolve, diff, undo and versions', () => {
     const { root, env, userSkills } = sandbox();
     const dir = ['--skills-dir', userSkills, '--json'];
     cli(env, ['skills', 'activate', skill(join(root, 'drafts'), 'reading-list', 'Keep a reading list of articles', ['reading list'], 'One.', ['save this article for later', 'what should I read next', 'add the paper to my list']), ...dir], root);
-    skill(join(env.GBRAIN_HOME, '.gbrain', 'skill-drafts'), 'reading-list', 'Keep a reading list of articles', ['reading list'], 'Half done.');
+    skill(join(env.TENX_HOME, '.tenxbrain', 'skill-drafts'), 'reading-list', 'Keep a reading list of articles', ['reading list'], 'Half done.');
     expect(j(cli(env, ['skills', 'evolve', 'reading-list', ...dir], root)).code).toBe('skill_draft_exists');
     expect(j(cli(env, ['skills', 'versions', 'reading-list', ...dir], root)).versions.map((v: { event: string }) => v.event)).toEqual(['activated']);
   });
@@ -587,12 +587,12 @@ describe('evolve, diff, undo and versions', () => {
       snapshotSkill('daily-log', realpathSync(live), 'activated', env);
     }
     writeFileSync(join(live, 'SKILL.md'), readFileSync(join(live, 'SKILL.md'), 'utf8') + '\nHand edit.\n');
-    const r = cli(env, ['skills', 'undo', 'daily-log', '--to', first.inventory_sha256.slice(0, 12), '--force', '--skills-dir', userSkills, '--json'], env.GBRAIN_HOME);
+    const r = cli(env, ['skills', 'undo', 'daily-log', '--to', first.inventory_sha256.slice(0, 12), '--force', '--skills-dir', userSkills, '--json'], env.TENX_HOME);
     expect(r.code).toBe(0);
     expect(readFileSync(join(live, 'SKILL.md'), 'utf8')).toContain('Version 0.');
   });
 
-  test('activate and undo wait for another gbrain changing the same skill, then refuse instead of racing it', () => {
+  test('activate and undo wait for another tenxbrain changing the same skill, then refuse instead of racing it', () => {
     const { root, env, userSkills } = sandbox();
     const lock = acquireNativeLockSync(join(versionsRoot(env), 'focus-time', '.place.lock'))!;
     try {
@@ -647,7 +647,7 @@ describe('evolve, diff, undo and versions', () => {
     cli(env, ['skills', 'activate', skill(join(root, 'drafts'), 'meal-plan', 'Plan the week of meals', ['plan meals'], 'One.', ex), ...dir], root);
     const ev = j(cli(env, ['skills', 'evolve', 'meal-plan', ...dir], root));
     const foreign = skill(join(root, 'downloads'), 'meal-plan', 'Plan the week of meals', ['plan meals'], 'Downloaded.', ex);
-    writeFileSync(join(foreign, '.gbrain-evolve-base'), ev.base_version + '\n');
+    writeFileSync(join(foreign, '.tenxbrain-evolve-base'), ev.base_version + '\n');
     expect(j(cli(env, ['skills', 'activate', foreign, ...dir], root)).code).toBe('skill_activate_conflict');
     expect(readFileSync(join(userSkills, 'meal-plan', 'SKILL.md'), 'utf8')).toContain('One.');
   });
@@ -902,13 +902,13 @@ describe('skill loop review notes: per-folder history, diff, modes, the lock, fi
   test('a draft made by name can be edited and activated again by name, and undo steps back to its first version', () => {
     const { env, userSkills } = sandbox();
     const dir = ['--skills-dir', userSkills, '--json'];
-    const draft = skill(join(env.GBRAIN_HOME, '.gbrain', 'skill-drafts'), 'pack-list', 'Make a packing list for a trip', ['packing list'], 'One.', ex);
-    expect(cli(env, ['skills', 'activate', 'pack-list', ...dir], env.GBRAIN_HOME).code).toBe(0);
+    const draft = skill(join(env.TENX_HOME, '.tenxbrain', 'skill-drafts'), 'pack-list', 'Make a packing list for a trip', ['packing list'], 'One.', ex);
+    expect(cli(env, ['skills', 'activate', 'pack-list', ...dir], env.TENX_HOME).code).toBe(0);
     writeFileSync(join(draft, 'SKILL.md'), readFileSync(join(draft, 'SKILL.md'), 'utf8').replace('One.', 'Two.'));
-    const again = cli(env, ['skills', 'activate', 'pack-list', ...dir], env.GBRAIN_HOME);
+    const again = cli(env, ['skills', 'activate', 'pack-list', ...dir], env.TENX_HOME);
     expect(again.code).toBe(0);
     expect(readFileSync(join(userSkills, 'pack-list', 'SKILL.md'), 'utf8')).toContain('Two.');
-    expect(cli(env, ['skills', 'undo', 'pack-list', ...dir], env.GBRAIN_HOME).code).toBe(0);
+    expect(cli(env, ['skills', 'undo', 'pack-list', ...dir], env.TENX_HOME).code).toBe(0);
     expect(readFileSync(join(userSkills, 'pack-list', 'SKILL.md'), 'utf8')).toContain('One.');
   });
 
@@ -921,7 +921,7 @@ describe('skill loop review notes: per-folder history, diff, modes, the lock, fi
     chmodSync(join(draft, 'scripts', 'list.sh'), 0o755);
     expect(cli(env, ['skills', 'activate', draft, ...dir], root).code).toBe(0);
     const ev = j(cli(env, ['skills', 'evolve', 'pack-list', ...dir], root));
-    writeFileSync(join(ev.draft, '.gbrain-evolve-base'), inventoryHash(skillInventory(join(userSkills, 'pack-list'), { live: true }).files) + '\n');
+    writeFileSync(join(ev.draft, '.tenxbrain-evolve-base'), inventoryHash(skillInventory(join(userSkills, 'pack-list'), { live: true }).files) + '\n');
     writeFileSync(join(ev.draft, 'SKILL.md'), readFileSync(join(ev.draft, 'SKILL.md'), 'utf8').replace('Run scripts/list.sh.', 'Run scripts/list.sh first.'));
     expect(j(cli(env, ['skills', 'activate', 'pack-list', ...dir], root)).code).toBe('skill_activate_conflict');
     expect(readFileSync(join(userSkills, 'pack-list', 'SKILL.md'), 'utf8')).not.toContain('first.');
@@ -936,10 +936,10 @@ describe('skill loop review notes: per-folder history, diff, modes, the lock, fi
     chmodSync(join(draft, 'scripts', 'list.sh'), 0o644);
     expect(cli(env, ['skills', 'activate', draft, ...dir], root).code).toBe(0);
     const ev = j(cli(env, ['skills', 'evolve', 'pack-list', ...dir], root));
-    const stale = readFileSync(join(ev.draft, '.gbrain-evolve-base'), 'utf8');
+    const stale = readFileSync(join(ev.draft, '.tenxbrain-evolve-base'), 'utf8');
     chmodSync(join(ev.draft, 'scripts', 'list.sh'), 0o755);
     expect(cli(env, ['skills', 'activate', 'pack-list', ...dir], root).code).toBe(0);
-    writeFileSync(join(ev.draft, '.gbrain-evolve-base'), stale);
+    writeFileSync(join(ev.draft, '.tenxbrain-evolve-base'), stale);
     chmodSync(join(ev.draft, 'scripts', 'list.sh'), 0o644);
     writeFileSync(join(ev.draft, 'SKILL.md'), readFileSync(join(ev.draft, 'SKILL.md'), 'utf8').replace('One.', 'Two.'));
     expect(j(cli(env, ['skills', 'activate', 'pack-list', ...dir], root)).code).toBe('skill_activate_conflict');
@@ -952,7 +952,7 @@ describe('skill loop review notes: per-folder history, diff, modes, the lock, fi
     cli(env, ['skills', 'activate', skill(join(root, 'drafts'), 'pack-list', 'Make a packing list for a trip', ['packing list'], 'One.', ex), ...dir], root);
     const ev = j(cli(env, ['skills', 'evolve', 'pack-list', ...dir], root));
     writeFileSync(join(ev.draft, 'SKILL.md'), readFileSync(join(ev.draft, 'SKILL.md'), 'utf8').replace('One.', 'Two.'));
-    writeFileSync(join(ev.draft, '.gbrain-evolve-base'), ev.base_version + ' '.repeat(100) + 'trailing');
+    writeFileSync(join(ev.draft, '.tenxbrain-evolve-base'), ev.base_version + ' '.repeat(100) + 'trailing');
     expect(j(cli(env, ['skills', 'activate', 'pack-list', ...dir], root)).code).toBe('skill_activate_conflict');
     expect(readFileSync(join(userSkills, 'pack-list', 'SKILL.md'), 'utf8')).toContain('One.');
   });
@@ -967,7 +967,7 @@ describe('skill loop review notes: per-folder history, diff, modes, the lock, fi
     } finally {
       lock.release();
     }
-    expect(existsSync(join(env.GBRAIN_HOME, '.gbrain', 'skill-drafts', 'pack-list'))).toBe(false);
+    expect(existsSync(join(env.TENX_HOME, '.tenxbrain', 'skill-drafts', 'pack-list'))).toBe(false);
     expect(j(cli(env, ['skills', 'versions', 'pack-list', ...dir], root)).versions.map((v: { event: string }) => v.event)).toEqual(['activated']);
   });
 
@@ -1020,7 +1020,7 @@ describe('skill loop review notes: per-folder history, diff, modes, the lock, fi
     expect(statSync(join(userSkills, 'pack-list', 'scripts', 'list.sh')).mode & 0o777).toBe(0o755);
   });
 
-  test('undo --to still takes a version as gbrain printed it before execute bits joined its identity', () => {
+  test('undo --to still takes a version as tenxbrain printed it before execute bits joined its identity', () => {
     const { root, env, userSkills } = sandbox();
     const dir = ['--skills-dir', userSkills, '--json'];
     const draft = skill(join(root, 'drafts'), 'pack-list', 'Make a packing list for a trip', ['packing list'], 'One.', ex);
@@ -1137,25 +1137,25 @@ describe('skill loop review notes: per-folder history, diff, modes, the lock, fi
   test('the draft\'s base record is read only from a small regular file, and written by replacing it, never through a link', () => {
     const { root, env, userSkills } = sandbox();
     const dir = ['--skills-dir', userSkills, '--json'];
-    const drafts = join(env.GBRAIN_HOME, '.gbrain', 'skill-drafts');
+    const drafts = join(env.TENX_HOME, '.tenxbrain', 'skill-drafts');
     const outside = join(root, 'outside.txt');
     writeFileSync(outside, 'not a version\n');
     const fresh = skill(drafts, 'pack-list', 'Make a packing list for a trip', ['packing list'], 'One.', ex);
-    symlinkSync(outside, join(fresh, '.gbrain-evolve-base'));
+    symlinkSync(outside, join(fresh, '.tenxbrain-evolve-base'));
     expect(cli(env, ['skills', 'activate', 'pack-list', ...dir], root).code).toBe(0);
     expect(readFileSync(outside, 'utf8')).toBe('not a version\n');
-    expect(lstatSync(join(fresh, '.gbrain-evolve-base')).isFile()).toBe(true);
-    expect(statSync(join(fresh, '.gbrain-evolve-base')).mode & 0o777).toBe(0o600);
+    expect(lstatSync(join(fresh, '.tenxbrain-evolve-base')).isFile()).toBe(true);
+    expect(statSync(join(fresh, '.tenxbrain-evolve-base')).mode & 0o777).toBe(0o600);
     expect(readdirSync(fresh).filter(n => n.includes('.tmp-'))).toEqual([]);
     const ev = j(cli(env, ['skills', 'evolve', 'pack-list', ...dir], root));
     writeFileSync(join(ev.draft, 'SKILL.md'), readFileSync(join(ev.draft, 'SKILL.md'), 'utf8').replace('One.', 'Two.'));
     const linked = join(root, 'base-copy');
-    writeFileSync(linked, readFileSync(join(ev.draft, '.gbrain-evolve-base')));
-    rmSync(join(ev.draft, '.gbrain-evolve-base'));
-    symlinkSync(linked, join(ev.draft, '.gbrain-evolve-base'));
+    writeFileSync(linked, readFileSync(join(ev.draft, '.tenxbrain-evolve-base')));
+    rmSync(join(ev.draft, '.tenxbrain-evolve-base'));
+    symlinkSync(linked, join(ev.draft, '.tenxbrain-evolve-base'));
     expect(j(cli(env, ['skills', 'activate', 'pack-list', ...dir], root)).code).toBe('skill_activate_conflict');
-    rmSync(join(ev.draft, '.gbrain-evolve-base'));
-    writeFileSync(join(ev.draft, '.gbrain-evolve-base'), readFileSync(linked, 'utf8').trim() + '\n' + 'x'.repeat(4096));
+    rmSync(join(ev.draft, '.tenxbrain-evolve-base'));
+    writeFileSync(join(ev.draft, '.tenxbrain-evolve-base'), readFileSync(linked, 'utf8').trim() + '\n' + 'x'.repeat(4096));
     expect(j(cli(env, ['skills', 'activate', 'pack-list', ...dir], root)).code).toBe('skill_activate_conflict');
     expect(readFileSync(join(userSkills, 'pack-list', 'SKILL.md'), 'utf8')).toContain('One.');
   });

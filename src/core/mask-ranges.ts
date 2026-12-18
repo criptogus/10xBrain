@@ -1,6 +1,6 @@
 /**
  * Offset-preserving text masking for link extraction (src/core/link-extraction.ts).
- * Kept in its own module so the published `gbrain/link-extraction` export
+ * Kept in its own module so the published `tenxbrain/link-extraction` export
  * surface does not grow; the parity test imports it from here.
  */
 

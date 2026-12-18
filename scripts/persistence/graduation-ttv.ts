@@ -1,17 +1,17 @@
 /**
  * Time-to-value for engine graduation (PGLite -> Postgres): every command an
- * agent runs from the first `gbrain migrate --to postgres` (which prints the
- * plan and exits 3) to a green `gbrain doctor --no-migrate --json`, with wall
+ * agent runs from the first `tenxbrain migrate --to postgres` (which prints the
+ * plan and exits 3) to a green `tenxbrain doctor --no-migrate --json`, with wall
  * time, the run's per-phase timings and query latency on both engines.
  *
- *   DATABASE_URL=postgresql://...:5432/gbrain_test \
+ *   DATABASE_URL=postgresql://...:5432/tenxbrain_test \
  *     bun scripts/persistence/graduation-ttv.ts --pages 1000 [--seed 1] [--live-serve] [--out report.json] [--enforce]
  *   ... --kind legacy                      the hand-built legacy fixture instead of history pages
  *   ... --target-url-env NAME              graduate into an existing empty database instead of a fresh one
  *
  * The fixture comes from graduation-fixture.ts (cached; provisioning is
  * excluded from the clock, as is creating the target database). With
- * `--live-serve` a resident `gbrain serve` (stdio) owns the source when the
+ * `--live-serve` a resident `tenxbrain serve` (stdio) owns the source when the
  * flow starts; the report records whether the run's marker hand-off sufficed
  * or a manual stop was needed (target: none).
  *
@@ -26,9 +26,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import postgres from '#postgres';
 import { prepareGraduationFixture, type GraduationFixtureKind } from './graduation-fixture.ts';
-import { codeOf, gbrain, mcpStdioSession, planHashOf, type GbrainResult } from './graduation-process.ts';
+import { codeOf, tenxbrain, mcpStdioSession, planHashOf, type tenxbrainResult } from './graduation-process.ts';
 
-const TARGET_ENV = 'GBRAIN_TARGET_URL';
+const TARGET_ENV = 'TENX_TARGET_URL';
 const GATE_MS = 5 * 60_000;
 const TERMS = ['alpha', 'harbor', 'ledger', 'quartz', 'meadow', 'signal', 'copper', 'lantern', 'orbit', 'thistle', 'cobalt', 'drift', 'acme'];
 
@@ -69,7 +69,7 @@ async function main(): Promise<number> {
   try { opts = parse(process.argv.slice(2)); } catch (error) { console.error((error as Error).message); return 2; }
   const admin = process.env.DATABASE_URL;
   if (!opts.targetUrlEnv && !admin) { console.error('DATABASE_URL (a test-shaped admin URL) or --target-url-env is required'); return 2; }
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-graduation-ttv-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-graduation-ttv-'));
   let database: string | null = null;
   let targetUrl: string;
   if (opts.targetUrlEnv) {
@@ -78,7 +78,7 @@ async function main(): Promise<number> {
   } else {
     const { assertSafeE2eDatabaseUrl } = await import('../../test/helpers/db-guard.ts');
     assertSafeE2eDatabaseUrl(admin!);
-    database = `gbrain_test_graduation_ttv_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    database = `tenxbrain_test_graduation_ttv_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
     const sql = postgres(admin!, { max: 1, prepare: false, onnotice: () => {} });
     try { await sql.unsafe(`CREATE DATABASE ${database}`); } finally { await sql.end(); }
     const u = new URL(admin!); u.pathname = `/${database}`; targetUrl = u.toString();
@@ -87,7 +87,7 @@ async function main(): Promise<number> {
     const fixture = await prepareGraduationFixture({ kind: opts.kind, pages: opts.pages, seed: opts.seed, dir: join(scratch, 'fixture'), timeoutMs: 45 * 60_000 });
     const home = fixture.home;
     const { PGLiteEngine } = await import('../../src/core/pglite-engine.ts');
-    const pglite = await withEnv({ GBRAIN_HOME: home, HOME: home }, async () => {
+    const pglite = await withEnv({ TENX_HOME: home, HOME: home }, async () => {
       const engine = new PGLiteEngine();
       await engine.connect({ database_path: fixture.dataDir });
       try { return await queryLatency(engine, opts.samples); } finally { await engine.disconnect(); }
@@ -97,21 +97,21 @@ async function main(): Promise<number> {
     if (serve) await serve.call('search', { query: 'alpha' });
     const env = { [TARGET_ENV]: targetUrl };
     const commands: { argv: string[]; exit: number; ms: number; code?: string }[] = [];
-    const record = (argv: string[], r: GbrainResult) => { commands.push({ argv: ['gbrain', ...argv], exit: r.code, ms: r.ms, ...(codeOf(r.json) ? { code: codeOf(r.json) } : {}) }); return r; };
+    const record = (argv: string[], r: tenxbrainResult) => { commands.push({ argv: ['tenxbrain', ...argv], exit: r.code, ms: r.ms, ...(codeOf(r.json) ? { code: codeOf(r.json) } : {}) }); return r; };
     const t0 = Date.now();
     const planArgv = ['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--json'];
-    const plan = record(planArgv, await gbrain(planArgv, { home, env, timeoutMs: 600_000 }));
+    const plan = record(planArgv, await tenxbrain(planArgv, { home, env, timeoutMs: 600_000 }));
     const hash = planHashOf(plan.json);
     const runArgv = ['migrate', '--to', 'postgres', '--url-env', TARGET_ENV, '--yes', '--expect', String(hash), '--json'];
-    let run = hash ? record(runArgv, await gbrain(runArgv, { home, env, timeoutMs: 3_600_000 })) : plan;
+    let run = hash ? record(runArgv, await tenxbrain(runArgv, { home, env, timeoutMs: 3_600_000 })) : plan;
     let manualStop = false;
     if (serve && codeOf(run.json) === 'graduation_source_writer_held') {
       manualStop = true;
       await serve.close();
-      run = record(runArgv, await gbrain(runArgv, { home, env, timeoutMs: 3_600_000 }));
+      run = record(runArgv, await tenxbrain(runArgv, { home, env, timeoutMs: 3_600_000 }));
     }
     const doctorArgv = ['doctor', '--no-migrate', '--json'];
-    const doctor = record(doctorArgv, await gbrain(doctorArgv, { home, timeoutMs: 600_000 }));
+    const doctor = record(doctorArgv, await tenxbrain(doctorArgv, { home, timeoutMs: 600_000 }));
     const wallMs = Date.now() - t0;
     const failing = ((doctor.json?.checks ?? []) as { name: string; status: string }[]).filter(c => c.status === 'fail').map(c => c.name);
     let handoff: Record<string, unknown> | null = null;

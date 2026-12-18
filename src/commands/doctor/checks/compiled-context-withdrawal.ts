@@ -2,7 +2,7 @@
  * compiled_context_withdrawal_stale (P0 privacy) &
  * compiled_context_withdrawal_hygiene (hygiene):
  *
- * Verifies that tracked compiled summary files (`~/.gbrain/compiled-core.json`)
+ * Verifies that tracked compiled summary files (`~/.tenxbrain/compiled-core.json`)
  * do not carry facts that were later forgotten or purged.
  *
  * Two-stage design:
@@ -90,7 +90,7 @@ function checkArgvFor(rec: Pick<CompiledViewRecord, 'path' | 'target' | 'source_
   const base = Array.isArray(rec.refresh_argv) && rec.refresh_argv.length >= 2
     ? [...rec.refresh_argv]
     : [
-        'gbrain',
+        'tenxbrain',
         'compile-context',
         '--target',
         rec.target,
@@ -308,7 +308,7 @@ export async function compiledContextWithdrawalChecks(
       },
       hygiene: {
         status: 'warn',
-        message: `Compiled summary registry ${regState.path} is corrupt or unreadable (${regState.error}); withdrawal staleness could not be verified. Move aside or remove ${regState.path}, or re-run gbrain compile-context to quarantine it and rebuild tracking.`,
+        message: `Compiled summary registry ${regState.path} is corrupt or unreadable (${regState.error}); withdrawal staleness could not be verified. Move aside or remove ${regState.path}, or re-run tenxbrain compile-context to quarantine it and rebuild tracking.`,
         details: { checked: 0, health: 'unknown', issues: [{ kind: 'registry_corrupt', path: regState.path, detail: regState.error }], docs: DOCS },
         fix_unavailable_reason: 'no_safe_automatic_fix',
       },

@@ -1,5 +1,5 @@
 /**
- * PR-A / A3: the cooperative pause marker that lets `gbrain migrate --to <engine>`
+ * PR-A / A3: the cooperative pause marker that lets `tenxbrain migrate --to <engine>`
  * quiesce a running daemon for the duration of a cross-engine copy.
  *
  * The incident this closes: `migrate-engine.ts` contained ZERO references to
@@ -8,10 +8,10 @@
  * then died on a stale config object with no operator-visible link between the
  * two events.
  *
- * EVERY test here runs against a scratch GBRAIN_HOME. The paths resolve through
- * gbrainHomePath() at call time, so without the override this file would write
+ * EVERY test here runs against a scratch TENX_HOME. The paths resolve through
+ * tenxbrainHomePath() at call time, so without the override this file would write
  * and — worse — unconditionally DELETE markers in the developer's real
- * ~/.gbrain, un-quiescing a live migration on the machine running the tests.
+ * ~/.tenxbrain, un-quiescing a live migration on the machine running the tests.
  */
 import { describe, test, expect } from 'bun:test';
 import { existsSync, writeFileSync, unlinkSync, mkdirSync, readFileSync, utimesSync } from 'fs';
@@ -27,7 +27,7 @@ import { quiesceAutopilot, MIGRATE_PAUSE_MARKER_PREFIX } from '../src/commands/m
 
 /** Scratch home + no grace sleep: the default 35s would stall the suite. */
 function quiesceEnv(extra: Record<string, string | undefined> = {}) {
-  return { GBRAIN_HOME: emptyHome(), GBRAIN_MIGRATE_QUIESCE_SECONDS: '0', ...extra };
+  return { TENX_HOME: emptyHome(), TENX_MIGRATE_QUIESCE_SECONDS: '0', ...extra };
 }
 
 function touchLock(mtime?: Date) {
@@ -38,19 +38,19 @@ function touchLock(mtime?: Date) {
 }
 
 describe('autopilot pause marker (A3 quiesce)', () => {
-  test('resolves inside the gbrain home, not raw $HOME', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, () => {
-      // The daemon writes its lock through gbrainHomePath(); a marker resolved
+  test('resolves inside the tenxbrain home, not raw $HOME', async () => {
+    await withEnv({ TENX_HOME: emptyHome() }, () => {
+      // The daemon writes its lock through tenxbrainHomePath(); a marker resolved
       // from raw process.env.HOME would land in a different directory under
-      // GBRAIN_HOME and the pause would silently never be observed.
+      // TENX_HOME and the pause would silently never be observed.
       const p = autopilotPausedMarkerPath();
       expect(p.endsWith('autopilot-paused')).toBe(true);
-      expect(p).toContain(process.env.GBRAIN_HOME!);
+      expect(p).toContain(process.env.TENX_HOME!);
     });
   });
 
   test('pause and disabled markers are distinct files', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, () => {
+    await withEnv({ TENX_HOME: emptyHome() }, () => {
       // They mean different things: paused = "a migration is running, hold";
       // disabled = "your repo is gone, I stopped myself". Collapsing them would
       // make a migration look like a fault in `--status`.
@@ -59,7 +59,7 @@ describe('autopilot pause marker (A3 quiesce)', () => {
   });
 
   test('presence is the whole protocol — create then remove', async () => {
-    await withEnv({ GBRAIN_HOME: emptyHome() }, () => {
+    await withEnv({ TENX_HOME: emptyHome() }, () => {
       const p = autopilotPausedMarkerPath();
       mkdirSync(dirname(p), { recursive: true });
       expect(existsSync(p)).toBe(false);
@@ -75,7 +75,7 @@ describe('autopilot pause marker (A3 quiesce)', () => {
     // able to tell what wrote it and when, rather than guessing why autopilot
     // stopped doing work.
     const body = `${MIGRATE_PAUSE_MARKER_PREFIX} at ${new Date(0).toISOString()}\n`;
-    expect(body).toContain('gbrain migrate');
+    expect(body).toContain('tenxbrain migrate');
     expect(body).toMatch(/\d{4}-\d{2}-\d{2}T/);
   });
 });
@@ -181,7 +181,7 @@ describe('quiesceAutopilot (migrate-side of the protocol)', () => {
   });
 
   test('garbage grace env falls back with a warning instead of silently disabling', async () => {
-    await withEnv(quiesceEnv({ GBRAIN_MIGRATE_QUIESCE_SECONDS: 'garbage' }), async () => {
+    await withEnv(quiesceEnv({ TENX_MIGRATE_QUIESCE_SECONDS: 'garbage' }), async () => {
       // Stale lock (aged past the heartbeat window) so no code path can sleep:
       // the marker still gets written — quiesce keys on lock EXISTENCE — but
       // the grace is skipped, letting this assert the NaN warning without a
@@ -199,7 +199,7 @@ describe('quiesceAutopilot (migrate-side of the protocol)', () => {
       } finally {
         console.warn = origWarn;
       }
-      expect(warns.join('\n')).toContain('GBRAIN_MIGRATE_QUIESCE_SECONDS');
+      expect(warns.join('\n')).toContain('TENX_MIGRATE_QUIESCE_SECONDS');
     });
   });
 });

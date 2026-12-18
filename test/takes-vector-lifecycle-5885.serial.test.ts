@@ -4,7 +4,7 @@
  *
  * Protects (O-ENG-8): a `--stale` embed drain (the cycle's embed phase and the
  * migration drain) embeds stale takes and records the model and claim text;
- * `takes.auto_embed=false` / GBRAIN_EMBED_TAKES=0 turn that off; a claim edit
+ * `takes.auto_embed=false` / TENX_EMBED_TAKES=0 turn that off; a claim edit
  * clears the vector; a vector computed for a claim that changed in flight is
  * discarded; a same-width model swap and a width change make take vectors
  * stale and the migration plan, verify and schema transition include takes;
@@ -12,7 +12,7 @@
  * accepts the embedding write without a coordinated grant; doctor's
  * fact_take_vectors check warns with counts and fixes, and is "not
  * applicable" on a keyless brain.
- * Fails when: takes are embedded only by `gbrain takes embed`, vectors carry
+ * Fails when: takes are embedded only by `tenxbrain takes embed`, vectors carry
  * no provenance, or the migration ignores takes.
  * Installs the process-global gateway transport seam, so this stays serial.
  */
@@ -84,7 +84,7 @@ for (const backend of testBackends()) describe(`#5885 take vector lifecycle (${b
     await engine.setConfig('takes.auto_embed', 'false');
     const off = await runEmbedCore(engine, { stale: true, quiet: true });
     expect(off.takes).toBeUndefined();
-    await withEnv({ GBRAIN_EMBED_TAKES: '0' }, async () => {
+    await withEnv({ TENX_EMBED_TAKES: '0' }, async () => {
       await engine.unsetConfig('takes.auto_embed');
       expect((await runEmbedCore(engine, { stale: true, quiet: true })).takes).toBeUndefined();
     });
@@ -153,7 +153,7 @@ for (const backend of testBackends()) describe(`#5885 take vector lifecycle (${b
     await seedTakes(engine, 'people/dana-example', ['Acme example opens an office']);
     const warn = await doctor(engine);
     expect(warn).toMatchObject({ name: 'fact_take_vectors', status: 'warn', details: { code: 'stale_vectors', takes: { stale: 1, missing_or_changed: 1, other_model: 0 } } });
-    expect((warn.details!.fix as string[])).toContain('gbrain embed --stale');
+    expect((warn.details!.fix as string[])).toContain('tenxbrain embed --stale');
     await embedStaleTakes(engine, {});
     expect(await doctor(engine)).toMatchObject({ details: { takes: { stale: 0 } } });
     await engine.setConfig('embedding_model', OTHER_MODEL);
@@ -179,7 +179,7 @@ for (const backend of testBackends()) {
   test(`${backend}: a managed brain accepts take embedding writes without a coordinated grant`, async () => {
     await managedBrain(async ({ engine }) => {
       const takeId = await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify(['default'])]);
+        await tx.executeRaw("SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify(['default'])]);
         const page = await tx.putPage('people/frank-example', { type: 'person', title: 'Frank', compiled_truth: '# Frank' });
         await tx.addTakesBatch([{ page_id: page.id, row_num: 1, claim: 'Widget co expands', kind: 'bet', holder: 'world', weight: 0.5, active: true, superseded_by: null }]);
         const [take] = await tx.executeRaw<{ id: number }>('SELECT id FROM takes WHERE page_id = $1', [page.id]);

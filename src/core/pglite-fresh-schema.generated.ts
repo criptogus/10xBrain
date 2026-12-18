@@ -70,18 +70,18 @@ BEGIN
 END;
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_derive_page_readers()
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_derive_page_readers()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 BEGIN
-  NEW.page_readers := CASE WHEN NEW.frontmatter ? 'readable_by' THEN gbrain_access_readers(NEW.frontmatter) ELSE NULL END;
+  NEW.page_readers := CASE WHEN NEW.frontmatter ? 'readable_by' THEN tenxbrain_access_readers(NEW.frontmatter) ELSE NULL END;
   RETURN NEW;
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_folder_rules(p_source text, p_slug text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_folder_rules(p_source text, p_slug text)
  RETURNS text[]
  LANGUAGE sql
  STABLE PARALLEL SAFE
@@ -91,7 +91,7 @@ AS \$function\$
     FROM access_rules r WHERE r.source_id = p_source AND starts_with(p_slug, r.prefix) AND (right(r.prefix, 1) = '/' OR p_slug = r.prefix)
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_lineage_rules(p_source text, p_rules text[])
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_lineage_rules(p_source text, p_rules text[])
  RETURNS text[]
  LANGUAGE sql
  STABLE PARALLEL SAFE
@@ -101,7 +101,7 @@ AS \$function\$
     WHERE NOT EXISTS (SELECT 1 FROM access_rules r WHERE r.source_id = p_source AND x = p_source || ':' || r.rule_id AND NOT r.covers_derived)) END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_mark_restricted()
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_mark_restricted()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -115,7 +115,7 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_norm_readers(vals text[])
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_norm_readers(vals text[])
  RETURNS text[]
  LANGUAGE sql
  IMMUTABLE PARALLEL SAFE
@@ -131,37 +131,37 @@ AS \$function\$
   ) AS normalized
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_origin_closed_for(o_source text, o_slug text, o_frontmatter jsonb, o_readers text[], o_rules text[], p_identity text[], p_satisfied text[], p_open boolean, p_own_page text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_origin_closed_for(o_source text, o_slug text, o_frontmatter jsonb, o_readers text[], o_rules text[], p_identity text[], p_satisfied text[], p_open boolean, p_own_page text)
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
-  SELECT gbrain_access_origin_closed_for(o_source, o_slug, o_frontmatter, o_readers, o_rules, p_identity, p_satisfied, p_open, p_own_page, ARRAY[]::text[])
+  SELECT tenxbrain_access_origin_closed_for(o_source, o_slug, o_frontmatter, o_readers, o_rules, p_identity, p_satisfied, p_open, p_own_page, ARRAY[]::text[])
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_origin_closed_for(o_source text, o_slug text, o_frontmatter jsonb, o_readers text[], o_rules text[], p_identity text[], p_satisfied text[], p_open boolean, p_own_page text, p_audience_pages text[])
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_origin_closed_for(o_source text, o_slug text, o_frontmatter jsonb, o_readers text[], o_rules text[], p_identity text[], p_satisfied text[], p_open boolean, p_own_page text, p_audience_pages text[])
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
-  SELECT gbrain_access_pending_covers(o_source, o_slug)
+  SELECT tenxbrain_access_pending_covers(o_source, o_slug)
     OR ((NOT p_open OR (starts_with(o_slug, 'memory/members/') AND o_slug IS DISTINCT FROM p_own_page AND NOT COALESCE(o_slug = ANY(p_audience_pages), false)))
       AND NOT (((o_readers IS NULL AND NOT (o_frontmatter ? 'readable_by')) OR COALESCE(o_readers && p_identity, false) OR COALESCE(o_slug = ANY(p_audience_pages), false))
-        AND (o_rules IS NULL OR o_rules <@ p_satisfied OR COALESCE(gbrain_access_lineage_rules(o_source, o_rules) <@ p_satisfied, true))))
+        AND (o_rules IS NULL OR o_rules <@ p_satisfied OR COALESCE(tenxbrain_access_lineage_rules(o_source, o_rules) <@ p_satisfied, true))))
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_origin_hidden_for(p_id integer, p_source_id text, p_type text, fm jsonb, p_identity text[], p_satisfied text[], p_open boolean, p_own_page text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_origin_hidden_for(p_id integer, p_source_id text, p_type text, fm jsonb, p_identity text[], p_satisfied text[], p_open boolean, p_own_page text)
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
-  SELECT gbrain_access_origin_hidden_for(p_id, p_source_id, p_type, fm, p_identity, p_satisfied, p_open, p_own_page, ARRAY[]::text[])
+  SELECT tenxbrain_access_origin_hidden_for(p_id, p_source_id, p_type, fm, p_identity, p_satisfied, p_open, p_own_page, ARRAY[]::text[])
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_origin_hidden_for(p_id integer, p_source_id text, p_type text, fm jsonb, p_identity text[], p_satisfied text[], p_open boolean, p_own_page text, p_audience_pages text[])
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_origin_hidden_for(p_id integer, p_source_id text, p_type text, fm jsonb, p_identity text[], p_satisfied text[], p_open boolean, p_own_page text, p_audience_pages text[])
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE PARALLEL SAFE
@@ -171,29 +171,29 @@ BEGIN
   IF p_type = 'atom' THEN
     IF EXISTS (SELECT 1 FROM pages o WHERE o.source_id = p_source_id AND o.slug IN (SELECT fm->>'source_slug' UNION SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = p_source_id AND a.alias_slug = fm->>'source_slug'
           UNION SELECT h.new_slug FROM slug_rename_history h WHERE h.source_id = p_source_id AND h.old_slug = fm->>'source_slug')
-        AND gbrain_access_origin_closed_for(o.source_id, o.slug, o.frontmatter, o.page_readers, o.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)) THEN
+        AND tenxbrain_access_origin_closed_for(o.source_id, o.slug, o.frontmatter, o.page_readers, o.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)) THEN
       RETURN true;
     END IF;
   ELSIF p_type = 'question' OR (p_type = 'concept' AND fm->>'synthesized_by' IS NOT NULL) THEN
     IF EXISTS (SELECT 1 FROM links l JOIN pages i ON i.id = l.to_page_id
         WHERE l.from_page_id = p_id AND l.link_source = 'concept-provenance' AND l.link_type = 'synthesized_from'
-          AND (gbrain_access_origin_closed_for(i.source_id, i.slug, i.frontmatter, i.page_readers, i.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)
+          AND (tenxbrain_access_origin_closed_for(i.source_id, i.slug, i.frontmatter, i.page_readers, i.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)
             OR EXISTS (SELECT 1 FROM pages io WHERE io.source_id = i.source_id
               AND io.slug IN (SELECT i.frontmatter->>'source_slug' UNION SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = i.source_id AND a.alias_slug = i.frontmatter->>'source_slug'
                 UNION SELECT h.new_slug FROM slug_rename_history h WHERE h.source_id = i.source_id AND h.old_slug = i.frontmatter->>'source_slug')
-              AND gbrain_access_origin_closed_for(io.source_id, io.slug, io.frontmatter, io.page_readers, io.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)))) THEN
+              AND tenxbrain_access_origin_closed_for(io.source_id, io.slug, io.frontmatter, io.page_readers, io.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)))) THEN
       RETURN true;
     END IF;
   ELSIF p_type = 'event' AND fm->>'captured_via' LIKE 'life-chronicle:%' THEN
     IF EXISTS (SELECT 1 FROM pages c WHERE c.source_id = p_source_id AND c.slug IN (SELECT fm->'event'->>'depth' UNION SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = p_source_id AND a.alias_slug = fm->'event'->>'depth'
           UNION SELECT h.new_slug FROM slug_rename_history h WHERE h.source_id = p_source_id AND h.old_slug = fm->'event'->>'depth')
-        AND gbrain_access_origin_closed_for(c.source_id, c.slug, c.frontmatter, c.page_readers, c.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)) THEN
+        AND tenxbrain_access_origin_closed_for(c.source_id, c.slug, c.frontmatter, c.page_readers, c.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)) THEN
       RETURN true;
     END IF;
   END IF;
   IF jsonb_typeof(fm->'derived_from') IN ('array', 'string') THEN
     RETURN EXISTS (SELECT 1 FROM pages d WHERE d.source_id = p_source_id
-      AND gbrain_access_origin_closed_for(d.source_id, d.slug, d.frontmatter, d.page_readers, d.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)
+      AND tenxbrain_access_origin_closed_for(d.source_id, d.slug, d.frontmatter, d.page_readers, d.folder_rule_ids, p_identity, p_satisfied, p_open, p_own_page, p_audience_pages)
       AND d.slug = ANY(ARRAY(WITH declared(slug) AS (SELECT regexp_replace(x, '\\.md\$', '') FROM jsonb_array_elements_text(
         CASE WHEN jsonb_typeof(fm->'derived_from') = 'array' THEN fm->'derived_from' ELSE jsonb_build_array(fm->'derived_from') END) AS x)
         SELECT slug FROM declared UNION SELECT a.canonical_slug FROM slug_aliases a JOIN declared ON a.alias_slug = declared.slug WHERE a.source_id = p_source_id
@@ -203,7 +203,7 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_origin_labelled_for(p_id integer, p_source_id text, p_type text, fm jsonb, p_identity text[], p_satisfied text[])
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_origin_labelled_for(p_id integer, p_source_id text, p_type text, fm jsonb, p_identity text[], p_satisfied text[])
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE PARALLEL SAFE
@@ -257,7 +257,7 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_origin_restricted(p_id integer, p_source_id text, p_type text, fm jsonb)
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_origin_restricted(p_id integer, p_source_id text, p_type text, fm jsonb)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE PARALLEL SAFE
@@ -267,29 +267,29 @@ BEGIN
   IF p_type = 'atom' THEN
     IF EXISTS (SELECT 1 FROM pages o WHERE o.source_id = p_source_id AND o.slug IN (SELECT fm->>'source_slug' UNION SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = p_source_id AND a.alias_slug = fm->>'source_slug'
           UNION SELECT h.new_slug FROM slug_rename_history h WHERE h.source_id = p_source_id AND h.old_slug = fm->>'source_slug')
-        AND (o.frontmatter ? 'readable_by' OR gbrain_access_lineage_rules(o.source_id, o.folder_rule_ids) IS NOT NULL OR gbrain_access_pending_covers(o.source_id, o.slug))) THEN
+        AND (o.frontmatter ? 'readable_by' OR tenxbrain_access_lineage_rules(o.source_id, o.folder_rule_ids) IS NOT NULL OR tenxbrain_access_pending_covers(o.source_id, o.slug))) THEN
       RETURN true;
     END IF;
   ELSIF p_type = 'question' OR (p_type = 'concept' AND fm->>'synthesized_by' IS NOT NULL) THEN
     IF EXISTS (SELECT 1 FROM links l JOIN pages i ON i.id = l.to_page_id
         WHERE l.from_page_id = p_id AND l.link_source = 'concept-provenance' AND l.link_type = 'synthesized_from'
-          AND ((i.frontmatter ? 'readable_by' OR gbrain_access_lineage_rules(i.source_id, i.folder_rule_ids) IS NOT NULL OR gbrain_access_pending_covers(i.source_id, i.slug))
+          AND ((i.frontmatter ? 'readable_by' OR tenxbrain_access_lineage_rules(i.source_id, i.folder_rule_ids) IS NOT NULL OR tenxbrain_access_pending_covers(i.source_id, i.slug))
             OR EXISTS (SELECT 1 FROM pages io WHERE io.source_id = i.source_id
               AND io.slug IN (SELECT i.frontmatter->>'source_slug' UNION SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = i.source_id AND a.alias_slug = i.frontmatter->>'source_slug'
                 UNION SELECT h.new_slug FROM slug_rename_history h WHERE h.source_id = i.source_id AND h.old_slug = i.frontmatter->>'source_slug')
-              AND (io.frontmatter ? 'readable_by' OR gbrain_access_lineage_rules(io.source_id, io.folder_rule_ids) IS NOT NULL OR gbrain_access_pending_covers(io.source_id, io.slug))))) THEN
+              AND (io.frontmatter ? 'readable_by' OR tenxbrain_access_lineage_rules(io.source_id, io.folder_rule_ids) IS NOT NULL OR tenxbrain_access_pending_covers(io.source_id, io.slug))))) THEN
       RETURN true;
     END IF;
   ELSIF p_type = 'event' AND fm->>'captured_via' LIKE 'life-chronicle:%' THEN
     IF EXISTS (SELECT 1 FROM pages c WHERE c.source_id = p_source_id AND c.slug IN (SELECT fm->'event'->>'depth' UNION SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = p_source_id AND a.alias_slug = fm->'event'->>'depth'
           UNION SELECT h.new_slug FROM slug_rename_history h WHERE h.source_id = p_source_id AND h.old_slug = fm->'event'->>'depth')
-        AND (c.frontmatter ? 'readable_by' OR gbrain_access_lineage_rules(c.source_id, c.folder_rule_ids) IS NOT NULL OR gbrain_access_pending_covers(c.source_id, c.slug))) THEN
+        AND (c.frontmatter ? 'readable_by' OR tenxbrain_access_lineage_rules(c.source_id, c.folder_rule_ids) IS NOT NULL OR tenxbrain_access_pending_covers(c.source_id, c.slug))) THEN
       RETURN true;
     END IF;
   END IF;
   IF jsonb_typeof(fm->'derived_from') IN ('array', 'string') THEN
     RETURN EXISTS (SELECT 1 FROM pages d WHERE d.source_id = p_source_id
-      AND (d.frontmatter ? 'readable_by' OR gbrain_access_lineage_rules(d.source_id, d.folder_rule_ids) IS NOT NULL OR gbrain_access_pending_covers(d.source_id, d.slug))
+      AND (d.frontmatter ? 'readable_by' OR tenxbrain_access_lineage_rules(d.source_id, d.folder_rule_ids) IS NOT NULL OR tenxbrain_access_pending_covers(d.source_id, d.slug))
       AND d.slug = ANY(ARRAY(WITH declared(slug) AS (SELECT regexp_replace(x, '\\.md\$', '') FROM jsonb_array_elements_text(
         CASE WHEN jsonb_typeof(fm->'derived_from') = 'array' THEN fm->'derived_from' ELSE jsonb_build_array(fm->'derived_from') END) AS x)
         SELECT slug FROM declared UNION SELECT a.canonical_slug FROM slug_aliases a JOIN declared ON a.alias_slug = declared.slug WHERE a.source_id = p_source_id
@@ -299,7 +299,7 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_pending_covers(p_source text, p_slug text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_pending_covers(p_source text, p_slug text)
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
@@ -309,7 +309,7 @@ AS \$function\$
     AND (c.prefix = '' OR right(c.prefix, 1) = '/' OR p_slug = c.prefix))
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_readers(fm jsonb)
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_readers(fm jsonb)
  RETURNS text[]
  LANGUAGE sql
  IMMUTABLE PARALLEL SAFE
@@ -317,15 +317,15 @@ CREATE OR REPLACE FUNCTION public.gbrain_access_readers(fm jsonb)
 AS \$function\$
   SELECT CASE
     WHEN fm IS NULL OR jsonb_typeof(fm) <> 'object' OR NOT (fm ? 'readable_by') THEN NULL
-    WHEN jsonb_typeof(fm->'readable_by') = 'string' THEN gbrain_access_norm_readers(ARRAY[fm->>'readable_by'])
+    WHEN jsonb_typeof(fm->'readable_by') = 'string' THEN tenxbrain_access_norm_readers(ARRAY[fm->>'readable_by'])
     WHEN jsonb_typeof(fm->'readable_by') = 'array'
       AND jsonb_array_length(fm->'readable_by') BETWEEN 1 AND 256
       AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(fm->'readable_by') AS e WHERE jsonb_typeof(e) <> 'string')
-      THEN gbrain_access_norm_readers(ARRAY(SELECT jsonb_array_elements_text(fm->'readable_by')))
+      THEN tenxbrain_access_norm_readers(ARRAY(SELECT jsonb_array_elements_text(fm->'readable_by')))
     ELSE ARRAY['!nobody'] END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_refresh_serves()
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_refresh_serves()
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -334,7 +334,7 @@ DECLARE
   derived TEXT;
   explicit TEXT;
 BEGIN
-  PERFORM pg_advisory_xact_lock(hashtextextended('gbrain:access-serves', 0));
+  PERFORM pg_advisory_xact_lock(hashtextextended('tenxbrain:access-serves', 0));
   SELECT CASE WHEN count(*) >= 2 THEN 'several' ELSE 'one' END INTO derived
     FROM access_members WHERE disabled_at IS NULL AND tombstoned_at IS NULL;
   IF derived = 'several' THEN
@@ -351,18 +351,18 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_refresh_serves_trigger()
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_refresh_serves_trigger()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 BEGIN
-  PERFORM gbrain_access_refresh_serves();
+  PERFORM tenxbrain_access_refresh_serves();
   RETURN NULL;
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_stamp_folder_rules()
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_stamp_folder_rules()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -388,7 +388,7 @@ BEGIN
   END IF;
   IF EXISTS (SELECT 1 FROM access_policy_state s WHERE s.source_id = NEW.source_id) THEN
     PERFORM 1 FROM access_policy_state s WHERE s.source_id = NEW.source_id FOR SHARE;
-    NEW.folder_rule_ids := gbrain_access_folder_rules(NEW.source_id, NEW.slug);
+    NEW.folder_rule_ids := tenxbrain_access_folder_rules(NEW.source_id, NEW.slug);
   ELSE
     NEW.folder_rule_ids := NULL;
   END IF;
@@ -396,7 +396,7 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_access_state_unreadable()
+CREATE OR REPLACE FUNCTION public.tenxbrain_access_state_unreadable()
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
@@ -410,7 +410,7 @@ AS \$function\$
           WHERE CASE WHEN r.id OPERATOR(pg_catalog.=) 0::pg_catalog.oid THEN true ELSE pg_catalog.pg_has_role(r.id, 'USAGE') END)))
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_advance_page_revision()
+CREATE OR REPLACE FUNCTION public.tenxbrain_advance_page_revision()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -431,7 +431,7 @@ AS \$function\$
          (OLD.source_id, OLD.slug, OLD.type, OLD.page_kind, OLD.title, OLD.compiled_truth,
           OLD.timeline, OLD.frontmatter, OLD.deleted_at) OR body_moved THEN
         IF NEW.knowledge_revision = OLD.knowledge_revision AND NOT (
-          COALESCE(current_setting('gbrain.materializing_revision', true), '') = OLD.knowledge_revision::text
+          COALESCE(current_setting('tenxbrain.materializing_revision', true), '') = OLD.knowledge_revision::text
           AND (NEW.source_id, NEW.slug, NEW.type, NEW.page_kind, NEW.title, NEW.frontmatter, NEW.deleted_at)
             IS NOT DISTINCT FROM
             (OLD.source_id, OLD.slug, OLD.type, OLD.page_kind, OLD.title, OLD.frontmatter, OLD.deleted_at)
@@ -445,7 +445,7 @@ AS \$function\$
       RETURN NEW;
     END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_advance_tag_revision()
+CREATE OR REPLACE FUNCTION public.tenxbrain_advance_tag_revision()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -472,13 +472,13 @@ AS \$function\$
       RETURN NULL;
     END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_bump_trust_generation()
+CREATE OR REPLACE FUNCTION public.tenxbrain_bump_trust_generation()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 BEGIN
-  IF COALESCE(current_setting('gbrain.trust_generation_bumped', true), '') = 'on' THEN RETURN NULL; END IF;
+  IF COALESCE(current_setting('tenxbrain.trust_generation_bumped', true), '') = 'on' THEN RETURN NULL; END IF;
   IF pg_catalog.row_security_active('trust_policy_state') THEN
     IF EXISTS (SELECT 1 FROM pg_catalog.unnest(ARRAY['r','a','w']) AS needed(cmd) WHERE NOT EXISTS (
         SELECT 1 FROM pg_catalog.pg_policy p WHERE p.polrelid = 'trust_policy_state'::regclass::oid AND p.polpermissive AND p.polcmd::text IN ('*', needed.cmd)
@@ -490,11 +490,11 @@ BEGIN
   END IF;
   INSERT INTO trust_policy_state (id, generation, bumped_at) VALUES (1, 1, now())
     ON CONFLICT (id) DO UPDATE SET generation = trust_policy_state.generation + 1, bumped_at = now();
-  PERFORM set_config('gbrain.trust_generation_bumped', 'on', true);
+  PERFORM set_config('tenxbrain.trust_generation_bumped', 'on', true);
   RETURN NULL;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_clear_atom_page_state()
+CREATE OR REPLACE FUNCTION public.tenxbrain_clear_atom_page_state()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -515,7 +515,7 @@ BEGIN
   RETURN NEW;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_concept_inputs_private(p_id integer)
+CREATE OR REPLACE FUNCTION public.tenxbrain_concept_inputs_private(p_id integer)
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
@@ -535,7 +535,7 @@ AS \$function\$
             AND moved_to.frontmatter->>'visibility' = 'private')))
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_count_git_canonical_sources()
+CREATE OR REPLACE FUNCTION public.tenxbrain_count_git_canonical_sources()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -553,7 +553,7 @@ BEGIN
   RETURN NULL;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_count_modifications()
+CREATE OR REPLACE FUNCTION public.tenxbrain_count_modifications()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -572,13 +572,13 @@ BEGIN
   RETURN NULL;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_fact_fingerprint(claim text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_fact_fingerprint(claim text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE STRICT
 AS \$function\$ SELECT pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.regexp_replace(pg_catalog.regexp_replace(pg_catalog.translate(pg_catalog.lower(claim), '!"\$%&''()*,-/:;<=>?@[\\]^_\`{|}~‘’‚“”„«»‹›–—―…·•¡¿', '                                               '), '[[:space:]]+', ' ', 'g'), '\\.(?=[. ]|\$)', ' ', 'g'), ' +', ' ', 'g'), ' '), 'UTF8')), 'hex') \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_fact_fingerprint_v1(claim text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_fact_fingerprint_v1(claim text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE STRICT
@@ -586,19 +586,19 @@ AS \$function\$
       SELECT pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.regexp_replace(pg_catalog.lower(pg_catalog.btrim(claim)), '[[:space:]]+', ' ', 'g'), 'UTF8')), 'hex')
     \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_fact_normalize(claim text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_fact_normalize(claim text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE STRICT
 AS \$function\$ SELECT pg_catalog.btrim(pg_catalog.regexp_replace(pg_catalog.regexp_replace(pg_catalog.regexp_replace(pg_catalog.translate(pg_catalog.lower(claim), '!"\$%&''()*,-/:;<=>?@[\\]^_\`{|}~‘’‚“”„«»‹›–—―…·•¡¿', '                                               '), '[[:space:]]+', ' ', 'g'), '\\.(?=[. ]|\$)', ' ', 'g'), ' +', ' ', 'g'), ' ') \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_forget_page_retrievals()
+CREATE OR REPLACE FUNCTION public.tenxbrain_forget_page_retrievals()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 BEGIN
-  IF EXISTS (SELECT 1 FROM gbrain_deleted_pages) THEN
+  IF EXISTS (SELECT 1 FROM tenxbrain_deleted_pages) THEN
     IF pg_catalog.row_security_active('page_retrievals') THEN
       IF EXISTS (SELECT 1 FROM pg_catalog.unnest(ARRAY['r','d']) AS needed(cmd) WHERE NOT EXISTS (
           SELECT 1 FROM pg_catalog.pg_policy p WHERE p.polrelid = 'page_retrievals'::regclass::oid AND p.polpermissive AND p.polcmd::text IN ('*', needed.cmd)
@@ -608,12 +608,12 @@ BEGIN
           DETAIL=pg_catalog.jsonb_build_object('op',TG_OP,'relationship','unreadable_state','state','page_retrievals')::text;
       END IF;
     END IF;
-    DELETE FROM page_retrievals r USING gbrain_deleted_pages d WHERE r.page_id = d.id;
+    DELETE FROM page_retrievals r USING tenxbrain_deleted_pages d WHERE r.page_id = d.id;
   END IF;
   RETURN NULL;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_fts_input(t text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_fts_input(t text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE PARALLEL SAFE STRICT
@@ -622,7 +622,7 @@ AS \$function\$
   SELECT regexp_replace(regexp_replace(t, '([一-鿿぀-ゟ゠-ヿ가-힯])([A-Za-z0-9])', '\\1 \\2', 'g'), '([A-Za-z0-9])([一-鿿぀-ゟ゠-ヿ가-힯])', '\\1 \\2', 'g')
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_graduation_fence()
+CREATE OR REPLACE FUNCTION public.tenxbrain_graduation_fence()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -630,15 +630,15 @@ AS \$function\$
 DECLARE fence_run text;
 BEGIN
   SELECT run_id::text INTO fence_run FROM persistence_graduation WHERE singleton = 1;
-  IF fence_run IS NULL OR fence_run IS DISTINCT FROM NULLIF(current_setting('gbrain.graduation_run', true), '') THEN
-    RAISE EXCEPTION 'graduation_in_progress: this database is fenced by gbrain engine graduation run %; writes are refused until the run grants it authority', COALESCE(fence_run, 'unknown')
-      USING ERRCODE = '55000', HINT = 'Run: gbrain migrate --status --json';
+  IF fence_run IS NULL OR fence_run IS DISTINCT FROM NULLIF(current_setting('tenxbrain.graduation_run', true), '') THEN
+    RAISE EXCEPTION 'graduation_in_progress: this database is fenced by tenxbrain engine graduation run %; writes are refused until the run grants it authority', COALESCE(fence_run, 'unknown')
+      USING ERRCODE = '55000', HINT = 'Run: tenxbrain migrate --status --json';
   END IF;
   RETURN NULL;
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_guard_content_author()
+CREATE OR REPLACE FUNCTION public.tenxbrain_guard_content_author()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -646,7 +646,7 @@ AS \$function\$
 DECLARE
   declared boolean := NEW.content_author IS NOT NULL AND NEW.content_author_hash IS NULL;
 BEGIN
-  IF NEW.content_author_hash = 'gbrain:exact-author' THEN
+  IF NEW.content_author_hash = 'tenxbrain:exact-author' THEN
     NEW.content_author_hash := CASE WHEN NEW.content_author IS NOT NULL THEN NEW.content_hash END;
   ELSIF (NEW.type, NEW.title, NEW.compiled_truth, NEW.timeline, NEW.body_generation, CASE WHEN jsonb_typeof(NEW.frontmatter) = 'object' THEN NEW.frontmatter - ARRAY['captured_at','ingested_at','quarantine','content_flag','embed_skip','atoms_scan_hash','trust_tier','tags']::text[] ELSE NEW.frontmatter END) IS NOT DISTINCT FROM (OLD.type, OLD.title, OLD.compiled_truth, OLD.timeline, OLD.body_generation, CASE WHEN jsonb_typeof(OLD.frontmatter) = 'object' THEN OLD.frontmatter - ARRAY['captured_at','ingested_at','quarantine','content_flag','embed_skip','atoms_scan_hash','trust_tier','tags']::text[] ELSE OLD.frontmatter END) AND OLD.content_author IS NOT NULL AND OLD.content_author_hash = OLD.content_hash THEN
     NEW.content_author := OLD.content_author;
@@ -663,7 +663,7 @@ BEGIN
   RETURN NEW;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_guard_deferred_request()
+CREATE OR REPLACE FUNCTION public.tenxbrain_guard_deferred_request()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -671,11 +671,11 @@ AS \$function\$
     BEGIN
       IF NEW.state='deferred' THEN
         IF OLD.state='deferred' THEN RETURN NEW; END IF;
-        IF OLD.state='running' AND NEW.deferred_import_from IS NOT NULL AND COALESCE(current_setting('gbrain.refresh_barrier',true),'')='1' THEN RETURN NEW; END IF;
+        IF OLD.state='running' AND NEW.deferred_import_from IS NOT NULL AND COALESCE(current_setting('tenxbrain.refresh_barrier',true),'')='1' THEN RETURN NEW; END IF;
         RAISE EXCEPTION 'unsupported_mutation_protocol: only admission, or a refresh-barrier consumer holding its claim for an import, defers a request' USING ERRCODE='42501';
       END IF;
       IF NEW.state IN ('conflict','failed','cancelled') THEN RETURN NEW; END IF;
-      IF NEW.state='running' AND COALESCE(current_setting('gbrain.refresh_barrier',true),'')='1'
+      IF NEW.state='running' AND COALESCE(current_setting('tenxbrain.refresh_barrier',true),'')='1'
         AND (OLD.deferred_refresh_id IS NOT NULL OR OLD.deferred_import_from IS NOT NULL)
         AND (OLD.deferred_refresh_id IS NULL OR EXISTS (SELECT 1 FROM persistence_worktree_refreshes f WHERE f.id=OLD.deferred_refresh_id AND f.released_at IS NOT NULL))
         AND (OLD.deferred_import_from IS NULL OR EXISTS (SELECT 1 FROM sources s WHERE s.id=OLD.source_id AND COALESCE(s.last_commit,'')<>OLD.deferred_import_from)) THEN
@@ -684,7 +684,7 @@ AS \$function\$
       RAISE EXCEPTION 'writer_upgrade_required: a deferred request is claimed only by a refresh-barrier consumer after its refresh and import are released' USING ERRCODE='42501';
     END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_guard_effect_protocol()
+CREATE OR REPLACE FUNCTION public.tenxbrain_guard_effect_protocol()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -693,12 +693,12 @@ AS \$function\$
   BEGIN
     SELECT writer_protocol_floor INTO floor FROM persistence_brain WHERE singleton=1 FOR SHARE;
     IF NOT FOUND THEN RAISE EXCEPTION 'writer_coordinator_required: writer state is unreadable to this database role' USING ERRCODE='42501'; END IF;
-    PERFORM gbrain_require_persistence_protocol(floor);
+    PERFORM tenxbrain_require_persistence_protocol(floor);
     IF TG_OP='DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
   END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_guard_guest_records()
+CREATE OR REPLACE FUNCTION public.tenxbrain_guard_guest_records()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -730,7 +730,7 @@ BEGIN
   RETURN NEW;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_guard_inserted_facts()
+CREATE OR REPLACE FUNCTION public.tenxbrain_guard_inserted_facts()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -750,7 +750,7 @@ AS \$function\$
     PERFORM s.id FROM sources s WHERE s.id IN (SELECT i.source_id FROM inserted_facts i) ORDER BY s.id FOR SHARE OF s;
     IF EXISTS (SELECT 1 FROM fact_purges p WHERE p.source_id IN (SELECT i.source_id FROM inserted_facts i)) THEN
       WITH n AS MATERIALIZED (
-        SELECT row_number() OVER () AS ord, i.source_id, i.visibility, i.entity_slug, gbrain_fact_fingerprint(i.fact) AS fact_hash
+        SELECT row_number() OVER () AS ord, i.source_id, i.visibility, i.entity_slug, tenxbrain_fact_fingerprint(i.fact) AS fact_hash
         FROM inserted_facts i WHERE NOT (i.source IN ('cli:extract-conversation-facts:terminal:v2','cli:extract-conversation-facts:non-extractable:v2','cli:extract-conversation-facts:terminal') AND i.fact IN ('EXTRACTION_COMPLETE','EXTRACTION_NOT_APPLICABLE')))
       SELECT n.fact_hash INTO purged FROM n
         WHERE EXISTS (SELECT 1 FROM fact_purges p WHERE p.source_id = n.source_id AND p.visibility = n.visibility
@@ -779,7 +779,7 @@ AS \$function\$
       IF EXISTS (WITH n AS MATERIALIZED (
         SELECT i.id, i.source_id, i.visibility, i.entity_slug, i.source_markdown_slug, COALESCE(strpos(i.entity_slug, '/') = 0 AND NOT EXISTS (SELECT 1 FROM pages unbacked_page
     WHERE unbacked_page.source_id = i.source_id AND unbacked_page.slug = i.entity_slug AND unbacked_page.deleted_at IS NULL), false) AS unbacked,
-          gbrain_fact_fingerprint(i.fact) AS fact_hash, gbrain_fact_fingerprint_v1(i.fact) AS fact_hash_v1
+          tenxbrain_fact_fingerprint(i.fact) AS fact_hash, tenxbrain_fact_fingerprint_v1(i.fact) AS fact_hash_v1
         FROM inserted_facts i WHERE i.expired_at IS NULL),
       m AS (
         SELECT n.id, min(w.withdrawn_at) AS withdrawn_at FROM n JOIN fact_withdrawals w
@@ -798,12 +798,12 @@ AS \$function\$
           END IF;
         END IF;
       END IF;
-      stamp_setting := current_setting('gbrain.fact_withdrawal_stamp', true);
-      PERFORM set_config('gbrain.fact_withdrawal_stamp', 'on', true);
+      stamp_setting := current_setting('tenxbrain.fact_withdrawal_stamp', true);
+      PERFORM set_config('tenxbrain.fact_withdrawal_stamp', 'on', true);
       WITH n AS MATERIALIZED (
         SELECT i.id, i.source_id, i.visibility, i.entity_slug, i.source_markdown_slug, COALESCE(strpos(i.entity_slug, '/') = 0 AND NOT EXISTS (SELECT 1 FROM pages unbacked_page
     WHERE unbacked_page.source_id = i.source_id AND unbacked_page.slug = i.entity_slug AND unbacked_page.deleted_at IS NULL), false) AS unbacked,
-          gbrain_fact_fingerprint(i.fact) AS fact_hash, gbrain_fact_fingerprint_v1(i.fact) AS fact_hash_v1
+          tenxbrain_fact_fingerprint(i.fact) AS fact_hash, tenxbrain_fact_fingerprint_v1(i.fact) AS fact_hash_v1
         FROM inserted_facts i WHERE i.expired_at IS NULL),
       m AS (
         SELECT n.id, min(w.withdrawn_at) AS withdrawn_at FROM n JOIN fact_withdrawals w
@@ -813,13 +813,13 @@ AS \$function\$
         GROUP BY n.id)
       UPDATE facts f SET expired_at = m.withdrawn_at, valid_until = LEAST(COALESCE(f.valid_until, m.withdrawn_at), m.withdrawn_at)
         FROM m WHERE f.id = m.id;
-      PERFORM set_config('gbrain.fact_withdrawal_stamp', COALESCE(stamp_setting, ''), true);
+      PERFORM set_config('tenxbrain.fact_withdrawal_stamp', COALESCE(stamp_setting, ''), true);
     END IF;
     RETURN NULL;
   END
   \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_guard_protocol_activation()
+CREATE OR REPLACE FUNCTION public.tenxbrain_guard_protocol_activation()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -829,12 +829,12 @@ AS \$function\$
       RAISE EXCEPTION 'writer_upgrade_required: the protocol floor cannot be lowered' USING ERRCODE='42501';
     END IF;
     IF NEW.writer_protocol_floor>OLD.writer_protocol_floor OR (NEW.skill_bundles_enabled AND NOT OLD.skill_bundles_enabled) THEN
-      PERFORM gbrain_require_persistence_protocol(2);
+      PERFORM tenxbrain_require_persistence_protocol(2);
       IF row_security_active('persistence_requests') OR row_security_active('persistence_effects') OR row_security_active('persistence_worktrees')
         OR row_security_active('persistence_source_bindings') OR row_security_active('sources') THEN
         RAISE EXCEPTION 'writer_coordinator_required: writer state is unreadable to this database role' USING ERRCODE='42501';
       END IF;
-      IF COALESCE(current_setting('gbrain.writer_quiesced',true),'')<>'true' OR NOT NEW.enabled OR NEW.writer_protocol_floor<>2
+      IF COALESCE(current_setting('tenxbrain.writer_quiesced',true),'')<>'true' OR NOT NEW.enabled OR NEW.writer_protocol_floor<>2
         OR EXISTS (SELECT 1 FROM persistence_requests WHERE state IN ('queued','deferred','running','recovering') OR recovery IS NOT NULL)
         OR EXISTS (SELECT 1 FROM persistence_effects WHERE state='running' OR recovery IS NOT NULL)
         OR EXISTS (SELECT 1 FROM persistence_worktrees w WHERE EXISTS
@@ -848,7 +848,7 @@ AS \$function\$
     RETURN NEW;
   END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_guard_request_protocol()
+CREATE OR REPLACE FUNCTION public.tenxbrain_guard_request_protocol()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -859,7 +859,7 @@ AS \$function\$
     ELSE target:=NEW.target_kind; version:=NEW.protocol_version; END IF;
     SELECT writer_protocol_floor,skill_bundles_enabled INTO floor,active FROM persistence_brain WHERE singleton=1 FOR SHARE;
     IF NOT FOUND THEN RAISE EXCEPTION 'writer_coordinator_required: writer state is unreadable to this database role' USING ERRCODE='42501'; END IF;
-    PERFORM gbrain_require_persistence_protocol(GREATEST(floor,version,CASE WHEN target='skill_bundle' THEN 2 ELSE 1 END));
+    PERFORM tenxbrain_require_persistence_protocol(GREATEST(floor,version,CASE WHEN target='skill_bundle' THEN 2 ELSE 1 END));
     IF TG_OP='DELETE' THEN RETURN OLD; END IF;
     IF TG_OP='UPDATE' AND (NEW.target_kind<>OLD.target_kind OR NEW.protocol_version<>OLD.protocol_version) THEN
       RAISE EXCEPTION 'unsupported_mutation_protocol: a request target is immutable' USING ERRCODE='42501';
@@ -892,18 +892,18 @@ AS \$function\$
     RETURN NEW;
   END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_guard_skill_publication()
+CREATE OR REPLACE FUNCTION public.tenxbrain_guard_skill_publication()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
   DECLARE permitted jsonb;
   BEGIN
-    PERFORM gbrain_require_persistence_protocol(2);
+    PERFORM tenxbrain_require_persistence_protocol(2);
     IF NOT EXISTS (SELECT 1 FROM persistence_brain WHERE singleton=1 AND enabled AND skill_bundles_enabled AND writer_protocol_floor=2) THEN
       RAISE EXCEPTION 'writer_not_quiesced: shared publication is disabled' USING ERRCODE='42501';
     END IF;
-    BEGIN permitted:=COALESCE(NULLIF(current_setting('gbrain.write_sources',true),''),'[]')::jsonb;
+    BEGIN permitted:=COALESCE(NULLIF(current_setting('tenxbrain.write_sources',true),''),'[]')::jsonb;
     EXCEPTION WHEN OTHERS THEN permitted:='[]'::jsonb; END;
     IF jsonb_typeof(permitted)<>'array'
       OR (TG_OP<>'INSERT' AND NOT permitted @> jsonb_build_array(OLD.source_id))
@@ -914,7 +914,7 @@ AS \$function\$
     RETURN NEW;
   END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_lease_shared_skill_delivery()
+CREATE OR REPLACE FUNCTION public.tenxbrain_lease_shared_skill_delivery()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -937,7 +937,7 @@ AS \$function\$
     RETURN NEW;
   END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_mark_derivation_scope_entry()
+CREATE OR REPLACE FUNCTION public.tenxbrain_mark_derivation_scope_entry()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -973,14 +973,14 @@ BEGIN
     src := OLD.source_id;
     page := OLD.page_id;
   END IF;
-  PERFORM pg_advisory_xact_lock_shared(hashtextextended('gbrain:derivation-scope:' || src, 0));
+  PERFORM pg_advisory_xact_lock_shared(hashtextextended('tenxbrain:derivation-scope:' || src, 0));
   INSERT INTO page_segment_derivation_purge_pages (request_id, page_id)
     SELECT x.request_id, page FROM page_segment_derivation_purges x WHERE x.source_id = src ON CONFLICT DO NOTHING;
   RETURN NULL;
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_note_writer()
+CREATE OR REPLACE FUNCTION public.tenxbrain_note_writer()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1015,34 +1015,34 @@ BEGIN
       EXECUTE format('LOCK TABLE %I.engine_writer_coverage_gaps IN ROW EXCLUSIVE MODE NOWAIT', schema_name);
       EXECUTE format('INSERT INTO %I.engine_writer_coverage_gaps (created_at, code, backend_pid) VALUES (clock_timestamp(), \$1, \$2)', schema_name) USING SQLSTATE, pg_backend_pid();
     EXCEPTION WHEN OTHERS THEN
-      RAISE WARNING 'gbrain_note_writer: could not record a writer or a gap (%)', SQLSTATE;
+      RAISE WARNING 'tenxbrain_note_writer: could not record a writer or a gap (%)', SQLSTATE;
     END;
   END;
   RETURN NULL;
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_held()
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_held()
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
   SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_description d WHERE d.objoid = 'public.owner_only_marks'::pg_catalog.regclass
-    AND d.classoid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objsubid = 0 AND d.description = 'gbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded')
+    AND d.classoid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objsubid = 0 AND d.description = 'tenxbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded')
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_hold()
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_hold()
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 BEGIN
-  IF gbrain_owner_only_held() THEN
+  IF tenxbrain_owner_only_held() THEN
     RETURN;
   END IF;
   BEGIN
-    COMMENT ON TABLE public.owner_only_marks IS 'gbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded';
+    COMMENT ON TABLE public.owner_only_marks IS 'tenxbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded';
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'owner_only_marks_unwritable: this is the brain''s first owner-only data, and only the owner of owner_only_marks ('
         || pg_catalog.pg_get_userbyid((SELECT c.relowner FROM pg_catalog.pg_class c WHERE c.oid = 'public.owner_only_marks'::pg_catalog.regclass))
@@ -1052,17 +1052,17 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_lineage()
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_lineage()
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
   SELECT EXISTS (SELECT 1 FROM sources s WHERE s.config->>'kind' IN ('imessage') OR s.config->>'owner_only' = 'true') OR EXISTS (SELECT 1 FROM pg_catalog.pg_description d WHERE d.objoid = 'public.owner_only_marks'::pg_catalog.regclass
-    AND d.classoid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objsubid = 0 AND d.description = 'gbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded')
+    AND d.classoid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objsubid = 0 AND d.description = 'tenxbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded')
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_lineage(p_table text, p_id bigint)
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_lineage(p_table text, p_id bigint)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE PARALLEL SAFE COST 1
@@ -1072,11 +1072,11 @@ BEGIN
   IF p_id IS NULL THEN
     RETURN false;
   END IF;
-  RETURN gbrain_owner_only_lineage(p_table, p_id, gbrain_owner_only_read_mode());
+  RETURN tenxbrain_owner_only_lineage(p_table, p_id, tenxbrain_owner_only_read_mode());
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_lineage(p_table text, p_id bigint, p_mode text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_lineage(p_table text, p_id bigint, p_mode text)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE PARALLEL SAFE COST 1
@@ -1102,11 +1102,11 @@ BEGIN
   IF p_mode = 'source' THEN
     RETURN false;
   END IF;
-  RETURN gbrain_owner_only_lineage_strict(p_table, p_id);
+  RETURN tenxbrain_owner_only_lineage_strict(p_table, p_id);
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_lineage_strict(p_table text, p_id bigint)
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_lineage_strict(p_table text, p_id bigint)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE PARALLEL SAFE COST 1
@@ -1147,7 +1147,7 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_mark_derived(p_table text, p_ids bigint[])
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_mark_derived(p_table text, p_ids bigint[])
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1157,13 +1157,13 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'owner_only_lineage_unreadable: this row is owner-only, and row-level security limits this role''s reads of the rows derived from it, so they cannot all be marked owner-only before it goes',
       HINT = 'Delete it as the table owner (without FORCE ROW LEVEL SECURITY) or a role with BYPASSRLS; see docs/ENGINES.md#owner-only-delete-triggers.';
   END IF;
-  IF gbrain_owner_only_marks_denied('r') OR gbrain_owner_only_marks_denied('a') THEN
+  IF tenxbrain_owner_only_marks_denied('r') OR tenxbrain_owner_only_marks_denied('a') THEN
     RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'owner_only_marks_unwritable: this brain holds owner-only data, and this database role ('
         || current_user || ') cannot read and add owner_only_marks, so deleting this row could leave a row derived from owner-only data unmarked',
       HINT = 'As the table owner run GRANT SELECT, INSERT ON public.owner_only_marks TO ' || pg_catalog.quote_ident(current_user)
-        || ' and the CREATE POLICY statements gbrain doctor prints (owner_only_marks_triggers); see docs/ENGINES.md#owner-only-delete-triggers.';
+        || ' and the CREATE POLICY statements tenxbrain doctor prints (owner_only_marks_triggers); see docs/ENGINES.md#owner-only-delete-triggers.';
   END IF;
-  PERFORM gbrain_owner_only_hold();
+  PERFORM tenxbrain_owner_only_hold();
   IF p_ids IS NULL OR pg_catalog.cardinality(p_ids) = 0 THEN
     RETURN;
   END IF;
@@ -1184,16 +1184,16 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_marks_denied(p_cmd text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_marks_denied(p_cmd text)
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
-  SELECT NOT gbrain_owner_only_reads_complete('public.owner_only_marks', p_cmd)
+  SELECT NOT tenxbrain_owner_only_reads_complete('public.owner_only_marks', p_cmd)
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_read_mode()
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_read_mode()
  RETURNS text
  LANGUAGE plpgsql
  STABLE PARALLEL SAFE
@@ -1203,13 +1203,13 @@ BEGIN
   IF NOT (pg_catalog.has_table_privilege('public.sources', 'SELECT') AND pg_catalog.has_table_privilege('public.facts', 'SELECT') AND pg_catalog.has_table_privilege('public.derivation_inputs', 'SELECT') AND pg_catalog.has_table_privilege('public.links', 'SELECT') AND pg_catalog.has_table_privilege('public.pages', 'SELECT') AND pg_catalog.has_table_privilege('public.takes', 'SELECT') AND pg_catalog.has_table_privilege('public.timeline_entries', 'SELECT')) THEN
     RETURN 'all';
   END IF;
-  IF NOT gbrain_owner_only_reads_complete('public.derivation_inputs', 'r') THEN
+  IF NOT tenxbrain_owner_only_reads_complete('public.derivation_inputs', 'r') THEN
     RETURN 'all';
   END IF;
-  IF gbrain_owner_only_marks_denied('r') THEN
+  IF tenxbrain_owner_only_marks_denied('r') THEN
     RETURN 'source';
   END IF;
-  IF NOT (gbrain_owner_only_reads_complete('public.sources', 'r') AND gbrain_owner_only_reads_complete('public.facts', 'r') AND gbrain_owner_only_reads_complete('public.links', 'r') AND gbrain_owner_only_reads_complete('public.pages', 'r') AND gbrain_owner_only_reads_complete('public.takes', 'r') AND gbrain_owner_only_reads_complete('public.timeline_entries', 'r')) THEN
+  IF NOT (tenxbrain_owner_only_reads_complete('public.sources', 'r') AND tenxbrain_owner_only_reads_complete('public.facts', 'r') AND tenxbrain_owner_only_reads_complete('public.links', 'r') AND tenxbrain_owner_only_reads_complete('public.pages', 'r') AND tenxbrain_owner_only_reads_complete('public.takes', 'r') AND tenxbrain_owner_only_reads_complete('public.timeline_entries', 'r')) THEN
     RETURN 'closed';
   END IF;
   IF EXISTS (SELECT 1 FROM owner_only_marks m WHERE m.row_table = '*') THEN
@@ -1219,7 +1219,7 @@ BEGIN
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_reads_complete(p_rel regclass, p_cmd text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_reads_complete(p_rel regclass, p_cmd text)
  RETURNS boolean
  LANGUAGE sql
  STABLE PARALLEL SAFE
@@ -1234,7 +1234,7 @@ AS \$function\$
         AND EXISTS (SELECT 1 FROM pg_catalog.unnest(p.polroles) AS r(id) WHERE r.id = 0::oid OR pg_catalog.pg_has_role(r.id, 'USAGE')))))
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_row_deleted()
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_row_deleted()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1243,37 +1243,37 @@ DECLARE
   owner_only boolean;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_description d WHERE d.objoid = 'public.owner_only_marks'::pg_catalog.regclass
-    AND d.classoid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objsubid = 0 AND d.description = 'gbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded') AND NOT EXISTS (SELECT 1 FROM sources s WHERE s.config->>'kind' IN ('imessage') OR s.config->>'owner_only' = 'true') THEN
+    AND d.classoid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objsubid = 0 AND d.description = 'tenxbrain:owner_only_held (GST-3032): this brain has held owner-only data, so owner-only lineage stays guarded') AND NOT EXISTS (SELECT 1 FROM sources s WHERE s.config->>'kind' IN ('imessage') OR s.config->>'owner_only' = 'true') THEN
     RETURN OLD;
   END IF;
-  IF gbrain_owner_only_marks_denied('r') THEN
+  IF tenxbrain_owner_only_marks_denied('r') THEN
     RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'owner_only_marks_unwritable: this brain holds owner-only data, and this database role ('
         || current_user || ') cannot read and add owner_only_marks, so deleting this row could leave a row derived from owner-only data unmarked',
       HINT = 'As the table owner run GRANT SELECT, INSERT ON public.owner_only_marks TO ' || pg_catalog.quote_ident(current_user)
-        || ' and the CREATE POLICY statements gbrain doctor prints (owner_only_marks_triggers); see docs/ENGINES.md#owner-only-delete-triggers.';
+        || ' and the CREATE POLICY statements tenxbrain doctor prints (owner_only_marks_triggers); see docs/ENGINES.md#owner-only-delete-triggers.';
   END IF;
   IF TG_TABLE_NAME IN ('pages', 'facts') THEN
-    owner_only := gbrain_owner_only_lineage_strict(TG_TABLE_NAME::text, OLD.id);
+    owner_only := tenxbrain_owner_only_lineage_strict(TG_TABLE_NAME::text, OLD.id);
   ELSE
-    owner_only := gbrain_owner_only_lineage_strict(TG_TABLE_NAME::text, OLD.id) OR gbrain_owner_only_lineage_strict('pages', OLD.page_id);
+    owner_only := tenxbrain_owner_only_lineage_strict(TG_TABLE_NAME::text, OLD.id) OR tenxbrain_owner_only_lineage_strict('pages', OLD.page_id);
   END IF;
   IF owner_only THEN
-    PERFORM gbrain_owner_only_mark_derived(TG_TABLE_NAME::text, ARRAY[OLD.id]);
+    PERFORM tenxbrain_owner_only_mark_derived(TG_TABLE_NAME::text, ARRAY[OLD.id]);
   ELSIF pg_catalog.row_security_active('sources') OR pg_catalog.row_security_active('facts') OR pg_catalog.row_security_active('derivation_inputs') OR pg_catalog.row_security_active('links') OR pg_catalog.row_security_active('pages') OR pg_catalog.row_security_active('takes') OR pg_catalog.row_security_active('timeline_entries') THEN
-    IF gbrain_owner_only_marks_denied('a') THEN
+    IF tenxbrain_owner_only_marks_denied('a') THEN
     RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'owner_only_marks_unwritable: this brain holds owner-only data, and this database role ('
         || current_user || ') cannot read and add owner_only_marks, so deleting this row could leave a row derived from owner-only data unmarked',
       HINT = 'As the table owner run GRANT SELECT, INSERT ON public.owner_only_marks TO ' || pg_catalog.quote_ident(current_user)
-        || ' and the CREATE POLICY statements gbrain doctor prints (owner_only_marks_triggers); see docs/ENGINES.md#owner-only-delete-triggers.';
+        || ' and the CREATE POLICY statements tenxbrain doctor prints (owner_only_marks_triggers); see docs/ENGINES.md#owner-only-delete-triggers.';
     END IF;
-    PERFORM gbrain_owner_only_hold();
+    PERFORM tenxbrain_owner_only_hold();
     INSERT INTO owner_only_marks (row_table, row_id) VALUES ('*', 'row_security') ON CONFLICT DO NOTHING;
   END IF;
   RETURN OLD;
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_owner_only_source_changed()
+CREATE OR REPLACE FUNCTION public.tenxbrain_owner_only_source_changed()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1281,19 +1281,19 @@ AS \$function\$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     IF OLD.config->>'kind' IN ('imessage') OR OLD.config->>'owner_only' = 'true' THEN
-      PERFORM gbrain_owner_only_mark_derived('pages', ARRAY(SELECT p.id FROM pages p WHERE p.source_id = OLD.id));
-      PERFORM gbrain_owner_only_mark_derived('facts', ARRAY(SELECT f.id FROM facts f WHERE f.source_id = OLD.id));
+      PERFORM tenxbrain_owner_only_mark_derived('pages', ARRAY(SELECT p.id FROM pages p WHERE p.source_id = OLD.id));
+      PERFORM tenxbrain_owner_only_mark_derived('facts', ARRAY(SELECT f.id FROM facts f WHERE f.source_id = OLD.id));
     END IF;
     RETURN OLD;
   END IF;
   IF NEW.config->>'kind' IN ('imessage') OR NEW.config->>'owner_only' = 'true' THEN
-    PERFORM gbrain_owner_only_hold();
+    PERFORM tenxbrain_owner_only_hold();
   END IF;
   RETURN NEW;
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_preserve_fact_withdrawal()
+CREATE OR REPLACE FUNCTION public.tenxbrain_preserve_fact_withdrawal()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1318,7 +1318,7 @@ AS \$function\$
           WHERE w.source_id = NEW.source_id AND w.visibility = NEW.visibility AND (CASE WHEN starts_with(COALESCE(NEW.source_markdown_slug, ''), 'memory/members/') THEN w.subject = NEW.source_markdown_slug
     ELSE (w.subject = '*' OR w.subject = COALESCE(NEW.entity_slug, '*') OR (COALESCE(strpos(NEW.entity_slug, '/') = 0 AND NOT EXISTS (SELECT 1 FROM pages unbacked_page
     WHERE unbacked_page.source_id = NEW.source_id AND unbacked_page.slug = NEW.entity_slug AND unbacked_page.deleted_at IS NULL), false) AND NOT (starts_with(w.subject, 'memory/members/') OR w.subject = 'memory/scope')) OR ((starts_with(COALESCE(NEW.source_markdown_slug, ''), 'memory/members/') OR COALESCE(NEW.source_markdown_slug, '') = 'memory/scope') AND w.subject = NEW.source_markdown_slug)) END)
-            AND w.fact_hash IN (gbrain_fact_fingerprint(NEW.fact), gbrain_fact_fingerprint_v1(NEW.fact));
+            AND w.fact_hash IN (tenxbrain_fact_fingerprint(NEW.fact), tenxbrain_fact_fingerprint_v1(NEW.fact));
         IF withdrawn IS NOT NULL THEN
           NEW.expired_at := withdrawn;
           NEW.valid_until := LEAST(COALESCE(NEW.valid_until, withdrawn), withdrawn);
@@ -1328,7 +1328,7 @@ AS \$function\$
     END
     \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_queue_page_projection()
+CREATE OR REPLACE FUNCTION public.tenxbrain_queue_page_projection()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1400,7 +1400,7 @@ AS \$function\$
       RETURN NULL;
     END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_refuse_purged_fact()
+CREATE OR REPLACE FUNCTION public.tenxbrain_refuse_purged_fact()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1421,16 +1421,16 @@ AS \$function\$
       WHERE source_id = NEW.source_id AND visibility = NEW.visibility
         AND (subject = '*' OR subject = NEW.entity_slug OR COALESCE(strpos(NEW.entity_slug, '/') = 0 AND NOT EXISTS (SELECT 1 FROM pages unbacked_page
     WHERE unbacked_page.source_id = NEW.source_id AND unbacked_page.slug = NEW.entity_slug AND unbacked_page.deleted_at IS NULL), false))
-        AND fact_hash = gbrain_fact_fingerprint(NEW.fact)) THEN
+        AND fact_hash = tenxbrain_fact_fingerprint(NEW.fact)) THEN
       RAISE EXCEPTION USING ERRCODE = 'P0001',
         MESSAGE = 'purged_content: this claim was purged from this source and cannot be saved again',
-        DETAIL = json_build_object('table', 'facts', 'hash8', left(gbrain_fact_fingerprint(NEW.fact), 8))::text;
+        DETAIL = json_build_object('table', 'facts', 'hash8', left(tenxbrain_fact_fingerprint(NEW.fact), 8))::text;
     END IF;
     RETURN NEW;
   END
   \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_refuse_purged_page()
+CREATE OR REPLACE FUNCTION public.tenxbrain_refuse_purged_page()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1459,7 +1459,7 @@ AS \$function\$
   END
   \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_refuse_purged_take()
+CREATE OR REPLACE FUNCTION public.tenxbrain_refuse_purged_take()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1489,16 +1489,16 @@ AS \$function\$
     SELECT p.source_id, p.slug INTO src, subj FROM pages p WHERE p.id = NEW.page_id;
     IF src IS NOT NULL AND EXISTS (SELECT 1 FROM take_purges
       WHERE source_id = src AND (subject = '*' OR subject = subj)
-        AND claim_hash = gbrain_fact_fingerprint(NEW.claim)) THEN
+        AND claim_hash = tenxbrain_fact_fingerprint(NEW.claim)) THEN
       RAISE EXCEPTION USING ERRCODE = 'P0001',
         MESSAGE = 'purged_content: this take claim was purged from this source and cannot be saved again',
-        DETAIL = json_build_object('table', 'takes', 'hash8', left(gbrain_fact_fingerprint(NEW.claim), 8))::text;
+        DETAIL = json_build_object('table', 'takes', 'hash8', left(tenxbrain_fact_fingerprint(NEW.claim), 8))::text;
     END IF;
     RETURN NEW;
   END
   \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_refuse_purging_derivation()
+CREATE OR REPLACE FUNCTION public.tenxbrain_refuse_purging_derivation()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1531,14 +1531,14 @@ BEGIN
     LATERAL (SELECT jsonb_path_query(doc.j, 'strict \$.** ? (@.type() == "string")') #>> '{}' AS t
       UNION ALL SELECT jsonb_path_query(doc.j, 'strict \$.** ? (@.type() == "object").keyvalue().key') #>> '{}') s
     WHERE CASE WHEN replace(translate(lower(s.t), 'ς', 'σ'), 'i̇', 'i') LIKE ANY (x.patterns::text[]) THEN EXISTS (SELECT 1 FROM unnest(x.needles::text[]) k(n)
-      WHERE strpos(' ' || replace(translate(gbrain_fact_normalize(s.t), 'ς', 'σ'), 'i̇', 'i') || ' ', k.n) > 0) ELSE false END) ELSE false END) THEN
+      WHERE strpos(' ' || replace(translate(tenxbrain_fact_normalize(s.t), 'ς', 'σ'), 'i̇', 'i') || ' ', k.n) > 0) ELSE false END) ELSE false END) THEN
     RETURN NULL;
   END IF;
   RETURN NEW;
 END
 \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_release_refresh_barrier()
+CREATE OR REPLACE FUNCTION public.tenxbrain_release_refresh_barrier()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1548,7 +1548,7 @@ AS \$function\$
       RETURN NEW;
     END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_require_managed_writer()
+CREATE OR REPLACE FUNCTION public.tenxbrain_require_managed_writer()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
@@ -1586,7 +1586,7 @@ BEGIN
       IS NOT DISTINCT FROM (OLD.id,OLD.incarnation,OLD.local_path,OLD.archived) THEN
       IF (NEW.last_commit,NEW.last_sync_at,NEW.newest_content_at)
         IS NOT DISTINCT FROM (OLD.last_commit,OLD.last_sync_at,OLD.newest_content_at) THEN RETURN NEW; END IF;
-      allowed := COALESCE(NULLIF(current_setting('gbrain.write_sources',true),''),'[]')::jsonb;
+      allowed := COALESCE(NULLIF(current_setting('tenxbrain.write_sources',true),''),'[]')::jsonb;
       IF NOT (allowed ? NEW.id) THEN
         RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='writer_coordinator_required: source checkpoints require canonical owner publication',
           TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='managed_writer_guard:checkpoint',
@@ -1594,7 +1594,7 @@ BEGIN
       END IF;
       RETURN NEW;
     END IF;
-    IF COALESCE(current_setting('gbrain.topology_change',true),'') <> 'on' THEN
+    IF COALESCE(current_setting('tenxbrain.topology_change',true),'') <> 'on' THEN
       RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='writer_coordinator_required: source topology must be drained and changed through writer administration',
         TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='managed_writer_guard:topology',
         DETAIL=jsonb_build_object('op',TG_OP,'relationship','topology_outside_administration','target_source',row_data->>'id','old_source',old_data->>'id')::text;
@@ -1628,7 +1628,7 @@ BEGIN
   END IF;
   -- Cascaded projection removal after the already-guarded parent deletion.
   IF target_source IS NULL AND TG_OP='DELETE' THEN RETURN OLD; END IF;
-  allowed := COALESCE(NULLIF(current_setting('gbrain.write_sources',true),''),'[]')::jsonb;
+  allowed := COALESCE(NULLIF(current_setting('tenxbrain.write_sources',true),''),'[]')::jsonb;
   IF target_source IS NULL OR NOT (allowed ? target_source) OR (old_source IS NOT NULL AND NOT (allowed ? old_source)) THEN
     RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='writer_coordinator_required: canonical writer must use the persistence coordinator',
       TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='managed_writer_guard:allowlist',
@@ -1637,7 +1637,7 @@ BEGIN
         'target_source',target_source,'old_source',old_source,'allowed',allowed)::text;
   END IF;
   -- G7a (git-canonical-schema.ts): a git-canonical source takes rows only from a writer that declares the git protocol.
-  IF COALESCE(current_setting('gbrain.git_protocol',true),'') <> '1' THEN
+  IF COALESCE(current_setting('tenxbrain.git_protocol',true),'') <> '1' THEN
     SELECT strict_sources INTO strict_count FROM git_canonical_brain WHERE singleton=1;
     IF NOT FOUND THEN unreadable := 'git_canonical_brain';
     ELSIF strict_count>0 THEN
@@ -1659,24 +1659,24 @@ BEGIN
   IF TG_OP='DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_require_persistence_protocol(required integer)
+CREATE OR REPLACE FUNCTION public.tenxbrain_require_persistence_protocol(required integer)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
   BEGIN
-    IF required >= 2 AND COALESCE(current_setting('gbrain.persistence_protocol',true),'') <> '2' THEN
+    IF required >= 2 AND COALESCE(current_setting('tenxbrain.persistence_protocol',true),'') <> '2' THEN
       RAISE EXCEPTION 'writer_upgrade_required: this mutation requires persistence protocol 2' USING ERRCODE='42501';
     END IF;
   END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_snapshot_version_trust()
+CREATE OR REPLACE FUNCTION public.tenxbrain_snapshot_version_trust()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 BEGIN
-  IF COALESCE(current_setting('gbrain.write_trust_backfill', true), '') = 'on' AND NEW.trust_tier IS NOT NULL THEN RETURN NEW; END IF;
+  IF COALESCE(current_setting('tenxbrain.write_trust_backfill', true), '') = 'on' AND NEW.trust_tier IS NOT NULL THEN RETURN NEW; END IF;
   IF pg_catalog.row_security_active('pages') THEN
     IF EXISTS (SELECT 1 FROM pg_catalog.unnest(ARRAY['r']) AS needed(cmd) WHERE NOT EXISTS (
         SELECT 1 FROM pg_catalog.pg_policy p WHERE p.polrelid = 'pages'::regclass::oid AND p.polpermissive AND p.polcmd::text IN ('*', needed.cmd)
@@ -1690,16 +1690,16 @@ BEGIN
   RETURN NEW;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_stamp_revision_attribution()
+CREATE OR REPLACE FUNCTION public.tenxbrain_stamp_revision_attribution()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 DECLARE req uuid; principal_kind text; principal_id text;
 BEGIN
-    req := NULLIF(current_setting('gbrain.write_request', true), '')::uuid;
-    principal_kind := NULLIF(current_setting('gbrain.write_principal_kind', true), '');
-    principal_id := NULLIF(current_setting('gbrain.write_principal_id', true), '');
+    req := NULLIF(current_setting('tenxbrain.write_request', true), '')::uuid;
+    principal_kind := NULLIF(current_setting('tenxbrain.write_principal_kind', true), '');
+    principal_id := NULLIF(current_setting('tenxbrain.write_principal_id', true), '');
   IF TG_OP = 'INSERT' THEN
     IF principal_kind IS NOT NULL THEN
       NEW.revision_write_request_id := req; NEW.revision_principal_kind := principal_kind; NEW.revision_principal_id := principal_id;
@@ -1713,20 +1713,20 @@ BEGIN
   RETURN NEW;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_stamp_trust_tier()
+CREATE OR REPLACE FUNCTION public.tenxbrain_stamp_trust_tier()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 DECLARE writer text; origin_text text; promo text; backfill boolean; keep boolean; changed boolean; effective text; guest boolean := false; guest_ceiling text; guest_writers text[];
 BEGIN
-  writer := NULLIF(current_setting('gbrain.write_trust_tier', true), '');
-  origin_text := NULLIF(current_setting('gbrain.write_origin', true), '');
-  promo := NULLIF(current_setting('gbrain.write_trust_promotion', true), '');
-  backfill := COALESCE(current_setting('gbrain.write_trust_backfill', true), '') = 'on';
-  keep := TG_TABLE_NAME = ANY(string_to_array(COALESCE(current_setting('gbrain.write_trust_keep', true), ''), ','));
+  writer := NULLIF(current_setting('tenxbrain.write_trust_tier', true), '');
+  origin_text := NULLIF(current_setting('tenxbrain.write_origin', true), '');
+  promo := NULLIF(current_setting('tenxbrain.write_trust_promotion', true), '');
+  backfill := COALESCE(current_setting('tenxbrain.write_trust_backfill', true), '') = 'on';
+  keep := TG_TABLE_NAME = ANY(string_to_array(COALESCE(current_setting('tenxbrain.write_trust_keep', true), ''), ','));
   IF (CASE writer WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END) = 0 AND writer IS NOT NULL OR (CASE promo WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END) = 0 AND promo IS NOT NULL THEN
-    RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='gbrain trust setting names no tier', CONSTRAINT='trust_tier_guard';
+    RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='tenxbrain trust setting names no tier', CONSTRAINT='trust_tier_guard';
   END IF;
   IF TG_OP = 'UPDATE' THEN
     IF TG_TABLE_NAME = 'facts' THEN
@@ -1738,7 +1738,7 @@ BEGIN
     ELSIF TG_TABLE_NAME = 'pages' THEN
       changed := (NEW.source_id, NEW.slug, NEW.type, NEW.page_kind, NEW.title, NEW.compiled_truth, NEW.timeline, (CASE WHEN jsonb_typeof(NEW.frontmatter) = 'object' THEN NEW.frontmatter - ARRAY['captured_at','ingested_at','quarantine','content_flag','embed_skip','atoms_scan_hash','quarantine_override']::text[] ELSE NEW.frontmatter END), NEW.deleted_at) IS DISTINCT FROM (OLD.source_id, OLD.slug, OLD.type, OLD.page_kind, OLD.title, OLD.compiled_truth, OLD.timeline, (CASE WHEN jsonb_typeof(OLD.frontmatter) = 'object' THEN OLD.frontmatter - ARRAY['captured_at','ingested_at','quarantine','content_flag','embed_skip','atoms_scan_hash','quarantine_override']::text[] ELSE OLD.frontmatter END), OLD.deleted_at);
     ELSE
-      RAISE EXCEPTION 'gbrain_stamp_trust_tier is not classified for table %', TG_TABLE_NAME;
+      RAISE EXCEPTION 'tenxbrain_stamp_trust_tier is not classified for table %', TG_TABLE_NAME;
     END IF;
   END IF;
   IF TG_TABLE_NAME = 'pages' THEN
@@ -1757,8 +1757,8 @@ BEGIN
       SELECT g.writers INTO guest_writers FROM guest_sources g WHERE g.source_id = OLD.source_id;
       guest := FOUND;
     END IF;
-    IF guest AND NOT COALESCE(NULLIF(current_setting('gbrain.write_principal_kind', true), '') || ':'
-        || NULLIF(current_setting('gbrain.write_principal_id', true), '') = ANY(guest_writers), false) THEN
+    IF guest AND NOT COALESCE(NULLIF(current_setting('tenxbrain.write_principal_kind', true), '') || ':'
+        || NULLIF(current_setting('tenxbrain.write_principal_id', true), '') = ANY(guest_writers), false) THEN
       IF TG_OP = 'INSERT' THEN
         RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='source_writer_restricted: only the listed writers of a guest source may create its pages',
       TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='guest_source_guard', DETAIL=jsonb_build_object('op',TG_OP)::text;
@@ -1767,7 +1767,7 @@ BEGIN
       TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='guest_source_guard', DETAIL=jsonb_build_object('op',TG_OP)::text;
       END IF;
     ELSIF guest AND (TG_OP = 'INSERT' OR (NEW.source_id, NEW.slug, NEW.type, NEW.page_kind, NEW.title, NEW.compiled_truth, NEW.timeline, (CASE WHEN jsonb_typeof(NEW.frontmatter) = 'object' THEN NEW.frontmatter - ARRAY['captured_at','ingested_at','quarantine','content_flag','embed_skip','atoms_scan_hash','quarantine_override']::text[] ELSE NEW.frontmatter END)) IS DISTINCT FROM (OLD.source_id, OLD.slug, OLD.type, OLD.page_kind, OLD.title, OLD.compiled_truth, OLD.timeline, (CASE WHEN jsonb_typeof(OLD.frontmatter) = 'object' THEN OLD.frontmatter - ARRAY['captured_at','ingested_at','quarantine','content_flag','embed_skip','atoms_scan_hash','quarantine_override']::text[] ELSE OLD.frontmatter END))) AND NOT COALESCE(
-        NULLIF(current_setting('gbrain.guest_note', true), '') = current_setting('gbrain.write_request', true), false) THEN
+        NULLIF(current_setting('tenxbrain.guest_note', true), '') = current_setting('tenxbrain.write_request', true), false) THEN
       RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='guest_attribution_missing: a listed writer creates or changes a guest page only as a guest note',
       TABLE=TG_TABLE_NAME, SCHEMA=TG_TABLE_SCHEMA, CONSTRAINT='guest_source_guard', DETAIL=jsonb_build_object('op',TG_OP)::text;
     END IF;
@@ -1830,16 +1830,16 @@ BEGIN
   IF guest_ceiling IS NOT NULL AND (CASE NEW.trust_tier WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END) > (CASE guest_ceiling WHEN 'user_confirmed' THEN 6 WHEN 'operator_curated' THEN 5 WHEN 'tool_observed' THEN 4 WHEN 'agent_written' THEN 3 WHEN 'unknown' THEN 2 WHEN 'external_untrusted' THEN 1 ELSE 0 END) THEN NEW.trust_tier := guest_ceiling; END IF; RETURN NEW;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_stamp_version_attribution()
+CREATE OR REPLACE FUNCTION public.tenxbrain_stamp_version_attribution()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 DECLARE req uuid; principal_kind text; principal_id text;
 BEGIN
-    req := NULLIF(current_setting('gbrain.write_request', true), '')::uuid;
-    principal_kind := NULLIF(current_setting('gbrain.write_principal_kind', true), '');
-    principal_id := NULLIF(current_setting('gbrain.write_principal_id', true), '');
+    req := NULLIF(current_setting('tenxbrain.write_request', true), '')::uuid;
+    principal_kind := NULLIF(current_setting('tenxbrain.write_principal_kind', true), '');
+    principal_id := NULLIF(current_setting('tenxbrain.write_principal_id', true), '');
   IF (NEW.write_request_id, NEW.write_principal_kind, NEW.write_principal_id) IS NOT DISTINCT FROM (NULL::uuid, NULL::text, NULL::text) THEN
     IF pg_catalog.row_security_active('pages') THEN
       IF EXISTS (SELECT 1 FROM pg_catalog.unnest(ARRAY['r']) AS needed(cmd) WHERE NOT EXISTS (
@@ -1860,16 +1860,16 @@ BEGIN
   RETURN NEW;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_stamp_write_attribution()
+CREATE OR REPLACE FUNCTION public.tenxbrain_stamp_write_attribution()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'pg_temp'
 AS \$function\$
 DECLARE req uuid; principal_kind text; principal_id text; changed boolean;
 BEGIN
-    req := NULLIF(current_setting('gbrain.write_request', true), '')::uuid;
-    principal_kind := NULLIF(current_setting('gbrain.write_principal_kind', true), '');
-    principal_id := NULLIF(current_setting('gbrain.write_principal_id', true), '');
+    req := NULLIF(current_setting('tenxbrain.write_request', true), '')::uuid;
+    principal_kind := NULLIF(current_setting('tenxbrain.write_principal_kind', true), '');
+    principal_id := NULLIF(current_setting('tenxbrain.write_principal_id', true), '');
   IF TG_OP = 'INSERT' THEN
     IF principal_kind IS NOT NULL THEN
       NEW.write_request_id := req; NEW.write_principal_kind := principal_kind; NEW.write_principal_id := principal_id;
@@ -1888,9 +1888,9 @@ BEGIN
   ELSIF TG_TABLE_NAME = 'timeline_entries' THEN
     changed := (NEW.id, NEW.page_id, NEW.date, NEW.source, NEW.summary, NEW.detail, NEW.event_page_id, NEW.created_at) IS DISTINCT FROM (OLD.id, OLD.page_id, OLD.date, OLD.source, OLD.summary, OLD.detail, OLD.event_page_id, OLD.created_at);
   ELSE
-    RAISE EXCEPTION 'gbrain_stamp_write_attribution is not classified for table %', TG_TABLE_NAME;
+    RAISE EXCEPTION 'tenxbrain_stamp_write_attribution is not classified for table %', TG_TABLE_NAME;
   END IF;
-  IF changed AND TG_TABLE_NAME = 'facts' AND COALESCE(current_setting('gbrain.fact_withdrawal_stamp', true), '') = 'on' THEN
+  IF changed AND TG_TABLE_NAME = 'facts' AND COALESCE(current_setting('tenxbrain.fact_withdrawal_stamp', true), '') = 'on' THEN
     changed := (NEW.id, NEW.source_id, NEW.entity_slug, NEW.fact, NEW.kind, NEW.visibility, NEW.notability, NEW.context, NEW.valid_from, NEW.superseded_by, NEW.consolidated_at, NEW.consolidated_into, NEW.source, NEW.source_session, NEW.confidence, NEW.created_at, NEW.row_num, NEW.source_markdown_slug, NEW.claim_metric, NEW.claim_value, NEW.claim_unit, NEW.claim_period, NEW.event_type, NEW.dimension, NEW.value, NEW.value_hash, NEW.dim_status, NEW.attributed_to) IS DISTINCT FROM (OLD.id, OLD.source_id, OLD.entity_slug, OLD.fact, OLD.kind, OLD.visibility, OLD.notability, OLD.context, OLD.valid_from, OLD.superseded_by, OLD.consolidated_at, OLD.consolidated_into, OLD.source, OLD.source_session, OLD.confidence, OLD.created_at, OLD.row_num, OLD.source_markdown_slug, OLD.claim_metric, OLD.claim_value, OLD.claim_unit, OLD.claim_period, OLD.event_type, OLD.dimension, OLD.value, OLD.value_hash, OLD.dim_status, OLD.attributed_to);
   END IF;
   IF changed THEN
@@ -1904,7 +1904,7 @@ BEGIN
   RETURN NEW;
 END \$function\$;
 
-CREATE OR REPLACE FUNCTION public.gbrain_try_jsonb(input text)
+CREATE OR REPLACE FUNCTION public.tenxbrain_try_jsonb(input text)
  RETURNS jsonb
  LANGUAGE plpgsql
  IMMUTABLE STRICT
@@ -1923,9 +1923,9 @@ CREATE OR REPLACE FUNCTION public.update_chunk_search_vector()
 AS \$function\$
 BEGIN
   NEW.search_vector :=
-    setweight(to_tsvector('__FTS_LANGUAGE__', gbrain_fts_input(COALESCE(NEW.doc_comment, ''))), 'A') ||
-    setweight(to_tsvector('__FTS_LANGUAGE__', gbrain_fts_input(COALESCE(NEW.symbol_name_qualified, ''))), 'A') ||
-    setweight(to_tsvector('__FTS_LANGUAGE__', gbrain_fts_input(COALESCE(NEW.chunk_text, ''))), 'B');
+    setweight(to_tsvector('__FTS_LANGUAGE__', tenxbrain_fts_input(COALESCE(NEW.doc_comment, ''))), 'A') ||
+    setweight(to_tsvector('__FTS_LANGUAGE__', tenxbrain_fts_input(COALESCE(NEW.symbol_name_qualified, ''))), 'A') ||
+    setweight(to_tsvector('__FTS_LANGUAGE__', tenxbrain_fts_input(COALESCE(NEW.chunk_text, ''))), 'B');
   RETURN NEW;
 END;
 \$function\$;
@@ -1960,9 +1960,9 @@ BEGIN
   END IF;
 
   NEW.search_vector :=
-    setweight(to_tsvector('__FTS_LANGUAGE__', gbrain_fts_input(coalesce(NEW.title, ''))), 'A') ||
-    setweight(to_tsvector('__FTS_LANGUAGE__', gbrain_fts_input(left(coalesce(NEW.timeline, timeline_lead_text, ''), 65536))), 'C') ||
-    setweight(to_tsvector('__FTS_LANGUAGE__', gbrain_fts_input(left(coalesce(timeline_text, ''), 32768))), 'C');
+    setweight(to_tsvector('__FTS_LANGUAGE__', tenxbrain_fts_input(coalesce(NEW.title, ''))), 'A') ||
+    setweight(to_tsvector('__FTS_LANGUAGE__', tenxbrain_fts_input(left(coalesce(NEW.timeline, timeline_lead_text, ''), 65536))), 'C') ||
+    setweight(to_tsvector('__FTS_LANGUAGE__', tenxbrain_fts_input(left(coalesce(timeline_text, ''), 32768))), 'C');
 
   RETURN NEW;
 END;
@@ -2866,7 +2866,7 @@ CREATE TABLE public."engine_writer_observations" (
   host_id text NOT NULL,
   application_name text NOT NULL,
   process_kind text NOT NULL,
-  gbrain_version text NOT NULL,
+  tenxbrain_version text NOT NULL,
   first_seen timestamp with time zone DEFAULT now() NOT NULL,
   last_seen timestamp with time zone DEFAULT now() NOT NULL,
   write_protocol integer
@@ -3127,7 +3127,7 @@ CREATE TABLE public."files" (
   created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE public."gbrain_cycle_locks" (
+CREATE TABLE public."tenxbrain_cycle_locks" (
   id text NOT NULL,
   holder_pid integer NOT NULL,
   holder_host text,
@@ -4791,7 +4791,7 @@ CREATE TABLE public."subagent_tool_executions" (
   schema_version integer DEFAULT 1 NOT NULL,
   provider_id text,
   ordinal integer,
-  gbrain_tool_use_id uuid,
+  tenxbrain_tool_use_id uuid,
   started_at timestamp with time zone DEFAULT now() NOT NULL,
   ended_at timestamp with time zone
 );
@@ -5626,7 +5626,7 @@ ALTER TABLE public.files ADD CONSTRAINT files_pkey PRIMARY KEY (id);
 
 ALTER TABLE public.files ADD CONSTRAINT files_storage_path_key UNIQUE (storage_path);
 
-ALTER TABLE public.gbrain_cycle_locks ADD CONSTRAINT gbrain_cycle_locks_pkey PRIMARY KEY (id);
+ALTER TABLE public.tenxbrain_cycle_locks ADD CONSTRAINT tenxbrain_cycle_locks_pkey PRIMARY KEY (id);
 
 ALTER TABLE public.git_canonical_brain ADD CONSTRAINT git_canonical_brain_pkey PRIMARY KEY (singleton);
 
@@ -6310,7 +6310,7 @@ ALTER TABLE public.wake_forgets ADD CONSTRAINT wake_forgets_state_check CHECK ((
 
 ALTER TABLE public.wake_forgets ADD CONSTRAINT wake_forgets_wake_user_check CHECK ((wake_user ~ '^[0-9a-f]{32}\$'::text));
 
-ALTER TABLE public.wake_subscriptions ADD CONSTRAINT wake_subscriptions_event_check CHECK ((event ~ '^gbrain\\.[a-z][a-z0-9._]{0,47}\$'::text));
+ALTER TABLE public.wake_subscriptions ADD CONSTRAINT wake_subscriptions_event_check CHECK ((event ~ '^tenxbrain\\.[a-z][a-z0-9._]{0,47}\$'::text));
 
 ALTER TABLE public.wake_subscriptions ADD CONSTRAINT wake_subscriptions_pkey PRIMARY KEY (id);
 
@@ -6538,7 +6538,7 @@ CREATE INDEX idx_content_chunks_symbol_lookup ON public.content_chunks USING btr
 
 CREATE INDEX idx_conversation_parser_llm_cache_created ON public.conversation_parser_llm_cache USING btree (created_at);
 
-CREATE INDEX idx_cycle_locks_ttl ON public.gbrain_cycle_locks USING btree (ttl_expires_at);
+CREATE INDEX idx_cycle_locks_ttl ON public.tenxbrain_cycle_locks USING btree (ttl_expires_at);
 
 CREATE INDEX idx_derivation_inputs_input ON public.derivation_inputs USING btree (input_table, input_id);
 
@@ -6598,7 +6598,7 @@ CREATE INDEX idx_facts_unembedded ON public.facts USING btree (source_id) WHERE 
 
 CREATE INDEX idx_facts_unlinked_active ON public.facts USING btree (source_id, id) WHERE ((entity_slug IS NULL) AND (expired_at IS NULL));
 
-CREATE INDEX idx_facts_withdrawal_fingerprint ON public.facts USING btree (source_id, visibility, gbrain_fact_fingerprint(fact));
+CREATE INDEX idx_facts_withdrawal_fingerprint ON public.facts USING btree (source_id, visibility, tenxbrain_fact_fingerprint(fact));
 
 CREATE INDEX idx_files_hash ON public.files USING btree (content_hash);
 
@@ -7361,226 +7361,226 @@ CREATE VIEW public.page_links AS  SELECT id,
     to_page_id
    FROM links;
 
-CREATE TRIGGER access_members_mark_restricted AFTER INSERT ON public.access_members FOR EACH ROW EXECUTE FUNCTION gbrain_access_mark_restricted();
+CREATE TRIGGER access_members_mark_restricted AFTER INSERT ON public.access_members FOR EACH ROW EXECUTE FUNCTION tenxbrain_access_mark_restricted();
 
-CREATE TRIGGER access_members_refresh_serves AFTER INSERT OR DELETE OR UPDATE OF disabled_at, tombstoned_at ON public.access_members FOR EACH STATEMENT EXECUTE FUNCTION gbrain_access_refresh_serves_trigger();
+CREATE TRIGGER access_members_refresh_serves AFTER INSERT OR DELETE OR UPDATE OF disabled_at, tombstoned_at ON public.access_members FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_access_refresh_serves_trigger();
 
-CREATE TRIGGER access_pending_coverage_mark_restricted AFTER INSERT ON public.access_pending_coverage FOR EACH ROW EXECUTE FUNCTION gbrain_access_mark_restricted();
+CREATE TRIGGER access_pending_coverage_mark_restricted AFTER INSERT ON public.access_pending_coverage FOR EACH ROW EXECUTE FUNCTION tenxbrain_access_mark_restricted();
 
-CREATE TRIGGER access_rules_mark_restricted AFTER INSERT ON public.access_rules FOR EACH ROW EXECUTE FUNCTION gbrain_access_mark_restricted();
+CREATE TRIGGER access_rules_mark_restricted AFTER INSERT ON public.access_rules FOR EACH ROW EXECUTE FUNCTION tenxbrain_access_mark_restricted();
 
 CREATE CONSTRAINT TRIGGER trust_generation_update AFTER UPDATE ON access_tokens DEFERRABLE INITIALLY DEFERRED
-      FOR EACH ROW WHEN (OLD.min_trust IS DISTINCT FROM NEW.min_trust) EXECUTE FUNCTION gbrain_bump_trust_generation();
+      FOR EACH ROW WHEN (OLD.min_trust IS DISTINCT FROM NEW.min_trust) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER config_serves_refresh AFTER INSERT OR UPDATE ON public.config FOR EACH ROW WHEN ((new.key = ANY (ARRAY['access.serves'::text, 'access.serves_derived'::text]))) EXECUTE FUNCTION gbrain_access_refresh_serves_trigger();
+CREATE TRIGGER config_serves_refresh AFTER INSERT OR UPDATE ON public.config FOR EACH ROW WHEN ((new.key = ANY (ARRAY['access.serves'::text, 'access.serves_derived'::text]))) EXECUTE FUNCTION tenxbrain_access_refresh_serves_trigger();
 
-CREATE TRIGGER config_serves_refresh_delete AFTER DELETE ON public.config FOR EACH ROW WHEN ((old.key = ANY (ARRAY['access.serves'::text, 'access.serves_derived'::text]))) EXECUTE FUNCTION gbrain_access_refresh_serves_trigger();
+CREATE TRIGGER config_serves_refresh_delete AFTER DELETE ON public.config FOR EACH ROW WHEN ((old.key = ANY (ARRAY['access.serves'::text, 'access.serves_derived'::text]))) EXECUTE FUNCTION tenxbrain_access_refresh_serves_trigger();
 
-CREATE CONSTRAINT TRIGGER trust_generation_delete AFTER DELETE ON public.config DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((old.key ~~ 'trust.%'::text)) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_delete AFTER DELETE ON public.config DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((old.key ~~ 'trust.%'::text)) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.config DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.key ~~ 'trust.%'::text)) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.config DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.key ~~ 'trust.%'::text)) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
 CREATE CONSTRAINT TRIGGER trust_generation_update AFTER UPDATE ON config DEFERRABLE INITIALLY DEFERRED
-      FOR EACH ROW WHEN ((OLD.key LIKE 'trust.%' OR NEW.key LIKE 'trust.%') AND (OLD.key, OLD.value) IS DISTINCT FROM (NEW.key, NEW.value)) EXECUTE FUNCTION gbrain_bump_trust_generation();
+      FOR EACH ROW WHEN ((OLD.key LIKE 'trust.%' OR NEW.key LIKE 'trust.%') AND (OLD.key, OLD.value) IS DISTINCT FROM (NEW.key, NEW.value)) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
 CREATE TRIGGER chunk_search_vector_trigger BEFORE INSERT OR UPDATE OF chunk_text, doc_comment, symbol_name_qualified ON public.content_chunks FOR EACH ROW EXECUTE FUNCTION update_chunk_search_vector();
 
-CREATE TRIGGER planner_stats_del AFTER DELETE ON public.content_chunks REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_del AFTER DELETE ON public.content_chunks REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.content_chunks REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.content_chunks REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.content_chunks REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.content_chunks REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.fact_purges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.fact_purges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER facts_guard_inserted AFTER INSERT ON public.facts REFERENCING NEW TABLE AS inserted_facts FOR EACH STATEMENT EXECUTE FUNCTION gbrain_guard_inserted_facts();
+CREATE TRIGGER facts_guard_inserted AFTER INSERT ON public.facts REFERENCING NEW TABLE AS inserted_facts FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_guard_inserted_facts();
 
-CREATE TRIGGER facts_preserve_withdrawal BEFORE UPDATE OF fact, source_id, visibility, entity_slug, expired_at ON public.facts FOR EACH ROW EXECUTE FUNCTION gbrain_preserve_fact_withdrawal();
+CREATE TRIGGER facts_preserve_withdrawal BEFORE UPDATE OF fact, source_id, visibility, entity_slug, expired_at ON public.facts FOR EACH ROW EXECUTE FUNCTION tenxbrain_preserve_fact_withdrawal();
 
-CREATE TRIGGER facts_preserve_withdrawal_insert BEFORE INSERT ON public.facts FOR EACH ROW WHEN (((new.expired_at IS NULL) AND (COALESCE(current_setting('gbrain.fact_withdrawal_stamp_deferred'::text, true), ''::text) <> 'on'::text))) EXECUTE FUNCTION gbrain_preserve_fact_withdrawal();
+CREATE TRIGGER facts_preserve_withdrawal_insert BEFORE INSERT ON public.facts FOR EACH ROW WHEN (((new.expired_at IS NULL) AND (COALESCE(current_setting('tenxbrain.fact_withdrawal_stamp_deferred'::text, true), ''::text) <> 'on'::text))) EXECUTE FUNCTION tenxbrain_preserve_fact_withdrawal();
 
-CREATE TRIGGER facts_refuse_purged BEFORE UPDATE OF fact, source_id, visibility, entity_slug ON public.facts FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purged_fact();
+CREATE TRIGGER facts_refuse_purged BEFORE UPDATE OF fact, source_id, visibility, entity_slug ON public.facts FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purged_fact();
 
-CREATE TRIGGER gbrain_owner_only_row_deleted_trg BEFORE DELETE ON public.facts FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_row_deleted();
+CREATE TRIGGER tenxbrain_owner_only_row_deleted_trg BEFORE DELETE ON public.facts FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_row_deleted();
 
-CREATE TRIGGER gbrain_write_attribution BEFORE INSERT OR UPDATE ON public.facts FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_write_attribution();
+CREATE TRIGGER tenxbrain_write_attribution BEFORE INSERT OR UPDATE ON public.facts FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_write_attribution();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.facts FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.facts FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER planner_stats_del AFTER DELETE ON public.facts REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_del AFTER DELETE ON public.facts REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.facts REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.facts REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.facts REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.facts REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
 CREATE CONSTRAINT TRIGGER trust_generation_update AFTER UPDATE ON facts DEFERRABLE INITIALLY DEFERRED
-      FOR EACH ROW WHEN (OLD.trust_tier IS DISTINCT FROM NEW.trust_tier) EXECUTE FUNCTION gbrain_bump_trust_generation();
+      FOR EACH ROW WHEN (OLD.trust_tier IS DISTINCT FROM NEW.trust_tier) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER trust_tier_stamp BEFORE INSERT OR UPDATE ON public.facts FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_trust_tier();
+CREATE TRIGGER trust_tier_stamp BEFORE INSERT OR UPDATE ON public.facts FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_trust_tier();
 
-CREATE TRIGGER guest_marks_immutable BEFORE UPDATE ON public.guest_marks FOR EACH ROW EXECUTE FUNCTION gbrain_guard_guest_records();
+CREATE TRIGGER guest_marks_immutable BEFORE UPDATE ON public.guest_marks FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_guest_records();
 
-CREATE TRIGGER guest_source_database_only BEFORE INSERT OR UPDATE OF source_id ON public.guest_sources FOR EACH ROW EXECUTE FUNCTION gbrain_guard_guest_records();
+CREATE TRIGGER guest_source_database_only BEFORE INSERT OR UPDATE OF source_id ON public.guest_sources FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_guest_records();
 
-CREATE TRIGGER planner_stats_del AFTER DELETE ON public.links REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_del AFTER DELETE ON public.links REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.links REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.links REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.links REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.links REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
 CREATE TRIGGER minion_queue_protocol BEFORE INSERT OR UPDATE ON public.minion_jobs FOR EACH ROW EXECUTE FUNCTION enforce_minion_queue_protocol();
 
-CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.needs_rederive DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.needs_rederive DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
 CREATE CONSTRAINT TRIGGER trust_generation_update AFTER UPDATE ON oauth_clients DEFERRABLE INITIALLY DEFERRED
-      FOR EACH ROW WHEN (OLD.min_trust IS DISTINCT FROM NEW.min_trust) EXECUTE FUNCTION gbrain_bump_trust_generation();
+      FOR EACH ROW WHEN (OLD.min_trust IS DISTINCT FROM NEW.min_trust) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.page_aliases FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.page_aliases FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.page_body_manifest FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.page_body_manifest FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER page_body_manifest_derivation_scope_delete AFTER DELETE ON public.page_body_manifest FOR EACH ROW WHEN (((old.gen_to IS NULL) AND (old.staging_id IS NULL))) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
+CREATE TRIGGER page_body_manifest_derivation_scope_delete AFTER DELETE ON public.page_body_manifest FOR EACH ROW WHEN (((old.gen_to IS NULL) AND (old.staging_id IS NULL))) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
 
-CREATE TRIGGER page_body_manifest_derivation_scope_retire AFTER UPDATE OF gen_to ON public.page_body_manifest FOR EACH ROW WHEN (((old.gen_to IS NULL) AND (new.gen_to IS NOT NULL) AND (old.staging_id IS NULL))) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
+CREATE TRIGGER page_body_manifest_derivation_scope_retire AFTER UPDATE OF gen_to ON public.page_body_manifest FOR EACH ROW WHEN (((old.gen_to IS NULL) AND (new.gen_to IS NOT NULL) AND (old.staging_id IS NULL))) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
 
-CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.page_purges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.page_purges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER page_segment_derivations_refuse_purging BEFORE INSERT OR UPDATE OF output, receipt ON public.page_segment_derivations FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purging_derivation();
+CREATE TRIGGER page_segment_derivations_refuse_purging BEFORE INSERT OR UPDATE OF output, receipt ON public.page_segment_derivations FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purging_derivation();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.page_segment_texts FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.page_segment_texts FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER page_versions_trust_snapshot BEFORE INSERT ON public.page_versions FOR EACH ROW EXECUTE FUNCTION gbrain_snapshot_version_trust();
+CREATE TRIGGER page_versions_trust_snapshot BEFORE INSERT ON public.page_versions FOR EACH ROW EXECUTE FUNCTION tenxbrain_snapshot_version_trust();
 
-CREATE TRIGGER page_versions_write_attribution BEFORE INSERT ON public.page_versions FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_version_attribution();
+CREATE TRIGGER page_versions_write_attribution BEFORE INSERT ON public.page_versions FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_version_attribution();
 
 CREATE TRIGGER bump_page_generation_clock_trg AFTER INSERT OR DELETE OR UPDATE ON public.pages FOR EACH STATEMENT EXECUTE FUNCTION bump_page_generation_clock_fn();
 
 CREATE TRIGGER bump_page_generation_trg BEFORE INSERT OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION bump_page_generation_fn();
 
-CREATE TRIGGER gbrain_owner_only_row_deleted_trg BEFORE DELETE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_row_deleted();
+CREATE TRIGGER tenxbrain_owner_only_row_deleted_trg BEFORE DELETE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_row_deleted();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER pages_access_derive_readers BEFORE INSERT OR UPDATE OF frontmatter, page_readers ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_access_derive_page_readers();
+CREATE TRIGGER pages_access_derive_readers BEFORE INSERT OR UPDATE OF frontmatter, page_readers ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_access_derive_page_readers();
 
-CREATE TRIGGER pages_access_mark_restricted AFTER INSERT OR UPDATE OF frontmatter ON public.pages FOR EACH ROW WHEN ((new.frontmatter ? 'readable_by'::text)) EXECUTE FUNCTION gbrain_access_mark_restricted();
+CREATE TRIGGER pages_access_mark_restricted AFTER INSERT OR UPDATE OF frontmatter ON public.pages FOR EACH ROW WHEN ((new.frontmatter ? 'readable_by'::text)) EXECUTE FUNCTION tenxbrain_access_mark_restricted();
 
-CREATE TRIGGER pages_access_stamp_folder_rules BEFORE INSERT OR UPDATE OF slug, source_id, folder_rule_ids ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_access_stamp_folder_rules();
+CREATE TRIGGER pages_access_stamp_folder_rules BEFORE INSERT OR UPDATE OF slug, source_id, folder_rule_ids ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_access_stamp_folder_rules();
 
-CREATE TRIGGER pages_clear_atom_scan_state AFTER UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_clear_atom_page_state();
+CREATE TRIGGER pages_clear_atom_scan_state AFTER UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_clear_atom_page_state();
 
-CREATE TRIGGER pages_content_author BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_guard_content_author();
+CREATE TRIGGER pages_content_author BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_content_author();
 
-CREATE TRIGGER pages_derivation_scope_delete AFTER UPDATE OF deleted_at ON public.pages FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION gbrain_mark_derivation_scope_entry();
+CREATE TRIGGER pages_derivation_scope_delete AFTER UPDATE OF deleted_at ON public.pages FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION tenxbrain_mark_derivation_scope_entry();
 
-CREATE TRIGGER pages_forget_retrievals AFTER DELETE ON public.pages REFERENCING OLD TABLE AS gbrain_deleted_pages FOR EACH STATEMENT EXECUTE FUNCTION gbrain_forget_page_retrievals();
+CREATE TRIGGER pages_forget_retrievals AFTER DELETE ON public.pages REFERENCING OLD TABLE AS tenxbrain_deleted_pages FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_forget_page_retrievals();
 
-CREATE TRIGGER pages_knowledge_revision BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_advance_page_revision();
+CREATE TRIGGER pages_knowledge_revision BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_advance_page_revision();
 
-CREATE TRIGGER pages_projection_queue AFTER INSERT OR DELETE OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_queue_page_projection();
+CREATE TRIGGER pages_projection_queue AFTER INSERT OR DELETE OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_queue_page_projection();
 
-CREATE TRIGGER pages_refuse_purged BEFORE INSERT OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purged_page();
+CREATE TRIGGER pages_refuse_purged BEFORE INSERT OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purged_page();
 
-CREATE TRIGGER pages_revision_attribution BEFORE INSERT OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_revision_attribution();
+CREATE TRIGGER pages_revision_attribution BEFORE INSERT OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_revision_attribution();
 
-CREATE TRIGGER planner_stats_del AFTER DELETE ON public.pages REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_del AFTER DELETE ON public.pages REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.pages REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.pages REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.pages REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.pages REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
 CREATE TRIGGER trg_pages_search_vector BEFORE INSERT OR UPDATE OF title, timeline, timeline_lead ON public.pages FOR EACH ROW EXECUTE FUNCTION update_page_search_vector();
 
-CREATE CONSTRAINT TRIGGER trust_generation_delete AFTER DELETE ON public.pages DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((COALESCE(old.frontmatter, '{}'::jsonb) ? 'quarantine'::text)) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_delete AFTER DELETE ON public.pages DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((COALESCE(old.frontmatter, '{}'::jsonb) ? 'quarantine'::text)) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.pages DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((COALESCE(new.frontmatter, '{}'::jsonb) ? 'quarantine'::text)) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.pages DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((COALESCE(new.frontmatter, '{}'::jsonb) ? 'quarantine'::text)) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
 CREATE CONSTRAINT TRIGGER trust_generation_update AFTER UPDATE ON pages DEFERRABLE INITIALLY DEFERRED
       FOR EACH ROW WHEN (OLD.trust_tier IS DISTINCT FROM NEW.trust_tier OR (COALESCE(OLD.frontmatter, '{}'::jsonb) ? 'quarantine') IS DISTINCT FROM (COALESCE(NEW.frontmatter, '{}'::jsonb) ? 'quarantine')
-      OR ((COALESCE(NEW.frontmatter, '{}'::jsonb) ? 'quarantine') AND (OLD.deleted_at, OLD.source_id, OLD.slug) IS DISTINCT FROM (NEW.deleted_at, NEW.source_id, NEW.slug))) EXECUTE FUNCTION gbrain_bump_trust_generation();
+      OR ((COALESCE(NEW.frontmatter, '{}'::jsonb) ? 'quarantine') AND (OLD.deleted_at, OLD.source_id, OLD.slug) IS DISTINCT FROM (NEW.deleted_at, NEW.source_id, NEW.slug))) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER trust_tier_stamp BEFORE INSERT OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_trust_tier();
+CREATE TRIGGER trust_tier_stamp BEFORE INSERT OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_trust_tier();
 
-CREATE TRIGGER gbrain_protocol_activation BEFORE UPDATE ON public.persistence_brain FOR EACH ROW EXECUTE FUNCTION gbrain_guard_protocol_activation();
+CREATE TRIGGER tenxbrain_protocol_activation BEFORE UPDATE ON public.persistence_brain FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_protocol_activation();
 
-CREATE TRIGGER gbrain_effect_protocol BEFORE INSERT OR DELETE OR UPDATE ON public.persistence_effects FOR EACH ROW EXECUTE FUNCTION gbrain_guard_effect_protocol();
+CREATE TRIGGER tenxbrain_effect_protocol BEFORE INSERT OR DELETE OR UPDATE ON public.persistence_effects FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_effect_protocol();
 
-CREATE TRIGGER gbrain_request_deferred BEFORE UPDATE OF state ON public.persistence_requests FOR EACH ROW WHEN (((old.state = 'deferred'::text) OR (new.state = 'deferred'::text))) EXECUTE FUNCTION gbrain_guard_deferred_request();
+CREATE TRIGGER tenxbrain_request_deferred BEFORE UPDATE OF state ON public.persistence_requests FOR EACH ROW WHEN (((old.state = 'deferred'::text) OR (new.state = 'deferred'::text))) EXECUTE FUNCTION tenxbrain_guard_deferred_request();
 
-CREATE TRIGGER gbrain_request_protocol BEFORE INSERT OR DELETE OR UPDATE ON public.persistence_requests FOR EACH ROW EXECUTE FUNCTION gbrain_guard_request_protocol();
+CREATE TRIGGER tenxbrain_request_protocol BEFORE INSERT OR DELETE OR UPDATE ON public.persistence_requests FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_request_protocol();
 
-CREATE TRIGGER gbrain_refresh_release BEFORE UPDATE OF state ON public.persistence_worktree_refreshes FOR EACH ROW WHEN (((new.state = ANY (ARRAY['completed'::text, 'aborted'::text])) AND (old.state <> ALL (ARRAY['completed'::text, 'aborted'::text])))) EXECUTE FUNCTION gbrain_release_refresh_barrier();
+CREATE TRIGGER tenxbrain_refresh_release BEFORE UPDATE OF state ON public.persistence_worktree_refreshes FOR EACH ROW WHEN (((new.state = ANY (ARRAY['completed'::text, 'aborted'::text])) AND (old.state <> ALL (ARRAY['completed'::text, 'aborted'::text])))) EXECUTE FUNCTION tenxbrain_release_refresh_barrier();
 
-CREATE TRIGGER shared_skill_delivery_lease AFTER INSERT OR UPDATE OF revisions ON public.shared_skill_delivery_batches FOR EACH ROW EXECUTE FUNCTION gbrain_lease_shared_skill_delivery();
+CREATE TRIGGER shared_skill_delivery_lease AFTER INSERT OR UPDATE OF revisions ON public.shared_skill_delivery_batches FOR EACH ROW EXECUTE FUNCTION tenxbrain_lease_shared_skill_delivery();
 
-CREATE TRIGGER gbrain_skill_publication BEFORE INSERT OR DELETE OR UPDATE ON public.shared_skill_heads FOR EACH ROW EXECUTE FUNCTION gbrain_guard_skill_publication();
+CREATE TRIGGER tenxbrain_skill_publication BEFORE INSERT OR DELETE OR UPDATE ON public.shared_skill_heads FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_skill_publication();
 
-CREATE TRIGGER gbrain_skill_publication BEFORE INSERT OR DELETE OR UPDATE ON public.shared_skill_packs FOR EACH ROW EXECUTE FUNCTION gbrain_guard_skill_publication();
+CREATE TRIGGER tenxbrain_skill_publication BEFORE INSERT OR DELETE OR UPDATE ON public.shared_skill_packs FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_skill_publication();
 
-CREATE TRIGGER gbrain_skill_publication BEFORE INSERT OR DELETE OR UPDATE ON public.shared_skill_revisions FOR EACH ROW EXECUTE FUNCTION gbrain_guard_skill_publication();
+CREATE TRIGGER tenxbrain_skill_publication BEFORE INSERT OR DELETE OR UPDATE ON public.shared_skill_revisions FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_skill_publication();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.slug_aliases FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.slug_aliases FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER gbrain_owner_only_source_changed_trg BEFORE INSERT OR DELETE OR UPDATE OF config ON public.sources FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_source_changed();
+CREATE TRIGGER tenxbrain_owner_only_source_changed_trg BEFORE INSERT OR DELETE OR UPDATE OF config ON public.sources FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_source_changed();
 
-CREATE TRIGGER git_canonical_sources_count_delete AFTER DELETE ON public.sources FOR EACH ROW WHEN (((old.config ->> 'canonical'::text) = 'git'::text)) EXECUTE FUNCTION gbrain_count_git_canonical_sources();
+CREATE TRIGGER git_canonical_sources_count_delete AFTER DELETE ON public.sources FOR EACH ROW WHEN (((old.config ->> 'canonical'::text) = 'git'::text)) EXECUTE FUNCTION tenxbrain_count_git_canonical_sources();
 
-CREATE TRIGGER git_canonical_sources_count_insert AFTER INSERT ON public.sources FOR EACH ROW WHEN (((new.config ->> 'canonical'::text) = 'git'::text)) EXECUTE FUNCTION gbrain_count_git_canonical_sources();
+CREATE TRIGGER git_canonical_sources_count_insert AFTER INSERT ON public.sources FOR EACH ROW WHEN (((new.config ->> 'canonical'::text) = 'git'::text)) EXECUTE FUNCTION tenxbrain_count_git_canonical_sources();
 
-CREATE TRIGGER git_canonical_sources_count_update AFTER UPDATE ON public.sources FOR EACH ROW WHEN (((old.config ->> 'canonical'::text) IS DISTINCT FROM (new.config ->> 'canonical'::text))) EXECUTE FUNCTION gbrain_count_git_canonical_sources();
+CREATE TRIGGER git_canonical_sources_count_update AFTER UPDATE ON public.sources FOR EACH ROW WHEN (((old.config ->> 'canonical'::text) IS DISTINCT FROM (new.config ->> 'canonical'::text))) EXECUTE FUNCTION tenxbrain_count_git_canonical_sources();
 
-CREATE TRIGGER guest_source_database_only BEFORE UPDATE OF local_path ON public.sources FOR EACH ROW EXECUTE FUNCTION gbrain_guard_guest_records();
+CREATE TRIGGER guest_source_database_only BEFORE UPDATE OF local_path ON public.sources FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_guest_records();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.sources FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.sources FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.tags FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.tags FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER tags_knowledge_revision AFTER INSERT OR DELETE OR UPDATE ON public.tags FOR EACH ROW EXECUTE FUNCTION gbrain_advance_tag_revision();
+CREATE TRIGGER tags_knowledge_revision AFTER INSERT OR DELETE OR UPDATE ON public.tags FOR EACH ROW EXECUTE FUNCTION tenxbrain_advance_tag_revision();
 
-CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.take_purges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.take_purges DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER gbrain_owner_only_row_deleted_trg BEFORE DELETE ON public.takes FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_row_deleted();
+CREATE TRIGGER tenxbrain_owner_only_row_deleted_trg BEFORE DELETE ON public.takes FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_row_deleted();
 
-CREATE TRIGGER gbrain_write_attribution BEFORE INSERT OR UPDATE ON public.takes FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_write_attribution();
+CREATE TRIGGER tenxbrain_write_attribution BEFORE INSERT OR UPDATE ON public.takes FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_write_attribution();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.takes FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.takes FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER planner_stats_del AFTER DELETE ON public.takes REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_del AFTER DELETE ON public.takes REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.takes REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.takes REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.takes REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.takes REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER takes_refuse_purged BEFORE INSERT OR UPDATE OF claim, page_id ON public.takes FOR EACH ROW EXECUTE FUNCTION gbrain_refuse_purged_take();
+CREATE TRIGGER takes_refuse_purged BEFORE INSERT OR UPDATE OF claim, page_id ON public.takes FOR EACH ROW EXECUTE FUNCTION tenxbrain_refuse_purged_take();
 
 CREATE CONSTRAINT TRIGGER trust_generation_update AFTER UPDATE ON takes DEFERRABLE INITIALLY DEFERRED
-      FOR EACH ROW WHEN (OLD.trust_tier IS DISTINCT FROM NEW.trust_tier) EXECUTE FUNCTION gbrain_bump_trust_generation();
+      FOR EACH ROW WHEN (OLD.trust_tier IS DISTINCT FROM NEW.trust_tier) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER trust_tier_stamp BEFORE INSERT OR UPDATE ON public.takes FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_trust_tier();
+CREATE TRIGGER trust_tier_stamp BEFORE INSERT OR UPDATE ON public.takes FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_trust_tier();
 
-CREATE TRIGGER gbrain_owner_only_row_deleted_trg BEFORE DELETE ON public.timeline_entries FOR EACH ROW EXECUTE FUNCTION gbrain_owner_only_row_deleted();
+CREATE TRIGGER tenxbrain_owner_only_row_deleted_trg BEFORE DELETE ON public.timeline_entries FOR EACH ROW EXECUTE FUNCTION tenxbrain_owner_only_row_deleted();
 
-CREATE TRIGGER gbrain_write_attribution BEFORE INSERT OR UPDATE ON public.timeline_entries FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_write_attribution();
+CREATE TRIGGER tenxbrain_write_attribution BEFORE INSERT OR UPDATE ON public.timeline_entries FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_write_attribution();
 
-CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.timeline_entries FOR EACH ROW EXECUTE FUNCTION gbrain_require_managed_writer();
+CREATE TRIGGER managed_writer_guard BEFORE INSERT OR DELETE OR UPDATE ON public.timeline_entries FOR EACH ROW EXECUTE FUNCTION tenxbrain_require_managed_writer();
 
-CREATE TRIGGER planner_stats_del AFTER DELETE ON public.timeline_entries REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_del AFTER DELETE ON public.timeline_entries REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.timeline_entries REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_ins AFTER INSERT ON public.timeline_entries REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
-CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.timeline_entries REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION gbrain_count_modifications();
+CREATE TRIGGER planner_stats_upd AFTER UPDATE ON public.timeline_entries REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION tenxbrain_count_modifications();
 
 CREATE CONSTRAINT TRIGGER trust_generation_update AFTER UPDATE ON timeline_entries DEFERRABLE INITIALLY DEFERRED
-      FOR EACH ROW WHEN (OLD.trust_tier IS DISTINCT FROM NEW.trust_tier) EXECUTE FUNCTION gbrain_bump_trust_generation();
+      FOR EACH ROW WHEN (OLD.trust_tier IS DISTINCT FROM NEW.trust_tier) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE TRIGGER trust_tier_stamp BEFORE INSERT OR UPDATE ON public.timeline_entries FOR EACH ROW EXECUTE FUNCTION gbrain_stamp_trust_tier();
+CREATE TRIGGER trust_tier_stamp BEFORE INSERT OR UPDATE ON public.timeline_entries FOR EACH ROW EXECUTE FUNCTION tenxbrain_stamp_trust_tier();
 
-CREATE CONSTRAINT TRIGGER trust_generation_delete AFTER DELETE ON public.write_gate_receipts DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_delete AFTER DELETE ON public.write_gate_receipts DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
-CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.write_gate_receipts DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION gbrain_bump_trust_generation();
+CREATE CONSTRAINT TRIGGER trust_generation_insert AFTER INSERT ON public.write_gate_receipts DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (true) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
 CREATE CONSTRAINT TRIGGER trust_generation_update AFTER UPDATE ON write_gate_receipts DEFERRABLE INITIALLY DEFERRED
-      FOR EACH ROW WHEN ((OLD.verdict, OLD.reason_families, OLD.content_hash, OLD.target_table, OLD.target_id) IS DISTINCT FROM (NEW.verdict, NEW.reason_families, NEW.content_hash, NEW.target_table, NEW.target_id)) EXECUTE FUNCTION gbrain_bump_trust_generation();
+      FOR EACH ROW WHEN ((OLD.verdict, OLD.reason_families, OLD.content_hash, OLD.target_table, OLD.target_id) IS DISTINCT FROM (NEW.verdict, NEW.reason_families, NEW.content_hash, NEW.target_table, NEW.target_id)) EXECUTE FUNCTION tenxbrain_bump_trust_generation();
 
 CREATE STATISTICS public.pages_text_projection_current_stats ON (text_projection_revision = knowledge_revision) FROM pages;
 

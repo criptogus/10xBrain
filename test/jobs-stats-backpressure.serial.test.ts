@@ -9,7 +9,7 @@
  *      is older than the shared wedge threshold, naming the job id
  *   3. no audit events → no Backpressure line (omission path)
  *
- * Serial: mutates GBRAIN_AUDIT_DIR + GBRAIN_WEDGED_QUEUE_WARN_MINUTES via
+ * Serial: mutates TENX_AUDIT_DIR + TENX_WEDGED_QUEUE_WARN_MINUTES via
  * withEnv around the runJobs call and captures console.log.
  */
 
@@ -42,7 +42,7 @@ async function captureStats(auditDir: string): Promise<string> {
   let out = '';
   console.log = (...args: unknown[]) => { out += args.map(String).join(' ') + '\n'; };
   try {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditDir, GBRAIN_WEDGED_QUEUE_WARN_MINUTES: '15' }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditDir, TENX_WEDGED_QUEUE_WARN_MINUTES: '15' }, async () => {
       await runJobs(engine, ['stats']);
     });
   } finally {
@@ -65,7 +65,7 @@ describe('jobs stats — Backpressure line + suppression hint wiring', () => {
         WHERE id = $1`,
       [job.id],
     );
-    const auditDir = mkdtempSync(join(tmpdir(), 'gbrain-stats-bp-'));
+    const auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-stats-bp-'));
     try {
       mkdirSync(auditDir, { recursive: true });
       writeFileSync(join(auditDir, computeAuditFilename()),
@@ -79,7 +79,7 @@ describe('jobs stats — Backpressure line + suppression hint wiring', () => {
       expect(out).toContain('Backpressure (24h)');
       expect(out).toContain('autopilot-cycle: 1');
       expect(out).toContain(`dispatch suppressed by in-flight job #${job.id}`);
-      expect(out).toContain(`gbrain jobs get ${job.id}`);
+      expect(out).toContain(`tenxbrain jobs get ${job.id}`);
     } finally {
       rmSync(auditDir, { recursive: true, force: true });
     }
@@ -87,7 +87,7 @@ describe('jobs stats — Backpressure line + suppression hint wiring', () => {
 
   test('no audit events → Backpressure line omitted entirely', async () => {
     await engine.executeRaw('DELETE FROM minion_jobs');
-    const emptyDir = mkdtempSync(join(tmpdir(), 'gbrain-stats-bp-empty-'));
+    const emptyDir = mkdtempSync(join(tmpdir(), 'tenxbrain-stats-bp-empty-'));
     try {
       const out = await captureStats(emptyDir);
       expect(out).not.toContain('Backpressure (24h)');

@@ -41,10 +41,10 @@ describe('facts_undated_lines doctor check', () => {
     expect(check.message).not.toContain('I like tea');
     expect(check.message).not.toContain('notes/todo');
     expect((check.details as any).pages).toEqual([{ source_id: 'default', slug: 'me/facts', lines: [4] }]);
-    expect((check.fix as any).argv).toEqual(['gbrain', 'get', 'me/facts', '--source', 'default']);
+    expect((check.fix as any).argv).toEqual(['tenxbrain', 'get', 'me/facts', '--source', 'default']);
     expect((check.fix as any).ask_user).toBe(true);
     expect((check.fix as any).user_message).toContain('me/facts');
-    expect((check.fix as any).verify.argv).toEqual(['gbrain', 'doctor', '--only', 'facts_undated_lines', '--json']);
+    expect((check.fix as any).verify.argv).toEqual(['tenxbrain', 'doctor', '--only', 'facts_undated_lines', '--json']);
     expect(await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM pages')).toEqual(before);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * v0.41.16.0 — `gbrain conversation-parser` debug CLI.
+ * v0.41.16.0 — `tenxbrain conversation-parser` debug CLI.
  *
  * Three subcommands for operators:
  *   - scan <slug>       Dry-run the parser on a page; report which
@@ -22,7 +22,7 @@ import { parseConversation } from '../core/conversation-parser/parse.ts';
 import type { BrainEngine } from '../core/engine.ts';
 
 function printHelp(): void {
-  process.stdout.write(`Usage: gbrain conversation-parser <subcommand> [options]
+  process.stdout.write(`Usage: tenxbrain conversation-parser <subcommand> [options]
 
 Subcommands:
   scan <slug>          Dry-run the parser on a page; report pattern hit.
@@ -32,9 +32,9 @@ Subcommands:
                         emits "TODO v0.42+" notice.)
 
 Examples:
-  gbrain conversation-parser scan conversations/imessage/alice-example
-  gbrain conversation-parser list-builtins --json
-  gbrain conversation-parser validate ./my-pattern.json
+  tenxbrain conversation-parser scan conversations/imessage/alice-example
+  tenxbrain conversation-parser list-builtins --json
+  tenxbrain conversation-parser validate ./my-pattern.json
 
 Global flags:
   --json               Emit JSON envelope on stdout (where applicable).
@@ -165,7 +165,7 @@ async function runScan(
     );
     process.exit(2);
   }
-  const page = await engine.getPage(slug); // gbrain-allow-unscoped-getpage: read-only scan CLI with no source parameter; first-match semantics documented
+  const page = await engine.getPage(slug); // tenxbrain-allow-unscoped-getpage: read-only scan CLI with no source parameter; first-match semantics documented
   if (!page) {
     process.stderr.write(
       `[conversation-parser scan] page not found: ${slug}\n`,

@@ -1,5 +1,5 @@
 /**
- * Host adapter binding gbrain's runtime identity, paths, and lazy bundled-skill
+ * Host adapter binding tenxbrain's runtime identity, paths, and lazy bundled-skill
  * source to @gskills/core. Leaf module: imports no engine, DB, or host-specs
  * statically so src/core/skills/resolver/index.ts stays engine-free.
  */
@@ -7,23 +7,23 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { dormancyRecorder } from '@gskills/core/dormancy';
-import { gbrainStateRoot, type HostPathsData } from '@gskills/core/paths';
+import { tenxbrainStateRoot, type HostPathsData } from '@gskills/core/paths';
 import type { HostAdapters, HostRuntimeData } from '@gskills/core/resolver';
 import { bundledContentHash } from '@gskills/core/resolver/catalog-files';
 import { boundBody, parseSkillDoc } from '@gskills/core/resolver/frontmatter';
 import type { SkillRecord, SourceRead } from '@gskills/core/resolver/sources';
 import { VERSION } from '../../../version.ts';
 
-declare const GBRAIN_BUILD_COMMIT: string | undefined;
+declare const TENX_BUILD_COMMIT: string | undefined;
 
 let cachedCommit: string | null | undefined;
 let cachedBundledPromise: Promise<SourceRead> | null = null;
 let cachedBundledHash: string | undefined;
 
-export function gbrainCommit(): string | null {
+export function tenxbrainCommit(): string | null {
   if (cachedCommit !== undefined) return cachedCommit;
-  if (typeof GBRAIN_BUILD_COMMIT === 'string' && /^[0-9a-f]{40}$/.test(GBRAIN_BUILD_COMMIT)) {
-    cachedCommit = GBRAIN_BUILD_COMMIT;
+  if (typeof TENX_BUILD_COMMIT === 'string' && /^[0-9a-f]{40}$/.test(TENX_BUILD_COMMIT)) {
+    cachedCommit = TENX_BUILD_COMMIT;
     return cachedCommit;
   }
   try {
@@ -47,19 +47,19 @@ export function gbrainCommit(): string | null {
 
 const hostProcessEnv = (): NodeJS.ProcessEnv => process.env;
 
-export function resolveGbrainHome(env: NodeJS.ProcessEnv = hostProcessEnv()): string {
-  const override = env.GBRAIN_HOME;
+export function resolvetenxbrainHome(env: NodeJS.ProcessEnv = hostProcessEnv()): string {
+  const override = env.TENX_HOME;
   if (override && override.trim()) {
     const trimmed = override.trim();
     if (!isAbsolute(trimmed)) {
-      throw new Error(`GBRAIN_HOME must be an absolute path; got: ${trimmed}`);
+      throw new Error(`TENX_HOME must be an absolute path; got: ${trimmed}`);
     }
     if (trimmed.split(/[\\/]/).includes('..')) {
-      throw new Error(`GBRAIN_HOME must not contain '..' segments; got: ${trimmed}`);
+      throw new Error(`TENX_HOME must not contain '..' segments; got: ${trimmed}`);
     }
-    return gbrainStateRoot(env, homedir());
+    return tenxbrainStateRoot(env, homedir());
   }
-  return gbrainStateRoot(env, env.HOME || env.USERPROFILE || homedir());
+  return tenxbrainStateRoot(env, env.HOME || env.USERPROFILE || homedir());
 }
 
 function defaultManagedDir(): string {
@@ -75,7 +75,7 @@ function managedSettingsFiles(dir: string): string[] {
   return [join(dir, 'managed-settings.json'), ...names.map((n) => join(dropIns, n))];
 }
 
-export interface GbrainRuntimeOpts {
+export interface tenxbrainRuntimeOpts {
   home?: string;
   env?: NodeJS.ProcessEnv;
   managedDir?: string;
@@ -83,10 +83,10 @@ export interface GbrainRuntimeOpts {
   bundledContentHash?: string;
 }
 
-export function gbrainHostPaths(opts: GbrainRuntimeOpts = {}): HostPathsData {
+export function tenxbrainHostPaths(opts: tenxbrainRuntimeOpts = {}): HostPathsData {
   const env = opts.env ?? hostProcessEnv();
   const userHome = env.HOME || env.USERPROFILE || homedir();
-  const stateRoot = opts.home ? resolve(opts.home) : resolveGbrainHome(env);
+  const stateRoot = opts.home ? resolve(opts.home) : resolvetenxbrainHome(env);
   const claudeBase = env.CLAUDE_CONFIG_DIR?.trim() || join(userHome, '.claude');
   const codexBase = env.CODEX_HOME?.trim() || join(userHome, '.codex');
   return {
@@ -101,15 +101,15 @@ export function gbrainHostPaths(opts: GbrainRuntimeOpts = {}): HostPathsData {
   };
 }
 
-export function gbrainRuntime(opts: GbrainRuntimeOpts = {}): HostRuntimeData {
+export function tenxbrainRuntime(opts: tenxbrainRuntimeOpts = {}): HostRuntimeData {
   const hash = opts.bundledContentHash ?? cachedBundledHash;
   return {
-    hostId: 'gbrain',
+    hostId: 'tenxbrain',
     hostVersion: VERSION,
-    hostCommit: gbrainCommit(),
-    rebuildCommandPrefix: ['gbrain'],
-    allowedRebuildPrefixes: ['gbrain', 'gskills'],
-    paths: gbrainHostPaths(opts),
+    hostCommit: tenxbrainCommit(),
+    rebuildCommandPrefix: ['tenxbrain'],
+    allowedRebuildPrefixes: ['tenxbrain', 'gskills'],
+    paths: tenxbrainHostPaths(opts),
     ...(hash ? { bundledContentHash: hash } : {}),
   };
 }
@@ -135,8 +135,8 @@ function cloneSourceRead(src: SourceRead): SourceRead {
   };
 }
 
-/** gbrain's own bundled skills (owner audience), ids `gbrain:<name>`. Caches immutable read; returns fresh cloned records per caller. */
-export async function gbrainBundledSource(): Promise<SourceRead> {
+/** tenxbrain's own bundled skills (owner audience), ids `tenxbrain:<name>`. Caches immutable read; returns fresh cloned records per caller. */
+export async function tenxbrainBundledSource(): Promise<SourceRead> {
   if (!cachedBundledPromise) {
     cachedBundledPromise = (async () => {
       const b = await import('../bundled.ts');
@@ -147,13 +147,13 @@ export async function gbrainBundledSource(): Promise<SourceRead> {
         const description = cleanText(oneLineDescription(parseSkillFrontmatter(text)?.raw ?? '', text.replace(/^---\n[\s\S]*?\n---\n?/, '')));
         const doc = parseSkillDoc(text);
         return {
-          id: `gbrain:${s.name}`,
+          id: `tenxbrain:${s.name}`,
           name: s.name,
           description: cut(description, MAX_DESCRIPTION),
           triggers: boundTriggers(b.bundledSkillTriggers(s).map(cleanText)),
           routing: [],
           body: boundBody(text),
-          namespace: 'gbrain',
+          namespace: 'tenxbrain',
           ...(doc.deprecated ? { deprecated: true, ...(doc.replacedBy ? { replacedBy: cut(doc.replacedBy, MAX_ID) } : {}) } : {}),
           ...(doc.jobs ? { jobs: doc.jobs } : {}),
         };
@@ -168,9 +168,9 @@ export async function gbrainBundledSource(): Promise<SourceRead> {
   return cloneSourceRead(await cachedBundledPromise);
 }
 
-export function gbrainAdapters(extra: Partial<HostAdapters> = {}): HostAdapters {
+export function tenxbrainAdapters(extra: Partial<HostAdapters> = {}): HostAdapters {
   return {
-    bundledSource: gbrainBundledSource,
+    bundledSource: tenxbrainBundledSource,
     dormancy: dormancyRecorder,
     ...extra,
   };

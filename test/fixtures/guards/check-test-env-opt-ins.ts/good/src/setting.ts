@@ -1,1 +1,1 @@
-export const escapeHatch = process.env.GBRAIN_FIXTURE_PRODUCT_SETTING === '1';
+export const escapeHatch = process.env.TENX_FIXTURE_PRODUCT_SETTING === '1';

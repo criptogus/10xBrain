@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
- * gbrain CLI entry point (`bun src/cli.ts`, the `gbrain` bin, the compiled
+ * tenxbrain CLI entry point (`bun src/cli.ts`, the `tenxbrain` bin, the compiled
  * binary). Runs the process-level setup, then answers the engine-free fast
- * paths (`--version`, `version`, bare `gbrain`, `--help`, `-h`, and the
+ * paths (`--version`, `version`, bare `tenxbrain`, `--help`, `-h`, and the
  * skill-resolver hook lane's `hook user-prompt|session-start`) itself, or
  * loads the dispatcher (src/cli/main.ts) with a dynamic import. The dispatcher
  * pulls in every operation and command module, so the fast paths skip that
@@ -34,7 +34,7 @@ export function cliFastPath(argv: string[], env: NodeJS.ProcessEnv = process.env
   const command = rest[0];
   if (!command || command === '--help' || command === '-h') return 'help';
   if (command === '--version' || command === 'version') return 'version';
-  if (env.GBRAIN_HOOK_LANE === 'skill-resolver' && env.GBRAIN_ENFORCED_MEMBER === undefined && command === 'hook' && (rest[1] === 'user-prompt' || rest[1] === 'session-start')
+  if (env.TENX_HOOK_LANE === 'skill-resolver' && env.TENX_ENFORCED_MEMBER === undefined && command === 'hook' && (rest[1] === 'user-prompt' || rest[1] === 'session-start')
     && !rest.some(a => a === '--help' || a === '-h')) return 'skill-resolver-lane';
   return null;
 }
@@ -48,9 +48,9 @@ export function cliFastPath(argv: string[], env: NodeJS.ProcessEnv = process.env
 async function runSkillResolverLaneFastPath(): Promise<void> {
   const rest = parseGlobalFlags(process.argv.slice(2)).rest;
   const event = rest[1]!;
-  if (process.env.GBRAIN_HOOKS !== '0') (await import('./core/skills/resolver/lane-worker.ts')).startLaneWorker();
+  if (process.env.TENX_HOOKS !== '0') (await import('./core/skills/resolver/lane-worker.ts')).startLaneWorker();
   await runCliPreflight();
-  if (process.env.GBRAIN_HOOKS === '0') return;
+  if (process.env.TENX_HOOKS === '0') return;
   (await import('./core/session-cwd.ts')).captureHookSessionCwd();
   const h = rest.indexOf('--harness');
   const harness = h >= 0 ? rest[h + 1] : undefined;
@@ -61,10 +61,10 @@ async function runFastPath(path: 'help' | 'version' | 'skill-resolver-lane'): Pr
   if (path === 'skill-resolver-lane') return runSkillResolverLaneFastPath();
   await runCliPreflight();
   if (path === 'help') printHelp();
-  else console.log(`gbrain ${VERSION}`);
+  else console.log(`tenxbrain ${VERSION}`);
 }
 
-if (import.meta.main && process.env.GBRAIN_INTERNAL_IMAGE_DECODE === '1') {
+if (import.meta.main && process.env.TENX_INTERNAL_IMAGE_DECODE === '1') {
   const keepAlive = setInterval(() => {}, 60_000);
   void import('./core/converters/guards/image-decode-worker.ts')
     .then((m) => m.runImageDecodeSubprocess())

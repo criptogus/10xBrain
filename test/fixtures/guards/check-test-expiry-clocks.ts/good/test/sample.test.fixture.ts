@@ -1,7 +1,7 @@
 const RELATIVE_EXPIRES_AT = new Date(Date.now() + 86_400_000).toISOString();
 
 export const goodWatch = {
-  event: 'gbrain.job.finished',
+  event: 'tenxbrain.job.finished',
   expiresAt: RELATIVE_EXPIRES_AT,
 };
 

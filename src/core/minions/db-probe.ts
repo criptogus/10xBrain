@@ -113,7 +113,7 @@ function renderDiagnostics(getDiagnostics?: () => PoolDiagnostics | null): strin
     const { tracked, poolMax } = diag;
     const maxNote = poolMax != null ? ` (read pool max ${poolMax})` : '';
     const base =
-      ` gbrain-tracked in flight (subset — template-path queries untracked):` +
+      ` tenxbrain-tracked in flight (subset — template-path queries untracked):` +
       ` raw=${tracked.raw}, direct=${tracked.direct}, reserved=${tracked.reserved}, tx=${tracked.tx}${maxNote}.`;
     const total = tracked.raw + tracked.direct + tracked.reserved + tracked.tx;
     if (total === 0) {

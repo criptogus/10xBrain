@@ -1,5 +1,5 @@
 /**
- * GST-2476 G2: the allow-list of an enforced member CLI (GBRAIN_ENFORCED_MEMBER). Every CLI command and every
+ * GST-2476 G2: the allow-list of an enforced member CLI (TENX_ENFORCED_MEMBER). Every CLI command and every
  * operation has exactly one class; anything absent is refused (test/enforced-member-classes.test.ts fails when a
  * command or operation has none).
  *
@@ -47,7 +47,7 @@ const REFUSED_OPS = [
   'volunteer_context', 'wanted_pages', 'storage_find', 'storage_get', 'storage_list',
   // GST-2988: originals of redacted secrets are the brain owner's, never an enforced member's
   'reveal_secret',
-  // hidden operations: no CLI path reaches them (their CLI names are CLI-only commands or gbrain call)
+  // hidden operations: no CLI path reaches them (their CLI names are CLI-only commands or tenxbrain call)
   'advisor', 'code_blast', 'code_callees', 'code_callers', 'code_def', 'code_flow', 'code_refs', 'find_anomalies',
   'find_experts', 'find_orphans', 'get_recent_salience', 'sources_list', 'sources_resolve_path', 'sources_status', 'think',
   'capture', 'list_page_purges', 'list_watches', 'purge_fact', 'unpurge_page', 'unwatch', 'watch_job', 'watch_write_request', 'watch_cron', 'accept_wakeshift_terms', 'connectors_status',
@@ -83,7 +83,7 @@ export const OPERATION_CLASSES: Readonly<Record<string, EnforcedClass>> = Object
 export const ARGUMENT_CONDITIONS: Readonly<Record<string, string>> = {
   get_stats: 'only with --by (grouped counts under the member filter); the plain brain-wide counters are refused',
   remember: 'only one fact with --entity naming the exact slug of a page the member reads; --items, --visibility, --share and --replaces are refused',
-  add_timeline_entry: 'no gbrain fence marker in the summary, detail or source',
+  add_timeline_entry: 'no tenxbrain fence marker in the summary, detail or source',
   get_write_request: "only the member's own receipts (writes this mode accepted for it, recorded on this machine); any other id answers exactly as an unknown id",
 };
 

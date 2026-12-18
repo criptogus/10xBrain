@@ -9,7 +9,7 @@
 //      (incremental + full/runImport) through one shared policy.
 //   2. Give a visible, per-(source,path) record of what failed, with the
 //      commit hash to re-attempt after fixing the source file.
-//   3. `gbrain sync --skip-failed` acknowledges a known-bad set.
+//   3. `tenxbrain sync --skip-failed` acknowledges a known-bad set.
 //   4. BOUNDED AUTO-SKIP: a file that fails N consecutive syncs is
 //      auto-skipped so a single poison file can't wedge ALL indexing
 //      forever — without ever silently dropping a FRESH failure, and
@@ -18,7 +18,7 @@
 // This module is a LEAF (imports only fs/os/path/crypto/config and the import-free
 // ai/errors.ts) so it can be
 // re-exported from sync.ts without a circular dependency. The state lives
-// in `~/.gbrain/sync-failures.jsonl`, one JSON object per line.
+// in `~/.tenxbrain/sync-failures.jsonl`, one JSON object per line.
 //
 // State machine (per (source_id, path)):
 //
@@ -55,7 +55,7 @@ import {
 } from 'fs';
 import { tmpdir as _tmpdir } from 'os';
 import { join as _joinPath } from 'path';
-import { gbrainPath as _gbrainPath } from './config.ts';
+import { tenxbrainPath as _tenxbrainPath } from './config.ts';
 import { createHash as _createHash } from 'crypto';
 import { BILLING_MESSAGE_RE, RATE_MESSAGE_RE } from './ai/errors.ts';
 
@@ -132,7 +132,7 @@ export function renameSentinelPath(to: string): string {
  * self-delimiting for ANY path bytes. The stale slug slot is always
  * present (`?` when the resolve itself failed before it was known) so the
  * prefix parses unambiguously, and so the blocked-run message can tell the
- * operator exactly which row `gbrain delete` should remove.
+ * operator exactly which row `tenxbrain delete` should remove.
  */
 export function renameReconcileErrorMessage(
   from: string,
@@ -196,11 +196,11 @@ export function parseRenameReconcileFrom(error: string): string | undefined {
 }
 
 /**
- * Resolve the auto-skip threshold from `GBRAIN_SYNC_AUTOSKIP_AFTER`
+ * Resolve the auto-skip threshold from `TENX_SYNC_AUTOSKIP_AFTER`
  * (default 3). `0` disables the valve entirely (pure fail-closed).
  */
 export function resolveAutoSkipThreshold(): number {
-  const raw = process.env.GBRAIN_SYNC_AUTOSKIP_AFTER;
+  const raw = process.env.TENX_SYNC_AUTOSKIP_AFTER;
   if (raw === undefined || raw === '') return DEFAULT_AUTOSKIP_AFTER;
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0) return DEFAULT_AUTOSKIP_AFTER;
@@ -256,7 +256,7 @@ export const STRICT_REQUIRES_MANAGED = 'strict_requires_managed';
  */
 export function strictRequiresManagedAdvice(sourceId: string | undefined): string {
   const source = sourceId ?? 'default';
-  return `Source ${source} is git-canonical (canonical: git) and this brain does not have managed persistence, so gbrain imported none of these files; `
+  return `Source ${source} is git-canonical (canonical: git) and this brain does not have managed persistence, so tenxbrain imported none of these files; `
     + 'the files themselves are fine. Ask the user whether to turn managed persistence on for this brain (docs/guides/concurrent-writes.md#local-registrations-and-canonical-ownership) and sync again, '
     + `or, to rebuild a strict source's database from a clone, to follow docs/guides/git-canonical.md#rebuilding-a-strict-sources-database-from-a-clone. `
     + 'Do not use --skip-failed: it would move the checkpoint past files whose content is not in the database.';
@@ -396,7 +396,7 @@ export function formatCodeBreakdown(
  * control-char scrubbed (terminal-escape safety, same policy as
  * sanitizePathForDisplay) and the list is capped so one pathological run
  * can't flood stderr. Callers pair this with the
- * `gbrain frontmatter validate <path>` hint for parse-class failures.
+ * `tenxbrain frontmatter validate <path>` hint for parse-class failures.
  */
 export function formatFailedFileList(
   failures: Array<{ path: string; error: string; code?: string }>,
@@ -417,25 +417,25 @@ export function formatFailedFileList(
 }
 
 /**
- * Where `sync-failures.jsonl` lives. Defaults to the gbrain home.
+ * Where `sync-failures.jsonl` lives. Defaults to the tenxbrain home.
  *
- * `GBRAIN_SYNC_FAILURES_DIR` exists for the same reason `GBRAIN_AUDIT_DIR` does
+ * `TENX_SYNC_FAILURES_DIR` exists for the same reason `TENX_AUDIT_DIR` does
  * (#2823): the test suite exercises import/sync failure paths with deliberately
  * broken fixtures, and without an override those fixture rows append into the
- * operator's REAL ledger — the one `gbrain doctor` reads and warns on until it
+ * operator's REAL ledger — the one `tenxbrain doctor` reads and warns on until it
  * is cleaned up. A stray `srcE / notes/bad.md SLUG_MISMATCH` row in a live
  * brain came from exactly this.
  *
- * A dedicated var rather than leaning on `GBRAIN_HOME`: pointing GBRAIN_HOME at
+ * A dedicated var rather than leaning on `TENX_HOME`: pointing TENX_HOME at
  * a scratch dir for the whole suite also makes `loadConfig()` return null for
  * every test that reads the real config, which is a far wider blast radius than
- * this problem needs (and `test/gbrain-home-isolation.test.ts` asserts the
+ * this problem needs (and `test/tenxbrain-home-isolation.test.ts` asserts the
  * unset-fallback behavior directly).
  */
 function _failuresDir(): string {
-  if (process.env.GBRAIN_SYNC_FAILURES_DIR) return process.env.GBRAIN_SYNC_FAILURES_DIR;
-  if (process.env.NODE_ENV === 'test' && !process.env.GBRAIN_HOME) return _testScratchDir();
-  return _gbrainPath();
+  if (process.env.TENX_SYNC_FAILURES_DIR) return process.env.TENX_SYNC_FAILURES_DIR;
+  if (process.env.NODE_ENV === 'test' && !process.env.TENX_HOME) return _testScratchDir();
+  return _tenxbrainPath();
 }
 
 let _testScratch: string | null = null;
@@ -443,15 +443,15 @@ let _testScratch: string | null = null;
 /**
  * #7144: `bun test` loads `bunfig.toml` (and so every isolation preload) only
  * from the directory it starts in, so a run started in `test/` or outside the
- * repo set neither GBRAIN_SYNC_FAILURES_DIR nor GBRAIN_HOME, and broken-fixture
+ * repo set neither TENX_SYNC_FAILURES_DIR nor TENX_HOME, and broken-fixture
  * sync tests appended their rows (`srcE / notes/bad.md SLUG_MISMATCH`) to the
  * operator's real ledger. Bun sets NODE_ENV=test for every test run, so with
  * neither override a test process gets its own scratch ledger instead.
  */
 function _testScratchDir(): string {
   if (!_testScratch) {
-    _testScratch = _mkdtempSync(_joinPath(_tmpdir(), 'gbrain-test-syncfail-'));
-    process.stderr.write(`[sync-failures] NODE_ENV=test without GBRAIN_SYNC_FAILURES_DIR or GBRAIN_HOME (bun test started outside the repo root?): this run's sync failure ledger is ${_testScratch}, not the real one.\n`);
+    _testScratch = _mkdtempSync(_joinPath(_tmpdir(), 'tenxbrain-test-syncfail-'));
+    process.stderr.write(`[sync-failures] NODE_ENV=test without TENX_SYNC_FAILURES_DIR or TENX_HOME (bun test started outside the repo root?): this run's sync failure ledger is ${_testScratch}, not the real one.\n`);
   }
   return _testScratch;
 }
@@ -735,7 +735,7 @@ function _recordAndClear(
 
 /**
  * Public single-purpose recorder (no clear). Used by callers outside the
- * sync gate (e.g. `gbrain import`). Increments attempts like the gate.
+ * sync gate (e.g. `tenxbrain import`). Increments attempts like the gate.
  */
 export function recordFailures(
   sourceId: string,

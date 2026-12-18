@@ -8,7 +8,7 @@
  * token reaches the API by listing one connection (#7490): `people/me`
  * needs the `profile` scope, which connect never requests. Every
  * per-service failure stays in the result: the managed sync uses the first
- * address it finds, while `gbrain google setup` and `gbrain google status`
+ * address it finds, while `tenxbrain google setup` and `tenxbrain google status`
  * probe every service and name each disabled API or missing scope at once.
  */
 import { calendarBaseUrl, peopleBaseUrl } from './base-url.ts';
@@ -129,10 +129,10 @@ export async function probeGoogleApiAccess(clients: GoogleIdentityClients, accou
  * user's reauth command (`tell_user_to_run`).
  */
 export function googleApiAccessFix(account: string, problems: readonly GoogleApiProblem[]): Action {
-  const verify = ['gbrain', 'google', 'status', '--json'];
+  const verify = ['tenxbrain', 'google', 'status', '--json'];
   const disabled = problems.filter(problem => problem.code === 'api_not_enabled');
   const ungranted = problems.filter(problem => problem.code === 'scope_missing');
-  const reauth = ['gbrain', 'google', 'connect', '--reauth', account];
+  const reauth = ['tenxbrain', 'google', 'connect', '--reauth', account];
   const steps = [
     ...disabled.map(problem => `enable the ${problem.api_title} (${problem.api}) for Google Cloud project ${problem.project ?? 'that owns the OAuth client'}: ${problem.enable_url}`),
     ...(ungranted.length ? [`grant ${ungranted.map(problem => problem.service).join(', ')} access: ${reauth.join(' ')}`] : []),

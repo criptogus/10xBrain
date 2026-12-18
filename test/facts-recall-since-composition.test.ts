@@ -39,7 +39,7 @@ const DAY = 24 * HOUR;
 const NOW = Date.now();
 // Fixed cutoff for the boundary test (well inside every "48 hours ago" window).
 const CUTOFF = new Date(NOW - 2 * HOUR);
-// GBRAIN_HOME for the --since-last-run case (the cursor file lives under it).
+// TENX_HOME for the --since-last-run case (the cursor file lives under it).
 const cursorHome = emptyHome();
 
 async function seed(fact: string, opts: { entity?: string; session?: string; validFrom: Date }): Promise<void> {
@@ -72,7 +72,7 @@ async function recallCli(args: string[], home = emptyHome()): Promise<string[]> 
     return true;
   }) as typeof process.stdout.write;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await runRecall(engine, [...args, '--json']);
     });
   } finally {
@@ -185,7 +185,7 @@ describe('engine: listFactsSince composes sessionId in SQL', () => {
   });
 });
 
-describe('gbrain recall CLI (local path) composes the same way', () => {
+describe('tenxbrain recall CLI (local path) composes the same way', () => {
   test('<entity> --since excludes older facts', async () => {
     const facts = await recallCli(['ent-window', '--since', '48 hours ago']);
     expect(facts).toContain('window-entity-recent');
@@ -199,7 +199,7 @@ describe('gbrain recall CLI (local path) composes the same way', () => {
   });
 });
 
-describe('gbrain recall CLI entity-text fallback honors the window', () => {
+describe('tenxbrain recall CLI entity-text fallback honors the window', () => {
   test('unknown positional + --since matches by text but only inside the event-time window', async () => {
     // Sanity: without a window the fallback returns the term's full history.
     expect((await recallCli(['zebrule'])).sort()).toEqual(['textfb-zebrule old', 'textfb-zebrule recent']);
@@ -207,7 +207,7 @@ describe('gbrain recall CLI entity-text fallback honors the window', () => {
   });
 
   test('unknown positional + --since-last-run keeps the cursor watermark (creation time)', async () => {
-    await withEnv({ GBRAIN_HOME: cursorHome }, () => writeCursor('default', new Date(NOW - 2 * DAY)));
+    await withEnv({ TENX_HOME: cursorHome }, () => writeCursor('default', new Date(NOW - 2 * DAY)));
     expect(await recallCli(['zebrule', '--since-last-run'], cursorHome)).toEqual(['textfb-zebrule recent']);
   });
 });

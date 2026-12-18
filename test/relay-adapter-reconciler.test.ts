@@ -41,7 +41,7 @@ let ghomeDir: string;
 let store: SqliteRelayStore;
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-relay-reconcile-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-reconcile-'));
   chmodSync(workDir, 0o700);
   relayDir = join(workDir, 'relay');
   ghomeDir = join(workDir, 'ghome');

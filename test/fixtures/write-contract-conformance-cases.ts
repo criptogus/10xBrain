@@ -42,8 +42,8 @@ const reply = (result: ToolResult): Reply => ({ isError: result.isError === true
 async function withFixture(databaseUrl: string | undefined, run: (fixture: Fixture) => Promise<void>) {
   const dir = mkdtempSync(join(tmpdir(), 'gb-write-contract-'));
   try {
-    await withEnv({ ...Object.fromEntries(PROVIDER_ENV_KEYS.map(key => [key, undefined])), HOME: join(dir, 'home'), GBRAIN_HOME: join(dir, 'home'),
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined, GBRAIN_MCP_FORCE_SURFACE: undefined }, async () => {
+    await withEnv({ ...Object.fromEntries(PROVIDER_ENV_KEYS.map(key => [key, undefined])), HOME: join(dir, 'home'), TENX_HOME: join(dir, 'home'),
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined, TENX_MCP_FORCE_SURFACE: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine(databaseUrl);
       const engine = isolated.engine;
       const clients: Client[] = [];

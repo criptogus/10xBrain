@@ -46,7 +46,7 @@ const setup = ({ root }: { root: string }) => {
 afterEach(() => installFaultHook(undefined));
 
 test('a Git read whose chunks each wait a turn returns every record before it resolves', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-shared-budget-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-budget-'));
   try {
     setup({ root });
     const shared = { due: () => false, over: () => true, pause: () => new Promise<void>(resolve => setTimeout(resolve, 30)) };

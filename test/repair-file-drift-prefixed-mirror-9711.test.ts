@@ -46,7 +46,7 @@ test('a held page of a prefixed read-only mirror previews the same by --slug as 
   const synced = await performManagedSync(engine, OPTS);
   const hold = (synced.held ?? []).find(entry => entry.slug === SLUG)!;
   expect(hold).toMatchObject({ path: 'product/x-example.md', code: 'file_drift', side: 'both' });
-  expect(hold.fix?.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', 'default', '--slug', SLUG, '--prefer', 'file']);
+  expect(hold.fix?.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', 'default', '--slug', SLUG, '--prefer', 'file']);
 
   const held = await preview(engine, { held: true, prefer: 'file' });
   const bySlug = await preview(engine, { slugs: [SLUG], prefer: 'file' });

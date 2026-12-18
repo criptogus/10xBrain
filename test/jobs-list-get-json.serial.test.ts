@@ -1,8 +1,8 @@
 /**
- * #3685: `gbrain jobs list --json` / `jobs get <id> --json` accepted the flag
+ * #3685: `tenxbrain jobs list --json` / `jobs get <id> --json` accepted the flag
  * and silently discarded it, printing the human table/detail view (exit 0,
  * no warning). The CHANGELOG explicitly directs scripts at these surfaces
- * ("For scripting, `gbrain jobs stats --json` / `gbrain jobs list --json`
+ * ("For scripting, `tenxbrain jobs stats --json` / `tenxbrain jobs list --json`
  * remain the cleaner surfaces."), so a scripted consumer got a padded ASCII
  * table and a jq parse error with no signal its contract was broken.
  *
@@ -15,7 +15,7 @@
  *
  * `jobs stats --json` is pinned in test/jobs-stats-divergence.serial.test.ts.
  *
- * Serial: mutates GBRAIN_HOME env via withEnv (the list/get branches consult
+ * Serial: mutates TENX_HOME env via withEnv (the list/get branches consult
  * loadConfig() for thin-client routing — an empty home forces the local
  * engine path) and captures console.log around runJobs.
  */
@@ -59,10 +59,10 @@ async function captureJobs(args: string[]): Promise<string> {
   let out = '';
   console.log = (...a: unknown[]) => { out += a.map(String).join(' ') + '\n'; };
   try {
-    // Empty GBRAIN_HOME (no config.json) + no DATABASE_URL → loadConfig()
+    // Empty TENX_HOME (no config.json) + no DATABASE_URL → loadConfig()
     // returns null → isThinClient(null) is false → local engine path.
     await withEnv(
-      { GBRAIN_HOME: emptyHome(), GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined },
+      { TENX_HOME: emptyHome(), TENX_DATABASE_URL: undefined, DATABASE_URL: undefined },
       async () => { await runJobs(engine, args); },
     );
   } finally {
@@ -144,9 +144,9 @@ describe('help advertises --json on list/get/stats (#3685)', () => {
     } finally {
       console.log = origLog;
     }
-    expect(out).toContain('gbrain jobs list [--status S] [--queue Q] [--limit N] [--json]');
-    expect(out).toContain('gbrain jobs get <id> [--json]');
-    expect(out).toContain('gbrain jobs stats [--queue Q] [--cluster-errors] [--json]');
+    expect(out).toContain('tenxbrain jobs list [--status S] [--queue Q] [--limit N] [--json]');
+    expect(out).toContain('tenxbrain jobs get <id> [--json]');
+    expect(out).toContain('tenxbrain jobs stats [--queue Q] [--cluster-errors] [--json]');
   });
 
   test('cli.ts JOBS summary lines carry [--json] (source audit)', () => {

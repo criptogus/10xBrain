@@ -6,7 +6,7 @@
  * the external-untrusted tier.
  *
  * Every outside field passes through `neutralizeOutsideText`, and a continuation line shaped like a chat anchor is
- * escaped, so message text cannot forge another speaker, a timeline line or a gbrain marker. An unsent message is left
+ * escaped, so message text cannot forge another speaker, a timeline line or a tenxbrain marker. An unsent message is left
  * out, so the day converges when it is re-read inside the lookback. Nothing run-specific is rendered, so an unchanged
  * day renders byte-identical and publishes nothing.
  */
@@ -40,7 +40,7 @@ export function imessagePagePath(chatKey: string, day: string): string {
 }
 
 const inline = (text: string) => neutralizeOutsideText(text.replace(/\s+/g, ' ').trim());
-/** A speaker name inside gbrain's own anchor: no emphasis, colon, bracket or parenthesis can break out of it. */
+/** A speaker name inside tenxbrain's own anchor: no emphasis, colon, bracket or parenthesis can break out of it. */
 const speakerName = (text: string) => inline(text.replace(/[*:()[\]]/g, ' ')) || 'Unknown';
 
 /** The anchor time of a message as the wall clock of the page's time zone, so it agrees with the page's day. */

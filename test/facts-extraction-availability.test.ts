@@ -1,5 +1,5 @@
 /**
- * #5735: the corpus-harvest gates ask whether the extraction model GBrain
+ * #5735: the corpus-harvest gates ask whether the extraction model TenxBrain
  * will actually use is servable — the engine-resolved model (DB-plane
  * `facts.extraction_model` included) checked against the configured
  * gateway — instead of the engine-blind detectCapabilities() file/env probe.
@@ -50,7 +50,7 @@ afterEach(async () => {
 
 describe('extractionAvailableForEngine (#5735)', () => {
   test('a DB-plane local model is available on a keyless file/env plane', async () => {
-    await withEnv({ ...noProviderKeys, GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ ...noProviderKeys, TENX_HOME: emptyHome() }, async () => {
       await engine.setConfig('facts.extraction_model', 'ollama:qwen2.5-coder:14b');
       configureGateway({ env: {} });
       expect(detectCapabilities().extraction.available).toBe(false);
@@ -63,7 +63,7 @@ describe('extractionAvailableForEngine (#5735)', () => {
   });
 
   test('a keyed default model with no key stays unavailable', async () => {
-    await withEnv({ ...noProviderKeys, GBRAIN_HOME: emptyHome() }, async () => {
+    await withEnv({ ...noProviderKeys, TENX_HOME: emptyHome() }, async () => {
       configureGateway({ env: {} });
       const r = await resolveExtractionAvailability(engine);
       expect(r.available).toBe(false);

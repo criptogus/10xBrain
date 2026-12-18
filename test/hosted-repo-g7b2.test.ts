@@ -1,6 +1,6 @@
 /**
- * G7b-2, hosted writes (docs/designs/GIT_CANONICAL_MEMORY.md "Remote and hosted writes"): `gbrain sources host-repo` gives an
- * empty source a bare repository plus a gbrain-owned linked worktree, claimed through the ordinary claim, and makes the
+ * G7b-2, hosted writes (docs/designs/GIT_CANONICAL_MEMORY.md "Remote and hosted writes"): `tenxbrain sources host-repo` gives an
+ * empty source a bare repository plus a tenxbrain-owned linked worktree, claimed through the ordinary claim, and makes the
  * source git-canonical. Protects:
  *   - the preview says the source becomes strict and binds the apply: a stale plan_hash refuses `preview_changed` and
  *     creates nothing; the apply leaves the worktree claimed on the repository's branch, and a second preview has nothing to do;
@@ -84,7 +84,7 @@ for (const backend of testBackends()) describe(`[${backend}] G7b-2: a hosted sou
     expect(preview).toMatchObject({ action: 'host', dry_run: true, source: { registered: false, canonical: { before: null, after: 'git' } },
       repository: join(dir, 'repo.git'), worktree: join(dir, 'worktree'), branch: 'main', hook: { state: 'install' } });
     expect(preview.summary[0]).toContain(`Source ${SOURCE} becomes git-canonical (strict, canonical: git)`);
-    expect(preview.apply).toEqual(['gbrain', 'sources', 'host-repo', SOURCE, '--dir', dir, '--expect', preview.plan_hash]);
+    expect(preview.apply).toEqual(['tenxbrain', 'sources', 'host-repo', SOURCE, '--dir', dir, '--expect', preview.plan_hash]);
     expect(existsSync(dir)).toBe(false);
 
     await runManagedSourceLifecycle(engine, { operation: 'add', sourceId: SOURCE });
@@ -166,14 +166,14 @@ for (const backend of testBackends()) describe(`[${backend}] G7b-2: a hosted sou
     const head = git(hosted.repository, 'rev-parse', 'main').trim();
     const clone = join(dirname(root), 'clone');
     const first = foreignPush(hosted.repository, clone);
-    expect({ exitCode: first.exitCode, named: first.stderr.includes(`gbrain put --source ${SOURCE}`) }).toEqual({ exitCode: 1, named: true });
+    expect({ exitCode: first.exitCode, named: first.stderr.includes(`tenxbrain put --source ${SOURCE}`) }).toEqual({ exitCode: 1, named: true });
     expect(git(hosted.repository, 'rev-parse', 'main').trim()).toBe(head);
 
     rmSync(hosted.worktree, { recursive: true, force: true });
     git(hosted.repository, 'worktree', 'prune');
     expect(git(hosted.repository, 'worktree', 'list', '--porcelain')).not.toContain(hosted.worktree);
     const second = foreignPush(hosted.repository, clone);
-    expect({ exitCode: second.exitCode, named: second.stderr.includes(`gbrain put --source ${SOURCE}`) }).toEqual({ exitCode: 1, named: true });
+    expect({ exitCode: second.exitCode, named: second.stderr.includes(`tenxbrain put --source ${SOURCE}`) }).toEqual({ exitCode: 1, named: true });
     expect(git(hosted.repository, 'rev-parse', 'main').trim()).toBe(head);
     expect(await hostRepo(engine, { sourceId: SOURCE, dir, dryRun: true })).toMatchObject({ action: 'none', hook: { state: 'ok' }, worktree_link: 'absent' });
 
@@ -193,7 +193,7 @@ for (const backend of testBackends()) describe(`[${backend}] G7b-2: a hosted sou
     const remote = join(dirname(root), 'user-remote.git');
     git(dirname(root), 'init', '-q', '--bare', '--initial-branch=main', remote);
     const preview = await hostRepo(engine, { sourceId: SOURCE, dir: hostedDir(root), dryRun: true, pushRemote: remote });
-    expect(preview.next).toEqual([['gbrain', 'sources', 'writer', 'git-durability', SOURCE, '--enable', '--dry-run']]);
+    expect(preview.next).toEqual([['tenxbrain', 'sources', 'writer', 'git-durability', SOURCE, '--enable', '--dry-run']]);
     const hosted = await host(engine, hostedDir(root), { pushRemote: remote });
     await engine.executeRaw(`UPDATE persistence_host_bindings SET git_durability='enabled' WHERE worktree_id=(SELECT worktree_id FROM persistence_source_bindings WHERE source_id=$1)`, [SOURCE]);
     const { oauth } = await remoteCallers(engine, ctx);

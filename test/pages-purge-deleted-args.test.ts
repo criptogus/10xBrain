@@ -1,5 +1,5 @@
 /**
- * `gbrain pages purge-deleted` argument safety (#6114, D6).
+ * `tenxbrain pages purge-deleted` argument safety (#6114, D6).
  *
  * The purge is a brain-wide hard delete. Before this fix the handler read
  * only the flags it knew and ignored everything else: a positional `help`,
@@ -38,7 +38,7 @@ async function run(args: string[], eng: PGLiteEngine | null = engine): Promise<s
   const write = spyOn(process.stdout, 'write').mockImplementation(((chunk: unknown) => { lines.push(String(chunk)); return true; }) as never);
   const err = spyOn(console, 'error').mockImplementation(() => {});
   try {
-    await withEnv({ GBRAIN_NON_INTERACTIVE: '1' }, () => runPages(eng as never, args));
+    await withEnv({ TENX_NON_INTERACTIVE: '1' }, () => runPages(eng as never, args));
   } finally {
     log.mockRestore(); write.mockRestore(); err.mockRestore();
   }
@@ -86,7 +86,7 @@ describe('parsePurgeArgs', () => {
     expect(e.code).toBe('invalid_params');
     expect(e.message).toContain(`\`${token}\``);
     expect(e.why).toContain('Nothing was changed');
-    expect(e.fix?.argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--dry-run', '--json']);
+    expect(e.fix?.argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--dry-run', '--json']);
     expect(parsePurgeArgs(e.fix!.argv!.slice(3))).toMatchObject({ dryRun: true });
   });
 
@@ -126,8 +126,8 @@ describe('runPages', () => {
     expect(doc.fix.next).toBe('ask_user');
     expect(doc.user_message).toContain('1 page(s)');
     expect(doc.user_message).toContain('every source');
-    expect(doc.fix.argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--json', '--yes']);
-    expect(doc.preview.argv).toEqual(['gbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--dry-run', '--json']);
+    expect(doc.fix.argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--json', '--yes']);
+    expect(doc.preview.argv).toEqual(['tenxbrain', 'pages', 'purge-deleted', '--older-than', '72h', '--dry-run', '--json']);
     expect(await slugs()).toEqual(['notes/live', 'notes/old-deleted']);
   });
 
@@ -146,11 +146,11 @@ describe('runPages', () => {
 
 describe('the purge_deleted_pages op is not a consent-free side door (security review)', () => {
   const op = operations.find(o => o.name === 'purge_deleted_pages')!;
-  const local = (p: Record<string, unknown>) => withEnv({ GBRAIN_NON_INTERACTIVE: '1' }, () =>
+  const local = (p: Record<string, unknown>) => withEnv({ TENX_NON_INTERACTIVE: '1' }, () =>
     op.handler({ engine, config: { engine: 'pglite' }, remote: false, dryRun: false, sourceId: 'default',
       logger: { info() {}, warn() {}, error() {} } } as unknown as OperationContext, p));
 
-  test('gbrain call without yes refuses with the D6 consent payload and purges nothing', async () => {
+  test('tenxbrain call without yes refuses with the D6 consent payload and purges nothing', async () => {
     const refused = await local({ older_than_hours: 72 }).then(() => null, (e: unknown) => e as OperationError);
     expect(refused?.code).toBe('confirmation_required');
     expect(await slugs()).toEqual(['notes/live', 'notes/old-deleted']);
@@ -162,7 +162,7 @@ describe('the purge_deleted_pages op is not a consent-free side door (security r
     expect(await slugs()).toEqual(['notes/live']);
   });
 
-  test('no top-level `gbrain purge-deleted`, and the stdio MCP pipe gets the trusted-CLI refusal', async () => {
+  test('no top-level `tenxbrain purge-deleted`, and the stdio MCP pipe gets the trusted-CLI refusal', async () => {
     expect(op.cliHints?.hidden).toBe(true);
     const res = await dispatchToolCall(engine, 'purge_deleted_pages', { older_than_hours: 72, yes: true }, { remote: true, transport: 'stdio', sourceId: 'default' });
     expect(res.isError).toBe(true);

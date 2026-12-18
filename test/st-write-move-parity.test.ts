@@ -15,7 +15,7 @@
  * 3. Existing coverage: engine-parity/open-loops.test.ts compares the engines with each other; no case compared a member with
  *    master's statement, and a Rust brain has no raw SQL to run master's text.
  * 4. Seam: none. Real engines; `executeRaw` with master's text as the "before", the typed member as the "after". The
- *    "before" and "after" run on two sources of one brain (PGLite, Postgres) and, with GBRAIN_TEST_RUST_ARM=1, master's text
+ *    "before" and "after" run on two sources of one brain (PGLite, Postgres) and, with TENX_TEST_RUST_ARM=1, master's text
  *    on a PGLite brain against the Rust member. The transaction block runs each member inside `transaction()`, throws, and
  *    requires the write to be gone (scope), and a source pin requires `tx.pruneFrontmatterTags` between the two statements
  *    it sat between in master.
@@ -402,7 +402,7 @@ for (const kind of testBackends()) {
       expect((await engine.getSource('pathed'))?.local_path).toBe('/work/p');
     });
 
-    test('listAccessTokens answers the rows `gbrain auth list` selected: every token, revoked ones too, newest first, every column', async () => {
+    test('listAccessTokens answers the rows `tenxbrain auth list` selected: every token, revoked ones too, newest first, every column', async () => {
       await engine.executeRaw(`INSERT INTO access_tokens (name, token_hash, scopes, created_at, revoked_at) VALUES
         ('old', 'h1', ARRAY['read'], '2026-01-01T00:00:00Z', NULL), ('mid', 'h2', ARRAY['read','write'], '2026-02-01T00:00:00Z', '2026-02-02T00:00:00Z'), ('new', 'h3', NULL, '2026-03-01T00:00:00Z', NULL)`);
       const old = await engine.executeRaw<Record<string, unknown>>('SELECT * FROM access_tokens ORDER BY created_at DESC');

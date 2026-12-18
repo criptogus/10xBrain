@@ -125,6 +125,6 @@ describe('#7183 connection_inherited_read_only classification', () => {
     const env = toAgentError(readOnly(), { transport: 'cli', command: 'sync', render: cliRenderContext() });
     expect(env).toMatchObject({ code: 'connection_inherited_read_only', class: 'host_only', retryable: false });
     expect(env.suggestion).toContain('pooler');
-    expect(env.fix?.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(env.fix?.argv).toEqual(['tenxbrain', 'doctor', '--json']);
   });
 });

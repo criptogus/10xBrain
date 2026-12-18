@@ -3,7 +3,7 @@
  *
  * `parityArms(testBackends())` opens one engine per selected backend:
  * PGLite on every run, Postgres too when DATABASE_URL is set, and the Rust
- * engine last when GBRAIN_TEST_RUST_ARM=1 (rust-arm.ts says what it owes
+ * engine last when TENX_TEST_RUST_ARM=1 (rust-arm.ts says what it owes
  * each case). The Rust arm slots into `openArm()`/`resetArm()` (the
  * exhaustive switch below): no parity case changes.
  *

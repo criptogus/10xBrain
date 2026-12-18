@@ -1,5 +1,5 @@
 /**
- * GST-2568: `file_drift` holds raised by gbrain's own frontmatter normalisation, and a repair preview that needs no winner.
+ * GST-2568: `file_drift` holds raised by tenxbrain's own frontmatter normalisation, and a repair preview that needs no winner.
  *
  * A schema-pack retype (schema-pack/retype.ts) rewrites `pages.type` and stamps `legacy_type` (and optionally `subtype`)
  * in the database only, never in the file. A page with no import record whose file still names the old type then read as
@@ -15,7 +15,7 @@
  *   grandfather `validate: false`) imports; a page whose body also changed in the database stays held;
  * - the retired grandfather's database-only `validate: false` and a stored `type` key (stated or path-inferred) are derived: an
  *   older hold over them releases and a later commit imports, while a database label still holds;
- * - a live page whose file is gone under a gbrain.yml `db_only` folder or a `sync.exclude` path is no drift: no hold, an
+ * - a live page whose file is gone under a tenxbrain.yml `db_only` folder or a `sync.exclude` path is no drift: no hold, an
  *   existing hold releases, and the page stays;
  * - item 3: `repair file-drift --held` without `--prefer` compares each hold (what differs, which side is newer, what a
  *   repair would do) and writes nothing; an apply without `--prefer` refuses with a `fix` naming that comparison;
@@ -63,7 +63,7 @@ const holds = async (engine: BrainEngine) => (await engine.executeRaw<{ r: { pat
 const row = async (engine: BrainEngine, slug: string) => (await engine.executeRaw<{ type: string; frontmatter: Record<string, unknown>; body: string; revision: string; deleted: boolean }>(
   "SELECT type, frontmatter, compiled_truth AS body, knowledge_revision::text AS revision, deleted_at IS NOT NULL AS deleted FROM pages WHERE source_id='default' AND slug=$1", [slug]))[0]!;
 
-/** Pages as an older gbrain left them: no import record, and a revision no import or write request produced. */
+/** Pages as an older tenxbrain left them: no import record, and a revision no import or write request produced. */
 async function legacy(engine: BrainEngine, slugs?: string[]): Promise<void> {
   await coordinated(engine, "DELETE FROM op_checkpoints WHERE op='sync-import-provenance'");
   await coordinated(engine, `UPDATE pages SET knowledge_revision=gen_random_uuid(), revision_write_request_id=NULL WHERE source_id='default'${slugs ? ' AND slug=ANY($1::text[])' : ''}`, slugs ? [slugs] : []);
@@ -162,9 +162,9 @@ for (const backend of testBackends()) {
     await engine.setConfig('sync.exclude', 'excluded/');
     await legacy(engine);
     rmSync(join(root, 'private/kept.md')); rmSync(join(root, 'excluded/kept.md'));
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - private/\n');
     commitAll(root, 'move private pages to the database');
-    // The holds an older gbrain wrote for these pages before the folders were declared.
+    // The holds an older tenxbrain wrote for these pages before the folders were declared.
     for (const slug of ['private/kept', 'excluded/kept']) await seedHold(engine, slug, { side: 'deleted', state: 'file_gone' });
     const result = await performManagedSync(engine, OPTS);
     expect([await holds(engine), result.holds_released]).toEqual([[], 2]);
@@ -227,7 +227,7 @@ for (const backend of testBackends()) {
     // An apply still names a winner; its refusal carries the comparison as its fix.
     const refusal = await repair(engine, { held: true, expect: 'abc' }).then(() => null, error => error as OperationError);
     expect(refusal?.code).toBe('invalid_params');
-    expect(refusal?.fix?.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', 'default', '--held', '--json']);
+    expect(refusal?.fix?.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', 'default', '--held', '--json']);
   }, { databaseUrl, setup: heldSetup }), 240_000);
 
   test(`GST-2568 item 4 [${backend}]: --prefer file never drops a page edited after its file's last commit in bulk, and says so for one --slug`, () => managedBrain(async ({ engine, root }) => {

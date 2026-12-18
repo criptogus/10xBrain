@@ -1,17 +1,17 @@
 /**
  * A real OpenClaw gateway in an isolated profile, for Tier 2 tests and the
- * skill-resolver bench: its own HOME, GBRAIN_HOME, OPENCLAW_STATE_DIR and
+ * skill-resolver bench: its own HOME, TENX_HOME, OPENCLAW_STATE_DIR and
  * OPENCLAW_CONFIG_PATH under one temp directory, a loopback fake model that
  * records every request OpenClaw sends (keyless: no provider key is passed and
  * the provider points at 127.0.0.1), an `openclaw` wrapper on PATH that logs
- * every CLI call gbrain makes, and `openclaw agent` turns sent through the
+ * every CLI call tenxbrain makes, and `openclaw agent` turns sent through the
  * running gateway.
  *
  * A loopback fake Telegram Bot API (startTelegram) lets a test drive real
  * channel turns through OpenClaw's own telegram plugin, DMs and groups, with
  * the sender it chooses; it records every Bot API call OpenClaw makes.
  *
- * The OpenClaw CLI comes from GBRAIN_TEST_OPENCLAW_SKILL_BIN, else `openclaw`
+ * The OpenClaw CLI comes from TENX_TEST_OPENCLAW_SKILL_BIN, else `openclaw`
  * on PATH; null when neither exists.
  */
 import { appendFileSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ import { pumpText, waitForText, type PumpedText } from './stream-text.ts';
 export const REPO = resolve(import.meta.dir, '..', '..');
 
 export function openclawBin(): string | null {
-  const pinned = process.env.GBRAIN_TEST_OPENCLAW_SKILL_BIN?.trim();
+  const pinned = process.env.TENX_TEST_OPENCLAW_SKILL_BIN?.trim();
   if (pinned) return pinned;
   return Bun.which('openclaw');
 }
@@ -74,28 +74,28 @@ export class RealOpenclaw {
 
   constructor(bin: string, label: string) {
     this.bin = realpathSync(bin);
-    this.dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-oc-' + label + '-')));
+    this.dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-oc-' + label + '-')));
     this.workspace = join(this.dir, 'workspace');
     mkdirSync(join(this.workspace, 'skills'), { recursive: true });
     const binDir = join(this.dir, 'bin');
     mkdirSync(binDir);
     this.calls = join(this.dir, 'openclaw-calls.log');
     writeFileSync(join(binDir, 'openclaw'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> ' + JSON.stringify(this.calls) + '\nexec ' + JSON.stringify(this.bin) + ' "$@"\n');
-    writeFileSync(join(binDir, 'gbrain'), '#!/bin/sh\nexec ' + JSON.stringify(process.execPath) + ' --no-env-file ' + JSON.stringify(join(REPO, 'src', 'cli.ts')) + ' "$@"\n');
+    writeFileSync(join(binDir, 'tenxbrain'), '#!/bin/sh\nexec ' + JSON.stringify(process.execPath) + ' --no-env-file ' + JSON.stringify(join(REPO, 'src', 'cli.ts')) + ' "$@"\n');
     chmodSync(join(binDir, 'openclaw'), 0o755);
-    chmodSync(join(binDir, 'gbrain'), 0o755);
+    chmodSync(join(binDir, 'tenxbrain'), 0o755);
     this.env = {
       PATH: [binDir, process.env.PATH ?? ''].join(':'),
-      HOME: this.dir, TMPDIR: this.dir, GBRAIN_HOME: this.dir,
+      HOME: this.dir, TMPDIR: this.dir, TENX_HOME: this.dir,
       OPENCLAW_STATE_DIR: join(this.dir, '.openclaw'), OPENCLAW_CONFIG_PATH: join(this.dir, 'openclaw.json'),
-      GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1', NO_COLOR: '1',
+      TENX_CI_DISABLE_TEST_ENV_FILE: '1', NO_COLOR: '1',
     };
   }
 
-  get gbrainBin(): string { return join(this.dir, 'bin', 'gbrain'); }
-  get gbrainHome(): string { return join(this.dir, '.gbrain'); }
-  get logDir(): string { return join(this.gbrainHome, 'skill-index', 'logs'); }
-  get statePath(): string { return join(this.gbrainHome, 'openclaw-skill-resolver.json'); }
+  get tenxbrainBin(): string { return join(this.dir, 'bin', 'tenxbrain'); }
+  get tenxbrainHome(): string { return join(this.dir, '.tenxbrain'); }
+  get logDir(): string { return join(this.tenxbrainHome, 'skill-index', 'logs'); }
+  get statePath(): string { return join(this.tenxbrainHome, 'openclaw-skill-resolver.json'); }
 
   skill(name: string, description: string): void {
     mkdirSync(join(this.workspace, 'skills', name), { recursive: true });
@@ -198,7 +198,7 @@ export class RealOpenclaw {
   }
 
   openclaw(args: string[], timeoutMs = 120_000): Promise<Ran> { return this.run([join(this.dir, 'bin', 'openclaw'), ...args], timeoutMs); }
-  gbrain(args: string[], timeoutMs = 300_000): Promise<Ran> { return this.run([this.gbrainBin, ...args], timeoutMs); }
+  tenxbrain(args: string[], timeoutMs = 300_000): Promise<Ran> { return this.run([this.tenxbrainBin, ...args], timeoutMs); }
 
   /** The openclaw CLI calls made through the wrapper, leaving out the test's own turns and version checks. */
   callLines(): string[] {
@@ -261,6 +261,6 @@ export class RealOpenclaw {
     this.server = null;
     if (this.telegram) { this.telegram.closeAllConnections(); await new Promise<void>((r) => this.telegram!.close(() => r())); }
     this.telegram = null;
-    if (!process.env.GBRAIN_TEST_OPENCLAW_KEEP) rmSync(this.dir, { recursive: true, force: true });
+    if (!process.env.TENX_TEST_OPENCLAW_KEEP) rmSync(this.dir, { recursive: true, force: true });
   }
 }

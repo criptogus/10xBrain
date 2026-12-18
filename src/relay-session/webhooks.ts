@@ -1,7 +1,7 @@
 /**
  * Standard Webhooks v1.0.0 signing, verification, replay defense, fail-closed
  * outbound delivery (forced through net-guard-v2), circuit breaker, DLQ, and
- * revoked-grant drop for GBrain Agent Relay v2.
+ * revoked-grant drop for TenxBrain Agent Relay v2.
  *
  * Strictly engine-free; uses RelayV2Store.prepareStatement() so every prepared
  * statement finalizes synchronously before db.close(). Zero src/relay/ imports.
@@ -963,7 +963,7 @@ export async function deliverDueWebhooksOnce(
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          'user-agent': 'gbrain-relay-v2-webhooks/1.0',
+          'user-agent': 'tenxbrain-relay-v2-webhooks/1.0',
           ...sigHeaders,
         },
         body: finalBodyBuf,

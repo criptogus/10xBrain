@@ -1,7 +1,7 @@
 /**
  * Automatic facts drain (Foundations 2, Lane D; src/core/facts/drain.ts).
  * Protects: queued facts-absorb jobs on PGLite get extracted with no
- * `gbrain jobs work`, within the per-run, daily and job-count caps, and every
+ * `tenxbrain jobs work`, within the per-run, daily and job-count caps, and every
  * stop other than "queue empty" leaves the jobs queued with no attempt counted
  * (budget, oversized job, no key, shutdown, unpriced model under a user cap).
  * Stubs only the gateway chat transport (`__setChatTransportForTests`).
@@ -24,7 +24,7 @@ import {
 
 let engine: PGLiteEngine;
 const KEYS = { ANTHROPIC_API_KEY: 'sk-test-drain', OPENAI_API_KEY: 'sk-test-drain' };
-const NO_KEYS = { ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, GBRAIN_MODEL: undefined };
+const NO_KEYS = { ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, TENX_MODEL: undefined };
 const MODEL = 'anthropic:claude-sonnet-4-6';
 let home: string;
 
@@ -82,8 +82,8 @@ async function factCount() {
 const run = (logs: string[], extra: Partial<Parameters<typeof runFactsDrain>[1]> = {}) =>
   runFactsDrain(engine, { owner: 'serve', log: line => logs.push(line), yieldMs: 0, ...extra });
 const isolated = <T>(env: Record<string, string | undefined>, fn: () => Promise<T>) => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-facts-drain-'));
-  return withEnv({ GBRAIN_HOME: home, ...env }, fn).finally(() => rmSync(home, { recursive: true, force: true }));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-facts-drain-'));
+  return withEnv({ TENX_HOME: home, ...env }, fn).finally(() => rmSync(home, { recursive: true, force: true }));
 };
 
 describe('runFactsDrain', () => {
@@ -107,8 +107,8 @@ describe('runFactsDrain', () => {
     __setChatTransportForTests(async () => factsReply('x'));
     const logs: string[] = [];
     await run(logs);
-    expect(logs[0]).toMatch(/^\[gbrain notice facts_drain\] Automatic fact extraction is on: 2 queued page\(s\), about \$0\.0\d\d with anthropic:claude-sonnet-4-6, at most \$1\.00 per run and \$5\.00 per day\. To opt out: gbrain config set facts\.extraction_enabled false$/);
-    expect(takeFactsDrainNotice()).toMatchObject({ code: 'facts_drain_first_run', kind: 'info', fix: { argv: ['gbrain', 'config', 'set', 'facts.extraction_enabled', 'false'] } });
+    expect(logs[0]).toMatch(/^\[tenxbrain notice facts_drain\] Automatic fact extraction is on: 2 queued page\(s\), about \$0\.0\d\d with anthropic:claude-sonnet-4-6, at most \$1\.00 per run and \$5\.00 per day\. To opt out: tenxbrain config set facts\.extraction_enabled false$/);
+    expect(takeFactsDrainNotice()).toMatchObject({ code: 'facts_drain_first_run', kind: 'info', fix: { argv: ['tenxbrain', 'config', 'set', 'facts.extraction_enabled', 'false'] } });
     await seed(1);
     const again: string[] = [];
     await run(again);
@@ -128,7 +128,7 @@ describe('runFactsDrain', () => {
     const left = rows.filter(j => j.status !== 'completed');
     expect(left.length).toBe(4 - r.completed);
     for (const j of left) expect(j).toMatchObject({ status: 'waiting', attempts_made: 0 });
-    expect(r.error).toMatchObject({ code: 'facts_drain_deferred', reason: 'budget_exhausted', fix: { argv: ['gbrain', 'config', 'set', 'facts.drain_budget_usd', '0.30'], consent: ['paid'] } });
+    expect(r.error).toMatchObject({ code: 'facts_drain_deferred', reason: 'budget_exhausted', fix: { argv: ['tenxbrain', 'config', 'set', 'facts.drain_budget_usd', '0.30'], consent: ['paid'] } });
     expect((await readFactsDrainStatus(engine)).health).toBe('deferred');
   }));
 
@@ -141,7 +141,7 @@ describe('runFactsDrain', () => {
     expect(r.outcome).toBe('job_over_budget');
     expect(calls).toBe(0);
     expect(await jobRows()).toEqual([{ status: 'waiting', attempts_made: 0, attempts_started: 0 }]);
-    expect(r.error?.fix?.argv?.slice(0, 4)).toEqual(['gbrain', 'config', 'set', 'facts.drain_budget_usd']);
+    expect(r.error?.fix?.argv?.slice(0, 4)).toEqual(['tenxbrain', 'config', 'set', 'facts.drain_budget_usd']);
   }));
 
   test('the rolling daily cap stops a run before any claim', () => isolated(KEYS, async () => {
@@ -152,7 +152,7 @@ describe('runFactsDrain', () => {
     const r = await run([]);
     expect(r.outcome).toBe('daily_budget_exhausted');
     expect((await jobRows()).map(j => j.attempts_started)).toEqual([0, 0]);
-    expect(r.error?.fix?.argv).toEqual(['gbrain', 'config', 'set', 'facts.drain_daily_budget_usd', '10.00']);
+    expect(r.error?.fix?.argv).toEqual(['tenxbrain', 'config', 'set', 'facts.drain_daily_budget_usd', '10.00']);
   }));
 
   test('keyless: jobs wait, one notice per process, and they run once a key exists', () => isolated(NO_KEYS, async () => {
@@ -161,7 +161,7 @@ describe('runFactsDrain', () => {
     const logs: string[] = [];
     const first = await run(logs);
     expect(first.outcome).toBe('no_key');
-    expect(first.error).toMatchObject({ code: 'facts_drain_deferred', reason: 'no_key', fix: { argv: ['gbrain', 'providers', 'list'], actor: 'user' } });
+    expect(first.error).toMatchObject({ code: 'facts_drain_deferred', reason: 'no_key', fix: { argv: ['tenxbrain', 'providers', 'list'], actor: 'user' } });
     expect(logs.filter(l => l.includes('facts_drain_deferred'))).toHaveLength(1);
     expect(takeFactsDrainNotice()).toMatchObject({ code: 'facts_drain_deferred', kind: 'degraded' });
     const second: string[] = [];
@@ -224,7 +224,7 @@ describe('runFactsDrain', () => {
     await engine.setConfig('facts.drain_budget_usd', '1');
     const r = await run([]);
     expect(r.outcome).toBe('no_pricing');
-    expect(r.error?.fix?.argv?.slice(0, 3)).toEqual(['gbrain', 'pricing', 'set']);
+    expect(r.error?.fix?.argv?.slice(0, 3)).toEqual(['tenxbrain', 'pricing', 'set']);
     expect((await jobRows()).at(-1)).toMatchObject({ status: 'waiting', attempts_made: 0 });
   }));
 

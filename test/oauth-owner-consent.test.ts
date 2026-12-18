@@ -1,17 +1,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { resolveGrantProfile, rescopeClientGrant } from '../src/core/grants/service.ts';
 import { TEST_PKCE_CHALLENGE } from './helpers/oauth.ts';
 
 let engine: PGLiteEngine;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  provider = new GBrainOAuthProvider({
+  provider = new TenxBrainOAuthProvider({
     sql: sqlQueryForEngine(engine),
     transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
   });
@@ -61,16 +61,16 @@ test('unchanged profile grants still require one owner decision', async () => {
   const { id, clientId } = await pending();
   const redirect = new URL(await provider.grants.decide(id, true));
   expect(redirect.origin).toBe('https://client.example.com');
-  expect(redirect.searchParams.get('code')).toStartWith('gbrain_code_');
+  expect(redirect.searchParams.get('code')).toStartWith('tenxbrain_code_');
   await expect(provider.grants.decide(id, true)).rejects.toThrow('Restart the connection');
   expect(await engine.executeRaw('SELECT code_hash FROM oauth_codes WHERE client_id = $1', [clientId])).toHaveLength(1);
 });
 
 describe('#6202: the owner picks a self-registered client\'s source at its first consent', () => {
   const REDIRECT = 'https://dcr-client.example.com/callback';
-  let dcrProvider: GBrainOAuthProvider;
+  let dcrProvider: TenxBrainOAuthProvider;
   beforeAll(async () => {
-    dcrProvider = new GBrainOAuthProvider({
+    dcrProvider = new TenxBrainOAuthProvider({
       sql: sqlQueryForEngine(engine),
       transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
       allowClientCredentialsDcr: true,
@@ -105,7 +105,7 @@ describe('#6202: the owner picks a self-registered client\'s source at its first
     const { sourceChoice } = dcrProvider.grants.details(id);
     expect(sourceChoice.editable).toBe(true);
     expect(sourceChoice.options.map(o => o.id)).toEqual(expect.arrayContaining(['default', 'wiki']));
-    expect(new URL(await dcrProvider.grants.decide(id, true, { sourceId: 'wiki' })).searchParams.get('code')).toStartWith('gbrain_code_');
+    expect(new URL(await dcrProvider.grants.decide(id, true, { sourceId: 'wiki' })).searchParams.get('code')).toStartWith('tenxbrain_code_');
     expect(await clientRow(clientId)).toMatchObject({ source_id: 'wiki', federated_read: ['wiki'], grant_revision: 1 });
     expect((await audits(clientId)).filter(a => a.action === 'consent')).toEqual([{ actor: 'owner', action: 'consent', revision: 1 }]);
     expect(await codes(clientId)).toHaveLength(1);

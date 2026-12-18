@@ -104,7 +104,7 @@ async function readToolExecSlot(
 /**
  * Load prior tool executions keyed by a stable key.
  *
- *   - v2 rows: gbrain_tool_use_id is the stable key (set at first observation
+ *   - v2 rows: tenxbrain_tool_use_id is the stable key (set at first observation
  *     by onToolCallStart).
  *   - v1 legacy rows: D5 shim synthesizes a stable key from
  *     (job_id, message_idx, ordinal-position-by-array-index, tool_name).
@@ -114,7 +114,7 @@ async function readToolExecSlot(
  */
 export async function loadPriorToolsV2(engine: BrainEngine, jobId: number): Promise<PriorToolV2Row[]> {
   const rows = await engine.executeRaw<Record<string, unknown>>(
-    `SELECT message_idx, tool_use_id, tool_name, ordinal, gbrain_tool_use_id::text AS gbrain_tool_use_id,
+    `SELECT message_idx, tool_use_id, tool_name, ordinal, tenxbrain_tool_use_id::text AS tenxbrain_tool_use_id,
             status, output, error
        FROM subagent_tool_executions
       WHERE job_id = $1
@@ -122,9 +122,9 @@ export async function loadPriorToolsV2(engine: BrainEngine, jobId: number): Prom
     [jobId],
   );
   return rows.map(r => {
-    const gbrainId = r.gbrain_tool_use_id as string | null;
-    const stableKey = gbrainId
-      ? gbrainId
+    const tenxbrainId = r.tenxbrain_tool_use_id as string | null;
+    const stableKey = tenxbrainId
+      ? tenxbrainId
       // D5 legacy shim: derive a stable key from (job, msg_idx, tool_name, tool_use_id).
       // Pre-v81 rows don't have ordinal; the provider tool_use_id is stable
       // within a single Anthropic turn so it's safe as a fallback hash input.

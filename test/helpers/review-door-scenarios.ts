@@ -39,14 +39,14 @@ export async function reviewDoorFixture(engine: BrainEngine, storage: ReviewStor
     await engine.unsetConfig('sync.repo_path');
     return { storage, repo: null, cleanup: () => {} };
   }
-  const repo = mkdtempSync(join(tmpdir(), 'gbrain-review-door-'));
+  const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-review-door-'));
   git(repo, 'init', '-q', '-b', 'main');
   git(repo, 'config', 'user.name', 'Example Writer');
   git(repo, 'config', 'user.email', 'writer@example.invalid');
   writeFileSync(join(repo, 'seed.md'), 'seed\n');
   git(repo, 'add', 'seed.md'); git(repo, 'commit', '-q', '-m', 'Initial');
   mkdirSync(join(repo, '.git', 'hooks'), { recursive: true });
-  writeFileSync(join(repo, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
+  writeFileSync(join(repo, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n');
   chmodSync(join(repo, '.git', 'hooks', 'post-commit'), 0o755);
   await engine.setConfig('sync.repo_path', repo);
   return { storage, repo, cleanup: () => rmSync(repo, { recursive: true, force: true }) };
@@ -136,7 +136,7 @@ export async function distinctScenario(engine: BrainEngine, fx: ReviewDoorFixtur
   const before = await pending.handler(reviewCtx(engine), { include: ['possible_duplicates'] }) as { possible_duplicates: { rows: Array<{ slug: string; actions: Array<{ kind: string; argv: string[] }> }> } };
   const row = before.possible_duplicates.rows.find(r => r.slug === fresh || r.slug === existing)!;
   const mark = row.actions.find(a => a.kind === 'mark_distinct')!;
-  expect(mark.argv.slice(0, 3)).toEqual(['gbrain', 'extraction-review', 'distinct']);
+  expect(mark.argv.slice(0, 3)).toEqual(['tenxbrain', 'extraction-review', 'distinct']);
   const [newSlug, ofSlug] = [mark.argv[4]!, mark.argv[6]!];
   const out = await review(engine, { action: 'distinct', slugs: [newSlug], of: ofSlug });
   expect(out.results).toEqual([{ slug: newSlug, status: 'distinct' }]);

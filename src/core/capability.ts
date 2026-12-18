@@ -26,7 +26,7 @@
  * without booting providers. Config + env injection keeps tests hermetic.
  */
 
-import { loadConfig, type GBrainConfig } from './config.ts';
+import { loadConfig, type TenxBrainConfig } from './config.ts';
 import { RECIPES } from './ai/recipes/index.ts';
 import type { Recipe } from './ai/types.ts';
 import { DEFAULT_EMBEDDING_MODEL } from './ai/defaults.ts';
@@ -61,7 +61,7 @@ export interface DetectCapabilitiesOpts {
    * File-plane config. `undefined` = load via loadConfig(); explicit `null`
    * = "no config file" (fresh install). Injected by tests.
    */
-  config?: GBrainConfig | null;
+  config?: TenxBrainConfig | null;
   /** Env to probe. Defaults to process.env. Injected by tests. */
   env?: Record<string, string | undefined>;
 }
@@ -98,7 +98,7 @@ function probeTouchpoint(
  * the network, the DB, or the gateway's process-global state.
  */
 export function detectCapabilities(opts: DetectCapabilitiesOpts = {}): CapabilityReport {
-  let cfg: GBrainConfig | null;
+  let cfg: TenxBrainConfig | null;
   if (opts.config !== undefined) {
     cfg = opts.config;
   } else {
@@ -118,7 +118,7 @@ export function detectCapabilities(opts: DetectCapabilitiesOpts = {}): Capabilit
     'embedding',
     env,
   );
-  // Probe the model extraction will ACTUALLY use: GBRAIN_MODEL > servable
+  // Probe the model extraction will ACTUALLY use: TENX_MODEL > servable
   // file pin > key-aware tier default — the same shared resolution the
   // gateway's reconfigure fallback applies (so a stale unservable pin
   // degrades identically here and at runtime).
@@ -143,7 +143,7 @@ export function detectCapabilities(opts: DetectCapabilitiesOpts = {}): Capabilit
  */
 export function renderCapabilityReport(caps: CapabilityReport): string {
   const lines: string[] = [];
-  lines.push(`gbrain capabilities: ${caps.mode} mode`);
+  lines.push(`tenxbrain capabilities: ${caps.mode} mode`);
   lines.push(
     caps.embeddings.available
       ? `  embeddings: available via ${caps.embeddings.provider} — semantic (hybrid vector + keyword) search`
@@ -158,7 +158,7 @@ export function renderCapabilityReport(caps: CapabilityReport): string {
     lines.push(
       'keyless mode: keyword search, agent-authored memory; one optional key upgrades ' +
       'capabilities — OpenAI: semantic search + auto-extraction; Voyage: semantic search; ' +
-      'Anthropic: auto-extraction (see `gbrain providers list` for env-ready options).',
+      'Anthropic: auto-extraction (see `tenxbrain providers list` for env-ready options).',
     );
   }
   return lines.join('\n');

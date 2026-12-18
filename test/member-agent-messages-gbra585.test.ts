@@ -7,7 +7,7 @@
  *    checked: pages every reader of the source can read, so a member whose own pages sit in default is not told that
  *    default holds no page. (c) a blocked remember share:true onto an entity page this connection cannot read keeps its
  *    frozen code (unavailable) with page_not_found as its canonical code, and points at saving without share instead of
- *    gbrain doctor.
+ *    tenxbrain doctor.
  * 2. Fails when: a member is sent to include_deleted or a host command, the restricted and missing replies differ, the
  *    sources_not_readable message claims the readable sources hold no page, or the share refusal points at doctor.
  * 3. Real seams: member-bound legacy tokens (as setup --serves several mints), MCP dispatch as a remote HTTP caller,
@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -27,7 +27,7 @@ import type { AuthInfo } from '../src/core/ops/contract.ts';
 
 let engine: BrainEngine;
 const tokens: Record<string, string> = {};
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
 async function call(who: string, op: string, params: Record<string, unknown>) {
   const auth = await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo;

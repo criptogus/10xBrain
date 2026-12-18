@@ -30,7 +30,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let scratch: string;
     beforeAll(async () => {
-      scratch = mkdtempSync(join(tmpdir(), 'gbrain-writer-versions-'));
+      scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-writer-versions-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -39,7 +39,7 @@ for (const kind of testBackends()) {
     });
     const check = (name: string, fn: (engine: BrainEngine) => Promise<void>) => test(name, async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: scratch, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, () => fn(engine));
+      await withEnv({ TENX_HOME: scratch, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, () => fn(engine));
     }, 120_000);
 
     check('admission stamps the admitter and a replay never rewrites it', async engine => {
@@ -111,7 +111,7 @@ for (const kind of testBackends()) {
       expect(warned.message).toContain(`principal ${admitted.principal_kind}:${admitted.principal_id}`);
       expect(warned.message).toContain(UNSTAMPED_WRITER);
       expect(warned.message).toContain('A writer older than v0.60.5.0 may still delete database-only timeline rows');
-      expect(warned.message).toContain('Run `gbrain upgrade` on that host');
+      expect(warned.message).toContain('Run `tenxbrain upgrade` on that host');
       expect(warned.message).toContain('observation, not prevention');
       expect(warned.details).toMatchObject({ count: 2, truncated: false });
       expect(warned.details!.hosts).toContainEqual(expect.objectContaining({ host_id: localHostId(), role: 'consumer', consumer_version: UNSTAMPED_WRITER }));

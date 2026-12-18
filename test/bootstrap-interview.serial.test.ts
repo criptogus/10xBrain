@@ -52,7 +52,7 @@ const ANSWERS: Record<(typeof REQUIRED)[number], string> = {
 };
 
 function makeWs(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-interview-test-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-interview-test-'));
 }
 
 function answerAllRequired(ws: string): void {
@@ -429,20 +429,20 @@ describe('routeProviderKeyToConfig (0600 config sink)', () => {
   let prevHome: string | undefined;
 
   beforeEach(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-interview-home-'));
-    prevHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = home;
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-interview-home-'));
+    prevHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = home;
   });
 
   afterEach(() => {
-    if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-    else process.env.GBRAIN_HOME = prevHome;
+    if (prevHome === undefined) delete process.env.TENX_HOME;
+    else process.env.TENX_HOME = prevHome;
     rmSync(home, { recursive: true, force: true });
   });
 
   function seedConfig(): void {
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite' }));
   }
 
   test('routes each provider prefix to its config key, mode 0600', () => {
@@ -480,10 +480,10 @@ describe('routeProviderKeyToConfig (0600 config sink)', () => {
     expect(r.message).not.toContain('xoxb');
   });
 
-  test('missing config → agent-readable "run gbrain init first" error', () => {
+  test('missing config → agent-readable "run tenxbrain init first" error', () => {
     const r = routeProviderKeyToConfig('sk-ant-abc123');
     expectErr(r, 'config_missing');
-    expect(r.message).toContain('gbrain init');
+    expect(r.message).toContain('tenxbrain init');
     expect(existsSync(configPath())).toBe(false);
   });
 });

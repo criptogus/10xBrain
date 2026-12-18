@@ -5,7 +5,7 @@
 # hnsw-scale-vm-setup.sh), then PgBouncer in transaction mode on 127.0.0.1:6543
 # in front of it, the pooled topology large hosted brains run behind.
 #
-#   scripts/ubicloud/ubi-runner.sh ssh "$name" 'cd work/gbrain && bash scripts/bench/retrieval-scale/vm-setup.sh'
+#   scripts/ubicloud/ubi-runner.sh ssh "$name" 'cd work/tenxbrain && bash scripts/bench/retrieval-scale/vm-setup.sh'
 #   bun scripts/bench/retrieval-scale/corpus.ts --url postgresql://postgres:postgres@127.0.0.1:5434/postgres --db bench_retrieval_300k --pages 300000 --workers 16
 #   bun scripts/bench/retrieval-scale/run.ts --manifest manifest.json --url 'postgresql://postgres:postgres@127.0.0.1:6543/bench_retrieval_300k?prepare=false' --direct-url postgresql://postgres:postgres@127.0.0.1:5434/bench_retrieval_300k --trace
 set -euo pipefail

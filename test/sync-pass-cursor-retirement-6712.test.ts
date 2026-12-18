@@ -36,10 +36,10 @@ const NAMES = ['acme-example', 'alice-example', 'fund-a'];
 
 let engine: PGLiteEngine;
 let home: string;
-const env = () => ({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined });
+const env = () => ({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined });
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-cursor-retirement-6712-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-cursor-retirement-6712-'));
   await withEnv(env(), async () => {
     engine = new PGLiteEngine();
     await engine.connect({});

@@ -68,7 +68,7 @@ const turnN1 = [...turnN,
 
 describe('claude-cli tool loops reuse the previous turn prompt cache (#7352)', () => {
   test('one block per message; turn N is an unchanged prefix of turn N+1', async () => {
-    await withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, async () => {
+    await withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, async () => {
       writeFileSync(responsePath, streamJson('ok'));
       await generate(turnN);
       const first = sentBlocks();
@@ -86,7 +86,7 @@ describe('claude-cli tool loops reuse the previous turn prompt cache (#7352)', (
   });
 
   test('the stream-json result event is read: text and cache usage', async () => {
-    await withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, async () => {
+    await withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, async () => {
       writeFileSync(responsePath, streamJson('the answer'));
       const res = await generate(turnN);
       expect(res.content).toEqual([{ type: 'text', text: 'the answer' }]);
@@ -96,7 +96,7 @@ describe('claude-cli tool loops reuse the previous turn prompt cache (#7352)', (
   });
 
   test('a lone surrogate (a page cut mid-emoji) reaches the CLI as U+FFFD, as the raw stdin write did', async () => {
-    await withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, async () => {
+    await withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, async () => {
       writeFileSync(responsePath, streamJson('ok'));
       await generate([{ role: 'user', content: [{ type: 'text', text: 'ship it \ud83d' }] }] as LanguageModelV2CallOptions['prompt']);
       expect(sentBlocks()).toEqual(['User: ship it \ufffd']);
@@ -105,7 +105,7 @@ describe('claude-cli tool loops reuse the previous turn prompt cache (#7352)', (
   });
 
   test('an error result in the stream still surfaces as a typed error', async () => {
-    await withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, async () => {
+    await withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, async () => {
       writeFileSync(responsePath, JSON.stringify({ type: 'system', subtype: 'init' }) + '\n'
         + JSON.stringify({ ...result('API Error: rate limited'), is_error: true, subtype: 'error', api_error_status: 429 }) + '\n');
       await expect(generate(turnN)).rejects.toMatchObject({ name: 'ClaudeCliProcessError', apiErrorStatus: 429 });

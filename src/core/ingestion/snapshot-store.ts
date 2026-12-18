@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
 import { chmod, link, lstat, mkdir, open, readdir, readlink, realpath, rename, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { DocumentConversionError } from '../converters/types.ts';
 import { opError } from '../ops/contract.ts';
 import { relativeEscapesRoot } from '../path-confine.ts';
@@ -11,12 +11,12 @@ export const DEFAULT_SNAPSHOT_MAX_BYTES = 32 * 1024 * 1024;
 export const SNAPSHOT_SHA256_RE = /^[0-9a-f]{64}$/;
 export const PENDING_KEY_RE = /^[0-9a-f]{24}$/;
 
-/** Default trusted inbox root under ~/.gbrain/inbox (honors GBRAIN_HOME). */
+/** Default trusted inbox root under ~/.tenxbrain/inbox (honors TENX_HOME). */
 export function defaultInboxDir(): string {
-  return gbrainPath('inbox');
+  return tenxbrainPath('inbox');
 }
 
-/** Default fixed private snapshot directory under ~/.gbrain/inbox/.snapshots. */
+/** Default fixed private snapshot directory under ~/.tenxbrain/inbox/.snapshots. */
 export function defaultInboxSnapshotDir(): string {
   return join(defaultInboxDir(), '.snapshots');
 }
@@ -94,7 +94,7 @@ export async function ensurePrivateDir(dirPath: string): Promise<void> {
     throw opError(
       'permission_denied',
       `Private directory "${basename(dirPath)}" is owned by uid ${st.uid}, not the current user (${process.getuid()}).`,
-      'Remove the foreign directory and let gbrain recreate it under your own user account.',
+      'Remove the foreign directory and let tenxbrain recreate it under your own user account.',
     );
   }
   await chmod(dirPath, 0o700).catch(() => {
@@ -442,7 +442,7 @@ export async function readConfinedSnapshot(
     throw new DocumentConversionError(
       'document_unreadable',
       `Inbox snapshot directory is unavailable; snapshot ${digest.slice(0, 12)} cannot be read.`,
-      'Re-drop the source file into the inbox folder or capture it directly with gbrain capture --file.',
+      'Re-drop the source file into the inbox folder or capture it directly with tenxbrain capture --file.',
       'snapshot_dir_missing',
     );
   }
@@ -464,7 +464,7 @@ export async function readConfinedSnapshot(
     throw new DocumentConversionError(
       'document_unreadable',
       `Inbox snapshot ${digest.slice(0, 12)} was not found in the private snapshot store.`,
-      'Re-drop the source file into the inbox folder or capture it directly with gbrain capture --file.',
+      'Re-drop the source file into the inbox folder or capture it directly with tenxbrain capture --file.',
       'snapshot_not_found',
     );
   }

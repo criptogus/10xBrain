@@ -118,7 +118,7 @@ test('GBRA-541: every entry that emits a lost-write check runs right after the p
 });
 
 test('#8979: a local probe that hangs is killed at its entry deadline instead of blocking the run past it', async () => {
-  const bin = mkdtempSync(join(tmpdir(), 'gbrain-8979-bin-'));
+  const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-8979-bin-'));
   const pids = join(bin, 'pids');
   for (const tool of ['npm', 'crontab', 'which']) {
     // A wrapper that ignores SIGTERM and waits on a child of its own, so only a hard kill of the whole group ends both.
@@ -144,12 +144,12 @@ test('#8979: a local probe that hangs is killed at its entry deadline instead of
 }, 30_000);
 
 test('#8979: a local probe that answers in time feeds its check', async () => {
-  const bin = mkdtempSync(join(tmpdir(), 'gbrain-8979-bin-'));
-  writeFileSync(join(bin, 'crontab'), "#!/bin/sh\necho '0 * * * * gbrain sync --all'\n", { mode: 0o755 });
+  const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-8979-bin-'));
+  writeFileSync(join(bin, 'crontab'), "#!/bin/sh\necho '0 * * * * tenxbrain sync --all'\n", { mode: 0o755 });
   try {
-    await withEnv({ PATH: `${bin}:${process.env.PATH}`, GBRAIN_HOME: undefined }, async () => {
+    await withEnv({ PATH: `${bin}:${process.env.PATH}`, TENX_HOME: undefined }, async () => {
       const checks = await runDoctorRegistry(ctxFor(null, ['--json']), [homeDirInWorktreeEntry]);
-      expect(byName(checks, 'cron_gbrain_home')).toMatchObject({ status: 'ok' });
+      expect(byName(checks, 'cron_tenxbrain_home')).toMatchObject({ status: 'ok' });
     });
   } finally {
     rmSync(bin, { recursive: true, force: true });
@@ -171,7 +171,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let databaseUrl = '';
     let close: () => Promise<void> = async () => undefined;
-    const scratch = mkdtempSync(join(tmpdir(), 'gbrain-6803-deadline-'));
+    const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-6803-deadline-'));
 
     beforeAll(async () => {
       if (kind === 'pglite') {
@@ -229,7 +229,7 @@ for (const kind of testBackends()) {
         expect(capped.details).toMatchObject({ health: 'unknown', reason: 'budget', limit: 'entry', budget_ms: 200 });
         const argv = capped.fix!.argv!;
         const n = Number(argv[argv.indexOf('--budget-ms') + 1]);
-        expect(argv.slice(0, 4)).toEqual(['gbrain', 'doctor', '--only', 'persistence_capacity']);
+        expect(argv.slice(0, 4)).toEqual(['tenxbrain', 'doctor', '--only', 'persistence_capacity']);
         expect(n).toBeGreaterThan(capped.elapsed_ms!);
         expect(capped.fix!.actor).toBe('agent');
         const rerunArgs = [...argv.slice(2), '--scope=brain'];
@@ -287,7 +287,7 @@ for (const kind of testBackends()) {
       const entry: DoctorEntry = {
         name: 'two_statement_example', emits: ['two_statement_example'],
         run: async (ctx) => {
-          try { await ctx.engine!.executeRaw("SELECT pg_sleep(5), 'gbrain-6803-' || 'two' AS marker /* gbrain-6803-two */"); } catch (error) { seen.caught = error; }
+          try { await ctx.engine!.executeRaw("SELECT pg_sleep(5), 'tenxbrain-6803-' || 'two' AS marker /* tenxbrain-6803-two */"); } catch (error) { seen.caught = error; }
           try { await ctx.engine!.executeRaw('SELECT 1'); } catch (error) { seen.second = error; }
           seen.done = true;
           return [{ name: 'two_statement_example', status: 'ok', message: 'Looks clear (the check swallowed its own cancel).' }];
@@ -299,7 +299,7 @@ for (const kind of testBackends()) {
         expect(Date.now() - started).toBeLessThan(1_500);
         expect(byName(checks, 'two_statement_example')!.details).toMatchObject({ health: 'unknown', reason: 'budget', limit: 'entry', budget_ms: 300 });
         await new Promise((r) => setTimeout(r, 1_000));
-        expect(await activeMarked('gbrain-6803-two')).toBe(0);
+        expect(await activeMarked('tenxbrain-6803-two')).toBe(0);
         expect(seen.done).toBe(true);
         expect(String((seen.caught as Error)?.message)).toMatch(/statement timeout|canceling statement|abort/i);
         expect(seen.second).toBeInstanceOf(StatementDeadlineError);

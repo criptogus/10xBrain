@@ -224,7 +224,7 @@ class WriteTxImpl implements WriteTx {
   }
 
   async appendTimeline(slug: string, entry: TimelineInput): Promise<void> {
-    await this.engine.addTimelineEntry(slug, entry, this.scope()); // gbrain-allow-direct-insert: BrainWriter is the canonical synthesize-phase write surface — output gets fenced into pages via putPage in the same transaction
+    await this.engine.addTimelineEntry(slug, entry, this.scope()); // tenxbrain-allow-direct-insert: BrainWriter is the canonical synthesize-phase write surface — output gets fenced into pages via putPage in the same transaction
     this.touchedSlugs.add(slug);
   }
 
@@ -266,11 +266,11 @@ class WriteTxImpl implements WriteTx {
     // 'default'-source rows (wrong page or missing) in a scoped writer.
     const sid = this.scope().sourceId;
     const linkScope = { fromSourceId: sid, toSourceId: sid };
-    await this.engine.addLink(from, to, context, linkType, undefined, undefined, undefined, linkScope); // gbrain-allow-direct-insert: BrainWriter is the canonical synthesize-phase write surface
+    await this.engine.addLink(from, to, context, linkType, undefined, undefined, undefined, linkScope); // tenxbrain-allow-direct-insert: BrainWriter is the canonical synthesize-phase write surface
     // Reverse back-link — both directions inside the same outer transaction.
     // Uses 'backlink' label on the reverse if no linkType was specified so
     // the reverse is distinguishable from the forward semantic type.
-    await this.engine.addLink(to, from, context, linkType ? `${linkType}_back` : 'backlink', undefined, undefined, undefined, linkScope); // gbrain-allow-direct-insert: BrainWriter synthesize-phase reverse back-link in the same transaction as the forward addLink above
+    await this.engine.addLink(to, from, context, linkType ? `${linkType}_back` : 'backlink', undefined, undefined, undefined, linkScope); // tenxbrain-allow-direct-insert: BrainWriter synthesize-phase reverse back-link in the same transaction as the forward addLink above
     this.touchedSlugs.add(from);
     this.touchedSlugs.add(to);
   }
@@ -301,7 +301,7 @@ export class BrainWriter {
    * Run `fn` inside an engine transaction. On success, run validators across
    * all touched slugs. If strict mode + any error-severity finding → rollback.
    * Validators never run against pages with `validate: false` frontmatter
-   * (grandfathered pages opt out until `gbrain integrity` repairs them).
+   * (grandfathered pages opt out until `tenxbrain integrity` repairs them).
    */
   async transaction<T>(fn: (tx: WriteTx) => Promise<T>, ctx: ResolverContext): Promise<{ result: T; report: ValidationReport }> {
     const strict = this.strictMode;

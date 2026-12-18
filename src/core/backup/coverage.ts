@@ -1,7 +1,7 @@
 /**
  * backup/coverage.ts — engine-side compute for the monthly backup-coverage
  * check. Answers "if this disk died right now, could the user recreate their
- * agent?" across every asset class gbrain knows about, and persists the
+ * agent?" across every asset class tenxbrain knows about, and persists the
  * verdict to the engine-free cache in backup/status-file.ts.
  *
  * Trust boundary (D4, extraction-sync.ts:870): git subprocesses against
@@ -25,7 +25,7 @@ import { discoverGitRoot } from '../sync-git.ts';
 import { realpathOrResolve } from '../path-confine.ts';
 import { resolveBrainId } from '../brain-resolver.ts';
 import { readReceiptState, receiptPath } from '../bootstrap/format.ts';
-import { resolveGbrainHome } from '../gbrain-home.ts';
+import { resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { loadBridgeState } from '../skillpack/bridge-state.ts';
 import { loadStorageConfig } from '../storage-config.ts';
 import {
@@ -77,7 +77,7 @@ function pushAsset(assets: BackupAssetVerdict[], a: BackupAssetVerdict): void {
  * an unmanaged connector's non-Git (or missing) directory is a Markdown cache.
  * Both are recovered by a full re-sync from the provider, so they are an info
  * row and never an unrecoverable repository that keeps the check in warn.
- * `gbrain export` is not offered: `gbrain sync --source <id>` on a Google or
+ * `tenxbrain export` is not offered: `tenxbrain sync --source <id>` on a Google or
  * GitHub source runs the connector sync, which rebuilds pages from the provider
  * and never reads a Markdown dump, so an export is an archive for that source,
  * not a restore path.
@@ -91,7 +91,7 @@ function connectorAsset(id: string, connectorDatabase: boolean): BackupAssetVerd
       ? 'API connector source (connector_database): pages are imported from the provider API straight into the database. '
       : 'API connector source: its local directory only caches the provider API as Markdown and is not a git repository. ') +
       "Recover by re-syncing from the provider (within the source's configured history window).",
-    fix_argv: ['gbrain', 'sync', '--source', id, '--full'],
+    fix_argv: ['tenxbrain', 'sync', '--source', id, '--full'],
   };
 }
 
@@ -123,13 +123,13 @@ function receiptTrulyAbsent(home: string): boolean {
 }
 
 /**
- * Whether the source's gbrain.yml declares db_only dirs. Only ENOENT means "no config": loadStorageConfig's
+ * Whether the source's tenxbrain.yml declares db_only dirs. Only ENOENT means "no config": loadStorageConfig's
  * existsSync also answers false for EACCES/ELOOP (a denied parent, a symlink loop), which would read as no
  * tiering, so the path is stat'ed first and every other error throws for the caller to report as unknown.
  */
 function readDbOnlyDeclared(localPath: string): boolean {
   try {
-    statSync(join(localPath, 'gbrain.yml'));
+    statSync(join(localPath, 'tenxbrain.yml'));
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
     throw err;
@@ -204,10 +204,10 @@ export async function computeBackupCoverage(
   let workspaceRoot: string | null = null;
   let receiptHasRepo = false;
   try {
-    const home = resolveGbrainHome();
+    const home = resolvetenxbrainHome();
     const state = readReceiptState(home);
     // A MISSING receipt is legitimately empty (nothing was bootstrapped). A receipt
-    // that exists but cannot be read (corrupt, or written by a newer gbrain) is an
+    // that exists but cannot be read (corrupt, or written by a newer tenxbrain) is an
     // unknown workspace: reading it as "no receipt" would turn a healthy-looking
     // source sweep into an ok verdict while the bootstrap repo goes unchecked.
     if (state.state === 'invalid' || state.state === 'newer' || (state.state === 'absent' && !receiptTrulyAbsent(home))) {
@@ -226,10 +226,10 @@ export async function computeBackupCoverage(
           id: receipt.workspace_dir,
           state: 'no_remote',
           detail:
-            'bootstrap workspace has no private repo yet — run `gbrain bootstrap repo` to create one ' +
+            'bootstrap workspace has no private repo yet — run `tenxbrain bootstrap repo` to create one ' +
             '(this is the right command for a truly empty/unconfigured origin). If this workspace was ' +
             'already pushed to an existing repo out-of-band, `bootstrap repo` will refuse — run ' +
-            '`gbrain bootstrap attach` instead to reconcile the receipt.',
+            '`tenxbrain bootstrap attach` instead to reconcile the receipt.',
           // No single command is correct here without a git subprocess (coverage.ts is deliberately
           // file-plane only): an empty/unconfigured origin needs `bootstrap repo`, an already-pushed
           // one needs `bootstrap attach`, and this check can't tell which case it's in. Leave fix_argv
@@ -312,12 +312,12 @@ export async function computeBackupCoverage(
           continue;
         }
       }
-      // Read gbrain.yml BEFORE the workspace dedup below: a source in the workspace root still owes this answer.
+      // Read tenxbrain.yml BEFORE the workspace dedup below: a source in the workspace root still owes this answer.
       let dbOnly = false;
       try {
         dbOnly = readDbOnlyDeclared(row.local_path);
       } catch {
-        // gbrain.yml cannot be read: db_only tiering is UNKNOWN, not absent.
+        // tenxbrain.yml cannot be read: db_only tiering is UNKNOWN, not absent.
         pushAsset(assets, { kind: 'db_only', id: row.id, state: 'unknown', detail: 'storage_config_unreadable' });
       }
       if (root === workspaceRoot) continue; // the workspace asset above owns it
@@ -337,12 +337,12 @@ export async function computeBackupCoverage(
           detail:
             'db_only dirs configured: those pages are not in git and the DB file is deliberately not backed up. ' +
             'Dump them somewhere OUTSIDE the gitignored dirs (--restore-only is the wrong direction for a backup); ' +
-            'run gbrain doctor (undeclared_db_only_pages) for the page-level audit.',
+            'run tenxbrain doctor (undeclared_db_only_pages) for the page-level audit.',
           // One source per dump directory: an unscoped export refuses when two
           // sources share a slug, and a second dump refuses an occupied dir.
           // BACKUP_DIR is a placeholder with no shell metacharacters, so a
           // verbatim paste cannot redirect (`<dir>/x` would truncate `/x`).
-          fix_argv: ['gbrain', 'export', '--source', row.id, '--dir', `BACKUP_DIR/${row.id}`],
+          fix_argv: ['tenxbrain', 'export', '--source', row.id, '--dir', `BACKUP_DIR/${row.id}`],
         });
       }
     }
@@ -430,8 +430,8 @@ export async function computeBackupCoverage(
         state: 'info',
         detail:
           `Postgres contains ${pageCount} pages; database placement and external backups were not verified — ` +
-          'add a source repo (gbrain sources add) and back up the database with pg_dump (gbrain export is not a backup)',
-        fix_argv: ['gbrain', 'bootstrap', 'repo'],
+          'add a source repo (tenxbrain sources add) and back up the database with pg_dump (tenxbrain export is not a backup)',
+        fix_argv: ['tenxbrain', 'bootstrap', 'repo'],
       });
     } else {
       pagesAtRisk = pageCount;
@@ -439,8 +439,8 @@ export async function computeBackupCoverage(
         kind: 'db_content',
         id: 'brain database',
         state: 'no_remote',
-        detail: `${pageCount} pages live ONLY in the local DB — a disk loss loses all of them (gbrain sources add / gbrain bootstrap repo)`,
-        fix_argv: ['gbrain', 'bootstrap', 'repo'],
+        detail: `${pageCount} pages live ONLY in the local DB — a disk loss loses all of them (tenxbrain sources add / tenxbrain bootstrap repo)`,
+        fix_argv: ['tenxbrain', 'bootstrap', 'repo'],
       });
     }
   }
@@ -461,7 +461,7 @@ export async function computeBackupCoverage(
   return currentBackupEvidence({
     schema_version: BACKUP_STATUS_SCHEMA_VERSION,
     checked_at: now.toISOString(),
-    gbrain_version: VERSION,
+    tenxbrain_version: VERSION,
     interval_days: Math.round(backupIntervalMs() / (24 * 60 * 60 * 1000)) || BACKUP_INTERVAL_DAYS_DEFAULT,
     computed_by: opts.computedBy ?? 'cli',
     overall: totals.no_remote > 0 ? 'warn' : 'ok',
@@ -476,9 +476,9 @@ export async function computeBackupCoverage(
 
 /**
  * True when this process is operating on the HOST brain. The status cache is
- * host-scoped (~/.gbrain/backup-status.json has no brain dimension), so a
+ * host-scoped (~/.tenxbrain/backup-status.json has no brain dimension), so a
  * compute against a mounted brain (--brain flag threaded by the caller, or
- * GBRAIN_BRAIN_ID / a .gbrain-mount dotfile picked up by a detached spawn)
+ * TENX_BRAIN_ID / a .tenxbrain-mount dotfile picked up by a detached spawn)
  * must neither read nor write the host cache — an empty mounted brain's `ok`
  * silencing a real host warn is cache poisoning.
  */
@@ -566,7 +566,7 @@ export async function getBackupStatus(
 // same transport-LOCALITY axis localOnly ops use; 'http' or UNSET never
 // reaches here. The refresher is NOT caller-parameterized: it takes no
 // request arguments, runs fixed read-only git subcommands via execFile array
-// args, and only writes a machine-owned file under ~/.gbrain.
+// args, and only writes a machine-owned file under ~/.tenxbrain.
 
 let refreshInFlight = false;
 let lastRefreshAttemptMs = 0;

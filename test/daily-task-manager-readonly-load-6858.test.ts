@@ -6,9 +6,9 @@
  * 1. Protects:
  *    - Locked #11257 BM25F frontmatter and first-4 KB boundBody SHA-256 pins
  *      stay byte-identical, and all 3 local skill trees (skills/, plugin/skills/,
- *      plugin-variants/gbrain-daily/skills/) + skills.lock.json + embedded
+ *      plugin-variants/tenxbrain-daily/skills/) + skills.lock.json + embedded
  *      bundled-skills.generated.ts stay in exact parity.
- *    - Every production skill loader (gbrain bundled-skill CLI, MCP get_skill /
+ *    - Every production skill loader (tenxbrain bundled-skill CLI, MCP get_skill /
  *      getSkillDetail local + remote, brain-resident getResidentSkillDetail,
  *      and shared-skills getLegacySharedSkill) automatically inlines
  *      daily-task-manager/hardening.md with section-scoped read-only Load and
@@ -281,7 +281,7 @@ describe('GST-6858 (SR-16): daily-task-manager read-only Load vs authorized init
     expect(tail).toMatch(/Only after owner authorization in `hardening\.md` Step 4[\s\S]*exactly one\*\* `put_page\("ops\/tasks"/i);
     expect(tail).toMatch(/unconditionally passing the legacy page's exact `source_id` \(even when `"default"`\)/i);
     expect(tail).toMatch(/full `content`[\s\S]*`visibility`[\s\S]*`readers`/i);
-    expect(tail).toMatch(/inlining GBrain skill loaders/i);
+    expect(tail).toMatch(/inlining TenxBrain skill loaders/i);
     expect(tail).toMatch(/`permission_denied`, `page_not_found`, or `revision_conflict`/i);
     expect(tail).not.toMatch(/when non-default/i);
 
@@ -308,10 +308,10 @@ describe('GST-6858 (SR-16): daily-task-manager read-only Load vs authorized init
     ]);
     expect(bundledHardening[0]?.content).toBe(hardeningRaw);
 
-    // 2. CLI gbrain bundled-skill daily-task-manager (text + --json)
-    const home = makeTmp('gbrain-6858-cli-');
+    // 2. CLI tenxbrain bundled-skill daily-task-manager (text + --json)
+    const home = makeTmp('tenxbrain-6858-cli-');
     const cliText = await runCli(['bundled-skill', 'daily-task-manager'], {
-      env: { HOME: home, GBRAIN_HOME: home },
+      env: { HOME: home, TENX_HOME: home },
       cwd: home,
     });
     expect(cliText.exitCode).toBe(0);
@@ -320,7 +320,7 @@ describe('GST-6858 (SR-16): daily-task-manager read-only Load vs authorized init
     ).toEqual({ ok: true, failures: [] });
 
     const cliJson = await runCli(['bundled-skill', 'daily-task-manager', '--json'], {
-      env: { HOME: home, GBRAIN_HOME: home },
+      env: { HOME: home, TENX_HOME: home },
       cwd: home,
     });
     expect(cliJson.exitCode).toBe(0);
@@ -375,13 +375,13 @@ describe('GST-6858 (SR-16): daily-task-manager read-only Load vs authorized init
     }
 
     // 4. Brain-resident skillpack locate (getResidentSkillDetail)
-    const packRoot = makeTmp('gbrain-6858-resident-');
+    const packRoot = makeTmp('tenxbrain-6858-resident-');
     const packDir = join(packRoot, 'brain-pack');
     runInitBrainPack({
       targetDir: packDir,
       name: 'example-pack',
       firstSkillSlug: 'daily-task-manager',
-      schemaPack: 'gbrain-base',
+      schemaPack: 'tenxbrain-base',
     });
     cpSync(SKILL_DIR, join(packDir, 'skills', 'daily-task-manager'), { recursive: true });
     const fakeEngine = {
@@ -419,8 +419,8 @@ describe('GST-6858 (SR-16): daily-task-manager read-only Load vs authorized init
     });
 
     // 5. Shared-skills compatibility loader (getLegacySharedSkill)
-    const sharedDir = makeTmp('gbrain-6858-shared-');
-    await withEnv({ GBRAIN_HOME: join(sharedDir, 'home'), DATABASE_URL: undefined }, async () => {
+    const sharedDir = makeTmp('tenxbrain-6858-shared-');
+    await withEnv({ TENX_HOME: join(sharedDir, 'home'), DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       const engine = isolated.engine;
       try {
@@ -493,13 +493,13 @@ describe('GST-6858 (SR-16): daily-task-manager read-only Load vs authorized init
     });
   });
 
-  test('maintains exact mirror parity across skills/, plugin/skills/, plugin-variants/gbrain-daily/skills/, and skills.lock.json', () => {
+  test('maintains exact mirror parity across skills/, plugin/skills/, plugin-variants/tenxbrain-daily/skills/, and skills.lock.json', () => {
     const srcSkill = readFileSync(SKILL_MD, 'utf8');
     const srcHardening = readFileSync(HARDENING_MD, 'utf8');
 
     for (const mirrorBase of [
       join(ROOT, 'plugin', 'skills', 'daily-task-manager'),
-      join(ROOT, 'plugin-variants', 'gbrain-daily', 'skills', 'daily-task-manager'),
+      join(ROOT, 'plugin-variants', 'tenxbrain-daily', 'skills', 'daily-task-manager'),
     ]) {
       const mirrorSkill = readFileSync(join(mirrorBase, 'SKILL.md'), 'utf8');
       const mirrorHardening = readFileSync(join(mirrorBase, 'hardening.md'), 'utf8');

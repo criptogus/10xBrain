@@ -1,5 +1,5 @@
 /**
- * #4768 (stdio half): `gbrain serve --access read-only` over a real MCP stdio
+ * #4768 (stdio half): `tenxbrain serve --access read-only` over a real MCP stdio
  * session on a hermetic PGLite brain, on every surface tier.
  *
  * Protects: the read-only ceiling is one operation set for tools/list, the
@@ -32,7 +32,7 @@ function cli(args: string[]) {
 
 async function session(args: string[]): Promise<{ client: Client; close: () => Promise<void> }> {
   const transport = new StdioClientTransport({ command: 'bun', args: ['--no-env-file', 'run', 'src/cli.ts', 'serve', ...args], cwd: process.cwd(), env });
-  const client = new Client({ name: 'gbrain-read-only-test', version: '1.0.0' }, { capabilities: {} });
+  const client = new Client({ name: 'tenxbrain-read-only-test', version: '1.0.0' }, { capabilities: {} });
   await client.connect(transport);
   return { client, close: async () => { await client.close().catch(() => {}); await transport.close().catch(() => {}); } };
 }
@@ -44,9 +44,9 @@ const errorOf = (result: unknown): string | undefined => {
 };
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-stdio-read-only-'));
-  env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined });
-  delete env.GBRAIN_SOURCE;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-stdio-read-only-'));
+  env = keylessBrainEnv(process.env, home, { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined });
+  delete env.TENX_SOURCE;
   expect(cli(['init', '--pglite', '--no-embedding', '--non-interactive']).status).toBe(0);
   const notes = join(home, 'notes');
   mkdirSync(notes, { recursive: true });
@@ -149,9 +149,9 @@ describe('serve --access read-only', () => {
   test('--http --access read-only refuses with the per-token fix', () => {
     const refused = cli(['serve', '--http', '--access', 'read-only', '--bind', '256.256.256.256']);
     expect(refused.status).not.toBe(0);
-    expect(refused.stderr).toContain('gbrain auth rescope-token <name> --operations');
+    expect(refused.stderr).toContain('tenxbrain auth rescope-token <name> --operations');
     const refusedEq = cli(['serve', '--http', '--access=read-only', '--bind', '256.256.256.256']);
     expect(refusedEq.status).not.toBe(0);
-    expect(refusedEq.stderr).toContain('gbrain auth rescope-token <name> --operations');
+    expect(refusedEq.stderr).toContain('tenxbrain auth rescope-token <name> --operations');
   });
 });

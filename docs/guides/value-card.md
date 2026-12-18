@@ -1,15 +1,15 @@
 # The value card: what your brain holds and has done for you
 
-`gbrain value` prints one card of real counts about your brain. Nothing is estimated: every row is either a number
-gbrain measured, `off` with the command that turns it on, or `unavailable` with a code and the reason. A row never
+`10xbrain value` prints one card of real counts about your brain. Nothing is estimated: every row is either a number
+10xbrain measured, `off` with the command that turns it on, or `unavailable` with a code and the reason. A row never
 shows 0 when its number could not be read.
 
 ```bash
-gbrain value          # the card as text
-gbrain value --json   # the same card as a versioned JSON document (schema "gbrain.value", schema_version 1)
+10xbrain value          # the card as text
+10xbrain value --json   # the same card as a versioned JSON document (schema "10xbrain.value", schema_version 1)
 ```
 
-The text card ends with a link to [how gbrain compares](../proof.md): measured results against simpler setups,
+The text card ends with a link to [how 10xbrain compares](../proof.md): measured results against simpler setups,
 including the ones where the simpler setup wins.
 
 Run it on the computer that holds the brain. In this first version the card is only a local command: agents cannot
@@ -26,16 +26,16 @@ The card counts the whole brain, every source and every page, because only the b
 | Pages | Live pages by kind (person, company, note, ...) |
 | Links | Links between two live pages |
 | Facts kept | Facts that are active, superseded by a newer fact, or withdrawn with `forget`; a fact whose page was deleted is not counted as active |
-| Lookups served | Searches and recalls search telemetry recorded in the last 30 days, including searches gbrain runs for itself |
-| Pages brought up on their own | Pages gbrain put into an agent's context without being asked, in the last 30 days |
+| Lookups served | Searches and recalls search telemetry recorded in the last 30 days, including searches 10xbrain runs for itself |
+| Pages brought up on their own | Pages 10xbrain put into an agent's context without being asked, in the last 30 days |
 | Of those, later retrieved | How many of those pages a search or read later surfaced |
-| Nightly items | Items the nightly cycle recorded in the last 30 days (`gbrain learned` shows them), not counting Facts fence rows you typed; it reads "at least N" when the read reaches its 100-item limit; hidden from the text card when there are none |
+| Nightly items | Items the nightly cycle recorded in the last 30 days (`10xbrain learned` shows them), not counting Facts fence rows you typed; it reads "at least N" when the read reaches its 100-item limit; hidden from the text card when there are none |
 | Brain score | The doctor's brain score; on a brain with no embedding key it reads "N of N reachable without a key" |
 
 Conversations count only archive pages that were published; a conversation held back by redaction is not counted.
 
-Lookups served counts every search that search telemetry recorded, so it includes searches gbrain runs for itself
-(the per-prompt recall check, the nightly cycle, `gbrain eval replay`), not only the ones you or an agent asked for.
+Lookups served counts every search that search telemetry recorded, so it includes searches 10xbrain runs for itself
+(the per-prompt recall check, the nightly cycle, `10xbrain eval replay`), not only the ones you or an agent asked for.
 A recall that ran a ranked page search counts as that search, any other recall counts as a recall, and a keyword-only
 search (`--match keyword`) counts as a search.
 
@@ -50,8 +50,8 @@ starts.
 
 An off row names the command that turns it on, for example:
 
-- Conversations archived: `gbrain transcripts archive on`
-- Of those, later retrieved: `gbrain config set search.track_retrieval true`
+- Conversations archived: `10xbrain transcripts archive on`
+- Of those, later retrieved: `10xbrain config set search.track_retrieval true`
 
 An off row is not a failure, so a card whose only gaps are off rows is complete.
 
@@ -59,7 +59,7 @@ An off row is not a failure, so a card whose only gaps are off rows is complete.
 
 A row whose query fails reads `unavailable (query_failed)` with the error, and the card says it is degraded; the
 other rows are still measured. A row that needs a newer schema names that code instead: on a brain without the
-learning ledger, Nightly items reads `unavailable (migrations_pending)` and says to run `gbrain apply-migrations --yes`.
-When every count fails, `gbrain value` exits non-zero and prints the error
-`value_unavailable` (as one JSON error with `--json`): run `gbrain doctor --json` to see why the brain cannot be
+learning ledger, Nightly items reads `unavailable (migrations_pending)` and says to run `10xbrain apply-migrations --yes`.
+When every count fails, `10xbrain value` exits non-zero and prints the error
+`value_unavailable` (as one JSON error with `--json`): run `10xbrain doctor --json` to see why the brain cannot be
 read.

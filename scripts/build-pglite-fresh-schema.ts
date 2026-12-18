@@ -218,12 +218,12 @@ async function coldReplay(dims: number, model: string) {
 
 const args = process.argv.slice(2);
 assert(args.length === 0 || (args.length === 2 && args[0] === '--out' && args[1]), 'Usage: build-pglite-fresh-schema.ts [--out path]');
-delete process.env.GBRAIN_PGLITE_SNAPSHOT;
-process.env.GBRAIN_PGLITE_NO_FRESH_SNAPSHOT = '1';
-delete process.env.GBRAIN_FTS_LANGUAGE;
+delete process.env.TENX_PGLITE_SNAPSHOT;
+process.env.TENX_PGLITE_NO_FRESH_SNAPSHOT = '1';
+delete process.env.TENX_FTS_LANGUAGE;
 resetFtsLanguageCache();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-fresh-schema-'));
-process.env.GBRAIN_HOME = home;
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-fresh-schema-'));
+process.env.TENX_HOME = home;
 try {
   const a = await coldReplay(1531, 'sentinel-a:fresh-schema-model');
   const b = await coldReplay(777, 'sentinel-b:fresh-schema-model');

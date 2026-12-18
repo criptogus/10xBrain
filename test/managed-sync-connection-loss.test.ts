@@ -22,7 +22,7 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { installFaultHook } from '../src/core/persistence/fault-points.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-connection-loss-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-connection-loss-'));
 let engine: BrainEngine | undefined;
 let closePostgres: (() => Promise<void>) | undefined;
 const sources: string[] = [];
@@ -34,7 +34,7 @@ beforeAll(async () => {
   const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engine = pg.engine; closePostgres = pg.close;
 }, 120_000);
 afterAll(async () => {
-  if (engine) await withEnv({ GBRAIN_HOME: home }, async () => {
+  if (engine) await withEnv({ TENX_HOME: home }, async () => {
     await disposePersistenceConsumer(engine!); await engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     for (const id of sources) await engine!.executeRaw('DELETE FROM sources WHERE id=$1', [id]);
   });
@@ -42,7 +42,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('a connection lost while a bulk group publishes frees the group\'s claims at once; the drain finishes without waiting out the publication lease', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '8' }, async () => {
+test('a connection lost while a bulk group publishes frees the group\'s claims at once; the drain finishes without waiting out the publication lease', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '8' }, async () => {
   const e = engine;
   if (!e) return;
   const id = `loss-${randomUUID().replace(/-/g, '').slice(0, 16)}`; sources.push(id);

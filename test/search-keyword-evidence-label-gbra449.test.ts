@@ -173,7 +173,7 @@ for (const backend of testBackends()) {
         engine = lite;
       }
       await engine.initSchema();
-      await engine.setConfig('schema_pack', 'gbrain-base-v2');
+      await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
     }, 180_000);
     afterAll(async () => { await engine.disconnect(); });
 

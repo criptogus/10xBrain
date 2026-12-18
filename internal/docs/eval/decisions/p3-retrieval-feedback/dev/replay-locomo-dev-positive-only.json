@@ -2,7 +2,7 @@
   "benchmark": "locomo",
   "labels": "positive-only",
   "split": "dev (train/score halves inside dev conversations)",
-  "gbrain": "ce8092562a0fc53e0b2a5c4c74ac48dc54d34021",
+  "tenxbrain": "ce8092562a0fc53e0b2a5c4c74ac48dc54d34021",
   "seed": 42,
   "lambdas": [
     0.05,

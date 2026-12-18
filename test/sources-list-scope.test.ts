@@ -46,8 +46,8 @@ function ctxOf(overrides: Partial<OperationContext> = {}): OperationContext {
 
 function authOf(allowedSources?: string[]): OperationContext['auth'] {
   return {
-    token: 'gbrain_at_test',
-    clientId: 'gbrain_cl_test',
+    token: 'tenxbrain_at_test',
+    clientId: 'tenxbrain_cl_test',
     clientName: 'token-b',
     scopes: ['read'],
     ...(allowedSources ? { allowedSources } : {}),
@@ -137,7 +137,7 @@ describe('sources_list / sources_status — description discloses scope filterin
   // listing as the full registry.
   test('sources_list description names the caller source scope', () => {
     expect(op.description).toMatch(/source scope/i);
-    expect(op.description).toMatch(/gbrain sources list/);
+    expect(op.description).toMatch(/tenxbrain sources list/);
   });
 
   test('sources_status description names the scope + not_found posture', () => {

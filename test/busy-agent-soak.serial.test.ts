@@ -3,15 +3,15 @@
  * one managed checkout. It shares the real-process brain of the managed-sync convergence gate
  * (test/helpers/convergence-brain.ts: Postgres behind transaction-mode PgBouncer through latency proxies, real
  * `src/cli.ts` processes, a resident serve, the acknowledged-write ledger and the oracle), and its counts and cadences
- * come from a committed generic profile (test/fixtures/busy-agent-profile.json; GBRAIN_TEST_BUSY_AGENT_PROFILE points
+ * come from a committed generic profile (test/fixtures/busy-agent-profile.json; TENX_TEST_BUSY_AGENT_PROFILE points
  * at another, such as a private one derived from a real deployment).
  *
- * Modes (MODES below; GBRAIN_TEST_BUSY_AGENT_MODES=h,m runs exactly those):
+ * Modes (MODES below; TENX_TEST_BUSY_AGENT_MODES=h,m runs exactly those):
  *   (h) scheduled `sources refresh` ticks with foreground writes inside the fence: with persistence.refresh_barrier on,
  *       a write that reaches the checkout while a refresh holds it is answered pending and commits after the refresh,
  *       or ends revision_conflict when the refresh changed its file;
- *   (i) plain-git committers and uncommitted-file writers beside gbrain: doctor foreign_writers names every commit
- *       gbrain did not make and none it made;
+ *   (i) plain-git committers and uncommitted-file writers beside tenxbrain: doctor foreign_writers names every commit
+ *       tenxbrain did not make and none it made;
  *   (j) legacy rows with no import record in every direction: `sources git-gap` classifies each by content evidence;
  *   (k) a strict conversion with live door writers and a refresh between adopt groups;
  *   (l) a segmented page whose staging expires between staging and publication: the write refuses
@@ -24,7 +24,7 @@
  * no open request, registered terminal codes, the cursor at HEAD, the ledger and the status oracle). The cell is
  * informational in .github/workflows/convergence-nightly.yml for seven nights, then gates releases that touch
  * persistence, sync or Git. Setup: scripts/persistence/README.md ("Busy-agent soak cell"). It is skipped unless
- * GBRAIN_TEST_BUSY_AGENT=1.
+ * TENX_TEST_BUSY_AGENT=1.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -45,23 +45,23 @@ import {
 
 const REPO_ROOT = resolve(import.meta.dir, '..');
 const knob = (name: string, fallback: number): number => {
-  const raw = process.env[`GBRAIN_TEST_BUSY_AGENT_${name}`];
+  const raw = process.env[`TENX_TEST_BUSY_AGENT_${name}`];
   const value = raw === undefined || raw === '' ? fallback : Number(raw);
-  if (!Number.isInteger(value) || value < 0) throw new Error(`GBRAIN_TEST_BUSY_AGENT_${name} must be a non-negative integer, got '${raw}'.`);
+  if (!Number.isInteger(value) || value < 0) throw new Error(`TENX_TEST_BUSY_AGENT_${name} must be a non-negative integer, got '${raw}'.`);
   return value;
 };
 const SEED = knob('SEED', 8800);
 const LATENCY_MS = knob('LATENCY_MS', 50);
 const SYNC_TIMEOUT_MS = knob('SYNC_TIMEOUT_MS', 900_000);
 const SCENARIO_TIMEOUT_MS = knob('SCENARIO_TIMEOUT_MS', 3_600_000);
-const PROFILE_PATH = process.env.GBRAIN_TEST_BUSY_AGENT_PROFILE || join(REPO_ROOT, 'test/fixtures/busy-agent-profile.json');
-const pooledTarget = process.env.GBRAIN_PGBOUNCER_URL;
-const directTarget = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
-const enabled = process.env.GBRAIN_TEST_BUSY_AGENT === '1';
+const PROFILE_PATH = process.env.TENX_TEST_BUSY_AGENT_PROFILE || join(REPO_ROOT, 'test/fixtures/busy-agent-profile.json');
+const pooledTarget = process.env.TENX_PGBOUNCER_URL;
+const directTarget = process.env.TENX_PGBOUNCER_DIRECT_URL;
+const enabled = process.env.TENX_TEST_BUSY_AGENT === '1';
 if (enabled && !(pooledTarget && directTarget)) {
-  throw new Error('GBRAIN_TEST_BUSY_AGENT=1 needs GBRAIN_PGBOUNCER_URL (transaction-mode PgBouncer) and GBRAIN_PGBOUNCER_DIRECT_URL (the Postgres behind it).');
+  throw new Error('TENX_TEST_BUSY_AGENT=1 needs TENX_PGBOUNCER_URL (transaction-mode PgBouncer) and TENX_PGBOUNCER_DIRECT_URL (the Postgres behind it).');
 }
-const LOG_DIR = process.env.GBRAIN_TEST_BUSY_AGENT_LOG_DIR;
+const LOG_DIR = process.env.TENX_TEST_BUSY_AGENT_LOG_DIR;
 
 // ---------------------------------------------------------------- the profile
 
@@ -73,7 +73,7 @@ const PROFILE_SHAPE = {
   fence_writes_per_tick: '(h) foreground puts of unchanged notes while the tick holds the fence',
   fence_conflicts_per_tick: '(h) foreground puts of notes the tick changes, while it holds the fence',
   background_write_interval_ms: '(h) cadence of the agent puts that run across every tick',
-  plain_git_committers: '(i) plain-git committers beside gbrain',
+  plain_git_committers: '(i) plain-git committers beside tenxbrain',
   plain_git_commits_each: '(i) commits per plain-git committer',
   uncommitted_files: '(i) page files an uncommitted-file writer leaves behind',
   legacy_rows_per_direction: '(j) legacy rows per evidence direction',
@@ -102,21 +102,21 @@ const PROFILE = readProfile(readFileSync(PROFILE_PATH, 'utf8'), PROFILE_PATH);
 
 const MODES = {
   h: { title: 'scheduled sources refresh ticks with foreground writes inside the fence', skip: null },
-  i: { title: 'plain-git committers and uncommitted-file writers beside gbrain', skip: null },
+  i: { title: 'plain-git committers and uncommitted-file writers beside tenxbrain', skip: null },
   j: { title: 'legacy rows with no import record in every direction', skip: null },
   k: { title: 'a strict conversion with live door writers and a refresh between adopt groups', skip: null },
   l: { title: 'a segmented page whose staging expires between staging and publication', skip: null },
   m: { title: 'the lost-update race between a file-writing cron and an MCP write to the same page', skip: null },
 } as const satisfies Record<string, { title: string; skip: string | null }>;
 type Mode = keyof typeof MODES;
-const requestedModes = process.env.GBRAIN_TEST_BUSY_AGENT_MODES?.split(',').map(mode => mode.trim()).filter(Boolean);
-for (const mode of requestedModes ?? []) if (!(mode in MODES)) throw new Error(`GBRAIN_TEST_BUSY_AGENT_MODES names unknown mode '${mode}' (known: ${Object.keys(MODES).join(', ')}).`);
+const requestedModes = process.env.TENX_TEST_BUSY_AGENT_MODES?.split(',').map(mode => mode.trim()).filter(Boolean);
+for (const mode of requestedModes ?? []) if (!(mode in MODES)) throw new Error(`TENX_TEST_BUSY_AGENT_MODES names unknown mode '${mode}' (known: ${Object.keys(MODES).join(', ')}).`);
 const runs = (mode: Mode): boolean => requestedModes ? requestedModes.includes(mode) : MODES[mode].skip === null;
 
 const KNOBS: HarnessKnobs = {
   tag: 'busy-agent', seed: SEED, latencyMs: LATENCY_MS, syncTimeoutMs: SYNC_TIMEOUT_MS, logDir: LOG_DIR,
   pooledTarget: pooledTarget ?? '', directTarget: directTarget ?? '', summary: `profile ${PROFILE_PATH}; latency ${LATENCY_MS} ms`,
-  repro: modes => `GBRAIN_TEST_BUSY_AGENT=1 GBRAIN_TEST_BUSY_AGENT_SEED=${SEED} GBRAIN_TEST_BUSY_AGENT_MODES=${modes.join(',')} GBRAIN_TEST_BUSY_AGENT_LATENCY_MS=${LATENCY_MS} GBRAIN_PGBOUNCER_URL="$GBRAIN_PGBOUNCER_URL" GBRAIN_PGBOUNCER_DIRECT_URL="$GBRAIN_PGBOUNCER_DIRECT_URL" bun test test/busy-agent-soak.serial.test.ts`,
+  repro: modes => `TENX_TEST_BUSY_AGENT=1 TENX_TEST_BUSY_AGENT_SEED=${SEED} TENX_TEST_BUSY_AGENT_MODES=${modes.join(',')} TENX_TEST_BUSY_AGENT_LATENCY_MS=${LATENCY_MS} TENX_PGBOUNCER_URL="$TENX_PGBOUNCER_URL" TENX_PGBOUNCER_DIRECT_URL="$TENX_PGBOUNCER_DIRECT_URL" bun test test/busy-agent-soak.serial.test.ts`,
 };
 class Brain extends HarnessBrain { constructor(name: string, modes: Mode[]) { super(name, modes, KNOBS); } }
 
@@ -172,7 +172,7 @@ function writeInto(root: string, slug: string, content: string): void {
 }
 /**
  * A busy agent's checkout is Git-durable: the owner commits every page write through its Git effect. The harness records
- * the setting the way `gbrain sources writer git-durability --enable` does, without its push probe (a checkout with no
+ * the setting the way `tenxbrain sources writer git-durability --enable` does, without its push probe (a checkout with no
  * remote commits locally). Each scenario's database holds this one checkout's binding.
  */
 async function durable(b: Brain): Promise<void> {
@@ -306,11 +306,11 @@ scenario('h', 'writes that reach a refreshing checkout wait for the refresh and 
 
 // ---------------------------------------------------------------- (i) plain-git and uncommitted-file writers
 
-scenario('i', 'doctor foreign_writers names every commit made beside gbrain, none gbrain made, and every stale uncommitted page', () => {
+scenario('i', 'doctor foreign_writers names every commit made beside tenxbrain, none tenxbrain made, and every stale uncommitted page', () => {
   const b = new Brain('foreign-writers', ['i']);
   const plain: Array<{ sha: string; slug: string }> = [];
   const dropped: string[] = [];
-  let gbrainShas: string[] = [];
+  let tenxbrainShas: string[] = [];
   let check: { status?: string; details?: { foreign?: Array<{ sha: string }>; dirty?: Array<{ path: string; age_ms: number }>; dirty_count?: number; partial?: boolean } } | undefined;
   beforeAll(async () => {
     await b.setup(brain => brain.writeNotes(Array.from({ length: PROFILE.notes }, (_, i) => i), 'Initial', 'fixture'));
@@ -318,8 +318,8 @@ scenario('i', 'doctor foreign_writers names every commit made beside gbrain, non
     const fixtureHead = b.git('rev-parse', 'HEAD');
     const serve = new StdioServe(b);
     await serve.start();
-    // The agent writes the first half of the notes through gbrain (its door commits start the commit ledger); the
-    // plain-git committers write the second half, so no plain commit races a gbrain write of the same file.
+    // The agent writes the first half of the notes through tenxbrain (its door commits start the commit ledger); the
+    // plain-git committers write the second half, so no plain commit races a tenxbrain write of the same file.
     const half = Math.floor(PROFILE.notes / 2);
     const agentPut = async (k: number) => {
       const slug = noteSlug(k % half), marker = `Agent put ${k} of ${slug} (${randomUUID().slice(0, 8)})`, start = performance.now();
@@ -331,7 +331,7 @@ scenario('i', 'doctor foreign_writers names every commit made beside gbrain, non
       else if (r.code === 10) b.pending.push({ write: { kind: 'put', slug, marker, touches: ['db', 'file'], start }, requestId });
       return r.code;
     };
-    if (await agentPut(0) !== 0) throw new Error(`the first agent put did not commit, so gbrain's commit ledger may not exist\n${b.context()}`);
+    if (await agentPut(0) !== 0) throw new Error(`the first agent put did not commit, so tenxbrain's commit ledger may not exist\n${b.context()}`);
     await until(() => b.git('rev-list', '--count', `${fixtureHead}..HEAD`) !== '0', 'the first door commit', 120_000);
     let done = false;
     const agent = (async () => { for (let k = 1; !done; k++) { await agentPut(k); await Bun.sleep(PROFILE.background_write_interval_ms); } })();
@@ -365,8 +365,8 @@ scenario('i', 'doctor foreign_writers names every commit made beside gbrain, non
     const r = await b.spawnCli(['doctor', '--only', 'foreign_writers', '--json']).result;
     b.keepLog('doctor-foreign-writers.json', `exit ${r.code}\n${r.out}\n${r.err}`);
     check = ((lastJson(r.out)?.checks ?? []) as Array<typeof check & { name: string }>).find(c => c?.name === 'foreign_writers');
-    gbrainShas = b.git('rev-list', `${fixtureHead}..HEAD`).split('\n').filter(sha => sha && !plain.some(p => p.sha === sha));
-    b.note(`${plain.length} plain commit(s), ${gbrainShas.length} gbrain commit(s), ${dropped.length} uncommitted file(s); foreign_writers ${check?.status}`);
+    tenxbrainShas = b.git('rev-list', `${fixtureHead}..HEAD`).split('\n').filter(sha => sha && !plain.some(p => p.sha === sha));
+    b.note(`${plain.length} plain commit(s), ${tenxbrainShas.length} tenxbrain commit(s), ${dropped.length} uncommitted file(s); foreign_writers ${check?.status}`);
     await serve.stop();
     await b.recover();
     await b.settlePending(async requestId => (await receipt(b, requestId))?.state);
@@ -381,9 +381,9 @@ scenario('i', 'doctor foreign_writers names every commit made beside gbrain, non
       ...plain.filter(p => !named.has(p.sha)).map(p => `plain commit ${p.sha.slice(0, 12)} (${p.slug}) not named`),
     ]);
   });
-  test('foreign_writers names no commit gbrain made', () => {
-    const gbrain = new Set(gbrainShas);
-    b.verdict((check?.details?.foreign ?? []).filter(c => gbrain.has(c.sha)).map(c => `gbrain commit ${c.sha.slice(0, 12)} named as foreign`));
+  test('foreign_writers names no commit tenxbrain made', () => {
+    const tenxbrain = new Set(tenxbrainShas);
+    b.verdict((check?.details?.foreign ?? []).filter(c => tenxbrain.has(c.sha)).map(c => `tenxbrain commit ${c.sha.slice(0, 12)} named as foreign`));
   });
   test('every stale uncommitted page file is listed past the warn window', () => {
     const listed = new Map((check?.details?.dirty ?? []).map(d => [d.path.replace(/\.md$/, ''), d.age_ms]));
@@ -417,7 +417,7 @@ scenario('j', 'legacy rows with no import record are classified by content evide
     const imported = await b.sync(['--no-pull', '--no-delegate', '--json']).result;
     if (imported.code !== 0) throw new Error(`the import of the rendered files exited ${imported.code}\n${imported.err}\n${b.context()}`);
     // The rows lose their import records (imported before records existed), then each side moves as its direction says.
-    await withEnv({ GBRAIN_HOME: b.home }, async () => {
+    await withEnv({ TENX_HOME: b.home }, async () => {
       await b.engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       try {
         await b.engine!.executeRaw(`DELETE FROM op_checkpoints WHERE op=$1 AND completed_keys->0->>'page_id' IN (SELECT id::text FROM pages WHERE source_id=$2 AND slug = ANY($3::text[]))`,
@@ -516,7 +516,7 @@ scenario('k', 'a strict conversion with live door writers and a refresh between 
     await b.setup(brain => { upstream = seedTracked(brain, notes).upstream; }, { 'persistence.refresh_barrier': 'true' });
     await durable(b);
     // Rows the database moved since their import: the conversion adopts them into Git, CONVERSION_GROUP_MAX per commit.
-    await withEnv({ GBRAIN_HOME: b.home }, async () => {
+    await withEnv({ TENX_HOME: b.home }, async () => {
       await b.engine!.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       try {
         for (let i = 0; i < adoptCount; i++) {
@@ -598,7 +598,7 @@ scenario('l', 'a segmented write whose staging expires or aborts before publicat
   const pageIs = async (version: string) => (await b.dbPages()).get(PAGE)?.hash === fileHash(PAGE, archive(version));
   const putArchive = (version: string, requestId: string, fault?: Fault) =>
     b.spawnCli(['put', PAGE, '--source-id', SOURCE, '--force', '--request-id', requestId, '--wait-ms', '30000'], { stdin: archive(version), fault });
-  const sweep = () => withEnv({ GBRAIN_HOME: b.home }, () => sweepSegmentStorage(b.engine!));
+  const sweep = () => withEnv({ TENX_HOME: b.home }, () => sweepSegmentStorage(b.engine!));
   beforeAll(async () => {
     await b.setup(brain => brain.commit('fixture', [
       ...Array.from({ length: Math.min(PROFILE.notes, 20) }, (_, i) => ({ slug: noteSlug(i), content: noteText(i, 'Initial'), marker: noteMarker(i, 'Initial') })),

@@ -131,7 +131,7 @@ for (const backend of testBackends()) describe(`[${backend}] preview and apply o
     await fact('I walk every morning.', 'user');
     await fact('I buy seeds.', 'other', unknown + ' — owner mention unverified');
     await fact('I grow pears.', 'assistant');
-    await db.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1,'private',$2,gbrain_fact_fingerprint($3))", [sourceId, old, 'I grow pears.']);
+    await db.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1,'private',$2,tenxbrain_fact_fingerprint($3))", [sourceId, old, 'I grow pears.']);
     const rows = await home();
     const before = await db.executeRaw('SELECT * FROM op_checkpoints');
     const preview = await runOwnerFactRelink(db, config, opts);
@@ -290,26 +290,26 @@ for (const backend of testBackends()) describe(`[${backend}] preview and apply o
     try {
       await expect(runOwnerFactRelink(db, config, opts)).rejects.toMatchObject({
         code: 'owner_degraded',
-        fix: { argv: ['gbrain', 'identity', '--json'] },
+        fix: { argv: ['tenxbrain', 'identity', '--json'] },
       });
       await expect(runOwnerMoveEntity(db, config, opts)).rejects.toMatchObject({
         code: 'owner_degraded',
-        fix: { argv: ['gbrain', 'identity', '--json'] },
+        fix: { argv: ['tenxbrain', 'identity', '--json'] },
       });
     } finally {
       await db.executeRaw("DELETE FROM config WHERE key = 'schema_pack'");
       await db.executeRaw("DELETE FROM sources WHERE id = 'mail-deg'");
     }
     const reqId = '11111111-1111-4111-a111-111111111111';
-    const pendingErr = Object.assign(new OperationError('write_pending', 'The write is still pending.', `Check status with gbrain write-request -- ${reqId}.`), {
+    const pendingErr = Object.assign(new OperationError('write_pending', 'The write is still pending.', `Check status with tenxbrain write-request -- ${reqId}.`), {
       requestId: reqId,
-      fix: { argv: ['gbrain', 'write-request', '--', reqId], consent: [] as const, actor: 'agent' as const, why: 'Read the pending receipt.', requires_exclusive: false },
+      fix: { argv: ['tenxbrain', 'write-request', '--', reqId], consent: [] as const, actor: 'agent' as const, why: 'Read the pending receipt.', requires_exclusive: false },
     });
     const rendered = renderCliError(pendingErr, { json: true, command: 'facts', tty: false });
     expect(rendered.exitCode).toBe(10);
     const body = JSON.parse(rendered.stdout!);
     expect(body.code).toBe('write_pending');
-    expect(body.fix.argv).toEqual(['gbrain', 'write-request', '--', reqId]);
+    expect(body.fix.argv).toEqual(['tenxbrain', 'write-request', '--', reqId]);
   });
 
   test('managed repo-less relink and move use receipts and advance the owner record only after the last batch', async () => {
@@ -322,9 +322,9 @@ for (const backend of testBackends()) describe(`[${backend}] preview and apply o
       tx.executeRaw(`INSERT INTO facts (source_id, entity_slug, fact, source, context, row_num, source_markdown_slug, attributed_to, visibility, valid_from)
         VALUES ($1,NULL,'I grow apples.',$2,$3,$4,$5,'user','private','2026-01-02T10:00:00Z')`,
       [sourceId, source, unknown, ++n, page])));
-    const homeDir = await mkdtemp(join(tmpdir(), 'gbrain-owner-'));
+    const homeDir = await mkdtemp(join(tmpdir(), 'tenxbrain-owner-'));
     try {
-      await withEnv({ GBRAIN_HOME: homeDir }, async () => {
+      await withEnv({ TENX_HOME: homeDir }, async () => {
         await db.setConfig('persistence.unbound_write', 'database_only');
         await activatePersistence(db, { confirmQuiesced: true });
         try {
@@ -346,7 +346,7 @@ for (const backend of testBackends()) describe(`[${backend}] preview and apply o
           });
           try {
             await expect(runOwnerMoveEntity(db, config, { ...opts, expect: preview.preview_hash, apply: true })).rejects.toMatchObject({
-              code: 'write_pending', fix: { argv: ['gbrain', 'write-request', '--', expect.any(String)] },
+              code: 'write_pending', fix: { argv: ['tenxbrain', 'write-request', '--', expect.any(String)] },
             });
           } finally { pending.mockRestore(); }
           expect(await db.executeRaw("SELECT 1 FROM op_checkpoints WHERE op='repair-approval'")).toHaveLength(1);
@@ -383,9 +383,9 @@ for (const backend of testBackends()) describe(`[${backend}] preview and apply o
     await fact('The owner used to sail.', 'assistant', `from ${page} segment 2026-01-02T08:00:00.000Z..2026-01-02T08:05:00.000Z — ${unknown}`);
     const preview = await runOwnerFactRelink(db, config, { ...opts, brainFlag: 'work' });
     expect(preview).toMatchObject({ eligible: 1, skipped: { window_unprovable: 2 } });
-    expect(preview.apply_argv.slice(0, 3)).toEqual(['gbrain', '--brain', 'work']);
+    expect(preview.apply_argv.slice(0, 3)).toEqual(['tenxbrain', '--brain', 'work']);
     const movePreview = await runOwnerMoveEntity(db, config, { ...opts, brainFlag: 'work' });
-    expect(movePreview.apply_argv.slice(0, 3)).toEqual(['gbrain', '--brain', 'work']);
+    expect(movePreview.apply_argv.slice(0, 3)).toEqual(['tenxbrain', '--brain', 'work']);
   });
 
   test('skipped candidates never starve eligible owner relinks or entity moves, and multi-flip A -> B -> C preserves B', async () => {
@@ -419,7 +419,7 @@ for (const backend of testBackends()) describe(`[${backend}] preview and apply o
     // Seed a purged row ahead of the movable rows to confirm limit=1 scans past skipped rows.
     n += 10;
     await fact('Purged claim.', 'user', 'from page', pageA);
-    await db.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1,'private',$2,gbrain_fact_fingerprint($3))", [sourceId, pageC, 'Purged claim.']);
+    await db.executeRaw("INSERT INTO fact_purges(source_id, visibility, subject, fact_hash) VALUES ($1,'private',$2,tenxbrain_fact_fingerprint($3))", [sourceId, pageC, 'Purged claim.']);
     const step1 = await runOwnerMoveEntity(db, config, { ...opts, limit: 1 });
     expect(step1.from_entities).toEqual(expect.arrayContaining([pageA, pageB]));
     expect(step1.eligible).toBe(1);

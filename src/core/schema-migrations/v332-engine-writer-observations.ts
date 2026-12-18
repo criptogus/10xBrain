@@ -5,12 +5,12 @@ import type { Migration } from './types.ts';
 //
 // Swap eligibility (docs/designs/RUST_ENGINE.md "Swap and the way back", plan PR S5): engine_writer_observations, one row
 // per writing process while a Rust shadow follows this brain: the host id the process claims (persistence/identity.ts),
-// the application_name its pools give their connections, its command kind and gbrain version, and when it first and
+// the application_name its pools give their connections, its command kind and tenxbrain version, and when it first and
 // last wrote. Written only by src/shadow/writer-observations.ts, which exists only inside the shadow wrapper, so a brain
 // with no shadow keeps this table empty and no write path gains a statement. No paths, arguments or query text.
-// On a Postgres primary, `gbrain engine shadow start` also hooks every brain table with a statement-level trigger that
-// calls gbrain_note_writer(): it records the writing connection (application_name, client address, backend pid) in
-// engine_writer_sessions, so a writer that is not a wrapped gbrain process (another machine, psql, an old binary)
+// On a Postgres primary, `tenxbrain engine shadow start` also hooks every brain table with a statement-level trigger that
+// calls tenxbrain_note_writer(): it records the writing connection (application_name, client address, backend pid) in
+// engine_writer_sessions, so a writer that is not a wrapped tenxbrain process (another machine, psql, an old binary)
 // still leaves a row the swap can count. The function never fails the writer and never waits on the evidence tables:
 // it takes each evidence table's lock with NOWAIT, so a lock someone else holds is 55P03 at once, which it catches like any error, and a function-scoped lock_timeout of 50 ms bounds any other wait (a conflicting uncommitted row). The sessions table has no unique key, so the trigger's INSERT has no uniqueness check that could wait on another transaction's uncommitted row; a repeated row is harmless because every reader counts a session as the set (application_name, client_addr, backend_pid) and the refresh updates every matching row. It does not catch query_canceled, so a user's own cancel still cancels. It skips a
 // row another transaction holds (and records that skip as a gap, because the write went unrecorded), refreshes at most every 10 minutes per connection, and turns any error into a row in
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS engine_writer_observations (
   host_id TEXT NOT NULL,
   application_name TEXT NOT NULL,
   process_kind TEXT NOT NULL,
-  gbrain_version TEXT NOT NULL,
+  tenxbrain_version TEXT NOT NULL,
   first_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (host_id, application_name)
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS engine_writer_coverage_gaps (
   backend_pid INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_engine_writer_coverage_gaps_time ON engine_writer_coverage_gaps (created_at);
-CREATE OR REPLACE FUNCTION gbrain_note_writer() RETURNS trigger
+CREATE OR REPLACE FUNCTION tenxbrain_note_writer() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp SET lock_timeout = '50ms' AS $fn$
 DECLARE
   schema_name text := TG_TABLE_SCHEMA;
@@ -82,7 +82,7 @@ BEGIN
       EXECUTE format('LOCK TABLE %I.engine_writer_coverage_gaps IN ROW EXCLUSIVE MODE NOWAIT', schema_name);
       EXECUTE format('INSERT INTO %I.engine_writer_coverage_gaps (created_at, code, backend_pid) VALUES (clock_timestamp(), $1, $2)', schema_name) USING SQLSTATE, pg_backend_pid();
     EXCEPTION WHEN OTHERS THEN
-      RAISE WARNING 'gbrain_note_writer: could not record a writer or a gap (%)', SQLSTATE;
+      RAISE WARNING 'tenxbrain_note_writer: could not record a writer or a gap (%)', SQLSTATE;
     END;
   END;
   RETURN NULL;

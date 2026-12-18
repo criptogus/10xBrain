@@ -1,5 +1,5 @@
 /**
- * `gbrain repair agent-session-facts` (#8064): re-attribute facts the capture
+ * `tenxbrain repair agent-session-facts` (#8064): re-attribute facts the capture
  * lanes (`hook:writeback`, `hook:compact`, `sweep:corpus`) saved as the
  * owner's own from sessions an orchestrator launched (headless workers on the
  * owner's account), and retire the takes consolidate promoted from them. The
@@ -284,11 +284,11 @@ export async function classifyAgentSessionFacts(db: BrainEngine, sourceIds: stri
   }
   const twins = new Map(!suspect.length ? [] : (await db.executeRaw<{ id: number | string; owner_twin: boolean; twin_sessions: Array<string | null> | null }>(`
     SELECT f.id,
-           EXISTS (SELECT 1 FROM facts a WHERE a.source_id=f.source_id AND a.visibility IN ('private','world') AND gbrain_fact_fingerprint(a.fact)=gbrain_fact_fingerprint(f.fact)
+           EXISTS (SELECT 1 FROM facts a WHERE a.source_id=f.source_id AND a.visibility IN ('private','world') AND tenxbrain_fact_fingerprint(a.fact)=tenxbrain_fact_fingerprint(f.fact)
              AND a.id<>f.id AND a.expired_at IS NULL AND a.superseded_by IS NULL AND a.entity_slug IS NOT DISTINCT FROM f.entity_slug
              AND (a.attributed_to IS NULL OR a.attributed_to='user') AND COALESCE(a.source,'') <> ALL($2::text[])) AS owner_twin,
            ARRAY(SELECT DISTINCT COALESCE(a.source_session,'') FROM facts a WHERE a.source_id=f.source_id AND a.visibility IN ('private','world')
-             AND gbrain_fact_fingerprint(a.fact)=gbrain_fact_fingerprint(f.fact) AND a.id<>f.id AND a.expired_at IS NULL AND a.superseded_by IS NULL
+             AND tenxbrain_fact_fingerprint(a.fact)=tenxbrain_fact_fingerprint(f.fact) AND a.id<>f.id AND a.expired_at IS NULL AND a.superseded_by IS NULL
              AND a.entity_slug IS NOT DISTINCT FROM f.entity_slug AND (a.attributed_to IS NULL OR a.attributed_to='user') AND a.source=ANY($2::text[])) AS twin_sessions
       FROM facts f
      WHERE f.id=ANY($1::bigint[])`, [suspect.map(({ row }) => Number(row.id)), [...CAPTURE_LANES]])).map(row => [Number(row.id), row]));
@@ -343,7 +343,7 @@ export function agentSessionFlagArgs(opts: AgentSessionOptions): string[] {
 
 function previewCommand(scope: RepairScope, all: string[], opts: AgentSessionOptions, includeAmbiguous: boolean): string {
   const source = scope.source_ids.length === 1 && all.length > 1 ? ` --source ${scope.source_ids[0]}` : '';
-  return `gbrain repair ${COMMAND}${source}${agentSessionFlagArgs(opts).map(arg => ` ${shellQuote(arg)}`).join('')}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
+  return `tenxbrain repair ${COMMAND}${source}${agentSessionFlagArgs(opts).map(arg => ` ${shellQuote(arg)}`).join('')}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
 }
 
 async function activeSources(engine: BrainEngine): Promise<string[]> {
@@ -416,7 +416,7 @@ export const agentSessionFactsRepair: RepairHandler = {
           ...(unreadable_corpus_files.length ? { unreadable_corpus_files: unreadable_corpus_files.length } : {}) } };
     }
     if (!opts.expect) {
-      throw new OperationError('invalid_params', `gbrain repair ${COMMAND} --apply re-attributes only the set a preview printed.`,
+      throw new OperationError('invalid_params', `tenxbrain repair ${COMMAND} --apply re-attributes only the set a preview printed.`,
         `Preview first: ${command} — then run the apply command it prints after the user agrees: ${command} --apply --expect <preview-hash> --yes`,
         'docs/guides/repair.md#explicit-only-repair-kinds');
     }
@@ -503,7 +503,7 @@ export async function prepareAgentSessionFactsWrite(engine: BrainEngine, row: Wr
   if (!valid) {
     throw opError('invalid_params', 'The agent-session facts intent does not name its facts or takes.',
       `Request ${row.request_id} in source ${row.source_id} does not name the facts or takes to change, so nothing changed. Preview the repair again and apply the new preview after the user approves.`,
-      { fix: readFix('Previews the agent-session-facts repair without changing anything.', { argv: ['gbrain', 'repair', COMMAND, '--source', row.source_id, '--json'] }) });
+      { fix: readFix('Previews the agent-session-facts repair without changing anything.', { argv: ['tenxbrain', 'repair', COMMAND, '--source', row.source_id, '--json'] }) });
   }
   const snapshot = await engine.readPageSnapshot(row.slug, { sourceId: row.source_id });
   await authorizeWrite(engine, row.authority, 'submit_job', row.slug);

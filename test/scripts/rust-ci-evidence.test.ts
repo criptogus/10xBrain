@@ -9,9 +9,9 @@ test('tree evidence retains executed Rust tests but never skipped-only Rust path
   try {
     const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
     const manifest = join(dir, 'manifest.json');
-    writeFileSync(manifest, JSON.stringify({ schema: 'gbrain-ci-manifest/v1', sha, run_id: 42, run_attempt: 1,
+    writeFileSync(manifest, JSON.stringify({ schema: 'tenxbrain-ci-manifest/v1', sha, run_id: 42, run_attempt: 1,
       complete: true, problems: [], failures: [], files: [
-        { file: 'rust/crates/gbrain-napi/src/pool.rs', lane: 'rust-cargo', executed: 12, failed: 0 },
+        { file: 'rust/crates/tenxbrain-napi/src/pool.rs', lane: 'rust-cargo', executed: 12, failed: 0 },
         { file: 'rust/crates/example/tests/skipped.rs', executed: 0 },
         { file: 'test/example.test.ts', executed: 1 },
       ] }));
@@ -20,7 +20,7 @@ test('tree evidence retains executed Rust tests but never skipped-only Rust path
         WORKFLOW: 'Rust engine', EVENT: 'workflow_dispatch', GITHUB_STEP_SUMMARY: join(dir, 'summary') } });
     expect(run.status).toBe(0);
     const tree = JSON.parse(readFileSync(join(dir, 'tree.json'), 'utf8'));
-    expect(tree.files).toContain('rust/crates/gbrain-napi/src/pool.rs');
+    expect(tree.files).toContain('rust/crates/tenxbrain-napi/src/pool.rs');
     expect(tree.files).not.toContain('rust/crates/example/tests/skipped.rs');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -90,7 +90,7 @@ test.skipIf(!!probeSkipReason)(probeSkipReason ? `${probeName} [skip: ${probeSki
     const build = spawnSync('rustc', ['--test', '-C', 'debuginfo=line-tables-only', '--crate-name', 'probe', source, '-o', binary], { encoding: 'utf8' });
     expect(build.status, build.stderr).toBe(0);
     const run = spawnSync('python3', [join(root, 'scripts/ci-rust-test-runner.py'), binary, '--format=pretty', '--color=never'], {
-      encoding: 'utf8', env: { ...process.env, GBRAIN_RUST_EVIDENCE_ROOT: dir, GBRAIN_RUST_RECEIPT_DIR: join(dir, 'receipts'),
+      encoding: 'utf8', env: { ...process.env, TENX_RUST_EVIDENCE_ROOT: dir, TENX_RUST_RECEIPT_DIR: join(dir, 'receipts'),
         GITHUB_SHA: 'probe-sha', GITHUB_RUN_ID: '42', GITHUB_RUN_ATTEMPT: '1' },
     });
     expect(run.status, run.stderr).toBe(101);

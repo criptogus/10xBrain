@@ -1,4 +1,4 @@
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import { loadMounts } from '../core/brain-registry.ts';
 import { resolveBrainId } from '../core/brain-resolver.ts';
 import { getCliOptions } from '../core/cli-options.ts';
@@ -14,12 +14,12 @@ import { reportPersistenceCliError } from './persistence-delegate.ts';
 
 const FACT_EMBED_EXAMPLES: Record<string, string> = { '--source': 'default', '--max-cost-usd': '1', '--max-facts': '500', '--batch-size': '50', '--budget-ms': '60000' };
 const invalid = (message: string, suggestion: string) => opError('invalid_params', message, suggestion,
-  { fix: readFix('Prints every gbrain embed form, including fact repair and its flags.', { argv: ['gbrain', 'embed', '--help'] }) });
+  { fix: readFix('Prints every tenxbrain embed form, including fact repair and its flags.', { argv: ['tenxbrain', 'embed', '--help'] }) });
 
 export function parseFactEmbedArgs(args: string[]): EmbedFactsOptions {
   if (!args.includes('--stale') || !args.includes('--facts')) {
     throw invalid('Use embed --stale --facts --source <id> [--dry-run | --yes --max-cost-usd N] [--max-facts N]',
-      'Fact repair takes both --stale and --facts: preview with gbrain embed --stale --facts --source SOURCE --dry-run, then apply with --yes --max-cost-usd N after the user approves the cost.');
+      'Fact repair takes both --stale and --facts: preview with tenxbrain embed --stale --facts --source SOURCE --dry-run, then apply with --yes --max-cost-usd N after the user approves the cost.');
   }
   const options: Record<string, unknown> = {};
   const booleans = { '--dry-run': 'dryRun', '--yes': 'yes' } as const;
@@ -40,7 +40,7 @@ export function parseFactEmbedArgs(args: string[]): EmbedFactsOptions {
   return validateEmbedFactsOptions(options);
 }
 
-export async function maybeDelegateFactEmbed(hostConfig: GBrainConfig | null, args: string[]): Promise<boolean> {
+export async function maybeDelegateFactEmbed(hostConfig: TenxBrainConfig | null, args: string[]): Promise<boolean> {
   const options = parseFactEmbedArgs(args);
   const brainId = resolveBrainId(getCliOptions().brain, process.cwd());
   const config = persistenceConfigForBrain(hostConfig, brainId, brainId === 'host' ? [] : loadMounts());
@@ -52,7 +52,7 @@ export async function maybeDelegateFactEmbed(hostConfig: GBrainConfig | null, ar
       const paid = options.dryRun !== true;
       throw opError('owner_unavailable', 'The observed owner stopped before fact repair admission',
         `Nothing ran: the running serve exited before admitting the repair. Run the same command again; it opens the brain directly or delegates to the new owner.${paid ? ' It spends up to the approved --max-cost-usd, as before.' : ''}`,
-        { fix: { argv: ['gbrain', 'embed', ...args], consent: paid ? ['paid'] : [], actor: 'agent', requires_exclusive: false,
+        { fix: { argv: ['tenxbrain', 'embed', ...args], consent: paid ? ['paid'] : [], actor: 'agent', requires_exclusive: false,
           why: 'The owner stopped before admission, so the same request has not run yet.' } });
     }
     const result = delegated.result as EmbedFactsResult;

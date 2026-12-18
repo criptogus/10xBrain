@@ -1,6 +1,6 @@
 /**
- * #4618 seat identity on session capture: `gbrain hook session-end`,
- * `gbrain hook compact` and the OpenClaw context-engine compact record a
+ * #4618 seat identity on session capture: `tenxbrain hook session-end`,
+ * `tenxbrain hook compact` and the OpenClaw context-engine compact record a
  * `<sessionId>.seat.json` sidecar beside the dream corpus, before any corpus
  * file of the session is renamed into place, and the hook GC reaps it with
  * the session's last corpus file.
@@ -11,7 +11,7 @@
  * overwrites a session's first seat, or reaps a live session's seat fails here.
  * No existing test covers the sidecar; no production seam is added.
  *
- * SERIAL: mutates GBRAIN_HOME / GBRAIN_SEAT / CLAUDE_CONFIG_DIR / CODEX_HOME
+ * SERIAL: mutates TENX_HOME / TENX_SEAT / CLAUDE_CONFIG_DIR / CODEX_HOME
  * (check-test-isolation R1 quarantine).
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -20,9 +20,9 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readHeartbeatTail, runHook } from '../src/commands/hook.ts';
-import { __resetSdkLoadStateForTests, createGBrainContextEngine } from '../src/core/context-engine.ts';
+import { __resetSdkLoadStateForTests, createTenxBrainContextEngine } from '../src/core/context-engine.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'GBRAIN_SEAT', 'GBRAIN_HOOK_LANE', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'GBRAIN_MEMORABLE'] as const;
+const ENV_KEYS = ['TENX_HOME', 'TENX_SEAT', 'TENX_HOOK_LANE', 'TENX_SOURCE', 'TENX_HOOKS', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'TENX_MEMORABLE'] as const;
 let tmp: string;
 let saved: Record<string, string | undefined>;
 
@@ -33,7 +33,7 @@ beforeEach(() => {
     saved[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
   mkdirSync(join(tmp, 'ws'), { recursive: true });
 });
 
@@ -45,8 +45,8 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-// #6268: session files and their seat live in the corpus spool; no GBRAIN_SOURCE or serve here, so stamps are unresolved.
-const corpus = () => join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced');
+// #6268: session files and their seat live in the corpus spool; no TENX_SOURCE or serve here, so stamps are unresolved.
+const corpus = () => join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced');
 const sidecar = (sid: string) => join(corpus(), `${sid}.seat.json`);
 const readSeat = (sid: string) => JSON.parse(readFileSync(sidecar(sid), 'utf8')) as Record<string, unknown>;
 const expectedHomeSeat = (dir: string) =>
@@ -81,8 +81,8 @@ const openclawHeartbeats = async () => {
 };
 
 describe('seat sidecar on session capture (#4618)', () => {
-  test('1. GBRAIN_SEAT: a 0600 env-sourced sidecar is written before the corpus file is renamed into place', async () => {
-    process.env.GBRAIN_SEAT = 'alice-desk';
+  test('1. TENX_SEAT: a 0600 env-sourced sidecar is written before the corpus file is renamed into place', async () => {
+    process.env.TENX_SEAT = 'alice-desk';
     const transcript = seedTranscript(tmp, 's.jsonl', [userLine('a question'), assistantLine('an answer')]);
     // A directory squatting on the corpus filename makes the corpus rename
     // fail: whatever exists afterwards was written BEFORE the rename.
@@ -96,13 +96,13 @@ describe('seat sidecar on session capture (#4618)', () => {
     });
 
     // The ordinary path: corpus file and sidecar side by side, label lowercased.
-    process.env.GBRAIN_SEAT = 'Alice-Desk';
+    process.env.TENX_SEAT = 'Alice-Desk';
     await sessionEnd('sess-env', tmp, seedTranscript(tmp, 't.jsonl', [userLine('another question')]));
     expect(existsSync(join(corpus(), 'sess-env.src-_unresolved.txt'))).toBe(true);
     expect(readSeat('sess-env')).toMatchObject({ seat: 'alice-desk', seat_source: 'env' });
   });
 
-  test('2. no GBRAIN_SEAT: a deterministic home-<8 hex> seat and no path in the sidecar', async () => {
+  test('2. no TENX_SEAT: a deterministic home-<8 hex> seat and no path in the sidecar', async () => {
     const homeA = join(tmp, 'claude-home-a');
     await sessionEnd('sess-a1', homeA, seedTranscript(homeA, 'a.jsonl', [userLine('first session')]));
     await sessionEnd('sess-a2', homeA, seedTranscript(homeA, 'b.jsonl', [userLine('second session')]));
@@ -116,19 +116,19 @@ describe('seat sidecar on session capture (#4618)', () => {
     expect(raw).not.toContain('/');
   });
 
-  test('3. an invalid GBRAIN_SEAT falls back to the home seat and reports seat_label_invalid with a recovery hint', async () => {
-    process.env.GBRAIN_SEAT = 'Not A Seat!';
+  test('3. an invalid TENX_SEAT falls back to the home seat and reports seat_label_invalid with a recovery hint', async () => {
+    process.env.TENX_SEAT = 'Not A Seat!';
     await sessionEnd('sess-bad', tmp, seedTranscript(tmp, 'bad.jsonl', [userLine('hello')]));
     expect(readSeat('sess-bad')).toMatchObject({ seat: expectedHomeSeat(tmp), seat_source: 'harness_home' });
     const hb = await lastHeartbeat();
     expect(hb?.event).toBe('session-end');
     expect(hb?.outcome).toBe('degraded');
     expect(hb?.reason).toBe('seat_label_invalid');
-    expect(hb?.hint).toContain('gbrain bootstrap hooks --seat');
+    expect(hb?.hint).toContain('tenxbrain bootstrap hooks --seat');
   });
 
-  test('GBRAIN_SEAT=off is the opt-out: the corpus is captured with no seat sidecar', async () => {
-    process.env.GBRAIN_SEAT = 'off';
+  test('TENX_SEAT=off is the opt-out: the corpus is captured with no seat sidecar', async () => {
+    process.env.TENX_SEAT = 'off';
     await sessionEnd('sess-off', tmp, seedTranscript(tmp, 'off.jsonl', [userLine('no seat please')]));
     expect(existsSync(join(corpus(), 'sess-off.src-_unresolved.txt'))).toBe(true);
     expect(existsSync(sidecar('sess-off'))).toBe(false);
@@ -150,7 +150,7 @@ describe('seat sidecar on session capture (#4618)', () => {
   });
 
   test('5. compaction banks a segment and writes the session sidecar once; session-end reuses it', async () => {
-    process.env.GBRAIN_SEAT = 'alice-desk';
+    process.env.TENX_SEAT = 'alice-desk';
     const lines = [userLine('OLD window'), boundaryLine(), userLine('NEW window text'), assistantLine('reply in the new window')];
     const transcript = seedTranscript(tmp, 'c.jsonl', lines);
     const compact = () => runHook(['compact'], {
@@ -193,9 +193,9 @@ describe('seat sidecar on session capture (#4618)', () => {
   });
 
   test('a writeback turn banked by the stop hook gets the session sidecar too', async () => {
-    process.env.GBRAIN_SEAT = 'alice-desk';
-    mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({
+    process.env.TENX_SEAT = 'alice-desk';
+    mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'pglite', database_path: join(tmp, 'pglite-data'), memory: { auto_writeback: 'salient' },
     }));
     const transcript = seedTranscript(tmp, 'wb.jsonl', [userLine('I prefer dark mode in every editor, please set it up.'), assistantLine('Done.')]);
@@ -223,7 +223,7 @@ describe('seat sidecar on session capture (#4618)', () => {
       JSON.stringify({ type: 'compaction', timestamp: '2026-08-01T10:00:02Z' }),
       msg('POST-BOUNDARY window text'),
     ].join('\n') + '\n');
-    const engine = createGBrainContextEngine({ workspaceDir: ws });
+    const engine = createTenxBrainContextEngine({ workspaceDir: ws });
     await engine.compact({ sessionId, sessionFile });
     return agentDir;
   }
@@ -246,12 +246,12 @@ describe('seat sidecar on session capture (#4618)', () => {
     expect(hb?.hint).toContain('make the corpus dir');
   });
 
-  test('the OpenClaw lane reports an invalid GBRAIN_SEAT like the hook lane does', async () => {
-    process.env.GBRAIN_SEAT = 'Not A Seat!';
+  test('the OpenClaw lane reports an invalid TENX_SEAT like the hook lane does', async () => {
+    process.env.TENX_SEAT = 'Not A Seat!';
     await openclawCompact('oc-bad');
     const { lane: hb, checkpoint } = await openclawHeartbeats();
     expect(hb).toMatchObject({ event: 'compact', outcome: 'degraded', reason: 'seat_label_invalid' });
     expect(checkpoint).toMatchObject({ event: 'openclaw-compact', segment: 'banked' });
-    expect(hb?.hint).toContain('gbrain bootstrap hooks --seat');
+    expect(hb?.hint).toContain('tenxbrain bootstrap hooks --seat');
   });
 });

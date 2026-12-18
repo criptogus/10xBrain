@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 The doctor's job checks (ten typed reads over the same rows) are in [jobs-checks.md](jobs-checks.md).
 
 The `minion_jobs` lifecycle the queue (`src/core/minions/queue.ts`) reaches through typed engine members,
-the `minion_inbox` and `minion_attachments` rows, and the `gbrain_cycle_locks` leases. The SQL engines run the
+the `minion_inbox` and `minion_attachments` rows, and the `10xbrain_cycle_locks` leases. The SQL engines run the
 statements in `src/core/engine-sql/jobs.ts` and `cycle-locks.ts`; this store runs the same rules on its own
 records. Timestamps cross the binding as ISO strings; the TypeScript members
 (`src/core/rust-engine/store-members/jobs.ts`) turn them into `Date`s, as PGLite returns them.
@@ -29,7 +29,7 @@ Keys, under the family tag `keys::JOBS` (`m`):
 | `m 0x08 <job id> <attachment id>` | the attachments of a job, with their base64 bytes. `(job_id, filename)` is unique (a scan of the job's rows) |
 | `m 0x09 <owner id> <job id>` | the rows whose `private_queue_owner_job_id` is that owner, so deleting an owner finds them without a scan |
 
-The `dream_synthesis_completions` archive (`rust/crates/gbrain-store/src/jobs/synthesis_completions.rs`) has its own tag,
+The `dream_synthesis_completions` archive (`rust/crates/10xbrain-store/src/jobs/synthesis_completions.rs`) has its own tag,
 `keys::DREAM_SYNTHESIS_COMPLETION` (`f`):
 
 | Key | Holds |
@@ -55,10 +55,10 @@ foreign keys do.
 | `brain.renewJobLease(id, token, ms)` | true when an `active` row this token holds got a new lease | `renewJobLease` |
 | `brain.completeJob(id, token, result?)` | the completed row (before a `remove_on_complete` delete), or null for a stale token. Rolls token counts up to a live parent, posts `child_done`, wakes a `waiting-children` parent with no open child | `completeJob` |
 | `brain.failJob(id, token, errorText, status, backoffMs?, result?)` | the row (before a `remove_on_fail` delete), or null. `delayed` retries after `backoffMs`; `failed`/`dead` post `child_done` and apply `on_child_fail` (`fail_parent` fails a `waiting-children` parent; `remove_dep` detaches the child; then the parent wakes when its children are done) | `failJob` |
-| `brain.reclaimStalledJobs(graceMs, suspectMark)` | `{ requeued, dead }` in id order. Drops drain-lease holder rows (`gbrain-drain-lease`) whose lease and cycle lock are gone; requeues a dead multi-claim worker's expired co-runners marked with `suspectMark` and no stall counted; requeues the rest with one stall counted, or kills them at `max_stalled` (notifying and waking their parents) | `reclaimStalledJobs` |
+| `brain.reclaimStalledJobs(graceMs, suspectMark)` | `{ requeued, dead }` in id order. Drops drain-lease holder rows (`10xbrain-drain-lease`) whose lease and cycle lock are gone; requeues a dead multi-claim worker's expired co-runners marked with `suspectMark` and no stall counted; requeues the rest with one stall counted, or kills them at `max_stalled` (notifying and waking their parents) | `reclaimStalledJobs` |
 | `brain.acquireCycleLock(id, opts)` / `refreshCycleLock` / `releaseCycleLock` / `deleteCycleLockIfStale` / `readCycleLocks(filter)` | as the SQL engines (`cycle-locks.ts`); `deleteCycleLock` is the release statement | the cycle lock members |
 | `brain.readLiveJobIds(ids)` | the listed ids whose job is `waiting`, `active`, `delayed`, `waiting-children` or `paused`, ascending and once each; a finished or missing job is left out | `readLiveJobIds` (the resident notifier's `liveJobs`) |
-| `brain.writeDrainLeaseHolder(sourceId, lockToken, data, ttlMinutes)` | the new row's id. One write: deletes the source's `sync` holder rows in `gbrain-drain-lease` (`data.sourceId` = `sourceId`), then inserts an `active` `sync` row there with application authority, one attempt, `max_stalled` 0, the lease token, `lock_until` `ttlMinutes` ahead, started now, removed on completion or failure | `writeDrainLeaseHolder` |
+| `brain.writeDrainLeaseHolder(sourceId, lockToken, data, ttlMinutes)` | the new row's id. One write: deletes the source's `sync` holder rows in `10xbrain-drain-lease` (`data.sourceId` = `sourceId`), then inserts an `active` `sync` row there with application authority, one attempt, `max_stalled` 0, the lease token, `lock_until` `ttlMinutes` ahead, started now, removed on completion or failure | `writeDrainLeaseHolder` |
 | `brain.refreshDrainLeaseHolder(lockToken, ttlMinutes)` / `releaseDrainLeaseHolder(lockToken)` | how many holder rows carry the token; one write that moves their `lock_until` `ttlMinutes` ahead and stamps `updated_at`, or deletes them | `refreshDrainLeaseHolder`, `releaseDrainLeaseHolder` |
 | `brain.readDrainLeaseBeacon(lockToken)` | `data.drain_lease_beacon` of the holder row carrying the token (the lowest id when several do), or `null` | `readDrainLeaseBeacon` |
 | `brain.assertCycleLease(id, token)` | true when the lease is held under `token` and unexpired. A read: `FOR KEY SHARE` has nothing to wait for in one write transaction | `assertCycleLease` |
@@ -82,7 +82,7 @@ said.
 | `brain.retryJobUpdate(id)` | the row, or null: a `failed`/`dead` row back to a fresh `waiting` row |
 | `brain.promoteDelayedJobs()` | the `delayed` rows whose `delay_until` has passed, now `waiting` |
 | `brain.cancelJobs(ids, { reason, rootStatuses, ownerClientId, ownerActor })` | the cancelled rows. Roots are the existing `ids` matching `rootStatuses` and the owner fence (`data.__owner_client_id` and the actor match below); descendants follow `parent_job_id` to depth 100; only live rows change. The reason goes on the roots in `ids` only. Live parents get a `child_done` (`outcome` and `error` `cancelled`) and wake when no child is left |
-| `brain.killTimedOutJobs()` / `killWallClockJobs(lockDurationMs)` | the rows set `dead` for `timeout_at` (`timeout exceeded`) or the wall-clock bound (`wall-clock timeout exceeded`); `gbrain-drain-lease` is exempt; parents get `child_done` (`outcome` `timeout`) and wake |
+| `brain.killTimedOutJobs()` / `killWallClockJobs(lockDurationMs)` | the rows set `dead` for `timeout_at` (`timeout exceeded`) or the wall-clock bound (`wall-clock timeout exceeded`); `10xbrain-drain-lease` is exempt; parents get `child_done` (`outcome` `timeout`) and wake |
 | `brain.pruneJobs({ statuses, olderThan, dryRun })` | `{ count }`. `dryRun` counts. Otherwise, in one write transaction, each match that is a completed `subagent` whose key starts `dream:synth` goes into the archive as `(COALESCE(NULLIF(data->>'source_id', ''), 'default'), key, COALESCE(finished_at, now()))` when that key is not there yet (`ON CONFLICT DO NOTHING`), and every match is deleted with its cascade |
 | `brain.listSynthesisCompletionKeys(sourceId, keyPrefix)` | the keys starting `keyPrefix` of the source's completed `subagent` rows and of its archive rows, each once (`UNION`), in byte order (the SQL engines give no order; parity compares them sorted) |
 | `brain.listRecentSynthesisCompletions(sourceId, hours)` | `[{ idempotency_key, at }]` (`at` ISO) for the source's `dream:synth-v2:` completions after `now() - hours`: completed `subagent` rows by `finished_at` in id order, then archive rows by `completed_at` in key order, every row kept (`UNION ALL`) |

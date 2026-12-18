@@ -363,10 +363,10 @@ function credsFor(srv: { url: string; issuer: string }, clientId: string, secret
   };
 }
 
-describe('gbrain connect --harness grok-bot --install bounded verification & idempotency', () => {
+describe('tenxbrain connect --harness grok-bot --install bounded verification & idempotency', () => {
   test('fresh grok-bot install succeeds (exit 0) on a high-orphan-ratio (95%) host via bounded launcher whoami and preserves shared_skills enrollment without exit 2', async () => {
-    const dir = makeTemp('gbrain-connect-fresh-');
-    const root = join(dir, 'workspace-gbrain');
+    const dir = makeTemp('tenxbrain-connect-fresh-');
+    const root = join(dir, 'workspace-tenxbrain');
     const handoff = join(dir, 'handoff.json');
     const creds = credsFor(srvA, 'client_alpha', ALPHA_CRED, { shared_skills: { follow: true } });
     writeCredentials(handoff, creds);
@@ -391,10 +391,10 @@ describe('gbrain connect --harness grok-bot --install bounded verification & ide
     // Nested shared_skills pending (native registration unverified on grok-bot) does NOT cause exit 2.
     expect(receipt.shared_skills?.status).toBe('pending');
     expect(receipt.shared_skills?.reason).toBe('native_registration_required');
-    expect(existsSync(join(root, '.gbrain', 'shared-skills', 'receipt.json'))).toBe(true);
+    expect(existsSync(join(root, '.tenxbrain', 'shared-skills', 'receipt.json'))).toBe(true);
 
     // Identical re-run with rotated secret succeeds idempotently and keeps recall-cursors intact.
-    const cursorDir = join(root, '.gbrain', 'recall-cursors');
+    const cursorDir = join(root, '.tenxbrain', 'recall-cursors');
     mkdirSync(cursorDir, { recursive: true });
     writeFileSync(join(cursorDir, 'default.json'), JSON.stringify({ schema_version: 1, last_run_iso: new Date().toISOString() }));
     stateA.validClients.client_alpha!.secret = 'secret-alpha-rotated-555';
@@ -414,8 +414,8 @@ describe('gbrain connect --harness grok-bot --install bounded verification & ide
   });
 
   test('--no-verify skips live verification for offline staging', async () => {
-    const dir = makeTemp('gbrain-connect-noverify-');
-    const root = join(dir, 'workspace-gbrain');
+    const dir = makeTemp('tenxbrain-connect-noverify-');
+    const root = join(dir, 'workspace-tenxbrain');
     const handoff = join(dir, 'handoff.json');
     writeCredentials(handoff, {
       version: 1,
@@ -444,8 +444,8 @@ describe('gbrain connect --harness grok-bot --install bounded verification & ide
   });
 
   test('fresh install against failing host reports enrollment status=installed separately from verification.status=failed and exits 1 with zero secret leak', async () => {
-    const dir = makeTemp('gbrain-connect-fresh-fail-');
-    const root = join(dir, 'workspace-gbrain');
+    const dir = makeTemp('tenxbrain-connect-fresh-fail-');
+    const root = join(dir, 'workspace-tenxbrain');
     const handoff = join(dir, 'handoff.json');
     const badSecret = fixtureCredential('fresh-bad-777');
     writeCredentials(handoff, credsFor(srvA, 'client_alpha', badSecret));
@@ -471,17 +471,17 @@ describe('gbrain connect --harness grok-bot --install bounded verification & ide
 
 describe('safe --replace across grok-bot, openclaw, and muse', () => {
   test.each(['grok-bot', 'openclaw', 'muse'] as const)('%s: --replace rotates client_id and mcp_url, clears recall-cursors and prior-principal shared-skills, and prints revoke guidance', async (harness) => {
-    const dir = makeTemp(`gbrain-replace-${harness}-`);
+    const dir = makeTemp(`tenxbrain-replace-${harness}-`);
     const root = join(dir, 'root');
     const c1 = credsFor(srvA, 'client_alpha', ALPHA_CRED, { harness, shared_skills: { follow: true } });
     const c2 = credsFor(srvB, 'client_beta', BETA_CRED, { harness, shared_skills: { follow: true } });
 
     const initial = await installHarnessConnection(c1, { harness, root, verify: true });
     expect(initial.status).toBe('installed');
-    expect(existsSync(join(root, '.gbrain', 'shared-skills', 'receipt.json'))).toBe(true);
+    expect(existsSync(join(root, '.tenxbrain', 'shared-skills', 'receipt.json'))).toBe(true);
 
     // Seed a recall cursor under the managed root.
-    const cursorsDir = join(root, '.gbrain', 'recall-cursors');
+    const cursorsDir = join(root, '.tenxbrain', 'recall-cursors');
     mkdirSync(cursorsDir, { recursive: true });
     writeFileSync(join(cursorsDir, 'default.json'), JSON.stringify({ schema_version: 1, last_run_iso: '2026-12-01T00:00:00.000Z' }));
 
@@ -505,25 +505,25 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
     // Old recall cursor cleared.
     expect(existsSync(join(cursorsDir, 'default.json'))).toBe(false);
     // Shared-skills receipt now belongs to brain-b (no local_conflict from prior principal!).
-    const ssReceipt = JSON.parse(readFileSync(join(root, '.gbrain', 'shared-skills', 'receipt.json'), 'utf8'));
+    const ssReceipt = JSON.parse(readFileSync(join(root, '.tenxbrain', 'shared-skills', 'receipt.json'), 'utf8'));
     expect(ssReceipt.brain_id).toBe('brain-b');
     expect(ssReceipt.installation_id).toBe('inst-client_beta');
   });
 
   test('--replace verifies candidate before overwriting and preserves working install on bad candidate credentials', async () => {
-    const dir = makeTemp('gbrain-replace-preverify-');
+    const dir = makeTemp('tenxbrain-replace-preverify-');
     const root = join(dir, 'root');
     const cGood = credsFor(srvA, 'client_alpha', ALPHA_CRED);
     const cBad = credsFor(srvB, 'client_beta', 'wrong-secret-never-leak-999');
 
     await installHarnessConnection(cGood, { harness: 'grok-bot', root, verify: true });
-    const cursorsDir = join(root, '.gbrain', 'recall-cursors');
+    const cursorsDir = join(root, '.tenxbrain', 'recall-cursors');
     mkdirSync(cursorsDir, { recursive: true });
     writeFileSync(join(cursorsDir, 'default.json'), '{"schema_version":1,"last_run_iso":"2026-12-01T00:00:00.000Z"}\n');
 
-    const configBefore = readFileSync(join(root, '.gbrain', 'config.json'), 'utf8');
-    const launcherBefore = readFileSync(join(root, 'bin', 'gbrain'), 'utf8');
-    const receiptBefore = readFileSync(join(root, '.gbrain', 'harness-connection.json'), 'utf8');
+    const configBefore = readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8');
+    const launcherBefore = readFileSync(join(root, 'bin', 'tenxbrain'), 'utf8');
+    const receiptBefore = readFileSync(join(root, '.tenxbrain', 'harness-connection.json'), 'utf8');
 
     let errMsg = '';
     try {
@@ -533,36 +533,36 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
     }
     expect(errMsg).toContain('verification_failed');
     expect(errMsg).not.toContain('wrong-secret-never-leak-999');
-    expect(readFileSync(join(root, '.gbrain', 'config.json'), 'utf8')).toBe(configBefore);
-    expect(readFileSync(join(root, 'bin', 'gbrain'), 'utf8')).toBe(launcherBefore);
-    expect(readFileSync(join(root, '.gbrain', 'harness-connection.json'), 'utf8')).toBe(receiptBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8')).toBe(configBefore);
+    expect(readFileSync(join(root, 'bin', 'tenxbrain'), 'utf8')).toBe(launcherBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'harness-connection.json'), 'utf8')).toBe(receiptBefore);
     expect(existsSync(join(cursorsDir, 'default.json'))).toBe(true);
   });
 
   test('--replace verifies candidate in isolated staging BEFORE touching live config/token cache, redacts secrets straddling byte 400, and preserves prior install on failure', async () => {
-    const dir = makeTemp('gbrain-replace-staged-');
+    const dir = makeTemp('tenxbrain-replace-staged-');
     const root = join(dir, 'root');
     const cGood = credsFor(srvA, 'client_alpha', ALPHA_CRED, { shared_skills: { follow: true } });
     const cFlaky = credsFor(srvA, 'client_flaky_launcher', FLAKY_CRED);
 
     await installHarnessConnection(cGood, { harness: 'grok-bot', root, verify: true });
-    const cursorsDir = join(root, '.gbrain', 'recall-cursors');
+    const cursorsDir = join(root, '.tenxbrain', 'recall-cursors');
     mkdirSync(cursorsDir, { recursive: true });
     writeFileSync(join(cursorsDir, 'default.json'), '{"schema_version":1,"last_run_iso":"2026-12-01T00:00:00.000Z"}\n');
 
-    const configBefore = readFileSync(join(root, '.gbrain', 'config.json'), 'utf8');
-    const launcherBefore = readFileSync(join(root, 'bin', 'gbrain'), 'utf8');
-    const instructionsBefore = readFileSync(join(root, 'GBRAIN-INSTRUCTIONS.md'), 'utf8');
-    const receiptBefore = readFileSync(join(root, '.gbrain', 'harness-connection.json'), 'utf8');
-    const ssReceiptBefore = readFileSync(join(root, '.gbrain', 'shared-skills', 'receipt.json'), 'utf8');
-    const tokensDir = join(root, '.gbrain', 'remote-tokens');
+    const configBefore = readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8');
+    const launcherBefore = readFileSync(join(root, 'bin', 'tenxbrain'), 'utf8');
+    const instructionsBefore = readFileSync(join(root, 'TENX-INSTRUCTIONS.md'), 'utf8');
+    const receiptBefore = readFileSync(join(root, '.tenxbrain', 'harness-connection.json'), 'utf8');
+    const ssReceiptBefore = readFileSync(join(root, '.tenxbrain', 'shared-skills', 'receipt.json'), 'utf8');
+    const tokensDir = join(root, '.tenxbrain', 'remote-tokens');
     const tokenFilesBefore = existsSync(tokensDir) ? Array.from(new Bun.Glob('*.json').scanSync(tokensDir)).sort() : [];
 
     // Observe live config.json DURING the candidate's whoami RPC: live config MUST still hold client_alpha!
     let liveConfigDuringVerify = '';
     stateA.onWhoamiRequest = (clientId) => {
       if (clientId === 'client_flaky_launcher') {
-        liveConfigDuringVerify = readFileSync(join(root, '.gbrain', 'config.json'), 'utf8');
+        liveConfigDuringVerify = readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8');
       }
     };
     stateA.failWhoamiAfterCall = { client_flaky_launcher: 0 };
@@ -583,29 +583,29 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
     expect(liveConfigDuringVerify).toBe(configBefore);
 
     // Exact preservation of all owned files, cursors, shared-skills, and live remote-tokens (no leaked candidate bearer).
-    expect(readFileSync(join(root, '.gbrain', 'config.json'), 'utf8')).toBe(configBefore);
-    expect(readFileSync(join(root, 'bin', 'gbrain'), 'utf8')).toBe(launcherBefore);
-    expect(readFileSync(join(root, 'GBRAIN-INSTRUCTIONS.md'), 'utf8')).toBe(instructionsBefore);
-    expect(readFileSync(join(root, '.gbrain', 'harness-connection.json'), 'utf8')).toBe(receiptBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8')).toBe(configBefore);
+    expect(readFileSync(join(root, 'bin', 'tenxbrain'), 'utf8')).toBe(launcherBefore);
+    expect(readFileSync(join(root, 'TENX-INSTRUCTIONS.md'), 'utf8')).toBe(instructionsBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'harness-connection.json'), 'utf8')).toBe(receiptBefore);
     expect(existsSync(join(cursorsDir, 'default.json'))).toBe(true);
-    expect(readFileSync(join(root, '.gbrain', 'shared-skills', 'receipt.json'), 'utf8')).toBe(ssReceiptBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'shared-skills', 'receipt.json'), 'utf8')).toBe(ssReceiptBefore);
     const tokenFilesAfter = existsSync(tokensDir) ? Array.from(new Bun.Glob('*.json').scanSync(tokensDir)).sort() : [];
     expect(tokenFilesAfter).toEqual(tokenFilesBefore);
   });
 
   test('same-client secret rotation without --replace preserves working install when rotated secret fails verification', async () => {
-    const dir = makeTemp('gbrain-rotate-preserve-');
+    const dir = makeTemp('tenxbrain-rotate-preserve-');
     const root = join(dir, 'root');
     const cGood = credsFor(srvA, 'client_alpha', ALPHA_CRED);
     const cBadSecret = credsFor(srvA, 'client_alpha', 'bad-rotated-secret-never-overwrite');
 
     await installHarnessConnection(cGood, { harness: 'grok-bot', root, verify: true });
-    const configBefore = readFileSync(join(root, '.gbrain', 'config.json'), 'utf8');
-    const receiptBefore = readFileSync(join(root, '.gbrain', 'harness-connection.json'), 'utf8');
+    const configBefore = readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8');
+    const receiptBefore = readFileSync(join(root, '.tenxbrain', 'harness-connection.json'), 'utf8');
 
     await expect(installHarnessConnection(cBadSecret, { harness: 'grok-bot', root, verify: true })).rejects.toThrow('verification_failed');
-    expect(readFileSync(join(root, '.gbrain', 'config.json'), 'utf8')).toBe(configBefore);
-    expect(readFileSync(join(root, '.gbrain', 'harness-connection.json'), 'utf8')).toBe(receiptBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8')).toBe(configBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'harness-connection.json'), 'utf8')).toBe(receiptBefore);
   });
 
   test.each([
@@ -614,11 +614,11 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
     ['requester_scope_required', 'client_refused_scope', REFUSED_CRED, 'requester_scope_required'],
     ['empty_read_sources', 'client_empty_sources', EMPTY_SRC_CRED, 'read_sources is empty'],
   ] as const)('--replace rejects candidate when whoami fails %s and preserves prior install', async (_label, clientId, secret, expectedFragment) => {
-    const dir = makeTemp(`gbrain-replace-gate-${_label}-`);
+    const dir = makeTemp(`tenxbrain-replace-gate-${_label}-`);
     const root = join(dir, 'root');
     await installHarnessConnection(credsFor(srvA, 'client_alpha', ALPHA_CRED), { harness: 'grok-bot', root, verify: true });
-    const configBefore = readFileSync(join(root, '.gbrain', 'config.json'), 'utf8');
-    const receiptBefore = readFileSync(join(root, '.gbrain', 'harness-connection.json'), 'utf8');
+    const configBefore = readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8');
+    const receiptBefore = readFileSync(join(root, '.tenxbrain', 'harness-connection.json'), 'utf8');
 
     let errMsg = '';
     try {
@@ -628,15 +628,15 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
     }
     expect(errMsg).toContain('verification_failed');
     expect(errMsg).toContain(expectedFragment);
-    expect(readFileSync(join(root, '.gbrain', 'config.json'), 'utf8')).toBe(configBefore);
-    expect(readFileSync(join(root, '.gbrain', 'harness-connection.json'), 'utf8')).toBe(receiptBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8')).toBe(configBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'harness-connection.json'), 'utf8')).toBe(receiptBefore);
   });
 
   test('--replace enforces --timeout-ms when launcher whoami stalls and preserves prior install', async () => {
-    const dir = makeTemp('gbrain-replace-timeout-');
+    const dir = makeTemp('tenxbrain-replace-timeout-');
     const root = join(dir, 'root');
     await installHarnessConnection(credsFor(srvA, 'client_alpha', ALPHA_CRED), { harness: 'grok-bot', root, verify: true });
-    const configBefore = readFileSync(join(root, '.gbrain', 'config.json'), 'utf8');
+    const configBefore = readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8');
     stateA.delayWhoamiMs = { client_beta: 5000 };
     stateB.delayWhoamiMs = { client_beta: 5000 };
 
@@ -647,22 +647,22 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
       verify: true,
       verifyTimeoutMs: 1000,
     })).rejects.toThrow('timed out after 1000ms');
-    expect(readFileSync(join(root, '.gbrain', 'config.json'), 'utf8')).toBe(configBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8')).toBe(configBefore);
   });
 
   test('interrupted --replace with pending_principal_cleanup finishes cursor & shared-skills cleanup on same-client retry', async () => {
-    const dir = makeTemp('gbrain-replace-resume-');
+    const dir = makeTemp('tenxbrain-replace-resume-');
     const root = join(dir, 'root');
     const c1 = credsFor(srvA, 'client_alpha', ALPHA_CRED, { shared_skills: { follow: true } });
     const c2 = credsFor(srvB, 'client_beta', BETA_CRED, { shared_skills: { follow: true } });
 
     await installHarnessConnection(c1, { harness: 'grok-bot', root, verify: true });
-    const cursorsDir = join(root, '.gbrain', 'recall-cursors');
+    const cursorsDir = join(root, '.tenxbrain', 'recall-cursors');
     mkdirSync(cursorsDir, { recursive: true });
     writeFileSync(join(cursorsDir, 'default.json'), '{"schema_version":1,"last_run_iso":"2026-12-01T00:00:00.000Z"}\n');
 
     // Simulate a crash right after live files switched to client_beta, before cleanup ran.
-    const receiptPath = join(root, '.gbrain', 'harness-connection.json');
+    const receiptPath = join(root, '.tenxbrain', 'harness-connection.json');
     await installHarnessConnection(c2, { harness: 'grok-bot', root, replace: true, verify: false });
     // Restore old cursor & inject pending_principal_cleanup as if process died before cleanup completed.
     writeFileSync(join(cursorsDir, 'stale-old.json'), '{"schema_version":1,"last_run_iso":"2026-12-01T00:00:00.000Z"}\n');
@@ -686,29 +686,29 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
   });
 
   test('--replace rejects symlink in recall-cursors before mutating live config', async () => {
-    const dir = makeTemp('gbrain-replace-cursor-symlink-');
+    const dir = makeTemp('tenxbrain-replace-cursor-symlink-');
     const root = join(dir, 'root');
     await installHarnessConnection(credsFor(srvA, 'client_alpha', ALPHA_CRED), { harness: 'grok-bot', root, verify: false });
-    const cursorsDir = join(root, '.gbrain', 'recall-cursors');
+    const cursorsDir = join(root, '.tenxbrain', 'recall-cursors');
     mkdirSync(cursorsDir, { recursive: true });
     const outside = join(dir, 'outside.json');
     writeFileSync(outside, '{}');
     symlinkSync(outside, join(cursorsDir, 'linked.json'));
-    const cfgBefore = readFileSync(join(root, '.gbrain', 'config.json'), 'utf8');
+    const cfgBefore = readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8');
 
     await expect(installHarnessConnection(credsFor(srvB, 'client_beta', BETA_CRED), {
       harness: 'grok-bot', root, replace: true, verify: false,
     })).rejects.toThrow();
-    expect(readFileSync(join(root, '.gbrain', 'config.json'), 'utf8')).toBe(cfgBefore);
+    expect(readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8')).toBe(cfgBefore);
     expect(existsSync(outside)).toBe(true);
   });
 
   test('recall cursors are isolated per remote principal and fence mid-run writes across --replace', async () => {
-    const dir = makeTemp('gbrain-cursor-fence-');
+    const dir = makeTemp('tenxbrain-cursor-fence-');
     const root = join(dir, 'root');
     await installHarnessConnection(credsFor(srvA, 'client_alpha', ALPHA_CRED), { harness: 'grok-bot', root, verify: false });
 
-    await withEnv({ GBRAIN_HOME: root, GBRAIN_CONFIG: undefined }, async () => {
+    await withEnv({ TENX_HOME: root, TENX_CONFIG: undefined }, async () => {
       // Seed cursor under Principal A.
       const tA = new Date(Date.now() - 60_000);
       writeCursor('default', tA, 'briefing');
@@ -730,13 +730,13 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
   });
 
   test('interrupted prepared replacement (receipt=B, config=A) recovers cleanly, and replacing back from B to A revokes B (not A)', async () => {
-    const dir = makeTemp('gbrain-replace-prepared-');
+    const dir = makeTemp('tenxbrain-replace-prepared-');
     const root = join(dir, 'root');
     const c1 = credsFor(srvA, 'client_alpha', ALPHA_CRED);
     const c2 = credsFor(srvB, 'client_beta', BETA_CRED);
 
     await installHarnessConnection(c1, { harness: 'grok-bot', root, verify: false });
-    const receiptPath = join(root, '.gbrain', 'harness-connection.json');
+    const receiptPath = join(root, '.tenxbrain', 'harness-connection.json');
     const priorReceipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
     // Simulate a journaled crash where status=prepared already wrote client_beta in receipt while config.json still holds client_alpha.
     writeFileSync(receiptPath, JSON.stringify({
@@ -779,46 +779,46 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
     expect(existsSync(outsideSentinel)).toBe(true);
   });
 
-  test('--replace rejects conflicting live .gbrain/.env credential override, preserves edits made during verification, and defers shared-skills deactivation on failed same-client rotation', async () => {
-    const dir = makeTemp('gbrain-replace-env-conflict-');
+  test('--replace rejects conflicting live .tenxbrain/.env credential override, preserves edits made during verification, and defers shared-skills deactivation on failed same-client rotation', async () => {
+    const dir = makeTemp('tenxbrain-replace-env-conflict-');
     const root = join(dir, 'root');
     const c1 = credsFor(srvA, 'client_alpha', ALPHA_CRED, { shared_skills: { follow: true } });
     const c2 = credsFor(srvB, 'client_beta', BETA_CRED);
 
     await installHarnessConnection(c1, { harness: 'grok-bot', root, verify: true });
-    const ssBeforeFailedRotate = readFileSync(join(root, '.gbrain', 'shared-skills', 'receipt.json'), 'utf8');
+    const ssBeforeFailedRotate = readFileSync(join(root, '.tenxbrain', 'shared-skills', 'receipt.json'), 'utf8');
 
     // 1. Failed same-client rotation with follow:false must NOT deactivate existing shared-skills.
     const cBadFollowOff = credsFor(srvA, 'client_alpha', 'bad-secret-keep-skills', { shared_skills: { follow: false } });
     await expect(installHarnessConnection(cBadFollowOff, { harness: 'grok-bot', root, verify: true })).rejects.toThrow('verification_failed');
-    expect(readFileSync(join(root, '.gbrain', 'shared-skills', 'receipt.json'), 'utf8')).toBe(ssBeforeFailedRotate);
+    expect(readFileSync(join(root, '.tenxbrain', 'shared-skills', 'receipt.json'), 'utf8')).toBe(ssBeforeFailedRotate);
 
-    // 2. Live .gbrain/.env setting GBRAIN_REMOTE_CLIENT_SECRET refuses cleanly before switching.
-    writeFileSync(join(root, '.gbrain', '.env'), 'GBRAIN_REMOTE_CLIENT_SECRET=stale-override\n');
+    // 2. Live .tenxbrain/.env setting TENX_REMOTE_CLIENT_SECRET refuses cleanly before switching.
+    writeFileSync(join(root, '.tenxbrain', '.env'), 'TENX_REMOTE_CLIENT_SECRET=stale-override\n');
     await expect(installHarnessConnection(c2, { harness: 'grok-bot', root, replace: true, verify: false })).rejects.toThrow('overrides remote credentials');
-    rmSync(join(root, '.gbrain', '.env'));
+    rmSync(join(root, '.tenxbrain', '.env'));
 
-    // 3. Operator edit to GBRAIN-INSTRUCTIONS.md during staged verification is detected and preserved.
+    // 3. Operator edit to TENX-INSTRUCTIONS.md during staged verification is detected and preserved.
     const editedNote = '# operator edit made during verification\n';
     stateB.onWhoamiRequest = (clientId) => {
       if (clientId === 'client_beta') {
-        writeFileSync(join(root, 'GBRAIN-INSTRUCTIONS.md'), editedNote);
+        writeFileSync(join(root, 'TENX-INSTRUCTIONS.md'), editedNote);
       }
     };
     await expect(installHarnessConnection(c2, { harness: 'grok-bot', root, replace: true, verify: true })).rejects.toThrow('configuration_conflict');
-    expect(readFileSync(join(root, 'GBRAIN-INSTRUCTIONS.md'), 'utf8')).toBe(editedNote);
+    expect(readFileSync(join(root, 'TENX-INSTRUCTIONS.md'), 'utf8')).toBe(editedNote);
   });
 
   test('pre-upgrade legacy recall cursor is preserved for unchanged thin-client installs and isolated after --replace', async () => {
-    const dir = makeTemp('gbrain-cursor-upgrade-');
+    const dir = makeTemp('tenxbrain-cursor-upgrade-');
     const root = join(dir, 'root');
     await installHarnessConnection(credsFor(srvA, 'client_alpha', ALPHA_CRED), { harness: 'grok-bot', root, verify: false });
-    const cursorsDir = join(root, '.gbrain', 'recall-cursors');
+    const cursorsDir = join(root, '.tenxbrain', 'recall-cursors');
     mkdirSync(cursorsDir, { recursive: true });
     const legacyTime = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
     writeFileSync(join(cursorsDir, 'default.json'), JSON.stringify({ schema_version: 1, last_run_iso: legacyTime.toISOString() }) + '\n');
 
-    await withEnv({ GBRAIN_HOME: root, GBRAIN_CONFIG: undefined }, async () => {
+    await withEnv({ TENX_HOME: root, TENX_CONFIG: undefined }, async () => {
       // Unchanged remote install reads pre-upgrade default.json (no 24h data loss).
       expect(readRecallCursor('default', 'briefing')?.since.toISOString()).toBe(legacyTime.toISOString());
       // After --replace, legacy cursor is cleared and replaced_at disables legacy fallback.
@@ -838,26 +838,26 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
   });
 
   test('--replace refuses edited owned files, unowned roots, local DBs, and edited shared-skills files', async () => {
-    const dir = makeTemp('gbrain-replace-guards-');
+    const dir = makeTemp('tenxbrain-replace-guards-');
 
-    // 1. Edited GBRAIN-INSTRUCTIONS.md
+    // 1. Edited TENX-INSTRUCTIONS.md
     const rootEdited = join(dir, 'edited');
     const c1 = credsFor(srvA, 'client_alpha', ALPHA_CRED);
     const c2 = credsFor(srvB, 'client_beta', BETA_CRED);
     await installHarnessConnection(c1, { harness: 'grok-bot', root: rootEdited, verify: false });
-    writeFileSync(join(rootEdited, 'GBRAIN-INSTRUCTIONS.md'), 'user custom edits');
+    writeFileSync(join(rootEdited, 'TENX-INSTRUCTIONS.md'), 'user custom edits');
     await expect(installHarnessConnection(c2, { harness: 'grok-bot', root: rootEdited, replace: true, verify: false })).rejects.toThrow('configuration_conflict');
 
     // 2. Local DB root must never be converted even with --replace
     const rootLocalDb = join(dir, 'local-db');
-    mkdirSync(join(rootLocalDb, '.gbrain', 'brain.pglite'), { recursive: true });
-    writeFileSync(join(rootLocalDb, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(rootLocalDb, '.gbrain', 'brain.pglite') }));
+    mkdirSync(join(rootLocalDb, '.tenxbrain', 'brain.pglite'), { recursive: true });
+    writeFileSync(join(rootLocalDb, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(rootLocalDb, '.tenxbrain', 'brain.pglite') }));
     await expect(installHarnessConnection(c2, { harness: 'grok-bot', root: rootLocalDb, replace: true, verify: false })).rejects.toThrow('configuration_conflict');
 
     // 3. Edited file inside shared-skills refuses cleanly before overwriting config
     const rootSsEdited = join(dir, 'ss-edited');
     await installHarnessConnection(c1, { harness: 'grok-bot', root: rootSsEdited, verify: false });
-    const ssDir = join(rootSsEdited, '.gbrain', 'shared-skills');
+    const ssDir = join(rootSsEdited, '.tenxbrain', 'shared-skills');
     mkdirSync(ssDir, { recursive: true });
     writeFileSync(join(ssDir, 'active.json'), '{"custom":true}');
     writeFileSync(join(ssDir, 'receipt.json'), JSON.stringify({
@@ -875,13 +875,13 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
       pending_files: {},
       next_action: 'reload',
     }));
-    const cfgBefore = readFileSync(join(rootSsEdited, '.gbrain', 'config.json'), 'utf8');
+    const cfgBefore = readFileSync(join(rootSsEdited, '.tenxbrain', 'config.json'), 'utf8');
     await expect(installHarnessConnection(c2, { harness: 'grok-bot', root: rootSsEdited, replace: true, verify: false })).rejects.toThrow('configuration_conflict');
-    expect(readFileSync(join(rootSsEdited, '.gbrain', 'config.json'), 'utf8')).toBe(cfgBefore);
+    expect(readFileSync(join(rootSsEdited, '.tenxbrain', 'config.json'), 'utf8')).toBe(cfgBefore);
   });
 
   test('CLI rejects --replace without --install or on non-thin-cli harnesses', async () => {
-    const dir = makeTemp('gbrain-replace-cli-args-');
+    const dir = makeTemp('tenxbrain-replace-cli-args-');
     const handoff = join(dir, 'handoff.json');
     writeCredentials(handoff, credsFor(srvA, 'client_alpha', ALPHA_CRED));
 
@@ -895,8 +895,8 @@ describe('safe --replace across grok-bot, openclaw, and muse', () => {
   });
 
   test('clearRecallCursorsAt removes cursor json/tmp files, keeps unrelated files, and refuses symlinks', () => {
-    const dir = makeTemp('gbrain-cursor-clear-');
-    const stateDir = join(dir, '.gbrain');
+    const dir = makeTemp('tenxbrain-cursor-clear-');
+    const stateDir = join(dir, '.tenxbrain');
     const cursorsDir = join(stateDir, 'recall-cursors');
     mkdirSync(cursorsDir, { recursive: true });
     writeFileSync(join(cursorsDir, 'default.json'), '{"schema_version":1}\n');

@@ -132,8 +132,8 @@ const parallelSettings = (cost: string) => `DO $$ BEGIN PERFORM set_config('para
  */
 async function parallelProof(exec: Exec, sourceId: string, params: unknown[]): Promise<ProofRow[]> {
   const refused = await faultPoint('sync:confirm_parallel', { sourceId }).then(() => false, () => true);
-  const steps = [exec.executeRaw('SAVEPOINT gbrain_confirm_proof'), exec.executeRaw(parallelSettings(refused ? 'refused' : '0')), exec.executeRaw<ProofRow>(PROOF, params),
-    exec.executeRaw('ROLLBACK TO SAVEPOINT gbrain_confirm_proof'), exec.executeRaw('RELEASE SAVEPOINT gbrain_confirm_proof')];
+  const steps = [exec.executeRaw('SAVEPOINT tenxbrain_confirm_proof'), exec.executeRaw(parallelSettings(refused ? 'refused' : '0')), exec.executeRaw<ProofRow>(PROOF, params),
+    exec.executeRaw('ROLLBACK TO SAVEPOINT tenxbrain_confirm_proof'), exec.executeRaw('RELEASE SAVEPOINT tenxbrain_confirm_proof')];
   for (const step of steps) step.catch(() => undefined);
   const [, , proof] = await Promise.all(steps);
   return proof as ProofRow[];

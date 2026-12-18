@@ -84,7 +84,7 @@ describe('computeChunkCharBudget — model resolution', () => {
 });
 
 describe('#8080 synthesis labels an agent-launched session', () => {
-  const corpus = mkdtempSync(join(tmpdir(), 'gbrain-synth-speaker-8080-'));
+  const corpus = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-speaker-8080-'));
   afterAll(() => rmSync(corpus, { recursive: true, force: true }));
   const body = (topic: string) => `[user]\nPlease draft the release notes for ${topic}.\n\n${'[assistant]\nDrafting the notes now.\n\n'.repeat(10)}`;
   const spool = ensureCorpusSpoolDir(corpus);

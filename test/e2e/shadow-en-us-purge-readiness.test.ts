@@ -14,9 +14,9 @@ import { probeOnPrimary, probeRecord, PROBE_CORPUS } from '../../src/shadow/fing
 import { probeSeedFingerprintContext } from '../../src/shadow/seed-fingerprint-context.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1')) {
+if (!HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1')) {
   throw new Error(`Rust addon required but ${BUILT} does not exist; run bun run rust:build`);
 }
 const databaseUrl = process.env.DATABASE_URL;
@@ -27,7 +27,7 @@ beforeAll(async () => {
   if (!databaseUrl || !HAVE_ADDON) return;
   assertSafeE2eDatabaseUrl(databaseUrl);
   admin = postgres(databaseUrl, { max: 1, prepare: false });
-  database = `gbrain_test_enus_${randomUUID().replace(/-/g, '')}`;
+  database = `tenxbrain_test_enus_${randomUUID().replace(/-/g, '')}`;
   await admin.unsafe(`CREATE DATABASE ${database} TEMPLATE template0 ENCODING 'UTF8' LC_COLLATE 'en_US.utf8' LC_CTYPE 'en_US.utf8'`);
   const url = new URL(databaseUrl);
   url.pathname = `/${database}`;
@@ -48,7 +48,7 @@ test.skipIf(!databaseUrl || !HAVE_ADDON)('ordinary en-US with one ASCII purge to
     const query = (q: string, p: unknown[] = []) => sql.unsafe(q, p as never) as never;
     const context = await probeSeedFingerprintContext(query, { table: true });
     expect(context).toBe('en-us-v1');
-    await sql.unsafe("INSERT INTO fact_purges VALUES (gbrain_fact_fingerprint('Plain ASCII purged claim'))");
+    await sql.unsafe("INSERT INTO fact_purges VALUES (tenxbrain_fact_fingerprint('Plain ASCII purged claim'))");
     const { sql: pairs, ...meta } = await probeOnPrimary({ executeRaw: query } as never);
     const rust = await storeFingerprints();
     const result = probeRecord(pairs, rust, meta, new Date());
@@ -65,11 +65,11 @@ test.skipIf(!databaseUrl || !HAVE_ADDON)('ordinary en-US with one ASCII purge to
 });
 
 async function storeFingerprints() {
-  const dir = await mkdtemp('/var/tmp/gbrain-enus-probe-');
+  const dir = await mkdtemp('/var/tmp/tenxbrain-enus-probe-');
   const addonPath = BUILT;
   let store: Awaited<ReturnType<typeof openRustStore>> | undefined;
   try {
-    const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: addonPath } });
+    const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: addonPath } });
     store = await openRustStore(addon, dir);
     await store.configureSeedFingerprintContext('en-us-probe', 'en-us-v1');
     return await store.factFingerprints([...PROBE_CORPUS]);
@@ -89,9 +89,9 @@ test.skipIf(!databaseUrl || !HAVE_ADDON)('en-US rejects a vertical-tab SQL finge
     const query = (q: string, p: unknown[] = []) => sql.unsafe(q, p as never) as never;
     const rust = await storeFingerprints();
     // Change only SQL hashing, not lower() or whitespace classification.
-    await sql.unsafe(`CREATE OR REPLACE FUNCTION gbrain_fact_fingerprint(claim TEXT) RETURNS TEXT
+    await sql.unsafe(`CREATE OR REPLACE FUNCTION tenxbrain_fact_fingerprint(claim TEXT) RETURNS TEXT
       LANGUAGE SQL IMMUTABLE AS $$ SELECT CASE WHEN position(chr(11) in claim) > 0
-      THEN repeat('0', 64) ELSE pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(gbrain_fact_normalize(claim), 'UTF8')), 'hex') END $$`);
+      THEN repeat('0', 64) ELSE pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(tenxbrain_fact_normalize(claim), 'UTF8')), 'hex') END $$`);
     const { sql: pairs, ...meta } = await probeOnPrimary({ executeRaw: query } as never);
     const result = probeRecord(pairs, rust, meta, new Date());
     expect(result.differing_code_points_total).toBe(0);

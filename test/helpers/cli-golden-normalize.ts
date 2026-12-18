@@ -2,7 +2,7 @@
  * Refactor wave 1 (W0, A16b / EO5): normalizers for CLI subprocess goldens.
  *
  * Scrubs only what varies between two runs on the same commit: the temp
- * GBRAIN_HOME, ANSI colour codes, timestamps, durations and request UUIDs.
+ * TENX_HOME, ANSI colour codes, timestamps, durations and request UUIDs.
  * The release version is replaced with `<version>` because every PATCH
  * release bumps it; tests that scrub it also assert the raw output carries
  * exactly package.json's version, so the version contract is still pinned.
@@ -32,7 +32,7 @@ export function scrubVersion(text: string): string {
 }
 
 /**
- * Volatile-text scrubbers in a fixed order. `home` is the temp GBRAIN_HOME.
+ * Volatile-text scrubbers in a fixed order. `home` is the temp TENX_HOME.
  * Durations are opt-in: help and refusal text carry contract durations
  * ("default 30s") that must stay pinned.
  */

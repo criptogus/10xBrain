@@ -37,12 +37,12 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  for (const { engine } of engines) await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id LIKE 'test-token-%'`);
+  for (const { engine } of engines) await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id LIKE 'test-token-%'`);
 });
 
 async function row(engine: BrainEngine, id: string) {
   const rows = await engine.executeRaw<{ acquisition_token: string; ttl_expires_at: Date | string }>(
-    `SELECT acquisition_token::text AS acquisition_token, ttl_expires_at FROM gbrain_cycle_locks WHERE id = $1`, [id]);
+    `SELECT acquisition_token::text AS acquisition_token, ttl_expires_at FROM tenxbrain_cycle_locks WHERE id = $1`, [id]);
   return rows[0] ?? null;
 }
 
@@ -52,7 +52,7 @@ describe('#6028 token-bearing lease predicate', () => {
       const handle = await tryAcquireDbLock(engine, 'test-token-rewrite', 5);
       expect(handle).not.toBeNull();
       await engine.executeRaw(
-        `UPDATE gbrain_cycle_locks SET acquired_at = acquired_at + INTERVAL '1 millisecond' WHERE id = $1`, ['test-token-rewrite']);
+        `UPDATE tenxbrain_cycle_locks SET acquired_at = acquired_at + INTERVAL '1 millisecond' WHERE id = $1`, ['test-token-rewrite']);
       expect(await handle!.refresh()).toBe(true);
       expect((await row(engine, 'test-token-rewrite'))?.acquisition_token).toBe(handle!.acquisitionToken);
       await handle!.release();
@@ -66,7 +66,7 @@ describe('#6028 token-bearing lease predicate', () => {
       expect(old).not.toBeNull();
       // Expire the row the way a stalled holder does, then let a successor take it over.
       await engine.executeRaw(
-        `UPDATE gbrain_cycle_locks SET ttl_expires_at = NOW() - INTERVAL '1 minute', last_refreshed_at = NOW() - INTERVAL '1 day' WHERE id = $1`,
+        `UPDATE tenxbrain_cycle_locks SET ttl_expires_at = NOW() - INTERVAL '1 minute', last_refreshed_at = NOW() - INTERVAL '1 day' WHERE id = $1`,
         ['test-token-successor']);
       const successor = await tryAcquireDbLock(engine, 'test-token-successor', 5);
       expect(successor).not.toBeNull();
@@ -84,7 +84,7 @@ describe('#6028 token-bearing lease predicate', () => {
 
   test('a tokenless schema (pre-v152 table) is unchanged: the acquire reports the missing column', async () => {
     for (const { engine } of engines) {
-      await engine.executeRaw(`ALTER TABLE gbrain_cycle_locks DROP COLUMN acquisition_token`);
+      await engine.executeRaw(`ALTER TABLE tenxbrain_cycle_locks DROP COLUMN acquisition_token`);
       try {
         let caught: unknown = null;
         await tryAcquireDbLock(engine, 'test-token-less', 5).catch((err: unknown) => { caught = err; });
@@ -92,7 +92,7 @@ describe('#6028 token-bearing lease predicate', () => {
         expect(e).not.toBeNull();
         expect(e?.code === '42703' || /acquisition_token.*does not exist/i.test(e?.message ?? '')).toBe(true);
       } finally {
-        await engine.executeRaw(`ALTER TABLE gbrain_cycle_locks ADD COLUMN IF NOT EXISTS acquisition_token UUID NOT NULL DEFAULT gen_random_uuid()`);
+        await engine.executeRaw(`ALTER TABLE tenxbrain_cycle_locks ADD COLUMN IF NOT EXISTS acquisition_token UUID NOT NULL DEFAULT gen_random_uuid()`);
       }
     }
   });

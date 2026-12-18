@@ -39,7 +39,7 @@ export const ADMIT_WRITE_SQL = `WITH reserved AS (UPDATE persistence_counters SE
 /** The claim of one request row, with whether it went ahead of a queued sync row of its root and, for a sync row, the newest sequence. */
 export const CLAIM_STAMP_SQL = `UPDATE persistence_requests SET state='running',
       execution_token=$2::uuid,claim_expires_at=now()+($3::double precision*interval '1 millisecond'),
-      updated_at=now(),blocked_reason=NULL,claim_phase=$4::text::jsonb WHERE id=$1::uuid AND set_config('gbrain.refresh_barrier','1',true)='1' RETURNING *,EXISTS (SELECT 1 FROM persistence_requests earlier
+      updated_at=now(),blocked_reason=NULL,claim_phase=$4::text::jsonb WHERE id=$1::uuid AND set_config('tenxbrain.refresh_barrier','1',true)='1' RETURNING *,EXISTS (SELECT 1 FROM persistence_requests earlier
         WHERE earlier.worktree_id=persistence_requests.worktree_id AND earlier.sequence<persistence_requests.sequence
         AND earlier.state='queued' AND COALESCE(earlier.intent->>'kind','') LIKE 'managed_sync_%') AS passed_sync,
         CASE WHEN COALESCE(persistence_requests.intent->>'kind','') LIKE 'managed_sync_%' THEN (SELECT max(sequence) FROM persistence_requests)::text END AS seen_sequence`;
@@ -185,7 +185,7 @@ export async function countOutstandingBySource(exec: LegacyUnscopedRead, princip
   return rows.map(row => ({ source_id: row.source_id, n: Number(row.n) }));
 }
 
-/** Whether this connection's role is a member of the role that owns the gbrain tables (`sources` stands for them). */
+/** Whether this connection's role is a member of the role that owns the tenxbrain tables (`sources` stands for them). */
 export const OWNS_SCHEMA_TABLES_SQL = `SELECT pg_has_role(current_user, c.relowner, 'USAGE') AS owns FROM pg_class c WHERE c.oid = to_regclass('sources')`;
 /** `ownsSchemaTables()`: false only when the role provably does not own the tables; a missing table reads as owned. */
 export async function ownsSchemaTables(exec: LegacyUnscopedRead): Promise<boolean> {

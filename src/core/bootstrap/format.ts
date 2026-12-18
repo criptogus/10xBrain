@@ -13,7 +13,7 @@
  *    clone that has never been bootstrapped; `bootstrap render` flips it true
  *    atomically. Presence alone can NEVER discriminate a template clone from a
  *    machine-two clone — the sentinel does.
- *  - The install receipt lives OUTSIDE the repo (under the gbrain home) and
+ *  - The install receipt lives OUTSIDE the repo (under the tenxbrain home) and
  *    proves that THIS MACHINE ran bootstrap. Uninstall is keyed to the receipt,
  *    never to the repo manifest, because template/attach clones inherit the
  *    manifest but not the receipt.
@@ -30,7 +30,7 @@ export interface AgentManifest {
   /** false in the published template repo; render flips it true atomically. */
   initialized: boolean;
   agent_name: string;
-  /** gbrain version that created/last-rendered this workspace. */
+  /** tenxbrain version that created/last-rendered this workspace. */
   created_by: string;
   /** ISO date of first successful render. Canonical placeholder in templates [CX2-14]. */
   created_at: string;
@@ -123,7 +123,7 @@ export interface InstallReceipt {
   agent_name: string;
   created_at: string;
   created_by: string;
-  /** True when bootstrap ran `gbrain init` itself (vs adopting a pre-existing
+  /** True when bootstrap ran `tenxbrain init` itself (vs adopting a pre-existing
    * brain). Uninstall may only offer --delete-brain when this is true [G2]. */
   brain_created_by_bootstrap: boolean;
   /** Absolute paths bootstrap created OUTSIDE the workspace (hook wiring,
@@ -140,12 +140,12 @@ export interface InstallReceipt {
   repo_url?: string;
 }
 
-export function receiptPath(gbrainHomeDir: string): string {
-  return join(gbrainHomeDir, 'bootstrap', 'receipt.json');
+export function receiptPath(tenxbrainHomeDir: string): string {
+  return join(tenxbrainHomeDir, 'bootstrap', 'receipt.json');
 }
 
-export function readReceipt(gbrainHomeDir: string): InstallReceipt | null {
-  const path = receiptPath(gbrainHomeDir);
+export function readReceipt(tenxbrainHomeDir: string): InstallReceipt | null {
+  const path = receiptPath(tenxbrainHomeDir);
   if (!existsSync(path)) return null;
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as InstallReceipt;
@@ -164,8 +164,8 @@ export type ReceiptReadState =
   | { state: 'newer'; receiptVersion: number }
   | { state: 'invalid' };
 
-export function readReceiptState(gbrainHomeDir: string): ReceiptReadState {
-  const path = receiptPath(gbrainHomeDir);
+export function readReceiptState(tenxbrainHomeDir: string): ReceiptReadState {
+  const path = receiptPath(tenxbrainHomeDir);
   if (!existsSync(path)) return { state: 'absent' };
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as InstallReceipt;
@@ -181,21 +181,21 @@ export function readReceiptState(gbrainHomeDir: string): ReceiptReadState {
 
 /**
  * Pre-write guard every receipt WRITER runs before overwriting: a
- * newer-format receipt (written by a newer gbrain) refuses with an
+ * newer-format receipt (written by a newer tenxbrain) refuses with an
  * upgrade-first error; an unreadable receipt is backed up loudly (never
  * silently discarded) so `created_paths`/`registrations` remain recoverable.
  * Returns the backup path when an invalid receipt was moved aside.
  */
-export function guardReceiptOverwrite(gbrainHomeDir: string): { brokenBackupPath?: string } {
-  const state = readReceiptState(gbrainHomeDir);
+export function guardReceiptOverwrite(tenxbrainHomeDir: string): { brokenBackupPath?: string } {
+  const state = readReceiptState(tenxbrainHomeDir);
   if (state.state === 'newer') {
     throw new Error(
-      `the install receipt at ${receiptPath(gbrainHomeDir)} was written by a newer gbrain ` +
-        `(receipt_version ${state.receiptVersion}) — upgrade gbrain before re-running bootstrap.`,
+      `the install receipt at ${receiptPath(tenxbrainHomeDir)} was written by a newer tenxbrain ` +
+        `(receipt_version ${state.receiptVersion}) — upgrade tenxbrain before re-running bootstrap.`,
     );
   }
   if (state.state === 'invalid') {
-    const path = receiptPath(gbrainHomeDir);
+    const path = receiptPath(tenxbrainHomeDir);
     const backup = `${path}.broken-${Date.now()}`;
     renameSync(path, backup);
     return { brokenBackupPath: backup };
@@ -203,15 +203,15 @@ export function guardReceiptOverwrite(gbrainHomeDir: string): { brokenBackupPath
   return {};
 }
 
-export function writeReceipt(gbrainHomeDir: string, receipt: InstallReceipt): void {
-  const path = receiptPath(gbrainHomeDir);
+export function writeReceipt(tenxbrainHomeDir: string, receipt: InstallReceipt): void {
+  const path = receiptPath(tenxbrainHomeDir);
   const tmp = `${path}.tmp-${process.pid}`;
   writeFileSync(tmp, `${JSON.stringify(receipt, null, 2)}\n`, 'utf8');
   renameSync(tmp, path);
 }
 
 // ---------------------------------------------------------------------------
-// Machine-level harness receipt (#4043 `gbrain bootstrap harness`)
+// Machine-level harness receipt (#4043 `tenxbrain bootstrap harness`)
 //
 // A SEPARATE file from receipt.json on purpose: the install receipt is
 // workspace-keyed (workspace_dir/source_id/agent_name are required — a
@@ -247,7 +247,7 @@ export interface HarnessTarget {
   entry?: string;
   /** Hook marker value (hooks targets). */
   marker?: string;
-  /** Absolute gbrain launcher rendered into the hook commands (hooks targets;
+  /** Absolute tenxbrain launcher rendered into the hook commands (hooks targets;
    * absent on receipts written before it was recorded). */
   launcher?: string;
   /** Seat label rendered into the hook commands, '' for none (hooks targets;
@@ -270,7 +270,7 @@ export interface HarnessReceipt {
   /** Serve version at apply time — --status re-checks for skew [F7]. */
   serve_version?: string;
   source_id: string;
-  /** False when the hooks carry NO `GBRAIN_SOURCE` pin (a live PGLite serve hid
+  /** False when the hooks carry NO `TENX_SOURCE` pin (a live PGLite serve hid
    * which source it resolves, the --token lane proceeded unpinned and `source_id`
    * records the federated floor `default`). Absent = pinned to `source_id`. */
   source_pinned?: false;
@@ -306,8 +306,8 @@ export interface HarnessReceipt {
   verify_pending?: { since: string; reason: 'serve_unreachable' };
 }
 
-export function harnessReceiptPath(gbrainHomeDir: string): string {
-  return join(gbrainHomeDir, 'bootstrap', 'harness.json');
+export function harnessReceiptPath(tenxbrainHomeDir: string): string {
+  return join(tenxbrainHomeDir, 'bootstrap', 'harness.json');
 }
 
 export type HarnessReceiptReadState =
@@ -316,8 +316,8 @@ export type HarnessReceiptReadState =
   | { state: 'newer'; receiptVersion: number }
   | { state: 'invalid' };
 
-export function readHarnessReceiptState(gbrainHomeDir: string): HarnessReceiptReadState {
-  const path = harnessReceiptPath(gbrainHomeDir);
+export function readHarnessReceiptState(tenxbrainHomeDir: string): HarnessReceiptReadState {
+  const path = harnessReceiptPath(tenxbrainHomeDir);
   if (!existsSync(path)) return { state: 'absent' };
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8')) as HarnessReceipt;
@@ -355,16 +355,16 @@ export function readHarnessReceiptState(gbrainHomeDir: string): HarnessReceiptRe
  * with an upgrade-first error; an unreadable receipt is backed up loudly so
  * the recorded targets remain recoverable.
  */
-export function guardHarnessReceiptOverwrite(gbrainHomeDir: string): { brokenBackupPath?: string } {
-  const state = readHarnessReceiptState(gbrainHomeDir);
+export function guardHarnessReceiptOverwrite(tenxbrainHomeDir: string): { brokenBackupPath?: string } {
+  const state = readHarnessReceiptState(tenxbrainHomeDir);
   if (state.state === 'newer') {
     throw new Error(
-      `the harness receipt at ${harnessReceiptPath(gbrainHomeDir)} was written by a newer gbrain ` +
-        `(harness_receipt_version ${state.receiptVersion}) — upgrade gbrain before re-running bootstrap harness.`,
+      `the harness receipt at ${harnessReceiptPath(tenxbrainHomeDir)} was written by a newer tenxbrain ` +
+        `(harness_receipt_version ${state.receiptVersion}) — upgrade tenxbrain before re-running bootstrap harness.`,
     );
   }
   if (state.state === 'invalid') {
-    const path = harnessReceiptPath(gbrainHomeDir);
+    const path = harnessReceiptPath(tenxbrainHomeDir);
     const backup = `${path}.broken-${Date.now()}`;
     renameSync(path, backup);
     return { brokenBackupPath: backup };
@@ -373,8 +373,8 @@ export function guardHarnessReceiptOverwrite(gbrainHomeDir: string): { brokenBac
 }
 
 /** Atomic write, 0600 (records wiring topology + token ids, not plaintext). */
-export function writeHarnessReceipt(gbrainHomeDir: string, receipt: HarnessReceipt): void {
-  const path = harnessReceiptPath(gbrainHomeDir);
+export function writeHarnessReceipt(tenxbrainHomeDir: string, receipt: HarnessReceipt): void {
+  const path = harnessReceiptPath(tenxbrainHomeDir);
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.tmp-${process.pid}`;
   writeFileSync(tmp, `${JSON.stringify(receipt, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
@@ -382,7 +382,7 @@ export function writeHarnessReceipt(gbrainHomeDir: string, receipt: HarnessRecei
 }
 
 /** Consume (delete) the harness receipt after a fully successful --remove. */
-export function deleteHarnessReceipt(gbrainHomeDir: string): void {
-  const path = harnessReceiptPath(gbrainHomeDir);
+export function deleteHarnessReceipt(tenxbrainHomeDir: string): void {
+  const path = harnessReceiptPath(tenxbrainHomeDir);
   if (existsSync(path)) rmSync(path);
 }

@@ -1,6 +1,6 @@
 /**
  * GBRA-789: docs/guides/page-anatomy.md "Timeline rows" lists the timeline
- * forms gbrain reads. This pins that every documented example makes a row
+ * forms tenxbrain reads. This pins that every documented example makes a row
  * through both extractors (the database parser and the file extractor), and
  * that the plain bullets the guide says make no row really make none, so the
  * guide and the parsers cannot drift apart.

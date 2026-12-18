@@ -1,6 +1,6 @@
 /**
  * skillpack/bridge-state.ts — machine-owned harness-bridge install ledger at
- * `~/.gbrain/skillpack-bridge-state.json`.
+ * `~/.tenxbrain/skillpack-bridge-state.json`.
  *
  * Sibling of skillpack-state.json (whose loader deliberately DROPS unknown
  * top-level keys and re-saves the reduced object — an additive key there
@@ -25,9 +25,9 @@ import { assertLegacySkillFilesystemWrite } from './writer-guard.ts';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { dirname } from 'path';
 
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 
-export const SKILLPACK_BRIDGE_SCHEMA_VERSION = 'gbrain-skillpack-bridge-v1' as const;
+export const SKILLPACK_BRIDGE_SCHEMA_VERSION = 'tenxbrain-skillpack-bridge-v1' as const;
 
 export type BridgeMode = 'full' | 'stub';
 
@@ -51,8 +51,8 @@ export interface BridgeEntry {
   last_mode: BridgeMode;
   /** Per-slug written-file ledger (wrote_new outcomes only). */
   written: Record<string, BridgeSlugRecord>;
-  /** gbrain VERSION at the most recent write. */
-  gbrain_version: string;
+  /** tenxbrain VERSION at the most recent write. */
+  tenxbrain_version: string;
   /** ISO 8601 UTC of the first install into this (harness, dest). */
   installed_at: string;
   /** ISO 8601 UTC of the most recent write. */
@@ -77,7 +77,7 @@ export class BridgeStateError extends Error {
 const EMPTY: BridgeState = { schema_version: SKILLPACK_BRIDGE_SCHEMA_VERSION, entries: [] };
 
 export function defaultBridgeStatePath(): string {
-  return gbrainPath('skillpack-bridge-state.json');
+  return tenxbrainPath('skillpack-bridge-state.json');
 }
 
 /**
@@ -125,7 +125,7 @@ export function loadBridgeState(opts: { statePath?: string } = {}): BridgeState 
 
 export function saveBridgeState(state: BridgeState, opts: { statePath?: string } = {}): void {
   const path = opts.statePath ?? defaultBridgeStatePath();
-  // Unique tmp name: two concurrent gbrain processes must not rename each
+  // Unique tmp name: two concurrent tenxbrain processes must not rename each
   // other's half-written tmp into place.
   const tmp = `${path}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`;
   try {
@@ -217,7 +217,7 @@ export function recordBridgeWrites(
     scope?: 'user' | 'project';
     persona: string | null;
     mode: BridgeMode;
-    gbrainVersion: string;
+    tenxbrainVersion: string;
     nowIso: string;
   },
   writes: BridgeWriteRecord[],
@@ -239,7 +239,7 @@ export function recordBridgeWrites(
     last_persona: key.persona,
     last_mode: key.mode,
     written,
-    gbrain_version: key.gbrainVersion,
+    tenxbrain_version: key.tenxbrainVersion,
     installed_at: prior?.installed_at ?? key.nowIso,
     updated_at: key.nowIso,
   };

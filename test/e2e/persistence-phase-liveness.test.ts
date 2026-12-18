@@ -18,12 +18,12 @@ import postgres from '#postgres'
 const url = process.env.DATABASE_URL;
 describe.skipIf(!url)('PostgreSQL persistence phase cancellation', () => {
   async function fixture(run: (pg: Awaited<ReturnType<typeof isolatedPersistencePostgres>>, config: HarnessConfig) => Promise<void>) {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-phase-liveness-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-phase-liveness-'));
     const pg = await isolatedPersistencePostgres(url!);
     const config: HarnessConfig = { kind: 'postgres', root, dataDir: join(root, 'unused'), hostId: randomUUID(),
       seed: 5406, schedules: 0, operations: 0, sourceIds: ['phase-first', 'phase-other'], principalIds: [randomUUID()] };
     try {
-      await withEnv({ GBRAIN_HOME: root, GBRAIN_PERSISTENCE_FIXTURE_HOME: root }, async () => {
+      await withEnv({ TENX_HOME: root, TENX_PERSISTENCE_FIXTURE_HOME: root }, async () => {
         selectFixtureHost(config.hostId);
         await initializeFixtures(pg.engine, config);
         await run(pg, config);
@@ -138,7 +138,7 @@ describe.skipIf(!url)('PostgreSQL persistence phase cancellation', () => {
     const head = await admitWrite(engine, admission(config, sources[0], 'locked-head', 'head'));
     expect((await claimNextWrite(engine, config.hostId))?.id).toBe(head.id);
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
       await tx.executeRaw("UPDATE persistence_requests SET claim_expires_at=now()-interval '1 minute' WHERE id=$1::uuid", [head.id]);
     });
     const follower = await admitWrite(engine, admission(config, sources[0], 'follower', 'follower'));
@@ -380,7 +380,7 @@ describe.skipIf(!url)('PostgreSQL persistence phase cancellation', () => {
 
   test('a queued direct-pool BEGIN stays tracked and cannot prepare after shutdown', () => fixture(async ({ engine, databaseUrl }, config) => {
     // #6317: the tick's scans would otherwise take the direct lane first (consumer-lane.ts); this case is about the claim's BEGIN.
-    await withEnv({ GBRAIN_DIRECT_DATABASE_URL: databaseUrl, GBRAIN_DISABLE_DIRECT_POOL: '0', GBRAIN_DIRECT_POOL_SIZE: '1', GBRAIN_CONSUMER_DIRECT_LANE: '0' }, async () => {
+    await withEnv({ TENX_DIRECT_DATABASE_URL: databaseUrl, TENX_DISABLE_DIRECT_POOL: '0', TENX_DIRECT_POOL_SIZE: '1', TENX_CONSUMER_DIRECT_LANE: '0' }, async () => {
       const worker = new PostgresEngine();
       await worker.connect({ database_url: databaseUrl, poolSize: 4 });
       const direct = await worker.connectionManager!.ddl();
@@ -450,7 +450,7 @@ describe.skipIf(!url)('PostgreSQL persistence phase cancellation', () => {
     directUrl.port = String((gateway.address() as { port: number }).port);
     const release = () => { released = true; for (const resume of pending.splice(0)) resume(); };
     try {
-      await withEnv({ GBRAIN_DIRECT_DATABASE_URL: directUrl.toString(), GBRAIN_DISABLE_DIRECT_POOL: '0', GBRAIN_DIRECT_POOL_SIZE: '1', GBRAIN_CONSUMER_DIRECT_LANE: '0' }, async () => {
+      await withEnv({ TENX_DIRECT_DATABASE_URL: directUrl.toString(), TENX_DISABLE_DIRECT_POOL: '0', TENX_DIRECT_POOL_SIZE: '1', TENX_CONSUMER_DIRECT_LANE: '0' }, async () => {
         const worker = new PostgresEngine();
         await worker.connect({ database_url: databaseUrl, poolSize: 4 });
         expect(connections).toBe(0);

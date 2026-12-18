@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 
 /**
- * Storage tier configuration loaded from gbrain.yml.
+ * Storage tier configuration loaded from tenxbrain.yml.
  *
  * The canonical key names are `db_tracked` and `db_only` (engine-agnostic).
  * The deprecated keys `git_tracked` and `supabase_only` are still read for
@@ -35,14 +35,14 @@ const STORAGE_KEYS = new Set([
 const CANONICAL_STORAGE_KEYS = ['db_tracked', 'db_only', 'keep_db'];
 
 /**
- * Parse the gbrain.yml shape: a top-level `storage:` section with up to five
+ * Parse the tenxbrain.yml shape: a top-level `storage:` section with up to five
  * array-valued nested keys (canonical `db_tracked` / `db_only`, the opt-in
  * `keep_db` policy, and the deprecated aliases `git_tracked` /
  * `supabase_only`). Any other nested key is collected into `unknown`, which
  * `loadStorageConfig` warns about once per key and process.
  *
  * Intentionally narrow. Does NOT handle the full YAML spec — only the file
- * shape gbrain controls. Trades expressiveness for zero-dep parsing and
+ * shape tenxbrain controls. Trades expressiveness for zero-dep parsing and
  * predictable behavior. Returns null if the file has no `storage:` section
  * (so callers can distinguish "no config" from "empty config").
  *
@@ -163,13 +163,13 @@ function normalizeStorageConfig(raw: RawStorage): StorageConfig {
     ].filter(Boolean).join(' and ');
     if (hasCanonical) {
       console.warn(
-        `Warning: ${which} in gbrain.yml is deprecated and ignored ` +
+        `Warning: ${which} in tenxbrain.yml is deprecated and ignored ` +
           `(canonical keys db_tracked/db_only are present). ` +
           `Move their directories under db_tracked / db_only by hand and remove them (see docs/storage-tiering.md).`,
       );
     } else {
       console.warn(
-        `Warning: ${which} in gbrain.yml is deprecated. ` +
+        `Warning: ${which} in tenxbrain.yml is deprecated. ` +
           `Rename them to db_tracked / db_only by hand — see docs/storage-tiering.md.`,
       );
     }
@@ -193,15 +193,15 @@ function normalizeStorageConfig(raw: RawStorage): StorageConfig {
 }
 
 /**
- * Load gbrain.yml configuration from the brain repository root.
+ * Load tenxbrain.yml configuration from the brain repository root.
  *
  * Returns null when:
  *   - repoPath is null/undefined
- *   - gbrain.yml doesn't exist at the repo root
- *   - gbrain.yml exists but has no `storage:` section (with sanity warning)
+ *   - tenxbrain.yml doesn't exist at the repo root
+ *   - tenxbrain.yml exists but has no `storage:` section (with sanity warning)
  *
  * Throws when:
- *   - gbrain.yml exists but is unreadable (permission denied, etc.) — D36 lock:
+ *   - tenxbrain.yml exists but is unreadable (permission denied, etc.) — D36 lock:
  *     fail loud rather than silently disable the feature.
  *
  * Logs a console.warn (once per process) when:
@@ -214,7 +214,7 @@ const _unknownKeysWarned = new Set<string>();
 export function loadStorageConfig(repoPath?: string | null): StorageConfig | null {
   if (!repoPath) return null;
 
-  const yamlPath = join(repoPath, 'gbrain.yml');
+  const yamlPath = join(repoPath, 'tenxbrain.yml');
   if (!existsSync(yamlPath)) return null;
 
   // Read failure is a real error (not a "feature not configured" signal).
@@ -236,7 +236,7 @@ export class StorageConfigError extends Error {
  *
  * Always runs against the canonical (db_tracked / db_only) shape — error
  * messages reference canonical names regardless of which keys the user
- * wrote in gbrain.yml.
+ * wrote in tenxbrain.yml.
  *
  * Pure: does not mutate. For the auto-normalize behavior (D7), see
  * `normalizeAndValidateStorageConfig` below.
@@ -299,7 +299,7 @@ export function normalizeAndValidateStorageConfig(input: StorageConfig): Storage
   if (allChanged.length > 0 && !_normalizationInfoEmitted) {
     _normalizationInfoEmitted = true;
     console.warn(
-      `Note: normalized ${allChanged.length} storage path(s) in gbrain.yml — ` +
+      `Note: normalized ${allChanged.length} storage path(s) in tenxbrain.yml — ` +
         `${allChanged.join(', ')}. Add trailing "/" to suppress this note.`,
     );
   }
@@ -309,8 +309,8 @@ export function normalizeAndValidateStorageConfig(input: StorageConfig): Storage
   for (const path of dbonly.normalized) {
     if (trackedSet.has(path)) {
       throw new StorageConfigError(
-        `gbrain.yml: directory "${path}" appears in both db_tracked and db_only — ` +
-          `pick one tier. Edit gbrain.yml to remove the overlap.`,
+        `tenxbrain.yml: directory "${path}" appears in both db_tracked and db_only — ` +
+          `pick one tier. Edit tenxbrain.yml to remove the overlap.`,
       );
     }
   }
@@ -377,7 +377,7 @@ export function isKeepDbSlug(slug: string, keepDb: readonly string[]): boolean {
 }
 
 /**
- * True when gbrain.yml has a `db_only` (or deprecated `supabase_only`) key
+ * True when tenxbrain.yml has a `db_only` (or deprecated `supabase_only`) key
  * line but no db_only directory resolved from it. `loadStorageConfig` warns
  * and resolves nothing for syntax the narrow parser does not handle (e.g. a
  * flow list split over several lines, or a key outside the storage section),
@@ -386,13 +386,13 @@ export function isKeepDbSlug(slug: string, keepDb: readonly string[]): boolean {
  * `db_only: []` declares no directory and does not count.
  */
 export function hasUnresolvedDbOnlyDeclaration(repoPath: string, config: StorageConfig | null): boolean {
-  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- repoPath is the registered local source root and the file name is a constant; this only reads its gbrain.yml
-  const yamlPath = join(repoPath, 'gbrain.yml');
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- repoPath is the registered local source root and the file name is a constant; this only reads its tenxbrain.yml
+  const yamlPath = join(repoPath, 'tenxbrain.yml');
   return unresolvedDbOnlyIn(existsSync(yamlPath) ? readFileSync(yamlPath, 'utf-8') : '', config);
 }
 
 /**
- * `hasUnresolvedDbOnlyDeclaration` over gbrain.yml's content. #8015: a db_only or supabase_only key whose inline value
+ * `hasUnresolvedDbOnlyDeclaration` over tenxbrain.yml's content. #8015: a db_only or supabase_only key whose inline value
  * the parser refuses counts even when another key resolved, so a partly read declaration never answers "not db_only".
  */
 export function unresolvedDbOnlyIn(content: string, config: StorageConfig | null): boolean {
@@ -406,7 +406,7 @@ export function unresolvedDbOnlyIn(content: string, config: StorageConfig | null
   return keys.some((value) => value.replace(/\s+/g, '') !== '[]');
 }
 
-/** gbrain.yml content as `loadStorageConfig` reads it (`label` names the file in warnings); throws on overlapping tiers. */
+/** tenxbrain.yml content as `loadStorageConfig` reads it (`label` names the file in warnings); throws on overlapping tiers. */
 export function storageConfigFromYaml(content: string, yamlPath: string): StorageConfig | null {
   let raw: RawStorage | null;
   const unknown: string[] = [];
@@ -414,7 +414,7 @@ export function storageConfigFromYaml(content: string, yamlPath: string): Storag
     raw = parseStorageYaml(content, unknown);
   } catch (error) {
     console.warn(
-      `Warning: Failed to parse gbrain.yml: ${error instanceof Error ? error.message : String(error)}`,
+      `Warning: Failed to parse tenxbrain.yml: ${error instanceof Error ? error.message : String(error)}`,
     );
     return null;
   }
@@ -426,7 +426,7 @@ export function storageConfigFromYaml(content: string, yamlPath: string): Storag
       console.warn(
         `Warning: ${yamlPath} exists but has no storage configuration. ` +
           `Add a "storage:" section with db_tracked / db_only arrays, ` +
-          `or remove gbrain.yml to suppress this warning.`,
+          `or remove tenxbrain.yml to suppress this warning.`,
       );
     }
     return null;
@@ -446,7 +446,7 @@ export function storageConfigFromYaml(content: string, yamlPath: string): Storag
       console.warn(
         `Warning: ${yamlPath} exists but has no storage configuration. ` +
           `Add a "storage:" section with db_tracked / db_only arrays, ` +
-          `or remove gbrain.yml to suppress this warning.`,
+          `or remove tenxbrain.yml to suppress this warning.`,
       );
     }
     return merged;
@@ -490,7 +490,7 @@ export const DERIVE_PHASE_DB_ONLY_DEFAULTS: readonly string[] = [
  * values via a plain `.startsWith()`, and slugs are ALWAYS lowercased at
  * creation time (`pathToSlug`/`slugifyCodePath` in sync.ts) regardless of the
  * host filesystem's case sensitivity. Without this, a `storage.db_only`
- * entry typed with any uppercase (e.g. `Notes/` in gbrain.yml) silently never
+ * entry typed with any uppercase (e.g. `Notes/` in tenxbrain.yml) silently never
  * matches a single slug and every page under it gets falsely flagged as
  * undeclared. This is deliberately NOT done in `normalizeAndValidateStorageConfig`
  * / `loadStorageConfig` — `manageGitignore` (sync.ts) reads that raw,
@@ -516,7 +516,7 @@ export function isNeverFiledDerivedPage(slug: string, page: RecordedFile): boole
  * Collector-output vs db_only collision detection (issue #2788, reported by
  * @alexputici). A collector output path collides when it equals a db_only
  * dir or sits anywhere inside one — such dirs are auto-gitignored by sync,
- * so both the git-walking sync AND `gbrain import` (which honors .gitignore)
+ * so both the git-walking sync AND `tenxbrain import` (which honors .gitignore)
  * silently skip every file the collector writes.
  */
 export function findDbOnlyCollisions(

@@ -38,10 +38,10 @@ export function inputDigest(): string {
 function build(target: NativeTarget, output: string, zig: string): void {
   mkdirSync(output, { recursive: true });
   const args = ['cc', '-target', targets[target], '-shared', '-fPIC', '-O2', '-s',
-    '-DNAPI_VERSION=3', '-DBUILDING_NODE_EXTENSION', `-DGBRAIN_NATIVE_TARGET="${target}"`,
-    '-Inative/locks/vendor/node-v22.15.0', '-ffile-prefix-map=.=gbrain',
+    '-DNAPI_VERSION=3', '-DBUILDING_NODE_EXTENSION', `-DTENX_NATIVE_TARGET="${target}"`,
+    '-Inative/locks/vendor/node-v22.15.0', '-ffile-prefix-map=.=tenxbrain',
     'native/locks/locks.c', '-o', join(output, `${target}.node`)];
-  if (target.startsWith('darwin-')) args.push('-ffreestanding', '-nostdlib', '-Wl,-undefined,dynamic_lookup', `-Wl,-install_name,@rpath/gbrain-lock-${target}.node`);
+  if (target.startsWith('darwin-')) args.push('-ffreestanding', '-nostdlib', '-Wl,-undefined,dynamic_lookup', `-Wl,-install_name,@rpath/tenxbrain-lock-${target}.node`);
   else if (target.startsWith('win32-')) args.push('-lbcrypt');
   else if (!target.startsWith('win32-')) args.push('-Wl,--build-id=none');
   execFileSync(zig, args, { cwd: repo, stdio: 'inherit', env: { ...process.env, SOURCE_DATE_EPOCH: '1745280000' } });

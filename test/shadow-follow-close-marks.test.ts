@@ -55,7 +55,7 @@ function rig() {
 
 describe('closing the owner-only marks table', () => {
   test('a held primary gets one closure mark carrying the held flag and no lag sample, whatever the store holds', async () => {
-    await primary.executeRaw(`SELECT gbrain_owner_only_hold()`);
+    await primary.executeRaw(`SELECT tenxbrain_owner_only_hold()`);
     const r = rig();
     try {
       await r.close();

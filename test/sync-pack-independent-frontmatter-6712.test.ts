@@ -1,7 +1,7 @@
 /**
  * #6712 PR 4b (GBRA-130 A-20, not reproducible): frontmatter validation does not depend on the active schema pack. The pack
  * reaches `parseMarkdown` only through type and subtype inference, and the screen only through the fence context
- * (`takes_kinds`), so a pack switch cannot turn bytes a validating gbrain imported into an `invalid_frontmatter` refusal
+ * (`takes_kinds`), so a pack switch cannot turn bytes a validating tenxbrain imported into an `invalid_frontmatter` refusal
  * and stop the source as `sync_parser_regression` (sync-screen.ts provenance branch). If this guard ever fails, A-20 is
  * real: the provenance check would read a pack change as a parser regression.
  *
@@ -30,7 +30,7 @@ const OPTS = { sourceId: 'default', noPull: true, noEmbed: true, noExtract: true
 /** Two packs that disagree on page types and takes kinds; `people/` is typed only under pack A. */
 const PACKS = { a: { name: 'pack-a', types: ['person'], kinds: ['fact', 'bet'] }, b: { name: 'pack-b', types: ['widget'], kinds: ['fact'] } } as const;
 const manifest = (pack: typeof PACKS[keyof typeof PACKS]) => ({ page_types: pack.types.map(name => ({ name, path_prefixes: [`${name === 'person' ? 'people' : `${name}s`}/`] })), takes_kinds: [...pack.kinds] });
-const packYaml = (pack: typeof PACKS[keyof typeof PACKS]) => ['api_version: gbrain-schema-pack-v1', `name: ${pack.name}`, 'version: 1.0.0', 'description: ""', 'gbrain_min_version: 0.38.0', 'extends: null', 'borrow_from: []',
+const packYaml = (pack: typeof PACKS[keyof typeof PACKS]) => ['api_version: tenxbrain-schema-pack-v1', `name: ${pack.name}`, 'version: 1.0.0', 'description: ""', 'tenxbrain_min_version: 0.38.0', 'extends: null', 'borrow_from: []',
   'page_types:', ...manifest(pack).page_types.flatMap(t => [`  - name: ${t.name}`, '    primitive: entity', `    path_prefixes: ["${t.path_prefixes[0]}"]`, '    aliases: []']),
   'link_types: []', 'frontmatter_links: []', `takes_kinds: [${pack.kinds.join(', ')}]`, 'enrichable_types: []', 'filing_rules: []', ''].join('\n');
 
@@ -59,12 +59,12 @@ for (const backend of testBackends()) {
   const databaseUrl = backend === 'postgres' ? process.env.DATABASE_URL : undefined;
   describe(`#6712 PR 4b frontmatter validation is pack-independent (${backend})`, () => {
     test('imported under pack A with validated provenance, switched to pack B, nothing changed in Git: a full sync syncs with no hold and no stop', () => managedBrain(async ({ engine }) => {
-      const home = process.env.GBRAIN_HOME!;
-      for (const pack of Object.values(PACKS)) { mkdirSync(join(home, '.gbrain', 'schema-packs', pack.name), { recursive: true }); writeFileSync(join(home, '.gbrain', 'schema-packs', pack.name, 'pack.yaml'), packYaml(pack)); }
+      const home = process.env.TENX_HOME!;
+      for (const pack of Object.values(PACKS)) { mkdirSync(join(home, '.tenxbrain', 'schema-packs', pack.name), { recursive: true }); writeFileSync(join(home, '.tenxbrain', 'schema-packs', pack.name, 'pack.yaml'), packYaml(pack)); }
       await engine.setConfig('schema_pack.source.default', PACKS.a.name);
       expect((await loadActivePackForEngine(engine, { remote: false, sourceId: 'default' })).manifest.name).toBe(PACKS.a.name);
       expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
-      expect(await engine.executeRaw("SELECT completed_keys->0->>'validated' AS validated, completed_keys->0->>'gbrain_version' AS version FROM op_checkpoints WHERE op=$1", [SYNC_IMPORT_PROVENANCE_OP]))
+      expect(await engine.executeRaw("SELECT completed_keys->0->>'validated' AS validated, completed_keys->0->>'tenxbrain_version' AS version FROM op_checkpoints WHERE op=$1", [SYNC_IMPORT_PROVENANCE_OP]))
         .toEqual([{ validated: 'true', version: VERSION }, { validated: 'true', version: VERSION }]);
       await engine.setConfig('schema_pack.source.default', PACKS.b.name);
       expect((await loadActivePackForEngine(engine, { remote: false, sourceId: 'default' })).manifest.name).toBe(PACKS.b.name);

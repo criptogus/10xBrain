@@ -37,12 +37,12 @@ afterAll(async () => { await disposePersistenceConsumer(engine); await engine.di
 
 /** Four claimed git roots: no hook, a legacy harden hook, recorded disabled, recorded enabled. */
 async function fixture(run: (ids: { bare: string; hooked: string; off: string; on: string }) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-activate-5182-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-activate-5182-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       await disposePersistenceConsumer(engine); await resetPgliteState(engine); await engine.setConfig('version', schemaVersion);
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', embedding_disabled: true }));
       const tag = randomUUID().slice(0, 8);
       const ids = { bare: `bare-${tag}`, hooked: `hooked-${tag}`, off: `off-${tag}`, on: `on-${tag}` };
       for (const [kind, id] of Object.entries(ids)) {
@@ -50,7 +50,7 @@ async function fixture(run: (ids: { bare: string; hooked: string; off: string; o
         await gitAsync(root, 'init', '-q', '-b', 'main');
         if (kind === 'hooked') {
           const hook = join(root, '.git', 'hooks', 'post-commit');
-          writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(hook, 0o755);
+          writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(hook, 0o755);
         }
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [id, root]);
         const binding = await claimWorktree(engine, id, root, localHostId());
@@ -69,11 +69,11 @@ function expectWarnings(report: Awaited<ReturnType<typeof activatePersistence>>,
   expect(warnings.map(w => [w.source_id, w.state]).sort()).toEqual([[ids.bare, 'unknown'], [ids.off, 'off']].sort());
   for (const warning of warnings) {
     expect(warning.code).toBe('git_durability_not_enabled');
-    expect(warning.enable_command).toBe(`gbrain sources writer git-durability ${warning.source_id} --enable --dry-run`);
+    expect(warning.enable_command).toBe(`tenxbrain sources writer git-durability ${warning.source_id} --enable --dry-run`);
     expect(warning.message).toContain('re-queues the Git effects skipped');
-    expect(warning.fix.argv).toEqual(['gbrain', 'sources', 'writer', 'git-durability', warning.source_id, '--enable', '--dry-run', '--json']);
+    expect(warning.fix.argv).toEqual(['tenxbrain', 'sources', 'writer', 'git-durability', warning.source_id, '--enable', '--dry-run', '--json']);
     expect(warning.fix.consent).toEqual([]);
-    expect(warning.fix.verify?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', warning.source_id, '--json']);
+    expect(warning.fix.verify?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', warning.source_id, '--json']);
   }
 }
 

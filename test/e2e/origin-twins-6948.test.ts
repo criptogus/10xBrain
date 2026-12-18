@@ -3,7 +3,7 @@
  * (`performSync`): only the twin file is held `origin_conflict`, the rest of the source syncs, and the sync-time heal
  * merges verified duplicates into the page the path names (links moved, slug kept as an alias, the twin soft-deleted
  * without touching the file, an `origin_twin_resolved` receipt with the restore command). Anything else stays a per-file
- * hold a person decides (`gbrain repair origin-twins` lists it; `--slug` only detaches). The kill switch, three
+ * hold a person decides (`tenxbrain repair origin-twins` lists it; `--slug` only detaches). The kill switch, three
  * claimants, a tombstone beside a live claimant, deletion and dry runs, the merged twin's restore and purge, and the
  * `pages_live_origin_key` migration with and without twins. Master threw `page_identity_changed` for the whole source.
  *
@@ -53,8 +53,8 @@ async function capture(fn: () => Promise<void>): Promise<string> {
 for (const backend of testBackends()) describe(`[${backend}] #6948 duplicate-origin twins in managed sync`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-6948-e2e-${backend}-`));
-  const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, GBRAIN_INTERACTIVE: '0', CI: '1' };
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-6948-e2e-${backend}-`));
+  const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, TENX_INTERACTIVE: '0', CI: '1' };
   const sync = (opts: Record<string, unknown>) => withEnv(env, () => performSync(engine, opts as Parameters<typeof performSync>[1]));
   const row = async (sourceId: string, slug: string) => (await engine.executeRaw<{ id: number; deleted_at: string | null; compiled_truth: string; source_path: string | null; database_only_reason: string | null }>(
     'SELECT id,deleted_at,compiled_truth,source_path,database_only_reason FROM pages WHERE source_id=$1 AND slug=$2', [sourceId, slug]))[0] ?? null;
@@ -82,7 +82,7 @@ for (const backend of testBackends()) describe(`[${backend}] #6948 duplicate-ori
     for (const twin of twins) {
       // A twin sync imported under another slug carries the tier sync gave its file.
       await write(id, async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.write_trust_tier', $1, true)", [alpha.trust_tier]);
+        await tx.executeRaw("SELECT set_config('tenxbrain.write_trust_tier', $1, true)", [alpha.trust_tier]);
         await tx.putPage(twin.slug, { type: 'note', title: 'Example', compiled_truth: twin.same === false ? 'A different body.' : alpha.compiled_truth,
           timeline: alpha.timeline ?? '', frontmatter: twin.frontmatter ?? {}, content_hash: randomUUID() }, { sourceId: id });
         // Legacy data: no writer records a held origin on a second page any more, so the twin's origin is set directly.
@@ -120,7 +120,7 @@ for (const backend of testBackends()) describe(`[${backend}] #6948 duplicate-ori
     expect(heal).toMatchObject({ resolved: 1, twins_merged: 1, failed: 0, resolved_paths: ['alpha.md'] });
     const receipt = heal.receipts[0] as Record<string, any>;
     expect(receipt).toMatchObject({ status: 'origin_twin_resolved', survivor_slug: 'alpha', twin_slug: 'alpha-copy', links_moved: 1,
-      restore_argv: ['gbrain', 'restore', 'alpha-copy', '--source-id', f.id] });
+      restore_argv: ['tenxbrain', 'restore', 'alpha-copy', '--source-id', f.id] });
     expect(receipt.dropped_frontmatter).toEqual({ aliases: ['Alpha Example'], tags: ['from-twin'], confirmed_by: 'alice-example' });
     const twin = (await row(f.id, 'alpha-copy'))!;
     expect(twin.deleted_at).not.toBeNull();
@@ -134,7 +134,7 @@ for (const backend of testBackends()) describe(`[${backend}] #6948 duplicate-ori
     expect(next.status).not.toBe('blocked_by_failures');
     expect((await row(f.id, 'alpha'))!.compiled_truth).toContain('version two');
     expect((await holds(f.id)).filter(h => h.code === 'origin_conflict')).toEqual([]);
-    // gbrain get alpha-copy resolves to the survivor through the alias.
+    // tenxbrain get alpha-copy resolves to the survivor through the alias.
     const resolved = await engine.executeRaw<{ canonical_slug: string }>('SELECT canonical_slug FROM slug_aliases WHERE source_id=$1 AND alias_slug=$2', [f.id, 'alpha-copy']);
     expect(resolved).toEqual([{ canonical_slug: 'alpha' }]);
   }, 180_000);
@@ -206,7 +206,7 @@ for (const backend of testBackends()) describe(`[${backend}] #6948 duplicate-ori
   test('trust tiers that differ hold trust_tier_differs; a merge never raises a tier', async () => {
     const f = await source([{ slug: 'alpha-copy' }]);
     await write(f.id, async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.write_trust_tier', 'unknown', true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.write_trust_tier', 'unknown', true)");
       await tx.executeRaw("UPDATE pages SET trust_tier='unknown', title='Lowered' WHERE source_id=$1 AND slug='alpha-copy'", [f.id]);
     });
     expect((await engine.executeRaw<{ t: string }>("SELECT trust_tier AS t FROM pages WHERE source_id=$1 AND slug IN ('alpha','alpha-copy') ORDER BY slug", [f.id])).map(r => r.t)[0])
@@ -247,7 +247,7 @@ for (const backend of testBackends()) describe(`[${backend}] #6948 duplicate-ori
     expect(pending).toMatchObject({ name: 'origin_twins', status: 'warn' });
     expect(pending.message).toContain('Index pending');
     expect(pending.message).toContain(`source ${f.id} has 1 file(s) recorded by several live pages`);
-    expect(pending.message).toContain('Preview the fix with gbrain repair origin-twins --source ');
+    expect(pending.message).toContain('Preview the fix with tenxbrain repair origin-twins --source ');
     // Resolve every source's twins with the repair (earlier tests left groups only where a person decides; resolve them by keeping alpha).
     const sources = await engine.executeRaw<{ source_id: string }>(`SELECT DISTINCT source_id FROM pages WHERE deleted_at IS NULL AND source_path IS NOT NULL
       GROUP BY source_id, source_path HAVING count(*) > 1`);

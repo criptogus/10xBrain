@@ -10,19 +10,19 @@
  * Two init paths x three configs (see CATALOG_CONFIGS in
  * test/helpers/schema-catalog.ts):
  *   - engine init: `connect({})` + `initSchema()` (bootstrap + blob + all
- *     migrations), cold (GBRAIN_PGLITE_SNAPSHOT unset).
+ *     migrations), cold (TENX_PGLITE_SNAPSHOT unset).
  *   - schema blob: forward-reference bootstrap + `getPGLiteSchema(dims,
  *     model)` with NO migrations. PGLite has no production standalone path
  *     equivalent to Postgres `db.initSchema()`; this is the closest analogue
  *     and is exactly what the W2 generator emits, before migrations could mask
  *     a generator error (EO12).
- * Plus: a snapshot-restored engine (GBRAIN_PGLITE_SNAPSHOT, the unit-lane fast
+ * Plus: a snapshot-restored engine (TENX_PGLITE_SNAPSHOT, the unit-lane fast
  * path) reaches the same catalog as a cold boot, and the non-default configs
  * provably take the other policy branch.
  *
  * Every capture runs twice (`expectNormalizerStable`), proving the
  * `schema-catalog-lines-v1` normalizer. Regenerate deliberately with
- * `GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/schema-catalog-golden.test.ts`.
+ * `TENX_TEST_UPDATE_GOLDENS=1 bun test test/schema-catalog-golden.test.ts`.
  * The Postgres counterpart is test/e2e/schema-catalog-golden.test.ts.
  */
 

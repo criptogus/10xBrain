@@ -5,7 +5,7 @@
  *
  *   bun scripts/bench/managed-sync-pipeline-spike.ts [--rtt 57] [--out <file.json>] [--keep]
  *
- * Inside one gbrain `engine.transaction` on Postgres, issues `tx.executeRaw`
+ * Inside one tenxbrain `engine.transaction` on Postgres, issues `tx.executeRaw`
  * calls without awaiting between them and checks, from the wire trace
  * (src/core/sql-trace.ts), whether postgres.js sends them on one connection
  * before the first reply (pipelined) and whether they keep their order. Covers
@@ -26,11 +26,11 @@ function flag(name: string, fallback: string): string {
 }
 const RTT = Number(flag('rtt', '57'));
 const KEEP = process.argv.includes('--keep');
-const work = mkdtempSync(join(tmpdir(), 'gbrain-spike-'));
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-spike-'));
 const TRACE = join(work, 'trace.jsonl');
-process.env.GBRAIN_SQL_TRACE = TRACE;
-process.env.GBRAIN_SQL_TRACE_LABEL = 'spike';
-process.env.GBRAIN_HOME = work;
+process.env.TENX_SQL_TRACE = TRACE;
+process.env.TENX_SQL_TRACE_LABEL = 'spike';
+process.env.TENX_HOME = work;
 
 const PG_PORT = 55432, PROXY_PORT = 55433, API_PORT = 58474, BOUNCER_PORT = 56432, BOUNCER_PROXY_PORT = 56433;
 const harness = await startHarness({ pgPort: PG_PORT, proxyPort: PROXY_PORT, apiPort: API_PORT, keep: KEEP });
@@ -41,8 +41,8 @@ function docker(args: string[], allowFail = false): string {
   if (r.status !== 0 && !allowFail) throw new Error(`docker ${args.join(' ')} failed: ${r.stderr || r.stdout}`);
   return (r.stdout ?? '').trim();
 }
-docker(['rm', '-f', 'gbrain-spike-pgbouncer'], true);
-docker(['run', '-d', '--name', 'gbrain-spike-pgbouncer', '--network', 'host', '-e', `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:${PG_PORT}/postgres`,
+docker(['rm', '-f', 'tenxbrain-spike-pgbouncer'], true);
+docker(['run', '-d', '--name', 'tenxbrain-spike-pgbouncer', '--network', 'host', '-e', `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:${PG_PORT}/postgres`,
   '-e', `LISTEN_PORT=${BOUNCER_PORT}`, '-e', 'LISTEN_ADDR=127.0.0.1', '-e', 'POOL_MODE=transaction', '-e', 'AUTH_TYPE=scram-sha-256', '-e', 'MAX_PREPARED_STATEMENTS=0', '-e', 'IGNORE_STARTUP_PARAMETERS=extra_float_digits,statement_timeout,idle_in_transaction_session_timeout,lock_timeout,options',
   'edoburu/pgbouncer:latest']);
 /** Puts the bench's loopback toxiproxy (plain HTTP on 127.0.0.1, as in managed-sync-catchup-lib.ts) in front of PgBouncer. */
@@ -142,7 +142,7 @@ async function suite(url: string, label: string): Promise<CaseResult[]> {
   return out;
 }
 
-const report: Record<string, unknown> = { schema: 'gbrain.bench.pipeline-spike/v1', rtt_ms: RTT, started_at: new Date().toISOString(), suites: {} };
+const report: Record<string, unknown> = { schema: 'tenxbrain.bench.pipeline-spike/v1', rtt_ms: RTT, started_at: new Date().toISOString(), suites: {} };
 try {
   const direct = harness.proxyUrl('postgres');
   const bouncer = `postgresql://postgres:postgres@127.0.0.1:${BOUNCER_PROXY_PORT}/postgres`;
@@ -158,7 +158,7 @@ try {
     for (const c of cases) console.log(`| ${c.name.replace(/^[^:]*: /, '')} | ${c.wall_ms} | ${c.records} | ${c.waves} | ${c.describes} | ${c.pipelined} | ${c.order_kept ?? ''} | ${c.errors ? JSON.stringify(c.errors) : ''} |`);
   }
   console.log(`\nreport: ${out}`);
-  if (!KEEP) { docker(['rm', '-f', 'gbrain-spike-pgbouncer'], true); rmSync(work, { recursive: true, force: true }); }
+  if (!KEEP) { docker(['rm', '-f', 'tenxbrain-spike-pgbouncer'], true); rmSync(work, { recursive: true, force: true }); }
   harness.stop();
 }
 process.exit(0);

@@ -3,7 +3,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { MIGRATIONS } from '../src/core/migrate.ts';
 import { resetFtsLanguageCache } from '../src/core/fts-language.ts';
 
-const ENV_KEY = 'GBRAIN_FTS_LANGUAGE';
+const ENV_KEY = 'TENX_FTS_LANGUAGE';
 const originalLang = process.env[ENV_KEY];
 
 beforeEach(() => {

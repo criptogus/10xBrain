@@ -1,4 +1,4 @@
-// Regression test: `gbrain extract --explain <kind> --json` must not crash
+// Regression test: `tenxbrain extract --explain <kind> --json` must not crash
 // on extract_rollup_7d's aggregate columns. Postgres's SUM(integer) returns
 // bigint (halt_count/eval_pass_count/eval_fail_count/round_completed_count
 // are all INT columns) — postgres.js surfaces that as JS `bigint`, which
@@ -27,7 +27,7 @@ let tmpDir: string;
 beforeEach(() => {
   _resetPackCacheForTests();
   _resetPackLocatorForTests();
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-extract-explain-test-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-extract-explain-test-'));
 });
 
 afterEach(() => {
@@ -80,7 +80,7 @@ function failingRollupEngine(): BrainEngine {
 describe('runExtractExplain — failing rollup query (pre-v106 brain)', () => {
   it('--json emits rollup_7d: null and still renders the rest of the envelope', async () => {
     let out = '';
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       out = await runAndCapture(failingRollupEngine(), ['--json']);
     });
     const parsed = JSON.parse(out);
@@ -90,7 +90,7 @@ describe('runExtractExplain — failing rollup query (pre-v106 brain)', () => {
 
   it('text path prints "no runs recorded" instead of failing the command', async () => {
     let out = '';
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       out = await runAndCapture(failingRollupEngine());
     });
     expect(out).toContain('Kind: atoms');
@@ -115,7 +115,7 @@ describe('runExtractExplain --json', () => {
       last_updated_at: null,
     }, capturedSql);
 
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       await runAndCapture(engine, ['--json']);
     });
 
@@ -142,7 +142,7 @@ describe('runExtractExplain --json', () => {
       last_updated_at: '2026-08-24T16:25:18.409Z',
     });
 
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const output = await runAndCapture(engine, ['--json']);
       expect(() => JSON.parse(output)).not.toThrow();
       const parsed = JSON.parse(output);
@@ -168,7 +168,7 @@ describe('runExtractExplain --json', () => {
       last_updated_at: '2026-08-24T16:25:18.409Z',
     });
 
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const output = await runAndCapture(engine, ['--json']);
       expect(() => JSON.parse(output)).not.toThrow();
       const parsed = JSON.parse(output);
@@ -186,7 +186,7 @@ describe('runExtractExplain --json', () => {
       last_updated_at: null,
     });
 
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const jsonOutput = await runAndCapture(engine, ['--json']);
       expect(() => JSON.parse(jsonOutput)).not.toThrow();
       const parsed = JSON.parse(jsonOutput);
@@ -211,7 +211,7 @@ describe('runExtractExplain --json', () => {
       last_updated_at: '2026-08-24T16:25:18.409Z',
     });
 
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_SCHEMA_PACK: undefined }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_SCHEMA_PACK: undefined }, async () => {
       const output = await runAndCapture(engine);
       expect(output).toContain('halts:');
       expect(output).toContain('rounds_completed:');

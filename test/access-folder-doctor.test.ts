@@ -39,7 +39,7 @@ describe('folder-rule doctor checks (pglite, repo-less)', () => {
     try { await expect(proposeRevision(engine, SRC, [rule('alice', 'partners/alice-example/', ['member:alice-example'])], { origin: 'cli', store: 'database' })).rejects.toThrow('interrupted'); }
     finally { policySeams.afterInstall = undefined; }
     const c = (await run()).access_policy_pending;
-    expect(c).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'access', 'resume', '--source', SRC], verify: { argv: ['gbrain', 'doctor', '--only', 'access_policy_pending', '--json'] } } });
+    expect(c).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'access', 'resume', '--source', SRC], verify: { argv: ['tenxbrain', 'doctor', '--only', 'access_policy_pending', '--json'] } } });
     expect(c.details.sources[0]).toMatchObject({ source: SRC, prefixes: ['partners/alice-example/'], drifted: 1 });
     await resumePolicy(engine, SRC);
     expect((await run()).access_policy_pending.status).toBe('ok');
@@ -48,7 +48,7 @@ describe('folder-rule doctor checks (pglite, repo-less)', () => {
   test('a held widening names the revision and previews with apply', async () => {
     await proposeRevision(engine, SRC, [], { origin: 'cli' });
     const c = (await run()).access_policy_widening_held;
-    expect(c).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'access', 'apply', '--source', SRC, '--json'], ask_user: true } });
+    expect(c).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'access', 'apply', '--source', SRC, '--json'], ask_user: true } });
     expect(c.details.sources[0].changes).toEqual(['removed alice (partners/alice-example/)']);
     await proposeRevision(engine, SRC, [rule('alice', 'partners/alice-example/', ['member:alice-example'])], { origin: 'revert' });
     expect((await run()).access_policy_widening_held.status).toBe('ok');
@@ -64,7 +64,7 @@ describe('folder-rule doctor checks (pglite, repo-less)', () => {
   test('a git store with no visible work tree is a store mismatch, fixed by a migrate preview', async () => {
     expect((await run()).access_policy_store_mismatch.status).toBe('ok');
     await writeAccessStore(engine, SRC, 'git');
-    expect((await run()).access_policy_store_mismatch).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'access', 'rule', 'migrate', '--source', SRC, '--json'], ask_user: true } });
+    expect((await run()).access_policy_store_mismatch).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'access', 'rule', 'migrate', '--source', SRC, '--json'], ask_user: true } });
     await writeAccessStore(engine, SRC, 'database');
   }, 60_000);
 });

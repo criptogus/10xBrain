@@ -16,7 +16,7 @@ import {
 } from '../src/core/ai/gateway.ts';
 import { BudgetExhausted, BudgetTracker } from '../src/core/budget/budget-tracker.ts';
 
-const tmp = mkdtempSync(join(tmpdir(), 'gbrain-w13-reserve-'));
+const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-w13-reserve-'));
 const tracker = (maxCostUsd?: number) => new BudgetTracker({ label: 'w13', auditPath: join(tmp, 'budget.jsonl'), ...(maxCostUsd !== undefined ? { maxCostUsd } : {}) });
 const origFetch = globalThis.fetch;
 afterEach(() => { __setGenerateTextTransportForTests(null); globalThis.fetch = origFetch; resetGateway(); });

@@ -6,7 +6,7 @@
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  1. Contract: file_upload and ontology_propose by a stored decomposed spelling attach to that page even when a
  *     composed page that prints the same name exists; restore_page by the stored spelling restores the page that
- *     delete_page soft-deleted by that spelling; `gbrain takes horizon set|clear` by a stored spelling addresses the
+ *     delete_page soft-deleted by that spelling; `tenxbrain takes horizon set|clear` by a stored spelling addresses the
  *     take on that page, not on its composed look-alike.
  *  2. Regression: the #9908 bundle review of PR 9944 (three findings). The write wrapper normalized the slug before it
  *     resolved the stored spelling, so an upload to a private decomposed page attached the file to its public
@@ -34,7 +34,7 @@ import { readTakeHorizons } from '../src/core/takes-horizon.ts';
 const NFD = 'coll/caf\u0065\u0301-write';
 const NFC = 'coll/caf\u00e9-write';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-slug-stored-writes-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-slug-stored-writes-'));
 let engine: PGLiteEngine;
 let stored: BrainEngine;
 

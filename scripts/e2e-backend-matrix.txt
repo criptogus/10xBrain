@@ -1,10 +1,10 @@
 # E2E backend matrix (refactor wave 1, docs/TESTING.md#e2e-backend-matrix).
 #
 # scripts/run-e2e.sh runs every file listed here twice when a pooled target is
-# configured: once against DATABASE_URL (direct Postgres, GBRAIN_TEST_BACKEND=
-# postgres-direct), then with DATABASE_URL=$GBRAIN_PGBOUNCER_E2E_URL (the same
+# configured: once against DATABASE_URL (direct Postgres, TENX_TEST_BACKEND=
+# postgres-direct), then with DATABASE_URL=$TENX_PGBOUNCER_E2E_URL (the same
 # database through transaction-mode PgBouncer, explicit ?prepare=false,
-# GBRAIN_TEST_BACKEND=pgbouncer). Both passes must execute the same non-zero
+# TENX_TEST_BACKEND=pgbouncer). Both passes must execute the same non-zero
 # number of tests. The PGLite arm of each file runs in-process in both passes;
 # the E5 PGLite arm is test/executor-binding-matrix.test.ts (unit lane).
 #

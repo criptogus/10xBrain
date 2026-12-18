@@ -1,9 +1,9 @@
 # Brain markdown format: contract for the Rust port
 
-Source: gbrain at commit 8bbfd0b5e8 (VERSION 0.60.733.0), with facts refreshed to
+Source: 10xbrain at commit 8bbfd0b5e8 (VERSION 0.60.733.0), with facts refreshed to
 master `116d737413` (VERSION 0.60.769.0, 2026-11-24) and then to master `d97ddd139c`
 (2026-11-29, VERSION `0.60.786.0`; full sha `d97ddd139cf327a8ea86631be36ef6cd7706d85b`). Paths are relative to
-the gbrain repo root (gbrain (`github.com/garrytan/gbrain`)) unless absolute. Line numbers on
+the 10xbrain repo root (10xbrain (`github.com/garrytan/10xbrain`)) unless absolute. Line numbers on
 facts that did not change come from the working tree at `8bbfd0b5e8` or `116d737413`,
 as each citation says. New or changed facts cite `d97ddd139c`, unless the
 citation names another pin.
@@ -55,7 +55,7 @@ the repo was modified). Everything else is from reading the code, marked
   code page, not skipped.
 - Image extensions: `png jpg jpeg gif webp heic heif avif`
   (`src/core/sync.ts:275-287`). Admitted only when
-  `GBRAIN_EMBEDDING_MULTIMODAL === 'true'` (`src/core/sync.ts:294-296`).
+  `TENX_EMBEDDING_MULTIMODAL === 'true'` (`src/core/sync.ts:294-296`).
 - The sync strategy default inside `classifySync` is `markdown`
   (`src/core/sync.ts:657`). Sources can store their own `strategy`
   (`SYNC_STRATEGIES` at `src/core/sync.ts:50`: `markdown`, `code`, `auto`).
@@ -65,13 +65,13 @@ the repo was modified). Everything else is from reading the code, marked
 Nothing in the importer requires a particular top-level directory. The layout
 below is the recommended schema, not a constraint:
 
-- `docs/GBRAIN_RECOMMENDED_SCHEMA.md:115-161` shows `people/`, `companies/`,
+- `docs/TENX_RECOMMENDED_SCHEMA.md:115-161` shows `people/`, `companies/`,
   `deals/`, `meetings/`, `projects/`, `ideas/`, `concepts/`, `writing/`,
   `programs/`, `org/`, `civic/`, `media/`, `personal/`, `household/`,
   `hiring/`, `sources/`, `prompts/`, `inbox/`, `archive/`. Each directory has a
   `README.md` resolver, and the root has `RESOLVER.md`, `schema.md`, `index.md`,
   `log.md`. Those scaffolding names are skipped by sync (section 1.3).
-- Type from path: `GBRAIN_BASE_PATH_PREFIXES` (`src/core/markdown.ts:1072-1095`,
+- Type from path: `TENX_BASE_PATH_PREFIXES` (`src/core/markdown.ts:1072-1095`,
   the hardcoded pre-v0.38 table). Matching is substring on `'/' + lowercased
   path` (`inferTypeWithPrefixes`, `markdown.ts:1214-1226`), so `people/` matches
   at any depth, and the first row in table order wins. Entries include
@@ -82,12 +82,12 @@ below is the recommended schema, not a constraint:
   (meeting); `life/events/` (event); `life/diary/` (diary); `wiki/analysis/`,
   `wiki/guides/`, `wiki/hardware/`, `wiki/architecture/`, `wiki/concepts/`,
   `writing/`. Anything else is `concept`.
-- Pack-driven types: `src/core/schema-pack/base/gbrain-base-v2.yaml` (the
+- Pack-driven types: `src/core/schema-pack/base/10xbrain-base-v2.yaml` (the
   fresh-install default, per `docs/architecture/type-taxonomy.md`). Its
   `page_types[].path_prefixes` are used when the caller passes `activePack` to
   `parseMarkdown` (`markdown.ts:459`, `inferTypeAndSubtypeFromPack` at
   `markdown.ts:1155-1212`). Examples: `person` = `people/`, `person/`
-  (`gbrain-base-v2.yaml:66-70`); `extract_receipt` = `extracts/`
+  (`10xbrain-base-v2.yaml:66-70`); `extract_receipt` = `extracts/`
   (`:408-412`); `facts`, `question`, `code`, `stored-object` have no prefixes.
 - Two type tables therefore coexist. Callers that do not pass `activePack`
   get the hardcoded table. Which production callers pass it is an open question
@@ -107,12 +107,12 @@ Evaluated per relative path, segment by segment, by `classifySync`
      `vendor`, `dist`, `build`, `venv`, `.raw`. `ops` was removed on purpose
      (`sync.ts:382-387`); do not re-add it.
    - any segment ending in `.raw`;
-   - the reserved folder `.gbrain-owned` (`OWNED_FOLDER_ROOT`,
+   - the reserved folder `.tenxbrain-owned` (`OWNED_FOLDER_ROOT`,
      `src/core/owned-folder/root.ts:6`; `src/core/sync.ts:469` at `116d737413`). A
      source such as an iMessage source keeps its pages as day files under
-     `.gbrain-owned/<source-id>/` in the default source's checkout, and only that
+     `.tenxbrain-owned/<source-id>/` in the default source's checkout, and only that
      source's own writer reads or writes there. `includeHidden` cannot waive this
-     rule, and `gbrain sync` and `gbrain import` refuse a root inside it
+     rule, and `10xbrain sync` and `10xbrain import` refuse a root inside it
      (`assertNotOwnedRoot`, `src/core/owned-folder/paths.ts:47`,
      `src/commands/sync/perform.ts:95-101`, `src/commands/import.ts:519`, all at
      `116d737413`);
@@ -135,16 +135,16 @@ The full-sync walker follows the same rules (`src/commands/import.ts:1294-1330`,
 `isCollectibleForWalker`). The FS walker `walkBrainRepo` skips every dot entry
 and `node_modules` and keeps `.md` only (`src/core/disk-walk.ts:38-60`).
 
-### 1.4 `gbrain.yml`
+### 1.4 `tenxbrain.yml`
 
 - Location: the brain repo root. This repo's own example is
-  `gbrain.yml (gbrain repo root)`.
+  `tenxbrain.yml (10xbrain repo root)`.
 - The reader is a hand-rolled parser, not a YAML library
   (`src/core/storage-config.ts:1-30` explains why gray-matter was dropped).
   It reads only a top-level `storage:` section with these list keys:
   - `db_tracked`: directories kept in git (human-curated).
-  - `db_only`: directories kept in the database only; gbrain writes them to disk
-    as a cache and gitignores them. `gbrain export --restore-only` repopulates
+  - `db_only`: directories kept in the database only; 10xbrain writes them to disk
+    as a cache and gitignores them. `10xbrain export --restore-only` repopulates
     them.
   - `keep_db` (optional): directories where drifted pages are reconciled to the
     database copy by the canonical owner host (`storage-config.ts:17-22`).
@@ -157,16 +157,16 @@ and `node_modules` and keeps `.md` only (`src/core/disk-walk.ts:38-60`).
   (`storage-config.ts:332`). `db_only` lookups are case-insensitive
   (`storage-config.ts:479-499`, issue #3766).
 - A directory in both tiers is an error (`StorageConfigError`, `docs/storage-tiering.md:39`).
-- Derive-phase defaults are implicitly db-only, not written to `gbrain.yml`:
+- Derive-phase defaults are implicitly db-only, not written to `tenxbrain.yml`:
   `life/events/`, `atoms/`, `concepts/`, `extracts/`, `dream-cycle-summaries/`,
   `reports/drift-` (`storage-config.ts:469-484`).
 - Effect of `db_only` on git: sync appends a managed block headed
-  `# Auto-managed by gbrain (db_only directories)` to the root `.gitignore`
+  `# Auto-managed by 10xbrain (db_only directories)` to the root `.gitignore`
   (`src/commands/sync/gitignore.ts:180`, `d97ddd139c`). A `db_only` directory with
   no inner slash is written anchored to the repo root (`/decisions/`), and a nested
   one is written as is (`gitignore.ts:169`).
   An existing plain or anchored line for the same directory is not added again. It
-  is skipped when `GBRAIN_NO_GITIGNORE=1` (`gitignore.ts:64`) or when the repo is a
+  is skipped when `TENX_NO_GITIGNORE=1` (`gitignore.ts:64`) or when the repo is a
   submodule.
 
 ### 1.5 Sidecars, attachments, redirects
@@ -176,9 +176,9 @@ and `node_modules` and keeps `.md` only (`src/core/disk-walk.ts:38-60`).
   - Export: `<dir>/.raw/<leaf>.json`, one JSON object keyed by raw source name,
     2-space indent plus a trailing newline (`src/core/export-stage.ts:67-87`,
     `src/commands/export.ts:161`).
-  - `gbrain files upload --page`: `<pageDir>/.raw/<pageName>/<basename>`
+  - `10xbrain files upload --page`: `<pageDir>/.raw/<pageName>/<basename>`
     (`src/commands/files.ts:291-296`).
-  - `docs/GBRAIN_RECOMMENDED_SCHEMA.md:441` and the comment at
+  - `docs/TENX_RECOMMENDED_SCHEMA.md:441` and the comment at
     `src/core/sync.ts:410-411` use `<name>.raw/` or `.raw/` directories with
     per-source JSON. This is the documented convention; the code above is what
     actually writes.
@@ -200,10 +200,10 @@ and `node_modules` and keeps `.md` only (`src/core/disk-walk.ts:38-60`).
 
 ### 1.6 Per-directory and per-machine dotfiles (not brain content)
 
-- `.gbrain-source`: one line, a source id, written in the current directory by
-  `gbrain sources attach` (`src/commands/sources.ts:1161-1163`). Read by
+- `.tenxbrain-source`: one line, a source id, written in the current directory by
+  `10xbrain sources attach` (`src/commands/sources.ts:1161-1163`). Read by
   `src/core/source-resolver.ts:40`.
-- `.gbrain-mount`: first line is a brain id. Walked up to 50 ancestors. Refused
+- `.tenxbrain-mount`: first line is a brain id. Walked up to 50 ancestors. Refused
   if it is a symlink, not owned by the user, or world-writable
   (`src/core/brain-resolver.ts:29-60`).
 - Neither file is inside the brain repo's page namespace. Neither is synced.
@@ -423,7 +423,7 @@ Standing rule (`src/core/rules/record.ts`, `d97ddd139c`):
   recognized. A missing or unrecognized status, removal of the rule type, or a
   deleted stored page does not trigger it. Other admission gates still apply.
   A remote write that names a `rules/` slug is refused `rule_owner_only` unless it
-  runs inside the rule-writer scope that the `correct` verb and `gbrain rules` use
+  runs inside the rule-writer scope that the `correct` verb and `10xbrain rules` use
   (`assertRuleSlugWrite`, `:41-45`). A remote page outside `rules/` is refused if
   its incoming or stored type is `rule`, and this frontmatter check has no
   rule-writer exception (`admitRuleFrontmatter`, `:49-52`).
@@ -483,7 +483,7 @@ Household page (`src/core/household/record.ts`, `d97ddd139c`):
 - A remote caller cannot widen a record or retype it to another type, and on a
   brain that serves several people only the owner can change a subject's
   `household_role` (`placement.ts:276-294`, `subjectAdmission` `:296-316`). The
-  owner uses `gbrain household replace --about <slug>`.
+  owner uses `10xbrain household replace --about <slug>`.
 - A page with type `household`, type `rule` or a `household_role` key is never
   appended to by the segmented fact-fence splice
   (`src/core/facts/fence-fact-append.ts:242`, section 2.6).
@@ -495,7 +495,7 @@ paths pass). `inferFrontmatter` (`src/core/frontmatter-inference.ts:276-416`)
 emits `title`, `type`, `date` (quoted), `source`, and `tags` as
 `tags: ['a', 'b']`. The default type for an unmatched path is `note`
 (`frontmatter-inference.ts:296-298`), which is not the parser's `concept`. The
-file on disk is not changed unless `gbrain frontmatter generate --fix` is run.
+file on disk is not changed unless `10xbrain frontmatter generate --fix` is run.
 
 Frontmatter-key classes, in code:
 
@@ -556,7 +556,7 @@ Timeline entries (what the DB extracts from the timeline text):
 date form `- 2020年1月2日 | ...` at `timeline-citations.ts`). The `Source — Summary`
 split applies to pipe-separated bullets only (`:2180-2190`, `findTimelineSourceDelimiter`).
 A date must be a real calendar date. A materialized row carries the
-`<!-- gbrain:materialized v1 <hash> -->` provenance line above it (section 2.6).
+`<!-- 10xbrain:materialized v1 <hash> -->` provenance line above it (section 2.6).
 
 ### 2.6 Fences and section markers (exact syntax)
 
@@ -574,15 +574,15 @@ essentials follow.
 ```
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- 10xbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Charlie Example's base salary is $210,000 | fact | 1.0 | private | medium | 2026-09-01 |  | daily/2026-09-15 |  |
 | 2 | ~~Old claim~~ | fact | 1.0 | private | medium | 2025-06-01 | 2026-01-15 | companies/acme-example | superseded by #3 |
-<!--- gbrain:facts:end -->
+<!--- 10xbrain:facts:end -->
 ```
 
-- The markers have THREE dashes after `<!`: `<!--- gbrain:facts:begin -->`.
+- The markers have THREE dashes after `<!`: `<!--- 10xbrain:facts:begin -->`.
   This is easy to get wrong in the port: the takes, links and facts constants all
   use the three-dash form (`takes-fence.ts:124-125`, `links-fence.ts:26-27`).
 - Column set (`FACTS_FENCE_COLUMNS`, `facts-fence.ts:204-207`): `#`, `claim`,
@@ -671,12 +671,12 @@ essentials follow.
 ```
 ## Takes
 
-<!--- gbrain:takes:begin -->
+<!--- 10xbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | The user believes charlie-example is underperforming on on-call | take | brain | 0.7 | 2026-09 | meetings/2026-09-12-staff-sync |
 | 2 | Payments v2 settlement ships in Q4 | bet | people/charlie-example | 0.6 | 2026-09 | projects/payments-v2 |
-<!--- gbrain:takes:end -->
+<!--- 10xbrain:takes:end -->
 ```
 
 - Narrow layout, 7 cells: `# claim kind who weight since source`. Wide layout,
@@ -699,11 +699,11 @@ essentials follow.
 ```
 ## Links
 
-<!--- gbrain:links:begin -->
+<!--- 10xbrain:links:begin -->
 | to | type | source | valid_from | valid_until | context |
 |---|---|---|---|---|---|
 | companies/acme-example | works_at | manual | 2025-03-01 |  | met at a conference |
-<!--- gbrain:links:end -->
+<!--- 10xbrain:links:end -->
 ```
 
 - Columns: `to`, `type`, `source`, `valid_from`, `valid_until`, `context`
@@ -724,7 +724,7 @@ marker, not a fence.
 **Materialized timeline row** (`src/core/timeline-marker.ts:1-13`):
 
 ```
-<!-- gbrain:materialized v1 3f9a0c1d2e4b -->
+<!-- 10xbrain:materialized v1 3f9a0c1d2e4b -->
 - **2026-07-01** | legacy — Kickoff held before write-through
 ```
 
@@ -734,11 +734,11 @@ extractors skip it, and remote bodies and chunk text drop it
 (`timeline-marker.ts:57-58`, `markdown-chunks.ts:23`). A marker whose hash no
 longer matches the bullet below it marks nothing.
 
-**Other `<!-- gbrain:... -->` markers.** These also appear in code:
-`gbrain:pinned-question v1` (`src/core/questions/pages.ts:23`);
-`gbrain:brain-first:begin/end` (`BRAIN_FIRST_BEGIN`/`END`); and
-`gbrain:skills`, `gbrain:skillpack`, `gbrain:writeback-contract`,
-`gbrain:ambient-writeback`, `gbrain:skill-pins` blocks, which the skill
+**Other `<!-- 10xbrain:... -->` markers.** These also appear in code:
+`10xbrain:pinned-question v1` (`src/core/questions/pages.ts:23`);
+`10xbrain:brain-first:begin/end` (`BRAIN_FIRST_BEGIN`/`END`); and
+`10xbrain:skills`, `10xbrain:skillpack`, `10xbrain:writeback-contract`,
+`10xbrain:ambient-writeback`, `10xbrain:skill-pins` blocks, which the skill
 installers write into agent instruction files. The installers are outside this
 doc's scope.
 
@@ -750,7 +750,7 @@ doc's scope.
   `<br>`, `<br/>`, `<br />` case-insensitively to `\n` (`decodeFenceCell`,
   `:64-70`).
 - A fence-marker string inside a cell is escaped so it never becomes a live
-  marker: `gbrain:facts:begin` becomes `gbrain&#58;facts:begin`, and each
+  marker: `10xbrain:facts:begin` becomes `10xbrain&#58;facts:begin`, and each
   additional encoding level adds `amp;` (`encodeFenceMarkers`, `src/core/fence-shared.ts:91`).
   Decoding removes exactly one level, so the codec is injective (#5395).
 - A separator row is every cell matching `^[-:\s]+$` (`isSeparatorRow`).
@@ -876,7 +876,7 @@ page again." `createsPage` is set by each caller.
   (`src/commands/sync/holds.ts:174`).
 - Managed sync: `createsPage: !snapshot`, so only a path with no stored page
   creates one (`src/core/persistence/sync-prepare.ts:340`).
-- `gbrain import` of a file (`importFromFile`): `createsPage` is true when the
+- `10xbrain import` of a file (`importFromFile`): `createsPage` is true when the
   slug is 255 characters or fewer, or when no page (deleted ones included) exists
   at that slug (`src/core/import-file.ts:1070-1071`). A page an older sync
   stored under a longer slug is therefore not held, and keeps syncing.
@@ -903,12 +903,12 @@ name. Both are at `d97ddd139c`.
   not the normalized slug. Unlike the import hold, it refuses even when a page
   already exists at the normalized slug.
 
-Both messages name the repair that moves the page, `gbrain repair slug-spelling
+Both messages name the repair that moves the page, `10xbrain repair slug-spelling
 --source <id>` (`legacy-slug-put.ts:23-45`, `:60-70`). On a managed brain
 they say a person has to decide how to rename the page instead, and the page stays
 readable and editable by its stored spelling.
 
-`gbrain repair slug-spelling` (`src/core/repair/slug-spelling.ts`, header
+`10xbrain repair slug-spelling` (`src/core/repair/slug-spelling.ts`, header
 comment, `d97ddd139c`) moves a page stored under an older spelling to its normal
 slug (`normalizeSlug`: lowercase, then Unicode NFC). It is explicit only,
 preview-bound and refused for a remote caller; `--all`, the maintenance cycle
@@ -1114,7 +1114,7 @@ that a fence row may not carry. The DB CHECK on `link_source` is the regex
   reading as `works_at`, #3957 and the 2026-10-05T03 bump).
 - Typed relation lines (`src/core/line-grammar.ts`) state their type directly. A
   verb that belongs to another link in the window does not type this one.
-- Allowed link types for the pack: `link_types` in `gbrain-base-v2.yaml:425-470`
+- Allowed link types for the pack: `link_types` in `10xbrain-base-v2.yaml:425-470`
   (`partner_of`, `relates_to`, `mentions`, `discusses`, `owes_to`,
   `awaiting_reply_from`, `founded`, `works_at`, `invested_in`, `advises`,
   `sourced_from`, `derived_from`, `supersedes`, `redirects_to`, `attended`,
@@ -1126,7 +1126,7 @@ that a fence row may not carry. The DB CHECK on `link_source` is the regex
 
 - Backlinks are a query over the `links` table (DB), for example `get_backlinks`.
   They are not stored in the page file.
-- `gbrain check-backlinks check|fix` (`src/commands/backlinks.ts`, header 1-10)
+- `10xbrain check-backlinks check|fix` (`src/commands/backlinks.ts`, header 1-10)
   is the one command that writes backlinks into files. It finds entity mentions
   with the canonical extractor (`extractEntityRefs`, imported at the top of the file), and
   for each target page without a back-link it adds one.
@@ -1156,7 +1156,7 @@ that a fence row may not carry. The DB CHECK on `link_source` is the regex
 
 Section 1.1 and 1.3 give the classifier. In short, `isSyncable(path, opts)`
 (`src/core/sync.ts:686`) is true when `classifySync` returns null. The walker used
-by `gbrain import` and `sync --full` (`isCollectibleForWalker`,
+by `10xbrain import` and `sync --full` (`isCollectibleForWalker`,
 `src/commands/import.ts:1294`) uses the same checks, so full and incremental sync
 agree (#2607).
 
@@ -1207,7 +1207,7 @@ Status letters (`sync.ts:211-260`, `sync-delta.ts` header):
 - `A`: added. `M`: modified. `T`: typechange (file to symlink or back), treated as
   modified. `U`: unmerged, treated as modified. `D`: deleted.
 - `R<score>`: renamed from `old` to `new`, with the similarity score kept. `C`
-  (copy, needs `-C`, which gbrain does not pass): the destination is added.
+  (copy, needs `-C`, which 10xbrain does not pass): the destination is added.
 - Quoted paths (`"people/Jason \"Jay\" Strand.md"`) are unquoted by
   `unquoteGitPath` (`sync.ts:181-209`, #3897). Octal escapes are decoded as bytes,
   then UTF-8 once.
@@ -1240,7 +1240,7 @@ capped by `sync.max_deletes` (default 500) and `sync.max_delete_ratio` (default
 when the cap is exceeded is in `sync-reconcile.ts`, not re-verified here.
 
 A renamed page keeps its attachments. When a page is renamed (a renamed file
-synced from Git, or `gbrain repair rename-identity`), `moveSlugBindings` updates
+synced from Git, or `10xbrain repair rename-identity`), `moveSlugBindings` updates
 `files.page_slug` for the rows bound to that page by `page_id`
 (`src/core/page-state/rename-alias.ts:122-124`, `d97ddd139c`). A `files` row with
 no `page_id` stays under the old name. When two pages are folded, the surviving
@@ -1248,7 +1248,7 @@ page takes the retired page's attachments and their slug (`:170`). The
 `file_upload` operation resolves the page id before it uploads and reads the
 page's current slug by that id at insertion, so an upload that overlaps a rename
 is stored under the new name (`src/core/ops/files.ts:133,173-174`). The CLI
-`gbrain files upload --page` captures the slug, uploads, then looks the page up
+`10xbrain files upload --page` captures the slug, uploads, then looks the page up
 by that original slug (`src/commands/files.ts:175,205,214-215`). A rename during
 the upload can leave that attachment under the old slug with no `page_id`.
 
@@ -1263,8 +1263,8 @@ holds (`d97ddd139c`). Among them, the file did not move to another live page
 already held the page (its hold names another `run_id`). A page held by the
 pass that first sees the deletion is deleted by a later pass, so a move
 committed as two commits is read whole. The delete is an ordinary soft delete
-with the usual restore window. The same move rules back `gbrain repair
-ghost-pages` and `gbrain repair moved-pages` (`src/core/repair/ghost-pages.ts`,
+with the usual restore window. The same move rules back `10xbrain repair
+ghost-pages` and `10xbrain repair moved-pages` (`src/core/repair/ghost-pages.ts`,
 `src/core/persistence/moved-pages.ts`; the code of both was not read beyond the
 changelog entries for #10242, #10253, unverified).
 
@@ -1274,7 +1274,7 @@ again. For a configured local pass in committed mode, outside conversion and
 classify-only admission, the drained round and its reread must both be in
 committed mode. If every path there is settled and no write of the source is
 open, the last round checkpoints that older commit and records `stamped_behind` with the commit and the
-HEAD the pass saw (`src/core/persistence/sync-prepare.ts:596`; `sync-pass-run.ts:833-839,1023-1024`). `gbrain sync status`
+HEAD the pass saw (`src/core/persistence/sync-prepare.ts:596`; `sync-pass-run.ts:833-839,1023-1024`). `10xbrain sync status`
 then reads `pass_unfinished` (`src/core/persistence/sync-pass-status.ts:162`,
 `:204`), the next pass is a full read and never idle even when paused
 (`src/core/persistence/sync-pass-run.ts:521-522`), and the next plain sync
@@ -1397,7 +1397,7 @@ is still compared once, so an old row can be stamped without a re-chunk
 
 ### 5.6 Export and the round-trip rule
 
-`gbrain export --dir <out>` (`src/commands/export.ts`) writes one markdown file per
+`10xbrain export --dir <out>` (`src/commands/export.ts`) writes one markdown file per
 page (`exportPagePath`, section 3.6), plus a `.raw/<leaf>.json` sidecar per page
 with raw data. The output is staged and published atomically. A collision is an
 error and nothing is published (`ExportPathCollision`, `export-stage.ts:90`).
@@ -1437,10 +1437,10 @@ original file's bytes. Known byte differences from the original file:
 
 What a Rust round-trip test should check, in order: slug, type, title, tags,
 the hash over the parsed values, and the fences. Byte equality with the input
-is not required. Byte equality with gbrain's own output is required for files that
-gbrain wrote, because they are the canonical form.
+is not required. Byte equality with 10xbrain's own output is required for files that
+10xbrain wrote, because they are the canonical form.
 
-### 5.7 Write-back: when gbrain modifies files
+### 5.7 Write-back: when 10xbrain modifies files
 
 The system-of-record doc (`docs/architecture/system-of-record.md`) says canonical
 Markdown is the source of truth for file-backed knowledge, and the database is a
@@ -1457,16 +1457,16 @@ rebuildable index for it. The places that write to brain files are:
    only replace the fence text. A fence that does not parse cleanly is refused
    before any rewrite (`assertFenceRewritable`, `fence-shared.ts`, #6188).
 3. Timeline write-through (`src/core/timeline-write-through.ts`) splices a timeline
-   block and may add a `<!-- gbrain:materialized v1 ... -->` line (section 2.6).
+   block and may add a `<!-- 10xbrain:materialized v1 ... -->` line (section 2.6).
 4. `check-backlinks fix` (section 4.7).
-5. `gbrain frontmatter generate --fix` and `repair frontmatter`: write synthesized
+5. `10xbrain frontmatter generate --fix` and `repair frontmatter`: write synthesized
    frontmatter (`frontmatter-inference.ts` header). Plain import does not write.
 6. Sync writes the managed `.gitignore` block for `db_only` directories
    (`src/commands/sync/gitignore.ts:180`).
-7. Sync may create the first commit of an unborn repo, `gbrain: initial commit
+7. Sync may create the first commit of an unborn repo, `10xbrain: initial commit
    (auto-init by sync)`, with hooks disabled (`src/core/sync-git.ts:464-620`). It
    refuses to run on a repo with commits. The staged files exclude the `db_only`
-   directories and the reserved `.gbrain-owned` folder
+   directories and the reserved `.tenxbrain-owned` folder
    (`src/core/sync-git.ts:565` at `116d737413`).
 8. `files upload` writes a `.raw/<page>/` sidecar and a files row.
 9. Export writes only to a fresh `--dir`, never into the source tree.
@@ -1514,7 +1514,7 @@ All cites in this subsection are at `d97ddd139c`. The member list of the Rust
 store belongs to `brain-engine.md`; this section lists only what the page format
 depends on.
 
-`gbrain import <dir>` reads the managed mode with `readManagedModeTyped`
+`10xbrain import <dir>` reads the managed mode with `readManagedModeTyped`
 (`src/commands/import.ts:525`). It calls `engine.getStats({ sourceId })` only
 after at least one page was imported and the request was not cancelled
 (`:981-985`). It reads the source row with `engine.readSourceRow` only when a
@@ -1539,14 +1539,14 @@ members (`members/ledgers.ts:21-27`). Which refusal a `--no-embed` import meets
 first is not verified (the changelog entry for #10409 says it now reaches the
 belief-ledger source read).
 
-`gbrain backup` on a Rust brain defines an on-disk container of its own. The
-archive starts with `GBRAIN-BACKUP-1` and a newline, then a four-byte manifest
+`10xbrain backup` on a Rust brain defines an on-disk container of its own. The
+archive starts with `TENX-BACKUP-1` and a newline, then a four-byte manifest
 length, the JSON manifest and the entry payloads. Each entry has a path, size and
 sha256. The manifest is capped at 8 MiB and the combined entry payloads at 8 GiB
 (`BACKUP_ARCHIVE_MAX_BYTES`), and the header and manifest bytes come on top
 (`src/core/backup/archive.ts:8-14`, `:71-80`, `:103-113`). A Rust brain adds `store/records.redb`,
 `store/FORMAT` and `store/SNAPSHOT.json` (`src/core/backup/rust-snapshot.ts:39`),
-taken from `<root>/.gbrain/brain.rust`. By default backup takes at most 3 snapshots in
+taken from `<root>/.tenxbrain/brain.rust`. By default backup takes at most 3 snapshots in
 total. If a snapshot's census shows pending requests or recovery work, it waits
 20 s before the next attempt, but only when that wait fits the 60 s retry
 deadline. The deadline does not stop a snapshot or census that is already running.
@@ -1555,7 +1555,7 @@ If unfinished work remains, backup fails with `writers_active`
 (`unmanaged_database_path`) and an estimate above the cap (`backup_too_large`)
 (`src/core/backup/preflight.ts:164-180`). A restore gives the store a fresh
 brain id and writes `autopilot-paused` (`rust-snapshot.ts:372-373`, `:380`).
-`gbrain backup verify-store <dir>` is a read-only check of a copied store
+`10xbrain backup verify-store <dir>` is a read-only check of a copied store
 (`src/commands/backup.ts:165-170`). None of this changes page files: the selected
 files under the installation receipt's `managed_paths` are copied as `files/*`
 entries and are not rewritten (`src/core/backup/rust-snapshot.ts:139-146,179-182`).
@@ -1601,7 +1601,7 @@ or exports. The parts that matter for the port:
   at small bounds (`bun run test:tla`). Each spec has `.cfg` files and a
   `mutants.json` that the code must also fail.
   - `spec/tla/drain-lease/DrainLease.tla`: the managed-sync drain lease. One drainer
-    per source at a time. The lease is a row of `gbrain_cycle_locks`, and its
+    per source at a time. The lease is a row of `10xbrain_cycle_locks`, and its
     `acquisition_token` is the fencing token. Code: `src/core/persistence/sync-lease.ts`,
     `src/core/db-lock.ts`. Postgres only.
   - `spec/tla/refresh-barrier/RefreshBarrier.tla`: the refresh write barrier and its
@@ -1622,14 +1622,14 @@ or exports. The parts that matter for the port:
   which writers need the coordinator. The census is the Rust port's checklist for
   what must go through the same gate.
 - `docs/architecture/type-taxonomy.md` and `docs/architecture/schema-packs.md`:
-  the type set (`gbrain-base-v2`, 15 types plus `note`; the pack file itself says
-  "16 total"), the pack format (`api_version: gbrain-schema-pack-v1`), and how packs
+  the type set (`10xbrain-base-v2`, 15 types plus `note`; the pack file itself says
+  "16 total"), the pack format (`api_version: 10xbrain-schema-pack-v1`), and how packs
   extend types, path prefixes, subtypes, and link types.
 - `docs/guides/fence-format.md`: generated fence reference (section 2.6). Its
   drift is tested by `test/fence-format-reference.test.ts`.
 - `docs/takes-vs-facts.md`: takes are multi-holder beliefs with a weight, and facts
   are verifiable claims. Both are stored in fences and reconciled into tables.
-- `docs/storage-tiering.md`: the `gbrain.yml` storage contract (section 1.4).
+- `docs/storage-tiering.md`: the `tenxbrain.yml` storage contract (section 1.4).
 - `docs/protocol/MEMORY_VERBS_v1.md`: the write verbs and CLI exit status for writes
   (exit 10 for `write_pending`, `docs/architecture/system-of-record.md`).
 - `docs/contracts/qm-memory-provider/v1.json` through `v5.json`: JSON contracts for
@@ -1757,21 +1757,21 @@ Weaknesses: underperforming on on-call; others are picking up slack on incidents
 
 ## Takes
 
-<!--- gbrain:takes:begin -->
+<!--- 10xbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | The user believes charlie-example is underperforming on on-call | take | brain | 0.7 | 2026-09 | meetings/2026-09-12-staff-sync |
 | 2 | Payments v2 settlement ships in Q4 | bet | people/charlie-example | 0.6 | 2026-09 | projects/payments-v2 |
-<!--- gbrain:takes:end -->
+<!--- 10xbrain:takes:end -->
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- 10xbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Charlie Example's base salary is $210,000 | fact | 1.0 | private | medium | 2026-09-01 |  | daily/2026-09-15 |  |
 | 2 | Charlie Example built the payments v2 settlement service | fact | 1.0 | private | medium | 2026-08-01 |  | projects/payments-v2 |  |
-<!--- gbrain:facts:end -->
+<!--- 10xbrain:facts:end -->
 ```
 
 - `company: "acme-example"` is quoted in the source. The value is the string
@@ -1818,12 +1818,12 @@ Attendees: Kofi, me.
 
 ## 9. Contract risks for the Rust port, and open questions
 
-Each risk says what gbrain does, where, and what a port must do. Items marked
+Each risk says what 10xbrain does, where, and what a port must do. Items marked
 "probe" were checked by running the repo's modules.
 
 ### 9.1 YAML parsing
 
-1. Library gap. gbrain uses js-yaml 4.3.2 with the calendar-checked timestamp type
+1. Library gap. 10xbrain uses js-yaml 4.3.2 with the calendar-checked timestamp type
    and merge keys (section 2.3). Rust YAML crates differ on YAML 1.1 booleans
    (`yes`, `on`), octal and `0o` integers, `.inf` and `.nan`, merge keys (`<<`),
    and explicit tags (`!!binary`, `!!omap`, `!!pairs`, `!!set`). Check every crate
@@ -1935,10 +1935,10 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
     `concept`. The Rust importer must apply the same default unless it deliberately
     changes behavior. Open question: is this default still wanted?
 26. `visibility`: exact lowercase `private` is the only private value. A port that
-    lowercases or trims the value would make a page private that gbrain treats as
+    lowercases or trims the value would make a page private that 10xbrain treats as
     world-readable, or the reverse. Match `visibility-request.ts` exactly.
 27. Two type tables. A call with no `activePack` uses the hardcoded
-    `GBRAIN_BASE_PATH_PREFIXES`. A call with a pack uses the pack. Which production
+    `TENX_BASE_PATH_PREFIXES`. A call with a pack uses the pack. Which production
     call sites pass the pack is not fully mapped here (section 10).
 28. `type` and `title` are lifted from frontmatter. A stored copy from an older
     import (`#6454`) must not override the column on render.
@@ -1947,8 +1947,8 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
 
 ### 9.6 Fences and tables
 
-30. Markers have three dashes (`<!--- gbrain:facts:begin -->`). A port that writes
-    two dashes creates markers gbrain does not read (the constants at
+30. Markers have three dashes (`<!--- 10xbrain:facts:begin -->`). A port that writes
+    two dashes creates markers 10xbrain does not read (the constants at
     `facts-fence.ts:86-87`, `takes-fence.ts:124-125`, `links-fence.ts:26-27`).
 31. Cell escaping: `\|` for a pipe, `<br>` for a newline, and the `&#58;` and
     `&amp;` marker escape (section 2.6). Decoding must remove exactly one level.
@@ -1963,7 +1963,7 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
     Port the same code-fence scanner (`fence-scan.ts`) rather than a regex.
 35. Round-trip of fence rows: a clean fence renders deterministically (rows sorted,
     `links-fence.ts:147`), but a facts or takes fence is re-rendered from parsed rows,
-    so a row the parser skipped is deleted by a rewrite. gbrain refuses such a
+    so a row the parser skipped is deleted by a rewrite. 10xbrain refuses such a
     rewrite (`assertFenceRewritable`). A port must refuse too.
 
 ### 9.7 Links
@@ -1989,13 +1989,13 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
 42. `ops/` must not be pruned (`sync.ts:382-387`). Re-adding it silently drops pages.
 43. Dot-prune: the default source prunes `.sources/`, `.raw/`, `.obsidian/`, and any
     dotfile. A port must keep the dot rule, or it will import sidecars as pages.
-44. The initial commit side effect: sync creates `gbrain: initial commit (auto-init
+44. The initial commit side effect: sync creates `10xbrain: initial commit (auto-init
     by sync)` in an unborn repo (`sync-git.ts:464-620`). A port that does not
     replicate this must not create the repo itself, or it must refuse when commits
     exist.
 45. The managed `.gitignore` block is rewritten on success. Its header text
-    (`# Auto-managed by gbrain (db_only directories)`, `gitignore.ts:180`) is what
-    gbrain writes, so a port should write the same text to keep existing repos stable.
+    (`# Auto-managed by 10xbrain (db_only directories)`, `gitignore.ts:180`) is what
+    10xbrain writes, so a port should write the same text to keep existing repos stable.
 46. Symlinks: refused by the importer, and a typechange to symlink leaves the old
     content indexed (section 1.5). Do not "fix" this in the port without a decision.
 
@@ -2003,13 +2003,13 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
 
 47. The export frontmatter is the stored JSON, so every risk in 9.2 shows up in
     exports. Export is not byte-identical to a hand-written source file, only to
-    gbrain's own output.
+    10xbrain's own output.
 48. Frontmatter anchors: a value shared twice is dumped with `&ref_0` anchors
-    (probe). A port that expands values instead writes different bytes. Gbrain's own
+    (probe). A port that expands values instead writes different bytes. 10xbrain's own
     output (no shared values) is unaffected.
 49. js-yaml line folding: a long string with spaces is written as a `>-` folded block
     scalar at 80 columns (probe). A port that writes plain or quoted scalars gets
-    different bytes for the same value. Decide whether byte equality with gbrain's
+    different bytes for the same value. Decide whether byte equality with 10xbrain's
     own writer is required (section 10).
 50. Export directory: `exportPagePath` escapes names. A collision check uses case and
     Unicode folding (`exportPathKey`). A port on a case-insensitive filesystem must
@@ -2033,7 +2033,7 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
     otherwise stays empty. The cell is read before the page date
     (`src/core/facts/extract-from-fence.ts:57-65,261-263`, `d97ddd139c`; section 2.6).
 57. A new page whose slug is over 255 characters is held as `slug_too_long`. The
-    hold applies only when the caller sets `createsPage`. `gbrain import` does not
+    hold applies only when the caller sets `createsPage`. `10xbrain import` does not
     set it for a page that already exists under such a slug, which an older sync
     may have stored. `isLegacyStoredPageSlug` still admits that stored slug
     (`src/core/markdown.ts:595-596`, `src/core/import-file.ts:1071`,
@@ -2045,7 +2045,7 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
 
 ## 10. Open questions for the port owner
 
-1. YAML library and writer fidelity. Decide whether gbrain's own output must be
+1. YAML library and writer fidelity. Decide whether 10xbrain's own output must be
    byte-identical to the js-yaml dump (quotes, folding at 80 columns, `&ref`
    anchors). Byte identity needs a port of js-yaml's dump rules. Semantic identity
    (same parse, same hash) is much smaller. Recommendation: semantic identity for
@@ -2065,7 +2065,7 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
    the hardcoded one, or keep both (today). Which call sites pass a pack needs a
    full grep before deciding.
 6. Frontmatter inference at import. Keep it on by default (today), or require
-   `gbrain frontmatter generate --fix` to write it.
+   `10xbrain frontmatter generate --fix` to write it.
 7. `.raw/` spelling. Pick one canonical sidecar layout (three exist: section 1.5).
    Recommendation: the export layout `<dir>/.raw/<leaf>.json`, because it is the only
    one a restore reads.
@@ -2095,7 +2095,7 @@ Each risk says what gbrain does, where, and what a port must do. Items marked
 - Not run: the repository test suite. The fixtures were parsed directly.
 - Not read in full: `src/core/fence-scan.ts`, `src/core/persistence/*` (managed
   write path), `src/core/latin-fold.ts`, `src/core/timeline-write-through.ts`, the
-  full `gbrain.yml` parser, and the chunkers (only their version constants and
+  full `tenxbrain.yml` parser, and the chunkers (only their version constants and
   input stripping). Items that depend on them are marked open.
 - Line numbers are from commit 8bbfd0b5e8 in the working tree, except the facts
   marked `116d737413`, which were read at master 2026-11-24. The facts refresh

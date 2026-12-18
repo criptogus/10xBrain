@@ -22,7 +22,7 @@ const roots: string[] = [];
 const clean = gitChildEnv();
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: clean }).trim();
 function repo(name: string, branch: string): string {
-  const root = mkdtempSync(join(tmpdir(), `gbrain-git-env-${name}-`));
+  const root = mkdtempSync(join(tmpdir(), `tenxbrain-git-env-${name}-`));
   roots.push(root);
   git(root, 'init', '-q', '-b', branch);
   git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');

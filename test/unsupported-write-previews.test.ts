@@ -94,7 +94,7 @@ for (const kind of testBackends()) {
         test(`mute_notice file (remote=${remote})`, async () => {
           const home = emptyHome();
           try {
-            await withEnv({ GBRAIN_HOME: home }, () => check('mute_notice', { code: 'backup_coverage' },
+            await withEnv({ TENX_HOME: home }, () => check('mute_notice', { code: 'backup_coverage' },
               async () => existsSync(noticeMutePath()) ? readFileSync(noticeMutePath(), 'utf8') : null, remote));
           } finally {
             rmSync(home, { recursive: true, force: true });

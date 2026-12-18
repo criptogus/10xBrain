@@ -68,7 +68,7 @@ describe('owner-only lineage, read side (GST-3032 part 2)', () => {
       await engine.executeRaw(`INSERT INTO pages (slug, type, title, source_id, compiled_truth, effective_date) VALUES ($1, 'meeting', $1, $2, 'notes', '2026-04-20')`, [slug, sourceId]);
       await engine.addLinksBatch([{ from_slug: slug, to_slug: 'people/bob-example', link_type: 'attended', link_source: 'manual', from_source_id: sourceId, to_source_id: 'default' }]);
     }
-    const run = await withEnv({ GBRAIN_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () => extractTimelineFromMeetings(engine, { gazetteer: new Map() }));
+    const run = await withEnv({ TENX_LINK_RESOLUTION_CROSS_SOURCE: '1' }, () => extractTimelineFromMeetings(engine, { gazetteer: new Map() }));
     expect(run).toMatchObject({ meetings_scanned: 2, entries_created: 1 });
     expect((await engine.getTimeline('people/bob-example', { sourceId: 'default' })).map(e => e.source)).toEqual(['extract-timeline-from-meetings:meetings/open-sync']);
   }, 120_000);

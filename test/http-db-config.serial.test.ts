@@ -31,13 +31,13 @@ for (const transport of ['oauth-app', 'bearer'] as const) {
   describe(`${transport} operation config`, () => {
     for (const scenario of ['db-enabled', 'file-disabled', 'db-disabled'] as const) {
       test(scenario, async () => {
-        const home = mkdtempSync(join(tmpdir(), 'gbrain-http-config-'));
-        mkdirSync(join(home, '.gbrain'));
-        writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+        const home = mkdtempSync(join(tmpdir(), 'tenxbrain-http-config-'));
+        mkdirSync(join(home, '.tenxbrain'));
+        writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
           engine: 'pglite', ...(scenario === 'file-disabled' ? { eval: { capture: false } } : {}),
         }));
         try {
-          await withEnv({ GBRAIN_HOME: home, GBRAIN_CONTRIBUTOR_MODE: scenario === 'db-disabled' ? '1' : undefined }, async () => {
+          await withEnv({ TENX_HOME: home, TENX_CONTRIBUTOR_MODE: scenario === 'db-disabled' ? '1' : undefined }, async () => {
             let close: (() => Promise<void>) | undefined;
             try {
               await engine.executeRaw('DELETE FROM eval_candidates');

@@ -138,7 +138,7 @@ describe('the sibling rule', () => {
     const { json, notices } = await call('entity', { name: 'accounts/account-sheet' });
     expect(json.card.identity_siblings).toEqual({ pages: [], capped: true });
     expect(notices.join('\n')).toContain('identity_siblings_capped');
-    expect(notices.join('\n')).toContain('gbrain extract mentions --explain accounts/account-sheet');
+    expect(notices.join('\n')).toContain('tenxbrain extract mentions --explain accounts/account-sheet');
   });
 
   test('identity: separate, mentions.exclude_slugs and mentions.sibling_merge=false keep pages apart', async () => {
@@ -159,9 +159,9 @@ describe('the sibling rule', () => {
 
 describe('excerpt privacy and size', () => {
   test('remote caller: a private sibling, private fence text and forgotten facts never show', async () => {
-    const fence = '## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n'
+    const fence = '## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n'
       + '| 1 | Secret handle: Hidden Heron | fact | 1.0 | private | medium | 2026-01-01 |  | test |  |\n'
-      + '| 2 | ~~Old handle: Gone Gull~~ | fact | 1.0 | world | medium | 2026-01-01 |  | test | forgotten: user asked |\n<!--- gbrain:facts:end -->\n';
+      + '| 2 | ~~Old handle: Gone Gull~~ | fact | 1.0 | world | medium | 2026-01-01 |  | test | forgotten: user asked |\n<!--- tenxbrain:facts:end -->\n';
     await page(engine, 'crm/widget-co', 'crm', 'CRM record: Widget Co', `Account code: WGCO\n\n${fence}`);
     await page(engine, 'accounts/widget-co', 'account', 'Account sheet: Widget Co', 'Internal nickname: Private Plover', { frontmatter: { visibility: 'private' } });
     await sweep(engine);

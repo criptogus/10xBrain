@@ -134,7 +134,7 @@ for (const databaseUrl of backends) {
         // 3. Record the historical writer_coordinator_required refusal on <parent>.
         writeRefusalStatus(parentRepo, {
           code: 'writer_coordinator_required',
-          reason: `writer_coordinator_required: ${oldChild} is the managed canonical worktree of source workspace; gbrain sources push is not its Git writer.`,
+          reason: `writer_coordinator_required: ${oldChild} is the managed canonical worktree of source workspace; tenxbrain sources push is not its Git writer.`,
         });
 
         // While the managed worktree is STILL at <parent>/brain, #6083 guard MUST keep warning even with a live owner.
@@ -286,7 +286,7 @@ for (const databaseUrl of backends) {
         // Even before cleanup runs, doctor recognizes the same-brain stale record for the vanished <parent>/brain is superseded.
         writeRefusalStatus(parentRepo, {
           code: 'writer_coordinator_required',
-          reason: `writer_coordinator_required: ${oldChild} is the managed canonical worktree of source workspace; gbrain sources push is not its Git writer.`,
+          reason: `writer_coordinator_required: ${oldChild} is the managed canonical worktree of source workspace; tenxbrain sources push is not its Git writer.`,
         });
         await withLiveOwner(engine, async () => {
           expect((await checkPushHealth(engine))?.status).toBe('ok');
@@ -344,7 +344,7 @@ for (const databaseUrl of backends) {
         // Superseded coordinator refusal on parentRepo PLUS a real live failure on otherRepo MUST still warn naming otherRepo.
         writeRefusalStatus(parentRepo, {
           code: 'writer_coordinator_required',
-          reason: `writer_coordinator_required: ${vanishedChild} is the managed canonical worktree of source workspace; gbrain sources push is not its Git writer.`,
+          reason: `writer_coordinator_required: ${vanishedChild} is the managed canonical worktree of source workspace; tenxbrain sources push is not its Git writer.`,
         });
         writeRefusalStatus(otherRepo, {
           reason: 'push_failed: remote rejected',
@@ -383,7 +383,7 @@ for (const databaseUrl of backends) {
         const unrelatedVanished = join(parentRepo, 'never-belonged-to-workspace-b');
         writeRefusalStatus(parentRepo, {
           code: 'writer_coordinator_required',
-          reason: `writer_coordinator_required: ${unrelatedVanished} is the managed canonical worktree of source workspace-b; gbrain sources push is not its Git writer.`,
+          reason: `writer_coordinator_required: ${unrelatedVanished} is the managed canonical worktree of source workspace-b; tenxbrain sources push is not its Git writer.`,
         });
         await withLiveOwner(engine, async () => {
           const c = await checkPushHealth(engine);
@@ -446,7 +446,7 @@ for (const databaseUrl of backends) {
         // 3. A prepared-claim reservation beside the vanished refusedRoot MUST keep the refusal warn (fail-closed).
         writeRefusalStatus(parentRepo, {
           code: 'writer_coordinator_required',
-          reason: `writer_coordinator_required: ${oldChild} is the managed canonical worktree of source workspace-a; gbrain sources push is not its Git writer.`,
+          reason: `writer_coordinator_required: ${oldChild} is the managed canonical worktree of source workspace-a; tenxbrain sources push is not its Git writer.`,
         });
         const reservationFile = physicalRootReservationPath(oldChild);
         writeFileSync(reservationFile, JSON.stringify({
@@ -663,7 +663,7 @@ for (const databaseUrl of backends) {
 
         writeRefusalStatus(parentRepo, {
           code: 'writer_coordinator_required',
-          reason: `writer_coordinator_required: ${oldChild} is the managed canonical worktree of source workspace; gbrain sources push is not its Git writer.`,
+          reason: `writer_coordinator_required: ${oldChild} is the managed canonical worktree of source workspace; tenxbrain sources push is not its Git writer.`,
         });
         await withLiveOwner(engine, async () => {
           const c = await checkPushHealth(engine);

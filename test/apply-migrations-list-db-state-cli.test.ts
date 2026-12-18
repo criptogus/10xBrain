@@ -6,7 +6,7 @@
  * indistinguishable to operators and CI gates.
  *
  * Serial because it spawns a subprocess and writes a tmpdir. Skippable via
- * `GBRAIN_TEST_SKIP_SUBPROCESS=1` for fast-loop budget control.
+ * `TENX_TEST_SKIP_SUBPROCESS=1` for fast-loop budget control.
  */
 import { describe, test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'fs';
@@ -15,7 +15,7 @@ import { tmpdir } from 'os';
 import { fileURLToPath } from 'node:url';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
-const SKIP = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 
 async function runCli(
   args: string[],
@@ -45,19 +45,19 @@ async function runCli(
 
 describe('apply-migrations --list with unreachable postgres (#4364)', () => {
   test.skipIf(SKIP)('--list --require-db reports UNREACHABLE and exits nonzero', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-list-dbstate-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-list-dbstate-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       // Loopback port 1: binding it needs root, so nothing listens there and
       // connect fails fast with ECONNREFUSED — no traffic leaves the box.
       writeFileSync(
-        join(home, '.gbrain', 'config.json'),
+        join(home, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'postgres',
-          database_url: 'postgresql://gbrain:gbrain@127.0.0.1:1/gbrain',
+          database_url: 'postgresql://tenxbrain:tenxbrain@127.0.0.1:1/tenxbrain',
         }) + '\n',
       );
-      const env = { HOME: home, GBRAIN_HOME: home };
+      const env = { HOME: home, TENX_HOME: home };
 
       const res = await runCli(['apply-migrations', '--list', '--require-db'], env, 90_000);
       expect(res.stdout).toContain('UNREACHABLE');

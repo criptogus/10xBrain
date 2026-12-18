@@ -31,8 +31,8 @@ import {
 } from '../helpers/health-equality-fixtures.ts';
 import { expectOrphanPolicyParity } from '../helpers/orphan-policy-parity.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-f4a-health-pg-'));
-const env = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SCHEMA_PACK: undefined }, fn);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-f4a-health-pg-'));
+const env = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home, TENX_SCHEMA_PACK: undefined }, fn);
 
 describe.skipIf(!hasDatabase())('F4a getHealth on Postgres', () => {
   let engine: PostgresEngine;
@@ -73,7 +73,7 @@ describe.skipIf(!hasDatabase())('F4a getHealth on Postgres', () => {
   }
 
   test('seeded random graph under an active schema pack matches', async () => {
-    await engine.setConfig('schema_pack', 'gbrain-base-v2');
+    await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
     await seedRandomHealthGraph(engine, 99);
     await env(() => expectHealthMatchesLegacy(engine, 'pg-random-pack'));
   });

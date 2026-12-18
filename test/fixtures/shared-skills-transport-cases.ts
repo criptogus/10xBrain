@@ -56,7 +56,7 @@ export function sharedSkillsTransportCases(databaseUrl?: string) {
     test('reader, editor and parent follow one durable CAS revision and tombstones revoke historical tools and resources', () => withTransportFixture(async f => {
       await f.seed();
       const reader = f.peers.reader.client;
-      expect(reader.getServerVersion()?.name).toBe('gbrain');
+      expect(reader.getServerVersion()?.name).toBe('tenxbrain');
       expect(reader.getServerCapabilities()?.resources).toBeDefined();
       const memberTools = (await reader.listTools()).tools.map(tool => tool.name);
       expect(memberTools).toContain('sync_brain_skills'); expect(memberTools).not.toContain('sync_brain');
@@ -75,8 +75,8 @@ export function sharedSkillsTransportCases(databaseUrl?: string) {
       const packs = await call<{ packs: { installed: boolean; skills: { name: string }[] }[] }>(reader, 'list_brain_skillpack');
       expect(packs.packs[0].installed).toBe(false); expect(packs.packs[0].skills.map(s => s.name)).toEqual(['alpha']);
       expect(JSON.stringify(packs)).not.toContain('"slug"');
-      expect((await reader.listResources()).resources.some(r => r.uri === 'gbrain://skills')).toBe(true);
-      const resourceCatalog = JSON.parse(await textResource(reader, 'gbrain://skills'));
+      expect((await reader.listResources()).resources.some(r => r.uri === 'tenxbrain://skills')).toBe(true);
+      const resourceCatalog = JSON.parse(await textResource(reader, 'tenxbrain://skills'));
       expect(resourceCatalog.skills[0].revision).toBe(original.revision);
       const uri = sharedSkillResourceUri(original.qualified_id, original.revision);
       expect(await textResource(reader, uri)).toBe(original.body);
@@ -168,8 +168,8 @@ export function sharedSkillsTransportCases(databaseUrl?: string) {
         await expect(call(reader, 'get_skill_asset', { qualified_id: visible.qualified_id, revision: visible.revision, path })).rejects.toThrow();
         await expect(reader.readResource({ uri: sharedSkillResourceUri(visible.qualified_id, visible.revision, path) })).rejects.toThrow();
       }
-      expect(JSON.stringify(await reader.readResource({ uri: 'gbrain://skills' }))).not.toContain('Hidden-source canary');
-      // A raw permissions edit (an older gbrain binary) after the token's first read converted it is
+      expect(JSON.stringify(await reader.readResource({ uri: 'tenxbrain://skills' }))).not.toContain('Hidden-source canary');
+      // A raw permissions edit (an older tenxbrain binary) after the token's first read converted it is
       // grant drift: the operations axis denies everything until an operator adopts one side.
       await f.engine.executeRaw('UPDATE access_tokens SET permissions=$2::text::jsonb WHERE id=$1::uuid',
         [f.peers.reader.id, JSON.stringify({ source_id: 'default', allowed_operations: ['list_skills'] })]);
@@ -180,9 +180,9 @@ export function sharedSkillsTransportCases(databaseUrl?: string) {
       await expect(reader.readResource({ uri: sharedSkillResourceUri(visible.qualified_id, visible.revision) })).rejects.toThrow();
       await expect(reader.readResource({ uri: sharedSkillResourceUri(visible.qualified_id, visible.revision, ASSET_PATH) })).rejects.toThrow();
       await f.engine.executeRaw('UPDATE access_tokens SET revoked_at=now() WHERE id=$1::uuid', [f.peers.reader.id]);
-      await expect(reader.readResource({ uri: 'gbrain://skills' })).rejects.toThrow();
+      await expect(reader.readResource({ uri: 'tenxbrain://skills' })).rejects.toThrow();
       const unauthenticated = await fetch(f.url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'gbrain://skills' } }) });
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri: 'tenxbrain://skills' } }) });
       expect(unauthenticated.status).toBe(401);
       expect((await call<SharedSkillDetail>(f.peers.parent.client, 'get_skill', { schema_version: 2, name: 'alpha' })).revision).toBe(visible.revision);
     }, databaseUrl), 120_000);
@@ -194,10 +194,10 @@ export function sharedSkillsTransportCases(databaseUrl?: string) {
       await expect(call(client, 'join_brain', { adapter: 'generic', follow_policy: { approved: false } })).rejects.toMatchObject({ code: 'follow_approval_required' });
       await f.engine.setConfig('mcp.publish_skills', 'false');
       expect((await client.listTools()).tools.map(t => t.name)).not.toContain('list_skills');
-      expect((await client.listResources()).resources.map(r => r.uri)).not.toContain('gbrain://skills');
+      expect((await client.listResources()).resources.map(r => r.uri)).not.toContain('tenxbrain://skills');
       await expect(call(client, 'list_skills', { schema_version: 2 })).rejects.toThrow();
       await expect(call(client, 'get_skill', { schema_version: 2, name: 'alpha' })).rejects.toThrow();
-      for (const uri of ['gbrain://skills', sharedSkillResourceUri(skill.qualified_id, skill.revision), sharedSkillResourceUri(skill.qualified_id, skill.revision, ASSET_PATH)]) {
+      for (const uri of ['tenxbrain://skills', sharedSkillResourceUri(skill.qualified_id, skill.revision), sharedSkillResourceUri(skill.qualified_id, skill.revision, ASSET_PATH)]) {
         await expect(client.readResource({ uri })).rejects.toThrow();
       }
       await f.engine.setConfig('mcp.publish_skills', 'true');

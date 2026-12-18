@@ -35,7 +35,7 @@ function emptyCommits(root: string, count: number): void {
 }
 
 function repo(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-7355-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-7355-'));
   git(root, ['init', '-q']);
   writeFileSync(join(root, 'a.md'), page('a'));
   git(root, ['add', '-A']); git(root, ['commit', '-qm', 'a']);
@@ -96,7 +96,7 @@ describe('#7355: status names passes that keep stopping before they end', () => 
     expect(abandonedPasses(stuck, now)).toBe(2);
     expect(passStatusState(stuck, null, null, now)).toEqual(['blocked', 'pass_abandoned']);
     const next = passStatusNext('s', 'pass_abandoned', stuck, ['--source', 's']);
-    expect(next.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(next.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     expect(next.why).toContain('another plain sync is likely to stop the same way');
   });
 

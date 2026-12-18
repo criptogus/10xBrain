@@ -2,7 +2,7 @@
  * #6948: duplicate-origin twins. Two or more live pages of one source recording the same origin (`source_id`,
  * `source_path`) used to make managed sync refuse the whole source. This module holds the one rule that decides what
  * happens to such a group, shared by sync discovery (src/core/persistence/sync-discovery.ts), the sync-time heal and
- * `gbrain repair origin-twins`, so the three never disagree.
+ * `tenxbrain repair origin-twins`, so the three never disagree.
  *
  * A group resolves on its own only when the claimants are positively verified duplicates: exactly one claimant's slug is
  * the slug the file's path gives (`resolveSlugForPath`, the canonical page), every claimant holds the same inline body
@@ -30,8 +30,8 @@ export async function isOriginTwinPage(engine: object, sourceId: string, slug: s
   return await (engine as Pick<BrainEngine, 'readPageDatabaseOnlyReason'>).readPageDatabaseOnlyReason(sourceId, slug) === ORIGIN_TWIN_REASON;
 }
 
-/** The read-only preview of every twin group of a source (`gbrain repair origin-twins`). */
-export const originTwinsPreviewArgv = (sourceId: string) => ['gbrain', 'repair', 'origin-twins', '--source', sourceId];
+/** The read-only preview of every twin group of a source (`tenxbrain repair origin-twins`). */
+export const originTwinsPreviewArgv = (sourceId: string) => ['tenxbrain', 'repair', 'origin-twins', '--source', sourceId];
 
 /** One live page recording the origin. */
 export interface OriginClaimant { id: number; slug: string; revision: string; body_hash: string | null; fm_id: string | null;
@@ -54,7 +54,7 @@ export async function readOriginClaimants(engine: Pick<BrainEngine, 'executeRaw'
        CASE WHEN p.compiled_truth IS NULL THEN NULL ELSE md5(p.compiled_truth) || md5(COALESCE(p.timeline, '')) END AS body_hash,
        p.frontmatter->>'id' AS fm_id, p.trust_tier::text AS trust_tier, (${privatePagesFilterFragment('p')}) AS private,
        (p.page_readers IS NOT NULL OR p.folder_rule_ids IS NOT NULL OR NOT (${privacyPartSql('p')})
-         OR gbrain_access_origin_restricted(p.id, p.source_id, p.type, p.frontmatter)) AS guarded,
+         OR tenxbrain_access_origin_restricted(p.id, p.source_id, p.type, p.frontmatter)) AS guarded,
        (EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id=p.source_id AND w.subject=p.slug)
          OR EXISTS (SELECT 1 FROM fact_purges f WHERE f.source_id=p.source_id AND f.subject=p.slug)) AS restricted
      FROM pages p WHERE p.source_id=$1 AND p.id=ANY($2::bigint[]) AND p.deleted_at IS NULL ORDER BY p.id`, [sourceId, [...ids]]);

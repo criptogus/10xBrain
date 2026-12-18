@@ -2,7 +2,7 @@
  * creds-export — tests for the encrypted credential bundle format
  * (src/core/creds/export.ts): scrypt key derivation + AES-256-GCM.
  *
- * The format is versioned and frozen; hosted gbrain.io's import endpoint
+ * The format is versioned and frozen; hosted tenxbrain.io's import endpoint
  * conforms to it. Pinned here: exact round-trip fidelity, the single
  * wrong-passphrase/tamper error message, the passphrase length floor, and
  * that the serialized bundle leaks no plaintext secret material.
@@ -90,7 +90,7 @@ describe('exportBundle / importBundle', () => {
 
   it('the serialized bundle carries the kind marker and no plaintext secrets', () => {
     const bundle = exportBundle({ credentials: [ENTRY], clients: [CLIENT] }, PASSPHRASE);
-    expect(bundle.kind).toBe('gbrain-credential-bundle');
+    expect(bundle.kind).toBe('tenxbrain-credential-bundle');
     expect(bundle.kind).toBe(BUNDLE_KIND);
     expect(bundle.version).toBe(BUNDLE_VERSION);
     expect(bundle.kdf).toBe('scrypt');
@@ -105,7 +105,7 @@ describe('exportBundle / importBundle', () => {
   it('a non-bundle object is refused before any key derivation', () => {
     const bundle = exportBundle({ credentials: [ENTRY], clients: [CLIENT] }, PASSPHRASE);
     expect(() => importBundle({ ...bundle, kind: 'something-else' as never }, PASSPHRASE)).toThrow(
-      'Not a gbrain credential bundle',
+      'Not a tenxbrain credential bundle',
     );
   });
 
@@ -117,7 +117,7 @@ describe('exportBundle / importBundle', () => {
     const bundle = exportBundle({ credentials: [ENTRY], clients: [CLIENT] }, PASSPHRASE);
     const shortTag = Buffer.from(bundle.tag, 'base64').subarray(0, 12).toString('base64');
     expect(() => importBundle({ ...bundle, tag: shortTag }, PASSPHRASE)).toThrow(
-      'Not a gbrain credential bundle',
+      'Not a tenxbrain credential bundle',
     );
   });
 
@@ -138,7 +138,7 @@ describe('exportBundle / importBundle', () => {
 
     // Unsupported future bundle version is refused before key derivation.
     expect(() => importBundle({ ...bundle, version: 3 as never }, PASSPHRASE)).toThrow(
-      'Not a gbrain credential bundle',
+      'Not a tenxbrain credential bundle',
     );
   });
 });

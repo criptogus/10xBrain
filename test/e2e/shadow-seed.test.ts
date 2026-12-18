@@ -7,7 +7,7 @@
  * Regression it catches: a seed that reads outside its snapshot (a torn copy), writes to the brain, or decodes a
  * Postgres text value (timestamps, booleans, arrays) the PGLite run never produces.
  * Needs DATABASE_URL; the tests that seed also need the addon `bun run rust:build` writes and skip without it
- * (GBRAIN_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). The test that a seed without the addon fails
+ * (TENX_TEST_RUST_ADDON_REQUIRED=1 makes a missing addon an error). The test that a seed without the addon fails
  * with the addon's named error and writes nothing needs no addon, so this file always runs against the database.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -34,10 +34,10 @@ import {
 } from '../helpers/shadow-seed-budget.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1') {
-  throw new Error(`GBRAIN_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1') {
+  throw new Error(`TENX_TEST_RUST_ADDON_REQUIRED=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const d = describeWithDatabase(hasDatabase());
 const withAddon = test.skipIf(!HAVE_ADDON);
@@ -49,7 +49,7 @@ let addon: RustAddon;
 const dirs: string[] = [];
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-pg-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-pg-'));
   dirs.push(dir);
   return dir;
 }
@@ -57,7 +57,7 @@ function tempDir(): string {
 d('shadow seed from Postgres', () => {
   beforeAll(async () => {
     template = await persistencePostgresTemplate(process.env.DATABASE_URL!);
-    if (HAVE_ADDON) addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    if (HAVE_ADDON) addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   }, 120_000);
   afterAll(async () => { await template.dispose(); });
   beforeEach(async () => { ({ engine, close } = await template.clone()); }, 60_000);
@@ -76,11 +76,11 @@ d('shadow seed from Postgres', () => {
     const err: string[] = [];
     const kept = Object.create(engine, { disconnect: { value: async () => undefined } }) as PostgresEngine;
     let dir = '';
-    const code = await withEnv({ GBRAIN_HOME: home }, async () => {
+    const code = await withEnv({ TENX_HOME: home }, async () => {
       dir = shadowDirFor(shadowBrainKey(config)!);
       return runEngineShadow(['seed'], {
         config: () => config, out: l => out.push(l), err: l => err.push(l), now: () => new Date('2026-03-04T05:06:07.000Z'),
-        loadAddon: () => loadRustEngineAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: join(home, 'no-such-addon.node') } }),
+        loadAddon: () => loadRustEngineAddon({ env: { TENX_RUST_ENGINE_ADDON: join(home, 'no-such-addon.node') } }),
         openPrimary: async () => kept,
       });
     });
@@ -190,11 +190,11 @@ d('shadow seed from Postgres', () => {
     });
   });
 
-  withAddon('--budget-minutes, GBRAIN_SHADOW_SEED_BUDGET_MINUTES and --batch-rows let the same seed finish', async () => {
+  withAddon('--budget-minutes, TENX_SHADOW_SEED_BUDGET_MINUTES and --batch-rows let the same seed finish', async () => {
     await fillSeedFixture(engine);
     for (const [args, env] of [
       [['seed', '--budget-minutes', 'none', '--batch-rows', '1'], {}],
-      [['seed'], { GBRAIN_SHADOW_SEED_BUDGET_MINUTES: '100000' }],
+      [['seed'], { TENX_SHADOW_SEED_BUDGET_MINUTES: '100000' }],
     ] as Array<[string[], Record<string, string>]>) {
       const c = budgetCase();
       await inSeedHome(c, env, async dir => {

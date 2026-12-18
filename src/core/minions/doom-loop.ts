@@ -9,7 +9,7 @@
  *   2. Hard-stop at `stopAt` (default 5) on repeated errors, exhausted read
  *      budgets, or unchanged reads (and repeated writes when `stopOnWrites`),
  *      skipping all remaining suffix tool calls in the same turn with zero DB
- *      execution rows and persisting a server-owned `gbrain_doom_loop_stop`
+ *      execution rows and persisting a server-owned `tenxbrain_doom_loop_stop`
  *      terminal marker atomically with the closing user turn.
  *   3. Replay identically across worker crashes from persisted
  *      `subagent_messages` + `subagent_tool_executions` with zero new SQL
@@ -48,7 +48,7 @@ export interface DoomLoopDiagnostic {
 }
 
 export interface DoomLoopStopBlock {
-  type: 'gbrain_doom_loop_stop';
+  type: 'tenxbrain_doom_loop_stop';
   version: 1;
   message_idx: number;
   ordinal: number;
@@ -60,7 +60,7 @@ export interface DoomLoopStopBlock {
 }
 
 export interface DoomLoopConfigBlock extends DoomLoopConfigSnapshot {
-  type: 'gbrain_doom_loop_config';
+  type: 'tenxbrain_doom_loop_config';
 }
 
 export interface RawDoomLoopDbConfig {
@@ -146,7 +146,7 @@ const VOLATILE_OUTPUT_KEYS: ReadonlySet<string> = new Set([
   'duration_ms',
   'request_id',
   'timings',
-  '_gbrain_loop_warning',
+  '_tenxbrain_loop_warning',
 ]);
 
 const VALID_KINDS: ReadonlySet<string> = new Set(['error', 'read_budget', 'read', 'write']);
@@ -272,7 +272,7 @@ export async function loadDoomLoopDbConfig(engine: BrainEngine): Promise<RawDoom
 
 export function makeDoomLoopConfigBlock(cfg: DoomLoopConfigSnapshot): DoomLoopConfigBlock {
   return {
-    type: 'gbrain_doom_loop_config',
+    type: 'tenxbrain_doom_loop_config',
     version: 1,
     enabled: cfg.enabled,
     windowSize: cfg.windowSize,
@@ -287,7 +287,7 @@ export function isDoomLoopConfigBlock(b: unknown): b is DoomLoopConfigBlock {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return false;
   const obj = b as Record<string, unknown>;
   return (
-    obj.type === 'gbrain_doom_loop_config' &&
+    obj.type === 'tenxbrain_doom_loop_config' &&
     obj.version === 1 &&
     typeof obj.enabled === 'boolean' &&
     typeof obj.windowSize === 'number' &&
@@ -303,7 +303,7 @@ export function isDoomLoopStopBlock(b: unknown): b is DoomLoopStopBlock {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return false;
   const obj = b as Record<string, unknown>;
   return (
-    obj.type === 'gbrain_doom_loop_stop' &&
+    obj.type === 'tenxbrain_doom_loop_stop' &&
     obj.version === 1 &&
     typeof obj.message_idx === 'number' &&
     Number.isSafeInteger(obj.message_idx) &&
@@ -321,7 +321,7 @@ export function isDoomLoopStopBlock(b: unknown): b is DoomLoopStopBlock {
 export function isDoomLoopServerBlock(b: unknown): boolean {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return false;
   const t = (b as { type?: unknown }).type;
-  return t === 'gbrain_doom_loop_config' || t === 'gbrain_doom_loop_stop';
+  return t === 'tenxbrain_doom_loop_config' || t === 'tenxbrain_doom_loop_stop';
 }
 
 export function extractFrozenDoomLoopConfig(priorMessages: PersistedMessage[]): DoomLoopConfigSnapshot | null {
@@ -405,9 +405,9 @@ export function attachLoopWarningToGatewayOutput(output: unknown, isError: boole
     return base.length > 0 ? `${base}\n\n${warningText}` : warningText;
   }
   if (output !== null && typeof output === 'object' && !Array.isArray(output)) {
-    return { ...(output as Record<string, unknown>), _gbrain_loop_warning: warningText };
+    return { ...(output as Record<string, unknown>), _tenxbrain_loop_warning: warningText };
   }
-  return { _gbrain_doom_loop_wrapped: true, value: output ?? null, _gbrain_loop_warning: warningText };
+  return { _tenxbrain_doom_loop_wrapped: true, value: output ?? null, _tenxbrain_loop_warning: warningText };
 }
 
 export function stripLoopWarningFromTranscriptOutput(output: unknown): { output: unknown; hadWarning: boolean } {
@@ -420,13 +420,13 @@ export function stripLoopWarningFromTranscriptOutput(output: unknown): { output:
   }
   if (output !== null && typeof output === 'object' && !Array.isArray(output)) {
     const obj = output as Record<string, unknown>;
-    if (typeof obj._gbrain_loop_warning === 'string') {
-      if (obj._gbrain_doom_loop_wrapped === true) {
+    if (typeof obj._tenxbrain_loop_warning === 'string') {
+      if (obj._tenxbrain_doom_loop_wrapped === true) {
         return { output: obj.value, hadWarning: true };
       }
       const copy: Record<string, unknown> = {};
       for (const k of Object.keys(obj)) {
-        if (k !== '_gbrain_loop_warning') copy[k] = obj[k];
+        if (k !== '_tenxbrain_loop_warning') copy[k] = obj[k];
       }
       return { output: copy, hadWarning: true };
     }
@@ -814,7 +814,7 @@ export class DoomLoopTracker {
       // Intra-turn burst: the model had no intervening turn after the warnAt warning.
       const burst = !alreadyWarned || priorWarn.warnMessageIdx === obs.messageIdx;
       const stopBlock: DoomLoopStopBlock = {
-        type: 'gbrain_doom_loop_stop',
+        type: 'tenxbrain_doom_loop_stop',
         version: 1,
         message_idx: obs.messageIdx,
         ordinal: obs.ordinal,

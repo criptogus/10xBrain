@@ -1,6 +1,6 @@
 /**
- * history-import.ts: the bounded session import both doors use (onboard --propose plan, PR 1b). gbrain setup reaches it
- * through setup-history.ts (install receipt, stages latest and range); gbrain onboard --propose reaches it here with its
+ * history-import.ts: the bounded session import both doors use (onboard --propose plan, PR 1b). tenxbrain setup reaches it
+ * through setup-history.ts (install receipt, stages latest and range); tenxbrain onboard --propose reaches it here with its
  * own preview identity and decision record (onboarding.propose_import), so a brain that setup did not create, or one
  * without a receipt, can still import the owner's own sessions after an explicit yes.
  *
@@ -247,7 +247,7 @@ export async function importFiles(engine: BrainEngine, opts: ImportFilesOpts): P
 async function linksEffect(engine: BrainEngine, run: ArchiveRunResult, opts: ImportFilesOpts, errors: ImportOutcome['errors']): Promise<LinksEffect> {
   const producer: LinksEffect['producer'] = run.write_mode === 'coordinator' ? 'managed_put_page' : run.write_mode === 'repo' ? 'repo_archive_sync' : 'legacy_db_import';
   const pending = run.accepted ? { pending_revisions: run.accepted } : {};
-  const fix = { argv: ['gbrain', 'extract', '--stale', '--source-id', run.source_id], consent: [], actor: 'agent', requires_exclusive: false, why: 'Builds the links of the archive pages this import wrote (keyless, no model call).' } as Action;
+  const fix = { argv: ['tenxbrain', 'extract', '--stale', '--source-id', run.source_id], consent: [], actor: 'agent', requires_exclusive: false, why: 'Builds the links of the archive pages this import wrote (keyless, no model call).' } as Action;
   if (opts.noExtract) return { status: 'off', producer, reason: 'no_extract', ...pending, fix };
   const { isAutoLinkEnabled } = await import('../link-extraction.ts');
   if (!await isAutoLinkEnabled(engine)) return { status: 'off', producer, reason: 'auto_link_off', ...pending };
@@ -286,12 +286,12 @@ const BLOCKER_TEXT: Record<OnboardBlocker, string> = {
   team_brain: 'this run reads a mounted brain, not the host brain',
   shared_brain: 'the brain is shared (a team or several enabled members)',
   audience_unproven: 'whether the brain is shared could not be checked',
-  archive_off: 'the conversation archive is off on this brain (gbrain transcripts archive on turns it on)',
+  archive_off: 'the conversation archive is off on this brain (tenxbrain transcripts archive on turns it on)',
 };
 
 const ineligible = (reason: OnboardBlocker) =>
   opError('onboard_import_ineligible', 'Local agent sessions are imported only into a personal brain with the conversation archive on, and ' + BLOCKER_TEXT[reason] + '; nothing was read or written.',
-    reason === 'archive_off' ? 'Turn the archive on with gbrain transcripts archive on. Then run gbrain onboard --propose --import-history.' : 'Propose from what the brain already holds: gbrain propose.', { reason });
+    reason === 'archive_off' ? 'Turn the archive on with tenxbrain transcripts archive on. Then run tenxbrain onboard --propose --import-history.' : 'Propose from what the brain already holds: tenxbrain propose.', { reason });
 
 /** Why this run may not import the owner's sessions: historyBlocker, a brain that serves several people, or a mounted brain. */
 export async function onboardBlocker(engine: BrainEngine, brainId?: string): Promise<OnboardBlocker | null> {
@@ -366,14 +366,14 @@ async function claim(engine: BrainEngine, id: string, now: Date, sourceId: strin
     if (r.pending?.id === id && r.pending.consumed_at && Date.parse(r.pending.expires_at) > now.getTime()) { out = { running: true }; return r; }
     if (r.pending?.id !== id) {
       throw opError('onboard_import_decision_unavailable', 'No pending session import decision ' + id + ' exists on this brain (a newer preview replaced it); nothing was imported.',
-        'Run gbrain onboard --propose to preview the import again.');
+        'Run tenxbrain onboard --propose to preview the import again.');
     }
     if (Date.parse(r.pending.expires_at) <= now.getTime()) {
-      throw opError('onboard_import_decision_expired', 'Session import decision ' + id + ' expired at ' + r.pending.expires_at + '; nothing was imported.', 'Run gbrain onboard --propose to preview the import again.');
+      throw opError('onboard_import_decision_expired', 'Session import decision ' + id + ' expired at ' + r.pending.expires_at + '; nothing was imported.', 'Run tenxbrain onboard --propose to preview the import again.');
     }
     if (r.pending.source_id !== sourceId) {
       throw opError('onboard_import_decision_unavailable', 'Session import decision ' + id + " was made for the archive source '" + r.pending.source_id + "', which is no longer the archive source; nothing was imported.",
-        'Run gbrain onboard --propose to preview the import again.');
+        'Run tenxbrain onboard --propose to preview the import again.');
     }
     out = { decision: r.pending };
     return { ...r, pending: { ...r.pending, consumed_at: now.toISOString() } };
@@ -400,7 +400,7 @@ export async function runOnboardImport(engine: BrainEngine, opts: {
     files = c.decision.files.filter(f => { try { return lstatSync(f.path).isFile(); } catch { return false; } });
     if (c.decision.files.length && !files.length) {
       await updateRecord(engine, rec => rec.pending?.id === c.decision.id ? { ...rec, pending: undefined } : rec);
-      throw opError('onboard_import_decision_unavailable', 'The ' + c.decision.files.length + ' session file(s) decision ' + c.decision.id + ' previewed are no longer on disk; nothing was imported.', 'Run gbrain onboard --propose to preview the import again.');
+      throw opError('onboard_import_decision_unavailable', 'The ' + c.decision.files.length + ' session file(s) decision ' + c.decision.id + ' previewed are no longer on disk; nothing was imported.', 'Run tenxbrain onboard --propose to preview the import again.');
     }
     window = { from: c.decision.from, to: c.decision.to };
     agreed = { days: c.decision.days, ...(c.decision.dir ? { dir: c.decision.dir } : {}) };
@@ -416,7 +416,7 @@ export async function runOnboardImport(engine: BrainEngine, opts: {
     const r = await importFiles(engine, {
       files, ...window, sourceId, now, deadlineAtMs: opts.deadlineAtMs, noExtract: opts.noExtract, makeContext: opts.makeContext, archive: opts.archive,
       archiveOff: () => ineligible('archive_off'),
-      failure: { code: 'onboard_import_failed', subject: 'The session import', suggestion: 'Run gbrain transcripts archive status for each reader\'s error, then run gbrain onboard --propose --import-history again.' },
+      failure: { code: 'onboard_import_failed', subject: 'The session import', suggestion: 'Run tenxbrain transcripts archive status for each reader\'s error, then run tenxbrain onboard --propose --import-history again.' },
     });
     const { projects: _projects, slugs: _slugs, ...outcome } = r;
     const status: OnboardImportStatus = r.days_accepted ? 'accepted' : r.stopped_at_deadline || r.deferred_sessions > 0 || r.archive_errors ? 'partial' : r.sessions_imported ? 'imported' : 'nothing_found';

@@ -15,7 +15,7 @@ parityTest('shared skill pack presence matches the stored source and incarnation
     await (engine as RustEngine).openStore('hasSharedSkillPack').brain.writeSharedSkillPack({ sourceId:'default', incarnation, packId:'fixture-pack', revision, manifest:{}, manifestHash:'fixture-hash' });
   } else {
     await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true),set_config('gbrain.writer_quiesced','true',true),set_config('gbrain.topology_change','on',true),set_config('gbrain.write_sources','[\"default\"]',true)");
+    await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true),set_config('tenxbrain.writer_quiesced','true',true),set_config('tenxbrain.topology_change','on',true),set_config('tenxbrain.write_sources','[\"default\"]',true)");
     await tx.executeRaw('UPDATE persistence_brain SET enabled=true,skill_bundles_enabled=true,writer_protocol_floor=2 WHERE singleton=1');
     await tx.executeRaw("INSERT INTO shared_skill_packs(source_id,source_incarnation,pack_id,revision,manifest,manifest_hash) VALUES ($1,$2::uuid,$3,$4::uuid,'{}'::jsonb,$5)", ['default',incarnation,'fixture-pack',revision,'fixture-hash']);
     });

@@ -14,7 +14,7 @@ const CHECKPOINT = { pages: 'fts_cjk_pages', chunks: 'fts_cjk_content_chunks' } 
 
 // #6370: Latin/digit tokens glued to CJK text (`升级PostgreSQL17后查询Redis7`)
 // were one lexeme, so keyword search for `Redis7` missed them. Creates
-// gbrain_fts_input(), recreates both search_vector trigger functions on top of
+// tenxbrain_fts_input(), recreates both search_vector trigger functions on top of
 // it under the configured language, then rebuilds only the rows whose text
 // holds a CJK/ASCII-alnum boundary; every other row's vector is byte-identical
 // under the helper and is not touched. Handler-only: the language must be a

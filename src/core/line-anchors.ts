@@ -165,7 +165,7 @@ export interface DeliveredLineRangeResult {
   readonly meta: DeliveredLineRangeMeta;
 }
 
-const DELIVERED_LINE_META = Symbol('gbrain.delivered_line_meta');
+const DELIVERED_LINE_META = Symbol('tenxbrain.delivered_line_meta');
 
 function getDeliveredLineMeta(obj: object | undefined): DeliveredLineRangeMeta | undefined {
   return obj ? (obj as Record<symbol, DeliveredLineRangeMeta | undefined>)[DELIVERED_LINE_META] : undefined;

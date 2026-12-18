@@ -1,5 +1,5 @@
 /**
- * #4992 batch 1: the two detached `gbrain hook` launches a user feels on
+ * #4992 batch 1: the two detached `tenxbrain hook` launches a user feels on
  * Windows (the Stop-hook workspace push and the session-end backup check) and
  * the three wave-13 holdovers (`brain-repo-durability.ts`, `hardened-git.ts`,
  * `claude-cli-language-model.ts`) go through `src/core/spawn.ts`, so every
@@ -20,9 +20,9 @@ import { writeReceipt } from '../src/core/bootstrap/format.ts';
 import type { RepoReceipt } from '../src/core/bootstrap/repo.ts';
 import { __resetOperatorGitConfigForTests, hardenedGitSync } from '../src/core/hardened-git.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_STOP_PUSH',
-  'GBRAIN_STOP_PUSH_DEBOUNCE_MIN', 'CLAUDE_CODE_REMOTE', 'CLAUDE_CODE_REMOTE_SESSION_ID', 'GH_TOKEN', 'GITHUB_TOKEN',
-  'GBRAIN_BACKUP_CHECK', 'GBRAIN_BACKUP_CHECK_DAYS', 'GBRAIN_FORCE_BACKUP_NAG', 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_CONFIG_NOSYSTEM'] as const;
+const ENV_KEYS = ['TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_HOOKS', 'TENX_STOP_PUSH',
+  'TENX_STOP_PUSH_DEBOUNCE_MIN', 'CLAUDE_CODE_REMOTE', 'CLAUDE_CODE_REMOTE_SESSION_ID', 'GH_TOKEN', 'GITHUB_TOKEN',
+  'TENX_BACKUP_CHECK', 'TENX_BACKUP_CHECK_DAYS', 'TENX_FORCE_BACKUP_NAG', 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_CONFIG_NOSYSTEM'] as const;
 
 let tmp: string;
 let saved: Record<string, string | undefined>;
@@ -44,13 +44,13 @@ beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-spawn-seam-'));
   saved = {};
   for (const key of ENV_KEYS) { saved[key] = process.env[key]; delete process.env[key]; }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
   // A system gitconfig with url.insteadOf (a builder machine) would rewrite the origin the push gate checks.
   process.env.GIT_CONFIG_NOSYSTEM = '1';
   // A repository-locating variable the hook's git children must not inherit.
   process.env.GIT_DIR = join(tmp, 'not-a-repo', '.git');
   spawns = []; execFiles = [];
-  // Detached gbrain re-executions are recorded, never started.
+  // Detached tenxbrain re-executions are recorded, never started.
   spawnSpy = spyOn(childProcess, 'spawn').mockImplementation(((command: string, args: string[], options: Record<string, unknown>) => {
     spawns.push({ command, args, options });
     return fakeChild();
@@ -68,7 +68,7 @@ afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const home = () => join(tmp, '.gbrain');
+const home = () => join(tmp, '.tenxbrain');
 
 /** An initialized bootstrap workspace with unpushed work and a completed repo phase: the shape that spawns the push. */
 function bootstrapWorkspace(name: string): string {
@@ -88,7 +88,7 @@ function bootstrapWorkspace(name: string): string {
   return repo;
 }
 
-describe('gbrain hook detached launches (#4992 batch 1)', () => {
+describe('tenxbrain hook detached launches (#4992 batch 1)', () => {
   test('the session-start workspace push is spawned detached with windowsHide: true', async () => {
     const repo = bootstrapWorkspace('boot-repo');
     expect(await runHook(['session-start'], { write: () => {}, stdin: '', cwd: repo })).toBe(0);
@@ -106,7 +106,7 @@ describe('gbrain hook detached launches (#4992 batch 1)', () => {
     expect(checks).toHaveLength(1);
     expect(checks[0]!.args.slice(-3)).toEqual(['backup', 'check', '--quiet']);
     expect(checks[0]!.options).toMatchObject({ detached: true, stdio: 'ignore', windowsHide: true });
-    expect((checks[0]!.options.env as Record<string, string>).GBRAIN_SKIP_STARTUP_HOOKS).toBe('1');
+    expect((checks[0]!.options.env as Record<string, string>).TENX_SKIP_STARTUP_HOOKS).toBe('1');
     for (const call of spawns) expect(call.options.windowsHide).toBe(true);
   });
 
@@ -118,7 +118,7 @@ describe('gbrain hook detached launches (#4992 batch 1)', () => {
     for (const call of gits) {
       expect(call.options.windowsHide).toBe(true);
       const env = call.options.env as Record<string, string | undefined>;
-      expect(env.GBRAIN_HOME).toBe(tmp);
+      expect(env.TENX_HOME).toBe(tmp);
       for (const key of GIT_LOCAL_ENV_VARS) expect(env[key]).toBeUndefined();
     }
   });

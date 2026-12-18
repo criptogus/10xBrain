@@ -5,7 +5,7 @@
 (* Code: src/core/persistence/sync-lease.ts (withDrainLease,               *)
 (* assertDrainLease, inFencedSlices) over src/core/db-lock.ts              *)
 (* (tryAcquireDbLock, withRefreshingLock). The lease is one row of         *)
-(* gbrain_cycle_locks; its acquisition_token is the fencing token.         *)
+(* 10xbrain_cycle_locks; its acquisition_token is the fencing token.         *)
 (* Postgres only: PGLite is one connection and renews in-process.          *)
 (*                                                                         *)
 (* Time is a discrete clock of TickMs. Every duration is derived from the  *)

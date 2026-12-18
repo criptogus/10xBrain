@@ -46,7 +46,7 @@ describe('classifyTerminal', () => {
     expect(live.safe_actions).toEqual(['retry', 'upgrade']);
     expect(live.action.why).toContain('resubmit the same put_page with a new request_id');
     const compacted = classifyTerminal({ ...stalled, compacted: true, intent_kind: null })!;
-    expect(compacted.action.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
+    expect(compacted.action.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
     expect(compacted.action.why).not.toContain('resubmit');
     expect(compacted.safe_actions).toEqual(['none']);
     const facts = classifyTerminal({ ...stalled, operation: 'extract_facts' })!;
@@ -66,22 +66,22 @@ describe('classifyTerminal', () => {
   test('routes storage_error by origin, and an origin-less compacted one is diagnosis_required', () => {
     expect(classifyTerminal({ ...base, error_code: 'storage_error', error_detail: { origin: 'owner_exception', error_class: 'TypeError' } }))
       .toMatchObject({ category: 'owner_exception', defect: true, needs_human: true });
-    expect(classifyTerminal({ ...base, error_code: 'storage_error', error_detail: { origin: 'database_trigger', sqlstate: '55000', raiser: 'gbrain_graduation_fence', reason: 'graduation_in_progress' } }))
+    expect(classifyTerminal({ ...base, error_code: 'storage_error', error_detail: { origin: 'database_trigger', sqlstate: '55000', raiser: 'tenxbrain_graduation_fence', reason: 'graduation_in_progress' } }))
       .toMatchObject({ category: 'transport', code: 'graduation_in_progress', class: 'connection', defect: false });
     expect(classifyTerminal({ ...base, error_code: 'storage_error', error_detail: { origin: 'database_trigger', reason: 'attribution_unclassified_table' } }))
       .toMatchObject({ category: 'database_refusal', defect: true });
     expect(classifyTerminal({ ...base, error_code: 'storage_error', error_message: 'write ECONNRESET' })).toMatchObject({ category: 'transport', code: 'connection_lost' });
     const opaque = classifyTerminal({ ...base, error_code: 'storage_error', compacted: true })!;
     expect(opaque).toMatchObject({ category: 'diagnosis_required', safe_actions: ['none'], needs_human: true, defect: false });
-    expect(opaque.action.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
-    expect(opaque.action.verify?.argv).toEqual(['gbrain', 'sources', 'writer', 'failures', 'src', '--json']);
+    expect(opaque.action.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
+    expect(opaque.action.verify?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'failures', 'src', '--json']);
   });
 
   test('routes source_changed by its recorded cause; without one it is diagnosis_required', () => {
     const drift = classifyTerminal({ ...base, state: 'conflict', error_code: 'source_changed', error_message: 'The canonical file contains an uncoordinated local edit.' })!;
     expect(drift).toMatchObject({ category: 'file_conflict', safe_actions: ['reconcile'], needs_human: true });
     // #6712 PR 2 (L4): two-sided drift routes to the scoped file-drift preview (the one exit), not the generic reconcile preview.
-    expect(drift.action.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', 'src', '--slug', 'notes/a', '--prefer', 'database']);
+    expect(drift.action.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', 'src', '--slug', 'notes/a', '--prefer', 'database']);
     expect(classifyTerminal({ ...base, state: 'conflict', error_code: 'source_changed', error_message: 'The imported file changed after sync admission.' }))
       .toMatchObject({ category: 'sync_fault', safe_actions: ['retry'] });
     // Compaction nulls the message: the same row no longer says why, so nothing is guessed.
@@ -179,7 +179,7 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     expect(summary.sources.map(s => s.source_id)).toEqual([SOURCE]);
     const s = summary.sources[0]!;
     expect(s.active_blockers).toEqual([expect.objectContaining({ kind: 'recovery', request_id: blocker, slug: 'notes/held', category: 'recovery_pending' })]);
-    expect(s.active_blockers[0]!.action.argv).toEqual(['gbrain', 'sync', '--source', SOURCE, '--no-pull', '--json']);
+    expect(s.active_blockers[0]!.action.argv).toEqual(['tenxbrain', 'sync', '--source', SOURCE, '--no-pull', '--json']);
     // Three old-build knock-ons and the drift a later put_page superseded are history; the other drift and the opaque row are not.
     expect(s.historical_rows).toBe(4);
     expect(s.unresolved).toMatchObject({ rows: 2, distinct_slugs: 2, distinct_intents: 2 });
@@ -190,14 +190,14 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     const check = (await terminalFailuresCheck(engine))!;
     expect(check.status).toBe('warn');
     expect(check.message).toContain(`recovery record ${blocker} (notes/held) on source ${SOURCE}`);
-    expect((check.fix as { argv: string[] }).argv).toEqual(['gbrain', 'sync', '--source', SOURCE, '--no-pull', '--json']);
-    expect((check.fix as { verify: { argv: string[] } }).verify.argv).toEqual(['gbrain', 'doctor', '--only', 'persistence_terminal_failures', '--json']);
+    expect((check.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'sync', '--source', SOURCE, '--no-pull', '--json']);
+    expect((check.fix as { verify: { argv: string[] } }).verify.argv).toEqual(['tenxbrain', 'doctor', '--only', 'persistence_terminal_failures', '--json']);
     expect(check.details).toMatchObject({ unresolved: { rows: 2 }, historical_rows: 4, new_last_24h: 1 });
 
     // With the recovery record gone, nothing blocks and no defect is open: the pile alone does not warn.
     await engine.executeRaw('UPDATE persistence_requests SET recovery=NULL WHERE request_id=$1::uuid', [blocker]);
     expect((await terminalFailuresCheck(engine))!.status).toBe('ok');
-    // An owner exception is a gbrain defect: it warns whatever the trend, on an active source only.
+    // An owner exception is a tenxbrain defect: it warns whatever the trend, on an active source only.
     await seed({ slug: 'notes/boom', state: 'failed', code: 'storage_error', detail: { origin: 'owner_exception', error_class: 'TypeError' }, hoursAgo: 100 });
     const defect = (await terminalFailuresCheck(engine))!;
     expect(defect.status).toBe('warn');
@@ -214,27 +214,27 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     expect(check.status).toBe('warn');
     const ranked = (check.details as { ranked: { blocking: Array<Record<string, unknown>>; unresolved: { rows: number; pages: number; groups: Array<Record<string, unknown>>; group_by: string[][] }; historical: { rows: number } } }).ranked;
     expect(ranked.blocking).toEqual([{ kind: 'recovery', request_id: blocker, source_id: SOURCE, slug: 'notes/held', category: 'recovery_pending', needs_human: false, blocks: 'source',
-      fix: ['gbrain', 'sync', '--source', SOURCE, '--no-pull', '--json'] }]);
+      fix: ['tenxbrain', 'sync', '--source', SOURCE, '--no-pull', '--json'] }]);
     // Defect classes lead the unresolved groups, then by row count; each names its exact drill-down.
-    expect(ranked.unresolved).toMatchObject({ rows: 5, pages: 5, group_by: [['gbrain', 'sources', 'writer', 'failures', SOURCE, '--group-by', 'category', '--json']] });
+    expect(ranked.unresolved).toMatchObject({ rows: 5, pages: 5, group_by: [['tenxbrain', 'sources', 'writer', 'failures', SOURCE, '--group-by', 'category', '--json']] });
     expect(ranked.unresolved.groups.map(g => [g.category, g.rows, g.defect])).toEqual([['owner_exception', 1, true], ['caller_conflict', 3, false], ['file_conflict', 1, false]]);
-    expect(ranked.unresolved.groups[0]!.drill_down).toEqual(['gbrain', 'sources', 'writer', 'failures', SOURCE, '--category', 'owner_exception', '--code', 'storage_error', '--origin', 'owner_exception', '--json']);
+    expect(ranked.unresolved.groups[0]!.drill_down).toEqual(['tenxbrain', 'sources', 'writer', 'failures', SOURCE, '--category', 'owner_exception', '--code', 'storage_error', '--origin', 'owner_exception', '--json']);
     expect(ranked.historical).toEqual({ rows: 2 });
     const blockingAt = check.message.indexOf('Blocking now (1)');
-    const unresolvedAt = check.message.indexOf('Unresolved, not blocking: 5 row(s) on 5 page(s) in 3 group(s): owner_exception/storage_error ×1 on tf-a (gbrain defect)');
+    const unresolvedAt = check.message.indexOf('Unresolved, not blocking: 5 row(s) on 5 page(s) in 3 group(s): owner_exception/storage_error ×1 on tf-a (tenxbrain defect)');
     const historicalAt = check.message.indexOf('Historical: 2 row(s)');
     expect(blockingAt).toBeGreaterThanOrEqual(0);
     expect(unresolvedAt).toBeGreaterThan(blockingAt);
     expect(historicalAt).toBeGreaterThan(unresolvedAt);
-    expect(check.message).toContain(`recovery record ${blocker} (notes/held) on source ${SOURCE} blocks every queued write on the source's root; fix: gbrain sync --source ${SOURCE} --no-pull --json`);
-    expect(check.message).toContain(`Group them: gbrain sources writer failures ${SOURCE} --group-by category --json`);
+    expect(check.message).toContain(`recovery record ${blocker} (notes/held) on source ${SOURCE} blocks every queued write on the source's root; fix: tenxbrain sync --source ${SOURCE} --no-pull --json`);
+    expect(check.message).toContain(`Group them: tenxbrain sources writer failures ${SOURCE} --group-by category --json`);
 
     // A remote caller sees the ranking, never a page slug or file path, and is sent to the brain host.
     const remote = (await terminalFailuresCheck(engine, undefined, { remote: true }))!;
     expect(remote.status).toBe('warn');
     expect(JSON.stringify({ message: remote.message, details: remote.details, fix: remote.fix })).not.toMatch(/notes\/|sync\/k|nonexistent/);
     expect((remote.details as { ranked: { blocking: unknown[] } }).ranked.blocking).toEqual([expect.objectContaining({ request_id: blocker, blocks: 'source', fix: null })]);
-    expect(remote.fix).toMatchObject({ argv: ['gbrain', 'doctor', '--only', 'persistence_terminal_failures', '--json'], actor: 'user' });
+    expect(remote.fix).toMatchObject({ argv: ['tenxbrain', 'doctor', '--only', 'persistence_terminal_failures', '--json'], actor: 'user' });
 
     // Only historical rows left: ok, as information.
     await engine.executeRaw("DELETE FROM persistence_requests WHERE slug NOT LIKE 'sync/k%'");
@@ -342,7 +342,7 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     const check = (await terminalFailuresCheck(engine))!;
     expect(check.status).toBe('warn');
     expect(check.message).toContain('above 3× the 7-day median (0/day');
-    expect((check.fix as { argv: string[] }).argv).toEqual(['gbrain', 'sources', 'writer', 'failures', SOURCE, '--group-by', 'category', '--json']);
+    expect((check.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'sources', 'writer', 'failures', SOURCE, '--group-by', 'category', '--json']);
     expect(check.details).toMatchObject({ config: { spike_min: { key: 'persistence.terminal_failures.spike_min', value: 3 }, spike_factor: { key: 'persistence.terminal_failures.spike_factor', value: 3 } } });
     expect(validateTerminalConfigValue('persistence.terminal_failures.window_days', '0')).toStartWith('persistence.terminal_failures.window_days must be a whole number');
     expect(validateTerminalConfigValue('persistence.terminal_failures.spike_factor', '2.5')).toBeNull();
@@ -376,15 +376,15 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     expect(summary.sources[0]!.new_last_24h_older_builds).toEqual({ rows: 4, builds: ['0.60.200.0'] });
     const check = (await terminalFailuresCheck(engine))!;
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('4 of them were written by gbrain 0.60.200.0, older than the release that fixed their class: an older write owner is still producing these; upgrade or restart it.');
-    expect((check.fix as { argv: string[] }).argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json']);
+    expect(check.message).toContain('4 of them were written by tenxbrain 0.60.200.0, older than the release that fixed their class: an older write owner is still producing these; upgrade or restart it.');
+    expect((check.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json']);
     expect(check.details).toMatchObject({ spike: { spiking: true, older_builds: { rows: 4, builds: ['0.60.200.0'] } } });
     // The same spike from the current build stays the generic drill-down.
     await engine.executeRaw('DELETE FROM persistence_requests');
     for (let i = 0; i < 4; i++) await seed({ slug: `notes/k${i}`, operation: 'submit_job', state: 'cancelled', code: 'cancelled', detail: knockOnDetail('window_predecessor', null), hoursAgo: 1 });
     const current = (await terminalFailuresCheck(engine))!;
     expect(current.message).not.toContain('older write owner');
-    expect((current.fix as { argv: string[] }).argv.slice(0, 4)).toEqual(['gbrain', 'sources', 'writer', 'failures']);
+    expect((current.fix as { argv: string[] }).argv.slice(0, 4)).toEqual(['tenxbrain', 'sources', 'writer', 'failures']);
   });
 
   test('the window is clamped to receipt retention', async () => {
@@ -401,8 +401,8 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     if (first.status !== 'ok') throw new Error('unknown');
     expect(first.rows!.map(r => r.request_id)).toEqual([opaque, ids[4]]);
     expect(first.truncated).toBe(true);
-    expect(first.next).toEqual(['gbrain', 'sources', 'writer', 'failures', SOURCE, '--limit', '2', '--before', first.next_cursor!, '--json']);
-    expect(first.rows![0]!.inspect.argv).toEqual(['gbrain', 'write-request', opaque, '--json']);
+    expect(first.next).toEqual(['tenxbrain', 'sources', 'writer', 'failures', SOURCE, '--limit', '2', '--before', first.next_cursor!, '--json']);
+    expect(first.rows![0]!.inspect.argv).toEqual(['tenxbrain', 'write-request', opaque, '--json']);
     const second = await readTerminalFailures(engine, { sourceId: SOURCE, limit: 2, before: first.next_cursor! });
     if (second.status !== 'ok') throw new Error('unknown');
     expect(second.rows!.map(r => r.request_id)).toEqual([ids[3], ids[2]]);
@@ -415,8 +415,8 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     if (grouped.status !== 'ok') throw new Error('unknown');
     expect(grouped.groups!.map(g => [g.category, g.code, g.origin, g.rows])).toEqual([['caller_conflict', 'revision_conflict', null, 5], ['diagnosis_required', 'storage_error', null, 1]]);
     const group = grouped.groups![1]!;
-    expect(group.drill_down).toEqual(['gbrain', 'sources', 'writer', 'failures', SOURCE, '--category', 'diagnosis_required', '--code', 'storage_error', '--origin', 'none', '--json']);
-    expect(group.samples[0]!.inspect.argv).toEqual(['gbrain', 'write-request', opaque, '--json']);
+    expect(group.drill_down).toEqual(['tenxbrain', 'sources', 'writer', 'failures', SOURCE, '--category', 'diagnosis_required', '--code', 'storage_error', '--origin', 'none', '--json']);
+    expect(group.samples[0]!.inspect.argv).toEqual(['tenxbrain', 'write-request', opaque, '--json']);
     const filtered = await readTerminalFailures(engine, { sourceId: SOURCE, category: 'diagnosis_required', code: 'storage_error', origin: 'none' });
     if (filtered.status !== 'ok') throw new Error('unknown');
     expect(filtered.rows!.map(r => r.request_id)).toEqual([opaque]);
@@ -437,7 +437,7 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     if (grouped.status !== 'ok') throw new Error('unknown');
     const stalled = grouped.groups!.filter(g => g.code === 'preparation_stalled');
     expect(stalled.map(g => g.operation ?? '').sort()).toEqual(['canonical_reconcile', 'extract_facts', 'managed_file_import', 'put_page', 'remember', 'submit_job', 'takes_resolve', 'takes_supersede']);
-    for (const op of ['submit_job', 'canonical_reconcile']) expect(stalled.find(g => g.operation === op)!.fix.argv?.slice(0, 2)).toEqual(['gbrain', 'sync']);
+    for (const op of ['submit_job', 'canonical_reconcile']) expect(stalled.find(g => g.operation === op)!.fix.argv?.slice(0, 2)).toEqual(['tenxbrain', 'sync']);
     expect(stalled.find(g => g.operation === 'managed_file_import')!.fix.why).toContain('rerun the command that wrote it');
     expect(stalled.find(g => g.operation === 'extract_facts')!.fix.why).not.toContain('request_id');
     expect(stalled.find(g => g.operation === 'extract_facts')!.fix.why).not.toContain('rerun the command');
@@ -451,7 +451,7 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     for (const op of ['put_page', 'remember', 'takes_supersede', 'takes_resolve']) {
       const g = stalled.find(x => x.operation === op)!;
       expect(g.rows).toBe(1);
-      expect(g.fix.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json']);
+      expect(g.fix.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json']);
       expect(g.fix.why).toContain(`resubmit the same ${op}`);
     }
     for (const g of stalled) {
@@ -470,7 +470,7 @@ for (const kind of testBackends()) describe(`the aggregate, doctor and the drill
     const big = regrouped.groups!.filter(g => g.code === 'file_too_large');
     expect(big.map(g => g.operation).sort()).toEqual(['put_page', 'submit_job']);
     for (const g of big) {
-      expect(g.fix.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json']);
+      expect(g.fix.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', SOURCE, '--json']);
       const parsed = parsePersistenceAdminArgs('writer', g.drill_down.slice(3));
       const rows = await runPersistenceAdministration(engine, parsed.operation, parsed.params) as TerminalFailureListing;
       if (rows.status !== 'ok') throw new Error('unknown');

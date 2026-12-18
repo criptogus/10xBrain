@@ -40,7 +40,7 @@ function stubGit(home: string, body: string): string {
   chmodSync(join(dir, 'git'), 0o755);
   return dir;
 }
-// The hook lives in a configured core.hooksPath, as `gbrain sources harden` installs it when one is set:
+// The hook lives in a configured core.hooksPath, as `tenxbrain sources harden` installs it when one is set:
 // a probe failure must not fall back to .git/hooks, find nothing there and read as "not hardened".
 function hardenCustomHooks(repo: Repo): void {
   harden(repo);
@@ -57,7 +57,7 @@ async function expectUnfinished(engine: BrainEngine, count: number): Promise<voi
 }
 
 for (const kind of testBackends()) describe(`#6210 native Git durability probe failures (${kind})`, () => {
-  if (kind === 'postgres') process.env.GBRAIN_TEST_COALESCE_PG ??= process.env.DATABASE_URL;
+  if (kind === 'postgres') process.env.TENX_TEST_COALESCE_PG ??= process.env.DATABASE_URL;
 
   test.each([['C'], ['de_DE.UTF-8']])('a directory that is not a Git checkout completes as durability_not_enabled (LANG=%s)', (lang) => withBrain(kind, async ({ engine, home, ctx }) => {
     const plain = plainDir(home, 'plain');

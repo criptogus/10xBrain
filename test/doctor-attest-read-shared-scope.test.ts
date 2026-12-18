@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { bindCredential } from '../src/core/access/members.ts';
@@ -26,7 +26,7 @@ for (const kind of testBackends()) {
   describe('attest_read_shared_scope doctor check (' + kind + ', repo-less)', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const run = async () => (await attestReadAccessEntry.run({ engine } as unknown as DoctorContext) as Array<{ name: string; status: string; message: string; readiness_state?: string; details?: any }>)[0]!;
     const client = async (name: string, reads: string[], patch: Parameters<typeof bindCredential>[2] | null) => {
       const c = await provider().registerClientManual(name + '-' + randomUUID().slice(0, 8), ['client_credentials'], 'read', [], reads[0]!);

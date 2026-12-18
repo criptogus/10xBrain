@@ -14,8 +14,8 @@ export function configuredBrainUsesRust(config: EngineConfig | null = loadConfig
 }
 
 /**
- * What autopilot does after a settled `gbrain upgrade --swap-only` (whose relaunch runs no post-upgrade), before it
- * relaunches: for a brain that uses Rust, run the NEW binary's `gbrain engine install rust`, so the addon matches the
+ * What autopilot does after a settled `tenxbrain upgrade --swap-only` (whose relaunch runs no post-upgrade), before it
+ * relaunches: for a brain that uses Rust, run the NEW binary's `tenxbrain engine install rust`, so the addon matches the
  * version it installed. It runs after the swap is settled, under its own 120 s bound, so a slow download can never
  * turn a good swap into a failed one. Best effort: a failure prints the install command. Any other brain runs nothing.
  */
@@ -26,15 +26,15 @@ export function installAddonWithInstalledBinary(
 ): boolean {
   try {
     if (!usesRust()) return false;
-    run('gbrain', ['engine', 'install', 'rust', '--json'], { env, stdio: 'ignore', timeout: 120_000 });
+    run('tenxbrain', ['engine', 'install', 'rust', '--json'], { env, stdio: 'ignore', timeout: 120_000 });
     return true;
   } catch (err) {
-    console.error(`Rust engine addon not installed after the upgrade: ${err instanceof Error ? err.message : String(err)}. Run gbrain engine install rust.`);
+    console.error(`Rust engine addon not installed after the upgrade: ${err instanceof Error ? err.message : String(err)}. Run tenxbrain engine install rust.`);
     return false;
   }
 }
 
-/** What `gbrain post-upgrade` runs: the best-effort addon refresh, for a brain that uses Rust only. */
+/** What `tenxbrain post-upgrade` runs: the best-effort addon refresh, for a brain that uses Rust only. */
 export async function refreshRustAddonForConfiguredBrain(): Promise<string | null> {
   const { refreshRustAddonAfterUpgrade } = await import('../core/rust-engine/addon-install.ts');
   return refreshRustAddonAfterUpgrade(() => configuredBrainUsesRust());

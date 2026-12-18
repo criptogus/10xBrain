@@ -24,7 +24,7 @@ describe('unionExtractableTypes', () => {
   });
 
   test('synthesis outputs are excluded even when the pack marks them extractable', () => {
-    // gbrain-base declares `concept` extractable:true, but extracting atoms FROM
+    // tenxbrain-base declares `concept` extractable:true, but extracting atoms FROM
     // concepts would loop (concepts are synthesized from atoms).
     const r = unionExtractableTypes(['note', 'concept', 'atom']);
     expect(r).toContain('note');

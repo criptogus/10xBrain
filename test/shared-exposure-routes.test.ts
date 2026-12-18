@@ -1,8 +1,8 @@
 /**
  * GST-363: every install route prints the unscoped_multi_user_token warning
  * when the serve is likely multi-user, and stays quiet otherwise. Spawns the
- * CLI against a temp HOME / GBRAIN_HOME; the brain routes run on a keyless
- * PGLite brain with no repository (gbrain init --pglite --no-embedding).
+ * CLI against a temp HOME / TENX_HOME; the brain routes run on a keyless
+ * PGLite brain with no repository (tenxbrain init --pglite --no-embedding).
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,12 +15,12 @@ const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 
 function box() {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-shared-routes-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-routes-'));
   roots.push(root);
   const home = join(root, 'home');
   mkdirSync(home, { recursive: true });
-  const env = { HOME: home, GBRAIN_HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude'), HERMES_HOME: undefined, OPENCLAW_STATE_DIR: undefined,
-    OPENCLAW_WORKSPACE_DIR: undefined, OPENCLAW_PROFILE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_AGENT_INSTRUCTIONS: undefined };
+  const env = { HOME: home, TENX_HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude'), HERMES_HOME: undefined, OPENCLAW_STATE_DIR: undefined,
+    OPENCLAW_WORKSPACE_DIR: undefined, OPENCLAW_PROFILE: undefined, TENX_SOURCE: undefined, TENX_AGENT_INSTRUCTIONS: undefined };
   return { root, home, env };
 }
 const json = (s: string) => { try { return JSON.parse(s); } catch { return null; } };
@@ -35,7 +35,7 @@ describe('setup routes', () => {
     const doc = json(openclaw.stdout);
     expect(codes(doc?.notices)).toEqual([CODE]);
     expect(doc.notices[0].why).toContain('another person\'s messages');
-    expect(doc.notices[0].why).toContain('GBRAIN_SOURCE=<source>');
+    expect(doc.notices[0].why).toContain('TENX_SOURCE=<source>');
     expect(doc.notices[0].fix.next).toBe('ask_user');
     const hermes = json((await runCli(['setup', 'hermes', '--dry-run', '--json'], { env: b.env, cwd: b.root })).stdout);
     expect(codes(hermes?.notices)).toEqual([CODE]);
@@ -59,10 +59,10 @@ describe('setup routes', () => {
 
   test('setup claude-code warns only when a chat-channel plugin is enabled', async () => {
     const b = box();
-    const bin = join(b.root, 'gbrain');
+    const bin = join(b.root, 'tenxbrain');
     writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${join(import.meta.dir, '..', 'src', 'cli.ts')}' "$@"\n`);
     chmodSync(bin, 0o755);
-    const setup = async () => json((await runCli(['setup', 'claude-code', '--gbrain-bin', bin, '--dry-run', '--json'], { env: b.env, cwd: b.root })).stdout);
+    const setup = async () => json((await runCli(['setup', 'claude-code', '--tenxbrain-bin', bin, '--dry-run', '--json'], { env: b.env, cwd: b.root })).stdout);
     const quiet = await setup();
     expect(quiet?.harness).toBe('claude-code');
     expect(codes(quiet.notices)).not.toContain(CODE);
@@ -84,7 +84,7 @@ describe('harness-side routes', () => {
 
   test('skillpack scaffold stays silent on a one-person brain for both --harness and workspace routes (#10306)', async () => {
     const b = box();
-    const bin = join(b.root, 'gbrain');
+    const bin = join(b.root, 'tenxbrain');
     writeFileSync(bin, `#!/bin/sh\nexec '${process.execPath}' '${join(import.meta.dir, '..', 'src', 'cli.ts')}' "$@"\n`);
     chmodSync(bin, 0o755);
     const envWithBin = { ...b.env, PATH: `${b.root}${delimiter}${process.env.PATH ?? ''}` };
@@ -132,13 +132,13 @@ describe('brain routes on a repo-less keyless brain', () => {
   test('auth create, register-client, mcp grant and doctor all flag chat from two channels in default', async () => {
     const b = await brain(['#alpha-team, Jul 2', '#beta-team, Jul 3']);
     const token = await runCli(['auth', 'create', 'team-bot', '--reads-unscoped', '--yes'], { env: b.env, cwd: b.root });
-    expect(token.stdout).toMatch(/gbrain_[0-9a-f]+/);
+    expect(token.stdout).toMatch(/tenxbrain_[0-9a-f]+/);
     expect(token.stdout).not.toContain(CODE);
     expect(token.stderr).toContain('The token "team-bot" reads the same pages whoever talks to its agent (it reads chat from 2 channels in default)');
     expect(token.stderr).toContain('the chat sits in one source (default)');
     expect((await runCli(['access', 'member', 'add', 'alice-example'], { env: b.env, cwd: b.root })).exitCode).toBe(0);
     const audience = await runCli(['auth', 'create', 'channel-bot', '--may-act-for', 'alice-example'], { env: b.env, cwd: b.root });
-    expect(audience.stdout).toMatch(/gbrain_[0-9a-f]+/);
+    expect(audience.stdout).toMatch(/tenxbrain_[0-9a-f]+/);
     expect(audience.stderr).not.toContain(CODE);
     const client = await runCli(['auth', 'register-client', 'team-client', '--reads-unscoped', '--yes'], { env: b.env, cwd: b.root });
     expect(client.stdout).toContain('Client ID:');
@@ -156,7 +156,7 @@ describe('brain routes on a repo-less keyless brain', () => {
   test('a brain whose chat comes from one channel mints a token silently', async () => {
     const b = await brain(['#alpha-team, Jul 2', '#alpha-team, Jul 3']);
     const token = await runCli(['auth', 'create', 'solo-bot', '--reads-unscoped', '--yes'], { env: b.env, cwd: b.root });
-    expect(token.stdout).toMatch(/gbrain_[0-9a-f]+/);
+    expect(token.stdout).toMatch(/tenxbrain_[0-9a-f]+/);
     expect(token.stderr).not.toContain(CODE);
   }, 240_000);
 });

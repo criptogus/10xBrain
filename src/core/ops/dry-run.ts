@@ -154,7 +154,7 @@ export function dryRunRefusalError(opName: string): OperationError {
 
 /**
  * Shared fail-closed dry-run wrapper applied in finalizeOperation().
- * Covers MCP stdio, MCP HTTP, gbrain call, direct CLI shared ops, and direct
+ * Covers MCP stdio, MCP HTTP, tenxbrain call, direct CLI shared ops, and direct
  * handler invocations from a single choke point.
  */
 export function withDryRunGuard(op: Operation, handler: Operation['handler']): Operation['handler'] {

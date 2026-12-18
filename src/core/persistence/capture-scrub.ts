@@ -8,7 +8,7 @@ import type { BrainEngine } from '../engine.ts';
 export const CAPTURE_IMAGES = 'engine_shadow_row_images';
 export const CAPTURE_GAPS = 'engine_shadow_capture_gaps';
 /** The comment every capture object carries; a table that only shares a capture table's name lacks it and is never swept, adopted or dropped. */
-export const CAPTURE_COMMENT = 'GBRAIN:RLS_EXEMPT reason=shadow write capture';
+export const CAPTURE_COMMENT = 'TENX:RLS_EXEMPT reason=shadow write capture';
 
 /** True when the brain's own schema has the capture (both tables carry CAPTURE_COMMENT, as install checks) and the role may read and delete its images and add a gap. */
 async function sweepable(engine: Pick<BrainEngine, 'executeRaw'>): Promise<boolean> {

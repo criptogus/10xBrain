@@ -12,7 +12,7 @@ import { getEngine, hasDatabase, setupDB, teardownDB } from './helpers.ts';
 import { mintLegacyToken } from '../../src/core/token-mint.ts';
 import { migrateLegacyTokens, parseRescopeTokenArgs, rescopeLegacyToken, touchTokenLastUsed } from '../../src/core/grants/legacy-token.ts';
 import { grantFromTokenRow } from '../../src/core/grants/model.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { executeRawJsonb, sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { NO_SOURCES } from '../../src/core/source-id.ts';
 import { generateToken, hashToken } from '../../src/core/utils.ts';
@@ -27,7 +27,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { if (hasDatabase()) await teardownDB(); });
 
-const provider = () => { const engine = getEngine(); return new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }); };
+const provider = () => { const engine = getEngine(); return new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) }); };
 const row = async (id: string) => (await getEngine().executeRaw<Record<string, unknown>>(
   "SELECT *, jsonb_typeof(permissions) AS kind FROM access_tokens WHERE id = $1::uuid", [id]))[0];
 
@@ -37,7 +37,7 @@ d('F3 token grant columns on Postgres', () => {
     const strip = (a: unknown) => ({ ...(a as Record<string, unknown>), expiresAt: 0 });
     const legacy = [];
     for (const permissions of [{ takes_holders: ['world', 'q"x'], source_id: ['other-f3', 'default'] }, { source_id: [], allowed_operations: [] }, { takes_holders: ['world'] }]) {
-      const token = generateToken('gbrain_');
+      const token = generateToken('tenxbrain_');
       const [inserted] = await executeRawJsonb<{ id: string }>(engine, 'INSERT INTO access_tokens (name, token_hash, scopes, permissions) VALUES ($1, $2, $3::text[], $4::jsonb) RETURNING id',
         [`lane-e-${randomUUID().slice(0, 8)}`, hashToken(token), '{read,write}'], [permissions]);
       legacy.push({ id: inserted.id, token, before: grantFromTokenRow(await row(inserted.id)) });
@@ -53,7 +53,7 @@ d('F3 token grant columns on Postgres', () => {
       expect(axes).toEqual(beforeAxes);
     }
 
-    const token = generateToken('gbrain_');
+    const token = generateToken('tenxbrain_');
     const [late] = await executeRawJsonb<{ id: string }>(engine, 'INSERT INTO access_tokens (name, token_hash, scopes, permissions) VALUES ($1, $2, $3::text[], $4::jsonb) RETURNING id',
       [`lane-e-late-${randomUUID().slice(0, 8)}`, hashToken(token), '{read}'], [{ takes_holders: ['world'], source_id: 'other-f3' }]);
     const reads = await Promise.all(Array.from({ length: 8 }, () => provider().verifyAccessToken(token)));
@@ -66,7 +66,7 @@ d('F3 token grant columns on Postgres', () => {
     const engine = getEngine();
     await engine.setConfig('version', '200');
     await runMigrations(engine);
-    const token = generateToken('gbrain_');
+    const token = generateToken('tenxbrain_');
     const [late] = await executeRawJsonb<{ id: string }>(engine, 'INSERT INTO access_tokens (name, token_hash, scopes, permissions) VALUES ($1, $2, $3::text[], $4::jsonb) RETURNING id',
       [`touch-${randomUUID().slice(0, 8)}`, hashToken(token), '{read}'], [{ takes_holders: ['world'], source_id: 'other-f3' }]);
     const before = await row(late.id);
@@ -102,14 +102,14 @@ d('F3 token grant columns on Postgres', () => {
   test('--migrate-legacy changes no AuthInfo; an older binary JSONB edit then fails closed', async () => {
     const engine = getEngine();
     const name = `f3-e2e-legacy-${randomUUID().slice(0, 8)}`;
-    const token = generateToken('gbrain_');
+    const token = generateToken('tenxbrain_');
     const [inserted] = await executeRawJsonb<{ id: string }>(engine, 'INSERT INTO access_tokens (name, token_hash, scopes, permissions) VALUES ($1, $2, $3::text[], $4::jsonb) RETURNING id',
       [name, hashToken(token), '{read,write}'], [{ takes_holders: ['world', 'brain'], source_id: 'other-f3', allowed_operations: ['search', 'search'], note: 'kept' }]);
     const preview = await migrateLegacyTokens(engine, { dryRun: true });
     expect(preview.migrated.map(m => m.id)).toContain(inserted.id);
     expect((await row(inserted.id)).source_grant).toBeNull();
     const readOnly = sqlQueryForEngine(engine);
-    const before = await new GBrainOAuthProvider({ sql: (strings, ...values) => /^\s*UPDATE/i.test(strings[0]!) ? Promise.reject(new Error('read-only')) : readOnly(strings, ...values) })
+    const before = await new TenxBrainOAuthProvider({ sql: (strings, ...values) => /^\s*UPDATE/i.test(strings[0]!) ? Promise.reject(new Error('read-only')) : readOnly(strings, ...values) })
       .verifyAccessToken(token);
     expect((await row(inserted.id)).source_grant).toBeNull();
     await migrateLegacyTokens(engine, { dryRun: false });

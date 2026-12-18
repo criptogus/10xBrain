@@ -82,12 +82,12 @@ interface Counter {
 /** Read-only: the receipt itself for the local CLI writer's own request; another principal's request is inspected on the owner. */
 function requestInspectFix(row: Pick<WriteRequest, 'request_id' | 'source_id' | 'principal_kind'>): Action {
   return row.principal_kind === 'local_cli'
-    ? readFix(`Reads request ${row.request_id}'s durable receipt: its state, outcome and recorded error, read-only.`, { argv: ['gbrain', 'write-request', '--', row.request_id] })
+    ? readFix(`Reads request ${row.request_id}'s durable receipt: its state, outcome and recorded error, read-only.`, { argv: ['tenxbrain', 'write-request', '--', row.request_id] })
     : ownerStatusFix(row.source_id);
 }
 function ownerStatusFix(sourceId: string): Action {
   return readFix(`Shows source ${sourceId}'s owner and every pending, running or recovering request, read-only.`,
-    { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+    { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 }
 const lifecycleIdConflict = (requestId: string) => opError('idempotency_conflict', 'This request_id belongs to a source lifecycle operation.',
   `Request ID ${requestId} is already recorded for a source lifecycle change of this CLI writer, so this page write was not admitted and nothing changed. Submit the page write with a new request_id.`);
@@ -171,11 +171,11 @@ async function cumulativeCapacityError(tx: SqlEngine & Pick<BrainEngine, 'readAd
 /** The `write_quota_exhausted` refusal for config key `key`; the fix is the reversible raise, verified by the capacity check. */
 export function quotaExhausted(resource: string, key: string, value: number, used: number, limit: number, reason: 'lifetime_ids' | 'terminal_bytes'): OperationError {
   return opError('write_quota_exhausted', `Write capacity exhausted: ${resource} (${used} used of ${limit}).`,
-    `Run on the brain host: gbrain config set ${key} ${value} (covers about one more year at the current admission rate; undo with gbrain config unset ${key}). ` +
+    `Run on the brain host: tenxbrain config set ${key} ${value} (covers about one more year at the current admission rate; undo with tenxbrain config unset ${key}). ` +
     `Keep the same request_id and retry after the change. Accepted request IDs and retained receipts are never evicted.${reason === 'terminal_bytes'
-      ? ' Then gbrain repair receipt-compaction previews the retained receipt bytes compaction would free.' : ''}`,
+      ? ' Then tenxbrain repair receipt-compaction previews the retained receipt bytes compaction would free.' : ''}`,
     { reason, detail: key.slice('persistence.limits.'.length), docs: 'docs/guides/write-refusals.md#write_quota_exhausted',
-      fix: { argv: ['gbrain', 'config', 'set', key, String(value)], consent: [], actor: 'host_admin', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'config', 'set', key, String(value)], consent: [], actor: 'host_admin', requires_exclusive: false,
         why: reason === 'lifetime_ids' ? 'Request ids are permanent, so only a larger cap admits more writes; the raise is reversible.'
           : 'The raise unblocks writes at once and is reversible; compaction frees reserved bytes only over time.',
         verify: CAPACITY_VERIFY, docs: 'docs/guides/concurrent-writes.md#quota-near-exhaustion' } });
@@ -216,9 +216,9 @@ export async function assertWriteHeadroom(engine: SqlEngine & Pick<BrainEngine, 
       const configKey = journalLimitKey(setting);
       const value = Math.max(Math.ceil((used + need) / share) + 1, await oneYearCapacity(engine, key, resource === 'lifetime_ids' ? 'LifetimeIds' : 'TerminalBytes', used, limit));
       throw opError('write_quota_insufficient', `This run needs ${need} more ${scope} ${label} than the ${Math.floor(limit * share) - used} left before its limit (${used} used of ${limit}${share < 1 ? `, pausing at ${Math.round(share * 100)}%` : ''}).`,
-        `Nothing was started and other writes still work. Run on the brain host: gbrain config set ${configKey} ${value} (undo with gbrain config unset ${configKey}), then rerun the same command.`,
+        `Nothing was started and other writes still work. Run on the brain host: tenxbrain config set ${configKey} ${value} (undo with tenxbrain config unset ${configKey}), then rerun the same command.`,
         { reason: resource, detail: configKey.slice('persistence.limits.'.length), docs: 'docs/guides/write-refusals.md#write_quota_insufficient',
-          fix: { argv: ['gbrain', 'config', 'set', configKey, String(value)], consent: [], actor: 'host_admin', requires_exclusive: false,
+          fix: { argv: ['tenxbrain', 'config', 'set', configKey, String(value)], consent: [], actor: 'host_admin', requires_exclusive: false,
             why: 'Covers this run and about one more year at the current rate; reversible.', verify: CAPACITY_VERIFY } });
     }
   }
@@ -276,7 +276,7 @@ export function assertReplayIntent(row: WriteRequest, expectedDigest: string): W
   if (row.digest !== expectedDigest || !sameAttestedActor(row.authority?.actingFor)) throw opError('idempotency_conflict', 'This request_id was used for a different write; send a new one or omit it.',
     'A request_id is reused only to retry the same write. Send this write again with a new request_id or without one; the earlier write keeps its receipt.',
     { fix: readFix(`Reads the earlier write's receipt (request ${row.request_id}), read-only.`, row.principal_kind === 'local_cli'
-      ? { argv: ['gbrain', 'write-request', '--', row.request_id] }
+      ? { argv: ['tenxbrain', 'write-request', '--', row.request_id] }
       : { mcp: { tool: 'get_write_request', arguments: { request_id: row.client_request_id ?? row.request_id } } }) });
   return row;
 }
@@ -606,7 +606,7 @@ export async function chargePreparationAttempt(engine: SqlEngine, row: WriteRequ
 }
 
 /**
- * F0: a write to a worktree under an active `gbrain sources refresh` is refused
+ * F0: a write to a worktree under an active `tenxbrain sources refresh` is refused
  * before it is journaled. The fence insert holds the worktree row FOR UPDATE
  * and admission holds it FOR SHARE, so an admission either commits before the
  * fence (and is drained) or sees it. During `syncing` only the managed sync's
@@ -658,7 +658,7 @@ export async function assertSkillBundleGitConsumers(tx: SqlEngine, worktreeId: s
   [worktreeId, CONSUMER_LAPSED_MS, SKILL_BUNDLE_GIT_CAPABILITY]);
   if (incapable?.incapable) {
     throw opError('writer_not_quiesced', 'An active persistence consumer does not support skill-bundle Git durability.',
-      'Upgrade or stop older gbrain consumers on the canonical owner host, then retry this shared-skill write with a new request_id.',
+      'Upgrade or stop older tenxbrain consumers on the canonical owner host, then retry this shared-skill write with a new request_id.',
       { fix: ownerStatusFix(sourceId) });
   }
 }
@@ -699,7 +699,7 @@ async function assertWorktreeNotRefreshing(tx: BrainEngine, input: WriteAdmissio
   if (refresh.state === 'recovery_required' && barrier && input.worktreeId && await deferralRoom(tx, input.worktreeId)) return refresh.id;
   if (refresh.state === 'recovery_required') throw catalogueError('refresh_recovery_required',
     `Refresh ${refresh.id} could not verify the checkout HEAD of source ${input.sourceId}; writes to its worktree stay fenced.`,
-    `gbrain sources writer status ${input.sourceId}, then gbrain sources refresh ${input.sourceId} --resume. Retry the same request_id afterwards.`);
+    `tenxbrain sources writer status ${input.sourceId}, then tenxbrain sources refresh ${input.sourceId} --resume. Retry the same request_id afterwards.`);
   // PR B: with the barrier on, the write waits behind the refresh as a deferred request instead of being refused.
   if (barrier && input.worktreeId && await deferralRoom(tx, input.worktreeId)) return refresh.id;
   // GST-1582: the retry hint comes from the refresh's own state (its phase, how long it has run, how long this worktree's
@@ -709,12 +709,12 @@ async function assertWorktreeNotRefreshing(tx: BrainEngine, input: WriteAdmissio
   const retryWith = input.requestId ? `Retry with request_id ${input.requestId}` : 'Retry the same call';
   const error = catalogueError('worktree_refreshing',
     `This write was not saved: refresh ${refresh.id} is fast-forwarding source ${input.sourceId}'s checkout (${refreshProgress(hint)}). ${retryWith} in about ${seconds(hint.retryAfterMs)} s.`,
-    `${retryWith} after retry_after_ms: ${hint.retryAfterMs}. Check progress with gbrain sources writer status ${input.sourceId}.`);
+    `${retryWith} after retry_after_ms: ${hint.retryAfterMs}. Check progress with tenxbrain sources writer status ${input.sourceId}.`);
   error.detail = `retry_after_ms=${hint.retryAfterMs}`;
   error.retryable = true;
   if (input.requestId) error.requestId = input.requestId;
   // GST-1387: nothing was recorded, so the same call is retried after the delay (actor provider renders next: wait).
-  error.fix = { argv: ['gbrain', 'sources', 'writer', 'status', '--source', input.sourceId, '--json'], consent: [], actor: 'provider', requires_exclusive: false,
+  error.fix = { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', input.sourceId, '--json'], consent: [], actor: 'provider', requires_exclusive: false,
     why: `A refresh of source ${input.sourceId}'s checkout holds its writes until it finishes syncing; this write was not recorded. Repeat the same call${input.requestId ? ` with request_id ${input.requestId}` : ''} after about ${seconds(hint.retryAfterMs)} s (retry_after_ms=${hint.retryAfterMs}); this read-only command shows the refresh's progress.` };
   throw markNotAdmitted(error);
 }
@@ -732,7 +732,7 @@ export const EARLIER_HEAD = (earlier: string, r: string, priority: string, laneR
  */
 export const EARLIER_DEFERRED = (earlier: string, r: string) => `${earlier}.sequence<${r}.sequence AND ${RELEASED_DEFERRED(earlier)}`;
 /** Sets the session flag the v292 deferred-row guard requires of a claim that moves a deferred row to running. */
-export const REFRESH_BARRIER_CLAIM_PREDICATE = "set_config('gbrain.refresh_barrier','1',true)='1'";
+export const REFRESH_BARRIER_CLAIM_PREDICATE = "set_config('tenxbrain.refresh_barrier','1',true)='1'";
 /**
  * The rows `claimNextWrite` may claim, over `persistence_requests r LEFT JOIN
  * persistence_worktrees w`, with $1 = host id and $2 = excluded root keys. An
@@ -824,7 +824,7 @@ export async function hasClaimableWrite(engine: SqlEngine, hostId: string, exclu
  * or breaks up its lane groups. With no live lease nothing changes: a crashed drainer's rows still drain through any consumer.
  * The holder is read only when the head row is a sync row, so a foreground write's claim costs no extra statement.
  */
-const LEASE_HELD = `EXISTS (SELECT 1 FROM gbrain_cycle_locks l WHERE ${SYNC_KIND('r')} AND l.id=$7::text||r.source_id
+const LEASE_HELD = `EXISTS (SELECT 1 FROM tenxbrain_cycle_locks l WHERE ${SYNC_KIND('r')} AND l.id=$7::text||r.source_id
   AND l.ttl_expires_at>now() AND NOT (l.holder_pid=$8::integer AND l.holder_host IS NOT DISTINCT FROM $9::text))`;
 /**
  * #5984 Phase 4.5: the worktrees (`f.worktree_id`) where a foreground write that may go first waits, so no new sync head
@@ -879,7 +879,7 @@ export async function claimNextWrite(engine: BrainEngine, hostId: string, leaseM
     ]) as [unknown, WriteRequest[]];
     if (!row) return null;
     if (holderOnly && String(row.intent?.kind ?? '').startsWith('managed_sync_')) {
-      const [lease] = await tx.executeRaw<{ holder_pid: number; holder_host: string | null }>(`SELECT holder_pid, holder_host FROM gbrain_cycle_locks
+      const [lease] = await tx.executeRaw<{ holder_pid: number; holder_host: string | null }>(`SELECT holder_pid, holder_host FROM tenxbrain_cycle_locks
         WHERE id=$1::text AND ttl_expires_at>now() AND NOT (holder_pid=$2::integer AND holder_host IS NOT DISTINCT FROM $3::text)`, [syncLockId(row.source_id), process.pid, hostname()]);
       if (lease && classifyHolderLiveness(lease.holder_pid, lease.holder_host ?? '', 0, { graceMs: 0 }) !== 'dead_eligible') return null;
     }
@@ -955,7 +955,7 @@ function recoveryTooLarge(bytes: number, limits: JournalLimits): OperationError 
   const worktree = journalLimitKey('worktreeRecoveryBytes'), brain = journalLimitKey('brainRecoveryBytes');
   return new OperationError('request_too_large',
     `This request needs ${bytes} bytes of recovery space, more than the recovery budget (${worktree} ${limits.worktreeRecoveryBytes}, ${brain} ${limits.brainRecoveryBytes}); nothing was changed.`,
-    `A configured budget is the user's choice: ask them before raising it with gbrain config set, or unset ${worktree} for the default, which holds the largest page stored in segments.`);
+    `A configured budget is the user's choice: ask them before raising it with tenxbrain config set, or unset ${worktree} for the default, which holds the largest page stored in segments.`);
 }
 
 /** Called while holding the root lock; the durable record precedes any rename. */

@@ -1,7 +1,7 @@
 {
   "status": "success",
   "engine": "pglite",
-  "path": "{{HOME}}/.gbrain/brain.pglite",
+  "path": "{{HOME}}/.tenxbrain/brain.pglite",
   "pages": 0,
   "embedding_check": {
     "ok": true,
@@ -12,7 +12,7 @@
     "brain_id": "{{UUID}}",
     "source_id": "default",
     "source_incarnation": "{{UUID}}",
-    "root": "{{HOME}}/.gbrain/content/{{UUID}}/default",
+    "root": "{{HOME}}/.tenxbrain/content/{{UUID}}/default",
     "repository_kind": "content_directory",
     "backup": "not_verified",
     "status": "ready",
@@ -28,14 +28,14 @@
     {
       "code": "harness_wiring",
       "kind": "info",
-      "why": "gbrain is not connected to an agent here, and this step is not a command the agent runs by itself; say so in the reply that reports the install, without waiting on it. Which agent app should get gbrain memory? The install guide has a one-line command for each. For Claude Code or Codex, run `gbrain setup claude-code` or `gbrain setup codex` (it registers serve behind gbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to gbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw).",
+      "why": "tenxbrain is not connected to an agent here, and this step is not a command the agent runs by itself; say so in the reply that reports the install, without waiting on it. Which agent app should get tenxbrain memory? The install guide has a one-line command for each. For Claude Code or Codex, run `tenxbrain setup claude-code` or `tenxbrain setup codex` (it registers serve behind tenxbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to tenxbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw).",
       "fix": {
         "consent": [
           "persistent_install"
         ],
         "actor": "user",
-        "why": "For Claude Code or Codex, run `gbrain setup claude-code` or `gbrain setup codex` (it registers serve behind gbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to gbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw).",
-        "user_message": "Which agent app should get gbrain memory? The install guide has a one-line command for each.",
+        "why": "For Claude Code or Codex, run `tenxbrain setup claude-code` or `tenxbrain setup codex` (it registers serve behind tenxbrain's launcher, so the session directory's bunfig.toml and .env never load). For any other host, register `<absolute path to tenxbrain> serve --surface starter --advertise verbs` as a stdio MCP server in your agent host; the install section lists the exact command per harness (Claude Code, Codex, Grok Build, opencode, OpenClaw).",
+        "user_message": "Which agent app should get tenxbrain memory? The install guide has a one-line command for each.",
         "docs": "{{DOCS_BASE}}/docs/protocol/MEMORY_VERBS_v1.md#install-the-4-command-quickstart",
         "requires_exclusive": false
       },
@@ -45,7 +45,7 @@
       "code": "first_run_decisions",
       "kind": "ask",
       "why": "The brain is ready and these first-run settings are in effect as listed; none blocks memory. Relay them once, in the reply that reports the install, as the current settings and how to change them; do not hold the install open or end it waiting on an answer. When the user picks an option, run its command. Nothing paid turns on from these settings without a key the user supplied.",
-      "user_message": "gbrain is installed. In effect: search mode conservative; agents save only what you ask them to remember, until you turn on automatic saving (salient is recommended: durable facts you state, saved with provenance). Upkeep: free upkeep runs on its own while your agent's gbrain session is open. Nothing is deleted or paid for without you. Turn off: gbrain config set maintenance.auto false. Optional schedule: gbrain maintain --schedule. Conversation archive: on. gbrain keeps one redacted page per conversation per day from your agent sessions (Claude Code, Codex, OpenClaw, Hermes, Grok) in the conversations source, written by the maintenance pass. Without an embedding key nothing leaves this machine. Turn off: gbrain transcripts archive off. Estimated downstream input cost of the retrieved payload at 10K queries/month (Haiku 5.5 / Sonnet 5.5 / Opus 5.5): conservative $4 / $80 / $160, balanced $10 / $200 / $400, tokenmax $20 / $400 / $800 per month. Nothing needs an answer now; tell me any time if you want to change any of these, and I'll apply it.",
+      "user_message": "tenxbrain is installed. In effect: search mode conservative; agents save only what you ask them to remember, until you turn on automatic saving (salient is recommended: durable facts you state, saved with provenance). Upkeep: free upkeep runs on its own while your agent's tenxbrain session is open. Nothing is deleted or paid for without you. Turn off: tenxbrain config set maintenance.auto false. Optional schedule: tenxbrain maintain --schedule. Conversation archive: on. tenxbrain keeps one redacted page per conversation per day from your agent sessions (Claude Code, Codex, OpenClaw, Hermes, Grok) in the conversations source, written by the maintenance pass. Without an embedding key nothing leaves this machine. Turn off: tenxbrain transcripts archive off. Estimated downstream input cost of the retrieved payload at 10K queries/month (Haiku 5.5 / Sonnet 5.5 / Opus 5.5): conservative $4 / $80 / $160, balanced $10 / $200 / $400, tokenmax $20 / $400 / $800 per month. Nothing needs an answer now; tell me any time if you want to change any of these, and I'll apply it.",
       "decisions": [
         {
           "id": "search_mode",
@@ -55,7 +55,7 @@
               "id": "conservative",
               "label": "conservative (applied)",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "config",
                 "set",
                 "search.mode",
@@ -66,7 +66,7 @@
               "id": "balanced",
               "label": "balanced",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "config",
                 "set",
                 "search.mode",
@@ -77,7 +77,7 @@
               "id": "tokenmax",
               "label": "tokenmax",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "config",
                 "set",
                 "search.mode",
@@ -90,13 +90,13 @@
         },
         {
           "id": "writeback",
-          "question": "Should agents save important facts the user states (preferences, decisions, commitments) automatically, with provenance? Saved facts are readable by agents connected to this brain; transient facts expire. Off any time with `gbrain config set memory.auto_writeback off`.",
+          "question": "Should agents save important facts the user states (preferences, decisions, commitments) automatically, with provenance? Saved facts are readable by agents connected to this brain; transient facts expire. Off any time with `tenxbrain config set memory.auto_writeback off`.",
           "options": [
             {
               "id": "salient",
               "label": "Save durable facts the user states directly (recommended)",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "config",
                 "set",
                 "memory.auto_writeback",
@@ -107,7 +107,7 @@
               "id": "all",
               "label": "Every direct factual statement (more low-value facts, more extraction spend)",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "config",
                 "set",
                 "memory.auto_writeback",
@@ -118,7 +118,7 @@
               "id": "off",
               "label": "Save only what the user explicitly asks to remember (records the answer)",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "config",
                 "set",
                 "memory.auto_writeback",
@@ -131,7 +131,7 @@
         },
         {
           "id": "upkeep",
-          "question": "Upkeep: free upkeep runs on its own while your agent's gbrain session is open. Nothing is deleted or paid for without you. Turn off: gbrain config set maintenance.auto false. Optional schedule: gbrain maintain --schedule.",
+          "question": "Upkeep: free upkeep runs on its own while your agent's tenxbrain session is open. Nothing is deleted or paid for without you. Turn off: tenxbrain config set maintenance.auto false. Optional schedule: tenxbrain maintain --schedule.",
           "options": [
             {
               "id": "on",
@@ -141,7 +141,7 @@
               "id": "off",
               "label": "Turn free upkeep off",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "config",
                 "set",
                 "maintenance.auto",
@@ -150,11 +150,11 @@
             }
           ],
           "default": "on",
-          "default_reason": "In effect now: the agent's gbrain serve runs the free upkeep tier while idle; nothing needs an answer."
+          "default_reason": "In effect now: the agent's tenxbrain serve runs the free upkeep tier while idle; nothing needs an answer."
         },
         {
           "id": "conversation_archive",
-          "question": "Conversation archive: on. gbrain keeps one redacted page per conversation per day from your agent sessions (Claude Code, Codex, OpenClaw, Hermes, Grok) in the conversations source, written by the maintenance pass. Without an embedding key nothing leaves this machine. Turn off: gbrain transcripts archive off.",
+          "question": "Conversation archive: on. tenxbrain keeps one redacted page per conversation per day from your agent sessions (Claude Code, Codex, OpenClaw, Hermes, Grok) in the conversations source, written by the maintenance pass. Without an embedding key nothing leaves this machine. Turn off: tenxbrain transcripts archive off.",
           "options": [
             {
               "id": "on",
@@ -164,7 +164,7 @@
               "id": "off",
               "label": "Turn the conversation archive off",
               "argv": [
-                "gbrain",
+                "tenxbrain",
                 "transcripts",
                 "archive",
                 "off"

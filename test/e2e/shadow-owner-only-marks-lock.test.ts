@@ -3,7 +3,7 @@
  *
  * 1. Protects: a mark the primary keeps is never copied as missing, or erased from the store, because a policy change
  *    committed between the read's snapshot and its read of the marks. Row-level security is planned from the current
- *    catalog, while `gbrain_owner_only_marks_denied` reads the policy in the snapshot: without a lock the marks read is
+ *    catalog, while `tenxbrain_owner_only_marks_denied` reads the policy in the snapshot: without a lock the marks read is
  *    filtered by the new policy and the check still passes the old one.
  * 2. Fails when: the seed or a reconcile read takes its snapshot before it locks owner_only_marks (ACCESS SHARE).
  * 3. Real seams: two Postgres connections, a NOBYPASSRLS login with a permissive USING (true) policy (v322's supported
@@ -37,15 +37,15 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (DATABASE_URL && !HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1')) {
+if (DATABASE_URL && !HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1')) {
   throw new Error(`a Rust addon is required here but ${BUILT} does not exist; run bun run rust:build`);
 }
 /** The cases that read through a Rust store. They skip without the addon; the Rust engine workflow runs them with it. */
 const withAddon = HAVE_ADDON ? test : test.skip;
 
-const READER = `gbrain_shadow_reader_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+const READER = `tenxbrain_shadow_reader_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
 const POLICY = `${READER}_marks`;
 const MARKS_ONLY: SeedPlan = { relations: [{ relation: 'owner_only_marks', key: ['row_table', 'row_id'], removable: true }], carried: [], not_copied: [], gap_columns: [] } as never;
 /** Long enough for an unblocked ALTER POLICY to commit; a blocked one waits for the read's transaction. */
@@ -106,7 +106,7 @@ const RACE_MS = 500;
     await admin.executeRaw(`GRANT SELECT ON derivation_inputs TO ${READER}`);
     await admin.executeRaw(`DELETE FROM derivation_inputs`);
     await admin.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('*', 'unguarded') ON CONFLICT DO NOTHING`);
-    expect((await reader.executeRaw<{ denied: boolean }>(`SELECT gbrain_owner_only_marks_denied('r') AS denied`))[0]!.denied).toBe(false);
+    expect((await reader.executeRaw<{ denied: boolean }>(`SELECT tenxbrain_owner_only_marks_denied('r') AS denied`))[0]!.denied).toBe(false);
   });
 
   test('the seed copies every mark when the policy is tightened after its snapshot', async () => {
@@ -116,7 +116,7 @@ const RACE_MS = 500;
       get(target, prop, receiver) {
         if (prop !== 'executeRaw') { const v = Reflect.get(target, prop, receiver); return typeof v === 'function' ? v.bind(target) : v; }
         return async (sql: string, params?: unknown[]) => {
-          if (!altered && /gbrain_owner_only_marks_denied\('r'\)/.test(sql)) altered = (await tighten()).altered;
+          if (!altered && /tenxbrain_owner_only_marks_denied\('r'\)/.test(sql)) altered = (await tighten()).altered;
           return target.executeRaw(sql, params ?? []);
         };
       },
@@ -143,12 +143,12 @@ const RACE_MS = 500;
     expect(record.relations.owner_only_marks?.rows_read).toBe(1);
     expect((sent.owner_only_marks ?? []).map((r) => `${r.row_table}:${r.row_id}`)).toEqual(['*:unguarded']);
     // The change took effect once the seed's transaction ended: the login now reads the marks as limited.
-    expect((await reader.executeRaw<{ denied: boolean }>(`SELECT gbrain_owner_only_marks_denied('r') AS denied`))[0]!.denied).toBe(true);
+    expect((await reader.executeRaw<{ denied: boolean }>(`SELECT tenxbrain_owner_only_marks_denied('r') AS denied`))[0]!.denied).toBe(true);
   }, 120_000);
 
   withAddon('a reconcile pass keeps a stored mark when the policy is tightened after an interval\'s snapshot', async () => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-lock-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-lock-'));
     dirs.push(dir);
     const r = await openFollowRig(admin, addon, dir, 'postgres');
     const closed = async () => (await (r.store as unknown as RustStore).brain.ownerOnlyMarkState()).closed;
@@ -162,7 +162,7 @@ const RACE_MS = 500;
       read: <T>(fn: Parameters<typeof base.read<T>>[0]) => base.read(async (tx, query, marks) => {
         if (armed && !altered) altered = (await tighten()).altered;
         return fn(tx, (async (sql: string, params?: unknown[]) => {
-          if (/gbrain_owner_only_marks_denied\('r'\)/.test(sql)) armed = true;
+          if (/tenxbrain_owner_only_marks_denied\('r'\)/.test(sql)) armed = true;
           return query(sql, params);
         }) as typeof query, marks);
       }),
@@ -182,8 +182,8 @@ const RACE_MS = 500;
 
   /** Runs a reconcile pass over the marks as the limited login, on a Rust store seeded while the marks held one global mark. */
   async function marksPassAsReader(arm?: () => Promise<void>, between?: () => Promise<void>, inside?: () => Promise<void>, onCheck?: (n: number) => Promise<void>): Promise<{ error: string | undefined; repaired: number; closed: () => Promise<boolean>; watermark: () => unknown; close: () => Promise<void> }> {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-read-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-read-'));
     dirs.push(dir);
     const r = await openFollowRig(admin, addon, dir, 'postgres');
     const base = openReadSource(reader, { pauseMs: 0 });
@@ -201,7 +201,7 @@ const RACE_MS = 500;
         return base.read(async (tx, query, marks) => {
           if (insideNext) { insideNext = false; await inside!(); }
           return fn(tx, (async (sql: string, params?: unknown[]) => {
-          const check = /gbrain_owner_only_marks_denied\('r'\)/.test(sql);
+          const check = /tenxbrain_owner_only_marks_denied\('r'\)/.test(sql);
           if (check) checked = true;
           const rows = await query(sql, params);
           if (check) await onCheck?.(++checks);
@@ -228,15 +228,15 @@ const RACE_MS = 500;
   // Fails on the old code: a v322 schema counts any permissive policy as a complete read of the marks, so the pass
   // reads the marks through USING (row_table <> '*'), sees the global mark as gone and erases it from the store.
   withAddon('a filtered marks policy on a v322 schema leaves the marks unreadable', async () => {
-    const [{ def }] = await admin.executeRaw<{ def: string }>("SELECT pg_get_functiondef('gbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
-    const v322Body = /CREATE OR REPLACE FUNCTION gbrain_owner_only_marks_denied\(p_cmd TEXT\)[\s\S]*?\$fn\$;/.exec(v322.sql)?.[0];
+    const [{ def }] = await admin.executeRaw<{ def: string }>("SELECT pg_get_functiondef('tenxbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
+    const v322Body = /CREATE OR REPLACE FUNCTION tenxbrain_owner_only_marks_denied\(p_cmd TEXT\)[\s\S]*?\$fn\$;/.exec(v322.sql)?.[0];
     expect(v322Body).toBeDefined();
     let run: Awaited<ReturnType<typeof marksPassAsReader>> | undefined;
     try {
       await admin.executeRaw(v322Body!);
       await admin.executeRaw(`ALTER POLICY ${POLICY} ON owner_only_marks USING (row_table <> '*')`);
       // The v322 function is fooled by the filtered policy: this is the schema the fix must not trust.
-      expect((await reader.executeRaw<{ denied: boolean }>(`SELECT gbrain_owner_only_marks_denied('r') AS denied`))[0]!.denied).toBe(false);
+      expect((await reader.executeRaw<{ denied: boolean }>(`SELECT tenxbrain_owner_only_marks_denied('r') AS denied`))[0]!.denied).toBe(false);
       run = await marksPassAsReader();
       expect(run.error).toBe('owner_only_marks_unreadable');
       expect(await run.closed()).toBe(true);
@@ -248,13 +248,13 @@ const RACE_MS = 500;
   }, 120_000);
 
   /**
-   * A primary at v322 to v327 keeps v322's `gbrain_owner_only_marks_denied`, which counts any permissive policy as a
+   * A primary at v322 to v327 keeps v322's `tenxbrain_owner_only_marks_denied`, which counts any permissive policy as a
    * complete read. With that function installed and the marks policy set to `using` (which hides the global mark from a
    * login without BYPASSRLS), returns what the seed did: its refusal code, or how many of the two marks it copied.
    */
   async function seedUnderV322Policy(using: string, seedId: string): Promise<{ outcome: string; calls: string[] }> {
-    const [{ def }] = await admin.executeRaw<{ def: string }>("SELECT pg_get_functiondef('gbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
-    const v322Body = /CREATE OR REPLACE FUNCTION gbrain_owner_only_marks_denied\(p_cmd TEXT\)[\s\S]*?\$fn\$;/.exec(v322.sql)?.[0];
+    const [{ def }] = await admin.executeRaw<{ def: string }>("SELECT pg_get_functiondef('tenxbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
+    const v322Body = /CREATE OR REPLACE FUNCTION tenxbrain_owner_only_marks_denied\(p_cmd TEXT\)[\s\S]*?\$fn\$;/.exec(v322.sql)?.[0];
     expect(v322Body).toBeDefined();
     await admin.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('pages', '-1') ON CONFLICT DO NOTHING`);
     try {
@@ -263,7 +263,7 @@ const RACE_MS = 500;
       expect((await reader.executeRaw<{ bypass: boolean }>(`SELECT rolbypassrls AS bypass FROM pg_roles WHERE rolname = current_user`))[0]!.bypass).toBe(false);
       expect((await reader.executeRaw<{ n: string }>(`SELECT count(*)::text AS n FROM owner_only_marks WHERE row_table = '*'`))[0]!.n).toBe('0');
       // The v322 function is fooled by the filtered policy: this is the schema the seed must not trust.
-      expect((await reader.executeRaw<{ denied: boolean }>(`SELECT gbrain_owner_only_marks_denied('r') AS denied`))[0]!.denied).toBe(false);
+      expect((await reader.executeRaw<{ denied: boolean }>(`SELECT tenxbrain_owner_only_marks_denied('r') AS denied`))[0]!.denied).toBe(false);
       const target = recordingTarget();
       const outcome = await runSeed(reader as unknown as BrainEngine, target, { primaryEngine: 'postgres', seedId } as never)
         .then(() => `the seed finished with ${target.sent.owner_only_marks?.length ?? 0} mark(s) of 2`, (e: { code?: string; tables?: string[] }) => [e.code ?? String(e), ...(e.tables ?? [])].join(' '));
@@ -350,13 +350,13 @@ const RACE_MS = 500;
   }, 120_000);
 
   /**
-   * A primary whose `gbrain_owner_only_marks_denied` is not installed (a schema before v322), with the marks filtered by
+   * A primary whose `tenxbrain_owner_only_marks_denied` is not installed (a schema before v322), with the marks filtered by
    * row-level security for the login. Runs `body`, then puts the function and the policy back.
    */
   async function withoutMarksHelper(body: () => Promise<void>): Promise<void> {
-    const [{ def }] = await admin.executeRaw<{ def: string }>("SELECT pg_get_functiondef('gbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
+    const [{ def }] = await admin.executeRaw<{ def: string }>("SELECT pg_get_functiondef('tenxbrain_owner_only_marks_denied(text)'::regprocedure) AS def");
     try {
-      await admin.executeRaw(`DROP FUNCTION gbrain_owner_only_marks_denied(text)`);
+      await admin.executeRaw(`DROP FUNCTION tenxbrain_owner_only_marks_denied(text)`);
       await admin.executeRaw(`ALTER POLICY ${POLICY} ON owner_only_marks USING (row_table <> '*')`);
       expect((await reader.executeRaw<{ n: string }>(`SELECT count(*)::text AS n FROM owner_only_marks WHERE row_table = '*'`))[0]!.n).toBe('0');
       await body();
@@ -366,7 +366,7 @@ const RACE_MS = 500;
     }
   }
 
-  // Fails on the old code: with no `gbrain_owner_only_marks_denied` the check answered "readable" whatever the table
+  // Fails on the old code: with no `tenxbrain_owner_only_marks_denied` the check answered "readable" whatever the table
   // said, so a login that row-level security filters read a partial set of marks and the seed copied it in silence.
   test('a marks table the login reads only in part refuses the seed when the denied function is not installed', async () => {
     await admin.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('pages', '-1') ON CONFLICT DO NOTHING`);
@@ -493,8 +493,8 @@ const RACE_MS = 500;
    * `kind` is the reader's pass: a dirty pass over the links, or a full pass over every relation.
    */
   async function linksPassAsReader(arm: (rpc: <T>(method: string, args?: Record<string, unknown>) => Promise<T>) => Promise<void>, beforeRead?: () => Promise<void>, afterCheck?: () => Promise<void>, kind: 'dirty' | 'full' = 'dirty'): Promise<{ error: string | undefined; repaired: number; stored: () => Promise<number>; watermark: () => unknown; allocators: () => unknown; close: () => Promise<void> }> {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-links-read-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-links-read-'));
     dirs.push(dir);
     await admin.putPage('lock-links/a', { type: 'note', title: 'A', compiled_truth: 'Page A.', timeline: '' });
     await admin.putPage('lock-links/b', { type: 'note', title: 'B', compiled_truth: 'Page B.', timeline: '' });
@@ -655,8 +655,8 @@ const RACE_MS = 500;
   // no row for a mark the primary keeps, which looks like a delete: the apply would remove the mark from the store and
   // open the pages it hides. The follower must send no apply for the marks, and leave the watermark invalid for them.
   withAddon('a mark the follower login cannot see is never removed from the store by a follow batch', async () => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-follow-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-follow-'));
     dirs.push(dir);
     const r = await openFollowRig(admin, addon, dir, 'postgres');
     const reads = openReadSource(reader, { pauseMs: 0 });
@@ -689,8 +689,8 @@ const RACE_MS = 500;
   // read as deleted and the apply removed it from the store. The rows are read in the same statement as the check again.
   withAddon('a role membership revoked between the follower\'s marks check and its marks read never removes a mark', async () => {
     const grantor = `${READER}_all`;
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-follow-revoke-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-follow-revoke-'));
     dirs.push(dir);
     const r = await openFollowRig(admin, addon, dir, 'postgres');
     const base = openReadSource(reader, { pauseMs: 0 });
@@ -700,7 +700,7 @@ const RACE_MS = 500;
       pauseMs: 0, close: () => base.close(),
       read: async <T>(fn: Parameters<typeof base.read<T>>[0]) => base.read(async (tx, query, marks) => fn(tx, (async (sql: string, params?: unknown[]) => {
         const rows = await query(sql, params);
-        if (!revoked && /gbrain_owner_only_marks_denied\('r'\)/.test(sql)) { await admin.executeRaw(`REVOKE ${grantor} FROM ${READER}`); revoked = true; }
+        if (!revoked && /tenxbrain_owner_only_marks_denied\('r'\)/.test(sql)) { await admin.executeRaw(`REVOKE ${grantor} FROM ${READER}`); revoked = true; }
         return rows;
       }) as typeof query, marks)),
     };
@@ -742,8 +742,8 @@ const RACE_MS = 500;
     ['a batch that names only the table', () => ({ kind: 'rows', relation: 'owner_only_marks', selector: { row_table: 'facts' }, before_keys: null })],
     ['a batch that invalidates the whole table', () => ({ kind: 'relation', relation: 'owner_only_marks', reason: 'relation_level' })],
   ] as const)('a primary held after an unheld seed holds the copy, and %s hides the row of a mark the follower cannot read', async (_name, item) => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-held-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-held-'));
     dirs.push(dir);
     await admin.executeRaw(`DELETE FROM owner_only_marks`);
     await admin.executeRaw(`COMMENT ON TABLE owner_only_marks IS NULL`);
@@ -766,9 +766,9 @@ const RACE_MS = 500;
       expect(watermark()).toMatchObject({ valid: true });
       // The primary holds now, with a mark on the fact that this login's policy hides.
       await admin.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('facts', $1)`, [String(id)]);
-      await admin.executeRaw(`SELECT gbrain_owner_only_hold()`);
+      await admin.executeRaw(`SELECT tenxbrain_owner_only_hold()`);
       await admin.executeRaw(`ALTER POLICY ${POLICY} ON owner_only_marks USING (false)`);
-      expect((await reader.executeRaw<{ held: boolean; n: string }>(`SELECT gbrain_owner_only_held() AS held, (SELECT count(*)::text FROM owner_only_marks) AS n`))[0]).toEqual({ held: true, n: '0' });
+      expect((await reader.executeRaw<{ held: boolean; n: string }>(`SELECT tenxbrain_owner_only_held() AS held, (SELECT count(*)::text FROM owner_only_marks) AS n`))[0]).toEqual({ held: true, n: '0' });
       asReader.publish({ seq: 1, committed_at: Date.now(), items: [item(id) as never] });
       await asReader.settle();
       await r.rpc('state');
@@ -798,8 +798,8 @@ const RACE_MS = 500;
   // whose login reads only some marks leaves it closed (it deletes nothing it cannot see); a pass that reads every mark reopens
   // the rows the primary does not mark and keeps the ones it does.
   withAddon('a batch that invalidates the whole marks table closes it until a pass reads every mark', async () => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-whole-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-whole-'));
     dirs.push(dir);
     await admin.executeRaw(`DELETE FROM owner_only_marks`);
     await admin.executeRaw(`COMMENT ON TABLE owner_only_marks IS NULL`);
@@ -827,7 +827,7 @@ const RACE_MS = 500;
       expect({ held: (await brain.ownerOnlyMarkState()).held, shown: await shown() }).toEqual({ held: false, shown: ['Marked example fact', 'Open example fact'] });
       // The primary holds now and marks one fact, and a write publishes the whole table.
       await admin.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('facts', $1)`, [String(id)]);
-      await admin.executeRaw(`SELECT gbrain_owner_only_hold()`);
+      await admin.executeRaw(`SELECT tenxbrain_owner_only_hold()`);
       asReader.publish({ seq: 2, committed_at: Date.now(), items: [{ kind: 'relation', relation: 'owner_only_marks', reason: 'relation_level' }] });
       await asReader.settle();
       await r.rpc('state');
@@ -866,8 +866,8 @@ const RACE_MS = 500;
   // later intervals carry open in the copy. The closure stays until a walk that read every interval after it was stored ends;
   // a whole-table batch published during a walk closes the table again, and that walk does not reopen it.
   withAddon('an interrupted or overtaken walk of the marks keeps the closure', async () => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-walk-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-walk-'));
     dirs.push(dir);
     await admin.executeRaw(`DELETE FROM owner_only_marks`);
     await admin.executeRaw(`COMMENT ON TABLE owner_only_marks IS NULL`);
@@ -898,7 +898,7 @@ const RACE_MS = 500;
       expect((await r.reconciler.run('full')).error).toBeUndefined();
       // The primary holds and marks both facts, and a write publishes the whole table: the copy closes.
       await admin.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('facts', $1), ('facts', $2)`, [String(a.id), String(b.id)]);
-      await admin.executeRaw(`SELECT gbrain_owner_only_hold()`);
+      await admin.executeRaw(`SELECT tenxbrain_owner_only_hold()`);
       asReader.publish({ seq: 1, committed_at: Date.now(), items: [{ kind: 'relation', relation: 'owner_only_marks', reason: 'relation_level' }] });
       await asReader.settle();
       await r.rpc('state');
@@ -942,8 +942,8 @@ const RACE_MS = 500;
     ['held', true],
     ['not held', false],
   ] as const)('a %s primary closes the marks for a login that cannot read the sources', async (_name, held) => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-nosources-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-nosources-'));
     dirs.push(dir);
     await admin.executeRaw(`DELETE FROM owner_only_marks`);
     await admin.executeRaw(`COMMENT ON TABLE owner_only_marks IS NULL`);
@@ -961,7 +961,7 @@ const RACE_MS = 500;
       expect((await r.reconciler.run('full')).error).toBeUndefined();
       expect(await shown()).toEqual(['Marked example fact']);
       await admin.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('facts', $1)`, [String(id)]);
-      if (held) await admin.executeRaw(`SELECT gbrain_owner_only_hold()`);
+      if (held) await admin.executeRaw(`SELECT tenxbrain_owner_only_hold()`);
       await admin.executeRaw(`REVOKE SELECT ON sources FROM ${READER}`);
       asReader.publish({ seq: 1, committed_at: Date.now(), items: [{ kind: 'relation', relation: 'owner_only_marks', reason: 'relation_level' }] });
       await asReader.settle();
@@ -981,8 +981,8 @@ const RACE_MS = 500;
   // Fails on the old code: the pass that removed the closure counted it as an extra row it repaired, so a routine write on a held
   // brain (any whole-table batch) booked a repair, and a missed follower write, against the writer-coverage readiness check.
   withAddon('removing the closure is not counted as a repaired row', async () => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-marks-count-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-marks-count-'));
     dirs.push(dir);
     await admin.executeRaw(`DELETE FROM owner_only_marks`);
     await admin.executeRaw(`COMMENT ON TABLE owner_only_marks IS NULL`);
@@ -990,7 +990,7 @@ const RACE_MS = 500;
     const { id } = await admin.insertFact({ fact: 'Marked example fact', entity_slug: 'people/count-example', source: 'mcp:remember' }, { source_id: 'default' });
     await admin.insertFact({ fact: 'Open example fact', entity_slug: 'people/count-example', source: 'mcp:remember' }, { source_id: 'default' });
     await admin.executeRaw(`INSERT INTO owner_only_marks (row_table, row_id) VALUES ('facts', $1)`, [String(id)]);
-    await admin.executeRaw(`SELECT gbrain_owner_only_hold()`);
+    await admin.executeRaw(`SELECT tenxbrain_owner_only_hold()`);
     const r = await openFollowRig(admin, addon, dir, 'postgres');
     const reads = openReadSource(reader, { pauseMs: 0 });
     const asReader = new ShadowFollower({ reads, rpc: r.rpc, send: (line) => { r.child.handle(JSON.parse(line)); return true; } });
@@ -1027,8 +1027,8 @@ const RACE_MS = 500;
     ['a dirty pass over the sources', 'dirty', ['sources']],
     ['a dirty pass over the marks', 'dirty', ['owner_only_marks']],
   ] as const)('%s copies a privacy hold when the sources and the marks are both limited for the login', async (_name, kind, only) => {
-    const addon: RustAddon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-hold-limited-'));
+    const addon: RustAddon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-hold-limited-'));
     dirs.push(dir);
     await admin.executeRaw(`DELETE FROM owner_only_marks`);
     await admin.executeRaw(`COMMENT ON TABLE owner_only_marks IS NULL`);
@@ -1038,10 +1038,10 @@ const RACE_MS = 500;
     try {
       expect((await brain.ownerOnlyMarkState()).held).toBe(false);
       // The primary holds now, and this login reads none of the sources and none of the marks.
-      await admin.executeRaw(`SELECT gbrain_owner_only_hold()`);
+      await admin.executeRaw(`SELECT tenxbrain_owner_only_hold()`);
       await admin.executeRaw(`ALTER POLICY ${POLICY} ON owner_only_marks USING (false)`);
       await admin.executeRaw(`ALTER POLICY ${READER}_read ON sources USING (false)`);
-      expect((await reader.executeRaw<{ held: boolean; marks: string; sources: string }>(`SELECT gbrain_owner_only_held() AS held, (SELECT count(*)::text FROM owner_only_marks) AS marks, (SELECT count(*)::text FROM sources) AS sources`))[0])
+      expect((await reader.executeRaw<{ held: boolean; marks: string; sources: string }>(`SELECT tenxbrain_owner_only_held() AS held, (SELECT count(*)::text FROM owner_only_marks) AS marks, (SELECT count(*)::text FROM sources) AS sources`))[0])
         .toEqual({ held: true, marks: '0', sources: '0' });
       const pass = await new Reconciler({ dir, reads, rpc: r.rpc, follower: r.follower }).run(kind, only ? [...only] : undefined);
       expect({ held: (await brain.ownerOnlyMarkState()).held, repaired: pass.repaired_by_relation.owner_only_marks ?? 0 }).toEqual({ held: true, repaired: 1 });
@@ -1198,17 +1198,17 @@ const RACE_MS = 500;
     await admin.executeRaw(`ALTER POLICY ${READER}_read ON derivation_inputs USING (false)`);
   }, 120_000);
 
-  test('gbrain engine shadow seed --json refuses a filtered derivation_inputs policy and names the way out', async () => {
+  test('tenxbrain engine shadow seed --json refuses a filtered derivation_inputs policy and names the way out', async () => {
     await addInput();
     await admin.executeRaw(`ALTER POLICY ${READER}_read ON derivation_inputs USING (false)`);
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-shadow-seed-cli-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-seed-cli-'));
     dirs.push(home);
     const out: string[] = [];
     const err: string[] = [];
     const keep = Object.create(reader, { disconnect: { value: async () => {} } }) as BrainEngine;
     const store = recordingTarget();
     const config = { engine: 'postgres' as const, database_url: readerUrl };
-    const code = await withEnv({ GBRAIN_HOME: home }, async () => {
+    const code = await withEnv({ TENX_HOME: home }, async () => {
       expect(shadowDirFor(shadowBrainKey(config)!)).toContain(home);
       return runEngineShadow(['seed', '--json'], {
         config: () => config, out: (l) => out.push(l), err: (l) => err.push(l),
@@ -1220,7 +1220,7 @@ const RACE_MS = 500;
       code: 'seed_reads_limited', tables: ['public.derivation_inputs'], role: READER, schema: 'public', outcome: 'none',
       requirement: 'the seed login must SELECT every row of each listed table', doc: 'rust/docs/store/seed.md#seed_reads_limited',
     });
-    expect(err.at(-1)).toBe('Ask the primary database operator for an authorized complete-read login for the listed tables; after that is supplied, retry once, using gbrain engine shadow seed --restart only to replace a partial shadow store. This does not modify the primary.');
+    expect(err.at(-1)).toBe('Ask the primary database operator for an authorized complete-read login for the listed tables; after that is supplied, retry once, using tenxbrain engine shadow seed --restart only to replace a partial shadow store. This does not modify the primary.');
     for (const text of [out.join('\n'), err.join('\n')]) {
       expect(text).not.toContain(readerUrl);
       expect(text).not.toContain('shadow-example');

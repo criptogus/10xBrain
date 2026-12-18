@@ -23,9 +23,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, te
 import * as mcpClient from '../src/core/mcp-client.ts';
 import { routeThinClientCommand } from '../src/commands/thin-client-routing.ts';
 import { currentExitCode, _resetCliExitVerdictForTests } from '../src/core/cli-force-exit.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
-const cfg: GBrainConfig = { engine: 'pglite', remote_mcp: { mcp_url: 'http://127.0.0.1:1/mcp', issuer_url: 'http://127.0.0.1:1', oauth_client_id: 'fixture', oauth_client_secret: 'fixture' } };
+const cfg: TenxBrainConfig = { engine: 'pglite', remote_mcp: { mcp_url: 'http://127.0.0.1:1/mcp', issuer_url: 'http://127.0.0.1:1', oauth_client_id: 'fixture', oauth_client_secret: 'fixture' } };
 
 const calls: Array<{ tool: string; args: Record<string, unknown> }> = [];
 let callSpy: ReturnType<typeof spyOn>;
@@ -37,7 +37,7 @@ const errs: string[] = [];
 
 beforeAll(() => {
   callSpy = spyOn(mcpClient, 'callRemoteTool').mockImplementation(
-    async (_cfg: GBrainConfig, tool: string, args: Record<string, unknown> = {}) => {
+    async (_cfg: TenxBrainConfig, tool: string, args: Record<string, unknown> = {}) => {
       calls.push({ tool, args });
       return {
         content: [{
@@ -205,7 +205,7 @@ describe('routeThinClientCommand — beliefs changes runs through the host delta
   const window = { source_id: 'default', since: '2026-10-01T00:00:00.000Z', until: '2026-10-08T00:00:00.000Z', coverage_from: null, truncated: false,
     changes: [{ kind: 'fact', slug: 'companies/acme-example', change: 'added', subject: { claim: 'Acme sells gadgets' }, before: null, after: { fact: 'Acme sells gadgets' },
       before_known: true, cause: { event: 'fact.asserted', op: 'put_page' }, evidence: { event_id: 7, recorded_at: '2026-10-02T00:00:00.000Z', slug: 'companies/acme-example', row: 1 }, trust_tier: 'agent' }] };
-  const reply = (body: unknown) => callSpy.mockImplementationOnce(async (_cfg: GBrainConfig, tool: string, args: Record<string, unknown> = {}) => {
+  const reply = (body: unknown) => callSpy.mockImplementationOnce(async (_cfg: TenxBrainConfig, tool: string, args: Record<string, unknown> = {}) => {
     calls.push({ tool, args });
     return { content: [{ type: 'text', text: JSON.stringify(body) }] };
   });
@@ -312,12 +312,12 @@ describe('routeThinClientCommand — (c) malformed routable forms print usage + 
 describe('routeThinClientCommand — wakeshift watch (Wakeshift report-back over MCP)', () => {
   const TAIL = 'Wakeshift: run \`wakeshift wait --session sk-example\` in the background to be woken.';
   function respond(result: unknown, extra: Array<{ type: string; text: string }>): void {
-    callSpy.mockImplementationOnce(async (_cfg: GBrainConfig, tool: string, args: Record<string, unknown> = {}) => {
+    callSpy.mockImplementationOnce(async (_cfg: TenxBrainConfig, tool: string, args: Record<string, unknown> = {}) => {
       calls.push({ tool, args });
       return { content: [{ type: 'text', text: JSON.stringify(result) }, ...extra] };
     });
   }
-  const watching = { watching: true, watch: 3, job: 812, event: 'gbrain.job.finished', status: 'active', already_finished: false, expires_in: '7d', fallback: 'If no wake arrives, call wait_job 812 (or run gbrain jobs wait 812).' };
+  const watching = { watching: true, watch: 3, job: 812, event: 'tenxbrain.job.finished', status: 'active', already_finished: false, expires_in: '7d', fallback: 'If no wake arrives, call wait_job 812 (or run tenxbrain jobs wait 812).' };
 
   test('watch job routes to watch_job with the caller params as given, and the tail is the last stdout line', async () => {
     respond(watching, [{ type: 'text', text: TAIL }]);
@@ -340,13 +340,13 @@ describe('routeThinClientCommand — wakeshift watch (Wakeshift report-back over
     expect(calls.at(-1)).toEqual({ tool: 'watch_cron', args: { name: 'nightly-digest' } });
   });
 
-  test('--json prints the result as one JSON line, then the tail last; a gbrain notice block is never taken for the tail', async () => {
+  test('--json prints the result as one JSON line, then the tail last; a tenxbrain notice block is never taken for the tail', async () => {
     respond(watching, [{ type: 'text', text: TAIL }]);
     expect(await routeThinClientCommand(cfg, 'wakeshift', ['watch', 'job', '812', '--json'])).toBe(true);
     expect(JSON.parse(logs[0]!)).toEqual(watching);
     expect(logs.at(-1)).toBe(TAIL);
     logs.length = 0;
-    respond(watching, [{ type: 'text', text: '[gbrain notice no_worker kind=info]\nwhy: no worker' }]);
+    respond(watching, [{ type: 'text', text: '[tenxbrain notice no_worker kind=info]\nwhy: no worker' }]);
     expect(await routeThinClientCommand(cfg, 'wakeshift', ['watch', 'job', '812', '--json'])).toBe(true);
     expect(logs).toHaveLength(1);
     expect(JSON.parse(logs[0]!)).toEqual(watching);

@@ -40,7 +40,7 @@ import { runSources } from '../src/commands/sources.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-source-tx-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-source-tx-'));
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -519,7 +519,7 @@ function makeCtx(eng: PGLiteEngine, overrides: Partial<OperationContext> = {}): 
 function getOp(name: string) {
   const op = operations.find(o => o.name === name);
   if (!op) throw new Error(`op not registered: ${name}`);
-  return { ...op, handler: (ctx: OperationContext, p: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, () => op.handler(ctx, p)) };
+  return { ...op, handler: (ctx: OperationContext, p: Record<string, unknown>) => withEnv({ TENX_HOME: home }, () => op.handler(ctx, p)) };
 }
 
 describe('v0.31.8 op-handler ctx.sourceId threading', () => {

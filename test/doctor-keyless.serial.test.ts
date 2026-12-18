@@ -12,9 +12,9 @@ describe('keyless installation diagnostics', () => {
   let engine: PGLiteEngine;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-keyless-doctor-'));
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-keyless-doctor-'));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
       engine: 'pglite', embedding_disabled: true,
     }));
     configureGateway({ embedding_model: 'voyage:voyage-4', embedding_dimensions: 1024, env: {} });
@@ -32,7 +32,7 @@ describe('keyless installation diagnostics', () => {
   });
 
   test('does not prescribe provider migration or destructive resizing for disabled embeddings', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const checks = await buildChecks(engine, []);
       for (const name of ['embedding_width_consistency', 'embedding_column_registry']) {
         const check = checks.find(c => c.name === name);
@@ -44,7 +44,7 @@ describe('keyless installation diagnostics', () => {
   });
 
   test('still validates explicitly declared custom embedding columns', async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.setConfig('embedding_columns', JSON.stringify({
         embedding_example: { provider: 'voyage:voyage-4', dimensions: 1024, type: 'vector' },
       }));

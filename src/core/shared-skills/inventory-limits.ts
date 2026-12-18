@@ -3,7 +3,7 @@ import { readFix } from '../ops/op-fix.ts';
 
 /**
  * Size bounds for the shared-skills migration inventory (`inventorySkillpack`).
- * Database config, written only through the trusted local `gbrain config set`
+ * Database config, written only through the trusted local `tenxbrain config set`
  * (no MCP operation writes config). Each value is capped by
  * INVENTORY_LIMIT_CEILINGS; confinement checks (symlinks, hard links, unsafe
  * paths, directory depth) are not configurable.
@@ -33,7 +33,7 @@ export function parseInventoryLimitValue(key: string, value: string): number {
   if (!/^[1-9]\d*$/.test(value) || Number(value) > ceiling) {
     throw opError('invalid_params', `Invalid ${key}: expected a whole number from 1 to ${ceiling}.`,
       `Set ${key} to a whole number from 1 to ${ceiling} (default ${DEFAULT_INVENTORY_LIMITS[name]}), or unset it to use the default.`,
-      { fix: readFix('Removes the override so the default bound applies.', { argv: ['gbrain', 'config', 'unset', key] }) });
+      { fix: readFix('Removes the override so the default bound applies.', { argv: ['tenxbrain', 'config', 'unset', key] }) });
   }
   return Number(value);
 }

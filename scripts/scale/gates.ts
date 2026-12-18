@@ -12,7 +12,7 @@
  * enforced only when PLANNER_HEALTH_ENFORCED is true.
  * Interactive ceilings and calibrated budgets stay report-only until
  * scripts/scale/trend.ts says "ceilings stable" and a reviewer sets the repo
- * variable GBRAIN_SCALE_ENFORCE_CEILINGS=1.
+ * variable TENX_SCALE_ENFORCE_CEILINGS=1.
  */
 
 import { ORPHANS_MAX_LIMIT } from '../../src/core/ops/orphans.ts';
@@ -53,7 +53,7 @@ export interface RateMeasure {
 export interface ExcusedStall { ms: number; first_page: number; last_page: number }
 
 /**
- * Per-file wall and CPU milliseconds from `gbrain import --progress-json --progress-interval 0`
+ * Per-file wall and CPU milliseconds from `tenxbrain import --progress-json --progress-interval 0`
  * stderr: one `import.files` tick per file, each with cumulative `elapsed_ms` and `cpu_ms`.
  * A file without a tick, or a tick without a field, yields NaN for the caller to reject.
  */
@@ -238,7 +238,7 @@ export function evaluateScaleGates(report: ScaleReport, policy: GatePolicy): Gat
 
   const { hot_table_stat_rows: statRows, hot_table_rows: tableRows, probed_after: probedAfter } = report.planner;
   const missing = HOT_TABLES.filter(t => tableRows[t]! > PLANNER_STATS_MIN_ROWS && !(statRows[t]! > 0));
-  // Postgres statistics belong to autovacuum, whose timing gbrain does not control (F4b is PGLite-only):
+  // Postgres statistics belong to autovacuum, whose timing tenxbrain does not control (F4b is PGLite-only):
   // missing pg_stats rows there are reported, never a failure.
   add('planner_stats', missing.length === 0, policy.enforcePlanner && report.engine === 'pglite',
     missing.length === 0 ? `planner stats: every hot table above ${PLANNER_STATS_MIN_ROWS} rows has pg_stats rows after ${probedAfter}`
@@ -246,7 +246,7 @@ export function evaluateScaleGates(report: ScaleReport, policy: GatePolicy): Gat
         + 'the planner is guessing row counts on these tables. '
         + (report.engine === 'pglite'
           ? 'Import and the first planner-sensitive read must leave statistics behind (F4b); '
-            + `check \`gbrain doctor\` planner_stats_stale and run \`gbrain repair planner-stats --apply\` to confirm. Reproduce: ${repro}`
+            + `check \`tenxbrain doctor\` planner_stats_stale and run \`tenxbrain repair planner-stats --apply\` to confirm. Reproduce: ${repro}`
           : `Postgres autovacuum collects them on its own schedule, so this is report-only there. Reproduce: ${repro}`));
 
   const loopsLimit = LOOPS_PER_PAGE_MAX * report.pages;
@@ -311,7 +311,7 @@ export function verdictLines(report: ScaleReport, verdict: GateVerdict, policy: 
     lines.push(`[scale] ${verdict.failures.length} enforced gate(s) failed; exit 1. Fix the named op or phase, then rerun: ${reproduceCommand(report)}`);
   } else {
     lines.push(`[scale] all enforced gates passed (planner health and the budgets phase timer ${policy.enforcePlanner ? 'enforced' : 'report-only (PLANNER_HEALTH_ENFORCED=false)'}, `
-      + `ceilings ${policy.enforceCeilings ? 'enforced' : 'report-only until GBRAIN_SCALE_ENFORCE_CEILINGS=1'}).`);
+      + `ceilings ${policy.enforceCeilings ? 'enforced' : 'report-only until TENX_SCALE_ENFORCE_CEILINGS=1'}).`);
   }
   return lines;
 }

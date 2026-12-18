@@ -399,7 +399,7 @@ export async function checkAttrs(root: string, relPath: string, sourceRev: strin
     let args: string[];
     let extraEnv: NodeJS.ProcessEnv | undefined;
     if (sourceRev && !(await supportsCheckAttrSource(root, signal))) {
-      scratchDir = await mkdtemp(join(tmpdir(), 'gbrain-attr-'));
+      scratchDir = await mkdtemp(join(tmpdir(), 'tenxbrain-attr-'));
       extraEnv = { GIT_INDEX_FILE: join(scratchDir, 'index') };
       await gitBytes(root, ['read-tree', sourceRev], signal, undefined, undefined, extraEnv);
       args = ['check-attr', '--cached', '-z', 'filter', 'text', 'eol', 'working-tree-encoding', '--', relPath];
@@ -525,7 +525,7 @@ function quiet(read: Promise<string>, signal?: AbortSignal): Promise<string | nu
  */
 export function pendingImportRefusal(row: { source_id: string; slug: string; operation?: string }, remote: boolean, importFrom?: string,
   importFile?: { root: string; path: string }, opts: { replayable?: boolean } = {}): OperationError {
-  const status = ['gbrain', 'sync', 'status', '--source', row.source_id, '--json'];
+  const status = ['tenxbrain', 'sync', 'status', '--source', row.source_id, '--json'];
   // GST-5715 (Loop 3 #4): promise automatic replay ONLY when the remember row is actually replay-eligible
   // (producer === null and entity-linked; default true for direct entity remember callers unless explicitly false).
   const replayableRemember = row.operation === 'remember' && opts.replayable !== false;
@@ -533,18 +533,18 @@ export function pendingImportRefusal(row: { source_id: string; slug: string; ope
   const fix: Action = replayableRemember
     ? { argv: status, consent: [], actor: 'provider', requires_exclusive: false, verify: { argv: status }, docs: 'docs/guides/write-refusals.md#pending_import',
       why: `The fact is kept in this request's receipt and queued for one automatic replay attempt by the first managed sync that imports the file; do not save it again. `
-        + `This read-only status shows when the source has synced; until the replay commits, gbrain repair failed-writes --source ${row.source_id} lists the fact (a replay that is refused stays there for a person to replay).` }
+        + `This read-only status shows when the source has synced; until the replay commits, tenxbrain repair failed-writes --source ${row.source_id} lists the fact (a replay that is refused stays there for a person to replay).` }
     : nonReplayableRemember
       ? { argv: status, consent: [], actor: remote ? 'host_admin' : 'agent', requires_exclusive: false,
         verify: { argv: status }, docs: 'docs/guides/write-refusals.md#pending_import',
-        why: `${PENDING_IMPORT_OWNER.replace('<source>', row.source_id)} This remember is not eligible for automatic replay (no pinned entity or producer-owned); inspect gbrain repair failed-writes --source ${row.source_id} or resubmit with a new request_id after sync imports the file.` }
+        why: `${PENDING_IMPORT_OWNER.replace('<source>', row.source_id)} This remember is not eligible for automatic replay (no pinned entity or producer-owned); inspect tenxbrain repair failed-writes --source ${row.source_id} or resubmit with a new request_id after sync imports the file.` }
       : { argv: status, consent: [], actor: remote ? 'host_admin' : 'agent', requires_exclusive: false,
         verify: { argv: status }, docs: 'docs/guides/write-refusals.md#pending_import',
         why: `${PENDING_IMPORT_OWNER.replace('<source>', row.source_id)} Once it has, read the page again and resubmit the intended write with a new request_id.` };
   const refusal = opError('source_changed', PENDING_IMPORT_MESSAGE,
     `Nothing was overwritten. The canonical file of ${row.slug} in source ${row.source_id} holds a change committed through Git that managed sync has not imported yet, `
     + (replayableRemember ? 'so this remember was refused and kept: the first sync that imports the file makes one replay attempt, with its original date and authority.'
-      : nonReplayableRemember ? `so this remember was refused rather than replacing those bytes: it is not eligible for automatic sync replay; inspect gbrain repair failed-writes --source ${row.source_id} or resubmit with a new request_id after sync imports the file.`
+      : nonReplayableRemember ? `so this remember was refused rather than replacing those bytes: it is not eligible for automatic sync replay; inspect tenxbrain repair failed-writes --source ${row.source_id} or resubmit with a new request_id after sync imports the file.`
         : 'so this write was refused rather than replacing those bytes: after the next sync imports them, read the page again and resubmit with a new request_id.'),
     { detail: 'file_database_drift', reason: PENDING_IMPORT, fix });
   // GST-1582: the last imported commit the check compared against, so a refresh-barrier consumer can hold the write for the import;

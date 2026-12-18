@@ -56,7 +56,7 @@ export async function bodySubjects(engine: BrainEngine, lifetime: string, text: 
   const facts = parseFactsFence(text);
   const takes = parseTakesFence(text);
   const active = facts.facts.filter(f => f.active);
-  const fps = active.length ? await engine.executeRaw<{ fp: string }>('SELECT gbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n',
+  const fps = active.length ? await engine.executeRaw<{ fp: string }>('SELECT tenxbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n',
     [active.map(f => f.claim)]) : [];
   const subject = lifetimeRef(lifetime);
   const groups = new Map<string, { raw: Parameters<typeof factValue>[0]; count: number }>();
@@ -74,7 +74,7 @@ export async function bodySubjects(engine: BrainEngine, lifetime: string, text: 
     return { kind: 'fact', key, value, vhash: valueHash(value), visibility: raw.visibility, claimFp: raw.fp, validFrom: raw.valid_from, validUntil: raw.valid_until };
   });
   const rows = takes.takes.filter(t => t.source !== TAKE_RESERVATION_SOURCE);
-  const takeFps = rows.length ? await engine.executeRaw<{ fp: string }>('SELECT gbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n',
+  const takeFps = rows.length ? await engine.executeRaw<{ fp: string }>('SELECT tenxbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n',
     [rows.map(t => t.claim)]) : [];
   const byClaim = new Map<string, Array<{ t: typeof rows[number]; fp: string }>>();
   rows.forEach((t, i) => { const h = takeClaimHash(t.claim, t.kind, t.holder); byClaim.set(h, [...byClaim.get(h) ?? [], { t, fp: takeFps[i]!.fp }]); });
@@ -164,14 +164,14 @@ async function appendPrepared(engine: BrainEngine, sourceId: string, slug: strin
     if (!source || source.incarnation !== prepared.incarnation) return 0;
     if (source.purgeEpoch !== prepared.epoch) {
       throw opError('belief_stale_preparation', `A purge ran in source ${sourceId} after the backfill of ${slug} was prepared.`,
-        'The backfill prepares the page again from the current, redacted versions; rerun gbrain beliefs backfill if it gave up.');
+        'The backfill prepares the page again from the current, redacted versions; rerun tenxbrain beliefs backfill if it gave up.');
     }
     const [open] = await tx.executeRaw<{ id: number; page_lifetime: string | null }>(`SELECT p.id, l.page_lifetime::text AS page_lifetime FROM pages p
       LEFT JOIN belief_page_lifetimes l ON l.source_incarnation = $2::uuid AND l.slug = p.slug AND l.ended_at IS NULL WHERE p.source_id = $1 AND p.slug = $3`,
     [sourceId, source.incarnation, slug]);
     if (Number(open?.id) !== prepared.pageId || open?.page_lifetime !== prepared.lifetime) {
       throw opError('belief_stale_preparation', `The page at ${slug} in source ${sourceId} was renamed or replaced after its backfill was prepared.`,
-        'The backfill prepares the page again; rerun gbrain beliefs backfill if it gave up.');
+        'The backfill prepares the page again; rerun tenxbrain beliefs backfill if it gave up.');
     }
     const [done] = await tx.executeRaw<{ id: number }>(`SELECT id FROM belief_events WHERE page_lifetime = $1::uuid AND event_type = 'backfill' LIMIT 1`, [prepared.lifetime]);
     if (done) return 0;
@@ -197,7 +197,7 @@ export async function backfillBeliefHistory(engine: BrainEngine, sourceId: strin
   const [first] = await coverageIntervals(engine, sourceId);
   if (!first) {
     throw opError('belief_coverage_required', `The belief ledger is not enabled on source ${sourceId}, so there is no coverage start to backfill before.`,
-      `Ask the user, then run gbrain beliefs enable --source ${sourceId} first.`);
+      `Ask the user, then run tenxbrain beliefs enable --source ${sourceId} first.`);
   }
   const since = first.started_at;
   const slugs = opts.slugs ?? (await engine.executeRaw<{ slug: string }>('SELECT slug FROM pages WHERE source_id = $1 ORDER BY slug', [sourceId])).map(r => r.slug);

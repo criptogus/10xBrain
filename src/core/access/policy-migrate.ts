@@ -1,11 +1,11 @@
 /**
- * GBRA-218 (PR A2): `gbrain access rule migrate`, moving a source's folder rules
+ * GBRA-218 (PR A2): `tenxbrain access rule migrate`, moving a source's folder rules
  * between the database store and the git store without a moment where a rule
  * is missing. The applied rulebook in the database stays in force throughout;
  * only the store (`sources.config.access_store`) changes, last.
  *
  *  - database → git (a repo-less source gained a repo): write
- *    `.gbrain/access.approved` (the latest approved revision) and `.gbrain/access.yml`
+ *    `.tenxbrain/access.approved` (the latest approved revision) and `.tenxbrain/access.yml`
  *    (the desired revision) through the git door, then switch the store; the
  *    next sync reads the same rules back, so nothing changes.
  *  - git → database (the repo is gone or this host cannot see it): switch the
@@ -66,21 +66,21 @@ export async function previewMigrate(engine: BrainEngine, sourceId: string, requ
   const to: AccessStore = pending ? (pending.direction === 'to_git' ? 'git' : 'database') : requested ?? (from === 'git' ? 'database' : 'git');
   if (pending && requested && requested !== to) {
     throw opError('invalid_params', `Source ${sourceId} has an unfinished migration ${pending.id} to the ${to} store, so it cannot move to the ${requested} store now; nothing was written.`,
-      `Finish it first with gbrain access rule migrate --source ${sourceId} --yes, then run gbrain access rule migrate --to ${requested} --source ${sourceId}.`);
+      `Finish it first with tenxbrain access rule migrate --source ${sourceId} --yes, then run tenxbrain access rule migrate --to ${requested} --source ${sourceId}.`);
   }
   if (!pending && requested && requested === from) {
-    throw opError('invalid_params', `Source ${sourceId} already keeps its folder rules in the ${from} store; nothing was written.`, `gbrain access rule status --source ${sourceId} shows the store and its rules.`);
+    throw opError('invalid_params', `Source ${sourceId} already keeps its folder rules in the ${from} store; nothing was written.`, `tenxbrain access rule status --source ${sourceId} shows the store and its rules.`);
   }
   if (to === 'git' && !gitRoot) {
     throw opError('invalid_params', `Source ${sourceId} has no git work tree at its root (${root ?? 'no local path'}), so its folder rules stay in the database store.`,
-      'Initialize or clone the repository at the source root first, then run gbrain access rule migrate again.');
+      'Initialize or clone the repository at the source root first, then run tenxbrain access rule migrate again.');
   }
   if (to === 'git' && gitRoot && (!pending || pending.phase === 'started' || pending.phase === 'exported')) {
     const paths = pending?.phase === 'exported' ? [POLICY_FILE] : [APPROVED_FILE, POLICY_FILE];
     const ignored = ignoredPolicyPaths(gitRoot, paths);
     if (ignored.length) {
       throw opError('commit_paths_invalid', `Git ignores the untracked policy path(s) ${ignored.join(', ')}. This invocation wrote nothing.`,
-        `Keep the current rules in force. If Git storage is intended, review the ignore rules and preview the migration again with gbrain access rule migrate --source ${sourceId} --to git.`);
+        `Keep the current rules in force. If Git storage is intended, review the ignore rules and preview the migration again with tenxbrain access rule migrate --source ${sourceId} --to git.`);
     }
   }
   const applied = await appliedRules(engine, sourceId);
@@ -105,11 +105,11 @@ export async function migrateAccessStore(engine: BrainEngine, sourceId: string, 
   };
   if (p.to === 'git') {
     if (job.phase === 'started') {
-      receipts.approved = await commitPolicyFile(p.root!, APPROVED_FILE, () => serializePolicyYaml(p.approved, 'The folder rules an operator approved with gbrain access apply. Written by gbrain; do not edit.'), `access: move folder rules of ${sourceId} to git (approved)`);
+      receipts.approved = await commitPolicyFile(p.root!, APPROVED_FILE, () => serializePolicyYaml(p.approved, 'The folder rules an operator approved with tenxbrain access apply. Written by tenxbrain; do not edit.'), `access: move folder rules of ${sourceId} to git (approved)`);
       await record('exported');
     }
     if (job.phase === 'exported') {
-      receipts.desired = await commitPolicyFile(p.root!, POLICY_FILE, () => serializePolicyYaml(p.desired, 'Folder read rules for this source (gbrain access rule add|rm). Narrowing changes apply at the next sync;\nwidening changes wait for gbrain access apply --source <id> on the brain host.'), `access: move folder rules of ${sourceId} to git`);
+      receipts.desired = await commitPolicyFile(p.root!, POLICY_FILE, () => serializePolicyYaml(p.desired, 'Folder read rules for this source (tenxbrain access rule add|rm). Narrowing changes apply at the next sync;\nwidening changes wait for tenxbrain access apply --source <id> on the brain host.'), `access: move folder rules of ${sourceId} to git`);
       await record('committed');
     }
   } else if (job.phase === 'started') {

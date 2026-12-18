@@ -1,8 +1,8 @@
 /**
  * Interaction primitive (agent operator contract v1, A5): whether a human can
  * answer a prompt, prompt reads that treat EOF/timeout as a decline, and
- * bounded payload reads from stdin. Neither GBRAIN_INTERACTIVE nor
- * GBRAIN_NON_INTERACTIVE implies consent.
+ * bounded payload reads from stdin. Neither TENX_INTERACTIVE nor
+ * TENX_NON_INTERACTIVE implies consent.
  *
  * Also the one home of the legacy prompt helpers (`promptLine`,
  * `promptLineStderr`, `promptYesNo`); `src/core/cli-util.ts` and
@@ -33,12 +33,12 @@ export function agentProcessMarker(env: NodeJS.ProcessEnv = ambientEnv()): strin
 
 /** Variables a human's own shell sets, so their presence says nothing about an agent. */
 const HUMAN_SHELL_VARS: ReadonlySet<string> = new Set(['CODEX_HOME', 'OPENCLAW_HOME']);
-/** gbrain's own child processes: an agent job, the in-agent setup flow, a session agent. */
-const AGENT_CHILD_MARKER_VARS = ['GBRAIN_JOB_CHILD', 'GBRAIN_JOB_CHILD_CLI', 'GBRAIN_IN_AGENT_SETUP', 'GBRAIN_SESSION_AGENT'] as const;
+/** tenxbrain's own child processes: an agent job, the in-agent setup flow, a session agent. */
+const AGENT_CHILD_MARKER_VARS = ['TENX_JOB_CHILD', 'TENX_JOB_CHILD_CLI', 'TENX_IN_AGENT_SETUP', 'TENX_SESSION_AGENT'] as const;
 
 /**
  * The wider net an owner-only write uses (agent policy): AGENT_MARKERS, any other CODEX_* or
- * OPENCLAW_* variable an agent harness sets in its children, and gbrain's own agent children.
+ * OPENCLAW_* variable an agent harness sets in its children, and tenxbrain's own agent children.
  * A marker can only add a refusal; its absence never proves the owner is at the keyboard.
  */
 export function ownerWriteAgentMarker(given?: NodeJS.ProcessEnv): string | null {
@@ -55,7 +55,7 @@ export function ownerWriteAgentMarker(given?: NodeJS.ProcessEnv): string | null 
 const delegatedAgentMarker = new AsyncLocalStorage<string>();
 
 /**
- * GST-4183: a resident owner (gbrain serve) runs a call its local CLI delegated under that CLI's agent marker, so the
+ * GST-4183: a resident owner (tenxbrain serve) runs a call its local CLI delegated under that CLI's agent marker, so the
  * agent policy guard and every owner-only check see the calling agent, not the serve's own environment.
  */
 export function withDelegatedAgentMarker<T>(marker: string | undefined, fn: () => T): T {
@@ -71,8 +71,8 @@ function noteForcedNonInteractive(cause: string): void {
   if (forcedNoticePrinted) return;
   forcedNoticePrinted = true;
   process.stderr.write(
-    `[gbrain] prompts are off: ${cause} is set, so confirmations decline by default. ` +
-    `A human at this terminal can set GBRAIN_INTERACTIVE=1 to answer prompts.\n`,
+    `[tenxbrain] prompts are off: ${cause} is set, so confirmations decline by default. ` +
+    `A human at this terminal can set TENX_INTERACTIVE=1 to answer prompts.\n`,
   );
 }
 
@@ -81,8 +81,8 @@ export function isInteractive(probe: InteractiveProbe = {}): boolean {
   const stdinTTY = probe.stdinIsTTY ?? process.stdin.isTTY === true;
   const stdoutTTY = probe.stdoutIsTTY ?? process.stdout.isTTY === true;
   if (!stdinTTY || !stdoutTTY) return false;
-  if (truthy(env.GBRAIN_INTERACTIVE)) return true;
-  if (truthy(env.GBRAIN_NON_INTERACTIVE)) return false;
+  if (truthy(env.TENX_INTERACTIVE)) return true;
+  if (truthy(env.TENX_NON_INTERACTIVE)) return false;
   const cause = truthy(env.CI) ? 'CI' : agentProcessMarker(env);
   if (cause === null) return true;
   noteForcedNonInteractive(cause);
@@ -100,17 +100,17 @@ export interface HumanTerminalProbe {
  * terminal rather than a pipe, capture, CI runner, or agent harness. Unlike
  * `isInteractive()` (which gates stdin prompts), a human viewing a TTY with
  * redirected stdin still gets plain output without `[AGENT]` blocks, while
- * `CI`, any agent marker (Claude Code, Codex, OpenClaw, gbrain's own agent
- * children, delegated serve calls), or explicit `GBRAIN_AGENT_OUTPUT=1` /
- * `GBRAIN_NON_INTERACTIVE=1` preserves agent directives.
+ * `CI`, any agent marker (Claude Code, Codex, OpenClaw, tenxbrain's own agent
+ * children, delegated serve calls), or explicit `TENX_AGENT_OUTPUT=1` /
+ * `TENX_NON_INTERACTIVE=1` preserves agent directives.
  */
 export function isHumanTerminal(probe: HumanTerminalProbe = {}): boolean {
   const env = ambientEnv(probe.env);
   const streamTTY = probe.streamIsTTY ?? process.stdout.isTTY === true;
   if (!streamTTY) return false;
-  if (truthy(env.GBRAIN_AGENT_OUTPUT)) return false;
-  if (truthy(env.GBRAIN_NON_INTERACTIVE)) return false;
-  if (truthy(env.GBRAIN_INTERACTIVE)) return true;
+  if (truthy(env.TENX_AGENT_OUTPUT)) return false;
+  if (truthy(env.TENX_NON_INTERACTIVE)) return false;
+  if (truthy(env.TENX_INTERACTIVE)) return true;
   if (truthy(env.CI)) return false;
   return ownerWriteAgentMarker(probe.env) === null;
 }
@@ -253,7 +253,7 @@ export type StdinRead =
   | { kind: 'error'; error: Error; bytes: number };
 
 export interface StdinReadOptions {
-  /** First-byte deadline. Default: GBRAIN_STDIN_TIMEOUT_MS, else 30 s. */
+  /** First-byte deadline. Default: TENX_STDIN_TIMEOUT_MS, else 30 s. */
   firstByteMs?: number;
   /** Silence allowed between chunks once data flows; reset on every chunk. Default 60 s. */
   inactivityMs?: number;
@@ -273,7 +273,7 @@ export const DEFAULT_STDIN_MAX_BYTES = PAGE_MAX_BYTES;
 
 function firstByteDeadlineMs(explicit: number | undefined): number {
   if (explicit !== undefined) return explicit;
-  const n = Number(process.env.GBRAIN_STDIN_TIMEOUT_MS);
+  const n = Number(process.env.TENX_STDIN_TIMEOUT_MS);
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_FIRST_BYTE_MS;
 }
 
@@ -363,8 +363,8 @@ export async function readStdinBounded(opts: StdinReadOptions = {}): Promise<Std
       notice = setTimeout(() => {
         notice = null;
         process.stderr.write(
-          `[gbrain] waiting for stdin: no input after ${FIRST_BYTE_NOTICE_MS / 1000}s; giving up after ${Math.round(firstByteMs / 1000)}s. ` +
-          `Pipe the payload or close stdin; set GBRAIN_STDIN_TIMEOUT_MS=<ms> to wait longer for the first byte.\n`,
+          `[tenxbrain] waiting for stdin: no input after ${FIRST_BYTE_NOTICE_MS / 1000}s; giving up after ${Math.round(firstByteMs / 1000)}s. ` +
+          `Pipe the payload or close stdin; set TENX_STDIN_TIMEOUT_MS=<ms> to wait longer for the first byte.\n`,
         );
       }, FIRST_BYTE_NOTICE_MS);
     }

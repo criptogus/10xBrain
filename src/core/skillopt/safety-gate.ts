@@ -1,4 +1,4 @@
-/** Thin wrapper over @gskills/core/safety injecting gbrain's secret scanner and opt-memory redactor. */
+/** Thin wrapper over @gskills/core/safety injecting tenxbrain's secret scanner and opt-memory redactor. */
 import {
   assessSkillSafetyDiff as coreAssessSkillSafetyDiff,
   describeSafetyFindings,

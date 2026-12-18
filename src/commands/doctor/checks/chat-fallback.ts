@@ -1,6 +1,6 @@
 /**
  * `chat_fallback_chain` doctor check: which chain `chat()` walks, the config
- * plane it comes from (env `GBRAIN_CHAT_FALLBACK_CHAIN` > config.json > DB),
+ * plane it comes from (env `TENX_CHAT_FALLBACK_CHAIN` > config.json > DB),
  * every shadowed value, the providers that receive traffic, and whether it
  * also falls back on refusals (`chat_fallback_on_refusal`, default false).
  *
@@ -16,7 +16,7 @@
  */
 import type { BrainEngine } from '../../../core/engine.ts';
 import type { Action } from '../../../core/agent-output.ts';
-import { loadConfig, loadConfigWithEngine, type GBrainConfig } from '../../../core/config.ts';
+import { loadConfig, loadConfigWithEngine, type TenxBrainConfig } from '../../../core/config.ts';
 import { mergedProviderEnv } from '../../../core/ai/provider-env.ts';
 import { loadPricingOverrides } from '../../../core/budget/budget-tracker.ts';
 import { noPricingFix, noPricingGuidance } from '../../../core/budget/no-pricing.ts';
@@ -44,12 +44,12 @@ function credentialFix(d: EntryDiagnosis, plane: ChatFallbackPlane, filePath: st
     consent: ['credentials'], actor: 'user', requires_exclusive: false, verify: doctorVerify(NAME), docs: DOCS,
     why: `${d.detail} The chain would hand ${d.entry} a request it cannot authenticate. Provide the credential, or remove the entry (${PLANE_LABEL[plane]}).`,
     user_message: d.provider === 'claude-cli'
-      ? `The fallback model ${d.entry} runs through the claude CLI, which is not installed here. Install and log in to Claude Code, or set GBRAIN_CLAUDE_CLI_BIN, or remove that entry.`
-      : `The fallback model ${d.entry} needs ${d.credential}. Set it where gbrain runs, or remove that entry from ${plane === 'file' ? filePath : PLANE_LABEL[plane]}.`,
+      ? `The fallback model ${d.entry} runs through the claude CLI, which is not installed here. Install and log in to Claude Code, or set TENX_CLAUDE_CLI_BIN, or remove that entry.`
+      : `The fallback model ${d.entry} needs ${d.credential}. Set it where tenxbrain runs, or remove that entry from ${plane === 'file' ? filePath : PLANE_LABEL[plane]}.`,
   };
 }
 
-async function userCapKeys(engine: BrainEngine | null, cfg: GBrainConfig | null): Promise<string[]> {
+async function userCapKeys(engine: BrainEngine | null, cfg: TenxBrainConfig | null): Promise<string[]> {
   const found: string[] = [];
   for (const key of USER_CHAT_CAP_KEYS) {
     const leaf = key.startsWith('cycle.') ? key.slice('cycle.'.length) : null;
@@ -78,7 +78,7 @@ export async function checkChatFallbackChain(engine: BrainEngine | null, opts: {
     if (!planes.effective && planes.malformed.length === 0) {
       return { name: 'chat_fallback_chain', status: 'ok', message: 'No chat_fallback_chain is set: every chat call uses only its own model.' };
     }
-    let cfg: GBrainConfig | null = null;
+    let cfg: TenxBrainConfig | null = null;
     try { cfg = loadConfig(); } catch { cfg = null; }
     if (engine && cfg) { try { cfg = await loadConfigWithEngine(engine, cfg) ?? cfg; } catch { /* file/env only */ } }
     const env = mergedProviderEnv(cfg, process.env);
@@ -92,8 +92,8 @@ export async function checkChatFallbackChain(engine: BrainEngine | null, opts: {
       const count = problems.length + planes.malformed.length;
       return {
         name: 'chat_fallback_chain', status: count > 0 ? 'warn' : 'ok',
-        message: `A chat fallback chain is configured on the brain host${count > 0 ? ` and has ${count} problem(s)` : ''}. Its entries and the providers it reaches stay on the host; the host operator runs gbrain doctor --only chat_fallback_chain there.`,
-        fix: { argv: ['gbrain', 'doctor', '--only', NAME], consent: [], actor: 'host_admin', requires_exclusive: false, docs: DOCS,
+        message: `A chat fallback chain is configured on the brain host${count > 0 ? ` and has ${count} problem(s)` : ''}. Its entries and the providers it reaches stay on the host; the host operator runs tenxbrain doctor --only chat_fallback_chain there.`,
+        fix: { argv: ['tenxbrain', 'doctor', '--only', NAME], consent: [], actor: 'host_admin', requires_exclusive: false, docs: DOCS,
           why: 'Lists the chain, its config plane, the providers it reaches and per-plane removal guidance on the brain host; read-only.' },
       };
     }
@@ -121,7 +121,7 @@ export async function checkChatFallbackChain(engine: BrainEngine | null, opts: {
     const refusal = planes.onRefusal.value
       ? `It falls back on errors and on refusals, so content one provider refused is sent to the next: chat_fallback_on_refusal=true (${planes.onRefusal.plane}); setting it to false stops that.`
       : planes.onRefusal.plane === 'default'
-        ? 'It falls back on errors only: a request a model refused is returned, not sent to another model (chat_fallback_on_refusal is off by default; gbrain config set chat_fallback_on_refusal true turns refusal fallback on).'
+        ? 'It falls back on errors only: a request a model refused is returned, not sent to another model (chat_fallback_on_refusal is off by default; tenxbrain config set chat_fallback_on_refusal true turns refusal fallback on).'
         : `It falls back on errors only: chat_fallback_on_refusal=false (${planes.onRefusal.plane}).`;
     return {
       name: 'chat_fallback_chain', status: 'ok', details,

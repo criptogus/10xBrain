@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const realFs = { ...fs };
-const root = realFs.mkdtempSync(join(tmpdir(), 'gbrain-overlap-'));
+const root = realFs.mkdtempSync(join(tmpdir(), 'tenxbrain-overlap-'));
 const vanished = join(root, '.git', 'objects', '9c');
 realFs.mkdirSync(vanished, { recursive: true });
 let failPath = vanished;

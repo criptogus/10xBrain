@@ -53,7 +53,7 @@ test('disabled People API with a valid userinfo: the account pins, the run is pa
     expect(check.details).toMatchObject({ count: 1, sources: [{ source_id: f.id, account: googleConfig.g_account,
       problems: [{ service: 'contacts', code: 'api_not_enabled', api: 'people.googleapis.com', project: PROJECT, enable_url: ENABLE_URL }] }] });
     expect(check.message).toContain(ENABLE_URL);
-    expect(check.fix).toMatchObject({ ask_user: true, actor: 'user', verify: { argv: ['gbrain', 'google', 'status', '--json'] } });
+    expect(check.fix).toMatchObject({ ask_user: true, actor: 'user', verify: { argv: ['tenxbrain', 'google', 'status', '--json'] } });
   }
 }), 180_000);
 

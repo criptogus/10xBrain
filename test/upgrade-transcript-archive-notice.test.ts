@@ -25,14 +25,14 @@ const ID = 'transcript_archive_default_gst2768';
 const ROOT = join(import.meta.dir, '..');
 const text = readFileSync(join(ROOT, 'behavior-changes.d', ID + '.md'), 'utf8').trim();
 const table = BEHAVIOR_CHANGES as Array<{ since: string; id?: string; text: unknown }>;
-const NO_CHAIN = { GBRAIN_CHAT_FALLBACK_CHAIN: undefined, GBRAIN_CHAT_FALLBACK_ON_REFUSAL: undefined };
+const NO_CHAIN = { TENX_CHAT_FALLBACK_CHAIN: undefined, TENX_CHAT_FALLBACK_ON_REFUSAL: undefined };
 
 let engine: PGLiteEngine;
 let pushed = false;
 
 function upgradedHome(brainKey: string): string {
   const home = mkdtempSync(join(tmpdir(), 'archive-notice-'));
-  const dir = join(home, '.gbrain', 'notices', 'behavior-changes');
+  const dir = join(home, '.tenxbrain', 'notices', 'behavior-changes');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, brainKey + '.baseline'), '0.59.0.0\n');
   return home;
@@ -60,7 +60,7 @@ describe('the conversation archive upgrade notice', () => {
   test('the row says what is archived, where, what leaves the machine, the held backfill and the off command', () => {
     expect(text.length).toBeLessThanOrEqual(2000);
     expect(text).not.toContain('\n');
-    for (const phrase of ['gbrain transcripts archive off', 'conversations', 'gbrain embed --held --dry-run', 'keyless', 'gbrain transcripts archive on']) expect(text).toContain(phrase);
+    for (const phrase of ['tenxbrain transcripts archive off', 'conversations', 'tenxbrain embed --held --dry-run', 'keyless', 'tenxbrain transcripts archive on']) expect(text).toContain(phrase);
     const entry = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
     expect(entry).toContain('<!-- behavior-change: ' + ID + ' -->');
   });
@@ -68,11 +68,11 @@ describe('the conversation archive upgrade notice', () => {
   test('an upgraded brain sees it once, with the off command', async () => {
     await engine.setConfig('brain.audience', 'personal');
     const home = upgradedHome('archive-personal');
-    await withEnv({ GBRAIN_HOME: home, ...NO_CHAIN }, async () => {
+    await withEnv({ TENX_HOME: home, ...NO_CHAIN }, async () => {
       __resetBehaviorNoticeForTests();
       const first = await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'archive-personal' });
       expect(first?.code).toBe('behavior_changes');
-      expect(first!.why).toContain('gbrain transcripts archive off');
+      expect(first!.why).toContain('tenxbrain transcripts archive off');
       expect(await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'archive-personal' })).toBeNull();
       __resetBehaviorNoticeForTests();
       expect(await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'archive-personal' })).toBeNull();
@@ -83,10 +83,10 @@ describe('the conversation archive upgrade notice', () => {
   test('a shared brain reads the offer and is not turned on', async () => {
     await engine.setConfig('brain.audience', 'shared');
     const home = upgradedHome('archive-shared');
-    await withEnv({ GBRAIN_HOME: home, ...NO_CHAIN }, async () => {
+    await withEnv({ TENX_HOME: home, ...NO_CHAIN }, async () => {
       __resetBehaviorNoticeForTests();
       const notice = await takeLocalBehaviorNotice(engine, 'cli', { cfg: null, brainKey: 'archive-shared' });
-      expect(notice!.why).toMatch(/shared[^.]*gbrain transcripts archive on/);
+      expect(notice!.why).toMatch(/shared[^.]*tenxbrain transcripts archive on/);
     });
     expect(await resolveArchiveEnabled(engine, { config: null })).toMatchObject({ enabled: false, offered: true });
     expect(await engine.getConfig(ARCHIVE_ENABLED_KEY)).toBeNull();

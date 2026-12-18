@@ -6,7 +6,7 @@ export const v123: Migration = {
   version: 123,
   name: 'configurable_fts_language',
   // Recreate the two search_vector trigger functions using the language
-  // configured via GBRAIN_FTS_LANGUAGE (default 'english'). Idempotent:
+  // configured via TENX_FTS_LANGUAGE (default 'english'). Idempotent:
   // CREATE OR REPLACE swaps the function body atomically; no trigger
   // recreation needed since the trigger references the function by name.
   //
@@ -26,7 +26,7 @@ export const v123: Migration = {
   // under the new language. Skipped when the configured language is
   // 'english' (trigger output identical — re-tokenizing is wasted I/O).
   // To change language after this migration has run, use
-  // `gbrain reindex-search-vector`.
+  // `tenxbrain reindex-search-vector`.
   sql: '',
   handler: async (engine) => {
     const lang = getFtsLanguage();

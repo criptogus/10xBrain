@@ -1,5 +1,5 @@
 /**
- * Roadmap PR 2 (d7): onboarding_status and onboarding_off over MCP, and `gbrain onboarding status|off`, on a repo-less
+ * Roadmap PR 2 (d7): onboarding_status and onboarding_off over MCP, and `tenxbrain onboarding status|off`, on a repo-less
  * brain (in-memory PGLite; Postgres too when DATABASE_URL is set), dispatched with remote=true.
  *
  * 1. Protects: the owner turns the suggestion off from any native client (unbound stdio, stdio bound to the owner, a
@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -39,7 +39,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(op: string, via: { stdioMember?: string; token?: string }) {
       const opts = via.token
@@ -72,7 +72,7 @@ for (const kind of testBackends()) {
     });
 
     test('status reads over stdio and HTTP; only the stdio answer names this machine\'s newest startup outcome', async () => {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         recordFirstSessionOutcome({ harness: 'codex', sessionId: 's1', outcome: 'not_due', reason: 'not_startup' });
         const stdio = await call('onboarding_status', {});
         expect(stdio.json).toMatchObject({ state: 'off', reason: 'not_personal', max_sessions: 3, off: { mcp: 'onboarding_off' } });
@@ -123,14 +123,14 @@ for (const kind of testBackends()) {
       }
     });
 
-    test('gbrain onboarding status --json and off --by setup on the trusted local CLI', async () => {
+    test('tenxbrain onboarding status --json and off --by setup on the trusted local CLI', async () => {
       const lines: string[] = [];
       const log = console.log;
       console.log = (...a: unknown[]) => { lines.push(a.map(String).join(' ')); };
       try {
-        await withEnv({ GBRAIN_HOME: home }, async () => {
+        await withEnv({ TENX_HOME: home }, async () => {
           await runOnboarding(engine, ['status', '--json']);
-          expect(JSON.parse(lines.join('\n'))).toMatchObject({ state: 'off', reason: 'not_personal', off: { argv: ['gbrain', 'onboarding', 'off'] } });
+          expect(JSON.parse(lines.join('\n'))).toMatchObject({ state: 'off', reason: 'not_personal', off: { argv: ['tenxbrain', 'onboarding', 'off'] } });
           lines.length = 0;
           await runOnboarding(engine, ['off', '--by', 'setup', '--json']);
           expect(JSON.parse(lines.join('\n'))).toMatchObject({ verified: true });
@@ -144,13 +144,13 @@ for (const kind of testBackends()) {
   });
 }
 
-describe('gbrain onboarding --help', () => {
+describe('tenxbrain onboarding --help', () => {
   test('prints its help without opening a brain', () => {
-    const r = Bun.spawnSync(['bun', 'src/cli.ts', 'onboarding', '--help'], { env: { ...process.env, GBRAIN_HOME: home }, stdout: 'pipe', stderr: 'pipe' });
+    const r = Bun.spawnSync(['bun', 'src/cli.ts', 'onboarding', '--help'], { env: { ...process.env, TENX_HOME: home }, stdout: 'pipe', stderr: 'pipe' });
     expect(r.exitCode).toBe(0);
     const out = r.stdout.toString();
-    expect(out).toContain('gbrain onboarding status [--json]');
-    expect(out).toContain('gbrain onboarding off [--json]');
+    expect(out).toContain('tenxbrain onboarding status [--json]');
+    expect(out).toContain('tenxbrain onboarding off [--json]');
     expect(out).toContain('--no-suggestion');
   }, 60_000);
 });

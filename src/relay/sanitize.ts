@@ -77,7 +77,7 @@ const EXEMPT_ID_RES = [
 
 const HOST_PATH_RE = /(?:^|[\s"'(=:])\/(?:home|Users|data|root|var|workspace)\//i;
 const WINDOWS_PATH_RE = /(?:^|[\s"'(=])[A-Za-z]:\\(?:Users|Documents and Settings)\\/;
-const RELAY_BEARER_RE = /gbrain_rl_[0-9a-f]{16}/i;
+const RELAY_BEARER_RE = /tenxbrain_rl_[0-9a-f]{16}/i;
 const LABELED_ASSIGNMENT_RE =
   /\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|secret[_-]?key|private[_-]?key|client[_-]?secret|bearer)\s*[:=]\s*["']?[A-Za-z0-9+/=_-]{16,}/i;
 const MIN_HOST_DIR_CHARS = 4;

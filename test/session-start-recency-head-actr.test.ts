@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import type { OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { KNOWN_CONFIG_KEYS } from '../src/core/config.ts';
 import {
   getBrainHotMemoryMeta,
@@ -121,7 +121,7 @@ async function flagFact(id: number, family = 'standing_instruction'): Promise<vo
 function makeCtx(overrides: Partial<OperationContext> = {}): OperationContext {
   return {
     engine,
-    config: {} as GBrainConfig,
+    config: {} as TenxBrainConfig,
     logger: noop,
     dryRun: false,
     remote: true,
@@ -1063,7 +1063,7 @@ describe('GST-5786: generic-plan quarantine anti-join regression guard (listFact
       let capturedSql = '';
       let capturedParams: unknown[] = [];
       db.query = async (sql: string, params?: unknown[]) => {
-        if (!capturedSql && sql.includes('gbrain_fact_fingerprint') && sql.includes('created_at >=')) {
+        if (!capturedSql && sql.includes('tenxbrain_fact_fingerprint') && sql.includes('created_at >=')) {
           capturedSql = sql;
           capturedParams = params ?? [];
         }

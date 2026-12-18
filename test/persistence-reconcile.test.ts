@@ -33,7 +33,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { dropOriginIndex } from './helpers/origin-index.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
@@ -43,7 +43,7 @@ beforeAll(async () => {
   for (const engine of engines) await dropOriginIndex(engine);
 }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); }
   });
   await closePostgres?.(); rmSync(home, { recursive: true, force: true });
@@ -65,7 +65,7 @@ async function fixture(engine: BrainEngine, enabled = false, body = 'A useful du
   return { id, root, slug, file, binding, registration, snapshot };
 }
 const local = <T>(engine: BrainEngine, registration: LocalRegistration, fn: () => Promise<T>) => withVerifiedLocalRegistration(engine, registration, fn);
-const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+const isolated = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
   for (const engine of engines) await fn(engine);
 });
 async function preparedRepair(engine: BrainEngine, f: Awaited<ReturnType<typeof fixture>>) {
@@ -771,7 +771,7 @@ test('a fact withdrawn between reconciliation preparation and publication leaves
       expect(String(repair.prepared.file?.content)).toContain(claim);
       // The withdrawal row alone: a full forget would also rewrite this page and trip the revision check first.
       // Either the preview's withdrawals pin or the prepared import's validation must refuse it.
-      await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'world','*',gbrain_fact_fingerprint($2))", [f.id, claim]);
+      await engine.executeRaw("INSERT INTO fact_withdrawals(source_id,visibility,subject,fact_hash) VALUES($1,'world','*',tenxbrain_fact_fingerprint($2))", [f.id, claim]);
       const boundaries: string[] = [];
       const result = await publishMutation(engine, repair.row, repair.prepared, localHostId(), {
         boundary: async name => { boundaries.push(name); }, fileBoundary: name => { boundaries.push(name); } });
@@ -791,7 +791,7 @@ test("a subject-'*' purge recorded after the preview makes it stale; an artifact
   const claim = 'purged after the reconciliation preview';
   const fence = renderFactsTable([{ rowNum: 1, claim, kind: 'fact', confidence: 1, visibility: 'world', notability: 'medium', active: true, context: 'test evidence' }]);
   const purgeAll = (sourceId: string, text: string) => engine.executeRaw(
-    "INSERT INTO fact_purges(source_id,visibility,subject,fact_hash) VALUES($1,'world','*',gbrain_fact_fingerprint($2))", [sourceId, text]);
+    "INSERT INTO fact_purges(source_id,visibility,subject,fact_hash) VALUES($1,'world','*',tenxbrain_fact_fingerprint($2))", [sourceId, text]);
   for (const target of [claim, 'an unrelated claim purged everywhere']) {
     const f = await fixture(engine, false, `Facts: ${fence}`), originalBytes = readFileSync(f.file);
     await local(engine, f.registration, async () => {
@@ -868,7 +868,7 @@ for (const c of reconcileCases) {
           expect(text).not.toContain(row.claim);
           if (row.context) expect(text).not.toContain(row.context);
         }
-        expect(error!.fix?.argv).toEqual(['gbrain', 'get', '--source', f.id, '--', f.slug]);
+        expect(error!.fix?.argv).toEqual(['tenxbrain', 'get', '--source', f.id, '--', f.slug]);
         expect((await engine.readPageSnapshot(f.slug, { sourceId: f.id }))!.revision).toBe(f.snapshot.revision);
         return;
       }

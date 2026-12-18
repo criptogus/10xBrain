@@ -84,9 +84,9 @@ async function holdRemember(engine: BrainEngine, ctx: OperationContext, entity: 
 
 /** A brain with no git repository and no managed persistence: the default keyless install. */
 async function repoLessBrain(databaseUrl: string | undefined, run: (engine: BrainEngine, ctx: OperationContext) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-release-repoless-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-release-repoless-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -238,7 +238,7 @@ for (const backend of testBackends()) {
       const check = await doctor(engine);
       expect(check).toMatchObject({ status: 'warn', details: { total: 1, items: [{ fact_ref: `f${fact!.id}`, source_id: 'default', slug, row_num: 1, hold_ref: ref }] } });
       expect(check.message).toContain(`f${fact!.id} (default/${slug} row 1, released ${ref})`);
-      expect(check.fix).toMatchObject({ argv: ['gbrain', 'trust', 'explain', `f${fact!.id}`], consent: [] });
+      expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'trust', 'explain', `f${fact!.id}`], consent: [] });
       expect(await factRows(engine)).toEqual([expect.objectContaining({ id: fact!.id, trust_tier: 'user_confirmed' })]);
     }, { setup, databaseUrl }), 180_000);
 

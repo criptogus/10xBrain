@@ -47,7 +47,7 @@ export async function requestIndexesCheck(engine: BrainEngine): Promise<Check> {
         + `dream synthesis postprocessing) can time out on a large request table. Rebuild on the brain host: ${REQUEST_INDEXES_REPAIR_COMMAND}${deferral}` };
     if (building.length) return { name: 'persistence_request_indexes', status: 'warn', details,
       message: `Still building: ${building.map(index => `${index.name} (${index.progress?.phase ?? 'building'}${index.progress?.blocks_total
-        ? `, ${index.progress.blocks_done}/${index.progress.blocks_total} blocks` : ''})`).join('; ')}. It is safe to leave running; rerun gbrain doctor to follow it.${deferral}` };
+        ? `, ${index.progress.blocks_done}/${index.progress.blocks_total} blocks` : ''})`).join('; ')}. It is safe to leave running; rerun tenxbrain doctor to follow it.${deferral}` };
     if (postprocess.length) return { name: 'persistence_request_indexes', status: 'warn', details,
       message: `Request-table indexes are valid, including ${PERSISTENCE_REQUEST_ID_INDEX.name}, so the timeout is not a missing index.${deferral} `
         + 'The deferred outputs finish without another synthesis call on the first pass whose read completes; compare the elapsed time with the session statement_timeout '
@@ -67,7 +67,7 @@ export async function requestIndexesCheck(engine: BrainEngine): Promise<Check> {
  * `persistence.limits.*`, and the projected days until admission refuses.
  * Warns when a scope would exhaust its lifetime IDs within
  * `persistence.capacity.warn_days` (30), the threshold `persistence_capacity`
- * uses, with the same `gbrain config set` value it prints.
+ * uses, with the same `tenxbrain config set` value it prints.
  */
 export async function requestGrowthCheck(engine: BrainEngine): Promise<Check> {
   const docs = 'docs/guides/repair.md#request-growth';
@@ -110,9 +110,9 @@ export async function requestGrowthCheck(engine: BrainEngine): Promise<Check> {
         : await oneYearCapacity(engine, scope.scope, 'LifetimeIds', scope.lifetime_ids, scope.limit);
       needed.set(scope.config_key, Math.max(needed.get(scope.config_key) ?? 0, value));
     }
-    const commands = [...needed].map(([key, value]) => `gbrain config set ${key} ${value}`);
+    const commands = [...needed].map(([key, value]) => `tenxbrain config set ${key} ${value}`);
     const details = { rows: Number(table?.rows ?? 0), rows_exact: engine.kind !== 'postgres', window_days: WINDOW_DAYS, scopes,
-      commands, verify: 'gbrain doctor --json (check persistence_request_growth)', docs };
+      commands, verify: 'tenxbrain doctor --json (check persistence_request_growth)', docs };
     const rows = `${details.rows_exact ? '' : '~'}${details.rows} request row(s)`;
     if (!soon.length) return { name: 'persistence_request_growth', status: 'ok', details,
       message: `${rows}; no scope exhausts its lifetime request IDs within ${warnDays} days at its last-${WINDOW_DAYS}-day rate.` };
@@ -184,9 +184,9 @@ export async function writeStallCheck(engine: BrainEngine): Promise<Check> {
       message: `${stalls.length} write request(s) have stalled beyond ${MAX_CLAIM_CONFIG_KEY} (${maxClaimMs} ms). `
         + stalls.slice(0, 3).map(stall => `Request ${stall.request_id} (${stall.operation}) on source ${stall.source_id}, root ${stall.root ?? 'database-only'}, `
           + `is stuck in phase ${stall.phase} after ${minutes(Math.max(stall.claim_age_ms, stall.request_age_ms))}; ${stall.waiting_behind} queued write(s) wait behind it. ${stall.why}`).join(' ')
-        + ` Next: inspect it with gbrain sources writer status --source ${first.source_id} --json, then restart the gbrain serve that owns the root`
+        + ` Next: inspect it with tenxbrain sources writer status --source ${first.source_id} --json, then restart the tenxbrain serve that owns the root`
         + `${first.resumes_on_its_own ? ' if it is still stuck after its transaction ends' : ''}. The root trigger of a hang is not known yet; attach that status output when reporting it.`,
-      fix: agentFix(['gbrain', 'sources', 'writer', 'status', '--source', first.source_id, '--json'],
+      fix: agentFix(['tenxbrain', 'sources', 'writer', 'status', '--source', first.source_id, '--json'],
         'Read-only: shows the owner, the stuck request\'s claim phase and every write waiting behind it on that root.', 'persistence_write_stall', { docs }) };
   } catch (error) {
     return checkError('persistence_write_stall', 'inspect running write requests', error, { details: { health: 'unknown', docs } });
@@ -194,8 +194,8 @@ export async function writeStallCheck(engine: BrainEngine): Promise<Check> {
 }
 
 /**
- * #6278 (plan item 1.4): whether the session timeouts gbrain configures as
- * connection startup parameters (`GBRAIN_STATEMENT_TIMEOUT`, default 5min)
+ * #6278 (plan item 1.4): whether the session timeouts tenxbrain configures as
+ * connection startup parameters (`TENX_STATEMENT_TIMEOUT`, default 5min)
  * actually reach the server through the configured URL. A transaction-mode
  * pooler (PgBouncer, Supavisor) drops or ignores startup parameters, so `SHOW
  * statement_timeout` through the pool reads `0`: statements outside a
@@ -208,7 +208,7 @@ export async function sessionTimeoutsCheck(engine: BrainEngine): Promise<Check> 
   const configured = resolveSessionTimeouts().statement_timeout ?? null;
   if (engine.kind !== 'postgres' || configured === null) {
     return { name: 'persistence_session_timeouts', status: 'ok', details: { configured, applied: null, docs },
-      message: configured === null ? 'No session statement_timeout is configured (GBRAIN_STATEMENT_TIMEOUT=0).' : 'PGLite has no session to time out.' };
+      message: configured === null ? 'No session statement_timeout is configured (TENX_STATEMENT_TIMEOUT=0).' : 'PGLite has no session to time out.' };
   }
   try {
     // #6803: read outside the doctor entry's statement deadline, whose transaction-local statement_timeout would
@@ -217,17 +217,17 @@ export async function sessionTimeoutsCheck(engine: BrainEngine): Promise<Check> 
     const applied = row?.statement_timeout ?? null;
     // #6278: the live stall ran through a transaction-mode pooler (Supavisor :6543), which can also leave a cancelled
     // round-trip incomplete (backend in ClientRead). The engine settles those client-side; the pooler mode is still worth naming.
-    const url = process.env.GBRAIN_DATABASE_URL ?? process.env.DATABASE_URL ?? '';
+    const url = process.env.TENX_DATABASE_URL ?? process.env.DATABASE_URL ?? '';
     const pooler = url !== '' && resolvePrepare(url) === false;
     const poolerNote = pooler ? ' The configured URL is a transaction-mode pooler (prepared statements off): a cancel request may not reach the backend, so a cut-off statement is '
-      + 'discarded client-side after GBRAIN_CANCEL_SETTLE_MS (default 2000). The session-mode URL of the same pooler (Supabase: port 5432) avoids both limits for the persistence owner.' : '';
+      + 'discarded client-side after TENX_CANCEL_SETTLE_MS (default 2000). The session-mode URL of the same pooler (Supabase: port 5432) avoids both limits for the persistence owner.' : '';
     const details = { configured, applied, docs, ...(pooler ? { pooler: 'transaction_mode' } : {}) };
     if (applied !== '0') return { name: 'persistence_session_timeouts', status: pooler ? 'warn' : 'ok', details: pooler ? { ...details, reason: 'transaction_mode_pooler' } : details,
       message: `The session statement_timeout (${applied}) reaches the server.${poolerNote}` };
-    const roleFix = `ALTER ROLE <gbrain role> SET statement_timeout = '${configured}'`;
+    const roleFix = `ALTER ROLE <tenxbrain role> SET statement_timeout = '${configured}'`;
     return { name: 'persistence_session_timeouts', status: 'warn', details: { ...details, reason: 'session_timeouts_not_applied', role_fix: roleFix },
-      message: `session_timeouts_not_applied: gbrain configured statement_timeout=${configured} as a connection startup parameter, but SHOW statement_timeout through the configured URL `
-        + 'reads 0. A transaction-mode pooler (PgBouncer, Supavisor) drops startup parameters, so statements outside a transaction have no server-side bound; GBRAIN_STATEMENT_TIMEOUT is '
+      message: `session_timeouts_not_applied: tenxbrain configured statement_timeout=${configured} as a connection startup parameter, but SHOW statement_timeout through the configured URL `
+        + 'reads 0. A transaction-mode pooler (PgBouncer, Supavisor) drops startup parameters, so statements outside a transaction have no server-side bound; TENX_STATEMENT_TIMEOUT is '
         + 'ignored there. Preparation reads are bounded by their own transaction-local timeout (the preparation budget covers the gap); a long autocommit statement elsewhere still runs '
         + `until it finishes. To restore the session default, set it on the role: ${roleFix} (the pooler cannot be told to keep it).${poolerNote}` };
   } catch (error) {
@@ -265,9 +265,9 @@ export async function lostCallerWritesCheck(engine: BrainEngine, sourceIds?: str
     return { name: 'lost_caller_writes', status: 'warn', details,
       message: `${count} caller write(s) never landed (${memory} remember; ${drift} refused source_changed because the page's canonical file did not match its database copy `
         + `or was missing, ${count - drift} refused by the managed writer guard): ${[...bySource].map(([source, n]) => `${source}: ${n}`).join(', ')}. The callers saw an error and `
-        + `the fact or page edit was dropped. Preview the replay on the brain host: gbrain repair failed-writes --source ${first} — it lists which writes can be replayed and records `
+        + `the fact or page edit was dropped. Preview the replay on the brain host: tenxbrain repair failed-writes --source ${first} — it lists which writes can be replayed and records `
         + `an approval checkpoint for that set (no page content changes); then run the apply command it prints after the user agrees.${keptNote}${compactedNote}`,
-      fix: agentFix(['gbrain', 'repair', 'failed-writes', '--source', first],
+      fix: agentFix(['tenxbrain', 'repair', 'failed-writes', '--source', first],
         'Preview: lists each lost write with its disposition (replay, already_written, duplicate, superseded, unpinned_target, file_database_drift), records an approval checkpoint for the replay set (no page content changes) and prints the apply command.', 'lost_caller_writes', { docs }) };
   } catch (error) {
     return checkError('lost_caller_writes', 'inspect refused caller writes', error, { details: { count: 'unknown', docs } });
@@ -300,7 +300,7 @@ function rankTerminalFailures(sources: TerminalSourceSummary[], remote: boolean,
     lines.push(`Blocking now (${blocking.length}): ${shown.join('; ')}${blocking.length > 5 ? `; +${blocking.length - 5} more in details.ranked.blocking` : ''}.`);
   }
   if (unresolved.rows) {
-    const shown = groups.slice(0, 3).map(g => `${g.category}/${g.code} ×${g.rows} on ${g.source_id}${g.defect ? ' (gbrain defect)' : g.needs_human ? ' (needs a person)' : ''}`);
+    const shown = groups.slice(0, 3).map(g => `${g.category}/${g.code} ×${g.rows} on ${g.source_id}${g.defect ? ' (tenxbrain defect)' : g.needs_human ? ' (needs a person)' : ''}`);
     lines.push(`Unresolved, not blocking: ${unresolved.rows} row(s) on ${unresolved.pages} page(s) in ${groups.length} group(s): ${shown.join('; ')}${groups.length > 3 ? `; +${groups.length - 3} more group(s)` : ''}. `
       + `Group them: ${unresolved.group_by.slice(0, 2).map(argv => argv.join(' ')).join('; ')} (each group carries its fix and drill-down).`);
   }
@@ -312,7 +312,7 @@ function rankTerminalFailures(sources: TerminalSourceSummary[], remote: boolean,
  * #6650 (L3): terminal write receipts that did not commit, read at doctor time (`terminal-failures.ts`, one bounded
  * aggregate; `terminal-classify.ts` names each class and its fix). Warns on any active blocker (a receipt still holding
  * a publication recovery record, which holds its root, or a receipt PR A's `checkpoint_blockers` names) and on an
- * unresolved gbrain-defect class, whatever the trend; the spike check (the last 24 h against the zero-filled median of
+ * unresolved tenxbrain-defect class, whatever the trend; the spike check (the last 24 h against the zero-filled median of
  * the 7 days before, `persistence.terminal_failures.spike_factor` / `spike_min`) is secondary. Rows written by a build
  * older than the release that fixed their class, and rows a later request made moot, are historical and never warn:
  * with nothing else, the check is ok as information. #7146: `details.ranked` and the message rank the rows (blocking,
@@ -333,7 +333,7 @@ export async function terminalFailuresCheck(engine: BrainEngine | null, sourceId
     const config = { window_days: { key: TERMINAL_WINDOW_KEY, value: thresholds.windowDays }, spike_factor: { key: TERMINAL_SPIKE_FACTOR_KEY, value: thresholds.spikeFactor },
       spike_min: { key: TERMINAL_SPIKE_MIN_KEY, value: thresholds.spikeMin }, receipt_retention_days: thresholds.retentionDays, window_clamped: thresholds.clamped };
     if (summary.status === 'unknown') {
-      return { name, status: 'warn', message: `Terminal write failures could not be read: ${summary.reason}. Health is unknown, not clear; rerun gbrain doctor --only ${name}.`,
+      return { name, status: 'warn', message: `Terminal write failures could not be read: ${summary.reason}. Health is unknown, not clear; rerun tenxbrain doctor --only ${name}.`,
         details: { health: 'unknown', config, docs } };
     }
     const sources = summary.sources;
@@ -354,7 +354,7 @@ export async function terminalFailuresCheck(engine: BrainEngine | null, sourceId
         historical: s.historical_rows, new_last_24h: s.new_last_24h, categories: s.categories })), ranked, window_days: summary.window_days, config, docs };
     const counts = `${ranking}${ranking ? ' ' : ''}${last24h} ended in the last 24 h; window ${summary.window_days} d${oldest !== null ? `, oldest unresolved ${Math.round(oldest / 3600)} h` : ''}.`;
     // A remote caller is told to run the local check, which names each page and its fix; its actions can carry slugs and paths.
-    const hostFix = { argv: ['gbrain', 'doctor', '--only', name, '--json'], consent: [], actor: 'user' as const, requires_exclusive: false, docs,
+    const hostFix = { argv: ['tenxbrain', 'doctor', '--only', name, '--json'], consent: [], actor: 'user' as const, requires_exclusive: false, docs,
       why: 'Run on the brain host: the local report names each blocking page and its fix (a remote caller is not shown page slugs or file paths).' };
     if (blockers.length) {
       const first = blockers[0]!;
@@ -364,10 +364,10 @@ export async function terminalFailuresCheck(engine: BrainEngine | null, sourceId
     if (defects.length) {
       const first = defects[0]!;
       return { name, status: 'warn', details, fix: remote ? hostFix : { ...first.action, verify: doctorVerify(name) },
-        message: `${defects.reduce((n, d) => n + d.rows, 0)} unresolved write receipt(s) in the last ${summary.window_days} d are a gbrain-defect class (${defects.slice(0, 3)
+        message: `${defects.reduce((n, d) => n + d.rows, 0)} unresolved write receipt(s) in the last ${summary.window_days} d are a tenxbrain-defect class (${defects.slice(0, 3)
           .map(d => `${d.category}/${d.code} ×${d.rows} on ${d.source_id}`).join('; ')}). ${counts} ${first.human_reason ?? (remote ? hostFix.why : first.action.why)}` };
     }
-    const drill = (sourceId: string) => ['gbrain', 'sources', 'writer', 'failures', sourceId, '--group-by', 'category', '--json'];
+    const drill = (sourceId: string) => ['tenxbrain', 'sources', 'writer', 'failures', sourceId, '--group-by', 'category', '--json'];
     if (spike) {
       const busiest = [...sources].sort((a, b) => b.new_last_24h - a.new_last_24h)[0]!;
       // Rows a build older than their class's fix wrote are an old owner still running, not a new defect: say so and name it.
@@ -376,9 +376,9 @@ export async function terminalFailuresCheck(engine: BrainEngine | null, sourceId
         const builds = [...new Set(sources.flatMap(s => s.new_last_24h_older_builds.builds))].sort();
         const owner = [...sources].sort((a, b) => b.new_last_24h_older_builds.rows - a.new_last_24h_older_builds.rows)[0]!.source_id;
         return { name, status: 'warn', details: { ...details, spike: { ...details.spike, older_builds: { rows: older, builds } } },
-          fix: agentFix(['gbrain', 'sources', 'writer', 'status', '--source', owner, '--json'], 'Read-only: names the write owner of the source, its process and the gbrain version it runs.', name, { docs }),
+          fix: agentFix(['tenxbrain', 'sources', 'writer', 'status', '--source', owner, '--json'], 'Read-only: names the write owner of the source, its process and the tenxbrain version it runs.', name, { docs }),
           message: `${last24h} write receipt(s) ended without committing in the last 24 h, above ${thresholds.spikeFactor}× the 7-day median (${sevenDayMedian(daily)}/day), but ${older} of them `
-            + `were written by gbrain ${builds.join(', ') || 'an older build'}, older than the release that fixed their class: an older write owner is still producing these; upgrade or restart it. ${counts}` };
+            + `were written by tenxbrain ${builds.join(', ') || 'an older build'}, older than the release that fixed their class: an older write owner is still producing these; upgrade or restart it. ${counts}` };
       }
       return { name, status: 'warn', details,
         fix: agentFix(drill(busiest.source_id), 'Read-only: groups the source\'s unresolved receipts by code, origin and category, each with its fix and drill-down filter.', name, { docs }),
@@ -389,7 +389,7 @@ export async function terminalFailuresCheck(engine: BrainEngine | null, sourceId
       return { name, status: 'ok', severity: 'info', details, message: `No write receipt blocks work and none is unresolved. ${counts}` };
     }
     return { name, status: 'ok', details,
-      message: unresolved + historical ? `No write receipt blocks work and no gbrain-defect class is unresolved. ${counts}`
+      message: unresolved + historical ? `No write receipt blocks work and no tenxbrain-defect class is unresolved. ${counts}`
         : `No terminal write failures in the last ${summary.window_days} d.` };
   } catch (error) {
     return checkError(name, 'read terminal write failures', error, { details: { health: 'unknown', docs } });

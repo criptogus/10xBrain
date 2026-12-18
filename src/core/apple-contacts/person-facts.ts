@@ -13,7 +13,7 @@
  * and its trust tier stay as they were; on a source with a Git checkout the file is written first, as for any remember.
  */
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { OperationContext } from '../ops/contract.ts';
 import { canonicalPhone } from '../phone-key.ts';
 import { retireConnectorFacts } from '../persistence/connector-fact-retirement.ts';
@@ -65,10 +65,10 @@ export async function syncPersonFacts(engine: BrainEngine, contactsSourceId: str
   log: (line: string) => void): Promise<PersonFactsWrite> {
   const tag = personFactSource(contactsSourceId);
   const claimFps = claims.length ? await engine.executeRaw<{ fp: string }>(
-    'SELECT gbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n', [claims]) : [];
+    'SELECT tenxbrain_fact_fingerprint(c) AS fp FROM unnest($1::text[]) WITH ORDINALITY AS t(c, n) ORDER BY n', [claims]) : [];
   const fpOf = new Map(claims.map((c, i) => [c, claimFps[i]!.fp]));
   const active = await engine.executeRaw<{ id: number; fact: string; source: string | null; fp: string }>(
-    'SELECT id,fact,source,gbrain_fact_fingerprint(fact) AS fp FROM facts WHERE source_id=$1 AND (source_markdown_slug=$2 OR entity_slug=$2 OR (entity_slug IS NULL AND gbrain_fact_fingerprint(fact) = ANY($3::text[]))) AND expired_at IS NULL AND (valid_until IS NULL OR valid_until > now()) ORDER BY id',
+    'SELECT id,fact,source,tenxbrain_fact_fingerprint(fact) AS fp FROM facts WHERE source_id=$1 AND (source_markdown_slug=$2 OR entity_slug=$2 OR (entity_slug IS NULL AND tenxbrain_fact_fingerprint(fact) = ANY($3::text[]))) AND expired_at IS NULL AND (valid_until IS NULL OR valid_until > now()) ORDER BY id',
     [person.source_id, person.slug, [...fpOf.values()]]);
   const ours = active.filter(r => r.source === tag).map(r => ({ id: Number(r.id), fact: r.fact.trim(), fp: r.fp }));
   // An owner's copy of a claim (any case or spacing, the way remember matches) counts as known: writing it linked would supersede that copy.
@@ -85,7 +85,7 @@ export async function syncPersonFacts(engine: BrainEngine, contactsSourceId: str
     const snapshot = await engine.readPageSnapshot(person.slug, { sourceId: person.source_id });
     if (!snapshot || snapshot.page.deleted_at) return 'skipped';
     const { operationsByName } = await import('../operations.ts');
-    const ctx = { engine, config: { engine: engine.kind } as unknown as GBrainConfig, remote: false, dryRun: false, sourceId: person.source_id,
+    const ctx = { engine, config: { engine: engine.kind } as unknown as TenxBrainConfig, remote: false, dryRun: false, sourceId: person.source_id,
       logger: { info: () => {}, warn: () => {}, error: () => {} } } as unknown as OperationContext;
     for (const claim of add) {
       const slot = slotOf(claim);
@@ -126,7 +126,7 @@ export async function retireAllPersonFacts(engine: BrainEngine, contactsSourceId
   const tag = personFactSource(contactsSourceId);
   const { stuck } = await personFactCounts(engine, contactsSourceId);
   if (stuck > 0) {
-    throw new Error('Source "' + contactsSourceId + '" has ' + stuck + ' active fact row(s) on person pages that cannot be retired (no page slug, or the page\'s source is archived or gone), so nothing was retired and the source was not removed. Restore an archived people source first; otherwise report it with the output of gbrain doctor --json.');
+    throw new Error('Source "' + contactsSourceId + '" has ' + stuck + ' active fact row(s) on person pages that cannot be retired (no page slug, or the page\'s source is archived or gone), so nothing was retired and the source was not removed. Restore an archived people source first; otherwise report it with the output of tenxbrain doctor --json.');
   }
   const pages = await engine.executeRaw<{ source_id: string; slug: string; ids: number[] }>(
     'SELECT source_id, source_markdown_slug AS slug, array_agg(id ORDER BY id) AS ids FROM facts WHERE source=$1 AND expired_at IS NULL AND source_markdown_slug IS NOT NULL GROUP BY source_id, source_markdown_slug ORDER BY source_id, source_markdown_slug',

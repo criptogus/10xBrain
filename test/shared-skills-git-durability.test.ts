@@ -53,9 +53,9 @@ async function withPausedBackgroundEffects<T>(
 
 describe('#10357: shared-skill bundle publications queue coordinated Git effects', () => {
   test('adopt, put_skill, and delete_skill commit and push bundle files cleanly with backup verified', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-git-10357-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-git-10357-'));
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
         const isolated = await isolatedSharedSkillsEngine();
         const engine = isolated.engine;
         try {
@@ -155,9 +155,9 @@ describe('#10357: shared-skill bundle publications queue coordinated Git effects
   }, 60_000);
 
   test('durability catch-up picks up skill_bundle Git effects skipped while durability was disabled', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-catchup-10357-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-catchup-10357-'));
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
         const isolated = await isolatedSharedSkillsEngine();
         const engine = isolated.engine;
         try {
@@ -244,9 +244,9 @@ describe('#10357: shared-skill bundle publications queue coordinated Git effects
   }, 60_000);
 
   test('preserves user staged index edit on skillpack.json instead of overwriting it', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-staged-10357-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-staged-10357-'));
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
         const isolated = await isolatedSharedSkillsEngine();
         const engine = isolated.engine;
         try {
@@ -345,9 +345,9 @@ describe('#10357: shared-skill bundle publications queue coordinated Git effects
 
   test('tracked subdirectory binding commits bundle, push retry still pushes superseded local commit, and rolling upgrade gates emission', async () => {
     expect(CONSUMER_CAPABILITIES).toContain('skill_bundle_git_1');
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-subdir-10357-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-subdir-10357-'));
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
         const isolated = await isolatedSharedSkillsEngine();
         const engine = isolated.engine;
         try {
@@ -440,9 +440,9 @@ describe('#10357: shared-skill bundle publications queue coordinated Git effects
   }, 60_000);
 
   test('refuses skill publication fail-closed when HEAD tracks a bundle path as a tree entry', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-tree-10357-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-tree-10357-'));
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
         const isolated = await isolatedSharedSkillsEngine();
         const engine = isolated.engine;
         try {
@@ -486,9 +486,9 @@ describe('#10357: shared-skill bundle publications queue coordinated Git effects
   }, 60_000);
 
   test('parks unexplained all-mismatched bundle instead of superseding, and unblocks after settling failed bundle', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-superseded-10357-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-superseded-10357-'));
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
         const isolated = await isolatedSharedSkillsEngine();
         const engine = isolated.engine;
         try {
@@ -595,9 +595,9 @@ describe('#10357: shared-skill bundle publications queue coordinated Git effects
   }, 60_000);
 
   test('enforces skill_bundle_git_1 at admission and fences Git-backed requests against pre-upgrade consumers', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-skill-fence-10357-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-skill-fence-10357-'));
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), DATABASE_URL: undefined }, async () => {
         const isolated = await isolatedSharedSkillsEngine();
         const engine = isolated.engine;
         try {

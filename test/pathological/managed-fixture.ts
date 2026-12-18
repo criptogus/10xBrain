@@ -19,9 +19,9 @@ import { withEnv } from '../helpers/with-env.ts';
 export interface ManagedSource { engine: BrainEngine; sourceId: string; root: string; put(slug: string, content: string): Promise<void> }
 
 export async function managedSource(databaseUrl: string | undefined, seed: (s: ManagedSource) => Promise<void>, run: (s: ManagedSource) => Promise<void>): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-pathological-managed-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-pathological-managed-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       const root = join(dir, 'brain'); mkdirSync(root);
       const sourceId = `patho-${randomUUID().slice(0, 8)}`;
@@ -51,10 +51,10 @@ export async function managedSource(databaseUrl: string | undefined, seed: (s: M
 
 export const FACTS_FENCE = (rows: string) => `## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 export const PERSON = (title: string, body = '', extra = '') => `---\ntitle: ${title}\ntype: person\n${extra}---\n# ${title}\n\n${body}`;

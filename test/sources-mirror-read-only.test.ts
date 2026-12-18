@@ -47,13 +47,13 @@ for (const backend of testBackends()) {
   describe(`read-only mirror sources (${backend})`, () => {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-mirror-read-only-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-mirror-read-only-'));
     beforeAll(async () => {
       if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { const pglite = new PGLiteEngine(); await pglite.connect({}); await pglite.initSchema(); engine = pglite; }
     }, 120_000);
     afterAll(async () => {
-      await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+      await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
       if (close) await close(); else await engine.disconnect();
       rmSync(home, { recursive: true, force: true });
     });
@@ -85,7 +85,7 @@ for (const backend of testBackends()) {
     const ctx = (sourceId: string) => ({ engine, sourceId, remote: false as const, dryRun: false,
       config: { engine: engine.kind, embedding_disabled: true }, logger: { info() {}, warn() {}, error() {} } });
 
-    test('sources mirror-readonly / mirror-writable set the flag and sources list --json reports it', () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('sources mirror-readonly / mirror-writable set the flag and sources list --json reports it', () => withEnv({ TENX_HOME: home }, async () => {
       const id = `mirror-cli-${randomUUID().slice(0, 8)}`;
       await engine.executeRaw("INSERT INTO sources(id,name,config) VALUES($1,$1,'{\"federated\":true}')", [id]);
       const listed = async () => (JSON.parse(await cli(['list', '--json'])) as { sources: Array<{ id: string; mirror_read_only: boolean; federated: boolean }> })
@@ -107,7 +107,7 @@ for (const backend of testBackends()) {
     }
     const tracked = (root: string) => git(root, 'status', '--porcelain', '--untracked-files=no');
 
-    test('read-only: an overlay imports database-only, the checkout stays clean, and the next upstream commit syncs', () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('read-only: an overlay imports database-only, the checkout stays clean, and the next upstream commit syncs', () => withEnv({ TENX_HOME: home }, async () => {
       const m = await mirror(true);
       await overlaySync(m);
       expect(readFileSync(join(m.root, 'TODOS.md'), 'utf8')).toBe(`${TODOS}- keep the mirror pullable\n`);
@@ -125,7 +125,7 @@ for (const backend of testBackends()) {
       expect((await engine.getPage('todos', { sourceId: m.id }))?.compiled_truth).toContain('and again');
     }), 120_000);
 
-    test('writable (default): the overlay is written back into the checkout', () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('writable (default): the overlay is written back into the checkout', () => withEnv({ TENX_HOME: home }, async () => {
       const m = await mirror(false);
       await overlaySync(m);
       expect(readFileSync(join(m.root, 'TODOS.md'), 'utf8')).toContain('kept-in-brain');
@@ -135,7 +135,7 @@ for (const backend of testBackends()) {
       expect(git(m.root, 'show', 'HEAD:TODOS.md')).toContain('kept-in-brain');
     }), 120_000);
 
-    test('a page write into a read-only mirror is stored database-only and says so; a writable source gets its file', () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('a page write into a read-only mirror is stored database-only and says so; a writable source gets its file', () => withEnv({ TENX_HOME: home }, async () => {
       for (const readOnly of [true, false]) {
         const m = await mirror(readOnly);
         const receipt = await submitPageMutation(ctx(m.id), { operation: 'put_page', params: { slug: 'notes/agent-note', request_id: randomUUID(),
@@ -153,7 +153,7 @@ for (const backend of testBackends()) {
       }
     }), 120_000);
 
-    test('a file target prepared before the source became a read-only mirror is refused at publication (Codex review)', () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('a file target prepared before the source became a read-only mirror is refused at publication (Codex review)', () => withEnv({ TENX_HOME: home }, async () => {
       const m = await mirror(false);
       const binding = (await getWorktreeBinding(engine, m.id))!;
       const lock = (await acquireWorktree(binding, 5000))!;
@@ -174,7 +174,7 @@ for (const backend of testBackends()) {
       expect(await engine.getPage('notes/racing', { sourceId: m.id })).toBeNull();
     }), 120_000);
 
-    test('a page created while read-only stays database-only after mirror-writable and can still be edited (Codex review)', () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('a page created while read-only stays database-only after mirror-writable and can still be edited (Codex review)', () => withEnv({ TENX_HOME: home }, async () => {
       const m = await mirror(true);
       const put = (body: string, extra: Record<string, unknown> = {}) => submitPageMutation(ctx(m.id), { operation: 'put_page', params: { slug: 'notes/brain-only',
         request_id: randomUUID(), content: `---\ntitle: Brain only\ntype: note\n---\n${body}\n`, ...extra } }) as Promise<Record<string, unknown>>;
@@ -187,7 +187,7 @@ for (const backend of testBackends()) {
       expect(existsSync(join(m.root, 'notes/brain-only.md'))).toBe(false);
     }), 120_000);
 
-    test('a fact withdrawal in a read-only mirror commits database-only with no Git or mirror effect, never failed (Codex review)', () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('a fact withdrawal in a read-only mirror commits database-only with no Git or mirror effect, never failed (Codex review)', () => withEnv({ TENX_HOME: home }, async () => {
       const m = await mirror(true);
       await submitPageMutation(ctx(m.id), { operation: 'put_page', params: { slug: 'people/alice-example', request_id: randomUUID(),
         content: '---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n' } });

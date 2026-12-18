@@ -64,12 +64,12 @@ case "$SET" in
   pr4b)
     : "${PR4B:?pr4b checkout path}"
     for ROOT in "$(cd "$(dirname "$0")/../.." && pwd)" "$PR4B"; do
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger manual --reps 20
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger serve --reps 20
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger manual --reps 20 --rtt 57
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger serve --reps 20 --rtt 57
-      run --gbrain-root "$ROOT" --engine pglite --mode managed --pages 10000 --commit single --trigger manual --reps 20
-      run --gbrain-root "$ROOT" --engine pglite --mode managed --pages 10000 --commit single --trigger serve --reps 20
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger manual --reps 20
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger serve --reps 20
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger manual --reps 20 --rtt 57
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger serve --reps 20 --rtt 57
+      run --tenxbrain-root "$ROOT" --engine pglite --mode managed --pages 10000 --commit single --trigger manual --reps 20
+      run --tenxbrain-root "$ROOT" --engine pglite --mode managed --pages 10000 --commit single --trigger serve --reps 20
     done ;;
   pr2b6)
     # GBRA-133 PR 2b.6. Every resident cell names its detection mode; p95 needs n >= 40, so the poll/watch cells run 40.
@@ -95,13 +95,13 @@ case "$SET" in
   pr2b6-before)
     : "${PR4B:?checkout of the merge base before PR 2a}"
     for ROOT in "$PR4B" "$(cd "$(dirname "$0")/../.." && pwd)"; do
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger serve --embed stub --embed-latency-ms 200 --reps 20
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger serve-boot --reps 20
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --sources 3 --scenario fairness --residents serve --reps 10
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --scenario idle --residents serve
-      run --gbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --sources 3 --scenario idle --residents serve,jobs,autopilot
-      run --gbrain-root "$ROOT" --engine pglite --mode managed --pages 10000 --commit single --trigger serve-boot --reps 20
-      run --gbrain-root "$ROOT" --engine pglite --mode managed --pages 10000 --commit single --trigger serve --embed stub --embed-latency-ms 200 --reps 20
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger serve --embed stub --embed-latency-ms 200 --reps 20
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --commit single --trigger serve-boot --reps 20
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --sources 3 --scenario fairness --residents serve --reps 10
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --scenario idle --residents serve
+      run --tenxbrain-root "$ROOT" --engine postgres --mode managed --pages 10000 --sources 3 --scenario idle --residents serve,jobs,autopilot
+      run --tenxbrain-root "$ROOT" --engine pglite --mode managed --pages 10000 --commit single --trigger serve-boot --reps 20
+      run --tenxbrain-root "$ROOT" --engine pglite --mode managed --pages 10000 --commit single --trigger serve --embed stub --embed-latency-ms 200 --reps 20
     done ;;
   *) echo "unknown set $SET" >&2; exit 2 ;;
 esac

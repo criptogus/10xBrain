@@ -67,7 +67,7 @@ for (const kind of testBackends()) {
     let factory: Awaited<ReturnType<typeof freshBrainFactory>>;
     let home: string;
     beforeAll(async () => {
-      home = mkdtempSync(join(tmpdir(), 'gbrain-dispatch-read-'));
+      home = mkdtempSync(join(tmpdir(), 'tenxbrain-dispatch-read-'));
       factory = await freshBrainFactory(kind, databaseUrl);
     }, 120_000);
     afterAll(async () => {
@@ -91,7 +91,7 @@ for (const kind of testBackends()) {
 
     test('one routing row answers the resolver, the profile, the mode, the anchor and the connector check before the lease, and the mode stays a live read under it', async () => {
       const engine = await factory.fresh();
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, GBRAIN_SYNC_NO_DELEGATE: '1' }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, TENX_SYNC_NO_DELEGATE: '1' }, async () => {
         try {
           const id = await managedSource(engine);
           const sent = await recordStatements(engine, () => runSync(engine, ['--source', id, '--no-pull', '--no-embed']));

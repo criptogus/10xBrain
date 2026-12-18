@@ -6,9 +6,9 @@ lives in `docs/architecture/brains-and-sources.md` — read it once.**
 
 ## The two axes (one-line summary)
 
-- **Brain** = which DATABASE. `--brain`, `GBRAIN_BRAIN_ID`, `.gbrain-mount`.
-- **Source** = which REPO INSIDE the database. `--source`, `GBRAIN_SOURCE`,
-  `.gbrain-source`.
+- **Brain** = which DATABASE. `--brain`, `TENX_BRAIN_ID`, `.tenxbrain-mount`.
+- **Source** = which REPO INSIDE the database. `--source`, `TENX_SOURCE`,
+  `.tenxbrain-source`.
 
 Orthogonal. Pick one on each axis per operation.
 
@@ -16,19 +16,19 @@ Orthogonal. Pick one on each axis per operation.
 
 Start in the brain + source resolved by the environment:
 
-1. Run `gbrain mounts list` if you haven't seen the user's mounts yet.
+1. Run `10xbrain mounts list` if you haven't seen the user's mounts yet.
 2. Trust the resolver. If the user is in `~/team-brains/media/`, their
-   `.gbrain-mount` pins brain=media-team. Don't override that silently.
+   `.tenxbrain-mount` pins brain=media-team. Don't override that silently.
 3. For every brain op, pass the resolved brain id explicitly when calling
    tools (even if it matches the default). Makes routing visible in logs.
 
-Bare `gbrain query "X"` routes to the default brain's default source. That
+Bare `10xbrain query "X"` routes to the default brain's default source. That
 is the right answer 90% of the time. Don't cross the boundary without a
 reason.
 
 A remote `not_found` or a short result may be a page whose `readable_by` or folder rule excludes
 this credential or the audience it acts for: check `whoami` (`access.applied`) before telling the user there are no notes.
-On a brain that serves several people (`gbrain access serves`), a connection bound to a member (`whoami` names it) already reads as the person asking; an unbound one is refused `requester_scope_required` (after a 14-day grace noticed in `_meta.access.requester_scope`): relay its fix to the user.
+On a brain that serves several people (`10xbrain access serves`), a connection bound to a member (`whoami` names it) already reads as the person asking; an unbound one is refused `requester_scope_required` (after a 14-day grace noticed in `_meta.access.requester_scope`): relay its fix to the user.
 
 ## When to switch brain
 
@@ -52,49 +52,49 @@ Do NOT switch brain when:
 
 ## Source resolution chain (7-tier, v0.41.13+)
 
-`gbrain` resolves the active source via `resolveSourceId()` in
+`10xbrain` resolves the active source via `resolveSourceId()` in
 `src/core/source-resolver.ts`. Seven tiers, highest priority first:
 
 | # | Tier | Signal |
 |---|---|---|
-| 1 | `flag` | Explicit `--source <id>` CLI flag (or `--source-id <id>` on `gbrain extract` / `gbrain import`) |
-| 2 | `env` | `GBRAIN_SOURCE` environment variable |
-| 3 | `dotfile` | `.gbrain-source` file in CWD or any ancestor directory |
+| 1 | `flag` | Explicit `--source <id>` CLI flag (or `--source-id <id>` on `10xbrain extract` / `10xbrain import`) |
+| 2 | `env` | `TENX_SOURCE` environment variable |
+| 3 | `dotfile` | `.tenxbrain-source` file in CWD or any ancestor directory |
 | 4 | `local_path` | A registered source whose `local_path` contains CWD (longest prefix wins) |
 | 5 | `brain_default` | Brain-level `sources.default` config key (explicit user intent) |
-| 5.5 | `sole_non_default` | When tiers 1–5 missed AND exactly one registered source has a `local_path` AND isn't `'default'` AND the `'default'` source holds no pages, live or soft-deleted (the emptiness guard: any live or recoverable tombstone page in `'default'` suppresses the flip until purged — resolution falls through to `seed_default` with a one-line stderr notice naming both sides), auto-route to it. Fires a one-time stderr nudge per CLI invocation. Suppress both notices with `GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE=1`. |
+| 5.5 | `sole_non_default` | When tiers 1–5 missed AND exactly one registered source has a `local_path` AND isn't `'default'` AND the `'default'` source holds no pages, live or soft-deleted (the emptiness guard: any live or recoverable tombstone page in `'default'` suppresses the flip until purged — resolution falls through to `seed_default` with a one-line stderr notice naming both sides), auto-route to it. Fires a one-time stderr nudge per CLI invocation. Suppress both notices with `TENX_NO_SOLE_NON_DEFAULT_NUDGE=1`. |
 | 6 | `seed_default` | Literal `'default'` (always exists post-migration v16) |
 
 **v0.41.13 tier 5.5 (`sole_non_default`):** added for single-source brains
 (typical for users with one Obsidian vault, one notes folder, one project).
-Pre-fix, `gbrain sync` from `/tmp` against a brain registering only
+Pre-fix, `10xbrain sync` from `/tmp` against a brain registering only
 `studiovault` silently routed to `'default'` and every edit failed at
 `createVersion` because the slug didn't exist there. The tier auto-routes
 to the obvious single answer. Multi-source brains (2+ non-default registered)
 still fall through to `seed_default` and require explicit `--source`.
 
 Placement AFTER `brain_default` is deliberate: a user who explicitly set
-`sources.default` via `gbrain sources default <id>` has stated intent that
+`sources.default` via `10xbrain sources default <id>` has stated intent that
 wins over the auto-route. Archived sources and the storage shelf (the `storage`
 source, which only the storage verbs write) are excluded from the count.
 
 **v0.37.7.0 tooling:**
 
-- `gbrain sources current [--json]` echoes the resolved source AND
+- `10xbrain sources current [--json]` echoes the resolved source AND
   which tier won. Run this before any destructive op to verify what
   you're about to target.
-- `gbrain sources current --source X` shows what an explicit flag
+- `10xbrain sources current --source X` shows what an explicit flag
   WOULD resolve to (validates X exists in the sources table).
 
-CLI commands honoring this chain: `gbrain sync`, `gbrain import`,
-`gbrain search`, `gbrain extract` (via `--source-id <id>` since
-`--source` is the fs|db data-source axis), `gbrain graph-query`
+CLI commands honoring this chain: `10xbrain sync`, `10xbrain import`,
+`10xbrain search`, `10xbrain extract` (via `--source-id <id>` since
+`--source` is the fs|db data-source axis), `10xbrain graph-query`
 (`--source` scopes the walk; `--include-foreign` widens it to every
 source).
 
 **Trust boundary (v0.34.1.0):** the resolver is CLI-layer only.
-Operations.ts handlers do NOT read `.gbrain-source` or
-`GBRAIN_SOURCE`. MCP/remote callers go through
+Operations.ts handlers do NOT read `.tenxbrain-source` or
+`TENX_SOURCE`. MCP/remote callers go through
 `ctx.auth.sourceId` / `ctx.auth.allowedSources` instead. A remote
 caller cannot inherit the server process's CLI source context.
 
@@ -102,7 +102,7 @@ caller cannot inherit the server process's CLI source context.
 
 Switch source (`--source <id>`) when:
 
-- The user is working in a specific repo (the `.gbrain-source` dotfile
+- The user is working in a specific repo (the `.tenxbrain-source` dotfile
   usually handles this — don't fight it).
 - The user asks about something scoped to a repo ("what's in my gstack
   notes about retry policy?").
@@ -123,7 +123,7 @@ unified ranking. The AGENT federates.
 Pattern when the user asks something that might span brains:
 
 1. Query host with the obvious query.
-2. Check `gbrain mounts list` for relevant brain ids.
+2. Check `10xbrain mounts list` for relevant brain ids.
 3. If you think another brain has the answer, re-query THAT brain
    explicitly (`--brain <id>`).
 4. Synthesize across results. Cite `<brain>:<source>:<slug>` so the user
@@ -177,7 +177,7 @@ with a brain prefix when relevant.
   are now in your personal brain" = bad surprise).
 - Cross-brain federation in a single query without citations that name the
   source brain. The user cannot trace the answer back.
-- Ignoring `.gbrain-mount` / `.gbrain-source` dotfiles. They're load-bearing
+- Ignoring `.tenxbrain-mount` / `.tenxbrain-source` dotfiles. They're load-bearing
   context — the user set them up for a reason.
 
 ## Read more

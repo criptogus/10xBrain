@@ -22,7 +22,7 @@
  * nothing at all. The chain walks only retired pages and stops at the hop
  * cap, so a cycle terminates.
  *
- * Count once (duplicate people PR 2): a page that gbrain dedupe confirm linked into an identity group
+ * Count once (duplicate people PR 2): a page that tenxbrain dedupe confirm linked into an identity group
  * (entity_identities.established_by 'dedupe:confirm', or 'dedupe:auto' for companies the sync linked) hands its edges, after the retirement fold, to its group's
  * canonical page when both are readable, so a person kept as one page per source ranks once. Hand-made groups
  * (entity_identity_link) do not fold. A caller who cannot read the canonical page sees the member unfolded.

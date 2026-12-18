@@ -368,7 +368,7 @@ for (const backend of testBackends()) {
       const unblocked = await unblockSync(engine, 'default', { apply: true });
       expect(unblocked.applied.map(a => a.path).sort()).toEqual(['notes/stuck-dirty.md', 'notes/stuck-unreadable.md']);
       expect(unblocked.refused.map(r => r.path).sort()).toEqual(['notes/deleted-symlink-present.md', 'notes/live-gone-dirty.md']);
-      expect(unblocked.next?.argv?.slice(0, 2)).toEqual(['gbrain', 'sync']);
+      expect(unblocked.next?.argv?.slice(0, 2)).toEqual(['tenxbrain', 'sync']);
       const inc = (await engine.executeRaw<{ incarnation: string }>("SELECT incarnation::text AS incarnation FROM sources WHERE id='default'"))[0]!.incarnation;
       expect([...(await readGitHoldRetryPaths(engine, 'default', inc))].sort()).toEqual(['notes/stuck-dirty.md', 'notes/stuck-unreadable.md']);
 
@@ -616,9 +616,9 @@ for (const backend of testBackends()) {
 }
 
 test('Bug 3c: repo-less brain delete_page --force and --purge succeed cleanly with zero phantom sync-hold-summary rows', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-repoless-11057-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repoless-11057-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine();
       try {
         await engine.executeRaw("UPDATE sources SET local_path=NULL WHERE id='default'");

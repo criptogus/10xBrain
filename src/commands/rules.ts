@@ -1,11 +1,11 @@
 /**
- * gbrain rules (agent platform C2): standing rules saved by gbrain correct or the correct op.
+ * tenxbrain rules (agent platform C2): standing rules saved by tenxbrain correct or the correct op.
  *
- *   gbrain rules list [--source <id>] [--json]          every rule, its status, revision and whether it is confirmed
- *   gbrain rules show <id> [--source <id>] [--json]
- *   gbrain rules approve <id>@<revision> [--source <id>] the owner confirms that exact revision at their own terminal
- *   gbrain rules retire <id> [--source <id>]            it stops loading at once and is never revived
- *   gbrain rules check [<id>] [--source <id>] [--json]  keyless regression check (doctor rules_regression reads it)
+ *   tenxbrain rules list [--source <id>] [--json]          every rule, its status, revision and whether it is confirmed
+ *   tenxbrain rules show <id> [--source <id>] [--json]
+ *   tenxbrain rules approve <id>@<revision> [--source <id>] the owner confirms that exact revision at their own terminal
+ *   tenxbrain rules retire <id> [--source <id>]            it stops loading at once and is never revived
+ *   tenxbrain rules check [<id>] [--source <id>] [--json]  keyless regression check (doctor rules_regression reads it)
  *
  * Runs on the brain host only: approval needs the owner's terminal, and a remote agent changes rules only through
  * the correct op.
@@ -23,7 +23,7 @@ export { RULES_SUBCOMMANDS as SUBCOMMANDS } from '../cli/subcommands.ts';
 
 export function printUsage(): void {
   process.stdout.write([
-    'gbrain rules — standing rules your agents load (saved with gbrain correct or the correct tool)',
+    'tenxbrain rules — standing rules your agents load (saved with tenxbrain correct or the correct tool)',
     '  list    [--source <id>] [--json]                every rule: status, revision, confirmed',
     '  show    <id> [--source <id>] [--json]           one rule and the command that approves it',
     '  approve <id>@<revision> [--source <id>]         confirm that exact revision (asks for a short code)',
@@ -51,24 +51,24 @@ export async function runRules(engine: BrainEngine, args: string[]): Promise<voi
       const rows = await listRulePages(engine, sourceId);
       const view = rows.map(r => ({ id: r.rule.id, scope: r.rule.scope, status: r.rule.status, revision: r.revision, confirmed: r.confirmed, rule: r.rule.text,
         attribution: r.rule.attribution, ...(r.rule.corrects ? { corrects: r.rule.corrects } : {}), checks: r.rule.checks.length }));
-      if (sub === 'list') { print({ rules: view }, view.length ? view.map(v => `${v.id}  ${v.status}${v.confirmed ? ', confirmed' : ''}  @${v.revision}  ${v.rule}`).join('\n') : 'No standing rules yet. Save one with gbrain correct.'); return; }
+      if (sub === 'list') { print({ rules: view }, view.length ? view.map(v => `${v.id}  ${v.status}${v.confirmed ? ', confirmed' : ''}  @${v.revision}  ${v.rule}`).join('\n') : 'No standing rules yet. Save one with tenxbrain correct.'); return; }
       const slug = words[0] ? ruleSlugOf(words[0]) : null;
       const one = view.find(v => `rules/${v.id}` === slug);
-      if (!one) throw usageError(`No standing rule ${words[0] ?? '(none given)'}.`, 'gbrain rules list shows each rule\'s id.');
-      const approve = !one.confirmed && one.status !== 'retired' ? `gbrain rules approve ${one.id}@${one.revision}` : null;
+      if (!one) throw usageError(`No standing rule ${words[0] ?? '(none given)'}.`, 'tenxbrain rules list shows each rule\'s id.');
+      const approve = !one.confirmed && one.status !== 'retired' ? `tenxbrain rules approve ${one.id}@${one.revision}` : null;
       print({ ...one, ...(approve ? { approve } : {}) }, [`${one.id} (${one.scope}, ${one.status}${one.confirmed ? ', confirmed' : ''}) @${one.revision}`, one.rule, one.attribution,
         ...(approve ? [`Approve: ${approve}`] : [])].filter(Boolean).join('\n'));
       return;
     }
     if (sub === 'approve') {
-      if (!words[0]) throw usageError('gbrain rules approve needs <id>@<revision>.', 'gbrain rules list shows each rule\'s id and revision.');
+      if (!words[0]) throw usageError('tenxbrain rules approve needs <id>@<revision>.', 'tenxbrain rules list shows each rule\'s id and revision.');
       const r = await approveRule(engine, words[0], { sourceId });
       print(r, r.approved ? `Approved ${r.rule_id} at revision ${r.revision}; your agents load it in their standing rules.` : `Not approved: ${JSON.stringify(r.receipt)}`);
       if (!r.approved) setCliExitVerdict((r.receipt as { state?: string } | undefined)?.state === 'pending' ? 10 : 1);
       return;
     }
     if (sub === 'retire') {
-      if (!words[0]) throw usageError('gbrain rules retire needs a rule id.', 'gbrain rules list shows each rule\'s id.');
+      if (!words[0]) throw usageError('tenxbrain rules retire needs a rule id.', 'tenxbrain rules list shows each rule\'s id.');
       const r = await retireRule(engine, words[0], { sourceId });
       print(r, `Retired ${r.rule_id}${r.unchanged ? ' (it already was)' : ''}.`);
       return;
@@ -80,7 +80,7 @@ export async function runRules(engine: BrainEngine, args: string[]): Promise<voi
       if (r.failed || r.not_checked) setCliExitVerdict(1);
       return;
     }
-    throw usageError(`Unknown rules subcommand: ${sub}.`, 'Use one of: gbrain rules list, show, approve, retire or check.', { code: 'unknown_command' });
+    throw usageError(`Unknown rules subcommand: ${sub}.`, 'Use one of: tenxbrain rules list, show, approve, retire or check.', { code: 'unknown_command' });
   } catch (e) {
     exitCliError(e, 'rules', { json });
   }

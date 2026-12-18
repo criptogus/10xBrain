@@ -1,11 +1,11 @@
 /**
  * Where the warm CLI socket lives and the filesystem checks around it. The
- * socket is `$GBRAIN_HOME/.gbrain/run/cli.sock`: a Unix domain socket (never
+ * socket is `$TENX_HOME/.tenxbrain/run/cli.sock`: a Unix domain socket (never
  * TCP) in a directory that is 0700 and owned by the current user, the socket
  * itself 0600. Both the serve (before bind) and the CLI (before connect)
  * lstat the directory and the socket path, so a symlink, a foreign owner or
  * open permissions refuse instead of being followed or repaired. The
- * directories above it, GBRAIN_HOME and `.gbrain`, must be this user's and
+ * directories above it, TENX_HOME and `.tenxbrain`, must be this user's and
  * writable by no one else (a sticky directory excepted), so nobody else can
  * swap a path component.
  */
@@ -17,7 +17,7 @@ import { UNIX_SOCKET_PATH_MAX_BYTES } from '../context/ipc-path.ts';
 export interface FsGuardDeps {
   lstat: (path: string) => Stats;
   uid: () => number | undefined;
-  /** Follows symlinks; used for GBRAIN_HOME and `.gbrain`. Defaults to the real stat. */
+  /** Follows symlinks; used for TENX_HOME and `.tenxbrain`. Defaults to the real stat. */
   stat?: (path: string) => Stats;
 }
 
@@ -33,7 +33,7 @@ export function cliSocketPath(home: string = configDir()): string {
   return join(cliSocketDir(home), 'cli.sock');
 }
 
-/** AF_UNIX addresses are capped (104 bytes on darwin, the stricter of the two); a longer GBRAIN_HOME cannot host the socket. */
+/** AF_UNIX addresses are capped (104 bytes on darwin, the stricter of the two); a longer TENX_HOME cannot host the socket. */
 export function socketPathFits(path: string): boolean {
   return Buffer.byteLength(path) <= UNIX_SOCKET_PATH_MAX_BYTES;
 }
@@ -82,7 +82,7 @@ export function trustedAncestorProblem(dir: string, deps: FsGuardDeps = realDeps
   return null;
 }
 
-/** GBRAIN_HOME and `.gbrain` above the run directory, outermost first, with the first that fails its check. */
+/** TENX_HOME and `.tenxbrain` above the run directory, outermost first, with the first that fails its check. */
 export function ancestorProblem(dir: string, deps: FsGuardDeps = realDeps): { path: string; reason: UnsafeReason } | null {
   for (const ancestor of [dirname(dirname(dir)), dirname(dir)]) {
     const reason = trustedAncestorProblem(ancestor, deps);
@@ -118,7 +118,7 @@ export class CliSocketUnsafeError extends Error {
 /**
  * The serve's pre-bind step: create the run directory 0700 when it is missing,
  * tighten one this uid already owns, and refuse a symlink, a non-directory, a
- * directory another uid owns, or a GBRAIN_HOME / `.gbrain` above it that is
+ * directory another uid owns, or a TENX_HOME / `.tenxbrain` above it that is
  * not this user's or that others can write to (never repaired).
  */
 export function ensurePrivateDir(dir: string, deps: FsGuardDeps = realDeps, fs: { mkdir: (path: string) => void; chmod: (path: string) => void } = {

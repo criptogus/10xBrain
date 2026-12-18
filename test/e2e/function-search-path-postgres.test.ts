@@ -1,5 +1,5 @@
 /**
- * Every gbrain function that pins a search_path ends it with pg_temp, so a temp table or view named like a purge or
+ * Every tenxbrain function that pins a search_path ends it with pg_temp, so a temp table or view named like a purge or
  * withdrawal ledger no longer hides it from the guard that reads it (#7632, src/core/function-search-path.ts).
  *
  * Before, the guards pinned `pg_catalog, public`, which leaves the caller's temporary schema first in the relation
@@ -36,7 +36,7 @@ const GUARD_TRIGGERS = ['facts_guard_inserted', 'facts_preserve_withdrawal', 'fa
   'pages_refuse_purged', 'takes_refuse_purged'];
 
 const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
-const WRITER = `gbrain_test_path_writer_${suffix}`;
+const WRITER = `tenxbrain_test_path_writer_${suffix}`;
 const scratch: string[] = [];
 const createdRoles: string[] = [];
 let admin: Sql | null = null;
@@ -49,7 +49,7 @@ function urlFor(name: string): string {
 
 async function freshBrain(): Promise<{ url: string; conn: Sql }> {
   assertSafeE2eDatabaseUrl(DATABASE_URL!);
-  const name = `gbrain_test_path_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_path_${randomUUID().replaceAll('-', '')}`;
   await admin!.unsafe(`CREATE DATABASE ${name}`);
   scratch.push(name);
   const url = urlFor(name);
@@ -143,16 +143,16 @@ describeE2E('a temp table or view named like a ledger hides nothing from the gua
       DO $$ DECLARE t RECORD; BEGIN
         FOR t IN SELECT c.oid::regclass AS rel FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                   WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relrowsecurity LOOP
-          EXECUTE format('CREATE POLICY gbrain_test_writer ON %s TO ${WRITER} USING (true) WITH CHECK (true)', t.rel);
+          EXECUTE format('CREATE POLICY tenxbrain_test_writer ON %s TO ${WRITER} USING (true) WITH CHECK (true)', t.rel);
         END LOOP; END $$`);
     for (const [key, slug] of [['takes', 'people/alice-example'], ['derived', 'notes/derivation-example']]) {
       const [row] = await conn.unsafe<Array<{ id: number }>>(`INSERT INTO pages (slug, type, title, compiled_truth) VALUES ($1, 'note', $1, 'x') RETURNING id`, [slug]);
       ids[key] = row!.id;
     }
-    await conn.unsafe(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', gbrain_fact_fingerprint($1))`, [PURGED_CLAIM]);
-    await conn.unsafe(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', gbrain_fact_fingerprint($1))`, [WITHDRAWN_CLAIM]);
+    await conn.unsafe(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', tenxbrain_fact_fingerprint($1))`, [PURGED_CLAIM]);
+    await conn.unsafe(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'private', '*', tenxbrain_fact_fingerprint($1))`, [WITHDRAWN_CLAIM]);
     await conn.unsafe(`INSERT INTO page_purges (source_id, content_hash, slug) VALUES ('default', $1, 'notes/purged-example')`, [PURGED_HASH]);
-    await conn.unsafe(`INSERT INTO take_purges (source_id, subject, claim_hash) VALUES ('default', '*', gbrain_fact_fingerprint($1))`, [PURGED_TAKE]);
+    await conn.unsafe(`INSERT INTO take_purges (source_id, subject, claim_hash) VALUES ('default', '*', tenxbrain_fact_fingerprint($1))`, [PURGED_TAKE]);
     const { needles, patterns } = await derivationNeedles({ executeRaw: (sql: string, params?: unknown[]) => conn.unsafe(sql, params as never[]) } as never, [PURGED_CLAIM]);
     await conn.unsafe(`INSERT INTO page_segment_derivation_purges (request_id, source_id, needles, patterns, page_ids) VALUES ($1::uuid, 'default', $2::text[], $3::text[], $4::int[])`,
       [randomUUID(), needles, patterns, [ids.derived]]);
@@ -240,8 +240,8 @@ describeE2E('a temp table or view named like a ledger hides nothing from the gua
   test('5. a migrating role that owns every table and function but one finishes, names that one, and the printed fix (as its owner) clears it; the migrating role then boots', async () => {
     const { functionSearchPathProblems } = await import('../../src/commands/doctor/checks/function-search-path.ts');
     const brain = await freshBrain();
-    const migrator = `gbrain_test_path_migrator_${suffix}`;
-    const other = `gbrain_test_path_other_${suffix}`;
+    const migrator = `tenxbrain_test_path_migrator_${suffix}`;
+    const other = `tenxbrain_test_path_other_${suffix}`;
     await admin!.unsafe(`CREATE ROLE ${migrator} LOGIN PASSWORD 'migrator' NOSUPERUSER BYPASSRLS; CREATE ROLE ${other} NOLOGIN NOSUPERUSER`);
     createdRoles.push(migrator, other);
     const engine = new PostgresEngine();
@@ -258,19 +258,19 @@ describeE2E('a temp table or view named like a ledger hides nothing from the gua
                     WHERE n.nspname = 'public' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e') LOOP
             EXECUTE format('ALTER ROUTINE %s OWNER TO ${migrator}', r.sig);
           END LOOP; END $$;
-        ALTER FUNCTION gbrain_refuse_purged_fact() OWNER TO ${other}`);
+        ALTER FUNCTION tenxbrain_refuse_purged_fact() OWNER TO ${other}`);
       const asMigrator = new URL(brain.url);
       asMigrator.username = migrator;
       asMigrator.password = 'migrator';
       await engine.connect({ database_url: asMigrator.toString() });
       const { value, stderr } = await capturingStderr(() => runMigrations(engine));
       expect(value.current).toBe(LATEST_VERSION);
-      expect(stderr.split('1 function(s) left without pg_temp on their search_path (gbrain_refuse_purged_fact())').length - 1).toBe(1);
-      expect((await catalog(brain.conn)).withoutTemp).toEqual(['gbrain_refuse_purged_fact()']);
+      expect(stderr.split('1 function(s) left without pg_temp on their search_path (tenxbrain_refuse_purged_fact())').length - 1).toBe(1);
+      expect((await catalog(brain.conn)).withoutTemp).toEqual(['tenxbrain_refuse_purged_fact()']);
       const { functions, fix } = await functionSearchPathProblems(engine);
       expect({ functions, fix }).toEqual({
-        functions: ['gbrain_refuse_purged_fact()'],
-        fix: ['ALTER FUNCTION public.gbrain_refuse_purged_fact() SET search_path = pg_catalog, public, pg_temp;'],
+        functions: ['tenxbrain_refuse_purged_fact()'],
+        fix: ['ALTER FUNCTION public.tenxbrain_refuse_purged_fact() SET search_path = pg_catalog, public, pg_temp;'],
       });
       const atHead = await capturingStderr(() => runMigrations(engine));
       expect(atHead.stderr).not.toContain('left without pg_temp');
@@ -304,20 +304,20 @@ describeE2E('a temp table or view named like a ledger hides nothing from the gua
     const engine = new PostgresEngine();
     const holder = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
     try {
-      await conn.unsafe('ALTER FUNCTION gbrain_try_jsonb(text) SET search_path = pg_catalog, public');
+      await conn.unsafe('ALTER FUNCTION tenxbrain_try_jsonb(text) SET search_path = pg_catalog, public');
       await engine.connect({ database_url: url });
       const session = await holder.reserve();
       try {
-        await session.unsafe(`BEGIN; ALTER FUNCTION gbrain_try_jsonb(text) SET statement_timeout = '1min'`);
-        const error = await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => v277.handler!(engine).then(() => null, (e: unknown) => e));
+        await session.unsafe(`BEGIN; ALTER FUNCTION tenxbrain_try_jsonb(text) SET statement_timeout = '1min'`);
+        const error = await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => v277.handler!(engine).then(() => null, (e: unknown) => e));
         expect(error).toMatchObject({ code: 'schema_lock_blocked', detail: 'search_path hardening' });
-        expect((error as Error).message).toContain('for a gbrain function row lock (pg_proc) another session holds');
-        expect((await catalog(conn)).withoutTemp).toEqual(['gbrain_try_jsonb(text)']);
+        expect((error as Error).message).toContain('for a tenxbrain function row lock (pg_proc) another session holds');
+        expect((await catalog(conn)).withoutTemp).toEqual(['tenxbrain_try_jsonb(text)']);
       } finally {
         await session.unsafe('ROLLBACK');
         session.release();
       }
-      await withEnv({ GBRAIN_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => v277.handler!(engine));
+      await withEnv({ TENX_SCHEMA_LOCK_TIMEOUT_SECONDS: '1' }, () => v277.handler!(engine));
       expect((await catalog(conn)).withoutTemp).toEqual([]);
     } finally {
       await holder.end();
@@ -353,8 +353,8 @@ describeE2E('a temp table or view named like a ledger hides nothing from the gua
     const brain = await freshBrain();
     const engine = new PostgresEngine();
     try {
-      await brain.conn.unsafe('ALTER FUNCTION gbrain_refuse_purged_fact() SET search_path = pg_catalog, public');
-      expect((await catalog(brain.conn)).withoutTemp).toEqual(['gbrain_refuse_purged_fact()']);
+      await brain.conn.unsafe('ALTER FUNCTION tenxbrain_refuse_purged_fact() SET search_path = pg_catalog, public');
+      expect((await catalog(brain.conn)).withoutTemp).toEqual(['tenxbrain_refuse_purged_fact()']);
       await engine.connect({ database_url: brain.url });
       const { value } = await capturingStderr(() => runMigrations(engine));
       expect(value).toEqual({ applied: 0, current: LATEST_VERSION });

@@ -51,7 +51,7 @@ async function fact(text: string, opts: { entity?: string | null; visibility?: s
   return Number(row!.id);
 }
 
-const fingerprint = async (text: string) => (await raw<{ h: string }>('SELECT gbrain_fact_fingerprint($1) AS h', [text]))[0]!.h;
+const fingerprint = async (text: string) => (await raw<{ h: string }>('SELECT tenxbrain_fact_fingerprint($1) AS h', [text]))[0]!.h;
 
 /** Admits one queued write request under its own counter keys; returns its journal id. */
 async function admit(tag: string, slug = `notes/${tag}`): Promise<{ id: string }> {
@@ -793,10 +793,10 @@ describe('write gate receipts and write context', () => {
   test('setWriteContext sets the transaction settings and returns the persistence identity with what it replaced, nesting under the outer actor and the lower tier', async () => {
     const identity = (await raw<{ brain_id: string }>('SELECT brain_id::text AS brain_id FROM persistence_brain WHERE singleton = 1'))[0]!.brain_id;
     const settings = (tx: { executeRaw: typeof raw }) => tx.executeRaw<Record<string, string>>(
-      `SELECT current_setting('gbrain.write_sources', true) AS sources, current_setting('gbrain.write_request', true) AS request,
-              current_setting('gbrain.write_principal_kind', true) AS kind, current_setting('gbrain.write_principal_id', true) AS principal,
-              current_setting('gbrain.write_trust_tier', true) AS tier, current_setting('gbrain.write_origin', true) AS origin,
-              current_setting('gbrain.git_protocol', true) AS git`).then((r) => r[0]!);
+      `SELECT current_setting('tenxbrain.write_sources', true) AS sources, current_setting('tenxbrain.write_request', true) AS request,
+              current_setting('tenxbrain.write_principal_kind', true) AS kind, current_setting('tenxbrain.write_principal_id', true) AS principal,
+              current_setting('tenxbrain.write_trust_tier', true) AS tier, current_setting('tenxbrain.write_origin', true) AS origin,
+              current_setting('tenxbrain.git_protocol', true) AS git`).then((r) => r[0]!);
     const requestId = randomUUID();
     const seen = await engine.transaction(async (tx) => {
       const outer = await tx.setWriteContext({ sourceIds: ['default'], requestId, principalKind: 'local_cli', principalId: 'alice-example', tier: 'tool_observed', origin: '{"tool":"outer"}' });
@@ -827,7 +827,7 @@ describe('fence cells and the fence overlay', () => {
     await raw("UPDATE pages SET trust_tier = 'external_untrusted' WHERE id = $1", [owner.id]);
     await fact(claimA, { slug: 'fence/page', rowNum: 1, visibility: 'private', tier: 'external_untrusted' });
     await fact(claimB, { slug: 'fence/page', rowNum: 2, visibility: 'world' });
-    await raw("INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', '*', gbrain_fact_fingerprint($1))", [claimPurged]);
+    await raw("INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint($1))", [claimPurged]);
     await raw(
       `INSERT INTO write_gate_holds (kind, source_id, slug, fingerprint, detector_version, tier, payload) VALUES ('fact', 'default', 'fence/page', 'fp-held', 1, 'agent_written', '{}'::jsonb)`);
     const incoming = [

@@ -3,7 +3,7 @@
  *
  * The historical bug: reconfigure resolved `models.chat` with tier
  * 'reasoning', and the key-blind tier default beat the caller fallback — an
- * explicit `chat_model: "openai:gpt-5.2"` in ~/.gbrain/config.json was
+ * explicit `chat_model: "openai:gpt-5.2"` in ~/.tenxbrain/config.json was
  * silently replaced with the Anthropic default on every engine connect.
  *
  * Post-fix contract: DB-plane overrides win as before; when resolution falls
@@ -11,7 +11,7 @@
  * file config — a SERVABLE pin survives, an unservable pin (provider switch)
  * falls to the key-aware default with one warn.
  *
- * Hermetic: GBRAIN_HOME points at a temp dir (the file-plane read), provider
+ * Hermetic: TENX_HOME points at a temp dir (the file-plane read), provider
  * key envs are pinned, gateway env is injected via configureGateway.
  */
 import { describe, test, expect, beforeEach, afterEach, afterAll } from 'bun:test';
@@ -34,7 +34,7 @@ class StubEngine {
   async setConfig() {}
 }
 
-const PINNED = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GBRAIN_MODEL', 'GBRAIN_CHAT_MODEL', 'GBRAIN_HOME'] as const;
+const PINNED = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TENX_MODEL', 'TENX_CHAT_MODEL', 'TENX_HOME'] as const;
 let saved: Record<string, string | undefined>;
 let tmpHome: string;
 let stub: StubEngine;
@@ -42,16 +42,16 @@ let stderrCapture: string;
 const origWrite = process.stderr.write.bind(process.stderr);
 
 function writeFileConfig(cfg: Record<string, unknown>): void {
-  // GBRAIN_HOME is a PARENT dir — configDir() appends '.gbrain' itself.
-  mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmpHome, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...cfg }));
+  // TENX_HOME is a PARENT dir — configDir() appends '.tenxbrain' itself.
+  mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...cfg }));
 }
 
 beforeEach(() => {
   saved = {};
   for (const k of PINNED) { saved[k] = process.env[k]; delete process.env[k]; }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-reconf-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-reconf-'));
+  process.env.TENX_HOME = tmpHome;
   stub = new StubEngine();
   resetGateway();
   _resetDeprecationWarningsForTest();

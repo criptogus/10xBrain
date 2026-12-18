@@ -73,29 +73,29 @@ function deriveSafeTitle(resultTitle: string | undefined, safeFilename: string):
 }
 
 /**
- * Neutralizes YAML frontmatter delimiters and ALL reserved GBrain structured
+ * Neutralizes YAML frontmatter delimiters and ALL reserved TenxBrain structured
  * fences inside extracted document text so converted bodies remain inert data:
  *  - Leading `---` / `...` lines are escaped so they can never open frontmatter
- *  - HTML comments mentioning gbrain fences (`<!--- gbrain:facts:begin -->`,
- *    `<!-- gbrain:takes:begin -->`, `<!-- gbrain:materialized ... -->`, etc.)
- *    have their comment opener escaped AND reserved `gbrain:<fence>` tokens
+ *  - HTML comments mentioning tenxbrain fences (`<!--- tenxbrain:facts:begin -->`,
+ *    `<!-- tenxbrain:takes:begin -->`, `<!-- tenxbrain:materialized ... -->`, etc.)
+ *    have their comment opener escaped AND reserved `tenxbrain:<fence>` tokens
  *    escaped so neither `hasProtectedBody` nor near-miss fence scanners trigger!
  */
 export function neutralizeExtractedMarkdownBody(rawBody: string): string {
   let body = rawBody.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
-  // Neutralize any HTML comment carrying gbrain directives/fences.
-  body = body.replace(/<!(-{2,})(\s*gbrain\b[\s\S]*?)(-{2,})>/gi, (_m, open, inner, close) => {
-    const safeInner = String(inner).replace(/gbrain:/gi, 'gbrain\\:');
+  // Neutralize any HTML comment carrying tenxbrain directives/fences.
+  body = body.replace(/<!(-{2,})(\s*tenxbrain\b[\s\S]*?)(-{2,})>/gi, (_m, open, inner, close) => {
+    const safeInner = String(inner).replace(/tenxbrain:/gi, 'tenxbrain\\:');
     return `&lt;!${open}${safeInner}${close}&gt;`;
   });
 
-  // Defense-in-depth: escape any remaining raw reserved gbrain fence tokens outside comments
-  // (e.g. partial markers like "gbrain:facts:begin" or "gbrain:takes:begin" that could
+  // Defense-in-depth: escape any remaining raw reserved tenxbrain fence tokens outside comments
+  // (e.g. partial markers like "tenxbrain:facts:begin" or "tenxbrain:takes:begin" that could
   // trip near-miss fence scanners).
   body = body.replace(
-    /\bgbrain:(facts|takes|materialized|skills|skillpack|compiled-context|owner-card|brain-first|skill-pins|ambient-writeback|writeback-contract)\b/gi,
-    'gbrain\\:$1',
+    /\btenxbrain:(facts|takes|materialized|skills|skillpack|compiled-context|owner-card|brain-first|skill-pins|ambient-writeback|writeback-contract)\b/gi,
+    'tenxbrain\\:$1',
   );
 
   // Neutralize leading YAML frontmatter fence delimiters ('---' or '...') at top of body

@@ -1,5 +1,5 @@
 /**
- * #11105: `gbrain repair fences --apply` must not fail with `idempotency_conflict` after an earlier repair committed.
+ * #11105: `tenxbrain repair fences --apply` must not fail with `idempotency_conflict` after an earlier repair committed.
  *
  * 1. Protects: `repairRequestId` keeps default committed-receipt replay for revision-bound repairs and idempotent creates,
  *    advances past `committed` priors when `{ advanceOnCommitted: true }` is passed (while still reusing in-flight
@@ -32,13 +32,13 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-fences-11105-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-fences-11105-'));
 const env = {
-  GBRAIN_HOME: home,
-  GBRAIN_SYNC_FAILURES_DIR: home,
+  TENX_HOME: home,
+  TENX_SYNC_FAILURES_DIR: home,
   OPENAI_API_KEY: undefined,
   VOYAGE_API_KEY: undefined,
-  GBRAIN_FENCE_REPAIR_SCAN_MS: '60000',
+  TENX_FENCE_REPAIR_SCAN_MS: '60000',
 };
 const quiet = { info() {}, warn() {}, error() {} };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -48,7 +48,7 @@ const commit = (root: string, message = 'content') => {
   return git(root, 'rev-parse', 'HEAD');
 };
 
-const FB = '<!--- gbrain:facts:begin -->';
+const FB = '<!--- tenxbrain:facts:begin -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const BROKEN_FENCE_SECTION = `Synthetic page.\n\n${FB}\n${FH}\n| 1 | Synthetic vendor partnership | partnership | 0.9 | private | high | 2026-01-01 |  | chat |  |\n`;
 const BROKEN_FENCE = `---\ntitle: Alice Example\n---\n${BROKEN_FENCE_SECTION}`;
@@ -72,7 +72,7 @@ function newGitRoot(prefix: string, files: Record<string, string>) {
 
 async function managedSource(engine: BrainEngine, prefix: string, files: Record<string, string>, opts: { mirror?: boolean } = {}) {
   const { id, root } = newGitRoot(prefix, files);
-  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+  writeFileSync(join(root, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
   chmodSync(join(root, '.git', 'hooks', 'post-commit'), 0o755);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw(
@@ -188,7 +188,7 @@ for (const kind of testBackends()) describe(`#11105 repair fences reapply idempo
     const a1 = await applyRunner.run('fences', scope, { explicit: true, sourceFlag: id, only: ['people/alice-example.md'], expect: p1.preview_hash, noLlm: true });
     expect(a1.failed).toEqual([]);
     expect(a1.applied).toBe(1);
-    expect(readFileSync(join(root, 'people/alice-example.md'), 'utf8')).toContain('<!--- gbrain:facts:end -->');
+    expect(readFileSync(join(root, 'people/alice-example.md'), 'utf8')).toContain('<!--- tenxbrain:facts:end -->');
 
     // Revert file back to exact same malformed bytes (page now exists, so expected_revision differs from apply #1!).
     writeFileSync(join(root, 'people/alice-example.md'), BROKEN_FENCE);
@@ -197,7 +197,7 @@ for (const kind of testBackends()) describe(`#11105 repair fences reapply idempo
     const a2 = await applyRunner.run('fences', scope, { explicit: true, sourceFlag: id, only: ['people/alice-example.md'], expect: p2.preview_hash, noLlm: true });
     expect(a2.failed).toEqual([]);
     expect(a2.applied).toBe(1);
-    expect(readFileSync(join(root, 'people/alice-example.md'), 'utf8')).toContain('<!--- gbrain:facts:end -->');
+    expect(readFileSync(join(root, 'people/alice-example.md'), 'utf8')).toContain('<!--- tenxbrain:facts:end -->');
 
     const committed = await engine.executeRaw<{ request_id: string }>(
       "SELECT request_id::text AS request_id FROM persistence_requests WHERE source_id=$1 AND slug='people/alice-example' AND operation='put_page' AND state='committed' ORDER BY sequence",
@@ -345,7 +345,7 @@ for (const kind of testBackends()) describe(`#11105 repair fences reapply idempo
     });
     expect(freshApply.failed).toEqual([]);
     expect(freshApply.applied).toBe(1);
-    expect(readFileSync(join(root, 'people/mirror-flip.md'), 'utf8')).toContain('<!--- gbrain:facts:end -->');
+    expect(readFileSync(join(root, 'people/mirror-flip.md'), 'utf8')).toContain('<!--- tenxbrain:facts:end -->');
   }), 120_000);
 
   test('db-only mode: applying, reverting the stored page, and re-applying succeeds without idempotency_conflict', () => withEnv(env, async () => {
@@ -371,7 +371,7 @@ for (const kind of testBackends()) describe(`#11105 repair fences reapply idempo
     expect(r2.failed).toEqual([]);
     expect(r2.applied).toBe(1);
     const repaired = (await engine.readPageSnapshot('people/db-example', { sourceId: id }))!;
-    expect(repaired.page.compiled_truth).toContain('<!--- gbrain:facts:end -->');
+    expect(repaired.page.compiled_truth).toContain('<!--- tenxbrain:facts:end -->');
 
     const committed = await engine.executeRaw<{ request_id: string }>(
       "SELECT request_id::text AS request_id FROM persistence_requests WHERE source_id=$1 AND slug='people/db-example' AND operation='put_page' AND state='committed' ORDER BY sequence",

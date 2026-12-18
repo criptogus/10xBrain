@@ -6,8 +6,8 @@ A segmented page keeps its body as deduplicated segment texts plus a manifest of
 body generations, instead of one `compiled_truth` string. A write opens a staging, stages texts and
 manifest rows under it, then flips the page to the next generation. This family also holds the
 per-segment derivation watermarks and `refreshPageBody`. Records live under tag `b`
-(`keys::PAGE_BODY`); the code is `rust/crates/gbrain-store/src/page_body.rs`, the binding
-`rust/crates/gbrain-napi/src/families/page_body.rs` and the members
+(`keys::PAGE_BODY`); the code is `rust/crates/10xbrain-store/src/page_body.rs`, the binding
+`rust/crates/10xbrain-napi/src/families/page_body.rs` and the members
 `src/core/rust-engine/store-members/page-body.ts`.
 
 Bytes (sha256, segment bodies, hash states, derivation hashes) cross the binding as lowercase hex;
@@ -115,7 +115,7 @@ move of an ended or unknown staging refuses `body_staging_expired`.
 
 `stageSegmentChunks(pageId, generation, chunks)` writes chunk rows for a body generation through the
 chunks family's segment-chunk helper (`chunks::append_segment_chunks`; its contract is the comment
-above "Segment chunks" in `rust/crates/gbrain-store/src/chunks.rs`). In one store write it:
+above "Segment chunks" in `rust/crates/10xbrain-store/src/chunks.rs`). In one store write it:
 
 1. Answers `[]` for no chunks, without reading the page.
 2. Refuses PGLite's `revision_changed` (legacy `invalid_params`, `detail` `{ staged_generation,
@@ -164,11 +164,11 @@ A streamed segmented import (`importStreamedMarkdownFile`), the segmented re-chu
 (`runSegmentedRechunk`) and a fence rewrite (`page-body/segment-rewrite.ts`, with the derivation
 delete in `page-body/segment-derive.ts`) make reads and writes around the flip that PGLite and Postgres run from
 `src/core/engine-sql/segmented-writes.ts`. The store serves each one from
-`rust/crates/gbrain-store/src/page_body/segmented_writes.rs`, through
+`rust/crates/10xbrain-store/src/page_body/segmented_writes.rs`, through
 `src/core/rust-engine/store-members/segmented-writes.ts`. Each write is one store write. The
-fence-rewrite members are in `rust/crates/gbrain-store/src/page_body/segment_rewrite.rs`; the
+fence-rewrite members are in `rust/crates/10xbrain-store/src/page_body/segment_rewrite.rs`; the
 segmented-embed members (`page-body/segmented-embedding.ts`) are in
-`rust/crates/gbrain-store/src/page_body/segmented_embedding.rs`.
+`rust/crates/10xbrain-store/src/page_body/segmented_embedding.rs`.
 
 | Member | Serves |
 | --- | --- |
@@ -183,7 +183,7 @@ segmented-embed members (`page-body/segmented-embedding.ts`) are in
 | `listSegmentedRechunkCandidates(chunkerVersion, scope)` | ids of live, sealed segmented pages below `chunkerVersion`, by source, then slug |
 | `readSegmentedRechunkPage(pageId)` | the segmented page row a re-chunk plans and flips from |
 | `listOccurrenceChunks(pageId, occurrences)` | the visible chunk rows of those occurrences, by occurrence, then ordinal |
-| `readMaterializingRevision()`, `setMaterializingRevision(revision)` | the `gbrain.materializing_revision` setting, kept in the transaction's settings map; `null` and a no-op outside a transaction |
+| `readMaterializingRevision()`, `setMaterializingRevision(revision)` | the `10xbrain.materializing_revision` setting, kept in the transaction's settings map; `null` and a no-op outside a transaction |
 | `restorePageUpdatedAt(pageId, updatedUs)` | sets `updated_at` back (a re-chunk is not an edit); a missing page is a no-op |
 | `readSegmentedRewritePage(pageId)` | the page row a live fence rewrite reads, deleted or not, with its tags in byte order (Postgres sorts them `COLLATE "C"`); an inline page reads at generation 0; `null` when missing |
 | `restorePageDeletedAt(pageId, deletedAt)` | sets `deleted_at` back after the rewrite's flip; a change gives the page a new knowledge revision and clears its text projection revision, as the pages trigger does. The pages trigger also notes the page for each open derivation purge request of its source when `deleted_at` goes from null to a time; the restore does the same through `note_scope_entry` (`derivation_sweep.rs`), so a sweep checks the page again before it ends, and a page that was already deleted notes nothing. A missing page is a no-op |
@@ -216,7 +216,7 @@ generation is at or below `g`; an inline chunk always.
 `flipBodyGeneration` sends the transaction's materializing revision as `keepRevision`. When it names
 the page's revision and the flip leaves the page's source, slug, type, kind, title, frontmatter and
 deletion unchanged, the flip keeps the revision and the seal, as Postgres's
-`gbrain_advance_page_revision` trigger does. Otherwise the flip gives the page a new revision and
+`10xbrain_advance_page_revision` trigger does. Otherwise the flip gives the page a new revision and
 unseals its text projection.
 
 ## The sweep
@@ -301,7 +301,7 @@ answers `{ state: 'pending', reason: null }` for a record and null for none. A s
 index entries (`ON DELETE CASCADE`), so a deleted source's request answers null. A claim that normalizes to nothing records nothing, in
 TypeScript before the call.
 
-While a record is there, `upsertSegmentDerivations` does what the trigger `gbrain_refuse_purging_derivation` does: a row of the record's
+While a record is there, `upsertSegmentDerivations` does what the trigger `10xbrain_refuse_purging_derivation` does: a row of the record's
 source that its sweep would delete (its page one the purge rewrote or a deleted page, or no live manifest row of its page and occurrence
 with the row's segment hash backing it) and that holds the claim (the output or receipt holds a claim form as whole words of one string
 value or key) is not stored (it is dropped before the CHECK constraints and before the repeated-key check, as the BEFORE trigger drops it ahead of them), the stored row stays, the other rows are stored, and the member raises `derivation_purge_pending` with the

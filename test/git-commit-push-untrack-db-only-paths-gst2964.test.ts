@@ -1,7 +1,7 @@
 /**
- * GST-2964: `gbrain git commit-push --untrack` admits a file by its path under a declared, ignored storage.db_only folder.
+ * GST-2964: `tenxbrain git commit-push --untrack` admits a file by its path under a declared, ignored storage.db_only folder.
  * Protects:
- *   - Every tracked file under a folder gbrain.yml declares db_only (at HEAD and on disk) and .gitignore ignores is
+ *   - Every tracked file under a folder tenxbrain.yml declares db_only (at HEAD and on disk) and .gitignore ignores is
  *     admitted whatever its extension (.json, .csv, .txt, code); before, each was matched by its page slug, which flattens
  *     for a file sync never imports as a page, so a .json under the folder refused `untrack_not_db_only`.
  *   - Nothing else is: a file outside every declared folder, a declared folder .gitignore does not ignore, a sibling that
@@ -10,9 +10,9 @@
  *     outside the declared spelling still refuses, since sync keeps a page by slug.
  *   - `--dry-run --untrack` lists exactly the files the real run removes, in a managed worktree and a classic checkout.
  *   - In a managed worktree every untrack reads the source's root from the brain: a source rooted in a folder of its
- *     repository is claimed at the repository's top, so the root's gbrain.yml was read and every file refused. From either
- *     working directory the folder's gbrain.yml now decides, the dry run and the real run list the same files, and the next
- *     syncs delete nothing; a folder only a stray top-level gbrain.yml declares refuses, naming the gbrain.yml read.
+ *     repository is claimed at the repository's top, so the root's tenxbrain.yml was read and every file refused. From either
+ *     working directory the folder's tenxbrain.yml now decides, the dry run and the real run list the same files, and the next
+ *     syncs delete nothing; a folder only a stray top-level tenxbrain.yml declares refuses, naming the tenxbrain.yml read.
  *   - Without the brain's answer (unreachable, or a PGLite brain another process holds) every untrack refuses with the
  *     stop-and-rerun text and changes nothing; a plain commit, and an untrack in a checkout with no managed source, open no
  *     brain (a listener standing in for the brain counts no connection).
@@ -47,7 +47,7 @@ import { runCli } from './helpers/cli-spawn.ts';
 const env = gitChildEnv();
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env }).trim();
 const dirs: string[] = [];
-const scratch = (name: string) => { const dir = realpathSync(mkdtempSync(join(tmpdir(), `gbrain-gst2964-${name}-`))); dirs.push(dir); return dir; };
+const scratch = (name: string) => { const dir = realpathSync(mkdtempSync(join(tmpdir(), `tenxbrain-gst2964-${name}-`))); dirs.push(dir); return dir; };
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function put(root: string, path: string, body: string): void {
@@ -65,7 +65,7 @@ const INSIDE = [`${DIR}backup-1.json`, `${DIR}backup-2.csv`, `${DIR}notes-exampl
 const YML = `storage:\n  db_only:\n    - ${DIR}\n    - logs/run-example/\n    - sources/Spaced Example/\n`;
 const IGNORE = `${DIR}\nhealth/dedupe-backups-old/\nundeclared/\nsources/Spaced Example/\n`;
 
-/** A checkout (no remote) whose files were committed before gbrain.yml declared their folders db_only and .gitignore ignored them. */
+/** A checkout (no remote) whose files were committed before tenxbrain.yml declared their folders db_only and .gitignore ignored them. */
 function declaredCheckout(): string {
   const root = join(scratch('repo'), 'work');
   mkdirSync(root);
@@ -77,9 +77,9 @@ function declaredCheckout(): string {
   put(root, 'sources/Spaced Example/one example.md', page('sources/spaced-example/one-example', 'canary'));
   put(root, 'sources/Spaced Example/data.json', '{}\n');
   durableGitRepo(root, ['.']);
-  put(root, 'gbrain.yml', YML);
+  put(root, 'tenxbrain.yml', YML);
   put(root, '.gitignore', IGNORE);
-  git(root, 'add', 'gbrain.yml', '.gitignore'); git(root, 'commit', '-qm', 'declare the folders');
+  git(root, 'add', 'tenxbrain.yml', '.gitignore'); git(root, 'commit', '-qm', 'declare the folders');
   return root;
 }
 const managedAt = (root: string) => ({ root, evidence: 'test' });
@@ -96,15 +96,15 @@ describe('GST-2964: untrackAdmitted matches a file by its path under the declare
     expect(untrackAdmitted(root, ['sources/Spaced Example/data.json'], managedAt(root), noPages(root))).toEqual(['sources/Spaced Example/data.json']);
   });
 
-  test('a page root below the checkout reads gbrain.yml and the folder relative to that root', () => {
+  test('a page root below the checkout reads tenxbrain.yml and the folder relative to that root', () => {
     const root = join(scratch('nested'), 'work');
     mkdirSync(root);
     put(root, `brain/${DIR}backup-1.json`, 'x\n');
     put(root, `${DIR}backup-1.json`, 'outside the page root\n');
     durableGitRepo(root, ['.']);
-    put(root, 'brain/gbrain.yml', `storage:\n  db_only:\n    - ${DIR}\n`);
+    put(root, 'brain/tenxbrain.yml', `storage:\n  db_only:\n    - ${DIR}\n`);
     put(root, '.gitignore', `${DIR}\nbrain/${DIR}\n`);
-    git(root, 'add', '.gitignore', 'brain/gbrain.yml'); git(root, 'commit', '-qm', 'declare');
+    git(root, 'add', '.gitignore', 'brain/tenxbrain.yml'); git(root, 'commit', '-qm', 'declare');
     const managed = managedAt(root);
     expect(untrackAdmitted(root, [`brain/${DIR.slice(0, -1)}`], managed, noPages(join(root, 'brain')))).toEqual([`brain/${DIR}backup-1.json`]);
     expect(refusalOf(() => untrackAdmitted(root, [`${DIR}backup-1.json`], managed, noPages(join(root, 'brain')))).code).toBe('untrack_not_db_only');
@@ -116,7 +116,7 @@ describe('GST-2964: untrackAdmitted matches a file by its path under the declare
       const refused = refusalOf(() => untrackAdmitted(root, [path], managedAt(root), noPages(root)));
       expect(refused.code).toBe('untrack_not_db_only');
       expect(JSON.parse(refused.detail!)).toEqual({ paths: [path] });
-      expect(refused.suggestion).toContain('add it under storage.db_only in gbrain.yml');
+      expect(refused.suggestion).toContain('add it under storage.db_only in tenxbrain.yml');
     }
   });
 
@@ -201,7 +201,7 @@ describe('GST-2964: a code-extension file under the declared folder, decided by 
     const refused = refusalOf(() => untrackAdmitted(root, [DIR.slice(0, -1)], managedAt(root), { ...noPages(root), checked: new Set([json]) } as UntrackPageVerdict));
     expect(JSON.parse(refused.detail!)).toEqual({ paths: [ts] });
     expect(refused.message).toContain('or that reached the branch after the brain was read');
-    expect(refused.suggestion).toContain('Run gbrain sync --source default, then rerun the untrack');
+    expect(refused.suggestion).toContain('Run tenxbrain sync --source default, then rerun the untrack');
     expect(refused.suggestion).not.toContain('could not be read');
   });
 
@@ -210,14 +210,14 @@ describe('GST-2964: a code-extension file under the declared folder, decided by 
     mkdirSync(root);
     put(root, 'brain/' + DIR + 'chart-example.png', 'png\n');
     durableGitRepo(root, ['.']);
-    put(root, 'brain/gbrain.yml', 'storage:\n  db_only:\n    - ' + DIR + '\n');
+    put(root, 'brain/tenxbrain.yml', 'storage:\n  db_only:\n    - ' + DIR + '\n');
     put(root, 'brain/.gitignore', DIR + '\n');
-    git(root, 'add', 'brain/.gitignore', 'brain/gbrain.yml'); git(root, 'commit', '-qm', 'declare');
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: undefined }, async () => {
+    git(root, 'add', 'brain/.gitignore', 'brain/tenxbrain.yml'); git(root, 'commit', '-qm', 'declare');
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: undefined }, async () => {
       const file = 'brain/' + DIR + 'chart-example.png';
       const refused = refusalOf(() => untrackAdmitted(root, [file], managedAt(root), { ...noPages(join(root, 'brain')), slugRoot: 'git-root' } as UntrackPageVerdict));
       expect(refused.code).toBe('untrack_not_db_only');
-      expect(refused.suggestion).toContain('add brain/' + DIR + ' under storage.db_only in brain/gbrain.yml');
+      expect(refused.suggestion).toContain('add brain/' + DIR + ' under storage.db_only in brain/tenxbrain.yml');
       expect(untrackAdmitted(root, [file], managedAt(root), noPages(join(root, 'brain')))).toEqual([file]);
     });
   });
@@ -230,7 +230,7 @@ describe('GST-2964: a code-extension file under the declared folder, decided by 
         expect(error.code).toBe('untrack_not_db_only');
         expect((JSON.parse(error.detail!) as { paths: string[] }).paths.sort()).toEqual([...refused].sort());
         expect(error.suggestion).toContain('could not be read to check');
-        expect(error.suggestion).toContain('If another process holds the brain (on PGLite, a running gbrain serve or a sync), stop it, then rerun the untrack');
+        expect(error.suggestion).toContain('If another process holds the brain (on PGLite, a running tenxbrain serve or a sync), stop it, then rerun the untrack');
       }
     }
   });
@@ -240,25 +240,25 @@ describe('GST-2964: untrackPageVerdict opens the brain only to read', () => {
   let brain: PGLiteEngine;
   let home: string;
   beforeAll(async () => {
-    home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-gst2964-verdict-')));
+    home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-gst2964-verdict-')));
     brain = new PGLiteEngine();
     await brain.connect({ database_path: join(home, 'brain.pglite') });
     await brain.initSchema();
     mkdirSync(join(home, 'content'));
     await brain.executeRaw(`UPDATE sources SET local_path=$1, config = config || '{"strategy":"auto"}'::jsonb WHERE id='default'`, [join(home, 'content')]);
     await brain.disconnect();
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, 'brain.pglite') }));
   }, 120_000);
   afterAll(async () => { await brain.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
   test('reads the source root, strategy and live pages from an on-disk brain, by source id or rooted path, and reports a missing brain or source as unreadable', async () => {
     const root = join(home, 'content'), rel = [`${DIR}backup-1.json`];
     const managed = { root, sourceId: 'default', evidence: 'test' };
-    await withEnv({ GBRAIN_HOME: join(home, 'empty'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(home, 'empty'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       expect(await untrackPageVerdict(managed, root, rel)).toEqual({ unreadable: 'no brain is configured on this machine' });
     });
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const answer: UntrackPageVerdict = { sourceId: 'default', sourceRoot: root, slugRoot: 'git-root', checked: new Set(), live: new Set(), syncNote: 'source default has not finished a sync' };
       expect(await untrackPageVerdict(managed, root, rel)).toEqual(answer);
       expect(await untrackPageVerdict({ ...managed, sourceId: undefined }, root, rel)).toEqual(answer);
@@ -273,12 +273,12 @@ async function countingListener(): Promise<{ url: string; connections: () => num
   const server = createServer(socket => { count++; socket.destroy(); });
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
   const { port } = server.address() as AddressInfo;
-  return { url: `postgres://127.0.0.1:${port}/gbrain_example`, connections: () => count, close: () => server.close() };
+  return { url: `postgres://127.0.0.1:${port}/tenxbrain_example`, connections: () => count, close: () => server.close() };
 }
 
 describe('GST-2964: the sync anchor a code file needs, read from an unmanaged brain', () => {
   test('an anchor that is not a commit in the checkout, or not on its branch\'s history, refuses the file; one that holds its current version admits it, including when a merge brought that version in or the checkout was reset behind the anchor', async () => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-gst2964-anchor-')));
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-gst2964-anchor-')));
     const brain = new PGLiteEngine();
     try {
       const root = join(home, 'content');
@@ -328,7 +328,7 @@ describe('GST-2964: a classic checkout', () => {
     const root = declaredCheckout();
     const home = scratch('home');
     const pg = await countingListener();
-    const run = (args: string[]) => runCli(['git', 'commit-push', '--path', root, '--json', ...args], { home, env: { GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', GBRAIN_DATABASE_URL: pg.url } });
+    const run = (args: string[]) => runCli(['git', 'commit-push', '--path', root, '--json', ...args], { home, env: { TENX_GIT_ALLOW_FILE_TRANSPORT: '1', TENX_DATABASE_URL: pg.url } });
     const preview = await run(['--dry-run', '--untrack', '-m', 'm', '--', DIR.slice(0, -1)]);
     expect(preview.exitCode).toBe(0);
     const previewed = JSON.parse(preview.stdout) as { untracked: string[] };
@@ -362,9 +362,9 @@ const JSON_FILES = [`${DIR}backup-1.json`, `${DIR}backup-2.json`];
 const FILES = [...JSON_FILES, `${DIR}backup-3.csv`, `${PAGE}.md`];
 
 function managedSetup({ root }: { root: string }): void {
-  put(root, 'gbrain.yml', `storage:\n  db_only:\n    - ${DIR}\n`);
+  put(root, 'tenxbrain.yml', `storage:\n  db_only:\n    - ${DIR}\n`);
   put(root, '.gitignore', `${DIR}\n`);
-  durableGitRepo(root, ['.gitignore', 'gbrain.yml']);
+  durableGitRepo(root, ['.gitignore', 'tenxbrain.yml']);
   put(root, `${PAGE}.md`, page(PAGE, 'canary'));
   for (const file of JSON_FILES) put(root, file, '{"backup":1}\n');
   put(root, `${DIR}backup-3.csv`, 'a,b\n1,2\n');
@@ -375,12 +375,12 @@ function managedSetup({ root }: { root: string }): void {
   git(root, 'push', '-q', '-u', 'origin', 'HEAD');
 }
 const SUB = 'brain/', DIR2 = 'logs/run-example/', STRAY = 'stray-example/';
-/** A source rooted at <checkout>/brain: its gbrain.yml declares two folders; a top-level gbrain.yml (no source reads it) declares a third. */
+/** A source rooted at <checkout>/brain: its tenxbrain.yml declares two folders; a top-level tenxbrain.yml (no source reads it) declares a third. */
 function subfolderSetup({ root }: { root: string }): void {
-  put(root, SUB + 'gbrain.yml', 'storage:\n  db_only:\n    - ' + DIR + '\n    - ' + DIR2 + '\n');
+  put(root, SUB + 'tenxbrain.yml', 'storage:\n  db_only:\n    - ' + DIR + '\n    - ' + DIR2 + '\n');
   put(root, SUB + '.gitignore', DIR + '\n' + DIR2 + '\n' + STRAY + '\n');
-  put(root, 'gbrain.yml', 'storage:\n  db_only:\n    - ' + SUB + STRAY + '\n    - ' + STRAY + '\n');
-  durableGitRepo(root, [SUB + '.gitignore', SUB + 'gbrain.yml', 'gbrain.yml']);
+  put(root, 'tenxbrain.yml', 'storage:\n  db_only:\n    - ' + SUB + STRAY + '\n    - ' + STRAY + '\n');
+  durableGitRepo(root, [SUB + '.gitignore', SUB + 'tenxbrain.yml', 'tenxbrain.yml']);
   put(root, SUB + PAGE + '.md', page(PAGE, 'canary'));
   for (const file of JSON_FILES) put(root, SUB + file, '{"backup":1}\n');
   put(root, SUB + DIR + 'backup-3.csv', 'a,b\n1,2\n');
@@ -500,7 +500,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2964: --untrack
         expect(refused.code).toBe('untrack_not_db_only');
         expect(JSON.parse(refused.detail!)).toEqual({ paths: [file] });
         expect(refused.message).toContain(note);
-        expect(refused.suggestion).toContain('Run gbrain sync --source default');
+        expect(refused.suggestion).toContain('Run tenxbrain sync --source default');
       }
       expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
       return pages;
@@ -508,7 +508,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2964: --untrack
     await refusedBoth('source default has not finished a sync');
     await engine.executeRaw(`UPDATE sources SET config = config || '{"syncEnabled": false}'::jsonb WHERE id='default'`);
     const off = await refusedBoth('source default has not finished a sync');
-    expect(refusalOf(() => previewUntrack(root, [file], { untrackPages: off })).suggestion).toContain('Run gbrain sync --source default (automatic sync is off for this source; an explicit sync still runs), then rerun the untrack');
+    expect(refusalOf(() => previewUntrack(root, [file], { untrackPages: off })).suggestion).toContain('Run tenxbrain sync --source default (automatic sync is off for this source; an explicit sync still runs), then rerun the untrack');
     await engine.executeRaw("UPDATE sources SET config = config - 'syncEnabled' WHERE id='default'");
     await syncAll(engine);
     expect(previewUntrack(root, [file], { untrackPages: await readUntrackPageVerdict(engine, managed, root, [file]) })).toEqual([file]);
@@ -536,7 +536,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2964: --untrack
     }
   }, { databaseUrl, setup: managedSetup }), 180_000);
 
-  test('a source rooted in a folder of its repository: from either working directory the untrack reads that folder\'s gbrain.yml, the dry run lists what the real run removes, and the next syncs delete nothing; a folder only a stray top-level gbrain.yml declares refuses, naming the gbrain.yml read', () => managedBrain(async ({ engine, root }) => {
+  test('a source rooted in a folder of its repository: from either working directory the untrack reads that folder\'s tenxbrain.yml, the dry run lists what the real run removes, and the next syncs delete nothing; a folder only a stray top-level tenxbrain.yml declares refuses, naming the tenxbrain.yml read', () => managedBrain(async ({ engine, root }) => {
     await syncAll(engine);
     const before = await rows(engine);
     expect(before[PAGE]).toMatchObject({ deleted: false });
@@ -551,9 +551,9 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2964: --untrack
       const refused = refusalOf(() => previewUntrack(root, paths, { untrackPages: pages }));
       expect(refused.code).toBe('untrack_not_db_only');
       expect(JSON.parse(refused.detail!)).toEqual({ paths: [SUB + STRAY + 'kept-example.md'] });
-      expect(refused.message).toContain('HEAD:' + SUB + 'gbrain.yml');
-      expect(refused.message).toContain(join(brain, 'gbrain.yml'));
-      expect(refused.suggestion).toContain('add it under storage.db_only in ' + SUB + 'gbrain.yml');
+      expect(refused.message).toContain('HEAD:' + SUB + 'tenxbrain.yml');
+      expect(refused.message).toContain(join(brain, 'tenxbrain.yml'));
+      expect(refused.suggestion).toContain('add it under storage.db_only in ' + SUB + 'tenxbrain.yml');
       expect(refusalOf(() => commitAndPush({ repo: root, cwd, paths: [rel], message: 'm', untrack: true, untrackPages: pages })).code).toBe('untrack_not_db_only');
     }
     const head = git(root, 'rev-parse', 'HEAD');
@@ -621,7 +621,7 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2964: --untrack
       expect(refused.code).toBe('untrack_not_db_only');
       expect((JSON.parse(refused.detail!) as { paths: string[] }).paths.sort()).toEqual(paths.slice().sort());
       expect(refused.message).toContain('slug ' + SUB + PAGE);
-      expect(refused.suggestion).toContain('add ' + SUB + DIR + ' under storage.db_only in ' + SUB + 'gbrain.yml');
+      expect(refused.suggestion).toContain('add ' + SUB + DIR + ' under storage.db_only in ' + SUB + 'tenxbrain.yml');
       expect(refused.suggestion).toContain('would delete the pages at the next sync');
     }
     expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
@@ -629,16 +629,16 @@ for (const backend of testBackends()) describe(`[${backend}] GST-2964: --untrack
     expect(await rows(engine)).toEqual(before);
   }, { databaseUrl, setup: subfolderSetup, sourceDir: SUB }), 180_000);
 
-  if (databaseUrl) test('the CLI, run inside a source rooted in a folder of its repository and at the repository top, lists and removes the same files and names the gbrain.yml it read', async () => {
+  if (databaseUrl) test('the CLI, run inside a source rooted in a folder of its repository and at the repository top, lists and removes the same files and names the tenxbrain.yml it read', async () => {
     let brainUrl = '';
     await managedBrain(async ({ engine, root }) => {
       await syncAll(engine);
       const before = await rows(engine);
       const brain = join(root, SUB);
-      const run = (cwd: string, args: string[]) => runCli(['git', 'commit-push', '--json', ...args], { home: process.env.GBRAIN_HOME!, cwd, env: { GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', GBRAIN_DATABASE_URL: brainUrl } });
+      const run = (cwd: string, args: string[]) => runCli(['git', 'commit-push', '--json', ...args], { home: process.env.TENX_HOME!, cwd, env: { TENX_GIT_ALLOW_FILE_TRANSPORT: '1', TENX_DATABASE_URL: brainUrl } });
       const refused = await run(brain, ['--dry-run', '--untrack', '-m', 'm', '--', STRAY.slice(0, -1)]);
       expect(refused.exitCode).toBe(1);
-      expect(JSON.parse(refused.stdout)).toMatchObject({ code: 'untrack_not_db_only', message: expect.stringContaining('HEAD:' + SUB + 'gbrain.yml') });
+      expect(JSON.parse(refused.stdout)).toMatchObject({ code: 'untrack_not_db_only', message: expect.stringContaining('HEAD:' + SUB + 'tenxbrain.yml') });
       for (const [dir, cwd, rel] of [[DIR, brain, DIR.slice(0, -1)], [DIR2, root, SUB + DIR2.slice(0, -1)]] as const) {
         const dry = await Promise.all([run(brain, ['--dry-run', '--untrack', '-m', 'm', '--', dir.slice(0, -1)]), run(root, ['--dry-run', '--untrack', '-m', 'm', '--', SUB + dir.slice(0, -1)])]);
         for (const r of dry) expect(r.exitCode).toBe(0);
@@ -662,7 +662,7 @@ describe('GST-2964: the CLI in a managed worktree reads the brain for every untr
   let held: PGLiteEngine;
   let heldDir: string;
   beforeAll(async () => {
-    heldDir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-gst2964-held-')));
+    heldDir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-gst2964-held-')));
     held = new PGLiteEngine();
     await held.connect({ database_path: join(heldDir, 'held-example.pglite') });
   }, 120_000);
@@ -672,7 +672,7 @@ describe('GST-2964: the CLI in a managed worktree reads the brain for every untr
     await syncAll(engine);
     const pg = await countingListener();
     try {
-      const run = (args: string[]) => runCli(['git', 'commit-push', '--path', root, '--json', ...args], { home: process.env.GBRAIN_HOME!, env: { GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1', GBRAIN_DATABASE_URL: pg.url } });
+      const run = (args: string[]) => runCli(['git', 'commit-push', '--path', root, '--json', ...args], { home: process.env.TENX_HOME!, env: { TENX_GIT_ALLOW_FILE_TRANSPORT: '1', TENX_DATABASE_URL: pg.url } });
       put(root, 'notes/plain-example.json', '{}\n');
       const plain = await run(['-m', 'a plain commit of a code-extension file', '--', 'notes/plain-example.json']);
       expect(plain.exitCode).toBe(0);
@@ -697,14 +697,14 @@ describe('GST-2964: the CLI in a managed worktree reads the brain for every untr
 
   test('on PGLite, a Markdown untrack refuses with the stop-and-rerun text while another process holds the brain', () => managedBrain(async ({ engine, root }) => {
     await syncAll(engine);
-    const home = process.env.GBRAIN_HOME!;
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(heldDir, 'held-example.pglite') }));
+    const home = process.env.TENX_HOME!;
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(heldDir, 'held-example.pglite') }));
     const head = git(root, 'rev-parse', 'HEAD');
-    const refused = await runCli(['git', 'commit-push', '--path', root, '--json', '--untrack', '-m', 'm', '--', PAGE + '.md'], { home, env: { GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' } });
+    const refused = await runCli(['git', 'commit-push', '--path', root, '--json', '--untrack', '-m', 'm', '--', PAGE + '.md'], { home, env: { TENX_GIT_ALLOW_FILE_TRANSPORT: '1' } });
     expect(refused.exitCode).toBe(1);
     expect(JSON.parse(refused.stdout)).toMatchObject({ code: 'untrack_not_db_only',
-      suggestion: expect.stringContaining('If another process holds the brain (on PGLite, a running gbrain serve or a sync), stop it, then rerun the untrack') });
+      suggestion: expect.stringContaining('If another process holds the brain (on PGLite, a running tenxbrain serve or a sync), stop it, then rerun the untrack') });
     expect(git(root, 'rev-parse', 'HEAD')).toBe(head);
   }, { setup: managedSetup }), 180_000);
 });

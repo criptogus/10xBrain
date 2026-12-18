@@ -7,8 +7,8 @@ public struct SendSignature: Equatable {
     public let nonce: String
     public let signature: [UInt8]
 
-    public static let scheme = "GBrain-Sign"
-    public static let version = "GBRAIN-SIGN-V1"
+    public static let scheme = "TenxBrain-Sign"
+    public static let version = "TENX-SIGN-V1"
     public static let route = "/v1/imessage/send"
     public static let maxSkew = 60
     public static let nonceWindow: TimeInterval = 600

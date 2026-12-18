@@ -98,7 +98,7 @@ export async function seedBrain(engine: BrainEngine, fixture: BrainBenchFixture)
   for (const sf of fixture.seed_facts ?? []) {
     const sourceId = sf.source_id ?? DEFAULT_SOURCE;
     try {
-      await engine.insertFact( // gbrain-allow-direct-insert: benchmark seeding into a throwaway in-memory brain — no fence exists, the fixture is the source of truth
+      await engine.insertFact( // tenxbrain-allow-direct-insert: benchmark seeding into a throwaway in-memory brain — no fence exists, the fixture is the source of truth
         {
           fact: sf.fact,
           entity_slug: sf.entity_slug ?? null,

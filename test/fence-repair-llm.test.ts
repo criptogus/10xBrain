@@ -34,7 +34,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { safeNormalizeFences } from '../src/core/fence-repair/normalize.ts';
 import { validateFenceRepair } from '../src/core/fence-repair/validate.ts';
 
-const FB = '<!--- gbrain:facts:begin -->', FBE = '<!--- gbrain:facts:end -->';
+const FB = '<!--- tenxbrain:facts:begin -->', FBE = '<!--- tenxbrain:facts:end -->';
 const FH = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|';
 const NARROW = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |';
 const SEP = '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|';

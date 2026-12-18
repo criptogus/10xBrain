@@ -10,15 +10,15 @@ import { anyAbortSignal } from '../abort-signals.ts';
 import { MaintenanceWriteWait } from './maintenance-wait.ts';
 
 const receiptFix = (requestId: string): Action => readFix('Reads the atom request\'s durable receipt: its state, outcome and error, read-only.',
-  { argv: ['gbrain', 'write-request', '--', requestId] });
+  { argv: ['tenxbrain', 'write-request', '--', requestId] });
 const drainFix = (sourceId: string): Action => ({
-  argv: ['gbrain', 'dream', '--drain', '--source', sourceId, '--json'], consent: ['paid'], actor: 'agent', requires_exclusive: false,
+  argv: ['tenxbrain', 'dream', '--drain', '--source', sourceId, '--json'], consent: ['paid'], actor: 'agent', requires_exclusive: false,
   why: `Re-reads source ${sourceId}'s current content and extracts its atom backlog under a new run; extraction calls the configured LLM.`,
 });
 const assignFix = (sourceId: string): Action => readFix(`Lists the captured sessions held without a source and previews mapping them to ${sourceId}; writes nothing.`,
-  { argv: ['gbrain', 'sweep', '--assign-corpus', sourceId] });
+  { argv: ['tenxbrain', 'sweep', '--assign-corpus', sourceId] });
 const pageFix = (sourceId: string, slug: string): Action => readFix(`Shows which page holds ${slug} in source ${sourceId} now, with its revision, read-only.`,
-  { argv: ['gbrain', 'get', '--source', sourceId, '--', slug] });
+  { argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug] });
 
 /** A stop after a write was admitted reports that write (pending or committed), never `cancelled`. */
 function stoppedRetry(reason: unknown, receipts: WriteReceipt[]): Error {
@@ -73,7 +73,7 @@ export async function retryManagedAtomBatch(engine: BrainEngine, sourceId: strin
             ? `Transcript ${origin.locator} is a captured session of source ${hold.owner}; its atoms are extracted only by a run for that source, never retried into ${sourceId}. Run the atom drain for ${hold.owner} instead (it calls the configured LLM, so confirm the spend).`
             : hold.reason === 'transcript_outside_corpus'
               ? `Transcript ${origin.locator} is not in the session corpus, and only source default reads transcripts from outside it, so the batch is not retried into ${sourceId}. Read the batch's receipt and report it to the user.`
-              : `Transcript ${origin.locator} is a captured session with no known source (${hold.reason}), so its atoms are not retried into ${sourceId}. Ask the user which source the session belongs to; gbrain sweep --assign-corpus <source> maps it, then a run for that source extracts it.`,
+              : `Transcript ${origin.locator} is a captured session with no known source (${hold.reason}), so its atoms are not retried into ${sourceId}. Ask the user which source the session belongs to; tenxbrain sweep --assign-corpus <source> maps it, then a run for that source extracts it.`,
           { reason: hold.reason, fix: hold.owner ? drainFix(hold.owner) : hold.reason === 'transcript_outside_corpus' ? receiptFix(requestId) : assignFix(sourceId) });
       }
       const item = origin.kind === 'page'

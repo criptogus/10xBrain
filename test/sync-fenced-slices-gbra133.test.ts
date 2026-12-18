@@ -56,7 +56,7 @@ for (const backend of testBackends()) {
       const holds = holdPassIdentities(remote(engine, spans), level, { passId: 'pass-example', observedAt: new Date().toISOString() }, state, items);
       await Bun.sleep(1_000);
       const asked = performance.now();
-      const renewed = await engine.executeRaw('UPDATE gbrain_cycle_locks SET last_refreshed_at=now() WHERE id=$1 RETURNING id', [syncLockId('default')]);
+      const renewed = await engine.executeRaw('UPDATE tenxbrain_cycle_locks SET last_refreshed_at=now() WHERE id=$1 RETURNING id', [syncLockId('default')]);
       renewalMs = performance.now() - asked;
       expect(renewed).toHaveLength(1);
       await holds;

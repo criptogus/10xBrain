@@ -38,8 +38,8 @@ beforeEach(async () => {
 });
 
 describe('CLI ambient source routing fails closed', () => {
-  test('RED negative: nonexistent GBRAIN_SOURCE errors and writes zero rows to default', async () => {
-    await withEnv({ GBRAIN_SOURCE: 'does-not-exist' }, async () => {
+  test('RED negative: nonexistent TENX_SOURCE errors and writes zero rows to default', async () => {
+    await withEnv({ TENX_SOURCE: 'does-not-exist' }, async () => {
       await expect(makeContext(engine, {})).rejects.toThrow(/not found|archived/i);
     });
 
@@ -49,8 +49,8 @@ describe('CLI ambient source routing fails closed', () => {
     expect(rows[0]?.n ?? 0).toBe(0);
   });
 
-  test('RED negative: archived GBRAIN_SOURCE errors and writes zero rows to default', async () => {
-    await withEnv({ GBRAIN_SOURCE: 'archived-target' }, async () => {
+  test('RED negative: archived TENX_SOURCE errors and writes zero rows to default', async () => {
+    await withEnv({ TENX_SOURCE: 'archived-target' }, async () => {
       await expect(makeContext(engine, {})).rejects.toThrow(/not found|archived/i);
     });
 
@@ -61,13 +61,13 @@ describe('CLI ambient source routing fails closed', () => {
   });
 
   test('RED negative: entering an archived source local_path errors instead of falling to default', async () => {
-    const sourceDir = mkdtempSync(join(tmpdir(), 'gbrain-archived-target-'));
+    const sourceDir = mkdtempSync(join(tmpdir(), 'tenxbrain-archived-target-'));
     try {
       await engine.executeRaw(
         `UPDATE sources SET local_path = $1 WHERE id = 'archived-target'`,
         [sourceDir],
       );
-      await withEnv({ GBRAIN_SOURCE: undefined }, async () => {
+      await withEnv({ TENX_SOURCE: undefined }, async () => {
         await expect(resolveSourceWithTier(engine, null, sourceDir)).rejects.toThrow(/archived/i);
       });
     } finally {
@@ -75,8 +75,8 @@ describe('CLI ambient source routing fails closed', () => {
     }
   });
 
-  test('GREEN positive: active GBRAIN_SOURCE resolves and the in-scope write succeeds', async () => {
-    const ctx = await withEnv({ GBRAIN_SOURCE: 'active-target' }, () => makeContext(engine, {}));
+  test('GREEN positive: active TENX_SOURCE resolves and the in-scope write succeeds', async () => {
+    const ctx = await withEnv({ TENX_SOURCE: 'active-target' }, () => makeContext(engine, {}));
     expect(ctx.sourceId).toBe('active-target');
 
     await engine.putPage('receipts/positive-control', {

@@ -4,7 +4,7 @@
  * Consolidates the realpath-containment idiom that previously lived only in
  * `sources-ops.ts` (`isPathContained`) and `validateUploadPath`
  * (`operations.ts`), and adds `isTrustedDotfile` — the multi-user-host trust
- * gate for walk-up routing dotfiles (`.gbrain-source` / `.gbrain-mount`).
+ * gate for walk-up routing dotfiles (`.tenxbrain-source` / `.tenxbrain-mount`).
  *
  * Threat model (POSIX multi-user host): an attacker who can write into a
  * shared ancestor directory of the victim's CWD (`/tmp`, `/var/tmp`,
@@ -26,7 +26,7 @@ import { resolve as resolvePath, relative, isAbsolute, dirname, basename, join, 
 /**
  * Symlink-safe path confinement: realpath BOTH sides, then a separator-aware
  * prefix check. A plain `startsWith()` on un-resolved paths would let a
- * `parent/skills` symlink → `/etc` (or `$GBRAIN_HOME/clones/<id>` → `/etc`)
+ * `parent/skills` symlink → `/etc` (or `$TENX_HOME/clones/<id>` → `/etc`)
  * bypass the boundary; resolving first defeats that.
  *
  * Returns true iff `child` exists AND its realpath is `parent`'s realpath or a
@@ -51,7 +51,7 @@ export function isPathContained(child: string, parent: string): boolean {
  * every real backslash subdirectory fail the prefix test). Exported so the
  * win32 shapes (drive-letter roots, backslash subtrees, UNC shares) are
  * testable on POSIX CI, where realpathSync can never produce them
- * (gbrain#4103 review requirement — no Windows runner exists).
+ * (tenxbrain#4103 review requirement — no Windows runner exists).
  */
 export function resolvedPrefixContained(
   resolvedChild: string,
@@ -133,7 +133,7 @@ export function realpathOrResolve(p: string): string {
 
 /**
  * Convert a Git Bash / MSYS / Cygwin drive path to native Windows form
- * (gbrain#2955): `/c/Users/x` and `/cygdrive/c/Users/x` → `C:\Users\x`.
+ * (tenxbrain#2955): `/c/Users/x` and `/cygdrive/c/Users/x` → `C:\Users\x`.
  *
  * On Windows, a `sources add --path` run from Git Bash records an msys-style
  * `local_path`. Every later `path.win32.resolve(cwd, '/c/Users/x')` joins it
@@ -166,7 +166,7 @@ const PATH_PLATFORM: NodeJS.Platform = sep === '\\' ? 'win32' : 'linux';
  * #7646: is a stored root (`sources.local_path`, `sync.repo_path`) absolute on THIS host? The one predicate sync,
  * `config set`, write-through, `sources set-path --clear` and doctor share. On win32 only a drive path (`C:\\x`, or a
  * Git Bash `/c/x`, healed by `msysToNativePath`) or a UNC share counts: `path.win32.isAbsolute` also accepts the
- * root-relative `\\brain` and `/brain`, which resolve against whatever drive gbrain runs from. On POSIX it is
+ * root-relative `\\brain` and `/brain`, which resolve against whatever drive tenxbrain runs from. On POSIX it is
  * `path.posix.isAbsolute`, so a Windows drive path another host stored is not absolute here.
  */
 export function isHostAbsolutePath(p: string, platform: NodeJS.Platform = PATH_PLATFORM): boolean {

@@ -17,7 +17,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { ChatResult } from '../src/core/ai/gateway.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { runPhaseExtractAtoms } from '../src/core/cycle/extract-atoms.ts';
 import { ensureCorpusSpoolDir, sessionCorpusFileName } from '../src/core/context/corpus-segments.ts';
 import { disposePersistenceConsumer, waitForWrites } from '../src/core/persistence/service.ts';
@@ -50,7 +50,7 @@ async function extractUnrouted(engine: BrainEngine, filePath: string, label: str
 
 async function drain(engine: BrainEngine): Promise<void> {
   const pending = await engine.executeRaw<WriteRequest>("SELECT * FROM persistence_requests WHERE source_id='default' AND state IN ('queued','running','recovering')");
-  await waitForWrites(engine, pending, { engine: engine.kind } as GBrainConfig, 60_000);
+  await waitForWrites(engine, pending, { engine: engine.kind } as TenxBrainConfig, 60_000);
   await disposePersistenceConsumer(engine);
 }
 
@@ -80,7 +80,7 @@ for (const backend of testBackends()) {
         const corpus = join(dirname(root), 'corpus');
         mkdirSync(corpus);
         await engine.setConfig('dream.synthesize.session_corpus_dir', corpus);
-        const loadConfig = () => ({ dream: { synthesize: { session_corpus_dir: corpus } } }) as unknown as GBrainConfig;
+        const loadConfig = () => ({ dream: { synthesize: { session_corpus_dir: corpus } } }) as unknown as TenxBrainConfig;
         const retiring = await crashedGeneration(engine, join(ensureCorpusSpoolDir(corpus), sessionCorpusFileName('sess-other', 'source-b')));
         const pending = (await listPendingMembers(engine, ['default'], 'atom')).map(row => [row.slug, row.action]);
         expect(pending.length).toBeGreaterThan(retiring.length);
@@ -106,7 +106,7 @@ for (const backend of testBackends()) {
         const corpus = join(dirname(root), 'corpus');
         mkdirSync(corpus);
         await engine.setConfig('dream.synthesize.session_corpus_dir', corpus);
-        const loadConfig = () => ({ dream: { synthesize: { session_corpus_dir: corpus } } }) as unknown as GBrainConfig;
+        const loadConfig = () => ({ dream: { synthesize: { session_corpus_dir: corpus } } }) as unknown as TenxBrainConfig;
         const retiring = await crashedGeneration(engine, join(ensureCorpusSpoolDir(corpus), sessionCorpusFileName('sess-own', 'default')));
         const result = await runPhaseExtractAtoms(engine, { sourceId: 'default', _pages: [], _transcripts: [], _loadConfig: loadConfig, _chat: stub([]) });
         await disposePersistenceConsumer(engine);

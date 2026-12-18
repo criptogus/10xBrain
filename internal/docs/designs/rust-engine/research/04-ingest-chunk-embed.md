@@ -1,8 +1,8 @@
 # Write path: ingest, parse, chunk, embed, store
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Scope: the TypeScript gbrain write path, pinned to commit `36bd05806a` (v0.60.733.0) in `garrytan/gbrain`. Read-only reference; nothing there was edited.
+Scope: the TypeScript 10xbrain write path, pinned to commit `36bd05806a` (v0.60.733.0) in `garrytan/10xbrain`. Read-only reference; nothing there was edited.
 
 Evidence convention: plain statements were verified by reading the cited line. Statements marked **(inferred)** were not traced end to end.
 
@@ -10,8 +10,8 @@ Evidence convention: plain statements were verified by reading the cited line. S
 
 | Entry | Path | Notes |
 |---|---|---|
-| `gbrain import <dir>` | `src/commands/import.ts:267` `runImport`; per file calls `importFile` at `:749` | Concurrency clamped by `sync-concurrency.ts` (`clampWorkersForConnectionBudget`, `:488`). |
-| `gbrain sync` | `src/commands/sync.ts:444` `runSync` -> `runSyncInner`; `:517` `syncOneSource` | `--all` worker pool: `resolveParallelism` (`:477`), `DEFAULT_PARALLEL_SOURCES = 4` (`src/core/sync-concurrency.ts:47`). |
+| `10xbrain import <dir>` | `src/commands/import.ts:267` `runImport`; per file calls `importFile` at `:749` | Concurrency clamped by `sync-concurrency.ts` (`clampWorkersForConnectionBudget`, `:488`). |
+| `10xbrain sync` | `src/commands/sync.ts:444` `runSync` -> `runSyncInner`; `:517` `syncOneSource` | `--all` worker pool: `resolveParallelism` (`:477`), `DEFAULT_PARALLEL_SOURCES = 4` (`src/core/sync-concurrency.ts:47`). |
 | Sync pipeline | `src/commands/sync/incremental.ts:23` `performSyncInner` -> `preflight.ts:65` `preflightIncrementalSync` -> `preflight.ts:1005` `computeFilteredDelta` -> `imports.ts:57` `runImportsPhase` | Phase names (inferred from the module list in `src/commands/sync/`): preflight, delta, holds, imports, deletes/renames, embed pass, checkpoint. |
 | Per-file import in sync | `src/commands/sync/imports.ts:270` `importOnePath`; `:432` `drainImports` | Images go to `importImageFile` (`imports.ts:357`); text to `importFile`. |
 | `put_page` (MCP/CLI) | `src/core/ops/pages.ts:345` op; handler at `:368`-`:390` | Validates slug, runs slug fences and large-page admission (remote), then `submitPageMutation` (`src/core/persistence/page-mutations.ts:234`). |
@@ -99,7 +99,7 @@ Page hash (`src/core/utils.ts:121`, `contentHash`):
 - Byte parity is pinned by `test/content-hash-parity-3694.test.ts` (named in a comment at `import-file.ts:510-516`).
 - Legacy formula: `contentHashLegacy` (`utils.ts:158`), used for compatibility (`import-file.ts:564`). Its full body was not read.
 
-Short-circuit: in `importFromContent` (`src/core/import-file.ts:254`), `hash` is computed at `:521`. When `existing.content_hash === hash` and the trust marker is unchanged (`:564-575`), the chunk-and-embed step is skipped. `forceRechunk` (opt, `:295`) bypasses it for `gbrain reindex --markdown`.
+Short-circuit: in `importFromContent` (`src/core/import-file.ts:254`), `hash` is computed at `:521`. When `existing.content_hash === hash` and the trust marker is unchanged (`:564-575`), the chunk-and-embed step is skipped. `forceRechunk` (opt, `:295`) bypasses it for `10xbrain reindex --markdown`.
 
 Code files: `importCodeFile` (`import-file.ts:1241`) computes `sha256` at `:1287`; same short-circuit at `:1298`; `noEmbed` branch at `:1311`.
 
@@ -139,8 +139,8 @@ Token estimate: `estimateEmbedTokens` (`src/core/chunkers/token-estimate.ts:190`
 ### 7b. Fenced code inside markdown: `src/core/markdown-chunks.ts`
 
 - Fence language tags map to pseudo paths (`FENCE_TAG_TO_PSEUDO_PATH`, `:10`), e.g. `ts`/`typescript` -> `fence.ts`, `py` -> `fence.py`, `rs` -> `fence.rs`. Unknown tags stay prose.
-- Per-fence tree-sitter parse timeout `GBRAIN_FENCE_PARSE_TIMEOUT_MS`, default 2000 ms (`:57`). Per-page budget `GBRAIN_FENCE_PARSE_BUDGET_MS`, default 5000 ms (`:59`).
-- Max fences per page: `GBRAIN_MAX_FENCES_PER_PAGE`, default 100 (`src/core/fence-scan.ts:27-29`).
+- Per-fence tree-sitter parse timeout `TENX_FENCE_PARSE_TIMEOUT_MS`, default 2000 ms (`:57`). Per-page budget `TENX_FENCE_PARSE_BUDGET_MS`, default 5000 ms (`:59`).
+- Max fences per page: `TENX_MAX_FENCES_PER_PAGE`, default 100 (`src/core/fence-scan.ts:27-29`).
 - `prepareMarkdownChunks` (`:179`): a quarantined page returns zero chunks. An `embed_skip` page keeps its chunks for keyword search but gets no vectors (#6722).
 - `prepareProseChunks` (`:191`) is the prose-only variant used by embed rebuilds.
 
@@ -176,7 +176,7 @@ Storage dims conflict (verified):
 - Token-budget split: `splitByTokenBudget` (`:52`), `planEmbedRequests` (`:102`); default chars-per-token 4 (`:15`); default safety factor 0.8 (`:17`).
 - Item cap for recipes with no batch cap: `NO_BATCH_CAP_SUB_BATCH_ITEMS = 16` (`:33`).
 - Legacy wrapper `embedBatch` (`src/core/embedding.ts:80`) slices by `BATCH_SIZE = 100` (`:79`).
-- Gateway `embed` (`src/core/ai/gateway.ts:1625`): resolves recipe, truncates, drops empty inputs (`sendableEmbeddingInputs`), plans requests, honors `GBRAIN_EMBED_MAX_BATCH_TOKENS`, and records cost on the budget tracker.
+- Gateway `embed` (`src/core/ai/gateway.ts:1625`): resolves recipe, truncates, drops empty inputs (`sendableEmbeddingInputs`), plans requests, honors `TENX_EMBED_MAX_BATCH_TOKENS`, and records cost on the budget tracker.
 - Input-cap safety for strict models: `EMBED_INPUT_SAFETY = 0.6` (`src/core/embedding-input-limit.ts:34`); `resolveMaxChunkTokens` clamps to `[MIN, 2000]` (`:95`); `learnChunkCap` (`:75`) stores the cap learned from provider errors.
 - Batch-token overflow: recursive halving is the runtime net (per the voyage recipe comment).
 
@@ -216,14 +216,14 @@ Storage dims conflict (verified):
 | Per-page embed cap | `embed.max_usd_per_page` = $2; `tokenmax` posture makes it unlimited | `src/core/page-embedding-budget.ts:58-69` |
 | Spend posture | `spend.posture` config key; `tokenmax` disables caps | `src/core/config.ts:1700`; `src/core/page-spend.ts:7` |
 | Run cost cap | `embedCostCap` built from the authorization; aborts through an `AbortController` and sets a resume command | `src/core/embed-cost-cap.ts:39`, `:65` |
-| Image OCR per run | 200 images; est. $1.00; est. $0.002 per image; off unless `GBRAIN_EMBEDDING_IMAGE_OCR=true` | `src/core/import-file.ts:1734-1743`, `:1788` |
+| Image OCR per run | 200 images; est. $1.00; est. $0.002 per image; off unless `TENX_EMBEDDING_IMAGE_OCR=true` | `src/core/import-file.ts:1734-1743`, `:1788` |
 
 Prices (`src/core/embedding-pricing.ts:31`): voyage-4 $0.06/MTok; voyage-4-large $0.12; voyage-4-lite $0.02; openai text-embedding-3-small $0.02; text-embedding-3-large $0.13. Unknown models fall back to $0.13 (`src/core/embedding.ts:137-145`). The legacy constant `EMBEDDING_COST_PER_1K_TOKENS = 0.00013` is `$0.13/MTok` (`:130`).
 
 ### 8f. Stale detection and backfill
 
 - `embedStalePages` (`src/core/embed-stale.ts:292`) and `embedStaleForSource` (`:388`) are the drains. Stale means: `embedding IS NULL` (legacy) or the stored signature or `embedded_text_hash` does not match the current model, dims and chunk text (`:112`, `:178-183`).
-- CLI: `gbrain embed` flags (`src/commands/embed.ts`): `--stale`, `--slugs`, `--all`, `--batch-size` (capped at 10 000), `--pace`, `--priority`, `--catch-up`, `--dry-run`, `--yes`, `--images`, `--facts`, `--held`, `--force`, `--include-null-signature`, `--background`.
+- CLI: `10xbrain embed` flags (`src/commands/embed.ts`): `--stale`, `--slugs`, `--all`, `--batch-size` (capped at 10 000), `--pace`, `--priority`, `--catch-up`, `--dry-run`, `--yes`, `--images`, `--facts`, `--held`, `--force`, `--include-null-signature`, `--background`.
 - Background jobs: `submitEmbedBackfill` (`src/core/embed-backfill-submit.ts:177`); keyless path `keylessEmbedBackfill` (`:155`).
 - Sync embed pass: `resolveSyncEmbedBackfill` (`src/core/sync-embed-backfill.ts:149`).
 - Pass to a provider only what is missing: the reuse path (`import-chunk-reuse.ts`, `reuseStoredChunkVectors`) keeps identical rows and their vectors (import-file.ts ~`:770-800`).
@@ -258,7 +258,7 @@ Locks and transactions:
 - `importFromContent` opens one transaction covering version snapshot, `putPage`, tags, chunk replacement, and `beforeCommit` (`import-file.ts:242` doc; `:549-550`; `:744-884`).
 - Sources are locked `FOR SHARE` during embedding invalidation (`src/core/embedding-invalidation.ts:65-66`).
 - Chunk-vector index writes are budgeted: `CHUNK_VECTOR_WRITE_BUDGET = 5` (`src/core/page-state/chunk-moves.ts:24`); over budget, the import commits the page pending and finishes after commit.
-- Markdown read-modify-write uses file locks, not DB locks: `~/.gbrain/page-locks/<sha256-of-slug>.lock` (`src/core/page-lock.ts:7`). This is a separate mechanism from the DB.
+- Markdown read-modify-write uses file locks, not DB locks: `~/.tenxbrain/page-locks/<sha256-of-slug>.lock` (`src/core/page-lock.ts:7`). This is a separate mechanism from the DB.
 - Not verified: whether `pipelined(tx, ...)` (`import-file.ts:~790`) issues statements in parallel within one transaction.
 
 ## Rust engine implications

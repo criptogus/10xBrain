@@ -217,7 +217,7 @@ export function formatQaAccuracyStderr(qa: QaAccuracyBlock): string {
   );
 }
 
-/** Build the schema-v3 EvalRunRecord payload for `gbrain eval longmemeval --record`. */
+/** Build the schema-v3 EvalRunRecord payload for `tenxbrain eval longmemeval --record`. */
 export function buildLongMemEvalRunRecord(input: {
   commit: string;
   mode: SearchMode;

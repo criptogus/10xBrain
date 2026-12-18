@@ -16,13 +16,13 @@ import { withEnv } from '../helpers/with-env.ts';
 
 const url = process.env.DATABASE_URL;
 const run = url ? test : test.skip;
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-sql-trace-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-sql-trace-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 run('records each round trip with its statement, kind, label and backend pid', async () => {
   assertSafeE2eDatabaseUrl(url!);
   const file = join(dir, 'trace.jsonl');
-  await withEnv({ GBRAIN_SQL_TRACE: file, GBRAIN_SQL_TRACE_LABEL: 'e2e-trace' }, async () => {
+  await withEnv({ TENX_SQL_TRACE: file, TENX_SQL_TRACE_LABEL: 'e2e-trace' }, async () => {
     const sql = postgres(url!, traceSqlOptions({ max: 1, onnotice: () => {} } as Record<string, unknown>, 'test') as Parameters<typeof postgres>[1]);
     try {
       const [{ pid }] = await sql`SELECT pg_backend_pid() AS pid`;
@@ -30,7 +30,7 @@ run('records each round trip with its statement, kind, label and backend pid', a
       await sql.unsafe('SELECT $1::int AS n', [2]);
       await sql.begin(tx => tx.unsafe('SELECT 1 AS one'));
       const [{ app }] = await sql`SELECT current_setting('application_name') AS app`;
-      expect(app).toBe(`gbrain:e2e-trace:${process.pid}:test`);
+      expect(app).toBe(`tenxbrain:e2e-trace:${process.pid}:test`);
       await Bun.sleep(1200);
       const rows = readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line) as { kind: string; sql: string; backend: number; label: string; pool: string; ms: number });
       expect(rows.every(r => r.label === 'e2e-trace' && r.pool === 'test')).toBe(true);

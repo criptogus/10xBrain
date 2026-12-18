@@ -1,6 +1,6 @@
 /**
- * Deterministic entity views (GST-4444): find_conflicts (CLI `gbrain conflicts`) and entity_timeline (CLI
- * `gbrain entity-timeline`). Zero LLM, derived on read from pages, facts and timeline rows (core/entity-views.ts),
+ * Deterministic entity views (GST-4444): find_conflicts (CLI `tenxbrain conflicts`) and entity_timeline (CLI
+ * `tenxbrain entity-timeline`). Zero LLM, derived on read from pages, facts and timeline rows (core/entity-views.ts),
  * with paragraph-level citations. Remote callers read through their page and fact read gates.
  */
 import type { Operation, OperationContext } from './contract.ts';

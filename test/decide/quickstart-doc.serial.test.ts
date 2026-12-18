@@ -9,7 +9,7 @@
  * normalized on both sides; probabilities, ranks, slugs and wording are not.
  * If this fails, the guide and the CLI disagree: fix whichever is wrong.
  *
- * Serial: mock.module (the interaction module's consent prompt), GBRAIN_HOME, process.stdin.isTTY
+ * Serial: mock.module (the interaction module's consent prompt), TENX_HOME, process.stdin.isTTY
  * and the process-global gateway.
  */
 import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
@@ -91,7 +91,7 @@ function normalize(line: string): string {
 
 async function run(command: string): Promise<{ code: number; lines: string[] }> {
   const words = argv(command);
-  expect(words.slice(0, 2)).toEqual(['gbrain', 'decide']);
+  expect(words.slice(0, 2)).toEqual(['tenxbrain', 'decide']);
   const lines: string[] = [];
   const log = console.log;
   const err = console.error;
@@ -110,15 +110,15 @@ async function run(command: string): Promise<{ code: number; lines: string[] }> 
 }
 
 beforeAll(async () => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-decide-quickstart-'));
-  process.env.GBRAIN_HOME = home;
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-quickstart-'));
+  process.env.TENX_HOME = home;
   prevTty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
   Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true });
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  // A keyless `gbrain init --pglite --no-embedding` brain resolves search.mode conservative.
+  // A keyless `tenxbrain init --pglite --no-embedding` brain resolves search.mode conservative.
   await engine.setConfig('search.mode', 'conservative');
   for (const p of QUICKSTART_PAGES) {
     await engine.putPage(p.slug, { type: p.type, title: p.title, compiled_truth: p.text, ...(p.visibility ? { frontmatter: { visibility: p.visibility } } : {}) });
@@ -136,8 +136,8 @@ afterAll(async () => {
   await engine.disconnect();
   if (prevTty) Object.defineProperty(process.stdin, 'isTTY', prevTty);
   else delete (process.stdin as { isTTY?: boolean }).isTTY;
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 

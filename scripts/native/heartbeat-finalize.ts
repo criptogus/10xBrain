@@ -9,16 +9,16 @@
  * any cell context whose latest status is still pending. A context the cell finished itself, or never posted, is left alone.
  * The description names the cell, its real conclusion and the time of its last heartbeat, so a wedge stays readable.
  *
- * Reads GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_API_URL, GITHUB_SERVER_URL and GBRAIN_HEARTBEAT_SHA; does
- * nothing unless GBRAIN_HEARTBEAT_ENABLED=1 (a fork's pull request token cannot write). A failure is a warning, never a
+ * Reads GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_API_URL, GITHUB_SERVER_URL and TENX_HEARTBEAT_SHA; does
+ * nothing unless TENX_HEARTBEAT_ENABLED=1 (a fork's pull request token cannot write). A failure is a warning, never a
  * failed job: the status is diagnostic.
  */
 
 const env = process.env;
 const api = env.GITHUB_API_URL ?? 'https://api.github.com';
 const repo = env.GITHUB_REPOSITORY ?? '';
-const sha = env.GBRAIN_HEARTBEAT_SHA ?? '';
-const backoffMs = Number(env.GBRAIN_HEARTBEAT_FINALIZE_BACKOFF_MS ?? 2000);
+const sha = env.TENX_HEARTBEAT_SHA ?? '';
+const backoffMs = Number(env.TENX_HEARTBEAT_FINALIZE_BACKOFF_MS ?? 2000);
 const CELL = /(?:^|\/ )darwin-x64 \/ Bun (\S+)$/;
 
 type Job = { name: string; status: string; conclusion: string | null; html_url: string };
@@ -53,7 +53,7 @@ async function latestStatus(context: string): Promise<Status | null> {
 }
 
 async function main(): Promise<void> {
-  if (env.GBRAIN_HEARTBEAT_ENABLED !== '1') return;
+  if (env.TENX_HEARTBEAT_ENABLED !== '1') return;
   const jobs: Job[] = [];
   for (let page = 1; ; page++) {
     const batch = await call<{ jobs: Job[] }>('GET', `/repos/${repo}/actions/runs/${env.GITHUB_RUN_ID ?? ''}/jobs?filter=latest&per_page=100&page=${page}`);

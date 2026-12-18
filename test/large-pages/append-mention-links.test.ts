@@ -34,13 +34,13 @@ const BUSY = 'notes/mention-log-busy';
 const BUSY_INLINE = 'notes/mention-log-busy-inline';
 const NORMALIZED = 'notes/mention-log-normalized';
 /** A takes fence in the two-dash marker form Tier 1 rewrites to the canonical one (one byte more per marker). */
-const TWO_DASH_TAKES = '\n\n## Takes\n\n<!-- gbrain:takes:begin -->\n\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | Widgets will sell | take | brain | 0.5 | 2026-07 | notes |\n<!-- gbrain:takes:end -->\n\nTail paragraph.';
+const TWO_DASH_TAKES = '\n\n## Takes\n\n<!-- tenxbrain:takes:begin -->\n\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | Widgets will sell | take | brain | 0.5 | 2026-07 | notes |\n<!-- tenxbrain:takes:end -->\n\nTail paragraph.';
 /** About 10 KB of conversation turns, then the mentions. */
 const filler = conversationBody(10_000, { seed: 7 });
 const mentions = (...slugs: string[]) => `${filler}\n\nFollow-up with ${slugs.map(slug => `[[${slug}]]`).join(', ')}.`;
-const TAKES_BEGIN = '<!--- gbrain:takes:begin -->';
+const TAKES_BEGIN = '<!--- tenxbrain:takes:begin -->';
 /** A takes block whose first begin marker never pairs (a second begin follows): the tail is protected to the end of the truth. */
-const OPEN_TAKES = `\n\n${TAKES_BEGIN}\nPrivate musing.\n\n${TAKES_BEGIN}\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | Widgets will sell | take | brain | 0.5 | 2026-07 | notes |\n<!--- gbrain:takes:end -->\n\nMore private musing.\n`;
+const OPEN_TAKES = `\n\n${TAKES_BEGIN}\nPrivate musing.\n\n${TAKES_BEGIN}\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | Widgets will sell | take | brain | 0.5 | 2026-07 | notes |\n<!--- tenxbrain:takes:end -->\n\nMore private musing.\n`;
 /** A line as long as the takes begin marker, which a later trusted edit turns into one without moving any byte after it. */
 const PLACEHOLDER = 'x'.repeat(TAKES_BEGIN.length);
 /** Appends the busy-page seam lands at most, across the effects it delays. */
@@ -172,7 +172,7 @@ for (const kind of testBackends()) {
       await deferred(() => append(FENCED_LATER, mentions('notes/alice-example')));
       const before = await brain.body(FENCED_LATER);
       const edited = await brain.call('put_page', { slug: FENCED_LATER, force: true, request_id: randomUUID(),
-        content: `---\ntitle: Conversation log\ntype: note\n---\n\n${before.truth.replace(PLACEHOLDER, TAKES_BEGIN)}\n<!--- gbrain:takes:end -->\n` });
+        content: `---\ntitle: Conversation log\ntype: note\n---\n\n${before.truth.replace(PLACEHOLDER, TAKES_BEGIN)}\n<!--- tenxbrain:takes:end -->\n` });
       expect(edited).toMatchObject({ isError: false });
       const after = await brain.body(FENCED_LATER);
       expect(after.truth.startsWith(before.truth.replace(PLACEHOLDER, TAKES_BEGIN))).toBe(true);
@@ -226,7 +226,7 @@ for (const kind of testBackends()) {
     test('an inline append whose publication normalizes a fence before it mines its own text', async () => {
       await deferred(() => append(NORMALIZED, mentions('notes/alice-example')));
       const stored = (await brain.body(NORMALIZED)).truth;
-      expect(stored).toContain('<!--- gbrain:takes:begin -->');
+      expect(stored).toContain('<!--- tenxbrain:takes:begin -->');
       const [effect] = (await linksEffects(NORMALIZED)).slice(-1);
       expect(Buffer.byteLength(stored)).toBe(effect!.data.range.end);
       await runLinks(NORMALIZED);

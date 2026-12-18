@@ -1,5 +1,5 @@
 /**
- * GBRA-585: `gbrain put <slug> --source-id <id>` on a PGLite brain whose `gbrain serve` is running.
+ * GBRA-585: `tenxbrain put <slug> --source-id <id>` on a PGLite brain whose `tenxbrain serve` is running.
  *
  * 1. Protects: the CLI delegates the write to the resident serve with the routing source set to the --source-id it was
  *    given, so the owner builds the write's grant on that source, as the direct (no serve) path writes there.
@@ -22,15 +22,15 @@ const BRAIN = '10000000-0000-4000-8000-000000000585';
 
 describe('put --source-id delegated to a resident serve (GBRA-585)', () => {
   test('a write routes to its source_id; a read keeps the ambient routing', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-put-source-id-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-put-source-id-'));
     const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
-    mkdirSync(join(dir, '.gbrain', 'persistence'), { recursive: true });
+    mkdirSync(join(dir, '.tenxbrain', 'persistence'), { recursive: true });
     mkdirSync(config.database_path, { recursive: true });
     const lock = await acquireLock(config.database_path);
-    const metadataPath = lock.lockPath ?? join(config.database_path, '.gbrain-lock', 'lock');
+    const metadataPath = lock.lockPath ?? join(config.database_path, '.tenxbrain-lock', 'lock');
     writeFileSync(metadataPath, JSON.stringify({ ...JSON.parse(readFileSync(metadataPath, 'utf8')), subcommand: 'serve' }));
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
-    writeFileSync(join(dir, '.gbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'a'.repeat(64), lane: 'cli' }), { mode: 0o600 });
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
+    writeFileSync(join(dir, '.tenxbrain', 'persistence', `${BRAIN}.cli.json`), JSON.stringify({ id: BRAIN, credential: 'a'.repeat(64), lane: 'cli' }), { mode: 0o600 });
     const calls: PersistenceIpcRequest[] = [];
     const binding = await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, {
       brainId: BRAIN,
@@ -40,7 +40,7 @@ describe('put --source-id delegated to a resident serve (GBRA-585)', () => {
       },
     });
     try {
-      await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, TENX_DATABASE_URL: undefined, DATABASE_URL: undefined }, async () => {
         const put = await maybeDelegateLocalOperation('put_page', { slug: 'notes/board-prep', content: '# Board prep\n', source_id: 'source-a' }, config, { brain: 'host', cwd: dir });
         expect(put.handled).toBe(true);
         expect([calls.at(-1)!.params.source_id, calls.at(-1)!.routing.source]).toEqual(['source-a', 'source-a']);

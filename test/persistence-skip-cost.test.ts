@@ -22,10 +22,10 @@ import { withEnv } from './helpers/with-env.ts';
 // snapshot once, the snapshot statement computes withdrawal fingerprints only for a page with withdrawals,
 // root-level path facts resolve once per screening batch, and a page written after the snapshot is still admitted.
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-skip-cost-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-skip-cost-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 beforeAll(async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL); engines.push(pg.engine); closePostgres = pg.close; }

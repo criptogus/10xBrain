@@ -177,7 +177,7 @@ final class Harness {
         let once = nonce ?? String(format: "%032llx", UInt64.random(in: 0...UInt64.max))
         let canonical = SendSignature.canonical(timestamp: timestamp, nonce: once, idempotencyKey: key, body: bytes)
         let sig = Base64URL.encode(Array(try! signer.signature(for: Data(canonical.utf8))))
-        let header = authorization ?? "GBrain-Sign key=\(keyName), ts=\(timestamp), nonce=\(once), sig=\(sig)"
+        let header = authorization ?? "TenxBrain-Sign key=\(keyName), ts=\(timestamp), nonce=\(once), sig=\(sig)"
         return HTTPRequest(method: "POST", path: SendSignature.route, query: [:],
                            headers: ["authorization": header, "idempotency-key": key, "content-length": String(bytes.count)], body: bytes)
     }
@@ -211,7 +211,7 @@ final class Harness {
         let vectors: [Vector]
     }
 
-    @Test func verifiesTheVectorsGbrainSigns() throws {
+    @Test func verifiesTheVectorstenxbrainSigns() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/send-sign-vectors.json")
         let fixture = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
         #expect(fixture.public_key == boxPublic)
@@ -227,10 +227,10 @@ final class Harness {
     }
 
     @Test func refusesMalformedHeaders() {
-        let good = "GBrain-Sign key=box, ts=1, nonce=\(String(repeating: "a", count: 32)), sig=\(Base64URL.encode(Array(repeating: 1, count: 64)))"
+        let good = "TenxBrain-Sign key=box, ts=1, nonce=\(String(repeating: "a", count: 32)), sig=\(Base64URL.encode(Array(repeating: 1, count: 64)))"
         #expect(SendSignature.parse(good) != nil)
         for bad in [nil, "Bearer x", good.replacingOccurrences(of: "ts=1", with: "ts=-1"), good.replacingOccurrences(of: "nonce=a", with: "nonce=A"),
-                    good + ", key=other", good.replacingOccurrences(of: "sig=", with: "sig=AA"), "GBrain-Sign key=box"] {
+                    good + ", key=other", good.replacingOccurrences(of: "sig=", with: "sig=AA"), "TenxBrain-Sign key=box"] {
             #expect(SendSignature.parse(bad) == nil)
         }
         #expect(SendSignature.validIdempotencyKey("abc.DEF_12-3"))
@@ -421,11 +421,11 @@ final class Harness {
 
     @Test func messageTextReachesMessagesAsData() {
         let h = Harness()
-        let payload = "\" & do shell script \"touch /tmp/gbrain-pwned\" & \" \\ \u{0}end"
+        let payload = "\" & do shell script \"touch /tmp/tenxbrain-pwned\" & \" \\ \u{0}end"
         #expect(h.send(h.request(h.body(text: payload))).status == 200)
         #expect(h.messages.sent.first?.0 == payload)
         #expect(!MessagesApp.source.contains("\\("))
-        #expect(MessagesApp.source.contains("on gbrain_send(theText, theHandle)"))
+        #expect(MessagesApp.source.contains("on tenxbrain_send(theText, theHandle)"))
     }
 
     @Test func reportsDeliveryTruthfully() {
@@ -955,7 +955,7 @@ final class Harness {
 }
 
 @Suite struct SendKeychainPolicyTests {
-    let helper = "/Applications/GBrain Helper.app/Contents/MacOS/gbrain-apple-helper"
+    let helper = "/Applications/TenxBrain Helper.app/Contents/MacOS/tenxbrain-apple-helper"
 
     @Test func trustsOnlyAnItemLimitedToTheHelper() {
         let own = [ACLEntry(authorizations: ["ACLAuthorizationDecrypt", "ACLAuthorizationEncrypt"], applications: [helper]),
@@ -982,15 +982,15 @@ final class Harness {
              ACLEntry(authorizations: decrypt, applications: [app]),
              ACLEntry(authorizations: ["ACLAuthorizationChangeACL"], applications: [])]
         }
-        #expect(SendKeychainPolicy.trusted(item("/Applications/GBrain Helper.app"), helperPath: helper))
+        #expect(SendKeychainPolicy.trusted(item("/Applications/TenxBrain Helper.app"), helperPath: helper))
         #expect(!SendKeychainPolicy.trusted(item("/Applications/Other.app"), helperPath: helper))
-        #expect(!SendKeychainPolicy.trusted(item("/Applications/GBrain Helper.app/Contents"), helperPath: helper))
+        #expect(!SendKeychainPolicy.trusted(item("/Applications/TenxBrain Helper.app/Contents"), helperPath: helper))
         #expect(!SendKeychainPolicy.trusted(item("/Applications"), helperPath: helper))
-        #expect(!SendKeychainPolicy.trusted(item("/Applications/GBrain Helper.app.evil.app"), helperPath: helper))
-        #expect(!SendKeychainPolicy.trusted(item("/Applications/GBrain Helper .app"), helperPath: helper))
-        #expect(!SendKeychainPolicy.trusted(item("/tmp/Applications/GBrain Helper.app"), helperPath: helper))
-        #expect(!SendKeychainPolicy.trusted(item("/Applications/GBrain Helper"), helperPath: helper))
-        #expect(!SendKeychainPolicy.trusted(item("/Applications/GBrain Helper.app"), helperPath: "/usr/local/bin/gbrain-apple-helper"))
+        #expect(!SendKeychainPolicy.trusted(item("/Applications/TenxBrain Helper.app.evil.app"), helperPath: helper))
+        #expect(!SendKeychainPolicy.trusted(item("/Applications/TenxBrain Helper .app"), helperPath: helper))
+        #expect(!SendKeychainPolicy.trusted(item("/tmp/Applications/TenxBrain Helper.app"), helperPath: helper))
+        #expect(!SendKeychainPolicy.trusted(item("/Applications/TenxBrain Helper"), helperPath: helper))
+        #expect(!SendKeychainPolicy.trusted(item("/Applications/TenxBrain Helper.app"), helperPath: "/usr/local/bin/tenxbrain-apple-helper"))
     }
 }
 
@@ -1027,7 +1027,7 @@ final class Harness {
     }
 
     @Test func aReadTokenCanNeverCarryTheSendScope() {
-        let config = Config(port: 8792, tokens: [TokenEntry(name: "gbrain", verifier: Token.hexDigest(token), scopes: ["send:imessage"])])
+        let config = Config(port: 8792, tokens: [TokenEntry(name: "tenxbrain", verifier: Token.hexDigest(token), scopes: ["send:imessage"])])
         #expect(throws: ConfigError.self) { try config.validated() }
     }
 
@@ -1050,10 +1050,10 @@ final class Harness {
                                    .sourceDisabled("imessage"), .noAccess, .unauthorized, .forbiddenHost, .contactsNotAllowed, .cursorExpired]
         for problem in problems {
             let fix = problem.fix ?? ""
-            #expect(!fix.contains("gbrain apple "), "\(problem.code) names a gbrain command that doesn't exist")
-            for range in fix.ranges(of: "gbrain-apple-helper ") {
+            #expect(!fix.contains("tenxbrain apple "), "\(problem.code) names a tenxbrain command that doesn't exist")
+            for range in fix.ranges(of: "tenxbrain-apple-helper ") {
                 let next = String(fix[range.upperBound...].prefix { $0.isLetter || $0 == "-" })
-                #expect(commands.contains(next), "\(problem.code) names gbrain-apple-helper \(next)")
+                #expect(commands.contains(next), "\(problem.code) names tenxbrain-apple-helper \(next)")
             }
         }
     }

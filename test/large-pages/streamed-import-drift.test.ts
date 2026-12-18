@@ -32,7 +32,7 @@ const MTIME = 1_700_000_000;
 const body = conversationBody(PAGE_MAX_BYTES + MiB, { seed: 41 });
 const version = (tag: 'old' | 'new') => `---\ntype: note\ntitle: Drift ${tag}\n---\n\nhead-${tag}-marker\n\n${body}\n\ntail-${tag}-marker\n`;
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-streamed-drift-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-streamed-drift-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 

@@ -9,7 +9,7 @@
  *     advisor-mcp-client-fit.test.ts).
  *
  * Hermetic PGLite + the usage-log path seam (doctor-memory-verbs-check.test.ts
- * pattern); GBRAIN_HOME scoped per assertion via withEnv.
+ * pattern); TENX_HOME scoped per assertion via withEnv.
  */
 import { describe, test, expect, beforeAll, afterAll, afterEach } from 'bun:test';
 import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -106,7 +106,7 @@ describe('dispatch remember_status → usage sidecar → doctor counters (OV-A11
 
     // The doctor check reads the SAME sidecar (counters only when enabled).
     await engine.setConfig('memory.auto_writeback', 'salient');
-    await withEnv({ GBRAIN_HOME: dir }, async () => {
+    await withEnv({ TENX_HOME: dir }, async () => {
       const c = await buildMemoryWritebackCheck(engine);
       const counters = c.details?.remember_over_mcp_7d as {
         inserted: number; duplicate: number; superseded: number; failed: number; note: string;

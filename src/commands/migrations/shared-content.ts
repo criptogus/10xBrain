@@ -10,11 +10,11 @@ import { MIGRATION_OPT_OUT_KEYS } from '../../core/migration-ledger.ts';
 import { sharedSkillsHostWork } from '../../core/shared-skills/migration-host-work.ts';
 
 export const SHARED_CONTENT_MIGRATION_VERSION = '0.53.0';
-/** #6466: `gbrain config set shared_skills.migration.enabled false` declines this migration (brain-level, every machine). */
+/** #6466: `tenxbrain config set shared_skills.migration.enabled false` declines this migration (brain-level, every machine). */
 export const SHARED_CONTENT_MIGRATION_OPT_OUT_KEY = MIGRATION_OPT_OUT_KEYS[SHARED_CONTENT_MIGRATION_VERSION]!;
 
 /** Read-only: prints every source's remaining stage, its reason and the command for it (`pending_actions`). */
-export const SHARED_CONTENT_INSPECT_ARGV = ['gbrain', 'apply-migrations', '--migration', SHARED_CONTENT_MIGRATION_VERSION, '--dry-run', '--json'];
+export const SHARED_CONTENT_INSPECT_ARGV = ['tenxbrain', 'apply-migrations', '--migration', SHARED_CONTENT_MIGRATION_VERSION, '--dry-run', '--json'];
 
 export async function inspectSharedContentMigration(dryRun: boolean, exportOptions?: OrchestratorOpts['dbOnlyExport'],
   acceptReviewedInventory?: OrchestratorOpts['acceptReviewedInventory']): Promise<SharedMigrationReport | null> {

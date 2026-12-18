@@ -133,7 +133,7 @@ for (const backend of testBackends()) {
   describe(`${backend}: published-works PR 1 acceptance gates`, () => {
     test('Gate 1 + Gate 2: end-to-end citation, TTHW, idempotency, and cross-source frontmatter links with cross_source=false', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-g1-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-g1-'));
       try {
         const t0 = Date.now();
         await seedPublicEntities(engine);
@@ -336,7 +336,7 @@ for (const backend of testBackends()) {
 
     test('Gate 3: privacy, folder_restricted, and restricted-source negative gate (0 leakage to Git HEAD or disjoint MCP)', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-g3-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-g3-'));
       try {
         await makeGitFixture(repoDir);
         await seedPublicEntities(engine);
@@ -446,7 +446,7 @@ for (const backend of testBackends()) {
 
     test('Gate 4 + Gate 5: unlisted YouTube rejection, feed_author_mismatch, shared-channel guard & confirm-role', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-g45-'));
+      const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-g45-'));
       try {
         await seedPublicEntities(engine);
         await addSource(engine, {
@@ -559,7 +559,7 @@ for (const backend of testBackends()) {
 
     test('Gate 6: staged unmanaged-Git (0 bytes private fence & gate-held, 1 commit for 50 items), lease serialization, managed --dry-run', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-g6-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-g6-'));
       try {
         await makeGitFixture(repoDir);
         await seedPublicEntities(engine);
@@ -604,11 +604,11 @@ for (const backend of testBackends()) {
         const firstPage = (await engine.getPage(firstSlug, { sourceId: 'my-works' }))!;
         const privateFence = [
           '## Facts',
-          '<!--- gbrain:facts:begin -->',
+          '<!--- tenxbrain:facts:begin -->',
           '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
           '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
           '| 1 | PRIVATE_FENCE_CANARY_991 | fact | 1.0 | private | high | 2026-03-01 |  | manual |  |',
-          '<!--- gbrain:facts:end -->',
+          '<!--- tenxbrain:facts:end -->',
         ].join('\n');
         await engine.putPage(firstSlug, {
           type: firstPage.type,
@@ -668,7 +668,7 @@ for (const backend of testBackends()) {
 
     test('Gate 7 + Gate 8: owner transcript durability, works remove/restore + suppression across cursor reset, DB holds, body-link skip, fair-share budget, import resume & feeds CRUD', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-g78-'));
+      const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-g78-'));
       const repoDir = join(tmpDir, 'repo');
       mkdirSync(repoDir, { recursive: true });
       try {
@@ -1054,7 +1054,7 @@ for (const backend of testBackends()) {
 
     test('Round 3: a run-budget stop still commits the staged Git batch, mid-run checkpoints keep committed works, and a fatal feed error keeps earlier feeds', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r3a-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r3a-'));
       try {
         await makeGitFixture(repoDir);
         await seedPublicEntities(engine);
@@ -1161,7 +1161,7 @@ for (const backend of testBackends()) {
 
     test('Round 3: staged Git keeps alias-private pages private, holds malformed facts fences out of Git, never deletes operator edits, and finishes a commit its import missed', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r3b-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r3b-'));
       try {
         await makeGitFixture(repoDir);
         await seedPublicEntities(engine);
@@ -1249,7 +1249,7 @@ for (const backend of testBackends()) {
         const malformedPage = await pageOf('r3b_malf001');
         await engine.putPage(slugOf('r3b_malf001'), {
           ...malformedPage,
-          compiled_truth: `${malformedPage.compiled_truth}\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | MALFORMED_FENCE_CANARY_733 | fact | 1.0 | private | high | 2026-03-01 |  | manual |  |\n`,
+          compiled_truth: `${malformedPage.compiled_truth}\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n| 1 | MALFORMED_FENCE_CANARY_733 | fact | 1.0 | private | high | 2026-03-01 |  | manual |  |\n`,
         }, { sourceId: 'my-works' });
         await worksAttachTranscript(engine, 'my-works', slugOf('r3b_malf001'), 'Owner supplied transcript line.').catch(() => undefined);
         expect(execFileSync('git', ['-C', repoDir, 'log', '-p', '--all'], { encoding: 'utf8' })).not.toContain('MALFORMED_FENCE_CANARY_733');
@@ -1262,7 +1262,7 @@ for (const backend of testBackends()) {
 
     test('Round 3: a staged flush validates every write and removal before it changes a file, and a path queued twice is removed once', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r3c-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r3c-'));
       try {
         await makeGitFixture(repoDir);
         const pwDir = join(repoDir, 'catalog-r3c');
@@ -1307,7 +1307,7 @@ for (const backend of testBackends()) {
 
     test('Round 3: confirm-role keeps tags and rewrites the body role line, --full keeps captions on a provider failure, legacy tombstones restore, adopt checks and copies one revision', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r3d-'));
+      const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r3d-'));
       try {
         await seedPublicEntities(engine);
         await addSource(engine, {
@@ -1468,7 +1468,7 @@ for (const backend of testBackends()) {
 
     test('Round 3: works restore returns argv and a shell-quoted command for a URL with query parameters', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r3e-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r3e-'));
       try {
         await makeGitFixture(repoDir);
         await seedPublicEntities(engine);
@@ -1482,10 +1482,10 @@ for (const backend of testBackends()) {
         await worksRemove(engine, 'git-works', slug, 'retracted');
         const restored = await worksRestore(engine, 'git-works', slug);
         expect(restored.catalog_restored).toBe(false);
-        expect(restored.next_argv).toEqual(['gbrain', 'works', 'add', displayUrl, '--source', 'git-works']);
-        expect(restored.next).toBe(`gbrain works add '${displayUrl}' --source git-works`);
+        expect(restored.next_argv).toEqual(['tenxbrain', 'works', 'add', displayUrl, '--source', 'git-works']);
+        expect(restored.next).toBe(`tenxbrain works add '${displayUrl}' --source git-works`);
         // The displayed command runs the URL as one argument.
-        const echoed = execFileSync('sh', ['-c', `set -- ${restored.next!.replace(/^gbrain /, '')}; printf '%s\\n' "$3"`], { encoding: 'utf8' }).trim();
+        const echoed = execFileSync('sh', ['-c', `set -- ${restored.next!.replace(/^tenxbrain /, '')}; printf '%s\\n' "$3"`], { encoding: 'utf8' }).trim();
         expect(echoed).toBe(displayUrl);
       } finally {
         await close();
@@ -1495,7 +1495,7 @@ for (const backend of testBackends()) {
 
     test('Round 3: archive import and feed sweeps reconcile links of checkpointed works, and an import stops on a provider rate limit', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r3f-'));
+      const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r3f-'));
       try {
         await seedPublicEntities(engine);
         await addSource(engine, { id: 'imp-works', publishedWorks: { record: 'database', ownerSlug: 'default:people/alice-example' } });
@@ -1572,7 +1572,7 @@ for (const backend of testBackends()) {
         expect(limited.imported).toBe(1);
         expect(limited.failed).toBe(0);
         expect(requested).toEqual(['q1', 'q2']);
-        expect(limited.resume_command).toBe(`gbrain works import '${quotaFile}' --source imp-works --resume ${limited.checkpoint_id}`);
+        expect(limited.resume_command).toBe(`tenxbrain works import '${quotaFile}' --source imp-works --resume ${limited.checkpoint_id}`);
         throttled = false;
         const afterQuota = await runWorksImport(engine, 'imp-works', { filePath: quotaFile, rawBytes: readFileSync(quotaFile), resumeCheckpointId: limited.checkpoint_id }, { http: quotaHttp });
         expect(afterQuota.imported).toBe(2);
@@ -1585,7 +1585,7 @@ for (const backend of testBackends()) {
 
     test('Round 4: staged Git never overwrites a file that only parses like the page, and holds a facts fence with an unread line out of Git', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r4a-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r4a-'));
       try {
         await makeGitFixture(repoDir);
         await seedPublicEntities(engine);
@@ -1644,7 +1644,7 @@ for (const backend of testBackends()) {
 
         // (3) A facts fence every line of which the parser read as a world row stays in Git ...
         const header = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|';
-        const fence = (rows: string[]) => `\n\n<!--- gbrain:facts:begin -->\n${header}\n${rows.join('\n')}\n<!--- gbrain:facts:end -->\n`;
+        const fence = (rows: string[]) => `\n\n<!--- tenxbrain:facts:begin -->\n${header}\n${rows.join('\n')}\n<!--- tenxbrain:facts:end -->\n`;
         const worldRow = (n: number, claim: string) => `| ${n} | ${claim} | fact | 1.0 | world | high | 2026-03-01 |  | manual |  |`;
         const worldPage = (await pageOf('r4a_world01'))!;
         await engine.putPage(slugOf('r4a_world01'), { ...worldPage, compiled_truth: `${worldPage.compiled_truth}${fence([worldRow(1, 'WORLD_CLAIM_STAYS_551')])}` }, { sourceId: 'my-works' });
@@ -1668,7 +1668,7 @@ for (const backend of testBackends()) {
 
     test('Round 4: a stale dispatch is refused inside the lease, a source retired mid-run stops the run at once, and link stamps follow applied edges only', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r4b-'));
+      const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r4b-'));
       try {
         await seedPublicEntities(engine);
         const requested: string[] = [];
@@ -1771,7 +1771,7 @@ for (const backend of testBackends()) {
 
     test('Round 4: an import resumes under its checkpoint options, charges the item budget, and stops on quota, timeout and writer backpressure with a resume handle', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r4c-'));
+      const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r4c-'));
       try {
         await seedPublicEntities(engine);
         await addSource(engine, { id: 'imp-works', publishedWorks: { record: 'database', ownerSlug: 'default:people/alice-example' } });
@@ -1867,7 +1867,7 @@ for (const backend of testBackends()) {
           const stopped = await runWorksImport(engine, 'imp-works', { filePath: file, rawBytes: readFileSync(file) }, { http }, managedSync);
           expect(stopped).toMatchObject({ partial_reason: 'pending_writes', failed: 0, held: 0 });
           expect(requested.length).toBe(2);
-          expect(stopped.resume_command).toBe(`gbrain works import ${file} --source imp-works --resume ${stopped.checkpoint_id}`);
+          expect(stopped.resume_command).toBe(`tenxbrain works import ${file} --source imp-works --resume ${stopped.checkpoint_id}`);
           expect(Object.values((await storedRows(stopped.checkpoint_id)).completed_rows).filter((row) => row.status === 'imported')).toEqual([]);
         }
       } finally {
@@ -1878,7 +1878,7 @@ for (const backend of testBackends()) {
 
     test('Round 4: works restore on a Git source rebuilds the command from the saved record (role, subtype, ownership, adoption target, alias)', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r4d-'));
+      const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r4d-'));
       try {
         await makeGitFixture(repoDir);
         await seedPublicEntities(engine);
@@ -1895,12 +1895,12 @@ for (const backend of testBackends()) {
         // (1) A snapshot added with a non-default role, subtype and ownership comes back with them.
         const talkUrl = 'https://acme-example.com/talks/keynote';
         const talk = await worksAddSingle(engine, 'git-works', { url: talkUrl, role: 'host', subtype: 'talk', ownership: 'third_party' }, { http });
-        expect(await removeAndRestore(slugOfAdd(talk))).toEqual(['gbrain', 'works', 'add', talkUrl, '--source', 'git-works', '--role', 'host', '--subtype', 'talk', '--ownership', 'third_party']);
+        expect(await removeAndRestore(slugOfAdd(talk))).toEqual(['tenxbrain', 'works', 'add', talkUrl, '--source', 'git-works', '--role', 'host', '--subtype', 'talk', '--ownership', 'third_party']);
 
         // (2) An adopted snapshot comes back through its adoption target, not a `works add` that the original page's URL would skip.
         await engine.putPage('articles/adopt-me', { type: 'media', title: 'Adopt Me', compiled_truth: 'Notes.', frontmatter: { url: 'https://acme-example.com/essays/adopt-me' } }, { sourceId: 'default' });
         const adopted = await worksAdopt(engine, 'git-works', 'default:articles/adopt-me', { role: 'host', subtype: 'essay' });
-        expect(await removeAndRestore(adopted.slug!)).toEqual(['gbrain', 'works', 'adopt', 'default:articles/adopt-me', '--source', 'git-works', '--role', 'host', '--subtype', 'essay']);
+        expect(await removeAndRestore(adopted.slug!)).toEqual(['tenxbrain', 'works', 'adopt', 'default:articles/adopt-me', '--source', 'git-works', '--role', 'host', '--subtype', 'essay']);
         // Following it restores the catalog page with its attribution and alias.
         const readopted = await worksAdopt(engine, 'git-works', 'default:articles/adopt-me', { role: 'host', subtype: 'essay' });
         const back = (await worksList(engine, { sourceId: 'git-works' })).sources[0]!.works.find((w) => w.slug === readopted.slug)!;
@@ -1912,7 +1912,7 @@ for (const backend of testBackends()) {
         await engine.putPage('articles/aliased', { type: 'media', title: 'Aliased', compiled_truth: 'Notes.', frontmatter: { url: aliasUrl } }, { sourceId: 'default' });
         const aliased = await worksAddSingle(engine, 'git-works', { url: aliasUrl, onExisting: 'alias' }, { http });
         expect('status' in aliased && aliased.status).toBe('added');
-        expect(await removeAndRestore(slugOfAdd(aliased))).toEqual(['gbrain', 'works', 'add', aliasUrl, '--source', 'git-works', '--on-existing', 'alias']);
+        expect(await removeAndRestore(slugOfAdd(aliased))).toEqual(['tenxbrain', 'works', 'add', aliasUrl, '--source', 'git-works', '--on-existing', 'alias']);
       } finally {
         await close();
         rmSync(repoDir, { recursive: true, force: true });
@@ -1921,7 +1921,7 @@ for (const backend of testBackends()) {
 
     test('Round 5: works refresh updates existing aliased/adopted entries and runWorksImport reports progress', async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
-      const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-pw-r5-'));
+      const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pw-r5-'));
       try {
         await seedPublicEntities(engine);
         await addSource(engine, { id: 'r5-works', publishedWorks: { record: 'database', ownerSlug: 'default:people/alice-example' } });

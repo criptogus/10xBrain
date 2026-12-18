@@ -1,5 +1,5 @@
 /**
- * The `calibration_profiles` table (decide family, group B): the profile `gbrain calibration` and the MCP
+ * The `calibration_profiles` table (decide family, group B): the profile `tenxbrain calibration` and the MCP
  * `get_calibration_profile` op read, the row the `calibration_profile` cycle phase writes (and the "has anything
  * changed" check in front of it), the brainstorm health and orchestrator reads of a profile's bias tags, the
  * calibration freshness and voice-gate doctor reads, and the undo-wave delete. SQL once for both engines, so a store
@@ -14,7 +14,7 @@ import type { BrainEngine } from '../engine.ts';
 
 type Raw = Pick<BrainEngine, 'executeRaw'>;
 
-/** The columns `gbrain calibration` reads. `id` is the BIGSERIAL as text; `generated_at` is a `Date`. */
+/** The columns `tenxbrain calibration` reads. `id` is the BIGSERIAL as text; `generated_at` is a `Date`. */
 export interface CalibrationProfileRow {
   id: string;
   source_id: string;

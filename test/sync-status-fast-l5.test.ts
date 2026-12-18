@@ -1,5 +1,5 @@
 /**
- * #6712 PR 2 (L5): a plain `gbrain sync status` skips its heavy reads but never reads as an all-clear (DX F1).
+ * #6712 PR 2 (L5): a plain `tenxbrain sync status` skips its heavy reads but never reads as an all-clear (DX F1).
  *
  * Protects: every field keeps its type when skipped (arrays stay arrays, `terminal_failures` reads `unknown`) and its
  * `<field>_read` sibling says `not_read` with the --detail command; `state` / `reason` are in the outcome vocabulary;
@@ -54,7 +54,7 @@ describe('plain sync status', () => {
     expect(status.cursors).toEqual([]);
     expect(status.terminal_failures).toMatchObject({ status: 'unknown' });
     for (const read of [status.checkpoint_blockers_read, status.cursors_read, status.terminal_failures_read]) {
-      expect(read).toMatchObject({ status: 'not_read', fix: { argv: ['gbrain', 'sync', 'status', '--source', SOURCE, '--detail', '--json'] } });
+      expect(read).toMatchObject({ status: 'not_read', fix: { argv: ['tenxbrain', 'sync', 'status', '--source', SOURCE, '--detail', '--json'] } });
     }
     expect(SYNC_STATUS_REASONS).toContain(status.reason);
     expect(status.next).toBeNull();
@@ -65,7 +65,7 @@ describe('plain sync status', () => {
     const status = await readSyncStatus(engine, SOURCE, { detail: false });
     expect(status.cursor).toBeNull();
     expect(status).toMatchObject({ state: 'resumable', reason: 'recovery_pending', recovery: { status: 'ok', count: 1, first: { request_id: held, blocked: false } } });
-    expect(status.next?.argv).toEqual(['gbrain', 'sync', '--source', SOURCE, '--no-pull', '--json']);
+    expect(status.next?.argv).toEqual(['tenxbrain', 'sync', '--source', SOURCE, '--no-pull', '--json']);
     const detailed = await readSyncStatus(engine, SOURCE);
     expect(detailed.next?.argv).toEqual(status.next?.argv);
   });
@@ -80,7 +80,7 @@ describe('plain sync status', () => {
     const status = await readSyncStatus(engine, SOURCE, { detail: false });
     expect(status.cursor).toBeNull();
     expect(status).toMatchObject({ state: 'resumable', reason: 'request_pending', oldest_blocker: { status: 'ok', request: { request_id: queued, state: 'queued' } }, recovery: { status: 'ok', count: 0 } });
-    expect(status.next?.argv).toEqual(['gbrain', 'sync', ...status.resume_argv]);
+    expect(status.next?.argv).toEqual(['tenxbrain', 'sync', ...status.resume_argv]);
     expect(status.next?.why).toContain(queued);
   });
 
@@ -93,7 +93,7 @@ describe('plain sync status', () => {
     } }) as unknown as BrainEngine;
     const status = await readSyncStatus(failing, SOURCE, { detail: false });
     expect(status).toMatchObject({ state: 'resumable', reason: 'status_unknown', recovery: { status: 'unknown' } });
-    expect(status.next?.argv).toEqual(['gbrain', 'sync', 'status', '--source', SOURCE, '--json']);
+    expect(status.next?.argv).toEqual(['tenxbrain', 'sync', 'status', '--source', SOURCE, '--json']);
   });
 
   test('--detail reads everything and marks it read', async () => {

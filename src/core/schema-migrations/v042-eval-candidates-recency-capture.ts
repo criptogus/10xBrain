@@ -6,7 +6,7 @@ export const v042: Migration = {
   // v0.29.1 — capture agent-explicit recency + salience choices for replay
   // reproducibility (D11 codex resolution).
   //
-  // Without these fields, `gbrain eval replay` cannot reproduce a captured
+  // Without these fields, `tenxbrain eval replay` cannot reproduce a captured
   // run: the live behavior depends on the resolved {salience, recency}
   // values, which are absent from v0.29.0's eval_candidates schema. Replays
   // of agent-explicit choices drift the same way as_of_ts replays drifted
@@ -14,7 +14,7 @@ export const v042: Migration = {
   //
   // All columns are nullable + additive. Pre-v0.29.1 rows stay valid. The
   // NDJSON `schema_version` STAYS at 1 — the new fields are optional, and
-  // gbrain-evals consumers that don't know about them ignore them
+  // tenxbrain-evals consumers that don't know about them ignore them
   // (standard permissive deserialization). No cross-repo coordination
   // required (codex pass-1 #C2 dissolved).
   //

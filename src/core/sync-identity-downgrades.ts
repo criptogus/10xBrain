@@ -1,7 +1,7 @@
 /**
  * #6729: inexact Git renames a sync could not confirm (see sync-rename-identity.ts) were split into a delete plus an
  * add, so the old page's facts, links and aliases stay on its soft-deleted slug. Each one is recorded here until the
- * pair gets a disposition: `gbrain sync status --json` lists it, doctor `rename_identity_downgrades` names it, the purge
+ * pair gets a disposition: `tenxbrain sync status --json` lists it, doctor `rename_identity_downgrades` names it, the purge
  * leaves its old page alone and the checkpoint sweep keeps the record while it is open, and the report names the
  * restore of the old page. There is no time window: a pair recorded before its remedy exists can still be repaired.
  *
@@ -10,7 +10,7 @@
  * or closed without merging) and its old page is still soft-deleted from that sync (`deleted_at` = `old_deleted_at`);
  * a restore, a purge or a later delete of the restored page closes it.
  *
- * Every surface names the remedy per pair (`identityRemedy`): the preview `gbrain repair rename-identity --source <id>
+ * Every surface names the remedy per pair (`identityRemedy`): the preview `tenxbrain repair rename-identity --source <id>
  * --slug <new>`, its apply with the plan hash (destructive consent), and what releases the purge hold. On a managed brain
  * carrying identity is unavailable (`managed_remedy_unavailable`), so the remedy there is `--close`.
  */
@@ -36,7 +36,7 @@ export interface IdentityDowngrade extends DowngradedRename {
   recorded_at: string; old_deleted_at: string;
   /** Set when the pair is remedied or closed without merging; the record is then closed. */
   disposition?: { kind: 'remedied' | 'closed'; at: string };
-  /** Read live: whether `gbrain restore` can write the old page back on this source (see `identityRestoreAvailable`). */
+  /** Read live: whether `tenxbrain restore` can write the old page back on this source (see `identityRestoreAvailable`). */
   restore_available?: boolean;
 }
 
@@ -158,9 +158,9 @@ export async function identityRemedyParts(engine: Pick<BrainEngine, 'executeRaw'
 }
 export type IdentityRemedyParts = Awaited<ReturnType<typeof identityRemedyParts>>;
 
-/** `gbrain repair rename-identity --source <id> --slug <new>` (`--from <old>` when another open pair shares the new slug). */
+/** `tenxbrain repair rename-identity --source <id> --slug <new>` (`--from <old>` when another open pair shares the new slug). */
 export function renameIdentityPreviewArgv(record: Pick<IdentityDowngrade, 'source_id' | 'new_slug' | 'old_slug'>, opts: { from?: boolean; close?: boolean } = {}): string[] {
-  return ['gbrain', 'repair', 'rename-identity', '--source', record.source_id, ...(record.new_slug ? ['--slug', record.new_slug] : []),
+  return ['tenxbrain', 'repair', 'rename-identity', '--source', record.source_id, ...(record.new_slug ? ['--slug', record.new_slug] : []),
     ...(opts.from || !record.new_slug ? ['--from', record.old_slug] : []), ...(opts.close ? ['--close'] : [])];
 }
 
@@ -223,9 +223,9 @@ export async function noteIdentityDowngrades<T extends { status: string; identit
  * old file, it refuses `canonical_file_absent` and names `--detach` (database-only) as the user's choice.
  */
 export const identityRestoreArgv = (record: Pick<IdentityDowngrade, 'source_id' | 'old_slug'>): string[] =>
-  ['gbrain', 'restore', record.old_slug, '--source-id', record.source_id, '--force'];
+  ['tenxbrain', 'restore', record.old_slug, '--source-id', record.source_id, '--force'];
 /** The read-only listing of a source's open records. */
-export const identityStatusArgv = (sourceId: string): string[] => ['gbrain', 'sync', 'status', '--source', sourceId, '--json'];
+export const identityStatusArgv = (sourceId: string): string[] => ['tenxbrain', 'sync', 'status', '--source', sourceId, '--json'];
 
 /** What the remedy of one pair does, for the report line and doctor. */
 export function remedyAction(record: IdentityDowngradeEntry): string {

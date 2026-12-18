@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { checkGrantNewOps } from '../src/commands/doctor/checks/grant-new-ops.ts';
@@ -31,9 +31,9 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  nagDir = mkdtempSync(join(tmpdir(), 'gbrain-9266-nag-'));
+  nagDir = mkdtempSync(join(tmpdir(), 'tenxbrain-9266-nag-'));
   __setUsageNagStatePathForTests(join(nagDir, 'nag.json'));
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   await engine.setConfig('mcp.default_surface_dcr', 'starter');
   await mintLegacyToken(engine, { name: 'legacy-a', scopes: ['read', 'write'], takesHolders: ['world'], allowedOperations: OPS });
   await provider.registerClientManual('oauth-a', ['client_credentials'], 'read write', [], 'default', undefined, undefined, undefined,

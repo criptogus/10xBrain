@@ -3,7 +3,7 @@
  * watermark never skipped and each pass paid for a patterns child. An
  * in-cycle run now waits `dream.patterns.min_interval_hours` (default 6, 0
  * off) after the partition's last COMPLETED run; a direct
- * `gbrain dream --phase patterns` and `--once` are not held to it, and the
+ * `tenxbrain dream --phase patterns` and `--once` are not held to it, and the
  * external-reflections partition keeps its own stamp.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
@@ -48,7 +48,7 @@ beforeAll(async () => {
   await engine.connect({ database_url: '' });
   await engine.initSchema();
   schemaVersion = (await engine.getConfig('version')) ?? '7';
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-cadence-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-cadence-'));
 }, 60_000);
 
 afterAll(async () => {
@@ -88,7 +88,7 @@ describe('patterns in-cycle cadence (#6297)', () => {
     const last = Date.parse(String(second.details.last_completed_at));
     expect(Date.parse(String(second.details.next_eligible_at))).toBe(last + 6 * 3_600_000);
     expect(second.summary).toContain(String(second.details.next_eligible_at));
-    expect((second.details.fix as { argv: string[] }).argv).toEqual(['gbrain', 'dream', '--phase', 'patterns']);
+    expect((second.details.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'dream', '--phase', 'patterns']);
   });
 
   test('a direct --phase run and --once are not held to the cadence', async () => {

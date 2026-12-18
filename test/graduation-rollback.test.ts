@@ -54,8 +54,8 @@ for (const [label, postgresUrl] of targets) {
       await runGraduation(runOpts(hash, extra));
     }
     const rollbackOpts = (extra: Record<string, unknown> = {}) => ({ env: {}, deps: h.deps, handoffTimeoutMs: 1_000, ...extra });
-    const manifest = () => readGraduationManifest(join(h.gbrainDir, 'graduation-manifest.json'))!;
-    const config = () => JSON.parse(readFileSync(join(h.gbrainDir, 'config.json'), 'utf8'));
+    const manifest = () => readGraduationManifest(join(h.tenxbrainDir, 'graduation-manifest.json'))!;
+    const config = () => JSON.parse(readFileSync(join(h.tenxbrainDir, 'config.json'), 'utf8'));
 
     async function assertTargetAuthoritative(): Promise<void> {
       expect((await readGraduationRow(h.target))?.state).toBe('authoritative');
@@ -192,7 +192,7 @@ for (const [label, postgresUrl] of targets) {
         expect(refused.message).toContain('grad_probe');
         expect(refused.fix?.consent).toEqual(['destructive']);
         const hash = refused.fix!.plan_hash!;
-        expect(refused.fix?.argv).toEqual(['gbrain', 'migrate', '--rollback-to-source', '--yes', '--expect', hash]);
+        expect(refused.fix?.argv).toEqual(['tenxbrain', 'migrate', '--rollback-to-source', '--yes', '--expect', hash]);
         expect(manifest().state).toBe('graduated');
         await assertTargetAuthoritative();
         const wrong = await refusal(rollbackGraduation(rollbackOpts({ yes: true, expectPlanHash: '0000000000000000' })));
@@ -262,7 +262,7 @@ for (const [label, postgresUrl] of targets) {
 }
 
 describe('retainedCopyMissingError', () => {
-  const retainedPath = '/home/alice-example/.gbrain/brain.pglite.graduated-run-7';
+  const retainedPath = '/home/alice-example/.tenxbrain/brain.pglite.graduated-run-7';
   const rendered = () => toAgentError(retainedCopyMissingError({ runId: 'run-7', retainedPath }),
     { transport: 'cli', command: 'migrate', render: cliRenderContext() });
 
@@ -278,7 +278,7 @@ describe('retainedCopyMissingError', () => {
 
   test('verifies read-only and tells the user the brain stays on Postgres', () => {
     const env = rendered();
-    expect(env.fix?.verify?.argv).toEqual(['gbrain', 'migrate', '--status', '--json']);
+    expect(env.fix?.verify?.argv).toEqual(['tenxbrain', 'migrate', '--status', '--json']);
     expect(env.why).toContain('before changing anything');
     expect(env.fix?.user_message).toContain('stays on Postgres');
     expect(JSON.stringify(env)).not.toMatch(/discard-source|rm -rf/);

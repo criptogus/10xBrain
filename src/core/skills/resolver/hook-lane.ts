@@ -1,6 +1,6 @@
 /**
- * Thin wrapper over @gskills/core/hook-lane wiring gbrain's host-specs paths,
- * detached gbrain spawn, SessionStart saves refresh, and compiled-aware
+ * Thin wrapper over @gskills/core/hook-lane wiring tenxbrain's host-specs paths,
+ * detached tenxbrain spawn, SessionStart saves refresh, and compiled-aware
  * hook-worker entry URL. Uses @gskills/core's config.toml-aware Codex inventory.
  */
 import { mkdir, stat, writeFile } from 'node:fs/promises';
@@ -23,7 +23,7 @@ import {
   codexHooksPath,
 } from '../../bootstrap/host-specs.ts';
 import { spawn } from '../../spawn.ts';
-import { gbrainHostPaths, gbrainRuntime } from './host.ts';
+import { tenxbrainHostPaths, tenxbrainRuntime } from './host.ts';
 import { startLaneWorker, workerEntry, WORKER_SRC_PATH } from './lane-worker.ts';
 
 export {
@@ -51,7 +51,7 @@ const SPAWN_INTERVAL_MS = 60_000;
 
 function selfArgv(args: readonly string[]): string[] {
   const exec = process.execPath;
-  return /[/\\]gbrain(\.exe)?$/.test(exec) ? [exec, ...args] : [exec, process.argv[1]!, ...args];
+  return /[/\\]tenxbrain(\.exe)?$/.test(exec) ? [exec, ...args] : [exec, process.argv[1]!, ...args];
 }
 
 const defaultEnv = (): NodeJS.ProcessEnv => process.env;
@@ -80,16 +80,16 @@ async function scheduleObserveRefresh(
 
 function laneRuntime(env: NodeJS.ProcessEnv | undefined, managedDir: string | undefined) {
   const paths = env
-    ? gbrainHostPaths({ env, managedDir })
+    ? tenxbrainHostPaths({ env, managedDir })
     : {
-        ...gbrainHostPaths({ managedDir }),
+        ...tenxbrainHostPaths({ managedDir }),
         claudeUserSettings: claudeUserSettingsPath(),
         claudeManagedSettings: claudeManagedSettingsPaths(managedDir),
         claudeUserSkillsDir: claudeUserSkillsDir(),
         codexHooksFile: codexHooksPath(),
         codexConfigFile: codexConfigPath(),
       };
-  return gbrainRuntime({ env, managedDir, paths });
+  return tenxbrainRuntime({ env, managedDir, paths });
 }
 
 export async function readLaneSettings(home: string, env: NodeJS.ProcessEnv = defaultEnv()) {
@@ -106,7 +106,7 @@ export async function skillResolverOwner(
   try {
     runtime = laneRuntime(undefined, managedDir);
   } catch {
-    return undefined; /* silent-read-ok: invalid GBRAIN_HOME fails open in owner election */
+    return undefined; /* silent-read-ok: invalid TENX_HOME fails open in owner election */
   }
   return coreSkillResolverOwner(
     harness,
@@ -128,7 +128,7 @@ export async function runSkillResolverLane(event: string, harness: LaneHarness, 
   try {
     runtime = laneRuntime(io.env, io.managedDir);
   } catch {
-    return 0; /* silent-read-ok: invalid GBRAIN_HOME fails open with exit 0 */
+    return 0; /* silent-read-ok: invalid TENX_HOME fails open with exit 0 */
   }
   const env = io.env ?? defaultEnv();
   const spawnWithIo = (argv: string[]) => (io.spawn ? io.spawn(argv) : spawnDetachedRaw(argv, env));
@@ -138,7 +138,7 @@ export async function runSkillResolverLane(event: string, harness: LaneHarness, 
     onSessionStartRefresh: (h, home) => scheduleObserveRefresh(home, h, spawnWithIo),
     spawn: {
       spawnDetached(argv, opts) {
-        const cmd = argv[0] === 'gbrain' ? selfArgv(argv.slice(1)) : [...argv];
+        const cmd = argv[0] === 'tenxbrain' ? selfArgv(argv.slice(1)) : [...argv];
         if (io.spawn) { io.spawn(cmd); return true; }
         spawnDetachedRaw(cmd, opts.env ?? env);
         return true;

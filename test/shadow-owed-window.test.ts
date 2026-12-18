@@ -29,7 +29,7 @@ manifestIsRunningBuild();
 const NOW = new Date('2026-12-01T00:00:00Z');
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-owed-window-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-owed-window-')); dirs.push(d); return d; };
 
 const alive = (pid: number): boolean => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const gone = async (...pids: number[]): Promise<void> => { const until = Date.now() + 10_000; while (pids.some(alive) && Date.now() < until) await new Promise((r) => setTimeout(r, 10)); };
@@ -119,7 +119,7 @@ function rig(overrides: Record<string, unknown> = {}) {
   const dead = deadPid();
   const sup = new ShadowSupervisor({
     dir, argv: ['x'], recordFault() {}, stillEnabled: () => true, maxBufferedBytes: 1_000_000, retryMs: 10, minBackoffMs: 0, owedWindowMs: 60_000,
-    spawn: ((_c: string, _a: string[], options: { env: Record<string, string> }) => { const c = new Pipe(dead); c.onWrite = () => state.onRecord?.({ marker: 'line' } as never); children.push(c); sessions.push(options.env.GBRAIN_SHADOW_SESSION!); return c; }) as never,
+    spawn: ((_c: string, _a: string[], options: { env: Record<string, string> }) => { const c = new Pipe(dead); c.onWrite = () => state.onRecord?.({ marker: 'line' } as never); children.push(c); sessions.push(options.env.TENX_SHADOW_SESSION!); return c; }) as never,
     writeOwed: (d: string, rec: OwedRecord) => {
       if (state.fault === 'before-rename') throw new Error('EIO');
       writeOwed(d, rec); written.push(rec); state.onRecord?.(rec);
@@ -178,7 +178,7 @@ describe('OWC: the window on the supervisor', () => {
   test('the production window is OWED_WINDOW_MS (100 ms): the marker names the moment the window ends', () => {
     expect(OWED_WINDOW_MS).toBe(100);
     const dir = tmp(); const sessions: string[] = [];
-    const sup = new ShadowSupervisor({ dir, argv: ['x'], recordFault() {}, stillEnabled: () => true, now: () => 5_000, spawn: ((_c: string, _a: string[], o: { env: Record<string, string> }) => { sessions.push(o.env.GBRAIN_SHADOW_SESSION!); return new Pipe(deadPid()); }) as never } as never);
+    const sup = new ShadowSupervisor({ dir, argv: ['x'], recordFault() {}, stillEnabled: () => true, now: () => 5_000, spawn: ((_c: string, _a: string[], o: { env: Record<string, string> }) => { sessions.push(o.env.TENX_SHADOW_SESSION!); return new Pipe(deadPid()); }) as never } as never);
     try { expect(sup.send(sample(0))).toBe(true); expect(readOwed(dir, sessions[0]!)).toMatchObject({ v: 2, open_until: 5_100 }); } finally { sup.stop(); }
   });
 
@@ -572,7 +572,7 @@ describe('OWC ship-p1 R1: a settled window loss is still a loss to every reader 
 describe('OWC: the child books a window the serving process never closed', () => {
   const ADDON = async () => ({ ok: true as const, addon: { target: 'linux-x64-glibc', engineAbi: 1, engineBuild: 'b1', catalogVersion: 3 } as never });
   const BASE = { loadAddon: ADDON, capabilities: () => ['search', 'pages'], readinessPolicyHash: () => 'p1', heartbeatMs: 60_000, childId: 'c1' };
-  const run = async (record: Partial<OwedRecord>, lines: string): Promise<{ by: Record<string, number>; settled: unknown; fileLeft: boolean; after: Record<string, number>; gone: boolean }> => withEnv({ GBRAIN_HOME: tmp() }, async () => {
+  const run = async (record: Partial<OwedRecord>, lines: string): Promise<{ by: Record<string, number>; settled: unknown; fileLeft: boolean; after: Record<string, number>; gone: boolean }> => withEnv({ TENX_HOME: tmp() }, async () => {
     const dir = tmp();
     writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never);
     writeOwed(dir, { v: 1, session: 'sess-1', serving_pid: process.pid, owed: 1, closed: false, child_exited: false, ...record });
@@ -637,7 +637,7 @@ describe('OWC ship-p4: the stale-tombstone cleanup, the child stamp and the chil
     const seed = (dir: string): void => { writeSeedRecord(dir, { version: 1, seed_id: 'seed-1', started_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z', unseeded_gap_rows_total: 0, unseeded_gap_rows: {}, relations: {}, digests: true } as never); };
     const replay = (n: number): string => JSON.stringify({ t: 'write', op: 'putPage', v: WRITE_SAMPLE_FORMAT, producer_adapter_version: shadowAdapterVersion(), args: encodeArgs([`people/p4-${n}-example`, { type: 'person', title: `P ${n}`, compiled_truth: 'P.', timeline: '' }]) as unknown[], pre: { sources: [], pages: [], links: [] }, post: { pages: [null], links: [] } }) + '\n';
     test('C: a child that books the window at the end of its input holds a blocker that names its own epoch, so a later epoch\'s owner pass never reads that window as its own', async () => {
-      await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+      await withEnv({ TENX_HOME: tmp() }, async () => {
         const dir = tmp(); seed(dir);
         writeOwed(dir, { v: 2, session: 'sess-1', serving_pid: deadPid(), child_pid: deadPid(), owed: 1, closed: false, child_exited: false, open_until: Date.now() + 60_000 });
         const input = new PassThrough();
@@ -652,7 +652,7 @@ describe('OWC ship-p4: the stale-tombstone cleanup, the child stamp and the chil
       });
     }, 30_000);
     test('D: a child that dies in the drain (its replays still unsettled) has booked no window yet: the next owner books the whole deficit, ONE write_window_lost for the one window', async () => {
-      await withEnv({ GBRAIN_HOME: tmp() }, async () => {
+      await withEnv({ TENX_HOME: tmp() }, async () => {
         const dir = tmp(); seed(dir);
         writeOwed(dir, { v: 2, session: 'sess-1', serving_pid: deadPid(), child_pid: deadPid(), owed: 3, closed: false, child_exited: false, open_until: Date.now() + 60_000 });
         const input = new PassThrough(); let exitCode = null as number | null; const seen: { v?: { before: number | undefined; after: number | undefined } } = {};

@@ -55,7 +55,7 @@ export interface ExtractAtomsDrainFailure {
   source: string;
   /** Bounded, sanitized failure reason (secrets/connection info redacted). */
   reason: string;
-  /** #7514: a write that did not commit: its request id (`gbrain write-request` explains it) and the refusal's own code. */
+  /** #7514: a write that did not commit: its request id (`tenxbrain write-request` explains it) and the refusal's own code. */
   request_id?: string;
   code?: string;
 }
@@ -483,7 +483,7 @@ export function batchProviderFailureClass(halted: unknown, failures: ReadonlyArr
 
 // ─── Shared wiring helper (v0.42.x #1685 DECISION 5A) ──────────────────────
 //
-// ONE drain path, three callers: `gbrain dream --phase extract_atoms --drain`
+// ONE drain path, three callers: `tenxbrain dream --phase extract_atoms --drain`
 // (dream.ts), the `extract-atoms-drain` Minion handler (jobs.ts), and the
 // autopilot auto-drain submission (which routes through the handler). Before
 // this helper the lock/batch/count wiring lived inline in dream.ts:482; a second
@@ -502,8 +502,8 @@ export function batchProviderFailureClass(halted: unknown, failures: ReadonlyArr
 export interface DrainForSourceOpts {
   /**
    * The RESOLVED source id, or `undefined` for the legacy unscoped cycle.
-   * `undefined` → `cycleLockIdFor(undefined)` = the bare `gbrain-cycle` lock the
-   * unscoped routine cycle holds; a real id → `gbrain-cycle:<id>`. Either way the
+   * `undefined` → `cycleLockIdFor(undefined)` = the bare `tenxbrain-cycle` lock the
+   * unscoped routine cycle holds; a real id → `tenxbrain-cycle:<id>`. Either way the
    * drain and the routine cycle for THIS source genuinely contend (Codex #9).
    * The extraction/backlog source is `sourceId ?? 'default'`.
    */

@@ -1,7 +1,7 @@
 /**
  * harness-bridge.ts — plan/apply core for the cathedral-7 skill bridge.
  *
- * Hermetic synthetic gbrain root (the skillpack-scaffold.test.ts fixture
+ * Hermetic synthetic tenxbrain root (the skillpack-scaffold.test.ts fixture
  * pattern): every path — persona filtering through the manifest universe,
  * the frontmatter fail-loud gate (the codex session-brick guard), stub
  * rendering with shared-dep closure, mode-conflict ground truth from the
@@ -56,11 +56,11 @@ function tmp(prefix: string): string {
 const SKILL_MD = (name: string) =>
   `---\nname: ${name}\ndescription: fixture skill ${name}\ntriggers:\n  - ${name} things\n---\n# ${name}\n\nBody of ${name}. See ../conventions/style.md.\n`;
 
-/** Synthetic gbrain root: lane = ({alpha, gamma} ∖ {gamma}) ∪ {beta}. */
+/** Synthetic tenxbrain root: lane = ({alpha, gamma} ∖ {gamma}) ∪ {beta}. */
 function fixtureRoot(): string {
   const root = tmp('gb-bridge-root-');
   mkdirSync(join(root, 'src'), { recursive: true });
-  writeFileSync(join(root, 'src', 'cli.ts'), '// stub (findGbrainRoot pairs this with openclaw.plugin.json)');
+  writeFileSync(join(root, 'src', 'cli.ts'), '// stub (findtenxbrainRoot pairs this with openclaw.plugin.json)');
   writeFileSync(
     join(root, 'openclaw.plugin.json'),
     JSON.stringify({
@@ -103,7 +103,7 @@ const APPLY = (dest: string, statePath: string, overrides: Record<string, unknow
   harness: 'claude-code',
   scope: 'user' as const,
   persona: 'tester',
-  gbrainVersion: '0.0.0-test',
+  tenxbrainVersion: '0.0.0-test',
   statePath,
   nowIso: '2026-08-16T00:00:00Z',
   ...overrides,
@@ -113,7 +113,7 @@ describe('plan', () => {
   test('manifest universe: a lane addition absent from openclaw#skills enumerates fine', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
-    const plan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' });
+    const plan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' });
     const rels = plan.items.map(i => i.relTarget).sort();
     expect(rels).toEqual(['_rules.md', 'alpha/SKILL.md', 'alpha/aux.md', 'beta/SKILL.md', 'conventions/style.md']);
     expect(plan.modeConflicts).toEqual([]);
@@ -122,7 +122,7 @@ describe('plan', () => {
   test('unknown slug fails naming skills/manifest.json', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
-    expect(() => planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['zzz'], mode: 'full' })).toThrow(
+    expect(() => planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['zzz'], mode: 'full' })).toThrow(
       /skills\/manifest\.json/,
     );
   });
@@ -131,7 +131,7 @@ describe('plan', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     try {
-      planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha', 'nofm'], mode: 'full' });
+      planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha', 'nofm'], mode: 'full' });
       expect.unreachable();
     } catch (err) {
       expect(err).toBeInstanceOf(BridgeError);
@@ -147,7 +147,7 @@ describe('apply', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    const plan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' });
+    const plan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' });
     const r1 = applyHarnessBridge(plan, APPLY(dest, statePath));
     expect(r1.summary.wroteNew).toBe(5);
     expect(r1.summary.skippedExisting).toBe(0);
@@ -155,7 +155,7 @@ describe('apply', () => {
     // Local edit, then re-run: never clobbered, counted as skipped.
     const edited = join(dest, 'alpha', 'SKILL.md');
     writeFileSync(edited, readFileSync(edited, 'utf-8') + '\nLOCAL EDIT\n');
-    const plan2 = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' });
+    const plan2 = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' });
     const r2 = applyHarnessBridge(plan2, APPLY(dest, statePath));
     expect(r2.summary.wroteNew).toBe(0);
     expect(r2.summary.skippedExisting).toBe(5);
@@ -166,7 +166,7 @@ describe('apply', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    const plan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' });
+    const plan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' });
     const r = applyHarnessBridge(plan, APPLY(dest, statePath, { dryRun: true }));
     expect(r.summary.wroteNew).toBeGreaterThan(0);
     expect(readdirSync(dest)).toEqual([]);
@@ -179,7 +179,7 @@ describe('apply', () => {
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
     mkdirSync(join(dest, 'alpha'), { recursive: true });
     writeFileSync(join(dest, 'alpha', 'SKILL.md'), SKILL_MD('alpha') + 'USER OWNED\n');
-    const plan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' });
+    const plan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' });
     applyHarnessBridge(plan, APPLY(dest, statePath));
     const entry = findBridgeEntry(loadBridgeState({ statePath }), { harness: 'claude-code', dest })!;
     expect(entry.written.alpha.files['alpha/SKILL.md']).toBeUndefined(); // skipped_existing ≠ owned
@@ -190,7 +190,7 @@ describe('apply', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    const plan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['beta'], mode: 'full' });
+    const plan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['beta'], mode: 'full' });
     applyHarnessBridge(plan, APPLY(dest, statePath));
     const entry = findBridgeEntry(loadBridgeState({ statePath }), { harness: 'claude-code', dest })!;
     const onDisk = readFileSync(join(dest, 'beta', 'SKILL.md'));
@@ -203,14 +203,14 @@ describe('stub mode', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    const plan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'stub' });
+    const plan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'stub' });
     applyHarnessBridge(plan, APPLY(dest, statePath));
 
     const stub = readFileSync(join(dest, 'alpha', 'SKILL.md'), 'utf-8');
     expect(stub).toContain(STUB_MARKER);
     expect(stub.startsWith('---\nname: alpha\n')).toBe(true); // frontmatter verbatim
     expect(stub).toContain('get_skill');
-    expect(stub).toContain('gbrain skill alpha'); // CLI fallback (a real generated command)
+    expect(stub).toContain('tenxbrain skill alpha'); // CLI fallback (a real generated command)
     expect(stub).not.toContain('Body of alpha'); // cold invariant: no source body
     // Shared deps AND aux files ship even in stub mode — cold-pulled bodies
     // reference both (../conventions/… and sibling files); get_skill serves
@@ -225,15 +225,15 @@ describe('stub mode', () => {
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
     // full install, then a stub plan → conflict; the slug's items are gone.
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
-    const stubPlan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'stub' });
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
+    const stubPlan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'stub' });
     expect(stubPlan.modeConflicts).toEqual(['alpha']);
     expect(stubPlan.items.every(i => i.slug !== 'alpha')).toBe(true);
     // stub install elsewhere, then a full plan → conflict (state absent —
     // the marker alone is ground truth).
     const dest2 = tmp('gb-bridge-dest2-');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest2, slugs: ['beta'], mode: 'stub' }), APPLY(dest2, statePath));
-    const fullPlan = planHarnessBridge({ gbrainRoot: root, destDir: dest2, slugs: ['beta'], mode: 'full' });
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest2, slugs: ['beta'], mode: 'stub' }), APPLY(dest2, statePath));
+    const fullPlan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest2, slugs: ['beta'], mode: 'full' });
     expect(fullPlan.modeConflicts).toEqual(['beta']);
     expect(fullPlan.items.every(i => i.slug !== 'beta')).toBe(true);
     // Applying the conflicted plan never converts the stub and never flips
@@ -285,7 +285,7 @@ describe('remove', () => {
     const sibling = tmp('gb-bridge-sibling-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
     for (const target of [dest, sibling]) {
-      applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: target, slugs: ['alpha'], mode: 'full' }), APPLY(target, statePath));
+      applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: target, slugs: ['alpha'], mode: 'full' }), APPLY(target, statePath));
     }
     const before = loadBridgeState({ statePath });
     rmSync(dest, { recursive: true });
@@ -310,7 +310,7 @@ describe('remove', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
     const remove = (opts: { slugs?: string[] | null; dryRun?: boolean } = {}) => removeHarnessBridge({
       harness: 'claude-code', destDir: dest, slugs: opts.slugs ?? null, statePath, dryRun: opts.dryRun ?? false, nowIso: '2026-08-16T00:00:00Z',
     });
@@ -339,7 +339,7 @@ describe('remove', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' }), APPLY(dest, statePath));
     rmSync(dest, { recursive: true });
 
     removeHarnessBridge({ harness: 'claude-code', destDir: dest, slugs: ['alpha'], statePath, nowIso: '2026-08-16T00:00:00Z' });
@@ -354,7 +354,7 @@ describe('remove', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
     const remove = () => removeHarnessBridge({
       harness: 'claude-code', destDir: dest, slugs: null, statePath, nowIso: '2026-08-16T00:00:00Z',
     });
@@ -372,7 +372,7 @@ describe('remove', () => {
     const sibling = tmp('gb-bridge-sibling-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
     const lockPath = `${statePath}.lock`;
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
     expect(existsSync(lockPath)).toBe(false);
 
     writeFileSync(lockPath, `${process.pid}\nheld-token\n`, { flag: 'wx' });
@@ -383,7 +383,7 @@ describe('remove', () => {
     }
 
     rmSync(dest, { recursive: true });
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: sibling, slugs: ['alpha'], mode: 'full' }), APPLY(sibling, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: sibling, slugs: ['alpha'], mode: 'full' }), APPLY(sibling, statePath));
     removeHarnessBridge({ harness: 'claude-code', destDir: dest, slugs: null, statePath, nowIso: '2026-08-16T00:00:00Z' });
     expect(existsSync(lockPath)).toBe(false);
     expect(findBridgeEntry(loadBridgeState({ statePath }), { harness: 'claude-code', dest })).toBeUndefined();
@@ -397,7 +397,7 @@ describe('remove', () => {
     // Pre-existing user file inside a slug dir the bridge also writes to.
     mkdirSync(join(dest, 'alpha'), { recursive: true });
     writeFileSync(join(dest, 'alpha', 'user-note.md'), 'mine\n');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' }), APPLY(dest, statePath));
 
     const r = removeHarnessBridge({
       harness: 'claude-code',
@@ -420,7 +420,7 @@ describe('remove', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
     const edited = join(dest, 'alpha', 'SKILL.md');
     writeFileSync(edited, readFileSync(edited, 'utf-8') + '\nMY EDIT\n');
 
@@ -460,7 +460,7 @@ describe('surface + servability contracts', () => {
     // comes back — install → discover → cold-invoke, complete.
     const dest = tmp('gb-bridge-invoke-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    const plan = planHarnessBridge({ gbrainRoot: REPO_ROOT, destDir: dest, slugs: ['query'], mode: 'stub' });
+    const plan = planHarnessBridge({ tenxbrainRoot: REPO_ROOT, destDir: dest, slugs: ['query'], mode: 'stub' });
     applyHarnessBridge(plan, APPLY(dest, statePath));
     expect(readFileSync(join(dest, 'query', 'SKILL.md'), 'utf-8')).toContain(STUB_MARKER);
 
@@ -484,7 +484,7 @@ describe('review-driven hardening (ship pre-landing findings)', () => {
     const dest = tmp('gb-bridge-dest-');
     const stateDir = tmp('gb-bridge-st-');
     const statePath = join(stateDir, 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
     // Canary outside dest + a tampered ledger relpath pointing at it.
     const canary = join(stateDir, 'canary.txt');
     writeFileSync(canary, 'precious');
@@ -521,14 +521,14 @@ describe('review-driven hardening (ship pre-landing findings)', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-dest-');
     const statePath = join(tmp('gb-bridge-st-'), 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], mode: 'full' }), APPLY(dest, statePath));
     // alpha: LOCAL edit; beta: UPSTREAM drift.
     const alphaPath = join(dest, 'alpha', 'SKILL.md');
     const localContent = readFileSync(alphaPath, 'utf-8') + '\nMY LOCAL EDIT\n';
     writeFileSync(alphaPath, localContent);
     writeFileSync(join(root, 'skills', 'beta', 'SKILL.md'), SKILL_MD('beta').replace('Body of beta', 'Body of beta MOVED'));
     const { runHarnessReferenceApply } = require('../src/core/skillpack/harness-bridge.ts') as typeof import('../src/core/skillpack/harness-bridge.ts');
-    const r = runHarnessReferenceApply({ gbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], harness: 'claude-code', statePath });
+    const r = runHarnessReferenceApply({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha', 'beta'], harness: 'claude-code', statePath });
     expect(r.summary.refusedLocalEdit).toBe(1);
     expect(r.summary.totalHunksApplied).toBeGreaterThan(0);
     expect(readFileSync(alphaPath, 'utf-8')).toBe(localContent); // edit kept
@@ -540,10 +540,10 @@ describe('review-driven hardening (ship pre-landing findings)', () => {
     const dest = tmp('gb-bridge-dest-');
     const stateDir = tmp('gb-bridge-st-');
     const statePath = join(stateDir, 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'stub' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'stub' }), APPLY(dest, statePath));
     rmSync(statePath);
     const { runHarnessReference } = require('../src/core/skillpack/harness-bridge.ts') as typeof import('../src/core/skillpack/harness-bridge.ts');
-    const ref = runHarnessReference({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
+    const ref = runHarnessReference({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], harness: 'claude-code', statePath });
     expect(ref.summary.missing).toBe(0); // alpha/aux.md expected-absent, judged by the file marker
     expect(ref.summary.differs).toBe(0);
   });
@@ -557,7 +557,7 @@ describe('bridge-state locking across full write sections (#10098)', () => {
     const statePath = join(tmp('gb-bridge-lock-st-'), 'state.json');
     const lock = acquireFileLockSync(`${statePath}.lock`, { code: 'skillpack_state_locked', timeoutMs: 1_000 });
     try {
-      const plan = planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' });
+      const plan = planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' });
       expect(() =>
         applyHarnessBridge(plan, { ...APPLY(dest, statePath), lockTimeoutMs: 120 }),
       ).toThrow(/holds.*state\.json\.lock/);
@@ -572,7 +572,7 @@ describe('bridge-state locking across full write sections (#10098)', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-lock-rm-dest-');
     const statePath = join(tmp('gb-bridge-lock-rm-st-'), 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['alpha'], mode: 'full' }), APPLY(dest, statePath));
     const skillPath = join(dest, 'alpha', 'SKILL.md');
     expect(existsSync(skillPath)).toBe(true);
 
@@ -600,7 +600,7 @@ describe('bridge-state locking across full write sections (#10098)', () => {
     const root = fixtureRoot();
     const dest = tmp('gb-bridge-lock-ref-dest-');
     const statePath = join(tmp('gb-bridge-lock-ref-st-'), 'state.json');
-    applyHarnessBridge(planHarnessBridge({ gbrainRoot: root, destDir: dest, slugs: ['beta'], mode: 'full' }), APPLY(dest, statePath));
+    applyHarnessBridge(planHarnessBridge({ tenxbrainRoot: root, destDir: dest, slugs: ['beta'], mode: 'full' }), APPLY(dest, statePath));
     const betaPath = join(dest, 'beta', 'SKILL.md');
     const before = readFileSync(betaPath, 'utf-8');
     writeFileSync(join(root, 'skills', 'beta', 'SKILL.md'), SKILL_MD('beta').replace('Body of beta', 'Body of beta UPDATED'));
@@ -609,7 +609,7 @@ describe('bridge-state locking across full write sections (#10098)', () => {
     try {
       expect(() =>
         runHarnessReferenceApply({
-          gbrainRoot: root,
+          tenxbrainRoot: root,
           destDir: dest,
           slugs: ['beta'],
           harness: 'claude-code',

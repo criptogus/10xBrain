@@ -44,7 +44,7 @@ describe('context.ts grant and fence refusals (B6/B7)', () => {
     expect(e.code).toBe('permission_denied');
     expect(e.suggestion).not.toContain('<name>');
     expect(e.fix).toMatchObject({
-      argv: ['gbrain', 'auth', 'rescope-token', '--id', LEGACY_PRINCIPAL_UUID, '--sources', '<sources>'],
+      argv: ['tenxbrain', 'auth', 'rescope-token', '--id', LEGACY_PRINCIPAL_UUID, '--sources', '<sources>'],
       actor: 'host_admin', consent: ['credentials'], inputs: [{ name: 'sources' }],
     });
     const env = toAgentError(e, { transport: 'http', op: 'put_page', render: render('http') });
@@ -54,7 +54,7 @@ describe('context.ts grant and fence refusals (B6/B7)', () => {
   test('no-source grant without a nameable token lists the tokens instead of printing a placeholder', () => {
     for (const auth of [undefined, oauth({ clientId: 'tok', principal: { kind: 'legacy_token', id: 'not-a-uuid' } })]) {
       const e = noSourceGrantError('POST /ingest', auth);
-      expect(e.fix).toMatchObject({ argv: ['gbrain', 'auth', 'list'], actor: 'host_admin', consent: [] });
+      expect(e.fix).toMatchObject({ argv: ['tenxbrain', 'auth', 'list'], actor: 'host_admin', consent: [] });
       expect(e.fix?.inputs).toBeUndefined();
       expect(e.suggestion).toContain('token list');
       const env = toAgentError(e, { transport: 'http', op: 'put_page', render: render('http') });
@@ -65,18 +65,18 @@ describe('context.ts grant and fence refusals (B6/B7)', () => {
   test('operation-snapshot refusal regrants the exact op for an OAuth client', async () => {
     const e = await caught(() => enforceBoundClientOpAllowList(oauth({ allowedOperations: ['get_page'] }), { name: 'put_page', scope: 'write', mutating: true }));
     expect(e.detail).toBe('fence=operation_grant');
-    expect(e.fix).toMatchObject({ argv: ['gbrain', 'auth', 'rescope-client', 'cli-alpha', '--allowed-operations', 'get_page,put_page'], actor: 'host_admin' });
+    expect(e.fix).toMatchObject({ argv: ['tenxbrain', 'auth', 'rescope-client', 'cli-alpha', '--allowed-operations', 'get_page,put_page'], actor: 'host_admin' });
   });
 
   test('slug-bound refusal fills the client id instead of <id>', async () => {
     const e = await caught(() => enforceBoundClientOpAllowList(oauth({ boundSlugPrefixes: ['wiki/agents/alpha/'] }), { name: 'sources_remove', scope: 'admin', mutating: true }));
-    expect(e.suggestion).toContain('gbrain auth rescope-client cli-alpha --bound-slug-prefixes none');
+    expect(e.suggestion).toContain('tenxbrain auth rescope-client cli-alpha --bound-slug-prefixes none');
     expect(e.suggestion).not.toContain('<id>');
   });
 
   test('degraded fence projection points the host at the migrations', async () => {
     const e = await caught(() => enforceBoundClientOpAllowList(oauth({ fenceProjectionDegraded: true }), { name: 'delete_page', scope: 'write', mutating: true }));
-    expect(e.fix).toMatchObject({ argv: ['gbrain', 'apply-migrations', '--yes', '--no-autopilot-install'], actor: 'host_admin' });
+    expect(e.fix).toMatchObject({ argv: ['tenxbrain', 'apply-migrations', '--yes', '--no-autopilot-install'], actor: 'host_admin' });
   });
 });
 
@@ -84,13 +84,13 @@ describe('context.ts source scope (B2)', () => {
   test('out-of-grant source keeps its hint and lists the readable sources', async () => {
     const e = await caught(() => resolveRequestedScope(ctxOf({ auth: oauth({ allowedSources: ['work'] }) }), 'notes'));
     expect(e.suggestion).toBe('Request access to this source, or omit source_id to search within your grant.');
-    expect(e.fix).toMatchObject({ mcp: { tool: 'sources_list', arguments: {} }, argv: ['gbrain', 'sources', 'list', '--json'] });
+    expect(e.fix).toMatchObject({ mcp: { tool: 'sources_list', arguments: {} }, argv: ['tenxbrain', 'sources', 'list', '--json'] });
   });
 
   test('explicit-read denial on a bound connection names the federate command for that source', async () => {
-    const ctx = ctxOf({ transport: 'stdio', explicitReadBinding: { sourceId: 'work', via: 'GBRAIN_SOURCE', sourceIds: ['work'], optedOut: [] } } as Partial<OperationContext>);
+    const ctx = ctxOf({ transport: 'stdio', explicitReadBinding: { sourceId: 'work', via: 'TENX_SOURCE', sourceIds: ['work'], optedOut: [] } } as Partial<OperationContext>);
     const e = await caught(() => resolveRequestedScope(ctx, 'notes', false, ['work']));
-    expect(e.fix).toMatchObject({ argv: ['gbrain', 'sources', 'federate', 'notes'], actor: 'user' });
+    expect(e.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'federate', 'notes'], actor: 'user' });
   });
 
   test('an invalid source_id points at sources_list (not the nonexistent list_sources)', async () => {
@@ -133,7 +133,7 @@ describe('op handlers (B2/B6/B8)', () => {
   test('remote code reads name the trusted local call with the symbol and source', async () => {
     const e = await caught(() => opNamed('code_callers').handler(ctxOf(), { symbol: 'parseMarkdown', source_id: 'work' }));
     expect(e.code).toBe('permission_denied');
-    expect(e.fix).toMatchObject({ argv: ['gbrain', 'call', '--source', 'work', 'code_callers', '{"symbol":"parseMarkdown"}'], actor: 'host_admin' });
+    expect(e.fix).toMatchObject({ argv: ['tenxbrain', 'call', '--source', 'work', 'code_callers', '{"symbol":"parseMarkdown"}'], actor: 'host_admin' });
     const odd = await caught(() => opNamed('code_flow').handler(ctxOf(), { entry_point: '$(rm -rf)' }));
     expect(odd.fix).toBeUndefined();
   });
@@ -141,7 +141,7 @@ describe('op handlers (B2/B6/B8)', () => {
   test('migrate_embeddings refusal routes to the caller brain explicitly', async () => {
     const e = await caught(() => opNamed('migrate_embeddings').handler(ctxOf({ transport: 'stdio', brainId: 'work-brain' }), { to: 'openai:text-embedding-3-small' }));
     expect(e.fix).toMatchObject({
-      argv: ['gbrain', '--brain', 'work-brain', 'migrate', 'embeddings', '--to', 'openai:text-embedding-3-small', '--dry-run'],
+      argv: ['tenxbrain', '--brain', 'work-brain', 'migrate', 'embeddings', '--to', 'openai:text-embedding-3-small', '--dry-run'],
       actor: 'user',
     });
   });
@@ -172,12 +172,12 @@ describe('page misses carry a read-only lookup (B2)', () => {
     const deleted = await caught(() => opNamed('get_page').handler(ctxOf({ engine, remote: false }), { slug: 'people/deleted-example' }));
     expect(deleted.code).toBe('page_not_found');
     expect(deleted.suggestion).toContain('--include-deleted');
-    expect(deleted.fix).toMatchObject({ argv: ['gbrain', 'get', 'people/deleted-example', '--include-deleted'], mcp: { tool: 'get_page', arguments: { slug: 'people/deleted-example', include_deleted: true } } });
+    expect(deleted.fix).toMatchObject({ argv: ['tenxbrain', 'get', 'people/deleted-example', '--include-deleted'], mcp: { tool: 'get_page', arguments: { slug: 'people/deleted-example', include_deleted: true } } });
   });
 
   test('graph-write endpoint miss looks the slug up in the write source', async () => {
     const e = await caught(() => requireWritablePage(ctxOf({ engine, remote: false, sourceId: 'default' }), 'people/nobody-example', 'add_link', 'to'));
     expect(e.code).toBe('page_not_found');
-    expect(e.fix).toMatchObject({ argv: ['gbrain', 'get', 'people/nobody-example', '--fuzzy', '--source', 'default'] });
+    expect(e.fix).toMatchObject({ argv: ['tenxbrain', 'get', 'people/nobody-example', '--fuzzy', '--source', 'default'] });
   });
 });

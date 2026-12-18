@@ -5,7 +5,7 @@
  * searchKeyword with `sourceIds: []` return exactly the rows of the unscoped read, so the shadow privacy guard's reading of an
  * empty list as "no scope" matches the primary and the guard and child do not pause; listFactsByEntity stays scoped to its one source.
  * Regression it catches: a Postgres read path that treats an empty list as "nothing".
- * Needs DATABASE_URL (GBRAIN_TEST_ALLOW_DATABASE_URL=1); skips without it.
+ * Needs DATABASE_URL (TENX_TEST_ALLOW_DATABASE_URL=1); skips without it.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from 'bun:test';
 import type { PostgresEngine } from '../../src/core/postgres-engine.ts';

@@ -9,9 +9,9 @@
  *   bun examples/embedded-two-brains.ts
  */
 import { randomUUID } from 'node:crypto';
-import { openEngine } from 'gbrain/engine-open';
-import { importFromContent } from 'gbrain/import-file';
-import { hybridSearch } from 'gbrain/search/hybrid';
+import { openEngine } from 'tenxbrain/engine-open';
+import { importFromContent } from 'tenxbrain/import-file';
+import { hybridSearch } from 'tenxbrain/search/hybrid';
 
 const DIMENSIONS = 1536;
 

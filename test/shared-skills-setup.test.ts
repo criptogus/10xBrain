@@ -14,7 +14,7 @@ import { stubSourceMembers } from './helpers/source-members-stub.ts';
 
 const directories: string[] = [];
 afterEach(() => { for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true }); });
-function temp(): string { const root = mkdtempSync(join(tmpdir(), 'gbrain-shared-setup-')); directories.push(root); return root; }
+function temp(): string { const root = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-setup-')); directories.push(root); return root; }
 function fixture(root: string | null = null) {
   const config = new Map<string, string>();
   const brainId = randomUUID(), incarnation = randomUUID();
@@ -56,9 +56,9 @@ function writePack(root: string) {
 describe('combined content root setup', () => {
   test('dry-run uses the persistent brain ID and makes no directory or checkpoint', async () => {
     const home = temp(), f = fixture();
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined }, async () => {
       const result = await setupSharedBrainContent(f.ctx, { fresh: true, dryRun: true });
-      expect(result.root).toBe(join(home, '.gbrain', 'content', f.brainId, 'default'));
+      expect(result.root).toBe(join(home, '.tenxbrain', 'content', f.brainId, 'default'));
       expect(result.status).toBe('planned');
       expect(result.repository_kind).toBe('content_directory');
       expect(existsSync(result.root!)).toBe(false);
@@ -109,33 +109,33 @@ describe('combined content root setup', () => {
     const real = temp(), link = join(temp(), 'link'), f = fixture();
     symlinkSync(real, link);
     mkdirSync(join(link, 'home'));
-    await withEnv({ GBRAIN_HOME: join(link, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(link, 'home'), DATABASE_URL: undefined }, async () => {
       const result = await setupSharedBrainContent(f.ctx, { fresh: true, dryRun: true });
-      expect(result.root).toBe(join(realpathSync(real), 'home', '.gbrain', 'content', f.brainId, 'default'));
+      expect(result.root).toBe(join(realpathSync(real), 'home', '.tenxbrain', 'content', f.brainId, 'default'));
       const chosen = await setupSharedBrainContent(f.ctx, { fresh: true, dryRun: true, root: join(link, 'chosen') });
       expect(chosen.root).toBe(join(realpathSync(real), 'chosen'));
     });
   });
   test('still refuses a symlink inside the brain-owned content tree', async () => {
     const home = temp(), elsewhere = temp(), f = fixture();
-    mkdirSync(join(home, '.gbrain'));
-    symlinkSync(elsewhere, join(home, '.gbrain', 'content'));
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined }, async () => {
+    mkdirSync(join(home, '.tenxbrain'));
+    symlinkSync(elsewhere, join(home, '.tenxbrain', 'content'));
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined }, async () => {
       await expect(setupSharedBrainContent(f.ctx, { fresh: true, dryRun: true })).rejects.toMatchObject({ code: 'local_conflict' });
     });
     const nested = temp(), g = fixture();
-    mkdirSync(join(nested, '.gbrain', 'content'), { recursive: true });
-    symlinkSync(elsewhere, join(nested, '.gbrain', 'content', g.brainId));
-    await withEnv({ GBRAIN_HOME: nested, DATABASE_URL: undefined }, async () => {
+    mkdirSync(join(nested, '.tenxbrain', 'content'), { recursive: true });
+    symlinkSync(elsewhere, join(nested, '.tenxbrain', 'content', g.brainId));
+    await withEnv({ TENX_HOME: nested, DATABASE_URL: undefined }, async () => {
       await expect(setupSharedBrainContent(g.ctx, { fresh: true, dryRun: true })).rejects.toMatchObject({ code: 'local_conflict' });
     });
   });
   test('a root inside another Git worktree is refused before any checkpoint names it, so --content-root still works (#10287)', async () => {
     const parent = temp(), f = fixture();
     expect(Bun.spawnSync(['git', 'init', '-q', parent]).exitCode).toBe(0);
-    await withEnv({ GBRAIN_HOME: join(parent, 'home'), DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(parent, 'home'), DATABASE_URL: undefined }, async () => {
       await expect(setupSharedBrainContent(f.ctx, { fresh: true })).rejects.toMatchObject({ code: 'local_conflict', message: expect.stringContaining('inside another Git worktree') });
-      expect(existsSync(join(parent, 'home', '.gbrain', 'content'))).toBe(false);
+      expect(existsSync(join(parent, 'home', '.tenxbrain', 'content'))).toBe(false);
       expect(JSON.parse(f.config.get(contentSetupKey('default', f.incarnation))!).root).toBeNull();
       const root = join(realpathSync(temp()), 'content');
       const retry = await setupSharedBrainContent(f.ctx, { fresh: false, dryRun: true, root });
@@ -146,7 +146,7 @@ describe('combined content root setup', () => {
     const parent = temp(), shims = temp(), f = fixture();
     expect(Bun.spawnSync(['git', 'init', '-q', parent]).exitCode).toBe(0);
     writeFileSync(join(shims, 'git'), `#!/bin/sh\n[ "$1" = init ] && exit 1\nexec ${Bun.which('git')} "$@"\n`, { mode: 0o755 });
-    await withEnv({ GBRAIN_HOME: join(parent, 'home'), DATABASE_URL: undefined, PATH: `${shims}:${process.env.PATH}` }, async () => {
+    await withEnv({ TENX_HOME: join(parent, 'home'), DATABASE_URL: undefined, PATH: `${shims}:${process.env.PATH}` }, async () => {
       await expect(setupSharedBrainContent(f.ctx, { fresh: true, git: 'init' })).rejects.toMatchObject({ code: 'local_conflict', message: expect.stringContaining('inside another Git worktree') });
       expect(f.calls.some(sql => /UPDATE sources/.test(sql))).toBe(false);
     });
@@ -238,7 +238,7 @@ describe('staged skill migration', () => {
     // ownership.ts reads the binding through the typed getWorktreeBinding member; it answers the row the raw branch above does.
     (f.ctx.engine as { getWorktreeBinding: unknown }).getWorktreeBinding = async () =>
       ({ source_id: 'default', state: 'active', owner_host_id: 'host-a', local_path: root, relative_path: '' });
-    const report = await withEnv({ GBRAIN_HOME: temp() }, () => runSharedSkillsMigration(f.ctx, { dryRun: true }));
+    const report = await withEnv({ TENX_HOME: temp() }, () => runSharedSkillsMigration(f.ctx, { dryRun: true }));
     expect(report.status).toBe('conflict');
     expect(report.sources[0].stages.at(-1)).toMatchObject({ stage: 'projection', status: 'conflict', code: 'shared_skills_unmanifested' });
     expect(f.calls.some(sql => /INSERT|UPDATE|DELETE/.test(sql))).toBe(false);
@@ -285,7 +285,7 @@ describe('packaged default skills', () => {
     const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     expect({ code, stderr: code ? stderr : '', stdout: code ? stdout : '' }).toEqual({ code: 0, stderr: '', stdout: '' });
     rmSync(entry);
-    const run = Bun.spawn([binary], { cwd: root, env: { GBRAIN_HOME: root, PATH: '' }, stdout: 'pipe', stderr: 'pipe' });
+    const run = Bun.spawn([binary], { cwd: root, env: { TENX_HOME: root, PATH: '' }, stdout: 'pipe', stderr: 'pipe' });
     const output = await new Response(run.stdout).text();
     expect(await run.exited).toBe(0);
     expect(JSON.parse(output)).toEqual(packagedSharedSkills());

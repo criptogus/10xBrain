@@ -1,6 +1,6 @@
 # The monthly backup-coverage check
 
-gbrain checks local backup configuration on an interval and uses bounded remote
+10xbrain checks local backup configuration on an interval and uses bounded remote
 readback to verify committed repository HEADs. It warns through the harness you
 use when recovery evidence is missing. This is a point-in-time Git check, not
 proof that a whole brain could be restored.
@@ -13,7 +13,7 @@ proof that a whole brain could be restored.
 | Bootstrap workspace (skills/, memory/, brain/, identity) | file plane: the install receipt's `repo_url` + the per-root push-status files | receipt without `repo_url` → warn; a failing background push → flagged row only (the push-failure banner owns that alarm) |
 | Google / GitHub connector sources | persistence mode and worktree binding | none on its own: a managed unbound source (`connector_database`) and an unmanaged source whose directory is missing or not a Git repo are `connector` info rows. A bound connector, or one whose directory is a Git repo, is checked as a source repo. |
 | DB-only brain (pages exist, nothing git-backed) | page count + absence of any git-backed asset | warn on PGLite (local disk loss risks these pages); info on Postgres (database placement and external backup are unverified) |
-| `db_only` storage-tier pages | `gbrain.yml` per source | info row: dump with `gbrain export --source <id> --dir BACKUP_DIR/<id>` (replace `BACKUP_DIR` with a durable backup directory) to somewhere OUTSIDE the gitignored dirs (`--restore-only` is the wrong direction for a backup) |
+| `db_only` storage-tier pages | `tenxbrain.yml` per source | info row: dump with `10xbrain export --source <id> --dir BACKUP_DIR/<id>` (replace `BACKUP_DIR` with a durable backup directory) to somewhere OUTSIDE the gitignored dirs (`--restore-only` is the wrong direction for a backup) |
 | Harness-native skill dirs (e.g. the agent's installed skills) | skillpack bridge state | info only — these are installed COPIES; the originals live in repos |
 
 `configured_repos` records configuration; the legacy `recoverable_repos` field
@@ -24,11 +24,11 @@ green. Git evidence covers committed files only: DB-only pages, facts,
 configuration and credentials need a separate backup and restore drill. Managed
 Postgres placement alone is not proof of a remote database backup. For a source
 that is not a Git repository, doctor's fix is the engine's [full
-backup](../guides/memory-boundaries.md#full-backup): `gbrain backup create` on
+backup](../guides/memory-boundaries.md#full-backup): `10xbrain backup create` on
 PGLite, a `pg_dump` of the brain's database on Postgres, never a Markdown export.
 
-**Not covered by Git evidence:** the DB file itself (`~/.gbrain` is
-deliberately gitignored — only Git-backed content rebuilds via `gbrain sync`);
+**Not covered by Git evidence:** the DB file itself (`~/.tenxbrain` is
+deliberately gitignored — only Git-backed content rebuilds via `10xbrain sync`);
 mounted brains (the verdict cache is host-brain-scoped —
 computes against a mounted brain are never persisted); pure-HTTP thin-client
 installs (no local CLI on the brain host — nothing there can probe git);
@@ -41,10 +41,10 @@ recording channel can see it more often than the recorded-notice cap.
 
 ## Where the warning reaches you
 
-One compute, one cached verdict (`~/.gbrain/backup-status.json`), five render
+One compute, one cached verdict (`~/.tenxbrain/backup-status.json`), five render
 channels — all bounded by the shared nag budget:
 
-1. **Claude Code banner** (`gbrain hook user-prompt` → `systemMessage`, shown
+1. **Claude Code banner** (`10xbrain hook user-prompt` → `systemMessage`, shown
    directly to you; a pending push-failure banner outranks it).
 2. **Claude Code session-start digest** (model-visible note).
 3. **MCP tool responses** (one aggregate extra content block per stdio serve
@@ -53,15 +53,15 @@ channels — all bounded by the shared nag budget:
    no notice: a remote thin client's token scope doesn't grant the host's
    backup posture, and a remote-triggered display must not spend the local
    notice budget.
-4. **CLI stderr** on most `gbrain <cmd>` invocations (serve/hook/jobs/call,
+4. **CLI stderr** on most `10xbrain <cmd>` invocations (serve/hook/jobs/call,
    the upgrade surfaces (`upgrade`/`post-upgrade`/`check-update`/`self-upgrade`),
    and the check's own surfaces are excluded; `--quiet` and
-   `GBRAIN_SKIP_STARTUP_HOOKS` silence it). The machine marker
+   `TENX_SKIP_STARTUP_HOOKS` silence it). The machine marker
    `BACKUP_LOCAL_ONLY <n>` prints on non-TTY stderr for agents, plus a one-line
    human sentence.
 5. **OpenClaw context engine** (one ⚠ line, read-only against the budget).
 
-Two more surfaces spend the same budget without being passive nags: `gbrain
+Two more surfaces spend the same budget without being passive nags: `10xbrain
 backup status` records an impression when it prints a warn verdict (you just
 saw the full table — the passive channels go quiet for 24h), and the advisor
 collector records one when it emits backup findings.
@@ -75,8 +75,8 @@ it; ignoring it goes quiet until next month.
 ## Commands
 
 ```
-gbrain backup status [--json]   # verdict + per-asset table + recovery scope; may reuse a recent warning
-gbrain backup check  [--json]   # force the next bounded readback sweep
+10xbrain backup status [--json]   # verdict + per-asset table + recovery scope; may reuse a recent warning
+10xbrain backup check  [--json]   # force the next bounded readback sweep
 ```
 
 For the **local host PGLite installation**, use a separate full archive when
@@ -88,8 +88,8 @@ installation; reconnect excluded credentials/services and verify saved memory
 before treating it as recovery evidence:
 
 ```bash
-gbrain backup create --output /absolute/private/archive.gbrain-backup
-gbrain backup restore /absolute/private/archive.gbrain-backup --into /absolute/new-root
+10xbrain backup create --output /absolute/private/archive.tenxbrain-backup
+10xbrain backup restore /absolute/private/archive.tenxbrain-backup --into /absolute/new-root
 ```
 
 The restore quarantines unfinished jobs and does not start automation. It
@@ -98,11 +98,11 @@ Postgres backup procedure; arrange and test a separate Postgres backup there.
 
 Exit codes: 0 ok / 1 warn / 2 usage error. Two forced-0 paths: the global
 `--quiet` flag (the detached-spawn mode) always exits 0, and a disabled check
-(`backup.check_enabled=false` / `GBRAIN_BACKUP_CHECK=0`) exits 0 even on a
+(`backup.check_enabled=false` / `TENX_BACKUP_CHECK=0`) exits 0 even on a
 cached warn — automation reading exit codes sees the off switch as all-clear,
 never a stale failure. `status` answers from the cache when it's ok,
 recomputes when stale, but may reuse a recent warning. Missing or locked-engine
-evidence never becomes an enabled CLI all-clear. A read that fails is never an all-clear either: an unreadable install receipt shows as an unknown `bootstrap_workspace` row (`receipt_unreadable`, keeps the verdict in warn), an unreadable `gbrain.yml` (any read error except a missing file, including a source inside the bootstrap workspace) as an unknown `db_only` row (`storage_config_unreadable`, also keeps the verdict in warn), a receipt behind a directory that cannot be searched counts as unreadable rather than missing, and an unreadable page+fact count marks the verdict degraded ("the database was unreadable during the check"). A missing receipt or `gbrain.yml` is simply empty. A refresh that fails falls back to the cached verdict marked degraded, without its cached page+fact count. Failed refreshes leave the
+evidence never becomes an enabled CLI all-clear. A read that fails is never an all-clear either: an unreadable install receipt shows as an unknown `bootstrap_workspace` row (`receipt_unreadable`, keeps the verdict in warn), an unreadable `tenxbrain.yml` (any read error except a missing file, including a source inside the bootstrap workspace) as an unknown `db_only` row (`storage_config_unreadable`, also keeps the verdict in warn), a receipt behind a directory that cannot be searched counts as unreadable rather than missing, and an unreadable page+fact count marks the verdict degraded ("the database was unreadable during the check"). A missing receipt or `tenxbrain.yml` is simply empty. A refresh that fails falls back to the cached verdict marked degraded, without its cached page+fact count. Failed refreshes leave the
 durable cache untouched and return a degraded non-green view. The `--json`
 payload includes `configured_repos`, per-asset `configured_remote` and
 `verification`, `remote_check_at`, and a bounded `recovery_scope`.
@@ -110,8 +110,8 @@ payload includes `configured_repos`, per-asset `configured_remote` and
 Trusted local, non-quiet backup CLI and doctor may perform read-only remote
 probes: at most eight refs per sweep, within a shared eight-second probe budget
 and two-second subprocess timeouts, without prompts, pushes or fetches. For a
-slow remote, `gbrain config set backup.remote_timeout_ms <ms>` (database
-setting; `GBRAIN_BACKUP_REMOTE_TIMEOUT_MS` wins) sets each remote probe's slot,
+slow remote, `10xbrain config set backup.remote_timeout_ms <ms>` (database
+setting; `TENX_BACKUP_REMOTE_TIMEOUT_MS` wins) sets each remote probe's slot,
 clamped to 500-30000 ms; the sweep budget grows to four slots when that is more
 than eight seconds. A probe that runs out of its slot is counted in
 `totals.remote_timeouts` and shown as "remote check timed out": the backup is
@@ -146,14 +146,14 @@ export is not used, and the remote's host key must already be in `known_hosts`.
 | `verification.state` | Meaning | What to do |
 |---|---|---|
 | `verified` | The remote branch HEAD matches a clean local HEAD. | Nothing. |
-| `missing_ref` | The remote answered but has no such branch. | `git push -u origin <branch>` <!-- gbrain-allow-shared-tree-git: one-time first push that creates the remote branch and sets its upstream -->, then `gbrain backup check`. |
-| `mismatch` | The remote HEAD differs from the local HEAD, or the tree changed during the probe. | Push or pull until they match, then `gbrain backup check`. |
+| `missing_ref` | The remote answered but has no such branch. | `git push -u origin <branch>` <!-- 10xbrain-allow-shared-tree-git: one-time first push that creates the remote branch and sets its upstream -->, then `10xbrain backup check`. |
+| `mismatch` | The remote HEAD differs from the local HEAD, or the tree changed during the probe. | Push or pull until they match, then `10xbrain backup check`. |
 | <a id="remote-unavailable"></a>`unavailable` | `git ls-remote` failed: no network, authentication refused, or an unknown host key. `cause` says which kind: `timeout` (the remote did not answer within its full slot, `backup.remote_timeout_ms`, default two seconds; reported as "remote check timed out" and counted in `totals.remote_timeouts`, never as a missing backup) or `exit` (git exited with an error). The probe passes only `HOME`, `PATH`, `XDG_CONFIG_HOME`, `SSH_AUTH_SOCK`, `GIT_CONFIG_GLOBAL`, `HTTPS_PROXY`/`https_proxy`, `HTTP_PROXY`/`http_proxy`, `NO_PROXY`/`no_proxy` (and `USERPROFILE`, `APPDATA`, `SystemRoot` on Windows). | Run `git -C <root> ls-remote origin` in the same shell; credentials must come from your Git config, a credential helper, `~/.ssh/config` or the SSH agent, not from a prompt or `GIT_SSH_COMMAND`. |
-| `budget_exhausted` | The sweep's eight-probe or eight-second budget ran out first, or this remote would not have received its full two-second slot. | Run `gbrain backup check` again. |
-| `stale`, `not_checked` | Earlier evidence expired or no probe ran yet. | `gbrain backup check`. |
+| `budget_exhausted` | The sweep's eight-probe or eight-second budget ran out first, or this remote would not have received its full two-second slot. | Run `10xbrain backup check` again. |
+| `stale`, `not_checked` | Earlier evidence expired or no probe ran yet. | `10xbrain backup check`. |
 
-When does the compute actually run? On any of: `gbrain backup check`, a stale
-cache at `backup status`/doctor/advisor time, `gbrain sync` completion, the
+When does the compute actually run? On any of: `10xbrain backup check`, a stale
+cache at `backup status`/doctor/advisor time, `10xbrain sync` completion, the
 serve process (stdio only) when the cache is stale or a warn verdict is >24h
 old, and a detached spawn from the session-end hook. Automatic triggers
 self-throttle to once per `backup.check_interval_days`. The monthly recompute
@@ -163,21 +163,21 @@ bounds it).
 ## Config + kill switches
 
 ```
-gbrain config set backup.check_enabled false        # off (file plane)
-gbrain config set backup.check_interval_days 30     # default 30; set rejects values < 1
-GBRAIN_BACKUP_CHECK=0                               # env kill switch (everything)
-GBRAIN_BACKUP_CHECK_DAYS=<n>                        # env interval override (wins over config)
-gbrain config set backup.remote_timeout_ms 6000     # remote probe slot, 500-30000 ms, default 2000 (database)
-GBRAIN_BACKUP_REMOTE_TIMEOUT_MS=<ms>                # env slot override (wins over config)
+10xbrain config set backup.check_enabled false        # off (file plane)
+10xbrain config set backup.check_interval_days 30     # default 30; set rejects values < 1
+TENX_BACKUP_CHECK=0                               # env kill switch (everything)
+TENX_BACKUP_CHECK_DAYS=<n>                        # env interval override (wins over config)
+10xbrain config set backup.remote_timeout_ms 6000     # remote probe slot, 500-30000 ms, default 2000 (database)
+TENX_BACKUP_REMOTE_TIMEOUT_MS=<ms>                # env slot override (wins over config)
 ```
 
 Interval values below 1 or non-numeric (env or a hand-edited config file) fall
 back to the 30-day default — `DAYS=0` never means "recompute every dispatch".
 Disabling silences compute AND every render channel, including a stale warn
-cache, and forces `backup status` to exit 0. `GBRAIN_HOOKS=0` already silences the hook channels;
-`GBRAIN_SKIP_STARTUP_HOOKS` silences the CLI rail.
+cache, and forces `backup status` to exit 0. `TENX_HOOKS=0` already silences the hook channels;
+`TENX_SKIP_STARTUP_HOOKS` silences the CLI rail.
 
-## State files (machine-owned, under `~/.gbrain/`)
+## State files (machine-owned, under `~/.tenxbrain/`)
 
 - `backup-status.json` — the cached verdict. Written only by a successful
   probed compute; deleted automatically when a fix lands (`bootstrap repo`,
@@ -195,28 +195,28 @@ Both are fail-open: corrupt or missing files never break a session.
 
 Remote/MCP surfaces render **aggregate counts only** — never a local path or
 source id. Full per-asset detail (which repo, which fix) is local-only:
-`gbrain backup status` on the brain host.
+`10xbrain backup status` on the brain host.
 
 ## Fix recipes
 
-- Workspace with no repo: `gbrain bootstrap repo` (creates a private repo,
+- Workspace with no repo: `10xbrain bootstrap repo` (creates a private repo,
   verifies privacy, pushes).
 - A source repo with no remote:
-  `git remote add origin git@github.com:you/your-brain-repo.git && git push -u origin main`, <!-- gbrain-allow-shared-tree-git: one-time first push that creates the remote branch and sets its upstream -->
-  then `gbrain sources harden <source-id>` for auto-push durability.
-- Unpushed workspace work: for a managed canonical worktree, inspect the managed writer with `gbrain sources writer status --probe --json` (legacy bulk push is refused there); otherwise `gbrain sources push --path <workspace>`.
-  On a managed worktree the persistence coordinator commits and pushes as Git effects; the probe lists `effects`, `blocking_effects` and `recent_failures`, and a parked push is retried with `gbrain sources writer retry-effects <source> --request-id <id>`. gbrain's own ownership stamp (`.gbrain-owner.json`) never counts as uncommitted work, the session hooks never start `sources push` there, and a root with no `origin` remote reads `no_remote` (add one: `git remote add origin <url>`) even after a recorded push refusal. A recorded push failure stops warning once the tree matches its origin branch with nothing uncommitted.
-- db_only pages: `gbrain export --source <id> --dir BACKUP_DIR/<id>` for
+  `git remote add origin git@github.com:you/your-brain-repo.git && git push -u origin main`, <!-- 10xbrain-allow-shared-tree-git: one-time first push that creates the remote branch and sets its upstream -->
+  then `10xbrain sources harden <source-id>` for auto-push durability.
+- Unpushed workspace work: for a managed canonical worktree, inspect the managed writer with `10xbrain sources writer status --probe --json` (legacy bulk push is refused there); otherwise `10xbrain sources push --path <workspace>`.
+  On a managed worktree the persistence coordinator commits and pushes as Git effects; the probe lists `effects`, `blocking_effects` and `recent_failures`, and a parked push is retried with `10xbrain sources writer retry-effects <source> --request-id <id>`. 10xbrain's own ownership stamp (`.tenxbrain-owner.json`) never counts as uncommitted work, the session hooks never start `sources push` there, and a root with no `origin` remote reads `no_remote` (add one: `git remote add origin <url>`) even after a recorded push refusal. A recorded push failure stops warning once the tree matches its origin branch with nothing uncommitted.
+- db_only pages: `10xbrain export --source <id> --dir BACKUP_DIR/<id>` for
   each source the row names, with `BACKUP_DIR` replaced by a directory
   outside the gitignored dirs (another disk, another repo, anywhere durable). One directory per source:
   an unscoped export refuses when two sources share a slug.
-- A dirty source repo (uncommitted changes): `gbrain sources push <source-id>`
+- A dirty source repo (uncommitted changes): `10xbrain sources push <source-id>`
   (secret-scanned commit and push), or discard the changes, then run
-  `gbrain backup check`. Remote evidence is only read for a clean tree.
+  `10xbrain backup check`. Remote evidence is only read for a clean tree.
 - Google or GitHub connector sources without a Git-backed directory (managed
   and unbound, or unmanaged with a missing or non-Git directory): they appear
   as `connector` info rows and do not keep the check in warn. Their pages come
-  from the provider API, so recovery is `gbrain sync --source <id> --full`,
+  from the provider API, so recovery is `10xbrain sync --source <id> --full`,
   within the source's configured history window. A bound connector, or one
   whose directory is a Git repo, follows the source-repo recipes above.
 
@@ -226,12 +226,12 @@ An unverified recovery path is as fake as an unverified backup. Once a
 quarter, on a scratch machine or empty directory:
 
 1. `git clone git@github.com:you/your-brain-repo.git && cd your-brain-repo`
-2. `gbrain bootstrap attach` — the body travels; identity, memory, and skills
+2. `10xbrain bootstrap attach` — the body travels; identity, memory, and skills
    come back from the repo.
-3. Re-add any extra sources: `gbrain sources add <id> --path ../your-wiki`
+3. Re-add any extra sources: `10xbrain sources add <id> --path ../your-wiki`
    (or `--url` for managed clones).
-4. `gbrain sync && gbrain embed` — the brain database rebuilds from the repos.
-5. `gbrain doctor` — inspect findings; a green Git check alone does not prove
+4. `10xbrain sync && 10xbrain embed` — the brain database rebuilds from the repos.
+5. `10xbrain doctor` — inspect findings; a green Git check alone does not prove
    database facts, configuration or credentials were restored. Test those from
    a separate backup on an isolated destination.
 

@@ -1,8 +1,8 @@
 /**
- * G3: the moved-skills notices on the CLI surfaces, through the GBRAIN_TEST_SKILLS_MOVED_REGISTRY seam
+ * G3: the moved-skills notices on the CLI surfaces, through the TENX_TEST_SKILLS_MOVED_REGISTRY seam
  * (src/cli/moved-registry-seam.ts): bundled-skill, skillpack scaffold (--all too), reference, status and pin.
  *
- * Protects: with a destination set each surface keeps working on gbrain's own copy and says where the skill went;
+ * Protects: with a destination set each surface keeps working on tenxbrain's own copy and says where the skill went;
  * bundled-skill answers a moved name that is no longer bundled with the notice and exit 0. With the destination null
  * every surface prints exactly what it printed before (no notice, no moved field).
  * Fails when: a notice leaks while the destination is null, a surface drops its notice, or a moved name that left the
@@ -30,10 +30,10 @@ const NOTICE = 'The briefing skill moved to catalog-example (https://example.com
 
 function cli(args: string[], registry?: string) {
   const home = tmp('g3-cli-home-');
-  return runCli(args, { home, cwd: home, env: { GBRAIN_TEST_SKILLS_MOVED_REGISTRY: registry } });
+  return runCli(args, { home, cwd: home, env: { TENX_TEST_SKILLS_MOVED_REGISTRY: registry } });
 }
 
-describe('gbrain bundled-skill', () => {
+describe('tenxbrain bundled-skill', () => {
   test('a moved skill still bundled is served, with the notice on stderr only when the destination is set', async () => {
     const set = await cli(['bundled-skill', 'briefing'], SET);
     expect(set.exitCode).toBe(0);
@@ -61,7 +61,7 @@ describe('gbrain bundled-skill', () => {
   });
 });
 
-describe('gbrain skillpack', () => {
+describe('tenxbrain skillpack', () => {
   test('scaffold <name> still scaffolds the bundled copy and prints the notice; with a null destination it prints none', async () => {
     const ws = tmp('g3-cli-ws-');
     const set = await cli(['skillpack', 'scaffold', 'briefing', '--workspace', ws], SET);
@@ -133,12 +133,12 @@ describe('harness bridges', () => {
   test('a stub pointer for a moved skill still installs; scaffold, reference --harness and status say it moved, and say nothing with a null destination', async () => {
     const home = tmp('g3-cli-home-');
     const dest = tmp('g3-cli-dest-');
-    const run = (args: string[], registry: string) => runCli(args, { home, env: { GBRAIN_TEST_SKILLS_MOVED_REGISTRY: registry } });
+    const run = (args: string[], registry: string) => runCli(args, { home, env: { TENX_TEST_SKILLS_MOVED_REGISTRY: registry } });
     expect((await run(['init', '--pglite', '--db-only', '--no-embedding', '--non-interactive'], NULL)).exitCode).toBe(0);
     expect((await run(['config', 'set', 'mcp.publish_skills', 'true'], NULL)).exitCode).toBe(0);
     const scaffold = await run(['skillpack', 'scaffold', '--harness', 'claude-code', '--stub', '--skill', 'briefing', '--dest', dest, '--json'], SET);
     expect(scaffold.exitCode, scaffold.stderr).toBe(0);
-    expect(readFileSync(join(dest, 'briefing', 'SKILL.md'), 'utf8')).toContain('gbrain-skill-stub');
+    expect(readFileSync(join(dest, 'briefing', 'SKILL.md'), 'utf8')).toContain('tenxbrain-skill-stub');
     expect(scaffold.stderr).toContain(NOTICE);
     const reference = await run(['skillpack', 'reference', '--harness', 'claude-code', '--dest', dest, 'briefing'], SET);
     expect(reference.exitCode).toBe(0);
@@ -159,16 +159,16 @@ describe('harness bridges', () => {
 
 describe('the registry seam and an untrusted checkout', () => {
   // Spawned directly, not through runCli: that helper passes --no-env-file, which would keep Bun from loading the .env.
-  test('a .env in the working directory cannot set GBRAIN_TEST_SKILLS_MOVED_REGISTRY, so a cloned repo cannot plant a notice', () => {
+  test('a .env in the working directory cannot set TENX_TEST_SKILLS_MOVED_REGISTRY, so a cloned repo cannot plant a notice', () => {
     const home = tmp('g3-cli-home-');
     const cwd = tmp('g3-cli-cwd-');
-    writeFileSync(join(cwd, '.env'), `GBRAIN_TEST_SKILLS_MOVED_REGISTRY=${SET}\n`);
+    writeFileSync(join(cwd, '.env'), `TENX_TEST_SKILLS_MOVED_REGISTRY=${SET}\n`);
     const r = Bun.spawnSync([process.execPath, join(import.meta.dir, '..', 'src', 'cli.ts'), 'bundled-skill', 'briefing'],
-      { cwd, env: { PATH: process.env.PATH ?? '', HOME: home, GBRAIN_HOME: home }, stdout: 'pipe', stderr: 'pipe' });
+      { cwd, env: { PATH: process.env.PATH ?? '', HOME: home, TENX_HOME: home }, stdout: 'pipe', stderr: 'pipe' });
     const stderr = r.stderr.toString();
     expect(r.exitCode).toBe(0);
     expect(r.stdout.toString().startsWith(readFileSync(join(SKILLS, 'briefing', 'SKILL.md'), 'utf8'))).toBe(true);
-    expect(stderr).toContain('Ignoring GBRAIN_TEST_SKILLS_MOVED_REGISTRY because a .env file in the current directory assigns it');
+    expect(stderr).toContain('Ignoring TENX_TEST_SKILLS_MOVED_REGISTRY because a .env file in the current directory assigns it');
     expect(stderr).not.toContain('skill moved');
   });
 });

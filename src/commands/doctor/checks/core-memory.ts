@@ -56,8 +56,8 @@ export async function coreMemoryCheck(engine: BrainEngine): Promise<Omit<Check, 
     return withSkippedSegmented({
       status: issues.length ? 'warn' : 'ok',
       message: issues.length ? `No core pages. ${issues.join('; ')}.`
-        : settings.enabled ? 'No core pages. Start one with gbrain core init, then fill it in with the user.'
-          : 'Core memory is off (opt-in). If the user wants a profile loaded in every session: gbrain config set memory.core.enabled true, then gbrain core init.',
+        : settings.enabled ? 'No core pages. Start one with tenxbrain core init, then fill it in with the user.'
+          : 'Core memory is off (opt-in). If the user wants a profile loaded in every session: tenxbrain config set memory.core.enabled true, then tenxbrain core init.',
       details: { pages: 0, chars_used: 0, chars_limit: settings.maxChars, enabled: settings.enabled, bad_config: badConfig, compiled, docs: CORE_DOCS },
     }, skipped);
   }
@@ -67,10 +67,10 @@ export async function coreMemoryCheck(engine: BrainEngine): Promise<Omit<Check, 
   const over = usage.chars - settings.maxChars;
   const largest = [...usage.pages].sort((a, b) => b.chars - a.chars)[0]!;
   if (over > 0) problems.push(`core is ${usage.chars} chars, over the ${settings.maxChars}-char budget by ${over}, so sessions get a truncated block; shorten the largest page (${largest.source_id}:${largest.slug}, ${largest.chars} chars) or raise memory.core.max_chars`);
-  if (!settings.enabled) problems.push(`${usage.pages.length} page(s) are marked core but core memory is off, so no session loads them; turn it on with gbrain config set memory.core.enabled true, or unmark them with gbrain core remove`);
+  if (!settings.enabled) problems.push(`${usage.pages.length} page(s) are marked core but core memory is off, so no session loads them; turn it on with tenxbrain config set memory.core.enabled true, or unmark them with tenxbrain core remove`);
   problems.push(...badConfig, ...compiled);
   if (withheld.length) problems.push(`${withheld.length} core page(s) withheld from delivery for sensitive content: ${withheld.map(w => `${w.source_id}:${w.slug}`).join(', ')}`);
-  if (notices.length) problems.push(`${notices.length} remote edit(s) to core pages await the user's review (gbrain core diff, then gbrain core ack)`);
+  if (notices.length) problems.push(`${notices.length} remote edit(s) to core pages await the user's review (tenxbrain core diff, then tenxbrain core ack)`);
   let delivered: boolean | null = null;
   let anyOmittedForCap = false;
   let omittedForCap = false;
@@ -88,9 +88,9 @@ export async function coreMemoryCheck(engine: BrainEngine): Promise<Omit<Check, 
       }
     } catch { delivered = null; }
     if (omittedForCap) {
-      problems.push('session-start hooks omitted core memory this week because the rendered core block exceeded the harness hook cap; shorten core pages (gbrain core status)');
+      problems.push('session-start hooks omitted core memory this week because the rendered core block exceeded the harness hook cap; shorten core pages (tenxbrain core status)');
     } else if (delivered === false) {
-      problems.push('session-start hooks ran this week but none delivered core; restart the gbrain MCP server so the hook gets the core-aware serve');
+      problems.push('session-start hooks ran this week but none delivered core; restart the tenxbrain MCP server so the hook gets the core-aware serve');
     }
   }
   const details = {
@@ -105,7 +105,7 @@ export async function coreMemoryCheck(engine: BrainEngine): Promise<Omit<Check, 
   return withSkippedSegmented({
     status: 'warn', details,
     message: `Core memory: ${problems.join('; ')}.`,
-    fix: agentFix(['gbrain', 'core', 'status', '--json'], 'Shows core usage, withheld pages and pending remote edits, read-only.', 'core_memory'),
+    fix: agentFix(['tenxbrain', 'core', 'status', '--json'], 'Shows core usage, withheld pages and pending remote edits, read-only.', 'core_memory'),
   }, skipped);
 }
 

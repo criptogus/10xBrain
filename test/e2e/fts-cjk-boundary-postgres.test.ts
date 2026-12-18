@@ -1,5 +1,5 @@
 /**
- * #6370 Postgres parity: gbrain_fts_input() returns the same text and the same
+ * #6370 Postgres parity: tenxbrain_fts_input() returns the same text and the same
  * tsvectors on Postgres as on PGLite, the glued ASCII tokens are found by
  * keyword and title search, and the fts_cjk_boundary migration rebuilds only
  * rows with a CJK boundary. PGLite half: test/fts-cjk-boundary.test.ts and
@@ -35,7 +35,7 @@ async function tokenize(engine: BrainEngine): Promise<Array<{ input: string; vec
   const out: Array<{ input: string; vector: string }> = [];
   for (const t of SAMPLES) {
     const rows = await engine.executeRaw<{ input: string; vector: string }>(
-      `SELECT gbrain_fts_input($1) AS input, to_tsvector('english', gbrain_fts_input($1))::text AS vector`, [t]);
+      `SELECT tenxbrain_fts_input($1) AS input, to_tsvector('english', tenxbrain_fts_input($1))::text AS vector`, [t]);
     out.push(rows[0]!);
   }
   return out;

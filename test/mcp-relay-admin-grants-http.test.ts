@@ -23,7 +23,7 @@ import {
 } from '../src/mcp/relay-store.ts';
 import { generateOpaqueId128, SCOPED_MAX_HTTP_BODY_BYTES } from '../src/mcp/scope-middleware.ts';
 
-const L1_PREFIX = 'gbrain_l1_';
+const L1_PREFIX = 'tenxbrain_l1_';
 let engine: PGLiteEngine;
 const servers: Server[] = [];
 const stores: RelayStore[] = [];
@@ -31,7 +31,7 @@ const auditSinks: RelayAuditSink[] = [];
 const tmpDirs: string[] = [];
 
 function makeTmpDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-relay-grants-http-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-relay-grants-http-'));
   tmpDirs.push(dir);
   return dir;
 }
@@ -185,7 +185,7 @@ async function callMcp(base: string, token: string, method: string, params?: unk
 }
 
 describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed invariants (PGLite)', () => {
-  test('enforces strict admin auth, rejects query/worker tokens, blocks GBRAIN_ADMIN_TOKEN on /mcp, and returns 503 when unconfigured', async () => {
+  test('enforces strict admin auth, rejects query/worker tokens, blocks TENX_ADMIN_TOKEN on /mcp, and returns 503 when unconfigured', async () => {
     const srv = await startServer();
     const ns = generateOpaqueId128();
 
@@ -206,7 +206,7 @@ describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed 
     });
     expect(badBearerPlusCookie.status).toBe(401);
 
-    // Issue grant with GBRAIN_ADMIN_TOKEN Bearer
+    // Issue grant with TENX_ADMIN_TOKEN Bearer
     const issueRes = await fetch(`${srv.base}/admin/grants`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${srv.relayAdminToken}`, 'Content-Type': 'application/json' },
@@ -221,7 +221,7 @@ describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed 
     expect(issueRes.status).toBe(201);
     expect(issueRes.headers.get('cache-control')).toBe('no-store');
     const issued = await issueRes.json() as { token: string; grant: { grant_id: string } };
-    expect(issued.token).toMatch(/^gbrain_l1_[0-9a-f]{64}$/);
+    expect(issued.token).toMatch(/^tenxbrain_l1_[0-9a-f]{64}$/);
 
     // Worker token cannot access /admin/grants
     const workerOnAdmin = await fetch(`${srv.base}/admin/grants`, {
@@ -229,7 +229,7 @@ describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed 
     });
     expect(workerOnAdmin.status).toBe(401);
 
-    // GBRAIN_ADMIN_TOKEN is NEVER accepted on /mcp (including malformed multi-segment Bearer headers, with or without relayStore)
+    // TENX_ADMIN_TOKEN is NEVER accepted on /mcp (including malformed multi-segment Bearer headers, with or without relayStore)
     expect((await callMcp(srv.base, srv.relayAdminToken, 'tools/list')).status).toBe(401);
     expect((await callMcp(srv.base, `${srv.relayAdminToken} extra`, 'tools/list')).status).toBe(401);
 
@@ -248,8 +248,8 @@ describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed 
     expect((await callMcp(disabled.base, `${disabled.relayAdminToken} extra`, 'tools/list')).status).toBe(401);
   });
 
-  test('validates live sources under strictScopedPrivacy, records gbrain_source_id in HMAC audit, revokes immediately on /mcp, and trims 256 KiB lists', async () => {
-    await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+  test('validates live sources under strictScopedPrivacy, records tenxbrain_source_id in HMAC audit, revokes immediately on /mcp, and trims 256 KiB lists', async () => {
+    await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
       const srv = await startServer();
       const ns = generateOpaqueId128();
       const authHeaders = { Authorization: `Bearer ${srv.relayAdminToken}`, 'Content-Type': 'application/json' };
@@ -360,7 +360,7 @@ describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed 
       await srv.auditSink!.flush();
       const rows = readSqliteAuditRecords(srv.auditDbPath, { runId: 'run-pglite-1' });
       expect(verifyAuditReceiptChain(rows, { hmacSecret: srv.hmacSecret }).ok).toBe(true);
-      expect(rows.some(r => r.tool === 'get_page' && r.outcome === 'allow' && r.gbrain_source_id === 'synth-botany')).toBe(true);
+      expect(rows.some(r => r.tool === 'get_page' && r.outcome === 'allow' && r.tenxbrain_source_id === 'synth-botany')).toBe(true);
 
       // Dynamic 256 KiB response trimming on GET /admin/grants with many wide grants
       const trimNs = generateOpaqueId128();
@@ -765,7 +765,7 @@ describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed 
     expect(retryRes.status).toBe(201);
     const retryBody = await retryRes.json() as { token: string | null; idempotent_replay: boolean };
     expect(retryBody.idempotent_replay).toBe(false);
-    expect(retryBody.token).toMatch(/^gbrain_l1_/);
+    expect(retryBody.token).toMatch(/^tenxbrain_l1_/);
   });
 
   test('trustProxy=false ignores spoofed X-Forwarded-Proto: https on cookie CSRF', async () => {
@@ -849,9 +849,9 @@ describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed 
     }
   }, 15_000);
 
-  test('GBRAIN_ADMIN_TOKEN env fallback accepts valid env token and fails closed on invalid env token', async () => {
+  test('TENX_ADMIN_TOKEN env fallback accepts valid env token and fails closed on invalid env token', async () => {
     const validEnvToken = `adm_env_${randomBytes(24).toString('hex')}`;
-    await withEnv({ GBRAIN_ADMIN_TOKEN: validEnvToken }, async () => {
+    await withEnv({ TENX_ADMIN_TOKEN: validEnvToken }, async () => {
       const envSrv = await startServer({ relayAdminToken: '' });
       const okRes = await fetch(`${envSrv.base}/admin/grants`, {
         headers: { Authorization: `Bearer ${validEnvToken}` },
@@ -859,7 +859,7 @@ describe('/admin/grants authentication, scoped MCP enforcement, and fail-closed 
       expect(okRes.status).toBe(200);
     });
 
-    await withEnv({ GBRAIN_ADMIN_TOKEN: 'too-short' }, async () => {
+    await withEnv({ TENX_ADMIN_TOKEN: 'too-short' }, async () => {
       const badEnvSrv = await startServer({ relayAdminToken: '' });
       const deniedRes = await fetch(`${badEnvSrv.base}/admin/grants`, {
         headers: { Authorization: 'Bearer too-short' },

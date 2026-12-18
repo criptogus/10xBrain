@@ -82,7 +82,7 @@ describe('mcp_request_log_retention', () => {
     expect(check.status).toBe('warn');
     expect(check.message).toContain('6');
     const fix = check.fix as { argv: string[]; ask_user?: true; consent: string[]; user_message?: string };
-    expect(fix.argv).toEqual(['gbrain', 'config', 'set', MCP_LOG_RETENTION_KEY, '90']);
+    expect(fix.argv).toEqual(['tenxbrain', 'config', 'set', MCP_LOG_RETENTION_KEY, '90']);
     expect(fix.ask_user).toBe(true);
     expect(fix.consent).toContain('destructive');
     expect(fix.user_message).toContain('cannot be restored');

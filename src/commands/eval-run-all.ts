@@ -1,9 +1,9 @@
 /**
- * v0.32.3 — `gbrain eval run-all` orchestrator.
+ * v0.32.3 — `tenxbrain eval run-all` orchestrator.
  *
  * Sweeps every requested mode × suite combination and writes per-run
- * results to `<repo>/.gbrain-evals/eval-results.jsonl` [CDX-23]. Personal
- * brain (~/.gbrain) is never touched; the repo's git history is the
+ * results to `<repo>/.tenxbrain-evals/eval-results.jsonl` [CDX-23]. Personal
+ * brain (~/.tenxbrain) is never touched; the repo's git history is the
  * audit trail.
  *
  * Sequential default per D9: --parallel N is opt-in. Modes run one after
@@ -59,8 +59,8 @@ const WIRED_SUITES = ['brainbench'] as const;
 type UnwiredSuite = Exclude<ValidSuite, (typeof WIRED_SUITES)[number]>;
 /** The per-suite command for each suite run-all does not execute in-process. */
 const UNWIRED_SUITE_ARGV: Record<UnwiredSuite, string[]> = {
-  longmemeval: ['gbrain', 'eval', 'longmemeval', '<dataset.jsonl>', '--mode', '<mode>', '--record'],
-  replay: ['gbrain', 'eval', 'replay', '--mode', '<mode>'],
+  longmemeval: ['tenxbrain', 'eval', 'longmemeval', '<dataset.jsonl>', '--mode', '<mode>', '--record'],
+  replay: ['tenxbrain', 'eval', 'replay', '--mode', '<mode>'],
 };
 
 const DEFAULT_BUDGET_USD_RETRIEVAL = 5;
@@ -132,9 +132,9 @@ export function parseRunAllArgs(args: string[]): RunAllOpts {
 
 function printHelp(): void {
   process.stderr.write(
-    `gbrain eval run-all [flags]\n\n` +
+    `tenxbrain eval run-all [flags]\n\n` +
     `Runs the eval suites wired into the orchestrator (brainbench, once per sweep)\n` +
-    `and writes per-run results to <repo>/.gbrain-evals/eval-results.jsonl. Exits 1\n` +
+    `and writes per-run results to <repo>/.tenxbrain-evals/eval-results.jsonl. Exits 1\n` +
     `when a suite fails (its record is kept). Personal brain is never touched.\n\n` +
     `Flags:\n` +
     `  --modes M1,M2,M3              Modes to evaluate (default: conservative,balanced,tokenmax).\n` +
@@ -150,7 +150,7 @@ function printHelp(): void {
     `  --budget-usd-retrieval N      Retrieval-side LLM/embedding spend cap (default: $${DEFAULT_BUDGET_USD_RETRIEVAL}).\n` +
     `  --budget-usd-answer N         Answer-gen LLM spend cap (default: $${DEFAULT_BUDGET_USD_ANSWER}).\n` +
     `  --yes                         Required (alongside --budget-usd-*) in non-TTY for over-cap runs.\n` +
-    `  --output DIR                  Override .gbrain-evals/ location.\n` +
+    `  --output DIR                  Override .tenxbrain-evals/ location.\n` +
     `  --json                        Emit run summary as JSON.\n` +
     `  -h, --help                    Show this help.\n\n` +
     `Cost guard refuses non-TTY runs over the budget cap without --yes AND an\n` +
@@ -182,7 +182,7 @@ export function unwiredSuiteError(suites: string[], modes: SearchMode[]): Operat
   const commands = unwired.map(s => UNWIRED_SUITE_ARGV[s].join(' ')).join('; ');
   return opError(
     'eval_suite_unwired',
-    `gbrain eval run-all does not run ${unwired.join(' or ')}; nothing ran.`,
+    `tenxbrain eval run-all does not run ${unwired.join(' or ')}; nothing ran.`,
     `Run ${unwired.length > 1 ? 'each suite' : 'it'} with its own command, once per mode: ${commands}. Or drop ${unwired.join(', ')} from --suites.`,
     { fix: unwiredSuiteFix(unwired, modes) },
   );
@@ -234,7 +234,7 @@ function evalResultsPath(repoRoot: string, outputDirOverride?: string): string {
   if (outputDirOverride) {
     return join(outputDirOverride, 'eval-results.jsonl');
   }
-  return join(repoRoot, '.gbrain-evals', 'eval-results.jsonl');
+  return join(repoRoot, '.tenxbrain-evals', 'eval-results.jsonl');
 }
 
 /** Apply `redactSecrets` to every string leaf (keys untouched); JSON stays valid. */
@@ -344,7 +344,7 @@ export async function runEvalRunAll(_engine: BrainEngine | null, args: string[])
   try {
     opts = parseRunAllArgs(args);
   } catch (e) {
-    throw e instanceof OperationError ? e : usageError((e as Error).message, 'Run `gbrain eval run-all --help` for the accepted flags and examples.');
+    throw e instanceof OperationError ? e : usageError((e as Error).message, 'Run `tenxbrain eval run-all --help` for the accepted flags and examples.');
   }
   if (opts.help) {
     printHelp();

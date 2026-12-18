@@ -1,5 +1,5 @@
 /**
- * gbrain skillify <scaffold|check> — W4 CLI namespace.
+ * tenxbrain skillify <scaffold|check> — W4 CLI namespace.
  *
  * `scaffold`: creates 5 stub files for a new skill. Mechanical only.
  * `check`:    11-item audit of an existing skill (item 11, cross-modal
@@ -37,7 +37,7 @@ export { planScaffold, applyScaffold, SkillifyScaffoldError, SKILL_NAME_PATTERN 
 // Top-level dispatcher
 // ---------------------------------------------------------------------------
 
-const HELP_TOP = `gbrain skillify <subcommand> [options]
+const HELP_TOP = `tenxbrain skillify <subcommand> [options]
 
 Subcommands:
   scaffold <name>    Create SKILL.md, script, routing-eval, test stubs
@@ -46,7 +46,7 @@ Subcommands:
                      (or --recent). Wraps the legacy scripts/skillify-check.ts
                      (D-CX-2: subcommand namespace).
 
-Run \`gbrain skillify <subcommand> --help\` for per-subcommand options.
+Run \`tenxbrain skillify <subcommand> --help\` for per-subcommand options.
 `;
 
 export async function runSkillify(args: string[]): Promise<void> {
@@ -70,7 +70,7 @@ export async function runSkillify(args: string[]): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// `gbrain skillify scaffold`
+// `tenxbrain skillify scaffold`
 // ---------------------------------------------------------------------------
 
 interface ScaffoldFlags {
@@ -90,7 +90,7 @@ interface ScaffoldFlags {
 /** Where a dry run with no skills folder shows the files it would write. */
 const UNRESOLVED_SKILLS_DIR = '<skills folder>';
 
-const HELP_SCAFFOLD = `gbrain skillify scaffold <name> [options]
+const HELP_SCAFFOLD = `tenxbrain skillify scaffold <name> [options]
 
 Create 5 scaffold files for a new skill:
   1. skills/<name>/SKILL.md                 frontmatter + body template
@@ -100,7 +100,7 @@ Create 5 scaffold files for a new skill:
   5. (append) RESOLVER.md or AGENTS.md      trigger row under "## Uncategorized"
 
 All generated files carry the SKILLIFY_STUB sentinel until replaced.
-\`gbrain check-resolvable --strict\` fails if any skill still has the
+\`tenxbrain check-resolvable --strict\` fails if any skill still has the
 sentinel in its committed script.
 
 Options:
@@ -112,12 +112,12 @@ Options:
   --force                  overwrite existing stubs (not resolver rows)
   --dry-run                print the plan; no writes
   --json                   machine-readable plan envelope
-  --skills-dir PATH        override the folder (default: gbrain skills save-dir's answer)
+  --skills-dir PATH        override the folder (default: tenxbrain skills save-dir's answer)
   --help                   show this message
 
 In a folder a harness loads directly (~/.claude/skills, ~/.agents/skills) or
 skills.save_dir, only the skill's own files (1-3) are written. The save is recorded
-as pending in the skill save log (gbrain skills saves).
+as pending in the skill save log (tenxbrain skills saves).
 
 Idempotency: re-running without --force errors on any existing file.
 With --force, scaffold files are regenerated BUT resolver rows are
@@ -199,7 +199,7 @@ export async function runSkillifyScaffold(args: string[]): Promise<void> {
     process.exit(2);
   }
 
-  // The folder: the same precedence as gbrain skills save-dir (src/commands/skill-save-dir.ts). A dry run with no folder
+  // The folder: the same precedence as tenxbrain skills save-dir (src/commands/skill-save-dir.ts). A dry run with no folder
   // still previews the files, under a placeholder, and says how to name the folder.
   let target: SaveDirAnswer | null = null;
   let unresolved: SaveDirUnresolved | null = null;
@@ -339,10 +339,10 @@ export async function runSkillifyScaffold(args: string[]): Promise<void> {
     console.log(`  1. Replace SKILLIFY_STUB sentinels in the generated files.`);
     if (target.project_layout) {
       console.log(`  2. bun test test/${flags.name}.test.ts`);
-      console.log(`  3. gbrain skillify check skills/${flags.name}/scripts/${flags.name}.mjs`);
-      console.log(`  4. gbrain check-resolvable`);
+      console.log(`  3. tenxbrain skillify check skills/${flags.name}/scripts/${flags.name}.mjs`);
+      console.log(`  4. tenxbrain check-resolvable`);
     } else {
-      console.log(`  2. gbrain skills saved ${skillDir} --saver skillify`);
+      console.log(`  2. tenxbrain skills saved ${skillDir} --saver skillify`);
     }
   }
 }
@@ -352,7 +352,7 @@ function skippedWhy(target: SaveDirAnswer): string {
 }
 
 // ---------------------------------------------------------------------------
-// `gbrain skillify check` — delegates to scripts/skillify-check.ts via same
+// `tenxbrain skillify check` — delegates to scripts/skillify-check.ts via same
 // internal helpers. Current design shells out to the script (kept as the
 // single source of truth for the check logic); a future release may inline
 // it further.

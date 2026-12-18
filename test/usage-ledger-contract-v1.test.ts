@@ -39,7 +39,7 @@ const TS_DEC08_00 = Date.parse('2026-12-08T00:00:00.000Z');
 const TS_DEC08_01 = Date.parse('2026-12-08T00:01:00.000Z');
 const TS_DEC08_05 = Date.parse('2026-12-08T00:05:00.000Z');
 
-const ROOT = mkdtempSync(join(tmpdir(), 'gbrain-usage-ledger-v1-'));
+const ROOT = mkdtempSync(join(tmpdir(), 'tenxbrain-usage-ledger-v1-'));
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 function makeHome(name: string): string {
@@ -142,10 +142,10 @@ describe('Wave 1B canonical pricing conformance (--contract v1)', () => {
 describe('Wave 1B storage invariants & degraded schema handling', () => {
   test('usage.sqlite uses 0600 mode, WAL, busy_timeout=5000, secure_delete=ON, user_version=1', () => {
     const home = makeHome('storage-invariants');
-    const db = openUsageLedger({ gbrainHome: home });
+    const db = openUsageLedger({ tenxbrainHome: home });
     try {
-      const dbPath = resolveUsageDbPath({ gbrainHome: home });
-      expect(dbPath).toBe(join(home, '.gbrain', 'usage.sqlite'));
+      const dbPath = resolveUsageDbPath({ tenxbrainHome: home });
+      expect(dbPath).toBe(join(home, '.tenxbrain', 'usage.sqlite'));
       expect(existsSync(dbPath)).toBe(true);
       if (process.platform !== 'win32') {
         expect(statSync(dbPath).mode & 0o777).toBe(0o600);
@@ -163,15 +163,15 @@ describe('Wave 1B storage invariants & degraded schema handling', () => {
 
   test('refuses newer PRAGMA user_version with usage_schema_too_new envelope', () => {
     const home = makeHome('schema-too-new');
-    const dbPath = resolveUsageDbPath({ gbrainHome: home });
-    mkdirSync(join(home, '.gbrain'), { recursive: true, mode: 0o700 });
+    const dbPath = resolveUsageDbPath({ tenxbrainHome: home });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true, mode: 0o700 });
     const raw = new Database(dbPath);
     raw.exec('PRAGMA user_version = 99;');
     raw.close();
 
     let caught: unknown = null;
     try {
-      openUsageLedger({ gbrainHome: home });
+      openUsageLedger({ tenxbrainHome: home });
     } catch (err) {
       caught = err;
     }
@@ -192,15 +192,15 @@ describe('Wave 1B golden idempotency & cache-health conformance', () => {
     const tc = FIXTURES.idempotency_cases[0];
     const home = makeHome('idempotency-1');
 
-    const first = ingestUsageRecords(tc.first_batch, { gbrainHome: home });
+    const first = ingestUsageRecords(tc.first_batch, { tenxbrainHome: home });
     expect(first.inserted).toBe(2);
     expect(first.deduplicated).toBe(0);
 
-    const overlap = ingestUsageRecords(tc.overlap_reimport_batch, { gbrainHome: home });
+    const overlap = ingestUsageRecords(tc.overlap_reimport_batch, { tenxbrainHome: home });
     expect(overlap.inserted).toBe(0);
     expect(overlap.deduplicated).toBe(tc.expected.deduplicated_count);
 
-    const summary = querySummary({ gbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
+    const summary = querySummary({ tenxbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
     expect(summary.summary.totals.turnCount).toBe(tc.expected.stored_event_count);
     expect(summary.summary.totals.totalTokens).toBe(tc.expected.total_tokens);
     expect(Math.abs(summary.summary.totals.knownCostUsd - tc.expected.known_cost_usd)).toBeLessThan(1e-9);
@@ -209,7 +209,7 @@ describe('Wave 1B golden idempotency & cache-health conformance', () => {
     expect(summary.summary.totals.measuredCacheEvents).toBe(tc.expected.measured_cache_events);
     expect(summary.summary.totals.unknownLegacyCacheEvents).toBe(tc.expected.unknown_legacy_events);
 
-    const cacheHealth = queryCacheHealth({ gbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
+    const cacheHealth = queryCacheHealth({ tenxbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
     expect(cacheHealth.cache_health.measured_events).toBe(tc.expected.measured_cache_events);
     expect(cacheHealth.cache_health.unknown_legacy_events).toBe(tc.expected.unknown_legacy_events);
     expect(cacheHealth.cache_health.measured_cache_hit_rate).not.toBeNull();
@@ -220,13 +220,13 @@ describe('Wave 1B golden idempotency & cache-health conformance', () => {
     const tc = FIXTURES.idempotency_cases[1];
     const home = makeHome('idempotency-2');
 
-    const first = ingestUsageRecords(tc.first_batch, { gbrainHome: home });
+    const first = ingestUsageRecords(tc.first_batch, { tenxbrainHome: home });
     expect(first.inserted).toBe(1);
-    const second = ingestUsageRecords(tc.duplicate_observer_batch, { gbrainHome: home });
+    const second = ingestUsageRecords(tc.duplicate_observer_batch, { tenxbrainHome: home });
     expect(second.inserted).toBe(0);
     expect(second.deduplicated).toBe(tc.expected.deduplicated_count);
 
-    const summary = querySummary({ gbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
+    const summary = querySummary({ tenxbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
     expect(summary.summary.totals.turnCount).toBe(tc.expected.stored_event_count);
     expect(summary.summary.totals.totalTokens).toBe(tc.expected.total_tokens);
     expect(Math.abs(summary.summary.totals.knownCostUsd - tc.expected.known_cost_usd)).toBeLessThan(1e-9);
@@ -238,8 +238,8 @@ describe('Wave 1B golden idempotency & cache-health conformance', () => {
     const opusEvent = FIXTURES.pricing_cases[0].event;
     const unknownEvent = FIXTURES.pricing_cases[3].event;
 
-    ingestUsageRecords([opusEvent, unknownEvent], { gbrainHome: home });
-    const summaryRes = querySummary({ gbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
+    ingestUsageRecords([opusEvent, unknownEvent], { tenxbrainHome: home });
+    const summaryRes = querySummary({ tenxbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
     const expected = FIXTURES.cli_response_examples.summary_with_unknown_model;
 
     expect(summaryRes.ok).toBe(true);
@@ -258,7 +258,7 @@ describe('Wave 1B golden idempotency & cache-health conformance', () => {
 describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () => {
   test('bounded spool evicts oldest records deterministically and surfaces dropped_events/dropped_bytes in status', () => {
     const home = makeHome('bounded-spool');
-    const spoolDir = join(home, '.gbrain', 'usage-spool', 'openclaw');
+    const spoolDir = join(home, '.tenxbrain', 'usage-spool', 'openclaw');
     const baseEvent = FIXTURES.pricing_cases[0].event;
 
     for (let i = 1; i <= 5; i++) {
@@ -274,13 +274,13 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
       );
     }
 
-    const drained = drainHarnessSpool('openclaw', { gbrainHome: home, spoolDir });
+    const drained = drainHarnessSpool('openclaw', { tenxbrainHome: home, spoolDir });
     expect(drained.dropped_events).toBeGreaterThan(0);
     expect(drained.dropped_bytes).toBeGreaterThan(0);
     expect(drained.inserted).toBeGreaterThan(0);
     expect(drained.inserted).toBeLessThan(5);
 
-    const status = queryStatus({ gbrainHome: home });
+    const status = queryStatus({ tenxbrainHome: home });
     expect(status.harnesses.openclaw.dropped_events).toBe(drained.dropped_events);
     expect(status.harnesses.openclaw.dropped_bytes).toBe(drained.dropped_bytes);
     expect(status.harnesses.openclaw.usage_events).toBe(drained.inserted);
@@ -288,14 +288,14 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
 
   test('appendSpoolEvent arriving mid-drain is preserved in fresh segment and ingested on next drain', () => {
     const home = makeHome('spool-drain-race');
-    const spoolDir = join(home, '.gbrain', 'usage-spool', 'openclaw');
+    const spoolDir = join(home, '.tenxbrain', 'usage-spool', 'openclaw');
     const baseEvent = FIXTURES.pricing_cases[0].event;
     const recA = { ...baseEvent, event_id: 'oc:race:usage_events:1', source_db_id: 'race', source_row_id: 1, timestamp_ms: TS_DEC08_00 };
     const recB = { ...baseEvent, event_id: 'oc:race:usage_events:2', source_db_id: 'race', source_row_id: 2, timestamp_ms: TS_DEC08_01 };
 
     appendSpoolEvent(recA, { spoolDir, nowMs: TS_DEC08_01 });
     const first = drainHarnessSpool('openclaw', {
-      gbrainHome: home,
+      tenxbrainHome: home,
       spoolDir,
       nowMs: TS_DEC08_01,
       onBeforeIngest: () => {
@@ -305,14 +305,14 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
     });
     expect(first.inserted).toBe(1);
 
-    const second = drainHarnessSpool('openclaw', { gbrainHome: home, spoolDir, nowMs: TS_DEC08_01 + 1000 });
+    const second = drainHarnessSpool('openclaw', { tenxbrainHome: home, spoolDir, nowMs: TS_DEC08_01 + 1000 });
     expect(second.inserted).toBe(1);
-    expect(queryStatus({ gbrainHome: home }).harnesses.openclaw.usage_events).toBe(2);
+    expect(queryStatus({ tenxbrainHome: home }).harnesses.openclaw.usage_events).toBe(2);
   });
 
   test('rotated spool segments use rotation-time currentNow filename so day-6 records are not evicted early', () => {
     const home = makeHome('spool-rotation-now');
-    const spoolDir = join(home, '.gbrain', 'usage-spool', 'openclaw');
+    const spoolDir = join(home, '.tenxbrain', 'usage-spool', 'openclaw');
     const baseEvent = FIXTURES.pricing_cases[0].event;
     const dayMs = 24 * 60 * 60 * 1000;
     const day6RecordTs = TS_DEC08_00 - 6 * dayMs;
@@ -331,14 +331,14 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
       { spoolDir, maxBytes: 100_000, rotateBytes: 100_000, maxAgeDays: 7, nowMs: laterNowMs },
     );
 
-    const drained = drainHarnessSpool('openclaw', { gbrainHome: home, spoolDir, nowMs: laterNowMs });
+    const drained = drainHarnessSpool('openclaw', { tenxbrainHome: home, spoolDir, nowMs: laterNowMs });
     expect(drained.inserted).toBe(2);
     expect(drained.dropped_events).toBe(0);
   });
 
   test('poison spool line is quarantined without wedging later segments and arbitrary *.jsonl files are never renamed', () => {
     const home = makeHome('spool-poison-isolation');
-    const spoolDir = join(home, '.gbrain', 'usage-spool', 'openclaw');
+    const spoolDir = join(home, '.tenxbrain', 'usage-spool', 'openclaw');
     mkdirSync(spoolDir, { recursive: true, mode: 0o700 });
     const baseEvent = FIXTURES.pricing_cases[0].event;
     const goodEv = { ...baseEvent, event_id: 'oc:poison-ok:usage_events:1', source_db_id: 'poison-ok', source_row_id: 1, timestamp_ms: TS_DEC08_00 };
@@ -362,7 +362,7 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
     const unrelated = join(spoolDir, 'not-a-spool-transcript.jsonl');
     writeFileSync(unrelated, '{"type":"user"}\n', 'utf8');
 
-    const drained = drainHarnessSpool('openclaw', { gbrainHome: home, spoolDir, nowMs: TS_DEC08_05 });
+    const drained = drainHarnessSpool('openclaw', { tenxbrainHome: home, spoolDir, nowMs: TS_DEC08_05 });
     expect(drained.usage_events.inserted).toBe(2);
     expect(drained.dropped_events).toBe(3);
 
@@ -376,16 +376,16 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
       { spoolDir, nowMs: TS_DEC08_05 + 1000 },
     );
     expect(existsSync(legacyFile)).toBe(true);
-    const drainedLegacy = drainHarnessSpool('openclaw', { gbrainHome: home, spoolDir, nowMs: TS_DEC08_05 + 2000 });
+    const drainedLegacy = drainHarnessSpool('openclaw', { tenxbrainHome: home, spoolDir, nowMs: TS_DEC08_05 + 2000 });
     expect(drainedLegacy.usage_events.inserted).toBe(2);
     expect(existsSync(legacyFile)).toBe(false);
 
     // SQLite constraint rejection inside a multi-row segment falls back to per-row quarantine so
     // valid rows in the same segment still commit rather than rolling back as retryable.
     const trigHome = makeHome('spool-constraint-fallback');
-    const trigSpool = join(trigHome, '.gbrain', 'usage-spool', 'openclaw');
+    const trigSpool = join(trigHome, '.tenxbrain', 'usage-spool', 'openclaw');
     mkdirSync(trigSpool, { recursive: true, mode: 0o700 });
-    const trigDb = openUsageLedger({ gbrainHome: trigHome });
+    const trigDb = openUsageLedger({ tenxbrainHome: trigHome });
     trigDb.exec(`
       CREATE TRIGGER reject_poison_ev BEFORE INSERT ON usage_events
       WHEN NEW.event_id = 'oc:trigger-bad:1'
@@ -402,7 +402,7 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
       ].join('\n') + '\n',
       'utf8',
     );
-    const trigDrained = drainHarnessSpool('openclaw', { gbrainHome: trigHome, spoolDir: trigSpool, nowMs: TS_DEC08_05 + 5000 });
+    const trigDrained = drainHarnessSpool('openclaw', { tenxbrainHome: trigHome, spoolDir: trigSpool, nowMs: TS_DEC08_05 + 5000 });
     expect(trigDrained.usage_events.inserted).toBe(2);
     expect(trigDrained.dropped_events).toBe(1);
     expect(existsSync(`${trigSeg}.rejected`)).toBe(true);
@@ -417,22 +417,22 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
       appendSpoolEvent({ ...goodEv, model: '' }, { spoolDir, nowMs: TS_DEC08_05 }),
     ).toThrow(UsageLedgerError);
     expect(() =>
-      ingestUsageRecords([{ ...goodEv, event_id: 'oc:bad-ts:1', timestamp_ms: 0 }], { gbrainHome: home }),
+      ingestUsageRecords([{ ...goodEv, event_id: 'oc:bad-ts:1', timestamp_ms: 0 }], { tenxbrainHome: home }),
     ).toThrow(UsageLedgerError);
     expect(() =>
-      ingestUsageRecords([{ ...goodEv, event_id: 'oc:bad-tok:1', input_tokens: -5 }], { gbrainHome: home }),
+      ingestUsageRecords([{ ...goodEv, event_id: 'oc:bad-tok:1', input_tokens: -5 }], { tenxbrainHome: home }),
     ).toThrow(UsageLedgerError);
 
     // Bounded quarantine retention: repeated malformed drains never exceed maxBytes,
     // and expired *.rejected files (>maxAgeDays) are aged out on both drain and append.
     const qHome = makeHome('spool-quarantine-retention');
-    const qSpool = join(qHome, '.gbrain', 'usage-spool', 'openclaw');
+    const qSpool = join(qHome, '.tenxbrain', 'usage-spool', 'openclaw');
     mkdirSync(qSpool, { recursive: true, mode: 0o700 });
     const badLine = JSON.stringify({ contract_version: 'v1', record_type: 'usage_evnt', pad: 'x'.repeat(220) }) + '\n';
     const dayMs = 24 * 60 * 60 * 1000;
     for (let i = 0; i < 4; i++) {
       writeFileSync(join(qSpool, `seg-${TS_DEC08_00 + i * 1000}-0000.jsonl`), badLine, 'utf8');
-      drainHarnessSpool('openclaw', { gbrainHome: qHome, spoolDir: qSpool, maxBytes: 400, maxAgeDays: 7, nowMs: TS_DEC08_00 + i * 1000 });
+      drainHarnessSpool('openclaw', { tenxbrainHome: qHome, spoolDir: qSpool, maxBytes: 400, maxAgeDays: 7, nowMs: TS_DEC08_00 + i * 1000 });
     }
     const afterCapFiles = readdirSync(qSpool).filter((f) => f.endsWith('.rejected'));
     const afterCapBytes = afterCapFiles.reduce((acc, f) => acc + statSync(join(qSpool, f)).size, 0);
@@ -487,11 +487,11 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
     `);
 
     // Pre-ingest row 101 via live spool to prove (source_db_id, source_row_id) overlap deduplicates!
-    ingestUsageRecords([FIXTURES.pricing_cases[0].event], { gbrainHome: home });
+    ingestUsageRecords([FIXTURES.pricing_cases[0].event], { tenxbrainHome: home });
 
     // Import while srcDb still holds an open WAL handle (uncheckpointed WAL).
     const imp1 = importAlphaClawUsageDb(sourcePath, {
-      gbrainHome: home,
+      tenxbrainHome: home,
       sourceDbId: 'incarnation-001',
       legacyCacheBeforeMs: TS_DEC07_CUTOFF,
     });
@@ -502,7 +502,7 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
 
     // Repeat import of exact same snapshot -> 0 inserted, high-water mark skips already imported rows.
     const imp2 = importAlphaClawUsageDb(sourcePath, {
-      gbrainHome: home,
+      tenxbrainHome: home,
       sourceDbId: 'incarnation-001',
       legacyCacheBeforeMs: TS_DEC07_CUTOFF,
     });
@@ -518,7 +518,7 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
       VALUES (102, ${TS_DEC08_01}, 'sess-tg-1', 'agent:main:telegram:direct:1001', 'oc-run-102', 'anthropic', 'claude-haiku-5-5', 20000, 4000, 80000, 0, 104000);
     `);
     const imp3 = importAlphaClawUsageDb(sourcePath, {
-      gbrainHome: home,
+      tenxbrainHome: home,
       sourceDbId: 'incarnation-001',
       legacyCacheBeforeMs: TS_DEC07_CUTOFF,
     });
@@ -528,21 +528,21 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
     expect(imp3.import.usage_events.skipped_by_watermark).toBe(2);
 
     // Verify session detail + timeseries + cache-health exclude row 7 from hit-rate denominator!
-    const detail = querySessionDetail('agent:main:ghome:direct:owner', { gbrainHome: home });
+    const detail = querySessionDetail('agent:main:ghome:direct:owner', { tenxbrainHome: home });
     expect(detail.session).not.toBeNull();
     expect(detail.session!.toolUsage).toHaveLength(1);
     expect(detail.session!.toolUsage[0].toolName).toBe('read');
 
-    const series = querySessionTimeSeries('agent:main:ghome:direct:owner', { gbrainHome: home, maxPoints: 50 });
+    const series = querySessionTimeSeries('agent:main:ghome:direct:owner', { tenxbrainHome: home, maxPoints: 50 });
     expect(series.series.points).toHaveLength(1);
     expect(series.series.points[0].cumulativeTokens).toBe(97000);
 
-    const sessions = querySessions({ gbrainHome: home, limit: 10 });
+    const sessions = querySessions({ tenxbrainHome: home, limit: 10 });
     expect(sessions.sessions.length).toBe(2);
     const tgSession = sessions.sessions.find((s) => s.sessionId === 'agent:main:telegram:direct:1001');
     expect(tgSession?.turnCount).toBe(2);
 
-    const ch = queryCacheHealth({ gbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
+    const ch = queryCacheHealth({ tenxbrainHome: home, days: 30, timeZone: 'UTC', nowMs: TS_DEC08_05 });
     expect(ch.cache_health.unknown_legacy_events).toBe(1);
     expect(ch.cache_health.measured_events).toBe(2);
     // (80000 + 80000) / ((10000+80000+5000) + (20000+80000+0)) = 160000 / 195000
@@ -551,7 +551,7 @@ describe('Wave 1B bounded spool + WAL-snapshot idempotent import-alphaclaw', () 
 });
 
 describe('Wave 1B CLI --contract v1 & fail-closed per-subcommand flags', () => {
-  test('gbrain usage ingest|record|summary|sessions|session|timeseries|cache-health|runs|status --json --contract v1', async () => {
+  test('tenxbrain usage ingest|record|summary|sessions|session|timeseries|cache-health|runs|status --json --contract v1', async () => {
     const home = makeHome('cli-e2e');
     const ndjsonPath = join(ROOT, 'cli-events.ndjson');
     const nowTs = Date.now();
@@ -675,9 +675,9 @@ describe('Wave 1B CLI --contract v1 & fail-closed per-subcommand flags', () => {
         input_tokens: 500,
         output_tokens: 0,
       },
-    ], { gbrainHome: home });
+    ], { tenxbrainHome: home });
 
-    const failed = queryRuns({ gbrainHome: home, harness: 'claude_code', status: 'failed' });
+    const failed = queryRuns({ tenxbrainHome: home, harness: 'claude_code', status: 'failed' });
     expect(failed.runs).toHaveLength(1);
     expect(failed.runs[0].run_key).toBe('claude_code:run-2');
     expect(failed.runs[0].error_code).toBe('rate_limit');
@@ -699,9 +699,9 @@ describe('Wave 1B CLI --contract v1 & fail-closed per-subcommand flags', () => {
       cache_write_tokens: 0,
       total_tokens: 1500,
     }));
-    ingestUsageRecords(events, { gbrainHome: home });
+    ingestUsageRecords(events, { tenxbrainHome: home });
 
-    const series = querySessionTimeSeries('agent:main:ghome:direct:owner', { gbrainHome: home, maxPoints: 10 });
+    const series = querySessionTimeSeries('agent:main:ghome:direct:owner', { tenxbrainHome: home, maxPoints: 10 });
     expect(series.series.points.length).toBeLessThanOrEqual(10);
     expect(series.series.points.length).toBe(10);
     expect(series.series.points[series.series.points.length - 1].cumulativeTokens).toBe(25 * 1500);
@@ -714,15 +714,15 @@ describe('Wave 1B CLI --contract v1 & fail-closed per-subcommand flags', () => {
     ingestUsageRecords([
       { ...baseEvent, event_id: 'amb:oc:1', source_db_id: null, source_row_id: null, harness: 'openclaw', session_id: sharedRef, session_key: sharedRef },
       { ...baseEvent, event_id: 'amb:cc:1', source_db_id: null, source_row_id: null, harness: 'claude_code', session_id: sharedRef, session_key: sharedRef },
-    ], { gbrainHome: home });
+    ], { tenxbrainHome: home });
 
-    expect(() => querySessionDetail(sharedRef, { gbrainHome: home })).toThrow(UsageLedgerError);
-    expect(() => querySessionTimeSeries(sharedRef, { gbrainHome: home })).toThrow(UsageLedgerError);
+    expect(() => querySessionDetail(sharedRef, { tenxbrainHome: home })).toThrow(UsageLedgerError);
+    expect(() => querySessionTimeSeries(sharedRef, { tenxbrainHome: home })).toThrow(UsageLedgerError);
 
-    const ocOnly = querySessionDetail(sharedRef, { gbrainHome: home, harness: 'openclaw' });
+    const ocOnly = querySessionDetail(sharedRef, { tenxbrainHome: home, harness: 'openclaw' });
     expect(ocOnly.session?.harness).toBe('openclaw');
     expect(ocOnly.session?.turnCount).toBe(1);
-    const ccSeries = querySessionTimeSeries(sharedRef, { gbrainHome: home, harness: 'claude_code' });
+    const ccSeries = querySessionTimeSeries(sharedRef, { tenxbrainHome: home, harness: 'claude_code' });
     expect(ccSeries.series.points).toHaveLength(1);
   });
 
@@ -731,20 +731,20 @@ describe('Wave 1B CLI --contract v1 & fail-closed per-subcommand flags', () => {
     const baseEvent = FIXTURES.pricing_cases[0].event;
     expect(() => ingestUsageRecords([
       { ...baseEvent, event_id: 'bad:ts', timestamp_ms: Number.NaN },
-    ], { gbrainHome: home })).toThrow(UsageLedgerError);
+    ], { tenxbrainHome: home })).toThrow(UsageLedgerError);
     expect(() => ingestUsageRecords([
       { ...baseEvent, event_id: 'bad:tok', input_tokens: -5 },
-    ], { gbrainHome: home })).toThrow(UsageLedgerError);
+    ], { tenxbrainHome: home })).toThrow(UsageLedgerError);
     expect(() => appendSpoolEvent(
       { ...baseEvent, event_id: 'bad:spool', timestamp_ms: 0 },
-      { gbrainHome: home },
+      { tenxbrainHome: home },
     )).toThrow(UsageLedgerError);
 
     const proc = Bun.spawn(
       ['bun', 'run', 'src/cli.ts', 'usage', 'ingest', '--json', '--contract', 'v1'],
       {
         cwd: join(import.meta.dir, '..'),
-        env: { ...process.env, GBRAIN_HOME: home, GBRAIN_STDIN_TIMEOUT_MS: '150' },
+        env: { ...process.env, TENX_HOME: home, TENX_STDIN_TIMEOUT_MS: '150' },
         stdin: 'pipe',
         stdout: 'pipe',
         stderr: 'pipe',

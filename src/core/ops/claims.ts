@@ -6,7 +6,7 @@
  * A page counts only while its precedence is approved or record (eligibility/precedence.ts) and its trust tier is
  * neither external_untrusted nor written by an agent over MCP: a guest, external, remote-agent or quarantined page
  * marked claims: allowed is ignored, and the result names it under `skipped` with the reason. A trusted local write
- * (setup's `gbrain put`, a local edit) keeps it approved. The claims: allowed filter runs in SQL, so the page cap
+ * (setup's `tenxbrain put`, a local edit) keeps it approved. The claims: allowed filter runs in SQL, so the page cap
  * counts allowed-claims pages only.
  */
 import { allowedLines, checkClaim, extractClaims, type AllowedLine } from '../claims/check.ts';

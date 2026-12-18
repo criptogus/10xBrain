@@ -63,7 +63,7 @@ async function putAndPublish(engine: BrainEngine, repo: Repo, ctx: OperationCont
 const edited = (i: number) => `---\ntype: note\ntitle: Page ${i}\n---\n\nEdited page ${i}.\n`;
 
 for (const kind of testBackends()) describe(`#7091 a source root below the Git toplevel (${kind})`, () => {
-  if (kind === 'postgres') process.env.GBRAIN_TEST_COALESCE_PG ??= process.env.DATABASE_URL;
+  if (kind === 'postgres') process.env.TENX_TEST_COALESCE_PG ??= process.env.DATABASE_URL;
 
   test('an edit to a tracked page commits and pushes, never a silent unchanged', () => withBrain(kind, async ({ engine, home, ctx }) => {
     const { repo } = await subdirRepo(engine, home);
@@ -135,7 +135,7 @@ for (const kind of testBackends()) describe(`#7091 a source root below the Git t
     writeFileSync(join(top.root, 'outside.md'), 'outside\n');
     git(top.root, 'add', 'outside.md'); git(top.root, 'commit', '-q', '-m', 'Local commit');
     const ahead = await gitConvergenceCheck(engine);
-    expect(ahead).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', top.root], actor: 'agent' } });
+    expect(ahead).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', top.root], actor: 'agent' } });
     expect((ahead!.details as { roots: unknown[] }).roots).toEqual([expect.objectContaining({ root: top.root, ahead: 1, stranded: true })]);
     git(top.root, 'push', '-q');
 
@@ -145,11 +145,11 @@ for (const kind of testBackends()) describe(`#7091 a source root below the Git t
     const page = `${SUBDIR}/${pageSlug(1)}.md`;
     writeFileSync(join(top.root, page), edited(1));
     const dirty = await gitConvergenceCheck(engine);
-    expect(dirty).toMatchObject({ status: 'warn', fix: { ask_user: true, actor: 'user', argv: ['gbrain', 'git', 'commit-push', '--path', top.root, '-m', 'gbrain: persist canonical memory update', '--', page],
-      then: { argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', top.root] } } });
+    expect(dirty).toMatchObject({ status: 'warn', fix: { ask_user: true, actor: 'user', argv: ['tenxbrain', 'git', 'commit-push', '--path', top.root, '-m', 'tenxbrain: persist canonical memory update', '--', page],
+      then: { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', top.root] } } });
     expect((dirty!.details as { roots: unknown[] }).roots).toEqual([expect.objectContaining({ root: top.root, stranded: true, uncommitted_pages: [page] })]);
 
-    const fixed = commitAndPush({ repo: top.root, cwd: top.root, paths: [page], message: 'gbrain: persist canonical memory update' });
+    const fixed = commitAndPush({ repo: top.root, cwd: top.root, paths: [page], message: 'tenxbrain: persist canonical memory update' });
     expect(fixed.committed).toBe(git(top.root, 'rev-parse', 'HEAD').trim());
     expect(readLedger(ledgerLocation(top.root)!.common).some(r => r.e === 'commit' && r.sha === fixed.committed)).toBe(true);
   }), 300_000);

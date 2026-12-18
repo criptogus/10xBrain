@@ -40,10 +40,10 @@ async function pageState(engine: BrainEngine) {
 }
 
 /**
- * #7814: a brain created by v0.59.2.0 (before `gbrain init` stamped
+ * #7814: a brain created by v0.59.2.0 (before `tenxbrain init` stamped
  * fresh-install migrations) carries pages written by that release and an
  * empty migration ledger, so every orchestrator lists as pending. Upgrading
- * it runs the real `gbrain apply-migrations` runner over the whole registry;
+ * it runs the real `tenxbrain apply-migrations` runner over the whole registry;
  * the run must complete and change no page: same content_hash, frontmatter
  * and body for every page and, on a repo brain, the same files and Git HEAD.
  *
@@ -51,32 +51,32 @@ async function pageState(engine: BrainEngine) {
  * upgrade matrix's job, scripts/upgrade-matrix); what makes it v0.59.2.0-shaped
  * is the ledger with no fresh-install stamps. `repo` is a Git checkout
  * claimed as the default source's canonical worktree with managed
- * persistence activated, as `gbrain init --git` leaves it.
+ * persistence activated, as `tenxbrain init --git` leaves it.
  */
 export async function runUpgradePreservesPages(databaseUrl: string | undefined, shape: BrainShape, expect: typeof bunExpect): Promise<void> {
-  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-upgrade-7814-')));
+  const home = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-7814-')));
   const root = join(home, 'content');
   const bin = join(home, 'bin');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(root);
   mkdirSync(bin);
-  writeFileSync(join(bin, 'gbrain'), `#!/bin/sh\nexec bun run ${REPO}/src/cli.ts "$@"\n`);
-  chmodSync(join(bin, 'gbrain'), 0o755);
+  writeFileSync(join(bin, 'tenxbrain'), `#!/bin/sh\nexec bun run ${REPO}/src/cli.ts "$@"\n`);
+  chmodSync(join(bin, 'tenxbrain'), 0o755);
 
   let admin: ReturnType<typeof postgres> | null = null;
   let database: string | null = null;
   let config: Record<string, unknown>;
   if (databaseUrl) {
     assertSafeE2eDatabaseUrl(databaseUrl);
-    database = `gbrain_test_upgrade_${randomUUID().replace(/-/g, '')}`;
+    database = `tenxbrain_test_upgrade_${randomUUID().replace(/-/g, '')}`;
     admin = postgres(databaseUrl, { max: 1, prepare: false });
     await admin.unsafe(`CREATE DATABASE ${database}`);
     const url = new URL(databaseUrl); url.pathname = `/${database}`;
     config = { engine: 'postgres', database_url: url.toString() };
   } else {
-    config = { engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') };
+    config = { engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') };
   }
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ ...config, embedding_disabled: true }) + '\n', { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ ...config, embedding_disabled: true }) + '\n', { mode: 0o600 });
   const open = async (): Promise<BrainEngine> => {
     const engine = config.engine === 'postgres' ? new PostgresEngine() : new PGLiteEngine();
     await engine.connect(config as never);
@@ -90,7 +90,7 @@ export async function runUpgradePreservesPages(databaseUrl: string | undefined, 
 
   try {
     let before!: Awaited<ReturnType<typeof pageState>>;
-    await withEnv({ GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const engine = await open();
       try {
         await engine.initSchema();
@@ -120,17 +120,17 @@ export async function runUpgradePreservesPages(databaseUrl: string | undefined, 
 
     const childEnv: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) {
-      if (value === undefined || PROVIDER_KEYS.includes(key) || key === 'DATABASE_URL' || key === 'GBRAIN_DATABASE_URL') continue;
+      if (value === undefined || PROVIDER_KEYS.includes(key) || key === 'DATABASE_URL' || key === 'TENX_DATABASE_URL') continue;
       childEnv[key] = value;
     }
-    Object.assign(childEnv, { HOME: home, GBRAIN_HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}`, GBRAIN_NO_AUTOPILOT_INSTALL: '1' });
+    Object.assign(childEnv, { HOME: home, TENX_HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}`, TENX_NO_AUTOPILOT_INSTALL: '1' });
     const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, 'apply-migrations', '--yes', '--non-interactive', '--no-autopilot-install'],
       { cwd: home, env: childEnv, stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
     const transcript = `exit=${exitCode}\n${stdout}\n${stderr}`;
     expect(exitCode, transcript).toBe(0);
 
-    const ledger = readFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), 'utf8')
+    const ledger = readFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), 'utf8')
       .split('\n').filter(Boolean).map(line => JSON.parse(line) as CompletedMigrationEntry);
     for (const migration of migrations) {
       expect(ledger.filter(e => e.version === migration.version).at(-1)?.status, `v${migration.version}\n${transcript}`).toBe('complete');

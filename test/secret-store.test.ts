@@ -1,6 +1,6 @@
 /**
  * GST-2988: the secret store. Keys (keyring, env override, escrow), sealing and reading originals, redaction through
- * `gbrain repair secret-spans` keeping originals and redacting retained versions, restore of a false positive, and the
+ * `tenxbrain repair secret-spans` keeping originals and redacting retained versions, restore of a false positive, and the
  * reveal_secret trust boundary. Repo-less and keyless (no provider key, no setting): runs on PGLite, and on Postgres
  * when DATABASE_URL is set.
  */
@@ -31,11 +31,11 @@ const AWS = 'AKIA' + 'EXAMPLENOTREAL00';
 const MARKER = /<REDACTED:([a-z0-9_]+):(ss_[0-9a-f]{12})>/g;
 
 const homes: string[] = [];
-const freshHome = () => { const dir = mkdtempSync(join(tmpdir(), 'gbrain-secret-store-')); homes.push(dir); return dir; };
+const freshHome = () => { const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-secret-store-')); homes.push(dir); return dir; };
 afterAll(() => { for (const dir of homes) rmSync(dir, { recursive: true, force: true }); });
 
 describe('keyring', () => {
-  test('first use makes a 0600 key; a key readable by others is never used or overwritten; escrow round-trips', () => withEnv({ GBRAIN_HOME: freshHome(), GBRAIN_SECRET_STORE_KEY: undefined }, async () => {
+  test('first use makes a 0600 key; a key readable by others is never used or overwritten; escrow round-trips', () => withEnv({ TENX_HOME: freshHome(), TENX_SECRET_STORE_KEY: undefined }, async () => {
     expect(currentKey({ create: false })).toBeNull();
     const first = currentKey({ create: true })!;
     expect(first.created).toBe(true);
@@ -59,18 +59,18 @@ describe('keyring', () => {
     expect(keyById(first.id)?.equals(first.key)).toBe(true);
   }));
 
-  test('GBRAIN_SECRET_STORE_KEY overrides the keyring and never writes it', () => withEnv({ GBRAIN_HOME: freshHome(), GBRAIN_SECRET_STORE_KEY: Buffer.alloc(32, 7).toString('base64') }, async () => {
+  test('TENX_SECRET_STORE_KEY overrides the keyring and never writes it', () => withEnv({ TENX_HOME: freshHome(), TENX_SECRET_STORE_KEY: Buffer.alloc(32, 7).toString('base64') }, async () => {
     const key = currentKey({ create: true })!;
     expect(key.origin).toBe('env');
     expect(existsSync(keyringDir())).toBe(false);
-    await withEnv({ GBRAIN_SECRET_STORE_KEY: 'too-short' }, async () => { expect(() => currentKey({ create: true })).toThrow(/32 bytes/); });
+    await withEnv({ TENX_SECRET_STORE_KEY: 'too-short' }, async () => { expect(() => currentKey({ create: true })).toThrow(/32 bytes/); });
   }));
 });
 
 const engines: Array<{ name: string; engine: BrainEngine }> = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const home = freshHome();
-beforeAll(() => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(() => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema();
   engines.push({ name: 'pglite', engine: lite });
   if (process.env.DATABASE_URL) {
@@ -86,7 +86,7 @@ const remoteCtx = (engine: BrainEngine, allowedOperations: string[] | null) => (
   auth: { token: 't', clientId: 'client-example', clientName: 'agent-example', scopes: ['read'], allowedOperations, sourceId: 'default' } }) as unknown as OperationContext;
 
 describe('secret store on a repo-less brain', () => {
-  test('seal, reveal, dedupe and tamper refusal; no value in any row', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SECRET_STORE_KEY: undefined }, async () => {
+  test('seal, reveal, dedupe and tamper refusal; no value in any row', () => withEnv({ TENX_HOME: home, TENX_SECRET_STORE_KEY: undefined }, async () => {
     for (const { name, engine } of engines) {
       const a = await seal(engine, { sourceId: 'default', rule: 'openai', value: OPENAI });
       const b = await seal(engine, { sourceId: 'default', rule: 'openai', value: OPENAI });
@@ -104,7 +104,7 @@ describe('secret store on a repo-less brain', () => {
     }
   }));
 
-  test('repair secret-spans keeps originals, redacts retained versions; restore puts a false positive back and sticks', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SECRET_STORE_KEY: undefined }, async () => {
+  test('repair secret-spans keeps originals, redacts retained versions; restore puts a false positive back and sticks', () => withEnv({ TENX_HOME: home, TENX_SECRET_STORE_KEY: undefined }, async () => {
     for (const { name, engine } of engines) {
       const slug = 'notes/store-example';
       const body = `# Store Example\n\nOld key ${OPENAI} and ${AWS}.\n`;
@@ -188,7 +188,7 @@ describe('reveal_secret stays approved by name in profile grants', () => {
 });
 
 describe('reveal_secret counts only a place whose marker the caller can see (GST-3065)', () => {
-  test('a non-owner with a reveal grant is refused an original whose marker it cannot read itself (an owner-only take, timeline or fact row, a body copy in a stripped takes fence, a private fact fence row, a take holder outside its allowlist, a removed marker, a row edited or deleted, a row its token may not read, a commit), and is told only the places that counted; the owner and the local CLI still reveal', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SECRET_STORE_KEY: undefined }, async () => {
+  test('a non-owner with a reveal grant is refused an original whose marker it cannot read itself (an owner-only take, timeline or fact row, a body copy in a stripped takes fence, a private fact fence row, a take holder outside its allowlist, a removed marker, a row edited or deleted, a row its token may not read, a commit), and is told only the places that counted; the owner and the local CLI still reveal', () => withEnv({ TENX_HOME: home, TENX_SECRET_STORE_KEY: undefined }, async () => {
     for (const { name, engine } of engines) {
       const op = operationsByName.reveal_secret!;
       const values = { open: 'AKIA' + 'OPENROWVALUE0001', take: 'AKIA' + 'OWNERONLYTAKE001', timeline: 'AKIA' + 'OWNERONLYTIME001', fact: 'AKIA' + 'OWNERONLYFACT001',
@@ -198,11 +198,11 @@ describe('reveal_secret counts only a place whose marker the caller can see (GST
       await engine.executeRaw(`INSERT INTO sources (id, name, config) VALUES ('oo-src', 'oo-src', '{"owner_only":true}'::jsonb) ON CONFLICT (id) DO NOTHING`);
       await importFromContent(engine, 'notes/oo-chat', `---\ntitle: Chat\n---\nPrivate chat ${marker(ids.open)}.\n`, { sourceId: 'oo-src' });
       const body = ['---', 'title: Shared plan', '---', `Shared plan ${marker(ids.open)}.`, '',
-        '<!--- gbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
+        '<!--- tenxbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
         '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
-        `| 1 | Keeps ${marker(ids.privateFact)} | fact | 1.0 | private | medium | 2026-01-01 |  | fixture |  |`, '<!--- gbrain:facts:end -->', '',
-        '<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |', '|---|-------|------|-----|--------|-------|--------|',
-        `| 1 | Plan ${marker(ids.take)} | take | world | 0.5 | 2026-06 | fixture |`, '<!--- gbrain:takes:end -->', ''].join('\n');
+        `| 1 | Keeps ${marker(ids.privateFact)} | fact | 1.0 | private | medium | 2026-01-01 |  | fixture |  |`, '<!--- tenxbrain:facts:end -->', '',
+        '<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |', '|---|-------|------|-----|--------|-------|--------|',
+        `| 1 | Plan ${marker(ids.take)} | take | world | 0.5 | 2026-06 | fixture |`, '<!--- tenxbrain:takes:end -->', ''].join('\n');
       await importFromContent(engine, 'notes/shared-plan', body, { sourceId: 'default' });
       const pageOf = async (slug: string, sourceId: string) => Number((await engine.executeRaw<{ id: number }>('SELECT id FROM pages WHERE slug=$1 AND source_id=$2', [slug, sourceId]))[0]!.id);
       const chatId = await pageOf('notes/oo-chat', 'oo-src');

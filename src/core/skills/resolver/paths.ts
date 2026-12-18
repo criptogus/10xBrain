@@ -1,4 +1,4 @@
-/** Thin wrapper over @gskills/core/resolver/paths with gbrain's GBRAIN_HOME default. */
+/** Thin wrapper over @gskills/core/resolver/paths with tenxbrain's TENX_HOME default. */
 export {
   CATALOG_NAME_RE,
   CLAUDE_PLUGINS_CATALOG,
@@ -10,4 +10,4 @@ export {
   skillIndexRoot,
   validCatalogName,
 } from '@gskills/core/resolver/paths';
-export { resolveGbrainHome as resolverHome } from './host.ts';
+export { resolvetenxbrainHome as resolverHome } from './host.ts';

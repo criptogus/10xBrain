@@ -1,5 +1,5 @@
 /**
- * `gbrain repair stale-atoms` (#5770, CEO-A7, ENG-O7, DX-O4), on PGLite and,
+ * `tenxbrain repair stale-atoms` (#5770, CEO-A7, ENG-O7, DX-O4), on PGLite and,
  * with a safe DATABASE_URL, Postgres (test/e2e/repair-stale-atoms-postgres.test.ts).
  *
  * Unmanaged and managed brains: the preview lists both classes and changes
@@ -43,10 +43,10 @@ test('stale-atoms is CLI-only: no operation exposes it over MCP (ENG-O13)', () =
 });
 
 for (const kind of testBackends()) {
-  describe(`gbrain repair stale-atoms (${kind})`, () => {
+  describe(`tenxbrain repair stale-atoms (${kind})`, () => {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-repair-stale-atoms-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-stale-atoms-'));
     beforeAll(async () => {
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -63,7 +63,7 @@ for (const kind of testBackends()) {
       const lines: string[] = [];
       const original = console.log;
       console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
-      try { await withEnv({ GBRAIN_HOME: home }, () => runRepairCommand(engine, ['stale-atoms', ...args, '--json'])); } finally { console.log = original; }
+      try { await withEnv({ TENX_HOME: home }, () => runRepairCommand(engine, ['stale-atoms', ...args, '--json'])); } finally { console.log = original; }
       return JSON.parse(lines.join('\n')) as RepairJson;
     };
     const hashOf = (json: RepairJson) => json.results[0].apply_command.match(/--expect ([0-9a-f]+)/)![1];
@@ -100,15 +100,15 @@ for (const kind of testBackends()) {
       ]);
       expect(preview.results[0].residuals).toEqual({ origin_gone: 2, origin_changed: 1 });
       const hash = hashOf(preview);
-      expect(preview.results[0].apply_command).toBe(`gbrain repair stale-atoms --source ${sourceId} --apply --expect ${hash}`);
+      expect(preview.results[0].apply_command).toBe(`tenxbrain repair stale-atoms --source ${sourceId} --apply --expect ${hash}`);
       for (const slug of ['gone', 'orphan', 'edited-old']) expect((await atom(sourceId, `atoms/2026-01-01/${slug}`)).deleted).toBe(false);
 
       const unbound = await refusal(() => repair(['--source', sourceId, '--apply']));
       expect(unbound.toJSON()).toMatchObject({ error: 'invalid_params', docs: 'docs/guides/repair.md#explicit-only-repair-kinds',
-        suggestion: `Preview first: gbrain repair stale-atoms --source ${sourceId} — then run the apply command it prints: gbrain repair stale-atoms --source ${sourceId} --apply --expect <preview-hash>` });
+        suggestion: `Preview first: tenxbrain repair stale-atoms --source ${sourceId} — then run the apply command it prints: tenxbrain repair stale-atoms --source ${sourceId} --apply --expect <preview-hash>` });
       const stale = await refusal(() => repair(['--source', sourceId, '--apply', '--expect', 'f'.repeat(64)]));
       expect(stale.toJSON()).toMatchObject({ error: 'preview_changed', docs: 'docs/guides/repair.md#preview-changed',
-        message: `The preview changed since ${'f'.repeat(64)}; re-run gbrain repair stale-atoms --source ${sourceId} and use the new hash.` });
+        message: `The preview changed since ${'f'.repeat(64)}; re-run tenxbrain repair stale-atoms --source ${sourceId} and use the new hash.` });
 
       const applied = await repair(['--source', sourceId, '--apply', '--expect', hash]);
       expect(applied.results[0]).toMatchObject({ applied: 3, skipped: 0, outcomes: { retired: 3 } });
@@ -144,8 +144,8 @@ for (const kind of testBackends()) {
       for (let i = 0; i < 40; i++) await putAtom(sourceId, `atoms/2026-01-01/waiting-${i}`, { source_slug: 'notes/waiting', source_hash: 'ffffffffffffffff' });
       const before = await computeAtomProvenanceDriftCheck(engine);
       expect(before.status).toBe('warn');
-      const printed = before.message.match(/gbrain repair stale-atoms/)![0];
-      const preview = await withEnv({ GBRAIN_HOME: home }, async () => {
+      const printed = before.message.match(/tenxbrain repair stale-atoms/)![0];
+      const preview = await withEnv({ TENX_HOME: home }, async () => {
         const lines: string[] = [];
         const original = console.log;
         console.log = (...parts: unknown[]) => { lines.push(parts.map(String).join(' ')); };
@@ -203,7 +203,7 @@ for (const kind of testBackends()) {
         return written;
       };
       let page = await writeSource('A careful project record at revision one. '.repeat(40));
-      await withEnv({ GBRAIN_HOME: home }, async () => { await registerLocalWriter(engine, 'cli'); await claimWorktree(engine, sourceId, root); });
+      await withEnv({ TENX_HOME: home }, async () => { await registerLocalWriter(engine, 'cli'); await claimWorktree(engine, sourceId, root); });
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       const titles = ['Patience compounds', 'Hire slowly'];
       let calls = 0;
@@ -220,7 +220,7 @@ for (const kind of testBackends()) {
       };
       return {
         root, slug, unmanaged, calls: () => calls,
-        extract: () => withEnv({ GBRAIN_HOME: home }, () => runPhaseExtractAtoms(engine, { sourceId, _transcripts: [],
+        extract: () => withEnv({ TENX_HOME: home }, () => runPhaseExtractAtoms(engine, { sourceId, _transcripts: [],
           _pages: [{ slug, content: page.compiled_truth, contentHash: page.content_hash! }], _chat: chat })),
         edit: async (body: string) => { page = await unmanaged(() => writeSource(body)); return page; },
         atoms: () => engine.executeRaw<{ slug: string; deleted: boolean; frontmatter: Record<string, unknown> }>(

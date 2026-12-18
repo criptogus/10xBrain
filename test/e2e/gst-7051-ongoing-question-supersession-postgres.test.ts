@@ -72,7 +72,7 @@ d('GST-7051: Ongoing-question capture, retrieval, confinement & application (Pos
   });
 
   test('Stage 1 Capture, Stage 2 Retrieval (local + remote), Stage 3 Application, and negative control on Postgres 16', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const addLink = operationsByName['add_link']!;
       const recall = operationsByName['recall']!;
@@ -98,7 +98,7 @@ d('GST-7051: Ongoing-question capture, retrieval, confinement & application (Pos
       `);
       expect(links).toEqual([{ from_slug: PAGE_B, to_slug: PAGE_A, link_type: 'supersedes' }]);
 
-      // add_link accepts supersedes under gbrain-base
+      // add_link accepts supersedes under tenxbrain-base
       const addRes = await addLink.handler(ctx, { from: PAGE_B, to: PAGE_A, link_type: 'supersedes' }) as { status?: string };
       expect(addRes.status).toBe('ok');
 
@@ -129,7 +129,7 @@ d('GST-7051: Ongoing-question capture, retrieval, confinement & application (Pos
   }, 60_000);
 
   test('Remote confinement (private + readable_by + owner-private), self-edge, and NFC Unicode on Postgres 16', async () => {
-    await withEnv({ GBRAIN_HOME: sandboxHome, GBRAIN_SCHEMA_PACK: 'gbrain-base' }, async () => {
+    await withEnv({ TENX_HOME: sandboxHome, TENX_SCHEMA_PACK: 'tenxbrain-base' }, async () => {
       const putPage = operationsByName['put_page']!;
       const recall = operationsByName['recall']!;
       const ctx = makeCtx();

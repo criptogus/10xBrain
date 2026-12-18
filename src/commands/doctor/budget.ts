@@ -5,7 +5,7 @@
  * `DoctorTier` in ./context.ts); `--budget-ms <n>` is one absolute end-to-end
  * deadline that starts before the CLI connects (default 4000 for `ops`, none
  * for the other tiers; `--budget-ms 0`: none). A plain non-interactive CLI
- * `gbrain doctor --json` caps its check run at `doctor.default_budget_ms`
+ * `tenxbrain doctor --json` caps its check run at `doctor.default_budget_ms`
  * (./default-budget.ts), started after connect and migrations. Every entry also
  * has its own budget (`doctor.entry_budget_ms`, default 15000; the remaining
  * overall time when that is shorter; under `--only` with an explicit
@@ -80,7 +80,7 @@ export function parseDoctorTier(args: readonly string[]): DoctorTier {
   if (raw === undefined) return 'standard';
   if ((DOCTOR_TIERS as readonly string[]).includes(raw)) return raw as DoctorTier;
   throw opError('invalid_params', `Unknown doctor tier: ${raw}`, `Valid tiers: ${DOCTOR_TIERS.join(', ')}.`,
-    { fix: { argv: ['gbrain', 'doctor', '--tier', 'ops', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    { fix: { argv: ['tenxbrain', 'doctor', '--tier', 'ops', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'The ops tier answers the operational questions (capacity, failures, embedding, sync, compaction, serve build) in seconds.' } });
 }
 
@@ -89,7 +89,7 @@ export function parseDoctorScope(args: readonly string[]): 'all' | 'brain' {
   const raw = flagValue(args, '--scope') ?? 'all';
   if (raw === 'all' || raw === 'brain') return raw;
   throw opError('invalid_params', `Unknown doctor scope: ${raw}`, 'Valid scopes: all (default), brain (skips the skill-file check group).',
-    { fix: { argv: ['gbrain', 'doctor', '--scope', 'brain', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    { fix: { argv: ['tenxbrain', 'doctor', '--scope', 'brain', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'The brain scope runs every check except the skill-file group.' } });
 }
 
@@ -98,7 +98,7 @@ export function parseDoctorPriority(args: readonly string[]): DoctorPriority {
   const raw = flagValue(args, '--priority') ?? 'all';
   if ((DOCTOR_PRIORITIES as readonly string[]).includes(raw)) return raw as DoctorPriority;
   throw opError('invalid_params', `Unknown doctor priority: ${raw}`, `Valid priorities: ${DOCTOR_PRIORITIES.join(', ')} (default all).`,
-    { fix: { argv: ['gbrain', 'doctor', '--priority', 'p0', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+    { fix: { argv: ['tenxbrain', 'doctor', '--priority', 'p0', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'The p0 priority reports only the security, privacy, data-loss and outage checks.' } });
 }
 
@@ -185,7 +185,7 @@ export function budgetUnknownCheck(name: string, elapsedMs: number, budgetMs: nu
   const agentCap = AGENT_TOOL_LIMIT_MS - AGENT_RERUN_HEADROOM_MS;
   const wanted = Math.ceil(Math.max(elapsedMs, budgetMs, 1) * RERUN_BUDGET_FACTOR / 1000) * 1000;
   const n = wanted <= agentCap || elapsedMs >= agentCap ? wanted : agentCap;
-  const argv = ['gbrain', 'doctor', '--only', name, '--budget-ms', String(n), '--json'];
+  const argv = ['tenxbrain', 'doctor', '--only', name, '--budget-ms', String(n), '--json'];
   const which = limit === 'overall' ? `the run's overall budget (${budgetMs} ms: --budget-ms or doctor.default_budget_ms)` : `its per-check budget (${budgetMs} ms, doctor.entry_budget_ms)`;
   const why = `Runs only this check with a ${n} ms budget, above the ${elapsedMs} ms it already took; read-only.`;
   return {
@@ -202,7 +202,7 @@ export function budgetUnknownCheck(name: string, elapsedMs: number, budgetMs: nu
 export function opsNotApplicableCheck(name: string): Check {
   return {
     name, status: 'ok', severity: 'info', readiness_state: 'not_applicable', elapsed_ms: 0,
-    message: 'Not applicable to the ops tier on PGLite (it reads only counters, config and catalog there); run gbrain doctor for this check.',
+    message: 'Not applicable to the ops tier on PGLite (it reads only counters, config and catalog there); run tenxbrain doctor for this check.',
     details: { health: 'not_applicable', reason: 'pglite_ops_tier', exact: true },
   };
 }

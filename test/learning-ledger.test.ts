@@ -19,7 +19,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { runCycle } from '../src/core/cycle.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -45,9 +45,9 @@ const OWNER = 'alice-example';
 const ENTITY = 'people/bob-example';
 const COMPANY = 'companies/acme-example';
 
-const fence = (rows: string[]) => ['## Facts', '', '<!--- gbrain:facts:begin -->',
+const fence = (rows: string[]) => ['## Facts', '', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
-  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- gbrain:facts:end -->', ''].join('\n');
+  '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|', ...rows, '<!--- tenxbrain:facts:end -->', ''].join('\n');
 const page = (type: string, title: string, body: string, fm: string[] = []) => ['---', `type: ${type}`, `title: ${title}`, ...fm, '---', `# ${title}`, '', body].join('\n');
 
 for (const backend of testBackends()) {
@@ -55,7 +55,7 @@ for (const backend of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     const parse = (out: { isError?: boolean; content: Array<{ text: string }> }) => {
       const text = out.content.map(c => c.text).join('\n');
@@ -189,7 +189,7 @@ for (const backend of testBackends()) {
       const conflicts = view.items.filter(i => i.kind === 'conflict_found');
       expect(conflicts).toHaveLength(1);
       expect(conflicts[0]).toMatchObject({ family: 'question', text: 'Newer: Acme MRR is 45000\nOlder: Acme MRR is 40000' });
-      expect(view.conflict_backlog).toEqual({ count: 500, command: ['gbrain', 'decide', 'proposals', 'list'] });
+      expect(view.conflict_backlog).toEqual({ count: 500, command: ['tenxbrain', 'decide', 'proposals', 'list'] });
       expect(formatLearned(view)).toContain('500 older pair(s) of disagreeing facts are waiting');
       await engine.executeRaw("DELETE FROM facts WHERE source_id = $1 AND (fact LIKE 'Backlog MRR %' OR fact LIKE 'Acme MRR %')", [SRC]);
     });

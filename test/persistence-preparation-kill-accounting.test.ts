@@ -20,10 +20,10 @@ import { claimPhaseStamp, startClaimPhase } from '../src/core/persistence/claim-
 import { admission, fixtures, initializeFixtures, selectFixtureHost, type HarnessConfig } from '../scripts/persistence/harness.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-kill-accounting-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-kill-accounting-'));
 const config: HarnessConfig = { kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
   seed: 6278, schedules: 0, operations: 0, sourceIds: ['kill-accounting', 'kill-accounting-b', 'kill-accounting-c'], principalIds: [randomUUID()] };
-const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
 let engine: PGLiteEngine;
 
 beforeAll(async () => withEnv(env, async () => {

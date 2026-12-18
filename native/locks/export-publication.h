@@ -1,8 +1,8 @@
-#ifndef GBRAIN_EXPORT_PUBLICATION_H
-#define GBRAIN_EXPORT_PUBLICATION_H
+#ifndef TENX_EXPORT_PUBLICATION_H
+#define TENX_EXPORT_PUBLICATION_H
 
-#define EXPORT_MARKER ".gbrain-export-status"
-#define EXPORT_INCOMPLETE "GBRAIN EXPORT INCOMPLETE\n"
+#define EXPORT_MARKER ".tenxbrain-export-status"
+#define EXPORT_INCOMPLETE "TENX EXPORT INCOMPLETE\n"
 
 typedef struct export_dir {
   os_handle handle;
@@ -50,7 +50,7 @@ static unsigned long export_invalid(void) {
 static napi_value export_fail(napi_env env, const char *action, unsigned long code) {
   char message[160];
   snprintf(message, sizeof(message), "Native export %s failed (OS error %lu)", action, code);
-  napi_throw_error(env, "GBRAIN_NATIVE_EXPORT_IO", message);
+  napi_throw_error(env, "TENX_NATIVE_EXPORT_IO", message);
   return NULL;
 }
 
@@ -382,7 +382,7 @@ static export_handle *export_get(napi_env env, napi_callback_info info, size_t c
       break;
     }
   }
-  napi_throw_type_error(env, "GBRAIN_NATIVE_EXPORT_HANDLE", "Expected this addon's opaque export handle");
+  napi_throw_type_error(env, "TENX_NATIVE_EXPORT_HANDLE", "Expected this addon's opaque export handle");
   return NULL;
 }
 
@@ -426,7 +426,7 @@ static napi_value begin_export(napi_env env, napi_callback_info info) {
   handle->owner = state;
   char nonce[33];
   if ((error = export_nonce(nonce))) goto failed;
-  snprintf(handle->temporary, sizeof(handle->temporary), ".gbrain-export-%s.tmp", nonce);
+  snprintf(handle->temporary, sizeof(handle->temporary), ".tenxbrain-export-%s.tmp", nonce);
   handle->marker = export_create(root, EXPORT_MARKER, &error);
   if (handle->marker == INVALID_LOCK_HANDLE) goto failed;
   if ((error = export_write(handle->marker, EXPORT_INCOMPLETE, sizeof(EXPORT_INCOMPLETE) - 1)) ||

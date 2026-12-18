@@ -1,13 +1,13 @@
 /**
  * S7 triage matched pair: the production triage pass (runTriagePass, the
- * same function `gbrain dream` and `gbrain dream retriage` call) over the
+ * same function `tenxbrain dream` and `tenxbrain dream retriage` call) over the
  * EVAL half of the frozen S7 dataset, once with decide.slots.triage.mode off
  * (today: the configured LLM judge + passesTriageGate + rescue band) and once
  * with it on (Jev per-window probabilities, max window vs the qualified
  * calibration, margin_hold and incomplete coverage fall back to the LLM).
  * Same commit, same data, same brain, only the slot mode differs.
  *
- *   GBRAIN_HOME=<scratch brain with the S7 calibration> \
+ *   TENX_HOME=<scratch brain with the S7 calibration> \
  *     bun docs/eval/system-one/runners/s7-triage-pair.ts --dataset <jsonl> --arm off|on --out <file> [--concurrency 4]
  *
  * One JSON row per transcript: label, worth (the gate decision), score,
@@ -38,7 +38,7 @@ const concurrency = Number(flag('--concurrency') ?? 4);
 if (!datasetPath || !out || (arm !== 'on' && arm !== 'off')) throw new Error('usage: --dataset <jsonl> --arm on|off --out <file>');
 
 const cfg = loadConfig();
-if (!cfg) throw new Error('no brain configured (set GBRAIN_HOME)');
+if (!cfg) throw new Error('no brain configured (set TENX_HOME)');
 configureGateway(buildGatewayConfig(cfg));
 const engineCfg = toEngineConfig(cfg);
 const engine = await createEngine(engineCfg);

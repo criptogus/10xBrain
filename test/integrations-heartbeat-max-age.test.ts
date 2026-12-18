@@ -1,7 +1,7 @@
 /**
  * Tests for the heartbeat_max_age health-check type (#2787) and the
  * output_paths recipe frontmatter + configured-collector helper (#2788).
- * Heartbeat files live under a temp GBRAIN_HOME so nothing touches ~/.gbrain.
+ * Heartbeat files live under a temp TENX_HOME so nothing touches ~/.tenxbrain.
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -17,11 +17,11 @@ import {
 } from '../src/commands/integrations.ts';
 
 function tempHome(): string {
-  return mkdtempSync(join(tmpdir(), 'gbrain-hb-'));
+  return mkdtempSync(join(tmpdir(), 'tenxbrain-hb-'));
 }
 
 function writeHeartbeat(home: string, id: string, entries: Array<{ ts: string; event: string; status: string }>): void {
-  const dir = join(home, '.gbrain', 'integrations', id);
+  const dir = join(home, '.tenxbrain', 'integrations', id);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'heartbeat.jsonl'), entries.map(e => JSON.stringify(e)).join('\n') + '\n');
 }
@@ -51,7 +51,7 @@ describe('heartbeat_max_age health check (#2787)', () => {
       writeHeartbeat(home, 'calendar-to-brain', [
         { ts: new Date(Date.now() - 3_600_000).toISOString(), event: 'sync', status: 'ok' },
       ]);
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const r = await executeHealthCheck(
           { type: 'heartbeat_max_age', max_age: '48h', label: 'freshness' } as any,
           'calendar-to-brain',
@@ -71,7 +71,7 @@ describe('heartbeat_max_age health check (#2787)', () => {
       writeHeartbeat(home, 'calendar-to-brain', [
         { ts: new Date(Date.now() - 16 * 86_400_000).toISOString(), event: 'sync', status: 'ok' },
       ]);
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const r = await executeHealthCheck(
           { type: 'heartbeat_max_age', max_age: '48h' } as any,
           'calendar-to-brain',
@@ -89,7 +89,7 @@ describe('heartbeat_max_age health check (#2787)', () => {
   test('no heartbeat data at all → fail', async () => {
     const home = tempHome();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const r = await executeHealthCheck(
           { type: 'heartbeat_max_age', max_age: '48h' } as any,
           'never-ran',
@@ -119,7 +119,7 @@ describe('heartbeat_max_age health check (#2787)', () => {
       writeHeartbeat(home, 'user-recipe', [
         { ts: new Date().toISOString(), event: 'sync', status: 'ok' },
       ]);
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const r = await executeHealthCheck(
           { type: 'heartbeat_max_age', max_age: '1d' } as any,
           'user-recipe',
@@ -139,7 +139,7 @@ describe('heartbeat_max_age health check (#2787)', () => {
         { ts: new Date(Date.now() - 60_000).toISOString(), event: 'sync', status: 'ok' },
         { ts: new Date(Date.now() - 20 * 86_400_000).toISOString(), event: 'sync', status: 'ok' },
       ]);
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const r = await executeHealthCheck(
           { type: 'heartbeat_max_age', max_age: '48h' } as any,
           'unordered',
@@ -158,7 +158,7 @@ describe('heartbeat_max_age health check (#2787)', () => {
       writeHeartbeat(home, 'combo', [
         { ts: new Date().toISOString(), event: 'sync', status: 'ok' },
       ]);
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const r = await executeHealthCheck(
           { type: 'any_of', checks: [{ type: 'heartbeat_max_age', max_age: '1h' }] } as any,
           'combo',
@@ -199,7 +199,7 @@ Body.
     // v0.47 rewrote the recipe onto the native google source kind: event
     // pages land in the source's MANAGED dir (not the brain repo), so there
     // is deliberately no repo-relative output for the collision check to
-    // guard, and freshness is enforced natively (`gbrain waiting` refuses on
+    // guard, and freshness is enforced natively (`tenxbrain waiting` refuses on
     // stale sources) instead of via a recipe heartbeat whose id would not
     // match the connector's funnel path.
     const content = require('node:fs').readFileSync(
@@ -217,15 +217,15 @@ Body.
       (c: any) => typeof c === 'object' && c.type === 'command',
     ) as any;
     expect(probe).toBeDefined();
-    expect(probe.argv).toEqual(['gbrain', 'google', 'status', '--json']);
+    expect(probe.argv).toEqual(['tenxbrain', 'google', 'status', '--json']);
   });
 
   test('getConfiguredCollectorOutputs includes secretless recipes with output_paths', async () => {
     const home = tempHome();
-    const recipesDir = mkdtempSync(join(tmpdir(), 'gbrain-recipes-'));
+    const recipesDir = mkdtempSync(join(tmpdir(), 'tenxbrain-recipes-'));
     try {
       writeFileSync(join(recipesDir, 'test-collector.md'), RECIPE);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_RECIPES_DIR: recipesDir }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_RECIPES_DIR: recipesDir }, async () => {
         const outputs = getConfiguredCollectorOutputs();
         expect(outputs).toContainEqual({ id: 'test-collector', output_path: 'daily/test-collector/' });
       });

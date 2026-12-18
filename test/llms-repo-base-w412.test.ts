@@ -14,10 +14,10 @@ const BAD = ['javascript:alert(1)//', 'http://docs.example.test', 'https://user:
 
 describe('W4.12: LLMS_REPO_BASE must be a plain https URL', () => {
   test('a valid fork base still wins', async () => {
-    await withEnv({ LLMS_REPO_BASE: 'https://raw.githubusercontent.com/fork-org/gbrain/main/' }, () => {
-      expect(docsUrl('docs/guides/error-codes.md#x')).toBe('https://raw.githubusercontent.com/fork-org/gbrain/main/docs/guides/error-codes.md#x');
+    await withEnv({ LLMS_REPO_BASE: 'https://raw.githubusercontent.com/fork-org/tenxbrain/main/' }, () => {
+      expect(docsUrl('docs/guides/error-codes.md#x')).toBe('https://raw.githubusercontent.com/fork-org/tenxbrain/main/docs/guides/error-codes.md#x');
     });
-    expect(repoBlobBase({ LLMS_REPO_BASE: 'https://raw.githubusercontent.com/fork-org/gbrain/main' })).toBe('https://github.com/fork-org/gbrain/blob/main');
+    expect(repoBlobBase({ LLMS_REPO_BASE: 'https://raw.githubusercontent.com/fork-org/tenxbrain/main' })).toBe('https://github.com/fork-org/tenxbrain/blob/main');
   });
 
   for (const value of BAD) {
@@ -28,7 +28,7 @@ describe('W4.12: LLMS_REPO_BASE must be a plain https URL', () => {
       try {
         await withEnv({ LLMS_REPO_BASE: value }, () => {
           const url = docsUrl('docs/guides/error-codes.md#x');
-          expect(url.startsWith('https://github.com/garrytan/gbrain/blob/')).toBe(true);
+          expect(url.startsWith('https://github.com/garrytan/tenxbrain/blob/')).toBe(true);
           expect(url).not.toContain(value.replace(/\/+$/, ''));
         });
       } finally { process.stderr.write = write; }
@@ -44,6 +44,6 @@ describe('W4.12: LLMS_REPO_BASE must be a plain https URL', () => {
   test('unset or blank falls back to the default', () => {
     expect(parseRepoBase(undefined)).toBeNull();
     expect(parseRepoBase('  ')).toBeNull();
-    expect(repoBlobBase({})).toBe('https://github.com/garrytan/gbrain/blob/master');
+    expect(repoBlobBase({})).toBe('https://github.com/garrytan/tenxbrain/blob/master');
   });
 });

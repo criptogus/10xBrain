@@ -4,7 +4,7 @@
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
  *  - Contract: on every arm, the labelled pages the bulk read returns are the live pages of the source, in the scope, whose
- *    labels gbrain ignores, with no `readable_by` and no folder rule; the limit applies after that filter; the single-page read
+ *    labels tenxbrain ignores, with no `readable_by` and no folder rule; the limit applies after that filter; the single-page read
  *    returns a live page's stored type and frontmatter and null for a missing or deleted one.
  *  - Regression: the Rust scan kept a labelled page a folder rule covers, which the SQL read excludes (`folder_rule_ids IS NULL`),
  *    so the notice counted and named a page the folder already hides.

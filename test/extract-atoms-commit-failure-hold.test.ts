@@ -54,7 +54,7 @@ function refusingLinks(target: BrainEngine): BrainEngine {
 
 type Drain = (maxBatches?: number) => ReturnType<typeof runExtractAtomsDrainForSource>;
 async function scenario(opts: { reply: string; refuse: boolean }, work: (ctx: { calls: () => number; drain: Drain }) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-atom-commit-hold-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-atom-commit-hold-'));
   const observed = opts.refuse ? refusingLinks(engine) : engine;
   let calls = 0;
   __setChatTransportForTests(async (): Promise<ChatResult> => {
@@ -63,7 +63,7 @@ async function scenario(opts: { reply: string; refuse: boolean }, work: (ctx: { 
       model: 'anthropic:claude-haiku-4-5', providerId: 'anthropic' };
   });
   try {
-    await withEnv({ GBRAIN_HOME: home, ANTHROPIC_API_KEY: 'sk-test-atom-commit-hold' }, async () => {
+    await withEnv({ TENX_HOME: home, ANTHROPIC_API_KEY: 'sk-test-atom-commit-hold' }, async () => {
       await engine.putPage('notes/2026-01-01-example', { type: 'source', title: 'Example', compiled_truth: 'A careful project record. '.repeat(40) }, { sourceId: 'default' });
       await setManaged(true);
       await engine.setConfig('models.dream.extract_atoms', 'anthropic:claude-haiku-4-5');
@@ -117,7 +117,7 @@ test('a repeated commit failure is held after MAX_DETERMINISTIC_FAILURES strikes
     expect(items[0].locator).toBe('notes/2026-01-01-example');
     expect(items[0].attempts).toBe(MAX_DETERMINISTIC_FAILURES);
     expect(items[0].failure).toContain('revision_conflict');
-    expect(items[0].receipt_command).toBe(`gbrain write-request -- ${items[0].request_id}`);
+    expect(items[0].receipt_command).toBe(`tenxbrain write-request -- ${items[0].request_id}`);
     expect(items[0].retry_command).toContain(items[0].request_id);
     for (let window = 0; window < 2; window++) {
       const held = await drain();
@@ -172,7 +172,7 @@ test('#11154: doctor extract_atoms_held_failed keeps the warning but omits retry
     const afterItems = after.details?.items as Array<{ request_id: string; receipt_expired: boolean; retry_command?: string; receipt_command: string }>;
     expect(afterItems).toHaveLength(1);
     expect(afterItems[0].receipt_expired).toBe(true);
-    expect(afterItems[0].receipt_command).toBe(`gbrain write-request -- ${afterItems[0].request_id}`);
+    expect(afterItems[0].receipt_command).toBe(`tenxbrain write-request -- ${afterItems[0].request_id}`);
     expect(afterItems[0].retry_command).toBeUndefined();
   });
 }, 120_000);

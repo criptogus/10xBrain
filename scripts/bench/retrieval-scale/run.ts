@@ -14,20 +14,20 @@
  * --toxiproxy adds --rtt-ms of round-trip latency to its `pooler` proxy (vm-setup.sh
  * creates it on 127.0.0.1:6544 in front of PgBouncer); point --url at 6544 to use it.
  *
- * --url is what gbrain connects to (point it at a transaction-mode PgBouncer
+ * --url is what tenxbrain connects to (point it at a transaction-mode PgBouncer
  * to measure the pooled path); --direct-url (default --url) samples queries.
  * Embedding and rerank go to mock-providers.ts in this process, answering
- * after --embed-ms / --rerank-ms, so the numbers are gbrain's own cost plus a
+ * after --embed-ms / --rerank-ms, so the numbers are tenxbrain's own cost plus a
  * fixed provider round trip.
  *
  *   cold  one fresh CLI process per sample, the cost a shell-out agent pays.
- *         With --trace each sample records GBRAIN_SQL_TRACE and splits wall
+ *         With --trace each sample records TENX_SQL_TRACE and splits wall
  *         time into startup (spawn -> first statement), db (first statement
  *         -> last reply) and tail (last reply -> exit), plus round trips.
- *   warm  one long-lived gbrain serve stdio MCP process; per-stage search
+ *   warm  one long-lived tenxbrain serve stdio MCP process; per-stage search
  *         timings come from _meta.retrieval.timings.
- *   socket  one long-lived `gbrain serve --cli-socket` and a CLI process per
- *         sample that answers through the warm socket (GBRAIN_CLI_SOCKET=1),
+ *   socket  one long-lived `tenxbrain serve --cli-socket` and a CLI process per
+ *         sample that answers through the warm socket (TENX_CLI_SOCKET=1),
  *         the path a shell-out agent pays once a serve is running.
  *
  * Queries are 2-4 generated words from a random page body plus, for half of
@@ -80,15 +80,15 @@ async function main() {
     log('toxiproxy pooler RTT ' + rttMs + ' ms');
   }
   const mock = startMockProviders({ manifest, embedMs: Number(flag('--embed-ms', '0')), rerankMs: Number(flag('--rerank-ms', '0')) });
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-retrieval-bench-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-retrieval-bench-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({
     engine: 'postgres', database_url: url, embedding_model: manifest.model, embedding_dimensions: manifest.dims,
     provider_base_urls: { voyage: mock.url + '/v1' },
   }));
   const env: Record<string, string> = {
-    ...process.env as Record<string, string>, GBRAIN_HOME: home, OPENAI_BASE_URL: mock.url + '/v1', OPENAI_API_KEY: 'sk-bench', VOYAGE_API_KEY: 'pa-bench',
-    GBRAIN_NO_UPDATE_CHECK: '1', GBRAIN_TELEMETRY: '0',
+    ...process.env as Record<string, string>, TENX_HOME: home, OPENAI_BASE_URL: mock.url + '/v1', OPENAI_API_KEY: 'sk-bench', VOYAGE_API_KEY: 'pa-bench',
+    TENX_NO_UPDATE_CHECK: '1', TENX_TELEMETRY: '0',
   };
   const runCli = async (args: string[], extra: Record<string, string> = {}) => {
     const t0 = performance.timeOrigin + performance.now();
@@ -152,7 +152,7 @@ async function main() {
       const samples: Sample[] = [];
       for (let i = 0; i < N; i++) {
         const traceFile = join(home, 'trace-' + op + '-' + i + '.jsonl');
-        const r = await runCli(cli[op]!(i), trace ? { GBRAIN_SQL_TRACE: traceFile } : {});
+        const r = await runCli(cli[op]!(i), trace ? { TENX_SQL_TRACE: traceFile } : {});
         const s: Sample = { ms: r.ms, ok: r.code === 0 };
         if (!s.ok && i === 0) log(op + ' cold exit ' + r.code + ': ' + r.stderr.slice(-400));
         if (trace) {
@@ -167,16 +167,16 @@ async function main() {
   }
 
   if (modes.includes('socket')) {
-    const proc = Bun.spawn([process.execPath, CLI, 'serve', '--cli-socket'], { cwd: REPO, env: { ...env, GBRAIN_CLI_SOCKET: '1' }, stdin: 'pipe', stdout: 'ignore', stderr: 'pipe' });
+    const proc = Bun.spawn([process.execPath, CLI, 'serve', '--cli-socket'], { cwd: REPO, env: { ...env, TENX_CLI_SOCKET: '1' }, stdin: 'pipe', stdout: 'ignore', stderr: 'pipe' });
     let serveErr = '';
     (async () => { const dec = new TextDecoder(); for await (const c of proc.stderr as ReadableStream<Uint8Array>) serveErr += dec.decode(c); })();
     for (let waited = 0; !serveErr.includes('cli-socket: listening') && waited < 60_000; waited += 250) await new Promise(r => setTimeout(r, 250));
     if (!serveErr.includes('cli-socket: listening')) throw new Error('serve --cli-socket did not start: ' + serveErr.slice(-400));
     for (const op of ops) {
-      for (let i = 0; i < WARMUP; i++) await runCli(cli[op]!(3000 + i), { GBRAIN_CLI_SOCKET: '1' });
+      for (let i = 0; i < WARMUP; i++) await runCli(cli[op]!(3000 + i), { TENX_CLI_SOCKET: '1' });
       const samples: Sample[] = [];
       for (let i = 0; i < N; i++) {
-        const r = await runCli(cli[op]!(i), { GBRAIN_CLI_SOCKET: '1' });
+        const r = await runCli(cli[op]!(i), { TENX_CLI_SOCKET: '1' });
         samples.push({ ms: r.ms, ok: r.code === 0 });
       }
       add(op, 'socket', samples);
@@ -189,7 +189,7 @@ async function main() {
   if (modes.includes('warm')) {
     const warmTrace = join(home, 'trace-serve.jsonl');
     const profDir = flag('--serve-cpu-prof');
-    const proc = Bun.spawn([process.execPath, ...(profDir ? ['--cpu-prof', '--cpu-prof-dir=' + profDir] : []), CLI, 'serve'], { cwd: REPO, env: { ...env, ...(trace ? { GBRAIN_SQL_TRACE: warmTrace } : {}) }, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' });
+    const proc = Bun.spawn([process.execPath, ...(profDir ? ['--cpu-prof', '--cpu-prof-dir=' + profDir] : []), CLI, 'serve'], { cwd: REPO, env: { ...env, ...(trace ? { TENX_SQL_TRACE: warmTrace } : {}) }, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' });
     const tripsBetween = async (t0: number, t1: number) => {
       await new Promise(r => setTimeout(r, 1100));
       let n = 0;

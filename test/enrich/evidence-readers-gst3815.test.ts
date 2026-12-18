@@ -48,11 +48,11 @@ async function seedFact(fact: string, visibility: 'world' | 'private', holding: 
 }
 
 /** A facts fence with one world row per claim, as a page body holds it. */
-const worldFence = (claims: string[]) => ['<!--- gbrain:facts:begin -->',
+const worldFence = (claims: string[]) => ['<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   ...claims.map((claim, i) => `| ${i + 1} | ${claim} | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |`),
-  '<!--- gbrain:facts:end -->'].join('\n');
+  '<!--- tenxbrain:facts:end -->'].join('\n');
 
 async function enrichPrompt(thinThreshold = 400): Promise<string> {
   let captured = '';
@@ -206,12 +206,12 @@ describe('enrich evidence stays within the page readers (GST-3815)', () => {
   }, 30000);
 
   test('private fence rows and takes on the page being filled never reach the prompt', async () => {
-    const fence = ['## Facts', '<!--- gbrain:facts:begin -->',
+    const fence = ['## Facts', '<!--- tenxbrain:facts:begin -->',
       '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
       '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
       '| 1 | world-row-marker Alice Example leads design | fact | 1.0 | world | medium | 2026-01-01 |  | chat |  |',
       '| 2 | private-row-marker Alice Example is changing jobs | fact | 1.0 | private | medium | 2026-01-01 |  | chat |  |',
-      '<!--- gbrain:facts:end -->'].join('\n');
+      '<!--- tenxbrain:facts:end -->'].join('\n');
     await importFromContent(engine, TARGET, `---\ntype: person\ntitle: Alice Example\n---\nStub page.\n\n${fence}\n`, { sourceId: 'default' });
     await seedPage('meetings/open-m1', 'note', {});
     await seedFact('open-fact-marker: Alice Example leads design at Acme Example', 'world', 'meetings/open-m1');
@@ -257,11 +257,11 @@ describe('enrich evidence stays within the page readers (GST-3815)', () => {
 
   test('a link context cut next to a private fence row loses that row', async () => {
     await seedPage(TARGET, 'person', {}, 'Stub page.');
-    const fence = ['<!--- gbrain:facts:begin -->',
+    const fence = ['<!--- tenxbrain:facts:begin -->',
       '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
       '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
       '| 1 | private-row-marker Alice Example is changing jobs | fact | 1.0 | private | medium | 2026-01-01 |  | chat |  |',
-      '<!--- gbrain:facts:end -->'].join('\n');
+      '<!--- tenxbrain:facts:end -->'].join('\n');
     await importFromContent(engine, 'meetings/open-m1', `---\ntype: note\ntitle: m1\n---\nMet [Alice Example](people/alice-example).\n\n${fence}\n`, { sourceId: 'default' });
     await engine.addLink('meetings/open-m1', TARGET, `Met Alice Example. ${fence.split('\n')[3]}`, 'mentions', 'markdown');
     await seedPage('meetings/open-m2', 'note', {});

@@ -1,15 +1,15 @@
 # Engine shadow speed receipt (criterion 8)
 
-How `gbrain engine shadow bench --import` loads an engine-bench speed receipt and how its numbers are counted. This page holds the whole Speed item of [Rust engine shadow mode](../ENGINES.md); it lives here so `llms-full.txt`, which inlines the engines page, stays under its size cap.
+How `10xbrain engine shadow bench --import` loads an engine-bench speed receipt and how its numbers are counted. This page holds the whole Speed item of [Rust engine shadow mode](../ENGINES.md); it lives here so `llms-full.txt`, which inlines the engines page, stays under its size cap.
 
-The command, as it was listed with the other `gbrain engine shadow` commands:
+The command, as it was listed with the other `10xbrain engine shadow` commands:
 
 ```
-gbrain engine shadow bench --import <receipt.json> [--json]   # load an engine-bench speed receipt as criterion 8's evidence
+10xbrain engine shadow bench --import <receipt.json> [--json]   # load an engine-bench speed receipt as criterion 8's evidence
 ```
 
 - **Speed (criterion 8, reported and never gating).** `bench --import <receipt.json>` reads the engine-bench speed
-  receipt (gbrain-evals `eval/runner/engine-bench/perf.ts`: `benchmark: "engine-bench"`, `stage: "speed"`,
+  receipt (10xbrain-evals `eval/runner/engine-bench/perf.ts`: `benchmark: "engine-bench"`, `stage: "speed"`,
   `schema_version: 1`, Rust against PGLite and Postgres; the published receipt has 10,000 pages, and the page count is
   shown, not checked) into `evidence/bench/engine-bench-speed.json` and
   fills `bench.pairs`, `bench.rust_no_worse` and `bench.losses` in `status --json`. The file must be a regular file of at
@@ -29,6 +29,6 @@ gbrain engine shadow bench --import <receipt.json> [--json]   # load an engine-b
   shown to be no worse (rows not measured)".
   The build in the receipt is compared with the evidence epoch's build (same, differs or unknown, reported and not gating).
   These are numbers from the benchmark corpus, not from this brain: replaying your own reads on both engines
-  (`gbrain engine shadow bench` with no `--import`) is not built, so that source reads "not measured". The D14 margin for
+  (`10xbrain engine shadow bench` with no `--import`) is not built, so that source reads "not measured". The D14 margin for
   filtered vector search is not set, so `filtered_vector_margin_met` is absent and the report says "D14 margin not set".
   `report` holds the same block as `bench` in `reports/provisional.json` and a "Speed" section in `provisional.md`.

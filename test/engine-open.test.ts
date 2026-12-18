@@ -23,7 +23,7 @@ import type { HybridSearchMeta } from '../src/core/types.ts';
 /** Built from parts so the secret scanners never see a URL literal with userinfo; every value here is a placeholder. */
 const pgUrl = (userinfo: string, hostPath: string) => ['postgresql:/', '/', userinfo, '@', hostPath].join('');
 
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-engine-open-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-engine-open-'));
 afterAll(() => { rmSync(scratch, { recursive: true, force: true }); });
 
 const dir = (name: string) => { const path = join(scratch, `${name}-${randomUUID().slice(0, 8)}`); mkdirSync(path, { recursive: true }); return path; };
@@ -49,14 +49,14 @@ const racedRead = (engine: BrainEngine): LocalWriterEngine => {
     insertLocalWriterRow: row => engine.insertLocalWriterRow(row),
   };
 };
-/** Ambient settings that must never reach an embedded engine: a clean GBRAIN_HOME, a canary HOME and bogus database URLs. */
+/** Ambient settings that must never reach an embedded engine: a clean TENX_HOME, a canary HOME and bogus database URLs. */
 function canaries() {
   const home = dir('canary-home');
-  const gbrainHome = dir('clean-gbrain-home');
-  return { home, gbrainHome, env: {
-    HOME: home, GBRAIN_HOME: gbrainHome,
-    GBRAIN_DATABASE_URL: pgUrl('canary:canary', 'canary-example.invalid:5432/canary'),
-    GBRAIN_DIRECT_DATABASE_URL: pgUrl('canary:canary', 'canary-example.invalid:5432/canary-direct'),
+  const tenxbrainHome = dir('clean-tenxbrain-home');
+  return { home, tenxbrainHome, env: {
+    HOME: home, TENX_HOME: tenxbrainHome,
+    TENX_DATABASE_URL: pgUrl('canary:canary', 'canary-example.invalid:5432/canary'),
+    TENX_DIRECT_DATABASE_URL: pgUrl('canary:canary', 'canary-example.invalid:5432/canary-direct'),
   } };
 }
 
@@ -69,7 +69,7 @@ describe('openEngine refusals', () => {
   });
 
   test('refuses an absent host identity with engine_host_missing and malformed settings with engine_settings_invalid', async () => {
-    const { gbrainHome, env } = canaries();
+    const { tenxbrainHome, env } = canaries();
     await withEnv(env, async () => {
       expect(await codeOf(openEngine({ ...settingsFor(), host: undefined } as unknown as EngineSettings))).toBe('engine_host_missing');
       expect(await codeOf(openEngine(settingsFor({ host: { id: '' } })))).toBe('engine_host_missing');
@@ -82,18 +82,18 @@ describe('openEngine refusals', () => {
       expect(await codeOf(openEngine(settingsFor({ writer: { ...writerValue(), id: 'writer-1' } })))).toBe('engine_settings_invalid');
       expect(await codeOf(openEngine(settingsFor({ embedding: { model: 'voyage:voyage-4', dimensions: 0 } })))).toBe('engine_settings_invalid');
     });
-    expect(filesUnder(gbrainHome)).toEqual([]);
+    expect(filesUnder(tenxbrainHome)).toEqual([]);
   });
 
   test('refuses a Postgres URL that leaves its host, user or database name to PG* environment variables', async () => {
-    const { gbrainHome, env } = canaries();
+    const { tenxbrainHome, env } = canaries();
     await withEnv({ ...env, PGHOST: 'canary-example.invalid', PGUSER: 'canary', PGDATABASE: 'canary', PGPASSWORD: 'canary' }, async () => {
       for (const url of [pgUrl('app:secret', 'db-a.example.internal:5432'), pgUrl('app:secret', 'db-a.example.internal:5432/'), 'postgresql://db-a.example.internal:5432/brain_a', 'postgresql:///brain_a']) {
         expect(await codeOf(openEngine(settingsFor({ engine: 'postgres', database: { url } })))).toBe('engine_settings_invalid');
         expect(await codeOf(openEngine(settingsFor({ engine: 'postgres', database: { url: pgUrl('app:secret', 'db-a.example.internal:5432/brain_a'), directUrl: url } })))).toBe('engine_settings_invalid');
       }
     });
-    expect(filesUnder(gbrainHome)).toEqual([]);
+    expect(filesUnder(tenxbrainHome)).toEqual([]);
   });
 
   test('a settings URL keeps the port it names, and a multi-host URL is refused as one openEngine cannot read', async () => {
@@ -106,8 +106,8 @@ describe('openEngine refusals', () => {
 });
 
 describe('openEngine on a clean home', () => {
-  test('writes a page on a no-root source, closes, reopens and reads it back; nothing is created under HOME or GBRAIN_HOME', async () => {
-    const { home, gbrainHome, env } = canaries();
+  test('writes a page on a no-root source, closes, reopens and reads it back; nothing is created under HOME or TENX_HOME', async () => {
+    const { home, tenxbrainHome, env } = canaries();
     const path = dir('brain');
     const hostId = randomUUID();
     const writer = writerValue('stdio');
@@ -146,14 +146,14 @@ describe('openEngine on a clean home', () => {
         await second.disconnect();
       }
     });
-    expect(filesUnder(gbrainHome)).toEqual([]);
+    expect(filesUnder(tenxbrainHome)).toEqual([]);
     expect(filesUnder(home)).toEqual([]);
   }, 180_000);
 });
 
 describe('two engines in one process', () => {
   test('keep their own datastore, host identity and writer', async () => {
-    const { gbrainHome, env } = canaries();
+    const { tenxbrainHome, env } = canaries();
     const a = settingsFor({ database: { path: dir('brain-a') }, writer: writerValue('stdio') });
     const b = settingsFor({ database: { path: dir('brain-b') }, writer: writerValue('stdio') });
     await withEnv(env, async () => {
@@ -178,7 +178,7 @@ describe('two engines in one process', () => {
         await Promise.all([engineA.disconnect(), engineB.disconnect()]);
       }
     });
-    expect(filesUnder(gbrainHome)).toEqual([]);
+    expect(filesUnder(tenxbrainHome)).toEqual([]);
   }, 180_000);
 });
 
@@ -259,7 +259,7 @@ describe('per-engine caches', () => {
 
 describe('host identity', () => {
   test('an embedded engine with no host id refuses engine_host_missing and never mints host.json', async () => {
-    const { gbrainHome, env } = canaries();
+    const { tenxbrainHome, env } = canaries();
     await withEnv(env, async () => {
       const engine = {};
       markEmbeddedEngine(engine, { ...settingsFor(), host: undefined } as unknown as EngineSettings);
@@ -271,7 +271,7 @@ describe('host identity', () => {
         releaseEmbeddedEngine(engine);
       }
     });
-    expect(filesUnder(gbrainHome)).toEqual([]);
+    expect(filesUnder(tenxbrainHome)).toEqual([]);
   });
 
   test('an embedded engine records the identity-given-at-open sentinel, never a path', async () => {
@@ -286,7 +286,7 @@ describe('host identity', () => {
   });
 
   test('an unmarked engine keeps the file identity exactly as before (back-compat)', async () => {
-    const { gbrainHome, env } = canaries();
+    const { tenxbrainHome, env } = canaries();
     await withEnv(env, async () => {
       const engine = {};
       const transaction = Object.create(engine) as object;
@@ -299,7 +299,7 @@ describe('host identity', () => {
       const identity = localHostIdentity();
       expect(hostIdentityPathsFor(engine)).toEqual({ host_json_path: identity.path, persistence_home: identity.persistence_home, minted_under: identity.minted_under });
     });
-    expect(filesUnder(gbrainHome)).toEqual(['.gbrain/persistence/host.json']);
+    expect(filesUnder(tenxbrainHome)).toEqual(['.tenxbrain/persistence/host.json']);
   });
 
   test('a test double that answers every property is not an embedded engine (back-compat)', async () => {
@@ -373,7 +373,7 @@ describe('writer given as a value', () => {
   }, 120_000);
 
   test('the authority path uses the writer given at open; with none, a write refuses and no credential file is minted', async () => {
-    const { gbrainHome, env } = canaries();
+    const { tenxbrainHome, env } = canaries();
     const writer = writerValue('stdio');
     await withEnv(env, async () => {
       const none = await openEngine(settingsFor());
@@ -397,7 +397,7 @@ describe('writer given as a value', () => {
         await revoked.disconnect();
       }
     });
-    expect(filesUnder(gbrainHome)).toEqual([]);
+    expect(filesUnder(tenxbrainHome)).toEqual([]);
   }, 180_000);
 
   test('a writer value never widens past the settings: its own lane, the default ceiling, and an existing ceiling kept', async () => {
@@ -432,7 +432,7 @@ describe('embedding identity', () => {
   test('initSchema seeds settings.embedding, not the process gateway, and an existing brain with another width refuses', async () => {
     const path = dir('brain-embedding');
     const { env } = canaries();
-    await withEnv({ ...env, GBRAIN_EMBEDDING_MODEL: 'openai:text-embedding-3-large', GBRAIN_EMBEDDING_DIMENSIONS: '3072' }, async () => {
+    await withEnv({ ...env, TENX_EMBEDDING_MODEL: 'openai:text-embedding-3-large', TENX_EMBEDDING_DIMENSIONS: '3072' }, async () => {
       const first = await openEngine(settingsFor({ database: { path }, embedding: { model: 'voyage:voyage-4-lite', dimensions: 512 } }));
       try {
         await first.initSchema();
@@ -445,7 +445,7 @@ describe('embedding identity', () => {
     try {
       const refusal = await wider.initSchema().then(() => null, (error: unknown) => error as { code?: string; message?: string; suggestion?: string });
       expect(refusal?.code).toBe('engine_embedding_mismatch');
-      expect(`${refusal?.message} ${refusal?.suggestion}`).toContain('gbrain migrate embeddings --status');
+      expect(`${refusal?.message} ${refusal?.suggestion}`).toContain('tenxbrain migrate embeddings --status');
       expect(await readStoredEmbeddingIdentity(wider)).toEqual({ model: 'voyage:voyage-4-lite', dimensions: 512 });
     } finally {
       await wider.disconnect();
@@ -467,10 +467,10 @@ describe('embedding identity', () => {
 });
 
 describe('connection routing', () => {
-  test('a settings-only manager ignores GBRAIN_DIRECT_DATABASE_URL; the default manager still reads it (back-compat)', async () => {
+  test('a settings-only manager ignores TENX_DIRECT_DATABASE_URL; the default manager still reads it (back-compat)', async () => {
     const url = pgUrl('app:secret', 'db-a.example.internal:5432/brain_a');
     const canary = pgUrl('canary:canary', 'canary-example.invalid:5432/canary-direct');
-    await withEnv({ GBRAIN_DIRECT_DATABASE_URL: canary }, async () => {
+    await withEnv({ TENX_DIRECT_DATABASE_URL: canary }, async () => {
       expect(new ConnectionManager({ url }).resolveDirectUrl()).toBe(canary);
       expect(new ConnectionManager({ url, directUrl: null, directUrlFromEnv: false }).resolveDirectUrl()).not.toBe(canary);
       const direct = pgUrl('app:secret', 'db-a-direct.example.internal:5432/brain_a');
@@ -481,7 +481,7 @@ describe('connection routing', () => {
 
 describe('repo source', () => {
   test('a write through an embedded engine on a source with a checkout lands in the file and the database, with no identity or credential file in the home', async () => {
-    const { gbrainHome, env } = canaries();
+    const { tenxbrainHome, env } = canaries();
     const root = dir('repo');
     expect(Bun.spawnSync(['git', 'init', '--quiet', root]).exitCode).toBe(0);
     const writer = writerValue('stdio');
@@ -501,7 +501,7 @@ describe('repo source', () => {
     });
     // The checkout's native coordination lock still lives in the process's persistence home (coordination-lock.ts);
     // no host.json and no writer credential file is created for the embedded engine.
-    expect(filesUnder(gbrainHome).filter(path => !/^\.gbrain\/persistence\/locks\/[0-9a-f-]{36}\.lock$/.test(path))).toEqual([]);
+    expect(filesUnder(tenxbrainHome).filter(path => !/^\.tenxbrain\/persistence\/locks\/[0-9a-f-]{36}\.lock$/.test(path))).toEqual([]);
   }, 180_000);
 });
 
@@ -513,7 +513,7 @@ describe('repo source', () => {
  */
 const FILE_IDENTITY_ALLOWLIST: Record<string, string> = {
   'persistence/coordination-lock.ts': 'fallback only when a caller passes no host id; every claim and reservation passes hostIdFor(engine)',
-  'persistence/engine-graduation.ts': 'PGLite to Postgres graduation, run only by gbrain migrate on the brain host',
+  'persistence/engine-graduation.ts': 'PGLite to Postgres graduation, run only by tenxbrain migrate on the brain host',
   'git/commit-ledger.ts': 'PR B commit ledger: written by the git commit sites, which hold no engine; stamps the host that made the commit, null when it has none',
 };
 

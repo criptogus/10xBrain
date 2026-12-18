@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { BrainEngine, LinkBatchInput } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { OperationContext } from '../ops/contract.ts';
 import type { Action } from '../agent-output.ts';
 import { acceptedPendingReceipt } from './accepted-pending.ts';
@@ -65,7 +65,7 @@ export interface ManagedAtomSession {
   binding: WorktreeBinding | null;
   /** Physical worktree binding observed at session preflight (may be non-null when `binding` is null for database-only modes). */
   observedBinding?: WorktreeBinding | null;
-  config: GBrainConfig;
+  config: TenxBrainConfig;
   /** #5854: the publish wait of the job this session runs in (a drain attempt shares one across its batches). */
   wait: MaintenanceWriteWait;
   retry?: AtomClaim & { checkpointKey: string; rows: WriteRequest[]; origin: AtomOrigin };
@@ -110,17 +110,17 @@ export interface AtomIntent extends Record<string, unknown> {
 
 const ownerStatusFix = (sourceId: string): Action => readFix(
   `Shows source ${sourceId}'s canonical owner, its state and any write in flight, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', sourceId, '--json'] });
 const receiptFix = (requestId: string): Action => readFix(
   'Reads the atom request\'s durable receipt: its state, outcome and error, read-only.',
-  { argv: ['gbrain', 'write-request', '--', requestId] });
+  { argv: ['tenxbrain', 'write-request', '--', requestId] });
 const drainFix = (sourceId: string): Action => ({
-  argv: ['gbrain', 'dream', '--drain', '--source', sourceId, '--json'], consent: ['paid'], actor: 'agent', requires_exclusive: false,
+  argv: ['tenxbrain', 'dream', '--drain', '--source', sourceId, '--json'], consent: ['paid'], actor: 'agent', requires_exclusive: false,
   why: `Re-reads source ${sourceId}'s current content and extracts its atom backlog under a new run; extraction calls the configured LLM.`,
 });
 const pageFix = (sourceId: string, slug: string): Action => readFix(
   `Shows which page holds ${slug} in source ${sourceId} now, with its type and revision.`,
-  { argv: ['gbrain', 'get', '--source', sourceId, '--', slug] });
+  { argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug] });
 
 /**
  * The managed atom write target of a source and the owner refusal its session raises (null when it can run).
@@ -153,7 +153,7 @@ export async function managedAtomSession(engine: BrainEngine, sourceId: string, 
   const caller = currentSubmissionAuthority();
   if (caller && caller.kind !== 'application' || currentVerifiedLocalWriter()?.remote) {
     throw opError('permission_denied', 'Atom extraction cannot mutate a managed brain through an untrusted caller; a trusted local, source-wide writer is required.',
-      `Run atom extraction for source ${sourceId} from the gbrain CLI in a terminal on the brain host; MCP and delegated callers cannot publish atoms. Nothing was extracted.`,
+      `Run atom extraction for source ${sourceId} from the tenxbrain CLI in a terminal on the brain host; MCP and delegated callers cannot publish atoms. Nothing was extracted.`,
       { reason: 'trusted_cli_required', fix: { ...drainFix(sourceId), actor: 'user',
         user_message: 'Atom extraction has to run from a terminal on the machine that hosts this brain. Please run the command shown there; it calls the configured LLM.' } });
   }
@@ -161,20 +161,20 @@ export async function managedAtomSession(engine: BrainEngine, sourceId: string, 
     "SELECT incarnation,archived,local_path,config->>'kind' AS kind FROM sources WHERE id=$1", [sourceId]);
   if (!source || source.archived) throw opError('source_changed', 'The atom source is unavailable.',
     `Source ${sourceId} is missing or archived, so no atoms were extracted. Check the registered sources and run extraction against an active one (or restore ${sourceId} first).`,
-    { fix: readFix('Lists the registered sources with their archived state, read-only.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    { fix: readFix('Lists the registered sources with their archived state, read-only.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   if (!currentVerifiedLocalWriter()) await registerLocalWriter(engine, 'cli');
   const authority = await submissionAuthority({ engine, remote: false, sourceId } as OperationContext,
     'submit_job', sourceId, source.incarnation, '__managed_atom_complete__');
   if (authority.slugPrefixes || authority.restrictedNamespace || authority.delegated) {
     throw opError('permission_denied', 'Atom maintenance requires a source-wide grant.',
       `This host's CLI writer registration is limited to slug prefixes, a restricted namespace or a delegation, so it cannot publish atoms across source ${sourceId}. Review the registration; widening it is the user's decision.`,
-      { fix: readFix('Shows the CLI writer registrations and their grants, read-only.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] }) });
+      { fix: readFix('Shows the CLI writer registrations and their grants, read-only.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] }) });
   }
   await authorizeWrite(engine, authority, 'put_page', 'atoms/preflight');
   await authorizeWrite(engine, authority, 'delete_page', 'atoms/preflight');
   const { binding, writeThrough, connectorDatabase, refusal } = await atomOwnerTarget(engine, sourceId, source);
   if (refusal) throw opError('owner_unavailable', refusal,
-    `No extraction was started for source ${sourceId}. Check its canonical owner: run atom extraction on the host that owns the checkout, or have the user claim the checkout on this host with gbrain sources writer claim.`,
+    `No extraction was started for source ${sourceId}. Check its canonical owner: run atom extraction on the host that owns the checkout, or have the user claim the checkout on this host with tenxbrain sources writer claim.`,
     { fix: ownerStatusFix(sourceId) });
   // GST-3743: a checkout nothing on this host commits (foreignCheckout) gets no atom file and no atom file removal.
   const foreign = writeThrough && await foreignCheckout(engine, sourceId, binding);
@@ -187,11 +187,11 @@ export async function managedAtomSession(engine: BrainEngine, sourceId: string, 
   else if (connectorDatabase) authority.databaseOnlyReason = 'connector_database';
   else if (!binding) authority.databaseOnlyReason = 'no_repo_configured';
   else if (foreign) authority.databaseOnlyReason = 'foreign_checkout';
-  const session: ManagedAtomSession = { sourceId, incarnation: source.incarnation, authority, binding: writeThrough && !foreign ? binding : null, observedBinding: binding, config: { engine: engine.kind } as GBrainConfig, wait };
+  const session: ManagedAtomSession = { sourceId, incarnation: source.incarnation, authority, binding: writeThrough && !foreign ? binding : null, observedBinding: binding, config: { engine: engine.kind } as TenxBrainConfig, wait };
   if (retry) {
     if (!retry.retryId || retry.retryId.length > 128) throw opError('invalid_params', 'A bounded explicit atom retry identity is required.',
       `Submit the atom retry for request ${retry.requestId} as an extract-atoms-drain job; the job supplies its own bounded retry identity. Nothing was started.`,
-      { fix: { argv: ['gbrain', 'jobs', 'submit', 'extract-atoms-drain', '--params', JSON.stringify({ sourceId, retryRequestId: retry.requestId })],
+      { fix: { argv: ['tenxbrain', 'jobs', 'submit', 'extract-atoms-drain', '--params', JSON.stringify({ sourceId, retryRequestId: retry.requestId })],
         consent: ['paid'], actor: 'agent', requires_exclusive: false,
         why: 'Queues one reviewed retry of the retained atom batch; extraction calls the configured LLM.' } });
     const prior = await getWriteRequest(engine, authority.principal, requireUuid(retry.requestId));
@@ -347,9 +347,9 @@ export interface ManagedAtomGeneration {
   runId?: string;
   /** A transcript key's current file. */
   locator?: string | null;
-  /** A previewed operator retirement (gbrain repair stale-atoms): retires exactly these atoms; no extraction is completed. */
+  /** A previewed operator retirement (tenxbrain repair stale-atoms): retires exactly these atoms; no extraction is completed. */
   approved?: { retire: string[]; retiredBy: DerivedRetiredBy; expect?: Record<string, string> };
-  /** An operator release of the held row this result matches (gbrain repair generations --mode release-held). */
+  /** An operator release of the held row this result matches (tenxbrain repair generations --mode release-held). */
   release?: { holdId: string; reason: HeldReason };
   /** GST-4061: the live generation the caller's decision was read from; another one refuses (generation_fenced). */
   expectedGeneration?: number;
@@ -584,11 +584,11 @@ function malformedAtomReceipt(row: WriteRequest): never {
   const failure = (row.outcome as { failure?: unknown } | null)?.failure;
   const params = JSON.stringify({ sourceId: row.source_id, retryRequestId: row.request_id });
   const error = new OperationError('extraction_failed', `The accepted atom extraction failed${typeof failure === 'string' && failure ? ` (${failure})` : ''}; a new attempt needs approval.`,
-    `Approve one new attempt with gbrain jobs submit extract-atoms-drain --params '${params}'.`);
+    `Approve one new attempt with tenxbrain jobs submit extract-atoms-drain --params '${params}'.`);
   error.why = 'This failed managed atom batch is not retried on its own (an explicit retry failed, or the drain has no checkpoint to count it against), so the same input is not paid for again without approval; the earlier atoms of the page stay as they were.';
-  error.fix = { argv: ['gbrain', 'jobs', 'submit', 'extract-atoms-drain', '--params', params], consent: ['paid'], actor: 'agent', requires_exclusive: false,
+  error.fix = { argv: ['tenxbrain', 'jobs', 'submit', 'extract-atoms-drain', '--params', params], consent: ['paid'], actor: 'agent', requires_exclusive: false,
     why: 'Runs one new paid extraction attempt for this batch; ask the user before spending.',
-    verify: { argv: ['gbrain', 'write-request', '--', row.request_id] } };
+    verify: { argv: ['tenxbrain', 'write-request', '--', row.request_id] } };
   error.contractVersion = 1;
   error.writeRequest = receiptFor(row);
   throw error;
@@ -799,11 +799,11 @@ export async function atomWriteFailure(engine: BrainEngine, session: ManagedAtom
   return { ...failure, strikes, held, error: `${failure.error} (write did not commit ${strikes} times on this content${held ? '; held: doctor extract_atoms_held_failed lists it' : ''})` };
 }
 
-export async function prepareManagedAtomMutation(engine: BrainEngine, row: WriteRequest, config: GBrainConfig): Promise<PreparedMutation> {
+export async function prepareManagedAtomMutation(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig): Promise<PreparedMutation> {
   const p = row.intent as AtomIntent | null;
   if (!p || !['managed_atom_page', 'managed_atom_delete', 'managed_atom_complete'].includes(p.kind) || !p.origin || row.authority.remote) {
     throw opError('permission_denied', 'Unsupported atom maintenance intent.',
-      `Request ${row.request_id} in source ${row.source_id} is not an atom maintenance intent the trusted local writer can publish, so the coordinator refused it before any change. Atom extraction runs only from the gbrain CLI on the brain host; inspect the owner before resubmitting anything.`,
+      `Request ${row.request_id} in source ${row.source_id} is not an atom maintenance intent the trusted local writer can publish, so the coordinator refused it before any change. Atom extraction runs only from the tenxbrain CLI on the brain host; inspect the owner before resubmitting anything.`,
       { fix: ownerStatusFix(row.source_id) });
   }
   // GBRA-161 PR 1b: an overwrite or retirement member runs only after its activation: the activation rechecked the input

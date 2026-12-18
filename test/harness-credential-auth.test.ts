@@ -8,7 +8,7 @@ const credential: HarnessCredentials = { version: 1, mcp_url: 'https://brain.exa
   client_id: 'client:example+/%', client_secret: 'secret:example+/%' };
 
 test('Basic machine authentication survives private handoff and uses form-encoded credentials only in its header', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-credential-method-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-credential-method-'));
   try {
     const path = join(root, 'credentials.json');
     writeCredentials(path, { ...credential, token_endpoint_auth_method: 'client_secret_basic' });
@@ -22,9 +22,9 @@ test('Basic machine authentication survives private handoff and uses form-encode
       expect(headers.get('authorization')).toBe('Basic ' + Buffer.from('client%3Aexample%2B%2F%25:secret%3Aexample%2B%2F%25').toString('base64'));
       expect(String(init?.body)).toBe('grant_type=client_credentials');
       expect(init?.redirect).toBe('error');
-      return Response.json({ access_token: 'gbrain_at_synthetic-test-token' });
+      return Response.json({ access_token: 'tenxbrain_at_synthetic-test-token' });
     }) as typeof fetch;
-    expect(await credentialAccessToken(loaded, undefined, fetchImpl)).toBe('gbrain_at_synthetic-test-token');
+    expect(await credentialAccessToken(loaded, undefined, fetchImpl)).toBe('tenxbrain_at_synthetic-test-token');
     expect(called).toBe(true);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
@@ -40,7 +40,7 @@ test('old handoffs preserve POST authentication and never send mixed Basic and b
     expect(body.get('client_id')).toBe(credential.client_id);
     expect(body.get('client_secret')).toBe(credential.client_secret!);
     expect(body.get('grant_type')).toBe('client_credentials');
-    return Response.json({ access_token: 'gbrain_at_synthetic-post-token' });
+    return Response.json({ access_token: 'tenxbrain_at_synthetic-post-token' });
   }) as typeof fetch;
   await credentialAccessToken(loaded, undefined, fetchImpl);
   await credentialAccessToken({ ...loaded, token_endpoint_auth_method: 'client_secret_post' }, undefined, fetchImpl);

@@ -165,14 +165,14 @@ describe('Rust engine Track 2: scope B default paths reach raw SQL only from rec
   });
 
   test('cycle lock: acquire, refresh, release, inspect, reap, source filesystem lock', async () => {
-    const dir = mkdtempSync(join('/var/tmp', 'gbrain-no-raw-proof-'));
+    const dir = mkdtempSync(join('/var/tmp', 'tenxbrain-no-raw-proof-'));
     const methods = new Set<string>();
     try {
       const sites = await trace(async (engine) => {
         // ttl 1 minute with a 50 ms refresh interval: the 200 ms work spans several refreshes.
-        await withRefreshingLock(engine, 'gbrain-sync:proof', async () => { await new Promise(r => setTimeout(r, 200)); },
+        await withRefreshingLock(engine, 'tenxbrain-sync:proof', async () => { await new Promise(r => setTimeout(r, 200)); },
           { ttlMinutes: 1, refreshIntervalMs: 50 });
-        await inspectLocks(engine, ['gbrain-sync:proof']);
+        await inspectLocks(engine, ['tenxbrain-sync:proof']);
         await listStaleLocks(engine);
         await reapDeadHolderLocks(engine);
         await withSourceFilesystemLock(engine, dir, async () => undefined);

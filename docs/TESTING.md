@@ -1,6 +1,6 @@
-# Testing (gbrain repo)
+# Testing (10xbrain repo)
 
-How gbrain is tested: which lanes exist, what each proves, how CI runs them and
+How 10xbrain is tested: which lanes exist, what each proves, how CI runs them and
 the guards that keep those claims honest. Current behavior and invariants only:
 history lives in `CHANGELOG.md`, per-file detail in the tests and
 `docs/architecture/KEY_FILES.md`.
@@ -17,7 +17,7 @@ bun install --frozen-lockfile && bun run test && bun run verify
 
 `bun run test` is the parallel unit loop plus the serial pass; `bun run verify`
 is CI's guard battery (about a minute). For E2E, follow [E2E test DB lifecycle](#e2e-test-db-lifecycle-always-follow-this) and
-run `DATABASE_URL=postgresql://postgres:postgres@localhost:5434/gbrain_test bun run test:e2e`.
+run `DATABASE_URL=postgresql://postgres:postgres@localhost:5434/10xbrain_test bun run test:e2e`.
 `bun run ci:local` runs the whole CI gate in Docker; `bun run ci:ubicloud` runs
 it on ephemeral VMs.
 
@@ -194,27 +194,27 @@ Shared-skills suites, the old-binary compatibility job and the lifecycle benchma
 ### Executed-test receipts
 
 A green job proves only that nothing failed; receipts prove which tests ran.
-With `GBRAIN_TEST_RECEIPT_DIR` set, every Bun invocation a runner makes
+With `TENX_TEST_RECEIPT_DIR` set, every Bun invocation a runner makes
 (`test-shard.sh`, `run-unit-shard.sh` per file, the parallel wrapper's rescue
 pass, `run-serial-tests.sh` pooled runs and rescues, `run-slow-tests.sh`,
 `run-e2e.sh`, and bare `bun test` CI steps through
 `scripts/run-with-receipt.sh <lane> <tag> -- bun test …`) writes one receipt:
 `<id>.receipt` (lane, kind `primary|rerun|rescue`, shard, backend arm, commit,
 run attempt, exit code), `<id>.files` (the assigned files) and Bun's native
-JUnit report. `GBRAIN_TEST_RECEIPT_LANE` overrides the runner's lane name.
+JUnit report. `TENX_TEST_RECEIPT_LANE` overrides the runner's lane name.
 `scripts/lib/test-env.sh` (`receipts_init`) reads both variables and unsets
-them plus `GBRAIN_TEST_PERF_RECEIPT_DIR` so nested runners never inherit them;
+them plus `TENX_TEST_PERF_RECEIPT_DIR` so nested runners never inherit them;
 `run-slow-tests.sh` and `run-with-receipt.sh` forward
-`GBRAIN_TEST_PERF_RECEIPT_DIR` to `bun test` so `entity-card-perf.slow.test.ts`
+`TENX_TEST_PERF_RECEIPT_DIR` to `bun test` so `entity-card-perf.slow.test.ts`
 writes `entity-card-perf-p99.json`. `run-with-receipt.sh`
-also reads and unsets `GBRAIN_TEST_RECEIPT_ARM`, the receipt's arm, so matrix
+also reads and unsets `TENX_TEST_RECEIPT_ARM`, the receipt's arm, so matrix
 cells that run one lane and file (the OpenClaw versions) stay separate
 identities. `bun run test` writes receipts to `.context/test-receipts/` by
 default, cleared per run.
 
 `bun run verify` records each check as pass, fail, timeout or skip in
 `<log dir>/outcomes.tsv` and in a JUnit receipt. A check that skips itself
-prints `GBRAIN_CHECK_SKIPPED: <reason>` and exits 0; the recorder counts it as
+prints `TENX_CHECK_SKIPPED: <reason>` and exits 0; the recorder counts it as
 a skip, never a pass. Verify keeps its per-check logs when a check fails.
 
 `scripts/ci-executed-counts.ts` is the ledger. It accounts for every executed
@@ -325,8 +325,8 @@ Recorded ownership changes:
   exported for the test database from "E2E test DB lifecycle":
 
   ```bash
-  GBRAIN_TEST_ALLOW_DATABASE_URL=1 \
-  GBRAIN_TEST_RECONCILE_CRASH_MANIFEST_DIR=.context/reconcile-crashes \
+  TENX_TEST_ALLOW_DATABASE_URL=1 \
+  TENX_TEST_RECONCILE_CRASH_MANIFEST_DIR=.context/reconcile-crashes \
     bun --no-env-file test --timeout=180000 \
     test/e2e/reconcile-crash.test.ts test/e2e/reconcile-crash-unactivated.test.ts
   ```
@@ -395,7 +395,7 @@ A regression test must fail when its fix is reverted; prove it with
 no answer, or the answer to question 3 names an existing owner at the same
 boundary, do not add the test.
 
-Good: a test that runs `gbrain remote ping` against a fake MCP server returning
+Good: a test that runs `10xbrain remote ping` against a fake MCP server returning
 `{ status: 'failed' }` and asserts exit code 1 with the failure reason in the
 JSON output. It protects a user-visible contract, fails if the poll loop reads
 the wrong field, and needs no seam.
@@ -437,8 +437,8 @@ bounds each step. Exit: 0 clean, 1 needs a human look, 2 usage or preflight
 refusal (an agent-contract envelope), 130 interrupted.
 
 Untrusted code (install with `--ignore-scripts`, tests) runs under `env -i`
-with an allowlist: temporary `HOME` and `GBRAIN_HOME`, no credential files,
-`DATABASE_URL` and `GBRAIN_DATABASE_URL` empty unless `--postgres` is given,
+with an allowlist: temporary `HOME` and `TENX_HOME`, no credential files,
+`DATABASE_URL` and `TENX_DATABASE_URL` empty unless `--postgres` is given,
 `bun --no-env-file`. For stronger isolation, run the unit audit on an
 ephemeral Ubicloud VM with outbound network blocked after `bun install`
 (optional). First run: `bun scripts/contributor-audit-fixture.ts <dir>` builds
@@ -482,7 +482,7 @@ Evidence template:
 
 ### Test command tiers
 
-The sequential E2E runner gives each test file a fresh `HOME` and `GBRAIN_HOME`.
+The sequential E2E runner gives each test file a fresh `HOME` and `TENX_HOME`.
 Configuration written by a CLI initialization or schema migration remains
 available within that file, but cannot change a later file's selected schema or
 harness state. Each file's home is removed after it exits, including failures;
@@ -492,13 +492,13 @@ Test command tiers, each with a clear scope:
 
 | Command | What it runs | Wallclock | When to use |
 |---|---|---|---|
-| `bun run test` | Parallel unit loop (`scripts/run-unit-parallel.sh`): weighted shards (CPU-detected, 4 by default, at most 8; CI uses 10), then the serial pass. Excludes `*.slow.test.ts` and `test/e2e/*`; no typecheck. Builds the PGLite schema snapshot first and exports `GBRAIN_PGLITE_SNAPSHOT` (opt out: `GBRAIN_NO_SNAPSHOT=1`). Caps total concurrency to available memory at `GBRAIN_TEST_MEM_PER_FILE_MB` (default 1536) per slot, shedding intra-shard width before shards. Shards that fail with the WASM out-of-memory signature or are killed externally get one serial rescue pass: phantoms go green with an `oom_rescued` note, real failures stay red. Knobs: `GBRAIN_TEST_NO_MEM_ADAPT=1`, `GBRAIN_TEST_NO_OOM_FALLBACK=1`, `GBRAIN_TEST_MAX_CONCURRENCY` (default 4), `GBRAIN_TEST_SHARD_TIMEOUT` / `GBRAIN_TEST_SHARD_KILL_AFTER`, `--shards N` / `--max-concurrency N` / `--dry-run`. | a few minutes on a laptop | Inner edit loop. Default. |
-| `bun run verify` | CI's authoritative pre-test gate set, fanned out by `scripts/run-verify-parallel.sh` through a bounded worker pool (default `detect_cpus`; override `GBRAIN_VERIFY_MAX_PARALLEL`) with the heavy checks ordered first (typecheck, the two compile-embed checks, admin build, fuzz bundles, whole-tree greps), then the self-timed `SOLO_CHECKS` alone ([why](operations/verify-and-nightly-e2e.md#verify-solo-checks)). Two evals ride the unit lane instead ([why](operations/verify-and-nightly-e2e.md#evals-in-the-unit-lane)). The `CHECKS` array in that script is the single source of truth — CI literally calls `bun run verify` in a dedicated job. | ~65-85s | Before pushing; before `/ship`. |
+| `bun run test` | Parallel unit loop (`scripts/run-unit-parallel.sh`): weighted shards (CPU-detected, 4 by default, at most 8; CI uses 10), then the serial pass. Excludes `*.slow.test.ts` and `test/e2e/*`; no typecheck. Builds the PGLite schema snapshot first and exports `TENX_PGLITE_SNAPSHOT` (opt out: `TENX_NO_SNAPSHOT=1`). Caps total concurrency to available memory at `TENX_TEST_MEM_PER_FILE_MB` (default 1536) per slot, shedding intra-shard width before shards. Shards that fail with the WASM out-of-memory signature or are killed externally get one serial rescue pass: phantoms go green with an `oom_rescued` note, real failures stay red. Knobs: `TENX_TEST_NO_MEM_ADAPT=1`, `TENX_TEST_NO_OOM_FALLBACK=1`, `TENX_TEST_MAX_CONCURRENCY` (default 4), `TENX_TEST_SHARD_TIMEOUT` / `TENX_TEST_SHARD_KILL_AFTER`, `--shards N` / `--max-concurrency N` / `--dry-run`. | a few minutes on a laptop | Inner edit loop. Default. |
+| `bun run verify` | CI's authoritative pre-test gate set, fanned out by `scripts/run-verify-parallel.sh` through a bounded worker pool (default `detect_cpus`; override `TENX_VERIFY_MAX_PARALLEL`) with the heavy checks ordered first (typecheck, the two compile-embed checks, admin build, fuzz bundles, whole-tree greps), then the self-timed `SOLO_CHECKS` alone ([why](operations/verify-and-nightly-e2e.md#verify-solo-checks)). Two evals ride the unit lane instead ([why](operations/verify-and-nightly-e2e.md#evals-in-the-unit-lane)). The `CHECKS` array in that script is the single source of truth — CI literally calls `bun run verify` in a dedicated job. | ~65-85s | Before pushing; before `/ship`. |
 | `bun run test:full` | `verify && bun run test && bun run test:slow && [smart e2e]`. Smart e2e runs only when `DATABASE_URL` is set and propagates its failure; otherwise it prints a skip notice to stderr. Use `ci:local` to provision the databases and require PgBouncer execution. | ~3-5min depending on slow + e2e | Pre-merge sanity, before opening a PR. |
 | `bun run ci:local` | Independent host gitleaks scans, then frozen dependencies, guards/typecheck, the complete serial and slow lanes, and four unit/E2E shards inside Docker. Each E2E shard has its own pgvector database; selected PgBouncer tests must execute against the transaction-mode pooler. Unit, serial, and slow lanes have database URL overrides unset. Any failed stage fails the command. Complete shard logs survive container teardown under `.context/ci-local-shards/`. `ci:local:diff` runs only gitleaks and the doc checks on a doc-only diff and the full gate otherwise; `--no-shard` runs unit/E2E sequentially. Doc-only diffs still require successful gitleaks scans. | Depends on the full corpus | Full local gate before shipping. |
 | `bun run ci:ubicloud` | The `ci:local` lanes (gitleaks, guards/typecheck, serial, slow, unit, all E2E with required PgBouncer execution) fanned out across ephemeral Ubicloud VMs; `ci:ubicloud:diff` takes the same doc-only fast path as `ci:local:diff`. Needs `UBICLOUD_API_KEY` or `UBICLOUD_API_TOKEN`, no local Docker. See "Ubicloud fan-out" below. | ~5 min | Full gate before shipping when a Ubicloud token is available. |
 | `bun run test:slow` | Just the `*.slow.test.ts` set (intentional cold-path correctness checks). | seconds-to-minutes | When touching slow-path code. |
-| `bun run test:serial` | The `*.serial.test.ts` set listed in `scripts/serial-files.tsv`, one Bun process per file, run through a pool of concurrent per-file processes (`min(detect_cpus, 4)`, memory-adapted) heaviest-first from cached serial weights (`.context/shard-weights/serial-weights.json`; absent weights fall back to uniform/p75; scheduling only). The `EXCLUSIVE_FILES` in `scripts/run-serial-tests.sh` (machine-global state or timing, at most 4) run sequentially after the pool, on shard 1 only. Per-test timeout 120s; each pooled file is killed at 300s. `SHARD=N/M` partitions pooled files by duration. Externally killed files get one sequential rescue run. Knobs: `GBRAIN_SERIAL_POOL=N` (`1` is fully sequential), `GBRAIN_SERIAL_FILE_TIMEOUT`. | a few minutes at pool=4 | Debugging quarantined files; CI's serial-tests job. |
+| `bun run test:serial` | The `*.serial.test.ts` set listed in `scripts/serial-files.tsv`, one Bun process per file, run through a pool of concurrent per-file processes (`min(detect_cpus, 4)`, memory-adapted) heaviest-first from cached serial weights (`.context/shard-weights/serial-weights.json`; absent weights fall back to uniform/p75; scheduling only). The `EXCLUSIVE_FILES` in `scripts/run-serial-tests.sh` (machine-global state or timing, at most 4) run sequentially after the pool, on shard 1 only. Per-test timeout 120s; each pooled file is killed at 300s. `SHARD=N/M` partitions pooled files by duration. Externally killed files get one sequential rescue run. Knobs: `TENX_SERIAL_POOL=N` (`1` is fully sequential), `TENX_SERIAL_FILE_TIMEOUT`. | a few minutes at pool=4 | Debugging quarantined files; CI's serial-tests job. |
 | `bun run test:e2e` | Real Postgres E2E. Requires Docker + `DATABASE_URL`. Sequential within a shard; `SHARD=N/M` fans out against separate databases (ci-local runs 4 containers). Activates the PGLite snapshot like every other runner (per-file cold-path opt-outs where the test asserts the path TO post-initSchema state), exporting it as an ABSOLUTE path so CLI children spawned with varying cwd still find it. | ~5-10min | Pre-ship; nightly. |
 | `bun run test:compile-smoke` | Self-update integrity verify under a REAL `bun build --compile` binary, offline; also runs unconditionally in the serial lane. The unit suite mocks the network seams; this proves the dependency-free crypto/base64/JSON verify path survives compilation — the failure mode `sigstore-js` would have hit. | under 1s (one small compile) | When touching `src/core/binary-self-update.ts`; pre-ship on self-update changes. |
 | `bun run regen:all` | Regenerates every generated artifact (schema, migrations registry, error-code docs, protocol blocks, tool catalog, skills manifest, structural suites, `llms.txt` last, and the others in `scripts/regen-all.ts`) offline and keyless, and lists what changed; a second run changes nothing. `--check` is read-only and runs in `verify` as `check:regen-all`. `--goldens` also regenerates the offline contract goldens, a deliberate act each PR justifies; Postgres goldens are named with their own commands. | about a minute | After any change a freshness check flags; before `/ship`. |
@@ -512,7 +512,7 @@ For the admin browser lane, install frozen dependencies in the repository and
 `admin/`, run `bunx playwright install --with-deps chromium` on Linux, then run
 `bun run build:admin` before `bun run test:admin`. Tests live in
 `admin/e2e/*.pw.ts` so Bun's unit-test discovery does not execute them. The
-browser suite proves the GBrain dashboard journey; it does not establish
+browser suite proves the 10xBrain dashboard journey; it does not establish
 activation inside a native vendor harness.
 
 There is no `check:all` script: a second, hand-synced guard registry would
@@ -523,7 +523,7 @@ array in `scripts/run-verify-parallel.sh` is the single execution list
 self-test" below).
 
 `bun run typecheck` ([heap ceiling](operations/verify-and-nightly-e2e.md#typecheck-heap)) uses TypeScript's native incremental analysis in
-`node_modules/.cache/gbrain-typecheck.tsbuildinfo`. Every invocation still runs
+`node_modules/.cache/10xbrain-typecheck.tsbuildinfo`. Every invocation still runs
 the compiler; source, root-file, configuration and dependency changes invalidate
 the affected analysis, and cached diagnostics remain failures. CI's `typecheck`
 job restores it and saves it only when `scripts/ci-typecheck.sh` reports
@@ -562,24 +562,24 @@ tree runs the gate ([remote-gate reuse](ci-event-parity.md#remote-gate-reuse)).
 Postgres and through a transaction-mode PgBouncer: the E5 executor binding
 matrix (`test/e2e/executor-binding-matrix.test.ts`, whose PGLite arm is
 `test/executor-binding-matrix.test.ts`) and every `test/e2e/*parity*` file.
-When `GBRAIN_PGBOUNCER_E2E_URL` is set, `scripts/run-e2e.sh` runs each listed
+When `TENX_PGBOUNCER_E2E_URL` is set, `scripts/run-e2e.sh` runs each listed
 file twice: first against `DATABASE_URL` with
-`GBRAIN_TEST_BACKEND=postgres-direct`, then with `DATABASE_URL` set to the
-pooled URL and `GBRAIN_TEST_BACKEND=pgbouncer`. The PGLite arm inside each
+`TENX_TEST_BACKEND=postgres-direct`, then with `DATABASE_URL` set to the
+pooled URL and `TENX_TEST_BACKEND=pgbouncer`. The PGLite arm inside each
 parity file runs in both passes. Both passes must execute the same, non-zero
 number of tests, and the summary prints the per-backend counts. The pooled
 URL must carry `?prepare=false`, because `resolvePrepare` only auto-detects
 port 6543 and CI poolers listen elsewhere; the runner refuses a pooled URL
-without it. With `GBRAIN_CI_REQUIRE_PGBOUNCER=1`, a listed file fails when no
+without it. With `TENX_CI_REQUIRE_PGBOUNCER=1`, a listed file fails when no
 pooled URL is configured.
 
-Instead of a full URL, a lane may set `GBRAIN_PGBOUNCER_E2E_DB=<name>`: the
+Instead of a full URL, a lane may set `TENX_PGBOUNCER_E2E_DB=<name>`: the
 runner then reaches that database through the pooler in
-`GBRAIN_PGBOUNCER_URL`, pins `prepare=false` itself, and creates the database
-on first use through `GBRAIN_PGBOUNCER_DIRECT_URL`
+`TENX_PGBOUNCER_URL`, pins `prepare=false` itself, and creates the database
+on first use through `TENX_PGBOUNCER_DIRECT_URL`
 (`scripts/lib/ensure-e2e-database.ts`). `ci:ubicloud` routes each slot's own
 pooler at the slot database, `ci:local` gives each shard a
-`gbrain_pooled_<N>_test` database behind its single pooler, and `e2e.yml`'s
+`10xbrain_pooled_<N>_test` database behind its single pooler, and `e2e.yml`'s
 `tier1-backend-matrix` job runs the list in two weighted shards (`SHARD=N/2`) against a `pgbouncer` service; it is
 the PR owner of the listed `test/e2e/` files, which Selected E2E excludes. An entry may carry
 `<TAB>pooled-timeout=<seconds>` when its pooled pass needs more than the
@@ -629,12 +629,12 @@ Without the flag the suite runs as before, on PGLite and (with `DATABASE_URL`) P
 
 ```bash
 bun run rust:build                                              # writes the addon under rust/target/addon
-GBRAIN_TEST_RUST_ARM=1 bun test test/engine-parity/search.test.ts   # one file; run each file in its own process, as CI does
+TENX_TEST_RUST_ARM=1 bun test test/engine-parity/search.test.ts   # one file; run each file in its own process, as CI does
 ```
 
 - The flag must be exactly `1`. With it set and no addon, the run fails instead of skipping. Point
-  `GBRAIN_TEST_RUST_ENGINE_ADDON` at another addon file to use one you built elsewhere (`bunfig.toml` strips
-  `GBRAIN_RUST_ENGINE_ADDON` from a test run, so that name does nothing here).
+  `TENX_TEST_RUST_ENGINE_ADDON` at another addon file to use one you built elsewhere (`bunfig.toml` strips
+  `TENX_RUST_ENGINE_ADDON` from a test run, so that name does nothing here).
 - A case that reaches a member or an option the Rust engine refuses must end on the typed `engine_capability_missing`
   refusal. Every other case must return what PGLite returns.
 - A case that differs on purpose gets a row in `test/rust-expected-divergence/<family>.tsv` (parity file, case name,
@@ -647,7 +647,7 @@ GBRAIN_TEST_RUST_ARM=1 bun test test/engine-parity/search.test.ts   # one file; 
   a brain whose config says `engine: 'rust'`, both filled from `test/fixtures/rust-cli-parity-brain/`. A command ends
   `equal`, `refused` with the typed `engine_capability_missing`, or `diverged` (another answer or an untyped error),
   and only `diverged` fails. It needs the addon from `bun run rust:build` and skips without it;
-  `GBRAIN_TEST_REQUIRE_RUST_ADDON=1` makes a missing addon an error, which the Rust engine workflow sets for this test,
+  `TENX_TEST_REQUIRE_RUST_ADDON=1` makes a missing addon an error, which the Rust engine workflow sets for this test,
   `test/rust-cli-source-target.test.ts` and `test/rust-engine-private-reads.test.ts` (the page, link, timeline and
   keyword-count reads under `excludePrivate` on a real Rust store, which the shadow compares).
 
@@ -688,7 +688,7 @@ Graduation fixtures and suites: [scripts/persistence/README.md](../scripts/persi
 post-`initSchema()` PGLite data dir into `test/fixtures/pglite-snapshot.tar`
 plus a version file; `PGLiteEngine.initSchema()` restores the tar instead of
 replaying the embedded schema + all migrations when the env var
-`GBRAIN_PGLITE_SNAPSHOT` points at it. Runners activate it through the shared
+`TENX_PGLITE_SNAPSHOT` points at it. Runners activate it through the shared
 `ensure_pglite_snapshot` helper in `scripts/lib/test-env.sh` (also home of
 `detect_cpus` and `detect_available_mem_mb`), sourced by
 `run-unit-parallel.sh`, `test-shard.sh`, `run-slow-tests.sh`,
@@ -696,7 +696,7 @@ replaying the embedded schema + all migrations when the env var
 re-exports the path as ABSOLUTE — its tests spawn CLI children with varying
 cwd); `scripts/ci-local.sh` calls the builder directly. The helper builds or
 refreshes the snapshot and exports the env var, no-ops on
-`GBRAIN_NO_SNAPSHOT=1` or an inherited path, and is non-fatal on build
+`TENX_NO_SNAPSHOT=1` or an inherited path, and is non-fatal on build
 failure: tests fall back to cold init, with a one-line "active" echo so a
 silent fallback stays visible in CI logs. Measured effect: ~3.5x per
 PGLite-booting file (a cold boot replays every migration, ~3.1s each in CI).
@@ -730,7 +730,7 @@ Properties:
   file) against what this process would create; any mismatch — including a
   version file without shape lines — warns once and falls through to normal
   cold init. A wrong fixture can never poison the suite.
-- **Opt out.** `GBRAIN_NO_SNAPSHOT=1` skips the build + env export for a run;
+- **Opt out.** `TENX_NO_SNAPSHOT=1` skips the build + env export for a run;
   the migration-replay canary tests clear the env themselves regardless.
 
 Pinned by `test/snapshot-shape-guard.test.ts` (hash + shape refusal matrix,
@@ -740,10 +740,10 @@ The builder accepts `--profile legacy|default` (legacy remains the default).
 Legacy uses the unit preload's embedding shape. Default uses the CLI's canonical
 embedding shape and writes `pglite-snapshot-default.tar` plus its `.version`.
 The artifacts, locks, and CI caches are separate. `ensure_default_pglite_snapshot`
-exports an absolute `GBRAIN_TEST_DEFAULT_SNAPSHOT`; BrainBench applies it only
+exports an absolute `TENX_TEST_DEFAULT_SNAPSHOT`; BrainBench applies it only
 to CLI children, including `run-all`. The parent unit process retains its legacy
 snapshot. The slow runner and direct BrainBench test invocation prepare the
-default profile automatically. `GBRAIN_NO_SNAPSHOT=1` clears both paths and
+default profile automatically. `TENX_NO_SNAPSHOT=1` clears both paths and
 survives test preloads.
 
 ### PGLite checkpoint harness (outside PR CI)
@@ -756,7 +756,7 @@ usage and flags are in its [README](../scripts/pglite-checkpoint-harness/README.
 `.github/workflows/macos-validation.yml` runs on GitHub-hosted `macos-26` (typecheck:
 `macos-26-intel`) nightly, on manual dispatch, and on pull requests that carry the
 `macos-validation` label. A dispatch runs both jobs only when its open pull
-request's (or PR-less `gbrain-train/*` shadow branch's) diff can change macOS
+request's (or PR-less `10xbrain-train/*` shadow branch's) diff can change macOS
 behavior (`scripts/ci-macos-scope.sh`, the same
 filter as `test.yml`'s darwin cells) or when it sets the `macos` input
 (`gh workflow run macos-validation.yml --ref <branch> -f macos=true`), so a
@@ -813,7 +813,7 @@ passing shards even on partial failures while `stress.yml` updates on success,
 so cold caches warm on the first non-reused master push or nightly schedule run). Untracked/deleted files prune automatically; new files
 fall back to corpus p75; a cold cache falls back deterministically to uniform
 partitioning. Locally, `bun run weights:mine` writes to `.context/shard-weights/`
-(gitignored) and `GBRAIN_SHARD_WEIGHTS_DIR` overrides the lookup directory.
+(gitignored) and `TENX_SHARD_WEIGHTS_DIR` overrides the lookup directory.
 
 CI retains timestamped unit/E2E logs, frozen E2E selection, and serial attempt
 records for 14 days. Compare push-to-required-green time including queueing,
@@ -849,14 +849,14 @@ Outputs captured on master before refactor wave 1 moves any code live under
 its owning test and named normalizer. `test/helpers/golden.ts` writes and
 compares them (`expectGolden`) and proves each normalizer by capturing twice
 (`expectNormalizerStable`). Regenerate only deliberately, never in a refactor
-commit: `GBRAIN_TEST_UPDATE_GOLDENS=1 bun test <file>` (the switch carries the
-`GBRAIN_TEST_` prefix because the unit preload scrubs other `GBRAIN_*`
+commit: `TENX_TEST_UPDATE_GOLDENS=1 bun test <file>` (the switch carries the
+`TENX_TEST_` prefix because the unit preload scrubs other `TENX_*`
 overrides). Performance baselines are a bench, not a test:
 `docs/designs/refactor-wave-1/perf-baseline.md`.
 
 ### Doctor check registry
 
-`gbrain doctor` runs `DOCTOR_CHECK_REGISTRY` (`src/commands/doctor/registry.ts`)
+`10xbrain doctor` runs `DOCTOR_CHECK_REGISTRY` (`src/commands/doctor/registry.ts`)
 in order: one `{ name, emits, run(ctx) }` entry per topic block under
 `src/commands/doctor/checks/`, each returning its checks or `STOP_DOCTOR`.
 `test/doctor-registry.test.ts` fails with a `FAIL` / `Why` / `Fix` / `See`
@@ -910,7 +910,7 @@ Two guards run in `bun run verify`:
 - `check:schema-migration-order` (`scripts/check-schema-migration-order.ts`) fails
   when a migration origin/master does not have is numbered at or below origin/master's
   latest version (it would be skipped forever on current brains) or reuses a version
-  with a different name. Base ref: `GBRAIN_MIGRATION_BASE_REF` (default
+  with a different name. Base ref: `TENX_MIGRATION_BASE_REF` (default
   `origin/master`); skipped with a notice when the ref is missing, failed under `CI=true`.
 
 Collision recovery: an unapplied branch migration is renumbered (`git mv`, edit
@@ -1104,7 +1104,7 @@ package `exports`). Every `src/` module it cannot reach needs a disposition:
 
 Each failure prints the rule, the module, the tests that import it, the
 reason, the remedy, the rerun command and this anchor. Fixture mode
-(`GBRAIN_GUARD_ROOT`) reads the permitted set from
+(`TENX_GUARD_ROOT`) reads the permitted set from
 `<root>/permitted-test-only.json`; `test/scripts/check-orphan-modules.test.ts`
 proves every rule fails on a bad tree.
 
@@ -1146,7 +1146,7 @@ there even though they pass on Linux and macOS.
 `test/scripts/run-unit-shard.test.ts` pins what the local loop includes, and
 that no unit file spawning the CLI through `test/helpers/cli-spawn.ts` pins a
 per-test timeout below the bunfig default (an explicit `test(name, fn, N)`
-overrides `--timeout`, so `GBRAIN_TEST_TIMEOUT_MULTIPLIER` never reaches it).
+overrides `--timeout`, so `TENX_TEST_TIMEOUT_MULTIPLIER` never reaches it).
 `test/scripts/run-unit-parallel.test.ts` pins memory-adaptive concurrency, the
 rescue pass and operator-interrupt teardown (Ctrl-C kills every descendant).
 
@@ -1169,7 +1169,7 @@ whose testcase counts match the console totals. Skip-only files emit no LCOV,
 so execution-file counts and LCOV counts are different measures. `run-e2e.sh`
 normalizes `COVERAGE_DIR` to an absolute path before moving `HOME`, and
 `E2E_FILE_TIMEOUT_SECS` caps each file (default 180s; 300s in the nightly
-coverage lane). Both names avoid the `GBRAIN_` prefix so the env scrub keeps
+coverage lane). Both names avoid the `TENX_` prefix so the env scrub keeps
 them.
 
 **Two corpora.** `prCorpus` is the 70 coverage-collecting lanes in
@@ -1245,12 +1245,12 @@ COVERAGE_DIR=$PWD/.coverage bash scripts/test-shard.sh 1 64 \
 
 When `bun run test` finds any failure, the wrapper:
 
-1. Writes one block per failing test (source, error, Expected/Received diff, then `--- shard N: (fail) <test name>`) to the gitignored `.context/test-failures.log`, or to `/tmp/gbrain-test-failures.log` when `.context/` is not writable.
+1. Writes one block per failing test (source, error, Expected/Received diff, then `--- shard N: (fail) <test name>`) to the gitignored `.context/test-failures.log`, or to `/tmp/10xbrain-test-failures.log` when `.context/` is not writable.
 2. Prints a loud stderr banner with the absolute log path, plus the last 30 lines of the failure log inlined. Banner survives `| head` / `| tail` / agent-side log truncation.
 3. Writes a one-line-per-shard summary to `.context/test-summary.txt` (`shard N/M: pass=X fail=Y skip=Z rc=W`).
 4. Exits non-zero. Empty failure log + non-zero exit = infrastructure problem (wedged shard, killed child); the banner says so.
 
-If a shard hits the per-shard `GBRAIN_TEST_SHARD_TIMEOUT` cap (default 3000s — sized so the heaviest count-balanced shard finishes under 4-way contention; `GBRAIN_TEST_SHARD_KILL_AFTER` sets the grace after TERM before KILL, default 30s), the wrapper classifies the kill one of two ways:
+If a shard hits the per-shard `TENX_TEST_SHARD_TIMEOUT` cap (default 3000s — sized so the heaviest count-balanced shard finishes under 4-way contention; `TENX_TEST_SHARD_KILL_AFTER` sets the grace after TERM before KILL, default 30s), the wrapper classifies the kill one of two ways:
 
 - **EXIT-HANG → warn-pass.** If the shard's log had been silent for ≥300s at kill time AND shows zero `(fail)` markers, the shard finished all its work, leaked a handle, and never exited (a known PGLite-adjacent handle leak — see TODOS.md "unit-shard exit hang"). The wrapper prints a `⚠️ shard N/M: EXIT-HANG ... Treating as pass-with-warning` banner, writes `EXIT-HANG (idle Ns, 0 fails) ... warn-pass` to the summary, and does NOT fail the run. Its pass counts are undercounted (bun never printed its final summary). Bun's per-test `--timeout` turns a genuinely hung TEST into a printed `(fail)` — new output — so this classification cannot mask a hung test; the residual maskable case is a file-level import hang in the very last file, which the banner keeps visible.
 - **WEDGED → hard failure.** Anything else (failures present, or the log was still growing) writes `--- shard N: WEDGED after ${SHARD_TIMEOUT}s ---` to the failure log with the last 50 lines of the shard log, marks the run failed, and proceeds with other shards' results.
@@ -1262,10 +1262,10 @@ Triage rule: a `warn-pass` EXIT-HANG line in `.context/test-summary.txt` is NOT 
 - `*.test.ts`: the parallel unit loop.
 - `*.slow.test.ts`: `bun run test:slow` only (intentional cold-path or long workloads that would dominate the fast loop). In CI they run in named slow jobs or inside the unit shards.
 - `*.serial.test.ts`: `bun run test:serial` after the parallel pass, one Bun process per file (`--max-concurrency=1` in a shared process still leaks `mock.module` through the module registry), with those processes pooled. Each file is listed with its class and reason in `scripts/serial-files.tsv` (see [When to quarantine](#when-to-quarantine-instead-of-fix)); machine-global or timing-bound files run on the sequential `EXCLUSIVE_FILES` lane, at most four. Do not put parallelism back on a serial file without fixing the contention root cause.
-- `test/e2e/*.test.ts`: real-Postgres E2E, skipped when `DATABASE_URL` is unset. `test/phantom-redirect-engine-parity.test.ts` also rides this lane (its PGLite arm lives in `test/`; its Postgres arm needs a `DATABASE_URL` lane). `run-e2e.sh` wraps each file in a hard outer timeout (default 180s, `GBRAIN_E2E_FILE_TIMEOUT=<seconds>` overrides) because a blocking PGLite WASM call can outlive Bun's timer-based `--timeout`; LLM-bound Tier 2 files get four times the cap.
+- `test/e2e/*.test.ts`: real-Postgres E2E, skipped when `DATABASE_URL` is unset. `test/phantom-redirect-engine-parity.test.ts` also rides this lane (its PGLite arm lives in `test/`; its Postgres arm needs a `DATABASE_URL` lane). `run-e2e.sh` wraps each file in a hard outer timeout (default 180s, `TENX_E2E_FILE_TIMEOUT=<seconds>` overrides) because a blocking PGLite WASM call can outlive Bun's timer-based `--timeout`; LLM-bound Tier 2 files get four times the cap.
 - `tests/heavy/*.sh`: ops-shape shell scripts (pg_upgrade matrix, RSS budget, read latency under sync, sync lock regression) costing minutes; `bun run test:heavy` or the nightly `heavy-tests.yml`. Files prefixed `_` are helpers the runner skips. `tests/heavy/README.md` says when a script belongs here instead of `*.slow.test.ts`.
 - `test/fuzz/*.test.ts`: property-based fuzzing in the default loop (about 3s). Targets in `pure-validators.test.ts` must pass `scripts/check-fuzz-purity.sh` (in `verify`), which bundles each target and rejects `node:fs`, `node:child_process` and engine imports; others live in `mixed-validators.test.ts` or `filesystem-validators.test.ts`.
-- `test/dtu/*.test.ts`: loopback HTTP digital twin E2E suites in the default parallel unit loop (no Docker/Postgres or paid API keys). Twins under `test/dtu/twins/` and contract validators under `test/dtu/contracts/` exercise real HTTP paths via `GBRAIN_GOOGLE_API_BASE_URL` (strict `http://127.0.0.1` / `http://[::1]` origin in `src/core/google/base-url.ts`) and `OPENAI_BASE_URL`; set `DTU_ARTIFACT_DIR` to emit repeatable JSON + Markdown run artifacts (`test/dtu/artifacts.ts`).
+- `test/dtu/*.test.ts`: loopback HTTP digital twin E2E suites in the default parallel unit loop (no Docker/Postgres or paid API keys). Twins under `test/dtu/twins/` and contract validators under `test/dtu/contracts/` exercise real HTTP paths via `TENX_GOOGLE_API_BASE_URL` (strict `http://127.0.0.1` / `http://[::1]` origin in `src/core/google/base-url.ts`) and `OPENAI_BASE_URL`; set `DTU_ARTIFACT_DIR` to emit repeatable JSON + Markdown run artifacts (`test/dtu/artifacts.ts`).
 
 The taxonomy above is LANE-based (where a test runs). A second, orthogonal axis is INTENT:
 
@@ -1291,7 +1291,7 @@ assert NON-default picker values (bare Enter and each prompt's 60s
 `readLineSafe` timeout both resolve to the default, so a defaults-asserting
 test passes with dead input); always `await session.close()` in a `finally`
 (only `close()` clears the harness wall timer); and point `HOME` plus
-`GBRAIN_HOME` at a temp root with pass-through auth keys stripped via
+`TENX_HOME` at a temp root with pass-through auth keys stripped via
 `dropEnv` so picker state is machine-independent.
 
 ### Skills-manifest freshness guard
@@ -1301,16 +1301,16 @@ test passes with dead input); always `await session.close()` in a `finally`
 Any change under `skills/` must regenerate it: `bun run scripts/generate-skills-manifest.ts`.
 `scripts/check-skills-manifest-fresh.sh` (`bun run check:skills-manifest`, wired into
 `bun run verify`) regenerates to a tmp file and diffs, failing CI on drift; at runtime
-`gbrain doctor` reports the same drift as a warn-only `skills_manifest_integrity` check.
+`10xbrain doctor` reports the same drift as a warn-only `skills_manifest_integrity` check.
 
 ### Docs CLI truth check
 
-`test/docs-cli-commands.test.ts` checks every `gbrain <verb>` in code fences and
+`test/docs-cli-commands.test.ts` checks every `10xbrain <verb>` in code fences and
 inline code across README, docs and skills against the registered verbs. In
 `docs/guides/`, `docs/migrations/` and `skills/` it also runs each invocation's
 flags through the CLI's own validator, via `test/helpers/cli-command-surface.ts`.
 When a hit is stale, fix the doc. When the example documents an older release,
-put `<!-- gbrain-cli: historical -->` on the line above its code fence, or on the
+put `<!-- 10xbrain-cli: historical -->` on the line above its code fence, or on the
 line with the inline code. The test's `ALLOWLIST` is a last resort: it only
 shrinks, every entry needs a reason, and stale entries fail.
 
@@ -1340,15 +1340,15 @@ Files that violated these rules at the lint baseline are listed in `scripts/chec
 
 #### Opt-in naming rule
 
-`test/helpers/operator-env-preload.ts` deletes every `GBRAIN_*` variable
+`test/helpers/operator-env-preload.ts` deletes every `TENX_*` variable
 outside the keep-list in `test/helpers/operator-env-policy.ts` before any test
 file loads, so an opt-in under any other name is a silent no-op. Name test
-opt-ins `GBRAIN_TEST_<AREA>_<WHAT>`, and paid ones `GBRAIN_TEST_LIVE_<WHAT>`.
-The `GBRAIN_REAL_*`, `GBRAIN_E2E_*` and `GBRAIN_CI_*` prefixes and the
-`GBRAIN_TRIAGE_CALIBRATION_LIVE` and `GBRAIN_LIVE_TYPESAFE` names are kept for
+opt-ins `TENX_TEST_<AREA>_<WHAT>`, and paid ones `TENX_TEST_LIVE_<WHAT>`.
+The `TENX_REAL_*`, `TENX_E2E_*` and `TENX_CI_*` prefixes and the
+`TENX_TRIAGE_CALIBRATION_LIVE` and `TENX_LIVE_TYPESAFE` names are kept for
 compatibility. Renamed opt-ins are listed in the policy's `RENAMED` map
-(for example `GBRAIN_BASH32_REQUIRE` is `GBRAIN_TEST_BASH32_REQUIRE` and
-`GBRAIN_SKIP_SUBPROCESS_TESTS` is `GBRAIN_TEST_SKIP_SUBPROCESS`); setting an
+(for example `TENX_BASH32_REQUIRE` is `TENX_TEST_BASH32_REQUIRE` and
+`TENX_SKIP_SUBPROCESS_TESTS` is `TENX_TEST_SKIP_SUBPROCESS`); setting an
 old name stops the run with the rename command. `bun run check:test-env-opt-ins`
 (in `verify`) fails on a test that gates execution on a stripped name.
 
@@ -1397,7 +1397,7 @@ test('reads OPENAI_API_KEY', async () => {
 });
 
 // Delete a var (override is undefined):
-await withEnv({ GBRAIN_HOME: undefined }, fn);
+await withEnv({ TENX_HOME: undefined }, fn);
 
 // Multiple keys:
 await withEnv({ A: '1', B: '2', C: undefined }, fn);
@@ -1423,10 +1423,10 @@ consumer suites:
   the condition holds, and generous deadlines make slow-CI runs LESS flaky
   than a tuned sleep.
 - `with-snapshot.ts` — `withColdPglite(fn)`: per-TEST scoped
-  `GBRAIN_PGLITE_SNAPSHOT` opt-out (save/delete/restore);
+  `TENX_PGLITE_SNAPSHOT` opt-out (save/delete/restore);
   `withSnapshotValue(value, fn)` is the general form (pin any snapshot path
   for fn's scope; `undefined` = deleted). A module-scope
-  `delete process.env.GBRAIN_PGLITE_SNAPSHOT` fails `check:test-env-opt-ins`
+  `delete process.env.TENX_PGLITE_SNAPSHOT` fails `check:test-env-opt-ins`
   (the shard's one bun process keeps it for later files); a file-wide
   opt-out deletes in `beforeAll`, restores in `afterAll`
   (`test/bootstrap.test.ts`). Caution: a snapshot-restored engine does not
@@ -1436,19 +1436,19 @@ consumer suites:
   truncate for hot loops (the full reset clears the whole catalog). The
   table list is REQUIRED — a default would silently under-truncate.
 - `wait-for.ts#testWaitMs(ms)` — scales a test deadline by
-  `GBRAIN_TEST_WAIT_MULTIPLIER` (1 to 4, default 1; any other value fails the
+  `TENX_TEST_WAIT_MULTIPLIER` (1 to 4, default 1; any other value fails the
   test loudly), capped at 50s so a slow condition fails as a labeled `waitFor`
   error, never an anonymous Bun timeout. `waitFor` applies it to its own
   deadline. `scripts/lib/test-env.sh` sets the multiplier to 2 whenever
   `COVERAGE_DIR` is set, and `run-e2e.sh` keeps it through its environment
-  scrub. It is separate from `GBRAIN_TEST_TIMEOUT_MULTIPLIER`, which scales
+  scrub. It is separate from `TENX_TEST_TIMEOUT_MULTIPLIER`, which scales
   Bun's `--timeout` in `run-unit-shard.sh`.
 - `brain-template.ts` — disk-backed PGLite brains cloned from one initialized
   template per process and embedding shape (about 1s instead of about 3s of
   migration replay). The template is captured right after `initSchema` with no
   source, writer or physical-root reservation, nothing outside the data
   directory is copied, and each clone regenerates its brain identity. Use it
-  for fixtures that need any initialized disk brain; tests of `gbrain init` or
+  for fixtures that need any initialized disk brain; tests of `10xbrain init` or
   migrations keep a real `initSchema` on an empty directory.
 - `git-fixture.ts` — `makeGitFixture(dir)`: build-once git repo +
   `reset()`/`commitAll()` between tests, replacing per-test `git init` chains.
@@ -1464,7 +1464,7 @@ consumer suites:
 
 Rename to `*.serial.test.ts` when:
 - The file uses `mock.module(...)` (R2 — there's no clean fix without changing production code).
-- The file is genuinely env-coupled (e.g. `gbrain-home-isolation.test.ts`, `claw-test-cli.test.ts`) — module-load env readers + ESM caching defeat dynamic-import-after-env tricks.
+- The file is genuinely env-coupled (e.g. `10xbrain-home-isolation.test.ts`, `claw-test-cli.test.ts`) — module-load env readers + ESM caching defeat dynamic-import-after-env tricks.
 - The file touches other process-wide state (`process.exitCode`, `console`, `process.argv`, signal handlers, bound ports).
 - The file's tests intentionally share state across `it()` boundaries.
 
@@ -1488,50 +1488,50 @@ debt: prefer fixing the contention root cause when one exists.
 
 `bunfig.toml`'s `[test]` preloads apply to runs started at the repo root.
 
-**GBRAIN_HOME isolation preload.** `test/helpers/gbrain-home-preload.ts` points
-`GBRAIN_HOME` at a per-run scratch directory unless it is already set, so unit
-tests never read or clobber the operator's `~/.gbrain`. `GBRAIN_HOME` is a
-parent directory and `.gbrain` is appended (`config.ts:configDir()`).
-Subprocess-spawning tests set both `HOME` and `GBRAIN_HOME` in the child env
+**TENX_HOME isolation preload.** `test/helpers/10xbrain-home-preload.ts` points
+`TENX_HOME` at a per-run scratch directory unless it is already set, so unit
+tests never read or clobber the operator's `~/.tenxbrain`. `TENX_HOME` is a
+parent directory and `.tenxbrain` is appended (`config.ts:configDir()`).
+Subprocess-spawning tests set both `HOME` and `TENX_HOME` in the child env
 (`HOME` alone loses to the inherited preload value, and in-process `HOME`
 mutation loses to Bun's cached `os.homedir()`). Local unit/slow wrappers
-strip ambient `GBRAIN_HOME`; `test-shard.sh` (per-shard temp dir) and E2E set theirs.
-`GBRAIN_DEBUG_PRELOAD=1` prints the allocated home. Installer fixtures never
-delete `GBRAIN_HOME` to test a fallback against the operator's home: they spawn
+strip ambient `TENX_HOME`; `test-shard.sh` (per-shard temp dir) and E2E set theirs.
+`TENX_DEBUG_PRELOAD=1` prints the allocated home. Installer fixtures never
+delete `TENX_HOME` to test a fallback against the operator's home: they spawn
 a disposable child with `HOME` set before Bun starts.
 `real-home-guard-preload.ts` compares metadata of the real-home autopilot
 wrapper, env file, start script, launchd plist and systemd unit around tests
 (detection, not interception; it never reads env-file contents);
-`GBRAIN_TEST_ALLOW_REAL_HOME_WRITES=1` permits a deliberate one-shot installer
+`TENX_TEST_ALLOW_REAL_HOME_WRITES=1` permits a deliberate one-shot installer
 test inside an isolated child home, with a warning.
 `test/real-home-guard-preload.test.ts` checks fake-live sentinels stay untouched.
 
 **Provider-key strip preload.** `test/helpers/provider-keys-preload.ts` strips
 the ambient provider credentials listed in `test/helpers/provider-env.ts`
 (checked against every recipe credential, endpoint and alias) and defaults
-`GBRAIN_MODEL_DISCOVERY=off`, so model routing resolves as in keyless CI and no
+`TENX_MODEL_DISCOVERY=off`, so model routing resolves as in keyless CI and no
 test makes a discovery call. Tests that want keys inject them explicitly
 (`configureGateway({env})`, `withEnv`, serial-file `process.env`). `run-e2e.sh`
-opts back in with `GBRAIN_TEST_KEEP_PROVIDER_KEYS=1`, because E2E is where real
+opts back in with `TENX_TEST_KEEP_PROVIDER_KEYS=1`, because E2E is where real
 keys are deliberate. The routing-only `qm-provisioning`,
 `serve-http-surface-ceiling`, `serve-stdio-roundtrip` and `thin-client`
 fixtures still strip provider state in every child, point `HOME` and
-`GBRAIN_HOME` at their temporary brain and pass `--no-env-file`, so they never
+`TENX_HOME` at their temporary brain and pass `--no-env-file`, so they never
 spend provider tokens even in a keyed lane.
 
 **Database-URL run guard.** `bun test` refuses to start while `DATABASE_URL` or
-`GBRAIN_DATABASE_URL` is ambient (`test/helpers/database-url-guard-preload.ts`),
+`TENX_DATABASE_URL` is ambient (`test/helpers/database-url-guard-preload.ts`),
 because some tests run destructive SQL against whatever those URLs name; it
 fails with instructions instead of unsetting, which would turn gated E2E tests
 into green skips. The E2E wrappers opt in with
-`GBRAIN_TEST_ALLOW_DATABASE_URL=1`; the unit and slow wrappers strip both
+`TENX_TEST_ALLOW_DATABASE_URL=1`; the unit and slow wrappers strip both
 variables, so `bun run test:full` works with `DATABASE_URL` exported. After the
 opt-in, every test that runs destructive SQL on the ambient URL calls
 `assertSafeE2eDatabaseUrl()` (`test/helpers/db-guard.ts`: the database name
-must contain a `test` segment, or be named in `GBRAIN_E2E_ALLOW_DB`) or carries
+must contain a `test` segment, or be named in `TENX_E2E_ALLOW_DB`) or carries
 an inline floor the coverage scan recognizes (`test/e2e/schema-drift.test.ts`
 also accepts `*_e2e`); `test/db-guard-coverage.test.ts` fails on an unguarded
-file. Local CI sets `GBRAIN_TEST_DB=1` for its Docker databases, relaxing only
+file. Local CI sets `TENX_TEST_DB=1` for its Docker databases, relaxing only
 the localhost requirement. The heavy lane gets the same floor through
 `tests/heavy/_db_floor.sh`, which checks both variables and strips query
 strings before reading the database name.
@@ -1552,7 +1552,7 @@ When asked to "run all E2E tests" or "run tests", that means ALL tiers:
 - Tier 1: `bun run test:e2e` (mechanical, sync, upgrade — no API keys needed)
 - Tier 2: `test/e2e/skills.test.ts` (requires OpenAI + Anthropic + openclaw CLI)
 - OpenClaw skill resolver: `test/e2e/openclaw-skill-resolver-real.test.ts` (keyless; needs the
-  openclaw CLI, from `GBRAIN_TEST_OPENCLAW_SKILL_BIN` or PATH). It drives the resolver plugin through a
+  openclaw CLI, from `TENX_TEST_OPENCLAW_SKILL_BIN` or PATH). It drives the resolver plugin through a
   real gateway, Telegram channel turns and cron turns included. CI runs it in e2e.yml's
   `openclaw-skill-resolver` job (full-corpus profile, one cell per OpenClaw version); the
   labelled-set bench is `scripts/bench/openclaw-skill-resolver-real.ts`, run by hand
@@ -1575,7 +1575,7 @@ command line still runs it (the runner keeps provider keys):
 | `test/e2e/openrouter-deepseek-subagent-replay.live.test.ts` | `OPENROUTER_API_KEY` | `OPENROUTER_API_KEY=... bash scripts/run-e2e.sh test/e2e/openrouter-deepseek-subagent-replay.live.test.ts` |
 | `test/e2e/voyage-rerank-live.test.ts` | `VOYAGE_API_KEY` | `VOYAGE_API_KEY=... bash scripts/run-e2e.sh test/e2e/voyage-rerank-live.test.ts` |
 | `test/e2e/voyage-multimodal.test.ts` | `VOYAGE_API_KEY` | `VOYAGE_API_KEY=... bash scripts/run-e2e.sh test/e2e/voyage-multimodal.test.ts` |
-| `test/live/decide-typesafe.live.test.ts` | `TYPESAFE_API_KEY` (or `JEV_TYPESAFE_API_KEY`) + `GBRAIN_LIVE_TYPESAFE=1` | `GBRAIN_TEST_KEEP_PROVIDER_KEYS=1 GBRAIN_LIVE_TYPESAFE=1 TYPESAFE_API_KEY=... bun test test/live/decide-typesafe.live.test.ts` |
+| `test/live/decide-typesafe.live.test.ts` | `TYPESAFE_API_KEY` (or `JEV_TYPESAFE_API_KEY`) + `TENX_LIVE_TYPESAFE=1` | `TENX_TEST_KEEP_PROVIDER_KEYS=1 TENX_LIVE_TYPESAFE=1 TYPESAFE_API_KEY=... bun test test/live/decide-typesafe.live.test.ts` |
 
 
 ### E2E test DB lifecycle (ALWAYS follow this)
@@ -1604,30 +1604,30 @@ skipping with "DATABASE_URL unset" is a silent regression, not caution.
    pick a different port (try 5435, 5436, 5437) and start on that one instead.
 3. **Start the test DB:**
    ```bash
-   docker run -d --name gbrain-test-pg \
+   docker run -d --name 10xbrain-test-pg \
      -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
-     -e POSTGRES_DB=gbrain_test \
+     -e POSTGRES_DB=10xbrain_test \
      -p 127.0.0.1:PORT:5432 pgvector/pgvector:pg16
    ```
-   Ready check: `docker exec gbrain-test-pg pg_isready -U postgres`
+   Ready check: `docker exec 10xbrain-test-pg pg_isready -U postgres`
 4. **Bootstrap the schema** (required — fresh containers have no `oauth_clients`,
    `mcp_request_log`, `pages` etc.; tests like `serve-http-oauth.test.ts` will fail
    with `relation "oauth_clients" does not exist` if you skip this):
    ```bash
-   DATABASE_URL=postgresql://postgres:postgres@localhost:PORT/gbrain_test \
+   DATABASE_URL=postgresql://postgres:postgres@localhost:PORT/10xbrain_test \
      bun run src/cli.ts doctor --json > /dev/null 2>&1
    ```
-   `gbrain doctor` triggers `initSchema()` on first connect, which is the canonical
+   `10xbrain doctor` triggers `initSchema()` on first connect, which is the canonical
    way to bring a fresh DB to head. `apply-migrations --yes` alone does NOT seed
    the base schema — it runs ALTER-style migrations on top of `initSchema`. Tests
    that bypass the engine (raw `execSync`-spawned `auth register-client`) hit the
    schema directly and need this step to have run first.
 5. **Run E2E tests:**
-   `DATABASE_URL=postgresql://postgres:postgres@localhost:PORT/gbrain_test bun run test:e2e`
+   `DATABASE_URL=postgresql://postgres:postgres@localhost:PORT/10xbrain_test bun run test:e2e`
 6. **Tear down immediately after tests finish (pass or fail):**
-   `docker stop gbrain-test-pg && docker rm gbrain-test-pg`
+   `docker stop 10xbrain-test-pg && docker rm 10xbrain-test-pg`
 
-Never leave `gbrain-test-pg` running. If you find a stale one from a previous run,
+Never leave `10xbrain-test-pg` running. If you find a stale one from a previous run,
 stop and remove it before starting a new one. If `.env.testing` is missing, copy
 it from a sibling worktree: `find ../ -maxdepth 2 -name .env.testing -print -quit`.
 
@@ -1658,6 +1658,6 @@ scans tracked files plus new files eligible for commit; tracked ignored files
 remain included. Full-history scans use `gitleaks git . --log-opts=--all` from a
 complete clone and reports must remain private.
 
-The Docker gate sets `GBRAIN_CI_DISABLE_TEST_ENV_FILE=1` so a bind-mounted
+The Docker gate sets `TENX_CI_DISABLE_TEST_ENV_FILE=1` so a bind-mounted
 developer `.env.testing` cannot add credentials or change the isolated test
 database. Explicit local provider E2E runs can continue using that file.

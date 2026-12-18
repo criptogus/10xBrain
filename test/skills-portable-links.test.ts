@@ -1,7 +1,7 @@
 /**
  * #6198 — bundled skill links survive being copied out of the repo.
  *
- * Skills are copied verbatim into host workspaces (`gbrain skillpack
+ * Skills are copied verbatim into host workspaces (`tenxbrain skillpack
  * scaffold`), harness dirs and the generated plugin trees. Links that leave
  * `skills/` (64 of them to docs/protocol/AGENT_OPERATOR_v1.md) dangled in
  * every copy. D13: the protocol page ships inside the skills tree as a
@@ -52,7 +52,7 @@ describe('scaffolded skills have no broken local links (#6198)', () => {
   it('skillpack scaffold --all into a fresh host workspace', () => {
     const host = mkdtempSync(join(tmpdir(), 'portable-links-host-'));
     tmpRoots.push(host);
-    const result = runScaffold({ gbrainRoot: ROOT, targetWorkspace: host, skillSlug: null });
+    const result = runScaffold({ tenxbrainRoot: ROOT, targetWorkspace: host, skillSlug: null });
     expect(result.summary.wroteNew).toBeGreaterThan(50);
     expect(existsSync(join(host, BUNDLED_PROTOCOL))).toBe(true);
     expect(brokenLinks(join(host, 'skills'))).toEqual([]);
@@ -84,10 +84,10 @@ describe('portableLinks', () => {
   });
 
   it('derives the blob base from the LLMS_REPO_BASE fork override and retargets default-base links', () => {
-    const base = repoBlobBase({ LLMS_REPO_BASE: 'https://raw.githubusercontent.com/fork-org/gbrain/main/' });
-    expect(base).toBe('https://github.com/fork-org/gbrain/blob/main');
+    const base = repoBlobBase({ LLMS_REPO_BASE: 'https://raw.githubusercontent.com/fork-org/tenxbrain/main/' });
+    expect(base).toBe('https://github.com/fork-org/tenxbrain/blob/main');
     expect(repoBlobBase({})).toBe(DEFAULT_BLOB_BASE);
-    expect(repoBlobBase({ LLMS_REPO_BASE: 'https://git.example.com/gbrain/raw' })).toBe('https://git.example.com/gbrain/raw');
+    expect(repoBlobBase({ LLMS_REPO_BASE: 'https://git.example.com/tenxbrain/raw' })).toBe('https://git.example.com/tenxbrain/raw');
     expect(portableLinks(`[a](${DEFAULT_BLOB_BASE}/docs/ENGINES.md) [b](../../INSTALL_FOR_AGENTS.md)`, 'skills/demo/SKILL.md', base))
       .toBe(`[a](${base}/docs/ENGINES.md) [b](${base}/INSTALL_FOR_AGENTS.md)`);
   });

@@ -76,7 +76,7 @@ describe('selected child readiness protocol', () => {
       if (process.argv.includes('child-readiness')) { console.log(${JSON.stringify(JSON.stringify(reply))}); process.exit(0); }
       const {writeChildBootstrapError} = await import(${JSON.stringify(moduleUrl)});
       const {LocalConfigurationError} = await import(${JSON.stringify(errorUrl)});
-      const code = writeChildBootstrapError(process.env.GBRAIN_JOB_RESULT_PATH, new LocalConfigurationError('postgres_cancellation_unavailable','private-password'));
+      const code = writeChildBootstrapError(process.env.TENX_JOB_RESULT_PATH, new LocalConfigurationError('postgres_cancellation_unavailable','private-password'));
       process.exit(code);
     `, async (invocation) => {
       await checkChildReadiness({ invocation, tiniPath: '' });
@@ -102,8 +102,8 @@ describe('selected child readiness protocol', () => {
     await fixture(`
       const {writeChildBootstrapError} = await import(${JSON.stringify(moduleUrl)});
       const {existsSync} = await import('node:fs');
-      const code = writeChildBootstrapError(process.env.GBRAIN_JOB_RESULT_PATH, new Error('temporary connection failure'));
-      if (existsSync(process.env.GBRAIN_JOB_RESULT_PATH)) process.exit(99);
+      const code = writeChildBootstrapError(process.env.TENX_JOB_RESULT_PATH, new Error('temporary connection failure'));
+      if (existsSync(process.env.TENX_JOB_RESULT_PATH)) process.exit(99);
       process.exit(code);
     `, async (invocation) => {
       const error = await runJobInChild({

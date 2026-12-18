@@ -7,7 +7,7 @@
  * written out as literal text, and test/persistence-journal-statements.test.ts pins them against the callers' constants.
  *
  * Row locks stay in the SQL text. The Rust store answers the same calls from its request, counter and source records
- * (rust/crates/gbrain-store/src/persistence/group_publish_store.rs), where each lock is a stated guarantee instead: an
+ * (rust/crates/tenxbrain-store/src/persistence/group_publish_store.rs), where each lock is a stated guarantee instead: an
  * explicit transaction is Serialized (it holds the store's writer, so no other commit interleaves with what it read), and under
  * optimistic transactions the rows read are in the transaction's read set, so a racing change aborts the commit with
  * `write_conflict`. The callers' compare-and-set checks (execution token, state) stay as they are.
@@ -90,9 +90,9 @@ const CLAIM_FOLLOWERS_SQL = `UPDATE persistence_requests r SET state='running',e
       FROM unnest($1::uuid[],$2::uuid[]) AS t(id,token) WHERE r.id=t.id AND r.state='queued' RETURNING r.*`;
 const RENEW_CLAIMS_SQL = `UPDATE persistence_requests r SET claim_expires_at=now()+($3::double precision*interval '1 millisecond'),updated_at=now(),
     claim_phase=COALESCE(jsonb_set(t.stamp::jsonb,'{token}',to_jsonb(t.token::text)),r.claim_phase)
-    FROM unnest($1::uuid[],$2::uuid[],$4::text[]) AS t(id,token,stamp) WHERE r.id=t.id AND r.execution_token=t.token AND r.state='running' AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING r.id`;
+    FROM unnest($1::uuid[],$2::uuid[],$4::text[]) AS t(id,token,stamp) WHERE r.id=t.id AND r.execution_token=t.token AND r.state='running' AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING r.id`;
 const MARK_DISPATCHED_SQL = `UPDATE persistence_requests r SET claim_phase=jsonb_set(t.stamp::jsonb,'{token}',to_jsonb(t.token::text))
-    FROM unnest($1::uuid[],$2::uuid[],$3::text[]) AS t(id,token,stamp) WHERE r.id=t.id AND r.execution_token=t.token AND r.state='running' AND set_config('gbrain.persistence_protocol','2',true)='2' RETURNING r.id`;
+    FROM unnest($1::uuid[],$2::uuid[],$3::text[]) AS t(id,token,stamp) WHERE r.id=t.id AND r.execution_token=t.token AND r.state='running' AND set_config('tenxbrain.persistence_protocol','2',true)='2' RETURNING r.id`;
 const RECOVERY_BLOCKED_SQL = `SELECT 1 FROM persistence_requests WHERE worktree_id=$1::uuid AND NOT (id=ANY($2::uuid[])) AND recovery IS NOT NULL
       UNION ALL SELECT 1 FROM persistence_effects WHERE worktree_id=$1::uuid AND recovery IS NOT NULL LIMIT 1`;
 const START_PUBLICATION_SQL = `UPDATE persistence_requests r SET publication_started=true FROM unnest($1::uuid[],$2::uuid[]) AS t(id,token)

@@ -194,14 +194,14 @@ const TRIGGER_NAMES = Object.values(CAPTURE_TRIGGERS);
     }
   }, 120_000);
 
-  /** engine shadow start on the clone, as a CLI run would do it, with a GBRAIN_HOME of its own. The addon loader is the only stand-in. */
+  /** engine shadow start on the clone, as a CLI run would do it, with a TENX_HOME of its own. The addon loader is the only stand-in. */
   async function start(e: PostgresEngine, home: string, args: string[]): Promise<{ rc: number; out: string[] }> {
     const out: string[] = [];
     const config = { engine: 'postgres' as const, database_url: urlOf(e) };
     const view = new Proxy(e, { get: (t, p) => (p === 'disconnect' ? async () => undefined : Reflect.get(t, p, t)) });
     const deps = { config: () => config, out: (l: string) => out.push(l), err: (l: string) => out.push(l), openPrimary: async () => view as never, loadAddon: async () => ({ ok: true }) as never };
     let rc = 0;
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       if (args[0] === 'start') {
         expect(await runEngineShadow(['start', '--plan', ...args.slice(1)], deps)).toBe(0);
         const hash = out.find((l) => l.startsWith('plan_hash: '))!.slice('plan_hash: '.length);
@@ -431,7 +431,7 @@ const TRIGGER_NAMES = Object.values(CAPTURE_TRIGGERS);
     const home = dir();
     const d = dir();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await registerLocalWriter(e, 'cli');
         const root = join(home, src); mkdirSync(root);
         writeFileSync(join(root, 'example.md'), '---\ntitle: Example\ntype: note\n---\n\nCanonical\n');
@@ -457,7 +457,7 @@ const TRIGGER_NAMES = Object.values(CAPTURE_TRIGGERS);
     const home = dir();
     const d = dir();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await registerLocalWriter(e, 'cli');
         const root = join(home, src); mkdirSync(root);
         writeFileSync(join(root, 'example.md'), '---\ntitle: Example\ntype: note\n---\n\nCanonical\n');

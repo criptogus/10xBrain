@@ -23,7 +23,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { matchesSlugAllowList, operations, OperationError, type OperationContext } from '../src/core/operations.ts';
 
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-allow-list-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-allow-list-'));
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 60_000);
 afterEach(async () => { expect(await engine.executeRaw('SELECT id FROM pages')).toEqual([]); await disposePersistenceConsumer(engine); });
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
@@ -39,7 +39,7 @@ const STUB_CONFIG = { engine: 'pglite' as const, embedding_disabled: true };
 function findOp(name: string) {
   const op = operations.find(o => o.name === name);
   if (!op) throw new Error(`operation ${name} not found`);
-  return { ...op, handler: (ctx: OperationContext, p: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home }, () => op.handler(ctx, p)) };
+  return { ...op, handler: (ctx: OperationContext, p: Record<string, unknown>) => withEnv({ TENX_HOME: home }, () => op.handler(ctx, p)) };
 }
 
 // Dry-run validation is engine-free. Actual calls exercise registration and

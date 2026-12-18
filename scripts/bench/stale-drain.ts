@@ -13,9 +13,9 @@
  * ms/page, plus the readPageSnapshot plan before and after the drain.
  * `--managed` flips persistence_brain.enabled so the drain takes the managed
  * `extractManagedStaleLinks` path; `--analyze-seed` runs a full ANALYZE after
- * seeding (the shape a fresh `gbrain import` leaves). PGLite runs in a
+ * seeding (the shape a fresh `tenxbrain import` leaves). PGLite runs in a
  * file-backed temp directory; `--postgres` creates and drops
- * `gbrain_bench_stale_drain_<hex>` on the DATABASE_URL server.
+ * `tenxbrain_bench_stale_drain_<hex>` on the DATABASE_URL server.
  */
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -47,7 +47,7 @@ let cleanup: () => Promise<void>;
 if (POSTGRES) {
   const adminUrl = process.env.DATABASE_URL;
   if (!adminUrl) throw new Error('Set DATABASE_URL to a Postgres server where this role may CREATE DATABASE.');
-  const dbName = `gbrain_bench_stale_drain_${randomBytes(6).toString('hex')}`;
+  const dbName = `tenxbrain_bench_stale_drain_${randomBytes(6).toString('hex')}`;
   const admin = postgres(adminUrl, { max: 1, prepare: false });
   await admin.unsafe(`CREATE DATABASE ${dbName}`);
   const url = new URL(adminUrl);
@@ -57,7 +57,7 @@ if (POSTGRES) {
   engine = pg;
   cleanup = async () => { await pg.disconnect(); await admin.unsafe(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`); await admin.end(); };
 } else {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-stale-drain-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-stale-drain-'));
   const pglite = new PGLiteEngine();
   await pglite.connect({ database_path: dir });
   engine = pglite;

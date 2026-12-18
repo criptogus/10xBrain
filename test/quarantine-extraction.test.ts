@@ -38,7 +38,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  repo = mkdtempSync(join(tmpdir(), 'gbrain-quarantine-extract-'));
+  repo = mkdtempSync(join(tmpdir(), 'tenxbrain-quarantine-extract-'));
 }, 240_000);
 
 afterAll(async () => {

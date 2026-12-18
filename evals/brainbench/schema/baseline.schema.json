@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/garrytan/gbrain/evals/brainbench/schema/baseline.schema.json",
+  "$id": "https://github.com/garrytan/tenxbrain/evals/brainbench/schema/baseline.schema.json",
   "title": "BrainBench committed baseline (schema_version 1)",
   "description": "The diff-stable committed gate baseline (evals/brainbench/baselines/main.json). Metrics rounded to 4 decimals, keys sorted, receipts excluded — every byte in this file is a reviewable delta. CI compares HEAD's run against MAIN's copy of this file, never the PR's (decision 4).",
   "type": "object",

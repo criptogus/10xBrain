@@ -1,5 +1,5 @@
 /**
- * #5621: `gbrain repair contextual-mode` stamps the contextual retrieval mode
+ * #5621: `tenxbrain repair contextual-mode` stamps the contextual retrieval mode
  * on existing markdown pages that were imported without one, exactly as a
  * fresh import would, and re-embeds only pages whose embedding input changes.
  *
@@ -33,11 +33,11 @@ const DIMS = 1536;
 const MODEL = 'openai:text-embedding-3-large';
 let inputs: string[][] = [];
 let home: string;
-const savedHome = process.env.GBRAIN_HOME;
+const savedHome = process.env.TENX_HOME;
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-repair-cr-'));
-  process.env.GBRAIN_HOME = home;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-repair-cr-'));
+  process.env.TENX_HOME = home;
   configureGateway({ embedding_model: MODEL, embedding_dimensions: DIMS, env: { OPENAI_API_KEY: 'sk-test-fake' } });
   __setEmbedTransportForTests((async ({ values }: { values: string[] }) => {
     inputs.push([...values]);
@@ -48,13 +48,13 @@ beforeAll(() => {
 afterAll(() => {
   __setEmbedTransportForTests(null);
   resetGateway();
-  if (savedHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = savedHome;
+  if (savedHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = savedHome;
   rmSync(home, { recursive: true, force: true });
 });
 
 beforeEach(() => { inputs = []; });
 
-for (const kind of testBackends()) describe(`#5621 gbrain repair contextual-mode (${kind})`, () => {
+for (const kind of testBackends()) describe(`#5621 tenxbrain repair contextual-mode (${kind})`, () => {
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -146,12 +146,12 @@ for (const kind of testBackends()) describe(`#5621 gbrain repair contextual-mode
 
     const before = await checkContextualRetrievalCoverage(engine);
     expect(before.status).toBe('warn');
-    expect(before.message).toContain('gbrain repair contextual-mode --apply');
+    expect(before.message).toContain('tenxbrain repair contextual-mode --apply');
     expect(before.details).toMatchObject({ mode_null_pages: 3, mode_repair: 'contextual-mode' });
 
     const preview = await run(false);
     expect(preview).toMatchObject({ kind: 'contextual-mode', mode: 'dry_run', affected: 3, applied: 0 });
-    expect(preview.apply_command).toBe('gbrain repair contextual-mode --apply');
+    expect(preview.apply_command).toBe('tenxbrain repair contextual-mode --apply');
     expect((await page('plain', 'notes/raw-embedded')).mode).toBeNull();
 
     const applied = await run(true);

@@ -1,5 +1,5 @@
 /**
- * #6550 repair: `gbrain trust backfill --repair-unknown-markers` (local CLI only).
+ * #6550 repair: `tenxbrain trust backfill --repair-unknown-markers` (local CLI only).
  *
  * Before v0.60.249.0 an agent edit of an unclassified legacy page stamped a
  * permanent `trust_tier: unknown` marker into its frontmatter. The backfill
@@ -25,7 +25,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { BrainEngine } from '../engine.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { shellQuote } from '../agent-output.ts';
 import { opError } from '../ops/contract.ts';
 import { repairPageMarker, repairedMarker } from './page-handlers.ts';
@@ -33,7 +33,7 @@ import { trustProposalRef } from './proposals.ts';
 import { pageRef } from './refs.ts';
 import { storedTrustTier, type TrustTier } from './tier.ts';
 
-export const TRUST_MARKER_REPAIR_COMMAND = ['gbrain', 'trust', 'backfill', '--repair-unknown-markers'] as const;
+export const TRUST_MARKER_REPAIR_COMMAND = ['tenxbrain', 'trust', 'backfill', '--repair-unknown-markers'] as const;
 /** The first release whose agent edits no longer stamp `unknown` markers. */
 export const UNKNOWN_MARKER_FIX_RELEASE = '0.60.249.0';
 /** That release's commit time: no brain ran it earlier. */
@@ -87,7 +87,7 @@ export interface MarkerRepairApplied {
 export async function fixedReleaseRun(): Promise<FixedReleaseRun> {
   const { compareReleases } = await import('../behavior-change-notice.ts');
   try {
-    const state = JSON.parse(readFileSync(gbrainPath('upgrade-state.json'), 'utf8')) as { last_upgrade?: { from?: unknown; to?: unknown; ts?: unknown } };
+    const state = JSON.parse(readFileSync(tenxbrainPath('upgrade-state.json'), 'utf8')) as { last_upgrade?: { from?: unknown; to?: unknown; ts?: unknown } };
     const { from, to, ts } = state.last_upgrade ?? {};
     if (typeof from === 'string' && typeof to === 'string' && typeof ts === 'string' && Number.isFinite(Date.parse(ts))
       && compareReleases(from, UNKNOWN_MARKER_FIX_RELEASE) < 0 && compareReleases(to, UNKNOWN_MARKER_FIX_RELEASE) >= 0) {
@@ -142,7 +142,7 @@ export async function previewMarkerRepair(engine: BrainEngine, opts: { sourceId?
       WHERE tp.status = 'pending' AND tp.action = 'lower_page' AND tp.target_table = 'pages' AND p.deleted_at IS NULL
         AND p.trust_tier = 'unknown' AND ${markerSql('p.frontmatter')} AND COALESCE(tp.before_state->>'prior_tier', 'unknown') <> 'unknown'
         AND ($1::text IS NULL OR p.source_id = $1) ORDER BY p.source_id, p.slug`, [opts.sourceId ?? null]))
-    .map(r => ({ page: pageRef(r.source_id, r.slug), ref: trustProposalRef(Number(r.id)), prior_tier: storedTrustTier(r.prior_tier), revert: ['gbrain', 'trust', 'revert', trustProposalRef(Number(r.id))] }));
+    .map(r => ({ page: pageRef(r.source_id, r.slug), ref: trustProposalRef(Number(r.id)), prior_tier: storedTrustTier(r.prior_tier), revert: ['tenxbrain', 'trust', 'revert', trustProposalRef(Number(r.id))] }));
   const preview_hash = `mr_${createHash('sha256').update(JSON.stringify(candidates.map(c => [c.source_id, c.slug, c.revision, c.stored_tier]))).digest('hex').slice(0, 16)}`;
   const named = candidates.filter(c => c.assessment === 'consistent_with_6550');
   const apply_command = candidates.length === 0 ? null : [...TRUST_MARKER_REPAIR_COMMAND, ...(opts.sourceId ? ['--source', opts.sourceId] : []),

@@ -1,5 +1,5 @@
 /**
- * Provenance-aware ranking (Cat 40 Hard fix wave, F3): pages gbrain generated
+ * Provenance-aware ranking (Cat 40 Hard fix wave, F3): pages tenxbrain generated
  * (frontmatter `dream_generated: true`, `type: extract_receipt`) rank below a
  * primary record about the same entity that matches the same query, and only
  * then; corrections are never demoted.
@@ -82,7 +82,7 @@ describe('generated-page demotion', () => {
     await applyGeneratedDemotion(engine, list, 'Widget Co discount', scope);
     expect(list[0]).toMatchObject({ provenance: 'generated', score: 2 });
     expect(list[0]!.generated_demotion).toBeUndefined();
-    expect(recordsCorrection(null, '## Facts\n\n<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Discount 10 | fact | 1.0 | world | medium | 2026-01-01 | 2026-03-01 | test |  |\n<!--- gbrain:facts:end -->\n')).toBe(true);
+    expect(recordsCorrection(null, '## Facts\n\n<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|---|---|---|---|---|---|---|---|---|\n| 1 | Discount 10 | fact | 1.0 | world | medium | 2026-01-01 | 2026-03-01 | test |  |\n<!--- tenxbrain:facts:end -->\n')).toBe(true);
   });
 
   test('search.demote_generated=false keeps scores', async () => {

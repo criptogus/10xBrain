@@ -109,14 +109,14 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-resume-e2e-'));
-  homeBackup = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp;
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-resume-e2e-'));
+  homeBackup = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp;
 });
 
 afterEach(() => {
-  if (homeBackup === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = homeBackup;
+  if (homeBackup === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = homeBackup;
   rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -213,7 +213,7 @@ describe('brainstorm --resume (TX3 load-bearing)', () => {
     }
     expect(err1).toBeInstanceOf(BudgetExhausted);
 
-    const dir = join(tmp, '.gbrain', 'brainstorm');
+    const dir = join(tmp, '.tenxbrain', 'brainstorm');
     expect(existsSync(dir)).toBe(true);
     const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
     expect(files.length).toBe(1);
@@ -244,7 +244,7 @@ describe('brainstorm --resume (TX3 load-bearing)', () => {
     } catch {
       // expected
     }
-    const dir = join(tmp, '.gbrain', 'brainstorm');
+    const dir = join(tmp, '.tenxbrain', 'brainstorm');
     const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
     expect(files.length).toBe(1);
     const runId = files[0].replace(/\.json$/, '');
@@ -362,7 +362,7 @@ describe('brainstorm judge failure keeps the checkpoint; --resume re-scores (#47
     expect(result.judge_failed).toBe(true);
     expect(chat.judgeCalls).toBeGreaterThanOrEqual(1);
 
-    const dir = join(tmp, '.gbrain', 'brainstorm');
+    const dir = join(tmp, '.tenxbrain', 'brainstorm');
     const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
     expect(files.length).toBe(1);
     const runId = files[0].replace(/\.json$/, '');
@@ -389,7 +389,7 @@ describe('brainstorm judge failure keeps the checkpoint; --resume re-scores (#47
       embedQueryFn: async () => basisEmbedding(0),
       stderrWrite: () => {},
     });
-    const dir = join(tmp, '.gbrain', 'brainstorm');
+    const dir = join(tmp, '.tenxbrain', 'brainstorm');
     const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
     expect(files.length).toBe(1);
     const runId = files[0].replace(/\.json$/, '');
@@ -441,7 +441,7 @@ describe('brainstorm judge failure keeps the checkpoint; --resume re-scores (#47
     });
     expect(first.judge_failed).toBe(true);
     expect(first.idea_slug).toBe(firstSlug);
-    const dir = join(tmp, '.gbrain', 'brainstorm');
+    const dir = join(tmp, '.tenxbrain', 'brainstorm');
     const runId = readdirSync(dir).filter((f) => f.endsWith('.json'))[0]!.replace(/\.json$/, '');
     expect(loadCheckpoint(runId)?.idea_slug).toBe(firstSlug);
 

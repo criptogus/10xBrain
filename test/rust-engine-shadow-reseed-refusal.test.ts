@@ -17,9 +17,9 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { fingerprintRow } from './helpers/seed-fingerprint-row.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1')) {
+if (!HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1')) {
   throw new Error(`a Rust addon is required here but ${BUILT} does not exist; run bun run rust:build`);
 }
 const withAddon = test.skipIf(!HAVE_ADDON);
@@ -29,7 +29,7 @@ function expectRecovery(error: unknown): void {
   const refusal = error as Error & { code?: string };
   expect(refusal.code).toBe('shadow_reseed_required');
   expect(refusal.message).toContain('Nothing was read or changed');
-  expect(refusal.message).toContain('gbrain engine shadow reseed --plan');
+  expect(refusal.message).toContain('tenxbrain engine shadow reseed --plan');
   expect(refusal.message).toContain('--yes --expect <plan_hash>');
   expect(refusal.message).toContain('do not delete an authoritative Rust brain');
   expect(refusal.message).toContain('rust/docs/store/seed.md#shadow_reseed_required');
@@ -53,7 +53,7 @@ afterAll(async () => { await primary?.disconnect(); });
 
 /** A copy of the old seed's store, in a new directory the store may write to. */
 function oldSeedDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-old-seed-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-old-seed-'));
   dirs.push(dir);
   const store = join(dir, 'store');
   mkdirSync(store);
@@ -64,7 +64,7 @@ function oldSeedDir(): string {
 describe('a shadow copy an older seed wrote', () => {
   for (const ownerOnly of ['fn', 'off'] as const) {
     withAddon(`refuses unknown seed context before a ${ownerOnly} fact read without changing bytes`, async () => {
-      addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+      addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
       const dir = oldSeedDir();
       const before = readFileSync(join(dir, 'records.redb'));
       const error = await openRustStore(addon, dir).then(async store => { await store.close(); return null; }, error => error);
@@ -74,7 +74,7 @@ describe('a shadow copy an older seed wrote', () => {
     });
   }
   withAddon('engine connect refuses unknown seed context before owner or non-owner page reads', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const dir = oldSeedDir();
     const before = readFileSync(join(dir, 'records.redb'));
     const engine = openRustEngine({ addon, databasePath: dir });
@@ -83,18 +83,18 @@ describe('a shadow copy an older seed wrote', () => {
       expectRecovery(error);
       expect(readFileSync(join(dir, 'records.redb')).equals(before)).toBe(true);
       // Engine admission creates its stable coordination lock, but no FORMAT or database record changes.
-      expect(readdirSync(dir).sort()).toEqual(['.gbrain-owner.sock.bind.lock', 'records.redb']);
+      expect(readdirSync(dir).sort()).toEqual(['.tenxbrain-owner.sock.bind.lock', 'records.redb']);
     } finally { await engine.disconnect(); }
   });
 });
 
 describe('a reseed refused before it changes anything (second-model review)', () => {
   withAddon('leaves the old store as it was, byte for byte, when the brain does not open', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const real = addon;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-reseed-refused-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reseed-refused-'));
     dirs.push(home);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
       const dir = shadowDirFor(shadowBrainKey(config)!);
       mkdirSync(join(dir, 'store'), { recursive: true });
@@ -131,11 +131,11 @@ describe('a reseed refused before it changes anything (second-model review)', ()
 
 describe('a reseed retires a store every normal open refuses (shadow_reseed_required)', () => {
   withAddon('reseed --plan then --yes --expect moves the old store under retired/ through the retire-only hold', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const real = addon;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-reseed-retire-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-reseed-retire-'));
     dirs.push(home);
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SHADOW_SEED_BUDGET_MINUTES: undefined }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
       const dir = shadowDirFor(shadowBrainKey(config)!);
       mkdirSync(join(dir, 'store'), { recursive: true });
@@ -173,8 +173,8 @@ describe('a reseed retires a store every normal open refuses (shadow_reseed_requ
   });
 
   withAddon('seed --restart clears a partial store every normal open refuses, through the retire-only hold', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-restart-retire-'));
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-restart-retire-'));
     dirs.push(home);
     mkdirSync(join(home, 'store'), { recursive: true });
     copyFileSync(OLD_SEED, join(home, 'store', 'records.redb'));
@@ -185,7 +185,7 @@ describe('a reseed retires a store every normal open refuses (shadow_reseed_requ
   });
 
   withAddon('the retire hold is exclusive and names the seed the store records', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const dir = oldSeedDir();
     const hold = await holdStoreToRetire(addon, dir);
     try {
@@ -197,7 +197,7 @@ describe('a reseed retires a store every normal open refuses (shadow_reseed_requ
   });
 
   withAddon('a retire hold belongs to the pool that took it: shutting that pool down releases the lock', async () => {
-    addon ??= await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    addon ??= await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const dir = oldSeedDir();
     const { Pool } = addon as unknown as { Pool: new (threads: number) => { holdToRetire(dir: string): Promise<unknown>; shutdown(waitMs: number): Promise<unknown> } };
     const pool = new Pool(1);

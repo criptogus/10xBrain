@@ -13,7 +13,7 @@ import * as os from 'node:os';
 let engine: PGLiteEngine;
 let queue: MinionQueue;
 // The shell handler at src/core/minions/handlers/shell.ts:210 throws
-// UnrecoverableError when GBRAIN_ALLOW_SHELL_JOBS !== '1'. That's the
+// UnrecoverableError when TENX_ALLOW_SHELL_JOBS !== '1'. That's the
 // production-worker RCE guard. Unit tests here exercise the handler
 // mechanics, not the guard, so we enable it for the whole file and
 // restore on teardown. The separate "rejects when env not set" case
@@ -22,8 +22,8 @@ let queue: MinionQueue;
 let prevAllowShellJobs: string | undefined;
 
 beforeAll(async () => {
-  prevAllowShellJobs = process.env.GBRAIN_ALLOW_SHELL_JOBS;
-  process.env.GBRAIN_ALLOW_SHELL_JOBS = '1';
+  prevAllowShellJobs = process.env.TENX_ALLOW_SHELL_JOBS;
+  process.env.TENX_ALLOW_SHELL_JOBS = '1';
   engine = new PGLiteEngine();
   await engine.connect({ database_url: '' });
   await engine.initSchema();
@@ -32,8 +32,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await engine.disconnect();
-  if (prevAllowShellJobs === undefined) delete process.env.GBRAIN_ALLOW_SHELL_JOBS;
-  else process.env.GBRAIN_ALLOW_SHELL_JOBS = prevAllowShellJobs;
+  if (prevAllowShellJobs === undefined) delete process.env.TENX_ALLOW_SHELL_JOBS;
+  else process.env.TENX_ALLOW_SHELL_JOBS = prevAllowShellJobs;
 });
 
 beforeEach(async () => {
@@ -175,7 +175,7 @@ describe('shell handler: spawn', () => {
     await expect(p).rejects.toThrow(/exit 7/);
   });
   test('argv with bogus binary → Error (retryable)', async () => {
-    const p = shellHandler(makeCtx({ argv: ['gbrain-nonexistent-binary-xyz'], cwd: '/tmp' }));
+    const p = shellHandler(makeCtx({ argv: ['tenxbrain-nonexistent-binary-xyz'], cwd: '/tmp' }));
     // spawn emits 'error' on ENOENT
     await expect(p).rejects.toThrow();
   });
@@ -283,27 +283,27 @@ describe('shell-audit: computeAuditFilename', () => {
 
 describe('shell-audit: write', () => {
   let tmpDir: string;
-  // #3554-sibling: the audit-dir preload sets GBRAIN_AUDIT_DIR once at
+  // #3554-sibling: the audit-dir preload sets TENX_AUDIT_DIR once at
   // process start; deleting it here (instead of restoring) let every file
   // AFTER this one in the shard write audit fixtures to the operator's
-  // real ~/.gbrain/audit/ — and failed audit-dir-preload.test.ts whenever
+  // real ~/.tenxbrain/audit/ — and failed audit-dir-preload.test.ts whenever
   // bin-packing placed it later in the shard. Restore the prior value.
-  const priorAuditDir = process.env.GBRAIN_AUDIT_DIR;
+  const priorAuditDir = process.env.TENX_AUDIT_DIR;
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shell-audit-test-'));
-    process.env.GBRAIN_AUDIT_DIR = tmpDir;
+    process.env.TENX_AUDIT_DIR = tmpDir;
   });
   afterAll(() => {
-    if (priorAuditDir === undefined) delete process.env.GBRAIN_AUDIT_DIR;
-    else process.env.GBRAIN_AUDIT_DIR = priorAuditDir;
+    if (priorAuditDir === undefined) delete process.env.TENX_AUDIT_DIR;
+    else process.env.TENX_AUDIT_DIR = priorAuditDir;
   });
 
-  test('GBRAIN_AUDIT_DIR env override resolves to the custom dir', () => {
+  test('TENX_AUDIT_DIR env override resolves to the custom dir', () => {
     expect(resolveAuditDir()).toBe(tmpDir);
   });
   test('writes a JSONL line; creates dir if missing', () => {
     const inner = path.join(tmpDir, 'nested-not-yet-created');
-    process.env.GBRAIN_AUDIT_DIR = inner;
+    process.env.TENX_AUDIT_DIR = inner;
     logShellSubmission({
       caller: 'cli', remote: false, job_id: 42, cwd: '/tmp', cmd_display: 'echo ok',
     });
@@ -337,7 +337,7 @@ describe('shell-audit: write', () => {
   });
   test('write failure (EACCES) is non-blocking', () => {
     // Point at a read-only target. /dev/null is not a directory.
-    process.env.GBRAIN_AUDIT_DIR = '/dev/null/not-a-dir';
+    process.env.TENX_AUDIT_DIR = '/dev/null/not-a-dir';
     // Should not throw — failures go to stderr.
     expect(() => logShellSubmission({
       caller: 'cli', remote: false, job_id: 1, cwd: '/tmp',

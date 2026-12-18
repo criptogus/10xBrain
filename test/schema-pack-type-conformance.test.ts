@@ -6,8 +6,8 @@
  * `schema_pack_consistency` only counted empty types, so a brain full of
  * undeclared types read as fully conforming.
  *
- * Pack pinned to the bundled gbrain-base-v2 through the DB-plane
- * `schema_pack` key (tier 4), with an empty GBRAIN_HOME.
+ * Pack pinned to the bundled tenxbrain-base-v2 through the DB-plane
+ * `schema_pack` key (tier 4), with an empty TENX_HOME.
  */
 import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -42,8 +42,8 @@ afterAll(async () => {
 beforeEach(async () => {
   await resetPgliteState(engine);
   _resetPackCacheForTests();
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-5879-'));
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-5879-'));
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
 });
 
 afterEach(() => {
@@ -51,7 +51,7 @@ afterEach(() => {
   rmSync(tmpHome, { recursive: true, force: true });
 });
 
-const env = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: tmpHome, GBRAIN_SCHEMA_PACK: undefined }, fn);
+const env = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: tmpHome, TENX_SCHEMA_PACK: undefined }, fn);
 
 async function seed(slug: string, type: string, sourceId = 'default'): Promise<void> {
   if (sourceId !== 'default') {
@@ -101,7 +101,7 @@ describe('original and idea filing under the default pack', () => {
   });
 
   test('untyped originals and ideas keep existing folder precedence', () => {
-    const activePack = loadPackFromFile(bundledPackPath('gbrain-base-v2')!);
+    const activePack = loadPackFromFile(bundledPackPath('tenxbrain-base-v2')!);
     const inferred = (file: string) => parseMarkdown('# Example', file, { activePack });
     for (const file of ['originals/example.md', 'ideas/example.md']) {
       const page = inferred(file);
@@ -118,7 +118,7 @@ describe('#5879 orphan review counts undeclared stored types', () => {
     await seedMixed();
     const result = await env(() => operationsByName.schema_review_orphans!.handler(ctxOf(), {})) as Record<string, any>;
     expect(result.orphan_count).toBe(4);
-    expect(result.pack).toBe('gbrain-base-v2');
+    expect(result.pack).toBe('tenxbrain-base-v2');
     expect(result.undeclared_types).toEqual([{ type: 'meeting-transcript', count: 3 }]);
     const bySlug = Object.fromEntries((result.orphans as Array<{ slug: string; reason: string }>).map((o) => [o.slug, o.reason]));
     expect(bySlug['misc/untyped']).toBe('untyped');
@@ -131,7 +131,7 @@ describe('#5879 orphan review counts undeclared stored types', () => {
     const broken = {
       ...ctxOf(),
       engine: {
-        getConfig: async () => 'gbrain-base-v2',
+        getConfig: async () => 'tenxbrain-base-v2',
         executeRaw: async () => { throw new Error('permission denied for table pages'); },
       } as unknown as BrainEngine,
     } as OperationContext;
@@ -168,7 +168,7 @@ describe('#5879 doctor schema_pack_consistency', () => {
     expect(check.status).toBe('warn');
     expect(check.details?.code).toBe('page_type_undeclared');
     expect(check.message).toContain("'report' (2)");
-    expect(check.message).toContain('gbrain schema review-orphans --source default');
+    expect(check.message).toContain('tenxbrain schema review-orphans --source default');
     expect(check.message).not.toContain('All pages match');
   });
 

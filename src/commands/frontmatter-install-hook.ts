@@ -1,10 +1,10 @@
 /**
- * gbrain frontmatter install-hook — Install a pre-commit hook in a brain
- * source's git repo that runs `gbrain frontmatter validate` against staged
+ * tenxbrain frontmatter install-hook — Install a pre-commit hook in a brain
+ * source's git repo that runs `tenxbrain frontmatter validate` against staged
  * .md/.mdx files. Skips sources outside any git repo with a one-line note.
  *
  * Usage:
- *   gbrain frontmatter install-hook [--source <id>] [--force] [--uninstall]
+ *   tenxbrain frontmatter install-hook [--source <id>] [--force] [--uninstall]
  *
  *   --source <id>  Limit to one registered source. Default: all sources.
  *   --force        Overwrite an existing pre-commit hook (writes <hook>.bak).
@@ -12,7 +12,7 @@
  *
  * Hook contract:
  *   - Located at <git root>/.githooks/pre-commit. The root is discovered the
- *     way `gbrain sync` does (#4600): a source registered as a SUBDIRECTORY of
+ *     way `tenxbrain sync` does (#4600): a source registered as a SUBDIRECTORY of
  *     a host repo (the `<workspace>/brain` layout bootstrap creates) gets ONE
  *     hook at the host root, pathspec-scoped to that subdirectory; several
  *     nested sources union their scopes; a source registered at the root
@@ -25,8 +25,8 @@
  *     active hook in the repo's own hooks dir (`.git/hooks` — wiring makes git
  *     ignore it for EVERY hook type). Either way the hook is written and the
  *     reason + manual wiring step printed.
- *   - When the gbrain binary is missing, the hook prints a one-line warning
- *     and exits 0 (don't break commits if a developer uninstalls gbrain).
+ *   - When the tenxbrain binary is missing, the hook prints a one-line warning
+ *     and exits 0 (don't break commits if a developer uninstalls tenxbrain).
  *   - Bypass via `git commit --no-verify`.
  */
 
@@ -39,14 +39,14 @@ import { createEngine } from '../core/engine-factory.ts';
 import { discoverGitRoot } from '../core/sync-git.ts';
 import { gitChildEnv } from '../core/git-env.ts';
 
-const HOOK_BANNER = '# gbrain frontmatter pre-commit hook (v0.22.4+)';
+const HOOK_BANNER = '# tenxbrain frontmatter pre-commit hook (v0.22.4+)';
 /** One line per guarded subdirectory (root-relative, trailing slash). No lines = whole repo. */
-const SCOPE_MARKER = '# gbrain-scope: ';
-const VERSION_MARKER = '# gbrain-hook-version: ';
+const SCOPE_MARKER = '# tenxbrain-scope: ';
+const VERSION_MARKER = '# tenxbrain-hook-version: ';
 /**
  * Bump when the generated script changes behavior. 2: one
- * `gbrain frontmatter validate --staged` process checks the staged blobs.
- * A gbrain hook without the marker is version 1 (validated working-tree bytes).
+ * `tenxbrain frontmatter validate --staged` process checks the staged blobs.
+ * A tenxbrain hook without the marker is version 1 (validated working-tree bytes).
  */
 export const FRONTMATTER_HOOK_VERSION = 2;
 
@@ -75,7 +75,7 @@ const git = (root: string, args: string[]): string =>
  * Render the hook script. Empty `scopes` = the whole repo; otherwise
  * `git diff --cached` is limited to the listed pathspecs. Git runs hooks from
  * the worktree root, so the root-relative paths it lists resolve as-is for
- * `gbrain frontmatter validate --staged`, which checks the staged blobs (not
+ * `tenxbrain frontmatter validate --staged`, which checks the staged blobs (not
  * the working-tree bytes) of all of them in one process.
  */
 function renderHookScript(scopes: string[]): string {
@@ -86,12 +86,12 @@ function renderHookScript(scopes: string[]): string {
 ${HOOK_BANNER}
 ${VERSION_MARKER}${FRONTMATTER_HOOK_VERSION}
 ${marker}# Validates the staged YAML frontmatter of .md / .mdx files. Bypass with
-# 'git commit --no-verify'. Uninstall with 'gbrain frontmatter install-hook --uninstall'.
+# 'git commit --no-verify'. Uninstall with 'tenxbrain frontmatter install-hook --uninstall'.
 
 set -e
 
-if ! command -v gbrain >/dev/null 2>&1; then
-  echo "gbrain not on PATH; skipping frontmatter pre-commit (install gbrain to re-enable)." >&2
+if ! command -v tenxbrain >/dev/null 2>&1; then
+  echo "tenxbrain not on PATH; skipping frontmatter pre-commit (install tenxbrain to re-enable)." >&2
   exit 0
 fi
 
@@ -110,10 +110,10 @@ $staged
 EOF
 [ $# -eq 0 ] && exit 0
 
-if ! report=$(gbrain frontmatter validate --staged -- "$@" 2>&1); then
+if ! report=$(tenxbrain frontmatter validate --staged -- "$@" 2>&1); then
   printf '%s\\n' "$report" >&2
   echo "" >&2
-  echo "Frontmatter validation failed for the staged content above. Fix each file ('gbrain frontmatter validate <file> --fix'; on a managed brain 'gbrain repair frontmatter --source <id>'), then restage it with 'git add <file>'. Bypass once with 'git commit --no-verify'." >&2
+  echo "Frontmatter validation failed for the staged content above. Fix each file ('tenxbrain frontmatter validate <file> --fix'; on a managed brain 'tenxbrain repair frontmatter --source <id>'), then restage it with 'git add <file>'. Bypass once with 'git commit --no-verify'." >&2
   exit 1
 fi
 `;
@@ -121,7 +121,7 @@ fi
 
 /**
  * The generated-script version of an installed hook: null when the content
- * is not a gbrain frontmatter hook, 1 for gbrain hooks written before the marker.
+ * is not a tenxbrain frontmatter hook, 1 for tenxbrain hooks written before the marker.
  */
 export function frontmatterHookVersion(hook: string): number | null {
   if (!hook.includes(HOOK_BANNER)) return null;
@@ -134,16 +134,16 @@ export interface InstalledFrontmatterHook {
   hookPath: string;
   version: number;
   current: boolean;
-  /** Present when outdated: refreshes the script (an existing gbrain hook is replaced without a .bak). */
+  /** Present when outdated: refreshes the script (an existing tenxbrain hook is replaced without a .bak). */
   fix?: string[];
 }
 
 /**
- * The gbrain pre-commit hook guarding `localPath`, read-only: null when the
- * path is outside git, the hook path is a symlink, no gbrain hook is
+ * The tenxbrain pre-commit hook guarding `localPath`, read-only: null when the
+ * path is outside git, the hook path is a symlink, no tenxbrain hook is
  * installed at its root, or the clone has hooks off on purpose (git never runs
  * the file, and install-hook skips it). Doctor and post-upgrade use `current` to recommend
- * `gbrain frontmatter install-hook --force`.
+ * `tenxbrain frontmatter install-hook --force`.
  */
 export function inspectFrontmatterHook(localPath: string, sourceId?: string): InstalledFrontmatterHook | null {
   let root: string, hookPath: string;
@@ -158,7 +158,7 @@ export function inspectFrontmatterHook(localPath: string, sourceId?: string): In
   if (version === null) return null;
   const current = version >= FRONTMATTER_HOOK_VERSION;
   return { hookPath, version, current,
-    ...(current ? {} : { fix: ['gbrain', 'frontmatter', 'install-hook', ...(sourceId ? ['--source', sourceId] : []), '--force'] }) };
+    ...(current ? {} : { fix: ['tenxbrain', 'frontmatter', 'install-hook', ...(sourceId ? ['--source', sourceId] : []), '--force'] }) };
 }
 
 function parseScopes(hook: string): string[] {
@@ -194,7 +194,7 @@ export async function runFrontmatterInstallHook(args: string[]): Promise<void> {
 
   const config = loadConfig();
   if (!config) {
-    throw new Error('No brain configured. Run: gbrain init');
+    throw new Error('No brain configured. Run: tenxbrain init');
   }
   const engineConfig = toEngineConfig(config);
   const engine = await createEngine(engineConfig);
@@ -204,7 +204,7 @@ export async function runFrontmatterInstallHook(args: string[]): Promise<void> {
     if (sources.length === 0) {
       console.log(sourceId
         ? `Source "${sourceId}" not found.`
-        : 'No registered sources. Run `gbrain sources list` to inspect.');
+        : 'No registered sources. Run `tenxbrain sources list` to inspect.');
       return;
     }
 
@@ -240,7 +240,7 @@ export async function runFrontmatterInstallHook(args: string[]): Promise<void> {
           console.log(`[${src.id}] hook removed`);
           installed++;
         } else {
-          console.log(`[${src.id}] no gbrain pre-commit hook found; nothing to uninstall`);
+          console.log(`[${src.id}] no tenxbrain pre-commit hook found; nothing to uninstall`);
         }
         continue;
       }
@@ -281,12 +281,12 @@ export async function runFrontmatterInstallHook(args: string[]): Promise<void> {
 }
 
 function printHelp() {
-  console.log(`gbrain frontmatter install-hook — install pre-commit hook in source git repos
+  console.log(`tenxbrain frontmatter install-hook — install pre-commit hook in source git repos
 
 Usage:
-  gbrain frontmatter install-hook [--source <id>] [--force] [--uninstall]
+  tenxbrain frontmatter install-hook [--source <id>] [--force] [--uninstall]
 
-The hook runs \`gbrain frontmatter validate\` against staged .md/.mdx files,
+The hook runs \`tenxbrain frontmatter validate\` against staged .md/.mdx files,
 blocking commits with malformed frontmatter. Bypass with 'git commit --no-verify'.
 A source registered as a subdirectory of a host repo gets the hook at the host
 root, scoped to that subdirectory.
@@ -322,7 +322,7 @@ interface HookTarget {
 }
 
 /**
- * Discover the git root enclosing `localPath` (the same helper `gbrain sync`
+ * Discover the git root enclosing `localPath` (the same helper `tenxbrain sync`
  * uses, so both commands accept the same shapes) and the root-relative scope.
  * Both sides are realpath'd: `git rev-parse --show-toplevel` returns the
  * resolved path, and an unresolved /tmp on macOS (/private/tmp) would
@@ -436,7 +436,7 @@ const samePath = (a: string, b: string): boolean => {
  * `.githooks/<hook>` or a live `.git/hooks/<hook>` both block it too.
  */
 export function hooksPathBlocker(root: string): string | null {
-  if (hooksOffInClone(root)) return `hooks are off in this clone's own config (core.hooksPath=${HOOKS_OFF}), and gbrain leaves them off`;
+  if (hooksOffInClone(root)) return `hooks are off in this clone's own config (core.hooksPath=${HOOKS_OFF}), and tenxbrain leaves them off`;
   const current = currentHooksPath(root);
   if (current) {
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- fixed literal tail under the discovered git root
@@ -463,7 +463,7 @@ export function installHook(localPath: string, force: boolean): InstallResult {
   if (existsSync(hookPath)) {
     const existing = readFileSync(hookPath, 'utf8');
     if (existing.includes(HOOK_BANNER)) {
-      // Already a gbrain hook — refresh it, keeping every scope it guards.
+      // Already a tenxbrain hook — refresh it, keeping every scope it guards.
       // One hook per root: a nested source joins the pathspec union; a
       // whole-repo hook (root source, or no marker) already covers everything.
       const prior = parseScopes(existing);

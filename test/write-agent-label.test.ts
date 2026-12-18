@@ -1,6 +1,6 @@
 /**
  * #8664: a hosted caller can share one credential across several AIs, so the brain recorded which principal wrote a
- * page but not which AI. An HTTP MCP request may now carry the X-Gbrain-Agent-Label header; the write records it on
+ * page but not which AI. An HTTP MCP request may now carry the X-tenxbrain-Agent-Label header; the write records it on
  * its request's authority and attribution reads show it as agent_label. No column, no migration, no new auth path.
  *
  * Protects: both HTTP transports (the OAuth serve --http mount and the legacy bearer transport) read the header and
@@ -22,7 +22,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { hashToken } from '../src/core/utils.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
@@ -85,7 +85,7 @@ describe('OAuth serve --http mount, managed worktree brain', () => {
     await db.connect({});
     await db.initSchema();
     engine = db;
-    root = mkdtempSync(join(tmpdir(), 'gbrain-agent-label-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-agent-label-'));
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=\'default\'', [root]);
     await claimWorktree(engine, 'default', root);
@@ -93,7 +93,7 @@ describe('OAuth serve --http mount, managed worktree brain', () => {
     await registerLocalWriter(engine, 'cli');
     await addToken(engine, 'Synthetic writer token', TOKEN, '{read,write}');
     await addToken(engine, 'Synthetic reader token', READER, '{read}');
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const app = express();
     mountMcp(app, { engine, config: CONFIG, resourceVerifier: provider,
       resourceMetadataUrl: 'http://127.0.0.1/resource', mcpResourceUrl: new URL('http://127.0.0.1/mcp'),
@@ -195,7 +195,7 @@ describe('a browser caller on an allowlisted origin may send the header', () => 
     await db.connect({});
     await db.initSchema();
     engine = db;
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: ORIGIN }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: ORIGIN }, async () => {
       const app = express();
       http = await new Promise(resolve => { const listener = app.listen(0, '127.0.0.1', () => resolve(listener)); });
       const port = (http.address() as AddressInfo).port;
@@ -214,7 +214,7 @@ describe('a browser caller on an allowlisted origin may send the header', () => 
   });
 
   const preflight = async (port: number) => await fetch('http://127.0.0.1:' + port + '/mcp', { method: 'OPTIONS', headers: {
-    Origin: ORIGIN, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization, content-type, x-gbrain-agent-label' } });
+    Origin: ORIGIN, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization, content-type, x-tenxbrain-agent-label' } });
   const allowsLabel = (response: Response) => (response.headers.get('access-control-allow-headers') ?? '').toLowerCase().split(/\s*,\s*/).includes(AGENT_LABEL_HEADER.toLowerCase());
 
   test('the OAuth serve --http mount allows the header in its preflight', async () => {

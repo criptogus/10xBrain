@@ -27,7 +27,7 @@ function simulatePowerShell(options: { coldMs?: number; warmup?: Outcome; protec
     apply(target, thisArg, args) {
       if (args[0] !== powershell) return Reflect.apply(target, thisArg, args);
       const launchOptions = args[2] as childProcess.ExecFileOptionsWithStringEncoding;
-      const kind = launchOptions.env?.GBRAIN_BACKUP_PRIVATE_PATH ? 'protection' : 'warmup';
+      const kind = launchOptions.env?.TENX_BACKUP_PRIVATE_PATH ? 'protection' : 'warmup';
       launches.push({ kind, timeout: launchOptions.timeout, executable: args[0], args: [...args[1]] });
       const startup = Math.max(0, (options.coldMs ?? 0) - elapsed);
       const forced = kind === 'warmup' ? options.warmup : options.protection;
@@ -36,7 +36,7 @@ function simulatePowerShell(options: { coldMs?: number; warmup?: Outcome; protec
       elapsed += timedOut ? launchOptions.timeout ?? 0 : startup;
       const done = args[3];
       return Reflect.apply(target, thisArg, [process.execPath, ['--no-env-file', '--eval',
-        "process.stdin.resume(); process.stdin.on('end', () => process.stdout.write(process.env.GBRAIN_BACKUP_PRIVATE_PATH ? 'private' : ''))"],
+        "process.stdin.resume(); process.stdin.on('end', () => process.stdout.write(process.env.TENX_BACKUP_PRIVATE_PATH ? 'private' : ''))"],
         { ...launchOptions, timeout: undefined },
         (error: childProcess.ExecFileException | null, stdout: string, stderr: string) => {
           if (timedOut) return done(Object.assign(new Error('spawn timed out'), { killed: true, signal: 'SIGTERM', code: null }), '', '');
@@ -49,7 +49,7 @@ function simulatePowerShell(options: { coldMs?: number; warmup?: Outcome; protec
 }
 
 async function protectFresh(): Promise<{ path: string; error: unknown }> {
-  const tmp = fs.mkdtempSync(join(tmpdir(), 'gbrain-warmup-'));
+  const tmp = fs.mkdtempSync(join(tmpdir(), 'tenxbrain-warmup-'));
   const path = join(tmp, 'empty');
   fs.writeFileSync(path, '');
   try {

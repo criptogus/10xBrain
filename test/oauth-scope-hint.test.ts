@@ -85,11 +85,11 @@ describe('withBearerScopeHint response adapter', () => {
     const response = { set(...args: unknown[]) { calls.push(args); return response; } };
     const originalSet = response.set;
     const middleware: RequestHandler = (_req, res) => {
-      res.set('WWW-Authenticate', 'Basic realm="gbrain"');
+      res.set('WWW-Authenticate', 'Basic realm="tenxbrain"');
       throw new Error('synthetic failure');
     };
     await expect(withBearerScopeHint(middleware, ['read'])({} as any, response as any, () => {})).rejects.toThrow('synthetic failure');
-    expect(calls).toEqual([['WWW-Authenticate', 'Basic realm="gbrain"']]);
+    expect(calls).toEqual([['WWW-Authenticate', 'Basic realm="tenxbrain"']]);
     expect(response.set).toBe(originalSet);
   });
 });

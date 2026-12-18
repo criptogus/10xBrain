@@ -22,7 +22,7 @@ import {
 } from '../src/core/facts/meta-hook.ts';
 import type { BrainEngine, FactRow } from '../src/core/engine.ts';
 import type { OperationContext } from '../src/core/operations.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 let engine: PGLiteEngine;
 
@@ -43,7 +43,7 @@ beforeEach(() => {
 function ctx(overrides: Partial<OperationContext> = {}): OperationContext {
   return {
     engine,
-    config: {} as GBrainConfig,
+    config: {} as TenxBrainConfig,
     logger: { info: () => {}, warn: () => {}, error: () => {} },
     dryRun: false,
     remote: false,

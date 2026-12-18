@@ -33,9 +33,9 @@ let root: string;
 let packDir: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-brl-dotdot-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-brl-dotdot-'));
   packDir = join(root, 'pack-source');
-  runInitBrainPack({ targetDir: packDir, name: 'deal-brain', firstSkillSlug: 'diligence', schemaPack: 'gbrain-base' });
+  runInitBrainPack({ targetDir: packDir, name: 'deal-brain', firstSkillSlug: 'diligence', schemaPack: 'tenxbrain-base' });
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
@@ -101,7 +101,7 @@ describe('getResidentSkillDetail with a folder whose name starts with two dots',
   test('serves a skill when the pack root itself sits under a ..drafts folder', async () => {
     const nested = join(root, '..drafts', 'pack');
     mkdirSync(join(root, '..drafts'), { recursive: true });
-    runInitBrainPack({ targetDir: nested, name: 'deal-brain', firstSkillSlug: 'diligence', schemaPack: 'gbrain-base' });
+    runInitBrainPack({ targetDir: nested, name: 'deal-brain', firstSkillSlug: 'diligence', schemaPack: 'tenxbrain-base' });
 
     const detail = await getResidentSkillDetail(ctxFor(nested), 'default', 'diligence');
     expect(detail.body).toContain('# diligence');

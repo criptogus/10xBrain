@@ -6,12 +6,12 @@
  * acknowledgement rides the context_pack bankOnly arm (an older serve ignores both fields).
  *
  * The hook also keeps a redacted local outcome per startup session (harness, hashed session id, outcome code) so
- * `gbrain onboarding status` and doctor can say why the suggestion did or did not reach a session.
+ * `tenxbrain onboarding status` and doctor can say why the suggestion did or did not reach a session.
  */
 import { createHash } from 'node:crypto';
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 
 export type SessionStartSectionName = 'first_session' | 'at_risk' | 'nightly_learning' | 'standing_rules';
 /**
@@ -63,7 +63,7 @@ const REASON_RE = /^[a-z0-9_]{1,40}$/;
 const hashedSession = (id: string) => createHash('sha256').update(id).digest('hex').slice(0, 12);
 
 export function firstSessionOutcomePath(): string {
-  return gbrainPath('onboarding', 'first-session-hook.jsonl');
+  return tenxbrainPath('onboarding', 'first-session-hook.jsonl');
 }
 
 /** Append one redacted outcome (session id hashed, reason a code), keeping the newest FIRST_SESSION_OUTCOME_MAX_LINES. Fail-open. */

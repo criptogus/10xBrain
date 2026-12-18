@@ -4,9 +4,9 @@
  *   - Claude Code: `headersHelper` in ~/.claude.json
  *
  * Keeps live bearer tokens out of harness config files by storing the private
- * mode-0600 credential handoff under GBrain's own mode-0700 store and invoking
+ * mode-0600 credential handoff under TenxBrain's own mode-0700 store and invoking
  * an isolated launcher (renderAgentLauncher: cd <storeRoot>, --no-env-file,
- * cleared ambient GBRAIN_* env) that runs `gbrain connect headers-helper`.
+ * cleared ambient TENX_* env) that runs `tenxbrain connect headers-helper`.
  */
 import { existsSync, lstatSync, readdirSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -52,11 +52,11 @@ function canonicalDefaultHarnessConfigPath(harness: HeadersHelperHarness): strin
 }
 
 /**
- * Deterministic private store root under `<gbrainHome>/headers-helper/`.
+ * Deterministic private store root under `<tenxbrainHome>/headers-helper/`.
  * Uses `<harness>-<name>` only for the un-overridden home config path and
  * appends a short hash of the resolved `configPath` for any other path
  * (including custom `CODEX_HOME` / `CLAUDE_CONFIG_DIR` profiles sharing a
- * `GBRAIN_HOME`) so separate profiles never collide or cross-read tokens.
+ * `TENX_HOME`) so separate profiles never collide or cross-read tokens.
  */
 export function headersHelperStoreRoot(
   harness: HeadersHelperHarness,
@@ -74,15 +74,15 @@ export function headersHelperStoreRoot(
 }
 
 export function headersHelperCredentialsPath(storeRoot: string): string {
-  return confinedPath(storeRoot, '.gbrain/credentials.json');
+  return confinedPath(storeRoot, '.tenxbrain/credentials.json');
 }
 
 export function headersHelperTokenCacheDir(storeRoot: string): string {
-  return confinedPath(storeRoot, '.gbrain/remote-tokens');
+  return confinedPath(storeRoot, '.tenxbrain/remote-tokens');
 }
 
 export function headersHelperLauncherPath(storeRoot: string): string {
-  return confinedPath(storeRoot, 'bin/gbrain');
+  return confinedPath(storeRoot, 'bin/tenxbrain');
 }
 
 export function headersHelperCommand(launcherPath: string): string {
@@ -97,7 +97,7 @@ export function renderHeadersHelperLauncher(p: {
   sourceCli: string;
   sourceTree: string;
 }): string {
-  const nameFlag = p.name === 'gbrain' ? '' : ` --name ${shellQuote(p.name)}`;
+  const nameFlag = p.name === 'tenxbrain' ? '' : ` --name ${shellQuote(p.name)}`;
   return renderAgentLauncher({
     root: p.storeRoot,
     bunPath: process.execPath,
@@ -106,7 +106,7 @@ export function renderHeadersHelperLauncher(p: {
     dependencies: !p.sourceCli.includes('$bunfs') && existsSync(join(p.sourceTree, 'bun.lock')) && existsSync(join(p.sourceTree, 'node_modules'))
       ? p.sourceTree
       : undefined,
-    repairHint: `Reinstall GBrain in this environment, then repeat: gbrain connect ${shellQuote(p.mcpUrl)} --harness ${shellQuote(p.harness)} --credentials-file <private-handoff-file>${nameFlag} --install --headers-helper`,
+    repairHint: `Reinstall TenxBrain in this environment, then repeat: tenxbrain connect ${shellQuote(p.mcpUrl)} --harness ${shellQuote(p.harness)} --credentials-file <private-handoff-file>${nameFlag} --install --headers-helper`,
   });
 }
 
@@ -150,7 +150,7 @@ export async function resolveHeadersHelperToken(
 
   if (!credentials.client_secret) {
     if (opts.refresh) {
-      throw new Error('authentication_failed: stored credential has no client_secret and cannot refresh tokens automatically; re-run gbrain connect with a new handoff');
+      throw new Error('authentication_failed: stored credential has no client_secret and cannot refresh tokens automatically; re-run tenxbrain connect with a new handoff');
     }
     if (credentials.access_token && (credentials.expires_at === undefined || credentials.expires_at * 1000 > now + EXPIRY_BUFFER_MS)) {
       return { token: credentials.access_token, source: 'static', credentials };
@@ -270,7 +270,7 @@ function readCachedTokensInDir(tokenCacheDir: string | undefined): string[] {
 
 /**
  * Smoke-test the installed helper launcher in a Codex-like minimal environment
- * (no GBRAIN_HOME, no HOME, no bun on PATH) to confirm it prints ONLY valid
+ * (no TENX_HOME, no HOME, no bun on PATH) to confirm it prints ONLY valid
  * `{"Authorization":"Bearer <token>"}` JSON on stdout and nothing on stderr.
  */
 export async function verifyHeadersHelperLauncher(
@@ -421,9 +421,9 @@ export async function verifyHeadersHelperLauncher(
 
 /**
  * Preflight helper-store removal before mutating any harness config.
- * - If `storeRoot` is outside the current `baseConfigDir` (e.g., `GBRAIN_HOME` moved)
+ * - If `storeRoot` is outside the current `baseConfigDir` (e.g., `TENX_HOME` moved)
  *   and no longer exists at `storeRoot`, returns `already_absent` so removal proceeds cleanly.
- * - If `storeRoot` still exists under another `GBRAIN_HOME`, refuses BEFORE any
+ * - If `storeRoot` still exists under another `TENX_HOME`, refuses BEFORE any
  *   config mutation so credentials are never orphaned.
  */
 export function preflightRemoveHeadersHelperStore(
@@ -436,10 +436,10 @@ export function preflightRemoveHeadersHelperStore(
   if (!insideBase) {
     if (!existsSync(target)) return { action: 'already_absent' };
     const owningConfigDir = dirname(dirname(target));
-    const owningHome = basename(owningConfigDir) === '.gbrain' ? dirname(owningConfigDir) : owningConfigDir;
+    const owningHome = basename(owningConfigDir) === '.tenxbrain' ? dirname(owningConfigDir) : owningConfigDir;
     throw new Error(
-      `configuration_conflict: headers-helper store lives under another GBRAIN_HOME (${owningHome}); `
-      + `re-run --remove with GBRAIN_HOME=${shellQuote(owningHome)} (or remove ${target} first) so credentials are not orphaned`,
+      `configuration_conflict: headers-helper store lives under another TENX_HOME (${owningHome}); `
+      + `re-run --remove with TENX_HOME=${shellQuote(owningHome)} (or remove ${target} first) so credentials are not orphaned`,
     );
   }
   assertNoSymlinks(target);
@@ -463,7 +463,7 @@ export function removeHeadersHelperStore(
   const base = resolve(headersHelperBaseDir(baseConfigDir));
   const target = resolve(storeRoot);
   if (!target.startsWith(base.endsWith(sep) ? base : base + sep)) {
-    throw new Error('configuration_conflict: refusing to remove a headers-helper store outside GBrain config dir');
+    throw new Error('configuration_conflict: refusing to remove a headers-helper store outside TenxBrain config dir');
   }
   assertNoSymlinks(target);
   if (!existsSync(target)) return false;
@@ -478,7 +478,7 @@ export function removeHeadersHelperStore(
     }
   }
 
-  for (const rel of ['bin/gbrain', '.gbrain/credentials.json']) {
+  for (const rel of ['bin/tenxbrain', '.tenxbrain/credentials.json']) {
     const abs = confinedPath(target, rel);
     if (existsSync(abs)) {
       assertNoSymlinks(abs);
@@ -486,7 +486,7 @@ export function removeHeadersHelperStore(
     }
   }
 
-  const tokensDir = join(target, '.gbrain', 'remote-tokens');
+  const tokensDir = join(target, '.tenxbrain', 'remote-tokens');
   if (existsSync(tokensDir)) {
     assertNoSymlinks(tokensDir);
     if (lstatSync(tokensDir).isDirectory()) {
@@ -498,7 +498,7 @@ export function removeHeadersHelperStore(
     }
   }
 
-  for (const dir of [tokensDir, join(target, '.gbrain'), join(target, 'bin'), target]) {
+  for (const dir of [tokensDir, join(target, '.tenxbrain'), join(target, 'bin'), target]) {
     try {
       if (existsSync(dir)) rmdirSync(dir);
     } catch { // silent-read-ok: directory may be non-empty or already removed

@@ -38,7 +38,7 @@ export const EXECUTION_PREREQUISITES: Readonly<Record<string, ExecutionPrerequis
   // GST-2988: reading an original from the secret store is approved by name, token by token.
   reveal_secret: {
     kind: 'explicit_operation_approval',
-    fix: 'The brain owner approves reveal_secret by name in the grant\'s operation snapshot (gbrain auth rescope --token <name> --refresh-operations --add reveal_secret); a grant with no snapshot never reaches it.',
+    fix: 'The brain owner approves reveal_secret by name in the grant\'s operation snapshot (tenxbrain auth rescope --token <name> --refresh-operations --add reveal_secret); a grant with no snapshot never reaches it.',
   },
 };
 

@@ -1,12 +1,12 @@
 /**
- * GST-2116: `gbrain git commit-push` and the committed `scripts/brain-commit-push.sh` exited 0 while a path the caller
+ * GST-2116: `tenxbrain git commit-push` and the committed `scripts/brain-commit-push.sh` exited 0 while a path the caller
  * named was never committed. `git add -A` stages nothing and still exits 0 for a modified entry flagged assume-unchanged
  * or skip-worktree, and for a file inside an untracked nested repository, so the helper answered "nothing to commit" (or
  * pushed the other paths) and the write sat uncommitted with nothing in any log. Every named path git leaves out now
  * fails the run, after the other paths are committed: `writer_coordinator_required` for a page in a managed canonical
  * worktree (save it through put_page), `commit_paths_skipped` for anything else, each skipped path listed.
  * Seams: none; the real CLI and the rendered helper against temp repositories, a bare remote and a managed-root registry
- * under a temp GBRAIN_HOME. commit-push is DB-free, so there is no engine axis.
+ * under a temp TENX_HOME. commit-push is DB-free, so there is no engine axis.
  */
 import { afterAll, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -19,7 +19,7 @@ import { recordManagedRoots } from '../src/core/persistence/root-registry.ts';
 import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-skipped-paths-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-skipped-paths-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
@@ -46,7 +46,7 @@ function fixture(name: string, kind: Kind): Fixture {
   writeFileSync(join(brain, 'notes.txt'), 'First note.\n');
   git(brain, 'add', '.'); git(brain, 'commit', '-qm', 'init');
   if (kind !== 'remoteless') git(brain, 'push', '-q', '-u', 'origin', 'main');
-  if (kind === 'managed') withEnv({ GBRAIN_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000002116', [{ local_path: brain, source_id: 'source-a' }]); });
+  if (kind === 'managed') withEnv({ TENX_HOME: home }, () => { recordManagedRoots('00000000-0000-4000-8000-000000002116', [{ local_path: brain, source_id: 'source-a' }]); });
   return { home, remote, brain };
 }
 
@@ -101,7 +101,7 @@ test('classic: with one committable and one skipped path, the first is committed
   expect(detail.skipped).toEqual([{ path: nested, reason: 'not_staged', why: 'it sits inside the nested Git repository imports, so git add stages nothing for it' }]);
   expect(detail.committed).toBe(head(f));
   expect(detail.pushed).toBe(head(f));
-  expect(readFileSync(join(f.home, '.gbrain', 'brain-push.log'), 'utf8')).toContain(`[push] ok main ${head(f).slice(0, 7)}`);
+  expect(readFileSync(join(f.home, '.tenxbrain', 'brain-push.log'), 'utf8')).toContain(`[push] ok main ${head(f).slice(0, 7)}`);
 }, 60_000);
 
 test('classic: a skip-worktree entry under a named directory and a page inside a nested repository both fail the run', async () => {
@@ -175,7 +175,7 @@ test('remoteless: a skipped path fails commit_paths_skipped instead of nothing t
   expect(head(f)).toBe(before);
 }, 60_000);
 
-/** Run the rendered helper from the checkout; `cli` is recorded as gbrain.cliPath, otherwise no gbrain is reachable (the fallback). */
+/** Run the rendered helper from the checkout; `cli` is recorded as tenxbrain.cliPath, otherwise no tenxbrain is reachable (the fallback). */
 function helper(f: Fixture, cli: boolean, ...args: string[]) {
   mkdirSync(join(f.brain, 'scripts'), { recursive: true });
   const script = join(f.brain, 'scripts', 'brain-commit-push.sh');
@@ -186,25 +186,25 @@ function helper(f: Fixture, cli: boolean, ...args: string[]) {
   }
   if (f.remote && cli) git(f.brain, 'push', '-q', 'origin', 'main');
   if (cli) {
-    const wrapper = join(f.home, 'gbrain');
+    const wrapper = join(f.home, 'tenxbrain');
     writeFileSync(wrapper, `#!/bin/sh\nexec "${process.execPath}" --no-env-file "${join(import.meta.dir, '..', 'src', 'cli.ts')}" "$@"\n`); chmodSync(wrapper, 0o755);
-    git(f.brain, 'config', '--local', 'gbrain.cliPath', wrapper);
+    git(f.brain, 'config', '--local', 'tenxbrain.cliPath', wrapper);
   }
   return spawnSync('bash', [script, ...args], { cwd: f.brain, encoding: 'utf8', timeout: 60_000,
-    env: { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: f.home, GBRAIN_HOME: f.home, GBRAIN_SKIP_STARTUP_HOOKS: '1', ...identity } });
+    env: { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: f.home, TENX_HOME: f.home, TENX_SKIP_STARTUP_HOOKS: '1', ...identity } });
 }
 
-test('#7793: helper without gbrain commits a named page when git exported GIT_LITERAL_PATHSPECS=1 to it', () => {
+test('#7793: helper without tenxbrain commits a named page when git exported GIT_LITERAL_PATHSPECS=1 to it', () => {
   const f = fixture('helper-literal', 'remoteless');
   helper(f, false);
   writeFileSync(join(f.brain, 'people', 'bob-example.md'), page('Bob', 'Second version.'));
   const r = spawnSync('bash', [join(f.brain, 'scripts', 'brain-commit-push.sh'), 'write pages', 'people/bob-example.md'], { cwd: f.brain, encoding: 'utf8', timeout: 60_000,
-    env: { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: f.home, GBRAIN_HOME: f.home, GBRAIN_SKIP_STARTUP_HOOKS: '1', GIT_LITERAL_PATHSPECS: '1', ...identity } });
+    env: { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: f.home, TENX_HOME: f.home, TENX_SKIP_STARTUP_HOOKS: '1', GIT_LITERAL_PATHSPECS: '1', ...identity } });
   expect(r.stderr).not.toContain('did not match');
   expect(headBlob(f, 'people/bob-example.md')).toContain('Second version.');
 }, 60_000);
 
-test('helper without gbrain: a skipped path fails loudly instead of printing nothing to commit and exiting 0', () => {
+test('helper without tenxbrain: a skipped path fails loudly instead of printing nothing to commit and exiting 0', () => {
   const f = fixture('helper-fallback', 'classic');
   editHidden(f, 'people/alice-example.md');
   const r = helper(f, false, 'write pages', 'people/alice-example.md');
@@ -214,10 +214,10 @@ test('helper without gbrain: a skipped path fails loudly instead of printing not
   expect(headBlob(f, 'people/alice-example.md')).toContain('First version.');
 }, 60_000);
 
-test('helper delegating to gbrain on a managed checkout: a skipped page exits non-zero with writer_coordinator_required', () => {
+test('helper delegating to tenxbrain on a managed checkout: a skipped page exits non-zero with writer_coordinator_required', () => {
   const f = fixture('helper-managed', 'managed');
-  // The helper refuses on the Git-metadata marker itself; without it (an owner claim or the registry marks the root) it hands over to gbrain.
-  rmSync(join(f.brain, '.git', 'gbrain-managed.json'));
+  // The helper refuses on the Git-metadata marker itself; without it (an owner claim or the registry marks the root) it hands over to tenxbrain.
+  rmSync(join(f.brain, '.git', 'tenxbrain-managed.json'));
   editHidden(f, 'people/alice-example.md');
   const r = helper(f, true, 'write pages', 'people/alice-example.md');
   expect(r.status).not.toBe(0);
@@ -227,7 +227,7 @@ test('helper delegating to gbrain on a managed checkout: a skipped page exits no
 
 test('helper on a marked managed checkout refuses with the operator contract (code, why, fix, next)', () => {
   const f = fixture('helper-marker', 'classic');
-  writeFileSync(join(f.brain, '.git', 'gbrain-managed.json'), '{}\n');
+  writeFileSync(join(f.brain, '.git', 'tenxbrain-managed.json'), '{}\n');
   writeFileSync(join(f.brain, 'people', 'alice-example.md'), page('Alice', 'Second version.'));
   const r = helper(f, false, 'write pages', 'people/alice-example.md');
   expect(r.status).not.toBe(0);
@@ -261,7 +261,7 @@ test('classic: both flags get their own update-index step, since git clears only
   expect(head(f)).toBe(before);
 }, 60_000);
 
-test('helper without gbrain: a non-ASCII flagged path, a nested-repository file beside a committable page, and a clean flagged symlink', () => {
+test('helper without tenxbrain: a non-ASCII flagged path, a nested-repository file beside a committable page, and a clean flagged symlink', () => {
   const f = fixture('helper-fallback-edges', 'classic');
   const accented = 'people/jos\u00e9-example.md';
   writeFileSync(join(f.brain, accented), page('Jose', 'First version.'));
@@ -290,8 +290,8 @@ test('write-through: commitPathsLocked fails commit_paths_skipped for a nested-r
   writeFileSync(join(f.brain, 'people', 'bob-example.md'), page('Bob', 'Second version.'));
   const nested = nestedPage(f, 'carol-example.md');
   let failure: { code?: string; message?: string } | undefined;
-  withEnv({ GBRAIN_HOME: f.home, ...identity }, () => {
-    try { commitPathsLocked(f.brain, [join(f.brain, 'people', 'bob-example.md'), join(f.brain, nested)], 'gbrain: write-through', { lockWaitMs: 2_000 }); }
+  withEnv({ TENX_HOME: f.home, ...identity }, () => {
+    try { commitPathsLocked(f.brain, [join(f.brain, 'people', 'bob-example.md'), join(f.brain, nested)], 'tenxbrain: write-through', { lockWaitMs: 2_000 }); }
     catch (e) { failure = e as { code?: string; message?: string }; }
   });
   expect(failure?.code).toBe('commit_paths_skipped');
@@ -316,10 +316,10 @@ test('classic: a skipped path still fails commit_paths_skipped when the push fai
   expect(detail.pushed).toBeUndefined();
   expect(detail.publish?.code).toBe('push_unconfirmed');
   expect(headBlob(f, 'people/bob-example.md')).toContain('Second version.');
-  expect(readFileSync(join(f.home, '.gbrain', 'brain-push.log'), 'utf8')).toContain('LOCAL-ONLY, NEEDS ATTENTION: main');
+  expect(readFileSync(join(f.home, '.tenxbrain', 'brain-push.log'), 'utf8')).toContain('LOCAL-ONLY, NEEDS ATTENTION: main');
 }, 60_000);
 
-test('helper without gbrain: a skipped path is still named when nothing is pushed', () => {
+test('helper without tenxbrain: a skipped path is still named when nothing is pushed', () => {
   const f = fixture('helper-pushfail', 'classic');
   writeFileSync(join(f.brain, 'people', 'bob-example.md'), page('Bob', 'Second version.'));
   const nested = nestedPage(f, 'carol-example.md');
@@ -357,10 +357,10 @@ test('managed: the put_page fix names the managed source in both the CLI argv an
   const e = JSON.parse(r.stdout) as { code: string; fix?: { argv?: string[] } };
   expect(e.code).toBe('writer_coordinator_required');
   const argv = e.fix?.argv ?? [];
-  expect(argv.slice(0, 2)).toEqual(['gbrain', 'put']);
+  expect(argv.slice(0, 2)).toEqual(['tenxbrain', 'put']);
   expect(argv.indexOf('--source-id')).toBeGreaterThan(1);
   expect(argv[argv.indexOf('--source-id') + 1]).toBe('source-a');
-  const thrown = await withEnv({ GBRAIN_HOME: f.home }, () => {
+  const thrown = await withEnv({ TENX_HOME: f.home }, () => {
     try { commitAndPush({ repo: f.brain, paths: [path], message: 'write pages', cwd: f.brain }); } catch (err) { return err as { code?: string; fix?: { mcp?: { tool: string; arguments: Record<string, unknown> } } }; }
     return null;
   });
@@ -448,7 +448,7 @@ test('GST-7048: standalone sparse checkout refuses tracked out-of-cone with spar
   const canonical = join(dir, 'sparse-canonical-peer');
   const regHome = join(dir, 'sparse-canonical-home');
   execFileSync('git', ['clone', '-q', f.remote, canonical], { stdio: 'ignore' });
-  withEnv({ GBRAIN_HOME: regHome }, () => {
+  withEnv({ TENX_HOME: regHome }, () => {
     recordManagedRoots('00000000-0000-4000-8000-000000007049', [{ local_path: canonical, source_id: 'source-canon' }]);
     let caught: { code?: string; reason?: string; detail?: string; fix?: { argv?: string[] } } | undefined;
     try { previewPaths(f.brain, ['people/alice-example.md'], { cwd: f.brain }); } catch (err) { caught = err as typeof caught; }

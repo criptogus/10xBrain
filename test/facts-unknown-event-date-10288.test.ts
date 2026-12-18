@@ -142,11 +142,11 @@ for (const backend of backends) {
 
 describe('## Facts fence: an empty date cell is an unknown event date', () => {
   const body = (cell: string) => [
-    '## Facts', '', '<!--- gbrain:facts:begin -->',
+    '## Facts', '', '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|---|---|---|---|---|---|---|---|---|',
     `| 1 | The fictional test device shipped. | event | 1.0 | world | medium | ${cell} |  | synthetic-repro |  |`,
-    '<!--- gbrain:facts:end -->', ''].join('\n');
+    '<!--- tenxbrain:facts:end -->', ''].join('\n');
 
   test('the extractor reads an empty cell as unknown, then the page date, and a stated cell as given', () => {
     const facts = parseFactsFence(body('')).facts;
@@ -171,11 +171,11 @@ describe('## Facts fence: an empty date cell is an unknown event date', () => {
 });
 
 test('proposal accept ends an undated fact where its dated replacement begins', () => {
-  const body = ['## Facts', '', '<!--- gbrain:facts:begin -->',
+  const body = ['## Facts', '', '<!--- tenxbrain:facts:begin -->',
     '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|---|---|---|---|---|---|---|---|---|',
     '| 1 | The fictional test device runs firmware one. | fact | 1.0 | world | medium |  |  | synthetic-repro |  |',
-    '<!--- gbrain:facts:end -->', ''].join('\n');
+    '<!--- tenxbrain:facts:end -->', ''].join('\n');
   const pair = (id: number, valid_from: string | null, row_num: number | null, slug: string) => ({ id, source_id: 'default', entity_slug: ENTITY,
     visibility: 'world', fact: 'The fictional test device runs firmware.', expired_at: null, valid_from, valid_until: null, superseded_by: null, row_num, source_markdown_slug: slug });
   const plan = planAcceptFence(body, pair(1, null, 1, ENTITY), pair(2, '2024-01-02T00:00:00.000Z', null, 'things/other-device'), '2026-11-26');

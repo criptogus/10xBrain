@@ -9,8 +9,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const args = process.argv.slice(2);
 if (args.length !== 2 || args[0] !== '--binary') throw new Error('Usage: bun scripts/native/cli-persistence-smoke.ts --binary <release executable>');
-const root = mkdtempSync(join(tmpdir(), 'gbrain-release-persistence-'));
-const binary = join(root, process.platform === 'win32' ? 'gbrain.exe' : 'gbrain');
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-release-persistence-'));
+const binary = join(root, process.platform === 'win32' ? 'tenxbrain.exe' : 'tenxbrain');
 const database = process.platform === 'win32' ? join(root, 'brain.pglite')
   : join(root, 'long-界'.repeat(18), 'brain.pglite');
 const checkout = join(root, 'pages');
@@ -19,13 +19,13 @@ const childTemp = join(root, 'tmp');
 // files or native prebuilds accidentally satisfying a broken release bundle.
 const env: Record<string, string> = {
   PATH: process.env.PATH ?? '/usr/bin:/bin',
-  HOME: root, USERPROFILE: root, GBRAIN_HOME: root,
+  HOME: root, USERPROFILE: root, TENX_HOME: root,
   XDG_CONFIG_HOME: join(root, 'config'), XDG_CACHE_HOME: join(root, 'cache'), XDG_STATE_HOME: join(root, 'state'),
   TMPDIR: childTemp, TMP: childTemp, TEMP: childTemp,
   LANG: 'C.UTF-8', LC_ALL: 'C',
-  GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: 'default',
-  GBRAIN_NO_BANNER: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SWEEP: '0',
-  GBRAIN_INIT_SKIP_EMBED_CHECK: '1',
+  TENX_BRAIN_ID: 'host', TENX_SOURCE: 'default',
+  TENX_NO_BANNER: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_BACKUP_CHECK: '0', TENX_SWEEP: '0',
+  TENX_INIT_SKIP_EMBED_CHECK: '1',
 };
 // Never spread process.env: release jobs may have publishing/provider tokens,
 // database URLs, Git configuration overrides, or an unrelated operator home.
@@ -91,7 +91,7 @@ async function readPage(slug: string, revision: string, sentinel: string) {
   assert(page.content.includes(sentinel), 'Reopened canonical page lost the expected content.');
   assert(readFileSync(join(checkout, `${slug}.md`), 'utf8').includes(sentinel), 'Canonical file does not match the acknowledged write.');
 }
-function ownerPid(): number { return JSON.parse(readFileSync(join(database, '.gbrain-lock', 'lock'), 'utf8')).pid; }
+function ownerPid(): number { return JSON.parse(readFileSync(join(database, '.tenxbrain-lock', 'lock'), 'utf8')).pid; }
 
 let owner: Bun.Subprocess<'pipe', 'pipe', 'pipe'> | undefined;
 let ownerReads: Promise<unknown>[] = [];
@@ -112,7 +112,7 @@ try {
   mkdirSync(checkout); mkdirSync(childTemp); mkdirSync(dirname(database), { recursive: true });
   copyFileSync(resolve(args[1]), binary); chmodSync(binary, 0o700);
   await run(['init', '--pglite', '--path', database, '--db-only', '--non-interactive', '--no-embedding', '--json'], 0, 120000);
-  const config = JSON.parse(readFileSync(join(root, '.gbrain', 'config.json'), 'utf8'));
+  const config = JSON.parse(readFileSync(join(root, '.tenxbrain', 'config.json'), 'utf8'));
   assert.equal(config.engine, 'pglite'); assert.equal(config.database_path, database); assert.equal(config.embedding_disabled, true);
   await run(['auth', 'local-writer', 'register', 'cli', '--json']);
   await run(['auth', 'local-writer', 'register', 'stdio', '--json']);
@@ -174,7 +174,7 @@ try {
   // an authenticated read through the release executable as its readiness
   // probe; never retry a mutation or mistake a queued receipt for readiness.
   const persistenceDeadline = performance.now() + 60000;
-  const socketPath = join(database, '.gbrain-persistence.sock');
+  const socketPath = join(database, '.tenxbrain-persistence.sock');
   if (process.platform !== 'win32') assert(Buffer.byteLength(socketPath) > 103, 'Release smoke must exercise the long Unix address fallback.');
   const diagnostics = () => `legacy_socket_path_bytes=${Buffer.byteLength(socketPath)}; owner stderr: ${ownerErrors.slice(-6000)}`;
   for (;;) {

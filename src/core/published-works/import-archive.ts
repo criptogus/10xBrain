@@ -508,7 +508,7 @@ function dryRunImportResult(sourceId: string, checkpointId: string, format: Impo
 }
 
 /**
- * Resumable batch archive import (`gbrain works import <file>`).
+ * Resumable batch archive import (`tenxbrain works import <file>`).
  * Bound to (source_id, file_sha256); enforces positive public-listing & secret-locator guards on every row.
  */
 export async function runWorksImport(
@@ -763,7 +763,7 @@ export async function runWorksImport(
         held,
         failed,
         partial_reason: partialReason,
-        resume_command: needsResume ? ['gbrain', 'works', 'import', opts.filePath, '--source', sourceId, '--resume', checkpointId].map(shellQuote).join(' ') : null,
+        resume_command: needsResume ? ['tenxbrain', 'works', 'import', opts.filePath, '--source', sourceId, '--resume', checkpointId].map(shellQuote).join(' ') : null,
         rows: receipts,
       };
     },

@@ -32,13 +32,13 @@ test('an unscoped import on a multi-source brain warns, names the scoping comman
   const stderr = spyOn(console, 'error').mockImplementation(() => {});
   try {
     writeFileSync(join(root, 'beta-example.md'), '# Beta example\n');
-    const result = await withEnv({ GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined }, () => runImport(engine, ['--no-embed', root]));
+    const result = await withEnv({ TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined }, () => runImport(engine, ['--no-embed', root]));
     expect(result.errors).toBe(0);
     const printed = stderr.mock.calls.map(call => call.join(' ')).join('\n');
     expect(printed).toContain("WARNING: writing to source 'default' on a multi-source brain");
     expect(printed).toContain('Pass --source-id <id>');
-    expect(printed).toContain('GBRAIN_SOURCE=<id> works too');
-    expect(printed).toContain('GBRAIN_ALLOW_DEFAULT_WRITE=1');
+    expect(printed).toContain('TENX_SOURCE=<id> works too');
+    expect(printed).toContain('TENX_ALLOW_DEFAULT_WRITE=1');
   } finally {
     stderr.mockRestore();
     rmSync(root, { recursive: true, force: true });

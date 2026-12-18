@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 import { createSegmentedPage } from './helpers/segmented-page.ts';
 
@@ -52,7 +52,7 @@ const { persistToolExecComplete, persistToolExecPending } = await import('../src
 async function runScriptedChild(engine: BrainEngine, queueName: string): Promise<void> {
   const [job] = await engine.executeRaw<{ id: number }>('SELECT id FROM minion_jobs WHERE queue = $1 ORDER BY id DESC LIMIT 1', [queueName]);
   const jobId = Number(job!.id);
-  const tools = buildBrainTools({ subagentId: jobId, engine, config: { engine: 'pglite' } as GBrainConfig,
+  const tools = buildBrainTools({ subagentId: jobId, engine, config: { engine: 'pglite' } as TenxBrainConfig,
     allowedSlugPrefixes: ['wiki/personal/patterns/*'], sourceId: 'default' });
   const tool = tools.find(t => t.name === 'brain_add_timeline_entry')!;
   for (const [ordinal, call] of script.entries()) {
@@ -75,7 +75,7 @@ beforeAll(async () => {
   await engine.connect({ database_url: '' });
   await engine.initSchema();
   schemaVersion = (await engine.getConfig('version')) ?? '7';
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-appends-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-appends-'));
 }, 60_000);
 
 afterAll(async () => {

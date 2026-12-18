@@ -8,7 +8,7 @@ file before Step 1. Each Step 1 preflight allocates an **exclusive** directory
 pinned `remote-refs.txt`, and `REVIEW_MANIFEST` that Step 3 verifies before
 touching any remote.
 
-**Prerequisites:** `gbrain`, `git` (2.30+ with `--atomic` and
+**Prerequisites:** `10xbrain`, `git` (2.30+ with `--atomic` and
 `--force-with-lease`), `python3`, `rsync`, `realpath`, `sha256sum` (or
 `shasum`), and `git-filter-repo`.
 
@@ -27,7 +27,7 @@ an untouched mirror-clone backup is verified locally before Step 2.
 set -euo pipefail
 : "${BRAINIFY_RUN_ENV:?set BRAINIFY_RUN_ENV from Run Setup}"
 source "$BRAINIFY_RUN_ENV"
-for bin in gbrain git python3 rsync realpath git-filter-repo; do
+for bin in 10xbrain git python3 rsync realpath git-filter-repo; do
   command -v "$bin" >/dev/null || { echo "missing required tool: $bin — ABORT"; exit 1; }
 done
 
@@ -238,7 +238,7 @@ git branch -m "$DEFAULT_BRANCH"
 
 # Re-add ONLY verified clean tree as ONE clean commit
 rsync -a --no-links --delete --exclude='.git' "$CLEAN/" "./"
-git add -A  # gbrain-allow-shared-tree-git: single-writer history-rewrite clone verified against $EXPORT_LIST
+git add -A  # 10xbrain-allow-shared-tree-git: single-writer history-rewrite clone verified against $EXPORT_LIST
 tracked=$(git -c core.quotePath=false ls-files | LC_ALL=C sort)
 expected=$(LC_ALL=C sort -u "$WORK/export-list.txt")
 [ "$tracked" = "$expected" ] || { echo "tracked files do not match reviewed EXPORT_LIST exactly — ABORT"; exit 1; }
@@ -314,7 +314,7 @@ while read -r old ref; do
   fi
 done < "$WORK/remote-refs.txt"
 
-git push --atomic $LEASES origin $REFSPECS || { echo "atomic leased push refused (remote moved) — nothing changed; re-run from Step 1"; exit 1; }  # gbrain-allow-shared-tree-git: confirmed history purge of a private clone, every ref leased to its Step 1 sha
+git push --atomic $LEASES origin $REFSPECS || { echo "atomic leased push refused (remote moved) — nothing changed; re-run from Step 1"; exit 1; }  # 10xbrain-allow-shared-tree-git: confirmed history purge of a private clone, every ref leased to its Step 1 sha
 
 git ls-remote origin | while read -r sha ref; do
   case "$ref" in HEAD|*'^{}'|refs/pull/*) continue ;; esac
@@ -339,6 +339,6 @@ UTC timestamp, `$RUN_ID`, `$PURGE_PLAN_SHA256`, purged paths, commit count,
 and `$BACKUP_PATH` (plus any earlier aborted-run `purge-work-*` backups under
 `$RUN_DIR`). Keep `$BACKUP_PATH` for ~30 days until all collaborators have
 re-cloned, rebuilt their serving database/facts index, and confirmed
-`gbrain doctor` is green, then remove all `purge-work-*` backups under
+`10xbrain doctor` is green, then remove all `purge-work-*` backups under
 `$RUN_DIR` only with user confirmation. Contact your Git host to purge
 host-retained refs (`refs/pull/*`, caches, forks).

@@ -7,7 +7,7 @@
  * rewrite, the backfill INSERT and the promotion UPDATE branches); facts,
  * takes and timeline rows refused in a guest source; the writer backstop (a
  * page INSERT or content UPDATE in a guest source needs a principal on the
- * source's writer list, and from a listed writer a guest note (gbrain.guest_note
+ * source's writer list, and from a listed writer a guest note (tenxbrain.guest_note
  * set to its request, else guest_attribution_missing), while soft delete,
  * restore, purge and non-content updates pass); a guest source refusing a local_path; and pages outside a
  * guest source keeping their behavior. Runs on PGLite, and on Postgres (direct
@@ -46,9 +46,9 @@ const OWNER_CLI: Principal = { kind: 'local_cli', id: 'cli-a' };
 const REQUEST = randomUUID();
 const as = (principal: Principal, tier?: TrustTier): WriteAttribution =>
   ({ requestId: REQUEST, principal, ...(tier ? { trust: { tier, origin: { channel: 'test' } } } : {}) });
-/** What a guest note's publication sets (guests/admission.ts assertGuestWriterAtPublication): gbrain.guest_note = its request. */
+/** What a guest note's publication sets (guests/admission.ts assertGuestWriterAtPublication): tenxbrain.guest_note = its request. */
 const asGuestNote = <T>(tx: BrainEngine, fn: () => Promise<T>) =>
-  tx.executeRaw("SELECT set_config('gbrain.guest_note', $1, true)", [REQUEST]).then(fn);
+  tx.executeRaw("SELECT set_config('tenxbrain.guest_note', $1, true)", [REQUEST]).then(fn);
 const writeAs = <T>(engine: BrainEngine, principal: Principal, tier: TrustTier | undefined, fn: (tx: BrainEngine) => Promise<T>) =>
   engine.transaction(tx => withWriteAttribution(tx, as(principal, tier), () => asGuestNote(tx, () => fn(tx))));
 const writeAsPlain = <T>(engine: BrainEngine, principal: Principal, fn: (tx: BrainEngine) => Promise<T>) =>

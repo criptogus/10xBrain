@@ -1,5 +1,5 @@
 /**
- * gbrain dedupe decide (GST-3609): the owner's own choices for the Google Contacts that wait for a person. One run reads a
+ * tenxbrain dedupe decide (GST-3609): the owner's own choices for the Google Contacts that wait for a person. One run reads a
  * choices file and, per contact, links it to the one candidate chosen, makes a new person page and links it, records it
  * as a different person from each listed candidate (pairwise only), marks it as not a person, or skips it; each line names
  * the command that undoes it. link-contacts' dry run lists the waiting contacts with what matched (email or phone, never
@@ -51,7 +51,7 @@ describe('without a repository', () => {
   let home: string;
   let engine: BrainEngine;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-contact-decisions-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-contact-decisions-'));
     engine = await connectTemplateBrain(join(home, 'database'));
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw("INSERT INTO sources(id,name) VALUES('people-b','people-b') ON CONFLICT DO NOTHING");
@@ -127,13 +127,13 @@ describe('without a repository', () => {
       ['people/c-gina', 'skip', 'skipped', []],
     ]);
     expect(dry.lines[3].page).toBe('default:people/dana-example');
-    expect(dry.lines[1].undo).toEqual([`gbrain dedupe undo ${[ids.bob1, ids.bob2].sort().join(' ')}`]);
-    expect(dry.lines[3].undo).toEqual([`gbrain dedupe undo ${ids.dana}`, 'gbrain delete people/dana-example --source default']);
+    expect(dry.lines[1].undo).toEqual([`tenxbrain dedupe undo ${[ids.bob1, ids.bob2].sort().join(' ')}`]);
+    expect(dry.lines[3].undo).toEqual([`tenxbrain dedupe undo ${ids.dana}`, 'tenxbrain delete people/dana-example --source default']);
     expect(await h.decisions()).toEqual([]);
     expect(await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM pages')).toEqual(pagesBefore);
     const text = await h.dedupe(['decide', '--source', 'gc', '--file', file(), '--dry-run']);
     expect(text).toContain('Dry run: nothing was written.');
-    expect(text).toContain(`undo: gbrain dedupe undo ${ids.noreply}`);
+    expect(text).toContain(`undo: tenxbrain dedupe undo ${ids.noreply}`);
   });
 
   test('decide records each line in the database: a pairwise reject of both clears a contact, of one leaves it waiting on the other; ignore stops re-proposal; new makes the page and links it; link joins exactly that pair', async () => {
@@ -196,7 +196,7 @@ describe('one person mirrored into other sources', () => {
   let home: string;
   let engine: BrainEngine;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-contact-mirrors-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-contact-mirrors-'));
     engine = await connectTemplateBrain(join(home, 'database'));
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw(`INSERT INTO sources(id,name,config) VALUES('mirror-b','mirror-b','{"mirror_read_only":true}'::jsonb), ('mirror-c','mirror-c','{"mirror_read_only":true}'::jsonb) ON CONFLICT DO NOTHING`);
@@ -302,7 +302,7 @@ describe('with a repository', () => {
     await hasPendingMigrations(pglite);
     engine = pglite;
     await engine.executeRaw(`INSERT INTO sources(id,name,config) VALUES('gc','gc','{"kind":"google"}'::jsonb) ON CONFLICT DO NOTHING`);
-    dir = mkdtempSync(join(tmpdir(), 'gbrain-contact-decisions-git-'));
+    dir = mkdtempSync(join(tmpdir(), 'tenxbrain-contact-decisions-git-'));
     root = join(dir, 'repo');
     mkdirSync(join(root, 'people'), { recursive: true });
     git(root, 'init', '-q', '-b', 'main');
@@ -393,7 +393,7 @@ describe('a decide line that would quietly undo an earlier choice is refused', (
   let home: string;
   let engine: BrainEngine;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-contact-decide-guards-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-contact-decide-guards-'));
     engine = await connectTemplateBrain(join(home, 'database'));
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw(`INSERT INTO sources(id,name,config) VALUES('gc','gc','{"kind":"google"}'::jsonb) ON CONFLICT DO NOTHING`);
@@ -410,7 +410,7 @@ describe('a decide line that would quietly undo an earlier choice is refused', (
     expect(rejected.lines[0].status).toBe('recorded');
     const out = await h.json(['decide', '--source', 'gc', '--file', h.choices([{ contact_slug: 'people/c-hana', action: 'link', candidate: 'default:people/hana-a' }])]);
     expect([out.lines[0].status, out.lines[0].reason]).toEqual(['refused', 'rejected_pair']);
-    expect(out.lines[0].message).toContain(`gbrain dedupe undo ${pair}`);
+    expect(out.lines[0].message).toContain(`tenxbrain dedupe undo ${pair}`);
     expect((await h.decisions()).map(r => [r.decision_id, r.verdict])).toEqual([[pair, 'different']]);
     expect(await h.linkOf('people/c-hana', 'gc')).toBeNull();
   });

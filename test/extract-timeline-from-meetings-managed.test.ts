@@ -72,7 +72,7 @@ describe(`extract timeline --from-meetings on a managed brain (#6273, ${database
     await managedBrain(async ({ engine }) => {
       // The source's owner binding is gone on this host: maintenance cannot publish.
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true),set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true),set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw("UPDATE sources SET archived=true WHERE id='default'");
       });
       const result = await extractTimelineFromMeetings(engine);
@@ -141,7 +141,7 @@ describe(`extract timeline --from-meetings on a managed brain (#6273, ${database
 
       // Quarantine marker added with unchanged content_hash drops the row at apply time
       await engine.transaction(async tx => {
-        await tx.executeRaw(`SELECT set_config('gbrain.write_sources','["default"]',true),set_config('gbrain.persistence_protocol','2',true)`);
+        await tx.executeRaw(`SELECT set_config('tenxbrain.write_sources','["default"]',true),set_config('tenxbrain.persistence_protocol','2',true)`);
         await tx.executeRaw(
           `UPDATE pages SET frontmatter = frontmatter || '{"quarantine":{"reason":"junk_pattern","detail":"apply-race","assessed_at":"2026-04-20T00:00:00.000Z"}}'::jsonb WHERE slug='meetings/weekly'`,
         );

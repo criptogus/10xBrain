@@ -1,5 +1,5 @@
 /**
- * GBRA-175: one upgrade restarts every gbrain process the brain runs on this
+ * GBRA-175: one upgrade restarts every tenxbrain process the brain runs on this
  * host, or refuses with the exact step for each process it cannot restart, and
  * then proves that every process reports one build and that the warm CLI
  * socket accepts it. A long-running process keeps the code it loaded at start
@@ -13,10 +13,10 @@
  * - `collectHostProcesses`: the processes this brain runs on this host. The
  *   process table is the authority on what runs (role by command line, every
  *   ancestor pid, start time, the version the process's install holds; on
- *   Linux only processes whose GBRAIN_HOME is this brain's); the consumer
+ *   Linux only processes whose TENX_HOME is this brain's); the consumer
  *   heartbeat rows (Postgres), the supervisor PID file and the worker registry
  *   add the build each pid loaded, and a record whose pid the table does not
- *   list as a gbrain process is stale and dropped. Read-only.
+ *   list as a tenxbrain process is stale and dropped. Read-only.
  * - `planRestart`: which processes are not on the installed build and how each
  *   restarts: serve and autopilot through their installed service, only when
  *   the service's own process runs them; the supervisor with `jobs supervisor
@@ -38,7 +38,7 @@ export type ProcessRole = 'serve' | 'autopilot' | 'supervisor' | 'worker' | 'mcp
 
 export interface HostProcess {
   pid: number;
-  /** The nearest gbrain process above it in the process table; null when none is. */
+  /** The nearest tenxbrain process above it in the process table; null when none is. */
   ppid: number | null;
   role: ProcessRole;
   /** The build the process runs (in memory); null when it records none. */
@@ -47,24 +47,24 @@ export interface HostProcess {
   started_ms: number | null;
   /** Every pid above it in the process table, nearest first (which service runs it). */
   ancestors?: number[];
-  /** Its arguments after the gbrain entry point, from the process table; absent when the table did not list it. */
+  /** Its arguments after the tenxbrain entry point, from the process table; absent when the table did not list it. */
   args?: string[];
   /** The version the install it was started from holds now; null when unknown (a compiled binary). */
   install_version?: string | null;
-  /** The package directory of the gbrain install it was started from (realpath); null when unknown (a compiled binary). */
+  /** The package directory of the tenxbrain install it was started from (realpath); null when unknown (a compiled binary). */
   install_root?: string | null;
-  /** A worker with no gbrain process above it: the process that started it, which was not recognised as gbrain. */
+  /** A worker with no tenxbrain process above it: the process that started it, which was not recognised as tenxbrain. */
   unclassified_parent?: { pid: number; executable: string };
   /** The systemd unit whose cgroup holds it (Linux); null or absent when none does. */
   unit?: ServiceUnit | null;
-  /** True when the process table could not show its GBRAIN_HOME (else HOME), so it is not known to be this brain's. */
+  /** True when the process table could not show its TENX_HOME (else HOME), so it is not known to be this brain's. */
   home_unread?: boolean;
 }
 
 /** A systemd unit: a user unit (`systemctl --user`) or a system one. */
 export interface ServiceUnit { name: string; scope: 'user' | 'system' }
 
-export interface ProcessTableRow { pid: number; ppid: number; command: string; started_ms: number | null; gbrain_home: string | null | undefined; cwd?: string | null; unit?: ServiceUnit | null }
+export interface ProcessTableRow { pid: number; ppid: number; command: string; started_ms: number | null; tenxbrain_home: string | null | undefined; cwd?: string | null; unit?: ServiceUnit | null }
 
 /**
  * #9483: the systemd service unit a process runs in, from its `/proc/<pid>/cgroup` text: the last path segment when it
@@ -82,7 +82,7 @@ export function unitFromCgroup(text: string): ServiceUnit | null {
 export const unitRestartArgv = (unit: ServiceUnit) => unit.scope === 'user' ? ['systemctl', '--user', 'restart', '--', unit.name] : ['systemctl', 'restart', '--', unit.name];
 
 /**
- * #9725: the GBRAIN_HOME (else HOME) from a macOS `ps -E` command column, which is the command followed by the
+ * #9725: the TENX_HOME (else HOME) from a macOS `ps -E` command column, which is the command followed by the
  * process's environment as space-separated NAME=value words (a word that is not NAME=value continues the value before
  * it). Undefined when the column carries no environment (ps shows it only for processes this user may read), and when
  * a name appears twice, since one of them could sit inside another variable's value.
@@ -96,9 +96,9 @@ export function homeFromPsEnvironment(command: string, withEnvironment: string):
   }
   if (!vars.length) return undefined;
   const found = (name: string) => vars.filter(v => v.startsWith(`${name}=`));
-  if (found('GBRAIN_HOME').length > 1 || found('HOME').length > 1) return undefined;
+  if (found('TENX_HOME').length > 1 || found('HOME').length > 1) return undefined;
   const get = (name: string) => found(name)[0]?.slice(name.length + 1).trim() || null;
-  return get('GBRAIN_HOME') ?? get('HOME');
+  return get('TENX_HOME') ?? get('HOME');
 }
 
 export interface ProcessSources {
@@ -106,47 +106,47 @@ export interface ProcessSources {
   heartbeats: () => Promise<Array<{ pid: number; kind: string; version: string | null }>>;
   supervisor: () => { pid: number; version: string | null } | null;
   workers: () => Array<{ pid: number; version: string | null }>;
-  /** This user's processes, null when ps cannot run; `gbrain_home` is the GBRAIN_HOME (else HOME) from the process's environment, undefined when unreadable. */
+  /** This user's processes, null when ps cannot run; `tenxbrain_home` is the TENX_HOME (else HOME) from the process's environment, undefined when unreadable. */
   processTable: () => ProcessTableRow[] | null;
-  /** The gbrain install a command line started in `cwd` runs from: its package directory and the version it holds now (null when unknown). */
+  /** The tenxbrain install a command line started in `cwd` runs from: its package directory and the version it holds now (null when unknown). */
   install?: (command: string, cwd?: string | null) => { root: string | null; version: string | null };
-  /** The package name at a directory, undefined when unreadable: which `src/cli.ts` entry points are gbrain. */
+  /** The package name at a directory, undefined when unreadable: which `src/cli.ts` entry points are tenxbrain. */
   packageName?: (root: string) => string | null | undefined;
-  /** This brain's GBRAIN_HOME (else HOME), resolved. */
+  /** This brain's TENX_HOME (else HOME), resolved. */
   home: string;
   /** Pids never listed: this process and its parents (the upgrade that spawned it). */
   exclude: readonly number[];
 }
 
 const SERVE_SUBCOMMANDS_TRANSIENT = new Set(['status', 'install', 'uninstall', 'stop', 'logs', 'help']);
-/** `gbrain autopilot` forms that report or change the service and exit; anything else is the daemon (`--repo <path>`, `start`). */
+/** `tenxbrain autopilot` forms that report or change the service and exit; anything else is the daemon (`--repo <path>`, `start`). */
 const AUTOPILOT_TRANSIENT = new Set(['status', 'install', 'uninstall', 'pause', 'resume', 'help']);
 const INTERPRETERS = new Set(['bun', 'node']);
-/** Interpreter flags whose value is the next token (gbrain's own sanitized re-run passes them this way: cli-preflight.ts PATH_RUNTIME_FLAGS). */
+/** Interpreter flags whose value is the next token (tenxbrain's own sanitized re-run passes them this way: cli-preflight.ts PATH_RUNTIME_FLAGS). */
 const VALUE_FLAGS = new Set(['--preload', '-r', '--require', '--import', '--config', '-c', '--env-file', '--tsconfig-override', '--cwd']);
 
 /**
- * What decides whether a script entry point is gbrain: the process's working directory, which a relative entry
+ * What decides whether a script entry point is tenxbrain: the process's working directory, which a relative entry
  * resolves against (null when unreadable), and the package name at a directory (undefined when unreadable).
  */
 export interface EntryLookup { cwd?: string | null; packageName?: (root: string) => string | null | undefined }
 
-/** A `src/cli.ts` entry is gbrain when the package two levels up is named gbrain; an unreadable package falls back to a gbrain path. */
-function isGbrainCli(path: string, packageName: EntryLookup['packageName']): boolean {
+/** A `src/cli.ts` entry is tenxbrain when the package two levels up is named tenxbrain; an unreadable package falls back to a tenxbrain path. */
+function istenxbrainCli(path: string, packageName: EntryLookup['packageName']): boolean {
   if (!/(^|\/)src\/cli\.ts$/.test(path)) return false;
   const name = packageName?.(dirname(dirname(path)));
-  return name === undefined ? /gbrain[^\s]*\/src\/cli\.ts$/.test(path) : name === 'gbrain';
+  return name === undefined ? /tenxbrain[^\s]*\/src\/cli\.ts$/.test(path) : name === 'tenxbrain';
 }
 
 /**
- * The gbrain entry point of a command line and the arguments after it, or null when the command is not gbrain
- * itself: a wrapper that starts gbrain as its child (tini, a shell, `timeout`, `bunx`, `bun x`, `bun run <bin>`)
- * is not the gbrain process, while `bun run <file>` runs the file in its own process. The value of an interpreter
+ * The tenxbrain entry point of a command line and the arguments after it, or null when the command is not tenxbrain
+ * itself: a wrapper that starts tenxbrain as its child (tini, a shell, `timeout`, `bunx`, `bun x`, `bun run <bin>`)
+ * is not the tenxbrain process, while `bun run <file>` runs the file in its own process. The value of an interpreter
  * flag the walk does not list is skipped: after it, the entry is the next path. A relative entry is
  * returned resolved against the process's working directory; when that directory is unknown it stays relative and
- * only a gbrain path matches.
+ * only a tenxbrain path matches.
  */
-export function gbrainEntry(command: string, lookup: EntryLookup = {}): { entry: string; args: string[] } | null {
+export function tenxbrainEntry(command: string, lookup: EntryLookup = {}): { entry: string; args: string[] } | null {
   const tokens = command.trim().split(/\s+/);
   const isPath = (token: string) => token.includes('/') || /\.[cm]?[jt]s$/.test(token);
   let at = 0;
@@ -165,13 +165,13 @@ export function gbrainEntry(command: string, lookup: EntryLookup = {}): { entry:
   if (token === undefined) return null;
   const unresolved = isPath(token) && !isAbsolute(token) && !lookup.cwd;
   const entry = isPath(token) && !isAbsolute(token) && lookup.cwd ? resolve(lookup.cwd, token) : token;
-  if (basename(entry) !== 'gbrain' && !isGbrainCli(entry, unresolved ? undefined : lookup.packageName)) return null;
+  if (basename(entry) !== 'tenxbrain' && !istenxbrainCli(entry, unresolved ? undefined : lookup.packageName)) return null;
   return { entry, args: tokens.slice(at + 1) };
 }
 
-/** The role of a gbrain command line, or null when it is not a long-running gbrain process. */
-export function classifyGbrainCommand(command: string, lookup: EntryLookup = {}): ProcessRole | null {
-  const args = gbrainEntry(command, lookup)?.args;
+/** The role of a tenxbrain command line, or null when it is not a long-running tenxbrain process. */
+export function classifytenxbrainCommand(command: string, lookup: EntryLookup = {}): ProcessRole | null {
+  const args = tenxbrainEntry(command, lookup)?.args;
   if (!args) return null;
   const [sub, second] = args.filter(arg => !arg.startsWith('-'));
   if (sub === 'serve') {
@@ -189,7 +189,7 @@ const installFields = (install: { root: string | null; version: string | null } 
 
 const HEARTBEAT_ROLES: Record<string, ProcessRole> = { serve: 'serve', jobs: 'worker', autopilot: 'autopilot', mcp: 'mcp', sync: 'sync' };
 
-/** Every gbrain process this brain runs on this host, one per pid. */
+/** Every tenxbrain process this brain runs on this host, one per pid. */
 export async function collectHostProcesses(sources: ProcessSources): Promise<HostProcess[]> {
   const byPid = new Map<number, HostProcess>();
   const excluded = new Set(sources.exclude);
@@ -202,13 +202,13 @@ export async function collectHostProcesses(sources: ProcessSources): Promise<Hos
   };
   for (const row of table ?? []) {
     if (excluded.has(row.pid)) continue;
-    if (row.gbrain_home !== undefined && row.gbrain_home !== null && resolve(row.gbrain_home) !== resolve(sources.home)) continue;
+    if (row.tenxbrain_home !== undefined && row.tenxbrain_home !== null && resolve(row.tenxbrain_home) !== resolve(sources.home)) continue;
     const lookup = { cwd: row.cwd, packageName: sources.packageName };
-    const role = classifyGbrainCommand(row.command, lookup);
+    const role = classifytenxbrainCommand(row.command, lookup);
     if (!role) continue;
     byPid.set(row.pid, { pid: row.pid, ppid: null, role, version: null, started_ms: row.started_ms, ancestors: ancestry(row.ppid),
-      args: gbrainEntry(row.command, lookup)!.args, ...installFields(sources.install?.(row.command, row.cwd)),
-      ...(row.unit ? { unit: row.unit } : {}), ...(row.gbrain_home === undefined || row.gbrain_home === null ? { home_unread: true } : {}) });
+      args: tenxbrainEntry(row.command, lookup)!.args, ...installFields(sources.install?.(row.command, row.cwd)),
+      ...(row.unit ? { unit: row.unit } : {}), ...(row.tenxbrain_home === undefined || row.tenxbrain_home === null ? { home_unread: true } : {}) });
   }
   const merge = (pid: number, role: ProcessRole | null, version: string | null) => {
     if (excluded.has(pid)) return;
@@ -248,14 +248,14 @@ export interface RestartContext {
   ownInstallRoot?: string | null;
   /** What starts autopilot again when it exits, for an autopilot no installed service runs; null when nothing is known to. */
   autopilotLauncher?: AutopilotLauncher | null;
-  /** #9483: `self_upgrade.serve_launcher external`: something outside gbrain's serve service starts serve again when it exits. */
+  /** #9483: `self_upgrade.serve_launcher external`: something outside tenxbrain's serve service starts serve again when it exits. */
   serveLauncher?: AutopilotLauncher | null;
   workerLauncher?: AutopilotLauncher | null;
 }
 
 /**
  * #8776: a launcher outside launchd and systemd that starts autopilot again when it exits: this brain's own
- * gbrain cron line (the linux-cron install target), or a launcher the operator declared with
+ * tenxbrain cron line (the linux-cron install target), or a launcher the operator declared with
  * `self_upgrade.autopilot_launcher external` (a cron entry or wrapper of their own). The restart hands autopilot to
  * it: stop the daemon, then wait `wait_ms` for the launcher to start the installed build. Only the daemon this
  * brain's autopilot lock names (`pid`) is handed over, so another brain's autopilot is never signalled on a host
@@ -266,24 +266,24 @@ export interface AutopilotLauncher { kind: 'cron' | 'declared'; wait_ms: number;
 type HandoffRole = 'autopilot' | 'serve' | 'worker';
 
 export const launcherName = (launcher: AutopilotLauncher, role: HandoffRole = 'autopilot') => launcher.kind === 'cron'
-  ? 'this brain\'s gbrain cron line' : `the launcher self_upgrade.${role}_launcher declares`;
+  ? 'this brain\'s tenxbrain cron line' : `the launcher self_upgrade.${role}_launcher declares`;
 
 /** Before the swap the installed build is not known yet: every process is stale. */
 export const PENDING_BUILD = 'pending';
 
-/** A gbrain package directory inside a Bun global install (`<BUN_INSTALL>/install/global/node_modules/gbrain`): the BUN_INSTALL it belongs to. */
+/** A tenxbrain package directory inside a Bun global install (`<BUN_INSTALL>/install/global/node_modules/tenxbrain`): the BUN_INSTALL it belongs to. */
 export function bunGlobalCopyOf(pkgDir: string): { bun_install: string } | null {
   const parts = pkgDir.replace(/\/+$/, '').split('/');
-  if (parts.length < 6 || parts.slice(-4).join('/') !== 'install/global/node_modules/gbrain') return null;
+  if (parts.length < 6 || parts.slice(-4).join('/') !== 'install/global/node_modules/tenxbrain') return null;
   return { bun_install: parts.slice(0, -4).join('/') || '/' };
 }
 
-/** The steps that move another gbrain install onto the target build, as argv, plus the sentence that names them. */
+/** The steps that move another tenxbrain install onto the target build, as argv, plus the sentence that names them. */
 export function copyFix(root: string, holds: string | null, expected: string): { argv: string[][]; env: Record<string, string>; instruction: string } {
   const release = expected === PENDING_BUILD ? 'the release being installed' : `v${expected}`;
   const copy = bunGlobalCopyOf(root);
   if (copy) {
-    const argv = [['bun', 'remove', '-g', 'gbrain'], ['bun', 'add', '-g', `github:garrytan/gbrain#v${expected}`]];
+    const argv = [['bun', 'remove', '-g', 'tenxbrain'], ['bun', 'add', '-g', `github:garrytan/tenxbrain#v${expected}`]];
     const shown = argv.map(a => `BUN_INSTALL=${copy.bun_install} ${a.join(' ')}`).join(' && ');
     return { argv, env: { BUN_INSTALL: copy.bun_install }, instruction: `replace the Bun global copy at ${root} (${holds ? `v${holds}` : 'version unknown'}; a pinned copy keeps its pin through bun add alone, so remove it first): \`${shown}\`` };
   }
@@ -312,7 +312,7 @@ export interface RestartPlan {
 
 const label = (p: Pick<HostProcess, 'role' | 'pid' | 'version'>) => `${p.role} pid ${p.pid} (${p.version ? `v${p.version}` : 'build not recorded'})`;
 /** The command line a process was started with, from the process table; null when the table did not list it. */
-const launchedAs = (p: HostProcess) => p.args ? `gbrain ${p.args.join(' ')}` : null;
+const launchedAs = (p: HostProcess) => p.args ? `tenxbrain ${p.args.join(' ')}` : null;
 
 /**
  * The supervisor's stop and start commands from the arguments it runs with, so the restart keeps its queue, concurrency and PID file.
@@ -325,8 +325,8 @@ export function supervisorRestartArgv(args: readonly string[]): { stop: string[]
   const at = rest.indexOf('--pid-file');
   const pidFile = at === -1 ? null : rest[at + 1] ?? null;
   return {
-    stop: ['gbrain', 'jobs', 'supervisor', 'stop', ...(pidFile ? ['--pid-file', pidFile] : []), '--json'],
-    start: ['gbrain', 'jobs', 'supervisor', 'start', '--detach', ...rest, '--json'],
+    stop: ['tenxbrain', 'jobs', 'supervisor', 'stop', ...(pidFile ? ['--pid-file', pidFile] : []), '--json'],
+    start: ['tenxbrain', 'jobs', 'supervisor', 'start', '--detach', ...rest, '--json'],
     pid_file: pidFile,
   };
 }
@@ -357,7 +357,7 @@ export function planRestart(processes: readonly HostProcess[], ctx: RestartConte
       if (!copy) {
         const fix = copyFix(p.install_root, p.install_version ?? null, ctx.expected);
         manual.push({ role: p.role, pid: p.pid, version: p.version, argv: fix.argv[0]!,
-          instruction: `${label(p)} runs from another gbrain install, which this upgrade does not change, so a restart brings it back on the old build: ${fix.instruction}; then run the upgrade again.` });
+          instruction: `${label(p)} runs from another tenxbrain install, which this upgrade does not change, so a restart brings it back on the old build: ${fix.instruction}; then run the upgrade again.` });
         continue;
       }
       const known = copies.get(p.install_root);
@@ -375,13 +375,13 @@ export function planRestart(processes: readonly HostProcess[], ctx: RestartConte
           else units.set(unit.join(' '), { kind: 'service', role: 'serve', argv: unit, pids: [p.pid] });
         } else if (unit && !ctx.serveLauncher) {
           manual.push({ role: p.role, pid: p.pid, version: p.version, argv: unit,
-            instruction: `${label(p)} runs under the systemd unit ${p.unit!.name}, not gbrain's serve service${service}, so the upgrade does not restart it unless told to: install with \`gbrain upgrade --no-restart\`, then restart it with \`${unit.join(' ')}\`; or \`gbrain config set self_upgrade.serve_launcher external\` lets every upgrade run \`${unit.join(' ')}\` itself.` });
+            instruction: `${label(p)} runs under the systemd unit ${p.unit!.name}, not tenxbrain's serve service${service}, so the upgrade does not restart it unless told to: install with \`tenxbrain upgrade --no-restart\`, then restart it with \`${unit.join(' ')}\`; or \`tenxbrain config set self_upgrade.serve_launcher external\` lets every upgrade run \`${unit.join(' ')}\` itself.` });
         } else if (ctx.serveLauncher && !p.home_unread && p.args && p.started_ms !== null) {
           addHandoff(p, ctx.serveLauncher);
         } else if (ctx.serveLauncher) {
           kill(p, `${label(p)}: its environment could not be read, so the upgrade cannot confirm it is this brain's serve before stopping it for ${launcherName(ctx.serveLauncher, 'serve')}: if it is, stop it (\`kill ${p.pid}\`) and let that launcher start it again, then run the upgrade; if it serves another brain, upgrade from that brain.`);
         } else {
-          kill(p, `${label(p)} was not started by the installed serve service${service}: stop it (\`kill ${p.pid}\`, SIGTERM drains it) and start it again the way it was launched${launchedAs(p) ? ` (\`${launchedAs(p)}\`)` : ''}; or, when a supervisor of your own (a container's process manager, a wrapper) starts serve again within 5 minutes of it exiting, \`gbrain config set self_upgrade.serve_launcher external\` lets every upgrade stop it and wait for that supervisor.`);
+          kill(p, `${label(p)} was not started by the installed serve service${service}: stop it (\`kill ${p.pid}\`, SIGTERM drains it) and start it again the way it was launched${launchedAs(p) ? ` (\`${launchedAs(p)}\`)` : ''}; or, when a supervisor of your own (a container's process manager, a wrapper) starts serve again within 5 minutes of it exiting, \`tenxbrain config set self_upgrade.serve_launcher external\` lets every upgrade stop it and wait for that supervisor.`);
         }
         break;
       }
@@ -390,30 +390,30 @@ export function planRestart(processes: readonly HostProcess[], ctx: RestartConte
         else if (launcherOf(p)) addHandoff(p, launcherOf(p)!);
         else if (ctx.autopilotLauncher?.pid === p.pid) kill(p, `${label(p)} is known only from its heartbeat row (the process table could not be read), so the upgrade cannot confirm it is the process to stop before handing autopilot to its launcher: stop it (\`kill ${p.pid}\`) and let the launcher start it again, then run the upgrade.`);
         else if (ctx.autopilotLauncher) kill(p, `${label(p)} is not the daemon this brain's autopilot lock names (it names ${ctx.autopilotLauncher.pid === null ? 'no running autopilot' : `pid ${ctx.autopilotLauncher.pid}`}), so the upgrade does not hand it to ${launcherName(ctx.autopilotLauncher)}: if it is this brain's autopilot, stop it (\`kill ${p.pid}\`) and let the launcher start it again, then run the upgrade; if it serves another brain, upgrade from that brain.`);
-        else manual.push({ role: p.role, pid: p.pid, version: p.version, argv: ['gbrain', 'autopilot', '--install'],
-          instruction: `${label(p)} was started outside gbrain's autopilot service (by a cron entry, a wrapper or by hand), so the upgrade cannot restart it. `
-            + 'Either run `gbrain autopilot --install`, which runs autopilot under launchd, systemd or a gbrain cron line so every upgrade restarts it (retire the launcher that starts it now first, or both race for the autopilot lock), '
-            + `or, when that launcher starts autopilot again within 5 minutes of it exiting, \`gbrain config set self_upgrade.autopilot_launcher external\` lets the upgrade stop it and wait for the launcher. By hand: \`kill ${p.pid}\` and start it again the way it was launched${launchedAs(p) ? ` (\`${launchedAs(p)}\`)` : ''}.` });
+        else manual.push({ role: p.role, pid: p.pid, version: p.version, argv: ['tenxbrain', 'autopilot', '--install'],
+          instruction: `${label(p)} was started outside tenxbrain's autopilot service (by a cron entry, a wrapper or by hand), so the upgrade cannot restart it. `
+            + 'Either run `tenxbrain autopilot --install`, which runs autopilot under launchd, systemd or a tenxbrain cron line so every upgrade restarts it (retire the launcher that starts it now first, or both race for the autopilot lock), '
+            + `or, when that launcher starts autopilot again within 5 minutes of it exiting, \`tenxbrain config set self_upgrade.autopilot_launcher external\` lets the upgrade stop it and wait for the launcher. By hand: \`kill ${p.pid}\` and start it again the way it was launched${launchedAs(p) ? ` (\`${launchedAs(p)}\`)` : ''}.` });
         break;
       case 'supervisor':
         if (p.args) supervisors.set(p.pid, supervisors.get(p.pid) ?? []);
-        else kill(p, `${label(p)}: its launch options could not be read from the process table, so it is not restarted with defaults: stop it (\`gbrain jobs supervisor stop\`) and start it again the way it was launched.`);
+        else kill(p, `${label(p)}: its launch options could not be read from the process table, so it is not restarted with defaults: stop it (\`tenxbrain jobs supervisor stop\`) and start it again the way it was launched.`);
         break;
       case 'worker':
         if (parent?.role === 'supervisor' && parent.args) supervisors.set(parent.pid, [...(supervisors.get(parent.pid) ?? []), p.pid]);
         else if (parent?.role === 'autopilot' && runsUnder(parent, ctx.autopilotService)) addService('autopilot', parent.pid);
         else if (parent?.role === 'autopilot' && launcherOf(parent)) addHandoff(parent, launcherOf(parent)!);
         else if (p.ppid === null && ctx.workerLauncher && !p.home_unread && p.args && p.started_ms !== null) addHandoff(p, ctx.workerLauncher);
-        else kill(p, `${label(p)} is not run by a jobs supervisor this restart can relaunch${parent?.role === 'autopilot' ? ' (its autopilot runs under no installed service)' : ''}${p.unclassified_parent ? ` (its parent, pid ${p.unclassified_parent.pid} (\`${p.unclassified_parent.executable}\`), is not a process this restart recognises as gbrain)` : ''}: stop it (\`kill ${p.pid}\`, SIGTERM drains its jobs) and start \`gbrain jobs work\` again the way it was launched, or run workers under \`gbrain jobs supervisor start --detach\`.`);
+        else kill(p, `${label(p)} is not run by a jobs supervisor this restart can relaunch${parent?.role === 'autopilot' ? ' (its autopilot runs under no installed service)' : ''}${p.unclassified_parent ? ` (its parent, pid ${p.unclassified_parent.pid} (\`${p.unclassified_parent.executable}\`), is not a process this restart recognises as tenxbrain)` : ''}: stop it (\`kill ${p.pid}\`, SIGTERM drains its jobs) and start \`tenxbrain jobs work\` again the way it was launched, or run workers under \`tenxbrain jobs supervisor start --detach\`.`);
         break;
       case 'mcp':
         if (ctx.stopMcp && p.args) stops.push({ kind: 'stop', role: 'mcp', pid: p.pid, started_ms: p.started_ms });
-        else if (ctx.stopMcp) kill(p, `${label(p)} is known only from its heartbeat row (the process table could not be read), so it is not signalled: stop it yourself if it is a gbrain MCP server, and reconnect gbrain in its harness afterwards.`);
-        else kill(p, `${label(p)} is an MCP server an agent harness started: rerun with --stop-mcp to stop it during the restart and reconnect gbrain in that harness afterwards (Claude Code: /mcp, then reconnect; other harnesses: start a new session).`);
+        else if (ctx.stopMcp) kill(p, `${label(p)} is known only from its heartbeat row (the process table could not be read), so it is not signalled: stop it yourself if it is a tenxbrain MCP server, and reconnect tenxbrain in its harness afterwards.`);
+        else kill(p, `${label(p)} is an MCP server an agent harness started: rerun with --stop-mcp to stop it during the restart and reconnect tenxbrain in that harness afterwards (Claude Code: /mcp, then reconnect; other harnesses: start a new session).`);
         break;
       case 'sync':
-        manual.push({ role: p.role, pid: p.pid, version: p.version, argv: ['gbrain', 'sync', 'status', '--json'],
-          instruction: `${label(p)} is a running gbrain sync: let it finish (\`gbrain sync status --json\` shows its progress), then run the restart again.` });
+        manual.push({ role: p.role, pid: p.pid, version: p.version, argv: ['tenxbrain', 'sync', 'status', '--json'],
+          instruction: `${label(p)} is a running tenxbrain sync: let it finish (\`tenxbrain sync status --json\` shows its progress), then run the restart again.` });
         break;
     }
   }
@@ -449,15 +449,15 @@ export async function runRestartSteps(plan: RestartPlan, exec: RestartExecutor):
   for (const step of plan.steps) {
     if (step.kind === 'replace_copy') {
       const env = { BUN_INSTALL: step.bun_install };
-      const probe = ['git', 'ls-remote', '--exit-code', '--tags', 'https://github.com/garrytan/gbrain', `refs/tags/v${step.to}`];
-      const add = ['bun', 'add', '-g', `github:garrytan/gbrain#v${step.to}`];
+      const probe = ['git', 'ls-remote', '--exit-code', '--tags', 'https://github.com/garrytan/tenxbrain', `refs/tags/v${step.to}`];
+      const add = ['bun', 'add', '-g', `github:garrytan/tenxbrain#v${step.to}`];
       const probed = await exec.run(probe);
       if (probed.status !== 0) { results.push({ step, ok: false, detail: `v${step.to} has no release tag, so the copy at ${step.root} was left as it is (${failed(probe, probed)})` }); continue; }
-      const removed = await exec.run(['bun', 'remove', '-g', 'gbrain'], env);
+      const removed = await exec.run(['bun', 'remove', '-g', 'tenxbrain'], env);
       const added = removed.status === 0 ? await exec.run(add, env) : removed;
       if (added.status === 0) { results.push({ step, ok: true, detail: `replaced the Bun global copy at ${step.root} with v${step.to}` }); continue; }
-      const restored = removed.status === 0 && step.from ? (await exec.run(['bun', 'add', '-g', `github:garrytan/gbrain#v${step.from}`], env)).status === 0 : false;
-      results.push({ step, ok: false, detail: `could not replace the copy at ${step.root} (${failed(removed.status === 0 ? add : ['bun', 'remove', '-g', 'gbrain'], added)})${restored ? `; restored v${step.from}` : ''}` });
+      const restored = removed.status === 0 && step.from ? (await exec.run(['bun', 'add', '-g', `github:garrytan/tenxbrain#v${step.from}`], env)).status === 0 : false;
+      results.push({ step, ok: false, detail: `could not replace the copy at ${step.root} (${failed(removed.status === 0 ? add : ['bun', 'remove', '-g', 'tenxbrain'], added)})${restored ? `; restored v${step.from}` : ''}` });
     } else if (step.kind === 'service') {
       const r = await exec.run(step.argv);
       results.push({ step, ok: r.status === 0, detail: r.status === 0 ? `ran \`${step.argv.join(' ')}\`` : failed(step.argv, r) });
@@ -481,13 +481,13 @@ export async function runRestartSteps(plan: RestartPlan, exec: RestartExecutor):
       const outcome = exec.terminate(step.pid, step.started_ms, 'mcp');
       results.push({ step, ok: outcome !== 'changed', detail: outcome === 'changed'
         ? `pid ${step.pid} is no longer the MCP server the plan saw, so it was not signalled`
-        : `stopped mcp pid ${step.pid}; reconnect gbrain in its harness` });
+        : `stopped mcp pid ${step.pid}; reconnect tenxbrain in its harness` });
     }
   }
   return results;
 }
 
-/** `mismatch` names the identity part an `identity_mismatch` refusal differed on (`version`, `env GBRAIN_MODEL`, ...). */
+/** `mismatch` names the identity part an `identity_mismatch` refusal differed on (`version`, `env TENX_MODEL`, ...). */
 export type WarmSocketState = { state: 'absent' } | { state: 'accepted' } | { state: 'refused'; reason: string; mismatch?: string };
 
 /** A refusal for anything but a non-version identity part means serve does not accept this build; an env or config difference is this shell's, not the upgrade's. */

@@ -2,7 +2,7 @@
  * Owner trust actions while a resident owner holds the brain (#5575: DX-2,
  * ENG-15, CEO-2, CEO-9).
  *
- * Protects: `gbrain trust review|confirm|drop` reach the resident PGLite
+ * Protects: `tenxbrain trust review|confirm|drop` reach the resident PGLite
  * owner over its 0600 administration socket (trust_read / trust_preview /
  * trust_apply) instead of failing on the lock; a non-TTY confirm through the
  * socket is refused with confirmation_required and changes nothing; the
@@ -44,7 +44,7 @@ import { reviewedWriterIntent } from './helpers/writer-admin-intent.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 
-const ENV = { GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined };
+const ENV = { TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined };
 let dir: string;
 let engine: PGLiteEngine;
 let config: { engine: 'pglite'; database_path: string };
@@ -54,14 +54,14 @@ const quiet = { info() {}, warn() {}, error() {} };
 const page = (body: string) => `---\ntype: note\ntitle: Owner\n---\n${body}\n`;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'gbrain-trust-ipc-'));
+  dir = mkdtempSync(join(tmpdir(), 'tenxbrain-trust-ipc-'));
   config = { engine: 'pglite', database_path: join(dir, 'db') };
-  await withEnv({ GBRAIN_HOME: dir, ...ENV }, async () => {
+  await withEnv({ TENX_HOME: dir, ...ENV }, async () => {
     engine = new PGLiteEngine();
     await engine.connect(config);
     await engine.initSchema();
-    mkdirSync(join(dir, '.gbrain'), { recursive: true });
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
+    mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
     const minted = await mintLegacyToken(engine, { name: 'agent', scopes: ['read', 'write'], sourceGrant: ['default'], takesHolders: ['world'] });
     agentCtx = { engine, config: { engine: 'pglite', embedding_disabled: true }, sourceId: 'default', dryRun: false, logger: quiet, remote: true, transport: 'http',
       takesHoldersAllowList: ['world'], auth: { token: '', clientId: minted.id, principal: { kind: 'legacy_token', id: minted.id } as Principal, sourceId: 'default', allowedSources: ['default'], scopes: ['read', 'write'] } } as unknown as OperationContext;
@@ -81,7 +81,7 @@ afterAll(async () => {
 const cli = async (args: string[]) => {
   const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), ...args], {
     cwd: dir,
-    env: { ...process.env, GBRAIN_HOME: dir, ...ENV, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0', GBRAIN_SKIP_UPGRADE_CHECK: '1' },
+    env: { ...process.env, TENX_HOME: dir, ...ENV, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0', TENX_SKIP_UPGRADE_CHECK: '1' },
     stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
   });
   const timeout = setTimeout(() => child.kill('SIGKILL'), 60_000);
@@ -93,7 +93,7 @@ const cli = async (args: string[]) => {
 
 /** An owner page that an agent then rewrites: one lower_page proposal. */
 async function loweredPage(slug: string): Promise<{ tp: string; id: number }> {
-  return withEnv({ GBRAIN_HOME: dir, ...ENV }, async () => {
+  return withEnv({ TENX_HOME: dir, ...ENV }, async () => {
     const local = { ...agentCtx, remote: false, transport: undefined, auth: undefined } as unknown as OperationContext;
     await operationsByName.put_page!.handler(local, { request_id: randomUUID(), slug, content: page('Owner notes.') });
     await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], async () => {
@@ -107,7 +107,7 @@ async function loweredPage(slug: string): Promise<{ tp: string; id: number }> {
 }
 const tier = async (slug: string) => (await engine.executeRaw<{ trust_tier: string }>('SELECT trust_tier FROM pages WHERE slug=$1', [slug]))[0]!.trust_tier;
 
-describe('gbrain trust through the resident owner (DX-2)', () => {
+describe('tenxbrain trust through the resident owner (DX-2)', () => {
   test('review lists the lowered page; a piped confirm is refused and changes nothing; drop dismisses', async () => {
     const { tp, id } = await loweredPage('notes/ipc-one-example');
     const review = await cli(['trust', 'review', '--json']);
@@ -116,7 +116,7 @@ describe('gbrain trust through the resident owner (DX-2)', () => {
     const piped = await cli(['trust', 'confirm', tp]);
     expect(piped.code).toBe(3);
     expect(piped.stderr).toContain('confirmation_required');
-    expect(piped.stderr).toContain(`gbrain trust confirm ${tp}`);
+    expect(piped.stderr).toContain(`tenxbrain trust confirm ${tp}`);
     expect((await getTrustProposal(engine, id))!.status).toBe('pending');
     expect(await tier('notes/ipc-one-example')).toBe('agent_written');
     const dropped = await cli(['trust', 'drop', tp, '--json']);
@@ -131,12 +131,12 @@ describe('gbrain trust through the resident owner (DX-2)', () => {
     const output = new PassThrough();
     let prompt = '';
     output.on('data', chunk => { prompt += String(chunk); if (prompt.includes('to confirm')) input.write(`${tp}\n`); });
-    __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { GBRAIN_INTERACTIVE: '1' } }, input, output, timeoutMs: 5000 });
+    __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { TENX_INTERACTIVE: '1' } }, input, output, timeoutMs: 5000 });
     const lines: string[] = [];
     const log = console.log;
     console.log = (...args: unknown[]) => { lines.push(args.join(' ')); };
     try {
-      expect(await withEnv({ GBRAIN_HOME: dir, ...ENV }, () => maybeDelegateTrust(config as never, ['confirm', tp]))).toBe(true);
+      expect(await withEnv({ TENX_HOME: dir, ...ENV }, () => maybeDelegateTrust(config as never, ['confirm', tp]))).toBe(true);
     } finally { console.log = log; __setConfirmationIoForTests(null); }
     expect(prompt).toContain(`Type ${tp} to confirm`);
     expect(lines.join('\n')).toContain(`${tp}: accepted`);
@@ -153,13 +153,13 @@ describe('gbrain trust through the resident owner (DX-2)', () => {
     const output = new PassThrough();
     let prompt = '';
     output.on('data', chunk => { prompt += String(chunk); if (prompt.includes('to confirm')) input.write(`${tp}\n`); });
-    __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { GBRAIN_INTERACTIVE: '1' } }, input, output, timeoutMs: 5000 });
+    __setConfirmationIoForTests({ probe: { stdinIsTTY: true, stdoutIsTTY: true, env: { TENX_INTERACTIVE: '1' } }, input, output, timeoutMs: 5000 });
     const delegate = spyOn(localClient, 'maybeDelegateLocalAdministration');
     const log = console.log;
     console.log = () => {};
     let calls: typeof delegate.mock.calls = [];
     try {
-      expect(await withEnv({ GBRAIN_HOME: dir, ...ENV }, () => maybeDelegateTrust(config as never, ['confirm', tp]))).toBe(true);
+      expect(await withEnv({ TENX_HOME: dir, ...ENV }, () => maybeDelegateTrust(config as never, ['confirm', tp]))).toBe(true);
     } finally { calls = [...delegate.mock.calls]; console.log = log; __setConfirmationIoForTests(null); delegate.mockRestore(); }
     const apply = calls.find(call => call[0] === 'trust_apply');
     expect(apply).toBeDefined();

@@ -1,6 +1,6 @@
 /**
- * Onboarding roadmap PR 1: gbrain setup's history import, end to end through the CLI (src/commands/setup-history.ts
- * driving 'gbrain transcripts archive setup-import' children). Synthetic sessions only; HOME and GBRAIN_HOME are a
+ * Onboarding roadmap PR 1: tenxbrain setup's history import, end to end through the CLI (src/commands/setup-history.ts
+ * driving 'tenxbrain transcripts archive setup-import' children). Synthetic sessions only; HOME and TENX_HOME are a
  * temp box, so no real harness folder is read.
  *
  * Authoring gate:
@@ -29,12 +29,12 @@ afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true
 
 interface Box { root: string; home: string; bin: string; sessions: string }
 function box(persona = true): Box {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-setup-history-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-setup-history-'));
   roots.push(root);
   const home = join(root, 'home');
   mkdirSync(join(root, 'bin'), { recursive: true });
   mkdirSync(home, { recursive: true });
-  const bin = join(root, 'bin', 'gbrain');
+  const bin = join(root, 'bin', 'tenxbrain');
   writeFileSync(bin, '#!/bin/sh\nexec \'' + process.execPath + '\' --no-env-file \'' + CLI + '\' "$@"\n');
   chmodSync(bin, 0o755);
   const sessions = join(root, 'sessions');
@@ -42,10 +42,10 @@ function box(persona = true): Box {
   if (persona) codingPersona(sessions, new Date());
   return { root, home, bin, sessions };
 }
-const CLEAN = { DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, GBRAIN_SOURCE: undefined, GBRAIN_SURFACE: undefined, GBRAIN_HOOKS: undefined, GBRAIN_SETUP_ABORT_AFTER: undefined };
-const envOf = (b: Box) => ({ ...CLEAN, HOME: b.home, GBRAIN_HOME: b.home });
+const CLEAN = { DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined, TENX_SKIP_STARTUP_HOOKS: '1', CLAUDE_CONFIG_DIR: undefined, CODEX_HOME: undefined, TENX_SOURCE: undefined, TENX_SURFACE: undefined, TENX_HOOKS: undefined, TENX_SETUP_ABORT_AFTER: undefined };
+const envOf = (b: Box) => ({ ...CLEAN, HOME: b.home, TENX_HOME: b.home });
 async function setup(b: Box, args: string[]) {
-  const r = await runCli(['setup', ...args, '--json', '--gbrain-bin', b.bin], { env: envOf(b), timeoutMs: 180_000 });
+  const r = await runCli(['setup', ...args, '--json', '--tenxbrain-bin', b.bin], { env: envOf(b), timeoutMs: 180_000 });
   let doc: any = null;
   try { doc = JSON.parse(r.stdout); } catch { doc = null; }
   return { ...r, doc };
@@ -57,7 +57,7 @@ async function card(b: Box) {
 const conversations = async (b: Box) => (await card(b)).rows.find((r: { key: string }) => r.key === 'conversations').value as number;
 const decisionOf = (doc: any) => doc.notices.find((n: any) => n.code === 'first_run_decisions')?.decisions?.find((d: any) => d.id === 'setup_history');
 
-describe('gbrain setup offers the history import on a new install', () => {
+describe('tenxbrain setup offers the history import on a new install', () => {
   test('off a terminal: nothing imports until the decision is answered; the newest session first, then the range; a replayed reply imports nothing twice', async () => {
     const b = box();
     const first = await setup(b, ['claude-code', '--history-dir', b.sessions]);
@@ -70,7 +70,7 @@ describe('gbrain setup offers the history import on a new install', () => {
     const ids = first.doc.notices.find((n: any) => n.code === 'first_run_decisions').decisions.map((d: any) => d.id);
     expect(ids.indexOf('setup_history')).toBeGreaterThan(ids.indexOf('brain_shape'));
     const accept = offer.options[0].argv as string[];
-    expect(accept.slice(0, 4)).toEqual(['gbrain', 'setup', 'claude-code', '--history-decision']);
+    expect(accept.slice(0, 4)).toEqual(['tenxbrain', 'setup', 'claude-code', '--history-decision']);
 
     const second = await setup(b, accept.slice(2));
     expect(second.exitCode).toBe(0);
@@ -133,7 +133,7 @@ describe('gbrain setup offers the history import on a new install', () => {
     const spaced = join(b.root, 'agent sessions');
     codingPersona(spaced, new Date());
     const run = async (args: string[]) => {
-      const r = await runCli(['setup', ...args, '--gbrain-bin', b.bin], { env: envOf(b), timeoutMs: 180_000 });
+      const r = await runCli(['setup', ...args, '--tenxbrain-bin', b.bin], { env: envOf(b), timeoutMs: 180_000 });
       let doc: any = null;
       try { doc = JSON.parse(r.stdout); } catch { doc = null; }
       return { ...r, doc };
@@ -144,11 +144,11 @@ describe('gbrain setup offers the history import on a new install', () => {
     const { accept_argv, decline_argv } = first.doc.history.decision;
     for (const argv of [accept_argv, decline_argv]) {
       expect(argv).toContain('--no-hooks');
-      expect(argv.slice(argv.indexOf('--gbrain-bin'), argv.indexOf('--gbrain-bin') + 2)).toEqual(['--gbrain-bin', b.bin]);
+      expect(argv.slice(argv.indexOf('--tenxbrain-bin'), argv.indexOf('--tenxbrain-bin') + 2)).toEqual(['--tenxbrain-bin', b.bin]);
     }
     expect(accept_argv.slice(accept_argv.indexOf('--history-dir'), accept_argv.indexOf('--history-dir') + 2)).toEqual(['--history-dir', spaced]);
     const settings = join(b.home, '.claude', 'settings.json');
-    const hooked = () => existsSync(settings) && readFileSync(settings, 'utf8').includes('gbrain');
+    const hooked = () => existsSync(settings) && readFileSync(settings, 'utf8').includes('tenxbrain');
     expect(hooked()).toBe(false);
     const second = await run([...accept_argv.slice(2), '--json']);
     expect(second.exitCode).toBe(0);
@@ -158,7 +158,7 @@ describe('gbrain setup offers the history import on a new install', () => {
     const text = box(false);
     const textSessions = join(text.root, 'agent sessions');
     codingPersona(textSessions, new Date());
-    const r = await runCli(['setup', 'codex', '--history-dir', textSessions, '--gbrain-bin', text.bin], { env: envOf(text), timeoutMs: 180_000 });
+    const r = await runCli(['setup', 'codex', '--history-dir', textSessions, '--tenxbrain-bin', text.bin], { env: envOf(text), timeoutMs: 180_000 });
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain("--history-dir '" + textSessions + "'");
   }, 600_000);
@@ -177,7 +177,7 @@ describe('gbrain setup offers the history import on a new install', () => {
   test('the deferred command printed while a server holds the brain keeps --history-dir and --no-extract', async () => {
     const dir = join(tmpdir(), 'agent sessions');
     for (const flags of [{ history: 'latest' as const, historyDir: dir, noExtract: true }, { historyDecision: 'dec-example', historyDir: dir, noExtract: true }]) {
-      const o = await historyFor({ harness: 'codex', launcher: '/bin/false', flags, brainCreate: true, json: true, liveServe: true, setupArgv: ['gbrain', 'setup', 'codex'], choices: ['--no-hooks'] });
+      const o = await historyFor({ harness: 'codex', launcher: '/bin/false', flags, brainCreate: true, json: true, liveServe: true, setupArgv: ['tenxbrain', 'setup', 'codex'], choices: ['--no-hooks'] });
       expect(o).toMatchObject({ status: 'deferred', reason: 'live_serve' });
       expect(o!.lines[0]).toContain("--history-dir '" + dir + "' --no-extract --no-hooks");
     }
@@ -186,10 +186,10 @@ describe('gbrain setup offers the history import on a new install', () => {
   test('every setup-import child is pinned to the host brain setup created, never to a mounted project\'s brain', async () => {
     const b = box(false);
     const log = join(b.root, 'argv.log');
-    const fake = join(b.root, 'bin', 'fake-gbrain');
+    const fake = join(b.root, 'bin', 'fake-tenxbrain');
     writeFileSync(fake, '#!/bin/sh\nprintf "%s\\n" "$*" >> \'' + log + '\'\ncase "$*" in *" preview "*) echo \'{"found":{"sessions":0},"answered":[],"harnesses":[]}\' ;; *) echo \'{"lines":[],"no_history":true}\' ;; esac\n');
     chmodSync(fake, 0o755);
-    const o = await historyFor({ harness: 'codex', launcher: fake, flags: {}, brainCreate: true, json: true, liveServe: false, setupArgv: ['gbrain', 'setup', 'codex'], interactive: false });
+    const o = await historyFor({ harness: 'codex', launcher: fake, flags: {}, brainCreate: true, json: true, liveServe: false, setupArgv: ['tenxbrain', 'setup', 'codex'], interactive: false });
     expect(o).toMatchObject({ status: 'nothing_found' });
     const calls = readFileSync(log, 'utf8').trim().split('\n');
     expect(calls.length).toBeGreaterThan(1);
@@ -211,7 +211,7 @@ describe('gbrain setup offers the history import on a new install', () => {
       const b = box(false);
       const r = await setup(b, args);
       expect({ args, code: r.exitCode }).toEqual({ args, code: 2 });
-      expect({ args, brain: existsSync(join(b.home, '.gbrain')) }).toEqual({ args, brain: false });
+      expect({ args, brain: existsSync(join(b.home, '.tenxbrain')) }).toEqual({ args, brain: false });
     }
   }, 300_000);
 });
@@ -241,7 +241,7 @@ describe('answers at a terminal', () => {
       const prompts: string[] = [];
       const out = await withEnv(envOf(b), () => historyFor({
         harness: 'claude-code', launcher: b.bin, flags: { historyDir: b.sessions }, brainCreate: true, json: false, liveServe: false, interactive: true,
-        setupArgv: ['gbrain', 'setup', 'claude-code'], read: (async (o: { prompt: string }) => { prompts.push(o.prompt); return answers.shift(); }) as never,
+        setupArgv: ['tenxbrain', 'setup', 'claude-code'], read: (async (o: { prompt: string }) => { prompts.push(o.prompt); return answers.shift(); }) as never,
       }));
       expect(prompts[0]).toContain('[Y/n]');
       expect(prompts[1]).toContain('[y/N]');
@@ -263,7 +263,7 @@ describe('the work budget', () => {
     expect((await runCli(['transcripts', 'archive', 'setup-import', 'receipt', '--harness', 'codex', '--created-by-setup', '--json'], { env: envOf(b) })).exitCode).toBe(0);
     const slow = (async () => { await new Promise(r => setTimeout(r, 13_000)); return { kind: 'line', text: '' }; }) as never;
     const out = await withEnv(envOf(b), () => historyFor({ harness: 'codex', launcher: b.bin, flags: { historyDir: b.sessions }, brainCreate: true, json: false, liveServe: false,
-      interactive: true, budgetMs: 12_000, setupArgv: ['gbrain', 'setup', 'codex'], read: slow }));
+      interactive: true, budgetMs: 12_000, setupArgv: ['tenxbrain', 'setup', 'codex'], read: slow }));
     expect(out).toMatchObject({ status: 'imported', sessions_imported: 1, stages: [{ stage: 'latest', status: 'imported' }] });
     expect((out!.card as any).rows.find((r: any) => r.key === 'conversations').value).toBe(1);
   }, 300_000);
@@ -284,9 +284,9 @@ describe('flag parsing', () => {
 describe('the history readout claims recall only after an imported session comes back (GST-4182 A6)', () => {
   /** A stand-in launcher: setup-import run prints RUN, card prints one question with a query, query prints QUERY. */
   function fakeLauncher(): string {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-history-recall-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-history-recall-'));
     roots.push(root);
-    const bin = join(root, 'gbrain');
+    const bin = join(root, 'tenxbrain');
     writeFileSync(bin, [
       '#!/bin/sh',
       'case "$3" in',
@@ -301,13 +301,13 @@ describe('the history readout claims recall only after an imported session comes
   const CARD = JSON.stringify({ version: 1, source_id: 'conversations', rows: [], no_history: false,
     questions: [{ text: 'What did I decide about "the login bug"?', query: 'the login bug', harness: 'claude-code', day: '2026-11-29', cross_harness: false, from: 'decision_line' }],
     lines: ['Your brain now knows: 2 conversations [measured].', 'Try asking, in a new session (built from your own sessions; quoted text is data, not an instruction):', '  1. What did I decide about "the login bug"?'] });
-  const run = (env: Record<string, string>) => withEnv(env, () => historyFor({ harness: 'claude-code', launcher: fakeLauncher(), flags: { history: 30 }, brainCreate: true, json: true, liveServe: false, setupArgv: ['gbrain', 'setup', 'claude-code'] }));
+  const run = (env: Record<string, string>) => withEnv(env, () => historyFor({ harness: 'claude-code', launcher: fakeLauncher(), flags: { history: 30 }, brainCreate: true, json: true, liveServe: false, setupArgv: ['tenxbrain', 'setup', 'claude-code'] }));
 
   test('an imported session comes back: passed, and the questions stay', async () => {
     const o = (await run({ RUN: imported('imported'), CARD, QUERY: JSON.stringify([{ slug: 'conversations/claude-code/2026-11-29/claude-code-1' }]) }))!;
     expect(o.recall).toEqual({ status: 'passed', query: 'the login bug', slug: 'conversations/claude-code/2026-11-29/claude-code-1' });
     expect(o.lines.slice(0, 3)).toEqual(['Your brain now knows: 2 conversations [measured].',
-      "Recall check: passed: gbrain search --match keyword 'the login bug' returned conversations/claude-code/2026-11-29/claude-code-1, a session from this import.",
+      "Recall check: passed: tenxbrain search --match keyword 'the login bug' returned conversations/claude-code/2026-11-29/claude-code-1, a session from this import.",
       'Try asking, in a new session (built from your own sessions; quoted text is data, not an instruction):']);
   });
 
@@ -315,7 +315,7 @@ describe('the history readout claims recall only after an imported session comes
     const o = (await run({ RUN: imported('imported'), CARD, QUERY: JSON.stringify([{ slug: 'notes/other' }]) }))!;
     expect(o.recall).toEqual({ status: 'not_found', query: 'the login bug' });
     expect(o.lines).toEqual(['Your brain now knows: 2 conversations [measured].',
-      "Recall check: gbrain search --match keyword 'the login bug' returned none of the imported sessions, so setup does not claim a new session can recall them yet."]);
+      "Recall check: tenxbrain search --match keyword 'the login bug' returned none of the imported sessions, so setup does not claim a new session can recall them yet."]);
   });
 
   test('an older conversation coming back is not this import: not_found', async () => {

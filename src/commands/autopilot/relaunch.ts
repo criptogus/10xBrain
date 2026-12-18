@@ -7,7 +7,7 @@ import { spawn } from '../../core/spawn.ts';
 export interface RelaunchDeps {
   /** The installed launchd or systemd autopilot service runs this process (its main pid is this one or its parent). */
   underService: () => Promise<boolean>;
-  /** This brain's gbrain cron line, or the launcher `self_upgrade.autopilot_launcher external` declares; null when neither is known. */
+  /** This brain's tenxbrain cron line, or the launcher `self_upgrade.autopilot_launcher external` declares; null when neither is known. */
   launcher: () => Promise<unknown>;
   /** The command line that starts this daemon again on the installed build. */
   argv: () => string[];
@@ -29,7 +29,7 @@ export function spawnRelauncher(pid: number, argv: string[]): void {
   child.unref();
 }
 
-/** The real relaunch checks; `resolveCli` is autopilot's `resolveGbrainCliPath`. */
+/** The real relaunch checks; `resolveCli` is autopilot's `resolvetenxbrainCliPath`. */
 export const defaultRelaunchDeps = (resolveCli: () => string): RelaunchDeps => ({
   underService: async () => {
     const pid = (await import('../upgrade-restart.ts')).hostServices().autopilot?.pid;
@@ -42,7 +42,7 @@ export const defaultRelaunchDeps = (resolveCli: () => string): RelaunchDeps => (
 
 /**
  * #8840: what starts the daemon again once the swap exits it. `supervisor`: the installed launchd or systemd service
- * runs it, this brain's gbrain cron line runs every few minutes, or the operator declared
+ * runs it, this brain's tenxbrain cron line runs every few minutes, or the operator declared
  * `self_upgrade.autopilot_launcher external`. Otherwise nothing would (the ephemeral-container start script runs the
  * wrapper once at container boot; a daemon started by hand has no launcher), so the daemon relaunches itself: `self`,
  * a detached shell waits for this pid to exit and runs the same command line, which takes the lock the exit frees.

@@ -8,7 +8,7 @@
  * 1. Starts the topology (lib.ts): Postgres, the session and transaction
  *    PgBouncers and toxiproxy (no latency while loading).
  * 2. Checks the default source out at its import-base tag and the other sources at HEAD,
- *    registers each with gbrain sources add and imports it with gbrain's own
+ *    registers each with tenxbrain sources add and imports it with tenxbrain's own
  *    classic sync, then federates it.
  * 3. Writes the drift (fixture drift.jsonl) through the importer, database
  *    only: db_only pages no commit ever held, and kept_deleted pages whose
@@ -19,7 +19,7 @@
  *    provider (keyless; nothing leaves the machine).
  * 5. Fast-forwards the default source to the final history, so the soak starts with the
  *    backlog a production brain carries (commits after import-base, including
- *    merges whose side branches move and delete files, and files gbrain holds).
+ *    merges whose side branches move and delete files, and files tenxbrain holds).
  *
  * Writes <work>/ready.json with every phase's timing and the starting counts
  * (pages, chunks, holds, drift rows written). Reuses nothing: every run is a
@@ -38,7 +38,7 @@ const flag = (n: string, f?: string) => { const i = argv.indexOf('--' + n); retu
 const FIXTURE = resolve(flag('fixture') ?? '');
 const WORK = resolve(flag('work') ?? '');
 const DB = flag('db', 'soak_brain')!;
-const CLI = join(resolve(flag('gbrain-root', REPO)!), 'src', 'cli.ts');
+const CLI = join(resolve(flag('tenxbrain-root', REPO)!), 'src', 'cli.ts');
 const log = (m: string) => baseLog('soak-load', m);
 if (!flag('fixture') || !flag('work') || !/^[a-z0-9_]+$/.test(DB)) { console.error('usage: load.ts --fixture <dir> --work <dir> [--db name] [--skip-embed] [--extract-budget-s 1200] [--managed-passes 20]'); process.exit(2); }
 
@@ -64,7 +64,7 @@ export async function syncUntilSettled(cli: string, home: string, env: Record<st
 async function main() {
   mkdirSync(WORK, { recursive: true });
   const t0 = now();
-  const ready: Record<string, unknown> = { fixture: { pages: manifest.pages, options: manifest.options, drift: manifest.drift }, db: DB, gbrain_rev: git(REPO, 'rev-parse', 'HEAD'), started_at: new Date().toISOString() };
+  const ready: Record<string, unknown> = { fixture: { pages: manifest.pages, options: manifest.options, drift: manifest.drift }, db: DB, tenxbrain_rev: git(REPO, 'rev-parse', 'HEAD'), started_at: new Date().toISOString() };
   const topo: Topology = await startTopology(WORK, undefined, undefined, true);
   await topo.setRtt(0);
   const admin = postgres(topo.direct('postgres'), { max: 1, onnotice: () => {} });
@@ -94,7 +94,7 @@ async function main() {
   const { importFromContent } = await import('../../../src/core/import-file.ts');
   const { slugifyPath } = await import('../../../src/core/sync.ts');
   const engine = new PostgresEngine();
-  process.env.GBRAIN_HOME = home;
+  process.env.TENX_HOME = home;
   await engine.connect({ database_url: topo.direct(DB), poolSize: 4 });
   const written: Record<string, number> = {}, failed: Record<string, number> = {};
   for (const line of readFileSync(join(FIXTURE, 'drift.jsonl'), 'utf8').split('\n')) {

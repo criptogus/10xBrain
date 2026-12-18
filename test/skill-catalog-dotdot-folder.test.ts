@@ -20,7 +20,7 @@ afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, f
 
 /** `<dir>/skills` (the skills directory) plus `<dir>/skills2` and `<dir>/outside` siblings. */
 function layout(): { dir: string; skills: string } {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-skill-catalog-dotdot-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-skill-catalog-dotdot-')));
   dirs.push(dir);
   const skills = join(dir, 'skills');
   mkdirSync(skills, { recursive: true });

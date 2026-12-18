@@ -38,7 +38,7 @@ export const CONNECTOR_AUTHOR_PREFIX = 'connector:';
  */
 export const LEGACY_AUTHOR_PREFIX = 'legacy:';
 /** `content_author_hash` value that sets the statement's author exactly (or none), for copies and the backfill only. */
-export const EXACT_AUTHOR_MARK = 'gbrain:exact-author';
+export const EXACT_AUTHOR_MARK = 'tenxbrain:exact-author';
 
 /** Principals that reach the brain from outside (MCP over HTTP, legacy tokens, stdio MCP). */
 const REMOTE_PRINCIPAL_KINDS = ['oauth_client', 'legacy_token', 'local_stdio'];
@@ -58,7 +58,7 @@ export const textFrontmatterSql = (fm: string) => `CASE WHEN jsonb_typeof(${fm})
 const strip = (row: 'NEW' | 'OLD') => textFrontmatterSql(`${row}.frontmatter`);
 const text = (row: 'NEW' | 'OLD') => `(${row}.type, ${row}.title, ${row}.compiled_truth, ${row}.timeline, ${row}.body_generation, ${strip(row)})`;
 
-export const CONTENT_AUTHOR_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_guard_content_author() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
+export const CONTENT_AUTHOR_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_guard_content_author() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 DECLARE
   declared boolean := NEW.content_author IS NOT NULL AND NEW.content_author_hash IS NULL;
 BEGIN
@@ -141,7 +141,7 @@ UPDATE pages p SET content_author = legacy.author, content_author_hash = '${EXAC
 export const CONTENT_AUTHOR_SCHEMA_SQL = `ALTER TABLE pages ADD COLUMN IF NOT EXISTS content_author TEXT, ADD COLUMN IF NOT EXISTS content_author_hash TEXT;
 ${CONTENT_AUTHOR_FUNCTION_SQL};
 DROP TRIGGER IF EXISTS pages_content_author ON pages;
-CREATE TRIGGER pages_content_author BEFORE UPDATE ON pages FOR EACH ROW EXECUTE FUNCTION gbrain_guard_content_author();
+CREATE TRIGGER pages_content_author BEFORE UPDATE ON pages FOR EACH ROW EXECUTE FUNCTION tenxbrain_guard_content_author();
 `;
 
 /**

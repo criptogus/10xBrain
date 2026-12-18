@@ -38,9 +38,9 @@ import { repairRunner } from '../src/core/repair/registry.ts';
 import type { SlugConflictsPreviewDetails } from '../src/core/repair/slug-conflicts.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-slug-conflicts-sync-screen-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-slug-conflicts-sync-screen-'));
 let engine: PGLiteEngine;
-const env = { GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (root: string, message = 'content') => { git(root, 'add', '-A'); git(root, 'commit', '-qm', message); };
 const quiet = { info() {}, warn() {}, error() {} };
@@ -60,7 +60,7 @@ async function managed(files: Record<string, string>, subdir?: string) {
   const write = (path: string, content: string) => { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), content); };
   for (const [path, content] of Object.entries(files)) write(path, content);
   commit(gitRoot, 'fixture');
-  writeFileSync(join(gitRoot, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(gitRoot, '.git', 'hooks', 'post-commit'), 0o755);
+  writeFileSync(join(gitRoot, '.git', 'hooks', 'post-commit'), '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n'); chmodSync(join(gitRoot, '.git', 'hooks', 'post-commit'), 0o755);
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw("INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)", [id, root, JSON.stringify(subdir ? { slug_root_mode: 'git-root' } : {})]);
   await claimWorktree(engine, id, root);
@@ -82,7 +82,7 @@ function each(run: () => Promise<void>) {
   return withEnv(env, async () => { try { await run(); } finally { await disposePersistenceConsumer(engine); } });
 }
 
-/** The state an older gbrain left: the page the file's slug: line names records the file as its origin, and a hold from before still stands. */
+/** The state an older tenxbrain left: the page the file's slug: line names records the file as its origin, and a hold from before still stands. */
 async function ownPageRecordsTheFile(sourceId: string, slug: string, sourcePath: string) {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.putPage(slug, { type: 'company', title: 'Acme Example', compiled_truth: 'An older import of the company page.' }, { sourceId });
@@ -173,7 +173,7 @@ test('a slug: line resolving to the own page only through an alias, which sync h
   const s = await managed({ 'people/carol-example.md': page('Carol Example', 'person', 'A synthetic person.') });
   await s.sync();
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify([s.id])]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify([s.id])]);
     await tx.executeRaw('INSERT INTO slug_aliases (source_id, alias_slug, canonical_slug) VALUES ($1, $2, $3)', [s.id, 'people/carol', 'people/carol-example']);
   });
   s.write('people/carol-example.md', page('Carol Example', 'person', 'A synthetic person.', 'slug: people/carol\n')); commit(s.root, 'alias slug');

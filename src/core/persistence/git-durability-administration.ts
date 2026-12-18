@@ -1,5 +1,5 @@
 /**
- * `gbrain sources writer git-durability <source> --enable|--disable [--pat-file <p>] [--dry-run]`
+ * `tenxbrain sources writer git-durability <source> --enable|--disable [--pat-file <p>] [--dry-run]`
  * (#5182, #5808): the trusted-local admin verb that records a managed worktree's
  * Git-durability opt-in on this host's binding, re-wires the repo-scoped push
  * credential, and catches up the Git effects skipped while durability was off.
@@ -8,7 +8,7 @@
  * the same `--admin-intent`/`--expected-state` handshake as `writer_activate`:
  * the binding column is part of the admin-state hash, so a stale state is
  * refused. The opt-in is a database column, the credential is Git metadata in
- * `.git/config` plus a 0600 store under the gbrain home (the same keys
+ * `.git/config` plus a 0600 store under the tenxbrain home (the same keys
  * `sources harden` uses, so `sources unharden` removes it), and the push probe
  * is `git push --dry-run`. The one file under the canonical root this verb
  * writes is the resolver file's durability block (#5808): `--enable` and
@@ -23,7 +23,7 @@ import { belongsToGitCheckout } from './root-registry.ts';
 import { durableSsrfFlags, GIT_ENV, GIT_ENV_AUTH, GIT_SSRF_SUBCOMMAND_FLAGS } from '../git-remote.ts';
 import { gitChildEnv } from '../git-env.ts';
 import { NON_FAST_FORWARD } from './effect-git.ts';
-import { ensureGbrainHome, resolveGbrainHome } from '../gbrain-home.ts';
+import { ensuretenxbrainHome, resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { OperationError, opError } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
 import type { Action } from '../agent-output.ts';
@@ -40,11 +40,11 @@ import { findResolverFile } from '../resolver-filenames.ts';
 export const GIT_DURABILITY_PARAMS = ['source_id', 'enable', 'disable', 'pat_file', 'dry_run', 'admin_intent', 'expected_state'] as const;
 
 /** The same repo-local key `sources harden` writes, so `sources unharden` removes a credential this verb wired. */
-const CRED_MANAGED_KEY = 'gbrain.durability.managedcredential';
+const CRED_MANAGED_KEY = 'tenxbrain.durability.managedcredential';
 const GIT_TIMEOUT_MS = 20_000;
 
 const statusFix = (sourceId: string): Action => readFix(`Shows source ${sourceId}'s owner binding, its git_durability setting and the admin_state the verb needs, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', sourceId, '--json'] });
 const invalid = (message: string, suggestion: string, sourceId?: string) => opError('invalid_params', message, suggestion, sourceId ? { fix: statusFix(sourceId) } : {});
 
 export interface GitDurabilityInput { sourceId: string; enable: boolean; disable: boolean; patFile?: string; dryRun: boolean }
@@ -54,14 +54,14 @@ export function parseGitDurabilityParams(params: Record<string, unknown>): GitDu
     if (params[key] !== undefined && typeof params[key] !== 'boolean') throw invalid(`${key} must be a boolean.`, `Pass --${key.replace('_', '-')} as a bare flag; it takes no value.`);
   }
   if (params.enable === true && params.disable === true) throw invalid('Choose --enable or --disable, not both.',
-    'Run gbrain sources writer git-durability <source> --enable to publish through the persistence owner, or --disable to keep Git effects off.');
+    'Run tenxbrain sources writer git-durability <source> --enable to publish through the persistence owner, or --disable to keep Git effects off.');
   if (params.pat_file !== undefined && (typeof params.pat_file !== 'string' || !params.pat_file.trim() || params.pat_file.includes('\0'))) {
     throw invalid('pat_file must be a path to a file holding the token.', 'Pass --pat-file <path>; the token is read from that 0600 file and never from the command line.');
   }
   if (params.disable === true && params.pat_file !== undefined) throw invalid('--pat-file cannot be combined with --disable.',
     'Disable without a token, or re-wire the credential with --enable --pat-file <path> (or --pat-file alone to keep the current setting).');
   if (params.enable !== true && params.disable !== true && params.pat_file === undefined) throw invalid('Name the change: --enable, --disable, or --pat-file <path>.',
-    'gbrain sources writer git-durability <source> --enable publishes page writes through the owner\'s Git effect; --disable turns that off; --pat-file <path> alone re-wires the push credential and retries parked pushes.');
+    'tenxbrain sources writer git-durability <source> --enable publishes page writes through the owner\'s Git effect; --disable turns that off; --pat-file <path> alone re-wires the push credential and retries parked pushes.');
   return { sourceId: String(params.source_id), enable: params.enable === true, disable: params.disable === true,
     patFile: typeof params.pat_file === 'string' ? params.pat_file : undefined, dryRun: params.dry_run === true };
 }
@@ -149,9 +149,9 @@ async function remoteHost(root: string, remote: string | null): Promise<string> 
 
 /**
  * Wire a repo-scoped credential for the tracking remote's host: a repo-LOCAL
- * `credential.helper store --file <gbrain-home>/git-credentials` (0600) marked
+ * `credential.helper store --file <tenxbrain-home>/git-credentials` (0600) marked
  * with the key `sources harden` uses, so both verbs share one store and
- * `sources unharden` removes either's wiring. A repo-local helper gbrain did not
+ * `sources unharden` removes either's wiring. A repo-local helper tenxbrain did not
  * write is left alone. The token never appears in the result or a log line.
  */
 export async function wireDurabilityCredential(root: string, remote: string | null, token: string, dryRun: boolean): Promise<{ status: 'ok' | 'fixed'; detail: string }> {
@@ -159,12 +159,12 @@ export async function wireDurabilityCredential(root: string, remote: string | nu
   const ours = (await git(root, ['config', '--local', '--get', CRED_MANAGED_KEY])).stdout.trim() === 'true';
   if (existing && !ours) return { status: 'ok', detail: 'reusing the repo-local credential.helper another tool configured (no store written)' };
   const host = await remoteHost(root, remote);
-  const store = join(resolveGbrainHome(), 'git-credentials');
+  const store = join(resolvetenxbrainHome(), 'git-credentials');
   const line = `https://x-access-token:${token}@${host}`;
   const lines = existsSync(store) ? readFileSync(store, 'utf8').split('\n') : [];
   if (ours && existing && lines.includes(line)) return { status: 'ok', detail: `repo-scoped credential already wired for ${host}` };
   if (dryRun) return { status: 'fixed', detail: `would wire a repo-scoped credential for ${host} (dry-run)` };
-  ensureGbrainHome();
+  ensuretenxbrainHome();
   const prefix = 'https://x-access-token:';
   const kept = lines.filter(entry => entry && !(entry.startsWith(prefix) && entry.endsWith(`@${host}`)));
   writeFileSync(store, `${[...kept, line].join('\n')}\n`, { mode: 0o600 });
@@ -193,7 +193,7 @@ async function formerWorktreeHolds(engine: BrainEngine, sourceId: string, worktr
     FROM persistence_effects e JOIN persistence_requests r ON r.id=e.request_id WHERE e.source_id=$1 AND e.worktree_id IS DISTINCT FROM $3::uuid AND e.kind='git' AND e.state='failed'
       AND NOT (e.data ? 'settled') AND (${HELD_ON_CODES})`, [sourceId, [...codes], worktreeId]);
   if (!row?.effects || !row.code) return {};
-  const command = ['gbrain', 'sources', 'writer', 'settle-effects', sourceId, '--parked-code', row.code, '--dry-run'];
+  const command = ['tenxbrain', 'sources', 'writer', 'settle-effects', sourceId, '--parked-code', row.code, '--dry-run'];
   return { former_worktree: { effects: Number(row.effects), command, worktree_ids: row.worktree_ids, requests: row.requests,
     why: `${row.effects} held Git effect(s) of source ${sourceId} (requests ${row.requests.join(', ')}) belong to former canonical worktree ${row.worktree_ids.join(', ')}, not the current ${worktreeId}: retry cannot run them (their binding changed) and this preview does not resolve them, so its counts do not include them. Preview settling them on proof: ${command.join(' ')}` } };
 }
@@ -210,7 +210,7 @@ const REQUEST_REFUSALS = new Set(['permission_denied', 'source_changed', 'write_
 function hiddenTargetRefusal(row: { request_id: string; slug: string }): Omit<ParkedPushRefusal, 'source_id' | 'request_id'> {
   return { code: 'page_not_found', message: `Page ${row.slug} is no longer visible to request ${row.request_id}'s original remote writer, so its parked Git effect was not retried under that writer.`,
     suggestion: 'The other parked requests were still retried. This one stays parked: no retry runs it under another authority. Read its receipt, then decide with the brain owner whether the page should be visible to that writer again.',
-    fix: readFix(`Reads request ${row.request_id}'s receipt: its source, state and effect outcomes, read-only.`, { argv: ['gbrain', 'write-request', '--', row.request_id] }) };
+    fix: readFix(`Reads request ${row.request_id}'s receipt: its source, state and effect outcomes, read-only.`, { argv: ['tenxbrain', 'write-request', '--', row.request_id] }) };
 }
 
 /**
@@ -277,7 +277,7 @@ async function ownedBinding(engine: BrainEngine, sourceId: string): Promise<Work
   const binding = await getWorktreeBinding(engine, sourceId, hostId);
   if (!binding) {
     throw opError('writer_registration_required', `Source ${sourceId} has no canonical owner on this brain.`,
-      `Claim its checkout first (gbrain sources writer claim ${sourceId} --path <directory>, with the admin-intent handshake), then enable Git durability; a database-only source needs neither.`,
+      `Claim its checkout first (tenxbrain sources writer claim ${sourceId} --path <directory>, with the admin-intent handshake), then enable Git durability; a database-only source needs neither.`,
       { fix: statusFix(sourceId) });
   }
   if (!hostId || binding.owner_host_id !== hostId || !binding.local_path) {
@@ -339,17 +339,17 @@ export async function runGitDurabilityAdministration(engine: BrainEngine, params
     const status = input.dryRun ? null : await execFileBounded('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all', '--', file], { timeout: 10_000, env: gitChildEnv({ ...GIT_ENV }) });
     const pending = !!status && (status.error !== null || status.stdout.trim() !== '');
     report.agents = { ...agents, file, ...(pending ? {
-      commit: `The durability block is a non-page file: review it and commit it with gbrain git commit-push --path ${root} -m "<msg>" -- ${file}; it rides the owner's next push.`,
-      commit_argv: ['gbrain', 'git', 'commit-push', '--path', root, '-m', `gbrain: durability rules for source ${input.sourceId}`, '--', file] } : {}) };
+      commit: `The durability block is a non-page file: review it and commit it with tenxbrain git commit-push --path ${root} -m "<msg>" -- ${file}; it rides the owner's next push.`,
+      commit_argv: ['tenxbrain', 'git', 'commit-push', '--path', root, '-m', `tenxbrain: durability rules for source ${input.sourceId}`, '--', file] } : {}) };
   }
   if (input.dryRun) {
     const state = await writerAdminState(engine);
     if (before === target && !token) return { ...report, queued_catch_up: 0, why: 'The setting is already as requested; nothing to apply.' };
     return { ...report, queued_catch_up: 0, why: 'Review this preview, then run the apply command; it records the setting on this host\'s binding and re-queues the listed effects.',
-      fix: { argv: ['gbrain', 'sources', 'writer', 'git-durability', input.sourceId, ...(input.enable ? ['--enable'] : input.disable ? ['--disable'] : []),
+      fix: { argv: ['tenxbrain', 'sources', 'writer', 'git-durability', input.sourceId, ...(input.enable ? ['--enable'] : input.disable ? ['--disable'] : []),
         ...(input.patFile ? ['--pat-file', input.patFile] : []), '--admin-intent', 'writer_git_durability', '--expected-state', state],
         consent: token ? ['credentials'] : [], actor: 'agent', requires_exclusive: false, why: 'Applies the previewed Git durability change on the owner host.',
-        verify: { argv: ['gbrain', 'sources', 'writer', 'status', input.sourceId, '--json'] } } };
+        verify: { argv: ['tenxbrain', 'sources', 'writer', 'status', input.sourceId, '--json'] } } };
   }
   const queued = await engine.transaction(async tx => {
     await tx.executeRaw("SELECT set_config('lock_timeout','2000ms',true),set_config('synchronous_commit','on',true)");

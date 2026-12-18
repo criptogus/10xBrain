@@ -33,12 +33,12 @@ test('the actual PGLite fingerprint functions have native-v1 semantics', async (
   expect(await probeSeedFingerprintContext(digestQuery(pglite))).toBe('native-v1');
   expect(await pglite.executeRaw(`SELECT
     (SELECT datctype FROM pg_database WHERE datname = current_database()) AS datctype,
-    gbrain_fact_fingerprint(E'Alpha\\u0085Beta.') AS current_85,
-    gbrain_fact_fingerprint_v1(E'Alpha\\u0085Beta.') AS v1_85,
-    gbrain_fact_fingerprint(E'Alpha\\u1680Beta.') AS current_1680,
-    gbrain_fact_fingerprint(U&'\\24B6') AS current_circled,
-    gbrain_fact_fingerprint_v1(U&'\\24B6') AS v1_circled,
-    gbrain_fact_fingerprint('I') AS current_i`)).toEqual([{ datctype: 'C.UTF-8', ...native }]);
+    tenxbrain_fact_fingerprint(E'Alpha\\u0085Beta.') AS current_85,
+    tenxbrain_fact_fingerprint_v1(E'Alpha\\u0085Beta.') AS v1_85,
+    tenxbrain_fact_fingerprint(E'Alpha\\u1680Beta.') AS current_1680,
+    tenxbrain_fact_fingerprint(U&'\\24B6') AS current_circled,
+    tenxbrain_fact_fingerprint_v1(U&'\\24B6') AS v1_circled,
+    tenxbrain_fact_fingerprint('I') AS current_i`)).toEqual([{ datctype: 'C.UTF-8', ...native }]);
 });
 
 test('the supported en_US fingerprint vector selects en-us-v1', async () => {

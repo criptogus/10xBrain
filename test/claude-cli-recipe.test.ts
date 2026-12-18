@@ -2,7 +2,7 @@
  * Tests for the claude-cli LanguageModelV2 implementation that the
  * `claude-cli` recipe instantiates.
  *
- * Strategy: a POSIX shell stub at GBRAIN_CLAUDE_CLI_BIN emits scripted
+ * Strategy: a POSIX shell stub at TENX_CLAUDE_CLI_BIN emits scripted
  * --output-format json envelopes. Tests exercise the LanguageModelV2
  * doGenerate surface: text round trip, tool-call extraction (single +
  * multiple parallel), abort semantics, context-isolation flags. No
@@ -11,7 +11,7 @@
  * Recipe registration is also smoke-tested: getRecipe('claude-cli')
  * returns a chat-only Recipe with the right model list.
  *
- * Env isolation: GBRAIN_CLAUDE_CLI_BIN is set per-test via withEnv(),
+ * Env isolation: TENX_CLAUDE_CLI_BIN is set per-test via withEnv(),
  * NOT in beforeAll. The provider reads the env var at spawn time so
  * withEnv's save/restore in try/finally is sufficient; no leakage to
  * sibling test files in the same bun-test process.
@@ -48,7 +48,7 @@ afterAll(() => {
 });
 
 function withStubEnv<T>(fn: () => T | Promise<T>): Promise<T> {
-  return withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, fn);
+  return withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, fn);
 }
 
 function stageResponse(envelope: Record<string, unknown>): void {
@@ -101,7 +101,7 @@ describe('claude-cli recipe registration', () => {
     expect(recipe!.touchpoints.embedding).toBeUndefined();
     // Expansion IS declared. Without it `isAvailable('expansion')` is false
     // for every claude-cli model, so expandQuery() returns [query] before any
-    // model call and query expansion vanishes with no error — while `gbrain
+    // model call and query expansion vanishes with no error — while `tenxbrain
     // models doctor` still shows the touchpoint green (its probe calls chat()
     // with an explicit model override and never consults the recipe).
     expect(recipe!.touchpoints.expansion).toBeDefined();
@@ -227,7 +227,7 @@ describe('claude-cli LanguageModel — tool use', () => {
       expect(result.finishReason).toBe('tool-calls');
       expect(result.content).toHaveLength(2);
       expect(result.content[0]).toMatchObject({ type: 'text', text: 'I will look up the pattern first.' });
-      // #4155: the model-supplied id is NEVER trusted for uniqueness — gbrain
+      // #4155: the model-supplied id is NEVER trusted for uniqueness — tenxbrain
       // mints its own (the subprocess has no cross-turn memory and repeats
       // short ids like toolu_01, violating uniq_subagent_tools_use_id).
       expect(result.content[1]).toMatchObject({
@@ -756,7 +756,7 @@ describe('claude-cli LanguageModel — context isolation', () => {
       const model = new ClaudeCliLanguageModel('claude-sonnet-4-6');
       await model.doGenerate({
         prompt: [
-          { role: 'system', content: 'You are gbrain subagent.' },
+          { role: 'system', content: 'You are tenxbrain subagent.' },
           userMessage('hi'),
         ],
       } as LanguageModelV2CallOptions);
@@ -773,12 +773,12 @@ describe('claude-cli LanguageModel — context isolation', () => {
       // Agent-isolation hardening: no built-in tools, no inherited MCP servers.
       expect(argv).toContain('--tools');
       expect(argv).toContain('--strict-mcp-config');
-      // #5820: user/project hooks never run in the child (gbrain's own Stop
+      // #5820: user/project hooks never run in the child (tenxbrain's own Stop
       // hook would bank this call as a conversation).
       expect(argv[argv.indexOf('--settings') + 1]).toBe('{"disableAllHooks":true}');
       expect(argv).toContain('--system-prompt');
-      expect(argv).toContain('You are gbrain subagent.');
-      expect(cwd).toMatch(/gbrain-claude-cli-cwd-\d+$/);
+      expect(argv).toContain('You are tenxbrain subagent.');
+      expect(cwd).toMatch(/tenxbrain-claude-cli-cwd-\d+$/);
 
       const fastStub = [
         '#!/bin/sh',
@@ -1208,7 +1208,7 @@ describe('claude-cli LanguageModel — abort + error envelopes', () => {
     // A missing binary must surface as a rejected promise via the spawn 'error'
     // handler; the child stdin 'error' (EPIPE) handler swallows the pipe failure
     // so it never escalates to an unhandled rejection that would down the worker.
-    await withEnv({ GBRAIN_CLAUDE_CLI_BIN: join(stubDir, 'nonexistent-claude') }, async () => {
+    await withEnv({ TENX_CLAUDE_CLI_BIN: join(stubDir, 'nonexistent-claude') }, async () => {
       const { ClaudeCliLanguageModel, claudeCliSpawnRetry } = await import('../src/core/ai/providers/claude-cli-language-model.ts');
       const savedDelays = claudeCliSpawnRetry.delaysMs;
       claudeCliSpawnRetry.delaysMs = [];

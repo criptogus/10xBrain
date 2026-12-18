@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { assertFreshPreparationAttemptsColumn, assertUpgradedPreparationAttemptsColumn } from './helpers/preparation-attempts-migration.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-preparation-attempts-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-preparation-attempts-'));
 let engine: PGLiteEngine;
 
 beforeAll(async () => {

@@ -1,6 +1,6 @@
 /**
  * Child process for `test/e2e/repair-stuck-recovery-postgres.test.ts` (#6650): runs one
- * `gbrain repair stuck-recovery` apply against a Postgres test database and blocks at the named fault seam, so the
+ * `tenxbrain repair stuck-recovery` apply against a Postgres test database and blocks at the named fault seam, so the
  * parent can SIGKILL it there while it holds the worktree lock and the journal is mid-step.
  * Prints one JSON line per event on stdout: `{event:'boundary', point}` or `{event:'done', outcomes}` / `{event:'failure', message}`.
  */

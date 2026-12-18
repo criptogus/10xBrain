@@ -22,7 +22,7 @@ import { configDir, configPath, loadConfigFileOnly } from '../../../core/config.
 import { DEFAULT_BYTES_WARN } from '../../../core/content-sanity.ts';
 import type { BrainEngine } from '../../../core/engine.ts';
 import { rethrowCapabilityRefusal } from '../../../core/engine-capability-refusal.ts';
-import { loadGbrainEnvFile } from '../../../core/gbrain-env-file.ts';
+import { loadtenxbrainEnvFile } from '../../../core/tenxbrain-env-file.ts';
 import { isSegmentedPage, pageBodyBytes } from '../../../core/page-body/page-shape.ts';
 import { preparationConfigView } from '../../../core/persistence/config-snapshot.ts';
 import { ReadDeadlineError, withReadDeadline } from '../../../core/read-deadline.ts';
@@ -86,7 +86,7 @@ function needsPreparationConfigView(kind: BrainEngine['kind']): boolean {
 }
 
 async function resolveSettlementBytesWarn(engine: BrainEngine): Promise<{ bytesWarn: number; disabled: boolean }> {
-  loadGbrainEnvFile(configDir);
+  loadtenxbrainEnvFile(configDir);
   const file = loadConfigFileOnly();
   if ((file === null && lstatSync(configPath(), { throwIfNoEntry: false })) || typeof file !== 'object' || Array.isArray(file)) {
     throw new Error('Cannot read content-sanity settings from config.json');
@@ -95,9 +95,9 @@ async function resolveSettlementBytesWarn(engine: BrainEngine): Promise<{ bytesW
   if (local !== undefined && (!local || typeof local !== 'object' || Array.isArray(local))) {
     throw new Error('Invalid content_sanity settings');
   }
-  const envWarn = parseInt(process.env.GBRAIN_PAGE_WARN_BYTES ?? '', 10);
+  const envWarn = parseInt(process.env.TENX_PAGE_WARN_BYTES ?? '', 10);
   const localWarn = Number.isFinite(envWarn) && envWarn > 0 ? envWarn : local?.bytes_warn;
-  const localDisabled = process.env.GBRAIN_NO_SANITY === '1' ? true : local?.disabled;
+  const localDisabled = process.env.TENX_NO_SANITY === '1' ? true : local?.disabled;
   if (localDisabled === true) return { bytesWarn: localWarn ?? DEFAULT_BYTES_WARN, disabled: true };
   if (localDisabled !== undefined && typeof localDisabled !== 'boolean') throw new Error('Invalid content_sanity.disabled');
   if (localWarn !== undefined && (!Number.isInteger(localWarn) || localWarn <= 0)) throw new Error('Invalid content_sanity.bytes_warn');
@@ -223,16 +223,16 @@ async function runContentSanity(ctx: DoctorContext): Promise<Check[]> {
   // - scraper_junk_pages: capped 1000-most-recent default + --content-audit
   //   opt-in for full scan (D10 mirrors --index-audit precedent). Applies
   //   the assessor per-page on title + 2KB head-slice + frontmatter.
-  // - content_sanity_audit_recent: reads ~/.gbrain/audit/content-sanity-*.jsonl
+  // - content_sanity_audit_recent: reads ~/.tenxbrain/audit/content-sanity-*.jsonl
   //   over the last 7 days, aggregates by event type + source. Caveat
   //   (Codex r1 #14): JSONL is local-only — multi-host operators should
-  //   share GBRAIN_AUDIT_DIR. Message names this so the limitation is
+  //   share TENX_AUDIT_DIR. Message names this so the limitation is
   //   visible at the doctor surface.
   const fullContentAudit = args.includes('--content-audit');
   progress.heartbeat('oversized_pages');
   try {
     // #6526: the write gate's bytes_block (the DB config plane over file and env),
-    // so a `gbrain config set content_sanity.bytes_block N` reaches this check too.
+    // so a `tenxbrain config set content_sanity.bytes_block N` reaches this check too.
     const configEngine = needsPreparationConfigView(engine.kind) && currentStatementDeadline()?.deadlineAt != null
       ? await preparationConfigView(deadlineBoundEngine(engine))
       : engine;
@@ -251,7 +251,7 @@ async function runContentSanity(ctx: DoctorContext): Promise<Check[]> {
     );
     // #7145: a full list means more pages exceed the block; the count is then a floor.
     const capped = rows.length > OVERSIZED_LIST_LIMIT;
-    // Pages an older gbrain stored chunkless for size that now fit under the block: the free backfill re-indexes them.
+    // Pages an older tenxbrain stored chunkless for size that now fit under the block: the free backfill re-indexes them.
     // chunk-visibility-ok: counts pages with no chunk row at all (any generation), the chunk safety net's own test
     const [skipped] = await engine.executeRaw<{ n: number; chunkless: number }>(`SELECT COUNT(*)::int AS n,
          COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM content_chunks cc WHERE cc.page_id = p.id))::int AS chunkless FROM pages p
@@ -270,11 +270,11 @@ async function runContentSanity(ctx: DoctorContext): Promise<Check[]> {
         name: 'oversized_pages',
         status: 'warn',
         // #7184: a marked page keeps its chunks once healed or rewritten, so say how many are truly invisible.
-        message: `${backfillable} page(s) still carry the size-skip marker an older gbrain wrote, and now fit under the ${bytesBlock}-byte bytes_block: `
+        message: `${backfillable} page(s) still carry the size-skip marker an older tenxbrain wrote, and now fit under the ${bytesBlock}-byte bytes_block: `
           + `${chunklessMarked} have no chunks, so not even keyword search finds them, and ${backfillable - chunklessMarked} are keyword-only with no vectors. `
-          + 'A page whose rewrite fails (an invalid fence, for example) keeps the marker until its content is repaired. Fix: gbrain reindex --oversized (free, CPU only; pages over 1 MiB then wait for embedding approval).',
+          + 'A page whose rewrite fails (an invalid fence, for example) keeps the marker until its content is repaired. Fix: tenxbrain reindex --oversized (free, CPU only; pages over 1 MiB then wait for embedding approval).',
         details: { marked: backfillable, chunkless: chunklessMarked },
-        fix: agentFix(['gbrain', 'reindex', '--oversized'], 'Re-chunks the size-skipped pages so keyword search finds them; it calls no paid provider and holds large pages for embedding approval.',
+        fix: agentFix(['tenxbrain', 'reindex', '--oversized'], 'Re-chunks the size-skipped pages so keyword search finds them; it calls no paid provider and holds large pages for embedding approval.',
           'oversized_pages', { docs: 'docs/guides/memory-boundaries.md#large-pages-upgrade' }),
       });
     } else if (rows.length === 0) {
@@ -382,7 +382,7 @@ async function runContentSanity(ctx: DoctorContext): Promise<Check[]> {
       checks.push({
         name: 'content_sanity_audit_recent',
         status: 'ok',
-        message: 'No content-sanity events in last 7 days (audit JSONL is local to this host; share GBRAIN_AUDIT_DIR for multi-host visibility)',
+        message: 'No content-sanity events in last 7 days (audit JSONL is local to this host; share TENX_AUDIT_DIR for multi-host visibility)',
       });
     } else {
       const { activeEvents, settledCount, bytesWarn } = await settleOversizeWarnEvents(engine, events);
@@ -414,9 +414,9 @@ async function runContentSanity(ctx: DoctorContext): Promise<Check[]> {
           (softBlocked > 0 || activeEvents.length >= 10) ? 'warn' : 'ok';
       const settledSuffix = settledCount > 0
         ? (activeEvents.length === 0
-          ? `0 active events (${settledCount} historical oversize warn event(s) settled — pages now deleted or <= ${bytesWarn} bytes). (Local audit only — multi-host operators set GBRAIN_AUDIT_DIR.)`
-          : `${activeEvents.length} events (hard=${hardBlocked} [hard_block=${summary.by_type.hard_block} reject=${summary.by_type.reject} quarantine=${summary.by_type.quarantine}] soft=${softBlocked} [soft_block=${summary.by_type.soft_block} flag=${summary.by_type.flag}] warn=${summary.by_type.warn})${topPatterns ? ', patterns: ' + topPatterns : ''}${topSources ? ', sources: ' + topSources : ''}; ${settledCount} historical oversize warn event(s) settled. (Local audit only — multi-host operators set GBRAIN_AUDIT_DIR.)`)
-        : `${events.length} events (hard=${hardBlocked} [hard_block=${summary.by_type.hard_block} reject=${summary.by_type.reject} quarantine=${summary.by_type.quarantine}] soft=${softBlocked} [soft_block=${summary.by_type.soft_block} flag=${summary.by_type.flag}] warn=${summary.by_type.warn})${topPatterns ? ', patterns: ' + topPatterns : ''}${topSources ? ', sources: ' + topSources : ''}. (Local audit only — multi-host operators set GBRAIN_AUDIT_DIR.)`;
+          ? `0 active events (${settledCount} historical oversize warn event(s) settled — pages now deleted or <= ${bytesWarn} bytes). (Local audit only — multi-host operators set TENX_AUDIT_DIR.)`
+          : `${activeEvents.length} events (hard=${hardBlocked} [hard_block=${summary.by_type.hard_block} reject=${summary.by_type.reject} quarantine=${summary.by_type.quarantine}] soft=${softBlocked} [soft_block=${summary.by_type.soft_block} flag=${summary.by_type.flag}] warn=${summary.by_type.warn})${topPatterns ? ', patterns: ' + topPatterns : ''}${topSources ? ', sources: ' + topSources : ''}; ${settledCount} historical oversize warn event(s) settled. (Local audit only — multi-host operators set TENX_AUDIT_DIR.)`)
+        : `${events.length} events (hard=${hardBlocked} [hard_block=${summary.by_type.hard_block} reject=${summary.by_type.reject} quarantine=${summary.by_type.quarantine}] soft=${softBlocked} [soft_block=${summary.by_type.soft_block} flag=${summary.by_type.flag}] warn=${summary.by_type.warn})${topPatterns ? ', patterns: ' + topPatterns : ''}${topSources ? ', sources: ' + topSources : ''}. (Local audit only — multi-host operators set TENX_AUDIT_DIR.)`;
       checks.push({
         name: 'content_sanity_audit_recent',
         status,
@@ -484,7 +484,7 @@ async function runQuarantine(ctx: DoctorContext): Promise<Check[]> {
       name: 'quarantined_pages',
       status: n > 0 ? 'warn' : 'ok',
       message: n > 0
-        ? `${n} page(s) quarantined as junk (hidden from search). Review with 'gbrain quarantine list'; clear a false positive with 'gbrain quarantine clear <slug> --force' (it stays cleared until the page changes; a pattern that misfires brain-wide is turned off with content_sanity.disabled_patterns).`
+        ? `${n} page(s) quarantined as junk (hidden from search). Review with 'tenxbrain quarantine list'; clear a false positive with 'tenxbrain quarantine clear <slug> --force' (it stays cleared until the page changes; a pattern that misfires brain-wide is turned off with content_sanity.disabled_patterns).`
         : 'No quarantined pages',
     });
   } catch (err) {
@@ -506,7 +506,7 @@ async function runQuarantine(ctx: DoctorContext): Promise<Check[]> {
       name: 'flagged_pages',
       status: n > 0 ? 'warn' : 'ok',
       message: n > 0
-        ? `${n} page(s) flagged (markup-heavy or oversize) — still searchable, agent warned on retrieval. Review with 'gbrain quarantine list --include-flagged'.`
+        ? `${n} page(s) flagged (markup-heavy or oversize) — still searchable, agent warned on retrieval. Review with 'tenxbrain quarantine list --include-flagged'.`
         : 'No flagged pages',
     });
   } catch (err) {
@@ -536,7 +536,7 @@ async function runFrontmatter(ctx: DoctorContext): Promise<Check[]> {
   // scanBrainSources walks every registered source's local_path on disk
   // (not from the DB), invoking parseMarkdown(..., {validate:true}) per
   // file. Reports per-source counts grouped by error code. The fix path is
-  // `gbrain frontmatter validate <source-path> --fix`, which writes .bak
+  // `tenxbrain frontmatter validate <source-path> --fix`, which writes .bak
   // backups so it works for both git and non-git brain repos.
   //
   // v0.38.2.0 wave (this PR supersedes PR #1287):
@@ -554,7 +554,7 @@ async function runFrontmatter(ctx: DoctorContext): Promise<Check[]> {
   //    (source has ~M pages in DB)" message when the deadline fires. The
   //    `partial` and `aborted_at_source` fields on AuditReport feed the
   //    JSON consumer.
-  //  - Configurable via GBRAIN_DOCTOR_FM_TIMEOUT_MS (default 30000ms).
+  //  - Configurable via TENX_DOCTOR_FM_TIMEOUT_MS (default 30000ms).
   progress.heartbeat('frontmatter_integrity');
   const fmHb = startHeartbeat(progress, 'scanning frontmatter…');
   const { frontmatterScanTimeoutMs, frontmatterRepairableFromReport } = await import('./frontmatter-repairable.ts');
@@ -610,12 +610,12 @@ async function runFrontmatter(ctx: DoctorContext): Promise<Check[]> {
           continue;
         }
         if (src.status === 'skipped') {
-          // Codex adversarial #1: `gbrain frontmatter validate` takes a
+          // Codex adversarial #1: `tenxbrain frontmatter validate` takes a
           // filesystem PATH, not a source id. Pre-fix the hint pointed users
           // at a command that would fail with "no such directory" — breaking
           // the very remediation path this PR ships to give them.
           sourceMessages.push(
-            `${src.source_id}: NOT SCANNED (timeout — run \`gbrain frontmatter validate ${src.source_path}\`)`,
+            `${src.source_id}: NOT SCANNED (timeout — run \`tenxbrain frontmatter validate ${src.source_path}\`)`,
           );
           continue;
         }
@@ -636,12 +636,12 @@ async function runFrontmatter(ctx: DoctorContext): Promise<Check[]> {
           .join(', ');
         sourceMessages.push(`${src.source_id}: ${src.total} (${codes})`);
       }
-      const repairHint = 'Fix: gbrain repair frontmatter --source <id> previews the line fix for every file it can repair (and names the manual fix for the rest, '
-        + 'such as a missing opening ---); on an unmanaged checkout gbrain frontmatter validate <source-path> --fix applies the same safe fixes';
+      const repairHint = 'Fix: tenxbrain repair frontmatter --source <id> previews the line fix for every file it can repair (and names the manual fix for the rest, '
+        + 'such as a missing opening ---); on an unmanaged checkout tenxbrain frontmatter validate <source-path> --fix applies the same safe fixes';
       const sourcesWithIssues = report.per_source.filter(src => src.total > 0).map(src => src.source_id);
-      const missingHint = missing.length ? `Restore the missing directory, or point the source at its checkout with gbrain sources set-path <id> <path>. ` : '';
+      const missingHint = missing.length ? `Restore the missing directory, or point the source at its checkout with tenxbrain sources set-path <id> <path>. ` : '';
       const fixHint = missingHint + (report.partial
-        ? `Raise GBRAIN_DOCTOR_FM_TIMEOUT_MS and run gbrain doctor --only frontmatter_integrity --budget-ms 0 (doctor's own deadline can stop the walk first; an explicit --budget-ms with --only lifts it), or run \`gbrain frontmatter validate <source-path>\` directly. ${repairHint}`
+        ? `Raise TENX_DOCTOR_FM_TIMEOUT_MS and run tenxbrain doctor --only frontmatter_integrity --budget-ms 0 (doctor's own deadline can stop the walk first; an explicit --budget-ms with --only lifts it), or run \`tenxbrain frontmatter validate <source-path>\` directly. ${repairHint}`
         : repairHint);
       checks.push({
         name: 'frontmatter_integrity',
@@ -654,7 +654,7 @@ async function runFrontmatter(ctx: DoctorContext): Promise<Check[]> {
           `${report.total} frontmatter issue(s)` +
           (report.partial ? ` (PARTIAL SCAN — timeout after ${fmTimeoutMs / 1000}s)` : '') +
           `. ${sourceMessages.join('; ')}. ${fixHint}`,
-        ...(sourcesWithIssues.length === 1 ? { fix: agentFix(['gbrain', 'repair', 'frontmatter', '--source', sourcesWithIssues[0]!],
+        ...(sourcesWithIssues.length === 1 ? { fix: agentFix(['tenxbrain', 'repair', 'frontmatter', '--source', sourcesWithIssues[0]!],
           'Previews the line fix for each file the repair can fix and names the manual fix for the rest; it writes nothing.', 'frontmatter_integrity',
           { docs: 'docs/guides/repair.md#frontmatter' }) } : missing.length ? { fix_unavailable_reason: 'operator_judgement' as const } : {}),
       });

@@ -1,5 +1,5 @@
 /**
- * #8683: a browser MCP client on an allowlisted origin may send X-Gbrain-Client.
+ * #8683: a browser MCP client on an allowlisted origin may send X-tenxbrain-Client.
  *
  * Protects: both HTTP transports (the OAuth serve --http mount and the legacy bearer transport) list the header in
  * their CORS preflight's Access-Control-Allow-Headers, from one shared list, so a browser client that names itself
@@ -15,11 +15,11 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { startHttpTransport } from '../src/mcp/http-transport.ts';
 import { RateLimiter } from '../src/mcp/rate-limit.ts';
-import { GBRAIN_CLIENT_HEADER } from '../src/mcp/result-rows.ts';
+import { TENX_CLIENT_HEADER } from '../src/mcp/result-rows.ts';
 import { buildServeHttpApp } from '../src/commands/serve-http.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-describe('#8683 CORS preflight allows X-Gbrain-Client on both HTTP transports', () => {
+describe('#8683 CORS preflight allows X-tenxbrain-Client on both HTTP transports', () => {
   const ORIGIN = 'https://allowed.example';
   let engine: BrainEngine;
   let http: Server;
@@ -30,7 +30,7 @@ describe('#8683 CORS preflight allows X-Gbrain-Client on both HTTP transports', 
     await db.connect({});
     await db.initSchema();
     engine = db;
-    await withEnv({ GBRAIN_HTTP_CORS_ORIGIN: ORIGIN }, async () => {
+    await withEnv({ TENX_HTTP_CORS_ORIGIN: ORIGIN }, async () => {
       const app = express();
       http = await new Promise(resolve => { const listener = app.listen(0, '127.0.0.1', () => resolve(listener)); });
       const port = (http.address() as AddressInfo).port;
@@ -50,16 +50,16 @@ describe('#8683 CORS preflight allows X-Gbrain-Client on both HTTP transports', 
 
   const allowed = async (port: number) => {
     const response = await fetch('http://127.0.0.1:' + port + '/mcp', { method: 'OPTIONS', headers: {
-      Origin: ORIGIN, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization, content-type, x-gbrain-client' } });
+      Origin: ORIGIN, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization, content-type, x-tenxbrain-client' } });
     expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
     return (response.headers.get('access-control-allow-headers') ?? '').toLowerCase().split(/\s*,\s*/);
   };
 
-  test('the OAuth serve --http mount and the legacy transport allow the same headers, X-Gbrain-Client included', async () => {
+  test('the OAuth serve --http mount and the legacy transport allow the same headers, X-tenxbrain-Client included', async () => {
     const oauth = await allowed((http.address() as AddressInfo).port);
     const bearer = await allowed(legacy.port);
-    expect(oauth).toContain(GBRAIN_CLIENT_HEADER.toLowerCase());
-    expect(bearer).toContain(GBRAIN_CLIENT_HEADER.toLowerCase());
+    expect(oauth).toContain(TENX_CLIENT_HEADER.toLowerCase());
+    expect(bearer).toContain(TENX_CLIENT_HEADER.toLowerCase());
     expect([...bearer].sort()).toEqual([...oauth].sort());
   });
 });

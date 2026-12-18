@@ -15,21 +15,21 @@ export const WRITER = '0b0b0b0b-0000-4000-8000-000000000001';
 export const QUEUED_REQUEST = '0a0a0a0a-0000-4000-8000-0000000000a1';
 export const CONNECTOR = { kind: 'api', remote_url: 'https://example.invalid/x', credential_cmd: 'pass show x', federated: true, strategy: 'latest' };
 
-export const brainDir = (root: string): string => join(root, '.gbrain', 'brain.rust');
+export const brainDir = (root: string): string => join(root, '.tenxbrain', 'brain.rust');
 
 /** A managed home: config, one managed folder with a note, an install receipt. The brain is not opened. */
 export function makeHome(root: string): void {
-  mkdirSync(join(root, '.gbrain'), { recursive: true, mode: 0o700 });
+  mkdirSync(join(root, '.tenxbrain'), { recursive: true, mode: 0o700 });
   mkdirSync(join(root, 'memory'), { recursive: true });
   writeFileSync(join(root, 'memory', 'note.md'), '# Private memory\nPreserve this file.\n');
-  privateWrite(join(root, '.gbrain', 'config.json'), JSON.stringify({ engine: 'rust', database_path: brainDir(root), embedding_disabled: true }));
+  privateWrite(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'rust', database_path: brainDir(root), embedding_disabled: true }));
   writeInstallReceipt({ format_version: 1, installation_id: randomUUID(), root, harness: 'grok-bot', source_id: 'managed',
     database_path: brainDir(root), state: 'ready', initialized: true, adopted: false, managed_paths: ['memory'], owned_files: {},
     native: { skill_id: 'old-skill', routine_id: 'old-routine', verification: 'unverified' }, search_mode_confirmation_required: false,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
 }
 
-/** Seeds the brain at `<root>/.gbrain/brain.rust`: sources, pages with origins, settings, a live job. `extra` adds more, e.g. `liveAuthority`. */
+/** Seeds the brain at `<root>/.tenxbrain/brain.rust`: sources, pages with origins, settings, a live job. `extra` adds more, e.g. `liveAuthority`. */
 export async function seedBrain(addon: RustAddon, root: string, extra?: (brain: any) => Promise<unknown>): Promise<void> {
   const store = await openRustStore(addon, brainDir(root));
   const b = store.brain;
@@ -91,7 +91,7 @@ export async function archiveFromSnapshot(root: string, output: string, snapshot
 async function writeForgedArchive(root: string, output: string, snapshot: string, manifest: StoreSnapshotManifest, listed: ArchivedSource[], change?: (metadata: Record<string, any>) => void, damage?: (snapshotDir: string) => void): Promise<void> {
   const sources = listed.map(s => ({ id: s.id, incarnation: s.incarnation, local_path: s.local_path,
     managed_relative_path: s.local_path === join(root, 'memory') ? 'memory' : null }));
-  const metadata: Record<string, any> = { kind: 'gbrain-rust', created_at: new Date().toISOString(), gbrain_version: 'test', schema_version: manifest.schema_version,
+  const metadata: Record<string, any> = { kind: 'tenxbrain-rust', created_at: new Date().toISOString(), tenxbrain_version: 'test', schema_version: manifest.schema_version,
     original_root: root, classification: 'sensitive-full-database-state',
     store: { engine_format_version: manifest.engine_format_version, generation: manifest.generation, brain_id: manifest.brain_id, schema_version: manifest.schema_version,
       snapshot_manifest_sha256: createHash('sha256').update(readFileSync(join(snapshot, 'SNAPSHOT.json'))).digest('hex') },
@@ -99,7 +99,7 @@ async function writeForgedArchive(root: string, output: string, snapshot: string
   change?.(metadata);
   damage?.(snapshot);
   const config = join(snapshot, 'config.json');
-  writeFileSync(config, readFileSync(join(root, '.gbrain', 'config.json')));
+  writeFileSync(config, readFileSync(join(root, '.tenxbrain', 'config.json')));
   await writeBackupArchive(output, metadata, [
     ...['records.redb', 'FORMAT', 'SNAPSHOT.json'].map(name => ({ path: `store/${name}`, file: join(snapshot, name) })),
     { path: 'config.json', file: config }, { path: 'files/memory/note.md', file: join(root, 'memory', 'note.md') },

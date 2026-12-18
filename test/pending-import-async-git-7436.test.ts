@@ -35,7 +35,7 @@ async function pendingImportPage(engine: BrainEngine, ctx: Parameters<typeof sub
   return { snapshot, row: { source_id: 'default', worktree_id: binding!.worktree_id, slug } };
 }
 function gitShim(script: (realGit: string) => string): string {
-  const shims = mkdtempSync(join(tmpdir(), 'gbrain-slow-git-'));
+  const shims = mkdtempSync(join(tmpdir(), 'tenxbrain-slow-git-'));
   writeFileSync(join(shims, 'git'), script(Bun.which('git')!));
   chmodSync(join(shims, 'git'), 0o755);
   return shims;
@@ -56,7 +56,7 @@ describe('#7436 pending-import Git check during page preparation', () => {
     const snapshot = await engine.readPageSnapshot(slug, { sourceId: 'default' });
     const [binding] = await engine.executeRaw<{ worktree_id: string }>("SELECT worktree_id FROM persistence_source_bindings WHERE source_id='default'");
     const realGit = Bun.which('git')!;
-    const shims = mkdtempSync(join(tmpdir(), 'gbrain-slow-git-'));
+    const shims = mkdtempSync(join(tmpdir(), 'tenxbrain-slow-git-'));
     writeFileSync(join(shims, 'git'), `#!/bin/sh\nsleep 0.4\nPATH='${process.env.PATH}' exec "${realGit}" "$@"\n`);
     chmodSync(join(shims, 'git'), 0o755);
     const clock = startClaimPhase();
@@ -79,7 +79,7 @@ describe('#7436 pending-import Git check during page preparation', () => {
 
   test.skipIf(process.platform === 'win32')('the preparation deadline kills the Git process group and the preparation stops', () => managedBrain(async ({ engine, ctx, root }) => {
     const { snapshot, row } = await pendingImportPage(engine, ctx, root);
-    const pids = join(mkdtempSync(join(tmpdir(), 'gbrain-git-pids-')), 'pids');
+    const pids = join(mkdtempSync(join(tmpdir(), 'tenxbrain-git-pids-')), 'pids');
     // hash-object ignores SIGTERM and leaves a grandchild that does too, both outliving any deadline: only the group SIGKILL ends them.
     const shims = gitShim(realGit => `#!/bin/sh\nfor a in "$@"; do if [ "$a" = "hash-object" ]; then trap '' TERM; sleep 120 & echo "$PPID $$ $!" >> ${pids}; wait; fi; done\nPATH='${process.env.PATH}' exec "${realGit}" "$@"\n`);
     const deadline = new AbortController();

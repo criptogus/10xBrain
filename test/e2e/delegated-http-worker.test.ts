@@ -18,7 +18,7 @@ const databaseUrl = process.env.DATABASE_URL;
 // provider fixture. It makes no claim about a native harness or live provider.
 (databaseUrl ? test : test.skip)('HTTP delegation completes in a real worker with a bound tool and attributed spend', async () => {
   assertSafeE2eDatabaseUrl(databaseUrl!);
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-http-worker-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-http-worker-'));
   const seed = randomBytes(8).toString('hex');
   const queue = `http-worker-${seed}`;
   const slug = `notes/worker-${seed}`;
@@ -68,9 +68,9 @@ const databaseUrl = process.env.DATABASE_URL;
     }
   } });
   try {
-    mkdirSync(join(root, '.gbrain'), { mode: 0o700 });
-    writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({ ...cfg, embedding_disabled: true }), { mode: 0o600 });
-    await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    mkdirSync(join(root, '.tenxbrain'), { mode: 0o700 });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ ...cfg, embedding_disabled: true }), { mode: 0o600 });
+    await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       engine = await createEngine(cfg); await engine.connect(cfg); await engine.initSchema();
       await importFromContent(engine, slug, `---\ntitle: Worker fixture\ntype: note\n---\n${pageChallenge}`, { noEmbed: true, sourceId: 'default' });
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES ($1,$1)', [foreignSource]);
@@ -83,9 +83,9 @@ const databaseUrl = process.env.DATABASE_URL;
     await new Promise<void>(resolve => probe.close(() => resolve()));
     const base = `http://127.0.0.1:${port}`;
     const env = keylessBrainEnv(process.env, root, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_ENGINE: undefined,
-      GBRAIN_BRAIN_ID: undefined, GBRAIN_SOURCE: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined,
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_ADMIN_BOOTSTRAP_TOKEN: adminToken,
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_ENGINE: undefined,
+      TENX_BRAIN_ID: undefined, TENX_SOURCE: undefined, TENX_REMOTE_CLIENT_SECRET: undefined,
+      TENX_SKIP_STARTUP_HOOKS: '1', TENX_ADMIN_BOOTSTRAP_TOKEN: adminToken,
     });
     const spawn = (args: string[], childEnv = env) => {
       const child = Bun.spawn({ cmd: [process.execPath, '--no-env-file', cli, ...args], env: childEnv, stdin: 'ignore', stdout: 'ignore', stderr: 'pipe' });
@@ -102,7 +102,7 @@ const databaseUrl = process.env.DATABASE_URL;
     expect(ready).toBe(true);
     const login = await fetch(`${base}/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: adminToken }) });
     expect(login.status).toBe(200);
-    const cookie = login.headers.get('set-cookie')!.match(/gbrain_admin=[^;]+/)![0];
+    const cookie = login.headers.get('set-cookie')!.match(/tenxbrain_admin=[^;]+/)![0];
     const grantResponse = await fetch(`${base}/admin/api/grants`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie },
       body: JSON.stringify({ name: queue, harness: 'generic', profile: 'delegating-agent', url: `${base}/mcp`, patch: { boundTools: ['get_page'] } }),
@@ -113,7 +113,7 @@ const databaseUrl = process.env.DATABASE_URL;
     if (typeof clientId !== 'string') throw new Error('Grant did not return a client identity');
     expect(grant.boundMaxConcurrent).toBe(1);
     expect(grant.budgetUsdPerDay).toBeNull();
-    client = new Client({ name: 'gbrain-worker-fixture', version: '1' }, { capabilities: {} });
+    client = new Client({ name: 'tenxbrain-worker-fixture', version: '1' }, { capabilities: {} });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${credentials.access_token}` } } }));
     const submitted = await client.callTool({ name: 'submit_agent', arguments: {
       prompt: `Read ${slug} with get_page and return its result.`, model: 'anthropic:claude-sonnet-4-6', queue, max_turns: 2,

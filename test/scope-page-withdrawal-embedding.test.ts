@@ -71,14 +71,14 @@ for (const backend of testBackends()) describe(`scope-page withdrawal vs embeddi
   }
 
   const withdraw = (subject: string, claim: string, visibility = 'world') => engine.executeRaw(
-    'INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, $2, $3, gbrain_fact_fingerprint($4))',
+    'INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, $2, $3, tenxbrain_fact_fingerprint($4))',
     [SOURCE, visibility, subject, claim]);
 
   async function state(id: number) {
     const [row] = await engine.executeRaw<{ subject: string; expired: boolean; covered: boolean; last_written_at: string | null }>(
       `SELECT ${factWithdrawalSubjectSql('f')} AS subject, f.expired_at IS NOT NULL AS expired, f.last_written_at::text AS last_written_at,
          EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id = f.source_id AND w.visibility = f.visibility
-           AND w.fact_hash IN (gbrain_fact_fingerprint(f.fact), gbrain_fact_fingerprint_v1(f.fact)) AND ${withdrawalCoversFactSql('w', 'f')}) AS covered
+           AND w.fact_hash IN (tenxbrain_fact_fingerprint(f.fact), tenxbrain_fact_fingerprint_v1(f.fact)) AND ${withdrawalCoversFactSql('w', 'f')}) AS covered
        FROM facts f WHERE f.id = $1`, [id]);
     return row;
   }
@@ -155,7 +155,7 @@ for (const backend of testBackends()) describe(`scope-page withdrawal vs embeddi
     await engine.executeRaw(`INSERT INTO facts (source_id, fact, kind, source, visibility, entity_slug)
       SELECT $1, 'bulk claim ' || n, 'fact', 'notes', 'world', ${entity} FROM generate_series(1, 1200) n`, [source]);
     await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-      SELECT $1, 'world', 'people/sample-' || n, gbrain_fact_fingerprint('other claim ' || n) FROM generate_series(1, 200) n`, [source]);
+      SELECT $1, 'world', 'people/sample-' || n, tenxbrain_fact_fingerprint('other claim ' || n) FROM generate_series(1, 200) n`, [source]);
     await engine.executeRaw('ANALYZE facts');
     await engine.executeRaw('ANALYZE fact_withdrawals');
     let sql = '';
@@ -190,7 +190,7 @@ for (const backend of testBackends()) describe(`scope-page withdrawal vs embeddi
     await engine.executeRaw(`INSERT INTO facts (source_id, fact, kind, source, visibility, entity_slug)
       SELECT $1, 'scoped claim ' || n, 'fact', 'notes', 'world', 'ghost-scoped-' || n FROM generate_series(1, 150) n`, [local]);
     await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
-      SELECT $1, 'world', 'people/sample-' || n, gbrain_fact_fingerprint('other source claim ' || n) FROM generate_series(1, 2500) n`, [other]);
+      SELECT $1, 'world', 'people/sample-' || n, tenxbrain_fact_fingerprint('other source claim ' || n) FROM generate_series(1, 2500) n`, [other]);
     await engine.executeRaw('ANALYZE facts');
     await engine.executeRaw('ANALYZE fact_withdrawals');
     let sql = '';

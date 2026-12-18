@@ -19,7 +19,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { serializeMarkdown } from '../src/core/markdown.ts';
 import { getPriorContextText, isCatalogToolPayload, isPartialPagePayload } from '../src/core/context/prior-context.ts';
-import { createGBrainContextEngine } from '../src/core/context-engine.ts';
+import { createTenxBrainContextEngine } from '../src/core/context-engine.ts';
 import { PROACTIVE_CANONICAL_COMPLETENESS_CUE, resolveEntitiesToPointers } from '../src/core/context/retrieval-reflex.ts';
 import { PROACTIVE_CONTEXT_VERIFICATION_CUE } from '../src/core/context/turn-context-envelope.ts';
 import { TurnTailCoordinator } from '../src/core/context/turn-tail.ts';
@@ -43,7 +43,7 @@ let engine: PGLiteEngine;
 let tmpDir: string;
 
 function makeContextEngine() {
-  return createGBrainContextEngine({
+  return createTenxBrainContextEngine({
     workspaceDir: tmpDir,
     contextFolding: false,
     resolveEntities: (candidates, opts) =>
@@ -56,7 +56,7 @@ function makeContextEngine() {
 }
 
 beforeAll(async () => {
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-ce-gst5938-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ce-gst5938-'));
   mkdirSync(join(tmpDir, 'memory'), { recursive: true });
   writeFileSync(join(tmpDir, 'memory', 'heartbeat-state.json'), JSON.stringify({ userAwake: true }));
 
@@ -123,9 +123,9 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
 
     const catalogCases: Array<{ label: string; prior: Array<{ role: string; content: unknown; [key: string]: unknown }> }> = [
       {
-        label: 'MCP-prefixed mcp__gbrain__list_pages',
+        label: 'MCP-prefixed mcp__tenxbrain__list_pages',
         prior: [
-          { role: 'toolResult', toolCallId: 'c1', toolName: 'mcp__gbrain__list_pages', content: LIST_PAGES_JSON },
+          { role: 'toolResult', toolCallId: 'c1', toolName: 'mcp__tenxbrain__list_pages', content: LIST_PAGES_JSON },
         ],
       },
       {
@@ -140,7 +140,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
       {
         label: 'OpenAI role:tool resolved via assistant tool_calls',
         prior: [
-          { role: 'assistant', content: null, tool_calls: [{ id: 'oa1', type: 'function', function: { name: 'gbrain_list_pages', arguments: '{}' } }] },
+          { role: 'assistant', content: null, tool_calls: [{ id: 'oa1', type: 'function', function: { name: 'tenxbrain_list_pages', arguments: '{}' } }] },
           { role: 'tool', tool_call_id: 'oa1', content: LIST_PAGES_JSON },
         ],
       },
@@ -270,12 +270,12 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     });
     expect(entityRead.systemPromptAddition ?? '').not.toContain(TARGET_SLUG);
 
-    // Anthropic Bash tool_result carrying opened-page JSON (`gbrain get ... --json`) or frontmatter markdown suppresses.
+    // Anthropic Bash tool_result carrying opened-page JSON (`tenxbrain get ... --json`) or frontmatter markdown suppresses.
     const anthropicBashJson = await ce.assemble({
       sessionId: 'gst5938-anthropic-bash-json',
       messages: [
         { role: 'user', content: 'Open the Calibration Ledger via shell.' },
-        { role: 'assistant', content: [{ type: 'tool_use', id: 'tu_bash_json', name: 'Bash', input: { command: `gbrain get ${TARGET_SLUG} --json` } }] },
+        { role: 'assistant', content: [{ type: 'tool_use', id: 'tu_bash_json', name: 'Bash', input: { command: `tenxbrain get ${TARGET_SLUG} --json` } }] },
         { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu_bash_json', content: GET_PAGE_JSON }] },
         { role: 'assistant', content: 'Opened via JSON.' },
         { role: 'user', content: 'What else is in the Calibration Ledger?' },
@@ -287,7 +287,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
       sessionId: 'gst5938-anthropic-bash-md',
       messages: [
         { role: 'user', content: 'Open the Calibration Ledger markdown.' },
-        { role: 'assistant', content: [{ type: 'tool_use', id: 'tu_bash_md', name: 'Bash', input: { command: `gbrain get ${TARGET_SLUG}` } }] },
+        { role: 'assistant', content: [{ type: 'tool_use', id: 'tu_bash_md', name: 'Bash', input: { command: `tenxbrain get ${TARGET_SLUG}` } }] },
         { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu_bash_md', content: `---\ntitle: ${TARGET_TITLE}\ntype: reference\n---\n# ${TARGET_TITLE}\n\nSlug: ${TARGET_SLUG}` }] },
         { role: 'assistant', content: 'Opened via markdown.' },
         { role: 'user', content: 'What else is in the Calibration Ledger?' },
@@ -309,9 +309,9 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     expect(res.systemPromptAddition ?? '').not.toContain(TARGET_SLUG);
   });
 
-  test('unnamed tool results with single-newline, CRLF, space-joined, or multi-block [gbrain ...] trailers still classify accurately (GST-6162)', async () => {
-    const notice = '[gbrain notice freshness kind=info]\nwhy: 1 page pending sync.\nnext: report';
-    const degraded = '[gbrain degraded: fts_only] Keyword fallback active.';
+  test('unnamed tool results with single-newline, CRLF, space-joined, or multi-block [tenxbrain ...] trailers still classify accurately (GST-6162)', async () => {
+    const notice = '[tenxbrain notice freshness kind=info]\nwhy: 1 page pending sync.\nnext: report';
+    const degraded = '[tenxbrain degraded: fts_only] Keyword fallback active.';
 
     // Direct parser checks for single-\n, \r\n, and space-joined MCP trailers.
     expect(isCatalogToolPayload(`${LIST_PAGES_JSON}\n${notice}`)).toBe(true);
@@ -321,11 +321,11 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     expect(isCatalogToolPayload(`{"pages":${LIST_PAGES_JSON}}\n${notice}`)).toBe(true);
     expect(isCatalogToolPayload(`{"pages":${LIST_PAGES_JSON}} ${degraded}`)).toBe(true);
 
-    // Opened page mentioning [gbrain notice ...] inside JSON content must NOT be misclassified as catalog.
+    // Opened page mentioning [tenxbrain notice ...] inside JSON content must NOT be misclassified as catalog.
     const pageWithNoticeInside = JSON.stringify({
       slug: TARGET_SLUG,
-      title: 'How [gbrain notice foo] works',
-      compiled_truth: 'Notes on [gbrain notice bar] and Calibration Ledger.',
+      title: 'How [tenxbrain notice foo] works',
+      compiled_truth: 'Notes on [tenxbrain notice bar] and Calibration Ledger.',
     });
     expect(isCatalogToolPayload(pageWithNoticeInside)).toBe(false);
     expect(isCatalogToolPayload(`${pageWithNoticeInside} ${notice}`)).toBe(false);
@@ -333,15 +333,15 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     const ce = makeContextEngine();
     const unnamedCatalogCases: Array<{ label: string; prior: Array<{ role: string; content: unknown; [k: string]: unknown }> }> = [
       {
-        label: 'unnamed role:tool with single-newline [gbrain notice]',
+        label: 'unnamed role:tool with single-newline [tenxbrain notice]',
         prior: [{ role: 'tool', tool_call_id: 'u1', content: `${LIST_PAGES_JSON}\n${notice}` }],
       },
       {
-        label: 'unnamed role:tool with CRLF [gbrain notice]',
+        label: 'unnamed role:tool with CRLF [tenxbrain notice]',
         prior: [{ role: 'tool', tool_call_id: 'u2', content: `${LIST_PAGES_JSON}\r\n${notice}` }],
       },
       {
-        label: 'unnamed role:tool with space-joined [gbrain notice]',
+        label: 'unnamed role:tool with space-joined [tenxbrain notice]',
         prior: [{ role: 'tool', tool_call_id: 'u3', content: `${LIST_PAGES_JSON} ${notice}` }],
       },
       {
@@ -390,13 +390,13 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     }
 
     // Unnamed Anthropic tool_result blocks carrying genuinely opened get_page payloads
-    // with single-newline, space-joined, or multi-block [gbrain ...] trailers MUST still suppress.
+    // with single-newline, space-joined, or multi-block [tenxbrain ...] trailers MUST still suppress.
     const openedCases: Array<{ label: string; content: unknown }> = [
       { label: 'single-newline trailer', content: `${GET_PAGE_JSON}\n${notice}` },
       { label: 'CRLF trailer', content: `${GET_PAGE_JSON}\r\n${notice}` },
       { label: 'space-joined trailer', content: `${GET_PAGE_JSON} ${notice}` },
       { label: 'multi-block MCP array [json, notice]', content: [{ type: 'text', text: GET_PAGE_JSON }, { type: 'text', text: notice }] },
-      { label: 'page mentioning [gbrain notice] in body + trailing notice', content: `${pageWithNoticeInside} ${notice}` },
+      { label: 'page mentioning [tenxbrain notice] in body + trailing notice', content: `${pageWithNoticeInside} ${notice}` },
     ];
 
     for (const c of openedCases) {
@@ -416,7 +416,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
   test('trailer stripping stays linear on long blank-line, space, and repeated notice-prefix runs without backtracking', () => {
     const manyNewlines = `header${'\n'.repeat(50_000)}footer`;
     const manySpaces = `{${' '.repeat(50_000)}not-json`;
-    const repeatedNotices = `log ${' [gbrain notice x]'.repeat(30_000)} tail`;
+    const repeatedNotices = `log ${' [tenxbrain notice x]'.repeat(30_000)} tail`;
     const t0 = performance.now();
     const out1 = getPriorContextText([
       { role: 'toolResult', toolCallId: 'perf1', content: manyNewlines },
@@ -440,10 +440,10 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
   test('shell TSV catalog output with leading notice or space-joined multiline notice still classifies as catalog', async () => {
     const ce = makeContextEngine();
     const tsv = `${TARGET_SLUG}\tproject\t2026-04-01\tCalibration Ledger\nother/page\tconcept\t2026-03-01\tOther`;
-    const notice = '[gbrain notice stale_index kind=info]\nwhy: index is behind by 1 file';
+    const notice = '[tenxbrain notice stale_index kind=info]\nwhy: index is behind by 1 file';
     const cases = [
       { label: 'leading multiline notice before TSV (merged stderr+stdout)', content: `${notice}\n\n${tsv}` },
-      { label: 'leading single-line notice before TSV', content: `[gbrain degraded: keyword_only]\n${tsv}` },
+      { label: 'leading single-line notice before TSV', content: `[tenxbrain degraded: keyword_only]\n${tsv}` },
       { label: 'space-joined multiline notice after TSV', content: `${tsv} ${notice}` },
     ];
     for (const c of cases) {
@@ -463,7 +463,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
 
   test('partial/filtered get_page reads (grep, section, lines, bytes, around_chunk_id, cursor, outline, window, #line=) do NOT suppress full-page proactive pointers (GST-6257)', async () => {
     const ce = makeContextEngine();
-    const notice = '[gbrain notice freshness kind=info]\nwhy: 1 page pending sync.';
+    const notice = '[tenxbrain notice freshness kind=info]\nwhy: 1 page pending sync.';
 
     const grepJson = JSON.stringify({
       slug: TARGET_SLUG,
@@ -509,7 +509,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
       id: TARGET_SLUG,
       title: TARGET_TITLE,
       text: 'first window of large page',
-      url: `gbrain://default/${TARGET_SLUG}`,
+      url: `tenxbrain://default/${TARGET_SLUG}`,
       metadata: { revision: 'r1', truncated: true, total_bytes: 400000, next_id: 'next-anchor' },
     });
 
@@ -524,14 +524,14 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
       {
         label: 'MCP-prefixed get_page with section arg',
         prior: [
-          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sec', name: 'mcp__gbrain__get_page', arguments: { slug: TARGET_SLUG, section: 'Thresholds' } }] },
-          { role: 'toolResult', toolCallId: 'p_sec', toolName: 'mcp__gbrain__get_page', content: sectionJson },
+          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sec', name: 'mcp__tenxbrain__get_page', arguments: { slug: TARGET_SLUG, section: 'Thresholds' } }] },
+          { role: 'toolResult', toolCallId: 'p_sec', toolName: 'mcp__tenxbrain__get_page', content: sectionJson },
         ],
       },
       {
         label: 'OpenAI role:tool get_page with JSON-string lines arg',
         prior: [
-          { role: 'assistant', content: null, tool_calls: [{ id: 'p_lines', type: 'function', function: { name: 'gbrain_get_page', arguments: JSON.stringify({ slug: TARGET_SLUG, lines: { from: 1, count: 20 } }) } }] },
+          { role: 'assistant', content: null, tool_calls: [{ id: 'p_lines', type: 'function', function: { name: 'tenxbrain_get_page', arguments: JSON.stringify({ slug: TARGET_SLUG, lines: { from: 1, count: 20 } }) } }] },
           { role: 'tool', tool_call_id: 'p_lines', content: windowJson },
         ],
       },
@@ -597,23 +597,23 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
         ],
       },
       {
-        label: 'bash gbrain get --grep CLI call',
+        label: 'bash tenxbrain get --grep CLI call',
         prior: [
-          { role: 'assistant', content: [{ type: 'tool_use', id: 'p_sh_grep', name: 'bash', input: { command: `gbrain get ${TARGET_SLUG} --grep "score floors"` } }] },
-          { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'p_sh_grep', content: `[gbrain] grep "score floors": 1 matching paragraph, 45 chars.\n-- lines 4-6 (match at 5)\n${TARGET_SLUG}: score floors` }] },
+          { role: 'assistant', content: [{ type: 'tool_use', id: 'p_sh_grep', name: 'bash', input: { command: `tenxbrain get ${TARGET_SLUG} --grep "score floors"` } }] },
+          { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'p_sh_grep', content: `[tenxbrain] grep "score floors": 1 matching paragraph, 45 chars.\n-- lines 4-6 (match at 5)\n${TARGET_SLUG}: score floors` }] },
         ],
       },
       {
-        label: 'bash gbrain get --section CLI call (OpenClaw toolResult)',
+        label: 'bash tenxbrain get --section CLI call (OpenClaw toolResult)',
         prior: [
-          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_sec', name: 'bash', arguments: { command: `gbrain get ${TARGET_SLUG} --section Thresholds` } }] },
+          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_sec', name: 'bash', arguments: { command: `tenxbrain get ${TARGET_SLUG} --section Thresholds` } }] },
           { role: 'toolResult', toolCallId: 'p_sh_sec', toolName: 'bash', content: `## Thresholds\nSee ${TARGET_SLUG} floor 0.9` },
         ],
       },
       {
         label: 'unnamed toolResult carrying CLI partial stderr note',
         prior: [
-          { role: 'toolResult', toolCallId: 'p_sh_partial', content: `[gbrain] partial page: bytes 0-400 of 300000 bytes (lines 1-20).\n${TARGET_SLUG} excerpt` },
+          { role: 'toolResult', toolCallId: 'p_sh_partial', content: `[tenxbrain] partial page: bytes 0-400 of 300000 bytes (lines 1-20).\n${TARGET_SLUG} excerpt` },
         ],
       },
       {
@@ -672,52 +672,52 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
         ],
       },
       {
-        label: 'shell gbrain get --json host-clipped unparseable JSON retaining slug',
+        label: 'shell tenxbrain get --json host-clipped unparseable JSON retaining slug',
         prior: [
-          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_clip', name: 'bash', arguments: { command: `gbrain get ${TARGET_SLUG} --json` } }] },
+          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_clip', name: 'bash', arguments: { command: `tenxbrain get ${TARGET_SLUG} --json` } }] },
           { role: 'toolResult', toolCallId: 'p_sh_clip', toolName: 'bash', content: `{"slug":"${TARGET_SLUG}","title":"${TARGET_TITLE}","compiled_truth":"clipped mid-output...` },
         ],
       },
       {
-        label: 'shell gbrain get piped into head -5 (clipped stdout with YAML frontmatter)',
+        label: 'shell tenxbrain get piped into head -5 (clipped stdout with YAML frontmatter)',
         prior: [
-          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_pipe', name: 'bash', arguments: { command: `gbrain get ${TARGET_SLUG} | head -5` } }] },
+          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_pipe', name: 'bash', arguments: { command: `tenxbrain get ${TARGET_SLUG} | head -5` } }] },
           { role: 'toolResult', toolCallId: 'p_sh_pipe', toolName: 'bash', content: `---\ntitle: ${TARGET_TITLE}\n---\nfirst lines` },
         ],
       },
       {
-        label: 'compound shell command gbrain list && kubectl get (TSV catalog must not match gbrain get)',
+        label: 'compound shell command tenxbrain list && kubectl get (TSV catalog must not match tenxbrain get)',
         prior: [
-          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_comp', name: 'bash', arguments: { command: 'gbrain list && kubectl get pods' } }] },
+          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_comp', name: 'bash', arguments: { command: 'tenxbrain list && kubectl get pods' } }] },
           { role: 'toolResult', toolCallId: 'p_sh_comp', toolName: 'bash', content: `${TARGET_SLUG}\treference\t2026-04-01\t${TARGET_TITLE}` },
         ],
       },
       {
-        label: 'shell gbrain get --json piped into jq -r .slug (bare slug stdout has no page body)',
+        label: 'shell tenxbrain get --json piped into jq -r .slug (bare slug stdout has no page body)',
         prior: [
-          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_jq', name: 'bash', arguments: { command: `gbrain get ${TARGET_SLUG} --json | jq -r .slug` } }] },
+          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_jq', name: 'bash', arguments: { command: `tenxbrain get ${TARGET_SLUG} --json | jq -r .slug` } }] },
           { role: 'toolResult', toolCallId: 'p_sh_jq', toolName: 'bash', content: TARGET_SLUG },
         ],
       },
       {
-        label: 'global-flag-first shell gbrain --brain work get piped into head -5',
+        label: 'global-flag-first shell tenxbrain --brain work get piped into head -5',
         prior: [
-          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_bf', name: 'bash', arguments: { command: `gbrain --brain work get ${TARGET_SLUG} | head -5` } }] },
+          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_bf', name: 'bash', arguments: { command: `tenxbrain --brain work get ${TARGET_SLUG} | head -5` } }] },
           { role: 'toolResult', toolCallId: 'p_sh_bf', toolName: 'bash', content: `---\ntitle: ${TARGET_TITLE}\n---\nfirst lines` },
         ],
       },
       {
-        label: 'compound shell command where a LATER gbrain get is partial (full first && partial second)',
+        label: 'compound shell command where a LATER tenxbrain get is partial (full first && partial second)',
         prior: [
-          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_mix', name: 'bash', arguments: { command: `gbrain get notes/other && gbrain get ${TARGET_SLUG} --section Thresholds` } }] },
-          { role: 'toolResult', toolCallId: 'p_sh_mix', toolName: 'bash', content: `---\ntitle: Other\n---\nOther body\n[gbrain] section Thresholds: lines 1-2\n## Thresholds\nfloor 0.9 for ${TARGET_SLUG}` },
+          { role: 'assistant', content: [{ type: 'toolCall', id: 'p_sh_mix', name: 'bash', arguments: { command: `tenxbrain get notes/other && tenxbrain get ${TARGET_SLUG} --section Thresholds` } }] },
+          { role: 'toolResult', toolCallId: 'p_sh_mix', toolName: 'bash', content: `---\ntitle: Other\n---\nOther body\n[tenxbrain] section Thresholds: lines 1-2\n## Thresholds\nfloor 0.9 for ${TARGET_SLUG}` },
         ],
       },
       {
         label: 'fetch returning quarantined empty body (metadata.quarantined.body_omitted)',
         prior: [
           { role: 'assistant', content: [{ type: 'toolCall', id: 'p_f_quar', name: 'fetch', arguments: { id: TARGET_SLUG } }] },
-          { role: 'toolResult', toolCallId: 'p_f_quar', toolName: 'fetch', content: JSON.stringify({ id: TARGET_SLUG, title: TARGET_TITLE, text: '', url: `gbrain://default/${TARGET_SLUG}`, metadata: { revision: 'r1', quarantined: { body_omitted: true } } }) },
+          { role: 'toolResult', toolCallId: 'p_f_quar', toolName: 'fetch', content: JSON.stringify({ id: TARGET_SLUG, title: TARGET_TITLE, text: '', url: `tenxbrain://default/${TARGET_SLUG}`, metadata: { revision: 'r1', quarantined: { body_omitted: true } } }) },
         ],
       },
       {
@@ -764,7 +764,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
       slug: TARGET_SLUG,
       title: TARGET_TITLE,
       type: 'reference',
-      compiled_truth: 'Docs note: [gbrain] grep "foo" and [gbrain] partial page: bytes 0-10 and "body": "grep" are CLI outputs.',
+      compiled_truth: 'Docs note: [tenxbrain] grep "foo" and [tenxbrain] partial page: bytes 0-10 and "body": "grep" are CLI outputs.',
     });
     const afterFullWithDocStrings = await ce.assemble({
       sessionId: 'gst6257-full-with-doc-strings',
@@ -783,7 +783,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
       id: TARGET_SLUG,
       title: TARGET_TITLE,
       text: '# Calibration Ledger\nFull page body with score floors.',
-      url: `gbrain://default/${TARGET_SLUG}`,
+      url: `tenxbrain://default/${TARGET_SLUG}`,
       metadata: { revision: 'r1', type: 'reference', source_id: 'default' },
     });
     const afterFullFetch = await ce.assemble({
@@ -814,22 +814,22 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     ]);
     expect(literalPriorText).toContain(literalLineSlug);
 
-    // Shell CLI gbrain get on literal #line= slug returning matching full JSON MUST also suppress.
+    // Shell CLI tenxbrain get on literal #line= slug returning matching full JSON MUST also suppress.
     const shellLiteralPriorText = getPriorContextText([
       { role: 'user', content: 'Read the literal page via CLI.' },
-      { role: 'assistant', content: [{ type: 'toolCall', id: 'tls1', name: 'bash', arguments: { command: `gbrain get '${literalLineSlug}' --json` } }] },
+      { role: 'assistant', content: [{ type: 'toolCall', id: 'tls1', name: 'bash', arguments: { command: `tenxbrain get '${literalLineSlug}' --json` } }] },
       { role: 'toolResult', toolCallId: 'tls1', toolName: 'bash', content: literalFullJson },
       { role: 'user', content: 'Follow-up.' },
     ]);
     expect(shellLiteralPriorText).toContain(literalLineSlug);
 
-    // Shell CLI gbrain get with merged stderr status banner ([gbrain] revision / valid_time) + full Markdown MUST suppress.
-    const cliBannerFullMd = `[gbrain] revision rev-42 (2026-04-01)\n[gbrain] valid_time 2026-04-01\n---\ntitle: ${TARGET_TITLE}\n---\n# ${TARGET_TITLE}\nFull body of ${TARGET_SLUG}.`;
+    // Shell CLI tenxbrain get with merged stderr status banner ([tenxbrain] revision / valid_time) + full Markdown MUST suppress.
+    const cliBannerFullMd = `[tenxbrain] revision rev-42 (2026-04-01)\n[tenxbrain] valid_time 2026-04-01\n---\ntitle: ${TARGET_TITLE}\n---\n# ${TARGET_TITLE}\nFull body of ${TARGET_SLUG}.`;
     const afterCliBanner = await ce.assemble({
       sessionId: 'gst6257-cli-banner-full',
       messages: [
         { role: 'user', content: 'Read full Calibration Ledger via CLI.' },
-        { role: 'assistant', content: [{ type: 'toolCall', id: 'cb1', name: 'bash', arguments: { command: `gbrain get ${TARGET_SLUG} --include-content` } }] },
+        { role: 'assistant', content: [{ type: 'toolCall', id: 'cb1', name: 'bash', arguments: { command: `tenxbrain get ${TARGET_SLUG} --include-content` } }] },
         { role: 'toolResult', toolCallId: 'cb1', toolName: 'bash', content: cliBannerFullMd },
         { role: 'assistant', content: 'Read.' },
         { role: 'user', content: 'Check Calibration Ledger again.' },
@@ -837,13 +837,13 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     });
     expect(afterCliBanner.systemPromptAddition ?? '').not.toContain(TARGET_SLUG);
 
-    // Shell CLI gbrain get with leading [outside guest ...] banner before full YAML frontmatter MUST suppress.
+    // Shell CLI tenxbrain get with leading [outside guest ...] banner before full YAML frontmatter MUST suppress.
     const cliGuestFullMd = `[outside guest: read-only]\n---\ntitle: ${TARGET_TITLE}\n---\n# ${TARGET_TITLE}\nFull body of ${TARGET_SLUG}.`;
     const afterCliGuest = await ce.assemble({
       sessionId: 'gst6257-cli-guest-full',
       messages: [
         { role: 'user', content: 'Read Calibration Ledger as guest.' },
-        { role: 'assistant', content: [{ type: 'toolCall', id: 'cg1', name: 'bash', arguments: { command: `gbrain get ${TARGET_SLUG}` } }] },
+        { role: 'assistant', content: [{ type: 'toolCall', id: 'cg1', name: 'bash', arguments: { command: `tenxbrain get ${TARGET_SLUG}` } }] },
         { role: 'toolResult', toolCallId: 'cg1', toolName: 'bash', content: cliGuestFullMd },
         { role: 'assistant', content: 'Read.' },
         { role: 'user', content: 'Check Calibration Ledger again.' },
@@ -851,12 +851,12 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     });
     expect(afterCliGuest.systemPromptAddition ?? '').not.toContain(TARGET_SLUG);
 
-    // Compound shell command where a LATER unrelated segment uses a pipe MUST NOT mark the full gbrain get as clipped.
+    // Compound shell command where a LATER unrelated segment uses a pipe MUST NOT mark the full tenxbrain get as clipped.
     const afterFullPlusLaterPipe = await ce.assemble({
       sessionId: 'gst6257-full-plus-later-pipe',
       messages: [
         { role: 'user', content: 'Read Calibration Ledger and inspect files.' },
-        { role: 'assistant', content: [{ type: 'toolCall', id: 'lp1', name: 'bash', arguments: { command: `gbrain get ${TARGET_SLUG} --json && ls | grep md` } }] },
+        { role: 'assistant', content: [{ type: 'toolCall', id: 'lp1', name: 'bash', arguments: { command: `tenxbrain get ${TARGET_SLUG} --json && ls | grep md` } }] },
         { role: 'toolResult', toolCallId: 'lp1', toolName: 'bash', content: GET_PAGE_JSON },
         { role: 'assistant', content: 'Done.' },
         { role: 'user', content: 'Check Calibration Ledger again.' },
@@ -897,7 +897,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     });
     expect(afterOutlineZero.systemPromptAddition ?? '').not.toContain(TARGET_SLUG);
 
-    // Non-gbrain tool outputs and non-page shell JSON containing generic fields like line_start/truncated/next_cursor are NOT dropped.
+    // Non-tenxbrain tool outputs and non-page shell JSON containing generic fields like line_start/truncated/next_cursor are NOT dropped.
     const foreignCodeToolText = getPriorContextText([
       { role: 'user', content: 'Search local code.' },
       { role: 'assistant', content: [{ type: 'toolCall', id: 'fc1', name: 'code_search', arguments: { q: 'ledger' } }] },
@@ -917,8 +917,8 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     expect(isPartialPagePayload(autoTruncatedOutlineJson)).toBe(true);
     expect(isPartialPagePayload(noneJson)).toBe(true);
     expect(isPartialPagePayload(fetchWindowedJson)).toBe(true);
-    expect(isPartialPagePayload(`[gbrain] grep "x": 1 matching paragraph, 10 chars.\n-- lines 1-2 (match at 1)\nfoo`)).toBe(true);
-    expect(isPartialPagePayload(`## Active\nfoo\n[gbrain] section Active: lines 1-2, 10 chars.`)).toBe(true);
+    expect(isPartialPagePayload(`[tenxbrain] grep "x": 1 matching paragraph, 10 chars.\n-- lines 1-2 (match at 1)\nfoo`)).toBe(true);
+    expect(isPartialPagePayload(`## Active\nfoo\n[tenxbrain] section Active: lines 1-2, 10 chars.`)).toBe(true);
     expect(isPartialPagePayload(GET_PAGE_JSON)).toBe(false);
     expect(isPartialPagePayload(fullPageMentioningPartialMarkers)).toBe(false);
     expect(isPartialPagePayload(`---\ntitle: ${TARGET_TITLE}\n---\n# ${TARGET_TITLE}\nBody`)).toBe(false);
@@ -926,7 +926,7 @@ describe('GST-5938: catalog tool results do not suppress proactive pointers to u
     // End-to-end tail_ephemeral: partial get_page(grep) on Turn 1 preserves full-page
     // proactive pointer + completeness cue in Turn 2 dynamicTail with byte-identical frozen prefix.
     const coordinator = new TurnTailCoordinator({ initialMode: 'model_request' });
-    const tailCe = createGBrainContextEngine({
+    const tailCe = createTenxBrainContextEngine({
       workspaceDir: tmpDir,
       promptCacheMode: 'tail_ephemeral',
       tailCoordinator: coordinator,

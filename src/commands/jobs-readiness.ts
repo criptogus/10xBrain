@@ -29,10 +29,10 @@ export async function checkWorkerStartup(
   const child = await checkChildReadiness({ invocation, tiniPath });
   noteChildSpendEnforcement(child.features);
   if (!child.features.includes('spend-enforcement-v1')) {
-    console.error(`[gbrain jobs] selected child ${child.version} cannot enforce spend authorizations; spend-authorized jobs are released for an upgraded worker instead of running.`);
+    console.error(`[tenxbrain jobs] selected child ${child.version} cannot enforce spend authorizations; spend-authorized jobs are released for an upgraded worker instead of running.`);
   }
   if (child.versionSkew) {
-    console.error(`[gbrain jobs] selected child version ${child.version} differs from worker ${VERSION}; required protocol and capabilities are compatible.`);
+    console.error(`[tenxbrain jobs] selected child version ${child.version} differs from worker ${VERSION}; required protocol and capabilities are compatible.`);
   }
   selectedChildIdentity = {
     executable: invocation.argsPrefix[0] ?? invocation.cmd,
@@ -44,7 +44,7 @@ export async function checkWorkerStartup(
 
 function publishRequiredWorkerStatus(update: WorkerProcessingUpdate): void {
   const published = writeWorkerProcessingStatus(update);
-  if (!published && (process.env.GBRAIN_WORKER_STATUS_PATH || process.env.GBRAIN_WORKER_STATUS_TOKEN)) {
+  if (!published && (process.env.TENX_WORKER_STATUS_PATH || process.env.TENX_WORKER_STATUS_TOKEN)) {
     const error = new Error('Worker readiness status could not be published; no jobs were admitted. Inspect the owner runtime directory and restart its owner.');
     console.error(`[health] ${error.message}`);
     throw error;

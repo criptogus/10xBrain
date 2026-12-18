@@ -1,6 +1,6 @@
 /**
  * Static MCP tool definitions and era-scoped input schema descriptors for
- * GBrain Agent Relay v2 (Section 4.2 — 10 northbound session control tools).
+ * TenxBrain Agent Relay v2 (Section 4.2 — 10 northbound session control tools).
  *
  * Strictly engine-free; zero src/relay/** or external npm runtime imports.
  */

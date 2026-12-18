@@ -49,7 +49,7 @@ function collisionRefusal(collisions: ExportCollision[], owners: Map<string, { s
   const lines = collisions.map(collision => {
     const owner = owners.get(collision.prior) ?? [...owners].find(([path]) => path.startsWith(collision.prior + '/'))?.[1];
     const fix = owner && owner.source_id !== collision.source_id
-      ? `gbrain export --source ${collision.source_id} --dir ${outDir.replace(/\/+$/, '')}-${collision.source_id}`
+      ? `tenxbrain export --source ${collision.source_id} --dir ${outDir.replace(/\/+$/, '')}-${collision.source_id}`
       : `move one of the pages: put_page its content under a new slug, then delete_page ${collision.slug}`;
     return `  - ${collision.key} -> ${collision.path} collides with ${owner?.label ?? collision.prior} (export_path_collision); fix: ${fix}`;
   });
@@ -71,8 +71,8 @@ function printEscaped(escaped: EscapedExportPage[]): void {
 
 export async function runExport(engine: BrainEngine, args: string[]): Promise<ExportReport | undefined> {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log(`Usage: gbrain export [--dir <path>] [--source <id>] [--type <type>] [--slug-prefix <prefix>]
-       gbrain export --restore-only [--source <id>] [--repo <path>] [--dir <path>] [--slug-prefix <prefix>]
+    console.log(`Usage: tenxbrain export [--dir <path>] [--source <id>] [--type <type>] [--slug-prefix <prefix>]
+       tenxbrain export --restore-only [--source <id>] [--repo <path>] [--dir <path>] [--slug-prefix <prefix>]
 
 Export a coherent point-in-time Markdown snapshot; this is not a database backup.
   --dir <path>           Output directory (default: ./export).
@@ -88,9 +88,9 @@ listed); nothing is overwritten. A page whose slug is not a portable file name
 with a slug: line, and import restores its slug.
 A signed storage link (an expiring URL with a token or signature in its query)
 is written as its stable reference (supabase://, s3:// or gs://<bucket>/<path>),
-or with its credential values replaced by REDACTED, never with its credential; gbrain files signed-url <path> makes a fresh link.
+or with its credential values replaced by REDACTED, never with its credential; tenxbrain files signed-url <path> makes a fresh link.
 Existing empty directories and unrelated files are preserved. There is no force option.
-The reserved .gbrain-export-status starts incomplete and ends with COMPLETE only
+The reserved .tenxbrain-export-status starts incomplete and ends with COMPLETE only
 after successful publication. On failure, preserve partial output and retry into
 a fresh directory. See docs/storage-tiering.md#safe-export.`);
     return;
@@ -121,7 +121,7 @@ a fresh directory. See docs/storage-tiering.md#safe-export.`);
       let repo = explicitRepo;
       if (restoreOnly) ({ source, repo } = await resolveRestoreTarget(tx, source, repo));
       const storage = restoreOnly && repo ? loadStorageConfig(repo) : null;
-      if (restoreOnly && !storage) throw new Error('--restore-only requires a storage tiering config (gbrain.yml with a storage section).');
+      if (restoreOnly && !storage) throw new Error('--restore-only requires a storage tiering config (tenxbrain.yml with a storage section).');
       const segmentedLimit = exportPayloadLimit(segmentedPageCeiling(tx.kind));
       let cursor = '0';
       for (;;) {
@@ -198,7 +198,7 @@ a fresh directory. See docs/storage-tiering.md#safe-export.`);
             if (target.escaped) {
               const suggestion = target.restorable ? null : slugPortabilityProblem(page.slug)?.suggestion ?? null;
               escaped.push({ source_id: page.source_id, slug: page.slug, path: target.path, reason: target.restorable ? 'unportable_slug' : 'segment_too_long',
-                restorable: target.restorable, fix: suggestion ? { argv: ['gbrain', 'put', suggestion] } : null });
+                restorable: target.restorable, fix: suggestion ? { argv: ['tenxbrain', 'put', suggestion] } : null });
             }
             staged.pages++;
           }
@@ -216,10 +216,10 @@ a fresh directory. See docs/storage-tiering.md#safe-export.`);
     progress.finish();
     console.log(`${restoreOnly ? 'Restored' : 'Exported'} ${stage.pages} pages to ${outDir}/`);
     printEscaped(escaped);
-    if (signedLinks.replaced) console.log(`${signedLinks.replaced} signed storage link(s) were written without their expiring credentials, as stable references (supabase://, s3:// or gs://), as the link without its query, or with REDACTED in place of each credential; gbrain files signed-url <path> makes a fresh link.`);
+    if (signedLinks.replaced) console.log(`${signedLinks.replaced} signed storage link(s) were written without their expiring credentials, as stable references (supabase://, s3:// or gs://), as the link without its query, or with REDACTED in place of each credential; tenxbrain files signed-url <path> makes a fresh link.`);
     return { pages: stage.pages, escaped, signed_links_replaced: signedLinks.replaced };
   } catch (error) {
-    console.error(`Error: Export failed: ${(error as Error).message}\nNo complete export was produced. If ${'.gbrain-export-status'} exists without a final COMPLETE line, the destination is incomplete. Preserve its files and retry into a fresh directory. See docs/storage-tiering.md#safe-export.`);
+    console.error(`Error: Export failed: ${(error as Error).message}\nNo complete export was produced. If ${'.tenxbrain-export-status'} exists without a final COMPLETE line, the destination is incomplete. Preserve its files and retry into a fresh directory. See docs/storage-tiering.md#safe-export.`);
     if (stage) { stage.close(); stage = undefined; }
     process.exit(1);
   } finally { stage?.close(); }

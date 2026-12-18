@@ -29,7 +29,7 @@ import { isAbsolute, join } from 'node:path';
 import { execFileSync } from '../spawn.ts';
 import type { BrainEngine } from '../engine.ts';
 import { OperationError, type OperationContext } from '../ops/contract.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { createFrontmatterBackup, makeFrontmatterBackupRunId } from '../brain-writer.ts';
 import { importFromFile } from '../import-file.ts';
 import { screenFenceCtx } from '../import-screen.ts';
@@ -235,7 +235,7 @@ export async function writeFenceRepair(ctx: OperationContext, src: FenceSource, 
   };
   const fileContent = target.content !== null && target.path ? spliceFileSections(target.content, target.path, target.page, after) : null;
   if (target.content !== null && fileContent === null) {
-    return { ok: false, reason: 'unparseable', message: `gbrain could not place the repaired fence back into ${target.path}; edit the fence there by hand.` };
+    return { ok: false, reason: 'unparseable', message: `tenxbrain could not place the repaired fence back into ${target.path}; edit the fence there by hand.` };
   }
   if (target.mode === 'managed') {
     const receipt: FenceRepairReceipt = { ...parts, before_sha256: target.before, after_sha256: sha256(Buffer.from(fileContent!, 'utf8')) };
@@ -267,12 +267,12 @@ export async function writeFenceRepair(ctx: OperationContext, src: FenceSource, 
     const root = src.root!;
     let abs: string;
     try { abs = confinedRepairTarget(root, target.path!, src.id, 'fences'); } catch (error) {
-      if (error instanceof OperationError) return { ok: false, reason: 'unsafe_path', message: `${target.path} is a symlink, sits under one, or resolves outside the source root; gbrain never writes through one.` };
+      if (error instanceof OperationError) return { ok: false, reason: 'unsafe_path', message: `${target.path} is a symlink, sits under one, or resolves outside the source root; tenxbrain never writes through one.` };
       throw error;
     }
     if (sha256(readFileSync(abs)) !== target.before) return { ok: false, reason: 'changed_since_read', message: `${target.path} changed after the repair read it, so nothing was written.` };
     const receipt: FenceRepairReceipt = { ...parts, before_sha256: target.before, after_sha256: sha256(Buffer.from(fileContent!, 'utf8')) };
-    const backup = createFrontmatterBackup(abs, { sourcePath: root, backupRoot: gbrainPath('backups', 'fences', makeFrontmatterBackupRunId()) });
+    const backup = createFrontmatterBackup(abs, { sourcePath: root, backupRoot: tenxbrainPath('backups', 'fences', makeFrontmatterBackupRunId()) });
     writeFileSync(abs, fileContent!);
     const imported = await importFromFile(engine, abs, target.sourcePath ?? target.path!, { sourceId: src.id, noEmbed: !opts.embed });
     if (imported.status === 'error' || imported.refusal) {

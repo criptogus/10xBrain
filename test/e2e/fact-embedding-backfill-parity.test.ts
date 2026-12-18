@@ -318,7 +318,7 @@ for (const kind of ['pglite', 'postgres'] as const) {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       __setEmbedTransportForTests(async ({ values }) => {
         await engine.executeRaw(`INSERT INTO fact_withdrawals(source_id,visibility,fact_hash)
-          VALUES($1,'private',gbrain_fact_fingerprint('withdrawn claim'))`, [sourceId]);
+          VALUES($1,'private',tenxbrain_fact_fingerprint('withdrawn claim'))`, [sourceId]);
         return { values, usage: { tokens: 1 }, warnings: [], embeddings: [Array(1536).fill(0.25)] };
       });
       const result = await embedStaleFacts(engine, approved);

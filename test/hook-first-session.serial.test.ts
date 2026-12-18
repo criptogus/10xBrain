@@ -35,7 +35,7 @@ import {
 } from '../src/core/onboard/first-session.ts';
 import { HOT_MEMORY_SESSION_ONLY_KEY, __resetHotMemoryCacheForTests } from '../src/core/facts/meta-hook.ts';
 
-const ENV_KEYS = ['GBRAIN_HOME', 'DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_SOURCE', 'GBRAIN_HOOKS', 'GBRAIN_HOOK_LANE', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME'] as const;
+const ENV_KEYS = ['TENX_HOME', 'DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_SOURCE', 'TENX_HOOKS', 'TENX_HOOK_LANE', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME'] as const;
 const SECTION_HEAD = 'First sessions on this brain';
 
 let engine: PGLiteEngine;
@@ -57,7 +57,7 @@ beforeEach(async () => {
   tmp = mkdtempSync(join(tmpdir(), 'gb-fss-'));
   saved = {};
   for (const k of ENV_KEYS) { saved[k] = process.env[k]; delete process.env[k]; }
-  process.env.GBRAIN_HOME = tmp;
+  process.env.TENX_HOME = tmp;
   process.env.CLAUDE_CONFIG_DIR = join(tmp, 'claude');
   process.env.CODEX_HOME = join(tmp, 'codex');
   mkdirSync(join(tmp, 'claude'), { recursive: true });
@@ -79,8 +79,8 @@ afterEach(() => {
 function config(): IpcPathConfig {
   const cfg: IpcPathConfig = { engine: 'pglite', database_path: join(tmp, 'db') };
   mkdirSync(join(tmp, 'db'), { recursive: true });
-  mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-  writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify(cfg));
+  mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify(cfg));
   return cfg;
 }
 
@@ -144,7 +144,7 @@ describe('SessionStart first-session section', () => {
     await serve(cfg);
     const out = await sessionStart('startup');
     expect(out).toContain(SECTION_HEAD + ' (1 of 3)');
-    expect(out).toContain('gbrain onboarding off');
+    expect(out).toContain('tenxbrain onboarding off');
     expect((await firstSessionStatus(engine)).delivered_sessions).toBe(1);
     expect(lastOutcome()).toMatchObject({ harness: 'claude-code', outcome: 'delivered' });
     expect(lastOutcome()!.session).toMatch(/^[0-9a-f]{12}$/);
@@ -157,7 +157,7 @@ describe('SessionStart first-session section', () => {
     const out = await sessionStart('startup', 'codex-session-1', 'codex');
     const context = codexSessionStartContext(out);
     expect(context).toContain(SECTION_HEAD);
-    expect(context).toContain('gbrain setup codex --history 30');
+    expect(context).toContain('tenxbrain setup codex --history 30');
     expect(lastOutcome()).toMatchObject({ harness: 'codex', outcome: 'delivered' });
   }, 20_000);
 
@@ -193,8 +193,8 @@ describe('SessionStart first-session section', () => {
     const cfg = config();
     ensureIpcSecretForConfig(cfg);
     mkdirSync(join(tmp, 'codex'), { recursive: true });
-    writeFileSync(join(tmp, 'codex', '.gbrain-connection-codex-gbrain.json'), JSON.stringify({
-      harness: 'codex', connection: 'local-stdio', setup_receipt_version: 2, status: 'installed', name: 'gbrain', gbrain_home: configDir(),
+    writeFileSync(join(tmp, 'codex', '.tenxbrain-connection-codex-tenxbrain.json'), JSON.stringify({
+      harness: 'codex', connection: 'local-stdio', setup_receipt_version: 2, status: 'installed', name: 'tenxbrain', tenxbrain_home: configDir(),
     }));
     const late = setTimeout(() => void serve(cfg), 300);
     try {
@@ -210,12 +210,12 @@ describe('SessionStart first-session section', () => {
     const cfg = config();
     await serve(cfg);
     const plain = await sessionStart('startup', 'claude-fresh-1');
-    expect(plain.trimStart().startsWith('[gbrain]')).toBe(true);
+    expect(plain.trimStart().startsWith('[tenxbrain]')).toBe(true);
     expect(plain).toContain(SECTION_HEAD);
     const codex = await sessionStart('startup', 'codex-fresh-1', 'codex');
     expect(JSON.parse(codex).hookSpecificOutput.hookEventName).toBe('SessionStart');
     const context = codexSessionStartContext(codex);
-    expect(context.trimStart().startsWith('[gbrain]')).toBe(true);
+    expect(context.trimStart().startsWith('[tenxbrain]')).toBe(true);
     expect(context).toContain(SECTION_HEAD);
   }, 20_000);
 

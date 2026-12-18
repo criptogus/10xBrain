@@ -1,17 +1,17 @@
 /**
  * v0.41.8.0 — IRON-RULE regression for #1247, #1269, #1290.
  *
- * Pre-fix: `gbrain search`, `gbrain query`, `gbrain get` on PGLite
+ * Pre-fix: `tenxbrain search`, `tenxbrain query`, `tenxbrain get` on PGLite
  * printed results then hung at ~95-98% CPU until SIGKILL.
  *
  * Post-fix: each command exits 0 within a few seconds.
  *
  * This test spawns the CLI as a real subprocess against a hermetic
- * GBRAIN_HOME tempdir, seeds a brain with 2 pages, runs each verb
+ * TENX_HOME tempdir, seeds a brain with 2 pages, runs each verb
  * with a hard timeout, and asserts exit 0. Without the drain helper
  * in cli.ts, every variant would time out.
  *
- * Bonus assertion: `gbrain serve --http` (a daemon) MUST stay alive
+ * Bonus assertion: `tenxbrain serve --http` (a daemon) MUST stay alive
  * after the first request — the narrow force-exit guard added in
  * v0.41.8.0 is supposed to fire ONLY on op-dispatch drain timeout,
  * NEVER for daemons. This catches any future regression where the
@@ -51,7 +51,7 @@ import type { EngineConfig } from '../../src/core/types.ts';
 
 const REPO_ROOT = resolve(import.meta.dir, '..', '..');
 const BIN_CACHE = join(REPO_ROOT, 'test', '.cache');
-const SHIM_PATH = join(BIN_CACHE, 'gbrain-pglite-exit-shim.sh');
+const SHIM_PATH = join(BIN_CACHE, 'tenxbrain-pglite-exit-shim.sh');
 
 beforeAll(() => {
   // Same shim pattern as claw-test e2e: bun --compile can't bundle
@@ -69,10 +69,10 @@ let repoSourceDir: string;
 let runEnv: NodeJS.ProcessEnv;
 
 beforeAll(() => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-pglite-exit-'));
-  repoSourceDir = mkdtempSync(join(tmpdir(), 'gbrain-pglite-exit-src-'));
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-exit-'));
+  repoSourceDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-exit-src-'));
 
-  // Seed a tiny git repo with 2 markdown pages so `gbrain sync` has
+  // Seed a tiny git repo with 2 markdown pages so `tenxbrain sync` has
   // something to import. The pages contain the literal token 'foxtrot'
   // so search has a deterministic keyword hit.
   writeFileSync(
@@ -94,7 +94,7 @@ beforeAll(() => {
   // Strip embedding-provider env vars so init doesn't refuse on the
   // multi-provider ambiguity check. We don't need embeddings — sync
   // runs with --no-embed below and search/get are keyword-only paths.
-  runEnv = { ...process.env, GBRAIN_HOME: tmpHome };
+  runEnv = { ...process.env, TENX_HOME: tmpHome };
   delete runEnv.VOYAGE_API_KEY;
   delete runEnv.OPENAI_API_KEY;
   delete runEnv.ANTHROPIC_API_KEY;
@@ -106,9 +106,9 @@ beforeAll(() => {
   // corrupt-WAL case then exits 0 against the wrong engine. Strip all
   // DB-routing vars so the spawned CLIs honor the PGLite fixture homes.
   delete runEnv.DATABASE_URL;
-  delete runEnv.GBRAIN_DATABASE_URL;
-  delete runEnv.GBRAIN_PGBOUNCER_URL;
-  delete runEnv.GBRAIN_PGBOUNCER_DIRECT_URL;
+  delete runEnv.TENX_DATABASE_URL;
+  delete runEnv.TENX_PGBOUNCER_URL;
+  delete runEnv.TENX_PGBOUNCER_DIRECT_URL;
 
   // NOTE: init grew strict flag validation (#2201); `--repo`/`--yes` were
   // never real init flags (previously silently ignored). The repo is wired
@@ -125,7 +125,7 @@ beforeAll(() => {
   );
   if (initResult.status !== 0) {
     throw new Error(
-      `gbrain init failed (code=${initResult.status}):\n` +
+      `tenxbrain init failed (code=${initResult.status}):\n` +
         `STDOUT:\n${initResult.stdout}\n` +
         `STDERR:\n${initResult.stderr}`,
     );
@@ -138,11 +138,11 @@ beforeAll(() => {
   );
   if (sourceResult.status !== 0) {
     throw new Error(
-      `gbrain sources add failed (code=${sourceResult.status}):\n` +
+      `tenxbrain sources add failed (code=${sourceResult.status}):\n` +
         `STDOUT:\n${sourceResult.stdout}\nSTDERR:\n${sourceResult.stderr}`,
     );
   }
-  runEnv.GBRAIN_SOURCE = 'exit-fixture';
+  runEnv.TENX_SOURCE = 'exit-fixture';
 
   // Sync to import the pages (no-embed: skip the embedding step so
   // the test doesn't need any provider key).
@@ -158,7 +158,7 @@ beforeAll(() => {
   );
   if (syncResult.status !== 0) {
     throw new Error(
-      `gbrain sync failed (code=${syncResult.status}):\n` +
+      `tenxbrain sync failed (code=${syncResult.status}):\n` +
         `STDOUT:\n${syncResult.stdout}\n` +
         `STDERR:\n${syncResult.stderr}`,
     );
@@ -213,7 +213,7 @@ function runWithTimeout(
 const TEARDOWN_BANNER = 'did not return within';
 
 describe('v0.41.8.0 — PGLite CLI read commands exit cleanly (#1247/#1269/#1290)', () => {
-  test('gbrain search "foxtrot" exits 0 within 15s', async () => {
+  test('tenxbrain search "foxtrot" exits 0 within 15s', async () => {
     const { code, stdout, stderr, durationMs } = await runWithTimeout(
       ['search', 'foxtrot', '--limit', '3'],
       15_000,
@@ -232,7 +232,7 @@ describe('v0.41.8.0 — PGLite CLI read commands exit cleanly (#1247/#1269/#1290
     expect(stdout.length).toBeGreaterThan(0);
   }, 30_000);
 
-  test('gbrain get returns a page body and exits 0 within 15s', async () => {
+  test('tenxbrain get returns a page body and exits 0 within 15s', async () => {
     const { code, stdout, stderr, durationMs } = await runWithTimeout(
       ['get', 'alpha'],
       15_000,
@@ -248,7 +248,7 @@ describe('v0.41.8.0 — PGLite CLI read commands exit cleanly (#1247/#1269/#1290
     expect(stdout).toContain('foxtrot');
   }, 30_000);
 
-  test('gbrain query without --no-expand exits 0 within 15s (no API key)', async () => {
+  test('tenxbrain query without --no-expand exits 0 within 15s (no API key)', async () => {
     // Without an API key, expansion + vector branches degrade
     // gracefully. The op still runs the keyword path and returns
     // results. The DRAIN is what we're testing, not query quality.
@@ -268,7 +268,7 @@ describe('v0.41.8.0 — PGLite CLI read commands exit cleanly (#1247/#1269/#1290
   }, 30_000);
 });
 
-describe('v0.42.20.0 — gbrain capture (CLI_ONLY) exits cleanly + frees the lock (#1762)', () => {
+describe('v0.42.20.0 — tenxbrain capture (CLI_ONLY) exits cleanly + frees the lock (#1762)', () => {
   test('multi-chunk capture exits 0 within 25s AND a later command runs lock-free', async () => {
     // The #1762 repro: capture on a multi-chunk page enqueues a fire-and-forget
     // facts:absorb job, then handleCliOnly's finally disconnects mid-job →
@@ -311,10 +311,10 @@ describe('v0.42.20.0 — gbrain capture (CLI_ONLY) exits cleanly + frees the loc
 
 describe('#2084 — explicit-exit teardown: every swept site exits clean, exit codes report the op', () => {
   // D6C hardening: mutating commands run against a throwaway COPY of the
-  // seeded GBRAIN_HOME so a remediation/dream pass can't contaminate the
+  // seeded TENX_HOME so a remediation/dream pass can't contaminate the
   // brain the other tests share.
   function copyBrainHome(label: string): string {
-    const copy = mkdtempSync(join(tmpdir(), `gbrain-2084-${label}-`));
+    const copy = mkdtempSync(join(tmpdir(), `tenxbrain-2084-${label}-`));
     cpSync(tmpHome, copy, { recursive: true });
     return copy;
   }
@@ -368,7 +368,7 @@ describe('#2084 — explicit-exit teardown: every swept site exits clean, exit c
       const { code, durationMs, stderr } = await runWithTimeout(
         ['doctor', '--remediate'],
         45_000,
-        { GBRAIN_HOME: copy },
+        { TENX_HOME: copy },
       );
       expect(durationMs).toBeLessThan(45_000);
       expect(stderr).not.toContain(TEARDOWN_BANNER);
@@ -384,7 +384,7 @@ describe('#2084 — explicit-exit teardown: every swept site exits clean, exit c
       const { code, durationMs, stderr } = await runWithTimeout(
         ['dream', '--dry-run'],
         60_000,
-        { GBRAIN_HOME: copy },
+        { TENX_HOME: copy },
       );
       // Keyless CI: LLM-dependent phases degrade; the IRON rule is exits + no
       // banner. A hang here is the silent-overnight-zombie regression.
@@ -408,7 +408,7 @@ describe('#2084 — explicit-exit teardown: every swept site exits clean, exit c
     const { code, stdout, durationMs } = await runWithTimeout(
       ['search', 'foxtrot', '--limit', '3'],
       15_000,
-      { GBRAIN_TEARDOWN_DEADLINE_MS: '500' },
+      { TENX_TEARDOWN_DEADLINE_MS: '500' },
     );
     expect(durationMs).toBeLessThan(15_000);
     expect(code).toBe(0);
@@ -430,7 +430,7 @@ describe('#2084 — explicit-exit teardown: every swept site exits clean, exit c
 });
 
 describe('WAL-repair wave — corrupt persistent brain, auto-repair off: owned exit 1 (#2084 class)', () => {
-  test('gbrain status on a torn-WAL brain with GBRAIN_PGLITE_WAL_REPAIR=off exits 1 (not 0, not 99)', async () => {
+  test('tenxbrain status on a torn-WAL brain with TENX_PGLITE_WAL_REPAIR=off exits 1 (not 0, not 99)', async () => {
     // Fixture (#3922): a REAL persistent PGLite brain — created, probed,
     // cleanly disconnected — whose WAL segments are then overwritten with
     // deterministic garbage (Buffer.alloc(size, 0xff), the exact shape
@@ -441,13 +441,13 @@ describe('WAL-repair wave — corrupt persistent brain, auto-repair off: owned e
     // fail LOUDLY through the owned verdict channel: real process exit 1 —
     // never 0 (silent success over a broken brain), never 99 (Emscripten's
     // hijacked process.exitCode, the #2084 class).
-    const corruptHome = mkdtempSync(join(tmpdir(), 'gbrain-pglite-corrupt-'));
+    const corruptHome = mkdtempSync(join(tmpdir(), 'tenxbrain-pglite-corrupt-'));
     try {
       const dataDir = join(corruptHome, 'brain.pglite');
-      // GBRAIN_HOME is a parent dir: config lives at <home>/.gbrain/config.json.
-      mkdirSync(join(corruptHome, '.gbrain'), { recursive: true });
+      // TENX_HOME is a parent dir: config lives at <home>/.tenxbrain/config.json.
+      mkdirSync(join(corruptHome, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(corruptHome, '.gbrain', 'config.json'),
+        join(corruptHome, '.tenxbrain', 'config.json'),
         JSON.stringify({ engine: 'pglite', database_path: dataDir }, null, 2) + '\n',
         'utf-8',
       );
@@ -474,7 +474,7 @@ describe('WAL-repair wave — corrupt persistent brain, auto-repair off: owned e
       const { code, stdout, stderr, durationMs } = await runWithTimeout(
         ['status'],
         30_000,
-        { GBRAIN_HOME: corruptHome, GBRAIN_PGLITE_WAL_REPAIR: 'off' },
+        { TENX_HOME: corruptHome, TENX_PGLITE_WAL_REPAIR: 'off' },
       );
       if (code !== 1) {
         throw new Error(
@@ -491,7 +491,7 @@ describe('WAL-repair wave — corrupt persistent brain, auto-repair off: owned e
 });
 
 describe('v0.41.8.0 — daemon survival (regression guard for narrow force-exit)', () => {
-  test('gbrain serve --http stays alive past the timeout window', async () => {
+  test('tenxbrain serve --http stays alive past the timeout window', async () => {
     // A port the kernel reports free (a taken one would also exit early,
     // and read as this regression). We're testing "still alive
     // 3 seconds after startup" — if the force-exit guard misfired
@@ -532,7 +532,7 @@ describe('v0.41.8.0 — daemon survival (regression guard for narrow force-exit)
 
     if (!wasAlive) {
       throw new Error(
-        `gbrain serve --http exited within 3s (code=${earlyCode}). ` +
+        `tenxbrain serve --http exited within 3s (code=${earlyCode}). ` +
           `If the narrow force-exit guard misclassified 'serve' as a ` +
           `non-daemon command, this is the regression.`,
       );

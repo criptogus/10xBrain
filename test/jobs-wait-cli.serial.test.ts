@@ -1,8 +1,8 @@
 /**
- * #7242 `gbrain jobs wait` exit codes (0 completed, 1 failed/dead/cancelled, 124 still running, 2 usage) and the
+ * #7242 `tenxbrain jobs wait` exit codes (0 completed, 1 failed/dead/cancelled, 124 still running, 2 usage) and the
  * #7241 fields in `jobs get --json` / `jobs list --json` / `jobs list --finished-since`.
  *
- * Serial: patches console and process.exit around runJobs and sets GBRAIN_HOME via withEnv
+ * Serial: patches console and process.exit around runJobs and sets TENX_HOME via withEnv
  * (an empty home forces the local engine path), like jobs-list-get-json.serial.test.ts.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
@@ -45,7 +45,7 @@ async function run(args: string[]): Promise<{ code: number; out: string; err: st
   process.exit = ((code?: number) => { throw new Exit(code ?? 0); }) as typeof process.exit;
   let code = 0;
   try {
-    await withEnv({ GBRAIN_HOME: emptyHome(), GBRAIN_DATABASE_URL: undefined, DATABASE_URL: undefined },
+    await withEnv({ TENX_HOME: emptyHome(), TENX_DATABASE_URL: undefined, DATABASE_URL: undefined },
       async () => { await runJobs(engine, args); });
   } catch (e) {
     if (!(e instanceof Exit)) throw e;
@@ -83,7 +83,7 @@ describe('jobs wait', () => {
     expect(Date.now() - started).toBeLessThan(5_000);
     expect(JSON.parse(r.out)).toMatchObject({ id, status: 'waiting' });
     expect(r.err).toContain('still waiting');
-    expect(r.err).toContain(`gbrain jobs wait ${id}`);
+    expect(r.err).toContain(`tenxbrain jobs wait ${id}`);
     const [row] = await engine.executeRaw<{ status: string }>('SELECT status FROM minion_jobs WHERE id = $1', [id]);
     expect(row.status).toBe('waiting');
   });

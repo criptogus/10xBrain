@@ -1,4 +1,4 @@
-/** `gbrain jobs work` (dispatched by runJobs in src/commands/jobs.ts). */
+/** `tenxbrain jobs work` (dispatched by runJobs in src/commands/jobs.ts). */
 import { hasFlag, parseFlag, parseJobIsolationFlag, parseMaxRssFlag, parseNiceFlag, resolveWorkerConcurrency, type JobsCommandContext } from './shared.ts';
 import { applyNiceness, formatNice } from '../../core/minions/niceness.ts';
 import { resolveChildCliInvocation } from '../../core/minions/job-isolation.ts';
@@ -19,7 +19,7 @@ export async function maybeRunWorkerStartupRecovery(
   env: NodeJS.ProcessEnv = process.env,
   readinessVerified = false,
 ): Promise<void> {
-  if (env.GBRAIN_SUPERVISED === '1' && !readinessVerified) return;
+  if (env.TENX_SUPERVISED === '1' && !readinessVerified) return;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   try {
     const recovered = await Promise.race([
@@ -32,13 +32,13 @@ export async function maybeRunWorkerStartupRecovery(
     ]);
     if (recovered.cancelled_jobs > 0) {
       console.error(
-        `[gbrain jobs] private-queue startup recovery: cancelled ${recovered.cancelled_jobs} ` +
+        `[tenxbrain jobs] private-queue startup recovery: cancelled ${recovered.cancelled_jobs} ` +
         `job(s) across ${recovered.cancelled_queues} orphaned queue(s)`,
       );
     }
   } catch (e) {
     if (isLocalConfigurationError(e)) throw e;
-    console.error(`[gbrain jobs] private-queue startup recovery failed: ${e instanceof Error ? e.message : String(e)}`);
+    console.error(`[tenxbrain jobs] private-queue startup recovery failed: ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     if (deadline) clearTimeout(deadline);
   }
@@ -48,16 +48,16 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
   // Lazy: jobs.ts imports this module statically, so a static import back would be a cycle.
   const { registerBuiltinHandlers } = await import('../jobs.ts');
   // --allow-shell-jobs (supervisor pass-through, see buildWorkerArgs): the
-  // startup cwd-.env quarantine drops GBRAIN_ALLOW_SHELL_JOBS when a .env
+  // startup cwd-.env quarantine drops TENX_ALLOW_SHELL_JOBS when a .env
   // in this worker's cwd assigns it, so the flag re-asserts the operator's
   // opt-in AFTER preflight. Read sites keep checking the env var.
-  if (hasFlag(args, '--allow-shell-jobs')) process.env.GBRAIN_ALLOW_SHELL_JOBS = '1';
+  if (hasFlag(args, '--allow-shell-jobs')) process.env.TENX_ALLOW_SHELL_JOBS = '1';
 
   const queueName = parseFlag(args, '--queue') ?? 'default';
   if (engine.kind === 'pglite') {
     await drainPgliteQueue(engine, queue, queueName, registerBuiltinHandlers);
     // Wakeshift (plan D8): deliver the wakes this drain's jobs owe before the process exits; a no-op while off.
-    await drainWakesUntilIdle(engine).catch(e => console.error(`[gbrain jobs] wake drain failed: ${e instanceof Error ? e.message : String(e)}`));
+    await drainWakesUntilIdle(engine).catch(e => console.error(`[tenxbrain jobs] wake drain failed: ${e instanceof Error ? e.message : String(e)}`));
     return;
   }
   const concurrency = resolveWorkerConcurrency(args);
@@ -72,7 +72,7 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
 
   // --health-interval: self-health-check period in ms. 0 disables. Default: 60_000 (60s).
   // Provides DB liveness probes + stall detection for bare workers.
-  // Automatically skipped when running under a supervisor (GBRAIN_SUPERVISED=1).
+  // Automatically skipped when running under a supervisor (TENX_SUPERVISED=1).
   // Validated aggressively (parity with --max-rss): reject NaN/negative/non-integer
   // values, and reject suspicious sub-1000ms values that are likely a unit-confusion
   // typo (e.g. "--health-interval 60" thinking the unit is seconds).
@@ -104,7 +104,7 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
     niceResult = applyNiceness(niceVal);
     if (!niceResult.applied) {
       console.error(
-        `[gbrain jobs] could not set niceness to ${niceVal}: ${niceResult.error ?? 'unknown'}. ` +
+        `[tenxbrain jobs] could not set niceness to ${niceVal}: ${niceResult.error ?? 'unknown'}. ` +
         `Negative nice needs privilege; running at niceness ${niceResult.effective ?? 'unchanged'}.`,
       );
     }
@@ -118,12 +118,12 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
   let childCliInvocation: { cmd: string; argsPrefix: string[] } | null = null;
   let childTiniPath = '';
   if (jobIsolation === 'process') {
-    const { resolveGbrainCliPath } = await import('../autopilot.ts');
+    const { resolvetenxbrainCliPath } = await import('../autopilot.ts');
     const inv = resolveChildCliInvocation(
       process.env,
       process.execPath,
       process.argv[1],
-      () => resolveGbrainCliPath(),
+      () => resolvetenxbrainCliPath(),
     );
     if (!inv) {
       reportWorkerConfiguration(new LocalConfigurationError('child_executable_invalid', 'No child CLI could be resolved.'));
@@ -145,7 +145,7 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
     childTiniPath = detectTini();
     if (maxRssMb > 0) {
       console.error(
-        `[gbrain jobs] note: with process isolation on, --max-rss ${maxRssMb} MB applies to the worker and to each ` +
+        `[tenxbrain jobs] note: with process isolation on, --max-rss ${maxRssMb} MB applies to the worker and to each ` +
         'job child\'s process tree separately; a child past it is stopped and its attempt fails. ' +
         'Size host memory for (concurrency + 1) x the cap.',
       );
@@ -172,7 +172,7 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
       reportWorkerConfiguration(error);
       process.exit(WORKER_EXIT_CONFIGURATION);
     }
-    console.error('[gbrain jobs] Worker schema readiness failed; no jobs were admitted. Inspect doctor before retrying.');
+    console.error('[tenxbrain jobs] Worker schema readiness failed; no jobs were admitted. Inspect doctor before retrying.');
     process.exit(1);
   }
 
@@ -186,10 +186,10 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
     if (cm?.isDualPoolActive && !cm.isDualPoolActive()) {
       const killSwitched = cm.describeMode?.().kill_switch_active === true;
       console.error(
-        `[gbrain jobs] single-pool mode: lock renewal, health probes and handler workload share ` +
+        `[tenxbrain jobs] single-pool mode: lock renewal, health probes and handler workload share ` +
         `one connection pool${killSwitched ? ' (direct-lane kill switch is active)' : ''}. ` +
         `Under heavy handler load this pool can starve the lock heartbeat. For Supabase brains, ` +
-        `ensure the direct (5432) host is reachable or set GBRAIN_DIRECT_DATABASE_URL.`,
+        `ensure the direct (5432) host is reachable or set TENX_DIRECT_DATABASE_URL.`,
       );
     }
   }
@@ -217,7 +217,7 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
   // the external PM (systemd, Docker, cron watchdog) restart cleanly.
   worker.on('unhealthy', exitOnUnhealthy);
 
-  const isSupervisedChild = process.env.GBRAIN_SUPERVISED === '1';
+  const isSupervisedChild = process.env.TENX_SUPERVISED === '1';
   let watchdogNote = '';
   if (maxRssMb > 0) {
     if (maxRssExplicit !== undefined) {
@@ -296,7 +296,7 @@ export async function runJobsWork({ args, engine, queue }: JobsCommandContext): 
     // "engine ownership stays with the creator" invariant that broke
     // tests in earlier waves of this branch.
     try { await engine.disconnect(); }
-    catch (e) { console.error('[gbrain jobs work] engine disconnect failed during shutdown:', e); }
+    catch (e) { console.error('[tenxbrain jobs work] engine disconnect failed during shutdown:', e); }
 
     if (worker.configurationError) {
       process.exit(WORKER_EXIT_CONFIGURATION);
@@ -333,14 +333,14 @@ export function startWorkerPersistenceConsumer(engine: BrainEngine, log: (line: 
     startPersistenceConsumer(engine, loadConfig() ?? { engine: engine.kind });
     return true;
   } catch (error) {
-    log(`[gbrain jobs] persistence consumer did not start: ${error instanceof Error ? error.message : String(error)}; queued effects wait for the next resident owner`);
+    log(`[tenxbrain jobs] persistence consumer did not start: ${error instanceof Error ? error.message : String(error)}; queued effects wait for the next resident owner`);
     return false;
   }
 }
 
 /**
  * PGLite has no background worker (the brain is single-writer, so a daemon
- * would lock every other command out). There `gbrain jobs work` drains (agent-
+ * would lock every other command out). There `tenxbrain jobs work` drains (agent-
  * first operator wave E5): it runs the queue's waiting jobs in the foreground,
  * registered as a live worker, and exits once none it can run are waiting or
  * active. Jobs scheduled for a later retry stay queued and are named.
@@ -375,7 +375,7 @@ export async function drainPgliteQueue(
     unregister();
   }
   const delayed = await count(['delayed']);
-  console.log(`Queue '${queueName}' drained.${delayed > 0 ? ` ${delayed} job(s) are scheduled for a later retry; run \`gbrain jobs work${queueName === 'default' ? '' : ` --queue ${queueName}`}\` again after their backoff.` : ''}`);
+  console.log(`Queue '${queueName}' drained.${delayed > 0 ? ` ${delayed} job(s) are scheduled for a later retry; run \`tenxbrain jobs work${queueName === 'default' ? '' : ` --queue ${queueName}`}\` again after their backoff.` : ''}`);
   return { delayed };
 }
 
@@ -401,7 +401,7 @@ function exitOnUnhealthy(info: UnhealthyReason): void {
       console.error(
         `[health] FATAL: connection-pool path saturated after ${info.consecutiveFailures} probes — ` +
         `the database server itself is reachable. (${info.message}) ` +
-        `Likely causes: long-running handler queries holding pool slots, or too-small GBRAIN_POOL_SIZE ` +
+        `Likely causes: long-running handler queries holding pool slots, or too-small TENX_POOL_SIZE ` +
         `for this workload. Consider --job-isolation process for long-running handlers ` +
         `(handler connections then die with each job's child process). ` +
         `Exiting for process-manager restart (frees all client-held slots).`,
@@ -422,7 +422,7 @@ function exitOnUnhealthy(info: UnhealthyReason): void {
     console.error(
       `[health] FATAL: ${info.consecutiveFailures} consecutive job-child spawn/bootstrap ` +
       `failures (${info.message}). The child CLI is deterministically broken — fix the ` +
-      `worker's child CLI configuration (or GBRAIN_JOB_CHILD_CLI). Exiting for ` +
+      `worker's child CLI configuration (or TENX_JOB_CHILD_CLI). Exiting for ` +
       `process-manager restart.`,
     );
   } else {

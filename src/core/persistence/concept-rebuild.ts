@@ -16,7 +16,7 @@ import { requireLegacyPart5Sql } from '../legacy-part5-surface.ts';
 import type { BrainEngine, PageSnapshot } from '../engine.ts';
 import type { MaintenanceAuthority } from './prepared-maintenance.ts';
 import type { ClaimPhaseClock } from './claim-phase.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PreparedMutation } from './coordinator.ts';
 import type { WriteRequest } from './model.ts';
 import { linkStreamSlugs, redactExpiredPageJournal } from './page-purge.ts';
@@ -168,7 +168,7 @@ export async function membersUnchanged(engine: Sql, sourceId: string, members: C
 
 /** Who may read a page, as the read predicate decides it: compared before and after a rebuild (rebuildWidens). */
 export interface RebuildAccess { open: boolean; public_part: boolean; readers: string[] | null; page_readers: string[] | null; folder_rule_ids: string[] | null }
-const ACCESS_SQL = `SELECT ${privatePagesFilterFragment('p')} AS open, ${privacyPartSql('p')} AS public_part, gbrain_access_readers(p.frontmatter) AS readers,
+const ACCESS_SQL = `SELECT ${privatePagesFilterFragment('p')} AS open, ${privacyPartSql('p')} AS public_part, tenxbrain_access_readers(p.frontmatter) AS readers,
   p.page_readers, p.folder_rule_ids FROM pages p WHERE p.id = $1`;
 
 export async function readRebuildAccess(engine: Sql, pageId: number): Promise<RebuildAccess | null> {
@@ -273,7 +273,7 @@ export async function rebuildHeldConcept(engine: BrainEngine, sourceId: string, 
 }
 
 /** GST-3179: the write owner's preparer for that maintenance kind: the same retention purge a delete_page prepares. */
-export async function prepareConceptPurge(engine: BrainEngine, row: WriteRequest, config: GBrainConfig, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
+export async function prepareConceptPurge(engine: BrainEngine, row: WriteRequest, config: TenxBrainConfig, clock?: ClaimPhaseClock): Promise<PreparedMutation> {
   const { preparePageMutation } = await import('./page-prepare.ts');
   return preparePageMutation(engine, { ...row, operation: 'delete_page' }, config, undefined, undefined, { clock });
 }

@@ -30,12 +30,12 @@ export const atomContractCases = ['publication', 'zero_yield', 'revision', 'remo
 type Case = typeof atomContractCases[number];
 
 export async function exerciseManagedAtoms(engine: BrainEngine, scenario: Case): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atoms-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atoms-'));
   const sourceId = `atoms-${scenario.replaceAll('_', '-')}`;
   // The deferred case only needs a pending publish; a short wait proves the same deferral.
   const restoreWait = scenario === 'deferred' ? __setMaintenanceWriteWaitForTests(testWaitMs(250)) : () => {};
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [sourceId]);
@@ -66,7 +66,7 @@ export async function exerciseManagedAtoms(engine: BrainEngine, scenario: Case):
         const files: Record<string, string> = {};
         const visit = (dir: string, prefix: string) => {
           for (const entry of readdirSync(dir, { withFileTypes: true })) {
-            if (entry.name === '.git' || entry.name === '.gbrain-managed' || isPhysicalRootMetadata(entry.name)) continue;
+            if (entry.name === '.git' || entry.name === '.tenxbrain-managed' || isPhysicalRootMetadata(entry.name)) continue;
             const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
             if (entry.isDirectory()) visit(join(dir, entry.name), rel);
             else files[rel] = readFileSync(join(dir, entry.name), 'utf8');
@@ -93,7 +93,7 @@ export async function exerciseManagedAtoms(engine: BrainEngine, scenario: Case):
             params: { slug: page.slug, expected_revision: snapshot.revision, ...(scenario === 'revision' ? { content: '# Changed\n\nA concurrent edit.' } : {}) } });
         }
         if (scenario === 'source_replaced') await engine.transaction(async tx => {
-          await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+          await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
           await tx.executeRaw('UPDATE sources SET incarnation=gen_random_uuid() WHERE id=$1', [sourceId]);
         });
         if (scenario === 'deferred') await engine.executeRaw("UPDATE persistence_worktrees SET state='draining' WHERE id=$1::uuid", [binding!.worktree_id]);
@@ -294,12 +294,12 @@ export async function exerciseManagedAtoms(engine: BrainEngine, scenario: Case):
 }
 
 export async function exerciseManagedAtomReconciliation(engine: BrainEngine): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atom-reconcile-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atom-reconcile-'));
   const root = join(home, 'repo');
   const sourceId = 'managed-atom-reconcile';
   const slug = 'notes/example';
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
       const writeSource = async (revision: number) => {
         const page = await engine.putPage(slug, { type: 'source', title: 'Example', compiled_truth: `A careful project record at revision ${revision}. `.repeat(40) }, { sourceId });
@@ -367,7 +367,7 @@ export const atomRetirementCases = ['marker_and_republish', 'edit_back', 'user_d
 
 /** #5770 / ENG-O7: retirement markers, republication of retired slugs, the regeneration generation and its purge exclusion. */
 export async function exerciseManagedAtomRetirement(engine: BrainEngine, scenario: typeof atomRetirementCases[number]): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atom-retire-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atom-retire-'));
   const root = join(home, 'repo');
   const sourceId = `atom-retire-${scenario.replaceAll('_', '-')}`;
   const slug = 'notes/example';
@@ -382,7 +382,7 @@ export async function exerciseManagedAtomRetirement(engine: BrainEngine, scenari
     `SELECT slug, deleted_at IS NOT NULL AS deleted, frontmatter FROM pages WHERE source_id=$1 AND type='atom' ORDER BY slug`, [sourceId]);
   const atom = async (title: string) => (await atomsOf()).find(row => row.slug.includes(`/${title}-`));
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
@@ -548,11 +548,11 @@ export async function exerciseManagedAtomRetirement(engine: BrainEngine, scenari
 export const atomBatchCases = ['partial_publication', 'missing_after_provenance', 'changed_after_provenance', 'completion_rollback'] as const;
 
 export async function exerciseManagedAtomBatch(engine: BrainEngine, scenario: typeof atomBatchCases[number]): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atom-batch-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atom-batch-'));
   const sourceId = `atoms-${scenario.replaceAll('_', '-')}`;
   let observedEngine = engine;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [sourceId]);
@@ -685,10 +685,10 @@ export async function exerciseManagedAtomBatch(engine: BrainEngine, scenario: ty
 export const atomAuthorityCases = ['remote_job', 'stdio', 'missing_source', 'archived_source', 'missing_owner', 'inactive_owner', 'foreign_owner', 'revoked_writer', 'source_grant', 'read_only_grant', 'operation_grant', 'delete_operation_grant', 'slug_grant'] as const;
 
 export async function exerciseManagedAtomAuthority(engine: BrainEngine, scenario: typeof atomAuthorityCases[number]): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-atom-authority-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-atom-authority-'));
   const sourceId = `atoms-authority-${scenario.replaceAll('_', '-')}`;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [sourceId]);

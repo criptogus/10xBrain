@@ -15,13 +15,13 @@ import { getRecipe } from '../src/core/ai/recipes/index.ts';
 import { redactProviderKeys } from '../src/core/ai/key-redact.ts';
 import { configureGateway, embed, resetGateway } from '../src/core/ai/gateway.ts';
 import { embeddingKeySource } from '../src/commands/doctor/checks/embedding-health.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const ENV_KEY = 'sk-test-ENVKEYexample0123456789abcdefWXYZ';
 const CONFIG_KEY = 'sk-test-CONFIGKEYexample9876543210fedcbaQRST';
 const fragments = (key: string) => [key, key.slice(0, 16), key.slice(-12)];
-const cfg = (extra: Partial<GBrainConfig> = {}) => ({ engine: 'pglite', openai_api_key: CONFIG_KEY, ...extra }) as GBrainConfig;
+const cfg = (extra: Partial<TenxBrainConfig> = {}) => ({ engine: 'pglite', openai_api_key: CONFIG_KEY, ...extra }) as TenxBrainConfig;
 const leaks = (text: string) => [...fragments(ENV_KEY), ...fragments(CONFIG_KEY)].filter(fragment => text.includes(fragment));
 
 const lines: string[] = [];
@@ -38,7 +38,7 @@ describe('providerKeyShadows (pure)', () => {
   });
 
   test('the GEMINI alias counts as the env key for google_api_key; TypeSafe has no config key, so its alias never warns', () => {
-    const google = cfg({ google_api_key: CONFIG_KEY } as Partial<GBrainConfig>);
+    const google = cfg({ google_api_key: CONFIG_KEY } as Partial<TenxBrainConfig>);
     expect(providerKeyShadows(google, { GEMINI_API_KEY: ENV_KEY })).toEqual([{ variable: 'GEMINI_API_KEY', config_key: 'google_api_key' }]);
     expect(providerKeyShadows(google, { GOOGLE_GENERATIVE_AI_API_KEY: ENV_KEY, GEMINI_API_KEY: CONFIG_KEY }))
       .toEqual([{ variable: 'GOOGLE_GENERATIVE_AI_API_KEY', config_key: 'google_api_key' }]);
@@ -63,7 +63,7 @@ describe('the shadow warning', () => {
     expect(lines[0]).toContain('the environment value is in effect');
     expect(lines[0]).toContain('remove OPENAI_API_KEY from the environment of the process that reported this');
     expect(lines[0]).toContain('for a daemon its service definition) and restart that process');
-    expect(lines[0]).toContain('run `gbrain config unset openai_api_key`, which also stops this warning');
+    expect(lines[0]).toContain('run `tenxbrain config unset openai_api_key`, which also stops this warning');
     expect(leaks(lines[0])).toEqual([]);
   });
 
@@ -76,36 +76,36 @@ describe('the shadow warning', () => {
 
 describe('doctor embedding_key_source', () => {
   test('warns on a shadowed key, names the embedding key source, scopes itself to doctor\'s environment, and leaks no key', () => {
-    const check = embeddingKeySource(cfg({ embedding_model: 'openai:text-embedding-3-small' }), { OPENAI_API_KEY: ENV_KEY }, '/home/example/.gbrain/config.json');
+    const check = embeddingKeySource(cfg({ embedding_model: 'openai:text-embedding-3-small' }), { OPENAI_API_KEY: ENV_KEY }, '/home/example/.tenxbrain/config.json');
     expect(check.status).toBe('warn');
     expect(check.message).toContain('The embedding key in effect is OPENAI_API_KEY from this environment.');
-    expect(check.message).toContain('differs from openai_api_key in /home/example/.gbrain/config.json');
-    expect(check.message).toContain('This check sees only the environment `gbrain doctor` runs in');
+    expect(check.message).toContain('differs from openai_api_key in /home/example/.tenxbrain/config.json');
+    expect(check.message).toContain('This check sees only the environment `tenxbrain doctor` runs in');
     expect(check.details).toMatchObject({ shadows: [{ variable: 'OPENAI_API_KEY', config_key: 'openai_api_key', in_effect: 'env' }],
       embedding_key: { kind: 'env', variable: 'OPENAI_API_KEY', config_key: 'openai_api_key' }, docs: 'docs/guides/repair.md#embedding-key-source' });
     expect(leaks(JSON.stringify(check))).toEqual([]);
   });
 
-  test('names the real credential for Azure and LiteLLM, and follows GBRAIN_EMBEDDING_MODEL over the file model', () => {
+  test('names the real credential for Azure and LiteLLM, and follows TENX_EMBEDDING_MODEL over the file model', () => {
     expect(credentialEnvName(getRecipe('azure-openai')?.auth_env)).toBe('AZURE_OPENAI_API_KEY');
     expect(credentialEnvName(getRecipe('litellm')?.auth_env)).toBe('LITELLM_API_KEY');
     const check = embeddingKeySource(cfg({ embedding_model: 'openai:text-embedding-3-small' }),
-      { GBRAIN_EMBEDDING_MODEL: 'voyage:voyage-4', VOYAGE_API_KEY: ENV_KEY }, '/home/example/.gbrain/config.json');
+      { TENX_EMBEDDING_MODEL: 'voyage:voyage-4', VOYAGE_API_KEY: ENV_KEY }, '/home/example/.tenxbrain/config.json');
     expect(check.message).toContain('The embedding key in effect is VOYAGE_API_KEY from this environment.');
     expect(check.details).toMatchObject({ embedding_model: 'voyage:voyage-4' });
-    const azure = embeddingAuthFailedError(getRecipe('azure-openai')!, 401, cfg({ azure_openai_api_key: CONFIG_KEY } as Partial<GBrainConfig>), {}, '/home/example/.gbrain/config.json');
-    expect(azure.message).toContain('the key in effect is azure_openai_api_key in /home/example/.gbrain/config.json (AZURE_OPENAI_API_KEY is not set)');
+    const azure = embeddingAuthFailedError(getRecipe('azure-openai')!, 401, cfg({ azure_openai_api_key: CONFIG_KEY } as Partial<TenxBrainConfig>), {}, '/home/example/.tenxbrain/config.json');
+    expect(azure.message).toContain('the key in effect is azure_openai_api_key in /home/example/.tenxbrain/config.json (AZURE_OPENAI_API_KEY is not set)');
     expect(azure.message).not.toContain('AZURE_OPENAI_ENDPOINT');
-    const entra = embeddingAuthFailedError(getRecipe('azure-openai')!, 403, cfg({ azure_openai_api_key: CONFIG_KEY } as Partial<GBrainConfig>), { AZURE_OPENAI_USE_ENTRA: '1' }, '/home/example/.gbrain/config.json');
+    const entra = embeddingAuthFailedError(getRecipe('azure-openai')!, 403, cfg({ azure_openai_api_key: CONFIG_KEY } as Partial<TenxBrainConfig>), { AZURE_OPENAI_USE_ENTRA: '1' }, '/home/example/.tenxbrain/config.json');
     expect(entra.message).toContain('Azure Entra mode is on (AZURE_OPENAI_USE_ENTRA)');
     expect(entra.suggestion).toContain('az login');
     expect(entra.suggestion).not.toContain('azure_openai_api_key');
   });
 
   test('is ok without a shadow and reports a config-plane embedding key', () => {
-    const check = embeddingKeySource(cfg({ embedding_model: 'openai:text-embedding-3-small' }), {}, '/home/example/.gbrain/config.json');
+    const check = embeddingKeySource(cfg({ embedding_model: 'openai:text-embedding-3-small' }), {}, '/home/example/.tenxbrain/config.json');
     expect(check.status).toBe('ok');
-    expect(check.message).toContain('The embedding key in effect is openai_api_key in /home/example/.gbrain/config.json.');
+    expect(check.message).toContain('The embedding key in effect is openai_api_key in /home/example/.tenxbrain/config.json.');
     expect(leaks(JSON.stringify(check))).toEqual([]);
   });
 });
@@ -120,12 +120,12 @@ test('redactProviderKeys removes a key in effect, a masked echo and a key fragme
 });
 
 describe('embedding_auth_failed against a provider that rejects the env key', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-key-source-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-key-source-'));
   let server: ReturnType<typeof Bun.serve>;
   const requests: string[] = [];
   beforeAll(() => {
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', openai_api_key: CONFIG_KEY }));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', openai_api_key: CONFIG_KEY }));
     server = Bun.serve({ port: 0, hostname: '127.0.0.1', async fetch(req) {
       const key = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
       requests.push(key === CONFIG_KEY ? 'config' : key === ENV_KEY ? 'env' : 'other');
@@ -148,7 +148,7 @@ describe('embedding_auth_failed against a provider that rejects the env key', ()
   test('the first 401 prints one error naming the env key source and its fixes; following the fix makes the embedding succeed', async () => {
     _setKeyWarningSinkForTests(line => lines.push(line));
     let failure: unknown;
-    await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: ENV_KEY }, async () => {
+    await withEnv({ TENX_HOME: home, OPENAI_API_KEY: ENV_KEY }, async () => {
       await configureFromEnv();
       failure = await embed(['example text'], { maxRetries: 0 }).then(() => null, error => error);
       expect(await embed(['second example'], { maxRetries: 0 }).then(() => null, error => error)).toBeInstanceOf(Error);
@@ -158,13 +158,13 @@ describe('embedding_auth_failed against a provider that rejects the env key', ()
     expect(leaks(String((failure as Error).message))).toEqual([]);
     expect(leaks(JSON.stringify({ error: (failure as Error).message, ...(failure as object) }))).toEqual([]);
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toStartWith('[gbrain] Error [embedding_auth_failed]: The OpenAI embedding provider rejected its key (HTTP 401); the key in effect is OPENAI_API_KEY from this process\'s environment, which differs from openai_api_key in');
+    expect(lines[0]).toStartWith('[tenxbrain] Error [embedding_auth_failed]: The OpenAI embedding provider rejected its key (HTTP 401); the key in effect is OPENAI_API_KEY from this process\'s environment, which differs from openai_api_key in');
     expect(lines[0]).toContain('Fix: To use the config key, remove OPENAI_API_KEY from the environment of the process that reported this');
-    expect(lines[0]).toContain('run `gbrain config unset openai_api_key`');
+    expect(lines[0]).toContain('run `tenxbrain config unset openai_api_key`');
     expect(lines[0]).toContain('Docs: docs/guides/write-refusals.md#embedding_auth_failed');
     expect(leaks(lines.join('\n'))).toEqual([]);
 
-    await withEnv({ GBRAIN_HOME: home, OPENAI_API_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, OPENAI_API_KEY: undefined }, async () => {
       await configureFromEnv();
       const [vector] = await embed(['example text'], { maxRetries: 0 });
       expect(vector).toHaveLength(1536);
@@ -173,9 +173,9 @@ describe('embedding_auth_failed against a provider that rejects the env key', ()
   }, 60_000);
 
   test('a rejected config key names the config key and its fix', () => {
-    const error = embeddingAuthFailedError({ id: 'openai', name: 'OpenAI', auth_env: { required: ['OPENAI_API_KEY'] } }, 403, cfg(), {}, '/home/example/.gbrain/config.json');
+    const error = embeddingAuthFailedError({ id: 'openai', name: 'OpenAI', auth_env: { required: ['OPENAI_API_KEY'] } }, 403, cfg(), {}, '/home/example/.tenxbrain/config.json');
     expect(error.toJSON()).toMatchObject({ error: 'embedding_auth_failed', docs: 'docs/guides/write-refusals.md#embedding_auth_failed',
-      message: 'The OpenAI embedding provider rejected its key (HTTP 403); the key in effect is openai_api_key in /home/example/.gbrain/config.json (OPENAI_API_KEY is not set).',
-      suggestion: 'Run `gbrain config set openai_api_key <valid key>` and restart any daemon that uses it. Then run `gbrain embed --stale` to embed what was saved while the key was rejected.' });
+      message: 'The OpenAI embedding provider rejected its key (HTTP 403); the key in effect is openai_api_key in /home/example/.tenxbrain/config.json (OPENAI_API_KEY is not set).',
+      suggestion: 'Run `tenxbrain config set openai_api_key <valid key>` and restart any daemon that uses it. Then run `tenxbrain embed --stale` to embed what was saved while the key was rejected.' });
   });
 });

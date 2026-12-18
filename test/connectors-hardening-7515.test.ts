@@ -56,7 +56,7 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   _resetCliExitVerdictForTests();
   await resetPgliteState(engine);
-  home = mkdtempSync(join(tmpdir(), 'gbrain-connector-7515-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-connector-7515-'));
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -89,8 +89,8 @@ function routeTo(map: Record<string, string>, log: Logged[] = [], clock?: { t: n
 }
 
 const ENV = {
-  GBRAIN_CONNECTOR_CHATGPT_COOKIE: undefined, GBRAIN_CONNECTOR_CHATGPT_TOKEN: undefined,
-  GBRAIN_CONNECTOR_CLAUDE_COOKIE: undefined, GBRAIN_CONNECTOR_CLAUDE_TOKEN: undefined,
+  TENX_CONNECTOR_CHATGPT_COOKIE: undefined, TENX_CONNECTOR_CHATGPT_TOKEN: undefined,
+  TENX_CONNECTOR_CLAUDE_COOKIE: undefined, TENX_CONNECTOR_CLAUDE_TOKEN: undefined,
 };
 
 function saveCookie(provider: 'chatgpt' | 'claude'): void {
@@ -100,7 +100,7 @@ function saveCookie(provider: 'chatgpt' | 'claude'): void {
 async function syncChatgpt(state: FixtureState, opts: Partial<ConnectorSyncOpts> = {}, log: Logged[] = [], clock?: { t: number; perRequest?: number }) {
   const srv = startFixture(chatgptHandler(state));
   try {
-    return await withEnv({ GBRAIN_HOME: home, ...ENV }, async () => {
+    return await withEnv({ TENX_HOME: home, ...ENV }, async () => {
       saveCookie('chatgpt');
       return runConnectorSync(engine, {
         provider: 'chatgpt', sourceId: 'default', ...opts,
@@ -206,7 +206,7 @@ describe('#7515 (b) ChatGPT token refresh uses the shared client protections', (
     console.error = (...p: unknown[]) => { errors.push(p.join(' ')); };
     console.log = () => {};
     try {
-      await withEnv({ GBRAIN_HOME: home, ...ENV }, async () => {
+      await withEnv({ TENX_HOME: home, ...ENV }, async () => {
         await runConnectorAuth(engine, ['chatgpt', '--cookie', COOKIE]);
         expect(loadCredential('chatgpt')).toBeNull();
       });
@@ -238,7 +238,7 @@ describe('#7515 (c) auto_sync=false holds for queued jobs and --all', () => {
     const srv = startFixture(chatgptHandler(state));
     const log: Logged[] = [];
     try {
-      await withEnv({ GBRAIN_HOME: home, ...ENV }, async () => {
+      await withEnv({ TENX_HOME: home, ...ENV }, async () => {
         saveCookie('chatgpt');
         const handler = makeConnectorSyncHandler(engine, {
           fetchImpl: routeTo({ [CHATGPT_BASE_URL]: srv.baseUrl }, log), now: () => NOW_MS, sleep: () => Promise.resolve(),
@@ -268,7 +268,7 @@ describe('#7515 (c) auto_sync=false holds for queued jobs and --all', () => {
     console.error = () => {};
     console.log = () => {};
     try {
-      await withEnv({ GBRAIN_HOME: home, ...ENV }, async () => {
+      await withEnv({ TENX_HOME: home, ...ENV }, async () => {
         saveCookie('chatgpt');
         saveCookie('claude');
         await engine.setConfig('connectors.claude.auto_sync', 'true');
@@ -471,7 +471,7 @@ describe('#7515 (d) a run is bounded', () => {
     const prevError = console.error;
     console.error = () => {};
     try {
-      await withEnv({ GBRAIN_HOME: home, ...ENV }, async () => {
+      await withEnv({ TENX_HOME: home, ...ENV }, async () => {
         await expect(runConnectorSyncCmd({ getConfig: async () => null } as never, ['chatgpt', '--max-requests', '50', '--deadline', '30m'])).resolves.toBeUndefined();
       });
     } finally {

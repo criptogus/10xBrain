@@ -1,10 +1,10 @@
 /**
  * E2E Skill Tests — Tier 2 (requires API keys + openclaw)
  *
- * Tests gbrain skills via OpenClaw agent CLI invocations. Each test requires
- * that the agent called a gbrain MCP tool and gbrain answered at least one call
+ * Tests tenxbrain skills via OpenClaw agent CLI invocations. Each test requires
+ * that the agent called a tenxbrain MCP tool and tenxbrain answered at least one call
  * with a result, not an error: OpenClaw exits 0 and prints text even when it
- * never reached gbrain (no MCP server configured, a rejected model key, a tool
+ * never reached tenxbrain (no MCP server configured, a rejected model key, a tool
  * that failed), so exit code and output alone prove nothing (#8002, #8011).
  *
  * Requires:
@@ -12,7 +12,7 @@
  *   - OPENAI_API_KEY
  *   - ANTHROPIC_API_KEY
  *   - openclaw CLI installed with at least one agent configured
- *   - GBRAIN_TEST_TIER2_MCP_TAP_LOG: the JSON-RPC log of gbrain's MCP server, which
+ *   - TENX_TEST_TIER2_MCP_TAP_LOG: the JSON-RPC log of tenxbrain's MCP server, which
  *     scripts/ci-openclaw-mcp.sh registers with OpenClaw behind
  *     scripts/ci-mcp-tap.sh
  *
@@ -50,7 +50,7 @@ function hasTier2Deps(): { ok: boolean; reason?: string; agent?: string } {
   if (!hasDatabase()) return { ok: false, reason: 'DATABASE_URL not set' };
   if (!process.env.OPENAI_API_KEY) return { ok: false, reason: 'OPENAI_API_KEY not set' };
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: 'ANTHROPIC_API_KEY not set' };
-  if (!process.env.GBRAIN_TEST_TIER2_MCP_TAP_LOG) return { ok: false, reason: 'GBRAIN_TEST_TIER2_MCP_TAP_LOG not set (run scripts/ci-openclaw-mcp.sh)' };
+  if (!process.env.TENX_TEST_TIER2_MCP_TAP_LOG) return { ok: false, reason: 'TENX_TEST_TIER2_MCP_TAP_LOG not set (run scripts/ci-openclaw-mcp.sh)' };
 
   // Check if openclaw is installed
   try {
@@ -120,11 +120,11 @@ function runOpenClaw(prompt: string, timeoutMs = 120_000) {
 }
 
 /**
- * The gbrain MCP tools the agent called while `run` ran, and those gbrain answered with a result rather than an
+ * The tenxbrain MCP tools the agent called while `run` ran, and those tenxbrain answered with a result rather than an
  * error (#8011), read from the tap's request and response logs.
  */
-function gbrainToolCalls<T>(run: () => T): { result: T; calls: string[]; succeeded: string[] } {
-  const logs = [process.env.GBRAIN_TEST_TIER2_MCP_TAP_LOG!, `${process.env.GBRAIN_TEST_TIER2_MCP_TAP_LOG!}.responses`];
+function tenxbrainToolCalls<T>(run: () => T): { result: T; calls: string[]; succeeded: string[] } {
+  const logs = [process.env.TENX_TEST_TIER2_MCP_TAP_LOG!, `${process.env.TENX_TEST_TIER2_MCP_TAP_LOG!}.responses`];
   const starts = logs.map(log => (existsSync(log) ? statSync(log).size : 0));
   const result = run();
   const [requests, responses] = logs.map((log, i) => (existsSync(log) ? readFileSync(log).subarray(starts[i]).toString('utf8') : ''));
@@ -154,14 +154,14 @@ Decision: Hire VP Sales by end of Q2.
 Action: Sarah to draft VP Sales job description by April 7.
     `.trim();
 
-    const { result: { text, exitCode, durationMs }, calls, succeeded } = gbrainToolCalls(() => runOpenClaw(
-      `Using the gbrain MCP tools, ingest this meeting transcript into gbrain. Create or update pages for each person mentioned. Add timeline entries for today's date. Here is the transcript:\n\n${transcript}`,
+    const { result: { text, exitCode, durationMs }, calls, succeeded } = tenxbrainToolCalls(() => runOpenClaw(
+      `Using the tenxbrain MCP tools, ingest this meeting transcript into tenxbrain. Create or update pages for each person mentioned. Add timeline entries for today's date. Here is the transcript:\n\n${transcript}`,
       180_000,
     ));
 
-    console.log(`  Ingest skill completed in ${durationMs}ms; gbrain tool calls: ${calls.join(', ') || 'none'}; succeeded: ${succeeded.join(', ') || 'none'}`);
+    console.log(`  Ingest skill completed in ${durationMs}ms; tenxbrain tool calls: ${calls.join(', ') || 'none'}; succeeded: ${succeeded.join(', ') || 'none'}`);
 
-    expect(succeeded.length, `no gbrain MCP tool call succeeded (calls: ${calls.join(', ') || 'none'}); the agent said: ${text.slice(0, 500)}`).toBeGreaterThan(0);
+    expect(succeeded.length, `no tenxbrain MCP tool call succeeded (calls: ${calls.join(', ') || 'none'}); the agent said: ${text.slice(0, 500)}`).toBeGreaterThan(0);
     expect(text.length).toBeGreaterThan(0);
     expect(exitCode).toBe(0);
   }, 240_000);
@@ -179,14 +179,14 @@ describeT2('E2E Tier 2: Query Skill', () => {
   afterAll(teardownDB);
 
   test('query skill returns results for known topic', async () => {
-    const { result: { text, exitCode, durationMs }, calls, succeeded } = gbrainToolCalls(() => runOpenClaw(
-      'Use the gbrain MCP search tool to search gbrain for "NovaMind" and tell me what you found.',
+    const { result: { text, exitCode, durationMs }, calls, succeeded } = tenxbrainToolCalls(() => runOpenClaw(
+      'Use the tenxbrain MCP search tool to search tenxbrain for "NovaMind" and tell me what you found.',
       180_000,
     ));
 
-    console.log(`  Query skill completed in ${durationMs}ms; gbrain tool calls: ${calls.join(', ') || 'none'}; succeeded: ${succeeded.join(', ') || 'none'}`);
+    console.log(`  Query skill completed in ${durationMs}ms; tenxbrain tool calls: ${calls.join(', ') || 'none'}; succeeded: ${succeeded.join(', ') || 'none'}`);
 
-    expect(succeeded.length, `no gbrain MCP tool call succeeded (calls: ${calls.join(', ') || 'none'}); the agent said: ${text.slice(0, 500)}`).toBeGreaterThan(0);
+    expect(succeeded.length, `no tenxbrain MCP tool call succeeded (calls: ${calls.join(', ') || 'none'}); the agent said: ${text.slice(0, 500)}`).toBeGreaterThan(0);
     expect(text.length).toBeGreaterThan(0);
     expect(exitCode).toBe(0);
   }, 240_000);
@@ -204,14 +204,14 @@ describeT2('E2E Tier 2: Health Skill', () => {
   afterAll(teardownDB);
 
   test('health skill reports brain status', async () => {
-    const { result: { text, exitCode, durationMs }, calls, succeeded } = gbrainToolCalls(() => runOpenClaw(
-      'Use the gbrain MCP tools to report the brain\'s status: call whoami and list_pages, then tell me what you found.',
+    const { result: { text, exitCode, durationMs }, calls, succeeded } = tenxbrainToolCalls(() => runOpenClaw(
+      'Use the tenxbrain MCP tools to report the brain\'s status: call whoami and list_pages, then tell me what you found.',
       180_000,
     ));
 
-    console.log(`  Health skill completed in ${durationMs}ms; gbrain tool calls: ${calls.join(', ') || 'none'}; succeeded: ${succeeded.join(', ') || 'none'}`);
+    console.log(`  Health skill completed in ${durationMs}ms; tenxbrain tool calls: ${calls.join(', ') || 'none'}; succeeded: ${succeeded.join(', ') || 'none'}`);
 
-    expect(succeeded.length, `no gbrain MCP tool call succeeded (calls: ${calls.join(', ') || 'none'}); the agent said: ${text.slice(0, 500)}`).toBeGreaterThan(0);
+    expect(succeeded.length, `no tenxbrain MCP tool call succeeded (calls: ${calls.join(', ') || 'none'}); the agent said: ${text.slice(0, 500)}`).toBeGreaterThan(0);
     expect(text.length).toBeGreaterThan(0);
     expect(exitCode).toBe(0);
   }, 240_000);

@@ -1,5 +1,5 @@
 /**
- * Thin client against a status-only `gbrain serve --http` host.
+ * Thin client against a status-only `tenxbrain serve --http` host.
  *
  * Protects: OAuth discovery and /token answering 503 with a
  * `serve_status_only` envelope reach the agent as that code with the host's
@@ -12,7 +12,7 @@ import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:tes
 import { discoverOAuth, mintClientCredentialsToken } from '../src/core/remote-mcp-probe.ts';
 import { callRemoteTool, RemoteMcpError, _clearMcpClientTokenCache } from '../src/core/mcp-client.ts';
 import { httpStatusEnvelope } from '../src/mcp/status-mode.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
 type Mode = 'status_discovery' | 'status_token' | 'plain_503';
 let mode: Mode = 'status_discovery';
@@ -34,10 +34,10 @@ beforeAll(() => {
 afterAll(() => server.stop(true));
 beforeEach(() => _clearMcpClientTokenCache());
 
-const config = (): GBrainConfig => ({
+const config = (): TenxBrainConfig => ({
   engine: 'postgres',
   remote_mcp: { issuer_url: base, mcp_url: `${base}/mcp`, oauth_client_id: 'thin-client', oauth_client_secret: ['runtime', 'secret', String(Date.now())].join('-') },
-} as GBrainConfig);
+} as TenxBrainConfig);
 
 async function remoteError(): Promise<RemoteMcpError> {
   try {
@@ -84,7 +84,7 @@ describe('mcp-client: a status-only host reaches the agent as serve_status_only'
     const e = await remoteError();
     expect(e.reason).toBe('discovery');
     expect(e.detail).toMatchObject({ code: 'serve_status_only', reason: 'unavailable', retry_after_s: 5 });
-    expect(e.toJSON()).toMatchObject({ code: 'serve_status_only', fix: { argv: ['gbrain', 'doctor', '--json'], actor: 'host_admin' } });
+    expect(e.toJSON()).toMatchObject({ code: 'serve_status_only', fix: { argv: ['tenxbrain', 'doctor', '--json'], actor: 'host_admin' } });
   });
 
   test('re-minted credentials: /token fails after discovery with the same envelope', async () => {

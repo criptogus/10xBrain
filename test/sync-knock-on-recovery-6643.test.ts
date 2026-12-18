@@ -26,7 +26,7 @@ import { cursorFenceRefusal } from '../src/core/persistence/sync-prepare.ts';
 import { publicFailureDetail } from '../src/core/persistence/publication-failure.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-6643-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-6643-'));
 let engine: PGLiteEngine;
 const page = (kind: string) => ({ kind });
 
@@ -94,7 +94,7 @@ test('the SQL predicate agrees with isSyncKnockOn row by row', async () => {
   }
 });
 
-test('the checkpoint waits on every receipt the cursor did not settle, a legacy knock-on included (#6712), and skips the indexes a cursor settled', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('the checkpoint waits on every receipt the cursor did not settle, a legacy knock-on included (#6712), and skips the indexes a cursor settled', async () => withEnv({ TENX_HOME: home }, async () => {
   const f = await failedReceipt();
   const check = (settled: Parameters<typeof findIncompleteSyncReceipt>[4]) => findIncompleteSyncReceipt(engine, f.worktreeId, f.runId, [], settled);
   // A real failure (no knock-on marker, no matching message) blocks under every cursor shape.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * GBRA-438 PR 2: how much tool-call latency idle upkeep adds inside a stdio `gbrain serve` on a keyless, repo-less
+ * GBRA-438 PR 2: how much tool-call latency idle upkeep adds inside a stdio `tenxbrain serve` on a keyless, repo-less
  * PGLite brain (the default install).
  *
  * Builds a brain of --pages pages, each linking to --links others and carrying one timeline line, imported with
@@ -9,7 +9,7 @@
  * leaves upkeep on; arm `baseline` sets maintenance.auto false, so only the existing idle sweep runs. Each call is
  * tagged by what the serve was doing when it was sent (read from its stderr): `upkeep`, `sweep` or `idle`. A copy
  * whose upkeep round has finished is replaced by a fresh one until --calls calls landed during upkeep (or --max-copies).
- * Copies are restored into the same path (the brain's config and owner files record it), from a snapshot of .gbrain.
+ * Copies are restored into the same path (the brain's config and owner files record it), from a snapshot of .tenxbrain.
  *
  *   bun scripts/bench/serve-upkeep-latency.ts --pages 1401 --out ~/upkeep-latency [--calls 150] [--links 3]
  *     [--interval-ms 1000] [--gap-ms 1200-3200] [--baseline-calls 150] [--max-copies 8]
@@ -39,14 +39,14 @@ const WORDS = ['alpha', 'harbor', 'ledger', 'orbit', 'meadow', 'signal', 'copper
 function keylessEnv(home: string, extra: Record<string, string> = {}): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
-  for (const k of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY', 'JEV_TYPESAFE_API_KEY']) delete env[k];
-  return { ...env, HOME: home, GBRAIN_HOME: home, GBRAIN_SKIP_STARTUP_HOOKS: '1', ...extra };
+  for (const k of ['DATABASE_URL', 'TENX_DATABASE_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'GEMINI_API_KEY', 'JEV_TYPESAFE_API_KEY']) delete env[k];
+  return { ...env, HOME: home, TENX_HOME: home, TENX_SKIP_STARTUP_HOOKS: '1', ...extra };
 }
 
-async function gbrain(home: string, args: string[]): Promise<string> {
+async function tenxbrain(home: string, args: string[]): Promise<string> {
   const p = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], { cwd: home, env: keylessEnv(home), stdout: 'pipe', stderr: 'pipe' });
   const [code, out, err] = await Promise.all([p.exited, new Response(p.stdout).text(), new Response(p.stderr).text()]);
-  if (code !== 0) throw new Error(`gbrain ${args.join(' ')} exited ${code}: ${err.slice(-2000)}`);
+  if (code !== 0) throw new Error(`tenxbrain ${args.join(' ')} exited ${code}: ${err.slice(-2000)}`);
   return out;
 }
 
@@ -60,7 +60,7 @@ async function buildPristine(): Promise<string> {
   rmSync(home, { recursive: true, force: true });
   mkdirSync(join(home, 'notes'), { recursive: true });
   const started = Date.now();
-  await gbrain(home, ['init', '--pglite', '--no-embedding', '--non-interactive']);
+  await tenxbrain(home, ['init', '--pglite', '--no-embedding', '--non-interactive']);
   const name = (i: number) => `p${String(i).padStart(5, '0')}`;
   for (let i = 0; i < PAGES; i++) {
     const links = Array.from({ length: LINKS }, (_, k) => `[[${name((i * 7919 + k * 104729 + 1) % PAGES)}]]`).join(', ');
@@ -68,7 +68,7 @@ async function buildPristine(): Promise<string> {
     const day = String(1 + (i % 28)).padStart(2, '0'), month = String(1 + (i % 12)).padStart(2, '0');
     writeFileSync(join(home, 'notes', `${name(i)}.md`), `---\ntitle: Page ${i}\ntype: concept\n---\n# Page ${i}\n\nPage ${i} is about ${words}. It relates to ${links}.\n\n## Timeline\n\n- **2026-${month}-${day}** | Notes — Page ${i} was reviewed.\n`);
   }
-  await gbrain(home, ['import', join(home, 'notes'), '--no-embed']);
+  await tenxbrain(home, ['import', join(home, 'notes'), '--no-embed']);
   if (SMALL_PAGES > 0) {
     mkdirSync(join(home, 'small'), { recursive: true });
     for (let i = 0; i < SMALL_PAGES; i++) writeFileSync(join(home, 'small', `s${i}.md`), `---
@@ -79,10 +79,10 @@ type: concept
 
 Small ${i} relates to [[s${(i + 1) % SMALL_PAGES}]].
 `);
-    await gbrain(home, ['sources', 'add', 'zz-small', '--path', join(home, 'small'), '--force']);
-    await gbrain(home, ['import', join(home, 'small'), '--source', 'zz-small', '--no-embed']);
+    await tenxbrain(home, ['sources', 'add', 'zz-small', '--path', join(home, 'small'), '--force']);
+    await tenxbrain(home, ['import', join(home, 'small'), '--source', 'zz-small', '--no-embed']);
   }
-  cpSync(join(home, '.gbrain'), join(OUT, 'snapshot', '.gbrain'), { recursive: true });
+  cpSync(join(home, '.tenxbrain'), join(OUT, 'snapshot', '.tenxbrain'), { recursive: true });
   writeFileSync(join(OUT, 'snapshot', 'built'), `${Date.now() - started}\n`);
   console.log(`built ${PAGES} pages in ${Math.round((Date.now() - started) / 1000)} s`);
   return home;
@@ -93,12 +93,12 @@ interface Call { arm: string; copy: number; tag: 'upkeep' | 'sweep' | 'idle'; ms
 async function runCopy(arm: 'upkeep' | 'baseline' | 'quiet', copy: number, home: string, want: () => boolean, record: (c: Call) => void,
   opts: { restore?: boolean; quietMs?: number } = {}): Promise<{ upkeepFinished: number[]; roundDone: boolean; lastUpkeepAt: number | null; servedMs: number; parked: unknown }> {
   if (opts.restore !== false) {
-    rmSync(join(home, '.gbrain'), { recursive: true, force: true });
-    cpSync(join(OUT, 'snapshot', '.gbrain'), join(home, '.gbrain'), { recursive: true });
+    rmSync(join(home, '.tenxbrain'), { recursive: true, force: true });
+    cpSync(join(OUT, 'snapshot', '.tenxbrain'), join(home, '.tenxbrain'), { recursive: true });
   }
   const servedAt = Date.now();
-  if (arm === 'baseline') await gbrain(home, ['config', 'set', 'maintenance.auto', 'false']);
-  const serve = Bun.spawn([process.execPath, '--no-env-file', CLI, 'serve'], { cwd: home, env: keylessEnv(home, { GBRAIN_SWEEP_IDLE_INTERVAL_MS: String(INTERVAL_MS) }), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+  if (arm === 'baseline') await tenxbrain(home, ['config', 'set', 'maintenance.auto', 'false']);
+  const serve = Bun.spawn([process.execPath, '--no-env-file', CLI, 'serve'], { cwd: home, env: keylessEnv(home, { TENX_SWEEP_IDLE_INTERVAL_MS: String(INTERVAL_MS) }), stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
   let log = '';
   const pending = new Map<number, (ok: boolean) => void>();
   const upkeepEnds: number[] = [];
@@ -148,7 +148,7 @@ async function runCopy(arm: 'upkeep' | 'baseline' | 'quiet', copy: number, home:
     await Promise.allSettled([errReader, outReader]);
   }
   const upkeepFinished = [...log.matchAll(/idle upkeep: finished in (\d+) ms/g)].map((m) => Number(m[1]));
-  const status = JSON.parse(await gbrain(home, ['maintain', '--status', '--json'])) as { state: string; parked: unknown };
+  const status = JSON.parse(await tenxbrain(home, ['maintain', '--status', '--json'])) as { state: string; parked: unknown };
   return { upkeepFinished, roundDone, lastUpkeepAt: upkeepEnds.length ? upkeepEnds[upkeepEnds.length - 1]! : null, servedMs: Date.now() - servedAt, parked: { state: status.state, parked: status.parked } };
 }
 

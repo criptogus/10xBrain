@@ -1,5 +1,5 @@
 /**
- * `gbrain bootstrap uninstall` — receipt-keyed removal of bootstrap-created
+ * `tenxbrain bootstrap uninstall` — receipt-keyed removal of bootstrap-created
  * state [G2, S3#5, A2, CX2-12].
  *
  * Ownership model: uninstall is keyed to the MACHINE-LOCAL install receipt,
@@ -9,13 +9,13 @@
  *
  * Confinement invariants:
  *  - Removes EXACTLY `receipt.created_paths`, each validated with
- *    `isPathContained` under the gbrain home or the workspace. Anything that
+ *    `isPathContained` under the tenxbrain home or the workspace. Anything that
  *    fails containment (including a symlink resolving outside) is SKIPPED with
  *    a reason, never followed.
  *  - Host registrations are returned as structured removal REQUESTS — the
  *    marker-keyed settings/TOML writers live in another module; this one never
  *    edits host config files.
- *  - NEVER wholesale-deletes the gbrain home: brain deletion removes only the
+ *  - NEVER wholesale-deletes the tenxbrain home: brain deletion removes only the
  *    PGLite data dir + the `bootstrap/` subdir + the receipt. Global
  *    config.json, clones/, and other sources SURVIVE [CX2-12].
  *  - Brain deletion runs ONLY when `deleteBrain` is requested AND the receipt
@@ -25,8 +25,8 @@
  *  - Refuses while a live process holds the PGLite data-dir lock (read-only
  *    lock-file probe — the engine is never opened) — "close your agent
  *    sessions first".
- *  - GBRAIN_HOME guard [S3#5]: with the env var set, requires an explicit
- *    home + containment in the workspace + the gbrain-home signature
+ *  - TENX_HOME guard [S3#5]: with the env var set, requires an explicit
+ *    home + containment in the workspace + the tenxbrain-home signature
  *    (config.json AND brain.pglite) before touching anything. A symlinked
  *    home is rejected via lstat.
  */
@@ -59,7 +59,7 @@ const MODULE_LOAD_PROCESS_START_ESTIMATE = Date.now() - process.uptime() * 1000;
 
 export interface LiveHolder {
   pid: number;
-  /** True when the lock file says the holder is `gbrain serve`. */
+  /** True when the lock file says the holder is `tenxbrain serve`. */
   serve: boolean;
   /**
    * True when `pid` matches THIS process AND the lock's namespace evidence
@@ -106,7 +106,7 @@ export interface LiveHolder {
 }
 
 /**
- * Probe `<dataDir>/.gbrain-lock/lock` for a LIVE holder. Mirrors
+ * Probe `<dataDir>/.tenxbrain-lock/lock` for a LIVE holder. Mirrors
  * pglite-lock.ts's classification (non-blocking kernel-lock check for kernel-v1
  * metadata, PID liveness for legacy metadata) without reaping metadata or
  * opening the database. Unreadable/absent lock → null (no live holder
@@ -126,7 +126,7 @@ export function probeLivePgliteHolder(
     processStartTime?: () => number;
   } = { readPidNs, readBootId },
 ): LiveHolder | null {
-  const lockPath = join(dataDir, '.gbrain-lock', 'lock');
+  const lockPath = join(dataDir, '.tenxbrain-lock', 'lock');
   let raw: {
     pid?: unknown;
     subcommand?: unknown;
@@ -200,17 +200,17 @@ export function probeLivePgliteHolder(
   return { pid, serve, isSelf };
 }
 
-/** The PGLite data dir for a gbrain home: config.json's database_path when it
+/** The PGLite data dir for a tenxbrain home: config.json's database_path when it
  * is set and stays inside the home (fail-closed on escapes), else the default
  * `<home>/brain.pglite`. Read directly — never through an engine. */
-export function resolveBrainDataDir(gbrainHomeDir: string): string {
-  const fallback = join(gbrainHomeDir, 'brain.pglite');
+export function resolveBrainDataDir(tenxbrainHomeDir: string): string {
+  const fallback = join(tenxbrainHomeDir, 'brain.pglite');
   try {
-    const parsed = JSON.parse(readFileSync(join(gbrainHomeDir, 'config.json'), 'utf8')) as { database_path?: unknown };
+    const parsed = JSON.parse(readFileSync(join(tenxbrainHomeDir, 'config.json'), 'utf8')) as { database_path?: unknown };
     if (typeof parsed.database_path === 'string' && parsed.database_path.length > 0) {
       // A custom path outside the home is not bootstrap-created state — never
       // a deletion target; the probe/deletion fall back to the home-local dir.
-      if (isPathContained(parsed.database_path, gbrainHomeDir)) return parsed.database_path;
+      if (isPathContained(parsed.database_path, tenxbrainHomeDir)) return parsed.database_path;
     }
   } catch { /* no config / unreadable — default */ }
   return fallback;
@@ -241,10 +241,10 @@ export interface UninstallOptions {
   /** Exec seam (reserved for the dispatcher's facts-export wiring; uninstall
    * itself runs no subprocesses). */
   runner?: ExecRunner;
-  /** The gbrain home holding the receipt (default: configDir()). */
-  gbrainHomeDir?: string;
+  /** The tenxbrain home holding the receipt (default: configDir()). */
+  tenxbrainHomeDir?: string;
   /** The dispatcher sets this when the user passed an explicit --home;
-   * required whenever the GBRAIN_HOME env var is set [S3#5]. */
+   * required whenever the TENX_HOME env var is set [S3#5]. */
   homeExplicit?: boolean;
   /** Optional engine-free stats provider for the confirm message (page count
    * enumeration). Default: counts reported unavailable. */
@@ -265,45 +265,45 @@ export interface UninstallResult {
 }
 
 export async function uninstallWorkspace(workspaceDir: string, opts: UninstallOptions = {}): Promise<UninstallResult> {
-  const gbrainHomeDir = opts.gbrainHomeDir ?? configDir();
+  const tenxbrainHomeDir = opts.tenxbrainHomeDir ?? configDir();
 
   // --- Home guards, before touching ANYTHING under it -----------------------
   let homeLstat;
   try {
-    homeLstat = lstatSync(gbrainHomeDir);
+    homeLstat = lstatSync(tenxbrainHomeDir);
   } catch {
-    throw new BootstrapError('NO_RECEIPT', `nothing bootstrap-created on this machine (no gbrain home at ${gbrainHomeDir})`);
+    throw new BootstrapError('NO_RECEIPT', `nothing bootstrap-created on this machine (no tenxbrain home at ${tenxbrainHomeDir})`);
   }
   if (homeLstat.isSymbolicLink()) {
     throw new BootstrapError(
       'HOME_GUARD',
-      `refusing to uninstall through a symlinked gbrain home (${gbrainHomeDir}) — point at the real directory`,
+      `refusing to uninstall through a symlinked tenxbrain home (${tenxbrainHomeDir}) — point at the real directory`,
     );
   }
-  if (process.env.GBRAIN_HOME?.trim()) {
+  if (process.env.TENX_HOME?.trim()) {
     if (!opts.homeExplicit) {
       throw new BootstrapError(
         'HOME_GUARD',
-        'GBRAIN_HOME is set — uninstall refuses an ambient home override. Re-run with an explicit --home to confirm the target.',
+        'TENX_HOME is set — uninstall refuses an ambient home override. Re-run with an explicit --home to confirm the target.',
       );
     }
-    if (!isPathContained(gbrainHomeDir, workspaceDir)) {
+    if (!isPathContained(tenxbrainHomeDir, workspaceDir)) {
       throw new BootstrapError(
         'HOME_GUARD',
-        `the explicit home (${gbrainHomeDir}) is not inside the workspace (${workspaceDir}) — an isolated bootstrap home always is; refusing.`,
+        `the explicit home (${tenxbrainHomeDir}) is not inside the workspace (${workspaceDir}) — an isolated bootstrap home always is; refusing.`,
       );
     }
-    const hasSignature = existsSync(join(gbrainHomeDir, 'config.json')) && existsSync(join(gbrainHomeDir, 'brain.pglite'));
+    const hasSignature = existsSync(join(tenxbrainHomeDir, 'config.json')) && existsSync(join(tenxbrainHomeDir, 'brain.pglite'));
     if (!hasSignature) {
       throw new BootstrapError(
         'HOME_GUARD',
-        `${gbrainHomeDir} does not look like a gbrain home (missing config.json and/or brain.pglite) — refusing to remove anything under it.`,
+        `${tenxbrainHomeDir} does not look like a tenxbrain home (missing config.json and/or brain.pglite) — refusing to remove anything under it.`,
       );
     }
   }
 
   // --- Ownership: the machine-local receipt [CX2-12] ------------------------
-  const receipt: InstallReceipt | null = readReceipt(gbrainHomeDir);
+  const receipt: InstallReceipt | null = readReceipt(tenxbrainHomeDir);
   if (receipt === null) {
     throw new BootstrapError(
       'NO_RECEIPT',
@@ -329,14 +329,14 @@ export async function uninstallWorkspace(workspaceDir: string, opts: UninstallOp
   }
 
   // --- Live-holder refusal (read-only probe; the engine is never opened) ----
-  const dataDir = resolveBrainDataDir(gbrainHomeDir);
+  const dataDir = resolveBrainDataDir(tenxbrainHomeDir);
   const holder = probeLivePgliteHolder(dataDir);
   if (holder !== null) {
     throw new BootstrapError(
       'LIVE_SERVE',
       holder.serve
-        ? `a live \`gbrain serve\` (pid ${holder.pid}) has the brain open — close your agent sessions first, then re-run uninstall.`
-        : `a live gbrain process (pid ${holder.pid}) has the brain open — close your agent sessions first, then re-run uninstall.`,
+        ? `a live \`tenxbrain serve\` (pid ${holder.pid}) has the brain open — close your agent sessions first, then re-run uninstall.`
+        : `a live tenxbrain process (pid ${holder.pid}) has the brain open — close your agent sessions first, then re-run uninstall.`,
       { details: { pid: holder.pid, serve: holder.serve } },
     );
   }
@@ -352,7 +352,7 @@ export async function uninstallWorkspace(workspaceDir: string, opts: UninstallOp
     // Facts export offered FIRST — facts are user knowledge, not derived state.
     steps.push({
       kind: 'facts_export_offer',
-      description: 'export facts before deletion (gbrain facts export) — the brain DB is about to be removed and facts are not derived state',
+      description: 'export facts before deletion (tenxbrain facts export) — the brain DB is about to be removed and facts are not derived state',
     });
     const stats = opts.brainStats ? await opts.brainStats() : null;
     const inventory =
@@ -367,11 +367,11 @@ export async function uninstallWorkspace(workspaceDir: string, opts: UninstallOp
       // brain_deleted is only ever true after the rm SUCCEEDED and the dir is
       // verifiably gone — a containment failure or rm error reports a reason
       // and keeps the receipt + telemetry so a retry stays possible.
-      if (!isPathContained(dataDir, gbrainHomeDir)) {
+      if (!isPathContained(dataDir, tenxbrainHomeDir)) {
         brainDeletionFailed = true;
         skipped.push({
           path: dataDir,
-          reason: 'brain deletion skipped: data dir is outside the gbrain home (or symlinks out) — refusing; remove it yourself if you really mean to',
+          reason: 'brain deletion skipped: data dir is outside the tenxbrain home (or symlinks out) — refusing; remove it yourself if you really mean to',
         });
       } else {
         let rmError: Error | null = null;
@@ -406,8 +406,8 @@ export async function uninstallWorkspace(workspaceDir: string, opts: UninstallOp
     }
     // isPathContained realpaths both sides — a created_path symlinked outside
     // the allowed roots resolves outside and is skipped, never followed.
-    if (!isPathContained(p, gbrainHomeDir) && !isPathContained(p, resolvedWs)) {
-      skipped.push({ path: p, reason: 'outside the gbrain home and workspace (or symlinks out) — refusing' });
+    if (!isPathContained(p, tenxbrainHomeDir) && !isPathContained(p, resolvedWs)) {
+      skipped.push({ path: p, reason: 'outside the tenxbrain home and workspace (or symlinks out) — refusing' });
       continue;
     }
     try {
@@ -431,7 +431,7 @@ export async function uninstallWorkspace(workspaceDir: string, opts: UninstallOp
     // The bootstrap/ subdir (receipt + install/verify telemetry) goes with the
     // brain. Global config.json, clones/, other sources SURVIVE [CX2-12].
     try {
-      rmSync(join(gbrainHomeDir, 'bootstrap'), { recursive: true, force: true });
+      rmSync(join(tenxbrainHomeDir, 'bootstrap'), { recursive: true, force: true });
       receiptRemoved = true;
     } catch { /* best-effort */ }
   } else if (brainDeletionFailed) {
@@ -442,7 +442,7 @@ export async function uninstallWorkspace(workspaceDir: string, opts: UninstallOp
     // Plain uninstall: the receipt alone is consumed (this machine no longer
     // claims bootstrap-created state); telemetry stays for post-mortems.
     try {
-      rmSync(receiptPath(gbrainHomeDir), { force: true });
+      rmSync(receiptPath(tenxbrainHomeDir), { force: true });
       receiptRemoved = true;
     } catch { /* best-effort */ }
   }

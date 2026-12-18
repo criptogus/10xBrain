@@ -3,7 +3,7 @@
  * longmemeval / brainbench / retrieval-quality.
  *
  * Protects: flag validation; the all-off path returns null and leaves the
- * process untouched; flags win over an inherited GBRAIN_DECIDE_SLOTS and the
+ * process untouched; flags win over an inherited TENX_DECIDE_SLOTS and the
  * effective value is set and recorded; calibration import from `decide
  * calibrate --json` output (object, array, JSONL) and reference ids; the
  * split holdout refuses a mismatched split and a calibrate_only=false row
@@ -11,7 +11,7 @@
  * awaited shadow, thresholds, force_on, the Jev reranker pin for rerank=on);
  * operator-brain runs refuse write flags and name the catalogued refusal;
  * per-row receipts and the run roll-up (S2 late rate).
- * Serial: mutates process.env.GBRAIN_DECIDE_SLOTS and the eval override.
+ * Serial: mutates process.env.TENX_DECIDE_SLOTS and the eval override.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,8 +27,8 @@ import { listCalibrations } from '../../src/core/ai/decide/store.ts';
 import { configureGateway, resetGateway } from '../../src/core/ai/gateway.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-decide-eval-flags-'));
-const prevEnv = process.env.GBRAIN_DECIDE_SLOTS;
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-decide-eval-flags-'));
+const prevEnv = process.env.TENX_DECIDE_SLOTS;
 const THROWAWAY = { command: 'test', throwaway: true };
 
 /** A frozen evidence dataset over families f0..f19 (split by the production stable hash). */
@@ -52,8 +52,8 @@ beforeAll(() => {
 });
 
 afterEach(() => {
-  if (prevEnv === undefined) delete process.env.GBRAIN_DECIDE_SLOTS;
-  else process.env.GBRAIN_DECIDE_SLOTS = prevEnv;
+  if (prevEnv === undefined) delete process.env.TENX_DECIDE_SLOTS;
+  else process.env.TENX_DECIDE_SLOTS = prevEnv;
   enableDecideEvalOverride(false);
 });
 
@@ -85,12 +85,12 @@ describe('flag parsing', () => {
 
 describe('prepareDecideEval', () => {
   test('all-off: null, env untouched, override not enabled', () => {
-    delete process.env.GBRAIN_DECIDE_SLOTS;
+    delete process.env.TENX_DECIDE_SLOTS;
     expect(prepareDecideEval(newDecideEvalOptions(), THROWAWAY)).toBeNull();
     const off = newDecideEvalOptions();
     applyDecideEvalFlag(off, '--decide', 'evidence=off');
     expect(prepareDecideEval(off, THROWAWAY)).toBeNull();
-    expect(process.env.GBRAIN_DECIDE_SLOTS).toBeUndefined();
+    expect(process.env.TENX_DECIDE_SLOTS).toBeUndefined();
     expect(readDecideConfig({ 'decide.slots.evidence.mode': 'off' }).slots.evidence.mode).toBe('off');
   });
 
@@ -100,15 +100,15 @@ describe('prepareDecideEval', () => {
     expect(() => prepareDecideEval(o, THROWAWAY)).toThrow('need at least one --decide');
   });
 
-  test('flags win over an inherited GBRAIN_DECIDE_SLOTS; the effective value is set, honored and recorded', () => {
-    process.env.GBRAIN_DECIDE_SLOTS = 'rerank=on,triage=shadow';
+  test('flags win over an inherited TENX_DECIDE_SLOTS; the effective value is set, honored and recorded', () => {
+    process.env.TENX_DECIDE_SLOTS = 'rerank=on,triage=shadow';
     const o = newDecideEvalOptions();
     applyDecideEvalFlag(o, '--decide', 'rerank=off');
     applyDecideEvalFlag(o, '--decide', 'evidence=on');
     const run = prepareDecideEval(o, THROWAWAY)!;
     expect(run.slots).toEqual({ evidence: 'on', triage: 'shadow' });
-    expect(process.env.GBRAIN_DECIDE_SLOTS).toBe('evidence=on,triage=shadow');
-    expect(run.runConfig).toMatchObject({ gbrain_decide_slots: 'evidence=on,triage=shadow', inherited_env: 'rerank=on,triage=shadow', provider: 'typesafe:jev-1.13.0', shadow_wait: true });
+    expect(process.env.TENX_DECIDE_SLOTS).toBe('evidence=on,triage=shadow');
+    expect(run.runConfig).toMatchObject({ tenxbrain_decide_slots: 'evidence=on,triage=shadow', inherited_env: 'rerank=on,triage=shadow', provider: 'typesafe:jev-1.13.0', shadow_wait: true });
     expect(readDecideConfig({}).slots.evidence.mode).toBe('on');
     expect(run.searchPins).toEqual({});
   });
@@ -134,7 +134,7 @@ describe('prepareDecideEval', () => {
     const o = newDecideEvalOptions();
     applyDecideEvalFlag(o, '--decide', 'evidence=on');
     applyDecideEvalFlag(o, '--decide-force-on', 'evidence');
-    expect(() => prepareDecideEval(o, { command: 'gbrain eval retrieval-quality', throwaway: false })).toThrow('never writes its config');
+    expect(() => prepareDecideEval(o, { command: 'tenxbrain eval retrieval-quality', throwaway: false })).toThrow('never writes its config');
   });
 });
 

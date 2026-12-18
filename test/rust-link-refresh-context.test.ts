@@ -11,7 +11,7 @@ import { bundledPackPath } from '../src/core/schema-pack/bundled-assets.ts';
 import type { StoreBrain } from '../src/core/rust-engine/store.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 const root = mkdtempSync('/var/tmp/link-refresh-packs-');
-const base = { api_version:'gbrain-schema-pack-v1',version:'1.0.0',extends:null,page_types:[],frontmatter_links:[] };
+const base = { api_version:'tenxbrain-schema-pack-v1',version:'1.0.0',extends:null,page_types:[],frontmatter_links:[] };
 for (const [name, temporal] of [['refresh-state','state'],['refresh-event','event']] as const) {
   writeFileSync(join(root,`${name}.json`),JSON.stringify({...base,name,link_types:[{name:'reports_to',temporal},{name:'works_at',temporal}]}));
 }

@@ -56,7 +56,7 @@ export function publishGatesFromDisabled(ops: readonly OperationMeta[], disabled
  * keeps the historical `permission_denied`.
  */
 export function cliOnlyRefusal(op: OperationMeta): OperationError {
-  const argv = [...(op.cliOnly?.argv ?? ['gbrain', '--help'])];
+  const argv = [...(op.cliOnly?.argv ?? ['tenxbrain', '--help'])];
   const inputs = argv.filter(a => /^<[a-z_]+>$/.test(a)).map(a => ({ name: a.slice(1, -1), how: `The ${a.slice(1, -1)} value from your ${op.name} call.` }));
   return opError('trusted_local_only', `${op.name} runs only from the trusted local CLI on the brain host, not over MCP.`,
     `Ask the user to run \`${argv.join(' ')}\` on the brain host.`, {

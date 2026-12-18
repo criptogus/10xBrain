@@ -4,7 +4,7 @@
  * brain every round trip costs the pooler RTT, so the count is the cold-path
  * latency that a CI runner can measure without noise: at 40 ms RTT, a cold
  * search on v0.60.328.0 paid about 113 round trips (4.3 s) against 55 for the
- * same search in a running `gbrain serve`
+ * same search in a running `tenxbrain serve`
  * (scripts/bench/retrieval-scale/run.ts --trace).
  *
  * Counted: `execute` and `simple` records (statements) and `connect`
@@ -40,8 +40,8 @@ let close: () => Promise<void> = async () => {};
 
 async function coldRoundTrips(args: string[]): Promise<{ trips: number; describes: number; code: number; stderr: string }> {
   const trace = join(home, `trace-${args[0]}-${Date.now()}.jsonl`);
-  const env: Record<string, string> = { ...process.env as Record<string, string>, GBRAIN_HOME: home, GBRAIN_SQL_TRACE: trace, GBRAIN_NO_UPDATE_CHECK: '1', GBRAIN_TELEMETRY: '0' };
-  for (const key of ['OPENAI_API_KEY', 'VOYAGE_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'DATABASE_URL', 'GBRAIN_DATABASE_URL']) delete env[key];
+  const env: Record<string, string> = { ...process.env as Record<string, string>, TENX_HOME: home, TENX_SQL_TRACE: trace, TENX_NO_UPDATE_CHECK: '1', TENX_TELEMETRY: '0' };
+  for (const key of ['OPENAI_API_KEY', 'VOYAGE_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'DATABASE_URL', 'TENX_DATABASE_URL']) delete env[key];
   const proc = Bun.spawn([process.execPath, CLI, ...args], { env, stdout: 'ignore', stderr: 'pipe' });
   const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
   const records = readSqlTrace(trace);
@@ -59,9 +59,9 @@ run('cold CLI read round trips on Postgres', () => {
     close = isolated.close;
     for (let i = 0; i < 12; i++) await seedPage(isolated.engine, `notes/orbital-ledger-${i}`, `Orbital ledger entry ${i}: the quasar survey moved to week ${i}.`, { title: `Orbital Ledger ${i}` });
     await isolated.engine.disconnect();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-rt-budget-'));
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: isolated.databaseUrl }));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-rt-budget-'));
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: isolated.databaseUrl }));
   }, 300_000);
 
   afterAll(async () => {

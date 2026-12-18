@@ -1,4 +1,4 @@
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import { loadConfig } from '../config.ts';
 import type { AIGatewayConfig } from './types.ts';
 import { mergedProviderEnv } from './provider-env.ts';
@@ -23,7 +23,7 @@ import { mergedProviderEnv } from './provider-env.ts';
  * @internal exported for tests + gateway's file-plane env refresh.
  */
 export function foldNativeBaseUrlsFromFilePlane(
-  fileCfg: Pick<GBrainConfig, 'provider_base_urls'> | null,
+  fileCfg: Pick<TenxBrainConfig, 'provider_base_urls'> | null,
   env: Record<string, string | undefined>,
 ): Record<string, string | undefined> {
   const urls = fileCfg?.provider_base_urls;
@@ -43,7 +43,7 @@ export function foldNativeBaseUrlsFromFilePlane(
   return out;
 }
 
-export function buildGatewayConfig(c: GBrainConfig): AIGatewayConfig {
+export function buildGatewayConfig(c: TenxBrainConfig): AIGatewayConfig {
   // The file-plane key fold + env merge live in mergedProviderEnv
   // (src/core/ai/provider-env.ts) — the single canonical mapping shared with
   // detectCapabilities and the key-aware model resolution. Config keys are a
@@ -71,7 +71,7 @@ export function buildGatewayConfig(c: GBrainConfig): AIGatewayConfig {
   // #3350: native base-URL fold — MUST read the file plane directly, not `c`
   // (callers can pass a DB-merged config; see foldNativeBaseUrlsFromFilePlane's
   // mount-safety note). Fail-open: an unreadable config folds nothing.
-  let fileCfg: GBrainConfig | null = null;
+  let fileCfg: TenxBrainConfig | null = null;
   try {
     fileCfg = loadConfig();
   } catch {

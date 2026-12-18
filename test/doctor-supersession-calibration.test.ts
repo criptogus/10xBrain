@@ -49,10 +49,10 @@ describe('supersession_calibration', () => {
       expect(fix.argv![1]).toMatch(/scripts\/eval-c2-candidate-fusion\.ts$/);
       expect(fix.argv!.some(a => a.startsWith('--'))).toBe(false);
       const register = fix.then!;
-      expect(register.argv!.slice(0, 4)).toEqual(['gbrain', 'config', 'set', 'facts.supersession_thresholds']);
+      expect(register.argv!.slice(0, 4)).toEqual(['tenxbrain', 'config', 'set', 'facts.supersession_thresholds']);
       expect(register.argv![4]).toBe('{"other:model@8":0.9,"openai:text-embedding-3-large@1536":THRESHOLD}');
       expect(register.inputs![0].name).toBe('THRESHOLD');
-      expect(register.verify!.argv).toEqual(['gbrain', 'doctor', '--only', 'supersession_calibration', '--json']);
+      expect(register.verify!.argv).toEqual(['tenxbrain', 'doctor', '--only', 'supersession_calibration', '--json']);
     } finally {
       await engine.unsetConfig('facts.supersession_thresholds');
     }

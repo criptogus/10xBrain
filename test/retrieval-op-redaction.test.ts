@@ -64,7 +64,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  await engine.setConfig('schema_pack', 'gbrain-base');
+  await engine.setConfig('schema_pack', 'tenxbrain-base');
   await engine.putPage('people/alice-example', {
     type: 'person', title: planted('person'), compiled_truth: planted('person body'),
     timeline: `- ${TODAY}: ${planted('timeline')}`, frontmatter: { summary: planted('summary') },

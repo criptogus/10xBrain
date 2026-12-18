@@ -35,7 +35,7 @@ import { renderTrustedInline } from '../eligibility/labels.ts';
 import { PROACTIVE_CANONICAL_COMPLETENESS_CUE } from './turn-context-envelope.ts';
 import { join } from 'node:path';
 import { mkdirSync, appendFileSync } from 'node:fs';
-import { gbrainPath, loadConfig, isEnvDisabled, type GBrainConfig } from '../config.ts';
+import { tenxbrainPath, loadConfig, isEnvDisabled, type TenxBrainConfig } from '../config.ts';
 import type { BrainEngine } from '../engine.ts';
 import {
   extractCandidates,
@@ -112,15 +112,15 @@ export interface ReflexParams {
 /** Default extraction window (turns). 1 = legacy current-turn-only. */
 export const DEFAULT_WINDOW_TURNS = 4;
 
-export function windowTurnCount(cfg: GBrainConfig | null): number {
+export function windowTurnCount(cfg: TenxBrainConfig | null): number {
   // Env plane is read DIRECTLY here (mirroring reflexEnabled's direct
   // process.env read), not just via loadConfig's env→config mapping. When
   // there's no config file AND no DATABASE_URL, loadConfig() returns null and
   // drops that mapping entirely — so without this, the documented
-  // GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS escape hatch would be silently
+  // TENX_RETRIEVAL_REFLEX_WINDOW_TURNS escape hatch would be silently
   // ignored and the window would fall back to the default of 4 (a real
   // config-less-environment bug, e.g. a clean CI shard with no brain).
-  const env = process.env.GBRAIN_RETRIEVAL_REFLEX_WINDOW_TURNS;
+  const env = process.env.TENX_RETRIEVAL_REFLEX_WINDOW_TURNS;
   if (env != null && env !== '') {
     const e = Number(env);
     if (Number.isFinite(e) && e >= 1) return Math.floor(e);
@@ -144,12 +144,12 @@ const MIN_VOLUNTEER_BUDGET_MS = 50;
  * 2026-08 fix wave (red-team): widened from the strict legacy parse
  * ('false'|'0' only) to the same robust negative family the child switches
  * (volunteer, lexical arms) honor — an operator disabling the WHOLE reflex
- * mid-incident with GBRAIN_RETRIEVAL_REFLEX=off used to get a silent no-op
+ * mid-incident with TENX_RETRIEVAL_REFLEX=off used to get a silent no-op
  * while the same value worked on the children. Widening a disable-parse is
  * safe: no enabled-today value becomes disabled except intended negatives.
  */
-export function reflexEnabled(cfg: GBrainConfig | null): boolean {
-  const env = process.env.GBRAIN_RETRIEVAL_REFLEX;
+export function reflexEnabled(cfg: TenxBrainConfig | null): boolean {
+  const env = process.env.TENX_RETRIEVAL_REFLEX;
   if (env != null && env !== '') return !isEnvDisabled(env);
   return cfg?.retrieval_reflex !== false;
 }
@@ -162,8 +162,8 @@ export function reflexEnabled(cfg: GBrainConfig | null): boolean {
  * mid-incident may not be able to reach config), same robust negative parse
  * as lexicalArmsEnabled.
  */
-export function volunteerEnabled(cfg: GBrainConfig | null): boolean {
-  const env = process.env.GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER;
+export function volunteerEnabled(cfg: TenxBrainConfig | null): boolean {
+  const env = process.env.TENX_RETRIEVAL_REFLEX_VOLUNTEER;
   if (env != null && env !== '') return !isEnvDisabled(env);
   return cfg?.retrieval_reflex_volunteer !== false;
 }
@@ -174,8 +174,8 @@ export function volunteerEnabled(cfg: GBrainConfig | null): boolean {
  * pattern as reflexEnabled/windowTurnCount so a config-less environment
  * still honors the escape hatch.
  */
-export function lexicalArmsEnabled(cfg: GBrainConfig | null): boolean {
-  const env = process.env.GBRAIN_RETRIEVAL_REFLEX_LEXICAL_ARMS;
+export function lexicalArmsEnabled(cfg: TenxBrainConfig | null): boolean {
+  const env = process.env.TENX_RETRIEVAL_REFLEX_LEXICAL_ARMS;
   // Shared isEnvDisabled parse (adversarial F11): the incident escape hatch —
   // an operator typing FALSE/off/no mid-incident must not get a silent no-op.
   // (reflexEnabled/windowTurnCount keep the stricter legacy parse.)
@@ -183,7 +183,7 @@ export function lexicalArmsEnabled(cfg: GBrainConfig | null): boolean {
   return cfg?.retrieval_reflex_lexical_arms !== false;
 }
 
-function maxPointers(cfg: GBrainConfig | null): number {
+function maxPointers(cfg: TenxBrainConfig | null): number {
   const n = cfg?.retrieval_reflex_max_pointers;
   return typeof n === 'number' && n > 0 ? n : DEFAULT_MAX_POINTERS;
 }
@@ -338,7 +338,7 @@ export function renderReflexAddition(
 
 async function resolveWithStatus(
   params: ReflexParams,
-  cfg: GBrainConfig | null,
+  cfg: TenxBrainConfig | null,
   candidates: EntityCandidate[],
   opts: ResolveEntitiesOpts,
 ): Promise<{ block: PointerBlock | null; degraded: boolean }> {
@@ -365,14 +365,14 @@ async function resolveWithStatus(
 
 async function resolve(
   params: ReflexParams,
-  cfg: GBrainConfig | null,
+  cfg: TenxBrainConfig | null,
   candidates: EntityCandidate[],
   opts: ResolveEntitiesOpts,
 ): Promise<PointerBlock | null> {
   return (await resolveWithStatus(params, cfg, candidates, opts)).block;
 }
 
-export function isPostgres(cfg: GBrainConfig | null): boolean {
+export function isPostgres(cfg: TenxBrainConfig | null): boolean {
   if (cfg?.engine === 'postgres') return true;
   // engine unset but a database_url present → postgres (createEngine default).
   return !cfg?.engine && !!cfg?.database_url;
@@ -385,7 +385,7 @@ export function isPostgres(cfg: GBrainConfig | null): boolean {
  * never a duplicated cache). Returns null off-Postgres or during the
  * connect-failure cooldown.
  */
-export async function getDirectPostgresEngine(cfg: GBrainConfig | null): Promise<BrainEngine | null> {
+export async function getDirectPostgresEngine(cfg: TenxBrainConfig | null): Promise<BrainEngine | null> {
   if (!isPostgres(cfg)) return null;
   return getPostgresEngine(cfg);
 }
@@ -397,7 +397,7 @@ let _pgEngine: BrainEngine | null = null;
 let _pgPending: Promise<BrainEngine | null> | null = null;
 let _pgFailedUntil = 0; // cooldown so a transient connect failure doesn't storm
 
-async function getPostgresEngine(cfg: GBrainConfig | null): Promise<BrainEngine | null> {
+async function getPostgresEngine(cfg: TenxBrainConfig | null): Promise<BrainEngine | null> {
   if (_pgEngine) return _pgEngine;
   if (Date.now() < _pgFailedUntil) return null;
   if (_pgPending) return _pgPending;
@@ -447,9 +447,9 @@ export async function disposeReflex(): Promise<void> {
   }
 }
 
-function writeHeartbeat(cfg: GBrainConfig | null, count: number): void {
+function writeHeartbeat(cfg: TenxBrainConfig | null, count: number): void {
   try {
-    const dir = gbrainPath('integrations', 'retrieval-reflex');
+    const dir = tenxbrainPath('integrations', 'retrieval-reflex');
     mkdirSync(dir, { recursive: true });
     const engine = cfg?.engine ?? 'unknown';
     appendFileSync(

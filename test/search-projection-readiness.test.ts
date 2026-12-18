@@ -54,7 +54,7 @@ describe('search operations disclose visible projection gaps', () => {
     await sealed();
     await engine.putPage('images/protected-example.png', {
       type: 'image', page_kind: 'image', title: 'protected-example.png',
-      compiled_truth: '<!--- gbrain:takes:begin -->\nSYNTHETIC_PROTECTED\n<!--- gbrain:takes:end -->',
+      compiled_truth: '<!--- tenxbrain:takes:begin -->\nSYNTHETIC_PROTECTED\n<!--- tenxbrain:takes:end -->',
     }, { sourceId });
     const rows = await operationsByName.search.handler(context(true), { query: 'readinessmarker', source_id: sourceId });
     expect(rows).toHaveLength(1);

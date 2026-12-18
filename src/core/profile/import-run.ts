@@ -53,7 +53,7 @@ const errorOf = (e: unknown) => {
  */
 const held = (message: string): { code: string; message: string } | null => {
   const ref = /\bwrite_held: held for owner review as ([A-Za-z0-9_-]+)/.exec(message)?.[1];
-  return ref ? { code: 'write_held', message: `Held for owner review as ${ref}; nothing was saved. Keep it with: gbrain trust release ${ref}` } : null;
+  return ref ? { code: 'write_held', message: `Held for owner review as ${ref}; nothing was saved. Keep it with: tenxbrain trust release ${ref}` } : null;
 };
 
 function batchState(items: ImportItemReceipt[]): ImportBatchReceipt['state'] {
@@ -71,7 +71,7 @@ const failed = (item: ImportItemReceipt, code: string, message: string): ImportI
  * write gate held for review saved nothing, and a write the brain has no record of was never admitted.
  */
 async function poll(call: ImportCall, item: ImportItemReceipt): Promise<ImportItemReceipt> {
-  if (!item.request_id) return failed(item, 'write_outcome_unknown', 'The brain reported this line without a request id, so whether it was saved cannot be checked; gbrain profile shows what was. To send it again, move the receipt aside and apply again: the brain replays lines it already saved, so nothing is saved twice.');
+  if (!item.request_id) return failed(item, 'write_outcome_unknown', 'The brain reported this line without a request id, so whether it was saved cannot be checked; tenxbrain profile shows what was. To send it again, move the receipt aside and apply again: the brain replays lines it already saved, so nothing is saved twice.');
   try {
     const r = await call('get_write_request', { request_id: item.request_id });
     const state = String(r.state ?? '');
@@ -85,7 +85,7 @@ async function poll(call: ImportCall, item: ImportItemReceipt): Promise<ImportIt
     return { ...item, status: 'pending' };
   } catch (e) {
     const error = errorOf(e);
-    if (error.code === 'not_found') return failed(item, 'write_outcome_unknown', 'The brain no longer shows this write, so whether it was saved is unknown; gbrain profile shows what was. To send it again, move the receipt aside and apply again: the brain replays lines it already saved, so nothing is saved twice.');
+    if (error.code === 'not_found') return failed(item, 'write_outcome_unknown', 'The brain no longer shows this write, so whether it was saved is unknown; tenxbrain profile shows what was. To send it again, move the receipt aside and apply again: the brain replays lines it already saved, so nothing is saved twice.');
     return { ...item, status: 'pending', error };
   }
 }
@@ -100,7 +100,7 @@ function childReceipts(items: ImportItem[], out: Record<string, unknown>): Impor
     const status = unknown ? 'pending' : String(c.status ?? 'failed');
     const receipt: ImportItemReceipt = { line: it.line, request_id: String(c.request_id ?? ''), status,
       ...(c.id !== undefined ? { fact_id: String(c.id) } : {}), ...(err ? { error: held(String(err.message ?? '')) ?? { code: String(err.code ?? 'error'), message: String(err.message ?? '') } } : {}) };
-    return status === 'pending' && !receipt.request_id ? failed(receipt, 'write_outcome_unknown', 'The brain reported this line pending without a request id, so it cannot be checked; gbrain profile shows what was saved. To send it again, move the receipt aside and apply again: the brain replays lines it already saved, so nothing is saved twice.') : receipt;
+    return status === 'pending' && !receipt.request_id ? failed(receipt, 'write_outcome_unknown', 'The brain reported this line pending without a request id, so it cannot be checked; tenxbrain profile shows what was saved. To send it again, move the receipt aside and apply again: the brain replays lines it already saved, so nothing is saved twice.') : receipt;
   });
 }
 

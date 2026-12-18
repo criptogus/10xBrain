@@ -109,7 +109,7 @@ interface RelationalFailureEvent {
 
 const failureWriter = createAuditWriter<RelationalFailureEvent>({
   featureName: 'relational-recall-failures',
-  errorLabel: 'gbrain',
+  errorLabel: 'tenxbrain',
   errorTrailer: '; search continues',
 });
 

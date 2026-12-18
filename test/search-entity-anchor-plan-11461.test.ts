@@ -1,6 +1,6 @@
 /**
  * #11461: keep `namedEntity()` off full `pages_source_slug_key` / `pages` scans
- * under remote read policies (with `gbrain_access_origin_hidden_for`).
+ * under remote read policies (with `tenxbrain_access_origin_hidden_for`).
  *
  * Protects:
  * - Zero-match queries run one statement whose read-policy LATERAL probe executes 0 times; <3-char queries run no SQL.
@@ -205,7 +205,7 @@ for (const backend of testBackends()) describe(`namedEntity read-policy plan #11
       expect(hit?.slug).toBe('companies/acme-example');
       expect(cap.statements).toHaveLength(1);
 
-      const policyStmt = cap.statements.find(s => s.sql.includes('read_source') || s.sql.includes('gbrain_access_origin_hidden_for'));
+      const policyStmt = cap.statements.find(s => s.sql.includes('read_source') || s.sql.includes('tenxbrain_access_origin_hidden_for'));
       expect(policyStmt).toBeDefined();
 
       const assertKeyedPlan = (plan: PlanNode) => {

@@ -31,8 +31,8 @@ function evaluate(expression: string, context: Context): unknown {
     cancelled: () => false,
     contains: (list: unknown[], item: unknown) => list.includes(item),
     format: (f: string, ...a: unknown[]) => f.replace(/\{(\d+)\}/g, (_, i) => String(a[Number(i)])),
-    vars: { GBRAIN_PAID_LANES: '' },
-    github: { event_name: context.event, repository: 'acme-example/gbrain',
+    vars: { TENX_PAID_LANES: '' },
+    github: { event_name: context.event, repository: 'acme-example/tenxbrain',
       event: { action: context.action, label: { name: context.label }, pull_request: context.pr ?? {} } },
     inputs: context.inputs ?? {},
     needs: { changes: { outputs, result: context.changes ?? 'success' }, 'prepare-e2e': { outputs }, 'dynamic-ci': { outputs: context.verdicts ?? {} },
@@ -171,7 +171,7 @@ describe('full CI on pull requests', () => {
     });
 
   test('the full-suite artifact records the tree the run checked out', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-full-suite-tree-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-full-suite-tree-'));
     try {
       const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, encoding: 'utf8' });
       git('init', '-q');
@@ -202,7 +202,7 @@ describe('full CI on pull requests', () => {
   });
 
   test('tree.json lists the executed test files only from a complete manifest of the same run and commit, from this attempt or an earlier one', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-full-suite-files-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-full-suite-files-'));
     try {
       const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, encoding: 'utf8' });
       git('init', '-q');
@@ -211,7 +211,7 @@ describe('full CI on pull requests', () => {
       git('commit', '-qm', 'a');
       const sha = git('rev-parse', 'HEAD').stdout.trim();
       const manifest = (over: Record<string, unknown> = {}) => ({
-        schema: 'gbrain-ci-manifest/v1', workflow: 'Test', event: 'workflow_dispatch', sha, run_id: 42, run_attempt: 2, complete: true, problems: [],
+        schema: 'tenxbrain-ci-manifest/v1', workflow: 'Test', event: 'workflow_dispatch', sha, run_id: 42, run_attempt: 2, complete: true, problems: [],
         files: [
           { file: 'test/b.test.ts', lane: 'unit', arm: '', executed: 3, failed: 0, skipped: 1 },
           { file: 'test/a.test.ts', lane: 'unit', arm: '', executed: 2, failed: 0, skipped: 0 },
@@ -286,8 +286,8 @@ describe('full CI on pull requests', () => {
     expect(dispatcher.permissions).toEqual({});
     const job = dispatcher.jobs.dispatch!;
     expect(job.permissions).toEqual({ actions: 'write', contents: 'read', 'pull-requests': 'write' });
-    const own = { head: { repo: { full_name: 'acme-example/gbrain' } } };
-    const fork = { head: { repo: { full_name: 'fork-a/gbrain' } } };
+    const own = { head: { repo: { full_name: 'acme-example/tenxbrain' } } };
+    const fork = { head: { repo: { full_name: 'fork-a/tenxbrain' } } };
     const labels = (...names: string[]) => names.map(name => ({ name }));
     const cases: Array<[Context, boolean]> = [
       [{ event: 'pull_request', action: 'labeled', label: 'full-ci', pr: { ...own, labels: labels('full-ci') } }, true],
@@ -312,13 +312,13 @@ describe('full CI on pull requests', () => {
   // refused, and a maintainer adding it again at a later head fires again.
   describe('full-ci label lifetime', () => {
     const job = dispatcher.jobs.dispatch!;
-    const own = { head: { repo: { full_name: 'acme-example/gbrain' } } };
+    const own = { head: { repo: { full_name: 'acme-example/tenxbrain' } } };
     type RunStub = { id: number; status: string; conclusion: string | null; head_sha?: string; html_url?: string };
     const dispatch = (opts: {
       refuse?: string; moved?: boolean; removal?: number; macos?: boolean; macosError?: string;
       cheapRuns?: RunStub[]; testRuns?: RunStub[]; e2eRuns?: RunStub[]; jobs?: Record<number, Array<{ name: string; conclusion: string | null }>>;
     } = {}) => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-full-ci-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-full-ci-'));
       try {
         const log = join(dir, 'gh.log');
         const fixtures = join(dir, 'fixtures.json');
@@ -331,7 +331,7 @@ describe('full CI on pull requests', () => {
         writeFileSync(join(dir, 'gh'), [
           '#!/usr/bin/env bash',
           `echo "$*" >> ${log}`,
-          `if [ "$1 $2" = "api repos/acme-example/gbrain/commits/heads/feature" ]; then echo ${opts.moved ? 'b'.repeat(40) : 'a'.repeat(40)}; exit 0; fi`,
+          `if [ "$1 $2" = "api repos/acme-example/tenxbrain/commits/heads/feature" ]; then echo ${opts.moved ? 'b'.repeat(40) : 'a'.repeat(40)}; exit 0; fi`,
           `if [ "$1" = "api" ]; then`,
           `  path="$2"; [ "$path" = "--paginate" ] && path="$3"`,
           `  case "$path" in`,
@@ -342,12 +342,12 @@ describe('full CI on pull requests', () => {
           `  esac`,
           `fi`,
           `if [ "$1 $2 $3" = "workflow run ${opts.refuse ?? 'none'}" ]; then echo "HTTP 422: refused" >&2; exit 1; fi`,
-          ...(opts.macosError ? [`if [ "$*" = "workflow run test.yml -R acme-example/gbrain --ref feature -f macos=true" ]; then echo '${opts.macosError}' >&2; exit 1; fi`] : []),
+          ...(opts.macosError ? [`if [ "$*" = "workflow run test.yml -R acme-example/tenxbrain --ref feature -f macos=true" ]; then echo '${opts.macosError}' >&2; exit 1; fi`] : []),
           ...(opts.removal ? [`if [ "$1 $2 $3" = "api -X DELETE" ]; then echo "gh: refused (HTTP ${opts.removal})" >&2; exit 1; fi`] : []),
           'exit 0',
         ].join('\n'), { mode: 0o755 });
         const result = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', job.steps![0]!.run!], { encoding: 'utf8', env: {
-          PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: 'x', REPO: 'acme-example/gbrain', BRANCH: 'feature', HEAD_SHA: 'a'.repeat(40), PR: '42', MACOS: opts.macos ? 'true' : 'false',
+          PATH: `${dir}:${process.env.PATH}`, GH_TOKEN: 'x', REPO: 'acme-example/tenxbrain', BRANCH: 'feature', HEAD_SHA: 'a'.repeat(40), PR: '42', MACOS: opts.macos ? 'true' : 'false',
           GITHUB_STEP_SUMMARY: join(dir, 'summary.md') } });
         const calls = readFileSync(log, 'utf8').trim().split('\n');
         const actions = calls.filter(c => c.startsWith('workflow run ') || c.startsWith('api -X DELETE '));
@@ -356,12 +356,12 @@ describe('full CI on pull requests', () => {
         rmSync(dir, { recursive: true, force: true });
       }
     };
-    const removal = 'api -X DELETE repos/acme-example/gbrain/issues/42/labels/full-ci --silent';
+    const removal = 'api -X DELETE repos/acme-example/tenxbrain/issues/42/labels/full-ci --silent';
 
     test('the label comes off only after both Test and E2E dispatches were accepted', () => {
       const ok = dispatch();
       expect(ok.status).toBe(0);
-      expect(ok.actions).toEqual(['workflow run test.yml -R acme-example/gbrain --ref feature', 'workflow run e2e.yml -R acme-example/gbrain --ref feature', removal]);
+      expect(ok.actions).toEqual(['workflow run test.yml -R acme-example/tenxbrain --ref feature', 'workflow run e2e.yml -R acme-example/tenxbrain --ref feature', removal]);
     });
 
     test.each(['test.yml', 'e2e.yml'])('a refused %s dispatch fails the job and leaves the label on', workflow => {
@@ -378,8 +378,8 @@ describe('full CI on pull requests', () => {
     });
 
     test('the macos-validation label dispatches Test with macos=true; an older head without the input falls back, any other error fails', () => {
-      const test = 'workflow run test.yml -R acme-example/gbrain --ref feature';
-      const e2e = 'workflow run e2e.yml -R acme-example/gbrain --ref feature';
+      const test = 'workflow run test.yml -R acme-example/tenxbrain --ref feature';
+      const e2e = 'workflow run e2e.yml -R acme-example/tenxbrain --ref feature';
       expect(dispatch({ macos: true }).actions).toEqual([`${test} -f macos=true`, e2e, removal]);
       const old = dispatch({ macos: true, macosError: 'could not create workflow dispatch event: HTTP 422: Unexpected inputs provided: ["macos"]' });
       expect(old.status).toBe(0);
@@ -415,7 +415,7 @@ describe('full CI on pull requests', () => {
         ],
       });
       expect(recovered.status).toBe(0);
-      expect(recovered.actions).toContain('workflow run test.yml -R acme-example/gbrain --ref feature');
+      expect(recovered.actions).toContain('workflow run test.yml -R acme-example/tenxbrain --ref feature');
     });
 
     test('already-active or already-passed full runs skip duplicate dispatch per workflow, while diagnostic passes still dispatch', () => {
@@ -426,7 +426,7 @@ describe('full CI on pull requests', () => {
         jobs: { 201: [{ name: 'full-suite', conclusion: 'success' }] },
       });
       expect(reuseTest.status).toBe(0);
-      expect(reuseTest.actions).toEqual(['workflow run e2e.yml -R acme-example/gbrain --ref feature', removal]);
+      expect(reuseTest.actions).toEqual(['workflow run e2e.yml -R acme-example/tenxbrain --ref feature', removal]);
 
       // E2E already in_progress with positive full-profile job signal; Test has no run -> only Test dispatches, label removed.
       const activeE2e = dispatch({
@@ -434,7 +434,7 @@ describe('full CI on pull requests', () => {
         jobs: { 301: [{ name: 'prepare-e2e', conclusion: null }] },
       });
       expect(activeE2e.status).toBe(0);
-      expect(activeE2e.actions).toEqual(['workflow run test.yml -R acme-example/gbrain --ref feature', removal]);
+      expect(activeE2e.actions).toEqual(['workflow run test.yml -R acme-example/tenxbrain --ref feature', removal]);
 
       // Queued Test dispatch with empty jobs list (e.g. queued native-only diagnostic before jobs appear) MUST NOT be treated as covered.
       const queuedEmptyJobs = dispatch({
@@ -443,8 +443,8 @@ describe('full CI on pull requests', () => {
       });
       expect(queuedEmptyJobs.status).toBe(0);
       expect(queuedEmptyJobs.actions).toEqual([
-        'workflow run test.yml -R acme-example/gbrain --ref feature',
-        'workflow run e2e.yml -R acme-example/gbrain --ref feature',
+        'workflow run test.yml -R acme-example/tenxbrain --ref feature',
+        'workflow run e2e.yml -R acme-example/tenxbrain --ref feature',
         removal,
       ]);
 
@@ -455,8 +455,8 @@ describe('full CI on pull requests', () => {
       });
       expect(diag.status).toBe(0);
       expect(diag.actions).toEqual([
-        'workflow run test.yml -R acme-example/gbrain --ref feature',
-        'workflow run e2e.yml -R acme-example/gbrain --ref feature',
+        'workflow run test.yml -R acme-example/tenxbrain --ref feature',
+        'workflow run e2e.yml -R acme-example/tenxbrain --ref feature',
         removal,
       ]);
 
@@ -467,8 +467,8 @@ describe('full CI on pull requests', () => {
       });
       expect(activeDiag.status).toBe(0);
       expect(activeDiag.actions).toEqual([
-        'workflow run test.yml -R acme-example/gbrain --ref feature',
-        'workflow run e2e.yml -R acme-example/gbrain --ref feature',
+        'workflow run test.yml -R acme-example/tenxbrain --ref feature',
+        'workflow run e2e.yml -R acme-example/tenxbrain --ref feature',
         removal,
       ]);
 
@@ -485,7 +485,7 @@ describe('full CI on pull requests', () => {
       });
       expect(activeEarlyFull.status).toBe(0);
       expect(activeEarlyFull.actions).toEqual([
-        'workflow run e2e.yml -R acme-example/gbrain --ref feature',
+        'workflow run e2e.yml -R acme-example/tenxbrain --ref feature',
         removal,
       ]);
 
@@ -502,8 +502,8 @@ describe('full CI on pull requests', () => {
       });
       expect(newerFailed.status).toBe(0);
       expect(newerFailed.actions).toEqual([
-        'workflow run test.yml -R acme-example/gbrain --ref feature',
-        'workflow run e2e.yml -R acme-example/gbrain --ref feature',
+        'workflow run test.yml -R acme-example/tenxbrain --ref feature',
+        'workflow run e2e.yml -R acme-example/tenxbrain --ref feature',
         removal,
       ]);
     });
@@ -513,7 +513,7 @@ describe('full CI on pull requests', () => {
     const green = { CHANGES: 'success', GITLEAKS: 'success', SECURITY: 'success', AUDIT: 'success', VERIFY: 'success', TYPECHECK: 'success', STRESS: 'success',
       NATIVE: 'skipped', NATIVE_SCOPE: 'smoke', PERSISTENCE: 'skipped', CONVERGENCE: 'skip' };
     const aggregate = (env: Record<string, string>) => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-cheap-tier-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-cheap-tier-'));
       try {
         const summary = join(dir, 'summary.md');
         const result = bash(`bash ${join(root, 'scripts/ci-cheap-tier.sh')}`, { ...env, GITHUB_STEP_SUMMARY: summary });

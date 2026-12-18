@@ -1,5 +1,5 @@
 /**
- * Synthetic brain for the batched `gbrain extract all --source db` walk
+ * Synthetic brain for the batched `tenxbrain extract all --source db` walk
  * (GBRA-69): enough pages for several 100-page batches across two sources,
  * with every derived row the walk writes (markdown, wikilink and typed links,
  * meeting attendance, stated relation lines with validity ranges, dated
@@ -26,10 +26,10 @@ const person = (i: number) => `people/person-${i}-example`;
 const company = (i: number) => `companies/company-${i}-example`;
 const day = (i: number) => `2026-0${1 + (i % 9)}-${String(1 + (i % 27)).padStart(2, '0')}`;
 
-const FACTS_FENCE = '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
+const FACTS_FENCE = '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
   + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n'
   + '| 1 | Ships weekly | fact | 1.0 | world | high | 2026-01-01 |  | remember |  |\n'
-  + '| 2 | Hires slowly | fact | 1.0 | world | high | 2026-01-01 |  | remember |  |\n<!--- gbrain:facts:end -->';
+  + '| 2 | Hires slowly | fact | 1.0 | world | high | 2026-01-01 |  | remember |  |\n<!--- tenxbrain:facts:end -->';
 
 function personBody(i: number, round: number): { compiled_truth: string; timeline: string } {
   const peer = person((i + 1 + round) % 60);
@@ -125,7 +125,7 @@ export async function extractDbState(engine: BrainEngine): Promise<Record<string
   return state;
 }
 
-/** `gbrain extract <args>` in process: the parsed --json result and the exit verdict. */
+/** `tenxbrain extract <args>` in process: the parsed --json result and the exit verdict. */
 export async function runExtractJson(engine: BrainEngine, args: string[]): Promise<{ result: unknown; exitCode: number }> {
   const out: string[] = [];
   const log = console.log;

@@ -13,19 +13,19 @@ import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { defineRollbackCases } from '../helpers/engine-sql-rollback-cases.ts';
 import { hasDatabase, setupDB, teardownDB } from './helpers.ts';
 
-const backend = process.env.GBRAIN_TEST_BACKEND ?? 'postgres-direct';
+const backend = process.env.TENX_TEST_BACKEND ?? 'postgres-direct';
 const describeDb = hasDatabase() ? describe : describe.skip;
 
 /**
  * The direct (session) URL of the database under test. On the PgBouncer pass
  * DATABASE_URL is the pooler, so the direct server comes from
- * GBRAIN_PGBOUNCER_DIRECT_URL with the pooled URL's database name.
+ * TENX_PGBOUNCER_DIRECT_URL with the pooled URL's database name.
  */
 function directUrlOfTestDatabase(): string {
   const url = process.env.DATABASE_URL!;
   if (backend !== 'pgbouncer') return url;
-  const admin = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
-  if (!admin) throw new Error('PgBouncer pass needs GBRAIN_PGBOUNCER_DIRECT_URL (direct server of the pooled database)');
+  const admin = process.env.TENX_PGBOUNCER_DIRECT_URL;
+  if (!admin) throw new Error('PgBouncer pass needs TENX_PGBOUNCER_DIRECT_URL (direct server of the pooled database)');
   const direct = new URL(admin);
   direct.pathname = new URL(url).pathname;
   return direct.toString();
@@ -38,15 +38,15 @@ describeDb(`engine-sql write-then-throw rollback [${backend}]`, () => {
 
   beforeAll(async () => {
     engine = await setupDB();
-    savedDirect = process.env.GBRAIN_DIRECT_DATABASE_URL;
-    process.env.GBRAIN_DIRECT_DATABASE_URL = directUrlOfTestDatabase();
+    savedDirect = process.env.TENX_DIRECT_DATABASE_URL;
+    process.env.TENX_DIRECT_DATABASE_URL = directUrlOfTestDatabase();
     dual = new PostgresEngine();
     await dual.connect({ engine: 'postgres', database_url: process.env.DATABASE_URL!, poolSize: 2 });
   }, 120_000);
 
   afterAll(async () => {
-    if (savedDirect === undefined) delete process.env.GBRAIN_DIRECT_DATABASE_URL;
-    else process.env.GBRAIN_DIRECT_DATABASE_URL = savedDirect;
+    if (savedDirect === undefined) delete process.env.TENX_DIRECT_DATABASE_URL;
+    else process.env.TENX_DIRECT_DATABASE_URL = savedDirect;
     await dual?.disconnect();
     await teardownDB();
   });

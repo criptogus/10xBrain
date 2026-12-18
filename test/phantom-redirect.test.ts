@@ -65,24 +65,24 @@ const FACT_FENCE = (rows: string): string => `# alice
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 const STUB_BODY = `# alice
 `;
 
-/** Build a tempdir scoped to this test run; honored by GBRAIN_AUDIT_DIR. */
+/** Build a tempdir scoped to this test run; honored by TENX_AUDIT_DIR. */
 function withTempDirs<T>(fn: (dirs: { brainDir: string; auditDir: string }) => Promise<T>): Promise<T> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'phantom-redirect-'));
   const brainDir = path.join(root, 'brain');
   const auditDir = path.join(root, 'audit');
   fs.mkdirSync(brainDir, { recursive: true });
   fs.mkdirSync(auditDir, { recursive: true });
-  return withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => {
+  return withEnv({ TENX_AUDIT_DIR: auditDir }, async () => {
     try {
       return await fn({ brainDir, auditDir });
     } finally {
@@ -513,21 +513,21 @@ I believe shipping fast is a moral imperative.
       await tryRedirectPhantom(engine, phantom!, 'default', brainDir, false);
 
       const canonicalMd = readMd(brainDir, 'people/alice-example');
-      expect(canonicalMd).toContain('<!--- gbrain:facts:begin -->');
-      expect(canonicalMd).toContain('<!--- gbrain:facts:end -->');
+      expect(canonicalMd).toContain('<!--- tenxbrain:facts:begin -->');
+      expect(canonicalMd).toContain('<!--- tenxbrain:facts:end -->');
       // Must NOT regress to two-dash form
-      expect(canonicalMd).not.toContain('<!-- gbrain:facts:begin -->');
+      expect(canonicalMd).not.toContain('<!-- tenxbrain:facts:begin -->');
     });
   });
 
   test('codex #12: canonical with existing fact + phantom with same fact → dedup', async () => {
     await withTempDirs(async ({ brainDir }) => {
       // Canonical already has the fact
-      const canonicalBody = `# alice-example\n\n## Facts\n\n` + `<!--- gbrain:facts:begin -->
+      const canonicalBody = `# alice-example\n\n## Facts\n\n` + `<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | Founded Acme | fact | 1.0 | world | high | 2017-01-01 |  | linkedin |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
       await putPage('people/alice-example', canonicalBody, { type: 'person' });
       writeMd(brainDir, 'people/alice-example', canonicalBody);
@@ -632,7 +632,7 @@ describe('runExtractFacts — phantom-redirect integration', () => {
     });
   });
 
-  test('P1: cap enforcement via GBRAIN_PHANTOM_REDIRECT_LIMIT', async () => {
+  test('P1: cap enforcement via TENX_PHANTOM_REDIRECT_LIMIT', async () => {
     await withTempDirs(async ({ brainDir }) => {
       // Seed 5 phantoms each with a canonical
       for (let i = 0; i < 5; i++) {
@@ -645,7 +645,7 @@ describe('runExtractFacts — phantom-redirect integration', () => {
       }
 
       // Cap at 2 per cycle
-      await withEnv({ GBRAIN_PHANTOM_REDIRECT_LIMIT: '2' }, async () => {
+      await withEnv({ TENX_PHANTOM_REDIRECT_LIMIT: '2' }, async () => {
         const result = await runExtractFacts(engine, { sourceId: 'default', brainDir });
         expect(result.phantomsScanned).toBe(2);
         expect(result.phantomsRedirected).toBe(2);
@@ -732,7 +732,7 @@ describe('lock contention (C4) — per-source sync lock (v0.40 D16)', () => {
   // caller's abort; the short abort keeps the busy case fast.
   async function holdLock(id: string): Promise<void> {
     await engine.executeRaw(
-      `INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
+      `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at)
        VALUES ($1, 9999, 'other-host', now(), now() + interval '1 hour')`,
       [id],
     );
@@ -740,7 +740,7 @@ describe('lock contention (C4) — per-source sync lock (v0.40 D16)', () => {
 
   test('same-source sync lock held → pass skipped as lock_busy', async () => {
     await withTempDirs(async ({ brainDir }) => {
-      await holdLock('gbrain-sync:src-b');
+      await holdLock('tenxbrain-sync:src-b');
       const result = await runPhantomRedirectPass(engine, brainDir, 'src-b', false, AbortSignal.timeout(200));
       expect(result.lock_busy).toBe(true);
     });
@@ -748,8 +748,8 @@ describe('lock contention (C4) — per-source sync lock (v0.40 D16)', () => {
 
   test('bare and default-source sync locks held → another source still runs', async () => {
     await withTempDirs(async ({ brainDir }) => {
-      await holdLock('gbrain-sync');
-      await holdLock('gbrain-sync:default');
+      await holdLock('tenxbrain-sync');
+      await holdLock('tenxbrain-sync:default');
       const result = await runPhantomRedirectPass(engine, brainDir, 'src-b', false, AbortSignal.timeout(200));
       expect(result.lock_busy).toBe(false);
     });
@@ -778,7 +778,7 @@ describe('phantom-audit module', () => {
   });
 
   test('write failure does not throw (best-effort)', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: '/dev/null/cannot-mkdir/this-path' }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: '/dev/null/cannot-mkdir/this-path' }, async () => {
       const { logPhantomEvent } = await import('../src/core/facts/phantom-audit.ts');
       // Should not throw — failure is logged to stderr
       expect(() => logPhantomEvent({ outcome: 'redirected', source_id: 'default' })).not.toThrow();
@@ -819,7 +819,7 @@ describe('tryRedirectPhantom — fence placement above the timeline sentinel (#4
       expect(factsAt).toBeLessThan(sentinelAt);
       // Prose above the fence survives; the timeline section is still last.
       expect(canonicalMd.indexOf('Alice runs acme-example.')).toBeLessThan(factsAt);
-      expect(canonicalMd.indexOf('## Timeline')).toBeGreaterThan(canonicalMd.indexOf('gbrain:facts:end'));
+      expect(canonicalMd.indexOf('## Timeline')).toBeGreaterThan(canonicalMd.indexOf('tenxbrain:facts:end'));
     });
   });
 });

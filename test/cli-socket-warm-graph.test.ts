@@ -77,11 +77,11 @@ describe.skipIf(!peerCredSupport().ok)('warm CLI socket module graph', () => {
   const requests: Array<{ kind: string; op?: string }> = [];
 
   beforeAll(async () => {
-    root = mkdtempSync(join(tmpdir(), 'gbrain-cli-sock-graph-'));
-    mkdirSync(join(root, '.gbrain', 'run'), { recursive: true, mode: 0o700 });
-    writeFileSync(join(root, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://postgres@127.0.0.1:9/never-opened' }), { mode: 0o600 });
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-sock-graph-'));
+    mkdirSync(join(root, '.tenxbrain', 'run'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(root, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: 'postgresql://postgres@127.0.0.1:9/never-opened' }), { mode: 0o600 });
     writeFileSync(join(root, 'probe.ts'), PROBE);
-    const path = join(root, '.gbrain', 'run', 'cli.sock');
+    const path = join(root, '.tenxbrain', 'run', 'cli.sock');
     server = net.createServer(socket => {
       let buffered = '';
       socket.on('data', data => {
@@ -105,8 +105,8 @@ describe.skipIf(!peerCredSupport().ok)('warm CLI socket module graph', () => {
   async function warm(args: string[]): Promise<{ stdout: string; stderr: string; exitCode: number; send: string[]; exit: string[] }> {
     const out = join(root, `graph-${requests.length}.json`);
     const env = keylessBrainEnv(process.env, root, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_ENGINE: undefined, GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: undefined,
-      GBRAIN_CLI_SOCKET: '1', GBRAIN_DEBUG: '1', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_NO_RETRY_CONNECT: '1', GRAPH_PROBE_OUT: out,
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_ENGINE: undefined, TENX_SOURCE: undefined, TENX_BRAIN_ID: undefined,
+      TENX_CLI_SOCKET: '1', TENX_DEBUG: '1', TENX_SKIP_STARTUP_HOOKS: '1', TENX_NO_RETRY_CONNECT: '1', GRAPH_PROBE_OUT: out,
     });
     const proc = Bun.spawn([process.execPath, '--no-env-file', '--preload', join(root, 'probe.ts'), join(REPO, 'src/cli.ts'), ...args], {
       cwd: root, env, stdout: 'pipe', stderr: 'pipe',

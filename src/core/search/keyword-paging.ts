@@ -274,7 +274,7 @@ function buildRestartSearchFix(ctx: OperationContext, p: Record<string, unknown>
   const canon = canonicalSearchFilters(p);
   if (!canon.valid) return undefined;
   const mcpArgs: Record<string, unknown> = { query: p.query, match: 'keyword' };
-  const argv: string[] = ['gbrain', 'search', '--match', 'keyword'];
+  const argv: string[] = ['tenxbrain', 'search', '--match', 'keyword'];
   if (canon.types !== null) {
     mcpArgs.types = Array.isArray(p.types) ? p.types : canon.types;
     const rawTypes = mcpArgs.types as string[];
@@ -399,7 +399,7 @@ export type KeywordCount = { total: number; capped: boolean } | { unavailable: '
 const isTimeout = (e: unknown) => /statement timeout|canceling statement/i.test(e instanceof Error ? e.message : String(e))
   || (e as { code?: unknown } | null)?.code === '57014';
 
-const CALLER_CANCELLED = Symbol.for('gbrain.callerCancelled');
+const CALLER_CANCELLED = Symbol.for('tenxbrain.callerCancelled');
 
 export function isKeywordStatementTimeout(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
@@ -641,7 +641,7 @@ export function searchCountLine(rows: unknown, retrieval: unknown, tool = 'searc
       : pageTimedOut && Array.isArray(rows) && rows.length === 0
         ? ' Keyword page read timed out; not proof of no matches.'
         : ' No more keyword matches.';
-    return `[gbrain search] ${total}; ${shown}.`
+    return `[tenxbrain search] ${total}; ${shown}.`
       + (omitted ? ` ${omitted} row(s) have evidence_omitted: true (text did not fit token_budget; read with get_page).` : '')
       + tail;
   }
@@ -651,5 +651,5 @@ export function searchCountLine(rows: unknown, retrieval: unknown, tool = 'searc
     : `Keyword match count unavailable (${reason}; not a count of zero)`;
   const unlisted = Array.isArray(r.keyword_unlisted_filters) && r.keyword_unlisted_filters.length
     ? ` That listing ignores ${(r.keyword_unlisted_filters as string[]).join(', ')}, so it also holds pages this count left out.` : '';
-  return `[gbrain search] Rows are a ranked top-K, not proof of coverage. ${count}. List every keyword match with ${tool === 'search' ? '' : 'the search tool and '}match: "keyword".${unlisted}`;
+  return `[tenxbrain search] Rows are a ranked top-K, not proof of coverage. ${count}. List every keyword match with ${tool === 'search' ? '' : 'the search tool and '}match: "keyword".${unlisted}`;
 }

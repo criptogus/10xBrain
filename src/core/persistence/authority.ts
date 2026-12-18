@@ -142,7 +142,7 @@ export function storedAuthorizationReads(engine: AuthorityEngine, rows: readonly
   return [...sources.map(id => () => sourceMembership(engine, id, lock)), ...writers.map(id => () => localWriterRow(engine, id, lock))];
 }
 /**
- * #5994: a failed write replayed by `gbrain repair failed-writes` keeps its
+ * #5994: a failed write replayed by `tenxbrain repair failed-writes` keeps its
  * original authority ceiling instead of the replay context's: the same
  * principal, delegation, scopes, holders and autoLinkTrusted, for the same
  * source incarnation, re-authorized against the live grant (a revoked or
@@ -197,7 +197,7 @@ export async function authorizeWrite(engine: AuthorityEngine, a: WriteAuthority,
     if (skillWrite(op) && (!strings(row.allowed_operations) || !row.allowed_operations.includes(op))) deny('The current skill operation grant was removed.');
     if (!hasScope(scopes, a.delegated ? 'agent' : 'write')) deny('The current OAuth grant no longer permits this write.');
     if (a.delegated) {
-      if (!strings(row.bound_tools) || !row.bound_tools.some(t => t.replace(/^(?:brain_|mcp__gbrain__)/, '') === op)) deny('The delegated tool was removed from the current grant.');
+      if (!strings(row.bound_tools) || !row.bound_tools.some(t => t.replace(/^(?:brain_|mcp__tenxbrain__)/, '') === op)) deny('The delegated tool was removed from the current grant.');
       if (!matchesSlugAllowList(slug, liveDelegation(row, a.delegatedJobId))) deny('The delegated namespace was narrowed.');
     } else if (!operationAllowed(row.allowed_operations, granted) ||
       (row.bound_slug_prefixes != null && (!strings(row.bound_slug_prefixes) || !prefixAllowed(row.bound_slug_prefixes, slug)))) deny('The current operation or slug grant excludes this write.');
@@ -238,7 +238,7 @@ export async function authorizeStoredRequest(engine: AuthorityEngine, row: Write
       if (!source || source.archived || source.incarnation !== row.source_incarnation) {
         throw opError('source_changed', 'The accepted source is no longer active.',
           `Source ${row.source_id} was archived, removed, or recreated after request ${row.request_id} was accepted, so it will not be applied. Check the source's writer status; a new write must target the current source.`,
-          { fix: readFix(`Shows source ${row.source_id}'s current registration and requests, read-only.`, { argv: ['gbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] }) });
+          { fix: readFix(`Shows source ${row.source_id}'s current registration and requests, read-only.`, { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', row.source_id, '--json'] }) });
       }
     },
     () => authorizeWrite(engine, row.authority, row.operation, row.slug, lock),

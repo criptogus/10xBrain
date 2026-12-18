@@ -93,19 +93,19 @@ describe('generateSelfDisableGuard', () => {
 
 describe('crontabIndicatesAutopilotInstall', () => {
   test('wrapper line and direct daemon line count as installs', () => {
-    expect(crontabIndicatesAutopilotInstall("*/5 * * * * '/h/.gbrain/autopilot-run.sh' >> log 2>&1")).toBe(true);
-    expect(crontabIndicatesAutopilotInstall('*/5 * * * * gbrain autopilot --repo /data/brain')).toBe(true);
+    expect(crontabIndicatesAutopilotInstall("*/5 * * * * '/h/.tenxbrain/autopilot-run.sh' >> log 2>&1")).toBe(true);
+    expect(crontabIndicatesAutopilotInstall('*/5 * * * * tenxbrain autopilot --repo /data/brain')).toBe(true);
   });
 
   test('a status-monitor cron line is NOT an install', () => {
     // docs recommend cron-ing the status command as a health gate; counting
     // it as an install makes a monitor-only machine report installed and
     // never_run with exit 1 forever (adversarial review catch).
-    expect(crontabIndicatesAutopilotInstall('*/10 * * * * gbrain autopilot --status --json >> health.log')).toBe(false);
+    expect(crontabIndicatesAutopilotInstall('*/10 * * * * tenxbrain autopilot --status --json >> health.log')).toBe(false);
   });
 
   test('comments and unrelated lines never count', () => {
-    expect(crontabIndicatesAutopilotInstall('# gbrain autopilot --repo /data/brain (disabled)')).toBe(false);
+    expect(crontabIndicatesAutopilotInstall('# tenxbrain autopilot --repo /data/brain (disabled)')).toBe(false);
     expect(crontabIndicatesAutopilotInstall('0 3 * * * /usr/local/bin/backup.sh')).toBe(false);
     expect(crontabIndicatesAutopilotInstall('')).toBe(false);
   });
@@ -207,9 +207,9 @@ describe('classifyAutopilotStatus', () => {
     // so a quiesced daemon looks 'fresh' by mtime while doing no work. Without
     // this state, a marker orphaned by a dead migrate is invisible — the
     // 71-day incident's shape again, reached through the pause path.
-    const r = classifyAutopilotStatus({ ...base, pausedReason: 'paused by gbrain migrate at 2026-08-11T00:00:00Z' });
+    const r = classifyAutopilotStatus({ ...base, pausedReason: 'paused by tenxbrain migrate at 2026-08-11T00:00:00Z' });
     expect(r.state).toBe('paused');
-    expect(r.paused_reason).toContain('gbrain migrate');
+    expect(r.paused_reason).toContain('tenxbrain migrate');
     expect(autopilotStatusExitCode(r.state)).toBe(1);
   });
 
@@ -256,8 +256,8 @@ describe('autopilotEngineIdentity (post-migration convergence)', () => {
 describe('#10478 & #10205 CLI autopilot --status', () => {
   test('exited daemon with fresh lock/heartbeat reports stale (exit 1) and preserves files; readDaemonStaleAfter stays exported', async () => {
     expect(typeof readDaemonStaleAfter).toBe('function');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-exit-10478-'));
-    const config = join(home, '.gbrain');
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-exit-10478-'));
+    const config = join(home, '.tenxbrain');
     const lockPath = join(config, 'autopilot.lock');
     const heartbeatPath = join(config, 'autopilot.heartbeat.json');
     const owner = Bun.spawn([process.execPath, '-e', 'await Bun.sleep(30000)'], { stdout: 'ignore', stderr: 'ignore' });
@@ -304,10 +304,10 @@ describe('#10478 & #10205 CLI autopilot --status', () => {
   }, 60_000);
 
   test('externally managed live daemon reports fresh with externally_managed: true instead of not_installed', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-ext-10205-'));
-    const config = join(home, '.gbrain');
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-ext-10205-'));
+    const config = join(home, '.tenxbrain');
     const runtime = join(config, 'runtime');
-    const daemon = Bun.spawn([process.execPath, '-e', 'await Bun.sleep(30000)', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+    const daemon = Bun.spawn([process.execPath, '-e', 'await Bun.sleep(30000)', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
     try {
       mkdirSync(runtime, { recursive: true });
       writeFileSync(join(config, 'autopilot.lock'), String(daemon.pid));
@@ -329,9 +329,9 @@ describe('#10478 & #10205 CLI autopilot --status', () => {
   }, 60_000);
 
   test('externally managed daemon without worker processing file reports fresh when alive and stale (exit 1) after crash', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-autopilot-ext-noworker-10205-'));
-    const config = join(home, '.gbrain');
-    const daemon = Bun.spawn([process.execPath, '-e', 'await Bun.sleep(30000)', 'gbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-autopilot-ext-noworker-10205-'));
+    const config = join(home, '.tenxbrain');
+    const daemon = Bun.spawn([process.execPath, '-e', 'await Bun.sleep(30000)', 'tenxbrain', 'autopilot'], { stdout: 'ignore', stderr: 'ignore' });
     try {
       mkdirSync(config, { recursive: true });
       writeFileSync(join(config, 'autopilot.lock'), String(daemon.pid));

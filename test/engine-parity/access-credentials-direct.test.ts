@@ -6,7 +6,7 @@
  *  - Contract: insertAccessToken, revokeAccessTokensNamed, revokeAccessToken, insertOauthClientGrant,
  *    readOauthAccessTokenRows, readActiveAccessTokenByHash, deleteExpiredOauthCredentials, readOauthCodeChallenge and
  *    readAccessTokenReceiptGrant answer the same on every engine arm (PGLite always; Postgres with DATABASE_URL; the
- *    Rust arm with GBRAIN_TEST_RUST_ARM=1).
+ *    Rust arm with TENX_TEST_RUST_ARM=1).
  *  - Regression: an engine that answers one of these differently authenticates a revoked or expired token, refuses a
  *    live one, revokes the wrong token, keeps an expired OAuth code, or registers a client with other grant columns.
  *  - Seam: the engine members, called with the arm's engine. Rows are seeded through typed members only

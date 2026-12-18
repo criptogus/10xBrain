@@ -10,7 +10,7 @@ import { buildIndexesOnlineOrStop } from './helpers.ts';
 // receipts (consumers). Neither had an index, so each read scanned every receipt and
 // its TOAST, pushing search data out of a small database's cache. Postgres builds both
 // CONCURRENTLY outside a transaction, after dropping an INVALID leftover; PGLite builds
-// them inline. `gbrain repair request-indexes` runs the same helper on a brain whose
+// them inline. `tenxbrain repair request-indexes` runs the same helper on a brain whose
 // schema is already current. DDL only: no column, no backfill. While another session's
 // CONCURRENTLY build is still running, the migration fails instead of recording itself
 // applied (as v335 does), so the next upgrade checks the index again.

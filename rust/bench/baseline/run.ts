@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * gbrain baseline: runs the bake-off workload (gbrain-bakeoff-result/1) against gbrain's CURRENT engines,
+ * tenxbrain baseline: runs the bake-off workload (tenxbrain-bakeoff-result/1) against tenxbrain's CURRENT engines,
  * PGLite and Postgres, through the real engine code (createEngine, putPage, upsertChunks, searchVector, ...).
  *
  *   bun rust/bench/baseline/run.ts --engine pglite   --corpus /var/tmp/w1/corpus-10k --scale 10k --out pglite-10k.json
@@ -39,8 +39,8 @@ const log = (line: string) => process.stderr.write(`[baseline] ${line}\n`);
 const started_at = new Date().toISOString();
 const only = args.only ?? METRIC_NAMES;
 
-// Everything gbrain reads from its config dir goes to a scratch directory, never ~/.gbrain.
-process.env.GBRAIN_HOME = args.home;
+// Everything tenxbrain reads from its config dir goes to a scratch directory, never ~/.tenxbrain.
+process.env.TENX_HOME = args.home;
 mkdirSync(args.home, { recursive: true });
 
 const corpusDir = resolve(args.corpus);
@@ -131,14 +131,14 @@ await ctx.engine.disconnect();
 
 const selectivity = (metrics.vector_filtered_1 as { selectivity?: number; filter?: { type?: string } } | undefined);
 notes.push(
-  `Engine: gbrain ${pkg.version} ${args.engine} through createEngine/connect/initSchema. The embedding column is vector(${store.EMBEDDING_DIMS}) (gbrain's default; no provider is configured or called).`,
+  `Engine: tenxbrain ${pkg.version} ${args.engine} through createEngine/connect/initSchema. The embedding column is vector(${store.EMBEDDING_DIMS}) (tenxbrain's default; no provider is configured or called).`,
   `Import path: per page, one engine.transaction of putPage + upsertChunks (embeddings, chunker-version seal) + sealPageTextProjection, as importFromContent does; markdown parsing, chunking, embedding, tag/link projection and version snapshots are not run, so import is store work only.`,
-  `HNSW mode ${args.hnsw}: ${args.hnsw === 'inline' ? 'idx_chunks_embedding exists during import (gbrain default; every insert updates the graph)' : args.hnsw === 'deferred' ? 'idx_chunks_embedding dropped for import and built afterwards (timed in import.hnsw_build_seconds)' : 'no HNSW index; vector_ann falls back to exact scans'}. Final index: ${index.present ? `present, ${index.bytes} bytes` : 'absent'}.`,
+  `HNSW mode ${args.hnsw}: ${args.hnsw === 'inline' ? 'idx_chunks_embedding exists during import (tenxbrain default; every insert updates the graph)' : args.hnsw === 'deferred' ? 'idx_chunks_embedding dropped for import and built afterwards (timed in import.hnsw_build_seconds)' : 'no HNSW index; vector_ann falls back to exact scans'}. Final index: ${index.present ? `present, ${index.bytes} bytes` : 'absent'}.`,
   `Metrics run in this order: ${wanted.map(m => m.name).join(', ')}. Vector metrics run before any write so the duplicate corpus vectors the write metrics add cannot distort recall.`,
   `OS file cache is warm for every metric (cold_open measures a cold process, not a cold cache).`,
   spec.kind === 'pglite'
     ? 'PGLite is one connection in one process: read_c4/read_c16 and write_w4/w16 measure serialized clients, not parallel ones.'
-    : `Postgres pool_max=${args.poolMax} (gbrain's default is 10; raised so 16 clients get 16 connections). Isolation is the default READ COMMITTED.`,
+    : `Postgres pool_max=${args.poolMax} (tenxbrain's default is 10; raised so 16 clients get 16 connections). Isolation is the default READ COMMITTED.`,
   `Filtered vector search: source scale-b holds only the person and note pages of this corpus, so scale-b + one type is ${selectivity?.selectivity !== undefined ? r2(selectivity.selectivity * 100) : 'n/a'}% of pages (type ${selectivity?.filter?.type ?? 'n/a'}), not the spec's ~2.5%.`,
   `Truth for recall: ${JSON.stringify(truthFacts)}. vector_ann is page-grain (searchVector returns the best chunk per page) so recall_at_10 (chunk-level) can sit below 1 even with a perfect index; recall_at_10_page compares distinct pages.`,
   spec.kind === 'pglite' && settings.fsync === 'off'
@@ -151,7 +151,7 @@ if (!fullCorpus) notes.push(`Smoke run on the first ${corpus.pages.length} pages
 if (args.quick) notes.push('--quick: short windows and fewer operations; for smoke testing only.');
 
 const result = {
-  format: 'gbrain-bakeoff-result/1',
+  format: 'tenxbrain-bakeoff-result/1',
   engine: args.engine,
   variant: `hnsw=${args.hnsw} import-workers=${args.importWorkers}${spec.kind === 'postgres' ? ` pool=${args.poolMax}` : ''}${args.quick ? ' quick' : ''}`,
   scale: args.scale,
@@ -161,7 +161,7 @@ const result = {
   machine: machineInfo(),
   git_sha: gitInfo().git_sha,
   started_at,
-  versions: { ...versions, gbrain: pkg.version as string },
+  versions: { ...versions, tenxbrain: pkg.version as string },
   server_settings: settings,
   metrics,
   notes,

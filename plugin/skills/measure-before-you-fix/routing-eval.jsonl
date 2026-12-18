@@ -4,7 +4,7 @@
 // post-restart health) and general code debugging (GStack investigate, not a
 // skills/ target → null). The ambiguous case borders maintain's health-run
 // surface.
-{"intent":"gbrain doctor says source-a is stale — should I just raise the timeout on the sync?","expected_skill":"measure-before-you-fix"}
+{"intent":"10xbrain doctor says source-a is stale — should I just raise the timeout on the sync?","expected_skill":"measure-before-you-fix"}
 {"intent":"The embed job is slow and died with ETIMEDOUT — bump the timeout and rerun","expected_skill":"measure-before-you-fix"}
 {"intent":"Sync is stuck again, third freshness alert today, let's rewrite the wrapper","expected_skill":"measure-before-you-fix"}
 {"intent":"The pipeline looks wedged — it says 14 hours behind, split the step so it can't starve","expected_skill":"measure-before-you-fix"}

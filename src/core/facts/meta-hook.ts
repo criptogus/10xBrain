@@ -255,7 +255,7 @@ function pickNewestAdmitted(list: readonly AdmittedFact[]): AdmittedFact {
  *   4. Domain-partitioned collapseHotFacts (visibility + member-page isolation) preserving constituent IDs.
  *   5. Third-party quoted provenance check + trust-gated capture-cluster corroboration days.
  *   6. Optional pre-selection excludeFact filter (quoted once, before topK head sizing).
- *   7. selectHotMemoryFacts: protected 25% recency head + ACT-R × GBrain trust/confidence tail.
+ *   7. selectHotMemoryFacts: protected 25% recency head + ACT-R × TenxBrain trust/confidence tail.
  */
 async function selectRankedHotFacts(
   ctx: OperationContext,

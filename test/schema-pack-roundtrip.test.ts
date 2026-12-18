@@ -20,11 +20,11 @@ import { _resetPackCacheForTests } from '../src/core/schema-pack/registry.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const REGEX = '\\b(works? at|employed by)\\b';
-const PACK_YAML = `api_version: gbrain-schema-pack-v1
+const PACK_YAML = `api_version: tenxbrain-schema-pack-v1
 name: mine
 version: 1.0.0
 description: 'it''s a "quoted" # pack'
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: null
 page_types:
   - name: person
@@ -47,9 +47,9 @@ let lockDir: string;
 
 beforeEach(() => {
   _resetPackCacheForTests();
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-roundtrip-'));
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-roundtrip-audit-'));
-  lockDir = mkdtempSync(join(tmpdir(), 'gbrain-roundtrip-locks-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-roundtrip-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-roundtrip-audit-'));
+  lockDir = mkdtempSync(join(tmpdir(), 'tenxbrain-roundtrip-locks-'));
 });
 
 afterEach(() => {
@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 function seed(): string {
-  const dir = join(tmpDir, '.gbrain', 'schema-packs', 'mine');
+  const dir = join(tmpDir, '.tenxbrain', 'schema-packs', 'mine');
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'pack.yaml');
   writeFileSync(path, PACK_YAML, 'utf-8');
@@ -67,7 +67,7 @@ function seed(): string {
 
 describe('mutations keep untouched scalars byte-identical', () => {
   test('three add-alias runs leave the regex and the quoted description unchanged', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seed();
       expect(loadPackFromFile(path).link_types![0]!.inference!.regex).toBe(REGEX);
       let previous: string | null = null;

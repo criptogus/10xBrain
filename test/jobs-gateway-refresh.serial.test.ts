@@ -3,14 +3,14 @@
  * the install-time pin removal.
  *
  * refreshGatewayForJob's contract (three staleness tiers): a key added to the
- * FILE plane (~/.gbrain/config.json) reaches a long-lived worker at the next
+ * FILE plane (~/.tenxbrain/config.json) reaches a long-lived worker at the next
  * gateway-refresh job — the refresh re-folds mergedProviderEnv(loadConfig(),
  * process.env) into the LIVE gateway env only (never through
  * buildGatewayConfig, which would clobber DB-plane-merged fields), then
  * re-resolves models. (DB-plane `config set *_api_key` is deliberately
  * unmerged — filed TODO; true env vars need a restart.)
  *
- * Serial: mutates GBRAIN_HOME + process env + global gateway state.
+ * Serial: mutates TENX_HOME + process env + global gateway state.
  */
 import { describe, test, expect, beforeEach, afterEach, afterAll } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -27,15 +27,15 @@ class StubEngine {
   async setConfig() {}
 }
 
-const PINNED = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GBRAIN_MODEL', 'GBRAIN_CHAT_MODEL', 'GBRAIN_HOME'] as const;
+const PINNED = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TENX_MODEL', 'TENX_CHAT_MODEL', 'TENX_HOME'] as const;
 let saved: Record<string, string | undefined>;
 let tmpHome: string;
 
 beforeEach(() => {
   saved = {};
   for (const k of PINNED) { saved[k] = process.env[k]; delete process.env[k]; }
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-refresh-'));
-  process.env.GBRAIN_HOME = tmpHome;
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-refresh-'));
+  process.env.TENX_HOME = tmpHome;
   resetGateway();
   _resetDeprecationWarningsForTest();
 });
@@ -63,10 +63,10 @@ describe('refreshGatewayForJob (worker key staleness)', () => {
     configureGateway({ env: {} });
     const expected = openaiStaticTierFallback().reasoning;
     expect(isAvailable('chat', expected)).toBe(false);
-    // Operator edits ~/.gbrain/config.json while the worker runs.
-    mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
+    // Operator edits ~/.tenxbrain/config.json while the worker runs.
+    mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(tmpHome, '.gbrain', 'config.json'),
+      join(tmpHome, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', openai_api_key: 'sk-added-later' }),
     );
     await refreshGatewayForJob(new StubEngine() as never);
@@ -94,9 +94,9 @@ describe('refreshGatewayForJob (worker key staleness)', () => {
     // The chat pin lives in the FILE config (only file pins survive
     // reconfigure — gateway state can't distinguish an explicit pin from the
     // boot-stamped default).
-    mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
+    mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(tmpHome, '.gbrain', 'config.json'),
+      join(tmpHome, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite', openai_api_key: 'sk-file', chat_model: 'openai:gpt-5.2' }),
     );
     configureGateway({
@@ -133,8 +133,8 @@ describe('refreshGatewayEnvFromFilePlane guards (review-army addition)', () => {
     expect(() => refreshGatewayEnvFromFilePlane()).not.toThrow();
     expect(isAvailable('chat', 'anthropic:claude-sonnet-4-6')).toBe(false); // still unconfigured
     // Corrupt config.json: loadConfig throws inside → cfg=null → process-env fold.
-    mkdirSync(join(tmpHome, '.gbrain'), { recursive: true });
-    writeFileSync(join(tmpHome, '.gbrain', 'config.json'), '{not json');
+    mkdirSync(join(tmpHome, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(tmpHome, '.tenxbrain', 'config.json'), '{not json');
     process.env.ANTHROPIC_API_KEY = 'sk-ant';
     configureGateway({ chat_model: 'anthropic:claude-sonnet-4-6', env: {} });
     expect(() => refreshGatewayEnvFromFilePlane()).not.toThrow();

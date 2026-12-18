@@ -206,7 +206,7 @@ import type {
   EmotionalWeightInputRow, EmotionalWeightWriteRow,
   EnrichCandidatesOpts, EnrichCandidate,
 } from './types.ts';
-import { GBrainError, PAGE_SORT_SQL } from './types.ts';
+import { TenxBrainError, PAGE_SORT_SQL } from './types.ts';
 import { finalizeLastSeen } from './chronicle/last-seen.ts';
 import * as db from './db.ts';
 import { ConnectionManager, DEFAULT_DIRECT_POOL_SIZE } from './connection-manager.ts';
@@ -311,7 +311,7 @@ import { postgresExecutor, type RunUnsafeOpts } from './engine-sql/dialect-postg
  */
 export const DEFAULT_CANCEL_SETTLE_MS = 2_000;
 export function cancelSettleMs(): number {
-  const raw = Number(process.env.GBRAIN_CANCEL_SETTLE_MS);
+  const raw = Number(process.env.TENX_CANCEL_SETTLE_MS);
   return Number.isFinite(raw) && raw >= 100 ? raw : DEFAULT_CANCEL_SETTLE_MS;
 }
 import type { RawQuery, SqlExecutor } from './engine-sql/executor.ts';
@@ -417,7 +417,7 @@ export function getPostgresSchema(
 async function whenNotAborted<T>(fn: () => Promise<T>): Promise<T> { throwIfRequestAborted(); return fn(); }
 function markCallerCancelled(err: unknown): void {
   if (!err || typeof err !== 'object') return;
-  try { Object.defineProperty(err, Symbol.for('gbrain.callerCancelled'), { value: true, configurable: true }); } catch { /* frozen error */ }
+  try { Object.defineProperty(err, Symbol.for('tenxbrain.callerCancelled'), { value: true, configurable: true }); } catch { /* frozen error */ }
 }
 const DISCONNECT_EPOCH = Symbol('disconnectEpoch'); const disconnectEpochOf = (e: PostgresEngine) => (e as unknown as Record<symbol, number | undefined>)[DISCONNECT_EPOCH] ?? 0; const bumpDisconnectEpoch = (e: PostgresEngine) => { (e as unknown as Record<symbol, number>)[DISCONNECT_EPOCH] = disconnectEpochOf(e) + 1; };
 export class PostgresEngine implements BrainEngine {
@@ -503,7 +503,7 @@ export class PostgresEngine implements BrainEngine {
     // module / never-connected path (style 'module' or null) keeps the legacy
     // getConnection() behavior.
     if (this._connectionStyle === 'instance') {
-      throw new GBrainError(
+      throw new TenxBrainError(
         'No database connection',
         'instance connection pool was torn down (socket reaped or mid-process disconnect)',
         'Transient — the operation reconnects and retries. If it persists, check pooler/Supavisor health.',
@@ -535,7 +535,7 @@ export class PostgresEngine implements BrainEngine {
   }
   // Source-scope binding for Postgres RLS — opt-in via env var.
   //
-  // When `GBRAIN_RLS_SCOPE_BINDING` is set to `1` / `true`, source-scoped
+  // When `TENX_RLS_SCOPE_BINDING` is set to `1` / `true`, source-scoped
   // query methods (listPages, search*, getChunks, etc.) wrap their queries
   // in a transaction that begins with
   //   SELECT set_config('app.scopes', '<csv-of-allowed-source-ids>', true)
@@ -761,14 +761,14 @@ export class PostgresEngine implements BrainEngine {
     const url = config.database_url;
     if (config.poolSize) {
       // Instance-level connection for worker isolation. resolvePoolSize lets
-      // GBRAIN_POOL_SIZE cap below the caller's requested size when set — the
+      // TENX_POOL_SIZE cap below the caller's requested size when set — the
       // env var is a user escape hatch, so it wins.
       const url = config.database_url;
-      if (!url) throw new GBrainError('No database URL', 'database_url is missing', 'Provide --url');
+      if (!url) throw new TenxBrainError('No database URL', 'database_url is missing', 'Provide --url');
       const size = Math.min(config.poolSize, db.resolvePoolSize(config.poolSize));
       const embedded = isEmbeddedEngine(this);
       // Honor PgBouncer transaction-mode detection on worker-instance pools too.
-      // Without this, `gbrain jobs work` against a Supabase pooler URL hits
+      // Without this, `tenxbrain jobs work` against a Supabase pooler URL hits
       // "prepared statement does not exist" under load just like the module
       // singleton did before v0.15.4.
       const prepare = db.resolvePrepare(url);
@@ -781,18 +781,18 @@ export class PostgresEngine implements BrainEngine {
         max: size,
         idle_timeout: db.resolveIdleTimeoutSeconds(),
         connect_timeout: db.resolveUrlConnectTimeout(url),
-        // Explicit (matches the postgres.js implicit default; GBRAIN_POOL_MAX_LIFETIME_S overrides).
+        // Explicit (matches the postgres.js implicit default; TENX_POOL_MAX_LIFETIME_S overrides).
         max_lifetime: db.resolveMaxLifetimeSeconds(),
         types: { bigint: postgres.BigInt },
         // Silence postgres NOTICE-level messages by default. See db.ts for
         // rationale (stdout-parsing callers like jobs-submit --json break when
         // idempotent CREATE migrations flood stdout). Opt back in with
-        // GBRAIN_PG_NOTICES=1.
-        onnotice: process.env.GBRAIN_PG_NOTICES === '1' ? undefined : () => {},
+        // TENX_PG_NOTICES=1.
+        onnotice: process.env.TENX_PG_NOTICES === '1' ? undefined : () => {},
         ...db.poolHealthOptions({ ...this.poolHealth('read'), onpoisoned: (status: string) => this.onPoisoned('read', status) }, timeouts.statement_timeout),
         shared_types: db.resolveSharedTypes(url), array_types: db.resolveArrayTypes(url), ...db.readPoolPipelineOptions(url), ...db.transactionPipelineOptions(url),
       };
-      opts.connection = { ...timeouts, application_name: db.gbrainApplicationName() };
+      opts.connection = { ...timeouts, application_name: db.tenxbrainApplicationName() };
       if (typeof prepare === 'boolean') {
         opts.prepare = prepare;
       }
@@ -872,7 +872,7 @@ export class PostgresEngine implements BrainEngine {
       this.connectionManager = null;
     }
     if (this._sql) {
-      // #1972: gbrain-owned hard bound so a PgBouncer drain that never settles
+      // #1972: tenxbrain-owned hard bound so a PgBouncer drain that never settles
       // can't block teardown until the CLI's 10s force-exit truncates stdout.
       const s = this._sql; this._sql = null;
       await db.endPoolBounded(s);
@@ -922,7 +922,7 @@ export class PostgresEngine implements BrainEngine {
 
     const storedIdentity = await readStoredEmbeddingIdentity(this);
     if (storedIdentity) {
-      if (!storedIdentity.model) throw new Error('Stored embedding model is unknown. Run gbrain migrate embeddings --status and explicitly migrate before schema initialization.');
+      if (!storedIdentity.model) throw new Error('Stored embedding model is unknown. Run tenxbrain migrate embeddings --status and explicitly migrate before schema initialization.');
       if (embedded) assertEmbeddedEmbedding(embedded, storedIdentity);
       dims = storedIdentity.dimensions;
       model = storedIdentity.model;
@@ -1525,7 +1525,7 @@ export class PostgresEngine implements BrainEngine {
     const symbolKind = opts?.symbolKind;
 
     if (opts?.limit && opts.limit > searchLimitCap()) {
-      console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
+      console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
     }
 
     const detailLow = opts?.detail === 'low';
@@ -1666,7 +1666,7 @@ export class PostgresEngine implements BrainEngine {
       OFFSET ${offsetParam}
     `;
 
-    // RLS scope binding (opt-in via GBRAIN_RLS_SCOPE_BINDING) + search-only
+    // RLS scope binding (opt-in via TENX_RLS_SCOPE_BINDING) + search-only
     // timeout. alwaysTransaction: this method needed sql.begin() on master
     // already (a transaction-local statement_timeout can never leak onto a
     // pooled connection). The scope, JIT off, the timeout and the
@@ -1761,7 +1761,7 @@ export class PostgresEngine implements BrainEngine {
     const symbolKind = opts?.symbolKind;
 
     if (opts?.limit && opts.limit > searchLimitCap()) {
-      console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
+      console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
     }
 
     // Source-aware ranking applies here too — searchKeywordChunks is the
@@ -1900,7 +1900,7 @@ export class PostgresEngine implements BrainEngine {
     guardSearchStatistics(this, this._pageTransaction);
     const limit = clampSearchLimit(opts?.limit, 20, searchLimitCap());
     if (opts?.limit && opts.limit > searchLimitCap()) {
-      console.warn(`[gbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
+      console.warn(`[tenxbrain] Warning: search limit clamped from ${opts.limit} to ${searchLimitCap()}`);
     }
     // Two-stage CTE (v0.22): the candidate CTE keeps a pure-distance ORDER BY
     // so the HNSW index stays usable; the outer stages re-rank by source
@@ -3794,7 +3794,7 @@ export class PostgresEngine implements BrainEngine {
     const since = filter?.since ?? new Date(0);
     const tool = filter?.tool ?? null;
     // id DESC tiebreaker so same-millisecond inserts return deterministically
-    // — without this, `gbrain eval export --since` could dupe or miss rows
+    // — without this, `tenxbrain eval export --since` could dupe or miss rows
     // across non-overlapping windows.
     const rows = tool
       ? await sql`

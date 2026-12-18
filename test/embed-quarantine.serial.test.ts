@@ -14,7 +14,7 @@ import { mockEmbedProjectionEngine as mockEngine, embeddingUpdates } from './hel
  * sets frontmatter.embed_skip permanently).
  *
  * Coverage:
- *  - page failing GBRAIN_EMBED_QUARANTINE_AFTER (default 3) consecutive
+ *  - page failing TENX_EMBED_QUARANTINE_AFTER (default 3) consecutive
  *    runs is skipped on the next run
  *  - a success resets the counter (transient blips never quarantine)
  *  - a PARTIAL failure (#3037 per-chunk isolation left some chunks NULL but
@@ -76,13 +76,13 @@ function poisonEngine(): BrainEngine {
 beforeEach(() => {
   totalPoisonCalls = 0;
   embedShouldFail = true;
-  process.env.GBRAIN_EMBED_CONCURRENCY = '1';
+  process.env.TENX_EMBED_CONCURRENCY = '1';
   _resetEmbedQuarantineForTest?.();
 });
 
 afterEach(() => {
-  delete process.env.GBRAIN_EMBED_QUARANTINE_AFTER;
-  delete process.env.GBRAIN_EMBED_CONCURRENCY;
+  delete process.env.TENX_EMBED_QUARANTINE_AFTER;
+  delete process.env.TENX_EMBED_CONCURRENCY;
 });
 
 describe('embed --stale failure quarantine', () => {
@@ -144,8 +144,8 @@ describe('embed --stale failure quarantine', () => {
     }
   });
 
-  test('threshold is tunable via GBRAIN_EMBED_QUARANTINE_AFTER', async () => {
-    process.env.GBRAIN_EMBED_QUARANTINE_AFTER = '1';
+  test('threshold is tunable via TENX_EMBED_QUARANTINE_AFTER', async () => {
+    process.env.TENX_EMBED_QUARANTINE_AFTER = '1';
     const engine = poisonEngine();
 
     await runEmbedCore(engine, { stale: true }); // fail #1 → quarantine immediately

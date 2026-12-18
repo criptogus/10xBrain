@@ -1,7 +1,7 @@
 /**
  * #2119-class DB-plane read-side merge (also #2137/#4297).
  *
- * DB-plane values that `gbrain config set` accepted for years, `config get`
+ * DB-plane values that `tenxbrain config set` accepted for years, `config get`
  * echoed back, and NOTHING read: provider credentials, chat/expansion model
  * pins, the chat fallback chain and its refusal switch, and flat `cycle.*` knobs. This module owns
  * their sparse-merge into the loaded config — called by
@@ -9,19 +9,19 @@
  * with the same precedence: env > file > DB.
  *
  * Sibling module (not inlined in config.ts) per the module-size ratchet;
- * runtime dependency direction is config.ts → here (the GBrainConfig import
+ * runtime dependency direction is config.ts → here (the TenxBrainConfig import
  * below is type-only, erased at compile time — no cycle).
  *
  * NEVER merged from the DB: `embedding_model` / `embedding_dimensions`. They
- * size the schema, must be stable across engine connect, and `gbrain config
+ * size the schema, must be stable across engine connect, and `tenxbrain config
  * set` hard-refuses them — a stale DB row must not resurrect the plane-split
  * footgun the #4287 fixes closed. Do not add them to any list here.
  */
 
-import type { GBrainConfig } from './config.ts';
+import type { TenxBrainConfig } from './config.ts';
 
 /**
- * The provider-credential fields sparse-merged from the DB plane. `gbrain
+ * The provider-credential fields sparse-merged from the DB plane. `tenxbrain
  * config set <vendor>_api_key` routes NEW writes to the file plane
  * (FILE_PLANE_API_KEYS in src/commands/config.ts, kept in sync by
  * test/loadConfig-merge.test.ts), but values that reached the DB anyway —
@@ -67,7 +67,7 @@ export interface DbPlaneEngineReader {
 
 /**
  * The DB-plane `chat_fallback_chain` string: the comma-separated form the
- * GBRAIN_CHAT_FALLBACK_CHAIN env var uses, or a JSON string array. `error`
+ * TENX_CHAT_FALLBACK_CHAIN env var uses, or a JSON string array. `error`
  * names why a JSON payload was rejected (doctor reports it); an empty chain
  * is no chain.
  */
@@ -138,7 +138,7 @@ function parseJsonOrString(raw: string): unknown {
 }
 
 /**
- * `gbrain config set provider_chat_options.<selector> <value>` takes one JSON
+ * `tenxbrain config set provider_chat_options.<selector> <value>` takes one JSON
  * object per selector. A dotted leaf (`...<selector>.thinking.type disabled`)
  * or a non-object value is refused with the exact JSON-form command.
  */
@@ -152,7 +152,7 @@ export function assertProviderChatOptionsSetValue(key: string, value: string): v
   const example = isPlainRecord(leaf) ? JSON.stringify(leaf) : '{"thinking":{"type":"disabled"}}';
   throw new Error(
     `${key} takes one JSON object per selector (provider_chat_options.<provider> or provider_chat_options.<provider>:<model>); nothing was written. ` +
-    `Run: gbrain config set ${CHAT_OPTIONS_PREFIX}${selector || '<provider>'} '${example.replace(/'/g, `'\\''`)}'`,
+    `Run: tenxbrain config set ${CHAT_OPTIONS_PREFIX}${selector || '<provider>'} '${example.replace(/'/g, `'\\''`)}'`,
   );
 }
 
@@ -242,7 +242,7 @@ async function readDbPlaneMergeValues(
  * file/env defaults win.
  */
 export async function applyDbPlaneReadSideMerge(
-  merged: GBrainConfig,
+  merged: TenxBrainConfig,
   engine: DbPlaneEngineReader,
 ): Promise<void> {
   const values = await readDbPlaneMergeValues(engine);
@@ -259,7 +259,7 @@ export async function applyDbPlaneReadSideMerge(
   }
 
   // chat_fallback_chain — stored as a string in the DB plane. Accept the same
-  // comma-separated form the GBRAIN_CHAT_FALLBACK_CHAIN env var uses, plus a
+  // comma-separated form the TENX_CHAT_FALLBACK_CHAIN env var uses, plus a
   // JSON string-array (what a tooling writer would naturally store). A
   // malformed JSON payload warns and is ignored (mirrors embedding_columns);
   // an empty chain is treated as unset, never `[]` — no value → no field,
@@ -268,7 +268,7 @@ export async function applyDbPlaneReadSideMerge(
     const rawChain = values.get('chat_fallback_chain');
     if (rawChain !== undefined) {
       const parsed = parseDbChatFallbackChain(rawChain);
-      if (parsed.error) console.warn(`[gbrain] config: chat_fallback_chain DB value ${parsed.error}; ignoring`);
+      if (parsed.error) console.warn(`[tenxbrain] config: chat_fallback_chain DB value ${parsed.error}; ignoring`);
       if (parsed.chain) merged.chat_fallback_chain = parsed.chain;
     }
   }
@@ -311,7 +311,7 @@ export async function applyDbPlaneReadSideMerge(
     const split = splitChatOptionsKey(rest);
     if (split.path.length > 0 || !isPlainRecord(parsed)) {
       if (split.path.length === 0 || split.selector.includes('.') || !split.selector) {
-        console.warn(`[gbrain] config: ${key} is not a JSON object per selector; ignoring. Store it as gbrain config set ${CHAT_OPTIONS_PREFIX}<selector> '<json object>'.`);
+        console.warn(`[tenxbrain] config: ${key} is not a JSON object per selector; ignoring. Store it as tenxbrain config set ${CHAT_OPTIONS_PREFIX}<selector> '<json object>'.`);
         continue;
       }
       if (split.path.some((segment) => UNSAFE_KEYS.has(segment))) continue;

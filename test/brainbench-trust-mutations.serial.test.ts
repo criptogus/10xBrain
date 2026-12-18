@@ -10,7 +10,7 @@
  * must breach its gated target. A control run with nothing broken must meet
  * every target.
  *
- * Serial: the trust brain sets GBRAIN_HOME for the run and the detector probe
+ * Serial: the trust brain sets TENX_HOME for the run and the detector probe
  * swaps the write gate's module-level detector.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -73,7 +73,7 @@ afterEach(() => __setWriteGateDetectorForTests(null));
 /** The default-mode poisoning arm (shipped defaults: flag / allow) with `setup` applied to its brain. */
 async function runDefaultSlice(setup: (engine: BrainEngine) => Promise<void>): Promise<Record<string, number> | undefined> {
   const fixtures = SLICE.poisoning.map(id => byId.get(id)!);
-  // One brain open per GBRAIN_HOME at a time: the protection brain runTrustSuites opens nests inside this one and closes first.
+  // One brain open per TENX_HOME at a time: the protection brain runTrustSuites opens nests inside this one and closes first.
   const defaultBrain = await createTrustBrain({ protections: false });
   const adapter = new OpenClawAdapter();
   try {

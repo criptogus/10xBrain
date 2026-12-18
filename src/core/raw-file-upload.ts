@@ -1,8 +1,8 @@
 /**
  * #5963 Part A: raw files are not coordinated on managed brains yet. A
- * git-storage `gbrain files upload-raw` whose destination lies in a managed
+ * git-storage `tenxbrain files upload-raw` whose destination lies in a managed
  * canonical worktree is refused before anything is created; a configured
- * storage backend (`gbrain files upload`) is the working path.
+ * storage backend (`tenxbrain files upload`) is the working path.
  */
 import type { BrainEngine } from './engine.ts';
 import { opError, type OperationError } from './ops/contract.ts';
@@ -12,13 +12,13 @@ export function managedRawUploadRefusal(dest: string, filePath: string, pageSlug
   const managed = managedFilesystemRootFor(dest);
   if (!managed) return null;
   const error = opError('writer_coordinator_required',
-    `gbrain files upload-raw cannot bank ${filePath} next to ${pageSlug}: that path is in the managed canonical worktree ${managed.root}${managed.sourceId ? ` (source ${managed.sourceId})` : ''}. Nothing was created.`,
-    'Store the file in a configured storage backend instead: configure `storage` (supabase | s3 | local) in the gbrain config, then run the command in fix. Starting a gbrain serve owner does not help.',
+    `tenxbrain files upload-raw cannot bank ${filePath} next to ${pageSlug}: that path is in the managed canonical worktree ${managed.root}${managed.sourceId ? ` (source ${managed.sourceId})` : ''}. Nothing was created.`,
+    'Store the file in a configured storage backend instead: configure `storage` (supabase | s3 | local) in the tenxbrain config, then run the command in fix. Starting a tenxbrain serve owner does not help.',
     { why: 'Raw file uploads are not supported on a managed brain in this release: the persistence coordinator does not publish raw files yet, so the managed worktree refuses writes from outside it.',
       docs: 'docs/guides/write-refusals.md#managed_raw_upload',
-      fix: { argv: ['gbrain', 'files', 'upload', filePath, '--page', pageSlug], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'files', 'upload', filePath, '--page', pageSlug], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Uploads the file to the configured storage backend and links it to the page; it needs `storage` configured first.',
-        verify: { argv: ['gbrain', 'files', 'list', pageSlug] } } });
+        verify: { argv: ['tenxbrain', 'files', 'list', pageSlug] } } });
   error.detail = `root=${managed.root} source=${managed.sourceId ?? 'unknown'} evidence=${managed.evidence}`;
   return error;
 }
@@ -29,13 +29,13 @@ export function managedPointerRefusal(filePath: string, pageSlug: string, fileTy
   const managed = managedFilesystemRootFor(pointerPath);
   if (!managed) return null;
   const error = opError('writer_coordinator_required',
-    `gbrain files upload-raw cannot write the pointer ${pointerPath}: that path is in the managed canonical worktree ${managed.root}${managed.sourceId ? ` (source ${managed.sourceId})` : ''}. Nothing was uploaded.`,
+    `tenxbrain files upload-raw cannot write the pointer ${pointerPath}: that path is in the managed canonical worktree ${managed.root}${managed.sourceId ? ` (source ${managed.sourceId})` : ''}. Nothing was uploaded.`,
     'Upload without the pointer file: the command in fix stores the file in the configured backend and links it to the page in the database.',
     { why: 'The persistence coordinator does not publish raw files or pointer files yet, so the managed worktree refuses writes from outside it.',
       docs: 'docs/guides/write-refusals.md#managed_raw_upload',
-      fix: { argv: ['gbrain', 'files', 'upload-raw', filePath, '--page', pageSlug, ...(fileType ? ['--type', fileType] : []), '--no-pointer'], consent: [], actor: 'agent', requires_exclusive: false,
+      fix: { argv: ['tenxbrain', 'files', 'upload-raw', filePath, '--page', pageSlug, ...(fileType ? ['--type', fileType] : []), '--no-pointer'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Uploads the file to the configured storage backend and records it for the page, without writing a pointer into the managed worktree.',
-        verify: { argv: ['gbrain', 'files', 'list', pageSlug] } } });
+        verify: { argv: ['tenxbrain', 'files', 'list', pageSlug] } } });
   error.detail = `root=${managed.root} source=${managed.sourceId ?? 'unknown'} evidence=${managed.evidence}`;
   return error;
 }

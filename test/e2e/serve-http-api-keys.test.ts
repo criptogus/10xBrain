@@ -10,7 +10,7 @@ import express from 'express';
 import type { Server } from 'node:http';
 import { getEngine, hasDatabase, setupDB, teardownDB } from './helpers.ts';
 import { mountAdminApiKeys } from '../../src/commands/serve-http-api-keys.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 
 const d = hasDatabase() ? describe : describe.skip;
@@ -45,7 +45,7 @@ d('dashboard API keys on Postgres', () => {
     const [row] = await engine.executeRaw<Record<string, unknown>>('SELECT *, jsonb_typeof(permissions) AS kind FROM access_tokens WHERE id = $1::uuid', [body.id]);
     expect(row).toMatchObject({ kind: 'object', scopes: ['read', 'write'], source_grant: 'federated', source_id: 'team-e2e', federated_read: ['team-e2e'],
       takes_holders: ['world', 'people/alice-example'], grant_revision: 1 });
-    const auth = await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine) }).verifyAccessToken(body.token) as unknown as Record<string, unknown>;
+    const auth = await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine) }).verifyAccessToken(body.token) as unknown as Record<string, unknown>;
     expect(auth).toMatchObject({ scopes: ['read', 'write'], sourceId: 'team-e2e', allowedSources: ['team-e2e'], takesHoldersAllowList: ['world', 'people/alice-example'] });
   });
 

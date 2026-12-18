@@ -8,7 +8,7 @@
  *   loops_unmute (write) — remove a suppression so detection can resume.
  *
  * Remote posture (approved D4-A): open_loops is NOT localOnly — hosted
- * gbrain.io serves it over HTTP to its authenticated owner. Fail-closed
+ * tenxbrain.io serves it over HTTP to its authenticated owner. Fail-closed
  * evidence redaction instead: `ctx.remote !== false` gets counts +
  * counterparty + summary + due; verbatim quotes, Gmail deep links, and the
  * injectable text block are trusted-local only.
@@ -131,7 +131,7 @@ async function heldCoverage(ctx: OperationContext, sources: GoogleSourceFreshnes
         const at = record.meta.upstream_at ? Date.parse(record.meta.upstream_at) : NaN;
         if (Number.isFinite(at) && now - at > HELD_WINDOW_MS) continue;
         held.push({ source_id: entry.sourceId, key: record.key, sender: record.meta.sender, ...(trusted ? { subject: record.meta.subject } : {}),
-          retry_command: `gbrain sources retry-held ${entry.sourceId}` });
+          retry_command: `tenxbrain sources retry-held ${entry.sourceId}` });
       }
     }
     return { completeness: held.length ? 'partial' : 'complete', held };
@@ -169,7 +169,7 @@ async function withheldNoise(ctx: OperationContext, sources: GoogleSourceFreshne
           GROUP BY counterparty_email`, [row.id, emails.join('\n')]);
       for (const c of counts) {
         senders.push({ source_id: row.id, email: c.email, open_loops: Number(c.n), reason: record[c.email]?.reason ?? 'automated_mail',
-          preview_command: `gbrain loops drop sender ${c.email} --source ${row.id} --dry-run` });
+          preview_command: `tenxbrain loops drop sender ${c.email} --source ${row.id} --dry-run` });
       }
     }
     if (!senders.length) return null;
@@ -375,8 +375,8 @@ function renderText(groups: CounterpartyGroup[], none: NoCounterpartyLoops | nul
       // confident lie — the engine has nothing to read.
       lines.push(
         'No google source is connected in this scope — the open-loop engine has nothing to read, ' +
-          'so this is NOT "inbox clean". Connect one with: gbrain google setup ' +
-          '(existing gateway/CLI access works too: gbrain sources add <id> --kind google --access command|env — see docs/guides/google-connect.md).',
+          'so this is NOT "inbox clean". Connect one with: tenxbrain google setup ' +
+          '(existing gateway/CLI access works too: tenxbrain sources add <id> --kind google --access command|env — see docs/guides/google-connect.md).',
       );
       return lines.join('\n');
     }
@@ -625,7 +625,7 @@ const open_loops: Operation = {
         try {
           // The card resolves in the COUNTERPARTY PAGE's source (where the
           // person page + alias rows live), never the caller's scope — an
-          // unqualified `gbrain waiting` would otherwise look in 'default'
+          // unqualified `tenxbrain waiting` would otherwise look in 'default'
           // and silently never attach context (same bug class as
           // deepLinksFor's fix); since #5504 that source can differ from the
           // loop's.
@@ -677,7 +677,7 @@ function grantedSources(ctx: OperationContext): string[] {
 }
 
 function sourcesFix(why: string): Action {
-  return readFix(why, { argv: ['gbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } });
+  return readFix(why, { argv: ['tenxbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} } });
 }
 
 /** #8452: carries no database error text; the answer is partial until a read succeeds. */
@@ -702,7 +702,7 @@ function noGoogleInScopeNotice(readSources: string[]): Notice {
 
 function closeFix(ctx: OperationContext, p: Record<string, unknown>): { fix?: Action } {
   if (typeof p.id !== 'number' || !Number.isSafeInteger(p.id)) return {};
-  return { fix: hostFix(ctx, ['gbrain', 'loops', p.status === 'dropped' ? 'drop' : 'done', String(p.id)],
+  return { fix: hostFix(ctx, ['tenxbrain', 'loops', p.status === 'dropped' ? 'drop' : 'done', String(p.id)],
     'The trusted local CLI closes loops in any source; a remote caller closes only inside its bound write source.') };
 }
 
@@ -716,7 +716,7 @@ function muteScopeError(ctx: OperationContext, verb: 'mute' | 'unmute', p: Recor
     writeSource
       ? `Nothing changed. ${readsButWritesOnly(ctx, sourceId, writeSource)}This connection writes only to source '${writeSource}': pass source_id '${writeSource}', or have the user run the ${verb} from the trusted local CLI (command in fix).`
       : `Nothing changed. This connection has no bound write source; the user can run the ${verb} from the trusted local CLI (command in fix).`,
-    kind && value ? { fix: hostFix(ctx, ['gbrain', 'loops', verb, kind, value, '--source', sourceId],
+    kind && value ? { fix: hostFix(ctx, ['tenxbrain', 'loops', verb, kind, value, '--source', sourceId],
       'A suppression is a write; remote callers write only inside their bound source.') } : {});
 }
 
@@ -807,7 +807,7 @@ const loops_close: Operation = {
 
 /** #5012: the CLI command that reverses a mute or unmute. */
 function undoCommand(verb: 'mute' | 'unmute', kind: unknown, value: string, sourceId: string): string {
-  return `gbrain loops ${verb} ${String(kind)} ${value} --source ${sourceId}`;
+  return `tenxbrain loops ${verb} ${String(kind)} ${value} --source ${sourceId}`;
 }
 
 const loops_mute: Operation = {
@@ -921,7 +921,7 @@ const loops_unmute: Operation = {
       requeued,
       unverifiable,
       count: requeued.length,
-      ...(stale ? { stale_source: true, recheck_command: `gbrain sync --source ${sourceId}` } : {}),
+      ...(stale ? { stale_source: true, recheck_command: `tenxbrain sync --source ${sourceId}` } : {}),
       undo_command: undo,
       ...(removed > 0 ? {} : { reason: 'no matching suppression' }),
     };

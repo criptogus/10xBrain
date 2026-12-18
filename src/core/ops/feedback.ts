@@ -1,5 +1,5 @@
 /**
- * Retrieval feedback operations: `rate_answer` (CLI `gbrain rate`).
+ * Retrieval feedback operations: `rate_answer` (CLI `tenxbrain rate`).
  * Never import from '../operations.ts' here (cycle).
  */
 import type { Operation } from './contract.ts';

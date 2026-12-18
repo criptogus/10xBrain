@@ -22,8 +22,8 @@ import { withEnv } from './helpers/with-env.ts';
 const JUNK = (title: string) => `---\ntitle: ${title}\ntype: note\n---\n\nScraper notes: the page said "Cloudflare Ray ID: 8f2a" before any article.\n`;
 const CLEAN = (title: string) => `---\ntitle: ${title}\ntype: note\n---\n\nOrdinary prose about the project and its plans.\n`;
 let engine: PGLiteEngine;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-q-surface-'));
-const env = { GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: home };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-q-surface-'));
+const env = { TENX_HOME: home, TENX_AUDIT_DIR: home };
 beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); });
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
@@ -41,7 +41,7 @@ describe('put_page and put_pages say the gate hid the page (#6259 item 6)', () =
     expect(junk.quarantined).toEqual({ reason: 'junk_pattern', detail: 'cloudflare_ray_id' });
     expect(junk.chunk_skip_reason).toBe('embed_skip');
     expect(notices.map(n => [n.code, n.kind])).toEqual([['page_quarantined', 'safety']]);
-    expect(notices[0]!.why).toContain('gbrain quarantine clear notes/junk-write --force');
+    expect(notices[0]!.why).toContain('tenxbrain quarantine clear notes/junk-write --force');
     const clean: Notice[] = [];
     const ok = await op('put_page').handler(ctx({ notices: clean }), { slug: 'notes/clean-write', content: CLEAN('Clean write') }) as Record<string, unknown>;
     expect(ok.quarantined).toBeUndefined();

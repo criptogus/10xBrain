@@ -19,9 +19,9 @@ const homes: string[] = [];
 const latest = MIGRATION_VERSIONS[MIGRATION_VERSIONS.length - 1]!;
 
 async function inHome<T>(fn: () => Promise<T>): Promise<T> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-migrations-notice-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-migrations-notice-'));
   homes.push(home);
-  return withEnv({ GBRAIN_HOME: home }, fn);
+  return withEnv({ TENX_HOME: home }, fn);
 }
 
 afterAll(() => { for (const h of homes) rmSync(h, { recursive: true, force: true }); });
@@ -32,7 +32,7 @@ describe('pendingUpgradeMigrationsNotice', () => {
       appendCompletedMigration({ version: MIGRATION_VERSIONS[0]!, status: 'complete' } as never);
       return pendingUpgradeMigrationsNotice(engine, 'query', latest);
     });
-    expect(notice).toMatchObject({ code: 'migrations_pending', fix: { argv: ['gbrain', 'apply-migrations', '--yes', '--no-autopilot-install'] } });
+    expect(notice).toMatchObject({ code: 'migrations_pending', fix: { argv: ['tenxbrain', 'apply-migrations', '--yes', '--no-autopilot-install'] } });
     expect(notice!.why).toContain(latest);
   });
 
@@ -50,7 +50,7 @@ describe('pendingUpgradeMigrationsNotice', () => {
       for (let i = 0; i < 3; i++) appendCompletedMigration({ version: latest, status: 'partial' } as never);
       return pendingUpgradeMigrationsNotice(engine, 'query', latest);
     });
-    expect(notice).toMatchObject({ code: 'migrations_pending', fix: { ask_user: true, argv: ['gbrain', 'apply-migrations', '--force-retry', latest] } });
+    expect(notice).toMatchObject({ code: 'migrations_pending', fix: { ask_user: true, argv: ['tenxbrain', 'apply-migrations', '--force-retry', latest] } });
     expect(notice!.why).toContain(latest);
   });
 
@@ -86,7 +86,7 @@ describe('pendingUpgradeMigrationsNotice', () => {
     }
   });
 
-  test('gbrain serve gets the notice, since a brain used only over MCP runs no other command', async () => {
+  test('tenxbrain serve gets the notice, since a brain used only over MCP runs no other command', async () => {
     const notice = await inHome(async () => {
       appendCompletedMigration({ version: MIGRATION_VERSIONS[0]!, status: 'complete' } as never);
       return pendingUpgradeMigrationsNotice(engine, 'serve', latest);
@@ -102,7 +102,7 @@ describe('pendingUpgradeMigrationsNotice', () => {
     expect(notice!.why).toContain(latest);
   });
 
-  test('an empty ledger on a brain whose schema is already current (a new or rebuilt GBRAIN_HOME) gets no notice', async () => {
+  test('an empty ledger on a brain whose schema is already current (a new or rebuilt TENX_HOME) gets no notice', async () => {
     const current = { getConfig: async () => null } as never;
     noteSchemaVersion(current, LATEST_SCHEMA_VERSION);
     expect(await inHome(() => pendingUpgradeMigrationsNotice(current, 'query', latest))).toBeNull();

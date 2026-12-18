@@ -23,7 +23,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-storage-parity-10400-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-storage-parity-10400-'));
   repo = join(root, 'repo');
   restoreOut = join(root, 'restore-out');
   fullOut = join(root, 'full-out');
@@ -40,7 +40,7 @@ afterEach(() => {
 
 describe('storage status and export --restore-only parity for never-filed derived pages (#10400)', () => {
   test('never-filed synthesized concepts are omitted from both storage status missingFiles and export --restore-only, while lost recorded files and regular db_only pages stay in both', async () => {
-    writeFileSync(join(repo, 'gbrain.yml'), 'storage:\n  db_only: [concepts/, atoms/, media/]\n');
+    writeFileSync(join(repo, 'tenxbrain.yml'), 'storage:\n  db_only: [concepts/, atoms/, media/]\n');
 
     await engine.putPage('concepts/never-filed', { type: 'concept', title: 'Synthesized Concept', compiled_truth: 'derived body', timeline: '' });
     await engine.putPage('concepts/with-uri', { type: 'concept', title: 'URI Concept', compiled_truth: 'uri body', timeline: '' });

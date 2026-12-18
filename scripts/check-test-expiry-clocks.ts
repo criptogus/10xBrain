@@ -8,13 +8,13 @@
  * Date.now() / SQL NOW(). Prefer relative offsets (`Date.now() + ...`) or an
  * injected fixed clock (`now: () => new Date(...)`).
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const EXPIRY_FIELDS = new Set(['expiresAt', 'expires_at', 'undoable_until', 'valid_until']);
 const PREFILTER_FIELD_RE = /\b(?:expiresAt|expires_at|undoable_until|valid_until)\b/;
 const HARDCODED_DATE_RE = /^202[67]-\d{2}-\d{2}/;

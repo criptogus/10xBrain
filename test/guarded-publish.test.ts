@@ -1,11 +1,11 @@
 /**
  * The secret gate on automatic publishes (`commitAndPush({ pushOnly, keepCheckout })`, the publish
- * `gbrain sources refresh` runs in its child): it scans, under the publish lock, what the commits it is about to push add.
+ * `tenxbrain sources refresh` runs in its child): it scans, under the publish lock, what the commits it is about to push add.
  * Protects: a value that looks like a secret is found in an added line even when a later commit removed it, in a
  * commit message, and in a merge commit's conflict resolution, named by path, line, rule and commit but never by
  * value, and nothing is pushed; an added line whose text starts with `++` (printed `+++`, like a file header) is
- * still scanned; added text over the scan cap, and a commit in the range that changes .gbrain-scan-allow or a
- * .gitattributes, refuse; a fingerprint in the working tree's .gbrain-scan-allow and a binary file are skipped; a clean
+ * still scanned; added text over the scan cap, and a commit in the range that changes .tenxbrain-scan-allow or a
+ * .gitattributes, refuse; a fingerprint in the working tree's .tenxbrain-scan-allow and a binary file are skipped; a clean
  * range publishes; a remote rewound past a pushed secret (the tracking ref still names
  * it) is fetched and scanned again instead of fast-forwarded over (#8896).
  * Seams: none; real repositories and a bare remote.
@@ -21,9 +21,9 @@ import { SCAN_MAX_FILE_BYTES } from '../src/core/secret-scan.ts';
 import { withEnv, envForFile } from './helpers/with-env.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-guarded-publish-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-guarded-publish-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
   '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -90,7 +90,7 @@ test('an allowlisted fingerprint and a binary file are skipped and the clean ran
   const error = refused(() => publish(r.root));
   const fingerprint = (JSON.parse(error.detail!) as { findings: Array<{ path: string; fingerprint: string }> }).findings.find(f => f.path === 'notes.md')!.fingerprint;
   expect((JSON.parse(error.detail!) as { findings: unknown[] }).findings).toHaveLength(1);
-  writeFileSync(join(r.root, '.gbrain-scan-allow'), `${fingerprint}\n`);
+  writeFileSync(join(r.root, '.tenxbrain-scan-allow'), `${fingerprint}\n`);
   expect(publish(r.root)).toMatchObject({ outcome: 'pushed', checkout: 'unchanged' });
   expect(remoteTip(r)).toBe(git(r.root, 'rev-parse', 'HEAD'));
 });
@@ -114,13 +114,13 @@ test('added text over the scan cap refuses as unscanned', () => {
   expect(remoteTip(r)).toBe(r.base);
 });
 
-test('an unpublished commit that widens .gbrain-scan-allow or turns a file binary with .gitattributes refuses', () => {
+test('an unpublished commit that widens .tenxbrain-scan-allow or turns a file binary with .gitattributes refuses', () => {
   const r = repo('gate');
-  commit(r.root, '.gbrain-scan-allow', '**\n');
+  commit(r.root, '.tenxbrain-scan-allow', '**\n');
   commit(r.root, 'notes.md', `Deploy token ${token}\n`);
   const allow = refused(() => publish(r.root));
   expect(allow.code).toBe('publish_secret_found');
-  expect(allow.message).toContain('.gbrain-scan-allow (changes what the scan sees, ');
+  expect(allow.message).toContain('.tenxbrain-scan-allow (changes what the scan sees, ');
   expect(remoteTip(r)).toBe(r.base);
 
   const attrs = repo('attrs');
@@ -142,9 +142,9 @@ test('attributes outside the range and diff settings never hide a secret or a ga
   const noprefix = repo('noprefix');
   git(noprefix.root, 'config', 'diff.noprefix', 'true');
   git(noprefix.root, 'config', 'core.bigFileThreshold', '1');
-  commit(noprefix.root, '.gbrain-scan-allow', '**\n');
+  commit(noprefix.root, '.tenxbrain-scan-allow', '**\n');
   const widened = refused(() => publish(noprefix.root));
-  expect(widened.message).toContain('.gbrain-scan-allow (changes what the scan sees, ');
+  expect(widened.message).toContain('.tenxbrain-scan-allow (changes what the scan sees, ');
   expect(remoteTip(noprefix)).toBe(noprefix.base);
 });
 

@@ -21,7 +21,7 @@ function item(slug: string): DerivedLinkBatchItem {
 
 describe('replaceDerivedLinksBatchOrReplay connection retry (#10477)', () => {
   test('retries a transient batch connection drop once at batch level before falling back to 1-by-1', async () => {
-    await withEnv({ GBRAIN_BULK_MAX_RETRIES: '2', GBRAIN_BULK_RETRY_BASE_MS: '1', GBRAIN_BULK_RETRY_MAX_MS: '2' }, async () => {
+    await withEnv({ TENX_BULK_MAX_RETRIES: '2', TENX_BULK_RETRY_BASE_MS: '1', TENX_BULK_RETRY_MAX_MS: '2' }, async () => {
       let batchCalls = 0;
       let singleCalls = 0;
       const engine = {
@@ -43,7 +43,7 @@ describe('replaceDerivedLinksBatchOrReplay connection retry (#10477)', () => {
   });
 
   test('does not retry batch on non-connection errors; falls back to 1-by-1 preserving conflict deferrals and retrying transient single-page drops', async () => {
-    await withEnv({ GBRAIN_BULK_MAX_RETRIES: '2', GBRAIN_BULK_RETRY_BASE_MS: '1', GBRAIN_BULK_RETRY_MAX_MS: '2' }, async () => {
+    await withEnv({ TENX_BULK_MAX_RETRIES: '2', TENX_BULK_RETRY_BASE_MS: '1', TENX_BULK_RETRY_MAX_MS: '2' }, async () => {
       let batchCalls = 0;
       const singleAttempts: Record<string, number> = {};
       const engine = {
@@ -69,7 +69,7 @@ describe('replaceDerivedLinksBatchOrReplay connection retry (#10477)', () => {
   });
 
   test('persistent batch drop falls back to 1-by-1 and recovers once connection returns', async () => {
-    await withEnv({ GBRAIN_BULK_MAX_RETRIES: '2', GBRAIN_BULK_RETRY_BASE_MS: '1', GBRAIN_BULK_RETRY_MAX_MS: '2' }, async () => {
+    await withEnv({ TENX_BULK_MAX_RETRIES: '2', TENX_BULK_RETRY_BASE_MS: '1', TENX_BULK_RETRY_MAX_MS: '2' }, async () => {
       let batchCalls = 0;
       let singleCalls = 0;
       const engine = {

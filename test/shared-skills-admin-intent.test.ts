@@ -13,9 +13,9 @@ import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 async function fixture(run: (engine: BrainEngine, root: string) => Promise<void>) {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-shared-admin-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-shared-admin-')));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine();
       const root = join(home, 'content'); mkdirSync(root);
       try { await run(engine, root); } finally { await close(); }

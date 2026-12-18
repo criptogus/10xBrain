@@ -5,17 +5,17 @@
  * count resolved to []) and the cancelled query never settled. The cancelled query now stays current, absorbs its
  * own answer and rejects as cancelled (57014); every later query reads its own rows. q3 sleeps, so a server cancel
  * sent for q2 while q3 is pipelined behind it would land on q3; none is sent. Runs direct and, when
- * the CI PgBouncer fixture is configured (GBRAIN_PGBOUNCER_URL + GBRAIN_PGBOUNCER_DIRECT_URL), through PgBouncer
+ * the CI PgBouncer fixture is configured (TENX_PGBOUNCER_URL + TENX_PGBOUNCER_DIRECT_URL), through PgBouncer
  * in transaction mode against a database of its own.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postgres from '#postgres';
 import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 
-const pooled = process.env.GBRAIN_PGBOUNCER_URL;
-const pooledAdmin = process.env.GBRAIN_PGBOUNCER_DIRECT_URL;
-if (process.env.GBRAIN_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('The cancel pipeline PgBouncer twin requires the configured CI PgBouncer fixture.');
-const pooledDatabase = `gbrain_test_driver_cancel_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+const pooled = process.env.TENX_PGBOUNCER_URL;
+const pooledAdmin = process.env.TENX_PGBOUNCER_DIRECT_URL;
+if (process.env.TENX_CI_REQUIRE_PGBOUNCER === '1' && !(pooled && pooledAdmin)) throw new Error('The cancel pipeline PgBouncer twin requires the configured CI PgBouncer fixture.');
+const pooledDatabase = `tenxbrain_test_driver_cancel_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
 const targets: Array<[string, () => string]> = [];
 if (process.env.DATABASE_URL) targets.push(['direct', () => process.env.DATABASE_URL!]);
 if (pooled && pooledAdmin) targets.push(['pgbouncer', () => { const url = new URL(pooled); url.pathname = `/${pooledDatabase}`; return url.toString(); }]);

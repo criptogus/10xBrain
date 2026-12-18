@@ -223,29 +223,29 @@ describe('expectedModeForPageSourceOnly (T9 reindex sweep helper)', () => {
 
 describe('resolveContextualChunkConcurrency', () => {
   test('defaults to 4 and reads the process env', async () => {
-    await withEnv({ GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY: undefined }, async () => {
+    await withEnv({ TENX_CONTEXTUAL_CHUNK_CONCURRENCY: undefined }, async () => {
       expect(resolveContextualChunkConcurrency()).toBe(4);
     });
-    await withEnv({ GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY: '7' }, async () => {
+    await withEnv({ TENX_CONTEXTUAL_CHUNK_CONCURRENCY: '7' }, async () => {
       expect(resolveContextualChunkConcurrency()).toBe(7);
     });
   });
 
   test('clamps to [1, 16] and ignores invalid values', () => {
     expect(resolveContextualChunkConcurrency({
-      GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY: '0',
+      TENX_CONTEXTUAL_CHUNK_CONCURRENCY: '0',
     })).toBe(1);
     expect(resolveContextualChunkConcurrency({
-      GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY: '-3',
+      TENX_CONTEXTUAL_CHUNK_CONCURRENCY: '-3',
     })).toBe(1);
     expect(resolveContextualChunkConcurrency({
-      GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY: '99',
+      TENX_CONTEXTUAL_CHUNK_CONCURRENCY: '99',
     })).toBe(16);
     expect(resolveContextualChunkConcurrency({
-      GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY: '1.9',
+      TENX_CONTEXTUAL_CHUNK_CONCURRENCY: '1.9',
     })).toBe(1);
     expect(resolveContextualChunkConcurrency({
-      GBRAIN_CONTEXTUAL_CHUNK_CONCURRENCY: 'not-a-number',
+      TENX_CONTEXTUAL_CHUNK_CONCURRENCY: 'not-a-number',
     })).toBe(4);
   });
 });

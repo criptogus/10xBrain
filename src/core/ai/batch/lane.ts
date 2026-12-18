@@ -12,7 +12,7 @@
  * - submit: after the phase's loop, every captured item is rechecked (opt-out,
  *   permission, privacy), bounded, held against the run's cap at the batch
  *   rate, written to the ledger and sent once.
- * - pickup: at the next phase start (or `gbrain batch pickup`), ended batches
+ * - pickup: at the next phase start (or `tenxbrain batch pickup`), ended batches
  *   are collected under their fixed manifest, settled per attempt and deleted
  *   at the provider once every answer is stored.
  */
@@ -48,7 +48,7 @@ const LIST_SKEW_MS = 10 * 60 * 1000;
 export const RETENTION_WARNING_VERSION = 1;
 export const RETENTION_WARNING =
   'Anthropic keeps a batch and its results for up to 29 days, and batches are not covered by zero data retention. ' +
-  'gbrain deletes each batch at Anthropic once its answers are stored, but until then the text you allow is held there.';
+  'tenxbrain deletes each batch at Anthropic once its answers are stored, but until then the text you allow is held there.';
 
 export interface BatchLaneDeps {
   /** The provider client for a key (tests inject a fake transport). */
@@ -147,7 +147,7 @@ export async function openBatchLane(engine: BrainEngine, opts: OpenLaneOpts): Pr
   const eligible = batchLaneEligibility(opts.model);
   if (!eligible.ok) return { unavailable: eligible.reason };
   if (!priceFor(opts.model, 'chat', opts.pricingOverrides)) return { unavailable: `no price is known for ${opts.model}, so its batch hold cannot be bounded` };
-  if (!await ledger.ledgerPresent(engine)) return { unavailable: 'the batch ledger (migration v346) is not applied; run gbrain apply-migrations --yes' };
+  if (!await ledger.ledgerPresent(engine)) return { unavailable: 'the batch ledger (migration v346) is not applied; run tenxbrain apply-migrations --yes' };
   const grant = await ledger.hasSourceGrant(engine, opts.sourceId);
   return new BatchLane(engine, opts, eligible.apiKey, grant);
 }
@@ -315,7 +315,7 @@ export class BatchLane {
       const definitive = isAIInvocationPolicyError(err) || (err instanceof BatchProviderError && err.definitive) || err instanceof BatchScopeRefused;
       if (!definitive) {
         await ledger.setBatchState(this.engine, id, 'unknown_submission', { last_error: (err as Error).message, spend_reservations: reservations });
-        return { id, state: 'unknown_submission', submitted: 0, refused: 'the batch submission did not confirm; it is held until reconciled (gbrain batch status)' };
+        return { id, state: 'unknown_submission', submitted: 0, refused: 'the batch submission did not confirm; it is held until reconciled (tenxbrain batch status)' };
       }
       const reason = isAIInvocationPolicyError(err) ? `refused by the spend policy: ${(err as Error).message}` : (err as Error).message;
       await releaseToQueue(this.engine, { id, spend_reservations: null }, reason, 0, ['unknown_submission']);
@@ -557,7 +557,7 @@ export async function releaseBatch(engine: BrainEngine, id: string, opts: { appl
     }
   }
   if (!await releaseToQueue(engine, batch, `released by the owner from ${batch.state}`, batch.provider_batch_id ? batch.reserved_usd : 0, [batch.state])) {
-    return { ok: false, reason: `batch ${batch.id} changed state while it was being released; run gbrain batch status` };
+    return { ok: false, reason: `batch ${batch.id} changed state while it was being released; run tenxbrain batch status` };
   }
   return { ok: true, applied: true, batch, requests: batch.request_count };
 }

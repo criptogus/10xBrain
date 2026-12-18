@@ -1,5 +1,5 @@
 /**
- * `gbrain repair file-drift --source <id> --held --side unknown|database|both --prefer file --whole-class [--apply --expect <hash> --yes]`:
+ * `tenxbrain repair file-drift --source <id> --held --side unknown|database|both --prefer file --whole-class [--apply --expect <hash> --yes]`:
  * settle one whole class of held `file_drift` pages with one approval. A `--held` preview covers one window of 200 pages; a
  * large read-only mirror holds thousands, so approving it window by window was not practical.
  *
@@ -7,17 +7,17 @@
  * read of the window's commit evidence), runs each page through the same live read, newer-side rule and reconcile preparation
  * as a window preview, and writes one manifest with the private artifact writer (`repair-previews/file-drift/class-<hash>.json`):
  * per page its slug, path, page revision, file blob (sha256 of the file's bytes), hold code, side, upstream version and the
- * lines the page holds that its file does not carry, plus the gbrain, file-drift and reconcile versions and the mirror flag.
+ * lines the page holds that its file does not carry, plus the tenxbrain, file-drift and reconcile versions and the mirror flag.
  * A run that stops early (deadline, kill) leaves a partial manifest (`complete: false`) and prints its resume command; only a
  * complete manifest prints an apply command, and only it is saved for approval. Kept out of the class, each with its next step:
- *   - `kept_newer_page`: the page changed in gbrain after its file's last commit; it is never replaced in bulk.
- *   - `kept_protected_parts`: on a read-only mirror, letting the file win would append gbrain's protected parts to the file,
+ *   - `kept_newer_page`: the page changed in tenxbrain after its file's last commit; it is never replaced in bulk.
+ *   - `kept_protected_parts`: on a read-only mirror, letting the file win would append tenxbrain's protected parts to the file,
  *     and the checkout is never written, so the page stays held.
  *
  * The apply (trusted local CLI only, the user's yes on the preview hash) re-reads each page and applies it only when its pins
  * (revision, file blob, hold code, side, upstream version, mirror flag) still hold and its lost lines did not grow; it binds
  * no timestamp, so a sync that only rewrote hold records keeps the approval. Each page goes through the reconcile apply,
- * which saves the replaced page as a page version (`gbrain revert`) and keeps reconcile's private backup; on a read-only mirror
+ * which saves the replaced page as a page version (`tenxbrain revert`) and keeps reconcile's private backup; on a read-only mirror
  * the file's bytes are imported into the page database-only and the checkout is never written. One apply per manifest at a
  * time (a lock in the progress record); progress is saved per window under the manifest hash, request ids derive from the hash
  * and the slug, so a rerun after a kill applies no page twice and resumes at the next window.
@@ -64,7 +64,7 @@ export interface ClassSelection { sourceId: string; side: string; only: string[]
 /** One page of the class: what its apply is bound to (never a timestamp) and the lines it drops. */
 export interface ClassPin { slug: string; path: string; revision: string; file_blob: string; hold_code: string; side: string; upstream_version: string | null; lost_lines: number }
 interface Kept { slug: string; path: string; next: string }
-export interface ClassManifest { format_version: 1; kind: 'file-drift-class'; gbrain_version: string; file_drift_version: number; reconcile_version: number;
+export interface ClassManifest { format_version: 1; kind: 'file-drift-class'; tenxbrain_version: string; file_drift_version: number; reconcile_version: number;
   mirror: boolean; brain_id: string; source_id: string; side: string; only: string[]; skip: string[]; complete: boolean; after: string | null; windows: number;
   pages: ClassPin[]; residual: { kept_newer_page: Kept[]; kept_protected_parts: Kept[] }; other: Record<string, number>; backup_bytes: number }
 /** `details.class_manifest`: exactly the seven fields the output and `--json` carry. */
@@ -76,9 +76,9 @@ export interface ClassApplyResult { complete: boolean; applied: number; skipped:
 
 const argvSelection = (sel: ClassSelection) => [...sel.only.flatMap(glob => ['--only', glob]), ...sel.skip.flatMap(glob => ['--skip', glob])];
 export const classPreviewArgv = (sel: ClassSelection, cursor?: string) =>
-  ['gbrain', 'repair', 'file-drift', '--source', sel.sourceId, '--held', '--side', sel.side, ...argvSelection(sel), '--prefer', 'file', '--whole-class', ...(cursor ? ['--cursor', cursor] : [])];
+  ['tenxbrain', 'repair', 'file-drift', '--source', sel.sourceId, '--held', '--side', sel.side, ...argvSelection(sel), '--prefer', 'file', '--whole-class', ...(cursor ? ['--cursor', cursor] : [])];
 const classApplyArgv = (sel: ClassSelection, hash: string) => [...classPreviewArgv(sel), '--apply', '--expect', hash, '--yes'];
-const compareArgv = (sel: ClassSelection) => ['gbrain', 'repair', 'file-drift', '--source', sel.sourceId, '--held', '--side', sel.side, ...argvSelection(sel), '--json'];
+const compareArgv = (sel: ClassSelection) => ['tenxbrain', 'repair', 'file-drift', '--source', sel.sourceId, '--held', '--side', sel.side, ...argvSelection(sel), '--json'];
 const manifestPath = (hash: string) => join(artifactDirectory(), `class-${hash}.json`);
 /** The hash binds what the class is (its pins, residual and walk), never `backup_bytes`: that estimate moves when a background text projection lands. */
 const manifestHash = ({ backup_bytes: _estimate, ...manifest }: ClassManifest) => previewHash({ kind: 'file-drift-class-v1', manifest });
@@ -95,12 +95,12 @@ export function assertWholeClassSelection(opts: { held?: boolean; side?: string;
   const source = opts.sourceId ?? '<source>';
   if (opts.prefer === 'database' || opts.side === 'deleted' || opts.state || opts.provenance) {
     throw opError('whole_class_prefer_unsupported', `--whole-class settles only --prefer file on side unknown, database or both${opts.side === 'deleted' ? '; deleted-side holds need a decision per state' : ''}.`,
-      `Nothing was previewed. Preview this selection one window at a time instead: gbrain repair file-drift --source ${source} --held --side ${opts.side ?? '<side>'}${opts.state ? ` --state ${opts.state}` : ''}${opts.provenance ? ` --provenance ${opts.provenance}` : ''} --prefer ${opts.prefer ?? 'database'}`,
-      { fix: readFix('Lists the held files of this source with their side and state, read-only.', { argv: ['gbrain', 'sources', 'status', source, '--json'] }) });
+      `Nothing was previewed. Preview this selection one window at a time instead: tenxbrain repair file-drift --source ${source} --held --side ${opts.side ?? '<side>'}${opts.state ? ` --state ${opts.state}` : ''}${opts.provenance ? ` --provenance ${opts.provenance}` : ''} --prefer ${opts.prefer ?? 'database'}`,
+      { fix: readFix('Lists the held files of this source with their side and state, read-only.', { argv: ['tenxbrain', 'sources', 'status', source, '--json'] }) });
   }
   if (!opts.side || !(CLASS_SIDES as readonly string[]).includes(opts.side)) throw opError('invalid_params', '--whole-class needs --side unknown, database or both.',
-    `Name the side: gbrain repair file-drift --source ${source} --held --side unknown --prefer file --whole-class (gbrain sources status ${source} --json lists each held file's side).`);
-  if (opts.prefer !== 'file') throw opError('invalid_params', '--whole-class needs --prefer file.', `Add --prefer file: gbrain repair file-drift --source ${source} --held --side ${opts.side} --prefer file --whole-class`);
+    `Name the side: tenxbrain repair file-drift --source ${source} --held --side unknown --prefer file --whole-class (tenxbrain sources status ${source} --json lists each held file's side).`);
+  if (opts.prefer !== 'file') throw opError('invalid_params', '--whole-class needs --prefer file.', `Add --prefer file: tenxbrain repair file-drift --source ${source} --held --side ${opts.side} --prefer file --whole-class`);
 }
 
 function readManifest(hash: string): ClassManifest | null {
@@ -121,7 +121,7 @@ export function classConsentText(hash: string): { what: string; why: string; ris
   return {
     what: `Replace ${pages.length} held page(s)${where} with their upstream files${manifest?.mirror ? ', database-only: the read-only mirror\'s checkout is never written' : ''}.`,
     why: `The whole-class preview ${hash} listed each page, its pins and the ${lost} line(s) the replaced pages hold that their files do not carry.`,
-    risk: 'Each replaced page is saved as a page version first (gbrain revert restores it) and reconcile keeps a private backup; a page that changed since the preview is skipped and stays held. A large page whose older versions are pruned survives only in the private backup.',
+    risk: 'Each replaced page is saved as a page version first (tenxbrain revert restores it) and reconcile keeps a private backup; a page that changed since the preview is skipped and stays held. A large page whose older versions are pruned survives only in the private backup.',
     user_message: `Apply the whole-class file-drift repair (preview ${hash.slice(0, 12)})? It replaces ${pages.length} page(s)${where} with their files and drops ${lost} line(s) the pages hold; each page is saved as a version first.`,
   };
 }
@@ -144,11 +144,11 @@ export function classCard(manifest: ClassManifest, s: ClassManifestSummary, appl
   const largest = s.top[0];
   return ['DATA CHANGE: confirmation required',
     `What: replace ${s.pages} held page(s) of source ${manifest.source_id} (held file drift, side ${manifest.side}) with their upstream files${manifest.mirror ? ', database-only: this read-only mirror\'s checkout is never written' : ''}`,
-    `Count: ${s.pages} page(s); kept held: ${s.residual.kept_newer_page.count} edited in gbrain after their file (kept_newer_page), ${s.residual.kept_protected_parts.count} needing protected parts in the file (kept_protected_parts)`,
+    `Count: ${s.pages} page(s); kept held: ${s.residual.kept_newer_page.count} edited in tenxbrain after their file (kept_newer_page), ${s.residual.kept_protected_parts.count} needing protected parts in the file (kept_protected_parts)`,
     `Lost lines: ${s.lost_lines_total} line(s) the replaced pages hold and their files do not carry${largest ? ` (most: ${largest.slug}, ${largest.lost_lines})` : ''}; details.class_manifest.top lists the 50 largest`,
     'Recoverable:',
-    '  - each replaced page is saved as a page version first: gbrain history <slug> lists it and gbrain revert <slug> <version_id> restores it',
-    '  - reconcile keeps a private backup of each replaced copy under the gbrain config directory (reconciliation-previews)',
+    '  - each replaced page is saved as a page version first: tenxbrain history <slug> lists it and tenxbrain revert <slug> <version_id> restores it',
+    '  - reconcile keeps a private backup of each replaced copy under the tenxbrain config directory (reconciliation-previews)',
     'What would be lost: a large page\'s older versions are pruned on their own policy; once its version is pruned, the replaced text survives only in the private backup.',
     `Proceed only after the user says yes: ${applyCommand}`];
 }
@@ -172,8 +172,8 @@ async function assertClassCapacity(engine: BrainEngine, needed: number, pages: n
   if (existing.bytes + needed <= limits.brainRecoveryBytes && existing.count + pages <= limits.brainLifetimeIds) return;
   const countOver = existing.count + pages > limits.brainLifetimeIds;
   throw opError('class_capacity_exceeded', `The whole-class apply would retain ${existing.bytes + needed} bytes of reconcile backups (${needed} for this class, ${existing.bytes} already retained), over the limit of ${limits.brainRecoveryBytes} bytes (${key})${countOver ? `, or more than ${limits.brainLifetimeIds} retained backups` : ''}.`,
-    `Nothing was written. Raising ${key} is the user's call (gbrain config set ${key} <bytes>); or settle a smaller class with --only / --skip.`,
-    { fix: readFix(`Shows the recovery-bytes limit in effect (${key}), read-only.`, { argv: ['gbrain', 'config', 'get', key] }) });
+    `Nothing was written. Raising ${key} is the user's call (tenxbrain config set ${key} <bytes>); or settle a smaller class with --only / --skip.`,
+    { fix: readFix(`Shows the recovery-bytes limit in effect (${key}), read-only.`, { argv: ['tenxbrain', 'config', 'get', key] }) });
 }
 
 /**
@@ -182,7 +182,7 @@ async function assertClassCapacity(engine: BrainEngine, needed: number, pages: n
  */
 export async function previewFileDriftClass(engine: BrainEngine, scope: RepairScope, sel: ClassSelection,
   opts: { remote?: boolean; cursor?: string; deadline?: number; progress?: ProgressReporter } = {}): Promise<ClassPreviewResult> {
-  if (opts.remote !== false) throw trustedCliRequired('gbrain repair file-drift --whole-class runs only for the trusted local CLI on the brain host.');
+  if (opts.remote !== false) throw trustedCliRequired('tenxbrain repair file-drift --whole-class runs only for the trusted local CLI on the brain host.');
   assertWholeClassSelection({ held: true, side: sel.side, prefer: 'file', sourceId: sel.sourceId });
   const resumed = opts.cursor ? resumeManifest(scope, sel, opts.cursor) : null;
   const [source] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation::text AS incarnation FROM sources WHERE id=$1', [sel.sourceId]);
@@ -191,7 +191,7 @@ export async function previewFileDriftClass(engine: BrainEngine, scope: RepairSc
   if (!resumed && Number(held?.n ?? 0) === 0) return { none: true, other: {} };
   await assertReconcileOutputPath(engine, sel.sourceId, artifactDirectory());
   const mirror = await sourceMirrorReadOnly(engine, sel.sourceId);
-  const manifest: ClassManifest = resumed?.manifest ?? { format_version: 1, kind: 'file-drift-class', gbrain_version: VERSION, file_drift_version: FILE_DRIFT_VERSION,
+  const manifest: ClassManifest = resumed?.manifest ?? { format_version: 1, kind: 'file-drift-class', tenxbrain_version: VERSION, file_drift_version: FILE_DRIFT_VERSION,
     reconcile_version: RECONCILE_ARTIFACT_VERSION, mirror, brain_id: scope.brain_id, source_id: sel.sourceId, side: sel.side, only: sel.only, skip: sel.skip,
     complete: false, after: null, windows: 0, pages: [], residual: { kept_newer_page: [], kept_protected_parts: [] }, other: {}, backup_bytes: 0 };
   const count = (key: string) => { manifest.other[key] = (manifest.other[key] ?? 0) + 1; };
@@ -271,7 +271,7 @@ async function classifyPage(engine: BrainEngine, sel: ClassSelection, hold: GitH
     if (live.still_present !== true) return { kept: live.reason === 'agrees' ? 'release_hold' : live.still_present === false ? 'no_drift' : `unknown_${live.reason}`, slug, next: '' };
     const evidence = await readDriftEvidence(engine, sel.sourceId, slug, assessmentAt, commit);
     if (evidence.newer === 'database' && evidence.differs !== 'none') {
-      return { kept: 'kept_newer_page', slug, next: `page ${slug} changed after ${evidence.path} was last committed; preview it alone: gbrain repair file-drift --source ${sel.sourceId} --slug ${slug} --prefer file (or --prefer database)` };
+      return { kept: 'kept_newer_page', slug, next: `page ${slug} changed after ${evidence.path} was last committed; preview it alone: tenxbrain repair file-drift --source ${sel.sourceId} --slug ${slug} --prefer file (or --prefer database)` };
     }
     const page = await prepareDriftPage(engine, sel.sourceId, slug, 'file', assessmentAt);
     if (mirror && page.file_appended) return { kept: 'kept_protected_parts', slug, next: keptProtectedPartsDetail(sel.sourceId, slug) };
@@ -309,7 +309,7 @@ async function acquireLock(engine: BrainEngine, sel: ClassSelection, hash: strin
     const progress = row!.completed_keys[0]!;
     if (lockLive(progress.lock)) throw opError('class_apply_busy', `Another apply of whole-class manifest ${hash.slice(0, 12)} is running (process ${progress.lock!.pid} on ${progress.lock!.host}).`,
       `Nothing was written by this run. Wait for that apply to finish; if it was stopped, rerun the same command once its lock expires (${new Date(progress.lock!.expires_at).toISOString()}), and it resumes at the next window: ${shellQuote(classApplyArgv(sel, hash))}`,
-      { fix: readFix('Shows the source\'s held pages and sync state, read-only.', { argv: ['gbrain', 'sources', 'status', sel.sourceId, '--json'] }) });
+      { fix: readFix('Shows the source\'s held pages and sync state, read-only.', { argv: ['tenxbrain', 'sources', 'status', sel.sourceId, '--json'] }) });
     const next = { ...progress, lock: { token, pid: process.pid, host: hostname(), expires_at: Date.now() + classLock.ttlMs } };
     await tx.executeRaw('UPDATE op_checkpoints SET completed_keys=$3::text::jsonb, updated_at=now() WHERE op=$1 AND fingerprint=$2', [CLASS_PROGRESS_OP, hash, JSON.stringify([next])]);
     return next;
@@ -330,7 +330,7 @@ async function writeProgress(engine: BrainEngine, hash: string, token: string, u
 
 const lostLock = (sel: ClassSelection, hash: string) => opError('class_apply_busy', `Another apply took over whole-class manifest ${hash.slice(0, 12)} while this one was running.`,
   `This run stopped and wrote nothing more. Wait for the other apply to finish, then rerun the same command; it resumes where that one stopped: ${shellQuote(classApplyArgv(sel, hash))}`,
-  { fix: readFix('Shows the source\'s held pages and sync state, read-only.', { argv: ['gbrain', 'sources', 'status', sel.sourceId, '--json'] }) });
+  { fix: readFix('Shows the source\'s held pages and sync state, read-only.', { argv: ['tenxbrain', 'sources', 'status', sel.sourceId, '--json'] }) });
 
 type PageOutcome = { applied: true } | { applied: false; reason: string };
 
@@ -340,7 +340,7 @@ async function applyPage(engine: BrainEngine, sel: ClassSelection, manifest: Cla
   const [prior] = await engine.executeRaw<{ state: string }>('SELECT state FROM persistence_requests WHERE request_id=$1::uuid', [requestId]);
   if (prior?.state === 'committed') return { applied: true };
   if (prior && !['conflict', 'failed', 'cancelled'].includes(prior.state)) {
-    throw opError('write_pending', `The apply of ${pin.slug} (request ${requestId}) has not settled yet.`, `Wait for it (gbrain write-request ${requestId}), then rerun the apply; it resumes where it stopped.`);
+    throw opError('write_pending', `The apply of ${pin.slug} (request ${requestId}) has not settled yet.`, `Wait for it (tenxbrain write-request ${requestId}), then rerun the apply; it resumes where it stopped.`);
   }
   if (prior) return { applied: false, reason: `refused_${prior.state}` };
   const mirror = await sourceMirrorReadOnly(engine, sel.sourceId);
@@ -376,7 +376,7 @@ async function applyPage(engine: BrainEngine, sel: ClassSelection, manifest: Cla
  */
 export async function applyFileDriftClass(ctx: OperationContext, scope: RepairScope, sel: ClassSelection, expect: string,
   opts: { deadline?: number; stop?: AbortSignal; onWindow?: (window: number) => Promise<void> | void } = {}): Promise<ClassApplyResult> {
-  if (ctx.remote !== false) throw trustedCliRequired('gbrain repair file-drift --whole-class --apply runs only for the trusted local CLI on the brain host.');
+  if (ctx.remote !== false) throw trustedCliRequired('tenxbrain repair file-drift --whole-class --apply runs only for the trusted local CLI on the brain host.');
   const engine = ctx.engine;
   assertWholeClassSelection({ held: true, side: sel.side, prefer: 'file', sourceId: sel.sourceId });
   await assertReconcileOutputPath(engine, sel.sourceId, artifactDirectory());
@@ -442,7 +442,7 @@ export async function applyFileDriftClass(ctx: OperationContext, scope: RepairSc
     result.complete = true;
     await clearApprovedSet(engine, { command: 'file-drift', hash: APPROVAL_PREFIX + expect });
     removeManifest(expect);
-    result.next = `The next gbrain sync --source ${sel.sourceId} re-screens each applied file and releases its hold.`;
+    result.next = `The next tenxbrain sync --source ${sel.sourceId} re-screens each applied file and releases its hold.`;
     return result;
   }
   const saved = (await engine.executeRaw<{ completed_keys: Progress[] }>('SELECT completed_keys FROM op_checkpoints WHERE op=$1 AND fingerprint=$2', [CLASS_PROGRESS_OP, expect]))[0]?.completed_keys?.[0];

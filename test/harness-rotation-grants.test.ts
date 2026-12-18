@@ -8,7 +8,7 @@
  * this run's snapshot. Regression it catches: the pre-fix mint hardcoding
  * `takes_holders: ['world']` and re-snapshotting operations, which silently
  * undid `auth rescope-token` / `auth permissions set-takes-holders` edits.
- * Serial: GBRAIN_HOME is remapped so the mint opens this sandboxed PGLite brain.
+ * Serial: TENX_HOME is remapped so the mint opens this sandboxed PGLite brain.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -37,14 +37,14 @@ beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'gb-harness-rotation-'));
   home = join(root, 'home');
   db = join(root, 'db');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
   await withBrain(engine => engine.initSchema());
 }, 120_000);
 
 afterAll(() => { rmSync(root, { recursive: true, force: true }); });
 
-const env = () => ({ GBRAIN_HOME: home, HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined });
+const env = () => ({ TENX_HOME: home, HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined });
 
 test('rotation preserves explicit empty lists and operator-set holders', async () => {
   const snapshot = ['get_page', 'query', 'search'];
@@ -102,7 +102,7 @@ test('rotation does not carry a private-pages grant and names the rescope that g
   expect(granted.uncarriedPrivatePages).toBe('granted_sources');
   expect(await privatePagesOf(granted.id)).toBe('none');
   expect(uncarriedPrivatePagesNote(granted.name, granted.uncarriedPrivatePages!))
-    .toBe('token bootstrap-harness: private-pages grant not carried; run `gbrain auth rescope --token bootstrap-harness --private-pages granted-sources` to grant it again.');
+    .toBe('token bootstrap-harness: private-pages grant not carried; run `tenxbrain auth rescope --token bootstrap-harness --private-pages granted-sources` to grant it again.');
   const plain = await rotate('none');
   expect(plain.uncarriedPrivatePages).toBeUndefined();
   expect(await privatePagesOf(plain.id)).toBe('none');

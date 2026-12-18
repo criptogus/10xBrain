@@ -8,7 +8,7 @@
  *   - appendCompletedMigration no-ops on double 'complete' (idempotency).
  *
  * Infrastructure: point HOME at a tmpdir so the ledger writes don't
- * stomp the real ~/.gbrain/migrations/completed.jsonl.
+ * stomp the real ~/.tenxbrain/migrations/completed.jsonl.
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
@@ -18,23 +18,23 @@ import { tmpdir } from 'os';
 
 let tmpHome: string;
 const originalHome = process.env.HOME;
-const originalGbrainHome = process.env.GBRAIN_HOME;
+const originaltenxbrainHome = process.env.TENX_HOME;
 
 beforeEach(() => {
-  tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-migration-resume-'));
-  // preferences.ts's gbrainDir() delegates to gbrainPath(): GBRAIN_HOME is
-  // a PARENT dir with '.gbrain' appended, so GBRAIN_HOME=$tmpHome routes the
-  // ledger to `$tmpHome/.gbrain/migrations/`, matching the fixture layout.
+  tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-migration-resume-'));
+  // preferences.ts's tenxbrainDir() delegates to tenxbrainPath(): TENX_HOME is
+  // a PARENT dir with '.tenxbrain' appended, so TENX_HOME=$tmpHome routes the
+  // ledger to `$tmpHome/.tenxbrain/migrations/`, matching the fixture layout.
   // (HOME alone doesn't isolate — the fallback uses Bun's cached homedir().)
   process.env.HOME = tmpHome;
-  process.env.GBRAIN_HOME = tmpHome;
+  process.env.TENX_HOME = tmpHome;
 });
 
 afterEach(() => {
   if (originalHome) process.env.HOME = originalHome;
   else delete process.env.HOME;
-  if (originalGbrainHome) process.env.GBRAIN_HOME = originalGbrainHome;
-  else delete process.env.GBRAIN_HOME;
+  if (originaltenxbrainHome) process.env.TENX_HOME = originaltenxbrainHome;
+  else delete process.env.TENX_HOME;
   try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* ignore */ }
 });
 

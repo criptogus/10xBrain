@@ -27,7 +27,7 @@ const MODEL = 'anthropic:claude-sonnet-5';
 /** A priced chat call whose maximum is `maxCents` (claude-sonnet-5 input at $2/Mtok, reserved at 2x). */
 const call = (maxCents: number) => ({ operation: 'test', kind: 'chat' as const, model: MODEL, maxInputTokens: maxCents * 2500, maxOutputTokens: 0 });
 const record = (capUsd: number) => jobSpendAuthorization({ consented_effects: ['paid'], cap_usd: capUsd, cap_source: 'derived', via: 'yes' },
-  { command: 'book-mirror', of: 1, argv: ['gbrain', 'book-mirror', '--slug', 'alice-example'] });
+  { command: 'book-mirror', of: 1, argv: ['tenxbrain', 'book-mirror', '--slug', 'alice-example'] });
 const ctxFor = (job: MinionJob) => ({ id: job.id, name: job.name, data: job.data, attempts_made: 0 }) as unknown as MinionJobContext;
 
 for (const backend of testBackends()) {

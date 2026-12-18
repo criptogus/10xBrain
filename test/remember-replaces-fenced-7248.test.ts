@@ -18,10 +18,10 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 let engine: PGLiteEngine;
 const SLUG = 'people/alice-example';
 const HEADER = '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n';
-const PAGE = '---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\nA person.\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n\n' + HEADER
+const PAGE = '---\ntitle: Alice Example\ntype: person\n---\n# Alice Example\n\nA person.\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n\n' + HEADER
   + '| 1 | Alice Example works at acme-example. | fact | 1.0 | world | medium | 2026-10-01T00:00:00Z |  | test |  |\n'
   + '| 2 | Alice Example likes tea. | preference | 1.0 | private | medium | 2026-10-01T00:00:00Z |  | test |  |\n'
-  + '<!--- gbrain:facts:end -->\n';
+  + '<!--- tenxbrain:facts:end -->\n';
 
 async function call(name: string, params: Record<string, unknown>, remote = false) {
   const res = await dispatchToolCall(engine, name, params, remote

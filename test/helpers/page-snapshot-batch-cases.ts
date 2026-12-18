@@ -7,10 +7,10 @@ import { pageSnapshotKey, readPageSnapshotsBatch } from '../../src/core/page-sna
 import type { ReadQuery } from '../../src/core/search/read-enrichment.ts';
 
 export const OTHER = 'snapshot-batch-example';
-export const FENCE = '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
+export const FENCE = '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
   + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n'
   + '| 1 | Ships  Weekly | fact | 1.0 | world | high | 2026-01-01 |  | remember |  |\n'
-  + '| 2 | Hires slowly | fact | 1.0 | world | high | 2026-01-01 |  | remember |  |\n<!--- gbrain:facts:end -->';
+  + '| 2 | Hires slowly | fact | 1.0 | world | high | 2026-01-01 |  | remember |  |\n<!--- tenxbrain:facts:end -->';
 
 export async function seed(engine: BrainEngine) {
   if ((await engine.executeRaw('SELECT 1 FROM sources WHERE id=$1', [OTHER])).length) return;

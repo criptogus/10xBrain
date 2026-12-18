@@ -21,7 +21,7 @@ import { readSyncFreshness } from '../src/core/persistence/sync-freshness.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-on-commit-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-on-commit-'));
 const engines: Array<{ name: string; engine: BrainEngine }> = [];
 const sources: string[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
@@ -63,7 +63,7 @@ beforeAll(async () => {
 }, 120_000);
 afterEach(() => { __resetDelegatedSyncForTests(); });
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const { engine } of engines) {
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -75,7 +75,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-test('with sync.on_commit on, a new commit becomes searchable without a manual sync, and freshness reports it', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('with sync.on_commit on, a new commit becomes searchable without a manual sync, and freshness reports it', async () => withEnv({ TENX_HOME: home }, async () => {
   for (const { name, engine } of engines) {
     const f = await fixture(engine);
     const first = git(f.root, 'rev-parse', 'HEAD');

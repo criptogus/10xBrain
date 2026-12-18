@@ -20,7 +20,7 @@ import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { mountWebhooks } from '../src/commands/serve-http-webhooks.ts';
 import type { ServeHttpContext } from '../src/commands/serve-http.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { makeIngestCaptureHandler } from '../src/core/minions/handlers/ingest-capture.ts';
 import type { MinionJobContext } from '../src/core/minions/types.ts';
@@ -38,7 +38,7 @@ beforeAll(async () => {
   await engine.initSchema();
   await engine.executeRaw('INSERT INTO sources (id, name) VALUES ($1, $1) ON CONFLICT (id) DO NOTHING', [SRC]);
   token = (await mintLegacyToken(engine, { name: 'writer', scopes: ['read', 'write'], takesHolders: ['world'], sourceGrant: [SRC] })).token;
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const app = express();
   const pass: express.RequestHandler = (_req, _res, next) => next();
   mountWebhooks(app, {
@@ -60,13 +60,13 @@ afterAll(async () => {
 
 const post = (body: string, slug?: string) => fetch(`${base}/ingest`, {
   method: 'POST',
-  headers: { authorization: `Bearer ${token}`, 'content-type': 'text/markdown', ...(slug ? { 'x-gbrain-slug': slug } : {}) },
+  headers: { authorization: `Bearer ${token}`, 'content-type': 'text/markdown', ...(slug ? { 'x-tenxbrain-slug': slug } : {}) },
   body,
 });
 const ingest = async (body: string, slug?: string) => {
   const res = await fetch(`${base}/ingest`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'text/markdown', ...(slug ? { 'x-gbrain-slug': slug } : {}) },
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'text/markdown', ...(slug ? { 'x-tenxbrain-slug': slug } : {}) },
     body,
   });
   expect(res.status).toBe(202);

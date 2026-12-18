@@ -22,7 +22,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-6659-')));
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-6659-')));
   mkdirSync(join(root, 'notes'), { recursive: true });
   writeFileSync(join(root, 'notes', 'shared.md'), '---\ntype: note\ntitle: Shared\n---\nShared body.\n');
   await engine.executeRaw("INSERT INTO sources(id,name,local_path,config) VALUES('win-6659','win-6659',$1,'{}')", [root]);

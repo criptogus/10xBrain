@@ -1,6 +1,6 @@
 /**
  * memorable_relay_health — the doctor rung ladder, exercised end-to-end
- * against real files under a temp GBRAIN_HOME (the check is engine-free by
+ * against real files under a temp TENX_HOME (the check is engine-free by
  * design; nothing here boots an engine).
  *
  * The two states this surface EXISTS to catch:
@@ -26,8 +26,8 @@ function tempHome(): string {
 }
 
 /** Write the file-plane config the check reads via loadConfig(). */
-function seedGbrainConfig(parent: string, enabled: boolean | null): void {
-  const dir = join(parent, '.gbrain');
+function seedtenxbrainConfig(parent: string, enabled: boolean | null): void {
+  const dir = join(parent, '.tenxbrain');
   mkdirSync(dir, { recursive: true });
   const cfg: Record<string, unknown> = { engine: 'pglite' };
   if (enabled !== null) cfg.integrations = { memorable: { enabled } };
@@ -65,8 +65,8 @@ describe('memorable_relay_health rung ladder', () => {
   test('gate off (default): quiet ok, out-of-band settable named in details', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, null);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined }, async () => {
+      seedtenxbrainConfig(home, null);
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined }, async () => {
         const c = await buildMemorableRelayCheck();
         expect(c.status).toBe('ok');
         expect(c.message).toContain('off');
@@ -78,8 +78,8 @@ describe('memorable_relay_health rung ladder', () => {
   test('kill switch: ok, named as the kill switch (not "default")', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: '0' }, async () => {
+      seedtenxbrainConfig(home, true);
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: '0' }, async () => {
         const c = await buildMemorableRelayCheck();
         expect(c.status).toBe('ok');
         expect(c.message).toContain('kill switch');
@@ -90,11 +90,11 @@ describe('memorable_relay_health rung ladder', () => {
   test('enabled without the disclosure stamp: FAIL with the exact fix command', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined }, async () => {
+      seedtenxbrainConfig(home, true);
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined }, async () => {
         const c = await buildMemorableRelayCheck();
         expect(c.status).toBe('fail');
-        expect(c.message).toContain('gbrain config set integrations.memorable.enabled true');
+        expect(c.message).toContain('tenxbrain config set integrations.memorable.enabled true');
         expect(c.details?.reason).toBe('disclosure_missing');
       });
     } finally { rmSync(home, { recursive: true, force: true }); }
@@ -103,8 +103,8 @@ describe('memorable_relay_health rung ladder', () => {
   test('stamped but Memorable itself not opted in: warn naming the evidence reason', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined, GBRAIN_MEMORABLE_CONFIG: join(home, 'absent') }, async () => {
+      seedtenxbrainConfig(home, true);
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined, TENX_MEMORABLE_CONFIG: join(home, 'absent') }, async () => {
         await writeMemorableConsent();
         const c = await buildMemorableRelayCheck();
         expect(c.status).toBe('warn');
@@ -116,9 +116,9 @@ describe('memorable_relay_health rung ladder', () => {
   test('stamped + consented but no runnable binary: FAIL memorable_cli_missing', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
+      seedtenxbrainConfig(home, true);
       const ev = seedEvidence(home, { backend: 'local', consent: 'read-write' });
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined, GBRAIN_MEMORABLE_CONFIG: ev, PATH: home, MEMORABLE_BIN: '' }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined, TENX_MEMORABLE_CONFIG: ev, PATH: home, MEMORABLE_BIN: '' }, async () => {
         await writeMemorableConsent();
         const c = await buildMemorableRelayCheck();
         expect(c.status).toBe('fail');
@@ -130,9 +130,9 @@ describe('memorable_relay_health rung ladder', () => {
   test('receipts written but the child never reported: warn (the silent-failure shape)', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
-      const ev = seedEvidence(home, { backend: 'gbrain' });
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined, GBRAIN_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '' }, async () => {
+      seedtenxbrainConfig(home, true);
+      const ev = seedEvidence(home, { backend: 'tenxbrain' });
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined, TENX_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '' }, async () => {
         await writeMemorableConsent();
         await appendSessionReceipt(RECEIPT);
         const c = await buildMemorableRelayCheck();
@@ -146,9 +146,9 @@ describe('memorable_relay_health rung ladder', () => {
   test('last relay run failed: warn naming the clamped cause; garbage cause clamps to failed', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
+      seedtenxbrainConfig(home, true);
       const ev = seedEvidence(home, { backend: 'local', consent: 'read-write' });
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined, GBRAIN_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '' }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined, TENX_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '' }, async () => {
         await writeMemorableConsent();
         const p = await relayResultsPath();
         mkdirSync(dirname(p), { recursive: true });
@@ -169,9 +169,9 @@ describe('memorable_relay_health rung ladder', () => {
   test('no_decisive_steps is the DOCUMENTED openclaw rejection: visible but ok, never a standing warn', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
+      seedtenxbrainConfig(home, true);
       const ev = seedEvidence(home, { backend: 'local', consent: 'read-write' });
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined, GBRAIN_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '' }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined, TENX_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '' }, async () => {
         await writeMemorableConsent();
         const p = await relayResultsPath();
         mkdirSync(dirname(p), { recursive: true });
@@ -189,9 +189,9 @@ describe('memorable_relay_health rung ladder', () => {
   test('all green: ok with the structured details doctor --json consumers read', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
+      seedtenxbrainConfig(home, true);
       const ev = seedEvidence(home, { backend: 'local', consent: 'read-write' });
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined, GBRAIN_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '' }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined, TENX_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '' }, async () => {
         await writeMemorableConsent();
         await appendSessionReceipt(RECEIPT);
         const p = await relayResultsPath();
@@ -210,14 +210,14 @@ describe('codex hooks wired but never fired [OV8c]', () => {
   test('wired + zero codex receipts → warn naming the silent trust-gate failure; a codex receipt clears it', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
+      seedtenxbrainConfig(home, true);
       const ev = seedEvidence(home, { backend: 'local', consent: 'read-write' });
       const codexHome = join(home, 'codex-home');
       mkdirSync(codexHome, { recursive: true });
       writeFileSync(join(codexHome, 'hooks.json'), JSON.stringify({
-        hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: 'x gbrain hook session-end --harness codex y', timeout: 3 }] }] },
+        hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: 'x tenxbrain hook session-end --harness codex y', timeout: 3 }] }] },
       }));
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined, GBRAIN_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '', CODEX_HOME: codexHome }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined, TENX_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '', CODEX_HOME: codexHome }, async () => {
         await writeMemorableConsent();
         // A claude receipt + a healthy relay report: everything green EXCEPT codex never fired.
         await appendSessionReceipt(RECEIPT);
@@ -238,14 +238,14 @@ describe('codex hooks wired but never fired [OV8c]', () => {
   test('mixed host: the expected openclaw rejection never masks a dead codex trust entry', async () => {
     const home = tempHome();
     try {
-      seedGbrainConfig(home, true);
+      seedtenxbrainConfig(home, true);
       const ev = seedEvidence(home, { backend: 'local', consent: 'read-write' });
       const codexHome = join(home, 'codex-home');
       mkdirSync(codexHome, { recursive: true });
       writeFileSync(join(codexHome, 'hooks.json'), JSON.stringify({
-        hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: 'x gbrain hook session-end --harness codex y', timeout: 3 }] }] },
+        hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: 'x tenxbrain hook session-end --harness codex y', timeout: 3 }] }] },
       }));
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_MEMORABLE: undefined, GBRAIN_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '', CODEX_HOME: codexHome }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_MEMORABLE: undefined, TENX_MEMORABLE_CONFIG: ev, PATH: stubBinDir(home), MEMORABLE_BIN: '', CODEX_HOME: codexHome }, async () => {
         await writeMemorableConsent();
         // Openclaw relays per compaction, each refused as no_decisive_steps —
         // the PERSISTENT last-relay state on an openclaw+codex host. Codex is

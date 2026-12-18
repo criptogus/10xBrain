@@ -3,7 +3,7 @@
  * its table, and Postgres answers its next execute with SQLSTATE 0A000 "cached plan must not change result type"
  * (routine RevalidateCachedQuery). The vendored driver re-prepares and retries such a statement, which heals it outside
  * a transaction; inside one the 0A000 has already aborted the transaction, so the caller saw it, once per statement shape
- * per pooled connection (a `gbrain serve` refusing writes after `apply-migrations` ran in another process).
+ * per pooled connection (a `tenxbrain serve` refusing writes after `apply-migrations` ran in another process).
  * 1. Protects: the first such error heals every pooled connection of the process, and the write paths that re-run an
  *    aborted transaction (retryWriteAdmission, the coordinator's transient classifier) re-run it, so a put_page after
  *    the migration succeeds with no caller-visible error.
@@ -24,7 +24,7 @@ import postgres from '#postgres';
 import { PostgresEngine } from '../src/core/postgres-engine.ts';
 import { retryWriteAdmission } from '../src/core/persistence/admission-retry.ts';
 import { transientDatabaseFailure } from '../src/core/persistence/coordinator.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -210,7 +210,7 @@ describe.skipIf(!url)('put_page after another connection adds a column to access
   afterAll(async () => { if (engine) await disposePersistenceConsumer(engine); await close?.(); }, 60_000);
 
   async function verify() {
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     return await provider.verifyAccessToken(token) as unknown as AuthInfo;
   }
   async function put(slug: string, auth: AuthInfo) {
@@ -254,10 +254,10 @@ describe.skipIf(!url)('pure-database transactions outside the write paths after 
     const secret = 'stale-plan-secret-' + randomUUID();
     await engine.executeRaw(`INSERT INTO oauth_clients (client_id, client_secret_hash, client_name, redirect_uris, grant_types, scope, token_endpoint_auth_method,
       client_id_issued_at) VALUES ('stale-plan-client', $1, 'stale-plan-client', '{}', '{client_credentials}', 'read write', 'client_secret_post', 0)`, [hashToken(secret)]);
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
-    expect((await provider.exchangeClientCredentials('stale-plan-client', secret, 'read')).access_token).toStartWith('gbrain_at_');
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    expect((await provider.exchangeClientCredentials('stale-plan-client', secret, 'read')).access_token).toStartWith('tenxbrain_at_');
     await addColumn('oauth_clients');
-    expect((await provider.exchangeClientCredentials('stale-plan-client', secret, 'read')).access_token).toStartWith('gbrain_at_');
+    expect((await provider.exchangeClientCredentials('stale-plan-client', secret, 'read')).access_token).toStartWith('tenxbrain_at_');
   }, 60_000);
 
   test('a minion job whose completion meets the stale plan is completed, not failed after it ran', async () => {

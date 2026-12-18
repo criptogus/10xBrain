@@ -1,14 +1,14 @@
 import { isAbsolute, resolve } from 'node:path';
 
 /** Environment variable exported by thin-client launchers before `cd <root>`. */
-export const CALLER_CWD_ENV = 'GBRAIN_CALLER_CWD';
+export const CALLER_CWD_ENV = 'TENX_CALLER_CWD';
 
 /**
  * Physical working directory (`pwd -P`) the thin-client launcher `cd`'d into.
  * When present alongside `currentCwd`, lets us ignore an inherited
- * `GBRAIN_CALLER_CWD` if a child process `cd`'d away from the launcher root.
+ * `TENX_CALLER_CWD` if a child process `cd`'d away from the launcher root.
  */
-export const LAUNCHER_ROOT_ENV = 'GBRAIN_LAUNCHER_ROOT';
+export const LAUNCHER_ROOT_ENV = 'TENX_LAUNCHER_ROOT';
 
 function stripTrailingSlashes(p: string): string {
   if (p === '/') return p;
@@ -43,7 +43,7 @@ function hasParentTraversal(filePath: string): boolean {
 /**
  * Pure helper: resolve a CLI file or directory argument against the caller's
  * original working directory when invoked through a thin-client launcher that
- * changes cwd to the managed root (`GBRAIN_CALLER_CWD`).
+ * changes cwd to the managed root (`TENX_CALLER_CWD`).
  *
  * Callers pass their own `env` (typically `process.env` from `src/cli/` or
  * `src/commands/`) and optional `currentCwd` (`process.cwd()`) so `src/core`
@@ -70,7 +70,7 @@ export function resolveCallerPath(
 
 /**
  * Pure helper: return the caller's effective working directory for commands
- * with an implicit `'.'` directory default (such as `gbrain check-backlinks check`).
+ * with an implicit `'.'` directory default (such as `tenxbrain check-backlinks check`).
  */
 export function callerCwd(
   env: Record<string, string | undefined>,

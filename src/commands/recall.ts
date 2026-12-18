@@ -1,32 +1,32 @@
 /**
- * v0.31 — `gbrain recall` + `gbrain forget` CLI.
+ * v0.31 — `tenxbrain recall` + `tenxbrain forget` CLI.
  *
  * Recall is the user-facing query surface over the hot memory `facts` table.
  * Same underlying engine queries as the MCP `recall` op, two output shapes:
  *
- *   gbrain recall <entity>                  # listFactsByEntity
- *   gbrain recall --since "8 hours ago"     # listFactsSince
- *   gbrain recall --session <id>            # listFactsBySession
- *   gbrain recall --today                   # markdown render with kind icons
- *   gbrain recall --grep <text>             # text filter (case-insensitive)
- *   gbrain recall --supersessions [--since DUR]   # audit log
- *   gbrain recall --include-expired
- *   gbrain recall --as-context              # prompt-injection-ready markdown
- *   gbrain recall --json                    # structured output
- *   gbrain recall --question "<q>"          # facts ranked by relevance to the question
+ *   tenxbrain recall <entity>                  # listFactsByEntity
+ *   tenxbrain recall --since "8 hours ago"     # listFactsSince
+ *   tenxbrain recall --session <id>            # listFactsBySession
+ *   tenxbrain recall --today                   # markdown render with kind icons
+ *   tenxbrain recall --grep <text>             # text filter (case-insensitive)
+ *   tenxbrain recall --supersessions [--since DUR]   # audit log
+ *   tenxbrain recall --include-expired
+ *   tenxbrain recall --as-context              # prompt-injection-ready markdown
+ *   tenxbrain recall --json                    # structured output
+ *   tenxbrain recall --question "<q>"          # facts ranked by relevance to the question
  *
- *   gbrain forget <fact-id>                  # durable withdrawal (forget_fact / forget verb)
- *   gbrain forget <fact-id> --purge          # owner-only purge (src/commands/forget-purge.ts)
+ *   tenxbrain forget <fact-id>                  # durable withdrawal (forget_fact / forget verb)
+ *   tenxbrain forget <fact-id> --purge          # owner-only purge (src/commands/forget-purge.ts)
  *
  * v0.32 additions (this file):
- *   --since-last-run            # read+advance ~/.gbrain/recall-cursors/<src>.json
+ *   --since-last-run            # read+advance ~/.tenxbrain/recall-cursors/<src>.json
  *   --pending                   # append "Pending consolidation: N" footer
  *   --rollup                    # prepend "Top mentions" header (top 5 entities)
  *   --watch [SECONDS]           # re-render on interval; clear-and-redraw TTY,
  *                                 plain delimited blocks non-TTY; backoff +
  *                                 exit-after-5-consecutive-failures
  *
- * v0.32 also adds thin-client routing: on `gbrain init --mcp-only` installs
+ * v0.32 also adds thin-client routing: on `tenxbrain init --mcp-only` installs
  * the runRecall / runForget entry points route through callRemoteTool against
  * the remote brain instead of opening the empty local PGLite. The cursor +
  * watch loop + rollup are CLI-only concerns and stay client-side regardless.
@@ -148,7 +148,7 @@ export function parseFlags(args: string[]): ParsedFlags {
         throw usageError(valueGiven ? `--since is not a date or duration (got "${raw.slice(0, 60)}").` : '--since requires a date or duration.',
           `Pass ${SINCE_GRAMMAR}.`, {
             why: `An unreadable time bound must not silently widen recall to every fact. --since takes ${SINCE_GRAMMAR}.`,
-            fix: { argv: ['gbrain', 'recall', '--help'], consent: [], actor: 'agent', why: 'Shows the accepted --since forms.', requires_exclusive: false },
+            fix: { argv: ['tenxbrain', 'recall', '--help'], consent: [], actor: 'agent', why: 'Shows the accepted --since forms.', requires_exclusive: false },
           });
       }
       out.since = since;
@@ -160,7 +160,7 @@ export function parseFlags(args: string[]): ParsedFlags {
       if (raw === undefined || raw.trim().length === 0 || raw.startsWith('--')) {
         throw usageError(`${a} requires a session ID.`, `Pass the session ID after the flag, e.g. ${a} <id>.`, {
           why: 'A missing session bound must not silently widen recall to every session.',
-          fix: { argv: ['gbrain', 'recall', '--help'], consent: [], actor: 'agent', why: 'Shows the recall selectors.', requires_exclusive: false },
+          fix: { argv: ['tenxbrain', 'recall', '--help'], consent: [], actor: 'agent', why: 'Shows the recall selectors.', requires_exclusive: false },
         });
       }
       out.sessionId = raw;
@@ -173,7 +173,7 @@ export function parseFlags(args: string[]): ParsedFlags {
       if (raw === undefined || raw.trim() === '' || (a === '--entity' && raw.startsWith('--'))) {
         throw usageError('--entity requires an entity name or slug.', 'Pass it after the flag, e.g. --entity people/alice-example.', {
           why: 'An empty entity must not silently widen recall to every fact.',
-          fix: { argv: ['gbrain', 'recall', '--help'], consent: [], actor: 'agent', why: 'Shows the recall selectors.', requires_exclusive: false },
+          fix: { argv: ['tenxbrain', 'recall', '--help'], consent: [], actor: 'agent', why: 'Shows the recall selectors.', requires_exclusive: false },
         });
       }
       entityFlag = raw;
@@ -195,7 +195,7 @@ export function parseFlags(args: string[]): ParsedFlags {
         const message = `--limit must be a positive safe integer (got "${raw}").`;
         // Agent contract v1: invalid_params (exit 2 through renderCliError, the envelope under --json).
         const valueGiven = i < args.length && !raw.startsWith('--');
-        const argv = ['gbrain', 'recall', ...args.slice(0, i), '50', ...args.slice(valueGiven ? i + 1 : i)];
+        const argv = ['tenxbrain', 'recall', ...args.slice(0, i), '50', ...args.slice(valueGiven ? i + 1 : i)];
         throw usageError(message, 'Pass a positive integer, e.g. --limit 50.', {
           why: '--limit caps how many facts recall returns, so it must be a whole number of at least 1.',
           fix: { argv, consent: [], actor: 'agent', why: 'The same recall with a valid --limit.', requires_exclusive: false },
@@ -234,7 +234,7 @@ export function parseFlags(args: string[]): ParsedFlags {
     throw usageError(`--entity "${entityFlag.slice(0, 60)}" and the positional "${positional.slice(0, 60)}" name different entities.`,
       'Pass the entity once: either --entity <name> or the bare positional.', {
         why: 'recall reads one entity per call; two different names would silently drop one.',
-        fix: { argv: ['gbrain', 'recall', '--entity', entityFlag], consent: [], actor: 'agent', why: 'Recall the --entity value only.', requires_exclusive: false },
+        fix: { argv: ['tenxbrain', 'recall', '--entity', entityFlag], consent: [], actor: 'agent', why: 'Recall the --entity value only.', requires_exclusive: false },
       });
   }
   if (entityFlag !== null) { out.entity = entityFlag; out.entityExplicit = true; }
@@ -294,9 +294,9 @@ async function resolveSourceForRecall(
   if (thinClient) {
     // #5535: an explicit `--source default` is a real selector, not an
     // omitted flag — return the literal id instead of falling through to
-    // GBRAIN_SOURCE / the server's own default.
+    // TENX_SOURCE / the server's own default.
     if (sourceExplicit || flagValue !== 'default') return flagValue;
-    const env = process.env.GBRAIN_SOURCE;
+    const env = process.env.TENX_SOURCE;
     if (env && env.length > 0 && SOURCE_ID_RE.test(env)) return env;
     return 'default';
   }
@@ -320,17 +320,17 @@ async function resolveSourceForRecall(
   }
 }
 
-const RECALL_HELP = `Usage: gbrain recall [<entity>] [options]
+const RECALL_HELP = `Usage: tenxbrain recall [<entity>] [options]
 
 Find saved facts (MEMORY_VERBS v1). A question goes in --question; the bare
 positional is an entity name, then a literal piece of fact text.
 
-  gbrain recall <entity>                 facts about one entity (person, company, "user"); same as --entity <entity>
-  gbrain recall --question "<q>"         facts ranked by relevance to a natural-language question
-  gbrain recall --query "<q>"            facts plus matching pages
-  gbrain recall --grep <text>            facts whose text contains <text>
-  gbrain recall --since "8 hours ago"    facts from a time window (--today: today, rendered by kind)
-  gbrain recall --session <id>           facts from one session
+  tenxbrain recall <entity>                 facts about one entity (person, company, "user"); same as --entity <entity>
+  tenxbrain recall --question "<q>"         facts ranked by relevance to a natural-language question
+  tenxbrain recall --query "<q>"            facts plus matching pages
+  tenxbrain recall --grep <text>            facts whose text contains <text>
+  tenxbrain recall --since "8 hours ago"    facts from a time window (--today: today, rendered by kind)
+  tenxbrain recall --session <id>           facts from one session
 
 --since-last-run shows facts created since the previous run. When more than
 --limit facts arrived, it shows the oldest --limit of them and the next run
@@ -343,7 +343,7 @@ continues after the last one shown (local brains; a thin client warns instead).
 Options: --limit N, --include-expired, --json, --as-context, --source <id>,
 --budget-tokens N, --budget-policy facts_first|query_first, --supersessions,
 --since-last-run, --pending, --rollup, --watch [SECONDS].
-Withdraw a fact with gbrain forget <fact-id>.
+Withdraw a fact with tenxbrain forget <fact-id>.
 `;
 
 export async function runRecall(engine: BrainEngine, args: string[], opts?: { timeoutMs?: number }): Promise<void> {
@@ -384,18 +384,18 @@ export async function runRecall(engine: BrainEngine, args: string[], opts?: { ti
   }
 
   if (flags.watchSeconds !== null) {
-    if (!thinClient && process.env.GBRAIN_ENFORCED_MEMBER === undefined) { const t = await import('../core/search/telemetry.ts'); t.recordLookupTelemetry(engine, t.RECALL_TELEMETRY_MODE); }
+    if (!thinClient && process.env.TENX_ENFORCED_MEMBER === undefined) { const t = await import('../core/search/telemetry.ts'); t.recordLookupTelemetry(engine, t.RECALL_TELEMETRY_MODE); }
     await runWatchLoop(engine, flags, sourceId, thinClient, flags.watchSeconds, sourceIds, pinned);
     return;
   }
   await runRecallOnce(engine, flags, sourceId, thinClient, 'briefing', undefined, sourceIds, pinned);
 }
 
-/** The caller's GBRAIN_SOURCE and cwd for source resolution; the warm CLI socket passes the CLI's, never the serve's. */
+/** The caller's TENX_SOURCE and cwd for source resolution; the warm CLI socket passes the CLI's, never the serve's. */
 export interface RecallRouting { cwd: string; env: string | undefined; timeoutMs?: number }
 
 function callerRouting(timeoutMs?: number): RecallRouting {
-  return { cwd: process.cwd(), env: process.env.GBRAIN_SOURCE, ...(timeoutMs !== undefined ? { timeoutMs } : {}) };
+  return { cwd: process.cwd(), env: process.env.TENX_SOURCE, ...(timeoutMs !== undefined ? { timeoutMs } : {}) };
 }
 
 /** MEMORY_VERBS v1 one-shot recall (`--budget-policy` or `--question`). */
@@ -478,7 +478,7 @@ export type RecallVerbResult = {
 };
 
 /**
- * MEMORY_VERBS v1 — `gbrain recall --query ... [--budget-tokens N]` routes
+ * MEMORY_VERBS v1 — `tenxbrain recall --query ... [--budget-tokens N]` routes
  * through the recall OP (same code path MCP exercises); renderRecallVerbResult
  * prints facts + search results with the budget footer. `--json` prints the
  * raw envelope.
@@ -548,7 +548,7 @@ async function recallVerbResult(engine: BrainEngine, flags: ParsedFlags, sourceI
     } : {}),
   };
   const stamped = (result: RecallVerbResult, stamp: RecallVerbResult['degraded'] | null): RecallVerbResult => (stamp ? { ...result, degraded: stamp } : result);
-  if (process.env.GBRAIN_ENFORCED_MEMBER !== undefined) { // GST-2476 G2: read as the enforced member's stdio server would answer
+  if (process.env.TENX_ENFORCED_MEMBER !== undefined) { // GST-2476 G2: read as the enforced member's stdio server would answer
     const { enforcedRead } = await import('../cli/enforced-member.ts');
     const result = await enforcedRead(engine, 'recall', 'recall', params, {
       sourceId: ctx.sourceId,
@@ -567,10 +567,10 @@ async function recallVerbResult(engine: BrainEngine, flags: ParsedFlags, sourceI
   const raw = await askWithoutUndatedOnRefusal(params, p => callRemoteTool(ctx.config, 'recall', p, { timeoutMs: routing.timeoutMs ?? 30_000 }));
   const ignored = ignoredRemoteParams(raw);
   if (ignored.includes('source_id') && (params as Record<string, unknown>).source_id !== undefined) {
-    throw new Error('the brain host does not support source_id on recall; upgrade the host (gbrain upgrade on the brain host)');
+    throw new Error('the brain host does not support source_id on recall; upgrade the host (tenxbrain upgrade on the brain host)');
   }
   for (const name of ignored) {
-    if (name in op.params) process.stderr.write(`[gbrain] warning: the brain host ignored parameter "${name}" on recall; upgrade the host to use it.\n`);
+    if (name in op.params) process.stderr.write(`[tenxbrain] warning: the brain host ignored parameter "${name}" on recall; upgrade the host to use it.\n`);
   }
   const result = unpackToolResult(raw) as RecallVerbResult;
   const meta = extractResponseMeta(raw);
@@ -655,7 +655,7 @@ function noteEntityTextFallback(entity: string, matched: number): void {
 }
 
 /**
- * Cat 41 run 4: agents ask `gbrain recall "how do I take my coffee?"`. The
+ * Cat 41 run 4: agents ask `tenxbrain recall "how do I take my coffee?"`. The
  * positional is an entity, then a literal fact-text substring (#4720), so a
  * question matches neither and recall answered "No matching facts." while
  * `--question` ranked the fact first. On a brain without embeddings (opted
@@ -668,7 +668,7 @@ async function keylessQuestionFallback(engine: BrainEngine, flags: ParsedFlags, 
   if (!/\s/.test(question) || !entityTextFallbackApplies(flags, 0) || flags.since || flags.sinceLastRun || flags.today || flags.asContext || flags.rollup) return false;
   const { factRecallIsKeywordOnly } = await import('../core/facts/keyword-only.ts');
   if (!await factRecallIsKeywordOnly(engine, loadConfig())) {
-    process.stderr.write(`[recall] no entity or fact text matched '${question}'. To rank facts against it as a question: gbrain recall --question ${JSON.stringify(question)}\n`);
+    process.stderr.write(`[recall] no entity or fact text matched '${question}'. To rank facts against it as a question: tenxbrain recall --question ${JSON.stringify(question)}\n`);
     return false;
   }
   process.stderr.write(`[recall] no entity or fact text matched '${question}'; ranked facts by relevance to it as a question (keyword-only: this brain has no embeddings).\n`);
@@ -678,7 +678,7 @@ async function keylessQuestionFallback(engine: BrainEngine, flags: ParsedFlags, 
 }
 
 /**
- * #4828: agents ask `gbrain recall "<name> <topic>"`. The bare positional is
+ * #4828: agents ask `tenxbrain recall "<name> <topic>"`. The bare positional is
  * resolved as one entity (the whole phrase names none), then grepped as one
  * literal string (the topic words are a paraphrase), so recall answered "No
  * matching facts." while the person's facts were there. When a multi-word
@@ -720,7 +720,7 @@ export function rankByTopic(rows: FactRow[], topic: string): FactRow[] {
 function noteEntitySplit(positional: string, name: string, slug: string, topic: string, n: number): void {
   process.stderr.write(
     `[recall] no facts matched '${positional}' as one entity or text; '${name}' is ${slug}: showing its ${n} fact(s), those mentioning '${topic}' first. ` +
-    `Same as: gbrain recall --entity ${slug} (add --question ${JSON.stringify(topic)} to rank them by meaning).\n`,
+    `Same as: tenxbrain recall --entity ${slug} (add --question ${JSON.stringify(topic)} to rank them by meaning).\n`,
   );
 }
 
@@ -758,7 +758,7 @@ async function runRecallOnce(
   // Facts inserted during render/write get included by the next run.
   const tStart = new Date();
 
-  const enforced = process.env.GBRAIN_ENFORCED_MEMBER !== undefined; // GST-2476 G2: the remote arm, answered in process as the member
+  const enforced = process.env.TENX_ENFORCED_MEMBER !== undefined; // GST-2476 G2: the remote arm, answered in process as the member
   const cursorSources = thinClient || enforced ? [sourceId] : sourceIds;
   const cursorKey = recallCursorKey(sourceId, cursorSources);
   const pinnedCursorWrite = !thinClient && !enforced && cursorKey === sourceId && pinned;
@@ -794,7 +794,7 @@ async function runRecallOnce(
     if (flags.pending) params.include_pending = true;
     // #5535: send source_id whenever the selector was explicit — including
     // an explicit 'default'. Omitting it let the remote server apply ITS
-    // own default (sources.default / GBRAIN_SOURCE server-side), so an
+    // own default (sources.default / TENX_SOURCE server-side), so an
     // explicit `--source default` silently queried a different source.
     if (sourceId !== 'default' || flags.sourceExplicit) params.source_id = sourceId;
 
@@ -896,7 +896,7 @@ async function runRecallOnce(
  * #7177: a recall that looked something up (an entity or text, --grep,
  * --question, --query) and matched nothing is a miss: the list render's
  * --json adds `status: "no_results"` (the verb path prints the operation's
- * envelope verbatim, where `total: 0` says it), and GBRAIN_FAIL_ON_EMPTY=1
+ * envelope verbatim, where `total: 0` says it), and TENX_FAIL_ON_EMPTY=1
  * exits NO_RESULTS_EXIT_CODE.
  * A feed read (--watch, --since-last-run, no filter) with nothing new is not.
  */
@@ -1032,7 +1032,7 @@ async function runWatchLoop(
   }
 
   try {
-    const watchCursorSources = thinClient || process.env.GBRAIN_ENFORCED_MEMBER !== undefined ? [sourceId] : sourceIds;
+    const watchCursorSources = thinClient || process.env.TENX_ENFORCED_MEMBER !== undefined ? [sourceId] : sourceIds;
     let activeConnKey = activeRemoteConnectionKey();
     let priorTickStart: RecallCursor = readFederatedRecallCursor(sourceId, watchCursorSources, 'watch') ?? wallClockCursor(defaultCursorStart());
 
@@ -1048,7 +1048,7 @@ async function runWatchLoop(
       if (isTty) {
         process.stdout.write('\x1b[2J\x1b[H');
         process.stdout.write(
-          `gbrain recall --watch ${intervalSec}s  ` +
+          `tenxbrain recall --watch ${intervalSec}s  ` +
           `(${new Date().toISOString()})  ` +
           `Ctrl-C to exit\n\n`,
         );
@@ -1170,15 +1170,15 @@ export async function runForget(engine: BrainEngine | (() => Promise<BrainEngine
   if (ids.length > 1) {
     const { opError } = await import('../core/operations.ts');
     const { reportPersistenceCliError } = await import('./persistence-delegate.ts');
-    const error = opError('invalid_params', `gbrain forget takes one fact id per run, and ${ids.length} were given (${ids.join(', ')}), so nothing was forgotten.`,
-      `Run gbrain forget once for each fact id, e.g. gbrain forget ${ids[0]}.`);
+    const error = opError('invalid_params', `tenxbrain forget takes one fact id per run, and ${ids.length} were given (${ids.join(', ')}), so nothing was forgotten.`,
+      `Run tenxbrain forget once for each fact id, e.g. tenxbrain forget ${ids[0]}.`);
     if (await reportPersistenceCliError(error, args.includes('--json'))) return;
     throw error;
   }
   if (purge.routesToForgetPurge(args)) return purge.runForgetPurge(engine, args);
   const idArg = ids[0];
   if (!idArg) {
-    process.stderr.write('Usage: gbrain forget <fact-id> [--reason <text>] [--source <id>] [--request-id <uuid>] [--json]\n');
+    process.stderr.write('Usage: tenxbrain forget <fact-id> [--reason <text>] [--source <id>] [--request-id <uuid>] [--json]\n');
     process.exit(1);
   }
   const id = parseInt(idArg, 10);
@@ -1203,11 +1203,11 @@ export async function runForget(engine: BrainEngine | (() => Promise<BrainEngine
   try {
     if (requestIndex >= 0 && (!requestValue || requestValue.startsWith('--'))) {
       throw opError('invalid_params', '--request-id requires a UUID.',
-        `Give --request-id the UUID an earlier attempt of this forget printed, or omit it and gbrain forget ${id} generates one.`);
+        `Give --request-id the UUID an earlier attempt of this forget printed, or omit it and tenxbrain forget ${id} generates one.`);
     }
     if (sourceIndex >= 0 && (!sourceValue || sourceValue.startsWith('--'))) {
       throw opError('invalid_params', '--source requires a source ID.', `Give --source the id of the source that holds fact ${id}, e.g. --source default, or omit it to use the default source.`,
-        { fix: { argv: ['gbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', why: 'Lists the source ids, read-only.', requires_exclusive: false } });
+        { fix: { argv: ['tenxbrain', 'sources', 'list', '--json'], consent: [], actor: 'agent', why: 'Lists the source ids, read-only.', requires_exclusive: false } });
     }
     requestId = parseWriteRequestId(requestValue) ?? randomUUID();
   } catch (error) {
@@ -1216,7 +1216,7 @@ export async function runForget(engine: BrainEngine | (() => Promise<BrainEngine
   }
   const params: Record<string, unknown> = { id: String(id), request_id: requestId, ...(reason !== undefined ? { reason } : {}) };
 
-  // v0.33: thin-client routing. Without this, `gbrain forget <id>` on a
+  // v0.33: thin-client routing. Without this, `tenxbrain forget <id>` on a
   // thin-client install would call the local fence helper against the empty
   // local PGLite and report "No fact" while the real fact lives on the
   // remote brain.
@@ -1226,7 +1226,7 @@ export async function runForget(engine: BrainEngine | (() => Promise<BrainEngine
     try {
       if (sourceValue) throw opError('invalid_params', '--source cannot override the remote memory writer grant.',
         'Drop --source: on a remote brain the connection\'s memory writer grant decides the source.',
-        { fix: { argv: ['gbrain', 'forget', String(id), ...(reason !== undefined ? ['--reason', reason] : []), '--request-id', requestId], consent: [], actor: 'agent',
+        { fix: { argv: ['tenxbrain', 'forget', String(id), ...(reason !== undefined ? ['--reason', reason] : []), '--request-id', requestId], consent: [], actor: 'agent',
           requires_exclusive: false, why: `The same forget of fact ${id} without --source, under the same request id.` } });
       const raw = await callRemoteTool(cfg!, 'forget', params, { timeoutMs: 30_000 });
       const result = unpackToolResult<{ id: string; expired: boolean }>(raw);
@@ -1341,8 +1341,8 @@ function renderHumanList(rows: FactRow[]): string {
 }
 
 function renderAsContext(rows: FactRow[]): string {
-  if (rows.length === 0) return '<!-- gbrain hot memory: empty -->\n';
-  const parts = ['<!-- gbrain hot memory (auto-injected) -->', ''];
+  if (rows.length === 0) return '<!-- tenxbrain hot memory: empty -->\n';
+  const parts = ['<!-- tenxbrain hot memory (auto-injected) -->', ''];
   for (const r of rows) {
     const icon = KIND_ICON[r.kind];
     const tag = r.entity_slug ? ` [${r.entity_slug}]` : '';

@@ -3,7 +3,7 @@
 //! - redb runs in-process on a `SimDisk` through its `StorageBackend` trait. The seed chooses a
 //!   crash point (any I/O call after setup), what the crash keeps of unsynced writes (nothing, a
 //!   torn tail, or an arbitrary subset), and for the fsync-fault kind also fsync errors and
-//!   fsync lies. Everything is checked by `gbrain-sim`'s checkers after a reboot.
+//!   fsync lies. Everything is checked by `tenxbrain-sim`'s checkers after a reboot.
 //! - fjall and LMDB write real files, so a simulated disk cannot sit under them. They get seeded
 //!   SIGKILLs of a child process instead: the child runs the seeded workload and acknowledges
 //!   every durable commit on a pipe, the parent kills it after a seed-chosen number of acks, then
@@ -19,8 +19,8 @@ use crate::mem_store::MemStore;
 use crate::occ::*;
 use crate::redb_store::{RedbStore, SimDiskBackend};
 use crate::simload::*;
-use gbrain_sim::check::{self, Class, Committed, Reopen, Violation};
-use gbrain_sim::{CrashMode, FaultPlan, SimDisk, SimRng};
+use tenxbrain_sim::check::{self, Class, Committed, Reopen, Violation};
+use tenxbrain_sim::{CrashMode, FaultPlan, SimDisk, SimRng};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -307,7 +307,7 @@ pub fn kill_seed_against(
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     // Integration tests run as a different executable and point this at the real binary.
-    let exe = match std::env::var_os("GBRAIN_BAKEOFF_EXE") {
+    let exe = match std::env::var_os("TENX_BAKEOFF_EXE") {
         Some(p) => p.into(),
         None => std::env::current_exe().map_err(|e| e.to_string())?,
     };
@@ -481,13 +481,13 @@ impl Totals {
     pub fn metric(&self, engine: Engine, kind: &str, extra: Value) -> Value {
         let secs = self.elapsed.as_secs_f64().max(1e-9);
         let repro = format!(
-            "GBRAIN_SIM_SEED=<n> cargo run --release -- sim --engine {} --kind {kind}",
+            "TENX_SIM_SEED=<n> cargo run --release -- sim --engine {} --kind {kind}",
             engine.name()
         );
         let repro_note = match self.failed_seeds.first() {
             None => format!("no violation. To replay any seed: {repro}"),
             Some((seed, why)) => format!(
-                "first failing seed {seed} ({why}). Repro: GBRAIN_SIM_SEED={seed} cargo run --release -- sim --engine {} --kind {kind}",
+                "first failing seed {seed} ({why}). Repro: TENX_SIM_SEED={seed} cargo run --release -- sim --engine {} --kind {kind}",
                 engine.name()
             ),
         };
@@ -522,8 +522,8 @@ impl Totals {
 }
 
 pub fn pick_seeds(count: u64, base: u64) -> Vec<u64> {
-    // GBRAIN_SIM_SEED always wins (it is the repro); otherwise the explicit range.
-    match std::env::var(gbrain_sim::seed::ENV_SEED)
+    // TENX_SIM_SEED always wins (it is the repro); otherwise the explicit range.
+    match std::env::var(tenxbrain_sim::seed::ENV_SEED)
         .ok()
         .and_then(|v| v.parse().ok())
     {
@@ -581,7 +581,7 @@ pub fn run_layer(seeds: &[u64], txns: usize) -> (Totals, Value) {
     }
     t.elapsed = t0.elapsed();
     let extra = json!({"conflicts": conflicts, "multi_txn_batches": multi, "nondeterministic_seeds": nondet,
-        "scope": "Committer over the in-memory store under the gbrain-sim scheduler: serializability of the committed history, no torn snapshot read, and the same seed run twice gives the same trace hash. Independent of the candidate store."});
+        "scope": "Committer over the in-memory store under the tenxbrain-sim scheduler: serializability of the committed history, no torn snapshot read, and the same seed run twice gives the same trace hash. Independent of the candidate store."});
     (t, extra)
 }
 

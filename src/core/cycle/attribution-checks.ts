@@ -12,7 +12,7 @@
  *
  * Both change recall and attribution the way the opt-in prompt rules
  * (`dream.synthesize.attribution_rules`, `dream.propose_takes.attribution_rules`)
- * do, so the default flips only on a held-out gbrain-evals receipt. Off, every
+ * do, so the default flips only on a held-out tenxbrain-evals receipt. Off, every
  * output is byte-identical to the release before the checks existed.
  */
 import { isConfigTruthy } from '../config.ts';

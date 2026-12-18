@@ -16,7 +16,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
@@ -28,7 +28,7 @@ import { installFixtureChunks } from '../helpers/page-projection.ts';
 import { vector } from '../helpers/search-query-contract.ts';
 import { hasDatabase, setupLegacyEmbeddingDB, teardownDB } from './helpers.ts';
 
-const READER = 'gbrain_seg_off_reader_' + randomUUID().replaceAll('-', '').slice(0, 12);
+const READER = 'tenxbrain_seg_off_reader_' + randomUUID().replaceAll('-', '').slice(0, 12);
 const SEGMENT_TABLES = ['page_body_manifest', 'page_body_staging_parts', 'page_body_staging_texts', 'page_body_stagings', 'page_segment_texts', 'page_view_digests'];
 const SCOPE = "current_setting('app.scopes', true) = '*' OR source_id = ANY(string_to_array(current_setting('app.scopes', true), ','))";
 const sourcesOf = (rows: ReadonlyArray<{ source_id?: unknown }>) => [...new Set(rows.map(r => String(r.source_id)))].sort();
@@ -41,7 +41,7 @@ type Arm = (e: BrainEngine) => Promise<string[]>;
   const ids: Record<string, number> = {};
   let granted: string[] = [];
 
-  const ctxOf = (e: BrainEngine): OperationContext => ({ engine: e, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} },
+  const ctxOf = (e: BrainEngine): OperationContext => ({ engine: e, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} },
     dryRun: false, remote: true, sourceId: 'src-a' }) as unknown as OperationContext;
   const op = (name: string, params: Record<string, unknown>) => operations.find(o => o.name === name)!.handler;
   const run = (e: BrainEngine, name: string, params: Record<string, unknown>) => op(name, params)(ctxOf(e), params) as Promise<Record<string, unknown>>;

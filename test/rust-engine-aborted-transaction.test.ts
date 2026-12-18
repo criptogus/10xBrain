@@ -23,10 +23,10 @@
  *  - Seam: a production addon cannot reach an aborted state from JavaScript (the store's probes are a cargo test
  *    feature), so the aborted Rust cases stub the store calls: a stub store that runs its calls one at a time in the
  *    order they were made, as the transaction's one pool thread does, or the real addon with a few calls refused. The
- *    store side is pinned by the cargo tests in rust/crates/gbrain-napi/src/statement_panic_tests.rs. The ordering
+ *    store side is pinned by the cargo tests in rust/crates/tenxbrain-napi/src/statement_panic_tests.rs. The ordering
  *    cases run on the real addon.
  *  - Arms: PGLite always; Postgres when DATABASE_URL is set; the real-addon Rust cases when the addon is built
- *    (GBRAIN_TEST_REQUIRE_RUST_ADDON=1 makes a missing addon an error). The rust-engine-aborted-transaction lane in
+ *    (TENX_TEST_REQUIRE_RUST_ADDON=1 makes a missing addon an error). The rust-engine-aborted-transaction lane in
  *    .github/workflows/rust-addon-required.yml runs every arm.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -47,8 +47,8 @@ import { loadRustArmAddon, openRustBrain, removeBrainDir, rustArmAddonPath } fro
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const HAVE_ADDON = detectAddonTarget() !== null && existsSync(rustArmAddonPath());
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${rustArmAddonPath()} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${rustArmAddonPath()} does not exist; run bun run rust:build`);
 }
 const HAVE_POSTGRES = Boolean(process.env.DATABASE_URL);
 
@@ -105,12 +105,12 @@ async function storedPageTier(engine: BrainEngine, slug: string, title: string):
 /** The six refusals an aborted transaction gives: a custom read and apply, a planner read, an invalid planner value, and a name an engine may not keep (a read and an apply). */
 async function abortedSettings(tx: BrainEngine): Promise<Record<string, string>> {
   return {
-    readCustom: await outcome(() => tx.readTransactionSettings(['gbrain.aborted_probe'])),
-    applyCustom: await outcome(() => tx.applyTransactionSettings(['gbrain.aborted_probe'], ['1'])),
+    readCustom: await outcome(() => tx.readTransactionSettings(['tenxbrain.aborted_probe'])),
+    applyCustom: await outcome(() => tx.applyTransactionSettings(['tenxbrain.aborted_probe'], ['1'])),
     readPlanner: await outcome(() => tx.readTransactionSettings(['plan_cache_mode'])),
     applyBadPlanner: await outcome(() => tx.applyTransactionSettings(['plan_cache_mode'], ['not_a_mode'])),
     readUnsupported: await outcome(() => tx.readTransactionSettings(['work_mem'])),
-    applyUnsupported: await outcome(() => tx.applyTransactionSettings(['gbrain.guest_note'], ['x'])),
+    applyUnsupported: await outcome(() => tx.applyTransactionSettings(['tenxbrain.guest_note'], ['x'])),
   };
 }
 
@@ -136,7 +136,7 @@ function fifoBrain(state: { poisoned: boolean }) {
     checkTransaction: () => run('checkTransaction', () => undefined),
     readWriteTrust: (names: string[]) => run('readWriteTrust', () => names.map((name) => trust.get(name) ?? null)),
     applyWriteTrust: (names: string[], values: string[]) => run('applyWriteTrust', () => { names.forEach((name, i) => trust.set(name, values[i]!)); }),
-    putPage: () => run('putPage', () => trust.get('gbrain.write_trust_tier') ?? null),
+    putPage: () => run('putPage', () => trust.get('tenxbrain.write_trust_tier') ?? null),
   };
   return { brain: brain as unknown as StoreBrain & { putPage: () => Promise<string | null> }, calls, trust };
 }
@@ -171,37 +171,37 @@ describe('an aborted transaction refuses the transaction settings', () => {
   test('rust refuses every settings call with the store aborted error and keeps nothing', async () => {
     const state = { poisoned: true };
     const { brain, calls } = fifoBrain(state);
-    const settings = new Map([['gbrain.aborted_probe', 'before']]);
+    const settings = new Map([['tenxbrain.aborted_probe', 'before']]);
     const engine = stubEngine(brain, settings);
     const seen = {
-      readCustom: await outcome(() => engine.read(['gbrain.aborted_probe'])),
-      applyCustom: await outcome(() => engine.apply(['gbrain.aborted_probe'], ['1'])),
+      readCustom: await outcome(() => engine.read(['tenxbrain.aborted_probe'])),
+      applyCustom: await outcome(() => engine.apply(['tenxbrain.aborted_probe'], ['1'])),
       readPlanner: await outcome(() => engine.read(['plan_cache_mode'])),
       applyBadPlanner: await outcome(() => engine.apply(['plan_cache_mode'], ['not_a_mode'])),
-      applyMixed: await outcome(() => engine.apply(['gbrain.aborted_probe', 'gbrain.write_trust_tier'], ['after', 'agent_written'])),
+      applyMixed: await outcome(() => engine.apply(['tenxbrain.aborted_probe', 'tenxbrain.write_trust_tier'], ['after', 'agent_written'])),
       // A name the engine does not keep still gets the aborted error first, as PGLite's 25P02 does.
       readUnsupported: await outcome(() => engine.read(['work_mem'])),
-      applyUnsupported: await outcome(() => engine.apply(['gbrain.guest_note', 'gbrain.write_trust_tier'], ['x', 'agent_written'])),
+      applyUnsupported: await outcome(() => engine.apply(['tenxbrain.guest_note', 'tenxbrain.write_trust_tier'], ['x', 'agent_written'])),
     };
     expect(seen).toEqual({ readCustom: 'invalid_state', applyCustom: 'invalid_state', readPlanner: 'invalid_state', applyBadPlanner: 'invalid_state', applyMixed: 'invalid_state', readUnsupported: 'invalid_state', applyUnsupported: 'invalid_state' });
     // Each call asks the store once; a refused planner value or unsupported name never reaches the trust context.
     expect(calls).toEqual(['checkTransaction', 'checkTransaction', 'checkTransaction', 'checkTransaction', 'applyWriteTrust', 'checkTransaction', 'checkTransaction']);
-    expect([...settings]).toEqual([['gbrain.aborted_probe', 'before']]);
+    expect([...settings]).toEqual([['tenxbrain.aborted_probe', 'before']]);
     expect([...engine.root._seenSettings]).toEqual([]);
     // A healthy transaction still refuses the planner value itself, after the check.
     state.poisoned = false;
     expect(await outcome(() => engine.apply(['plan_cache_mode'], ['not_a_mode']))).toBe('invalid value for parameter "plan_cache_mode": "not_a_mode"');
     // ...and an unsupported name its own refusal, with no trust value from the same call kept.
     expect(await outcome(() => engine.read(['work_mem']))).toBe('engine_capability_missing');
-    expect(await outcome(() => engine.apply(['gbrain.guest_note', 'gbrain.write_trust_tier'], ['x', 'agent_written']))).toBe('engine_capability_missing');
-    expect(await engine.read(['gbrain.write_trust_tier'])).toEqual([null]);
+    expect(await outcome(() => engine.apply(['tenxbrain.guest_note', 'tenxbrain.write_trust_tier'], ['x', 'agent_written']))).toBe('engine_capability_missing');
+    expect(await engine.read(['tenxbrain.write_trust_tier'])).toEqual([null]);
   });
 
   test.skipIf(!HAVE_ADDON)('rust: the addon checkTransaction resolves on a healthy transaction', async () => {
     await ARMS[2]!.run(async (engine) => {
       await engine.transaction(async (tx) => {
-        await tx.applyTransactionSettings(['gbrain.aborted_probe'], ['1']);
-        expect(await tx.readTransactionSettings(['gbrain.aborted_probe', 'plan_cache_mode'])).toEqual(['1', 'auto']);
+        await tx.applyTransactionSettings(['tenxbrain.aborted_probe'], ['1']);
+        expect(await tx.readTransactionSettings(['tenxbrain.aborted_probe', 'plan_cache_mode'])).toEqual(['1', 'auto']);
       });
     });
   }, 60_000);
@@ -211,9 +211,9 @@ describe('settings calls on one transaction take effect in the order they were c
   for (const arm of ARMS) {
     test.skipIf(arm.skip)(`${arm.name}: a read right after an update with trust and custom names sees all of it`, async () => {
       const seen = await arm.run((engine) => engine.transaction(async (tx) => {
-        const applied = tx.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.order_probe'], ['agent_written', 'new']);
-        const custom = tx.readTransactionSettings(['gbrain.order_probe']);
-        const both = tx.readTransactionSettings(['gbrain.write_trust_tier', 'gbrain.order_probe']);
+        const applied = tx.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.order_probe'], ['agent_written', 'new']);
+        const custom = tx.readTransactionSettings(['tenxbrain.order_probe']);
+        const both = tx.readTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.order_probe']);
         await applied;
         return { custom: await custom, both: await both };
       }));
@@ -223,10 +223,10 @@ describe('settings calls on one transaction take effect in the order they were c
     test.skipIf(arm.skip)(`${arm.name}: of two overlapping updates of one name, the later one is kept`, async () => {
       const seen = await arm.run((engine) => engine.transaction(async (tx) => {
         await Promise.all([
-          tx.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_sources'], ['agent_written', 'first']),
-          tx.applyTransactionSettings(['gbrain.write_sources'], ['second']),
+          tx.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_sources'], ['agent_written', 'first']),
+          tx.applyTransactionSettings(['tenxbrain.write_sources'], ['second']),
         ]);
-        return tx.readTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_sources']);
+        return tx.readTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_sources']);
       }));
       expect(seen).toEqual(['agent_written', 'second']);
     }, 60_000);
@@ -234,16 +234,16 @@ describe('settings calls on one transaction take effect in the order they were c
     test.skipIf(arm.skip)(`${arm.name}: a savepoint opened right after an update starts from it`, async () => {
       const rollback = new Error('roll the savepoint back');
       const seen = await arm.run((engine) => engine.transaction(async (tx) => {
-        const applied = tx.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.order_probe'], ['agent_written', 'outer']);
+        const applied = tx.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.order_probe'], ['agent_written', 'outer']);
         let inside: Array<string | null> | undefined;
         // The savepoint must open and run its callback, and end by the error the callback throws to roll it back.
         const ended = await tx.transaction(async (inner) => {
-          inside = await inner.readTransactionSettings(['gbrain.write_trust_tier', 'gbrain.order_probe']);
-          await inner.applyTransactionSettings(['gbrain.order_probe'], ['inner']);
+          inside = await inner.readTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.order_probe']);
+          await inner.applyTransactionSettings(['tenxbrain.order_probe'], ['inner']);
           throw rollback;
         }).then(() => 'resolved', (error: unknown) => (error === rollback ? 'rolled back' : `failed: ${String(error)}`));
         await applied;
-        return { ended, inside, after: await tx.readTransactionSettings(['gbrain.write_trust_tier', 'gbrain.order_probe']) };
+        return { ended, inside, after: await tx.readTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.order_probe']) };
       }));
       expect(seen).toEqual({ ended: 'rolled back', inside: ['agent_written', 'outer'], after: ['agent_written', 'outer'] });
     }, 60_000);
@@ -257,8 +257,8 @@ describe('settings calls on one transaction take effect in the order they were c
         for (const awaited of [false, true]) {
           const summary = `principal probe, change awaited: ${awaited}`;
           const inserted = await engine.transaction(async (tx) => {
-            await tx.applyTransactionSettings(['gbrain.write_request', 'gbrain.write_principal_kind', 'gbrain.write_principal_id'], [randomUUID(), 'oauth_client', 'p-old']);
-            const changed = tx.applyTransactionSettings(['gbrain.write_principal_kind', 'gbrain.write_principal_id'], ['oauth_client', 'p-new']);
+            await tx.applyTransactionSettings(['tenxbrain.write_request', 'tenxbrain.write_principal_kind', 'tenxbrain.write_principal_id'], [randomUUID(), 'oauth_client', 'p-old']);
+            const changed = tx.applyTransactionSettings(['tenxbrain.write_principal_kind', 'tenxbrain.write_principal_id'], ['oauth_client', 'p-new']);
             if (awaited) await changed;
             const written = tx.addTimelineEntry('notes/principal-probe', { date: '2026-01-01', summary });
             const [, wasInserted] = await Promise.all([changed, written]);
@@ -275,16 +275,16 @@ describe('settings calls on one transaction take effect in the order they were c
   for (const arm of ARMS) {
     test.skipIf(arm.skip)(`${arm.name}: a public settings call keeps the names and values it was given when the caller reuses its arrays`, async () => {
       const seen = await arm.run((engine) => engine.transaction(async (tx) => {
-        const names = ['gbrain.snapshot_probe'];
+        const names = ['tenxbrain.snapshot_probe'];
         const values = ['first'];
         const applied = tx.applyTransactionSettings(names, values);
-        names[0] = 'gbrain.snapshot_other';
+        names[0] = 'tenxbrain.snapshot_other';
         values[0] = 'second';
         await applied;
-        const requested = ['gbrain.snapshot_probe'];
+        const requested = ['tenxbrain.snapshot_probe'];
         const read = tx.readTransactionSettings(requested);
-        requested[0] = 'gbrain.snapshot_other';
-        return { read: await read, both: await tx.readTransactionSettings(['gbrain.snapshot_probe', 'gbrain.snapshot_other']) };
+        requested[0] = 'tenxbrain.snapshot_other';
+        return { read: await read, both: await tx.readTransactionSettings(['tenxbrain.snapshot_probe', 'tenxbrain.snapshot_other']) };
       }));
       expect(seen).toEqual({ read: ['first'], both: ['first', null] });
     }, 60_000);
@@ -300,16 +300,16 @@ describe('settings calls on one transaction take effect in the order they were c
   for (const arm of ARMS) {
     test.skipIf(arm.skip)(`${arm.name}: a public settings call keeps its arrays when the caller grows or empties them (read length differs on pglite and postgres)`, async () => {
       const seen = await arm.run((engine) => engine.transaction(async (tx) => {
-        const names = ['gbrain.length_probe'];
+        const names = ['tenxbrain.length_probe'];
         const values = ['first'];
         const applied = tx.applyTransactionSettings(names, values);
         names.length = 0;
         values.length = 0;
         await applied;
-        const requested = ['gbrain.length_probe'];
+        const requested = ['tenxbrain.length_probe'];
         const read = tx.readTransactionSettings(requested);
-        requested.push('gbrain.length_other');
-        return { read: await read, after: await tx.readTransactionSettings(['gbrain.length_probe']) };
+        requested.push('tenxbrain.length_other');
+        return { read: await read, after: await tx.readTransactionSettings(['tenxbrain.length_probe']) };
       }));
       expect(seen).toEqual({ read: GROWN_READ[arm.name], after: ['first'] });
     }, 60_000);
@@ -360,16 +360,16 @@ describe('settings calls on one transaction take effect in the order they were c
   test('rust: a settings call keeps the names and values it was given when the caller reuses its arrays', async () => {
     const { brain } = fifoBrain({ poisoned: false });
     const engine = stubEngine(brain, new Map());
-    const names = ['gbrain.order_probe'];
+    const names = ['tenxbrain.order_probe'];
     const values = ['first'];
     const applied = engine.apply(names, values);
-    names[0] = 'gbrain.other_probe';
+    names[0] = 'tenxbrain.other_probe';
     values[0] = 'second';
     const read = engine.read(names);
-    names[0] = 'gbrain.order_probe';
+    names[0] = 'tenxbrain.order_probe';
     await applied;
     expect(await read).toEqual([null]);
-    expect(await engine.read(['gbrain.order_probe', 'gbrain.other_probe'])).toEqual(['first', null]);
+    expect(await engine.read(['tenxbrain.order_probe', 'tenxbrain.other_probe'])).toEqual(['first', null]);
   });
 
   /**
@@ -380,8 +380,8 @@ describe('settings calls on one transaction take effect in the order they were c
   test('rust: a write started right after a trust change runs under it', async () => {
     const { brain } = fifoBrain({ poisoned: false });
     const engine = stubEngine(brain, new Map());
-    await engine.apply(['gbrain.write_trust_tier'], ['operator_curated']);
-    const [, stored] = await Promise.all([engine.apply(['gbrain.write_trust_tier', 'gbrain.write_principal_id'], ['agent_written', 'p-new']), brain.putPage()]);
+    await engine.apply(['tenxbrain.write_trust_tier'], ['operator_curated']);
+    const [, stored] = await Promise.all([engine.apply(['tenxbrain.write_trust_tier', 'tenxbrain.write_principal_id'], ['agent_written', 'p-new']), brain.putPage()]);
     expect(stored).toBe('agent_written');
   });
 
@@ -399,9 +399,9 @@ describe('settings calls on one transaction take effect in the order they were c
     test.skipIf(arm.skip)(`${arm.name}: a page write that waits on its own work, with a trust change called meanwhile (known gap on rust)`, async () => {
       const seen = await arm.run(async (engine) => {
         await engine.transaction(async (tx) => {
-          await tx.applyTransactionSettings(['gbrain.write_trust_tier'], ['operator_curated']);
+          await tx.applyTransactionSettings(['tenxbrain.write_trust_tier'], ['operator_curated']);
           const written = tx.putPage('notes/late-trust', { type: 'note', title: 'Late trust', compiled_truth: 'Late trust body.', source_path: 'late-trust.md' } as never);
-          const changed = tx.applyTransactionSettings(['gbrain.write_trust_tier'], ['agent_written']);
+          const changed = tx.applyTransactionSettings(['tenxbrain.write_trust_tier'], ['agent_written']);
           await Promise.all([written, changed]);
         });
         return await storedPageTier(engine, 'notes/late-trust', 'Late trust');
@@ -413,9 +413,9 @@ describe('settings calls on one transaction take effect in the order they were c
       const seen = await arm.run(async (engine) => {
         await engine.putPage('notes/control', { type: 'note', title: 'Control', compiled_truth: 'Control body.' } as never);
         await engine.transaction(async (tx) => {
-          await tx.applyTransactionSettings(['gbrain.write_trust_tier'], ['operator_curated']);
+          await tx.applyTransactionSettings(['tenxbrain.write_trust_tier'], ['operator_curated']);
           const written = tx.addTimelineEntry('notes/control', { date: '2026-01-02', summary: 'control entry' });
-          const changed = tx.applyTransactionSettings(['gbrain.write_trust_tier'], ['agent_written']);
+          const changed = tx.applyTransactionSettings(['tenxbrain.write_trust_tier'], ['agent_written']);
           await Promise.all([written, changed]);
         });
         return ((await engine.getTimeline('notes/control')) as unknown as Array<{ summary: string; trust_tier?: string }>).find((row) => row.summary === 'control entry')?.trust_tier;
@@ -431,10 +431,10 @@ describe('settings calls on one transaction take effect in the order they were c
   test.skipIf(!HAVE_ADDON)('rust: a refused trust apply inside a rolled back nested transaction leaves an unset name unset', async () => {
     const seen = await ARMS[2]!.run((engine) => engine.transaction(async (tx) => {
       const refusal = await tx.transaction(async (inner) => {
-        const why = await outcome(() => inner.applyTransactionSettings(['gbrain.write_trust_tier', 'gbrain.write_origin'], ['not_a_tier', '{}']));
+        const why = await outcome(() => inner.applyTransactionSettings(['tenxbrain.write_trust_tier', 'tenxbrain.write_origin'], ['not_a_tier', '{}']));
         throw Object.assign(new Error('roll the savepoint back'), { why });
       }).catch((error: { why?: string }) => error.why);
-      return { refusal, origin: await tx.readTransactionSettings(['gbrain.write_origin']) };
+      return { refusal, origin: await tx.readTransactionSettings(['tenxbrain.write_origin']) };
     }));
     expect(seen.refusal).toBe('invalid_argument');
     expect(seen.origin).toEqual([null]);
@@ -462,25 +462,25 @@ describe('settings calls on one transaction take effect in the order they were c
         }
       },
     });
-    const names = ['gbrain.order_probe'];
+    const names = ['tenxbrain.order_probe'];
     const values = ['first'];
     const read = (engine.readTransactionSettings as (...a: unknown[]) => Promise<unknown>)(names);
     const apply = (engine.applyTransactionSettings as (...a: unknown[]) => Promise<unknown>)(names, values);
-    names[0] = 'gbrain.other_probe';
+    names[0] = 'tenxbrain.other_probe';
     values[0] = 'second';
     finish();
     await Promise.all([read, apply]);
     expect(received).toEqual([
-      { member: 'readTransactionSettings', args: [['gbrain.order_probe']] },
-      { member: 'applyTransactionSettings', args: [['gbrain.order_probe'], ['first']] },
+      { member: 'readTransactionSettings', args: [['tenxbrain.order_probe']] },
+      { member: 'applyTransactionSettings', args: [['tenxbrain.order_probe'], ['first']] },
     ]);
   });
 
   test('pglite: a page written right after a trust change is stored under it', async () => {
     await pglite.transaction(async (tx) => {
-      await tx.applyTransactionSettings(['gbrain.write_trust_tier'], ['operator_curated']);
+      await tx.applyTransactionSettings(['tenxbrain.write_trust_tier'], ['operator_curated']);
       await Promise.all([
-        tx.applyTransactionSettings(['gbrain.write_trust_tier'], ['agent_written']),
+        tx.applyTransactionSettings(['tenxbrain.write_trust_tier'], ['agent_written']),
         tx.putPage('notes/order-probe', { type: 'note', title: 'Order probe', compiled_truth: 'Order probe body.' } as never),
       ]);
     });
@@ -511,11 +511,11 @@ describe('a caught nested panic', () => {
       });
     }
     const poisoned = Object.create(addon, { Brain: { value: PoisonedBrain } });
-    const engine = openRustEngine({ addon: poisoned, databasePath: mkdtempSync(join(tmpdir(), 'gbrain-aborted-nested-')) });
+    const engine = openRustEngine({ addon: poisoned, databasePath: mkdtempSync(join(tmpdir(), 'tenxbrain-aborted-nested-')) });
     await engine.connect({ engine: 'pglite', database_path: engine.databasePath } as never);
     try {
       const result = await outcome(() => (engine as unknown as BrainEngine).transaction(async (tx) => {
-        await tx.applyTransactionSettings(['gbrain.write_trust_tier'], ['agent_written']);
+        await tx.applyTransactionSettings(['tenxbrain.write_trust_tier'], ['agent_written']);
         await tx.transaction(async () => {
           state.poisoned = true;
           throw Object.assign(new Error('a statement panicked'), { code: 'internal_error' });

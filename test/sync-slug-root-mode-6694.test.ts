@@ -4,7 +4,7 @@
  * Protects: a source rooted at its repository root checkpoints under either pin (both modes give it identical slugs)
  * and keeps the pin it has; a subdirectory source checkpoints under its pin; a pin that changes under a run of a
  * subdirectory source is refused as `slug_root_mode_mismatch`, not as a concurrent-writer `revision_conflict`; and a
- * plain `gbrain sync --no-pull` recovers a checkpoint that already failed that way.
+ * plain `tenxbrain sync --no-pull` recovers a checkpoint that already failed that way.
  * Regression it catches: discovery hardcodes `git-root` at an empty scope while the guard compares the pin, so a
  * `source-root` pin on a root source never checkpoints. No existing test syncs a root source with a pin.
  * Synthetic content only.
@@ -31,7 +31,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 type Mode = 'git-root' | 'source-root';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-slug-mode-6694-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-slug-mode-6694-'));
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const commit = (repo: string, message: string) => { git(repo, 'add', '-A'); git(repo, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid', 'commit', '-qm', message); return git(repo, 'rev-parse', 'HEAD'); };
 const note = (title: string) => `---\ntitle: ${title}\n---\nA synthetic observation about ${title}.\n`;
@@ -44,10 +44,10 @@ describe('#6694 managed-sync checkpoint under a pinned slug_root_mode', () => {
     if (testBackends().includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
   }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
+    await withEnv({ TENX_HOME: home }, async () => { for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); } });
     await closePostgres?.(); rmSync(home, { recursive: true, force: true });
   });
-  const each = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined },
+  const each = (fn: (engine: BrainEngine) => Promise<void>) => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined },
     async () => { for (const engine of engines) await fn(engine); });
 
   async function fixture(engine: BrainEngine, scope: string, pin: Mode | null) {
@@ -118,7 +118,7 @@ describe('#6694 managed-sync checkpoint under a pinned slug_root_mode', () => {
     expect((await checkpoint(engine, f))!.error_message).toContain('pins slug_root_mode=git-root, but this sync ran under source-root');
     expect(await source(engine, f)).toEqual({ last_commit: null, mode: 'git-root' });
     expect(classifySyncFault({ code: 'slug_root_mode_mismatch' })).toMatchObject({ class: 'systemic', needs_human: true });
-    expect(CODES.slug_root_mode_mismatch.fix?.argv).toEqual(['gbrain', 'sync', 'status', '--source', '{source_id}', '--json']);
+    expect(CODES.slug_root_mode_mismatch.fix?.argv).toEqual(['tenxbrain', 'sync', 'status', '--source', '{source_id}', '--json']);
     // Still mismatched: a plain rerun stays refused under the named code.
     expect(JSON.stringify(await outcome(performManagedSync(engine, f.opts)))).toContain('slug_root_mode_mismatch');
     await engine.executeRaw(`UPDATE sources SET config=jsonb_set(config,'{slug_root_mode}','"source-root"') WHERE id=$1`, [f.id]);
@@ -157,7 +157,7 @@ describe('#6694 managed-sync checkpoint under a pinned slug_root_mode', () => {
       if (row?.kind !== 'managed_sync_checkpoint') return;
       moved = true;
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.write_sources',$1,true)", [JSON.stringify([f.id])]);
+        await tx.executeRaw("SELECT set_config('tenxbrain.write_sources',$1,true)", [JSON.stringify([f.id])]);
         await tx.executeRaw("UPDATE sources SET last_commit='0000000000000000000000000000000000000000' WHERE id=$1", [f.id]);
       });
     });

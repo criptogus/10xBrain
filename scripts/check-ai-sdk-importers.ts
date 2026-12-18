@@ -4,18 +4,18 @@
  *
  * Every model provider call must stay observable through `invokeAI`
  * (src/core/ai/invocation-guard.ts): admission guards, the write-inference
- * tripwire and GBRAIN_AI_CALL_LOG all rely on it. This guard fails when a file
+ * tripwire and TENX_AI_CALL_LOG all rely on it. This guard fails when a file
  * outside the allowlist imports a provider SDK as a runtime value (`ai`,
  * `@ai-sdk/*`, `@anthropic-ai/sdk`, `openai`). Type-only imports are fine.
  * The allowlist only shrinks.
  *
- * Seam: GBRAIN_GUARD_ROOT (fixture tree root).
+ * Seam: TENX_GUARD_ROOT (fixture tree root).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 
-const ROOT = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..');
+const ROOT = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..');
 const ANCHOR = 'docs/TESTING.md#ai-sdk-importer-guard';
 const ALLOWLIST_PATH = join(ROOT, 'scripts', 'ai-sdk-importers.allowlist');
 const SDK = /^(ai|openai|@anthropic-ai\/sdk(\/.*)?|@ai-sdk\/.+)$/;
@@ -75,7 +75,7 @@ if (violations.length || stale.length) {
   for (const v of violations) console.error(v);
   for (const f of stale) console.error(`FAIL: scripts/ai-sdk-importers.allowlist lists ${f}, which no longer imports a provider SDK; remove the line (the allowlist only shrinks)`);
   if (violations.length) console.error('Fix:  call the model through src/core/ai/gateway.ts (chat, embed, generate) so the call routes through invokeAI; use `import type` for SDK types.');
-  console.error('Why:  admission guards, the write-inference tripwire and GBRAIN_AI_CALL_LOG observe model calls only through invokeAI.');
+  console.error('Why:  admission guards, the write-inference tripwire and TENX_AI_CALL_LOG observe model calls only through invokeAI.');
   console.error(`See:  ${ANCHOR}`);
   process.exit(1);
 }

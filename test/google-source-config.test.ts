@@ -14,7 +14,7 @@ import { describe, expect, test } from 'bun:test';
 import { parseGoogleSourceConfig } from '../src/core/google/google-source.ts';
 import { CALENDAR_HORIZON_DAYS, CalendarSyncWindow } from '../src/core/google/calendar-window.ts';
 
-const DIR = '/tmp/gbrain-test-google-dir';
+const DIR = '/tmp/tenxbrain-test-google-dir';
 const base = { kind: 'google', g_account: 'A@Example.com', g_services: 'calendar' };
 
 describe('parseGoogleSourceConfig — calendar selection', () => {

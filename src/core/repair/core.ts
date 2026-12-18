@@ -1,5 +1,5 @@
 /**
- * `gbrain repair <kind>` core: one scope resolver, a resumable per-kind cursor,
+ * `tenxbrain repair <kind>` core: one scope resolver, a resumable per-kind cursor,
  * the capacity stop, and the dry-run / apply loop shared by every kind.
  *
  * Every applied item is one coordinated page write (a `put_page` bound to the
@@ -223,7 +223,7 @@ export const REPAIR_ITEM_FAILURE_CODES: ReadonlySet<string> = new Set(['invalid_
  * GBRA-443: the item failures that are the page's own state declining the write (its file differs from the database or is
  * gone, its body is stored in segments, or, GST-2603, its file cannot take a label edit line by line), never a fault of the
  * run: nothing was written, and the next preview lists the item again with its state. A preview-bound apply whose only
- * failures are these is complete (`gbrain repair` exits 0) and counts them in `declined`. A `label_edit_refused` page is
+ * failures are these is complete (`tenxbrain repair` exits 0) and counts them in `declined`. A `label_edit_refused` page is
  * never counted by the run's systemic-failure breaker: it is that page's own file.
  */
 export const REPAIR_DECLINE_CODES: ReadonlySet<string> = new Set(['source_changed', 'page_body_segmented', 'label_edit_refused']);
@@ -291,7 +291,7 @@ export async function resolveRepairScope(engine: BrainEngine, source?: string): 
   const [brain] = await engine.executeRaw<{ brain_id: string }>('SELECT brain_id FROM persistence_brain WHERE singleton=1').catch(() => []);
   const rows = await engine.executeRaw<{ id: string }>(
     `SELECT id FROM sources WHERE archived IS NOT TRUE ${source ? 'AND id=$1' : ''} ORDER BY id`, source ? [source] : []);
-  if (source && !rows.length) throw new OperationError('invalid_params', `Source '${source}' does not exist or is archived.`, 'Run `gbrain sources list` and pass an active source id.');
+  if (source && !rows.length) throw new OperationError('invalid_params', `Source '${source}' does not exist or is archived.`, 'Run `tenxbrain sources list` and pass an active source id.');
   return { brain_id: brain?.brain_id ?? 'host', source_ids: rows.map(row => row.id) };
 }
 
@@ -478,7 +478,7 @@ async function runRepairScoped(ctx: OperationContext, handler: RepairHandler, sc
       llm_cap_remaining_usd: llmLeft(0) } : {}) },
     capacity: counters.map(({ scope: key, resource, used, limit, stop_at }) => ({ scope: key, resource, used, limit, stop_at })),
     resumed_from: resumed, applied: 0, skipped: 0, failed: [], complete: false, ...(plan.warnings?.length ? { warnings: plan.warnings } : {}),
-    apply_command: `gbrain repair ${handler.kind}${opts.sourceFlag ? ` --source ${opts.sourceFlag}` : ''}${(opts.applyArgs ?? []).map(arg => ` ${arg}`).join('')}`
+    apply_command: `tenxbrain repair ${handler.kind}${opts.sourceFlag ? ` --source ${opts.sourceFlag}` : ''}${(opts.applyArgs ?? []).map(arg => ` ${arg}`).join('')}`
       + `${opts.requestId ? ` --request-id ${opts.requestId}` : ''}${opts.keep ? ` --keep ${opts.keep}` : ''}`
       + `${[...(opts.only ?? []).flatMap(path => ['--only', path]), ...(opts.skip ?? []).flatMap(path => ['--skip', path]),
         ...(opts.slugs ?? []).flatMap(slug => ['--slug', slug]), ...(opts.from ? ['--from', opts.from] : []), ...(opts.close ? ['--close'] : []),
@@ -613,7 +613,7 @@ async function runRepairScoped(ctx: OperationContext, handler: RepairHandler, sc
         const perItem = full.resource === 'lifetime_ids' ? 1 : RECEIPT_RESERVATION_FLOOR;
         const needed = Math.ceil((full.used + remaining * perItem) / STOP_RATIO) + 1;
         return stopAfterSettle({ reason: 'capacity', message: `Stopped before crossing 90% of ${full.scope} ${full.resource} (${full.used} of ${full.limit} used; `
-          + `${remaining} item(s) still need ${remaining * perItem} more). Run: gbrain config set ${full.config_key} ${needed} — then rerun \`${result.apply_command}\` to resume.` });
+          + `${remaining} item(s) still need ${remaining * perItem} more). Run: tenxbrain config set ${full.config_key} ${needed} — then rerun \`${result.apply_command}\` to resume.` });
       }
       // GBRA-443: the items from here that fit the admission window, the capacity stop line and one write per page, applied as one run.
       if (handler.applyBatch && !llm && batchCap > 1) {
@@ -650,7 +650,7 @@ async function runRepairScoped(ctx: OperationContext, handler: RepairHandler, sc
         const { systemic: heldStop } = items.record(`${item.source_id}:${item.slug}`, applied.failure);
         if (heldStop) {
           return stopAfterSettle({ reason: heldStop.code, message: redactConnectionInfo(`${heldStop.message} Fix the shared cause, then rerun \`${result.apply_command}\` to resume.`),
-            fix: readFix(`Previews ${handler.kind} again (read-only) to show whether the shared cause is gone.`, { argv: ['gbrain', 'repair', handler.kind, ...(opts.sourceFlag ? ['--source', opts.sourceFlag] : []), '--json'] }) });
+            fix: readFix(`Previews ${handler.kind} again (read-only) to show whether the shared cause is gone.`, { argv: ['tenxbrain', 'repair', handler.kind, ...(opts.sourceFlag ? ['--source', opts.sourceFlag] : []), '--json'] }) });
         }
       } else items.succeed();
       if (typeof applied === 'object' ? applied.applied : applied) result.applied++;
@@ -671,7 +671,7 @@ async function runRepairScoped(ctx: OperationContext, handler: RepairHandler, sc
         if (owner.alive) { await advance(item.cursor); continue; }
         await writeCursor(ctx.engine, handler.kind, scope, cursorNow(), runId, opts.expect);
         result.stopped = { ...pendingStop(`, and nothing here publishes it (${owner.owner})`),
-          fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', item.source_id, '--json'], consent: [], actor: 'host_admin', requires_exclusive: false,
+          fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', item.source_id, '--json'], consent: [], actor: 'host_admin', requires_exclusive: false,
             why: `No consumer on this host publishes the accepted repairs (${owner.owner}). Status names the owner, read-only; restart it, then rerun ${result.apply_command}.` } };
         return finish();
       }
@@ -682,7 +682,7 @@ async function runRepairScoped(ctx: OperationContext, handler: RepairHandler, sc
       }
       if (writerHeld(error)) {
         return stopAfterSettle({ reason: error.code, message: `The canonical writer for source '${item.source_id}' is held (${error.code}). `
-          + `Inspect it with: gbrain sources writer status ${item.source_id} — then rerun \`${result.apply_command}\` to resume.` });
+          + `Inspect it with: tenxbrain sources writer status ${item.source_id} — then rerun \`${result.apply_command}\` to resume.` });
       }
       // GBRA-133: a deadlock, a serialization failure or a lost database connection stops the run with what it applied and
       // the resume command in the result (the cursor stays before this item), instead of ending the command with no record.
@@ -692,7 +692,7 @@ async function runRepairScoped(ctx: OperationContext, handler: RepairHandler, sc
         return stopAfterSettle({ reason: database.code, message: redactConnectionInfo(`Stopped at ${item.source_id}:${item.slug}: the database refused this item`
           + `${typeof sqlstate === 'string' ? ` (${sqlstate})` : ''}: ${database.message.slice(0, 300)}. The items before it stay applied `
           + `(${remaining} item(s) still pending). Rerun \`${result.apply_command}\` to resume from this item.`),
-          fix: readFix(`Previews ${handler.kind} again (read-only) to show whether the database accepts work again.`, { argv: ['gbrain', 'repair', handler.kind, ...(opts.sourceFlag ? ['--source', opts.sourceFlag] : []), '--json'] }) });
+          fix: readFix(`Previews ${handler.kind} again (read-only) to show whether the database accepts work again.`, { argv: ['tenxbrain', 'repair', handler.kind, ...(opts.sourceFlag ? ['--source', opts.sourceFlag] : []), '--json'] }) });
       }
       // An apply bound to an approved preview (`--expect`) applies that set or answers why not; only the kinds' own refusals continue it.
       if (opts.expect && !(error instanceof OperationError && REPAIR_ITEM_FAILURE_CODES.has(error.code))) {
@@ -701,14 +701,14 @@ async function runRepairScoped(ctx: OperationContext, handler: RepairHandler, sc
         const code = error instanceof OperationError ? error.code : classifyItemFailure(error).code;
         return stopAfterSettle({ reason: code, message: redactConnectionInfo(`Stopped at ${item.source_id}:${item.slug} (${code}): ${(error instanceof Error ? error.message : String(error)).slice(0, 300)} `
           + `Pages of its batch after it that were already published are counted in this result. Fix this page, then rerun \`${result.apply_command}\`.`),
-          fix: readFix(`Previews ${handler.kind} again (read-only) to show this page's current state.`, { argv: ['gbrain', 'repair', handler.kind, ...(opts.sourceFlag ? ['--source', opts.sourceFlag] : []), '--json'] }) });
+          fix: readFix(`Previews ${handler.kind} again (read-only) to show this page's current state.`, { argv: ['tenxbrain', 'repair', handler.kind, ...(opts.sourceFlag ? ['--source', opts.sourceFlag] : []), '--json'] }) });
       }
       const carried = error instanceof OperationError && (error.code === 'label_edit_refused' || item.retried === true && REPAIR_DECLINE_CODES.has(error.code));
       const { failure, systemic: stop } = carried ? { failure: { ...classifyItemFailure(error), key: `${item.source_id}:${item.slug}` }, systemic: null }
         : items.record(`${item.source_id}:${item.slug}`, error);
       if (stop) {
         return stopAfterSettle({ reason: stop.code, message: redactConnectionInfo(`${stop.message} Fix the shared cause, then rerun \`${result.apply_command}\` to resume.`),
-          fix: readFix(`Previews ${handler.kind} again (read-only) to show whether the shared cause is gone.`, { argv: ['gbrain', 'repair', handler.kind, ...(opts.sourceFlag ? ['--source', opts.sourceFlag] : []), '--json'] }) });
+          fix: readFix(`Previews ${handler.kind} again (read-only) to show whether the shared cause is gone.`, { argv: ['tenxbrain', 'repair', handler.kind, ...(opts.sourceFlag ? ['--source', opts.sourceFlag] : []), '--json'] }) });
       }
       // A per-item failure: recorded, nothing written, no cursor for it; the next full scan retries it (PR #6459, GBRA-130).
       const message = redactConnectionInfo(failure.message);
@@ -737,7 +737,7 @@ async function runRepairScoped(ctx: OperationContext, handler: RepairHandler, sc
 function failedEntry(kind: string, item: RepairItem, failure: ItemFailure): RepairResult['failed'][number] {
   return { item: `${item.source_id}:${item.slug}`, source_id: item.source_id, slug: item.slug, reason: failure.code, message: redactConnectionInfo(failure.message), retry: 'next_full_scan',
     fix: readFix(`Previews ${kind} for source ${item.source_id} (read-only); it lists ${item.slug} again with its current state. A run with no stored cursor retries it.`,
-      { argv: ['gbrain', 'repair', kind, '--source', item.source_id, '--json'] }) };
+      { argv: ['tenxbrain', 'repair', kind, '--source', item.source_id, '--json'] }) };
 }
 
 /**

@@ -21,7 +21,7 @@ import { withEnv } from './helpers/with-env.ts';
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 function repo(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-index-lock-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-index-lock-'));
   git(root, 'init', '-q');
   git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
   writeFileSync(join(root, 'a.md'), 'first\n');
@@ -66,7 +66,7 @@ test('a linked worktree resolves its own index lock from git', async () => {
 
 test('an aborted git run that held the lock leaves it in place; the next attempt is contention, not a target failure', async () => {
   const root = repo();
-  const bin = mkdtempSync(join(tmpdir(), 'gbrain-slow-git-'));
+  const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-slow-git-'));
   try {
     // A git whose `add` takes the index lock and hangs, standing in for a git killed mid-write.
     const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
@@ -95,7 +95,7 @@ PATH='${process.env.PATH}' exec ${realGit} "$@"
 
 /** A git whose `add` exits 128 with the given refusal (written by the shim script); every other command is the real git. */
 function refusingGit(refusal: string): { bin: string; path: string } {
-  const bin = mkdtempSync(join(tmpdir(), 'gbrain-refusing-git-'));
+  const bin = mkdtempSync(join(tmpdir(), 'tenxbrain-refusing-git-'));
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   writeFileSync(join(bin, 'git'), `#!/bin/sh
 root=""; prev=""
@@ -107,7 +107,7 @@ PATH='${process.env.PATH}' exec ${realGit} "$@"
 }
 
 test('a checkout path with an apostrophe still resolves its index lock', async () => {
-  const parent = mkdtempSync(join(tmpdir(), 'gbrain-apostrophe-'));
+  const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-apostrophe-'));
   const root = join(parent, "owner's-brain");
   try {
     execFileSync('mkdir', [root]);
@@ -142,7 +142,7 @@ test('a ref lock with the same wording is not the checkout index lock', async ()
 });
 
 test('a lock reported under another spelling of the checkout (symlink) or under a path with a newline is still the index lock', async () => {
-  const parent = mkdtempSync(join(tmpdir(), 'gbrain-spelling-'));
+  const parent = mkdtempSync(join(tmpdir(), 'tenxbrain-spelling-'));
   try {
     const real = join(parent, 'line\nbreak-brain');
     execFileSync('mkdir', [real]);

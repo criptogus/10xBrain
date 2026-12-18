@@ -1,7 +1,7 @@
 /**
- * GST-2568: `gbrain repair file-drift` with a selection and no `--prefer`: a read-only comparison of each selected page
- * with its file that needs no winner. Per page it reports what differs (frontmatter, body, both, or nothing once gbrain's
- * own normalisation is read: `none`), which side is newer by the evidence gbrain has (the file's last commit time at HEAD,
+ * GST-2568: `tenxbrain repair file-drift` with a selection and no `--prefer`: a read-only comparison of each selected page
+ * with its file that needs no winner. Per page it reports what differs (frontmatter, body, both, or nothing once tenxbrain's
+ * own normalisation is read: `none`), which side is newer by the evidence tenxbrain has (the file's last commit time at HEAD,
  * the page's `updated_at`), and what a repair would do. It writes nothing: no artifact, no approved set, no hold change.
  *
  * Git is the parent, so a newer file is the side a repair takes (`--prefer file`). A page that changed after its file's
@@ -135,18 +135,18 @@ async function earlierVersionHeld(engine: BrainEngine, sourceId: string, slug: s
 export function newerPageParagraph(sourceId: string, slug: string, evidence: DriftEvidence): string {
   const what = evidence.differs === 'both' ? 'body and frontmatter' : evidence.differs === 'body' ? 'body' : `frontmatter (${evidence.keys.join(', ')})`;
   return `page ${slug} changed after its file was last committed (page updated ${evidence.page_updated_at}, ${evidence.path} committed ${evidence.file_committed_at}) and its ${what} differs, `
-    + `so letting the file win may drop a database edit; it stays held for a person. updated_at also moves on gbrain's own writes (a retype), so read both sides first. `
-    + `To keep the file, preview gbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer file. To keep the page, preview it with --prefer database instead (its apply would rewrite the file from the page and needs the user's consent), or carry the edit into the file, commit it and run gbrain sync --source ${sourceId}.`;
+    + `so letting the file win may drop a database edit; it stays held for a person. updated_at also moves on tenxbrain's own writes (a retype), so read both sides first. `
+    + `To keep the file, preview tenxbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer file. To keep the page, preview it with --prefer database instead (its apply would rewrite the file from the page and needs the user's consent), or carry the edit into the file, commit it and run tenxbrain sync --source ${sourceId}.`;
 }
 
 /**
  * GST-2869 / whole-class: what settles a read-only mirror's differing held pages. The whole-class preview lists every held page of
  * the side whose file is newer for one approval and its apply imports each file into its page database-only (no file is written);
- * a page edited in gbrain after its file stays held for a person.
+ * a page edited in tenxbrain after its file stays held for a person.
  */
 export function mirrorDriftRoute(sourceId: string, side = 'unknown'): string {
-  return `this source is a read-only mirror: gbrain repair file-drift --source ${sourceId} --held --side ${side} --prefer file --whole-class previews every held page of that side whose file is newer for one approval, `
-    + `and its apply imports each file into its page database-only (nothing is written to the checkout); a page edited in gbrain after its file was committed stays held for a person (kept_newer_page)`;
+  return `this source is a read-only mirror: tenxbrain repair file-drift --source ${sourceId} --held --side ${side} --prefer file --whole-class previews every held page of that side whose file is newer for one approval, `
+    + `and its apply imports each file into its page database-only (nothing is written to the checkout); a page edited in tenxbrain after its file was committed stays held for a person (kept_newer_page)`;
 }
 
 /**
@@ -155,9 +155,9 @@ export function mirrorDriftRoute(sourceId: string, side = 'unknown'): string {
  * purged_differs page has no deletion to keep, so it names only the writable route. Never a --prefer file preview.
  */
 export function mirrorDeletedRoute(sourceId: string, state: string): string {
-  const writable = `the user makes the source writable (gbrain sources mirror-writable ${sourceId}) and picks a side`;
+  const writable = `the user makes the source writable (tenxbrain sources mirror-writable ${sourceId}) and picks a side`;
   if (state !== 'tombstone_edited') return `this source is a read-only mirror, so its file can't be removed; to settle the page ${writable}`;
-  return `this source is a read-only mirror: to keep the deletion, preview gbrain repair file-drift --source ${sourceId} --held --side deleted --state tombstone_edited --prefer database `
+  return `this source is a read-only mirror: to keep the deletion, preview tenxbrain repair file-drift --source ${sourceId} --held --side deleted --state tombstone_edited --prefer database `
     + `(the apply records the kept deletion on the hold and writes nothing); to bring the page back from its file instead, ${writable}`;
 }
 
@@ -232,7 +232,7 @@ export async function assessFileGoneDeletion(
   const moved = await readMovedPage(engine, { sourceId, root, old: { page_id: now.ghost.page_id, slug, revision: now.ghost.revision, path: now.ghost.path }, provenance: deletedBy });
   if (moved.verdict === 'moved') return { eligible: false, skip: 'moved_to', detail: `${moved.detail}; nothing is written for it here. Fold it into ${moved.survivor.slug} instead (its alias, links, facts, timeline and saved versions carried, the old page soft-deleted and restorable): ${shellQuote(movedPagesPreviewArgv(sourceId, slug))}`, ghost: now.ghost, owner: now.owner, root, provenance: deletedBy };
   if (opts.prefer === 'file' && sourceDbOnlyVerdict(root, slug) === 'unknown') return { eligible: false, skip: 'storage_invalid',
-    detail: `gbrain.yml's storage section is invalid or ambiguous about db_only, so whether ${slug} is database-only is unknown and --prefer file would delete it (#8007): run gbrain storage status, fix gbrain.yml, commit it, then sync source ${sourceId} again`, ghost: now.ghost, owner: now.owner, root, provenance: deletedBy };
+    detail: `tenxbrain.yml's storage section is invalid or ambiguous about db_only, so whether ${slug} is database-only is unknown and --prefer file would delete it (#8007): run tenxbrain storage status, fix tenxbrain.yml, commit it, then sync source ${sourceId} again`, ghost: now.ghost, owner: now.owner, root, provenance: deletedBy };
   if (opts.detachNeverCommitted) return { eligible: true, ghost: now.ghost, owner: now.owner, root, provenance: deletedBy };
   const backing = opts.prefer === 'file' ? await ghostBacking(engine, now.ghost, now.owner, deletedBy) : 'file_backed';
   if (backing !== 'file_backed') return { eligible: false, skip: backing, detail: ghostKeptDetail(backing, now.ghost, root), ghost: now.ghost, owner: now.owner, root, provenance: deletedBy };
@@ -243,10 +243,10 @@ export async function assessFileGoneDeletion(
 
 function fileGoneCompareWhy(sourceId: string, slug: string, hold: GitHoldRecord | undefined, side: string | undefined, assessment: FileGoneAssessment): string {
   const heldFileGone = isHeldFileGoneTarget(hold);
-  const slugDb = shellQuote(['gbrain', 'repair', 'file-drift', '--source', sourceId, '--slug', slug, '--prefer', 'database']);
-  const slugFile = shellQuote(['gbrain', 'repair', 'file-drift', '--source', sourceId, '--slug', slug, '--prefer', 'file']);
-  const syncCmd = shellQuote(['gbrain', 'sync', '--source', sourceId, '--no-pull']);
-  const deleteCmd = shellQuote(['gbrain', 'delete', slug, '--source-id', sourceId]);
+  const slugDb = shellQuote(['tenxbrain', 'repair', 'file-drift', '--source', sourceId, '--slug', slug, '--prefer', 'database']);
+  const slugFile = shellQuote(['tenxbrain', 'repair', 'file-drift', '--source', sourceId, '--slug', slug, '--prefer', 'file']);
+  const syncCmd = shellQuote(['tenxbrain', 'sync', '--source', sourceId, '--no-pull']);
+  const deleteCmd = shellQuote(['tenxbrain', 'delete', slug, '--source-id', sourceId]);
   const prefix = 'the page has no file at the last commit, so letting the file win would delete the page; that is never the default here';
   const goneFromCommit = assessment.eligible || (!['deletion_uncommitted', 'unknown_deletion_state'].includes(assessment.skip) && !assessment.skip.startsWith('unknown_'));
   if (heldFileGone) {
@@ -255,7 +255,7 @@ function fileGoneCompareWhy(sourceId: string, slug: string, hold: GitHoldRecord 
       return `${prefix}. Keep it with ${keepDb} (recreates the file), or preview --held --side deleted --state file_gone --prefer file for a deletion you intend`;
     }
     if (assessment.skip === 'ghost_never_committed' && assessment.provenance?.kind === 'never_committed') {
-      const detachCmd = shellQuote(['gbrain', 'repair', 'file-drift', '--source', sourceId, '--held', '--side', 'deleted', '--state', 'file_gone', '--provenance', 'never_committed', '--prefer', 'database']);
+      const detachCmd = shellQuote(['tenxbrain', 'repair', 'file-drift', '--source', sourceId, '--held', '--side', 'deleted', '--state', 'file_gone', '--provenance', 'never_committed', '--prefer', 'database']);
       return `${prefix}. ${assessment.detail}; or keep it database-only with ${detachCmd}, or delete it by hand (${deleteCmd})`;
     }
     if (assessment.skip === 'ghost_never_committed') {
@@ -294,20 +294,20 @@ export async function comparePage(engine: BrainEngine, sourceId: string, target:
     if (live.reason === 'agrees') {
       const due = hold ? holdRescreenDue(hold, false) : false;
       return { item, slug, ...held, ...(live.path ? { path: live.path } : {}), would: hold ? 'release_hold' : 'no_drift',
-        why: !hold ? 'the page and its file agree' : due ? 'the page and its file agree once gbrain\'s own normalisation is read; the next sync releases the hold with no write'
-          : `the page and its file agree; gbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer file previews the release` };
+        why: !hold ? 'the page and its file agree' : due ? 'the page and its file agree once tenxbrain\'s own normalisation is read; the next sync releases the hold with no write'
+          : `the page and its file agree; tenxbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer file previews the release` };
     }
     const mirrorHeld = !!hold && side !== 'deleted' && target.mirror === true;
     if (live.still_present !== true) return { item, slug, ...held, would: live.still_present === false ? 'no_drift' : 'unknown', why: live.message ? `${live.reason}: ${live.message}` : live.reason };
     const { path, ...evidence } = await readDriftEvidence(engine, sourceId, slug, assessmentAt);
     const base = { item, slug, ...held, path, evidence };
-    if (evidence.differs === 'none') return { ...base, would: hold ? 'release_hold' : 'no_drift', why: 'nothing differs once gbrain\'s own normalisation is read' };
+    if (evidence.differs === 'none') return { ...base, would: hold ? 'release_hold' : 'no_drift', why: 'nothing differs once tenxbrain\'s own normalisation is read' };
     const earlier = side === 'unknown' ? await earlierVersionHeld(engine, sourceId, slug) : null;
     if (earlier) return { ...base, would: 'prefer_file', why: `page ${slug} equals ${path} at blob ${earlier.slice(0, 12)}, an earlier version, so only the file moved since (Git is the parent): `
-      + `gbrain sources retry-held ${sourceId} re-screens it and the next gbrain sync --source ${sourceId} --no-pull imports the file, with no repair`
+      + `tenxbrain sources retry-held ${sourceId} re-screens it and the next tenxbrain sync --source ${sourceId} --no-pull imports the file, with no repair`
       + (evidence.file_uncommitted ? `; ${path} also has uncommitted bytes, so sync holds it worktree_dirty until they are committed or restored` : '') };
     if (evidence.newer === 'file') return { ...base, would: 'prefer_file', why: mirrorHeld ? `${path} was committed after the page last changed, so the file wins (Git is the parent); ${mirrorDriftRoute(sourceId, side)}`
-      : `${path} was committed after the page last changed, so the file wins (Git is the parent): gbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer file` };
+      : `${path} was committed after the page last changed, so the file wins (Git is the parent): tenxbrain repair file-drift --source ${sourceId} --slug ${slug} --prefer file` };
     if (evidence.newer === 'database') return { ...base, would: 'needs_human', why: mirrorHeld ? `page ${slug} changed after ${path} was last committed (page updated ${evidence.page_updated_at}, file committed ${evidence.file_committed_at}), so a person decides which side to keep; ${mirrorDriftRoute(sourceId, side)}`
       : newerPageParagraph(sourceId, slug, { path, ...evidence }) };
     return { ...base, would: 'needs_human', why: evidence.file_uncommitted ? `${path} has uncommitted bytes, so which side is newer is unknown; commit or restore the file, then compare again`

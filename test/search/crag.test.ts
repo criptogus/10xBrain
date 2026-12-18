@@ -108,7 +108,7 @@ describe('shouldEscalateRetrieval / confidenceRank (#1663)', () => {
   });
 });
 
-// gbrain-evals A4-2: on the keyword path every natural question graded
+// tenxbrain-evals A4-2: on the keyword path every natural question graded
 // moderate, although the rank-1 row was an OR-relaxed match for 120 of 120
 // unanswerable questions (and 80 of 120 answerable ones).
 describe('A4-2: an OR-relaxed keyword top is weak', () => {

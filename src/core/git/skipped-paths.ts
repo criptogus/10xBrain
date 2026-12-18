@@ -263,9 +263,9 @@ export function buildSparseSkippedError(
     return d === '.' ? '' : d;
   }).filter(Boolean))].sort();
   const argv = peer
-    ? ['gbrain', 'git', 'commit-push', '--dry-run', '--path', peer.root]
+    ? ['tenxbrain', 'git', 'commit-push', '--dry-run', '--path', peer.root]
     : coneDirs.length ? ['git', '-C', root, 'sparse-checkout', 'add', '--', ...coneDirs] : ['git', '-C', root, 'sparse-checkout', 'disable'];
-  const verifyArgv = peer ? ['gbrain', 'git', 'commit-push', '--dry-run', '--path', peer.root] : ['git', '-C', root, 'sparse-checkout', 'list'];
+  const verifyArgv = peer ? ['tenxbrain', 'git', 'commit-push', '--dry-run', '--path', peer.root] : ['git', '-C', root, 'sparse-checkout', 'list'];
   const canonicalNote = peer
     ? ' This checkout shares Git origin ' + peer.origin + ' with registered canonical checkout ' + peer.root + (peer.source_id ? ' (' + peer.source_id + ')' : '') + '.'
     : '';
@@ -273,7 +273,7 @@ export function buildSparseSkippedError(
     'commit_paths_skipped',
     'git did not commit ' + skipped.length + ' named path(s) in ' + root + ' because this checkout is a sparse checkout whose active cone excludes them: ' + meta.list + '.' + canonicalNote + ' ' + meta.rest,
     peer
-      ? 'Write and commit these paths in the canonical full checkout instead: gbrain git commit-push --path ' + peer.root + ' -m <msg> -- <paths>.'
+      ? 'Write and commit these paths in the canonical full checkout instead: tenxbrain git commit-push --path ' + peer.root + ' -m <msg> -- <paths>.'
       : 'Commit from a canonical full checkout of this brain, or with the user\'s agreement expand the sparse-checkout cone (' + argv.join(' ') + ') and rerun the same commit-push.',
     {
       reason: 'sparse_out_of_cone',
@@ -495,11 +495,11 @@ export function assertNoUnmergedPaths(root: string, rel: string[]): void {
   if (unmerged.length) {
     const list = `${unmerged.slice(0, 10).join(', ')}${unmerged.length > 10 ? ', ...' : ''}`;
     throw opError('commit_paths_unmerged', `${unmerged.length} named file(s) still have unresolved merge conflicts in the index: ${list}.`,
-      `Nothing was staged or committed. Resolve each file first with the user: edit out the conflict markers, keeping the changes from both sides that belong in the file (one side may be a write gbrain made), and mark it resolved with git add -- <file>. Then rerun the commit. git ls-files -u -- <file> prints nothing once it is resolved.`,
+      `Nothing was staged or committed. Resolve each file first with the user: edit out the conflict markers, keeping the changes from both sides that belong in the file (one side may be a write tenxbrain made), and mark it resolved with git add -- <file>. Then rerun the commit. git ls-files -u -- <file> prints nothing once it is resolved.`,
       { detail: JSON.stringify({ paths: unmerged }), fix: { ask_user: true, consent: [], actor: 'user', requires_exclusive: false,
         argv: ['git', '-C', root, 'diff', '--', ...literalPathspecs(unmerged)],
         why: 'Shows the conflict in each file; committing now would publish the conflict markers as the file content.',
-        user_message: `These files still have unresolved merge conflicts (${list}), for example after a merge, rebase or stash pop that stopped on a conflict. Resolve each one keeping the changes from both sides that belong in the file (one side may be a write gbrain made), mark it resolved with git add, then commit again?`,
+        user_message: `These files still have unresolved merge conflicts (${list}), for example after a merge, rebase or stash pop that stopped on a conflict. Resolve each one keeping the changes from both sides that belong in the file (one side may be a write tenxbrain made), mark it resolved with git add, then commit again?`,
         verify: { argv: ['git', '-C', root, 'ls-files', '-u', '--', ...literalPathspecs(unmerged)] },
         docs: 'docs/guides/shared-checkout-git.md#outcomes' } });
   }

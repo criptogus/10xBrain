@@ -1,6 +1,6 @@
 /**
  * The mention pass: keeps entity pages' derived aliases and every page's
- * `link_source='mentions'` links current, incrementally, from `gbrain extract
+ * `link_source='mentions'` links current, incrementally, from `tenxbrain extract
  * --stale` and the managed stale path (sync's inline extraction stays
  * link-only).
  *
@@ -201,7 +201,7 @@ async function writeStatus(engine: Pick<BrainEngine, 'executeRaw'>, sourceId: st
  * keys or status rows: a journaled disable locks its origin pages, which a cross-source batch holding the status row links to.
  */
 async function lockMentionSources(tx: Pick<BrainEngine, 'executeRaw'>, sourceIds: string[], shared: boolean): Promise<void> {
-  await tx.executeRaw(`SELECT count(${shared ? 'pg_advisory_xact_lock_shared' : 'pg_advisory_xact_lock'}(hashtext('gbrain:mention-publish:' || s)::bigint))
+  await tx.executeRaw(`SELECT count(${shared ? 'pg_advisory_xact_lock_shared' : 'pg_advisory_xact_lock'}(hashtext('tenxbrain:mention-publish:' || s)::bigint))
     FROM (SELECT DISTINCT s FROM unnest($1::text[]) AS x(s) ORDER BY s) k`, [sourceIds]);
 }
 
@@ -678,7 +678,7 @@ async function saveAllEntries(
       unscannedAfter = matched.through;
     }
     await engine.transaction(async tx => {
-      await tx.executeRaw('SELECT pg_advisory_xact_lock(hashtext($1)::bigint)', [`gbrain:mention-entries:${d.sourceId}`]);
+      await tx.executeRaw('SELECT pg_advisory_xact_lock(hashtext($1)::bigint)', [`tenxbrain:mention-entries:${d.sourceId}`]);
       const locked = await readSavedEntries(tx, [d.sourceId]);
       // Another sweep saved first: its pages and generation are authoritative; this pass's scan fails its conditional publish.
       if (locked.length !== d.before.length || locked.some(k => !d.beforeKeys.has(entryKey(k)))) return;
@@ -791,7 +791,7 @@ async function reconcileSource(engine: BrainEngine, sourceId: string, gazetteer:
           from_source_id: p.source_id, to_source_id: m.source_id })));
       const write = async () => {
         if (drop.length) await tx.executeRaw('DELETE FROM links WHERE id = ANY($1::int[])', [drop]);
-        return add.length ? await tx.addLinksBatch(add, { auditSite: 'extract.mentions' }) : 0; // gbrain-allow-direct-insert: mention pass — reconciling write of the scan's own plain mention rows
+        return add.length ? await tx.addLinksBatch(add, { auditSite: 'extract.mentions' }) : 0; // tenxbrain-allow-direct-insert: mention pass — reconciling write of the scan's own plain mention rows
       };
       const dropped = new Set(existing.filter(r => drop.includes(Number(r.id))).map(r => Number(r.from_page_id)));
       const changed = fresh.filter(p => dropped.has(Number(p.id))).map(p => p.slug).concat(add.map(link => link.from_slug));

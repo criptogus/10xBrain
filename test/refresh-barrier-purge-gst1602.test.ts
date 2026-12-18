@@ -64,7 +64,7 @@ async function seed(f: RefreshFixture): Promise<{ stagingId: string; factId: num
 }
 
 test('purge_fact cancels a deferred write holding the claim in its staged body instead of refusing until the refresh ends', () =>
-  withEnv({ GBRAIN_REFRESH_BARRIER: '1' }, async () => {
+  withEnv({ TENX_REFRESH_BARRIER: '1' }, async () => {
     resetWriteSwitches();
     for (const engine of engines) await withRefreshFixture(engine, async f => {
       const { stagingId, factId, incarnation } = await seed(f);

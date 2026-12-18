@@ -18,7 +18,7 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
   await engine.setConfig('version', String(LATEST_VERSION));
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-delegation-test-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-delegation-test-'));
 });
 afterEach(() => rmSync(auditDir, { recursive: true, force: true }));
 
@@ -37,7 +37,7 @@ function ctx(extra: Record<string, unknown> = {}): any {
     auth: { clientId: 'client', principal: { kind: 'oauth_client', id: 'client' }, scopes: ['agent'], sourceId: 'default' }, ...extra };
 }
 async function submit(params: Record<string, unknown> = {}, context = ctx()): Promise<any> {
-  return withEnv({ GBRAIN_AUDIT_DIR: auditDir }, () => operationsByName.submit_agent.handler(context, { prompt: 'read the fixture', ...params }));
+  return withEnv({ TENX_AUDIT_DIR: auditDir }, () => operationsByName.submit_agent.handler(context, { prompt: 'read the fixture', ...params }));
 }
 
 describe('delegation admission and submitted permission ceiling', () => {
@@ -128,7 +128,7 @@ describe('delegation admission and submitted permission ceiling', () => {
   });
   it('atomically admits exactly the configured count across queues', async () => {
     await seed({ cap: 2 });
-    const results = await withEnv({ GBRAIN_AUDIT_DIR: auditDir }, () => Promise.allSettled(
+    const results = await withEnv({ TENX_AUDIT_DIR: auditDir }, () => Promise.allSettled(
       Array.from({ length: 8 }, (_, i) => operationsByName.submit_agent.handler(ctx(), { prompt: `request ${i}`, queue: `queue-${i}` }))));
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(2);
     const jobs = await engine.executeRaw<{ data: any }>("SELECT data FROM minion_jobs WHERE name='subagent'");

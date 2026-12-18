@@ -5,7 +5,7 @@ Part of the store contract in [rust/README.md](../../README.md) ("The brain stor
 A wanted link is a link reference whose target page does not exist yet (`src/core/wanted-links.ts`).
 PGLite and Postgres keep them in the `wanted_links` table. The writes run the SQL that
 `src/core/wanted-links-store.ts` ran through `executeRaw`, now in `src/core/engine-sql/wanted-links.ts`.
-The store keeps one record per row (`crates/gbrain-store/src/wanted_links.rs`).
+The store keeps one record per row (`crates/10xbrain-store/src/wanted_links.rs`).
 
 | JS | Resolves | Mirrors |
 | --- | --- | --- |

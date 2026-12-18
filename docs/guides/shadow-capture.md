@@ -3,7 +3,7 @@
 Shadow capture records every call your brain makes to its storage engine, reads and writes, into private files on
 the brain's own machine. It is the first half of [shadow replay](shadow-replay.md), which replays each night's
 recording on private PGLite and Rust copies to find where the Rust engine answers differently. Nothing leaves the
-machine. Capture alone replays nothing; run `gbrain engine shadow replay` for that.
+machine. Capture alone replays nothing; run `10xbrain engine shadow replay` for that.
 
 **Say to your agent:** *"Turn on shadow capture for my brain."*
 
@@ -14,18 +14,18 @@ machine. Capture alone replays nothing; run `gbrain engine shadow replay` for th
 ## What you see
 
 ```bash
-gbrain engine shadow capture on --yes        # turns capture on and starts a recording
-gbrain engine shadow capture status          # on/off, the current recording, recording processes, bytes recorded
-gbrain engine shadow capture off             # every recording process stops at its next write; deletes nothing
-gbrain engine shadow capture delete --yes    # deletes every recording and lists what it deleted
+10xbrain engine shadow capture on --yes        # turns capture on and starts a recording
+10xbrain engine shadow capture status          # on/off, the current recording, recording processes, bytes recorded
+10xbrain engine shadow capture off             # every recording process stops at its next write; deletes nothing
+10xbrain engine shadow capture delete --yes    # deletes every recording and lists what it deleted
 ```
 
 Capture is off by default. A brain that never turned it on loads none of the capture code. After `capture on`,
-restart long-running gbrain processes (`gbrain serve`, an MCP server): only engines opened after capture is on
-record. `GBRAIN_SHADOW_CAPTURE=off` turns capture off for any process started with it, whatever the setting says.
+restart long-running 10xbrain processes (`10xbrain serve`, an MCP server): only engines opened after capture is on
+record. `TENX_SHADOW_CAPTURE=off` turns capture off for any process started with it, whatever the setting says.
 A call that starts while capture is off is never recorded, even if it ends after capture is on again. Turning capture
 off and then on starts a fresh recording, because the calls made while it was off are in no recording; `on` while
-capture is already on keeps the current one. A gbrain process that closes its brain stops checking for seals and
+capture is already on keeps the current one. A 10xbrain process that closes its brain stops checking for seals and
 removes its `recorders/` file once everything it holds is written.
 
 Answers never change and never wait on capture. A capture fault (a full disk, an unwritable folder) drops records,
@@ -33,7 +33,7 @@ counts what it dropped as a gap, and never reaches the brain process.
 
 ## What it keeps, and where
 
-Everything lives under `<gbrain home>/shadow/<brain>/capture/`, in owner-only files (mode 0600, folders 0700):
+Everything lives under `<10xbrain home>/shadow/<brain>/capture/`, in owner-only files (mode 0600, folders 0700):
 
 | Path | What it holds |
 |---|---|
@@ -48,9 +48,9 @@ those limits) until you delete it or a purge removes it.
 
 ## Purge
 
-When you purge a page or fact, gbrain writes a line to its purge log before the purge commits. Any new purge-log
+When you purge a page or fact, 10xbrain writes a line to its purge log before the purge commits. Any new purge-log
 line, or a purge log that cannot be read, deletes every recording at once in the process that purged, whatever state
-the recording is in, whether capture is on, off or turned off with `GBRAIN_SHADOW_CAPTURE=off` (as long as the
+the recording is in, whether capture is on, off or turned off with `TENX_SHADOW_CAPTURE=off` (as long as the
 brain has a capture folder). Other processes check before every write. A record still in memory from before the
 purge is dropped, never written into the next recording (each record belongs to the recording that was current when
 its call started, not to a clock time). If a deletion stops part way (a crash, a file that cannot be removed), the
@@ -60,7 +60,7 @@ checks the source so that a new path cannot skip it. No physical secure-erase is
 
 ## Delete and the replay lock
 
-`capture delete` and `gbrain engine shadow stop --delete` share one delete path. It takes the replay lock first and
+`capture delete` and `10xbrain engine shadow stop --delete` share one delete path. It takes the replay lock first and
 refuses with `shadow_replay_busy` while a replay holds it. A lock a crashed run left behind is never taken over
 automatically; the error names the file to remove. `stop --delete` also takes the restore drill's lock first and refuses
 with `drill_running` (exit 1, nothing stopped or deleted) while a drill holds it; see

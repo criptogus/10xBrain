@@ -34,7 +34,7 @@ afterAll(() => {
   for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 });
 
-function makeTempDir(prefix = 'gbrain-doc-del-guard-'): string {
+function makeTempDir(prefix = 'tenxbrain-doc-del-guard-'): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
@@ -147,7 +147,7 @@ describe('unit helpers', () => {
     expect(hasWaiverLabel(['documentation', 'bug'])).toBe(false);
     expect(parseLabels({ PR_LABELS: '' })).toEqual([]);
 
-    const eventDir = makeTempDir('gbrain-doc-del-event-');
+    const eventDir = makeTempDir('tenxbrain-doc-del-event-');
     const eventPath = join(eventDir, 'event.json');
     writeFileSync(
       eventPath,
@@ -461,7 +461,7 @@ describe('GitHub Actions PR merge-commit & stale-base behavior', () => {
     git(origin, 'update-ref', 'refs/heads/pr-merge-ref', 'HEAD');
 
     // Clone with --depth=2 (exact actions/checkout fetch-depth: 2 simulation)
-    const runnerDir = makeTempDir('gbrain-doc-del-shallow-');
+    const runnerDir = makeTempDir('tenxbrain-doc-del-shallow-');
     git(runnerDir, 'clone', '-q', '--depth=2', '--branch', 'pr-merge-ref', `file://${origin}`, '.');
 
     const ok = runGuard(runnerDir, {
@@ -488,7 +488,7 @@ describe('GitHub Actions PR merge-commit & stale-base behavior', () => {
     git(origin, 'merge', '-q', '--no-ff', prHeadSha, '-m', 'Merge PR into master');
     git(origin, 'update-ref', 'refs/heads/pr-merge-ref', 'HEAD');
 
-    const runnerDir = makeTempDir('gbrain-doc-del-shallow-bad-');
+    const runnerDir = makeTempDir('tenxbrain-doc-del-shallow-bad-');
     git(runnerDir, 'clone', '-q', '--depth=2', '--branch', 'pr-merge-ref', `file://${origin}`, '.');
 
     const blocked = runGuard(runnerDir, {
@@ -567,7 +567,7 @@ describe('GitHub Actions PR merge-commit & stale-base behavior', () => {
 
   test('fails closed when base fetch fails and stale FETCH_HEAD points to HEAD', () => {
     const { root } = initRepo({ 'CHANGELOG.md': makeLines(500, '- entry') });
-    git(root, 'remote', 'add', 'origin', 'file:///nonexistent/gbrain-fetch-fail');
+    git(root, 'remote', 'add', 'origin', 'file:///nonexistent/tenxbrain-fetch-fail');
     git(root, 'checkout', '-q', '-b', 'feat/stale-fetch-head');
     writeFileSync(join(root, 'CHANGELOG.md'), makeLines(10, '- entry'), 'utf8');
     const head = commitAll(root, 'truncate changelog');

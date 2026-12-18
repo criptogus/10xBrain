@@ -55,7 +55,7 @@ afterAll(async () => {
 
 /** An entity page with a canonical file and two remembered facts; no consumer is left running. */
 async function entity(engine: BrainEngine) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-withdrawal-followup-')); roots.push(root);
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-withdrawal-followup-')); roots.push(root);
   const sourceId = `followup-${randomUUID()}`, slug = 'people/hazel-example';
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);

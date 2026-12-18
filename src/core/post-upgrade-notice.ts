@@ -1,16 +1,16 @@
 /**
  * The post-upgrade summary as a notice (agent operator contract v1, F7):
  * `kind: safety`, carrying contract_version (rendered) and the behavior-table
- * URL, emitted once by `gbrain post-upgrade` (terminal lines, or an [AGENT]
+ * URL, emitted once by `tenxbrain post-upgrade` (terminal lines, or an [AGENT]
  * block for an agent) and once per upgraded version to the first stdio MCP
- * session (persisted under GBRAIN_HOME, so restarts do not repeat it).
- * GBRAIN_NO_ONBOARD_NUDGE=1 silences both. Never throws.
+ * session (persisted under TENX_HOME, so restarts do not repeat it).
+ * TENX_NO_ONBOARD_NUDGE=1 silences both. Never throws.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Notice } from './agent-output.ts';
 import { writeCliNotices } from './interop-notices.ts';
-import { gbrainPath } from './config.ts';
+import { tenxbrainPath } from './config.ts';
 import { VERSION } from '../version.ts';
 import { isOnboardNudgeMuted } from './onboard/mcp-onboarding.ts';
 
@@ -20,19 +20,19 @@ export function postUpgradeNotice(from: string | undefined, to: string = VERSION
   return {
     code: 'post_upgrade',
     kind: 'safety',
-    why: `gbrain was upgraded${from ? ` from v${from}` : ''} to v${to}. Agent contract v1 is in effect: errors carry \`code\` and a structured \`fix\` (follow fix.next), notices arrive as extra blocks, and exit 3 now means confirmation_required only. Scripts and agent instructions written for the old behavior should be checked against the behavior table.`,
+    why: `tenxbrain was upgraded${from ? ` from v${from}` : ''} to v${to}. Agent contract v1 is in effect: errors carry \`code\` and a structured \`fix\` (follow fix.next), notices arrive as extra blocks, and exit 3 now means confirmation_required only. Scripts and agent instructions written for the old behavior should be checked against the behavior table.`,
     fix: {
-      argv: ['gbrain', 'errors', '--changed'], consent: [], actor: 'agent', requires_exclusive: false,
+      argv: ['tenxbrain', 'errors', '--changed'], consent: [], actor: 'agent', requires_exclusive: false,
       why: 'Lists the error codes renamed in this release (old error value → new code); read-only.',
       docs: BEHAVIOR_TABLE,
     },
   };
 }
 
-/** The last upgrade gbrain recorded (`~/.gbrain/upgrade-state.json`, written by `gbrain upgrade`). */
+/** The last upgrade tenxbrain recorded (`~/.tenxbrain/upgrade-state.json`, written by `tenxbrain upgrade`). */
 function lastUpgrade(): { from?: string; to?: string } | null {
   try {
-    const path = gbrainPath('upgrade-state.json');
+    const path = tenxbrainPath('upgrade-state.json');
     if (!existsSync(path)) return null;
     const state = JSON.parse(readFileSync(path, 'utf8')) as { last_upgrade?: { from?: string; to?: string } };
     return state.last_upgrade ?? null;
@@ -41,7 +41,7 @@ function lastUpgrade(): { from?: string; to?: string } | null {
   }
 }
 
-const seenPath = () => gbrainPath('notices', 'post-upgrade.json');
+const seenPath = () => tenxbrainPath('notices', 'post-upgrade.json');
 let checked = false;
 
 /** Test seam: re-arm the once-per-process check. */
@@ -72,7 +72,7 @@ export function takePostUpgradeMcpNotice(): Notice | null {
   }
 }
 
-/** `gbrain post-upgrade`: write the summary notice once (terminal lines or an [AGENT] block). */
+/** `tenxbrain post-upgrade`: write the summary notice once (terminal lines or an [AGENT] block). */
 export function writePostUpgradeCliNotice(): void {
   if (isOnboardNudgeMuted()) return;
   writeCliNotices([postUpgradeNotice(lastUpgrade()?.from)]);

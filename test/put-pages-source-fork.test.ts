@@ -31,7 +31,7 @@ import { sourceNamedByCheckout } from '../src/core/persistence/unsourced-put-for
 const SLUG = 'people/erin-example';
 const page = (body: string) => ['---', 'type: person', 'title: Erin Example', '---', '# Erin Example', '', body].join('\n');
 const refusal = (slug: string) => `Page ${slug} lives in source vault. This put names no source, so it would write a second copy to source default. `
-  + `To update the page in vault, run the same put with its source: gbrain put ${slug} --source-id vault`;
+  + `To update the page in vault, run the same put with its source: tenxbrain put ${slug} --source-id vault`;
 const hex = (text: string) => createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex');
 
 describe('put_pages and uploads that name no source do not fork a page that lives in another source (PGLite)', () => {
@@ -57,7 +57,7 @@ describe('put_pages and uploads that name no source do not fork a page that live
     await engine.connect({ engine: 'pglite' } as never);
     await engine.initSchema();
     await engine.executeRaw(`INSERT INTO sources (id, name, local_path, config) VALUES ('vault', 'vault', $1, '{"federated": true}'::jsonb)`, [join(dir, 'vault')]);
-    await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
+    await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
       expect((await call('put_page', { slug: SLUG, content: page('Erin is at acme-example.'), source_id: 'vault' })).body.source_id).toBe('vault');
       expect((await call('put_page', { slug: 'notes/scratch', content: '# scratch', source_id: 'default' })).body.source_id).toBe('default');
     });
@@ -108,7 +108,7 @@ describe('put_pages and uploads that name no source do not fork a page that live
   test('put_pages is not refused for a caller that is not the unsourced local CLI', async () => {
     const slug = 'people/gina-example';
     expect((await call('put_page', { slug, content: page('Gina is at vault-co.'), source_id: 'vault' })).isError).toBe(false);
-    const out = await putPages([{ slug, content: page('Gina copy.') }], {}, false); // the source was named (a flag or GBRAIN_SOURCE), so the context is not implicit
+    const out = await putPages([{ slug, content: page('Gina copy.') }], {}, false); // the source was named (a flag or TENX_SOURCE), so the context is not implicit
     expect(out.body.state).toBe('committed');
     expect(await compiled(slug, 'default')).toContain('Gina copy.');
   }, 120_000);
@@ -173,7 +173,7 @@ describe('the fork check names the single holder among many sources (PGLite)', (
   }, 240_000);
   afterAll(async () => { await engine?.disconnect(); rmSync(home, { recursive: true, force: true }); }, 60_000);
 
-  const unsourced = (slug: string) => withEnv({ GBRAIN_HOME: home }, () => operationsByName.put_page!.handler({ engine, config: { engine: 'pglite', embedding_disabled: true } as never, remote: false, sourceId: 'default',
+  const unsourced = (slug: string) => withEnv({ TENX_HOME: home }, () => operationsByName.put_page!.handler({ engine, config: { engine: 'pglite', embedding_disabled: true } as never, remote: false, sourceId: 'default',
     localSourceImplicit: true, dryRun: true, logger: { info() {}, warn() {}, error() {} } } as OperationContext, { slug, content: '# held' }));
 
   test('the single holder among five sources is named', async () => {
@@ -203,7 +203,7 @@ describe('the routing-flip notice honours --quiet (PGLite)', () => {
     const original = console.error;
     console.error = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, () => operationsByName.put_page!.handler({ engine, config: { engine: 'pglite', embedding_disabled: true } as never,
+      await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, () => operationsByName.put_page!.handler({ engine, config: { engine: 'pglite', embedding_disabled: true } as never,
         remote: false, sourceId: 'default', localSourceImplicit: true, dryRun: false, logger: { info() {}, warn() {}, error() {} },
         cliOpts: { quiet, progressJson: false, progressInterval: 1000 } } as OperationContext, { slug: `notes/quiet-${quiet}`, content: '# quiet' }));
     } finally {
@@ -247,7 +247,7 @@ describe('a put from inside a source checkout names that source (PGLite)', () =>
       await engine.executeRaw(`INSERT INTO sources (id, name, local_path, config) VALUES ($1, $1, $2, '{"federated": true}'::jsonb)`, [id, join(dir, id)]);
     }
     await engine.putPage('notes/scratch', { type: 'note', title: 'Scratch', compiled_truth: 'Scratch.', timeline: '' });
-    await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
+    await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
       expect((await dispatchToolCall(engine, 'put_page', { slug: SLUG, content: page2('Erin is at acme-example.'), source_id: 'vault' },
         { remote: false, sourceId: 'default', localSourceImplicit: true, takesHoldersAllowList: ['world'] })).isError).not.toBe(true);
     });

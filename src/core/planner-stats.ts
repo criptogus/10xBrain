@@ -20,11 +20,11 @@
  * drains (`plannerStatsForLinkDrain`), the cycle after its freshness phases,
  * the resident consumer's idle tick, and `refreshProjectionStatistics` (full
  * ANALYZE, then watermarks for every table). `planner.auto_analyze=false`
- * (env GBRAIN_PLANNER_AUTO_ANALYZE) disables all of them; doctor
- * `planner_stats_stale` and `gbrain repair planner-stats` keep working.
+ * (env TENX_PLANNER_AUTO_ANALYZE) disables all of them; doctor
+ * `planner_stats_stale` and `tenxbrain repair planner-stats` keep working.
  * Postgres: every refresh here is a no-op (autovacuum owns statistics);
  * doctor and repair read autovacuum's counters and the expression-index probe,
- * and an operator runs `gbrain repair planner-stats --apply`.
+ * and an operator runs `tenxbrain repair planner-stats --apply`.
  */
 import type { BrainEngine } from './engine.ts';
 import { lockTableForAnalyze } from './analyze-lock.ts';
@@ -36,7 +36,7 @@ export const PLANNER_STATS_PENDING_RATIO = 0.1;
 export const PLANNER_STATS_THROTTLE_MS = 2000;
 export const DEFAULT_FIRST_READ_BUDGET_MS = 2000;
 export const DEFAULT_IMPORT_ANALYZE_EVERY_PAGES = 500;
-export const PLANNER_STATS_REPAIR_COMMAND = 'gbrain repair planner-stats --apply';
+export const PLANNER_STATS_REPAIR_COMMAND = 'tenxbrain repair planner-stats --apply';
 
 export type PlannerRefreshReason = 'first_read' | 'import' | 'managed_sync' | 'extract' | 'cycle' | 'idle' | 'repair';
 
@@ -77,9 +77,9 @@ function runtimeFor(engine: BrainEngine) {
 
 const OFF = ['0', 'false', 'off', 'no'];
 
-/** `planner.auto_analyze` (config) with GBRAIN_PLANNER_AUTO_ANALYZE (env) taking precedence; default on. */
+/** `planner.auto_analyze` (config) with TENX_PLANNER_AUTO_ANALYZE (env) taking precedence; default on. */
 export async function plannerAutoAnalyzeEnabled(engine: Pick<BrainEngine, 'getConfig'>): Promise<boolean> {
-  let raw = process.env.GBRAIN_PLANNER_AUTO_ANALYZE ?? null;
+  let raw = process.env.TENX_PLANNER_AUTO_ANALYZE ?? null;
   if (raw === null) {
     try { raw = await engine.getConfig('planner.auto_analyze'); } catch { raw = null; }
   }
@@ -196,7 +196,7 @@ export async function readPlannerTableStates(engine: BrainEngine): Promise<Plann
 }
 
 /**
- * `gbrain repair planner-stats --apply`: one bounded ANALYZE on the brain host (Postgres: 60 s statement; a table
+ * `tenxbrain repair planner-stats --apply`: one bounded ANALYZE on the brain host (Postgres: 60 s statement; a table
  * another session holds, such as a running autovacuum, throws `lockTableForAnalyze`'s 55P03 at once instead of
  * waiting and cancelling the vacuum, #7083).
  */

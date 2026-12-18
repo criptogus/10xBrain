@@ -23,7 +23,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-6529-doctor-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-6529-doctor-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -62,19 +62,19 @@ describe('image_embedding_coverage doctor check', () => {
         code: 'managed_image_sync_unsupported', message: 'photos/c.png is an image, which managed sync does not import yet.', upstream_version: null,
         observed_at: now, run_id: null, mode: 'managed', meta: { recovery_version: 1 } });
 
-      const on = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, () => imageEmbeddingCoverageCheck(engine));
+      const on = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, () => imageEmbeddingCoverageCheck(engine));
       expect(on.name).toBe('image_embedding_coverage');
       expect(on.status).toBe('warn');
       expect(on.details).toMatchObject({ image_pages: 2, without_image_vector: 2, null_source_path: 1, unsupported_holds: 1, multimodal: true });
       expect(on.message).toContain('2 of 2 image page(s) have no image vector');
-      expect(on.message).toContain('gbrain embed --stale --images');
+      expect(on.message).toContain('tenxbrain embed --stale --images');
       expect(on.message).toContain('1 held as managed_image_sync_unsupported');
       expect(on.message).toContain('1 with no recorded source_path');
 
-      const off = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: undefined }, () => imageEmbeddingCoverageCheck(engine));
+      const off = await withEnv({ TENX_EMBEDDING_MULTIMODAL: undefined }, () => imageEmbeddingCoverageCheck(engine));
       expect(off.status).toBe('ok');
       expect(off.details).toMatchObject({ image_pages: 2, without_image_vector: 2, multimodal: false });
-      expect(off.message).toContain('GBRAIN_EMBEDDING_MULTIMODAL');
+      expect(off.message).toContain('TENX_EMBEDDING_MULTIMODAL');
 
       await engine.executeRaw("DELETE FROM pages WHERE source_id=$1", [sourceId]);
       await engine.executeRaw('DELETE FROM op_checkpoints WHERE fingerprint LIKE $1', [`${sourceId}:%`]);
@@ -84,7 +84,7 @@ describe('image_embedding_coverage doctor check', () => {
 
   test('a brain with no image pages is ok without naming a sweep', async () => {
     for (const engine of engines) {
-      const check = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true' }, () => imageEmbeddingCoverageCheck(engine));
+      const check = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true' }, () => imageEmbeddingCoverageCheck(engine));
       expect(check.status).toBe('ok');
       expect(check.details).toMatchObject({ image_pages: 0, without_image_vector: 0 });
       expect(check.message).not.toContain('embed --stale --images');

@@ -1,11 +1,11 @@
 /**
- * The served-policy snapshot (three-features plan PR 3, item 6; R2-E, R2-O): one file, `<gbrain home>/policy/served.json`,
+ * The served-policy snapshot (three-features plan PR 3, item 6; R2-E, R2-O): one file, `<tenxbrain home>/policy/served.json`,
  * that a harness hook reads in milliseconds with no database open. It carries one brain-bound generation: each scope's
  * state, served revision, approval digest and approved rules, the enforcement mode, and the tool map. A prefilter list
- * beside it (prefilter.tsv) lets the shell prefilter exit before gbrain starts for a tool the map does not name.
+ * beside it (prefilter.tsv) lets the shell prefilter exit before tenxbrain starts for a tool the map does not name.
  *
  * Published by temp file and rename, mode 0600 in a 0700 directory, by the CLI after any policy, enforcement or map
- * change and by gbrain serve at startup and on a timer. A reader accepts the file only when it is a regular file the
+ * change and by tenxbrain serve at startup and on a timer. A reader accepts the file only when it is a regular file the
  * current user owns with no group or other access, of this schema, inside its freshness window; anything else is
  * malformed, missing or stale, each a distinct state. Integrity beyond that is not claimed for the file: approvals live
  * in the database, so the hook that cannot open it can check only syntax, schema, mode, owner and age. The file can
@@ -17,8 +17,8 @@ import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
-import type { GBrainConfig } from '../config.ts';
-import { resolveGbrainHome } from '../gbrain-home.ts';
+import type { TenxBrainConfig } from '../config.ts';
+import { resolvetenxbrainHome } from '../tenxbrain-home.ts';
 import { readBrainRef } from '../brain-ref.ts';
 import { POLICY_SCOPES, resolvePolicy, type PolicyScope, type PolicyState } from './store.ts';
 import { readEnforcement, type EnforcementMode } from './enforcement.ts';
@@ -28,7 +28,7 @@ import type { PolicyRule } from './fence.ts';
 export const SERVED_SCHEMA_VERSION = 1;
 /** An enforced snapshot older than this answers policy_served_stale. Serve republishes well inside it. */
 export const SERVED_STALE_MS = 24 * 3600 * 1000;
-/** How often gbrain serve republishes (and picks up a change another machine made on a shared brain). */
+/** How often tenxbrain serve republishes (and picks up a change another machine made on a shared brain). */
 export const SERVED_REFRESH_MS = 5 * 60 * 1000;
 /** The first publish waits this long after serve binds, so binding its sockets never touches the engine. */
 export const SERVED_FIRST_PUBLISH_MS = 1000;
@@ -48,7 +48,7 @@ export interface ServedSnapshot {
   tool_map_unverified: boolean;
 }
 
-export const policyDir = (home = resolveGbrainHome()): string => join(home, 'policy');
+export const policyDir = (home = resolvetenxbrainHome()): string => join(home, 'policy');
 export const servedPath = (home?: string): string => join(policyDir(home), 'served.json');
 export const prefilterPath = (home?: string): string => join(policyDir(home), 'prefilter.tsv');
 
@@ -108,12 +108,12 @@ export async function tryPublishServedPolicy(engine: BrainEngine, opts: { home?:
 }
 
 /**
- * gbrain serve keeps served.json current: a second after startup and every SERVED_REFRESH_MS, it compares the file with the approvals
+ * tenxbrain serve keeps served.json current: a second after startup and every SERVED_REFRESH_MS, it compares the file with the approvals
  * (R2-O, out of band: a difference means another writer changed the file or the policy changed elsewhere), logs
  * policy_served_mismatch with what differed, and publishes again. Each tick also settles the posts hooks spooled while
  * serve was down (post-spool.ts) and prunes old one-time approvals (approvals.ts). Never throws; unref'd.
  */
-export function startServedPublisher(engine: BrainEngine, opts: { home?: string; everyMs?: number; log?: (line: string) => void; config?: GBrainConfig | null } = {}): { stop: () => void; tick: () => Promise<void> } {
+export function startServedPublisher(engine: BrainEngine, opts: { home?: string; everyMs?: number; log?: (line: string) => void; config?: TenxBrainConfig | null } = {}): { stop: () => void; tick: () => Promise<void> } {
   const log = opts.log ?? ((line: string) => process.stderr.write(line + '\n'));
   let stopped = false;
   const tick = async () => {

@@ -4,7 +4,7 @@
 # around a read whose handler answers an empty value, per enclosing function. Rules and metrics: scripts/silent-read-rules.ts.
 # capability_refusal_swallowed: a catch around a raw-SQL engine call whose handler can swallow a Rust capability refusal (scripts/capability-refusal-rule.ts).
 # Generated from the tree at its own commit (`bun scripts/check-silent-read-catches.ts --print`); the note column names the audit
-# finding (docs/research/gbrain-behavior-audit.md "The silent-failure class") that the fix for the row deletes.
+# finding (docs/research/tenxbrain-behavior-audit.md "The silent-failure class") that the fix for the row deletes.
 # Counts only fall; a raise edits the row in the same PR with a note saying why. --prune lowers stale rows.
 src/cli/commands/doctor.ts#runLocalDoctor	catch_empty	1
 src/cli/commands/notability-eval.ts#run	catch_empty	1
@@ -118,7 +118,7 @@ src/commands/doctor/checks/core-health.ts#takesWeightGridCheck	capability_refusa
 src/commands/doctor/checks/core-memory.ts#coreMemoryCheck	capability_refusal_swallowed	1
 src/commands/doctor/checks/core-memory.ts#coreMemoryCheck	catch_empty	1
 src/commands/doctor/checks/core-memory.ts#coreMemoryCheck	promise_catch_empty	2
-src/commands/doctor/checks/cron-gbrain-home.ts#readScript	catch_empty	1
+src/commands/doctor/checks/cron-tenxbrain-home.ts#readScript	catch_empty	1
 src/commands/doctor/checks/data-integrity.ts#runCrossModal	capability_refusal_swallowed	2
 src/commands/doctor/checks/data-integrity.ts#runCrossModal	catch_empty	2
 src/commands/doctor/checks/data-integrity.ts#runCrossModal	promise_catch_empty	2
@@ -756,7 +756,7 @@ src/core/budget/daily-ledger.ts#dailyLedger>release	capability_refusal_swallowed
 src/core/budget/daily-ledger.ts#dailyLedger>release	catch_empty	1
 src/core/budget/daily-ledger.ts#dailyLedger>reserve	capability_refusal_swallowed	1
 src/core/budget/daily-ledger.ts#dailyLedger>settle	capability_refusal_swallowed	1
-src/core/bun-floor.ts#globalGbrainSpec	catch_empty	1
+src/core/bun-floor.ts#globaltenxbrainSpec	catch_empty	1
 src/core/by-mention.ts#buildGazetteer	capability_refusal_swallowed	1
 src/core/capability.ts#detectCapabilities	catch_empty	1
 src/core/check-resolvable.ts#checkResolvable	catch_empty	5
@@ -766,8 +766,8 @@ src/core/chronicle/ledger-stats.ts#readChronicleDuplicateEvents	capability_refus
 src/core/chronicle/ledger-stats.ts#readChronicleLedgerStats	capability_refusal_swallowed	1
 src/core/chronicle/ledger.ts#recordChronicleDecision	promise_catch_empty	1
 src/core/chunkers/token-estimate.ts#loadEncoder	catch_empty	1
-src/core/claw-test/runners/grok.ts#GrokRunner.warnOnVendorGbrainEntry	catch_empty	1
-src/core/claw-test/runners/opencode.ts#OpencodeRunner.warnOnGlobalGbrainEntry	catch_empty	1
+src/core/claw-test/runners/grok.ts#GrokRunner.warnOnVendortenxbrainEntry	catch_empty	1
+src/core/claw-test/runners/opencode.ts#OpencodeRunner.warnOnGlobaltenxbrainEntry	catch_empty	1
 src/core/claw-test/scenarios.ts#listScenarios<anon@1>	catch_empty	1
 src/core/claw-test/seed-pglite.ts#readPgliteSchemaVersion	catch_empty	1
 src/core/cli-preflight.ts#bunfigDeclaresTopLevelPreload	catch_empty	1
@@ -809,8 +809,8 @@ src/core/content-drift-sweep.ts#runContentDriftSweep	promise_catch_empty	1
 src/core/content-repair/llm.ts#fileConfig	catch_empty	1
 src/core/content-repair/llm.ts#resolveContentRepairModelWithSource>read	promise_catch_empty	1
 src/core/content-sanity-literals.ts#loadOperatorLiterals	catch_empty	1
-src/core/context-engine.ts#createGBrainContextEngine>pollManifest<anon@1>	catch_empty	1
-src/core/context-engine.ts#createGBrainContextEngine>runCompactCheckpoint	catch_empty	1
+src/core/context-engine.ts#createTenxBrainContextEngine>pollManifest<anon@1>	catch_empty	1
+src/core/context-engine.ts#createTenxBrainContextEngine>runCompactCheckpoint	catch_empty	1
 src/core/context-engine.ts#loadJsonFile	catch_empty	1
 src/core/context-engine.ts#recordOpenclawSeat	catch_empty	1
 src/core/context-engine.ts#resolveTodayTasks	catch_empty	1
@@ -1026,7 +1026,7 @@ src/core/entity-identity.ts#unionLinksAcrossIdentity	catch_empty	1
 src/core/entity-references-config.ts#readRowPageStatus	promise_catch_empty	1
 src/core/eval-contradictions/cost-prompt.ts#readLastPromptVersion	capability_refusal_swallowed	1
 src/core/eval-contradictions/cost-prompt.ts#readLastPromptVersion	catch_empty	1
-src/core/eval/drift-watch.ts#resolveGbrainSourceRoot	catch_empty	1
+src/core/eval/drift-watch.ts#resolvetenxbrainSourceRoot	catch_empty	1
 src/core/extract-frontmatter.ts#resolveIncludeFrontmatter	catch_empty	1
 src/core/extract-takes-from-pages.ts#databaseOnlyPage	catch_empty	1
 src/core/extract-takes-from-pages.ts#extractTakesFromPages	catch_empty	1
@@ -1274,7 +1274,7 @@ src/core/notifier/resident.ts#appendTrace	catch_empty	1
 src/core/notifier/resident.ts#listHostSources	promise_catch_empty	1
 src/core/notifier/status.ts#readNotifierBlock	capability_refusal_swallowed	1
 src/core/notifier/status.ts#readNotifierBlock	promise_catch_empty	2
-src/core/npm-squat-check.ts#classifyGlobalGbrainPackage	catch_empty	1
+src/core/npm-squat-check.ts#classifyGlobaltenxbrainPackage	catch_empty	1
 src/core/npm-squat-check.ts#isNativeExecutable	catch_empty	1
 src/core/npm-squat-check.ts#nearestPackageJson	catch_empty	1
 src/core/onboard/checks.ts#checkDanglingAliases	capability_refusal_swallowed	1
@@ -1789,8 +1789,8 @@ src/core/serve-http-status-marker.ts#readStatusMarkers	catch_empty	1
 src/core/serve-http-status-marker.ts#statusMarkerAnswers	catch_empty	1
 src/core/serve-log.ts#regularFilePath	catch_empty	1
 src/core/serve-service.ts#readExposeReceipt	catch_empty	1
-src/core/serve-service.ts#resolveServeGbrainCommand	catch_empty	1
-src/core/serve-service.ts#resolveServeGbrainCommand<anon@2>	catch_empty	1
+src/core/serve-service.ts#resolveServetenxbrainCommand	catch_empty	1
+src/core/serve-service.ts#resolveServetenxbrainCommand<anon@2>	catch_empty	1
 src/core/serve-service.ts#serveServiceRunsWrapper	catch_empty	1
 src/core/serve-sync-runner.ts#maybeDrainDeferredEmbeds	capability_refusal_swallowed	1	seen once the rule counts executeRawDirect, bare executeRawJsonb and awaited callbacks (PR review); fix by rethrowCapabilityRefusal(err)
 src/core/session-lane.ts#readSessionLane	capability_refusal_swallowed	1
@@ -1832,7 +1832,7 @@ src/core/skill-catalog.ts#readMcpPublishSkills	catch_empty	1
 src/core/skill-catalog.ts#readMcpSkillsDir	catch_empty	1
 src/core/skill-catalog.ts#resolveSkillTools	catch_empty	1
 src/core/skill-manifest.ts#deriveManifest	catch_empty	1
-src/core/skill-manifest.ts#isGbrainManagedSkillsDir<anon@1>	catch_empty	1
+src/core/skill-manifest.ts#istenxbrainManagedSkillsDir<anon@1>	catch_empty	1
 src/core/skill-manifest.ts#loadOrDeriveManifest	catch_empty	1
 src/core/skill-manifest.ts#parseSkillName	catch_empty	1
 src/core/skill-trigger-index.ts#loadFrontmatterEntries	catch_empty	1

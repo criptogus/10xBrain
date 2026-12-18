@@ -6,7 +6,7 @@
  *
  * The supervisor now records the hostname it put in the lock on line 3 of its
  * PID file (line 1 pid, line 2 kernel start time: the recycled-pid fence that
- * `gbrain jobs supervisor stop` reads stays where it is). Doctor: same pid and
+ * `tenxbrain jobs supervisor stop` reads stays where it is). Doctor: same pid and
  * the recorded host equals the lock holder's host → `ok` with
  * `host_label_drift`; a two-line legacy PID file with the same pid → `warn`
  * that says what the difference may mean (`same_pid_host_label_differs`); a
@@ -36,7 +36,7 @@ beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); a
 afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
-  await engine.executeRaw('DELETE FROM gbrain_cycle_locks');
+  await engine.executeRaw('DELETE FROM tenxbrain_cycle_locks');
   auditDir = mkdtempSync(join(tmpdir(), 'sup-host-6463-audit-'));
   pidDir = mkdtempSync(join(tmpdir(), 'sup-host-6463-pid-'));
 });
@@ -47,11 +47,11 @@ function started(pidFile: string): void {
     `${JSON.stringify({ event: 'started', ts: new Date().toISOString(), supervisor_pid: process.pid, pid_file: pidFile, queue: 'default', max_rss_mb: 512 })}\n`);
 }
 async function lock(holderPid: number, holderHost: string): Promise<void> {
-  await engine.executeRaw(`INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
+  await engine.executeRaw(`INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at)
     VALUES ($1, $2, $3, now(), now() + interval '30 minutes', now())`, [supervisorLockId('default'), holderPid, holderHost]);
 }
 async function singleton() {
-  return withEnv({ GBRAIN_AUDIT_DIR: auditDir }, async () => (await buildChecks(engine, [])).find(c => c.name === 'supervisor_singleton'));
+  return withEnv({ TENX_AUDIT_DIR: auditDir }, async () => (await buildChecks(engine, [])).find(c => c.name === 'supervisor_singleton'));
 }
 const start = processStartTime(process.pid) ?? '';
 
@@ -122,11 +122,11 @@ linuxOnly('jobs supervisor stop keeps the recycled-pid fence under the three-lin
     const home = mkdtempSync(join(tmpdir(), 'sup-host-6463-home-'));
     const proc = Bun.spawn({ cmd: ['sleep', '300'], stdin: 'ignore', stdout: 'ignore', stderr: 'ignore' });
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') }));
       const pidFile = join(home, 'sup.pid');
       writeFileSync(pidFile, `${proc.pid}\n1\n${hostname()}\n`);
-      const result = await runCli(['jobs', 'supervisor', 'stop', '--json', '--pid-file', pidFile], { home, timeoutMs: 60_000, env: { GBRAIN_AUDIT_DIR: join(home, 'audit') } });
+      const result = await runCli(['jobs', 'supervisor', 'stop', '--json', '--pid-file', pidFile], { home, timeoutMs: 60_000, env: { TENX_AUDIT_DIR: join(home, 'audit') } });
       const line = result.stdout.split('\n').find(l => l.startsWith('{'));
       const payload = line ? JSON.parse(line) : null;
       expect(payload?.reason, result.stderr).toBe('stale_pid_file');

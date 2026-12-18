@@ -21,9 +21,9 @@ mock.module('../../src/commands/embed.ts', () => ({
   runEmbedCore: async (engine: BrainEngine, opts: { signal?: AbortSignal }) => {
     if (stealDuringEmbed) {
       await engine.executeRaw(
-        `UPDATE gbrain_cycle_locks SET acquired_at = acquired_at + INTERVAL '1 millisecond',
+        `UPDATE tenxbrain_cycle_locks SET acquired_at = acquired_at + INTERVAL '1 millisecond',
              acquisition_token = gen_random_uuid()
-         WHERE id = 'gbrain-cycle'`,
+         WHERE id = 'tenxbrain-cycle'`,
       );
       await new Promise<void>(resolve => {
         if (opts.signal?.aborted) resolve();
@@ -80,7 +80,7 @@ const { TRIAGE_VERSION } = await import('../../src/core/cycle/synthesize.ts');
 const engine = new PGLiteEngine();
 const repoPath = mkdtempSync(join(tmpdir(), 'global-postcondition-'));
 const corpusPath = join(repoPath, 'corpus');
-const priorHome = process.env.GBRAIN_HOME;
+const priorHome = process.env.TENX_HOME;
 let schemaVersion: string;
 let ownerJobId: number;
 let handler: (job: MinionJobContext) => Promise<{ report: CycleReport }>;
@@ -89,7 +89,7 @@ beforeAll(async () => {
   await engine.connect({ database_url: '' });
   await engine.initSchema();
   schemaVersion = (await engine.getConfig('version'))!;
-  process.env.GBRAIN_HOME = join(repoPath, 'home');
+  process.env.TENX_HOME = join(repoPath, 'home');
   await registerBuiltinHandlers({ register: (name: string, fn: typeof handler) => {
     if (name === 'autopilot-global-maintenance') handler = fn;
   } } as never, engine);
@@ -97,8 +97,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await engine.disconnect();
-  if (priorHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = priorHome;
+  if (priorHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = priorHome;
   rmSync(repoPath, { recursive: true, force: true });
 });
 
@@ -337,12 +337,12 @@ describe('global maintenance freshness postcondition (#5089)', () => {
   test('a lock-stolen run does not stamp freshness or release its successor lock', async () => {
     stealDuringEmbed = true;
     try {
-      await withEnv({ GBRAIN_CYCLE_LOCK_REFRESH_MS: '20' }, async () => {
+      await withEnv({ TENX_CYCLE_LOCK_REFRESH_MS: '20' }, async () => {
         const result = await handler({ id: ownerJobId, data: { phases: ['embed', 'orphans'], repoPath } } as unknown as MinionJobContext);
         expect(result.report.reason).toBe('lock_stolen');
         expect(result.report.phases.some(p => p.status === 'fail')).toBe(false);
         expect(await engine.getConfig(LAST_GLOBAL_AT_KEY)).toBeNull();
-        const locks = await engine.executeRaw(`SELECT id FROM gbrain_cycle_locks WHERE id = 'gbrain-cycle'`);
+        const locks = await engine.executeRaw(`SELECT id FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-cycle'`);
         expect(locks).toHaveLength(1);
       });
     } finally {

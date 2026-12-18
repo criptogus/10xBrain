@@ -1,6 +1,6 @@
 /**
  * #6742: the pinned-question writer stamps `type: question`
- * (QUESTION_PAGE_TYPE), so the stock base pack (gbrain-base-v2, the init
+ * (QUESTION_PAGE_TYPE), so the stock base pack (tenxbrain-base-v2, the init
  * default) and packs extending it (company-brain) must declare it.
  *
  * Protects: a pinned question on a default brain never trips doctor
@@ -26,7 +26,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  await engine.setConfig('schema_pack', 'gbrain-base-v2');
+  await engine.setConfig('schema_pack', 'tenxbrain-base-v2');
   await engine.setConfig('models.standing_questions', MODEL);
 }, 120_000);
 
@@ -35,7 +35,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe('#6742 question page type in the stock base pack', () => {
-  test('a pinned question on a gbrain-base-v2 brain is a declared type and the consistency check stays ok', async () => {
+  test('a pinned question on a tenxbrain-base-v2 brain is a declared type and the consistency check stays ok', async () => {
     const s = await seedBrain(engine);
     await withEnv({ ANTHROPIC_API_KEY: 'sk-test-pinned-questions' }, () =>
       pinQuestion(localCtx(engine, s.sourceId), { question: QUESTION, scope: { entity: ENTITY } }, { chat: stubChat().fn }));
@@ -46,8 +46,8 @@ describe('#6742 question page type in the stock base pack', () => {
     expect(check.status).toBe('ok');
   }, 60_000);
 
-  test('gbrain-base-v2 declares question as a non-extractable annotation, and company-brain inherits it', () => {
-    const base = loadPackFromFile(bundledPackPath('gbrain-base-v2')!);
+  test('tenxbrain-base-v2 declares question as a non-extractable annotation, and company-brain inherits it', () => {
+    const base = loadPackFromFile(bundledPackPath('tenxbrain-base-v2')!);
     expect(classifyStoredType(QUESTION_PAGE_TYPE, base)).toEqual({ kind: 'canonical' });
     expect(base.page_types.find(t => t.name === QUESTION_PAGE_TYPE)).toMatchObject({
       primitive: 'annotation', path_prefixes: [], extractable: false, expert_routing: false,

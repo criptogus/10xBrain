@@ -24,7 +24,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const PROTECTED_OCR = '<!--- gbrain:takes:begin -->\nSYNTHETIC_PRIVATE_IMAGE_CANARY\n<!--- gbrain:takes:end -->';
+const PROTECTED_OCR = '<!--- tenxbrain:takes:begin -->\nSYNTHETIC_PRIVATE_IMAGE_CANARY\n<!--- tenxbrain:takes:end -->';
 const VISUAL = Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0));
 const backends = testBackends();
 const origFetch = globalThis.fetch;
@@ -81,7 +81,7 @@ async function remoteImageHits(engine: BrainEngine): Promise<string[]> {
 
 /** A protected-OCR image whose body was later edited clean, as an operator or agent write would leave it. */
 async function distrustedImage(engine: BrainEngine): Promise<{ file: string; slug: string }> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-image-distrust-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-image-distrust-'));
   roots.push(root);
   const slug = 'images/provenance-example.png';
   mkdirSync(join(root, 'images'), { recursive: true });
@@ -90,7 +90,7 @@ async function distrustedImage(engine: BrainEngine): Promise<{ file: string; slu
   await engine.executeRaw('UPDATE sources SET local_path = $1 WHERE id = $2', [root, 'default']);
   ocrText = PROTECTED_OCR;
   _resetOcrRunBudgetForTests();
-  await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'true' }, async () => {
+  await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'true' }, async () => {
     expect((await importImageFile(engine, file, slug)).status).toBe('imported');
   });
   expect(await remoteImageHits(engine)).not.toContain(slug);
@@ -114,7 +114,7 @@ for (const backend of backends) {
         const engine = await freshEngine(backend);
         const { file, slug } = await distrustedImage(engine);
         const ocrBefore = ocrCalls;
-        await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: mode === 'ocr-disabled' ? 'false' : 'true' }, async () => {
+        await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: mode === 'ocr-disabled' ? 'false' : 'true' }, async () => {
           if (mode === 'ocr-budget-exhausted') _resetOcrRunBudgetForTests({ images: 200 });
           const direct = await importImageFile(engine, file, slug);
           expect(direct.status).toBe('skipped');
@@ -136,13 +136,13 @@ for (const backend of backends) {
       console.log = (...args: unknown[]) => { logs.push(args.map(String).join(' ')); };
       let swept: Awaited<ReturnType<typeof runEmbedStaleImagesCli>>;
       try {
-        swept = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'false' }, () =>
+        swept = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'false' }, () =>
           runEmbedStaleImagesCli(engine, ['--stale', '--images', '--json']));
       } finally { console.log = origLog; }
       expect(swept).toMatchObject({ rebuilt: 0, ocr_required: 1, missingFile: 0, status: 'nothing_rebuilt' });
       expect(swept.candidates).toBeGreaterThan(0);
       expect(swept.failures).toBe(swept.candidates);
-      expect(swept.reason).toContain('1 need a fresh OCR pass (GBRAIN_EMBEDDING_IMAGE_OCR=true)');
+      expect(swept.reason).toContain('1 need a fresh OCR pass (TENX_EMBEDDING_IMAGE_OCR=true)');
       expect(JSON.parse(logs.at(-1)!)).toMatchObject({ status: 'nothing_rebuilt', failures: swept.candidates });
     }, 120_000);
 
@@ -151,7 +151,7 @@ for (const backend of backends) {
       const { file, slug } = await distrustedImage(engine);
       ocrText = 'Clean caption text.';
       _resetOcrRunBudgetForTests();
-      await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'true' }, async () => {
+      await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'true' }, async () => {
         expect((await importImageFile(engine, file, slug)).status).toBe('imported');
       });
       expect(await sealState(engine, slug)).toMatchObject({ compiled_truth: 'Clean caption text.', sealed: true });

@@ -27,17 +27,17 @@ import { requirePostgresTestDatabase, testBackends } from './helpers/test-backen
 const TOKEN = ['ghp', 'Zt4q'.repeat(9)].join('_');
 const OTHER = 'AKIA' + 'EXAMPLENOTREAL00';
 const dirs: string[] = [];
-const fresh = (tag: string) => { const dir = mkdtempSync(join(tmpdir(), `gbrain-ss-backup-${tag}-`)); dirs.push(dir); return dir; };
+const fresh = (tag: string) => { const dir = mkdtempSync(join(tmpdir(), `tenxbrain-ss-backup-${tag}-`)); dirs.push(dir); return dir; };
 afterAll(() => { for (const dir of dirs) rmSync(dir, { recursive: true, force: true }); });
 
-/** A gbrain home whose config names a local storage backend at `bucket` (or none). */
+/** A tenxbrain home whose config names a local storage backend at `bucket` (or none). */
 function home(bucket?: string): string {
   const dir = fresh('home');
-  mkdirSync(join(dir, '.gbrain'), { recursive: true });
-  writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...(bucket ? { storage: { backend: 'local', bucket: 'b', localPath: bucket } } : {}) }));
+  mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...(bucket ? { storage: { backend: 'local', bucket: 'b', localPath: bucket } } : {}) }));
   return dir;
 }
-const env = (dir: string) => ({ GBRAIN_HOME: dir, GBRAIN_SECRET_STORE_KEY: undefined });
+const env = (dir: string) => ({ TENX_HOME: dir, TENX_SECRET_STORE_KEY: undefined });
 const ctx = (engine: BrainEngine, remote = false) => ({ engine, remote, progress: { heartbeat() {} } }) as unknown as DoctorContext;
 const capture = async (fn: () => Promise<unknown>) => {
   const out: string[] = [];
@@ -93,7 +93,7 @@ for (const { name, make } of engines) {
         const raw = (await storage.download(out.object)).toString('utf8');
         for (const clear of [TOKEN, 'notes/deploy-plan', 'github_token', sealed.id, currentKey({ create: false })!.key.toString('base64')]) expect(raw).not.toContain(clear);
 
-        await withEnv({ GBRAIN_HOME: home(bucket) }, async () => {
+        await withEnv({ TENX_HOME: home(bucket) }, async () => {
           await expect(restoreBackup(b.engine, storage, out.object)).rejects.toMatchObject({ code: 'secret_store_key_missing' });
           expect(await b.engine.executeRaw('SELECT 1 FROM secret_store')).toEqual([]);
         });
@@ -148,7 +148,7 @@ for (const { name, make } of engines) {
         writeFileSync(backupStatusFile(), JSON.stringify({ ...status, last_success: { ...status.last_success, entries: second.entries - 1 } }));
         expect(await backupDue(a.engine, here)).toBe(true);
         writeFileSync(backupStatusFile(), JSON.stringify(status));
-        writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', storage: { backend: 'local', bucket: 'b', localPath: other } }));
+        writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', storage: { backend: 'local', bucket: 'b', localPath: other } }));
         const check = await secretStoreCheck(ctx(a.engine));
         expect(check.message).toContain('never backed up to it');
         expect(check.message).not.toContain('last backed up');
@@ -168,7 +168,7 @@ for (const { name, make } of engines) {
           expect(await backupIfDue(engine.engine)).toBe(false);
           expect(keyringStatus().current).toBeNull();
           expect(readBackupStatus().last_success).toBeNull();
-          expect(existsSync(join(bucket, 'gbrain-secret-store'))).toBe(false);
+          expect(existsSync(join(bucket, 'tenxbrain-secret-store'))).toBe(false);
           const check = await secretStoreCheck(ctx(engine.engine));
           expect(check.status).toBe('warn');
           expect(check.message).toContain('has no secret store key, so it does not back the store up');
@@ -199,13 +199,13 @@ for (const { name, make } of engines) {
       await withEnv(env(dir), async () => {
         await seal(a.engine, { sourceId: 'default', rule: 'aws_access_key', value: OTHER + 'X' });
         expect((await secretPublishMaintenance(a.engine)).secret_store_backups).toBe(1);
-        expect(readdirSync(join(bucket, 'gbrain-secret-store')).length).toBe(1);
+        expect(readdirSync(join(bucket, 'tenxbrain-secret-store')).length).toBe(1);
         expect((await secretPublishMaintenance(a.engine)).secret_store_backups).toBeUndefined();
 
         await seal(a.engine, { sourceId: 'default', rule: 'aws_access_key', value: OTHER + 'Y' });
         const notADir = join(fresh('file'), 'plain-file');
         writeFileSync(notADir, 'not a directory\n');
-        writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', storage: { backend: 'local', bucket: 'b', localPath: notADir } }));
+        writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', storage: { backend: 'local', bucket: 'b', localPath: notADir } }));
         expect((await secretPublishMaintenance(a.engine)).secret_store_backups).toBeUndefined();
         expect(readBackupStatus().last_failure).not.toBeNull();
         const check = await secretStoreCheck(ctx(a.engine));
@@ -231,7 +231,7 @@ for (const { name, make } of engines) {
           expect(check.status).toBe('ok');
           expect(check.message).toContain('no storage backend, so the database backup carries the store');
 
-          await withEnv({ GBRAIN_HOME: home() }, async () => {
+          await withEnv({ TENX_HOME: home() }, async () => {
             const elsewhere = await secretStoreCheck(ctx(engine.engine));
             expect(elsewhere.status).toBe('warn');
             expect(elsewhere.message).toContain('secret_store_key_forked');
@@ -254,10 +254,10 @@ describe('secret store doctor: held-back commits and side refs (git, local only)
         git(root, 'init', '-q', '-b', 'main'); git(root, 'remote', 'add', 'origin', remote);
         writeFileSync(join(root, 'a.md'), 'a\n'); git(root, 'add', '.'); git(root, 'commit', '-qm', 'a'); git(root, 'push', '-q', 'origin', 'main');
         writeFileSync(join(root, 'b.md'), 'b\n'); git(root, 'add', '.'); git(root, 'commit', '-qm', 'old b');
-        git(root, 'update-ref', 'refs/gbrain/backup/redact-20261118T000000Z', 'HEAD');
+        git(root, 'update-ref', 'refs/tenxbrain/backup/redact-20261118T000000Z', 'HEAD');
         git(root, 'branch', 'side');
         git(root, 'reset', '-q', '--soft', 'HEAD~1'); git(root, 'commit', '-qm', 'b rebuilt');
-        writeFileSync(join(root, 'c.md'), 'c\n'); git(root, 'add', '.'); git(root, 'commit', '-qm', 'gbrain: files held back from publish', '-m', 'Gbrain-Redact-Held: refs/gbrain/backup/redact-20261118T000000Z');
+        writeFileSync(join(root, 'c.md'), 'c\n'); git(root, 'add', '.'); git(root, 'commit', '-qm', 'tenxbrain: files held back from publish', '-m', 'tenxbrain-Redact-Held: refs/tenxbrain/backup/redact-20261118T000000Z');
         await engine.executeRaw("UPDATE sources SET local_path=$1 WHERE id='default'", [root]);
         await seal(engine, { sourceId: 'default', rule: 'github_token', value: TOKEN });
         const local = await secretStoreCheck(ctx(engine));

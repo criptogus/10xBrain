@@ -1,6 +1,6 @@
 # MCP `_meta` channels
 
-Normative conventions for `ToolResult._meta` on gbrain's MCP surfaces.
+Normative conventions for `ToolResult._meta` on 10xbrain's MCP surfaces.
 `_meta` is the structured, out-of-band
 channel for tool-call responses; the response BODY contract never changes
 shape for it.
@@ -31,7 +31,7 @@ shape for it.
 | Key | Producer | Contents |
 |-----|----------|----------|
 | `brain_hot_memory` | dispatch `metaHook` on stdio and HTTP (`getBrainHotMemoryMeta`, [details](#brain_hot_memory)) | Harness opt-in hot-memory facts (request `_meta.include_meta: true` or `_meta.hot_memory: "on"`, unless `_meta.hot_memory: "off"`; tool-arg `include_meta` does not enable it); each fact carries `trust_tier` and `origin`, and `suppressed` (`{withheld, review}`, present only when non-zero) counts unconfirmed agent-written facts withheld, never their content |
-| `degraded` | dispatch (`src/core/degraded-stamp.ts`), on every transport | `{reasons: [...]}`: present only when the result is partial or degraded; sorted, unique stable codes ([AGENT_OPERATOR_v1.md, Degraded stamp](AGENT_OPERATOR_v1.md#degraded-stamp)). Mirrored as the last content block, `[gbrain degraded: <codes>] …` |
+| `degraded` | dispatch (`src/core/degraded-stamp.ts`), on every transport | `{reasons: [...]}`: present only when the result is partial or degraded; sorted, unique stable codes ([AGENT_OPERATOR_v1.md, Degraded stamp](AGENT_OPERATOR_v1.md#degraded-stamp)). Mirrored as the last content block, `[10xbrain degraded: <codes>] …` |
 | `retrieval` | `search`/`query` op handlers; `recall` and `find_experts` emit `{degraded[]}` when their page search degraded | Lean MCP default sends only active signals (`degraded[]`, `rerank_degraded`, `coverage`, `held_files`, non-current `freshness`, `crag` when `escalate_to_think` is true, `page_cap`, `explain_target`, billable `cost`, `answer_id`/`feedback`, `saved_facts`, `fanout`, `other_names`, `type_filter_notice`, keyword paging, dropped `token_budget`/`delivery`, non-ready `projection_readiness`). Pass `include_meta: true` (or local CLI / thin client) for full diagnostics (`returned_count`, `retrieved_count`, `vector_enabled`, `expansion_applied`, `cache`, `rows`, `delivery`, full `crag`/`freshness`, `timings`; [search-explain.md](../guides/search-explain.md#see-where-the-time-went)) |
 | `access` | dispatch (`appliedAccessSummary`, `src/core/access/caller.ts`) | The view the call was answered under (`member`, `groups`, `audience`, `policy_rev`, `relaxation`, optional `actor`/`code`/`requester_scope`). Always sent when access control is active or `include_meta: true` is set; omitted on lean remote calls with the unbound single-user default view. `whoami` returns the same object as `access.applied` ([access designations](../guides/access-designations.md)). |
 | `room` | dispatch (`assessRoom`, `src/core/access/room.ts`), only on a call that declared a room | The shared chat the answer goes into, as read: `principals`, `declared_by` (`harness` or `argument`), `conflict` (present when the argument and the harness disagreed), `complete`, `counts` (`{items, readable, above, unknown}`), `by_reason`, `above` (references the room could not read) and `unavailable` (why no marks could be computed: `invalid`, `not_permitted`, `unknown_principal`, `unbound`, `mark_failed`, `deadline`, `op_not_covered`, `response_cap`, `not_supported`). Each page and fact in the body, each hot-memory fact and each entry of `retrieval.saved_facts` carries `room_access` (`{readable: true}`, `{readable: false, reason}` with reason `readers`, `folder_rule`, `labelled_only`, `private_label`, `derived` or `personal_source`, or `{readable: "unknown", reason}`). [Details](#room) |
@@ -43,8 +43,8 @@ shape for it.
 The brain's recent facts, attached to tool results so a harness can keep them
 in front of the model without a separate call.
 
-**When it is sent.** Harness opt-in on remote MCP calls over stdio (`gbrain serve`)
-and HTTP (`gbrain serve --http`) when the request passes `_meta.include_meta: true`
+**When it is sent.** Harness opt-in on remote MCP calls over stdio (`10xbrain serve`)
+and HTTP (`10xbrain serve --http`) when the request passes `_meta.include_meta: true`
 or `_meta.hot_memory: "on"` (tool-arg `include_meta: true` restores cards and
 diagnostics without enabling hot memory), and default on for local CLI / thin-client calls. Never sent on `recall`,
 `extract_facts`, `forget_fact`, calls naming their own sources (`source_ids`
@@ -117,7 +117,7 @@ per-turn hook or `context_pack` ([ambient writeback](../guides/ambient-writeback
 Inbound `_meta` (e.g. `_meta.session_id` inside tool ARGUMENTS) is a
 separate, client-to-server plane. Request-level `_meta.on_behalf_of` (a
 sibling of `arguments`, list of member ids, `group:<id>` and `guest`) names a
-shared agent's audience, like the `X-Gbrain-On-Behalf-Of` header; it is
+shared agent's audience, like the `X-10xbrain-On-Behalf-Of` header; it is
 bounded by the credential's `may_act_for`, and the same key inside tool
 arguments is refused (`on_behalf_of_in_arguments`). See Model C in
 [company-brain.md](../tutorials/company-brain.md). The eval-report `_meta.metric_glossary`
@@ -143,7 +143,7 @@ level or tool arguments) to force it off even when `_meta.include_meta` is true.
 ## `room`
 
 `room` is the one key that also travels on the request. A harness sets the
-request-level `_meta.room` (a sibling of `arguments`) or the `X-Gbrain-Room`
+request-level `_meta.room` (a sibling of `arguments`) or the `X-10xbrain-Room`
 header, and the response carries `_meta.room` back:
 
 ```jsonc

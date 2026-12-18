@@ -7,7 +7,7 @@
  * later run superseded) and keeps what the loop still owns (a live pending
  * request, a cursor the live writer can resume). Doctor's `sync_failures`
  * names the repair for the orphans instead of a retry that never clears.
- * `gbrain repair managed-sync-orphans` is explicit-only and preview-bound and
+ * `tenxbrain repair managed-sync-orphans` is explicit-only and preview-bound and
  * retires exactly the previewed set, atomically, leaving the kept rows alone.
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -40,9 +40,9 @@ const principal = (kind: string, id: string) => ({ authority: { writer: { princi
 const keys = async (op: string) => (await engine.executeRaw<{ fingerprint: string }>('SELECT fingerprint FROM op_checkpoints WHERE op=$1 ORDER BY fingerprint', [op])).map(row => row.fingerprint);
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-sync-orphans-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-orphans-'));
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host' }, async () => { await registerLocalWriter(engine, 'cli'); liveWriterId = (await readLocalWriter(engine, 'cli'))!.id; });
+  await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host' }, async () => { await registerLocalWriter(engine, 'cli'); liveWriterId = (await readLocalWriter(engine, 'cli'))!.id; });
   await engine.executeRaw('INSERT INTO sources(id,name) VALUES($1,$1)', [SOURCE]);
   [{ incarnation }] = await engine.executeRaw<{ incarnation: string }>('SELECT incarnation::text AS incarnation FROM sources WHERE id=$1', [SOURCE]);
 }, 120_000);
@@ -55,7 +55,7 @@ test('the kind is registered explicit-only and preview-bound, clearing sync_fail
   expect(PREVIEW_BOUND_REPAIR_REGISTRY.map(spec => spec.kind)).toContain('managed-sync-orphans');
 });
 
-test('orphans are classified by what nothing current can do, doctor names the repair, and the apply retires exactly the previewed set', () => withEnv({ GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host' }, async () => {
+test('orphans are classified by what nothing current can do, doctor names the repair, and the apply retires exactly the previewed set', () => withEnv({ TENX_SYNC_FAILURES_DIR: home, TENX_HOME: home, TENX_BRAIN_ID: 'host' }, async () => {
   // (1) unfinished legacy_token cursor: its pending request is invisible to the live writer (not_found) → principal_unadoptable.
   await cursor('ck-legacy', { runId: 'run-legacy', pending: { requestId: randomUUID() }, syncOptions: { full: false }, ...principal('legacy_token', 'tok') });
   await recordManagedSyncFailure(engine, { source_id: SOURCE, source_incarnation: incarnation, path: '2026-08-08.md', code: 'sync_incomplete', message: 'cursor unfinished',
@@ -87,9 +87,9 @@ test('orphans are classified by what nothing current can do, doctor names the re
   expect(check.status).not.toBe('ok');
   expect(check.message).toContain('3 of these');
   expect(check.message).toContain('cannot be resumed or cleared by any sync');
-  expect(check.message).toContain(`gbrain repair managed-sync-orphans --source ${SOURCE}`);
+  expect(check.message).toContain(`tenxbrain repair managed-sync-orphans --source ${SOURCE}`);
   expect(check.message).toContain('ck-legacy'.slice(0, 12) + ' principal_unadoptable');
-  expect(check.message).toContain(`Fix the cause, then run gbrain sync --source ${SOURCE} --no-pull`);
+  expect(check.message).toContain(`Fix the cause, then run tenxbrain sync --source ${SOURCE} --no-pull`);
   expect(check.message).not.toContain('--retry-failed');
   expect((check.details as { orphans: unknown[] }).orphans).toHaveLength(3);
   const remote = (await checkSyncFailures(engine, { remote: true, sourceIds: [SOURCE] }))!;

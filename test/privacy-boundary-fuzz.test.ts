@@ -20,7 +20,7 @@
  *    end to end across all four output surfaces in one suite.
  * 4. Seams: zero new production seams. Uses real PGLiteEngine, real
  *    importFromContent / put_page / softDeletePage, real token minting &
- *    GBrainOAuthProvider verification, real dispatchToolCall (HTTP & stdio),
+ *    TenxBrainOAuthProvider verification, real dispatchToolCall (HTTP & stdio),
  *    real makeContextPackIpcHandler, real makeShareable / runPublish, and real
  *    runExport with deterministic stubbed embeddings.
  */
@@ -33,7 +33,7 @@ import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -218,9 +218,9 @@ describe('privacy boundary fuzz — publish surface (makeShareable + runPublish)
             parts.push(`## ${d.fenceKind === 'facts' ? 'Facts' : 'Takes'}`);
             parts.push('');
           }
-          parts.push(`<!--- gbrain:${d.fenceKind}:begin -->`);
+          parts.push(`<!--- tenxbrain:${d.fenceKind}:begin -->`);
           parts.push(`| 1 | ${d.fenceSecret} | fact | 1.0 | private |`);
-          if (d.fenceClosed) parts.push(`<!--- gbrain:${d.fenceKind}:end -->`);
+          if (d.fenceClosed) parts.push(`<!--- tenxbrain:${d.fenceKind}:end -->`);
         }
         if (d.includeComment) {
           parts.push('');
@@ -293,7 +293,7 @@ describe('privacy boundary fuzz — publish surface (makeShareable + runPublish)
   });
 
   test('runPublish (--markdown, cleartext HTML, --password HTML) strips all private fields and encrypts plaintext', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-priv-pub-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-priv-pub-'));
     const origLog = console.log;
     console.log = () => {};
     try {
@@ -326,9 +326,9 @@ describe('privacy boundary fuzz — publish surface (makeShareable + runPublish)
           '',
           '## Facts',
           '',
-          '<!--- gbrain:facts:begin -->',
+          '<!--- tenxbrain:facts:begin -->',
           `| 1 | ${fence} | fact | 1.0 | private |`,
-          '<!--- gbrain:facts:end -->',
+          '<!--- tenxbrain:facts:end -->',
           '',
           rng.pick(TIMELINE_HEADERS),
           '',
@@ -431,7 +431,7 @@ describe('privacy boundary fuzz — search, graph, export & MCP non-owner surfac
   let schemaVersionStr: string | null = null;
 
   beforeAll(async () => {
-    scratchDir = mkdtempSync(join(tmpdir(), 'gbrain-priv-fuzz-'));
+    scratchDir = mkdtempSync(join(tmpdir(), 'tenxbrain-priv-fuzz-'));
     configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: DIMS, env: { OPENAI_API_KEY: 'test' } });
     __setEmbedTransportForTests((async ({ values }: { values: string[] }) => ({ embeddings: values.map(vectorFor) })) as never);
     engine = new PGLiteEngine();
@@ -449,7 +449,7 @@ describe('privacy boundary fuzz — search, graph, export & MCP non-owner surfac
   }, 60_000);
 
   const provider = () =>
-    new GBrainOAuthProvider({
+    new TenxBrainOAuthProvider({
       sql: sqlQueryForEngine(engine),
       transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))),
     });
@@ -647,21 +647,21 @@ describe('privacy boundary fuzz — search, graph, export & MCP non-owner surfac
       '',
       '## Facts',
       '',
-      '<!--- gbrain:facts:begin -->',
+      '<!--- tenxbrain:facts:begin -->',
       '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
       '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
       `| 1 | ${pubFenceWorldCanary} ${topic} | fact | 1.0 | world | high | 2026-01-01 |  | seed |  |`,
       `| 2 | ${pubFencePrivFact} ${topic} | fact | 1.0 | private | high | 2026-01-01 |  | seed |  |`,
-      '<!--- gbrain:facts:end -->',
+      '<!--- tenxbrain:facts:end -->',
       '',
       '## Takes',
       '',
-      '<!--- gbrain:takes:begin -->',
+      '<!--- tenxbrain:takes:begin -->',
       '| # | claim | kind | holder | weight | since |',
       '|---|-------|------|--------|--------|-------|',
       `| 1 | ${pubTakeCanary} | take | world | 0.8 | 2026-01-01 |`,
       `| 2 | ${pubFencePrivTake} | take | brain | 0.9 | 2026-01-01 |`,
-      '<!--- gbrain:takes:end -->',
+      '<!--- tenxbrain:takes:end -->',
       '',
       '## Timeline',
       '',
@@ -1167,7 +1167,7 @@ describe('privacy boundary fuzz — search, graph, export & MCP non-owner surfac
       expect(exportBundle).not.toContain(spec.signedUrlToken);
       const deletedTokens = spec.alwaysHiddenContentCanaries.filter(c => c.token.includes('CANARY_DEL_') || c.label.startsWith('soft-deleted'));
       const deletedSlugs = spec.alwaysHiddenSlugs.filter(s => s.label.startsWith('soft-deleted'));
-      checkNoLeak('export', 'gbrain export', exportBundle, deletedTokens, deletedSlugs);
+      checkNoLeak('export', 'tenxbrain export', exportBundle, deletedTokens, deletedSlugs);
 
       // Publish the exported public hub file and confirm private fences/frontmatter/timeline are stripped.
       const exportedHub = exportedFiles.find(f => f.rel.endsWith(`${spec.pubHubSlug}.md`));
@@ -1667,8 +1667,8 @@ describe('privacy boundary fuzz — search, graph, export & MCP non-owner surfac
     expect(grantedDims.text).not.toContain('diary_entity_dim');
     expect(grantedDims.text).not.toContain('quarantined_prov_dim');
 
-    // 4. GBRAIN_RLS_SCOPE_BINDING=1 runs scopedRawRead inside a readOnly transaction and binds set_config('app.scopes', ...).
-    await withEnv({ GBRAIN_RLS_SCOPE_BINDING: '1' }, async () => {
+    // 4. TENX_RLS_SCOPE_BINDING=1 runs scopedRawRead inside a readOnly transaction and binds set_config('app.scopes', ...).
+    await withEnv({ TENX_RLS_SCOPE_BINDING: '1' }, async () => {
       const observed: Array<{ readOnly?: boolean; statements: Array<{ sql: string; params: unknown[] }> }> = [];
       const spyEngine = Object.create(engine) as typeof engine;
       spyEngine.transaction = (async (fn: (tx: Parameters<Parameters<typeof engine.transaction>[0]>[0]) => Promise<unknown>, opts?: { readOnly?: boolean }) => {

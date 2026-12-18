@@ -34,7 +34,7 @@ describe('check-no-committed-shard-weights', () => {
     'scripts/stress/iteration-weights.history.json',
     'scripts/ubicloud/weights.json',
   ])('flags committed %s', (relPath) => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-no-weights-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-no-weights-'));
     try {
       const full = join(dir, relPath);
       mkdirSync(join(full, '..'), { recursive: true });
@@ -43,7 +43,7 @@ describe('check-no-committed-shard-weights', () => {
       const r = spawnSync(process.execPath, [SCRIPT], {
         cwd: REPO,
         encoding: 'utf8',
-        env: { ...process.env, GBRAIN_GUARD_ROOT: dir },
+        env: { ...process.env, TENX_GUARD_ROOT: dir },
       });
       expect(r.status).toBe(1);
       expect(r.stderr).toContain(relPath);
@@ -53,7 +53,7 @@ describe('check-no-committed-shard-weights', () => {
   });
 
   test('ignores unrelated JSON files under scripts/ and weights stored under .context/', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-no-weights-ok-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-no-weights-ok-'));
     try {
       mkdirSync(join(dir, 'scripts'), { recursive: true });
       mkdirSync(join(dir, '.context', 'shard-weights'), { recursive: true });

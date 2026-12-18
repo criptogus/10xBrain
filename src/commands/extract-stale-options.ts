@@ -1,5 +1,5 @@
 /**
- * #6803 (D2): `gbrain extract --stale` source-option validation, run before both direct dispatch and the PGLite-owner
+ * #6803 (D2): `tenxbrain extract --stale` source-option validation, run before both direct dispatch and the PGLite-owner
  * hand-off (`writer_extract_stale`). `--source fs|db` is extract's read-mode selector, never a source id: stale
  * extraction reads the database, so `--source db` is accepted (refused as ambiguous when a registered source is named
  * `db`), `--source fs` is refused, and any other `--source <x>` is refused with the `--source-id <x>` command that scopes
@@ -17,7 +17,7 @@ const sourceArgAt = (args: readonly string[], i: number): { value: string | unde
 
 /** `args` with the `--source <x>` at `i` replaced by `replacement` (dropped when empty). */
 function replaced(args: readonly string[], i: number, width: number, replacement: string[]): string[] {
-  return ['gbrain', 'extract', ...args.slice(0, i), ...replacement, ...args.slice(i + width)];
+  return ['tenxbrain', 'extract', ...args.slice(0, i), ...replacement, ...args.slice(i + width)];
 }
 
 const corrected = (argv: string[], why: string): Action => ({ argv, consent: [], actor: 'agent', requires_exclusive: false, why });
@@ -53,7 +53,7 @@ export function parseStaleSourceArgs(args: readonly string[]): StaleSourceSelect
   return selection;
 }
 
-/** #10993: parse and validate `--limit N` / `--limit=N` for `gbrain extract --stale`. */
+/** #10993: parse and validate `--limit N` / `--limit=N` for `tenxbrain extract --stale`. */
 export function parseStaleLimitArg(args: readonly string[]): number | undefined {
   let limit: number | undefined;
   for (let i = 0; i < args.length; i++) {
@@ -63,7 +63,7 @@ export function parseStaleLimitArg(args: readonly string[]): number | undefined 
     if (!raw || !/^[1-9][0-9]*$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
       throw invalid(
         `--limit requires a positive whole number of pages (got ${raw ?? 'nothing'}).`,
-        'Pass a positive integer to --limit, e.g. gbrain extract --stale --limit 10.',
+        'Pass a positive integer to --limit, e.g. tenxbrain extract --stale --limit 10.',
       );
     }
     limit = Number(raw);

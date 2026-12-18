@@ -73,11 +73,11 @@ type Row = { state: string; error_code: string | null; error_message: string | n
 for (const { backend, databaseUrl } of pathologicalArms()) describe(`[${backend}] lp-c: a publication cancelled at the ceiling is a counted transient interruption`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), `gbrain-lp-c-${backend}-`));
+  const home = mkdtempSync(join(tmpdir(), `tenxbrain-lp-c-${backend}-`));
   let n = 0;
   const context = (sourceId: string): OperationContext => ({ engine, config: { engine: backend, embedding_disabled: true } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId });
-  const call = (params: Record<string, unknown>, sourceId = 'default') => withEnv({ GBRAIN_HOME: home },
+  const call = (params: Record<string, unknown>, sourceId = 'default') => withEnv({ TENX_HOME: home },
     () => op('put_page').handler(context(sourceId), { wait_ms: 30_000, ...params })) as Promise<Record<string, any>>;
   const row = async (requestId: string): Promise<Row> => (await engine.executeRaw<{ j: Row | string }>(
     'SELECT to_jsonb(r) AS j FROM persistence_requests r WHERE request_id=$1::uuid', [requestId])).map(r => typeof r.j === 'string' ? JSON.parse(r.j) as Row : r.j)[0]!;
@@ -208,7 +208,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) describe(`[${backend}
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, brainDir]);
-      await withEnv({ GBRAIN_HOME: home }, () => claimWorktree(engine, sourceId, brainDir));
+      await withEnv({ TENX_HOME: home }, () => claimWorktree(engine, sourceId, brainDir));
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       _resetWriteThroughCacheForTest();
     });
@@ -256,7 +256,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) describe(`[${backend}
           throw discarded();
         }
       });
-      const results = await withEnv({ GBRAIN_HOME: home }, () => importManagedFiles(engine, files, { sourceId, noEmbed: true }));
+      const results = await withEnv({ TENX_HOME: home }, () => importManagedFiles(engine, files, { sourceId, noEmbed: true }));
       installFaultHook(undefined);
       expect(results.map(result => result.status === 'rejected' ? (result.reason as { code?: string }).code : result.status)).toEqual(['write_interrupted', 'write_interrupted']);
       const rows = await engine.executeRaw<{ request_id: string; state: string; error_code: string | null; transient_interruptions: number; detail: Record<string, unknown> | string }>(
@@ -315,7 +315,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) describe(`[${backend}
         writeFileSync(join(brainDir, sourcePath), page(`${title} ${name} ${n}`));
         return { filePath: join(brainDir, sourcePath), sourcePath };
       });
-      const results = await withEnv({ GBRAIN_HOME: home }, () => importManagedFiles(engine, files, { sourceId, noEmbed: true }));
+      const results = await withEnv({ TENX_HOME: home }, () => importManagedFiles(engine, files, { sourceId, noEmbed: true }));
       installFaultHook(undefined);
       expect(results.map(result => result.status === 'rejected' ? (result.reason as { code?: string }).code : result.status)).toEqual(['fulfilled', 'fulfilled']);
       // One group publication, cancelled at the ceiling; after it each member is claimed and published on its own.
@@ -380,9 +380,9 @@ for (const { backend, databaseUrl } of pathologicalArms()) describe(`[${backend}
     let closeLanes: (() => Promise<void>) | undefined;
     const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     beforeAll(async () => { const pg = await isolatedPersistencePostgres(databaseUrl!, 'instance', 12); lanes = pg.engine; closeLanes = pg.close; }, 120_000);
-    afterAll(async () => { await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(lanes)); await closeLanes?.(); }, 60_000);
+    afterAll(async () => { await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(lanes)); await closeLanes?.(); }, 60_000);
 
-    test('a lane group cancelled at the ceiling while its predecessor still publishes charges each member on release, and every page commits', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_BULK_SIZE: '4' }, async () => {
+    test('a lane group cancelled at the ceiling while its predecessor still publishes charges each member on release, and every page commits', async () => withEnv({ TENX_HOME: home, TENX_SYNC_BULK_SIZE: '4' }, async () => {
       const id = `lpc-lanes-${randomUUID().slice(0, 8)}`, root = join(home, id);
       mkdirSync(join(root, 'notes'), { recursive: true }); git(root, 'init', '-q');
       for (let i = 0; i < 8; i++) writeFileSync(join(root, 'notes', `n${i}.md`), page(`Lane note ${i}`));

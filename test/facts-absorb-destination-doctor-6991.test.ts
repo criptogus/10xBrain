@@ -477,7 +477,7 @@ for (const backend of testBackends()) {
       const entBId = randomUUID();
       const compId = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, state, intent, outcome, compacted, error_code)
            VALUES
@@ -509,7 +509,7 @@ for (const backend of testBackends()) {
       const f1Id = randomUUID();
       const fCompId = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, state, intent, outcome, error_code, error_detail)
            VALUES
@@ -554,7 +554,7 @@ for (const backend of testBackends()) {
       const resEntId = randomUUID();
       const resCompId = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, state, intent, outcome)
            VALUES
@@ -592,7 +592,7 @@ for (const backend of testBackends()) {
       const targetReqId = randomUUID();
       const origReqId = randomUUID();
       const err = new OperationError('source_changed', 'The canonical file was modified externally outside coordinated publication.');
-      (err as unknown as Record<symbol, unknown>)[Symbol.for('gbrain.factsRefusalAttribution')] = {
+      (err as unknown as Record<symbol, unknown>)[Symbol.for('tenxbrain.factsRefusalAttribution')] = {
         target_slug: secretDest,
         target_request_id: targetReqId,
         original_request_id: origReqId,
@@ -625,7 +625,7 @@ for (const backend of testBackends()) {
       await createPage(brain, privateOrigin, 'note', 'Private Origin', 'Private content.', 'visibility: private');
       await createPage(brain, publicDest, 'entity', 'Public Dest', 'Public entity.');
       const err2 = new OperationError('source_changed', 'The canonical file was removed outside coordinated publication.');
-      (err2 as unknown as Record<symbol, unknown>)[Symbol.for('gbrain.factsRefusalAttribution')] = {
+      (err2 as unknown as Record<symbol, unknown>)[Symbol.for('tenxbrain.factsRefusalAttribution')] = {
         target_slug: publicDest,
         target_request_id: randomUUID(),
         original_request_id: randomUUID(),
@@ -662,7 +662,7 @@ for (const backend of testBackends()) {
       const entBId = randomUUID();
       const compId1 = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, state, intent, outcome, compacted, error_code)
            VALUES
@@ -691,7 +691,7 @@ for (const backend of testBackends()) {
       const missingChild = randomUUID();
       const compId2 = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, state, intent, outcome, compacted, error_code)
            VALUES
@@ -756,7 +756,7 @@ for (const backend of testBackends()) {
       const followEnt1 = randomUUID();
       const followComp1 = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, page_id, state, intent, outcome, compacted, error_code)
            VALUES
@@ -790,7 +790,7 @@ for (const backend of testBackends()) {
       const f2p2 = randomUUID();
       const f2c = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, page_id, state, intent, outcome, compacted, error_code, error_message)
            VALUES
@@ -827,7 +827,7 @@ for (const backend of testBackends()) {
       const r3c = randomUUID();
       const f3c = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, page_id, state, intent, outcome, compacted, error_code)
            VALUES
@@ -863,7 +863,7 @@ for (const backend of testBackends()) {
       const entId = randomUUID();
       const compId = randomUUID();
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `INSERT INTO persistence_requests (id, request_id, digest, authority, intent_bytes, terminal_reservation, operation, source_id, source_incarnation, principal_kind, principal_id, slug, page_id, state, intent, outcome, compacted)
            VALUES
@@ -894,11 +894,11 @@ for (const backend of testBackends()) {
       expect(local101.status).toBe('warn');
       expect((local101.details as Record<string, any>).facts_absorb.truncated).toBe(true);
       expect((local101.details as Record<string, any>).facts_absorb.jobs_still_dead).toBe(0);
-      expect(local101.fix?.argv).toEqual(['gbrain', 'jobs', 'list', '--status', 'dead', '--name', 'facts-absorb', '--json']);
+      expect(local101.fix?.argv).toEqual(['tenxbrain', 'jobs', 'list', '--status', 'dead', '--name', 'facts-absorb', '--json']);
 
       const remote101 = await runDoctorCheck(engine, { remote: true });
       expect(remote101.status).toBe('warn');
-      expect(remote101.fix?.argv).toEqual(['gbrain', 'doctor', '--only', 'facts_extraction_health', '--json']);
+      expect(remote101.fix?.argv).toEqual(['tenxbrain', 'doctor', '--only', 'facts_extraction_health', '--json']);
       expect(remote101.fix?.actor).toBe('user');
     }, { databaseUrl }), 120_000);
 
@@ -920,7 +920,7 @@ for (const backend of testBackends()) {
         entity: destSlug,
       });
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
         await tx.executeRaw(
           `UPDATE persistence_requests SET error_code='permission_denied', error_message='The write grant does not cover this destination.'
            WHERE operation='extract_facts' AND slug=$1 AND state<>'committed'`,
@@ -1157,7 +1157,7 @@ describe('GST-6991 Pass 1 & Pass 2 unit regressions: attribution suffix never ca
 describe('GST-6991 PR 1 fresh-install CLI journey: aged dead job warns and retry clears', () => {
   let home: string;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-6991-fresh-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-6991-fresh-'));
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
   }, 180_000);
   afterAll(() => { if (home) rmSync(home, { recursive: true, force: true }); });
@@ -1169,9 +1169,9 @@ describe('GST-6991 PR 1 fresh-install CLI journey: aged dead job warns and retry
     expect(cleanCheck.priority).toBe('hygiene');
 
     let deadId = 0;
-    await withEnv({ HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const db = new PGLiteEngine();
-      await db.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+      await db.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
       try {
         const j = await new MinionQueue(db).add('facts-absorb', { slug: 'notes/fresh-origin', sourceId: 'default' }, { queue: 'default' });
         await db.executeRaw(
@@ -1186,7 +1186,7 @@ describe('GST-6991 PR 1 fresh-install CLI journey: aged dead job warns and retry
     const warnCheck = (warnDoc.checks as Array<Record<string, any>>).find(c => c.name === 'facts_extraction_health')!;
     expect(warnCheck.status).toBe('warn');
     expect(warnCheck.details.facts_absorb.jobs_still_dead).toBe(1);
-    expect(warnCheck.fix.argv.slice(0, 4)).toEqual(['gbrain', 'jobs', 'retry', String(deadId)]);
+    expect(warnCheck.fix.argv.slice(0, 4)).toEqual(['tenxbrain', 'jobs', 'retry', String(deadId)]);
 
     expect((await gb(home, warnCheck.fix.argv.slice(1))).exitCode).toBe(0);
     const verifiedDoc = oneDocument(await gb(home, warnCheck.fix.verify.argv.slice(1)), 'verified doctor');

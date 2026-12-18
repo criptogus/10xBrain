@@ -1,6 +1,6 @@
 /**
  * The imessage source sweep (`sources.config.kind = 'imessage'`): one private page per chat per day, read from the
- * GBrain Helper on this Mac over 127.0.0.1 (apple/helper-client.ts).
+ * TenxBrain Helper on this Mac over 127.0.0.1 (apple/helper-client.ts).
  *
  * Coverage is per chat (`connectors/api-source.ts` windows). A run reads each recent chat's window [from, to): `from`
  * is aligned to the start of a day in the source's time zone, so every day the window touches is read whole and its
@@ -14,7 +14,7 @@
  * time from the source's kind; `source_kind: imessage` keeps every copy at the external-untrusted trust tier.
  *
  * Record (GST-3022): on a personal, unmanaged brain whose default source is a Git checkout, every chat-day page is also
- * a file under `.gbrain-owned/<id>/` in that checkout (owned-folder/), written by one commit per run before the
+ * a file under `.tenxbrain-owned/<id>/` in that checkout (owned-folder/), written by one commit per run before the
  * database rows, and pushed the way every other page is. Anywhere else the pages are database-only and the run says
  * why (owned-folder/destination.ts). In the folder, a day file is removed only when the helper positively reported the
  * day empty inside the window it read, and a run that would remove more than 20 day files, or more than a tenth of
@@ -52,7 +52,7 @@ export interface IMessageChatState {
   days: Record<string, { path: string; fp: string }>;
 }
 
-/** Where the last run put the pages, for `gbrain sources status` (pages_in). */
+/** Where the last run put the pages, for `tenxbrain sources status` (pages_in). */
 export interface IMessageRecordStatus {
   record: 'folder' | 'database';
   folder: string | null;
@@ -89,9 +89,9 @@ export interface IMessageSyncDeps {
 interface Summary extends PublishSummary { status: 'synced' | 'partial'; failedFiles: number }
 
 export function imessageAuthRequired(sourceId: string, cfg: Pick<IMessageSourceConfig, 'tokenEnv'>): OperationError {
-  return new OperationError('apple_helper_unauthorized', `iMessage source ${sourceId} has no GBrain Helper token. Nothing was imported.`,
-    cfg.tokenEnv ? `Set ${cfg.tokenEnv} to the helper's token in the environment that runs the sync, then run: gbrain sync --source ${sourceId}`
-      : `Save the helper's token for gbrain (GBRAIN_CONNECTOR_IMESSAGE_TOKEN, or the 0600 file ~/.gbrain/connectors/imessage.json), then run: gbrain sync --source ${sourceId}`,
+  return new OperationError('apple_helper_unauthorized', `iMessage source ${sourceId} has no TenxBrain Helper token. Nothing was imported.`,
+    cfg.tokenEnv ? `Set ${cfg.tokenEnv} to the helper's token in the environment that runs the sync, then run: tenxbrain sync --source ${sourceId}`
+      : `Save the helper's token for tenxbrain (TENX_CONNECTOR_IMESSAGE_TOKEN, or the 0600 file ~/.tenxbrain/connectors/imessage.json), then run: tenxbrain sync --source ${sourceId}`,
     'docs/guides/apple-setup.md#apple_helper_unauthorized');
 }
 
@@ -205,9 +205,9 @@ async function runIMessageSyncInner(engine: BrainEngine, sourceId: string, cfg: 
     checked_at: new Date(now()).toISOString() };
   const ownedDays = Object.keys(owned?.files ?? {}).filter(p => p !== OWNER_FILE && p !== README_FILE).length;
   if (destination.record === 'database' && destination.reason !== 'no_repository' && destination.reason !== 'managed') {
-    process.stderr.write(`[gbrain notice owned_folder_database_only] iMessage source ${sourceId}: pages stay in the database only because ${destination.detail}.${
-      ownedDays ? ` The ${ownedDays} day file(s) committed under ${ownedFolderRel(sourceId)}/ earlier stay there; gbrain sources remove ${sourceId} removes them.` : ''}${
-      destination.reason === 'remote_changed' ? ` If the new destination is right, run: gbrain sources rebind ${sourceId}` : ''}\n`);
+    process.stderr.write(`[tenxbrain notice owned_folder_database_only] iMessage source ${sourceId}: pages stay in the database only because ${destination.detail}.${
+      ownedDays ? ` The ${ownedDays} day file(s) committed under ${ownedFolderRel(sourceId)}/ earlier stay there; tenxbrain sources remove ${sourceId} removes them.` : ''}${
+      destination.reason === 'remote_changed' ? ` If the new destination is right, run: tenxbrain sources rebind ${sourceId}` : ''}\n`);
   }
   /** Imports every day file this source committed, from the blob it recorded, skipping held days; asks nothing of the Mac. */
   const rebuildFromFolder = async (root: string): Promise<SyncResult> => {
@@ -219,7 +219,7 @@ async function runIMessageSyncInner(engine: BrainEngine, sourceId: string, cfg: 
       const [, chatKey, day] = m as unknown as [string, string, string];
       await handle(`${chatKey}/${day}`, async () => {
         const bytes = git(root, ['cat-file', 'blob', blob]);
-        if (bytes.code !== 0) throw ownedConflict(`${rel}/${path}`, 'has no committed copy gbrain can read', sourceId);
+        if (bytes.code !== 0) throw ownedConflict(`${rel}/${path}`, 'has no committed copy tenxbrain can read', sourceId);
         await publishConnectorPage(ctx, { relPath: path, markdown: bytes.stdout, commitMessage: `imessage(${sourceId}): ${chatKey} ${day}`,
           privateMessage: `imessage(${sourceId}): ${chatKey} ${day} is private; database only`, retireReason: 'the iMessage day was rebuilt from the owned folder' });
       }, slugifyPath(path));
@@ -228,7 +228,7 @@ async function runIMessageSyncInner(engine: BrainEngine, sourceId: string, cfg: 
     state.item_holds = holds.finish();
     await save(false);
     await holds.complete();
-    process.stderr.write(`[gbrain notice imessage_rebuilt_from_folder] iMessage source ${sourceId}: the helper on this Mac is not reachable (${unreachable!.message}), so the database pages were rebuilt from ${rel}/${Object.keys(held).length ? `, leaving out ${Object.keys(held).length} held day(s)` : ''}. Nothing new was read from Messages.\n`);
+    process.stderr.write(`[tenxbrain notice imessage_rebuilt_from_folder] iMessage source ${sourceId}: the helper on this Mac is not reachable (${unreachable!.message}), so the database pages were rebuilt from ${rel}/${Object.keys(held).length ? `, leaving out ${Object.keys(held).length} held day(s)` : ''}. Nothing new was read from Messages.\n`);
     await afterConnectorPublish(ctx, opts);
     return { status: summary.status === 'partial' ? 'partial' : summary.added + summary.modified > 0 ? 'synced' : 'up_to_date',
       fromCommit: null, toCommit: '', added: summary.added, modified: summary.modified, deleted: 0, renamed: 0,
@@ -364,7 +364,7 @@ async function runIMessageSyncInner(engine: BrainEngine, sourceId: string, cfg: 
     }
     const massHeld = new Set<string>();
     if (removes.length > OWNED_MASS_REMOVAL_DAYS || (removes.length > 2 && removes.length > ownedDays * OWNED_MASS_REMOVAL_SHARE)) {
-      process.stderr.write(`[gbrain notice owned_mass_removal_held] iMessage source ${sourceId}: this run would remove ${removes.length} of ${ownedDays} day files from ${ownedFolderRel(sourceId)}/, so it removed none and kept those days in the database. The next run tries again; if the chats really were deleted on the Mac, run: gbrain sources remove ${sourceId}\n`);
+      process.stderr.write(`[tenxbrain notice owned_mass_removal_held] iMessage source ${sourceId}: this run would remove ${removes.length} of ${ownedDays} day files from ${ownedFolderRel(sourceId)}/, so it removed none and kept those days in the database. The next run tries again; if the chats really were deleted on the Mac, run: tenxbrain sources remove ${sourceId}\n`);
       for (const p of removes) massHeld.add(p);
       removes.length = 0;
       for (let i = apply.length - 1; i >= 0; i--) if (massHeld.has(apply[i]!.relPath) && apply[i]!.op === 'delete') apply.splice(i, 1);
@@ -385,7 +385,7 @@ async function runIMessageSyncInner(engine: BrainEngine, sourceId: string, cfg: 
       // goes to the database this run, and each changed day is retried in the folder next run.
       const reason = error.code === 'owned_folder_conflict' ? 'conflict' as const : 'git_error' as const;
       state.record_status = { ...state.record_status!, record: 'database', folder: null, reason, detail: error.message };
-      process.stderr.write(`[gbrain notice owned_folder_database_only] iMessage source ${sourceId}: pages stay in the database only because ${reason === 'git_error' ? `Git refused the commit (${error.code}): ` : ''}${error.message} ${error.suggestion ?? ''}\n`);
+      process.stderr.write(`[tenxbrain notice owned_folder_database_only] iMessage source ${sourceId}: pages stay in the database only because ${reason === 'git_error' ? `Git refused the commit (${error.code}): ` : ''}${error.message} ${error.suggestion ?? ''}\n`);
       batch = { sha: null, written: {}, removed: [], firstWrite: false,
         held: { ...Object.fromEntries([...writes.keys()].map(p => [p, { code: 'owned_folder_conflict' as const, detail: error.message }])), ...staleHolds(recorded, removes, error.message) } };
       apply.splice(0, apply.length, ...ops.filter(op => op.op === 'write' || !recorded[op.relPath] || (op.positive && !massHeld.has(op.relPath))));
@@ -405,7 +405,7 @@ async function runIMessageSyncInner(engine: BrainEngine, sourceId: string, cfg: 
       try { await save(false); } finally { state.chats = live; }
     }
     if (!folderRefused) for (const hold of Object.values(batch.held)) {
-      process.stderr.write(`[gbrain notice ${hold.code}] iMessage source ${sourceId}: ${hold.detail}; that day is in the database only until it is fixed.\n`);
+      process.stderr.write(`[tenxbrain notice ${hold.code}] iMessage source ${sourceId}: ${hold.detail}; that day is in the database only until it is fixed.\n`);
     }
     for (const op of apply) await handle(op.key, () => applyOp(op), slugifyPath(op.relPath));
     forgetClosedDays();

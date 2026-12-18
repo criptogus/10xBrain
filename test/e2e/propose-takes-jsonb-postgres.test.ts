@@ -29,11 +29,11 @@ const describeIfDB = skip ? describe.skip : describe;
 let engine: PostgresEngine;
 
 const FENCE = [
-  '<!-- gbrain:takes:begin -->',
+  '<!-- tenxbrain:takes:begin -->',
   '| # | Claim | Kind | Holder | Weight |',
   '|---|-------|------|--------|--------|',
   '| 1 | Cities send messages | take | brain | 0.65 |',
-  '<!-- gbrain:takes:end -->',
+  '<!-- tenxbrain:takes:end -->',
 ].join('\n');
 
 function buildCtx(e: PostgresEngine): OperationContext {

@@ -6,7 +6,7 @@
  * bootstrap adds enough state for PGLITE_SCHEMA_SQL to replay safely.
  *
  * The bootstrap covers the wedge incidents from issues
- * #239/#266/#357/#366/#374/#375/#378/#396 — every gbrain release that added
+ * #239/#266/#357/#366/#374/#375/#378/#396 — every tenxbrain release that added
  * a column-with-index in the schema blob without a corresponding bootstrap
  * triggered the same wedge family.
  *
@@ -25,7 +25,7 @@ import { LATEST_VERSION } from '../src/core/migrate.ts';
 import { readFactsEmbeddingDim } from '../src/core/embedding-dim-check.ts';
 
 // Tier 3 opt-out: this file tests the cold init / bootstrap path explicitly.
-// If GBRAIN_PGLITE_SNAPSHOT is set (ci:local sets it for unit shards), every
+// If TENX_PGLITE_SNAPSHOT is set (ci:local sets it for unit shards), every
 // PGlite would boot post-initSchema and these assertions ("0 tables on fresh
 // install", "bootstrap converts pre-v0.18 brain to LATEST") would fail
 // trivially. Unset for this file's tests and restore it afterwards: a CI
@@ -34,12 +34,12 @@ import { readFactsEmbeddingDim } from '../src/core/embedding-dim-check.ts';
 // (~3 s each, +350 s per shard; check:test-env-opt-ins pins this shape).
 let savedSnapshot: string | undefined;
 beforeAll(() => {
-  savedSnapshot = process.env.GBRAIN_PGLITE_SNAPSHOT;
-  delete process.env.GBRAIN_PGLITE_SNAPSHOT;
+  savedSnapshot = process.env.TENX_PGLITE_SNAPSHOT;
+  delete process.env.TENX_PGLITE_SNAPSHOT;
 });
 afterAll(() => {
-  if (savedSnapshot === undefined) delete process.env.GBRAIN_PGLITE_SNAPSHOT;
-  else process.env.GBRAIN_PGLITE_SNAPSHOT = savedSnapshot;
+  if (savedSnapshot === undefined) delete process.env.TENX_PGLITE_SNAPSHOT;
+  else process.env.TENX_PGLITE_SNAPSHOT = savedSnapshot;
 });
 
 describe('PGLiteEngine#applyForwardReferenceBootstrap', () => {

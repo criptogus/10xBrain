@@ -3,7 +3,7 @@
  * `pages.max_bytes` (Wave B, PR 2 fix lane D).
  *
  * 1. Protects: on a managed source with a claimed worktree, a soft delete of a page over 24 MiB removes its
- *    canonical file and restore_page writes it back byte for byte (the file in gbrain's serialization), at
+ *    canonical file and restore_page writes it back byte for byte (the file in tenxbrain's serialization), at
  *    27 MiB (over the 25 MiB pre-push scan cap) and at 90 MiB (whose base64 recovery record once reserved more
  *    than the 256 MiB worktree recovery budget); a purge then removes page and file. The restore streams the
  *    file from the segments into its staging file and the delete stages the prior file by copy: no file read,
@@ -38,10 +38,10 @@ import { waitFor } from '../helpers/wait-for.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { fileSha, writeCanonicalPage } from '../helpers/large-page-file.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-delete-restore-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-delete-restore-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const logger = { info() {}, warn() {}, error() {} };
 const MiB = 1024 * 1024;
 // Imported as a namespace so the probe runs (and fails on the restore) on a tree that predates the counter.

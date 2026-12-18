@@ -13,7 +13,7 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dir, '..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 const ARCHIVE = 'skills/conversation-archive/SKILL.md';
-const ARCHIVE_VARIANT = 'plugin-variants/gbrain-daily/skills/conversation-archive/SKILL.md';
+const ARCHIVE_VARIANT = 'plugin-variants/tenxbrain-daily/skills/conversation-archive/SKILL.md';
 const GUARD = 'skills/frontmatter-guard/SKILL.md';
 const LOCK = 'skills/skills.lock.json';
 

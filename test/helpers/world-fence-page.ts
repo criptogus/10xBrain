@@ -6,20 +6,20 @@ const PROSE = 'The launch review found that the team measures every launch again
 
 export const FENCES = `## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | ${WORLD_ROW} | fact | 1.0 | world | medium | 2026-01-01 |  | test |  |
 | 2 | ${PRIVATE_ROW} | fact | 1.0 | private | medium | 2026-01-01 |  | test |  |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 
 ## Takes
 
-<!--- gbrain:takes:begin -->
+<!--- tenxbrain:takes:begin -->
 | # | claim | kind | who | weight | since | source |
 |---|-------|------|-----|--------|-------|--------|
 | 1 | ${HIDDEN_TAKE_ROW} | take | brain | 0.6 | 2026-01 | test |
-<!--- gbrain:takes:end -->
+<!--- tenxbrain:takes:end -->
 `;
 
 export const WORLD_PAGE_BODY = `# Launch review\n\n${PROSE}\n\n${FENCES}`;

@@ -1,5 +1,5 @@
 /**
- * decide.* config keys: the registry `gbrain config set` validates against,
+ * decide.* config keys: the registry `tenxbrain config set` validates against,
  * and the typed reader every decide surface uses. All keys are DB-plane.
  *
  * Key-aware defaults (owner decision 2026-10-01): with no TypeSafe key every
@@ -51,7 +51,7 @@ const calibrationRef: Validator = (v) => /^(local:\d+|ref:[a-z0-9._:-]+)$/i.test
  * publish (#5980: `typesafe:oc/jev-1.13-free`): one or more of
  * `[a-z0-9._@/-]`, starting alphanumeric, no whitespace and no second colon.
  * An id with no shipped tariff is admitted here and refused at call time
- * (`unpriced_model`) until `gbrain pricing set` registers its price.
+ * (`unpriced_model`) until `tenxbrain pricing set` registers its price.
  */
 export function isValidProvider(v: string): boolean {
   return v === 'none' || /^typesafe:[a-z0-9][a-z0-9._@/-]*$/i.test(v) || /^llm:[a-z0-9-]+:.+$/i.test(v);
@@ -111,7 +111,7 @@ export function validateDecideConfigValue(key: string, value: string): string | 
     const err = SLOT_KEY_VALIDATORS[m[2]!]!(value);
     return err ? `${key} ${err} (got '${value}')` : null;
   }
-  return `${key} is not a decide key. Known slots: ${DECIDE_SLOTS.join(', ')}; see gbrain decide status`;
+  return `${key} is not a decide key. Known slots: ${DECIDE_SLOTS.join(', ')}; see tenxbrain decide status`;
 }
 
 export interface DecideSlotConfig {
@@ -150,9 +150,9 @@ export interface DecideConfig {
   /** S2: how long hybridSearch waits for the intent answer (decide.slots.intent.wait_ms). */
   intentWaitMs: number;
   slots: Record<DecideSlot, DecideSlotConfig>;
-  /** GBRAIN_DECIDE_SLOTS eval override, honored only when the caller opts in. */
+  /** TENX_DECIDE_SLOTS eval override, honored only when the caller opts in. */
   evalOverride?: string;
-  /** Operator prices (`pricing.overrides`, written by `gbrain pricing set`): the only way an id without a shipped tariff runs. */
+  /** Operator prices (`pricing.overrides`, written by `tenxbrain pricing set`): the only way an id without a shipped tariff runs. */
   pricingOverrides?: PricingOverrides;
 }
 
@@ -164,18 +164,18 @@ const truthy = (raw: string | undefined): boolean => raw !== undefined && ['true
 /**
  * Typed decide config from a flat config snapshot (engine.getAllConfig()).
  * Invalid stored values fall back to defaults (config set validates on write).
- * `evalSlots` applies a GBRAIN_DECIDE_SLOTS override (`triage=on,evidence=shadow`);
+ * `evalSlots` applies a TENX_DECIDE_SLOTS override (`triage=on,evidence=shadow`);
  * only eval commands pass it, and it never bypasses consent, egress or the daily cap.
  */
 let evalOverrideEnabled = false;
 
-/** Eval commands (and `dream --eval-run`) opt in to GBRAIN_DECIDE_SLOTS for this process. */
+/** Eval commands (and `dream --eval-run`) opt in to TENX_DECIDE_SLOTS for this process. */
 export function enableDecideEvalOverride(enabled = true): void {
   evalOverrideEnabled = enabled;
 }
 
 function processEvalSlots(): string | undefined {
-  return evalOverrideEnabled ? process.env.GBRAIN_DECIDE_SLOTS || undefined : undefined;
+  return evalOverrideEnabled ? process.env.TENX_DECIDE_SLOTS || undefined : undefined;
 }
 
 /** The decide.* subset of a config snapshot, or undefined when there is nothing to read (all-off fast path). */
@@ -252,7 +252,7 @@ export function readDecideConfig(snapshot: Record<string, string | undefined> | 
   };
 }
 
-/** Parse a GBRAIN_DECIDE_SLOTS value (`triage=on,evidence=shadow`); unknown slots and modes are ignored. */
+/** Parse a TENX_DECIDE_SLOTS value (`triage=on,evidence=shadow`); unknown slots and modes are ignored. */
 export function parseEvalSlots(raw: string | undefined): Partial<Record<DecideSlot, DecideMode>> {
   const out: Partial<Record<DecideSlot, DecideMode>> = {};
   for (const part of (raw ?? '').split(',')) {

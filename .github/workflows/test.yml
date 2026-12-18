@@ -363,7 +363,7 @@ jobs:
   # profile and every repository path this block names. Keeping that set small means a pull request that is behind
   # master on unrelated CI files (a release's manifest bump, another lane's scripts) still skips the cells. Named
   # exception in the CI event-parity doc (macOS runners): the dispatch runs the cells when the macos input or
-  # native_only is set, or when its open pull request's diff (or, for a PR-less gbrain-train/* shadow branch, its
+  # native_only is set, or when its open pull request's diff (or, for a PR-less tenxbrain-train/* shadow branch, its
   # master...HEAD compare diff) can change macOS behavior (ci-macos-scope.sh); any other PR-less ref, multiple open
   # pull requests, a pull request onto another base, a moved head, a >=300-file compare diff or an unreadable file
   # list runs them. This block must name no doc path and run no package script: each would join that set.
@@ -423,7 +423,7 @@ jobs:
                 fi
               elif [ "$number" = none ] \
                 && [ "${GITHUB_REF:-}" = "refs/heads/$REF_NAME" ] \
-                && [[ "$REF_NAME" =~ ^gbrain-train/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
+                && [[ "$REF_NAME" =~ ^tenxbrain-train/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] \
                 && [[ "$REF_NAME" != *".."* ]] \
                 && [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]] \
                 && head_sha=$(git rev-parse --verify --quiet HEAD) \
@@ -603,7 +603,7 @@ jobs:
       - name: Backup archive round trip on this host (#5312)
         run: bun test --timeout 60000 test/backup-archive-roundtrip-5312.test.ts
       # The stale-socket sweep's native AF_UNIX reparse-point path exists only on Windows; macOS runs the POSIX cases
-      # here (#6573: the fixture root is under /private/tmp, so the data-dir socket stays under gbrain's 103-byte limit
+      # here (#6573: the fixture root is under /private/tmp, so the data-dir socket stays under tenxbrain's 103-byte limit
       # instead of moving to the shortened fallback path); Linux runs them in the unit shards.
       - name: Stale AF_UNIX socket sweep (native tag check on Windows, POSIX cases on macOS) (#5312, #6573)
         if: runner.os == 'Windows' || runner.os == 'macOS'
@@ -740,16 +740,16 @@ jobs:
       # hash, so a transient outage cannot turn verify red; every file is hash-checked on use, so a mismatch still fails.
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: ~/.cache/gbrain-vendor
-          key: gbrain-vendor-${{ hashFiles('vendor/update-postgres.sh') }}
+          path: ~/.cache/tenxbrain-vendor
+          key: tenxbrain-vendor-${{ hashFiles('vendor/update-postgres.sh') }}
       # Receipts (X2): verify records every check's real outcome (pass, fail,
       # timeout, self-skip) as one JUnit testcase; logs stay on failure.
       # The typecheck job below runs tsc, so verify skips its own copy here.
       - run: bun run verify
         env:
-          GBRAIN_VERIFY_SKIP_TYPECHECK: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_VERIFY_LOG_DIR: ${{ runner.temp }}/verify-logs
+          TENX_VERIFY_SKIP_TYPECHECK: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_VERIFY_LOG_DIR: ${{ runner.temp }}/verify-logs
       - name: Upload verify logs
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -777,8 +777,8 @@ jobs:
       # test's real-parser fixture cases mandatory.
       - name: Shell scripts parse under bash 3.2
         env:
-          GBRAIN_TEST_BASH32_REQUIRE: '1'
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_BASH32_REQUIRE: '1'
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
         run: |
           bun run check:bash32
           bash scripts/run-with-receipt.sh verify-tests bash32 -- bun test --timeout 60000 test/scripts/check-bash32.test.ts
@@ -807,7 +807,7 @@ jobs:
     # Step timeout from measurement: 3 x the worst cold CI time (121 s) is
     # about 6 minutes per attempt. tsc is single-threaded, so 4 vCPUs (16 GB)
     # do the work of verify's 8. A cold tsc of the tree peaks at about 6.5 GB
-    # RSS (6.51 GB on gbrain#9184's head, 2026-11-11), close to the heap cap
+    # RSS (6.51 GB on tenxbrain#9184's head, 2026-11-11), close to the heap cap
     # in package.json's typecheck script; an incremental run seeded from a
     # distant head's tsbuildinfo goes past it and aborts (exit 134).
     # scripts/ci-typecheck.sh then runs it once more from cold, so the step
@@ -842,7 +842,7 @@ jobs:
       # `bun install`, which (re)creates node_modules.
       - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: node_modules/.cache/gbrain-typecheck.tsbuildinfo
+          path: node_modules/.cache/tenxbrain-typecheck.tsbuildinfo
           key: tsbuildinfo-${{ runner.os }}-${{ hashFiles('bun.lock', 'tsconfig.json') }}-${{ github.sha }}
           restore-keys: |
             tsbuildinfo-${{ runner.os }}-${{ hashFiles('bun.lock', 'tsconfig.json') }}-
@@ -860,7 +860,7 @@ jobs:
         if: always() && steps.tsc.outputs.state_written == 'true'
         uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
-          path: node_modules/.cache/gbrain-typecheck.tsbuildinfo
+          path: node_modules/.cache/tenxbrain-typecheck.tsbuildinfo
           key: tsbuildinfo-${{ runner.os }}-${{ hashFiles('bun.lock', 'tsconfig.json') }}-${{ github.sha }}
 
   # Enumeration and census tests: the unit files that fail when a change adds an
@@ -918,7 +918,7 @@ jobs:
       - name: Run shard ${{ matrix.shard }} of 6
         timeout-minutes: 10
         env:
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
         run: bash scripts/ci-census-tests.sh --run ${{ matrix.shard }} 6
 
   # Event parity (docs/ci-event-parity.md#full-ci-on-pull-requests): full profile only. A
@@ -991,8 +991,8 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}/4
           COVERAGE_DIR: ${{ runner.temp }}/coverage
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
-          GBRAIN_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_SHARD_WEIGHTS_DIR: ${{ runner.temp }}/shard-weights
       - name: Upload receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -1084,18 +1084,18 @@ jobs:
           . scripts/lib/test-env.sh
           ensure_pglite_snapshot slow-brainbench
           ensure_default_pglite_snapshot slow-brainbench
-          echo "GBRAIN_TEST_DEFAULT_SNAPSHOT=${GBRAIN_TEST_DEFAULT_SNAPSHOT:-}" >> "$GITHUB_ENV"
+          echo "TENX_TEST_DEFAULT_SNAPSHOT=${TENX_TEST_DEFAULT_SNAPSHOT:-}" >> "$GITHUB_ENV"
           # Export absolute (CLI children spawn with varying cwd); keep an
           # already-absolute inherited path as-is; export nothing on build failure.
-          if [ -n "${GBRAIN_PGLITE_SNAPSHOT:-}" ]; then
-            case "$GBRAIN_PGLITE_SNAPSHOT" in
-              /*) echo "GBRAIN_PGLITE_SNAPSHOT=$GBRAIN_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
-              *)  echo "GBRAIN_PGLITE_SNAPSHOT=$PWD/$GBRAIN_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
+          if [ -n "${TENX_PGLITE_SNAPSHOT:-}" ]; then
+            case "$TENX_PGLITE_SNAPSHOT" in
+              /*) echo "TENX_PGLITE_SNAPSHOT=$TENX_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
+              *)  echo "TENX_PGLITE_SNAPSHOT=$PWD/$TENX_PGLITE_SNAPSHOT" >> "$GITHUB_ENV" ;;
             esac
           fi
       - run: bash scripts/run-with-receipt.sh slow brainbench-e2e -- bun test test/eval-brainbench-e2e.slow.test.ts --timeout=300000 --coverage --coverage-reporter=lcov --coverage-dir=${{ runner.temp }}/coverage/slowbrainbench
         env:
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       - name: Write coverage lane manifest
         run: |
           printf '{"lane":"slowbrainbench","sha":"%s","lcovCount":%s,"complete":true}\n' \
@@ -1218,23 +1218,23 @@ jobs:
         timeout-minutes: 8
         run: bun scripts/ci-bun-install.ts --frozen-lockfile
       - name: Ensure PGLite snapshot (build-or-validate, non-fatal)
-        run: bash -c '. scripts/lib/test-env.sh && ensure_pglite_snapshot slow-perf && echo "GBRAIN_PGLITE_SNAPSHOT=${GBRAIN_PGLITE_SNAPSHOT:-}" >> "$GITHUB_ENV"'
+        run: bash -c '. scripts/lib/test-env.sh && ensure_pglite_snapshot slow-perf && echo "TENX_PGLITE_SNAPSHOT=${TENX_PGLITE_SNAPSHOT:-}" >> "$GITHUB_ENV"'
       # Two bun processes: each needs its own coverage dir (a reused dir is
       # silently overwritten by the second process).
       - run: bash scripts/run-with-receipt.sh slow entity-resolve-perf -- bun test test/entity-resolve-perf.slow.test.ts --timeout=300000 --coverage --coverage-reporter=lcov --coverage-dir=${{ runner.temp }}/coverage/perf-a
         env:
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       # MEMORY_VERBS v1 (Cathedral 1): the entity() p99 < 100ms contract gate
       # (20K-page corpus + ratio guard) shares this runner — same perf-job
       # shape, runs in parallel with the matrix.
       - run: bash scripts/run-with-receipt.sh slow entity-card-perf -- bun test test/entity-card-perf.slow.test.ts --timeout=300000 --coverage --coverage-reporter=lcov --coverage-dir=${{ runner.temp }}/coverage/perf-b
         env:
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       # Owner-contact enrich order at 100k pages: about 2.6 GB resident, too much
       # to pack beside two unit shards on one runner (scripts/test-shard.sh).
       - run: bash scripts/run-with-receipt.sh slow enrich-owner-contact-perf -- bun test test/enrich-owner-contact-perf.slow.test.ts --timeout=300000 --coverage --coverage-reporter=lcov --coverage-dir=${{ runner.temp }}/coverage/perf-d
         env:
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       # Export at scale: pull requests prove bounded keyset enumeration, sidecars
       # and fence normalization on 10,001 pages (~30s); pushes, schedules and
       # manual runs keep the 100,001-page scale (~4-10 minutes, one core).
@@ -1242,8 +1242,8 @@ jobs:
       # master and the nightly Test schedule.
       - run: bash scripts/run-with-receipt.sh slow export-scale -- bun test test/export-scale.slow.test.ts --timeout=900000 --coverage --coverage-reporter=lcov --coverage-dir=${{ runner.temp }}/coverage/perf-c
         env:
-          GBRAIN_TEST_EXPORT_SCALE_PAGES: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && '10001' || '100001' }}
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_EXPORT_SCALE_PAGES: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && '10001' || '100001' }}
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
       - name: Write coverage lane manifest
         run: |
           printf '{"lane":"slowperf","sha":"%s","lcovCount":%s,"complete":true}\n' \
@@ -1268,12 +1268,12 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
       # Protocol self-certification: init a scratch brain and run the
-      # conformance kit against gbrain's own stdio server. --synthesize is
+      # conformance kit against tenxbrain's own stdio server. --synthesize is
       # safe here: no LLM key in CI, so it asserts the clean `unavailable`
       # protocol error instead of spending tokens.
       - name: MEMORY_VERBS conformance (self-certify, stdio)
         run: |
-          export GBRAIN_HOME="$RUNNER_TEMP/gbrain-conformance"
+          export TENX_HOME="$RUNNER_TEMP/tenxbrain-conformance"
           bun run src/cli.ts init --pglite --no-embedding --non-interactive
           bun run src/cli.ts protocol conformance --synthesize
 
@@ -1300,7 +1300,7 @@ jobs:
     # longest two-shard job ran 702-839s of a 14.5-minute Test run (46450912014,
     # 46462106272), the run's critical path once the macOS cells are scoped out;
     # 64 puts the mined weight at ~400s a shard. Before that: at 40, the one
-    # `gbrain setup` suite file alone filled a shard (~590s of the 600s
+    # `tenxbrain setup` suite file alone filled a shard (~590s of the 600s
     # budget), which no shard count lowers, so it was split into the
     # test/setup-*.test.ts files and the count rose to 42. On 2026-11-27
     # test/setup-brain-layout.test.ts alone took 595s of a nightly shard
@@ -1385,7 +1385,7 @@ jobs:
         shell: bash
         run: bash scripts/test-shard-pack.sh 64 ${{ join(matrix.shards, ' ') }}
         env:
-          GBRAIN_SHARD_PACK_DIR: ${{ runner.temp }}/shards
+          TENX_SHARD_PACK_DIR: ${{ runner.temp }}/shards
       - name: Runner diagnostics (after shard)
         if: always()
         shell: bash
@@ -1700,11 +1700,11 @@ jobs:
         timeout-minutes: 8
         run: bun scripts/ci-bun-install.ts --frozen-lockfile --ignore-scripts
       - name: Build the pinned pre-feature executable
-        run: bash scripts/build-shared-skills-baseline.sh "$RUNNER_TEMP/gbrain-before-shared-skills"
+        run: bash scripts/build-shared-skills-baseline.sh "$RUNNER_TEMP/tenxbrain-before-shared-skills"
       - name: Reject old consumers before they change shared skill state
         env:
-          GBRAIN_TEST_OLD_BINARY: ${{ runner.temp }}/gbrain-before-shared-skills
-          GBRAIN_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
+          TENX_TEST_OLD_BINARY: ${{ runner.temp }}/tenxbrain-before-shared-skills
+          TENX_TEST_RECEIPT_DIR: ${{ runner.temp }}/receipts
         run: bash scripts/run-with-receipt.sh shared-skills old-binary -- bun test --timeout 180000 test/persistence-skill-old-binary.slow.test.ts
       - name: Upload receipts
         if: always()

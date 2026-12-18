@@ -7,7 +7,7 @@ import { requireMaintainerPoliciesSql } from '../derived-state-maintainers.ts';
 // GBRA-218 (PR A2): per-folder read access. A source's applied rulebook
 // (access_rules: id, literal slug prefix, normalized readers) is one table for
 // both policy stores: on a git-backed source it is a derived copy of the
-// approved `.gbrain/access.yml`, on a repo-less source it is the record. Every
+// approved `.tenxbrain/access.yml`, on a repo-less source it is the record. Every
 // edit appends a row to access_policy_revisions (desired rules, how the change
 // classified, who proposed and approved it). access_policy_state holds one
 // row per source with a policy; rulebook installs lock it FOR UPDATE and every
@@ -30,7 +30,7 @@ import { requireMaintainerPoliciesSql } from '../derived-state-maintainers.ts';
 // A role that neither owns these tables nor bypasses RLS reads them empty, so
 // nothing here may read empty as "no rule": the stamp refuses the write
 // (writer_coordinator_required, unreadable_state, as v281 does), and where
-// gbrain_access_state_unreadable() holds, reads and the derivation-privacy
+// tenxbrain_access_state_unreadable() holds, reads and the derivation-privacy
 // test treat every page as covered and the policy commands refuse.
 // No SECURITY DEFINER (#7659).
 // No schema.sql mirror: like v282, these exist only through migrations.
@@ -89,12 +89,12 @@ CREATE TABLE IF NOT EXISTS access_policy_migrations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE OR REPLACE FUNCTION gbrain_access_folder_rules(p_source TEXT, p_slug TEXT) RETURNS TEXT[]
+CREATE OR REPLACE FUNCTION tenxbrain_access_folder_rules(p_source TEXT, p_slug TEXT) RETURNS TEXT[]
   LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
   SELECT array_agg(p_source || ':' || r.rule_id ORDER BY r.rule_id COLLATE "C")
     FROM access_rules r WHERE r.source_id = p_source AND starts_with(p_slug, r.prefix)
 $fn$;
-CREATE OR REPLACE FUNCTION gbrain_access_state_unreadable() RETURNS boolean
+CREATE OR REPLACE FUNCTION tenxbrain_access_state_unreadable() RETURNS boolean
   LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
   SELECT EXISTS (SELECT 1 FROM pg_catalog.unnest(ARRAY['access_policy_state', 'access_rules', 'access_pending_coverage']::pg_catalog.regclass[]) AS t(rel)
     WHERE pg_catalog.row_security_active(t.rel) AND NOT EXISTS (
@@ -103,18 +103,18 @@ CREATE OR REPLACE FUNCTION gbrain_access_state_unreadable() RETURNS boolean
         AND EXISTS (SELECT 1 FROM pg_catalog.unnest(p.polroles) AS r(id)
           WHERE CASE WHEN r.id OPERATOR(pg_catalog.=) 0::pg_catalog.oid THEN true ELSE pg_catalog.pg_has_role(r.id, 'USAGE') END)))
 $fn$;
-CREATE OR REPLACE FUNCTION gbrain_access_pending_covers(p_source TEXT, p_slug TEXT) RETURNS boolean
+CREATE OR REPLACE FUNCTION tenxbrain_access_pending_covers(p_source TEXT, p_slug TEXT) RETURNS boolean
   LANGUAGE sql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
   SELECT EXISTS (SELECT 1 FROM access_pending_coverage c WHERE c.source_id = p_source AND starts_with(p_slug, c.prefix))
 $fn$;
-CREATE OR REPLACE FUNCTION gbrain_access_stamp_folder_rules() RETURNS trigger
+CREATE OR REPLACE FUNCTION tenxbrain_access_stamp_folder_rules() RETURNS trigger
   LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp AS $fn$
 BEGIN
   ${requireMaintainerPoliciesSql('access_policy_state', ['SELECT', 'UPDATE'])}
   ${requireMaintainerPoliciesSql('access_rules', ['SELECT'])}
   IF EXISTS (SELECT 1 FROM access_policy_state s WHERE s.source_id = NEW.source_id) THEN
     PERFORM 1 FROM access_policy_state s WHERE s.source_id = NEW.source_id FOR SHARE;
-    NEW.folder_rule_ids := gbrain_access_folder_rules(NEW.source_id, NEW.slug);
+    NEW.folder_rule_ids := tenxbrain_access_folder_rules(NEW.source_id, NEW.slug);
   ELSE
     NEW.folder_rule_ids := NULL;
   END IF;
@@ -123,33 +123,33 @@ END
 $fn$;
 DROP TRIGGER IF EXISTS pages_access_stamp_folder_rules ON pages;
 CREATE TRIGGER pages_access_stamp_folder_rules BEFORE INSERT OR UPDATE OF slug, source_id, folder_rule_ids ON pages
-  FOR EACH ROW EXECUTE FUNCTION gbrain_access_stamp_folder_rules();
-CREATE OR REPLACE FUNCTION gbrain_access_origin_restricted(p_id INTEGER, p_source_id TEXT, p_type TEXT, fm JSONB) RETURNS boolean
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_access_stamp_folder_rules();
+CREATE OR REPLACE FUNCTION tenxbrain_access_origin_restricted(p_id INTEGER, p_source_id TEXT, p_type TEXT, fm JSONB) RETURNS boolean
   LANGUAGE plpgsql STABLE PARALLEL SAFE SET search_path = pg_catalog, public, pg_temp AS $fn$
 BEGIN
   IF p_type = 'atom' THEN
     IF EXISTS (SELECT 1 FROM pages o WHERE o.source_id = p_source_id AND o.slug IN (fm->>'source_slug', (SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = p_source_id AND a.alias_slug = fm->>'source_slug'))
-        AND (o.frontmatter ? 'readable_by' OR o.folder_rule_ids IS NOT NULL OR gbrain_access_pending_covers(o.source_id, o.slug))) THEN
+        AND (o.frontmatter ? 'readable_by' OR o.folder_rule_ids IS NOT NULL OR tenxbrain_access_pending_covers(o.source_id, o.slug))) THEN
       RETURN true;
     END IF;
   ELSIF p_type = 'question' OR (p_type = 'concept' AND fm->>'synthesized_by' IS NOT NULL) THEN
     IF EXISTS (SELECT 1 FROM links l JOIN pages i ON i.id = l.to_page_id
         WHERE l.from_page_id = p_id AND l.link_source = 'concept-provenance' AND l.link_type = 'synthesized_from'
-          AND (i.frontmatter ? 'readable_by' OR i.folder_rule_ids IS NOT NULL OR gbrain_access_pending_covers(i.source_id, i.slug)
+          AND (i.frontmatter ? 'readable_by' OR i.folder_rule_ids IS NOT NULL OR tenxbrain_access_pending_covers(i.source_id, i.slug)
             OR EXISTS (SELECT 1 FROM pages io WHERE io.source_id = i.source_id
               AND io.slug IN (i.frontmatter->>'source_slug', (SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = i.source_id AND a.alias_slug = i.frontmatter->>'source_slug'))
-              AND (io.frontmatter ? 'readable_by' OR io.folder_rule_ids IS NOT NULL OR gbrain_access_pending_covers(io.source_id, io.slug))))) THEN
+              AND (io.frontmatter ? 'readable_by' OR io.folder_rule_ids IS NOT NULL OR tenxbrain_access_pending_covers(io.source_id, io.slug))))) THEN
       RETURN true;
     END IF;
   ELSIF p_type = 'event' AND fm->>'captured_via' LIKE 'life-chronicle:%' THEN
     IF EXISTS (SELECT 1 FROM pages c WHERE c.source_id = p_source_id AND c.slug IN (fm->'event'->>'depth', (SELECT a.canonical_slug FROM slug_aliases a WHERE a.source_id = p_source_id AND a.alias_slug = fm->'event'->>'depth'))
-        AND (c.frontmatter ? 'readable_by' OR c.folder_rule_ids IS NOT NULL OR gbrain_access_pending_covers(c.source_id, c.slug))) THEN
+        AND (c.frontmatter ? 'readable_by' OR c.folder_rule_ids IS NOT NULL OR tenxbrain_access_pending_covers(c.source_id, c.slug))) THEN
       RETURN true;
     END IF;
   END IF;
   IF jsonb_typeof(fm->'derived_from') IN ('array', 'string') THEN
     RETURN EXISTS (SELECT 1 FROM pages d WHERE d.source_id = p_source_id
-      AND (d.frontmatter ? 'readable_by' OR d.folder_rule_ids IS NOT NULL OR gbrain_access_pending_covers(d.source_id, d.slug))
+      AND (d.frontmatter ? 'readable_by' OR d.folder_rule_ids IS NOT NULL OR tenxbrain_access_pending_covers(d.source_id, d.slug))
       AND d.slug = ANY(ARRAY(WITH declared(slug) AS (SELECT regexp_replace(x, '\\.md$', '') FROM jsonb_array_elements_text(
         CASE WHEN jsonb_typeof(fm->'derived_from') = 'array' THEN fm->'derived_from' ELSE jsonb_build_array(fm->'derived_from') END) AS x)
         SELECT slug FROM declared UNION SELECT a.canonical_slug FROM slug_aliases a JOIN declared ON a.alias_slug = declared.slug WHERE a.source_id = p_source_id)));
@@ -159,10 +159,10 @@ END
 $fn$;
 DROP TRIGGER IF EXISTS access_rules_mark_restricted ON access_rules;
 CREATE TRIGGER access_rules_mark_restricted AFTER INSERT ON access_rules
-  FOR EACH ROW EXECUTE FUNCTION gbrain_access_mark_restricted();
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_access_mark_restricted();
 DROP TRIGGER IF EXISTS access_pending_coverage_mark_restricted ON access_pending_coverage;
 CREATE TRIGGER access_pending_coverage_mark_restricted AFTER INSERT ON access_pending_coverage
-  FOR EACH ROW EXECUTE FUNCTION gbrain_access_mark_restricted();
+  FOR EACH ROW EXECUTE FUNCTION tenxbrain_access_mark_restricted();
 DO $rls$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles pr WHERE pg_has_role(current_user, pr.oid, 'USAGE') AND (pr.rolbypassrls OR pr.rolsuper)) THEN
     ALTER TABLE access_policy_state ENABLE ROW LEVEL SECURITY;

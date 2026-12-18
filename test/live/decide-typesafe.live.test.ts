@@ -3,11 +3,11 @@
  * fixture transports. Runs the key-only probe shape and one packed request
  * carrying all three question types, and checks the resolved model.
  *
- * Skips unless GBRAIN_LIVE_TYPESAFE=1 and TYPESAFE_API_KEY (or
+ * Skips unless TENX_LIVE_TYPESAFE=1 and TYPESAFE_API_KEY (or
  * JEV_TYPESAFE_API_KEY) are set, so the default `bun test` never calls the
  * provider (the unit preload also strips provider keys unless
- * GBRAIN_TEST_KEEP_PROVIDER_KEYS=1). Cost: well under $0.001 per run.
- *   GBRAIN_TEST_KEEP_PROVIDER_KEYS=1 GBRAIN_LIVE_TYPESAFE=1 TYPESAFE_API_KEY=... bun test test/live/decide-typesafe.live.test.ts
+ * TENX_TEST_KEEP_PROVIDER_KEYS=1). Cost: well under $0.001 per run.
+ *   TENX_TEST_KEEP_PROVIDER_KEYS=1 TENX_LIVE_TYPESAFE=1 TYPESAFE_API_KEY=... bun test test/live/decide-typesafe.live.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { configureGateway, resetGateway, rerank } from '../../src/core/ai/gateway.ts';
@@ -16,7 +16,7 @@ import { runDecide } from '../../src/core/ai/decide/index.ts';
 import type { DecideQuestion } from '../../src/core/ai/decide/types.ts';
 
 const KEY = process.env.TYPESAFE_API_KEY || process.env.JEV_TYPESAFE_API_KEY;
-const live = process.env.GBRAIN_LIVE_TYPESAFE === '1' && !!KEY;
+const live = process.env.TENX_LIVE_TYPESAFE === '1' && !!KEY;
 
 beforeAll(() => { if (live) configureGateway({ env: { TYPESAFE_API_KEY: KEY } }); });
 afterAll(() => { if (live) resetGateway(); });

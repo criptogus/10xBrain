@@ -23,7 +23,7 @@ import { disposePersistenceConsumer } from '../src/core/persistence/service.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
-import { flagRejection, gbrainInvocations, liveCliVerbs } from './helpers/cli-command-surface.ts';
+import { flagRejection, tenxbrainInvocations, liveCliVerbs } from './helpers/cli-command-surface.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
@@ -55,9 +55,9 @@ function commit(root: string, path: string, content: string) {
   git(root, 'add', '.'); git(root, 'commit', '-qm', `add ${path}`);
 }
 const logger = { info() {}, warn() {}, error() {} };
-/** O-DX-2: every gbrain command a fix prints resolves and parses with the real CLI's flags. */
+/** O-DX-2: every tenxbrain command a fix prints resolves and parses with the real CLI's flags. */
 function expectRunnableFix(fix: string) {
-  const invocations = gbrainInvocations(fix);
+  const invocations = tenxbrainInvocations(fix);
   expect(invocations.length).toBeGreaterThan(0);
   for (const inv of invocations) {
     expect(liveCliVerbs().has(inv.verb)).toBe(true);
@@ -67,7 +67,7 @@ function expectRunnableFix(fix: string) {
 
 /** A managed brain whose source checkout tracks a bare remote another clone pushes to. */
 async function managedRemoteSource(engine: BrainEngine, fn: (s: { sourceId: string; root: string; upstream: string; home: string }) => Promise<void>) {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-pull-')); dirs.push(dir);
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-pull-')); dirs.push(dir);
   const remote = join(dir, 'origin.git'), upstream = join(dir, 'upstream'), root = join(dir, 'brain');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
   execFileSync('git', ['clone', '-q', remote, upstream], { stdio: 'ignore' });
@@ -76,7 +76,7 @@ async function managedRemoteSource(engine: BrainEngine, fn: (s: { sourceId: stri
   git(upstream, 'push', '-q', 'origin', 'main');
   execFileSync('git', ['clone', '-q', remote, root], { stdio: 'ignore' });
   const sourceId = `remote-${Math.random().toString(36).slice(2, 8)}`;
-  await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+  await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
     await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
     await engine.executeRaw('INSERT INTO sources(id,name,local_path,config) VALUES($1,$1,$2,$3::text::jsonb)',
       [sourceId, root, JSON.stringify({ remote_url: remote })]);
@@ -105,7 +105,7 @@ for (const backend of backends) {
       const warning = (sync.details as { warning: { fix: string; cause: string } }).warning;
       expect(warning.cause.length).toBeGreaterThan(0);
       // F0: the one sanctioned managed refresh (drained, worktree-wide ff-only) replaces the manual pull sequence.
-      expect(warning.fix).toBe(`gbrain sources refresh ${sourceId}`);
+      expect(warning.fix).toBe(`tenxbrain sources refresh ${sourceId}`);
       expectRunnableFix(warning.fix);
       expect((await engine().getPage('notes/first', { sourceId }))?.compiled_truth).toContain('The first synced observation.');
     });
@@ -115,10 +115,10 @@ for (const backend of backends) {
     await managedRemoteSource(engine(), async ({ sourceId, root }) => {
       const refusal = await performSync(engine(), { repoPath: root, sourceId, noPull: false, noEmbed: true }).then(() => null, (e: unknown) => e);
       expect(refusal).toMatchObject({ code: 'writer_coordinator_required',
-        fix: { argv: ['gbrain', 'sync', '--no-pull', '--source', sourceId], actor: 'agent' } });
-      expect((refusal as { suggestion: string }).suggestion).toContain(`gbrain sync --no-pull --source ${sourceId}`);
-      expect((refusal as { suggestion: string }).suggestion).toContain(`gbrain sources refresh ${sourceId}`);
-      expect((refusal as { suggestion: string }).suggestion).toContain(`fast-forward and sync the checkout with gbrain sources refresh ${sourceId}`);
+        fix: { argv: ['tenxbrain', 'sync', '--no-pull', '--source', sourceId], actor: 'agent' } });
+      expect((refusal as { suggestion: string }).suggestion).toContain(`tenxbrain sync --no-pull --source ${sourceId}`);
+      expect((refusal as { suggestion: string }).suggestion).toContain(`tenxbrain sources refresh ${sourceId}`);
+      expect((refusal as { suggestion: string }).suggestion).toContain(`fast-forward and sync the checkout with tenxbrain sources refresh ${sourceId}`);
     });
   }, 120_000);
 
@@ -151,7 +151,7 @@ for (const backend of backends) {
       const behind = await checkSyncFreshness(engine(), { localOnly: true });
       expect(behind.status).toBe('warn');
       expect(behind.message).toContain(`'${sourceId}' upstream 1 commit(s) ahead of the synced commit`);
-      expect(behind.message).toContain(`Fix: gbrain sources refresh ${sourceId} (`);
+      expect(behind.message).toContain(`Fix: tenxbrain sources refresh ${sourceId} (`);
       expectRunnableFix(behind.message.slice(behind.message.indexOf('Fix: ') + 5));
       expect(behind.details).toMatchObject({ unchanged_count: 1, upstream_behind_count: 1 });
 

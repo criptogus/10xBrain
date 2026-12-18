@@ -1,5 +1,5 @@
 /**
- * Wave 12 W4.5: `gbrain reindex --markdown` re-embeds pages, which is paid
+ * Wave 12 W4.5: `tenxbrain reindex --markdown` re-embeds pages, which is paid
  * work, so it asks first. A non-interactive run without `--yes`/`--max-usd`
  * exits 3 with an ask_user payload naming the page count and estimate and
  * makes no provider call; `--dry-run`, `--no-embed` and a keyless brain stay
@@ -72,8 +72,8 @@ describe('W4.5: reindex --markdown asks before re-embedding', () => {
     expect(doc.user_message).toContain('3 page(s)');
     expect(typeof doc.est_usd).toBe('number');
     expect(doc.fix.next).toBe('ask_user');
-    expect(doc.fix.argv).toEqual(['gbrain', 'reindex', '--markdown', '--yes']);
-    expect(doc.preview.argv).toEqual(['gbrain', 'reindex', '--markdown', '--dry-run']);
+    expect(doc.fix.argv).toEqual(['tenxbrain', 'reindex', '--markdown', '--yes']);
+    expect(doc.preview.argv).toEqual(['tenxbrain', 'reindex', '--markdown', '--dry-run']);
     expect(embedCalls).toBe(0);
     expect(await lagging()).toBe(3);
   });
@@ -156,12 +156,12 @@ describe('W4.5: the reindex job handler', () => {
 describe('W4.5: jobs submit reindex stores the approval on the job', () => {
   let home: string;
   let brainPath: string;
-  const env = { GBRAIN_INTERACTIVE: undefined, OPENAI_API_KEY: 'sk-fake-reindex-submit' };
+  const env = { TENX_INTERACTIVE: undefined, OPENAI_API_KEY: 'sk-fake-reindex-submit' };
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-reindex-submit-'));
-    brainPath = join(home, '.gbrain', 'brain.pglite');
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brainPath,
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-reindex-submit-'));
+    brainPath = join(home, '.tenxbrain', 'brain.pglite');
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brainPath,
       embedding_model: 'openai:text-embedding-3-small', embedding_dimensions: 1536 }));
     const e = new PGLiteEngine();
     await e.connect({ engine: 'pglite', database_path: brainPath });

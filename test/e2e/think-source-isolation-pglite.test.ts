@@ -102,7 +102,7 @@ describe('think gather source isolation (#2200)', () => {
     const deniedBody = 'DENIED_UNINDEXED_ANCHOR_CANARY';
     const anchor = await engine.putPage(slug, {
       type: 'person', title: 'Unindexed anchor', timeline: '',
-      compiled_truth: `${publicBody}\n<!--- gbrain:takes:begin -->\n${privateBody}\n<!--- gbrain:takes:end -->`,
+      compiled_truth: `${publicBody}\n<!--- tenxbrain:takes:begin -->\n${privateBody}\n<!--- tenxbrain:takes:end -->`,
     }, { sourceId: 'think-a' });
     await engine.putPage(slug, {
       type: 'person', title: 'Denied namesake', compiled_truth: deniedBody, timeline: '',

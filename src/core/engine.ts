@@ -110,7 +110,7 @@ export interface RowTrustLookup { table: 'facts' | 'takes' | 'timeline_entries';
 export interface RowTrustRow { id: number; trust_tier: string; write_origin: unknown; flagged: boolean; contested: string | null; precedence?: unknown }
 
 /**
- * One `gbrain_cycle_locks` row as `readCycleLocks` returns it: the lease the lock id names. Timestamps are the
+ * One `tenxbrain_cycle_locks` row as `readCycleLocks` returns it: the lease the lock id names. Timestamps are the
  * database's (`db_now` is its clock at the read, so ages compare database stamps with the database clock, #7614);
  * the driver may hand them back as `Date` or ISO text, and the caller coerces.
  */
@@ -182,7 +182,7 @@ export interface FileSpec {
  * attempts under failure, amplifying load on a recovering circuit breaker.
  * CI lint guard `scripts/check-no-double-retry.sh` enforces the rule.
  *
- * - `auditSite`: typed label for the JSONL audit emission (`~/.gbrain/audit/
+ * - `auditSite`: typed label for the JSONL audit emission (`~/.tenxbrain/audit/
  *   batch-retry-YYYY-Www.jsonl`). Must be a member of `BATCH_AUDIT_SITES`
  *   in `src/core/retry.ts`. The CI lint guard `scripts/check-batch-audit-
  *   site.sh` validates every string-literal value at build time.
@@ -364,7 +364,7 @@ export interface ReservedConnection {
 // poison rows that runtime-validate cleanly. v0.38 migration v76 drops
 // the CHECK; this widens the type. Runtime validation moves to the
 // active schema pack's `takes_kinds:` declaration. The annotation
-// primitive's seed list in gbrain-base reproduces {fact|take|bet|hunch}
+// primitive's seed list in tenxbrain-base reproduces {fact|take|bet|hunch}
 // so existing behavior is unchanged; packs can extend to {finding|
 // hypothesis|observation|...} per domain.
 export interface TakeKindLiteral { kind: string }
@@ -760,7 +760,7 @@ export interface NewFact {
   embedding?: Float32Array | null;     // pre-computed; if null, insertFact computes via gateway
   /**
    * v0.35.4 (D-CDX-5) — typed-claim fields. Optional. When populated,
-   * `gbrain eval trajectory` + `find_trajectory` MCP op consume them for
+   * `tenxbrain eval trajectory` + `find_trajectory` MCP op consume them for
    * chronological regression detection and drift_score. `claim_metric` is
    * normalized to lowercase snake_case by the extraction layer before
    * this method sees it; the engine stores verbatim.
@@ -835,11 +835,11 @@ export interface FactListOpts {
    * starve `recall` of real facts. Honored consistently by
    * `listFactsByEntity` / `listFactsBySession` / `listFactsSince` on both
    * engines. Off by default so existing callers that intentionally want
-   * the full row set (e.g. `gbrain doctor` checkpoint audits) are
+   * the full row set (e.g. `tenxbrain doctor` checkpoint audits) are
    * unaffected.
    */
   excludeAuditRows?: boolean;
-  /** #5888: listFactsSince/listFactsBySession also select `gbrain_fact_fingerprint(fact)` as `fact_fingerprint`. */
+  /** #5888: listFactsSince/listFactsBySession also select `tenxbrain_fact_fingerprint(fact)` as `fact_fingerprint`. */
   fingerprint?: boolean;
   /** #5575 read eligibility (eligibility/sql.ts): read floor, quarantined-page and needs_rederive hiding, proactive suppression. Unset for internal writers. */
   eligibility?: import('./eligibility/policy.ts').ReadEligibility;
@@ -850,7 +850,7 @@ export interface FactListOpts {
 /** FactListOpts plus the entity (and the page the fact sits on) listFactsSince and listFactsKeyset narrow to before LIMIT. */
 export type RecallFactReadOpts = FactListOpts & { entitySlug?: string; sourceMarkdownSlug?: string };
 
-/** Per-source operational health snapshot consumed by `gbrain doctor`. */
+/** Per-source operational health snapshot consumed by `tenxbrain doctor`. */
 export interface FactsHealth {
   source_id: string;
   total_active: number;          // expired_at IS NULL AND (valid_until IS NULL OR valid_until > now())
@@ -1060,7 +1060,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * Fetch a page by slug.
    * v0.26.5: by default soft-deleted rows return null (matches the search
    * filter contract). Pass `opts.includeDeleted: true` to surface them with
-   * `deleted_at` populated — used by `gbrain pages purge-deleted` listing,
+   * `deleted_at` populated — used by `tenxbrain pages purge-deleted` listing,
    * by `restore_page` flow, and by operator diagnostics.
    */
   getPage(slug: string, opts?: GetPageOpts): Promise<Page | null>;
@@ -1098,8 +1098,8 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    *     AND `deleted_at IS NULL`
    *
    * Background: the overlapping-ingest-roots bug class (infiniteGameExp,
-   * issue #1309) created two pages per file when a user ran `gbrain import
-   * /vault/Subdir/` then `gbrain import /vault/` — the slug-shape changed
+   * issue #1309) created two pages per file when a user ran `tenxbrain import
+   * /vault/Subdir/` then `tenxbrain import /vault/` — the slug-shape changed
    * but the content + external ID were identical. Pre-fix, the import
    * pipeline dedup-checked by `getPage(slug)` alone and missed the
    * cross-slug duplicate. This method gives the importer a deterministic
@@ -1137,10 +1137,10 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * Cascades through content_chunks / page_links / chunk_relations via FKs.
    *
    * v0.41.19.0 (CDX-11): single-row primitive used by `purgeDeletedPages`,
-   * `gbrain sync` (one path per call), test setup teardown, and the v0.41.19.0
+   * `tenxbrain sync` (one path per call), test setup teardown, and the v0.41.19.0
    * sync-delete decompose path (when `deletePages` throws on a 500-row batch,
    * the sync loop falls back to per-slug `deletePage` to log unrecoverable
-   * failures to `failedFiles`). `gbrain sync` calls this on EVERY run that
+   * failures to `failedFiles`). `tenxbrain sync` calls this on EVERY run that
    * sees a deleted file — it is NOT admin-only.
    *
    * Unlike `deletePages` it scrubs nothing else: the page purge, its main
@@ -1175,7 +1175,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * the whole batch rolls back. Coarser than the per-row `deletePage`
    * cadence — a mid-loop abort or transient connection failure can roll
    * back up to `DELETE_BATCH_SIZE - 1` successful deletes from the
-   * in-flight batch. `gbrain sync` is idempotent (next run picks them up
+   * in-flight batch. `tenxbrain sync` is idempotent (next run picks them up
    * via git diff); other callers should account for the contract.
    *
    * sourceId is REQUIRED (no `'default'` fallback). This is asymmetric with
@@ -1218,7 +1218,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    *  AND source_id = $2 AND deleted_at IS NULL RETURNING slug`.
    *
    * The batch twin of `softDeletePage`, mirroring the `deletePages` contract
-   * exactly so `gbrain sync`'s delete lanes (which previously hard-deleted
+   * exactly so `tenxbrain sync`'s delete lanes (which previously hard-deleted
    * through `deletePages`/`deletePage`, bypassing the 72h recovery window)
    * can swap in place:
    *
@@ -1253,7 +1253,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   restorePage(slug: string, opts?: { sourceId?: string }): Promise<boolean>;
   /**
    * v0.26.5 — hard-delete pages whose `deleted_at` is older than the cutoff.
-   * Called by the autopilot purge phase and by the `gbrain pages purge-deleted`
+   * Called by the autopilot purge phase and by the `tenxbrain pages purge-deleted`
    * CLI escape hatch. Cascades through existing FKs.
    *
    * `opts.dryRun: true` runs a SELECT with the SAME WHERE predicate (same
@@ -1290,7 +1290,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * Source-bleed via fuzzy resolution was the bug class infiniteGameExp
    * reported as #1436. When neither opt is set, the original unscoped
    * behavior is preserved for back-compat with internal callers (the
-   * `gbrain query --resolve` CLI path, etc.). Field names match the
+   * `tenxbrain query --resolve` CLI path, etc.). Field names match the
    * `sourceScopeOpts(ctx)` helper output so callers can spread directly.
    */
   resolveSlugs(partial: string, opts?: PageReadScope): Promise<string[]>;
@@ -1329,7 +1329,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    *
    * #4304: `updated_at` (the row's last DB-write time — "touched since",
    * NOT the content's authored date) is included so time-window walks like
-   * `gbrain extract --since` can filter refs BEFORE fetching full pages,
+   * `tenxbrain extract --since` can filter refs BEFORE fetching full pages,
    * instead of a getPage round-trip per page across the whole corpus.
    */
   listAllPageRefs(): Promise<Array<{ slug: string; source_id: string; updated_at: Date }>>;
@@ -1402,14 +1402,14 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   /** The active sources with their raw config, by id (the read that scopes a legacy remote caller). */
   listActiveSourceConfigs(): Promise<ActiveSourceConfigRow[]>;
   /**
-   * Live pages of one source, by slug or updated since a database timestamp, that carry a privacy label gbrain does not
+   * Live pages of one source, by slug or updated since a database timestamp, that carry a privacy label tenxbrain does not
    * recognize and no visibility key (`ignoredPrivacyLabelSql`), at most `limit` (default 100,000), in no set order.
    */
   readIgnoredPrivacyLabelPages(sourceId: string, scope: { slugs: readonly string[] } | { since: string },
     opts?: { limit?: number; timeoutMs?: number; honorAliases?: boolean }): Promise<IgnoredLabelPageRow[]>;
   /** The type and frontmatter of the live page at `slug` in the source, or null; `timeoutMs` bounds Postgres (default 1 s). */
   readLivePageFrontmatter(sourceId: string, slug: string, opts?: { timeoutMs?: number }): Promise<IgnoredLabelPageRow | null>;
-  /** Whether this connection's role owns the gbrain tables (so it can apply migrations); false only when it provably does not. */
+  /** Whether this connection's role owns the tenxbrain tables (so it can apply migrations); false only when it provably does not. */
   ownsSchemaTables(): Promise<boolean>;
   /** The source's guest_sources row and whether row-level security hides guest_sources; throws the missing-table error on an old schema. */
   readGuestSourceRow(sourceId: string): Promise<GuestSourceLookupRow>;
@@ -1523,7 +1523,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   /** Attach a working tree to an existing path-less source (`sources add --path`); an unknown id changes nothing. */
   attachSourcePath(sourceId: string, localPath: string, opts?: AttachSourcePathOptions): Promise<void>;
   /**
-   * v0.37.0 — prefix-stratified page sampling for `gbrain brainstorm` / `gbrain lsd`
+   * v0.37.0 — prefix-stratified page sampling for `tenxbrain brainstorm` / `tenxbrain lsd`
    * domain-bank module. Takes a caller-supplied prefix list (cached at the domain-bank
    * layer per D3), returns one page per prefix tiebroken by `connection_count`
    * (LEFT JOIN to page_links, count of inbound links).
@@ -1542,7 +1542,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   listPrefixSampledPages(opts: DomainBankSampleOpts): Promise<DomainBankRow[]>;
 
   /**
-   * v0.37.0 — corpus-sampling fallback for `gbrain brainstorm` when prefix-stratified
+   * v0.37.0 — corpus-sampling fallback for `tenxbrain brainstorm` when prefix-stratified
    * can't fill M (small brain, single-prefix corpus). Random sample of N pages with
    * the same exclusion + source-scope semantics as `listPrefixSampledPages`.
    * Deterministic with `opts.seed` set; falls back to RANDOM() otherwise.
@@ -1619,7 +1619,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   readPageTwinMeta(ids: readonly number[]): Promise<PageTwinRow[]>;
   /** Up to two live slugs in a source that are `word` or end in `/word`. */
   slugsEndingIn(sourceId: string, word: string, policy?: PageReadPolicy): Promise<string[]>;
-  /** The pages among `ids` gbrain generated (`dream_generated: true` or type `extract_receipt`). */
+  /** The pages among `ids` tenxbrain generated (`dream_generated: true` or type `extract_receipt`). */
   generatedPagesIn(ids: number[]): Promise<GeneratedPageRow[]>;
   /** Ids of the live pages at the given (source id, slug) refs. */
   livePageIdsAt(refs: Array<{ slug: string; source_id: string }>): Promise<number[]>;
@@ -1713,7 +1713,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    *
    * `opts.sourceId` scopes the count to a single source. When omitted,
    * counts across every source in the brain. Operators running
-   * `gbrain embed --stale --source media-corpus` expect only that
+   * `tenxbrain embed --stale --source media-corpus` expect only that
    * source's NULLs touched; the caller threads `sourceId` here.
    *
    * `includeNullSignature` (only meaningful with `signature`, #3391): also
@@ -1726,7 +1726,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * Sum of LENGTH(chunk_text) over stale chunks — the character-count
    * backlog the embed phase / embed-backfill will process. Sibling of
    * countStaleChunks (same stale predicate + embed_skip filter + optional
-   * sourceId scope); used by the `gbrain sync --all` cost preview to price
+   * sourceId scope); used by the `tenxbrain sync --all` cost preview to price
    * the embedding backlog via estimateCostFromChars. Returns 0 on an
    * empty/fully-embedded brain.
    *
@@ -1758,7 +1758,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * page signature is NULL (pre-v108 pages that predate the stamp). After a
    * provider/model swap those vectors are in the old embedding space; the
    * default grandfather clause would silently keep them mixed into the new
-   * index. `gbrain migrate embeddings` and `embed --stale
+   * index. `tenxbrain migrate embeddings` and `embed --stale
    * --include-null-signature` set this.
    */
   invalidateStaleSignatureEmbeddings(opts: { signature: string; sourceId?: string; includeNullSignature?: boolean }): Promise<number>;
@@ -1868,7 +1868,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   // A page is stale for extraction when its links_extracted_at is NULL,
   // older than the extractor version stamp, or older than its updated_at
   // (edited-since-extract — the MCP put_page / sync --no-extract path).
-  // Powers `gbrain extract --stale` + the `links_extraction_lag` doctor check.
+  // Powers `tenxbrain extract --stale` + the `links_extraction_lag` doctor check.
   // ============================================================
   /**
    * Count pages needing (re)extraction. `versionTs` is the ISO-8601
@@ -1901,7 +1901,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * crash mid-batch leaves pages unstamped and they re-extract next run.
    *
    * Each ref may carry its own `extractedAt`; refs that omit it use the
-   * `defaultExtractedAt` arg. `gbrain extract --stale` passes the row's READ
+   * `defaultExtractedAt` arg. `tenxbrain extract --stale` passes the row's READ
    * `updated_at` per ref (v0.42.7 D4 race fix) so a concurrent edit landing
    * between the SELECT and this stamp advances `updated_at` past the stamped
    * value → the page stays stale → re-extracted next run, never marked
@@ -2049,7 +2049,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   getBacklinks(slug: string, opts?: LinkReadScope): Promise<Link[]>;
   /**
    * v114 (#1941): distinct link_source provenances with edge counts, for
-   * `gbrain link-sources`. Source-scoped via `{sourceId?, sourceIds?}` (both
+   * `tenxbrain link-sources`. Source-scoped via `{sourceId?, sourceIds?}` (both
    * forms, so federated `allowedSources` reads don't leak cross-source counts).
    * Deterministic order `count DESC, link_source ASC NULLS LAST` for PG/PGLite
    * parity. `link_source` may be NULL (legacy/unknown rows).
@@ -2076,7 +2076,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * historical unscoped behavior — live-mode callers that already know
    * the source should pass it to avoid cross-source slug suggestions that
    * get silently dropped at the FK filter downstream. Batch-mode callers
-   * (e.g. `gbrain extract`) intentionally omit it to build a cross-source
+   * (e.g. `tenxbrain extract`) intentionally omit it to build a cross-source
    * resolution map.
    */
   findByTitleFuzzy(
@@ -2256,10 +2256,10 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * Return every page with no inbound links.
    * Domain comes from the frontmatter `domain` field (null if unset).
    * The caller filters pseudo-pages + derives display domain.
-   * Used by `gbrain orphans` and `runCycle`'s orphan sweep phase.
+   * Used by `tenxbrain orphans` and `runCycle`'s orphan sweep phase.
    *
    * v0.41.29.0: scopes the CANDIDATE set to one source (`sourceId`, from
-   * `gbrain doctor/orphans --source` + single-source MCP clients) or a
+   * `tenxbrain doctor/orphans --source` + single-source MCP clients) or a
    * federated set (`sourceIds`, from `allowedSources` MCP clients). The
    * inbound-link side is NOT scoped — a page in source X linked FROM
    * source Y is genuinely reachable, so it is not an orphan of X. Omit
@@ -2609,7 +2609,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
 
   /**
    * Load contradiction-probe run history within the last N days, ordered
-   * newest first. Used by `gbrain eval suspected-contradictions trend` and
+   * newest first. Used by `tenxbrain eval suspected-contradictions trend` and
    * by the doctor `contradictions` check. `report_json` and
    * `source_tier_breakdown` are parsed JSONB columns.
    */
@@ -2841,7 +2841,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
 
   /**
    * Audit log: facts that were superseded (superseded_by set), newest
-   * first. Drives `gbrain recall --supersessions`. v0.46 (#3014): the
+   * first. Drives `tenxbrain recall --supersessions`. v0.46 (#3014): the
    * filter requires only `superseded_by IS NOT NULL`, not `expired_at`
    * too — the ontology-dimension writer closes a superseded row via
    * `valid_until` (not `expired_at`) so `--asof` time-travel still sees
@@ -2858,7 +2858,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
 
   /**
    * v0.32: count facts that haven't been promoted to takes by the consolidate
-   * phase yet (active + unconsolidated). Drives `gbrain recall --pending`.
+   * phase yet (active + unconsolidated). Drives `tenxbrain recall --pending`.
    * Single SQL: COUNT(*) WHERE consolidated_at IS NULL AND expired_at IS NULL
    * AND (valid_until IS NULL OR valid_until > now()) — read-time TTL validity
    * keeps this backlog in lockstep with what the consolidator can read.
@@ -2905,7 +2905,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    */
   findTrajectory(opts: TrajectoryOpts): Promise<TrajectoryPoint[]>;
 
-  /** Per-source operational metrics for `gbrain doctor` facts_health check. */
+  /** Per-source operational metrics for `tenxbrain doctor` facts_health check. */
   getFactsHealth(source_id: string): Promise<FactsHealth>;
 
   // Segmented page storage (Wave B; SQL in engine-sql/page-body.ts). Called only when pages.segmented_storage is on.
@@ -3161,7 +3161,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    * Used by the phantom-redirect pass in `extract_facts` after appending
    * migrated fact rows to a canonical page's disk fence: we just rewrote the
    * `.md` on disk, so the DB body must match before the next reconcile reads
-   * stale state. content_hash is included so the next `gbrain sync` sees the
+   * stale state. content_hash is included so the next `tenxbrain sync` sees the
    * canonical as unchanged and skips re-import (round-14 + codex #7 — the
    * "second cycle is a no-op" premise depends on all three columns moving
    * together).
@@ -3226,13 +3226,13 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   setConfig(key: string, value: string): Promise<void>;
   /**
    * v0.32.3 — delete a config row. Returns the number of rows deleted (0 or 1).
-   * No-op when the key doesn't exist. Used by `gbrain config unset` and by
-   * `gbrain search modes --reset`. Engine-agnostic.
+   * No-op when the key doesn't exist. Used by `tenxbrain config unset` and by
+   * `tenxbrain search modes --reset`. Engine-agnostic.
    */
   unsetConfig(key: string): Promise<number>;
   /**
    * v0.32.3 — list config keys matching a literal prefix (e.g. "search.").
-   * Used by `gbrain config unset --pattern` and the search-modes --reset path.
+   * Used by `tenxbrain config unset --pattern` and the search-modes --reset path.
    * Does NOT support glob/regex on purpose — the caller knows the prefix.
    */
   listConfigKeys(prefix: string): Promise<string[]>;
@@ -3241,7 +3241,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    *
    * `loadConfigWithEngine()` needs ~44 config keys on every connect. Read one
    * key at a time that is 44 round trips, which costs nothing on PGLite and
-   * dominates the wall clock on a hosted Postgres: `gbrain stats` against a
+   * dominates the wall clock on a hosted Postgres: `tenxbrain stats` against a
    * Supabase brain spent seconds on reads the server answered in under 3ms
    * total. High-volume conversation archive ledger rows (`transcripts.archive.ledger.*`)
    * are excluded server-side so megabyte-scale ledger payloads never cross the wire.
@@ -3269,15 +3269,15 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
    */
   readManagedModeRows(): Promise<Array<{ enabled: unknown }>>;
 
-  /** gbrain export: the next 256 live page keys after page id `q.afterId`, in id order, within the filters (engine-sql/export-reads.ts). */
+  /** tenxbrain export: the next 256 live page keys after page id `q.afterId`, in id order, within the filters (engine-sql/export-reads.ts). */
   listExportPageKeys(q: ExportPageKeyQuery): Promise<ExportPageKey[]>;
-  /** gbrain export: the size in bytes of the source's withdrawal ledger, which the export caps (engine-sql/export-reads.ts). */
+  /** tenxbrain export: the size in bytes of the source's withdrawal ledger, which the export caps (engine-sql/export-reads.ts). */
   readExportWithdrawalLedgerBytes(sourceId: string): Promise<number>;
-  /** gbrain export: the source's withdrawals and purge tombstones, by visibility, fact hash and subject (engine-sql/export-reads.ts). */
+  /** tenxbrain export: the source's withdrawals and purge tombstones, by visibility, fact hash and subject (engine-sql/export-reads.ts). */
   listExportWithdrawals(sourceId: string): Promise<ExportWithdrawalRow[]>;
-  /** gbrain export: the live pages among `ids` with their tags in tag order, in no set order (engine-sql/export-reads.ts). */
+  /** tenxbrain export: the live pages among `ids` with their tags in tag order, in no set order (engine-sql/export-reads.ts). */
   readExportPageRows(ids: readonly string[]): Promise<ExportPageRow[]>;
-  /** gbrain export: each body and timeline lower-cased with whitespace runs made one space, line by line (engine-sql/export-reads.ts). */
+  /** tenxbrain export: each body and timeline lower-cased with whitespace runs made one space, line by line (engine-sql/export-reads.ts). */
   normalizeFenceLines(bodies: readonly string[], timelines: readonly string[]): Promise<NormalizedFenceLines[]>;
   /** A segmented body read: page `pageId`'s body columns and revision, deleted or not, or undefined (engine-sql/export-reads.ts). */
   readSegmentedPageHead(pageId: number): Promise<SegmentedPageHead | undefined>;
@@ -3291,7 +3291,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   listForcedCutSeqs(pageId: number, generation: number): Promise<number[]>;
   /** A segmented body read: body_bytes of the newest segmented version that references `generation` and records a size, or null (engine-sql/export-reads.ts). */
   readSegmentedVersionBodyBytes(pageId: number, generation: number): Promise<number | null>;
-  /** gbrain export: the sources with an access policy, in id order, whose folder rulebooks an export carries (engine-sql/export-reads.ts). */
+  /** tenxbrain export: the sources with an access policy, in id order, whose folder rulebooks an export carries (engine-sql/export-reads.ts). */
   listAccessPolicySourceIds(): Promise<string[]>;
   /** True when the source's `config.canonical` is `git` (a git-canonical source); false for anything else, including an unknown id. */
   getSourceStrictness(sourceId: string): Promise<boolean>;
@@ -3396,7 +3396,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   keywordBoundedRead<T>(read: (db: Pick<BrainEngine, 'executeRaw'>) => Promise<T>): Promise<T>;
 
   // ============================================================
-  // Cycle locks: TTL lease rows in `gbrain_cycle_locks` (db-lock.ts owns the policy)
+  // Cycle locks: TTL lease rows in `tenxbrain_cycle_locks` (db-lock.ts owns the policy)
   // ============================================================
   /**
    * Take the lease `lockId`: insert a free row, or steal an expired one whose holder has not refreshed it within
@@ -3432,13 +3432,13 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
   readCycleLocks(filter: CycleLockFilter): Promise<CycleLockRow[]>;
 
   /**
-   * Snapshot-matched delete (`gbrain sync --break-lock`, the dead-holder reaper, takeover): one DELETE matching the
+   * Snapshot-matched delete (`tenxbrain sync --break-lock`, the dead-holder reaper, takeover): one DELETE matching the
    * observed id, pid and token, so a reused pid or a fresh holder is never removed. True when it deleted the row.
    */
   deleteCycleLock(lockId: string, opts: { holderPid: number; acquisitionToken: string }): Promise<boolean>;
 
   /**
-   * Age-gated delete (`gbrain sync --break-lock --max-age`): as `deleteCycleLock`, but only when the row's
+   * Age-gated delete (`tenxbrain sync --break-lock --max-age`): as `deleteCycleLock`, but only when the row's
    * `last_refreshed_at` is older than `maxAgeSeconds` (a wedged-but-alive holder). Returns the deleted row's
    * `last_refreshed_at` so the caller can report the stale age.
    */
@@ -3557,18 +3557,18 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
 
   // Eval capture (v0.25.0 — BrainBench-Real substrate).
   // Captured at the op-layer wrapper in src/core/operations.ts; reads via
-  // `gbrain eval export` (NDJSON) for sibling gbrain-evals consumption.
+  // `tenxbrain eval export` (NDJSON) for sibling tenxbrain-evals consumption.
   // Adding these to BrainEngine is a breaking-interface change for third-
   // party engine implementers — this is why v0.25.0 is a minor bump.
   /** Insert a captured candidate. Returns the new row id. Best-effort: callers swallow failures and route them through `logEvalCaptureFailure`. */
   logEvalCandidate(input: EvalCandidateInput): Promise<number>;
-  /** Read candidates by time window / limit / tool filter. Used by `gbrain eval export`. */
+  /** Read candidates by time window / limit / tool filter. Used by `tenxbrain eval export`. */
   listEvalCandidates(filter?: { since?: Date; limit?: number; tool?: 'query' | 'search' }): Promise<EvalCandidate[]>;
-  /** Delete candidates created before `date`. Returns rows deleted. Used by `gbrain eval prune`. */
+  /** Delete candidates created before `date`. Returns rows deleted. Used by `tenxbrain eval prune`. */
   deleteEvalCandidatesBefore(date: Date): Promise<number>;
-  /** Log a capture failure so `gbrain doctor` can surface drops cross-process. Best-effort; symmetric with logEvalCandidate (failure-of-failure is lost). */
+  /** Log a capture failure so `tenxbrain doctor` can surface drops cross-process. Best-effort; symmetric with logEvalCandidate (failure-of-failure is lost). */
   logEvalCaptureFailure(reason: EvalCaptureFailureReason): Promise<void>;
-  /** Read capture failures within an optional time window. Used by `gbrain doctor`. */
+  /** Read capture failures within an optional time window. Used by `tenxbrain doctor`. */
   listEvalCaptureFailures(filter?: { since?: Date }): Promise<EvalCaptureFailure[]>;
 
   // ============================================================
@@ -3616,7 +3616,7 @@ export interface BrainEngine extends Part6aProducers, Part6aMembers, Part5Facade
 
   /**
    * v0.41.39 (issue #1700) — enrich candidate selection for
-   * `gbrain enrich --thin`. ONE source-aware SQL query: thin-filter +
+   * `tenxbrain enrich --thin`. ONE source-aware SQL query: thin-filter +
    * per-page inbound-link count (source-correct via `to_page_id = p.id`,
    * `link_source='mentions'` excluded) + optional `enriched_at` recency
    * guard + whitelisted ORDER BY (ENRICH_ORDER_SQL) + LIMIT. Returns a

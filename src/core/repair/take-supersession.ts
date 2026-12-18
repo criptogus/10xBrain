@@ -1,5 +1,5 @@
 /**
- * `gbrain repair take-supersession` (#5886): rebuild `takes.superseded_by`
+ * `tenxbrain repair take-supersession` (#5886): rebuild `takes.superseded_by`
  * for supersession chains written before the pointer moved onto the old
  * fence row.
  *
@@ -197,8 +197,8 @@ function actionText(plan: PagePlan): string {
 
 function ambiguityFix(page: TakePage, ambiguous: SupersessionAnalysis['ambiguous']): string {
   return ambiguous.map(a => `row #${a.new_row} replaced one of #${a.candidates.join(', #')}`).join('; ')
-    + `. Read the page (gbrain get --source ${page.source_id} -- ${page.slug}), append "; superseded by #<new row>" to the source cell of the row each new row replaced, `
-    + 'save it with the current expected_revision, then run gbrain repair take-supersession again.';
+    + `. Read the page (tenxbrain get --source ${page.source_id} -- ${page.slug}), append "; superseded by #<new row>" to the source cell of the row each new row replaced, `
+    + 'save it with the current expected_revision, then run tenxbrain repair take-supersession again.';
 }
 
 async function candidatePages(engine: BrainEngine, sourceIds: string[], after: RepairCursor | null): Promise<TakePage[]> {
@@ -214,7 +214,7 @@ export const TAKE_REPROJECT_INTENT = 'managed_maintenance_take_reproject';
 
 const revisionConflict = (page: TakePage) => opError('revision_conflict', 'The page changed after the supersession repair read it; nothing was written.',
   `Page ${page.slug} in source ${page.source_id} changed during the repair, so its take pointers were left as they are. Preview again with the command in fix; it plans against the current page.`,
-  { fix: readFix('Previews the take supersession repair against the current pages without changing anything.', { argv: ['gbrain', 'repair', 'take-supersession', '--source', page.source_id] }) });
+  { fix: readFix('Previews the take supersession repair against the current pages without changing anything.', { argv: ['tenxbrain', 'repair', 'take-supersession', '--source', page.source_id] }) });
 
 async function writeReprojection(tx: BrainEngine, plan: PagePlan): Promise<void> {
   for (const row of plan.reproject) {

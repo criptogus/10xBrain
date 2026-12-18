@@ -9,7 +9,7 @@ them is eligible to set a default.
 
 | Arm | Build | Settings |
 |---|---|---|
-| Baseline | gbrain `master` at the P3 merge base (`5bd9e8497`) | as shipped |
+| Baseline | 10xbrain `master` at the P3 merge base (`5bd9e8497`) | as shipped |
 | Feedback | P3 pull-request head (frozen SHA recorded at handoff) | `feedback.enabled=true`, `feedback.influence=0.1`, `search.triplet_scoring=false` |
 | Triplet | same build | `feedback.enabled=false`, `search.triplet_scoring=true`, `search.triplet_penalty=3.0` |
 
@@ -25,7 +25,7 @@ guardrail note below).
 
 | Corpus | Split | Unit |
 |---|---|---|
-| LoCoMo | P0 split `eval/decisions/splits/locomo.json` (gbrain-evals): 3 dev conversations, 7 sealed | conversation = one brain |
+| LoCoMo | P0 split `eval/decisions/splits/locomo.json` (10xbrain-evals): 3 dev conversations, 7 sealed | conversation = one brain |
 | LongMemEval-S | P0 split `eval/decisions/splits/lme-s.json`: all 500 questions are dev (no sealed portion) | question (own haystack) |
 | world-v1 relational (template + paraphrase) | P0 split `eval/decisions/splits/world-v1-relational.json`: 73 dev / 72 sealed base questions; template and paraphrase forms of one question share a half | one shared brain |
 | NamedThingBench core + relational | as committed | query |
@@ -109,13 +109,13 @@ E5 $0 (plan total cap $260).
   before the pages are written, and a pass of the `edge_contradictions` phase (declared-only, no judge) before the
   probes, plus the wrong-closure and conflicts-left-open counts in its rows.
 
-- E1: `eval/runner/feedback-replay-locomo.ts` and `eval/runner/feedback-replay-world.ts` (gbrain-evals
+- E1: `eval/runner/feedback-replay-locomo.ts` and `eval/runner/feedback-replay-world.ts` (10xbrain-evals
   `p0-heldout-harness`), custodian mode `--split sealed --decision-id <id> --purpose <text>` with the access log.
-- E2: `eval/runner/feedback-think-replay.ts` (gbrain-evals branch `p3-e2-e4-feedback-evals`), custodian mode
+- E2: `eval/runner/feedback-think-replay.ts` (10xbrain-evals branch `p3-e2-e4-feedback-evals`), custodian mode
   `--split sealed --decision-id <id> --purpose <text>`; sealed flags `--train-limit 50 --score-limit 40 --judge-runs 10
   --lambda 0.1`.
 - E3: the P0 kit (`eval:decide`), LongMemEval-S as above; NamedThingBench through its committed script.
-- E4: `eval/runner/constrained-relational.ts` (same branch) with `GBRAIN_EVAL_SEARCH_PINS=search.triplet_scoring=true`
+- E4: `eval/runner/constrained-relational.ts` (same branch) with `TENX_EVAL_SEARCH_PINS=search.triplet_scoring=true`
   on the candidate arm; custodian mode `--phrasing-file <custody path> --seeds <held-out seeds> --decision-id <id>
   --purpose <text>`.
 

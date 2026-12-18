@@ -1,5 +1,5 @@
 /**
- * Harness-agnostic UpstreamHarnessAdapter SPI for `gbrain relay listen`.
+ * Harness-agnostic UpstreamHarnessAdapter SPI for `tenxbrain relay listen`.
  *
  * Strictly disjoint from `src/core/harness/registry.ts` (which manages MCP
  * client setup docs for Claude Code / Codex / etc.) so future harnesses

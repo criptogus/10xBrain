@@ -27,10 +27,10 @@ import { openRustEngine } from '../src/core/rust-engine.ts';
 import { openRustStore } from '../src/core/rust-engine/store.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1') {
-  throw new Error(`GBRAIN_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
+if (!HAVE_ADDON && process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1') {
+  throw new Error(`TENX_TEST_REQUIRE_RUST_ADDON=1 but ${BUILT} does not exist; run bun run rust:build`);
 }
 const OWNER_KEY = 'access.owner_member';
 
@@ -90,7 +90,7 @@ async function brain(kind: 'pglite' | 'rust', engine: PGLiteEngine | null): Prom
     await addMember(pglite, 'alice-example');
     return pglite;
   }
-  const addon = await loadRustAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+  const addon = await loadRustAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
   const store = await openRustStore(addon, path);
   try {
     await store.brain.insertAccessMember({ id: 'alice-example' });

@@ -29,11 +29,11 @@ import { withEnv } from './helpers/with-env.ts';
 
 const base: SyncResult = { status: 'partial', reason: 'writer_yield', fromCommit: 'a', toCommit: 'b', added: 1, modified: 0, deleted: 0, renamed: 0, chunksCreated: 0, embedded: 0,
   pagesAffected: [], managedCursor: { index: 1, total: 3 } };
-const RESUME = 'gbrain sync --source s --no-pull';
+const RESUME = 'tenxbrain sync --source s --no-pull';
 const exhausted = () => {
   const error = new OperationError('write_quota_exhausted', 'Write capacity exhausted: principal permanent request IDs (5 used of 5).', 'raise it');
   Object.assign(error, { reason: 'lifetime_ids', detail: 'principal_lifetime_ids',
-    fix: { argv: ['gbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', '100'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'raise' } });
+    fix: { argv: ['tenxbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', '100'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'raise' } });
   return error;
 };
 
@@ -42,10 +42,10 @@ describe('capacity_paused in the drain', () => {
     let passes = 0;
     const result = await runDrain({ backoffMs: 5, pass: async () => { if (++passes === 1) return base; throw exhausted(); } });
     expect(result).toMatchObject({ added: 1, drain: { outcome: 'resumable', stop_reason: 'capacity_paused', remaining: 2,
-      capacity_pause: { code: 'write_quota_exhausted', reason: 'lifetime_ids', fix: { argv: ['gbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', '100'], actor: 'host_admin' } } } });
+      capacity_pause: { code: 'write_quota_exhausted', reason: 'lifetime_ids', fix: { argv: ['tenxbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', '100'], actor: 'host_admin' } } } });
     const next = drainNext(result, RESUME, 's')!;
     expect(next).toMatchObject({ command: RESUME, code: 'capacity_paused', docs: ERROR_CATALOGUE.sync_drain_capacity_paused.docs });
-    expect(next.why).toContain('gbrain config set persistence.limits.principal_lifetime_ids 100');
+    expect(next.why).toContain('tenxbrain config set persistence.limits.principal_lifetime_ids 100');
     expect(next.why).toContain('Request ids never free');
     const preflight = Object.assign(exhausted(), { capacityPreflight: true });
     await expect(runDrain({ backoffMs: 5, pass: async () => { throw preflight; } })).rejects.toBe(preflight);
@@ -55,7 +55,7 @@ describe('capacity_paused in the drain', () => {
 describe('forced probe: a real managed sync against a cap', () => {
   const engines: BrainEngine[] = [];
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-preflight-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-preflight-'));
   beforeAll(async () => {
     if (testBackends().includes('pglite')) { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite); }
     if (testBackends().includes('postgres')) { const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!); engines.push(pg.engine); closePostgres = pg.close; }
@@ -65,7 +65,7 @@ describe('forced probe: a real managed sync against a cap', () => {
     await closePostgres?.(); rmSync(home, { recursive: true, force: true });
   });
 
-  test('the preflight refuses before any admission; a competing writer mid-run pauses it resumable; the rerun finishes', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  test('the preflight refuses before any admission; a competing writer mid-run pauses it resumable; the rerun finishes', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       const id = `pre-${randomUUID().replace(/-/g, '').slice(0, 20)}`, root = join(home, id);
       const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -89,7 +89,7 @@ describe('forced probe: a real managed sync against a cap', () => {
         await engine.setConfig('persistence.limits.principal_lifetime_ids', String(await ids() + 2));
         const refusal = await operator(() => drainManagedSync(engine, opts, false)).then(() => null, error => error);
         expect(refusal).toMatchObject({ code: 'write_quota_insufficient', reason: 'lifetime_ids', fix: { actor: 'host_admin',
-          argv: ['gbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', expect.stringMatching(/^\d+$/)] } });
+          argv: ['tenxbrain', 'config', 'set', 'persistence.limits.principal_lifetime_ids', expect.stringMatching(/^\d+$/)] } });
         expect(await requests()).toBe(before);
         // Enough room for the run: the first pass admits one page, then a competing writer fills the cap.
         await engine.setConfig('persistence.limits.principal_lifetime_ids', String(await ids() + 3));

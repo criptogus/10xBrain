@@ -1,7 +1,7 @@
 /**
- * GST-359 C1: the attested actor over the real `gbrain serve --http` (serve-http-mcp.ts), with a client-credentials
- * client granted the attest right and person links made by the real CLI (`gbrain auth rescope --attest-actor`,
- * `gbrain access member link`).
+ * GST-359 C1: the attested actor over the real `tenxbrain serve --http` (serve-http-mcp.ts), with a client-credentials
+ * client granted the attest right and person links made by the real CLI (`tenxbrain auth rescope --attest-actor`,
+ * `tenxbrain access member link`).
  *
  * 1. Protects: the x-qm-actor boundary on the production HTTP transport, not only dispatch: the header reaches
  *    dispatch on tools/call, initialize accepts and ignores it on a stateless server (no Mcp-Session-Id) and carries
@@ -11,7 +11,7 @@
  * 3. Existing coverage: test/access-qm-actor.test.ts pins dispatch, publication, jobs and the legacy bearer transport.
  * 4. No production seam.
  *
- * Run: DATABASE_URL=... GBRAIN_TEST_ALLOW_DATABASE_URL=1 bun test test/e2e/serve-http-qm-actor.test.ts
+ * Run: DATABASE_URL=... TENX_TEST_ALLOW_DATABASE_URL=1 bun test test/e2e/serve-http-qm-actor.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { setupDB, teardownDB, hasDatabase, removeMembers } from './helpers.ts';
 import type { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { importFromContent } from '../../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { addMember } from '../../src/core/access/members.ts';
 import { MCP_SERVER_DESCRIPTION } from '../../src/mcp/instructions.ts';
@@ -53,7 +53,7 @@ describeE2E('/mcp attested actor (x-qm-actor) over serve --http', () => {
       const out = await importFromContent(engine, p.slug, `---\ntype: note\nreadable_by: ${p.readers}\n---\n# Harbor plan\n\nHarbor plan notes ${p.canary}.`, { noEmbed: true });
       expect(out.status).toBe('imported');
     }
-    const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const qm = await provider.registerClientManual('qm-e2e-' + randomUUID().slice(0, 8), ['client_credentials'], 'read', [], 'default');
     const plain = await provider.registerClientManual('qm-e2e-plain-' + randomUUID().slice(0, 8), ['client_credentials'], 'read', [], 'default');
     qmClientId = qm.clientId;
@@ -114,7 +114,7 @@ describeE2E('/mcp attested actor (x-qm-actor) over serve --http', () => {
   test('initialize accepts the header, issues no Mcp-Session-Id, and carries serverInfo.description', async () => {
     const { res, rpc: out } = await rpc('qm', { method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'qm-e2e', version: '1' } } }, ALICE_ID);
     expect(res.headers.get('mcp-session-id')).toBeNull();
-    expect(out.result.serverInfo).toMatchObject({ name: 'gbrain', description: MCP_SERVER_DESCRIPTION });
+    expect(out.result.serverInfo).toMatchObject({ name: 'tenxbrain', description: MCP_SERVER_DESCRIPTION });
     expect(typeof out.result.instructions).toBe('string');
   }, 30_000);
 
@@ -145,7 +145,7 @@ describeE2E('/mcp attested actor (x-qm-actor) over serve --http', () => {
       expect(out.text).not.toContain(PAGES.alice.canary);
     }
     const fix = (await get('plain', PAGES.alice.slug, ALICE_ID)).structured.error.fix;
-    expect(fix.argv).toEqual(['gbrain', 'auth', 'rescope', '--client', plainClientId, '--attest-actor', 'qm']);
+    expect(fix.argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', plainClientId, '--attest-actor', 'qm']);
   }, 60_000);
 
   test('under the header tools/list lists only the attested operations and resources/read refuses', async () => {
@@ -154,7 +154,7 @@ describeE2E('/mcp attested actor (x-qm-actor) over serve --http', () => {
     const plainList = await list();
     expect(plainList).toContain('get_page');
     expect(plainList.length).toBeGreaterThan(2);
-    const read = async (actor?: string) => (await rpc('qm', { method: 'resources/read', params: { uri: 'gbrain://capabilities' } }, actor)).rpc as { result?: { contents: unknown[] }; error?: { message: string; data?: { code?: string } } };
+    const read = async (actor?: string) => (await rpc('qm', { method: 'resources/read', params: { uri: 'tenxbrain://capabilities' } }, actor)).rpc as { result?: { contents: unknown[] }; error?: { message: string; data?: { code?: string } } };
     const refused = await read(ALICE_ID);
     expect(refused.result).toBeUndefined();
     expect(refused.error?.data?.code).toBe('actor_not_attested');

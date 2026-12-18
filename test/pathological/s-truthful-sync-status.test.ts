@@ -50,8 +50,8 @@ function commit(root: string, file: string, body: string, ageSeconds: number): s
 interface Brain { engine: BrainEngine; home: string; root: string; synced: string }
 
 async function withBrain(databaseUrl: string | undefined, opts: { managed: boolean }, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-truthful-status-'));
-  await withEnv({ GBRAIN_HOME: home, GBRAIN_NOTIFIER: '0' }, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-truthful-status-'));
+  await withEnv({ TENX_HOME: home, TENX_NOTIFIER: '0' }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
     try {
       const root = join(home, SOURCE);
@@ -95,7 +95,7 @@ for (const { backend, databaseUrl } of pathologicalArms()) {
       expect(pending).toMatchObject({ state: 'behind', head, evidence: 'reflog' });
       expect(pending.age_seconds).toBeGreaterThanOrEqual(10 * MINUTE);
       expect(pending.age_seconds).toBeLessThan(11 * MINUTE);
-      expect(check.fix?.argv).toEqual(['gbrain', 'sync', 'status', '--source', SOURCE, '--json']);
+      expect(check.fix?.argv).toEqual(['tenxbrain', 'sync', 'status', '--source', SOURCE, '--json']);
     }), 120_000);
 
     test('without a reflog the notifier\'s persisted first_due_at dates the wait: 2 h due fails', () => withBrain(databaseUrl, { managed: true }, async ({ engine, root }) => {

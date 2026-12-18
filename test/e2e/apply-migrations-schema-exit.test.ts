@@ -51,7 +51,7 @@ async function run(migrations: StubMigration[], args: string[], extra: { failSch
 describeE2E('apply-migrations exit when the schema stays behind (#6089, Postgres)', () => {
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(DATABASE_URL!);
-    scratchName = `gbrain_test_schema_exit_${randomUUID().replaceAll('-', '')}`;
+    scratchName = `tenxbrain_test_schema_exit_${randomUUID().replaceAll('-', '')}`;
     admin = postgres(DATABASE_URL!, { max: 1, prepare: false });
     await admin.unsafe(`CREATE DATABASE ${scratchName}`);
     const url = new URL(DATABASE_URL!);
@@ -75,7 +75,7 @@ describeE2E('apply-migrations exit when the schema stays behind (#6089, Postgres
 
   beforeEach(async () => {
     await conn!.unsafe(`DO $$ BEGIN IF to_regclass('config_hidden_6089') IS NOT NULL THEN ALTER TABLE config_hidden_6089 RENAME TO config; END IF; END $$`);
-    await conn!.unsafe(`DELETE FROM gbrain_cycle_locks WHERE id = 'gbrain-apply-migrations'`);
+    await conn!.unsafe(`DELETE FROM tenxbrain_cycle_locks WHERE id = 'tenxbrain-apply-migrations'`);
   });
 
   test('only the reconcile re-check left, schema behind, no --yes: exit 1 not_applied, re-check not run', async () => {
@@ -99,7 +99,7 @@ describeE2E('apply-migrations exit when the schema stays behind (#6089, Postgres
     expect(r.doc.schema_pending.pending).toEqual([LATEST_VERSION]);
     expect(r.doc.fix.next).toBe('report');
     expect(r.doc.fix.argv).toBeUndefined();
-    expect(r.doc.fix.verify.argv).toEqual(['gbrain', 'doctor', '--json']);
+    expect(r.doc.fix.verify.argv).toEqual(['tenxbrain', 'doctor', '--json']);
     expect(r.log).toBe('');
   }, 120_000);
 
@@ -147,7 +147,7 @@ describeE2E('apply-migrations exit when the schema stays behind (#6089, Postgres
     expect(r.doc.fix.next).toBe('report');
   }, 120_000);
 
-  test('gbrain post-upgrade (in-process apply-migrations --yes) stops on a schema that stays behind', async () => {
+  test('tenxbrain post-upgrade (in-process apply-migrations --yes) stops on a schema that stays behind', async () => {
     await setVersion(LATEST_VERSION - 1);
     const r = await run(['reconcile'], [], { failSchemaMigrations: true, entry: 'post-upgrade' });
     expect(r.code, r.out).toBe(1);

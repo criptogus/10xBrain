@@ -75,7 +75,7 @@ beforeAll(async () => {
   await end('montevideo', 60);
   await forgetFactInFence(engine, ids.cusco!);
   await supersede('arequipa', 'bogota', 70);
-  await engine.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, gbrain_fact_fingerprint('Erin Example lives in Arequipa.'))", [sourceId, ERIN]);
+  await engine.executeRaw("INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, tenxbrain_fact_fingerprint('Erin Example lives in Arequipa.'))", [sourceId, ERIN]);
 
   await fact('beta', 'Bob Example works at Beta Corp.', 'people/bob-example', 10);
   await fact('gamma', 'Bob Example left Beta Corp and joined Gamma Labs.', 'people/bob-example', 60, { validFrom: '2025-02-15' });

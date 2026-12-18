@@ -18,13 +18,13 @@ import { admission, fixtures, initializeFixtures, selectFixtureHost, type Harnes
 import { withEnv } from './helpers/with-env.ts';
 import { waitFor } from './helpers/wait-for.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-consumer-request-log-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-consumer-request-log-'));
 const config: HarnessConfig = {
   kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(),
   seed: 6543, schedules: 0, operations: 0,
   sourceIds: ['request-log-a', 'request-log-b'], principalIds: [randomUUID()],
 };
-const env = { GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home };
+const env = { TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home };
 let engine: PGLiteEngine;
 const stderr: string[] = [];
 let spy: ReturnType<typeof spyOn> | undefined;

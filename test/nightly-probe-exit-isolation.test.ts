@@ -11,7 +11,7 @@ function run(script: string) {
       cwd: join(import.meta.dir, '..'),
       encoding: 'utf-8',
       timeout: 90_000,
-      env: { ...process.env, GBRAIN_HOME: home, GBRAIN_MODEL: '', GBRAIN_SKIP_STARTUP_HOOKS: '1' },
+      env: { ...process.env, TENX_HOME: home, TENX_MODEL: '', TENX_SKIP_STARTUP_HOOKS: '1' },
     });
   } finally {
     rmSync(home, { recursive: true, force: true });

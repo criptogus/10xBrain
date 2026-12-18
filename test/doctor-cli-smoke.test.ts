@@ -1,5 +1,5 @@
 /**
- * v0.39 subprocess smoke for `gbrain doctor --json`.
+ * v0.39 subprocess smoke for `tenxbrain doctor --json`.
  *
  * Covers the runDoctor wrapper paths that buildChecks-only tests can't
  * reach in-process (D10/CMT-2): outputResults render, process.exit code,
@@ -13,7 +13,7 @@
  * the documented values, checks array is non-empty.
  *
  * Serial because it spawns subprocesses and writes a tmpdir. Skippable
- * via `GBRAIN_TEST_SKIP_SUBPROCESS=1` for fast-loop budget control.
+ * via `TENX_TEST_SKIP_SUBPROCESS=1` for fast-loop budget control.
  *
  * Per-spawn cold-start on CI is ~10-20s. Single test, single brain.
  */
@@ -24,11 +24,11 @@ import { tmpdir } from 'os';
 import { fileURLToPath } from 'node:url';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
-const SKIP = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 
-function makeGbrainShim(): { binDir: string; cleanup: () => void } {
-  const binDir = mkdtempSync(join(tmpdir(), 'gbrain-shim-doctor-'));
-  const shimPath = join(binDir, 'gbrain');
+function maketenxbrainShim(): { binDir: string; cleanup: () => void } {
+  const binDir = mkdtempSync(join(tmpdir(), 'tenxbrain-shim-doctor-'));
+  const shimPath = join(binDir, 'tenxbrain');
   writeFileSync(shimPath, `#!/bin/sh\nexec bun run ${REPO}/src/cli.ts "$@"\n`, { mode: 0o755 });
   chmodSync(shimPath, 0o755);
   return {
@@ -65,24 +65,24 @@ async function runCli(
   }
 }
 
-describe('gbrain doctor --json subprocess smoke (D10/CMT-2)', () => {
+describe('tenxbrain doctor --json subprocess smoke (D10/CMT-2)', () => {
   test.skipIf(SKIP)('exits 0 on freshly-initialized PGLite brain; JSON envelope is well-formed', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-smoke-'));
-    const shim = makeGbrainShim();
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-smoke-'));
+    const shim = maketenxbrainShim();
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(home, '.gbrain', 'config.json'),
+        join(home, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'pglite',
-          database_path: join(home, '.gbrain', 'brain.pglite'),
+          database_path: join(home, '.tenxbrain', 'brain.pglite'),
           embedding_dimensions: 1536,
         }) + '\n',
       );
       const env = {
         HOME: home,
-        GBRAIN_HOME: home,
-        GBRAIN_AUDIT_DIR: join(home, 'audit'),
+        TENX_HOME: home,
+        TENX_AUDIT_DIR: join(home, 'audit'),
         PATH: `${shim.binDir}:${process.env.PATH ?? ''}`,
       };
 

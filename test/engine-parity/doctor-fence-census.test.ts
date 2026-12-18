@@ -1,5 +1,5 @@
 /**
- * BrainEngine parity: the fence census reads and writes of engine-sql/fence-census.ts, which `gbrain doctor`'s
+ * BrainEngine parity: the fence census reads and writes of engine-sql/fence-census.ts, which `tenxbrain doctor`'s
  * `fence_integrity` check and the fence census ran through `engine.executeRaw`.
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
@@ -44,10 +44,10 @@ describe('fence census reads and writes', () => {
       const before = Date.now();
       await put(engine, 'notes/plain', 'plain body');
       await tick();
-      await put(engine, 'notes/facts', '## Facts\n<!--- gbrain:facts:begin -->\n| # | claim |\n<!--- gbrain:facts:end -->\n');
+      await put(engine, 'notes/facts', '## Facts\n<!--- tenxbrain:facts:begin -->\n| # | claim |\n<!--- tenxbrain:facts:end -->\n');
       await tick();
-      await put(engine, 'notes/takes', 'x', { timeline: '<!--- gbrain:takes:begin -->' });
-      await put(engine, 'notes/gone', '<!--- gbrain:facts:begin -->');
+      await put(engine, 'notes/takes', 'x', { timeline: '<!--- tenxbrain:takes:begin -->' });
+      await put(engine, 'notes/gone', '<!--- tenxbrain:facts:begin -->');
       await engine.softDeletePage('notes/gone');
 
       const sources = await engine.listFenceCensusSources(null);

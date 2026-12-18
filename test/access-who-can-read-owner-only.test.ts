@@ -1,5 +1,5 @@
 /**
- * gbrain access who-can-read and gbrain access serves on a brain that has, or once had, an owner-only source.
+ * tenxbrain access who-can-read and tenxbrain access serves on a brain that has, or once had, an owner-only source.
  *
  * 1. Protects: who-can-read names exactly the members whose keys read a page through get_page and search, and the
  *    open-page count (access serves, doctor open_shared_pages) counts exactly the unlabelled pages every member's key
@@ -19,7 +19,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import type { AuthInfo } from '../src/core/ops/contract.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -59,7 +59,7 @@ for (const kind of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 
     async function call(member: string, op: string, params: Record<string, unknown>): Promise<string> {
       const auth = await provider().verifyAccessToken(tokens[member]!) as unknown as AuthInfo;

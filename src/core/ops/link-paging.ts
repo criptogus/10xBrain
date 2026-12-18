@@ -60,7 +60,7 @@ function cliArgs(args: Record<string, unknown>): string[] {
 function restartFix(opName: LinkOp, p: Record<string, unknown>): Action {
   const args = { ...listingArgs(p), ...(p.limit !== undefined ? { limit: p.limit } : {}) };
   return {
-    argv: ['gbrain', commandOf(opName), ...cliArgs(args)],
+    argv: ['tenxbrain', commandOf(opName), ...cliArgs(args)],
     mcp: { tool: opName, arguments: args },
     consent: [], actor: 'agent', requires_exclusive: false,
     why: 'Restarts the listing from its first page with the same filters and no cursor; pass each next_cursor it returns unchanged.',
@@ -134,7 +134,7 @@ export function reportLinkPage(ctx: OperationContext, opName: LinkOp, p: Record<
   if (!next) return undefined;
   const args = { ...listingArgs(p), ...(p.limit !== undefined ? { limit: p.limit } : {}), cursor: next };
   if (ctx.remote === false) {
-    ctx.logger.warn(`[gbrain] ${commandOf(opName)}: showing ${page.returned} link rows (limit ${listing.limit}); more exist. ` +
+    ctx.logger.warn(`[tenxbrain] ${commandOf(opName)}: showing ${page.returned} link rows (limit ${listing.limit}); more exist. ` +
       `Continue with --cursor ${next}, or pass --all for every row.`);
     return next;
   }

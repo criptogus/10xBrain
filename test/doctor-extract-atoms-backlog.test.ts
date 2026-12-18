@@ -7,10 +7,10 @@
  *  - computeExtractAtomsBacklogCheck WARNs with a `--drain` hint when the pack
  *    doesn't run the phase and the backlog is real; OK at 0.
  *
- * Real in-memory PGLite (canonical block, R3+R4). GBRAIN_HOME is pointed at an
+ * Real in-memory PGLite (canonical block, R3+R4). TENX_HOME is pointed at an
  * empty tmpdir for the doctor-check cases so packDeclaresPhase resolves the
  * bundled base pack (which does NOT declare extract_atoms) deterministically,
- * independent of the developer's real ~/.gbrain config.
+ * independent of the developer's real ~/.tenxbrain config.
  */
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
@@ -27,7 +27,7 @@ import { __setPackLocatorForTests, _resetPackLocatorForTests } from '../src/core
 import { _resetPackCacheForTests } from '../src/core/schema-pack/registry.ts';
 
 let engine: PGLiteEngine;
-const EMPTY_HOME = mkdtempSync(join(tmpdir(), 'gbrain-xa-backlog-home-'));
+const EMPTY_HOME = mkdtempSync(join(tmpdir(), 'tenxbrain-xa-backlog-home-'));
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -111,7 +111,7 @@ describe('countExtractAtomsBacklog (issue #1678)', () => {
 
 describe('computeExtractAtomsBacklogCheck (issue #1678)', () => {
   it('OK with no backlog', async () => {
-    const check = await withEnv({ GBRAIN_HOME: EMPTY_HOME }, () =>
+    const check = await withEnv({ TENX_HOME: EMPTY_HOME }, () =>
       computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('ok');
     expect((check.details as { backlog: number }).backlog).toBe(0);
@@ -119,7 +119,7 @@ describe('computeExtractAtomsBacklogCheck (issue #1678)', () => {
 
   it('WARNs with a --drain hint when the pack does not run the phase and backlog > 10', async () => {
     for (let i = 0; i < 11; i++) await seedArticle(`article-${i}`);
-    const check = await withEnv({ GBRAIN_HOME: EMPTY_HOME }, () =>
+    const check = await withEnv({ TENX_HOME: EMPTY_HOME }, () =>
       computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('warn');
     expect(check.message).toContain('--drain');
@@ -129,29 +129,29 @@ describe('computeExtractAtomsBacklogCheck (issue #1678)', () => {
 
   it('a DB-config pack that newly declares the phase WARNs with the consent command (#6393)', async () => {
     for (let i = 0; i < 12; i++) await seedArticle(`article-${i}`);
-    await engine.setConfig('schema_pack', 'gbrain-creator');
-    const check = await withEnv({ GBRAIN_HOME: EMPTY_HOME, GBRAIN_SCHEMA_PACK: undefined }, () =>
+    await engine.setConfig('schema_pack', 'tenxbrain-creator');
+    const check = await withEnv({ TENX_HOME: EMPTY_HOME, TENX_SCHEMA_PACK: undefined }, () =>
       computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain config set cycle.extract_atoms.enabled true');
+    expect(check.message).toContain('tenxbrain config set cycle.extract_atoms.enabled true');
     expect(check.details?.pack_declares_phase).toBe(false);
   });
 
   it('includes the source in the drain hint when backlog lives outside default', async () => {
-    await addSource(engine, { id: 'gbrain-raw' });
-    for (let i = 0; i < 11; i++) await seedArticle(`raw-article-${i}`, 'gbrain-raw');
+    await addSource(engine, { id: 'tenxbrain-raw' });
+    for (let i = 0; i < 11; i++) await seedArticle(`raw-article-${i}`, 'tenxbrain-raw');
 
     expect(await countExtractAtomsBacklog(engine)).toBe(11);
     expect(await countExtractAtomsBacklog(engine, 'default')).toBe(0);
-    expect(await countExtractAtomsBacklog(engine, 'gbrain-raw')).toBe(11);
+    expect(await countExtractAtomsBacklog(engine, 'tenxbrain-raw')).toBe(11);
 
-    const check = await withEnv({ GBRAIN_HOME: EMPTY_HOME }, () =>
+    const check = await withEnv({ TENX_HOME: EMPTY_HOME }, () =>
       computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('warn');
-    expect(check.message).toContain('gbrain dream --phase extract_atoms --drain --source gbrain-raw --window 120');
-    expect((check.details as { fix_hint: string }).fix_hint).toContain('--source gbrain-raw');
+    expect(check.message).toContain('tenxbrain dream --phase extract_atoms --drain --source tenxbrain-raw --window 120');
+    expect((check.details as { fix_hint: string }).fix_hint).toContain('--source tenxbrain-raw');
     expect((check.details as { backlog_by_source: Array<{ source_id: string; backlog: number }> }).backlog_by_source)
-      .toEqual([{ source_id: 'gbrain-raw', backlog: 11 }]);
+      .toEqual([{ source_id: 'tenxbrain-raw', backlog: 11 }]);
   });
 
   it('multi-source fix hint folds the declare suggestion INTO the trailing parenthetical (exactly one closing paren)', async () => {
@@ -160,7 +160,7 @@ describe('computeExtractAtomsBacklogCheck (issue #1678)', () => {
     for (let i = 0; i < 6; i++) await seedArticle(`alpha-article-${i}`, 'src-alpha');
     for (let i = 0; i < 6; i++) await seedArticle(`beta-article-${i}`, 'src-beta');
 
-    const check = await withEnv({ GBRAIN_HOME: EMPTY_HOME }, () =>
+    const check = await withEnv({ TENX_HOME: EMPTY_HOME }, () =>
       computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('warn');
     const fix = (check.details as { fix_hint: string }).fix_hint;
@@ -179,20 +179,20 @@ describe('computeExtractAtomsBacklogCheck (issue #1678)', () => {
 // before returning the "active pack runs extract_atoms each cycle" ok.
 // ---------------------------------------------------------------------------
 
-const PACK_HOME = mkdtempSync(join(tmpdir(), 'gbrain-xa-backlog-pack-home-'));
+const PACK_HOME = mkdtempSync(join(tmpdir(), 'tenxbrain-xa-backlog-pack-home-'));
 const PACK_NAME = 'declares-xa';
-const PACK_ENV = { GBRAIN_HOME: PACK_HOME, GBRAIN_SCHEMA_PACK: PACK_NAME };
+const PACK_ENV = { TENX_HOME: PACK_HOME, TENX_SCHEMA_PACK: PACK_NAME };
 
 function seedDeclaringPack(): void {
   const dir = join(PACK_HOME, 'schema-packs', PACK_NAME);
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'pack.yaml');
   writeFileSync(path, [
-    'api_version: gbrain-schema-pack-v1',
+    'api_version: tenxbrain-schema-pack-v1',
     `name: ${PACK_NAME}`,
     'version: 1.0.0',
     'description: ""',
-    'gbrain_min_version: 0.38.0',
+    'tenxbrain_min_version: 0.38.0',
     'extends: null',
     'borrow_from: []',
     'page_types: []',
@@ -242,8 +242,8 @@ describe('computeExtractAtomsBacklogCheck — declared branch verifies a runner 
     const check = await withEnv(PACK_ENV, () => computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('warn');
     expect(check.message).toContain('no full cycle has ever completed');
-    expect(check.message).toContain('gbrain autopilot --install');
-    expect(check.message).toContain('gbrain dream --phase extract_atoms --drain');
+    expect(check.message).toContain('tenxbrain autopilot --install');
+    expect(check.message).toContain('tenxbrain dream --phase extract_atoms --drain');
     const details = check.details as { pack_declares_phase: boolean; cycle_evidence: string };
     expect(details.pack_declares_phase).toBe(true);
     expect(details.cycle_evidence).toBe('never');
@@ -255,7 +255,7 @@ describe('computeExtractAtomsBacklogCheck — declared branch verifies a runner 
     const check = await withEnv(PACK_ENV, () => computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('warn');
     expect(check.message).toContain('no full cycle has completed in 48h');
-    expect(check.message).toContain('gbrain autopilot --install');
+    expect(check.message).toContain('tenxbrain autopilot --install');
     expect((check.details as { cycle_evidence: string }).cycle_evidence).toBe('stale');
   });
 
@@ -277,7 +277,7 @@ describe('computeExtractAtomsBacklogCheck — declared branch verifies a runner 
     const check = await withEnv(PACK_ENV, () => computeExtractAtomsBacklogCheck(engine));
     expect(check.status).toBe('warn');
     expect(check.message).toContain('extract_atoms has not run in the last 48h for source(s) default');
-    expect(check.message).toContain('gbrain dream --phase extract_atoms --drain --source default');
+    expect(check.message).toContain('tenxbrain dream --phase extract_atoms --drain --source default');
     const details = check.details as { cycle_evidence: string; phase_evidence: string; phase_stale_sources: Array<{ source_id: string; backlog: number; last_extract_atoms_at: string | null }> };
     expect(details.cycle_evidence).toBe('fresh');
     expect(details.phase_evidence).toBe('stale');

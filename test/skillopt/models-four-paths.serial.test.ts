@@ -31,7 +31,7 @@ mock.module('../../src/core/skillopt/orchestrator.ts', () => ({
       receipt: {
         run_id: 'r', skill: SKILL, final_cost_usd: 0, best_sel_score: 0,
         models_plan: [{ touchpoint: 'optimizer', model: 'm', source: 'models_default', origin: 'models.default', active: true }],
-        models_strict: { enabled: strictOn, ok: false, violations: [{ touchpoint: 'optimizer', model: 'm', source: 'models_default', origin: 'models.default', fix: 'gbrain config set models.tier.deep m' }] },
+        models_strict: { enabled: strictOn, ok: false, violations: [{ touchpoint: 'optimizer', model: 'm', source: 'models_default', origin: 'models.default', fix: 'tenxbrain config set models.tier.deep m' }] },
       },
       finalText: '',
       mutatedSkillFile: false,
@@ -64,8 +64,8 @@ let stdout = '';
 let exitCodes: number[] = [];
 
 const ENV = {
-  GBRAIN_HOME: tmpHome, ANTHROPIC_API_KEY: 'sk-ant-test', OPENAI_API_KEY: undefined,
-  GBRAIN_MODEL: undefined, GBRAIN_MODEL_DISCOVERY: 'off',
+  TENX_HOME: tmpHome, ANTHROPIC_API_KEY: 'sk-ant-test', OPENAI_API_KEY: undefined,
+  TENX_MODEL: undefined, TENX_MODEL_DISCOVERY: 'off',
 };
 
 class ExitSignal extends Error {}

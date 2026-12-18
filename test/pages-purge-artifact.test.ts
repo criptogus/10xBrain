@@ -26,7 +26,7 @@ import { publishMutation } from '../src/core/persistence/coordinator.ts';
 let engine: PGLiteEngine;
 let tmpRoot: string;
 let brainDir: string;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-purge-artifact-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-artifact-'));
 const deletePage = operations.find(o => o.name === 'delete_page')!;
 const putPage = operations.find(o => o.name === 'put_page')!;
 const SLUG = 'secrets/leaked-key';
@@ -35,7 +35,7 @@ const CONTENT = '---\ntitle: Leaked key\ntype: note\n---\n\n# Body\n\nAKIA-EXAMP
 
 function chmodBites(): boolean {
   if (process.platform === 'win32' || process.getuid?.() === 0) return false;
-  const probe = mkdtempSync(join(tmpdir(), 'gbrain-chmod-probe-'));
+  const probe = mkdtempSync(join(tmpdir(), 'tenxbrain-chmod-probe-'));
   const dir = join(probe, 'd'), file = join(dir, 'f');
   try {
     mkdirSync(dir); writeFileSync(file, 'x'); chmodSync(dir, 0o555);
@@ -71,7 +71,7 @@ async function parameters(extra: Record<string, unknown> = {}) {
   const snapshot = await engine.readPageSnapshot(SLUG, { sourceId: 'default', includeDeleted: true });
   return { slug: SLUG, request_id: randomUUID(), ...(snapshot ? { expected_revision: snapshot.revision } : {}), ...extra };
 }
-const invoke = (params: Record<string, unknown>) => withEnv({ GBRAIN_HOME: home },
+const invoke = (params: Record<string, unknown>) => withEnv({ TENX_HOME: home },
   () => deletePage.handler(context(), params)) as Promise<Record<string, any>>;
 async function purge() { return invoke(await parameters({ purge: true })); }
 async function failure(params: Record<string, unknown>, state: 'failed' | 'conflict' = 'failed'): Promise<OperationError> {
@@ -155,7 +155,7 @@ describe('managed purge artifact and receipt boundaries', () => {
     expect(committed.state).toBe('committed'); expect(await rowState()).toBe('absent');
     expect(await invoke(params)).toEqual(committed);
     await expect(invoke({ ...params, purge: false })).rejects.toMatchObject({ code: 'idempotency_conflict' });
-    await withEnv({ GBRAIN_HOME: home }, () => putPage.handler(context(), { slug: SLUG, content: CONTENT, request_id: randomUUID() }));
+    await withEnv({ TENX_HOME: home }, () => putPage.handler(context(), { slug: SLUG, content: CONTENT, request_id: randomUUID() }));
     const recreated = (await engine.readPageSnapshot(SLUG, { sourceId: 'default' }))!;
     expect(recreated.page.id).not.toBe(original.page.id);
     expect(recreated.revision).not.toBe(original.revision);
@@ -217,7 +217,7 @@ describe('managed purge of a sync-excluded tombstone (#6368)', () => {
     expect(await purge()).toMatchObject({ status: 'purged', write_through: { written: true } });
     expect(existsSync(live)).toBe(false);
   });
-  test('an exclusion removed between preparation and publication refuses the purge and keeps the file', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an exclusion removed between preparation and publication refuses the purge and keeps the file', async () => withEnv({ TENX_HOME: home }, async () => {
     const file = await seedPageWithFile();
     await engine.softDeletePage(SLUG, { sourceId: 'default' });
     await engine.setConfig('sync.exclude', 'secrets/');

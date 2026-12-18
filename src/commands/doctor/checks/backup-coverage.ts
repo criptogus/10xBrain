@@ -44,9 +44,9 @@ const LISTED_ASSET_CAP = 5;
 
 /** Remote surface: the per-asset detail and fixes live on the brain host. */
 function hostBackupCheck(): Action {
-  return { argv: ['gbrain', 'backup', 'status'], consent: [], actor: 'host_admin', requires_exclusive: false,
+  return { argv: ['tenxbrain', 'backup', 'status'], consent: [], actor: 'host_admin', requires_exclusive: false,
     why: 'Lists each knowledge asset without verified recovery and its fix command; only the brain host can read it.',
-    user_message: 'Please run `gbrain backup status` on the machine that hosts your brain to see which parts are not backed up.' };
+    user_message: 'Please run `tenxbrain backup status` on the machine that hosts your brain to see which parts are not backed up.' };
 }
 
 /**
@@ -67,9 +67,9 @@ function assetCoverageWording(s: BackupStatus): string {
 
 /**
  * The first blocking asset's fix as an Action. `not_a_git_repo` sources (for
- * example gbrain's own content directory) have no git remote to add, so their
- * fix is the engine's full backup: `gbrain backup create` on PGLite, a pg_dump
- * on Postgres. Never `gbrain export`: an import of it drops sources, members,
+ * example tenxbrain's own content directory) have no git remote to add, so their
+ * fix is the engine's full backup: `tenxbrain backup create` on PGLite, a pg_dump
+ * on Postgres. Never `tenxbrain export`: an import of it drops sources, members,
  * tokens and facts. db_only/db_content assets use their own fix argv.
  * `bootstrap repo` and pushes carry {credentials, egress}.
  */
@@ -78,7 +78,7 @@ function backupAssetFix(s: BackupStatus, engineKind: BrainEngine['kind']): Actio
     if (!a.fix_argv && a.kind === 'source_repo' && a.detail === 'not_a_git_repo') {
       if (engineKind === 'postgres') return postgresDumpFix();
       return {
-        argv: ['gbrain', 'backup', 'create', '--output', '<BACKUP_FILE>'], consent: [], actor: 'agent', requires_exclusive: false,
+        argv: ['tenxbrain', 'backup', 'create', '--output', '<BACKUP_FILE>'], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Writes a full snapshot of this PGLite brain (every source, page, fact, member, token and rule) to one archive outside the brain.',
         inputs: [{ name: 'BACKUP_FILE', how: 'Ask the user for an absolute path to a new archive file, in an existing private directory outside the brain (ideally another disk).' }],
         verify: doctorVerify('backup_coverage'), docs: 'docs/guides/in-agent-setup.md#6-back-up-the-complete-local-database',
@@ -93,7 +93,7 @@ function backupAssetFix(s: BackupStatus, engineKind: BrainEngine['kind']): Actio
       why: egress
         ? 'Creates a private GitHub repository for the brain and pushes to it (needs the user\'s GitHub credentials; content leaves this machine).'
         : argv[2] === 'writer'
-          ? `'${a.id}' is a managed canonical worktree: the persistence coordinator commits and pushes it as Git effects, and \`gbrain sources push\` refuses there by design. The read-only probe lists effects, blocking_effects and recent_failures; a parked push is retried with \`gbrain sources writer retry-effects <source> --request-id <id>\`.`
+          ? `'${a.id}' is a managed canonical worktree: the persistence coordinator commits and pushes it as Git effects, and \`tenxbrain sources push\` refuses there by design. The read-only probe lists effects, blocking_effects and recent_failures; a parked push is retried with \`tenxbrain sources writer retry-effects <source> --request-id <id>\`.`
           : `Writes a Markdown copy of '${a.id}' (pages and facts) to a directory outside the brain so it survives losing the database.`,
       ...(filled.some((x) => x.includes('<BACKUP_DIR>')) ? { inputs: [{ name: 'BACKUP_DIR', how: 'Ask the user where backups should live (a directory outside the brain, ideally synced or on another disk).' }] } : {}),
       verify: doctorVerify('backup_coverage'), docs: 'docs/operations/backup-check.md',
@@ -119,7 +119,7 @@ function toCheck(s: BackupStatus, engineKind: BrainEngine['kind'], now?: number)
     const fix = backupAssetFix(s, engineKind);
     const message =
       `${warnLead(assetClause, verdictCaveats(s, now))} ${assetCoverageWording(s)} ` +
-      'Run `gbrain backup status` for each asset\'s fix command.';
+      'Run `tenxbrain backup status` for each asset\'s fix command.';
     if (!backupCoachingDue(s, now)) {
       const m = s.maturity!;
       return infoCheck('backup_coverage',
@@ -150,7 +150,7 @@ export async function checkBackupCoverage(
     return {
       name: 'backup_coverage',
       status: 'ok',
-      message: 'backup check disabled (backup.check_enabled=false or GBRAIN_BACKUP_CHECK=0)',
+      message: 'backup check disabled (backup.check_enabled=false or TENX_BACKUP_CHECK=0)',
     };
   }
   if (opts.localOnly !== true) {
@@ -163,7 +163,7 @@ export async function checkBackupCoverage(
       return {
         name: 'backup_coverage',
         status: 'warn',
-        message: 'not checked from this surface — run `gbrain backup check` on the brain host',
+        message: 'not checked from this surface — run `tenxbrain backup check` on the brain host',
         fix: hostBackupCheck(),
       };
     }
@@ -196,7 +196,7 @@ export async function checkBackupCoverage(
           status: 'warn',
           message:
             `${warnLead(assetClause, verdictCaveats(cached, opts.now?.getTime()))} Current recovery is not verified for all repositories — ` +
-            'run `gbrain backup status` on the brain host for the per-asset detail and fix commands.',
+            'run `tenxbrain backup status` on the brain host for the per-asset detail and fix commands.',
           details,
         }
       : {

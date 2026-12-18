@@ -37,9 +37,9 @@ import {
 const BUILDER = EXPECTED_BUILDER_IDS[0]!;
 
 async function main(): Promise<void> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-smoke-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-smoke-'));
   try {
-    const bin = join(dir, 'gbrain-linux-x64');
+    const bin = join(dir, 'tenxbrain-linux-x64');
     writeFileSync(bin, 'PRETEND BINARY BYTES\n');
 
     // Real crypto: sha256 of the file.
@@ -50,7 +50,7 @@ async function main(): Promise<void> {
     // then round-trip it through parseAttestationBundle.
     const stmt = {
       _type: 'https://in-toto.io/Statement/v1',
-      subject: [{ name: 'gbrain-linux-x64', digest: { sha256: digest } }],
+      subject: [{ name: 'tenxbrain-linux-x64', digest: { sha256: digest } }],
       predicateType: 'https://slsa.dev/provenance/v1',
       predicate: { runDetails: { builder: { id: BUILDER } } },
     };
@@ -61,10 +61,10 @@ async function main(): Promise<void> {
     const fetchOk = async (): Promise<ParsedAttestation[]> => [parsed];
     const fetchNone = async (): Promise<ParsedAttestation[] | null> => null;
 
-    const okReason = await verifyIntegrity(bin, 'gbrain-linux-x64', defaultComputeDigest, fetchOk);
+    const okReason = await verifyIntegrity(bin, 'tenxbrain-linux-x64', defaultComputeDigest, fetchOk);
     if (okReason !== null) throw new Error(`expected verified, got ${okReason}`);
 
-    const failReason = await verifyIntegrity(bin, 'gbrain-linux-x64', defaultComputeDigest, fetchNone);
+    const failReason = await verifyIntegrity(bin, 'tenxbrain-linux-x64', defaultComputeDigest, fetchNone);
     if (failReason !== 'integrity_unavailable') throw new Error(`expected integrity_unavailable, got ${failReason}`);
 
     // Real offline FIPS 204 ML-DSA-65 keygen + sign + verify inside the compiled binary.
@@ -73,7 +73,7 @@ async function main(): Promise<void> {
       privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     });
     const fp = computeSpkiFingerprint(kp.publicKey);
-    const sums = formatSha256Sums([{ name: 'gbrain-linux-x64', sha256: digest }]);
+    const sums = formatSha256Sums([{ name: 'tenxbrain-linux-x64', sha256: digest }]);
     const env = signReleaseManifest({
       tag: 'v0.60.810.0',
       rawSha256Sums: sums,
@@ -101,11 +101,11 @@ async function main(): Promise<void> {
       rawSignature: rawSig,
       keyring,
     });
-    if (!pqOk.ok || pqOk.manifest.get('gbrain-linux-x64') !== digest) {
+    if (!pqOk.ok || pqOk.manifest.get('tenxbrain-linux-x64') !== digest) {
       throw new Error(`expected ML-DSA-65 verify ok, got ${JSON.stringify(pqOk)}`);
     }
 
-    const tamperedSums = formatSha256Sums([{ name: 'gbrain-linux-x64', sha256: '0'.repeat(64) }]);
+    const tamperedSums = formatSha256Sums([{ name: 'tenxbrain-linux-x64', sha256: '0'.repeat(64) }]);
     const pqTampered = verifyReleaseManifestSignature({
       expectedTag: 'v0.60.810.0',
       rawSha256Sums: tamperedSums,

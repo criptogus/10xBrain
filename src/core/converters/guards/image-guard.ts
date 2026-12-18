@@ -509,7 +509,7 @@ export function assertIsobmffPixelBudget(
       throw new DocumentConversionError(
         'document_limit_exceeded',
         `HEIC/AVIF ${context} pixel count (${width}x${height} = ${pixels} px) exceeds the ${maxPixels}-pixel safety cap.`,
-        'Resize the image before importing, or raise ingestion.max_image_pixels via gbrain config set.',
+        'Resize the image before importing, or raise ingestion.max_image_pixels via tenxbrain config set.',
         'image_pixel_limit',
       );
     }
@@ -547,7 +547,7 @@ export function assertIsobmffPixelBudget(
       throw new DocumentConversionError(
         'document_limit_exceeded',
         `HEIC/AVIF derived grid item ${itemId} references tiles totaling ${tilePixelsSum} pixels, exceeding the ${maxPixels}-pixel safety cap.`,
-        'Resize the image before importing, or raise ingestion.max_image_pixels via gbrain config set.',
+        'Resize the image before importing, or raise ingestion.max_image_pixels via tenxbrain config set.',
         'image_grid_pixel_limit',
       );
     }
@@ -571,7 +571,7 @@ export function assertIsobmffPixelBudget(
               throw new DocumentConversionError(
                 'document_limit_exceeded',
                 `HEIC/AVIF derived grid item ${itemId} expands to ${cols}x${rows} tiles (${gridCanvasW}x${gridCanvasH} = ${gridCanvasW * gridCanvasH} px), exceeding the ${maxPixels}-pixel safety cap.`,
-                'Resize the image before importing, or raise ingestion.max_image_pixels via gbrain config set.',
+                'Resize the image before importing, or raise ingestion.max_image_pixels via tenxbrain config set.',
                 'image_grid_pixel_limit',
               );
             }
@@ -688,7 +688,7 @@ export async function decodeGuardedIsobmffImage(
     });
 
     const proc = bunSpawn(cmd, {
-      env: { GBRAIN_INTERNAL_IMAGE_DECODE: '1' },
+      env: { TENX_INTERNAL_IMAGE_DECODE: '1' },
       stdin: frame,
       stdout: 'pipe',
       stderr: 'pipe',
@@ -750,7 +750,7 @@ export async function decodeGuardedIsobmffImage(
       res.code,
       res.message,
       res.code === 'document_limit_exceeded'
-        ? 'Resize the image before importing, or raise ingestion.max_image_pixels via gbrain config set.'
+        ? 'Resize the image before importing, or raise ingestion.max_image_pixels via tenxbrain config set.'
         : 'Verify the HEIC/AVIF image is valid and re-export it.',
       res.reason,
     );

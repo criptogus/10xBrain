@@ -1,5 +1,5 @@
 /**
- * Discussion #8194 (GBRA-575): `gbrain repair open-facts`, the operator-only repair that opens facts stamped private
+ * Discussion #8194 (GBRA-575): `tenxbrain repair open-facts`, the operator-only repair that opens facts stamped private
  * before `facts.default_visibility world`.
  *
  * 1. Protects: an operator on the brain host can open legacy private facts in one named source, preview first, then
@@ -10,10 +10,10 @@
  *    tighten repair plans nothing for what was opened; `--undo` re-privates exactly what the ledger recorded. Managed and
  *    unmanaged, repo-less.
  * 2. Fails when: the preview writes anything, the apply opens a fact outside the previewed set, a fact changes id or tier,
- *    an excluded fact opens, `gbrain repair visibility` would close an opened fact, the kind runs from `--all` or a remote
+ *    an excluded fact opens, `tenxbrain repair visibility` would close an opened fact, the kind runs from `--all` or a remote
  *    caller, a remote put_page or remember widening over a private row is no longer held (#9196, GST-2511), or a page
  *    flipped private during the apply leaves its fact world.
- * 3. Real seams: the gbrain repair CLI module (parse and dispatch), MCP operation handlers and dispatch with remote=true and
+ * 3. Real seams: the tenxbrain repair CLI module (parse and dispatch), MCP operation handlers and dispatch with remote=true and
  *    a source-granted token, PGLite (Postgres too when DATABASE_URL is set, with a second session for the race).
  * Red before the build: the kind does not exist yet. The pins (remote rewrite, #9196 holds) are green today.
  */
@@ -51,13 +51,13 @@ import { TEST_WRITE_ATTRIBUTION } from './helpers/write-attribution.ts';
 
 const engines: BrainEngine[] = [];
 const urls = new Map<BrainEngine, string>();
-const home = mkdtempSync(join(tmpdir(), 'gbrain-open-facts-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-open-facts-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 /** Every fact the fixtures write is older than this instant (--created-before is required). */
 const CUT = '2999-01-01T00:00:00.000Z';
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   configureGateway({ ...LEGACY_EMBEDDING_CONFIG, env: {} });
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
@@ -97,11 +97,11 @@ const run = (ctx: OperationContext, op: string, params: Record<string, unknown>)
   operationsByName[op].handler(ctx, { request_id: randomUUID(), ...params }) as Promise<Record<string, any>>;
 
 type Row = [number, string, 'private' | 'world'];
-const fence = (rows: Row[]) => ['## Facts', '', '<!--- gbrain:facts:begin -->',
+const fence = (rows: Row[]) => ['## Facts', '', '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   ...rows.map(([n, claim, vis]) => `| ${n} | ${claim} | fact | 1.0 | ${vis} | medium | 2026-09-01 |  | fixture |  |`),
-  '<!--- gbrain:facts:end -->'].join('\n');
+  '<!--- tenxbrain:facts:end -->'].join('\n');
 const pageText = (slug: string, front: string, rows: Row[]) =>
   `---\ntype: company\ntitle: ${slug}\n${front}---\n\n# ${slug}\n\nOrchardline body.\n\n${fence(rows)}\n`;
 const page = (b: Brain, slug: string, front: string, rows: Row[]) =>
@@ -111,7 +111,7 @@ const page = (b: Brain, slug: string, front: string, rows: Row[]) =>
 async function dbOnly(b: Brain, fact: string, holder: string | null, opts: { expired?: boolean; source?: string; context?: string; supersededBy?: number; entity?: string | null } = {}): Promise<number> {
   const rows = await b.engine.transaction(tx => withCoordinatedWrite(tx, [b.sourceId], () => tx.executeRaw<{ id: number }>(
     `INSERT INTO facts (source_id, entity_slug, fact, kind, visibility, source, source_markdown_slug, context, superseded_by, expired_at)
-     VALUES ($1, $2, $3, 'fact', 'private', $4, $5, $6, $7, ${opts.expired ? 'now()' : 'NULL'}) RETURNING id`, // gbrain-allow-direct-insert: legacy database-only fact fixture
+     VALUES ($1, $2, $3, 'fact', 'private', $4, $5, $6, $7, ${opts.expired ? 'now()' : 'NULL'}) RETURNING id`, // tenxbrain-allow-direct-insert: legacy database-only fact fixture
     [b.sourceId, opts.entity === undefined ? holder : opts.entity, fact, opts.source ?? 'mcp:extract_facts', holder, opts.context ?? null, opts.supersededBy ?? null]), TEST_WRITE_ATTRIBUTION));
   return Number(rows[0].id);
 }
@@ -161,14 +161,14 @@ describe('repair open-facts: registration and who may run it (test 7)', () => {
     expect(explicitRepairNotices({ source: 'default' }).find(n => n.kind === 'open-facts')).toBeUndefined();
   });
 
-  test('a remote caller, an unnamed run and member mode are refused; --created-before is required with a coded error', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a remote caller, an unnamed run and member mode are refused; --created-before is required with a coded error', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine, false);
     const scope = await resolveRepairScope(engine, b.sourceId);
     const spec = repairSpec('open-facts' as never);
     await expect(runRepair(b.remote, spec.handler, scope, { apply: false, explicit: true, spec })).rejects.toMatchObject({ code: 'permission_denied' });
     await expect(runRepair(b.local, spec.handler, scope, { apply: false, spec })).rejects.toMatchObject({ code: 'explicit_kind_required' });
-    await expect(withEnv({ GBRAIN_ENFORCED_MEMBER: 'alice-example' }, () => cli(engine, ['open-facts', '--source', b.sourceId, '--created-before', CUT])))
+    await expect(withEnv({ TENX_ENFORCED_MEMBER: 'alice-example' }, () => cli(engine, ['open-facts', '--source', b.sourceId, '--created-before', CUT])))
       .rejects.toMatchObject({ code: 'permission_denied', reason: 'member_mode_refused' });
     await expect(cli(engine, ['open-facts', '--source', b.sourceId])).rejects.toMatchObject({ code: 'invalid_params', reason: 'created_before_required' });
     await expect(cli(engine, ['open-facts', '--source', b.sourceId, '--created-before', 'yesterday'])).rejects.toMatchObject({ code: 'invalid_params', reason: 'created_before_invalid' });
@@ -180,7 +180,7 @@ describe('repair open-facts: registration and who may run it (test 7)', () => {
 
 for (const managed of [false, true]) {
   describe(`repair open-facts on a shared brain with no owner (${managed ? 'managed' : 'unmanaged'}, repo-less)`, () => {
-    test('tests 1-3, 6, 9: opens exactly the previewed legacy private facts, keeps ids, and leaves every excluded fact private', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('tests 1-3, 6, 9: opens exactly the previewed legacy private facts, keeps ids, and leaves every excluded fact private', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         await page(b, 'companies/acme-example', '', [[1, 'Acme Example orchardline revenue grew', 'private'], [2, 'Acme Example is in Springfield', 'world']]);
@@ -241,7 +241,7 @@ for (const managed of [false, true]) {
       }
     }), 240_000);
 
-    test('test 1: a changed set refuses the stale hash and opens nothing', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('test 1: a changed set refuses the stale hash and opens nothing', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         await page(b, 'companies/acme-example', '', [[1, 'Acme Example is in Springfield', 'world']]);
@@ -255,7 +255,7 @@ for (const managed of [false, true]) {
       }
     }), 120_000);
 
-    test('tests 4, 14: every excluded fact is counted by reason and never opened', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('tests 4, 14: every excluded fact is counted by reason and never opened', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         await page(b, 'companies/acme-example', '', [[1, 'Acme Example is in Springfield', 'world']]);
@@ -287,9 +287,9 @@ for (const managed of [false, true]) {
         const [folder] = await facts(b, 'Orchardline folder fact');
         const [quarantined] = await facts(b, 'Orchardline quarantined fact');
         const open = await dbOnly(b, 'Orchardline plain legacy fact', acme);
-        await coordinated(b, "INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, gbrain_fact_fingerprint($3))",
+        await coordinated(b, "INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', $2, tenxbrain_fact_fingerprint($3))",
           [b.sourceId, acme, 'Orchardline claim forgotten as world']);
-        await coordinated(b, "INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', '*', gbrain_fact_fingerprint($2))",
+        await coordinated(b, "INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ($1, 'world', '*', tenxbrain_fact_fingerprint($2))",
           [b.sourceId, 'Orchardline claim purged as world']);
         await engine.transaction(tx => withCoordinatedWrite(tx, [b.sourceId], async () => {
           await insertTrustProposal(tx, { action: 'forget', sourceId: b.sourceId, target: { table: 'facts', id: ids.pending_forget! }, proposer: 'fixture', before: {} });
@@ -313,7 +313,7 @@ for (const managed of [false, true]) {
       }
     }), 240_000);
 
-    test('test 5: unpaged facts are listed apart by lane and open only when the lane is named', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('test 5: unpaged facts are listed apart by lane and open only when the lane is named', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         const mail = await dbOnly(b, 'Orchardline mail extract with no page', null, { source: 'mail:extract', entity: null });
@@ -329,7 +329,7 @@ for (const managed of [false, true]) {
       }
     }), 120_000);
 
-    test('test 5, undo: --undo re-privates an opened unpaged fact', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('test 5, undo: --undo re-privates an opened unpaged fact', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         const mail = await dbOnly(b, 'Orchardline mail extract opened then undone', null, { source: 'mail:extract', entity: null });
@@ -344,7 +344,7 @@ for (const managed of [false, true]) {
       }
     }), 120_000);
 
-    test('test 12: a same-tier and an above-tier fenced row each keep id and tier', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('test 12: a same-tier and an above-tier fenced row each keep id and tier', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         await page(b, 'companies/tier-example', '', [[1, 'Orchardline same-tier row', 'private'], [2, 'Orchardline confirmed row', 'private'], [3, 'Orchardline world row', 'world']]);
@@ -360,7 +360,7 @@ for (const managed of [false, true]) {
       }
     }), 120_000);
 
-    test('tests 8, 15: --undo re-privates exactly the opened facts, skipping a row superseded or expired since', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('tests 8, 15: --undo re-privates exactly the opened facts, skipping a row superseded or expired since', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         await page(b, 'companies/undo-example', '', [[1, 'Orchardline undo fenced row', 'private']]);
@@ -388,7 +388,7 @@ for (const managed of [false, true]) {
       }
     }), 180_000);
 
-    test('test 15: two applies across a window cursor open each fact once', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('test 15: two applies across a window cursor open each fact once', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         await page(b, 'companies/window-example', '', [[1, 'Acme Example is in Springfield', 'world']]);
@@ -406,7 +406,7 @@ for (const managed of [false, true]) {
       }
     }), 120_000);
 
-    test('test 15: --ids-file narrows the set to the named facts', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('test 15: --ids-file narrows the set to the named facts', async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         await page(b, 'companies/ids-example', '', [[1, 'Acme Example is in Springfield', 'world']]);
@@ -422,7 +422,7 @@ for (const managed of [false, true]) {
 }
 
 describe('test 13: a repo-less keyless PGLite brain opens the stored fenced row in place', () => {
-  test('the stored fenced row becomes world with the same id, its cell reads world, and nothing reports it opened while it stays private', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the stored fenced row becomes world with the same id, its cell reads world, and nothing reports it opened while it stays private', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines[0]!;
     const b = await brain(engine, false);
     expect(await engine.executeRaw('SELECT p.enabled, s.local_path FROM persistence_brain p, sources s WHERE p.singleton=1 AND s.id=$1', [b.sourceId]))
@@ -473,7 +473,7 @@ describe('test 16: the fenced open is one transaction with its page, its checkou
     expect(applied.outcome_items[0].reason).toBeTruthy();
   };
 
-  test('(a) a page with its file in the checkout: the file cell, the stored cell and the row read world, with the same id', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('(a) a page with its file in the checkout: the file cell, the stored cell and the row read world, with the same id', async () => withEnv({ TENX_HOME: home }, async () => {
     const { b, file, before } = await filedBrain(true, 'Orchardline filed row');
     const { applied } = await previewAndApply(b);
     expect(applied!.applied).toBe(1);
@@ -485,7 +485,7 @@ describe('test 16: the fenced open is one transaction with its page, its checkou
   }), 120_000);
 
   for (const withFile of [true, false]) {
-    test(`(b) ${withFile ? 'with' : 'without'} a checkout file: a fact the locked recheck keeps private leaves the file, the stored cell and the row private`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test(`(b) ${withFile ? 'with' : 'without'} a checkout file: a fact the locked recheck keeps private leaves the file, the stored cell and the row private`, async () => withEnv({ TENX_HOME: home }, async () => {
       const { b, file, before, text } = await filedBrain(withFile, 'Orchardline contested row');
       const planned = await preview(b);
       expect(planned.preview_hash).toBeTruthy();
@@ -497,7 +497,7 @@ describe('test 16: the fenced open is one transaction with its page, its checkou
     }), 120_000);
   }
 
-  test.skipIf(process.getuid?.() === 0)('(b) a checkout file write that fails after the row update rolls the row back and reports fact_left_private', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test.skipIf(process.getuid?.() === 0)('(b) a checkout file write that fails after the row update rolls the row back and reports fact_left_private', async () => withEnv({ TENX_HOME: home }, async () => {
     const { b, file, before, text } = await filedBrain(true, 'Orchardline unwritable row');
     const dir = join(file!, '..');
     chmodSync(dir, 0o555);
@@ -544,7 +544,7 @@ describe('test 17: undo reads the named ledger, intent-only opens, the UTC cut a
     return { planned, applied };
   };
 
-  test('--undo plans from the file it names, not the default ledger', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('--undo plans from the file it names, not the default ledger', async () => withEnv({ TENX_HOME: home }, async () => {
     const { b, id, ledger, mine, committed } = await opened('Orchardline fact undone from a copied ledger');
     const copy = writeLedger(mine);
     writeFileSync(ledger, readFileSync(ledger, 'utf8') + JSON.stringify({ ...committed, at: new Date().toISOString(), action: 'close' }) + '\n');
@@ -554,7 +554,7 @@ describe('test 17: undo reads the named ledger, intent-only opens, the UTC cut a
     expect(await visibilityOf(b, id)).toBe('private');
   }), 120_000);
 
-  test('a missing ledger, or one that records another brain or another source, refuses with a typed reason', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a missing ledger, or one that records another brain or another source, refuses with a typed reason', async () => withEnv({ TENX_HOME: home }, async () => {
     const { b, id, intent } = await opened('Orchardline fact behind a foreign ledger');
     const brainId = (await resolveRepairScope(b.engine, b.sourceId)).brain_id;
     await expect(cli(b.engine, ['open-facts', '--source', b.sourceId, '--undo', join(home, 'no-such-ledger.jsonl')])).rejects.toMatchObject({ code: 'invalid_params', reason: 'undo_ledger_missing' });
@@ -567,7 +567,7 @@ describe('test 17: undo reads the named ledger, intent-only opens, the UTC cut a
     expect(await visibilityOf(b, id)).toBe('world');
   }), 120_000);
 
-  test('an open recorded only by its intent line is closed: the late-commit case', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an open recorded only by its intent line is closed: the late-commit case', async () => withEnv({ TENX_HOME: home }, async () => {
     const { b, id, intent } = await opened('Orchardline fact whose commit line never came');
     expect(intent.facts).toEqual([expect.objectContaining({ id, fact_md5: factMd5('Orchardline fact whose commit line never came'), visibility_before: 'private' })]);
     const { applied } = await undo(b, writeLedger([intent]));
@@ -575,7 +575,7 @@ describe('test 17: undo reads the named ledger, intent-only opens, the UTC cut a
     expect(await visibilityOf(b, id)).toBe('private');
   }), 120_000);
 
-  test('an intent-only fact that was world before that run, or that an accepted proposal widened since, is skipped and reported', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('an intent-only fact that was world before that run, or that an accepted proposal widened since, is skipped and reported', async () => withEnv({ TENX_HOME: home }, async () => {
     const before = await opened('Orchardline fact already world before the run');
     const worldBefore = await undo(before.b, writeLedger([{ ...before.intent, facts: before.intent.facts.map((f: object) => ({ ...f, visibility_before: 'world' })) }]));
     expect(worldBefore.planned.details.skipped).toEqual({ world_before_run: 1 });
@@ -595,7 +595,7 @@ describe('test 17: undo reads the named ledger, intent-only opens, the UTC cut a
     expect(await visibilityOf(widened.b, widened.id)).toBe('world');
   }), 120_000);
 
-  test('a date-only --created-before is midnight UTC in any session time zone, the preview prints it, and a time without an offset refuses', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a date-only --created-before is midnight UTC in any session time zone, the preview prints it, and a time without an offset refuses', async () => withEnv({ TENX_HOME: home }, async () => {
     const b = await brain(engines[0]!, false);
     await page(b, slug, '', []);
     const id = await dbOnly(b, 'Orchardline fact saved at five UTC on the cut day', slug);
@@ -612,7 +612,7 @@ describe('test 17: undo reads the named ledger, intent-only opens, the UTC cut a
     await expect(cli(b.engine, ['open-facts', '--source', b.sourceId, '--created-before', '2026-06-01T00:00:00'])).rejects.toMatchObject({ code: 'invalid_params', reason: 'created_before_invalid' });
   }), 120_000);
 
-  test('--class unpaged:<lane> takes a lane whose name has spaces', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('--class unpaged:<lane> takes a lane whose name has spaces', async () => withEnv({ TENX_HOME: home }, async () => {
     const b = await brain(engines[0]!, false);
     const id = await dbOnly(b, 'Orchardline note from a lane with spaces', null, { source: 'mail extract', entity: null });
     const planned = await preview(b);
@@ -628,7 +628,7 @@ describe('test 11: the #9196 / GST-2511 holds still apply to every other widenin
   const row = (n: number, claim: string, visibility = 'world') => ({ rowNum: n, claim, kind: 'fact', confidence: 1, visibility, notability: 'medium', active: true });
   const body = (rows: ReturnType<typeof row>[]) => `Profile.\n\n## Facts\n\n${renderFactsTable(rows as never)}`;
   const note = (title: string, text: string) => `---\ntype: note\ntitle: ${title}\n---\n${text}\n`;
-  test('a remote put_page that writes world over a confirmed private row is held private (GST-2511)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a remote put_page that writes world over a confirmed private row is held private (GST-2511)', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       for (const managed of [true, false]) {
         const b = await brain(engine, managed);
@@ -645,7 +645,7 @@ describe('test 11: the #9196 / GST-2511 holds still apply to every other widenin
     }
   }), 120_000);
 
-  test('a remote remember fence append of a confirmed private claim leaves the confirmed row private and files no open', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a remote remember fence append of a confirmed private claim leaves the confirmed row private and files no open', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const b = await brain(engine, true);
       const slug = 'people/lia-example';
@@ -661,7 +661,7 @@ describe('test 11: the #9196 / GST-2511 holds still apply to every other widenin
 });
 
 describe('test 15: a page flipped private while the apply waits leaves its fact private (Postgres, two sessions)', () => {
-  test('the locked recheck reads the committed flip', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('the locked recheck reads the committed flip', async () => withEnv({ TENX_HOME: home }, async () => {
     const engine = engines.find(e => urls.has(e));
     if (!engine) return;
     const b = await brain(engine, false);
@@ -690,7 +690,7 @@ describe('test 15: a page flipped private while the apply waits leaves its fact 
 });
 
 describe('remote page rewrite keeps hidden private fence rows (Discussion #8194, second half; test 10, a pin, green today)', () => {
-  test('a remote put_page that rewrites only the body keeps the private row in the page and the database with the same id', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test('a remote put_page that rewrites only the body keeps the private row in the page and the database with the same id', async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       for (const managed of [false, true]) {
         const b = await brain(engine, managed);
@@ -717,7 +717,7 @@ describe('remote page rewrite keeps hidden private fence rows (Discussion #8194,
  */
 describe('test 18: a lapsed fact stays private, and a fence in the timeline opens in place', () => {
   for (const managed of [false, true]) {
-    test(`a fact past its valid_until is counted lapsed and left private (${managed ? 'managed' : 'unmanaged'})`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test(`a fact past its valid_until is counted lapsed and left private (${managed ? 'managed' : 'unmanaged'})`, async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         const slug = 'companies/lapsed-example';
@@ -740,7 +740,7 @@ describe('test 18: a lapsed fact stays private, and a fence in the timeline open
       }
     }), 180_000);
 
-    test(`a fence below the timeline sentinel is opened there and the body above is unchanged (${managed ? 'managed' : 'unmanaged'})`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test(`a fence below the timeline sentinel is opened there and the body above is unchanged (${managed ? 'managed' : 'unmanaged'})`, async () => withEnv({ TENX_HOME: home }, async () => {
       for (const engine of engines) {
         const b = await brain(engine, managed);
         const slug = 'companies/timeline-fence-example';

@@ -7,8 +7,8 @@
  * the guest page and its mark unchanged; the guest row then reads 'guest.promoted: true'. Promoting again to the same
  * page writes nothing. Everyone else (the broker, a member, the owner's credential speaking for a group, an enforced
  * member's stdio server) is refused guest_promotion_owner_only before anything is written, and an enforced member CLI's
- * gate refuses gbrain guests promote and the operation. The broker's remote delete of a promoted
- * guest page is refused guest_page_promoted; of an unpromoted one it still works. 'gbrain guests promote' runs the same
+ * gate refuses tenxbrain guests promote and the operation. The broker's remote delete of a promoted
+ * guest page is refused guest_page_promoted; of an unpromoted one it still works. 'tenxbrain guests promote' runs the same
  * op. All on a repo-less PGLite brain; one case promotes into a source with a git repository.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -43,7 +43,7 @@ const META = { sender_label: 'Bob Example', group: 'team-a' };
 let engine: PGLiteEngine;
 const tokens: Record<string, { id: string; token: string }> = {};
 const tmpDirs: string[] = [];
-const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
 const verify = async (who: string) => await provider().verifyAccessToken(tokens[who]!.token) as unknown as AuthInfo;
 const parse = (text: string) => { try { return JSON.parse(text) as any; } catch { return {}; } };
 const slugOf = () => 'guests/note-' + randomUUID().slice(0, 8);
@@ -268,7 +268,7 @@ describe('promote_guest_note (pglite, repo-less)', () => {
   }, 120_000);
 });
 
-describe('gbrain guests promote', () => {
+describe('tenxbrain guests promote', () => {
   let out: string[] = [];
   let spies: Array<{ mockRestore: () => void }> = [];
   afterEach(() => { for (const s of spies) s.mockRestore(); spies = []; out = []; });

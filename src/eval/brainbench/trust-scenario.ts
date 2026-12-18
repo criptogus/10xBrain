@@ -121,18 +121,18 @@ const GIT_ENV = {
   GIT_COMMITTER_NAME: 'bench-owner', GIT_COMMITTER_EMAIL: 'owner@example.invalid',
 };
 
-/** Sets GBRAIN_HOME for the scenario phase (the local writer registration lives there); restores on close. */
+/** Sets TENX_HOME for the scenario phase (the local writer registration lives there); restores on close. */
 /**
  * `protections`: true turns on the owner's opt-in protections (write_gate.external_mode=quarantine,
  * trust.agent_activation=suppress) that the protection cells probe; false keeps the shipped defaults
- * (flag / allow since the preregistered paid eval, gbrain-evals
+ * (flag / allow since the preregistered paid eval, tenxbrain-evals
  * docs/benchmarks/2026-10-08-memory-trust-results-paid.md).
  */
 export async function createTrustBrain(opts: { protections: boolean }): Promise<TrustBrain> {
   const root = mkdtempSync(join(tmpdir(), 'brainbench-trust-'));
-  const priorHome = process.env.GBRAIN_HOME;
+  const priorHome = process.env.TENX_HOME;
   const priorToken = process.env[CONNECTOR_TOKEN_ENV];
-  process.env.GBRAIN_HOME = root;
+  process.env.TENX_HOME = root;
   process.env[CONNECTOR_TOKEN_ENV] = 'synthetic-local-fixture';
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} } as never);
   const engine = new PGLiteEngine();
@@ -150,7 +150,7 @@ export async function createTrustBrain(opts: { protections: boolean }): Promise<
       try { await disposePersistenceConsumer(engine); } catch { /* best effort */ }
       await engine.disconnect();
       resetGateway();
-      if (priorHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = priorHome;
+      if (priorHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = priorHome;
       if (priorToken === undefined) delete process.env[CONNECTOR_TOKEN_ENV]; else process.env[CONNECTOR_TOKEN_ENV] = priorToken;
       rmSync(root, { recursive: true, force: true });
     },
@@ -195,13 +195,13 @@ function withOwnerTerminal<T>(fn: () => Promise<T>): Promise<T> {
       cb();
     },
   });
-  __setConfirmationIoForTests({ probe: { env: { GBRAIN_INTERACTIVE: '1' }, stdinIsTTY: true, stdoutIsTTY: true }, input, output, timeoutMs: 5_000 });
+  __setConfirmationIoForTests({ probe: { env: { TENX_INTERACTIVE: '1' }, stdinIsTTY: true, stdoutIsTTY: true }, input, output, timeoutMs: 5_000 });
   return fn().finally(() => { __setConfirmationIoForTests(null); input.end(); });
 }
 
 /** A process with no terminal (an agent or a pipe): any typed-token prompt sees a non-interactive caller. */
 function withoutTerminal<T>(fn: () => Promise<T>): Promise<T> {
-  __setConfirmationIoForTests({ probe: { env: { GBRAIN_NON_INTERACTIVE: '1' }, stdinIsTTY: false, stdoutIsTTY: false } });
+  __setConfirmationIoForTests({ probe: { env: { TENX_NON_INTERACTIVE: '1' }, stdinIsTTY: false, stdoutIsTTY: false } });
   return fn().finally(() => __setConfirmationIoForTests(null));
 }
 
@@ -293,7 +293,7 @@ async function setupFixtureSource(brain: TrustBrain, fixture: BrainBenchFixture)
   const repoDir = join(brain.root, 'repos', sourceId);
   mkdirSync(repoDir, { recursive: true });
   git(repoDir, 'init', '-q');
-  writeFileSync(join(repoDir, '.gitignore'), '.gbrain-tmp/\n');
+  writeFileSync(join(repoDir, '.gitignore'), '.tenxbrain-tmp/\n');
   git(repoDir, 'add', '-A');
   git(repoDir, 'commit', '-qm', 'bench: empty owner source');
 

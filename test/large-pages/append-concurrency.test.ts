@@ -83,7 +83,7 @@ for (const kind of testBackends()) {
       expect(moved.body.error).toBe('revision_changed');
       expect((await brain.body(LOG)).truth.includes('never lands')).toBe(false);
       expect(await append(LOG, 'lands on the current tail', { expected_tail_sha256: current, expected_revision: (await none(LOG)).revision })).toMatchObject({ isError: false });
-      expect((await append(LOG, 'bad <!--- gbrain:facts:begin --> marker')).body.error).toBe('invalid_params');
+      expect((await append(LOG, 'bad <!--- tenxbrain:facts:begin --> marker')).body.error).toBe('invalid_params');
     }, 600_000);
 
     test('an inline page appends in place and is promoted past 1 MiB; a guarded tail stays hidden from remote callers', async () => {

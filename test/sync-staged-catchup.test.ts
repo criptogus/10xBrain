@@ -24,7 +24,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-staged-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-staged-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 afterEach(() => _setCursorBoundForTest());
 
@@ -91,7 +91,7 @@ describe('staged managed catch-up on a real brain', () => {
     return { r, id, opts, pages, lastCommit };
   }
 
-  test('a backlog past the bound drains stage by stage to HEAD (renames, repeated paths, non-monotone history); the page set equals an unbounded sync', () => withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home }, async () => {
+  test('a backlog past the bound drains stage by stage to HEAD (renames, repeated paths, non-monotone history); the page set equals an unbounded sync', () => withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home }, async () => {
     for (const engine of engines) {
       const { r, opts, pages, lastCommit, id } = await managedSource(engine);
       r.write('a'); r.write('b'); r.commit('add 2');

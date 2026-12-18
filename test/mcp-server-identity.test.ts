@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { GBRAIN_MCP_INSTRUCTIONS, resolveMcpInstructions, buildMcpInstructions } from '../src/mcp/instructions.ts';
+import { TENX_MCP_INSTRUCTIONS, resolveMcpInstructions, buildMcpInstructions } from '../src/mcp/instructions.ts';
 import { buildAmbientWritebackSection } from '../src/core/facts/writeback-instructions.ts';
 
 describe('resolveMcpInstructions', () => {
@@ -18,7 +18,7 @@ describe('resolveMcpInstructions', () => {
       { mcp: { instructions: '  Personal brain  ' } },
       {},
     );
-    expect(instructions).toStartWith(GBRAIN_MCP_INSTRUCTIONS);
+    expect(instructions).toStartWith(TENX_MCP_INSTRUCTIONS);
     expect(instructions).toEndWith('Deployment identity:\nPersonal brain');
   });
 
@@ -26,33 +26,33 @@ describe('resolveMcpInstructions', () => {
     expect(
       resolveMcpInstructions(
         { mcp: { instructions: 'Personal brain' } },
-        { GBRAIN_MCP_INSTRUCTIONS: 'Company brain' },
+        { TENX_MCP_INSTRUCTIONS: 'Company brain' },
       ),
     ).toEndWith('Deployment identity:\nCompany brain');
   });
 
   test('an empty or whitespace-only env value is unset — it does NOT blank a configured identity', () => {
-    // A shell that exports GBRAIN_MCP_INSTRUCTIONS='' (or '   ') has not set
+    // A shell that exports TENX_MCP_INSTRUCTIONS='' (or '   ') has not set
     // an identity; the file config must still win instead of the env
     // shadowing it into the bare canonical contract.
     for (const blank of ['', '   ', '\n\t']) {
       expect(
         resolveMcpInstructions(
           { mcp: { instructions: 'Personal brain' } },
-          { GBRAIN_MCP_INSTRUCTIONS: blank },
+          { TENX_MCP_INSTRUCTIONS: blank },
         ),
       ).toEndWith('Deployment identity:\nPersonal brain');
     }
     // And with nothing configured either, a blank env is still byte-identical.
-    expect(resolveMcpInstructions({}, { GBRAIN_MCP_INSTRUCTIONS: '' })).toBe(GBRAIN_MCP_INSTRUCTIONS);
+    expect(resolveMcpInstructions({}, { TENX_MCP_INSTRUCTIONS: '' })).toBe(TENX_MCP_INSTRUCTIONS);
   });
 
   test('blank or absent identity keeps the canonical contract byte-identical', () => {
     expect(resolveMcpInstructions({ mcp: { instructions: '   ' } }, {})).toBe(
-      GBRAIN_MCP_INSTRUCTIONS,
+      TENX_MCP_INSTRUCTIONS,
     );
-    expect(resolveMcpInstructions(null, {})).toBe(GBRAIN_MCP_INSTRUCTIONS);
-    expect(resolveMcpInstructions({}, {})).toBe(GBRAIN_MCP_INSTRUCTIONS);
+    expect(resolveMcpInstructions(null, {})).toBe(TENX_MCP_INSTRUCTIONS);
+    expect(resolveMcpInstructions({}, {})).toBe(TENX_MCP_INSTRUCTIONS);
   });
 });
 
@@ -68,26 +68,26 @@ describe('resolveMcpInstructions — three-way composition with the ambient-writ
     const base = buildMcpInstructions({ writeback: WRITEBACK });
     expect(out).toBe(`${base}\n\nDeployment identity:\nTeam wiki brain`);
     // #6170: the contract now carries the short writeback line, so it is no longer byte-identical to the off contract.
-    expect(out.startsWith(GBRAIN_MCP_INSTRUCTIONS.split('\n')[0] + '\n')).toBe(true);
+    expect(out.startsWith(TENX_MCP_INSTRUCTIONS.split('\n')[0] + '\n')).toBe(true);
     expect(out.indexOf('Ambient writeback is ON')).toBeLessThan(out.indexOf(buildAmbientWritebackSection(WRITEBACK)));
     expect(out.indexOf(buildAmbientWritebackSection(WRITEBACK))).toBeLessThan(out.indexOf('Deployment identity:'));
   });
 
   test('writeback on + no identity: byte-identical to buildMcpInstructions (the writeback pins keep holding)', () => {
     expect(resolveMcpInstructions({}, {}, { writeback: WRITEBACK })).toBe(buildMcpInstructions({ writeback: WRITEBACK }));
-    expect(resolveMcpInstructions(null, { GBRAIN_MCP_INSTRUCTIONS: '  ' }, { writeback: WRITEBACK })).toBe(buildMcpInstructions({ writeback: WRITEBACK }));
+    expect(resolveMcpInstructions(null, { TENX_MCP_INSTRUCTIONS: '  ' }, { writeback: WRITEBACK })).toBe(buildMcpInstructions({ writeback: WRITEBACK }));
   });
 
   test('writeback off/null + identity: contract then identity, no writeback section', () => {
     for (const opts of [undefined, {}, { writeback: null }]) {
       const out = resolveMcpInstructions({ mcp: { instructions: 'Personal brain' } }, {}, opts);
-      expect(out).toBe(`${GBRAIN_MCP_INSTRUCTIONS}\n\nDeployment identity:\nPersonal brain`);
+      expect(out).toBe(`${TENX_MCP_INSTRUCTIONS}\n\nDeployment identity:\nPersonal brain`);
       expect(out).not.toContain('mode: salient');
     }
   });
 
   test('the env override still wins over config with writeback on', () => {
-    const out = resolveMcpInstructions({ mcp: { instructions: 'from-config' } }, { GBRAIN_MCP_INSTRUCTIONS: 'from-env' }, { writeback: WRITEBACK });
+    const out = resolveMcpInstructions({ mcp: { instructions: 'from-config' } }, { TENX_MCP_INSTRUCTIONS: 'from-env' }, { writeback: WRITEBACK });
     expect(out.endsWith('Deployment identity:\nfrom-env')).toBe(true);
     expect(out).not.toContain('from-config');
   });

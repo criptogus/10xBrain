@@ -1,6 +1,6 @@
 {
   "id": "q2-dev-paren-move",
-  "note": "Development-only phrasing for the Q2 typing units (gbrain test/fixtures/q2-dev-phrasings). Not held-out material.",
+  "note": "Development-only phrasing for the Q2 typing units (tenxbrain test/fixtures/q2-dev-phrasings). Not held-out material.",
   "templates": {
     "current": "{name} is now at {company} ({role}).",
     "stale_summary": "{name}: {company} ({role}).",

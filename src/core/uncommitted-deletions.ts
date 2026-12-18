@@ -13,7 +13,7 @@
  * is not on the disk. A path whose evidence could not be read is counted `unknown`, never listed. Purged pages have no
  * row left and are out of reach: only a backup brings them back.
  *
- * Readers: doctor `uncommitted_sync_deletions` and `gbrain repair uncommitted-deletions`.
+ * Readers: doctor `uncommitted_sync_deletions` and `tenxbrain repair uncommitted-deletions`.
  */
 import { existsSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
@@ -59,7 +59,7 @@ export interface UncommittedDeletionScan {
 
 /** File evidence the doctor reads per run, across sources (each 500 paths cost one `git log` and one `git check-ignore`). */
 export const DOCTOR_PATH_LIMIT = 2_000;
-export const PURGED_NOTE = 'Pages already purged cannot be restored by this command; only a backup (pg_dump, or gbrain backup create taken before the purge) can bring them back.';
+export const PURGED_NOTE = 'Pages already purged cannot be restored by this command; only a backup (pg_dump, or tenxbrain backup create taken before the purge) can bring them back.';
 
 interface TombstoneRow { id: number; slug: string; source_path: string; source_uri: string | null; deleted_at: Date | string; revision: string; by_sync: boolean }
 

@@ -4,7 +4,7 @@
  * ('live' | 'ended' | 'all'), `as_of` (YYYY-MM-DD) and `during` (YYYY,
  * YYYY-MM, YYYY-MM-DD or FROM..UNTIL) choose history. `graph.edge_validity off`
  * turns the policy off (every edge, as before). Hidden former relationships are
- * reported through the `gbrain.temporal` response meta and a model-visible
+ * reported through the `tenxbrain.temporal` response meta and a model-visible
  * `former_relationships_hidden` notice so an empty result is never mistaken
  * for "no relationship ever existed".
  */
@@ -61,7 +61,7 @@ export function filterTemporalLinks(links: Link[], temporal: EdgeTemporalOpts): 
 export function reportTemporal(ctx: OperationContext, opName: string, p: Record<string, unknown>, temporal: EdgeTemporalOpts, hidden: number | null): void {
   if (temporal.disabled) return;
   const effective = { status: temporal.status ?? 'live', as_of: temporal.asOf ?? utcToday(), ...(temporal.during ? { during: temporal.during } : {}), ...(hidden !== null ? { hidden } : {}) };
-  ctx.emitResponseMeta?.('gbrain.temporal', effective);
+  ctx.emitResponseMeta?.('tenxbrain.temporal', effective);
   if (!hidden || (temporal.status ?? 'live') === 'all') return;
   const args: Record<string, unknown> = {};
   for (const key of ['slug', 'source_id', 'all_sources', 'depth', 'link_type', 'direction']) if (p[key] !== undefined) args[key] = p[key];

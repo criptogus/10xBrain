@@ -106,7 +106,7 @@ describe('filter hint', () => {
     const hinted = await run('search', { query: `${TERM} meetings` }, true);
     const h = hint(hinted.notices);
     expect(h?.why).toContain('types: ["meeting"]');
-    expect(h?.fix?.argv).toEqual(['gbrain', 'search', `${TERM} meetings`, '--types', 'meeting']);
+    expect(h?.fix?.argv).toEqual(['tenxbrain', 'search', `${TERM} meetings`, '--types', 'meeting']);
     expect(hinted.slugs).toContain('deals/acme-example');
     expect(hinted.notices.filter(n => n.code === 'search_filter_hint')).toHaveLength(1);
   });

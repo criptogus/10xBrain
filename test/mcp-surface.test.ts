@@ -11,7 +11,7 @@
  *   - flag parsing is strict (unknown value rejects loudly)
  *   - resolution: flag > config mcp_surface > 'full'
  *   - D2 ceiling: effective = min(ceiling, client row ?? default); the
- *     GBRAIN_MCP_FORCE_SURFACE kill switch is NARROW-ONLY (FOV-6a)
+ *     TENX_MCP_FORCE_SURFACE kill switch is NARROW-ONLY (FOV-6a)
  */
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'bun:test';
@@ -43,7 +43,7 @@ let home: string;
 
 beforeAll(async () => {
   // Sidecar writes go to a temp file via the test seam — no global env mutation.
-  home = mkdtempSync(join(tmpdir(), 'gbrain-surface-test-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-surface-test-'));
   __setUsageLogPathForTests(join(home, 'usage.jsonl'));
   engine = new PGLiteEngine();
   await engine.connect({});
@@ -202,7 +202,7 @@ describe('parseSurfaceFlag + resolveSurface', () => {
 });
 
 // ---------------------------------------------------------------------------
-// WP4 — D2 ceiling resolution + GBRAIN_MCP_FORCE_SURFACE kill switch (FOV-6a)
+// WP4 — D2 ceiling resolution + TENX_MCP_FORCE_SURFACE kill switch (FOV-6a)
 // ---------------------------------------------------------------------------
 
 describe('D2 ceiling resolution (effectiveSurfaceForClient)', () => {
@@ -240,14 +240,14 @@ describe('D2 ceiling resolution (effectiveSurfaceForClient)', () => {
 
   // FOV-6a pins, deliberately NEXT to the D2 ceiling test above.
   it('kill switch narrows: force=verbs clamps a full resolution to verbs', async () => {
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'verbs' }, () => {
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'verbs' }, () => {
       expect(effectiveSurfaceForClient({ ceiling: 'full', clientSurface: 'full', defaultSurface: null })).toBe('verbs');
       expect(clampSurface('full')).toBe('verbs');
     });
   });
 
   it('kill switch can NEVER widen: force=full over a verbs ceiling still serves verbs', async () => {
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'full' }, () => {
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'full' }, () => {
       expect(effectiveSurfaceForClient({ ceiling: 'verbs', clientSurface: 'full', defaultSurface: null })).toBe('verbs');
       expect(clampSurface('verbs')).toBe('verbs');
       expect(clampSurface('starter')).toBe('starter');
@@ -255,12 +255,12 @@ describe('D2 ceiling resolution (effectiveSurfaceForClient)', () => {
   });
 
   it('unknown kill-switch value is ignored (warn once), surface stays as configured', async () => {
-    await withEnv({ GBRAIN_MCP_FORCE_SURFACE: 'everything' }, () => {
+    await withEnv({ TENX_MCP_FORCE_SURFACE: 'everything' }, () => {
       const warnings: string[] = [];
       expect(clampSurface('starter', msg => warnings.push(msg))).toBe('starter');
       expect(clampSurface('starter', msg => warnings.push(msg))).toBe('starter');
       expect(warnings.length).toBe(1);
-      expect(warnings[0]).toContain('GBRAIN_MCP_FORCE_SURFACE');
+      expect(warnings[0]).toContain('TENX_MCP_FORCE_SURFACE');
     });
   });
 });
@@ -288,7 +288,7 @@ describe('resolveClientRowSurface (amendment 18)', () => {
   });
 });
 
-describe('stdio surface resolution: GBRAIN_SURFACE > --surface > config > full', () => {
+describe('stdio surface resolution: TENX_SURFACE > --surface > config > full', () => {
   it('env wins, then the flag, then config, then the default; each with its source', async () => {
     const { resolveStdioSurface } = await import('../src/mcp/surface.ts');
     expect(resolveStdioSurface('full', { mcp_surface: 'starter' }, 'verbs')).toEqual({ surface: 'verbs', source: 'env' });
@@ -307,7 +307,7 @@ describe('stdio surface resolution: GBRAIN_SURFACE > --surface > config > full',
     expect(notice.why).toContain("serves 'starter' (source: --surface)");
   });
 
-  it('serve --http ignores GBRAIN_SURFACE and says so on stderr', async () => {
+  it('serve --http ignores TENX_SURFACE and says so on stderr', async () => {
     const { withEnv } = await import('./helpers/with-env.ts');
     const { runServe } = await import('../src/commands/serve.ts');
     const errors: string[] = [];
@@ -315,7 +315,7 @@ describe('stdio surface resolution: GBRAIN_SURFACE > --surface > config > full',
     const origError = console.error;
     console.error = (...args: unknown[]) => { errors.push(args.map(String).join(' ')); };
     try {
-      await withEnv({ GBRAIN_SURFACE: 'verbs' }, () => runServe({ disconnect: async () => {} } as never, ['--http', '--surface', 'starter'], {
+      await withEnv({ TENX_SURFACE: 'verbs' }, () => runServe({ disconnect: async () => {} } as never, ['--http', '--surface', 'starter'], {
         runServeHttp: async (_e: unknown, o: { surface?: string }) => { served = o.surface; },
         exit: () => {}, log: () => {}, stallWatchdogMs: 0,
       } as never));
@@ -323,7 +323,7 @@ describe('stdio surface resolution: GBRAIN_SURFACE > --surface > config > full',
       console.error = origError;
     }
     expect(served).toBe('starter');
-    expect(errors.join('\n')).toContain('GBRAIN_SURFACE is ignored with --http');
+    expect(errors.join('\n')).toContain('TENX_SURFACE is ignored with --http');
     expect(errors.join('\n')).toContain('surface=starter (source: --surface)');
   });
 
@@ -383,11 +383,11 @@ describe('stdio surface resolution: GBRAIN_SURFACE > --surface > config > full',
     const { rescopeOAuthClient } = await import('../src/core/grants/rescope.ts');
     const { validateClientGrant, grantFromRow } = await import('../src/core/grants/model.ts');
     const { parseSubmissionAuthority } = await import('../src/core/minions/submission-authority.ts');
-    const { GBrainOAuthProvider } = await import('../src/core/oauth-provider.ts');
+    const { TenxBrainOAuthProvider } = await import('../src/core/oauth-provider.ts');
     const { sqlQueryForEngine } = await import('../src/core/sql-query.ts');
 
     const sql = sqlQueryForEngine(engine);
-    const provider = new GBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = new TenxBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const client = await provider.clientsStore.registerClient!({ client_name: 'Core Client', redirect_uris: ['http://127.0.0.1/cb'] });
     const first = await rescopeOAuthClient(sql, client.client_id, { surface: 'core' });
     expect(first.surface).toBe('core');

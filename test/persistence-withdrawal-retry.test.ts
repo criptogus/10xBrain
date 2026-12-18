@@ -17,11 +17,11 @@ import { withEnv } from './helpers/with-env.ts';
 
 const engines: BrainEngine[] = [];
 const sourceId = 'withdrawal-retry-example';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-withdrawal-retry-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-withdrawal-retry-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const context = (engine: BrainEngine): OperationContext => ({ engine, sourceId, remote: false, dryRun: false,
   config: { engine: engine.kind }, logger: { info() {}, warn() {}, error() {} } });
-beforeAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home }, async () => {
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
   if (process.env.DATABASE_URL) {
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL);
@@ -45,7 +45,7 @@ async function seed(engine: BrainEngine, slug: string) {
 }
 
 for (const boundary of ['admission-counter', 'completed-withdrawal'] as const) {
-  test(`${boundary}: retry releases the whole transaction and commits one withdrawal, quota reservation and receipt`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+  test(`${boundary}: retry releases the whole transaction and commits one withdrawal, quota reservation and receipt`, async () => withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       const { page, fact } = await seed(engine, `notes/${boundary}`);
       const local = await registerLocalWriter(engine, 'cli');
@@ -93,7 +93,7 @@ for (const boundary of ['admission-counter', 'completed-withdrawal'] as const) {
                 await tx.executeRaw('SELECT id FROM sources WHERE id=$1 FOR UPDATE NOWAIT', [sourceId]);
                 expect((await tx.readPageSnapshot(page.slug, { sourceId }))!.revision).toBe(page.knowledge_revision!);
                 expect((await tx.executeRaw<{ expired_at: Date | null }>('SELECT expired_at FROM facts WHERE id=$1', [fact.id]))[0].expired_at).toBeNull();
-                expect(await tx.executeRaw('SELECT 1 FROM fact_withdrawals WHERE source_id=$1 AND fact_hash=gbrain_fact_fingerprint($2)', [sourceId, `Withdraw ${page.slug}`])).toHaveLength(0);
+                expect(await tx.executeRaw('SELECT 1 FROM fact_withdrawals WHERE source_id=$1 AND fact_hash=tenxbrain_fact_fingerprint($2)', [sourceId, `Withdraw ${page.slug}`])).toHaveLength(0);
                 expect((await getWriteRequest(tx, principal, params.request_id))?.state ?? null).not.toBe('committed');
               });
             }
@@ -109,7 +109,7 @@ for (const boundary of ['admission-counter', 'completed-withdrawal'] as const) {
       expect(rollbacks).toBe(1);
       const after = (await engine.readPageSnapshot(page.slug, { sourceId }))!;
       expect(after.revision).not.toBe(page.knowledge_revision!);
-      expect(await engine.executeRaw('SELECT fact_hash FROM fact_withdrawals WHERE source_id=$1 AND fact_hash=gbrain_fact_fingerprint($2)', [sourceId, `Withdraw ${page.slug}`])).toHaveLength(1);
+      expect(await engine.executeRaw('SELECT fact_hash FROM fact_withdrawals WHERE source_id=$1 AND fact_hash=tenxbrain_fact_fingerprint($2)', [sourceId, `Withdraw ${page.slug}`])).toHaveLength(1);
       const row = (await getWriteRequest(engine, principal, params.request_id))!;
       // No withdrawal mirror: the publication itself is the withdrawal (a source with no checkout queues its embedding only).
       expect((await engine.executeRaw<{ kind: string }>('SELECT kind FROM persistence_effects WHERE request_id=$1::uuid ORDER BY kind', [row.id])).map(e => e.kind)).toEqual(['embedding']);
@@ -122,7 +122,7 @@ for (const boundary of ['admission-counter', 'completed-withdrawal'] as const) {
   }), 120_000);
 }
 
-test('Postgres withdrawal retries a real source lock timeout with its original request ID', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('Postgres withdrawal retries a real source lock timeout with its original request ID', async () => withEnv({ TENX_HOME: home }, async () => {
   const engine = engines.find(candidate => candidate.kind === 'postgres'); if (!engine) return;
   const { fact } = await seed(engine, 'notes/source-contention');
   let held!: () => void;

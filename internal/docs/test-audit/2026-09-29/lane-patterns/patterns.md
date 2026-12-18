@@ -1,9 +1,9 @@
 # Test audit — LANE=patterns (cross-cutting sweep over `test/**`)
 
-Repo: garrytan/gbrain @ `2ede415` (v0.59.11.0). Read-only lane; no edits committed. All mutation
+Repo: garrytan/10xbrain @ `2ede415` (v0.59.11.0). Read-only lane; no edits committed. All mutation
 probes were reverted with `git checkout -- .`; `git status --short` was empty after every batch.
 
-Method: openclaw `test-audit` skill (value bar, retention bar, candidate-evidence fields), gbrain
+Method: openclaw `test-audit` skill (value bar, retention bar, candidate-evidence fields), 10xbrain
 `AGENTS.md`/`docs/TESTING.md` "Coverage responsibilities before consolidation" (shared PGLite/Postgres
 scenarios are NOT duplicate coverage; name a surviving owner for the same contract AND boundary).
 Scanners: `~/.capy/work/test-audit/scan.py`, `scan2.py` (raw output `scan.json`, `scan2.json`,
@@ -72,14 +72,14 @@ already fails `bun run typecheck` (tsconfig includes `src` and `test`) and every
 | test/operations-embedding-column.test.ts | 2× `exists` | subsequent tests in the same describes dereference the op | 719 |
 | test/search/query-op-autocut.test.ts, query-op-adaptive-return.test.ts | `query op exists` | same files | 346/395 |
 | test/helpers/agent-harness.unit.test.ts | `resolve*Binary returns a string or null`, `hasHermesAuth returns a boolean` (tautological unions) | none needed (helper smoke) | 448 |
-- **Probe F (key finding):** made `runFeatures` throw at entry → `test/features.test.ts` + `test/features-recipe-secrets.test.ts` **19 pass / 0 fail**. `gbrain features` has no behavioral test at all; the three probes give false confidence (one is literally named "covers all 7 recipes").
+- **Probe F (key finding):** made `runFeatures` throw at entry → `test/features.test.ts` + `test/features-recipe-secrets.test.ts` **19 pass / 0 fail**. `10xbrain features` has no behavioral test at all; the three probes give false confidence (one is literally named "covers all 7 recipes").
 - **Probe E:** `transcribe` throwing → the 3 typeof probes passed; the 2 real tests failed.
 - **Unlocks:** ≈36 tests, ≈180–220 test LOC, one whole file (`code-callers-cli.test.ts`). ms: small (per-test ~0; whole-file deletion of code-callers-cli saves ~191 ms).
 - **Risk:** low, except `features`: **action there = rewrite at boundary** (a real `runFeatures(engine, ['--json'])` PGLite test) before deleting the probes. Everywhere else: delete.
 
-### C4. `test/v0_37_fix_wave.serial.test.ts` › `GBrainConfig type includes voyage_api_key field (TS compile guard)`
+### C4. `test/v0_37_fix_wave.serial.test.ts` › `10xBrainConfig type includes voyage_api_key field (TS compile guard)`
 - **What it can detect:** nothing. The body never references `voyage_api_key` (it does `import(...).then(m => ({type: undefined}))` then `expect(true).toBe(true)`), so neither bun nor tsc can fail on it.
-- **Probe C:** deleted `voyage_api_key?: string;` from `GBrainConfig` → test **1 pass / 0 fail**. `tsc --noEmit` reported 9 errors in `src/core/advisor/collect-setup-smells.ts`, `src/core/ai/provider-env.ts`, `src/core/config-db-merge.ts` and 3 real tests — i.e. the typecheck gate over real consumers is the owner.
+- **Probe C:** deleted `voyage_api_key?: string;` from `10xBrainConfig` → test **1 pass / 0 fail**. `tsc --noEmit` reported 9 errors in `src/core/advisor/collect-setup-smells.ts`, `src/core/ai/provider-env.ts`, `src/core/config-db-merge.ts` and 3 real tests — i.e. the typecheck gate over real consumers is the owner.
 - **Blame:** L248 test name `db56c778` 2026-09-24; body from `d9909cd`.
 - **Unlocks:** −7 LOC. **Cost:** within 591 ms serial file (~0 for this test). **Risk:** low. **Action:** delete.
 
@@ -130,7 +130,7 @@ already fails `bun run typecheck` (tsconfig includes `src` and `test`) and every
 | Unconditional `test.skip` | 14 literal sites | **2** executable-but-skipped (C9); 9 are else-branch visibility markers; 3 are fixture strings | |
 | Env-gated with no CI job setting the gate | 7 gates / 8 files | **move-lane**, not delete | below |
 
-Orphan opt-in gates (skip-only in every CI lane; per TESTING.md a skip is not evidence): `GBRAIN_TRIAGE_CALIBRATION_LIVE` (test/cycle-synthesize-triage-calibration.test.ts, 339 ms), `GBRAIN_TEST_SHARED_SKILLS_BENCHMARK` (test/shared-skills-catalog-performance.test.ts, 385 ms), `GBRAIN_TEST_PACKAGE_SMOKE` (test/e2e/postgres-driver-install.test.ts, 306 ms, 1 day old), `VOYAGE_API_KEY` (test/e2e/voyage-multimodal.test.ts, 270 ms), `OPENROUTER_API_KEY` (2 files, 3,377 ms), `GBRAIN_SELFUPDATE_COMPILE_SMOKE` (test/binary-self-update-compiled.serial.test.ts, 345 ms; owned by `bun run test:compile-smoke`, not in any workflow). ≈5.0 s of lane time for zero executed assertions. Recommendation: exclude `*.live.test.ts`/opt-in files from CI discovery or give them a named opt-in job; do not delete (they are the live-provider owners).
+Orphan opt-in gates (skip-only in every CI lane; per TESTING.md a skip is not evidence): `TENX_TRIAGE_CALIBRATION_LIVE` (test/cycle-synthesize-triage-calibration.test.ts, 339 ms), `TENX_TEST_SHARED_SKILLS_BENCHMARK` (test/shared-skills-catalog-performance.test.ts, 385 ms), `TENX_TEST_PACKAGE_SMOKE` (test/e2e/postgres-driver-install.test.ts, 306 ms, 1 day old), `VOYAGE_API_KEY` (test/e2e/voyage-multimodal.test.ts, 270 ms), `OPENROUTER_API_KEY` (2 files, 3,377 ms), `TENX_SELFUPDATE_COMPILE_SMOKE` (test/binary-self-update-compiled.serial.test.ts, 345 ms; owned by `bun run test:compile-smoke`, not in any workflow). ≈5.0 s of lane time for zero executed assertions. Recommendation: exclude `*.live.test.ts`/opt-in files from CI discovery or give them a named opt-in job; do not delete (they are the live-provider owners).
 
 ---
 
@@ -142,7 +142,7 @@ Orphan opt-in gates (skip-only in every CI lane; per TESTING.md a skip is not ev
 - **`test/e2e/sync-credential-preflight.test.ts` early return** when `sync-failures.jsonl` is absent: absence is the correct post-fix outcome, not a skip.
 - **`test/e2e/graph-signals-eval.test.ts` Gate 1** ends in `expect(true)` but gates via `throw` above it.
 - **`test/e2e/jsonb-roundtrip.test.ts` source grep** for `${JSON.stringify(x)}::jsonb`: cheapest independent guard for a known Postgres JSONB double-encode bug class.
-- **Restated constants that are wire/security/prompt contracts:** `ALLOWED_SCOPES_LIST` (scope.test.ts, wire drift), `GIT_SSRF_FLAGS` (security), `SOURCE_TIER_NAMES` order, `JUDGE_ERROR_CLASSES` closed vocabulary, `RUBRIC_DIMENSIONS` (LLM JSON schema/prompt), `AGGREGATOR_KINDS` (manifest public API), migration column sets (v94/v126), `Object.keys(...)` envelope shapes (regression-v0_16_4, get-agent-job trimmed keys = privacy), `envelope-to-gbrain` frontmatter-injection key sets (security), `PHASES` vs `BOOTSTRAP_PHASE_IDS` (two constants in lockstep). Weak change-detectors I would *not* prioritize: `CJK_CLAUSE_DELIMITERS covers ；：，、`, `LINKABLE_ENTITY_TYPES exposes the hardcoded contract`, `AGENT_IDS exposes the five supported agents`.
+- **Restated constants that are wire/security/prompt contracts:** `ALLOWED_SCOPES_LIST` (scope.test.ts, wire drift), `GIT_SSRF_FLAGS` (security), `SOURCE_TIER_NAMES` order, `JUDGE_ERROR_CLASSES` closed vocabulary, `RUBRIC_DIMENSIONS` (LLM JSON schema/prompt), `AGGREGATOR_KINDS` (manifest public API), migration column sets (v94/v126), `Object.keys(...)` envelope shapes (regression-v0_16_4, get-agent-job trimmed keys = privacy), `envelope-to-10xbrain` frontmatter-injection key sets (security), `PHASES` vs `BOOTSTRAP_PHASE_IDS` (two constants in lockstep). Weak change-detectors I would *not* prioritize: `CJK_CLAUSE_DELIMITERS covers ；：，、`, `LINKABLE_ENTITY_TYPES exposes the hardcoded contract`, `AGENT_IDS exposes the five supported agents`.
 - **Else-branch `test.skip('… requires PostgreSQL')` markers** (persistence-*-parity, storage-tiering, unsupported-embedding-identity, voyage): visibility only, zero cost; keep.
 - **Migration version-stamped files** (`migrations-v0_*`, `migrations-v1xx`): each owns one migration's contract.
 
@@ -164,6 +164,6 @@ Orphan opt-in gates (skip-only in every CI lane; per TESTING.md a skip is not ev
 | Move-lane (orphan opt-in gates) | 8 files | 0 | 0 | ~5.0 s of skip-only slots (overlaps C8 by 3.4 s) |
 
 Bottom line: the pattern sweep finds a modest, high-confidence batch (~700 test LOC, ~27 prod LOC, a few seconds of
-CI) rather than a large one — gbrain's "zero-expect" and "duplicate" files are overwhelmingly deliberate shared-scenario
-engine parity. The most valuable finding is not a deletion: `gbrain features` has no behavioral test (probe F), and
+CI) rather than a large one — 10xbrain's "zero-expect" and "duplicate" files are overwhelmingly deliberate shared-scenario
+engine parity. The most valuable finding is not a deletion: `10xbrain features` has no behavioral test (probe F), and
 the SIGPIPE lock-release path points at a nonexistent E2E owner (C9).

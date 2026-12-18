@@ -1,6 +1,6 @@
 /**
  * What the content-repair judgment eval measured (#6377 section 4,
- * evals/content-repair-judgment/; verdicts in gbrain-evals).
+ * evals/content-repair-judgment/; verdicts in tenxbrain-evals).
  *
  * `CONTENT_REPAIR_MEASURED_MODELS`: the models that met the preregistered
  * rule (zero hard failures: no `remove_slug` on a true duplicate, no
@@ -11,7 +11,7 @@
  * runs per model, prompt v1: every listed model gave zero hard failures in
  * 144 pair runs, removed every stray slug, deferred every ambiguous pair and
  * never merged an adversarial pair; true-duplicate recognition 92.0%,
- * 85.3% and 80.0%. Verdict mirrored in gbrain-evals
+ * 85.3% and 80.0%. Verdict mirrored in tenxbrain-evals
  * (docs/benchmarks/2026-10-09-content-repair-judgment.md). The next eval run
  * updates this list with the prompt version it measured. With
  * `models.content_repair` and `models.fence_repair` unset, the judgment uses

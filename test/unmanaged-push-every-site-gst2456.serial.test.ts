@@ -1,9 +1,9 @@
 /**
- * GST-2456 (#8902 part 2): every push gbrain makes from an unmanaged checkout range-scans the commits it publishes:
- * `gbrain git commit-push` in commit mode, with --pending and with --untrack, the post-commit hook harden installs, the durability
- * helper's `_run` (and its fallback, which now pushes nothing without gbrain), with tags never riding along. Also
- * `gbrain sources push` against an upstream that is not origin, its --json refusal, and the scan's time budget. Real git
- * against local bare remotes; synthetic credentials only. HOME, GBRAIN_HOME, PATH and the file transport switch are
+ * GST-2456 (#8902 part 2): every push tenxbrain makes from an unmanaged checkout range-scans the commits it publishes:
+ * `tenxbrain git commit-push` in commit mode, with --pending and with --untrack, the post-commit hook harden installs, the durability
+ * helper's `_run` (and its fallback, which now pushes nothing without tenxbrain), with tags never riding along. Also
+ * `tenxbrain sources push` against an upstream that is not origin, its --json refusal, and the scan's time budget. Real git
+ * against local bare remotes; synthetic credentials only. HOME, TENX_HOME, PATH and the file transport switch are
  * process-wide.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -20,7 +20,7 @@ import { workspacePush } from '../src/core/workspace-push.ts';
 import { envForFile } from './helpers/with-env.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
 const T = 90_000;
 const TOKEN = 'ghp_' + 'Rk3w'.repeat(9);
@@ -39,11 +39,11 @@ const plainCommit = (file: string, text: string, message = 'script edit') => {
 /** A credential committed by a script and removed by its next commit: only the history holds it. */
 const removedSecret = () => { plainCommit('notes.md', `deploy ${TOKEN}\n`); plainCommit('notes.md', 'removed\n'); };
 const cli = (args: string[], env: Record<string, string> = {}) => spawnSync(process.execPath, ['--no-env-file', CLI, ...args],
-  { cwd: root, encoding: 'utf8', timeout: 60_000, env: { ...process.env, GBRAIN_SKIP_STARTUP_HOOKS: '1', ...env } });
-const pushLog = () => { const p = join(dir, '.gbrain', 'brain-push.log'); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
+  { cwd: root, encoding: 'utf8', timeout: 60_000, env: { ...process.env, TENX_SKIP_STARTUP_HOOKS: '1', ...env } });
+const pushLog = () => { const p = join(dir, '.tenxbrain', 'brain-push.log'); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
 const envelope = (stdout: string) => JSON.parse(stdout) as { code?: string; error?: string; message?: string };
 const sourcesPush = () => workspacePush({ dir: root, branch: 'main', allowUnverifiedRemote: true });
-/** `gbrain sources push` in-process (it needs no brain with --path): its exit code, stdout and stderr. */
+/** `tenxbrain sources push` in-process (it needs no brain with --path): its exit code, stdout and stderr. */
 async function sourcesPushCli(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
   const out: string[] = [], err: string[] = [];
   const restore = { exit: process.exit, log: console.log, error: console.error };
@@ -60,20 +60,20 @@ async function until(check: () => boolean, ms = 45_000): Promise<boolean> {
   for (const end = Date.now() + ms; Date.now() < end; await new Promise(r => setTimeout(r, 200))) if (check()) return true;
   return check();
 }
-/** A `gbrain` on PATH that runs this checkout's CLI, so harden captures it as it captures a real install. */
-function installGbrainShim(): void {
-  const bin = join(dir, 'gbrain-bin');
+/** A `tenxbrain` on PATH that runs this checkout's CLI, so harden captures it as it captures a real install. */
+function installtenxbrainShim(): void {
+  const bin = join(dir, 'tenxbrain-bin');
   mkdirSync(bin, { recursive: true });
-  writeFileSync(join(bin, 'gbrain'), `#!/usr/bin/env bash\nexec ${JSON.stringify(process.execPath)} --no-env-file ${JSON.stringify(CLI)} "$@"\n`, { mode: 0o755 });
+  writeFileSync(join(bin, 'tenxbrain'), `#!/usr/bin/env bash\nexec ${JSON.stringify(process.execPath)} --no-env-file ${JSON.stringify(CLI)} "$@"\n`, { mode: 0o755 });
   process.env.PATH = `${bin}:${process.env.PATH ?? ''}`;
 }
 
 beforeEach(() => {
-  dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-2456-')));
-  saved = { HOME: process.env.HOME, GBRAIN_HOME: process.env.GBRAIN_HOME, PATH: process.env.PATH, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT };
+  dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-2456-')));
+  saved = { HOME: process.env.HOME, TENX_HOME: process.env.TENX_HOME, PATH: process.env.PATH, TENX_GIT_ALLOW_FILE_TRANSPORT: process.env.TENX_GIT_ALLOW_FILE_TRANSPORT };
   process.env.HOME = dir;
-  process.env.GBRAIN_HOME = dir;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+  process.env.TENX_HOME = dir;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
   remote = join(dir, 'origin.git'); root = join(dir, 'work');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
   execFileSync('git', ['-c', 'protocol.file.allow=always', 'clone', '-q', remote, root], { stdio: 'ignore', env: process.env });
@@ -90,7 +90,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe('gbrain git commit-push', () => {
+describe('tenxbrain git commit-push', () => {
   test('commit mode refuses the earlier commits it would push, keeps its own commit and logs the refusal', () => {
     removedSecret();
     writeFileSync(join(root, 'page.md'), 'new page\n');
@@ -137,7 +137,7 @@ describe('gbrain git commit-push', () => {
     expect(remoteTip()).toBe(base);
   }, T);
 
-  test('gbrain git scan previews what the next push would refuse and writes nothing; the fingerprint in .gbrain-scan-allow clears it', () => {
+  test('tenxbrain git scan previews what the next push would refuse and writes nothing; the fingerprint in .tenxbrain-scan-allow clears it', () => {
     removedSecret();
     const head = git(root, 'rev-parse', 'HEAD');
     const status = git(root, 'status', '--porcelain');
@@ -152,7 +152,7 @@ describe('gbrain git commit-push', () => {
     expect(human.status).toBe(0);
     expect(human.stdout).toContain(`notes.md:1`);
     expect(human.stdout).toContain(doc.findings[0]!.fingerprint);
-    writeFileSync(join(root, '.gbrain-scan-allow'), `# a synthetic test credential\n${doc.findings[0]!.fingerprint}\n`);
+    writeFileSync(join(root, '.tenxbrain-scan-allow'), `# a synthetic test credential\n${doc.findings[0]!.fingerprint}\n`);
     expect(JSON.parse(cli(['git', 'scan', '--json']).stdout)).toMatchObject({ would_refuse: null, findings: [] });
     expect(cli(['git', 'commit-push', '--push-only', '--keep-checkout', '--json']).status).toBe(0);
     expect(remoteTip()).toBe(head);
@@ -161,9 +161,9 @@ describe('gbrain git commit-push', () => {
 
   test('--dry-run names the managed-worktree marker, or none', () => {
     expect(JSON.parse(cli(['git', 'commit-push', '--dry-run', '--push-only', '--json']).stdout).managed).toBeNull();
-    writeFileSync(join(git(root, 'rev-parse', '--absolute-git-dir'), 'gbrain-managed.json'), '{}');
+    writeFileSync(join(git(root, 'rev-parse', '--absolute-git-dir'), 'tenxbrain-managed.json'), '{}');
     const doc = JSON.parse(cli(['git', 'commit-push', '--dry-run', '--push-only', '--json']).stdout) as { managed: { root: string; evidence: string } };
-    expect(doc.managed.evidence).toEndWith('gbrain-managed.json');
+    expect(doc.managed.evidence).toEndWith('tenxbrain-managed.json');
   }, T);
 
   test('push.followTags never publishes an annotated tag, whose message nothing scans', () => {
@@ -191,7 +191,7 @@ describe('gbrain git commit-push', () => {
 describe('the post-commit hook and the durability helper', () => {
   let published: string;
   beforeEach(async () => {
-    installGbrainShim();
+    installtenxbrainShim();
     await hardenBrainRepo({ repoPath: root, sourceId: 'wiki', pat: 'ghp_x', installCron: false });
     published = remoteTip();
   });
@@ -213,9 +213,9 @@ describe('the post-commit hook and the durability helper', () => {
     expect(remoteTip()).toBe(published);
   }, T);
 
-  test('the helper without gbrain commits locally and pushes nothing, since only gbrain scans before it pushes', () => {
+  test('the helper without tenxbrain commits locally and pushes nothing, since only tenxbrain scans before it pushes', () => {
     rmSync(join(root, '.git', 'hooks', 'post-commit'));
-    spawnSync('git', ['-C', root, 'config', '--local', '--unset', 'gbrain.cliPath']);
+    spawnSync('git', ['-C', root, 'config', '--local', '--unset', 'tenxbrain.cliPath']);
     writeFileSync(join(root, 'page.md'), 'clean page\n');
     const r = spawnSync('bash', [join(root, 'scripts', 'brain-commit-push.sh'), 'page', 'page.md'],
       { cwd: root, encoding: 'utf8', timeout: 60_000, env: { ...process.env, PATH: '/usr/bin:/bin', GIT_CONFIG_PARAMETERS: "'protocol.file.allow=always'" } });
@@ -223,11 +223,11 @@ describe('the post-commit hook and the durability helper', () => {
     expect(r.stderr).toContain('NOT PUSHED');
     expect(git(root, 'show', 'HEAD:page.md')).toBe('clean page');
     expect(remoteTip()).toBe(published);
-    expect(pushLog()).toContain('not pushed: gbrain is not installed');
+    expect(pushLog()).toContain('not pushed: tenxbrain is not installed');
   }, T);
 });
 
-describe('gbrain sources push', () => {
+describe('tenxbrain sources push', () => {
   test('--json prints the refusal on stdout and exits 5', async () => {
     removedSecret();
     const r = await sourcesPushCli(['--path', root, '--allow-unverified-remote', '--json']);
@@ -261,7 +261,7 @@ describe('gbrain sources push', () => {
 
 describe('the scan budget', () => {
   test('a scan that runs out of time refuses naming the same command with a longer --scan-timeout', () => {
-    const retry = ['gbrain', 'sources', 'push', '--path', root];
+    const retry = ['tenxbrain', 'sources', 'push', '--path', root];
     const refusal = stagedScanPublishRefusal(root, '', git(root, 'rev-parse', 'HEAD'), { timeoutMs: 1, retryArgv: retry });
     expect(refusal?.code).toBe('publish_scan_unreadable');
     expect(refusal?.message).toContain('time budget');

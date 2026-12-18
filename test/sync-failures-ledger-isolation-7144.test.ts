@@ -1,12 +1,12 @@
 /**
  * #7144: a test run must never write the operator's real sync failure ledger.
  * `bun test` loads bunfig.toml, and with it sync-failures-preload and
- * gbrain-home-preload, only from the directory it starts in: a run started in
- * `test/` or outside the repo has neither GBRAIN_SYNC_FAILURES_DIR nor
- * GBRAIN_HOME, and the broken-fixture sync tests appended their rows to
- * ~/.gbrain/sync-failures.jsonl. Bun sets NODE_ENV=test for every test run, so
+ * tenxbrain-home-preload, only from the directory it starts in: a run started in
+ * `test/` or outside the repo has neither TENX_SYNC_FAILURES_DIR nor
+ * TENX_HOME, and the broken-fixture sync tests appended their rows to
+ * ~/.tenxbrain/sync-failures.jsonl. Bun sets NODE_ENV=test for every test run, so
  * the ledger falls back to a per-process scratch directory there. Outside a test
- * run (NODE_ENV unset) the ledger stays in the gbrain home.
+ * run (NODE_ENV unset) the ledger stays in the tenxbrain home.
  */
 import { describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -27,12 +27,12 @@ async function record(home: string, nodeEnv: string | undefined): Promise<{ path
 }
 
 describe('sync failure ledger isolation without the test preloads (#7144)', () => {
-  test('a test process with no ledger or home override writes a scratch ledger, never ~/.gbrain', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-7144-home-'));
+  test('a test process with no ledger or home override writes a scratch ledger, never ~/.tenxbrain', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7144-home-'));
     try {
       const { path, stderr } = await record(home, 'test');
-      expect(existsSync(join(home, '.gbrain', 'sync-failures.jsonl'))).toBe(false);
-      expect(path.startsWith(join(home, '.gbrain'))).toBe(false);
+      expect(existsSync(join(home, '.tenxbrain', 'sync-failures.jsonl'))).toBe(false);
+      expect(path.startsWith(join(home, '.tenxbrain'))).toBe(false);
       expect(readFileSync(path, 'utf8')).toContain('notes/bad.md');
       expect(stderr).toContain('not the real one');
       rmSync(join(path, '..'), { recursive: true, force: true });
@@ -41,11 +41,11 @@ describe('sync failure ledger isolation without the test preloads (#7144)', () =
     }
   });
 
-  test('outside a test run the ledger stays in the gbrain home', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-7144-home-'));
+  test('outside a test run the ledger stays in the tenxbrain home', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7144-home-'));
     try {
       const { path } = await record(home, undefined);
-      expect(path).toBe(join(home, '.gbrain', 'sync-failures.jsonl'));
+      expect(path).toBe(join(home, '.tenxbrain', 'sync-failures.jsonl'));
       expect(readFileSync(path, 'utf8')).toContain('notes/bad.md');
     } finally {
       rmSync(home, { recursive: true, force: true });

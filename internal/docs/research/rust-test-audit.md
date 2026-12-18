@@ -41,17 +41,17 @@ Mutation catch rate: 23 of 29 reachable mutants caught (79%); 23 of 28 (82%) if 
 
 - Coverage, oracle correctness, fixture realism, durability and evals alignment were each read against the tree
   at `0ce95bbf7f`. Line numbers below refer to that commit.
-- Mutation testing: 31 hand-written mutants of the Rust store (`rust/crates/gbrain-store/src/`), each a one-line
+- Mutation testing: 31 hand-written mutants of the Rust store (`rust/crates/10xbrain-store/src/`), each a one-line
   change to a behavior a user can see (sort order, limit, privacy filter, soft delete, timestamps). For each mutant:
   build the addon, run all 145 `test/engine-parity/` files with the Rust arm on (PGLite plus Rust, no Postgres), then
   run `test/rust-cli-parity.serial.test.ts`. A mutant is caught if any file fails.
 - Baseline at `0ce95bbf7f`, before any mutant: 145 parity files, 0 failed, tallies 1,289 equal and 60 stopped, 0
   diverged (matches `test/engine-parity/rust-tally.tsv`); Rust CLI parity 40 pass, 0 fail (37 equal, 1 refused).
-  `cargo test --release -p gbrain-store`: 1,240 pass, 1 fail. The one failure
+  `cargo test --release -p 10xbrain-store`: 1,240 pass, 1 fail. The one failure
   (`page_columns::tests::writing_a_core_field_is_a_bug`) expects a `debug_assert!` panic, so it fails only in a
   release build; CI runs a debug build. It is an artifact of this run, not a defect.
 - The cross-reference with the behavior audit (96 findings, branch `behavior-audit/nov21`,
-  `docs/research/gbrain-behavior-audit.md`) classes each finding by whether a parity run could catch it.
+  `docs/research/10xbrain-behavior-audit.md`) classes each finding by whether a parity run could catch it.
 
 ## Mutation results
 <!-- repo-paths: historical -->
@@ -65,7 +65,7 @@ Mutation catch rate: 23 of 29 reachable mutants caught (79%); 23 of 28 (82%) if 
 | M05 | pages | page drops effective_date_source | caught | pages; CLI 2 |
 | M06 | pages | deleted_at null read back as empty string | caught | 6 files; CLI 6 |
 | M07 | tags | readPageSnapshot tags not sorted | **survived** | no case adds tags out of order |
-| M08 | privacy | get_tags ignores excludePrivate | unreachable | napi `getTags` calls `get_tags_query` (`rust/crates/gbrain-napi/src/families/tags.rs:25`); see M31 |
+| M08 | privacy | get_tags ignores excludePrivate | unreachable | napi `getTags` calls `get_tags_query` (`rust/crates/10xbrain-napi/src/families/tags.rs:25`); see M31 |
 | M09 | facts | timestamps lose sub-millisecond digits | caught | facts |
 | M10 | versions | getVersions oldest first | caught | private-page-reads, trust-tier-reads, versions-raw |
 | M11 | versions | getVersions returns limit+1 | caught | versions-raw |
@@ -102,7 +102,7 @@ What the table says:
 - Survivors map to issues already listed: M07 and M25 (cases always pass the argument or the sorted shape), M26 (no
   update path for a link), M27 (timestamps masked, issue 5), M30 (no NUL or unusual bytes in fixtures, issue 6).
 - M22 is likely equivalent: `soft_delete_page` changes the page's tags revision, which unseals the text projection, so
-  the served check in `rust/crates/gbrain-store/src/keyword/filters.rs` already hides the page. A soft-deleted page
+  the served check in `rust/crates/10xbrain-store/src/keyword/filters.rs` already hides the page. A soft-deleted page
   with a served projection (for example a re-index after delete) would expose it; this audit did not prove that state
   is reachable or unreachable.
 - Not tested by mutation: the TypeScript code above the engine. A mutant there changes both arms the same way, so
@@ -238,7 +238,7 @@ Recommended guard per wrapper (build nothing now):
   22 CLI and 8 MCP answers that differ with no refusal.
 - `test/rust-export.serial.test.ts` (byte-exact export) and `test/rust-jsonb-key-order.serial.test.ts` skip without
   the addon, and no workflow builds the addon for them, so they skip everywhere.
-- Markdown outputs (`gbrain get` text mode, `compile-context`, `report`, `publish`, `eval compare --md`, MCP
+- Markdown outputs (`10xbrain get` text mode, `compile-context`, `report`, `publish`, `eval compare --md`, MCP
   `get_page` markdown) are not byte-compared on any arm in CI.
 - Only 32 of 244 CLI command names are checked on Rust in CI, `--json` only, with no Postgres arm.
 - Order-hiding oracles: for example `test/engine-parity/config-ingest.test.ts:203-229` sorts a "newest first" read and
@@ -265,7 +265,7 @@ Recommended guard per wrapper (build nothing now):
 - The cargo simulator covers power loss, torn writes and lying fsync, and runs in CI. Good.
 - The owner process failover, clients and IPC tests skip in CI (`test/rust-owner-failover.test.ts:27`). Every CLI
   write on a swapped brain goes through that path.
-- No ENOSPC fault (`rust/crates/gbrain-sim/src/disk.rs`), no Rust cell in the crash robot, no backup and restore
+- No ENOSPC fault (`rust/crates/10xbrain-sim/src/disk.rs`), no Rust cell in the crash robot, no backup and restore
   test on a Rust store, no CI job with concurrent writes on.
 - Migration into Rust: trunk has no `importRelation` and graduation has no Rust relation
   (`src/core/persistence/graduation-inventory.ts:16-17`). A seed and import branch exists (see Corrections) but is
@@ -282,7 +282,7 @@ Recommended guard per wrapper (build nothing now):
   from Postgres, and no job checks it.
 - Fix: one lane with the Rust arm and `DATABASE_URL` set, with a `SHOW lc_collate` assertion. M.
 
-### 9. Medium: gbrain-evals and the design disagree on "equal"
+### 9. Medium: 10xbrain-evals and the design disagree on "equal"
 <!-- repo-paths: historical -->
 
 - The engine-bench LongMemEval gate lets Rust lose up to 0.02 recall (`RUST_RECALL_MARGIN = -0.02` in the evals
@@ -303,7 +303,7 @@ Recommended guard per wrapper (build nothing now):
 ## Behavior audit cross-reference
 <!-- repo-paths: historical -->
 
-Source: the behavior audit on branch `behavior-audit/nov21`, `docs/research/gbrain-behavior-audit.md`, 96 findings.
+Source: the behavior audit on branch `behavior-audit/nov21`, `docs/research/10xbrain-behavior-audit.md`, 96 findings.
 
 | Class | Count | Can the parity suite catch it? | IDs |
 |---|---|---|---|
@@ -316,7 +316,7 @@ Source: the behavior audit on branch `behavior-audit/nov21`, `docs/research/gbra
 For each C2 finding, the TypeScript fix and the Rust fix must ship in the same change, or parity fails. The Rust
 files that must move in step: `stats.rs` (about lines 278-349), `link_queries.rs` (about 962-990),
 `trust/stamp.rs` (about 154-165), `jsonb.rs`, `pages.rs` (`validate_slug` about 507-540, and about 909-945 and
-1420-1422), `keyword/tsearch.rs` and `facts.rs` (about line 181), all under `rust/crates/gbrain-store/src/`.
+1420-1422), `keyword/tsearch.rs` and `facts.rs` (about line 181), all under `rust/crates/10xbrain-store/src/`.
 
 No test at `0ce95bbf7f` asserts the correct value for any of the 96.
 
@@ -342,7 +342,7 @@ Owner area is a file or path family. Ordered by risk, then size.
 | 13 | Order and limit oracles with non-tied keys; tag insertion order; a soft-deleted page with a served projection | `test/engine-parity/pages.test.ts`, `config-ingest.test.ts`, `search.test.ts` and siblings | S to M | 5, mutation |
 | 14 | Unicode, tie and limit boundary cases; private pages in the CLI brain; 1 MiB boundary | `test/engine-parity/`, `test/fixtures/rust-cli-parity-brain/` | S each | 6 |
 | 15 | 10k-page Rust scale cell; exact versus HNSW check | `scripts/scale/`, `.github/workflows/scale-tier.yml` | M | 6 |
-| 16 | Owner failover, clients and IPC tests in the addon lane; ENOSPC fault; concurrent-writes job; backup and restore | `.github/workflows/rust-engine.yml`, `rust/crates/gbrain-sim/` | S each | 7 |
+| 16 | Owner failover, clients and IPC tests in the addon lane; ENOSPC fault; concurrent-writes job; backup and restore | `.github/workflows/rust-engine.yml`, `rust/crates/10xbrain-sim/` | S each | 7 |
 | 17 | One lane with PGLite, Postgres and Rust, with a locale assertion | `.github/workflows/rust-engine.yml`, `test/helpers/test-backends.ts` | M | 8 |
 | 18 | LongMemEval margin to 0 (or a dated amendment) and a top-5 identity check | evals `eval/runner/engine-bench/lme-recall.ts` | S | 9 |
 | 19 | `toStrictEqual` where shape is contractual; exact error codes in negative helpers; graph golden `--check` in CI | `test/engine-parity/`, `rust/scripts/graph-parity-golden.ts` | S each | 10 |

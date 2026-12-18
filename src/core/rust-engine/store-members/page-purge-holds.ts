@@ -1,6 +1,6 @@
 /**
  * The writes of a derived-origin purge's parks and owed-purge records (BrainEngine upsertDerivedOriginPark and
- * recordOwedPurgeRows; SQL in engine-sql/origin-holds.ts), served from the store's op checkpoint rows (gbrain-store
+ * recordOwedPurgeRows; SQL in engine-sql/origin-holds.ts), served from the store's op checkpoint rows (tenxbrain-store
  * `persistence/origin_holds.rs`). The writes run on the store handle the caller holds, so inside a purge transaction they
  * are part of it.
  */

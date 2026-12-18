@@ -6,7 +6,7 @@ claude-sonnet-5-5, under the preregistration in
 Arms A′ (master with the MCP instructions reorder) and B (this PR's build with
 the growth-aware save notice and `remember` with `items`) streamed every
 conversation through a 32k-token window. The sealed receipts stay with the
-custodian; the eval records are in garrytan/gbrain-evals#82. Verdict:
+custodian; the eval records are in garrytan/10xbrain-evals#82. Verdict:
 **pass**, so `memory.pressure.enabled` stays on by default.
 
 ## Gate
@@ -22,7 +22,7 @@ either arm.
 
 ## Caveat: session dates
 
-The gbrain-evals BEAM loader dated only the first turn group of each batch,
+The 10xbrain-evals BEAM loader dated only the first turn group of each batch,
 so about 96% of BEAM-500K sessions reached the agent headed "[Conversation on
 an unknown date]". Both arms saw identical headers, so the paired B − A′
 (+11.3 points) and the verdict stand. The per-type numbers below were measured
@@ -30,7 +30,7 @@ with most session dates hidden, which matters most for temporal reasoning and
 event ordering: read those two rows as measured under missing dates, not as
 the size of the effect with dated sessions. The core gate (preference and
 instruction questions, which do not depend on dates) is unaffected. The loader
-fix goes into gbrain-evals separately.
+fix goes into 10xbrain-evals separately.
 
 ## By question type (B − A′, points)
 

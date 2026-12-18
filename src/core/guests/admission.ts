@@ -2,7 +2,7 @@
  * Guest notes, slice 2 (GBRA-504): write admission for a guest source.
  *
  * A guest source (guests/sources.ts) takes page writes only from a principal on its writer list, only as a new page
- * through put_page, and only with the guest attribution the broker sends beside the call: the X-Gbrain-Guest header
+ * through put_page, and only with the guest attribution the broker sends beside the call: the X-tenxbrain-Guest header
  * (URL-encoded form, `sender_label=<label>&group=<group-slug>`) or request-level `_meta.guest`
  * (`{ sender_label, group }`). The attribution joins the stored write intent as `guest_note`, so a
  * replay with different attribution is idempotency_conflict, and publication turns it into the page's guest_marks row.
@@ -23,7 +23,7 @@ import { isMissingSchemaObject } from '../utils.ts';
 
 export { GUEST_NOTE_INTENT_KEY, type GuestAttribution } from './note.ts';
 
-export const GUEST_HEADER = 'X-Gbrain-Guest';
+export const GUEST_HEADER = 'X-tenxbrain-Guest';
 /** The only frontmatter keys a guest page may carry. */
 export const GUEST_FRONTMATTER_KEYS: readonly string[] = ['type', 'title', 'readable_by', 'guest_group', 'guest_sender', 'saved_at'];
 const DOCS = (code: string) => `docs/guides/write-refusals.md#${code}`;
@@ -37,7 +37,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof
 
 export function guestAttributionMissing(why: string): OperationError {
   return new OperationError('guest_attribution_missing', `A write to a guest source needs guest attribution: ${why}. Nothing was written.`,
-    'Send the sender label and group slug beside the call, as request-level _meta.guest {"sender_label": "...", "group": "..."} or the X-Gbrain-Guest header (sender_label=<url-encoded label>&group=<group-slug>). A label is 1 to 64 characters with no control or format characters and none of · [ ] < > ".',
+    'Send the sender label and group slug beside the call, as request-level _meta.guest {"sender_label": "...", "group": "..."} or the X-tenxbrain-Guest header (sender_label=<url-encoded label>&group=<group-slug>). A label is 1 to 64 characters with no control or format characters and none of · [ ] < > ".',
     DOCS('guest_attribution_missing'));
 }
 
@@ -70,8 +70,8 @@ export function parseGuestAttribution(channels: GuestChannels | undefined): Gues
 /** A lookup of guest_sources by a role that row-level security keeps from reading it (GUEST_SOURCES_HIDDEN_SQL). */
 export function guestSourcesUnreadable(sourceId: string): OperationError {
   return new OperationError('writer_coordinator_required',
-    `writer_coordinator_required: writer state is unreadable to this database role: row-level security hides guest_sources, so gbrain cannot tell whether source ${sourceId} is a guest source. Nothing was written.`,
-    'Run gbrain as a database role that can read guest_sources (the table owner, a role that bypasses row-level security, or a scoped write role holding the guest_sources SELECT policy in docs/ENGINES.md#derived-state-maintainers), then retry with a new request ID.',
+    `writer_coordinator_required: writer state is unreadable to this database role: row-level security hides guest_sources, so tenxbrain cannot tell whether source ${sourceId} is a guest source. Nothing was written.`,
+    'Run tenxbrain as a database role that can read guest_sources (the table owner, a role that bypasses row-level security, or a scoped write role holding the guest_sources SELECT policy in docs/ENGINES.md#derived-state-maintainers), then retry with a new request ID.',
     'docs/guides/write-refusals.md#writer-coordinator-required');
 }
 
@@ -106,7 +106,7 @@ export function sourceWriterRestricted(sourceId: string): OperationError {
 
 export function guestPageImmutable(what: string): OperationError {
   return new OperationError('guest_page_immutable', `${what}: a guest page is saved once, as a new page, and never changed. Nothing was written.`,
-    'Save the note again under a new slug with put_page, or ask the brain owner to promote the page (gbrain guests promote) and edit the owner page.',
+    'Save the note again under a new slug with put_page, or ask the brain owner to promote the page (tenxbrain guests promote) and edit the owner page.',
     DOCS('guest_page_immutable'));
 }
 
@@ -117,7 +117,7 @@ export function guestPagePromoted(slug: string): OperationError {
 
 export function guestNoteNotYours(slug: string): OperationError {
   return new OperationError('permission_denied', `Guest note ${slug} was saved by another writer, so this credential cannot delete it. Nothing was deleted.`,
-    'Delete only the guest notes this credential saved; the brain owner deletes any guest note on the brain host (gbrain delete).', 'docs/guides/guest-notes.md#save-a-guest-note-for-the-writer');
+    'Delete only the guest notes this credential saved; the brain owner deletes any guest note on the brain host (tenxbrain delete).', 'docs/guides/guest-notes.md#save-a-guest-note-for-the-writer');
 }
 
 /**
@@ -175,7 +175,7 @@ export function guestFrontmatterRefused(why: string): OperationError {
 
 export function guestReadersInvalid(why: string): OperationError {
   return new OperationError('guest_readers_invalid', `A guest page's readable_by ${why}. Nothing was written.`,
-    'Set readable_by to exactly the brain owner and the one member or group the call speaks for (X-Gbrain-On-Behalf-Of), for example [alice-example, group:team-a].',
+    'Set readable_by to exactly the brain owner and the one member or group the call speaks for (X-tenxbrain-On-Behalf-Of), for example [alice-example, group:team-a].',
     DOCS('guest_readers_invalid'));
 }
 
@@ -194,7 +194,7 @@ export function assertGuestFrontmatter(content: unknown, note: GuestAttribution)
 export async function assertGuestReaders(engine: Pick<BrainEngine, 'getConfig'>, frontmatter: Record<string, unknown>, audience: readonly string[] | null | undefined): Promise<string> {
   if (!audience || audience.length !== 1 || audience[0] === 'guest') throw guestReadersInvalid('needs a call that speaks for exactly one member or group');
   const owner = await ownerMemberId(engine);
-  if (!owner) throw guestReadersInvalid('cannot be checked: this brain has no owner set (gbrain access owner set)');
+  if (!owner) throw guestReadersInvalid('cannot be checked: this brain has no owner set (tenxbrain access owner set)');
   const readers = normalizeReaders(frontmatter);
   const want = new Set([`member:${owner}`, audience[0]!]);
   if (!readers || readers.length !== want.size || !readers.every(r => want.has(r))) throw guestReadersInvalid('is not exactly the brain owner and the audience the call speaks for');
@@ -203,13 +203,13 @@ export async function assertGuestReaders(engine: Pick<BrainEngine, 'getConfig'>,
 
 /**
  * Publication's recheck: the source is still a guest source and the request's principal is still a listed writer. The
- * same statement sets gbrain.guest_note to the request's id (the gbrain.write_request it publishes as), which the guest-source trigger (trust/schema.ts GUEST_GUARD)
+ * same statement sets tenxbrain.guest_note to the request's id (the tenxbrain.write_request it publishes as), which the guest-source trigger (trust/schema.ts GUEST_GUARD)
  * requires of a listed writer's page write; any other write to a guest source, such as one admitted before its source
  * became a guest source, is refused there (source_writer_restricted or guest_attribution_missing) with no read here.
  */
 export async function assertGuestWriterAtPublication(tx: Pick<BrainEngine, 'executeRaw'>, row: { source_id: string; principal_kind: string; principal_id: string; id: string }): Promise<void> {
   const [guest] = await tx.executeRaw<{ writers: string[] }>(
-    "SELECT writers, set_config('gbrain.guest_note', $2, true) AS guest_note FROM guest_sources WHERE source_id = $1 FOR SHARE", [row.source_id, row.id]);
+    "SELECT writers, set_config('tenxbrain.guest_note', $2, true) AS guest_note FROM guest_sources WHERE source_id = $1 FOR SHARE", [row.source_id, row.id]);
   if (!guest || !guest.writers.includes(`${row.principal_kind}:${row.principal_id}`)) throw sourceWriterRestricted(row.source_id);
 }
 
@@ -224,6 +224,6 @@ export async function insertGuestMark(tx: Pick<BrainEngine, 'executeRaw'>, row: 
     [row.source_id, row.slug, audience, note.group, note.sender_label, row.principal_kind, row.principal_id, row.request_id]);
   if (marked.length !== 1) {
     throw new OperationError('storage_error', `The guest mark for ${row.slug} wrote ${marked.length} rows instead of one, so the guest note was not saved. Nothing was written.`,
-      'Retry the save with a new request_id; if it fails the same way, run gbrain doctor --json on the brain host and report the result.');
+      'Retry the save with a new request_id; if it fails the same way, run tenxbrain doctor --json on the brain host and report the result.');
   }
 }

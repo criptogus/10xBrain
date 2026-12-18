@@ -6,7 +6,7 @@ fixtures sha256: `ad271efc7fb94cc53170984619bb9a9346c9ca98fdec826e6d8e66046a9fd4
 
 ## The question
 
-W7 (wave 4b) gives the brain's owner a private forecast journal: every prediction with its prediction time, horizon, state and resolution, and `takes_scorecard {group_by}` with per-holder statistics. The plan's gate for W7 is $0 and synthetic (gbrain-evals `docs/plans/2026-10-07-10x-memory-advantage/PLAN.md`, wave 4, row W7). This run asks four questions:
+W7 (wave 4b) gives the brain's owner a private forecast journal: every prediction with its prediction time, horizon, state and resolution, and `takes_scorecard {group_by}` with per-holder statistics. The plan's gate for W7 is $0 and synthetic (10xbrain-evals `docs/plans/2026-10-07-10x-memory-advantage/PLAN.md`, wave 4, row W7). This run asks four questions:
 
 1. When holders differ in skill, does the per-holder Beta-shrunk accuracy rank them in their true order (**Spearman ρ**)?
 2. Does the journal answer "who was right about T" with the right set of holders (**set-F1**)?
@@ -40,7 +40,7 @@ The $0 check (`bun evals/forecast-journal/harness.ts --check`, also in the keyle
 
 1. Load every cohort: one `sources` row, 40 topic pages through `putPage`, the takes through `addTakesBatch`, and the resolutions in one update.
 2. Capture four outputs on cohort 1. Three come from a remote context with a holder allowlist covering every cohort-1 holder (an N6-style grant that can read them): `takes_list {}`, `takes_search {query: "milestone"}` and `takes_scorecard {}`. The fourth is local `takes_scorecard {}`.
-3. Apply the stated-horizon scan (`scanStatedHorizons {apply: true}`), as `gbrain takes horizon scan --apply` does. Capture the same outputs again.
+3. Apply the stated-horizon scan (`scanStatedHorizons {apply: true}`), as `10xbrain takes horizon scan --apply` does. Capture the same outputs again.
 4. For each cohort, read `scorecardGroups {groupBy: holder, minN: 10}` and `readForecastJournal`. For each topic, read `readForecastJournal {about: topic, state: resolved}`, all as of 2026-10-16.
 
 ## Measurements and decision rule

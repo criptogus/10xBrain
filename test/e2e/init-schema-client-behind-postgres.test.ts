@@ -1,6 +1,6 @@
 /**
  * #7776 on Postgres: an older binary's initSchema replayed its whole schema (CREATE OR REPLACE FUNCTION ...) over a
- * database a newer gbrain migrated, reinstalling superseded writer-fence guard bodies, then applied nothing. initSchema
+ * database a newer tenxbrain migrated, reinstalling superseded writer-fence guard bodies, then applied nothing. initSchema
  * now refuses with client_behind under the schema lock, before anything in the schema runs, and doctor's
  * schema_function_bodies check names bodies an older replay already reverted. A forced schema run of apply-migrations
  * (runMigrations under the orchestration lease) refuses the same way before its drift repairs touch the newer schema. PGLite (repo-less default):
@@ -21,14 +21,14 @@ import { forceSchemaRun, functionBody, installNewerBody, installNewerLinkSourceC
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const describeE2E = DATABASE_URL ? describe : describe.skip;
-const GUARDS = ['gbrain_count_git_canonical_sources', 'gbrain_guard_effect_protocol', 'gbrain_guard_protocol_activation',
-  'gbrain_guard_request_protocol', 'gbrain_require_managed_writer'];
+const GUARDS = ['tenxbrain_count_git_canonical_sources', 'tenxbrain_guard_effect_protocol', 'tenxbrain_guard_protocol_activation',
+  'tenxbrain_guard_request_protocol', 'tenxbrain_require_managed_writer'];
 
 describeE2E('initSchema on a database newer than the binary (#7776, Postgres)', () => {
   let admin: ReturnType<typeof postgres>;
   let engine: PostgresEngine;
   let url = '';
-  const name = `gbrain_test_behind_${randomUUID().replaceAll('-', '')}`;
+  const name = `tenxbrain_test_behind_${randomUUID().replaceAll('-', '')}`;
 
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(DATABASE_URL!);
@@ -63,7 +63,7 @@ describeE2E('initSchema on a database newer than the binary (#7776, Postgres)', 
     const error = await engine.initSchema().then(() => null, (e: unknown) => e as { code?: string; fix?: { argv?: string[]; actor?: string } });
     for (const guard of GUARDS) expect(await functionBody(engine, guard)).toContain(NEWER_BODY_MARKER);
     expect(error?.code).toBe('client_behind');
-    expect(error?.fix).toMatchObject({ argv: ['gbrain', 'upgrade'], actor: 'host_admin' });
+    expect(error?.fix).toMatchObject({ argv: ['tenxbrain', 'upgrade'], actor: 'host_admin' });
     expect(await engine.getConfig('version')).toBe(String(LATEST_VERSION + 1));
     expect(await schemaFunctionBodyDrift(engine)).toEqual({ status: 'skipped', reason: 'client_behind', version: LATEST_VERSION + 1, latest: LATEST_VERSION });
   }, 60_000);
@@ -71,10 +71,10 @@ describeE2E('initSchema on a database newer than the binary (#7776, Postgres)', 
   test('apply-migrations --force-schema (lease held) refuses client_behind and its drift repair leaves the newer constraint alone', async () => {
     await installNewerLinkSourceCheck(engine);
     const before = await linkSourceCheckDef(engine);
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-force-schema-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-force-schema-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url }));
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url }));
       const run = await forceSchemaRun(home);
       expect(run.doc?.code ?? run.out).toBe('client_behind');
       expect(run.exitCode).not.toBe(0);

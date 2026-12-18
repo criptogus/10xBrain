@@ -10,7 +10,7 @@
  *    columns, content_hash, chunker_version or chunk rows of a page that
  *    never crosses the inline threshold.
  * 3. Regenerate only for an intended inline change:
- *    GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/large-pages/inline-chunks-golden.test.ts
+ *    TENX_TEST_UPDATE_GOLDENS=1 bun test test/large-pages/inline-chunks-golden.test.ts
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
@@ -24,7 +24,7 @@ import { PAGE_INLINE_MAX_BYTES } from '../../src/core/page-size-policy.ts';
 import { inlinePageCorpus } from '../helpers/inline-page-corpus.ts';
 
 const FIXTURE = join(import.meta.dir, '..', 'fixtures', 'large-pages', 'inline-chunks-golden.json');
-const UPDATE = process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1';
+const UPDATE = process.env.TENX_TEST_UPDATE_GOLDENS === '1';
 const corpus = inlinePageCorpus();
 const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 

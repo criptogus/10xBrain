@@ -20,7 +20,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
 import { __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -142,7 +142,7 @@ describe('reservation and engine guards', () => {
   });
 });
 
-describe('gbrain profile output', () => {
+describe('tenxbrain profile output', () => {
   const fact = (claim: string, facet: string | null) => ({ fact_id: 'f1', source_id: 'default', facet, claim, provenance: null, content_origin: 'user_said',
     valid_from: '2026-01-01', visibility: 'private' as const, confidence: 1 });
   const empty = { facets: [], constraints: [], relationships: [], preferences: [], withheld: 0 };
@@ -270,7 +270,7 @@ describe('profile core on a single-user keyless brain (local CLI)', () => {
 describe('profile core on a member-less brain (unbound remote credential, repo-less)', () => {
   let engine: BrainEngine;
   let token = '';
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const call = async (op: string, params: R) => {
     const out = await dispatchToolCall(engine, op, params, { remote: true, transport: 'http', sourceId: 'default',
       auth: await provider().verifyAccessToken(token) as unknown as AuthInfo });
@@ -304,7 +304,7 @@ describe('profile core on a member-less brain (unbound remote credential, repo-l
     expect(read.json.profile.facets.map((f: R) => f.claim)).toEqual(['Eats vegetarian canaryunbounddiet']);
     expect(read.json.profile.withheld).toBe(1);
     expect(read.all).toContain('profile_private_hidden');
-    expect(read.all).toContain('gbrain access owner set');
+    expect(read.all).toContain('tenxbrain access owner set');
     expect(read.all).not.toContain('canaryunboundallergy');
     expect(String(read.json.text)).toContain('[notice] 1 private profile fact is hidden from this credential');
 
@@ -317,7 +317,7 @@ describe('profile core on a member-less brain (unbound remote credential, repo-l
 describe('profile core with the owner found by a person page in another source (repo-less)', () => {
   let engine: BrainEngine;
   let token = '';
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const sourceOf = async (needle: string) => (await engine.executeRaw<R>('SELECT source_id, entity_slug FROM facts WHERE fact LIKE $1 AND expired_at IS NULL', ['%' + needle + '%']))[0];
   beforeAll(async () => {
     engine = new PGLiteEngine();
@@ -377,7 +377,7 @@ describe('profile core with the owner found by a person page in another source (
 describe('a bound owner\'s private profile fact survives a facts rebuild from its member page fence (repo-less)', () => {
   let engine: BrainEngine;
   let token = '';
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const remote = async (op: string, params: R) => dispatchToolCall(engine, op, params,
     { remote: true, transport: 'http', sourceId: 'people-src', auth: await provider().verifyAccessToken(token) as unknown as AuthInfo });
   beforeAll(async () => {
@@ -453,7 +453,7 @@ describe('the owner profile survives an owner identity change, and a null visibi
 describe('profile core with members (remote callers, repo-less)', () => {
   let engine: BrainEngine;
   const tokens: Record<string, string> = {};
-  const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const call = async (who: string, op: string, params: R) => {
     const out = await dispatchToolCall(engine, op, params, { remote: true, transport: 'http', sourceId: 'default',
       auth: await provider().verifyAccessToken(tokens[who]!) as unknown as AuthInfo });

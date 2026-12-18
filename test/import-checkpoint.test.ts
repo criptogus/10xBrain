@@ -32,7 +32,7 @@ function restoreStderr() {
 }
 
 beforeEach(() => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-checkpoint-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-checkpoint-'));
   cpPath = join(workDir, 'import-checkpoint.json');
 });
 
@@ -54,7 +54,7 @@ describe('loadCheckpoint', () => {
   test('returns null when dir mismatches the current run', () => {
     const cp: ImportCheckpoint = {
       schema_version: 1,
-      owner: 'gbrain',
+      owner: 'tenxbrain',
       kind: 'import',
       dir: '/other/brain',
       completedPaths: ['a.md'],
@@ -93,7 +93,7 @@ describe('loadCheckpoint', () => {
   test('returns null when dir is relative (#1728 — CWD-dependent identity)', () => {
     writeFileSync(cpPath, JSON.stringify({
       schema_version: 1,
-      owner: 'gbrain',
+      owner: 'tenxbrain',
       kind: 'import',
       dir: '.',
       completedPaths: ['a.md'],
@@ -126,7 +126,7 @@ describe('loadCheckpoint', () => {
   test('returns the checkpoint for valid v0.33.2 payload', () => {
     const cp: ImportCheckpoint = {
       schema_version: 1,
-      owner: 'gbrain',
+      owner: 'tenxbrain',
       kind: 'import',
       dir: '/tmp/example-brain',
       completedPaths: ['meetings/2026-05-13.md', 'concepts/foo.md'],
@@ -139,7 +139,7 @@ describe('loadCheckpoint', () => {
     expect(loaded?.completedPaths).toEqual(['meetings/2026-05-13.md', 'concepts/foo.md']);
     expect(loaded?.timestamp).toBe('2026-05-14T12:34:56Z');
     expect(loaded?.schema_version).toBe(1);
-    expect(loaded?.owner).toBe('gbrain');
+    expect(loaded?.owner).toBe('tenxbrain');
     expect(loaded?.kind).toBe('import');
   });
 
@@ -151,7 +151,7 @@ describe('loadCheckpoint', () => {
     }));
     const loaded = loadCheckpoint(cpPath, '/tmp/example-brain');
     expect(loaded?.schema_version).toBe(1);
-    expect(loaded?.owner).toBe('gbrain');
+    expect(loaded?.owner).toBe('tenxbrain');
     expect(loaded?.kind).toBe('import');
     expect(loaded?.dir).toBe('/tmp/example-brain');
   });
@@ -161,7 +161,7 @@ describe('saveCheckpoint', () => {
   test('round-trips through loadCheckpoint', () => {
     const cp: ImportCheckpoint = {
       schema_version: 1,
-      owner: 'gbrain',
+      owner: 'tenxbrain',
       kind: 'import',
       dir: '/tmp/example-brain',
       completedPaths: ['a.md', 'b.md', 'c.md'],
@@ -176,7 +176,7 @@ describe('saveCheckpoint', () => {
   test('serializes completedPaths sorted (deterministic output)', () => {
     saveCheckpoint(cpPath, {
       schema_version: 1,
-      owner: 'gbrain',
+      owner: 'tenxbrain',
       kind: 'import',
       dir: '/tmp/example-brain',
       completedPaths: ['z.md', 'a.md', 'm.md'],
@@ -184,7 +184,7 @@ describe('saveCheckpoint', () => {
     });
     const onDisk = JSON.parse(readFileSync(cpPath, 'utf-8'));
     expect(onDisk.schema_version).toBe(1);
-    expect(onDisk.owner).toBe('gbrain');
+    expect(onDisk.owner).toBe('tenxbrain');
     expect(onDisk.kind).toBe('import');
     expect(onDisk.completedPaths).toEqual(['a.md', 'm.md', 'z.md']);
   });
@@ -192,7 +192,7 @@ describe('saveCheckpoint', () => {
   test('atomic-ish write — no stray .tmp file after success', () => {
     saveCheckpoint(cpPath, {
       schema_version: 1,
-      owner: 'gbrain',
+      owner: 'tenxbrain',
       kind: 'import',
       dir: '/tmp/example-brain',
       completedPaths: ['a.md'],
@@ -208,7 +208,7 @@ describe('saveCheckpoint', () => {
     expect(() =>
       saveCheckpoint(badPath, {
         schema_version: 1,
-        owner: 'gbrain',
+        owner: 'tenxbrain',
         kind: 'import',
         dir: '/tmp/example-brain',
         completedPaths: ['a.md'],

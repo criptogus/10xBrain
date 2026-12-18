@@ -19,7 +19,7 @@ cd "$ROOT"
 
 # W0 fix-wave (Tier-1 #11): self-test seam — the guard harness points this at
 # a known-bad fixture tree and asserts exit 1.
-SCAN_ROOT="${GBRAIN_GUARD_ROOT:-src/}"
+SCAN_ROOT="${TENX_GUARD_ROOT:-src/}"
 
 # Match the interpolated form: ${JSON.stringify(...)}::jsonb
 #
@@ -50,7 +50,7 @@ MAX_STALLED_PATTERN='max_stalled\s+INTEGER\s+NOT\s+NULL\s+DEFAULT\s+1\b'
 # Schema sources, resolved under the fixture root in self-test mode. Refactor
 # wave 1 moves DDL into src/core/schema-migrations/ (one file per migration)
 # and a generated PGLite template; both are scanned from their first commit.
-SCHEMA_BASE="${GBRAIN_GUARD_ROOT:-.}"
+SCHEMA_BASE="${TENX_GUARD_ROOT:-.}"
 SCHEMA_FILES=()
 for f in src/schema.sql src/core/migrate.ts src/core/pglite-schema.ts src/core/pglite-schema.generated.ts src/core/schema-embedded.generated.ts; do
   [ -f "$SCHEMA_BASE/$f" ] && SCHEMA_FILES+=("$SCHEMA_BASE/$f")
@@ -75,9 +75,9 @@ echo "OK: max_stalled defaults are 5 in all schema sources"
 # catches it. `set -e` propagates its non-zero exit.
 # Under a fixture root, scan that root; the AST-lite scanner takes roots as argv.
 if command -v node >/dev/null 2>&1; then
-  node scripts/check-jsonb-params.mjs ${GBRAIN_GUARD_ROOT:+"$GBRAIN_GUARD_ROOT"}
+  node scripts/check-jsonb-params.mjs ${TENX_GUARD_ROOT:+"$TENX_GUARD_ROOT"}
 elif command -v bun >/dev/null 2>&1; then
-  bun scripts/check-jsonb-params.mjs ${GBRAIN_GUARD_ROOT:+"$GBRAIN_GUARD_ROOT"}
+  bun scripts/check-jsonb-params.mjs ${TENX_GUARD_ROOT:+"$TENX_GUARD_ROOT"}
 else
   echo "WARN: neither node nor bun on PATH; skipping check-jsonb-params.mjs" >&2
 fi

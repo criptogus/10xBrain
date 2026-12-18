@@ -2,7 +2,7 @@
  * #6761: doctor facts_extraction_health reports its 24 h `facts:absorb`
  * incident count as history (a rolling window, with the time it ages out)
  * apart from current state: the facts-absorb jobs still dead, each with the
- * `gbrain jobs retry <id>` fix. Status thresholds are unchanged.
+ * `tenxbrain jobs retry <id>` fix. Status thresholds are unchanged.
  *
  * 1. Protects: ten incidents with no dead job say there is nothing to retry and
  *    when the count ages out, without "tune the gate" advice; a dead job is
@@ -74,7 +74,7 @@ describe('facts_extraction_health separates history from jobs still dead (#6761)
     expect(result.message).toContain('0 jobs still dead');
     expect(result.message).toContain('No facts-absorb job is unresolved');
     expect(result.message).not.toContain('tune the gate');
-    expect(result.message).not.toContain('gbrain jobs retry');
+    expect(result.message).not.toContain('tenxbrain jobs retry');
     expect(result.fix).toBeUndefined();
     const facts = (result.details as Record<string, any>).facts_absorb;
     expect(facts).toMatchObject({ incidents_24h: 10, jobs_still_dead: 0, dead_jobs: [] });
@@ -89,12 +89,12 @@ describe('facts_extraction_health separates history from jobs still dead (#6761)
     expect(result.status).toBe('warn');
     expect(result.message).toContain('10 incidents in 24 h (rolling, ages out at ');
     expect(result.message).toContain('1 job still dead');
-    expect(result.message).toContain(`gbrain jobs retry ${id}`);
+    expect(result.message).toContain(`tenxbrain jobs retry ${id}`);
     expect((result.details as Record<string, any>).facts_absorb).toMatchObject({ jobs_still_dead: 1,
       dead_jobs: [{ id, slug: 'notes/page-7', source_id: 'default', status: 'dead' }] });
-    expect(result.fix).toMatchObject({ argv: ['gbrain', 'jobs', 'retry', String(id)], consent: ['paid'], actor: 'agent',
-      mcp: { tool: 'retry_job', arguments: { id } }, verify: { argv: ['gbrain', 'doctor', '--only', 'facts_extraction_health', '--json'] } });
-    expect(finalizeCheckFixes([result], cliRenderContext())[0].fix).toMatchObject({ next: 'ask_user', command: `gbrain jobs retry ${id}` });
+    expect(result.fix).toMatchObject({ argv: ['tenxbrain', 'jobs', 'retry', String(id)], consent: ['paid'], actor: 'agent',
+      mcp: { tool: 'retry_job', arguments: { id } }, verify: { argv: ['tenxbrain', 'doctor', '--only', 'facts_extraction_health', '--json'] } });
+    expect(finalizeCheckFixes([result], cliRenderContext())[0].fix).toMatchObject({ next: 'ask_user', command: `tenxbrain jobs retry ${id}` });
     const callable = finalizeCheckFixes([result], { transport: 'stdio', isCallable: op => op === 'retry_job', preapproved: () => false })[0];
     expect(callable.fix).toMatchObject({ next: 'ask_user', mcp: { tool: 'retry_job', arguments: { id } } });
     const notCallable = finalizeCheckFixes([result], { transport: 'stdio', isCallable: () => false, preapproved: () => false })[0];
@@ -110,7 +110,7 @@ describe('facts_extraction_health separates history from jobs still dead (#6761)
     expect(result.status).toBe('warn');
     expect(result.message).toContain('1 job still dead');
     expect(result.message).toContain(`job ${agedId} for notes/page-4`);
-    expect(result.fix).toMatchObject({ argv: ['gbrain', 'jobs', 'retry', String(agedId)] });
+    expect(result.fix).toMatchObject({ argv: ['tenxbrain', 'jobs', 'retry', String(agedId)] });
   });
 
   test('a backstop-queued job (slug and source, no page_id) is superseded by a later completed job for the same page', async () => {
@@ -131,7 +131,7 @@ describe('facts_extraction_health separates history from jobs still dead (#6761)
     const result = await check();
     expect(result.status).toBe('warn');
     expect(result.message).toContain('1 job still dead');
-    expect(result.fix).toMatchObject({ argv: ['gbrain', 'jobs', 'retry', String(id)] });
+    expect(result.fix).toMatchObject({ argv: ['tenxbrain', 'jobs', 'retry', String(id)] });
   });
 });
 
@@ -139,11 +139,11 @@ describe('fix envelope: a dead job to a verified clear through the real CLI', ()
   let home: string;
   let jobId: number;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-6761-journey-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-6761-journey-'));
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
-    await withEnv({ HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const db = new PGLiteEngine();
-      await db.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+      await db.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
       try { await incidents(db, 1); jobId = await factsJob(db, 'dead', 5); } finally { await db.disconnect(); }
     });
   }, 180_000);
@@ -155,10 +155,10 @@ describe('fix envelope: a dead job to a verified clear through the real CLI', ()
     expect(found.message).toContain('1 job still dead');
     expect(found.fix.next).toBe('ask_user');
     expect(found.fix.user_message).toContain(`job ${jobId}`);
-    expect(found.fix.argv.slice(0, 4)).toEqual(['gbrain', 'jobs', 'retry', String(jobId)]);
+    expect(found.fix.argv.slice(0, 4)).toEqual(['tenxbrain', 'jobs', 'retry', String(jobId)]);
     const retried = await gb(home, found.fix.argv.slice(1));
     expect(retried.exitCode).toBe(0);
-    expect(found.fix.verify.argv.slice(0, 5)).toEqual(['gbrain', 'doctor', '--only', 'facts_extraction_health', '--json']);
+    expect(found.fix.verify.argv.slice(0, 5)).toEqual(['tenxbrain', 'doctor', '--only', 'facts_extraction_health', '--json']);
     const verified = oneDocument(await gb(home, found.fix.verify.argv.slice(1)), 'doctor verify');
     const cleared = (verified.checks as Array<Record<string, any>>).find(c => c.name === 'facts_extraction_health')!;
     expect(cleared.fix).toBeUndefined();

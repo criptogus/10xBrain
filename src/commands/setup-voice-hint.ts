@@ -156,7 +156,7 @@ export function inspectVoiceHint(path: string, expected?: string): { state: Voic
   if (probe.state === 'absent') return { state: 'absent' };
   if (probe.state === 'damaged') return { state: 'damaged' };
   const body = probe.interior ?? '';
-  const m = /<!-- gbrain voice-hint v(\d+)/.exec(body);
+  const m = /<!-- tenxbrain voice-hint v(\d+)/.exec(body);
   const version = m ? Number(m[1]) : undefined;
   if (expected !== undefined) return { state: body === expected ? 'current' : 'stale', version };
   return { state: version === VOICE_HINT_VERSION ? 'current' : 'stale', version };
@@ -314,7 +314,7 @@ function syncVoiceHintLocked(opts: {
     record('installed', created || (prior?.created_file === true));
     return out('write', `voice-hint block ${before.state === 'stale' ? 'upgraded in' : created ? 'in new file' : 'appended to'} ${target.path}`);
   } catch (e) {
-    return out('preserve', `${target.path} could not be updated (${e instanceof Error ? e.message : String(e)}); ${mutated ? 'check file and ledger state with gbrain doctor' : 'nothing else was changed'}`);
+    return out('preserve', `${target.path} could not be updated (${e instanceof Error ? e.message : String(e)}); ${mutated ? 'check file and ledger state with tenxbrain doctor' : 'nothing else was changed'}`);
   }
 }
 
@@ -387,7 +387,7 @@ function removeVoiceHintLocked(opts: { harness: string; path: string; dryRun: bo
         if (opts.recordDeclined) {
           upsertVoiceHintLedger({
             harness: opts.harness, path: opts.path, status: 'declined', block_version: VOICE_HINT_VERSION,
-            writer: `gbrain setup ${opts.harness}`, created_file: false, updated_at: new Date().toISOString(),
+            writer: `tenxbrain setup ${opts.harness}`, created_file: false, updated_at: new Date().toISOString(),
           });
         } else {
           dropVoiceHintLedger(opts.harness, opts.path);
@@ -404,12 +404,12 @@ function removeVoiceHintLocked(opts: { harness: string; path: string; dryRun: bo
       if (opts.recordDeclined) {
         upsertVoiceHintLedger({
           harness: opts.harness, path: opts.path, status: 'declined', block_version: VOICE_HINT_VERSION,
-          writer: `gbrain setup ${opts.harness}`, created_file: false, updated_at: new Date().toISOString(),
+          writer: `tenxbrain setup ${opts.harness}`, created_file: false, updated_at: new Date().toISOString(),
         });
       } else {
         dropVoiceHintLedger(opts.harness, opts.path);
       }
-      return out('remove', `voice-hint block from ${opts.path}${deleteFile ? ' (file removed: gbrain created it and nothing else was in it)' : ''}`);
+      return out('remove', `voice-hint block from ${opts.path}${deleteFile ? ' (file removed: tenxbrain created it and nothing else was in it)' : ''}`);
     }
     return out('remove', `voice-hint block from ${opts.path}`);
   } catch (e) {
@@ -541,7 +541,7 @@ export function voiceHintSetupStep(opts: {
         if (decision.value === 'accepted' && !isVoiceHintCapableHarness(opts.harness)) {
           return preserveErr(voiceHintUnsupportedRefusal(opts.harness).message, inspected.state);
         }
-        return syncVoiceHintLocked({ target: opts.target, decision, writer: `gbrain setup ${opts.harness}`, dryRun: opts.dryRun });
+        return syncVoiceHintLocked({ target: opts.target, decision, writer: `tenxbrain setup ${opts.harness}`, dryRun: opts.dryRun });
       },
       (why) => preserveErr(`${why}; ${opts.target.path} was left as it was`),
     );
@@ -561,11 +561,11 @@ export function voiceHintSetupStep(opts: {
     return preserveErr(`${opts.target.path} could not be read (${inspected.error ?? 'unreadable'}); nothing was changed`, 'unreadable');
   }
   const decision = resolveVoiceHintDecision(undefined, prior);
-  return syncVoiceHint({ target: opts.target, decision, writer: `gbrain setup ${opts.harness}`, dryRun: opts.dryRun });
+  return syncVoiceHint({ target: opts.target, decision, writer: `tenxbrain setup ${opts.harness}`, dryRun: opts.dryRun });
 }
 
 /**
- * Read-only view for `gbrain doctor --only harness_wiring`.
+ * Read-only view for `tenxbrain doctor --only harness_wiring`.
  * Returns `[]` when no voice-hint ledger exists and no tracked instruction
  * file holds a voice-hint marker (keeping plain-install doctor JSON
  * byte-for-byte unchanged).
@@ -611,8 +611,8 @@ export function voiceHintViews(): VoiceHintView[] {
     const skipInstructions = (bf?.status === 'declined' && bfOnDisk !== 'current' && bfOnDisk !== 'stale') || (bf === undefined && (bfOnDisk === 'no_file' || bfOnDisk === 'absent'));
     const keepLiveInstructions = !skipInstructions && bf?.status !== 'installed' && (bfOnDisk === 'current' || bfOnDisk === 'stale');
     const refresh_argv = [
-      'gbrain', 'setup', harness, '--instructions-only',
-      ...(access?.kind === 'mcp' && access.server !== 'gbrain' ? ['--name', access.server] : []),
+      'tenxbrain', 'setup', harness, '--instructions-only',
+      ...(access?.kind === 'mcp' && access.server !== 'tenxbrain' ? ['--name', access.server] : []),
       ...(access?.kind === 'mcp' && access.surface ? ['--surface', access.surface] : []),
       ...(access?.kind === 'mcp' && access.serves === 'several' ? ['--serves', 'several'] : []),
       ...(skipInstructions ? ['--no-instructions'] : keepLiveInstructions ? ['--instructions'] : []),

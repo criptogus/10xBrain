@@ -1,8 +1,8 @@
 /**
- * GST-363 (PR 1): `gbrain setup <harness> --serves one|several`. Setup stays engine-free, so every brain read and
- * write here is a child of the absolute launcher (as `gbrain init` is):
+ * GST-363 (PR 1): `tenxbrain setup <harness> --serves one|several`. Setup stays engine-free, so every brain read and
+ * write here is a child of the absolute launcher (as `tenxbrain init` is):
  *
- *   - `gbrain access serves --json` reads whether the brain serves several people and the member the stdio server
+ *   - `tenxbrain access serves --json` reads whether the brain serves several people and the member the stdio server
  *     reads as. An existing brain it cannot read refuses (setup_serves_unreadable). A one-person setup (the default)
  *     on a brain that serves several people refuses (setup_serves_several) unless this harness's entry or config
  *     mcp.stdio_member binds the stdio connection. --stdio-member <enabled member> on claude-code or codex writes
@@ -10,9 +10,9 @@
  *     only that harness on this machine, PGLite or Postgres; setup refuses the flag where a shared-stdio harness
  *     (sharedStdioHarness) is installed. A rewrite carries an entry's own member forward and never adds one. The
  *     brain-first text says the connection is already scoped only once it is bound.
- *   - `--serves several --members a,b` runs `gbrain access serves several --yes --json` (members, one folder rule per
+ *   - `--serves several --members a,b` runs `tenxbrain access serves several --yes --json` (members, one folder rule per
  *     member, one bound key per member in a 0600 file) and proves the labels with one bound read per member
- *     per other member (`gbrain find people/<other>/ --as <member> --json`): none returns a page.
+ *     per other member (`tenxbrain find people/<other>/ --as <member> --json`): none returns a page.
  *   - GBRA-585 D: on a brain with no owner it also names one: --owner <id>, else the login name as a member id
  *     (loginOwnerId), passed to the child as --owner. An existing owner is kept and no credential is rebound.
  *   - GBRA-585 C: turning a one-person brain shared while it holds open pages refuses (setup_history_choice_required)
@@ -30,7 +30,7 @@ import { isThinClient, loadConfig, loadConfigFileOnly } from '../core/config.ts'
 import { getCliOptions } from '../core/cli-options.ts';
 import { companyRuleLines, readRoster, readsLines, rosterEmpty, type ServesReceipt, type ServesStatus, receiptLines, receiptOk } from './access-serves.ts';
 
-/** `source`: the source the members are labelled in, the harness's pinned source (--source, GBRAIN_SOURCE or a Codex receipt); unset, the labelling child resolves the brain's own (sources.default). `brain` and `team` are the run's --shape, so a pin on the company source adds it before labelling. */
+/** `source`: the source the members are labelled in, the harness's pinned source (--source, TENX_SOURCE or a Codex receipt); unset, the labelling child resolves the brain's own (sources.default). `brain` and `team` are the run's --shape, so a pin on the company source adds it before labelling. */
 export interface ServesFlags { serves?: 'one' | 'several'; members?: string; membersFile?: string; source?: string; stdioMember?: string; labelledOnly?: boolean; openHistory?: boolean; owner?: string; brain?: BrainShape; team?: boolean; dryRun: boolean }
 
 /** GBRA-585 D: the login name of the person running setup as a member id (lower-cased, other characters as '-'), or null when none fits. */
@@ -46,7 +46,7 @@ function servesOwner(flags: ServesFlags, harness: string, roster: string[]): Ser
   if (flags.owner) return { id: flags.owner, from: 'flag' };
   const id = loginOwnerId();
   return id ? { id, from: 'login' } : opError('invalid_params', `Setup names the brain owner from your login name, and it does not make a member id; nothing was written.`,
-    `Name the owner yourself: run gbrain setup ${harness} --serves several --members ${roster.join(',')} again with --owner followed by the owner's member id.`);
+    `Name the owner yourself: run tenxbrain setup ${harness} --serves several --members ${roster.join(',')} again with --owner followed by the owner's member id.`);
 }
 
 export interface ServesOwner { id: string; from: 'flag' | 'login' }
@@ -83,7 +83,7 @@ export interface ServesOutcome {
   receipt?: ServesReceipt;
   proof?: ProofLine[];
   stdio?: { member: string | null; action: 'write' | 'keep' | 'remove' | 'unbound'; detail: string };
-  /** GBRA-585: on PGLite, what serving several people over `gbrain serve --http` costs the admin, and the move to Postgres. */
+  /** GBRA-585: on PGLite, what serving several people over `tenxbrain serve --http` costs the admin, and the move to Postgres. */
   engine?: string;
   /** GBRA-585 D: where the owner setup asked the child to name came from. */
   owner_from?: ServesOwner['from'];
@@ -94,13 +94,13 @@ export interface ServesOutcome {
   error?: string;
 }
 
-/** GBRA-585: a PGLite brain is opened by one process at a time, so a running `gbrain serve --http` blocks most admin commands. */
-export const PGLITE_SEVERAL_NOTE = 'PGLite lets one process at a time open this brain, so while gbrain serve --http runs for the members, '
+/** GBRA-585: a PGLite brain is opened by one process at a time, so a running `tenxbrain serve --http` blocks most admin commands. */
+export const PGLITE_SEVERAL_NOTE = 'PGLite lets one process at a time open this brain, so while tenxbrain serve --http runs for the members, '
   + 'admin commands (access, sources, auth) and most reads refuse with pglite_busy until it stops, and every member\'s connection drops while it is down; '
-  + 'page and fact writes (put, remember) still work through it. For a brain several people use, move to Postgres first: gbrain migrate --to postgres (docs/ENGINES.md#pglite-live-serve)';
+  + 'page and fact writes (put, remember) still work through it. For a brain several people use, move to Postgres first: tenxbrain migrate --to postgres (docs/ENGINES.md#pglite-live-serve)';
 
 /**
- * GST-4043: a gbrain child on the brain setup was run against (chosenBrainEnv: an explicit --brain, else what the harness
+ * GST-4043: a tenxbrain child on the brain setup was run against (chosenBrainEnv: an explicit --brain, else what the harness
  * resolves); a thin client ignores the variable, where an explicit --brain refuses.
  */
 function child(launcher: string, args: string[], env: Record<string, string> = {}, timeoutMs?: number): { ok: boolean; stdout: string; stderr: string } {
@@ -135,12 +135,12 @@ export function ensureSoloSetupAudience(
   }
   if (!fileCfg || isThinClient(fileCfg)) return false;
   if (opts.multiUser || opts.servesStatus?.serves === 'several') {
-    const clear = child(launcher, ['config', 'unset', 'brain.audience'], { GBRAIN_SETUP_AUTO_AUDIENCE: 'clear' });
+    const clear = child(launcher, ['config', 'unset', 'brain.audience'], { TENX_SETUP_AUTO_AUDIENCE: 'clear' });
     return clear.ok && clear.stdout.includes('Cleared auto-stamped');
   }
   const fileAud = fileCfg.brain?.audience?.trim().toLowerCase();
   if (fileAud === 'personal' || fileAud === 'shared') return false;
-  const set = child(launcher, ['config', 'set', 'brain.audience', 'personal'], { GBRAIN_SETUP_AUTO_AUDIENCE: '1' });
+  const set = child(launcher, ['config', 'set', 'brain.audience', 'personal'], { TENX_SETUP_AUTO_AUDIENCE: '1' });
   return set.ok && set.stdout.includes('Auto-stamped');
 }
 
@@ -149,7 +149,7 @@ export function servesRoster(flags: ServesFlags, harness: string): string[] | Op
   if (flags.serves !== 'several') return [];
   try {
     const roster = readRoster(flags.members, flags.membersFile);
-    return roster.length ? roster : rosterEmpty(`gbrain setup ${harness} --serves several`) as OperationError;
+    return roster.length ? roster : rosterEmpty(`tenxbrain setup ${harness} --serves several`) as OperationError;
   } catch (e) {
     if (e instanceof OperationError) return e;
     return opError('invalid_params', `--members-file could not be read: ${(e as Error).message}`, 'Pass a readable file with one member id per line.');
@@ -160,13 +160,13 @@ export function servesRoster(flags: ServesFlags, harness: string): string[] | Op
 export function readServesStatus(launcher: string, opts?: { timeoutMs?: number }): { status: ServesStatus } | { error: string } {
   const r = child(launcher, ['access', 'serves', '--json', '--no-open-pages'], {}, opts?.timeoutMs);
   const status = r.ok ? parsed<ServesStatus>(r.stdout) : null;
-  return status && 'serves' in status ? { status } : { error: (r.stderr || r.stdout).trim() || 'gbrain access serves --json printed nothing' };
+  return status && 'serves' in status ? { status } : { error: (r.stderr || r.stdout).trim() || 'tenxbrain access serves --json printed nothing' };
 }
 
 export function servesUnreadable(error: string, harness: string): OperationError {
   return opError('setup_serves_unreadable', `Setup could not read whether this brain serves several people (${error.split('\n')[0]}), so it cannot tell whether the ${harness} connection would read for everyone. Nothing was written.`,
-    'Run gbrain access serves --json to see why the brain cannot be read, fix that, then run setup again.',
-    { fix: { argv: ['gbrain', 'access', 'serves', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: shows whom the brain serves, or the error that stops setup reading it.' } });
+    'Run tenxbrain access serves --json to see why the brain cannot be read, fix that, then run setup again.',
+    { fix: { argv: ['tenxbrain', 'access', 'serves', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: shows whom the brain serves, or the error that stops setup reading it.' } });
 }
 
 /** The refusal for a one-person setup that would write an unbound connection on a brain that serves several people. */
@@ -174,13 +174,13 @@ export function servesOneRefusal(status: ServesStatus | null, harness: string, e
   if (!status || status.serves !== 'several' || status.stdio_member || (entry.member && status.enabled_members.includes(entry.member))) return null;
   if (!entry.member && entry.previous) return null;
   const why = status.from === 'config' ? 'config access.serves is several' : `it has ${status.enabled_members.length} enabled members (${status.enabled_members.join(', ')})`;
-  const argv = ['gbrain', 'setup', harness, '--serves', 'several', '--members', status.enabled_members.join(',') || '<id,...>'];
+  const argv = ['tenxbrain', 'setup', harness, '--serves', 'several', '--members', status.enabled_members.join(',') || '<id,...>'];
   return opError('setup_serves_several',
     `This brain serves several people (${why}), and the ${harness} connection setup would write is bound to nobody, so it would read every page no rule restricts for whoever asks. Nothing was written.`,
     `Run ${argv.join(' ')} to label each person; add --stdio-member <member> only for a harness that one person alone uses.`,
     { fix: { argv, consent: ['credentials'], actor: 'user', ask_user: true, requires_exclusive: false,
       why: 'Adds a member, a folder only that member reads and a bound key for each person; the stdio server stays unbound unless the user names --stdio-member.',
-      verify: { argv: ['gbrain', 'access', 'serves', '--json'] } } });
+      verify: { argv: ['tenxbrain', 'access', 'serves', '--json'] } } });
 }
 
 /**
@@ -201,7 +201,7 @@ export function historyRefusal(status: ServesStatus | null, preview: ServesRecei
   const pin = owner && (owner.from === 'flag' || (owner.id === ownerId && labelled.length < roster.length)) ? ['--owner', owner.id] : [];
   const brain = getCliOptions().brain;
   const at = brain ? ['--brain', brain] : [];
-  const argvFor = (members: string[]) => ['gbrain', ...at, 'setup', harness, ...shapeArgv(flags.brain, !!flags.team), '--serves', 'several', '--members', members.join(','), ...(flags.source ? ['--source', flags.source] : []), ...pin];
+  const argvFor = (members: string[]) => ['tenxbrain', ...at, 'setup', harness, ...shapeArgv(flags.brain, !!flags.team), '--serves', 'several', '--members', members.join(','), ...(flags.source ? ['--source', flags.source] : []), ...pin];
   const keep = [...argvFor(labelled.length ? labelled : roster), '--labelled-only'];
   const share = [...argvFor(roster), '--open-history'];
   const ownerOut = ownerId && labelled.length && labelled.length < roster.length ? `; the owner ${ownerId} reads the whole brain, so it is never labelled-only and stays out of that run's --members` : '';
@@ -210,7 +210,7 @@ export function historyRefusal(status: ServesStatus | null, preview: ServesRecei
     `Pick one: ${keep.join(' ')} keeps that history private (each member reads only pages labelled for them; with the company shape, setup adds one company/ rule so they read the company pages${ownerOut}), or ${share.join(' ')} lets every member read it.`,
     { fix: { argv: keep, consent: ['credentials'], actor: 'user', ask_user: true, requires_exclusive: false,
       why: 'Keeps the existing pages from the members; ask the user, who may instead choose --open-history so the members read them.',
-      verify: { argv: ['gbrain', ...at, 'access', 'serves', '--json'] } } });
+      verify: { argv: ['tenxbrain', ...at, 'access', 'serves', '--json'] } } });
 }
 
 /** --serves several: the labelling child (preview on a dry run) and, when applied, one bound read per member. */
@@ -222,7 +222,7 @@ function runServesSeveral(launcher: string, roster: string[], flags: ServesFlags
   const r = child(launcher, servesArgv(roster, flags, owner, !flags.dryRun));
   const receipt = parsed<ServesReceipt>(r.stdout);
   const from = owner ? { owner_from: owner.from } : {};
-  if (!receipt || !('members' in receipt)) return { mode: 'several', ...from, error: (r.stderr || r.stdout).trim() || 'gbrain access serves several failed' };
+  if (!receipt || !('members' in receipt)) return { mode: 'several', ...from, error: (r.stderr || r.stdout).trim() || 'tenxbrain access serves several failed' };
   if (flags.dryRun || receipt.error || !receipt.applied) return { mode: 'several', ...from, receipt };
   const source = flags.source ? ['--source-id', flags.source] : [];
   const read = (member: string, prefix: string, limit: number) => {
@@ -258,7 +258,7 @@ export function servesPreflight(flags: ServesFlags, launcher: string, harness: s
   if (roster instanceof OperationError) return roster;
   const named = flags.stdioMember;
   if (named && flags.serves === 'several' && !roster.includes(named)) return opError('invalid_params', `--stdio-member ${named} is not one of the people in --members; nothing was written.`, 'Name a member listed in --members.');
-  if (named && flags.serves !== 'several' && !hasBrain) return opError('invalid_params', `--stdio-member ${named} names a member, and this brain does not exist yet, so it has none; nothing was written.`, `Label the people it serves in the same run: gbrain setup ${harness} --serves several --members <ids> --stdio-member ${named}.`);
+  if (named && flags.serves !== 'several' && !hasBrain) return opError('invalid_params', `--stdio-member ${named} names a member, and this brain does not exist yet, so it has none; nothing was written.`, `Label the people it serves in the same run: tenxbrain setup ${harness} --serves several --members <ids> --stdio-member ${named}.`);
   if ((flags.serves === 'several' || named) && liveOurs) {
     return opError('setup_owner_conflict', `A live stdio serve started by this registration holds the PGLite brain, and ${flags.serves === 'several' ? 'labelling several people needs to write to it' : `checking that ${named} is an enabled member needs to read it`}; nothing was written.`,
       `Quit the ${harness} session that started it, then run setup again.`, { reason: 'live_serve', docs: 'docs/guides/repair.md#setup-owner-conflict' });
@@ -271,7 +271,7 @@ export function servesPreflight(flags: ServesFlags, launcher: string, harness: s
     if (owner instanceof OperationError) return owner;
     const ask = status?.serves === 'one' && !flags.labelledOnly && !flags.openHistory;
     const companyFirst = ask && labelsInCompany(flags.brain, !!flags.team, flags.source) && companySourceFirst(launcher, true).action === 'created';
-    const run = !ask ? null : companyFirst ? child(launcher, servesArgv(roster, { ...flags, source: undefined }, owner, false), { GBRAIN_SOURCE: '' })
+    const run = !ask ? null : companyFirst ? child(launcher, servesArgv(roster, { ...flags, source: undefined }, owner, false), { TENX_SOURCE: '' })
       : child(launcher, servesArgv(roster, flags, owner, false));
     const preview = run ? parsed<ServesReceipt>(run.stdout) : null;
     const said = run ? `${run.stdout}\n${run.stderr}` : '';
@@ -282,7 +282,7 @@ export function servesPreflight(flags: ServesFlags, launcher: string, harness: s
   if (named && !status?.enabled_members.includes(named)) {
     return opError('invalid_params', `--stdio-member ${named} is not an enabled member of this brain, so the ${harness} sessions would read as nobody; nothing was written.`,
       `Name one of: ${status?.enabled_members.join(', ') || '(none yet; label them with --serves several --members <ids>)'}.`,
-      { fix: { argv: ['gbrain', 'access', 'serves', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: lists the enabled members a --stdio-member may name.' } });
+      { fix: { argv: ['tenxbrain', 'access', 'serves', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: lists the enabled members a --stdio-member may name.' } });
   }
   const refusal = servesOneRefusal(status, harness, entry);
   return refusal ?? { roster, status };
@@ -328,7 +328,7 @@ export function bindStdio(harness: string, status: ServesStatus | null, entry: E
   const action = removed ? 'remove' as const : null;
   if (status?.stdio_member) return { member: status.stdio_member, action: action ?? 'keep', detail: `${removed}this harness reads as ${status.stdio_member} through config mcp.stdio_member, set by hand, which every stdio session that opens this brain without --stdio-member reads as` };
   if (status?.serves !== 'several' && !removed) return undefined;
-  return { member: null, action: action ?? 'unbound', detail: `${removed}this harness's stdio sessions read only pages no rule restricts, so its instructions keep the one-person scoping lines; to bind a harness only one person uses, run gbrain setup ${harness} --stdio-member <member>` };
+  return { member: null, action: action ?? 'unbound', detail: `${removed}this harness's stdio sessions read only pages no rule restricts, so its instructions keep the one-person scoping lines; to bind a harness only one person uses, run tenxbrain setup ${harness} --stdio-member <member>` };
 }
 
 export function servesOk(o: ServesOutcome | null): boolean {
@@ -355,7 +355,7 @@ export function servesAfterLayout(o: ServesOutcome | null, flags: ServesFlags, l
   if (!o.receipt?.applied || o.error) return o;
   const r = child(launcher, servesArgv(plan.roster, flags, plan.owner, true));
   const regrant = parsed<ServesReceipt>(r.stdout);
-  if (!regrant || !('members' in regrant)) return { ...o, error: `giving the member keys source company failed: ${(r.stderr || r.stdout).trim() || 'gbrain access serves several printed nothing'}` };
+  if (!regrant || !('members' in regrant)) return { ...o, error: `giving the member keys source company failed: ${(r.stderr || r.stdout).trim() || 'tenxbrain access serves several printed nothing'}` };
   const rule = regrant.company_rule;
   if (rule && rule.action !== 'blocked' && layout.transcripts?.readers) {
     const names = rule.readers.map(p => p.replace(/^member:/, ''));
@@ -388,7 +388,7 @@ export function servesLines(o: ServesOutcome, dryRun: boolean): string[] {
       ? `  proof      ${p.member} reads pages of another member's folder: ${p.leaked.join(', ')}`
       : `  proof      a read bound to ${p.member} sees its own folder (${p.own} page(s)) and no page of another member's folder${openTail(o.receipt, p.member)}`),
     ...(o.owner_from === 'login' && o.receipt?.owner && o.receipt.owner.action !== 'keep' && o.receipt.owner.action !== 'blocked'
-      ? [`  owner      ${o.receipt.owner.id} is named from your login name; to name someone else, ${dryRun ? 'pass --owner <id>' : 'add them (gbrain access member add <id>) and run gbrain access owner set <id>'}`] : []),
+      ? [`  owner      ${o.receipt.owner.id} is named from your login name; to name someone else, ${dryRun ? 'pass --owner <id>' : 'add them (tenxbrain access member add <id>) and run tenxbrain access owner set <id>'}`] : []),
     ...(o.regrant ? [...o.regrant.keys.filter(k => k.adds?.length).map(k => `  key        ${k.member}: now also reads ${k.adds!.join(', ')}, which this run added`),
       ...o.regrant.keys.filter(k => k.action === 'skipped').map(k => `  key        ${k.member}: skipped: ${k.detail}`), ...companyRuleLines(o.regrant), ...readsLines(o.regrant)] : []),
     ...(o.stdio ? [`  stdio      ${o.stdio.detail}`] : []),

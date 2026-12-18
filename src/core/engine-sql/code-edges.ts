@@ -176,7 +176,7 @@ export async function getEdgesByChunk(
 /**
  * Shared by both engines' reads. `resolved` is true for a code_edges_chunk
  * row AND for a code_edges_symbol row the resolver stamped with
- * edge_metadata.resolved_chunk_id (gbrain-evals N13-2); to_chunk_id still
+ * edge_metadata.resolved_chunk_id (tenxbrain-evals N13-2); to_chunk_id still
  * reports the stored column.
  */
 export function rowToCodeEdge(row: Record<string, unknown>): CodeEdgeResult {

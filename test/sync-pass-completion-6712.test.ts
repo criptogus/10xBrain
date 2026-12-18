@@ -89,7 +89,7 @@ async function record(engine: BrainEngine, slug: string) {
     LEFT JOIN op_checkpoints c ON c.op=$1 AND c.fingerprint='default:'||(SELECT incarnation::text FROM sources WHERE id='default')||':'||p.id::text WHERE p.source_id='default' AND p.slug=$2`, [SYNC_IMPORT_PROVENANCE_OP, slug]);
   return row?.record ?? null;
 }
-/** Rows as an older gbrain left them: managed persistence off around the write. */
+/** Rows as an older tenxbrain left them: managed persistence off around the write. */
 async function raw<T>(engine: BrainEngine, fn: () => Promise<T>): Promise<T> {
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   try { return await fn(); } finally { await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1'); }
@@ -148,9 +148,9 @@ describe('#6712 PR 4b lane B: settle mismatch (§3.1, probe 35)', () => {
     const status = await readSyncStatus(engine, 'default', { detail: false });
     const hold = status.holds.find(entry => entry.path === 'notes/a.md')!;
     expect(hold).toMatchObject({ code: 'settle_mismatch', needs_human: true });
-    expect(hold.fix.argv).toEqual(['gbrain', 'doctor', '--json']);
-    expect(hold.fix.then?.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
-    expect(hold.fix.then?.then?.argv).toEqual(['gbrain', 'sources', 'retry-held', 'default']);
+    expect(hold.fix.argv).toEqual(['tenxbrain', 'doctor', '--json']);
+    expect(hold.fix.then?.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
+    expect(hold.fix.then?.then?.argv).toEqual(['tenxbrain', 'sources', 'retry-held', 'default']);
     expect((await performManagedSync(engine, OPTS)).status).toBe('up_to_date');
   }, { setup: setupNotes(['a', 'b']) }), 180_000);
 });
@@ -173,7 +173,7 @@ describe('#6712 PR 4b lane B: adoption and the legacy sweep (row 13, §2.7)', ()
 
   test('property (k): the first full round sweeps equal legacy pages into records, and a later edit of a swept page imports with no Decision', () => managedBrain(async ({ engine, root }) => {
     expect((await performManagedSync(engine, OPTS)).status).toBe('first_sync');
-    // Pages an older gbrain imported: the same rows with no import record and no sync request behind the revision.
+    // Pages an older tenxbrain imported: the same rows with no import record and no sync request behind the revision.
     await raw(engine, async () => {
       const cols = 'source_id, slug, type, title, compiled_truth, timeline, frontmatter, content_hash, source_path';
       const rows = await engine.executeRaw<Record<string, unknown>>(`SELECT ${cols} FROM pages WHERE source_id='default'`);
@@ -228,11 +228,11 @@ describe('#6712 PR 4b lane B: the mass-delete valve and live status (§2.6, §9,
     const status = await readSyncStatus(engine, 'default', { detail: false });
     expect({ state: status.state, reason: status.reason }).toEqual({ state: 'blocked', reason: 'deletes_withheld' });
     expect(status.convergence).toMatchObject({ dry_run: false, deletes_withheld: { count: 14, set_hash: withheld[0]!.value.set_hash }, classes: { deletes_withheld: { count: 14, action: 'repair' } } });
-    expect(status.next?.argv).toEqual(['gbrain', 'sync', '--source', 'default', '--dry-run', '--json']);
+    expect(status.next?.argv).toEqual(['tenxbrain', 'sync', '--source', 'default', '--dry-run', '--json']);
     expect(status.resume_argv).toEqual(managedSyncResumeArgs({ sourceId: 'default' }));
     for (const reason of ['pass_unfinished', 'not_converged', 'settle_mismatch', 'deletes_withheld', 'selection_scoped', 'admission_paused']) expect(SYNC_STATUS_REASONS).toContain(reason as never);
 
-    await withEnv({ GBRAIN_ALLOW_MASS_RECONCILE: '1' }, async () => { expect((await performManagedSync(engine, OPTS)).status).toBe('synced'); });
+    await withEnv({ TENX_ALLOW_MASS_RECONCILE: '1' }, async () => { expect((await performManagedSync(engine, OPTS)).status).toBe('synced'); });
     expect((await liveSlugs(engine)).length).toBe(10);
     expect(await engine.executeRaw('SELECT 1 FROM op_checkpoints WHERE op=$1', [SYNC_DELETES_WITHHELD_OP])).toHaveLength(0);
     expect((await readSyncStatus(engine, 'default', { detail: false })).reason).toBe('nothing_pending');
@@ -379,7 +379,7 @@ describe('#6712 PR 4b lane B: remote callers (§5)', () => {
     const accepted = await prepareRemoteJob(await remoteCtx(engine), 'sync', { noPull: true });
     const result = await withSubmissionAuthority(accepted.authority, () => performManagedSync(engine, { ...accepted.data, noEmbed: true, noExtract: true }));
     expect({ status: result.status, reason: result.reason }).toEqual({ status: 'blocked_by_failures', reason: 'reconcile_host_required' });
-    expect(result.reconcile).toMatchObject({ committed: 1, unsettled: { drift: 1 }, fix: { argv: ['gbrain', 'sync', '--source', 'default'], actor: 'user' } });
+    expect(result.reconcile).toMatchObject({ committed: 1, unsettled: { drift: 1 }, fix: { argv: ['tenxbrain', 'sync', '--source', 'default'], actor: 'user' } });
     expect(await holds(engine)).toEqual({});
     expect((await engine.getPage('notes/b', { sourceId: 'default' }))?.compiled_truth).toContain('A one-sided edit of notes/b.');
     expect((await engine.getPage('notes/a', { sourceId: 'default' }))?.compiled_truth).toContain('A database-only edit of notes/a.');

@@ -1,6 +1,6 @@
 /**
  * The AI gateway configuration of an engine `openEngine` opened, built from `settings.ai` and `settings.embedding`
- * alone: no `process.env` key, no `~/.gbrain/config.json` and no process-wide gateway reaches it. The gateway
+ * alone: no `process.env` key, no `~/.tenxbrain/config.json` and no process-wide gateway reaches it. The gateway
  * (gateway.ts) reads it for every call that runs in that engine's scope (engine-scope.ts).
  */
 import { createHash } from 'node:crypto';
@@ -161,7 +161,7 @@ export function releasedKeyEnv(): Record<string, string> {
  */
 export function engineScopeRequired(): Error {
   return opError('engine_scope_required', 'An AI call ran outside any engine scope in a process that holds engines opened from settings.',
-    'Its brain is unknown, so no process.env key, ~/.gbrain/config.json or process gateway is used and nothing was sent. Run it inside withEngineScope(engine, fn) for the engine it belongs to, or withLocalScope(fn) for a call that belongs to the process gateway.');
+    'Its brain is unknown, so no process.env key, ~/.tenxbrain/config.json or process gateway is used and nothing was sent. Run it inside withEngineScope(engine, fn) for the engine it belongs to, or withLocalScope(fn) for a call that belongs to the process gateway.');
 }
 
 /** Every gateway AI call starts here: with no scope in a process holding open embedded engines it refuses `engine_scope_required`. */
@@ -178,5 +178,5 @@ export function engineRerankerModel(): string | undefined {
 /** The refusal for a call whose provider the engine was not given. Names the provider and touchpoint, never a key. */
 export function engineScopeMissing(provider: string, touchpoint: string): Error {
   return opError('engine_scope_missing', `This engine has no AI provider ${provider} for ${touchpoint}.`,
-    `An engine opened from settings calls only the providers in settings.ai.providers, never a process.env key, ~/.gbrain/config.json or the process-wide gateway, so nothing was sent. Pass settings.ai.providers.${provider} (apiKey, and baseUrl when it is not the default) to openEngine, or point settings.ai.models (or settings.embedding) at a provider the engine has.`);
+    `An engine opened from settings calls only the providers in settings.ai.providers, never a process.env key, ~/.tenxbrain/config.json or the process-wide gateway, so nothing was sent. Pass settings.ai.providers.${provider} (apiKey, and baseUrl when it is not the default) to openEngine, or point settings.ai.models (or settings.embedding) at a provider the engine has.`);
 }

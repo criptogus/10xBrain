@@ -1,5 +1,5 @@
 /**
- * gbrain rules check (C2): a keyless regression check for confirmed active standing rules. For each check a rule
+ * tenxbrain rules check (C2): a keyless regression check for confirmed active standing rules. For each check a rule
  * carries ({question, expect[], reject[]}), or the rule's own words when it carries none, a keyword search for the
  * question must return the rule page or the page it corrects in its top RULE_CHECK_TOP results, every expect string
  * must appear in those results' text and no reject string may. No model calls and no embeddings, so it runs on any
@@ -51,7 +51,7 @@ export async function runRulesCheck(engine: BrainEngine, opts: { sourceId?: stri
   const slug = opts.id !== undefined ? ruleSlugOf(opts.id) : null;
   const one = opts.id !== undefined ? all.find(r => r.rule.slug === slug) : null;
   if (opts.id !== undefined && !one) {
-    throw opError('page_not_found', `No standing rule ${opts.id.slice(0, 80)} in source ${sourceId}, so nothing was checked.`, `gbrain rules list${sourceId === 'default' ? '' : ` --source ${sourceId}`} shows each rule's id.`);
+    throw opError('page_not_found', `No standing rule ${opts.id.slice(0, 80)} in source ${sourceId}, so nothing was checked.`, `tenxbrain rules list${sourceId === 'default' ? '' : ` --source ${sourceId}`} shows each rule's id.`);
   }
   if (one && !(one.rule.status === 'active' && one.confirmed)) {
     return { checked: 0, failed: 0, results: [], not_checked: { rule_id: ruleIdOf(one.rule.slug), status: one.rule.status, confirmed: one.confirmed,

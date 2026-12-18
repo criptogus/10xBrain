@@ -1,5 +1,5 @@
 /**
- * CLI→MCP gap-closure wave — get_job_stats op (`gbrain jobs stats` was the
+ * CLI→MCP gap-closure wave — get_job_stats op (`tenxbrain jobs stats` was the
  * one jobs verb with no MCP equivalent). Pins the payload shape, the shared
  * wedge derivation (queue.ts deriveWedgeSignal — same math as the CLI line
  * and the doctor wedged_queue check, #1801), and the relation-missing guard.
@@ -96,7 +96,7 @@ describe('get_job_stats — private dream-inline queues', () => {
       `INSERT INTO minion_jobs (submission_authority, name, queue, status, updated_at)
        VALUES ('{"version":1,"kind":"application"}'::jsonb, 'subagent', '${PRIVATE_QUEUE}', 'completed', now() - interval '90 minutes')`,
     );
-    await withEnv({ GBRAIN_WEDGED_QUEUE_WARN_MINUTES: undefined }, async () => {
+    await withEnv({ TENX_WEDGED_QUEUE_WARN_MINUTES: undefined }, async () => {
       const res = await dispatchToolCall(engine, 'get_job_stats', { queue: PRIVATE_QUEUE }, { ...STDIO });
       expect(res.isError ?? false).toBe(false);
       const body = parsed(res);
@@ -121,24 +121,24 @@ describe('get_job_stats — private dream-inline queues', () => {
 });
 
 describe('deriveWedgeSignal (shared with the CLI line + doctor check)', () => {
-  // deriveWedgeSignal reads GBRAIN_WEDGED_QUEUE_WARN_MINUTES per call — pin
+  // deriveWedgeSignal reads TENX_WEDGED_QUEUE_WARN_MINUTES per call — pin
   // it to unset so a tuned dev/CI host (e.g. =120) can't flip the 60-minute
   // fixtures below. The default threshold (15) is what these assertions pin.
   test('wedged: no healthy actives, work waiting, stale completion', async () => {
-    await withEnv({ GBRAIN_WEDGED_QUEUE_WARN_MINUTES: undefined }, async () => {
+    await withEnv({ TENX_WEDGED_QUEUE_WARN_MINUTES: undefined }, async () => {
       const { wedged } = deriveWedgeSignal({ active_healthy: 0, waiting: 3, minutes_since_completion: 60 });
       expect(wedged).toBe(true);
     });
   });
 
   test('wedged: no completions on record counts as stale', async () => {
-    await withEnv({ GBRAIN_WEDGED_QUEUE_WARN_MINUTES: undefined }, async () => {
+    await withEnv({ TENX_WEDGED_QUEUE_WARN_MINUTES: undefined }, async () => {
       expect(deriveWedgeSignal({ active_healthy: 0, waiting: 1, minutes_since_completion: null }).wedged).toBe(true);
     });
   });
 
   test('not wedged: live active row masks nothing, recent completion clears', async () => {
-    await withEnv({ GBRAIN_WEDGED_QUEUE_WARN_MINUTES: undefined }, async () => {
+    await withEnv({ TENX_WEDGED_QUEUE_WARN_MINUTES: undefined }, async () => {
       expect(deriveWedgeSignal({ active_healthy: 1, waiting: 5, minutes_since_completion: 60 }).wedged).toBe(false);
       expect(deriveWedgeSignal({ active_healthy: 0, waiting: 5, minutes_since_completion: 2 }).wedged).toBe(false);
       expect(deriveWedgeSignal({ active_healthy: 0, waiting: 0, minutes_since_completion: null }).wedged).toBe(false);

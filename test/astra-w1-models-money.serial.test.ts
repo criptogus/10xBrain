@@ -135,8 +135,8 @@ describe('Astra W1 — J1: local/slash model identity parity', () => {
     });
   });
 
-  test('GBRAIN_MODEL pins chat and expansion to Ollama even on OpenRouter bases', async () => {
-    await withEnv({ GBRAIN_MODEL: 'ollama/llama3:8b' }, async () => {
+  test('TENX_MODEL pins chat and expansion to Ollama even on OpenRouter bases', async () => {
+    await withEnv({ TENX_MODEL: 'ollama/llama3:8b' }, async () => {
       configureGateway({
         chat_model: 'openrouter:anthropic/claude-sonnet-5-5',
         expansion_model: 'openrouter:anthropic/claude-haiku-5-5',
@@ -261,7 +261,7 @@ describe('Astra W1 — J2: mode-aware image/OCR consent, --no-images, and prefli
   }
 
   test('free local text + paid Voyage multimodal + 1 stale image: plain embed --stale requires consent (exit 3) with 0 provider calls', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: undefined, GBRAIN_NON_INTERACTIVE: '1' }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: undefined, TENX_NON_INTERACTIVE: '1' }, async () => {
       const { exitCode, stdout, stderr } = await runEmbedCaptured(['--stale', '--source', 'img-w1', '--json']);
       expect(exitCode).toBe(3);
       expect(voyageCalls).toBe(0);
@@ -274,7 +274,7 @@ describe('Astra W1 — J2: mode-aware image/OCR consent, --no-images, and prefli
   });
 
   test('free local text + paid Voyage multimodal + 1 stale image: --max-usd 1e-6 refuses preflight (exit 1) with 0 calls and exact micro-cap formatting', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: undefined }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: undefined }, async () => {
       const { exitCode, stdout, stderr } = await runEmbedCaptured(['--stale', '--source', 'img-w1', '--max-usd', '0.000001', '--json']);
       expect(exitCode).toBe(1);
       expect(voyageCalls).toBe(0);
@@ -287,7 +287,7 @@ describe('Astra W1 — J2: mode-aware image/OCR consent, --no-images, and prefli
   });
 
   test('--no-images skips implicit image sweep and stays free on local text provider (exit 0, 0 Voyage calls)', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: undefined }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: undefined }, async () => {
       const { exitCode } = await runEmbedCaptured(['--stale', '--no-images', '--source', 'img-w1', '--json']);
       expect(exitCode).toBe(0);
       expect(voyageCalls).toBe(0);
@@ -295,7 +295,7 @@ describe('Astra W1 — J2: mode-aware image/OCR consent, --no-images, and prefli
   });
 
   test('--background --images does not drop costCap to null and refuses preflight under tight --max-usd', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: undefined }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: undefined }, async () => {
       const { exitCode, stdout, stderr } = await runEmbedCaptured([
         '--stale',
         '--images',
@@ -322,7 +322,7 @@ describe('Astra W1 — J2: mode-aware image/OCR consent, --no-images, and prefli
   });
 
   test('estimateEmbedBackfillUsd includes stale image cost when multimodal is enabled', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: undefined }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: undefined }, async () => {
       const est = await estimateEmbedBackfillUsd(engine, { sourceId: 'img-w1' });
       expect(est).not.toBeNull();
       expect(est!).toBeGreaterThan(0);
@@ -330,14 +330,14 @@ describe('Astra W1 — J2: mode-aware image/OCR consent, --no-images, and prefli
   });
 
   test('0 stale images on free local text does NOT trigger implicit image consent ask', async () => {
-    await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: undefined }, async () => {
+    await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: undefined }, async () => {
       const cleanEngine = new PGLiteEngine();
       await cleanEngine.connect({});
       await cleanEngine.initSchema();
       try {
         const res = await requireEmbedBackfillConsent(cleanEngine, {
           command: 'embed',
-          argv: ['gbrain', 'embed', '--stale'],
+          argv: ['tenxbrain', 'embed', '--stale'],
           args: ['--stale', '--json'],
           scope: { all: false },
         });
@@ -928,8 +928,8 @@ describe('Astra W1 — J4: pricing.overrides + --max-usd + micro-cap formatting 
     }
 
     // 2. DB-plane embedding_multimodal + embedding_image_ocr hydrate BEFORE authorizeEmbed in runEmbedCli,
-    //    and paid OCR is quoted when GBRAIN_EMBEDDING_IMAGE_OCR=true.
-    const tmpImgDir = mkdtempSync(join(tmpdir(), 'gbrain-w1-dbplane-mm-'));
+    //    and paid OCR is quoted when TENX_EMBEDDING_IMAGE_OCR=true.
+    const tmpImgDir = mkdtempSync(join(tmpdir(), 'tenxbrain-w1-dbplane-mm-'));
     try {
       const imgPath = join(tmpImgDir, 'diagram.png');
       writeFileSync(imgPath, PNG_1X1);
@@ -946,10 +946,10 @@ describe('Astra W1 — J4: pricing.overrides + --max-usd + micro-cap formatting 
       await engine.setConfig('embedding_image_ocr_model', 'anthropic:claude-haiku-5-5');
       await withEnv(
         {
-          GBRAIN_EMBEDDING_MULTIMODAL: undefined,
-          GBRAIN_EMBEDDING_IMAGE_OCR: undefined,
-          GBRAIN_EMBEDDING_IMAGE_OCR_MODEL: undefined,
-          GBRAIN_NON_INTERACTIVE: '1',
+          TENX_EMBEDDING_MULTIMODAL: undefined,
+          TENX_EMBEDDING_IMAGE_OCR: undefined,
+          TENX_EMBEDDING_IMAGE_OCR_MODEL: undefined,
+          TENX_NON_INTERACTIVE: '1',
           OPENAI_API_KEY: undefined,
           VOYAGE_API_KEY: 'test-voyage-key',
           ANTHROPIC_API_KEY: 'sk-ant-test',

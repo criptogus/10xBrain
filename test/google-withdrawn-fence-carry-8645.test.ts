@@ -1,5 +1,5 @@
 /**
- * #8645: an unmanaged Google connector page whose checkout file lacks only gbrain's own `## Facts` fence is
+ * #8645: an unmanaged Google connector page whose checkout file lacks only tenxbrain's own `## Facts` fence is
  * replaceable (#7292), but once one of that fence's facts was forgotten the re-render was refused
  * file_database_drift on every run and held after three. The guard compared the file plus the live page's fence,
  * which carries the withdrawal overlay, against the raw stored body, which does not. Now each stored state is compared
@@ -30,9 +30,9 @@ const FORGOTTEN = 'Alice moved to the acme-example design team';
 const CONFIG = { kind: 'google', g_account: 'owner@example.invalid', g_services: 'contacts', g_access: 'env', g_token_env: 'CONNECTOR_TEST_TOKEN' };
 
 async function withBrain(databaseUrl: string | undefined, run: (b: { engine: BrainEngine; root: string; path: string; render: string; bump(): void; sync(): ReturnType<typeof runGoogleSync> }) => Promise<void>): Promise<void> {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-8645-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-8645-'));
   try {
-    await withEnv({ GBRAIN_HOME: root, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
+    await withEnv({ TENX_HOME: root, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, CONNECTOR_TEST_TOKEN: 'synthetic-local-fixture' }, async () => {
       _resetWriteThroughCacheForTest();
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {

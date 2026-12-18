@@ -1,5 +1,5 @@
 /**
- * #7183: gbrain writes through server connections whose transactions default to read-only.
+ * #7183: tenxbrain writes through server connections whose transactions default to read-only.
  *
  * A client that runs a session-level `SET default_transaction_read_only = on` through a transaction-mode pooler can
  * leave that default on a server connection other clients then borrow; a role or database default does the same for
@@ -23,8 +23,8 @@ import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 import { waitFor } from '../helpers/wait-for.ts';
 
 const target = process.env.DATABASE_URL;
-const pooled = process.env.GBRAIN_TEST_BACKEND === 'pgbouncer';
-const adminUrl = pooled ? process.env.GBRAIN_PGBOUNCER_DIRECT_URL : target;
+const pooled = process.env.TENX_TEST_BACKEND === 'pgbouncer';
+const adminUrl = pooled ? process.env.TENX_PGBOUNCER_DIRECT_URL : target;
 const available = Boolean(target && adminUrl);
 const describeDb = available ? describe : describe.skip;
 
@@ -38,7 +38,7 @@ const withDatabase = (url: string) => { const u = new URL(url); u.pathname = `/$
 beforeAll(async () => {
   if (!available) return;
   assertSafeE2eDatabaseUrl(adminUrl!);
-  database = `gbrain_test_ro_default_${randomUUID().replaceAll('-', '')}`;
+  database = `tenxbrain_test_ro_default_${randomUUID().replaceAll('-', '')}`;
   admin = postgres(adminUrl!, { max: 1, prepare: false, onnotice: () => undefined });
   await admin.unsafe(`CREATE DATABASE ${database}`);
   // Schema on a direct connection first: the pooler must open its server connections only after the default is set.
@@ -137,7 +137,7 @@ describeDb(`writes on read-only-default server connections (${pooled ? 'pgbounce
     const handle = await tryAcquireDbLock(engine!, lockId, 1);
     expect(handle).not.toBeNull();
     await handle!.release();
-    expect(await engine!.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id = $1', [lockId])).toHaveLength(0);
+    expect(await engine!.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id = $1', [lockId])).toHaveLength(0);
   });
 
   test('a Minions job is queued, claimed, run and recorded failed by a worker', async () => {
@@ -163,13 +163,13 @@ describeDb(`writes on read-only-default server connections (${pooled ? 'pgbounce
       `UPDATE minion_jobs SET lock_until = now() - interval '5 minutes', error_text = 'cannot execute INSERT in a read-only transaction' WHERE id = $1`,
       [job.id]);
     const stuck = { id: job.id };
-    // A live holder: its lease lock in gbrain_cycle_locks is current while its record's lock_until lags.
+    // A live holder: its lease lock in tenxbrain_cycle_locks is current while its record's lock_until lags.
     const leaseToken = '00000000-0000-4000-8000-000000007261';
-    await engine!.executeRaw(`INSERT INTO gbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
-       VALUES ('gbrain-sync:source-a', 1, 'host-a', now() - interval '10 minutes', now() + interval '10 minutes', now(), $1::uuid)`, [leaseToken]);
+    await engine!.executeRaw(`INSERT INTO tenxbrain_cycle_locks (id, holder_pid, holder_host, acquired_at, ttl_expires_at, last_refreshed_at, acquisition_token)
+       VALUES ('tenxbrain-sync:source-a', 1, 'host-a', now() - interval '10 minutes', now() + interval '10 minutes', now(), $1::uuid)`, [leaseToken]);
     const [beacon] = await engine!.executeRaw<{ id: number }>(
       `INSERT INTO minion_jobs(name, queue, status, submission_authority, data, max_attempts, max_stalled, lock_token, lock_until, started_at, remove_on_complete, remove_on_fail)
-       VALUES ('sync', 'gbrain-drain-lease', 'active', '{"version":1,"kind":"application"}'::jsonb, '{"sourceId":"source-a"}'::jsonb, 1, 0,
+       VALUES ('sync', 'tenxbrain-drain-lease', 'active', '{"version":1,"kind":"application"}'::jsonb, '{"sourceId":"source-a"}'::jsonb, 1, 0,
                $1, now() - interval '5 minutes', now() - interval '10 minutes', true, true) RETURNING id`, [leaseToken]);
     const { requeued, dead } = await queue.handleStalled(0);
     expect(requeued.map(j => j.id)).toEqual([stuck.id]);

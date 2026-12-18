@@ -65,26 +65,26 @@ class ExitSignal extends Error {
 
 let home: string;
 const savedEnv: Record<string, string | undefined> = {};
-const ENV_KEYS = ['HOME', 'GBRAIN_HOME', 'GBRAIN_DATABASE_URL', 'DATABASE_URL', 'GBRAIN_NO_RETRY_CONNECT', 'GBRAIN_SERVE_DEGRADED', 'GBRAIN_REMOTE_CLIENT_SECRET'];
+const ENV_KEYS = ['HOME', 'TENX_HOME', 'TENX_DATABASE_URL', 'DATABASE_URL', 'TENX_NO_RETRY_CONNECT', 'TENX_SERVE_DEGRADED', 'TENX_REMOTE_CLIENT_SECRET'];
 let main: () => Promise<void>;
 
 function writeConfig(config: Record<string, unknown>): void {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify(config, null, 2));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify(config, null, 2));
 }
 
-const LOCAL = { engine: 'pglite', database_path: '/nonexistent/gbrain-lifecycle/brain.pglite' };
+const LOCAL = { engine: 'pglite', database_path: '/nonexistent/tenxbrain-lifecycle/brain.pglite' };
 const DEAD_POSTGRES = { engine: 'postgres', database_url: 'postgresql://nobody@127.0.0.1:1/none' };
 const THIN = {
   engine: 'postgres',
   remote_mcp: { issuer_url: 'http://127.0.0.1:1', mcp_url: 'http://127.0.0.1:1/mcp', oauth_client_id: 'cid', oauth_client_secret: 'csecret' },
 };
 
-/** Run `gbrain <argv>` in-process; returns the recorded events plus how it ended. */
+/** Run `tenxbrain <argv>` in-process; returns the recorded events plus how it ended. */
 async function run(argv: string[]): Promise<string[]> {
   events.length = 0;
   const savedArgv = process.argv;
-  process.argv = [savedArgv[0]!, 'gbrain', ...argv];
+  process.argv = [savedArgv[0]!, 'tenxbrain', ...argv];
   try {
     await main();
     events.push('returned');
@@ -99,14 +99,14 @@ async function run(argv: string[]): Promise<string[]> {
 
 beforeAll(async () => {
   for (const k of ENV_KEYS) savedEnv[k] = process.env[k];
-  home = mkdtempSync(join(tmpdir(), 'gbrain-cli-lifecycle-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-lifecycle-'));
   process.env.HOME = home;
-  process.env.GBRAIN_HOME = home;
-  delete process.env.GBRAIN_DATABASE_URL;
+  process.env.TENX_HOME = home;
+  delete process.env.TENX_DATABASE_URL;
   delete process.env.DATABASE_URL;
-  delete process.env.GBRAIN_REMOTE_CLIENT_SECRET;
-  delete process.env.GBRAIN_SERVE_DEGRADED;
-  process.env.GBRAIN_NO_RETRY_CONNECT = '1';
+  delete process.env.TENX_REMOTE_CLIENT_SECRET;
+  delete process.env.TENX_SERVE_DEGRADED;
+  process.env.TENX_NO_RETRY_CONNECT = '1';
   const { __registerDrainerForTest } = await import('../src/core/background-work.ts');
   __registerDrainerForTest({
     name: 'lifecycle-recorder',

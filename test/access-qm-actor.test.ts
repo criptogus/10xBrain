@@ -22,14 +22,14 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { configureGateway, resetGateway, __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { parseRescopeTokenArgs, rescopeLegacyToken } from '../src/core/grants/legacy-token.ts';
 import { dispatchToolCall, type ToolResult } from '../src/mcp/dispatch.ts';
 import { startHttpTransport } from '../src/mcp/http-transport.ts';
 import { RateLimiter } from '../src/mcp/rate-limit.ts';
-import { GBRAIN_MCP_INSTRUCTIONS, MCP_SERVER_DESCRIPTION } from '../src/mcp/instructions.ts';
+import { TENX_MCP_INSTRUCTIONS, MCP_SERVER_DESCRIPTION } from '../src/mcp/instructions.ts';
 import { __resetPrivateVisibilityCacheForTests, withCallerAccess } from '../src/core/search/private-visibility.ts';
 import { addMember, bindCredential, disableMember, enableMember, setMemberEmail } from '../src/core/access/members.ts';
 import { ACTOR_DEFERRED_OPS, attestedCallerAccess, linkMember, linkMemberByEmail, listMemberLinks, parseAttestOps, unlinkMember } from '../src/core/access/actor.ts';
@@ -78,7 +78,7 @@ for (const kind of testBackends()) {
   describe('attested actor x-qm-actor (' + kind + ', repo-less)', () => {
     let engine: BrainEngine;
     let close: () => Promise<void>;
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const clients: Record<string, { id: string; secret: string; token: string }> = {};
     const tokens: Record<string, { id: string; token: string }> = {};
     const verify = async (bearer: string) => await provider().verifyAccessToken(bearer) as unknown as AuthInfo;
@@ -181,7 +181,7 @@ for (const kind of testBackends()) {
       expect((await getAs(undefined, 'quiet')).text).toContain(PAGES.quiet.canary);
       expect((await getAs(ALICE_ID, 'quiet')).text).not.toContain(PAGES.quiet.canary);
       expect((await getAs(ALICE_ID, 'quiet', tokens.legacy!.token)).text).not.toContain(PAGES.quiet.canary);
-      await withEnv({ GBRAIN_REMOTE_PRIVATE_PAGES: '1' }, async () => {
+      await withEnv({ TENX_REMOTE_PRIVATE_PAGES: '1' }, async () => {
         __resetPrivateVisibilityCacheForTests();
         try {
           expect((await getAs(ALICE_ID, 'quiet')).text).not.toContain(PAGES.quiet.canary);
@@ -207,8 +207,8 @@ for (const kind of testBackends()) {
 
     test('refusals: no right, op not attested, argument mismatch, argument without attestation, invalid id', async () => {
       const noRight = await refused(getAs(ALICE_ID, 'alice', clients.plain!.token), 'actor_not_attested', 'no_attest_right');
-      expect((noRight.json.fix as { argv: string[] }).argv).toEqual(['gbrain', 'auth', 'rescope', '--client', clients.plain!.id, '--attest-actor', 'qm']);
-      expect((noRight.structured!.error!.fix as { argv: string[] }).argv).toEqual(['gbrain', 'auth', 'rescope', '--client', clients.plain!.id, '--attest-actor', 'qm']);
+      expect((noRight.json.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', clients.plain!.id, '--attest-actor', 'qm']);
+      expect((noRight.structured!.error!.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'auth', 'rescope', '--client', clients.plain!.id, '--attest-actor', 'qm']);
       expect(noRight.json.docs).toContain('write-refusals.md#actor_not_attested');
       const op = await refused(call(qm(), 'resolve_slugs', { partial: 'qm-alice' }, { actor: ALICE_ID }), 'actor_not_attested', 'op_not_attested');
       expect((op.json.fix as { argv: string[] }).argv.slice(-2)).toEqual(['--attest-ops', [...ATTEST_OPS, 'resolve_slugs'].sort().join(',')]);
@@ -293,7 +293,7 @@ for (const kind of testBackends()) {
       expect((await getAs(OIDC_ID, 'alice')).text).toContain(PAGES.alice.canary);
       expect((await getAs(LONG_ID, 'alice')).text).toContain(PAGES.alice.canary);
       const unlinked = await refused(getAs('u0alice', 'alice'), 'actor_unlinked');
-      expect((unlinked.json.fix as { argv: string[] }).argv).toEqual(['gbrain', 'access', 'member', 'link', '<member>', '--qm', 'u0alice']);
+      expect((unlinked.json.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'access', 'member', 'link', '<member>', '--qm', 'u0alice']);
       expect(unlinked.json.docs).toContain('write-refusals.md#actor_unlinked');
       await refused(getAs('L'.repeat(255), 'alice'), 'actor_unlinked');
       await refused(getAs(OIDC_ID.toUpperCase(), 'alice'), 'actor_unlinked');
@@ -580,10 +580,10 @@ for (const kind of testBackends()) {
 describe('serverInfo.description (GST-359 item 6)', () => {
   test('fits 120 characters, carries the brain-first rule, and leaves instructions byte-identical', () => {
     expect(MCP_SERVER_DESCRIPTION.length).toBeLessThanOrEqual(120);
-    expect(MCP_SERVER_DESCRIPTION).toContain('gbrain');
+    expect(MCP_SERVER_DESCRIPTION).toContain('tenxbrain');
     expect(MCP_SERVER_DESCRIPTION).toContain('remember');
-    // GST-6435 (GBEV-267 P0): added Clause 5 simple-lookup stop rule to GBRAIN_MCP_INSTRUCTIONS.
-    expect(createHash('sha256').update(GBRAIN_MCP_INSTRUCTIONS).digest('hex')).toBe('94888c6772fea0d209aed3bdd8603935e92e2454f995f0722dd2fa7e33852e00');
+    // GST-6435 (GBEV-267 P0): added Clause 5 simple-lookup stop rule to TENX_MCP_INSTRUCTIONS.
+    expect(createHash('sha256').update(TENX_MCP_INSTRUCTIONS).digest('hex')).toBe('94888c6772fea0d209aed3bdd8603935e92e2454f995f0722dd2fa7e33852e00');
   });
 });
 

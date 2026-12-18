@@ -2,8 +2,8 @@
  * Launcher for test/windows-hidden-console.test.ts (Windows only).
  *
  * The test starts it with spawnDetachedSupervisor, the production
- * `gbrain jobs supervisor start --detach` path, so it runs with no console like
- * every detached gbrain process. It launches the console probe (argv[3], also
+ * `tenxbrain jobs supervisor start --detach` path, so it runs with no console like
+ * every detached tenxbrain process. It launches the console probe (argv[3], also
  * on PATH as git.exe) through raw child_process without windowsHide (the
  * control), the supervisor's worker spawn, the Stop-hook push's git call and
  * every launcher in src/core/spawn.ts, then writes what each probe saw to
@@ -23,7 +23,7 @@ const results: Record<string, unknown> = { launcher: consoleState() };
 
 async function record(label: string, launch: () => unknown): Promise<void> {
   const out = join(dir, `${label.replace(/\W+/g, '-')}.json`);
-  process.env.GBRAIN_TEST_CONSOLE_STATE_OUT = out;
+  process.env.TENX_TEST_CONSOLE_STATE_OUT = out;
   try {
     await launch();
     for (let waited = 0; !existsSync(out) && waited < 30_000; waited += 50) await Bun.sleep(50);

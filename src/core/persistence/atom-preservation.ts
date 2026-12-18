@@ -620,7 +620,7 @@ export async function assertManagedAtomOwned(
     await matchesManagedAtomOrigin(db, sourceId, slug, snapshot.page.frontmatter, origin, generationKey, activationId, preloaded)) return;
   throw opError('page_identity_changed', 'The atom target is not owned by atom extraction, belongs to another origin, or was removed.',
     `Atom slug ${slug} in source ${sourceId} is held by a page this extraction does not own (another origin, a non-atom page, a non-extractor atom or a deleted page); nothing was written. Read that page; whether to move or remove it is the user's decision.`,
-    { fix: readFix(`Reads ${slug} in source ${sourceId} to inspect its current revision and content, read-only.`, { argv: ['gbrain', 'get', '--source', sourceId, '--', slug] }) });
+    { fix: readFix(`Reads ${slug} in source ${sourceId} to inspect its current revision and content, read-only.`, { argv: ['tenxbrain', 'get', '--source', sourceId, '--', slug] }) });
 }
 
 /**

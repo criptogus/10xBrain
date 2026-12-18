@@ -1,5 +1,5 @@
 /**
- * `gbrain repair open-facts` (Discussion #8194): opens facts stamped private before `facts.default_visibility world`.
+ * `tenxbrain repair open-facts` (Discussion #8194): opens facts stamped private before `facts.default_visibility world`.
  * Operator-only (the trusted local CLI on the brain host; remote callers and member mode are refused), explicit-only
  * (never from `--all`, the doctor or the remediation plan) and preview-bound.
  *
@@ -14,7 +14,7 @@
  * a trust contest (any pending proposal; a rejected or undone widening), a holding, provenance or entity page that is
  * derivation-private (the tighten repair's own predicate, tested against every page row with the slug, deleted or not),
  * a missing holding page, an unresolved provenance slug (fail closed), or a quarantined page. Because the exclusion is
- * the tighten repair's predicate, `gbrain repair visibility` never plans to close what this opened.
+ * the tighten repair's predicate, `tenxbrain repair visibility` never plans to close what this opened.
  *
  * `--apply --expect <hash>` opens exactly the previewed window; a fact that became eligible inside it since refuses
  * `preview_changed`. Every write locks the holding, provenance and entity pages FOR SHARE and rechecks each fact under
@@ -96,7 +96,7 @@ export function openFactsReasonSql(f: string): string {
     WHEN ${f}.superseded_by IS NOT NULL THEN 'superseded'
     WHEN ${f}.valid_until IS NOT NULL AND ${f}.valid_until <= now() THEN 'lapsed'
     WHEN ${factOnMemberPageSql(f)} THEN 'member_page'
-    WHEN EXISTS (SELECT 1 FROM (SELECT gbrain_fact_fingerprint(${f}.fact) AS fp, gbrain_fact_fingerprint_v1(${f}.fact) AS fp_v1 OFFSET 0) fp
+    WHEN EXISTS (SELECT 1 FROM (SELECT tenxbrain_fact_fingerprint(${f}.fact) AS fp, tenxbrain_fact_fingerprint_v1(${f}.fact) AS fp_v1 OFFSET 0) fp
       WHERE ${isWithdrawnFactSql({ factAlias: f, subjectSql: `(w.subject = '*' OR w.subject = ${f}.entity_slug)`, fpExpr: 'fp.fp', fpV1Expr: 'fp.fp_v1', matchVisibility: false })}
         OR EXISTS (SELECT 1 FROM fact_purges x WHERE x.source_id = ${f}.source_id AND x.fact_hash = fp.fp
           AND (x.subject = '*' OR x.subject = ${f}.entity_slug))) THEN 'withdrawn'
@@ -174,14 +174,14 @@ export const openFactsApplyArgs = (request: OpenFactsRequest): string[] => reque
   : [...(request.createdBefore ? ['--created-before', request.createdBefore] : []), ...request.classes.flatMap(c => ['--class', c]), ...(request.idsFile ? ['--ids-file', request.idsFile] : [])];
 /** One shell word: a lane named with spaces stays one --class value in a printed command. */
 const sh = (arg: string) => /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, `'\\''`)}'`;
-const previewCommand = (sel: Selection) => `gbrain repair open-facts --source ${sel.source_id} ${selectionArgs(sel).map(sh).join(' ')}`;
+const previewCommand = (sel: Selection) => `tenxbrain repair open-facts --source ${sel.source_id} ${selectionArgs(sel).map(sh).join(' ')}`;
 
 function selectionOf(scope: RepairScope, opts?: RepairPlanOptions): { sel: Selection; request: OpenFactsRequest } {
-  if (opts?.remote !== false) throw trustedCliRequired('gbrain repair open-facts widens what remote callers read, so it runs only from the CLI on the brain host; remote callers cannot run it.');
+  if (opts?.remote !== false) throw trustedCliRequired('tenxbrain repair open-facts widens what remote callers read, so it runs only from the CLI on the brain host; remote callers cannot run it.');
   const request = opts.openFacts;
-  if (!request) throw opError('invalid_params', 'gbrain repair open-facts needs its ledger and selection, and this caller passed none.',
-    'Run gbrain repair open-facts from the CLI on the brain host, naming one source with --source and the cut with --created-before, e.g. --created-before 2026-06-01T00:00:00Z; gbrain sources list --json lists the sources.');
-  if (scope.source_ids.length !== 1) throw opError('invalid_params', 'gbrain repair open-facts opens facts in one named source.', 'Name one source with --source (gbrain sources list --json lists them).',
+  if (!request) throw opError('invalid_params', 'tenxbrain repair open-facts needs its ledger and selection, and this caller passed none.',
+    'Run tenxbrain repair open-facts from the CLI on the brain host, naming one source with --source and the cut with --created-before, e.g. --created-before 2026-06-01T00:00:00Z; tenxbrain sources list --json lists the sources.');
+  if (scope.source_ids.length !== 1) throw opError('invalid_params', 'tenxbrain repair open-facts opens facts in one named source.', 'Name one source with --source (tenxbrain sources list --json lists them).',
     { reason: 'source_required' });
   if (!request.undo && !request.createdBefore) throw createdBeforeRequired();
   return { request, sel: { source_id: scope.source_ids[0]!, created_before: request.undo ? null : request.createdBefore!,
@@ -192,14 +192,14 @@ function selectionOf(scope: RepairScope, opts?: RepairPlanOptions): { sel: Selec
 
 /** `created_before_required`: the instant facts.default_visibility became world is the operator's to name. */
 export function createdBeforeRequired(): OperationError {
-  return opError('invalid_params', 'gbrain repair open-facts needs --created-before <ISO-8601>.',
+  return opError('invalid_params', 'tenxbrain repair open-facts needs --created-before <ISO-8601>.',
     'Pass the instant facts.default_visibility became world on this brain, e.g. --created-before 2026-06-01T00:00:00Z; facts created after it stay as written.', { reason: 'created_before_required' });
 }
 
-/** `member_mode_refused`: a CLI under GBRAIN_ENFORCED_MEMBER acts as a member and never opens facts (the CLI checks it before the run). */
+/** `member_mode_refused`: a CLI under TENX_ENFORCED_MEMBER acts as a member and never opens facts (the CLI checks it before the run). */
 export function memberModeRefused(): OperationError {
-  return opError('permission_denied', 'gbrain repair open-facts is refused under GBRAIN_ENFORCED_MEMBER: a member CLI cannot widen what other callers read.',
-    'Run it as the brain host\'s operator, without GBRAIN_ENFORCED_MEMBER set.', { reason: 'member_mode_refused' });
+  return opError('permission_denied', 'tenxbrain repair open-facts is refused under TENX_ENFORCED_MEMBER: a member CLI cannot widen what other callers read.',
+    'Run it as the brain host\'s operator, without TENX_ENFORCED_MEMBER set.', { reason: 'member_mode_refused' });
 }
 
 interface LedgerOpened { row_num: number | null; slug: string | null; fact_md5: string; intent: { at: string; visibility_before: string | null } | null }
@@ -216,7 +216,7 @@ function ledgerOpened(ledger: OpenFactsLedger, brainId: string, sourceId: string
   const foreignBrain = lines.find(line => line.brain_id !== brainId);
   if (foreignBrain) {
     throw opError('invalid_params', `The ledger ${ledger.path} records brain ${String(foreignBrain.brain_id)}, not this brain (${brainId}), so nothing was planned.`,
-      'Run the undo on the brain that ledger belongs to (its GBRAIN_HOME and database), or pass this brain\'s own ledger, which the apply printed.', { reason: 'undo_ledger_wrong_brain' });
+      'Run the undo on the brain that ledger belongs to (its TENX_HOME and database), or pass this brain\'s own ledger, which the apply printed.', { reason: 'undo_ledger_wrong_brain' });
   }
   if (lines.length && !lines.some(line => line.source_id === sourceId)) {
     const recorded = [...new Set(lines.map(line => String(line.source_id)))].sort();
@@ -275,7 +275,7 @@ export const openFactsRepair: RepairHandler = {
     const toItems = (groups: Group[], hash: string): OpenItem[] => groups.map((group, index) => ({ cursor: { phase: 0, id: index }, source_id: group.source_id, slug: group.slug,
       chars: 0, action: `${group.mode === 'open' ? 'open' : 're-private'} ${group.facts.length} ${group.cls} fact(s)`, group, hash, ledger: request.ledger, brain_id: scope.brain_id }));
     if (opts?.apply) {
-      if (!opts.expect) throw opError('invalid_params', 'gbrain repair open-facts --apply changes only the set a preview printed (opening a fact widens remote reads).',
+      if (!opts.expect) throw opError('invalid_params', 'tenxbrain repair open-facts --apply changes only the set a preview printed (opening a fact widens remote reads).',
         `Preview first: ${command} --json, then rerun it with --apply --expect and the preview_hash it printed.`);
       const approved = await loadApprovedSet<Group>(engine, { command: 'open-facts', hash: opts.expect, previewCommand: command,
         emptyHash: async () => previewHash(hashParts(scope, sel, [], null)) });
@@ -312,7 +312,7 @@ export const openFactsRepair: RepairHandler = {
       residuals: Object.fromEntries(Object.entries(counts?.excluded ?? {}).map(([reason, n]) => [`left_private_${reason}`, n])),
       warnings: [
         'Opening a fact widens what remote callers that are not the brain owner can read, and that is one-way for anything they read before an undo. '
-          + `Each opened fact is recorded in ${request.ledger.path}; undo with: gbrain repair open-facts --source ${sel.source_id} --undo ${request.ledger.path}`,
+          + `Each opened fact is recorded in ${request.ledger.path}; undo with: tenxbrain repair open-facts --source ${sel.source_id} --undo ${request.ledger.path}`,
         'A fact someone saved private on purpose before the cut looks the same as a legacy one and is opened with them. Read the samples and the listing, '
           + 'and when some must stay private, list the ids to open in a file (one per line) and pass --ids-file <file>.',
         ...(next ? [`This preview lists one window of ${window.length} fact(s); more may follow it. Apply this window (or decide not to), then preview the next one: ${next}`] : []),
@@ -371,8 +371,8 @@ function settle(item: OpenItem, requestId: string, changed: readonly number[], w
     try { item.ledger.record({ at: new Date().toISOString(), brain_id: item.brain_id, source_id: item.group.source_id, hash: item.hash, request_id: requestId, action: item.group.mode, phase: 'committed', facts: ledgerFacts(item.group, done) }); }
     catch (error) { ledgerError = error instanceof Error ? error.message : String(error); }
   }
-  const next = opening ? `preview again (gbrain repair open-facts --source ${item.group.source_id} --created-before ${item.group.selection.created_before}); each fact left private is counted there by its reason`
-    : `gbrain repair visibility --source ${item.group.source_id} --class facts`;
+  const next = opening ? `preview again (tenxbrain repair open-facts --source ${item.group.source_id} --created-before ${item.group.selection.created_before}); each fact left private is counted there by its reason`
+    : `tenxbrain repair visibility --source ${item.group.source_id} --class facts`;
   if (!done.size) return { applied: false, outcome: opening ? 'fact_left_private' : 'fact_left_world', reason: `${why}; next: ${next}`, detail: { fact_ids: left.join(','), ledger: item.ledger.path } };
   const notes = [left.length ? `${left.length} fact(s) were left as they were: ${why}` : '', ledgerError ? `the ledger did not take the commit line (${ledgerError}); its intent line is there` : ''].filter(Boolean);
   return { applied: true, outcome: opening ? 'opened' : 'reprivated', ...(notes.length ? { reason: notes.join('; ') } : {}),
@@ -499,14 +499,14 @@ async function applyFence(ctx: OperationContext, item: OpenItem): Promise<Repair
     const inPlace = async (tx: BrainEngine) => {
       changed = await changeRows(tx, group.source_id, group.mode, rows);
       if (group.mode === 'open' && changed.length !== rows.length) {
-        throw opError('revision_conflict', `${group.source_id}:${group.slug} was not written: ${CHANGED}.`, 'Preview gbrain repair open-facts again; the facts are listed with their current state.');
+        throw opError('revision_conflict', `${group.source_id}:${group.slug} was not written: ${CHANGED}.`, 'Preview tenxbrain repair open-facts again; the facts are listed with their current state.');
       }
     };
     if (path) {
-      const written = await writeLabelFile(ctx.engine, group, { revision: snapshot.revision, content, edit, embed: false, preview: 'gbrain repair open-facts', path, afterImport: inPlace });
+      const written = await writeLabelFile(ctx.engine, group, { revision: snapshot.revision, content, edit, embed: false, preview: 'tenxbrain repair open-facts', path, afterImport: inPlace });
       if (written !== null && typeof written === 'object') return settle(item, requestId, [], written.reason ?? written.outcome);
       if (written === null) return settle(item, requestId, [], 'its page changed after it was read');
-    } else if (await importAtRevision(ctx.engine, group, snapshot.revision, content, false, 'gbrain repair open-facts', inPlace) === null) {
+    } else if (await importAtRevision(ctx.engine, group, snapshot.revision, content, false, 'tenxbrain repair open-facts', inPlace) === null) {
       return settle(item, requestId, [], 'its page changed after it was read');
     }
     return settle(item, requestId, changed, CHANGED);
@@ -525,7 +525,7 @@ export async function prepareOpenFactsIntent(engine: BrainEngine, row: WriteRequ
   const p = row.intent as { action?: unknown; rows?: unknown } | null;
   if (!p || (p.action !== 'open' && p.action !== 'close') || !validRows(p.rows)) {
     throw opError('invalid_params', 'The open-facts intent does not name its facts.',
-      `Request ${row.request_id} in source ${row.source_id} does not name the facts to change, so nothing changed. Preview gbrain repair open-facts again and apply it after the user approves.`);
+      `Request ${row.request_id} in source ${row.source_id} does not name the facts to change, so nothing changed. Preview tenxbrain repair open-facts again and apply it after the user approves.`);
   }
   const mode = p.action, rows = p.rows;
   await authorizeWrite(engine, row.authority, 'submit_job', row.slug);
@@ -544,10 +544,10 @@ export async function prepareOpenFactsIntent(engine: BrainEngine, row: WriteRequ
 export function openFactsPublication(row: WriteRequest, prepared: PreparedMutation): PreparedMutation {
   const rows = (row.intent as { open_facts?: unknown } | null)?.open_facts;
   if (!validRows(rows)) throw opError('invalid_params', 'The open-facts publication does not name its facts.',
-    `Request ${row.request_id} in source ${row.source_id} does not name the fence rows it opens, so nothing changed. Preview gbrain repair open-facts again.`);
+    `Request ${row.request_id} in source ${row.source_id} does not name the fence rows it opens, so nothing changed. Preview tenxbrain repair open-facts again.`);
   const ids = rows.map(r => r.id);
   const conflict = (what: string) => opError('revision_conflict', `${row.source_id}:${row.slug} was not written: ${what}.`,
-    'Preview gbrain repair open-facts again; the facts are listed with their current state.');
+    'Preview tenxbrain repair open-facts again; the facts are listed with their current state.');
   return { ...prepared, apply: (tx, preimage) => withOpenFacts(tx, ids, async () => {
     if ((await lockEligible(tx, row.source_id, rows)).length !== rows.length) throw conflict('a fence row changed since the preview, or a page it names turned private');
     const outcome = await prepared.apply(tx, preimage);

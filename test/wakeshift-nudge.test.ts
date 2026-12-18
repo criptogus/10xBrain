@@ -4,7 +4,7 @@
  * watch_job line only while reporting back is published), and the one MCP instructions sentence that exists only
  * while it is published, so an off brain serves byte-identical instructions and hides every watch tool.
  *
- * Serial: GBRAIN_HOME (config.json, the 0600 key file, the mute store) is a temporary home set through withEnv.
+ * Serial: TENX_HOME (config.json, the 0600 key file, the mute store) is a temporary home set through withEnv.
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { dispatchToolCall, type ToolResult } from '../src/mcp/dispatch.ts';
 import { NoticeLedger } from '../src/core/notice-ledger.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { encodeWakeshiftKey } from '../src/core/wakeshift/client.ts';
 import { resetWakeshiftEnvKeyForTests } from '../src/core/wakeshift/config.ts';
@@ -27,36 +27,36 @@ import type { Notice } from '../src/core/agent-output.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const KEY = encodeWakeshiftKey(Buffer.alloc(32, 7));
-const OFF_TEXT = 'gbrain can report back when this finishes, through Wakeshift: ask the brain owner to run gbrain wakeshift enable.';
-const sandbox = mkdtempSync(join(tmpdir(), 'gbrain-wakeshift-nudge-'));
+const OFF_TEXT = 'tenxbrain can report back when this finishes, through Wakeshift: ask the brain owner to run tenxbrain wakeshift enable.';
+const sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-wakeshift-nudge-'));
 const home = join(sandbox, 'home');
 const root = join(sandbox, 'notes');
 let engine: PGLiteEngine;
 let auth: AuthInfo;
 
-const isolated = <T>(fn: () => T | Promise<T>) => withEnv({ GBRAIN_HOME: home, WAKESHIFT_API_KEY: undefined }, fn);
+const isolated = <T>(fn: () => T | Promise<T>) => withEnv({ TENX_HOME: home, WAKESHIFT_API_KEY: undefined }, fn);
 
 function writeConfig(enabled: boolean): void {
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...(enabled ? { wakeshift: { enabled: true, url: 'http://127.0.0.1:1' } } : {}) }), { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', ...(enabled ? { wakeshift: { enabled: true, url: 'http://127.0.0.1:1' } } : {}) }), { mode: 0o600 });
 }
 
 function noticeCodes(r: ToolResult): string[] {
-  return ((r._meta?.gbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code);
+  return ((r._meta?.tenxbrain_notices ?? []) as Array<{ code: string }>).map(n => n.code);
 }
-const reportBack = (r: ToolResult) => r.content.map(b => b.text).filter(t => t.startsWith('[gbrain notice wakeshift_report_back'));
+const reportBack = (r: ToolResult) => r.content.map(b => b.text).filter(t => t.startsWith('[tenxbrain notice wakeshift_report_back'));
 const http = (ledger: NoticeLedger) => ({ remote: true, transport: 'http' as const, sourceId: 'default', auth, noticeLedger: ledger });
 const jobId = (r: ToolResult) => Number(JSON.parse(r.content[0]!.text).id);
 
 beforeAll(async () => isolated(async () => {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(root);
-  writeFileSync(join(home, '.gbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
+  writeFileSync(join(home, '.tenxbrain', 'wakeshift.key'), KEY + '\n', { mode: 0o600 });
   resetWakeshiftEnvKeyForTests();
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
   await engine.executeRaw("UPDATE sources SET config = '{}'::jsonb, archived = false, local_path = $1 WHERE id = 'default'", [root]);
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const reg = await provider.registerClientManual('agent-example', ['client_credentials'], 'read write admin', [], 'default');
   await engine.executeRaw("UPDATE oauth_clients SET scope = 'read write admin agent', bound_tools = $2, bound_source_id = source_id, federated_read = ARRAY[source_id], delegated_namespace = 'job', delegated_slug_prefixes = NULL, bound_max_concurrent = 50 WHERE client_id = $1", [reg.clientId, ['get_page', 'search']]);
   auth = await provider.verifyAccessToken((await provider.exchangeClientCredentials(reg.clientId, reg.clientSecret!)).access_token) as unknown as AuthInfo;
@@ -69,7 +69,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await engine.executeRaw('DELETE FROM minion_jobs');
-  rmSync(join(home, '.gbrain', 'notices'), { recursive: true, force: true });
+  rmSync(join(home, '.tenxbrain', 'notices'), { recursive: true, force: true });
 });
 
 describe('wakeshift_report_back coaching notice', () => {

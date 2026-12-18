@@ -1,5 +1,5 @@
 /**
- * #7630 through the real CLI: `gbrain sync --source default` run from an unrelated folder, on a brain whose default source
+ * #7630 through the real CLI: `tenxbrain sync --source default` run from an unrelated folder, on a brain whose default source
  * has the relative local_path ".", exits 3 (stop and ask the user) with `sync_anchor_relative` and leaves the folder alone.
  *
  * /ship coverage audit (GBRA-207, #7630).
@@ -20,17 +20,17 @@ let home: string;
 let folder: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-7630-cli-home-'));
-  folder = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-7630-cli-unrelated-')));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-7630-cli-home-'));
+  folder = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-7630-cli-unrelated-')));
   writeFileSync(join(folder, 'notes.md'), '---\ntype: note\ntitle: Notes\n---\n\nA note that is not part of any brain.\n');
   const init = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home, cwd: home, timeoutMs: 110_000 });
   expect(init.exitCode, init.stderr).toBe(0);
-  await withEnv({ HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const engine = new PGLiteEngine();
-    await engine.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+    await engine.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
     try {
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw("UPDATE sources SET local_path='.' WHERE id='default'");
       });
       await engine.unsetConfig('sync.repo_path');
@@ -46,7 +46,7 @@ afterAll(() => {
 });
 
 describe('#7630 CLI: a relative stored anchor', () => {
-  test('gbrain sync --source default from an unrelated folder exits 3 sync_anchor_relative and creates no .git', async () => {
+  test('tenxbrain sync --source default from an unrelated folder exits 3 sync_anchor_relative and creates no .git', async () => {
     const r = await runCli(['sync', '--source', 'default', '--no-pull', '--no-embed'], { home, cwd: folder, timeoutMs: 110_000 });
     expect(r.exitCode, `${r.stdout}\n${r.stderr}`).toBe(3);
     expect(`${r.stdout}\n${r.stderr}`).toContain('sync_anchor_relative');

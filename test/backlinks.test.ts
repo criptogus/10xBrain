@@ -99,7 +99,7 @@ describe('findBacklinkGaps — extension-less backlink credit (#1776)', () => {
   const os = { tmpdir };
 
   function makeRoot(): string {
-    const root = fs.mkdtempSync(join(os.tmpdir(), 'gbrain-backlinks-1776-'));
+    const root = fs.mkdtempSync(join(os.tmpdir(), 'tenxbrain-backlinks-1776-'));
     fs.mkdirSync(join(root, 'people'));
     fs.mkdirSync(join(root, 'companies'));
     fs.mkdirSync(join(root, 'meetings'));
@@ -235,7 +235,7 @@ describe('findBacklinkGaps dedupe (v0.36.x #967 regression)', () => {
     const { join } = await import('path');
     const { findBacklinkGaps } = await import('../src/commands/backlinks.ts');
 
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-backlinks-dedupe-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-backlinks-dedupe-'));
     try {
       mkdirSync(join(root, 'people'));
       mkdirSync(join(root, 'meetings'));
@@ -273,7 +273,7 @@ import { acquirePageLock } from '../src/core/page-lock.ts';
 const fence = '---';
 
 function makeFixture(): { root: string; lockRoot: string; cleanup: () => void } {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-backlinks-fix-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-backlinks-fix-'));
   const lockRoot = join(root, '.locks');
   mkdirSync(join(root, 'people'));
   mkdirSync(join(root, 'meetings'));

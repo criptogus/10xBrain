@@ -92,7 +92,7 @@ export function setResolverHarness(read: Exclude<ResolverConfigRead, { state: 'u
 }
 
 export const SKILL_RESOLVER_KEY_PREFIX = 'skills.resolver.';
-/** The leaves `gbrain config set|unset|get` accepts (harnesses is setup's: --skill-loading resolve|off). */
+/** The leaves `tenxbrain config set|unset|get` accepts (harnesses is setup's: --skill-loading resolve|off). */
 export const SKILL_RESOLVER_CONFIG_LEAVES = ['enabled', 'session_token_budget', 'auto_rebuild', 'lane_payload_chars', 'top_k', 'min_match', 'top_gate', 'pinned', 'per_harness.<harness>.top_k', 'per_harness.<harness>.min_match', 'per_harness.<harness>.top_gate', 'per_harness.<harness>.dirs', 'per_harness.<claude-code|codex>.session_start', 'per_harness.hermes.owner_sender_ids', 'per_harness.openclaw.router', 'router', 'router_model', 'router_timeout_ms', 'router_max_usd_per_day', 'router_base_url', 'router_api_key_env', 'router_usd_per_mtok', 'router_extra_body', 'router_prompt_version'] as const;
 const PER_HARNESS_LEAF = /^per_harness\.([a-z-]+)\.(top_k|min_match|top_gate|dirs|session_start|owner_sender_ids|router)$/;
 
@@ -126,7 +126,7 @@ function parseLeafValue(leaf: string, value: string): { ok: true; value: boolean
 }
 
 /**
- * `gbrain config set|unset|get skills.resolver.<leaf>`, engine-free (before
+ * `tenxbrain config set|unset|get skills.resolver.<leaf>`, engine-free (before
  * any brain connection, on a brainless install and on a thin client alike):
  * the file plane is the only plane these keys have. A per_harness entry that
  * is not an object (a hand-edited null, list or scalar) reads as unset, and
@@ -140,7 +140,7 @@ export function runSkillResolverConfigKey(args: string[], home: string): boolean
   if (!key?.startsWith(SKILL_RESOLVER_KEY_PREFIX) || !['set', 'unset', 'get'].includes(action ?? '')) return false;
   const leaf = key.slice(SKILL_RESOLVER_KEY_PREFIX.length);
   const fail = (msg: string): true => { console.error(`[config] ${msg}`); setCliExitVerdict(1); return true; };
-  if (leaf === 'harnesses') return fail(`${key} is written by gbrain setup <claude-code|codex|hermes> --skill-loading resolve (and removed by --skill-loading off); nothing was written.`);
+  if (leaf === 'harnesses') return fail(`${key} is written by tenxbrain setup <claude-code|codex|hermes> --skill-loading resolve (and removed by --skill-loading off); nothing was written.`);
   const nested = leaf.match(PER_HARNESS_LEAF);
   if (!nested && !(SKILL_RESOLVER_CONFIG_LEAVES as readonly string[]).includes(leaf)) return fail(`Unknown config key "${key}". skills.resolver keys: ${SKILL_RESOLVER_CONFIG_LEAVES.join(', ')}. Nothing was written.`);
   const read = readResolverConfig(home);
@@ -162,7 +162,7 @@ export function runSkillResolverConfigKey(args: string[], home: string): boolean
     delete holder[field];
   } else {
     const value = field !== 'session_start' ? rest.find((a) => !a.startsWith('-')) : rest.includes('--') ? rest[rest.indexOf('--') + 1] : rest.find((a) => !/^--?[A-Za-z]/.test(a));
-    if (value === undefined) return fail(`usage: gbrain config set ${key} <value>`);
+    if (value === undefined) return fail(`usage: tenxbrain config set ${key} <value>`);
     const parsed = parseLeafValue(leaf, value);
     if (!parsed.ok) return fail(`${key} ${parsed.error}`);
     holder[field] = parsed.value;
@@ -176,7 +176,7 @@ export function runSkillResolverConfigKey(args: string[], home: string): boolean
   if (Object.keys(section).length) skills.resolver = section; else delete skills.resolver;
   if (Object.keys(skills).length) doc.skills = skills; else delete doc.skills;
   const text = `${JSON.stringify(doc, null, 2)}\n`;
-  if (Buffer.byteLength(text) > CONFIG_CAP_BYTES) return fail(`${key}: the config file would be over 1 MB, which gbrain cannot read back. Nothing was written.`);
+  if (Buffer.byteLength(text) > CONFIG_CAP_BYTES) return fail(`${key}: the config file would be over 1 MB, which tenxbrain cannot read back. Nothing was written.`);
   if (Object.keys(doc).length === 0) unlinkSync(read.path);
   else atomicWriteTextFile(read.path, text, { freshMode: 0o600 });
   console.log(action === 'set' ? `Set ${key} = ${JSON.stringify(holder[field])} (file plane: ${read.path})` : `Unset ${key} (file plane)`);
@@ -201,7 +201,7 @@ function creatableParent(path: string): { ok: true } | { ok: false; checked: str
 }
 
 /**
- * gskills G5: `gbrain config set|unset|get skills.save_dir`, file plane and engine-free. The folder must be
+ * gskills G5: `tenxbrain config set|unset|get skills.save_dir`, file plane and engine-free. The folder must be
  * absolute and exist or be creatable; an unreadable config.json is refused, never replaced.
  */
 export function runSkillSaveDirConfigKey(args: string[], home: string): boolean {
@@ -222,7 +222,7 @@ export function runSkillSaveDirConfigKey(args: string[], home: string): boolean 
     delete skills.save_dir;
   } else {
     const value = rest.find((a) => !a.startsWith('-'))?.trim();
-    if (!value) return fail(`usage: gbrain config set ${key} <absolute folder>`, 2);
+    if (!value) return fail(`usage: tenxbrain config set ${key} <absolute folder>`, 2);
     if (!isAbsolute(value) || value.split(/[\\/]/).includes('..')) return fail(`${key} must be an absolute folder with no '..' segments; got "${value}" (skill_save_dir_invalid). Nothing was written.`, 2);
     const abs = normalize(value);
     const parent = creatableParent(abs);
@@ -305,7 +305,7 @@ export function setHarnessSkillDir(home: string, harness: 'claude-code' | 'codex
   return true;
 }
 
-/** G2: gbrain config set|unset|get skills.follow.<enabled|publish|source>, file plane and engine-free. */
+/** G2: tenxbrain config set|unset|get skills.follow.<enabled|publish|source>, file plane and engine-free. */
 export function runSkillFollowConfigKey(args: string[], home: string): boolean {
   const [action, key, ...rest] = args;
   if (!key?.startsWith(SKILL_FOLLOW_KEY_PREFIX) || !['set', 'unset', 'get'].includes(action ?? '')) return false;
@@ -329,7 +329,7 @@ export function runSkillFollowConfigKey(args: string[], home: string): boolean {
     return true;
   }
   const raw = rest.find((a) => !a.startsWith('-'))?.trim();
-  if (raw === undefined) return fail(`usage: gbrain config set ${key} ${leaf === 'source' ? '<source_id>' : 'true|false'}`, 2);
+  if (raw === undefined) return fail(`usage: tenxbrain config set ${key} ${leaf === 'source' ? '<source_id>' : 'true|false'}`, 2);
   if (leaf === 'enabled' || leaf === 'publish') {
     if (raw !== 'true' && raw !== 'false') return fail(`${key} must be true or false; got "${raw}". Nothing was written.`, 2);
     writeSkillFollowConfig(home, { [leaf]: raw === 'true' });

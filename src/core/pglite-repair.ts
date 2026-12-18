@@ -11,7 +11,7 @@
  *  - WAL surgery only runs under a CLEANLY-acquired data-dir lock. A reaped
  *    acquisition (dead-PID or corrupt-lock-file reap — the only reaps that
  *    exist post-#2348) refuses with `'possibly-live-writer'`; this module
- *    never force-removes `.gbrain-lock`.
+ *    never force-removes `.tenxbrain-lock`.
  *  - Backup is a whole-`pg_wal/`-directory rename into a sibling dir (O(1),
  *    zero extra disk — a real brain's pg_wal is ~144MB and a copy would
  *    transiently double it, ENOSPC-ing exactly on disk-pressure machines);
@@ -30,8 +30,8 @@
  * lock-release-then-throw site.
  *
  * Env knobs (incident escape hatches, env-only by design):
- *   GBRAIN_PGLITE_WAL_REPAIR=off                 disable auto-repair
- *   GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS    default 3600
+ *   TENX_PGLITE_WAL_REPAIR=off                 disable auto-repair
+ *   TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS    default 3600
  */
 import {
   existsSync, lstatSync, readdirSync, readFileSync, statSync, writeFileSync,
@@ -138,8 +138,8 @@ interface RepairSidecar {
  * recently failed attempt put it on cooldown); while it exists
  * `PGLiteEngine.connect()` refuses before the lock or PGLite touch the data
  * dir, so no command keeps writing pg_wal/pg_subtrans into a damaged brain.
- * Cleared only by a completed `gbrain pglite-repair` (consented) or
- * `gbrain reinit-pglite`.
+ * Cleared only by a completed `tenxbrain pglite-repair` (consented) or
+ * `tenxbrain reinit-pglite`.
  */
 const REPAIR_FAILED_SUFFIX = '.repair-failed.json';
 
@@ -307,10 +307,10 @@ export function closeRepairEpisodeIfOpen(dataDir: string): void {
  * DELIBERATE: a later successful repair does NOT clear the cooldown — repeated
  * corruption right after a "success" usually means the unclean-shutdown
  * genesis is still active, and looping surgery would silently eat a WAL tail
- * per cycle. The manual `gbrain pglite-repair` command bypasses the cooldown.
+ * per cycle. The manual `tenxbrain pglite-repair` command bypasses the cooldown.
  */
 export function repairCooldownActive(dataDir: string): { active: boolean; detail: string } {
-  const seconds = Number(process.env.GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS ?? DEFAULT_COOLDOWN_SECONDS);
+  const seconds = Number(process.env.TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS ?? DEFAULT_COOLDOWN_SECONDS);
   const windowMs = (Number.isFinite(seconds) && seconds >= 0 ? seconds : DEFAULT_COOLDOWN_SECONDS) * 1000;
   if (windowMs === 0) return { active: false, detail: 'cooldown disabled (0s)' };
   const sidecar = readRepairSidecar(dataDir);
@@ -328,7 +328,7 @@ export function repairCooldownActive(dataDir: string): { active: boolean; detail
       detail:
         `auto-repair already ran ${repairedInWindow}x in the last ${windowMs / 1000}s — repeated ` +
         'corruption means the unclean-shutdown genesis is still active; refusing to silently ' +
-        'discard another WAL tail. Run `gbrain doctor`, or `gbrain pglite-repair` manually.',
+        'discard another WAL tail. Run `tenxbrain doctor`, or `tenxbrain pglite-repair` manually.',
     };
   }
   const lastFailed = [...sidecar.attempts].reverse().find((a) => a.outcome === 'failed');
@@ -342,8 +342,8 @@ export function repairCooldownActive(dataDir: string): { active: boolean; detail
       active: true,
       detail:
         `last auto-repair attempt failed ${Math.round(ageMs / 1000)}s ago ` +
-        `(cooldown ${windowMs / 1000}s — set GBRAIN_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS=0 to bypass, ` +
-        `or run \`gbrain pglite-repair\` manually)`,
+        `(cooldown ${windowMs / 1000}s — set TENX_PGLITE_WAL_REPAIR_COOLDOWN_SECONDS=0 to bypass, ` +
+        `or run \`tenxbrain pglite-repair\` manually)`,
     };
   }
   return { active: false, detail: 'cooldown expired' };
@@ -381,7 +381,7 @@ export function pruneRepairBackups(dataDir: string): void {
 }
 
 export function walRepairEnabled(): boolean {
-  return process.env.GBRAIN_PGLITE_WAL_REPAIR !== 'off';
+  return process.env.TENX_PGLITE_WAL_REPAIR !== 'off';
 }
 
 function isSymlink(path: string): boolean {
@@ -394,7 +394,7 @@ function isSymlink(path: string): boolean {
 
 /**
  * Read-only, fail-closed: does this look like a PG17 pglite data dir we know
- * how to repair? Tolerates the `.gbrain-lock` entry (the lock lives INSIDE the
+ * how to repair? Tolerates the `.tenxbrain-lock` entry (the lock lives INSIDE the
  * data dir). Refuses symlinked components (codex 14.8 — a symlinked `pg_wal`
  * or `pg_control` could redirect the backup/restore renames at unrelated
  * files; same confinement discipline as the v0.42.55.0 security wave).
@@ -428,9 +428,9 @@ export function validateWalRepairTarget(dataDir: string): WalRepairValidation {
   }
   // Live-postmaster refusal (red-team finding): real pg_resetwal refuses when
   // postmaster.pid exists. A LIVE native Postgres 17 data dir passes every
-  // layout check here — without this guard, `gbrain pglite-repair --path` at
+  // layout check here — without this guard, `tenxbrain pglite-repair --path` at
   // such a dir would rename pg_wal out from under a running postmaster the
-  // gbrain lock cannot see. A stale pid file (dead process) stays repairable.
+  // tenxbrain lock cannot see. A stale pid file (dead process) stays repairable.
   try {
     const pidRaw = readFileSync(join(dataDir, 'postmaster.pid'), 'utf-8').split('\n')[0]?.trim();
     const pid = Number(pidRaw);
@@ -454,7 +454,7 @@ export function validateWalRepairTarget(dataDir: string): WalRepairValidation {
   return { ok: true };
 }
 
-/** Read-only diagnosis for `gbrain doctor` and `pglite-repair --dry-run`. */
+/** Read-only diagnosis for `tenxbrain doctor` and `pglite-repair --dry-run`. */
 export function inspectPgliteDataDir(dataDir: string): PgliteDirDiagnosis {
   const sidecar = readRepairSidecar(dataDir);
   const base: Omit<PgliteDirDiagnosis, 'verdict' | 'detail'> = {
@@ -481,7 +481,7 @@ export function inspectPgliteDataDir(dataDir: string): PgliteDirDiagnosis {
     base.walSegments = readdirSync(join(dataDir, 'pg_wal')).filter(isWalSegmentName).sort();
   } catch { /* leave empty */ }
   try {
-    const lockData = JSON.parse(readFileSync(join(dataDir, '.gbrain-lock', 'lock'), 'utf-8')) as { pid?: number };
+    const lockData = JSON.parse(readFileSync(join(dataDir, '.tenxbrain-lock', 'lock'), 'utf-8')) as { pid?: number };
     if (typeof lockData.pid === 'number' && isProcessAlive(lockData.pid)) {
       base.lockHeld = true;
       base.lockHolderPid = lockData.pid;
@@ -724,7 +724,7 @@ export async function attemptWalRepairAndRetry<T>(
 ): Promise<WalRepairAttempt<T>> {
   try {
     if (!walRepairEnabled()) {
-      return { status: 'skipped', reason: 'disabled', detail: 'GBRAIN_PGLITE_WAL_REPAIR=off' };
+      return { status: 'skipped', reason: 'disabled', detail: 'TENX_PGLITE_WAL_REPAIR=off' };
     }
     if (opts?.reaped) {
       return {
@@ -732,7 +732,7 @@ export async function attemptWalRepairAndRetry<T>(
         reason: 'possibly-live-writer',
         detail:
           'this process acquired the data-dir lock by reaping a prior holder — ' +
-          'another gbrain process may still be using this brain. Stop it (or confirm ' +
+          'another tenxbrain process may still be using this brain. Stop it (or confirm ' +
           'none is running), then re-run; a cleanly-acquired lock enables auto-repair.',
       };
     }
@@ -748,8 +748,8 @@ export async function attemptWalRepairAndRetry<T>(
         detail:
           `a lock on this brain was reaped ${Math.round(sinceReap / 1000)}s ago (possibly from a ` +
           'still-live process) — auto-repair stays off for ' +
-          `${REAP_QUARANTINE_MS / 60000} minutes after any reap. Confirm no gbrain process is ` +
-          'running, then re-run or use `gbrain pglite-repair`.',
+          `${REAP_QUARANTINE_MS / 60000} minutes after any reap. Confirm no tenxbrain process is ` +
+          'running, then re-run or use `tenxbrain pglite-repair`.',
       };
     }
     const validation = validateWalRepairTarget(dataDir);
@@ -763,9 +763,9 @@ export async function attemptWalRepairAndRetry<T>(
 
     try {
       process.stderr.write(
-        `gbrain: PGLite failed to open ${dataDir} — attempting automatic WAL repair ` +
+        `tenxbrain: PGLite failed to open ${dataDir} — attempting automatic WAL repair ` +
         `(backup at ${dataDir}${BACKUP_DIR_MARKER}*). If this command times out, run ` +
-        `\`gbrain pglite-repair\` to finish. Disable auto-repair with GBRAIN_PGLITE_WAL_REPAIR=off.\n`,
+        `\`tenxbrain pglite-repair\` to finish. Disable auto-repair with TENX_PGLITE_WAL_REPAIR=off.\n`,
       );
     } catch { /* EPIPE under a closed-pipe daemon parent must not read as surgery failure */ }
 

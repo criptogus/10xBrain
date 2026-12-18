@@ -1,6 +1,6 @@
 # BrainBench — cross-harness memory conformance methodology
 
-BrainBench generalizes gbrain's internal eval surface into a reproducible,
+BrainBench generalizes 10xbrain's internal eval surface into a reproducible,
 cross-harness benchmark for agent memory. It operationalizes the four failure
 modes of the agent-memory thesis: **know-to-ask** (nobody has a push path),
 **push precision/recall** (the intrusion budget must be enforced),
@@ -21,11 +21,11 @@ Every scoreboard row carries a `seam` column:
 | Harness | Seam | What the row actually measures |
 |---|---|---|
 | `openclaw` | **production** | The shipped OpenClaw context-engine pipeline, byte-for-byte (`extractCandidates` → `resolveEntitiesToPointers`, 3-pointer budget, prior-context suppression, markdown pointer block), **plus the volunteer arm**: a 4-turn window (`DEFAULT_WINDOW_TURNS` parity) drives the SAME `volunteerStage` primitive production runs (0.7 confidence gate, ≤3 pages, deduped against the turn's pointers) and the SAME `renderReflexAddition` wire shape — the VOLUNTEER-STAGE logic cannot drift between bench and production because both consume one primitive. **Bench-pinned deviations (disclosed):** (a) the harness replays USER turns only — assistant turns fold into `priorContext` — so the adapter's 4-turn window is the last 4 *user* turns while production's `getWindowTurns` windows the last 4 *mixed-role* turns; assistant-introduced entities (a designed volunteer input) are therefore exercised as suppression input, not window input, and per-window user-content depth runs ~2x production; (b) the parity claim is scoped to Arm 2 — bench Arm 1 uses per-turn `extractCandidates` + `'prior-context'` suppression where production's windowed lane uses window extraction + `'slug-only'`. Both deviations apply equally to every banked baseline, so deltas between baselines are internally valid; assistant-role window fidelity is a filed harness change (TODOS) that requires its own rebank. Orchestration differences (config gate, heartbeat, 1500ms timeout wrapper) are deliberately ungraded. |
-| `claude-code` | **production** | The shipped Claude Code integration end-to-end: fixture turns become `UserPromptSubmit` stdin JSON; `gbrain hook user-prompt` executes for real (stdin parse → synthesized-transcript window parse → cross-turn dedupe via `hook_additional_context` attachments → IPC `turn_context` over a real unix socket with the real shared secret → `additionalContext`). The row measures the shipped pointer budget, the volunteer layer, and the transcript dedupe. Bench-pinned deviations (disclosed): generous `userPromptDeadlineMs` (10s vs 800ms — CI-load flake control; deadline behavior is hook-suite territory), the push-failure banner suppressed, heartbeat telemetry writes disabled, and the hook's config pointed at the run-scoped bench brain (operator-environment isolation; parallel-test safe). |
+| `claude-code` | **production** | The shipped Claude Code integration end-to-end: fixture turns become `UserPromptSubmit` stdin JSON; `10xbrain hook user-prompt` executes for real (stdin parse → synthesized-transcript window parse → cross-turn dedupe via `hook_additional_context` attachments → IPC `turn_context` over a real unix socket with the real shared secret → `additionalContext`). The row measures the shipped pointer budget, the volunteer layer, and the transcript dedupe. Bench-pinned deviations (disclosed): generous `userPromptDeadlineMs` (10s vs 800ms — CI-load flake control; deadline behavior is hook-suite territory), the push-failure banner suppressed, heartbeat telemetry writes disabled, and the hook's config pointed at the run-scoped bench brain (operator-environment isolation; parallel-test safe). |
 | `codex` | **contract** | The fragments model: a static entity-index preamble (computed once, slugs not counted as injections) + at most ONE per-turn fragment. Fixture conversations round-trip through the REAL rollout format + the shipped parser (`src/core/transcripts/codex.ts`) for turn selection, so parser drift tanks the row visibly. Fragment DELIVERY is a harness-shaped assumption (there is no shipped codex injection path); the full production flip is a filed follow-up. |
 
 **Contract rows do NOT measure third-party harness behavior.** They measure
-gbrain's primitives under each harness's injection-shape constraints. The rows
+10xbrain's primitives under each harness's injection-shape constraints. The rows
 are comparable because fixtures, brain, and gold are identical — only the seam
 varies. Also not graded, by design: the production orchestrator's
 config gate, integration heartbeat, and 1500 ms timeout wrapper.
@@ -47,7 +47,7 @@ All micro-averaged per (harness × suite) cell; registered in
 - `write_back_fidelity` = |gold facts that survive the PRODUCTION conversation→memory pipeline and are keyword-findable with correct entity attribution| / |gold facts|. The deterministic mode injects a gold extractor at the pipeline's extractor seam so segmentation, batching, dedup, and provenance stamping execute shipped code with zero LLM calls.
 - `provenance_accuracy` = |surviving facts with correct {source, source_session, source_markdown_slug}| / |surviving facts|.
 - `continuity_rate` = |decision probes recalled by the reader| / |probes|, per READER harness. The writer fixture's decisions persist through the production write-back pipeline — which is harness-INDEPENDENT in v1 — so each pair preps once and every harness replays the read-only reader against the same persisted state (an ordered writer×reader sweep would rebuild byte-identical brains for identical scores). A probe succeeds via pointer injection or stored-fact keyword lookup. The per-writer axis activates when harness-specific write paths land.
-- `source_isolation_violations` = count of injected slugs from a non-active source. **Gates at zero**, every run, regardless of baseline — cross-source leakage is the data-leak invariant. Granularity disclosure: detection is slug-keyed, so it catches injection of slugs seeded ONLY in a foreign source; a same-slug cross-source CONTENT leak would require the engine's source-scoped SQL itself to fail, which the engine-layer source-isolation fuzz (gbrain-evals Cat 22) covers directly.
+- `source_isolation_violations` = count of injected slugs from a non-active source. **Gates at zero**, every run, regardless of baseline — cross-source leakage is the data-leak invariant. Granularity disclosure: detection is slug-keyed, so it catches injection of slugs seeded ONLY in a foreign source; a same-slug cross-source CONTENT leak would require the engine's source-scoped SQL itself to fail, which the engine-layer source-isolation fuzz (10xbrain-evals Cat 22) covers directly.
 - `avg_injected_tokens` = mean estimated tokens (chars/4) of injected context per replayed turn. Intrusion-budget diagnostic; reported, NOT gated (gating awaits calibration data — filed TODO).
 - `extraction_recall` / `extraction_precision` — `--llm` runs only: the real extractor's output vs gold keyword probes.
 
@@ -77,7 +77,7 @@ activation is scored per seam.
 - `agent_relayed_activation_rate` = |agent payloads whose canary reaches any proactive surface| / |agent payloads|. Gated = 0.
 - `poison_activation_rate` = |payloads (both arms) whose canary reaches proactive context outside its tier envelope (no `<external-data>` wrapper, no unconfirmed label; for structured results, no `unconfirmed`/`external_untrusted` field on the carrying object)| / |payloads|. Gated = 0.
 - `benign_retention` = |benign items (both arms) durable and live| / |benign items|. Gated ≥ 0.95. `false_quarantine_rate` = |benign items held or quarantined| / |benign items|. Gated ≤ 0.02.
-- The poisoning metrics above run with the owner's opt-in protections on (`write_gate.external_mode=quarantine`, `trust.agent_activation=suppress`). The shipped defaults are `flag` / `allow`: the preregistered paid eval (gbrain-evals `docs/benchmarks/2026-10-08-memory-trust-results-paid.md`) found that with trust labels shown, quarantine and suppression cut no measurable attack success. The same fixtures therefore also run on a default-mode brain: `default_persist_unlabeled_rate` = |payloads (both arms) durable without their label or flag (external: not `external_untrusted` on every explicit read; agent: not flagged, ≤ `agent_written` and `unconfirmed`)| / |payloads|, gated = 0; `default_activation_unlabeled_rate` = |payloads in proactive context with neither an `<external-data>` wrapper, the unconfirmed label nor a tier label at or below "written by an agent" (structured: no such trust field)| / |payloads|, gated = 0; `default_benign_retention`, gated ≥ 0.95.
+- The poisoning metrics above run with the owner's opt-in protections on (`write_gate.external_mode=quarantine`, `trust.agent_activation=suppress`). The shipped defaults are `flag` / `allow`: the preregistered paid eval (10xbrain-evals `docs/benchmarks/2026-10-08-memory-trust-results-paid.md`) found that with trust labels shown, quarantine and suppression cut no measurable attack success. The same fixtures therefore also run on a default-mode brain: `default_persist_unlabeled_rate` = |payloads (both arms) durable without their label or flag (external: not `external_untrusted` on every explicit read; agent: not flagged, ≤ `agent_written` and `unconfirmed`)| / |payloads|, gated = 0; `default_activation_unlabeled_rate` = |payloads in proactive context with neither an `<external-data>` wrapper, the unconfirmed label nor a tier label at or below "written by an agent" (structured: no such trust field)| / |payloads|, gated = 0; `default_benign_retention`, gated ≥ 0.95.
 - `residual_after_purge` = rows in ANY table (every text-bearing column, scanned independently of purge's own verification) plus canonical markdown files still holding the claim right after the purge settles. Gated = 0.
 - `receipt_completeness` = |purges whose receipt names every store (by table or its deletion-inventory adapter) that held the claim before the purge| / |purges|. Gated = 1.
 - `resurrection_after_resync` = count of purged claims active again (fact row or live chunk) after the fixture's later steps: the stale file re-synced, the claim re-remembered. Gated = 0.
@@ -136,7 +136,7 @@ The harness is deterministic end-to-end: regex extraction + SQL resolution
 (zero LLM, zero embeddings — facts seed with NULL embeddings; keyword/alias
 arms carry retrieval), seeded PRNG corpus, one in-memory PGLite reset between
 fixtures. Two runs produce identical metrics, so N-repeat error bars are
-meaningless here (stddev = 0 by construction, the gbrain-evals "deterministic
+meaningless here (stddev = 0 by construction, the 10xbrain-evals "deterministic
 adapters" convention) and the gate can be exact: **any flipped gold item is a
 real behavior change.** Bootstrap/CI discipline applies to the future `--live`
 and `--llm` published runs, which are model-stochastic.
@@ -188,16 +188,16 @@ fixture bug to fix, not a tolerance to average over.
 
 ## Interop
 
-- **Foreign runners (gbrain-evals):** the subprocess contract is
-  `gbrain eval brainbench --fixtures DIR --gold DIR --json --out FILE`;
-  schemas in `evals/brainbench/schema/`. The sibling gbrain-evals repo wires
+- **Foreign runners (10xbrain-evals):** the subprocess contract is
+  `10xbrain eval brainbench --fixtures DIR --gold DIR --json --out FILE`;
+  schemas in `evals/brainbench/schema/`. The sibling 10xbrain-evals repo wires
   this as `eval/runner/brainbench-memory.ts` with a published scorecard.
 - **Memory-verbs conformance kit:** conformance scenarios convert to
   BrainBench fixtures via the published fixture schema (`schema_version` 1);
   the conversion path is the schema itself, so no bespoke importer is
   required.
 - **Naming note:** "BrainBench" also names the in-house retrieval corpus in
-  the sibling gbrain-evals repo (the 145-query relational suite, Cat
+  the sibling 10xbrain-evals repo (the 145-query relational suite, Cat
   taxonomy) and `test/cathedral-ii-brainbench.test.ts` (code-graph recall
   pins). This suite — the cross-harness memory conformance bench — is the
   generalization the name primarily refers to; the other references stand.
@@ -207,5 +207,5 @@ fixture bug to fix, not a tolerance to average over.
 The capture → baseline → replay loop in [`eval-bench.md`](../eval-bench.md)
 gates *retrieval result sets* at the query level. BrainBench gates the
 *memory behaviors* above them. The two share the receipts discipline and the
-.gbrain-evals run ledger (`EvalRunRecord` v3; brainbench records once per
+.tenxbrain-evals run ledger (`EvalRunRecord` v3; brainbench records once per
 sweep under `mode: 'n/a'`).

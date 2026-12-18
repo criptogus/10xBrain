@@ -1,5 +1,5 @@
 /**
- * #6543 (A4): the real gbrain paths that lift or raise a statement timeout keep
+ * #6543 (A4): the real tenxbrain paths that lift or raise a statement timeout keep
  * running past the pool's in-flight budget on the ordinary pool, because the
  * driver budgets each statement from the timeout its operation declared:
  * the deferred ANN build (`SET statement_timeout = 0` on a reserved connection
@@ -18,14 +18,14 @@ import { assertSafeE2eDatabaseUrl } from '../helpers/db-guard.ts';
 const url = process.env.DATABASE_URL;
 let engine: PostgresEngine;
 let warn: { mock: { calls: unknown[][] }; mockRestore: () => void };
-const previous = { grace: process.env.GBRAIN_PG_STUCK_GRACE_MS, timeout: process.env.GBRAIN_STATEMENT_TIMEOUT };
+const previous = { grace: process.env.TENX_PG_STUCK_GRACE_MS, timeout: process.env.TENX_STATEMENT_TIMEOUT };
 const stuckLines = () => warn.mock.calls.map(c => String(c[0])).filter(l => l.includes('pg_connection_stuck'));
 
 describe.skipIf(!url)('#6543 A4: timeout raisers on the ordinary pool', () => {
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(url!);
-    process.env.GBRAIN_STATEMENT_TIMEOUT = '500ms';
-    process.env.GBRAIN_PG_STUCK_GRACE_MS = '500';
+    process.env.TENX_STATEMENT_TIMEOUT = '500ms';
+    process.env.TENX_PG_STUCK_GRACE_MS = '500';
     warn = spyOn(console, 'warn').mockImplementation(() => {});
     engine = new PostgresEngine();
     await engine.connect({ engine: 'postgres', database_url: url!, poolSize: 3 });
@@ -42,8 +42,8 @@ describe.skipIf(!url)('#6543 A4: timeout raisers on the ordinary pool', () => {
       await engine?.disconnect();
     } finally {
       warn?.mockRestore();
-      if (previous.grace === undefined) delete process.env.GBRAIN_PG_STUCK_GRACE_MS; else process.env.GBRAIN_PG_STUCK_GRACE_MS = previous.grace;
-      if (previous.timeout === undefined) delete process.env.GBRAIN_STATEMENT_TIMEOUT; else process.env.GBRAIN_STATEMENT_TIMEOUT = previous.timeout;
+      if (previous.grace === undefined) delete process.env.TENX_PG_STUCK_GRACE_MS; else process.env.TENX_PG_STUCK_GRACE_MS = previous.grace;
+      if (previous.timeout === undefined) delete process.env.TENX_STATEMENT_TIMEOUT; else process.env.TENX_STATEMENT_TIMEOUT = previous.timeout;
     }
   });
 

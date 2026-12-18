@@ -30,11 +30,11 @@ import { v024 } from '../../src/core/schema-migrations/v024-rls-backfill-missing
 const skip = !hasDatabase();
 const describeE2E = skip ? describe.skip : describe;
 
-// HOME isolation. Several tests in this file shell out to `gbrain init` and
-// `gbrain import` via Bun.spawnSync. `gbrain init` calls saveConfig() which
-// writes to $HOME/.gbrain/config.json, and `gbrain import` writes a sync
+// HOME isolation. Several tests in this file shell out to `tenxbrain init` and
+// `tenxbrain import` via Bun.spawnSync. `tenxbrain init` calls saveConfig() which
+// writes to $HOME/.tenxbrain/config.json, and `tenxbrain import` writes a sync
 // bookmark to the same directory. Without isolating $HOME, these tests
-// clobber the user's real production gbrain config every time `bun run
+// clobber the user's real production tenxbrain config every time `bun run
 // test:e2e` is executed. Sibling test/e2e/migration-flow.test.ts solved
 // this with a module-level temp HOME; mirror that pattern here so the
 // E2E suite stops mutating user state.
@@ -42,7 +42,7 @@ let _origHome: string | undefined;
 let _tmpHome: string | undefined;
 if (!skip) {
   _origHome = process.env.HOME;
-  _tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-e2e-mechanical-home-'));
+  _tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-mechanical-home-'));
   process.env.HOME = _tmpHome;
 }
 
@@ -54,7 +54,7 @@ afterAll(() => {
 });
 
 /**
- * #5227 (W14 P1.6): spawn `gbrain init` with a budget. When the child is still
+ * #5227 (W14 P1.6): spawn `tenxbrain init` with a budget. When the child is still
  * running at half the budget, dump pg_stat_activity (pid, state, wait event,
  * transaction age, application; never query text) to stderr, so a hang behind
  * a lock shows its blocker instead of a bare exit 143. Returns the spawnSync
@@ -92,7 +92,7 @@ function makeCtx(
     },
     logger: { info: () => {}, warn: () => {}, error: () => {} },
     dryRun: false,
-    // Default: trusted local invocation (matches `gbrain call` semantics).
+    // Default: trusted local invocation (matches `tenxbrain call` semantics).
     remote: opts.remote ?? false,
     sourceId: 'default',
   };
@@ -675,7 +675,7 @@ describeE2E('E2E: Files', () => {
 
   test('file_upload stores metadata + file_list shows it', async () => {
     // Create a temp file
-    const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-e2e-'));
+    const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-'));
     const tmpFile = join(tmpDir, 'test-doc.pdf');
     writeFileSync(tmpFile, 'fake pdf content');
 
@@ -714,7 +714,7 @@ describeE2E('E2E: Files', () => {
       expect(() => JSON.stringify(files)).not.toThrow();
 
       // Verify file_url resolves a REAL backend URL (#4302 replaced the
-      // gbrain:files/ placeholder with the backend's own URL after an
+      // tenxbrain:files/ placeholder with the backend's own URL after an
       // existence probe; LocalStorage yields file://).
       const urlOp = operationsByName['file_url'];
       const url = await urlOp.handler(makeCtx({ storage }), { storage_path: result.storage_path }) as any;
@@ -728,7 +728,7 @@ describeE2E('E2E: Files', () => {
   // Security-wave-3 regression: MCP/remote callers MUST be confined to cwd
   // (Issue #139). Local CLI callers are unrestricted — different trust model.
   test('file_upload rejects outside-cwd paths for remote (MCP) callers', async () => {
-    const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-e2e-ssrf-'));
+    const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-ssrf-'));
     const tmpFile = join(tmpDir, 'stealable.txt');
     writeFileSync(tmpFile, 'sensitive');
 
@@ -874,7 +874,7 @@ describeE2E('E2E: Setup Journey', () => {
   const cliCwd = join(import.meta.dir, '../..');
   const cliEnv = () => ({ ...process.env, DATABASE_URL: process.env.DATABASE_URL! });
 
-  test('gbrain init --non-interactive connects and initializes', async () => {
+  test('tenxbrain init --non-interactive connects and initializes', async () => {
     // v0.37.10.0: pass --embedding-model explicitly. Tier-1 CI runs without
     // any embedding-provider env var, and the v0.37 fail-loud-no-key gate
     // (D3) would otherwise exit 1 here. The provider is offline-resolved
@@ -894,7 +894,7 @@ describeE2E('E2E: Setup Journey', () => {
     expect(stdout).toContain('Brain ready');
   }, 30_000);
 
-  test('gbrain import imports fixtures via CLI', () => {
+  test('tenxbrain import imports fixtures via CLI', () => {
     const result = Bun.spawnSync({
       cmd: ['bun', 'run', 'src/cli.ts', 'import', '--no-embed', FIXTURES_PATH],
       cwd: cliCwd,
@@ -906,7 +906,7 @@ describeE2E('E2E: Setup Journey', () => {
     expect(stdout).toContain('imported');
   }, 60_000);
 
-  test('gbrain search returns results via CLI', () => {
+  test('tenxbrain search returns results via CLI', () => {
     const result = Bun.spawnSync({
       cmd: ['bun', 'run', 'src/cli.ts', 'search', 'NovaMind'],
       cwd: cliCwd,
@@ -918,7 +918,7 @@ describeE2E('E2E: Setup Journey', () => {
     expect(stdout.length).toBeGreaterThan(0);
   }, 30_000);
 
-  test('gbrain stats shows page count via CLI', () => {
+  test('tenxbrain stats shows page count via CLI', () => {
     const result = Bun.spawnSync({
       cmd: ['bun', 'run', 'src/cli.ts', 'stats'],
       cwd: cliCwd,
@@ -928,7 +928,7 @@ describeE2E('E2E: Setup Journey', () => {
     expect(result.exitCode).toBe(0);
   }, 30_000);
 
-  test('gbrain health runs via CLI', () => {
+  test('tenxbrain health runs via CLI', () => {
     const result = Bun.spawnSync({
       cmd: ['bun', 'run', 'src/cli.ts', 'health'],
       cwd: cliCwd,
@@ -949,11 +949,11 @@ describeE2E('E2E: Init Edge Cases', () => {
   test('init --non-interactive without URL fails gracefully', async () => {
     // A fresh home with no config: an earlier test in this file writes a Postgres config into the shared HOME, and
     // init --non-interactive now keeps a brain the config names, so "no URL" here also means "no config".
-    const freshHome = mkdtempSync(join(tmpdir(), 'gbrain-e2e-init-no-url-'));
+    const freshHome = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-init-no-url-'));
     try {
-      const env: Record<string, string | undefined> = { ...process.env, HOME: freshHome, GBRAIN_HOME: freshHome };
+      const env: Record<string, string | undefined> = { ...process.env, HOME: freshHome, TENX_HOME: freshHome };
       delete env.DATABASE_URL;
-      delete env.GBRAIN_DATABASE_URL;
+      delete env.TENX_DATABASE_URL;
       const result = await spawnInit({
         cmd: ['bun', 'run', 'src/cli.ts', 'init', '--non-interactive'],
         cwd: join(import.meta.dir, '../..'),
@@ -961,20 +961,20 @@ describeE2E('E2E: Init Edge Cases', () => {
         timeout: 10_000,
       });
       expect(result.exitCode).not.toBe(0);
-      expect(existsSync(join(freshHome, '.gbrain', 'config.json'))).toBe(false);
+      expect(existsSync(join(freshHome, '.tenxbrain', 'config.json'))).toBe(false);
     } finally {
       rmSync(freshHome, { recursive: true, force: true });
     }
   }, 30_000);
 
   test('init --non-interactive with no URL keeps the Postgres brain the config file names', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-e2e-init-kept-pg-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-e2e-init-kept-pg-'));
     try {
-      mkdirSync(join(home, '.gbrain'));
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }, null, 2));
-      const env: Record<string, string | undefined> = { ...process.env, HOME: home, GBRAIN_HOME: home };
+      mkdirSync(join(home, '.tenxbrain'));
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: process.env.DATABASE_URL }, null, 2));
+      const env: Record<string, string | undefined> = { ...process.env, HOME: home, TENX_HOME: home };
       delete env.DATABASE_URL;
-      delete env.GBRAIN_DATABASE_URL;
+      delete env.TENX_DATABASE_URL;
       const result = await spawnInit({
         cmd: ['bun', 'run', 'src/cli.ts', 'init', '--non-interactive',
               '--embedding-model', LEGACY_EMBEDDING_CONFIG.embedding_model,
@@ -984,7 +984,7 @@ describeE2E('E2E: Init Edge Cases', () => {
         timeout: 15_000,
       });
       expect(result.exitCode).toBe(0);
-      const cfg = JSON.parse(readFileSync(join(home, '.gbrain', 'config.json'), 'utf8'));
+      const cfg = JSON.parse(readFileSync(join(home, '.tenxbrain', 'config.json'), 'utf8'));
       expect(cfg.engine).toBe('postgres');
       expect(cfg.database_url).toBe(process.env.DATABASE_URL);
     } finally {
@@ -1136,10 +1136,10 @@ describeE2E('E2E: RLS Verification', () => {
   afterAll(teardownDB);
 
   const cliCwd = join(import.meta.dir, '../..');
-  const cliEnv = () => ({ ...process.env, DATABASE_URL: process.env.DATABASE_URL!, GBRAIN_DATABASE_URL: process.env.DATABASE_URL! });
+  const cliEnv = () => ({ ...process.env, DATABASE_URL: process.env.DATABASE_URL!, TENX_DATABASE_URL: process.env.DATABASE_URL! });
 
   // Seed a unique suffix per run so concurrent test DBs / crashed prior
-  // runs don't collide. All helper tables follow `gbrain_rls_regression_<suffix>`.
+  // runs don't collide. All helper tables follow `tenxbrain_rls_regression_<suffix>`.
   const suffix = `${process.pid}_${Date.now()}`;
 
   test('RLS is enabled on every public table (no hardcoded allowlist)', async () => {
@@ -1175,9 +1175,9 @@ describeE2E('E2E: RLS Verification', () => {
     try { return await fn(); } finally { if (!existed) await conn.unsafe(`DROP ROLE IF EXISTS anon`); }
   }
 
-  test('gbrain doctor warns, not fails, on a missing-RLS table when nothing exposes the public schema (#4939)', async () => {
+  test('tenxbrain doctor warns, not fails, on a missing-RLS table when nothing exposes the public schema (#4939)', async () => {
     const conn = getConn();
-    const tbl = `gbrain_rls_plain_pg_${suffix}`;
+    const tbl = `tenxbrain_rls_plain_pg_${suffix}`;
     try {
       await spawnInit({
         cmd: ['bun', 'run', 'src/cli.ts', 'init', '--non-interactive', '--url', process.env.DATABASE_URL!],
@@ -1200,9 +1200,9 @@ describeE2E('E2E: RLS Verification', () => {
     }
   }, 60_000);
 
-  test('gbrain doctor fails with exit 1 when a public table is missing RLS', () => withPostgrestRole(async () => {
+  test('tenxbrain doctor fails with exit 1 when a public table is missing RLS', () => withPostgrestRole(async () => {
     const conn = getConn();
-    const tbl = `gbrain_rls_regression_${suffix}`;
+    const tbl = `tenxbrain_rls_regression_${suffix}`;
     try {
       // Init first so all migrations (including v35's auto-RLS event trigger
       // and one-time backfill) are applied. AFTER migrations run, simulate
@@ -1245,13 +1245,13 @@ describeE2E('E2E: RLS Verification', () => {
     }
   }), 60_000);
 
-  test('GBRAIN:RLS_EXEMPT comment with valid reason exempts a non-RLS public table', async () => {
+  test('TENX:RLS_EXEMPT comment with valid reason exempts a non-RLS public table', async () => {
     const conn = getConn();
-    const tbl = `gbrain_rls_exempt_ok_${suffix}`;
+    const tbl = `tenxbrain_rls_exempt_ok_${suffix}`;
     try {
       await conn.unsafe(`CREATE TABLE public.${tbl} (id int)`);
       await conn.unsafe(`ALTER TABLE public.${tbl} DISABLE ROW LEVEL SECURITY`);
-      await conn.unsafe(`COMMENT ON TABLE public.${tbl} IS 'GBRAIN:RLS_EXEMPT reason=e2e test fixture, anon-readable ok'`);
+      await conn.unsafe(`COMMENT ON TABLE public.${tbl} IS 'TENX:RLS_EXEMPT reason=e2e test fixture, anon-readable ok'`);
 
       await spawnInit({
         cmd: ['bun', 'run', 'src/cli.ts', 'init', '--non-interactive', '--url', process.env.DATABASE_URL!],
@@ -1272,14 +1272,14 @@ describeE2E('E2E: RLS Verification', () => {
     }
   }, 60_000);
 
-  test('GBRAIN:RLS_EXEMPT comment WITHOUT reason= still fails doctor', () => withPostgrestRole(async () => {
+  test('TENX:RLS_EXEMPT comment WITHOUT reason= still fails doctor', () => withPostgrestRole(async () => {
     const conn = getConn();
-    const tbl = `gbrain_rls_exempt_bad_${suffix}`;
+    const tbl = `tenxbrain_rls_exempt_bad_${suffix}`;
     try {
       await conn.unsafe(`CREATE TABLE public.${tbl} (id int)`);
       await conn.unsafe(`ALTER TABLE public.${tbl} DISABLE ROW LEVEL SECURITY`);
       // Missing the `reason=<...>` segment — prefix alone is not enough.
-      await conn.unsafe(`COMMENT ON TABLE public.${tbl} IS 'GBRAIN:RLS_EXEMPT'`);
+      await conn.unsafe(`COMMENT ON TABLE public.${tbl} IS 'TENX:RLS_EXEMPT'`);
 
       await spawnInit({
         cmd: ['bun', 'run', 'src/cli.ts', 'init', '--non-interactive', '--url', process.env.DATABASE_URL!],
@@ -1302,7 +1302,7 @@ describeE2E('E2E: RLS Verification', () => {
 
   test('Non-exempt unrelated COMMENT on a no-RLS table still fails doctor', () => withPostgrestRole(async () => {
     const conn = getConn();
-    const tbl = `gbrain_rls_comment_${suffix}`;
+    const tbl = `tenxbrain_rls_comment_${suffix}`;
     try {
       await conn.unsafe(`CREATE TABLE public.${tbl} (id int)`);
       await conn.unsafe(`ALTER TABLE public.${tbl} DISABLE ROW LEVEL SECURITY`);
@@ -1341,12 +1341,12 @@ describeE2E('E2E: RLS Verification', () => {
     const conn = getConn();
     try {
       // Simulate an operator who dropped the budget_* tables for any reason
-      // (cleanup, migration from an older gbrain, etc).
+      // (cleanup, migration from an older tenxbrain, etc).
       await conn.unsafe(`DROP TABLE IF EXISTS public.budget_ledger CASCADE`);
       await conn.unsafe(`DROP TABLE IF EXISTS public.budget_reservations CASCADE`);
 
       // #5227 (W14 P1.6): call the migration handler directly instead of
-      // spawning `gbrain init`. The spawn replayed schema.sql plus every
+      // spawning `tenxbrain init`. The spawn replayed schema.sql plus every
       // pending migration on a 30 s budget and timed out whenever another
       // test's open transaction held a table lock, which is the bug the
       // lock_timeout work fixes; it also proved nothing about v24 that the
@@ -1407,11 +1407,11 @@ describeE2E('E2E: RLS Verification', () => {
 // ─────────────────────────────────────────────────────────────────
 
 describeE2E('E2E: Doctor Command', () => {
-  // Scope GBRAIN_HOME to a hermetic tmpdir so `gbrain doctor` doesn't read
-  // the developer's local ~/.gbrain/migrations/completed.jsonl. Stale partial
+  // Scope TENX_HOME to a hermetic tmpdir so `tenxbrain doctor` doesn't read
+  // the developer's local ~/.tenxbrain/migrations/completed.jsonl. Stale partial
   // entries from in-flight workspaces (e.g. v0.31.x santiago) would make the
   // minions_migration check fail and exit 1, masking real DB-health failures.
-  let gbrainHome: string;
+  let tenxbrainHome: string;
   let doctorDatabase: Awaited<ReturnType<typeof isolatedPersistencePostgres>> | undefined;
   let doctorUrl: string;
 
@@ -1426,28 +1426,28 @@ describeE2E('E2E: Doctor Command', () => {
     url.pathname = `/${name}`;
     doctorUrl = url.toString();
     await importFixtures(doctorDatabase.engine);
-    // Isolate GBRAIN_HOME to a per-block tempdir so the developer's
-    // ~/.gbrain/migrations/completed.jsonl ledger doesn't leak in. Without
+    // Isolate TENX_HOME to a per-block tempdir so the developer's
+    // ~/.tenxbrain/migrations/completed.jsonl ledger doesn't leak in. Without
     // this, doctor reads the dev machine state — partial v0.21/v0.22.4/v0.28.0
     // migration entries from in-flight workspaces — and surfaces them as the
     // 'minions_migration' [FAIL] check, exiting with code 1.
-    gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-doctor-e2e-'));
+    tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-e2e-'));
   }, 30_000);
   afterAll(async () => {
     await doctorDatabase?.close();
-    if (gbrainHome) rmSync(gbrainHome, { recursive: true, force: true });
+    if (tenxbrainHome) rmSync(tenxbrainHome, { recursive: true, force: true });
   });
 
   const cliCwd = join(import.meta.dir, '../..');
   const cliEnv = () => ({
     ...process.env,
     DATABASE_URL: doctorUrl,
-    GBRAIN_DATABASE_URL: doctorUrl,
-    GBRAIN_DIRECT_DATABASE_URL: doctorUrl,
-    GBRAIN_HOME: gbrainHome,
+    TENX_DATABASE_URL: doctorUrl,
+    TENX_DIRECT_DATABASE_URL: doctorUrl,
+    TENX_HOME: tenxbrainHome,
   });
 
-  test('gbrain doctor exits 0 on healthy DB', async () => {
+  test('tenxbrain doctor exits 0 on healthy DB', async () => {
     // Init first so config exists for CLI. Pin --embedding-model explicitly
     // so the spawned doctor doesn't pick a different default (e.g. Voyage-1024d
     // when VOYAGE_API_KEY is in env) that mismatches the fixture's
@@ -1478,7 +1478,7 @@ describeE2E('E2E: Doctor Command', () => {
     expect(result.exitCode).toBe(0);
   }, 60_000);
 
-  test('gbrain doctor --json produces valid JSON', () => {
+  test('tenxbrain doctor --json produces valid JSON', () => {
     const result = Bun.spawnSync({
       cmd: ['bun', 'run', 'src/cli.ts', 'doctor', '--json'],
       cwd: cliCwd,
@@ -1511,7 +1511,7 @@ describeE2E('E2E: Parallel Import', () => {
   afterAll(teardownDB);
 
   const cliCwd = join(import.meta.dir, '../..');
-  const cliEnv = () => ({ ...process.env, DATABASE_URL: process.env.DATABASE_URL!, GBRAIN_DATABASE_URL: process.env.DATABASE_URL! });
+  const cliEnv = () => ({ ...process.env, DATABASE_URL: process.env.DATABASE_URL!, TENX_DATABASE_URL: process.env.DATABASE_URL! });
 
   async function initCli() {
     await spawnInit({

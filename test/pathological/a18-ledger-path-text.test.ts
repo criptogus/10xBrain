@@ -49,10 +49,10 @@ interface Repo { engine: BrainEngine; root: string; sourceId: string; commit(fil
  *  sync.holds=fail: since GBRA-133 the default policy holds an unreadable file (file_unreadable/permission_denied,
  *  test/pathological/s-classic-file-holds.test.ts); the fail-closed policy keeps it on the ledger path pinned here. */
 function legacyRepo(databaseUrl: string | undefined, run: (r: Repo) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-a18-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-a18-'));
   const root = join(home, 'repo');
   mkdirSync(root);
-  return withEnv({ GBRAIN_HOME: home, GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_AUTOSKIP_AFTER: '3' }, async () => {
+  return withEnv({ TENX_HOME: home, TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_AUTOSKIP_AFTER: '3' }, async () => {
     const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
     try {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -100,8 +100,8 @@ describe('A-18 gate: an infra code on one file while the others import goes chro
     succeededPaths: imported > 0 ? ['a.md', 'b.md'] : [], imported });
 
   test('three runs with other files importing auto-skip it as EMBEDDING_INFRA_ISOLATED', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-a18-gate-'));
-    return withEnv({ GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_AUTOSKIP_AFTER: '3' }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-a18-gate-'));
+    return withEnv({ TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_AUTOSKIP_AFTER: '3' }, async () => {
       try {
         const outcomes = [];
         for (let i = 0; i < 3; i++) outcomes.push(await gate('alpha-example', 2));
@@ -114,8 +114,8 @@ describe('A-18 gate: an infra code on one file while the others import goes chro
   });
 
   test('runs where nothing else imports (the provider is down) never auto-skip it', () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-a18-gate-'));
-    return withEnv({ GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SYNC_AUTOSKIP_AFTER: '3' }, async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-a18-gate-'));
+    return withEnv({ TENX_SYNC_FAILURES_DIR: home, TENX_SYNC_AUTOSKIP_AFTER: '3' }, async () => {
       try {
         for (let i = 0; i < 5; i++) expect((await gate('beta-example', 0)).advanced).toBe(false);
         expect(row('beta-example', 'img/huge.png')?.state).toBe('open');

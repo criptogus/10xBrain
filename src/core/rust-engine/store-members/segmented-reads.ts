@@ -53,7 +53,7 @@ export const listLiveEmbedSegments: StoreMember<[pageId: number], LiveEmbedSegme
 export const listSegmentChunkRows: StoreMember<[pageId: number, occurrenceId: number], SegmentChunkRowRow[]> = (brain, pageId, occurrenceId) =>
   storeCall({ member: 'listSegmentChunkRows' }, () => brain.listSegmentChunkRows(pageId, occurrenceId));
 
-const MATERIALIZING_REVISION = 'gbrain.materializing_revision';
+const MATERIALIZING_REVISION = 'tenxbrain.materializing_revision';
 
 export const restorePageUpdatedAt: StoreMember<[pageId: number, updatedUs: string], void> = async (brain, pageId, updatedUs) => {
   await storeCall({ member: 'restorePageUpdatedAt' }, () => brain.restorePageUpdatedAt(pageId, updatedUs));

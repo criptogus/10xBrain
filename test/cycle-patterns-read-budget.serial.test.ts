@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { resetPgliteState } from './helpers/reset-pglite.ts';
 
 const PAGES = 60;
@@ -51,7 +51,7 @@ async function readEveryPatternPage(engine: BrainEngine, queueName: string): Pro
   const [job] = await engine.executeRaw<{ id: number; data: Record<string, unknown> | string }>('SELECT id, data FROM minion_jobs WHERE queue = $1 ORDER BY id DESC LIMIT 1', [queueName]);
   jobId = Number(job!.id);
   const data = (typeof job!.data === 'string' ? JSON.parse(job!.data) : job!.data) as { read_budget_bytes?: number };
-  const tools = buildBrainTools({ subagentId: jobId, engine, config: { engine: 'pglite' } as GBrainConfig,
+  const tools = buildBrainTools({ subagentId: jobId, engine, config: { engine: 'pglite' } as TenxBrainConfig,
     allowedSlugPrefixes: ['wiki/personal/patterns/*'], sourceId: 'default', readBudgetBytes: data.read_budget_bytes });
   const tool = tools.find(t => t.name === 'brain_get_page')!;
   for (let i = 0; i < PAGES; i++) {
@@ -72,7 +72,7 @@ beforeAll(async () => {
   await engine.connect({ database_url: '' });
   await engine.initSchema();
   schemaVersion = (await engine.getConfig('version')) ?? '7';
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-patterns-read-budget-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-patterns-read-budget-'));
 }, 60_000);
 
 afterAll(async () => {

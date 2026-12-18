@@ -6,7 +6,7 @@ node_modules
 .git
 bin
 dist
-.gbrain-evals
+.10xbrain-evals
 .claude
 **/*.log
 tmp

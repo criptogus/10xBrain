@@ -1,6 +1,6 @@
 /**
- * #5595 ("also seen"): `gbrain auth local-writer register cli --dry-run`
- * failed with "unknown flag --dry-run for 'gbrain auth'" although --help
+ * #5595 ("also seen"): `tenxbrain auth local-writer register cli --dry-run`
+ * failed with "unknown flag --dry-run for 'tenxbrain auth'" although --help
  * documents it. auth hands that argv to runPersistenceAdminCli
  * (persistence-admin.ts), one module deeper than the flag-registry scan
  * takes consumption evidence from, so the generator dropped the safety flag.
@@ -13,12 +13,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validateCommandFlags } from '../src/cli/main.ts';
 
-const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-local-writer-dry-run-')));
+const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-local-writer-dry-run-')));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 const CLI = join(import.meta.dir, '..', 'src', 'cli.ts');
-function gbrain(args: string[]) {
-  const env: NodeJS.ProcessEnv = { ...process.env, GBRAIN_HOME: home };
-  for (const key of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL', 'GBRAIN_DATABASE_URL']) delete env[key];
+function tenxbrain(args: string[]) {
+  const env: NodeJS.ProcessEnv = { ...process.env, TENX_HOME: home };
+  for (const key of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'DATABASE_URL', 'TENX_DATABASE_URL']) delete env[key];
   return spawnSync(process.execPath, ['run', CLI, ...args], { env, encoding: 'utf8', timeout: 120_000 });
 }
 
@@ -30,12 +30,12 @@ test('the validator accepts --dry-run on every auth subcommand that parses it', 
 });
 
 test('auth local-writer register --replace --dry-run previews the regrant and changes nothing', () => {
-  const init = gbrain(['init', '--pglite', '--non-interactive', '--no-embedding']);
+  const init = tenxbrain(['init', '--pglite', '--non-interactive', '--no-embedding']);
   expect({ status: init.status, stderr: init.status === 0 ? '' : init.stderr }).toEqual({ status: 0, stderr: '' });
-  const before = JSON.parse(gbrain(['auth', 'local-writer', 'list', '--json']).stdout);
-  const preview = gbrain(['auth', 'local-writer', 'register', 'cli', '--source-ids', 'default', '--replace', '--dry-run', '--json']);
+  const before = JSON.parse(tenxbrain(['auth', 'local-writer', 'list', '--json']).stdout);
+  const preview = tenxbrain(['auth', 'local-writer', 'register', 'cli', '--source-ids', 'default', '--replace', '--dry-run', '--json']);
   expect(preview.stderr).not.toContain('unknown flag');
   expect(preview.status).toBe(0);
   expect(JSON.parse(preview.stdout)).toMatchObject({ dry_run: true, action: 'local_writer_register', lane: 'cli', replace: true, grant: { sourceIds: ['default'] } });
-  expect(JSON.parse(gbrain(['auth', 'local-writer', 'list', '--json']).stdout)).toEqual(before);
+  expect(JSON.parse(tenxbrain(['auth', 'local-writer', 'list', '--json']).stdout)).toEqual(before);
 }, 150_000);

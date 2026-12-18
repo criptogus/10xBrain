@@ -1,5 +1,5 @@
 /**
- * Where an owned-folder source's pages live (GST-3022), for `gbrain sources status` (`pages_in`) and Apple status:
+ * Where an owned-folder source's pages live (GST-3022), for `tenxbrain sources status` (`pages_in`) and Apple status:
  * the folder or the database (and why), the last batch commit, whether that commit is on the remote branch, the last
  * push outcome, and how many days are held. Read-only: it reads the source's connector state and local Git refs, and
  * never fetches.
@@ -71,7 +71,7 @@ export async function readPagesIn(engine: BrainEngine, sourceIds: string[]): Pro
 }
 
 export function pagesInLine(sourceId: string, p: PagesIn): string {
-  const held = p.days_held ? `; ${p.days_held} day(s) held (gbrain sync --source ${sourceId} names them)` : '';
+  const held = p.days_held ? `; ${p.days_held} day(s) held (tenxbrain sync --source ${sourceId} names them)` : '';
   const batch = p.last_batch ? `, last commit ${p.last_batch.slice(0, 12)}${p.pushed ? ` (${p.pushed === 'local_only' ? 'this checkout only' : p.pushed})` : ''}` : '';
   if (p.record === 'folder') return `  ${sourceId}: pages in ${p.folder}/ (${p.files} day file(s))${batch}${held}`;
   if (p.record === 'database') return `  ${sourceId}: pages in the database only (${p.reason}: ${p.detail})${p.files ? `; ${p.files} day file(s) stay in ${p.folder}/${batch}` : ''}${held}`;

@@ -1,5 +1,5 @@
 /**
- * Wave B: the oversized-page backfill (`gbrain reindex --oversized`) on
+ * Wave B: the oversized-page backfill (`tenxbrain reindex --oversized`) on
  * segmented pages.
  *
  * 1. Protects: a segmented page carrying the gate's `embed_skip: oversized`
@@ -28,10 +28,10 @@ import { withEnv } from '../helpers/with-env.ts';
 import { conversationPage } from '../helpers/conversation-page.ts';
 import { reconstructedPage } from '../helpers/segmented-page-checks.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-backfill-segmented-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-backfill-segmented-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
-const env = { GBRAIN_HOME: home, HOME: home, GBRAIN_AUDIT_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const env = { TENX_HOME: home, HOME: home, TENX_AUDIT_DIR: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const NEEDLE = 'zqxbackfillneedle';
 const content = conversationPage(2 * 1024 * 1024, { seed: 81, needles: [{ at: 0.6, word: NEEDLE }] });
 

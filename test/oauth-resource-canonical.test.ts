@@ -20,7 +20,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import { mcpAuthRouter } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { InvalidTargetError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { canonicalOAuthResource } from '../src/core/oauth-grants.ts';
 import type { SqlQuery } from '../src/core/sql-query.ts';
 import { PGLITE_SCHEMA_SQL } from '../src/core/pglite-schema.ts';
@@ -31,11 +31,11 @@ import { pgliteOAuthTransaction, TEST_PKCE_CHALLENGE, TEST_PKCE_VERIFIER } from 
 const PUBLIC_URL = 'https://brain.example';
 const CANONICAL = `${PUBLIC_URL}/mcp`;
 const REDIRECT = 'https://client.example/callback';
-const OWNER = 'gbrain_admin=synthetic-owner-session';
+const OWNER = 'tenxbrain_admin=synthetic-owner-session';
 
 let db: PGlite;
 let sql: SqlQuery;
-let provider: GBrainOAuthProvider;
+let provider: TenxBrainOAuthProvider;
 let server: ReturnType<ReturnType<typeof express>['listen']>;
 let base: string;
 
@@ -44,12 +44,12 @@ beforeAll(async () => {
   await db.exec(PGLITE_SCHEMA_SQL);
   sql = async (strings, ...values) => (await db.query<Record<string, unknown>>(
     strings.reduce((query, fragment, i) => query + fragment + (i < values.length ? `$${i + 1}` : ''), ''), values)).rows;
-  provider = new GBrainOAuthProvider({ sql, transaction: pgliteOAuthTransaction(db), resourceUrl: new URL(CANONICAL) });
+  provider = new TenxBrainOAuthProvider({ sql, transaction: pgliteOAuthTransaction(db), resourceUrl: new URL(CANONICAL) });
   const app = express();
   app.use(cookieParser());
   const pass: express.RequestHandler = (_req, _res, next) => next();
   const requireAdmin: express.RequestHandler = (req, res, next) => {
-    if (req.cookies?.gbrain_admin !== 'synthetic-owner-session') { res.status(401).json({ error: 'unauthorized' }); return; }
+    if (req.cookies?.tenxbrain_admin !== 'synthetic-owner-session') { res.status(401).json({ error: 'unauthorized' }); return; }
     next();
   };
   mountConfidentialOAuth(app, provider, pass);
@@ -191,7 +191,7 @@ describe('OAuth resource lifecycle over HTTP (#5222)', () => {
 
   test('an origin-bound refresh token minted before the fix refreshes to a /mcp-bound token', async () => {
     const clientId = await register();
-    const legacyRefresh = generateToken('gbrain_rt_');
+    const legacyRefresh = generateToken('tenxbrain_rt_');
     const expires = Math.floor(Date.now() / 1000) + 3600;
     await sql`INSERT INTO oauth_tokens (token_hash, token_type, client_id, scopes, expires_at, resource)
       VALUES (${hashToken(legacyRefresh)}, ${'refresh'}, ${clientId}, ${'{"read","write"}'}, ${expires}, ${`${PUBLIC_URL}/`})`;

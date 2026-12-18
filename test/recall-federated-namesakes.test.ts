@@ -4,7 +4,7 @@
  * two granted sources are different entities unless an entity-identity group
  * links them. Unlinked namesakes are refused (no facts, the candidates named
  * so the caller can pick a source); linked members merge; every fact row
- * carries its source_id. (gbrain-evals N4 entity-resolution, bug 2.)
+ * carries its source_id. (tenxbrain-evals N4 entity-resolution, bug 2.)
  *
  * Synthetic data only.
  */

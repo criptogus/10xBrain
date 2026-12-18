@@ -1,9 +1,9 @@
 /**
- * #6696 C7: the opt-in `storage.keep_db` policy (gbrain.yml). #6712 PR 4b (design v3.2 §4, d1b option C): the policy is
+ * #6696 C7: the opt-in `storage.keep_db` policy (tenxbrain.yml). #6712 PR 4b (design v3.2 §4, d1b option C): the policy is
  * an admission of the managed sync pass itself; the separate maintenance worker is retired.
  *
- * A source whose gbrain.yml declares `keep_db:` prefixes asks that a drifted page under them be reconciled with the
- * database copy winning, the resolution `gbrain repair file-drift --prefer database` previews, inside the same reconcile
+ * A source whose tenxbrain.yml declares `keep_db:` prefixes asks that a drifted page under them be reconciled with the
+ * database copy winning, the resolution `tenxbrain repair file-drift --prefer database` previews, inside the same reconcile
  * protections. Only the owner host's pass writes it, and only for a path it classified `keep_db` (row 18) or
  * `db_ahead`/`db_only` under a keep_db prefix (row 15) in committed mode with `Dp = clean`:
  *
@@ -62,9 +62,9 @@ export const keepDbHeadroom: KeepDbAdmission = async engine => {
 export const keepDbReceiptCost = (pages: number) => ({ lifetime_ids: pages, receipt_bytes: pages * RECEIPT_RESERVATION_FLOOR });
 
 /**
- * The effective policy of one source on this host: the `keep_db` prefixes of its canonical checkout's gbrain.yml,
+ * The effective policy of one source on this host: the `keep_db` prefixes of its canonical checkout's tenxbrain.yml,
  * read only when `hostId` owns the source's active binding (null otherwise, or when none are declared).
- * Throws `StorageConfigError` for a gbrain.yml whose tiers overlap.
+ * Throws `StorageConfigError` for a tenxbrain.yml whose tiers overlap.
  */
 export async function readKeepDbPolicy(engine: BrainEngine, sourceId: string, hostId: string | null): Promise<KeepDbPolicy | null> {
   const binding = hostId ? await getWorktreeBinding(engine, sourceId, hostId) : null;

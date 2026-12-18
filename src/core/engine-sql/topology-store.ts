@@ -6,7 +6,7 @@
  * always sent, moved unchanged.
  *
  * Row locks (`FOR UPDATE`, `FOR SHARE`) stay in the SQL text here. The Rust store answers the same calls from its
- * records (rust/crates/gbrain-store/src/persistence/topology_store.rs), where each lock is a stated guarantee instead:
+ * records (rust/crates/tenxbrain-store/src/persistence/topology_store.rs), where each lock is a stated guarantee instead:
  * an explicit transaction is Serialized (it holds the store's writer, so no other commit interleaves with what it read),
  * and under optimistic transactions the rows read are in the transaction's read set, so a racing change aborts the
  * commit with `write_conflict`. The compare-and-set checks the callers already make on owner epoch, topology generation,
@@ -191,7 +191,7 @@ export interface OwnerActivityRow { worktree_id: string; owner_host_id: string; 
 
 const TOPOLOGY_BOUND_SQL = "SELECT set_config('synchronous_commit','on',true),set_config('lock_timeout','1s',true),set_config('statement_timeout','5s',true)";
 const SYNCHRONOUS_COMMIT_SQL = "SELECT set_config('synchronous_commit','on',true)";
-const TOPOLOGY_CHANGE_FLAG_SQL = "SELECT set_config('gbrain.topology_change','on',true)";
+const TOPOLOGY_CHANGE_FLAG_SQL = "SELECT set_config('tenxbrain.topology_change','on',true)";
 const LOCK_BRAIN_SQL = 'SELECT singleton FROM persistence_brain WHERE singleton=1 FOR UPDATE';
 const SHARE_BRAIN_SQL = 'SELECT singleton FROM persistence_brain WHERE singleton=1 FOR SHARE';
 const LOCK_WORKTREES_SQL = 'SELECT id,owner_host_id,state,owner_epoch,topology_generation FROM persistence_worktrees WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE';

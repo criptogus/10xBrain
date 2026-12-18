@@ -1,5 +1,5 @@
 /**
- * Read-only SQL helpers for gbrain repair backfill-attended (GST-5469 / GST-5452 Item 1).
+ * Read-only SQL helpers for tenxbrain repair backfill-attended (GST-5469 / GST-5452 Item 1).
  *
  * Uses strict keyset-cursor streaming (p.id > after ORDER BY p.id ASC LIMIT batch),
  * never scans body columns directly (segmented pages stream via extractSegmentedPageLinks),
@@ -54,7 +54,7 @@ export async function listBackfillSources(
       throw new OperationError(
         'not_found',
         `Source '${sourceId}' was not found or is archived.`,
-        'List active sources with: gbrain sources list',
+        'List active sources with: tenxbrain sources list',
       );
     }
     return [rows[0]!.id];

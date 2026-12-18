@@ -4,7 +4,7 @@
  * A timeline row that existed only in the database is written back into its
  * page as an ordinary bullet preceded by a standalone comment line:
  *
- *   <!-- gbrain:materialized v1 <12-hex tuple hash> -->
+ *   <!-- tenxbrain:materialized v1 <12-hex tuple hash> -->
  *   - **2026-07-01** | legacy — Kickoff held before write-through
  *     detail
  *
@@ -15,8 +15,8 @@
 import { createHash } from 'node:crypto';
 import { sanitizeForJsonb } from './batch-rows.ts';
 
-const MARKER_LINE = /^[ \t]*<!-- gbrain:materialized v1 ([0-9a-f]{12}) -->[ \t]*$/;
-const MARKER_LINES = /^[ \t]*<!-- gbrain:materialized v1 [0-9a-f]{12} -->[ \t]*(?:\r?\n|$)/gm;
+const MARKER_LINE = /^[ \t]*<!-- tenxbrain:materialized v1 ([0-9a-f]{12}) -->[ \t]*$/;
+const MARKER_LINES = /^[ \t]*<!-- tenxbrain:materialized v1 [0-9a-f]{12} -->[ \t]*(?:\r?\n|$)/gm;
 
 export interface TimelineTuple { date: string; source?: string | null; summary: string }
 
@@ -36,7 +36,7 @@ export function timelineTupleHash(entry: TimelineTuple): string {
 }
 
 export function materializedMarker(entry: TimelineTuple): string {
-  return `<!-- gbrain:materialized v1 ${timelineTupleHash(entry)} -->`;
+  return `<!-- tenxbrain:materialized v1 ${timelineTupleHash(entry)} -->`;
 }
 
 /** The hash a marker line carries, or null when the line is not a marker. */
@@ -50,16 +50,16 @@ export function isMaterializedMarkerLine(line: string): boolean {
 
 /** Offset of the first marker line in `text`, or -1. */
 export function firstMaterializedMarkerIndex(text: string): number {
-  return text.search(/^[ \t]*<!-- gbrain:materialized v1 [0-9a-f]{12} -->[ \t]*$/m);
+  return text.search(/^[ \t]*<!-- tenxbrain:materialized v1 [0-9a-f]{12} -->[ \t]*$/m);
 }
 
 /** Remove whole marker lines so they never reach summaries, details or chunk text. */
 export function stripMaterializedMarkers(text: string): string {
-  return text.includes('gbrain:materialized') ? text.replace(MARKER_LINES, '') : text;
+  return text.includes('tenxbrain:materialized') ? text.replace(MARKER_LINES, '') : text;
 }
 
 /** The `[start, end)` UTF-16 spans `stripMaterializedMarkers` removes from `text`, in order. */
 export function materializedMarkerSpans(text: string): Array<[number, number]> {
-  if (!text.includes('gbrain:materialized')) return [];
+  if (!text.includes('tenxbrain:materialized')) return [];
   return [...text.matchAll(MARKER_LINES)].map(m => [m.index, m.index + m[0].length]);
 }

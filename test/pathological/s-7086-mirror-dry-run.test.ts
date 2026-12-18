@@ -1,5 +1,5 @@
 /**
- * #7086: `gbrain sources mirror-readonly <id> --dry-run` and `mirror-writable <id> --dry-run` preview the change and write
+ * #7086: `tenxbrain sources mirror-readonly <id> --dry-run` and `mirror-writable <id> --dry-run` preview the change and write
  * nothing, as `sources remove --dry-run` does. Up to v0.60.316.0 both ignored --dry-run and set or cleared
  * `sources.config.mirror_read_only`. Asserts the source row (config and updated state) is byte-identical after each dry
  * run and that the real command still writes. PGLite always, Postgres when DATABASE_URL is set
@@ -30,8 +30,8 @@ const row = async (engine: BrainEngine) =>
 for (const { backend, databaseUrl } of pathologicalArms()) {
   describe(`sources mirror-readonly / mirror-writable --dry-run (#7086) [${backend}]`, () => {
     test('--dry-run previews with a (dry-run) banner and leaves the source row unchanged; without it the flag is written', async () => {
-      const home = mkdtempSync(join(tmpdir(), 'gbrain-mirror-dry-run-'));
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      const home = mkdtempSync(join(tmpdir(), 'tenxbrain-mirror-dry-run-'));
+      await withEnv({ TENX_HOME: home }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           await engine.executeRaw("INSERT INTO sources(id,name,config) VALUES($1,$1,'{\"federated\":true}')", [SOURCE]);

@@ -1,8 +1,8 @@
 # 09. Trust, auth and access control
 
-Line numbers refer to gbrain 36bd05806a.
+Line numbers refer to 10xbrain 36bd05806a.
 
-Map of how TypeScript gbrain (v0.60.733.0, commit 36bd05806a, `garrytan/gbrain`) decides who may read or write what, and which of those decisions Postgres enforces today. Paths are relative to the gbrain repo unless noted. Read-only research.
+Map of how TypeScript 10xbrain (v0.60.733.0, commit 36bd05806a, `garrytan/10xbrain`) decides who may read or write what, and which of those decisions Postgres enforces today. Paths are relative to the 10xbrain repo unless noted. Read-only research.
 
 Legend: **[V]** verified by reading the cited code. **[I]** inferred or only partly traced.
 
@@ -52,7 +52,7 @@ Legend: **[V]** verified by reading the cited code. **[I]** inferred or only par
 
 ### 4.1 Model
 
-- **[V]** Model C (`docs/tutorials/company-brain.md:114-160`): one source; tokens and OAuth clients bind to a member; pages name readers in frontmatter, e.g. `readable_by: [alice-example, group:team-a]`. Folder and page rules live in `gbrain access rule` (preview, then `--yes`) and in `.gbrain/access.yml` on git-backed sources.
+- **[V]** Model C (`docs/tutorials/company-brain.md:114-160`): one source; tokens and OAuth clients bind to a member; pages name readers in frontmatter, e.g. `readable_by: [alice-example, group:team-a]`. Folder and page rules live in `10xbrain access rule` (preview, then `--yes`) and in `.tenxbrain/access.yml` on git-backed sources.
 - **[V]** Tables from v282, v283, v286, v299, v309: `access_members` (id regex `^[a-z0-9][a-z0-9._-]{0,63}$`, `disabled_at`, `tombstoned_at`), `access_groups`, `access_group_members` (cascade), `access_rules`, `access_policy_state`, `access_policy_revisions`, `access_pending_coverage`, `access_policy_migrations`, `access_member_links`, `access_member_sources`. `pages` gains `page_readers TEXT[]`.
 - **[V]** Member ids are never reused. `removeMember` tombstones and `addMember` refuses a tombstoned id (`src/core/access/members.ts:9`). A credential bound to a disabled or tombstoned member is refused at verify.
 - **[V]** Requester scope (`src/core/access/requester-scope.ts`): on a brain with two or more enabled members, an unbound remote read is refused with `requester_scope_required`. Connections that predate multi-person serving get a 14-day grace. Reads are deny-by-default unless listed.
@@ -60,15 +60,15 @@ Legend: **[V]** verified by reading the cited code. **[I]** inferred or only par
 
 ### 4.2 Enforcement is app SQL, not RLS
 
-- **[V]** `readersAllowedSql` (`src/core/search/private-visibility.ts:171-178`) builds the predicate from `page_readers`, or from `gbrain_access_readers(frontmatter)` for snapshots. `folderRulesAllowedSql` (`:133`) covers folder rules. Identities are inlined as quoted literals after `validIdentity` (`src/core/access/principals.ts:64-66`), which accepts only `ACCESS_ID_RE` (`principals.ts:14`).
+- **[V]** `readersAllowedSql` (`src/core/search/private-visibility.ts:171-178`) builds the predicate from `page_readers`, or from `10xbrain_access_readers(frontmatter)` for snapshots. `folderRulesAllowedSql` (`:133`) covers folder rules. Identities are inlined as quoted literals after `validIdentity` (`src/core/access/principals.ts:64-66`), which accepts only `ACCESS_ID_RE` (`principals.ts:14`).
 - **[V]** `withCallerAccess` and `withoutCallerAccess` (`private-visibility.ts:392`, `:436`) carry the current caller's access in an `AsyncLocalStorage` store (`:23`, `:384`).
 - **[V]** A remote read of a page under a folder rule needs the member on every covering rule and on the page's own `readable_by`. Grants, hatches and `--as` do not relax it (`company-brain.md:147`).
 - **[V]** `visibility: private` pages are hidden from untrusted callers by `excludePrivate` in `buildVisibilityClause` (`sql-ranking.ts:176-188`).
 
 ### 4.3 Malformed input fails closed (DB-side today)
 
-- **[V]** `gbrain_access_norm_readers` (`v282-member-read-access.ts:48-57`) lowercases, trims and accepts `member:<id>` and `group:<id>`. It never drops an invalid entry: if any entry fails to normalize, or nothing remains, the whole list becomes `['!nobody']` (`bool_and(n IS NOT NULL)` at `:50`; the same early return in `src/core/access/principals.ts:44`; mixed valid and invalid case in `test/access-principals.test.ts:86`). Dropping invalid entries instead would widen access.
-- **[V]** `gbrain_access_readers(fm)` (`:59-70`) returns NULL when `readable_by` is absent, and `['!nobody']` for a non-string, non-array value, an array longer than 256, or an array with non-string elements.
+- **[V]** `10xbrain_access_norm_readers` (`v282-member-read-access.ts:48-57`) lowercases, trims and accepts `member:<id>` and `group:<id>`. It never drops an invalid entry: if any entry fails to normalize, or nothing remains, the whole list becomes `['!nobody']` (`bool_and(n IS NOT NULL)` at `:50`; the same early return in `src/core/access/principals.ts:44`; mixed valid and invalid case in `test/access-principals.test.ts:86`). Dropping invalid entries instead would widen access.
+- **[V]** `10xbrain_access_readers(fm)` (`:59-70`) returns NULL when `readable_by` is absent, and `['!nobody']` for a non-string, non-array value, an array longer than 256, or an array with non-string elements.
 - **[V]** `pages_access_derive_readers` (`:115-116`) is a BEFORE INSERT OR UPDATE OF frontmatter, page_readers trigger.
 - **[V]** `pages_access_mark_restricted` and `access_members_mark_restricted` set `config.access.restrictions_present = '1'` (`:97-106`, `:118-122`). This global flag gates the fast path. The v282 backfill sets it when any restricted page or member exists.
 
@@ -79,7 +79,7 @@ Legend: **[V]** verified by reading the cited code. **[I]** inferred or only par
 - **[V]** `src/schema.sql:1828-1831` says enabling RLS with no policies means the anon key reads nothing; BYPASSRLS roles are unaffected. A grep for `CREATE POLICY` finds none in `src/schema.sql` or any migration.
 - **[V]** The DO block (`schema.sql:1832-1870`) enables RLS on 35 named tables covering content, graph and credential data. It is conditional on the role's privileges (`:1838-1841`). In total the file has 32 `ENABLE ROW LEVEL SECURITY` statements.
 - **[V]** `docs/guides/rls-and-you.md` describes the v35 `auto_rls_on_create_table` event trigger and a v275 backfill (event-trigger SQL at `src/core/persistence/graduation-target.ts:298`).
-- **[V]** `GBRAIN_RLS_SCOPE_BINDING=1` runs source-scoped reads inside `set_config('app.scopes', csv, true)` (`src/core/postgres-engine.ts:320-345`). The policy that would use it is an operator recipe (`docs/ENGINES.md:294-365`), not created by gbrain.
+- **[V]** `TENX_RLS_SCOPE_BINDING=1` runs source-scoped reads inside `set_config('app.scopes', csv, true)` (`src/core/postgres-engine.ts:320-345`). The policy that would use it is an operator recipe (`docs/ENGINES.md:294-365`), not created by 10xbrain.
 - **[V]** PGLite has no RLS binding and no statement timeout (`src/core/postgres-engine/search-settings.ts` header).
 - **[V]** `test/guest-notes-scoped-role.test.ts` pins the failure mode: a role that neither owns nor bypasses RLS reads a table as empty. The guard must refuse, not treat empty as "no guest source".
 
@@ -89,15 +89,15 @@ The app sets these with `set_config(..., true)` inside a transaction (`src/core/
 
 | GUC | Set by | Read by | Effect |
 |---|---|---|---|
-| `gbrain.write_sources` (JSON array) | `persistence/context.ts:68`; `belief/purge-mirror.ts:159`; `v191-alias-source-cascade.ts:34` | `gbrain_require_managed_writer` (`schema.sql:2556`, `:2598`); trust stamp (`trust/propagation.ts:29`); `gbrain_guard_skill_publication` (`:3038-3050`) | Writes outside the list are refused |
-| `gbrain.git_protocol` = '1' | `persistence/context.ts:68` | `schema.sql:2607` | Git-canonical sources refuse undeclared writers |
-| `gbrain.topology_change` = 'on' | `backup/snapshot.ts:283`; `persistence/topology-recovery.ts:176` | `schema.sql:2564` | Source topology changes only inside administration |
-| `gbrain.write_trust_tier`, `gbrain.write_origin` | `persistence/context.ts` | tier stamp (`trust/schema.ts:187`) | Writer trust; nests as min(outer, inner) |
-| `gbrain.write_principal_kind/id`, `gbrain.write_request` | `persistence/context.ts:65-68` | stamp function and attribution triggers | Attribution |
-| `gbrain.materializing_revision` | `page-body/rechunk.ts:166-181` | `schema.sql:1921` | Allows knowledge_revision change during rechunk |
-| `gbrain.persistence_protocol`, `gbrain.writer_quiesced` | persistence code | `schema.sql:2953`, `:3022` | Protocol floor, quiescence |
+| `10xbrain.write_sources` (JSON array) | `persistence/context.ts:68`; `belief/purge-mirror.ts:159`; `v191-alias-source-cascade.ts:34` | `10xbrain_require_managed_writer` (`schema.sql:2556`, `:2598`); trust stamp (`trust/propagation.ts:29`); `10xbrain_guard_skill_publication` (`:3038-3050`) | Writes outside the list are refused |
+| `10xbrain.git_protocol` = '1' | `persistence/context.ts:68` | `schema.sql:2607` | Git-canonical sources refuse undeclared writers |
+| `10xbrain.topology_change` = 'on' | `backup/snapshot.ts:283`; `persistence/topology-recovery.ts:176` | `schema.sql:2564` | Source topology changes only inside administration |
+| `10xbrain.write_trust_tier`, `10xbrain.write_origin` | `persistence/context.ts` | tier stamp (`trust/schema.ts:187`) | Writer trust; nests as min(outer, inner) |
+| `10xbrain.write_principal_kind/id`, `10xbrain.write_request` | `persistence/context.ts:65-68` | stamp function and attribution triggers | Attribution |
+| `10xbrain.materializing_revision` | `page-body/rechunk.ts:166-181` | `schema.sql:1921` | Allows knowledge_revision change during rechunk |
+| `10xbrain.persistence_protocol`, `10xbrain.writer_quiesced` | persistence code | `schema.sql:2953`, `:3022` | Protocol floor, quiescence |
 
-- **[V]** `gbrain_require_managed_writer()` (`src/schema.sql:2522-2600`) is attached as `managed_writer_guard BEFORE INSERT OR UPDATE OR DELETE` to pages, tags, slug_aliases, page_aliases, facts, takes, timeline_entries, sources, page_segment_texts and page_body_manifest (a DO loop near `:2620-2640`). It refuses rows whose source, or on UPDATE the old source, is not in `write_sources`. It refuses an unreadable parent (`:2584-2593`). Errors are `P0001` with `writer_coordinator_required:` and constraint names such as `managed_writer_guard:allowlist`, `:topology`, `:checkpoint`, `:unreadable_state`, plus `git_canonical_fence:mutation`.
+- **[V]** `10xbrain_require_managed_writer()` (`src/schema.sql:2522-2600`) is attached as `managed_writer_guard BEFORE INSERT OR UPDATE OR DELETE` to pages, tags, slug_aliases, page_aliases, facts, takes, timeline_entries, sources, page_segment_texts and page_body_manifest (a DO loop near `:2620-2640`). It refuses rows whose source, or on UPDATE the old source, is not in `write_sources`. It refuses an unreadable parent (`:2584-2593`). Errors are `P0001` with `writer_coordinator_required:` and constraint names such as `managed_writer_guard:allowlist`, `:topology`, `:checkpoint`, `:unreadable_state`, plus `git_canonical_fence:mutation`.
 - **[V]** Tier stamp (`src/core/trust/schema.ts:187-236`, triggers at `:309-312`). On INSERT it sets `trust_tier = COALESCE(writer, 'unknown')` and `write_origin`. On UPDATE it refuses a raise without owner confirmation and resets to OLD. A writer may not declare a tier above `operator_curated` (`OWNER_TIER_FLOOR`, `src/core/trust/tier.ts:40`) without promotion. Order (`tier.ts:19-21`): `user_confirmed` > `operator_curated` > `tool_observed` > `agent_written` > `unknown` > `external_untrusted`.
 - **[V]** Guest sources (`trust/schema.ts`, `guestGuard`, ~lines 150-186): a guest page is capped at the source ceiling, only listed writers may change it, it is written only as a guest note, and a guest source holds no facts, takes or timeline entries.
 
@@ -139,7 +139,7 @@ The app sets these with `set_config(..., true)` inside a transaction (`src/core/
 
 ### 9.2 Consent gate
 
-- **[V]** `requireConsent` (`src/core/consent.ts:208`) runs only in trusted local CLI handlers. A `host_admin` action is never authorizable from MCP. Preapprovals live in `~/.gbrain/config.json`, not in the DB.
+- **[V]** `requireConsent` (`src/core/consent.ts:208`) runs only in trusted local CLI handlers. A `host_admin` action is never authorizable from MCP. Preapprovals live in `~/.tenxbrain/config.json`, not in the DB.
 - **[V]** The header says it plainly: "an agent can always pass `--yes`. This gate forces a stop and supplies relay text; it cannot prove a human agreed." The enforced rails are the spend cap and the plan-hash binding.
 - **[V]** Caps: `DEFAULT_PAID_CAP_USD = 5`, `DERIVED_CAP_MULTIPLIER = 1.5`, `DERIVED_CAP_FLOOR_USD = 0.25` (`consent.ts:84-87`).
 
@@ -147,7 +147,7 @@ The app sets these with `set_config(..., true)` inside a transaction (`src/core/
 
 - **[V]** Custody (`vault.ts:9-16`): secrets live only in the vault or in env at connect time, never in the config DB or `sources.config`. Sources store a credential id. `list()` returns `redactEntry` output only (`vault.ts:110-131`).
 - **[V]** Interface (`vault.ts:87-103`): `get`, `put`, `list`, `delete`, `getClient`, `putClient`, `deleteClient`. Kinds: `oauth2`, `bearer`, `api_key`.
-- **[V]** `FileVaultBackend` (`vault.ts:214`): `~/.gbrain/credentials.json`, mode 0600 (pre-created before the atomic write). An unreadable file is refused, never overwritten. `openVault()` at `:302`.
+- **[V]** `FileVaultBackend` (`vault.ts:214`): `~/.tenxbrain/credentials.json`, mode 0600 (pre-created before the atomic write). An unreadable file is refused, never overwritten. `openVault()` at `:302`.
 - **[V]** `EngineVaultBackend` (DB-backed, for hosted) exists only as a described interface; no implementation is in this repo.
 - **[V]** `src/schema.sql` has no credential table (grep `credential`, `secret`, `vault`).
 - **[V]** Encrypted bundle export (`creds/export.ts:23-30`): scrypt N=2^15, r=8, p=1; base64 salt and IV.
@@ -163,10 +163,10 @@ These have no home in an embedded store: no RLS, no triggers, no policies. Each 
 
 | # | Invariant | Enforced today by | Rust home | Test |
 |---|---|---|---|---|
-| I1 | Write only to sources in the caller's allowlist; old and new source both checked on UPDATE | `gbrain_require_managed_writer`, `schema.sql:2522-2600` | One write coordinator with `WriteScope { sources }`; check before every mutation | Foreign-source write: `writer_coordinator_required`. Cross-source move: refused. |
+| I1 | Write only to sources in the caller's allowlist; old and new source both checked on UPDATE | `10xbrain_require_managed_writer`, `schema.sql:2522-2600` | One write coordinator with `WriteScope { sources }`; check before every mutation | Foreign-source write: `writer_coordinator_required`. Cross-source move: refused. |
 | I2 | Source topology (incarnation, local_path, archived) changes only in administration | source branch, `schema.sql:2556-2570` | Topology capability type | Change `local_path` without capability: refused. Snapshot path still works. |
 | I3 | Git-canonical sources refuse writers without the protocol | `schema.sql:2607-2615`, `:2647-2670` | Protocol version on writer identity | Old-protocol writer to git source: refused. |
-| I4 | Tier from writer; no raise above `operator_curated` without promotion; origin stamped | `gbrain_stamp_trust_tier`, `trust/schema.ts:187-236` | Typed `TrustTier`; promotion is explicit | Matrix over (writer tier, old tier, promo, backfill). |
+| I4 | Tier from writer; no raise above `operator_curated` without promotion; origin stamped | `10xbrain_stamp_trust_tier`, `trust/schema.ts:187-236` | Typed `TrustTier`; promotion is explicit | Matrix over (writer tier, old tier, promo, backfill). |
 | I5 | Guest ceiling, writer list, guest-note-only writes, no facts/takes/timeline in guest source | `trust/schema.ts` `guestGuard` | Guest policy before insert | Port `test/guest-notes-scoped-role.test.ts`. |
 | I6 | `readable_by` normalizes; malformed means `!nobody`; `page_readers` derived on every write | v282 functions and trigger | Normalize in writer; store derived column | Fuzz: non-string, >256 entries, uppercase, prefixes, empty, and a list mixing valid and invalid entries (must read as `!nobody`, never as the valid subset). |
 | I7 | `restrictions_present` set whenever a restriction exists | v282 mark-restricted triggers | Derive, or set in the same transaction | Restricted page read as unbound caller: filtered. |
@@ -177,7 +177,7 @@ These have no home in an embedded store: no RLS, no triggers, no policies. Each 
 | I12 | Identifiers and enums valid (member id, `source_grant`, visibility) | CHECK constraints | Validated newtypes | Property test over invalid strings. |
 | I13 | Token and code hashes unique; lookup by hash, revoked excluded | UNIQUE, PK, partial index | Store hash only | Mint two tokens; revoked token refused. |
 | I14 | Non-BYPASSRLS roles read nothing from protected tables | RLS enable, no policy | Not needed; replace with per-op authz tests | Each read op with unbound or revoked credential returns no rows. |
-| I15 | Opt-in per-source read filter for an SQL role | `GBRAIN_RLS_SCOPE_BINDING` plus operator policy | Drop; `sourceScopeOpts`-equivalent is the only layer | Same per-op tests as I14. |
+| I15 | Opt-in per-source read filter for an SQL role | `TENX_RLS_SCOPE_BINDING` plus operator policy | Drop; `sourceScopeOpts`-equivalent is the only layer | Same per-op tests as I14. |
 
 ## Rust engine implications
 
@@ -227,7 +227,7 @@ These have no home in an embedded store: no RLS, no triggers, no policies. Each 
 ## Open questions
 
 1. Embedding egress policy (see 9.1): tracked separately.
-2. Is `GBRAIN_RLS_SCOPE_BINDING` used in any production brain? If yes, the port must match its observable behavior.
+2. Is `TENX_RLS_SCOPE_BINDING` used in any production brain? If yes, the port must match its observable behavior.
 3. Do any of the 32 RLS-enabled tables get read by a role other than the owner? If none, the RLS list can go.
 4. Is `engine-sql/` the only path reading `access_tokens` and `oauth_*`? A full grep is needed for the Rust read surface.
 5. Should `EngineVaultBackend` live in this repo or stay with the hosted product?

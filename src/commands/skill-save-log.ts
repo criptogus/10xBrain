@@ -1,9 +1,9 @@
 /**
- * The local save log (gskills G5): one JSONL line per skill save that GBrain's
+ * The local save log (gskills G5): one JSONL line per skill save that TenxBrain's
  * skill-creator and skillify make, metadata only (never file contents), so a
  * reader such as gskills can follow saves made in folders it does not own.
  *
- * Layout (GBRAIN_HOME/.gbrain/skill-saves/, mode 0700): saves.jsonl (current
+ * Layout (TENX_HOME/.tenxbrain/skill-saves/, mode 0700): saves.jsonl (current
  * generation), saves.1.jsonl (the one before it) and .lock. Each file opens
  * with a header line {"skill_saves":1,"generation","prev"}; a record's cursor is
  * v1.<generation>.<line number after the header>. Writers append under an OS
@@ -52,7 +52,7 @@ export interface SaveRecord {
   save_dir_source: string | null;
   harness: string | null;
   agent: string | null;
-  /** gbrain skills activate, undo and retire: the live SKILL.md they replaced or removed, the check that passed, the live version an undo replaced. */
+  /** tenxbrain skills activate, undo and retire: the live SKILL.md they replaced or removed, the check that passed, the live version an undo replaced. */
   prev_skill_md_sha256?: string | null;
   check?: { verdict: string; receipt_sha256: string };
   restored_from?: string;
@@ -64,7 +64,7 @@ export interface SaveRecord {
 
 export interface RecordSaveInput {
   saver: string;
-  /** 'saved' records a finished save (created or updated, decided from finished lines); 'restored' a finished undo; 'deleted' a skill folder gbrain skills retire removed; 'pending' names a folder a save is about to fill. */
+  /** 'saved' records a finished save (created or updated, decided from finished lines); 'restored' a finished undo; 'deleted' a skill folder tenxbrain skills retire removed; 'pending' names a folder a save is about to fill. */
   event: 'saved' | 'pending' | 'restored' | 'deleted';
   /** The skill folder. */
   dir: string;
@@ -102,7 +102,7 @@ function assertSafe(dir: string): void {
     const owner = st.uid !== uid ? `is owned by user ${st.uid}, not this user (${uid})` : null;
     if (why || owner) {
       throw opError('skill_save_log_unsafe', `${path} ${owner ?? why}, so the skill save log was not used; nothing was changed.`,
-        'Set GBRAIN_HOME to a folder you own, or ask the folder\'s owner to fix it; gbrain never changes its permissions.');
+        'Set TENX_HOME to a folder you own, or ask the folder\'s owner to fix it; tenxbrain never changes its permissions.');
     }
   };
   check(dir, 'dir');
@@ -310,10 +310,10 @@ type Cursor = { kind: 'start' } | { kind: 'v1'; generation: string; ordinal: num
 export function parseSavesCursor(raw: string | undefined): Cursor {
   if (raw === undefined || raw === SAVES_START_CURSOR) return { kind: 'start' };
   const head = /^v(\d+)\./.exec(raw);
-  if (!head) throw opError('skill_saves_cursor_invalid', `"${raw}" is not a save-log cursor (they look like v1.<generation>.<n>).`, 'Pass a next_cursor from an earlier gbrain skills saves --json, or v1.0.0 to read from the oldest save.');
+  if (!head) throw opError('skill_saves_cursor_invalid', `"${raw}" is not a save-log cursor (they look like v1.<generation>.<n>).`, 'Pass a next_cursor from an earlier tenxbrain skills saves --json, or v1.0.0 to read from the oldest save.');
   if (head[1] !== '1') return { kind: 'unknown' };
   const m = /^v1\.([0-9a-f]{12})\.(\d{1,12})$/.exec(raw);
-  if (!m) throw opError('skill_saves_cursor_invalid', `"${raw}" is not a v1 save-log cursor (v1.<12 hex>.<n>).`, 'Pass a next_cursor from an earlier gbrain skills saves --json, or v1.0.0 to read from the oldest save.');
+  if (!m) throw opError('skill_saves_cursor_invalid', `"${raw}" is not a v1 save-log cursor (v1.<12 hex>.<n>).`, 'Pass a next_cursor from an earlier tenxbrain skills saves --json, or v1.0.0 to read from the oldest save.');
   return { kind: 'v1', generation: m[1]!, ordinal: Number(m[2]) };
 }
 
@@ -370,5 +370,5 @@ export function readSaves(opts: { after?: string; limit?: number; env?: NodeJS.P
 export function unrecordedNotice(dir: string, saver: string, e: unknown, pending: boolean): Notice {
   const why = e instanceof Error ? e.message : String(e);
   return { code: 'skill_save_unrecorded', kind: 'degraded', why: `The save of ${dir} was not recorded in the skill save log (${why}); the skill's files are unaffected.`,
-    fix: { argv: ['gbrain', 'skills', 'saved', dir, '--saver', saver, ...(pending ? ['--pending'] : [])], consent: [], actor: 'agent', requires_exclusive: false, why: 'Records the save again; writes one log line.' } };
+    fix: { argv: ['tenxbrain', 'skills', 'saved', dir, '--saver', saver, ...(pending ? ['--pending'] : [])], consent: [], actor: 'agent', requires_exclusive: false, why: 'Records the save again; writes one log line.' } };
 }

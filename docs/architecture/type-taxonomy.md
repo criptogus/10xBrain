@@ -1,12 +1,12 @@
-# Type Taxonomy (gbrain-base-v2)
+# Type Taxonomy (10xbrain-base-v2)
 
 > The 14-canonical-type DRY/MECE taxonomy. Predecessor
-> `gbrain-base` (24 types) stays bundled for back-compat; fresh installs
-> default to `gbrain-base-v2`.
+> `10xbrain-base` (24 types) stays bundled for back-compat; fresh installs
+> default to `10xbrain-base-v2`.
 
 ## Why
 
-A production gbrain brain (186K pages) had accreted **94 distinct
+A production 10xbrain brain (186K pages) had accreted **94 distinct
 `pages.type` values** in 9 clusters of redundancy. The type system is
 the foundation for schema packs, search filtering, extract behavior,
 enrichment routing, and expert routing. When types are noisy, every
@@ -60,7 +60,7 @@ writer's page type under `extracts/`, a non-extractable annotation), so
 imported code and extraction receipts never read as undeclared types and
 the catch-all retype leaves them alone. Since 1.6.0 it declares
 `stored-object` (a storage shelf card, a non-extractable annotation with no
-folder prefix) for the same reason, since 1.7.0 `facts` (the type gbrain
+folder prefix) for the same reason, since 1.7.0 `facts` (the type 10xbrain
 setup stamps on the me/facts and company/facts starter pages: one dated line
 per fact; a non-extractable annotation with no folder prefix), and since
 1.8.0 `household` (the type `household_add` stamps on household records —
@@ -85,17 +85,17 @@ via mapping_rules (codex D9 security hardening).
 ## Migration flow
 
 ```
-gbrain onboard --check                         # surfaces pack_upgrade_available
+10xbrain onboard --check                         # surfaces pack_upgrade_available
         ↓
-gbrain onboard --check --explain               # per-cluster narrative dry-run
+10xbrain onboard --check --explain               # per-cluster narrative dry-run
         ↓
-gbrain jobs submit unify-types \               # PROTECTED + manual_only (CLI submit trusts it)
-  --params '{"target_pack":"gbrain-base-v2","apply":true}'
+10xbrain jobs submit unify-types \               # PROTECTED + manual_only (CLI submit trusts it)
+  --params '{"target_pack":"10xbrain-base-v2","apply":true}'
                                                # omit "apply":true → dry-run (default)
         ↓
 Handler runs 8 phases:
   ┌─────────────────────────────────────┐
-  │ Phase 1: Preflight + lock           │ → gbrain-unify db-lock (60min TTL)
+  │ Phase 1: Preflight + lock           │ → 10xbrain-unify db-lock (60min TTL)
   ├─────────────────────────────────────┤
   │ Phase 2: Retype explicit rules      │ → chunked UPDATE 1000/batch
   ├─────────────────────────────────────┤
@@ -112,7 +112,7 @@ Handler runs 8 phases:
   │ Phase 8: Verify + celebrate         │ → assert ≤16 types; stderr summary
   └─────────────────────────────────────┘
         ↓
-gbrain onboard --check                         # pack_upgrade_available cleared
+10xbrain onboard --check                         # pack_upgrade_available cleared
                                                # type_proliferation cleared
 ```
 
@@ -123,9 +123,9 @@ Every primitive ships with a documented rollback:
 | Operation | Rollback |
 |-----------|----------|
 | Retype | `frontmatter.legacy_type = <original>` preserved on every page (D8). One SQL UPDATE restores types: `UPDATE pages SET type = frontmatter->>'legacy_type' WHERE frontmatter ? 'legacy_type'`. |
-| Page-to-link | Source page soft-deleted with 72h TTL. `gbrain restore <slug>` within 72h. Link row stays harmless if source restored. |
-| Page-to-alias | Source page soft-deleted with 72h TTL. `gbrain restore <slug>` within 72h. Alias row stays harmless (or `DELETE FROM slug_aliases WHERE alias_slug = <slug>` to clean up). |
-| Active-pack flip | `gbrain schema use gbrain-base` reverses the flip. |
+| Page-to-link | Source page soft-deleted with 72h TTL. `10xbrain restore <slug>` within 72h. Link row stays harmless if source restored. |
+| Page-to-alias | Source page soft-deleted with 72h TTL. `10xbrain restore <slug>` within 72h. Alias row stays harmless (or `DELETE FROM slug_aliases WHERE alias_slug = <slug>` to clean up). |
+| Active-pack flip | `10xbrain schema use 10xbrain-base` reverses the flip. |
 
 ## What if my brain doesn't fit?
 
@@ -138,14 +138,14 @@ post-unify on ANY brain.
 For brains with substantial custom types that deserve their own canonical
 (e.g. `researcher` for an academic brain), the right move is:
 
-1. Fork gbrain-base-v2: `gbrain schema fork gbrain-base-v2 my-pack`
+1. Fork 10xbrain-base-v2: `10xbrain schema fork 10xbrain-base-v2 my-pack`
 2. Edit your fork to add page_types + mapping_rules covering your
    custom domain.
-3. Target your fork: `gbrain jobs submit unify-types
+3. Target your fork: `10xbrain jobs submit unify-types
    --params '{"target_pack":"my-pack","apply":true}'` (omit `"apply":true`
    for a dry-run preview — that is the default)
 
-Your fork can also declare `migration_from: {pack: gbrain-base-v2,
+Your fork can also declare `migration_from: {pack: 10xbrain-base-v2,
 version: "1.x"}` to register itself as a successor — future agents
 discovering your pack via `pack_upgrade_available` will offer the
 migration.
@@ -186,8 +186,8 @@ written before the stage existed are unreachable.
 
 ## Reference
 
-- Issue: https://github.com/garrytan/gbrain/issues/1479
-- Pack file: `src/core/schema-pack/base/gbrain-base-v2.yaml`
+- Issue: https://github.com/garrytan/10xbrain/issues/1479
+- Pack file: `src/core/schema-pack/base/10xbrain-base-v2.yaml`
 - Pack-upgrade mechanism: `docs/architecture/pack-upgrade-mechanism.md`
 - Migration handler: `src/core/schema-pack/unify-types-handler.ts`
 - Onboard checks: `src/core/onboard/checks.ts`

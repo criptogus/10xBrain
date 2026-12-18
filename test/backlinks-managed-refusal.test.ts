@@ -12,13 +12,13 @@ import { runBacklinksCore } from '../src/commands/backlinks.ts';
 
 const roots: string[] = [];
 function brain(managed: boolean): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-backlinks-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-backlinks-'));
   roots.push(root);
   mkdirSync(join(root, 'people'));
   mkdirSync(join(root, 'meetings'));
   writeFileSync(join(root, 'people', 'alice-example.md'), '---\ntitle: Alice Example\n---\n# Alice Example\n');
   writeFileSync(join(root, 'meetings', 'planning.md'), '---\ntitle: Planning\n---\nMet [Alice Example](../people/alice-example.md).\n');
-  if (managed) writeFileSync(join(root, '.gbrain-managed'), JSON.stringify({ managed: true, version: 1 }));
+  if (managed) writeFileSync(join(root, '.tenxbrain-managed'), JSON.stringify({ managed: true, version: 1 }));
   return root;
 }
 

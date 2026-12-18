@@ -1,10 +1,10 @@
 /**
- * #7073: `gbrain google status` and `gbrain google setup` probe Gmail,
+ * #7073: `tenxbrain google status` and `tenxbrain google setup` probe Gmail,
  * Calendar and People together and name every disabled API (project, API,
  * the console link from Google's error body) and missing scope in one report
  * with an agent-protocol fix. Setup stops before registering a source.
  *
- * Serial file: swaps globalThis.fetch. Every run uses a fresh GBRAIN_HOME
+ * Serial file: swaps globalThis.fetch. Every run uses a fresh TENX_HOME
  * with no brain configured, so only the fixture vault is read. Synthetic
  * data only: example.invalid addresses and a made-up project number.
  */
@@ -50,10 +50,10 @@ beforeEach(() => { disabledApis = new Set(); globalThis.fetch = mockFetch; _rese
 afterEach(() => { globalThis.fetch = realFetch; _resetCliExitVerdictForTests(); });
 
 function home(scopes = SCOPES): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-7073-'));
-  mkdirSync(join(dir, '.gbrain'), { recursive: true });
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-7073-'));
+  mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
   const now = new Date().toISOString();
-  writeFileSync(join(dir, '.gbrain', 'credentials.json'), JSON.stringify({ version: 1,
+  writeFileSync(join(dir, '.tenxbrain', 'credentials.json'), JSON.stringify({ version: 1,
     clients: [{ provider: 'google', client_id: CLIENT_ID, client_secret: 'GOCSPX-test-secret-0000', created_at: now }],
     credentials: { [`google:${ACCOUNT}`]: { id: `google:${ACCOUNT}`, provider: 'google', kind: 'oauth2', client_ref: 'byo',
       secret: { access_token: FIXTURE_ACCESS, refresh_token: FIXTURE_REFRESH, expiry: new Date(Date.now() + 3_600_000).toISOString() },
@@ -76,9 +76,9 @@ async function run(fn: () => Promise<void>): Promise<{ out: string; err: string;
   return { out: out.join(''), err: err.join(''), verdict };
 }
 
-const env = (dir: string) => ({ GBRAIN_HOME: dir, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined });
+const env = (dir: string) => ({ TENX_HOME: dir, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined });
 
-describe('#7073 gbrain google status probes every service at once', () => {
+describe('#7073 tenxbrain google status probes every service at once', () => {
   test('Gmail and People disabled: one account report lists both with project and link, ok:false, exit 1', async () => {
     disabledApis = new Set(['gmail', 'people']);
     const dir = home();
@@ -114,7 +114,7 @@ describe('#7073 gbrain google status probes every service at once', () => {
   });
 });
 
-describe('#7073 gbrain google setup probes before registering anything', () => {
+describe('#7073 tenxbrain google setup probes before registering anything', () => {
   test('two disabled APIs and an ungranted scope stop setup with one report and exit 2', async () => {
     disabledApis = new Set(['gmail', 'people']);
     const dir = home(SCOPES.filter(s => !s.includes('calendar')));
@@ -132,7 +132,7 @@ describe('#7073 gbrain google setup probes before registering anything', () => {
     expect(r.err).toContain('[SHOW USER]');
     expect(r.err).toContain('next: ask_user');
     expect(r.err).toContain(`People API (people.googleapis.com) is disabled for Google Cloud project ${PROJECT}. Enable it: ${enableUrl('people.googleapis.com')}`);
-    expect(r.err).toContain(`gbrain google setup --account ${ACCOUNT} --services gmail,calendar`);
+    expect(r.err).toContain(`tenxbrain google setup --account ${ACCOUNT} --services gmail,calendar`);
     expect(r.err).not.toContain('Registered source');
     expect(r.verdict).toBe(2);
   });

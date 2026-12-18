@@ -218,8 +218,8 @@
 "test('wrapper exports ~/.bun/bin onto PATH before the exec', async () => {",
 "test('status detects the autopilot-run.sh wrapper line', async () => {",
 "test('wrapper sources zshrc AND bashrc independently (no || chain)', async () => {",
-"test('wrapper additively sources <gbrainDir>/env after the rc-file profiles, before PATH export/exec', () => {",
-"test('honors GBRAIN_HOME: sources <GBRAIN_HOME>/.gbrain/env, not a hardcoded ~/.gbrain', () => {",
+"test('wrapper additively sources <tenxbrainDir>/env after the rc-file profiles, before PATH export/exec', () => {",
+"test('honors TENX_HOME: sources <TENX_HOME>/.tenxbrain/env, not a hardcoded ~/.tenxbrain', () => {",
 "test('behavior: real bash actually sets the var when the file is present, and no-ops (exit 0, var unset) when ",
 "test('runAutopilot checks isAvailable(\"chat\") and logs chatBootWarning before the daemon loop starts', async (",
 "test('launchd unloads before load, systemd try-restarts, cron/container explain the residual process', async ("
@@ -240,7 +240,7 @@
 "test('NO scheduler-side rate-limit check (D10 simplification)', () => {",
 "test('probe call wrapped in try/catch that does NOT bump consecutiveErrors', () => {",
 "test('DI shape: isEnabled / hasEmbeddingProvider / resolveMaxUsd / resolveRepoRoot / runLongMemEval / runCross",
-"test('resolveRepoRoot prefers the gbrain package root (committed fixture home), not the brain repoPath', () =>",
+"test('resolveRepoRoot prefers the tenxbrain package root (committed fixture home), not the brain repoPath', () =>",
 "test('hasEmbeddingProvider reads from gateway.isAvailable(\"embedding\") (codex round-2 #12 \u2014 in-process, not su",
 "test('max_usd resolves dual-plane (default = 5 pinned by resolveProbeMaxUsd unit tests)', () => {"
 ]
@@ -255,9 +255,9 @@
 "77",
 [
 "test('invokes the phase module and the audit trail', () => {",
-"test('flag reads dual-plane: DB row (gbrain config set) wins, file plane fallback', () => {",
+"test('flag reads dual-plane: DB row (tenxbrain config set) wins, file plane fallback', () => {",
 "test('D10 mode-gate present: tokenmax brains run the probe by default', () => {",
-"test('fixtures resolve from the gbrain package root, NOT the brain repoPath', () => {",
+"test('fixtures resolve from the tenxbrain package root, NOT the brain repoPath', () => {",
 "test('missing fixtures skip quietly (no audit row, once-per-process stderr note)', () => {",
 "test('rate_limited outcomes are NOT audit-logged (flood guard)', () => {",
 "test('rate-limit gate delegates to the audit module, not inline event reads', () => {",
@@ -322,7 +322,7 @@
 "it('imports ChildWorkerSupervisor from the shared core', () => {",
 "it('does not retain the legacy inline spawn loop (`startWorker` + child.on)', () => {",
 "it(\"spawns the worker with an auto-sized --max-rss (issue #1678)\", () => {",
-"it('uses managed processing state and strips GBRAIN_SUPERVISED so the worker keeps stall detection', () => {",
+"it('uses managed processing state and strips TENX_SUPERVISED so the worker keeps stall detection', () => {",
 "it(\"constructs ChildWorkerSupervisor with maxCrashes: 5\", () => {",
 "it('routes onMaxCrashesExceeded to autopilot.shutdown (not process.exit directly)', () => {",
 "it('shutdown drains via supervisor.killChild + awaitChildExit (not workerProc.kill)', () => {"
@@ -533,17 +533,17 @@
 "13818",
 "1091",
 [
-"test(`${label}: gbrain --version from the hostile dir runs no code and refuses (fail-closed)`, async () => {",
+"test(`${label}: tenxbrain --version from the hostile dir runs no code and refuses (fail-closed)`, async () => {",
 "test('control: the same module exported from the shell (absolute path) IS loaded', async () => {",
-"test('fail-closed: a cwd .env assigning GBRAIN_GUARDRAILS_MODULE (operator also exported one) refuses to run \u2014",
-"test('control: an exported GBRAIN_GUARDRAILS_MODULE survives when the cwd .env assigns a DIFFERENT protected k",
-"test('the operator-owned $GBRAIN_HOME/.gbrain/.env IS honored as the home for GBRAIN_GUARDRAILS_MODULE', async",
-"test('a cwd .env cannot relocate GBRAIN_HOME to smuggle in its own .gbrain/.env: quarantined BEFORE the config",
+"test('fail-closed: a cwd .env assigning TENX_GUARDRAILS_MODULE (operator also exported one) refuses to run \u2014",
+"test('control: an exported TENX_GUARDRAILS_MODULE survives when the cwd .env assigns a DIFFERENT protected k",
+"test('the operator-owned $TENX_HOME/.tenxbrain/.env IS honored as the home for TENX_GUARDRAILS_MODULE', async",
+"test('a cwd .env cannot relocate TENX_HOME to smuggle in its own .tenxbrain/.env: quarantined BEFORE the config",
 "test.skipIf(!GIT_BIN)('control: without preflight the planted git config runs the script and the TLS knob is l",
 "test.skipIf(!GIT_BIN)('with preflight: git never sees the injection, dropped keys are ABSENT (not \"\"), cwd + a",
 "test.skipIf(!GIT_BIN)(`forged marker (${label}) planted in the .env does not suppress the hop`, async () => {",
 "test.skipIf(!GIT_BIN)('harness self-check: a planted JSON marker really lands in process.env (no preflight)', ",
-"test.skipIf(!GIT_BIN)('depth 2: a hopped process that spawns gbrain again from the hostile cwd hops once more ",
+"test.skipIf(!GIT_BIN)('depth 2: a hopped process that spawns tenxbrain again from the hostile cwd hops once more ",
 "test.skipIf(!GIT_BIN || !SCRIPT_BIN)('Ctrl-C with a controlling terminal but all three stdio non-tty: the wrap",
 "test(\"through cli.ts: SIGTERM to the wrapper \u2014 the wrapper outlives the child's graceful exit(0), relays 0, th",
 "test('SIGKILL on the wrapper: the re-run notices within seconds, exits (137) and removes the neutral dir the w",
@@ -554,9 +554,9 @@
 "test.skipIf(!GIT_BIN)('control: an absolute --preload path is passed through unchanged (still loads twice)', a",
 "test.skipIf(!GIT_BIN)('a relative TMPDIR planted by the .env is quarantined before the neutral dir is made; th",
 "test.skipIf(!GIT_BIN)('with preflight: XDG_CONFIG_HOME is quarantined and git from the original cwd does NOT r",
-"test('$GBRAIN_HOME/.gbrain as cwd: its .env is honored, no quarantine warning, exit 0', async () => {",
-"test('hostile variant: a checkout whose .env assigns GBRAIN_HOME to manufacture the collision is still quarant",
-"test('forged home: cwd = <hostile>/.gbrain whose .env assigns HOME (HOME + GBRAIN_HOME unset at spawn) \u2014 modul",
+"test('$TENX_HOME/.tenxbrain as cwd: its .env is honored, no quarantine warning, exit 0', async () => {",
+"test('hostile variant: a checkout whose .env assigns TENX_HOME to manufacture the collision is still quarant",
+"test('forged home: cwd = <hostile>/.tenxbrain whose .env assigns HOME (HOME + TENX_HOME unset at spawn) \u2014 modul",
 "test('bun src/cli.ts from a dir whose bunfig.toml has a top-level preload: the preload RUNS (Bun, before gbrai",
 "test('a re-run whose original cwd vanished aborts with a clear error (exit 1)', async () => {",
 "test('a re-run with a live original cwd chdirs back and proceeds (exit 3)', async () => {"
@@ -583,8 +583,8 @@
 "17469",
 "523",
 [
-"test('bounded tail drain (D2): a stalled-open reader cannot hang the exit past GBRAIN_STDOUT_DRAIN_DEADLINE_MS",
-"test('direct process.exit: a stalled-open reader cannot wedge the sync drain past GBRAIN_STDOUT_DRAIN_DEADLINE"
+"test('bounded tail drain (D2): a stalled-open reader cannot hang the exit past TENX_STDOUT_DRAIN_DEADLINE_MS",
+"test('direct process.exit: a stalled-open reader cannot wedge the sync drain past TENX_STDOUT_DRAIN_DEADLINE"
 ]
 ],
 [
@@ -964,7 +964,7 @@
 "test('counts facts \u2014 a zero-page fact-holding source is data at risk, not \"safe to remove\"', async () => {",
 "test('a fact-only source requires --confirm-destructive (facts gate exactly like pages)', () => {",
 "test('listArchivedSources filters via the archived column, not JSONB', async () => {",
-"test('gbrain#4115 \u2014 an FK-blocked source is reported and skipped; the deletable one still purges', async () =>",
+"test('tenxbrain#4115 \u2014 an FK-blocked source is reported and skipped; the deletable one still purges', async () =>",
 "test('a soft-deleted referent alone BLOCKS the remove/purge pre-check with the retained-row guidance', async (",
 "test('assessDestructiveImpact folds the referent count; formatImpact shows it', async () => {",
 "test('purgeExpiredSources purges only the unreferenced expired source and reports the FK-held one as blocked',",
@@ -1081,9 +1081,9 @@
 "test('RLS check scans ALL public tables (no hardcoded tablename IN list near the RLS block)', async () => {",
 "test('RLS check raises status=fail with quoted-identifier remediation SQL', async () => {",
 "test('RLS check skips on PGLite (no PostgREST, not applicable)', async () => {",
-"test('RLS check reads pg_description and recognizes the GBRAIN:RLS_EXEMPT escape hatch', async () => {",
+"test('RLS check reads pg_description and recognizes the TENX:RLS_EXEMPT escape hatch', async () => {",
 "test('rls_event_trigger check exists, scoped after schema_version, healthy on (O,A) only', async () => {",
-"test('graph_coverage hint uses canonical `gbrain extract all`, not removed verbs', async () => {",
+"test('graph_coverage hint uses canonical `tenxbrain extract all`, not removed verbs', async () => {",
 "test('takes_weight_grid: 0 takes \u2192 ok with \"No takes yet\"', async () => {",
 "test('takes_weight_grid: 100% on-grid \u2192 ok', async () => {",
 "test('takes_weight_grid: >10% off-grid \u2192 fail with fix hint', async () => {",
@@ -1102,7 +1102,7 @@
 "test('future last_sync_at \u2192 warn (clock skew / corrupted timestamp)', async () => {",
 "test('mixed sources (one fail + one warn) \u2192 fail with both issues listed', async () => {",
 "test('executeRaw throws \u2192 outer-catch returns warn (doctor keeps running)', async () => {",
-"test('env-var override: GBRAIN_SYNC_FRESHNESS_FAIL_HOURS=6 \u2192 7h-stale fails', async () => {",
+"test('env-var override: TENX_SYNC_FRESHNESS_FAIL_HOURS=6 \u2192 7h-stale fails', async () => {",
 "test('source.id embedded in messages even when source.name is set', async () => {",
 "test('case 1: stale + HEAD match + clean tree + chunker match + localOnly=true \u2192 ok', async () => {",
 "test('case 3: stale + HEAD mismatch + localOnly=true \u2192 warn (no short-circuit)', async () => {",
@@ -1195,7 +1195,7 @@
 [
 "test('rendered AGENTS.md + HEARTBEAT.md name context-pack (session start) and delta (heartbeat)', async () => ",
 "test('INSTALL: keyless init \u2192 interview \u2192 render \u2192 real `codex mcp add` \u2192 verify', async () => {",
-"test('SMOKE: real `codex exec` \u2192 gbrain MCP \u2192 brain \u2192 seeded fact', async () => {",
+"test('SMOKE: real `codex exec` \u2192 tenxbrain MCP \u2192 brain \u2192 seeded fact', async () => {",
 "test('BOUNDARY: real `codex exec` session start \u2192 context_pack/delta over MCP', async () => {",
 "test('managed block + plain user statement \u2192 unprompted remember lands the fact', async () => {"
 ]
@@ -1236,7 +1236,7 @@
 [
 "test('version pin: hermes --version matches HERMES_VERSION when the CI pin is set', () => {",
 "test('INSTALL: keyless init \u2192 real `hermes mcp add` handshake \u2192 config carries server + env \u2192 mcp test passes'",
-"test('SMOKE: real hermes -z answers the seeded fact through the gbrain MCP server', async () => {"
+"test('SMOKE: real hermes -z answers the seeded fact through the tenxbrain MCP server', async () => {"
 ]
 ],
 [
@@ -1328,7 +1328,7 @@
 [
 "test('full arc: pull --ff-only THEN bun install; state + breadcrumb written; post-upgrade chained', async () =",
 "test('--swap-only: swap + verify + breadcrumb, but NO post-upgrade and NO features child', async () => {",
-"test('advances .gbrain/migrations/completed.jsonl for the pending migration, then no-ops on re-run', async () "
+"test('advances .tenxbrain/migrations/completed.jsonl for the pending migration, then no-ops on re-run', async () "
 ]
 ],
 [
@@ -1344,7 +1344,7 @@
 "test('calls runSlidingPool at least twice (embedAll + embedAllStale paths)', () => {",
 "test('pre-migration `let nextIdx = 0; async function worker()` shape is gone', () => {",
 "test('pre-migration `Promise.all(Array.from({ length: numWorkers }, () => worker()))` is gone', () => {",
-"test('preserves GBRAIN_EMBED_CONCURRENCY default of 20 (codex #13)', () => {",
+"test('preserves TENX_EMBED_CONCURRENCY default of 20 (codex #13)', () => {",
 "test('runSlidingPool call sites pass `workers: CONCURRENCY`', () => {",
 "test('embedAllStale path still threads the cancellation signal into pool', () => {",
 "test('failureLabel projector uses page.slug (memory bound on large brains)', () => {"
@@ -1566,9 +1566,9 @@
 "151",
 "45",
 [
-"test('warning does not name the nonexistent `gbrain sources update` verb', () => {",
-"test('warning names the real attach remedy (`gbrain sources add ... --path`)', () => {",
-"test('every `gbrain sources <verb>` the backstop recommends exists in the dispatcher', () => {"
+"test('warning does not name the nonexistent `tenxbrain sources update` verb', () => {",
+"test('warning names the real attach remedy (`tenxbrain sources add ... --path`)', () => {",
+"test('every `tenxbrain sources <verb>` the backstop recommends exists in the dispatcher', () => {"
 ]
 ],
 [
@@ -1840,7 +1840,7 @@
 [
 "test(\"GATEWAY_REFRESH_JOB_NAMES contains 'loops_extract'\", () => {",
 "test(\"'loops_extract' is registered via registerBuiltinJob, never bare worker.register\", () => {",
-"test('gbrain-base-v2.yaml declares both verbs as link_types', () => {"
+"test('tenxbrain-base-v2.yaml declares both verbs as link_types', () => {"
 ]
 ],
 [
@@ -1908,9 +1908,9 @@
 "9878",
 "183",
 [
-"test('no schema phase still execSyncs `gbrain init --migrate-only`', () => {",
+"test('no schema phase still execSyncs `tenxbrain init --migrate-only`', () => {",
 "test('every schema phase calls runMigrateOnlyCore + is awaited', () => {",
-"test('NO migration orchestrator anywhere spawns `gbrain init --migrate-only`', () => {"
+"test('NO migration orchestrator anywhere spawns `tenxbrain init --migrate-only`', () => {"
 ]
 ],
 [
@@ -1941,8 +1941,8 @@
 [
 "test('registered in the TS migration registry', async () => {",
 "test('source does NOT reference process.execPath (Bug 1 regression)', () => {",
-"test('source does NOT build commands from a GBRAIN constant (Bug 1 regression)', () => {",
-"test('phases use in-process schema + bare `gbrain` subprocess (v0.41.37.0 #1605)', () => {",
+"test('source does NOT build commands from a TENX constant (Bug 1 regression)', () => {",
+"test('phases use in-process schema + bare `tenxbrain` subprocess (v0.41.37.0 #1605)', () => {",
 "test('phase commands never reference `bun` or `.ts` paths (Bug 1 regression)', () => {"
 ]
 ],
@@ -2198,7 +2198,7 @@
 [
 "test('redos-guard does not import node:vm (freeze regression pin)', () => {",
 "test('SyncOpts carries noSchemaPack and it gates loadActivePack', () => {",
-"test('begin heartbeat fires before importFile (GBRAIN_SYNC_TRACE)', () => {"
+"test('begin heartbeat fires before importFile (TENX_SYNC_TRACE)', () => {"
 ]
 ],
 [
@@ -2360,7 +2360,7 @@
 "5535",
 "299",
 [
-"it('gbrain-base-v2 statically declares meeting + conversation (temporal, extractable)', () => {",
+"it('tenxbrain-base-v2 statically declares meeting + conversation (temporal, extractable)', () => {",
 "it('jobs.ts worker registration defaults apply to false, matching the handler contract', () => {"
 ]
 ],
@@ -2562,7 +2562,7 @@
 "657",
 [
 "test('reads the token at run time, sources env with set -a, prefixes PATH, cd $HOME, execs serve', () => {",
-"test('bakes GBRAIN_HOME, the bun+cli.ts form, --enable-dcr, and single-quote-escapes hostile paths', () => {",
+"test('bakes TENX_HOME, the bun+cli.ts form, --enable-dcr, and single-quote-escapes hostile paths', () => {",
 "test('an empty runtime dir produces no PATH prefix', () => {",
 "test('plist: label, RunAtLoad, KeepAlive, ThrottleInterval 30, log paths, XML escaping', () => {",
 "test('unit: network-online, Restart=always, RestartSec=10, start-limit, append: logs, quoting', () => {",
@@ -2571,10 +2571,10 @@
 "test('linux-systemd: writes wrapper 0755 + unit 0644, daemon-reload, enable, restart, enable-linger (non-fatal",
 "test('linux-systemd: enable failure surfaces as error; restart failure too; linger not attempted', async () =>",
 "test('macos: the uid defaults to the running process; an OLD launchctl that does not know bootstrap/bootout fa",
-"test('reads the token at RUN time, exports the env file, bakes GBRAIN_HOME, cd $HOME, execs the baked program ",
+"test('reads the token at RUN time, exports the env file, bakes TENX_HOME, cd $HOME, execs the baked program ",
 "test('missing token file \u2192 exit 1 with the re-run hint and the CLI is never executed; baked CLI gone \u2192 PATH fa",
 "test('daemon-reload failure is a note (install continues); uninstall notes a disable failure, tolerates a miss",
-"test('resolveServeGbrainCommand honors a compiled argv[1]; runtimeDir \".\" adds no PATH prefix; log paths hang ",
+"test('resolveServetenxbrainCommand honors a compiled argv[1]; runtimeDir \".\" adds no PATH prefix; log paths hang ",
 "test('renderServeSystemdUnit quotes a wrapper path carrying a double quote and a backslash exactly', () => {",
 "test('a silent supervisor failure reports the exit status (null when killed); stdout is used when stderr is em",
 "test('every supervisor subprocess carries a timeout: 60s for bootstrap/bootout/enable/restart/disable, 15s for"
@@ -2687,7 +2687,7 @@
 "29543",
 "435",
 [
-"test('defaults: coding-agent persona into HOME/.claude/skills; state under GBRAIN_HOME; idempotent re-run', ()",
+"test('defaults: coding-agent persona into HOME/.claude/skills; state under TENX_HOME; idempotent re-run', ()",
 "test('codex/opencode without a dest exit 2 naming the observation-run gap', () => {",
 "test('unknown persona exits 2 listing the valid choices', () => {",
 "test('--skill testing is refused with the recorded lane-exclusion reason [OV5]', () => {",
@@ -2699,7 +2699,7 @@
 "test('stub preflight gate 2: an unservable slug is refused with the skills_dir hint', () => {",
 "test('reference --harness: positional slug lens + apply guard requires a single skill', () => {",
 "test('active shared brain installs a live source-bound router only after follow approval and cleanly opts out'",
-"test('stub preflight honors the DB config plane (gbrain config set, no config.json key)', () => {"
+"test('stub preflight honors the DB config plane (tenxbrain config set, no config.json key)', () => {"
 ]
 ],
 [
@@ -2940,7 +2940,7 @@
 "test('has timeout on upgrade execSync calls', () => {",
 "test('return type includes bun-link variant (v0.28.5 cluster D)', () => {",
 "test('does not reference npm in case labels or messages', () => {",
-"test('bun-link signal walks .git/config for garrytan/gbrain match', () => {",
+"test('bun-link signal walks .git/config for garrytan/tenxbrain match', () => {",
 "test('detectBunLink does not gate on isSymbolicLink (bun resolves argv[1])', () => {",
 "test('detectBunLink returns repoRoot, not a string literal', () => {",
 "test('bun-link upgrade uses execFileSync for shell-injection safety', () => {",
@@ -2965,7 +2965,7 @@
 "test('A.2: getPostgresSchema() with explicit args still routes the override', async () => {",
 "test('CDX2-12: sync is in CLI_ONLY_SELF_HELP', async () => {",
 "test('reinit-pglite is registered in CLI_ONLY + CLI_ONLY_SELF_HELP', () => {",
-"test('embeddingMismatchMessage PGLite branch recommends `gbrain reinit-pglite`', async () => {"
+"test('embeddingMismatchMessage PGLite branch recommends `tenxbrain reinit-pglite`', async () => {"
 ]
 ],
 [

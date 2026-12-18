@@ -1,8 +1,8 @@
 /**
  * #9427: the owner's one-pass review of `outside_content_fences` for imported transcripts. A transcript that
- * `gbrain transcripts ingest` imported is outside-authored text by construction, and gbrain's own conversation-facts
+ * `tenxbrain transcripts ingest` imported is outside-authored text by construction, and tenxbrain's own conversation-facts
  * extraction indexes rows on it, so the per-page review the check asks for is one uniform decision repeated hundreds
- * of times. `gbrain transcripts accept-fences` previews every such page with a plan_hash, and an apply with that hash
+ * of times. `tenxbrain transcripts accept-fences` previews every such page with a plan_hash, and an apply with that hash
  * records the owner's acceptance of each page's exact rows.
  *
  * Only imported transcripts qualify: `type: conversation`, `transcript_import` frontmatter, AND live text the importer

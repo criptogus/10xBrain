@@ -4,9 +4,9 @@
 // account-connected sync; the export-FILE lane + retrieval belong to
 // conversation-archive.
 {"intent":"connect my chatgpt account and pull my whole history into the brain","expected_skill":"chat-connectors"}
-{"intent":"connect my claude account so new conversations land in gbrain","expected_skill":"chat-connectors"}
+{"intent":"connect my claude account so new conversations land in 10xbrain","expected_skill":"chat-connectors"}
 {"intent":"sync my chat history from ChatGPT every day automatically","expected_skill":"chat-connectors"}
-{"intent":"set up chatgpt oauth so gbrain can read my conversations","expected_skill":"chat-connectors"}
+{"intent":"set up chatgpt oauth so 10xbrain can read my conversations","expected_skill":"chat-connectors"}
 {"intent":"auto-import my chats from Claude on a schedule","expected_skill":"chat-connectors"}
 {"intent":"keep my conversations synced without me downloading an export each time","expected_skill":"chat-connectors"}
 // Boundary vs conversation-archive: a DOWNLOADED export file, or any retrieval

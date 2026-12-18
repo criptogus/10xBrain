@@ -3,8 +3,8 @@
  * scripts/fix-wave-gate.ts — the decision behind .github/workflows/fix-wave-gate.yml.
  *
  * A pull request into master passes ONLY when its head repository is
- * garrytan/gbrain with a matching positive integer repository id to the
- * garrytan/gbrain base repository and fork !== true (only maintainers can push
+ * garrytan/tenxbrain with a matching positive integer repository id to the
+ * garrytan/tenxbrain base repository and fork !== true (only maintainers can push
  * there; covers capy/* and garrytan/* branches).
  *
  * Everything else fails closed: outside forks (regardless of labels, branch
@@ -27,10 +27,10 @@
  */
 import { appendFileSync, readFileSync } from 'node:fs';
 
-export const TRUSTED_HEAD_REPO = 'garrytan/gbrain';
+export const TRUSTED_HEAD_REPO = 'garrytan/tenxbrain';
 export const COMMENT_MARKER = '<!-- fix-wave-gate -->';
-const CONTRIBUTING_URL = 'https://github.com/garrytan/gbrain/blob/master/CONTRIBUTING.md#how-an-outside-pull-request-is-handled';
-const WELCOME_URL = 'https://github.com/garrytan/gbrain/blob/master/CONTRIBUTING.md#welcome-prs';
+const CONTRIBUTING_URL = 'https://github.com/garrytan/tenxbrain/blob/master/CONTRIBUTING.md#how-an-outside-pull-request-is-handled';
+const WELCOME_URL = 'https://github.com/garrytan/tenxbrain/blob/master/CONTRIBUTING.md#welcome-prs';
 
 interface Repo { id?: number; full_name?: string; fork?: boolean }
 interface Actor { login?: string; type?: string }
@@ -66,8 +66,8 @@ export function gateMessage(handle: string): string {
     'To help us triage and verify your contribution quickly, please include:',
     '',
     '- a minimal reproduction on current `master`, or a failing test;',
-    '- what goes wrong for someone using gbrain without the change;',
-    '- the version you saw it on (`gbrain version`).',
+    '- what goes wrong for someone using tenxbrain without the change;',
+    '- the version you saw it on (`tenxbrain version`).',
     '',
     'A limit of 3 open pull requests applies only to accounts whose recent pull requests have mostly been closed without being taken. It never applies to anyone who has had a contribution accepted in the last 90 days.',
     '',
@@ -89,7 +89,7 @@ function hasValidRepoIdentity(repo: Repo | null | undefined): repo is { id: numb
   );
 }
 
-/** Pure. Fails closed for everything except an unambiguous same-repo garrytan/gbrain head. */
+/** Pure. Fails closed for everything except an unambiguous same-repo garrytan/tenxbrain head. */
 export function decide(event: GateEvent): Decision {
   const pr = event.pull_request;
   if (!pr) return { pass: false, reason: 'not_a_pull_request', log: ['The event has no pull_request; failing closed.'] };
@@ -155,7 +155,7 @@ export async function runGate(event: GateEvent, client: GateClient, out: Output,
   }
   if (d.pass) return 0;
   out.line(`::error title=Fix-wave gate::${gateMessage(handle).replace(COMMENT_MARKER + '\n', '').replace(/\n+/g, ' ')}`);
-  out.line('Maintainers: accepted outside contributions land through an independent internal implementation on a garrytan/gbrain branch; see docs/RELEASING.md#fix-wave-gate.');
+  out.line('Maintainers: accepted outside contributions land through an independent internal implementation on a garrytan/tenxbrain branch; see docs/RELEASING.md#fix-wave-gate.');
   return 1;
 }
 

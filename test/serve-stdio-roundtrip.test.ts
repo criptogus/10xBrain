@@ -1,12 +1,12 @@
 /**
- * E2E for the "standalone from nothing" funnel: `gbrain init --pglite` →
- * `gbrain serve` (stdio) wired into a coding agent as an MCP subprocess.
+ * E2E for the "standalone from nothing" funnel: `tenxbrain init --pglite` →
+ * `tenxbrain serve` (stdio) wired into a coding agent as an MCP subprocess.
  *
  * This is the canonical local path the docs encourage for Claude Code / Codex
  * users with no remote brain:
  *
- *     claude mcp add gbrain -- gbrain serve
- *     codex  mcp add gbrain -- gbrain serve
+ *     claude mcp add tenxbrain -- tenxbrain serve
+ *     codex  mcp add tenxbrain -- tenxbrain serve
  *
  * The `connect`/bearer E2E proves the REMOTE (HTTP) funnel. Nothing proved the
  * LOCAL stdio funnel end-to-end: that a freshly-init'd PGLite brain, served
@@ -15,10 +15,10 @@
  * serve-stdio-lifecycle unit test only covers shutdown signalling.
  *
  * No Postgres / Docker. PGLite, hermetic temp HOME. Drives the real
- * StdioClientTransport, so the MCP SDK spawns `gbrain serve` for us, runs the
+ * StdioClientTransport, so the MCP SDK spawns `tenxbrain serve` for us, runs the
  * `initialize` handshake, and round-trips `tools/list` + `tools/call`.
  *
- * The second session (v0.45.7) covers `gbrain serve --surface verbs`: the
+ * The second session (v0.45.7) covers `tenxbrain serve --surface verbs`: the
  * frozen 7-verb MEMORY_VERBS surface over the same real stdio transport —
  * exact tool list, the two ambient-recall verbs (context_pack + delta),
  * fail-closed dispatch on hidden ops, and the delta session cursor advancing
@@ -72,7 +72,7 @@ describe('serve stdio round-trip E2E (local PGLite → real MCP tool calls)', ()
   let connected = false;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-stdio-e2e-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-stdio-e2e-'));
     // Hermetic PGLite: strip any ambient Postgres URL so `init --pglite` and the
     // served brain actually use PGLite even when the shell/CI has DATABASE_URL
     // set (otherwise the subprocess comes up on Postgres → `engine: pglite`
@@ -80,9 +80,9 @@ describe('serve stdio round-trip E2E (local PGLite → real MCP tool calls)', ()
     // Build a concrete Record<string,string> (StdioClientTransport.env rejects
     // undefined values), dropping the ambient DB URLs so the subprocess is PGLite.
     const env = keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined,
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined,
     });
-    delete env.GBRAIN_SOURCE;
+    delete env.TENX_SOURCE;
 
     // 1. Init a local PGLite brain (the "from nothing" step).
     execFixture(['run', 'src/cli.ts', 'init', '--pglite', '--no-embedding', '--non-interactive'], env);
@@ -110,7 +110,7 @@ describe('serve stdio round-trip E2E (local PGLite → real MCP tool calls)', ()
     execFixture(['run', 'src/cli.ts', 'sources', 'add', 'federated-source', '--path', federatedNotes, '--federated', '--force'], env);
     execFixture(['run', 'src/cli.ts', 'import', federatedNotes, '--no-embed', '--source-id', 'federated-source'], env);
 
-    // 3. Let the MCP SDK spawn `gbrain serve` (stdio) and run the initialize
+    // 3. Let the MCP SDK spawn `tenxbrain serve` (stdio) and run the initialize
     //    handshake with the opt-in idle timeout enabled. This pins the
     //    production wrapper shape that previously let the timeout's activity
     //    listener consume initialize before the SDK transport attached.
@@ -118,9 +118,9 @@ describe('serve stdio round-trip E2E (local PGLite → real MCP tool calls)', ()
       command: 'bun',
       args: ['--no-env-file', 'run', 'src/cli.ts', 'serve', '--stdio-idle-timeout', '14400'],
       cwd: process.cwd(),
-      env, // includes PATH (to find `bun`) + GBRAIN_HOME
+      env, // includes PATH (to find `bun`) + TENX_HOME
     });
-    client = new Client({ name: 'gbrain-stdio-e2e', version: '1.0.0' }, { capabilities: {} });
+    client = new Client({ name: 'tenxbrain-stdio-e2e', version: '1.0.0' }, { capabilities: {} });
     await client.connect(transport);
     connected = true;
   }, 60_000);
@@ -198,16 +198,16 @@ describe('serve --surface verbs stdio E2E (the 7 frozen memory verbs over a real
   let connected = false;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-stdio-verbs-e2e-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-stdio-verbs-e2e-'));
     // Same hermetic-PGLite env dance as the full-surface session above.
     const env = keylessBrainEnv(process.env, home, {
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_REMOTE_CLIENT_SECRET: undefined,
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_REMOTE_CLIENT_SECRET: undefined,
     });
     // Quiescent brain: the startup sweep could touch pages BETWEEN the two
     // delta wakes and legitimately re-surface them (a changed page is SUPPOSED
     // to re-appear), turning the cursor-advance assertion flaky. Kill switch
     // keeps the only writers the test's own tool calls.
-    env.GBRAIN_SWEEP = '0';
+    env.TENX_SWEEP = '0';
 
     // 1. Init a local PGLite brain.
     execFixture(['run', 'src/cli.ts', 'init', '--pglite', '--no-embedding', '--non-interactive'], env);
@@ -233,7 +233,7 @@ describe('serve --surface verbs stdio E2E (the 7 frozen memory verbs over a real
       cwd: process.cwd(),
       env,
     });
-    client = new Client({ name: 'gbrain-stdio-verbs-e2e', version: '1.0.0' }, { capabilities: {} });
+    client = new Client({ name: 'tenxbrain-stdio-verbs-e2e', version: '1.0.0' }, { capabilities: {} });
     await client.connect(transport);
     connected = true;
   }, 60_000);

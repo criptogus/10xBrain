@@ -2,9 +2,9 @@ import Darwin
 import Foundation
 
 public enum HelperIdentity {
-    public static let appName = "GBrain Helper"
-    public static let bundleId = "io.gbrain.apple-helper"
-    public static let executable = "gbrain-apple-helper"
+    public static let appName = "TenxBrain Helper"
+    public static let bundleId = "io.tenxbrain.apple-helper"
+    public static let executable = "tenxbrain-apple-helper"
 }
 
 public struct ConfigError: Error, CustomStringConvertible {

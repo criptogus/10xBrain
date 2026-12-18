@@ -29,7 +29,7 @@ function makeEngine(
 }
 
 describe('stdio MCP source preflight', () => {
-  test('no GBRAIN_SOURCE: nothing to check', async () => {
+  test('no TENX_SOURCE: nothing to check', async () => {
     await expect(assertStdioSourceBindable(makeEngine(['default']), undefined)).resolves.toBeUndefined();
     await expect(assertStdioSourceBindable(makeEngine(['default']), '')).resolves.toBeUndefined();
   });
@@ -40,8 +40,8 @@ describe('stdio MCP source preflight', () => {
 
   test('well-formed but unregistered source refuses to serve, naming the value and the fix', async () => {
     const p = assertStdioSourceBindable(makeEngine(['default']), 'workspace');
-    await expect(p).rejects.toThrow(/GBRAIN_SOURCE="workspace" is not a registered active source/);
-    await expect(assertStdioSourceBindable(makeEngine(['default']), 'workspace')).rejects.toThrow(/gbrain sources list/);
+    await expect(p).rejects.toThrow(/TENX_SOURCE="workspace" is not a registered active source/);
+    await expect(assertStdioSourceBindable(makeEngine(['default']), 'workspace')).rejects.toThrow(/tenxbrain sources list/);
   });
 
   test('archived source refuses to serve, same as a missing one', async () => {
@@ -69,7 +69,7 @@ describe('stdio MCP source preflight', () => {
     try {
       await assertStdioSourceBindable(engine, '__all__');
       expect(queries).toBe(0);
-      expect(stderr).toContain('GBRAIN_SOURCE=__all__ does not grant all-source access to stdio MCP');
+      expect(stderr).toContain('TENX_SOURCE=__all__ does not grant all-source access to stdio MCP');
       expect(stderr).toContain('fail-closed');
       expect(stderr).toContain('then restart the server');
       expect(stderr).toContain('docs/mcp/DEPLOY.md#stdio-source-binding');
@@ -99,12 +99,12 @@ describe('stdio MCP source preflight', () => {
   const scratch: string[] = [];
   afterEach(() => { for (const d of scratch.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-  test('startMcpServer refuses a phantom GBRAIN_SOURCE before attaching a transport', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-preflight-home-'));
+  test('startMcpServer refuses a phantom TENX_SOURCE before attaching a transport', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-preflight-home-'));
     scratch.push(home);
     const { startMcpServer } = await import('../src/mcp/server.ts');
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: 'phantom-source' }, async () => {
-      await expect(startMcpServer(makeEngine(['default']))).rejects.toThrow(/GBRAIN_SOURCE="phantom-source" is not a registered active source/);
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: 'phantom-source' }, async () => {
+      await expect(startMcpServer(makeEngine(['default']))).rejects.toThrow(/TENX_SOURCE="phantom-source" is not a registered active source/);
     });
   });
 });

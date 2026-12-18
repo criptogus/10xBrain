@@ -1,5 +1,5 @@
 /**
- * The shadow capture recorder (docs/guides/shadow-capture.md). Off unless `gbrain engine shadow capture on --yes`.
+ * The shadow capture recorder (docs/guides/shadow-capture.md). Off unless `tenxbrain engine shadow capture on --yes`.
  *
  * A Proxy over the engine the factory built records every BrainEngine call the process makes: the member, its
  * arguments encoded at call entry (codec.ts, so a later change by the caller cannot alter the record), the

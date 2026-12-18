@@ -18,7 +18,7 @@ const straddle = (first: string, second: string) => 'x'.repeat(READ - Buffer.byt
 
 describe('normalizedFileHash', () => {
   let dir: string;
-  beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'gbrain-normalized-hash-')); });
+  beforeAll(() => { dir = mkdtempSync(join(tmpdir(), 'tenxbrain-normalized-hash-')); });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   const cases: Array<[string, string]> = [

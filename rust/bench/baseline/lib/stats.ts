@@ -1,4 +1,4 @@
-/** Latency summaries in the gbrain-bakeoff-result/1 shape. */
+/** Latency summaries in the tenxbrain-bakeoff-result/1 shape. */
 
 export interface Metric {
   n: number;

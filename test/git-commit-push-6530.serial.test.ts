@@ -63,10 +63,10 @@ async function holdLock(path: string): Promise<{ kill(): void }> {
   return { kill: () => holder.kill('SIGKILL') };
 }
 
-beforeAll(() => { process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1'; });
-afterAll(() => { delete process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT; });
+beforeAll(() => { process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1'; });
+afterAll(() => { delete process.env.TENX_GIT_ALLOW_FILE_TRANSPORT; });
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'cp6530-')); });
-afterEach(() => { delete process.env.BRAIN_COMMIT_LOCK_HELD; delete process.env.GBRAIN_GIT_NO_MERGE_TREE; rmSync(root, { recursive: true, force: true }); });
+afterEach(() => { delete process.env.BRAIN_COMMIT_LOCK_HELD; delete process.env.TENX_GIT_NO_MERGE_TREE; rmSync(root, { recursive: true, force: true }); });
 
 describe('commit scope', () => {
   test('commits only the named paths; another writer\'s staged and unstaged files stay put', () => {
@@ -120,7 +120,7 @@ describe('integrate in memory', () => {
     const r = commitAndPush({ repo: a, paths: ['x.md'], message: 'local', cwd: a });
     expect(r).toMatchObject({ outcome: 'pushed', integrated: 1, checkout: 'advanced' });
     expect(remoteHead(bare)).toBe(git(a, 'rev-parse', 'HEAD'));
-    expect(git(a, 'log', '-1', '--format=%s')).toBe('gbrain: merge origin/main into main');
+    expect(git(a, 'log', '-1', '--format=%s')).toBe('tenxbrain: merge origin/main into main');
     expect(read(a, 'y.md')).toBe('remote edit\n');
     expect(read(a, 'z.md')).toBe('dirty, unrelated\n');
     for (const marker of ['rebase-merge', 'rebase-apply', 'MERGE_HEAD']) expect(existsSync(join(a, '.git', marker))).toBe(false);
@@ -239,7 +239,7 @@ describe('integrate in memory', () => {
   });
 
   test('git < 2.38 fallback: resolving one file keeps the remote\'s clean changes to other files', () => {
-    process.env.GBRAIN_GIT_NO_MERGE_TREE = '1';
+    process.env.TENX_GIT_NO_MERGE_TREE = '1';
     const { bare, a, b } = setup();
     writeFileSync(join(b, 'x.md'), 'remote x\n');
     writeFileSync(join(b, 'y.md'), 'remote y\n');
@@ -253,7 +253,7 @@ describe('integrate in memory', () => {
   });
 
   test('git < 2.38 fallback (3-way read-tree into a temporary index) merges disjoint paths and refuses same-file changes', () => {
-    process.env.GBRAIN_GIT_NO_MERGE_TREE = '1';
+    process.env.TENX_GIT_NO_MERGE_TREE = '1';
     const { bare, a, b } = setup();
     writeFileSync(join(b, 'y.md'), 'remote edit\n');
     commitAndPush({ repo: b, paths: ['y.md'], message: 'remote', cwd: b });
@@ -304,7 +304,7 @@ describe('superseded remote blobs: a stale clone brings back a version this chec
 
   for (const fallback of [false, true]) {
     test(`the remote's copy of an older blob this checkout replaced is resolved to ours and reported${fallback ? ' (git < 2.38 fallback)' : ''}`, () => {
-      if (fallback) process.env.GBRAIN_GIT_NO_MERGE_TREE = '1';
+      if (fallback) process.env.TENX_GIT_NO_MERGE_TREE = '1';
       const { bare, a } = staleMerge([{ [P]: 'B\n' }, { [P]: 'C\n' }], { [P]: 'B\n' });
       const r = commitAndPush({ repo: a, pushOnly: true, cwd: a });
       expect(r).toMatchObject({ outcome: 'pushed', checkout: 'advanced', superseded_remote_paths: [P] });
@@ -435,7 +435,7 @@ describe('lock', () => {
     try {
       writeFileSync(join(a, 'x.md'), 'page write\n');
       const started = Date.now();
-      expect(commitPathsLocked(a, [join(a, 'x.md')], 'gbrain: write-through x', { lockWaitMs: 2000 })).not.toBeNull();
+      expect(commitPathsLocked(a, [join(a, 'x.md')], 'tenxbrain: write-through x', { lockWaitMs: 2000 })).not.toBeNull();
       expect(Date.now() - started).toBeLessThan(2000);
       const deferred = commitAndPush({ repo: a, pushOnly: true, cwd: a, advanceOnlyWhenClean: true });
       expect(deferred.outcome).toBe('push_deferred');
@@ -488,14 +488,14 @@ exec "${Bun.which('git')}" "$@"
       await new Promise(r => setTimeout(r, 300));
       writeFileSync(join(a, 'x.md'), 'page write\n');
       writeFileSync(join(a, 'y.md'), 'other writer\n');
-      expect(() => commitPathsLocked(a, [join(a, 'x.md')], 'gbrain: write-through x', { lockWaitMs: 200 })).toThrow(expect.objectContaining({ code: 'commit_lock_busy' }));
+      expect(() => commitPathsLocked(a, [join(a, 'x.md')], 'tenxbrain: write-through x', { lockWaitMs: 200 })).toThrow(expect.objectContaining({ code: 'commit_lock_busy' }));
       expect(git(a, 'rev-parse', 'HEAD')).toBe(head);
       expect(status(a)).toBe(' M x.md\n M y.md');
       expect(readPendingWriteThrough(a).map(e => e.path)).toEqual(['x.md']);
     } finally { holder.kill('SIGKILL'); }
     await new Promise(r => setTimeout(r, 200));
     writeFileSync(join(a, 'z.md'), 'next page write\n');
-    expect(commitPathsLocked(a, [join(a, 'z.md')], 'gbrain: write-through z', { lockWaitMs: 2000 })).not.toBeNull();
+    expect(commitPathsLocked(a, [join(a, 'z.md')], 'tenxbrain: write-through z', { lockWaitMs: 2000 })).not.toBeNull();
     expect(git(a, 'show', '--name-only', '--format=', 'HEAD').split('\n').sort()).toEqual(['x.md', 'z.md']);
     expect(git(a, 'show', 'HEAD:x.md')).toBe('page write');
     expect(status(a)).toBe(' M y.md');
@@ -570,7 +570,7 @@ describe('many writers, two clones, one remote', () => {
     const runs = writers.map(({ dir, file }) => new Promise<number>(resolve => {
       writeFileSync(join(dir, file), `${file}\n`);
       const child = spawn(process.execPath, [cli, 'git', 'commit-push', '--path', dir, '-m', `write ${file}`, '--', file], {
-        stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, GBRAIN_COMMIT_LOCK_WAIT_SECONDS: '120' },
+        stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TENX_COMMIT_LOCK_WAIT_SECONDS: '120' },
       });
       let err = '';
       child.stderr?.on('data', d => { err += d; });
@@ -621,12 +621,12 @@ describe('CLI: repeated -m, --path <subdir>, and the printed repair step', () =>
     writeFileSync(join(brain, 'notes', 'model.md'), 'repaired\n');
     writeFileSync(join(brain, 'notes', 'other.md'), 'another writer\n');
     const step = legacyCommitStep(brain, 'notes/model.md', ['no_header'], 'llm');
-    expect(step).toBe(`gbrain git commit-push --path ${brain} -m 'gbrain: repair fence in notes/model.md (no_header)' -m 'gbrain-repair: invalid_fence llm high' -- notes/model.md`);
+    expect(step).toBe(`tenxbrain git commit-push --path ${brain} -m 'tenxbrain: repair fence in notes/model.md (no_header)' -m 'tenxbrain-repair: invalid_fence llm high' -- notes/model.md`);
     const argv = argvFromCommand(step)!;
-    expect(argv.slice(0, 2)).toEqual(['gbrain', 'git']);
+    expect(argv.slice(0, 2)).toEqual(['tenxbrain', 'git']);
     expect(await runGit(argv.slice(2))).toBe(0);
-    expect(git(bare, 'log', '-1', '--format=%B', 'main').startsWith('gbrain: repair fence in notes/model.md (no_header)\n\ngbrain-repair: invalid_fence llm high')).toBe(true);
-    expect(git(bare, 'log', '-1', '--format=%(trailers:key=gbrain-repair,valueonly)', 'main')).toBe('invalid_fence llm high');
+    expect(git(bare, 'log', '-1', '--format=%B', 'main').startsWith('tenxbrain: repair fence in notes/model.md (no_header)\n\ntenxbrain-repair: invalid_fence llm high')).toBe(true);
+    expect(git(bare, 'log', '-1', '--format=%(trailers:key=tenxbrain-repair,valueonly)', 'main')).toBe('invalid_fence llm high');
     expect(git(bare, 'show', '--name-only', '--format=', 'main')).toBe('brain/notes/model.md');
     expect(git(bare, 'show', 'main:brain/notes/model.md')).toBe('repaired');
     expect(git(bare, 'show', 'main:brain/notes/other.md')).toBe('other.md v1');
@@ -664,8 +664,8 @@ describe('a checkout with no Git remote', () => {
     try { code = await runGit(argvFromCommand(step)!.slice(2)); } finally { console.log = original; }
     expect(code).toBe(0);
     expect(git(repo, 'rev-parse', 'HEAD^')).toBe(seed);
-    expect(git(repo, 'log', '-1', '--format=%s')).toBe('gbrain: repair fence in notes/model.md (no_header)');
-    expect(git(repo, 'log', '-1', '--format=%(trailers:key=gbrain-repair,valueonly)')).toBe('invalid_fence llm high');
+    expect(git(repo, 'log', '-1', '--format=%s')).toBe('tenxbrain: repair fence in notes/model.md (no_header)');
+    expect(git(repo, 'log', '-1', '--format=%(trailers:key=tenxbrain-repair,valueonly)')).toBe('invalid_fence llm high');
     expect(git(repo, 'show', '--name-only', '--format=', 'HEAD')).toBe('brain/notes/model.md');
     expect(status(repo)).toBe(' M brain/notes/other.md');
     expect(printed.join('\n')).toContain(`not pushed: ${repo} has no Git remote`);

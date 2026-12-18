@@ -4,7 +4,7 @@
  *
  *   - 2c-bis dead-DB lane: engine=null + a captured connectError synthesizes
  *     the ONE classified fail shape (name 'connection', details.reason,
- *     details.fix_hint naming `gbrain db-repair`) so
+ *     details.fix_hint naming `tenxbrain db-repair`) so
  *     checks[name=="connection"] exists in every failure shape.
  *   - 2c live-engine lane: an engine whose getStats rejects produces the
  *     SAME classified shape, and the URL-only pgbouncer_prepare check (hoisted
@@ -13,7 +13,7 @@
  *     receipts read): 3x same-reason applied rows warn; cross-brain rows
  *     never sum toward one threshold.
  *
- * GBRAIN_HOME points at a fresh temp dir per test (receipts + config.json
+ * TENX_HOME points at a fresh temp dir per test (receipts + config.json
  * hermetic); `--scope=brain` keeps the filesystem skill walk out of the run.
  */
 
@@ -33,15 +33,15 @@ let home: string;
 let prevHome: string | undefined;
 
 beforeEach(() => {
-  prevHome = process.env.GBRAIN_HOME;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-doctor-conn-'));
-  process.env.GBRAIN_HOME = home;
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  prevHome = process.env.TENX_HOME;
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-doctor-conn-'));
+  process.env.TENX_HOME = home;
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
 });
 
 afterEach(() => {
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -72,7 +72,7 @@ describe('dead-DB synthesized connection check (2c-bis)', () => {
     expect(conn!.status).toBe('fail');
     const details = conn!.details as { reason: string; transient: boolean; fix_hint: string };
     expect(details.reason).toBe('conn_refused');
-    expect(details.fix_hint).toContain('gbrain db-repair');
+    expect(details.fix_hint).toContain('tenxbrain db-repair');
     // Redaction posture: the classified message is safe copy, not raw driver text.
     expect(typeof conn!.message).toBe('string');
   }, 60_000);
@@ -120,7 +120,7 @@ describe('live-engine connection catch (2c)', () => {
     // A config-file URL on the PgBouncer transaction port makes the URL-only
     // pgbouncer_prepare check fire (prepare auto-disables on 6543 → 'ok').
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'postgres', database_url: 'postgresql://u:p@localhost:6543/db' }), /* allow-pg-url-literal */
     );
     const err = connRefusedError();
@@ -132,7 +132,7 @@ describe('live-engine connection catch (2c)', () => {
     expect(conn!.status).toBe('fail');
     const details = conn!.details as { reason: string; fix_hint: string };
     expect(details.reason).toBe('conn_refused');
-    expect(details.fix_hint).toContain('gbrain db-repair');
+    expect(details.fix_hint).toContain('tenxbrain db-repair');
 
     // The URL-only lane is hoisted ABOVE the connection probe so it survives
     // a dead DB — assert both presence and ordering.

@@ -1,6 +1,6 @@
 # Temporal edges: relationships with dates
 
-GBrain records when a relationship between two pages started and ended, and
+10xBrain records when a relationship between two pages started and ended, and
 graph reads return what is true today unless you ask for history. "Who works at
 acme-example?" lists current employees; former employees stay one parameter
 away.
@@ -38,7 +38,7 @@ link_types:
 
 The table above is the default; a pack declaration wins for its relation. The brain
 uses the union of its active pack and every per-source pack, and `state` wins if two
-packs disagree. `mentions` never carries a date. `gbrain schema lint` reports a
+packs disagree. `mentions` never carries a date. `10xbrain schema lint` reports a
 `temporal` on `mentions` (error), a built-in relation redeclared with different
 semantics, and an inverse pair that disagrees (warnings). Natural-language cues
 ("left", "joined") date the built-in relations only; a pack relation takes its dates
@@ -81,7 +81,7 @@ the page states:
 - **Manual edges:** `add_link` accepts `valid_from` and `valid_until` (YYYY-MM-DD).
   Re-run `add_link` with `valid_until` to record that a relationship ended. On a
   managed brain the edge and its dates are a row of the from page's `## Links` table
-  (`<!--- gbrain:links:begin -->`); editing or deleting that row edits or removes the edge.
+  (`<!--- 10xbrain:links:begin -->`); editing or deleting that row edits or removes the edge.
   Each row (target, type, source) keeps its own dates: if a rewrite drops the section,
   the next `add_link` puts every kept row back with its own dates, and `remove_link`
   with a `link_source` removes that row's dates only. Dates stored before rows kept
@@ -158,7 +158,7 @@ sections). A link may keep a `mentions` row beside a typed one.
    test/link-typing-explain.test.ts test/link-type-attachment.test.ts
    test/link-temporal-evidence.test.ts`; for a unit,
    `bun test test/link-typing-units-subsets.test.ts` (every unit subset, and world-v1
-   typed as master with no unit and as the confirmed package with the shipped units, when a gbrain-evals checkout is
+   typed as master with no unit and as the confirmed package with the shipped units, when a 10xbrain-evals checkout is
    beside this one). A typing change to shipped behavior needs `LINK_EXTRACTOR_VERSION_TS` bumped so existing pages
    re-extract.
 4. **Precedence effects.** Run `explainLinkType` on the example: `rule` is what
@@ -183,7 +183,7 @@ sections). A link may keep a `mentions` row beside a typed one.
 `all`) and `as_of`; `traverse_graph` walks live relationships (read history with
 `get_links` or `get_backlinks`). When a default read leaves relationships
 out, the response carries a `former_relationships_hidden` notice with the exact call
-that shows them, and `gbrain.temporal` response metadata with the count. Both filters run before the
+that shows them, and `10xbrain.temporal` response metadata with the count. Both filters run before the
 500-row page cap, so a hidden relationship never takes a row; on a paged read the count
 covers the rows that page spans.
 
@@ -229,7 +229,7 @@ its closures are applied as timeline lines, each undoable. Set
 The closure date is the newer relationship's start. When someone left one job and
 started the next later, and only the "joined" lines are written, the earlier job closes
 on the later start date: late, not wrong. So a closure only the check dated is shown as
-an upper bound, `ended: works_at acme-example (by 2025-03-01)`, and `gbrain beliefs
+an upper bound, `ended: works_at acme-example (by 2025-03-01)`, and `10xbrain beliefs
 changes` marks it `end by 2025-03-01`. An explicit end line
 (`Ended works_at [[companies/x]]`) or a "left" line dates it exactly and replaces the
 inferred end, whether its date is earlier or later.
@@ -244,27 +244,27 @@ inferred end, whether its date is earlier or later.
 Proposals:
 
 ```
-gbrain edge-proposals list            # open proposals and undated pairs
-gbrain edge-proposals accept 12       # writes the closure line, re-derives the page
-gbrain edge-proposals reject 12
-gbrain edge-proposals undo 12         # removes the line it wrote
-gbrain edge-proposals undo --all-applied
-gbrain edge-proposals date 14 2024-05-01   # record when the newer relationship started
-gbrain edge-proposals list --status error  # pairs the judge failed on
-gbrain edge-proposals retry --all-held     # judge held pairs again on the next cycle
+10xbrain edge-proposals list            # open proposals and undated pairs
+10xbrain edge-proposals accept 12       # writes the closure line, re-derives the page
+10xbrain edge-proposals reject 12
+10xbrain edge-proposals undo 12         # removes the line it wrote
+10xbrain edge-proposals undo --all-applied
+10xbrain edge-proposals date 14 2024-05-01   # record when the newer relationship started
+10xbrain edge-proposals list --status error  # pairs the judge failed on
+10xbrain edge-proposals retry --all-held     # judge held pairs again on the next cycle
 ```
 
 When the judge call fails or its answer is unreadable, the pair gets an `error` row
 with the error class and a redacted message (at most 200 characters). The next cycle
 skips it for 24 hours, then judges it again; the first readable verdict replaces the
 error row. After 3 failed attempts on the same evidence the pair is held: no cycle
-pays for it again until `gbrain edge-proposals retry <id>` (or `--all-held`), or until
+pays for it again until `10xbrain edge-proposals retry <id>` (or `--all-held`), or until
 its evidence changes.
 
 An applied proposal is one timeline line on the subject page:
 
 ```
-- **2024-05-01** | gbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)
+- **2024-05-01** | 10xbrain-dream (inferred) — Ended works_at [[companies/acme-example]] (superseded by works_at companies/widget-co)
 ```
 
 Delete the line to reopen the relationship; the check records that and does not
@@ -287,28 +287,28 @@ relationships by their latest dated start and ends each one on the date the next
 started, so an out-of-order import (Acme from January, Widget from March, then Gadget
 from February) ends Acme in February and Gadget in March. Relationships without a dated
 start, and two that start on the same date, stay open and appear in
-`gbrain edge-proposals list`. Closures are recorded as proposals with model
-`schema-pack:cardinality`; `gbrain edge-proposals accept <id>` writes one as the same
+`10xbrain edge-proposals list`. Closures are recorded as proposals with model
+`schema-pack:cardinality`; `10xbrain edge-proposals accept <id>` writes one as the same
 reversible timeline line.
 
 - Only state relations take `cardinality`: the built-in ones (`works_at`, `advises`, `yc_partner`) and any type the
-  pack declares `temporal: state`. `gbrain schema lint` rejects it elsewhere, because only state relations end.
+  pack declares `temporal: state`. `10xbrain schema lint` rejects it elsewhere, because only state relations end.
 - The declaration comes from the source's resolved pack. A child pack that redeclares
   the type replaces the whole entry, so it must restate `cardinality`.
-- `gbrain schema cardinality-preview [--source <id>] [--json]` lists every page with
+- `10xbrain schema cardinality-preview [--source <id>] [--json]` lists every page with
   more than one live relationship of a declared type and what the next dream cycle
   closes or leaves open. It writes nothing; run it before activating a pack that adds a
   declaration.
 - `dream.single_value.mode` is `propose` by default: closures wait for review in
-  `gbrain edge-proposals list`. `gbrain config set dream.single_value.mode apply` writes them
+  `10xbrain edge-proposals list`. `10xbrain config set dream.single_value.mode apply` writes them
   automatically; `off` hands declared types back to the model judge. Held-out testing found
   wrong closures when an advisory timeline line ("Took an advisory role with X") counted as
   the start of a new job at X, so review proposals before accepting them.
-- To stop further closures, remove the declaration. `gbrain edge-proposals undo <id>`
+- To stop further closures, remove the declaration. `10xbrain edge-proposals undo <id>`
   (or deleting the line) reopens a relationship it closed.
 
-Older gbrain releases reject a pack that uses `cardinality`, so set the pack's
-`gbrain_min_version` to the release that adds it.
+Older 10xbrain releases reject a pack that uses `cardinality`, so set the pack's
+`10xbrain_min_version` to the release that adds it.
 
 ## Amendments: the amends link
 
@@ -365,23 +365,23 @@ Pages written before the mapping was active get their amends links when you
 re-extract them:
 
 ```bash
-gbrain extract links --source db --include-frontmatter
+10xbrain extract links --source db --include-frontmatter
 ```
 
-Older gbrain releases load the same pack, but they rank amends edges like any
-typed link and hide future-dated ones, so set the pack's `gbrain_min_version` to
+Older 10xbrain releases load the same pack, but they rank amends edges like any
+typed link and hide future-dated ones, so set the pack's `10xbrain_min_version` to
 the release that adds this policy (the example does).
 
 ## Turning it off
 
-- `gbrain config set graph.edge_validity off`: graph reads return every edge, as
+- `10xbrain config set graph.edge_validity off`: graph reads return every edge, as
   before. Dated evidence keeps being recorded, so turning it back on loses nothing.
-- `gbrain config set dream.edge_contradictions.mode off`: no model-judged relationship checks
+- `10xbrain config set dream.edge_contradictions.mode off`: no model-judged relationship checks
   (declared single-value relations follow `dream.single_value.mode`).
-  Lines it already wrote stay until `gbrain edge-proposals undo --all-applied`.
+  Lines it already wrote stay until `10xbrain edge-proposals undo --all-applied`.
 
 ## Health
 
-`gbrain doctor --only edge_validity` reports relationships by status, relationships
+`10xbrain doctor --only edge_validity` reports relationships by status, relationships
 whose state lags their evidence (the extract cycle sweeps them), pages that still
 state a relationship their own timeline ended, and open proposals.

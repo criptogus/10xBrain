@@ -11,18 +11,18 @@ import { join } from 'node:path';
 import { defaultDownload } from '../src/core/binary-self-update.ts';
 import { simulateReadOnlyFsyncEperm } from './helpers/win32-flush-semantics.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-selfupdate-download-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-selfupdate-download-'));
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
 
 describe('binary self-update download durability', () => {
   test('writes and flushes through a writable descriptor (no read-only fsync)', async () => {
-    const bytes = Buffer.from('gbrain binary bytes\n');
+    const bytes = Buffer.from('tenxbrain binary bytes\n');
     globalThis.fetch = (async () => new Response(bytes)) as unknown as typeof fetch;
-    const dest = join(dir, 'gbrain.staged');
+    const dest = join(dir, 'tenxbrain.staged');
     const flush = simulateReadOnlyFsyncEperm();
     try {
-      await defaultDownload('https://example.invalid/gbrain', dest);
+      await defaultDownload('https://example.invalid/tenxbrain', dest);
     } finally {
       flush.restore();
     }

@@ -7,7 +7,7 @@ import type { Migration } from './types.ts';
 // decisions about a group of person or company pages, kept by (source_id, slug) so a decision outlives a page that is
 // re-imported under a new id or not imported yet. A "same" decision is materialized into entity_identities rows
 // (established_by 'dedupe:confirm') only while its pages exist; a "different" decision keeps the pair out of
-// `gbrain dedupe --preview`. On a brain with a repository the record is `.gbrain/identity/<decision_id>.md` in the
+// `tenxbrain dedupe --preview`. On a brain with a repository the record is `.tenxbrain/identity/<decision_id>.md` in the
 // brain's home source and these rows are its projection (origin 'git', with the blob they were read from); on a brain
 // with no repository the rows are the record (origin 'database'). Slugs and verdicts only, no page text. No schema.sql
 // mirror, like v137's entity_identities: the table exists only through migrations.

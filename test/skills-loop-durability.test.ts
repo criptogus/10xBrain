@@ -8,7 +8,7 @@
  * 2. Fails when: a kept version could vanish in a crash right after retire
  *    deleted the live skill, or a second dismissal running at the same time
  *    overwrites the first.
- * 3. Scratch GBRAIN_HOME, no brain, no key.
+ * 3. Scratch TENX_HOME, no brain, no key.
  */
 import { afterAll, expect, spyOn, test } from 'bun:test';
 import * as fs from 'node:fs';
@@ -35,7 +35,7 @@ function spyFsync(onSync: (path: string, fd: number) => void) {
 
 test('snapshotSkill fsyncs each stored file and the index before returning', () => {
   const root = tmp();
-  const env = { ...process.env, GBRAIN_HOME: join(root, 'gh') };
+  const env = { ...process.env, TENX_HOME: join(root, 'gh') };
   const live = join(root, 'skills', 'weekly-report');
   fs.mkdirSync(join(live, 'scripts'), { recursive: true });
   fs.writeFileSync(join(live, 'SKILL.md'), '---\nname: weekly-report\ndescription: Weekly report.\n---\nMake the list.\n');
@@ -44,17 +44,17 @@ test('snapshotSkill fsyncs each stored file and the index before returning', () 
   const restore = spyFsync(p => synced.push(p));
   try {
     const entry = snapshotSkill('weekly-report', live, 'retired', env);
-    const ring = join(env.GBRAIN_HOME, '.gbrain', 'skill-versions', 'weekly-report');
+    const ring = join(env.TENX_HOME, '.tenxbrain', 'skill-versions', 'weekly-report');
     const names = synced.map(p => p.replace(/\/\.([^/]+)\.tmp-[0-9a-f]+$/, '/$1'));
     for (const f of entry.files) expect(names).toContain(join(ring, 'blobs', f.sha256));
     expect(names).toContain(join(ring, 'index.jsonl'));
-    for (const d of [join(ring, 'blobs'), ring, join(ring, '..'), join(env.GBRAIN_HOME, '.gbrain')]) expect(names).toContain(resolve(d));
+    for (const d of [join(ring, 'blobs'), ring, join(ring, '..'), join(env.TENX_HOME, '.tenxbrain')]) expect(names).toContain(resolve(d));
   } finally { restore(); }
 });
 
 test('snapshotSkill fails when a folder flush fails, so retire never deletes the live folder', () => {
   const root = tmp();
-  const env = { ...process.env, GBRAIN_HOME: join(root, 'gh') };
+  const env = { ...process.env, TENX_HOME: join(root, 'gh') };
   const live = join(root, 'skills', 'weekly-report');
   fs.mkdirSync(live, { recursive: true });
   fs.writeFileSync(join(live, 'SKILL.md'), '---\nname: weekly-report\ndescription: Weekly report.\n---\nMake the list.\n');
@@ -66,8 +66,8 @@ test('snapshotSkill fails when a folder flush fails, so retire never deletes the
 
 test('a dismissal waits for the dismissals lock and refuses with skill_busy while another holds it', async () => {
   const root = tmp();
-  const env = { ...process.env, GBRAIN_HOME: join(root, 'gh') };
-  const lock = join(env.GBRAIN_HOME, '.gbrain', 'skill-candidates', 'dismissed.json.lock');
+  const env = { ...process.env, TENX_HOME: join(root, 'gh') };
+  const lock = join(env.TENX_HOME, '.tenxbrain', 'skill-candidates', 'dismissed.json.lock');
   const holder = Bun.spawn([process.execPath, '-e', `const { acquireNativeLockSync } = await import(${JSON.stringify(join(ROOT, 'src/core/persistence/native-lock.ts'))}); const l = acquireNativeLockSync(${JSON.stringify(lock)}, { timeoutMs: 5000 }); console.log(l ? 'held' : 'busy'); await new Promise(r => setTimeout(r, 8000)); l?.release();`], { stdout: 'pipe', stderr: 'ignore' });
   try {
     const { value } = await holder.stdout.getReader().read();
@@ -77,19 +77,19 @@ test('a dismissal waits for the dismissals lock and refuses with skill_busy whil
     try { dismissCandidate('0123456789abcdef', env); } catch (e) { code = e instanceof SkillCheckError ? e.code : String(e); }
     expect(code).toBe('skill_busy');
     expect(Date.now() - started).toBeGreaterThanOrEqual(1500);
-    expect(fs.existsSync(join(env.GBRAIN_HOME, '.gbrain', 'skill-candidates', 'dismissed.json'))).toBe(false);
+    expect(fs.existsSync(join(env.TENX_HOME, '.tenxbrain', 'skill-candidates', 'dismissed.json'))).toBe(false);
   } finally { holder.kill(); }
 }, 20_000);
 
 test('concurrent dismissals all land', async () => {
   const root = tmp();
-  const env = { ...process.env, GBRAIN_HOME: join(root, 'gh') };
+  const env = { ...process.env, TENX_HOME: join(root, 'gh') };
   const ids = Array.from({ length: 8 }, (_, i) => i.toString(16).repeat(16));
   const mod = JSON.stringify(join(ROOT, 'src/core/skills/candidates.ts'));
   const procs = ids.map(id => Bun.spawn([process.execPath, '-e', `const { dismissCandidate } = await import(${mod}); for (let i = 0; i < 20; i++) dismissCandidate(${JSON.stringify(id)}.slice(0, 15) + i.toString(16).slice(-1), process.env);`], { env, stdout: 'ignore', stderr: 'pipe' }));
   const codes = await Promise.all(procs.map(p => p.exited));
   expect(codes.every(c => c === 0)).toBe(true);
-  const kept = JSON.parse(fs.readFileSync(join(env.GBRAIN_HOME, '.gbrain', 'skill-candidates', 'dismissed.json'), 'utf8')).ids;
+  const kept = JSON.parse(fs.readFileSync(join(env.TENX_HOME, '.tenxbrain', 'skill-candidates', 'dismissed.json'), 'utf8')).ids;
   const want = new Set(ids.flatMap(id => Array.from({ length: 16 }, (_, i) => id.slice(0, 15) + i.toString(16))));
   expect(Object.keys(kept).sort()).toEqual([...want].sort());
 }, 60_000);

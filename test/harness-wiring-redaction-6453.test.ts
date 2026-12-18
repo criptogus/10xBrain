@@ -5,8 +5,8 @@
  * endpoint, and `describeRegistration` echoed the registered URL verbatim,
  * userinfo and `?token=` included.
  *
- * Hermetic HOME + GBRAIN_HOME; the "server" is a local `Bun.serve` stub that
- * records every request it sees. No `gbrain serve` is spawned and nothing
+ * Hermetic HOME + TENX_HOME; the "server" is a local `Bun.serve` stub that
+ * records every request it sees. No `tenxbrain serve` is spawned and nothing
  * leaves the machine (every URL is loopback or a closed loopback port).
  *
  * - the registered URL's credentials never appear in the message, details or
@@ -40,32 +40,32 @@ interface Box { root: string; env: Record<string, string | undefined> }
 function box(config: Record<string, unknown>): Box {
   const root = mkdtempSync(join(tmpdir(), 'gb-hw-6453-'));
   const home = join(root, 'home');
-  const gbrainHome = join(root, 'gbrain-home');
+  const tenxbrainHome = join(root, 'tenxbrain-home');
   mkdirSync(home, { recursive: true });
-  mkdirSync(join(gbrainHome, '.gbrain'), { recursive: true });
-  writeFileSync(join(gbrainHome, '.gbrain', 'config.json'), JSON.stringify(config));
+  mkdirSync(join(tenxbrainHome, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(tenxbrainHome, '.tenxbrain', 'config.json'), JSON.stringify(config));
   return {
     root,
     env: {
       HOME: home,
-      GBRAIN_HOME: gbrainHome,
+      TENX_HOME: tenxbrainHome,
       CODEX_HOME: join(root, 'codex'),
       CLAUDE_CONFIG_DIR: join(root, 'claude'),
       XDG_CONFIG_HOME: join(root, 'xdg'),
-      DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
+      DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
       CLAUDECODE: undefined, CLAUDE_CODE_ENTRYPOINT: undefined, CODEX_SANDBOX: undefined, CODEX_CI: undefined, OPENCODE: undefined, OPENCODE_PID: undefined,
     },
   };
 }
 
-const POSTGRES = { engine: 'postgres', database_url: 'postgres://gbrain:pw@127.0.0.1:1/gbrain' };
+const POSTGRES = { engine: 'postgres', database_url: 'postgres://tenxbrain:pw@127.0.0.1:1/tenxbrain' };
 const PGLITE = { engine: 'pglite', database_path: '/nonexistent/brain.pglite' };
 
 function register(b: Box, url: string, extra: Record<string, unknown> = {}): void {
   mkdirSync(b.env.CLAUDE_CONFIG_DIR!, { recursive: true });
-  writeFileSync(join(b.env.CLAUDE_CONFIG_DIR!, '.claude.json'), JSON.stringify({ mcpServers: { gbrain: { type: 'http', url, ...extra } } }));
+  writeFileSync(join(b.env.CLAUDE_CONFIG_DIR!, '.claude.json'), JSON.stringify({ mcpServers: { tenxbrain: { type: 'http', url, ...extra } } }));
   // A complete wiring also carries the brain-first block, or harness_wiring warns on it.
-  writeFileSync(join(b.env.CLAUDE_CONFIG_DIR!, 'CLAUDE.md'), renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'gbrain' }));
+  writeFileSync(join(b.env.CLAUDE_CONFIG_DIR!, 'CLAUDE.md'), renderBrainFirstSnippet('claude-code', { kind: 'mcp', server: 'tenxbrain' }));
 }
 
 interface Hit { path: string; query: string; authorization: string | null }
@@ -156,7 +156,7 @@ describe('harness_wiring never echoes registration credentials (#6453)', () => {
     expect(ok.hits.map(h => h.authorization)).toEqual([null]);
     expect(ok.hits[0].query).not.toContain(QUERY_PART);
 
-    const bad = stub(() => new Response('<html>not gbrain</html>', { headers: { 'content-type': 'text/html' } }));
+    const bad = stub(() => new Response('<html>not tenxbrain</html>', { headers: { 'content-type': 'text/html' } }));
     stubs.push(bad);
     const unhealthy = box(POSTGRES);
     register(unhealthy, credentialedUrl(bad.port));
@@ -198,7 +198,7 @@ describe('harness_wiring probes the registered HTTP endpoint when there is no PG
     register(b, `http://localhost:${closedPort()}/mcp`);
     const c = await check(b);
     expect(c).toMatchObject({ status: 'warn', details: { reason: 'http_serve_missing', probe: 'health' } });
-    expect((c.fix as { argv: string[] }).argv).toEqual(['gbrain', 'serve', '--http']);
+    expect((c.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'serve', '--http']);
   });
 
   test('https: refused → http_serve_unreachable without a serve --http fix', async () => {
@@ -219,7 +219,7 @@ describe('harness_wiring probes the registered HTTP endpoint when there is no PG
     expect(c).not.toHaveProperty('fix');
   });
 
-  test('a gbrain server whose deep probe answers 503 → http_serve_unhealthy with the health reason', async () => {
+  test('a tenxbrain server whose deep probe answers 503 → http_serve_unhealthy with the health reason', async () => {
     const s = stub(() => Response.json({ error: 'service_unavailable', error_description: 'Deep health probe timed out', deep: true }, { status: 503 }));
     stubs.push(s);
     const b = box(POSTGRES);

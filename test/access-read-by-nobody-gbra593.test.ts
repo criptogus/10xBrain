@@ -1,10 +1,10 @@
 /**
  * GBRA-582 item 9 (leaver handover, PR 1): the access commands say when a page is left readable by no member.
  *
- * 1. Protects: `gbrain access who-can-read` explains a page no enabled member reads remotely (its readers name only a
+ * 1. Protects: `tenxbrain access who-can-read` explains a page no enabled member reads remotely (its readers name only a
  *    disabled member, or its readable_by and a folder rule admit nobody in common) and names the label write that gives
- *    it back; `gbrain access member disable` counts and samples the pages it leaves readable by no member;
- *    `gbrain access rule add` previews the pages a new rule leaves readable by no member. Every one is a message: no
+ *    it back; `tenxbrain access member disable` counts and samples the pages it leaves readable by no member;
+ *    `tenxbrain access rule add` previews the pages a new rule leaves readable by no member. Every one is a message: no
  *    page, rule or label changes, and the owner's reads are the same before and after.
  * 2. Fails when: who-can-read prints "none" with no reason, member disable says nothing about the pages it strands, or
  *    a rule preview over a pre-written page (audit case 9c) shows no warning.
@@ -79,14 +79,14 @@ async function cases(engine: BrainEngine, src: string): Promise<void> {
   expect(disabled).toContain('Pages naming it that no enabled member reads remotely now (2): ' + src + ':companies/acme-example, ' + src + ':notes/bob-billing-example.');
   expect(disabled).not.toContain('alice-pricing-example');
   expect(disabled).not.toContain('owner-plan-example');
-  expect(disabled).toContain('gbrain repair visibility --slug companies/acme-example --readers <member>,owner-example');
+  expect(disabled).toContain('tenxbrain repair visibility --slug companies/acme-example --readers <member>,owner-example');
   const disabledJson = JSON.parse(await access(engine, ['member', 'disable', 'bob-example', '--json']));
   expect(Object.keys(disabledJson)).toEqual(['member']);
 
   const [after] = await whoCanRead(engine, 'companies/acme-example', src);
   expect(after!.members).toEqual([]);
   expect(after!.note).toContain('No enabled member reads it remotely: its readable_by names bob-example, which is disabled, removed or unknown.');
-  expect(after!.note).toContain('gbrain repair visibility --slug companies/acme-example --readers <member>,owner-example');
+  expect(after!.note).toContain('tenxbrain repair visibility --slug companies/acme-example --readers <member>,owner-example');
   const text = await access(engine, ['who-can-read', 'companies/acme-example', '--source', src]);
   expect(text).toContain('Members who may read it: none');
   expect(text).toContain('No enabled member reads it remotely');
@@ -96,7 +96,7 @@ async function cases(engine: BrainEngine, src: string): Promise<void> {
 
   const preview = await access(engine, ['rule', 'add', '--prefix', 'people/dave-example/', '--readers', 'dave-example,owner-example', '--source', src]);
   expect(preview).toContain('Pages this change leaves readable by no member remotely (1): people/dave-example/onboarding.');
-  expect(preview).toContain('gbrain repair visibility --slug people/dave-example/onboarding --readers dave-example,owner-example');
+  expect(preview).toContain('tenxbrain repair visibility --slug people/dave-example/onboarding --readers dave-example,owner-example');
   expect(preview.trimEnd().split('\n').at(-1)).toStartWith('Nothing written. To approve');
   const open = await access(engine, ['rule', 'add', '--prefix', 'open/', '--readers', 'alice-example,owner-example', '--source', src]);
   expect(open).not.toContain('readable by no member');
@@ -112,12 +112,12 @@ describe('readByNobodyNote reasons', () => {
   const note = (readers: string[] | null, ruled: boolean) => readByNobodyNote({ slug: 'notes/x-example', source_id: 'source-a', readers }, ruled, 0, members, 'owner-example');
 
   test('a page only folder rules close points at the rule, not a label write', () => {
-    expect(note(null, true)).toBe('No enabled member reads it remotely: the folder rules covering it admit no enabled member. The owner still reads it on the brain host. To give it to a member: change the rule\'s readers (gbrain access rule list --source source-a).');
+    expect(note(null, true)).toBe('No enabled member reads it remotely: the folder rules covering it admit no enabled member. The owner still reads it on the brain host. To give it to a member: change the rule\'s readers (tenxbrain access rule list --source source-a).');
   });
 
   test('readable_by and folder rules with no enabled member in common', () => {
     expect(note(['member:alice-example'], true)).toContain('no enabled member meets both its readable_by and the folder rules covering it');
-    expect(note(['member:alice-example'], true)).toContain('gbrain repair visibility --slug notes/x-example --readers <member>,owner-example');
+    expect(note(['member:alice-example'], true)).toContain('tenxbrain repair visibility --slug notes/x-example --readers <member>,owner-example');
   });
 
   test('a removed reader is named like a disabled one, and a group-only label names no enabled member', () => {
@@ -146,14 +146,14 @@ describe('member disable when the stranded-page check fails', () => {
   test('the disable still succeeds and says how to check the pages by hand', async () => {
     const original = engine.executeRaw.bind(engine);
     const spy = spyOn(engine, 'executeRaw').mockImplementation(((sql: string, params?: unknown[]) => {
-      if (sql.includes('gbrain_access_readers(frontmatter) @>')) return Promise.reject(new Error('connection dropped'));
+      if (sql.includes('tenxbrain_access_readers(frontmatter) @>')) return Promise.reject(new Error('connection dropped'));
       return original(sql, params as never);
     }) as never);
     let out: string;
     try { out = await access(engine, ['member', 'disable', 'bob-example']); } finally { spy.mockRestore(); }
     expect(out).toContain('Member disabled: bob-example');
     expect(out).toContain('Could not check which pages naming it no enabled member reads (connection dropped)');
-    expect(out).toContain('gbrain access who-can-read <slug>');
+    expect(out).toContain('tenxbrain access who-can-read <slug>');
     const [row] = await engine.executeRaw<{ disabled: boolean }>("SELECT disabled_at IS NOT NULL AS disabled FROM access_members WHERE id = 'bob-example'");
     expect(row!.disabled).toBe(true);
   }, 120_000);
@@ -184,7 +184,7 @@ for (const backend of testBackends()) {
       });
       const preview = await access(engine, ['rule', 'add', '--prefix', 'people/dave-example/', '--readers', 'dave-example,owner-example']);
       expect(preview).toContain('Pages this change leaves readable by no member remotely (1): people/dave-example/onboarding.');
-      expect(existsSync(join(root, '.gbrain', 'access.yml'))).toBe(false);
+      expect(existsSync(join(root, '.tenxbrain', 'access.yml'))).toBe(false);
     }, { databaseUrl, setup }), 240_000);
   });
 }

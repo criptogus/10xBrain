@@ -7,7 +7,7 @@
  * 100ms regardless of audit volume.
  *
  * F-OUT-19 dual-write posture:
- *   - JSONL audit (~/.gbrain/audit/...) is the SOURCE OF TRUTH
+ *   - JSONL audit (~/.tenxbrain/audit/...) is the SOURCE OF TRUTH
  *     (forensic, append-only, crash-safe).
  *   - This DB rollup is BEST-EFFORT. Failures bump a counter
  *     (rollup_write_failures) inside the table itself and stderr-warn;
@@ -134,7 +134,7 @@ export function activeProviderAuthOutageCheck(
   return {
     name: 'extract_health',
     status: 'fail' as const,
-    message: `Extraction halted on provider authentication errors (${summary}; 0 completed rounds in the last 2 UTC days). Re-authenticate the configured provider (for claude-cli, run claude auth login or sign in to claude) and verify with gbrain models doctor --json.`,
+    message: `Extraction halted on provider authentication errors (${summary}; 0 completed rounds in the last 2 UTC days). Re-authenticate the configured provider (for claude-cli, run claude auth login or sign in to claude) and verify with tenxbrain models doctor --json.`,
     details: {
       schema_version: 1,
       code: 'extract_provider_auth_outage',
@@ -143,12 +143,12 @@ export function activeProviderAuthOutageCheck(
       rollup_write_failures_7d: totalRollupFailures,
     },
     fix: {
-      argv: ['gbrain', 'models', 'doctor', '--json'],
+      argv: ['tenxbrain', 'models', 'doctor', '--json'],
       consent: [],
       actor: 'user',
       requires_exclusive: false,
       why: 'Probes configured model providers (read-only) to confirm which login or API key expired; for claude-cli, sign back in to the claude CLI.',
-      user_message: `Extraction is halted on provider authentication errors (${summary}) with zero completed rounds recently. Sign back in to the configured provider (for claude-cli, run claude auth login) or refresh its API key, then run gbrain models doctor --json.`,
+      user_message: `Extraction is halted on provider authentication errors (${summary}) with zero completed rounds recently. Sign back in to the configured provider (for claude-cli, run claude auth login) or refresh its API key, then run tenxbrain models doctor --json.`,
       verify,
       docs: 'docs/ai-providers/claude-cli.md',
     } satisfies Action,
@@ -283,7 +283,7 @@ export async function upsertExtractRollup(
     // halt_reasons column. The rollup is a best-effort cache, so the row is
     // lost until the migration runs; say which fix restores it.
     if (isMissingSchemaObject(err, 'column', 'halt_reasons')) {
-      rollupErrorLogOnce(input.kind, day, `${msg} (the schema is behind: doctor reports migrations_pending; run gbrain apply-migrations --yes --no-autopilot-install)`);
+      rollupErrorLogOnce(input.kind, day, `${msg} (the schema is behind: doctor reports migrations_pending; run tenxbrain apply-migrations --yes --no-autopilot-install)`);
       return { ok: false, error: msg };
     }
     // #4482 back-compat: a brain that hasn't applied migration v141 yet has

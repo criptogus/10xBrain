@@ -20,7 +20,7 @@ const traced = (file: string): Traced[] => readFileSync(file, 'utf8').trim().spl
 const d = hasDatabase() ? describe : describe.skip;
 d('GBRA-156 one-shot write (Postgres)', () => {
   let scratch: string;
-  beforeAll(() => { scratch = mkdtempSync(join(tmpdir(), 'gbrain-gbra156-')); });
+  beforeAll(() => { scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-gbra156-')); });
   afterAll(() => { markOneShotCommand(false); rmSync(scratch, { recursive: true, force: true }); });
 
   for (const oneShot of [true, false]) test(`the module pool opens ${oneShot ? 'a second connection beside the first for a one-shot command' : 'one connection for any other process'}`, async () => {
@@ -48,7 +48,7 @@ d('GBRA-156 one-shot write (Postgres)', () => {
   test('a page transaction that stamps the keyless contextual state and writes chunks reads the embedding write target once', async () => {
     const trace = join(scratch, 'page-transaction.jsonl');
     let window: [number, number] = [0, 0];
-    await withEnv({ GBRAIN_SQL_TRACE: trace, GBRAIN_SQL_TRACE_LABEL: 'gbra156-page-tx', GBRAIN_HOME: join(scratch, 'home') }, async () => {
+    await withEnv({ TENX_SQL_TRACE: trace, TENX_SQL_TRACE_LABEL: 'gbra156-page-tx', TENX_HOME: join(scratch, 'home') }, async () => {
       const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
       try {
         await pg.engine.putPage('notes/gbra156', { type: 'note', title: 'GBRA-156', compiled_truth: 'Body text.' }, { sourceId: 'default' });

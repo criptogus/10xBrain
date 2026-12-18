@@ -1,5 +1,5 @@
 /**
- * #6650 §1.10: `gbrain repair stuck-recovery` resolves a page publication recovery the owner refuses with
+ * #6650 §1.10: `tenxbrain repair stuck-recovery` resolves a page publication recovery the owner refuses with
  * unexpected_file_bytes. Every fixture builds the real blocked state (a claimed write with a recovery record, a
  * human edit of its file, one owner recovery pass that parks it) and resolves it through the registered repair kind.
  */
@@ -24,13 +24,13 @@ import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-f
 import { withEnv } from './helpers/with-env.ts';
 import { AFTER, EDITED, PRIOR, stuckRecoveryFixture } from './helpers/stuck-recovery-fixture.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-stuck-recovery-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-stuck-recovery-'));
 const roots: string[] = [];
 let engine: PGLiteEngine;
 
 beforeAll(async () => {
   engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema();
-  await withEnv({ GBRAIN_HOME: home }, () => registerLocalWriter(engine, 'cli'));
+  await withEnv({ TENX_HOME: home }, () => registerLocalWriter(engine, 'cli'));
 }, 120_000);
 afterEach(() => installFaultHook(undefined));
 afterAll(async () => {
@@ -39,7 +39,7 @@ afterAll(async () => {
   rmSync(home, { recursive: true, force: true });
 });
 
-const run = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_HOME: home }, fn);
+const run = <T>(fn: () => Promise<T>) => withEnv({ TENX_HOME: home }, fn);
 const fixture = () => stuckRecoveryFixture(engine, roots);
 const source = () => fixture().source();
 const stuck = (opts: Parameters<ReturnType<typeof fixture>['stuck']>[0]) => fixture().stuck(opts);
@@ -55,7 +55,7 @@ async function cli(args: string[], env: Record<string, string> = {}): Promise<st
   const original = console.log, write = process.stdout.write;
   console.log = (...parts: unknown[]) => { printed += `${parts.map(String).join(' ')}\n`; };
   process.stdout.write = ((chunk: string | Uint8Array) => { printed += String(chunk); return true; }) as typeof process.stdout.write;
-  try { await withEnv({ GBRAIN_HOME: home, ...env }, () => runRepairCommand(engine, args)); } finally { console.log = original; process.stdout.write = write; }
+  try { await withEnv({ TENX_HOME: home, ...env }, () => runRepairCommand(engine, args)); } finally { console.log = original; process.stdout.write = write; }
   return printed;
 }
 
@@ -73,7 +73,7 @@ async function recoveryAccounting(id: string) {
   return { reserved: Number(counts.reserved), counter: Number(counts.counter) };
 }
 
-describe('gbrain repair stuck-recovery', () => {
+describe('tenxbrain repair stuck-recovery', () => {
   test('is an explicit-only, preview-bound, destructive-consent repair kind that no unnamed runner can start', () => run(async () => {
     expect(REPAIR_KINDS).toContain('stuck-recovery');
     expect(EXPLICIT_REPAIR_REGISTRY.map(spec => spec.kind)).toContain('stuck-recovery');
@@ -96,7 +96,7 @@ describe('gbrain repair stuck-recovery', () => {
     expect(out).toContain(`disk:  sha256 ${sha256(EDITED).slice(0, 16)}… size ${EDITED.length}`);
     expect(out).toContain('recovery sees: neither the prior nor the published bytes (blocked)');
     const diffPath = /diff: (\S+)/.exec(out)![1]!;
-    expect(diffPath.startsWith(join(home, '.gbrain', 'backups', 'stuck-recovery'))).toBe(true);
+    expect(diffPath.startsWith(join(home, '.tenxbrain', 'backups', 'stuck-recovery'))).toBe(true);
     expect(statSync(diffPath).mode & 0o077).toBe(0);
     const diff = readFileSync(diffPath, 'utf8');
     expect(diff).toContain('-line two\n');
@@ -108,8 +108,8 @@ describe('gbrain repair stuck-recovery', () => {
     const hash = /--expect ([0-9a-f]{64})/.exec(out)![1]!;
     expect(out).toContain(`--keep prior: discard the edit: write the recorded prior bytes back`);
     expect(out).toContain("no recorded failure: --keep prior requeues the write, --keep disk abandons it");
-    expect(out).toContain(`gbrain repair stuck-recovery --source ${s.sourceId} --keep prior --apply --expect ${hash} --yes`);
-    expect(out).toContain(`gbrain repair stuck-recovery --source ${s.sourceId} --keep disk --apply --expect ${hash} --yes`);
+    expect(out).toContain(`tenxbrain repair stuck-recovery --source ${s.sourceId} --keep prior --apply --expect ${hash} --yes`);
+    expect(out).toContain(`tenxbrain repair stuck-recovery --source ${s.sourceId} --keep disk --apply --expect ${hash} --yes`);
     expect(readFileSync(s.path, 'utf8')).toBe(EDITED);
     expect(await getWriteRequestById(engine, s.id)).toMatchObject({ state: 'recovering', blocked_reason: 'unexpected_file_bytes' });
   }));
@@ -143,12 +143,12 @@ describe('gbrain repair stuck-recovery', () => {
     expect(readFileSync(s.path, 'utf8')).toBe(EDITED);
     expect(await getWriteRequestById(engine, s.id)).toMatchObject({ state: 'conflict', error_code: 'source_changed', recovery: null });
     const next = String(result.outcome_items![0]!.detail!.next);
-    expect(next).toContain(`gbrain sources reconcile ${s.sourceId} page --brain host --preview`);
+    expect(next).toContain(`tenxbrain sources reconcile ${s.sourceId} page --brain host --preview`);
     expect(next).not.toContain('file-drift');
     expect(next).toContain('does not mark the page repaired');
     // #6858: both follow-ups, in order: the additive-aware reconcile preview, then the sync that resumes the source.
     expect(next).toContain(`--preview --auto-additive`);
-    expect(next.indexOf('--auto-additive')).toBeLessThan(next.indexOf(`gbrain sync --source ${s.sourceId} --no-pull`));
+    expect(next.indexOf('--auto-additive')).toBeLessThan(next.indexOf(`tenxbrain sync --source ${s.sourceId} --no-pull`));
     expect(readFileSync(join(String(result.outcome_items![0]!.detail!.backup_dir), '0.prior'), 'utf8')).toBe(PRIOR);
   }));
 
@@ -160,8 +160,8 @@ describe('gbrain repair stuck-recovery', () => {
     expect(result.outcomes).toEqual({ resolved: 1 });
     const next = String(result.outcome_items![0]!.detail!.next);
     expect(next).not.toContain("sync import's publication");
-    expect(next).toContain(`gbrain sources reconcile ${s.sourceId} page --brain host --preview --auto-additive`);
-    expect(next.indexOf('--auto-additive')).toBeLessThan(next.indexOf(`gbrain sync --source ${s.sourceId} --no-pull`));
+    expect(next).toContain(`tenxbrain sources reconcile ${s.sourceId} page --brain host --preview --auto-additive`);
+    expect(next.indexOf('--auto-additive')).toBeLessThan(next.indexOf(`tenxbrain sync --source ${s.sourceId} --no-pull`));
   }));
 
   for (const strict of [true, false]) {
@@ -177,19 +177,19 @@ describe('gbrain repair stuck-recovery', () => {
       const detail = result.outcome_items![0]!.detail!;
       const next = String(detail.next);
       if (!strict) {
-        expect(next).toContain(`gbrain sources reconcile ${s.sourceId} page --brain host --preview --auto-additive`);
+        expect(next).toContain(`tenxbrain sources reconcile ${s.sourceId} page --brain host --preview --auto-additive`);
         expect(detail.fix).toBeUndefined();
         return;
       }
       expect(next).not.toContain('sources reconcile');
       expect(next).toContain('the kept bytes are an uncommitted edit at page.md');
-      expect(next).toContain(`gbrain git commit-push --path ${checkout} -m "<message>" -- page.md, then gbrain sync --source ${s.sourceId} --no-pull`);
-      expect(next).toContain(`git -C ${checkout} restore -- page.md, then gbrain sync --source ${s.sourceId} --no-pull`);
+      expect(next).toContain(`tenxbrain git commit-push --path ${checkout} -m "<message>" -- page.md, then tenxbrain sync --source ${s.sourceId} --no-pull`);
+      expect(next).toContain(`git -C ${checkout} restore -- page.md, then tenxbrain sync --source ${s.sourceId} --no-pull`);
       expect(next).toContain(`git -C ${checkout} status --porcelain -- page.md`);
-      expect(next.indexOf('status --porcelain')).toBeLessThan(next.indexOf(`gbrain sync status --source ${s.sourceId} --json`));
-      expect(detail.fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'git', 'commit-push', '--path', checkout, '-m', '<MESSAGE>', '--', 'page.md'],
+      expect(next.indexOf('status --porcelain')).toBeLessThan(next.indexOf(`tenxbrain sync status --source ${s.sourceId} --json`));
+      expect(detail.fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'git', 'commit-push', '--path', checkout, '-m', '<MESSAGE>', '--', 'page.md'],
         inputs: [{ name: 'MESSAGE' }], verify: { argv: ['git', '-C', checkout, 'status', '--porcelain', '--', 'page.md'] },
-        then: { argv: ['gbrain', 'sync', '--source', s.sourceId, '--no-pull'], verify: { argv: ['gbrain', 'sync', 'status', '--source', s.sourceId, '--json'] } } });
+        then: { argv: ['tenxbrain', 'sync', '--source', s.sourceId, '--no-pull'], verify: { argv: ['tenxbrain', 'sync', 'status', '--source', s.sourceId, '--json'] } } });
       expect(String((detail.fix as { user_message: string }).user_message)).toContain('Publish it');
     }));
   }
@@ -313,14 +313,14 @@ describe('gbrain repair stuck-recovery', () => {
     const s = await stuck({ prior: PRIOR, after: AFTER, disk: EDITED });
     const hash = (await repair(s.sourceId)).preview_hash!;
     _resetCliExitVerdictForTests();
-    const out = await cli(['stuck-recovery', '--source', s.sourceId, '--keep', 'prior', '--apply', '--expect', hash, '--json'], { GBRAIN_INTERACTIVE: '0', CI: '1' });
+    const out = await cli(['stuck-recovery', '--source', s.sourceId, '--keep', 'prior', '--apply', '--expect', hash, '--json'], { TENX_INTERACTIVE: '0', CI: '1' });
     expect(currentExitCode()).toBe(3);
     expect(out).toContain('user_message');
     expect(out).toContain('keep prior');
     expect(readFileSync(s.path, 'utf8')).toBe(EDITED);
     expect(await journal(s.id)).toEqual([]);
     _resetCliExitVerdictForTests();
-    await cli(['stuck-recovery', '--source', s.sourceId, '--keep', 'prior', '--apply', '--expect', hash, '--yes', '--json'], { GBRAIN_INTERACTIVE: '0', CI: '1' });
+    await cli(['stuck-recovery', '--source', s.sourceId, '--keep', 'prior', '--apply', '--expect', hash, '--yes', '--json'], { TENX_INTERACTIVE: '0', CI: '1' });
     expect(readFileSync(s.path, 'utf8')).toBe(PRIOR);
     _resetCliExitVerdictForTests();
   }));
@@ -352,7 +352,7 @@ describe('gbrain repair stuck-recovery', () => {
     const error = await refusal(() => repair(s.sourceId, { requestId: s.requestId }));
     expect(error.code).toBe('recovery_bundle_unsupported');
     expect(error.toJSON()).toMatchObject({ docs: 'docs/guides/repair.md#recovery-bundle-unsupported' });
-    expect(error.fix).toMatchObject({ ask_user: true, argv: ['gbrain', 'repair', 'stuck-recovery', '--source', s.sourceId, '--request-id', s.requestId] });
+    expect(error.fix).toMatchObject({ ask_user: true, argv: ['tenxbrain', 'repair', 'stuck-recovery', '--source', s.sourceId, '--request-id', s.requestId] });
     expect(readFileSync(s.path, 'utf8')).toBe(EDITED);
   }));
 

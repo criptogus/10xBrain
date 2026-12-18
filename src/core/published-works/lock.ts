@@ -11,7 +11,7 @@ import { worksEngineCapabilityMissing, worksSourceMissing } from './errors.ts';
 import { parsePublishedWorksSourceConfig } from './source-config.ts';
 import { PUBLISHED_WORKS_KIND, type PublishedWorksSourceConfig } from './types.ts';
 
-const LEASE_SQL = `SELECT 1 FROM gbrain_cycle_locks
+const LEASE_SQL = `SELECT 1 FROM tenxbrain_cycle_locks
   WHERE id = $1 AND acquisition_token = $2::uuid AND ttl_expires_at > now()`;
 
 export interface PublishedWorksSourceMeta {
@@ -101,7 +101,7 @@ export async function withPublishedWorksLease<T>(
         throw opError(
           'source_changed',
           `Published-works source "${sourceId}" was modified or replaced while its sync lease was held; mutation aborted.`,
-          `Inspect gbrain sources status ${sourceId} before retrying.`,
+          `Inspect tenxbrain sources status ${sourceId} before retrying.`,
         );
       }
       held.throwIfAborted();
@@ -131,7 +131,7 @@ export async function updatePublishedWorksSourceConfig(
     throw opError(
       'source_changed',
       `Published-works source "${sourceId}" changed before its configuration update could commit.`,
-      `Re-read gbrain works feeds list --source ${sourceId} and retry.`,
+      `Re-read tenxbrain works feeds list --source ${sourceId} and retry.`,
     );
   }
 }
@@ -166,7 +166,7 @@ export async function assertPublishedWorksSourceUnchanged(
     throw opError(
       'source_changed',
       `Published-works source "${sourceId}" was modified or replaced before its sync lease was acquired; nothing was written.`,
-      `Inspect gbrain sources status ${sourceId}, then run the command again.`,
+      `Inspect tenxbrain sources status ${sourceId}, then run the command again.`,
     );
   }
 }

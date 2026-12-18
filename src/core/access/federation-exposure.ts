@@ -7,7 +7,7 @@
  *
  * A page counts when it names no readers and no folder rule, the read paths' privacy rules (privacyPartSql: visibility,
  * aliases, pinned questions, lineage) do not hide it from a no-grant connection (#9068; the search.remote_private_pages
- * and GBRAIN_REMOTE_PRIVATE_PAGES opt-outs relax them here too), and the writer of its live revision or of any earlier
+ * and TENX_REMOTE_PRIVATE_PAGES opt-outs relax them here too), and the writer of its live revision or of any earlier
  * version (the write attribution columns) is a remote credential: a token or OAuth client, revoked or deleted since. No
  * record keeps which member a credential was bound to when it wrote, so a credential unbound or rebound since then
  * counts too, and each example names the member it is bound to now (null when none or deleted). A write that moves
@@ -48,10 +48,10 @@ export async function remotePagesFederationExposes(engine: BrainEngine, sourceId
   return {
     count: Number(first.total),
     examples: rows.map(r => ({ slug: r.slug, member: r.member })),
-    check: shellQuote(['gbrain', 'access', 'who-can-read', first.slug, '--source', sourceId]),
+    check: shellQuote(['tenxbrain', 'access', 'who-can-read', first.slug, '--source', sourceId]),
     restrict: bound
-      ? shellQuote(['gbrain', 'access', 'rule', 'add', '--prefix', bound.slug.slice(0, bound.slug.lastIndexOf('/') + 1), '--readers', await hintReaders(engine, [bound.member!]), '--source', sourceId])
-      : `gbrain access rule add --prefix <folder/> --readers <member> --source ${shellQuote([sourceId])}`,
+      ? shellQuote(['tenxbrain', 'access', 'rule', 'add', '--prefix', bound.slug.slice(0, bound.slug.lastIndexOf('/') + 1), '--readers', await hintReaders(engine, [bound.member!]), '--source', sourceId])
+      : `tenxbrain access rule add --prefix <folder/> --readers <member> --source ${shellQuote([sourceId])}`,
   };
 }
 
@@ -77,6 +77,6 @@ export function pagesExposedLines(sourceId: string, exposed: PagesExposed): stri
     ...(more > 0 ? [`  ... and ${more} more`] : []),
     `  Check one: ${exposed.check}`,
     `  Keep a folder to its member (previews the pages it covers; --yes applies): ${exposed.restrict}`,
-    `  Or give a page readable_by: [<member>] in its frontmatter, or undo with: gbrain sources unfederate ${shellQuote([sourceId])}`,
+    `  Or give a page readable_by: [<member>] in its frontmatter, or undo with: tenxbrain sources unfederate ${shellQuote([sourceId])}`,
   ];
 }

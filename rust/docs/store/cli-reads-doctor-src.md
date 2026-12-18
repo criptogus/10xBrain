@@ -2,10 +2,10 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the statements that `gbrain doctor` checks (and the helpers they call) ran through `executeRaw` against the
+These are the statements that `10xbrain doctor` checks (and the helpers they call) ran through `executeRaw` against the
 `sources` table. PGLite and Postgres run the same SQL as before (`src/core/engine-sql/doctor-sources.ts`; the text is
 pinned by `test/doctor-sources-sql.test.ts`). The store answers from its source records
-(`crates/gbrain-store/src/cli_reads/doctor_sources.rs`) and has no keys of its own. The TypeScript side is
+(`crates/10xbrain-store/src/cli_reads/doctor_sources.rs`) and has no keys of its own. The TypeScript side is
 `src/core/rust-engine/store-members/doctor-sources.ts`: it reads the store once per call, then filters and projects the rows
 as each statement did.
 
@@ -53,7 +53,7 @@ The freshness projection returns the stored `upstream_commit` and `upstream_behi
 - `listCheckoutRoots`: the live sources' paths with their ids; there is no worktree binding, so the host half of the union is
   empty and `hostId` is ignored.
 - `listPendingRoster`: the live sources with a path, scoped by `sourceIds`.
-- `listOwnedContentRows`: empty. A gbrain-owned content source needs a persistence brain, a worktree binding and a shared-skills
+- `listOwnedContentRows`: empty. A 10xbrain-owned content source needs a persistence brain, a worktree binding and a shared-skills
   receipt, none of which the store has, so no source qualifies.
 - `countDefaultSourceFiles`: the store scans the `default` source's page records; a page is file-backed when it records a source path.
 - `listAdoptedSkillPackSourceIds`: the sources other than `default`, archived ones included, whose shared skill pack has at

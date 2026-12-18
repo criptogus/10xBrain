@@ -1,6 +1,6 @@
 /**
  * GST-4182 A5b/A5c, Postgres side of test/init-first-value.test.ts: a fresh
- * `gbrain init --url` on an empty content database finishes the setup
+ * `tenxbrain init --url` on an empty content database finishes the setup
  * migrations with their effects, passes the first-run memory check on a
  * throwaway PGLite check brain, and leaves no check fact in the user's
  * Postgres brain.
@@ -31,13 +31,13 @@ describeE2E('init on Postgres: setup migrations and the first-run memory check (
 
   beforeAll(async () => {
     assertSafeE2eDatabaseUrl(DATABASE_URL!);
-    scratchName = `gbrain_test_init_first_value_${randomUUID().replaceAll('-', '')}`;
+    scratchName = `tenxbrain_test_init_first_value_${randomUUID().replaceAll('-', '')}`;
     admin = postgres(DATABASE_URL!, { max: 1, prepare: false });
     await admin.unsafe(`CREATE DATABASE ${scratchName}`);
     const url = new URL(DATABASE_URL!);
     url.pathname = `/${scratchName}`;
     scratchUrl = url.toString();
-    root = mkdtempSync(join(tmpdir(), 'gbrain-init-first-value-pg-'));
+    root = mkdtempSync(join(tmpdir(), 'tenxbrain-init-first-value-pg-'));
   }, 60_000);
 
   afterAll(async () => {
@@ -53,7 +53,7 @@ describeE2E('init on Postgres: setup migrations and the first-run memory check (
     const tmp = join(root, 'tmp');
     mkdirSync(home, { recursive: true });
     mkdirSync(tmp, { recursive: true });
-    const env = { PATH: process.env.PATH!, HOME: home, GBRAIN_HOME: home, TMPDIR: tmp, GBRAIN_SKIP_STARTUP_HOOKS: '1' };
+    const env = { PATH: process.env.PATH!, HOME: home, TENX_HOME: home, TMPDIR: tmp, TENX_SKIP_STARTUP_HOOKS: '1' };
     const r = Bun.spawnSync(['bun', '--no-env-file', join(REPO_ROOT, 'src', 'cli.ts'), 'init', '--url', scratchUrl, '--non-interactive', '--no-embedding', '--json'],
       { env, cwd: home, stdout: 'pipe', stderr: 'pipe', timeout: 240_000 });
     const stderr = r.stderr.toString();
@@ -62,10 +62,10 @@ describeE2E('init on Postgres: setup migrations and the first-run memory check (
     expect(doc.engine).toBe('postgres');
     expect(doc.first_value).toMatchObject({ setup_migrations: { pending: [] }, memory_check: { status: 'passed', check_brain_deleted: true } });
     expect(stderr).toMatch(/\[init\] Migrations: \d+ recorded as not needed on a new brain; \d+ setup migration\(s\) applied by init without installing services \([^)]+\); none pending\./);
-    expect(JSON.parse(readFileSync(join(home, '.gbrain', 'preferences.json'), 'utf8')).minion_mode).toBe('pain_triggered');
-    const ledger = readFileSync(join(home, '.gbrain', 'migrations', 'completed.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    expect(JSON.parse(readFileSync(join(home, '.tenxbrain', 'preferences.json'), 'utf8')).minion_mode).toBe('pain_triggered');
+    const ledger = readFileSync(join(home, '.tenxbrain', 'migrations', 'completed.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
     expect(ledger.find((e: { version: string; fresh_install?: boolean }) => e.version === '0.53.0' && !e.fresh_install)?.phases?.[0]?.name).toBe('content-checkpoints');
-    expect(readdirSync(tmp).filter(n => n.startsWith('gbrain-first-run-check-'))).toEqual([]);
+    expect(readdirSync(tmp).filter(n => n.startsWith('tenxbrain-first-run-check-'))).toEqual([]);
 
     const sql = postgres(scratchUrl, { max: 1, prepare: false });
     try {

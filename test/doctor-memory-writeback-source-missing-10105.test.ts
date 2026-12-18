@@ -46,11 +46,11 @@ function aged(dir: string, name: string, ageDays: number): string {
 
 describe('#10105 doctor memory_writeback removed-source corpus files', () => {
   test('removed-source files are separated from extractable backlog and do not advise sweep', async () => {
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       await engine.setConfig('memory.auto_writeback', 'salient');
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
-      const spool = join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced');
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
+      const spool = join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced');
       aged(spool, 'sess-gone-1.src-removed-source.txt', 40);
       aged(spool, 'sess-gone-2.src-removed-source.txt', 45);
       aged(spool, 'sess-gone-3.src-other-gone.txt', 35);
@@ -72,36 +72,36 @@ describe('#10105 doctor memory_writeback removed-source corpus files', () => {
       expect(check.status).toBe('warn');
       expect(check.details?.corpus_backlog).toMatchObject({ pending: 0, past_retention: 0, source_missing: 3 });
       expect(message).toContain('corpus_source_missing');
-      expect(message).not.toContain('gbrain sweep --once');
+      expect(message).not.toContain('tenxbrain sweep --once');
       // Batched source lookup: no N+1 query per corpus file.
       expect(sourceQueries.length).toBeLessThanOrEqual(1);
     });
   });
 
   test('mixed extractable and removed-source files advise sweep for extractable backlog and note removed-source separately', async () => {
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       await engine.setConfig('memory.auto_writeback', 'salient');
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
-      const spool = join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced');
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
+      const spool = join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced');
       aged(spool, 'sess-live.src-default.txt', 40);
       aged(spool, 'sess-gone.src-removed-source.txt', 40);
       const check = await buildMemoryWritebackCheck(engine);
       const message = check.message ?? '';
       expect(check.status).toBe('warn');
       expect(check.details?.corpus_backlog).toMatchObject({ pending: 1, past_retention: 1, source_missing: 1 });
-      expect(message).toContain('gbrain sweep --once');
+      expect(message).toContain('tenxbrain sweep --once');
       expect(message).toContain('corpus_source_missing');
     });
   });
 
   test('archived source is not counted as corpus_source_missing', async () => {
     await engine.executeRaw("INSERT INTO sources (id, name, archived) VALUES ('arch-src', 'arch-src', true)");
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       await engine.setConfig('memory.auto_writeback', 'salient');
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
-      const spool = join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced');
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
+      const spool = join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced');
       aged(spool, 'sess-arch.src-arch-src.txt', 40);
       const check = await buildMemoryWritebackCheck(engine);
       expect(check.details?.corpus_backlog).toMatchObject({ pending: 1, past_retention: 1, source_missing: 0 });
@@ -109,11 +109,11 @@ describe('#10105 doctor memory_writeback removed-source corpus files', () => {
   });
 
   test('does not promise auto-deletion for removed-source files held by deterministic failures', async () => {
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       await engine.setConfig('memory.auto_writeback', 'salient');
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
-      const spool = join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced');
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
+      const spool = join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced');
       const file = aged(spool, 'sess-held-gone.src-removed-src.txt', 40);
       writeFileSync(file + '.failures.json', JSON.stringify({
         version: 1, key: 'w1', count: 3, first_at: Date.now() - 1000, last_at: Date.now(),
@@ -127,11 +127,11 @@ describe('#10105 doctor memory_writeback removed-source corpus files', () => {
   });
 
   test('preserves overdue on-disk backlog warning if SELECT id FROM sources fails', async () => {
-    await withEnv({ GBRAIN_HOME: tmp }, async () => {
+    await withEnv({ TENX_HOME: tmp }, async () => {
       await engine.setConfig('memory.auto_writeback', 'salient');
-      mkdirSync(join(tmp, '.gbrain'), { recursive: true });
-      writeFileSync(join(tmp, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
-      const spool = join(tmp, '.gbrain', 'transcripts', 'corpus', 'sourced');
+      mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(tmp, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', memory: { auto_writeback: 'salient' } }) + '\n');
+      const spool = join(tmp, '.tenxbrain', 'transcripts', 'corpus', 'sourced');
       aged(spool, 'sess-ok.src-default.txt', 40);
       const flakyEngine = new Proxy(engine, {
         get(target, prop, receiver) {

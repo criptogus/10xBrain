@@ -241,7 +241,7 @@ export async function guardedFetch(
       : await fetchWithSSRFGuard(url, {
           timeoutMs,
           maxBytes,
-          headers: { 'user-agent': 'gbrain-published-works/1.0', ...(opts.headers ?? {}) },
+          headers: { 'user-agent': 'tenxbrain-published-works/1.0', ...(opts.headers ?? {}) },
           signal: opts.signal,
         });
     if (res.body.byteLength > maxBytes) {

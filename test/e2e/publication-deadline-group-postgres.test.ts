@@ -31,7 +31,7 @@ const tick = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 d('publication deadline on a grouped publish (Postgres)', () => {
   test('a group cancelled after its files were renamed commits nothing, restores the files, and its retry commits every member once', async () => {
-    const fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-group-deadline-pg-'));
+    const fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-group-deadline-pg-'));
     const pg = await isolatedPersistencePostgres(process.env.DATABASE_URL!);
     const engine: PostgresEngine = pg.engine;
     const root = join(fixtureDir, 'brain'); mkdirSync(join(root, 'notes'), { recursive: true });
@@ -47,7 +47,7 @@ d('publication deadline on a grouped publish (Postgres)', () => {
     };
     const batchRows = () => engine.executeRaw<WriteRequest>("SELECT * FROM persistence_requests WHERE operation='put_page' AND intent ? 'page_batch' ORDER BY sequence");
     try {
-      await withEnv({ GBRAIN_HOME: join(fixtureDir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(fixtureDir, 'home') }, async () => {
         await engine.setConfig('sync.repo_path', root);
         await claimWorktree(engine, 'default', root);
         registration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['default'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['notes'] });

@@ -67,7 +67,7 @@ describe('regen:all', () => {
   });
 
   test('generators run without provider keys or database URLs', () => {
-    const env = offlineEnv({ PATH: '/bin', OPENAI_API_KEY: 'k', UBICLOUD_API_TOKEN: 't', DATABASE_URL: 'postgres://x', GBRAIN_DATABASE_URL: 'y', HOME: '/h' });
+    const env = offlineEnv({ PATH: '/bin', OPENAI_API_KEY: 'k', UBICLOUD_API_TOKEN: 't', DATABASE_URL: 'postgres://x', TENX_DATABASE_URL: 'y', HOME: '/h' });
     expect(env).toEqual({ PATH: '/bin', HOME: '/h' });
   });
 

@@ -42,13 +42,13 @@ const dirs: string[] = [];
 const observers: WriterObserver[] = [];
 
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-writer-elig-pg-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-writer-elig-pg-'));
   dirs.push(dir);
   return dir;
 }
 
 function observer(primary: BrainEngine, dir: string, host: string, app: string): WriterObserver {
-  const o = new WriterObserver({ primary, dir, identity: () => ({ hostId: host, applicationName: app, processKind: 'serve', gbrainVersion: 'test' }) });
+  const o = new WriterObserver({ primary, dir, identity: () => ({ hostId: host, applicationName: app, processKind: 'serve', tenxbrainVersion: 'test' }) });
   observers.push(o);
   return o;
 }
@@ -70,7 +70,7 @@ d('writer observations on Postgres', () => {
 
   test('committed writes note one row per process; a rolled-back transaction notes none', async () => {
     const dir = tempDir();
-    const o = observer(engine, dir, '11111111-1111-4111-8111-111111111111', 'gbrain serve:10:aaaaaaaa');
+    const o = observer(engine, dir, '11111111-1111-4111-8111-111111111111', 'tenxbrain serve:10:aaaaaaaa');
     const wrapped = wrapShadowEngine(engine, sink, { sampleRate: 0, onCommittedWrite: () => o.note() });
     await expect(wrapped.transaction(async (tx) => { await put(tx, 'notes/rb'); throw new Error('roll back'); })).rejects.toThrow('roll back');
     await settle(o);
@@ -82,11 +82,11 @@ d('writer observations on Postgres', () => {
 
   test('two hosts are two writer hosts; one process on one host is one', async () => {
     const dir = tempDir();
-    const a = observer(engine, dir, '11111111-1111-4111-8111-111111111111', 'gbrain serve:10:aaaaaaaa');
+    const a = observer(engine, dir, '11111111-1111-4111-8111-111111111111', 'tenxbrain serve:10:aaaaaaaa');
     a.note(); await settle(a);
     const one = await buildEligibilityStatus({ dir, state: null, engine, source: { name: 't', unknownPaths: () => 0 }, brainId: () => 'host', addonTarget: () => 'linux-x64-glibc' });
     expect(one.eligibility.writer_hosts_7d).toBe(1);
-    const b = observer(engine, dir, '22222222-2222-4222-8222-222222222222', 'gbrain sync:20:bbbbbbbb');
+    const b = observer(engine, dir, '22222222-2222-4222-8222-222222222222', 'tenxbrain sync:20:bbbbbbbb');
     b.note(); await settle(b);
     const two = await buildEligibilityStatus({ dir, state: null, engine, source: { name: 't', unknownPaths: () => 0 }, brainId: () => 'host', addonTarget: () => 'linux-x64-glibc' });
     expect(two.eligibility.writer_hosts_7d).toBe(2);
@@ -103,7 +103,7 @@ d('writer observations on Postgres', () => {
     expect(out.eligibility_evidence!.code).toMatch(/^[A-Za-z0-9_.:-]{1,64}$/);
   }, 60_000);
 
-  /** A shadow brain on the clone under a temporary GBRAIN_HOME, with the commands wired to the shared engine. */
+  /** A shadow brain on the clone under a temporary TENX_HOME, with the commands wired to the shared engine. */
   function coverageHarness() {
     const home = tempDir();
     const url = (engine as unknown as { connectedDatabaseUrl: string }).connectedDatabaseUrl;
@@ -111,7 +111,7 @@ d('writer observations on Postgres', () => {
     const out: string[] = [];
     const view = new Proxy(engine, { get: (t, p) => (p === 'disconnect' ? async () => undefined : Reflect.get(t, p, t)) });
     const make = () => ({ config: () => config, out: (l: string) => out.push(l), err: (l: string) => out.push(l), openPrimary: async () => view as never, loadAddon: async () => ({ ok: true }) as never, now: () => new Date() });
-    const dirOf = () => shadowDirFor(shadowBrainKey(config)!); // after GBRAIN_HOME is set: the directory follows it
+    const dirOf = () => shadowDirFor(shadowBrainKey(config)!); // after TENX_HOME is set: the directory follows it
     const unknown = async () => {
       const dir = dirOf();
       const doc = await buildEligibilityStatus({ dir, state: readShadowState(dir), engine, source: { name: 'none', unknownPaths: () => 0 }, brainId: () => 'host', addonTarget: () => null });
@@ -122,7 +122,7 @@ d('writer observations on Postgres', () => {
 
   test('the state file records the stop and the restart, and each makes the eligibility read count an unknown path', async () => {
     const { home, out, make, dirOf, unknown } = coverageHarness();
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       expect(await runEngineShadow(['start', '--plan'], make())).toBe(0);
       const planHash = out.find(l => l.startsWith('plan_hash: '))!.slice('plan_hash: '.length);
       expect(await runEngineShadow(['start', '--yes', '--expect', planHash], make())).toBe(0);
@@ -144,7 +144,7 @@ d('writer observations on Postgres', () => {
     const { home, out, make, unknown } = coverageHarness();
     const locker = postgres((engine as unknown as { connectedDatabaseUrl: string }).connectedDatabaseUrl, { max: 1, onnotice: () => undefined, prepare: false });
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         expect(await runEngineShadow(['start', '--plan'], make())).toBe(0);
         const planHash = out.find(l => l.startsWith('plan_hash: '))!.slice('plan_hash: '.length);
         expect(await runEngineShadow(['start', '--yes', '--expect', planHash], make())).toBe(0);
@@ -171,7 +171,7 @@ d('writer observations on Postgres', () => {
     const dir = tempDir();
     const { installWriterHooks } = await import('../../src/shadow/writer-hooks.ts');
     await installWriterHooks(engine, dir);
-    const a = observer(engine, dir, '11111111-1111-4111-8111-111111111111', 'gbrain serve:10:aaaaaaaa');
+    const a = observer(engine, dir, '11111111-1111-4111-8111-111111111111', 'tenxbrain serve:10:aaaaaaaa');
     a.note(); await settle(a);
     const url = (engine as unknown as { connectedDatabaseUrl: string }).connectedDatabaseUrl;
     const other = postgres(url, { max: 1, onnotice: () => undefined, prepare: false, connection: { application_name: 'psql' } });
@@ -189,13 +189,13 @@ d('writer observations on Postgres', () => {
     const { home, out, make, dirOf, unknown } = coverageHarness();
     const other = postgres((engine as unknown as { connectedDatabaseUrl: string }).connectedDatabaseUrl, { max: 1, onnotice: () => undefined, prepare: false, connection: { application_name: 'psql' } });
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         expect(await runEngineShadow(['start', '--plan'], make())).toBe(0);
         const planHash = out.find(l => l.startsWith('plan_hash: '))!.slice('plan_hash: '.length);
         expect(await runEngineShadow(['start', '--yes', '--expect', planHash], make())).toBe(0);
         expect(await unknown()).toBe(0);
         // A hook is lost while shadow mode is on, and a writer nobody claims commits through that table.
-        await engine.executeRaw('DROP TRIGGER gbrain_writer_note ON config');
+        await engine.executeRaw('DROP TRIGGER tenxbrain_writer_note ON config');
         await other`INSERT INTO config (key, value) VALUES ('hooks-killed-restart', '1') ON CONFLICT (key) DO NOTHING`;
         // The restart repairs the hook and is killed before it publishes its state.
         await expect(runEngineShadow(['start', '--yes', '--expect', planHash], { ...make(), afterHooks: () => { throw new Error('killed'); } })).rejects.toThrow('killed');
@@ -212,7 +212,7 @@ d('writer observations on Postgres', () => {
     await installWriterHooks(engine, dir);
     const url = (engine as unknown as { connectedDatabaseUrl: string }).connectedDatabaseUrl;
     const locker = postgres(url, { max: 1, onnotice: () => undefined, prepare: false });
-    const writer = postgres(url, { max: 1, onnotice: () => undefined, prepare: false, connection: { application_name: 'gbrain cli:930:abcdef30', statement_timeout: 10 } });
+    const writer = postgres(url, { max: 1, onnotice: () => undefined, prepare: false, connection: { application_name: 'tenxbrain cli:930:abcdef30', statement_timeout: 10 } });
     try {
       let release!: () => void;
       const held = new Promise<void>((r) => { release = r; });
@@ -239,7 +239,7 @@ d('writer observations on Postgres', () => {
     await installWriterHooks(engine, dir);
     const url = (engine as unknown as { connectedDatabaseUrl: string }).connectedDatabaseUrl;
     const holder = postgres(url, { max: 1, onnotice: () => undefined, prepare: false });
-    const app = 'gbrain cli:931:abcdef31';
+    const app = 'tenxbrain cli:931:abcdef31';
     const writer = postgres(url, { max: 1, onnotice: () => undefined, prepare: false, connection: { application_name: app, statement_timeout: 10 } });
     try {
       // The writer's own key, as the trigger will compute it, read on the writer's one connection.
@@ -274,7 +274,7 @@ d('writer observations on Postgres', () => {
     const { installWriterHooks } = await import('../../src/shadow/writer-hooks.ts');
     await installWriterHooks(engine, dir);
     const url = (engine as unknown as { connectedDatabaseUrl: string }).connectedDatabaseUrl;
-    const app = 'gbrain cli:932:abcdef32';
+    const app = 'tenxbrain cli:932:abcdef32';
     const writer = postgres(url, { max: 1, onnotice: () => undefined, prepare: false, connection: { application_name: app } });
     try {
       await writer`INSERT INTO config (key, value) VALUES ('hooks-dup-1', '1') ON CONFLICT (key) DO NOTHING`;

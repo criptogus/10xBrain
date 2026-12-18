@@ -17,7 +17,7 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd,
 const changelog = (...versions: string[]) => '# Changelog\n\n' + versions.map((v) => '## [' + v + '] - 2026-10-20\n\nEntry ' + v + '.\n').join('\n');
 
 function repo(): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-changelog-headings-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-changelog-headings-'));
   roots.push(root);
   git(root, 'init', '-q', '-b', 'master');
   git(root, 'config', 'user.email', 't@t.co');
@@ -75,7 +75,7 @@ describe('check:changelog-headings', () => {
     const root = repo();
     git(root, 'update-ref', '-d', 'refs/remotes/origin/master');
     expect(run(root, { CI: 'true' }).code).toBe(1);
-    expect(run(root).out).toContain('GBRAIN_CHECK_SKIPPED');
+    expect(run(root).out).toContain('TENX_CHECK_SKIPPED');
   });
 
   test("release:restamp's drift checks run it", () => {

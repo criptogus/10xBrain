@@ -14,7 +14,7 @@ export const SAFE_FENCE_CHUNKER_VERSION = 4;
  * cap used to split now sits whole in one chunk; and a timeline segment with bullet lines breaks only at bullet starts
  * chosen by the bullet itself (chunkers/bullet-chunks.ts), so an entry added at the top changes only the passage it joins.
  * Pages sealed at 4 keep serving their chunks until
- * `gbrain reindex --segmented --apply` re-chunks them (page-body/rechunk.ts). A change to the cuts or the stored
+ * `tenxbrain reindex --segmented --apply` re-chunks them (page-body/rechunk.ts). A change to the cuts or the stored
  * per-segment metadata bumps SEGMENTER_VERSION instead.
  *
  * It lives here, not in page-body/segment-chunks.ts (which re-exports it), because the engines read it and this module
@@ -22,7 +22,7 @@ export const SAFE_FENCE_CHUNKER_VERSION = 4;
  */
 export const SEGMENTED_CHUNKER_VERSION = 5;
 
-const PROTECTED_MARKER = '<!--- gbrain:(facts|takes):(begin|end) -->';
+const PROTECTED_MARKER = '<!--- tenxbrain:(facts|takes):(begin|end) -->';
 
 export function hasProtectedBody(text: string): boolean {
   return new RegExp(PROTECTED_MARKER).test(text);
@@ -46,7 +46,7 @@ export function protectedBodyFilter(alias: string): string {
 
 /** GST-3058: protectedBodyFilter for takes fences only; a segmented page's flag does not tell the two apart, so it counts (fail closed). */
 export function protectedTakesFilter(alias: string): string {
-  const takes = (expression: string) => `COALESCE(${expression}, '') ~ '<!--- gbrain:takes:(begin|end) -->'`;
+  const takes = (expression: string) => `COALESCE(${expression}, '') ~ '<!--- tenxbrain:takes:(begin|end) -->'`;
   return `(CASE WHEN ${alias}.body_storage = 'segmented' THEN ${alias}.body_flags->>'has_protected' IS DISTINCT FROM 'false'
     ELSE (${takes(`${alias}.compiled_truth`)} OR ${takes(`${alias}.timeline`)}) END)`;
 }

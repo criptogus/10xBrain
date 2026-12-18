@@ -4,7 +4,7 @@
  * off at the output cap looked complete to callers that refuse to commit a
  * clipped answer (extract_atoms, synthesize_concepts).
  *
- * A POSIX shell stub at GBRAIN_CLAUDE_CLI_BIN emits a scripted JSON envelope.
+ * A POSIX shell stub at TENX_CLAUDE_CLI_BIN emits a scripted JSON envelope.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ async function finishFor(stopReason: string | null, result = 'partial answer'): 
     type: 'result', subtype: 'success', is_error: false, result, stop_reason: stopReason,
     session_id: 's', num_turns: 1, usage: { input_tokens: 1, output_tokens: 1 },
   }));
-  return withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, async () => {
+  return withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, async () => {
     const { ClaudeCliLanguageModel } = await import('../src/core/ai/providers/claude-cli-language-model.ts');
     const out = await new ClaudeCliLanguageModel('claude-sonnet-4-6').doGenerate({
       prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
@@ -62,7 +62,7 @@ describe('claude-cli replays earlier tool calls with their arguments (#6236)', (
     await finishFor('end_turn', 'ok');
     writeFileSync(responsePath, JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'ok', stop_reason: 'end_turn',
       session_id: 's', num_turns: 1, usage: { input_tokens: 1, output_tokens: 1 } }));
-    await withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, async () => {
+    await withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, async () => {
       const { ClaudeCliLanguageModel } = await import('../src/core/ai/providers/claude-cli-language-model.ts');
       await new ClaudeCliLanguageModel('claude-sonnet-4-6').doGenerate({
         prompt: [
@@ -84,7 +84,7 @@ describe('claude-cli native tool-call markup without a <use_tools> block (#9085)
       type: 'result', subtype: 'success', is_error: false, result, stop_reason: 'end_turn',
       session_id: 's', num_turns: 1, usage: { input_tokens: 1, output_tokens: 1 },
     }));
-    return withEnv({ GBRAIN_CLAUDE_CLI_BIN: stubBin }, async () => {
+    return withEnv({ TENX_CLAUDE_CLI_BIN: stubBin }, async () => {
       const { ClaudeCliLanguageModel } = await import('../src/core/ai/providers/claude-cli-language-model.ts');
       return new ClaudeCliLanguageModel('claude-sonnet-4-6').doGenerate({
         prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],

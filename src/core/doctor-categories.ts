@@ -16,7 +16,7 @@
  *             lock scope, reranker/provider reachability. The "is the
  *             machinery actually running?" question.
  *   - meta  : schema version, migrations, upgrade trail, eval capture, slug
- *             fallback audit, schema-pack drift. The "is gbrain itself
+ *             fallback audit, schema-pack drift. The "is tenxbrain itself
  *             coherent?" question.
  *
  * Why this matters: the doctor's legacy `health_score` ( 100 − 20×fails −
@@ -278,7 +278,7 @@ export const BRAIN_CHECK_NAMES: ReadonlySet<string> = new Set([
   'dirty_age',
   'commits_outside_source_root',
   'quarantined_changes',
-  // PR B: commits in a source checkout that gbrain's commit ledger does not name, and page files left uncommitted (doctor/checks/foreign-writers.ts).
+  // PR B: commits in a source checkout that tenxbrain's commit ledger does not name, and page files left uncommitted (doctor/checks/foreign-writers.ts).
   'foreign_writers',
   'takes_count',
   'takes_weight_grid',
@@ -296,9 +296,9 @@ export const BRAIN_CHECK_NAMES: ReadonlySet<string> = new Set([
   'rules_regression',
   // #7160: title-prefixed person pages that likely duplicate an unprefixed page (preview only).
   'person_title_duplicates',
-  // plan autoplan-20261117192252 PR 1: likely duplicate person and company pages (read-only, gbrain dedupe --preview).
+  // plan autoplan-20261117192252 PR 1: likely duplicate person and company pages (read-only, tenxbrain dedupe --preview).
   'entity_duplicates',
-  // GST-3609 PR C: the person links gbrain dedupe auto --apply made in the last 24 hours (informational, always ok).
+  // GST-3609 PR C: the person links tenxbrain dedupe auto --apply made in the last 24 hours (informational, always ok).
   'dedupe_auto_links',
   // Nightly learning: the newest learning_derive run and the kept/undone share of the note (doctor/checks/learning-note.ts).
   'learning_note',
@@ -336,7 +336,7 @@ export const BRAIN_CHECK_NAMES: ReadonlySet<string> = new Set([
   'slug_path_mismatch',
   // #6729: inexact renames whose identity sync did not keep, until the pair gets a disposition (doctor/checks/rename-identity-downgrades.ts).
   'rename_identity_downgrades',
-  // Pages stored under an older spelling of their name, until `gbrain repair slug-spelling` moves them (doctor/checks/legacy-slug-spellings.ts).
+  // Pages stored under an older spelling of their name, until `tenxbrain repair slug-spelling` moves them (doctor/checks/legacy-slug-spellings.ts).
   'legacy_slug_spellings',
   // #6609: live pages of a classic checkout whose recorded file a full sync would not find (doctor/checks/missing-recorded-files.ts).
   'missing_recorded_files',
@@ -377,11 +377,11 @@ export const SKILL_CHECK_NAMES: ReadonlySet<string> = new Set([
   'skills_manifest_integrity',
   'skill_currency',
   'skill_preconditions',
-  // Skill size, growth since the last diet, triggers, and drift against this gbrain (gbrain skillpack health).
+  // Skill size, growth since the last diet, triggers, and drift against this tenxbrain (tenxbrain skillpack health).
   'skill_health',
-  // Skill-saved hooks: unsafe hooks that never run, and each hook's last outcome (gbrain skills hooks).
+  // Skill-saved hooks: unsafe hooks that never run, and each hook's last outcome (tenxbrain skills hooks).
   'skill_save_hooks',
-  // Personal skill follow state: quarantined revisions and revoked enrollments (gbrain skills follow-dir).
+  // Personal skill follow state: quarantined revisions and revoked enrollments (tenxbrain skills follow-dir).
   'skill_follow_health',
   // Skillpack update journals (crash-pending updates, kept backups).
   'skillpack_update_incomplete',
@@ -399,7 +399,7 @@ export const OPS_CHECK_NAMES: ReadonlySet<string> = new Set([
   'harness_wiring',
   // GBRA-377 PR B: the skill-resolver hook lane's hook, catalog freshness and recent error codes; silent when unconfigured (doctor/checks/skill-resolver.ts).
   'skill_resolver',
-  // Cat 41: the provider-use decision gbrain setup recorded; declined = no provider request (discovery, probe).
+  // Cat 41: the provider-use decision tenxbrain setup recorded; declined = no provider request (discovery, probe).
   'provider_consent',
   'frontmatter_hook',
   // URL source clones with no record of who added them (url-source-origin.ts).
@@ -441,8 +441,8 @@ export const OPS_CHECK_NAMES: ReadonlySet<string> = new Set([
   'google_api_access',
   'google_oauth',
   'home_dir_in_worktree',
-  // GBRA-108: cron commands that run gbrain without GBRAIN_HOME (doctor/checks/cron-gbrain-home.ts).
-  'cron_gbrain_home',
+  // GBRA-108: cron commands that run tenxbrain without TENX_HOME (doctor/checks/cron-tenxbrain-home.ts).
+  'cron_tenxbrain_home',
   'index_audit',
   'npm_squat',
   'oauth_client_scope_health',
@@ -460,7 +460,7 @@ export const OPS_CHECK_NAMES: ReadonlySet<string> = new Set([
   'persistence_request_indexes',
   'persistence_write_stall',
   'lost_caller_writes',
-  // #6650: terminal write receipts that block work or are a gbrain-defect class (doctor/checks/persistence-requests.ts).
+  // #6650: terminal write receipts that block work or are a tenxbrain-defect class (doctor/checks/persistence-requests.ts).
   'persistence_terminal_failures',
   'stale_frontmatter_keys',
   'maintenance_write_drift',
@@ -541,7 +541,7 @@ export const OPS_CHECK_NAMES: ReadonlySet<string> = new Set([
   'rls',
   // The session's TLS state on a non-loopback Postgres host (doctor/checks/postgres-tls.ts).
   'postgres_tls',
-  // #7632: every gbrain function that pins a search_path ends it with pg_temp.
+  // #7632: every tenxbrain function that pins a search_path ends it with pg_temp.
   'function_search_path',
   // GST-2885: every purge and withdrawal guard carries its row_security_active ledger check (#7632/#7659).
   'guard_ledger_checks',
@@ -568,7 +568,7 @@ export const OPS_CHECK_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * gbrain-itself coherence signals. Schema migrations, version drift, audit
+ * tenxbrain-itself coherence signals. Schema migrations, version drift, audit
  * housekeeping. Default category for unknown names (with stderr warn).
  */
 export const META_CHECK_NAMES: ReadonlySet<string> = new Set([
@@ -583,19 +583,19 @@ export const META_CHECK_NAMES: ReadonlySet<string> = new Set([
   'eval_capture',
   'retrieval_feedback_health',
   // #4613 — links_link_source_check CHECK shape: schema coherence healed by
-  // `gbrain apply-migrations` (sibling of pages_upsert_arbiter).
+  // `tenxbrain apply-migrations` (sibling of pages_upsert_arbiter).
   'links_link_source_check',
   'minions_migration',
   'multi_source_drift',
   'pack_upgrade_available',
   // #550 — pages UNIQUE(source_id, slug) upsert arbiter presence: schema
-  // coherence healed by `gbrain apply-migrations` (sibling of
+  // coherence healed by `tenxbrain apply-migrations` (sibling of
   // timeline_dedup_index / schema_version).
   'pages_upsert_arbiter',
   // #5216: the resumable pages.knowledge_revision backfill (resumed by apply-migrations --force-schema).
   'revision_backfill',
   'schema_columns',
-  // #7776: function bodies an older gbrain's schema replay reverted (init --migrate-only reinstalls them).
+  // #7776: function bodies an older tenxbrain's schema replay reverted (init --migrate-only reinstalls them).
   'schema_function_bodies',
   // #6911: tables the applied migrations created that are missing (repair missing-tables recreates rebuildable caches).
   'schema_missing_tables',
@@ -644,7 +644,7 @@ export function categorizeCheck(name: string): CheckCategory {
  * Skill-category check group. Used by buildChecks's scope-branch gates to
  * SKIP the (expensive, filesystem-walking) skill check group when the caller
  * asked for scope=brain. This is the load-bearing escape hatch that makes
- * `gbrain doctor --scope=brain` sub-second on a brain with thousands of
+ * `tenxbrain doctor --scope=brain` sub-second on a brain with thousands of
  * skills (per D9 in the plan).
  *
  * Use this set as the source of truth for "do these checks belong to the

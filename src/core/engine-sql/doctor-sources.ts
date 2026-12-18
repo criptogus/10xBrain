@@ -1,7 +1,7 @@
 /**
- * Doctor reads over `sources`: the statements `gbrain doctor` checks (and the helpers they call) ran through
+ * Doctor reads over `sources`: the statements `tenxbrain doctor` checks (and the helpers they call) ran through
  * `executeRaw`, each with the same text and parameters, on the engine's own `executeRaw`; only their home moved. The
- * Rust engine answers the same members from its source records (rust/crates/gbrain-store/src/cli_reads/doctor_sources.rs,
+ * Rust engine answers the same members from its source records (rust/crates/tenxbrain-store/src/cli_reads/doctor_sources.rs,
  * rust/docs/store/cli-reads-doctor-src.md).
  *
  * `readDoctorSources(variant, scope)` is every statement that reads the `sources` table alone. Each variant is one or
@@ -206,7 +206,7 @@ export async function listPendingRoster(raw: EngineRawRead, sourceIds: readonly 
       ORDER BY s.id COLLATE "C"`, [sourceIds ?? null, hostId]);
 }
 
-/** One gbrain-owned content source with its receipt, owner binding and the persistence work it still has. */
+/** One tenxbrain-owned content source with its receipt, owner binding and the persistence work it still has. */
 export interface OwnedContentRow {
   id: string; incarnation: string; local_path: string; config: unknown; last_commit: string | null;
   brain_id: string; receipt: string; owner_root: string; relative_path: string; pending: number; recovering: number;

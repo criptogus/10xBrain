@@ -44,7 +44,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-managed-facts-writers-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-facts-writers-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 let chatReply = '{"facts":[]}';
 
@@ -76,11 +76,11 @@ interface Fixture { engine: BrainEngine; sourceId: string; root: string; put(slu
 /** Seeds through ordinary coordinated page writes while unmanaged, then enables managed mode. */
 async function managed(seed: (f: Fixture) => Promise<void>, run: (f: Fixture) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-managed-facts-writers-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-facts-writers-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `facts-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');
@@ -111,11 +111,11 @@ async function managed(seed: (f: Fixture) => Promise<void>, run: (f: Fixture) =>
 
 const FENCE = (rows: string) => `## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 ${rows}
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 const PERSON = (title: string, body = '') => `---\ntitle: ${title}\ntype: person\n---\n# ${title}\n\n${body}`;
 const CONVERSATION = `---\ntitle: Synthetic chat\ntype: conversation\n---\n${[
@@ -443,7 +443,7 @@ test('managed conversation extraction publishes nothing into a source archived w
   await managed(async ({ put }) => { await put('conversations/synthetic-chat', CONVERSATION); }, async ({ engine, sourceId }) => {
     const archiving = async () => {
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw('UPDATE sources SET archived=true WHERE id=$1', [sourceId]);
       });
       return extractor();
@@ -454,7 +454,7 @@ test('managed conversation extraction publishes nothing into a source archived w
       expect(result.pages_failed).toBe(1);
     } finally {
       await engine.transaction(async tx => {
-        await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+        await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
         await tx.executeRaw('UPDATE sources SET archived=false WHERE id=$1', [sourceId]);
       });
     }

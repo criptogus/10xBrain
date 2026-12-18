@@ -1,5 +1,5 @@
 /**
- * #7699: gbrain mcp verify's memory-writer fixture saves, reads back and
+ * #7699: tenxbrain mcp verify's memory-writer fixture saves, reads back and
  * withdraws its fact on a brain that already holds a similarly named entity
  * page (same leading token, close title), and never touches that page.
  * The peer dispatches the real recall/remember/forget handlers as a remote
@@ -20,8 +20,8 @@ import { LEGACY_EMBEDDING_CONFIG } from './helpers/legacy-embedding-config.ts';
 
 let engine: PGLiteEngine;
 const sourceId = 'source-a';
-const NEAR = 'concepts/gbrain-verification';
-const credentials: HarnessCredentials = { version: 1, client_id: 'gbrain_cl_verify_7699', mcp_url: 'https://brain.example.com/mcp',
+const NEAR = 'concepts/tenxbrain-verification';
+const credentials: HarnessCredentials = { version: 1, client_id: 'tenxbrain_cl_verify_7699', mcp_url: 'https://brain.example.com/mcp',
   issuer_url: 'https://brain.example.com', access_token: 'fixture-token', source_id: sourceId, profile: 'memory-writer' };
 const remoteCtx = { remote: true, sourceId, config: { engine: 'pglite' }, dryRun: false,
   auth: { clientId: credentials.client_id, scopes: ['read', 'write'], sourceId }, logger: { info() {}, warn() {}, error() {} } };
@@ -37,7 +37,7 @@ beforeAll(async () => {
   await registerLocalWriter(engine, 'cli'); await registerLocalWriter(engine, 'stdio');
   await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
   await engine.transaction(tx => withCoordinatedWrite(tx, [sourceId], () =>
-    tx.putPage(NEAR, { type: 'concept', title: 'GBrain verification', compiled_truth: '# GBrain verification\n\nHow connections are checked.', frontmatter: {} }, { sourceId }),
+    tx.putPage(NEAR, { type: 'concept', title: 'TenxBrain verification', compiled_truth: '# TenxBrain verification\n\nHow connections are checked.', frontmatter: {} }, { sourceId }),
     TEST_WRITE_ATTRIBUTION));
 }, 60_000);
 
@@ -68,6 +68,6 @@ test('the memory-writer stages pass beside a near-named entity page, which stays
   const active = await engine.executeRaw('SELECT id FROM facts WHERE source_id=$1 AND fact=$2 AND expired_at IS NULL', [sourceId, report.fixture]);
   expect(active).toEqual([]);
   expect(await engine.executeRaw('SELECT entity_slug FROM facts WHERE source_id=$1 AND fact=$2', [sourceId, report.fixture]))
-    .toEqual([{ entity_slug: `gbrain-verification/${report.fixture}` }]);
-  expect(await engine.executeRaw('SELECT slug, deleted_at FROM pages WHERE source_id=$1 AND slug LIKE $2', [sourceId, 'gbrain-verification/%'])).toEqual([]);
+    .toEqual([{ entity_slug: `tenxbrain-verification/${report.fixture}` }]);
+  expect(await engine.executeRaw('SELECT slug, deleted_at FROM pages WHERE source_id=$1 AND slug LIKE $2', [sourceId, 'tenxbrain-verification/%'])).toEqual([]);
 }, 60_000);

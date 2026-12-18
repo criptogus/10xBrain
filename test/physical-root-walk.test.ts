@@ -1,5 +1,5 @@
 /**
- * Checkout walks that race a concurrent pruner (#B1: `gbrain sources add`
+ * Checkout walks that race a concurrent pruner (#B1: `tenxbrain sources add`
  * crashed with `internal_error: ENOENT … scandir '<repo>/.git/objects/06'`
  * when git's detached auto-gc pruned loose-object directories mid-walk).
  *
@@ -33,7 +33,7 @@ import { testWaitMs } from './helpers/wait-for.ts';
 let directory: string;
 let counter = 0;
 const restores: Array<() => void> = [];
-beforeAll(() => { directory = mkdtempSync(join(tmpdir(), 'gbrain-root-walk-')); });
+beforeAll(() => { directory = mkdtempSync(join(tmpdir(), 'tenxbrain-root-walk-')); });
 afterEach(() => { while (restores.length) restores.pop()!(); });
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
 

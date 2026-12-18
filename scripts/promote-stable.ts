@@ -26,7 +26,7 @@
  *    red or foreign run is refused; a maintainer may promote without one, and
  *    the record then says matrix_run: null with the maintainer as promoted_by;
  * 4c. a forward promotion needs the install canary's pass on the release
- *    commit (a trusted gbrain/install-canary commit status; scripts/stable-canary.ts
+ *    commit (a trusted tenxbrain/install-canary commit status; scripts/stable-canary.ts
  *    judgeCanary); a failed or untested release is refused, except that a
  *    maintainer may promote it with a canary_waiver reason, which the record keeps;
  * 5. the version is strictly newer than the current stable, unless this is a
@@ -54,7 +54,7 @@
  *    `bun scripts/release-channel.ts backfill --apply`, which sets it.
  *
  * Clients read the record at
- * https://raw.githubusercontent.com/garrytan/gbrain/stable-record/stable.json
+ * https://raw.githubusercontent.com/garrytan/tenxbrain/stable-record/stable.json
  * (src/core/stable-channel.ts: no API call, no git) and an explicit upgrade
  * checks it against `refs/tags/stable^{}` and `v<VERSION>`. Records carry the
  * soak run and, from the matrix gate on, matrix_run; clients require matrix_run
@@ -118,7 +118,7 @@ export interface PromoteDeps {
   actor: string;
   /** True only for the scheduled stable-daily.yml run (scheduleAuthorized); it replaces the role check. */
   scheduled?: boolean;
-  /** Logins whose gbrain/install-canary statuses count (STABLE_CANARY_POSTERS); unset: DEFAULT_CANARY_POSTERS. */
+  /** Logins whose tenxbrain/install-canary statuses count (STABLE_CANARY_POSTERS); unset: DEFAULT_CANARY_POSTERS. */
   canaryPosters?: string[];
   soakWorkflow: string;
   ghApi(path: string): Promise<unknown>;
@@ -289,7 +289,7 @@ export function checkOrder(next: string, current: string | null, rollback: boole
 
 export function renderTagMessage(f: TagFields): string {
   return [
-    `gbrain stable channel: v${f.version}`,
+    `tenxbrain stable channel: v${f.version}`,
     '',
     `version: ${f.version}`,
     `commit: ${f.commit}`,
@@ -313,7 +313,7 @@ export function renderTagMessage(f: TagFields): string {
  * backfilled from when the current stable is promoted again (recordCurrentStable).
  */
 export function parseTagMessage(message: string): TagFields | null {
-  if (!message.startsWith('gbrain stable channel: v')) return null;
+  if (!message.startsWith('tenxbrain stable channel: v')) return null;
   const kv = new Map<string, string>();
   for (const line of message.split('\n')) {
     const m = /^([a-z_]+): (.+)$/.exec(line);

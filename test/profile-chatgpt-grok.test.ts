@@ -22,7 +22,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operationsByName, type OperationContext } from '../src/core/operations.ts';
 import { __setEmbedTransportForTests } from '../src/core/ai/gateway.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { __resetPrivateVisibilityCacheForTests } from '../src/core/search/private-visibility.ts';
@@ -156,7 +156,7 @@ describe('presets', () => {
     const conflict = await refusal(() => resolveImportFormat('muse', 'claude-memories'));
     expect([conflict.code, conflict.canonical]).toEqual(['invalid_params', 'profile_flag_conflict']);
     expect(conflict.message).toContain('--from muse reads muse-memory');
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-profile-preset-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-preset-'));
     try {
       const unknown = await refusal(() => importCli(['x.md', '--from', 'gemini-example'], async () => ({}), home));
       expect([unknown.code, unknown.canonical]).toEqual(['invalid_params', 'profile_format_unknown']);
@@ -250,7 +250,7 @@ describe('end to end on a repo-less keyless brain: import from ChatGPT, read, ex
   let home: string;
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-profile-gpt-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-gpt-'));
     await localCall(engine)('remember', { fact: 'Prefers aisle seats canaryworldpref', facet: 'style', visibility: 'world', provenance: 'told me, 2026-11-20' });
   }, 60_000);
   afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
@@ -308,7 +308,7 @@ describe('piped stdin is bound to its preview (R2-M)', () => {
   let home: string;
   beforeAll(async () => {
     engine = new PGLiteEngine(); await engine.connect({ engine: 'pglite' } as never); await engine.initSchema();
-    home = mkdtempSync(join(tmpdir(), 'gbrain-profile-stdin-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-stdin-'));
   }, 60_000);
   afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
@@ -318,7 +318,7 @@ describe('piped stdin is bound to its preview (R2-M)', () => {
     const preview = await importCli(['--from', 'chatgpt', '--json'], localCall(engine), home, PIPED);
     const p = JSON.parse(preview.out);
     expect(p).toMatchObject({ input: 'stdin', from: 'chatgpt', format: 'chatgpt-memories', items: 25 });
-    expect(p.apply_argv).toEqual(['gbrain', 'profile', 'import', '--from', 'chatgpt', '--format', 'chatgpt-memories', '--yes', '--preview', p.preview]);
+    expect(p.apply_argv).toEqual(['tenxbrain', 'profile', 'import', '--from', 'chatgpt', '--format', 'chatgpt-memories', '--yes', '--preview', p.preview]);
     const copy = inputPath(home, p.preview);
     expect(readFileSync(copy, 'utf8')).toBe(PIPED);
     expect(existsSync(copy)).toBe(true);
@@ -382,7 +382,7 @@ describe('piped stdin is bound to its preview (R2-M)', () => {
   test('the apply refuses when the kept copy changed or is gone, and never reads stdin for it', async () => {
     const text = '- Likes figs canarypipedfig';
     const p = JSON.parse((await importCli(['-', '--json'], localCall(engine), home, text)).out);
-    expect(p.apply_argv).toEqual(['gbrain', 'profile', 'import', '--format', 'muse-memory', '--yes', '--preview', p.preview]);
+    expect(p.apply_argv).toEqual(['tenxbrain', 'profile', 'import', '--format', 'muse-memory', '--yes', '--preview', p.preview]);
     writeFileSync(inputPath(home, p.preview), '- Likes dates canarypipeddate', { mode: 0o600 });
     const changed = await refusal(() => importCli(p.apply_argv.slice(3), localCall(engine), home, text));
     expect(changed.code).toBe('preview_changed');
@@ -407,7 +407,7 @@ describe('remote callers export only what they may read', () => {
   let engine: BrainEngine;
   let bare: BrainEngine;
   const tokens: Record<string, string> = {};
-  const provider = (e: BrainEngine) => new GBrainOAuthProvider({ sql: sqlQueryForEngine(e), transaction: fn => e.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = (e: BrainEngine) => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(e), transaction: fn => e.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const remote = (e: BrainEngine, who: string): ImportCall => async (tool, params) => {
     const out = await dispatchToolCall(e, tool, params, { remote: true, transport: 'http', sourceId: 'default',
       auth: await provider(e).verifyAccessToken(tokens[who]!) as unknown as AuthInfo });
@@ -456,7 +456,7 @@ describe('remote callers export only what they may read', () => {
 describe('the real CLI with piped and absent stdin', () => {
   let home: string;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-profile-gpt-cli-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-profile-gpt-cli-'));
     const init = await runCli(['init', '--pglite', '--no-embedding', '--json'], { home });
     if (init.exitCode !== 0) throw new Error(`init failed: ${init.stdout}\n${init.stderr}`);
   }, 180_000);
@@ -474,7 +474,7 @@ describe('the real CLI with piped and absent stdin', () => {
     expect(applied.exitCode).toBe(0);
     expect(JSON.parse(applied.stdout)).toMatchObject({ complete: true, items: { inserted: 2 } });
     expect(applied.stdout + applied.stderr).not.toContain('canaryclipiped');
-    expect(existsSync(inputPath(join(home, '.gbrain'), p.preview))).toBe(false);
+    expect(existsSync(inputPath(join(home, '.tenxbrain'), p.preview))).toBe(false);
     const exported = await runCli(['profile', 'export', '--for', 'grok', '--include-private', '--json'], { home });
     expect(exported.exitCode).toBe(0);
     expect(JSON.parse(exported.stdout).boxes[0].text).toContain('Allergic to kiwi canaryclipiped');

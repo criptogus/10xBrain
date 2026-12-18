@@ -220,17 +220,17 @@ describe('SEARCH_MODES + MODE_BUNDLES canonical shape', () => {
     });
   });
 
-  test('supersession_promote defaults to false and honors perCall > GBRAIN_SEARCH_SUPERSESSION_PROMOTE > config > default', () => {
-    withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: undefined }, () => {
+  test('supersession_promote defaults to false and honors perCall > TENX_SEARCH_SUPERSESSION_PROMOTE > config > default', () => {
+    withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: undefined }, () => {
       for (const m of SEARCH_MODES) {
         expect(resolveSearchMode({ mode: m }).supersession_promote).toBe(false);
       }
       expect(resolveSearchMode({ mode: 'balanced', overrides: { supersession_promote: true } }).supersession_promote).toBe(true);
     });
-    withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: '1' }, () => {
+    withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: '1' }, () => {
       expect(resolveSearchMode({ mode: 'balanced', overrides: { supersession_promote: false } }).supersession_promote).toBe(true);
     });
-    withEnv({ GBRAIN_SEARCH_SUPERSESSION_PROMOTE: '0' }, () => {
+    withEnv({ TENX_SEARCH_SUPERSESSION_PROMOTE: '0' }, () => {
       expect(resolveSearchMode({ mode: 'balanced', overrides: { supersession_promote: true } }).supersession_promote).toBe(false);
       expect(resolveSearchMode({ mode: 'balanced', overrides: { supersession_promote: false }, perCall: { supersession_promote: true } }).supersession_promote).toBe(true);
     });
@@ -415,8 +415,8 @@ describe('attributeKnob source attribution', () => {
   });
 
   test('override source labels the REAL config key path, not the knob name (#4605)', () => {
-    // `gbrain search modes` prints source_detail verbatim as a copy-pasteable
-    // `gbrain config set` target, so it must be the key mode.ts reads.
+    // `tenxbrain search modes` prints source_detail verbatim as a copy-pasteable
+    // `tenxbrain config set` target, so it must be the key mode.ts reads.
     const input = {
       mode: 'conservative',
       overrides: { cache_enabled: false, reranker_top_n_in: 5, relationalRetrieval: false },
@@ -507,7 +507,7 @@ describe('knobsHash determinism + cross-mode separation (CDX-4)', () => {
     // Voyage v3+), so rows keyed on pre-fix document-side query vectors
     // must not be served to post-fix lookups.
     // #2825: bumped 11→12 to fold the resolved hard-exclude prefix list
-    // (hx=) — cached rows leaked GBRAIN_SEARCH_EXCLUDE'd slugs across
+    // (hx=) — cached rows leaked TENX_SEARCH_EXCLUDE'd slugs across
     // processes.
     // #3390/#3391: bumped 12→13 for the embedding-provider migration wave —
     // legacy callers hash prov=default before AND after a provider swap, so
@@ -516,7 +516,7 @@ describe('knobsHash determinism + cross-mode separation (CDX-4)', () => {
     // detail=medium (#3430). Cached rows were ranked under the old semantics,
     // so they must become unreachable rather than be served under the new ones.
     // Bumped 14→15 to fold the resolved FTS configuration name (fts=) —
-    // GBRAIN_FTS_LANGUAGE retokenizes both the trigger-built search_vector and
+    // TENX_FTS_LANGUAGE retokenizes both the trigger-built search_vector and
     // the query-side tsquery, so rows written under the previous language must
     // not survive a `reindex-search-vector` switch.
     // #3515: bumped 15→16 to fold the effective detail level (det=) — a
@@ -726,7 +726,7 @@ describe('loadOverridesFromConfig flat-map parser', () => {
 });
 
 describe('SEARCH_MODE_CONFIG_KEYS is the full reset surface', () => {
-  test('every key starts with search. prefix (gbrain config unset --pattern search.* compatibility)', () => {
+  test('every key starts with search. prefix (tenxbrain config unset --pattern search.* compatibility)', () => {
     for (const k of SEARCH_MODE_CONFIG_KEYS) {
       expect(k.startsWith('search.')).toBe(true);
     }
@@ -735,7 +735,7 @@ describe('SEARCH_MODE_CONFIG_KEYS is the full reset surface', () => {
   test('every ModeBundle field has a config key (consistency check)', () => {
     // If a new knob is added to ModeBundle, this test fails until the operator
     // adds the corresponding config key to SEARCH_MODE_CONFIG_KEYS. That's the
-    // intentional regression guard: `gbrain search modes --reset` must clear
+    // intentional regression guard: `tenxbrain search modes --reset` must clear
     // every knob.
     const knobs = Object.keys(MODE_BUNDLES.balanced);
     expect(SEARCH_MODE_CONFIG_KEYS.length).toBeGreaterThanOrEqual(knobs.length);

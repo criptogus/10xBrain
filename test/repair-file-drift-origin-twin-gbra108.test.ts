@@ -1,6 +1,6 @@
 /**
- * GBRA-108: the sync `file_drift` hold and `gbrain repair file-drift` read drift the same way for an origin twin with no
- * recorded file (what `gbrain repair origin-twins` detach leaves live). Sync imports the file at the twin's slug path into
+ * GBRA-108: the sync `file_drift` hold and `tenxbrain repair file-drift` read drift the same way for an origin twin with no
+ * recorded file (what `tenxbrain repair origin-twins` detach leaves live). Sync imports the file at the twin's slug path into
  * it and holds the import `file_drift` when the two differ; the preview used to read the page as database-only and
  * answer `no_drift` (affected 0), so the suggested repair could not clear the hold and a script using the preview as
  * its drift check passed falsely. The page here is a legacy row: no import record, no ingest provenance, a body line
@@ -132,7 +132,7 @@ test('a held origin twin under a declared db_only path is listed as unknown with
   const planned = await preview(engine, 'database');
   expect(planned.residuals).toEqual({ unknown_db_only_slug_path: 1 });
   expect(planned.listing).toEqual([{ item: `default:${SLUG}`, class: 'unknown', detail: 'db_only_slug_path' }]);
-}, { setup: ({ root }) => { setupRepo({ root }); writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - notes/\n'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'db_only'); } }), 120000);
+}, { setup: ({ root }) => { setupRepo({ root }); writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - notes/\n'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'db_only'); } }), 120000);
 
 test('an origin twin whose slug-path file is missing stays database-only', () => managedBrain(async ({ engine, root }) => {
   await legacyTwin(engine);
@@ -186,7 +186,7 @@ test('an origin twin under a declared db_only path reads db_only_slug_path even 
   await legacyTwin(engine);
   ambiguousSlugPath(root);
   expect(await liveFileDrift(engine, 'default', SLUG)).toMatchObject({ still_present: null, reason: 'db_only_slug_path' });
-}, { setup: ({ root }) => { setupRepo({ root }); writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - notes/\n'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'db_only'); } }), 120000);
+}, { setup: ({ root }) => { setupRepo({ root }); writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - notes/\n'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'db_only'); } }), 120000);
 
 /** The twin's slug-path file leaves Git's index (still on disk) and is optionally gitignored, then gains a bullet and a full sync runs. */
 async function untrackedEdit(engine: BrainEngine, root: string, ignored: boolean): Promise<void> {

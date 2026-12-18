@@ -1,5 +1,5 @@
 /**
- * #3037 — `gbrain embed` must exit non-zero when chunks failed to embed.
+ * #3037 — `tenxbrain embed` must exit non-zero when chunks failed to embed.
  *
  * Pre-fix, src/cli.ts discarded runEmbed's result entirely, so a run where
  * EVERY chunk failed to embed still exited 0 — cron, CI and health gates read
@@ -49,7 +49,7 @@ async function runCli(
   }
 }
 
-describe('gbrain embed exit code on failures (#3037)', () => {
+describe('tenxbrain embed exit code on failures (#3037)', () => {
   test('embed --stale exits non-zero when embedding fails, 0 once it succeeds', async () => {
     // Mock OpenAI-compatible embeddings endpoint, flippable between modes.
     let mode: 'fail' | 'ok' = 'fail';
@@ -78,15 +78,15 @@ describe('gbrain embed exit code on failures (#3037)', () => {
       },
     });
 
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-3037-exit-'));
-    const notes = mkdtempSync(join(tmpdir(), 'gbrain-3037-notes-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-3037-exit-'));
+    const notes = mkdtempSync(join(tmpdir(), 'tenxbrain-3037-notes-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
       writeFileSync(
-        join(home, '.gbrain', 'config.json'),
+        join(home, '.tenxbrain', 'config.json'),
         JSON.stringify({
           engine: 'pglite',
-          database_path: join(home, '.gbrain', 'brain.pglite'),
+          database_path: join(home, '.tenxbrain', 'brain.pglite'),
           embedding_model: 'llama-server:test-model',
           embedding_dimensions: DIMS,
         }) + '\n',
@@ -94,7 +94,7 @@ describe('gbrain embed exit code on failures (#3037)', () => {
       writeFileSync(join(notes, 'note.md'), '# A note\n\nSome content to embed.\n');
       const env = {
         HOME: home,
-        GBRAIN_HOME: home,
+        TENX_HOME: home,
         LLAMA_SERVER_BASE_URL: `http://127.0.0.1:${server.port}/v1`,
       };
 

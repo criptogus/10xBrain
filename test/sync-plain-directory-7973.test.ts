@@ -1,6 +1,6 @@
 /**
  * #7973: a plain directory registered with `sources add --path <dir> --force` (no Git checkout at or above it)
- * syncs without Git: the run imports its files into the source the way `gbrain import` does on a repo-less brain.
+ * syncs without Git: the run imports its files into the source the way `tenxbrain import` does on a repo-less brain.
  * Fails when: sync dies with a raw `git rev-parse` internal_error, a dry run writes, a removed file deletes its
  * page, `sources add` and sync disagree about what a forced plain directory does, or a Git-synced source whose
  * checkout is gone is imported as plain (its database-only edits would be overwritten and deletions stop propagating).
@@ -126,7 +126,7 @@ describe.each(backends.map(url => [engineName(url), url] as const))('plain-direc
     // A streamed import (a body over the single-string limit) validates its canonical file without rewriting it, so its
     // receipt says the import came from the file but records no file write.
     const [receipt] = await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.persistence_protocol','2',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.persistence_protocol','2',true)");
       return tx.executeRaw<{ id: string }>(`UPDATE persistence_requests r
         SET outcome = (r.outcome - 'persistence' - 'write_through') || '{"persistence":{"mode":"database"},"write_through":{"written":false,"skipped":"no_repo_configured"}}'::jsonb
         FROM pages p WHERE p.slug='people/alice-example' AND p.source_id='source-a' AND r.id=p.revision_write_request_id
@@ -157,7 +157,7 @@ describe.each(backends.map(url => [engineName(url), url] as const))('plain-direc
 
   test('the managed Git path refuses the plain root with a typed caller error naming the working command', () => withPlainSource(url, async ({ engine }) => {
     await expect(resolveManagedSyncContext(engine, { sourceId: 'source-a', noPull: true })).rejects.toMatchObject({
-      code: 'sync_not_applicable', reason: 'plain_directory', fix: { argv: ['gbrain', 'sync', '--source', 'source-a'] } });
+      code: 'sync_not_applicable', reason: 'plain_directory', fix: { argv: ['tenxbrain', 'sync', '--source', 'source-a'] } });
   }), 180_000);
 
   test('a dry run counts the files and writes nothing', () => withPlainSource(url, async ({ engine }) => {
@@ -197,9 +197,9 @@ describe('classic brain', () => {
   });
 
   test('a classic (unmanaged) brain syncs a forced plain directory the same way', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-plain-classic-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-plain-classic-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const dir = join(home, 'plain-notes'); mkdirSync(join(dir, 'people'), { recursive: true });
         writeFileSync(join(dir, 'people', 'alice-example.md'), person('Alice Example', 'Works at acme-example.'));
         await engine.executeRaw("INSERT INTO sources(id,name,local_path,config) VALUES('source-a','source-a',$1,'{}')", [dir]);
@@ -212,9 +212,9 @@ describe('classic brain', () => {
   }, 120_000);
 
   test('a Git-synced source whose checkout is gone refuses instead of importing over the database', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-plain-lost-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-plain-lost-'));
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         const dir = join(home, 'lost-checkout'); mkdirSync(join(dir, 'people'), { recursive: true });
         writeFileSync(join(dir, 'people', 'bob-example.md'), person('Bob Example', 'Works at acme-example.'));
         await engine.executeRaw("INSERT INTO sources(id,name,local_path,config,last_commit) VALUES('source-b','source-b',$1,'{}','0123456789abcdef0123456789abcdef01234567')", [dir]);

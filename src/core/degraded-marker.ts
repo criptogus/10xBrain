@@ -10,9 +10,9 @@
  * answer tracks live state (degraded → recovered) instead of a stale flag.
  */
 
-export const DEGRADED_STATE = Symbol.for('gbrain.degraded.state');
-export const DEGRADED_ON_RECOVER = Symbol.for('gbrain.degraded.onRecover');
-export const DEGRADED_LAST_ERROR = Symbol.for('gbrain.degraded.lastError');
+export const DEGRADED_STATE = Symbol.for('tenxbrain.degraded.state');
+export const DEGRADED_ON_RECOVER = Symbol.for('tenxbrain.degraded.onRecover');
+export const DEGRADED_LAST_ERROR = Symbol.for('tenxbrain.degraded.lastError');
 
 /** True while a degraded engine has not yet reconnected. Always false for
  *  real engines (they never carry the marker). */

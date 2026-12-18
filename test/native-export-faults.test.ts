@@ -8,7 +8,7 @@ const supported = process.platform === 'linux' && await family() === GLIBC;
 const roots: string[] = [];
 let interposer: string;
 function temporary(): string {
-  const path = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-export-fault-')));
+  const path = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-export-fault-')));
   roots.push(path);
   return path;
 }
@@ -26,12 +26,12 @@ describe.skipIf(!supported)('native export OS fault injection (Linux glibc)', ()
     const root = temporary();
     const child = Bun.spawn([process.execPath, '--no-env-file', resolve(import.meta.dir, 'fixtures/native-export-process.ts'), root, 'publish'], {
       stdout: 'pipe', stderr: 'pipe',
-      env: { PATH: process.env.PATH, LD_PRELOAD: interposer, GBRAIN_EXPORT_TEST_FAULT: fault },
+      env: { PATH: process.env.PATH, LD_PRELOAD: interposer, TENX_EXPORT_TEST_FAULT: fault },
     });
     expect(await child.exited).not.toBe(0);
-    expect(readFileSync(join(root, '.gbrain-export-status'), 'utf8')).toBe('GBRAIN EXPORT INCOMPLETE\n');
+    expect(readFileSync(join(root, '.tenxbrain-export-status'), 'utf8')).toBe('TENX EXPORT INCOMPLETE\n');
     const names = readdirSync(root);
-    const staged = names.filter(name => /^\.gbrain-export-[0-9a-f]{32}\.tmp$/.test(name));
+    const staged = names.filter(name => /^\.tenxbrain-export-[0-9a-f]{32}\.tmp$/.test(name));
     if (fault === 'crash') {
       expect(staged).toHaveLength(1);
       expect(readFileSync(join(root, staged[0]!))).toEqual(Buffer.alloc(16, 42));
@@ -43,10 +43,10 @@ describe.skipIf(!supported)('native export OS fault injection (Linux glibc)', ()
     const root = temporary();
     const child = Bun.spawn([process.execPath, '--no-env-file', resolve(import.meta.dir, 'fixtures/native-export-process.ts'), root, 'publish'], {
       stdout: 'pipe', stderr: 'pipe',
-      env: { PATH: process.env.PATH, LD_PRELOAD: interposer, GBRAIN_EXPORT_TEST_FAULT: 'short-write' },
+      env: { PATH: process.env.PATH, LD_PRELOAD: interposer, TENX_EXPORT_TEST_FAULT: 'short-write' },
     });
     expect(await child.exited).toBe(0);
     expect(readFileSync(join(root, 'data'))).toEqual(Buffer.alloc(4096, 42));
-    expect(readFileSync(join(root, '.gbrain-export-status'), 'utf8')).toBe('GBRAIN EXPORT INCOMPLETE\nCOMPLETE\n');
+    expect(readFileSync(join(root, '.tenxbrain-export-status'), 'utf8')).toBe('TENX EXPORT INCOMPLETE\nCOMPLETE\n');
   });
 });

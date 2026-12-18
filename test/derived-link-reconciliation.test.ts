@@ -15,7 +15,7 @@ import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { makeGitFixture } from './helpers/git-fixture.ts';
 
 const pack = parseSchemaPackManifest({
-  api_version: 'gbrain-schema-pack-v1', name: 'synthetic-reconcile', version: '1.0.0', extends: null,
+  api_version: 'tenxbrain-schema-pack-v1', name: 'synthetic-reconcile', version: '1.0.0', extends: null,
   page_types: [],
   link_types: [
     { name: 'competes_with', inference: { page_type: 'competitor', target_type: 'company', regex: 'competes with' } },

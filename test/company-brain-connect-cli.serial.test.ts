@@ -13,7 +13,7 @@ import { makeGitFixture } from './helpers/git-fixture.ts';
 const cli = resolve(import.meta.dir, '../src/cli.ts');
 const roots: string[] = [];
 const childBase = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-  !key.startsWith('GBRAIN_') && !key.startsWith('GIT_') &&
+  !key.startsWith('TENX_') && !key.startsWith('GIT_') &&
   !['DATABASE_URL', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY', 'PGLITE_DATA_DIR'].includes(key)));
 
 async function fixture() {
@@ -22,7 +22,7 @@ async function fixture() {
   const home = join(root, 'home');
   const repo = join(root, 'repo');
   const database = join(home, 'brain.pglite');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   mkdirSync(repo);
   for (const page of COMPANY_BRAIN_SAMPLE) {
     const file = join(repo, `${page.slug}.md`);
@@ -32,26 +32,26 @@ async function fixture() {
   await makeGitFixture(repo);
   execFileSync('git', ['-C', repo, 'add', '.']);
   execFileSync('git', ['-C', repo, 'commit', '-qm', 'Fictional company input']);
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const engine = new PGLiteEngine();
     try { await engine.connect({ database_path: database }); await engine.initSchema(); }
     finally { await engine.disconnect(); }
   });
-  const configFile = join(home, '.gbrain/config.json');
-  writeFileSync(configFile, JSON.stringify({ engine: 'pglite', database_path: database, embedding_disabled: true, schema_pack: 'gbrain-base-v2' }));
+  const configFile = join(home, '.tenxbrain/config.json');
+  writeFileSync(configFile, JSON.stringify({ engine: 'pglite', database_path: database, embedding_disabled: true, schema_pack: 'tenxbrain-base-v2' }));
   return { root, home, repo, database, configFile };
 }
 
 function run(home: string, args: string[], extraEnv: Record<string, string> = {}) {
   const child = Bun.spawnSync([process.execPath, cli, ...args], {
-    env: { ...childBase, GBRAIN_HOME: home, GBRAIN_NO_BANNER: '1', ...extraEnv }, cwd: home,
+    env: { ...childBase, TENX_HOME: home, TENX_NO_BANNER: '1', ...extraEnv }, cwd: home,
     stdout: 'pipe', stderr: 'pipe', stdin: 'ignore', timeout: 90_000,
   });
   return { code: child.exitCode, out: child.stdout.toString(), err: child.stderr.toString() };
 }
 
 async function sources(f: Awaited<ReturnType<typeof fixture>>) {
-  return withEnv({ GBRAIN_HOME: f.home }, async () => {
+  return withEnv({ TENX_HOME: f.home }, async () => {
     const engine = new PGLiteEngine();
     try {
       await engine.connect({ database_path: f.database });
@@ -120,7 +120,7 @@ describe('company connect public CLI', () => {
     const stale = run(f.home, ['sources', 'connect', '--plan', planFile, '--brain', 'host', '--source', 'wiki', '--yes', '--json']);
     expect(stale.code).toBe(1);
     expect(JSON.parse(stale.out).code).toBe('plan_stale');
-    const implicit = run(f.home, ['sources', 'connect', f.repo, '--yes', '--json'], { GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: 'wiki' });
+    const implicit = run(f.home, ['sources', 'connect', f.repo, '--yes', '--json'], { TENX_BRAIN_ID: 'host', TENX_SOURCE: 'wiki' });
     expect(implicit.code).toBe(2);
     expect(JSON.parse(implicit.out).code).toBe('invalid_params');
     expect(await sources(f)).toEqual([{ id: 'default' }]);

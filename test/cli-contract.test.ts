@@ -1,14 +1,14 @@
 /**
  * Agent contract v1 D5: the CLI contract over src/cli/command-table.ts.
  *
- * Part 1 (help): `gbrain <command> --help` for every CLI-only command, with
+ * Part 1 (help): `tenxbrain <command> --help` for every CLI-only command, with
  * no brain configured, must exit 0, print real (non-stub) help, list only
  * curated flags when the command has a curated help module, and mention
  * `--yes` when the command parses it. Commands that do not meet the contract
  * yet are listed in a shrink-only baseline
  * (test/fixtures/cli-contract/help-baseline.json): a NEW violation fails, and
  * a baseline entry that now passes must be removed
- * (`GBRAIN_TEST_UPDATE_GOLDENS=1 bun test test/cli-contract.test.ts`
+ * (`TENX_TEST_UPDATE_GOLDENS=1 bun test test/cli-contract.test.ts`
  * rewrites it, refusing growth).
  *
  * Part 2 (json): every record that declares `json` has one succeeding and one
@@ -18,7 +18,7 @@
  * Consent-gated exits (3) per command are pinned by
  * test/consent-table.serial.test.ts (C9).
  *
- * Serial: spawns the CLI and writes temporary GBRAIN_HOMEs.
+ * Serial: spawns the CLI and writes temporary TENX_HOMEs.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -29,10 +29,10 @@ import { CLI_FLAG_REGISTRY } from '../src/core/cli-flag-registry.generated.ts';
 import { runCli, runCliBatch, type CliResult } from './helpers/cli-spawn.ts';
 
 const BASELINE = join(import.meta.dir, 'fixtures', 'cli-contract', 'help-baseline.json');
-const STUB = 'run gbrain --help for the full command list';
+const STUB = 'run tenxbrain --help for the full command list';
 
-const emptyHome = mkdtempSync(join(tmpdir(), 'gbrain-cli-contract-empty-'));
-const brainHome = mkdtempSync(join(tmpdir(), 'gbrain-cli-contract-brain-'));
+const emptyHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-contract-empty-'));
+const brainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-contract-brain-'));
 afterAll(() => {
   rmSync(emptyHome, { recursive: true, force: true });
   rmSync(brainHome, { recursive: true, force: true });
@@ -73,7 +73,7 @@ describe('D5 help contract (shrink-only baseline)', () => {
     const violations = (await Promise.all(names.map((n, i) => helpViolations(n, results[i])))).flat().sort();
     const baseline: string[] = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : [];
     const grown = violations.filter(v => !baseline.includes(v));
-    if (process.env.GBRAIN_TEST_UPDATE_GOLDENS === '1' && (grown.length === 0 || !existsSync(BASELINE))) {
+    if (process.env.TENX_TEST_UPDATE_GOLDENS === '1' && (grown.length === 0 || !existsSync(BASELINE))) {
       mkdirSync(join(import.meta.dir, 'fixtures', 'cli-contract'), { recursive: true });
       writeFileSync(BASELINE, `${JSON.stringify(violations, null, 2)}\n`);
       return;
@@ -129,7 +129,7 @@ const JSON_ROWS: Record<string, JsonRow> = {
   // GBRA-151: the bundle is read-only and bounded; a budget that is not a positive number is an invalid_params envelope.
   diag: { ok: ['diag', '--json', '--budget-ms', '20000'], fail: ['diag', '--json', '--budget-ms', '0'], failOnBrain: true },
   // D8: the dry run resolves and prints the target without writing; an unwired harness id is a coded refusal.
-  setup: { ok: ['setup', 'claude-code', '--dry-run', '--json', '--gbrain-bin', process.execPath], fail: ['setup', 'codex', '--json'], okOnEmpty: true },
+  setup: { ok: ['setup', 'claude-code', '--dry-run', '--json', '--tenxbrain-bin', process.execPath], fail: ['setup', 'codex', '--json'], okOnEmpty: true },
   // Spring-loaded skills: the catalog listing reads the binary only; an unknown skill name is a skill_not_found envelope.
   'bundled-skill': { ok: ['bundled-skill', '--json'], fail: ['bundled-skill', 'definitely-not-a-skill', '--json'], okOnEmpty: true },
   // Roadmap PR 3: the value card on the fixture brain; with no brain it is a no_brain envelope.
@@ -219,7 +219,7 @@ describe('D5 json contract: one success and one failure per json-declared comman
     test(`${record.name} --json: success shape and failure envelope`, async () => {
       const row = JSON_ROWS[record.name];
       if (!row) throw new Error(`no D5 row for json-declared command ${record.name}`);
-      const fresh = mkdtempSync(join(tmpdir(), 'gbrain-cli-contract-ok-'));
+      const fresh = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-contract-ok-'));
       try {
         const okHome = row.okOnEmpty ? fresh : brainHome;
         if (row.okE2E) {

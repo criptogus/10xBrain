@@ -63,7 +63,7 @@ const CASES: Case[] = [
   { check: 'salience_health', run: viaEntry(salienceEntry), named: [missingBareColumn('emotional_weight'), missingTable('takes')] },
   { check: 'oauth_client_scope_health', run: checkOauthClientScopeHealth, named: [missingTable('oauth_clients'), missingBareColumn('federated_read')] },
   { check: 'oauth_confidential_client_health', run: checkOauthConfidentialHealth, named: [missingTable('oauth_clients')] },
-  { check: 'stale_locks', run: engine => checkStaleLocks(engine), named: [missingTable('gbrain_cycle_locks')] },
+  { check: 'stale_locks', run: engine => checkStaleLocks(engine), named: [missingTable('tenxbrain_cycle_locks')] },
   { check: 'trust_scan', run: viaEntry(trustScanEntry), named: [missingBareColumn('trust_tier'), missingTable('takes')] },
   { check: 'trust_sources_unclaimed', run: viaEntry(trustSourcesUnclaimedEntry), named: [missingBareColumn('trust_tier')] },
   { check: 'trust_tiers', run: viaEntry(trustTiersEntry), named: [missingBareColumn('trust_tier')] },

@@ -1,7 +1,7 @@
 /**
  * The writer-admin digest on a server whose default collation is not byte order (en_US.utf8).
  *
- * `writerAdminState` (what `gbrain sources writer status` returns as the reviewed `--expected-state`) and
+ * `writerAdminState` (what `tenxbrain sources writer status` returns as the reviewed `--expected-state`) and
  * `assertWriterAdminState` (what every administrative request checks it against, through `readWriterAdminState`) must
  * hash the same text. With source ids `a-b` and `aa` the two orders differ under en_US.utf8 (`aa` before `a-b`) and under
  * `COLLATE "C"` (`a-b` before `aa`), so a digest taken in one order is refused in the other.

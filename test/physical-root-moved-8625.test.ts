@@ -38,14 +38,14 @@ const refusal = (promise: Promise<unknown>): Promise<Refusal | null> => promise.
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 
 for (const kind of testBackends()) describe(`#8625 a moved managed checkout names its way back (${kind})`, () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-moved-root-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-moved-root-')));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }
   }, 120_000);
   afterAll(async () => {
-    await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine));
     if (close) await close(); else await engine.disconnect();
     rmSync(directory, { recursive: true, force: true });
   });
@@ -60,7 +60,7 @@ for (const kind of testBackends()) describe(`#8625 a moved managed checkout name
       git(root, 'init', '-q', '-b', 'main'); git(root, 'config', 'user.name', 'Example'); git(root, 'config', 'user.email', 'example@example.invalid');
       git(root, 'config', 'commit.gpgsign', 'false'); git(root, 'add', '-A'); git(root, 'commit', '-qm', 'init');
     }
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       const ids = subs.map((_, i) => `moved-${tag}-${i}`);
       for (const [i, sub] of subs.entries()) {
@@ -85,11 +85,11 @@ for (const kind of testBackends()) describe(`#8625 a moved managed checkout name
     hosts: await engine.executeRaw('SELECT worktree_id,local_path,coordination_path FROM persistence_host_bindings ORDER BY worktree_id'),
     sources: await engine.executeRaw('SELECT id,local_path FROM sources ORDER BY id'),
   });
-  /** Runs a refusal's fix chain as an operator would once the user agreed: plain commands as argv, gbrain steps through the lifecycle. */
+  /** Runs a refusal's fix chain as an operator would once the user agreed: plain commands as argv, tenxbrain steps through the lifecycle. */
   async function runFix(fix: Action | undefined): Promise<void> {
     for (let step = fix; step; step = step.then) {
       const argv = step.argv!;
-      if (argv[0] !== 'gbrain') { execFileSync(argv[0], argv.slice(1)); continue; }
+      if (argv[0] !== 'tenxbrain') { execFileSync(argv[0], argv.slice(1)); continue; }
       const path = argv.includes('--path') ? argv[argv.indexOf('--path') + 1] : argv[4];
       if (argv[2] === 'add') await add(argv[3], path);
       else if (argv[2] === 'set-path') await setPath(argv[3], path);
@@ -133,10 +133,10 @@ for (const kind of testBackends()) describe(`#8625 a moved managed checkout name
       expect(error!.message).toMatch(/stamp.*missing/i);
       expect(error!.message).toContain('--confirm-relocated-root');
       expect(error!.message).not.toMatch(/source ''|another owner/);
-      expect(error!.suggestion).toContain('gbrain sources add src-b --path <new-path>');
-      expect(error!.suggestion).toContain('gbrain sources writer deactivate --dry-run');
-      expect(error!.suggestion).toContain('gbrain sources writer claim src-b');
-      expect(error!.suggestion).toContain('gbrain sources writer activate --confirm-quiesced');
+      expect(error!.suggestion).toContain('tenxbrain sources add src-b --path <new-path>');
+      expect(error!.suggestion).toContain('tenxbrain sources writer deactivate --dry-run');
+      expect(error!.suggestion).toContain('tenxbrain sources writer claim src-b');
+      expect(error!.suggestion).toContain('tenxbrain sources writer activate --confirm-quiesced');
       expect(error!.suggestion).toMatch(/never remove.*ownership markers/i);
     }
     expect(await getWorktreeBinding(engine, 'src-b')).toBeNull();
@@ -178,7 +178,7 @@ for (const kind of testBackends()) describe(`#8625 a moved managed checkout name
       const error = await refusal(addAt(sub, ...flags));
       expect(error).toMatchObject({ code: 'recovery_required', detail: 'unbound_recreated_root', docs: 'docs/guides/write-refusals.md#unbound-recreated-root' });
       expect(error!.message).toContain(checkout);
-      expect(error!.suggestion).toContain('gbrain sources add src-sub --path <new-path>');
+      expect(error!.suggestion).toContain('tenxbrain sources add src-sub --path <new-path>');
       expect(error!.suggestion).toContain(sub);
     }
     const nested = join(checkout, 'nested-repo');
@@ -340,9 +340,9 @@ for (const kind of testBackends()) describe(`#8625 a moved managed checkout name
       const error = await refusal(add(`${f.source}-b`, copy, dryRun));
       expect(error).toMatchObject({ code: 'recovery_required', detail: 'physical_root_moved' });
       expect(error!.message).toContain(f.root);
-      expect(error!.suggestion).toContain('gbrain sources writer deactivate --dry-run');
+      expect(error!.suggestion).toContain('tenxbrain sources writer deactivate --dry-run');
       expect(error!.suggestion).not.toContain('mv ');
-      expect(error!.fix!.argv).toEqual(['gbrain', 'sources', 'writer', 'deactivate', '--dry-run']);
+      expect(error!.fix!.argv).toEqual(['tenxbrain', 'sources', 'writer', 'deactivate', '--dry-run']);
     }
   }), 120_000);
 
@@ -396,7 +396,7 @@ for (const kind of testBackends()) describe(`#8625 a moved managed checkout name
   test('repo-less classic brain: a moved folder is a plain set-path, unchanged', async () => {
     const home = join(directory, randomUUID()), root = join(home, 'notes'), moved = join(home, 'notes-moved'); mkdirSync(root, { recursive: true });
     const source = `classic-${randomUUID().slice(0, 8)}`;
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [source, root]);
       renameSync(root, moved);
@@ -407,15 +407,15 @@ for (const kind of testBackends()) describe(`#8625 a moved managed checkout name
 });
 
 if (testBackends().includes('pglite')) describe('#8625 a remote page write never sees the moved checkout\'s paths (pglite, pre-activation)', () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-moved-remote-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-moved-remote-')));
   let engine: PGLiteEngine;
   beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
-  afterAll(async () => { await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine)); await engine.disconnect(); rmSync(directory, { recursive: true, force: true }); });
+  afterAll(async () => { await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine)); await engine.disconnect(); rmSync(directory, { recursive: true, force: true }); });
 
   test('remote put_page to a source whose folder holds a moved stamp refuses without a path or worktree id', async () => {
     const home = join(directory, 'home'), root = join(directory, 'brains', 'old-root'), moved = join(directory, 'brains', 'new-root');
     mkdirSync(root, { recursive: true });
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_SOURCE: undefined }, async () => {
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.setConfig('sync.write_through', 'true');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['source-a', root]);
@@ -436,7 +436,7 @@ if (testBackends().includes('pglite')) describe('#8625 a remote page write never
 });
 
 if (testBackends().includes('pglite')) describe('#8625 a remote page write never sees the moved checkout\'s paths (pglite, activated brain)', () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-moved-remote-active-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-moved-remote-active-')));
   let engine: PGLiteEngine;
   beforeAll(async () => { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); }, 120_000);
   afterAll(async () => { await engine.disconnect(); rmSync(directory, { recursive: true, force: true }); });
@@ -444,7 +444,7 @@ if (testBackends().includes('pglite')) describe('#8625 a remote page write never
   test('remote put_page to an unbound source above a moved bound checkout refuses without a path or worktree id', async () => {
     const home = join(directory, 'home'), parent = join(directory, 'brains', 'a'), root = join(parent, 'brain'), aside = join(directory, 'brains', 'aside');
     mkdirSync(root, { recursive: true }); writeFileSync(join(root, 'alice-example.md'), '# Alice Example\n\nA note.\n');
-    await withEnv({ GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined }, async () => {
       try {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', ['source-a', root]);

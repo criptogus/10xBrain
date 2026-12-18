@@ -104,10 +104,10 @@ export function withShallowFetchLock<T>(
 ): { acquired: true; value: T } | { acquired: false } {
   const common = gitSync(root, ['rev-parse', '--git-common-dir']);
   const gitDir = common.ok && common.out.trim() ? resolve(root, common.out.trim()) : join(root, '.git');
-  const lockDir = join(gitDir, 'gbrain-deepen.lock');
+  const lockDir = join(gitDir, 'tenxbrain-deepen.lock');
   const token = `${process.pid}-${process.hrtime.bigint()}-${Math.random().toString(36).slice(2, 10)}`;
   const ownerFile = `owner-${token}`;
-  const tmpDir = join(gitDir, `gbrain-deepen.tmp.${token}`);
+  const tmpDir = join(gitDir, `tenxbrain-deepen.tmp.${token}`);
   const waitMs = Math.max(1000, waitTimeoutSeconds * 1000);
   const corruptStaleMs = Math.max(waitMs + 30_000, 90_000);
   const deadline = Date.now() + waitMs;
@@ -276,7 +276,7 @@ export function resolveMergeBase(opts: {
   return {
     ok: false,
     deepened: 'timeout',
-    fetchError: 'timed out waiting for gbrain-deepen.lock',
+    fetchError: 'timed out waiting for tenxbrain-deepen.lock',
     timeoutSeconds: lockWaitSeconds,
   };
 }

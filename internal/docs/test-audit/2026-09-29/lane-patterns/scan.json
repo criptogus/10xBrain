@@ -92,7 +92,7 @@
   ],
   [
    "test/v0_37_fix_wave.serial.test.ts",
-   "GBrainConfig type includes voyage_api_key field (TS compile guard)"
+   "TenxBrainConfig type includes voyage_api_key field (TS compile guard)"
   ],
   [
    "test/core/background-work.test.ts",
@@ -277,7 +277,7 @@
   ],
   [
    "test/bootstrap-uninstall.serial.test.ts",
-   "GBRAIN_HOME + homeExplicit but home outside the workspace \u2192 HOME_GUARD",
+   "TENX_HOME + homeExplicit but home outside the workspace \u2192 HOME_GUARD",
    5,
    [
     "expectRefusal",
@@ -287,7 +287,7 @@
   ],
   [
    "test/bootstrap-uninstall.serial.test.ts",
-   "GBRAIN_HOME + homeExplicit but missing gbrain-home signature \u2192 HOME_GUARD",
+   "TENX_HOME + homeExplicit but missing tenxbrain-home signature \u2192 HOME_GUARD",
    18,
    [
     "expectRefusal",
@@ -1228,7 +1228,7 @@
   ],
   [
    "test/pg-access-classify.test.ts",
-   "run_command argv[0] is always gbrain",
+   "run_command argv[0] is always tenxbrain",
    8,
    [
     "classifyPgAccessError",
@@ -1535,7 +1535,7 @@
   ],
   [
    "test/supervisor-configuration-blocked.test.ts",
-   "managed spawns leave GBRAIN_SUPERVISED to the owner and always hand off the status channel",
+   "managed spawns leave TENX_SUPERVISED to the owner and always hand off the status channel",
    1,
    []
   ],
@@ -1694,17 +1694,17 @@
    6,
    [
     "expectServedBy",
-    "gbrain"
+    "tenxbrain"
    ]
   ],
   [
    "test/e2e/mounts-routing-pglite.test.ts",
-   "(3) .gbrain-mount dotfile in an UNRELATED cwd routes to the named mount (tier 3)",
+   "(3) .tenxbrain-mount dotfile in an UNRELATED cwd routes to the named mount (tier 3)",
    4,
    [
     "dirWithDotfile",
     "expectServedBy",
-    "gbrain"
+    "tenxbrain"
    ]
   ],
   [
@@ -1714,23 +1714,23 @@
    [
     "dirWithDotfile",
     "expectServedBy",
-    "gbrain",
+    "tenxbrain",
     "mkdirSync"
    ]
   ],
   [
    "test/e2e/mounts-routing-pglite.test.ts",
-   "(5) upper tiers: GBRAIN_BRAIN_ID (tier 2) beats dotfile; --brain flag (tier 1) beats env",
+   "(5) upper tiers: TENX_BRAIN_ID (tier 2) beats dotfile; --brain flag (tier 1) beats env",
    20,
    [
     "dirWithDotfile",
     "expectServedBy",
-    "gbrain"
+    "tenxbrain"
    ]
   ],
   [
    "test/e2e/openclaw-plugin-load-real.test.ts",
-   "${flagged.stdout}\\n${flagged.stderr}`)) {\n    return runOpenclaw(['plugins', 'inspect', id, '--json'], { timeoutMs: 30_000 });\n  }\n  return flagged;\n}\n\nfunction cleanup() {\n  if (!OPENCLAW) return;\n\n\n  try {\n    runOpenclaw(['plugins', 'uninstall', '--force', PLUGIN_ID], { timeoutMs: 30_000 });\n  } catch {  }\n  try {\n    if (existsSync(PROFILE_DIR)) rmSync(PROFILE_DIR, { recursive: true, force: true });\n  } catch {  }\n  try {\n    if (fixtureDir && existsSync(fixtureDir)) rmSync(fixtureDir, { recursive: true, force: true });\n  } catch {  }\n}\n\ndescribe('openclaw-plugin-load-real (Tier 2 e2e)', () => {\n  beforeAll(async () => {\n    if (SKIP) {\n      console.warn(SKIP_MSG);\n      return;\n    }\n\n    repoRoot = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' })\n      .stdout.trim();\n    if (!repoRoot) throw new Error('not in a git repo \u2014 cannot resolve plugin source path');\n\n    fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-ctx-plugin-real-'));\n\n    const fixtureTemplate = join(repoRoot, 'test', 'fixtures', 'openclaw-plugin-real');\n    writeFileSync(\n      join(fixtureDir, 'package.json'),\n      readFileSync(join(fixtureTemplate, 'package.json.template'), 'utf8'),\n    );\n    writeFileSync(\n      join(fixtureDir, 'openclaw.plugin.json'),\n      readFileSync(join(fixtureTemplate, 'openclaw.plugin.json.template'), 'utf8'),\n    );\n\n\n\n\n\n\n\n\n\n\n\n\n\n    const buildResult = spawnSync(\n      'bun',\n      [\n        'build',\n        join(repoRoot, 'src', 'openclaw-context-engine.ts'),\n        '--target=bun',\n        '--outdir',\n        fixtureDir,\n        '--entry-naming',\n        '[dir]/entry.[ext]',\n      ],\n      { encoding: 'utf8', timeout: 60_000 },\n    );\n    if (buildResult.status !== 0) {\n      throw new Error(`bun build failed (exit ${buildResult.status}): ${buildResult.stderr}`);\n    }\n    if (!existsSync(join(fixtureDir, 'entry.js'))) {\n      throw new Error('bun build did not produce entry.js');\n    }\n\n\n\n\n\n    const install = runOpenclaw([\n      'plugins', 'install',\n      '--link',\n      '--dangerously-force-unsafe-install',\n      fixtureDir,\n    ], { timeoutMs: 60_000 });\n    if (install.exitCode !== 0) {\n      throw new Error(\n        `openclaw plugins install failed (exit ${install.exitCode}).\\n` +\n        `stdout: ${install.stdout}\\nstderr: ${install.stderr}",
+   "${flagged.stdout}\\n${flagged.stderr}`)) {\n    return runOpenclaw(['plugins', 'inspect', id, '--json'], { timeoutMs: 30_000 });\n  }\n  return flagged;\n}\n\nfunction cleanup() {\n  if (!OPENCLAW) return;\n\n\n  try {\n    runOpenclaw(['plugins', 'uninstall', '--force', PLUGIN_ID], { timeoutMs: 30_000 });\n  } catch {  }\n  try {\n    if (existsSync(PROFILE_DIR)) rmSync(PROFILE_DIR, { recursive: true, force: true });\n  } catch {  }\n  try {\n    if (fixtureDir && existsSync(fixtureDir)) rmSync(fixtureDir, { recursive: true, force: true });\n  } catch {  }\n}\n\ndescribe('openclaw-plugin-load-real (Tier 2 e2e)', () => {\n  beforeAll(async () => {\n    if (SKIP) {\n      console.warn(SKIP_MSG);\n      return;\n    }\n\n    repoRoot = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' })\n      .stdout.trim();\n    if (!repoRoot) throw new Error('not in a git repo \u2014 cannot resolve plugin source path');\n\n    fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-ctx-plugin-real-'));\n\n    const fixtureTemplate = join(repoRoot, 'test', 'fixtures', 'openclaw-plugin-real');\n    writeFileSync(\n      join(fixtureDir, 'package.json'),\n      readFileSync(join(fixtureTemplate, 'package.json.template'), 'utf8'),\n    );\n    writeFileSync(\n      join(fixtureDir, 'openclaw.plugin.json'),\n      readFileSync(join(fixtureTemplate, 'openclaw.plugin.json.template'), 'utf8'),\n    );\n\n\n\n\n\n\n\n\n\n\n\n\n\n    const buildResult = spawnSync(\n      'bun',\n      [\n        'build',\n        join(repoRoot, 'src', 'openclaw-context-engine.ts'),\n        '--target=bun',\n        '--outdir',\n        fixtureDir,\n        '--entry-naming',\n        '[dir]/entry.[ext]',\n      ],\n      { encoding: 'utf8', timeout: 60_000 },\n    );\n    if (buildResult.status !== 0) {\n      throw new Error(`bun build failed (exit ${buildResult.status}): ${buildResult.stderr}`);\n    }\n    if (!existsSync(join(fixtureDir, 'entry.js'))) {\n      throw new Error('bun build did not produce entry.js');\n    }\n\n\n\n\n\n    const install = runOpenclaw([\n      'plugins', 'install',\n      '--link',\n      '--dangerously-force-unsafe-install',\n      fixtureDir,\n    ], { timeoutMs: 60_000 });\n    if (install.exitCode !== 0) {\n      throw new Error(\n        `openclaw plugins install failed (exit ${install.exitCode}).\\n` +\n        `stdout: ${install.stdout}\\nstderr: ${install.stderr}",
    3,
    [
     "cleanup"
@@ -2291,7 +2291,7 @@
   ],
   [
    "test/v0_37_fix_wave.serial.test.ts",
-   "GBrainConfig type includes voyage_api_key field (TS compile guard)"
+   "TenxBrainConfig type includes voyage_api_key field (TS compile guard)"
   ],
   [
    "test/core/background-work.test.ts",

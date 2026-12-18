@@ -51,7 +51,7 @@ function share(rows: FilterHintInput['rows'], type: string): number {
 export async function filterHint(input: FilterHintInput): Promise<Notice | null> {
   const q = words(input.query);
   const named = input.packTypes.filter(t => typeForms(t).some(form => q.includes(` ${form} `)));
-  const cli = (args: string[]) => ['gbrain', input.op, input.query, ...args];
+  const cli = (args: string[]) => ['tenxbrain', input.op, input.query, ...args];
   if (!input.filtered.types) {
     for (const type of named) {
       if (share(input.rows, type) >= 0.8 || !await input.hasPages(type).catch(err => { if (input.activeDates?.until) rethrowCapabilityRefusal(err); return false; })) continue;

@@ -1,6 +1,6 @@
 /**
  * Postgres E2E for the common-word auto-mention gate + batched prune repair
- * (`gbrain repair prune-noisy-mentions`).
+ * (`tenxbrain repair prune-noisy-mentions`).
  *
  * Verifies:
  * 1. The batched DELETE subquery plans against `idx_links_to` with no Sort node

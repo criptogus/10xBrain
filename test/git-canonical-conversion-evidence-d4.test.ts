@@ -87,7 +87,7 @@ async function decide(brain: ManagedBrain, dir: string, picks: Record<string, Co
 
 for (const backend of testBackends()) describe(`[${backend}] conversion by content evidence (convergence PR A)`, () => {
   const databaseUrl = backend === 'postgres' ? requirePostgresTestDatabase() : undefined;
-  const outside = () => { const dir = mkdtempSync(join(tmpdir(), 'gbrain-conversion-files-')); return { dir, done: () => rmSync(dir, { recursive: true, force: true }) }; };
+  const outside = () => { const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-conversion-files-')); return { dir, done: () => rmSync(dir, { recursive: true, force: true }) }; };
 
   test('d4 and the timestamp trap: each page goes to the side that moved, and the undecided ones wait on a decisions file bound into the hash', () => managedBrain(async brain => {
     const { engine, root } = brain;
@@ -122,7 +122,7 @@ for (const backend of testBackends()) describe(`[${backend}] conversion by conte
       const final = await planGitConversion(engine, 'default', { decisions: again });
       // The printed apply carries the decisions file the hash binds, so running it exactly as printed applies.
       const printed = await cli(engine, ['default', '--to', 'git', '--dry-run', '--decisions', join(files.dir, 'decisions.json')]);
-      expect(printed.apply).toEqual(['gbrain', 'sources', 'canonical', 'default', '--to', 'git', '--apply', '--expect', final.preview.preview_hash, '--decisions', join(files.dir, 'decisions.json')]);
+      expect(printed.apply).toEqual(['tenxbrain', 'sources', 'canonical', 'default', '--to', 'git', '--apply', '--expect', final.preview.preview_hash, '--decisions', join(files.dir, 'decisions.json')]);
       expect(again).toHaveLength(2);
       expect(await cli(engine, [...printed.apply.slice(3), '--no-embed', '--no-extract'])).toMatchObject({ status: 'converted', reclassified: [] });
       expect(await body(engine, 'notes/file')).toContain(GIT_EDIT('notes/file'));
@@ -219,7 +219,7 @@ for (const backend of testBackends()) describe(`[${backend}] conversion by conte
       expect(String(error)).toContain('stopped in the second strict pass');
       const recovery = conversionRecovery(error)!;
       expect(recovery).toMatchObject({ mode: 'git', phase: 'strict_pass_2', accepted: { adopted: 2, withheld: 0 }, push: { state: expect.any(String) },
-        rollback: [['gbrain', 'sources', 'reindex', 'default', '--from-git', '--dry-run'], ['gbrain', 'sources', 'canonical', 'default', '--to', 'mixed', '--dry-run']] });
+        rollback: [['tenxbrain', 'sources', 'reindex', 'default', '--from-git', '--dry-run'], ['tenxbrain', 'sources', 'canonical', 'default', '--to', 'mixed', '--dry-run']] });
       expect(recovery.commits).toEqual(conversionShas(root, base));
       expect(recovery.commits.length).toBeGreaterThan(0);
 
@@ -246,7 +246,7 @@ for (const backend of testBackends()) describe(`[${backend}] conversion by conte
       expect(written.written.approval).toBe(approvalFile);
       expect(statSync(approvalFile).mode & 0o777).toBe(0o600);
       const approval = await readConversionApproval(engine, approvalFile, 'default');
-      expect(approval).toMatchObject({ kind: 'gbrain-conversion-approval', decisions: decisions.map(d => ({ slug: d.slug })) });
+      expect(approval).toMatchObject({ kind: 'tenxbrain-conversion-approval', decisions: decisions.map(d => ({ slug: d.slug })) });
       expect(approval).toEqual(conversionApproval(await planGitConversion(engine, 'default', { decisions })));
 
       writeFileSync(join(root, 'notes/db.md'), note('notes/db', 'A commit that landed after the approval.'));

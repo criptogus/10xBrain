@@ -1,5 +1,5 @@
 /**
- * #5872: `gbrain models` reported `models.eval.longmemeval` on the reasoning
+ * #5872: `tenxbrain models` reported `models.eval.longmemeval` on the reasoning
  * tier while the nightly quality probe answered on the Anthropic fallback,
  * and no judge-slot route appeared at all. The report now carries the
  * probe's routes as the probe resolves them: the reader and extractor from
@@ -43,7 +43,7 @@ function configureBrainGateway(): void {
 /** The block's label: this process's keys, not the daemon's env file under `home`. */
 function environmentNote(home: string): string {
   return "Slot availability, substitutes and key-aware defaults are judged from this process's environment; " +
-    `a provider key set only in ${join(home, '.gbrain', 'env')} (sourced by the autopilot daemon's launcher) reads here as unavailable.`;
+    `a provider key set only in ${join(home, '.tenxbrain', 'env')} (sourced by the autopilot daemon's launcher) reads here as unavailable.`;
 }
 
 async function captureModels(engine: StubConfigEngine, args: string[], home?: string): Promise<string> {
@@ -54,7 +54,7 @@ async function captureModels(engine: StubConfigEngine, args: string[], home?: st
     return true;
   }) as typeof process.stdout.write;
   try {
-    await withEnv({ GBRAIN_MODEL: undefined, ...(home ? { GBRAIN_HOME: home } : {}) }, () => runModels(engine as never, args));
+    await withEnv({ TENX_MODEL: undefined, ...(home ? { TENX_HOME: home } : {}) }, () => runModels(engine as never, args));
   } finally {
     process.stdout.write = originalWrite;
   }
@@ -65,7 +65,7 @@ afterEach(() => {
   resetGateway();
 });
 
-describe('gbrain models — nightly quality probe routes', () => {
+describe('tenxbrain models — nightly quality probe routes', () => {
   test('JSON: reader and extractor match their report rows, each slot names its origin', async () => {
     configureBrainGateway();
     const home = emptyHome();

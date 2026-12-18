@@ -5,7 +5,7 @@ export async function goodScoped(engine: any, slug: string, sourceId?: string): 
 }
 // GOOD: unscoped read with an explicit opt-out marker (read-only first-match semantics).
 export async function goodMarked(engine: any, slug: string): Promise<void> {
-  const page = await engine.getPage(slug); // gbrain-allow-unscoped-getpage: read-only probe, first-match semantics documented
+  const page = await engine.getPage(slug); // tenxbrain-allow-unscoped-getpage: read-only probe, first-match semantics documented
   if (page) await engine.putPage(slug, { title: page.title }, { sourceId: 'default' });
 }
 // GOOD: inner ternary INSIDE a scoped opts object — always source-scoped, must

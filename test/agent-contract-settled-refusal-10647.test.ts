@@ -25,7 +25,7 @@ const minsAgo = (m: number) => new Date(now - m * 60_000).toISOString();
 
 let root = '';
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'gbrain-10647-'));
+  root = mkdtempSync(join(tmpdir(), 'tenxbrain-10647-'));
 });
 afterAll(() => {
   if (root) rmSync(root, { recursive: true, force: true });
@@ -71,7 +71,7 @@ describe('agentContractCheck settles destructive refusals (#10647)', () => {
 });
 
 describe('requireConsent exit-0 confirmation logging (#10647)', () => {
-  function runSubprocess(gbrainHome: string, exitCode: number, repeat = 1) {
+  function runSubprocess(tenxbrainHome: string, exitCode: number, repeat = 1) {
     const script = `
       import { requireConsent } from './src/core/consent.ts';
       for (let i = 0; i < ${repeat}; i++) {
@@ -83,7 +83,7 @@ describe('requireConsent exit-0 confirmation logging (#10647)', () => {
           why: 'test',
           risk: 'test',
           user_message: 'test',
-          argv: ['gbrain', 'repair', 'provenance', '--yes'],
+          argv: ['tenxbrain', 'repair', 'provenance', '--yes'],
           args: ['--yes'],
         }, { interactive: false, preapprovals: {} });
       }
@@ -93,13 +93,13 @@ describe('requireConsent exit-0 confirmation logging (#10647)', () => {
       cwd: process.cwd(),
       encoding: 'utf8',
       timeout: 30_000,
-      env: { ...process.env, GBRAIN_HOME: gbrainHome },
+      env: { ...process.env, TENX_HOME: tenxbrainHome },
     });
   }
 
   test('exit 0 writes confirmed event and settles an earlier destructive refusal without listener leak', async () => {
-    const gbrainHome = join(root, 'home-ok');
-    await withEnv({ GBRAIN_HOME: gbrainHome }, () => {
+    const tenxbrainHome = join(root, 'home-ok');
+    await withEnv({ TENX_HOME: tenxbrainHome }, () => {
       recordAgentContractEvent({
         command: 'repair provenance',
         transport: 'cli',
@@ -109,18 +109,18 @@ describe('requireConsent exit-0 confirmation logging (#10647)', () => {
       });
     });
 
-    const proc = runSubprocess(gbrainHome, 0, 12);
+    const proc = runSubprocess(tenxbrainHome, 0, 12);
     expect(proc.status).toBe(0);
     expect(proc.stderr).not.toContain('MaxListenersExceededWarning');
 
-    const events = await withEnv({ GBRAIN_HOME: gbrainHome }, () => readAgentContractEvents(Infinity));
+    const events = await withEnv({ TENX_HOME: tenxbrainHome }, () => readAgentContractEvents(Infinity));
     expect(events.some((e) => e.command === 'repair provenance' && e.outcome === 'confirmed')).toBe(true);
     expect(agentContractCheck(events).status).toBe('ok');
   });
 
   test('non-zero exit does not write a confirmed event and leaves the refusal unsettled', async () => {
-    const gbrainHome = join(root, 'home-fail');
-    await withEnv({ GBRAIN_HOME: gbrainHome }, () => {
+    const tenxbrainHome = join(root, 'home-fail');
+    await withEnv({ TENX_HOME: tenxbrainHome }, () => {
       recordAgentContractEvent({
         command: 'repair provenance',
         transport: 'cli',
@@ -130,10 +130,10 @@ describe('requireConsent exit-0 confirmation logging (#10647)', () => {
       });
     });
 
-    const proc = runSubprocess(gbrainHome, 1, 1);
+    const proc = runSubprocess(tenxbrainHome, 1, 1);
     expect(proc.status).toBe(1);
 
-    const events = await withEnv({ GBRAIN_HOME: gbrainHome }, () => readAgentContractEvents(Infinity));
+    const events = await withEnv({ TENX_HOME: tenxbrainHome }, () => readAgentContractEvents(Infinity));
     expect(events.some((e) => e.outcome === 'confirmed')).toBe(false);
     expect(agentContractCheck(events).status).toBe('warn');
   });
@@ -160,38 +160,38 @@ describe('migrate graduation settles its destructive consent refusal (#10647)', 
   };
   const quietDeps = (api: Record<string, unknown>) => ({
     api: api as never,
-    env: { GBRAIN_TARGET_URL: 'postgresql://db.acme-example.test:5432/brain' },
+    env: { TENX_TARGET_URL: 'postgresql://db.acme-example.test:5432/brain' },
     out: () => {},
     err: () => {},
     signal: new AbortController().signal,
   });
 
   test('approved migration settles prior refusal, while plan, failed, and rolled_back runs do not', async () => {
-    const gbrainHome = join(root, 'home-migrate');
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    const tenxbrainHome = join(root, 'home-migrate');
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       const refuseCode = await runMigrateGraduation(
-        ['--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL', '--json'],
+        ['--to', 'postgres', '--url-env', 'TENX_TARGET_URL', '--json'],
         quietDeps({ planGraduation: async () => fakePlan }),
       );
       expect(refuseCode).toBe(3);
       expect(agentContractCheck(readAgentContractEvents(Infinity)).status).toBe('warn');
 
       const planCode = await runMigrateGraduation(
-        ['--plan', '--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL', '--json'],
+        ['--plan', '--to', 'postgres', '--url-env', 'TENX_TARGET_URL', '--json'],
         quietDeps({ planGraduation: async () => fakePlan }),
       );
       expect(planCode).toBe(0);
       expect(agentContractCheck(readAgentContractEvents(Infinity)).status).toBe('warn');
 
       const rolledBackCode = await runMigrateGraduation(
-        ['--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL', '--yes', '--expect', fakePlan.planHash, '--json'],
+        ['--to', 'postgres', '--url-env', 'TENX_TARGET_URL', '--yes', '--expect', fakePlan.planHash, '--json'],
         quietDeps({ runGraduation: async () => ({ ...baseReceipt, state: 'rolled_back' }) }),
       );
       expect(rolledBackCode).toBe(0);
       expect(agentContractCheck(readAgentContractEvents(Infinity)).status).toBe('warn');
 
       const okCode = await runMigrateGraduation(
-        ['--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL', '--yes', '--expect', fakePlan.planHash, '--json'],
+        ['--to', 'postgres', '--url-env', 'TENX_TARGET_URL', '--yes', '--expect', fakePlan.planHash, '--json'],
         quietDeps({ runGraduation: async () => baseReceipt }),
       );
       expect(okCode).toBe(0);
@@ -202,14 +202,14 @@ describe('migrate graduation settles its destructive consent refusal (#10647)', 
     });
 
     const failHome = join(root, 'home-migrate-fail');
-    await withEnv({ GBRAIN_HOME: failHome }, async () => {
+    await withEnv({ TENX_HOME: failHome }, async () => {
       const refuseCode = await runMigrateGraduation(
-        ['--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL', '--json'],
+        ['--to', 'postgres', '--url-env', 'TENX_TARGET_URL', '--json'],
         quietDeps({ planGraduation: async () => fakePlan }),
       );
       expect(refuseCode).toBe(3);
       const failCode = await runMigrateGraduation(
-        ['--to', 'postgres', '--url-env', 'GBRAIN_TARGET_URL', '--yes', '--expect', fakePlan.planHash, '--json'],
+        ['--to', 'postgres', '--url-env', 'TENX_TARGET_URL', '--yes', '--expect', fakePlan.planHash, '--json'],
         quietDeps({ runGraduation: async () => { throw new Error('copy failed'); }, writeError: () => 1 }),
       );
       expect(failCode).toBe(1);
@@ -222,7 +222,7 @@ describe('migrate graduation settles its destructive consent refusal (#10647)', 
     });
 
     const replayHome = join(root, 'home-migrate-resume-replay');
-    await withEnv({ GBRAIN_HOME: replayHome }, async () => {
+    await withEnv({ TENX_HOME: replayHome }, async () => {
       recordAgentContractEvent({
         command: 'migrate',
         transport: 'cli',

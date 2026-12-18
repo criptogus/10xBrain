@@ -8,7 +8,7 @@
  *    test/engine-parity/harness.ts).
  *  - Regression: an engine that snapshots the wrong fields, orders history
  *    differently, reverts the wrong source's row, or drifts on
- *    (source, storage_path) upsert identity — page history, `gbrain
+ *    (source, storage_path) upsert identity — page history, `tenxbrain
  *    revert`, enrichment sidecars and image assets all read these.
  *  - Why existing coverage misses it: test/e2e/engine-parity.test.ts skips
  *    entirely without Postgres and has no versions/raw/files cases;

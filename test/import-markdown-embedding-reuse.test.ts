@@ -98,7 +98,7 @@ describe('markdown import reuses unchanged chunk vectors (A13)', () => {
 
   test('a page with protected fences reuses only vectors with a recorded input, and the fence text reaches no chunk (#6961)', async () => {
     const slug = 'notes/reuse-protected';
-    const fence = '\n<!--- gbrain:takes:begin -->\nPRIVATE_CANARY\n<!--- gbrain:takes:end -->\n';
+    const fence = '\n<!--- tenxbrain:takes:begin -->\nPRIVATE_CANARY\n<!--- tenxbrain:takes:end -->\n';
     await importFromContent(engine, slug, page('Protected', ['alpha', 'bravo', 'charlie'], fence));
     embedded = [];
     await importFromContent(engine, slug, page('Protected', ['alpha', 'bravo', 'delta'], fence));

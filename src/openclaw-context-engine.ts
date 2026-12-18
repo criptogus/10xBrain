@@ -1,21 +1,21 @@
 /**
- * OpenClaw plugin entry point for gbrain-context engine.
+ * OpenClaw plugin entry point for tenxbrain-context engine.
  *
  * Registers a deterministic context engine that injects live temporal/spatial
  * context on every turn. Prevents the "time warp" bug class where compacted
  * sessions lose track of the user's current time, location, and state.
  *
  * Enable in openclaw.json:
- *   plugins.slots.contextEngine: "gbrain-context-engine"
+ *   plugins.slots.contextEngine: "tenxbrain-context-engine"
  * For tail_ephemeral Layout A on OpenClaw >= 2026.12.4 (where before_model_request
  * carries conversationAccess: true), also set both hooks.allowModelRequest: true and
- * hooks.allowConversationAccess: true under plugins.entries.gbrain-context-engine.
+ * hooks.allowConversationAccess: true under plugins.entries.tenxbrain-context-engine.
  *
  * @module
  */
 
 /**
- * OpenClaw plugin entry — registers gbrain-context engine.
+ * OpenClaw plugin entry — registers tenxbrain-context engine.
  *
  * This file is discovered via the `openclaw.extensions` field in package.json.
  * It requires the OpenClaw plugin SDK at runtime (available when loaded by the
@@ -25,7 +25,7 @@
 
 import { lstatSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
-import { createGBrainContextEngine, ENGINE_ID, ENGINE_NAME, ENGINE_API_VERSION, type ContextEngine } from './core/context-engine.ts';
+import { createTenxBrainContextEngine, ENGINE_ID, ENGINE_NAME, ENGINE_API_VERSION, type ContextEngine } from './core/context-engine.ts';
 import { createUnfoldTool, foldingOptionsFromPluginConfig, getSharedFoldStore, resolveContextFoldingConfig, type PluginFoldingConfigInput, type UnfoldToolDefinition } from './core/context/folding.ts';
 import type { ResolveEntitiesFn } from './core/context/reflex.ts';
 import { injectDynamicTailIntoModelRequest } from './core/context/model-request-tail.ts';
@@ -137,7 +137,7 @@ interface PluginCtx {
   [key: string]: unknown;
 }
 
-export const CONTEXT_DISABLED_SENTINEL = '.gbrain-context-disabled';
+export const CONTEXT_DISABLED_SENTINEL = '.tenxbrain-context-disabled';
 const MAX_SENTINEL_CACHE_ENTRIES = 256;
 
 function normalizeExcludedAgentIds(raw: unknown): Set<string> {
@@ -220,11 +220,11 @@ function createPassThroughContextEngine(): ContextEngine {
       };
     },
     async compact() {
-      return { ok: true, compacted: false, reason: 'gbrain_context_disabled' };
+      return { ok: true, compacted: false, reason: 'tenxbrain_context_disabled' };
     },
     async unfold(params) {
       const id = typeof params?.id === 'string' ? params.id : '';
-      return { ok: false, code: 'fold_not_found', id, message: 'GBrain context disabled for this agent or workspace.' };
+      return { ok: false, code: 'fold_not_found', id, message: 'TenxBrain context disabled for this agent or workspace.' };
     },
   };
 }
@@ -249,7 +249,7 @@ function readHookCapabilities(api: PluginApi): {
   if (!entries || typeof entries !== 'object') {
     return { canModelRequest: false, canPromptBuild: false, initialMode: 'legacy' };
   }
-  const entry = entries['gbrain-context-engine'] ?? entries[ENGINE_ID];
+  const entry = entries['tenxbrain-context-engine'] ?? entries[ENGINE_ID];
   const hooks = entry?.hooks;
   const promptModAllowed = hooks?.allowPromptModification !== false;
   const convNotBlocked = hooks?.allowConversationAccess !== false;
@@ -367,7 +367,7 @@ function registerTailEphemeralHooks(
           if (!warnedUnrecognizedShape) {
             warnedUnrecognizedShape = true;
             api.logger?.warn(
-              `GBrain tail_ephemeral before_model_request skipped unrecognized payload (${injected.reason ?? 'unknown'}) for provider=${event.provider ?? 'unknown'}; falling back to ${nextMode}`,
+              `TenxBrain tail_ephemeral before_model_request skipped unrecognized payload (${injected.reason ?? 'unknown'}) for provider=${event.provider ?? 'unknown'}; falling back to ${nextMode}`,
             );
           }
           return undefined;
@@ -391,7 +391,7 @@ export function register(api: PluginApi) {
   const foldingOpts = hostSupportsTools ? rawFoldingOpts : { ...(rawFoldingOpts ?? {}), enabled: false };
   const foldingCfg = resolveContextFoldingConfig(foldingOpts);
   if (foldingCfg.disabledReason) {
-    api.logger?.warn(`GBrain context folding disabled: ${foldingCfg.disabledReason}`);
+    api.logger?.warn(`TenxBrain context folding disabled: ${foldingCfg.disabledReason}`);
   }
   const excludedAgentIds = normalizeExcludedAgentIds(api.pluginConfig?.excludedAgentIds);
   const sentinelDisabledAgents = new Set<string>();
@@ -473,7 +473,7 @@ export function register(api: PluginApi) {
       return createPassThroughContextEngine();
     }
     if (typeof workspaceDir !== 'string' || !workspaceDir.trim() || !isAbsolute(workspaceDir)) {
-      const reason = 'GBrain context unavailable: the host must supply an absolute workspaceDir (or configure plugins.entries.gbrain-context-engine.config.workspaceDir). No brain source was selected.';
+      const reason = 'TenxBrain context unavailable: the host must supply an absolute workspaceDir (or configure plugins.entries.tenxbrain-context-engine.config.workspaceDir). No brain source was selected.';
       let warned = false;
       const warnUnavailableOnce = () => {
         if (warned) return;
@@ -512,7 +512,7 @@ export function register(api: PluginApi) {
         : typeof ctx.brainQuery === 'function'
           ? ctx.brainQuery
           : undefined;
-    return createGBrainContextEngine({
+    return createTenxBrainContextEngine({
       workspaceDir,
       resolveEntities: hostResolver,
       contextFolding: foldingOpts,
@@ -525,7 +525,7 @@ export function register(api: PluginApi) {
       logger: api.logger,
     });
   };
-  for (const id of [ENGINE_ID, 'gbrain-context-engine']) {
+  for (const id of [ENGINE_ID, 'tenxbrain-context-engine']) {
     api.registerContextEngine(id, (ctx) => {
       const engine = factory(ctx);
       return {
@@ -562,8 +562,8 @@ export function register(api: PluginApi) {
 }
 
 const entry: PluginEntry = {
-  id: 'gbrain-context-engine',
-  name: 'GBrain Context Engine',
+  id: 'tenxbrain-context-engine',
+  name: 'TenxBrain Context Engine',
   description: 'Deterministic temporal/spatial context injection on every turn',
   kind: 'context-engine',
   register,

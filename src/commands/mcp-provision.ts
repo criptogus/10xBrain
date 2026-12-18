@@ -1,5 +1,5 @@
 import type { BrainEngine } from '../core/engine.ts';
-import { GBrainOAuthProvider } from '../core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../core/sql-query.ts';
 import { resolveGrantProfile, readClientGrant, rescopeClientGrantInTransaction, validateClientGrant, grantValidationContext,
   type GrantPatch, type GrantProfileId, type ClientGrant } from '../core/grants/service.ts';
@@ -25,7 +25,7 @@ const FOLLOW_OPERATIONS = ['list_skills', 'get_skill', 'list_brain_skillpack', '
 export async function provisionHarnessGrant(engine: BrainEngine, input: ProvisionGrantInput, actor: string) {
   if (!input || typeof input.name !== 'string' || !isValidName(input.name)) throw new GrantError('invalid_grant', 'Use a lowercase connection name containing letters, numbers, underscores or hyphens');
   let adapter: ReturnType<typeof harnessAdapter>;
-  try { adapter = harnessAdapter(input.harness); } catch { throw new GrantError('invalid_grant', 'Unknown harness; use gbrain mcp adapters'); }
+  try { adapter = harnessAdapter(input.harness); } catch { throw new GrantError('invalid_grant', 'Unknown harness; use tenxbrain mcp adapters'); }
   const normalized = normalizeMcpUrl(input.url);
   if (!normalized.ok) throw new GrantError('invalid_grant', 'Pass a valid MCP endpoint URL');
   try { assertSecureEndpoint(normalized.url); } catch { throw new GrantError('invalid_grant', 'Use HTTPS or loopback HTTP without credentials or fragments'); }
@@ -42,14 +42,14 @@ export async function provisionHarnessGrant(engine: BrainEngine, input: Provisio
       if (!existing || existing.revoked) throw new GrantError('invalid_grant', '--resume requires an active --client');
       if (input.profile || input.sourceId || input.sharedSkills !== undefined || Object.keys(input.patch ?? {}).length || input.dryRun) throw new GrantError('invalid_grant', '--resume only recovers delivery; run a separate grant update to change permissions');
       const [metadata] = await sql`SELECT client_id, client_name, redirect_uris, grant_types, token_endpoint_auth_method, client_secret_expires_at FROM oauth_clients WHERE client_id = ${existing.clientId} FOR UPDATE`;
-      if (selectClientFlow(clientMetadata(metadata)) !== 'client-credentials') throw new GrantError('invalid_grant', 'Native OAuth setup uses gbrain mcp admin setup --credentials-out, not a machine credential handoff');
+      if (selectClientFlow(clientMetadata(metadata)) !== 'client-credentials') throw new GrantError('invalid_grant', 'Native OAuth setup uses tenxbrain mcp admin setup --credentials-out, not a machine credential handoff');
       if (Number(metadata.client_secret_expires_at) > 0 && Number(metadata.client_secret_expires_at) <= Math.floor(Date.now() / 1000)) throw new GrantError('invalid_grant', 'Client secret expired. Inspect the registration and arrange explicit owner-side replacement; repeating a download cannot renew it.');
       const credentials = recoverCredentialDelivery(existing.clientId, normalized.url);
       // The journal is a delivery record, never authority after secret rotation.
       // Verify the renewable credential against the current confidential client.
       try {
         if (!credentials.client_secret) throw new InvalidClientError('missing secret');
-        await new GBrainOAuthProvider({ sql }).verifyConfidentialClientSecret(existing.clientId, credentials.client_secret);
+        await new TenxBrainOAuthProvider({ sql }).verifyConfidentialClientSecret(existing.clientId, credentials.client_secret);
       } catch (error) {
         if (!(error instanceof InvalidClientError)) throw error;
         throw new Error('credential_delivery_stale: the retained handoff no longer matches the current client secret. Use the handoff from the explicit rotation; do not deliver or rotate an old secret automatically.');
@@ -106,7 +106,7 @@ export async function provisionHarnessGrant(engine: BrainEngine, input: Provisio
     const prospective = { clientId: '', clientName: input.name, revision: 0, revoked: false, ...resolved } as ClientGrant;
     validateClientGrant(prospective, await grantValidationContext(tx));
     if (input.dryRun) return { grant: prospective, before: null, dry_run: true, credentials: null as HarnessCredentials | null, credential_action: 'none' };
-    const provider = new GBrainOAuthProvider({ sql, transaction: fn => fn(sql) });
+    const provider = new TenxBrainOAuthProvider({ sql, transaction: fn => fn(sql) });
     const registered = await registerScopedClient(sql, input.name, {
         grantTypes: ['client_credentials'], scopes: prospective.scopes.join(' '), redirectUris: [], sourceId,
         federatedRead: prospective.federatedRead, tokenEndpointAuthMethod: 'client_secret_post',

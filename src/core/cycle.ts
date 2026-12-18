@@ -3,8 +3,8 @@
  *
  * Composes lint, backlinks, sync, extract, embed, and orphans into
  * one honest unit of work. Called from:
- *   - `gbrain dream` (CLI alias; one-shot cron-triggered cycle)
- *   - `gbrain autopilot` (daemon; scheduled on an interval)
+ *   - `tenxbrain dream` (CLI alias; one-shot cron-triggered cycle)
+ *   - `tenxbrain autopilot` (daemon; scheduled on an interval)
  *   - Minions `autopilot-cycle` handler (durable queue; retry + observability)
  *
  * All three converge on runCycle() so there's one source of truth for
@@ -29,11 +29,11 @@
  *
  * COORDINATION:
  *
- * Postgres: a row in gbrain_cycle_locks with a TTL (30 min). Refreshed
+ * Postgres: a row in tenxbrain_cycle_locks with a TTL (30 min). Refreshed
  * between phases via yieldBetweenPhases. Works through PgBouncer
  * transaction pooling (session-scoped pg_try_advisory_lock does not).
  *
- * PGLite / engine=null: a file lock at ~/.gbrain/cycle.lock holding
+ * PGLite / engine=null: a file lock at ~/.tenxbrain/cycle.lock holding
  * the PID + mtime. Same 30-min TTL semantics.
  *
  * LOCK-SKIP:
@@ -47,7 +47,7 @@ import { withAdmissionOrigin } from './persistence/admission-origin.ts';
 import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync, statSync, realpathSync } from 'fs';
 import { isAbsolute, join } from 'path';
 import { randomUUID } from 'node:crypto';
-import { gbrainPath, loadConfig } from './config.ts';
+import { tenxbrainPath, loadConfig } from './config.ts';
 import type { BrainEngine } from './engine.ts'; import { isReadOnlyEngine } from './read-only-state.ts';
 import { createProgress, type ProgressReporter } from './progress.ts';
 import { getCliOptions, cliOptsToProgressOptions } from './cli-options.ts';
@@ -77,7 +77,7 @@ export type CyclePhase =
   | 'patterns' | 'recompute_emotional_weight' | 'consolidate'
   // v0.36.1.0 Hindsight calibration wave:
   //  - propose_takes: LLM scans markdown prose, proposes gradeable claims
-  //    to a review queue. User accepts/rejects via `gbrain takes propose`.
+  //    to a review queue. User accepts/rejects via `tenxbrain takes propose`.
   //  - grade_takes: walks unresolved takes, retrieves evidence, asks a
   //    judge model to verdict them. Auto-resolve OFF by default (D17).
   //  - calibration_profile: aggregates the resolved subset into 2-4
@@ -106,7 +106,7 @@ export type CyclePhase =
   // v0.41 T9 lens packs:
   //  - extract_atoms: per-source Haiku extraction of atoms from
   //    transcripts/articles/meetings into atom-typed pages. Gated on the
-  //    active pack's `phases:` declaration (gbrain-creator or gbrain-
+  //    active pack's `phases:` declaration (tenxbrain-creator or tenxbrain-
   //    everything declare this); other packs are no-op.
   //  - synthesize_concepts: global aggregation of atoms into tier-promoted
   //    concept pages via dedup → tier → Sonnet T1/T2 voice-gated narratives.
@@ -153,7 +153,7 @@ export const ALL_PHASES: CyclePhase[] = [
   // extract_facts so the Haiku 3-check has fresh fact context, BEFORE
   // resolve_symbol_edges so new atom pages don't interrupt the symbol
   // resolution sweep mid-flight. Pack-gate via active pack's `phases:`
-  // declaration (gbrain-creator + gbrain-everything declare; others skip).
+  // declaration (tenxbrain-creator + tenxbrain-everything declare; others skip).
   'extract_atoms',
   // v0.33.3 W0c — within-file two-pass symbol resolution. Runs AFTER
   // extract + extract_facts so any code edges sync emitted (still bare-token)
@@ -218,7 +218,7 @@ export const ALL_PHASES: CyclePhase[] = [
   // depends on cross-session themes gets optimized against the freshest
   // state — strictly fresher than "right after patterns" since downstream
   // phases also mutate state the optimizer reads. Default OFF; opt-in via
-  // `gbrain config set cycle.skillopt.enabled true`. Bundled-skill safety
+  // `tenxbrain config set cycle.skillopt.enabled true`. Bundled-skill safety
   // (D16): never auto-mutates bundled skills. Position MUST match the
   // dispatch block in runCycle (see line ~1912) — pinned by the
   // `report.phases.map(p => p.phase)).toEqual(ALL_PHASES)` assertion in
@@ -252,7 +252,7 @@ export const ALL_PHASES: CyclePhase[] = [
  * brain-wide phases in the single maintenance job instead of being repeated
  * into every source. SOURCE_BACKGROUND_PHASES have no automatic lane on
  * multi-source brains yet — they run on explicit invocation
- * (`gbrain dream --source X --phase extract_atoms`) until the background
+ * (`tenxbrain dream --source X --phase extract_atoms`) until the background
  * lane lands (see TODOS).
  *
  * SOURCE_PHASES ∪ MIXED_PHASES ∪ GLOBAL_PHASES == ALL_PHASES, with no overlap.
@@ -290,7 +290,7 @@ export const SOURCE_BACKGROUND_PHASES: CyclePhase[] = SOURCE_PHASES.filter(
  * The canonical `default` cycle remains a place where a full implicit
  * cycle (including mixed phases) is valid; full implicit NON-default source
  * cycles are caller opt-in via `fullImplicitSourceCycle` (#4700 — bare
- * `gbrain dream` targeting the brain's default-like source).
+ * `tenxbrain dream` targeting the brain's default-like source).
  */
 export function resolveCyclePhases(
   requested: CyclePhase[] | undefined,
@@ -311,7 +311,7 @@ export function resolveCyclePhases(
  * source when a legacy job drains after upgrade. Intersecting with
  * SOURCE_FRESHNESS_PHASES is a fixed point for current fanout payloads and a
  * safe downgrade for legacy ones. Operator intent goes through the CLI
- * (`gbrain dream --source X --phase …`), which resolveCyclePhases honors
+ * (`tenxbrain dream --source X --phase …`), which resolveCyclePhases honors
  * verbatim — this normalization is for the queue handler only.
  *
  * No-source or no-phases payloads pass through untouched. Callers must treat
@@ -493,13 +493,13 @@ export interface CycleReport {
      * v0.35.5: number of phantom unprefixed entity pages (e.g. `alice.md`)
      * redirected to their canonical prefixed slugs (`people/alice-example`)
      * by the phantom-redirect pre-pass inside `extract_facts`. Capped per
-     * cycle by `GBRAIN_PHANTOM_REDIRECT_LIMIT` (default 50).
+     * cycle by `TENX_PHANTOM_REDIRECT_LIMIT` (default 50).
      */
     phantoms_redirected: number;
     /**
      * v0.35.5: number of phantom pages skipped because their canonical
      * resolved to multiple candidates. Operator must triage manually via
-     * the `~/.gbrain/audit/phantoms-YYYY-Www.jsonl` audit log.
+     * the `~/.tenxbrain/audit/phantoms-YYYY-Www.jsonl` audit log.
      */
     phantoms_ambiguous: number;
     /**
@@ -553,7 +553,7 @@ export interface CycleOpts {
   yieldDuringPhase?: () => Promise<void>;
   /**
    * Synthesize phase scope overrides (v0.23). Forwarded to runPhaseSynthesize.
-   * - `synthInputFile`: ad-hoc transcript path (`gbrain dream --input <file>`).
+   * - `synthInputFile`: ad-hoc transcript path (`tenxbrain dream --input <file>`).
    * - `synthDate` / `synthFrom` / `synthTo`: date filters for corpus scan.
    * Mutually exclusive with each other in CLI parsing; runner trusts the
    * caller (CLI wrapper validates).
@@ -564,7 +564,7 @@ export interface CycleOpts {
   synthTo?: string;
   /**
    * v0.23.2: explicit opt-in to disable the synthesize self-consumption guard.
-   * Wired from `gbrain dream --unsafe-bypass-dream-guard`. Never auto-applied
+   * Wired from `tenxbrain dream --unsafe-bypass-dream-guard`. Never auto-applied
    * for `--input` because that would let any caller silently re-trigger the
    * loop bug (codex finding #3).
    */
@@ -585,7 +585,7 @@ export interface CycleOpts {
   signal?: AbortSignal;
   /**
    * v0.38: source-scope the cycle lock. When set, the cycle acquires
-   * `gbrain-cycle:<source_id>` instead of the legacy global `gbrain-cycle`,
+   * `tenxbrain-cycle:<source_id>` instead of the legacy global `tenxbrain-cycle`,
    * so two cycles for different sources can run concurrently on Postgres.
    * When unset, the legacy global lock is used (back-compat for autopilot
    * + every existing caller).
@@ -606,7 +606,7 @@ export interface CycleOpts {
   /** #6803, #8573: a source cycle with no sync works on a bounded window of its pages changed after this (null: from its oldest page); see cycle/source-window.ts. */
   sourceChangedSince?: string | null;
   /**
-   * #4700 — bare `gbrain dream` may opt the brain's default-like source
+   * #4700 — bare `tenxbrain dream` may opt the brain's default-like source
    * (sources.default / sole-non-default routing) into the full implicit
    * phase set instead of the freshness-only source cycle. Never set by the
    * autopilot fanout or explicit `--source <id>` runs.
@@ -615,7 +615,7 @@ export interface CycleOpts {
   /**
    * issue #2860 — one-shot per-invocation bypass of a phase's own
    * `dream.<phase>.enabled` / `cycle.<phase>.enabled` config gate. Wired
-   * from `gbrain dream --phase <name> --once`.
+   * from `tenxbrain dream --phase <name> --once`.
    *
    * Deliberately typed as the SINGLE named `CyclePhase`, not a boolean —
    * each gated phase's dispatch block below only honors the override when
@@ -633,7 +633,7 @@ export interface CycleOpts {
    * one-shot escape hatch (`--drain` for extract_atoms).
    */
   onceForPhase?: CyclePhase;
-  /** #6297: the operator named the phases (`gbrain dream --phase`); patterns then skips its in-cycle cadence. */
+  /** #6297: the operator named the phases (`tenxbrain dream --phase`); patterns then skips its in-cycle cadence. */
   directPhases?: boolean;
   /**
    * Absolute wall-clock deadline (epoch ms) of the enclosing minion job,
@@ -641,7 +641,7 @@ export interface CycleOpts {
    * stamp). Phases that spawn bounded sub-work (patterns' subagent) clamp
    * their own timeouts to the REMAINING time so one phase's fixed
    * worst-case can't blow past the job budget and dead-letter the whole
-   * cycle mid-phase (#2781). Unset for direct callers (`gbrain dream`) —
+   * cycle mid-phase (#2781). Unset for direct callers (`tenxbrain dream`) —
    * phases then use their configured timeouts unchanged.
    */
   deadlineAtMs?: number | null;
@@ -658,7 +658,7 @@ export interface CycleOpts {
   /**
    * GBRA-438: extract_facts writes new fact rows without calling the
    * embedding provider; their vectors wait for the stale-fact embed drain
-   * (`gbrain embed --stale --facts`, or unattended upkeep's capped step).
+   * (`tenxbrain embed --stale --facts`, or unattended upkeep's capped step).
    */
   deferFactEmbedding?: boolean;
 }
@@ -669,13 +669,13 @@ export interface CycleOpts {
  * Default cycle lock ID, kept for back-compat: pre-v0.38 callers that
  * pass no `sourceId` continue to use this exact string. Autopilot's
  * existing dispatch + every existing minion job in flight at upgrade
- * time use this row in `gbrain_cycle_locks`.
+ * time use this row in `tenxbrain_cycle_locks`.
  */
 /**
  * #4062 review: wall-clock cap for the extract phase's IN-CYCLE stale drain.
  * Deliberately small — the drain is a backlog nibbler that must not starve
  * the phases behind it; the full STALE_TIME_BUDGET_MS (~30 min) belongs to
- * the explicit `gbrain extract --stale` command. A backlog bigger than one
+ * the explicit `tenxbrain extract --stale` command. A backlog bigger than one
  * cap's worth drains incrementally across cycles (staleRemaining reports it).
  */
 export const CYCLE_STALE_DRAIN_BUDGET_MS = 3 * 60 * 1000;
@@ -690,8 +690,8 @@ const LEGACY_CYCLE_LOCK_ID = MAINTENANCE_LEASE_ID;
 // shrinks crash recovery 6×.
 const LOCK_TTL_MS = 5 * 60 * 1000;        // 5 minutes (was 30)
 export const LOCK_TTL_MINUTES = 5;        // was 30; db-lock.ts takes minutes (exported: doctor/retriage liveness grace derives from it)
-// Lazy: GBRAIN_HOME may be set after module load; resolve at call time.
-const getLockFilePathDefault = () => gbrainPath('cycle.lock');
+// Lazy: TENX_HOME may be set after module load; resolve at call time.
+const getLockFilePathDefault = () => tenxbrainPath('cycle.lock');
 
 export interface LockHandle {
   release: () => Promise<void>;
@@ -708,15 +708,15 @@ export interface LockHandle {
 /**
  * Compute the cycle lock ID for a given source.
  *
- * - `undefined` returns the legacy `'gbrain-cycle'` ID, preserving
- *   back-compat for every existing caller (autopilot, `gbrain dream`
+ * - `undefined` returns the legacy `'tenxbrain-cycle'` ID, preserving
+ *   back-compat for every existing caller (autopilot, `tenxbrain dream`
  *   without `--source`, the no-DB file-lock path).
  * - Any string is validated via `assertValidSourceId` first (codex r2 P1-B
  *   defense-in-depth: `CycleOpts.sourceId` is a new direct API surface
  *   that becomes part of a DB lock ID AND, on PGLite, a filesystem path
  *   component; callers cannot be trusted to pre-validate).
- * - Valid IDs return `'gbrain-cycle:<source_id>'` so per-source cycles
- *   acquire distinct rows in `gbrain_cycle_locks` and don't serialize
+ * - Valid IDs return `'tenxbrain-cycle:<source_id>'` so per-source cycles
+ *   acquire distinct rows in `tenxbrain_cycle_locks` and don't serialize
  *   through one global lock.
  *
  * @throws if `sourceId` is provided but invalid per `source-id.ts`.
@@ -733,7 +733,7 @@ export function cycleLockIdFor(sourceId?: string): string {
  *
  * runCycle needs the label on paths that never validate `opts.sourceId`:
  * lock-free phase selections acquire no lock at all (e.g.
- * `gbrain dream --phase orphans --source __all__` — the `__all__` sentinel
+ * `tenxbrain dream --phase orphans --source __all__` — the `__all__` sentinel
  * deliberately fails strict validation), and the engine-null file-lock path
  * never routes the sourceId through `acquireDbCycleLock`. Throwing there
  * would crash a run that never needed a lock id. NEVER use this for an
@@ -785,7 +785,7 @@ async function acquireDbCycleLock(engine: BrainEngine, sourceId: string | undefi
   return set.status === 'busy' ? { lock: null, busyId: set.busyId } : { lock: set.lease, maintenanceBusy: set.busyOptional !== null };
 }
 
-/** Brain-wide (mixed or global) phases that write: they run only under the shared `gbrain-cycle` lease. */
+/** Brain-wide (mixed or global) phases that write: they run only under the shared `tenxbrain-cycle` lease. */
 function needsMaintenanceLease(phase: CyclePhase): boolean {
   return NEEDS_LOCK_PHASES.has(phase) && PHASE_SCOPE[phase] !== 'source';
 }
@@ -1000,12 +1000,12 @@ export function startCycleLockRefresher(
 const CYCLE_LOCK_REFRESH_INTERVAL_MS = Math.max(15_000, LOCK_TTL_MS / 6);
 
 /**
- * GBRAIN_CYCLE_LOCK_REFRESH_MS: env-only escape hatch (incident tuning +
- * deterministic tests), same posture as the GBRAIN_SYNC_* knobs. Floor of
+ * TENX_CYCLE_LOCK_REFRESH_MS: env-only escape hatch (incident tuning +
+ * deterministic tests), same posture as the TENX_SYNC_* knobs. Floor of
  * 10ms guards against a zero/NaN wedging the event loop.
  */
 function resolveCycleLockRefreshMs(): number {
-  const raw = process.env.GBRAIN_CYCLE_LOCK_REFRESH_MS;
+  const raw = process.env.TENX_CYCLE_LOCK_REFRESH_MS;
   if (raw) {
     const n = Number(raw);
     if (Number.isFinite(n) && n >= 10) return n;
@@ -1103,7 +1103,7 @@ export async function runPhaseLint(brainDir: string, dryRun: boolean, engine?: B
     const [{ runLintCore }, { cycleLintFixEnabled, cycleLintExcludes, cycleLintPhaseEnabled }] = await Promise.all([import('../commands/lint.ts'), import('./cycle/lint-fix-setting.ts')]);
     // #6369: `cycle.lint.enabled=false` skips the phase before any scan; `dream --phase lint --once` bypasses it.
     if (!opts.once && !(await cycleLintPhaseEnabled(engine))) {
-      return { phase: 'lint', status: 'skipped', duration_ms: 0, summary: 'lint skipped: cycle.lint.enabled=false', details: { reason: 'disabled', enable_hint: 'gbrain config set cycle.lint.enabled true' } };
+      return { phase: 'lint', status: 'skipped', duration_ms: 0, summary: 'lint skipped: cycle.lint.enabled=false', details: { reason: 'disabled', enable_hint: 'tenxbrain config set cycle.lint.enabled true' } };
     }
     // issue #1678: pass the cycle's live engine so lint's content-sanity
     // DB-plane lift REUSES it instead of creating + disconnecting a
@@ -1146,7 +1146,7 @@ export async function runPhaseBacklinks(brainDir: string, dryRun: boolean): Prom
     // Maintenance cycles must not rewrite tracked brain pages with generated
     // "Referenced in" timeline bullets. The graph extractor/auto-link path is
     // the canonical link store during sync/dream/autopilot; the legacy
-    // filesystem fixer remains available explicitly via `gbrain check-backlinks
+    // filesystem fixer remains available explicitly via `tenxbrain check-backlinks
     // fix` for users who truly want markdown backlinks materialized.
     const { runBacklinksCore } = await import('../commands/backlinks.ts');
     const result = await runBacklinksCore({
@@ -1163,7 +1163,7 @@ export async function runPhaseBacklinks(brainDir: string, dryRun: boolean): Prom
       duration_ms: 0,
       summary: gaps === 0
         ? 'no missing back-links found'
-        : `${gaps} missing back-link(s) found (audit-only; run gbrain check-backlinks fix to materialize)`,
+        : `${gaps} missing back-link(s) found (audit-only; run tenxbrain check-backlinks fix to materialize)`,
       details: { gaps, added, pages_affected: result.pages_affected, dryRun, mode: 'audit-only' },
     };
   } catch (e) {
@@ -1189,7 +1189,7 @@ interface SyncPhaseResult extends PhaseResult {
  * table. Returns undefined when no registered source matches (falls back
  * to pre-v0.18 global config.sync.* keys).
  *
- * Exported for dream.ts (#1869): a `gbrain dream --dir <path>` run whose
+ * Exported for dream.ts (#1869): a `tenxbrain dream --dir <path>` run whose
  * path matches a registered source's local_path is a per-source cycle in
  * everything but name, so dream derives the source id up front and passes
  * it as opts.sourceId — landing the freshness stamp without changing
@@ -1279,12 +1279,12 @@ export async function resolveSourceForDir(
 // Phases are local to the manifest that declares them — extends chains
 // inherit page_types + link_types + filing_rules via the registry's
 // standard merge semantics, but NOT phases. Per D4-B, each pack declares
-// its own phase participation explicitly. The gbrain-everything meta-
+// its own phase participation explicitly. The tenxbrain-everything meta-
 // pack therefore re-declares creator's phases verbatim in its own
 // manifest (asserted by test/lens-pack-manifests.test.ts).
 //
 // Why local-only: phases are runtime control flow, not data. A user pack
-// that extends gbrain-creator may NOT want extract_atoms to run (e.g. they
+// that extends tenxbrain-creator may NOT want extract_atoms to run (e.g. they
 // derive atoms differently). Inheriting phases would force them into a
 // no-op-or-fork choice; local-only declaration lets them opt in cleanly.
 //
@@ -1317,9 +1317,9 @@ async function runPhaseSync(
     // instead of the global config key. The global key can drift out of
     // git history (force push, GC) causing a full reimport of all files.
     const sourceId = await resolveSourceForDir(engine, brainDir);
-    // GST-3337: config.syncEnabled=false keeps every unattended sync (dream, the autopilot cycle) off the source; only an explicit gbrain sync --source runs it.
+    // GST-3337: config.syncEnabled=false keeps every unattended sync (dream, the autopilot cycle) off the source; only an explicit tenxbrain sync --source runs it.
     if (sourceId && isSyncDisabledConfig((await engine.getSource(sourceId))?.config)) return { phase: 'sync', status: 'skipped', duration_ms: 0, details: { reason: 'sync_disabled', source_id: sourceId },
-      summary: `automatic sync is off for source ${sourceId} (config.syncEnabled=false); only an explicit gbrain sync --source ${sourceId} syncs it` };
+      summary: `automatic sync is off for source ${sourceId} (config.syncEnabled=false); only an explicit tenxbrain sync --source ${sourceId} syncs it` };
     // #7630: with no matching source, a relative default local_path would leave this sync on the global anchors; refuse like sync does.
     if (!sourceId) await (await import('./sync-applicability.ts')).assertSyncAnchorAbsolute(engine, { sourceId: 'default' });
     // #5255: managed sync refuses `git pull`; a cycle syncs local HEAD and reports it (explicit sync keeps refusing).
@@ -1331,7 +1331,7 @@ async function runPhaseSync(
       noPull: !pull || managedPullSkipped,
       noEmbed: true,                       // embed is a separate phase
       noExtract: willRunExtractPhase,      // dedupe ONLY when cycle's extract phase will also run.
-                                           // If extract isn't scheduled (e.g. `gbrain dream --phase sync`),
+                                           // If extract isn't scheduled (e.g. `tenxbrain dream --phase sync`),
                                            // sync's inline extract still runs to preserve prior behavior.
       drainHolder: { kind: 'cycle', id: null }, // #6712 PR 1: a busy drain lease skips like a busy sync lock
       ...(signal ? { signal } : {}),
@@ -1447,7 +1447,7 @@ async function runPhaseExtract(
     let lostWrites: string | null = null;
     const result = await runExtractCore(engine, {
       mode: 'all',
-      jsonMode: false, // batch errors stay human-readable on stderr, as in a plain `gbrain extract`
+      jsonMode: false, // batch errors stay human-readable on stderr, as in a plain `tenxbrain extract`
       quiet: true, // the cycle owns the report — no helper summary on stdout (keeps dream --json pure)
       dir: brainDir,
       slugs: changedSlugs,  // undefined = full walk (first run / manual)
@@ -1464,10 +1464,10 @@ async function runPhaseExtract(
     // fs walk found) — pages left stale for any OTHER reason (extractor
     // version bump, DB-only writes, a prior aborted sweep) never re-extracted
     // on the cycle, so the links_extracted_at backlog grew unboundedly until
-    // someone hand-ran `gbrain extract --stale`. Drain it here: DB-source,
+    // someone hand-ran `tenxbrain extract --stale`. Drain it here: DB-source,
     // source-scoped, capped at CYCLE_STALE_DRAIN_BUDGET_MS per cycle (the
     // full ~30-min STALE_TIME_BUDGET_MS stays with the explicit
-    // `gbrain extract --stale` command — an unbounded in-cycle drain would
+    // `tenxbrain extract --stale` command — an unbounded in-cycle drain would
     // starve every later phase behind a big backlog; the remainder drains
     // across subsequent cycles), no-op when nothing is stale. Failures
     // degrade to details (the targeted pass already succeeded — a drain
@@ -1703,7 +1703,7 @@ async function runPhaseEmbed(engine: BrainEngine, dryRun: boolean, signal?: Abor
     const [{ runEmbedCore }, restamp] = await Promise.all([import('../commands/embed.ts'), dryRun ? null : import('./embedding-restamp.ts').then(m => m.restampCycleSignatures(engine, signal))]);
     // #1737: thread the cycle's abort signal so the embed phase (the long,
     // 10-15 min one) bails within a batch instead of running to completion
-    // after the job was killed — which left gbrain_cycle_locks held and
+    // after the job was killed — which left tenxbrain_cycle_locks held and
     // wedged every subsequent autopilot cycle.
     // #394: quiet — the cycle reports embed counts via its own PhaseResult;
     // raw `[dry-run] Would embed ...` stdout lines would corrupt `dream --json`.
@@ -1747,17 +1747,17 @@ async function runPhaseEmbed(engine: BrainEngine, dryRun: boolean, signal?: Abor
  *  - source rows where `archived = true AND archive_expires_at <= now()`
  *    (paired with the cascade FK to `pages`, this also drops the source's pages)
  *  - page rows where `deleted_at` is older than `purge.retention_hours` (default 72h), except
- *    managed sync tombstones with no live twin (#7130), which wait for `gbrain pages purge-deleted`
+ *    managed sync tombstones with no live twin (#7130), which wait for `tenxbrain pages purge-deleted`
  *
  * Cascade on `pages` covers `content_chunks`, `page_links`, `chunk_relations`.
  * `dryRun` short-circuits — no DELETEs are issued.
  *
- * Mirrors the operator escape hatches: `gbrain sources purge` (no id) and
- * `gbrain pages purge-deleted` both call the same library functions, so
+ * Mirrors the operator escape hatches: `tenxbrain sources purge` (no id) and
+ * `tenxbrain pages purge-deleted` both call the same library functions, so
  * scripted purges and the autopilot phase converge on a single behavior.
  */
 /**
- * v0.28 P1: sweep $GBRAIN_HOME/clones/.tmp/ for entries older than the
+ * v0.28 P1: sweep $TENX_HOME/clones/.tmp/ for entries older than the
  * configured TTL. addSource / recloneIfMissing clone into temp first then
  * rename atomically; if the process is SIGKILL'd between clone and rename,
  * the temp dir orphans. Without this sweep, a brain server accumulates
@@ -1767,7 +1767,7 @@ async function runPhaseEmbed(engine: BrainEngine, dryRun: boolean, signal?: Abor
 async function purgeOrphanClones(staleHours: number): Promise<{ count: number; bytes: number; names: string[] }> {
   const fs = await import('fs');
   const cfg = await import('./config.ts');
-  const tmpRoot = cfg.gbrainPath('clones', '.tmp');
+  const tmpRoot = cfg.tenxbrainPath('clones', '.tmp');
   if (!fs.existsSync(tmpRoot)) return { count: 0, bytes: 0, names: [] };
   const STALE_MS = staleHours * 3600 * 1000;
   const now = Date.now();
@@ -1803,7 +1803,7 @@ async function runPhasePurge(engine: BrainEngine, dryRun: boolean): Promise<Phas
       };
     }
     const [{ purgeExpiredSources }, { purgeDeletedPagesForCycle, purgePhaseNote, purgePhaseStatus }, { readPurgeRetentionHours }, { readHeldConcepts }, { isAvailable }] = await Promise.all([import('./destructive-guard.ts'), import('./persistence/purge-deleted.ts'), import('./sync-reconcile.ts'), import('./persistence/concept-rebuild.ts'), import('./ai/gateway.ts')]);
-    // gbrain#4115: {purged, blocked} — a RESTRICT-FK-held source (revoked
+    // tenxbrain#4115: {purged, blocked} — a RESTRICT-FK-held source (revoked
     // oauth_client, v64) is reported and skipped instead of aborting the sweep.
     const purgeResult = await purgeExpiredSources(engine);
     const purgedSources = purgeResult.purged;
@@ -1986,7 +1986,7 @@ async function runCycleUnscoped(
   // A1: canonical per-source scope for the DB-capable per-source phases
   // (extract_facts, extract_atoms, the calibration trio). Explicit --source
   // (opts.sourceId) wins; else derive from the resolved checkout dir. Without
-  // this, `gbrain dream --source repo-a` on a checkout-less brain would scope
+  // this, `tenxbrain dream --source repo-a` on a checkout-less brain would scope
   // those phases to 'default' (resolveSourceForDir(null) → undefined) while the
   // cycle still locks + stamps last_full_cycle_at for repo-a — a freshness
   // stamp that lies. resolveSourceForDir returns undefined when brainDir is
@@ -2040,7 +2040,7 @@ async function runCycleUnscoped(
       let dbLease: Awaited<ReturnType<typeof acquireDbCycleLock>>;
       try {
         // v0.38: per-source lock ID when opts.sourceId is set; legacy
-        // `gbrain-cycle` otherwise (autopilot still passes nothing).
+        // `tenxbrain-cycle` otherwise (autopilot still passes nothing).
         // cycleLockIdFor validates the sourceId via assertValidSourceId.
         dbLease = await acquireDbCycleLock(engine, opts.sourceId, phases);
       } catch (e) {
@@ -2120,9 +2120,9 @@ async function runCycleUnscoped(
                 await dbLock!.release();
               } catch (e) {
                 // #1470: best-effort, but never silent — a swallowed release
-                // failure strands a row in gbrain_cycle_locks and the next
+                // failure strands a row in tenxbrain_cycle_locks and the next
                 // cycle skips with a phantom `cycle_already_running`.
-                console.error(`[cycle] DB lock release failed: ${e instanceof Error ? e.message : String(e)} — a row may remain in gbrain_cycle_locks until TTL expiry`);
+                console.error(`[cycle] DB lock release failed: ${e instanceof Error ? e.message : String(e)} — a row may remain in tenxbrain_cycle_locks until TTL expiry`);
               }
               await pgliteFileLock!.release();
             },
@@ -2460,9 +2460,9 @@ async function runCycleUnscoped(
     // ── v0.41 T9: extract_atoms (per-source, pack-gated) ──────────
     // Orchestrator-level pack gate: consults the active pack's `phases:`
     // declaration. When the active pack does NOT declare extract_atoms
-    // (e.g. user is on gbrain-base or gbrain-investor), this phase is a
+    // (e.g. user is on tenxbrain-base or tenxbrain-investor), this phase is a
     // no-op with reason='not_in_active_pack'. When the pack does declare
-    // it (gbrain-creator, gbrain-everything), dispatches to the
+    // it (tenxbrain-creator, tenxbrain-everything), dispatches to the
     // extract-atoms.ts module (real body in T5; stub for now).
     //
     // borrow_from does NOT borrow phases — each pack declares phase
@@ -2742,12 +2742,12 @@ async function runCycleUnscoped(
           checkAborted(cycleSignal);
           progress.start('cycle.propose_takes');
           const { runPhaseProposeTakes } = await import('./cycle/propose-takes.ts');
-          // gbrain#4168: thread the job's absolute deadline so the phase's
+          // tenxbrain#4168: thread the job's absolute deadline so the phase's
           // clean partial-exit fires before the worker's kill switch (same
           // literal shape as the patterns call above so the structural guard
           // matches both).
           // #4102: `once` bypasses the cycle.propose_takes.enabled off switch
-          // for `gbrain dream --phase propose_takes --once` (same semantics as
+          // for `tenxbrain dream --phase propose_takes --once` (same semantics as
           // conversation_facts_backfill / enrich_thin above).
           const { result, duration_ms } = await timePhase(() => runPhaseProposeTakes(calibrationCtx, { dryRun, repoPath: brainDir ?? undefined, deadlineAtMs: opts.deadlineAtMs ?? null, once: opts.onceForPhase === 'propose_takes' }) as Promise<PhaseResult>, 'propose_takes');
           result.duration_ms = duration_ms;
@@ -3018,8 +3018,8 @@ async function runCycleUnscoped(
     // ── v0.39 T12: schema-suggest ───────────────────────────────
     // Passive trigger of the runSuggest() library (D3 + D4 plan-eng-review).
     // Best-effort: phase failure does not abort the cycle. Writes nothing
-    // to user data — output goes to ~/.gbrain/audit/schema-events-*.jsonl
-    // (T15) and the disk-derived candidate set surfaced by `gbrain schema
+    // to user data — output goes to ~/.tenxbrain/audit/schema-events-*.jsonl
+    // (T15) and the disk-derived candidate set surfaced by `tenxbrain schema
     // review-candidates`.
     if (phases.includes('schema-suggest')) {
       checkAborted(cycleSignal);
@@ -3143,9 +3143,9 @@ async function runCycleUnscoped(
         await lock.release();
       } catch (e) {
         // #1470: best-effort, but never silent — a swallowed release failure
-        // strands a row in gbrain_cycle_locks and the next cycle within the
+        // strands a row in tenxbrain_cycle_locks and the next cycle within the
         // TTL skips with a phantom `cycle_already_running`.
-        console.error(`[cycle] lock.release() failed: ${e instanceof Error ? e.message : String(e)} — a row may remain in gbrain_cycle_locks until TTL expiry`);
+        console.error(`[cycle] lock.release() failed: ${e instanceof Error ? e.message : String(e)} — a row may remain in tenxbrain_cycle_locks until TTL expiry`);
       }
     }
   }
@@ -3350,12 +3350,12 @@ export function deriveStatus(phases: PhaseResult[], totals: CycleReport['totals'
     totals.pages_extracted > 0 ||
     totals.pages_embedded > 0 ||
     totals.pages_emotional_weight_recomputed > 0 ||
-    // A7: a code brain runs `gbrain dream` specifically to build the call graph
+    // A7: a code brain runs `tenxbrain dream` specifically to build the call graph
     // (resolve_symbol_edges). Without these, an edges-only cycle reports 'clean'
     // — indistinguishable from "nothing happened" even when N edges resolved.
     totals.edges_resolved > 0 ||
     totals.edges_ambiguous > 0 ||
-    // `gbrain dream --input <file>` implies `--phase synthesize` (a
+    // `tenxbrain dream --input <file>` implies `--phase synthesize` (a
     // synthesize-only cycle never touches sync/embed/etc, so those totals
     // stay zero even on a genuinely productive run). Without these two, a
     // real synthesize outcome — new pages written, or an already-completed

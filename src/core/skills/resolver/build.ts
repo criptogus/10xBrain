@@ -1,4 +1,4 @@
-/** Thin wrapper over @gskills/core/resolver/build binding gbrain runtime & adapters. */
+/** Thin wrapper over @gskills/core/resolver/build binding tenxbrain runtime & adapters. */
 import {
   buildSkillIndex as coreBuildSkillIndex,
   catalogStatus as coreCatalogStatus,
@@ -8,8 +8,8 @@ import {
   type BuildReceipt,
   type CatalogStatus,
 } from '@gskills/core/resolver/build';
-import { gbrainRuntimeOrThrow } from './errors.ts';
-import { gbrainAdapters } from './host.ts';
+import { tenxbrainRuntimeOrThrow } from './errors.ts';
+import { tenxbrainAdapters } from './host.ts';
 
 export {
   RECEIPT_SCHEMA_VERSION,
@@ -32,8 +32,8 @@ export async function buildSkillIndex(
   opts: { home?: string; now?: () => number; env?: NodeJS.ProcessEnv } = {},
 ): Promise<BuildReceipt> {
   return coreBuildSkillIndex(input, {
-    runtime: gbrainRuntimeOrThrow({ home: opts.home, env: opts.env }),
-    adapters: gbrainAdapters(),
+    runtime: tenxbrainRuntimeOrThrow({ home: opts.home, env: opts.env }),
+    adapters: tenxbrainAdapters(),
     now: opts.now,
     env: opts.env,
   });
@@ -43,7 +43,7 @@ export async function removeSkillIndex(
   name: string,
   opts: { home?: string } = {},
 ): Promise<{ catalog: string; removed: boolean }> {
-  return coreRemoveSkillIndex(name, { runtime: gbrainRuntimeOrThrow({ home: opts.home }) });
+  return coreRemoveSkillIndex(name, { runtime: tenxbrainRuntimeOrThrow({ home: opts.home }) });
 }
 
 export async function catalogStatus(
@@ -51,8 +51,8 @@ export async function catalogStatus(
   opts: { home?: string } = {},
 ): Promise<CatalogStatus> {
   return coreCatalogStatus(name, {
-    runtime: gbrainRuntimeOrThrow({ home: opts.home }),
-    adapters: gbrainAdapters(),
+    runtime: tenxbrainRuntimeOrThrow({ home: opts.home }),
+    adapters: tenxbrainAdapters(),
   });
 }
 
@@ -61,7 +61,7 @@ export function sessionStatus(
   opts: { home?: string; harness?: string; shadow?: boolean } = {},
 ) {
   return coreSessionStatus(sessionId, {
-    runtime: gbrainRuntimeOrThrow({ home: opts.home }),
+    runtime: tenxbrainRuntimeOrThrow({ home: opts.home }),
     harness: opts.harness,
     shadow: opts.shadow,
   });

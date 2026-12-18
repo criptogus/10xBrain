@@ -19,7 +19,7 @@ import {
   isOpenRouterSubagentFamily,
   _resetDeprecationWarningsForTest,
 } from '../src/core/model-config.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -39,12 +39,12 @@ let stderrCapture: string;
 const origWrite = process.stderr.write.bind(process.stderr);
 
 // Hermetic-env pinning (TODOS:1200 class): the key-aware tier default reads
-// provider keys from process.env AND ~/.gbrain/config.json. Without pinning,
+// provider keys from process.env AND ~/.tenxbrain/config.json. Without pinning,
 // every default-path assertion below would flip on a dev shell that exports
 // only OPENAI_API_KEY (or carries keys in config.json). Save/delete the key
-// envs and point GBRAIN_HOME at a nonexistent dir so the config read misses —
+// envs and point TENX_HOME at a nonexistent dir so the config read misses —
 // local runs then match keyless CI byte-for-byte.
-const PINNED_ENV_KEYS = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GBRAIN_HOME'] as const;
+const PINNED_ENV_KEYS = ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'TENX_HOME'] as const;
 let savedEnv: Record<string, string | undefined>;
 
 beforeEach(() => {
@@ -54,13 +54,13 @@ beforeEach(() => {
     stderrCapture += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString();
     return true;
   }) as typeof process.stderr.write;
-  delete process.env.GBRAIN_MODEL;
+  delete process.env.TENX_MODEL;
   savedEnv = {};
   for (const k of PINNED_ENV_KEYS) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
-  process.env.GBRAIN_HOME = '/nonexistent-gbrain-home-for-model-config-tests';
+  process.env.TENX_HOME = '/nonexistent-tenxbrain-home-for-model-config-tests';
   _resetDeprecationWarningsForTest();
 });
 
@@ -100,7 +100,7 @@ describe('resolveModel — 6-tier precedence', () => {
   test('CLI flag wins over everything', async () => {
     stub.set('models.dream.synthesize', 'sonnet');
     stub.set('models.default', 'opus');
-    process.env.GBRAIN_MODEL = 'haiku';
+    process.env.TENX_MODEL = 'haiku';
     const m = await resolveModel(stub as never, {
       cliFlag: 'gemini',
       configKey: 'models.dream.synthesize',
@@ -143,7 +143,7 @@ describe('resolveModel — 6-tier precedence', () => {
   });
 
   test('env var used when no config set', async () => {
-    process.env.GBRAIN_MODEL = 'haiku';
+    process.env.TENX_MODEL = 'haiku';
     const m = await resolveModel(stub as never, {
       configKey: 'models.dream.synthesize',
       fallback: 'sonnet',
@@ -223,7 +223,7 @@ describe('resolveModel — v0.31.12 tier system', () => {
 
   test('models.tier.<tier> beats env + fallback', async () => {
     stub.set('models.tier.reasoning', 'opus');
-    process.env.GBRAIN_MODEL = 'haiku';
+    process.env.TENX_MODEL = 'haiku';
     const m = await resolveModel(stub as never, {
       tier: 'reasoning',
       fallback: 'sonnet',
@@ -423,15 +423,15 @@ describe('resolveModelDetailed — sources + key-aware step 7', () => {
     }
   });
 
-  test('GBRAIN_MODEL env still beats the key-aware tier default (source env)', async () => {
-    process.env.GBRAIN_MODEL = 'haiku';
+  test('TENX_MODEL env still beats the key-aware tier default (source env)', async () => {
+    process.env.TENX_MODEL = 'haiku';
     process.env.OPENAI_API_KEY = 'sk-test';
     try {
       const r = await resolveModelDetailed(null, { tier: 'reasoning', fallback: 'sonnet' });
       expect(r.model).toBe(DEFAULT_ALIASES.haiku);
       expect(r.source).toBe('env');
     } finally {
-      delete process.env.GBRAIN_MODEL;
+      delete process.env.TENX_MODEL;
       delete process.env.OPENAI_API_KEY;
     }
   });
@@ -475,8 +475,8 @@ describe('resolveModelDetailed — sources + key-aware step 7', () => {
 });
 
 describe('providerKeyReady + resolveEffectiveChatModel (shared runtime/report resolution)', () => {
-  const fileCfg = (partial: Partial<GBrainConfig>): GBrainConfig =>
-    ({ engine: 'pglite', ...partial }) as GBrainConfig;
+  const fileCfg = (partial: Partial<TenxBrainConfig>): TenxBrainConfig =>
+    ({ engine: 'pglite', ...partial }) as TenxBrainConfig;
 
   test('providerKeyReady: recipe auth_env drives readiness; bare/unknown ids are not servable', () => {
     expect(providerKeyReady('openai:gpt-5.2', { OPENAI_API_KEY: 'sk-test' })).toBe(true);
@@ -512,10 +512,10 @@ describe('providerKeyReady + resolveEffectiveChatModel (shared runtime/report re
     expect(stderrCapture.length).toBe(before); // warned once per pin per process
   });
 
-  test('GBRAIN_MODEL beats the file pin (env_model source)', () => {
+  test('TENX_MODEL beats the file pin (env_model source)', () => {
     const r = resolveEffectiveChatModel(
       fileCfg({ chat_model: 'openai:gpt-5.2', openai_api_key: 'sk-file' }),
-      { GBRAIN_MODEL: 'anthropic:claude-sonnet-4-6' });
+      { TENX_MODEL: 'anthropic:claude-sonnet-4-6' });
     expect(r).toEqual({ model: 'anthropic:claude-sonnet-4-6', source: 'env_model' });
   });
 
@@ -532,26 +532,26 @@ describe('providerKeyReady + resolveEffectiveChatModel (shared runtime/report re
 // ─── #3813: no anthropic/openai key + a SERVABLE file-plane pin ────────────
 // resolveTierDefault walked PROVIDER_TIER_DEFAULTS (anthropic, openai) and
 // returned the Anthropic TIER_DEFAULTS floor when neither key was present —
-// even when ~/.gbrain/config.json pinned a servable third provider (the
+// even when ~/.tenxbrain/config.json pinned a servable third provider (the
 // DeepSeek-only install from the issue). Every bare `resolveTierDefault(tier)`
 // caller (extract_atoms, facts classify, page-summary, ...) then called a
-// provider with no key. Real config.json under a temp GBRAIN_HOME: the
+// provider with no key. Real config.json under a temp TENX_HOME: the
 // no-env branch is the code path under test, so no injected env here.
 describe('resolveTierDefault — servable file-plane pin beats the Anthropic floor when no anthropic/openai key (#3813)', () => {
   let home: string;
 
   beforeEach(() => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-model-config-pin-'));
-    mkdirSync(join(home, '.gbrain'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-model-config-pin-'));
+    mkdirSync(join(home, '.tenxbrain'));
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({
         engine: 'pglite',
         expansion_model: 'deepseek:deepseek-v4-flash',
         chat_model: 'deepseek:deepseek-v4-pro',
       }),
     );
-    process.env.GBRAIN_HOME = home;
+    process.env.TENX_HOME = home;
   });
 
   afterEach(() => {
@@ -590,7 +590,7 @@ describe('resolveTierDefault — servable file-plane pin beats the Anthropic flo
 
   test('DEEPSEEK_API_KEY only with no file-plane pin → deepseek defaults (#10686)', async () => {
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'pglite' }),
     );
     await withEnv({ DEEPSEEK_API_KEY: 'sk-test' }, () => {

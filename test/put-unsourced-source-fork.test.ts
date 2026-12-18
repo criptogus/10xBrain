@@ -1,6 +1,6 @@
 /**
  * pages-02: a local put that names no source must not fork a page that lives in another source.
- * 1. Protects: once 'default' holds a page, an unsourced `gbrain put <slug>` (with or without --force) of a slug
+ * 1. Protects: once 'default' holds a page, an unsourced `tenxbrain put <slug>` (with or without --force) of a slug
  *    that lives only in the git source is refused with the holding source and the exact retry command, and no
  *    second copy appears in 'default'; `put --force --source-id <source>` still writes to that source; an unsourced
  *    put of a new slug still goes to 'default' and prints the documented routing-flip notice even when the git
@@ -51,7 +51,7 @@ describe('an unsourced local put does not fork a page that lives in another sour
     await engine.connect({ engine: 'pglite' } as never);
     await engine.initSchema();
     await engine.executeRaw(`INSERT INTO sources (id, name, local_path, config) VALUES ('vault', 'vault', $1, '{"federated": true}'::jsonb)`, [join(dir, 'vault')]);
-    await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
+    await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: '1' }, async () => {
       expect((await put(SLUG, page('Erin is at acme-example.'), { implicit: false, ctxSource: 'vault' })).body?.source_id).toBe('vault');
       expect((await put('notes/scratch', '# scratch', { implicit: false, ctxSource: 'default' })).body?.source_id).toBe('default');
     });
@@ -65,7 +65,7 @@ describe('an unsourced local put does not fork a page that lives in another sour
     const out = await unsourced(SLUG, page('Erin moved again.'));
     expect(out.isError).toBe(true);
     const err = JSON.parse(out.text) as { message: string; error: string; detail?: string };
-    expect(err.message).toBe(refusal(`gbrain put ${SLUG} --source-id vault`));
+    expect(err.message).toBe(refusal(`tenxbrain put ${SLUG} --source-id vault`));
     expect(err.detail).toBe('slug_in_other_source');
     expect(await engine.readPageSnapshot(SLUG, { sourceId: 'default', includeDeleted: true })).toBeNull();
     expect(await compiled('vault')).toContain('Erin is at acme-example.');
@@ -74,7 +74,7 @@ describe('an unsourced local put does not fork a page that lives in another sour
   test('an unsourced put with --force is refused the same way, and an unscoped get still reads vault', async () => {
     const out = await unsourced(SLUG, page('Erin moved to fund-a.'), { force: true });
     expect(out.isError).toBe(true);
-    expect((JSON.parse(out.text) as { message: string }).message).toBe(refusal(`gbrain put ${SLUG} --source-id vault --force`));
+    expect((JSON.parse(out.text) as { message: string }).message).toBe(refusal(`tenxbrain put ${SLUG} --source-id vault --force`));
     expect(await engine.readPageSnapshot(SLUG, { sourceId: 'default', includeDeleted: true })).toBeNull();
     const read = await dispatchToolCall(engine, 'get_page', { slug: SLUG }, { remote: false, sourceId: 'default', localSourceImplicit: true, localFederatedSourceIds: ['default', 'vault'] });
     expect(read.isError, read.content.map(c => c.text).join('\n')).toBeFalsy();
@@ -143,12 +143,12 @@ describe('an unsourced local put does not fork a page that lives in another sour
     console.error = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
     let out: Awaited<ReturnType<typeof unsourced>>;
     try {
-      out = await withEnv({ GBRAIN_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, () => unsourced('notes/two', '# note two'));
+      out = await withEnv({ TENX_NO_SOLE_NON_DEFAULT_NUDGE: undefined }, () => unsourced('notes/two', '# note two'));
     } finally {
       console.error = original;
     }
     expect(out.body?.source_id).toBe('default');
-    expect(lines).toContain("[gbrain] sole non-default source 'vault' exists, but 'default' is non-empty — routing to 'default' (#3070 emptiness guard). Pass --source vault or set sources.default to target it.");
+    expect(lines).toContain("[tenxbrain] sole non-default source 'vault' exists, but 'default' is non-empty — routing to 'default' (#3070 emptiness guard). Pass --source vault or set sources.default to target it.");
   }, 120_000);
 
   test('GST-7048: unsourced local edit_page and append_page refuse with canonical-source redirect naming --source-id vault, while remote=true leaks nothing', async () => {
@@ -238,7 +238,7 @@ describe('an unsourced local put does not fork a page that lives in another sour
       await engine.executeRaw("UPDATE sources SET archived = true WHERE id = 'vault-two'");
     }
 
-    // R1: enforcedMember mode (GBRAIN_ENFORCED_MEMBER) NEVER probes other sources via slug_in_other_source!
+    // R1: enforcedMember mode (TENX_ENFORCED_MEMBER) NEVER probes other sources via slug_in_other_source!
     const enforcedEdit = await dispatchToolCall(engine, 'edit_page', {
       slug: SLUG,
       expected_revision: snap.revision,
@@ -306,7 +306,7 @@ describe('a first-use dry run, before any local writer is registered (PGLite)', 
     const home = mkdtempSync(join(tmpdir(), 'pages02-first-use-'));
     const engine = new PGLiteEngine();
     try {
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await engine.connect({ engine: 'pglite' } as never);
         await engine.initSchema();
         const out = await dispatchToolCall(engine, 'put_page', { slug: 'notes/first-use-example', content: '# First use', dry_run: true },

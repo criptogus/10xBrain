@@ -9,7 +9,7 @@
  *   pool; schema DDL still uses one connection for its session advisory lock
  *   and long statement timeout. Taking a lease or starting a persistence
  *   consumer makes it short_lived.
- * GBRAIN_DIRECT_POOL_BY_COMMAND=0 restores the earlier behavior: resident everywhere.
+ * TENX_DIRECT_POOL_BY_COMMAND=0 restores the earlier behavior: resident everywhere.
  *
  * No imports: db-lock.ts reads this on PGLite too.
  */
@@ -58,5 +58,5 @@ export function noteDirectPoolLease(): void {
 }
 
 export function directPoolProfile(): DirectPoolProfile {
-  return process.env.GBRAIN_DIRECT_POOL_BY_COMMAND === '0' ? 'resident' : processProfile;
+  return process.env.TENX_DIRECT_POOL_BY_COMMAND === '0' ? 'resident' : processProfile;
 }

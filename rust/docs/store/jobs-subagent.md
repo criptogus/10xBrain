@@ -30,7 +30,7 @@ call it); the Rust store serves the same 17 members, and every row it writes is 
 | `brain.completeSubagentToolExecution(target, output)` | how many rows it settled |
 | `brain.failSubagentToolExecution(target, error, fallback?)` | how many rows it changed |
 
-A settle `target` is `{ gbrainToolUseId }` (every row with that stable id, whatever its status) or `{ jobId, messageIdx, ordinal,
+A settle `target` is `{ 10xbrainToolUseId }` (every row with that stable id, whatever its status) or `{ jobId, messageIdx, ordinal,
 toolUseId }` (exactly one row: the call's own ordinal first, then a legacy NULL one, then the lower id; never a row already
 complete). With a `fallback` (a positional target), a failure at a position with no settleable row inserts a failed row, unless
 the position holds another tool id or a complete row, which it leaves alone.
@@ -38,7 +38,7 @@ the position holds another tool id or a complete row, which it leaves alone.
 ## Records and keys
 
 The keys sit under `keys::JOBS` (`m`) with sub-tags `0x18..=0x1C`; the layout is the module comment of
-`rust/crates/gbrain-store/src/jobs/subagent.rs`:
+`rust/crates/10xbrain-store/src/jobs/subagent.rs`:
 
 - `0x18 job message_idx`: a message (ids from the `subagent_message` sequence).
 - `0x19 job id`: a tool row (ids from the `subagent_tool` sequence).
@@ -65,4 +65,4 @@ the SQL refuses it, and writes nothing.
 - A malformed JSON argument is refused up front on the Rust path even when the settle would match no row.
 - `committedRequestsFor` in `src/core/cycle/synthesize-postprocess.ts` reads `persistence_requests` by `executeRaw` and is not part
   of this group.
-- `gbrain repair-jsonb` and the doctor's JSONB-shape check still read these tables with `executeRaw`; the Rust engine refuses them.
+- `10xbrain repair-jsonb` and the doctor's JSONB-shape check still read these tables with `executeRaw`; the Rust engine refuses them.

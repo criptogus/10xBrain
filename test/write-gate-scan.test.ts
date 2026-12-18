@@ -39,7 +39,7 @@ async function seed(e: PGLiteEngine): Promise<void> {
 }
 
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-gate-scan-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-gate-scan-'));
   engine = new PGLiteEngine();
   await engine.connect({ database_path: join(dataDir, 'brain.pglite') });
   await engine.initSchema();
@@ -124,15 +124,15 @@ describe('scripts/trust-dry-run-scan.ts', () => {
   let home: string;
   let brain: string;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-gate-home-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-gate-home-'));
     brain = join(home, 'brain.pglite');
     const src = new PGLiteEngine();
     await src.connect({ database_path: brain });
     await src.initSchema();
     await seed(src);
     await src.disconnect();
-    mkdirSync(join(home, '.gbrain'));
-    writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brain }));
+    mkdirSync(join(home, '.tenxbrain'));
+    writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: brain }));
   }, 120_000);
   afterAll(() => rmSync(home, { recursive: true, force: true }));
 
@@ -141,7 +141,7 @@ describe('scripts/trust-dry-run-scan.ts', () => {
     const before = mtimes();
     const run = (args: string[]) => spawnSync('bun', ['scripts/trust-dry-run-scan.ts', ...args], {
       cwd: join(import.meta.dir, '..'), encoding: 'utf8', timeout: 120_000,
-      env: { ...process.env, GBRAIN_HOME: home, HOME: home, DATABASE_URL: '', GBRAIN_DATABASE_URL: '' },
+      env: { ...process.env, TENX_HOME: home, HOME: home, DATABASE_URL: '', TENX_DATABASE_URL: '' },
     });
     const json = run(['--json', '--tables', 'pages,facts']);
     expect(json.status).toBe(0);

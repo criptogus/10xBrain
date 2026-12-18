@@ -58,7 +58,7 @@ export function privacyFacts(): string {
   ])}\n`;
 }
 
-export const privacyTakes = () => `<!--- gbrain:takes:begin -->\n## ${PRIVATE.takesHeading} takes\n${PRIVATE.takes} my view\n<!--- gbrain:takes:end -->\n`;
+export const privacyTakes = () => `<!--- tenxbrain:takes:begin -->\n## ${PRIVATE.takesHeading} takes\n${PRIVATE.takes} my view\n<!--- tenxbrain:takes:end -->\n`;
 
 /** A facts fence longer than a segment: forced cuts inside it, so no segment can parse it alone. */
 export function crossingFacts(rows = 9000): string {
@@ -83,7 +83,7 @@ export function privacyText(r: () => number, target: number, opts: { keys?: bool
     else if (x < 0.7) p = privacyTakes();
     else if (x < 0.72) p = opts.keys === false ? paragraph(r) : PEM_BLOCK;
     else if (x < 0.75) p = '```ts\nconst a = 1; // a `tick` in code\n```\n';
-    else if (x < 0.78) p = '<!-- gbrain:materialized v1 0123456789ab -->\n- **2024-01-02** | src — did a thing\n  detail line\n';
+    else if (x < 0.78) p = '<!-- tenxbrain:materialized v1 0123456789ab -->\n- **2024-01-02** | src — did a thing\n  detail line\n';
     else if (x < 0.8) p = `inline \`code\` and ${PUBLIC.prose} \`\`more\`\` text\n`;
     else if (x < 0.803 && opts.soup) p = `${soup(r)}\n`;
     else p = `${paragraph(r)}\n`;
@@ -115,9 +115,9 @@ export async function importSegmented(engine: BrainEngine, slug: string, content
  */
 export async function seedLedger(engine: BrainEngine, slug: string): Promise<void> {
   const claim = (token: string) => factClaims().find(c => c.includes(token))!;
-  await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', '*', gbrain_fact_fingerprint($1))
+  await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', '*', tenxbrain_fact_fingerprint($1))
     ON CONFLICT DO NOTHING`, [claim(PRIVATE.withdrawn)]);
-  await engine.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', $1, gbrain_fact_fingerprint($2))
+  await engine.executeRaw(`INSERT INTO fact_purges (source_id, visibility, subject, fact_hash) VALUES ('default', 'world', $1, tenxbrain_fact_fingerprint($2))
     ON CONFLICT DO NOTHING`, [slug, claim(PRIVATE.purged)]);
   await engine.executeRaw(`INSERT INTO write_gate_holds (kind, source_id, slug, fingerprint, detector_version, tier, payload)
     VALUES ('fact', 'default', $1, $2, 1, 'external_untrusted', '{}'::jsonb)`, [slug, holdFingerprint('fact', fenceRowHoldTexts({ claim: claim(PRIVATE.held) }))]);

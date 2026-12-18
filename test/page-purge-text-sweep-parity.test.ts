@@ -5,18 +5,18 @@
  *    return the same chunks (`last`, `deleted`), delete the same texts and leave the same stored bytes as the statements
  *    in src/core/persistence/page-purge.ts, on a source that holds published pages, an open upload's recorded texts and
  *    loose texts. (A closed upload a queued write request still holds is not in this file; the Rust side covers it in
- *    rust/crates/gbrain-store/src/page_body/purge_sweep.rs: `a_closed_staging_a_queued_request_holds_keeps_its_text_from_the_sweep_and_the_delete`
+ *    rust/crates/tenxbrain-store/src/page_body/purge_sweep.rs: `a_closed_staging_a_queued_request_holds_keeps_its_text_from_the_sweep_and_the_delete`
  *    and `a_retention_purge_keeps_a_text_a_queued_request_still_holds`.)
  * 2. Fails when: the Rust store deletes a text a page's manifest row or a live upload still names (the data loss the
  *    keyed lookups must not cause), keeps one the SQL deletes, or cuts a chunk at another place.
- * 3. Existing coverage: rust/crates/gbrain-store/tests/page_purge_sweep.rs and page_body/purge_sweep.rs check the Rust
+ * 3. Existing coverage: rust/crates/tenxbrain-store/tests/page_purge_sweep.rs and page_body/purge_sweep.rs check the Rust
  *    side against a model of the SQL; no case ran the SQL itself beside the Rust members (the BrainEngine members that
  *    call them land later).
  * 4. Seam: none. Real engines. The statements are page-purge.ts's own text (pinned below, so a change there fails this
  *    file until it is copied again); the fixture uses typed members only.
  *
  * Engines: PGLite always; Postgres too when DATABASE_URL is set (listed in test/postgres-unit-arms.txt); the Rust store
- * with GBRAIN_TEST_RUST_ARM=1 (a lane in .github/workflows/rust-addon-required.yml).
+ * with TENX_TEST_RUST_ARM=1 (a lane in .github/workflows/rust-addon-required.yml).
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';

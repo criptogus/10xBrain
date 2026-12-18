@@ -15,14 +15,14 @@ const model = 'openai:text-embedding-3-small';
 function deferred() { let resolve!: () => void; const promise = new Promise<void>(r => { resolve = r; }); return { promise, resolve }; }
 function vectors(values: string[]) { return { embeddings: values.map(() => new Array(1536).fill(0.01)), usage: { tokens: values.length } } as never; }
 async function fixture(run: (make: (name: string) => Promise<{ engine: PGLiteEngine; path: string }>) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-sync-drain-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-sync-drain-'));
   const engines: PGLiteEngine[] = [];
-  mkdirSync(join(home, '.gbrain'));
-  writeFileSync(join(home, '.gbrain/config.json'), JSON.stringify({ engine: 'pglite', embedding_model: model,
+  mkdirSync(join(home, '.tenxbrain'));
+  writeFileSync(join(home, '.tenxbrain/config.json'), JSON.stringify({ engine: 'pglite', embedding_model: model,
     embedding_dimensions: 1536, openai_api_key: 'synthetic-deferred-embed-key' }));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_EMBED_CONCURRENCY: '1', GBRAIN_EMBEDDING_MODEL: undefined, GBRAIN_EMBEDDING_DIMENSIONS: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_EMBED_CONCURRENCY: '1', TENX_EMBEDDING_MODEL: undefined, TENX_EMBEDDING_DIMENSIONS: undefined }, async () => {
       __resetDelegatedSyncForTests();
       configureGateway({ embedding_model: model, embedding_dimensions: 1536, env: { OPENAI_API_KEY: 'synthetic-deferred-embed-key' } });
       __setEmbedTransportForTests(async ({ values }) => vectors(values));

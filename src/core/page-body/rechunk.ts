@@ -1,5 +1,5 @@
 /**
- * Re-chunk sealed segmented pages stored under an older SEGMENTED_CHUNKER_VERSION (`gbrain reindex --segmented`).
+ * Re-chunk sealed segmented pages stored under an older SEGMENTED_CHUNKER_VERSION (`tenxbrain reindex --segmented`).
  *
  * Preview first: the preview chunks each page's live occurrences with today's segmented chunker, compares the result
  * with the stored rows, and writes nothing. `--apply` re-stages only the occurrences whose chunks change, one staging
@@ -164,8 +164,8 @@ async function flipBatch(tx: BrainEngine, page: RechunkPageRow, plan: BatchPlan,
   const indexes = await tx.stageSegmentChunks(page.id, next, plan.held);
   await tx.setBodyStagingState(stagingId, 'prepared');
   // The body is unchanged: the flip keeps the knowledge revision (and so the seal), as a materialization does.
-  const [prior] = await tx.executeRaw<{ revision: string | null }>("SELECT current_setting('gbrain.materializing_revision', true) AS revision");
-  await tx.executeRaw("SELECT set_config('gbrain.materializing_revision', $1, true)", [page.knowledge_revision]);
+  const [prior] = await tx.executeRaw<{ revision: string | null }>("SELECT current_setting('tenxbrain.materializing_revision', true) AS revision");
+  await tx.executeRaw("SELECT set_config('tenxbrain.materializing_revision', $1, true)", [page.knowledge_revision]);
   const applied = await withPageTierKept(tx, { sourceId: page.source_id, slug: page.slug }, () => applySegmentedBody(tx, {
     slug: page.slug, sourceId: page.source_id, pageId: page.id, promotion: false, retireMaxRows,
     meta: { title: page.title, type: page.type as never, frontmatter: page.frontmatter ?? {}, page_kind: page.page_kind as never, content_author: page.content_author },
@@ -179,7 +179,7 @@ async function flipBatch(tx: BrainEngine, page: RechunkPageRow, plan: BatchPlan,
   // A re-chunk is not an edit: the page keeps its updated_at, restored exactly (microseconds survive no driver date round trip).
   await tx.executeRaw(`UPDATE pages SET updated_at = 'epoch'::timestamptz + $2::bigint * interval '1 microsecond' WHERE id=$1`, [page.id, page.updated_us]);
   await sealSegmentedPage(tx, page.id);
-  await tx.executeRaw("SELECT set_config('gbrain.materializing_revision', $1, true)", [prior?.revision ?? '']);
+  await tx.executeRaw("SELECT set_config('tenxbrain.materializing_revision', $1, true)", [prior?.revision ?? '']);
   rechunkWork.flips++;
   rechunkWork.staged += indexes.length;
   rechunkWork.reused += reused;
@@ -250,8 +250,8 @@ export async function runSegmentedRechunk(engine: BrainEngine, opts: { apply?: b
   const scope = [...(opts.sourceId ? ['--source', opts.sourceId] : []), ...(opts.slug ? ['--slug', opts.slug] : [])];
   const embed = apply && pages.some(p => p.state === 'rechunked' && p.new_chunk_texts > 0);
   return { dry_run: !apply, chunker_version: SEGMENTED_CHUNKER_VERSION, pages,
-    commands: { apply: !apply && pages.length ? ['gbrain', 'reindex', '--segmented', ...scope, '--apply'] : null,
-      embed: embed ? ['gbrain', 'embed', '--stale'] : null, preview: ['gbrain', 'reindex', '--segmented', ...scope] } };
+    commands: { apply: !apply && pages.length ? ['tenxbrain', 'reindex', '--segmented', ...scope, '--apply'] : null,
+      embed: embed ? ['tenxbrain', 'embed', '--stale'] : null, preview: ['tenxbrain', 'reindex', '--segmented', ...scope] } };
 }
 
 export function formatSegmentedRechunkReceipt(r: SegmentedRechunkReceipt): string[] {

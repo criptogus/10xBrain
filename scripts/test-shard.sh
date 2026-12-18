@@ -32,8 +32,8 @@
 
 set -euo pipefail
 unset SHARD # Routing belongs to this wrapper, never to nested test runners.
-SHARD_WEIGHTS_DIR="${GBRAIN_SHARD_WEIGHTS_DIR:-}"
-unset GBRAIN_SHARD_WEIGHTS_DIR # Weight cache dir belongs to partitioning only, never to child tests.
+SHARD_WEIGHTS_DIR="${TENX_SHARD_WEIGHTS_DIR:-}"
+unset TENX_SHARD_WEIGHTS_DIR # Weight cache dir belongs to partitioning only, never to child tests.
 
 DRY_RUN_LIST=0
 if [ "${1:-}" = "--dry-run-list" ]; then
@@ -75,7 +75,7 @@ receipts_init unit
 # (GBRA-47 E6): engine sharing cut it from ~200s to ~8s, under the ~40s
 # keep-in-matrix bar.
 # export-scale.slow.test.ts (571s at its 100,001-page master scale) rides the
-# slow-entity-resolve-perf job, which sets GBRAIN_TEST_EXPORT_SCALE_PAGES per
+# slow-entity-resolve-perf job, which sets TENX_TEST_EXPORT_SCALE_PAGES per
 # event. enrich-owner-contact-perf.slow.test.ts seeds 100k pages in PGLite
 # (about 2.6 GB resident) and rides the same job: inside a packed shard pair
 # it took a 16 GB runner past its memory (test (11, 12) at 46 shards).
@@ -106,7 +106,7 @@ fi
 # Delegate the LPT partition to scripts/sharding.ts. Stream the file list
 # via stdin to keep argv small (676+ files would overflow argv in some
 # shells / OSes).
-SHARD_FILES=$(printf '%s\n' "$ALL_FILES" | GBRAIN_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun run scripts/sharding.ts "$SHARD_INDEX" "$TOTAL_SHARDS" --lane unit --spread-memory-heavy)
+SHARD_FILES=$(printf '%s\n' "$ALL_FILES" | TENX_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun run scripts/sharding.ts "$SHARD_INDEX" "$TOTAL_SHARDS" --lane unit --spread-memory-heavy)
 
 if [ "$DRY_RUN_LIST" = "1" ]; then
   printf '%s' "$SHARD_FILES"
@@ -114,12 +114,12 @@ if [ "$DRY_RUN_LIST" = "1" ]; then
   exit 0
 fi
 
-# Isolate each shard's gbrain home so an ambient GBRAIN_HOME or paired shards
+# Isolate each shard's tenxbrain home so an ambient TENX_HOME or paired shards
 # running concurrently under scripts/test-shard-pack.sh never share state files
 # such as backup-status.json. Leave HOME untouched for Bun/Cargo caches.
-SHARD_GBRAIN_HOME=$(mktemp -d "${TMPDIR:-/tmp}/gbrain-shard-${SHARD_INDEX}.XXXXXX")
-trap 'rm -rf "$SHARD_GBRAIN_HOME"' EXIT
-export GBRAIN_HOME="$SHARD_GBRAIN_HOME"
+SHARD_TENX_HOME=$(mktemp -d "${TMPDIR:-/tmp}/tenxbrain-shard-${SHARD_INDEX}.XXXXXX")
+trap 'rm -rf "$SHARD_TENX_HOME"' EXIT
+export TENX_HOME="$SHARD_TENX_HOME"
 
 # Snapshot fast-path (after the dry-run exit so list-only calls stay
 # instant): ~370 PGLite-booting matrix files pay ~3.1s cold init each
@@ -134,9 +134,9 @@ SHARD_COUNT=$(printf '%s\n' "$SHARD_FILES" | grep -c '^' || true)
 
 # Predicted weight of this shard (read-only over the cached unit weights,
 # same p75 fallback the partition used). A measured shard far above it is a
-# runner or process-wide slowdown (GBRA-79: a leaked GBRAIN_PGLITE_SNAPSHOT
+# runner or process-wide slowdown (GBRA-79: a leaked TENX_PGLITE_SNAPSHOT
 # delete cold-booted every later engine), not a partition problem.
-SHARD_WEIGHT=$(printf '%s\n' "$SHARD_FILES" | GBRAIN_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun run scripts/sharding.ts --sum --lane unit 2>/dev/null || echo "predicted weight unavailable")
+SHARD_WEIGHT=$(printf '%s\n' "$SHARD_FILES" | TENX_SHARD_WEIGHTS_DIR="$SHARD_WEIGHTS_DIR" bun run scripts/sharding.ts --sum --lane unit 2>/dev/null || echo "predicted weight unavailable")
 echo "shard $SHARD_INDEX/$TOTAL_SHARDS: ${SHARD_COUNT}/${ALL_COUNT} files (LPT-balanced); $SHARD_WEIGHT"
 
 if [ "$SHARD_COUNT" -eq 0 ]; then
@@ -182,7 +182,7 @@ receipt_begin primary "s${SHARD_INDEX}of${TOTAL_SHARDS}" "$SHARD_INDEX" "$TOTAL_
 # order given. Bun still reports them as `test/x.test.ts`, so the log and
 # JUnit parsers see the same names.
 rc=0
-printf '%s\n' "$SHARD_FILES" | sed 's#^#./#' | xargs ${XARGS_FLAGS[@]+"${XARGS_FLAGS[@]}"} bun test --timeout=60000 --max-concurrency="${GBRAIN_TEST_MAX_CONCURRENCY:-4}" ${COVERAGE_ARGS[@]+"${COVERAGE_ARGS[@]}"} ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} || rc=$?
+printf '%s\n' "$SHARD_FILES" | sed 's#^#./#' | xargs ${XARGS_FLAGS[@]+"${XARGS_FLAGS[@]}"} bun test --timeout=60000 --max-concurrency="${TENX_TEST_MAX_CONCURRENCY:-4}" ${COVERAGE_ARGS[@]+"${COVERAGE_ARGS[@]}"} ${RECEIPT_ARGS[@]+"${RECEIPT_ARGS[@]}"} || rc=$?
 receipt_end "$rc"
 
 # Lane manifest: written ONLY on a fully green run (complete:true means the

@@ -15,7 +15,7 @@
  * clear|prune`, `quarantine scan|clear`, `takes extract|revisit`.
  */
 
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 import { callRemoteTool, extractNotices, unpackToolResult } from '../core/mcp-client.ts';
 
 function flagValue(args: string[], name: string): string | undefined {
@@ -29,7 +29,7 @@ function num(v: string | undefined): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-async function call(cfg: GBrainConfig, tool: string, args: Record<string, unknown>): Promise<unknown> {
+async function call(cfg: TenxBrainConfig, tool: string, args: Record<string, unknown>): Promise<unknown> {
   return unpackToolResult(await callRemoteTool(cfg, tool, args));
 }
 
@@ -57,20 +57,20 @@ function usageExit(...lines: string[]): never {
  * receipt renderer; other remote op errors propagate to the dispatcher.
  */
 export async function routeThinClientCommand(
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   command: string,
   args: string[],
 ): Promise<boolean> {
   const sub = args[0];
   const rest = args.slice(1);
 
-  // #8543: bare `serve` (or gbrain's own registration flags) is the stdio bridge to the remote brain; every other serve
-  // form refuses here with a fix that keeps its flags, so the caller's generic refusal never renders `Fix: gbrain serve`.
+  // #8543: bare `serve` (or tenxbrain's own registration flags) is the stdio bridge to the remote brain; every other serve
+  // form refuses here with a fix that keeps its flags, so the caller's generic refusal never renders `Fix: tenxbrain serve`.
   if (command === 'serve' && !args.includes('--help') && !args.includes('-h')) {
     const { parseBridgeServeArgs, serveThinClientRefusal } = await import('../mcp/remote-bridge-args.ts');
     const { exitCliError, usageError } = await import('../cli/cli-error.ts');
     const { getCliOptions } = await import('../core/cli-options.ts');
-    if (getCliOptions().brain) exitCliError(usageError('--brain is not supported on a thin-client install: the remote server is a single brain.', 'Remove --brain, or run from a machine with local mounts (`gbrain mounts list`).'), 'serve');
+    if (getCliOptions().brain) exitCliError(usageError('--brain is not supported on a thin-client install: the remote server is a single brain.', 'Remove --brain, or run from a machine with local mounts (`tenxbrain mounts list`).'), 'serve');
     const parsed = (() => { try { return parseBridgeServeArgs(args); } catch (error) { return exitCliError(error, 'serve'); } })();
     if (!parsed.bridge) return exitCliError(serveThinClientRefusal(parsed.refused, cfg.remote_mcp?.mcp_url ?? ''), 'serve');
     const { startRemoteStdioBridge } = await import('../mcp/remote-bridge.ts');
@@ -101,7 +101,7 @@ export async function routeThinClientCommand(
     try {
       const { entities, since } = beliefsChangesArgs(args);
       const result = await call(cfg, 'delta', { since, beliefs: true, ...(entities.length ? { entities: entities.join(',') } : {}) }) as { beliefs?: import('../core/belief/changes.ts').BeliefChanges };
-      if (!result?.beliefs) throw opError('unavailable', 'The remote brain\'s delta does not return belief changes: the brain host runs a gbrain older than the belief ledger weekly diff.', 'Upgrade gbrain on the brain host (gbrain upgrade there).');
+      if (!result?.beliefs) throw opError('unavailable', 'The remote brain\'s delta does not return belief changes: the brain host runs a tenxbrain older than the belief ledger weekly diff.', 'Upgrade tenxbrain on the brain host (tenxbrain upgrade there).');
       if (jsonRequested(args)) printJson(result.beliefs);
       else console.log(renderBeliefChanges(result.beliefs));
     } catch (error) {
@@ -140,8 +140,8 @@ export async function routeThinClientCommand(
               const { exitCliError, usageError } = await import('../cli/cli-error.ts');
               exitCliError(
                 usageError(
-                  '`gbrain takes search` does not support --who/--holder on a thin client (the remote `takes_search` op has no holder filter).',
-                  'Remove --who/--holder from `gbrain takes search`, or use `gbrain takes list --who <holder>` to filter by holder.',
+                  '`tenxbrain takes search` does not support --who/--holder on a thin client (the remote `takes_search` op has no holder filter).',
+                  'Remove --who/--holder from `tenxbrain takes search`, or use `tenxbrain takes list --who <holder>` to filter by holder.',
                 ),
                 'takes',
                 { json },
@@ -151,8 +151,8 @@ export async function routeThinClientCommand(
               const { exitCliError, usageError } = await import('../cli/cli-error.ts');
               exitCliError(
                 usageError(
-                  '`gbrain takes search --semantic` is not supported on a thin client (the remote `takes_search` op runs keyword trigram search only).',
-                  'Drop --semantic for remote keyword search (`gbrain takes search "<query>"`), or run `gbrain takes search --semantic` on the brain host.',
+                  '`tenxbrain takes search --semantic` is not supported on a thin client (the remote `takes_search` op runs keyword trigram search only).',
+                  'Drop --semantic for remote keyword search (`tenxbrain takes search "<query>"`), or run `tenxbrain takes search --semantic` on the brain host.',
                 ),
                 'takes',
                 { json },
@@ -163,7 +163,7 @@ export async function routeThinClientCommand(
               const next = rest[++i];
               if (next === undefined || next.startsWith('--')) {
                 const { exitCliError, usageError } = await import('../cli/cli-error.ts');
-                exitCliError(usageError('`gbrain takes search --limit` requires a positive integer.', 'Pass e.g. `--limit 20`.'), 'takes', { json });
+                exitCliError(usageError('`tenxbrain takes search --limit` requires a positive integer.', 'Pass e.g. `--limit 20`.'), 'takes', { json });
               }
               limitRaw = next;
               continue;
@@ -173,8 +173,8 @@ export async function routeThinClientCommand(
               const { exitCliError, usageError } = await import('../cli/cli-error.ts');
               exitCliError(
                 usageError(
-                  `\`gbrain takes search\` does not support ${a.split('=')[0]} on a thin client.`,
-                  'Use `gbrain takes search "<query>" [--limit N] [--json]`.',
+                  `\`tenxbrain takes search\` does not support ${a.split('=')[0]} on a thin client.`,
+                  'Use `tenxbrain takes search "<query>" [--limit N] [--json]`.',
                 ),
                 'takes',
                 { json },
@@ -184,7 +184,7 @@ export async function routeThinClientCommand(
           if (query === undefined) query = a;
         }
         if (!query) {
-          usageExit('Usage: gbrain takes search "<query>" [--limit N] [--json]');
+          usageExit('Usage: tenxbrain takes search "<query>" [--limit N] [--json]');
         }
         if (limitRaw !== undefined && (!/^\d+$/.test(limitRaw) || Number(limitRaw) <= 0)) {
           const { exitCliError, usageError } = await import('../cli/cli-error.ts');
@@ -330,7 +330,7 @@ async function emitJobsHostOnlyRefusal(
   const { opError } = await import('../core/ops/contract.ts');
   const { setCliExitVerdict } = await import('../core/cli-force-exit.ts');
   const safeTarget = targetArg && /^[A-Za-z0-9_.:-]+$/.test(targetArg) ? targetArg : undefined;
-  const argv = safeTarget ? ['gbrain', 'jobs', sub, safeTarget] : ['gbrain', 'jobs', sub];
+  const argv = safeTarget ? ['tenxbrain', 'jobs', sub, safeTarget] : ['tenxbrain', 'jobs', sub];
   const inputs = safeTarget
     ? undefined
     : [{ name: sub === 'submit' ? 'job_name' : 'job_id', how: sub === 'submit' ? 'Name of the job to submit on the brain host.' : 'Job ID or selector to pass on the brain host.' }];
@@ -351,7 +351,7 @@ async function emitJobsHostOnlyRefusal(
 }
 
 async function routeThinClientJobsControl(
-  cfg: GBrainConfig,
+  cfg: TenxBrainConfig,
   sub: 'submit' | 'cancel' | 'retry',
   rest: string[],
 ): Promise<boolean> {
@@ -370,7 +370,7 @@ async function routeThinClientJobsControl(
         if (JOBS_SUBMIT_LOCAL_ONLY_FLAGS.has(arg) || arg.startsWith('--backoff-')) {
           return emitJobsHostOnlyRefusal(
             'submit',
-            `\`gbrain jobs submit ${arg}\` is host-only and not supported on a thin client.`,
+            `\`tenxbrain jobs submit ${arg}\` is host-only and not supported on a thin client.`,
             'Remote submit_job supports only name, --params, --delay, --timeout-ms, --lock-duration-ms, --dry-run, and --follow; queue/priority/backoff/idempotency controls are host-only.',
             json,
             candidateJobName,
@@ -391,19 +391,19 @@ async function routeThinClientJobsControl(
           i++;
           continue;
         }
-        await emitJobsUsageError(`Unknown or unsupported flag for remote \`gbrain jobs submit\`: ${arg}. Allowed: --params, --delay, --timeout-ms, --lock-duration-ms, --dry-run, --follow, --json.`, json);
+        await emitJobsUsageError(`Unknown or unsupported flag for remote \`tenxbrain jobs submit\`: ${arg}. Allowed: --params, --delay, --timeout-ms, --lock-duration-ms, --dry-run, --follow, --json.`, json);
         return true;
       }
       positionals.push(arg);
     }
 
     if (positionals.length > 1) {
-      await emitJobsUsageError(`Unexpected extra argument for \`gbrain jobs submit\`: ${positionals[1]}. Usage: gbrain jobs submit <name>`, json);
+      await emitJobsUsageError(`Unexpected extra argument for \`tenxbrain jobs submit\`: ${positionals[1]}. Usage: tenxbrain jobs submit <name>`, json);
       return true;
     }
     const jobName = positionals[0]?.trim() ?? '';
     if (!jobName) {
-      await emitJobsUsageError('job name required. Usage: gbrain jobs submit <name>', json);
+      await emitJobsUsageError('job name required. Usage: tenxbrain jobs submit <name>', json);
       return true;
     }
 
@@ -444,7 +444,7 @@ async function routeThinClientJobsControl(
       const code = typeof notice.code === 'string' ? notice.code : 'notice';
       const detail = typeof notice.why === 'string' ? notice.why : typeof notice.message === 'string' ? notice.message : '';
       const fix = typeof notice.fix === 'string' ? ` Fix: ${notice.fix}` : '';
-      console.error(`[gbrain notice ${code}] ${detail}${fix}`.trim());
+      console.error(`[tenxbrain notice ${code}] ${detail}${fix}`.trim());
     }
     const submittedOut = notices.length ? { ...submitted, notices } : submitted;
     if (dryRun) {
@@ -471,10 +471,10 @@ async function routeThinClientJobsControl(
             status: submitted.status ?? 'waiting',
             follow_failed: true,
             error: errMsg,
-            check_command: `gbrain jobs wait ${submitted.id}`,
+            check_command: `tenxbrain jobs wait ${submitted.id}`,
           });
         } else {
-          console.error(`Submitted job #${submitted.id} (${String(submitted.name ?? jobName)}), but waiting failed: ${errMsg}. Check status with: gbrain jobs wait ${submitted.id}`);
+          console.error(`Submitted job #${submitted.id} (${String(submitted.name ?? jobName)}), but waiting failed: ${errMsg}. Check status with: tenxbrain jobs wait ${submitted.id}`);
         }
         const { setCliExitVerdict } = await import('../core/cli-force-exit.ts');
         setCliExitVerdict(1);
@@ -509,25 +509,25 @@ async function routeThinClientJobsControl(
       if (JOBS_BULK_LOCAL_ONLY_FLAGS.has(arg)) {
         return emitJobsHostOnlyRefusal(
           sub,
-          `\`gbrain jobs ${sub} ${arg}\` is host-only and not supported on a thin client.`,
+          `\`tenxbrain jobs ${sub} ${arg}\` is host-only and not supported on a thin client.`,
           `Remote jobs ${sub} accepts a single positive integer job ID; bulk selectors, spend groups, and local dry-run previews run on the brain host.`,
           json,
           candidateId,
         );
       }
       if (arg === '--json') continue;
-      await emitJobsUsageError(`Unknown or unsupported flag for remote \`gbrain jobs ${sub}\`: ${arg}. Usage: gbrain jobs ${sub} <id> [--json]`, json);
+      await emitJobsUsageError(`Unknown or unsupported flag for remote \`tenxbrain jobs ${sub}\`: ${arg}. Usage: tenxbrain jobs ${sub} <id> [--json]`, json);
       return true;
     }
     positionals.push(arg);
   }
   if (positionals.length > 1) {
-    await emitJobsUsageError(`Unexpected extra argument for \`gbrain jobs ${sub}\`: ${positionals[1]}. Usage: gbrain jobs ${sub} <id>`, json);
+    await emitJobsUsageError(`Unexpected extra argument for \`tenxbrain jobs ${sub}\`: ${positionals[1]}. Usage: tenxbrain jobs ${sub} <id>`, json);
     return true;
   }
   const rawId = positionals[0]?.trim() ?? '';
   if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(Number(rawId))) {
-    await emitJobsUsageError(`job ID required (positive integer). Usage: gbrain jobs ${sub} <id>`, json);
+    await emitJobsUsageError(`job ID required (positive integer). Usage: tenxbrain jobs ${sub} <id>`, json);
     return true;
   }
   const id = Number(rawId);
@@ -564,18 +564,18 @@ export async function refuseThinClientInit(
   const { exitCliError } = await import('../cli/cli-error.ts');
   const { opError } = await import('../core/ops/contract.ts');
   const msg = opts.isLauncherRoot
-    ? `Thin-client harness root detected at ${opts.configFile} (remote_mcp.mcp_url=${mcpUrl}). \`gbrain init\` cannot initialize a local engine inside a harness launcher root.`
+    ? `Thin-client harness root detected at ${opts.configFile} (remote_mcp.mcp_url=${mcpUrl}). \`tenxbrain init\` cannot initialize a local engine inside a harness launcher root.`
     : opts.isMigrateOnly
-      ? `\`gbrain init --migrate-only\` requires a local engine (thin-client of ${mcpUrl}); schema migrations run on the brain host.`
+      ? `\`tenxbrain init --migrate-only\` requires a local engine (thin-client of ${mcpUrl}); schema migrations run on the brain host.`
       : `Thin-client config already present at ${opts.configFile} (remote_mcp.mcp_url=${mcpUrl}). Re-init would conflict with the remote MCP setup.`;
   const suggestion = opts.isLauncherRoot
-    ? 'Re-run `gbrain connect` with `--harness` and `--install` (or choose a fresh `--root`) to update this harness connection; never run `gbrain init` inside a harness launcher root.'
+    ? 'Re-run `tenxbrain connect` with `--harness` and `--install` (or choose a fresh `--root`) to update this harness connection; never run `tenxbrain init` inside a harness launcher root.'
     : opts.isMigrateOnly
-      ? 'Ask the brain host operator to run `gbrain init --migrate-only` on the brain host.'
-      : 'Use `gbrain init --mcp-only --force` to refresh this thin-client config, or use a separate `GBRAIN_HOME` for a local brain.';
+      ? 'Ask the brain host operator to run `tenxbrain init --migrate-only` on the brain host.'
+      : 'Use `tenxbrain init --mcp-only --force` to refresh this thin-client config, or use a separate `TENX_HOME` for a local brain.';
   const fix = opts.isMigrateOnly
     ? {
-        argv: ['gbrain', 'init', '--migrate-only'],
+        argv: ['tenxbrain', 'init', '--migrate-only'],
         consent: [],
         actor: 'host_admin' as const,
         requires_exclusive: false,
@@ -584,15 +584,15 @@ export async function refuseThinClientInit(
     : opts.isLauncherRoot
       ? {
           argv: opts.launcherHarness
-            ? ['gbrain', 'connect', '--harness', opts.launcherHarness, ...(opts.launcherRoot ? ['--root', opts.launcherRoot] : []), '--status']
-            : ['gbrain', 'remote', 'ping'],
+            ? ['tenxbrain', 'connect', '--harness', opts.launcherHarness, ...(opts.launcherRoot ? ['--root', opts.launcherRoot] : []), '--status']
+            : ['tenxbrain', 'remote', 'ping'],
           consent: [],
           actor: 'user' as const,
           requires_exclusive: false,
           why: 'Inspect this harness connection from the client without modifying the brain host.',
         }
       : {
-          argv: ['gbrain', 'init', '--mcp-only', '--force'],
+          argv: ['tenxbrain', 'init', '--mcp-only', '--force'],
           consent: [],
           actor: 'user' as const,
           requires_exclusive: false,
@@ -611,9 +611,9 @@ export async function refuseThinClientAgentRegister(message: string, json: boole
   const { exitCliError } = await import('../cli/cli-error.ts');
   const { opError } = await import('../core/ops/contract.ts');
   return exitCliError(opError('requires_local_engine', message,
-    'Ask the brain host operator to run `gbrain agent register` on the brain host, then wire this machine with `gbrain connect` or `gbrain init --mcp-only`.', {
+    'Ask the brain host operator to run `tenxbrain agent register` on the brain host, then wire this machine with `tenxbrain connect` or `tenxbrain init --mcp-only`.', {
       why: 'Minting an OAuth client writes to the brain host database; a thin client has no local engine.',
-      fix: { argv: ['gbrain', 'agent', 'register'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'OAuth clients must be registered on the brain host.' },
+      fix: { argv: ['tenxbrain', 'agent', 'register'], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'OAuth clients must be registered on the brain host.' },
     }), 'agent', { json, legacy: { ok: false, reason: 'thin_client', message } });
 }
 
@@ -622,8 +622,8 @@ export async function refuseThinClientMcp(subArgv: string[], json: boolean): Pro
   const { opError } = await import('../core/ops/contract.ts');
   const message = 'Provision on the brain host, or use --admin-token-file to authenticate to its running server.';
   return exitCliError(opError('requires_local_engine', message,
-    'Ask the brain host operator to run `gbrain mcp` on the brain host, or pass `--admin-token-file` to authenticate to its running server.', {
+    'Ask the brain host operator to run `tenxbrain mcp` on the brain host, or pass `--admin-token-file` to authenticate to its running server.', {
       why: 'MCP provisioning requires direct access to the brain host database unless authenticating with --admin-token-file.',
-      fix: { argv: ['gbrain', 'mcp', ...subArgv], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'OAuth grants and host exposure are managed on the brain host.' },
+      fix: { argv: ['tenxbrain', 'mcp', ...subArgv], consent: [], actor: 'host_admin', requires_exclusive: false, why: 'OAuth grants and host exposure are managed on the brain host.' },
     }), 'mcp', { json, legacy: { status: 'error', reason: 'host_administration_required', message } });
 }

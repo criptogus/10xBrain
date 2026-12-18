@@ -901,7 +901,7 @@ export async function hydrateAndInsertPromotions(
     if (opts.degraded) pushDegraded(opts.degraded, 'supersede_check_failed', reason);
     warnOncePerProcess(
       'search-supersede-hydrate-failed',
-      `[gbrain] supersession canonical hydration failed (${reason}; fail-open)`,
+      `[tenxbrain] supersession canonical hydration failed (${reason}; fail-open)`,
     );
     return promotedRows;
   }

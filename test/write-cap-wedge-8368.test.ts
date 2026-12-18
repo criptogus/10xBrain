@@ -49,7 +49,7 @@ const commit = (root: string, message: string) => { git(root, 'add', '-A'); git(
 const note = (title: string) => `---\ntitle: ${title}\ntype: note\n---\nA synthetic observation about ${title}.\n`;
 
 for (const kind of testBackends()) describe(`#8368 write-cap wedge (${kind})`, () => {
-  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'gbrain-wedge-8368-')));
+  const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'tenxbrain-wedge-8368-')));
   let engine: BrainEngine, close: (() => Promise<void>) | undefined;
   beforeAll(async () => {
     if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
@@ -57,7 +57,7 @@ for (const kind of testBackends()) describe(`#8368 write-cap wedge (${kind})`, (
   }, 120_000);
   afterAll(async () => {
     installFaultHook(undefined);
-    await withEnv({ GBRAIN_HOME: directory }, () => disposePersistenceConsumer(engine));
+    await withEnv({ TENX_HOME: directory }, () => disposePersistenceConsumer(engine));
     if (close) await close(); else await engine.disconnect();
     rmSync(directory, { recursive: true, force: true });
   });
@@ -74,7 +74,7 @@ for (const kind of testBackends()) describe(`#8368 write-cap wedge (${kind})`, (
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
     return { id, root };
   }
-  const env = () => ({ GBRAIN_HOME: directory, GBRAIN_SYNC_FAILURES_DIR: directory, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined });
+  const env = () => ({ TENX_HOME: directory, TENX_SYNC_FAILURES_DIR: directory, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined });
 
   test('(c) a missing ownership marker refuses owner_marker_missing, and its fix (the verified self-transfer) restores writes', () => withEnv(env(), async () => {
     const s = await managedSource({ 'notes/a.md': note('A') });
@@ -84,9 +84,9 @@ for (const kind of testBackends()) describe(`#8368 write-cap wedge (${kind})`, (
     const refusal = await acquireWorktree(binding, 0, undefined, engine).then(() => null, (error: unknown) => error as Record<string, any>);
     expect(refusal).toMatchObject({ code: 'owner_marker_missing', docs: 'docs/guides/write-refusals.md#owner_marker_missing' });
     expect(refusal!.message).toContain(PHYSICAL_ROOT_MARKER);
-    expect(refusal!.fix).toMatchObject({ actor: 'host_admin', argv: ['gbrain', 'sources', 'writer', 'transfer', 'prepare', s.id, '--self-transfer',
+    expect(refusal!.fix).toMatchObject({ actor: 'host_admin', argv: ['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', s.id, '--self-transfer',
       '--admin-intent', 'writer_transfer_prepare', '--expected-state', '<admin_state>'] });
-    expect(refusal!.fix.then.argv).toEqual(expect.arrayContaining(['gbrain', 'sources', 'writer', 'transfer', 'accept', s.id, '--path', s.root, '--self-transfer']));
+    expect(refusal!.fix.then.argv).toEqual(expect.arrayContaining(['tenxbrain', 'sources', 'writer', 'transfer', 'accept', s.id, '--path', s.root, '--self-transfer']));
     expect(CODES.owner_marker_missing).toMatchObject({ class: 'host_only' });
     // Nothing was rewritten by the refusal, and no marker was invented.
     expect(existsSync(join(s.root, PHYSICAL_ROOT_MARKER))).toBe(false);
@@ -145,7 +145,7 @@ for (const kind of testBackends()) describe(`#8368 write-cap wedge (${kind})`, (
     // The receipt's diagnosis is typed and names the restore step, then a read-only verify.
     const verdict = classifyTerminal({ ...rows[0]!, source_id: s.id, error_detail: rows[0]!.error_detail as object | null, recovery: null, blocked_reason: null, compacted: false, publication_started: false });
     expect(verdict).toMatchObject({ code: 'owner_marker_missing', class: 'systemic', needs_human: true });
-    expect(verdict!.action.argv).toEqual(['gbrain', 'sources', 'writer', 'transfer', 'prepare', s.id, '--self-transfer', '--admin-intent', 'writer_transfer_prepare', '--expected-state', '<admin_state>']);
+    expect(verdict!.action.argv).toEqual(['tenxbrain', 'sources', 'writer', 'transfer', 'prepare', s.id, '--self-transfer', '--admin-intent', 'writer_transfer_prepare', '--expected-state', '<admin_state>']);
     expect(verdict!.action.verify?.argv).toBeDefined();
   }), 150_000);
 
@@ -219,7 +219,7 @@ for (const kind of testBackends()) describe(`#8368 write-cap wedge (${kind})`, (
         expect(check.message).toContain(stuck);
         expect(check.details).toMatchObject({ outstanding: [expect.objectContaining({ resource: 'outstanding_count', used: 4, limit: 4,
           holders: [expect.objectContaining({ source_id: stuck, outstanding: 4 })] })] });
-        expect(check.fix).toMatchObject({ argv: ['gbrain', 'sources', 'writer', 'status', '--source', stuck, '--json'] });
+        expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', stuck, '--json'] });
         // (b) the other source is admitted up to its share (4 / 2 sources = 2), then refused naming the holder.
         await admitWrite(engine, await admission(other));
         await admitWrite(engine, await admission(other));
@@ -232,7 +232,7 @@ for (const kind of testBackends()) describe(`#8368 write-cap wedge (${kind})`, (
         await engine.executeRaw(`UPDATE persistence_requests SET created_at=now() WHERE source_id=$1 AND state IN ('queued','running')`, [stuck]);
         await engine.executeRaw(`UPDATE persistence_requests SET created_at=now()-interval '1 hour' WHERE source_id=$1 AND state IN ('queued','running')`, [other]);
         expect(await checkPersistenceCapacity(engine)).toMatchObject({ status: 'warn',
-          fix: { argv: ['gbrain', 'sources', 'writer', 'status', '--source', other, '--json'] } });
+          fix: { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', other, '--json'] } });
         // The brain cap is never borrowed past.
         await engine.executeRaw(`UPDATE persistence_requests SET state='cancelled',execution_token=NULL WHERE source_id=$1 AND state='queued' AND id=(SELECT id FROM persistence_requests WHERE source_id=$1 AND state='queued' ORDER BY sequence DESC LIMIT 1)`, [other]);
         await engine.executeRaw(`UPDATE persistence_counters SET outstanding_count=outstanding_count-1 WHERE key='brain' OR key LIKE 'principal:%'`);

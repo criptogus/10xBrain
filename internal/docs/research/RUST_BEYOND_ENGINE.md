@@ -1,4 +1,4 @@
-# Which parts of gbrain beyond the storage engine should move to Rust (research only, 2026-11-23)
+# Which parts of 10xbrain beyond the storage engine should move to Rust (research only, 2026-11-23)
 
 Measured on master `13812b7780` (v0.60.766.0). Research only: no code changed, nothing here changes
 the plan of record in [RUST_ENGINE.md](../designs/RUST_ENGINE.md). Proposed edits to that plan are in
@@ -6,13 +6,13 @@ the plan of record in [RUST_ENGINE.md](../designs/RUST_ENGINE.md). Proposed edit
 
 ## TL;DR
 
-We learned that the TypeScript above the storage engine is not where gbrain spends its time. On
+We learned that the TypeScript above the storage engine is not where 10xbrain spends its time. On
 every PGLite path we measured, the database itself took 63% to 81% of the CPU. On Postgres, the
-database server used more CPU than the gbrain process on sync (18.5 s against 13.4 s) and on the
+database server used more CPU than the 10xbrain process on sync (18.5 s against 13.4 s) and on the
 mention pass (22.5 s against 14.9 s). The Rust engine already targets that share. The one big cost
 outside the engine is not TypeScript logic either. The release binary spends about 0.5 s parsing
 its 41 MB JavaScript bundle before every command, and Bun's bytecode build flag removes it
-(`gbrain get` 0.65 s to 0.09 s on Postgres, same output byte for byte).
+(`10xbrain get` 0.65 s to 0.09 s on Postgres, same output byte for byte).
 
 You should keep the Rust work on the engine through Dec 1 and managed mode, ship the release
 binary with `--bytecode` (a one-flag TypeScript build change), fix two hot spots in the TypeScript
@@ -23,30 +23,30 @@ sync preparation work that sits next to the Rust write path.
 Top 5, ranked by measured win for the risk:
 
 1. **Ship the release binary with Bun's bytecode flag (TypeScript build change, not Rust).** Every
-   CLI call on the release binary pays about 0.53 s before gbrain runs any of its own code. With
-   `--bytecode --format=esm`, `gbrain get` drops from 0.65 s to 0.09 s on Postgres and from 0.83 s
+   CLI call on the release binary pays about 0.53 s before 10xbrain runs any of its own code. With
+   `--bytecode --format=esm`, `10xbrain get` drops from 0.65 s to 0.09 s on Postgres and from 0.83 s
    to 0.25 s on PGLite, and the MCP server starts in 0.12 s instead of 0.70 s. Six commands gave
    byte-identical output. Cost: the binary grows from 216 MB to 290 MB. This removes most of the
    reason to want a Rust CLI.
 2. **Keep Rust on the engine until it supports managed mode.** PGLite is 78% of the CPU of a
    1,000-file sync, 80% of MCP serving and 81% of the mention pass. The Rust vector scan is still
-   slower than Postgres HNSW (337 ms against 55 ms p50 at 10k pages, reported from gbrain-evals
-   draft [PR 605](https://github.com/garrytan/gbrain-evals/pull/605)). Nothing outside the engine
+   slower than Postgres HNSW (337 ms against 55 ms p50 at 10k pages, reported from 10xbrain-evals
+   draft [PR 605](https://github.com/garrytan/tenxbrain-evals/pull/605)). Nothing outside the engine
    is worth an engine-sized effort before that gap closes.
 3. **Fix the mention matcher in TypeScript now; port the scanner to Rust later.** On Postgres, two
    small Korean and Japanese boundary checks (`hasHangulMatchBoundary`, `hasKatakanaMatchBoundary`
-   in `src/core/by-mention.ts`) took 3.7 s of the 17.8 s the profiler sampled in the gbrain process
+   in `src/core/by-mention.ts`) took 3.7 s of the 17.8 s the profiler sampled in the 10xbrain process
    during the mention pass, on an English-only corpus. They re-test every token of every candidate name with a regular expression on each try.
    After that fix, the gazetteer scan is the best Rust candidate beyond the engine: pure, CPU-bound,
    deterministic, and easy to check against TypeScript on the link rows it writes. Mark: later.
 4. **Fold sync preparation into the Rust write path when Rust supports managed mode.** The
-   persistence layer (sync discovery, digest, journal, group publish) was 19% of the gbrain
+   persistence layer (sync discovery, digest, journal, group publish) was 19% of the 10xbrain
    process's CPU in a Postgres sync of 1,000 changed files and 6% on PGLite. Rust already owns the
    durable commit, so this belongs inside that work, not as a separate port. Mark: later.
 5. **Leave search fusion and rerank in TypeScript until per-stage numbers say otherwise.** On a
    Postgres MCP search, the TypeScript search stages used about 9 ms of a 25-30 ms request, spread
    over about fifteen small functions with no single hot spot. A parallel per-stage profiling run
-   in gbrain-evals covers this question and its numbers are still pending (see "Open gap").
+   in 10xbrain-evals covers this question and its numbers are still pending (see "Open gap").
    Mark: later, as one move with the engine, never function by function.
 
 The case the maintainer may not picture: **a Rust engine does not make the CLI start faster.** The
@@ -59,13 +59,13 @@ commands alone) or starts Bun anyway and saves only the last 60 ms that bytecode
 
 ## The table
 
-Time share is the share of sampled CPU in the gbrain process for that path (Bun's `--cpu-prof`,
-1 ms sampling, source run), each sample charged to the nearest gbrain or package frame above it.
+Time share is the share of sampled CPU in the 10xbrain process for that path (Bun's `--cpu-prof`,
+1 ms sampling, source run), each sample charged to the nearest 10xbrain or package frame above it.
 "DB server" is Postgres server CPU in the same window. Lines are TypeScript, tests excluded.
 
 | Subsystem | Lines | Measured share | What Rust would win | Cost and risk | Crosses the agent contract? | Mark |
 |---|---:|---|---|---|---|---|
-| CLI start and command table (`src/cli.ts`, `src/cli/`) | 11,087 (+174,275 in `src/commands/`) | 0.53 s of 0.65 s (`get`, release binary, Postgres) is bundle parse; gbrain's own startup work is under 15 ms | about 60 ms per call after bytecode; a single binary already exists | very high: rewrite or shell back into Bun; loses npm ecosystem | yes: every CLI and JSON output byte-exact | **keep TypeScript**; ship `--bytecode` |
+| CLI start and command table (`src/cli.ts`, `src/cli/`) | 11,087 (+174,275 in `src/commands/`) | 0.53 s of 0.65 s (`get`, release binary, Postgres) is bundle parse; 10xbrain's own startup work is under 15 ms | about 60 ms per call after bytecode; a single binary already exists | very high: rewrite or shell back into Bun; loses npm ecosystem | yes: every CLI and JSON output byte-exact | **keep TypeScript**; ship `--bytecode` |
 | MCP server (stdio and HTTP, `src/mcp/`) | 7,038 | PGLite 80% engine; Postgres: MCP layer 5.6%, operations 3.6% | about 1 ms per request | high: MCP SDK, 173 tool schemas from zod | yes: names, shapes, `_meta` channels | **keep TypeScript** |
 | Operations contract (`src/core/operations.ts`, `ops/`) | 22,869 | 0.7-3.6% | none measurable | very high: the single source CLI and MCP are generated from | yes | **keep TypeScript** |
 | Sync orchestration (`src/commands/sync/`, `src/core/sync*`) | 17,459 | 0.4-1.3% | none measurable | high | yes: sync status JSON, holds | **keep TypeScript** |
@@ -74,7 +74,7 @@ Time share is the share of sampled CPU in the gbrain process for that path (Bun'
 | Chunking (`src/core/chunkers/`) | 4,622 | 0.5% of a 1k sync | none measurable | medium: tree-sitter WASM grammars, chunk boundaries feed embeddings | indirectly: chunk text and ids | **keep TypeScript** (per-stage import numbers pending) |
 | Embedding pipeline (`src/core/embed*`, `src/core/ai/`) | 8,491 + 18,902 | 0.1-0.4% here (keyless brain); real cost is the provider network call | none: network bound | high: provider SDKs | yes: embedding input text | **keep TypeScript** (batching numbers pending) |
 | Search fusion and rerank (`src/core/search/`) | 31,982 | Postgres MCP search: 24.8% of client CPU, about 9 ms per request over about 15 functions | a few ms per search | high: ranked output, eval gate (D5) | yes: ranked results | **later**, pending per-stage numbers |
-| Mention pass and link/timeline extraction (`src/core/mentions/`, `by-mention.ts`, `link-extraction.ts`) | 9,239 | mention pass: 42.2% of sampled gbrain CPU on Postgres (3.7 s of 17.8 s in two CJK checks), 10.7% on PGLite | the scan, after the TypeScript fix | low-medium: pure function, parity on link rows | link rows only, not output format | **fix in TypeScript now; Rust later** |
+| Mention pass and link/timeline extraction (`src/core/mentions/`, `by-mention.ts`, `link-extraction.ts`) | 9,239 | mention pass: 42.2% of sampled 10xbrain CPU on Postgres (3.7 s of 17.8 s in two CJK checks), 10.7% on PGLite | the scan, after the TypeScript fix | low-medium: pure function, parity on link rows | link rows only, not output format | **fix in TypeScript now; Rust later** |
 | Dream and synthesis cycle (`src/core/cycle/`) | 32,242 | keyless phases 0.9-1.3 s; the real cost is model calls | none: model bound | high | yes: pages written, cycle JSON | **keep TypeScript** |
 | Job queue workers (`src/core/minions/`) | 26,135 | `jobs smoke` 0.8-1.0 s, queue round trip 0.13 s | the queue storage is already engine scope | high: leases, fencing | yes: job states | **keep TypeScript** (queue storage stays in the engine plan) |
 | Doctor (`src/commands/doctor/`) | 35,280 | 4.6-10.8 s (medians per build); PGLite 63% engine; Postgres: driver 20%, doctor code 12.9% | under 1 s | high: about 240 check files | yes: doctor JSON, fixes | **keep TypeScript** |
@@ -93,15 +93,15 @@ are reported from other runs.
 
 Corpus: 10,000 pages from the scale fixture (`scripts/scale/fixture.ts`, seed 1): 7,000 notes,
 2,000 people, 1,000 companies; 20,000 chunks, 2,971 links, 20,000 timeline entries; keyless (no
-embeddings, no paid calls). Half was loaded with `gbrain import --no-embed`, half as a git
-checkout through `gbrain sources add` and `gbrain sync`. Paid API spend: $0.
+embeddings, no paid calls). Half was loaded with `10xbrain import --no-embed`, half as a git
+checkout through `10xbrain sources add` and `10xbrain sync`. Paid API spend: $0.
 
-Three ways to run gbrain were compared:
+Three ways to run 10xbrain were compared:
 
 - **release binary**: `bun build --compile` exactly as `.github/workflows/release.yml` builds it
   (216 MB);
 - **bytecode binary**: the same with `--bytecode --format=esm` added (290 MB);
-- **source**: `bun src/cli.ts`, which is what `bun install -g github:garrytan/gbrain` users run.
+- **source**: `bun src/cli.ts`, which is what `bun install -g github:garrytan/10xbrain` users run.
 
 ### Cold CLI start (wall seconds, median of N=10; doctor N=3)
 
@@ -120,9 +120,9 @@ tree-sitter grammars' loaders). The bytecode build skips that step. Opening PGLi
 0.16 s more than opening Postgres (0.25 s against 0.09 s with bytecode). In a source run the cost
 is module loading: in a cold `search`, 140 ms went to npm module initialization (110 ms of it in
 `jsonc-parser`'s scanner) and 50 ms to initializing `src/core/fence-repair/quote-markers.ts`.
-A Bun binary that prints one line starts in under 10 ms, so the floor is the runtime, not gbrain.
+A Bun binary that prints one line starts in under 10 ms, so the floor is the runtime, not 10xbrain.
 
-### MCP server round trip (`gbrain serve`, stdio; 3 runs of 50 calls each, ms)
+### MCP server round trip (`10xbrain serve`, stdio; 3 runs of 50 calls each, ms)
 
 | Brain, build | Start to `initialize` reply | First `get_page` | `get_page` p50 / p95 | First `search` | `search` p50 / p95 |
 |---|---:|---:|---:|---:|---:|
@@ -135,22 +135,22 @@ A Bun binary that prints one line starts in under 10 ms, so the floor is the run
 
 `tools/list` returned 173 tools in 6-16 ms. A warm request is fast on every build; the build only
 changes start time. The first call of each tool costs 40-260 ms more than later calls on every
-build, so it is warm-up inside gbrain, not bundle parse. CPU share over 201 rounds of `get_page`
+build, so it is warm-up inside 10xbrain, not bundle parse. CPU share over 201 rounds of `get_page`
 plus `search` (source run): PGLite 79.9% in PGLite, 3.9% search code, 1.8% MCP layer. Postgres:
 24.8% search code, 22.4% Postgres driver, 5.6% MCP layer, 3.6% operations layer.
 
 ### Sync of 1,000 changed files (5,000-page git source in a 10,000-page brain; release binary)
 
 Each round appended one line to the same 1,000 files and committed, then ran
-`gbrain sync --source notes --no-pull`.
+`10xbrain sync --source notes --no-pull`.
 
-| Brain | Round 1 wall | Round 3 wall | gbrain CPU (user + sys) | DB server CPU | Peak RSS |
+| Brain | Round 1 wall | Round 3 wall | 10xbrain CPU (user + sys) | DB server CPU | Peak RSS |
 |---|---:|---:|---:|---:|---:|
 | PGLite | 42.4 s | 41.4 s | 48.7 s | (in process) | 0.74 GB |
 | Postgres | 11.8 s | 11.7 s | 13.4 s | 18.5 s | 0.40 GB |
 | No-change sync, PGLite / Postgres | 1.33 s / 1.02 s | | | | |
 
-CPU share of the gbrain process (round 2, source run with profiling: PGLite 44.5 s, Postgres 12.0 s):
+CPU share of the 10xbrain process (round 2, source run with profiling: PGLite 44.5 s, Postgres 12.0 s):
 
 | Bucket | PGLite | Postgres |
 |---|---:|---:|
@@ -164,7 +164,7 @@ CPU share of the gbrain process (round 2, source run with profiling: PGLite 44.5
 | Import write path | 0.5% | 1.6% |
 | Sync orchestration | 0.4% | 1.3% |
 | Chunking | under 0.1% | 0.5% |
-| Other gbrain code, npm packages, runtime | 5.6% | 21.7% |
+| Other 10xbrain code, npm packages, runtime | 5.6% | 21.7% |
 
 ### The other subsystems (release binary unless marked)
 
@@ -176,12 +176,12 @@ CPU share of the gbrain process (round 2, source run with profiling: PGLite 44.5
 | `dream` keyless phases (lint, backlinks, orphans) | 1.3 s | 0.9 s | the filesystem phases skip on a brain without `--dir`; real dream cost is model calls |
 | `jobs smoke` | 0.97 s | 0.81 s (queue round trip 0.13 s) | start-up dominated |
 | `repair frontmatter` preview | 1.2 s | 1.0 s | start-up dominated |
-| CLI `get` while a `gbrain serve` process is running on the same brain (bytecode) | 0.11 s | 0.09 s | on PGLite, 0.14 s faster than a standalone `get` (0.25 s); the mechanism was not traced |
+| CLI `get` while a `10xbrain serve` process is running on the same brain (bytecode) | 0.11 s | 0.09 s | on PGLite, 0.14 s faster than a standalone `get` (0.25 s); the mechanism was not traced |
 
 Whole-command import numbers, for context only (per-stage import profiling is covered elsewhere,
 see "Open gap"): `import` of 5,000 pages took 117 s on PGLite (100 s CPU) and 99 s on Postgres
-(37 s gbrain CPU, 55 s server CPU); the first `sync` of the 5,000-page git source took 141 s on
-PGLite and 58 s on Postgres (32 s gbrain CPU, 103 s server CPU).
+(37 s 10xbrain CPU, 55 s server CPU); the first `sync` of the 5,000-page git source took 141 s on
+PGLite and 58 s on Postgres (32 s 10xbrain CPU, 103 s server CPU).
 
 ## Mechanics
 
@@ -189,14 +189,14 @@ PGLite and 58 s on Postgres (32 s gbrain CPU, 103 s server CPU).
 
 Every path we profiled on PGLite spent most of its CPU inside PGLite: sync 77.9%, MCP serving 79.9%,
 mention pass 80.7%, init 73.7%, doctor 63.4%. That share is exactly what the Rust engine replaces.
-On Postgres the same work moves to the server, and the server used more CPU than gbrain on sync
+On Postgres the same work moves to the server, and the server used more CPU than 10xbrain on sync
 and the mention pass. The TypeScript above the engine is a minority everywhere except the mention
 matcher on Postgres, and there the biggest piece is a fixable TypeScript hot spot.
 
 ### Why bytecode, and what it does not fix
 
 The release binary embeds one 41 MB JavaScript bundle. Bun parses and compiles it on every start,
-about 0.53 s on this machine, before gbrain's own code runs. `--bytecode` stores the compiled form
+about 0.53 s on this machine, before 10xbrain's own code runs. `--bytecode` stores the compiled form
 in the binary. The plain `--bytecode` build fails on this codebase (a top-level `await` in
 `src/commands/auth.ts`); `--bytecode --format=esm` builds in about 10 s and ran every command we
 tried. Outputs of `get`, `search --json`, `stats --json`, `--help`, `doctor --help` and
@@ -210,7 +210,7 @@ the operation manifest) would cut part of it.
 
 A Rust front end would save at most the 60 ms per call that bytecode leaves, and it would have to
 reproduce 236 commands' text and JSON byte for byte or start Bun anyway for most of them. It would
-also cut gbrain off from the packages it depends on. They include the AI SDK and provider SDKs (OpenAI, Anthropic,
+also cut 10xbrain off from the packages it depends on. They include the AI SDK and provider SDKs (OpenAI, Anthropic,
 Google), the MCP SDK, zod (which generates the MCP tool schemas), js-yaml (frontmatter),
 web-tree-sitter with its WASM grammars (code chunking) and PGLite itself. It would also lose the
 `bun install -g github:` install path. Contributors would need Rust to change any command.
@@ -250,7 +250,7 @@ are TypeScript changes for all engines and are not part of this research.
 ## Open gap
 
 A separate per-stage profile of `query` and `import` on the 10k brain on all three engines, run
-from gbrain-evals, is pending. This page does not repeat it. Its ranked list should settle mark 5 above
+from 10xbrain-evals, is pending. This page does not repeat it. Its ranked list should settle mark 5 above
 (search fusion) and the table's pending chunking and embedding batch marks, and it should give the
 Rust engine's own numbers on the same paths, which this page could not measure (no Rust toolchain on the machine).
 
@@ -270,11 +270,11 @@ These are proposals for [RUST_ENGINE.md](../designs/RUST_ENGINE.md); this page d
 
 ## How to reproduce
 
-All runs used isolated `HOME` and `GBRAIN_HOME` directories, `GBRAIN_SELF_UPGRADE_MODE=off` and
-`GBRAIN_SWEEP=0`, with `DATABASE_URL` unset. The corpus came from `generateScaleFixture({ pages:
+All runs used isolated `HOME` and `TENX_HOME` directories, `TENX_SELF_UPGRADE_MODE=off` and
+`TENX_SWEEP=0`, with `DATABASE_URL` unset. The corpus came from `generateScaleFixture({ pages:
 10000, seed: 1 })` and `writeScaleCorpus` in `scripts/scale/fixture.ts`. Wall time, CPU and peak RSS
 came from `/usr/bin/time`. Postgres server CPU came from the postmaster's own, reaped-children and
 live-children CPU counters in `/proc`, read before and after each command. CPU shares came from
-`bun --cpu-prof` profiles, each sample charged to the nearest frame with a gbrain or package source
+`bun --cpu-prof` profiles, each sample charged to the nearest frame with a 10xbrain or package source
 URL (WASM frames count as PGLite). The MCP numbers came from a small stdio JSON-RPC client that
 sends `initialize`, `tools/list`, then alternating `get_page` and `search` calls.

@@ -1,22 +1,22 @@
 /**
  * E2E test for thin-client mode (multi-topology v1).
  *
- * Spins up `gbrain serve --http` against a real Postgres, registers a
- * client with `read,write,admin` scope, runs `gbrain init --mcp-only`
+ * Spins up `tenxbrain serve --http` against a real Postgres, registers a
+ * client with `read,write,admin` scope, runs `tenxbrain init --mcp-only`
  * against it from a second tempdir HOME, and exercises the canonical
  * thin-client flows:
  *
- *   - `gbrain init --mcp-only` succeeds and writes remote_mcp config
- *   - `gbrain doctor` reports `mode: thin-client` with all checks green
- *   - `gbrain sync` is refused with the canonical thin-client error
- *   - re-running `gbrain init` refuses without --force
+ *   - `tenxbrain init --mcp-only` succeeds and writes remote_mcp config
+ *   - `tenxbrain doctor` reports `mode: thin-client` with all checks green
+ *   - `tenxbrain sync` is refused with the canonical thin-client error
+ *   - re-running `tenxbrain init` refuses without --force
  *   - daily-driver verbs: `search` / `query` / `recall --json` from the
  *     thin-client HOME return host-seeded rows with the same top-level JSON
  *     shape as a local-engine run (key sets pinned)
  *   - invalid/revoked credentials and a stopped host both surface the
  *     canonical RemoteMcpError rendering with a non-zero exit, fail-fast
  *
- * Tier B flows (`gbrain remote ping` / `remote doctor`) are stubbed for now
+ * Tier B flows (`tenxbrain remote ping` / `remote doctor`) are stubbed for now
  * and will be exercised when the Tier B commands ship.
  *
  * Skips when DATABASE_URL is unset (matches the e2e gate convention used
@@ -44,7 +44,7 @@ interface RunResult { exitCode: number; stdout: string; stderr: string; }
 
 async function spawn(args: string[], home: string, extraEnv: Record<string, string | undefined> = {}): Promise<RunResult> {
   const env = keylessBrainEnv(process.env, home, {
-    GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: hostDatabaseUrl, ...extraEnv,
+    TENX_REMOTE_CLIENT_SECRET: undefined, TENX_DATABASE_URL: undefined, DATABASE_URL: hostDatabaseUrl, ...extraEnv,
   });
   const proc = Bun.spawn({
     cmd: ['bun', '--no-env-file', 'run', CLI, ...args],
@@ -66,8 +66,8 @@ async function spawn(args: string[], home: string, extraEnv: Record<string, stri
 const describeWhen = DATABASE_URL ? describe : describe.skip;
 
 describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
-  let hostHome: string;          // GBRAIN_HOME for the host (with local engine)
-  let clientHome: string;        // GBRAIN_HOME for the thin client (no engine)
+  let hostHome: string;          // TENX_HOME for the host (with local engine)
+  let clientHome: string;        // TENX_HOME for the thin client (no engine)
   let server: ServeHttp | null = null;
   let serverPort: number;
   let clientId: string;
@@ -75,8 +75,8 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
   let database: Awaited<ReturnType<typeof isolatedPersistencePostgres>> | undefined;
 
   beforeAll(async () => {
-    hostHome = mkdtempSync(join(tmpdir(), 'gbrain-thin-host-'));
-    clientHome = mkdtempSync(join(tmpdir(), 'gbrain-thin-client-'));
+    hostHome = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-host-'));
+    clientHome = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-client-'));
 
     // Host health and permanent receipt IDs must not inherit another file's
     // pages, grants or config. Never truncate the shared shard database.
@@ -96,7 +96,7 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
     server = await startServeHttp({
       cwd: process.cwd(),
       env: keylessBrainEnv(process.env, hostHome, {
-        GBRAIN_REMOTE_CLIENT_SECRET: undefined, GBRAIN_DATABASE_URL: undefined, DATABASE_URL: hostDatabaseUrl,
+        TENX_REMOTE_CLIENT_SECRET: undefined, TENX_DATABASE_URL: undefined, DATABASE_URL: hostDatabaseUrl,
       }),
       timeoutMs: 20_000,
     });
@@ -118,7 +118,7 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
   });
 
   function parseRegisterClientOutput(out: string): { clientId: string; clientSecret: string } {
-    // `gbrain auth register-client` doesn't have --json; parse human output:
+    // `tenxbrain auth register-client` doesn't have --json; parse human output:
     //   Client ID:     <id>
     //   Client Secret: <secret>
     const idMatch = out.match(/Client ID:\s*(\S+)/);
@@ -146,12 +146,12 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
       '--oauth-client-secret', clientSecret,
     ], clientHome);
     expect(r.exitCode, cliDiagnostic("thin-client CLI", r)).toBe(0);
-    const cfgPath = join(clientHome, '.gbrain', 'config.json');
+    const cfgPath = join(clientHome, '.tenxbrain', 'config.json');
     expect(existsSync(cfgPath)).toBe(true);
     const cfg = JSON.parse(readFileSync(cfgPath, 'utf-8'));
     expect(cfg.remote_mcp.oauth_client_id).toBe(clientId);
     // No PGLite file
-    expect(existsSync(join(clientHome, '.gbrain', 'brain.pglite'))).toBe(false);
+    expect(existsSync(join(clientHome, '.tenxbrain', 'brain.pglite'))).toBe(false);
   });
 
   test('doctor reports mode: thin-client with all checks green', async () => {
@@ -185,9 +185,9 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
     expect(parsed.reason).toBe('thin_client_config_present');
   });
 
-  // ─── Tier B: gbrain remote ping + remote doctor ───
+  // ─── Tier B: tenxbrain remote ping + remote doctor ───
 
-  test('gbrain remote doctor returns the host DoctorReport', async () => {
+  test('tenxbrain remote doctor returns the host DoctorReport', async () => {
     const r = await spawn(['remote', 'doctor', '--json'], clientHome);
     // Exit code reflects the host brain's health. On an empty fresh brain
     // brain_score is 0, so status is 'unhealthy' and exit is 1. That's
@@ -210,11 +210,11 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
   });
 
   // Skipped: the test fixture is structurally incompatible with what this
-  // assertion needs. `gbrain serve --http` does NOT start a job worker
-  // (workers run via the separate `gbrain jobs work` process). So a
+  // assertion needs. `tenxbrain serve --http` does NOT start a job worker
+  // (workers run via the separate `tenxbrain jobs work` process). So a
   // submit_job(autopilot-cycle) call from this fixture leaves the job in
   // `waiting` forever — no worker to advance it. The test was supposed to
-  // fall back to the self-imposed `--timeout` firing, but `gbrain remote
+  // fall back to the self-imposed `--timeout` firing, but `tenxbrain remote
   // ping --timeout` doesn't actually honor the cap when callRemoteTool
   // hangs (the polling loop only checks elapsed time between iterations;
   // a single in-flight callTool with no AbortSignal blocks forever).
@@ -223,7 +223,7 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
   //   1. Thread an AbortSignal through callRemoteTool's MCP `callTool`
   //      path so `--timeout` actually caps individual calls (not just
   //      the loop overhead).
-  //   2. OR start a `gbrain jobs work` subprocess in this test's beforeAll
+  //   2. OR start a `tenxbrain jobs work` subprocess in this test's beforeAll
   //      so the autopilot-cycle job actually fails-fast on a no-repo
   //      fixture and reaches a real terminal state.
   //
@@ -231,7 +231,7 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
   // dispatch) is exercised by the doctor + low-scope tests in this file
   // and by the entire serve-http-oauth.test.ts suite, so coverage of the
   // protocol is not lost while this test sits skipped.
-  testRaw.skip('gbrain remote ping triggers autopilot-cycle and returns terminal state', async () => {
+  testRaw.skip('tenxbrain remote ping triggers autopilot-cycle and returns terminal state', async () => {
     const r = await spawn(['remote', 'ping', '--json', '--timeout', '5s'], clientHome);
     expect(r.stdout.length).toBeGreaterThan(0);
     const parsed = JSON.parse(r.stdout.trim());
@@ -246,7 +246,7 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
 
   test('client without admin scope cannot call run_doctor', async () => {
     // Register a separate client with read+write only (no admin) and verify
-    // that gbrain remote doctor surfaces an auth-error message. This is the
+    // that tenxbrain remote doctor surfaces an auth-error message. This is the
     // codex review #7 regression guard — the verification flow MUST require
     // admin scope.
     const reg = await spawn([
@@ -260,7 +260,7 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
     const lowScopeSecret = parsed.clientSecret;
 
     // Spin up a separate clientHome for the lower-scope client
-    const lowScopeHome = mkdtempSync(join(tmpdir(), 'gbrain-thin-client-lowscope-'));
+    const lowScopeHome = mkdtempSync(join(tmpdir(), 'tenxbrain-thin-client-lowscope-'));
     try {
       const init = await spawn([
         'init', '--mcp-only', '--json',
@@ -396,12 +396,12 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
   });
 
   test('invalid/revoked client credentials fail with the canonical remote error and non-zero exit', async () => {
-    // GBRAIN_REMOTE_CLIENT_SECRET overrides the config-file secret
+    // TENX_REMOTE_CLIENT_SECRET overrides the config-file secret
     // (mcp-client resolveSecret), so this exercises the exact wire path a
     // revoked/rotated credential takes: the host's /token endpoint answers
     // 401 invalid_client (RFC 6749 §5.2) for bad AND revoked clients alike.
     const r = await spawn(['search', G3_MARKER, '--json'], clientHome, {
-      GBRAIN_REMOTE_CLIENT_SECRET: 'gbrain_cs_definitely_not_the_real_secret',
+      TENX_REMOTE_CLIENT_SECRET: 'tenxbrain_cs_definitely_not_the_real_secret',
     });
     expect(r.exitCode, cliDiagnostic("thin-client CLI", r)).toBe(1);
     // No fabricated results: under --json stdout carries only the v1 error envelope (agent contract D1).
@@ -425,7 +425,7 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
       expect(r.exitCode, cliDiagnostic('thin-client CLI', r)).toBe(1);
       expect(r.stderr).toContain('bound to a member who is disabled, removed or missing (access_member_disabled)');
       expect(r.stderr).not.toContain('Credentials may have been revoked');
-      expect(r.stderr).not.toContain('gbrain remote doctor');
+      expect(r.stderr).not.toContain('tenxbrain remote doctor');
     } finally {
       await host(['auth', 'rescope', '--client', clientId, '--member', 'none']);
       await host(['access', 'member', 'enable', 'alice-example']);
@@ -449,7 +449,7 @@ describeWhen('thin-client end-to-end (requires DATABASE_URL)', () => {
     const recallCached = await spawn(['recall', '--grep', G3_MARKER, '--json'], clientHome);
     // With no cached token the same RemoteMcpError class propagates with its
     // raw discovery-failure message.
-    rmSync(join(clientHome, '.gbrain', 'remote-tokens'), { recursive: true, force: true });
+    rmSync(join(clientHome, '.tenxbrain', 'remote-tokens'), { recursive: true, force: true });
     const recall = await spawn(['recall', '--grep', G3_MARKER, '--json'], clientHome);
     // Fail-fast bound: connection-refused returns in milliseconds; even the
     // routed default timeout is 30s. Anything near the 120s test timeout is

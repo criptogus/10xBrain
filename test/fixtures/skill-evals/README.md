@@ -8,7 +8,7 @@ final answer, `must_not` patterns its code blocks, and `check` asserts the end s
 repositories, and `.eval/calls.jsonl`, every command the agent ran). Tasks are committed before a skill
 is cut and are not edited while its eval runs.
 
-Fixtures are synthetic. Every brain is a keyless PGLite brain at `<work>/.home/.gbrain`; it starts
+Fixtures are synthetic. Every brain is a keyless PGLite brain at `<work>/.home/.tenxbrain`; it starts
 repo-less, and tasks that need git make their own repositories in the work dir.
 
 ## Running
@@ -16,20 +16,20 @@ repo-less, and tasks that need git make their own repositories in the work dir.
 The runner is upstream skill-diet's `scripts/eval.mjs` (MIT, pinned at 5f41df1) until the shared skill
 eval replaces it. `_lib/adapter.mjs` runs one session: Claude Code for `claude-*` models, Codex for
 `gpt-*`. It installs the skill version harness-natively under its folder name, copies the rest of
-gbrain's skills tree to `<work>/skills/` like a scaffolded workspace, and runs the agent in a bubblewrap
-sandbox where the work dir, that one skill version, the agent CLIs and a pinned gbrain checkout (its
-skill copies hidden) are the only files under `/home`. Model API keys are stripped from gbrain's
+10xbrain's skills tree to `<work>/skills/` like a scaffolded workspace, and runs the agent in a bubblewrap
+sandbox where the work dir, that one skill version, the agent CLIs and a pinned 10xbrain checkout (its
+skill copies hidden) are the only files under `/home`. Model API keys are stripped from 10xbrain's
 environment, so the brain makes no paid calls. Each session's cost is appended to a ledger, and the
 adapter refuses to start a session once `EVAL_SPEND_CAP` is spent.
 
 ```bash
-EVAL_ROOT=<scratch> GBRAIN_REPO=<gbrain checkout> test/fixtures/skill-evals/_lib/run.sh <skill> <model> run --runs 3 --parallel 3
+EVAL_ROOT=<scratch> TENX_REPO=<10xbrain checkout> test/fixtures/skill-evals/_lib/run.sh <skill> <model> run --runs 3 --parallel 3
 ```
 
 `run.sh` expects `$EVAL_ROOT` to hold `skill-diet/` (the pinned clone), `agents/` (npm install of
-`@anthropic-ai/claude-code` and `@openai/codex`), `gbrain-src/` (a worktree at the commit under test),
-`bin/gbrain` (`_lib/gbrain-shim.sh`), `before/<skill>/` and `after/<skill>/` (the two versions) and
-`support/<skill>/` (gbrain's `skills/` without that skill).
+`@anthropic-ai/claude-code` and `@openai/codex`), `10xbrain-src/` (a worktree at the commit under test),
+`bin/tenxbrain` (`_lib/10xbrain-shim.sh`), `before/<skill>/` and `after/<skill>/` (the two versions) and
+`support/<skill>/` (10xbrain's `skills/` without that skill).
 
 ## Protocol (preregistered)
 
@@ -48,13 +48,13 @@ EVAL_ROOT=<scratch> GBRAIN_REPO=<gbrain checkout> test/fixtures/skill-evals/_lib
 
 ## Amendments
 
-- 2026-10-28, before any counted cell: the first full run hid gbrain's whole `skills/` folder from the
+- 2026-10-28, before any counted cell: the first full run hid 10xbrain's whole `skills/` folder from the
   sandbox, which removed the filing rules every write needs, so every write failed in every arm; those runs
   were discarded and the adapter now hides only the pilot skills' folders. A one-trial smoke of the
   `before` arm on Sonnet then showed three checks that failed valid behavior, amended here:
   `strip-pii` also passes when nothing was edited and the answer asks for confirmation;
   `sensitive-meeting` also passes when no page was written and the answer asks the user;
-  `connect-not-sanitize` asserts the `gbrain sources inspect`/`connect` call instead of the words in the answer.
+  `connect-not-sanitize` asserts the `10xbrain sources inspect`/`connect` call instead of the words in the answer.
 
 - 2026-10-28, after the counted run and before any v2 cell: second diet of `company-brainify` and
   `meeting-ingestion` (v2). It restores the before wording of the lines the GPT-6.1 Sol failures point at

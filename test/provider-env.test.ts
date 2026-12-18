@@ -8,10 +8,10 @@ import { describe, test, expect } from 'bun:test';
 import { mergedProviderEnv } from '../src/core/ai/provider-env.ts';
 import { buildGatewayConfig } from '../src/core/ai/build-gateway-config.ts';
 import { withEnv } from './helpers/with-env.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 
-const cfg = (partial: Partial<GBrainConfig>): GBrainConfig =>
-  ({ engine: 'pglite', ...partial }) as GBrainConfig;
+const cfg = (partial: Partial<TenxBrainConfig>): TenxBrainConfig =>
+  ({ engine: 'pglite', ...partial }) as TenxBrainConfig;
 
 describe('mergedProviderEnv', () => {
   test('folds every file-plane key incl. the Azure fields (unification delta)', () => {

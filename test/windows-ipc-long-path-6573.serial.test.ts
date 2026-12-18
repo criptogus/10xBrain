@@ -1,11 +1,11 @@
 /**
  * #6573, native Windows only (its own step on the windows-latest security-regressions row): a PGLite brain whose data
- * directory is deep enough that `<data dir>\.gbrain-resolve.sock` passes afunix's 108-byte `sun_path` still serves
- * hooks, through the per-user run-dir socket `%USERPROFILE%\.gbrain\run\<kind>-<hash12>.sock`, under a profile path
+ * directory is deep enough that `<data dir>\.tenxbrain-resolve.sock` passes afunix's 108-byte `sun_path` still serves
+ * hooks, through the per-user run-dir socket `%USERPROFILE%\.tenxbrain\run\<kind>-<hash12>.sock`, under a profile path
  * with non-ASCII characters (afunix receives the UTF-8 bytes Bun copies).
  *
  * Protects: the resolve listener binds at the run-dir path and answers resolve and an authenticated turn_context (the
- * secret stays `.gbrain-ipc-secret` in the data dir); the persistence listener binds and answers capabilities; 20
+ * secret stays `.tenxbrain-ipc-secret` in the data dir); the persistence listener binds and answers capabilities; 20
  * bind / round-trip / close cycles stay stable. Servers and this file's own clients are closed from the test body,
  * after a macrotask turn, never inside a socket callback: Bun 1.4.x on Windows frees a socket closed during a nested
  * libuv tick while the outer dispatch still holds it (#6462, oven-sh/bun#40023). Off Windows every case is skipped;
@@ -82,12 +82,12 @@ describe.skipIf(!NATIVE)('Windows long PGLite IPC paths use the per-user run dir
   });
 
   test('the data-dir path is over the afunix budget and the run-dir path fits it', () => {
-    const legacy = join(cfg.database_path, '.gbrain-resolve.sock');
+    const legacy = join(cfg.database_path, '.tenxbrain-resolve.sock');
     expect(Buffer.byteLength(legacy, 'utf8')).toBeGreaterThan(WINDOWS_UNIX_SOCKET_PATH_MAX_BYTES);
     const resolved = resolveSocketPathForConfig(cfg)!;
-    expect(resolved.startsWith(join(process.env.USERPROFILE!, '.gbrain', 'run', 'resolve-'))).toBe(true);
+    expect(resolved.startsWith(join(process.env.USERPROFILE!, '.tenxbrain', 'run', 'resolve-'))).toBe(true);
     expect(Buffer.byteLength(resolved, 'utf8')).toBeLessThanOrEqual(WINDOWS_UNIX_SOCKET_PATH_MAX_BYTES);
-    expect(ipcSecretPathForConfig(cfg)).toBe(join(cfg.database_path, '.gbrain-ipc-secret'));
+    expect(ipcSecretPathForConfig(cfg)).toBe(join(cfg.database_path, '.tenxbrain-ipc-secret'));
   });
 
   test('resolve and authenticated turn_context reach a listener bound at the run-dir path', async () => {
@@ -110,7 +110,7 @@ describe.skipIf(!NATIVE)('Windows long PGLite IPC paths use the per-user run dir
 
   test('the persistence listener binds at its run-dir path and answers capabilities', async () => {
     const path = persistenceSocketPathForConfig(cfg)!;
-    expect(path.startsWith(join(process.env.USERPROFILE!, '.gbrain', 'run', 'persistence-'))).toBe(true);
+    expect(path.startsWith(join(process.env.USERPROFILE!, '.tenxbrain', 'run', 'persistence-'))).toBe(true);
     expect(Buffer.byteLength(path, 'utf8')).toBeLessThanOrEqual(WINDOWS_UNIX_SOCKET_PATH_MAX_BYTES);
     const binding = await startPersistenceIpcServer(path, { brainId: BRAIN, dispatch: async () => ({}) });
     expect(binding).not.toBeNull();

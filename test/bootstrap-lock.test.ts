@@ -23,7 +23,7 @@ import {
 let ws: string;
 
 beforeEach(() => {
-  ws = mkdtempSync(join(tmpdir(), 'gbrain-bootstrap-lock-'));
+  ws = mkdtempSync(join(tmpdir(), 'tenxbrain-bootstrap-lock-'));
 });
 
 afterEach(() => {

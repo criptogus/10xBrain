@@ -6,7 +6,7 @@
  * `{event:'failure', code, message}`. With `hold`, the worker stays alive at the seam (and past a `write_pending` reply,
  * which it reports) until the parent writes a line to its stdin; it then resumes from the seam, replays the same
  * request_id and reports how the write ended. With `status`, it writes nothing and prints the request's writer-status row.
- * GBRAIN_HOME is the parent's, so both processes are the same host.
+ * TENX_HOME is the parent's, so both processes are the same host.
  */
 import { readFileSync } from 'node:fs';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
@@ -31,7 +31,7 @@ export interface StuckHeadWorkerConfig {
   auth?: Record<string, unknown>;
   /** Stay alive at the seam until the parent writes a line to stdin, then finish the write. */
   hold?: boolean;
-  /** Write nothing: print `{event:'status', blocker}`, the `gbrain sources writer status` row of `requestId` as this new process reads it. */
+  /** Write nothing: print `{event:'status', blocker}`, the `tenxbrain sources writer status` row of `requestId` as this new process reads it. */
   status?: boolean;
 }
 

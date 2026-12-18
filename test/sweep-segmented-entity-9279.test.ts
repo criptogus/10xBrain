@@ -58,10 +58,10 @@ const usage = { input_tokens: 5, output_tokens: 5, cache_read_tokens: 0, cache_c
 
 function entityPage(): string {
   const rows = Array.from({ length: FENCE_ROWS }, (_, i) => '| ' + (i + 1) + ' | Alice Example noted item ' + i + ' of the example roadmap, one of a long run of notes kept on this page over the years, with a longer tail of words that makes each row of the table wider so the page grows past the inline bound | fact | 0.9 | world | medium | 2026-01-01 |  | meetings/2026-01-0' + (i % 9 + 1) + ' | a context note that adds some more length to this row ' + i + ' |');
-  return '---\ntitle: ' + PERSON.title + '\ntype: person\n---\n# ' + PERSON.title + '\n\n## Facts\n\n<!--- gbrain:facts:begin -->\n'
+  return '---\ntitle: ' + PERSON.title + '\ntype: person\n---\n# ' + PERSON.title + '\n\n## Facts\n\n<!--- tenxbrain:facts:begin -->\n'
     + '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
     + '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|\n'
-    + rows.join('\n') + '\n<!--- gbrain:facts:end -->\n';
+    + rows.join('\n') + '\n<!--- tenxbrain:facts:end -->\n';
 }
 
 const transcript = () => toCorpusText([
@@ -138,11 +138,11 @@ for (const kind of testBackends()) {
       return { dir, corpusDir, sourceId, incarnation, sessionFile, logs, sweep, facts, storage };
     }
 
-    /** One test's brain under its own GBRAIN_HOME (the worktree owner's host identity lives there). */
+    /** One test's brain under its own TENX_HOME (the worktree owner's host identity lives there). */
     async function withBrain(mode: 'git' | 'repoless', body: (b: Awaited<ReturnType<typeof brain>>) => Promise<void>) {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-9279-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-9279-'));
       dirs.push(dir);
-      await withEnv({ GBRAIN_HOME: join(dir, 'home'), GBRAIN_AUDIT_DIR: join(dir, 'audit') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home'), TENX_AUDIT_DIR: join(dir, 'audit') }, async () => {
         try { await body(await brain(dir, mode)); } finally {
           await disposePersistenceConsumer(engine);
           await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
@@ -210,7 +210,7 @@ for (const kind of testBackends()) {
 
 describe('a deterministic refusal after the model call (#9279)', () => {
   test('stops its window after the one paid attempt on this build, and runs once on another build', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-9279-windows-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-9279-windows-'));
     try {
       const full = join(dir, 'refused-session.txt');
       writeFileSync(full, transcript());
@@ -235,7 +235,7 @@ describe('a deterministic refusal after the model call (#9279)', () => {
   }, TEST_MS);
 
   async function retryHeld(error: () => Error) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-9279-retry-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-9279-retry-'));
     const full = join(dir, 'held-session.txt');
     writeFileSync(full, transcript());
     const key = await corpusFrontierKey(full, 'held-session.txt');

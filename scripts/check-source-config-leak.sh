@@ -27,9 +27,9 @@
 #
 # Audited surfaces (source-config security audit):
 #   LEAKED, fixed with redactSourceConfig():
-#     - sources_add op result, printed by `gbrain call sources_add` when a
+#     - sources_add op result, printed by `tenxbrain call sources_add` when a
 #       path is attached to an existing path-less source (src/core/ops/sources.ts)
-#     - managed `gbrain sources add` receipt, its replay, and the retained
+#     - managed `tenxbrain sources add` receipt, its replay, and the retained
 #       persistence_topology_changes outcome (src/core/persistence/source-lifecycle.ts)
 #   Clean (explicit field projections; covered by behavioral tests):
 #     - sources list / list --json / status / status --json / webhook show /
@@ -40,12 +40,12 @@
 #     - admin API GET /admin/api/sources (test/e2e/serve-http-oauth.test.ts)
 #     - backup metadata, restore reconnect lines and restore-receipt.json
 #       (test/agent-install-backup.serial.test.ts)
-#     - audit JSONL / log files under GBRAIN_HOME (none carry source config)
+#     - audit JSONL / log files under TENX_HOME (none carry source config)
 #   Intentional one-time reveals, each printing the new secret exactly once:
 #     - `sources webhook set` and `sources webhook rotate` (src/commands/sources.ts)
 #   Documented sensitive state (kept): the full-database backup archive
 #     (classification 'sensitive-full-database-state') and the private 0600
-#     restore inventory .gbrain/restore-detached.json, which retains detached
+#     restore inventory .tenxbrain/restore-detached.json, which retains detached
 #     source configs so the operator can reconnect them.
 #   Internal readers that never serialize config (predicates only): sync,
 #     autopilot, source resolver, destructive guard, webhook HMAC check,
@@ -54,11 +54,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-# Self-test seam: GBRAIN_GUARD_ROOT points at a fixture tree with its own src/.
+# Self-test seam: TENX_GUARD_ROOT points at a fixture tree with its own src/.
 # The scan covers all of src/, including refactor wave 1's module dirs
 # (src/commands/serve-http-*.ts, src/core/engine-sql/, src/commands/sync/,
 # src/commands/doctor/checks/); each has a known-bad fixture.
-if [ -n "${GBRAIN_GUARD_ROOT:-}" ]; then cd "$GBRAIN_GUARD_ROOT"; fi
+if [ -n "${TENX_GUARD_ROOT:-}" ]; then cd "$TENX_GUARD_ROOT"; fi
 
 FOUND=0
 
@@ -81,10 +81,10 @@ RAW_PATTERN='\b(\.config\b|config:[[:space:]]*src\.config)\b'
 # Tightened patterns: match serializers that pass a source-row's .config
 # field (source.config, src.config, row.config, s.config, or a property
 # access like `.config` on an object likely sourced from a `sources` row),
-# NOT every variable named "config" (which would catch global gbrain config).
+# NOT every variable named "config" (which would catch global tenxbrain config).
 #
 # The risk pattern is `JSON.stringify(<srcVar>.config)` where srcVar holds
-# a row from the sources table. Variables that hold the GLOBAL gbrain
+# a row from the sources table. Variables that hold the GLOBAL tenxbrain
 # config.json are also commonly named `config` — that's a different shape
 # and a different threat model (already protected at the file-mode 0o600
 # write site in src/core/config.ts).
@@ -110,7 +110,7 @@ else
 fi
 
 # Filter out files we trust (handle sources.config redaction themselves OR
-# handle the gbrain global config, which is a different object).
+# handle the tenxbrain global config, which is a different object).
 FILTERED=$(echo "$CANDIDATES" | \
   grep -v 'src/core/source-config-redact.ts' | \
   grep -v 'src/core/sources-load.ts' | \

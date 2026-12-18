@@ -19,20 +19,20 @@ export function modelRouteHint(route: GatewayModelSource, touchpoint: Touchpoint
     case 'config_key':
     case 'models_default':
     case 'tier_config':
-      return `Selected via ${origin}. Fix: gbrain config set ${origin} <provider>:<model>`;
+      return `Selected via ${origin}. Fix: tenxbrain config set ${origin} <provider>:<model>`;
     case 'deprecated_key':
-      return `Selected via ${origin} (deprecated key). Fix: gbrain config unset ${origin}, then gbrain config set ${CONFIG_KEY[touchpoint]} <provider>:<model>`;
+      return `Selected via ${origin} (deprecated key). Fix: tenxbrain config unset ${origin}, then tenxbrain config set ${CONFIG_KEY[touchpoint]} <provider>:<model>`;
     case 'cli_flag':
       return `Selected via ${origin}. Fix: pass a model the provider serves.`;
     case 'env':
       return `Selected via the ${origin} environment variable. Fix: unset ${origin} or point it at a model the provider serves.`;
     case 'file_config': {
       const key = origin.split(' ')[0];
-      return `Selected via ${key} in ~/.gbrain/config.json. Fix: remove ${key} there or set it to a model the provider serves.`;
+      return `Selected via ${key} in ~/.tenxbrain/config.json. Fix: remove ${key} there or set it to a model the provider serves.`;
     }
     case 'tier_default':
     case 'fallback':
-      return `Selected via the built-in default. Fix: gbrain config set ${TIER_KEY[touchpoint]} <provider>:<model>`;
+      return `Selected via the built-in default. Fix: tenxbrain config set ${TIER_KEY[touchpoint]} <provider>:<model>`;
   }
 }
 
@@ -44,5 +44,5 @@ export function gatewayModelNotFoundHint(touchpoint: Touchpoint, model: string):
 
 /** The embedding model is always `embedding_model`, a schema-sizing key: changing it re-embeds the brain, so the fix routes through doctor. */
 export function embeddingModelNotFoundHint(): string {
-  return 'Selected via embedding_model. Changing it changes the vector column, so check `gbrain doctor --only embedding_health` and `gbrain config get embedding_model` before setting another model.';
+  return 'Selected via embedding_model. Changing it changes the vector column, so check `tenxbrain doctor --only embedding_health` and `tenxbrain config get embedding_model` before setting another model.';
 }

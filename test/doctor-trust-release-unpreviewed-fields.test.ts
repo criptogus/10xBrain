@@ -39,7 +39,7 @@ describe('trust_release_unpreviewed_fields doctor check', () => {
     expect(check!.message).toContain('f5 (default/people/alice-example row 5, released h14)');
     expect(check!.message).not.toContain('f6 ');
     expect(check!.message).toContain('; and 47 more.');
-    expect(check!.fix).toMatchObject({ argv: ['gbrain', 'trust', 'explain', 'f1'] });
+    expect(check!.fix).toMatchObject({ argv: ['tenxbrain', 'trust', 'explain', 'f1'] });
   });
 
   // Value: protects=a schema that predates trust releases reports ok, while any other read failure surfaces as a warn with its error instead of a silent ok;

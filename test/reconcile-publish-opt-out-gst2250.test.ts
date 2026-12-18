@@ -3,7 +3,7 @@
  * refresh never push its local commits, while its sync and fast-forwards go on and every other source publishes as
  * before; the global key and set-sync off behave as before; and a commit-push child stopped at its bound leaves none of
  * its descendants running.
- * Seams: GBRAIN_JOB_CHILD_CLI for the publish children (the real CLI, or a script that starts a grandchild and hangs);
+ * Seams: TENX_JOB_CHILD_CLI for the publish children (the real CLI, or a script that starts a grandchild and hangs);
  * otherwise real repositories, a bare remote, a pushing clone, and PGLite (Postgres too where configured).
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -25,14 +25,14 @@ import { testBackends } from './helpers/test-backends.ts';
 import { withEnv } from './helpers/with-env.ts';
 import { page, withRefreshFixture } from './helpers/worktree-refresh-fixture.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-reconcile-optout-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-optout-')));
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
   '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const backends = testBackends();
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 let plain: PGLiteEngine;
-const childCli = join(dir, 'bin', 'gbrain');
+const childCli = join(dir, 'bin', 'tenxbrain');
 const optOut = (id: string) => `sources.auto_reconcile.source.${id}`;
 
 beforeAll(async () => {
@@ -69,7 +69,7 @@ const commit = (root: string, file: string, content: string) => {
 const siblingPush = (r: Repo, file: string, content: string) => { git(r.sibling, 'pull', '-q', '--no-rebase', 'origin', 'main'); const sha = commit(r.sibling, file, content); git(r.sibling, 'push', '-q', 'origin', 'main'); return sha; };
 const tip = (r: Repo) => git(r.remote, 'rev-parse', 'refs/heads/main');
 const onRemote = (remote: string, sha: string) => { try { git(remote, 'merge-base', '--is-ancestor', sha, 'refs/heads/main'); return true; } catch { return false; } };
-const reconcile = (engine: BrainEngine, opts: Parameters<typeof reconcileSources>[1] = {}) => withEnv({ GBRAIN_JOB_CHILD_CLI: childCli }, () => reconcileSources(engine, opts));
+const reconcile = (engine: BrainEngine, opts: Parameters<typeof reconcileSources>[1] = {}) => withEnv({ TENX_JOB_CHILD_CLI: childCli }, () => reconcileSources(engine, opts));
 const livePage = async (engine: BrainEngine, sourceId: string, slug: string) =>
   (await engine.executeRaw<{ n: number }>('SELECT count(*)::int AS n FROM pages WHERE source_id=$1 AND slug=$2 AND deleted_at IS NULL', [sourceId, slug]))[0].n === 1;
 async function statusJson(engine: BrainEngine, sourceId: string): Promise<Record<string, unknown>> {
@@ -147,7 +147,7 @@ test('an opted-out source holds every source in its Git repository, even with sy
 
 test('a managed member opted out: refresh and git-reconcile never publish the worktree, its sync goes on, and removing the key publishes', () => (async () => {
   for (const engine of engines) {
-    await withEnv({ GBRAIN_JOB_CHILD_CLI: childCli }, () => withRefreshFixture(engine, async f => {
+    await withEnv({ TENX_JOB_CHILD_CLI: childCli }, () => withRefreshFixture(engine, async f => {
       await engine.executeRaw(`UPDATE persistence_host_bindings SET git_durability='enabled' WHERE local_path LIKE $1`, [`${f.root}%`]);
       try {
         await engine.setConfig(optOut(f.beta), 'false');
@@ -207,7 +207,7 @@ test('a commit-push child stopped at its bound leaves none of its descendants ru
   writeFileSync(script, `#!/bin/sh\nsleep 30 &\necho $! > '${pidFile}.tmp' && mv '${pidFile}.tmp' '${pidFile}'\nwait\n`);
   chmodSync(script, 0o755);
   const started = Date.now();
-  const refused = await withEnv({ GBRAIN_JOB_CHILD_CLI: script }, () => commitPushChild(r.root, ['--pull'], 1_500)).then(() => null, error => error as { code: string });
+  const refused = await withEnv({ TENX_JOB_CHILD_CLI: script }, () => commitPushChild(r.root, ['--pull'], 1_500)).then(() => null, error => error as { code: string });
   expect(refused).toMatchObject({ code: 'push_unconfirmed' });
   expect(Date.now() - started).toBeLessThan(15_000);
   expect(existsSync(pidFile)).toBe(true);

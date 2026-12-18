@@ -29,7 +29,7 @@ if [ ! -d "$ROOT/plugin" ]; then
   exit 1
 fi
 
-TMP="$(mktemp -d /tmp/gbrain-plugin-tree-XXXXXX)"
+TMP="$(mktemp -d /tmp/tenxbrain-plugin-tree-XXXXXX)"
 [ -n "$TMP" ] || { echo "check-plugin-tree: mktemp failed" >&2; exit 2; }
 trap 'rm -rf "$TMP"' EXIT
 

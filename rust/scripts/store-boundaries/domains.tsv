@@ -1,8 +1,8 @@
-# The planned domain of every top-level module of rust/crates/gbrain-store.
+# The planned domain of every top-level module of rust/crates/tenxbrain-store.
 # Format: module<TAB>domain. `(root)` is lib.rs itself. Plan: docs/designs/RUST_STORE_CRATE_BOUNDARIES.md.
 # A new top-level module needs a row here (the check fails until it has one).
 
-# core: storage substrate, keys, errors, transactions, journal, format, and the hook points (crate gbrain-store-core)
+# core: storage substrate, keys, errors, transactions, journal, format, and the hook points (crate tenxbrain-store-core)
 (root)	core
 commit_profile	core
 config	core
@@ -31,7 +31,7 @@ transactions	core
 verify	core
 write_watch	core
 
-# pages: pages, sources, bodies, aliases, versions, raw files, derived generations and the delete cascade (gbrain-store-pages)
+# pages: pages, sources, bodies, aliases, versions, raw files, derived generations and the delete cascade (tenxbrain-store-pages)
 alias_fanout_reads	pages
 aliases	pages
 cascade	pages
@@ -65,7 +65,7 @@ version_prune	pages
 write_guards	pages
 write_misc	pages
 
-# access: trust tiers, write provenance, access rules and members, owner-only and guest data, secrets, shared skills (gbrain-store-access)
+# access: trust tiers, write provenance, access rules and members, owner-only and guest data, secrets, shared skills (tenxbrain-store-access)
 access_flag	access
 access_key_split	access
 access_member_links	access
@@ -92,7 +92,7 @@ write_receipt	access
 write_scope	access
 write_trust	access
 
-# links: links, graph reads, mentions, code edges, entity identities (gbrain-store-links)
+# links: links, graph reads, mentions, code edges, entity identities (tenxbrain-store-links)
 code_edges	links
 edge_proposals	links
 entity_identities	links
@@ -106,7 +106,7 @@ mention_state	links
 remote_links	links
 wanted_links	links
 
-# search: chunks, keyword index, embeddings, vectors, retrieval feedback (gbrain-store-search)
+# search: chunks, keyword index, embeddings, vectors, retrieval feedback (tenxbrain-store-search)
 chunk_queries	search
 chunks	search
 embedding_catalog	search
@@ -119,7 +119,7 @@ retrieval_feedback	search
 search	search
 vectors	search
 
-# facts: facts, takes, timeline, chronicle, dream, ontology (gbrain-store-facts)
+# facts: facts, takes, timeline, chronicle, dream, ontology (tenxbrain-store-facts)
 chronicle_ledger	facts
 chronicle_reads	facts
 chronicle_state	facts
@@ -140,7 +140,7 @@ takes	facts
 timeline	facts
 timeline_queries	facts
 
-# sync: shadow seed, page import, restore, engine migration (gbrain-store-sync)
+# sync: shadow seed, page import, restore, engine migration (tenxbrain-store-sync)
 content_setup	sync
 engine_migration	sync
 git_gap_census	sync
@@ -151,7 +151,7 @@ seed	sync
 withdrawal_context	core
 synopsis_tier	sync
 
-# ops: persistence coordinator tables, jobs, repairs, telemetry, stats, evals, CLI reads (gbrain-store-ops)
+# ops: persistence coordinator tables, jobs, repairs, telemetry, stats, evals, CLI reads (tenxbrain-store-ops)
 budget_ledger	ops
 chat_usage	ops
 cli_reads	ops

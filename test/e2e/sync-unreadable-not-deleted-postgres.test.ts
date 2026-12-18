@@ -53,7 +53,7 @@ async function createPgFixture() {
     [sourceId, repoPath],
   );
   const sync = (extra: Record<string, unknown> = {}) =>
-    withEnv({ GBRAIN_HOME: homeDir }, () =>
+    withEnv({ TENX_HOME: homeDir }, () =>
       performSync(engine, {
         repoPath,
         sourceId,
@@ -83,7 +83,7 @@ async function createPgFixture() {
 
 describeIfDB('#12104 (Postgres 16 E2E): unreadable dir preserves pages in full and working-tree sync', () => {
   beforeAll(async () => {
-    homeDir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-12104-pg-')));
+    homeDir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-12104-pg-')));
     engine = (await setupDB()) as PostgresEngine;
     await engine.executeRaw(`UPDATE persistence_brain SET enabled = false WHERE singleton = 1`);
   }, 120_000);

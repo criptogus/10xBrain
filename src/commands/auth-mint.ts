@@ -1,5 +1,5 @@
 /**
- * The token mint behind `gbrain auth create`, shared with `gbrain access serves
+ * The token mint behind `tenxbrain auth create`, shared with `tenxbrain access serves
  * several` (GST-363), which mints one member-bound key per person through the
  * same path. Returns the token value to the caller; never prints it.
  */
@@ -16,7 +16,7 @@ export interface MintTokenOpts { takesHolders?: string[]; scopes?: string[]; min
 export interface MintedToken { token: string; id: string; takesHolders: string[]; bound: BindingResult | null }
 
 export async function mintToken(engine: BrainEngine, name: string, opts: MintTokenOpts = {}): Promise<MintedToken> {
-  const token = generateToken('gbrain_');
+  const token = generateToken('tenxbrain_');
   // v0.28: persist per-token takes-holder allow-list. Default ['world'] keeps
   // private hunches hidden from MCP-bound tokens.
   const takesHolders = opts.takesHolders && opts.takesHolders.length > 0 ? opts.takesHolders : ['world'];

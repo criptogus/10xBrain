@@ -2,7 +2,7 @@
  * Agent policy reads (L1): policy_check and agent_policy answer "may the agent do this outside
  * action" from the stored, owner-approved policy (src/core/policy/), server-side and derived, and
  * capabilities says which ops this installation and connection can actually call. Writes to the
- * policy are CLI-only (gbrain policy) and owner-confirmed.
+ * policy are CLI-only (tenxbrain policy) and owner-confirmed.
  */
 import type { Operation, OperationContext } from './contract.ts';
 import type { Action } from '../agent-output.ts';
@@ -84,7 +84,7 @@ interface CapabilityRow { op: string; served: boolean; listed: boolean; granted:
 
 const capabilities: Operation = {
   name: 'capabilities',
-  description: 'Which gbrain ops this installation serves and this connection can call now, listed or not, with the fix for each one that is not callable.',
+  description: 'Which tenxbrain ops this installation serves and this connection can call now, listed or not, with the fix for each one that is not callable.',
   params: {
     ops: { type: 'array', items: { type: 'string' }, description: `Op names to check (default: ${AGENT_PLATFORM_OPS.join(', ')}).` },
   },
@@ -116,9 +116,9 @@ const capabilities: Operation = {
       const op = byName.get(name);
       if (!op) {
         rows.push({ op: name, served: false, listed: false, granted: false, callable: false, reason: 'unsupported_build',
-          fix: { argv: ['gbrain', 'upgrade'], consent: [], actor: ctx.transport === 'http' ? 'host_admin' : 'user', requires_exclusive: false,
-            why: `This gbrain build has no ${name} op. Upgrading gbrain on the brain host adds it if a newer release has it.`,
-            user_message: `The gbrain on the brain host does not have ${name} yet. Upgrading gbrain there (gbrain upgrade) adds it if a newer release has it.` } });
+          fix: { argv: ['tenxbrain', 'upgrade'], consent: [], actor: ctx.transport === 'http' ? 'host_admin' : 'user', requires_exclusive: false,
+            why: `This tenxbrain build has no ${name} op. Upgrading tenxbrain on the brain host adds it if a newer release has it.`,
+            user_message: `The tenxbrain on the brain host does not have ${name} yet. Upgrading tenxbrain there (tenxbrain upgrade) adds it if a newer release has it.` } });
         continue;
       }
       if (!conn) {
@@ -142,15 +142,15 @@ const capabilities: Operation = {
         row.reason = 'blocked_grant';
         const repair = await grantRepair();
         row.fix = repair ?? { consent: [], actor: 'host_admin', requires_exclusive: false,
-          why: `This credential's grant does not include ${name}; the brain owner can regrant it with gbrain auth on the brain host.`,
-          user_message: `This connection's gbrain credential is not allowed to call ${name}. The brain owner can regrant it with gbrain auth on the brain host.` };
+          why: `This credential's grant does not include ${name}; the brain owner can regrant it with tenxbrain auth on the brain host.`,
+          user_message: `This connection's tenxbrain credential is not allowed to call ${name}. The brain owner can regrant it with tenxbrain auth on the brain host.` };
       } else if (!callable) {
         row.reason = 'surface_ceiling';
         row.fix = { consent: [], actor: ctx.transport === 'http' ? 'host_admin' : 'user', requires_exclusive: false,
           why: route?.kind === 'host' && route.blocker === 'read_only'
             ? `This connection is read-only, so it cannot call ${name}; that is the host's choice, not a grant problem.`
-            : `The server's tool surface does not include ${name} and this connection cannot widen it; the host can serve it with gbrain serve --surface full.`,
-          user_message: `The gbrain server does not offer ${name} on this connection. Whoever runs it can start it with --surface full (or set GBRAIN_SURFACE=full in this agent's MCP entry).` };
+            : `The server's tool surface does not include ${name} and this connection cannot widen it; the host can serve it with tenxbrain serve --surface full.`,
+          user_message: `The tenxbrain server does not offer ${name} on this connection. Whoever runs it can start it with --surface full (or set TENX_SURFACE=full in this agent's MCP entry).` };
       }
       rows.push(row);
     }

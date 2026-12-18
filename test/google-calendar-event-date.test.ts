@@ -228,7 +228,7 @@ describe('calendar sweep honors pre-upgrade page_purges tombstones (#11081)', ()
       await sweepCalendar(makeDeps(unmanagedLogs), calendar, readGoogleState(dir), customPack, makeSummary(), new Set());
       expect(await engine.getPage(slug, { sourceId: 'google-cal' })).toBeNull();
       expect(existsSync(join(dir, preUpgrade.relPath))).toBe(false);
-      expect(unmanagedLogs.some(l => l.includes(`gbrain pages unpurge ${slug} --source google-cal`))).toBe(true);
+      expect(unmanagedLogs.some(l => l.includes(`tenxbrain pages unpurge ${slug} --source google-cal`))).toBe(true);
 
       // 2. Managed sweep with customPack must also suppress before admission.
       const managedLogs: string[] = [];
@@ -238,7 +238,7 @@ describe('calendar sweep honors pre-upgrade page_purges tombstones (#11081)', ()
         calendar, readGoogleState(dir), customPack, makeSummary(), new Set(),
       );
       expect(managedCalls).toBe(0);
-      expect(managedLogs.some(l => l.includes(`gbrain pages unpurge ${slug} --source google-cal`))).toBe(true);
+      expect(managedLogs.some(l => l.includes(`tenxbrain pages unpurge ${slug} --source google-cal`))).toBe(true);
 
       // 3. Real unpurge_page clears tombstone; next sweep imports with event_date and subtype: scheduled.
       const unpurgeOp = operations.find(o => o.name === 'unpurge_page')!;

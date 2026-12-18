@@ -1,42 +1,42 @@
-# Credential vault (`gbrain creds`)
+# Credential vault (`10xbrain creds`)
 
-GBrain keeps outbound provider credentials in one provider-agnostic vault at `~/.gbrain/credentials.json` (mode `0600`, atomic writes, cross-process write lock) or the hosted `EngineVaultBackend` behind the same `CredentialVault` interface. Secrets stay out of the config plane, page files, and `sources.config`.
+10xBrain keeps outbound provider credentials in one provider-agnostic vault at `~/.tenxbrain/credentials.json` (mode `0600`, atomic writes, cross-process write lock) or the hosted `EngineVaultBackend` behind the same `CredentialVault` interface. Secrets stay out of the config plane, page files, and `sources.config`.
 
-**Say to your agent:** *"Store my Exa API key from EXA_API_KEY in the GBrain credential vault"* (runs `gbrain creds set exa --from-env EXA_API_KEY`)
+**Say to your agent:** *"Store my Exa API key from EXA_API_KEY in the 10xBrain credential vault"* (runs `10xbrain creds set exa --from-env EXA_API_KEY`)
 
-**Say to your agent:** *"Check which credentials are ready or missing in my GBrain vault"* (runs `gbrain creds status --json`)
+**Say to your agent:** *"Check which credentials are ready or missing in my 10xBrain vault"* (runs `10xbrain creds status --json`)
 
-**Say to your agent:** *"Rotate my Firecrawl credential from FIRECRAWL_API_KEY and replace the existing entry"* (runs `gbrain creds set firecrawl --replace --from-env FIRECRAWL_API_KEY`)
+**Say to your agent:** *"Rotate my Firecrawl credential from FIRECRAWL_API_KEY and replace the existing entry"* (runs `10xbrain creds set firecrawl --replace --from-env FIRECRAWL_API_KEY`)
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `gbrain creds list [--provider <p>] [--json]` | Redacted vault inventory (never prints secrets) |
-| `gbrain creds set <provider> [options] (--from-env <VAR> \| --stdin) [--json]` | Store an `api_key` or `bearer` credential with fail-closed input rules and CAS generation protection |
-| `gbrain creds status [--provider <p> \| --ids <csv>] [--json]` | Secret-free authoritative readiness snapshot (`ready`, `expired`, or `missing`) |
-| `gbrain creds remove <id> [--json]` | Remove a credential (records a generation tombstone so stale refreshes cannot write back) |
-| `gbrain creds export --out <file> [--ids a,b] [--passphrase-env VAR] [--json]` | Write a passphrase-encrypted transfer bundle (`0600`) |
-| `gbrain creds import <file> [--passphrase-env VAR] [--json]` | Import an encrypted transfer bundle with fresh grant generations |
+| `10xbrain creds list [--provider <p>] [--json]` | Redacted vault inventory (never prints secrets) |
+| `10xbrain creds set <provider> [options] (--from-env <VAR> \| --stdin) [--json]` | Store an `api_key` or `bearer` credential with fail-closed input rules and CAS generation protection |
+| `10xbrain creds status [--provider <p> \| --ids <csv>] [--json]` | Secret-free authoritative readiness snapshot (`ready`, `expired`, or `missing`) |
+| `10xbrain creds remove <id> [--json]` | Remove a credential (records a generation tombstone so stale refreshes cannot write back) |
+| `10xbrain creds export --out <file> [--ids a,b] [--passphrase-env VAR] [--json]` | Write a passphrase-encrypted transfer bundle (`0600`) |
+| `10xbrain creds import <file> [--passphrase-env VAR] [--json]` | Import an encrypted transfer bundle with fresh grant generations |
 
-Provider-specific OAuth flows remain in their own commands (for example `gbrain google connect`).
+Provider-specific OAuth flows remain in their own commands (for example `10xbrain google connect`).
 
-## Storing credentials (`gbrain creds set`)
+## Storing credentials (`10xbrain creds set`)
 
 ```bash
 # Read from an environment variable (recommended for shells and automation)
-gbrain creds set exa --from-env EXA_API_KEY --offline-capable --json
+10xbrain creds set exa --from-env EXA_API_KEY --offline-capable --json
 
 # Read from piped stdin (strips one trailing newline; never pass secrets on argv)
-printf '%s' "$FIRECRAWL_API_KEY" | gbrain creds set firecrawl --kind bearer --scopes scrape --stdin --json
+printf '%s' "$FIRECRAWL_API_KEY" | 10xbrain creds set firecrawl --kind bearer --scopes scrape --stdin --json
 
 # Overwrite an existing credential (bumps grant_generation and revokes synced device copies on next sync)
-gbrain creds set exa --account work --replace --from-env EXA_WORK_API_KEY --json
+10xbrain creds set exa --account work --replace --from-env EXA_WORK_API_KEY --json
 ```
 
 ### Flags
 
-- `<provider>` — lowercase slug matching `/^[a-z][a-z0-9_-]{0,47}$/` (allows single-character slugs such as `x`). Reserved OAuth-managed providers (such as `google`) are rejected with `creds_input_invalid`; use their connect command (`gbrain google connect`) instead.
+- `<provider>` — lowercase slug matching `/^[a-z][a-z0-9_-]{0,47}$/` (allows single-character slugs such as `x`). Reserved OAuth-managed providers (such as `google`) are rejected with `creds_input_invalid`; use their connect command (`10xbrain google connect`) instead.
 - `--account <acct>` — account identifier (default `default`; lowercased and trimmed to form `<provider>:<account>`; whitespace, commas, colons, and control characters are rejected).
 - `--kind api_key|bearer` — credential kind (default `api_key`; OAuth grants use their provider connect flow).
 - `--scopes <csv>` — optional comma-separated capability scopes.
@@ -54,22 +54,22 @@ gbrain creds set exa --account work --replace --from-env EXA_WORK_API_KEY --json
 3. **No blank, control-character, invalid-UTF-8, or multi-line values:** unset `--from-env` variables exit `2` with `creds_env_missing` (without echoing the supplied name, preventing accidental secret echo); empty, whitespace-only, tab/control-character, or multi-line values exit `2` with `creds_secret_empty`; invalid UTF-8 bytes on `--stdin` exit `2` with `creds_input_invalid`. Nothing is written.
 4. **Compare-and-swap (CAS) generation writes:** `creds set` requires an atomic `GrantVault` backend (`commitGrant()`), refusing non-CAS backends and surfacing `vault_generation_changed` if a concurrent writer raced the same id.
 5. **Redacted metadata with zero migrations:** `mutating`, `offline_capable`, `label`, and `grant_generation` live inside the existing `meta` JSON object on both `FileVaultBackend` and hosted `EngineVaultBackend` and are exposed through `redactEntry()` without ever serializing secret fields.
-6. **Scrubbed internal traces:** unexpected internal failures are wrapped as `creds_internal`, scrubbed against sensitive runtime values and common token shapes, and written best-effort to a `0600` trace file under `~/.gbrain/creds/logs/`.
+6. **Scrubbed internal traces:** unexpected internal failures are wrapped as `creds_internal`, scrubbed against sensitive runtime values and common token shapes, and written best-effort to a `0600` trace file under `~/.tenxbrain/creds/logs/`.
 
-## Checking readiness (`gbrain creds status`)
+## Checking readiness (`10xbrain creds status`)
 
 ```bash
 # All stored credentials
-gbrain creds status --json
+10xbrain creds status --json
 
 # Filter by provider
-gbrain creds status --provider exa --json
+10xbrain creds status --provider exa --json
 
 # Probe specific credential IDs (absent IDs appear with readiness: "missing")
-gbrain creds status --ids exa:default,google:alice@example.com,missing:default --json
+10xbrain creds status --ids exa:default,google:alice@example.com,missing:default --json
 ```
 
-`gbrain creds status --json` reads only redacted vault metadata and returns:
+`10xbrain creds status --json` reads only redacted vault metadata and returns:
 
 ```json
 {
@@ -116,28 +116,28 @@ Readiness values:
 
 - **Exit code:** `2`
 - **Meaning:** The environment variable named by `--from-env <VAR>` is not set in this process; nothing stored.
-- **Fix:** Export a non-empty value into the named variable and re-run `gbrain creds set <provider> --from-env <VAR>`, or pipe it with `--stdin`.
+- **Fix:** Export a non-empty value into the named variable and re-run `10xbrain creds set <provider> --from-env <VAR>`, or pipe it with `--stdin`.
 
 <a id="creds_secret_empty"></a>
 ### `creds_secret_empty`
 
 - **Exit code:** `2`
 - **Meaning:** The value read from `--from-env` or `--stdin` is empty, whitespace-only, multi-line, or contains control characters; nothing stored.
-- **Fix:** Supply a single-line non-empty secret via `--from-env <VAR>` or piped `--stdin` and re-run `gbrain creds set`.
+- **Fix:** Supply a single-line non-empty secret via `--from-env <VAR>` or piped `--stdin` and re-run `10xbrain creds set`.
 
 <a id="creds_stdin_tty"></a>
 ### `creds_stdin_tty`
 
 - **Exit code:** `2`
-- **Meaning:** `gbrain creds set --stdin` was run on an interactive TTY and refused before blocking; nothing stored.
-- **Fix:** Pipe the value on stdin (`printf '%s' "$VAR" | gbrain creds set <provider> --stdin`) or use `--from-env <VAR>`.
+- **Meaning:** `10xbrain creds set --stdin` was run on an interactive TTY and refused before blocking; nothing stored.
+- **Fix:** Pipe the value on stdin (`printf '%s' "$VAR" | 10xbrain creds set <provider> --stdin`) or use `--from-env <VAR>`.
 
 <a id="creds_input_invalid"></a>
 ### `creds_input_invalid`
 
 - **Exit code:** `2`
-- **Meaning:** Invalid arguments for `gbrain creds set` or `gbrain creds status` (missing or conflicting `--from-env`/`--stdin`, unexpected positional argument, unknown flag, invalid provider slug, unsupported `--kind`, or mutually exclusive `--provider` and `--ids`); nothing stored.
-- **Fix:** Run `gbrain creds set --help` or `gbrain creds status --help` and re-run with valid flags.
+- **Meaning:** Invalid arguments for `10xbrain creds set` or `10xbrain creds status` (missing or conflicting `--from-env`/`--stdin`, unexpected positional argument, unknown flag, invalid provider slug, unsupported `--kind`, or mutually exclusive `--provider` and `--ids`); nothing stored.
+- **Fix:** Run `10xbrain creds set --help` or `10xbrain creds status --help` and re-run with valid flags.
 
 <a id="creds_already_exists"></a>
 ### `creds_already_exists`
@@ -150,19 +150,19 @@ Readiness values:
 ### `creds_internal`
 
 - **Exit code:** `1`
-- **Meaning:** An unexpected internal error occurred while reading or writing the credential vault. All output and any trace file written under `~/.gbrain/creds/logs/` (mode `0600`) are scrubbed so raw secret values never leak.
-- **Fix:** Inspect the scrubbed trace file if present, verify `0600` permissions on `~/.gbrain/credentials.json`, and re-run `gbrain creds status --json`.
+- **Meaning:** An unexpected internal error occurred while reading or writing the credential vault. All output and any trace file written under `~/.tenxbrain/creds/logs/` (mode `0600`) are scrubbed so raw secret values never leak.
+- **Fix:** Inspect the scrubbed trace file if present, verify `0600` permissions on `~/.tenxbrain/credentials.json`, and re-run `10xbrain creds status --json`.
 
 <a id="vault_generation_changed"></a>
 ### `vault_generation_changed`
 
 - **Exit code:** `1`
 - **Meaning:** Another process modified or removed the same credential while this write was in flight, so the compare-and-swap commit refused instead of clobbering the newer state.
-- **Fix:** Inspect `gbrain creds status --json` and re-run `gbrain creds set` (with `--replace` if overwriting).
+- **Fix:** Inspect `10xbrain creds status --json` and re-run `10xbrain creds set` (with `--replace` if overwriting).
 
 <a id="vault_lock_busy"></a>
 ### `vault_lock_busy`
 
 - **Exit code:** `1`
-- **Meaning:** Another gbrain process held `~/.gbrain/credentials.json.lock` for the full wait window; gbrain never writes unlocked.
-- **Fix:** Retry after the other process finishes, or check for a stuck gbrain process.
+- **Meaning:** Another 10xbrain process held `~/.tenxbrain/credentials.json.lock` for the full wait window; 10xbrain never writes unlocked.
+- **Fix:** Retry after the other process finishes, or check for a stuck 10xbrain process.

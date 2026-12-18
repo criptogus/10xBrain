@@ -40,7 +40,7 @@ import { withEnv } from './helpers/with-env.ts';
 import { CREATOR_ACTOR, asCreator, revisionActor, rowActors, unmanagedBrain, type Actor, type UnmanagedBrain } from './helpers/unmanaged-attribution.ts';
 
 const engines: BrainEngine[] = [];
-const scratch = mkdtempSync(join(tmpdir(), 'gbrain-write-attribution-cycle-'));
+const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-write-attribution-cycle-'));
 let closePostgres: (() => Promise<void>) | undefined;
 const quiet = { info() {}, warn() {}, error() {} };
 const VECTOR_TEXT = `[${[1, ...new Array(1535).fill(0)].join(',')}]`;
@@ -151,7 +151,7 @@ describe('cycle and synthesis writers on an unmanaged brain', () => {
         VALUES ($1, 'gina', 'Founded the example studio', 'fact', 'world', 'test', 1, 'gina')`, [brain.sourceId]));
 
       const stored = (await engine.getPage('gina', { sourceId: brain.sourceId }))!;
-      const result = await withEnv({ GBRAIN_AUDIT_DIR: join(brainDir, '.audit') }, () => tryRedirectPhantom(engine, stored, brain.sourceId, brainDir, false));
+      const result = await withEnv({ TENX_AUDIT_DIR: join(brainDir, '.audit') }, () => tryRedirectPhantom(engine, stored, brain.sourceId, brainDir, false));
 
       expect(result.outcome).toBe('redirected');
       expect(actors(await rowActors(engine, 'facts', 'source_id=$1', [brain.sourceId]))).toEqual([{ created: CREATOR_ACTOR, last: brain.maintenance }]);

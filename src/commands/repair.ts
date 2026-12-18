@@ -1,5 +1,5 @@
 /**
- * `gbrain repair [<kind>] [--apply] [--source <id>] [--limit <n>] [--no-embed] [--json]`
+ * `tenxbrain repair [<kind>] [--apply] [--source <id>] [--limit <n>] [--no-embed] [--json]`
  *
  * Host-side repairs for residual damage the doctor reports. Every kind is a
  * dry run unless `--apply` is passed; applying publishes each item through a
@@ -11,7 +11,7 @@
  * preview-bound kinds accept `--expect <hash>` (their preview-bound apply);
  * only explicit-only kinds accept `--include-ambiguous`. `--max-usd <n>` is
  * accepted only for kinds that may call a paid chat model, and only lowers
- * their cap for this run. `gbrain repair content` is the content-repair
+ * their cap for this run. `tenxbrain repair content` is the content-repair
  * lane (#6377, repair-content.ts): not a kind, but it takes the same
  * `--only`/`--skip`, `--no-llm`, `--max-usd`, `--expect` and `--apply` flags,
  * so it is parsed here and dispatched before the kind check.
@@ -54,24 +54,24 @@ import { readFileSync } from 'node:fs';
 export const CONTENT_LANE = 'content';
 export const BACKFILL_ATTENDED_LANE = 'backfill-attended';
 export const CHUNK_FTS_LANE = 'chunk-fts';
-const REPAIR_CONTENT_HELP = `       gbrain repair content [--source <id>] [--only <path>]... [--skip <path>]... [--no-llm] [--max-usd <n>] [--diff]
+const REPAIR_CONTENT_HELP = `       tenxbrain repair content [--source <id>] [--only <path>]... [--skip <path>]... [--no-llm] [--max-usd <n>] [--diff]
                              [--apply [--expect <hash>[,<hash>]]] [--json]`;
-const REPAIR_BACKFILL_ATTENDED_HELP = '       gbrain repair backfill-attended [--source <id>] [--batch-size <n>] [--limit <n>] [--after <page-id>] [--apply] [--json]';
-const REPAIR_CHUNK_FTS_HELP = '       gbrain repair chunk-fts [--batch-size <n>] [--apply | --dry-run] [--json]';
+const REPAIR_BACKFILL_ATTENDED_HELP = '       tenxbrain repair backfill-attended [--source <id>] [--batch-size <n>] [--limit <n>] [--after <page-id>] [--apply] [--json]';
+const REPAIR_CHUNK_FTS_HELP = '       tenxbrain repair chunk-fts [--batch-size <n>] [--apply | --dry-run] [--json]';
 const REPAIR_BACKFILL_ATTENDED_SUMMARY = `  backfill-attended
                Deterministic, zero-LLM backfill of missing person --attended--> meeting/transcript edges from
                frontmatter (attendees, participants, people, speakers) and Markdown headers/speakers. Dry-run by default;
                --apply inserts missing links in bounded keyset-cursor batches (--batch-size 1..500, default 100) without
                mutating pages or files on disk.`;
 /** #7247: the usage line of the timeline-order kind, which also takes --slug (the hash covers the selection). */
-const REPAIR_ORDER_HELP = '       gbrain repair timeline-order [--source <id>] [--slug <slug>]... [--apply --expect <preview-hash> --yes] [--json]';
+const REPAIR_ORDER_HELP = '       tenxbrain repair timeline-order [--source <id>] [--slug <slug>]... [--apply --expect <preview-hash> --yes] [--json]';
 /** #8109: the usage line of the contact-rows kind, which also takes --slug. */
-const REPAIR_CONTACTS_HELP = '       gbrain repair contact-rows [--source <id>] [--slug <slug>]... [--apply --expect <preview-hash> --yes] [--json]';
+const REPAIR_CONTACTS_HELP = '       tenxbrain repair contact-rows [--source <id>] [--slug <slug>]... [--apply --expect <preview-hash> --yes] [--json]';
 const REPAIR_CONTENT_SUMMARY = `  content      The content-repair lane (#6377), not a kind: runs ${CONTENT_REPAIR_KINDS.join(', then ')} over the same
                --source/--only selection, so the holds managed sync records for a file's content (invalid_fence,
                frontmatter_slug_conflict) clear in one pass. The preview plans every kind before anything is written and
                prints each kind's own hash; --apply --expect <h1>[,<h2>] applies exactly those sets (one hash per kind,
-               in that order); --apply alone applies each kind's current plan as gbrain repair <kind> --apply does.
+               in that order); --apply alone applies each kind's current plan as tenxbrain repair <kind> --apply does.
                --max-usd is the lane's allowance for the run: what the first kind spends is gone for the next. The
                maintenance run's content_repair phase runs the same lane by itself; sync unblock --apply runs it for
                the paths it holds.`;
@@ -91,50 +91,50 @@ const explicitKinds = EXPLICIT_REPAIR_REGISTRY.map(spec => spec.kind).join(', ')
 const previewBoundKinds = PREVIEW_BOUND_REPAIR_REGISTRY.map(spec => spec.kind).join(', ');
 const llmKinds = LLM_REPAIR_REGISTRY.map(spec => spec.kind).join(', ');
 
-export const REPAIR_HELP = `Usage: gbrain repair [<kind>] [--apply] [--source <id>] [--limit <n>] [--no-embed] [--json]
-       gbrain repair --all [--apply] [--source <id>] [--json]
-       gbrain repair <explicit-only kind> [--include-ambiguous] [--apply --expect <preview-hash>] [--source <id>] [--json]
-       gbrain repair frontmatter [--source <id>] [--include-ambiguous] [--only <path>]... [--skip <path>]... [--diff]
+export const REPAIR_HELP = `Usage: tenxbrain repair [<kind>] [--apply] [--source <id>] [--limit <n>] [--no-embed] [--json]
+       tenxbrain repair --all [--apply] [--source <id>] [--json]
+       tenxbrain repair <explicit-only kind> [--include-ambiguous] [--apply --expect <preview-hash>] [--source <id>] [--json]
+       tenxbrain repair frontmatter [--source <id>] [--include-ambiguous] [--only <path>]... [--skip <path>]... [--diff]
                                  [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair fences [--source <id>] [--only <path>]... [--skip <path>]... [--slug <slug>]... [--diff]
+       tenxbrain repair fences [--source <id>] [--only <path>]... [--skip <path>]... [--slug <slug>]... [--diff]
                             [--no-llm] [--max-usd <n>] [--apply [--expect <preview-hash>]] [--limit <n>] [--json]
-       gbrain repair receipt-compaction [--older-than <72h|30d>] [--include-failures] [--force]
+       tenxbrain repair receipt-compaction [--older-than <72h|30d>] [--include-failures] [--force]
                                         [--apply --expect <preview-hash> --yes] [--limit <n>] [--json]
-       gbrain repair file-drift --source <id> (--slug <slug>... | --request <id>... | --all-drifted [--class <name>] [--since <ISO-8601|7d>]
+       tenxbrain repair file-drift --source <id> (--slug <slug>... | --request <id>... | --all-drifted [--class <name>] [--since <ISO-8601|7d>]
                                 | --held [--side both|unknown|deleted [--state tombstone_edited|purged_differs|file_gone
                                          [--provenance never_committed|deleted_by_commit|deletion_uncommitted]]] [--cursor <next_cursor>])
                                 [--only <glob>]... [--skip <glob>]... [--prefer file|database [--apply --expect <preview-hash>]] [--json]
-       gbrain repair stuck-recovery [--source <id>] [--request-id <uuid>]
+       tenxbrain repair stuck-recovery [--source <id>] [--request-id <uuid>]
                                     [--keep prior|disk|withdrawn --apply --expect <preview-hash> --yes] [--json]
-       gbrain repair ghost-pages --source <id> [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair legacy-twins --source <id> [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair slug-spelling --source <id> [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair uncommitted-deletions --source <id> [--after <page-id>] [--include-ambiguous] [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair rows-behind --source <id> [--include-ambiguous] [--apply --expect <preview-hash>] [--json]
-       gbrain repair facts-home --source <id> [--apply --expect <preview-hash>] [--json]
-       gbrain repair generations --kind <kind> [--mode restore|release-held] (--run <id> | --since <ISO-8601|7d> | --key <owner> | --generation <id> | --held)
+       tenxbrain repair ghost-pages --source <id> [--apply --expect <preview-hash> --yes] [--json]
+       tenxbrain repair legacy-twins --source <id> [--apply --expect <preview-hash> --yes] [--json]
+       tenxbrain repair slug-spelling --source <id> [--apply --expect <preview-hash> --yes] [--json]
+       tenxbrain repair uncommitted-deletions --source <id> [--after <page-id>] [--include-ambiguous] [--apply --expect <preview-hash> --yes] [--json]
+       tenxbrain repair rows-behind --source <id> [--include-ambiguous] [--apply --expect <preview-hash>] [--json]
+       tenxbrain repair facts-home --source <id> [--apply --expect <preview-hash>] [--json]
+       tenxbrain repair generations --kind <kind> [--mode restore|release-held] (--run <id> | --since <ISO-8601|7d> | --key <owner> | --generation <id> | --held)
                                  [--source <id>] [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair url-clone-fences [--source <id>] [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair agent-session-facts [--source <id>] [--cwd <prefix>]... [--session <id>]... [--principal <label>] [--include-ambiguous]
+       tenxbrain repair url-clone-fences [--source <id>] [--apply --expect <preview-hash> --yes] [--json]
+       tenxbrain repair agent-session-facts [--source <id>] [--cwd <prefix>]... [--session <id>]... [--principal <label>] [--include-ambiguous]
                                          [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair duplicate-facts [--source <id>] [--include-cross-entity] [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair fact-claim-dates --source <id> [--day YYYY-MM-DD] [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair provenance [--source <id>] [--slug <slug>]... [--include-ambiguous] [--apply --expect <preview-hash> --yes] [--json]
-       gbrain repair secret-spans --source <id> --slug <slug>... [--rules <rule,...>] [--no-embed] [--apply --expect <preview-hash>] [--json]
-       gbrain repair segmented-tiling --source <id> [--slug <slug>]... [--apply --expect <preview-hash>] [--json]
-       gbrain repair visibility [--source <id>] (--slug <slug>... | --slugs-file <file>) --readers <id,group:<g>,...|none>
+       tenxbrain repair duplicate-facts [--source <id>] [--include-cross-entity] [--apply --expect <preview-hash> --yes] [--json]
+       tenxbrain repair fact-claim-dates --source <id> [--day YYYY-MM-DD] [--apply --expect <preview-hash> --yes] [--json]
+       tenxbrain repair provenance [--source <id>] [--slug <slug>]... [--include-ambiguous] [--apply --expect <preview-hash> --yes] [--json]
+       tenxbrain repair secret-spans --source <id> --slug <slug>... [--rules <rule,...>] [--no-embed] [--apply --expect <preview-hash>] [--json]
+       tenxbrain repair segmented-tiling --source <id> [--slug <slug>]... [--apply --expect <preview-hash>] [--json]
+       tenxbrain repair visibility [--source <id>] (--slug <slug>... | --slugs-file <file>) --readers <id,group:<g>,...|none>
                                 [--allow-without-owner] [--apply --expect <preview-hash>] [--json]
-       gbrain repair visibility --propose [--source <id>] [--out <dir>] [--json]
+       tenxbrain repair visibility --propose [--source <id>] [--out <dir>] [--json]
 ${REPAIR_ORDER_HELP}
 ${REPAIR_CONTACTS_HELP}
-       gbrain repair rename-identity --source <id> [--slug <new-slug> [--from <old-slug>] [--close]
+       tenxbrain repair rename-identity --source <id> [--slug <new-slug> [--from <old-slug>] [--close]
                                      [--apply --expect <preview-hash> --yes]] [--json]
-       gbrain repair prune-noisy-mentions [--source <id>] [--batch-size <n>] [--limit <n>] [--dry-run | --apply] [--json]
+       tenxbrain repair prune-noisy-mentions [--source <id>] [--batch-size <n>] [--limit <n>] [--dry-run | --apply] [--json]
 ${REPAIR_CONTENT_HELP}
 ${REPAIR_BACKFILL_ATTENDED_HELP}
 ${REPAIR_CHUNK_FTS_HELP}
 
-Repair residual damage that \`gbrain doctor\` reports. Dry run unless --apply.
+Repair residual damage that \`tenxbrain doctor\` reports. Dry run unless --apply.
 
 Kinds:
 ${REPAIR_REGISTRY.map(spec => `  ${spec.kind.length < 13 ? spec.kind.padEnd(12) : `${spec.kind}\n${' '.repeat(14)}`} ${wrap(`${spec.explicit_only
@@ -149,7 +149,7 @@ Options:
   --dry-run      Explicit preview alias (the default when --apply is omitted); cannot be combined with --apply.
   --source <id>  Limit to one source (default: every active source).
   --limit <n>    Repair at most n items; rerun the same command to continue.
-  --no-embed     safe-chunks, contextual-mode: no provider call; embed later with gbrain embed --stale.
+  --no-embed     safe-chunks, contextual-mode: no provider call; embed later with tenxbrain embed --stale.
   --all          Run every kind in order (${AUTO_REPAIR_REGISTRY.map(spec => spec.kind).join(', ')}).
                  Explicit-only kinds (${explicitKinds}) never run here; name each one.
   --expect <hash>
@@ -209,7 +209,7 @@ Options:
   --cursor <next_cursor>
                  file-drift --held: continue after the window the previous preview covered (its next_cursor).
   --whole-class  file-drift --held --side unknown|database|both --prefer file: preview every window of that side as one class
-                 (one manifest, one hash; pages edited in gbrain after their file stay kept_newer_page, and on a read-only
+                 (one manifest, one hash; pages edited in tenxbrain after their file stay kept_newer_page, and on a read-only
                  mirror pages that need protected parts in the file stay kept_protected_parts). Only a complete preview
                  prints its apply (--apply --expect <hash> --yes, after the user agrees); on a read-only mirror it imports
                  each file into its page database-only. A stopped apply prints its resume command first and exits 1.
@@ -247,8 +247,8 @@ Options:
   --json         Machine-readable output with a stable shape (frontmatter: every per-file diff).
 
 Any other option is refused. --max-usd caps only a paid-model kind's model spend; to cap
-paid embedding work, preview gbrain doctor --remediation-plan --json and, after the user agrees,
-run gbrain doctor --remediate --yes --include-repairs --max-usd <n> --expect <plan_hash>.
+paid embedding work, preview tenxbrain doctor --remediation-plan --json and, after the user agrees,
+run tenxbrain doctor --remediate --yes --include-repairs --max-usd <n> --expect <plan_hash>.
 With no kind, previews every kind. Run it on the brain host.
 Held files (the content lane, then the two-pass frontmatter repair): docs/guides/repair.md#held-files.
 Malformed facts/takes fences (preview, apply, undo): docs/guides/repair.md#fences.
@@ -282,8 +282,8 @@ const VALUE_EXAMPLES: Record<string, string> = { '--source': 'default', '--limit
   '--request-id': '123e4567-e89b-42d3-a456-426614174000', '--older-than': '30d', '--from': 'notes/old', '--after': '1200', '--cursor': 'NEXT_CURSOR', '--provenance': 'never_committed',
   '--kind': 'atom', '--mode': 'restore', '--run': 'RUN_ID', '--key': 'page:notes/a', '--generation': '42', '--day': '2026-01-15', '--rules': 'openai,aws_access_key',
   '--cwd': '/srv/agent-workers', '--session': 'SESSION_ID', '--principal': 'worker-a', '--created-before': '2026-06-01T00:00:00Z', '--ids-file': 'ids.txt', '--undo': 'LEDGER_PATH', '--readers': 'alice-example,group:team-a', '--slugs-file': 'slugs.txt', '--out': '/srv/proposals', '--batch-size': '10000' };
-/** A usage refusal whose fix is the read-only preview (gbrain repair without --apply writes nothing). */
-const invalid = (message: string, suggestion: string, preview: string[] = ['gbrain', 'repair', '--json']) => opError('invalid_params', message, suggestion,
+/** A usage refusal whose fix is the read-only preview (tenxbrain repair without --apply writes nothing). */
+const invalid = (message: string, suggestion: string, preview: string[] = ['tenxbrain', 'repair', '--json']) => opError('invalid_params', message, suggestion,
   { fix: readFix('Previews the repair; without --apply it writes nothing.', { argv: preview }) });
 
 interface RepairArgs { kind?: string; apply: boolean; dryRun: boolean; all: boolean; json: boolean; noEmbed: boolean; includeAmbiguous: boolean; includeCrossEntity: boolean; diff: boolean; yes: boolean;
@@ -300,8 +300,8 @@ interface RepairArgs { kind?: string; apply: boolean; dryRun: boolean; all: bool
 function maxUsdRefusal(flag: string, cap: string | undefined, kind: string | undefined): OperationError {
   const value = cap && !cap.startsWith('-') ? cap : '<n>';
   return new OperationError('invalid_params', `${flag} applies only to a kind that may call a paid model (${llmKinds}); `
-    + `${kind ? `gbrain repair ${kind} never does` : 'name that kind'}, so the repair did not run.`,
-  `To cap paid repair work, preview gbrain doctor --remediation-plan --json, then after the user agrees run: gbrain doctor --remediate --yes --include-repairs --max-usd ${value} --expect <plan_hash> (plan_hash from the preview)`);
+    + `${kind ? `tenxbrain repair ${kind} never does` : 'name that kind'}, so the repair did not run.`,
+  `To cap paid repair work, preview tenxbrain doctor --remediation-plan --json, then after the user agrees run: tenxbrain doctor --remediate --yes --include-repairs --max-usd ${value} --expect <plan_hash> (plan_hash from the preview)`);
 }
 
 /**
@@ -321,7 +321,7 @@ function dryRunApplyRefusal(args: string[]): OperationError {
   return invalid(
     '`--dry-run` and `--apply` cannot be combined; `--dry-run` forces a preview.',
     'Drop --apply to preview, or rerun the same command without --dry-run to apply.',
-    ['gbrain', 'repair', ...preview, '--json'],
+    ['tenxbrain', 'repair', ...preview, '--json'],
   );
 }
 
@@ -339,8 +339,8 @@ function fileDriftKeepRefusal(args: string[], keep: string): OperationError {
     preview.push(token);
   }
   const prefer = preview.includes('--prefer') || preview.some(token => token.startsWith('--prefer=')) ? [] : ['--prefer', 'database'];
-  const argv = ['gbrain', 'repair', ...preview, ...prefer, '--json'];
-  return opError('invalid_params', `--keep ${keep} does not apply to gbrain repair file-drift; it chooses the winning side with --prefer.`,
+  const argv = ['tenxbrain', 'repair', ...preview, ...prefer, '--json'];
+  return opError('invalid_params', `--keep ${keep} does not apply to tenxbrain repair file-drift; it chooses the winning side with --prefer.`,
     `Use --prefer database to keep the database copy (or --prefer file to keep the file), then preview again: ${shellQuote(argv.slice(0, -1))}`,
     { fix: readFix('Previews the file-drift resolution with the database copy winning; without --apply it writes nothing.', { argv }) });
 }
@@ -349,10 +349,10 @@ function fileDriftKeepRefusal(args: string[], keep: string): OperationError {
 function readSlugsFile(path: string): string[] {
   let text: string;
   try { text = readFileSync(path, 'utf8'); } catch (error) {
-    throw invalid(`--slugs-file ${path} could not be read (${(error as NodeJS.ErrnoException).code ?? 'error'}).`, 'Pass a readable file with one slug per line.', ['gbrain', 'repair', 'visibility', '--json']);
+    throw invalid(`--slugs-file ${path} could not be read (${(error as NodeJS.ErrnoException).code ?? 'error'}).`, 'Pass a readable file with one slug per line.', ['tenxbrain', 'repair', 'visibility', '--json']);
   }
   const slugs = text.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
-  if (!slugs.length) throw invalid(`--slugs-file ${path} lists no slug.`, 'Write one slug per line (e.g. notes/a-example).', ['gbrain', 'repair', 'visibility', '--json']);
+  if (!slugs.length) throw invalid(`--slugs-file ${path} lists no slug.`, 'Write one slug per line (e.g. notes/a-example).', ['tenxbrain', 'repair', 'visibility', '--json']);
   return slugs;
 }
 
@@ -374,8 +374,8 @@ export function parseRepairArgs(args: string[]): RepairArgs {
     if (KIND_FLAGS[flag]) used.add(flag);
     if (flag === '--max-cost') {
       const cap = equal < 0 ? args[i + 1] : token.slice(equal + 1);
-      throw new OperationError('invalid_params', `${flag} is not a gbrain repair option; the repair did not run.`,
-        `A paid-model kind takes --max-usd <n>. To cap paid repair work across kinds, preview gbrain doctor --remediation-plan --json, then after the user agrees run: gbrain doctor --remediate --yes --include-repairs --max-usd ${cap && !cap.startsWith('-') ? cap : '<n>'} --expect <plan_hash> (plan_hash from the preview)`);
+      throw new OperationError('invalid_params', `${flag} is not a tenxbrain repair option; the repair did not run.`,
+        `A paid-model kind takes --max-usd <n>. To cap paid repair work across kinds, preview tenxbrain doctor --remediation-plan --json, then after the user agrees run: tenxbrain doctor --remediate --yes --include-repairs --max-usd ${cap && !cap.startsWith('-') ? cap : '<n>'} --expect <plan_hash> (plan_hash from the preview)`);
     }
     if (BOOLEAN_FLAGS.has(flag)) {
       if (equal >= 0) throw invalid(`${flag} does not accept a value.`, `Write ${flag} on its own, without =value; leave it out to keep it off.`);
@@ -399,7 +399,7 @@ export function parseRepairArgs(args: string[]): RepairArgs {
       else parsed.noEmbed = true;
       continue;
     }
-    if (!VALUE_FLAGS.has(flag)) throw invalid(`Unknown option ${flag} for gbrain repair.`, `Remove ${flag}; gbrain repair accepts ${[...BOOLEAN_FLAGS, ...VALUE_FLAGS].join(', ')}.`);
+    if (!VALUE_FLAGS.has(flag)) throw invalid(`Unknown option ${flag} for tenxbrain repair.`, `Remove ${flag}; tenxbrain repair accepts ${[...BOOLEAN_FLAGS, ...VALUE_FLAGS].join(', ')}.`);
     const value = equal >= 0 ? token.slice(equal + 1) : args[++i];
     if (!value || value.startsWith('--')) throw invalid(`${flag} requires a value.`, `Give ${flag} its value right after it, e.g. ${flag} ${VALUE_EXAMPLES[flag]}${flag === '--expect' ? ' (the plan_hash the preview printed)' : ''}.`);
     if (flag === '--source') parsed.source = value;
@@ -414,7 +414,7 @@ export function parseRepairArgs(args: string[]): RepairArgs {
     else if (flag === '--max-usd') { maxUsdText = value; maxUsdFlag = flag; }
     else if (flag === '--prefer') {
       if (value !== 'file' && value !== 'database') throw invalid('--prefer takes file or database.', 'Pass --prefer file (the canonical file wins) or --prefer database (the database copy wins).',
-        ['gbrain', 'repair', 'file-drift', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
+        ['tenxbrain', 'repair', 'file-drift', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
       parsed.prefer = value;
     }
     else if (flag === '--request') parsed.requests.push(value);
@@ -435,40 +435,40 @@ export function parseRepairArgs(args: string[]): RepairArgs {
     else if (flag === '--provenance') parsed.provenance = value;
     else if (flag === '--since') {
       try { parsed.since = parseSince(value, '--since'); } catch (error) {
-        throw invalid((error as Error).message, 'Pass an ISO-8601 instant (2026-10-01T00:00:00Z) or an age (7d, 12h); the preview prints the concrete instant it selected.', ['gbrain', 'repair', 'file-drift', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
+        throw invalid((error as Error).message, 'Pass an ISO-8601 instant (2026-10-01T00:00:00Z) or an age (7d, 12h); the preview prints the concrete instant it selected.', ['tenxbrain', 'repair', 'file-drift', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
       }
     }
     else if (flag === '--older-than') {
       if (!OLDER_THAN_RE.test(value)) throw invalid(`--older-than takes hours (72 or 72h) or days (30d) (got "${value}").`, 'Pass the age, e.g. --older-than 30d.',
-        ['gbrain', 'repair', 'receipt-compaction', '--json']);
+        ['tenxbrain', 'repair', 'receipt-compaction', '--json']);
       parsed.olderThan = value;
     }
     else if (flag === '--after') {
       if (!/^[1-9]\d{0,15}$/.test(value)) throw invalid(`--after takes the page id a preview printed as next_after (got "${value}").`, 'Pass the next_after page id from the previous preview, e.g. --after 1200.',
-        ['gbrain', 'repair', 'uncommitted-deletions', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
+        ['tenxbrain', 'repair', 'uncommitted-deletions', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
       parsed.afterPage = Number(value);
     }
     else if (flag === '--day') {
       const [year, month, date] = value.split('-').map(Number);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(Date.UTC(year!, month! - 1, date)).toISOString().slice(0, 10) !== value) throw invalid(`--day takes a calendar day as YYYY-MM-DD (got "${value}").`,
         'Pass the UTC day doctor fact_bulk_dates reports, e.g. --day 2026-01-15, or omit --day to repair every detected day.',
-        ['gbrain', 'repair', 'fact-claim-dates', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
+        ['tenxbrain', 'repair', 'fact-claim-dates', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
       parsed.day = value;
     }
     else if (flag === '--cwd') {
       if (!isAbsolute(value)) throw invalid(`--cwd takes an absolute directory prefix (got "${value}").`, 'Pass the directory the agent sessions ran under, e.g. --cwd /srv/agent-workers.',
-        ['gbrain', 'repair', 'agent-session-facts', '--json']);
+        ['tenxbrain', 'repair', 'agent-session-facts', '--json']);
       parsed.cwdPrefixes.push(value);
     }
     else if (flag === '--session') {
       if (!/^[A-Za-z0-9._:-]{1,200}$/.test(value)) throw invalid(`--session takes a harness session id (got "${value}").`, 'Pass the session id the preview lists, e.g. --session SESSION_ID.',
-        ['gbrain', 'repair', 'agent-session-facts', '--json']);
+        ['tenxbrain', 'repair', 'agent-session-facts', '--json']);
       parsed.sessions.push(value);
     }
     else if (flag === '--principal') {
       const label = normalizeSeatLabel(value);
       if (!label) throw invalid(`--principal takes a label of lowercase letters, digits, dot, dash and underscore (got "${value}").`, 'Pass the agent\'s label, e.g. --principal worker-a.',
-        ['gbrain', 'repair', 'agent-session-facts', '--json']);
+        ['tenxbrain', 'repair', 'agent-session-facts', '--json']);
       parsed.principal = label;
     }
     else if (flag === '--rules') parsed.rules = resolveSecretRules(value.split(',').map(rule => rule.trim()).filter(Boolean)).rules;
@@ -478,45 +478,45 @@ export function parseRepairArgs(args: string[]): RepairArgs {
     else if (flag === '--key') parsed.key = value;
     else if (flag === '--generation') {
       if (!/^[1-9]\d{0,15}$/.test(value)) throw invalid(`--generation takes the generation id a preview printed (got "${value}").`, 'Pass the generation id from the preview, e.g. --generation 42.',
-        ['gbrain', 'repair', 'generations', ...(parsed.generationKind ? ['--kind', parsed.generationKind] : []), '--json']);
+        ['tenxbrain', 'repair', 'generations', ...(parsed.generationKind ? ['--kind', parsed.generationKind] : []), '--json']);
       parsed.generation = Number(value);
     }
     else if (flag === '--keep') keepText = value;
     else if (flag === '--request-id') {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw invalid(`--request-id must be a request UUID (got "${value}").`,
-        'Pass the request_id the stuck-recovery preview (or gbrain sources writer status --json) lists, e.g. --request-id 123e4567-e89b-42d3-a456-426614174000.', ['gbrain', 'repair', 'stuck-recovery', '--json']);
+        'Pass the request_id the stuck-recovery preview (or tenxbrain sources writer status --json) lists, e.g. --request-id 123e4567-e89b-42d3-a456-426614174000.', ['tenxbrain', 'repair', 'stuck-recovery', '--json']);
       parsed.requestId = value.toLowerCase();
     }
     else parsed.limit = value;
   }
-  if (positional.length > 1) throw new OperationError('invalid_params', `Unexpected argument '${positional[1]}'; gbrain repair takes at most one kind.`,
+  if (positional.length > 1) throw new OperationError('invalid_params', `Unexpected argument '${positional[1]}'; tenxbrain repair takes at most one kind.`,
     `Kinds: ${REPAIR_KINDS.join(', ')}.`);
   parsed.kind = positional[0];
   if (parsed.dryRun && parsed.apply) throw dryRunApplyRefusal(args);
   if (keepText !== undefined && parsed.kind === 'file-drift') throw fileDriftKeepRefusal(args, keepText);
   if (parsed.readers === undefined && (parsed.slugsFile !== undefined || parsed.allowWithoutOwner)) {
     throw invalid(`${parsed.slugsFile !== undefined ? '--slugs-file' : '--allow-without-owner'} applies only with --readers.`,
-      'Set readers on named pages: gbrain repair visibility --slugs-file <file> --readers <ids> (or --slug <slug>).', ['gbrain', 'repair', 'visibility', '--json']);
+      'Set readers on named pages: tenxbrain repair visibility --slugs-file <file> --readers <ids> (or --slug <slug>).', ['tenxbrain', 'repair', 'visibility', '--json']);
   }
-  if (parsed.out !== undefined && !parsed.propose) throw invalid('--out applies only with --propose.', 'Preview proposed readers: gbrain repair visibility --propose --out <dir>.', ['gbrain', 'repair', 'visibility', '--propose', '--json']);
+  if (parsed.out !== undefined && !parsed.propose) throw invalid('--out applies only with --propose.', 'Preview proposed readers: tenxbrain repair visibility --propose --out <dir>.', ['tenxbrain', 'repair', 'visibility', '--propose', '--json']);
   if (parsed.propose) {
     const extra = args.map(token => token.split('=')[0]!).find(flag => flag.startsWith('-') && !['--propose', '--dry-run', '--source', '--out', '--json'].includes(flag));
     if (extra) throw invalid(`${extra} does not apply with --propose: it only previews, so it takes --dry-run, --source, --out and --json.`,
-      'Run gbrain repair visibility --propose, then preview and apply each printed --readers command on its own.', ['gbrain', 'repair', 'visibility', '--propose', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
+      'Run tenxbrain repair visibility --propose, then preview and apply each printed --readers command on its own.', ['tenxbrain', 'repair', 'visibility', '--propose', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
   }
-  if (parsed.slugsFile !== undefined && parsed.slugs.length) throw invalid('Pass --slug or --slugs-file, not both.', 'List every page in the slugs file, or name them with --slug.', ['gbrain', 'repair', 'visibility', '--json']);
-  if (used.has('--yes') && REPAIR_REGISTRY.find(spec => spec.kind === parsed.kind)?.consent !== 'destructive') throw invalid('`--yes` is not accepted by gbrain repair; pass --apply to write.',
-    `Preview first with gbrain repair${parsed.kind ? ` ${parsed.kind}` : ''}, then run the same command with --apply instead of --yes.`,
-    ['gbrain', 'repair', ...(parsed.kind ? [parsed.kind] : []), ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
+  if (parsed.slugsFile !== undefined && parsed.slugs.length) throw invalid('Pass --slug or --slugs-file, not both.', 'List every page in the slugs file, or name them with --slug.', ['tenxbrain', 'repair', 'visibility', '--json']);
+  if (used.has('--yes') && REPAIR_REGISTRY.find(spec => spec.kind === parsed.kind)?.consent !== 'destructive') throw invalid('`--yes` is not accepted by tenxbrain repair; pass --apply to write.',
+    `Preview first with tenxbrain repair${parsed.kind ? ` ${parsed.kind}` : ''}, then run the same command with --apply instead of --yes.`,
+    ['tenxbrain', 'repair', ...(parsed.kind ? [parsed.kind] : []), ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
   const kindOnly = [...used].find(flag => flag !== '--yes' && !KIND_FLAGS[flag]!.includes(parsed.kind ?? ''));
   if (kindOnly) {
     const kinds = KIND_FLAGS[kindOnly]!;
-    throw new OperationError('invalid_params', `${kindOnly} applies only to gbrain repair ${kinds.join(' or ')}.`,
-      `Preview it by name: gbrain repair ${kinds[kinds.length - 1]}${parsed.source ? ` --source ${parsed.source}` : ''}`);
+    throw new OperationError('invalid_params', `${kindOnly} applies only to tenxbrain repair ${kinds.join(' or ')}.`,
+      `Preview it by name: tenxbrain repair ${kinds[kinds.length - 1]}${parsed.source ? ` --source ${parsed.source}` : ''}`);
   }
   if (keepText !== undefined) {
     if (keepText !== 'prior' && keepText !== 'disk' && keepText !== 'withdrawn') throw invalid(`--keep must be prior, disk or withdrawn (got "${keepText}").`,
-      'Pass --keep prior to write the recorded prior bytes back, --keep disk to keep the bytes on disk, or --keep withdrawn to write a withdrawal mirror\'s withdrawn bytes; the preview lists which are available.', ['gbrain', 'repair', 'stuck-recovery', '--json']);
+      'Pass --keep prior to write the recorded prior bytes back, --keep disk to keep the bytes on disk, or --keep withdrawn to write a withdrawal mirror\'s withdrawn bytes; the preview lists which are available.', ['tenxbrain', 'repair', 'stuck-recovery', '--json']);
     parsed.keep = keepText;
   }
   if (batchSizeText !== undefined) {
@@ -538,7 +538,7 @@ export function parseRepairArgs(args: string[]): RepairArgs {
       if (!/^[1-9]\d{0,6}$/.test(batchSizeText) || !Number.isSafeInteger(parsedBatch) || parsedBatch < 1 || parsedBatch > MAX_PRUNE_BATCH_SIZE) {
         throw invalid(`--batch-size must be an integer between 1 and ${MAX_PRUNE_BATCH_SIZE} (got "${batchSizeText}").`,
           `Pass a bounded batch size such as --batch-size ${DEFAULT_PRUNE_BATCH_SIZE}.`,
-          ['gbrain', 'repair', 'prune-noisy-mentions', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
+          ['tenxbrain', 'repair', 'prune-noisy-mentions', ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
       }
       parsed.batchSize = parsedBatch;
     }
@@ -549,12 +549,12 @@ export function parseRepairArgs(args: string[]): RepairArgs {
     const cap = Number(maxUsdText);
     if (!/^\d+(\.\d+)?$/.test(maxUsdText!.trim()) || !Number.isFinite(cap)) {
       throw invalid(`--max-usd must be a non-negative USD amount such as 0.50 (got "${maxUsdText}").`, 'Pass --max-usd as a decimal number of US dollars; 0 keeps the run to the free tiers.',
-        ['gbrain', 'repair', parsed.kind!, ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
+        ['tenxbrain', 'repair', parsed.kind!, ...(parsed.source ? ['--source', parsed.source] : []), '--json']);
     }
     parsed.maxUsd = cap;
   }
   if (parsed.noLlm && !llmKind) throw new OperationError('invalid_params', `--no-llm applies only to a kind that may call a paid model (${llmKinds}).`,
-    `Preview it by name: gbrain repair ${LLM_REPAIR_REGISTRY[0]?.kind ?? 'fences'}${parsed.source ? ` --source ${parsed.source}` : ''}`);
+    `Preview it by name: tenxbrain repair ${LLM_REPAIR_REGISTRY[0]?.kind ?? 'fences'}${parsed.source ? ` --source ${parsed.source}` : ''}`);
   if (parsed.expect !== undefined && parsed.kind !== CONTENT_LANE && !PREVIEW_BOUND_REPAIR_REGISTRY.some(spec => spec.kind === parsed.kind)) {
     throw new OperationError('invalid_params', `--expect applies only to an explicit-only or preview-bound kind named on the command line (${previewBoundKinds}).`,
       `Preview one by name: ${repairPreviewCommand(PREVIEW_BOUND_REPAIR_REGISTRY[0]!.kind)}`);
@@ -565,18 +565,18 @@ export function parseRepairArgs(args: string[]): RepairArgs {
   }
   if (parsed.kind === 'open-facts') {
     const bad = parsed.classes.find(cls => cls !== 'fenced' && cls !== 'unfenced' && !(cls.startsWith('unpaged:') && cls.slice('unpaged:'.length).trim() !== ''));
-    if (bad !== undefined) throw opError('invalid_params', `--class for gbrain repair open-facts is fenced, unfenced or unpaged:<lane> (got "${bad}").`,
+    if (bad !== undefined) throw opError('invalid_params', `--class for tenxbrain repair open-facts is fenced, unfenced or unpaged:<lane> (got "${bad}").`,
       'Pass a class the preview counts under eligible, e.g. --class unpaged:mail:extract, or omit --class for fenced and unfenced facts.', { reason: 'class_invalid' });
     if (parsed.undo !== undefined && (parsed.createdBefore !== undefined || parsed.classes.length || parsed.idsFile !== undefined || parsed.afterPage !== undefined)) {
-      throw invalid('--undo takes only --source: it re-privates what its ledger recorded.', `Preview the undo on its own: gbrain repair open-facts${parsed.source ? ` --source ${parsed.source}` : ''} --undo ${parsed.undo}`,
-        ['gbrain', 'repair', 'open-facts', ...(parsed.source ? ['--source', parsed.source] : []), '--undo', parsed.undo, '--json']);
+      throw invalid('--undo takes only --source: it re-privates what its ledger recorded.', `Preview the undo on its own: tenxbrain repair open-facts${parsed.source ? ` --source ${parsed.source}` : ''} --undo ${parsed.undo}`,
+        ['tenxbrain', 'repair', 'open-facts', ...(parsed.source ? ['--source', parsed.source] : []), '--undo', parsed.undo, '--json']);
     }
   }
   return parsed;
 }
 
 /**
- * `gbrain repair file-drift --held --side <side> --prefer file --whole-class [--apply --expect <hash> --yes]` (file-drift-class.ts):
+ * `tenxbrain repair file-drift --held --side <side> --prefer file --whole-class [--apply --expect <hash> --yes]` (file-drift-class.ts):
  * the preview prints the manifest summary (`details.class_manifest`) and, once complete, the data-loss card and the apply command;
  * the apply asks for the user's consent on the hash, stops after the current page on SIGTERM or SIGHUP, and a stopped apply
  * prints its resume command first and exits 1.
@@ -585,7 +585,7 @@ async function runFileDriftClassCommand(engine: BrainEngine, a: { apply: boolean
   requests: string[]; allDrifted: boolean; held: boolean; side?: string; state?: string; provenance?: string; cursor?: string; prefer?: string; args: string[] }): Promise<void> {
   const { applyFileDriftClass, assertWholeClassSelection, classApplyLines, classConsentText, classPreviewArgv, previewFileDriftClass } = await import('../core/repair/file-drift-class.ts');
   assertWholeClassSelection({ ...a, sourceId: a.source });
-  if (!a.source) throw invalid('gbrain repair file-drift --whole-class needs exactly one --source.', 'Name the source: gbrain repair file-drift --source <id> --held --side unknown --prefer file --whole-class');
+  if (!a.source) throw invalid('tenxbrain repair file-drift --whole-class needs exactly one --source.', 'Name the source: tenxbrain repair file-drift --source <id> --held --side unknown --prefer file --whole-class');
   const scope = await resolveRepairScope(engine, a.source);
   const sel = { sourceId: a.source, side: a.side!, only: [...new Set(a.only)].sort(), skip: [...new Set(a.skip)].sort() };
   if (!a.apply) {
@@ -613,7 +613,7 @@ async function runFileDriftClassCommand(engine: BrainEngine, a: { apply: boolean
     console.log(lines.join('\n'));
     return;
   }
-  if (!a.expect) throw invalid('gbrain repair file-drift --whole-class --apply applies only the manifest a complete preview printed.', `Preview first: ${shellQuote(classPreviewArgv(sel))}, then run the apply command it prints after the user agrees.`,
+  if (!a.expect) throw invalid('tenxbrain repair file-drift --whole-class --apply applies only the manifest a complete preview printed.', `Preview first: ${shellQuote(classPreviewArgv(sel))}, then run the apply command it prints after the user agrees.`,
     [...classPreviewArgv(sel), '--json']);
   const consent = classConsentText(a.expect);
   const auth = await consentGate({ command: 'repair file-drift', effects: ['destructive'], actor: 'agent', ...consent,
@@ -694,8 +694,8 @@ export async function runRepairCommand(engine: BrainEngine, args: string[]): Pro
     generationKind, generationMode, run, key, generation, day, rules, cwdPrefixes, sessions, principal, readers, slugsFile, allowWithoutOwner, propose, out,
     classes, createdBefore, idsFile, undo } = parseRepairArgs(args);
   if (kind === 'open-facts') {
-    if (process.env.GBRAIN_ENFORCED_MEMBER !== undefined) throw memberModeRefused();
-    if (!source) throw opError('invalid_params', 'gbrain repair open-facts opens facts in one named source.', 'Name one source with --source (gbrain sources list --json lists them).',
+    if (process.env.TENX_ENFORCED_MEMBER !== undefined) throw memberModeRefused();
+    if (!source) throw opError('invalid_params', 'tenxbrain repair open-facts opens facts in one named source.', 'Name one source with --source (tenxbrain sources list --json lists them).',
       { reason: 'source_required' });
     if (undo === undefined && createdBefore === undefined) throw createdBeforeRequired();
   }
@@ -719,7 +719,7 @@ export async function runRepairCommand(engine: BrainEngine, args: string[]): Pro
   // #6712 PR 2: a repair apply is a soak intervention; a file-drift apply is a content decision (soak-counters.ts).
   if (apply && (kind === CONTENT_LANE || REPAIR_KINDS.includes(kind as RepairKind) || (!kind && all))) await (await import('../core/persistence/soak-counters.ts')).recordSoakEvent(engine, kind === 'file-drift' ? 'file_drift_apply' : 'repair_apply');
   if (kind === CONTENT_LANE) {
-    if (all) throw invalid('Pass either content or --all, not both.', 'Drop --all to run the content lane, or drop content to run every automatic kind.', ['gbrain', 'repair', CONTENT_LANE, ...(source ? ['--source', source] : []), '--json']);
+    if (all) throw invalid('Pass either content or --all, not both.', 'Drop --all to run the content lane, or drop content to run every automatic kind.', ['tenxbrain', 'repair', CONTENT_LANE, ...(source ? ['--source', source] : []), '--json']);
     const { runRepairContentCommand } = await import('./repair-content.ts');
     return runRepairContentCommand(engine, { apply, json, diff, noLlm, noEmbed, source, expect, maxUsd, only, skip, limit });
   }
@@ -739,10 +739,10 @@ export async function runRepairCommand(engine: BrainEngine, args: string[]): Pro
     throw new OperationError('invalid_params', `Unknown repair kind '${kind}'.`, `Kinds: ${REPAIR_KINDS.join(', ')}; lanes: ${CONTENT_LANE}, ${BACKFILL_ATTENDED_LANE}, ${CHUNK_FTS_LANE}.`);
   }
   if (kind && all) throw invalid('Pass either a kind or --all, not both.', `Drop --all to repair only ${kind}, or drop ${kind} to run every automatic kind.`,
-    ['gbrain', 'repair', kind, ...(source ? ['--source', source] : []), '--json']);
+    ['tenxbrain', 'repair', kind, ...(source ? ['--source', source] : []), '--json']);
   if (!kind && apply && !all) throw invalid('Name a kind or pass --all with --apply.',
-    'Review the preview of every automatic kind, then apply one by name (gbrain repair KIND --apply) or all of them with --all --apply.',
-    ['gbrain', 'repair', ...(source ? ['--source', source] : []), '--json']);
+    'Review the preview of every automatic kind, then apply one by name (tenxbrain repair KIND --apply) or all of them with --all --apply.',
+    ['tenxbrain', 'repair', ...(source ? ['--source', source] : []), '--json']);
   if (kind === 'file-drift' && wholeClass) {
     return runFileDriftClassCommand(engine, { apply, json, source, expect, only, skip, slugs, requests, allDrifted, held, side, state, provenance, cursor, prefer, args });
   }
@@ -750,7 +750,7 @@ export async function runRepairCommand(engine: BrainEngine, args: string[]): Pro
   const explicitKindsNotRun = kind ? [] : explicitRepairNotices({ source });
   const scope = await resolveRepairScope(engine, source);
   if (apply && kind && expect && repairSpec(kind as RepairKind).consent === 'destructive') {
-    const preview = ['gbrain', 'repair', kind, ...(source ? ['--source', source] : []), ...only.flatMap(path => ['--only', path]), ...skip.flatMap(path => ['--skip', path]),
+    const preview = ['tenxbrain', 'repair', kind, ...(source ? ['--source', source] : []), ...only.flatMap(path => ['--only', path]), ...skip.flatMap(path => ['--skip', path]),
       ...(includeAmbiguous ? ['--include-ambiguous'] : []), ...(includeCrossEntity ? ['--include-cross-entity'] : []), ...(requestId ? ['--request-id', requestId] : []),
       ...(olderThan ? ['--older-than', olderThan] : []), ...(includeFailures ? ['--include-failures'] : []), ...(force ? ['--force'] : []),
       ...(afterPage !== undefined ? ['--after', String(afterPage)] : []), ...(day ? ['--day', day] : []),
@@ -766,7 +766,7 @@ export async function runRepairCommand(engine: BrainEngine, args: string[]): Pro
     const text = custom ? { ...custom, why: `Preview ${expect}: ${custom.why}`, user_message: `${custom.user_message} (preview ${expect.slice(0, 12)}${keep ? `, keep ${keep}` : ''})` } : {
       what: `Rewrite the previewed ${kind} changes on disk and import them`,
       why: `The preview ${expect} listed each file change; applying it rewrites those files in place and publishes them.`,
-      risk: 'Only the previewed lines change; a file that changed since the preview is skipped. Managed sources commit through the Git effect (undo with git revert); legacy sources keep a backup under ~/.gbrain/backups/frontmatter/.',
+      risk: 'Only the previewed lines change; a file that changed since the preview is skipped. Managed sources commit through the Git effect (undo with git revert); legacy sources keep a backup under ~/.tenxbrain/backups/frontmatter/.',
       user_message: `Apply the previewed ${kind} repair (preview ${expect.slice(0, 12)})? Each listed file is rewritten on disk exactly as the preview showed and imported again.` };
     const auth = await consentGate({ command: `repair ${kind}`, effects: ['destructive'], actor: 'agent', ...text,
       argv: [...preview, ...(keep ? ['--keep', keep] : []), '--apply', '--expect', expect, ...(json ? ['--json'] : [])], preview_argv: [...preview, '--json'], plan_hash: expect, args }, { json, env: engineConsentEnv(engine) });
@@ -811,7 +811,7 @@ export async function runRepairCommand(engine: BrainEngine, args: string[]): Pro
     if (approvalSuppressed) console.log(`Note: ${approvalNote}`);
     const embedKinds = results.filter(r => repairMayEmbed(repairSpec(r.kind), noEmbed)).map(r => r.kind);
     if (!apply && embedKinds.length) console.log(`Kinds that may queue paid embeddings: ${embedKinds.join(', ')} (pass --no-embed to skip; `
-      + 'page-write kinds are re-embedded by their publication either way; cap spend with gbrain doctor --remediate --yes --include-repairs --max-usd <n> --expect <plan_hash> from gbrain doctor --remediation-plan --json).');
+      + 'page-write kinds are re-embedded by their publication either way; cap spend with tenxbrain doctor --remediate --yes --include-repairs --max-usd <n> --expect <plan_hash> from tenxbrain doctor --remediation-plan --json).');
     const llmResults = results.filter(r => r.cost.llm_usd !== undefined);
     if (!apply && llmResults.length) {
       const usd = llmResults.some(r => r.cost.llm_usd === null) ? null : llmResults.reduce((sum, r) => sum + (r.cost.llm_usd ?? 0), 0);

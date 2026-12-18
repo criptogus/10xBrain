@@ -23,7 +23,7 @@ const head = (root: string) => hardenedGitSync(root, ['rev-parse', '--verify', '
 const ignored = (root: string) => hardenedGitSync(root, ['check-ignore', '--', 'a.md'], LIMITS);
 
 async function setup() {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-7584-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-7584-'));
   const root = join(dir, 'repo');
   execFileSync('mkdir', ['-p', root]);
   await makeGitFixture(root);

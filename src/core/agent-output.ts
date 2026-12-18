@@ -130,7 +130,7 @@ export interface RenderContext {
   isCallable(opName: string, args?: Record<string, unknown>): boolean;
   preapproved(effects: Effect[], estUsd?: number | null): boolean;
   principal?: string;
-  /** A1: the brain/source the failing call acted on; renderAction pins them into gbrain argv (src/core/fix-routing.ts). */
+  /** A1: the brain/source the failing call acted on; renderAction pins them into tenxbrain argv (src/core/fix-routing.ts). */
   routing?: FixRouting;
 }
 
@@ -142,7 +142,7 @@ export interface AgentErrorContext {
   idempotent?: boolean;
   outcome?: 'not_started' | 'failed' | 'unknown' | 'committed' | 'pending';
   render: RenderContext;
-  /** Additive: the configured DB url + resolved brain id for the GBRAIN_DB_ACCESS classifier row (a mount never reads as host). */
+  /** Additive: the configured DB url + resolved brain id for the TENX_DB_ACCESS classifier row (a mount never reads as host). */
   db?: { url: string | null; brainId?: string };
 }
 
@@ -161,7 +161,7 @@ export function cliRenderContext(overrides: Partial<RenderContext> = {}): Render
 
 // ── text safety ────────────────────────────────────────────────────────────
 
-const MARKER_RE = /\[(\/?)(AGENT|SHOW USER|gbrain notice)/gi;
+const MARKER_RE = /\[(\/?)(AGENT|SHOW USER|tenxbrain notice)/gi;
 const MAX_INLINE = 2_000;
 export const MAX_USER_MESSAGE = 4_000;
 
@@ -189,12 +189,12 @@ export function shellQuote(argv: readonly string[]): string {
 /**
  * Split a literal shell command that a legacy site stored as a string (F0's
  * refusal `fix`, a `suggestion` that is exactly one command) into argv. Only
- * `gbrain …` commands made of plain or single-quoted words qualify; anything
+ * `tenxbrain …` commands made of plain or single-quoted words qualify; anything
  * with pipes, substitutions or placeholders returns undefined (prose stays prose).
  */
 export function argvFromCommand(command: string): string[] | undefined {
   const s = command.trim().replace(/^`|`$/g, '');
-  if (!s.startsWith('gbrain ') && s !== 'gbrain') return undefined;
+  if (!s.startsWith('tenxbrain ') && s !== 'tenxbrain') return undefined;
   const out: string[] = [];
   const re = /\s*(?:'([^']*)'|([^\s'"`$|;&<>()\\]+))/y;
   let i = 0;
@@ -216,7 +216,7 @@ export function paramRef(ctx: { transport: Transport }, param: string): string {
 
 // ── docs URLs ──────────────────────────────────────────────────────────────
 
-const REPO_BLOB = 'https://github.com/garrytan/gbrain/blob';
+const REPO_BLOB = 'https://github.com/garrytan/tenxbrain/blob';
 let docsRefOverride: string | null = null;
 
 /** Test seam: pin the ref docsUrl() uses (null restores detection). */
@@ -246,7 +246,7 @@ let warnedRepoBase: string | null = null;
 function warnInvalidRepoBase(value: string): void {
   if (warnedRepoBase === value) return;
   warnedRepoBase = value;
-  process.stderr.write('[gbrain] LLMS_REPO_BASE is not a plain https URL, so documentation links use the default repository. Unset it or set an https base.\n');
+  process.stderr.write('[tenxbrain] LLMS_REPO_BASE is not a plain https URL, so documentation links use the default repository. Unset it or set an https base.\n');
 }
 
 // ── next + rendering ───────────────────────────────────────────────────────
@@ -317,7 +317,7 @@ export function renderNotice(n: Notice, ctx: RenderContext): RenderedNotice {
   };
 }
 
-export const NOTICE_PREFIX = '[gbrain notice ';
+export const NOTICE_PREFIX = '[tenxbrain notice ';
 const NOTICE_KIND_ORDER: readonly NoticeKind[] = ['safety', 'degraded', 'ask', 'coaching', 'info'];
 
 /** Stable order for notice blocks: safety, degraded, ask, coaching, info. */
@@ -471,7 +471,7 @@ export function buildEnvelope(p: EnvelopeParts, ctx: RenderContext): AgentEnvelo
     ...(p.reason !== undefined ? { reason: p.reason } : {}),
     ...(p.why !== undefined ? { why: p.why } : {}),
     ...(fix ? { fix } : {}),
-    docs_cmd: ['gbrain', 'errors', p.code],
+    docs_cmd: ['tenxbrain', 'errors', p.code],
     class: codeClass(p.code, p.reason),
     retryable: p.retryable ?? codeRetryable(p.code, p.reason),
     ...(p.not_admitted === true ? { not_admitted: true as const } : {}),
@@ -487,7 +487,7 @@ const isVerbOp = (ctx: AgentErrorContext) => ctx.op !== undefined && VERB_SET.ha
 function diagnosticFix(ctx: AgentErrorContext, why: string): Action {
   const remoteHost = ctx.transport === 'http';
   return {
-    argv: ['gbrain', 'doctor', '--json'],
+    argv: ['tenxbrain', 'doctor', '--json'],
     ...(ctx.render.isCallable('run_doctor') ? { mcp: { tool: 'run_doctor', arguments: {} } } : {}),
     consent: [],
     actor: remoteHost ? 'host_admin' : 'agent',
@@ -541,7 +541,7 @@ const RECEIPT_CHANNEL: Record<Transport, string> = { cli: 'local_cli', stdio: 'l
 /**
  * A1 safe-recovery invariant, principal-aware: a write with an unknown or
  * pending outcome, or a replayed terminal receipt, is never told to retry. The
- * fix reads the receipt on the channel that owns it: `gbrain write-request` on
+ * fix reads the receipt on the channel that owns it: `tenxbrain write-request` on
  * the CLI for a CLI-principal receipt, `get_write_request` over MCP where it is
  * callable for this principal; another principal's receipt (or no callable
  * receipt tool) gets the separately authorized host inspection, actor
@@ -561,17 +561,17 @@ function recoveryFix(p: EnvelopeParts, ctx: AgentErrorContext, fields?: ReceiptF
   const samePrincipal = owner !== 'oauth_client' || !ctx.render.principal || fields?.principal_id === ctx.render.principal;
   const ownChannel = owner === undefined || samePrincipal && (ctx.transport === 'http' ? !owner.startsWith('local_') : owner === RECEIPT_CHANNEL[ctx.transport]);
   if (ownChannel && ctx.transport === 'cli') {
-    return { argv: ['gbrain', 'write-request', '--', requestId], consent: [], actor: 'agent', why, requires_exclusive: false };
+    return { argv: ['tenxbrain', 'write-request', '--', requestId], consent: [], actor: 'agent', why, requires_exclusive: false };
   }
   if (ownChannel && ctx.render.isCallable('get_write_request')) {
     return { mcp: { tool: 'get_write_request', arguments: { request_id: requestId } }, consent: [], actor: 'agent', why, requires_exclusive: false };
   }
   const source = fields && TEMPLATE_VALUE.source_id!.test(fields.source_id) ? [fields.source_id] : [];
   return {
-    argv: ['gbrain', 'sources', 'writer', 'status', ...source, '--probe', '--json'],
+    argv: ['tenxbrain', 'sources', 'writer', 'status', ...source, '--probe', '--json'],
     consent: [], actor: 'host_admin',
     why: `${why} This connection cannot read that receipt itself, so the brain host's operator inspects the write on the owner.`,
-    user_message: 'A write gbrain accepted needs a check on the brain host before anything is resubmitted. Please ask whoever runs this brain to run the command shown.',
+    user_message: 'A write tenxbrain accepted needs a check on the brain host before anything is resubmitted. Please ask whoever runs this brain to run the command shown.',
     requires_exclusive: false,
   };
 }
@@ -690,7 +690,7 @@ const ROWS: Row[] = [
         ...(d.not_admitted === true ? { not_admitted: true } : {}),
         notices: Array.isArray(d.notices) ? d.notices as Notice[] : undefined,
         fix: d.fix && typeof d.fix === 'object' ? d.fix as Action
-          : e.reason !== 'tool_error' ? { argv: ['gbrain', 'remote', 'doctor'], consent: [], actor: 'agent', requires_exclusive: false,
+          : e.reason !== 'tool_error' ? { argv: ['tenxbrain', 'remote', 'doctor'], consent: [], actor: 'agent', requires_exclusive: false,
             why: 'remote doctor checks the remote brain URL, OAuth discovery and credentials from this machine.' } : undefined,
       };
     },
@@ -704,9 +704,9 @@ const ROWS: Row[] = [
         error: 'owner_unavailable', code: 'owner_unavailable', message: e.message, suggestion: e.toJSON().suggestion,
         ...(e.sent ? { reason: 'outcome_unknown', retryable: false } : { reason: 'not_sent' }),
         fix: e.sent && requestId
-          ? { argv: ['gbrain', 'write-request', '--', requestId], consent: [], actor: 'agent', requires_exclusive: false,
+          ? { argv: ['tenxbrain', 'write-request', '--', requestId], consent: [], actor: 'agent', requires_exclusive: false,
             why: 'The write may have committed before the acknowledgment was lost; its receipt says whether it did. Do not resubmit until it is terminal.' }
-          : { argv: ['gbrain', 'sources', 'writer', 'status', '--probe', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
+          : { argv: ['tenxbrain', 'sources', 'writer', 'status', '--probe', '--json'], consent: [], actor: 'agent', requires_exclusive: false,
             why: 'Shows whether the brain\'s persistence owner is running and reachable before anything is repeated.' },
       };
     },
@@ -718,8 +718,8 @@ const ROWS: Row[] = [
       error: 'page_projection_conflict', code: 'page_projection_conflict', message: e.message,
       detail: `changed: ${e.changed.join(', ')}`,
       why: `Another worker (the persistence owner's projection rebuild, an embed or an import) installed a newer search projection of ${e.slug} while this command prepared its own; the guard keeps that newer installation instead of overwriting it.`,
-      suggestion: `Re-run ${ctx.command ? `gbrain ${ctx.command}` : 'the same command'}; it re-reads the current projection. If it conflicts again, another worker is still installing: wait for it to finish, then re-run.`,
-      fix: { argv: ['gbrain', 'get', '--source', e.sourceId, '--', e.slug], consent: [], actor: 'agent', requires_exclusive: false,
+      suggestion: `Re-run ${ctx.command ? `tenxbrain ${ctx.command}` : 'the same command'}; it re-reads the current projection. If it conflicts again, another worker is still installing: wait for it to finish, then re-run.`,
+      fix: { argv: ['tenxbrain', 'get', '--source', e.sourceId, '--', e.slug], consent: [], actor: 'agent', requires_exclusive: false,
         why: 'Reads the page as stored now (read-only) before the command is re-run.' },
     }),
   },
@@ -748,15 +748,15 @@ const ROWS: Row[] = [
     }),
   },
   {
-    // source-resolver: a caller-selected source (--source, GBRAIN_SOURCE) that is malformed, unregistered or archived.
+    // source-resolver: a caller-selected source (--source, TENX_SOURCE) that is malformed, unregistered or archived.
     match: named('SourceTargetError'),
     map: (e: Error) => {
       const code = e.message.startsWith('Invalid ') ? 'invalid_source' : 'unknown_source';
       return {
         error: code, code, message: e.message,
-        suggestion: 'Pass a registered, active source id with --source or GBRAIN_SOURCE (or unset it for the default source); `gbrain sources list --json` shows them.',
+        suggestion: 'Pass a registered, active source id with --source or TENX_SOURCE (or unset it for the default source); `tenxbrain sources list --json` shows them.',
         fix: {
-          argv: ['gbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} }, consent: [], actor: 'agent', requires_exclusive: false,
+          argv: ['tenxbrain', 'sources', 'list', '--json'], mcp: { tool: 'sources_list', arguments: {} }, consent: [], actor: 'agent', requires_exclusive: false,
           why: 'Lists the source ids this brain has, so the next call can name one that exists.',
         },
       };
@@ -776,7 +776,7 @@ const ROWS: Row[] = [
     map: (e: Error & { recipeMessage?: string }) => {
       const [first, ...rest] = (e.recipeMessage ?? e.message).split('\n').filter(l => l.trim());
       return { error: 'embedding_width_mismatch', code: 'embedding_width_mismatch', message: first ?? e.message,
-        suggestion: rest.join(' ').trim() || 'Run `gbrain doctor --json` to see the brain\'s vector width.' };
+        suggestion: rest.join(' ').trim() || 'Run `tenxbrain doctor --json` to see the brain\'s vector width.' };
     },
   },
   // ── generic rows: the DB classifier runs before these ──
@@ -789,7 +789,7 @@ const ROWS: Row[] = [
     }),
   },
   {
-    match: named('GBrainError'),
+    match: named('TenxBrainError'),
     map: (e: Error & { problem: string; cause_description: string; fix: string; docs_url?: string }) => ({
       error: 'config_error', code: 'config_error', message: e.problem,
       why: e.cause_description || undefined, suggestion: e.fix, docs: e.docs_url,
@@ -812,7 +812,7 @@ const ROWS: Row[] = [
  */
 const STATUS_READ: Readonly<Record<string, Action>> = {
   submit_job: {
-    argv: ['gbrain', 'jobs', 'list', '--json'], mcp: { tool: 'list_jobs', arguments: {} }, consent: [], actor: 'agent', requires_exclusive: false,
+    argv: ['tenxbrain', 'jobs', 'list', '--json'], mcp: { tool: 'list_jobs', arguments: {} }, consent: [], actor: 'agent', requires_exclusive: false,
     why: 'The job may have been queued before the failure; the job list shows whether it was before anything is resubmitted.',
   },
 };
@@ -839,11 +839,11 @@ function dbParts(e: unknown, ctx: AgentErrorContext): EnvelopeParts | undefined 
   if (d.reason === 'schema_missing') {
     return {
       error: 'unavailable', code: 'unavailable', reason: 'schema_missing', message: d.message,
-      suggestion: 'Run gbrain apply-migrations on the brain host, then retry.',
+      suggestion: 'Run tenxbrain apply-migrations on the brain host, then retry.',
       fix: {
-        argv: ['gbrain', 'apply-migrations', '--yes'], consent: [], actor: 'agent',
+        argv: ['tenxbrain', 'apply-migrations', '--yes'], consent: [], actor: 'agent',
         why: 'The code expects a table or column this brain does not have yet.', requires_exclusive: true,
-        verify: { argv: ['gbrain', 'doctor', '--json'] },
+        verify: { argv: ['tenxbrain', 'doctor', '--json'] },
       },
       ...(verb ? { detail: 'schema_missing', protocol_version: 1 as const } : {}),
     };
@@ -859,9 +859,9 @@ function dbParts(e: unknown, ctx: AgentErrorContext): EnvelopeParts | undefined 
   }
   return {
     error: verb ? 'unavailable' : 'database_error', code: verb ? 'unavailable' : 'database_error', reason: d.reason,
-    message: d.message, suggestion: `${formatDbAccessMarker(d)}. ${d.remediation} Run: gbrain db-repair`,
+    message: d.message, suggestion: `${formatDbAccessMarker(d)}. ${d.remediation} Run: tenxbrain db-repair`,
     fix: {
-      argv: ['gbrain', 'db-repair'], consent: [], actor: 'agent',
+      argv: ['tenxbrain', 'db-repair'], consent: [], actor: 'agent',
       why: 'db-repair diagnoses the database connection without changing anything.', requires_exclusive: false,
     },
     ...(verb ? { detail: d.reason, protocol_version: 1 as const } : {}),
@@ -878,7 +878,7 @@ function unknownParts(e: unknown, ctx: AgentErrorContext): EnvelopeParts {
   return {
     error: verb ? 'internal' : 'internal_error', code: verb ? 'internal' : 'internal_error',
     message: redactForTransport(message, ctx.transport),
-    suggestion: `Server-side failure in ${where}, not a caller mistake.${resubmit} Run \`gbrain doctor --json\` on the brain host; if it repeats, report it to the user.`,
+    suggestion: `Server-side failure in ${where}, not a caller mistake.${resubmit} Run \`tenxbrain doctor --json\` on the brain host; if it repeats, report it to the user.`,
     fix: statusReadFix(ctx) ?? diagnosticFix(ctx, 'Doctor checks the brain host for the failing dependency.'),
     ...(verb ? { protocol_version: 1 as const } : {}),
   };
@@ -890,8 +890,8 @@ function genericEnvelope(e: unknown, ctx: AgentErrorContext): AgentEnvelope {
   const where = ctx.op ?? ctx.command ?? 'this operation';
   return {
     error: 'internal_error', code: 'internal_error', message: redactUrlsInText(redactConnectionInfo(redactForTransport(message, ctx.transport))),
-    suggestion: `Server-side failure in ${where}, not a caller mistake. Run \`gbrain doctor --json\` on the brain host; if it repeats, report it to the user.`,
-    docs_cmd: ['gbrain', 'errors', 'internal_error'], class: 'server', retryable: false, contract_version: CONTRACT_VERSION,
+    suggestion: `Server-side failure in ${where}, not a caller mistake. Run \`tenxbrain doctor --json\` on the brain host; if it repeats, report it to the user.`,
+    docs_cmd: ['tenxbrain', 'errors', 'internal_error'], class: 'server', retryable: false, contract_version: CONTRACT_VERSION,
   };
 }
 
@@ -899,8 +899,8 @@ function genericEnvelope(e: unknown, ctx: AgentErrorContext): AgentEnvelope {
 export function toAgentError(e: unknown, ctx: AgentErrorContext): AgentEnvelope {
   try {
     // Typed rows first (OperationError … CredentialError); then the DB-access
-    // classifier, which must win over the generic GBrainError/AI/phase rows
-    // (a connect failure is often a GBrainError); then the unknown fallback.
+    // classifier, which must win over the generic TenxBrainError/AI/phase rows
+    // (a connect failure is often a TenxBrainError); then the unknown fallback.
     const row = ROWS.find(r => r.match(e));
     const typed = row && ROWS.indexOf(row) < FIRST_GENERIC_ROW;
     let parts = typed ? row.map(e, ctx) : dbParts(e, ctx) ?? (row ? row.map(e, ctx) : unknownParts(e, ctx));
@@ -967,14 +967,14 @@ export interface ToolResultShape {
  * MCP success result: `content[0]` is the pre-v1 body (bare arrays included)
  * as compact JSON (C2: every result is re-sent on each later turn; error
  * envelopes stay indented); each notice is one extra prefixed text block,
- * mirrored rendered under `_meta.gbrain_notices`.
+ * mirrored rendered under `_meta.tenxbrain_notices`.
  */
 export function toolResultWithNotices(result: unknown, notices: readonly Notice[], ctx: RenderContext): ToolResultShape {
   const out: ToolResultShape = { content: [{ type: 'text', text: JSON.stringify(result) }] };
   if (notices.length === 0) return out;
   const rendered = orderNotices(notices).map(n => redactForTransport(renderNotice(n, ctx), ctx.transport));
   for (const n of rendered) out.content.push({ type: 'text', text: noticeBlock(n) });
-  out._meta = { gbrain_notices: rendered };
+  out._meta = { tenxbrain_notices: rendered };
   return out;
 }
 
@@ -997,7 +997,7 @@ export function withAgentSiblings<T extends Record<string, unknown>>(
     ...legacy,
     code: parts.code,
     ...(parts.fix ? { fix: renderAction(parts.fix, ctx) } : {}),
-    docs_cmd: ['gbrain', 'errors', parts.code],
+    docs_cmd: ['tenxbrain', 'errors', parts.code],
     contract_version: CONTRACT_VERSION,
   };
 }
@@ -1019,7 +1019,7 @@ export function fallbackJsonDocument(exitCode: number, lastCode?: string): Recor
     error: 'command_failed',
     code: lastCode ?? 'command_failed',
     message: `The command exited with status ${exitCode} without writing its JSON result.`,
-    suggestion: 'Re-run without --json to read the error on stderr, or run `gbrain doctor --json`.',
+    suggestion: 'Re-run without --json to read the error on stderr, or run `tenxbrain doctor --json`.',
     exit_code: exitCode,
     contract_version: CONTRACT_VERSION,
   };

@@ -8,7 +8,7 @@
  * fresh process per sample, interleaving four variants:
  *   stock-128MB  PGLite's stock vector/pg_trgm extensions (eager preload), the
  *                data directory's shared_buffers (128MB)
- *   lazy-128MB   gbrain's extensions (files written after start, loaded on first use)
+ *   lazy-128MB   tenxbrain's extensions (files written after start, loaded on first use)
  *   stock-32MB / lazy-32MB  the same with `-c shared_buffers=32MB` (one-shot reads)
  * Each sample also times the first query that loads vector.so, so the cost the
  * lazy extensions move to first use stays visible. Prints p50/p95 per variant.
@@ -41,7 +41,7 @@ if (flag('child')) {
 }
 
 const n = Number(flag('n', '20'));
-const work = mkdtempSync(join(tmpdir(), 'gbrain-probe-open-'));
+const work = mkdtempSync(join(tmpdir(), 'tenxbrain-probe-open-'));
 const dataDir = join(work, 'data');
 cpSync(flag('data')!, dataDir, { recursive: true });
 const samples: Record<string, { create: number[]; firstVector: number[] }> = {};

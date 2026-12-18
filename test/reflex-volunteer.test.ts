@@ -10,7 +10,7 @@
  *      hanging volunteer resolve falls back to the pointer-only block via a
  *      remaining-budget timeout — it never discards resolved pointers.
  *   3. The kill switch (config retrieval_reflex_volunteer / env
- *      GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER, env above config, robust negatives).
+ *      TENX_RETRIEVAL_REFLEX_VOLUNTEER, env above config, robust negatives).
  *   4. Channel security (codex-2 #7): 'openclaw' is a general volunteer
  *      channel but NEVER wire-claimable via HARNESS_CHANNELS.
  */
@@ -40,7 +40,7 @@ import {
 import type { PointerBlock } from '../src/core/context/retrieval-reflex.ts';
 import { extractCandidatesFromWindow } from '../src/core/context/entity-salience.ts';
 
-const ENV_KEY = 'GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER';
+const ENV_KEY = 'TENX_RETRIEVAL_REFLEX_VOLUNTEER';
 
 function pointer(slug: string, display: string, matchedNorm?: string) {
   return {
@@ -205,7 +205,7 @@ describe('buildReflexAddition Arm 2 (host-capability rung)', () => {
     expect(text).toContain('`people/bob-marlborough`');
   });
 
-  test('kill switch: env GBRAIN_RETRIEVAL_REFLEX_VOLUNTEER=false → pointers only, no probe call', async () => {
+  test('kill switch: env TENX_RETRIEVAL_REFLEX_VOLUNTEER=false → pointers only, no probe call', async () => {
     let probeCalls = 0;
     const resolveEntities: ResolveEntitiesFn = async (_c, opts) => {
       if (opts.probe === 'volunteer') probeCalls++;
@@ -270,8 +270,8 @@ describe('reflexEnabled parse (red-team: parent switch honors the same negative 
     ['true', true],
     ['1', true],
     ['on', true],
-  ])('GBRAIN_RETRIEVAL_REFLEX=%s → %p', async (v, want) => {
-    await withEnv({ GBRAIN_RETRIEVAL_REFLEX: v }, async () => {
+  ])('TENX_RETRIEVAL_REFLEX=%s → %p', async (v, want) => {
+    await withEnv({ TENX_RETRIEVAL_REFLEX: v }, async () => {
       expect(reflexEnabled(null)).toBe(want);
     });
   });

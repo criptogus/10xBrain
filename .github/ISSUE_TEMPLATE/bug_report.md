@@ -16,12 +16,12 @@ labels: bug
 3.
 
 **Environment**
-- gbrain version: (`gbrain version`)
+- 10xbrain version: (`10xbrain version`)
 - OS:
 - Bun version: (`bun --version`)
 - Database: Supabase / self-hosted Postgres
 
-**`gbrain doctor --json` output**
+**`10xbrain doctor --json` output**
 ```json
 (paste output here)
 ```

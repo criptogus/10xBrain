@@ -1,5 +1,5 @@
 /**
- * #6529: `gbrain embed --stale --images` on a managed brain. The sweep called
+ * #6529: `tenxbrain embed --stale --images` on a managed brain. The sweep called
  * the legacy importer, which a managed brain refuses
  * (`assertUnmanagedCanonicalWriter`); it treated a NULL `pages.source_path` as
  * a missing file although an image slug is the repo-relative path; and a sweep
@@ -28,12 +28,12 @@ import { __setEmbedTransportForTests, configureGateway, resetGateway } from '../
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'gbrain-6529-'));
+const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'tenxbrain-6529-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const NOTE = '---\ntitle: Plain\n---\nAn ordinary note.\n';
-const env = { GBRAIN_HOME: home, GBRAIN_EMBEDDING_MULTIMODAL: 'true', GBRAIN_EMBEDDING_IMAGE_OCR: 'false' };
+const env = { TENX_HOME: home, TENX_EMBEDDING_MULTIMODAL: 'true', TENX_EMBEDDING_IMAGE_OCR: 'false' };
 const origFetch = globalThis.fetch;
 let providerCalls = 0;
 
@@ -97,7 +97,7 @@ beforeEach(() => {
 afterEach(() => { globalThis.fetch = origFetch; __setEmbedTransportForTests(null); resetGateway(); });
 
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); }
   });
   await closePostgres?.();
@@ -169,7 +169,7 @@ describe('#6529 embed --stale --images on a managed brain', () => {
         expect((await performManagedSync(engine, { sourceId, noPull: true, noEmbed: true })).status).toBe('first_sync');
         expect(await imagePage(engine, sourceId, 'notes/photo.png')).toMatchObject({ has_vector: false });
 
-        const textOnly = await withEnv({ GBRAIN_EMBEDDING_MULTIMODAL: 'false' }, () => runEmbed(engine, ['--stale', '--source', sourceId, '--dry-run', '--json']));
+        const textOnly = await withEnv({ TENX_EMBEDDING_MULTIMODAL: 'false' }, () => runEmbed(engine, ['--stale', '--source', sourceId, '--dry-run', '--json']));
         expect(textOnly && 'images' in textOnly ? textOnly.images : undefined).toBeUndefined();
 
         const result = await runEmbed(engine, ['--stale', '--source', sourceId, '--json']);

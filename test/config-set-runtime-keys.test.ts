@@ -1,5 +1,5 @@
 /**
- * #6780: `gbrain config set` accepts each runtime knob registered in
+ * #6780: `tenxbrain config set` accepts each runtime knob registered in
  * src/core/config-runtime-keys.ts without --force.
  *
  * Protects the user-visible contract the registry exists for: before the
@@ -33,10 +33,10 @@ const CASES: Array<[string, string]> = [
 let home: string;
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-config-runtime-keys-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  const dbPath = join(home, '.gbrain', 'brain.pglite');
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_dimensions: 1536 }) + '\n');
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-config-runtime-keys-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  const dbPath = join(home, '.tenxbrain', 'brain.pglite');
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: dbPath, embedding_dimensions: 1536 }) + '\n');
   const engine = new PGLiteEngine();
   await engine.connect({ engine: 'pglite', database_path: dbPath });
   await engine.initSchema();
@@ -49,7 +49,7 @@ afterAll(() => {
 
 describe('#6780 config set accepts the runtime reader keys', () => {
   test.each(CASES)('config set %s %s succeeds and reads back', async (key, value) => {
-    const env = { GBRAIN_BRAIN_ID: '', GBRAIN_SOURCE: '' };
+    const env = { TENX_BRAIN_ID: '', TENX_SOURCE: '' };
     const set = await runCli(['config', 'set', key, value], { home, env, timeoutMs: 120_000 });
     expect(set.stderr).not.toContain('Unknown config key');
     expect(set.exitCode).toBe(0);
@@ -59,7 +59,7 @@ describe('#6780 config set accepts the runtime reader keys', () => {
   }, 240_000);
 
   test('GBRA-218: the sticky access.restrictions_present marker is not a knob; config set refuses it without --force', async () => {
-    const env = { GBRAIN_BRAIN_ID: '', GBRAIN_SOURCE: '' };
+    const env = { TENX_BRAIN_ID: '', TENX_SOURCE: '' };
     const set = await runCli(['config', 'set', 'access.restrictions_present', '0'], { home, env, timeoutMs: 120_000 });
     expect({ exitCode: set.exitCode, unknown: set.stderr.includes('Unknown config key') }).toEqual({ exitCode: 1, unknown: true });
     const get = await runCli(['config', 'get', 'access.restrictions_present'], { home, env, timeoutMs: 120_000 });

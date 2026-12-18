@@ -1,6 +1,6 @@
 /**
  * Lightweight Direct-Postgres BrainEngine adapter bundled exclusively into
- * `plugins/gbrain-context-engine/index.js`.
+ * `plugins/tenxbrain-context-engine/index.js`.
  *
  * Uses the repo's vendored `#postgres` driver, canonical TLS enforcement
  * (`withPgTls`), transaction-pooler pipeline + in-flight watchdog + session
@@ -75,7 +75,7 @@ const DEFAULT_STUCK_GRACE_MS = 30_000;
 export function resolveSlimPoolSize(
   env: Record<string, string | undefined> = process.env,
 ): number {
-  const raw = env.GBRAIN_POOL_SIZE;
+  const raw = env.TENX_POOL_SIZE;
   if (raw) {
     const parsed = parseInt(raw, 10);
     if (Number.isFinite(parsed) && parsed > 0) return parsed;
@@ -101,7 +101,7 @@ type SlimScopedSqlHandle = {
 
 /**
  * Mirror PostgresEngine.withScopedReadTransaction for opt-in RLS defense-in-depth
- * (`GBRAIN_RLS_SCOPE_BINDING=1|true`). When disabled, runs directly on the pool
+ * (`TENX_RLS_SCOPE_BINDING=1|true`). When disabled, runs directly on the pool
  * with zero extra transactions; when enabled, binds transaction-local `app.scopes`
  * inside a READ ONLY transaction before executing the snapshot queries.
  */
@@ -131,7 +131,7 @@ export function resolveSlimPrepareFlag(
   url: string,
   env: Record<string, string | undefined> = process.env,
 ): boolean | undefined {
-  const envPrepare = env.GBRAIN_PREPARE;
+  const envPrepare = env.TENX_PREPARE;
   if (envPrepare === 'false' || envPrepare === '0') return false;
   if (envPrepare === 'true' || envPrepare === '1') return true;
   try {
@@ -163,7 +163,7 @@ function resolveSlimReadPoolPipeline(
   }
   if (TRANSACTION_POOLER_PORTS.has(port)) return 0;
   if (params.get('prepare') === 'false') return 0;
-  if (env.GBRAIN_PREPARE === 'false' || env.GBRAIN_PREPARE === '0') return 0;
+  if (env.TENX_PREPARE === 'false' || env.TENX_PREPARE === '0') return 0;
   return null;
 }
 
@@ -184,7 +184,7 @@ const MAX_SLIM_IDLE_TIMEOUT_S = 2_147_483;
 function resolveSlimIdleTimeoutSeconds(
   env: Record<string, string | undefined> = process.env,
 ): number | null {
-  const raw = env.GBRAIN_POOL_IDLE_TIMEOUT_S;
+  const raw = env.TENX_POOL_IDLE_TIMEOUT_S;
   if (raw !== undefined && raw !== '') {
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && Number.isInteger(parsed) && parsed >= 0) {
@@ -197,7 +197,7 @@ function resolveSlimIdleTimeoutSeconds(
 function resolveSlimMaxLifetimeSeconds(
   env: Record<string, string | undefined> = process.env,
 ): number | null | (() => number) {
-  const raw = env.GBRAIN_POOL_MAX_LIFETIME_S;
+  const raw = env.TENX_POOL_MAX_LIFETIME_S;
   if (raw !== undefined && raw !== '') {
     const parsed = Number(raw);
     if (Number.isFinite(parsed) && Number.isInteger(parsed) && parsed >= 0) {
@@ -217,9 +217,9 @@ function resolveSlimSessionTimeouts(
     const val = raw ?? defaultVal;
     if (val) out[gucKey] = val;
   };
-  add('GBRAIN_STATEMENT_TIMEOUT', 'statement_timeout', DEFAULT_STATEMENT_TIMEOUT);
-  add('GBRAIN_IDLE_TX_TIMEOUT', 'idle_in_transaction_session_timeout', DEFAULT_IDLE_TX_TIMEOUT);
-  add('GBRAIN_CLIENT_CHECK_INTERVAL', 'client_connection_check_interval', '');
+  add('TENX_STATEMENT_TIMEOUT', 'statement_timeout', DEFAULT_STATEMENT_TIMEOUT);
+  add('TENX_IDLE_TX_TIMEOUT', 'idle_in_transaction_session_timeout', DEFAULT_IDLE_TX_TIMEOUT);
+  add('TENX_CLIENT_CHECK_INTERVAL', 'client_connection_check_interval', '');
   return out;
 }
 
@@ -247,7 +247,7 @@ function resolveSlimInflightOptions(
   statementTimeout: string | undefined,
   env: Record<string, string | undefined> = process.env,
 ): Record<string, unknown> {
-  const rawGrace = env.GBRAIN_PG_STUCK_GRACE_MS;
+  const rawGrace = env.TENX_PG_STUCK_GRACE_MS;
   const grace = rawGrace === '0' || rawGrace === 'off'
     ? null
     : rawGrace !== undefined && Number.isFinite(Number(rawGrace)) && Number(rawGrace) > 0
@@ -273,7 +273,7 @@ export function buildSlimPostgresPoolOptions(
 ): Record<string, unknown> {
   const prepare = resolveSlimPrepareFlag(url, env);
   const maxPipeline = resolveSlimReadPoolPipeline(url, env);
-  const txnPipelineOff = env.GBRAIN_PG_TXN_PIPELINE === '0' || env.GBRAIN_PG_TXN_PIPELINE === 'false';
+  const txnPipelineOff = env.TENX_PG_TXN_PIPELINE === '0' || env.TENX_PG_TXN_PIPELINE === 'false';
   const timeouts = resolveSlimSessionTimeouts(env);
   const opts: Record<string, unknown> = {
     max: resolveSlimPoolSize(env),
@@ -281,11 +281,11 @@ export function buildSlimPostgresPoolOptions(
     connect_timeout: resolveSlimConnectTimeout(url),
     max_lifetime: resolveSlimMaxLifetimeSeconds(env),
     types: { bigint: postgres.BigInt },
-    onnotice: env.GBRAIN_PG_NOTICES === '1' ? undefined : () => {},
+    onnotice: env.TENX_PG_NOTICES === '1' ? undefined : () => {},
     ...resolveSlimInflightOptions(timeouts.statement_timeout, env),
     ...(maxPipeline === null ? {} : { max_pipeline: maxPipeline }),
     ...(!txnPipelineOff && maxPipeline === 0 ? { transaction_pipeline: TRANSACTION_PIPELINE_DEPTH } : {}),
-    connection: { ...timeouts, application_name: 'gbrain-openclaw-plugin' },
+    connection: { ...timeouts, application_name: 'tenxbrain-openclaw-plugin' },
     ...(typeof prepare === 'boolean' ? { prepare } : {}),
   };
   return withPgTls(url, opts, env);

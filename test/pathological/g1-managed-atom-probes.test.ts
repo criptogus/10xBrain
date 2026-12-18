@@ -25,7 +25,7 @@ import type { BrainEngine } from '../../src/core/engine.ts';
 import { runPhaseExtractAtoms } from '../../src/core/cycle/extract-atoms.ts';
 import { disposePersistenceConsumer, waitForWrites } from '../../src/core/persistence/service.ts';
 import type { WriteRequest } from '../../src/core/persistence/model.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { installFaultHook } from '../../src/core/persistence/fault-points.ts';
 import { operations } from '../../src/core/operations.ts';
 import { OperationError, type OperationContext } from '../../src/core/ops/contract.ts';
@@ -74,7 +74,7 @@ async function edit(ctx: OperationContext, label: string) {
 /** Waits for every request the run left queued (a failed activation stops the run's own wait before its members). */
 async function drain(engine: BrainEngine) {
   const pending = await engine.executeRaw<WriteRequest>("SELECT * FROM persistence_requests WHERE source_id='default' AND state IN ('queued','running','recovering')");
-  await waitForWrites(engine, pending, { engine: engine.kind } as GBrainConfig, 60_000);
+  await waitForWrites(engine, pending, { engine: engine.kind } as TenxBrainConfig, 60_000);
   await disposePersistenceConsumer(engine);
 }
 

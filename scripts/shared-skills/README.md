@@ -76,7 +76,7 @@ bun test --timeout=60000 test/shared-skills-lifecycle-benchmark.test.ts
 The smoke uses two skills, two members, four reads per phase and one independent
 run. It verifies plumbing and invariants only and always reports
 `full_gate: false`; a successful smoke is not a passing performance gate. Set
-`GBRAIN_TEST_SHARED_LIFECYCLE_SMOKE=1` to include it in the test-file invocation.
+`TENX_TEST_SHARED_LIFECYCLE_SMOKE=1` to include it in the test-file invocation.
 
 Custom sizes, members, queries, runs, asset bytes, maximum writes and warm checks
 are available through the corresponding `--key=value` flags. They remain bounded
@@ -98,10 +98,10 @@ PostgreSQL through `test/e2e/persistence-skill-bundles-postgres.test.ts`.
 
 The required `shared-skills-compatibility` CI job builds the pinned pre-feature
 executable with `scripts/build-shared-skills-baseline.sh` and supplies
-`GBRAIN_TEST_OLD_BINARY` to `test/persistence-skill-old-binary.slow.test.ts`.
+`TENX_TEST_OLD_BINARY` to `test/persistence-skill-old-binary.slow.test.ts`.
 An absent old executable is an explicit skip, never old-writer evidence.
 `test/shared-skills-catalog-performance.test.ts` runs the reproducible
-10/100/1,000-skill read benchmark when `GBRAIN_TEST_SHARED_SKILLS_BENCHMARK=1`;
+10/100/1,000-skill read benchmark when `TENX_TEST_SHARED_SKILLS_BENCHMARK=1`;
 its timings and database-call counts are recorded diagnostics, while identity
 and catalog-size assertions are deterministic.
 The shared-skills cases under `evals/harness-instructions/` test interpretation

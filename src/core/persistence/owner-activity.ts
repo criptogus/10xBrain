@@ -1,7 +1,7 @@
 /**
  * GBRA-248 W0a: when the host that owns a worktree was last active, read from
  * evidence that outlives a clean stop. A brain moved or restored onto another
- * machine (or a container with a fresh GBRAIN_HOME) queues writes for an owner
+ * machine (or a container with a fresh TENX_HOME) queues writes for an owner
  * that never returns; receipts, doctor and --accept-pending need the facts to
  * say so instead of reading as an ordinary pending write.
  *

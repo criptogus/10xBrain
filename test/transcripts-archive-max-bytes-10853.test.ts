@@ -90,7 +90,7 @@ function createSparseJsonl(path: string, sizeBytes: number, headerLine: string):
 }
 
 beforeAll(async () => {
-  workDir = mkdtempSync(join(tmpdir(), 'gbrain-10853-'));
+  workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-10853-'));
   engine = new PGLiteEngine();
   await engine.connect({ database_url: '' });
   await engine.initSchema();
@@ -222,20 +222,20 @@ describe('#10853 — config key transcripts.archive.max_bytes + CLI --max-bytes 
     expect(overridden.planned).toBe(1);
   });
 
-  test('CLI gbrain config set + transcripts archive run|backfill --max-bytes work end to end and reject bad values', async () => {
+  test('CLI tenxbrain config set + transcripts archive run|backfill --max-bytes work end to end and reject bad values', async () => {
     const home = mkdtempSync(join(workDir, 'cli-home-'));
-    const gbrain = async (args: string[]) => {
+    const tenxbrain = async (args: string[]) => {
       const env = keylessBrainEnv(process.env, home, {
         DATABASE_URL: undefined,
-        GBRAIN_DATABASE_URL: undefined,
-        GBRAIN_SOURCE: undefined,
+        TENX_DATABASE_URL: undefined,
+        TENX_SOURCE: undefined,
         HERMES_HOME: join(home, '.hermes'),
         GROK_HOME: join(home, '.grok'),
-        GBRAIN_OPENCLAW_GATEWAY_URL: undefined,
+        TENX_OPENCLAW_GATEWAY_URL: undefined,
         TZ: 'UTC',
-        GBRAIN_NON_INTERACTIVE: '1',
-        GBRAIN_SKIP_STARTUP_HOOKS: '1',
-        GBRAIN_NO_BANNER: '1',
+        TENX_NON_INTERACTIVE: '1',
+        TENX_SKIP_STARTUP_HOOKS: '1',
+        TENX_NO_BANNER: '1',
         NO_COLOR: '1',
       });
       const proc = Bun.spawn([process.execPath, '--no-env-file', CLI, ...args], {
@@ -253,19 +253,19 @@ describe('#10853 — config key transcripts.archive.max_bytes + CLI --max-bytes 
       return { exitCode, stdout, stderr };
     };
 
-    const init = await gbrain(['init', '--pglite', '--no-embedding', '--json']);
+    const init = await tenxbrain(['init', '--pglite', '--no-embedding', '--json']);
     expect(init.exitCode).toBe(0);
 
     // Reject invalid & over-ceiling values at config set time.
-    const badCfg = await gbrain(['config', 'set', 'transcripts.archive.max_bytes', 'not-a-size']);
+    const badCfg = await tenxbrain(['config', 'set', 'transcripts.archive.max_bytes', 'not-a-size']);
     expect(badCfg.exitCode).not.toBe(0);
-    const overCfg = await gbrain(['config', 'set', 'transcripts.archive.max_bytes', '32gb']);
+    const overCfg = await tenxbrain(['config', 'set', 'transcripts.archive.max_bytes', '32gb']);
     expect(overCfg.exitCode).not.toBe(0);
 
     // Reject invalid & over-ceiling CLI --max-bytes on archive run & backfill.
-    const badFlag = await gbrain(['transcripts', 'archive', 'run', '--dry-run', '--max-bytes', 'lots', '--json']);
+    const badFlag = await tenxbrain(['transcripts', 'archive', 'run', '--dry-run', '--max-bytes', 'lots', '--json']);
     expect(badFlag.exitCode).toBe(2);
-    const overFlag = await gbrain(['transcripts', 'archive', 'backfill', '--from', '2026-11-01', '--dry-run', '--max-bytes', '32gb', '--json']);
+    const overFlag = await tenxbrain(['transcripts', 'archive', 'backfill', '--from', '2026-11-01', '--dry-run', '--max-bytes', '32gb', '--json']);
     expect(overFlag.exitCode).toBe(2);
 
     // Create a > 512 MiB Hermes store in HERMES_HOME with a recent session.
@@ -306,7 +306,7 @@ describe('#10853 — config key transcripts.archive.max_bytes + CLI --max-bytes 
     }
 
     // Dry-run with --max-bytes 1gb succeeds even before config is set.
-    const runDry = await gbrain(['transcripts', 'archive', 'run', '--dry-run', '--max-bytes', '1gb', '--json']);
+    const runDry = await tenxbrain(['transcripts', 'archive', 'run', '--dry-run', '--max-bytes', '1gb', '--json']);
     expect(runDry.exitCode).toBe(0);
     const runDryDoc = JSON.parse(runDry.stdout) as { planned: number; errors: unknown[] };
     expect(runDryDoc.errors).toEqual([]);
@@ -314,7 +314,7 @@ describe('#10853 — config key transcripts.archive.max_bytes + CLI --max-bytes 
 
     // Backfill with --max-bytes 1gb also accepts the flag.
     const sessionDay = new Date(nowSec * 1000).toISOString().slice(0, 10);
-    const backfillDry = await gbrain([
+    const backfillDry = await tenxbrain([
       'transcripts',
       'archive',
       'backfill',
@@ -333,9 +333,9 @@ describe('#10853 — config key transcripts.archive.max_bytes + CLI --max-bytes 
     expect(backfillDoc.planned).toBe(1);
 
     // Config set accepts valid size without --force, and archive run works with no flag.
-    const setOk = await gbrain(['config', 'set', 'transcripts.archive.max_bytes', '1gb']);
+    const setOk = await tenxbrain(['config', 'set', 'transcripts.archive.max_bytes', '1gb']);
     expect(setOk.exitCode).toBe(0);
-    const runCfg = await gbrain(['transcripts', 'archive', 'run', '--quiet-minutes', '0', '--json']);
+    const runCfg = await tenxbrain(['transcripts', 'archive', 'run', '--quiet-minutes', '0', '--json']);
     expect(runCfg.exitCode).toBe(0);
     const runCfgDoc = JSON.parse(runCfg.stdout) as { written: number; errors: unknown[] };
     expect(runCfgDoc.errors).toEqual([]);

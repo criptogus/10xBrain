@@ -1,5 +1,5 @@
 /**
- * GST-2114: a mixed-case X-Gbrain-Slug captures the page the door writes.
+ * GST-2114: a mixed-case X-tenxbrain-Slug captures the page the door writes.
  *
  * On a managed brain the ingest_capture job read the snapshot with the raw mixed-case slug, missed the stored
  * lowercase page, sent no expected_revision, and the door (which lowercases) refused revision_required, so a capture

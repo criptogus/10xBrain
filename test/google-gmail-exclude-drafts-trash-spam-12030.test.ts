@@ -1,12 +1,12 @@
 /**
  * #12030 (superseding #11905): Gmail threads.get returns unsent DRAFT messages
  * (including discarded DRAFT+TRASH drafts) as well as TRASH and SPAM messages
- * inside thread payloads. Both GmailClient.getThread and GbrainioGmailReader.getThread
+ * inside thread payloads. Both GmailClient.getThread and tenxbrainioGmailReader.getThread
  * (plus defense-in-depth in renderThreadPage, detectThreadLoop, loopExtractionEligibility,
  * and classifyThreadTier) must exclude them so unsent drafts and trashed/spam mail never
  * render as sent replies, pollute metadata, or corrupt open loops.
  *
- * Value: protects=unsent Gmail DRAFT, TRASH, and SPAM messages never render in thread pages or flip open loops across both REST and gbrainio readers; fails_when=either reader or defense-in-depth layer stops excluding DRAFT/TRASH/SPAM or metadataOnly stops preserving historical ids; why_new=no existing test exercises DRAFT/TRASH/SPAM filtering in getThread, renderThreadPage, detectThreadLoop, or sync re-import; seam=fetchImpl and gbrainioRunner.run; no_claim=live Google OAuth or real gbrainio CLI binary
+ * Value: protects=unsent Gmail DRAFT, TRASH, and SPAM messages never render in thread pages or flip open loops across both REST and tenxbrainio readers; fails_when=either reader or defense-in-depth layer stops excluding DRAFT/TRASH/SPAM or metadataOnly stops preserving historical ids; why_new=no existing test exercises DRAFT/TRASH/SPAM filtering in getThread, renderThreadPage, detectThreadLoop, or sync re-import; seam=fetchImpl and tenxbrainioRunner.run; no_claim=live Google OAuth or real tenxbrainio CLI binary
  *
  * Synthetic mailbox only: example.invalid / example.com addresses, no network.
  */
@@ -15,7 +15,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GmailClient } from '../src/core/google/google-clients.ts';
-import { GbrainioGmailReader, gbrainioRunner, type GbrainioRun, type GbrainioRunResult } from '../src/core/google/gbrainio-gmail.ts';
+import { tenxbrainioGmailReader, tenxbrainioRunner, type tenxbrainioRun, type tenxbrainioRunResult } from '../src/core/google/tenxbrainio-gmail.ts';
 import { renderThreadPage } from '../src/core/google/google-render.ts';
 import { detectThreadLoop, applyThreadLoopVerdict, invalidateSuppressionCache, openDueGraceHold } from '../src/core/google/loop-detect.ts';
 import { loopExtractionEligibility } from '../src/core/google/loops-extract.ts';
@@ -40,8 +40,8 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const b64url = (s: string) => Buffer.from(s, 'utf-8').toString('base64url');
 
-const realRun = gbrainioRunner.run;
-afterEach(() => { gbrainioRunner.run = realRun; });
+const realRun = tenxbrainioRunner.run;
+afterEach(() => { tenxbrainioRunner.run = realRun; });
 
 const fakeTokens = {
   getAccessToken: async () => 'synthetic-token',
@@ -156,10 +156,10 @@ describe('GmailClient.getThread filtering (#12030)', () => {
   });
 });
 
-describe('GbrainioGmailReader.getThread filtering (#12030)', () => {
+describe('tenxbrainioGmailReader.getThread filtering (#12030)', () => {
   test('excludes draft, trash, and spam messages by state or labels while preserving received and sent', async () => {
     const tid = '17ff200000000001';
-    gbrainioRunner.run = async (): Promise<GbrainioRunResult> => ({
+    tenxbrainioRunner.run = async (): Promise<tenxbrainioRunResult> => ({
       exitCode: 0,
       stderr: '',
       stdout: JSON.stringify({
@@ -175,14 +175,14 @@ describe('GbrainioGmailReader.getThread filtering (#12030)', () => {
         ],
       }),
     });
-    const reader = new GbrainioGmailReader('gbrainio', OWNER);
+    const reader = new tenxbrainioGmailReader('tenxbrainio', OWNER);
     const thread = await reader.getThread(tid, OWNER);
     expect(thread.messages.map((m) => m.id)).toEqual(['18ff200000000001', '18ff200000000006']);
   });
 
-  test('returns empty messages for draft-only gbrainio thread and still enforces account/id validation on excluded rows', async () => {
+  test('returns empty messages for draft-only tenxbrainio thread and still enforces account/id validation on excluded rows', async () => {
     const tid = '17ff200000000002';
-    gbrainioRunner.run = async (): Promise<GbrainioRunResult> => ({
+    tenxbrainioRunner.run = async (): Promise<tenxbrainioRunResult> => ({
       exitCode: 0,
       stderr: '',
       stdout: JSON.stringify({
@@ -193,11 +193,11 @@ describe('GbrainioGmailReader.getThread filtering (#12030)', () => {
         ],
       }),
     });
-    const reader = new GbrainioGmailReader('gbrainio', OWNER);
+    const reader = new tenxbrainioGmailReader('tenxbrainio', OWNER);
     expect((await reader.getThread(tid, OWNER)).messages).toEqual([]);
 
     // Account mismatch on a draft row must still fail closed.
-    gbrainioRunner.run = async (): Promise<GbrainioRunResult> => ({
+    tenxbrainioRunner.run = async (): Promise<tenxbrainioRunResult> => ({
       exitCode: 0,
       stderr: '',
       stdout: JSON.stringify({
@@ -308,7 +308,7 @@ describe('Defense-in-depth: renderThreadPage, detectThreadLoop, loopExtractionEl
   });
 });
 
-describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)', () => {
+describe('End-to-end Gmail sync (REST & tenxbrainio) and re-sync cleanup (#12030)', () => {
   const { engines, env, source, setup, teardown } = createConnectorFixture();
   beforeAll(setup, 120_000);
   afterAll(teardown);
@@ -489,21 +489,21 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
     }
   }), 120_000);
 
-  test('gbrainio sync excludes unsent drafts and draft-only threads cleanly', async () => withEnv(env, async () => {
+  test('tenxbrainio sync excludes unsent drafts and draft-only threads cleanly', async () => withEnv(env, async () => {
     for (const engine of engines) {
-      const config = { kind: 'google', g_account: OWNER, g_access: 'gbrainio', g_history_days: 30, g_ingest_tiers: false };
+      const config = { kind: 'google', g_account: OWNER, g_access: 'tenxbrainio', g_history_days: 30, g_ingest_tiers: false };
       const f = await source(engine, config);
       const cfg = parseGoogleSourceConfig(config, f.dir);
       const inboundMs = NOW_MS - 48 * HOUR;
       const draftMs = NOW_MS - 2 * HOUR;
       const mail = [
         { id: '18ff500000000001', tid: '17ff500000000001', ms: inboundMs, from: `Alice Example <${ALICE}>`, to: OWNER, subject: 'Proposal', state: 'received', body: 'Can you review the proposal?' },
-        { id: '18ff500000000002', tid: '17ff500000000001', ms: draftMs, from: OWNER, to: ALICE, subject: 'Re: Proposal', state: 'draft', body: 'Unsent gbrainio draft confirmation?' },
-        { id: '18ff500000000003', tid: '17ff500000000002', ms: draftMs, from: OWNER, to: BOB, subject: 'Draft only', state: 'draft', body: 'Draft-only gbrainio thread.' },
+        { id: '18ff500000000002', tid: '17ff500000000001', ms: draftMs, from: OWNER, to: ALICE, subject: 'Re: Proposal', state: 'draft', body: 'Unsent tenxbrainio draft confirmation?' },
+        { id: '18ff500000000003', tid: '17ff500000000002', ms: draftMs, from: OWNER, to: BOB, subject: 'Draft only', state: 'draft', body: 'Draft-only tenxbrainio thread.' },
       ];
-      const runFake: GbrainioRun = async (_cmd, args) => {
+      const runFake: tenxbrainioRun = async (_cmd, args) => {
         const account = args[args.indexOf('-a') + 1]!;
-        const out = (body: Record<string, unknown>): GbrainioRunResult => ({ exitCode: 0, stdout: JSON.stringify({ account, ...body }), stderr: '' });
+        const out = (body: Record<string, unknown>): tenxbrainioRunResult => ({ exitCode: 0, stdout: JSON.stringify({ account, ...body }), stderr: '' });
         const [, , verb, sub] = args;
         if (verb === 'label' && sub === 'ls') return out({ labels: [{ id: 'INBOX', name: 'INBOX', type: 'system' }] });
         if (verb === 'send-as' && sub === 'ls') return out({ send_as: [{ email: account }] });
@@ -521,7 +521,7 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
         }
         return { exitCode: 2, stdout: '', stderr: 'unexpected' };
       };
-      gbrainioRunner.run = runFake;
+      tenxbrainioRunner.run = runFake;
 
       const res = await runGoogleSync(engine, f.id, cfg, options);
       expect(res.status).not.toBe('partial');
@@ -532,7 +532,7 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
       );
       expect(pages).toHaveLength(1);
       expect(pages[0]!.compiled_truth).toContain('Can you review the proposal?');
-      expect(pages[0]!.compiled_truth).not.toContain('Unsent gbrainio draft');
+      expect(pages[0]!.compiled_truth).not.toContain('Unsent tenxbrainio draft');
       expect((pages[0]!.frontmatter as Record<string, unknown>).message_count).toBe(1);
       expect((pages[0]!.frontmatter as Record<string, unknown>).labels).toEqual([]);
 
@@ -564,7 +564,7 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
   }), 120_000);
 
   test('applyThreadLoopVerdict ignores excluded-label tags on DRAFT/TRASH messages; excluded-only re-sync settles mute_recheck, drops open loops, and settles retierPrivatePages', async () => withEnv(env, async () => {
-    const tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-12030-private-'));
+    const tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-12030-private-'));
     try {
       for (const engine of engines) {
         const privateFile = join(tmpDir, `private-${Math.random().toString(36).slice(2)}.txt`);
@@ -691,19 +691,19 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
           { loop_type: 'unanswered_outbound', status: 'done', closed_by: 'manual' },
         ]);
 
-        // Fail-closed: GbrainioGmailReader.getThread rejects a malformed response missing a messages array.
-        const prevRun = gbrainioRunner.run;
-        gbrainioRunner.run = async (_cmd, args): Promise<GbrainioRunResult> => {
+        // Fail-closed: tenxbrainioGmailReader.getThread rejects a malformed response missing a messages array.
+        const prevRun = tenxbrainioRunner.run;
+        tenxbrainioRunner.run = async (_cmd, args): Promise<tenxbrainioRunResult> => {
           if (args[2] === 'thread' && args[3] === 'show') {
             return { exitCode: 0, stdout: JSON.stringify({ account: OWNER, thread_id: T_RETIER }), stderr: '' };
           }
           return { exitCode: 1, stdout: '', stderr: 'unexpected' };
         };
         try {
-          const badReader = new GbrainioGmailReader('gbrainio', OWNER);
+          const badReader = new tenxbrainioGmailReader('tenxbrainio', OWNER);
           await expect(badReader.getThread(T_RETIER, OWNER)).rejects.toThrow(/missing a messages array/i);
         } finally {
-          gbrainioRunner.run = prevRun;
+          tenxbrainioRunner.run = prevRun;
         }
 
         // Fail-closed: retierPrivatePages keeps existing pages when Gmail returns an empty messages: []
@@ -796,9 +796,9 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
         })!;
         expect(directRendered.relPath).toBe(renderedBefore.relPath);
 
-        // GbrainioGmailReader.getThread preserves the same pathAnchor from earliest non-draft message and ignores earlier draft.
-        const prevGbRun = gbrainioRunner.run;
-        gbrainioRunner.run = async (_cmd, args): Promise<GbrainioRunResult> => {
+        // tenxbrainioGmailReader.getThread preserves the same pathAnchor from earliest non-draft message and ignores earlier draft.
+        const prevGbRun = tenxbrainioRunner.run;
+        tenxbrainioRunner.run = async (_cmd, args): Promise<tenxbrainioRunResult> => {
           if (args[2] === 'thread' && args[3] === 'show') {
             return {
               exitCode: 0,
@@ -817,11 +817,11 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
           return { exitCode: 1, stdout: '', stderr: 'unexpected' };
         };
         try {
-          const gbThread = await new GbrainioGmailReader('gbrainio', OWNER).getThread(T_SLUG, OWNER);
+          const gbThread = await new tenxbrainioGmailReader('tenxbrainio', OWNER).getThread(T_SLUG, OWNER);
           expect(gbThread.pathAnchor).toEqual({ internalDateMs: firstMs, subject: 'Budget' });
           expect(renderThreadPage(gbThread)!.relPath).toBe(renderedBefore.relPath);
         } finally {
-          gbrainioRunner.run = prevGbRun;
+          tenxbrainioRunner.run = prevGbRun;
         }
 
         await disposePersistenceConsumer(engine);
@@ -832,7 +832,7 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
   }), 120_000);
 
 
-  test('excluded-only re-sync removes stale pages & backing files (REST & gbrainio) while genuinely empty upstream payloads fail closed', async () => withEnv(env, async () => {
+  test('excluded-only re-sync removes stale pages & backing files (REST & tenxbrainio) while genuinely empty upstream payloads fail closed', async () => withEnv(env, async () => {
     for (const engine of engines) {
       // 1. Unmanaged OAuth REST: synced thread becomes all-TRASH on incremental delta -> stale page & backing file deleted;
       //    sibling thread returning genuinely empty messages: [] fails closed and keeps its page & file.
@@ -948,17 +948,17 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
         expect(existsSync(join(cfg.dir, emptyErrPage!.source_path!))).toBe(true);
       }
 
-      // 2. gbrainio: synced thread re-fetched as trashed deletes stale page & file and evicts window cache.
+      // 2. tenxbrainio: synced thread re-fetched as trashed deletes stale page & file and evicts window cache.
       {
-        const config = { kind: 'google', g_account: OWNER, g_access: 'gbrainio', g_history_days: 30, g_ingest_tiers: false };
+        const config = { kind: 'google', g_account: OWNER, g_access: 'tenxbrainio', g_history_days: 30, g_ingest_tiers: false };
         const f = await source(engine, config);
         const cfg = parseGoogleSourceConfig(config, f.dir);
         const T_GB_TRASH = '17ff700000000009';
         let phase: 'live' | 'trashed' = 'live';
-        const prevRun = gbrainioRunner.run;
-        gbrainioRunner.run = async (_cmd, args): Promise<GbrainioRunResult> => {
+        const prevRun = tenxbrainioRunner.run;
+        tenxbrainioRunner.run = async (_cmd, args): Promise<tenxbrainioRunResult> => {
           const account = args[args.indexOf('-a') + 1]!;
-          const out = (body: Record<string, unknown>): GbrainioRunResult => ({ exitCode: 0, stdout: JSON.stringify({ account, ...body }), stderr: '' });
+          const out = (body: Record<string, unknown>): tenxbrainioRunResult => ({ exitCode: 0, stdout: JSON.stringify({ account, ...body }), stderr: '' });
           const [, , verb, sub] = args;
           if (verb === 'label' && sub === 'ls') return out({ labels: [{ id: 'INBOX', name: 'INBOX', type: 'system' }] });
           if (verb === 'send-as' && sub === 'ls') return out({ send_as: [{ email: account }] });
@@ -1003,7 +1003,7 @@ describe('End-to-end Gmail sync (REST & gbrainio) and re-sync cleanup (#12030)',
           );
           expect(gbLoopsAfter).toEqual([{ status: 'dropped', closed_by: 'excluded_thread' }]);
         } finally {
-          gbrainioRunner.run = prevRun;
+          tenxbrainioRunner.run = prevRun;
         }
       }
 

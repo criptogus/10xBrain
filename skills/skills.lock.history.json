@@ -1,5 +1,5 @@
 {
-  "schema_version": "gbrain-skills-lock-history-v1",
+  "schema_version": "tenxbrain-skills-lock-history-v1",
   "files": {
     "RESOLVER.md": [
       "032fcc8131d8a7458dcc47c4a3f521eaa753ef6cf8734e5b66d699f3599903b7",
@@ -855,13 +855,13 @@
     "functional-area-resolver/routing-eval.jsonl": [
       "f80674d915acdfe229046737a5b171da834be15ac6524b5a3fd18048e9b37028"
     ],
-    "gbrain-advisor/SKILL.md": [
+    "tenxbrain-advisor/SKILL.md": [
       "7202baab08775048529f131e694e4fbaa85b1c8ae79e4fa7997fe4fe5ffbfa3d",
       "976b3c5c3798f9fec764fa5bacd1567f751875bd837fe188a0c6df041805ed51",
       "b4186ce45ba1b5b90b62aee2cc39a72f56edf148f27507219afaeeeee87b22f6",
       "c15c7a88bee2c96733d718a168dd9afcb123b7b6b2c0014c5260d37c72e8736a"
     ],
-    "gbrain-upgrade/SKILL.md": [
+    "tenxbrain-upgrade/SKILL.md": [
       "3acd674fd78af095b3a40fb4b437475552c166b6dd57014d7db6ce6ea94ce9c0",
       "4cd6d42c6ac57b66ab5d9066d83ec8209a47b35363ce2c0722eb6515ace7b17d",
       "62735c599c12863a7f1bd2193021d72136cb1210b11592fa95d3ce6aded99cff",

@@ -21,7 +21,7 @@
  * belong in static document vectors — embedding the calibration profile
  * would silently stale embeddings on every calibration cycle update).
  * Calibration-driven personalization belongs at query time, not at embed
- * time; see `~/.gstack/projects/garrytan-gbrain/ceo-plans/
+ * time; see `~/.gstack/projects/garrytan-tenxbrain/ceo-plans/
  * 2026-05-22-v0403-contextual-retrieval.md` "Deferred to TODOS.md" for
  * the v0.41+ query-side personalization wave.
  *
@@ -71,13 +71,13 @@ export const DEFAULT_SYNOPSIS_MODEL = 'anthropic:claude-haiku-4-5-20251001';
  * the TAIL because the head (title, frontmatter, intro) carries the
  * document-level anchor the synopsis needs.
  *
- * Override per workload via `GBRAIN_SYNOPSIS_DOC_MAX_CHARS`. Default 32768
+ * Override per workload via `TENX_SYNOPSIS_DOC_MAX_CHARS`. Default 32768
  * (~8K tokens at 4 chars/tok) keeps small-model synopsis under ~30s.
  * Anthropic Haiku is unaffected at this cap; bump higher when running
  * frontier models if you want richer document anchoring.
  */
 export const SYNOPSIS_DOC_MAX_CHARS = (() => {
-  const env = process.env.GBRAIN_SYNOPSIS_DOC_MAX_CHARS;
+  const env = process.env.TENX_SYNOPSIS_DOC_MAX_CHARS;
   if (env && /^\d+$/.test(env)) {
     const n = parseInt(env, 10);
     if (n >= 512 && n <= 1_048_576) return n;

@@ -81,11 +81,11 @@ export async function beliefBrain(run: (brain: BeliefBrain) => Promise<void>,
     }, { databaseUrl: opts.databaseUrl });
     return;
   }
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-belief-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-belief-'));
   let engine: BrainEngine | undefined;
   let close: (() => Promise<void>) | undefined;
   try {
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       if (opts.databaseUrl) ({ engine, close } = await isolatedPersistencePostgres(opts.databaseUrl));
       else { const pglite = new PGLiteEngine(); await pglite.connect({}); await pglite.initSchema(); engine = pglite; }
       const root = join(home, 'brain'); mkdirSync(root);
@@ -105,7 +105,7 @@ export async function beliefBrain(run: (brain: BeliefBrain) => Promise<void>,
   }
 }
 
-/** A file-configured PGLite brain at `<home>/.gbrain/brain.pglite` (the backup format); `open` connects it for one step, so backups run between steps. */
+/** A file-configured PGLite brain at `<home>/.tenxbrain/brain.pglite` (the backup format); `open` connects it for one step, so backups run between steps. */
 export interface FileBeliefBrain { home: string; open<T>(fn: (brain: BeliefBrain) => Promise<T>): Promise<T> }
 
 /** Connects the PGLite brain at `databasePath` (a restored one, say) as a probe brain; `close` disconnects it. */
@@ -117,19 +117,19 @@ export async function openFileBeliefBrain(databasePath: string, sourceId: string
   return { brain: brainApi(engine, ctx, root, sourceId), close: async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); } };
 }
 
-/** Runs `run` with GBRAIN_HOME at a new file-configured PGLite brain whose source `sourceId` has coverage enabled. */
+/** Runs `run` with TENX_HOME at a new file-configured PGLite brain whose source `sourceId` has coverage enabled. */
 export async function withFileBeliefBrain(sourceId: string, run: (brain: FileBeliefBrain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-belief-file-'));
-  const databasePath = join(home, '.gbrain', 'brain.pglite');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-belief-file-'));
+  const databasePath = join(home, '.tenxbrain', 'brain.pglite');
   const root = join(home, 'content');
-  mkdirSync(join(home, '.gbrain'), { recursive: true, mode: 0o700 });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath }), { mode: 0o600 });
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true, mode: 0o700 });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: databasePath }), { mode: 0o600 });
   const open = async <T>(fn: (brain: BeliefBrain) => Promise<T>): Promise<T> => {
     const { brain, close } = await openFileBeliefBrain(databasePath, sourceId, root);
     try { return await fn(brain); } finally { await close(); }
   };
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       mkdirSync(root);
       await open(async brain => {
         await brain.engine.initSchema();
@@ -150,12 +150,12 @@ export function beliefPage(o: { title?: string; type?: string; prose?: string; f
   const takes = (o.takes ?? []).map(t => typeof t === 'string' ? { claim: t } : t);
   const parts = [`---\n${Object.entries(fm).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---`,
     `${o.prose ?? 'Draft.'}${(o.links ?? []).map(l => ` See [[${l}]].`).join('')}`];
-  if (o.facts) parts.push(['<!--- gbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
+  if (o.facts) parts.push(['<!--- tenxbrain:facts:begin -->', '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
     '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
     ...facts.map((f, i) => `| ${i + 1} | ${f.claim} | fact | ${f.confidence ?? '1.0'} | ${f.visibility ?? 'world'} | medium | 2026-01-01 |  | remember | ${f.context ?? ''} |`),
-    '<!--- gbrain:facts:end -->'].join('\n'));
-  if (o.takes) parts.push(['<!--- gbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |', '|---|-------|------|-----|--------|-------|--------|',
-    ...takes.map((t, i) => `| ${i + 1} | ${t.claim} | take | ${t.who ?? 'brain'} | ${t.weight ?? '0.5'} | ${t.since ?? '2026-07'} | notes |`), '<!--- gbrain:takes:end -->'].join('\n'));
+    '<!--- tenxbrain:facts:end -->'].join('\n'));
+  if (o.takes) parts.push(['<!--- tenxbrain:takes:begin -->', '| # | claim | kind | who | weight | since | source |', '|---|-------|------|-----|--------|-------|--------|',
+    ...takes.map((t, i) => `| ${i + 1} | ${t.claim} | take | ${t.who ?? 'brain'} | ${t.weight ?? '0.5'} | ${t.since ?? '2026-07'} | notes |`), '<!--- tenxbrain:takes:end -->'].join('\n'));
   return `${parts.join('\n\n')}\n`;
 }
 

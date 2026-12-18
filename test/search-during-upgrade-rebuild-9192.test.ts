@@ -144,12 +144,12 @@ for (const backend of testBackends()) {
       expect((await probeProjectionReadiness(engine)).status).toBe('projection_pending');
       expect((await projectionBacklog(engine)).pending).toBe(8);
     }, url, { extra: {
-      'notes/facts': { body: `${TEXT}\n\n<!--- gbrain:facts:begin -->\n| # | claim |\n|---|---|\n| 1 | okapi |\n<!--- gbrain:facts:end -->` },
-      'notes/takes': { body: `${TEXT}\n\n<!--- gbrain:takes:begin -->\nokapi take\n<!--- gbrain:takes:end -->` },
+      'notes/facts': { body: `${TEXT}\n\n<!--- tenxbrain:facts:begin -->\n| # | claim |\n|---|---|\n| 1 | okapi |\n<!--- tenxbrain:facts:end -->` },
+      'notes/takes': { body: `${TEXT}\n\n<!--- tenxbrain:takes:begin -->\nokapi take\n<!--- tenxbrain:takes:end -->` },
       'notes/key': { body: [TEXT, ['-----BEGIN', ' RSA PRIVATE KEY', '-----'].join(''), 'MIIEexample', ['-----END', ' RSA PRIVATE KEY', '-----'].join('')].join('\n') },
       'notes/quarantined': { body: TEXT, frontmatter: { quarantine: 'junk' } },
       'notes/timeline-key': { body: TEXT, timeline: ['- 2020-01-01: pasted', ['-----BEGIN', ' RSA PRIVATE KEY', '-----'].join(''), 'MIIEexample'].join('\n') },
-      'notes/timeline-takes': { body: TEXT, timeline: '- 2020-01-01: noted\n\n<!--- gbrain:takes:begin -->\nokapi take\n<!--- gbrain:takes:end -->' },
+      'notes/timeline-takes': { body: TEXT, timeline: '- 2020-01-01: noted\n\n<!--- tenxbrain:takes:begin -->\nokapi take\n<!--- tenxbrain:takes:end -->' },
     } }), 120_000);
 
     test('a restricted caller gets no marker page it cannot read, and a soft-deleted marker page is not returned', () => accessActivated(async (engine, seen) => {
@@ -219,7 +219,7 @@ for (const backend of testBackends()) {
         readProjectionReadinessGeneration: () => engine.readProjectionReadinessGeneration(),
         readProjectionReadiness: (scope: Parameters<BrainEngine['readProjectionReadiness']>[0]) => readProjectionReadiness(raw, scope),
       };
-      expect((await withEnv({ GBRAIN_PROJECTION_READINESS_CACHE: '0' }, () => probeProjectionReadiness(recording))).status).toBe('ready');
+      expect((await withEnv({ TENX_PROJECTION_READINESS_CACHE: '0' }, () => probeProjectionReadiness(recording))).status).toBe('ready');
       const probe = captured.find(call => call.sql.includes('IS DISTINCT FROM'));
       expect(probe).toBeDefined();
       const plan = await engine.transaction(async tx => {
@@ -235,7 +235,7 @@ for (const backend of testBackends()) {
       try { await v153.handler!(engine); } finally { spy.mockRestore(); }
       const line = writes.find(w => w.includes('[153]')) ?? '';
       expect(line).toContain('Search keeps answering from the index 1 of them already had; 1 (images, pages indexed before the safe-chunk fence, and pages with a facts or takes fence, private-key text or a quarantine marker) stay out of search until rebuilt.');
-      expect(line).toContain('gbrain projections drain');
+      expect(line).toContain('tenxbrain projections drain');
     }, url, { belowFence: SLUGS[0] }), 120_000);
 
     test('the v153 estimate times the Markdown and code pages the drain rebuilds, not images', () => activated(async engine => {

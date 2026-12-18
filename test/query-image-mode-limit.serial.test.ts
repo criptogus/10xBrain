@@ -24,7 +24,7 @@ beforeAll(async () => {
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();
-  fixtureDir = mkdtempSync(join(tmpdir(), 'gbrain-image-mode-limit-'));
+  fixtureDir = mkdtempSync(join(tmpdir(), 'tenxbrain-image-mode-limit-'));
   imagePath = join(fixtureDir, 'clean.png');
   // A clean 1x1 PNG exercises the real image import without external assets.
   writeFileSync(imagePath, Buffer.from(

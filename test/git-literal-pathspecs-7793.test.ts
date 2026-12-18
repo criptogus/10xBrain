@@ -19,7 +19,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
 function repo(files: Record<string, string>): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-7793-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-7793-')));
   dirs.push(root);
   git(root, 'init', '-q', '-b', 'main');
   for (const [name, body] of Object.entries(files)) {

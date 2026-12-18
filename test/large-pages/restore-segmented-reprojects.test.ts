@@ -6,7 +6,7 @@
  *    has a chunk row for every live occurrence and none of a retired one, has no queued projection, and keyword search
  *    finds text from its last segment. A page whose chunks were never built (its create's post-commit projection died
  *    and it was deleted before the resident built it) and whose restore's post-commit projection dies too is queued by
- *    the restore, and `gbrain projections drain` builds it exactly once, leaving no stale row.
+ *    the restore, and `tenxbrain projections drain` builds it exactly once, leaving no stale row.
  * 2. Fails when: a restore seals a page an occurrence of which has no chunks, or leaves an unsealed page with no queued
  *    projection (the soft delete removed its queue row and nothing queues it again).
  * 3. Existing coverage: restore-deferred-retire.test.ts restores a page whose deferred retirement left rows of retired
@@ -41,8 +41,8 @@ import { testBackends } from '../helpers/test-backends.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { TEST_WRITE_ATTRIBUTION } from '../helpers/write-attribution.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-restore-reprojects-'));
-const env = { GBRAIN_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-restore-reprojects-'));
+const env = { TENX_HOME: home, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined };
 const MiB = 1024 * 1024;
 const ctx = (engine: BrainEngine): OperationContext => ({ engine, sourceId: 'default', remote: false, dryRun: false,
   config: { engine: engine.kind, embedding_disabled: true, storage: { backend: 'local', bucket: 'b', localPath: join(home, 'storage') } },

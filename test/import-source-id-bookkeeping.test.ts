@@ -1,6 +1,6 @@
 /**
  * #3838 — the sync-failures ledger and ingest_log both hard-coded
- * `source_id: 'default'` for a bare `gbrain import <dir>` run, even when
+ * `source_id: 'default'` for a bare `tenxbrain import <dir>` run, even when
  * the resolver's `sole_non_default` tier (5.5) routed the run to a
  * different source. `recordFailures` was called with
  * `opts.sourceId ?? 'default'` — the unresolved CLI parameter, which stays
@@ -9,8 +9,8 @@
  * `engine.logIngest(...)` never passed `source_id` at all.
  *
  * Hermetic PGLite in-memory. Sandboxes the failure ledger under a temp
- * GBRAIN_HOME via `withEnv` so this test never touches the real
- * ~/.gbrain/sync-failures.jsonl on the machine running it (see #2121).
+ * TENX_HOME via `withEnv` so this test never touches the real
+ * ~/.tenxbrain/sync-failures.jsonl on the machine running it (see #2121).
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
@@ -51,7 +51,7 @@ afterAll(async () => {
 
 describe('import bookkeeping records the resolved source (#3838)', () => {
   test('failure ledger and ingest_log both say dept-x, not default', async () => {
-    const repo = mkdtempSync(join(tmpdir(), 'gbrain-source-bookkeeping-'));
+    const repo = mkdtempSync(join(tmpdir(), 'tenxbrain-source-bookkeeping-'));
     execSync('git init', { cwd: repo, stdio: 'pipe' });
     execSync('git config user.email "t@t.t"', { cwd: repo, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repo, stdio: 'pipe' });
@@ -65,8 +65,8 @@ describe('import bookkeeping records the resolved source (#3838)', () => {
     // exception — the exact code path recordFailures reads from.
     writeFileSync(join(repo, 'oversized.md'), '---\ntype: note\n---\n' + 'x'.repeat(PAGE_MAX_BYTES + 1));
 
-    const gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-home-'));
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    const tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-home-'));
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       // No --source-id: the resolver must reach tier 5 on its own.
       await runImport(engine, [repo, '--no-embed', '--json']);
 
@@ -83,7 +83,7 @@ describe('import bookkeeping records the resolved source (#3838)', () => {
       `SELECT source_id, source_ref FROM ingest_log ORDER BY id DESC LIMIT 1`,
     );
     expect(ingestRows.length).toBe(1);
-    expect(ingestRows[0].source_ref).toContain('gbrain-source-bookkeeping-');
+    expect(ingestRows[0].source_ref).toContain('tenxbrain-source-bookkeeping-');
     expect(ingestRows[0].source_id).toBe('dept-x');
   });
 });

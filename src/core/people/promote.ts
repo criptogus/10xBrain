@@ -1,5 +1,5 @@
 /**
- * #9906: `gbrain people promote` and `gbrain people undo`, with their receipts (people_promotion_receipts).
+ * #9906: `tenxbrain people promote` and `tenxbrain people undo`, with their receipts (people_promotion_receipts).
  *
  * Promote applies exactly the plan the owner previewed (plan.ts): `--expect` must equal the plan's digest, so a changed
  * row, target, alias list or --facts refuses with `preview_changed`. One pending receipt per candidate is the claim (the
@@ -134,7 +134,7 @@ async function writeAliases(ctx: OperationContext, r: PromotionReceipt, plan: St
   }
   const changed = () => opError('preview_changed', `${plan.target} changed while its aliases were being written, so they were not written.`, next.changed, { docs: `${PEOPLE_DOCS}#promote` });
   const unwritable = (why: string) => opError('unavailable', `The page file of ${plan.target} cannot be written (${why}); nothing was changed.`,
-    `Fix the checkout (gbrain sources status), then run ${next.rerun} again.`);
+    `Fix the checkout (tenxbrain sources status), then run ${next.rerun} again.`);
   const { ownerRepairFile } = await import('../trust/page-handlers.ts');
   const file = privateNow ? null : await ownerRepairFile(engine, r.source_id, plan.target);
   if (file && !file.ok) {
@@ -149,7 +149,7 @@ async function writeAliases(ctx: OperationContext, r: PromotionReceipt, plan: St
     if (!result.written) throw unwritable(result.skipped ?? result.error ?? 'the write failed');
   } : undefined);
   if (written === null) throw changed();
-  if (written === revision) throw opError('unavailable', `The alias change to ${plan.target} was not written: the import left the page unchanged.`, `Run ${next.rerun} again; if it repeats, report it with the gbrain version.`);
+  if (written === revision) throw opError('unavailable', `The alias change to ${plan.target} was not written: the import left the page unchanged.`, `Run ${next.rerun} again; if it repeats, report it with the tenxbrain version.`);
 }
 
 /** Step 1. Returns what happened to the page; a resumed run recognises the page or aliases it already wrote. */
@@ -166,31 +166,31 @@ async function publishPage(ctx: OperationContext, r: PromotionReceipt, plan: Sto
     const tombstone = row?.tombstone ? await engine.readPageSnapshot(plan.target, { sourceId: r.source_id, includeDeleted: true }) : null;
     if (row && !(tombstone?.page.deleted_at && asCreated(tombstone, plan))) {
       throw refused('target_exists', `A page ${plan.target} was written in source ${r.source_id} after the preview.`,
-        `Release this promote with gbrain people undo ${r.id}, then preview again.`);
+        `Release this promote with tenxbrain people undo ${r.id}, then preview again.`);
     }
     const content = serializeMarkdown({ visibility: 'private', ...(plan.aliases.length ? { aliases: plan.aliases } : {}), [PROMOTED_FROM]: plan.candidate_id },
       '', '', { type: plan.type as PageType, title: plan.title, tags: [] });
     await putPage(ctx, { slug: plan.target, content, source_id: r.source_id, request_id: requestId, ...(tombstone ? { expected_revision: tombstone.revision } : {}) }, true);
     return 'created';
   }
-  if (!snapshot || snapshot.page.deleted_at) throw refused('target_missing', `${plan.target} is no longer a live page.`, `Release this promote with gbrain people undo ${r.id}.`);
+  if (!snapshot || snapshot.page.deleted_at) throw refused('target_missing', `${plan.target} is no longer a live page.`, `Release this promote with tenxbrain people undo ${r.id}.`);
   if ((String(snapshot.page.frontmatter?.visibility ?? '').toLowerCase() === 'private') !== plan.target_private) {
     throw opError('preview_changed', `${plan.target} changed its visibility since the preview, so nothing was moved onto it.`,
-      `Release this promote with gbrain people undo ${r.id}, then preview again.`, { docs: `${PEOPLE_DOCS}#promote` });
+      `Release this promote with tenxbrain people undo ${r.id}, then preview again.`, { docs: `${PEOPLE_DOCS}#promote` });
   }
   if (!plan.aliases.length) return 'unchanged';
   const existing = frontmatterAliases(snapshot.page.frontmatter);
   if (plan.aliases.every(a => existing.includes(a))) return 'aliases_added';
   if (snapshot.revision !== plan.target_revision) {
     throw opError('preview_changed', `${plan.target} changed since the preview, so no alias was added.`,
-      `Release this promote with gbrain people undo ${r.id}, then preview again.`, { docs: `${PEOPLE_DOCS}#promote` });
+      `Release this promote with tenxbrain people undo ${r.id}, then preview again.`, { docs: `${PEOPLE_DOCS}#promote` });
   }
   assertInlineBody({ ...snapshot.page, slug: plan.target, source_id: r.source_id }, 'people promote');
   const page = snapshot.page;
   const content = serializeMarkdown({ ...page.frontmatter, aliases: [...existing, ...plan.aliases.filter(a => !existing.includes(a))] },
     page.compiled_truth ?? '', page.timeline ?? '', { type: page.type, title: page.title, tags: snapshot.tags });
-  await writeAliases(ctx, r, plan, snapshot, content, requestId, { changed: `Release this promote with gbrain people undo ${r.id}, then preview again.`,
-    rerun: `gbrain people promote ${r.candidate_id} --source ${r.source_id} --expect ${r.digest}` });
+  await writeAliases(ctx, r, plan, snapshot, content, requestId, { changed: `Release this promote with tenxbrain people undo ${r.id}, then preview again.`,
+    rerun: `tenxbrain people promote ${r.candidate_id} --source ${r.source_id} --expect ${r.digest}` });
   return 'aliases_added';
 }
 
@@ -227,7 +227,7 @@ async function leased<T>(engine: BrainEngine, id: string, fn: (r: PromotionRecei
   const holder = randomBytes(8).toString('hex');
   const held = await engine.acquirePeoplePromotionLease(id, holder);
   if (!held) {
-    throw opError('people_promote_busy', `Another gbrain people command is applying receipt ${id} right now; nothing was changed.`,
+    throw opError('people_promote_busy', `Another tenxbrain people command is applying receipt ${id} right now; nothing was changed.`,
       'Wait for it to finish, then run the command again. A lease a crashed run left expires after 15 minutes.', { docs: `${PEOPLE_DOCS}#promote` });
   }
   try {
@@ -256,7 +256,7 @@ async function resumeLeased(ctx: OperationContext, r: PromotionReceipt, resumed:
   }
   const readers = async (what: string) => {
     const widen = await readersWiden(engine, r.source_id, plan.target, plan.target_private, await readCandidateFacts(engine, r.source_id, plan.moves.map(m => m.id)));
-    if (widen) throw refused('readers_widen', `Promote stopped before ${what}: ${widen}.`, `Release this promote with gbrain people undo ${r.id}.`);
+    if (widen) throw refused('readers_widen', `Promote stopped before ${what}: ${widen}.`, `Release this promote with tenxbrain people undo ${r.id}.`);
   };
   await readers('writing anything');
   report.page = await publishPage(ctx, r, plan);
@@ -277,7 +277,7 @@ async function resumeLeased(ctx: OperationContext, r: PromotionReceipt, resumed:
   return report;
 }
 
-/** `gbrain people promote`: the dry run returns the plan and its digest; otherwise --expect must equal the digest. */
+/** `tenxbrain people promote`: the dry run returns the plan and its digest; otherwise --expect must equal the digest. */
 export async function promote(ctx: OperationContext, opts: PromoteOptions & { expect?: string; dryRun?: boolean }): Promise<PromoteReport> {
   assertPeopleOwner(ctx);
   const { engine } = ctx;
@@ -305,7 +305,7 @@ export async function promote(ctx: OperationContext, opts: PromoteOptions & { ex
     const busy = await engine.readPeoplePromotionReceipt({ sourceId: plan.source_id, candidateId: plan.candidate_id, pendingOnly: true });
     if (busy?.digest === plan.digest) return resume(ctx, (await readReceipt(engine, busy.id))!, true);
     throw opError('people_promote_busy', `Another promote of candidate ${plan.candidate_id} is unsettled (receipt ${busy?.id ?? 'unknown'}); nothing was written.`,
-      busy ? `Finish it with gbrain people promote ${plan.candidate_id} --expect ${busy.digest}, or release it with gbrain people undo ${busy.id}.` : 'Run the command again.',
+      busy ? `Finish it with tenxbrain people promote ${plan.candidate_id} --expect ${busy.digest}, or release it with tenxbrain people undo ${busy.id}.` : 'Run the command again.',
       { docs: `${PEOPLE_DOCS}#promote` });
   }
   return resume(ctx, (await readReceipt(engine, id))!, false);
@@ -321,13 +321,13 @@ export interface UndoReport {
   page: 'deleted' | 'kept_changed' | 'kept_in_use' | 'aliases_removed' | 'unchanged' | 'absent';
 }
 
-/** `gbrain people undo <receipt>`: conditional, exact reversal of one promote (pending or committed). */
+/** `tenxbrain people undo <receipt>`: conditional, exact reversal of one promote (pending or committed). */
 export async function undoPromote(ctx: OperationContext, receiptId: string, sourceId?: string): Promise<UndoReport> {
   assertPeopleOwner(ctx);
   const { engine } = ctx;
   const r = await readReceipt(engine, receiptId, sourceId);
   if (!r) throw opError('people_receipt_unknown', `No promote receipt ${receiptId}${sourceId ? ` in source ${sourceId}` : ''}.`,
-    'Run gbrain people promote again to see its receipt id, or gbrain doctor --only people_promotions_pending for unsettled ones.', { docs: `${PEOPLE_DOCS}#undo` });
+    'Run tenxbrain people promote again to see its receipt id, or tenxbrain doctor --only people_promotions_pending for unsettled ones.', { docs: `${PEOPLE_DOCS}#undo` });
   return leased(engine, r.id, current => undoLeased(ctx, current));
 }
 
@@ -350,7 +350,7 @@ async function undoLeased(ctx: OperationContext, r: PromotionReceipt): Promise<U
   const pending = r.state === 'pending' ? await outstandingRequest(engine, r) : null;
   if (pending) {
     throw opError('people_undo_refused', `Receipt ${r.id} still has a write in progress (request ${pending}), which could land after an undo; nothing was changed.`,
-      `Wait for it with gbrain write-request ${pending}, then run gbrain people undo ${r.id} again.`, { reason: 'write_pending', docs: `${PEOPLE_DOCS}#undo` });
+      `Wait for it with tenxbrain write-request ${pending}, then run tenxbrain people undo ${r.id} again.`, { reason: 'write_pending', docs: `${PEOPLE_DOCS}#undo` });
   }
   const back = plan.moves.length ? await runMoves(ctx, r.source_id, { receipt_id: r.id, target: plan.target, direction: 'undo', moves: plan.moves }, `undo:${r.id}`)
     : { moved: [], skipped: [] };
@@ -375,7 +375,7 @@ async function undoLeased(ctx: OperationContext, r: PromotionReceipt): Promise<U
       const aliases = existing.filter(a => !plan.aliases.includes(a));
       const { aliases: _old, ...rest } = p.frontmatter ?? {};
       const content = serializeMarkdown({ ...rest, ...(aliases.length ? { aliases } : {}) }, p.compiled_truth ?? '', p.timeline ?? '', { type: p.type, title: p.title, tags: snapshot.tags });
-      await writeAliases(ctx, r, plan, snapshot, content, requestId, { changed: `Run gbrain people undo ${r.id} again; it reads the page as it is now.`, rerun: `gbrain people undo ${r.id}` });
+      await writeAliases(ctx, r, plan, snapshot, content, requestId, { changed: `Run tenxbrain people undo ${r.id} again; it reads the page as it is now.`, rerun: `tenxbrain people undo ${r.id}` });
       page = 'aliases_removed';
     }
   }

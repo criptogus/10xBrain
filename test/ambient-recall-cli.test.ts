@@ -1,6 +1,6 @@
 /**
  * v0.45.7 — ambient recall CLI surface: the commands the bootstrap templates
- * tell agents to run (`gbrain context-pack …`, `gbrain delta …`) actually
+ * tell agents to run (`tenxbrain context-pack …`, `tenxbrain delta …`) actually
  * execute end-to-end against the real cli.ts entrypoint. Subprocess tests
  * against a shared temp PGLite home (schema init is paid once in beforeAll;
  * later spawns reuse the persisted brain). Pins:
@@ -23,10 +23,10 @@ function run(args: string[]): { stdout: string; stderr: string; status: number }
     encoding: 'utf8',
     env: {
       ...process.env,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       DATABASE_URL: '',
-      GBRAIN_DATABASE_URL: '',
-      GBRAIN_SKIP_STARTUP_HOOKS: '1', // no detached check-update child
+      TENX_DATABASE_URL: '',
+      TENX_SKIP_STARTUP_HOOKS: '1', // no detached check-update child
     },
     timeout: 60_000,
   });
@@ -34,11 +34,11 @@ function run(args: string[]): { stdout: string; stderr: string; status: number }
 }
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-ambient-cli-'));
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-ambient-cli-'));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
   writeFileSync(
-    join(home, '.gbrain', 'config.json'),
-    JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') }),
+    join(home, '.tenxbrain', 'config.json'),
+    JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') }),
   );
   // Warm the brain once: the first CLI touch runs initSchema/migrations; the
   // tests below then measure command behavior, not schema-init behavior.
@@ -50,7 +50,7 @@ afterAll(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-describe('gbrain context-pack (CLI)', () => {
+describe('tenxbrain context-pack (CLI)', () => {
   test('--entities + --budget-tokens --json: exit 0, protocol_version 1, budget fields', () => {
     const { stdout, status } = run([
       'context-pack', '--entities', 'alice-example', '--budget-tokens', '2000', '--json',
@@ -68,7 +68,7 @@ describe('gbrain context-pack (CLI)', () => {
   }, 60_000);
 });
 
-describe('gbrain delta (CLI)', () => {
+describe('tenxbrain delta (CLI)', () => {
   test('--since <ISO> --json: exit 0, protocol_version 1, ISO-normalized echo', () => {
     const { stdout, status } = run(['delta', '--since', '1970-01-01T00:00:00Z', '--json']);
     expect(status).toBe(0);

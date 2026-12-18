@@ -101,7 +101,7 @@ const ARGV_FLAGS: Record<string, string> = { question: '--question', query: '--q
 
 /** The CLI form of a recall call, for the flags the CLI has. */
 export function recallArgv(args: Record<string, unknown>): string[] {
-  const argv = ['gbrain', 'recall'];
+  const argv = ['tenxbrain', 'recall'];
   for (const [k, flag] of Object.entries(ARGV_FLAGS)) {
     const v = args[k];
     if (v === undefined || v === null || v === '') continue;
@@ -170,8 +170,8 @@ async function questionEmbedding(ctx: OperationContext, question: string): Promi
 /** A database failure while ranking: `unavailable`, never a silent empty list. */
 function rankingUnavailable(p: Record<string, unknown>, error: unknown) {
   const args = callArgs(p);
-  const verify: Action['verify'] = { argv: ['gbrain', 'doctor', '--json'] };
-  const e = opError('unavailable', 'recall could not rank facts for this question: the facts read failed.', 'Retry the same call in a few seconds; if it keeps failing, run `gbrain doctor --json`.', {
+  const verify: Action['verify'] = { argv: ['tenxbrain', 'doctor', '--json'] };
+  const e = opError('unavailable', 'recall could not rank facts for this question: the facts read failed.', 'Retry the same call in a few seconds; if it keeps failing, run `tenxbrain doctor --json`.', {
     reason: 'facts_read_failed',
     why: `Reading the fact candidates failed (${error instanceof Error ? error.message.slice(0, 160) : 'unknown error'}); an empty list here would read as "no saved facts".`,
     fix: { argv: recallArgv(args), mcp: { tool: 'recall', arguments: args }, consent: [], actor: 'provider', requires_exclusive: false, why: 'Retry the same recall after a few seconds.', verify },
@@ -363,7 +363,7 @@ export function groupFactsByEntity<R extends { id: number; source_id: string; en
   return { rows: [...buckets.values()].flat(), fields: { facts_groups: groups, entity_unspecified: { candidates: named, suggestion: ENTITY_UNSPECIFIED_SUGGESTION } } };
 }
 
-const FACT_FLOORS_VERIFY = { argv: ['gbrain', 'doctor', '--only', 'fact_admission_floors', '--json'] };
+const FACT_FLOORS_VERIFY = { argv: ['tenxbrain', 'doctor', '--only', 'fact_admission_floors', '--json'] };
 
 /**
  * #6590: the once-per-session explanation of `facts_calibration`. Kind info
@@ -389,7 +389,7 @@ export function questionRecallNotices(ranking: QuestionRecall, brainId?: string)
   const calibration = ranking.calibration ? [factsCalibrationNotice(ranking.calibration, brainId)] : [];
   const n = ranking.degraded?.unembedded ?? 0;
   if (!n || !ranking.unembeddedSource) return calibration;
-  const base = ['gbrain', 'embed', '--stale', '--facts', '--source', ranking.unembeddedSource];
+  const base = ['tenxbrain', 'embed', '--stale', '--facts', '--source', ranking.unembeddedSource];
   return [...calibration, {
     code: 'facts_unembedded',
     kind: 'degraded',

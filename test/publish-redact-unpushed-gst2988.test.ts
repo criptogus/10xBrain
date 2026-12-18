@@ -5,7 +5,7 @@
  * in the encrypted spool, a backup ref keeps the old commits; messages, merges and signed commits are rebuilt; text
  * the scan cannot vouch for and scan-gate changes are held back in one local commit; other local refs holding the old
  * commits are named; commits a remote-tracking ref reaches are never rewritten; a moved index refuses as a race;
- * secrets.on_push refuse keeps the refusal; gbrain git redact-unpushed previews and applies with --expect.
+ * secrets.on_push refuse keeps the refusal; tenxbrain git redact-unpushed previews and applies with --expect.
  * Seams: real repositories and a bare remote; synthetic tokens only. The effect-worker tests run on PGLite, and on
  * Postgres too when DATABASE_URL is set (test/postgres-unit-arms.txt).
  */
@@ -42,7 +42,7 @@ import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const PG_URL = process.env.DATABASE_URL;
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-2988-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-2988-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
   '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -67,7 +67,7 @@ const commit = (root: string, file: string, content: string | Buffer, message = 
   return git(root, 'rev-parse', 'HEAD');
 };
 const inHome = <T>(r: Repo, fn: () => T | Promise<T>, extra: Record<string, string | undefined> = {}) =>
-  withEnv({ GBRAIN_HOME: r.home, GBRAIN_SECRETS_ON_PUSH: undefined, ...extra }, fn);
+  withEnv({ TENX_HOME: r.home, TENX_SECRETS_ON_PUSH: undefined, ...extra }, fn);
 const publish = (r: Repo) => inHome(r, () => commitAndPush({ repo: r.root, cwd: r.root, paths: [], pushOnly: true }));
 const remoteTip = (r: Repo) => git(r.remote, 'rev-parse', 'refs/heads/main');
 /** Every object the remote holds, read whole: the value must be in none of them. */
@@ -94,7 +94,7 @@ describe('GST-2988 a publish redacts unpushed secrets', () => {
     const spooledNotice = result.notices!.find(n => n.code === 'secret_store_spooled')!;
     expect(spooledNotice.kind).toBe('info');
     expect(spooledNotice.why).toStartWith('1 original(s) were sealed in this machine\'s encrypted spool');
-    expect(spooledNotice.why).toContain('gbrain git commit-push does not move them itself');
+    expect(spooledNotice.why).toContain('tenxbrain git commit-push does not move them itself');
     expect(spooledNotice.why).not.toContain('could not be written');
     expect(remoteTip(r)).toBe(git(r.root, 'rev-parse', 'HEAD'));
     expectRemoteClean(r);
@@ -104,7 +104,7 @@ describe('GST-2988 a publish redacts unpushed secrets', () => {
     expect(file.startsWith('line one\nDeploy token ')).toBe(true);
     expect(git(r.root, 'status', '--porcelain')).toBe('');
     expect(git(r.root, 'show', `${result.redaction!.backup_ref}:notes.md`)).toContain(token);
-    expect(result.redaction!.backup_ref).toMatch(/^refs\/gbrain\/backup\/redact-\d{8}T\d{6}Z-[0-9a-f]{12}$/);
+    expect(result.redaction!.backup_ref).toMatch(/^refs\/tenxbrain\/backup\/redact-\d{8}T\d{6}Z-[0-9a-f]{12}$/);
     await inHome(r, () => expect(openSpooled(marker[2]!)!.value).toBe(token));
     expect(JSON.stringify(result)).not.toContain(token);
   }, 60_000);
@@ -168,7 +168,7 @@ describe('GST-2988 a publish redacts unpushed secrets', () => {
     expect(again.outcome).toBe('pushed');
     expect(git(r.remote, 'ls-tree', '--name-only', 'main').split('\n').sort()).toEqual(['more.md', 'notes.md', 'readme.md']);
     expect(git(r.root, 'rev-parse', 'HEAD^')).toBe(remoteTip(r));
-    expect(git(r.root, 'log', '--format=%s', `${remoteTip(r)}..HEAD`)).toBe('gbrain: files held back from publish');
+    expect(git(r.root, 'log', '--format=%s', `${remoteTip(r)}..HEAD`)).toBe('tenxbrain: files held back from publish');
     expect(readFileSync(join(r.root, 'legacy.txt')).equals(legacy)).toBe(true);
     expectRemoteClean(r);
   }, 90_000);
@@ -201,17 +201,17 @@ describe('GST-2988 a publish redacts unpushed secrets', () => {
     expectRemoteClean(r);
   }, 90_000);
 
-  test('a .gbrain-scan-allow change is held back and the push is scanned with the remote allowlist', async () => {
+  test('a .tenxbrain-scan-allow change is held back and the push is scanned with the remote allowlist', async () => {
     const r = repo();
     const fingerprint = scanText(`Deploy token ${token}\n`)[0]!.fingerprint;
     commit(r.root, 'notes.md', `Deploy token ${token}\n`);
-    commit(r.root, '.gbrain-scan-allow', `${fingerprint}\n`);
+    commit(r.root, '.tenxbrain-scan-allow', `${fingerprint}\n`);
     const result = await publish(r);
     expect(result.outcome).toBe('pushed');
-    expect(result.redaction!.held).toEqual([{ path: '.gbrain-scan-allow', reason: 'gate_change' }]);
+    expect(result.redaction!.held).toEqual([{ path: '.tenxbrain-scan-allow', reason: 'gate_change' }]);
     expect(result.redaction!.values).toBe(1);
-    expect(git(r.remote, 'ls-tree', '--name-only', 'main')).not.toContain('.gbrain-scan-allow');
-    expect(existsSync(join(r.root, '.gbrain-scan-allow'))).toBe(true);
+    expect(git(r.remote, 'ls-tree', '--name-only', 'main')).not.toContain('.tenxbrain-scan-allow');
+    expect(existsSync(join(r.root, '.tenxbrain-scan-allow'))).toBe(true);
     expectRemoteClean(r);
   }, 60_000);
 
@@ -315,14 +315,14 @@ describe('GST-2988 a publish redacts unpushed secrets', () => {
   test('secrets.on_push refuse keeps the refusal and writes nothing', async () => {
     const r = repo();
     const head = commit(r.root, 'notes.md', `token ${token}\n`);
-    mkdirSync(join(r.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(r.home, '.gbrain', 'config.json'), JSON.stringify({ secrets: { on_push: 'refuse' } }));
+    mkdirSync(join(r.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(r.home, '.tenxbrain', 'config.json'), JSON.stringify({ secrets: { on_push: 'refuse' } }));
     const error = await inHome(r, () => failure(() => commitAndPush({ repo: r.root, cwd: r.root, paths: [], pushOnly: true })));
     expect(error.code).toBe('publish_secret_found');
     expect(git(r.root, 'rev-parse', 'HEAD')).toBe(head);
-    expect(git(r.root, 'for-each-ref', 'refs/gbrain/backup')).toBe('');
+    expect(git(r.root, 'for-each-ref', 'refs/tenxbrain/backup')).toBe('');
     expect(remoteTip(r)).toBe(r.base);
-    expect(existsSync(join(r.home, '.gbrain', 'secret-store', 'spool'))).toBe(false);
+    expect(existsSync(join(r.home, '.tenxbrain', 'secret-store', 'spool'))).toBe(false);
   }, 60_000);
 
   test('redact-unpushed previews without writing, refuses a stale hash, and applies the approved one without pushing', async () => {
@@ -353,7 +353,7 @@ describe('GST-2988 a publish redacts unpushed secrets', () => {
     const spooled = await inHome(r, () => readSpool());
     expect(spooled).toHaveLength(1);
     expect(spooled[0]!.occurrences.map(o => o.line)).toEqual(lines.map((_, n) => n + 1));
-    const journal = readFileSync(join(r.root, '.git', 'gbrain', 'redactions.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    const journal = readFileSync(join(r.root, '.git', 'tenxbrain', 'redactions.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
     expect(journal).toEqual([expect.objectContaining({ old_head: outcome.old_head, new_head: outcome.new_head })]);
   }, 120_000);
 
@@ -374,49 +374,49 @@ describe('GST-2988 a publish redacts unpushed secrets', () => {
     } finally { spawnSpy.mockRestore(); clock.mockRestore(); }
     expect(outcome).toMatchObject({ redacted: true });
     expect(git(r.root, 'rev-parse', 'HEAD')).toBe(outcome.new_head);
-    const journal = readFileSync(join(r.root, '.git', 'gbrain', 'redactions.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    const journal = readFileSync(join(r.root, '.git', 'tenxbrain', 'redactions.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
     expect(journal).toEqual([expect.objectContaining({ old_head: outcome.old_head, new_head: outcome.new_head })]);
   }, 60_000);
 
-  test('gbrain git redact-unpushed: the CLI previews as JSON and applies with --expect', () => {
+  test('tenxbrain git redact-unpushed: the CLI previews as JSON and applies with --expect', () => {
     const r = repo();
     commit(r.root, 'notes.md', `token ${token}\n`);
     const cli = (...args: string[]) => spawnSync(process.execPath, [resolve(import.meta.dir, '../src/cli.ts'), 'git', 'redact-unpushed', '--path', r.root, '--json', ...args],
-      { encoding: 'utf8', env: { ...process.env, GBRAIN_HOME: r.home, GBRAIN_SECRETS_ON_PUSH: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, timeout: 60_000 });
+      { encoding: 'utf8', env: { ...process.env, TENX_HOME: r.home, TENX_SECRETS_ON_PUSH: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, timeout: 60_000 });
     const preview = cli();
     expect(preview.status).toBe(0);
     const doc = JSON.parse(preview.stdout) as { hash: string; apply: string[] };
-    expect(doc.apply).toEqual(['gbrain', 'git', 'redact-unpushed', '--path', r.root, '--apply', '--expect', doc.hash]);
+    expect(doc.apply).toEqual(['tenxbrain', 'git', 'redact-unpushed', '--path', r.root, '--apply', '--expect', doc.hash]);
     const applied = cli('--apply', '--expect', doc.hash);
     expect(applied.status).toBe(0);
     expect(JSON.parse(applied.stdout)).toMatchObject({ redacted: true, pushed: false, values: 1 });
     expect(applied.stdout).not.toContain(token);
     expect(readFileSync(join(r.root, 'notes.md'), 'utf8')).toMatch(MARKER);
   }, 90_000);
-  test('GBRAIN_SECRETS_ON_PUSH only tightens: refuse beats config redact, and redact, off or empty never loosens config refuse', async () => {
+  test('TENX_SECRETS_ON_PUSH only tightens: refuse beats config redact, and redact, off or empty never loosens config refuse', async () => {
     const r = repo();
     const head = commit(r.root, 'notes.md', `token ${token}\n`);
-    const attempt = (value: string) => inHome(r, () => failure(() => commitAndPush({ repo: r.root, cwd: r.root, paths: [], pushOnly: true })), { GBRAIN_SECRETS_ON_PUSH: value });
+    const attempt = (value: string) => inHome(r, () => failure(() => commitAndPush({ repo: r.root, cwd: r.root, paths: [], pushOnly: true })), { TENX_SECRETS_ON_PUSH: value });
     expect((await attempt('refuse')).code).toBe('publish_secret_found');
-    mkdirSync(join(r.home, '.gbrain'), { recursive: true });
-    writeFileSync(join(r.home, '.gbrain', 'config.json'), JSON.stringify({ secrets: { on_push: 'refuse' } }));
+    mkdirSync(join(r.home, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(r.home, '.tenxbrain', 'config.json'), JSON.stringify({ secrets: { on_push: 'refuse' } }));
     for (const value of ['redact', 'off', '']) expect((await attempt(value)).code).toBe('publish_secret_found');
     expect(git(r.root, 'rev-parse', 'HEAD')).toBe(head);
-    expect(git(r.root, 'for-each-ref', 'refs/gbrain/backup')).toBe('');
+    expect(git(r.root, 'for-each-ref', 'refs/tenxbrain/backup')).toBe('');
     expect(remoteTip(r)).toBe(r.base);
-    expect(existsSync(join(r.home, '.gbrain', 'secret-store', 'spool'))).toBe(false);
+    expect(existsSync(join(r.home, '.tenxbrain', 'secret-store', 'spool'))).toBe(false);
   }, 60_000);
 
-  test('any other GBRAIN_SECRETS_ON_PUSH value changes nothing and prints one notice on stderr', () => {
+  test('any other TENX_SECRETS_ON_PUSH value changes nothing and prints one notice on stderr', () => {
     const r = repo();
     const mode = (env: string | undefined, config?: object) => {
-      if (config) { mkdirSync(join(r.home, '.gbrain'), { recursive: true }); writeFileSync(join(r.home, '.gbrain', 'config.json'), JSON.stringify(config)); }
+      if (config) { mkdirSync(join(r.home, '.tenxbrain'), { recursive: true }); writeFileSync(join(r.home, '.tenxbrain', 'config.json'), JSON.stringify(config)); }
       const child = spawnSync(process.execPath, ['-e', `const { onPushMode } = await import(${JSON.stringify(resolve(import.meta.dir, '../src/core/git/redact-unpushed.ts'))}); console.log(onPushMode(), onPushMode());`],
-        { encoding: 'utf8', env: { ...process.env, GBRAIN_HOME: r.home, GBRAIN_SECRETS_ON_PUSH: env }, timeout: 30_000 });
+        { encoding: 'utf8', env: { ...process.env, TENX_HOME: r.home, TENX_SECRETS_ON_PUSH: env }, timeout: 30_000 });
       expect(child.status).toBe(0);
-      return { modes: child.stdout.trim(), notices: child.stderr.split('\n').filter(l => l.includes('GBRAIN_SECRETS_ON_PUSH')) };
+      return { modes: child.stdout.trim(), notices: child.stderr.split('\n').filter(l => l.includes('TENX_SECRETS_ON_PUSH')) };
     };
-    const notice = (value: string) => `[gbrain notice] GBRAIN_SECRETS_ON_PUSH=${JSON.stringify(value)} is ignored: its only value is refuse; secrets.on_push in the config decides.`;
+    const notice = (value: string) => `[tenxbrain notice] TENX_SECRETS_ON_PUSH=${JSON.stringify(value)} is ignored: its only value is refuse; secrets.on_push in the config decides.`;
     expect(mode('off')).toEqual({ modes: 'redact redact', notices: [notice('off')] });
     expect(mode('refuse')).toEqual({ modes: 'refuse refuse', notices: [] });
     expect(mode(undefined)).toEqual({ modes: 'redact redact', notices: [] });
@@ -429,7 +429,7 @@ describe('GST-2988 a publish redacts unpushed secrets', () => {
 interface Managed { home: string; root: string; remote: string; cli: string }
 function managedCheckout(): Managed {
   const home = realpathSync(mkdtempSync(join(dir, 'managed-')));
-  const remote = join(home, 'remote.git'), root = join(home, 'brain'), cli = join(home, 'gbrain-child');
+  const remote = join(home, 'remote.git'), root = join(home, 'brain'), cli = join(home, 'tenxbrain-child');
   writeFileSync(cli, `#!/bin/sh\nexec '${process.execPath}' '${resolve(import.meta.dir, '../src/cli.ts')}' "$@"\n`);
   chmodSync(cli, 0o700);
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
@@ -441,8 +441,8 @@ function managedCheckout(): Managed {
   git(root, 'remote', 'add', 'origin', remote); git(root, 'push', '-q', '-u', 'origin', 'main');
   return { home, root, remote, cli };
 }
-const managedEnv = (c: Managed, onPush?: string) => ({ GBRAIN_HOME: join(c.home, 'home'), GBRAIN_JOB_CHILD_CLI: c.cli, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1',
-  DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_AUDIT_DIR: join(c.home, 'audit'), GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, GBRAIN_SECRETS_ON_PUSH: onPush });
+const managedEnv = (c: Managed, onPush?: string) => ({ TENX_HOME: join(c.home, 'home'), TENX_JOB_CHILD_CLI: c.cli, TENX_GIT_ALLOW_FILE_TRANSPORT: '1',
+  DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_AUDIT_DIR: join(c.home, 'audit'), TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, TENX_SECRETS_ON_PUSH: onPush });
 
 interface Run { engine: BrainEngine; sourceId: string; worktreeId: string; runEffects: () => Promise<void>; effect: () => Promise<{ state: string; error_code: string | null }> }
 
@@ -541,7 +541,7 @@ for (const [arm, databaseUrl] of [['pglite', undefined], ...(PG_URL ? [['postgre
     const c = managedCheckout();
     const before = git(c.remote, 'rev-parse', 'refs/heads/main');
     await managedWrite(c, databaseUrl, async w => {
-      await withEnv({ GBRAIN_SECRETS_ON_PUSH: 'refuse' }, async () => {
+      await withEnv({ TENX_SECRETS_ON_PUSH: 'refuse' }, async () => {
         for (let i = 0; i < 8 && (await w.effect()).state !== 'failed'; i++) await w.runEffects();
       });
       expect(await w.effect()).toMatchObject({ state: 'failed', error_code: 'targets_parked' });
@@ -590,14 +590,14 @@ for (const [arm, databaseUrl] of [['pglite', undefined], ...(PG_URL ? [['postgre
 
   test('allowed.json holds an HMAC under the store key (never a bare hash of the value) and is mode 0600', async () => {
     const home = realpathSync(mkdtempSync(join(dir, 'allowed-')));
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SECRET_STORE_KEY: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SECRET_STORE_KEY: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         await engine.executeRaw("INSERT INTO sources(id,name) VALUES('source-a','source-a')");
         const sealed = await seal(engine, { sourceId: 'source-a', rule: 'github_token', value: token });
         await engine.executeRaw("UPDATE secret_store SET status='allowed' WHERE id=$1", [sealed.id]);
         await refreshAllowedCache(engine);
-        const file = join(home, '.gbrain', 'secret-store', 'allowed.json');
+        const file = join(home, '.tenxbrain', 'secret-store', 'allowed.json');
         expect(statSync(file).mode & 0o777).toBe(0o600);
         const text = readFileSync(file, 'utf8');
         const key = currentKey({ create: false })!;
@@ -685,7 +685,7 @@ for (const [arm, databaseUrl] of [['pglite', undefined], ...(PG_URL ? [['postgre
 
   /** A plain checkout (no managed worktree) whose sources live in a fresh brain at this arm. */
   const withBrain = (home: string, run: (engine: BrainEngine) => Promise<void>) =>
-    withEnv({ GBRAIN_HOME: home, GBRAIN_SECRETS_ON_PUSH: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_SOURCE: undefined }, async () => {
+    withEnv({ TENX_HOME: home, TENX_SECRETS_ON_PUSH: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_SOURCE: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try { await run(engine); } finally { await close(); }
     });

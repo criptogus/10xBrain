@@ -8,7 +8,7 @@
  * construction sites (the module singleton in db.ts, an engine's instance pool,
  * the connection manager's read pool) and names the reason: `0` for a
  * transaction-mode URL (port 6543 or `?prepare=false`, read from the URL even
- * when `GBRAIN_PREPARE=1`) or `GBRAIN_PREPARE=0`; unset (the driver's default
+ * when `TENX_PREPARE=1`) or `TENX_PREPARE=0`; unset (the driver's default
  * 100) otherwise, a session-mode pooler included; and unset when the user set
  * `?max_pipeline=` or a non-empty `PGMAX_PIPELINE`, because the driver lets the
  * options object outrank both.
@@ -24,7 +24,7 @@ import { ConnectionManager } from '../src/core/connection-manager.ts';
 import { PostgresEngine } from '../src/core/postgres-engine.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const NO_OVERRIDES = { PGMAX_PIPELINE: undefined, GBRAIN_PREPARE: undefined, GBRAIN_DIRECT_DATABASE_URL: undefined, GBRAIN_DISABLE_DIRECT_POOL: undefined, GBRAIN_SQL_TRACE: undefined };
+const NO_OVERRIDES = { PGMAX_PIPELINE: undefined, TENX_PREPARE: undefined, TENX_DIRECT_DATABASE_URL: undefined, TENX_DISABLE_DIRECT_POOL: undefined, TENX_SQL_TRACE: undefined };
 const POOLER_HOST = 'aws-0-us-east-1.pooler.supabase.com';
 
 /** URL, extra env, the option the helper returns, its reason, the max_pipeline the driver ends up with. */
@@ -32,14 +32,14 @@ const MATRIX: Array<{ name: string; url: string; env?: Record<string, string>; o
   { name: 'direct :5432', url: 'postgresql://u:p@db.example.invalid:5432/d', option: {}, reason: 'default', effective: 100 },
   { name: 'transaction pooler port :6543', url: 'postgresql://u:p@db.example.invalid:6543/d', option: { max_pipeline: 0 }, reason: 'transaction_pooler_port', effective: 0 },
   { name: '?prepare=false', url: 'postgresql://u:p@db.example.invalid:5432/d?prepare=false', option: { max_pipeline: 0 }, reason: 'url_prepare_false', effective: 0 },
-  { name: 'GBRAIN_PREPARE=0', url: 'postgresql://u:p@db.example.invalid:5432/d', env: { GBRAIN_PREPARE: '0' }, option: { max_pipeline: 0 }, reason: 'gbrain_prepare_off', effective: 0 },
-  { name: 'Supabase transaction pooler :6543 with GBRAIN_PREPARE=1', url: `postgresql://postgres.ref:p@${POOLER_HOST}:6543/postgres`, env: { GBRAIN_PREPARE: '1' }, option: { max_pipeline: 0 }, reason: 'transaction_pooler_port', effective: 0 },
+  { name: 'TENX_PREPARE=0', url: 'postgresql://u:p@db.example.invalid:5432/d', env: { TENX_PREPARE: '0' }, option: { max_pipeline: 0 }, reason: 'tenxbrain_prepare_off', effective: 0 },
+  { name: 'Supabase transaction pooler :6543 with TENX_PREPARE=1', url: `postgresql://postgres.ref:p@${POOLER_HOST}:6543/postgres`, env: { TENX_PREPARE: '1' }, option: { max_pipeline: 0 }, reason: 'transaction_pooler_port', effective: 0 },
   { name: ':6543 with ?prepare=true', url: 'postgresql://u:p@db.example.invalid:6543/d?prepare=true', option: { max_pipeline: 0 }, reason: 'transaction_pooler_port', effective: 0 },
   { name: 'Supabase session pooler :5432', url: `postgresql://postgres.ref:p@${POOLER_HOST}:5432/postgres`, option: {}, reason: 'default', effective: 100 },
   { name: ':6543 with ?max_pipeline=5', url: 'postgresql://u:p@db.example.invalid:6543/d?max_pipeline=5', option: {}, reason: 'url_max_pipeline', effective: 5 },
   { name: ':6543 with PGMAX_PIPELINE=5', url: 'postgresql://u:p@db.example.invalid:6543/d', env: { PGMAX_PIPELINE: '5' }, option: {}, reason: 'env_pgmax_pipeline', effective: 5 },
   { name: 'direct :5432 with PGMAX_PIPELINE=5', url: 'postgresql://u:p@db.example.invalid:5432/d', env: { PGMAX_PIPELINE: '5' }, option: {}, reason: 'env_pgmax_pipeline', effective: 5 },
-  { name: '?prepare=false with GBRAIN_PREPARE=1', url: 'postgresql://u:p@db.example.invalid:5432/d?prepare=false', env: { GBRAIN_PREPARE: '1' }, option: { max_pipeline: 0 }, reason: 'url_prepare_false', effective: 0 },
+  { name: '?prepare=false with TENX_PREPARE=1', url: 'postgresql://u:p@db.example.invalid:5432/d?prepare=false', env: { TENX_PREPARE: '1' }, option: { max_pipeline: 0 }, reason: 'url_prepare_false', effective: 0 },
   { name: ':6543 with an empty PGMAX_PIPELINE', url: 'postgresql://u:p@db.example.invalid:6543/d', env: { PGMAX_PIPELINE: '' }, option: { max_pipeline: 0 }, reason: 'transaction_pooler_port', effective: 0 },
   { name: 'direct :5432 with an empty PGMAX_PIPELINE', url: 'postgresql://u:p@db.example.invalid:5432/d', env: { PGMAX_PIPELINE: '' }, option: {}, reason: 'default', effective: 100 },
 ];
@@ -66,7 +66,7 @@ describe('resolveReadPoolPipeline', () => {
 
 describe('connection manager read pool', () => {
   for (const c of MATRIX) {
-    test(`${c.name}: max_pipeline ${c.effective}`, async () => withEnv({ ...NO_OVERRIDES, GBRAIN_DISABLE_DIRECT_POOL: '1', ...c.env }, async () => {
+    test(`${c.name}: max_pipeline ${c.effective}`, async () => withEnv({ ...NO_OVERRIDES, TENX_DISABLE_DIRECT_POOL: '1', ...c.env }, async () => {
       // getReadPool builds the pool without connecting, so an unreachable host is fine here.
       const pool = await new ConnectionManager({ url: c.url }).getReadPool();
       opened.push(pool);
@@ -128,14 +128,14 @@ async function scriptedServer(): Promise<number> {
 const LOOPBACK: Array<{ name: string; query: string; env?: Record<string, string>; effective: number }> = [
   { name: 'direct', query: '', effective: 100 },
   { name: '?prepare=false', query: '?prepare=false', effective: 0 },
-  { name: 'GBRAIN_PREPARE=0', query: '', env: { GBRAIN_PREPARE: '0' }, effective: 0 },
+  { name: 'TENX_PREPARE=0', query: '', env: { TENX_PREPARE: '0' }, effective: 0 },
   { name: '?prepare=false&max_pipeline=5', query: '?prepare=false&max_pipeline=5', effective: 5 },
-  { name: 'GBRAIN_PREPARE=0 with PGMAX_PIPELINE=5', query: '', env: { GBRAIN_PREPARE: '0', PGMAX_PIPELINE: '5' }, effective: 5 },
+  { name: 'TENX_PREPARE=0 with PGMAX_PIPELINE=5', query: '', env: { TENX_PREPARE: '0', PGMAX_PIPELINE: '5' }, effective: 5 },
 ];
 
 describe('module singleton and instance pool', () => {
   for (const c of LOOPBACK) {
-    test(`${c.name}: max_pipeline ${c.effective} on both`, async () => withEnv({ ...NO_OVERRIDES, GBRAIN_DISABLE_DIRECT_POOL: '1', ...c.env }, async () => {
+    test(`${c.name}: max_pipeline ${c.effective} on both`, async () => withEnv({ ...NO_OVERRIDES, TENX_DISABLE_DIRECT_POOL: '1', ...c.env }, async () => {
       const port = await scriptedServer();
       const url = `postgresql://u:p@127.0.0.1:${port}/d${c.query}`;
       const engine = new PostgresEngine();

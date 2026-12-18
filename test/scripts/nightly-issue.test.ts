@@ -24,7 +24,7 @@ import {
 const ROOT = join(import.meta.dir, '../..');
 const FIX = join(ROOT, 'test/fixtures/nightly-watch');
 const load = <T>(name: string): T => JSON.parse(readFileSync(join(FIX, name), 'utf8')) as T;
-const REPO = 'garrytan/gbrain';
+const REPO = 'garrytan/tenxbrain';
 const TODAY = '2026-10-05';
 
 interface Call { method: string; path: string; body?: Record<string, unknown> }
@@ -78,7 +78,7 @@ describe('nightly-watch incidents', () => {
     expect(body).toContain('| `Heavy tests` | `Bootstrap offline Docker e2e (placeholder)` | failure | no |');
     expect(body).toContain('### Next step for the agent');
     expect(body).toContain('owner action');
-    expect(body).toContain('https://github.com/garrytan/gbrain/compare/');
+    expect(body).toContain('https://github.com/garrytan/tenxbrain/compare/');
     const record = recordOf(body);
     expect(record.failing.map(f => f.job).sort()).toEqual(['Heavy tests', 'Hermes door e2e (credentialed, real binary, loud-fail)', 'Plugin doors (codex + claude, install tier)']);
     expect(record.first_red).toEqual({ run_id: 37195155240, sha: record.head_sha });
@@ -951,7 +951,7 @@ describe('master-red: push-to-master runs', () => {
     const files = ['a', 'b', 'c', 'd', 'e'].map(x => `test/many-${x}.test.ts`);
     w.runs.set(run.id, run);
     w.jobs.set(`${run.id}/1`, { total_count: 1, jobs: [{ id: 555, name: 'test (3)', conclusion: 'failure', steps: [{ number: 4, name: 'Run test shard 3/8', conclusion: 'failure' }] }] });
-    w.annotations.set(555, files.map(f => ({ annotation_level: 'failure', path: f, title: 'error: boom', message: 'DATABASE_URL=postgresql://postgres:hunter2@127.0.0.1:5432/gbrain_test bun test failed' })));
+    w.annotations.set(555, files.map(f => ({ annotation_level: 'failure', path: f, title: 'error: boom', message: 'DATABASE_URL=postgresql://postgres:hunter2@127.0.0.1:5432/tenxbrain_test bun test failed' })));
     w.manifests.set(`${run.id}/1`, completeManifest(run));
     await go(w, run);
     const body = masterIssue(w)!.body!;
@@ -1202,7 +1202,7 @@ describe('stress-gate exemption records (lane D contract: scripts/stress/README.
   test('the manifest signature is the gate\'s failureSignature of the JUnit message (numbers, temp paths, UUIDs, ANSI masked)', () => {
     for (const msg of [
       'expected 8 dimensions, not 1536',
-      '\x1b[31merror\x1b[0m: ENOENT /tmp/gbrain-abc123/x.md\n  at foo (src/a.ts:12:3)\n\n  at bar\n  at baz\n  at qux',
+      '\x1b[31merror\x1b[0m: ENOENT /tmp/tenxbrain-abc123/x.md\n  at foo (src/a.ts:12:3)\n\n  at bar\n  at baz\n  at qux',
       'job 3f2b8c1a-1111-2222-3333-444455556666 took 12.5s, limit 10s',
       'x'.repeat(400),
     ]) expect(failureSignature(msg)).toBe(gateSignature(msg));

@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
 /**
  * Generate the slim, self-contained OpenClaw context-engine plugin directory
- * at `plugins/gbrain-context-engine/` (or `--out <dir>`).
+ * at `plugins/tenxbrain-context-engine/` (or `--out <dir>`).
  *
  * OpenClaw 2026.12.4+ snapshots every directory in `plugins.load.paths` into
  * `plugin-captures/` during Gateway startup. Pointing OpenClaw at the repo root
  * copies 600+ MB / 33,000+ files (22–25s startup). Pointing it at
- * `plugins/gbrain-context-engine` copies 3 files (<1 MB, <100 ms) while keeping
+ * `plugins/tenxbrain-context-engine` copies 3 files (<1 MB, <100 ms) while keeping
  * root `openclaw.plugin.json` and `src/openclaw-context-engine.ts` 100% intact.
  *
  * Usage:
@@ -21,7 +21,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import yaml from 'js-yaml';
 import { DEFAULT_PRIVATE_PATTERNS } from '../src/core/skillpack/harvest-lint.ts';
 
-export const SLIM_PLUGIN_REL_DIR = 'plugins/gbrain-context-engine';
+export const SLIM_PLUGIN_REL_DIR = 'plugins/tenxbrain-context-engine';
 export const SLIM_PLUGIN_MAX_BYTES = 1024 * 1024; // 1 MB hard ceiling
 export const SLIM_PLUGIN_MAX_FILES = 20;
 
@@ -168,7 +168,7 @@ export function buildSchemaPackResolverStub(packs: Record<string, SlimSchemaPack
     'import { existsSync, readFileSync } from "node:fs";',
     'import { join } from "node:path";',
     'import yaml from "js-yaml";',
-    `import { gbrainPath, loadConfigFileOnly } from ${configImport};`,
+    `import { tenxbrainPath, loadConfigFileOnly } from ${configImport};`,
     `const BUNDLED = ${JSON.stringify(packs)};`,
     // Canonical manifest-v1.ts pack name regex (allows dots and arbitrary length) with path-traversal guard.
     'const VALID_NAME = /^[a-z0-9._-]+$/;',
@@ -178,7 +178,7 @@ export function buildSchemaPackResolverStub(packs: Record<string, SlimSchemaPack
     'function loadRawPack(name) {',
     '  if (BUNDLED[name]) return BUNDLED[name];',
     '  if (!isSafePackName(name)) return null;',
-    '  const dir = gbrainPath("schema-packs", name);',
+    '  const dir = tenxbrainPath("schema-packs", name);',
     '  for (const file of ["pack.yaml", "pack.yml", "pack.json"]) {',
     '    const full = join(dir, file);',
     '    if (!existsSync(full)) continue;',
@@ -223,14 +223,14 @@ export function buildSchemaPackResolverStub(packs: Record<string, SlimSchemaPack
     '  return [...byName.values()];',
     '}',
     'export async function loadActivePackForEngine(engine, options = {}) {',
-    '  const envPack = (process.env.GBRAIN_SCHEMA_PACK || "").trim();',
+    '  const envPack = (process.env.TENX_SCHEMA_PACK || "").trim();',
     '  const cfg = loadConfigFileOnly();',
     '  const sourceKey = options && options.sourceId ? ("schema_pack.source." + options.sourceId) : null;',
     '  const [dbGlobal, dbSource] = await Promise.all([',
     '    engine && engine.getConfig ? engine.getConfig("schema_pack").catch(() => null) : null,',
     '    sourceKey && engine && engine.getConfig ? engine.getConfig(sourceKey).catch(() => null) : null,',
     '  ]);',
-    '  const name = String(envPack || dbSource || dbGlobal || (cfg && cfg.schema_pack) || "gbrain-base").trim() || "gbrain-base";',
+    '  const name = String(envPack || dbSource || dbGlobal || (cfg && cfg.schema_pack) || "tenxbrain-base").trim() || "tenxbrain-base";',
     '  const page_types = resolvePackTypes(name);',
     '  return { manifest: { name, page_types }, identity: name };',
     '}',
@@ -238,7 +238,7 @@ export function buildSchemaPackResolverStub(packs: Record<string, SlimSchemaPack
 }
 
 function createSlimBundlerPlugin(): Bun.BunPlugin {
-  const virtualNamespace = 'gbrain-openclaw-slim-stub';
+  const virtualNamespace = 'tenxbrain-openclaw-slim-stub';
   const constants = readVerifiedSourceConstants();
   const bundledPacks = loadBundledSchemaPackSummaries();
 
@@ -319,12 +319,12 @@ function createSlimBundlerPlugin(): Bun.BunPlugin {
     'unused-dynamic-stub': [
       'export async function extractionAvailableForEngine() { return false; }',
       'export async function isFactsExtractionEnabled() { return false; }',
-      'export async function runFactsPipeline() { throw new Error("inline extraction is deferred to gbrain sweep in the standalone plugin"); }',
-      'export async function retireCorpusFile() { throw new Error("retireCorpusFile is deferred to gbrain sweep in the standalone plugin"); }',
-      'export async function retireCorpusTurns() { throw new Error("retireCorpusTurns is deferred to gbrain sweep in the standalone plugin"); }',
-      'export async function corpusFrontierKey() { throw new Error("corpusFrontierKey is deferred to gbrain sweep in the standalone plugin"); }',
-      'export async function extractUnderFailureCount() { throw new Error("extractUnderFailureCount is deferred to gbrain sweep in the standalone plugin"); }',
-      'export async function assertSourceLegacyWriter() { throw new Error("assertSourceLegacyWriter is deferred to gbrain sweep in the standalone plugin"); }',
+      'export async function runFactsPipeline() { throw new Error("inline extraction is deferred to tenxbrain sweep in the standalone plugin"); }',
+      'export async function retireCorpusFile() { throw new Error("retireCorpusFile is deferred to tenxbrain sweep in the standalone plugin"); }',
+      'export async function retireCorpusTurns() { throw new Error("retireCorpusTurns is deferred to tenxbrain sweep in the standalone plugin"); }',
+      'export async function corpusFrontierKey() { throw new Error("corpusFrontierKey is deferred to tenxbrain sweep in the standalone plugin"); }',
+      'export async function extractUnderFailureCount() { throw new Error("extractUnderFailureCount is deferred to tenxbrain sweep in the standalone plugin"); }',
+      'export async function assertSourceLegacyWriter() { throw new Error("assertSourceLegacyWriter is deferred to tenxbrain sweep in the standalone plugin"); }',
       'export async function buildAtRiskLine() { return null; }',
       'export async function stampGuestNotes(_ctx, result) { return result; }',
       'export default {};',
@@ -334,7 +334,7 @@ function createSlimBundlerPlugin(): Bun.BunPlugin {
   const norm = (p: string) => p.replace(/\\/g, '/');
 
   return {
-    name: 'gbrain-openclaw-slim-plugin',
+    name: 'tenxbrain-openclaw-slim-plugin',
     setup(build) {
       // 1. Direct Postgres hot-path adapter (replaces monolithic PostgresEngine + PGLite + DDL).
       build.onResolve({ filter: /engine-factory\.ts$/ }, (args) => {
@@ -374,7 +374,7 @@ function createSlimBundlerPlugin(): Bun.BunPlugin {
         return undefined;
       });
 
-      // 5. Defer Rung 3 inline LLM extraction to gbrain sweep after durable spooling completes.
+      // 5. Defer Rung 3 inline LLM extraction to tenxbrain sweep after durable spooling completes.
       build.onResolve({ filter: /^\.\/sweep\.ts$/ }, (args) => {
         if (norm(args.importer).endsWith('src/core/context-engine.ts')) {
           return { path: 'sweep-defer', namespace: virtualNamespace };
@@ -471,7 +471,7 @@ function createSlimBundlerPlugin(): Bun.BunPlugin {
 
       // 10. Preserve runtime sensitivity-scan patterns from harvest-lint.ts without emitting
       // plaintext detector literals into the checked-in public bundle (keeps check:privacy
-      // scanning all of plugins/gbrain-context-engine/index.js with zero allowlist exemptions).
+      // scanning all of plugins/tenxbrain-context-engine/index.js with zero allowlist exemptions).
       build.onLoad({ filter: /src[\\/]core[\\/]skillpack[\\/]harvest-lint\.ts$/ }, (args) => {
         const src = readFileSync(args.path, 'utf8');
         const patternDecl = /export const DEFAULT_PRIVATE_PATTERNS:\s*string\[\]\s*=\s*\[[\s\S]*?\];/;
@@ -498,7 +498,7 @@ export function buildSlimManifests(rootManifest: RootPluginManifest): {
   pluginManifestJson: string;
   packageJson: string;
 } {
-  if (rootManifest.id !== 'gbrain-context-engine') {
+  if (rootManifest.id !== 'tenxbrain-context-engine') {
     throw new Error(`Unexpected root openclaw.plugin.json id: ${rootManifest.id}`);
   }
   if (rootManifest.kind !== 'context-engine') {
@@ -508,7 +508,7 @@ export function buildSlimManifests(rootManifest: RootPluginManifest): {
 
   const slimManifest: Record<string, unknown> = {
     id: rootManifest.id,
-    name: 'GBrain Context Engine',
+    name: 'TenxBrain Context Engine',
     version: rootManifest.version,
     description: rootManifest.description,
     kind: rootManifest.kind,
@@ -519,11 +519,11 @@ export function buildSlimManifests(rootManifest: RootPluginManifest): {
   if (rootManifest.contracts) slimManifest.contracts = rootManifest.contracts;
 
   const slimPackage = {
-    name: 'gbrain-context-engine',
+    name: 'tenxbrain-context-engine',
     version: '1.0.0',
     private: true,
     type: 'module',
-    description: 'Slim standalone OpenClaw context-engine plugin for GBrain',
+    description: 'Slim standalone OpenClaw context-engine plugin for TenxBrain',
     openclaw: {
       ...(compat ? { compat } : {}),
       extensions: ['./index.js'],
@@ -680,7 +680,7 @@ export function writeDirectoryAtomic(outDir: string, files: Record<string, strin
       const manifestPath = join(outDir, 'openclaw.plugin.json');
       if (!existsSync(manifestPath) || !statSync(manifestPath).isFile()) {
         throw new Error(
-          `Refusing to overwrite non-empty directory ${outDir}: missing openclaw.plugin.json identifying gbrain-context-engine`,
+          `Refusing to overwrite non-empty directory ${outDir}: missing openclaw.plugin.json identifying tenxbrain-context-engine`,
         );
       }
       let manifestId: unknown = null;
@@ -689,9 +689,9 @@ export function writeDirectoryAtomic(outDir: string, files: Record<string, strin
       } catch {
         manifestId = null;
       }
-      if (manifestId !== 'gbrain-context-engine') {
+      if (manifestId !== 'tenxbrain-context-engine') {
         throw new Error(
-          `Refusing to overwrite non-empty directory ${outDir}: openclaw.plugin.json id is ${JSON.stringify(manifestId)}, expected "gbrain-context-engine"`,
+          `Refusing to overwrite non-empty directory ${outDir}: openclaw.plugin.json id is ${JSON.stringify(manifestId)}, expected "tenxbrain-context-engine"`,
         );
       }
       const existingIndex = join(outDir, 'index.js');

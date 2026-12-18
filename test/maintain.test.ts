@@ -45,7 +45,7 @@ describe('cycle freshness source extraction', () => {
       {
         name: 'cycle_freshness',
         status: 'fail',
-        message: "Source 'brain-sync-remote-teffur' last cycled 40h ago. Run `gbrain dream --source <id>`.",
+        message: "Source 'brain-sync-remote-teffur' last cycled 40h ago. Run `tenxbrain dream --source <id>`.",
       },
       {
         name: 'cycle_freshness',
@@ -70,14 +70,14 @@ describe('cycle freshness source extraction', () => {
   });
 });
 
-// `gbrain maintain --json` owns the report: every embedded helper it runs must
+// `tenxbrain maintain --json` owns the report: every embedded helper it runs must
 // stay off stdout, or the JSON document is no longer parseable by the caller.
 describe('runMaintain --json keeps stdout a single JSON document', () => {
   let engine: PGLiteEngine;
   let home: string;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-maintain-json-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-maintain-json-'));
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -96,7 +96,7 @@ describe('runMaintain --json keeps stdout a single JSON document', () => {
     const out: string[] = [];
     const spy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => { out.push(args.map(String).join(' ')); });
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runMaintain(engine, ['--safe', '--json']));
+      await withEnv({ TENX_HOME: home }, () => runMaintain(engine, ['--safe', '--json']));
     } finally {
       spy.mockRestore();
     }
@@ -149,7 +149,7 @@ describe('runMaintain --safe on a stale default source', () => {
   let home: string;
 
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-maintain-safe-'));
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-maintain-safe-'));
     engine = new PGLiteEngine();
     await engine.connect({});
     await engine.initSchema();
@@ -173,7 +173,7 @@ describe('runMaintain --safe on a stale default source', () => {
     const out: string[] = [];
     const spy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => { out.push(args.map(String).join(' ')); });
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runMaintain(engine, ['--safe', '--json']));
+      await withEnv({ TENX_HOME: home }, () => runMaintain(engine, ['--safe', '--json']));
     } finally {
       spy.mockRestore();
     }
@@ -195,7 +195,7 @@ describe('runMaintain --safe on a stale default source', () => {
     const out: string[] = [];
     const spy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => { out.push(args.map(String).join(' ')); });
     try {
-      await withEnv({ GBRAIN_HOME: home }, () => runMaintain(engine, ['--json']));
+      await withEnv({ TENX_HOME: home }, () => runMaintain(engine, ['--json']));
     } finally {
       spy.mockRestore();
       await engine.unsetConfig('decide.slots.conflict.mode');

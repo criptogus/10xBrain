@@ -10,5 +10,5 @@ export function skillBundlePreviewError(operation: BundleWriter) {
   return opError('invalid_params', `${operation} does not support dry_run or --dry-run. No skill was changed.`,
     operation === 'delete_skill'
       ? 'Inspect the current skill and revision with get_skill before deciding whether to delete it.'
-      : 'Check the staged folder with gbrain skills check <folder> --target local --json. This checks the files, not publication permissions.');
+      : 'Check the staged folder with tenxbrain skills check <folder> --target local --json. This checks the files, not publication permissions.');
 }

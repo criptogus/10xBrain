@@ -248,10 +248,10 @@ describe('migrate-engine uppercase and non-NFC slugs (#11326)', () => {
   });
 
   test('copyMigrationPages migrates case-distinct stored slugs in the same source without overwriting either row', async () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'gbrain-mig-case-distinct-'));
+    const tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-mig-case-distinct-'));
     try {
-      await withEnv({ HOME: tmp, GBRAIN_HOME: tmp }, async () => {
-        mkdirSync(join(tmp, '.gbrain'), { recursive: true });
+      await withEnv({ HOME: tmp, TENX_HOME: tmp }, async () => {
+        mkdirSync(join(tmp, '.tenxbrain'), { recursive: true });
         await withStoredSlug('notes/Foo', () =>
           source.putPage('notes/Foo', {
             type: 'note',

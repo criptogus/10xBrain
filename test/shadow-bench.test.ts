@@ -1,12 +1,12 @@
 /**
- * `gbrain engine shadow bench --import <receipt>` and swap readiness criterion 8 (docs/designs/RUST_ENGINE.md D14, D17, D23).
+ * `tenxbrain engine shadow bench --import <receipt>` and swap readiness criterion 8 (docs/designs/RUST_ENGINE.md D14, D17, D23).
  *
  * Authoring gate (docs/TESTING.md): (1) protects the speed evidence the swap report shows: an engine-bench receipt must
  * fill criterion 8 honestly (every loss and every unmeasured class named, "no worse" only when everything was measured
  * against both TypeScript engines) and never block the swap. (2) Fails when a receipt that leaves a class or metric out
  * reads as "no worse", when a malformed number, a pipe or a refusal replaces or corrupts good evidence, when benchmark-corpus
  * numbers lose their label, or when criterion 8 gates. (3) test/engine-swap-readiness.test.ts feeds readiness a hand-made
- * document; nothing produced the `bench` fields. (4) No seam on the data: real shadow files under a temporary GBRAIN_HOME,
+ * document; nothing produced the `bench` fields. (4) No seam on the data: real shadow files under a temporary TENX_HOME,
  * the real `runEngineShadow`, and receipts serialized with JSON.stringify so a missing metric is the real `null`.
  */
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -60,7 +60,7 @@ const receipt = (edit?: (r: R) => void): R => {
   const r: R = {
     schema_version: 1, benchmark: 'engine-bench', stage: 'speed', counted: false, preregistration_attestation: null, generated_at: '2026-11-24T00:00:00.000Z',
     options: { scale: 10000, tpReps: 10, coldReps: 11 }, evals_commit: 'c'.repeat(40),
-    gbrain: { product: { loaded_git_head: COMMIT }, overlay: { ref: 'main', commit: COMMIT, checkout_dirty: false }, version: '0.61.0', rust_addon: { sha256: ADDON, target: 'x86_64-unknown-linux-gnu', engine_build: 'eb1' } },
+    tenxbrain: { product: { loaded_git_head: COMMIT }, overlay: { ref: 'main', commit: COMMIT, checkout_dirty: false }, version: '0.61.0', rust_addon: { sha256: ADDON, target: 'x86_64-unknown-linux-gnu', engine_build: 'eb1' } },
     margins: { latency_ratio: 1.1, throughput_ratio: 0.9, point_ratio: 1.1, exception_ratio: 1.5, bootstrap_draws: 10000, quantile_draws: 2000 },
     core_ops: ['get_page'], speed: { applies: true, verdict: 'no_slower' },
     arms: { rust: { cold_start: { reps: new Array(11).fill({ total_ms: 1 }) } }, pglite: { cold_start: { reps: new Array(11).fill({ total_ms: 1 }) } }, postgres: { cold_start: { reps: new Array(11).fill({ total_ms: 1 }) } } },
@@ -75,18 +75,18 @@ const nPairs = (r: R, e: string, op: string, n: number): void => { pair(r, e).la
 const met = (r: R, e: string, name: string, patch: object): void => { Object.assign(pair(r, e).metrics.find((m: R) => m.metric === name), patch); };
 const missingMetric = { ratio: NaN, ci95: null, margin: NaN, status: 'missing' };
 
-// ─── a shadow under a temporary GBRAIN_HOME ───
+// ─── a shadow under a temporary TENX_HOME ───
 
 const tmps: string[] = [];
 afterEach(() => { for (const t of tmps.splice(0)) { try { chmodSync(t, 0o700); } catch { /* gone */ } rmSync(t, { recursive: true, force: true }); } });
-const tmp = (): string => { const t = mkdtempSync(join(tmpdir(), 'gbrain-bench-')); tmps.push(t); return t; };
+const tmp = (): string => { const t = mkdtempSync(join(tmpdir(), 'tenxbrain-bench-')); tmps.push(t); return t; };
 
 interface Run { code: number; out: string; err: string }
 interface Ctx { dir: string; file: (r: unknown, name?: string) => string; run: (args: string[]) => Promise<Run>; json: (args: string[]) => Promise<{ code: number; out: any; err: string }>; status: () => any }
 async function withShadow(fn: (c: Ctx) => Promise<void>, o: { config?: typeof CONFIG | typeof PG_CONFIG; state?: ShadowState | null } = {}): Promise<void> {
   const home = tmp();
   const config = o.config ?? CONFIG;
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     const dir = shadowDirFor(shadowBrainKey(config)!);
     if (o.state !== null) writeShadowState(dir, o.state ?? { ...STATE, primary_engine: config.engine });
     const run = async (args: string[]): Promise<Run> => {
@@ -119,13 +119,13 @@ describe('criterion 8 with no receipt', () => {
       expect(row8.gating).toBe(false);
       const text = (await c.run(['status'])).out;
       expect(text).toContain('bench corpus (engine-bench, not this brain): not measured');
-      expect(text).toContain('this brain (gbrain engine shadow bench): not measured');
+      expect(text).toContain('this brain (tenxbrain engine shadow bench): not measured');
       expect(text).toContain('filtered vector margin: not evaluated (D14 margin not set)');
     });
   });
 });
 
-describe('the loss rule (gbrain-evals criterion8())', () => {
+describe('the loss rule (tenxbrain-evals criterion8())', () => {
   test('one worse class is named, the readiness fields are filled, and the swap verdict does not move', async () => {
     const r = receipt((x) => {
       lat(x, 'pglite', 'get_page', 'p99', { ratio: 1.06, ci95: [1.02, 1.1] });
@@ -279,7 +279,7 @@ describe('refusals keep the earlier evidence and say how to fix it', () => {
       const x = await c.run(['bench', '--import', c.file(receipt((r) => { r.schema_version = 2; })), '--json']);
       expect(x.err).toContain('schema_version 2 is unsupported (expected 1); previous bench evidence unchanged [invalid_params; docs/guides/engine-shadow-bench.md]');
       // The pointer must name a page that exists and explains the command (it moved out of ENGINES.md).
-      expect(readFileSync(join(import.meta.dir, '..', BENCH_DOCS), 'utf8')).toContain('gbrain engine shadow bench --import');
+      expect(readFileSync(join(import.meta.dir, '..', BENCH_DOCS), 'utf8')).toContain('tenxbrain engine shadow bench --import');
       expect(x.err).toContain('Do not edit the receipt to make it pass');
     });
   });
@@ -335,19 +335,19 @@ describe('refusals keep the earlier evidence and say how to fix it', () => {
 });
 
 describe('build identity is reported and never gates', () => {
-  const epoch = (dir: string, o: { addon?: string | null; build?: boolean } = {}) => ensureEpoch(dir, { seed_id: 's', rust_addon_sha256: o.addon === undefined ? ADDON : o.addon, comparator_version: 1, adapter_version: 'a', capability_set_hash: null, readiness_policy_hash: 'p' }, NOW.getTime(), o.build === false ? undefined : { gbrain_commit: COMMIT, gbrain_version: '0.61.0', addon_target: 'x86_64-unknown-linux-gnu' });
+  const epoch = (dir: string, o: { addon?: string | null; build?: boolean } = {}) => ensureEpoch(dir, { seed_id: 's', rust_addon_sha256: o.addon === undefined ? ADDON : o.addon, comparator_version: 1, adapter_version: 'a', capability_set_hash: null, readiness_policy_hash: 'p' }, NOW.getTime(), o.build === false ? undefined : { tenxbrain_commit: COMMIT, tenxbrain_version: '0.61.0', addon_target: 'x86_64-unknown-linux-gnu' });
   const match = async (c: Ctx, r: R) => (await importOk(c, r)).sources.bench_corpus.build_match;
   test('same, differs, unknown (no addon in the receipt, no build in the epoch); the fields are filled each time', async () => {
     await withShadow(async (c) => {
       epoch(c.dir);
       expect(await match(c, receipt())).toEqual({ commit: 'same', addon: 'same', target: 'same', epoch_id: expect.any(String) });
-      const diff = receipt((x) => { x.gbrain.rust_addon.sha256 = 'd'.repeat(64); });
+      const diff = receipt((x) => { x.tenxbrain.rust_addon.sha256 = 'd'.repeat(64); });
       const bench = await importOk(c, diff);
       expect(bench.sources.bench_corpus.build_match.addon).toBe('differs');
       expect(bench.pairs).toBe(2000);
       expect((await c.run(['status'])).out).toContain('addon differs (reported, not gating)');
       expect((await c.run(['report'])).out).toContain('addon differs (reported, not gating)');
-      expect((await match(c, receipt((x) => { x.gbrain.rust_addon = null; }))).addon).toBe('unknown');
+      expect((await match(c, receipt((x) => { x.tenxbrain.rust_addon = null; }))).addon).toBe('unknown');
     });
     await withShadow(async (c) => {
       epoch(c.dir, { build: false });
@@ -360,14 +360,14 @@ describe('build identity is reported and never gates', () => {
 describe('labels and rendering come from one block', () => {
   test('status text and report Markdown carry the labels, every class row and the dirty warning; the primary engine is marked', async () => {
     const r = receipt((x) => {
-      x.gbrain.overlay.checkout_dirty = true;
+      x.tenxbrain.overlay.checkout_dirty = true;
       lat(x, 'pglite', 'get_page', 'p50', { ratio: 1, ci95: [0.9, 1.1] });
     });
     for (const config of [CONFIG, PG_CONFIG]) {
       await withShadow(async (c) => {
         await importOk(c, r);
         for (const text of [(await c.run(['status'])).out, (await c.run(['report'])).out]) {
-          for (const s of ['bench corpus (engine-bench, not this brain)', 'development run (uncounted)', 'this brain (gbrain engine shadow bench): not measured', 'filtered vector margin: not evaluated (D14 margin not set)', 'ran from a gbrain checkout with uncommitted changes', 'get_page p50: 2000 pairs, ratio 1.000, 95% CI 0.900 to 1.100, not shown (inconclusive, not faster)', 'list_pages p99: 2000 pairs, ratio 0.900, 95% CI 0.850 to 0.950, better', 'write throughput at 16 clients: ratio 1.100']) expect(text).toContain(s);
+          for (const s of ['bench corpus (engine-bench, not this brain)', 'development run (uncounted)', 'this brain (tenxbrain engine shadow bench): not measured', 'filtered vector margin: not evaluated (D14 margin not set)', 'ran from a tenxbrain checkout with uncommitted changes', 'get_page p50: 2000 pairs, ratio 1.000, 95% CI 0.900 to 1.100, not shown (inconclusive, not faster)', 'list_pages p99: 2000 pairs, ratio 0.900, 95% CI 0.850 to 0.950, better', 'write throughput at 16 clients: ratio 1.100']) expect(text).toContain(s);
           expect(text.split('\n').filter((l) => /: (\d+ pairs|ratio)/.test(l) || / not measured /.test(l)).length).toBeGreaterThanOrEqual(2 * (EXPECTED_OPS.length * 2 + EXPECTED_METRICS.length));
           const primary = config.engine === 'pglite' ? 'vs PGLite' : 'vs Postgres';
           expect(text).toContain(`${primary} (this brain's primary):`);
@@ -386,7 +386,7 @@ describe('labels and rendering come from one block', () => {
   test('a counted receipt reads counted', async () => {
     await withShadow(async (c) => {
       await importOk(c, receipt((x) => { x.counted = true; }));
-      expect((await c.run(['status'])).out).toContain(', counted, gbrain');
+      expect((await c.run(['status'])).out).toContain(', counted, tenxbrain');
     });
   });
 });
@@ -423,7 +423,7 @@ describe('storage', () => {
         writeFileSync(path, JSON.stringify(s));
         const b = (await c.status()).bench;
         expect(b.sources.bench_corpus.state).toBe('unreadable');
-        expect(b.sources.bench_corpus.reason).toContain('gbrain engine shadow bench --import');
+        expect(b.sources.bench_corpus.reason).toContain('tenxbrain engine shadow bench --import');
         for (const k of ['pairs', 'rust_no_worse', 'losses']) expect(k in b).toBe(false);
       }
       writeFileSync(path, '{not json');

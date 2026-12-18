@@ -36,7 +36,7 @@ describe('fenced code parse budget', () => {
     expect(() => parseWithTimeout(broken, 'x', 5, 'fence.lua')).toThrow('something else');
   });
 
-  test('a fence that overruns its cap falls back to text chunks quickly', async () => withEnv({ GBRAIN_FENCE_PARSE_TIMEOUT_MS: '1' }, async () => {
+  test('a fence that overruns its cap falls back to text chunks quickly', async () => withEnv({ TENX_FENCE_PARSE_TIMEOUT_MS: '1' }, async () => {
     const started = performance.now();
     const chunks = await prepareMarkdownChunks({ compiled_truth: body([SLOW_LUA]) });
     expect(performance.now() - started).toBeLessThan(3_000);
@@ -46,13 +46,13 @@ describe('fenced code parse budget', () => {
     expect(fenced.every(c => !c.symbol_name)).toBe(true);
   }));
 
-  test('once the page fence budget is spent, later fences stay in the prose chunks', async () => withEnv({ GBRAIN_FENCE_PARSE_TIMEOUT_MS: '1', GBRAIN_FENCE_PARSE_BUDGET_MS: '1' }, async () => {
+  test('once the page fence budget is spent, later fences stay in the prose chunks', async () => withEnv({ TENX_FENCE_PARSE_TIMEOUT_MS: '1', TENX_FENCE_PARSE_BUDGET_MS: '1' }, async () => {
     const chunks = await prepareMarkdownChunks({ compiled_truth: body([SLOW_LUA, 'print("second")\n', 'print("third")\n']) });
     expect(chunks.filter(c => c.chunk_source === 'fenced_code' && c.chunk_text.includes('third'))).toHaveLength(0);
     expect(chunks.some(c => c.chunk_source === 'compiled_truth' && c.chunk_text.includes('third'))).toBe(true);
   }));
 
-  test('put_pages lands a page whose Lua fence parses slowly', async () => withEnv({ GBRAIN_FENCE_PARSE_TIMEOUT_MS: '1' }, async () => {
+  test('put_pages lands a page whose Lua fence parses slowly', async () => withEnv({ TENX_FENCE_PARSE_TIMEOUT_MS: '1' }, async () => {
     const ctx = { engine, config: { engine: 'pglite', embedding_disabled: true }, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: true, sourceId: 'default' } as unknown as OperationContext;
     const putPages = operations.find(op => op.name === 'put_pages')!;
     const result = await putPages.handler(ctx, { request_id: randomUUID(), pages: [

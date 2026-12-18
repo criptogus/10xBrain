@@ -107,7 +107,7 @@ export const SINK_DRAIN_TIMEOUT_MS = 2000;
 /**
  * #4143/#4284 — the in-loop bound for PGlite.close() inside disconnect().
  * Read per call (not module load) so tests and incident responders can set
- * GBRAIN_PGLITE_CLOSE_TIMEOUT_MS without subprocess gymnastics; floor 1s,
+ * TENX_PGLITE_CLOSE_TIMEOUT_MS without subprocess gymnastics; floor 1s,
  * ceiling 2^31−1. Lives here (not in the engine) so cli-force-exit's
  * computed teardown deadline budgets the SAME bound the engine will actually
  * honor — a hardcoded copy drifted the moment the bound became tunable.
@@ -118,7 +118,7 @@ export const SINK_DRAIN_TIMEOUT_MS = 2000;
 export function pgliteCloseTimeoutMs(): number {
   return Math.min(
     MAX_TIMER_DELAY_MS,
-    Math.max(1000, Number(process.env.GBRAIN_PGLITE_CLOSE_TIMEOUT_MS ?? '') || 5000),
+    Math.max(1000, Number(process.env.TENX_PGLITE_CLOSE_TIMEOUT_MS ?? '') || 5000),
   );
 }
 
@@ -182,7 +182,7 @@ export function __listDrainerNamesForTest(): string[] {
 /**
  * CLI-EXIT-ONLY. `abort()` is a permanent process-level state change on a sink
  * (the facts queue's `shutdown()` sets `shuttingDown=true` for the process
- * lifetime). NEVER call this in a long-lived process (`gbrain serve`). Drains
+ * lifetime). NEVER call this in a long-lived process (`tenxbrain serve`). Drains
  * every registered sink before `engine.disconnect()` so a PGLite `db.close()`
  * can't race in-flight work into the re-pump busy-loop (#1762).
  *
@@ -199,7 +199,7 @@ export async function drainAllBackgroundWorkForCliExit(opts?: { timeoutMs?: numb
  * closes — PGLite's `close()` deadlocks PERMANENTLY (close's promise AND the
  * in-flight query's promise never settle) when a statement is in flight.
  * Unlike the CLI-exit drain this NEVER calls `abort()` (a permanent
- * process-level state change, wrong for a long-lived `gbrain serve` that
+ * process-level state change, wrong for a long-lived `tenxbrain serve` that
  * disconnects one engine) and passes mode 'disconnect' so sinks skip residual
  * buffer flushes (new writes would fail against the already-nulled handle
  * anyway — that failing fast is intended, not a bug).

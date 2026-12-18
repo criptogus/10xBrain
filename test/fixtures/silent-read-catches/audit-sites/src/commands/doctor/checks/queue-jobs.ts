@@ -22,7 +22,7 @@ export async function computeAutopilotFanoutConcurrencyCheck(engine: BrainEngine
         message:
           `autopilot fan-out (${fanoutMax}/tick) exceeds worker concurrency (${concurrency}). ` +
           `Surplus cycles queue behind the worker and race the stalled-sweeper. ` +
-          `Lower fan-out: \`gbrain config set autopilot.fanout_max_per_tick ${effectiveSlots}\`, ` +
+          `Lower fan-out: \`tenxbrain config set autopilot.fanout_max_per_tick ${effectiveSlots}\`, ` +
           `or raise the supervisor's \`--concurrency\` to ${fanoutMax + 1}. ` +
           `(The clamp in autopilot does this automatically unless disabled.)`,
         details: { fanout_max: fanoutMax, concurrency, effective_slots: effectiveSlots },
@@ -75,9 +75,9 @@ export async function computeWedgedQueueCheck(engine: any) {
     }
     // The verify-step doctor of an engine graduation runs on the fenced target before any worker may
     // start, so waiting jobs carried from the quiesced source cannot have progressed yet.
-    if (process.env.GBRAIN_GRADUATION_RUN) {
+    if (process.env.TENX_GRADUATION_RUN) {
       return { name: 'wedged_queue', status: 'warn', message: `Graduation exemption: ${wedged.map(w => w.label).join(', ')} carried from the quiesced source; workers start after cutover.`,
-        details: { graduation_exempt: true, run_id: process.env.GBRAIN_GRADUATION_RUN, queues: wedged.map(w => w.queue) } };
+        details: { graduation_exempt: true, run_id: process.env.TENX_GRADUATION_RUN, queues: wedged.map(w => w.queue) } };
     }
     // #7966: an autopilot pause stops every worker's claims, so the backlog is the hold, not a wedge: report it
     // without restart advice (a restart claims nothing while the marker stays).
@@ -88,7 +88,7 @@ export async function computeWedgedQueueCheck(engine: any) {
         status: 'warn',
         message: `Held by ${operator ? 'the operator\'s autopilot pause' : 'the migration pause marker'} (${autopilotPauseReason()}): ${wedged.map(w => w.label).join('; ')}. ` +
           'Workers claim no jobs while it is present, so a restart does not help; ' +
-          (operator ? '`gbrain autopilot resume` releases the hold.' : 'it clears when the migration that set it finishes.'),
+          (operator ? '`tenxbrain autopilot resume` releases the hold.' : 'it clears when the migration that set it finishes.'),
         details: { wedged_queues: wedged.length, paused: operator ? 'operator' : 'cooperative', threshold_minutes: thresholdMin },
       };
     }
@@ -118,8 +118,8 @@ export async function computeWedgedQueueCheck(engine: any) {
           `Wedged queue(s) — worker registry unreadable (${registryFailureLabel(registryFailure, opts.remote === true)}), worker liveness unknown: ` +
           `${wedged.map((w) => w.label).join('; ')}. ` +
           `If a worker is running for the queue, restart it: ` +
-          '`gbrain jobs supervisor stop && gbrain jobs supervisor start [--queue <name>]`; ' +
-          'if none is, start one: `gbrain jobs supervisor start --queue <name> --detach`.',
+          '`tenxbrain jobs supervisor stop && tenxbrain jobs supervisor start [--queue <name>]`; ' +
+          'if none is, start one: `tenxbrain jobs supervisor start --queue <name> --detach`.',
         details: {
           wedged_queues: wedged.length,
           ...registryFailureDetails(registryFailure, opts.remote === true),
@@ -144,22 +144,22 @@ export async function computeWedgedQueueCheck(engine: any) {
       const nonDefault = stuckQueueNames.filter((q) => q !== 'default');
       const hints: string[] = [];
       if (nonDefault.length < stuckQueueNames.length || nonDefault.length === 0) {
-        hints.push('`gbrain jobs supervisor stop && gbrain jobs supervisor start`');
+        hints.push('`tenxbrain jobs supervisor stop && tenxbrain jobs supervisor start`');
       }
       for (const q of nonDefault) {
-        hints.push(`\`gbrain jobs supervisor stop && gbrain jobs supervisor start --queue ${shellQuote(q)}\``);
+        hints.push(`\`tenxbrain jobs supervisor stop && tenxbrain jobs supervisor start --queue ${shellQuote(q)}\``);
       }
       messageParts.push(
         `Wedged queue(s) — worker alive but not claiming work: ${stuck.map((w) => w.label).join('; ')}. ` +
           `Restart the worker so it rebuilds a fresh DB pool: ${hints.join(', ')}, ` +
-          `then \`gbrain jobs retry <id>\` on any dead-lettered jobs.`,
+          `then \`tenxbrain jobs retry <id>\` on any dead-lettered jobs.`,
       );
     }
     if (noWorker.length > 0) {
       messageParts.push(
         `No worker subscribed to queue(s): ${noWorker.map((w) => w.label).join('; ')}. ` +
-          `Start one: \`gbrain jobs supervisor start --queue <name> --detach\` ` +
-          `or \`gbrain jobs work --queue <name>\`.`,
+          `Start one: \`tenxbrain jobs supervisor start --queue <name> --detach\` ` +
+          `or \`tenxbrain jobs work --queue <name>\`.`,
       );
     }
     return {

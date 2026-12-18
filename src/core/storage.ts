@@ -6,8 +6,8 @@ import { embeddedSettingsRecord } from './embedded-engine.ts';
 /**
  * StorageBackend — pluggable interface for binary file storage.
  *
- * GBrain is agnostic about where files live. The setup skill picks
- * the backend (Supabase Storage or S3/R2/MinIO), gbrain doesn't care.
+ * TenxBrain is agnostic about where files live. The setup skill picks
+ * the backend (Supabase Storage or S3/R2/MinIO), tenxbrain doesn't care.
  */
 
 export interface StorageObjectMeta {
@@ -281,10 +281,10 @@ export async function createStorage(config: StorageConfig): Promise<StorageBacke
     case 'local': {
       const { LocalStorage } = await import('./storage/local.ts');
       if (config.privateMode && !config.localPath) {
-        throw new StorageNotPrivateError('/tmp/gbrain-storage', 'privateMode requires an explicit non-world-writable localPath');
+        throw new StorageNotPrivateError('/tmp/tenxbrain-storage', 'privateMode requires an explicit non-world-writable localPath');
       }
       return new LocalStorage(
-        config.localPath || '/tmp/gbrain-storage',
+        config.localPath || '/tmp/tenxbrain-storage',
         config.privateMode ? { privateMode: true } : undefined,
       );
     }

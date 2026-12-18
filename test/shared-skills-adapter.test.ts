@@ -16,11 +16,11 @@ import { guardInheritedInstructionLedger } from './helpers/inherited-ledger-guar
 guardInheritedInstructionLedger();
 
 const roots: string[] = [];
-const temp = () => { const root = mkdtempSync(join(tmpdir(), 'gbrain-shared-adapter-')); roots.push(root); return root; };
+const temp = () => { const root = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-adapter-')); roots.push(root); return root; };
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 let ledgerHome = '';
 beforeEach(() => { ledgerHome = temp(); });
-const install: typeof installHarnessConnection = (c, opts) => withEnv({ GBRAIN_HOME: ledgerHome }, () => installHarnessConnection(c, opts));
+const install: typeof installHarnessConnection = (c, opts) => withEnv({ TENX_HOME: ledgerHome }, () => installHarnessConnection(c, opts));
 
 function fixture() {
   const brain = randomUUID(), incarnation = randomUUID(), installation = randomUUID();
@@ -69,7 +69,7 @@ test('qualified revision cache refreshes body and helper without notifications a
 
 test('offline and partial enumeration block admission without deleting the prior authorized cache', async () => {
   const f = fixture(), root = temp();
-  const adapter = createSharedSkillsAdapter({ call: f.call, root, adapter: 'muse', launcher: '/example/bin/gbrain' });
+  const adapter = createSharedSkillsAdapter({ call: f.call, root, adapter: 'muse', launcher: '/example/bin/tenxbrain' });
   await adapter.join({ approved: true });
   const before = readFileSync(join(root, 'active.json'), 'utf8');
   f.offline();

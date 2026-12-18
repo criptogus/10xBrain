@@ -88,7 +88,7 @@ async function quietly<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-test('the documented opt-out key is a known config key, so `gbrain config set health.cache_ttl_ms 0` needs no --force', () => {
+test('the documented opt-out key is a known config key, so `tenxbrain config set health.cache_ttl_ms 0` needs no --force', () => {
   expect(KNOWN_CONFIG_KEYS).toContain(HEALTH_CACHE_TTL_KEY);
 });
 
@@ -183,7 +183,7 @@ describe('get_health memo (O-ENG-13)', () => {
   });
 
   test('the TTL expires entries; 0 disables the memo (env and config)', async () => {
-    await withEnv({ GBRAIN_HEALTH_CACHE_TTL_MS: '1000' }, async () => {
+    await withEnv({ TENX_HEALTH_CACHE_TTL_MS: '1000' }, async () => {
       const warm = await health(trusted());
       await linkOnlyWrite();
       advance(999);
@@ -193,12 +193,12 @@ describe('get_health memo (O-ENG-13)', () => {
       expect(expired.computed_at).not.toBe(warm.computed_at);
       expect(degree(expired)).toBe(degree(warm) + 1);
     });
-    await withEnv({ GBRAIN_HEALTH_CACHE_TTL_MS: '0' }, async () => {
+    await withEnv({ TENX_HEALTH_CACHE_TTL_MS: '0' }, async () => {
       const a = await health(trusted());
       await linkOnlyWrite();
       expect(degree(await health(trusted()))).toBe(degree(a) + 1);
     });
-    await withEnv({ GBRAIN_HEALTH_CACHE_TTL_MS: undefined }, async () => {
+    await withEnv({ TENX_HEALTH_CACHE_TTL_MS: undefined }, async () => {
       await engine.setConfig(HEALTH_CACHE_TTL_KEY, '0');
       const a = await health(trusted());
       await linkOnlyWrite();

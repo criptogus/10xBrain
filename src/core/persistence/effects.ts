@@ -7,7 +7,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
 import { declarePersistenceProtocol, isPersistenceDeclaration, PERSISTENCE_PROTOCOL_PREDICATE } from './protocol.ts';
-import type { GBrainConfig } from '../config.ts';
+import type { TenxBrainConfig } from '../config.ts';
 import type { PageSnapshot } from '../page-state/types.ts';
 import { OperationError, opError } from '../ops/contract.ts';
 import { readFix } from '../ops/op-fix.ts';
@@ -68,9 +68,9 @@ import { requireLegacyPart5Sql } from '../legacy-part5-surface.ts';
 
 const effectStatusFix = (effect: Pick<PersistenceEffect, 'source_id'>): Action => readFix(
   `Shows source ${effect.source_id}'s canonical owner with its blocking, retrying and parked effects, read-only.`,
-  { argv: ['gbrain', 'sources', 'writer', 'status', '--source', effect.source_id, '--json'] });
+  { argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', effect.source_id, '--json'] });
 const embeddingsFix = (): Action => readFix('Reports whether this brain has a usable embedding provider, model and dimensions, read-only.',
-  { argv: ['gbrain', 'doctor', '--only', 'embeddings', '--json'] });
+  { argv: ['tenxbrain', 'doctor', '--only', 'embeddings', '--json'] });
 const writerBusy = (effect: Pick<PersistenceEffect, 'source_id'>) => opError('writer_busy', 'The canonical worktree is busy.',
   `Another write holds source ${effect.source_id}'s canonical worktree. The committed write is unaffected and the effect worker tries this effect again shortly; nothing needs resubmitting.`,
   { fix: effectStatusFix(effect) });
@@ -321,7 +321,7 @@ async function singleFileGitTarget(engine: BrainEngine, effect: PersistenceEffec
   if (!isWriteTargetContained(path, sourceRoot)) throw gitTargetEscaped(effect);
   // Declared db_only content stays out of Git. Its gitignored local cache file
   // is invisible to `git status`, so publishing it would be refused as unsafe.
-  // An invalid gbrain.yml (logged by the loader) publishes as before.
+  // An invalid tenxbrain.yml (logged by the loader) publishes as before.
   if (effect.data.slug && isSourceDbOnlySlug(sourceRoot, effect.data.slug, 'not_db_only')) {
     await completeEffect(engine, effect, { git: 'skipped', reason: 'db_only' });
     return null;
@@ -426,7 +426,7 @@ async function publishSkillBundleGitEffect(
     const unexplained = await findUnexplainedSkillBundleMismatches(engine, effect, root, mismatchedPaths, expectedByPath, opts.signal);
     if (unexplained.length > 0 || matchingPaths.includes(manifestRel)) {
       throw opError('git_target_changed', 'A skill bundle file changed before its Git commit.',
-        `Part of skill bundle request ${effect.request_id} in source ${effect.source_id} no longer matches its published bytes (${(unexplained.length ? unexplained : mismatchedPaths).join(', ')}), so nothing was committed. Inspect git status and gbrain sources writer status --json on the brain host.`,
+        `Part of skill bundle request ${effect.request_id} in source ${effect.source_id} no longer matches its published bytes (${(unexplained.length ? unexplained : mismatchedPaths).join(', ')}), so nothing was committed. Inspect git status and tenxbrain sources writer status --json on the brain host.`,
         { detail: 'bundle_partial_mismatch', fix: effectStatusFix(effect) });
     }
   }
@@ -653,7 +653,7 @@ export async function readEmbeddingEffectProjection(engine: BrainEngine, effect:
   });
 }
 
-async function embedPage(engine: BrainEngine, config: GBrainConfig, effect: PersistenceEffect, opts: EffectWorkerOptions, attempt: EffectAttempt): Promise<void> {
+async function embedPage(engine: BrainEngine, config: TenxBrainConfig, effect: PersistenceEffect, opts: EffectWorkerOptions, attempt: EffectAttempt): Promise<void> {
   const snapshot = await selectedEffectPage(engine, effect);
   if (!snapshot || snapshot.page.deleted_at) { await finishPage(engine, effect, snapshot); return; }
   attempt.target = snapshot.page.slug;
@@ -750,7 +750,7 @@ async function embedPage(engine: BrainEngine, config: GBrainConfig, effect: Pers
       await assertEmbeddingEffectEnabled(tx, config);
       signal.throwIfAborted();
       await pageLease.assertHeld(tx);
-      // A partially refused page keeps its signature unstamped so `gbrain embed --stale` finds the refused chunks.
+      // A partially refused page keeps its signature unstamped so `tenxbrain embed --stale` finds the refused chunks.
       // A partial install (the page changed under the provider call) keeps the vectors whose chunk and input
       // still match and settles like a superseded one: the newer revision's own effect embeds the rest.
       const installed = (await installPageEmbeddings(tx, prepared, pending.map((chunk, i) => ({ chunk_index: chunk.chunk_index,
@@ -770,7 +770,7 @@ async function embedPage(engine: BrainEngine, config: GBrainConfig, effect: Pers
     });
     if (installed && refused) {
       // Terminal, never retried: the same input would return the same vector. A scan moves on to its next
-      // page; the page keeps no signature, so `gbrain embed --stale` finds it.
+      // page; the page keeps no signature, so `tenxbrain embed --stale` finds it.
       if (targetedWithdrawalEffect(effect) || effect.data.source_scan) await finishPage(engine, effect, snapshot);
       else await failEffect(engine, effect, EMBEDDING_ZERO_NORM);
       return;
@@ -796,7 +796,7 @@ async function embedPage(engine: BrainEngine, config: GBrainConfig, effect: Pers
  * renews the claim first, and each install re-checks the claim, the source and
  * the embedding switch under the page guard.
  */
-async function embedSegmentedEffect(engine: BrainEngine, config: GBrainConfig, effect: PersistenceEffect, snapshot: PageSnapshot,
+async function embedSegmentedEffect(engine: BrainEngine, config: TenxBrainConfig, effect: PersistenceEffect, snapshot: PageSnapshot,
   page: SegmentedEmbedPage, signature: string, opts: EffectWorkerOptions): Promise<void> {
   await assertEmbeddingEffectEnabled(engine, config);
   if (effect.attempts - (effect.data.embedding_retry_base ?? effect.data.embedding_attempt_base ?? 0) > MAX_RATE_LIMIT_RETRIES) {
@@ -840,13 +840,13 @@ async function exhaustEmbedding(engine: BrainEngine, effect: PersistenceEffect, 
 const scanningEffect = (effect: PersistenceEffect) => targetedWithdrawalEffect(effect) || effect.data.source_scan === true;
 const perPageBudget = (effect: PersistenceEffect) => scanningEffect(effect) && effect.data.embedding_retry_base === undefined;
 
-export async function assertEmbeddingEffectEnabled(engine: BrainEngine, config: GBrainConfig | null): Promise<void> {
+export async function assertEmbeddingEffectEnabled(engine: BrainEngine, config: TenxBrainConfig | null): Promise<void> {
   assertEmbeddingEnabled(config);
   const disabled = await engine.getConfig('embedding_disabled').catch(error => { throw embeddingStorageFailure(error); });
   if (disabled !== null && disabled !== 'true' && disabled !== 'false') {
     throw opError('embedding_configuration', 'Selected brain embedding_disabled must be true or false.',
-      `The brain's embedding_disabled setting is neither true nor false, so embedding is paused. Read it, then have the user set it to true or false with gbrain config set embedding_disabled.`,
-      { fix: readFix('Shows the stored embedding_disabled value and the plane it comes from, read-only.', { argv: ['gbrain', 'config', 'get', 'embedding_disabled'] }) });
+      `The brain's embedding_disabled setting is neither true nor false, so embedding is paused. Read it, then have the user set it to true or false with tenxbrain config set embedding_disabled.`,
+      { fix: readFix('Shows the stored embedding_disabled value and the plane it comes from, read-only.', { argv: ['tenxbrain', 'config', 'get', 'embedding_disabled'] }) });
   }
   assertEmbeddingEnabled({ engine: engine.kind, ...config, embedding_disabled: disabled === 'true' });
 }
@@ -855,7 +855,7 @@ function embeddingStorageFailure(error: unknown): unknown {
   return transientDatabaseFailure(error)
     ? opError('embedding_storage_unavailable', 'Embedding policy or claim storage is temporarily unavailable.',
       'The database did not answer an embedding policy or claim read; no vectors were installed and the effect worker tries again with backoff. If it persists, check database health.',
-      { fix: readFix('Checks the brain database connection and schema health, read-only.', { argv: ['gbrain', 'doctor', '--json'] }) }) : error;
+      { fix: readFix('Checks the brain database connection and schema health, read-only.', { argv: ['tenxbrain', 'doctor', '--json'] }) }) : error;
 }
 
 async function recordFailure(engine: BrainEngine, effect: PersistenceEffect, error: unknown, signal?: AbortSignal, target?: string, derived?: DerivedFailures, deletedTarget?: boolean): Promise<void> {
@@ -938,8 +938,8 @@ interface DerivedFailures { run: ItemRun; counted: Array<{ effect: PersistenceEf
 
 /**
  * A links or facts-backstop failure counts toward PARK_AFTER_FAILURES. At the cap a links effect completes as
- * skipped with the code (its edges are derived; `gbrain extract --stale` recovers them) and a facts-backstop effect
- * fails with it (`gbrain sources writer retry-effects` authorizes one more attempt).
+ * skipped with the code (its edges are derived; `tenxbrain extract --stale` recovers them) and a facts-backstop effect
+ * fails with it (`tenxbrain sources writer retry-effects` authorizes one more attempt).
  */
 async function countDerivedFailure(engine: BrainEngine, effect: PersistenceEffect, code: string): Promise<void> {
   const failures = (effect.data.target_failures ?? 0) + 1;
@@ -965,7 +965,7 @@ const DEPENDENCY_CODES = ['publish_secret_rebuild_unbounded', 'recovery_required
 /**
  * A scan sets its failing target aside and moves on; a single-target effect,
  * or a failure outside any target, parks the whole effect. Parked work stays
- * retained until `gbrain sources writer retry-effects` authorizes another attempt.
+ * retained until `tenxbrain sources writer retry-effects` authorizes another attempt.
  */
 async function parkEffectTarget(engine: BrainEngine, effect: PersistenceEffect, code: string, target: string | undefined, rule?: string, deletedTarget?: boolean): Promise<void> {
   const { target_failures: _failures, failing_target: _target, retry_slugs: retrying = [], ...data } = effect.data;
@@ -1021,7 +1021,7 @@ export async function claimAndRecoverEffect(engine: BrainEngine, id: string | nu
  * Bounded, idempotent work. Recovery obtains kernel exclusion before a DB claim.
  * Resolves with the number of effects attempted, so a caller can keep draining.
  */
-export async function runPersistenceEffects(engine: BrainEngine, config: GBrainConfig, opts: EffectWorkerOptions): Promise<number> {
+export async function runPersistenceEffects(engine: BrainEngine, config: TenxBrainConfig, opts: EffectWorkerOptions): Promise<number> {
   requireLegacyPart5Sql(engine, 'hasRearmableTargets');
   // #6696 (A1): every request whose effect this pass claimed is trued up after the pass, outside the settling transactions.
   const touched = new Set<string>();
@@ -1070,7 +1070,7 @@ function collectBatchHeadPins(targets: ReadonlyArray<{ path: string; effect: Per
   return pins;
 }
 
-async function runEffectPass(engine: BrainEngine, config: GBrainConfig, opts: EffectWorkerOptions, touched: Set<string>, derived: DerivedFailures,
+async function runEffectPass(engine: BrainEngine, config: TenxBrainConfig, opts: EffectWorkerOptions, touched: Set<string>, derived: DerivedFailures,
   waited: Set<string>): Promise<number> {
   const limit = Math.max(1, Math.min(opts.limit ?? 2, 20));
   // GBRA-133: a Git or mirror effect waits for a contended worktree (other processes yield to it after a grace) instead of

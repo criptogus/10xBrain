@@ -1,5 +1,5 @@
 /**
- * `gbrain repair conversation-labels` (wave 9 follow-ups, item 2): retire
+ * `tenxbrain repair conversation-labels` (wave 9 follow-ups, item 2): retire
  * conversation facts the pre-v0.60.69 parser misattributed to meeting-note
  * labels. That parser read `**Date:**`, `**Attendees:**`, `**Summary:**` and
  * the other metadata labels as speakers and, on a page without a date,
@@ -30,7 +30,7 @@
  * finds not extractable (prose, undated, a single email) writes that
  * durable outcome at no cost. Every other page drops back into the ordinary
  * extraction backlog; the preview and the apply print the hand-off commands
- * (`gbrain extract-conversation-facts --slugs … --dry-run`, then with
+ * (`tenxbrain extract-conversation-facts --slugs … --dry-run`, then with
  * `--max-cost-usd`). A managed brain publishes one database-only
  * `managed_maintenance_conversation_label_retire` request per page; an
  * unmanaged brain writes under the page lock. Never automatic.
@@ -78,7 +78,7 @@ export const EPOCH_SEGMENT_MARKER = 'segment 1970-01-01';
 const LABEL_LINE_SQL = `(^|\\n)\\*\\*(${METADATA_LABELS.join('|')})[[:space:]]*:\\*\\*`;
 const HANDOFF_SLUGS_PER_COMMAND = 50;
 const previewFix = (sourceId: string) => readFix('Previews the conversation-labels repair without changing anything; it makes no model calls.',
-  { argv: ['gbrain', 'repair', 'conversation-labels', '--source', sourceId, '--json'] });
+  { argv: ['tenxbrain', 'repair', 'conversation-labels', '--source', sourceId, '--json'] });
 
 export type LabelFactClass = 'evidenced' | 'ambiguous' | 'excluded';
 export type LabelPageOutcome = 'non_extractable' | 'awaiting_reextraction' | 'cleaned';
@@ -184,7 +184,7 @@ function requestIdFor(hash: string, pages: Array<Pick<LabelPage, 'source_id' | '
 async function previewCommand(engine: BrainEngine, scope: RepairScope, includeAmbiguous: boolean): Promise<string> {
   const [{ n }] = await engine.executeRaw<{ n: number | string }>('SELECT count(*)::int AS n FROM sources WHERE archived IS NOT TRUE');
   const narrowed = scope.source_ids.length === 1 && Number(n) > 1;
-  return `gbrain repair conversation-labels${narrowed ? ` --source ${scope.source_ids[0]}` : ''}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
+  return `tenxbrain repair conversation-labels${narrowed ? ` --source ${scope.source_ids[0]}` : ''}${includeAmbiguous ? ' --include-ambiguous' : ''}`;
 }
 
 /**
@@ -198,7 +198,7 @@ export function handoffCommands(pages: Array<Pick<LabelPage, 'source_id' | 'slug
   const commands: string[] = [];
   for (const [sourceId, slugs] of bySource) {
     for (let i = 0; i < slugs.length; i += HANDOFF_SLUGS_PER_COMMAND) {
-      const base = `gbrain extract-conversation-facts --source-id ${sourceId} --slugs ${slugs.slice(i, i + HANDOFF_SLUGS_PER_COMMAND).join(',')}`;
+      const base = `tenxbrain extract-conversation-facts --source-id ${sourceId} --slugs ${slugs.slice(i, i + HANDOFF_SLUGS_PER_COMMAND).join(',')}`;
       commands.push(`${base} --dry-run`, `${base} --max-cost-usd <n>`);
     }
   }
@@ -235,7 +235,7 @@ export const conversationLabelsRepair: RepairHandler = {
     const command = await previewCommand(engine, scope, includeAmbiguous);
     if (opts?.apply) {
       if (!opts.expect) {
-        throw new OperationError('invalid_params', 'gbrain repair conversation-labels --apply retires only the set a preview printed.',
+        throw new OperationError('invalid_params', 'tenxbrain repair conversation-labels --apply retires only the set a preview printed.',
           `Preview first: ${command} — then run the apply command it prints: ${command} --apply --expect <preview-hash>`,
           'docs/guides/repair.md#conversation-labels');
       }
@@ -394,7 +394,7 @@ async function retirePageFacts(tx: BrainEngine, page: LabelPage, hash: string): 
   const outcome: NewFact & { row_num: number; source_markdown_slug: string } = { fact: 'EXTRACTION_NOT_APPLICABLE', kind: 'fact', entity_slug: null,
     source: NON_EXTRACTABLE_AUDIT_SOURCE, source_session: `${NON_EXTRACTABLE_AUDIT_SOURCE}:${page.slug}:${decided.versionToken}`, confidence: 1.0, notability: 'low',
     context: stampExtractorVersion(`scanned, not extractable: ${decided.reason}`), row_num: top?.n == null ? 0 : Number(top.n) + 1, source_markdown_slug: page.slug };
-  const { inserted } = await tx.insertFacts([outcome], { source_id: page.source_id }); // gbrain-allow-direct-insert: the durable not-extractable outcome a label repair writes under the page lock (inside its receipted publication on a managed brain)
+  const { inserted } = await tx.insertFacts([outcome], { source_id: page.source_id }); // tenxbrain-allow-direct-insert: the durable not-extractable outcome a label repair writes under the page lock (inside its receipted publication on a managed brain)
   if (inserted !== 1) throw opError('storage_error', 'The not-extractable outcome was not written; nothing on the page changed.',
     `The repair of ${page.slug} in source ${page.source_id} could not insert its not-extractable outcome, so the transaction rolled back. Preview the repair again.`,
     { fix: previewFix(page.source_id) });

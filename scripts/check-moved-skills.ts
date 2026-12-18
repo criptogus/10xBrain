@@ -7,13 +7,13 @@
  *
  *   bun scripts/check-moved-skills.ts
  *
- * Seam: GBRAIN_GUARD_ROOT (tree root). Exit: 0 ok or skipped, 1 refused.
+ * Seam: TENX_GUARD_ROOT (tree root). Exit: 0 ok or skipped, 1 refused.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseMovedRegistry, unlistedSkillFolders } from '../src/core/skillpack/moved.ts';
 
-export function main(root: string = process.env.GBRAIN_GUARD_ROOT ?? join(import.meta.dir, '..'), log: (line: string) => void = console.log): number {
+export function main(root: string = process.env.TENX_GUARD_ROOT ?? join(import.meta.dir, '..'), log: (line: string) => void = console.log): number {
   let registry;
   try {
     registry = parseMovedRegistry(JSON.parse(readFileSync(join(root, 'skills', 'moved-skills.json'), 'utf8')));
@@ -22,7 +22,7 @@ export function main(root: string = process.env.GBRAIN_GUARD_ROOT ?? join(import
     return 1;
   }
   if (!registry.destination) {
-    log('GBRAIN_CHECK_SKIPPED: skills/moved-skills.json names no destination yet');
+    log('TENX_CHECK_SKIPPED: skills/moved-skills.json names no destination yet');
     return 0;
   }
   const folders = readdirSync(join(root, 'skills'), { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name);
@@ -32,7 +32,7 @@ export function main(root: string = process.env.GBRAIN_GUARD_ROOT ?? join(import
     return 0;
   }
   for (const f of unlisted) log(`FAIL: skills/${f}/ is a new skill folder; skills/moved-skills.json neither keeps nor moves it`);
-  log(`Fix:  add a new content skill to ${registry.destination.name} (${registry.destination.url}) instead; a skill gbrain itself needs goes on the kept list in skills/moved-skills.json`);
+  log(`Fix:  add a new content skill to ${registry.destination.name} (${registry.destination.url}) instead; a skill tenxbrain itself needs goes on the kept list in skills/moved-skills.json`);
   return 1;
 }
 

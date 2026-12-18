@@ -12,7 +12,7 @@ function stubEngine(opts: { failTransactions: number; listFailsAfterCommit?: boo
   const engine = {
     kind: 'pglite',
     executeRaw: async () => {
-      if (!state.committed) return [{ sig: 'gbrain_try_jsonb(text)' }];
+      if (!state.committed) return [{ sig: 'tenxbrain_try_jsonb(text)' }];
       if (opts.listFailsAfterCommit) throw new Error('connection reset');
       return [];
     },

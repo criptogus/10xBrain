@@ -1,8 +1,8 @@
 /**
- * D-N1 (fix wave 9) — `gbrain eval <sub> --help` must print that
- * subcommand's own usage, not the generic `gbrain eval --qrels` block.
+ * D-N1 (fix wave 9) — `tenxbrain eval <sub> --help` must print that
+ * subcommand's own usage, not the generic `tenxbrain eval --qrels` block.
  *
- * The subcommand list is read from `gbrain eval --help` itself, so a new
+ * The subcommand list is read from `tenxbrain eval --help` itself, so a new
  * subcommand added to the eval usage block is covered without editing this
  * file. Hermetic no-brain env: help must work before a brain exists.
  */
@@ -12,14 +12,14 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const CLI_ENTRY = join(process.cwd(), 'src/cli.ts');
-const GENERIC_EVAL_USAGE = 'gbrain eval — measure and compare retrieval quality';
+const GENERIC_EVAL_USAGE = 'tenxbrain eval — measure and compare retrieval quality';
 
 function runCli(args: string[]): { out: string; status: number } {
   const env: Record<string, string | undefined> = {
     ...process.env,
-    GBRAIN_HOME: '/tmp/gbrain-test-help-dn1-nonexistent',
+    TENX_HOME: '/tmp/tenxbrain-test-help-dn1-nonexistent',
   };
-  delete env.GBRAIN_DATABASE_URL;
+  delete env.TENX_DATABASE_URL;
   delete env.DATABASE_URL;
   const result = spawnSync('bun', ['--no-env-file', 'run', CLI_ENTRY, ...args], { encoding: 'utf8', env });
   return { out: `${result.stdout ?? ''}${result.stderr ?? ''}`, status: result.status ?? -1 };

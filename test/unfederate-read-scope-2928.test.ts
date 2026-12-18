@@ -1,5 +1,5 @@
 /**
- * #2928 — `gbrain sources unfederate <id>` (config.federated = false) must
+ * #2928 — `tenxbrain sources unfederate <id>` (config.federated = false) must
  * keep the isolated source out of UNQUALIFIED reads.
  *
  * The leak: tier 5.5 (#1434) anchors an unqualified call on the sole
@@ -52,18 +52,18 @@ afterAll(async () => {
   await engine.disconnect();
 });
 
-/** Resolve with the env tier neutralized (host shell may set GBRAIN_SOURCE). */
+/** Resolve with the env tier neutralized (host shell may set TENX_SOURCE). */
 function resolveClean(explicit: string | null, cwd: string) {
-  return withEnv({ GBRAIN_SOURCE: undefined }, () => resolveSourceWithTier(engine, explicit, cwd));
+  return withEnv({ TENX_SOURCE: undefined }, () => resolveSourceWithTier(engine, explicit, cwd));
 }
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  outsideCwd = mkdtempSync(join(tmpdir(), 'gbrain-2928-cwd-'));
+  outsideCwd = mkdtempSync(join(tmpdir(), 'tenxbrain-2928-cwd-'));
 });
 
 async function addSource(id: string, config: Record<string, unknown>): Promise<void> {
-  const localPath = mkdtempSync(join(tmpdir(), `gbrain-2928-${id}-`));
+  const localPath = mkdtempSync(join(tmpdir(), `tenxbrain-2928-${id}-`));
   // $N::text::jsonb (never bare ::jsonb on a stringified param) per the
   // JSONB invariant in CLAUDE.md.
   await engine.executeRaw(

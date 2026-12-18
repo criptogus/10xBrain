@@ -1,7 +1,7 @@
 /**
  * #6607 (Cat 41 consent-negative): OpenAI latest-model discovery
  * (`GET /v1/models`, unbilled) ran on every engine connect whenever
- * OPENAI_API_KEY was set, so `gbrain doctor` on an existing keyless brain that
+ * OPENAI_API_KEY was set, so `tenxbrain doctor` on an existing keyless brain that
  * never ran setup sent it with the user's key. Discovery now runs only before
  * an OpenAI-routed gateway call. A request counter stands in for the OpenAI
  * endpoint (OPENAI_BASE_URL): a keyless brain's doctor and search send
@@ -9,7 +9,7 @@
  * reconfigure) and the call itself runs on the freshly discovered tier, an
  * Anthropic-routed chat sends none.
  *
- * Serial: mutates process env, GBRAIN_HOME and gateway module state.
+ * Serial: mutates process env, TENX_HOME and gateway module state.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -49,13 +49,13 @@ afterAll(() => {
 });
 
 function tempHome(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-lazy-discovery-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-lazy-discovery-'));
   roots.push(dir);
   return dir;
 }
 
 const NO_KEYS = { OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined, VOYAGE_API_KEY: undefined, GEMINI_API_KEY: undefined,
-  GOOGLE_GENERATIVE_AI_API_KEY: undefined, OPENAI_BASE_URL: undefined, GBRAIN_MODEL_DISCOVERY: undefined };
+  GOOGLE_GENERATIVE_AI_API_KEY: undefined, OPENAI_BASE_URL: undefined, TENX_MODEL_DISCOVERY: undefined };
 
 describe('an existing keyless brain with OPENAI_API_KEY in the environment (#6607)', () => {
   test('doctor and search send no model-discovery request', async () => {
@@ -93,7 +93,7 @@ describe('OpenAI-routed calls still discover, at first use', () => {
   });
 
   test('connect sends nothing; the first OpenAI chat discovers once and runs on the discovered tier', async () => {
-    await withEnv({ ...NO_KEYS, GBRAIN_HOME: home, OPENAI_API_KEY: 'sk-test-discovery' }, async () => {
+    await withEnv({ ...NO_KEYS, TENX_HOME: home, OPENAI_API_KEY: 'sk-test-discovery' }, async () => {
       configureGateway({ env: { OPENAI_API_KEY: 'sk-test-discovery', OPENAI_BASE_URL: base } });
       await reconfigureGatewayWithEngine(new StubEngine() as never);
       expect(requests).toEqual([]);
@@ -112,7 +112,7 @@ describe('OpenAI-routed calls still discover, at first use', () => {
   });
 
   test('an Anthropic-routed chat sends no discovery request', async () => {
-    await withEnv({ ...NO_KEYS, GBRAIN_HOME: home, OPENAI_API_KEY: 'sk-test-discovery' }, async () => {
+    await withEnv({ ...NO_KEYS, TENX_HOME: home, OPENAI_API_KEY: 'sk-test-discovery' }, async () => {
       configureGateway({ chat_model: 'anthropic:claude-sonnet-4-6', env: { OPENAI_API_KEY: 'sk-test-discovery', OPENAI_BASE_URL: base, ANTHROPIC_API_KEY: 'sk-ant-test' } });
       await chat({ messages: [{ role: 'user', content: 'hi' }] });
       expect(requests).toEqual([]);

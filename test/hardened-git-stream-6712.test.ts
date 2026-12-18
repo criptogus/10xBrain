@@ -27,7 +27,7 @@ function git(root: string, ...args: string[]): string {
 }
 
 function tempDir(label: string): string {
-  const dir = mkdtempSync(join(tmpdir(), `gbrain-git-stream-${label}-`));
+  const dir = mkdtempSync(join(tmpdir(), `tenxbrain-git-stream-${label}-`));
   dirs.push(dir);
   return dir;
 }

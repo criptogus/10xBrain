@@ -71,7 +71,7 @@ describe('GST-1054: SkillOpt rollout tool errors carry the MCP error text', () =
       const body = JSON.parse(message) as { code: string; suggestion?: string; fix?: { argv?: string[]; next?: string; mcp?: { tool: string } } };
       expect(body.code).toBe('invalid_params');
       expect(body.suggestion).toContain('Drop `body` to read the page as recorded');
-      expect(body.fix?.argv).toEqual(['gbrain', 'get', '--known-as-of', '2026-10-01T12:00:00Z', '--source', 'default', '--', SLUG]);
+      expect(body.fix?.argv).toEqual(['tenxbrain', 'get', '--known-as-of', '2026-10-01T12:00:00Z', '--source', 'default', '--', SLUG]);
       expect(body.fix?.next).toBe('run');
       expect(body.fix?.mcp?.tool).toBe('get_page');
     });
@@ -95,6 +95,6 @@ describe('GST-1054: SkillOpt rollout tool errors carry the MCP error text', () =
       auth: { token: 'fixture', clientId: 'revoked-example', principal: { kind: 'oauth_client', id: 'revoked-example' }, scopes: ['read'], allowedOperations: ['get_page'] } } as OperationContext;
     const body = JSON.parse(await thrownMessage(await rolloutHandlers(remote), { slug: SLUG })) as { code: string; fix?: { argv?: string[] } };
     expect(body.code).toBe('permission_denied');
-    expect(body.fix?.argv?.[0]).toBe('gbrain');
+    expect(body.fix?.argv?.[0]).toBe('tenxbrain');
   });
 });

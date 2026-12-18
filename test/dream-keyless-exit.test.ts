@@ -1,9 +1,9 @@
 /**
- * Keyless `gbrain dream` exit-0 contract — TODOS.md "P2 — Keyless `gbrain
+ * Keyless `tenxbrain dream` exit-0 contract — TODOS.md "P2 — Keyless `tenxbrain
  * dream` contract test".
  *
  * The documented nightly cron (INSTALL_FOR_AGENTS.md Step 7 / the dream.ts
- * docstring's `0 2 * * * gbrain dream --json`) runs `gbrain dream`
+ * docstring's `0 2 * * * tenxbrain dream --json`) runs `tenxbrain dream`
  * unconditionally, including on `init --no-embedding` installs (keyless
  * machines). The contract: a full keyless dream MUST exit 0 with the
  * documented degraded posture — key-needing phases skip or refuse with
@@ -20,7 +20,7 @@
  *     'embedding_disabled', no provider call and no phase error;
  *   - the report status is still 'partial' on this fixture because lint
  *     and orphans warn on the one-page seed brain, never 'failed', and
- *     `gbrain dream` exits 1 only on 'failed' or a failed phase (src/commands/dream.ts).
+ *     `tenxbrain dream` exits 1 only on 'failed' or a failed phase (src/commands/dream.ts).
  *
  * Test shape mirrors test/agent-scheduler-contract.test.ts (keyless
  * PGLite brain, real CLI spawn, exit-code assertions). Non-serial on
@@ -40,7 +40,7 @@ import { spawnSync, execFileSync } from 'child_process';
 
 const REPO = resolve(import.meta.dir, '..');
 const CLI = join(REPO, 'src', 'cli.ts');
-const SKIP = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 
 interface PhaseResultish {
   phase: string;
@@ -58,12 +58,12 @@ interface CycleReportish {
 }
 interface RunResult { exitCode: number; stdout: string; stderr: string }
 
-describe.skipIf(SKIP)('keyless `gbrain dream` exits 0 (nightly-cron contract)', () => {
+describe.skipIf(SKIP)('keyless `tenxbrain dream` exits 0 (nightly-cron contract)', () => {
   let home = '';
   let repoDir = '';
   let env: Record<string, string>;
 
-  function gbrain(args: string[], timeoutMs: number): RunResult {
+  function tenxbrain(args: string[], timeoutMs: number): RunResult {
     const res = spawnSync(process.execPath, ['run', CLI, ...args], {
       cwd: REPO, // near-repo cwd keeps Bun's transpile cache warm
       env,
@@ -107,26 +107,26 @@ describe.skipIf(SKIP)('keyless `gbrain dream` exits 0 (nightly-cron contract)', 
       // key/endpoint is stripped by construction (see file docstring).
       PATH: `${bunDir}:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
       HOME: home,
-      GBRAIN_HOME: home,
+      TENX_HOME: home,
       TMPDIR: tmpdir(),
       // Keep the startup update-check marker off: env -i children have no
       // NODE_ENV=test, and a stale cache would fire a detached, real-network
-      // `gbrain check-update --refresh-cache` per spawn + an
+      // `tenxbrain check-update --refresh-cache` per spawn + an
       // UPGRADE_AVAILABLE stderr line that would pollute the posture pins.
-      GBRAIN_SKIP_STARTUP_HOOKS: '1',
+      TENX_SKIP_STARTUP_HOOKS: '1',
     };
 
     // Keyless brain — init --no-embedding's persisted end state.
-    mkdirSync(join(home, '.gbrain'), { recursive: true });
+    mkdirSync(join(home, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(home, '.gbrain', 'config.json'),
+      join(home, '.tenxbrain', 'config.json'),
       JSON.stringify({
         engine: 'pglite',
-        database_path: join(home, '.gbrain', 'brain.pglite'),
+        database_path: join(home, '.tenxbrain', 'brain.pglite'),
         embedding_disabled: true,
       }) + '\n',
     );
-    const init = gbrain(['init', '--migrate-only'], 120_000);
+    const init = tenxbrain(['init', '--migrate-only'], 120_000);
     if (init.exitCode !== 0) throw new Error(`init --migrate-only failed (${init.exitCode}):\n${init.stderr.slice(-2000)}`);
 
     // A real checkout with ONE REAL PAGE (anti-vacuity: an engine-only brain
@@ -157,7 +157,7 @@ describe.skipIf(SKIP)('keyless `gbrain dream` exits 0 (nightly-cron contract)', 
     // Wire the checkout as the brain dir the way pre-v0.18 default-source
     // brains do (dream.ts resolveBrainDir tier 3: the sync.repo_path config
     // key) — no --dir on the cron line, exactly like the documented install.
-    const cfg = gbrain(['config', 'set', 'sync.repo_path', repoDir], 60_000);
+    const cfg = tenxbrain(['config', 'set', 'sync.repo_path', repoDir], 60_000);
     if (cfg.exitCode !== 0) throw new Error(`config set sync.repo_path failed (${cfg.exitCode}):\n${cfg.stderr.slice(-2000)}`);
   }, 240_000);
 
@@ -166,7 +166,7 @@ describe.skipIf(SKIP)('keyless `gbrain dream` exits 0 (nightly-cron contract)', 
   });
 
   test('1. full keyless dream --json exits 0 with the documented degraded posture', () => {
-    const r = gbrain(['dream', '--json'], 180_000);
+    const r = tenxbrain(['dream', '--json'], 180_000);
     if (r.exitCode !== 0) {
       throw new Error(`keyless dream exited ${r.exitCode}\nstderr:\n${r.stderr.slice(-2500)}\nstdout:\n${r.stdout.slice(-1500)}`);
     }
@@ -213,7 +213,7 @@ describe.skipIf(SKIP)('keyless `gbrain dream` exits 0 (nightly-cron contract)', 
   }, 300_000);
 
   test('2. a second invocation is also 0 (idempotent nightly re-run)', () => {
-    const r = gbrain(['dream', '--json'], 180_000);
+    const r = tenxbrain(['dream', '--json'], 180_000);
     if (r.exitCode !== 0) {
       throw new Error(`second keyless dream exited ${r.exitCode}\nstderr:\n${r.stderr.slice(-2500)}\nstdout:\n${r.stdout.slice(-1500)}`);
     }
@@ -229,7 +229,7 @@ describe.skipIf(SKIP)('keyless `gbrain dream` exits 0 (nightly-cron contract)', 
   }, 300_000);
 
   test('3. the plain (human) spelling exits 0 too, naming the degraded posture', () => {
-    const r = gbrain(['dream'], 180_000);
+    const r = tenxbrain(['dream'], 180_000);
     if (r.exitCode !== 0) {
       throw new Error(`plain keyless dream exited ${r.exitCode}\nstderr:\n${r.stderr.slice(-2500)}\nstdout:\n${r.stdout.slice(-1500)}`);
     }

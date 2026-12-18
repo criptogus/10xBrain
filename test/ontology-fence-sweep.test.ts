@@ -1,6 +1,6 @@
 /**
  * #6264: the maintenance sweep must not fence ontology observations onto an
- * entity page's Facts table, and `gbrain repair ontology-facts` restores the
+ * entity page's Facts table, and `tenxbrain repair ontology-facts` restores the
  * ones it already moved.
  *
  * Protects: after an `ontology_propose`, a sweep, an ordinary rewrite of the
@@ -43,8 +43,8 @@ import { withEnv } from './helpers/with-env.ts';
 
 const SLUG = 'people/alder-example';
 const page = (claim: string) => `---\ntitle: Alder Example\ntype: person\n---\nAlder Example is a fictional engineer.\n\n## Facts\n`
-  + '<!--- gbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
-  + `|---|---|---|---|---|---|---|---|---|---|\n| 1 | ${claim} | preference | 1.0 | world | medium | 2026-01-01 |  | manual |  |\n<!--- gbrain:facts:end -->\n`;
+  + '<!--- tenxbrain:facts:begin -->\n| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |\n'
+  + `|---|---|---|---|---|---|---|---|---|---|\n| 1 | ${claim} | preference | 1.0 | world | medium | 2026-01-01 |  | manual |  |\n<!--- tenxbrain:facts:end -->\n`;
 
 const op = (ctx: OperationContext, name: string, params: Record<string, unknown>) => operationsByName[name].handler(ctx, params) as Promise<any>;
 /** A managed page write: put_page bound to the revision just read, as a client makes it. */
@@ -68,9 +68,9 @@ interface Brain { engine: BrainEngine; ctx: OperationContext; write(content: str
  * page row and its canonical file together, as a sync of an edited file does.
  */
 async function unmanagedBrain(databaseUrl: string | undefined, run: (b: Brain) => Promise<void>): Promise<void> {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-ontology-sweep-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-ontology-sweep-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         expect(await managedPersistenceEnabled(engine)).toBe(false);
@@ -182,8 +182,8 @@ for (const backend of testBackends()) {
       // A page rewrite from the client's own copy drops the fenced rows except role, and a sweep retires them.
       const fenced = parseFactsFence((await engine.getPage(SLUG, { sourceId: 'default' }))!.compiled_truth).facts;
       const roleRow = fenced.find(f => f.claim === 'role: engineer')!;
-      await put(ctx, page('Alder Example likes example coffee').replace('<!--- gbrain:facts:end -->',
-        `| ${roleRow.rowNum} | role: engineer | fact | 0.9 | world | medium | 2026-02-01 |  | manual |  |\n<!--- gbrain:facts:end -->`));
+      await put(ctx, page('Alder Example likes example coffee').replace('<!--- tenxbrain:facts:end -->',
+        `| ${roleRow.rowNum} | role: engineer | fact | 0.9 | world | medium | 2026-02-01 |  | manual |  |\n<!--- tenxbrain:facts:end -->`));
       await sweep(engine);
       expect((await ontology(ctx)).map(r => r[0])).toEqual(['role']);
       // The agent proposes expertise again after it went missing.
@@ -191,7 +191,7 @@ for (const backend of testBackends()) {
 
       const check = await ontologyFactsCheck(engine, ['default']);
       expect(check).toMatchObject({ name: 'ontology_facts_fenced', status: 'warn', details: { fenced: 1, retired: 1, excluded: 2 } });
-      expect(check.message).toContain('gbrain repair ontology-facts');
+      expect(check.message).toContain('tenxbrain repair ontology-facts');
 
       const preview = await repair(engine, ['--source', 'default']);
       expect(preview).toMatchObject({ affected: 2, applied: 0, residuals: { fenced: 1, retired: 1, excluded_withdrawn: 1, excluded_duplicate: 1 } });

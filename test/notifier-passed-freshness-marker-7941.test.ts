@@ -38,9 +38,9 @@ const sync = (engine: BrainEngine, root: string) => performSync(engine, { source
 const arms: Array<[string, string | undefined]> = [['pglite', undefined], ...(process.env.DATABASE_URL ? [['postgres', process.env.DATABASE_URL] as [string, string]] : [])];
 
 async function brain(databaseUrl: string | undefined, run: (b: { engine: BrainEngine; root: string; stale: string }) => Promise<void>) {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-7941-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-7941-'));
   try {
-    await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, GBRAIN_NOTIFIER: undefined }, async () => {
+    await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, TENX_NOTIFIER: undefined }, async () => {
       const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
       try {
         const root = join(home, SOURCE); mkdirSync(root); git(root, 'init', '-q');

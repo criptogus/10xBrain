@@ -29,9 +29,9 @@ interface Fixture {
   put(ctx: OperationContext, name: string, files: SharedSkillFileInput[]): Promise<Record<string, unknown>>;
 }
 async function fixture(run: (fixture: Fixture) => Promise<void>) {
-  const directory = mkdtempSync(join(tmpdir(), 'gbrain-sparse-skill-publication-'));
+  const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-sparse-skill-publication-'));
   try {
-    await withEnv({ GBRAIN_HOME: join(directory, 'home'), DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    await withEnv({ TENX_HOME: join(directory, 'home'), DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const isolated = await isolatedSharedSkillsEngine();
       let recording = false;
       const observed: ReadObservation[] = []; const queries: string[] = [];

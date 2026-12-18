@@ -31,13 +31,13 @@ describe('renderTemplateReadme', () => {
   const readme = renderTemplateReadme('1.2.3.4');
 
   test('stamps the version and leaves no {{VERSION}} placeholder', () => {
-    expect(readme).toContain('<!-- gbrain-template-stamp: 1.2.3.4 -->');
+    expect(readme).toContain('<!-- tenxbrain-template-stamp: 1.2.3.4 -->');
     expect(readme).not.toContain('{{VERSION}}');
   });
 
   test('carries the Use-this-template instructions with bootstrap status as the first CLI step', () => {
     expect(readme).toContain('Use this template');
-    expect(readme).toContain('gbrain bootstrap status');
+    expect(readme).toContain('tenxbrain bootstrap status');
     expect(readme).toContain('BOOTSTRAP_FOR_AGENTS.md');
     // The privacy gate on this door [G7]: status hard-fails on a public origin.
     expect(readme.toLowerCase()).toContain('public');
@@ -45,10 +45,10 @@ describe('renderTemplateReadme', () => {
 
   test('references only the sanctioned stable distribution ref [C1]', () => {
     expect(readme).toContain(
-      'https://raw.githubusercontent.com/garrytan/gbrain/stable/BOOTSTRAP_FOR_AGENTS.md',
+      'https://raw.githubusercontent.com/garrytan/tenxbrain/stable/BOOTSTRAP_FOR_AGENTS.md',
     );
-    expect(readme).toContain('github:garrytan/gbrain#stable');
-    expect(readme).not.toMatch(/raw\.githubusercontent\.com\/garrytan\/gbrain\/(master|main|v\d)/);
+    expect(readme).toContain('github:garrytan/tenxbrain#stable');
+    expect(readme).not.toMatch(/raw\.githubusercontent\.com\/garrytan\/tenxbrain\/(master|main|v\d)/);
   });
 
   test('is deterministic and carries no timestamps [CX2-14]', () => {
@@ -67,7 +67,7 @@ describe('generateTemplateTree', () => {
   test(
     'two independent renders are byte-identical [CX2-14]',
     async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-template-gen-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-template-gen-'));
       try {
         const a = join(dir, 'a');
         const b = join(dir, 'b');
@@ -89,7 +89,7 @@ describe('generateTemplateTree', () => {
   test(
     'writes the canonical placeholder manifest + VERSION-stamped README',
     async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'gbrain-template-gen-'));
+      const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-template-gen-'));
       try {
         const out = join(dir, 'tree');
         const res = await generateTemplateTree(out);
@@ -102,7 +102,7 @@ describe('generateTemplateTree', () => {
         expect(manifest.initialized).toBe(false);
 
         const readme = readFileSync(join(out, 'README.md'), 'utf8');
-        expect(readme).toContain(`<!-- gbrain-template-stamp: ${VERSION} -->`);
+        expect(readme).toContain(`<!-- tenxbrain-template-stamp: ${VERSION} -->`);
 
         expect(listTreeFiles(out)).toEqual(res.files);
       } finally {

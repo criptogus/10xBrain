@@ -7,7 +7,7 @@
  *  2. classifyFileDrift names db_diverged_from_committed_head (HEAD === sources.last_commit, DB diverged)
  *     and conversion_or_crlf explicitly instead of leaking unclassified_fallback, while keeping both
  *     non-hard-safety so legacy #6693 / #8109 fallbacks still work.
- *  3. concepts/* declared db_only in gbrain.yml are not falsely skipped by ConceptDriftSkips.
+ *  3. concepts/* declared db_only in tenxbrain.yml are not falsely skipped by ConceptDriftSkips.
  *  4. persistence.drift_classifier_shadow observes sync_lag_file_ahead even with fast_import_ahead=false,
  *     keeps emitting when active switches are also ON, covers batched add_timeline_entry (submitPageMutations)
  *     and submit_job (publishMaintenancePage / publishMaintenancePages), edit_page, put_page, remember,
@@ -187,8 +187,8 @@ for (const backend of testBackends()) {
         });
       }
       await seedPageAndSync(engine, ctx, root, conceptSlug, conceptMarkdown('Initial narrative.', 'stale-hash'));
-      // Declare concepts/ as db_only in gbrain.yml and leave drifted bytes on disk.
-      writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - concepts/\n');
+      // Declare concepts/ as db_only in tenxbrain.yml and leave drifted bytes on disk.
+      writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - concepts/\n');
       writeFileSync(pagePath(root, conceptSlug), conceptMarkdown('Stale disk copy that differs.', 'stale-hash'));
 
       const chat = (async () => ({

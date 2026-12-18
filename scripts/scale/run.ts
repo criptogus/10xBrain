@@ -8,10 +8,10 @@
  *     [--calibrate]
  *
  * Generates the deterministic fixture (scripts/scale/fixture.ts) and imports
- * it into a fresh brain under a temporary GBRAIN_HOME (never ~/.gbrain):
+ * it into a fresh brain under a temporary TENX_HOME (never ~/.tenxbrain):
  * PGLite in a fresh data dir, or Postgres in a fresh database created from
  * DATABASE_URL and dropped afterwards. `--import-mode cli` (default) writes the
- * Markdown corpus once into --corpus-dir and runs the real `gbrain import`
+ * Markdown corpus once into --corpus-dir and runs the real `tenxbrain import`
  * per source, timing each file from its progress events; `--import-mode
  * content` keeps the per-page `importFromContent` loop. Then it extracts
  * links, timeline, facts and takes, writes deterministic vectors onto every
@@ -65,15 +65,15 @@ const calibrate = process.argv.includes('--calibrate');
 if (!Number.isInteger(pagesArg) || pagesArg < 20 || !Number.isInteger(seed)) usage('--pages must be an integer >= 20 and --seed an integer.');
 if (!['pglite', 'postgres'].includes(engineKind)) usage(`--engine must be pglite or postgres, got ${engineKind}.`);
 if (!['cli', 'content'].includes(importMode)) usage(`--import-mode must be cli or content, got ${importMode}.`);
-const adminUrl = process.env.DATABASE_URL ?? process.env.GBRAIN_DATABASE_URL;
+const adminUrl = process.env.DATABASE_URL ?? process.env.TENX_DATABASE_URL;
 if (engineKind === 'postgres' && !adminUrl) {
   usage('--engine postgres needs DATABASE_URL pointing at a Postgres with pgvector (the harness creates and drops a fresh database there), '
-    + 'e.g. DATABASE_URL=postgresql://<user>:<password>@localhost:5432/gbrain_test.');
+    + 'e.g. DATABASE_URL=postgresql://<user>:<password>@localhost:5432/tenxbrain_test.');
 }
 const out = resolve(flag('--out', join('.context', 'scale', `report-${engineKind}-${pagesArg}-seed${seed}.json`)));
 
 // The harness runs as a child of an out-of-process phase watchdog (scripts/scale/watchdog.ts).
-if (process.env.GBRAIN_SCALE_SUPERVISED !== '1') {
+if (process.env.TENX_SCALE_SUPERVISED !== '1') {
   const { superviseScaleRun, watchdogLimitsMs } = await import('./watchdog.ts');
   let limits;
   try { limits = watchdogLimitsMs(pagesArg); } catch (e) { usage(e instanceof Error ? e.message : String(e)); }
@@ -95,18 +95,18 @@ if (process.env.GBRAIN_SCALE_SUPERVISED !== '1') {
   }));
 }
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-scale-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-scale-'));
 console.log(`[scale] brain home: ${home}`);
 const corpusDir = resolve(flag('--corpus-dir', join(home, 'corpus')));
-const policy: GatePolicy = { enforce, enforcePlanner: PLANNER_HEALTH_ENFORCED, enforceCeilings: process.env.GBRAIN_SCALE_ENFORCE_CEILINGS === '1' };
+const policy: GatePolicy = { enforce, enforcePlanner: PLANNER_HEALTH_ENFORCED, enforceCeilings: process.env.TENX_SCALE_ENFORCE_CEILINGS === '1' };
 
 // Hermetic: a temp brain home, no database URL leaking into children, no provider keys (keyless run, no paid calls).
-process.env.GBRAIN_HOME = home;
+process.env.TENX_HOME = home;
 delete process.env.DATABASE_URL;
-delete process.env.GBRAIN_DATABASE_URL;
+delete process.env.TENX_DATABASE_URL;
 for (const key of Object.keys(process.env)) if (/_API_KEY$|_API_TOKEN$/.test(key)) delete process.env[key];
 // Time get_health's computation, not its in-process memo: a repeat call within the TTL returns the memoized counters in well under 1 ms.
-process.env.GBRAIN_HEALTH_CACHE_TTL_MS = '0';
+process.env.TENX_HEALTH_CACHE_TTL_MS = '0';
 
 const { createEngine } = await import('../../src/core/engine-factory.ts');
 const { importFromContent } = await import('../../src/core/import-file.ts');
@@ -141,7 +141,7 @@ async function closeEngine(engine: Engine): Promise<void> {
 async function freshPostgresDatabase(suffix = ''): Promise<{ url: string; drop: () => Promise<void> }> {
   const { default: postgres } = await import('#postgres');
   const admin = postgres(adminUrl!, { max: 1, onnotice: () => {} });
-  const name = `gbrain_scale_${process.pid}_${Date.now()}${suffix}`;
+  const name = `tenxbrain_scale_${process.pid}_${Date.now()}${suffix}`;
   await admin.unsafe(`CREATE DATABASE ${name}`);
   await admin.end();
   console.log(`[scale] scale database: ${name}`);
@@ -208,12 +208,12 @@ async function planOf(engine: Engine, statements: Array<{ sql: string; params: u
 }
 
 async function writeConfig(): Promise<void> {
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ ...engineConfig(), embedding_disabled: true }, null, 2) + '\n');
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ ...engineConfig(), embedding_disabled: true }, null, 2) + '\n');
 }
 
 interface CliImport { perFileMs: number[]; perFileCpuMs: number[]; result: Record<string, unknown>; wallMs: number }
-/** Run the real `gbrain import` for one source; per-file cost comes from its JSON progress ticks (one per file at interval 0). */
+/** Run the real `tenxbrain import` for one source; per-file cost comes from its JSON progress ticks (one per file at interval 0). */
 async function cliImport(sourceId: string): Promise<CliImport> {
   const sourceDir = join(corpusDir, sourceId);
   const onDisk = corpusMarkdownFiles(sourceDir).length;
@@ -228,18 +228,18 @@ async function cliImport(sourceId: string): Promise<CliImport> {
   const wallMs = performance.now() - started;
   const lastJson = stdout.trim().split('\n').reverse().find(l => l.startsWith('{'));
   if (code !== 0 || !lastJson) {
-    throw new Error(`gbrain import of source ${sourceId} exited ${code}. stdout: ${stdout.slice(-2000)} stderr: ${stderr.slice(-2000)}`);
+    throw new Error(`tenxbrain import of source ${sourceId} exited ${code}. stdout: ${stdout.slice(-2000)} stderr: ${stderr.slice(-2000)}`);
   }
   const totalFiles = Number(JSON.parse(lastJson).total_files);
   if (totalFiles !== onDisk) {
-    throw new Error(`code=scale_import_file_count: gbrain import saw ${totalFiles} of the ${onDisk} Markdown files under ${sourceDir}. `
+    throw new Error(`code=scale_import_file_count: tenxbrain import saw ${totalFiles} of the ${onDisk} Markdown files under ${sourceDir}. `
       + 'Its file listing skipped the rest (a .gitignore or hidden-path rule of an enclosing repository is the usual cause). '
       + `Fix: check \`git -C ${sourceDir} check-ignore -v .\`, or pass a --corpus-dir outside any repository.`);
   }
   const { wallMs: perFileMs, cpuMs: perFileCpuMs } = importProgressPerFile(stderr);
   const usable = perFileMs.filter((ms, i) => Number.isFinite(ms) && Number.isFinite(perFileCpuMs[i])).length;
   if (perFileMs.length !== totalFiles || usable !== totalFiles) {
-    throw new Error(`gbrain import of source ${sourceId} emitted ${usable} usable per-file progress ticks for `
+    throw new Error(`tenxbrain import of source ${sourceId} emitted ${usable} usable per-file progress ticks for `
       + `${totalFiles} files; the rate gate needs one tick per file with elapsed_ms and cpu_ms (--progress-json --progress-interval 0).`);
   }
   return { perFileMs, perFileCpuMs, result: JSON.parse(lastJson) as Record<string, unknown>, wallMs };
@@ -297,11 +297,11 @@ async function main(): Promise<FullReport> {
         const run = await cliImport(sourceId);
         const expected = fixture.pages.filter(p => p.sourceId === sourceId).length;
         if (run.result.imported !== expected || Number(run.result.errors) !== 0) {
-          throw new Error(`gbrain import of source ${sourceId} imported ${String(run.result.imported)}/${expected} with ${String(run.result.errors)} errors: ${JSON.stringify(run.result).slice(0, 2000)}`);
+          throw new Error(`tenxbrain import of source ${sourceId} imported ${String(run.result.imported)}/${expected} with ${String(run.result.errors)} errors: ${JSON.stringify(run.result).slice(0, 2000)}`);
         }
         perPage = perPage.concat(run.perFileMs);
         perPageCpu = perPageCpu.concat(run.perFileCpuMs);
-        console.log(`[scale] gbrain import --source ${sourceId}: ${expected} files in ${Math.round(run.wallMs)} ms wall`);
+        console.log(`[scale] tenxbrain import --source ${sourceId}: ${expected} files in ${Math.round(run.wallMs)} ms wall`);
       }
       engine = await openEngine();
     } else {
@@ -530,7 +530,7 @@ async function main(): Promise<FullReport> {
   const headline = ops.find(o => o.op === HEADLINE_OP)!;
   return {
     headline: { metric: `MCP search p50 at ${fixture.pages.length} brain pages, as shipped (no manual ANALYZE)`, p50_ms: headline.p50_ms },
-    harness: 'gbrain-scale', mode: enforce ? 'enforce' : 'report-only', engine: engineKind, seed, pages: fixture.pages.length,
+    harness: 'tenxbrain-scale', mode: enforce ? 'enforce' : 'report-only', engine: engineKind, seed, pages: fixture.pages.length,
     import_mode: importMode, sources: SCALE_SOURCES,
     runtime: { bun: Bun.version, platform: process.platform, arch: process.arch, cpus: navigator.hardwareConcurrency },
     policy: { planner_health: policy.enforcePlanner ? 'enforced' : 'report-only (PLANNER_HEALTH_ENFORCED=false)', ceilings: policy.enforceCeilings ? 'enforced' : 'report-only' },

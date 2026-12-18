@@ -14,12 +14,12 @@ import { executedProblems } from '../../scripts/require-executed-tests.ts';
 const REPO = join(import.meta.dir, '../..');
 
 function receiptsFor(body: string) {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-require-executed-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-require-executed-'));
   mkdirSync(join(root, 'test'));
   writeFileSync(join(root, 'test/t2.test.ts'), `import { describe, test, expect } from 'bun:test';\n${body}`);
   const receipts = join(root, 'receipts');
   const run = spawnSync('bash', [join(REPO, 'scripts/run-with-receipt.sh'), 'tier2', 'skills', '--', 'bun', 'test', '--timeout=60000', join(root, 'test/t2.test.ts')], {
-    cwd: REPO, encoding: 'utf8', env: { ...process.env, GBRAIN_NO_SNAPSHOT: '1', GBRAIN_TEST_RECEIPT_DIR: receipts },
+    cwd: REPO, encoding: 'utf8', env: { ...process.env, TENX_NO_SNAPSHOT: '1', TENX_TEST_RECEIPT_DIR: receipts },
   });
   return { root, receipts, run };
 }
@@ -29,10 +29,10 @@ const guard = (dir: string, lane = 'tier2') =>
 
 describe('require-executed-tests', () => {
   test('the keyless Tier 2 file skips everything with exit 0, and the guard fails it', () => {
-    const receipts = mkdtempSync(join(tmpdir(), 'gbrain-require-executed-t2-'));
+    const receipts = mkdtempSync(join(tmpdir(), 'tenxbrain-require-executed-t2-'));
     try {
-      const env: Record<string, string | undefined> = { ...process.env, GBRAIN_NO_SNAPSHOT: '1', GBRAIN_TEST_RECEIPT_DIR: receipts };
-      delete env.GBRAIN_TEST_KEEP_PROVIDER_KEYS;
+      const env: Record<string, string | undefined> = { ...process.env, TENX_NO_SNAPSHOT: '1', TENX_TEST_RECEIPT_DIR: receipts };
+      delete env.TENX_TEST_KEEP_PROVIDER_KEYS;
       delete env.DATABASE_URL;
       const run = spawnSync('bash', ['scripts/run-with-receipt.sh', 'tier2', 'skills', '--', 'bun', 'test', '--timeout=60000', 'test/e2e/skills.test.ts'], { cwd: REPO, encoding: 'utf8', env });
       expect(run.status, run.stdout + run.stderr).toBe(0);
@@ -81,21 +81,21 @@ describe('require-executed-tests', () => {
     const tier2 = (load(readFileSync(join(REPO, '.github/workflows/e2e.yml'), 'utf8')) as { jobs: Record<string, { steps: Step[] }> }).jobs.tier2!;
     const names = tier2.steps.map(s => s.name);
     const run = tier2.steps.find(s => s.name === 'Run Tier 2 skill tests')!;
-    expect(run.env!.GBRAIN_TEST_KEEP_PROVIDER_KEYS).toBe('1');
+    expect(run.env!.TENX_TEST_KEEP_PROVIDER_KEYS).toBe('1');
     expect(run.run).toContain('scripts/run-with-receipt.sh tier2 ');
     const check = tier2.steps.find(s => s.name === 'Require every Tier 2 test to run')!;
     expect(check.run).toBe('bun scripts/require-executed-tests.ts "$RUNNER_TEMP/receipts" tier2');
     expect(check.if).toBeUndefined();
     expect(names.indexOf('Require every Tier 2 test to run')).toBe(names.indexOf('Run Tier 2 skill tests') + 1);
-    expect(tier2.steps.find(s => s.name === 'Provider-key coverage notice')!.env!.GBRAIN_TEST_KEEP_PROVIDER_KEYS).toBe('1');
+    expect(tier2.steps.find(s => s.name === 'Provider-key coverage notice')!.env!.TENX_TEST_KEEP_PROVIDER_KEYS).toBe('1');
   });
 
   test('a graduation shard with no database env skips everything and exits 0, and the guard fails it (#8003)', () => {
-    const receipts = mkdtempSync(join(tmpdir(), 'gbrain-require-executed-grad-'));
+    const receipts = mkdtempSync(join(tmpdir(), 'tenxbrain-require-executed-grad-'));
     try {
-      const env: Record<string, string | undefined> = { ...process.env, GBRAIN_NO_SNAPSHOT: '1', GBRAIN_TEST_RECEIPT_DIR: receipts, GBRAIN_TEST_RECEIPT_LANE: 'tier1', SHARD: '1/1' };
+      const env: Record<string, string | undefined> = { ...process.env, TENX_NO_SNAPSHOT: '1', TENX_TEST_RECEIPT_DIR: receipts, TENX_TEST_RECEIPT_LANE: 'tier1', SHARD: '1/1' };
       delete env.DATABASE_URL;
-      delete env.GBRAIN_PGBOUNCER_URL;
+      delete env.TENX_PGBOUNCER_URL;
       const run = spawnSync('bash', ['scripts/run-e2e.sh', 'test/e2e/graduation-cli-history.test.ts'], { cwd: REPO, encoding: 'utf8', env });
       expect(run.status, run.stdout + run.stderr).toBe(0);
       const g = guard(receipts, 'tier1');

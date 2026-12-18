@@ -17,16 +17,16 @@ let home: string;
 let root: string;
 beforeAll(async () => {
   if (!process.env.DATABASE_URL) return;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-admin-intent-pg-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-admin-intent-pg-'));
   root = join(home, 'canonical'); mkdirSync(root);
   const isolated = await isolatedPersistencePostgres(process.env.DATABASE_URL);
   engine = isolated.engine; close = isolated.close;
   const [database] = await engine.executeRaw<{ name: string }>('SELECT current_database() AS name');
   const url = new URL(process.env.DATABASE_URL); url.pathname = `/${database.name}`;
-  mkdirSync(join(home, '.gbrain'));
+  mkdirSync(join(home, '.tenxbrain'));
   mkdirSync(join(home, 'skills'));
   writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Generic fixture skills\n');
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url.toString(), embedding_disabled: true }));
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'postgres', database_url: url.toString(), embedding_disabled: true }));
   await engine.executeRaw('UPDATE sources SET local_path=$1 WHERE id=$2', [root, 'default']);
 }, 60_000);
 afterAll(async () => {
@@ -37,16 +37,16 @@ afterAll(async () => {
 
 async function cli(args: string[]) {
   const child = Bun.spawn([process.execPath, join(import.meta.dir, '../../src/cli.ts'), ...args], {
-    cwd: home, env: { ...process.env, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-      GBRAIN_HOME: home, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0',
-      GBRAIN_SKILLS_DIR: join(home, 'skills') }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
+    cwd: home, env: { ...process.env, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+      TENX_HOME: home, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0',
+      TENX_SKILLS_DIR: join(home, 'skills') }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',
   });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { stdout, stderr, code };
 }
 
 run('real PostgreSQL hint, routine diagnosis, deliberate noninteractive administration and stale replay', async () => {
-  await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+  await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
     const initial = await writerAdminState(engine);
     const inspected = await cli(['sources', 'writer', 'status', '--json']);
     expect({ code: inspected.code, stderr: inspected.stderr }).toMatchObject({ code: 0 });
@@ -60,7 +60,7 @@ run('real PostgreSQL hint, routine diagnosis, deliberate noninteractive administ
     await expect(submitPageMutation({ engine, config: { engine: 'postgres', embedding_disabled: true }, remote: false, dryRun: false,
       sourceId: 'default', logger: { info() {}, warn() {}, error() {} } }, {
       operation: 'put_page', params: { slug: 'notes/example', content: '# Generic example' }, waitMs: 0,
-    })).rejects.toMatchObject({ code: 'owner_unavailable', detail: 'unbound_source', suggestion: expect.stringContaining('gbrain sources writer status default --json') });
+    })).rejects.toMatchObject({ code: 'owner_unavailable', detail: 'unbound_source', suggestion: expect.stringContaining('tenxbrain sources writer status default --json') });
     const identity = readFileSync(join(persistenceHome(), 'host.json'), 'utf8');
     for (const args of [['doctor', '--fast', '--json'], ['doctor', '--fast', '--fix', '--skills-dir', join(home, 'skills'), '--json']]) {
       const result = await cli(args);

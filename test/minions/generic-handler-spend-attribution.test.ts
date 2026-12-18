@@ -31,7 +31,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await engine.executeRaw('DELETE FROM mcp_spend_log');
-  await engine.executeRaw(`DELETE FROM gbrain_cycle_locks WHERE id LIKE 'gbrain-embed-backfill:%'`);
+  await engine.executeRaw(`DELETE FROM tenxbrain_cycle_locks WHERE id LIKE 'tenxbrain-embed-backfill:%'`);
 });
 
 function fakeJob(data: Record<string, unknown>): MinionJobContext {

@@ -23,7 +23,7 @@ import { testBackends } from './helpers/test-backends.ts';
 
 const backends = testBackends();
 const engines: BrainEngine[] = [];
-const dataDir = mkdtempSync(join(tmpdir(), 'gbrain-maintenance-wait-db-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-maintenance-wait-db-'));
 let closePostgres: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
@@ -43,11 +43,11 @@ afterAll(async () => {
 
 async function fixture(run: (engine: BrainEngine, sourceId: string) => Promise<void>) {
   for (const engine of engines) {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-maintenance-wait-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-maintenance-wait-'));
     const root = join(dir, 'brain'); mkdirSync(root);
     const sourceId = `wait-${randomUUID().slice(0, 8)}`;
     try {
-      await withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+      await withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
         await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.setConfig('sync.write_through', 'true');

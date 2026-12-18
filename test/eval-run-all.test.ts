@@ -18,7 +18,7 @@ import {
 let tmp: string;
 
 beforeAll(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-eval-runall-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-eval-runall-'));
 });
 
 afterAll(() => {
@@ -178,7 +178,7 @@ describe('evaluateCostGuard', () => {
 
 describe('persistRunRecord audit trail', () => {
   beforeEach(() => {
-    rmSync(join(tmp, '.gbrain-evals'), { recursive: true, force: true });
+    rmSync(join(tmp, '.tenxbrain-evals'), { recursive: true, force: true });
     rmSync(join(tmp, 'eval-results.jsonl'), { force: true });
   });
 
@@ -291,14 +291,14 @@ describe('eval run-all with a suite it does not run (CLI)', () => {
     expect(r.exitCode).toBe(1);
     const env = JSON.parse(r.stdout);
     expect(env.code).toBe('eval_suite_unwired');
-    expect(env.fix.argv.slice(0, 7)).toEqual(['gbrain', 'eval', 'longmemeval', '<dataset.jsonl>', '--mode', '<mode>', '--record']);
+    expect(env.fix.argv.slice(0, 7)).toEqual(['tenxbrain', 'eval', 'longmemeval', '<dataset.jsonl>', '--mode', '<mode>', '--record']);
     expect(env.fix.next).toBe('ask_user');
-    expect(env.fix.then.argv.slice(0, 5)).toEqual(['gbrain', 'eval', 'replay', '--mode', '<mode>']);
+    expect(env.fix.then.argv.slice(0, 5)).toEqual(['tenxbrain', 'eval', 'replay', '--mode', '<mode>']);
     expect(r.stderr).toContain('Error [eval_suite_unwired]');
     expect(existsSync(join(out, 'eval-results.jsonl'))).toBe(false);
   });
 
-  test('gbrain errors eval_suite_unwired explains the code', async () => {
+  test('tenxbrain errors eval_suite_unwired explains the code', async () => {
     const r = await runCli(['errors', 'eval_suite_unwired']);
     expect(r.exitCode).toBe(0);
     expect(r.stdout).toContain('eval_suite_unwired (caller, exit 1)');

@@ -50,14 +50,14 @@ const roots: string[] = [];
 afterEach(() => { delete doorSeams.beforeUpdateRef; resetIgnoreCandidatesForTests(); for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 /** Keeps the developer's global and system Git config and global ignore file out of the test: the filter reads what Git reads. */
 const hermetic = (fn: () => unknown) => () => {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-git-config-')));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-git-config-')));
   roots.push(home);
   return withEnv({ XDG_CONFIG_HOME: home, GIT_CONFIG_GLOBAL: join(home, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' }, async () => { await fn(); });
 };
 
 /** A repository on branch main whose files and index are at rest (no racily clean entry). */
 function repo(files: Record<string, string>): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-door-cost-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-door-cost-')));
   roots.push(root);
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'config', 'user.name', 'Example Writer'); git(root, 'config', 'user.email', 'writer@example.invalid');

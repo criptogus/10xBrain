@@ -27,7 +27,7 @@ export interface LoweredRow { table: Tiered; id: number; from: TrustTier; to: Tr
 
 const numericId = (column: string) => `(CASE WHEN ${column} ~ '^[0-9]+$' THEN ${column}::bigint END)`;
 const sourceOf = (table: Tiered) => table === 'facts' || table === 'pages' ? 'x.source_id' : '(SELECT p.source_id FROM pages p WHERE p.id = x.page_id)';
-const WRITABLE = (source: string) => `(NOT $3::boolean OR COALESCE(NULLIF(current_setting('gbrain.write_sources', true), ''), '[]')::jsonb ? ${source})`;
+const WRITABLE = (source: string) => `(NOT $3::boolean OR COALESCE(NULLIF(current_setting('tenxbrain.write_sources', true), ''), '[]')::jsonb ? ${source})`;
 const INPUT_TIER = 'COALESCE(f.trust_tier, k.trust_tier, p.trust_tier, t.trust_tier)';
 
 /** Each derived row of `table` among `ids` whose current inputs are less trusted than it: the tier it lowers to. */

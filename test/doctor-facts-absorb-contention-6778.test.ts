@@ -6,7 +6,7 @@
  * same page completed after, older than an hour, or more than 10 of them in 24 h.
  *
  * 1. Protects: deferrals that a completed job followed are information; a
- *    persistent one warns with a read-only `gbrain sources writer status` fix
+ *    persistent one warns with a read-only `tenxbrain sources writer status` fix
  *    (`run` on the CLI, relayed to the user over MCP) whose verify clears once
  *    the job completes; accepted rows never warn.
  * 2. Fails if the info reasons count toward the threshold again, or if
@@ -93,8 +93,8 @@ describe('facts_extraction_health and writer contention (#6778)', () => {
     expect(result.status).toBe('warn');
     expect(result.message).toContain('Writer contention persists (source notes-src: 2 facts write(s) deferred before admission');
     expect(result.details).toMatchObject({ persistent_writer_contention: [{ source_id: 'notes-src', deferred: 2 }] });
-    expect(result.fix).toMatchObject({ argv: ['gbrain', 'sources', 'writer', 'status', '--source', 'notes-src', '--json'], consent: [], actor: 'agent',
-      verify: { argv: ['gbrain', 'doctor', '--only', 'facts_extraction_health', '--json'] } });
+    expect(result.fix).toMatchObject({ argv: ['tenxbrain', 'sources', 'writer', 'status', '--source', 'notes-src', '--json'], consent: [], actor: 'agent',
+      verify: { argv: ['tenxbrain', 'doctor', '--only', 'facts_extraction_health', '--json'] } });
     const [cli] = finalizeCheckFixes([result], cliRenderContext());
     expect(cli.fix).toMatchObject({ next: 'run', actor: 'agent' });
     const [stdio] = finalizeCheckFixes([result], mcpRender('stdio'));
@@ -118,10 +118,10 @@ describe('fix envelope: persistent contention to a verified clear through the re
   /** Opens the journey brain's on-disk PGLite between CLI runs (never while one runs). */
   let onDisk: (run: (db: PGLiteEngine) => Promise<void>) => Promise<void>;
   beforeAll(async () => {
-    home = mkdtempSync(join(tmpdir(), 'gbrain-6778-journey-'));
-    onDisk = run => withEnv({ HOME: home, GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    home = mkdtempSync(join(tmpdir(), 'tenxbrain-6778-journey-'));
+    onDisk = run => withEnv({ HOME: home, TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const db = new PGLiteEngine();
-      await db.connect({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite') });
+      await db.connect({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite') });
       try { await run(db); } finally { await db.disconnect(); }
     });
     expect((await gb(home, ['init', '--pglite', '--no-embedding', '--json'])).exitCode).toBe(0);
@@ -134,13 +134,13 @@ describe('fix envelope: persistent contention to a verified clear through the re
     const warned = (doc.checks as Array<Record<string, any>>).find(c => c.name === 'facts_extraction_health')!;
     expect(warned.status).toBe('warn');
     expect(warned.fix.next).toBe('run');
-    expect(warned.fix.argv.slice(0, 7)).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
+    expect(warned.fix.argv.slice(0, 7)).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'default', '--json']);
     const status = await gb(home, warned.fix.argv.slice(1));
     expect(status.exitCode).toBe(0);
     oneDocument(status, 'writer status');
     // The status read changes nothing; the contention clears when the page's facts-absorb job completes.
     await onDisk(db => completedJob(db, 'default', 'notes/stuck'));
-    expect(warned.fix.verify.argv.slice(0, 5)).toEqual(['gbrain', 'doctor', '--only', 'facts_extraction_health', '--json']);
+    expect(warned.fix.verify.argv.slice(0, 5)).toEqual(['tenxbrain', 'doctor', '--only', 'facts_extraction_health', '--json']);
     const verified = oneDocument(await gb(home, warned.fix.verify.argv.slice(1)), 'doctor verify');
     const cleared = (verified.checks as Array<Record<string, any>>).find(c => c.name === 'facts_extraction_health')!;
     expect(cleared.status).toBe('ok');

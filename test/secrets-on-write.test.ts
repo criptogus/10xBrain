@@ -16,7 +16,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../src/core/engine.ts';
-import type { GBrainConfig } from '../src/core/config.ts';
+import type { TenxBrainConfig } from '../src/core/config.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { operations, OperationError, type OperationContext } from '../src/core/operations.ts';
 import { withEnv } from './helpers/with-env.ts';
@@ -29,20 +29,20 @@ let engine: BrainEngine;
 let home: string;
 const logger = { info() {}, warn() {}, error() {} };
 const remote = (): OperationContext => ({
-  engine, config: {} as GBrainConfig, logger, dryRun: false, remote: true, sourceId: 'default', transport: 'http', inboundFrameBytes: 4 * 1024 ** 2,
+  engine, config: {} as TenxBrainConfig, logger, dryRun: false, remote: true, sourceId: 'default', transport: 'http', inboundFrameBytes: 4 * 1024 ** 2,
   auth: { token: 'fixture', clientId: 'on-write', principal: { kind: 'oauth_client', id: 'on-write' }, scopes: ['read', 'write'], sourceId: 'default', allowedSources: ['default'] },
 } as unknown as OperationContext);
-const local = (): OperationContext => ({ engine, config: {} as GBrainConfig, logger, dryRun: false, remote: false, sourceId: 'default' } as unknown as OperationContext);
+const local = (): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger, dryRun: false, remote: false, sourceId: 'default' } as unknown as OperationContext);
 const call = async (ctx: OperationContext, name: string, params: Record<string, unknown>) => await op(name).handler(ctx, params) as Record<string, any>;
 
 /** Runs `fn` with secrets.on_write set to `mode` in a fresh file-plane config (undefined: no config file). */
 async function withMode<T>(mode: string | undefined, fn: () => Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(home, 'case-'));
   if (mode !== undefined) {
-    mkdirSync(join(dir, '.gbrain'), { recursive: true });
-    writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify({ secrets: { on_write: mode } }));
+    mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+    writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify({ secrets: { on_write: mode } }));
   }
-  return await withEnv({ GBRAIN_HOME: dir }, fn);
+  return await withEnv({ TENX_HOME: dir }, fn);
 }
 
 const page = async (slug: string) => (await engine.executeRaw<{ compiled_truth: string; timeline: string }>(
@@ -67,7 +67,7 @@ function expectSecretRefusal(error: OperationError) {
 }
 
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-on-write-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-on-write-'));
   engine = new PGLiteEngine();
   await engine.connect({});
   await engine.initSchema();

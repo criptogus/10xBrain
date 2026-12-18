@@ -1,6 +1,6 @@
 /**
  * Fixed probe constants, exact whole-body Markdown proof, and canonical purge
- * content hashes for `gbrain bootstrap verify` / `gbrain setup verify`.
+ * content hashes for `tenxbrain bootstrap verify` / `tenxbrain setup verify`.
  * Pure module (no filesystem, env, spawn, or raw-SQL reads).
  */
 import { createHash } from 'node:crypto';
@@ -17,7 +17,7 @@ type: concept
 
 # Bootstrap Verify Probe Entity
 
-Anchor page for the \`gbrain bootstrap verify\` graph-floor probe. Written and
+Anchor page for the \`tenxbrain bootstrap verify\` graph-floor probe. Written and
 deleted by verify; not user content.
 `;
 
@@ -28,17 +28,17 @@ type: concept
 
 # Bootstrap Verify Probe
 
-Written and deleted by \`gbrain bootstrap verify\` (fixed slug, swept on every
+Written and deleted by \`tenxbrain bootstrap verify\` (fixed slug, swept on every
 run). It links to [[${VERIFY_PROBE_ENTITY_SLUG}]] so the graph floor has a
 deterministic edge to extract.
 
 ## Facts
 
-<!--- gbrain:facts:begin -->
+<!--- tenxbrain:facts:begin -->
 | # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |
 |---|-------|------|------------|------------|------------|------------|-------------|--------|---------|
 | 1 | The bootstrap verify magic-moment token is ${VERIFY_MAGIC_TOKEN} | fact | 1.0 | world | low | | | bootstrap-verify | |
-<!--- gbrain:facts:end -->
+<!--- tenxbrain:facts:end -->
 `;
 
 const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---(?:\n|$)/;

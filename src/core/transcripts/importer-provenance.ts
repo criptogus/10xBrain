@@ -1,5 +1,5 @@
 /**
- * Which pages `gbrain transcripts ingest` wrote, read from the page's content author (persistence/content-author-schema.ts):
+ * Which pages `tenxbrain transcripts ingest` wrote, read from the page's content author (persistence/content-author-schema.ts):
  * its own module so readers (transcripts accept-fences, doctor) do not load the importer.
  */
 import { contentAuthoredBySql } from '../persistence/content-author-schema.ts';

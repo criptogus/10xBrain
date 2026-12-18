@@ -25,7 +25,7 @@ function write(relPath: string, content: string): void {
 }
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-import-metafile-'));
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-import-metafile-'));
 });
 afterEach(() => {
   rmSync(tmp, { recursive: true, force: true });

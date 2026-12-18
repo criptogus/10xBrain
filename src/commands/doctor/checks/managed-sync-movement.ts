@@ -15,11 +15,11 @@
  * #6712 PR 4b (design v3.2 §3.7): a non-company source's pending pass row
  * counts like a cursor; a pass that keeps stopping (`blocked`, a
  * `not_converged` or `settle_mismatch` streak) warns as not moving, with
- * `gbrain sync status` as the read-only fix (it also reads the checkout's HEAD).
+ * `tenxbrain sync status` as the read-only fix (it also reads the checkout's HEAD).
  * #6712 PR 4b (design v3.1 §9, DX F14): with nothing else to report, it warns when a source's newest pass found no
  * change (`up_to_date`) but took longer than the §11 target for its kind and size: an idle tick 0.5 s (1 s over
  * 100,000 pages), a full round 2 s (15 s over 100,000 pages). The message names the pass's `timings_ms`; the fix is the
- * read-only `gbrain sync status --detail`. Never a fail.
+ * read-only `tenxbrain sync status --detail`. Never a fail.
  */
 import type { Check } from '../../doctor.ts';
 import { connectedEngine, type DoctorContext, type DoctorEntry } from '../context.ts';
@@ -66,7 +66,7 @@ async function runManagedSyncMovementCheck(ctx: DoctorContext): Promise<Check[]>
       checks.push({ name: 'managed_sync_not_moving', status: 'fail', readiness_state: 'degraded', details,
         message: `${stranded.map(m => `${m.source_id} (${m.admitted} admitted request(s), no progress since ${m.last_progress_at ?? m.admitted_since})`).join('; ')}: managed sync is parked with a non-empty `
           + `write queue and no consumer for longer than the ${Math.round(first.ceiling_ms / 1000)}s ceiling, so nothing will drain it. Resuming the sync runs its own consumer beside the queue.`,
-        fix: agentFix(['gbrain', 'sync', ...((first.cursor ?? first.pass)?.resume_args ?? ['--source', first.source_id, '--no-pull'])],
+        fix: agentFix(['tenxbrain', 'sync', ...((first.cursor ?? first.pass)?.resume_args ?? ['--source', first.source_id, '--no-pull'])],
           `Resumes ${first.source_id}'s unfinished cursor with its stored options; the run consumes the queued requests itself (one drainer per source) and finishes the frozen manifest.`,
           'managed_sync_not_moving', { docs: DOCS }) });
     } else if (stuck.some(m => m.pass?.stuck)) {
@@ -75,25 +75,25 @@ async function runManagedSyncMovementCheck(ctx: DoctorContext): Promise<Check[]>
         message: `${passes.map(m => `${m.source_id} (every pass since ${m.pass!.stuck_since} stopped ${m.pass!.stuck}${m.pass!.stop_reason ? `: ${m.pass!.stop_reason}` : ''}, ${m.pass!.remaining} path(s) unsettled)`).join('; ')}: `
           + 'managed sync does not converge; the source does not reach its checkout\'s HEAD even when pages commit.'
           + (stuck.length > passes.length ? ` Also not moving: ${stuck.filter(m => !m.pass?.stuck).map(m => `${m.source_id} (since ${m.not_moving_since})`).join('; ')}.` : ''),
-        fix: agentFix(['gbrain', 'sync', 'status', '--source', first.source_id, '--json'],
+        fix: agentFix(['tenxbrain', 'sync', 'status', '--source', first.source_id, '--json'],
           'Read-only: the convergence of the source, the reason its passes stop (a hold, a blocked step or a not-converged streak) and the next step.', 'managed_sync_not_moving', { docs: DOCS }) });
     } else if (stuck.length) {
       const first = stuck[0]!;
       checks.push({ name: 'managed_sync_not_moving', status: 'warn', readiness_state: 'degraded', details,
         message: `${stuck.map(m => `${m.source_id} (since ${m.not_moving_since}${m.head?.step ? `, head at step ${m.head.step}` : ''}${m.head?.owner ? `, ${m.head.owner.kind} pid ${m.head.owner.pid}` : ''})`).join('; ')}: `
           + `managed sync data has not moved for longer than the ${Math.round(first.ceiling_ms / 1000)}s ceiling while a sync or consumer is live. The health signals are green; the data is not.`,
-        fix: agentFix(['gbrain', 'sources', 'writer', 'status', '--source', first.source_id, '--json'],
+        fix: agentFix(['tenxbrain', 'sources', 'writer', 'status', '--source', first.source_id, '--json'],
           'Read-only: names the request at the head, its step, what it waits on, the owner process and the next step (`claim.next`) on the running claim.', 'managed_sync_not_moving', { docs: DOCS }) });
     } else if (unknown.length) {
       checks.push({ name: 'managed_sync_not_moving', status: 'warn', readiness_state: 'degraded', details,
         message: `${unknown.map(m => m.source_id).join(', ')}: the managed sync backlog could not be read (${unknown[0]!.unknown?.error ?? 'no detail'}), so whether sync data moves is unknown; this is not an all-clear.`,
-        fix: agentFix(['gbrain', 'sources', 'writer', 'movement', unknown[0]!.source_id, '--json'],
-          'Read-only: reads the backlog again and judges movement over one window; if the read keeps failing, gbrain doctor --json checks the database.', 'managed_sync_not_moving', { docs: DOCS }) });
+        fix: agentFix(['tenxbrain', 'sources', 'writer', 'movement', unknown[0]!.source_id, '--json'],
+          'Read-only: reads the backlog again and judges movement over one window; if the read keeps failing, tenxbrain doctor --json checks the database.', 'managed_sync_not_moving', { docs: DOCS }) });
     } else if (slow.length) {
       checks.push({ name: 'managed_sync_not_moving', status: 'warn', details,
         message: `${slow.map(s => `${s.source_id} (its newest ${s.kind} pass found no change in ${s.duration_ms} ms, over the ${s.target_ms} ms target for a source `
           + `${s.large ? 'over' : 'up to'} ${LARGE_SOURCE_PAGES.toLocaleString('en-US')} pages; timings_ms ${JSON.stringify(s.timings_ms)})`).join('; ')}: managed sync is current but slow to confirm it.`,
-        fix: agentFix(['gbrain', 'sync', 'status', '--source', slow[0]!.source_id, '--json', '--detail'],
+        fix: agentFix(['tenxbrain', 'sync', 'status', '--source', slow[0]!.source_id, '--json', '--detail'],
           'Read-only: the newest pass (`convergence.duration_ms`, `timings_ms`) beside a fresh read of the checkout, to see which step is slow.', 'managed_sync_not_moving', { docs: DOCS }) });
     } else if (pending.length) {
       checks.push({ name: 'managed_sync_not_moving', status: 'ok', severity: 'info', details,

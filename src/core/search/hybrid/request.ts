@@ -8,7 +8,7 @@ import { normalizeChainSlots } from '../relational-chain.ts';
 import type { BrainEngine } from '../../engine.ts';
 import { perArmPoolLimit } from '../eval-pool-depth.ts';
 import type { DegradedStageEntry, HybridSearchMeta, SearchOpts, SearchResult } from '../../types.ts';
-import { type GBrainConfig, loadConfigWithEngine } from '../../config.ts';
+import { type TenxBrainConfig, loadConfigWithEngine } from '../../config.ts';
 import { type HybridSearchOpts, PRE_FUSION_POOL_FLOOR, compiledTruthFusionBoost } from '../hybrid.ts';
 import type { IdentityTierOpts } from '../alias-hop.ts';
 import { type IntentWeights, applyAliasMentionBoost, applyExactMatchBoost, applyQualifiedTitleBoost, applyTitleMentionBoost, weightsForIntent } from '../intent-weights.ts';
@@ -69,7 +69,7 @@ export interface HybridRequest {
   opts: HybridSearchOpts | undefined;
   modeInput: ResolveSearchModeInput;
   resolvedMode: ResolvedSearchKnobs;
-  cfgForColumn: GBrainConfig | null;
+  cfgForColumn: TenxBrainConfig | null;
   resolvedCol: ReturnType<typeof resolveEmbeddingColumn>;
   limit: number;
   offset: number;
@@ -118,7 +118,7 @@ export interface HybridRequest {
   timer: StageTimer;
 }
 
-const DEBUG = process.env.GBRAIN_SEARCH_DEBUG === '1';
+const DEBUG = process.env.TENX_SEARCH_DEBUG === '1';
 
 /**
  * #9921: a non-positive limit reads as unset (the mode default, as limit 0 already does) and a negative offset as 0,
@@ -410,7 +410,7 @@ export async function applyIdentityBoosts(req: HybridRequest, list: SearchResult
 }
 
   // A throwing user callback must never break the search hot path — onMeta
-  // is a public surface (gbrain/search/hybrid) so a third-party closure bug
+  // is a public surface (tenxbrain/search/hybrid) so a third-party closure bug
   // shouldn't take down query/search responses.
   //
   // v0.32.3 search-lite: every emitMeta call ALSO records to the in-process

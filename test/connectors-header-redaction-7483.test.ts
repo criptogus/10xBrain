@@ -49,14 +49,14 @@ afterAll(async () => { await engine.disconnect(); });
 beforeEach(async () => {
   await resetPgliteState(engine);
   if (home) rmSync(home, { recursive: true, force: true });
-  home = mkdtempSync(join(tmpdir(), 'gbrain-connector-7483-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-connector-7483-'));
 });
 
 function env<T>(fn: () => Promise<T>): Promise<T> {
   return withEnv({
-    GBRAIN_HOME: home,
-    GBRAIN_CONNECTOR_CHATGPT_COOKIE: undefined, GBRAIN_CONNECTOR_CHATGPT_TOKEN: undefined,
-    GBRAIN_CONNECTOR_CLAUDE_COOKIE: undefined, GBRAIN_CONNECTOR_CLAUDE_TOKEN: undefined,
+    TENX_HOME: home,
+    TENX_CONNECTOR_CHATGPT_COOKIE: undefined, TENX_CONNECTOR_CHATGPT_TOKEN: undefined,
+    TENX_CONNECTOR_CLAUDE_COOKIE: undefined, TENX_CONNECTOR_CLAUDE_TOKEN: undefined,
   }, fn);
 }
 

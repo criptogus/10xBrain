@@ -9,5 +9,5 @@
 {"intent":"I want to reason over a domain corpus, not just similarity-search it — graph the citations","expected_skill":"citation-graph-ingest"}
 {"intent":"Fix broken citations in my essay pages","expected_skill":"citation-fixer"}
 {"intent":"Verify this academic claim from the book against the original paper","expected_skill":"academic-verify"}
-{"intent":"Just walk one hop out from doc-a-example with the gbrain graph CLI","expected_skill":null}
+{"intent":"Just walk one hop out from doc-a-example with the 10xbrain graph CLI","expected_skill":null}
 {"intent":"Audit how the ingested court documents cite each other — build a reference graph of it","expected_skill":"citation-graph-ingest","ambiguous_with":["citation-fixer"]}

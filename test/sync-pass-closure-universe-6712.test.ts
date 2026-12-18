@@ -41,7 +41,7 @@ const VARIANTS: Array<[string, string, SyncSelection]> = [
 const episode = (selection: SyncSelection): PassEpisode => ({ opened_at: '2026-01-01T00:00:00Z', selection, inherited: { noEmbed: true, noExtract: true, noSchemaPack: false, from: 'flag' } });
 
 test('an episode closes without the walk exactly when the universes are equal, and always as the walk says', async () => {
-  const gitRoot = mkdtempSync(join(tmpdir(), 'gbrain-closure-universe-'));
+  const gitRoot = mkdtempSync(join(tmpdir(), 'tenxbrain-closure-universe-'));
   try {
     git(gitRoot, 'init', '-q');
     for (const file of FILES) { mkdirSync(join(gitRoot, dirname(file)), { recursive: true }); writeFileSync(join(gitRoot, file), `${file}\n`); }

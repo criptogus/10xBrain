@@ -1,10 +1,10 @@
 /**
- * `gbrain engine shadow reseed --plan | --yes --expect <plan_hash>`: the one command that replaces the four manual reseed
+ * `tenxbrain engine shadow reseed --plan | --yes --expect <plan_hash>`: the one command that replaces the four manual reseed
  * steps (stop --delete, seed, start --plan, start --yes --expect) when a shadow copy has to be seeded again.
  *
  * `--plan` prints the steps and a `plan_hash` and writes nothing. `--yes --expect <hash>` stops shadow mode when it is on,
  * moves the old store and seed.json under `<shadow dir>/retired/<date-time>/` (nothing is deleted; the ledger, reports and
- * drills stay), runs the same seed as `gbrain engine shadow seed` and, when shadow mode was on, starts it again with the
+ * drills stay), runs the same seed as `tenxbrain engine shadow seed` and, when shadow mode was on, starts it again with the
  * sample rates and queue bound state.json recorded. Every refusal comes before the first change.
  *
  * One reseed runs at a time per brain: after the hash is confirmed the command takes the shadow directory's exclusive
@@ -136,12 +136,12 @@ function refusal(reason: RefusalReason, message: string, suggestion: string, fix
   return opError('shadow_reseed_refused', message, suggestion, { reason, why: message, docs: RESEED_DOCS, fix, retryable });
 }
 
-const planFix = (why: string): Action => ({ argv: ['gbrain', 'engine', 'shadow', 'reseed', '--plan', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: RESEED_DOCS, why });
+const planFix = (why: string): Action => ({ argv: ['tenxbrain', 'engine', 'shadow', 'reseed', '--plan', '--json'], consent: [], actor: 'agent', requires_exclusive: false, docs: RESEED_DOCS, why });
 const userFix = (why: string, user_message: string): Action => ({ ask_user: true, consent: [], actor: 'user', requires_exclusive: false, docs: RESEED_DOCS, why, user_message });
 
 /** The refusal of an authoritative Rust brain: the swap's result must be confirmed by the owner before any store is touched. */
 export function authoritativeError(): OperationError {
-  const message = 'this brain is on the Rust engine: its Rust store is authoritative, and gbrain engine shadow reseed never deletes or replaces an authoritative Rust brain';
+  const message = 'this brain is on the Rust engine: its Rust store is authoritative, and tenxbrain engine shadow reseed never deletes or replaces an authoritative Rust brain';
   return refusal('authoritative_store', `The reseed is refused: ${message}. Nothing was changed.`,
     'Confirm an authoritative primary first: ask the brain owner which brain is the primary (the one holding the only copy of the data) before any reseed; a reseed only ever replaces a shadow copy of another brain.',
     userFix(message, 'This brain runs on the Rust engine, so its Rust store is the real brain, not a shadow copy. A reseed never deletes or replaces it. Can you confirm which brain is the authoritative primary before anything is reseeded? Nothing was changed.'));
@@ -169,16 +169,16 @@ function sizingError(s: Extract<SeedSizing, { ok: false }>): OperationError {
   if (s.kind === 'fingerprint') {
     return refusal('fingerprint_context', `The reseed is refused: ${s.code.replace(/; no rows were imported$/, '')}, so a new seed could not be written. Shadow mode and the old store were not changed.`,
       'Run the shadow seed only against a primary on C.UTF-8 or en_US.UTF-8 whose fingerprint functions match this build (see docs/ENGINES.md#shadow-reseed).',
-      { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: reports the brain and addon state.' });
+      { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: reports the brain and addon state.' });
   }
   const message = `the new seed's size could not be estimated (${s.code}), so it is not known whether the volume holding the shadow directory has room for a new store beside the old one`;
-  return refusal('disk_space', `The reseed is refused: ${message}. Nothing was changed.`, `Check that the brain opens and its tables can be counted (gbrain doctor), then run ${COMMAND} --plan again.`,
-    { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: reports the brain and addon state.' }, true);
+  return refusal('disk_space', `The reseed is refused: ${message}. Nothing was changed.`, `Check that the brain opens and its tables can be counted (tenxbrain doctor), then run ${COMMAND} --plan again.`,
+    { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: reports the brain and addon state.' }, true);
 }
 
 function addonError(detail: string): OperationError {
   return refusal('addon_unavailable', `The reseed is refused: the Rust engine addon cannot be loaded (${detail}), so a new seed could not be written. Nothing was changed.`,
-    'Run gbrain doctor to check the installed addon, then run the reseed again.', { argv: ['gbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: reports the addon state.' }, true);
+    'Run tenxbrain doctor to check the installed addon, then run the reseed again.', { argv: ['tenxbrain', 'doctor', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: reports the addon state.' }, true);
 }
 
 /** The brain, or the PostgreSQL schema it resolves to, is not the one the plan (or the progress file of a stopped run) was made for. */
@@ -193,7 +193,7 @@ function brainChangedError(): OperationError {
 function unopenableError(openCode: string): OperationError {
   if (openCode === 'brain_changed') return brainChangedError();
   return refusal('brain_unopenable', `The reseed is refused: the brain could not be opened (${openCode}), so a new seed could not be read. Nothing was changed.`,
-    `${openCode === 'pglite_busy' ? 'Stop `gbrain serve` and any other process holding this brain, then ' : 'Fix the brain connection, then '}run the same command again.`, planFix('Prints the current plan; writes nothing.'), true);
+    `${openCode === 'pglite_busy' ? 'Stop `tenxbrain serve` and any other process holding this brain, then ' : 'Fix the brain connection, then '}run the same command again.`, planFix('Prints the current plan; writes nothing.'), true);
 }
 
 const store = (key: string): string => shown(key, 'store');
@@ -352,11 +352,11 @@ async function holdAndRelease(r: Run, expectSeedId?: string): Promise<StoreProbe
 function probeRefusal(r: Run, probe: StoreProbe, heldIsOk: boolean): number | null {
   const { brain } = r;
   if (probe.kind === 'no_addon') return refuse(addonError(probe.detail), r.opts.json, r.top);
-  // The move is safe only under the store's own lock. A store this build cannot open (a newer format, which a newer gbrain
+  // The move is safe only under the store's own lock. A store this build cannot open (a newer format, which a newer tenxbrain
   // may still have open, or a damaged one) gives no lock to hold, so it is never moved.
   if (probe.kind === 'unreadable') {
     return refuse(refusal('store_unreadable', `The reseed is refused: this build cannot open the Rust store (${store(brain.key)}), so it cannot hold the store's lock while it moves it. Nothing was changed.`,
-      'Stop any other gbrain that uses this store, and upgrade gbrain if a newer version wrote it, then run the same command again.', planFix('Prints the current plan; writes nothing.')), r.opts.json, r.top);
+      'Stop any other tenxbrain that uses this store, and upgrade tenxbrain if a newer version wrote it, then run the same command again.', planFix('Prints the current plan; writes nothing.')), r.opts.json, r.top);
   }
   if (probe.kind === 'seed_mismatch') return refuse(foundRefusal(storeMismatchRefusal(brain.key, r.facts.newSeedId ?? '(unknown)')), r.opts.json, r.top);
   if (probe.kind === 'held' && !heldIsOk) {
@@ -603,7 +603,7 @@ async function restartAndFinish(r: Run, record: ReturnType<typeof readSeedRecord
   if (now?.enabled === true && !(settings && isOwnStart(now, settings, record))) {
     const why = settings ? 'with other settings than the recorded ones' : 'although shadow mode was off when the reseed began';
     const then = settings ? 'starts shadow mode with the recorded settings and finishes' : 'finishes and leaves shadow mode off';
-    return stopped(r, 'shadow_started_elsewhere', `the new seed is finished${record ? ` (${record.seed_id})` : ''}, but another command started shadow mode during the reseed ${why}. Run gbrain engine shadow stop, then run the same command again: it ${then}.`);
+    return stopped(r, 'shadow_started_elsewhere', `the new seed is finished${record ? ` (${record.seed_id})` : ''}, but another command started shadow mode during the reseed ${why}. Run tenxbrain engine shadow stop, then run the same command again: it ${then}.`);
   }
   if (settings) {
     // A run that stopped after state.json went on with this reseed's own settings has nothing left to start.

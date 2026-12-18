@@ -2,7 +2,7 @@
  * A Rust-engine stand-in over a SQL engine: every BrainEngine member the Rust store does not serve refuses with the same
  * typed `engine_capability_missing` the Rust engine raises (src/core/rust-engine/members.ts names each member's
  * capability), before any work. The served members run on the wrapped engine. It lets a case find the callers that
- * still reach a refused member without building the addon; the Rust arm (GBRAIN_TEST_RUST_ARM=1) is the real check.
+ * still reach a refused member without building the addon; the Rust arm (TENX_TEST_RUST_ARM=1) is the real check.
  */
 import type { BrainEngine } from '../../src/core/engine.ts';
 import type { Capability } from '../../src/core/engine-capabilities.ts';

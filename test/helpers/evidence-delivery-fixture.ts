@@ -69,14 +69,14 @@ export async function captureOffPath(engine: BrainEngine): Promise<Record<string
     await run(`recall${tag}`, 'recall', { query: 'ocelot', ...variant });
     await run(`recall-budget${tag}`, 'recall', { query: 'ocelot', budget_tokens: 1500, budget_policy: 'query_first', ...variant });
   }
-  // The stdio dispatcher appends a once-per-process monthly backup notice when GBRAIN_HOME holds a warn
+  // The stdio dispatcher appends a once-per-process monthly backup notice when TENX_HOME holds a warn
   // backup-status.json (an earlier file's sync or serve leaves one in the shared test home). That notice is host
   // posture, not search output, so the off-path capture runs with the backup check off.
-  await withEnv({ GBRAIN_BACKUP_CHECK: '0' }, async () => {
+  await withEnv({ TENX_BACKUP_CHECK: '0' }, async () => {
     for (const name of ['search', 'query', 'recall']) {
       const res = await dispatchToolCall(engine, name, { query: 'ocelot', ...(name === 'query' ? { expand: false } : {}) },
         { remote: true, transport: 'stdio', sourceId: 'default' });
-      // Agent contract v1 notices (extra prefixed blocks + _meta.gbrain_notices, e.g. degraded_recall on this
+      // Agent contract v1 notices (extra prefixed blocks + _meta.tenxbrain_notices, e.g. degraded_recall on this
       // keyless corpus) are additive and pinned in test/mcp-notice-channels.test.ts; the off path compares the rest.
       out[`mcp-${name}`] = offPathMcpBytes(res);
     }
@@ -95,7 +95,7 @@ export async function captureOffPath(engine: BrainEngine): Promise<Record<string
 
 /**
  * One MCP result as the off path compares it: notice blocks and
- * `_meta.gbrain_notices` removed. Which call carries a once-per-process
+ * `_meta.tenxbrain_notices` removed. Which call carries a once-per-process
  * notice depends on what ran earlier in the process (dedupe ledger, queued
  * hop and drain notices), so a `_meta` holding only notices is dropped
  * rather than left as `{}`.
@@ -103,9 +103,9 @@ export async function captureOffPath(engine: BrainEngine): Promise<Record<string
 export function offPathMcpBytes(res: { content: { type: string; text: string }[]; _meta?: Record<string, unknown> }): string {
   // Cat 40 Hard F2's keyword count line and fields and F4's row-date line are additive too
   // (pinned in test/search-keyword-paging.test.ts and test/search-date-labels.test.ts).
-  const content = res.content.filter(c => !/^\[gbrain (notice |search\] |dates\] )/.test(c.text));
+  const content = res.content.filter(c => !/^\[tenxbrain (notice |search\] |dates\] )/.test(c.text));
   // GBRA-231's additive `_meta.access` (the caller's applied view) is pinned in test/access-on-behalf-of.test.ts.
-  const { gbrain_notices: _notices, access: _access, ...meta } = res._meta ?? {};
+  const { tenxbrain_notices: _notices, access: _access, ...meta } = res._meta ?? {};
   if (meta.retrieval) meta.retrieval = withoutCounts(withoutTimings(meta.retrieval) as Record<string, unknown>);
   return JSON.stringify({ ...res, content, ...(res._meta ? { _meta: Object.keys(meta).length > 0 ? meta : undefined } : {}) });
 }

@@ -13,7 +13,7 @@ import { serializePageToMarkdown } from '../src/core/markdown.ts';
 import { emptyFenceBlock } from '../src/core/generations/fence.ts';
 
 let engine: PGLiteEngine;
-const root = mkdtempSync(join(tmpdir(), 'gbrain-semantic-pages-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-semantic-pages-'));
 const sourceId = 'semantic-pages-test';
 let ctx: OperationContext;
 const submit = (operation: string, params: Record<string, unknown>) => submitPageMutation(ctx, { operation, params: { request_id: randomUUID(), ...params } });

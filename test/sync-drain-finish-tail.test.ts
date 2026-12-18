@@ -60,12 +60,12 @@ describe('in-pass governor: no tail inside the pass', () => {
   });
 });
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-finish-tail-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-finish-tail-'));
 let engine: BrainEngine;
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 beforeAll(async () => { const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engine = lite; }, 120_000);
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
+  await withEnv({ TENX_HOME: home }, async () => { await disposePersistenceConsumer(engine); await engine.disconnect(); });
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -83,7 +83,7 @@ async function source(): Promise<string> {
 }
 const stale = (sourceId: string) => engine.countStalePagesForExtraction({ sourceId });
 
-test('the tail runs after the drain lease is released: a second sync takes the lease while the first one\'s links still run (PGLite)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('the tail runs after the drain lease is released: a second sync takes the lease while the first one\'s links still run (PGLite)', async () => withEnv({ TENX_HOME: home }, async () => {
   const id = await source();
   const count = engine.countStalePagesForExtraction.bind(engine);
   let entered: () => void = () => {};
@@ -118,7 +118,7 @@ test('the tail runs after the drain lease is released: a second sync takes the l
   }
 }), 120_000);
 
-test('a tail that never ran after its checkpoint committed stays owed and the next sync runs it; the failed one carries a degraded notice (PGLite)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a tail that never ran after its checkpoint committed stays owed and the next sync runs it; the failed one carries a degraded notice (PGLite)', async () => withEnv({ TENX_HOME: home }, async () => {
   const id = await source();
   let fired = 0;
   installFaultHook(point => { if (point === 'sync:tail_started' && fired++ === 0) throw new Error('injected death between the checkpoint commit and the tail'); });
@@ -127,7 +127,7 @@ test('a tail that never ran after its checkpoint committed stays owed and the ne
     expect(fired).toBe(1);
     expect(first.drain?.outcome).toBe('synced');
     expect(first.status).toBe('first_sync');
-    expect(first.tail).toMatchObject({ status: 'failed', runs: 1, notice: { code: 'sync_tail_degraded', kind: 'degraded', fix: { argv: ['gbrain', 'extract', '--stale', '--source-id', id] } } });
+    expect(first.tail).toMatchObject({ status: 'failed', runs: 1, notice: { code: 'sync_tail_degraded', kind: 'degraded', fix: { argv: ['tenxbrain', 'extract', '--stale', '--source-id', id] } } });
     expect(first.links).toBeUndefined();
     const owed = await readSyncTail(engine, id);
     expect(owed?.map(item => ({ changed: item.changed, extract: item.extract }))).toEqual([{ changed: 2, extract: true }]);
@@ -142,7 +142,7 @@ test('a tail that never ran after its checkpoint committed stays owed and the ne
   } finally { installFaultHook(undefined); }
 }), 120_000);
 
-test('a --no-extract run owes statistics only, and a run past its deadline defers the links with the notice (PGLite)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a --no-extract run owes statistics only, and a run past its deadline defers the links with the notice (PGLite)', async () => withEnv({ TENX_HOME: home }, async () => {
   const id = await source();
   const result = await performSync(engine, { sourceId: id, noPull: true, noEmbed: true, noExtract: true, drain: true });
   expect(result.tail).toMatchObject({ status: 'done', statistics: 'refreshed' });
@@ -167,7 +167,7 @@ test('a --no-extract run owes statistics only, and a run past its deadline defer
   expect(await runSyncTail(unreadable, id)).toMatchObject({ status: 'failed', runs: 0, notice: { code: 'sync_tail_degraded', kind: 'degraded' } });
 }), 120_000);
 
-test('a tail cut short reports only the imported pages it left underived, never the source\'s older stale backlog (PGLite)', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test('a tail cut short reports only the imported pages it left underived, never the source\'s older stale backlog (PGLite)', async () => withEnv({ TENX_HOME: home }, async () => {
   const id = await source();
   await performSync(engine, { sourceId: id, noPull: true, noEmbed: true, noExtract: true, drain: true });
   expect(await stale(id)).toBe(2);
@@ -197,7 +197,7 @@ test('a tail cut short reports only the imported pages it left underived, never 
   await recordPassTail(engine, id, twoMore.pass!.pass_id, { changed: 2, extract: true, since: twoMoreSince });
   const cut = await runSyncTail(slowFirst(1_000), id, { budgetMs: 1_000 });
   expect(cut?.links).toMatchObject({ pages: 1 });
-  expect(cut).toMatchObject({ status: 'truncated', notice: { code: 'sync_tail_degraded', fix: { argv: ['gbrain', 'extract', '--stale', '--source-id', id] } } });
+  expect(cut).toMatchObject({ status: 'truncated', notice: { code: 'sync_tail_degraded', fix: { argv: ['tenxbrain', 'extract', '--stale', '--source-id', id] } } });
   expect(cut?.notice?.why).toContain('with 1 imported page(s) not yet derived');
   // One imported page, derived before the deadline, with the older backlog still stale: the tail is done.
   writeFileSync(join(root, 'notes', 'n4.md'), '---\ntitle: n4\n---\nSee [[notes/n0]].\n');

@@ -143,7 +143,7 @@ export async function contextPackProfile(ctx: OperationContext, sources: string[
 
 type Line = { kind: 'constraints' | 'facets' | 'preferences' | 'relationships' | 'notice'; item: ProfileFact | ProfileRelationship | null; line: string };
 const PROFILE_PARTIAL_LINE = '- [notice] This profile may be incomplete: some of it could not be read (too many facts on the page, or a failed read).';
-const privateHiddenLine = (n: number) => `- [notice] ${n} private profile fact${n === 1 ? ' is' : 's are'} hidden from this credential (allergies are private by default): it is not bound to the brain owner, so a missing allergy or constraint here does not mean none. The owner binds it with gbrain access owner set <member>.`;
+const privateHiddenLine = (n: number) => `- [notice] ${n} private profile fact${n === 1 ? ' is' : 's are'} hidden from this credential (allergies are private by default): it is not bound to the brain owner, so a missing allergy or constraint here does not mean none. The owner binds it with tenxbrain access owner set <member>.`;
 
 /**
  * Packs the profile into `budget` tokens (null: no cap): constraints first, then facets, unfaceted preferences and

@@ -276,7 +276,7 @@ describe('the transcript jobs end to end (repo-less PGLite, written by the real 
   });
 
   test('the repasted_context command only reads: it never writes the paste or puts it in a shell argument', () => {
-    expect(CORE_COMMAND.repasted_context).toBe('gbrain get <a page from the brief>');
+    expect(CORE_COMMAND.repasted_context).toBe('tenxbrain get <a page from the brief>');
     expect(CORE_COMMAND.repasted_context).not.toMatch(/"|--|capture|remember/);
   });
 
@@ -286,7 +286,7 @@ describe('the transcript jobs end to end (repo-less PGLite, written by the real 
       mkdirSync(join(home, 'skills'));
       writeFileSync(join(home, 'skills', 'RESOLVER.md'), '# Resolver\n');
       const argv = CORE_COMMAND.repeat_task.replace('<name>', 'upload-test-fixer').replace('<what the task does>', 'Fixes the flaky upload tests').split(/ (?=(?:[^"]*"[^"]*")*[^"]*$)/).map(a => a.replace(/^"|"$/g, '')).slice(1);
-      const r = spawnSync('bun', ['run', join(import.meta.dir, '..', 'src', 'cli.ts'), ...argv, '--skills-dir', join(home, 'skills')], { cwd: home, encoding: 'utf8', env: { ...process.env, GBRAIN_HOME: home } });
+      const r = spawnSync('bun', ['run', join(import.meta.dir, '..', 'src', 'cli.ts'), ...argv, '--skills-dir', join(home, 'skills')], { cwd: home, encoding: 'utf8', env: { ...process.env, TENX_HOME: home } });
       expect(r.status).toBe(0);
       expect(r.stdout).toContain('--dry-run');
       expect(existsSync(join(home, 'skills', 'upload-test-fixer'))).toBe(false);

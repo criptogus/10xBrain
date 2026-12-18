@@ -1,19 +1,19 @@
 /**
- * The events gbrain offers Wakeshift (plan D2, D3): `gbrain.job.finished`, a
+ * The events tenxbrain offers Wakeshift (plan D2, D3): `tenxbrain.job.finished`, a
  * minion job reaching completed, failed, dead or cancelled;
- * `gbrain.write.settled`, a write request reaching committed, failed,
- * conflict or cancelled; `gbrain.cron.finished`, a registered cron's run
- * reported by `gbrain wakeshift emit`. Every event is personal (only the
+ * `tenxbrain.write.settled`, a write request reaching committed, failed,
+ * conflict or cancelled; `tenxbrain.cron.finished`, a registered cron's run
+ * reported by `tenxbrain wakeshift emit`. Every event is personal (only the
  * named subscription gets an occurrence) and deleted on delivery. The payload is a pointer: ids, status,
  * kind, times and the exact next call. Never page text, titles or slugs, so a
  * wake cannot widen readable_by, folder rules or private pages; the agent's
- * follow-up read goes through gbrain's own access checks.
+ * follow-up read goes through tenxbrain's own access checks.
  */
 import { createHash } from 'node:crypto';
 
-export const JOB_FINISHED = 'gbrain.job.finished';
-export const WRITE_SETTLED = 'gbrain.write.settled';
-export const CRON_FINISHED = 'gbrain.cron.finished';
+export const JOB_FINISHED = 'tenxbrain.job.finished';
+export const WRITE_SETTLED = 'tenxbrain.write.settled';
+export const CRON_FINISHED = 'tenxbrain.cron.finished';
 
 const JOB_PAYLOAD = {
   type: 'object',
@@ -59,7 +59,7 @@ const CRON_PAYLOAD = {
   additionalProperties: false,
 } as const;
 
-/** The manifest `gbrain wakeshift enable` merges (POST /manifest/merge); topic as the SDK would build it. */
+/** The manifest `tenxbrain wakeshift enable` merges (POST /manifest/merge); topic as the SDK would build it. */
 export function wakeshiftManifest(): { events: Record<string, unknown>[] } {
   const event = (name: string, description: string, arg: string, argSchema: Record<string, unknown>, payload: unknown) => ({
     name, description,
@@ -68,11 +68,11 @@ export function wakeshiftManifest(): { events: Record<string, unknown>[] } {
   });
   return {
     events: [
-      event(JOB_FINISHED, 'A gbrain background job you are watching reached completed, failed, dead or cancelled. The payload is a pointer: call get_job with the id for the result.',
+      event(JOB_FINISHED, 'A tenxbrain background job you are watching reached completed, failed, dead or cancelled. The payload is a pointer: call get_job with the id for the result.',
         'job', { type: 'integer', minimum: 1 }, JOB_PAYLOAD),
-      event(WRITE_SETTLED, 'A gbrain write request you are watching reached committed, failed, conflict or cancelled. The payload is a pointer: call get_write_request with the id for the receipt.',
+      event(WRITE_SETTLED, 'A tenxbrain write request you are watching reached committed, failed, conflict or cancelled. The payload is a pointer: call get_write_request with the id for the receipt.',
         'request_id', { type: 'string', pattern: '^[0-9a-f-]{36}$' }, WRITE_PAYLOAD),
-      event(CRON_FINISHED, 'A scheduled gbrain cron you are watching reported its run as ok or failed. The payload names the cron and the status; read its output where the cron writes it.',
+      event(CRON_FINISHED, 'A scheduled tenxbrain cron you are watching reported its run as ok or failed. The payload names the cron and the status; read its output where the cron writes it.',
         'name', { type: 'string', pattern: '^[a-z0-9._-]{1,64}$' }, CRON_PAYLOAD),
     ],
   };
@@ -83,7 +83,7 @@ export function wakeshiftManifestHash(): string {
   return createHash('sha256').update(JSON.stringify(wakeshiftManifest())).digest('hex').slice(0, 16);
 }
 
-/** A cron name as gbrain stores it: lowercased, any run of other characters folded to '-', at most 64 characters; null when nothing is left. */
+/** A cron name as tenxbrain stores it: lowercased, any run of other characters folded to '-', at most 64 characters; null when nothing is left. */
 export function cronName(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const name = raw.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
@@ -143,8 +143,8 @@ export function jobWake(jobId: number, job: JobSnapshot | null): { payload: Reco
   return {
     payload: { job: jobId, ...(job?.name ? { name: job.name.slice(0, 100) } : {}), status, started_at: started, finished_at: finished, duration_ms: duration, next },
     text: status === 'gone'
-      ? `gbrain: job ${jobId} ${PHRASE.gone}. Call list_jobs to see recent jobs.`
-      : `gbrain: job ${jobId}${kind} ${PHRASE[status] ?? status}${took}. Call get_job ${jobId} for the result.`,
+      ? `tenxbrain: job ${jobId} ${PHRASE.gone}. Call list_jobs to see recent jobs.`
+      : `tenxbrain: job ${jobId}${kind} ${PHRASE[status] ?? status}${took}. Call get_job ${jobId} for the result.`,
   };
 }
 
@@ -176,8 +176,8 @@ export function writeWake(requestId: string, req: WriteSnapshot | null): { paylo
       accepted_at: iso(req?.created_at ?? null), settled_at: iso(req?.settled_at ?? null), next,
     },
     text: state === 'gone'
-      ? `gbrain: write request ${requestId} settled; its receipt is no longer kept. Call list_write_requests to see recent ones.`
-      : `gbrain: write request ${requestId}${op} ${WRITE_PHRASE[state] ?? state}. Call get_write_request ${requestId} for the receipt.`,
+      ? `tenxbrain: write request ${requestId} settled; its receipt is no longer kept. Call list_write_requests to see recent ones.`
+      : `tenxbrain: write request ${requestId}${op} ${WRITE_PHRASE[state] ?? state}. Call get_write_request ${requestId} for the receipt.`,
   };
 }
 
@@ -193,6 +193,6 @@ export function cronWake(name: string, run: CronRun): { payload: Record<string, 
   const next = `watch_cron ${name} to hear about its next run`;
   return {
     payload: { name, status: run.status, finished_at: iso(run.finished_at), next },
-    text: `gbrain: cron ${name} finished ${run.status === 'ok' ? 'ok' : 'with a failure'}${iso(run.finished_at) ? ` at ${iso(run.finished_at)!.slice(0, 16).replace('T', ' ')} UTC` : ''}. Read its output where it writes it; call watch_cron ${name} to hear about the next run.`,
+    text: `tenxbrain: cron ${name} finished ${run.status === 'ok' ? 'ok' : 'with a failure'}${iso(run.finished_at) ? ` at ${iso(run.finished_at)!.slice(0, 16).replace('T', ' ')} UTC` : ''}. Read its output where it writes it; call watch_cron ${name} to hear about the next run.`,
   };
 }

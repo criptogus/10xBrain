@@ -5,13 +5,13 @@ someone who still reads them. Without this step, a page whose `readable_by` name
 member: it stays on the brain, the owner still reads it on the brain host, and no teammate's key can find it.
 
 ```bash
-gbrain access member disable bob-example           # their keys stop working on the next request
-gbrain access member handover bob-example           # preview: writes nothing
-gbrain access member handover bob-example --yes --expect <plan_hash>
+10xbrain access member disable bob-example           # their keys stop working on the next request
+10xbrain access member handover bob-example           # preview: writes nothing
+10xbrain access member handover bob-example --yes --expect <plan_hash>
 ```
 
 It works the same on a brain with no Git repository (labels and rules are written to the database) and on a Git-backed
-source (page files and `.gbrain/access.yml` are committed through the usual writers).
+source (page files and `.tenxbrain/access.yml` are committed through the usual writers).
 
 ## What the preview shows
 
@@ -49,15 +49,15 @@ that changed since the preview is skipped and listed, and the rest are written. 
 - A run that skipped or failed an item exits 1 with `handover_partial`. Run the same command again: it resumes, and
   items already written count as done.
 - On a Git-backed source the page files are committed in the background. The handover reads `publishing` until they
-  are; `gbrain access member handover --status <id>` settles it to `applied` (or `partial`).
+  are; `10xbrain access member handover --status <id>` settles it to `applied` (or `partial`).
 
 ## Undo
 
-Once the member is enabled again (`gbrain access member enable bob-example`):
+Once the member is enabled again (`10xbrain access member enable bob-example`):
 
 ```bash
-gbrain access member handover bob-example --undo <handover id>             # preview
-gbrain access member handover bob-example --undo <handover id> --yes --expect <plan_hash>
+10xbrain access member handover bob-example --undo <handover id>             # preview
+10xbrain access member handover bob-example --undo <handover id> --yes --expect <plan_hash>
 ```
 
 Undo puts back each page's and rule's recorded readers and reverses rebinds. A page edited since the handover keeps
@@ -86,7 +86,7 @@ the request log.
 
 ## Finding pages no member reads
 
-`gbrain doctor` runs `access_pages_read_by_nobody`. It lists pages no enabled member reads remotely: a leaver's own
+`10xbrain doctor` runs `access_pages_read_by_nobody`. It lists pages no enabled member reads remotely: a leaver's own
 pages, a page that names only a group whose members are all off, and a page written before its folder's rule named
 other readers. It names the handover command when the pages name a disabled or removed member.
 
@@ -96,11 +96,11 @@ Every refusal writes nothing and carries the command that fixes it.
 
 | Code | When | Fix |
 |---|---|---|
-| `handover_member_enabled` | the leaver is still enabled | `gbrain access member disable <id>`, then preview |
-| `handover_owner_unset` | a group goes to the owner and no owner is set | `gbrain access owner set <member>`, or `--set kept=<member>` |
-| `handover_rules_held` | a source the handover changes has a rule change waiting for approval | `gbrain access apply --source <id>`, then preview again |
+| `handover_member_enabled` | the leaver is still enabled | `10xbrain access member disable <id>`, then preview |
+| `handover_owner_unset` | a group goes to the owner and no owner is set | `10xbrain access owner set <member>`, or `--set kept=<member>` |
+| `handover_rules_held` | a source the handover changes has a rule change waiting for approval | `10xbrain access apply --source <id>`, then preview again |
 | `handover_partial` | items were skipped or failed (exit 1) | run the same apply command; it resumes |
-| `handover_undo_member_disabled` | undo while the member is disabled or removed | `gbrain access member enable <id>`, then preview the undo |
+| `handover_undo_member_disabled` | undo while the member is disabled or removed | `10xbrain access member enable <id>`, then preview the undo |
 | `preview_changed` | the approved preview expired or its items moved | preview again |
 | `access_member_invalid` | a target is unknown, off, an audience member, or the leaver | pick an enabled person |
 

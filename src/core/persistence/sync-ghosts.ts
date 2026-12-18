@@ -1,6 +1,6 @@
 /**
  * #6712 PR 2 (L4): after a managed sync, count the source's ghost pages (live pages whose canonical file is gone) with the
- * one classifier, `scanGhostSource` (ghost-pages.ts), and name the read-only `gbrain repair ghost-pages` preview. Sync never
+ * one classifier, `scanGhostSource` (ghost-pages.ts), and name the read-only `tenxbrain repair ghost-pages` preview. Sync never
  * deletes or tombstones such a page on its own: a file missing from the checkout but not deleted in Git is either an edit
  * in progress or a mistake, and only a person decides which. A path that holds a sync hold (a held deletion) is the hold's
  * to settle and is not counted. Bounded by the scan's own limits; off the owner host, or when the scan cannot tell, there
@@ -9,7 +9,7 @@
  * GBRA-133 2b.2: the scan reads every live page of the source (365 ms at 100k pages), and ghosts are outside the git
  * delta, so it keeps its full walk but no longer runs inside the sync. `countSyncGhosts` answers from the source's last
  * scan (one op_checkpoints row, op `sync-ghost-report`, fingerprint the source id) and, at most once per
- * `GBRAIN_SYNC_GHOST_INTERVAL_MS` (default 5 minutes) per source across processes (an atomic claim on that row), starts
+ * `TENX_SYNC_GHOST_INTERVAL_MS` (default 5 minutes) per source across processes (an atomic claim on that row), starts
  * the scan in the background, and only once a sync has landed since the last claim (`sources.last_sync_at`, which every
  * successful sync stamps): a cancelled or never-landed sync writes nothing. The sync returns, and releases its drain lease and the serve's single-flight slot, without
  * waiting; the next sync reports what the scan found. A CLI exit waits for an in-flight scan within the background-work
@@ -40,7 +40,7 @@ function decide(source_id: string, decision: SyncGhostDecision['decision'], erro
 }
 
 function scanIntervalMs(env: Record<string, string | undefined> = process.env): number {
-  const raw = env.GBRAIN_SYNC_GHOST_INTERVAL_MS;
+  const raw = env.TENX_SYNC_GHOST_INTERVAL_MS;
   const value = raw === undefined || raw === '' ? NaN : Number(raw);
   return Number.isFinite(value) && value >= 0 ? Math.floor(value) : SYNC_GHOST_INTERVAL_MS_DEFAULT;
 }
@@ -116,10 +116,10 @@ async function scanReport(engine: BrainEngine, sourceId: string, signal: AbortSi
   const ghosts = scan.ghosts.filter(ghost => !held.has(ghost.path));
   if (!ghosts.length && !scan.truncated) return null;
   return { count: ghosts.length, truncated: scan.truncated, samples: ghosts.slice(0, 5).map(ghost => ghost.slug), observed_at: new Date().toISOString(),
-    fix: { argv: ['gbrain', 'repair', 'ghost-pages', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/repair.md#ghost-pages',
+    fix: { argv: ['tenxbrain', 'repair', 'ghost-pages', '--source', sourceId], consent: [], actor: 'agent', requires_exclusive: false, docs: 'docs/guides/repair.md#ghost-pages',
       why: `Lists the live pages of ${sourceId} whose canonical file is missing and writes nothing. Sync never deletes them: restore a file and sync to keep its page, `
         + 'or apply the printed removal only after the user agrees.',
-      verify: { argv: ['gbrain', 'sources', 'status', sourceId, '--json'] } } };
+      verify: { argv: ['tenxbrain', 'sources', 'status', sourceId, '--json'] } } };
 }
 
 registerBackgroundWorkDrainer({

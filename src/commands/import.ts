@@ -16,7 +16,7 @@ import { importFile, importImageFile, isImageFilePath, type ImportResult } from 
 import { gitFirstCommitDates } from '../core/git-first-commit.ts';
 import { gitLsFiles, gitLsFilesWithStderr, gitWorktreeRootAndPrefix } from '../core/git-visible-files.ts';
 import { currentCompanyBrainSync, importCompanyBrainFile } from '../core/company-brain/profile.ts';
-import { loadConfig, gbrainPath } from '../core/config.ts';
+import { loadConfig, tenxbrainPath } from '../core/config.ts';
 import { createProgress } from '../core/progress.ts';
 import { getCliOptions, cliOptsToProgressOptions } from '../core/cli-options.ts';
 import {
@@ -175,7 +175,7 @@ export class ImportAbortError extends Error {
 /** A managed import of a symlinked input root: name the path, its target and the command that works. */
 function symlinkedRootAbort(dirArg: string, dir: string): ImportAbortError {
   console.error(`Managed import refuses a symlinked input root: ${dirArg} resolves to ${dir}.`);
-  console.error(`Fix: gbrain import ${dir}`);
+  console.error(`Fix: tenxbrain import ${dir}`);
   return new ImportAbortError('managed import refuses a symlinked input root');
 }
 
@@ -190,7 +190,7 @@ function lockAdmissionAbort(dirArg: string, dir: string, error: unknown): Import
     if (marker) console.error(`Marker: ${marker}`);
   } else {
     console.error(`Error: ${message}`);
-    console.error('Fix: gbrain doctor --json');
+    console.error('Fix: tenxbrain doctor --json');
   }
   const reason = error instanceof OperationError ? `${error.code}: ${message}` : message;
   return new ImportAbortError(`source filesystem lock admission failed (${reason})`, 1, undefined, error);
@@ -251,11 +251,11 @@ async function keylessImportRefusal(engine: BrainEngine, args: string[], e: unkn
   const named = args.some(a => a === '--source' || a === '--source-id' || a.startsWith('--source=') || a.startsWith('--source-id='));
   const target = named ? undefined : await resolveSourceWithTier(engine, null).then(r => r.source_id, () => undefined);
   return opError('embedding_disabled', String(e instanceof Error ? e.message.split('\n')[0] : e),
-    'Embeddings are off by choice on this brain, so import needs --no-embed; turning embeddings on needs the user\'s consent (gbrain doctor --only embeddings --json shows the command).', {
+    'Embeddings are off by choice on this brain, so import needs --no-embed; turning embeddings on needs the user\'s consent (tenxbrain doctor --only embeddings --json shows the command).', {
       reason: 'disabled_by_choice',
-      why: 'This brain was set up keyword-only. Importing with --no-embed keeps every page keyword-searchable; `gbrain embed --stale` adds vectors once embeddings are enabled.',
+      why: 'This brain was set up keyword-only. Importing with --no-embed keeps every page keyword-searchable; `tenxbrain embed --stale` adds vectors once embeddings are enabled.',
       fix: {
-        argv: ['gbrain', 'import', ...args.filter(a => a !== '--json' && a !== '--no-embed'), '--no-embed', '--json',
+        argv: ['tenxbrain', 'import', ...args.filter(a => a !== '--json' && a !== '--no-embed'), '--no-embed', '--json',
           ...(target ? ['--source', target] : []), ...brainRoutingArgs()],
         consent: [], actor: 'agent', requires_exclusive: true,
         why: 'Imports the same files without computing vectors, which needs no provider key.',
@@ -291,7 +291,7 @@ export async function runImport(
     /**
      * #753/#774: glob patterns to exclude from the import (same semantics as
      * `isSyncable`'s `exclude` — matched against the dir-relative path).
-     * Threaded by performFullSync for `gbrain sync --exclude`.
+     * Threaded by performFullSync for `tenxbrain sync --exclude`.
      */
     exclude?: string[];
     /**
@@ -300,7 +300,7 @@ export async function runImport(
      * `isPathPruned` in core/sync.ts. Unlike `exclude`, this cannot be a
      * post-collection filter: a pruned path is never collected in the
      * first place, so it has to reach `collectSyncableFiles` itself.
-     * Threaded by performFullSync for `gbrain sync --include-hidden`.
+     * Threaded by performFullSync for `tenxbrain sync --include-hidden`.
      */
     includeHidden?: string[];
     /**
@@ -346,7 +346,7 @@ export async function runImport(
   // T7 (D9): refuse cleanly when init persisted the deferred-setup sentinel,
   // unless the user is explicitly skipping embedding via `--no-embed` (in
   // which case the chunks land without vectors and the user can backfill
-  // later with `gbrain embed --stale` after configuring a provider).
+  // later with `tenxbrain embed --stale` after configuring a provider).
   if (!noEmbed) {
     const { assertEmbeddingEnabled } = await import('../core/embedding-dim-check.ts');
     const { loadConfig } = await import('../core/config.ts');
@@ -354,12 +354,12 @@ export async function runImport(
       assertEmbeddingEnabled(loadConfig());
     } catch (e) {
       if (jsonOutput) throw await keylessImportRefusal(engine, args, e);
-      console.error(`\n${e instanceof Error ? e.message : e}\nTip: run \`gbrain import <dir> --no-embed\` to import without embedding now.`);
+      console.error(`\n${e instanceof Error ? e.message : e}\nTip: run \`tenxbrain import <dir> --no-embed\` to import without embedding now.`);
       throw new ImportAbortError('embedding disabled (deferred-setup sentinel)');
     }
 
     // v0.41.6.0 D1: preflight embedding credentials. Closes the bug class
-    // where `gbrain import` per-file embed writes N identical
+    // where `tenxbrain import` per-file embed writes N identical
     // "missing OPENAI_API_KEY" failures into sync-failures.jsonl.
     const { validateEmbeddingCreds, EmbeddingCredentialError } = await import('../core/embed-preflight.ts');
     try {
@@ -434,7 +434,7 @@ export async function runImport(
   // brain_default → sole_non_default → seed_default. The nudge fires only
   // when the resolver returns tier='sole_non_default', so explicit users
   // see no behavior change.
-  if (!sourceId && process.env.GBRAIN_SOURCE) {
+  if (!sourceId && process.env.TENX_SOURCE) {
     const { resolveSourceId } = await import('../core/source-resolver.ts');
     sourceId = await resolveSourceId(engine, null);
   } else if (!sourceId) {
@@ -469,7 +469,7 @@ export async function runImport(
       // routing, and runImport also runs in-process (sync_brain MCP op,
       // autopilot daemon, minion sync), where aborting takes the host down
       // mid-call. The CLI escape is the source-id flag; scripted pipelines
-      // set GBRAIN_ALLOW_DEFAULT_WRITE=1. The assessment (an unindexed
+      // set TENX_ALLOW_DEFAULT_WRITE=1. The assessment (an unindexed
       // full-`pages` aggregate) is memoized per engine for the process — the
       // in-process callers above run runImport many times on one engine.
       const assessment = await assessDefaultWriteGuardOnce(engine);
@@ -511,7 +511,7 @@ export async function runImport(
   const dirArg = args.find((a, i) => !a.startsWith('--') && !flagValues.has(i) && args[i - 1] !== '--access-policy' && args[i - 1] !== '--prefix' && args[i - 1] !== '--slug');
 
   if (!dirArg) {
-    console.error('Usage: gbrain import <dir> [--no-embed] [--workers N] [--fresh] [--source <id> | --source-id <id>] [--access-policy <exported-source>|none] [--include-gitignored] [--allow-noncanonical-root] [--calls [--prefix <slug prefix>]] [--json]');
+    console.error('Usage: tenxbrain import <dir> [--no-embed] [--workers N] [--fresh] [--source <id> | --source-id <id>] [--access-policy <exported-source>|none] [--include-gitignored] [--allow-noncanonical-root] [--calls [--prefix <slug prefix>]] [--json]');
     throw new ImportAbortError('no import directory given');
   }
   // #1728: capture the import target ONCE as an absolute real path. Every
@@ -592,7 +592,7 @@ export async function runImport(
   // enumeration (codex C11 confirms dispatch was correct; bug was here).
   const strategy: SyncStrategy = opts.strategy ?? 'markdown';
   const _walkT0 = Date.now();
-  console.error(`[gbrain phase] import.collect_files start dir=${dir} strategy=${strategy}`);
+  console.error(`[tenxbrain phase] import.collect_files start dir=${dir} strategy=${strategy}`);
   const malformedExcluded: string[] = [];
   const company = currentCompanyBrainSync(sourceId);
   let allFiles = company ? company.plan.manifest.filter(entry => entry.disposition === 'included').map(entry => join(dir, entry.path))
@@ -602,7 +602,7 @@ export async function runImport(
     onExcluded: (rel) => { malformedExcluded.push(rel); }, onUnreadable: opts.onUnreadable,
   }), dir, singleFile, convertDocuments, opts.includeHidden, includeGitignored);
   console.error(
-    `[gbrain phase] import.collect_files done ${Date.now() - _walkT0}ms files=${allFiles.length}`,
+    `[tenxbrain phase] import.collect_files done ${Date.now() - _walkT0}ms files=${allFiles.length}`,
   );
   reportMalformedExcluded(malformedExcluded);
   const fileTypeLabel = strategy === 'code' ? 'code'
@@ -618,7 +618,7 @@ export async function runImport(
     // NAV-4: everything excluded is almost always a mistyped pattern — warn.
     if (beforeExclude > 0 && allFiles.length === 0) {
       console.warn(
-        `[gbrain sync] No files matched after applying ${opts.exclude.length} --exclude pattern(s). ` +
+        `[tenxbrain sync] No files matched after applying ${opts.exclude.length} --exclude pattern(s). ` +
         `Check your --exclude flags. Patterns: ${JSON.stringify(opts.exclude)}`,
       );
     }
@@ -632,7 +632,7 @@ export async function runImport(
   // See src/core/sort-newest-first.ts for the policy.
   sortNewestFirst(allFiles);
 
-  const checkpointPath = gbrainPath('import-checkpoint.json');
+  const checkpointPath = tenxbrainPath('import-checkpoint.json');
   const completed = new Set<string>();
   if (company) {
     await company.protect([{ op: 'company-brain-content', fingerprint: company.receiptId, kind: 'content' }]);
@@ -648,7 +648,7 @@ export async function runImport(
 
   // Determine actual worker count. Import owns the same per-worker Postgres
   // pools as sync, so it must honor the shared opt-in connection budget too
-  // (GBRAIN_MAX_CONNECTIONS, same clamp sync.ts applies before its fan-out).
+  // (TENX_MAX_CONNECTIONS, same clamp sync.ts applies before its fan-out).
   // Resolve this before choosing the parallel branch: a budget that cannot
   // fit even one child worker falls through to the provided parent engine.
   let actualWorkers = workerCount > 1 ? workerCount : 1;
@@ -668,7 +668,7 @@ export async function runImport(
           ? `(serial parent engine; parent pool ${parentPool}).`
           : `(parent ${parentPool} + ${clampResult.workers}x${perWorkerPool} per-worker).`;
         console.error(
-          `  [import] GBRAIN_MAX_CONNECTIONS=${maxConnections}: clamped workers ` +
+          `  [import] TENX_MAX_CONNECTIONS=${maxConnections}: clamped workers ` +
           `${actualWorkers} -> ${clampResult.workers} ${budgetDetail}`,
         );
       }
@@ -700,7 +700,7 @@ export async function runImport(
   const errorSamples: Record<string, string> = {};
   const failures: Array<{ path: string; error: string }> = []; // Bug 9
   // Alias-footgun visibility: aggregate per-file type_warning results once
-  // per distinct type per run (same surface `gbrain sync` carries).
+  // per distinct type per run (same surface `tenxbrain sync` carries).
   const typeWarningCounts = new Map<string, import('../core/schema-pack/type-usage.ts').TypeWarningCount>(), fenceTally = importFenceTally(sourceId ?? 'default');
   const noteTypeWarning = (w: { kind: 'alias_of' | 'undeclared'; type: string; canonical?: string; directory?: string } | undefined): void => {
     if (!w) return;
@@ -748,12 +748,12 @@ export async function runImport(
     try {
       // v0.27.1 (F2): dispatch image extensions to importImageFile when
       // multimodal is enabled. The walker (collectMarkdownFiles) only picks
-      // up images when GBRAIN_EMBEDDING_MULTIMODAL=true so this branch is
+      // up images when TENX_EMBEDDING_MULTIMODAL=true so this branch is
       // unreachable when the gate is off; defense-in-depth check anyway.
       if (settled?.status === 'rejected') throw settled.reason;
       const result = settled ? settled.value : company ? await importCompanyBrainFile(eng, filePath, sourceId!) : (await maybeImportConvertibleDocument(eng, filePath, importRelPath, { noEmbed, sourceId, ...(!singleFile ? { isDirectoryImport: true } : {}), ...(singleFile && explicitSlug ? { slug: explicitSlug } : {}) })) ?? (managedImport
         ? await importManagedFile(eng, filePath, importRelPath, { noEmbed, sourceId, activePack: importActivePack, signal, slugRoot: opts.slugRoot, plainDirectorySync: opts.plainDirectorySync })
-        : isImageFilePath(relativePath) && process.env.GBRAIN_EMBEDDING_MULTIMODAL === 'true'
+        : isImageFilePath(relativePath) && process.env.TENX_EMBEDDING_MULTIMODAL === 'true'
         ? await importImageFile(eng, filePath, importRelPath, { noEmbed, sourceId })
         : await importFile(eng, filePath, importRelPath, { noEmbed, sourceId, activePack: importActivePack, bodyPolicy, firstCommitAt: firstCommits?.get(filePath), history: opts.history?.(filePath) }));
       // An import that landed while cancellation arrived is still complete.
@@ -761,7 +761,7 @@ export async function runImport(
       noteTypeWarning((result as { type_warning?: Parameters<typeof noteTypeWarning>[0] }).type_warning); fenceTally.note(importRelPath, result);
       const _fileMs = Date.now() - _fileT0;
       if (!settled && _fileMs > 5000) {
-        console.error(`[gbrain phase] import.process_file slow ${_fileMs}ms ${relativePath}`);
+        console.error(`[tenxbrain phase] import.process_file slow ${_fileMs}ms ${relativePath}`);
       }
       if (await reportFileResult(opts.onFileResult, importRelPath, filePath, result) === 'held') {
         skipped++;
@@ -851,14 +851,14 @@ export async function runImport(
     if (dueByCount || dueByTime) {
       lastCheckpointMs = nowMs;
       lastCheckpointSize = completed.size;
-      const cpDir = gbrainPath();
+      const cpDir = tenxbrainPath();
       if (!existsSync(cpDir)) {
         try { const { mkdirSync } = await import('fs'); mkdirSync(cpDir, { recursive: true }); }
         catch { /* non-fatal */ }
       }
       saveCheckpoint(checkpointPath, {
         schema_version: 1,
-        owner: 'gbrain',
+        owner: 'tenxbrain',
         kind: 'import',
         dir,
         completedPaths: Array.from(completed),
@@ -885,8 +885,8 @@ export async function runImport(
       } else {
         const { PostgresEngine } = await import('../core/postgres-engine.ts');
         const { connectWithRetry, resolvePoolSize } = await import('../core/db.ts');
-        // Each child keeps the established two-connection pool. GBRAIN_POOL_SIZE
-        // controls the parent pool; GBRAIN_MAX_CONNECTIONS clamps the child
+        // Each child keeps the established two-connection pool. TENX_POOL_SIZE
+        // controls the parent pool; TENX_MAX_CONNECTIONS clamps the child
         // count above so the combined footprint stays within the operator's cap.
         const workerPoolSize = Math.min(2, resolvePoolSize(2));
         const databaseUrl = config.database_url;
@@ -961,9 +961,9 @@ export async function runImport(
     if (company) return;
     if (completed.size <= lastCheckpointSize) return;
     try {
-      mkdirSync(gbrainPath(), { recursive: true });
+      mkdirSync(tenxbrainPath(), { recursive: true });
       saveCheckpoint(checkpointPath, {
-        schema_version: 1, owner: 'gbrain', kind: 'import', dir,
+        schema_version: 1, owner: 'tenxbrain', kind: 'import', dir,
         completedPaths: Array.from(completed), timestamp: new Date().toISOString(),
       });
       lastCheckpointSize = completed.size;
@@ -996,8 +996,8 @@ export async function runImport(
         const pct = ((untyped / total) * 100).toFixed(1);
         console.error(
           `\n[schema] ${untyped} of ${total} pages (${pct}%) in source \`${sid}\` ` +
-          `have no \`type\` matching the active schema pack. Run \`gbrain schema detect\` ` +
-          `to propose a pack matching your content shape, or \`gbrain doctor --json\` ` +
+          `have no \`type\` matching the active schema pack. Run \`tenxbrain schema detect\` ` +
+          `to propose a pack matching your content shape, or \`tenxbrain doctor --json\` ` +
           `for the persistent surface (schema_pack_consistency check).`,
         );
       }
@@ -1018,7 +1018,7 @@ export async function runImport(
       for (const line of renderTypeWarningSummary([...typeWarningCounts.values()])) {
         console.error(`  ${line}`);
       }
-      console.error(`  (silence with: gbrain config set schema.type_warnings false)`);
+      console.error(`  (silence with: tenxbrain config set schema.type_warnings false)`);
     }
   }
 
@@ -1077,7 +1077,7 @@ export async function runImport(
     // #3839: a path that failed on a prior run and succeeded (imported or
     // unchanged) this run must clear its ledger row — pre-fix, clearFailures
     // existed but had no caller anywhere, so `open` rows never healed short
-    // of a manual `gbrain sync --skip-failed`. Runs on every non-empty
+    // of a manual `tenxbrain sync --skip-failed`. Runs on every non-empty
     // success list regardless of whether this SAME run also had failures,
     // so a stale row from an earlier run gets cleared even if today's run
     // is only partially clean.
@@ -1104,8 +1104,8 @@ export async function runImport(
       } else {
         console.error(
           `\nImport completed with ${failures.length} failure(s). ` +
-          `sync.last_commit NOT advanced — re-run 'gbrain sync' to retry, or ` +
-          `'gbrain sync --skip-failed' to acknowledge and move past them.`,
+          `sync.last_commit NOT advanced — re-run 'tenxbrain sync' to retry, or ` +
+          `'tenxbrain sync --skip-failed' to acknowledge and move past them.`,
         );
       }
       await engine.setConfig('sync.last_run', new Date().toISOString());
@@ -1114,7 +1114,7 @@ export async function runImport(
       console.error(
         `\n[import] sync.repo_path stays at ${configured ?? '(unset)'} — NOT repointing to "${dir}". ` +
         `Sync bookmarks were not advanced. If this directory IS your brain repo, run: ` +
-        `gbrain config set sync.repo_path "${dir}"`,
+        `tenxbrain config set sync.repo_path "${dir}"`,
       );
     }
     // Non-default sources: deliberately silent no-op — the globals are not
@@ -1122,7 +1122,7 @@ export async function runImport(
   }
 
   // #1691: a named source registered with `local_path` but fed only via
-  // `gbrain import` (never `gbrain sync`) never got `sources.last_sync_at`
+  // `tenxbrain import` (never `tenxbrain sync`) never got `sources.last_sync_at`
   // touched, so doctor's `sync_freshness` read it as permanently
   // "never synced". Stamp it on a clean run only (mirrors the bookmark
   // gate above). `!opts.managedBookmark` excludes performFullSync's call —
@@ -1133,9 +1133,9 @@ export async function runImport(
   // dispatcher (autopilot.ts) reads last_sync_at to decide when to queue a
   // real `git pull` for those, and a plain import never pulls. A git-tracked
   // local_path is excluded too (scoped to #1691's actual "non-git local
-  // source" case): `gbrain import` never advances the source's own
+  // source" case): `tenxbrain import` never advances the source's own
   // `last_commit`, so stamping last_sync_at for a git checkout would mask
-  // real commit-level staleness that `gbrain sync` (not `import`) is the
+  // real commit-level staleness that `tenxbrain sync` (not `import`) is the
   // correct pipeline to detect. Detection reuses sync's own
   // `discoverGitRoot` (rev-parse --show-toplevel, walks UP) rather than a
   // bare `.git`-at-local_path probe, so a source anchored at a SUBDIR of a
@@ -1154,7 +1154,7 @@ export async function runImport(
       // shapes) own their last_sync_at via the connector's sync path — a google
       // source has a non-git local_path and no remote_url, so without this
       // check a stray `import --source-id` would mask connector staleness
-      // (and flip `gbrain waiting`'s google-freshness gate). parseSourceConfig,
+      // (and flip `tenxbrain waiting`'s google-freshness gate). parseSourceConfig,
       // not a bare JSON.parse: nested-string / historical-array configs are
       // real shapes (#2829) and must not slip past the kind check.
       const cfg = parseSourceConfig(row?.config);
@@ -1233,7 +1233,7 @@ export async function runImport(
     slog(`  ${chunksCreated} chunks created`); for (const line of fenceTally.lines()) slog(line); for (const line of importLinksSummaryLines(linksSummary, sourceId)) slog(line);
     if (resealSummary) {
       slog(`  ${resealSummary.pages} unchanged page(s) re-sealed for remote search; ${resealSummary.pending_chunks} chunk(s) need embedding`
-        + `${resealSummary.embedding_usd === null ? '' : ` (~$${resealSummary.embedding_usd.toFixed(4)})`}${noEmbed ? ' — run gbrain embed --stale' : ''}`);
+        + `${resealSummary.embedding_usd === null ? '' : ` (~$${resealSummary.embedding_usd.toFixed(4)})`}${noEmbed ? ' — run tenxbrain embed --stale' : ''}`);
     }
   }
 
@@ -1256,10 +1256,10 @@ export async function runImport(
  * any real source tree on disk; reaching it is a structural cycle the
  * lstat+inode-set defenses missed (e.g., a Linux bind-mount or btrfs
  * subvolume that returns a fresh inode for the same content). Override
- * via `GBRAIN_MAX_WALK_DEPTH`.
+ * via `TENX_MAX_WALK_DEPTH`.
  */
 function resolveMaxWalkDepth(): number {
-  const raw = process.env.GBRAIN_MAX_WALK_DEPTH;
+  const raw = process.env.TENX_MAX_WALK_DEPTH;
   if (raw) {
     const n = Number(raw);
     if (Number.isFinite(n) && n > 0) return n;
@@ -1287,7 +1287,7 @@ interface CollectOpts {
  * v0.27.1 + v0.31.2: walker-context image admission. `isSyncable` (the
  * incremental-diff filter at sync.ts:213) admits images only on `auto`.
  * The first-sync walker historically admitted them on markdown too when
- * `GBRAIN_EMBEDDING_MULTIMODAL=true`. Codex (C5) flagged the contradiction
+ * `TENX_EMBEDDING_MULTIMODAL=true`. Codex (C5) flagged the contradiction
  * — preserve the walker semantic explicitly.
  *
  * Closes #345: exclude `SYNC_SKIP_FILES` metafiles
@@ -1410,10 +1410,10 @@ function gitListSyncableFiles(
  */
 export function collectSyncableFiles(dir: string, opts: CollectOpts = {}): string[] {
   const strategy: SyncStrategy = opts.strategy ?? 'markdown';
-  const multimodalOn = process.env.GBRAIN_EMBEDDING_MULTIMODAL === 'true';
+  const multimodalOn = process.env.TENX_EMBEDDING_MULTIMODAL === 'true';
   const metafilePage = metafilePagePredicate(opts.metafilePages ?? DEFAULT_METAFILE_PAGES_MODE, diskMetafileHeads(dir));
 
-  // v0.42.x (#1159 --respect-gitignore / #1483 .gbrainignore): when `dir` is a
+  // v0.42.x (#1159 --respect-gitignore / #1483 .tenxbrainignore): when `dir` is a
   // git work tree, enumerate via `git ls-files` so the walk honors
   // `.gitignore`. Pre-fix the recursive FS walk below descended into every
   // git-ignored tree — `vendor/` (PHP Composer), `storage/`, `public/build/`,
@@ -1433,7 +1433,7 @@ export function collectSyncableFiles(dir: string, opts: CollectOpts = {}): strin
 
   function walk(d: string, depth: number): void {
     if (depth >= maxDepth) {
-      console.warn(`[gbrain] walker depth limit reached at ${d}; skipping`);
+      console.warn(`[tenxbrain] walker depth limit reached at ${d}; skipping`);
       return;
     }
     let entries: string[];
@@ -1441,7 +1441,7 @@ export function collectSyncableFiles(dir: string, opts: CollectOpts = {}): strin
       if (!isConfirmedMissingError(err)) {
         const code = errnoCodeOf(err);
         opts.onUnreadable?.({ path: relative(dir, d).split(sep).join('/'), code, message: errorMessageOf(err), isDir: true });
-        console.warn(`[gbrain import] Skipping unreadable directory (${code}): ${d}`);
+        console.warn(`[tenxbrain import] Skipping unreadable directory (${code}): ${d}`);
       }
       return;
     }
@@ -1465,12 +1465,12 @@ export function collectSyncableFiles(dir: string, opts: CollectOpts = {}): strin
       try { stat = lstatSync(full, { bigint: true }); } catch (err) {
         const code = errnoCodeOf(err);
         if (!isConfirmedMissingError(err)) opts.onUnreadable?.({ path: relative(dir, full).split(sep).join('/'), code, message: errorMessageOf(err) });
-        console.warn(`[gbrain import] Skipping unreadable path (${code}): ${full}`);
+        console.warn(`[tenxbrain import] Skipping unreadable path (${code}): ${full}`);
         continue;
       }
 
       if (stat.isSymbolicLink()) {
-        console.warn(`[gbrain import] Skipping symlink: ${full}`);
+        console.warn(`[tenxbrain import] Skipping symlink: ${full}`);
         continue;
       }
 
@@ -1478,7 +1478,7 @@ export function collectSyncableFiles(dir: string, opts: CollectOpts = {}): strin
         if (!opts.includeHidden?.length && isRetiredAtomPath(relative(dir, full).split(sep).join('/'))) continue;
         const inodeKey = `${stat.dev}:${stat.ino}`;
         if (visitedInodes.has(inodeKey)) {
-          console.warn(`[gbrain] walker cycle detected at ${full}; skipping`);
+          console.warn(`[tenxbrain] walker cycle detected at ${full}; skipping`);
           continue;
         }
         visitedInodes.set(inodeKey, true);

@@ -13,7 +13,7 @@ import { PURGE_MIRROR_FILE } from '../src/core/belief/purge-mirror.ts';
 import { checkPurgeMirror } from '../src/commands/doctor/checks/purge-mirror.ts';
 
 let root: string;
-beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'gbrain-purge-cap-')); });
+beforeAll(() => { root = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-cap-')); });
 afterAll(() => { rmSync(root, { recursive: true, force: true }); });
 
 async function runWithCount(dbRequests: string[], mirroredRequests: string[]) {

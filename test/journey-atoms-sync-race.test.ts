@@ -5,7 +5,7 @@
  * A managed source page is synced and extracted, edited through sync, caught
  * in the trailing-commit window of a queued publication (#5777: skipped, not a
  * sticky source_changed), re-extracted (#5774 retires the stale atom), deleted
- * and cleaned up by `gbrain repair stale-atoms`, then restored: discovery
+ * and cleaned up by `tenxbrain repair stale-atoms`, then restored: discovery
  * offers it again and extraction restores every atom of its current text.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -34,20 +34,20 @@ for (const kind of testBackends()) {
   describe(`#5770 with #5777 (${kind})`, () => {
     let engine: BrainEngine;
     let close: (() => Promise<void>) | undefined;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-journey-atoms-sync-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-journey-atoms-sync-'));
     beforeAll(async () => {
       configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
       if (kind === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { const pglite = new PGLiteEngine(); await pglite.connect({}); await pglite.initSchema(); engine = pglite; }
     }, 120_000);
     afterAll(async () => {
-      await withEnv({ GBRAIN_HOME: home }, () => disposePersistenceConsumer(engine));
+      await withEnv({ TENX_HOME: home }, () => disposePersistenceConsumer(engine));
       if (close) await close(); else await engine.disconnect();
       resetGateway();
       rmSync(home, { recursive: true, force: true });
     });
 
-    test('queued publication, stale-atom preview, source change, retirement, restoration and rediscovery', async () => withEnv({ GBRAIN_HOME: home }, async () => {
+    test('queued publication, stale-atom preview, source change, retirement, restoration and rediscovery', async () => withEnv({ TENX_HOME: home }, async () => {
       const sourceId = `journey-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
       const root = join(home, sourceId);
       const slug = 'notes/example';
@@ -111,7 +111,7 @@ for (const kind of testBackends()) {
       await unmanaged(() => engine.softDeletePage(slug, { sourceId }));
       const preview = await repair(['stale-atoms', '--source', sourceId]);
       expect(preview.listing.map(entry => entry.class)).toEqual(['origin_gone', 'origin_gone']);
-      expect(preview.apply_command).toMatch(/^gbrain repair stale-atoms --source \S+ --apply --expect [0-9a-f]{64}$/);
+      expect(preview.apply_command).toMatch(/^tenxbrain repair stale-atoms --source \S+ --apply --expect [0-9a-f]{64}$/);
       expect((await repair(preview.apply_command.split(' ').slice(2))).outcomes).toEqual({ retired: 2 });
       expect(await atoms()).toMatchObject({ 'patience-compounds-over-years': { deleted: true, retired_by: 'stale-atoms' },
         'hire-slowly': { deleted: true, retired_by: 'stale-atoms' } });

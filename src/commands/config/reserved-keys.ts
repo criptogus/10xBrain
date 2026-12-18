@@ -1,7 +1,7 @@
 /**
  * Reserved config keys (agent policy, L1): `policy.approved.*` (the owner's policy approvals), `policy.enforcement` and
- * `policy.approval.*` (the enforcement mode and one-time action approvals, written only by gbrain policy). `config
- * set|unset` never writes an approval: only `gbrain policy` does, after the owner confirms. Handled before any engine
+ * `policy.approval.*` (the enforcement mode and one-time action approvals, written only by tenxbrain policy). `config
+ * set|unset` never writes an approval: only `tenxbrain policy` does, after the owner confirms. Handled before any engine
  * is opened.
  */
 import { setCliExitVerdict } from '../../core/cli-force-exit.ts';
@@ -30,7 +30,7 @@ export async function runReservedConfigKey(args: string[]): Promise<boolean> {
     const prefix = args[patternAt + 1];
     if (prefix === undefined || !patternCoversReserved(prefix)) return false;
     return fail(opError('policy_approval_reserved', `The pattern "${prefix}" covers reserved policy keys (${RESERVED_PREFIXES.join(', ')}), so nothing was deleted.`,
-      'Use a narrower pattern; policy approvals change only through gbrain policy, run by the owner.'), args);
+      'Use a narrower pattern; policy approvals change only through tenxbrain policy, run by the owner.'), args);
   }
   const key = args.filter(a => a !== '--raw')[1];
   if (!key || !RESERVED_PREFIXES.some(r => key.startsWith(r))) return false;

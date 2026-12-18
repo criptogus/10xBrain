@@ -10,7 +10,7 @@
  *  - uninstall --delete-brain: the facts-export offer prints BEFORE deletion,
  *    and workspaceBrainStats feeds source/page enumeration engine-free.
  *
- * Serial: mutates GBRAIN_HOME.
+ * Serial: mutates TENX_HOME.
  */
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -30,12 +30,12 @@ import {
   type HarnessReceipt,
   type InstallReceipt,
 } from '../src/core/bootstrap/format.ts';
-import { GBRAIN_HOOK_MARKER_KEY, GBRAIN_HOOK_MARKER_VALUE } from '../src/core/bootstrap/host-specs.ts';
+import { TENX_HOOK_MARKER_KEY, TENX_HOOK_MARKER_VALUE } from '../src/core/bootstrap/host-specs.ts';
 import { deriveWorkspaceSourceId } from '../src/core/bootstrap/verify.ts';
 import { initState, setAnswer, skipAnswer, confirm, readBackHash } from '../src/core/bootstrap/interview.ts';
 import { installLogPath, readInstallLog } from '../src/core/bootstrap/status.ts';
 
-let tmpParent: string; // GBRAIN_HOME parent (configDir appends .gbrain)
+let tmpParent: string; // TENX_HOME parent (configDir appends .tenxbrain)
 let home: string;
 let ws: string;
 let prevHome: string | undefined;
@@ -54,7 +54,7 @@ function makeRunner(): { runner: ExecRunner; calls: string[][] } {
   const calls: string[][] = [];
   const runner: ExecRunner = async (argv: string[]) => {
     calls.push(argv);
-    if (argv[1] === 'mcp' && argv[2] === 'list') return { code: 0, stdout: 'gbrain: stdio serve', stderr: '' };
+    if (argv[1] === 'mcp' && argv[2] === 'list') return { code: 0, stdout: 'tenxbrain: stdio serve', stderr: '' };
     return { code: 0, stdout: '', stderr: '' };
   };
   return { runner, calls };
@@ -83,11 +83,11 @@ async function capture<T>(fn: () => Promise<T>): Promise<{ result: T; out: strin
 
 beforeAll(async () => {
   tmpParent = mkdtempSync(join(tmpdir(), 'gb-dispatch-'));
-  home = join(tmpParent, '.gbrain');
+  home = join(tmpParent, '.tenxbrain');
   mkdirSync(home, { recursive: true });
   ws = mkdtempSync(join(tmpdir(), 'gb-dispatch-ws-'));
-  prevHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmpParent;
+  prevHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmpParent;
 
   // Interview: all required answers, MCP_SCOPE set, HOOKS_CONSENT SKIPPED.
   expect(initState(ws).ok).toBe(true);
@@ -103,8 +103,8 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  if (prevHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = prevHome;
+  if (prevHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = prevHome;
   rmSync(tmpParent, { recursive: true, force: true });
   rmSync(ws, { recursive: true, force: true });
 });
@@ -116,7 +116,7 @@ describe('consent-skip is a decline (HOOKS_CONSENT)', () => {
 
     const { runner, calls } = makeRunner();
     const hooks = await capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', process.execPath], {
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath], {
         runner,
       }),
     );
@@ -138,12 +138,12 @@ describe('hooks previews the source_id + creates brain/ eagerly [defect: multi-r
   const scratch: string[] = [];
   function freshWorkspace(): { fws: string; fhome: string; fparent: string } {
     const fparent = mkdtempSync(join(tmpdir(), 'gb-srcid-'));
-    const fhome = join(fparent, '.gbrain');
+    const fhome = join(fparent, '.tenxbrain');
     mkdirSync(fhome, { recursive: true });
     const fws = mkdtempSync(join(tmpdir(), 'gb-srcid-ws-'));
     scratch.push(fparent, fws);
-    const prev = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = fparent;
+    const prev = process.env.TENX_HOME;
+    process.env.TENX_HOME = fparent;
     try {
       expect(initState(fws).ok).toBe(true);
       for (const [key, value] of Object.entries(REQUIRED_ANSWERS)) {
@@ -155,8 +155,8 @@ describe('hooks previews the source_id + creates brain/ eagerly [defect: multi-r
       if (!h.ok) throw new Error(h.message);
       expect(confirm(fws, h.hash).ok).toBe(true);
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
     }
     return { fws, fhome, fparent };
   }
@@ -165,13 +165,13 @@ describe('hooks previews the source_id + creates brain/ eagerly [defect: multi-r
   });
 
   async function withHome<T>(parent: string, fn: () => Promise<T>): Promise<T> {
-    const prev = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = parent;
+    const prev = process.env.TENX_HOME;
+    process.env.TENX_HOME = parent;
     try {
       return await fn();
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
     }
   }
 
@@ -184,7 +184,7 @@ describe('hooks previews the source_id + creates brain/ eagerly [defect: multi-r
       expect(existsSync(brainDir)).toBe(false);
       const { runner } = makeRunner();
       return capture(() =>
-        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--gbrain-bin', process.execPath], {
+        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath], {
           runner,
         }),
       );
@@ -201,7 +201,7 @@ describe('hooks previews the source_id + creates brain/ eagerly [defect: multi-r
     // `not_a_git_repo` (#2707) the instant the printed command is pasted —
     // the exact same `{ force: true }` the engine-backed verify fixtures use
     // to register a brand new brain/ (test/bootstrap-verify.serial.test.ts).
-    expect(out.out).toContain(`gbrain sources add workspace --path ${brainDir} --force`);
+    expect(out.out).toContain(`tenxbrain sources add workspace --path ${brainDir} --force`);
     // The collision-fallback id is previewed too, pinned to the SAME formula
     // verify.ts would derive (not just the id's shape) — so preview/verify
     // drift, or a change to the derivation formula, fails this test.
@@ -214,17 +214,17 @@ describe('hooks previews the source_id + creates brain/ eagerly [defect: multi-r
     const brainDir = join(fws, 'brain');
     await withHome(fparent, async () => {
       expect((await capture(() => runBootstrap(['render', '--workspace', fws]))).result).toBe(0);
-      expect((await capture(() => runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--gbrain-bin', process.execPath], { runner: makeRunner().runner }))).result).toBe(0);
+      expect((await capture(() => runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath], { runner: makeRunner().runner }))).result).toBe(0);
       // Simulate the human having already registered + committed into brain/.
       writeFileSync(join(brainDir, 'probe.md'), '# probe\n');
       const repaired = await capture(() =>
         runBootstrap(
-          ['hooks', '--workspace', fws, '--harness', 'claude-code', '--repair', '--gbrain-bin', process.execPath],
+          ['hooks', '--workspace', fws, '--harness', 'claude-code', '--repair', '--tenxbrain-bin', process.execPath],
           { runner: makeRunner().runner },
         ),
       );
       expect(repaired.result).toBe(0);
-      expect(repaired.out).toContain(`gbrain sources add workspace --path ${brainDir} --force`);
+      expect(repaired.out).toContain(`tenxbrain sources add workspace --path ${brainDir} --force`);
       // Idempotent mkdir never clobbers what the human already committed.
       expect(existsSync(join(brainDir, 'probe.md'))).toBe(true);
     });
@@ -233,14 +233,14 @@ describe('hooks previews the source_id + creates brain/ eagerly [defect: multi-r
   test('a workspace path containing a space is shell-quoted in the printed command', async () => {
     const fparent = mkdtempSync(join(tmpdir(), 'gb-srcid-space-'));
     scratch.push(fparent);
-    const fhome = join(fparent, '.gbrain');
+    const fhome = join(fparent, '.tenxbrain');
     mkdirSync(fhome, { recursive: true });
     const fwsRoot = mkdtempSync(join(tmpdir(), 'gb-srcid-space-root-'));
     scratch.push(fwsRoot);
     const fws = join(fwsRoot, 'has space');
     mkdirSync(fws, { recursive: true });
-    const prev = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = fparent;
+    const prev = process.env.TENX_HOME;
+    process.env.TENX_HOME = fparent;
     try {
       expect(initState(fws).ok).toBe(true);
       for (const [key, value] of Object.entries(REQUIRED_ANSWERS)) {
@@ -252,15 +252,15 @@ describe('hooks previews the source_id + creates brain/ eagerly [defect: multi-r
       if (!h.ok) throw new Error(h.message);
       expect(confirm(fws, h.hash).ok).toBe(true);
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
     }
     const brainDir = join(fws, 'brain');
     const out = await withHome(fparent, async () => {
       expect((await capture(() => runBootstrap(['render', '--workspace', fws]))).result).toBe(0);
       const { runner } = makeRunner();
       return capture(() =>
-        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--gbrain-bin', process.execPath], {
+        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath], {
           runner,
         }),
       );
@@ -280,12 +280,12 @@ describe('per-turn hooks are ON by default (v0.45 flip); --no-hooks opts out', (
   const scratch: string[] = [];
   function freshWorkspace(): { fws: string; fhome: string; fparent: string } {
     const fparent = mkdtempSync(join(tmpdir(), 'gb-flip-'));
-    const fhome = join(fparent, '.gbrain');
+    const fhome = join(fparent, '.tenxbrain');
     mkdirSync(fhome, { recursive: true });
     const fws = mkdtempSync(join(tmpdir(), 'gb-flip-ws-'));
     scratch.push(fparent, fws);
-    const prev = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = fparent;
+    const prev = process.env.TENX_HOME;
+    process.env.TENX_HOME = fparent;
     try {
       expect(initState(fws).ok).toBe(true);
       for (const [key, value] of Object.entries(REQUIRED_ANSWERS)) {
@@ -298,8 +298,8 @@ describe('per-turn hooks are ON by default (v0.45 flip); --no-hooks opts out', (
       if (!h.ok) throw new Error(h.message);
       expect(confirm(fws, h.hash).ok).toBe(true);
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
     }
     return { fws, fhome, fparent };
   }
@@ -308,13 +308,13 @@ describe('per-turn hooks are ON by default (v0.45 flip); --no-hooks opts out', (
   });
 
   async function withHome<T>(parent: string, fn: () => Promise<T>): Promise<T> {
-    const prev = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = parent;
+    const prev = process.env.TENX_HOME;
+    process.env.TENX_HOME = parent;
     try {
       return await fn();
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
     }
   }
 
@@ -324,12 +324,12 @@ describe('per-turn hooks are ON by default (v0.45 flip); --no-hooks opts out', (
       expect((await capture(() => runBootstrap(['render', '--workspace', fws]))).result).toBe(0);
       const { runner } = makeRunner();
       return capture(() =>
-        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--gbrain-bin', process.execPath], { runner }),
+        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath], { runner }),
       );
     });
     expect(out.result).toBe(0);
     expect(out.out).toContain('hooks installed');
-    expect(out.out).toContain('GBRAIN_HOOKS=0'); // default-on is never silent
+    expect(out.out).toContain('TENX_HOOKS=0'); // default-on is never silent
     expect(existsSync(join(fws, '.claude', 'settings.local.json'))).toBe(true);
     expect(readReceipt(fhome)?.registrations).toEqual([{ host: 'claude-code', scope: 'project', detail: 'mcp+hooks' }]);
   }, 30_000);
@@ -340,7 +340,7 @@ describe('per-turn hooks are ON by default (v0.45 flip); --no-hooks opts out', (
       expect((await capture(() => runBootstrap(['render', '--workspace', fws]))).result).toBe(0);
       const r = makeRunner();
       const out = await capture(() =>
-        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--no-hooks', '--gbrain-bin', process.execPath], {
+        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--no-hooks', '--tenxbrain-bin', process.execPath], {
           runner: r.runner,
         }),
       );
@@ -371,12 +371,12 @@ describe('codex scope-note guard — Codex has no scope flag; stale MCP_SCOPE an
     fparent: string;
   } {
     const fparent = mkdtempSync(join(tmpdir(), 'gb-scope-'));
-    const fhome = join(fparent, '.gbrain');
+    const fhome = join(fparent, '.tenxbrain');
     mkdirSync(fhome, { recursive: true });
     const fws = mkdtempSync(join(tmpdir(), 'gb-scope-ws-'));
     scratch.push(fparent, fws);
-    const prev = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = fparent;
+    const prev = process.env.TENX_HOME;
+    process.env.TENX_HOME = fparent;
     try {
       expect(initState(fws).ok).toBe(true);
       for (const [key, value] of Object.entries(REQUIRED_ANSWERS)) {
@@ -389,16 +389,16 @@ describe('codex scope-note guard — Codex has no scope flag; stale MCP_SCOPE an
       if (!h.ok) throw new Error(h.message);
       expect(confirm(fws, h.hash).ok).toBe(true);
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
     }
     return { fws, fhome, fparent };
   }
 
   async function withScopeHome<T>(parent: string, fn: () => Promise<T>): Promise<T> {
-    const prev = process.env.GBRAIN_HOME;
+    const prev = process.env.TENX_HOME;
     const prevCodexHome = process.env.CODEX_HOME;
-    process.env.GBRAIN_HOME = parent;
+    process.env.TENX_HOME = parent;
     // The codex hooks writer resolves CODEX_HOME || ~/.codex and Bun caches
     // homedir() — without this isolation the codex-lane tests would write the
     // operator's REAL ~/.codex/hooks.json + config.toml trust block.
@@ -406,8 +406,8 @@ describe('codex scope-note guard — Codex has no scope flag; stale MCP_SCOPE an
     try {
       return await fn();
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
       if (prevCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = prevCodexHome;
     }
@@ -424,7 +424,7 @@ describe('codex scope-note guard — Codex has no scope flag; stale MCP_SCOPE an
       mutateAfterRender?.();
       const { runner } = makeRunner();
       return capture(() =>
-        runBootstrap(['hooks', '--workspace', fws, '--harness', harness, '--gbrain-bin', process.execPath], {
+        runBootstrap(['hooks', '--workspace', fws, '--harness', harness, '--tenxbrain-bin', process.execPath], {
           runner,
         }),
       );
@@ -532,9 +532,9 @@ describe('codex scope-note guard — Codex has no scope flag; stale MCP_SCOPE an
 });
 
 describe('MCP registration verification [FIX7]', () => {
-  const gbrainBin = process.execPath;
-  const OURS = `gbrain:\n  command: ${gbrainBin} serve --surface full\n  env: GBRAIN_SOURCE=workspace`;
-  const FOREIGN = `gbrain:\n  command: /somewhere/else/gbrain serve --surface full\n  env: GBRAIN_SOURCE=other-workspace`;
+  const tenxbrainBin = process.execPath;
+  const OURS = `tenxbrain:\n  command: ${tenxbrainBin} serve --surface full\n  env: TENX_SOURCE=workspace`;
+  const FOREIGN = `tenxbrain:\n  command: /somewhere/else/tenxbrain serve --surface full\n  env: TENX_SOURCE=other-workspace`;
 
   /** Stateful recording MCP host: models add/remove/get/list against a single
    * current registration string so `mcp get` reflects reality across re-adds. */
@@ -551,7 +551,7 @@ describe('MCP registration verification [FIX7]', () => {
       const verb = argv[2];
       if (sub !== 'mcp') return { code: 0, stdout: '', stderr: '' };
       if (verb === 'add') {
-        if (currentReg !== null) return { code: 1, stdout: '', stderr: 'MCP server gbrain already exists' };
+        if (currentReg !== null) return { code: 1, stdout: '', stderr: 'MCP server tenxbrain already exists' };
         currentReg = OURS; // a fresh add registers THIS workspace
         return { code: 0, stdout: '', stderr: '' };
       }
@@ -565,7 +565,7 @@ describe('MCP registration verification [FIX7]', () => {
         return { code: 0, stdout: currentReg, stderr: '' };
       }
       if (verb === 'list') {
-        return { code: 0, stdout: currentReg ? 'gbrain: stdio serve' : '', stderr: '' };
+        return { code: 0, stdout: currentReg ? 'tenxbrain: stdio serve' : '', stderr: '' };
       }
       return { code: 0, stdout: '', stderr: '' };
     };
@@ -574,7 +574,7 @@ describe('MCP registration verification [FIX7]', () => {
 
   async function runHooks(runner: ExecRunner) {
     return capture(() =>
-      runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', gbrainBin], { runner }),
+      runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', tenxbrainBin], { runner }),
     );
   }
 
@@ -603,7 +603,7 @@ describe('MCP registration verification [FIX7]', () => {
     expect(r.err).toContain('targets a DIFFERENT workspace');
     // The remove must be SCOPED on claude-code: a scope-less remove can resolve
     // to a different scope's registration and leave the blocker in place.
-    const removes = calls.filter((c) => c[1] === 'mcp' && c[2] === 'remove' && c[3] === 'gbrain');
+    const removes = calls.filter((c) => c[1] === 'mcp' && c[2] === 'remove' && c[3] === 'tenxbrain');
     expect(removes.length).toBeGreaterThan(0);
     for (const c of removes) {
       const scopeIdx = c.indexOf('--scope');
@@ -623,7 +623,7 @@ describe('MCP registration verification [FIX7]', () => {
     const runner: ExecRunner = async (argv: string[]) => {
       calls.push(argv);
       if (argv[1] !== 'mcp') return { code: 0, stdout: '', stderr: '' };
-      if (argv[2] === 'add') return { code: 1, stdout: '', stderr: 'MCP server gbrain already exists' };
+      if (argv[2] === 'add') return { code: 1, stdout: '', stderr: 'MCP server tenxbrain already exists' };
       if (argv[2] === 'get') return { code: 0, stdout: FOREIGN, stderr: '' };
       if (argv[2] === 'remove') return { code: 1, stdout: '', stderr: 'nope' };
       return { code: 0, stdout: '', stderr: '' };
@@ -654,12 +654,12 @@ describe('MCP registration verification [FIX7]', () => {
     expect((await runHooks(pinned.runner)).result).toBe(0);
     expect(serveTail(adds(pinned.calls)[1])).toEqual(['serve', '--surface', 'full']);
 
-    const bare = mcpHost({ initialReg: `gbrain:\n  command: /somewhere/else/gbrain serve\n  env: GBRAIN_SOURCE=other-workspace` });
+    const bare = mcpHost({ initialReg: `tenxbrain:\n  command: /somewhere/else/tenxbrain serve\n  env: TENX_SOURCE=other-workspace` });
     expect((await runHooks(bare.runner)).result).toBe(0);
     expect(serveTail(adds(bare.calls)[1])).toEqual(['serve']);
 
     const explicit = mcpHost({ initialReg: FOREIGN });
-    const r = await capture(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--gbrain-bin', gbrainBin, '--surface', 'verbs'], { runner: explicit.runner }));
+    const r = await capture(() => runBootstrap(['hooks', '--workspace', ws, '--harness', 'claude-code', '--tenxbrain-bin', tenxbrainBin, '--surface', 'verbs'], { runner: explicit.runner }));
     expect(r.result).toBe(0);
     expect(adds(explicit.calls).map(serveTail)).toEqual([['serve', '--surface', 'verbs'], ['serve', '--surface', 'verbs']]);
   }, 60_000);
@@ -684,12 +684,12 @@ describe('MCP host failure × hooks at the dispatcher (exit-127 skip / broken se
 
   function failWorkspace(): { fws: string; fhome: string; fparent: string } {
     const fparent = mkdtempSync(join(tmpdir(), 'gb-fail-'));
-    const fhome = join(fparent, '.gbrain');
+    const fhome = join(fparent, '.tenxbrain');
     mkdirSync(fhome, { recursive: true });
     const fws = mkdtempSync(join(tmpdir(), 'gb-fail-ws-'));
     scratch.push(fparent, fws);
-    const prev = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = fparent;
+    const prev = process.env.TENX_HOME;
+    process.env.TENX_HOME = fparent;
     try {
       expect(initState(fws).ok).toBe(true);
       for (const [key, value] of Object.entries(REQUIRED_ANSWERS)) {
@@ -701,20 +701,20 @@ describe('MCP host failure × hooks at the dispatcher (exit-127 skip / broken se
       if (!h.ok) throw new Error(h.message);
       expect(confirm(fws, h.hash).ok).toBe(true);
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
     }
     return { fws, fhome, fparent };
   }
 
   async function withFailHome<T>(parent: string, fn: () => Promise<T>): Promise<T> {
-    const prev = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = parent;
+    const prev = process.env.TENX_HOME;
+    process.env.TENX_HOME = parent;
     try {
       return await fn();
     } finally {
-      if (prev === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = prev;
+      if (prev === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = prev;
     }
   }
 
@@ -729,7 +729,7 @@ describe('MCP host failure × hooks at the dispatcher (exit-127 skip / broken se
         return { code: 0, stdout: '', stderr: '' };
       };
       return capture(() =>
-        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--gbrain-bin', process.execPath], {
+        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath], {
           runner,
         }),
       );
@@ -746,7 +746,7 @@ describe('MCP host failure × hooks at the dispatcher (exit-127 skip / broken se
     };
     const entries = Object.values(settings.hooks ?? {}).flatMap((groups) => groups.flatMap((g) => g.hooks ?? []));
     expect(entries.length).toBeGreaterThan(0);
-    expect(entries.some((e) => e[GBRAIN_HOOK_MARKER_KEY] === GBRAIN_HOOK_MARKER_VALUE)).toBe(true);
+    expect(entries.some((e) => e[TENX_HOOK_MARKER_KEY] === TENX_HOOK_MARKER_VALUE)).toBe(true);
     // Receipt records what actually landed: hooks only, no MCP.
     expect(readReceipt(fhome)?.registrations).toEqual([{ host: 'claude-code', scope: 'project', detail: 'hooks' }]);
   }, 30_000);
@@ -761,14 +761,14 @@ describe('MCP host failure × hooks at the dispatcher (exit-127 skip / broken se
       writeFileSync(settingsPath, broken, 'utf8');
       const { runner } = makeRunner();
       return capture(() =>
-        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--gbrain-bin', process.execPath], {
+        runBootstrap(['hooks', '--workspace', fws, '--harness', 'claude-code', '--tenxbrain-bin', process.execPath], {
           runner,
         }),
       );
     });
     expect(r.result).toBe(1);
     // The refusal explains WHY (the file may carry permissions/allowlist
-    // entries gbrain must not clobber) and names the repair path.
+    // entries tenxbrain must not clobber) and names the repair path.
     expect(r.err).toContain('not valid JSON');
     expect(readFileSync(settingsPath, 'utf8')).toBe(broken);
     // MCP (step 1) landed before the hook failure — the receipt says exactly that.
@@ -792,8 +792,8 @@ describe('receipt overwrite guard wired into every writer [CX2-12]', () => {
     try {
       const r = await capture(() => runBootstrap(['render', '--workspace', ws, '--force']));
       expect(r.result).toBe(1);
-      expect(r.err).toContain('newer gbrain');
-      expect(r.err).toContain('upgrade gbrain');
+      expect(r.err).toContain('newer tenxbrain');
+      expect(r.err).toContain('upgrade tenxbrain');
       // The newer receipt survives byte-for-byte (nothing clobbered it).
       const after = JSON.parse(readFileSync(receiptPath(home), 'utf8')) as { receipt_version: number };
       expect(after.receipt_version).toBe(2);
@@ -808,12 +808,12 @@ describe('receipt overwrite guard wired into every writer [CX2-12]', () => {
     try {
       const { runner } = makeRunner();
       const r = await capture(() =>
-        runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--gbrain-bin', process.execPath], {
+        runBootstrap(['hooks', '--workspace', ws, '--harness', 'codex', '--tenxbrain-bin', process.execPath], {
           runner,
         }),
       );
       expect(r.result).toBe(1);
-      expect(r.err).toContain('upgrade gbrain');
+      expect(r.err).toContain('upgrade tenxbrain');
     } finally {
       writeFileSync(receiptPath(home), before, 'utf8');
     }
@@ -823,7 +823,7 @@ describe('receipt overwrite guard wired into every writer [CX2-12]', () => {
     const isoHome = mkdtempSync(join(tmpdir(), 'gb-dispatch-attach-home-'));
     try {
       writeNewerReceipt(isoHome);
-      expect(() => attachWorkspace(ws, { gbrainHomeDir: isoHome })).toThrow(/upgrade gbrain/);
+      expect(() => attachWorkspace(ws, { tenxbrainHomeDir: isoHome })).toThrow(/upgrade tenxbrain/);
       const surviving = JSON.parse(readFileSync(receiptPath(isoHome), 'utf8')) as { created_paths: string[] };
       expect(surviving.created_paths).toEqual(['/somewhere/important']);
     } finally {
@@ -880,9 +880,9 @@ describe('uninstall --delete-brain ordering + engine-free stats', () => {
 
   test('facts-export offer prints BEFORE deletion output; brain deleted via isolated --home; durability wiring torn down [B6]', async () => {
     // Isolated-style home INSIDE the workspace (the S3#5 shape --home requires
-    // while GBRAIN_HOME is set): config.json + brain.pglite signature + receipt.
+    // while TENX_HOME is set): config.json + brain.pglite signature + receipt.
     const ws2 = mkdtempSync(join(tmpdir(), 'gb-dispatch-ws2-'));
-    const isoHome = join(ws2, '.gbrain');
+    const isoHome = join(ws2, '.tenxbrain');
     // HOME redirected for the plist/crontab teardown probes — the real
     // machine's LaunchAgents must never be touched by a test.
     const savedHome = process.env.HOME;
@@ -906,14 +906,14 @@ describe('uninstall --delete-brain ordering + engine-free stats', () => {
       writeFileSync(receiptPath(isoHome), JSON.stringify(receipt), 'utf8');
       mkdirSync(join(ws2, 'brain'), { recursive: true });
       writeFileSync(join(ws2, 'brain', 'page.md'), '# page', 'utf8');
-      // Durability wiring fixture [B6]: a gbrain post-commit hook that
+      // Durability wiring fixture [B6]: a tenxbrain post-commit hook that
       // uninstall previously left behind.
       execFileSync('git', ['init', '-q'], { cwd: ws2 });
       const hookPath = join(ws2, '.git', 'hooks', 'post-commit');
       mkdirSync(join(ws2, '.git', 'hooks'), { recursive: true });
       writeFileSync(
         hookPath,
-        '#!/bin/bash\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n',
+        '#!/bin/bash\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 0\n',
         { mode: 0o755 },
       );
 
@@ -944,18 +944,18 @@ describe('uninstall × harness receipt (#4043 harness-first composition)', () =>
     return {
       harness_receipt_version: 1,
       created_at: new Date().toISOString(),
-      created_by: 'gbrain@test',
+      created_by: 'tenxbrain@test',
       url: 'http://127.0.0.1:19999/mcp',
       source_id: 'default',
       token: { name: 'bootstrap-harness', minted: false },
-      targets: [{ host: 'claude-code', kind: 'mcp', state: 'confirmed', scope: 'user', name: 'gbrain' }],
+      targets: [{ host: 'claude-code', kind: 'mcp', state: 'confirmed', scope: 'user', name: 'tenxbrain' }],
       ...overrides,
     };
   }
 
   test('harness-only box: harness removed FIRST, NO_RECEIPT tolerated, exit 0', async () => {
     const ws3 = mkdtempSync(join(tmpdir(), 'gb-harness-only-ws-'));
-    const isoHome = join(ws3, '.gbrain');
+    const isoHome = join(ws3, '.tenxbrain');
     mkdirSync(join(isoHome, 'bootstrap'), { recursive: true });
     // removeHarness locks the user-settings dir [X11] — sandbox it so the
     // test never touches (or contends on) the operator's real ~/.claude.
@@ -969,7 +969,7 @@ describe('uninstall × harness receipt (#4043 harness-first composition)', () =>
       );
       expect(r.result).toBe(0);
       expect(r.out).toContain('harness wiring detected — removing it first');
-      // GBRAIN_HOME points elsewhere in this suite, so the refusal lands as
+      // TENX_HOME points elsewhere in this suite, so the refusal lands as
       // HOME_GUARD here; NO_RECEIPT fires when homes align. Both are in the
       // tolerated set — pin that one of them is named.
       expect(r.out).toMatch(/no workspace install on this machine \(naming the refusal: (NO_RECEIPT|HOME_GUARD)\)/);
@@ -985,7 +985,7 @@ describe('uninstall × harness receipt (#4043 harness-first composition)', () =>
 
   test('harness removal that does not converge ABORTS before workspace teardown (exit 1)', async () => {
     const ws4 = mkdtempSync(join(tmpdir(), 'gb-harness-abort-ws-'));
-    const isoHome = join(ws4, '.gbrain');
+    const isoHome = join(ws4, '.tenxbrain');
     mkdirSync(join(isoHome, 'bootstrap'), { recursive: true });
     const savedCfgDir = process.env.CLAUDE_CONFIG_DIR;
     process.env.CLAUDE_CONFIG_DIR = join(ws4, 'claude-cfg');
@@ -1039,11 +1039,11 @@ describe('cloud-setup-script emitter [D16]', () => {
     const s = r.out;
     // npm transport (bun fetching is proxy-incompatible in cloud sandboxes)…
     expect(s).toContain('npm install -g bun');
-    expect(s).toContain('github.com/garrytan/gbrain');
+    expect(s).toContain('github.com/garrytan/tenxbrain');
     // …but NEVER the unrelated npm registry package.
-    expect(s).not.toMatch(/npm install -g gbrain(\s|$)/m);
+    expect(s).not.toMatch(/npm install -g tenxbrain(\s|$)/m);
     // PATH-resolved launcher + in-session follow-ups.
-    expect(s).toContain('/usr/local/bin/gbrain');
+    expect(s).toContain('/usr/local/bin/tenxbrain');
     expect(s).toContain('bootstrap attach');
     expect(s).toContain('cloud-setup-script');
   });
@@ -1104,7 +1104,7 @@ describe('HOME_WORKSPACE guard — refuses to bootstrap directly into the home d
       const r = await capture(() => runBootstrap(['status', '--workspace', projectDir]));
       expect(r.result).toBe(0);
       expect(r.err).not.toContain('refusing to bootstrap directly into your home directory');
-      expect(r.out).toContain(`gbrain bootstrap status — ${projectDir}`);
+      expect(r.out).toContain(`tenxbrain bootstrap status — ${projectDir}`);
     } finally {
       if (savedHome === undefined) delete process.env.HOME;
       else process.env.HOME = savedHome;
@@ -1255,7 +1255,7 @@ describe('HOME_WORKSPACE guard — refuses to bootstrap directly into the home d
       const r = await capture(() => runBootstrap(['status', '--workspace', fakeHome]));
       expect(r.result).toBe(0);
       expect(r.err).not.toContain('refusing to bootstrap directly into your home directory');
-      expect(r.out).toContain(`gbrain bootstrap status — ${fakeHome}`);
+      expect(r.out).toContain(`tenxbrain bootstrap status — ${fakeHome}`);
     } finally {
       if (savedHome === undefined) delete process.env.HOME;
       else process.env.HOME = savedHome;
@@ -1266,10 +1266,10 @@ describe('HOME_WORKSPACE guard — refuses to bootstrap directly into the home d
   test('uninstall succeeds at $HOME — the exact recovery path for someone who already bootstrapped there', async () => {
     const fakeHome = mkdtempSync(join(tmpdir(), 'gb-dispatch-home-'));
     // Isolated home INSIDE the workspace (same S3#5 shape the existing
-    // --delete-brain test above uses) — GBRAIN_HOME is set for the whole
+    // --delete-brain test above uses) — TENX_HOME is set for the whole
     // file, so uninstall requires an explicit --home contained in the
     // workspace with the config.json + brain.pglite signature.
-    const isoHome = join(fakeHome, '.gbrain');
+    const isoHome = join(fakeHome, '.tenxbrain');
     const savedHome = process.env.HOME;
     process.env.HOME = fakeHome;
     try {
@@ -1335,8 +1335,8 @@ describe('HOME_WORKSPACE guard — refuses to bootstrap directly into the home d
       const r = await capture(() => runBootstrap(['render', '--workspace', fakeHome]));
       expect(r.result).toBe(1);
       expect(r.err).toContain('refusing to bootstrap directly into your home directory');
-      expect(r.err).toContain('gbrain bootstrap status');
-      expect(r.err).toContain('gbrain bootstrap uninstall');
+      expect(r.err).toContain('tenxbrain bootstrap status');
+      expect(r.err).toContain('tenxbrain bootstrap uninstall');
     } finally {
       if (savedHome === undefined) delete process.env.HOME;
       else process.env.HOME = savedHome;

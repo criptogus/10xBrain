@@ -2,12 +2,12 @@
  * Full-text search language configuration.
  *
  * Postgres tsvector/tsquery require a text search configuration name (e.g.
- * 'english', 'portuguese', 'spanish'). Historically GBrain hardcoded
+ * 'english', 'portuguese', 'spanish'). Historically TenxBrain hardcoded
  * 'english' across engines and trigger functions, which broke search
  * quality for non-English brains (no stemming, no stop-word removal).
  *
  * This helper centralizes the choice. Default stays 'english' for backward
- * compatibility — only users who set GBRAIN_FTS_LANGUAGE see different
+ * compatibility — only users who set TENX_FTS_LANGUAGE see different
  * behavior.
  *
  * Custom configs (e.g. accent-insensitive 'pt_br' built with unaccent +
@@ -28,7 +28,7 @@ const VALID_CONFIG_NAME = /^[a-z][a-z0-9_]*$/;
 const DEFAULT_LANGUAGE = 'english';
 
 /**
- * Config-table key `gbrain reindex-search-vector` sets (value = target
+ * Config-table key `tenxbrain reindex-search-vector` sets (value = target
  * language) before it flips the trigger functions and clears only after both
  * backfills finish. While present, rows written after the flip and rows not
  * yet backfilled are tokenized under different configurations, so keyword
@@ -43,7 +43,7 @@ let cachedLanguage: string | null = null;
  * Returns the configured Postgres text search configuration name.
  *
  * Resolution order:
- *   1. process.env.GBRAIN_FTS_LANGUAGE (if set and valid)
+ *   1. process.env.TENX_FTS_LANGUAGE (if set and valid)
  *   2. 'english' (default — preserves existing behavior)
  *
  * The return value is safe to interpolate directly into SQL because it
@@ -55,7 +55,7 @@ let cachedLanguage: string | null = null;
 export function getFtsLanguage(): string {
   if (cachedLanguage !== null) return cachedLanguage;
 
-  const raw = process.env.GBRAIN_FTS_LANGUAGE?.trim();
+  const raw = process.env.TENX_FTS_LANGUAGE?.trim();
   if (!raw) {
     cachedLanguage = DEFAULT_LANGUAGE;
     return cachedLanguage;
@@ -63,7 +63,7 @@ export function getFtsLanguage(): string {
 
   if (!VALID_CONFIG_NAME.test(raw)) {
     console.warn(
-      `[gbrain] Invalid GBRAIN_FTS_LANGUAGE='${raw}' — must match /^[a-z][a-z0-9_]*$/. ` +
+      `[tenxbrain] Invalid TENX_FTS_LANGUAGE='${raw}' — must match /^[a-z][a-z0-9_]*$/. ` +
       `Falling back to '${DEFAULT_LANGUAGE}'.`
     );
     cachedLanguage = DEFAULT_LANGUAGE;
@@ -90,7 +90,7 @@ export function resetFtsLanguageCache(): void {
  * but the schema templates that `initSchema()` replays still carry the
  * literal 'english'. Those templates are applied with `CREATE OR REPLACE
  * FUNCTION`, so every `initSchema()` — including the one behind
- * `gbrain init --migrate-only`, which reports "Schema up to date" — silently
+ * `tenxbrain init --migrate-only`, which reports "Schema up to date" — silently
  * reverts a non-English brain's trigger functions to english. The write side
  * then tokenizes under a different configuration than the read side, and
  * nothing warns: rows keep being indexed, just unreachable by the queries
@@ -145,7 +145,7 @@ export function factsFtsIndexSql(name: string, lang: string): string {
 const CJK_CLASS = `[${CJK_SLUG_CHARS}]`;
 
 /**
- * `gbrain_fts_input(text)`: the text every indexing `to_tsvector` and the
+ * `tenxbrain_fts_input(text)`: the text every indexing `to_tsvector` and the
  * title query's `websearch_to_tsquery` read (#6370). Postgres' default parser
  * treats Han, Kana and Hangul as letters, so `升级PostgreSQL17后查询Redis7`
  * is one lexeme and keyword search for `Redis7` misses it. Two passes insert
@@ -155,13 +155,13 @@ const CJK_CLASS = `[${CJK_SLUG_CHARS}]`;
  * build splices it into src/schema.sql and the fts-cjk-boundary migration
  * applies it.
  */
-export const FTS_INPUT_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION gbrain_fts_input(t text) RETURNS text
+export const FTS_INPUT_FUNCTION_SQL = `CREATE OR REPLACE FUNCTION tenxbrain_fts_input(t text) RETURNS text
   LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE SET search_path = pg_catalog, pg_temp
 AS $fn$
   SELECT regexp_replace(regexp_replace(t, '(${CJK_CLASS})([A-Za-z0-9])', '\\1 \\2', 'g'), '([A-Za-z0-9])(${CJK_CLASS})', '\\1 \\2', 'g')
 $fn$;`;
 
-/** POSIX regex (SQL `~`) matching text that holds a CJK/ASCII-alnum boundary `gbrain_fts_input` splits. */
+/** POSIX regex (SQL `~`) matching text that holds a CJK/ASCII-alnum boundary `tenxbrain_fts_input` splits. */
 export const FTS_CJK_BOUNDARY_REGEX = `${CJK_CLASS}[A-Za-z0-9]|[A-Za-z0-9]${CJK_CLASS}`;
 
 /**
@@ -185,14 +185,14 @@ export const PAGE_TIMELINE_ENTRIES_FTS_MAX_CHARS = 32_768;
  * and the fts-cjk-boundary migration, so they cannot drift.
  */
 export function pageSearchVectorSql(title: string, timeline: string, lang: string = getFtsLanguage()): string {
-  return `setweight(to_tsvector('${lang}',gbrain_fts_input(COALESCE(${title},''))),'A') || setweight(to_tsvector('${lang}',gbrain_fts_input(left(${timeline}::text,${PAGE_TIMELINE_FTS_MAX_CHARS}))),'C')`;
+  return `setweight(to_tsvector('${lang}',tenxbrain_fts_input(COALESCE(${title},''))),'A') || setweight(to_tsvector('${lang}',tenxbrain_fts_input(left(${timeline}::text,${PAGE_TIMELINE_FTS_MAX_CHARS}))),'C')`;
 }
 
 /** The chunk keyword vector, over a row's own columns (`NEW.` in the trigger, bare in a backfill). */
 export function chunkSearchVectorSql(lang: string, row = ''): string {
-  return `setweight(to_tsvector('${lang}', gbrain_fts_input(COALESCE(${row}doc_comment, ''))), 'A') ||
-    setweight(to_tsvector('${lang}', gbrain_fts_input(COALESCE(${row}symbol_name_qualified, ''))), 'A') ||
-    setweight(to_tsvector('${lang}', gbrain_fts_input(COALESCE(${row}chunk_text, ''))), 'B')`;
+  return `setweight(to_tsvector('${lang}', tenxbrain_fts_input(COALESCE(${row}doc_comment, ''))), 'A') ||
+    setweight(to_tsvector('${lang}', tenxbrain_fts_input(COALESCE(${row}symbol_name_qualified, ''))), 'A') ||
+    setweight(to_tsvector('${lang}', tenxbrain_fts_input(COALESCE(${row}chunk_text, ''))), 'B')`;
 }
 
 /**
@@ -228,9 +228,9 @@ BEGIN
   END IF;
 
   NEW.search_vector :=
-    setweight(to_tsvector('${lang}', gbrain_fts_input(coalesce(NEW.title, ''))), 'A') ||
-    setweight(to_tsvector('${lang}', gbrain_fts_input(left(coalesce(NEW.timeline, timeline_lead_text, ''), ${PAGE_TIMELINE_FTS_MAX_CHARS}))), 'C') ||
-    setweight(to_tsvector('${lang}', gbrain_fts_input(left(coalesce(timeline_text, ''), ${PAGE_TIMELINE_ENTRIES_FTS_MAX_CHARS}))), 'C');
+    setweight(to_tsvector('${lang}', tenxbrain_fts_input(coalesce(NEW.title, ''))), 'A') ||
+    setweight(to_tsvector('${lang}', tenxbrain_fts_input(left(coalesce(NEW.timeline, timeline_lead_text, ''), ${PAGE_TIMELINE_FTS_MAX_CHARS}))), 'C') ||
+    setweight(to_tsvector('${lang}', tenxbrain_fts_input(left(coalesce(timeline_text, ''), ${PAGE_TIMELINE_ENTRIES_FTS_MAX_CHARS}))), 'C');
 
   RETURN NEW;
 END;

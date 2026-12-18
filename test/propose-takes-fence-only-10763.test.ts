@@ -12,7 +12,7 @@ import type { OperationContext } from '../src/core/operations.ts';
 const SLUG = 'wiki/essays/fence-only-example';
 const PROSE = 'Acme Example ships releases on a weekly cadence.';
 const FENCE = (rows: string) =>
-  `\n\n<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n${rows}<!--- gbrain:takes:end -->\n`;
+  `\n\n<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n${rows}<!--- tenxbrain:takes:end -->\n`;
 
 let engine: PGLiteEngine;
 

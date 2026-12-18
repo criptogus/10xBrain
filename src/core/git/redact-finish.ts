@@ -3,14 +3,14 @@
  *
  * The route itself needs no database: it seals originals into this machine's encrypted spool (redact-unpushed.ts `spoolSealer`, D9), which
  * also leaves values the owner restored (spool.ts allowedLocally). `settlePublishRedactions` drains the spool into the
- * store as soon as a brain is at hand (the owner right after its push, maintenance otherwise). Each route appends its old-to-new commit map to `<git common dir>/gbrain/redactions.jsonl`;
+ * store as soon as a brain is at hand (the owner right after its push, maintenance otherwise). Each route appends its old-to-new commit map to `<git common dir>/tenxbrain/redactions.jsonl`;
  * `finishRedactions` applies an entry once a brain is at hand: `sources.last_commit` follows the rebuilt commit, and
  * every page whose file was redacted gets the same field redaction in the database (repair/secret-spans.ts
  * `redactPageForPublish`), so the database and the file agree and repair sees no file drift. Then it marks the entry done.
  *
  * `secretPublishMaintenance` (the bookkeeping_gc phase) moves spooled originals into the store, uploads an encrypted
  * store backup after new entries when a storage backend is configured (secret-store/backup.ts), finishes pending
- * entries for every checkout a source uses, deletes `refs/gbrain/backup/redact-*` refs older than 7 days, and (with
+ * entries for every checkout a source uses, deletes `refs/tenxbrain/backup/redact-*` refs older than 7 days, and (with
  * `secrets.on_push` redact) retries the Git effects parked on `publish_secret_found`, which now go out redacted (D7a).
  */
 import { appendFileSync, readFileSync, realpathSync } from 'node:fs';
@@ -61,7 +61,7 @@ export async function publishRedactionCounts(engine: BrainEngine, sourceId?: str
     if (!loc || seen.has(loc.common)) continue;
     seen.add(loc.common);
     let lines: string[] = [];
-    try { lines = readFileSync(join(loc.common, 'gbrain', REDACTIONS_FILE), 'utf8').split('\n').filter(Boolean); } catch { continue; }
+    try { lines = readFileSync(join(loc.common, 'tenxbrain', REDACTIONS_FILE), 'utf8').split('\n').filter(Boolean); } catch { continue; }
     for (const line of lines) {
       let entry: { old_head?: string; rules?: RuleCounts };
       try { entry = JSON.parse(line); } catch { continue; }
@@ -99,7 +99,7 @@ interface Redaction { t: string; root: string; top: string; branch: string; back
 function journal(root: string): { file: string; pending: Redaction[] } | null {
   const loc = ledgerLocation(root);
   if (!loc) return null;
-  const file = join(loc.common, 'gbrain', REDACTIONS_FILE);
+  const file = join(loc.common, 'tenxbrain', REDACTIONS_FILE);
   let lines: string[] = [];
   try { lines = readFileSync(file, 'utf8').split('\n').filter(Boolean); } catch { return { file, pending: [] }; }
   const parsed = lines.flatMap(line => { try { return [JSON.parse(line) as Redaction & { done?: string }]; } catch { return []; } });
@@ -142,7 +142,7 @@ export async function finishRedactions(engine: BrainEngine, root: string): Promi
   return out;
 }
 
-/** Deletes `refs/gbrain/backup/redact-<utc>-*` refs older than BACKUP_KEEP_DAYS in the checkout holding `root`. */
+/** Deletes `refs/tenxbrain/backup/redact-<utc>-*` refs older than BACKUP_KEEP_DAYS in the checkout holding `root`. */
 export function pruneBackupRefs(root: string, now = Date.now()): number {
   const git = (args: string[]) => execFileSync('git', ['-C', root, ...args], { stdio: ['ignore', 'pipe', 'ignore'], timeout: 30_000, env: gitChildEnv({ LC_ALL: 'C' }) }).toString();
   let deleted = 0;

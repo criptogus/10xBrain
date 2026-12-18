@@ -19,7 +19,7 @@
  *    persistence-preparation-deadline tests bound preparation deadlines, never a publication's interruptions.
  *    A managed sync member that ends `write_interrupted` is a page-class hold, like `preparation_stalled` (SYNC_FAULT_TABLE):
  *    the run moves past it and the rest of the source lands; sync status lists the hold with the read-only
- *    `gbrain sources writer status` as its fix, and `gbrain sources retry-held` re-admits it.
+ *    `tenxbrain sources writer status` as its fix, and `tenxbrain sources retry-held` re-admits it.
  *    The charge is atomic with the claim's release or failure: a crash right after it (the
  *    `persistence:interruption_charged` seam) leaves no claim for the expired-owner sweep to charge again, so the one
  *    promised re-preparation survives. On the recovery route the charge commits before the request is marked
@@ -72,7 +72,7 @@ import { withEnv } from './helpers/with-env.ts';
 const op = (name: string) => operations.find(o => o.name === name)!;
 const interruption = (code: string) => Object.assign(new Error(code === '57014' ? 'canceling statement due to statement timeout' : `database interruption ${code}`), { code });
 const page = (title: string) => `---\ntitle: ${title}\ntype: note\n---\n# ${title}\n\nBody of ${title}.\n`;
-const WRITER_STATUS = 'gbrain sources writer status';
+const WRITER_STATUS = 'tenxbrain sources writer status';
 
 test('write_interrupted is a page-class hold whose escalation names the read-only writer status', () => {
   expect(classifySyncFault({ code: 'write_interrupted' })).toEqual({ class: 'page', safe_actions: ['retry'], needs_human: false });
@@ -117,11 +117,11 @@ type Row = { state: string; error_code: string | null; error_message: string | n
 for (const backend of testBackends()) describe(`[${backend}] transient publication failures are bounded`, () => {
   let engine: BrainEngine;
   let closePostgres: (() => Promise<void>) | undefined;
-  const home = realpathSync(mkdtempSync(join(tmpdir(), `gbrain-write-interrupted-${backend}-`)));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), `tenxbrain-write-interrupted-${backend}-`)));
   let n = 0;
   const context = (sourceId = 'default'): OperationContext => ({ engine, config: { engine: backend, embedding_disabled: true } as never,
     logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote: false, sourceId });
-  const call = (params: Record<string, unknown>, sourceId = 'default') => withEnv({ GBRAIN_HOME: home },
+  const call = (params: Record<string, unknown>, sourceId = 'default') => withEnv({ TENX_HOME: home },
     () => op('put_page').handler(context(sourceId), { wait_ms: 20_000, ...params })) as Promise<Record<string, any>>;
   const row = async (requestId: string): Promise<Row> => (await engine.executeRaw<Row>(`SELECT state,error_code,error_message,error_detail,preparation_attempts,transient_interruptions,
     recovery IS NOT NULL AS has_recovery FROM persistence_requests WHERE request_id=$1::uuid`, [requestId]))[0]!;
@@ -179,7 +179,7 @@ for (const backend of testBackends()) describe(`[${backend}] transient publicati
     expect(failed.error_detail).toMatchObject({ origin: 'database_interruption', attempts: 2, limit: 1, sqlstate: '57014' });
     expect(await engine.readPageSnapshot(slug, { sourceId: 'default' })).toBeNull();
     // The receipt names the code and its diagnostic, like every other write error.
-    const receipt = await withEnv({ GBRAIN_HOME: home }, () => op('get_write_request').handler(context(), { request_id: requestId })) as Record<string, unknown>;
+    const receipt = await withEnv({ TENX_HOME: home }, () => op('get_write_request').handler(context(), { request_id: requestId })) as Record<string, unknown>;
     expect(receipt).toMatchObject({ state: 'failed', write_error: 'write_interrupted' });
     expect(String(receipt.write_error_message)).toContain('57014');
     // The source keeps moving: the next write commits.
@@ -204,8 +204,8 @@ for (const backend of testBackends()) describe(`[${backend}] transient publicati
     expect(await row(requestId)).toMatchObject({ state: 'committed' });
   }, 120_000);
 
-  test('a managed sync entry that ends write_interrupted is held: the rest of the source lands, and retry-held re-admits it', async () => withEnv({ GBRAIN_HOME: home,
-    GBRAIN_SYNC_FAILURES_DIR: home, GBRAIN_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
+  test('a managed sync entry that ends write_interrupted is held: the rest of the source lands, and retry-held re-admits it', async () => withEnv({ TENX_HOME: home,
+    TENX_SYNC_FAILURES_DIR: home, TENX_SOURCE: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
     const id = `wi-${randomUUID().slice(0, 8)}`, root = join(home, id);
     const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     mkdirSync(root); git('init', '-q');
@@ -237,7 +237,7 @@ for (const backend of testBackends()) describe(`[${backend}] transient publicati
     const requests = async () => engine.executeRaw<{ state: string; error_code: string | null; preparation_attempts: number; transient_interruptions: number }>(
       "SELECT state,error_code,preparation_attempts,transient_interruptions FROM persistence_requests WHERE source_id=$1 AND slug='a' ORDER BY sequence", [id]);
     expect(await requests()).toEqual([{ state: 'failed', error_code: 'write_interrupted', preparation_attempts: 0, transient_interruptions: 2 }]);
-    const writerStatus = ['gbrain', 'sources', 'writer', 'status', '--source', id, '--json'];
+    const writerStatus = ['tenxbrain', 'sources', 'writer', 'status', '--source', id, '--json'];
     const held = await readSyncStatus(engine, id);
     expect(held.last_error).toBeNull();
     expect(held.needs_human).toBe(false);
@@ -299,7 +299,7 @@ for (const backend of testBackends()) describe(`[${backend}] transient publicati
       await disposePersistenceConsumer(engine);
       await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
       await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, brainDir]);
-      await withEnv({ GBRAIN_HOME: home }, () => claimWorktree(engine, sourceId, brainDir));
+      await withEnv({ TENX_HOME: home }, () => claimWorktree(engine, sourceId, brainDir));
       await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
       _resetWriteThroughCacheForTest();
     });
@@ -363,7 +363,7 @@ for (const backend of testBackends()) describe(`[${backend}] transient publicati
      * member waiting joins it: one member is charged and the others are released uncounted, and the last of them is claimed
      * again alone, uncharged, which takes the single path.
      */
-    const sharedReadCancelledEveryTime = (holdMs: number) => withEnv({ GBRAIN_HOME: home,
+    const sharedReadCancelledEveryTime = (holdMs: number) => withEnv({ TENX_HOME: home,
       OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined, ANTHROPIC_API_KEY: undefined }, async () => {
       await registerLocalWriter(engine, 'cli');
       await retries(1);

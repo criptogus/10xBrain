@@ -1,6 +1,6 @@
 /**
  * Graduation fixtures: on-disk PGLite brains with real persistence history,
- * ready for `gbrain migrate --to postgres`.
+ * ready for `tenxbrain migrate --to postgres`.
  *
  * Kinds:
  * - `history`: a thin wrapper over `buildHistoryFixture` (`history-fixture.ts`,
@@ -11,7 +11,7 @@
  *   `test/fixtures/graduation/legacy-brain.ts` with its expected.json.
  *
  * A fixture directory holds `brain.pglite` (the data dir), `home` (its
- * GBRAIN_HOME with config.json, host identity, writer credentials and managed
+ * TENX_HOME with config.json, host identity, writer credentials and managed
  * root registry), `root` (the Git checkouts) and `fixture.json` (build
  * outputs, the report). Builds run in a child process with provider keys
  * removed. Each build is cached as a tarball keyed by the fixture source files'
@@ -26,7 +26,7 @@
  *   bun scripts/persistence/graduation-fixture.ts --kind legacy --out <dir>
  *
  * Options: --sources N (default 4), --worktrees N (default 2), --cache-dir DIR
- * (default $GBRAIN_GRADUATION_FIXTURE_CACHE or ~/.cache/gbrain-graduation-fixtures),
+ * (default $TENX_GRADUATION_FIXTURE_CACHE or ~/.cache/tenxbrain-graduation-fixtures),
  * --no-cache. Synthetic data only; bearer tokens in fixture.json are valid
  * only inside the scratch brain.
  */
@@ -100,7 +100,7 @@ export async function graduationFixtureKey(opts: GraduationFixtureOptions): Prom
 }
 
 function defaultCacheDir(): string {
-  return process.env.GBRAIN_GRADUATION_FIXTURE_CACHE || join(homedir(), '.cache', 'gbrain-graduation-fixtures');
+  return process.env.TENX_GRADUATION_FIXTURE_CACHE || join(homedir(), '.cache', 'tenxbrain-graduation-fixtures');
 }
 
 function run(argv: string[], opts: { cwd?: string; env?: Record<string, string | undefined>; timeoutMs?: number } = {}): string {
@@ -123,9 +123,9 @@ export async function prepareGraduationFixture(opts: GraduationFixtureOptions): 
     return { ...readMeta(dir), cached: true };
   }
   const env: Record<string, string | undefined> = Object.fromEntries(Object.entries(process.env).filter(([name]) => !PROVIDER_KEYS.test(name)));
-  delete env.DATABASE_URL; delete env.GBRAIN_DATABASE_URL;
-  env.GBRAIN_HOME = join(dir, 'home');
-  env.GBRAIN_NO_SNAPSHOT = '1';
+  delete env.DATABASE_URL; delete env.TENX_DATABASE_URL;
+  env.TENX_HOME = join(dir, 'home');
+  env.TENX_NO_SNAPSHOT = '1';
   run([process.execPath, '--no-env-file', import.meta.path, '--build-child', JSON.stringify({ ...normalized(opts), key, dir })],
     { cwd: REPO, env, timeoutMs: opts.timeoutMs ?? 30 * 60_000 });
   if (tarball) {
@@ -166,7 +166,7 @@ export async function rehomeFixture(dir: string): Promise<void> {
   const swap = (text: string) => text.split(from).join(dir);
   const files: string[] = [];
   walk(dir, path => { if (path.endsWith('.json') && statSync(path).size <= 65_536) files.push(path); });
-  files.push(join(dir, 'brain.pglite', '.gbrain-managed'));
+  files.push(join(dir, 'brain.pglite', '.tenxbrain-managed'));
   const oldPaths = new Set<string>();
   for (const file of files) {
     if (!existsSync(file)) continue;
@@ -182,10 +182,10 @@ export async function rehomeFixture(dir: string): Promise<void> {
   }
   walk(dir, path => {
     const name = basename(path);
-    if (name !== '.gbrain-owner.json' && !/^\.gbrain-owner-[a-f0-9]{64}\.json$/.test(name)) return;
+    if (name !== '.tenxbrain-owner.json' && !/^\.tenxbrain-owner-[a-f0-9]{64}\.json$/.test(name)) return;
     const value = JSON.parse(readFileSync(path, 'utf8'));
     const info = statSync(value.root, { bigint: true });
-    const stamped = name === '.gbrain-owner.json'
+    const stamped = name === '.tenxbrain-owner.json'
       ? { ...value, device: info.dev.toString(), inode: info.ino.toString(), birth: info.birthtimeNs.toString() }
       : value.initialInode !== null
         ? { ...value, initialDevice: info.dev.toString(), initialInode: info.ino.toString(), initialBirth: info.birthtimeNs.toString() }
@@ -197,7 +197,7 @@ export async function rehomeFixture(dir: string): Promise<void> {
   await engine.connect({ database_path: join(dir, 'brain.pglite') });
   try {
     await engine.transaction(async tx => {
-      await tx.executeRaw("SELECT set_config('gbrain.topology_change','on',true)");
+      await tx.executeRaw("SELECT set_config('tenxbrain.topology_change','on',true)");
       await tx.executeRaw('UPDATE sources SET local_path=replace(local_path,$1,$2) WHERE local_path LIKE $3', [from, dir, `${from}%`]);
       await tx.executeRaw(`UPDATE persistence_host_bindings SET local_path=replace(local_path,$1,$2),coordination_path=replace(coordination_path,$1,$2)
         WHERE local_path LIKE $3 OR coordination_path LIKE $3`, [from, dir, `${from}%`]);
@@ -218,7 +218,7 @@ async function markSourcesSynced(engine: import('../../src/core/engine.ts').Brai
   const { CHUNKER_VERSION } = await import('../../src/core/chunkers/code.ts');
   const sources = await engine.executeRaw<{ id: string; local_path: string }>('SELECT id,local_path FROM sources WHERE local_path IS NOT NULL');
   await engine.transaction(async tx => {
-    await tx.executeRaw("SELECT set_config('gbrain.write_sources',$1,true)", [JSON.stringify(sources.map(source => source.id))]);
+    await tx.executeRaw("SELECT set_config('tenxbrain.write_sources',$1,true)", [JSON.stringify(sources.map(source => source.id))]);
     for (const source of sources) {
       const head = Bun.spawnSync(['git', '-C', source.local_path, 'rev-parse', 'HEAD'], { stdout: 'pipe', stderr: 'pipe' });
       await tx.executeRaw('UPDATE sources SET last_sync_at=now(),last_commit=$2,chunker_version=$3 WHERE id=$1',
@@ -254,9 +254,9 @@ async function reportFor(engine: import('../../src/core/engine.ts').BrainEngine,
     facts: Number(row.facts), withdrawals: Number(row.withdrawals), build_ms: buildMs };
 }
 
-/** Child-process build: GBRAIN_HOME is already `<dir>/home`. */
+/** Child-process build: TENX_HOME is already `<dir>/home`. */
 async function buildChild(spec: { kind: GraduationFixtureKind; key: string; dir: string; pages?: number; seed?: number; sources?: number; worktrees?: number }): Promise<void> {
-  assert.equal(process.env.GBRAIN_HOME, join(spec.dir, 'home'), 'graduation fixture: the child must run under the fixture home');
+  assert.equal(process.env.TENX_HOME, join(spec.dir, 'home'), 'graduation fixture: the child must run under the fixture home');
   const { PGLiteEngine } = await import('../../src/core/pglite-engine.ts');
   const { saveConfig } = await import('../../src/core/config.ts');
   const { disposePersistenceConsumer } = await import('../../src/core/persistence/service.ts');

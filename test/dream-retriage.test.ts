@@ -1,5 +1,5 @@
 /**
- * `gbrain dream retriage` (#4152) — PGLite-backed tests for the backlog
+ * `tenxbrain dream retriage` (#4152) — PGLite-backed tests for the backlog
  * reconciliation matrix, the spend gate, and dispatch/usage errors.
  *
  * No LLM calls anywhere: every discovered transcript gets a pre-seeded
@@ -56,7 +56,7 @@ interface Rig {
 
 /** Per-test corpus dir + dream config on the SHARED engine (reset by beforeEach). */
 async function setupRig(): Promise<Rig> {
-  const corpusDir = mkdtempSync(join(tmpdir(), 'gbrain-retriage-corpus-'));
+  const corpusDir = mkdtempSync(join(tmpdir(), 'tenxbrain-retriage-corpus-'));
   await sharedEngine.setConfig('dream.synthesize.enabled', 'true');
   await sharedEngine.setConfig('dream.synthesize.session_corpus_dir', corpusDir);
   return {
@@ -128,15 +128,15 @@ async function captureStdout<T>(body: () => Promise<T>): Promise<{ result: T; ou
 }
 
 /**
- * Hermeticity: run with ANTHROPIC_API_KEY cleared AND GBRAIN_HOME pointed at a
+ * Hermeticity: run with ANTHROPIC_API_KEY cleared AND TENX_HOME pointed at a
  * fresh tmpdir (hasAnthropicKey reads BOTH). Any cache MISS then degrades
  * per-file instead of hitting a live provider — a dev machine with a real key
  * must never spend money running this suite.
  */
 async function withoutAnthropicKey<T>(body: () => Promise<T>): Promise<T> {
-  const tmpHome = mkdtempSync(join(tmpdir(), 'gbrain-retriage-isol-'));
+  const tmpHome = mkdtempSync(join(tmpdir(), 'tenxbrain-retriage-isol-'));
   try {
-    return await withEnv({ ANTHROPIC_API_KEY: undefined, GBRAIN_HOME: tmpHome }, body);
+    return await withEnv({ ANTHROPIC_API_KEY: undefined, TENX_HOME: tmpHome }, body);
   } finally {
     try { rmSync(tmpHome, { recursive: true, force: true }); } catch { /* */ }
   }
@@ -443,7 +443,7 @@ describe('dream retriage — reconcile matrix', () => {
     }
   });
 
-  test('SR3-P2: gbrain models reports models.dream.triage as the effective triage route', async () => {
+  test('SR3-P2: tenxbrain models reports models.dream.triage as the effective triage route', async () => {
     const rig = await setupRig();
     try {
       await rig.engine.setConfig('models.dream.triage', 'anthropic:claude-sonnet-4-6');
@@ -503,8 +503,8 @@ describe('dream retriage — reconcile matrix', () => {
       await seedScore(rig, above.filePath, above.hash, 0.9);
       const job = await seedJob(rig, { key: synthKey('default', basename(above.filePath), above.hash16) });
       await rig.engine.executeRaw(
-        `INSERT INTO gbrain_cycle_locks (id, holder_pid, ttl_expires_at)
-         VALUES ('gbrain-cycle:some-other-source', 12345, NOW() + interval '10 minutes')`,
+        `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, ttl_expires_at)
+         VALUES ('tenxbrain-cycle:some-other-source', 12345, NOW() + interval '10 minutes')`,
       );
       const { out } = await captureStdout(() => withoutAnthropicKey(() =>
         runDreamRetriage(rig.engine, ['--reconcile-queue', '--json'])));
@@ -527,8 +527,8 @@ describe('dream retriage — reconcile matrix', () => {
       const queue = `dream-inline-${Date.now() - 2 * 3600_000}-deadbee1`;
       const job = await seedJob(rig, { key: synthKey('default', basename(above.filePath), above.hash16), queue });
       await rig.engine.executeRaw(
-        `INSERT INTO gbrain_cycle_locks (id, holder_pid, acquired_at, ttl_expires_at)
-         VALUES ('gbrain-cycle:default', 12345, NOW() - interval '3 hours', NOW() + interval '10 minutes')`,
+        `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, acquired_at, ttl_expires_at)
+         VALUES ('tenxbrain-cycle:default', 12345, NOW() - interval '3 hours', NOW() + interval '10 minutes')`,
       );
       const { out } = await captureStdout(() => withoutAnthropicKey(() =>
         runDreamRetriage(rig.engine, ['--reconcile-queue', '--json'])));
@@ -551,8 +551,8 @@ describe('dream retriage — reconcile matrix', () => {
       const queue = `dream-inline-${Date.now() - 2 * 3600_000}-deadbee2`;
       const job = await seedJob(rig, { key: synthKey('default', basename(above.filePath), above.hash16), queue });
       await rig.engine.executeRaw(
-        `INSERT INTO gbrain_cycle_locks (id, holder_pid, acquired_at, ttl_expires_at)
-         VALUES ('gbrain-cycle:default', 12345, NOW() - interval '30 minutes', NOW() + interval '10 minutes')`,
+        `INSERT INTO tenxbrain_cycle_locks (id, holder_pid, acquired_at, ttl_expires_at)
+         VALUES ('tenxbrain-cycle:default', 12345, NOW() - interval '30 minutes', NOW() + interval '10 minutes')`,
       );
       const { out } = await captureStdout(() => withoutAnthropicKey(() =>
         runDreamRetriage(rig.engine, ['--reconcile-queue', '--json'])));

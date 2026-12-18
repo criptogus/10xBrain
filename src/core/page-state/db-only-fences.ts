@@ -2,7 +2,7 @@
  * Issue #11182 (GST-5560): managed-fence comparison and preservation for `db_only`
  * file imports.
  *
- * On a `storage.db_only` source, gbrain writes accepted `## Takes`, `## Facts`,
+ * On a `storage.db_only` source, tenxbrain writes accepted `## Takes`, `## Facts`,
  * and `## Links` fences into the database (not back into external source copies).
  * When a file under a `db_only` path is re-imported without supplying its own fence
  * of a given kind:
@@ -37,9 +37,9 @@ export interface ManagedFenceSpec {
 }
 
 export const MANAGED_FENCES: readonly ManagedFenceSpec[] = [
-  { kind: 'facts', heading: '## Facts', headingRe: /^##[ \t]+facts[ \t]*$/i, begin: FACTS_FENCE_BEGIN, end: FACTS_FENCE_END, markerRe: /<!-{2,}\s*gbrain:facts:/i },
-  { kind: 'takes', heading: '## Takes', headingRe: /^##[ \t]+takes[ \t]*$/i, begin: TAKES_FENCE_BEGIN, end: TAKES_FENCE_END, markerRe: /<!-{2,}\s*gbrain:takes:/i },
-  { kind: 'links', heading: '## Links', headingRe: /^##[ \t]+links[ \t]*$/i, begin: LINKS_FENCE_BEGIN, end: LINKS_FENCE_END, markerRe: /<!-{2,}\s*gbrain:links:/i },
+  { kind: 'facts', heading: '## Facts', headingRe: /^##[ \t]+facts[ \t]*$/i, begin: FACTS_FENCE_BEGIN, end: FACTS_FENCE_END, markerRe: /<!-{2,}\s*tenxbrain:facts:/i },
+  { kind: 'takes', heading: '## Takes', headingRe: /^##[ \t]+takes[ \t]*$/i, begin: TAKES_FENCE_BEGIN, end: TAKES_FENCE_END, markerRe: /<!-{2,}\s*tenxbrain:takes:/i },
+  { kind: 'links', heading: '## Links', headingRe: /^##[ \t]+links[ \t]*$/i, begin: LINKS_FENCE_BEGIN, end: LINKS_FENCE_END, markerRe: /<!-{2,}\s*tenxbrain:links:/i },
 ];
 
 export interface ExtractedFenceSpan {
@@ -62,9 +62,9 @@ export interface PreserveDbOnlyBodyResult {
 
 function markerGlobalRegex(kind: ManagedFenceKind): RegExp {
   switch (kind) {
-    case 'facts': return /<!-{2,}\s*gbrain:facts:/gi;
-    case 'takes': return /<!-{2,}\s*gbrain:takes:/gi;
-    case 'links': return /<!-{2,}\s*gbrain:links:/gi;
+    case 'facts': return /<!-{2,}\s*tenxbrain:facts:/gi;
+    case 'takes': return /<!-{2,}\s*tenxbrain:takes:/gi;
+    case 'links': return /<!-{2,}\s*tenxbrain:links:/gi;
   }
 }
 

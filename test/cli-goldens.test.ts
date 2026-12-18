@@ -1,7 +1,7 @@
 /**
  * Refactor wave 1 W0 (A16b): CLI help / tools-json / unknown-command goldens.
  *
- * Protects: the public CLI surface a script or agent parses: `gbrain --help`
+ * Protects: the public CLI surface a script or agent parses: `tenxbrain --help`
  * text, `--version`, `--tools-json` bytes, the unknown-command and
  * unknown-flag exit codes and messages, and where `--help` is answered
  * (op help, alias help, the generic CLI-only stub, an unknown verb).
@@ -15,7 +15,7 @@
  * and the release version (asserted separately against package.json);
  * `cli-tools-json-v1` pins the exact stdout bytes by sha256 and keeps the
  * parsed catalog for a reviewable diff. Both are proven stable by capturing
- * twice (expectNormalizerStable). Regenerate: GBRAIN_TEST_UPDATE_GOLDENS=1.
+ * twice (expectNormalizerStable). Regenerate: TENX_TEST_UPDATE_GOLDENS=1.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'fs';
@@ -44,7 +44,7 @@ const TOOLS_JSON = ['--tools-json'];
 let home: string;
 
 beforeAll(() => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-cli-goldens-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-cli-goldens-'));
 });
 
 afterAll(() => {
@@ -52,7 +52,7 @@ afterAll(() => {
 });
 
 function capture(): Promise<CliResult[]> {
-  return runCliBatch([...ROWS, TOOLS_JSON], { home, env: { GBRAIN_REMOTE_CLIENT_SECRET: undefined } });
+  return runCliBatch([...ROWS, TOOLS_JSON], { home, env: { TENX_REMOTE_CLIENT_SECRET: undefined } });
 }
 
 const helpNormalizer = defineNormalizer('cli-help-v1', (results: CliResult[]) =>
@@ -91,7 +91,7 @@ describe('A16b CLI goldens', () => {
 
   test('the scrubbed version is exactly package.json version', () => {
     const byArgv = new Map(ROWS.map((argv, i) => [argv.join(' '), results[i]!]));
-    expect(byArgv.get('--version')!.stdout).toBe(`gbrain ${PACKAGE_VERSION}\n`);
-    expect(byArgv.get('--help')!.stdout.startsWith(`gbrain ${PACKAGE_VERSION} -- `)).toBe(true);
+    expect(byArgv.get('--version')!.stdout).toBe(`tenxbrain ${PACKAGE_VERSION}\n`);
+    expect(byArgv.get('--help')!.stdout.startsWith(`tenxbrain ${PACKAGE_VERSION} -- `)).toBe(true);
   });
 });

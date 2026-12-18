@@ -1,7 +1,7 @@
 
 $ErrorActionPreference = 'Stop'
-$path = $env:GBRAIN_BACKUP_PRIVATE_PATH
-$directory = $env:GBRAIN_BACKUP_PRIVATE_KIND -eq 'directory'
+$path = $env:TENX_BACKUP_PRIVATE_PATH
+$directory = $env:TENX_BACKUP_PRIVATE_KIND -eq 'directory'
 $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
 $sids = @($user.Value, 'S-1-5-18' | Select-Object -Unique)
 $item = Get-Item -LiteralPath $path -Force

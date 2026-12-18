@@ -23,8 +23,8 @@ const receiptOp = operations.find((o) => o.name === 'get_write_request')!;
 
 let engine: PGLiteEngine;
 let repo: string;
-let gbrainHome: string;
-let oldGbrainHome: string | undefined;
+let tenxbrainHome: string;
+let oldtenxbrainHome: string | undefined;
 
 function git(cwd: string, ...args: string[]): string {
   return execFileSync('git', ['-C', cwd, ...args], {
@@ -33,7 +33,7 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 /** Same fixture as write-through-commit.test.ts: a hook file carrying
- *  the gbrain banner (the only thing `isDurabilityHardened` checks) with a
+ *  the tenxbrain banner (the only thing `isDurabilityHardened` checks) with a
  *  no-op body so tests never attempt a real network push. */
 function installFakeDurabilityHook(repoPath: string): void {
   const hooksDir = join(repoPath, '.git', 'hooks');
@@ -41,7 +41,7 @@ function installFakeDurabilityHook(repoPath: string): void {
   const hookPath = join(hooksDir, 'post-commit');
   writeFileSync(hookPath, [
     '#!/usr/bin/env bash',
-    '# gbrain brain-durability post-commit hook (v0.42.44+)',
+    '# tenxbrain brain-durability post-commit hook (v0.42.44+)',
     'exit 0',
     '',
   ].join('\n'));
@@ -96,7 +96,7 @@ describe('put_page write-through — commit/push reporting on a hardened repo', 
 
   beforeEach(async () => {
     await resetPgliteState(engine);
-    repo = mkdtempSync(join(tmpdir(), 'gbrain-ppr-'));
+    repo = mkdtempSync(join(tmpdir(), 'tenxbrain-ppr-'));
     execSync('git init -q -b main', { cwd: repo, stdio: 'pipe' });
     execSync('git config user.email "t@t.t"', { cwd: repo, stdio: 'pipe' });
     execSync('git config user.name "T"', { cwd: repo, stdio: 'pipe' });
@@ -105,16 +105,16 @@ describe('put_page write-through — commit/push reporting on a hardened repo', 
     installFakeDurabilityHook(repo);
     await engine.setConfig('sync.repo_path', repo);
 
-    gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-home-'));
-    oldGbrainHome = process.env.GBRAIN_HOME;
-    process.env.GBRAIN_HOME = gbrainHome;
+    tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-home-'));
+    oldtenxbrainHome = process.env.TENX_HOME;
+    process.env.TENX_HOME = tenxbrainHome;
   });
 
   afterEach(async () => {
     await disposePersistenceConsumer(engine);
-    if (oldGbrainHome === undefined) delete process.env.GBRAIN_HOME; else process.env.GBRAIN_HOME = oldGbrainHome;
+    if (oldtenxbrainHome === undefined) delete process.env.TENX_HOME; else process.env.TENX_HOME = oldtenxbrainHome;
     if (repo) rmSync(repo, { recursive: true, force: true });
-    if (gbrainHome) rmSync(gbrainHome, { recursive: true, force: true });
+    if (tenxbrainHome) rmSync(tenxbrainHome, { recursive: true, force: true });
   });
 
   test('reports durable Git work and an explicit skipped push without an upstream', async () => {

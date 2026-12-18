@@ -38,7 +38,7 @@ beforeEach(async () => {
 afterEach(async () => { await disposePersistenceConsumer(engine); rmSync(fixture, { recursive: true, force: true }); });
 
 function test(name: string, run: () => Promise<void>) {
-  bunTest(name, () => withEnv({ GBRAIN_HOME: join(fixture, 'home') }, async () => {
+  bunTest(name, () => withEnv({ TENX_HOME: join(fixture, 'home') }, async () => {
     remoteRegistration = await registerLocalWriter(engine, 'stdio', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: null });
     cliRegistration = await registerLocalWriter(engine, 'cli');
     try { await run(); } finally { await disposePersistenceConsumer(engine); }

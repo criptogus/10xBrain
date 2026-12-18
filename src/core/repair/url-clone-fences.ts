@@ -1,13 +1,13 @@
 /**
- * `gbrain repair url-clone-fences` (#6946, GBRA-130 C-2): clear the local changes an
- * older gbrain left in a clone it owns (`sources add --url`), which block every
+ * `tenxbrain repair url-clone-fences` (#6946, GBRA-130 C-2): clear the local changes an
+ * older tenxbrain left in a clone it owns (`sources add --url`), which block every
  * `git pull --ff-only` that touches the same file (`pull_blocked_local_changes`,
  * url-clone.ts). Current releases never write into such a clone on an unmanaged
  * brain; this kind exits the state the older fence writer left behind.
  *
  * The preview lists every tracked file of each owned clone in scope that differs
  * from HEAD and proves, per file, that the difference is only `## Facts` fence
- * rows gbrain appended: both sides' fences parse, HEAD's rows are an unchanged
+ * rows tenxbrain appended: both sides' fences parse, HEAD's rows are an unchanged
  * prefix of the working copy's, and re-rendering HEAD's bytes with the working
  * fence reproduces the working copy byte for byte. Any other difference (a user
  * edit, a struck or changed row, a staged change, a deleted file) refuses that
@@ -22,7 +22,7 @@
  * filesystem lock and the page lock, the apply rechecks that binding and the
  * index (a change staged since the preview: `preview_changed`), then the file
  * and HEAD against the preview (`changed_since_preview` otherwise), backs the working copy up under
- * ~/.gbrain/backups/url-clone-fences/, keeps the appended rows database-only in
+ * ~/.tenxbrain/backups/url-clone-fences/, keeps the appended rows database-only in
  * one transaction (`row_num` and `source_markdown_slug` cleared, the shape every
  * database-only fact has; a fence row the database lost is inserted
  * database-only), imports HEAD's bytes as the page (the canonical import, as
@@ -36,7 +36,7 @@ import { join } from 'node:path';
 import type { BrainEngine } from '../engine.ts';
 import { execFileSync } from '../spawn.ts';
 import { gitChildEnv } from '../git-env.ts';
-import { gbrainPath } from '../config.ts';
+import { tenxbrainPath } from '../config.ts';
 import { atomicWriteFileSync } from '../atomic-write.ts';
 import { createFrontmatterBackup, makeFrontmatterBackupRunId } from '../brain-writer.ts';
 import { parseFactsFence, renderFactsTable, replaceOrInsertFactsFence, type ParsedFact } from '../facts-fence.ts';
@@ -66,7 +66,7 @@ interface ClonedFile { source_id: string; incarnation: string; root: string; pat
 type FileItem = RepairItem & { file: ClonedFile; hash?: string; last?: boolean };
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
-const preview = (sourceId: string | undefined) => sourceId ? urlCloneRepairPreviewArgv(sourceId).join(' ') : 'gbrain repair url-clone-fences';
+const preview = (sourceId: string | undefined) => sourceId ? urlCloneRepairPreviewArgv(sourceId).join(' ') : 'tenxbrain repair url-clone-fences';
 
 function git(root: string, args: string[]): string {
   return execFileSync('git', ['-C', root, ...args], { env: gitChildEnv(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }) as string;
@@ -140,7 +140,7 @@ async function survey(engine: BrainEngine, sourceIds: string[]): Promise<{ files
       const item = `${source.id}:${path}`;
       const work = existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : null;
       const head = headBytes(root, path);
-      const proof: Proof = staged.has(path) ? { ok: false, class: 'staged_change', reason: 'the file has a staged change, which gbrain never makes' } : proveFenceRowsOnly(head, work);
+      const proof: Proof = staged.has(path) ? { ok: false, class: 'staged_change', reason: 'the file has a staged change, which tenxbrain never makes' } : proveFenceRowsOnly(head, work);
       if (!proof.ok) {
         listing.push({ item, class: proof.class, detail: `${proof.reason}, so it is left as it is. Keep or remove that change yourself (git -C ${root} diff HEAD -- ${path} shows it), then preview again: ${preview(source.id)}` });
         continue;
@@ -150,8 +150,8 @@ async function survey(engine: BrainEngine, sourceIds: string[]): Promise<{ files
       files.push({ source_id: source.id, incarnation: source.incarnation, root, path, slug, page_id, head_sha256: sha256(head!), work_sha256: sha256(work!),
         rows: proof.added.map(row => row.rowNum), selection: sourceIds });
       listing.push(hold
-        ? { item, class: hold.code, detail: `${proof.added.length} fence row(s) gbrain appended to ${slug}: kept database-only, then the file is restored from HEAD so the clone can pull again, but HEAD's bytes are not imported as the page: ${hold.message} The page keeps its last imported version: the restored file equals HEAD, so sync does not screen it again and records no hold; the page changes once a commit that fixes the file upstream is pulled and synced.` }
-        : { item, class: 'fence_rows_only', detail: `${proof.added.length} fence row(s) gbrain appended to ${slug}: kept database-only, then the file is restored from HEAD` });
+        ? { item, class: hold.code, detail: `${proof.added.length} fence row(s) tenxbrain appended to ${slug}: kept database-only, then the file is restored from HEAD so the clone can pull again, but HEAD's bytes are not imported as the page: ${hold.message} The page keeps its last imported version: the restored file equals HEAD, so sync does not screen it again and records no hold; the page changes once a commit that fixes the file upstream is pulled and synced.` }
+        : { item, class: 'fence_rows_only', detail: `${proof.added.length} fence row(s) tenxbrain appended to ${slug}: kept database-only, then the file is restored from HEAD` });
     }
   }
   return { files, listing };
@@ -173,7 +173,7 @@ async function keepRowsDatabaseOnly(engine: BrainEngine, file: ClonedFile, added
         'SELECT id FROM facts WHERE source_id = $1 AND entity_slug = $2 AND row_num IS NULL AND fact = $3 LIMIT 1', [file.source_id, file.slug, row.claim]);
       if (kept.length) continue;
       const { row_num: _row, source_markdown_slug: _slug, superseded_by_row: _superseded, ...fact } = extractFactsFromFenceText([row], file.slug, file.source_id)[0]!;
-      await tx.insertFact(fact, { source_id: file.source_id }); // gbrain-allow-direct-insert: url-clone-fences keeps a fence row the database lost as a database-only row before its file is restored
+      await tx.insertFact(fact, { source_id: file.source_id }); // tenxbrain-allow-direct-insert: url-clone-fences keeps a fence row the database lost as a database-only row before its file is restored
       inserted++;
     }
     return { moved, inserted };
@@ -185,7 +185,7 @@ async function restoreFile(engine: BrainEngine, file: ClonedFile, runId: string)
   if (changed) return { applied: false, outcome: 'preview_changed', reason: changed, detail: { path: file.path } };
   if (!await urlCloneReadOnly(engine, file.source_id)) return { applied: false, outcome: 'refused', reason: 'not_url_clone', detail: { path: file.path } };
   if (git(file.root, ['diff', '--cached', '--name-only', '--relative', '-z', 'HEAD', '--', file.path])) {
-    return { applied: false, outcome: 'preview_changed', reason: `${file.path} has a staged change since the preview, which gbrain never makes`, detail: { path: file.path } };
+    return { applied: false, outcome: 'preview_changed', reason: `${file.path} has a staged change since the preview, which tenxbrain never makes`, detail: { path: file.path } };
   }
   const abs = join(file.root, file.path);
   const head = headBytes(file.root, file.path);
@@ -194,7 +194,7 @@ async function restoreFile(engine: BrainEngine, file: ClonedFile, runId: string)
   if (!proof.ok || sha256(head!) !== file.head_sha256 || sha256(work!) !== file.work_sha256) {
     return { applied: false, outcome: 'changed_since_preview', detail: { path: file.path } };
   }
-  const backup = createFrontmatterBackup(abs, { sourcePath: file.root, backupRoot: gbrainPath('backups', 'url-clone-fences', runId) });
+  const backup = createFrontmatterBackup(abs, { sourcePath: file.root, backupRoot: tenxbrainPath('backups', 'url-clone-fences', runId) });
   const { moved, inserted } = await keepRowsDatabaseOnly(engine, file, proof.added);
   const hold = headHold(head!, file.slug)
     ?? (await importFromContent(engine, file.slug, head!, { sourceId: file.source_id, sourcePath: file.path, sourceRoot: file.root, noEmbed: true, holdNoncanonicalPrivate: true })).refusal;
@@ -211,10 +211,10 @@ export const urlCloneFencesRepair: RepairHandler = {
   async plan(engine, scope, after, opts = { apply: false }): Promise<RepairPlan> {
     const source = scope.source_ids.length === 1 ? scope.source_ids[0] : undefined;
     if (await managedPersistenceEnabled(engine)) {
-      return { items: [], residuals: {}, warnings: ['This brain is managed: gbrain repair url-clone-fences applies to unmanaged brains. On a managed brain, gbrain sources mirror-readonly <id> keeps a clone\'s checkout unwritten.'] };
+      return { items: [], residuals: {}, warnings: ['This brain is managed: tenxbrain repair url-clone-fences applies to unmanaged brains. On a managed brain, tenxbrain sources mirror-readonly <id> keeps a clone\'s checkout unwritten.'] };
     }
     if (opts.apply) {
-      if (!opts.expect) throw new OperationError('invalid_params', 'gbrain repair url-clone-fences --apply needs the preview hash.',
+      if (!opts.expect) throw new OperationError('invalid_params', 'tenxbrain repair url-clone-fences --apply needs the preview hash.',
         `Preview first: ${preview(source)} — then run the apply command it prints (--apply --expect <preview-hash> --yes).`, DOCS);
       const { items: files } = await loadApprovedSet<ClonedFile>(engine, { ...APPROVAL, hash: opts.expect, previewCommand: preview(source) });
       for (const file of files) {

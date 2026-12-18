@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 function fixture(files: Record<string, string>): string {
-  const d = mkdtempSync(join(tmpdir(), 'gbrain-schema-migrations-'));
+  const d = mkdtempSync(join(tmpdir(), 'tenxbrain-schema-migrations-'));
   dirs.push(d);
   for (const [name, body] of Object.entries(files)) writeFileSync(join(d, name), body);
   return d;
@@ -183,7 +183,7 @@ describe('out-of-order landing check', () => {
   });
 
   test('a new migration numbered at or below the base latest fails; above passes; a reused version fails', () => {
-    const root = mkdtempSync(join(tmpdir(), 'gbrain-migration-order-'));
+    const root = mkdtempSync(join(tmpdir(), 'tenxbrain-migration-order-'));
     dirs.push(root);
     const git = (...args: string[]) => {
       const r = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' } });
@@ -200,7 +200,7 @@ describe('out-of-order landing check', () => {
     git('update-ref', 'refs/remotes/base/master', 'HEAD');
     const run = () => spawnSync('bun', [join(REPO, 'scripts/check-schema-migration-order.ts')], {
       encoding: 'utf8',
-      env: { ...process.env, GBRAIN_GUARD_ROOT: root, GBRAIN_MIGRATION_BASE_REF: 'base/master', CI: 'true' },
+      env: { ...process.env, TENX_GUARD_ROOT: root, TENX_MIGRATION_BASE_REF: 'base/master', CI: 'true' },
     });
     expect(run().status).toBe(0);
 

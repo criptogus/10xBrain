@@ -99,7 +99,7 @@ export const searchVector: StoreMember<[embedding: Float32Array, opts?: SearchOp
   const cap = searchLimitCap();
   const limit = clampSearchLimit(o.limit, 20, cap);
   if (o.limit && o.limit > cap) {
-    console.warn(`[gbrain] Warning: search limit clamped from ${o.limit} to ${cap}`);
+    console.warn(`[tenxbrain] Warning: search limit clamped from ${o.limit} to ${cap}`);
   }
   // `excludePrivate` is the page policy `buildVisibilityClause` adds; a caller whose policy is wider refuses.
   const policy = await storePagePolicy(brain, 'searchVector', o.excludePrivate);

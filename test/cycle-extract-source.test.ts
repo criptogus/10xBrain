@@ -9,8 +9,8 @@
  * brain dir (resolveSourceForDir — same seam runPhaseSync uses) and that the
  * extracted link/timeline rows land in that source.
  *
- * GBRAIN_HOME is isolated per test because the PGLite cycle path takes a
- * file lock at ~/.gbrain/cycle.lock (see cycle-last-full-cycle-at.test.ts).
+ * TENX_HOME is isolated per test because the PGLite cycle path takes a
+ * file lock at ~/.tenxbrain/cycle.lock (see cycle-last-full-cycle-at.test.ts).
  */
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
@@ -23,7 +23,7 @@ import { runCycle } from '../src/core/cycle.ts';
 
 let engine: PGLiteEngine;
 let brainDir: string;
-let gbrainHome: string;
+let tenxbrainHome: string;
 
 beforeAll(async () => {
   engine = new PGLiteEngine();
@@ -37,8 +37,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await resetPgliteState(engine);
-  brainDir = mkdtempSync(join(tmpdir(), 'gbrain-cycle-extract-src-'));
-  gbrainHome = mkdtempSync(join(tmpdir(), 'gbrain-cycle-extract-src-home-'));
+  brainDir = mkdtempSync(join(tmpdir(), 'tenxbrain-cycle-extract-src-'));
+  tenxbrainHome = mkdtempSync(join(tmpdir(), 'tenxbrain-cycle-extract-src-home-'));
   mkdirSync(join(brainDir, 'people'), { recursive: true });
   writeFileSync(
     join(brainDir, 'people', 'alice.md'),
@@ -63,12 +63,12 @@ beforeEach(async () => {
 
 afterEach(() => {
   rmSync(brainDir, { recursive: true, force: true });
-  rmSync(gbrainHome, { recursive: true, force: true });
+  rmSync(tenxbrainHome, { recursive: true, force: true });
 });
 
 describe('cycle extract phase on a federated brain (#1503)', () => {
   test('extract phase resolves the source from brainDir and writes links + timeline there', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       const report = await runCycle(engine, {
         brainDir,
         phases: ['extract'],
@@ -100,7 +100,7 @@ describe('cycle extract phase on a federated brain (#1503)', () => {
   });
 
   test('explicit opts.sourceId wins (checkout-less --source shape)', async () => {
-    await withEnv({ GBRAIN_HOME: gbrainHome }, async () => {
+    await withEnv({ TENX_HOME: tenxbrainHome }, async () => {
       const report = await runCycle(engine, {
         brainDir,
         sourceId: 'wiki',

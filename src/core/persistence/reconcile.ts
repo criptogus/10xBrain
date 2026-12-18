@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { relative, sep } from 'node:path';
 import { hardenedPathDirty } from '../hardened-git.ts';
 import type { BrainEngine } from '../engine.ts';
-import { loadConfig, loadConfigWithEngine, type GBrainConfig } from '../config.ts';
+import { loadConfig, loadConfigWithEngine, type TenxBrainConfig } from '../config.ts';
 import { OperationError, opError, type OperationContext } from '../ops/contract.ts';
 import { validatePageSlug, slugUnderBoundPrefixes } from '../ops/context.ts';
 import { isValidSourceId } from '../source-id.ts';
@@ -29,9 +29,9 @@ export { assertReconcileOutputPath } from './reconcile-backup.ts';
 export type { ReconcileArtifact } from './reconcile-state.ts';
 
 function grantFix(): Action {
-  return readFix('Shows the CLI writer registration and its sources, operations and slug-prefix grant.', { argv: ['gbrain', 'auth', 'local-writer', 'list', '--json'] });
+  return readFix('Shows the CLI writer registration and its sources, operations and slug-prefix grant.', { argv: ['tenxbrain', 'auth', 'local-writer', 'list', '--json'] });
 }
-/** The trusted CLI grant check every reconcile entry point (and `gbrain repair file-drift`'s preview) runs per page. */
+/** The trusted CLI grant check every reconcile entry point (and `tenxbrain repair file-drift`'s preview) runs per page. */
 export async function authorizeReconcile(engine: BrainEngine, sourceId: unknown, slug: unknown) {
   const granted = await authorizeReconcileGrant(engine, sourceId, slug);
   const authority = await submissionAuthority({ engine, remote: false, sourceId: granted.sourceId } as OperationContext, 'put_page', granted.sourceId, granted.incarnation, granted.slug);
@@ -46,7 +46,7 @@ export async function authorizeReconcileGrant(engine: BrainEngine, sourceId: unk
   const verified = currentVerifiedLocalWriter();
   if (!verified || verified.remote || verified.principal.kind !== 'local_cli') throw trustedCliRequired('Reconciliation requires a verified trusted local CLI caller.');
   if (typeof sourceId !== 'string' || !isValidSourceId(sourceId) || typeof slug !== 'string' || !slug) throw opError('invalid_params', 'One explicit source ID and page slug are required.',
-    'Pass the source ID and the exact page slug as the first two arguments of gbrain sources reconcile.');
+    'Pass the source ID and the exact page slug as the first two arguments of tenxbrain sources reconcile.');
   validatePageSlug(slug);
   if (/[?*]/.test(slug)) throw opError('invalid_params', 'Reconciliation requires an exact page slug, not a pattern.',
     `Reconcile one page at a time by its exact slug; an --audit run for source ${sourceId} lists the pages that drifted.`);
@@ -64,7 +64,7 @@ export async function authorizeReconcileGrant(engine: BrainEngine, sourceId: unk
   const [source] = await engine.executeRaw<{ incarnation: string; archived: boolean }>('SELECT incarnation,archived FROM sources WHERE id=$1', [sourceId]);
   if (!source || source.archived) throw opError('source_changed', 'The explicit source is missing or archived.',
     `Source '${sourceId}' is missing or archived. Check it with the command in fix, and restore an archived source before reconciling its pages.`,
-    { fix: readFix('Lists registered sources, archived ones included.', { argv: ['gbrain', 'sources', 'list', '--json'] }) });
+    { fix: readFix('Lists registered sources, archived ones included.', { argv: ['tenxbrain', 'sources', 'list', '--json'] }) });
   return { sourceId, slug, incarnation: source.incarnation };
 }
 function assertPreimages(artifact: ReconcileArtifact, state: ReconcileState): void {
@@ -99,8 +99,8 @@ function additiveNextAction(classification: DriftClassification, status: string,
 export function canonicalFileGitDirty(root: string, path: string): boolean | null {
   return hardenedPathDirty(root, relative(root, path).split(sep).join('/'));
 }
-async function config(engine: BrainEngine): Promise<GBrainConfig> {
-  return await loadConfigWithEngine(engine, loadConfig()) ?? { engine: engine.kind } as GBrainConfig;
+async function config(engine: BrainEngine): Promise<TenxBrainConfig> {
+  return await loadConfigWithEngine(engine, loadConfig()) ?? { engine: engine.kind } as TenxBrainConfig;
 }
 export async function runReconcilePreview(engine: BrainEngine, params: Record<string, unknown>): Promise<Record<string, unknown> & { preview: ReconcileArtifact }> {
   strictReconcileKeys(params, ['source_id', 'slug', 'from', 'decisions', 'output_path', 'auto_additive', 'accept_suggested', 'adopt_slug_path'], ['source_id', 'slug']);
@@ -158,7 +158,7 @@ export async function runReconcilePreview(engine: BrainEngine, params: Record<st
     result_digest: preview.result_digest, preview };
 }
 /**
- * GST-2579: refuses a resolution that writes the database copy over a file edit gbrain never imported or wrote
+ * GST-2579: refuses a resolution that writes the database copy over a file edit tenxbrain never imported or wrote
  * (unimported-file.ts), unless `discard` is that file's exact hash: `repair file-drift --prefer database` passes it for a
  * page whose preview named the edit and whose apply the user consented to.
  */
@@ -223,7 +223,7 @@ export async function admitReconcileArtifact<T>(engine: BrainEngine, input: { so
     throw opError('invalid_params', 'Apply requires a ready preview for this exact source and page.',
       `Nothing was submitted. Resolve every conflict first (preview with --from and --decisions until status is ready), then apply that resolved preview for ${slug} in '${sourceId}'.`);
   }
-  // #6643: `gbrain repair file-drift --prefer file` keeps the file's own bytes when they already parse to the resolved result.
+  // #6643: `tenxbrain repair file-drift --prefer file` keeps the file's own bytes when they already parse to the resolved result.
   const callerIntent = { kind: 'canonical_reconcile', preview: artifact, ...(input.keepFileBytes ? { keep_file_bytes: true } : {}) };
   const expectedDigest = intentDigest({ operation: 'put_page', sourceId, slug, callerIntent });
   await assertPageRequestIdentity(engine, authority.principal, requestId);

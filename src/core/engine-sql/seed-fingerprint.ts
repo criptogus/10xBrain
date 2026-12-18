@@ -2,12 +2,12 @@
  * fingerprints of probe strings whose lowercasing differs between locales ("I" folds to a dotless i under a Turkish locale). */
 export const SEED_FINGERPRINT_CONTEXT_SQL = `SELECT
   (SELECT datctype FROM pg_database WHERE datname = current_database()) AS datctype,
-  gbrain_fact_fingerprint(E'Alpha\\u0085Beta.') AS current_85,
-  gbrain_fact_fingerprint_v1(E'Alpha\\u0085Beta.') AS v1_85,
-  gbrain_fact_fingerprint(E'Alpha\\u1680Beta.') AS current_1680,
-  gbrain_fact_fingerprint(U&'\\24B6') AS current_circled,
-  gbrain_fact_fingerprint_v1(U&'\\24B6') AS v1_circled,
-  gbrain_fact_fingerprint('I') AS current_i`;
+  tenxbrain_fact_fingerprint(E'Alpha\\u0085Beta.') AS current_85,
+  tenxbrain_fact_fingerprint_v1(E'Alpha\\u0085Beta.') AS v1_85,
+  tenxbrain_fact_fingerprint(E'Alpha\\u1680Beta.') AS current_1680,
+  tenxbrain_fact_fingerprint(U&'\\24B6') AS current_circled,
+  tenxbrain_fact_fingerprint_v1(U&'\\24B6') AS v1_circled,
+  tenxbrain_fact_fingerprint('I') AS current_i`;
 
 /** `lower()` and `[[:space:]]` for every Unicode scalar value in one pass: each code point `lower()` changes or
  * `[[:space:]]` matches (`l` = ascii(lower), `n` its length); the last arm is the word-final sigma rule (`n` = -1). */

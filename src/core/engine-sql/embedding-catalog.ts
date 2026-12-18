@@ -1,10 +1,10 @@
 /**
- * Embedding catalog reads: what `gbrain init`, doctor and the embedding commands ask Postgres about its vector columns
+ * Embedding catalog reads: what `tenxbrain init`, doctor and the embedding commands ask Postgres about its vector columns
  * (the declared width of a `content_chunks` vector column, the stored embedding identity, which tables carry an
  * `embedding` column, and whether a table holds any vector). Each function runs the statement its caller ran through
  * `executeRaw`, with the same text and parameters; only its home moved (embedding-dim-check.ts,
  * stored-embedding-identity.ts, commands/embeddings.ts, init-embedding-plane.ts, doctor/checks/embedding-plane.ts).
- * The Rust engine answers the same members from its per-vector records (rust/crates/gbrain-store/src/embedding_catalog.rs).
+ * The Rust engine answers the same members from its per-vector records (rust/crates/tenxbrain-store/src/embedding_catalog.rs).
  */
 import type { EngineRawRead } from './cli-reads-ops.ts';
 
@@ -64,11 +64,11 @@ export async function readEmbeddingIdentity(raw: EngineRawRead, readModel: () =>
         WHERE table_schema = 'public' AND table_name = 'content_chunks') AS present
     `);
     if (tables[0]?.present === false) return null;
-    throw new Error('Stored embedding column identity is unavailable. Run gbrain migrate embeddings --status before an explicit migration; the schema has not been resized.');
+    throw new Error('Stored embedding column identity is unavailable. Run tenxbrain migrate embeddings --status before an explicit migration; the schema has not been resized.');
   }
   const dimensions = Number(rows[0].formatted?.match(/^(?:halfvec|vector)\((\d+)\)$/)?.[1]);
   if (!Number.isInteger(dimensions) || dimensions <= 0) {
-    throw new Error('Stored embedding dimensions are unknown. Run gbrain migrate embeddings --status; automatic schema resizing is refused.');
+    throw new Error('Stored embedding dimensions are unknown. Run tenxbrain migrate embeddings --status; automatic schema resizing is refused.');
   }
   const model = await readModel().catch(() => null);
   return { model: model?.trim() || null, dimensions };

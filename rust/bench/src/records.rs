@@ -1,4 +1,4 @@
-//! The typed, gbrain-like record layer: pages, chunks (text + vector in the record) and counters,
+//! The typed, tenxbrain-like record layer: pages, chunks (text + vector in the record) and counters,
 //! expressed only as ordered keys and values over the optimistic layer.
 
 use crate::keys::*;

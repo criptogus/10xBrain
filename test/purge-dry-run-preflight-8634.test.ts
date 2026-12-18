@@ -22,7 +22,7 @@ for (const backend of testBackends()) describe(`purge dry-run trailer preflight 
   let workDir: string;
 
   beforeAll(async () => {
-    workDir = mkdtempSync(join(tmpdir(), 'gbrain-purge-preflight-'));
+    workDir = mkdtempSync(join(tmpdir(), 'tenxbrain-purge-preflight-'));
     if (backend === 'postgres') ({ engine, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
     else { engine = new PGLiteEngine(); await engine.connect({}); await engine.initSchema(); close = () => engine.disconnect(); }
   }, 180_000);

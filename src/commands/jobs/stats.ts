@@ -1,4 +1,4 @@
-/** `gbrain jobs stats` (dispatched by runJobs in src/commands/jobs.ts). */
+/** `tenxbrain jobs stats` (dispatched by runJobs in src/commands/jobs.ts). */
 import { hasFlag, parseFlag, type JobsCommandContext } from './shared.ts';
 import { formatNice, getEffectiveNiceness } from '../../core/minions/niceness.ts';
 import { DREAM_INLINE_PRIVATE_QUEUE_PREFIX, deriveWedgeSignal } from '../../core/minions/queue.ts';
@@ -16,11 +16,11 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
   // combined drain self-inflates while the TTL sweep shreds backlog).
   // Same env-threshold pattern as the wedge line below.
   const divergenceRatio = (() => {
-    const raw = Number(process.env.GBRAIN_QUEUE_DIVERGENCE_RATIO ?? '');
+    const raw = Number(process.env.TENX_QUEUE_DIVERGENCE_RATIO ?? '');
     return Number.isFinite(raw) && raw > 0 ? raw : 2;
   })();
   const divergenceMinWaiting = (() => {
-    const raw = parseInt(process.env.GBRAIN_QUEUE_DIVERGENCE_MIN_WAITING ?? '', 10);
+    const raw = parseInt(process.env.TENX_QUEUE_DIVERGENCE_MIN_WAITING ?? '', 10);
     return Number.isFinite(raw) && raw > 0 ? raw : 50;
   })();
   const divergent = stats.by_type.filter(t =>
@@ -100,7 +100,7 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
       `\n  ⚠  DIVERGENT QUEUE type '${sanitizeName(t.name)}': intake ${t.total}/24h vs ${t.drained_completed} completed/24h, ` +
       `${t.waiting_now} waiting (${eta}).${ttlNote}\n` +
       `     Reduce intake, raise drain, or cap admission:\n` +
-      `       gbrain config set minions.quota_max_waiting.${safeConfigSegment(t.name) ?? '<job-name>'} <n>`,
+      `       tenxbrain config set minions.quota_max_waiting.${safeConfigSegment(t.name) ?? '<job-name>'} <n>`,
     );
   }
   if (ttlCancelled.length > 0) {
@@ -108,7 +108,7 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
     console.log(
       `\n  ⚠  Waiting-TTL cancelled ${ttlCancelled.reduce((a, c) => a + c.count, 0)} job(s) in the last 24h (${parts}).\n` +
       `     These waited past their TTL without ever being claimed. Tune:\n` +
-      `       gbrain config set minions.ttl_waiting_hours.<name> <hours|0>`,
+      `       tenxbrain config set minions.ttl_waiting_hours.<name> <hours|0>`,
     );
   }
 
@@ -160,7 +160,7 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
         `     This dream-inline queue is parent-owned; restarting a worker cannot consume it.\n` +
         (privateVerdict === 'orphan'
           ? `     Auto-recovery cancels it at the next worker spawn or dream-cycle start.`
-          : `     Legacy unowned queue: preview \`gbrain dream retriage --help\` before manual cancellation.`),
+          : `     Legacy unowned queue: preview \`tenxbrain dream retriage --help\` before manual cancellation.`),
       );
     } else if (no_worker) {
       await printNoWorker(engine.kind, w.queue, w.waiting);
@@ -169,8 +169,8 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
       console.log(
         `\n  ⚠  WEDGED QUEUE '${w.queue}': ${w.waiting} waiting, 0 active (live-lock), ${since}.\n` +
         `     A worker may be alive but stuck (dead DB pool / stuck handler). Fix:\n` +
-        `       gbrain jobs supervisor stop && gbrain jobs supervisor start   # rebuild a fresh pool\n` +
-        `       gbrain jobs retry <id>                                        # for dead-lettered jobs`,
+        `       tenxbrain jobs supervisor stop && tenxbrain jobs supervisor start   # rebuild a fresh pool\n` +
+        `       tenxbrain jobs retry <id>                                        # for dead-lettered jobs`,
       );
     }
 
@@ -205,7 +205,7 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
         for (const [name, summary] of hints) {
           if (summary.last_returned_job_id == null) continue;
           // The target CTE re-checks name+queue: the audit dir is shared
-          // across brains in one GBRAIN_HOME, so an id from another
+          // across brains in one TENX_HOME, so an id from another
           // brain's audit trail must fail the match here rather than
           // name an unrelated job as the suppressor.
           const rows = await engine.executeRaw<{ waiting: string; live_id: string | null; age_min: string | null }>(
@@ -226,7 +226,7 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
           const ageMin = r?.age_min != null ? parseInt(r.age_min, 10) : null;
           if (r && parseInt(r.waiting ?? '0', 10) === 0 && r.live_id != null && ageMin != null && ageMin > wedgeMins) {
             console.log(
-              `     ${name}: dispatch suppressed by in-flight job #${r.live_id} (age ${ageMin}m) — check \`gbrain jobs get ${r.live_id}\``,
+              `     ${name}: dispatch suppressed by in-flight job #${r.live_id} (age ${ageMin}m) — check \`tenxbrain jobs get ${r.live_id}\``,
             );
           }
         }
@@ -258,7 +258,7 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
       const completed = parseInt(completedRows[0]?.count ?? '0', 10);
       const tag = completed > 0
         ? `(${completed} subagent job${completed === 1 ? '' : 's'} completed, throughput healthy)`
-        : `(no subagent jobs completed — cap may be too tight; \`export GBRAIN_ANTHROPIC_MAX_INFLIGHT=64\`)`;
+        : `(no subagent jobs completed — cap may be too tight; \`export TENX_ANTHROPIC_MAX_INFLIGHT=64\`)`;
       console.log(`  Lease pressure (1h): ${lpCount} bounce${lpCount === 1 ? '' : 's'} ${tag}`);
     } else {
       console.log(`  Lease pressure (1h): 0 bounces`);
@@ -287,7 +287,7 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
         console.log(`\n  Error clusters (24h):`);
         for (const c of clusters.slice(0, 5)) {
           const sample = c.sample_ids.length > 0
-            ? `  (e.g. \`gbrain jobs get ${c.sample_ids[0]}\`)` : '';
+            ? `  (e.g. \`tenxbrain jobs get ${c.sample_ids[0]}\`)` : '';
           console.log(`    ${String(c.count).padStart(4)} × ${c.cluster.padEnd(22)}${sample}`);
         }
         if (clusters.length > 5) {
@@ -296,7 +296,7 @@ export async function runJobsStats({ args, engine, queue }: JobsCommandContext):
       }
     } catch (e) {
       // error-classify import or SQL fail. Don't block stats output.
-      if (process.env.GBRAIN_DEBUG === '1') {
+      if (process.env.TENX_DEBUG === '1') {
         console.error(`[jobs stats] cluster-errors skipped: ${e instanceof Error ? e.message : String(e)}`);
       }
     }

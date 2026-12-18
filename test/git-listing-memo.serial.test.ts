@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { collectGitVisibleFiles, invalidateGitListingCache, withGitListingCache } from '../src/core/git-visible-files.ts';
 import { discoverGitRoot, git } from '../src/core/sync-git.ts';
 
-const root = mkdtempSync(join(tmpdir(), 'gbrain-git-memo-'));
+const root = mkdtempSync(join(tmpdir(), 'tenxbrain-git-memo-'));
 const log = join(root, 'git.log');
 const ENV = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: root };
 const saved: Record<string, string | undefined> = {};

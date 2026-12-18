@@ -59,10 +59,10 @@ describe('v0.22.4 migration (B11)', () => {
     expect(__testing.pendingHostWorkPath()).toMatch(/pending-host-work\.jsonl$/);
   });
 
-  test('output paths resolve under GBRAIN_HOME, not $HOME/.gbrain (#5549)', async () => {
+  test('output paths resolve under TENX_HOME, not $HOME/.tenxbrain (#5549)', async () => {
     const { __testing } = await import('../src/commands/migrations/v0_22_4.ts');
-    await withEnv({ HOME: '/tmp/gbrain-5549-home', GBRAIN_HOME: '/tmp/gbrain-5549-gbrain-home' }, () => {
-      const migrationsDir = join('/tmp/gbrain-5549-gbrain-home', '.gbrain', 'migrations');
+    await withEnv({ HOME: '/tmp/tenxbrain-5549-home', TENX_HOME: '/tmp/tenxbrain-5549-tenxbrain-home' }, () => {
+      const migrationsDir = join('/tmp/tenxbrain-5549-tenxbrain-home', '.tenxbrain', 'migrations');
       expect(__testing.auditReportPath()).toBe(join(migrationsDir, 'v0.22.4-audit.json'));
       expect(__testing.pendingHostWorkPath()).toBe(join(migrationsDir, 'pending-host-work.jsonl'));
     });
@@ -82,15 +82,15 @@ describe('v0.22.4 migration (B11)', () => {
     const fs = await import('fs');
     const path = await import('path');
     const os = await import('os');
-    // HOME and GBRAIN_HOME point at different dirs so the write must follow
-    // GBRAIN_HOME, never $HOME/.gbrain (#5549). Bun's os.homedir() ignores
+    // HOME and TENX_HOME point at different dirs so the write must follow
+    // TENX_HOME, never $HOME/.tenxbrain (#5549). Bun's os.homedir() ignores
     // runtime HOME changes, so HOME alone does not isolate the test.
-    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-migration-test-'));
-    const gbrainHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gbrain-migration-gbrain-home-'));
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-migration-test-'));
+    const tenxbrainHome = fs.mkdtempSync(path.join(os.tmpdir(), 'tenxbrain-migration-tenxbrain-home-'));
     const origHome = process.env.HOME;
-    const origGbrainHome = process.env.GBRAIN_HOME;
+    const origtenxbrainHome = process.env.TENX_HOME;
     process.env.HOME = tmpHome;
-    process.env.GBRAIN_HOME = gbrainHome;
+    process.env.TENX_HOME = tenxbrainHome;
     try {
       const fakeReport = {
         ok: false,
@@ -137,9 +137,9 @@ describe('v0.22.4 migration (B11)', () => {
         fakeReport,
       );
       expect(r.status).toBe('complete');
-      const expectedPath = path.join(gbrainHome, '.gbrain', 'migrations', 'pending-host-work.jsonl');
+      const expectedPath = path.join(tenxbrainHome, '.tenxbrain', 'migrations', 'pending-host-work.jsonl');
       expect(fs.existsSync(expectedPath)).toBe(true);
-      expect(fs.existsSync(path.join(tmpHome, '.gbrain'))).toBe(false);
+      expect(fs.existsSync(path.join(tmpHome, '.tenxbrain'))).toBe(false);
       const jsonl = fs.readFileSync(expectedPath, 'utf8');
       const lines = jsonl.split('\n').filter(Boolean);
       // Two sources had issues; clean-source should NOT produce an entry.
@@ -158,16 +158,16 @@ describe('v0.22.4 migration (B11)', () => {
       for (const e of entries) {
         expect(e.migration).toBe('0.22.4');
         expect(e.skill).toBe('skills/migrations/v0.22.4.md');
-        expect(e.command).toContain('gbrain frontmatter validate');
+        expect(e.command).toContain('tenxbrain frontmatter validate');
         expect(e.command).toContain('--fix');
       }
     } finally {
       if (origHome === undefined) delete process.env.HOME;
       else process.env.HOME = origHome;
-      if (origGbrainHome === undefined) delete process.env.GBRAIN_HOME;
-      else process.env.GBRAIN_HOME = origGbrainHome;
+      if (origtenxbrainHome === undefined) delete process.env.TENX_HOME;
+      else process.env.TENX_HOME = origtenxbrainHome;
       fs.rmSync(tmpHome, { recursive: true, force: true });
-      fs.rmSync(gbrainHome, { recursive: true, force: true });
+      fs.rmSync(tenxbrainHome, { recursive: true, force: true });
     }
   });
 });

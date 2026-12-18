@@ -32,7 +32,7 @@ export async function prepareChunks(brain: StoreBrain, chunks: ChunkInput[]): Pr
   }
   const fallback = await defaultModel(brain);
   if (fallback === 'unconfigured' && chunks.some((chunk) => chunk.embedding && !chunk.model)) {
-    throw new Error('Embedding model provenance is unknown. Supply an explicit chunk model or run gbrain migrate embeddings --status before an explicit migration.');
+    throw new Error('Embedding model provenance is unknown. Supply an explicit chunk model or run tenxbrain migrate embeddings --status before an explicit migration.');
   }
   return chunks.map((chunk) => ({
     chunk_index: chunk.chunk_index,

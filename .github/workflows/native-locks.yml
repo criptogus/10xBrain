@@ -43,7 +43,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: gbrain_test
+          POSTGRES_DB: tenxbrain_test
         ports:
           - 5432/tcp
         options: >-
@@ -72,9 +72,9 @@ jobs:
       - run: npm install --prefix "${{ runner.temp }}/openclaw-host" --ignore-scripts --omit=optional --no-audit --no-fund openclaw@2026.9.4
       - name: Exercise real plugin load and fresh conversations with a loopback-only provider
         env:
-          GBRAIN_TEST_OPENCLAW_BIN: ${{ runner.temp }}/openclaw-host/node_modules/.bin/openclaw
-          GBRAIN_TEST_OPENCLAW_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/gbrain_test
-          GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1'
+          TENX_TEST_OPENCLAW_BIN: ${{ runner.temp }}/openclaw-host/node_modules/.bin/openclaw
+          TENX_TEST_OPENCLAW_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/tenxbrain_test
+          TENX_CI_DISABLE_TEST_ENV_FILE: '1'
         run: bun test --timeout=60000 test/openclaw-context-engine-native.serial.test.ts
 
   native:
@@ -104,7 +104,7 @@ jobs:
       # The data-safety step stops its suites before this job's timeout: a timeout cancel keeps no log.
       - name: Record the job deadline
         shell: bash
-        run: echo "GBRAIN_JOB_DEADLINE=$(( $(date +%s) + 15 * 60 ))" >> "$GITHUB_ENV"
+        run: echo "TENX_JOB_DEADLINE=$(( $(date +%s) + 15 * 60 ))" >> "$GITHUB_ENV"
       - id: checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         timeout-minutes: 3
@@ -121,9 +121,9 @@ jobs:
         if: matrix.target == 'darwin-x64'
         env:
           GH_TOKEN: ${{ github.token }}
-          GBRAIN_HEARTBEAT_ENABLED: ${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}
-          GBRAIN_HEARTBEAT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          GBRAIN_HEARTBEAT_CELL: ${{ matrix.target }}/${{ matrix.bun }}
+          TENX_HEARTBEAT_ENABLED: ${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}
+          TENX_HEARTBEAT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TENX_HEARTBEAT_CELL: ${{ matrix.target }}/${{ matrix.bun }}
         run: bash scripts/native/heartbeat.sh start
       # A cache restore that reports success can still leave no bun.exe on a windows-11-arm runner (job 141897460086:
       # "Cache restored successfully", then "Unable to locate executable file: ...\.bun\bin\bun.exe"), so a failed first
@@ -148,15 +148,15 @@ jobs:
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
           path: |
-            ${{ runner.temp }}/gbrain-zig/zig-*.zip
-            ${{ runner.temp }}/gbrain-zig/zig-*.tar.xz
+            ${{ runner.temp }}/tenxbrain-zig/zig-*.zip
+            ${{ runner.temp }}/tenxbrain-zig/zig-*.tar.xz
           key: zig-archive-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/native/toolchain.json') }}
       # Bounded inside: a 300 s download budget across every source with a
       # minimum-rate rule, 90 s to extract, 60 s for `zig version` (.223's
       # darwin-x64 cell sat here until the 15-minute job timeout).
       - name: Set up the pinned Zig compiler (bounded)
         timeout-minutes: 9
-        run: bun scripts/native/setup-toolchain.ts --dir "${{ runner.temp }}/gbrain-zig" --github-path
+        run: bun scripts/native/setup-toolchain.ts --dir "${{ runner.temp }}/tenxbrain-zig" --github-path
       - run: bun scripts/native/build.ts --target ${{ matrix.target }} --output "${{ runner.temp }}/native-rebuilt"
       - run: bun scripts/native/verify.ts --rebuilt "${{ runner.temp }}/native-rebuilt"
       - name: Verify Darwin ABI against the native SDK
@@ -167,14 +167,14 @@ jobs:
       - name: Verify native data-safety contracts
         shell: bash
         env:
-          GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1'
-          GBRAIN_TEST_REQUIRE_CASE_INSENSITIVE: ${{ runner.os != 'Linux' && '1' || '0' }}
+          TENX_CI_DISABLE_TEST_ENV_FILE: '1'
+          TENX_TEST_REQUIRE_CASE_INSENSITIVE: ${{ runner.os != 'Linux' && '1' || '0' }}
           # Per-file bound for this target: the slowest suite's p99 over 68-78 runs of each
           # target (2026-10-19), plus max(60 s, 15%), rounded up to 30 s. The slowest suite is
           # backup-portability-native everywhere: p99 94 s linux-x64, 75 s linux-arm64, 36 s
           # darwin-arm64, 105 s darwin-x64, 303 s win32-arm64, 462 s win32-x64. Each bound
           # still fires inside the 15-minute job timeout after the slowest observed setup.
-          GBRAIN_NATIVE_SUITE_BOUND_S: ${{ fromJSON('{"linux-x64-glibc":"180","linux-arm64-glibc":"150","darwin-arm64":"120","darwin-x64":"180","win32-x64":"540","win32-arm64":"390"}')[matrix.target] }}
+          TENX_NATIVE_SUITE_BOUND_S: ${{ fromJSON('{"linux-x64-glibc":"180","linux-arm64-glibc":"150","darwin-arm64":"120","darwin-x64":"180","win32-x64":"540","win32-arm64":"390"}')[matrix.target] }}
         # A file still running at its target's bound is stuck: its process table and, on macOS,
         # a native stack sample go to the log before it is killed, because a job the timeout
         # cancels keeps no log at all. Six suites at their bounds outlast the job (two darwin-x64
@@ -182,10 +182,10 @@ jobs:
         # 90 s before the job deadline, and no diagnostic or kill can hold the step.
         run: |
           status=0
-          bound_s="$GBRAIN_NATIVE_SUITE_BOUND_S"
-          case "$bound_s" in ''|*[!0-9]*) echo "::error::GBRAIN_NATIVE_SUITE_BOUND_S is not set for this target"; exit 1 ;; esac
-          case "${GBRAIN_JOB_DEADLINE:-}" in ''|*[!0-9]*) echo "::error::GBRAIN_JOB_DEADLINE is not set (the job's first step records it)"; exit 1 ;; esac
-          stop_at=$((GBRAIN_JOB_DEADLINE - 90))
+          bound_s="$TENX_NATIVE_SUITE_BOUND_S"
+          case "$bound_s" in ''|*[!0-9]*) echo "::error::TENX_NATIVE_SUITE_BOUND_S is not set for this target"; exit 1 ;; esac
+          case "${TENX_JOB_DEADLINE:-}" in ''|*[!0-9]*) echo "::error::TENX_JOB_DEADLINE is not set (the job's first step records it)"; exit 1 ;; esac
+          stop_at=$((TENX_JOB_DEADLINE - 90))
           within() {
             "$@" &
             local helper=$!
@@ -200,7 +200,7 @@ jobs:
             local left=$((stop_at - $(date +%s)))
             if [ "$left" -le 0 ]; then echo "::error::$1 not run: the job timeout is near"; return 1; fi
             local limit=$((left < bound_s ? left : bound_s))
-            GBRAIN_HEARTBEAT_ENABLED=1 bash scripts/native/heartbeat.sh mark "$1" || true
+            TENX_HEARTBEAT_ENABLED=1 bash scripts/native/heartbeat.sh mark "$1" || true
             bun --no-env-file test --timeout=180000 "$1" &
             pid=$!
             for _ in $(seq 1 "$limit"); do
@@ -229,22 +229,22 @@ jobs:
         if: matrix.target == 'linux-x64-glibc' || matrix.target == 'darwin-arm64'
         timeout-minutes: 8
         run: |
-          bun build --compile --no-compile-autoload-bunfig --outfile bin/gbrain-native-validation src/cli.ts
+          bun build --compile --no-compile-autoload-bunfig --outfile bin/tenxbrain-native-validation src/cli.ts
           if [ "${{ runner.os }}" = "macOS" ] && [ "${{ matrix.bun }}" = "1.4.4" ]; then
-            codesign --verify --strict --verbose=2 bin/gbrain-native-validation
+            codesign --verify --strict --verbose=2 bin/tenxbrain-native-validation
           fi
-          bun scripts/native/compiled-smoke.ts --binary bin/gbrain-native-validation
-          bun scripts/native/cli-persistence-smoke.ts --binary bin/gbrain-native-validation
-          bun scripts/native/compiled-admin-smoke.ts --binary bin/gbrain-native-validation
+          bun scripts/native/compiled-smoke.ts --binary bin/tenxbrain-native-validation
+          bun scripts/native/cli-persistence-smoke.ts --binary bin/tenxbrain-native-validation
+          bun scripts/native/compiled-admin-smoke.ts --binary bin/tenxbrain-native-validation
       # The terminal status, naming the job result: a run that ends, even cancelled, leaves nothing pending; a machine
       # that dies keeps its last heartbeat.
       - name: Stop the diagnostic heartbeat
         if: always() && matrix.target == 'darwin-x64'
         env:
           GH_TOKEN: ${{ github.token }}
-          GBRAIN_HEARTBEAT_ENABLED: ${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}
-          GBRAIN_HEARTBEAT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          GBRAIN_HEARTBEAT_CELL: ${{ matrix.target }}/${{ matrix.bun }}
+          TENX_HEARTBEAT_ENABLED: ${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}
+          TENX_HEARTBEAT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TENX_HEARTBEAT_CELL: ${{ matrix.target }}/${{ matrix.bun }}
         run: bash scripts/native/heartbeat.sh stop "${{ job.status }}"
 
   # The darwin-x64 runner sometimes cannot reach the API when a cell ends (#7499: all three attempts of the cell's terminal
@@ -287,8 +287,8 @@ jobs:
       - name: Finalize darwin-x64 heartbeats left pending
         env:
           GH_TOKEN: ${{ github.token }}
-          GBRAIN_HEARTBEAT_ENABLED: ${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}
-          GBRAIN_HEARTBEAT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TENX_HEARTBEAT_ENABLED: ${{ (github.event.pull_request.head.repo.full_name || github.repository) == github.repository && '1' || '0' }}
+          TENX_HEARTBEAT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bun scripts/native/heartbeat-finalize.ts
 
   windows-backup-console:
@@ -333,8 +333,8 @@ jobs:
         timeout-minutes: 4
         shell: bash
         env:
-          GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1'
-          GBRAIN_TEST_BACKUP_CONSOLE_PROBE: '1'
+          TENX_CI_DISABLE_TEST_ENV_FILE: '1'
+          TENX_TEST_BACKUP_CONSOLE_PROBE: '1'
         run: |
           bun --no-env-file test --timeout=180000 --test-name-pattern '^private ACL setup compares hidden and visible PowerShell windows$' test/backup-portability-native.serial.test.ts 2>&1 | tee "$RUNNER_TEMP/backup-console.log"
           grep -Fq 'Windows backup console controls:' "$RUNNER_TEMP/backup-console.log"
@@ -377,8 +377,8 @@ jobs:
         timeout-minutes: 7
         shell: bash
         env:
-          GBRAIN_CI_DISABLE_TEST_ENV_FILE: '1'
-          GBRAIN_TEST_BACKUP_DOTNET_PROBE: '1'
+          TENX_CI_DISABLE_TEST_ENV_FILE: '1'
+          TENX_TEST_BACKUP_DOTNET_PROBE: '1'
         run: |
           bun --no-env-file test --timeout=180000 --test-name-pattern '^private (directory|file) ACL setup compares cmdlet and direct dotnet calls$' test/backup-portability-native.serial.test.ts 2>&1 | tee "$RUNNER_TEMP/backup-dotnet.log"
           grep -Fq 'Windows backup dotnet controls: {"kind":"directory",' "$RUNNER_TEMP/backup-dotnet.log"
@@ -411,15 +411,15 @@ jobs:
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
           path: |
-            ${{ runner.temp }}/gbrain-zig/zig-*.zip
-            ${{ runner.temp }}/gbrain-zig/zig-*.tar.xz
+            ${{ runner.temp }}/tenxbrain-zig/zig-*.zip
+            ${{ runner.temp }}/tenxbrain-zig/zig-*.tar.xz
           key: zig-archive-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/native/toolchain.json') }}
       # Bounded inside: a 300 s download budget across every source with a
       # minimum-rate rule, 90 s to extract, 60 s for `zig version` (.223's
       # darwin-x64 cell sat here until the 15-minute job timeout).
       - name: Set up the pinned Zig compiler (bounded)
         timeout-minutes: 9
-        run: bun scripts/native/setup-toolchain.ts --dir "${{ runner.temp }}/gbrain-zig" --github-path
+        run: bun scripts/native/setup-toolchain.ts --dir "${{ runner.temp }}/tenxbrain-zig" --github-path
       - run: bun scripts/native/build.ts --target ${{ matrix.target }} --output "${{ runner.temp }}/native-rebuilt"
       - run: bun scripts/native/verify.ts --rebuilt "${{ runner.temp }}/native-rebuilt"
       - name: Execute prebuild in native musl userspace

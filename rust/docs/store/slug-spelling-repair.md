@@ -2,11 +2,11 @@
 
 Part of the store contract in [rust/README.md](../../README.md) ("The brain store"): the rules there apply to every method here.
 
-These are the statements the `legacy_slug_spellings` `gbrain doctor` check and the `gbrain repair slug-spelling` preview ran through
+These are the statements the `legacy_slug_spellings` `10xbrain doctor` check and the `10xbrain repair slug-spelling` preview ran through
 `executeRaw`. PGLite and Postgres run the same SQL as before (`src/core/engine-sql/slug-spelling-repair.ts`; the statement
 texts are pinned by `test/engine-sql-caller-raw-sql-pins.test.ts`). The TypeScript side is
 `src/core/rust-engine/store-members/slug-spelling-repair.ts` and the Rust side is
-`crates/gbrain-store/src/slug_spelling_repair.rs` (behavior pinned by `tests/slug_spelling_repair.rs`).
+`crates/10xbrain-store/src/slug_spelling_repair.rs` (behavior pinned by `tests/slug_spelling_repair.rs`).
 
 The store writes every slug in its normal form (`validate_slug`), so on a Rust brain the doctor check finds no page stored
 under an older spelling and the preview lists nothing to move. The reads still answer the rows the SQL would. The apply's

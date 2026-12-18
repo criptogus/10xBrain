@@ -19,7 +19,7 @@ afterAll(async () => {
 
 test('legacy same-model NULL hashes stay searchable through failed migrations without trusting wrong generations or stale hashes', async () => withEnv({
   ...fixture.env, OPENAI_API_KEY: undefined, ANTHROPIC_API_KEY: undefined,
-  GBRAIN_EMBEDDING_MODEL: model, GBRAIN_EMBEDDING_DIMENSIONS: String(dimensions),
+  TENX_EMBEDDING_MODEL: model, TENX_EMBEDDING_DIMENSIONS: String(dimensions),
 }, async () => {
   for (const engine of fixture.engines) {
     await runSchemaTransition(engine, dimensions);

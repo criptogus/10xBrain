@@ -26,7 +26,7 @@ import { isolatedPersistencePostgres } from '../helpers/persistence-postgres.ts'
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const SUFFIX = randomUUID().replaceAll('-', '').slice(0, 10);
-const READER = `gbrain_shadow_guarded_${SUFFIX}`;
+const READER = `tenxbrain_shadow_guarded_${SUFFIX}`;
 const TENANT = `tenant_${SUFFIX}`;
 const COUNTED = `shadow_counted_${SUFFIX}`;
 /** Long enough for an unblocked ALTER POLICY to commit; a blocked one waits for the read's transaction. */
@@ -63,7 +63,7 @@ function recordingRpc(plan: SeedPlan, digestRows: number): { rpc: <T>(method: st
   const dirs: string[] = [];
   const sources: ReadSource[] = [];
 
-  const tmp = (): string => { const dir = mkdtempSync(join(tmpdir(), 'gbrain-shadow-guarded-')); dirs.push(dir); return dir; };
+  const tmp = (): string => { const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-shadow-guarded-')); dirs.push(dir); return dir; };
   const readsOf = (opts: { pauseMs: number }): ReadSource => { const source = openReadSource(reader, opts); sources.push(source); return source; };
   /** Starts the owner's change and gives it time to commit; its promise comes back boxed, to be awaited once the read is done (a lock on the table blocks it until then, and a bare promise would be waited for here). */
   async function tighten(sql: string): Promise<{ altered: Promise<unknown> }> {

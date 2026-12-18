@@ -1,5 +1,5 @@
 /**
- * GST-2904 (GBRA-592, decisions K and N): whether `gbrain import --calls` may keep a new call to its attendees.
+ * GST-2904 (GBRA-592, decisions K and N): whether `tenxbrain import --calls` may keep a new call to its attendees.
  *
  * Scoping applies only on a brain that serves two or more real people: config access.serves is not `one` and at least
  * two enabled person-kind members exist (group-chat audience members never count, so a personal brain whose assistant
@@ -12,7 +12,7 @@
  *   - unbound_readers: a token or OAuth client bound to no person still reads the brain (in grace, opted to read
  *     unscoped, or on a host that does not enforce binding), and could be the owner's own assistant;
  *   - stdio_unbound: a local stdio server bound to nobody still reads (grace, or enforcement off): a harness entry
- *     `gbrain setup` wrote without --stdio-member, or a harness several people talk to (OpenClaw, Hermes), while
+ *     `tenxbrain setup` wrote without --stdio-member, or a harness several people talk to (OpenClaw, Hermes), while
  *     config mcp.stdio_member is unset.
  *
  * A connection that is already refused reads nothing today, so it never blocks. Everything here is database state plus
@@ -63,13 +63,13 @@ export async function callScopeGate(engine: BrainEngine, unboundStdio: () => Unb
     const id = view.inactive.value;
     return { applies: true, scoped: false, reason: 'owner_inactive', notice: notice(
       `New calls were imported open to everyone who reads their source, as before: the brain owner "${id}" is not an enabled member now (${view.inactive.reason}), so no reader list could name the owner. Enable the owner; the next import keeps new calls to their attendees.`,
-      userFix(['gbrain', 'access', 'member', 'enable', id], 'Enables the owner member, so the next call import keeps each call to the owner and its attendees.', ['gbrain', 'access', 'owner', '--json'])) };
+      userFix(['tenxbrain', 'access', 'member', 'enable', id], 'Enables the owner member, so the next call import keeps each call to the owner and its attendees.', ['tenxbrain', 'access', 'owner', '--json'])) };
   }
   if (!view.owner) {
     const only = people.length === 1 ? people[0]!.id : null;
     return { applies: true, scoped: false, reason: 'owner_unset', notice: notice(
       `New calls were imported open to everyone who reads their source, as before: this brain serves several people and names no owner, so no reader list could keep a call to the owner and its attendees. Name the owner; the next import keeps new calls to their attendees.`,
-      userFix(['gbrain', 'access', 'owner', 'set', only ?? '<MEMBER>'], 'Names the brain owner, who reads every call kept to its attendees.', ['gbrain', 'access', 'owner', '--json'],
+      userFix(['tenxbrain', 'access', 'owner', 'set', only ?? '<MEMBER>'], 'Names the brain owner, who reads every call kept to its attendees.', ['tenxbrain', 'access', 'owner', '--json'],
         only ? undefined : [{ name: 'MEMBER', how: `Ask the user which member owns the brain: ${people.map(p => p.id).join(', ')}.` }])) };
   }
   const owner = view.owner;
@@ -81,7 +81,7 @@ export async function callScopeGate(engine: BrainEngine, unboundStdio: () => Unb
     const list = reading.map(c => `${c.connection} (${c.state}): ${c.argv.map(a => a === '<MEMBER>' ? owner : a).join(' ')}`).join('; ');
     return { applies: true, scoped: false, reason: 'unbound_readers', notice: notice(
       `New calls were imported open to everyone who reads their source, as before: ${reading.length} connection(s) bound to no person still read this brain and might be the owner's own assistant, which would lose every call kept to its attendees. Tie each one that is the owner's to ${owner}, and each other one to the person it serves: ${list}. The next import then keeps new calls to their attendees.`,
-      userFix(argv, `Ties ${first.connection} to the owner ${owner}, if it is the owner's; another person's connection is tied to that person instead.`, argv.includes('--token') ? ['gbrain', 'access', 'check', ...argv.slice(argv.indexOf('--token'), argv.indexOf('--token') + 2)] : ['gbrain', 'access', 'serves', '--json'])) };
+      userFix(argv, `Ties ${first.connection} to the owner ${owner}, if it is the owner's; another person's connection is tied to that person instead.`, argv.includes('--token') ? ['tenxbrain', 'access', 'check', ...argv.slice(argv.indexOf('--token'), argv.indexOf('--token') + 2)] : ['tenxbrain', 'access', 'serves', '--json'])) };
   }
   const stdioReads = !serves.enforce || (serves.since !== null && Math.floor(nowMs / 1000) < serves.since + REQUESTER_SCOPE_GRACE_DAYS * 24 * 3600);
   if (stdioReads && !(await stdioMemberId(engine))) {
@@ -92,7 +92,7 @@ export async function callScopeGate(engine: BrainEngine, unboundStdio: () => Unb
       const how = first.argv ? `Tie it to the owner ${owner} with ${argv.join(' ')}. ` : stdioBindRoute(owner).text;
       return { applies: true, scoped: false, reason: 'stdio_unbound', notice: notice(
         `New calls were imported open to everyone who reads their source, as before: the ${unbound.map(u => u.harness).join(', ')} stdio connection on this machine is bound to nobody and still reads this brain, and it might be the owner's own assistant. ${how}The next import then keeps new calls to their attendees.`,
-        userFix(argv, `Binds the ${first.harness} stdio connection to the owner ${owner}, so it reads every call kept to its attendees.`, ['gbrain', 'access', 'serves', '--json'])) };
+        userFix(argv, `Binds the ${first.harness} stdio connection to the owner ${owner}, so it reads every call kept to its attendees.`, ['tenxbrain', 'access', 'serves', '--json'])) };
     }
   }
   return { applies: true, scoped: true, owner, members };

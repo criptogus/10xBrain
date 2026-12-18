@@ -39,7 +39,7 @@ let dataDir: string;
 let closePostgres: (() => Promise<void>) | undefined;
 
 beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'gbrain-synth-reattach-11044-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'tenxbrain-synth-reattach-11044-'));
   if (backends.includes('pglite')) {
     const engine = new PGLiteEngine();
     await engine.connect({ database_path: join(dataDir, 'pglite') });

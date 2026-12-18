@@ -1,6 +1,6 @@
 # Test suites
 
-Research map for the Rust port. Reference: [garrytan/gbrain](https://github.com/garrytan/gbrain), facts refreshed to master `cc206354a3` (2026-11-29, VERSION `0.60.786.0`). All paths are relative to that repo root, and every `path:line` cite points at that commit. Counts come from scripted scans (`rg`, `find`, `wc`, `du`, `git ls-tree`, and a short Python script). The exact commands are in "How the counts were made" below. The regex counts are heuristics and are not comparable with the counts in earlier versions of this map. Statements were checked in the repo unless marked "(unverified)" or "measured". No test suite or `cargo` command was run to write this map. The "Measured" section in Part A keeps timings from an earlier session and says which commit they came from.
+Research map for the Rust port. Reference: [garrytan/10xbrain](https://github.com/garrytan/10xbrain), facts refreshed to master `cc206354a3` (2026-11-29, VERSION `0.60.786.0`). All paths are relative to that repo root, and every `path:line` cite points at that commit. Counts come from scripted scans (`rg`, `find`, `wc`, `du`, `git ls-tree`, and a short Python script). The exact commands are in "How the counts were made" below. The regex counts are heuristics and are not comparable with the counts in earlier versions of this map. Statements were checked in the repo unless marked "(unverified)" or "measured". No test suite or `cargo` command was run to write this map. The "Measured" section in Part A keeps timings from an earlier session and says which commit they came from.
 
 Related maps: [background-jobs.md](./background-jobs.md), [subsystems.md](./subsystems.md) and [storage-engine.md](./storage-engine.md).
 
@@ -30,7 +30,7 @@ All commands run from the repo root at `cc206354a3`. The unit set `L` is `find t
 - File counts use `find test -name '*.test.ts' ...`. Serial uses `-name '*.serial.test.ts'` and slow uses `-name '*.slow.test.ts'`. E2E uses `find test/e2e -name '*.test.ts'`.
 - Flag counts use `rg -l -e '<regex>'` over `L`. The regexes are heuristics. A file counts once however many times it matches.
   - Engine mention: `rg -li 'pglite|postgres'`.
-  - CLI spawn: `runCli|runGbrain|cli-spawn|src/cli\.ts|bin/gbrain|CLI_PATH|cliPath|CLI =|spawnCli`.
+  - CLI spawn: `runCli|run10xbrain|cli-spawn|src/cli\.ts|bin/tenxbrain|CLI_PATH|cliPath|CLI =|spawnCli`.
   - MCP: `McpSession|mcp-stdio|tools/list|serveMcp|StdioClientTransport|StreamableHTTPClientTransport|live-mcp-servers|handleToolCall|mcp-client`.
   - Spawn any: `Bun\.spawn|spawnSync|execFile|execSync|child_process`.
   - Pure candidates are the file count minus the files that match any of the engine, spawn and MCP patterns above plus `mkdtemp|fetch\(|Bun\.serve|node:net|node:http|runCli|managedBrain|BrainEngine`.
@@ -42,21 +42,21 @@ All commands run from the repo root at `cc206354a3`. The unit set `L` is `find t
 ## Recommended parity strategy (summary)
 
 1. **Do not port the 6,281 unit and 1,005 E2E TypeScript test files one by one.** Most are tied to PGLite or Postgres internals.
-2. **Use the parity harness that exists.** `test/engine-parity/harness.ts` runs one scenario on every arm and compares the observable results, and `GBRAIN_TEST_RUST_ARM=1` adds the Rust engine as an arm (`test/engine-parity/harness.ts:298-300`). The `rust-engine.yml` workflow already runs every parity file with that arm, so new Rust members are compared against PGLite per method. See Part D.
-3. **Tier 1 (about 80-100 files): run unchanged as black-box tests against a Rust-backed CLI.** CLI help and goldens, MCP stdio `tools/list` and tool calls, `serve-http-*` routes and OAuth, markdown import and export round-trips. `test/rust-cli-parity.serial.test.ts` already does this in one file by running the same read commands on a PGLite brain and a brain whose config says `engine: 'rust'`. The `test/helpers/cli-spawn.ts` seam `_setSpawnTarget()` (line 73) can swap the command prefix for other files. No `GBRAIN_PARITY_BIN` variable exists in the repo.
+2. **Use the parity harness that exists.** `test/engine-parity/harness.ts` runs one scenario on every arm and compares the observable results, and `TENX_TEST_RUST_ARM=1` adds the Rust engine as an arm (`test/engine-parity/harness.ts:298-300`). The `rust-engine.yml` workflow already runs every parity file with that arm, so new Rust members are compared against PGLite per method. See Part D.
+3. **Tier 1 (about 80-100 files): run unchanged as black-box tests against a Rust-backed CLI.** CLI help and goldens, MCP stdio `tools/list` and tool calls, `serve-http-*` routes and OAuth, markdown import and export round-trips. `test/rust-cli-parity.serial.test.ts` already does this in one file by running the same read commands on a PGLite brain and a brain whose config says `engine: 'rust'`. The `test/helpers/cli-spawn.ts` seam `_setSpawnTarget()` (line 73) can swap the command prefix for other files. No `TENX_PARITY_BIN` variable exists in the repo.
 4. **Surface-coverage gate:** one test that checks every entry in `public-surface.json` against `--help`, `tools/list`, and config keys, giving a parity percentage.
-5. **Tier 2 (an estimated 150-200 files): port the logic tests to Rust unit tests.** Slugify, markdown and frontmatter parsing, fence round-trips, link extraction, chunkers, CJK word counting, RRF and cosine math, sink matching. The `rust/` crates already hold 2,276 `#[test]` lines, and `rust/crates/gbrain-store/tests/fixtures/` holds shared goldens.
+5. **Tier 2 (an estimated 150-200 files): port the logic tests to Rust unit tests.** Slugify, markdown and frontmatter parsing, fence round-trips, link extraction, chunkers, CJK word counting, RRF and cosine math, sink matching. The `rust/` crates already hold 2,276 `#[test]` lines, and `rust/crates/10xbrain-store/tests/fixtures/` holds shared goldens.
 6. **Tier 3: do not port.** SQL-text goldens, migration history, Postgres pooling and lock tests, PGLite WAL and repair, live-provider tests.
-7. **Reuse fixtures, not test code:** `test/fixtures/goldens/`, `agent-contract/`, `cli-contract/`, `ranking-shapes/`, `bootstrap-corpus/`, `rust-cli-parity-brain/`, and the JSONL eval sets. The gbrain-evals repo (mapped separately) is the retrieval-quality oracle.
+7. **Reuse fixtures, not test code:** `test/fixtures/goldens/`, `agent-contract/`, `cli-contract/`, `ranking-shapes/`, `bootstrap-corpus/`, `rust-cli-parity-brain/`, and the JSONL eval sets. The 10xbrain-evals repo (mapped separately) is the retrieval-quality oracle.
 
 ## Top parity risks (consolidated)
 
-1. **Test isolation lives in preloads.** Scrubbed env, per-run `GBRAIN_HOME`, stripped provider keys, hermetic git, audit and sync-failure redirection, and a live-telemetry block. A Rust harness must set the same isolation or tests touch the operator's real home.
+1. **Test isolation lives in preloads.** Scrubbed env, per-run `TENX_HOME`, stripped provider keys, hermetic git, audit and sync-failure redirection, and a live-telemetry block. A Rust harness must set the same isolation or tests touch the operator's real home.
 2. **Golden files pin exact text.** `goldens/doctor`, `goldens/cli`, `goldens/catalog` compare after named normalizers. Postgres-only checks in `doctor --json` will never match an embedded store byte for byte. They must be normalized out or split by backend.
 3. **Search ordering.** `ts_rank` and `websearch_to_tsquery` semantics and HNSW approximation are not reproducible exactly. The parity harness already names one normalizer for this, `ranking-order-and-score`, and the register of expected divergences holds no rows yet (`test/engine-parity/rust-arm.ts:98`, `test/rust-expected-divergence/search.tsv`).
 4. **Markdown bytes are the brain format.** Frontmatter key order, fence markers, line endings, and trailing newlines must match exactly. Normalizers must not hide them.
 5. **Dual-arm assumption.** 1,060 files call `testBackends()` and assume two engines with identical behavior. The Rust arm is separate. It joins only when a file calls `parityArms` and the flag is set.
-6. **Crash, lock, and upgrade tests depend on PGLite internals.** They use crash workers, lock-process harnesses and `pglite-upgrade-replay/brain.tar.gz`. The Rust crates carry their own crash simulation (`rust/crates/gbrain-store/tests/sim.rs`), but the TypeScript crash scenarios have no Rust counterpart yet.
+6. **Crash, lock, and upgrade tests depend on PGLite internals.** They use crash workers, lock-process harnesses and `pglite-upgrade-replay/brain.tar.gz`. The Rust crates carry their own crash simulation (`rust/crates/10xbrain-store/tests/sim.rs`), but the TypeScript crash scenarios have no Rust counterpart yet.
 7. **Capability refusal counts as a pass.** A Rust arm case that ends on the typed `engine_capability_missing` refusal passes. A high pass rate can hide a small served surface. The coverage list shows which members are served and which refuse (`test/engine-parity/coverage.tsv:1-9`).
 8. **Stale reference checkout.** In an earlier session, a reference `node_modules` was out of sync with `bun.lock` (js-yaml 3.14.2 against 4.3.2; `detect-libc` missing), which broke test files that import `data-frontmatter.ts`. CI pins Bun 1.4.4 (`package.json:268` requires `>=1.4.4`).
 
@@ -64,9 +64,9 @@ All commands run from the repo root at `cc206354a3`. The unit set `L` is `find t
 
 1. **Parity approach:** is the engine-parity harness plus the CLI parity file the main gate for Rust, with a black-box contract suite (Tier 1, surface gate, shared goldens) added, and Tier 2 ported as Rust unit tests? Or is a broader file-by-file port wanted?
 2. **Byte-identical or shape-stable:** must `doctor --json` and CLI help be byte-identical after normalization, or is shape-level parity enough for v1?
-3. **Init command:** does the Rust binary keep `gbrain init --pglite` (or accept it as an alias for the embedded store)? Tier 1 tests start from it. The Rust engine today is a config value (`engine: 'rust'`), not a separate binary.
+3. **Init command:** does the Rust binary keep `10xbrain init --pglite` (or accept it as an alias for the embedded store)? Tier 1 tests start from it. The Rust engine today is a config value (`engine: 'rust'`), not a separate binary.
 4. **MCP HTTP scope:** is `serve --http` with OAuth and member tokens in v1? About 20 Tier 1 files depend on it.
-5. **Fixtures:** the Rust code lives in gbrain (plan decision D1), so the Rust tests can read the corpora (goldens, contracts, ranking shapes, eval JSONL) in `test/fixtures/` in place. Which corpora does the Rust arm read, and does it need its own copies of any?
+5. **Fixtures:** the Rust code lives in 10xbrain (plan decision D1), so the Rust tests can read the corpora (goldens, contracts, ranking shapes, eval JSONL) in `test/fixtures/` in place. Which corpora does the Rust arm read, and does it need its own copies of any?
 6. **Postgres-only lanes:** PgBouncer, Supavisor, pg15, and pg_upgrade matrices exist only to test Postgres. Confirm they are out of scope for an embedded-storage port.
 7. **Existing brains:** is reading an existing PGLite data directory in scope? That decides whether the upgrade-replay fixture is an input or dropped.
 8. **Rust unit-arm list:** `rust-engine.yml` names `test/rust-unit-arms.txt` and `scripts/rust-unit-arms.ts` in its path lists and says in its header that they arrive later, and neither file exists. Will a Rust arm be added to the unit lane (as `test/postgres-unit-arms.txt` does for Postgres), or stay confined to `test/engine-parity/` and the named files?
@@ -75,12 +75,12 @@ All commands run from the repo root at `cc206354a3`. The unit set `L` is `find t
 
 ## Part A. Test infrastructure, runners, and CI
 
-Reference: `garrytan/gbrain` at master `cc206354a3` (VERSION `0.60.786.0`). Everything below was read from the repo unless marked "measured" (timed in a scratch copy, at an earlier commit) or "(unverified)".
+Reference: `garrytan/10xbrain` at master `cc206354a3` (VERSION `0.60.786.0`). Everything below was read from the repo unless marked "measured" (timed in a scratch copy, at an earlier commit) or "(unverified)".
 
 ### Summary
 
 - Tests are Bun-native (`bun test`, bun:test). Lanes are selected by filename suffix: `*.test.ts` (parallel unit), `*.serial.test.ts` (one process per file), `*.slow.test.ts` (cold paths), `test/e2e/*.test.ts` (real Postgres), `*.live.test.ts` (paid providers), `tests/heavy/*.sh` (ops-shape shell scripts), `admin/e2e/*.pw.ts` (Playwright).
-- The `bun test` invocation is always wrapped by a runner script. Runners unset `DATABASE_URL`, `GBRAIN_HOME`, and `SHARD` before starting, and then fan out.
+- The `bun test` invocation is always wrapped by a runner script. Runners unset `DATABASE_URL`, `TENX_HOME`, and `SHARD` before starting, and then fan out.
 - PGLite is the default test engine. Postgres is only exercised by E2E, by lanes that set `DATABASE_URL`, and by heavy scripts. The Rust engine is exercised only through the opt-in arm and the named Rust files, and needs the addon that `bun run rust:build` writes.
 - 31 workflows in `.github/workflows/`. `test.yml` is the main gate, but a pull request runs only its cheap tier. The full suite runs on push to master, in the merge queue, on the nightly schedule and on dispatch. `rust-engine.yml` is a separate, path-filtered gate for the Rust engine.
 - A 10-file sample of small unit files, measured at an earlier commit, passes in 0.16 to 23.4 s wall each, with Bun startup included.
@@ -105,8 +105,8 @@ Reference: `garrytan/gbrain` at master `cc206354a3` (VERSION `0.60.786.0`). Ever
 | `ci:ubicloud` / `:diff` | `scripts/ci-ubicloud.ts` | Same lanes on ephemeral Ubicloud VMs. |
 | `ci:select-e2e` | `bun run scripts/select-e2e.ts` (`package.json:115`) | Chooses the E2E files a diff needs. |
 | `test:compile-smoke` | `bun test test/binary-self-update-compiled.serial.test.ts` | Needs a real compiled binary. |
-| `test:convergence` | `GBRAIN_TEST_CONVERGENCE=1 bun --no-env-file test --timeout=3600000 test/sync-convergence.serial.test.ts` | 1 h per-test timeout. |
-| `test:busy-agent` | `GBRAIN_TEST_BUSY_AGENT=1 bun --no-env-file test --timeout=3600000 test/busy-agent-soak.serial.test.ts` | 1 h timeout. |
+| `test:convergence` | `TENX_TEST_CONVERGENCE=1 bun --no-env-file test --timeout=3600000 test/sync-convergence.serial.test.ts` | 1 h per-test timeout. |
+| `test:busy-agent` | `TENX_TEST_BUSY_AGENT=1 bun --no-env-file test --timeout=3600000 test/busy-agent-soak.serial.test.ts` | 1 h timeout. |
 | `test:stress` | `bun run scripts/stress/run.ts` (`package.json:103`) | Stress harness. |
 | `test:scale` | `bun scripts/scale/run.ts` (`package.json:104`) | Scale tier (`scale-tier.yml`). |
 | `test:tla` | `scripts/spec/tlc.sh`, then `scripts/spec/mutants.ts` (drain-lease, refresh-barrier) (`package.json:110`) | TLA+ model checks. |
@@ -123,10 +123,10 @@ Reference: `garrytan/gbrain` at master `cc206354a3` (VERSION `0.60.786.0`). Ever
 
 - Sources `scripts/lib/test-env.sh`, then runs `ensure_pglite_snapshot` before fan-out (line 82), so shards inherit a built schema snapshot.
 - Shard count defaults to `detect_cpus`, is clamped to 4 unless `--shards` or `SHARDS` is set, and is capped at 8 overall (lines 101-111).
-- Memory-adaptive: budget is available memory minus 4 GB, divided by `GBRAIN_TEST_MEM_PER_FILE_MB` (default 1536, line 149). Concurrency is reduced to fit. `GBRAIN_TEST_NO_MEM_ADAPT=1` disables this.
-- Each shard runs `scripts/run-unit-shard.sh` under `timeout` with `GBRAIN_TEST_SHARD_TIMEOUT` (default 3000 s) and a `GBRAIN_TEST_SHARD_KILL_AFTER` grace (default 30 s, lines 132-133).
+- Memory-adaptive: budget is available memory minus 4 GB, divided by `TENX_TEST_MEM_PER_FILE_MB` (default 1536, line 149). Concurrency is reduced to fit. `TENX_TEST_NO_MEM_ADAPT=1` disables this.
+- Each shard runs `scripts/run-unit-shard.sh` under `timeout` with `TENX_TEST_SHARD_TIMEOUT` (default 3000 s) and a `TENX_TEST_SHARD_KILL_AFTER` grace (default 30 s, lines 132-133).
 - After the parallel pass, the serial pass runs (`scripts/run-serial-tests.sh`).
-- Rescue lane: failures that carry a PGLite WASM OOM signature, or shards killed externally, are re-run serially. Plain assertion failures are never rescued. `GBRAIN_TEST_NO_OOM_FALLBACK=1` disables this (lines 682, 695).
+- Rescue lane: failures that carry a PGLite WASM OOM signature, or shards killed externally, are re-run serially. Plain assertion failures are never rescued. `TENX_TEST_NO_OOM_FALLBACK=1` disables this (lines 682, 695).
 - `extract_failure_blocks` (line 384) prints the failure context above each `(fail)` line in the summary.
 - Output: `.context/test-failures.log`, `.context/test-summary.txt`, `.context/test-shards/`, `.context/test-receipts/`.
 
@@ -134,16 +134,16 @@ Reference: `garrytan/gbrain` at master `cc206354a3` (VERSION `0.60.786.0`). Ever
 
 - Discovers `find test -name '*.test.ts'` minus `test/e2e/*`, `*.slow.test.ts`, and `*.serial.test.ts` (line 63).
 - Partitions by `SHARD=N/M` through `scripts/sharding.ts` (line 76). Partitioning is longest-processing-time-first bin-packing over measured per-file weights in `scripts/test-weights.json`. Unweighted files fall back to the corpus p75.
-- Runs one `bun test` per file (`GROUP_SIZE=1`, line 118), with `--timeout=60000` times `GBRAIN_TEST_TIMEOUT_MULTIPLIER` (default 1).
+- Runs one `bun test` per file (`GROUP_SIZE=1`, line 118), with `--timeout=60000` times `TENX_TEST_TIMEOUT_MULTIPLIER` (default 1).
 - Parses bun's summary and fails the group if the file census does not match.
 
 **`scripts/test-shard.sh`** (188 lines) is the CI shard runner, and it differs from the local runner.
 
 - It discovers `find test evals -name '*.test.ts'` and drops `*.serial.test.ts`, `test/e2e/*`, and six named slow files: `entity-resolve-perf`, `entity-card-perf`, `eval-brainbench-e2e`, `export-scale`, `enrich-owner-contact-perf` and `reconcile-crash-*` (lines 89-96). Other `*.slow.test.ts` files and the `evals/` test file stay in the unit shards. By `find`, that set is 5,782 files.
 - It partitions with `scripts/sharding.ts ... --spread-memory-heavy` (line 107), which spreads the twelve `MEMORY_HEAVY_UNIT_FILES` over the runners first (`scripts/sharding.ts:92`).
-- It runs one `bun test --timeout=60000 --max-concurrency=${GBRAIN_TEST_MAX_CONCURRENCY:-4}` over all the shard's files (line 176), not one process per file.
+- It runs one `bun test --timeout=60000 --max-concurrency=${TENX_TEST_MAX_CONCURRENCY:-4}` over all the shard's files (line 176), not one process per file.
 
-**`scripts/test-shard-pack.sh <total> <shard...>`** (77 lines) runs several shard indices concurrently on one runner. It needs `GBRAIN_SHARD_PACK_DIR` (line 28) and calls `scripts/test-shard.sh` per shard (line 49).
+**`scripts/test-shard-pack.sh <total> <shard...>`** (77 lines) runs several shard indices concurrently on one runner. It needs `TENX_SHARD_PACK_DIR` (line 28) and calls `scripts/test-shard.sh` per shard (line 49).
 
 **Sharding constants** (`scripts/sharding.ts`):
 
@@ -155,23 +155,23 @@ Reference: `garrytan/gbrain` at master `cc206354a3` (VERSION `0.60.786.0`). Ever
 
 - Runs all `*.serial.test.ts` files. `scripts/serial-files.tsv` has 493 non-comment rows, one of which is the `path` header row. The other 492 rows (class and reason per file) match the 492 non-E2E `*.serial.test.ts` files. The 27 serial E2E files are not in it.
 - Four files are "exclusive". They run alone, one after another once the pool is done, and only when the shard number is 1 (`run-serial-tests.sh:95-120`, `:146`, `:164`, `:363`): `test/autopilot-launchd-lifecycle.serial.test.ts`, `test/brain-durability-hook.serial.test.ts`, `test/brain-repo-durability.serial.test.ts` and `test/bootstrap-hook-under-serve.serial.test.ts`.
-- Each file runs in its own `bun test --max-concurrency=1 --timeout=120000` process (line 335). The pool is `GBRAIN_SERIAL_POOL` when set, and otherwise `min(detect_cpus, 4)`, lowered to fit memory (`GBRAIN_TEST_MEM_PER_FILE_MB`, default 1536, with a 4 GB reserve) unless `GBRAIN_TEST_NO_MEM_ADAPT=1`. The memory clamp is skipped when `GBRAIN_SERIAL_POOL` is set (lines 185-199). Files are ordered heaviest first from `scripts/serial-weights.json`.
+- Each file runs in its own `bun test --max-concurrency=1 --timeout=120000` process (line 335). The pool is `TENX_SERIAL_POOL` when set, and otherwise `min(detect_cpus, 4)`, lowered to fit memory (`TENX_TEST_MEM_PER_FILE_MB`, default 1536, with a 4 GB reserve) unless `TENX_TEST_NO_MEM_ADAPT=1`. The memory clamp is skipped when `TENX_SERIAL_POOL` is set (lines 185-199). Files are ordered heaviest first from `scripts/serial-weights.json`.
 
 **`scripts/run-slow-tests.sh`** (81 lines): one `bun test --timeout=120000` over the 64 `*.slow.test.ts` files (line 79). `test/entity-card-perf.slow.test.ts` is the one exclusive file (line 35).
 
 **`scripts/run-e2e.sh`** (639 lines)
 
-- Forces `GBRAIN_TEST_ALLOW_DATABASE_URL=1` and `GBRAIN_TEST_KEEP_PROVIDER_KEYS=1` (lines 65, 70), then scrubs every `CONDUCTOR_`, `MCP_`, `OPENCLAW_`, `HERMES_`, `GROK_`, `OPENCODE_`, and `GBRAIN_` variable except an allow-list (around line 154).
-- Gives each file its own `HOME` and `GBRAIN_HOME` under `mktemp -d`, removed by an EXIT trap.
+- Forces `TENX_TEST_ALLOW_DATABASE_URL=1` and `TENX_TEST_KEEP_PROVIDER_KEYS=1` (lines 65, 70), then scrubs every `CONDUCTOR_`, `MCP_`, `OPENCLAW_`, `HERMES_`, `GROK_`, `OPENCODE_`, and `TENX_` variable except an allow-list (around line 154).
+- Gives each file its own `HOME` and `TENX_HOME` under `mktemp -d`, removed by an EXIT trap.
 - Skips the entries of `scripts/e2e-live-key-only.txt` from the default glob (line 188). The file lists four files, which are the two OpenRouter replay files and the two Voyage files `voyage-multimodal` and `voyage-rerank-live`.
 - With `SHARD=N/M`, uses `scripts/e2e-weights.json` (line 205). That file has 992 entries.
-- The backend matrix reads `scripts/e2e-backend-matrix.txt` (77 lines, line 271) and runs each listed file a second time through PgBouncer or Supavisor (`GBRAIN_PGBOUNCER_URL`, `GBRAIN_PGBOUNCER_E2E_URL`, `GBRAIN_SUPAVISOR_URL`).
+- The backend matrix reads `scripts/e2e-backend-matrix.txt` (77 lines, line 271) and runs each listed file a second time through PgBouncer or Supavisor (`TENX_PGBOUNCER_URL`, `TENX_PGBOUNCER_E2E_URL`, `TENX_SUPAVISOR_URL`).
 
 **`scripts/run-heavy.sh`** (86 lines): discovers `tests/heavy/*.sh` at the top level only, skips `_`-prefixed helpers (line 35), runs each in lexical order, and fails on the first non-zero exit. It sources `tests/heavy/_db_floor.sh` (line 24).
 
 **`scripts/ci-local.sh`** (333 lines): host gitleaks, frozen install, guards and typecheck, serial and slow lanes, then four unit and E2E shards in Docker via `docker-compose.ci.yml`.
 
-**Executed-test receipts.** With `GBRAIN_TEST_RECEIPT_DIR` set, every Bun invocation a runner makes writes a receipt that names the lane, the shard, the arm and the files it was assigned (`docs/TESTING.md:125-170`). `scripts/run-with-receipt.sh <lane> <tag> -- bun test ...` (64 lines) wraps bare `bun test` CI steps. `scripts/require-executed-tests.ts <dir> <lane>` (49 lines) fails a lane that ran no test. The Rust workflow uses both for every lane whose addon-dependent tests could skip.
+**Executed-test receipts.** With `TENX_TEST_RECEIPT_DIR` set, every Bun invocation a runner makes writes a receipt that names the lane, the shard, the arm and the files it was assigned (`docs/TESTING.md:125-170`). `scripts/run-with-receipt.sh <lane> <tag> -- bun test ...` (64 lines) wraps bare `bun test` CI steps. `scripts/require-executed-tests.ts <dir> <lane>` (49 lines) fails a lane that ran no test. The Rust workflow uses both for every lane whose addon-dependent tests could skip.
 
 ### bunfig.toml and preloads
 
@@ -182,16 +182,16 @@ Reference: `garrytan/gbrain` at master `cc206354a3` (VERSION `0.60.786.0`). Ever
 
 | Preload (`test/helpers/...`) | Purpose |
 |---|---|
-| `database-url-guard-preload.ts` | Refuses to start if `DATABASE_URL` is ambient without `GBRAIN_TEST_ALLOW_DATABASE_URL=1` (#3485). |
-| `operator-env-preload.ts` | Drops ambient `CONDUCTOR_`, `MCP_`, `OPENCLAW_`, and `GBRAIN_` config overrides. Keeps `GBRAIN_TEST_*`, `GBRAIN_CI_*`, `GBRAIN_E2E_*`, `GBRAIN_REAL_*`, `GBRAIN_HOME` and `GBRAIN_DATABASE_URL`. It strips `GBRAIN_RUST_ENGINE_ADDON`, so the Rust arm reads `GBRAIN_TEST_RUST_ENGINE_ADDON` instead (`test/engine-parity/rust-arm.ts:44-49`). |
+| `database-url-guard-preload.ts` | Refuses to start if `DATABASE_URL` is ambient without `TENX_TEST_ALLOW_DATABASE_URL=1` (#3485). |
+| `operator-env-preload.ts` | Drops ambient `CONDUCTOR_`, `MCP_`, `OPENCLAW_`, and `TENX_` config overrides. Keeps `TENX_TEST_*`, `TENX_CI_*`, `TENX_E2E_*`, `TENX_REAL_*`, `TENX_HOME` and `TENX_DATABASE_URL`. It strips `TENX_RUST_ENGINE_ADDON`, so the Rust arm reads `TENX_TEST_RUST_ENGINE_ADDON` instead (`test/engine-parity/rust-arm.ts:44-49`). |
 | `provider-keys-preload.ts` | Strips `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` so model routing matches keyless CI. |
 | `real-home-guard-preload.ts` | Guards against writes to the real home directory. |
 | `legacy-embedding-preload.ts` | Pins gateway defaults to legacy OpenAI/1536 for hardcoded fixtures. |
-| `audit-dir-preload.ts` | Redirects `GBRAIN_AUDIT_DIR` to scratch. |
+| `audit-dir-preload.ts` | Redirects `TENX_AUDIT_DIR` to scratch. |
 | `sync-failures-preload.ts` | Redirects the sync failure ledger to scratch. |
-| `gbrain-home-preload.ts` | Points `GBRAIN_HOME` at per-run scratch. |
+| `10xbrain-home-preload.ts` | Points `TENX_HOME` at per-run scratch. |
 | `git-hermetic-preload.ts` | Sets `commit.gpgsign=false` and `tag.gpgsign=false` via `GIT_CONFIG_COUNT` and drops the repository-locating variables. |
-| `telemetry-block-preload.ts` | Sets `GBRAIN_TEST_BLOCK_LIVE_TELEMETRY=1`, so no test can send live telemetry. |
+| `telemetry-block-preload.ts` | Sets `TENX_TEST_BLOCK_LIVE_TELEMETRY=1`, so no test can send live telemetry. |
 
 Other preload files in `test/helpers/` are not global: `fixed-clock-preload.ts`, `graduation-hooks-preload.ts`, `hermetic-preload.ts`, `no-network-preload.ts`, `pglite-sql-fault-preload.ts` and `sync-watchdog-order-preload.ts`. Test files or runners name them where they need them.
 
@@ -212,36 +212,36 @@ Other preload files in `test/helpers/` are not global: `fixed-clock-preload.ts`,
 
 | Flag | Effect |
 |---|---|
-| `DATABASE_URL`, `GBRAIN_DATABASE_URL` | Postgres target. Unit and serial runners unset them. E2E keeps them. |
-| `GBRAIN_TEST_ALLOW_DATABASE_URL=1` | Lets the DB guard pass. Set by `run-e2e.sh` and by the Rust shadow-follow job. |
-| `GBRAIN_TEST_KEEP_PROVIDER_KEYS=1` | Keeps provider keys. Set by `run-e2e.sh`. |
-| `GBRAIN_TEST_DB` | Explicit schema-reset opt-in for service hosts. |
-| `GBRAIN_TEST_MAX_CONCURRENCY`, `GBRAIN_TEST_MEM_PER_FILE_MB`, `GBRAIN_TEST_NO_MEM_ADAPT` | Unit-runner concurrency and memory. |
-| `GBRAIN_TEST_SHARD_TIMEOUT`, `GBRAIN_TEST_SHARD_KILL_AFTER`, `GBRAIN_TEST_NO_OOM_FALLBACK` | Unit shard timeout and rescue. |
-| `GBRAIN_TEST_TIMEOUT_MULTIPLIER`, `GBRAIN_TEST_WAIT_MULTIPLIER`, `GBRAIN_TEST_PERF_BUDGET_MULTIPLIER` | Scale timeouts and perf budgets. |
-| `GBRAIN_TEST_RECEIPT_DIR`, `GBRAIN_TEST_RECEIPT_LANE` | Executed-test receipts (`scripts/lib/test-env.sh`, `docs/TESTING.md:125-170`). |
-| `GBRAIN_NO_SNAPSHOT`, `GBRAIN_PGLITE_SNAPSHOT`, `GBRAIN_TEST_DEFAULT_SNAPSHOT` | PGLite schema snapshot control. |
-| `GBRAIN_CI_DISABLE_TEST_ENV_FILE` | Blocks `.env.testing`; set in `docker-compose.ci.yml`. |
-| `GBRAIN_TEST_UPDATE_GOLDENS` | Rewrites golden files (`test/helpers/golden.ts:11`). |
-| `GBRAIN_TEST_CONVERGENCE`, `GBRAIN_TEST_BUSY_AGENT`, `GBRAIN_TEST_REQUIRE_COMPILE` | Opt-ins for the long lanes. |
-| `GBRAIN_TEST_RUST_ARM=1` | Adds the Rust engine as an arm to every `test/engine-parity/` file (`test/engine-parity/rust-arm.ts:25`). With the flag set and no addon the run fails. |
-| `GBRAIN_TEST_RUST_ENGINE_ADDON` | Path of the addon file for the Rust arm. Default is `rust/target/addon/gbrain_engine.<target>.node` (`rust-arm.ts:48-51`). |
-| `GBRAIN_TEST_RUST_ADDON_REQUIRED=1`, `GBRAIN_TEST_REQUIRE_RUST_ADDON=1` | Two names for "a missing addon is an error, not a skip". Different test files read different names, and CI sets the one each file reads (`.github/workflows/rust-engine.yml:315` sets the first, `:336` the second). |
+| `DATABASE_URL`, `TENX_DATABASE_URL` | Postgres target. Unit and serial runners unset them. E2E keeps them. |
+| `TENX_TEST_ALLOW_DATABASE_URL=1` | Lets the DB guard pass. Set by `run-e2e.sh` and by the Rust shadow-follow job. |
+| `TENX_TEST_KEEP_PROVIDER_KEYS=1` | Keeps provider keys. Set by `run-e2e.sh`. |
+| `TENX_TEST_DB` | Explicit schema-reset opt-in for service hosts. |
+| `TENX_TEST_MAX_CONCURRENCY`, `TENX_TEST_MEM_PER_FILE_MB`, `TENX_TEST_NO_MEM_ADAPT` | Unit-runner concurrency and memory. |
+| `TENX_TEST_SHARD_TIMEOUT`, `TENX_TEST_SHARD_KILL_AFTER`, `TENX_TEST_NO_OOM_FALLBACK` | Unit shard timeout and rescue. |
+| `TENX_TEST_TIMEOUT_MULTIPLIER`, `TENX_TEST_WAIT_MULTIPLIER`, `TENX_TEST_PERF_BUDGET_MULTIPLIER` | Scale timeouts and perf budgets. |
+| `TENX_TEST_RECEIPT_DIR`, `TENX_TEST_RECEIPT_LANE` | Executed-test receipts (`scripts/lib/test-env.sh`, `docs/TESTING.md:125-170`). |
+| `TENX_NO_SNAPSHOT`, `TENX_PGLITE_SNAPSHOT`, `TENX_TEST_DEFAULT_SNAPSHOT` | PGLite schema snapshot control. |
+| `TENX_CI_DISABLE_TEST_ENV_FILE` | Blocks `.env.testing`; set in `docker-compose.ci.yml`. |
+| `TENX_TEST_UPDATE_GOLDENS` | Rewrites golden files (`test/helpers/golden.ts:11`). |
+| `TENX_TEST_CONVERGENCE`, `TENX_TEST_BUSY_AGENT`, `TENX_TEST_REQUIRE_COMPILE` | Opt-ins for the long lanes. |
+| `TENX_TEST_RUST_ARM=1` | Adds the Rust engine as an arm to every `test/engine-parity/` file (`test/engine-parity/rust-arm.ts:25`). With the flag set and no addon the run fails. |
+| `TENX_TEST_RUST_ENGINE_ADDON` | Path of the addon file for the Rust arm. Default is `rust/target/addon/10xbrain_engine.<target>.node` (`rust-arm.ts:48-51`). |
+| `TENX_TEST_RUST_ADDON_REQUIRED=1`, `TENX_TEST_REQUIRE_RUST_ADDON=1` | Two names for "a missing addon is an error, not a skip". Different test files read different names, and CI sets the one each file reads (`.github/workflows/rust-engine.yml:315` sets the first, `:336` the second). |
 
 ### Postgres service images and compose files
 
-- `docker-compose.test.yml`: one `pgvector/pgvector:pg16` service on `127.0.0.1:5434` (lines 3-9), database `gbrain_test`, user and password `postgres`.
+- `docker-compose.test.yml`: one `pgvector/pgvector:pg16` service on `127.0.0.1:5434` (lines 3-9), database `10xbrain_test`, user and password `postgres`.
 - `docker-compose.ci.yml` (local CI):
-  - four `pgvector/pgvector:pg16` services with `shm_size: 1g`, on host ports 5434 to 5437 (`GBRAIN_CI_PG_PORT*`, lines 29-87);
+  - four `pgvector/pgvector:pg16` services with `shm_size: 1g`, on host ports 5434 to 5437 (`TENX_CI_PG_PORT*`, lines 29-87);
   - `edoburu/pgbouncer:latest` in transaction pooling, fronting `postgres-1` on port 6543 (lines 105-125);
-  - a `runner` service on `oven/bun:${GBRAIN_CI_BUN_TAG:-1.4.4}` (line 132), bind-mounting the repo, with `stop_grace_period: 600s`.
+  - a `runner` service on `oven/bun:${TENX_CI_BUN_TAG:-1.4.4}` (line 132), bind-mounting the repo, with `stop_grace_period: 600s`.
 - Comment in the file: 4 DBs remove the TRUNCATE race between E2E files. The compose file estimates about 6 min sequential against 1.5 to 2 min sharded on a 16-core host (unverified).
 - `tests/docker/Dockerfile` builds from a `BUN_IMAGE` build argument plus git and ca-certificates. `bootstrap-e2e.sh` runs the container with `--network none --read-only --cap-drop ALL --tmpfs /tmp`. `bootstrap-e2e-inner.sh` runs a scripted interview, confirm, render, a fake-gh repo phase, an ABORT_AFTER kill with status resume, and a keyless verify on a temp PGLite brain. `heavy-tests.yml` runs it (line 112). Docker is not started here.
 - The Rust Postgres arm uses a `pgvector/pgvector:pg16` service in the `shadow-follow` job only (`rust-engine.yml:436-530`).
 
 ### tests/heavy and test/postgres-unit-arms.txt
 
-- `tests/heavy/README.md`: ops-shape scripts costing more than about 30 s, needing real Postgres, spawning multiple processes, or measuring RSS, latency, or lock contention. Not in default `bun test`. Scripts must source `tests/heavy/_db_floor.sh`, which refuses a DB name without a "test" segment unless `GBRAIN_E2E_ALLOW_DB` names it exactly.
+- `tests/heavy/README.md`: ops-shape scripts costing more than about 30 s, needing real Postgres, spawning multiple processes, or measuring RSS, latency, or lock contention. Not in default `bun test`. Scripts must source `tests/heavy/_db_floor.sh`, which refuses a DB name without a "test" segment unless `TENX_E2E_ALLOW_DB` names it exactly.
 - Top-level scripts: `pg_upgrade_matrix.sh`, `measure_rss.sh` (budget in `rss-baseline.json`), `read_latency_under_sync.sh`, `sync_lock_regression.sh`, `sync_timeout_rescue.sh`, `graduation_10k.sh`, `frontmatter_scan_wallclock.sh`. Helpers with `_` prefix: `_build_legacy_fixtures.sh`, `_db_floor.sh`, `_measure_rss_workload.ts`, `_read_latency_workload.ts`, `_sync_timeout_rescue_workload.ts`. `tests/` holds 20 files in all.
 - Fixtures: `tests/heavy/fixtures/down-mutate-pre-v0.13.sql` and `down-mutate-pre-v0.18.sql`.
 - `test/postgres-unit-arms.txt`: 994 lines, 981 non-comment rows. One repo-relative test path per line. Each row is a unit-lane suite whose Postgres arm runs only when `DATABASE_URL` is set. Consumers: `scripts/postgres-unit-arms.ts` (one Bun process per file), `persistence-validation.yml` (`unit-postgres-arms`, 32 shards, `persistence-validation.yml:265-273`), and `test.yml` `race-hunt`. `scripts/check-postgres-lane-coverage.ts` verifies each row is gated.
@@ -271,9 +271,9 @@ Triggers are abbreviated. Runner labels are Ubicloud unless noted. Timeouts are 
 | `stable-daily.yml` | cron `17 5 * * *` and `17 13 * * *`, dispatch dry_run | Stable daily check | none | none | ubuntu-latest | 20 min |
 | `promote-stable.yml` | dispatch | Promote version to stable | none | none | ubuntu-latest | 10 min |
 | `release.yml` | push master (VERSION path), dispatch (`addon_dry_run`) | `version`, `ci-gate`, `build`, `rust-addon`, `rust-addon-package`, `rust-addon-dry-run-check`, `skill-resolver-bundle`, `release`, `rust-addon-smoke`, `soak`, `publish-template`, `publish-codex-plugin`. See Part D | none in build | `TEMPLATE_REPO_PAT` | ubuntu-latest, macos-26 | ci-gate 120, build 30, rust-addon 45 |
-| `eval-gates-pin.yml` | cron `17 */3 * * *`, dispatch | Attaches `gbrain-eval-gates.pin.json` to a release. Only its `publish` job has `contents: write` | none | none | ubuntu-latest | 10 min |
+| `eval-gates-pin.yml` | cron `17 */3 * * *`, dispatch | Attaches `10xbrain-eval-gates.pin.json` to a release. Only its `publish` job has `contents: write` | none | none | ubuntu-latest | 10 min |
 | `full-ci.yml` | PR (labeled, synchronize, reopened) | Dispatches Test and E2E on the head when a maintainer adds the `full-ci` label, then removes the label | none | none | ubicloud 2 | 5 min |
-| `harness-check.yml` | PR | `gbrain-check.ts` against a harness image | none | `HARNESS_EVALS_READ_TOKEN` | ubicloud 4 | 45 min |
+| `harness-check.yml` | PR | `10xbrain-check.ts` against a harness image | none | `HARNESS_EVALS_READ_TOKEN` | ubicloud 4 | 45 min |
 | `skill-resolver-bench.yml` | PR (resolver paths), dispatch | `bench-skill-resolver.ts` | none | none | ubicloud 2 | 20 min |
 | `openclaw-skill-resolver-bench.yml` | dispatch only | A resolver benchmark against OpenClaw. Gates nothing | none | none | ubicloud 4 | 60 min |
 | `semgrep.yml` | PR, cron `30 7 * * 1`, dispatch | Semgrep rulesets | `semgrep/semgrep:1.170.0@sha256:...` image | none | ubicloud 4 | 20 min |
@@ -324,7 +324,7 @@ Timeouts in the repo (for planning): `bunfig` 60 s per test; runners 60 s (unit 
 
 These timings are from an earlier session at commit `8bbfd0b5e8` (VERSION `0.60.733.0`). They were not repeated at `cc206354a3`, and the unit-test cost per file may have moved.
 
-Environment: 8 vCPU, 30 GB RAM Linux host, Bun 1.3.14 (`~/.bun/bin/bun`). The repo's `package.json` engines say bun >=1.4.4 and CI pins 1.4.4, and the measurement used 1.3.14 because that was installed. Each `bun test` run used `--timeout=60000`, with the unit-lane env scrubbing (DATABASE_URL and GBRAIN_HOME unset, git gpgsign off).
+Environment: 8 vCPU, 30 GB RAM Linux host, Bun 1.3.14 (`~/.bun/bin/bun`). The repo's `package.json` engines say bun >=1.4.4 and CI pins 1.4.4, and the measurement used 1.3.14 because that was installed. Each `bun test` run used `--timeout=60000`, with the unit-lane env scrubbing (DATABASE_URL and TENX_HOME unset, git gpgsign off).
 
 Measurement location: a scratch copy, created with `git archive HEAD`, with a fresh `bun install --frozen-lockfile --ignore-scripts`. The reference repo was not modified.
 
@@ -354,12 +354,12 @@ A reference checkout's `node_modules` can fall out of sync with `bun.lock`. In a
 ### Parity risks
 
 - Runner behavior is part of the test contract. The rescue lane (OOM and external-kill re-runs), the 3000 s shard cap and memory-adaptive concurrency all change pass/fail outcomes locally. CI runs a different runner (`test-shard.sh`, one `bun test` per shard). A Rust port needs its own harness, not these scripts.
-- Preload-driven environment (scrubbed env, per-run `GBRAIN_HOME`, git hermetic, stripped provider keys, audit and sync-failure redirection, live-telemetry block) is what makes tests deterministic. A black-box parity harness must set the same isolation or results will drift.
+- Preload-driven environment (scrubbed env, per-run `TENX_HOME`, git hermetic, stripped provider keys, audit and sync-failure redirection, live-telemetry block) is what makes tests deterministic. A black-box parity harness must set the same isolation or results will drift.
 - PGLite snapshot (`test/fixtures/pglite-snapshot.tar`, git-ignored, 52 MB in a built tree) is built from the current schema and migration set by `ensure_pglite_snapshot`. A Rust engine needs an equivalent fast-start fixture or cold-start times multiply by roughly 300 files. The Rust store keeps its records in a directory (`FORMAT` and `records.redb`) and does not read a PGLite snapshot (`rust/README.md:107`, "The brain store").
 - `setupDB()` relies on TRUNCATE CASCADE semantics and per-file DB isolation in E2E (`docker-compose.ci.yml` comment). Embedded storage has no shared database, so this isolation must be reproduced per process. The Rust arm opens a new brain directory per case (`test/engine-parity/harness.ts:91` `openRustArm`, `:110` `resetRustArm`).
-- Timing gates (300 s per-file kill in CI, bun per-test 60 s) are calibrated to Postgres and PGLite WASM speed. Rust could pass them easily, but fixtures that check timing budgets (`GBRAIN_TEST_PERF_BUDGET_MULTIPLIER`) will not transfer.
+- Timing gates (300 s per-file kill in CI, bun per-test 60 s) are calibrated to Postgres and PGLite WASM speed. Rust could pass them easily, but fixtures that check timing budgets (`TENX_TEST_PERF_BUDGET_MULTIPLIER`) will not transfer.
 - The `*.live.test.ts` and key-gated E2E files are not in default CI. Their outputs cannot be compared without keys.
-- Two env-var names ask for a required addon (`GBRAIN_TEST_RUST_ADDON_REQUIRED` and `GBRAIN_TEST_REQUIRE_RUST_ADDON`). A new Rust test file that reads the wrong name skips silently instead of failing, unless a receipt lane also uses `require-executed-tests.ts`.
+- Two env-var names ask for a required addon (`TENX_TEST_RUST_ADDON_REQUIRED` and `TENX_TEST_REQUIRE_RUST_ADDON`). A new Rust test file that reads the wrong name skips silently instead of failing, unless a receipt lane also uses `require-executed-tests.ts`.
 - A Rust file that is not on a `rust-engine.yml` path list is not run on a pull request. The pull-request path list is long, but a new test file outside it is covered only on pushes to master that match the push list.
 
 ### Open questions for the maintainer
@@ -374,7 +374,7 @@ A reference checkout's `node_modules` can fall out of sync with `bun.lock`. In a
 
 ## Part B. Unit and integration test suites by subsystem
 
-Scope: every `*.test.ts` file under `test/` except `test/e2e/` and `test/live/` in `garrytan/gbrain` at `cc206354a3`. That is 6,281 files (492 `*.serial.test.ts`, 64 `*.slow.test.ts`), plus 361 entries under `test/helpers/` and 1,287 tracked fixture files under `test/fixtures/` (15.3 MiB of blobs). 5,253 test files sit directly in `test/`. The other 1,028 sit in 35 subdirectories (`large-pages` 184, `scripts` 168, `search` 133, `pathological` 129, `ai` 86, `engine-parity` 61, `cycle` 39, `skillopt` 37, `decide` 37, `chunkers` 17, and smaller groups).
+Scope: every `*.test.ts` file under `test/` except `test/e2e/` and `test/live/` in `garrytan/10xbrain` at `cc206354a3`. That is 6,281 files (492 `*.serial.test.ts`, 64 `*.slow.test.ts`), plus 361 entries under `test/helpers/` and 1,287 tracked fixture files under `test/fixtures/` (15.3 MiB of blobs). 5,253 test files sit directly in `test/`. The other 1,028 sit in 35 subdirectories (`large-pages` 184, `scripts` 168, `search` 133, `pathological` 129, `ai` 86, `engine-parity` 61, `cycle` 39, `skillopt` 37, `decide` 37, `chunkers` 17, and smaller groups).
 
 Method: see "How the counts were made" at the top. Flags come from regex scans of each file and are heuristics. "Pure" means no engine, spawn, MCP, filesystem or network pattern matched.
 
@@ -389,7 +389,7 @@ Method: see "How the counts were made" at the top. Flags come from regex scans o
 | Pure-function candidates | 959 (15%) | A loose lower bound. Many still use helpers that open a brain |
 | Use `testBackends()` (PGLite always, Postgres when `DATABASE_URL` is set) | 1,060 | `test/helpers/test-backends.ts:15` |
 | Gated on `DATABASE_URL` with `skipIf` | 20 | Explicit skip conditions |
-| Spawn the CLI | 437 | `runCli`, `runGbrain`, `cli-spawn` and similar. `runCli` is in `test/helpers/cli-spawn.ts` |
+| Spawn the CLI | 437 | `runCli`, `run10xbrain`, `cli-spawn` and similar. `runCli` is in `test/helpers/cli-spawn.ts` |
 | Spawn any child process (`Bun.spawn`, `spawnSync`, `execFile`, `execSync`, `child_process`) | 1,253 | Includes CLI spawns and helper children |
 | Use MCP helpers | 128 | `McpSession`, `mcp-stdio`, `tools/list`, `serveMcp` and similar |
 | Use `mock.module(` | 94 | 93 of the 94 are serial files (see Mocks below) |
@@ -397,7 +397,7 @@ Method: see "How the counts were made" at the top. Flags come from regex scans o
 | Reference external hosts (`https://...`, `git clone`) | 432 | Upper bound, not checked file by file |
 | Use git fixtures (`git-fixture`, `makeGitFixture`, `gitExec`, `git init`, or a quoted `"git"` or `'git'`) | 835 | `test/helpers/git-fixture.ts` and related. The quoted-name forms catch many spawn calls, so it is an upper bound. Without them (`makeGitFixture`, `gitExec`, `git init`) 123 files match |
 | Use `managedBrain(` | 368 files, 1,274 calls | `test/helpers/managed-brain.ts` |
-| Use the Rust arm flag or Rust helpers | about 20 | A new lane. The pattern was not recorded. `GBRAIN_TEST_RUST_ARM` or `rust-arm` matches 21 files (unverified for the exact 20). See Part D |
+| Use the Rust arm flag or Rust helpers | about 20 | A new lane. The pattern was not recorded. `TENX_TEST_RUST_ARM` or `rust-arm` matches 21 files (unverified for the exact 20). See Part D |
 
 ### Subsystem table
 
@@ -524,7 +524,7 @@ The rows add up to 1,287 files and 15,676 KiB. Small corpora are grouped by them
 
 ## Part C. E2E suites and parity-test candidates
 
-Reference: `garrytan/gbrain` at `cc206354a3`. Counts below come from the scripted scans listed at the top, unless marked "(estimate)" or "(unverified)". The E2E patterns are listed under "Counts, E2E set" after the next table.
+Reference: `garrytan/10xbrain` at `cc206354a3`. Counts below come from the scripted scans listed at the top, unless marked "(estimate)" or "(unverified)". The E2E patterns are listed under "Counts, E2E set" after the next table.
 
 ### Scope and counts
 
@@ -544,7 +544,7 @@ Reference: `garrytan/gbrain` at `cc206354a3`. Counts below come from the scripte
 
 Counts, E2E set: `find test/e2e -name '*.test.ts'` is 1,005.
 
-The set is `find test/e2e -name '*.test.ts'`. Suffix counts use `-postgres`, `-pglite` and `.serial` in the file name. Content counts use `rg -l` with these patterns, and each is a heuristic. Direct engine use is `PGLiteEngine|PostgresEngine`. CLI spawn is the unit-lane pattern without `CLI =` (`runCli|runGbrain|cli-spawn|src/cli\.ts|bin/gbrain|CLI_PATH|cliPath|spawnCli`), which gives 62. The full unit-lane pattern gives 76. MCP stdio is `StdioClientTransport|mcp-stdio|McpSession`, which is a narrower form of the unit-lane pattern (unverified). HTTP is `serve-http|StreamableHTTPClientTransport|startServeHttp|fetch\(`. Golden use is `expectGolden|GOLDENS_DIR`.
+The set is `find test/e2e -name '*.test.ts'`. Suffix counts use `-postgres`, `-pglite` and `.serial` in the file name. Content counts use `rg -l` with these patterns, and each is a heuristic. Direct engine use is `PGLiteEngine|PostgresEngine`. CLI spawn is the unit-lane pattern without `CLI =` (`runCli|run10xbrain|cli-spawn|src/cli\.ts|bin/tenxbrain|CLI_PATH|cliPath|spawnCli`), which gives 62. The full unit-lane pattern gives 76. MCP stdio is `StdioClientTransport|mcp-stdio|McpSession`, which is a narrower form of the unit-lane pattern (unverified). HTTP is `serve-http|StreamableHTTPClientTransport|startServeHttp|fetch\(`. Golden use is `expectGolden|GOLDENS_DIR`.
 
 | Measure | Files |
 |---|---|
@@ -590,8 +590,8 @@ Gating conventions: `hasDatabase()` is at `test/e2e/helpers.ts:89` and `setupDB(
 ### Setup and teardown
 
 - `test/e2e/helpers.ts` (413 lines) is the common Postgres helper. `setupDB()` (line 105) connects and clears fixture data. `importFixtures()` (line 274) and `importFixture()` (line 292) load markdown from `test/e2e/fixtures/`. `removeMembers()` is at line 239, `teardownDB()` at line 246 and `dumpDBState()` at line 320. `docs/TESTING.md` "E2E test DB lifecycle" (line 1536) describes the lifecycle.
-- `test/helpers/cli-spawn.ts` (252 lines) spawns `[process.execPath, '--no-env-file', CLI_PATH]` (line 116, `CLI_PATH` at line 63). It deletes `DATABASE_URL`, `GBRAIN_DATABASE_URL` and `GBRAIN_REMOTE_CLIENT_SECRET` and sets `GBRAIN_SKIP_STARTUP_HOOKS=1` (lines 82-85). It has a test seam `_setSpawnTarget()` (line 73) that replaces the command prefix. This is the natural place for a binary override.
-- `test/helpers/golden.ts` (160 lines) writes and compares `{ normalizer, golden }` JSON with sorted keys (`stableStringify` at line 37). Normalizers include `scrubTimestamps` (line 76), `scrubDurations` (81), `scrubPaths` (86), `mapStrings` (97) and `scrubKeys` (109). `GBRAIN_TEST_UPDATE_GOLDENS=1` regenerates goldens (line 11).
+- `test/helpers/cli-spawn.ts` (252 lines) spawns `[process.execPath, '--no-env-file', CLI_PATH]` (line 116, `CLI_PATH` at line 63). It deletes `DATABASE_URL`, `TENX_DATABASE_URL` and `TENX_REMOTE_CLIENT_SECRET` and sets `TENX_SKIP_STARTUP_HOOKS=1` (lines 82-85). It has a test seam `_setSpawnTarget()` (line 73) that replaces the command prefix. This is the natural place for a binary override.
+- `test/helpers/golden.ts` (160 lines) writes and compares `{ normalizer, golden }` JSON with sorted keys (`stableStringify` at line 37). Normalizers include `scrubTimestamps` (line 76), `scrubDurations` (81), `scrubPaths` (86), `mapStrings` (97) and `scrubKeys` (109). `TENX_TEST_UPDATE_GOLDENS=1` regenerates goldens (line 11).
 - `test/fixtures/mcp-stdio-round-trip-driver.ts` is a stdio MCP server on an in-memory PGLite brain with statement recording.
 - PGLite is embedded WASM. Each test creates an in-memory or temporary-directory brain. Postgres tests create a scratch database per capture.
 - The Rust arm creates a brain directory per case (Part D).
@@ -642,7 +642,7 @@ The three `test/e2e/engine-parity*.test.ts` files are `engine-parity`, `engine-p
 
 ### Tier 1: run unchanged as black-box, or with a thin adapter
 
-Criteria: drives `gbrain` through the CLI, MCP or HTTP and checks stdout, JSON or response shape, with no direct use of engine classes or SQL. This is a name-based starting set. Fourteen of the files below do construct `new PGLiteEngine`, call `PostgresEngine(` or use `managedBrain`, so read each file before treating it as a black-box test. They are `test/e2e/cjk-roundtrip`, `test/e2e/ingestion-roundtrip`, `test/e2e/mcp-search-transport-matrix`, `test/e2e/serve-http-ingest-webhook`, `test/evidence-delivery-golden`, `test/export-import-slug-roundtrip`, `test/export-snapshot`, `test/hybrid-golden`, `test/large-page-roundtrip`, `test/mcp-surface`, `test/memory-verbs-conformance`, `test/schema-cli-contract`, `test/serve-http-route-runtime-golden` and `test/serve-request-round-trips`. The list mentions 62 distinct `.test.ts` paths, and every `test/` path in it exists at `cc206354a3`.
+Criteria: drives `10xbrain` through the CLI, MCP or HTTP and checks stdout, JSON or response shape, with no direct use of engine classes or SQL. This is a name-based starting set. Fourteen of the files below do construct `new PGLiteEngine`, call `PostgresEngine(` or use `managedBrain`, so read each file before treating it as a black-box test. They are `test/e2e/cjk-roundtrip`, `test/e2e/ingestion-roundtrip`, `test/e2e/mcp-search-transport-matrix`, `test/e2e/serve-http-ingest-webhook`, `test/evidence-delivery-golden`, `test/export-import-slug-roundtrip`, `test/export-snapshot`, `test/hybrid-golden`, `test/large-page-roundtrip`, `test/mcp-surface`, `test/memory-verbs-conformance`, `test/schema-cli-contract`, `test/serve-http-route-runtime-golden` and `test/serve-request-round-trips`. The list mentions 62 distinct `.test.ts` paths, and every `test/` path in it exists at `cc206354a3`.
 
 CLI surface and help goldens:
 1. `test/cli-goldens.test.ts` (uses `test/helpers/cli-spawn.ts`; goldens in `test/fixtures/goldens/cli/`: `help-and-errors.json`, `tools-json.json`, `thin-client-cases.json`, `dispatch-phase.json`)
@@ -664,7 +664,7 @@ MCP and HTTP surface:
 15. `test/mcp-tool-list-snapshot.test.ts` (spawns a driver script with `Bun.spawn`)
 16. `test/mcp-surface.test.ts`
 17. `test/mcp-advertised-surface.test.ts` (imports `src/mcp/surface.ts`; adapter or golden)
-18. `test/serve-stdio-roundtrip.test.ts` (MCP SDK spawns `gbrain serve`; best single stdio check)
+18. `test/serve-stdio-roundtrip.test.ts` (MCP SDK spawns `10xbrain serve`; best single stdio check)
 19. `test/serve-request-round-trips.test.ts`
 20. `test/serve-http-route-golden.test.ts` and `test/serve-http-route-runtime-golden.test.ts` (goldens in `test/fixtures/goldens/serve-http/routes.json` and `routes-runtime.json`)
 21. `test/e2e/http-transport.test.ts`
@@ -823,16 +823,16 @@ Exists:
 
 Design for the rest:
 
-1. Engine selection through the brain config, not through a second binary. A brain whose config says `engine: 'rust'` with an absolute `database_path` opens through `src/core/engine-construct.ts` (`rust/README.md`). The parity run points the same CLI at that brain. `GBRAIN_PARITY_BIN` appears nowhere outside `docs/research`, so it is only an idea. For MCP stdio tests, `StdioClientTransport` takes a `command`, so the test can pass the CLI and a brain home that holds the Rust config.
-2. Hermetic environment. Keep the existing rules: strip `DATABASE_URL`, `GBRAIN_DATABASE_URL` and `GBRAIN_REMOTE_CLIENT_SECRET`, set `HOME` and `GBRAIN_HOME` to a temp directory, and set `GBRAIN_SKIP_STARTUP_HOOKS=1` (`test/helpers/cli-spawn.ts:82-85`).
-3. Init path. The Tier 1 tests start from `gbrain init --pglite` (the serve-stdio test does this, `test/serve-stdio-roundtrip.test.ts:2`). The Rust CLI test builds its brain with `import --no-embed` and `extract all --source db` instead. Decide which path later Tier 1 files use (see open questions).
+1. Engine selection through the brain config, not through a second binary. A brain whose config says `engine: 'rust'` with an absolute `database_path` opens through `src/core/engine-construct.ts` (`rust/README.md`). The parity run points the same CLI at that brain. `TENX_PARITY_BIN` appears nowhere outside `docs/research`, so it is only an idea. For MCP stdio tests, `StdioClientTransport` takes a `command`, so the test can pass the CLI and a brain home that holds the Rust config.
+2. Hermetic environment. Keep the existing rules: strip `DATABASE_URL`, `TENX_DATABASE_URL` and `TENX_REMOTE_CLIENT_SECRET`, set `HOME` and `TENX_HOME` to a temp directory, and set `TENX_SKIP_STARTUP_HOOKS=1` (`test/helpers/cli-spawn.ts:82-85`).
+3. Init path. The Tier 1 tests start from `10xbrain init --pglite` (the serve-stdio test does this, `test/serve-stdio-roundtrip.test.ts:2`). The Rust CLI test builds its brain with `import --no-embed` and `extract all --source db` instead. Decide which path later Tier 1 files use (see open questions).
 4. Golden files. Reuse `test/fixtures/goldens/` as is. The format is `{ normalizer, golden }` with sorted keys. Port the normalizers (`scrubTimestamps`, `scrubDurations`, `scrubPaths`, `scrubKeys`, `stableStringify`) to a shared module if the Rust side reads the same files. A normalizer mismatch is a test bug and not a parity failure.
 5. Surface checklist. Add one test that loads `docs/contracts/public-surface.json` and checks each `cli-command`, `cli-flag`, `mcp-tool`, `mcp-param` and `config-key` against the binary (`--help` output, `tools/list` response, config keys). The counts are 252, 661, 205, 960 and 543.
 6. Adapter for TypeScript-internal imports. Tests that import `src/cli/command-table.ts`, `src/core/verbs.ts` or `src/mcp/surface.ts` need a generated JSON export. Generate it once from the TypeScript reference and commit it under `docs/contracts/`.
 
 Byte-stable outputs (must match after the normalizer):
 
-- `gbrain --help` text and `help-baseline.json`, the `tools/list` JSON (`test/fixtures/goldens/cli/tools-json.json`), and exit codes and error envelopes (`help-and-errors.json`).
+- `10xbrain --help` text and `help-baseline.json`, the `tools/list` JSON (`test/fixtures/goldens/cli/tools-json.json`), and exit codes and error envelopes (`help-and-errors.json`).
 - `public-surface.json` entries (names, flags, parameter names, exit codes).
 - Serialized markdown files from export and round-trip (frontmatter key order, body bytes, trailing newline). These are the brain format and must match exactly.
 - Golden JSON for `doctor --json` after normalization, and the serve-http route list (`goldens/serve-http/routes.json`).
@@ -849,14 +849,14 @@ Shape-stable outputs (keys, types and ordering must match, values may differ):
 - Embedded store against the Postgres catalog. `doctor --json` and `schema` goldens include Postgres-only checks (`pg_stat`, catalog grants, RLS flags). A Rust brain will never match them byte for byte. Normalize them out or split by backend.
 - Float ordering in search. RRF fusion (`src/core/search/hybrid.ts`) and cosine rescoring can reorder ties. Compare slugs in order and scores with a tolerance.
 - Timestamps and durations in every JSON surface. The normalizer must mask them consistently.
-- Snapshot and clock behavior. `GBRAIN_PGLITE_SNAPSHOT` and `pglite-snapshot-timezone` mean the TypeScript side has a prebuilt snapshot. A Rust brain without that behavior may differ on first-run output.
+- Snapshot and clock behavior. `TENX_PGLITE_SNAPSHOT` and `pglite-snapshot-timezone` mean the TypeScript side has a prebuilt snapshot. A Rust brain without that behavior may differ on first-run output.
 - Markdown serialization. Frontmatter key order, line endings and trailing newlines are part of the brain format. A normalizer that hides them weakens the check.
 - Error text. Many error tests match human message text. Compare error codes and exit codes exactly, and message text only as a substring.
 - Refusals. The Rust arm refuses `raw_sql` and returns the typed `engine_capability_missing` error from members that the store does not serve yet. A scenario that only checks the refusal passes, so read the per-arm columns in `test/engine-parity/coverage.tsv` before reading a pass count as served surface.
 
 ### Open questions
 
-- Should later Tier 1 tests keep `gbrain init --pglite` as their start, or switch to a Rust-brain setup like the CLI parity test (`import --no-embed`, then `extract all --source db`)? This decides whether Tier 1 tests run unchanged.
+- Should later Tier 1 tests keep `10xbrain init --pglite` as their start, or switch to a Rust-brain setup like the CLI parity test (`import --no-embed`, then `extract all --source db`)? This decides whether Tier 1 tests run unchanged.
 - Is byte-identical JSON required for `doctor --json` and CLI help, or is shape-level parity enough for v1? The golden format supports both.
 - Is the MCP HTTP transport (`serve --http`, OAuth, member tokens) in scope for the first Rust release? About 20 Tier 1 files depend on it.
 - Should the Tier 2 unit logic be ported into the Rust crates, or should only the E2E and golden fixtures be shared?
@@ -870,32 +870,32 @@ This part maps the tests that exercise the Rust engine at `cc206354a3`. It cover
 
 ### The `rust/` workspace
 
-- `rust/Cargo.toml` has members `crates/*`, which are `gbrain-napi`, `gbrain-sim` and `gbrain-store`. The edition is 2024 and `rust-version` is 1.100. The toolchain file `rust/rust-toolchain.toml` pins channel `1.100.0`. `rust/target/` is git-ignored.
+- `rust/Cargo.toml` has members `crates/*`, which are `10xbrain-napi`, `10xbrain-sim` and `10xbrain-store`. The edition is 2024 and `rust-version` is 1.100. The toolchain file `rust/rust-toolchain.toml` pins channel `1.100.0`. `rust/target/` is git-ignored.
 - `rust/bench` and `rust/concurrency-bench` are standalone workspaces outside the member list. A `cargo test` in `rust/` does not build them.
-- `gbrain-store` has `gbrain-sim` as a dev-dependency (`rust/crates/gbrain-store/Cargo.toml:28`) and an optional `fjall` feature.
+- `10xbrain-store` has `10xbrain-sim` as a dev-dependency (`rust/crates/10xbrain-store/Cargo.toml:28`) and an optional `fjall` feature.
 - `rust/` holds 760 `.rs` files and about 296,650 lines. The number of `#[test]` and `#[tokio::test]` lines was counted with `rg -c '#\[(tokio::)?test\b'`. The tests were not run.
 
 | Crate | `#[test]` lines in `src/` | `#[test]` lines in `tests/` | Notes |
 |---|---|---|---|
-| `gbrain-store` | 951 in 175 of 369 `src` files | 1,285 | 184 top-level `tests/*.rs` files, each its own test binary, plus `tests/common/mod.rs`, `tests/fixtures/` and `tests/memory_env` |
-| `gbrain-napi` | 14 in 3 files | 0 | 168 `src` `.rs` files |
-| `gbrain-sim` | 19 in 5 files | 3 (`tests/toy_wal.rs`) | 8 `src` `.rs` files |
+| `10xbrain-store` | 951 in 175 of 369 `src` files | 1,285 | 184 top-level `tests/*.rs` files, each its own test binary, plus `tests/common/mod.rs`, `tests/fixtures/` and `tests/memory_env` |
+| `10xbrain-napi` | 14 in 3 files | 0 | 168 `src` `.rs` files |
+| `10xbrain-sim` | 19 in 5 files | 3 (`tests/toy_wal.rs`) | 8 `src` `.rs` files |
 | `rust/bench` (outside the workspace) | 38 | not counted | 23 `.rs` files, including `tests/sim_kill.rs` |
 | `rust/concurrency-bench` (outside the workspace) | 0 | not counted | 2 `.rs` files |
 
-The three workspace crates have 2,276 test lines in all (2,272 in `src/` and `tests/`, plus 4 in `crates/gbrain-store/examples/keyword_scale.rs`, which `Cargo.toml:31-33` builds with `test = true`). All of `rust/` outside `target/` has 2,314, which adds the 38 in `rust/bench`. The most common name prefixes in `gbrain-store/tests/` are `facts_` (27 files), `cli_` (21), `jobs_` (9), `withdrawal_` (5), and `takes_`, `repair_`, `page_`, `oauth_`, `link_` and `access_` (4 each).
+The three workspace crates have 2,276 test lines in all (2,272 in `src/` and `tests/`, plus 4 in `crates/10xbrain-store/examples/keyword_scale.rs`, which `Cargo.toml:31-33` builds with `test = true`). All of `rust/` outside `target/` has 2,314, which adds the 38 in `rust/bench`. The most common name prefixes in `10xbrain-store/tests/` are `facts_` (27 files), `cli_` (21), `jobs_` (9), `withdrawal_` (5), and `takes_`, `repair_`, `page_`, `oauth_`, `link_` and `access_` (4 each).
 
-`rust/crates/gbrain-store/tests/fixtures/` holds `english_stem.tsv`, `fact_fingerprints.json`, `graph-parity.json`, `regen-search-goldens.ts`, `shadow_seed_v0_60_766/` (`README.md`, `generate.rs`, `rows.json`, `store.json`), `ts_parse.json` and `tsearch.json`.
+`rust/crates/10xbrain-store/tests/fixtures/` holds `english_stem.tsv`, `fact_fingerprints.json`, `graph-parity.json`, `regen-search-goldens.ts`, `shadow_seed_v0_60_766/` (`README.md`, `generate.rs`, `rows.json`, `store.json`), `ts_parse.json` and `tsearch.json`.
 
 ### Deterministic simulation
 
-`rust/crates/gbrain-store/tests/sim.rs` runs the store on redb over the fault-injecting disk from `gbrain-sim` (`rust/README.md`, "Deterministic simulation", line 156). A seed fixes the simulated clients, the clock and ids, and where the disk crashes, tears a write, fails an fsync or lies about one. After a reboot, the recovered records must equal a prefix of the acknowledged commits, and the store invariants must hold. The default is 200 seeds per kind. `GBRAIN_SIM_SEEDS` and `GBRAIN_SIM_SEED` override the count and replay one seed. A control run in which every fsync lies must report violations, or the harness is blind.
+`rust/crates/10xbrain-store/tests/sim.rs` runs the store on redb over the fault-injecting disk from `10xbrain-sim` (`rust/README.md`, "Deterministic simulation", line 156). A seed fixes the simulated clients, the clock and ids, and where the disk crashes, tears a write, fails an fsync or lies about one. After a reboot, the recovered records must equal a prefix of the acknowledged commits, and the store invariants must hold. The default is 200 seeds per kind. `TENX_SIM_SEEDS` and `TENX_SIM_SEED` override the count and replay one seed. A control run in which every fsync lies must report violations, or the harness is blind.
 
 This is the Rust counterpart of the TypeScript crash and lock tests in Part B. The two do not share scenarios.
 
 ### Smoke checks and build timing
 
-- `bun rust/smoke/run.ts` is a plain script and not a `bun test` run, because the repository's test preloads can strip `GBRAIN_*` variables (`rust/README.md:44-70`). The files in `rust/smoke/` are `run.ts`, `cases.ts`, `addon.ts`, `exit-child.ts`, `selfcheck.ts` and `smoke.test.ts`.
+- `bun rust/smoke/run.ts` is a plain script and not a `bun test` run, because the repository's test preloads can strip `TENX_*` variables (`rust/README.md:44-70`). The files in `rust/smoke/` are `run.ts`, `cases.ts`, `addon.ts`, `exit-child.ts`, `selfcheck.ts` and `smoke.test.ts`.
 - The smoke cases cover addon metadata, a timer firing during native work, typed arrays, a panic turning into `internal_error`, cancel, shutdown, pool bounds, the callback queue, `process.exit(0)` during native work, and a `bun build --compile` executable.
 - `rust/scripts/` holds `build.ts`, `export-corpus.ts`, `fact-fingerprint-fixture.ts`, `gen-parser-actions.ts`, `gen-parser-charclass.ts`, `graph-parity-golden.ts`, `release-addon.ts` and `lib/`. `scripts/rust/large-store-fixture.ts` and `scripts/dev/rust-engine-bootstrap.sh` sit outside `rust/`.
 - Recorded build times (8-core, 30 GB host, from `rust/README.md:83-95`, not re-measured): first `cargo test` from an empty `target/` 7.3 s, first release build 8.7 s, first clippy 3.6 s.
@@ -903,7 +903,7 @@ This is the Rust counterpart of the TypeScript crash and lock tests in Part B. T
 
 ### Bun tests that load the addon
 
-`bun run rust:build` (`package.json:52`) writes the addon to `rust/target/addon/gbrain_engine.<target>.node`. Most of the tests below skip without it. A flag in the next section makes a missing addon an error.
+`bun run rust:build` (`package.json:52`) writes the addon to `rust/target/addon/10xbrain_engine.<target>.node`. Most of the tests below skip without it. A flag in the next section makes a missing addon an error.
 
 | File | What it covers |
 |---|---|
@@ -939,10 +939,10 @@ Every row except `test/e2e/engine-parity*.test.ts` adds up to 163 files (40 + 40
 
 | Variable | Effect |
 |---|---|
-| `GBRAIN_TEST_RUST_ARM=1` | Adds the Rust engine as an arm to every `test/engine-parity/` file (`test/engine-parity/rust-arm.ts:25`) |
-| `GBRAIN_TEST_RUST_ENGINE_ADDON` | The addon path for the Rust arm. The default is `rust/target/addon/gbrain_engine.<target>.node` (`rust-arm.ts:48-51`). The preload strips `GBRAIN_RUST_ENGINE_ADDON`, so tests read this name |
-| `GBRAIN_TEST_RUST_ADDON_REQUIRED=1` | A missing addon fails the run instead of skipping. Used by the store, shell, differential and snapshot lanes (`rust-engine.yml:315-316`) |
-| `GBRAIN_TEST_REQUIRE_RUST_ADDON=1` | The same rule under a second name. Used by the receipt lanes and `rust-cli` (`rust-engine.yml:336`, `:414`). `shadow-follow` sets both names (`:512-513`) |
+| `TENX_TEST_RUST_ARM=1` | Adds the Rust engine as an arm to every `test/engine-parity/` file (`test/engine-parity/rust-arm.ts:25`) |
+| `TENX_TEST_RUST_ENGINE_ADDON` | The addon path for the Rust arm. The default is `rust/target/addon/10xbrain_engine.<target>.node` (`rust-arm.ts:48-51`). The preload strips `TENX_RUST_ENGINE_ADDON`, so tests read this name |
+| `TENX_TEST_RUST_ADDON_REQUIRED=1` | A missing addon fails the run instead of skipping. Used by the store, shell, differential and snapshot lanes (`rust-engine.yml:315-316`) |
+| `TENX_TEST_REQUIRE_RUST_ADDON=1` | The same rule under a second name. Used by the receipt lanes and `rust-cli` (`rust-engine.yml:336`, `:414`). `shadow-follow` sets both names (`:512-513`) |
 
 Both spellings exist in different files, so a new Rust test must use the one its sibling files read.
 
@@ -955,7 +955,7 @@ Both spellings exist in different files, so a new Rust test must use the one its
 - `checkRustArm` (line 413) compares the Rust outcome with the reference outcome, `results[0]` (the first arm, which is PGLite when it is listed first), using `toEqual` (line 452) for every declared member (line 448). Lines 368 and 373 are the PGLite and Postgres comparison inside `parityArms`.
 - A case that reaches a member that refuses must end on the typed `engine_capability_missing` refusal. A refusal caught on the way to another outcome does not count.
 - `loadRustArmAddon` (`rust-arm.ts:55`) fails the run when the addon is missing, because an arm that was asked for never skips.
-- Expected divergences live in `test/rust-expected-divergence/<family>.tsv`, with columns for file, case name, normalizer and reason, separated by tabs (`readDivergences`, `rust-arm.ts:121`). `DIVERGENCE_NORMALIZERS` (line 98) has one entry, `ranking-order-and-score`. Its code comment says keyword ranking is BM25 (design D5). The store also holds a `ts_rank` and `ts_rank_cd` port (`rust/crates/gbrain-store/src/keyword.rs:15`, `:24-25`) next to a BM25 doc comment (`src/search.rs:3`), so whether keyword ranking diverges at this commit is not shown (unverified). `test/rust-expected-divergence/search.tsv` has no data rows. A divergence row never excuses a thrown error, and when a case matches again the run fails until the row is removed.
+- Expected divergences live in `test/rust-expected-divergence/<family>.tsv`, with columns for file, case name, normalizer and reason, separated by tabs (`readDivergences`, `rust-arm.ts:121`). `DIVERGENCE_NORMALIZERS` (line 98) has one entry, `ranking-order-and-score`. Its code comment says keyword ranking is BM25 (design D5). The store also holds a `ts_rank` and `ts_rank_cd` port (`rust/crates/10xbrain-store/src/keyword.rs:15`, `:24-25`) next to a BM25 doc comment (`src/search.rs:3`), so whether keyword ranking diverges at this commit is not shown (unverified). `test/rust-expected-divergence/search.tsv` has no data rows. A divergence row never excuses a thrown error, and when a case matches again the run fails until the row is removed.
 - `arm-capabilities.ts` sets `PARITY_ARMS = ['pglite', 'postgres', 'rust']` (line 25) and `EngineCapability = 'raw_sql' | 'schema_migration_lock'` (line 29). `armCapabilities` (line 46) gives the Rust arm an empty set (line 50). `raw_sql` refuses on Rust, and `schema_migration_lock` is `n/a:postgres-only`.
 - `coverage.ts` reads `src/core/engine.ts` and `src/core/engine-members/*.ts` with the TypeScript compiler API (`interfaceMethods()`, lines 178-206). `methods` must be an array literal of string literals. `coverage.test.ts` fails when `coverage.tsv` is stale, and `bun test/engine-parity/coverage.ts --write` refreshes it. The file says `covered: 332/579` (line 9). The per-arm columns use `yes`, `serves`, `refuses:<capability>`, `n/a:<why>` and `-`.
 - `test/rust-arm-harness.test.ts` tests `checkRustArm` with fabricated outcomes, so the harness itself is covered without the addon.
@@ -970,7 +970,7 @@ The coverage file counts 579 members, and the sibling maps count 581 BrainEngine
 - `refused`. The Rust brain returned the typed `engine_capability_missing` refusal.
 - `diverged`. The outputs differ, and the test fails.
 
-When a setup write was refused on Rust, a `mirror` PGLite brain is the reference. A CLI that cannot select the Rust engine marks every command `no-engine`. The test skips without the addon unless `GBRAIN_TEST_REQUIRE_RUST_ADDON=1`. It is the closest existing match to the black-box idea in Part C, and it needs no second binary because the engine comes from the brain config.
+When a setup write was refused on Rust, a `mirror` PGLite brain is the reference. A CLI that cannot select the Rust engine marks every command `no-engine`. The test skips without the addon unless `TENX_TEST_REQUIRE_RUST_ADDON=1`. It is the closest existing match to the black-box idea in Part C, and it needs no second binary because the engine comes from the brain config.
 
 ### The `rust-engine.yml` workflow
 
@@ -983,13 +983,13 @@ When a setup write was refused on Rust, a `mirror` PGLite brain is the reference
 | `addon` | 241 | 30 | Builds the addon with `bun run rust:build` (line 297) on a matrix of runners, runs `bun rust/smoke/run.ts` (line 304), then the Bun tests below |
 | `shadow-follow` | 436 | 40 | The shadow follow tests against a `pgvector/pgvector:pg16` service, lane `shadow-follow-pg` (line 520) |
 | `keyword-goldens` | 532 | 15 | Named "Keyword search goldens match PostgreSQL 18.6". Runs `gen-parser-actions.ts`, `gen-parser-charclass.ts` and `regen-search-goldens.ts` (lines 560, 565, 570) |
-| `without-rust` | 572 | 20 | Removes `cargo`, `rustc` and `rustup` from `PATH`, runs `bun run build` and `./bin/gbrain --version`, then fails if `rust:build` succeeds (line 628) and expects "cargo was not found" in its log (line 631) |
+| `without-rust` | 572 | 20 | Removes `cargo`, `rustc` and `rustup` from `PATH`, runs `bun run build` and `./bin/tenxbrain --version`, then fails if `rust:build` succeeds (line 628) and expects "cargo was not found" in its log (line 631) |
 
 In the `addon` job:
 
-- With `GBRAIN_TEST_RUST_ADDON_REQUIRED=1` and `GBRAIN_TEST_RUST_ARM=1` (lines 315-316) it runs `rust-engine-store`, `rust-engine-shell`, `rust-engine-differential` and `rust-engine-store-snapshot`, then every `test/engine-parity/*.test.ts` file in its own Bun process.
+- With `TENX_TEST_RUST_ADDON_REQUIRED=1` and `TENX_TEST_RUST_ARM=1` (lines 315-316) it runs `rust-engine-store`, `rust-engine-shell`, `rust-engine-differential` and `rust-engine-store-snapshot`, then every `test/engine-parity/*.test.ts` file in its own Bun process.
 - It runs `test/rust-engine-addon-install.test.ts` (lines 323-328).
-- With `GBRAIN_TEST_REQUIRE_RUST_ADDON=1` (lines 336-385) it runs more lanes through receipts, then `require-executed-tests.ts` for the `rust-store` lane (line 390).
+- With `TENX_TEST_REQUIRE_RUST_ADDON=1` (lines 336-385) it runs more lanes through receipts, then `require-executed-tests.ts` for the `rust-store` lane (line 390).
 - It runs the `rust-private-reads` lane (line 400) and the `rust-cli` lane for `rust-cli-parity.serial` and `rust-cli-source-target` (line 418).
 - It uploads the `.node` file as an artifact (line 423) with `retention-days: 90` (line 429).
 
@@ -1017,7 +1017,7 @@ Triggers and event parity (header comment, `rust-engine.yml:34-48`):
 - Should the Rust arm join the unit lane through a list like `test/postgres-unit-arms.txt`, or stay limited to `test/engine-parity/`?
 - Should the two required-addon flag names become one?
 - Should the register of expected divergences gain rows for keyword ranking, or should ranking parity be measured against a separate quality oracle?
-- Should the TypeScript crash scenarios be ported to the `gbrain-sim` simulation, or kept as PGLite and Postgres tests only?
+- Should the TypeScript crash scenarios be ported to the `10xbrain-sim` simulation, or kept as PGLite and Postgres tests only?
 
 ### Owned by other maps
 

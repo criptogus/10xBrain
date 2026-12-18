@@ -8,10 +8,10 @@ Without this: the user generates a brilliant framework in conversation and it va
 
 ## Implementation
 
-On the default pack, `gbrain-base-v2`, write `type: concept` with
+On the default pack, `10xbrain-base-v2`, write `type: concept` with
 `subtype: original` for `originals/` and `subtype: idea` for `ideas/`.
 The folder alone does not set the subtype. If the source uses
-`gbrain-recommended`, write its declared `type: original` for `originals/`.
+`10xbrain-recommended`, write its declared `type: original` for `originals/`.
 
 ```
 on user_message(message):
@@ -30,7 +30,7 @@ on user_message(message):
         slug = slugify(user_exact_phrase)
 
         # Step 2: Create the originals page
-        gbrain put originals/{slug} --content """
+        10xbrain put originals/{slug} --content """
             ---
             type: concept
             subtype: original
@@ -57,12 +57,12 @@ on user_message(message):
 
         # Step 3: Cross-link to everything that shaped the thinking
         for entity in idea.influences:
-            gbrain link originals/{slug} <entity_slug>
-            gbrain link <entity_slug> originals/{slug}
+            10xbrain link originals/{slug} <entity_slug>
+            10xbrain link <entity_slug> originals/{slug}
 
         # Step 4: Sync only if the source has a checkout
         if source_has_checkout:
-            gbrain sync
+            10xbrain sync
 
 # What counts as original thinking:
 #   - Novel frameworks ("the meatsuit maintenance tax")
@@ -88,11 +88,11 @@ on user_message(message):
 
 ## How to Verify
 
-1. Generate an original idea in conversation (e.g., "I call this the 'ambition debt' problem -- every year you delay going big, the compound interest works against you"). Confirm a new page appears at `brain/originals/ambition-debt` with `gbrain get originals/ambition-debt`.
+1. Generate an original idea in conversation (e.g., "I call this the 'ambition debt' problem -- every year you delay going big, the compound interest works against you"). Confirm a new page appears at `brain/originals/ambition-debt` with `10xbrain get originals/ambition-debt`.
 2. Check that the page uses the user's exact phrasing for the title and slug -- not a sanitized version.
-3. Run `gbrain call get_links '{"slug": "originals/ambition-debt"}'`. Confirm cross-links exist to related people, meetings, or other originals.
+3. Run `10xbrain call get_links '{"slug": "originals/ambition-debt"}'`. Confirm cross-links exist to related people, meetings, or other originals.
 4. Express a disagreement with someone else's framework. Confirm it goes to `originals/` (synthesis is original), not `concepts/`.
-5. Run `gbrain search "ambition debt"`. Confirm the originals page appears in search results and is discoverable.
+5. Run `10xbrain search "ambition debt"`. Confirm the originals page appears in search results and is discoverable.
 
 ---
-*Part of the [GBrain Skillpack](../GBRAIN_SKILLPACK.md).*
+*Part of the [10xBrain Skillpack](../TENX_SKILLPACK.md).*

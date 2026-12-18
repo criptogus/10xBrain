@@ -323,7 +323,7 @@ export function renderEvidenceStatus(s: EvidenceStatus): string[] {
   const ends = keepSeconds ? `; the ${e.readiness_days}-day override ends ${end.slice(0, 10)} ${end.slice(11, 23)} UTC, then 14 days apply` : '';
   const lines = [`  evidence epoch ${e.epoch_id}: started ${e.epoch_started_at}; earliest READY ${ready.slice(0, 10)} ${ready.slice(11, keepSeconds ? 23 : 16)} UTC (${e.readiness_days} days after the start, if every other criterion passes${ends}${note})`];
   const b = e.build;
-  lines.push(b ? `  build: commit ${b.gbrain_commit ?? 'unknown (unstamped build)'}, gbrain ${b.gbrain_version}, addon target ${b.addon_target ?? 'unknown'}` : '  build: not recorded (the epoch began before the build fields; consumers treat it as unknown)');
+  lines.push(b ? `  build: commit ${b.tenxbrain_commit ?? 'unknown (unstamped build)'}, tenxbrain ${b.tenxbrain_version}, addon target ${b.addon_target ?? 'unknown'}` : '  build: not recorded (the epoch began before the build fields; consumers treat it as unknown)');
   if (!s.reads) lines.push('  reads: no evidence (no operation class used yet, or the ledger or usage files cannot be read)');
   else {
     lines.push(`  reads: ${s.reads.ops.reduce((n, r) => n + r.successful, 0)} successful over ${s.reads.ops.length} operation classes; each class needs ${e.min_successful_per_op} successful comparisons (an engineering default)`);

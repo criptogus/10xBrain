@@ -443,7 +443,7 @@ async function findCollidingClaimFactIds(
       JOIN facts other
         ON other.source_id = $1
        AND other.visibility = c.visibility
-       AND gbrain_fact_fingerprint(other.fact) = c.fact_hash
+       AND tenxbrain_fact_fingerprint(other.fact) = c.fact_hash
        AND other.expired_at IS NULL
        AND NOT (other.id = ANY($3::bigint[]))
        AND (${notExcludedSlugSql('other', '$4', '$5')})
@@ -576,14 +576,14 @@ async function findSurvivingFactHashes(
   if (!toCheck.length) return surviving;
   const excludeSlugList = [...excludeSlugs].sort(byCodepoint);
   const rows = await tx.executeRaw<{ fact_hash: string }>(
-    `SELECT DISTINCT gbrain_fact_fingerprint(other.fact) AS fact_hash
+    `SELECT DISTINCT tenxbrain_fact_fingerprint(other.fact) AS fact_hash
        FROM facts other
        LEFT JOIN pages op
          ON other.source_markdown_slug IS NOT NULL
         AND op.source_id = other.source_id
         AND op.slug = other.source_markdown_slug
       WHERE other.source_id = $1
-        AND gbrain_fact_fingerprint(other.fact) = ANY($2::text[])
+        AND tenxbrain_fact_fingerprint(other.fact) = ANY($2::text[])
         AND other.expired_at IS NULL
         AND NOT (other.id = ANY($3::bigint[]))
         AND (${notExcludedSlugSql('other', '$4', '$5')})
@@ -708,7 +708,7 @@ export async function scrubDerivedPageFacts(
   const excludeUnfencedAbout = opts.excludeUnfencedAbout === true;
   const facts = await tx.executeRaw<DerivedFactRow>(
     `SELECT f.id, f.source_id, f.fact, f.visibility, f.entity_slug, f.source_markdown_slug, f.row_num,
-            gbrain_fact_fingerprint(f.fact) AS fact_hash
+            tenxbrain_fact_fingerprint(f.fact) AS fact_hash
        FROM facts f
       WHERE f.source_id = $1
         AND f.id = ANY($2::bigint[])
@@ -1006,7 +1006,7 @@ export async function assertDerivedPurgeGitConsumers(
     throw opError(
       'writer_not_quiesced',
       'An active persistence consumer does not support derived-purge Git effects.',
-      'Upgrade or stop older gbrain consumers on the canonical owner host, then retry this purge with a new request_id.',
+      'Upgrade or stop older tenxbrain consumers on the canonical owner host, then retry this purge with a new request_id.',
     );
   }
 }
@@ -1031,7 +1031,7 @@ function buildDerivedPurgeEffectPayloads(
     );
   }
   const commitNote = retention ? 'purge expired page derived facts' : 'purge derived facts';
-  const payload = { version: 2 as const, mode: 'purge' as const, commit_subject: `gbrain: ${commitNote}`, commit_line: commitNote, targets: orderedTargets };
+  const payload = { version: 2 as const, mode: 'purge' as const, commit_subject: `tenxbrain: ${commitNote}`, commit_line: commitNote, targets: orderedTargets };
   const targetStripped: Record<string, readonly StrippedFenceRow[]> = {};
   if (strippedRows) {
     for (const t of orderedTargets) {
@@ -1174,7 +1174,7 @@ export async function queueDerivedPurgeEffects(
 /**
  * Post-commit best-effort disk mirror for classic repo-backed unmanaged brains:
  * keeps page B's canonical Markdown file in sync with the scrubbed database
- * body so a subsequent `gbrain sync` does not re-import unscrubbed derived rows.
+ * body so a subsequent `tenxbrain sync` does not re-import unscrubbed derived rows.
  * Skips pages whose disk file drifted from its pre-scrub body or whose DB
  * revision already moved on.
  */
@@ -1271,7 +1271,7 @@ export async function scrubDerivedPurgeSecondaryStores(
       const deleted = await tx.executeRaw<{ id: string }>(
         `DELETE FROM write_gate_holds
           WHERE source_id = $1
-            AND gbrain_fact_fingerprint(COALESCE(payload->>'fact', payload->>'claim', '')) = ANY($2::text[])
+            AND tenxbrain_fact_fingerprint(COALESCE(payload->>'fact', payload->>'claim', '')) = ANY($2::text[])
           RETURNING id::text AS id`,
         [sourceId, [...opts.hashes]],
       );
@@ -1280,7 +1280,7 @@ export async function scrubDerivedPurgeSecondaryStores(
     }
     if (await existsIfPresent('take_proposals')) {
       const n = (await tx.executeRaw(
-        `DELETE FROM take_proposals WHERE source_id = $1 AND gbrain_fact_fingerprint(claim_text) = ANY($2::text[]) RETURNING 1`,
+        `DELETE FROM take_proposals WHERE source_id = $1 AND tenxbrain_fact_fingerprint(claim_text) = ANY($2::text[]) RETURNING 1`,
         [sourceId, [...opts.hashes]],
       )).length;
       if (n) removed.take_proposals = n;

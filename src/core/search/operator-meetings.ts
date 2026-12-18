@@ -167,8 +167,8 @@ export function isOperatorAuthoredMeetingContent(frontmatter: unknown, body: unk
   if (filled(fm.event_id) && CALENDAR_KEYS.some(k => filled(fm[k]))) return false;
   if (fm.conversation_parseable === true || fm.conversation_parseable === 'true') return false;
   if (filled(fm.provider) && PROVIDER_KEYS.some(k => filled(fm[k]))) return false;
-  if (body.includes('gbrain:takes') || body.includes('gbrain:links') || body.includes('gbrain:materialized')) return false;
-  if (body.includes('gbrain:facts')) {
+  if (body.includes('tenxbrain:takes') || body.includes('tenxbrain:links') || body.includes('tenxbrain:materialized')) return false;
+  if (body.includes('tenxbrain:facts')) {
     const blocks = withdrawalFenceBlocks(body);
     if (blocks.length === 0 || blocks.some(b => b.parsed.warnings.length > 0)) return false;
   }
@@ -181,12 +181,12 @@ export function isOperatorAuthoredMeetingContent(frontmatter: unknown, body: unk
 }
 
 /**
- * Gate 4, fence rows: a body with a `gbrain:facts:begin` table can hold lower-tier or held/flagged rows appended
+ * Gate 4, fence rows: a body with a `tenxbrain:facts:begin` table can hold lower-tier or held/flagged rows appended
  * under `withTrustKeep` while the page itself stays owner-tier. Zero queries when the body holds no facts fence.
  * Historical editions fail closed on any non-empty facts fence because live fact rows do not preserve historical row tiers.
  */
 async function cleanFenceRows(engine: Partial<Pick<BrainEngine, 'readFenceOverlayRows'>>, ref: { sourceId: string; slug: string }, body: string, historical = false): Promise<boolean> {
-  if (!body.includes('gbrain:facts:begin')) return true;
+  if (!body.includes('tenxbrain:facts:begin')) return true;
   const rows = withdrawalFenceBlocks(body).flatMap(block => block.parsed.facts);
   if (rows.length === 0) return true;
   if (historical || !engine.readFenceOverlayRows) return false;

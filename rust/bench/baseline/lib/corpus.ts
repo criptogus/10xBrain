@@ -1,4 +1,4 @@
-/** Reader for the gbrain-bench-corpus/1 directory format (see /rust/bench/README or the bake-off spec). */
+/** Reader for the tenxbrain-bench-corpus/1 directory format (see /rust/bench/README or the bake-off spec). */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -64,7 +64,7 @@ export async function loadCorpus(dir: string, pageLimit?: number): Promise<Corpu
   const manifestPath = join(dir, 'manifest.json');
   if (!existsSync(manifestPath)) throw new Error(`${dir} is not a corpus directory (no manifest.json)`);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as CorpusManifest;
-  if (manifest.format !== 'gbrain-bench-corpus/1') throw new Error(`unsupported corpus format: ${manifest.format}`);
+  if (manifest.format !== 'tenxbrain-bench-corpus/1') throw new Error(`unsupported corpus format: ${manifest.format}`);
   const dims = manifest.dims;
   let pages = readJsonl<CorpusPage>(join(dir, 'pages.jsonl'));
   let chunks = readJsonl<CorpusChunk>(join(dir, 'chunks.jsonl'));

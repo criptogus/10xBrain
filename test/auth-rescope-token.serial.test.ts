@@ -1,5 +1,5 @@
 /**
- * #5231 / #5893 (O-DX-4, O-ENG-7): `gbrain auth rescope-token` run as a real
+ * #5231 / #5893 (O-DX-4, O-ENG-7): `tenxbrain auth rescope-token` run as a real
  * CLI subprocess against a sandboxed PGLite brain, then enforced in process.
  *
  * Protects: `none` stores an explicit empty list that both HTTP auth paths
@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path';
 import { createEngine } from '../src/core/engine-factory.ts';
 import type { BrainEngine } from '../src/core/engine.ts';
 import type { AuthInfo, OperationContext, OperationError } from '../src/core/ops/contract.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
 import { startHttpTransport } from '../src/mcp/http-transport.ts';
@@ -41,8 +41,8 @@ let root: string, home: string, db: string;
 function env(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) out[key] = value;
-  for (const key of ['DATABASE_URL', 'GBRAIN_DATABASE_URL', 'GBRAIN_BRAIN_ID', 'GBRAIN_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
-  return { ...out, HOME: home, GBRAIN_HOME: home, GBRAIN_SELF_UPGRADE_MODE: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', GBRAIN_SWEEP: '0' };
+  for (const key of ['DATABASE_URL', 'TENX_DATABASE_URL', 'TENX_BRAIN_ID', 'TENX_SOURCE', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'VOYAGE_API_KEY']) delete out[key];
+  return { ...out, HOME: home, TENX_HOME: home, TENX_SELF_UPGRADE_MODE: 'off', TENX_SKIP_STARTUP_HOOKS: '1', TENX_SWEEP: '0' };
 }
 
 async function cli(...args: string[]) {
@@ -69,15 +69,15 @@ async function permissions(name: string): Promise<Record<string, unknown>> {
 async function mint(name: string): Promise<string> {
   const created = await cli('auth', 'create', name, '--scopes', 'read,write');
   expect(created.exitCode).toBe(0);
-  return (created.stdout.match(/gbrain_[a-f0-9]{64}/) ?? [''])[0];
+  return (created.stdout.match(/tenxbrain_[a-f0-9]{64}/) ?? [''])[0];
 }
 
 beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), 'gb-rescope-token-'));
   home = join(root, 'home');
   db = join(root, 'db');
-  mkdirSync(join(home, '.gbrain'), { recursive: true });
-  writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
+  mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+  writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: db }));
   await withBrain(async engine => {
     await engine.initSchema();
     await engine.executeRaw("INSERT INTO sources(id,name) VALUES('other','other') ON CONFLICT DO NOTHING");
@@ -144,7 +144,7 @@ describe('explicit no-source grant is enforced (O-ENG-7)', () => {
     const token = await mint('tok-deny');
     expect((await cli('auth', 'rescope-token', 'tok-deny', '--sources', 'none')).exitCode).toBe(0);
     await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;
       expect(auth.sourceId).toBe(NO_SOURCES);
       expect(auth.allowedSources).toEqual([]);
@@ -183,7 +183,7 @@ describe('explicit no-source grant is enforced (O-ENG-7)', () => {
     const token = await mint('tok-ingest');
     expect((await cli('auth', 'rescope-token', 'tok-ingest', '--sources', 'none')).exitCode).toBe(0);
     await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const app = express();
       const pass: express.RequestHandler = (_req, _res, next) => next();
       mountWebhooks(app, { engine, resourceVerifier: provider, resourceMetadataUrl: 'http://127.0.0.1/.well-known/oauth-protected-resource',
@@ -196,7 +196,7 @@ describe('explicit no-source grant is enforced (O-ENG-7)', () => {
         const [{ id }] = await engine.executeRaw<{ id: string }>("SELECT id::text AS id FROM access_tokens WHERE name = 'tok-ingest'");
         const body = await response.json();
         expect(body).toMatchObject({ error: 'permission_denied', detail: 'fence=no_source_grant', docs_url: 'docs/mcp/ADMIN.md#legacy-token-grants',
-          fix: { argv: ['gbrain', 'auth', 'rescope-token', '--id', id, '--sources', '<sources>'], actor: 'host_admin', next: 'tell_user_to_run', inputs: [{ name: 'sources' }] } });
+          fix: { argv: ['tenxbrain', 'auth', 'rescope-token', '--id', id, '--sources', '<sources>'], actor: 'host_admin', next: 'tell_user_to_run', inputs: [{ name: 'sources' }] } });
         expect(JSON.stringify(body)).not.toContain('<name>');
         const [jobs] = await engine.executeRaw<{ n: number }>("SELECT COUNT(*)::int AS n FROM minion_jobs WHERE name = 'ingest_capture'");
         expect(jobs.n).toBe(0);
@@ -208,7 +208,7 @@ describe('explicit no-source grant is enforced (O-ENG-7)', () => {
     const token = await mint('tok-publish');
     expect((await cli('auth', 'rescope-token', 'tok-publish', '--sources', 'default')).exitCode).toBe(0);
     const row = await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;
       const ctx = { engine, config: { engine: 'pglite' }, sourceId: 'default', auth, remote: true, dryRun: false,
         logger: { info() {}, warn() {}, error() {} } } as unknown as OperationContext;
@@ -229,7 +229,7 @@ describe('explicit no-source grant is enforced (O-ENG-7)', () => {
     const token = await mint('tok-submit');
     expect((await cli('auth', 'rescope-token', 'tok-submit', '--sources', 'none')).exitCode).toBe(0);
     const refusal = await withBrain(async engine => {
-      const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+      const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
       const auth = await provider.verifyAccessToken(token) as unknown as AuthInfo;
       const ctx = { engine, config: { engine: 'pglite' }, sourceId: 'default', auth, remote: true, transport: 'http', dryRun: false,
         logger: { info() {}, warn() {}, error() {} } } as unknown as OperationContext;
@@ -238,7 +238,7 @@ describe('explicit no-source grant is enforced (O-ENG-7)', () => {
     });
     const [{ id }] = await withBrain(engine => engine.executeRaw<{ id: string }>("SELECT id::text AS id FROM access_tokens WHERE name = 'tok-submit'"));
     expect(refusal).toMatchObject({ code: 'permission_denied', detail: 'fence=no_source_grant',
-      fix: { argv: ['gbrain', 'auth', 'rescope-token', '--id', id, '--sources', '<sources>'], actor: 'host_admin' } });
+      fix: { argv: ['tenxbrain', 'auth', 'rescope-token', '--id', id, '--sources', '<sources>'], actor: 'host_admin' } });
     expect((await cli(...refusal!.fix!.argv!.slice(1).map(a => a === '<sources>' ? 'default' : a))).exitCode).toBe(0);
     expect((await permissions('tok-submit')).source_id).toEqual(['default']);
   }, 120_000);

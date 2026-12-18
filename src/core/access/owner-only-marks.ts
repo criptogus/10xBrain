@@ -45,7 +45,7 @@ export async function ensureOwnerOnlyMarkTriggersAtRun(engine: BrainEngine, name
     const left = await engine.ownerOnlyMarkTriggers({ ensure: true });
     if (nameLeftovers && left.missing.length) process.stderr.write(ownerOnlyTriggersLeftLine(left));
   } catch (e) {
-    process.stderr.write(`  owner-only marks: checking the delete triggers failed (${e instanceof Error ? e.message : String(e)}); gbrain doctor (owner_only_marks_triggers) names what is missing\n`);
+    process.stderr.write(`  owner-only marks: checking the delete triggers failed (${e instanceof Error ? e.message : String(e)}); tenxbrain doctor (owner_only_marks_triggers) names what is missing\n`);
   }
 }
 
@@ -53,6 +53,6 @@ export async function ensureOwnerOnlyMarkTriggersAtRun(engine: BrainEngine, name
 export function ownerOnlyTriggersLeftLine(state: OwnerOnlyTriggerState): string {
   const named = state.missing.map(m => `${m.table} (owner ${m.owner})`).join(', ');
   return `  owner-only marks: ${state.missing.length} delete trigger(s) not created (${named}): CREATE TRIGGER needs the table's owner. `
-    + `As that role run ${state.missing.map(m => `ALTER TABLE public.${m.table} OWNER TO ${state.role};`).join(' ')} or connect gbrain as it; the next migration run creates them.`
+    + `As that role run ${state.missing.map(m => `ALTER TABLE public.${m.table} OWNER TO ${state.role};`).join(' ')} or connect tenxbrain as it; the next migration run creates them.`
     + (state.closed ? ' Until then owner-only lineage reads closed: every derived row and synthesized concept counts as owner-only.' : '') + '\n';
 }

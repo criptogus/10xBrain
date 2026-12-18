@@ -19,14 +19,14 @@ const now = new Date('2026-09-22T12:00:00Z');
 const verified = { localGitProbes: true, verifyRemoteRefs: true, now };
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'gbrain-backup-evidence-'));
-  oldHome = process.env.GBRAIN_HOME;
-  process.env.GBRAIN_HOME = tmp;
+  tmp = mkdtempSync(join(tmpdir(), 'tenxbrain-backup-evidence-'));
+  oldHome = process.env.TENX_HOME;
+  process.env.TENX_HOME = tmp;
   __setBackupStatusPathForTests(join(tmp, 'status.json'));
 });
 afterEach(() => {
-  if (oldHome === undefined) delete process.env.GBRAIN_HOME;
-  else process.env.GBRAIN_HOME = oldHome;
+  if (oldHome === undefined) delete process.env.TENX_HOME;
+  else process.env.TENX_HOME = oldHome;
   __setBackupStatusPathForTests(null);
   rmSync(tmp, { recursive: true, force: true });
 });
@@ -108,7 +108,7 @@ test('unpushed, dirty and failed-push states are never fully recoverable', async
   git(root, 'commit', '--allow-empty', '-m', 'failed push leaves a new revision unbacked');
   const statusPath = pushStatusPathForRoot(root);
   mkdirSync(join(statusPath, '..'), { recursive: true });
-  writeFileSync(statusPath, JSON.stringify({ schema_version: 'gbrain-push-status-v1', root, ok: false, reason: 'offline', timestamp: now.toISOString() }));
+  writeFileSync(statusPath, JSON.stringify({ schema_version: 'tenxbrain-push-status-v1', root, ok: false, reason: 'offline', timestamp: now.toISOString() }));
   result = await computeBackupCoverage(engine([root]), verified);
   expect(result.overall).toBe('warn');
   expect(result.totals.failing).toBe(1);
@@ -402,7 +402,7 @@ test('a local git probe that times out keeps an established bad verdict and neve
   git(root, 'commit', '--allow-empty', '-m', 'unpushed after a failed push');
   const statusPath = pushStatusPathForRoot(root);
   mkdirSync(join(statusPath, '..'), { recursive: true });
-  writeFileSync(statusPath, JSON.stringify({ schema_version: 'gbrain-push-status-v1', root, ok: false, reason: 'offline', timestamp: now.toISOString() }));
+  writeFileSync(statusPath, JSON.stringify({ schema_version: 'tenxbrain-push-status-v1', root, ok: false, reason: 'offline', timestamp: now.toISOString() }));
   let slow = timeOutLocalGit(args => args.includes('status'));
   try {
     const failed = await assessBackupRepository(root, 'source_repo', 'source-id', now);

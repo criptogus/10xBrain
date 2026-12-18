@@ -1,5 +1,5 @@
 /**
- * gbrain google — connect/status/calendars/disconnect (+ setup, wired after
+ * tenxbrain google — connect/status/calendars/disconnect (+ setup, wired after
  * the source kind lands) for the Google connector.
  *
  * Agent-first contract (docs/guides/google-connect.md):
@@ -61,7 +61,7 @@ import {
   startLoopback,
 } from '../core/creds/redirect.ts';
 import { createSession, pollClaim, relayUrl } from '../core/creds/relay-client.ts';
-import { gbrainPath, isThinClient, loadConfig } from '../core/config.ts';
+import { tenxbrainPath, isThinClient, loadConfig } from '../core/config.ts';
 import { exitCliError } from '../cli/cli-error.ts';
 import { opError } from '../core/ops/contract.ts';
 import { deriveSourceId } from '../core/google/types.ts';
@@ -105,14 +105,14 @@ function emit(json: boolean, envelope: JsonEnvelope, humanLines: string[]): void
   }
 }
 
-/** Funnel events (local-only) — same JSONL shape gbrain integrations reads. */
+/** Funnel events (local-only) — same JSONL shape tenxbrain integrations reads. */
 export function appendGoogleHeartbeat(
   event: string,
   status: 'ok' | 'error',
   details?: Record<string, unknown>,
 ): void {
   try {
-    const dir = gbrainPath('integrations', 'google');
+    const dir = tenxbrainPath('integrations', 'google');
     mkdirSync(dir, { recursive: true });
     const row = {
       ts: new Date().toISOString(),
@@ -141,7 +141,7 @@ function showUserFence(lines: readonly string[], human = false): string[] {
 export function personalSetupBlock(account: string, opts: { human?: boolean } = {}): string {
   return [
     ...showUserFence([
-      `Connect Google to gbrain for ${account} — one-time setup (about 2 minutes).`,
+      `Connect Google to tenxbrain for ${account} — one-time setup (about 2 minutes).`,
       '',
       `1. Open this link while signed in as ${account}:`,
       `   ${personalModeSetupUrl(account)}`,
@@ -152,8 +152,8 @@ export function personalSetupBlock(account: string, opts: { human?: boolean } = 
       'Each Google account needs its own link: the app only works for the account that created it.',
     ], opts.human),
     '',
-    `Then run:  gbrain google connect --personal --account ${account} --client-json <path-to-downloaded-json>`,
-    `(or paste the JSON contents via stdin:  gbrain google connect --personal --account ${account} --client-json -)`,
+    `Then run:  tenxbrain google connect --personal --account ${account} --client-json <path-to-downloaded-json>`,
+    `(or paste the JSON contents via stdin:  tenxbrain google connect --personal --account ${account} --client-json -)`,
   ].join('\n');
 }
 
@@ -161,7 +161,7 @@ export function gcpChecklistBlock(opts: { human?: boolean } = {}): string {
   return [
     ...showUserFence([
       'Fastest: Google Personal mode makes your own private Google app in one click (about 2 minutes).',
-      'Run:  gbrain google setup --personal --account <your-email>',
+      'Run:  tenxbrain google setup --personal --account <your-email>',
       '',
       'Or set up a client by hand — one-time setup (about 7 minutes, all in your browser).',
       '',
@@ -175,7 +175,7 @@ export function gcpChecklistBlock(opts: { human?: boolean } = {}): string {
       '   - Calendar: https://console.cloud.google.com/apis/library/calendar-json.googleapis.com',
       '   - Contacts: https://console.cloud.google.com/apis/library/people.googleapis.com',
       '3. Configure the consent screen: https://console.cloud.google.com/auth/overview',
-      '   - App name "gbrain", your email for both contact fields.',
+      '   - App name "tenxbrain", your email for both contact fields.',
       '   - Workspace → user type "Internal" (no verification, tokens never expire weekly).',
       '   - Personal gmail.com → user type "External", then:',
       '     a. add your own email as a Test user: https://console.cloud.google.com/auth/audience',
@@ -189,8 +189,8 @@ export function gcpChecklistBlock(opts: { human?: boolean } = {}): string {
       'That is YOUR app — click Advanced → Continue.',
     ], opts.human),
     '',
-    'Then run:  gbrain google connect --client-json <path-to-downloaded-json>',
-    '(or paste the JSON contents via stdin:  gbrain google connect --client-json -)',
+    'Then run:  tenxbrain google connect --client-json <path-to-downloaded-json>',
+    '(or paste the JSON contents via stdin:  tenxbrain google connect --client-json -)',
   ].join('\n');
 }
 
@@ -234,13 +234,13 @@ interface PendingConnect {
 }
 
 function pendingPath(): string {
-  return gbrainPath('google-connect-pending.json');
+  return tenxbrainPath('google-connect-pending.json');
 }
 
 const PENDING_TTL_MS = 10 * 60_000;
 
 function writePending(p: PendingConnect): void {
-  mkdirSync(gbrainPath(), { recursive: true });
+  mkdirSync(tenxbrainPath(), { recursive: true });
   writeFileSync(pendingPath(), JSON.stringify(p, null, 2), { mode: 0o600 });
 }
 
@@ -476,7 +476,7 @@ async function finishConnect(
 }
 
 /**
- * `gbrain google connect --import -`: one JSON object on stdin with the client
+ * `tenxbrain google connect --import -`: one JSON object on stdin with the client
  * (its downloaded JSON, or client_id and client_secret), a refresh_token and
  * the account, for moving an already-consented grant onto this machine. The
  * refresh token is tried once, the account is proven from Google's answer and
@@ -567,17 +567,17 @@ export async function runGoogleConnect(args: string[]): Promise<void> {
     // An import names its account in the JSON it carries.
     if (f.importStdin) return await runGoogleImport(vault, f, fetchImpl, readFileSync(0, 'utf-8'));
     if (f.personal && !f.account) throw new CredentialError('personal_account_required');
-    if (f.personal && f.via) throw new CredentialError('personal_account_required', ' (Personal mode uses your own client, never the gbrain.io relay; drop --via)');
+    if (f.personal && f.via) throw new CredentialError('personal_account_required', ' (Personal mode uses your own client, never the tenxbrain.io relay; drop --via)');
     if (typeof f.reauth === 'string' && f.account && f.reauth !== f.account) {
       throw new CredentialError('wrong_account_consented', undefined, `--account ${f.account} conflicts with --reauth ${f.reauth}`);
     }
     // Relay fast path (hosted verified client; tokens still stored locally).
     if (f.via) {
       // Token custody rides this URL: whatever host it names brokers the
-      // consent AND receives the claim. https only, and the 'gbrain.io'
-      // shorthand resolves exclusively through the GBRAIN_OAUTH_RELAY_URL
+      // consent AND receives the claim. https only, and the 'tenxbrain.io'
+      // shorthand resolves exclusively through the TENX_OAUTH_RELAY_URL
       // feature gate — no hardcoded default that could go live by surprise.
-      const base = f.via === 'gbrain.io' ? relayUrl() : f.via.replace(/\/+$/, '');
+      const base = f.via === 'tenxbrain.io' ? relayUrl() : f.via.replace(/\/+$/, '');
       if (!base) throw new CredentialError('relay_disabled');
       if (!/^https:\/\//i.test(base)) {
         throw new CredentialError('relay_unreachable', undefined, `refusing non-https relay base: ${base}`);
@@ -680,8 +680,8 @@ export async function runGoogleConnect(args: string[]): Promise<void> {
           status: 'needs_client_credentials',
           next_action: {
             command: f.personal
-              ? `gbrain google connect --personal --account ${f.account} --client-json <path>`
-              : 'gbrain google connect --client-json <path>',
+              ? `tenxbrain google connect --personal --account ${f.account} --client-json <path>`
+              : 'tenxbrain google connect --client-json <path>',
             user_message: checklist,
             ...(f.personal ? { url: personalModeSetupUrl(f.account) } : {}),
           },
@@ -710,7 +710,7 @@ export async function runGoogleConnect(args: string[]): Promise<void> {
         process.stderr.write(
           `[google] warning: replacing the stored OAuth client (${priorClient.client_id.slice(0, 12)}…) ` +
             `with a different one. Refresh tokens are client-bound — if refresh starts failing for the ` +
-            `${accounts.length} already-connected account(s), run \`gbrain google connect --reauth <email>\`.\n`,
+            `${accounts.length} already-connected account(s), run \`tenxbrain google connect --reauth <email>\`.\n`,
         );
       }
     }
@@ -779,11 +779,11 @@ export async function runGoogleConnect(args: string[]): Promise<void> {
           ok: false,
           status: 'awaiting_consent',
           next_action: {
-            command: 'gbrain google connect --code "<pasted-redirect-url>"',
+            command: 'tenxbrain google connect --code "<pasted-redirect-url>"',
             user_message: block,
           },
         },
-        [block, '', 'Then run:  gbrain google connect --code "<pasted-redirect-url>"'],
+        [block, '', 'Then run:  tenxbrain google connect --code "<pasted-redirect-url>"'],
       );
       setCliExitVerdict(2);
       return;
@@ -836,7 +836,7 @@ export async function runGoogleConnectImport(raw: string, args: string[]): Promi
 function printConnected(json: boolean, entry: CredentialEntry): void {
   const email = entry.meta.account ?? entry.id;
   const suggestedId = deriveSourceId(email);
-  const nextCmd = `gbrain sources add ${suggestedId} --kind google --account ${email}`;
+  const nextCmd = `tenxbrain sources add ${suggestedId} --kind google --account ${email}`;
   emit(
     json,
     {
@@ -856,7 +856,7 @@ function printConnected(json: boolean, entry: CredentialEntry): void {
       '',
       `Next: register it as a source and sync:`,
       `  ${nextCmd}`,
-      `  gbrain sync --source ${suggestedId}`,
+      `  tenxbrain sync --source ${suggestedId}`,
     ],
   );
 }
@@ -1003,7 +1003,7 @@ export async function runGoogleStatus(args: string[]): Promise<void> {
   }
   if (accounts.length === 0) {
     process.stdout.write(
-      'No Google accounts connected. Run `gbrain google connect` to start.\n',
+      'No Google accounts connected. Run `tenxbrain google connect` to start.\n',
     );
     setCliExitVerdict(1);
     return;
@@ -1036,7 +1036,7 @@ export async function runGoogleStatus(args: string[]): Promise<void> {
         + `    List readable calendars: ${cal.fix!.list_command}\n    Change the source's calendar: ${cal.fix!.set_command}\n`);
     }
   } else {
-    process.stdout.write('Linked sources: none yet — `gbrain sources add <id> --kind google --account <email>`\n');
+    process.stdout.write('Linked sources: none yet — `tenxbrain sources add <id> --kind google --account <email>`\n');
   }
 }
 
@@ -1047,7 +1047,7 @@ export async function runGoogleDisconnect(args: string[]): Promise<void> {
   const purgeClient = args.includes('--purge-client');
   const email = args.find((a) => !a.startsWith('--'))?.toLowerCase();
   if (!email) {
-    console.error('Usage: gbrain google disconnect <email> [--purge-client] [--json]');
+    console.error('Usage: tenxbrain google disconnect <email> [--purge-client] [--json]');
     process.exit(2);
   }
   const vault = openVault();
@@ -1078,7 +1078,7 @@ export async function runGoogleDisconnect(args: string[]): Promise<void> {
   const ok = disconnected || purgedClient;
   const status = disconnected ? 'disconnected' : purgedClient ? 'client_purged' : 'not_found';
   const userMessage = disconnected
-    ? `Disconnected ${email}. To also revoke gbrain's access on Google's side: https://myaccount.google.com/permissions`
+    ? `Disconnected ${email}. To also revoke tenxbrain's access on Google's side: https://myaccount.google.com/permissions`
     : purgedClient
       ? `No active connection for ${email}; removed its saved OAuth client.`
       : `No connection found for ${email}.`;
@@ -1102,7 +1102,7 @@ export async function runGoogleDisconnect(args: string[]): Promise<void> {
 
 // ── entry ────────────────────────────────────────────────────────────────────
 
-const HELP = `gbrain google — connect Google (Gmail, Calendar, Contacts) to your brain
+const HELP = `tenxbrain google — connect Google (Gmail, Calendar, Contacts) to your brain
 
 Subcommands:
   connect      Connect a Google account (guided; BYO OAuth client)
@@ -1119,7 +1119,7 @@ Subcommands:
                --code "<redirect-url>"  complete a pending --paste flow
                --no-browser             never try to open a browser
                --port <n>               fixed loopback port
-               --via gbrain.io          hosted fast path (no GCP setup; feature-gated)
+               --via tenxbrain.io          hosted fast path (no GCP setup; feature-gated)
                --consent-state production|testing   record your consent screen's state
                --timeout-ms <ms>        consent wait timeout (default 600000)
                --json
@@ -1148,7 +1148,7 @@ Subcommands:
 Docs: docs/guides/google-connect.md, docs/guides/google-socket.md`;
 
 /**
- * `gbrain google calendars [--account <email>] [--json]`
+ * `tenxbrain google calendars [--account <email>] [--json]`
  * Lists every calendar the connected account can read, so a secondary
  * calendar's id can be handed to `sources add --calendar-id`. Read-only.
  * `--json` emits the shared envelope (`ok`, `status`, `next_action.command`
@@ -1166,7 +1166,7 @@ export async function runGoogleCalendars(args: string[]): Promise<void> {
     const ids = await vault.list();
     const g = ids.filter((e) => e.provider === GOOGLE_PROVIDER);
     if (g.length === 0) {
-      console.error('No connected Google account — run: gbrain google connect');
+      console.error('No connected Google account — run: tenxbrain google connect');
       process.exit(2);
     }
     if (g.length > 1) {
@@ -1181,13 +1181,13 @@ export async function runGoogleCalendars(args: string[]): Promise<void> {
   }
   const entry = await vault.get(credentialId(GOOGLE_PROVIDER, account));
   if (!entry) {
-    throw new CredentialError('not_connected', ` for ${account} — run: gbrain google connect --account ${account}`);
+    throw new CredentialError('not_connected', ` for ${account} — run: tenxbrain google connect --account ${account}`);
   }
   const tokens = new GoogleTokenProvider(vault, entry.id, fetch);
   const { CalendarClient } = await import('../core/google/google-clients.ts');
   const client = new CalendarClient(tokens, fetch, () => {}, entry.meta.client_id);
   const cals = await client.listCalendars();
-  const addCommand = `gbrain sources add <id> --kind google --account ${account} --services calendar --calendar-id "<id>"`;
+  const addCommand = `tenxbrain sources add <id> --kind google --account ${account} --services calendar --calendar-id "<id>"`;
   emit(
     json,
     { ok: true, status: 'ok', account, calendars: cals, next_action: { command: addCommand } },
@@ -1211,11 +1211,11 @@ export async function runGoogle(args: string[]): Promise<void> {
   if (isThinClient(cfg)) {
     const safeSub = /^[a-z][a-z0-9-]*$/.test(sub) ? [sub] : [];
     const mcpUrl = cfg!.remote_mcp!.mcp_url;
-    const msg = `\`gbrain google ${sub}\` is host-only (thin-client of ${mcpUrl}); run it on the brain host.`;
+    const msg = `\`tenxbrain google ${sub}\` is host-only (thin-client of ${mcpUrl}); run it on the brain host.`;
     exitCliError(opError('requires_local_engine', msg,
-      'Ask the brain host operator to run `gbrain google` on the brain host (Google OAuth credentials and connector accounts stay on the brain host).', {
+      'Ask the brain host operator to run `tenxbrain google` on the brain host (Google OAuth credentials and connector accounts stay on the brain host).', {
         why: 'Google connector credentials and vault state live on the brain host; a thin client only forwards MCP calls.',
-        fix: { argv: ['gbrain', 'google', ...safeSub], consent: [], actor: 'host_admin', requires_exclusive: false,
+        fix: { argv: ['tenxbrain', 'google', ...safeSub], consent: [], actor: 'host_admin', requires_exclusive: false,
           why: 'Google OAuth credentials and connector accounts are managed on the brain host.' },
       }), 'google', {
       json: args.includes('--json'),

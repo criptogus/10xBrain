@@ -1,5 +1,5 @@
 /**
- * Whole-class settle for held file-drift pages (`gbrain repair file-drift --held --side <side> --prefer file --whole-class`).
+ * Whole-class settle for held file-drift pages (`tenxbrain repair file-drift --held --side <side> --prefer file --whole-class`).
  *   - B1: on a read-only mirror the held window preview lists a side unknown or both page whose file is newer prefer_file, not no_drift.
  *   - The whole-class preview walks every window into one manifest (totals equal the per-window sums; no apply command until it
  *     completes); it refuses past the recovery-bytes limit (class_capacity_exceeded) and on a repo-less brain finds no held pages.
@@ -120,7 +120,7 @@ describe('whole-class selection and batched commit evidence', () => {
   });
 
   test('a source bound to a subdirectory reads the same evidence as one path at a time, and a path the batch cannot settle is left to that read', () => {
-    const top = mkdtempSync(join(tmpdir(), 'gbrain-batch-evidence-'));
+    const top = mkdtempSync(join(tmpdir(), 'tenxbrain-batch-evidence-'));
     try {
       git(top, 'init', '-q');
       const root = join(top, 'brain');
@@ -147,7 +147,7 @@ describe.each(testBackends())('whole-class file-drift on a read-only mirror (%s)
   beforeAll(async () => { if (databaseUrl) template = await persistencePostgresTemplate(databaseUrl); }, 120_000);
   afterAll(async () => { await template?.dispose(); });
   const pgliteClone = async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-whole-class-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-whole-class-'));
     const engine = await connectTemplateBrain(join(dir, 'brain'));
     return { engine, close: async () => { await engine.disconnect(); rmSync(dir, { recursive: true, force: true }); } };
   };
@@ -181,14 +181,14 @@ describe.each(testBackends())('whole-class file-drift on a read-only mirror (%s)
     expect(m.complete).toBe(true);
     const manifest = JSON.parse(readFileSync(m.path, 'utf8'));
     expect(manifest.windows).toBe(3);
-    expect([manifest.mirror, manifest.file_drift_version, manifest.gbrain_version.length > 0]).toEqual([true, FILE_DRIFT_VERSION, true]);
+    expect([manifest.mirror, manifest.file_drift_version, manifest.tenxbrain_version.length > 0]).toEqual([true, FILE_DRIFT_VERSION, true]);
     expect(m.pages).toBe(single.listing.filter(entry => entry.class === 'prefer_file').length);
     expect(m.pages).toBe(5);
     expect(m.lost_lines_total).toBe(single.details.lost_lines_total);
     expect([m.residual.kept_newer_page.count, m.residual.kept_protected_parts.count]).toEqual([1, 1]);
     expect(m.top[0]!.lost_lines).toBeGreaterThan(0);
     expect(done.apply_command).toContain(`--whole-class --apply --expect ${m.hash} --yes`);
-    expect(done.card!.join('\n')).toContain('gbrain revert');
+    expect(done.card!.join('\n')).toContain('tenxbrain revert');
     expect(existsSync(stopped.class_manifest!.path)).toBe(false);
     await coordinated(engine, "UPDATE pages SET text_projection_revision = CASE WHEN text_projection_revision IS NULL THEN knowledge_revision ELSE NULL END WHERE source_id='default'");
     const fresh = await preview(engine);
@@ -204,7 +204,7 @@ describe.each(testBackends())('whole-class file-drift on a read-only mirror (%s)
     const error: any = await preview(engine).then(() => null, e => e);
     expect(error?.code).toBe('class_capacity_exceeded');
     expect(error.message).toContain('persistence.limits.brain_recovery_bytes');
-    expect(error.fix.argv).toEqual(['gbrain', 'config', 'get', 'persistence.limits.brain_recovery_bytes']);
+    expect(error.fix.argv).toEqual(['tenxbrain', 'config', 'get', 'persistence.limits.brain_recovery_bytes']);
     const dir = artifactDirectory();
     expect(existsSync(dir) ? readdirSync(dir).filter(name => name.startsWith('class-')) : []).toEqual([]);
   }, { ...db(), setup: setup(3) }), 300_000);
@@ -215,13 +215,13 @@ describe.each(testBackends())('whole-class file-drift on a read-only mirror (%s)
     const writer = await registerLocalWriter(engine, 'cli');
     const scope = await resolveRepairScope(engine, 'default');
     const ctx = { engine, config: { engine: engine.kind, embedding_disabled: true }, sourceId: 'default', remote: false, dryRun: false, logger } as OperationContext;
-    const inside = <T>(run: () => Promise<T>) => withEnv({ GBRAIN_HOME: root }, () => withVerifiedLocalRegistration(engine, writer, run).then(() => null, e => e));
+    const inside = <T>(run: () => Promise<T>) => withEnv({ TENX_HOME: root }, () => withVerifiedLocalRegistration(engine, writer, run).then(() => null, e => e));
     expect(((await inside(() => previewFileDriftClass(engine, scope, sel(), { remote: false }))) as any)?.code).toBe('permission_denied');
     const m = (await preview(engine)).class_manifest!;
     expect(m.pages).toBe(2);
     expect(((await inside(() => applyFileDriftClass(ctx, scope, sel(), m.hash))) as any)?.code).toBe('permission_denied');
-    expect(['repair-previews', 'reconciliation-previews'].filter(name => existsSync(join(root, '.gbrain', name)))).toEqual([]);
-    rmSync(join(root, '.gbrain'), { recursive: true, force: true });
+    expect(['repair-previews', 'reconciliation-previews'].filter(name => existsSync(join(root, '.tenxbrain', name)))).toEqual([]);
+    rmSync(join(root, '.tenxbrain'), { recursive: true, force: true });
     const narrow = await registerLocalWriter(engine, 'cli', { sourceIds: ['*'], operations: null, scopes: ['read', 'write'], slugPrefixes: ['notes/'] }, true);
     const asNarrow = <T>(run: () => Promise<T>) => withVerifiedLocalRegistration(engine, narrow, run);
     const result = await asNarrow(() => previewFileDriftClass(engine, scope, sel(), { remote: false }));
@@ -334,7 +334,7 @@ describe.each(testBackends())('whole-class file-drift on a read-only mirror (%s)
     const error: any = await apply(ctx, m.hash).then(() => null, e => e);
     expect(error?.code).toBe('class_manifest_stale');
     expect(error.message).toContain('1 page(s) or their pins differ');
-    expect(error.suggestion).toContain('gbrain repair file-drift --source default --held --side unknown --prefer file --whole-class');
+    expect(error.suggestion).toContain('tenxbrain repair file-drift --source default --held --side unknown --prefer file --whole-class');
     expect(await body(engine, 'notes/n00')).toBe('An old database body.');
     expect((await engine.executeRaw('SELECT 1 FROM op_checkpoints WHERE op=$1', [CLASS_PROGRESS_OP])).length).toBe(0);
   }, { ...db(), setup: setup(2) }), 300_000);
@@ -347,9 +347,9 @@ describe.each(testBackends())('whole-class file-drift on a read-only mirror (%s)
   }, { ...db() }), 120_000);
 
   test('a repo-less brain has no held pages: the preview says so and refuses nothing', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-whole-class-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-whole-class-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
         const { engine, close } = await isolatedSharedSkillsEngine(databaseUrl);
         try {
           expect((await engine.executeRaw<{ local_path: string | null }>("SELECT local_path FROM sources WHERE id='default'"))[0]?.local_path ?? null).toBeNull();

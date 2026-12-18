@@ -32,10 +32,10 @@ function ctxFor(args: string[]): DoctorContext {
   };
 }
 
-/** A GBRAIN_HOME parent whose install receipt names `ws`, with one push-status record. */
+/** A TENX_HOME parent whose install receipt names `ws`, with one push-status record. */
 function bootstrapHome(ws: string, pushStatus: object): string {
-  const parent = tmp('gbrain-8990-home-');
-  const dir = join(parent, '.gbrain', 'bootstrap');
+  const parent = tmp('tenxbrain-8990-home-');
+  const dir = join(parent, '.tenxbrain', 'bootstrap');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'receipt.json'), JSON.stringify({
     receipt_version: 1, workspace_dir: ws, source_id: 'workspace', agent_name: 'Testy', created_at: new Date().toISOString(),
@@ -47,7 +47,7 @@ function bootstrapHome(ws: string, pushStatus: object): string {
 
 /** A `git` on PATH that ignores SIGTERM and waits on a 6 s child of its own, recording both pids. */
 function hangingGit(): { bin: string; pids: string } {
-  const bin = tmp('gbrain-8990-bin-');
+  const bin = tmp('tenxbrain-8990-bin-');
   const pids = join(bin, 'pids');
   writeFileSync(join(bin, 'git'), `#!/bin/sh\ntrap '' TERM\necho $$ >> '${pids}'\nsleep 6 &\necho $! >> '${pids}'\nwait\n`, { mode: 0o755 });
   return { bin, pids };
@@ -60,10 +60,10 @@ for (const [label, status] of [
   ['recorded push failure, superseded probe', (ws: string) => ({ ts: STALE_TS, ok: false, reason: 'push_failed', repoRoot: ws })],
 ] as const) {
   test(`#8990: a git call that hangs (${label}) is killed at the entry deadline and leaves no child running`, async () => {
-    const ws = tmp('gbrain-8990-ws-');
+    const ws = tmp('tenxbrain-8990-ws-');
     const parent = bootstrapHome(ws, status(ws));
     const { bin, pids } = hangingGit();
-    await withEnv({ PATH: `${bin}:${process.env.PATH}`, GBRAIN_HOME: parent }, async () => {
+    await withEnv({ PATH: `${bin}:${process.env.PATH}`, TENX_HOME: parent }, async () => {
       const started = Date.now();
       const checks = await runDoctorRegistry(ctxFor(['--json', '--budget-ms', '1000']), [bootstrapChecksEntry]);
       expect(Date.now() - started).toBeLessThan(1_000 + 400);
@@ -78,9 +78,9 @@ for (const [label, status] of [
 }
 
 test('#8990: a probe whose output passes 1 MiB reads as absent and is killed', async () => {
-  const bin = tmp('gbrain-8990-flood-');
+  const bin = tmp('tenxbrain-8990-flood-');
   const pids = join(bin, 'pids');
-  writeFileSync(join(bin, 'flood'), `#!/bin/sh\necho $$ >> '${pids}'\nexec yes '0 * * * * gbrain sync --all'\n`, { mode: 0o755 });
+  writeFileSync(join(bin, 'flood'), `#!/bin/sh\necho $$ >> '${pids}'\nexec yes '0 * * * * tenxbrain sync --all'\n`, { mode: 0o755 });
   const started = Date.now();
   const out = await localProbe(Date.now() + 4_000, join(bin, 'flood'), []);
   expect(out).toBeNull();
@@ -91,13 +91,13 @@ test('#8990: a probe whose output passes 1 MiB reads as absent and is killed', a
 }, 30_000);
 
 test('#8990: a probe that prints more than 1 MiB and exits 0 still reads as absent', async () => {
-  const bin = tmp('gbrain-8990-over-');
+  const bin = tmp('tenxbrain-8990-over-');
   writeFileSync(join(bin, 'over'), `#!/bin/sh\nyes 'abcdefg' | head -c ${2 * 1024 * 1024}\n`, { mode: 0o755 });
   expect(await localProbe(Date.now() + 4_000, join(bin, 'over'), [])).toBeNull();
 }, 30_000);
 
 test('#8990: a probe under the cap returns its whole output', async () => {
-  const bin = tmp('gbrain-8990-under-');
+  const bin = tmp('tenxbrain-8990-under-');
   const lines = Math.floor((LOCAL_PROBE_MAX_OUTPUT_BYTES - 1) / 8);
   writeFileSync(join(bin, 'under'), `#!/bin/sh\nyes 'abcdefg' | head -n ${lines}\n`, { mode: 0o755 });
   const out = await localProbe(Date.now() + 4_000, join(bin, 'under'), []);

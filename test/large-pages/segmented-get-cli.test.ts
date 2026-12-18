@@ -1,11 +1,11 @@
 /**
  * Wave B PR 2 (spec 7.2, 7.4): around_chunk_id on a segmented page and both
- * `gbrain get` paths of one.
+ * `tenxbrain get` paths of one.
  *
  * 1. Protects: around_chunk_id resolves a segmented chunk from its occurrence
  *    and segment-relative span (anchor stored_span, chunk_span holding the
  *    chunk), and a chunk whose occurrence an edit retired is revision_changed
- *    rather than a guess. The local `gbrain get` streams a segmented page
+ *    rather than a guess. The local `tenxbrain get` streams a segmented page
  *    segment by segment, byte-identical to the same page stored inline; the
  *    thin client pages it, verifies size + sha256, and prints window by window.
  * 2. Fails when: around_chunk_id falls back to the page offset or a text match,
@@ -15,7 +15,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { PGLiteEngine } from '../../src/core/pglite-engine.ts';
 import { operations, type OperationContext } from '../../src/core/operations.ts';
 import { OperationError } from '../../src/core/ops/contract.ts';
@@ -29,7 +29,7 @@ import { importSegmented } from '../helpers/segmented-privacy-fixture.ts';
 const getPage = operations.find(o => o.name === 'get_page')!;
 let engine: BrainEngine;
 
-const ctx = (remote: boolean, thinClient = false): OperationContext => ({ engine, config: {} as GBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
+const ctx = (remote: boolean, thinClient = false): OperationContext => ({ engine, config: {} as TenxBrainConfig, logger: { info() {}, warn() {}, error() {} }, dryRun: false, remote,
   sourceId: 'default', ...(remote ? { transport: 'http', thinClient, auth: { token: 'fixture', clientId: 'cli-client', principal: { kind: 'oauth_client', id: 'cli-client' },
     scopes: ['read'], sourceId: 'default', allowedSources: ['default'] } } : {}) } as unknown as OperationContext);
 const get = async (params: Record<string, unknown>, remote = false, thin = false) => await getPage.handler(ctx(remote, thin), params) as Record<string, any>;
@@ -49,7 +49,7 @@ const SLUG = 'logs/cli-segmented';
 const TWIN = 'logs/cli-inline';
 
 for (const kind of testBackends()) {
-  describe(`gbrain get and around_chunk_id on a segmented page (${kind})`, () => {
+  describe(`tenxbrain get and around_chunk_id on a segmented page (${kind})`, () => {
     let close: () => Promise<void>;
 
     beforeAll(async () => {
@@ -111,7 +111,7 @@ for (const kind of testBackends()) {
       expect((await get({ slug, body: 'window', around_chunk_id: Number(current!.id) }, true)).anchor).toBe('stored_span');
     }, 300_000);
 
-    test('local gbrain get streams the page segment by segment, byte-identical to the inline print', async () => {
+    test('local tenxbrain get streams the page segment by segment, byte-identical to the inline print', async () => {
       const e = await refusal(get({ slug: SLUG }));
       expect(e.code).toBe('page_body_segmented');
       const writes: string[] = [];

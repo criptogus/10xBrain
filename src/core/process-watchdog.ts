@@ -1,7 +1,7 @@
 /**
  * Out-of-band hard-deadline watchdog (#1633).
  *
- * THE PROBLEM. A `gbrain sync` that spins (e.g. synchronous catastrophic-regex
+ * THE PROBLEM. A `tenxbrain sync` that spins (e.g. synchronous catastrophic-regex
  * in pack link-inference) STARVES the main event loop. When the loop never
  * yields, the SIGTERM handler (process-cleanup.ts) can't run, a `--timeout`
  * `setTimeout` can't fire, and the abort-flag checks between import iterations
@@ -334,7 +334,7 @@ export function installProcessWatchdog(opts: ProcessWatchdogOpts): WatchdogHandl
  * The hard-deadline watchdog above bounds TOTAL wall-clock time — right for a
  * bounded batch (`sync`), wrong for a long-lived server whose legitimate
  * lifetime is unbounded. What a server needs bounded is main-loop
- * RESPONSIVENESS: `gbrain serve --http` wedged in a synchronous spin (ReDoS,
+ * RESPONSIVENESS: `tenxbrain serve --http` wedged in a synchronous spin (ReDoS,
  * runaway parse) stops answering requests AND stops being able to run its own
  * SIGTERM cleanup, holding the PGLite write lock hostage exactly like the
  * #1633 sync incident.
@@ -354,12 +354,12 @@ export function installProcessWatchdog(opts: ProcessWatchdogOpts): WatchdogHandl
  * and forgives — a fresh full stall window is required post-wake.
  * ———————————————————————————————————————————————————————————————————————— */
 
-/** Env knob for `gbrain serve --http` (opt-in; ms; 0/unset = off).
+/** Env knob for `tenxbrain serve --http` (opt-in; ms; 0/unset = off).
  * Large PGLite brains routinely hold the loop synchronously for tens of
  * seconds (WASM checkpoint, vacuum, big JSON parse) — prefer a value well
  * above the floor there (e.g. 60000+) so legitimate pauses never SIGTERM a
  * healthy server. */
-export const SERVE_STALL_WATCHDOG_ENV = 'GBRAIN_SERVE_STALL_WATCHDOG_MS';
+export const SERVE_STALL_WATCHDOG_ENV = 'TENX_SERVE_STALL_WATCHDOG_MS';
 
 /**
  * Floor for the env-configured stall threshold. A legitimate serve pauses the
@@ -415,7 +415,7 @@ export function stallCheckSawSuspend(checkGapMs: number, checkIntervalMs: number
 }
 
 /**
- * Resolve GBRAIN_SERVE_STALL_WATCHDOG_MS to a stall threshold in ms.
+ * Resolve TENX_SERVE_STALL_WATCHDOG_MS to a stall threshold in ms.
  * Returns 0 for "off". Lenient (warn + off) rather than throw, matching the
  * boot-timeout env posture in serve.ts: a typo'd escape hatch must never
  * become a process-killer of its own.

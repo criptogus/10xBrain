@@ -1,18 +1,18 @@
 /**
- * `gbrain git commit-push` (#6530): the one way an agent, cron or skill
+ * `tenxbrain git commit-push` (#6530): the one way an agent, cron or skill
  * commits and pushes in a brain checkout that other writers share. DB-free
  * and trusted-local only (it pushes with this host's git credentials); the
  * protocol lives in src/core/git/commit-push.ts.
  *
- *   gbrain git commit-push [--path <dir>] -m <msg> [--json] [--] <paths…>
- *   gbrain git commit-push --push-only [--keep-checkout] [--path <dir>] [--expect-remote <sha> --resolve <p>=ours|theirs|file:<f>…]
- *   gbrain git commit-push --pull [--path <dir>] [--require-clean]
- *   gbrain git commit-push --untrack [--path <dir>] -m <msg> [--] <paths…>
- *   gbrain git commit-push --dry-run [--untrack] [--path <dir>] [-m <msg>] [--] <paths…>
- *   gbrain git commit-push --pending [--path <dir>] [-m <msg>]
- *   gbrain git guard [--install | --uninstall] [--path <dir>] [--json]
- *   gbrain git scan [--path <dir>] [--from <rev>] [--to <rev>] [--scan-timeout <s>] [--json]
- *   gbrain git redact-unpushed [--source <id> | --path <dir>] [--apply --expect <hash>] [--json]
+ *   tenxbrain git commit-push [--path <dir>] -m <msg> [--json] [--] <paths…>
+ *   tenxbrain git commit-push --push-only [--keep-checkout] [--path <dir>] [--expect-remote <sha> --resolve <p>=ours|theirs|file:<f>…]
+ *   tenxbrain git commit-push --pull [--path <dir>] [--require-clean]
+ *   tenxbrain git commit-push --untrack [--path <dir>] -m <msg> [--] <paths…>
+ *   tenxbrain git commit-push --dry-run [--untrack] [--path <dir>] [-m <msg>] [--] <paths…>
+ *   tenxbrain git commit-push --pending [--path <dir>] [-m <msg>]
+ *   tenxbrain git guard [--install | --uninstall] [--path <dir>] [--json]
+ *   tenxbrain git scan [--path <dir>] [--from <rev>] [--to <rev>] [--scan-timeout <s>] [--json]
+ *   tenxbrain git redact-unpushed [--source <id> | --path <dir>] [--apply --expect <hash>] [--json]
  */
 import { existsSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
@@ -35,15 +35,15 @@ import { rangeSecretRefusal, scanRange } from '../core/git/range-secret-scan.ts'
 import { canonicalFilesystemPath, checkoutGitMetadata, managedRootMarkerFor, registeredManagedRootRecords } from '../core/persistence/root-registry.ts';
 import { findCanonicalDuplicateOrigin } from '../core/git/remote-origin.ts';
 
-const HELP = `Usage: gbrain git commit-push [--path <dir>] -m <msg> [--json] [--] <paths...>
-       gbrain git commit-push --push-only [--path <dir>] [--branch <b>]
-       gbrain git commit-push --push-only [--keep-checkout] [--path <dir>] --expect-remote <sha> --resolve <path>=ours|theirs|file:<file>...
-       gbrain git commit-push --pull [--path <dir>] [--require-clean]
-       gbrain git commit-push --pending [--path <dir>] [-m <msg>]
-       gbrain git commit-push --untrack [--path <dir>] -m <msg> [--] <paths...>
-       gbrain git guard [--install | --uninstall] [--path <dir>] [--json]
-       gbrain git scan [--path <dir>] [--from <rev>] [--to <rev>] [--scan-timeout <s>] [--json]
-       gbrain git redact-unpushed [--source <id> | --path <dir>] [--apply --expect <hash>] [--json]
+const HELP = `Usage: tenxbrain git commit-push [--path <dir>] -m <msg> [--json] [--] <paths...>
+       tenxbrain git commit-push --push-only [--path <dir>] [--branch <b>]
+       tenxbrain git commit-push --push-only [--keep-checkout] [--path <dir>] --expect-remote <sha> --resolve <path>=ours|theirs|file:<file>...
+       tenxbrain git commit-push --pull [--path <dir>] [--require-clean]
+       tenxbrain git commit-push --pending [--path <dir>] [-m <msg>]
+       tenxbrain git commit-push --untrack [--path <dir>] -m <msg> [--] <paths...>
+       tenxbrain git guard [--install | --uninstall] [--path <dir>] [--json]
+       tenxbrain git scan [--path <dir>] [--from <rev>] [--to <rev>] [--scan-timeout <s>] [--json]
+       tenxbrain git redact-unpushed [--source <id> | --path <dir>] [--apply --expect <hash>] [--json]
 
 Commit only the named paths and push them, safely, in a checkout other agents
 share: a short commit lock and a separate push lock per checkout, no
@@ -62,7 +62,7 @@ Flags:
   --branch <name>     With --push-only: publish HEAD to this remote branch (one exact name).
   --keep-checkout     With --push-only: never move the checkout and skip its pre-push hook. The one
                       publish allowed in a managed canonical worktree (its Git effects' integrate_conflict
-                      fix); gbrain sources refresh brings the merged remote files in afterwards.
+                      fix); tenxbrain sources refresh brings the merged remote files in afterwards.
   --scan-secrets      Accepted for older scripts: every push scans what the unpublished commits add
                       (messages, added lines, merge resolutions) and refuses publish_secret_found on a finding.
   --scan-timeout <s>  The secret scan's time budget in seconds (default 300); a first push of a long
@@ -76,13 +76,13 @@ Flags:
   --resolve <p>=<v>   After integrate_conflict: which side wins for path p (ours, theirs, file:<merged copy>).
   --expect-remote <sha>  Required with --resolve: the remote commit the choice was made against
                       (printed by integrate_conflict); a remote that moved since is reported again.
-  --pending           Commit the write-through files gbrain wrote but could not commit (the pending
+  --pending           Commit the write-through files tenxbrain wrote but could not commit (the pending
                       ledger doctor's dirty_age reports), then push.
   --allow-outside-source-root  Commit and publish files outside the checkout's source root(s)
-                      (git config gbrain.sourceRoot); only after the user agrees.
+                      (git config tenxbrain.sourceRoot); only after the user agrees.
   --untrack           Remove the named paths from Git (git rm --cached), keeping the files on disk; a
                       directory untracks every file Git holds under it. In a managed canonical worktree
-                      only files under a storage.db_only dir that gbrain.yml at HEAD declares and
+                      only files under a storage.db_only dir that tenxbrain.yml at HEAD declares and
                       .gitignore ignores; it commits there and never pushes.
   --dry-run           Print the paths, branch and lock that would be used, and the marker that makes the
                       checkout a managed canonical worktree (or none); take no lock, write nothing.
@@ -95,25 +95,25 @@ directory. Exit 0 on pushed, committed_local, nothing_to_commit, push_deferred a
 pushed_checkout_lagging (a notice names the blocking files); 4 when the commit is local but no push was
 confirmed (push_unconfirmed); 1 on other failures, each with an "Error [<code>]" line. Guide: docs/guides/shared-checkout-git.md
 
-gbrain git guard [--install | --uninstall]: the opt-in commit guard, a local
+tenxbrain git guard [--install | --uninstall]: the opt-in commit guard, a local
 prepare-commit-msg hook that refuses commits in this checkout not made through
-gbrain (git commit, -a and --no-verify included; merges and commits that finish a
+tenxbrain (git commit, -a and --no-verify included; merges and commits that finish a
 merge, cherry-pick, revert or rebase pass). A person bypasses it once with
-GBRAIN_COMMIT_GUARD=off git <command>. Without a flag it prints whether the guard
+TENX_COMMIT_GUARD=off git <command>. Without a flag it prints whether the guard
 is installed.
 
-gbrain git scan: the secret scan a push runs, over --from..--to (default: the
-upstream as last fetched, ..HEAD), with the checkout's .gbrain-scan-allow. It
+tenxbrain git scan: the secret scan a push runs, over --from..--to (default: the
+upstream as last fetched, ..HEAD), with the checkout's .tenxbrain-scan-allow. It
 fetches, locks, writes and pushes nothing. It prints what a push would refuse
 (would_refuse) and each finding's path, line, rule, commit and fingerprint, never
-the value; a finding's fingerprint line in .gbrain-scan-allow accepts that value.
+the value; a finding's fingerprint line in .tenxbrain-scan-allow accepts that value.
 Exit 0 when the scan ran, whatever it found.
 
-gbrain git redact-unpushed: what a publish does (secrets.on_push redact, the
+tenxbrain git redact-unpushed: what a publish does (secrets.on_push redact, the
 default) with values the scan names in the checked-out branch's unpushed commits:
 lists the files, messages and held-back paths and a preview hash, writing nothing.
 --apply --expect <hash> rebuilds the commits now with secret store markers (the
-originals go to the store), keeps the old ones under refs/gbrain/backup/, and does
+originals go to the store), keeps the old ones under refs/tenxbrain/backup/, and does
 not push. Commits a remote-tracking ref reaches are never rewritten. Guide:
 docs/guides/shared-checkout-git.md#publish_secret_redacted`;
 
@@ -187,12 +187,12 @@ function parseResolutions(specs: string[]): Map<string, Resolution> {
 
 /**
  * #8662: on a host whose brain records its source checkouts, a checkout resolved from the working directory that is none of
- * them and carries no mark of a gbrain brain checkout is refused before anything is staged (a wrapper that changed into
- * another repository). A legacy source is not in that record, so `gbrain sources harden`'s marks admit it: a
- * gbrain.sourceRoot or gbrain.cliPath entry, or the committed scripts/brain-commit-push.sh (whose own calls pass no --path).
+ * them and carries no mark of a tenxbrain brain checkout is refused before anything is staged (a wrapper that changed into
+ * another repository). A legacy source is not in that record, so `tenxbrain sources harden`'s marks admit it: a
+ * tenxbrain.sourceRoot or tenxbrain.cliPath entry, or the committed scripts/brain-commit-push.sh (whose own calls pass no --path).
  * An explicit --path names its checkout and is not checked here. GST-1623: a registered checkout must contain the resolved
  * one, or be a directory of it that its HEAD tracks; a repository that only encloses a registered checkout (a nested clone)
- * is not a source checkout, even with the stale marker an older gbrain wrote in its git dir (#7988).
+ * is not a source checkout, even with the stale marker an older tenxbrain wrote in its git dir (#7988).
  */
 function assertSourceCheckout(repo: string, opts: { explicitPath?: boolean } = {}): void {
   const registered = registeredManagedRootRecords();
@@ -211,12 +211,12 @@ function assertSourceCheckout(repo: string, opts: { explicitPath?: boolean } = {
   if (duplicate) {
     throw opError('checkout_not_a_source',
       `${repo} is not the canonical source checkout of this brain: it shares Git origin ${duplicate.origin} with registered canonical checkout ${duplicate.root}${duplicate.source_id ? ` (${duplicate.source_id})` : ''}${duplicate.sparse ? ' and is a sparse checkout' : ''}. Nothing was staged.`,
-      `Pass the registered canonical checkout with --path ${duplicate.root}, for example gbrain git commit-push --path ${duplicate.root} -m <msg> -- <paths>.`,
+      `Pass the registered canonical checkout with --path ${duplicate.root}, for example tenxbrain git commit-push --path ${duplicate.root} -m <msg> -- <paths>.`,
       { detail: JSON.stringify({ reason: duplicate.sparse ? 'duplicate_origin_sparse_checkout' : 'duplicate_origin_checkout', checkout: top, canonical_root: duplicate.root, ...(duplicate.source_id ? { source_id: duplicate.source_id } : {}), origin: duplicate.origin, sparse: duplicate.sparse }),
-        fix: { argv: ['gbrain', 'git', 'commit-push', '--dry-run', '--path', duplicate.root], consent: [], actor: 'user', requires_exclusive: false,
+        fix: { argv: ['tenxbrain', 'git', 'commit-push', '--dry-run', '--path', duplicate.root], consent: [], actor: 'user', requires_exclusive: false,
           why: 'The dry run shows the registered canonical checkout, branch and lock without writing anything.',
-          user_message: `gbrain git commit-push resolved ${repo}, which is a non-canonical${duplicate.sparse ? ' sparse' : ''} duplicate clone of ${duplicate.origin} instead of registered canonical checkout ${duplicate.root}. Switch the command or script to pass --path ${duplicate.root}.`,
-          verify: { argv: ['gbrain', 'git', 'commit-push', '--dry-run', '--path', duplicate.root] },
+          user_message: `tenxbrain git commit-push resolved ${repo}, which is a non-canonical${duplicate.sparse ? ' sparse' : ''} duplicate clone of ${duplicate.origin} instead of registered canonical checkout ${duplicate.root}. Switch the command or script to pass --path ${duplicate.root}.`,
+          verify: { argv: ['tenxbrain', 'git', 'commit-push', '--dry-run', '--path', duplicate.root] },
           docs: 'docs/guides/shared-checkout-git.md#outcomes' } });
   }
   const marker = managedRootMarkerFor(repo);
@@ -224,20 +224,20 @@ function assertSourceCheckout(repo: string, opts: { explicitPath?: boolean } = {
   if (opts.explicitPath) return;
   if (existsSync(join(repo, 'scripts', 'brain-commit-push.sh'))) return;
   try {
-    execFileSync('git', ['-C', repo, 'config', '--local', '--get-regexp', `^(${SOURCE_ROOT_CONFIG}|gbrain.clipath)$`.replace(/\./g, '\\.').toLowerCase()], { env: gitChildEnv({ ...GIT_ENV }), stdio: ['ignore', 'pipe', 'ignore'] });
+    execFileSync('git', ['-C', repo, 'config', '--local', '--get-regexp', `^(${SOURCE_ROOT_CONFIG}|tenxbrain.clipath)$`.replace(/\./g, '\\.').toLowerCase()], { env: gitChildEnv({ ...GIT_ENV }), stdio: ['ignore', 'pipe', 'ignore'] });
     return;
   } catch { /* no marker */ }
   const first = registered[0]!.root;
   const listed = registered.slice(0, 5).map(record => `${record.root}${record.source_id ? ` (${record.source_id})` : ''}`).join(', ') + (registered.length > 5 ? ` and ${registered.length - 5} more` : '');
   throw opError('checkout_not_a_source', `${repo} is not a source checkout of this brain; its source checkouts on this host are ${listed}. Nothing was staged.`,
-    `Pass the brain checkout with an absolute --path, for example gbrain git commit-push --path ${first} -m <msg> -- <paths>; a script or cron wrapper that changes directory first must name it the same way.`,
-    { fix: { argv: ['gbrain', 'git', 'commit-push', '--dry-run', '--path', first], consent: [], actor: 'user', requires_exclusive: false,
+    `Pass the brain checkout with an absolute --path, for example tenxbrain git commit-push --path ${first} -m <msg> -- <paths>; a script or cron wrapper that changes directory first must name it the same way.`,
+    { fix: { argv: ['tenxbrain', 'git', 'commit-push', '--dry-run', '--path', first], consent: [], actor: 'user', requires_exclusive: false,
       why: 'The dry run shows the checkout, branch and lock commit-push uses with that --path, writing nothing.',
-      user_message: `gbrain git commit-push resolved ${repo}, which is not one of this brain's source checkouts (${listed}). Change the script or wrapper that ran it to pass --path with the absolute brain checkout.`,
-      verify: { argv: ['gbrain', 'git', 'commit-push', '--dry-run', '--path', first] } } });
+      user_message: `tenxbrain git commit-push resolved ${repo}, which is not one of this brain's source checkouts (${listed}). Change the script or wrapper that ran it to pass --path with the absolute brain checkout.`,
+      verify: { argv: ['tenxbrain', 'git', 'commit-push', '--dry-run', '--path', first] } } });
 }
 
-/** `gbrain git scan`: the push's secret scan over a range, read-only, so an operator can see what a push would refuse. */
+/** `tenxbrain git scan`: the push's secret scan over a range, read-only, so an operator can see what a push would refuse. */
 function runScan(p: Parsed): number {
   const repo = checkoutRoot(p.path ?? process.cwd());
   if (p.scanTimeout !== undefined && !/^[1-9]\d{0,5}$/.test(p.scanTimeout)) {
@@ -251,14 +251,14 @@ function runScan(p: Parsed): number {
   const to = rev(p.to ?? 'HEAD', '--to');
   const timeoutMs = p.scanTimeout ? Number(p.scanTimeout) * 1000 : undefined;
   const started = Date.now();
-  const scan = scanRange(repo, from, to, timeoutMs, line => process.stderr.write(`[gbrain] ${line}\n`));
+  const scan = scanRange(repo, from, to, timeoutMs, line => process.stderr.write(`[tenxbrain] ${line}\n`));
   const refusal = rangeSecretRefusal(repo, from, to, scan, { timeoutMs });
   const commits = Number(execFileSync('git', ['-C', repo, 'rev-list', '--count', `${from}..${to}`], { env: gitChildEnv({ ...GIT_ENV }) }).toString().trim());
   const seconds = Math.round((Date.now() - started) / 100) / 10;
   const items = [...scan.findings.map(f => `  ${f.commit.slice(0, 7)} ${f.path}:${f.line} ${f.pattern} ${f.fingerprint}`),
     ...scan.unscanned.map(u => `  ${u.commit.slice(0, 7)} ${u.path} too large to scan`), ...scan.gate_changes.map(g => `  ${g.commit.slice(0, 7)} ${g.path} changes what the scan sees`),
-    ...(scan.allowed ?? []).map(a => `  ${a.commit.slice(0, 7)} ${a.path}:${a.line} ${a.pattern} allowed by .gbrain-scan-allow line: ${a.entry}`),
-    ...(scan.allowlist_problems ?? []).map(p => `  .gbrain-scan-allow line ${p.entry}: ${p.problem}`)];
+    ...(scan.allowed ?? []).map(a => `  ${a.commit.slice(0, 7)} ${a.path}:${a.line} ${a.pattern} allowed by .tenxbrain-scan-allow line: ${a.entry}`),
+    ...(scan.allowlist_problems ?? []).map(p => `  .tenxbrain-scan-allow line ${p.entry}: ${p.problem}`)];
   emit(p.json, { repo, from, to, commits, seconds, would_refuse: refusal?.code ?? null, findings: scan.findings, unscanned: scan.unscanned, gate_changes: scan.gate_changes,
     allowed: scan.allowed ?? [], allowlist_problems: scan.allowlist_problems ?? [], unreadable: scan.unreadable ?? null }, [`scanned ${commits} commit(s) ${from.slice(0, 12)}..${to.slice(0, 12)} in ${seconds} s: ${refusal ? `a push would refuse (${refusal.code})` : 'a push would not refuse'}`,
     ...(scan.unreadable !== undefined ? [`  not read in full: ${scan.unreadable}`] : []), ...items].join('\n'));
@@ -319,13 +319,13 @@ async function withLocalBrain<T>(fn: (engine: BrainEngine) => Promise<T>, timeou
 }
 
 /**
- * `gbrain git redact-unpushed` (GST-2988): what a publish's redaction would do to the checked-out branch's unpushed
+ * `tenxbrain git redact-unpushed` (GST-2988): what a publish's redaction would do to the checked-out branch's unpushed
  * commits (read-only preview with a hash), or, with --apply --expect <hash>, do it now without pushing.
  */
 async function runRedactUnpushed(p: Parsed): Promise<number> {
   const { redactUnpushed, spoolSealer } = await import('../core/git/redact-unpushed.ts');
   const { allowedLocally } = await import('../core/secret-store/spool.ts');
-  if (p.apply && !p.expect) throw opError('commit_paths_invalid', '--apply needs --expect <hash> from the preview.', `Preview first: gbrain git redact-unpushed ${p.source ? `--source ${p.source}` : '--path <dir>'}`);
+  if (p.apply && !p.expect) throw opError('commit_paths_invalid', '--apply needs --expect <hash> from the preview.', `Preview first: tenxbrain git redact-unpushed ${p.source ? `--source ${p.source}` : '--path <dir>'}`);
   let dir = p.path;
   if (!dir && p.source) {
     const rows = await withLocalBrain(engine => engine.executeRaw<{ local_path: string | null }>('SELECT local_path FROM sources WHERE id=$1', [p.source]));
@@ -339,7 +339,7 @@ async function runRedactUnpushed(p: Parsed): Promise<number> {
   if (!p.apply) {
     const preview = redactUnpushed(repo, { base, allowed: allowedLocally, sourceId: p.source ?? null });
     if (!preview) { emit(p.json, { repo, base, redact: false }, `nothing to redact: the unpushed commits in ${repo} hold no value the scan names`); return 0; }
-    const apply = ['gbrain', 'git', 'redact-unpushed', ...target, '--apply', '--expect', preview.hash];
+    const apply = ['tenxbrain', 'git', 'redact-unpushed', ...target, '--apply', '--expect', preview.hash];
     emit(p.json, { ...preview, apply }, [`${preview.commits} unpushed commit(s) on ${preview.branch} would be rebuilt (preview ${preview.hash}); nothing was written`,
       ...preview.paths.map(x => `  ${x.path}: ${x.spans} value(s) replaced by store markers`), ...preview.messages.map(sha => `  commit message of ${sha.slice(0, 12)}`),
       ...preview.held.map(h => `  ${h.path}: held back (${h.reason})`), ...(preview.signed.length ? [`  ${preview.signed.length} signed commit(s) lose their signature`] : []),
@@ -349,8 +349,8 @@ async function runRedactUnpushed(p: Parsed): Promise<number> {
   const outcome = redactUnpushed(repo, { base, sealer: spoolSealer(repo, p.source ?? null), expect: p.expect, sourceId: p.source ?? null });
   if (!outcome || !('redacted' in outcome)) { emit(p.json, { repo, base, redact: false }, 'nothing to redact'); return 0; }
   await withLocalBrain(async engine => (await import('../core/git/redact-finish.ts')).settlePublishRedactions(engine, repo));
-  emit(p.json, { ...outcome, pushed: false }, [`rebuilt ${outcome.rebuilt} commit(s): ${outcome.old_head.slice(0, 12)} -> ${outcome.new_head.slice(0, 12)}; ${outcome.values} value(s) sealed; nothing pushed (gbrain git commit-push --push-only publishes it)`,
-    ...outcome.notices.map(n => `[gbrain notice] ${n.code}: ${n.why}`)].join('\n'));
+  emit(p.json, { ...outcome, pushed: false }, [`rebuilt ${outcome.rebuilt} commit(s): ${outcome.old_head.slice(0, 12)} -> ${outcome.new_head.slice(0, 12)}; ${outcome.values} value(s) sealed; nothing pushed (tenxbrain git commit-push --push-only publishes it)`,
+    ...outcome.notices.map(n => `[tenxbrain notice] ${n.code}: ${n.why}`)].join('\n'));
   return 0;
 }
 
@@ -368,8 +368,8 @@ export async function runGit(args: string[]): Promise<number> {
     if (p.sub === 'guard') return runGuard(p);
     if (p.sub === 'scan') return runScan(p);
     if (p.sub === 'redact-unpushed') return await runRedactUnpushed(p);
-    if (p.sub !== 'commit-push') throw opError('commit_paths_invalid', `Unknown subcommand: gbrain git ${p.sub}.`, HELP.split('\n')[0]);
-    if (p.install || p.uninstall) throw opError('commit_paths_invalid', '--install and --uninstall belong to gbrain git guard.', 'Run gbrain git guard --install.');
+    if (p.sub !== 'commit-push') throw opError('commit_paths_invalid', `Unknown subcommand: tenxbrain git ${p.sub}.`, HELP.split('\n')[0]);
+    if (p.install || p.uninstall) throw opError('commit_paths_invalid', '--install and --uninstall belong to tenxbrain git guard.', 'Run tenxbrain git guard --install.');
     const repo = checkoutRoot(p.path ?? process.cwd());
     assertSourceCheckout(repo, { explicitPath: Boolean(p.path) });
     const cwd = p.path ? realpathSync(p.path) : process.cwd();
@@ -410,18 +410,18 @@ export async function runGit(args: string[]): Promise<number> {
       const r = pullShared(repo, { requireClean: p.requireClean });
       emit(json, { ...r, repo }, r.status === 'advanced' ? `advanced ${r.from!.slice(0, 7)}→${r.to!.slice(0, 7)}${r.merged ? ' (merged)' : ''}`
         : r.status === 'lagging' ? `not advanced: ${r.reason}` : r.status === 'skipped_dirty' ? 'skipped: the checkout has local edits (--require-clean)' : r.status.replace('_', ' '));
-      if (r.status === 'lagging' && !json) process.stderr.write(`[gbrain notice] checkout not advanced: ${r.reason}. Rerun --pull once those edits are committed.\n`);
+      if (r.status === 'lagging' && !json) process.stderr.write(`[tenxbrain notice] checkout not advanced: ${r.reason}. Rerun --pull once those edits are committed.\n`);
       return 0;
     }
 
     const result = commitAndPush({
       repo, cwd, paths: p.paths, pushOnly: p.pushOnly, advanceOnlyWhenClean: p.requireClean,
-      message: p.pending ? p.message ?? 'gbrain: commit pending write-through files' : p.message,
+      message: p.pending ? p.message ?? 'tenxbrain: commit pending write-through files' : p.message,
       ...(p.pending ? { pending: true } : {}),
       ...(p.allowOutside ? { allowOutsideSourceRoot: true } : {}),
       ...(p.keepCheckout ? { keepCheckout: true } : {}),
       ...(p.scanTimeout ? { scanTimeoutMs: Number(p.scanTimeout) * 1000 } : {}),
-      scanProgress: (line: string) => process.stderr.write(`[gbrain] ${line}\n`),
+      scanProgress: (line: string) => process.stderr.write(`[tenxbrain] ${line}\n`),
       ...(p.untrack ? { untrack: true, untrackPages: await untrackPagesFor(repo, scopePaths(repo, p.paths, cwd)) } : {}),
       ...(p.branch ? { branch: p.branch } : {}),
       ...(p.resolve.length ? { resolutions: parseResolutions(p.resolve) } : {}),
@@ -433,7 +433,7 @@ export async function runGit(args: string[]): Promise<number> {
       return 0;
     }
     if (result.no_remote) {
-      emit(json, { ...result, repo }, result.committed ? `committed ${result.committed.slice(0, 7)} on ${result.branch}; not pushed: ${repo} has no Git remote (add one with git remote add origin <url>, then gbrain git commit-push --push-only)`
+      emit(json, { ...result, repo }, result.committed ? `committed ${result.committed.slice(0, 7)} on ${result.branch}; not pushed: ${repo} has no Git remote (add one with git remote add origin <url>, then tenxbrain git commit-push --push-only)`
         : `nothing to commit; not pushed: ${repo} has no Git remote`);
       return 0;
     }
@@ -441,7 +441,7 @@ export async function runGit(args: string[]): Promise<number> {
       const upstream = result.upstream;
       const state = !upstream ? `${result.branch} has no upstream`
         : result.unpublished === 0 ? `${result.branch} is on ${upstream} as last fetched`
-        : `${result.unpublished ?? 'an unknown number of'} commit(s) on ${result.branch} ${result.unpublished === null ? 'may not be' : 'are not'} on ${upstream} as last fetched; a managed checkout publishes through its owner (gbrain git commit-push --push-only --keep-checkout --scan-secrets --path ${repo} publishes them)`;
+        : `${result.unpublished ?? 'an unknown number of'} commit(s) on ${result.branch} ${result.unpublished === null ? 'may not be' : 'are not'} on ${upstream} as last fetched; a managed checkout publishes through its owner (tenxbrain git commit-push --push-only --keep-checkout --scan-secrets --path ${repo} publishes them)`;
       emit(json, { ...result, repo }, `${result.committed ? `committed ${result.committed.slice(0, 7)} on ${result.branch}` : 'nothing to commit'}; not pushed: ${state}`);
       return 0;
     }
@@ -453,14 +453,14 @@ export async function runGit(args: string[]): Promise<number> {
       result.outcome === 'nothing_to_commit' ? `nothing to commit; ${result.remote}/${result.branch} at ${short}`
         : `pushed ${short} to ${result.remote}/${result.branch}${result.integrated ? `; merged ${result.integrated} remote commit(s)` : ''}; checkout ${result.checkout}`);
     if (result.quarantined && !json) {
-      process.stderr.write(`[gbrain notice] quarantine: the remote also changed ${result.quarantined.paths.join(', ')}; its version was published and this machine's version is kept under ${result.quarantined.ref}. gbrain doctor lists it (quarantined_changes).\n`);
+      process.stderr.write(`[tenxbrain notice] quarantine: the remote also changed ${result.quarantined.paths.join(', ')}; its version was published and this machine's version is kept under ${result.quarantined.ref}. tenxbrain doctor lists it (quarantined_changes).\n`);
     }
-    if (!json) for (const n of result.notices ?? []) process.stderr.write(`[gbrain notice] ${n.code}: ${n.why}\n`);
+    if (!json) for (const n of result.notices ?? []) process.stderr.write(`[tenxbrain notice] ${n.code}: ${n.why}\n`);
     if (result.superseded_remote_paths && !json) {
-      process.stderr.write(`[gbrain notice] kept this machine's version of ${result.superseded_remote_paths.join(', ')}: the remote held a version this checkout had already replaced. See docs/guides/shared-checkout-git.md#conflicts.\n`);
+      process.stderr.write(`[tenxbrain notice] kept this machine's version of ${result.superseded_remote_paths.join(', ')}: the remote held a version this checkout had already replaced. See docs/guides/shared-checkout-git.md#conflicts.\n`);
     }
     if (result.outcome === 'pushed_checkout_lagging' && !json) {
-      process.stderr.write(`[gbrain notice] the push landed but this checkout was not advanced: ${result.lagging_reason}. The next commit-push or --pull catches it up.\n`);
+      process.stderr.write(`[tenxbrain notice] the push landed but this checkout was not advanced: ${result.lagging_reason}. The next commit-push or --pull catches it up.\n`);
     }
     return 0;
   } catch (e) {
@@ -499,7 +499,7 @@ function runGuard(p: Parsed): number {
   const s = p.install ? installGuard(repo) : p.uninstall ? uninstallGuard(repo) : { ...guardStatus(repo), changed: false };
   emit(p.json, { ...s }, p.install ? `commit guard ${s.changed ? 'installed' : 'already current'}: ${s.hook}`
     : p.uninstall ? (s.changed ? `commit guard removed: ${s.hook}` : 'commit guard was not installed')
-    : s.installed ? `commit guard installed: ${s.hook}` : s.foreign ? `not installed; ${s.hook} is another tool's hook` : 'commit guard not installed (gbrain git guard --install)');
+    : s.installed ? `commit guard installed: ${s.hook}` : s.foreign ? `not installed; ${s.hook} is another tool's hook` : 'commit guard not installed (tenxbrain git guard --install)');
   return 0;
 }
 

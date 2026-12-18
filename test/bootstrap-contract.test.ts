@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 function workspace(agents = '# AGENTS\n\n## Per-message gates\n\n**Gate 3 — Entity lookup (brain first).**\n'): string {
-  const ws = mkdtempSync(join(tmpdir(), 'gbrain-writeback-contract-'));
+  const ws = mkdtempSync(join(tmpdir(), 'tenxbrain-writeback-contract-'));
   created.push(ws);
   writeFileSync(join(ws, 'AGENTS.md'), agents);
   return ws;
@@ -65,7 +65,7 @@ describe('bootstrap same-turn write-back contract', () => {
   });
 
   test('repair refuses to replace a symlinked AGENTS.md', () => {
-    const ws = mkdtempSync(join(tmpdir(), 'gbrain-writeback-contract-'));
+    const ws = mkdtempSync(join(tmpdir(), 'tenxbrain-writeback-contract-'));
     created.push(ws);
     const target = join(ws, 'custom-rules.md');
     writeFileSync(target, '# custom agent rules\n');
@@ -85,7 +85,7 @@ describe('bootstrap same-turn write-back contract', () => {
   test('accepts a semantically equivalent custom workspace gate', () => {
     const ws = workspace(
       '## Durable write-back\n\n' +
-        'Use same-turn GBrain write-back for durable learning. Run `gbrain remember` with provenance, then verify it.\n',
+        'Use same-turn TenxBrain write-back for durable learning. Run `tenxbrain remember` with provenance, then verify it.\n',
     );
     expect(auditWritebackContract(ws)).toMatchObject({ ok: true, mode: 'integrated' });
   });

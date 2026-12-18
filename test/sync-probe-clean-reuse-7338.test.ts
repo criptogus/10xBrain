@@ -26,7 +26,7 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const RACY_WAIT_MS = 2_100;
 
 function repo(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'gbrain-clean-reuse-'));
+  const root = mkdtempSync(join(tmpdir(), 'tenxbrain-clean-reuse-'));
   dirs.push(root);
   git(root, 'init', '-q');
   git(root, 'config', 'user.email', 'writer@example.invalid');

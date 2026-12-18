@@ -1,5 +1,5 @@
 /**
- * Refactor wave 1 (W0): `gbrain doctor --json` goldens on PGLite.
+ * Refactor wave 1 (W0): `tenxbrain doctor --json` goldens on PGLite.
  *
  * Real CLI subprocesses (the path agents and smoke tests consume), hermetic
  * env from test/helpers/doctor-json-golden.ts, normalizer `doctor-json-v1`.
@@ -7,7 +7,7 @@
  * normalize to identical bytes (expectNormalizerStable) before it is compared.
  *
  * Variants:
- *   - pglite-fresh:     `gbrain init --pglite --no-embedding`, then doctor --json
+ *   - pglite-fresh:     `tenxbrain init --pglite --no-embedding`, then doctor --json
  *   - pglite-fast:      same home, doctor --json --fast (DB checks skipped)
  *   - pglite-degraded:  same home, config declares openai:text-embedding-3-large
  *                       at 3072 dims (no key, column is vector(1024)) — warns
@@ -27,9 +27,9 @@ import {
   makeDoctorHome,
   networkAttempts,
   patchConfig,
-  runGbrain,
+  runtenxbrain,
   type DoctorHome,
-  type GbrainRun,
+  type tenxbrainRun,
 } from './helpers/doctor-json-golden.ts';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,45 +46,45 @@ function home(prefix: string): DoctorHome {
   return h;
 }
 
-type Captures = Record<string, GbrainRun>;
+type Captures = Record<string, tenxbrainRun>;
 const ALL = defineNormalizer<Captures>(DOCTOR_JSON.name, (c) =>
   Object.fromEntries(Object.entries(c).map(([k, v]) => [k, DOCTOR_JSON.apply(v)])),
 );
 
 async function capturePglite(): Promise<Captures> {
   const h = home('doctor-golden-pglite');
-  const init = await runGbrain(h, ['init', '--pglite', '--no-embedding']);
-  if (init.exitCode !== 0) throw new Error(`gbrain init failed (${init.exitCode}): ${init.stderr}`);
-  const fresh = await runGbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
-  const fast = await runGbrain(h, ['doctor', '--json', '--fast', '--skills-dir', h.skillsDir]);
+  const init = await runtenxbrain(h, ['init', '--pglite', '--no-embedding']);
+  if (init.exitCode !== 0) throw new Error(`tenxbrain init failed (${init.exitCode}): ${init.stderr}`);
+  const fresh = await runtenxbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
+  const fast = await runtenxbrain(h, ['doctor', '--json', '--fast', '--skills-dir', h.skillsDir]);
   patchConfig(h, (cfg) => {
     delete cfg.embedding_disabled;
     cfg.embedding_model = 'openai:text-embedding-3-large';
     cfg.embedding_dimensions = 3072;
   });
-  const degraded = await runGbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
+  const degraded = await runtenxbrain(h, ['doctor', '--json', '--skills-dir', h.skillsDir]);
   expect(networkAttempts(h)).toEqual([]);
   return { fresh, fast, degraded };
 }
 
 async function captureEarlyStops(): Promise<Captures> {
   const empty = home('doctor-golden-noconfig');
-  const noConfig = await runGbrain(empty, ['doctor', '--json', '--skills-dir', empty.skillsDir]);
+  const noConfig = await runtenxbrain(empty, ['doctor', '--json', '--skills-dir', empty.skillsDir]);
   expect(networkAttempts(empty)).toEqual([]);
 
   const dead = home('doctor-golden-deadpg');
-  mkdirSync(join(dead.home, '.gbrain'), { recursive: true });
+  mkdirSync(join(dead.home, '.tenxbrain'), { recursive: true });
   writeFileSync(
-    join(dead.home, '.gbrain', 'config.json'),
-    JSON.stringify({ engine: 'postgres', database_url: 'postgresql://gbrain@127.0.0.1:1/gbrain' }) + '\n', /* allow-pg-url-literal */
+    join(dead.home, '.tenxbrain', 'config.json'),
+    JSON.stringify({ engine: 'postgres', database_url: 'postgresql://tenxbrain@127.0.0.1:1/tenxbrain' }) + '\n', /* allow-pg-url-literal */
   );
-  const unreachable = await runGbrain(dead, ['doctor', '--json', '--skills-dir', dead.skillsDir]);
-  const unreachableFast = await runGbrain(dead, ['doctor', '--json', '--fast', '--skills-dir', dead.skillsDir]);
+  const unreachable = await runtenxbrain(dead, ['doctor', '--json', '--skills-dir', dead.skillsDir]);
+  const unreachableFast = await runtenxbrain(dead, ['doctor', '--json', '--fast', '--skills-dir', dead.skillsDir]);
   expect(networkAttempts(dead)).toEqual([]);
   return { noConfig, unreachable, unreachableFast };
 }
 
-describe('gbrain doctor --json goldens (PGLite + early stops)', () => {
+describe('tenxbrain doctor --json goldens (PGLite + early stops)', () => {
   test('PGLite fresh / --fast / degraded config', async () => {
     const c = await expectNormalizerStable(capturePglite, ALL);
     expect(c.fresh.json).not.toBeNull();
@@ -98,10 +98,10 @@ describe('gbrain doctor --json goldens (PGLite + early stops)', () => {
   }, 240_000);
 
   test('a run slow enough to print read-heartbeat lines normalizes like a fast one', () => {
-    const start = '[gbrain] reading doctor checks; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready.';
-    const run = (stderr: string[]): GbrainRun => ({ args: ['doctor', '--json'], exitCode: 0, stdout: '{}', stderr: stderr.join('\n') + '\n', json: {}, roots: {} });
+    const start = '[tenxbrain] reading doctor checks; large brains can take minutes. Progress prints here every 10 s; the result prints on stdout when it is ready.';
+    const run = (stderr: string[]): tenxbrainRun => ({ args: ['doctor', '--json'], exitCode: 0, stdout: '{}', stderr: stderr.join('\n') + '\n', json: {}, roots: {} });
     const fast = DOCTOR_JSON.apply(run([start]));
-    const slow = DOCTOR_JSON.apply(run([start, '[gbrain] still reading doctor checks (10 s so far); no result yet.', '[gbrain] still reading doctor checks (20 s so far); no result yet.']));
+    const slow = DOCTOR_JSON.apply(run([start, '[tenxbrain] still reading doctor checks (10 s so far); no result yet.', '[tenxbrain] still reading doctor checks (20 s so far); no result yet.']));
     expect(slow).toEqual(fast);
     expect((fast as { stderr: string[] }).stderr).toEqual([start]);
   });

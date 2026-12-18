@@ -1,10 +1,10 @@
 /**
  * skillpack/registry-client.ts — fetch + cache + stale-fallback for the
- * `gbrain skillpack-registry` catalog.
+ * `tenxbrain skillpack-registry` catalog.
  *
  * The default registry lives at
- *   https://raw.githubusercontent.com/garrytan/gbrain-skillpack-registry/main/registry.json
- *   https://raw.githubusercontent.com/garrytan/gbrain-skillpack-registry/main/endorsements.json
+ *   https://raw.githubusercontent.com/garrytan/tenxbrain-skillpack-registry/main/registry.json
+ *   https://raw.githubusercontent.com/garrytan/tenxbrain-skillpack-registry/main/endorsements.json
  *
  * Offline-safe per the user's decision: when the network fetch fails (DNS
  * miss, 5xx, timeout), fall back to the on-disk cache and emit a single
@@ -22,7 +22,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'fs
 import { createHash } from 'crypto';
 import { dirname, join } from 'path';
 
-import { gbrainPath, loadConfig } from '../config.ts';
+import { tenxbrainPath, loadConfig } from '../config.ts';
 import {
   RegistrySchemaError,
   validateEndorsementsFile,
@@ -36,11 +36,11 @@ import {
 
 /** Default registry URL — the canonical Garry-controlled catalog. */
 export const DEFAULT_REGISTRY_URL =
-  'https://raw.githubusercontent.com/garrytan/gbrain-skillpack-registry/main/registry.json';
+  'https://raw.githubusercontent.com/garrytan/tenxbrain-skillpack-registry/main/registry.json';
 
 /** Default endorsements URL — sibling file in the same repo. */
 export const DEFAULT_ENDORSEMENTS_URL =
-  'https://raw.githubusercontent.com/garrytan/gbrain-skillpack-registry/main/endorsements.json';
+  'https://raw.githubusercontent.com/garrytan/tenxbrain-skillpack-registry/main/endorsements.json';
 
 /** Soft TTL: prefer cache when it's younger than this (no fetch attempt). */
 const SOFT_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -153,9 +153,9 @@ export function resolveRegistryUrl(opts: { url?: string } = {}): string {
   return DEFAULT_REGISTRY_URL;
 }
 
-/** Default cache directory under ~/.gbrain/skillpack-cache. */
+/** Default cache directory under ~/.tenxbrain/skillpack-cache. */
 function defaultCacheDir(): string {
-  return gbrainPath('skillpack-cache');
+  return tenxbrainPath('skillpack-cache');
 }
 
 /** Read a cache file from disk; null if missing or malformed. */
@@ -305,7 +305,7 @@ export async function loadRegistry(opts: LoadRegistryOptions = {}): Promise<Load
         );
         if (origin === 'cache_hard_stale') {
           process.stderr.write(
-            `[skillpack] cache is older than 7 days. When back online run \`gbrain skillpack registry --refresh\`.\n`,
+            `[skillpack] cache is older than 7 days. When back online run \`tenxbrain skillpack registry --refresh\`.\n`,
           );
         }
         return {
@@ -319,8 +319,8 @@ export async function loadRegistry(opts: LoadRegistryOptions = {}): Promise<Load
       if (err instanceof RegistryHttpStatusError) {
         if (err.status === 404) {
           const hint = url === DEFAULT_REGISTRY_URL
-            ? 'The default public skillpack registry is not published yet. Point at a custom registry with `--url <url>` (or `gbrain skillpack registry --url <url>`), or scaffold directly from git or a local path: `gbrain skillpack scaffold <owner/repo|https-url|./local-dir>`.'
-            : 'Check the registry URL, pass `--url <url>`, or update it with `gbrain skillpack registry --url <url>`.';
+            ? 'The default public skillpack registry is not published yet. Point at a custom registry with `--url <url>` (or `tenxbrain skillpack registry --url <url>`), or scaffold directly from git or a local path: `tenxbrain skillpack scaffold <owner/repo|https-url|./local-dir>`.'
+            : 'Check the registry URL, pass `--url <url>`, or update it with `tenxbrain skillpack registry --url <url>`.';
           throw new RegistryClientError(
             `skillpack registry not found (HTTP 404) at ${safeUrl}. ${hint}`,
             'registry_not_found',

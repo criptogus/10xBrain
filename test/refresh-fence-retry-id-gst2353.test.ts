@@ -23,7 +23,7 @@ import { refreshWorktree } from '../src/core/persistence/worktree-refresh.ts';
 import { _setRefreshFenceWaitForTests } from '../src/core/persistence/admission-retry.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 import { testBackends } from './helpers/test-backends.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { addMember, bindCredential } from '../src/core/access/members.ts';
 import { linkMember } from '../src/core/access/actor.ts';
@@ -177,7 +177,7 @@ test('remember with items[] names the batch request_id, never an item\'s, when t
 }), 180_000);
 
 test('memory_write is told to retry with its idempotency_key: the fix.mcp it returns is accepted and writes the fact once', () => each(async f => {
-  const provider = new GBrainOAuthProvider({ sql: sqlQueryForEngine(f.engine), transaction: fn => f.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(f.engine), transaction: fn => f.engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   await addMember(f.engine, 'alice-example');
   const client = await provider.registerClientManual('fence-qm-' + crypto.randomUUID().slice(0, 8), ['client_credentials'], 'read write', [], f.alpha);
   await bindCredential(f.engine, { kind: 'client', id: client.clientId }, { attestActor: 'qm', attestOps: ['get_write_request', 'memory_recall', 'memory_write'] });

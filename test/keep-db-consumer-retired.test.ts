@@ -1,6 +1,6 @@
 /**
  * #6712 PR 4b (design v3.2 §4): the persistence consumer no longer runs a storage.keep_db worker. A resident owner
- * (serve) idling over a source whose gbrain.yml declares keep_db prefixes, with a drifted page under them that has a
+ * (serve) idling over a source whose tenxbrain.yml declares keep_db prefixes, with a drifted page under them that has a
  * drift conflict receipt and a concept drift skip (the worker's two nominations), admits no reconcile: keep_db writes
  * are admitted only by the managed sync pass (repair/keep-db-policy.ts).
  */
@@ -25,7 +25,7 @@ const SLUG = 'concepts/alpha-example';
 
 describe('#6712 PR 4b: no keep_db worker in the consumer', () => {
   let engine: PGLiteEngine;
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-keepdb-consumer-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-keepdb-consumer-'));
   beforeAll(async () => {
     configureGateway({ embedding_model: 'openai:text-embedding-3-large', embedding_dimensions: 1536, env: {} });
     engine = new PGLiteEngine(); await engine.connect({ database_path: join(dir, 'db') }); await engine.initSchema();
@@ -36,7 +36,7 @@ describe('#6712 PR 4b: no keep_db worker in the consumer', () => {
     await engine.disconnect(); resetGateway(); rmSync(dir, { recursive: true, force: true });
   });
 
-  test('a resident serve consumer idling over a nominated keep_db drift admits no reconcile', () => withEnv({ GBRAIN_HOME: join(dir, 'home') }, async () => {
+  test('a resident serve consumer idling over a nominated keep_db drift admits no reconcile', () => withEnv({ TENX_HOME: join(dir, 'home') }, async () => {
     const root = join(dir, 'brain'); mkdirSync(root);
     execFileSync('git', ['init', '-q'], { cwd: root });
     const sourceId = `kc-${randomUUID().slice(0, 8)}`;
@@ -44,7 +44,7 @@ describe('#6712 PR 4b: no keep_db worker in the consumer', () => {
     await engine.setConfig('sync.write_through', 'true');
     await claimWorktree(engine, sourceId, root);
     await engine.executeRaw('UPDATE persistence_brain SET enabled=true WHERE singleton=1');
-    writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
+    writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  keep_db:\n    - concepts/\n');
     const ctx = { engine, sourceId, remote: false, config: { engine: engine.kind, embedding_disabled: true } as never, dryRun: false, logger } as OperationContext;
     await submitPageMutation(ctx, { operation: 'put_page', params: { slug: SLUG, content: '---\ntype: concept\ntitle: alpha\n---\nStored.\n', request_id: randomUUID() } });
     const file = join(root, `${SLUG}.md`);

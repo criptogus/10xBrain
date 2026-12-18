@@ -59,7 +59,7 @@ describe('storage_manifest doctor check', () => {
     expect(check.status).toBe('warn');
     expect(check.message).toContain('1 interim storage record(s)');
     expect(check.details).toMatchObject({ shelf: false, interim_pending: [{ source_id: 'default', count: 1 }] });
-    expect(check.fix).toMatchObject({ argv: ['gbrain', 'storage', 'adopt', '--json'], verify: { argv: ['gbrain', 'doctor', '--only', 'storage_manifest', '--json'] } });
+    expect(check.fix).toMatchObject({ argv: ['tenxbrain', 'storage', 'adopt', '--json'], verify: { argv: ['tenxbrain', 'doctor', '--only', 'storage_manifest', '--json'] } });
     expect(await engine.executeRaw('SELECT slug, updated_at::text AS at FROM pages ORDER BY slug')).toEqual(before);
 
     await call('add_tag', { slug: 'storage-manifest/dataset-a', tag: 'storage-manifest-adopted' });
@@ -71,7 +71,7 @@ describe('storage_manifest doctor check', () => {
     await call('storage_register', { card: card('dataset-a') });
     await engine.executeRaw("UPDATE pages SET frontmatter = jsonb_set(frontmatter, '{storage,restore}', '{\"skill\":\"restore-data\",\"command\":\"placeholder-command-value\"}'::jsonb) WHERE source_id='storage' AND slug='dataset-a'");
     const check = await storageManifestCheck(engine);
-    expect(check).toMatchObject({ status: 'warn', details: { invalid_cards: ['dataset-a'] }, fix: { argv: ['gbrain', 'storage-get', 'dataset-a', '--json'] } });
+    expect(check).toMatchObject({ status: 'warn', details: { invalid_cards: ['dataset-a'] }, fix: { argv: ['tenxbrain', 'storage-get', 'dataset-a', '--json'] } });
     expect(JSON.stringify(check)).not.toContain('placeholder-command-value');
   }, 30_000);
 

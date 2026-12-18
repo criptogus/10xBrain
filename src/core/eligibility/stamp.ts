@@ -124,7 +124,7 @@ function fenceRowLines(text: string): Array<{ line: number; rowNum: number; clai
 /** Whether a text holds anything a reader reads once fence rows are gone: not only a marker, fence markers, a table header or separator. */
 function holdsText(text: string): boolean {
   return text.split('\n').some((line, i) => {
-    if (!line.trim() || line.includes('gbrain:facts:') || (i === 0 && chunkFenceMarker(line))) return false;
+    if (!line.trim() || line.includes('tenxbrain:facts:') || (i === 0 && chunkFenceMarker(line))) return false;
     const cells = parseRowCells(line);
     return !(cells && (isSeparatorRow(cells) || (cells[0] === '#' && cells[1] === 'claim')));
   });
@@ -161,12 +161,12 @@ export async function dropHeldFenceRows<T extends PageRef>(engine: HeldExec, row
 
 /** Fence row numbers in a chunk's text: table rows (`| 3 | claim |…`) after a facts fence's begin marker. */
 function fenceRowNumbers(text: string | null | undefined): number[] {
-  if (!text || !text.includes('gbrain:facts:begin')) return [];
+  if (!text || !text.includes('tenxbrain:facts:begin')) return [];
   const out: number[] = [];
   let inside = false;
   for (const line of text.split('\n')) {
-    if (line.includes('gbrain:facts:begin')) { inside = true; continue; }
-    if (line.includes('gbrain:facts:end')) { inside = false; continue; }
+    if (line.includes('tenxbrain:facts:begin')) { inside = true; continue; }
+    if (line.includes('tenxbrain:facts:end')) { inside = false; continue; }
     const m = inside ? /^\|\s*(\d+)\s*\|/.exec(line) : null;
     if (m) out.push(Number(m[1]));
   }

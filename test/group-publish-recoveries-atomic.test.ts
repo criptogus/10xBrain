@@ -13,14 +13,14 @@ import { admitWrite } from '../src/core/persistence/journal.ts';
 import { admission, fixtures, initializeFixtures, selectFixtureHost, type HarnessConfig } from '../scripts/persistence/harness.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const home = mkdtempSync(join(tmpdir(), 'gbrain-group-recoveries-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-group-recoveries-'));
 const config: HarnessConfig = {
   kind: 'pglite', root: home, dataDir: join(home, 'data'), hostId: randomUUID(), seed: 6006, schedules: 0, operations: 0,
   sourceIds: ['group-recoveries'], principalIds: [randomUUID()],
 };
 let engine: BrainEngine;
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home }, async () => {
   engine = new PGLiteEngine();
   await engine.connect({ database_path: config.dataDir });
   await engine.initSchema();
@@ -30,7 +30,7 @@ beforeAll(async () => withEnv({ GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HO
 
 afterAll(async () => { await engine.disconnect(); rmSync(home, { recursive: true, force: true }); });
 
-test('a stale later recovery claim leaves every member and counter unchanged', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home }, async () => {
+test('a stale later recovery claim leaves every member and counter unchanged', async () => withEnv({ TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home }, async () => {
   const [source] = await fixtures(engine, config);
   const first = await admitWrite(engine, admission(config, source!, 'notes/first', 'first'));
   const second = await admitWrite(engine, admission(config, source!, 'notes/second', 'second'));
@@ -61,7 +61,7 @@ test('a stale later recovery claim leaves every member and counter unchanged', a
   ]);
 }), 120_000);
 
-test('a valid recovery group records every member and reserves its total', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home }, async () => {
+test('a valid recovery group records every member and reserves its total', async () => withEnv({ TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home }, async () => {
   const [source] = await fixtures(engine, config);
   const first = await admitWrite(engine, admission(config, source!, 'notes/valid-first', 'first'));
   const second = await admitWrite(engine, admission(config, source!, 'notes/valid-second', 'second'));
@@ -89,7 +89,7 @@ test('a valid recovery group records every member and reserves its total', async
   ]);
 }), 120_000);
 
-test('a missing requested counter leaves the recovery unrecorded', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home }, async () => {
+test('a missing requested counter leaves the recovery unrecorded', async () => withEnv({ TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home }, async () => {
   const [source] = await fixtures(engine, config);
   const row = await admitWrite(engine, admission(config, source!, 'notes/missing-counter', 'missing counter'));
   const token = randomUUID();
@@ -107,7 +107,7 @@ test('a missing requested counter leaves the recovery unrecorded', async () => w
   expect(await engine.executeRaw(`SELECT recovery_bytes FROM persistence_counters WHERE key='brain'`)).toEqual(before);
 }), 120_000);
 
-test('an empty counter set leaves the recovery unrecorded', async () => withEnv({ GBRAIN_HOME: home, GBRAIN_PERSISTENCE_FIXTURE_HOME: home }, async () => {
+test('an empty counter set leaves the recovery unrecorded', async () => withEnv({ TENX_HOME: home, TENX_PERSISTENCE_FIXTURE_HOME: home }, async () => {
   const [source] = await fixtures(engine, config);
   const row = await admitWrite(engine, admission(config, source!, 'notes/empty-counter-set', 'empty counter set'));
   const token = randomUUID();

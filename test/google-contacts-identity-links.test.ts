@@ -17,7 +17,7 @@ import { GOOGLE_CONTACTS_LINK_ORIGIN, googleContactsIdentityLinksValueRefusal, I
 let home: string;
 let engine: BrainEngine;
 beforeAll(async () => {
-  home = mkdtempSync(join(tmpdir(), 'gbrain-google-contact-links-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-google-contact-links-'));
   engine = await connectTemplateBrain(join(home, 'database'));
   await engine.executeRaw('UPDATE persistence_brain SET enabled=false WHERE singleton=1');
   await engine.executeRaw("INSERT INTO sources(id,name) VALUES('people-b','people-b') ON CONFLICT DO NOTHING");
@@ -39,7 +39,7 @@ async function dedupe(args: string[]): Promise<string> {
   return lines.join('\n');
 }
 
-describe('gbrain dedupe link-contacts (Google Contacts)', () => {
+describe('tenxbrain dedupe link-contacts (Google Contacts)', () => {
   test('dry run counts and writes nothing; --apply links exact email and phone matches only; reviews, reject and --unlink', async () => {
     await page('people/alice-example', 'Alice Example', { email: 'alice@example.invalid' });
     await page('people/bob-example', 'Bob Example', { phones: ['+1 555-555-0100'] });

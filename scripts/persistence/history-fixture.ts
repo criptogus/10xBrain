@@ -6,7 +6,7 @@
  * Frozen signature: `buildHistoryFixture(engine, { pages, seed, sources, worktrees })`.
  *
  * The engine must be connected, `initSchema()`d, not yet activated, and the
- * process must run under an isolated `GBRAIN_HOME` (the persistence host
+ * process must run under an isolated `TENX_HOME` (the persistence host
  * identity and worktree locks live there). The fixture registers its sources
  * in fresh durability-hardened Git checkouts under `root` (a new temporary
  * directory unless given), activates managed persistence, and writes history
@@ -23,7 +23,7 @@
  * Seeded through the narrowest real API instead:
  * - sources rows: `INSERT INTO sources` (as the gate's fixtures), then the real
  *   `claimWorktree` and `activatePersistence` (worktrees, host bindings);
- * - the OAuth client and its token: `GBrainOAuthProvider.registerClientManual`
+ * - the OAuth client and its token: `TenxBrainOAuthProvider.registerClientManual`
  *   and `exchangeClientCredentials`;
  * - the access token with unified grant columns: `mintLegacyToken`;
  * - the delayed effect: a real Git effect that failed on a stale `index.lock`
@@ -39,7 +39,7 @@ import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, rmS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrainEngine } from '../../src/core/engine.ts';
-import type { GBrainConfig } from '../../src/core/config.ts';
+import type { TenxBrainConfig } from '../../src/core/config.ts';
 import { claimWorktree, getWorktreeBinding } from '../../src/core/persistence/ownership.ts';
 import { activatePersistence } from '../../src/core/persistence/activation.ts';
 import { admitWrite } from '../../src/core/persistence/journal.ts';
@@ -47,7 +47,7 @@ import { submissionAuthority } from '../../src/core/persistence/authority.ts';
 import { requestPrincipalForContext } from '../../src/core/persistence/page-mutations.ts';
 import { disposePersistenceConsumer } from '../../src/core/persistence/service.ts';
 import { declarePersistenceProtocol } from '../../src/core/persistence/protocol.ts';
-import { GBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../../src/core/sql-query.ts';
 import { mintLegacyToken } from '../../src/core/token-mint.ts';
 import { random } from './harness.ts';
@@ -108,7 +108,7 @@ function durableGitRepo(root: string, subdirs: string[] = []): void {
   git('add', 'README.md', ...subdirs.map(sub => `${sub}/.gitkeep`)); git('commit', '-q', '-m', 'Initial');
   // The durability banner makes Git effects run real commits; with no remote the hook does nothing.
   const hook = join(root, '.git', 'hooks', 'post-commit');
-  writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+  writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
   chmodSync(hook, 0o755);
 }
 
@@ -202,14 +202,14 @@ export async function prepareTopology(engine: BrainEngine, { sources, worktrees,
   }
   assert.equal((await activatePersistence(engine, { confirmQuiesced: true })).enabled, true);
   const sql = sqlQueryForEngine(engine);
-  const provider = new GBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+  const provider = new TenxBrainOAuthProvider({ sql, transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
   const client = await provider.registerClientManual(`${prefix} fixture agent`, ['client_credentials'], 'read write', [], fixtureSources[0].id);
   const oauth = await provider.exchangeClientCredentials(client.clientId, client.clientSecret!, 'read write');
   const tokenSource = fixtureSources[Math.min(1, sources - 1)].id;
   const minted = await mintLegacyToken(engine, { name: `${prefix}-fixture-token`, scopes: ['read', 'write'], takesHolders: ['world'], sourceGrant: [tokenSource] });
   const remotes: RemoteActor[] = [{ name: 'agent-oauth', kind: 'oauth_client', sourceId: fixtureSources[0].id, token: oauth.access_token },
     { name: 'agent-token', kind: 'legacy_token', sourceId: tokenSource, token: minted.token }];
-  const world: World = { engine, config: { engine: engine.kind, embedding_disabled: true } as GBrainConfig, remotes, auth: new Map(), observations: new Map(),
+  const world: World = { engine, config: { engine: engine.kind, embedding_disabled: true } as TenxBrainConfig, remotes, auth: new Map(), observations: new Map(),
     roots: Object.fromEntries(fixtureSources.map(s => [s.id, s.root])), ...(connectorSource ? { connector: connectorSource } : {}) };
   await authenticateRemotes(world);
   return { world, checkouts, sources: fixtureSources, accessTokenId: minted.id, oauthClientId: client.clientId };
@@ -254,8 +254,8 @@ export async function buildHistoryFixture(engine: BrainEngine,
   assert(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xFFFFFFFF, 'history fixture: seed must be an unsigned 32-bit integer');
   assert(Number.isSafeInteger(worktrees) && worktrees >= 1, 'history fixture: worktrees must be >= 1');
   assert(Number.isSafeInteger(sources) && sources >= worktrees, 'history fixture: sources must be >= worktrees');
-  assert(process.env.GBRAIN_HOME, 'history fixture: run under an isolated GBRAIN_HOME');
-  const root = requestedRoot ?? mkdtempSync(join(tmpdir(), 'gbrain-history-fixture-'));
+  assert(process.env.TENX_HOME, 'history fixture: run under an isolated TENX_HOME');
+  const root = requestedRoot ?? mkdtempSync(join(tmpdir(), 'tenxbrain-history-fixture-'));
   const topology = await prepareTopology(engine, { sources, worktrees, root });
   const { world, checkouts, sources: fixtureSources, accessTokenId, oauthClientId } = topology;
   const remotes = world.remotes;

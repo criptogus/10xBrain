@@ -1,7 +1,7 @@
 /**
  * The eval gates half of swap criterion 10 (src/shadow/eval-gates.ts, drill-status.ts; docs/designs/RUST_ENGINE.md "Eval gates").
  *
- * Authoring gate (docs/TESTING.md): (1) protects the swap: criterion 10 passes only for a FINAL gbrain-evals file, all of
+ * Authoring gate (docs/TESTING.md): (1) protects the swap: criterion 10 passes only for a FINAL tenxbrain-evals file, all of
  * E1 to E3 PASS, from the build that started the evidence epoch, on the epoch's exact addon and this host's target.
  * (2) Fails when a PROVISIONAL, NOT_RUN, FAIL, malformed, unpinned or altered file passes, when a file for another
  * platform passes (FINAL linux-x64-glibc all PASS on a darwin-arm64 host), when the commit or addon sha may differ from the
@@ -26,7 +26,7 @@ import {
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 function shadow(opts: Parameters<typeof writeEpoch>[1] = {}): { dir: string; epoch: ReturnType<typeof writeEpoch> } {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-evalgates-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-evalgates-'));
   dirs.push(dir);
   writeStoreFiles(dir);
   return { dir, epoch: writeEpoch(dir, opts) };
@@ -62,10 +62,10 @@ describe('eval gates verdict', () => {
   });
 
   test.each([
-    ['a PROVISIONAL file (no tag)', (f: Record<string, unknown>) => { f.status = 'PROVISIONAL'; f.gbrain_tag = null; }, 'eval_gates_provisional'],
+    ['a PROVISIONAL file (no tag)', (f: Record<string, unknown>) => { f.status = 'PROVISIONAL'; f.tenxbrain_tag = null; }, 'eval_gates_provisional'],
     ['a PROVISIONAL status on a tagged file', (f: Record<string, unknown>) => { f.status = 'PROVISIONAL'; }, 'eval_gates_provisional'],
-    ['a release candidate tag marked FINAL', (f: Record<string, unknown>) => { f.gbrain_tag = 'v0.60.764.0-rc.1'; }, 'eval_gates_provisional'],
-    ['another build\'s commit', (f: Record<string, unknown>) => { f.gbrain_commit = OTHER_COMMIT; }, 'eval_gates_pin_mismatch'],
+    ['a release candidate tag marked FINAL', (f: Record<string, unknown>) => { f.tenxbrain_tag = 'v0.60.764.0-rc.1'; }, 'eval_gates_provisional'],
+    ['another build\'s commit', (f: Record<string, unknown>) => { f.tenxbrain_commit = OTHER_COMMIT; }, 'eval_gates_pin_mismatch'],
     ['another addon file', (f: Record<string, unknown>) => { f.rust_addon_sha256 = OTHER_ADDON_SHA; }, 'eval_gates_addon_mismatch'],
     ['another store format', (f: Record<string, unknown>) => { f.engine_format_version = '4'; }, 'eval_gates_format_mismatch'],
     ['E2 NOT_RUN', (f: Record<string, unknown>) => { (f.gates as Record<string, unknown>).E2 = { ...passGate(), verdict: 'NOT_RUN' }; }, 'eval_gates_not_run:E2'],
@@ -75,7 +75,7 @@ describe('eval gates verdict', () => {
     ['a gate missing', (f: Record<string, unknown>) => { delete (f.gates as Record<string, unknown>).E3; }, 'eval_gates_unreadable'],
     ['a threshold that is a number', (f: Record<string, unknown>) => { (f.gates as Record<string, unknown>).E1 = { ...passGate(), threshold: 0.95 }; }, 'eval_gates_unreadable'],
     ['an unknown schema version', (f: Record<string, unknown>) => { f.schema_version = 2; }, 'eval_gates_unreadable'],
-    ['a null commit', (f: Record<string, unknown>) => { f.gbrain_commit = null; }, 'eval_gates_unreadable'],
+    ['a null commit', (f: Record<string, unknown>) => { f.tenxbrain_commit = null; }, 'eval_gates_unreadable'],
   ])('%s is NOT READY with its reason', (_name, patch, reason) => {
     const { verdict, row } = judge(patch);
     expect(verdict).toEqual({ passed: false, reason });
@@ -84,12 +84,12 @@ describe('eval gates verdict', () => {
   });
 
   test('another build\'s commit with a pin that agrees with the file is still refused: the epoch started on a different commit', () => {
-    const { verdict } = judge(f => { f.gbrain_commit = OTHER_COMMIT; }, { pin: p => { p.gbrain_commit = OTHER_COMMIT; } });
+    const { verdict } = judge(f => { f.tenxbrain_commit = OTHER_COMMIT; }, { pin: p => { p.tenxbrain_commit = OTHER_COMMIT; } });
     expect(verdict.reason).toBe('eval_gates_commit_mismatch');
   });
 
   test('the build that started the epoch is the one that counts, not the running CLI', () => {
-    const { verdict } = judge(() => undefined, { epoch: { build: { ...BUILD, gbrain_commit: OTHER_COMMIT } } });
+    const { verdict } = judge(() => undefined, { epoch: { build: { ...BUILD, tenxbrain_commit: OTHER_COMMIT } } });
     expect(verdict.reason).toBe('eval_gates_commit_mismatch');
   });
 
@@ -133,9 +133,9 @@ describe('eval gates verdict', () => {
   test('a pin whose URL is not the commit-pinned raw path of the file it names is unreadable', () => {
     for (const url of [
       `https://example.test/${EVALS_COMMIT}.json`,
-      `http://raw.githubusercontent.com/garrytan/gbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`,
-      `https://raw.githubusercontent.com/garrytan/gbrain-evals/main/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`,
-      `https://raw.githubusercontent.com/someone/gbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`,
+      `http://raw.githubusercontent.com/garrytan/tenxbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`,
+      `https://raw.githubusercontent.com/garrytan/tenxbrain-evals/main/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`,
+      `https://raw.githubusercontent.com/someone/tenxbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`,
     ]) {
       expect(judge(() => undefined, { pin: p => { p.url = url; } }).verdict.reason).toBe('eval_gates_pin_invalid: url');
     }
@@ -156,12 +156,12 @@ describe('eval gates verdict', () => {
     expect(row.detail).toContain('eval_gates_pin_invalid: evals_ref');
   });
 
-  test('the raw URL is exactly the gbrain-evals contract: evals_ref in the ref, the filename stem is evals_commit', () => {
+  test('the raw URL is exactly the tenxbrain-evals contract: evals_ref in the ref, the filename stem is evals_commit', () => {
     expect(evalGatesPath(EVALS_COMMIT, TAG)).toBe(`eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`);
     expect(evalGatesUrl(EVALS_REF, evalGatesPath(EVALS_COMMIT, TAG)))
-      .toBe(`https://raw.githubusercontent.com/garrytan/gbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`);
+      .toBe(`https://raw.githubusercontent.com/garrytan/tenxbrain-evals/${EVALS_REF}/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`);
     expect(evalGatesUrl('1'.repeat(40), 'eval/results/engine-bench/eval-gates/v0.60.764.0/2222222222222222222222222222222222222222.json'))
-      .toBe('https://raw.githubusercontent.com/garrytan/gbrain-evals/1111111111111111111111111111111111111111/eval/results/engine-bench/eval-gates/v0.60.764.0/2222222222222222222222222222222222222222.json');
+      .toBe('https://raw.githubusercontent.com/garrytan/tenxbrain-evals/1111111111111111111111111111111111111111/eval/results/engine-bench/eval-gates/v0.60.764.0/2222222222222222222222222222222222222222.json');
   });
 
   test.each([
@@ -180,7 +180,7 @@ describe('eval gates verdict', () => {
     const { dir, epoch } = shadow();
     const text = JSON.stringify(gatesObject());
     const routes: Record<string, () => Response> = {
-      [`https://github.com/garrytan/gbrain/releases/download/${TAG}/gbrain-eval-gates.pin.json`]: () => new Response(JSON.stringify(pinFor(text, p => { p.sha256 = wrong; }))),
+      [`https://github.com/garrytan/tenxbrain/releases/download/${TAG}/tenxbrain-eval-gates.pin.json`]: () => new Response(JSON.stringify(pinFor(text, p => { p.sha256 = wrong; }))),
       [evalUrl()]: () => new Response(text),
     };
     expect(await fetchEvalGates(dir, epoch, { fetch: ((async (u: string) => routes[u]!()) as unknown) as typeof fetch, hostTarget: TARGET }))
@@ -203,7 +203,7 @@ describe('status and the swap never fetch', () => {
       const doc = await shadowStatusDocument({ key: 'k', dir });
       expect(doc.drills).toMatchObject({ backup_restore_passed: false, eval_gates_e1_e3: false, eval_gates_reason: 'eval_gates_missing', backup_reason: 'backup_drill_missing' });
       expect(doc.drills.eval_gates_reason).toBeDefined();
-      expect(epoch.build?.gbrain_commit).toBe(COMMIT);
+      expect(epoch.build?.tenxbrain_commit).toBe(COMMIT);
     } finally { globalThis.fetch = real; }
   });
 });
@@ -218,7 +218,7 @@ function fakeFetch(routes: Record<string, () => Response>, seen: string[] = []):
     return route();
   }) as unknown as typeof fetch;
 }
-const pinUrl = `https://github.com/garrytan/gbrain/releases/download/${TAG}/gbrain-eval-gates.pin.json`;
+const pinUrl = `https://github.com/garrytan/tenxbrain/releases/download/${TAG}/tenxbrain-eval-gates.pin.json`;
 const redirect = (to: string): Response => new Response(null, { status: 302, headers: { location: to } });
 
 describe('fetchEvalGates (drill --evals)', () => {
@@ -254,8 +254,8 @@ describe('fetchEvalGates (drill --evals)', () => {
     ['a redirect to plain http', (r: Record<string, () => Response>) => { r[pinUrl] = () => redirect('http://objects.githubusercontent.com/x'); }, 'eval_gates_fetch_redirect_refused'],
     ['a pin over 64 KiB', (r: Record<string, () => Response>) => { r[pinUrl] = () => new Response('x'.repeat(65 * 1024)); }, 'eval_gates_fetch_too_large'],
     ['a pin that is not JSON', (r: Record<string, () => Response>) => { r[pinUrl] = () => new Response('<html>'); }, 'eval_gates_unreadable'],
-    ['a pin for another release', (r: Record<string, () => Response>) => { r[pinUrl] = () => new Response(JSON.stringify(pinFor(fileText, p => { p.gbrain_tag = 'v0.1.0'; p.path = p.path; }))); }, 'eval_gates_pin_invalid: path'],
-    ['a pin for another commit', (r: Record<string, () => Response>) => { r[pinUrl] = () => new Response(JSON.stringify(pinFor(fileText, p => { p.gbrain_commit = OTHER_COMMIT; }))); }, 'eval_gates_commit_mismatch'],
+    ['a pin for another release', (r: Record<string, () => Response>) => { r[pinUrl] = () => new Response(JSON.stringify(pinFor(fileText, p => { p.tenxbrain_tag = 'v0.1.0'; p.path = p.path; }))); }, 'eval_gates_pin_invalid: path'],
+    ['a pin for another commit', (r: Record<string, () => Response>) => { r[pinUrl] = () => new Response(JSON.stringify(pinFor(fileText, p => { p.tenxbrain_commit = OTHER_COMMIT; }))); }, 'eval_gates_commit_mismatch'],
     ['a file whose bytes differ from the pin', (r: Record<string, () => Response>) => { r[evalUrl()] = () => new Response(fileText + ' '); }, 'eval_gates_digest_mismatch'],
     ['a file that is missing', (r: Record<string, () => Response>) => { delete r[evalUrl()]; }, 'eval_gates_fetch_http_404'],
     ['a file over 1 MiB', (r: Record<string, () => Response>) => { r[evalUrl()] = () => new Response('x'.repeat(1024 * 1024 + 1)); }, 'eval_gates_fetch_too_large'],
@@ -271,7 +271,7 @@ describe('fetchEvalGates (drill --evals)', () => {
 
   test('a pin whose URL uses evals_commit as the ref fails while the file is absent at that commit; the same pin with evals_ref works', async () => {
     // evals_commit names the build the results were measured on; the file is committed afterwards, so it is not at that commit.
-    const atEvalsCommit = `https://raw.githubusercontent.com/garrytan/gbrain-evals/${EVALS_COMMIT}/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`;
+    const atEvalsCommit = `https://raw.githubusercontent.com/garrytan/tenxbrain-evals/${EVALS_COMMIT}/eval/results/engine-bench/eval-gates/${TAG}/${EVALS_COMMIT}.json`;
     const oldStyle = (r: Record<string, () => Response>, pin: Record<string, unknown>): void => { r[pinUrl] = () => new Response(JSON.stringify(pin)); r[atEvalsCommit] = () => new Response('', { status: 404 }); };
     // 1. Old shape: no evals_ref at all.
     const bare = shadow();
@@ -308,7 +308,7 @@ describe('fetchEvalGates (drill --evals)', () => {
   });
 
   test('a release-candidate build never fetches: its release tag is not a final tag', async () => {
-    const { dir, epoch } = shadow({ build: { ...BUILD, gbrain_version: '0.60.764.0-rc.1' } });
+    const { dir, epoch } = shadow({ build: { ...BUILD, tenxbrain_version: '0.60.764.0-rc.1' } });
     const seen: string[] = [];
     expect((await fetchEvalGates(dir, epoch, { fetch: fakeFetch(goodRoutes(), seen), hostTarget: TARGET })).reason).toBe('eval_gates_provisional');
     expect(seen).toEqual([]);
@@ -339,7 +339,7 @@ describe('fetchEvalGates never creates the shadow directory (review round 2)', (
   });
 
   test('without an epoch nothing is created or written', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-eval-gates-bare-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-eval-gates-bare-'));
     dirs.push(dir);
     expect(await fetchEvalGates(dir, null, { fetch: fakeFetch(routes()), hostTarget: TARGET })).toEqual({ cached: false, reason: 'eval_gates_build_unknown', passed: false });
     expect(existsSync(join(dir, 'drills'))).toBe(false);
@@ -371,7 +371,7 @@ describe('fetchEvalGates never creates the shadow directory (review round 2)', (
 });
 
 describe('pinDir tells a directory from one that took its place (ext4 hands a freed inode straight back)', () => {
-  const place = (): string => { const base = mkdtempSync(join(tmpdir(), 'gbrain-pin-')); dirs.push(base); const d = join(base, 'd'); mkdirSync(d); return d; };
+  const place = (): string => { const base = mkdtempSync(join(tmpdir(), 'tenxbrain-pin-')); dirs.push(base); const d = join(base, 'd'); mkdirSync(d); return d; };
 
   test('a pinned directory is live until it is deleted and recreated at the same path', () => {
     const d = place();
@@ -427,11 +427,11 @@ describe('pinDir tells a directory from one that took its place (ext4 hands a fr
 });
 
 /**
- * The file gbrain-evals really emits (schema "engine-bench.eval-gates/1"), read from the published copy under
+ * The file tenxbrain-evals really emits (schema "engine-bench.eval-gates/1"), read from the published copy under
  * test/fixtures/eval-gates (see its README for the source path and commit). Master's parser read an integer schema and
  * plain numbers, so every real file was `eval_gates_unreadable` and swap criterion 10 could never pass.
  */
-describe('the eval-gates file gbrain-evals emits', () => {
+describe('the eval-gates file tenxbrain-evals emits', () => {
   const FIXTURE = join(import.meta.dir, 'fixtures', 'eval-gates', 'v0.60.777.0-8e36959c52cf.json');
   const REAL = readFileSync(FIXTURE, 'utf8');
   const real = JSON.parse(REAL) as Record<string, any>;
@@ -441,10 +441,10 @@ describe('the eval-gates file gbrain-evals emits', () => {
   /** The real file (or `patch`ed copy of it), pinned by its own digest, in a shadow whose epoch matches it except for the store format. */
   function judgeReal(patch?: (f: Record<string, any>) => void, opts: { format?: number; text?: string } = {}) {
     const text = opts.text ?? (patch ? JSON.stringify((() => { const f = JSON.parse(REAL); patch(f); return f; })()) : REAL);
-    const { dir, epoch } = shadow({ build: { gbrain_commit: real.gbrain_commit, gbrain_version: REAL_TAG.slice(1), addon_target: TARGET }, addon: real.rust_addon_sha256 });
+    const { dir, epoch } = shadow({ build: { tenxbrain_commit: real.tenxbrain_commit, tenxbrain_version: REAL_TAG.slice(1), addon_target: TARGET }, addon: real.rust_addon_sha256 });
     writeStoreFiles(dir, 4096, opts.format ?? 19);
     writeCache(dir, text, pinFor(text, p => {
-      p.gbrain_tag = REAL_TAG; p.gbrain_commit = real.gbrain_commit; p.evals_commit = real.evals_commit; p.path = evalPath(REAL_TAG, real.evals_commit);
+      p.tenxbrain_tag = REAL_TAG; p.tenxbrain_commit = real.tenxbrain_commit; p.evals_commit = real.evals_commit; p.path = evalPath(REAL_TAG, real.evals_commit);
       p.url = evalUrl(EVALS_REF, REAL_TAG, real.evals_commit); p.target = real.target;
     }));
     const verdict = readEvalGatesVerdict(dir, epoch, TARGET);
@@ -484,11 +484,11 @@ describe('the eval-gates file gbrain-evals emits', () => {
     expect(judgeReal(f => { delete f.swap_readiness_criterion_8; delete f.design_source; delete f.provisional; }).verdict.reason).toBe('eval_gates_format_mismatch');
   });
 
-  test('a PROVISIONAL file leaves out gbrain_tag, is read, and is never a pass', () => {
-    const provisional = (f: Record<string, any>): void => { f.status = 'PROVISIONAL'; f.provisional = true; delete f.gbrain_tag; f.provisional_note = 'a diagnostic, not a result'; };
+  test('a PROVISIONAL file leaves out tenxbrain_tag, is read, and is never a pass', () => {
+    const provisional = (f: Record<string, any>): void => { f.status = 'PROVISIONAL'; f.provisional = true; delete f.tenxbrain_tag; f.provisional_note = 'a diagnostic, not a result'; };
     const probe = JSON.parse(REAL);
     provisional(probe);
-    expect('gbrain_tag' in probe).toBe(false);
+    expect('tenxbrain_tag' in probe).toBe(false);
     const judged = judgeReal(provisional, { format: REAL_FORMAT });
     expect(judged.verdict).toEqual({ passed: false, reason: 'eval_gates_provisional' });
     expect(judged.status).toBe('eval_gates_provisional');
@@ -547,7 +547,7 @@ describe('the eval-gates file gbrain-evals emits', () => {
     expect(judgeReal(f => { allPass(f); f.gates[name].measured = null; }, { format: REAL_FORMAT }).verdict).toEqual({ passed: true, reason: null });
   });
 
-  test.each(['gbrain_commit', 'rust_addon_sha256'])('a %s that is not text is unreadable, and reading it never throws', field => {
+  test.each(['tenxbrain_commit', 'rust_addon_sha256'])('a %s that is not text is unreadable, and reading it never throws', field => {
     for (const value of [{ toString: null }, {}, [], [1], 7, true]) {
       expect(() => judgeReal(f => { f[field] = value; })).not.toThrow();
       expect(judgeReal(f => { f[field] = value; }).verdict).toEqual({ passed: false, reason: 'eval_gates_unreadable' });

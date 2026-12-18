@@ -1,5 +1,5 @@
 /**
- * A git child that gbrain stops (its time limit or a signal) after this change throws git_command_stopped instead of
+ * A git child that tenxbrain stops (its time limit or a signal) after this change throws git_command_stopped instead of
  * returning exit -1. Two recovery paths keyed on the old outcome must still see it.
  * Protects: a write-through commit whose git child was stopped keeps its page in the pending write-through ledger
  * (so the next write-through and `--pending` retry it and doctor dirty_age reports it), and a push URL whose ls-remote is
@@ -17,7 +17,7 @@ import { commitPathsLocked, readPendingWriteThrough } from '../src/core/git/comm
 import { runCli } from './helpers/cli-spawn.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-git-stopped-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-git-stopped-')));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const identity = { GIT_AUTHOR_NAME: 'Example', GIT_AUTHOR_EMAIL: 'example@example.invalid', GIT_COMMITTER_NAME: 'Example', GIT_COMMITTER_EMAIL: 'example@example.invalid' };
 const git = (root: string, ...args: string[]) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c', 'user.email=example@example.invalid',
@@ -54,7 +54,7 @@ test('a write-through commit whose git child is killed stays in the pending ledg
   writeFileSync(join(brain, 'people', 'alice-example.md'), page('Alice', 'A write-through edit.'));
 
   const thrown = await withEnv(identity, async () => {
-    try { commitPathsLocked(brain, [join(brain, 'people', 'alice-example.md')], 'gbrain: write-through people/alice-example', { lockWaitMs: 1000 }); } catch (e) { return e as { code?: string; reason?: string }; }
+    try { commitPathsLocked(brain, [join(brain, 'people', 'alice-example.md')], 'tenxbrain: write-through people/alice-example', { lockWaitMs: 1000 }); } catch (e) { return e as { code?: string; reason?: string }; }
     return null;
   });
   expect(thrown).toMatchObject({ code: 'git_command_stopped', reason: 'signal' });
@@ -76,7 +76,7 @@ test('a push URL whose ls-remote is killed after the local commit reports push_u
   writeFileSync(join(brain, 'a.md'), page('A', 'Second version.'));
   const head = git(brain, 'rev-parse', 'HEAD');
 
-  const result = await runCli(['git', 'commit-push', '--json', '--path', brain, '-m', 'save page', '--', 'a.md'], { cwd: dir, home, env: { ...identity, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1' } });
+  const result = await runCli(['git', 'commit-push', '--json', '--path', brain, '-m', 'save page', '--', 'a.md'], { cwd: dir, home, env: { ...identity, TENX_GIT_ALLOW_FILE_TRANSPORT: '1' } });
   expect(JSON.parse(result.stdout).code).toBe('push_unconfirmed');
   expect(result.exitCode).toBe(4);
   expect(git(brain, 'rev-parse', 'HEAD')).not.toBe(head);

@@ -29,11 +29,11 @@ setDefaultTimeout(180_000);
 
 const CLAIM = 'Sensitive cell text never shown in preview';
 const FENCE = [
-  '<!--- gbrain:facts:begin -->',
+  '<!--- tenxbrain:facts:begin -->',
   '| # | claim | kind | confidence | visibility | notability | valid_from | valid_until | source | context |',
   '|---|-------|------|------------|------------|------------|------------|-------------|--------|---------|',
   `| 1 | ${CLAIM} | fact | 0.8 | private | medium | 2026-01-01 | | conversation | |`,
-  '<!--- gbrain:facts:end -->',
+  '<!--- tenxbrain:facts:end -->',
 ].join('\n');
 
 const LEGACY_CONV = 'conversations/sessions/2026-01-02-hermes-legacy';
@@ -69,7 +69,7 @@ for (const backend of testBackends()) describe(`[${backend}] #11314 + #10792 gen
     await importFromContent(engine, EDITED_CONV, convMd('Edited Session'), { sourceId: 'default', noEmbed: true });
     await runExtractFacts(engine, { sourceId: 'default' });
 
-    // #11314: Gmail email page with gbrain's email-participant link in links_fence
+    // #11314: Gmail email page with tenxbrain's email-participant link in links_fence
     await importFromContent(engine, EMAIL_SLUG, '---\ntype: email\ntitle: Gmail Thread 1\n---\n\n# Gmail Thread 1\n\nBody text.\n', { sourceId: 'google-example', noEmbed: true });
     const [emailPage] = await engine.executeRaw<{ id: number }>("SELECT id FROM pages WHERE source_id = 'google-example' AND slug = $1", [EMAIL_SLUG]);
     const [personPage] = await engine.executeRaw<{ id: number }>("SELECT id FROM pages WHERE source_id = 'google-example' AND slug = 'people/alice-example'");

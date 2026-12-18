@@ -218,7 +218,7 @@ export function formatSyncEmbedBackfillOutcome(
       }
       if (outcome.reason === 'stalled') {
         return `embed-backfill skipped${source}: the last ${outcome.failures} runs failed on the same blocked pages with nothing embedded; `
-          + `see \`gbrain doctor --only embed_backfill_stalled\` (manual drain: \`${outcome.command}\`)`;
+          + `see \`tenxbrain doctor --only embed_backfill_stalled\` (manual drain: \`${outcome.command}\`)`;
       }
       if (outcome.reason === 'spend_capped') {
         return `embed-backfill skipped${source}; no job started. 24h spend cap ${formatUsdAmount(outcome.spend_cap_usd)}: `

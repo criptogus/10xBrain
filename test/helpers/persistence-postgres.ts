@@ -9,7 +9,7 @@ import { assertSafeE2eDatabaseUrl } from './db-guard.ts';
  */
 export async function isolatedPersistencePostgres(databaseUrl:string, connectionStyle:'instance'|'module'='instance', poolSize=4, opts:{collation?:'C'}={}):Promise<{engine:PostgresEngine;databaseUrl:string;close:()=>Promise<void>}> {
   assertSafeE2eDatabaseUrl(databaseUrl);
-  const database=`gbrain_test_persistence_${randomUUID().replace(/-/g,'')}`;
+  const database=`tenxbrain_test_persistence_${randomUUID().replace(/-/g,'')}`;
   const admin=postgres(databaseUrl,{max:1,prepare:false});
   await admin.unsafe(opts.collation==='C' ? `CREATE DATABASE ${database} TEMPLATE template0 ENCODING 'UTF8' LC_COLLATE 'C'` : `CREATE DATABASE ${database}`);
   const url=new URL(databaseUrl);url.pathname=`/${database}`;
@@ -22,7 +22,7 @@ export async function isolatedPersistencePostgres(databaseUrl:string, connection
 /** A fresh database in `encoding` with the C locale, no schema applied; `close` drops it. */
 export async function encodedPostgres(databaseUrl:string, encoding:'UTF8'|'SQL_ASCII'|'LATIN1'):Promise<{engine:PostgresEngine;close:()=>Promise<void>}> {
   assertSafeE2eDatabaseUrl(databaseUrl);
-  const database=`gbrain_test_encoding_${encoding.toLowerCase()}_${randomUUID().replace(/-/g,'')}`;
+  const database=`tenxbrain_test_encoding_${encoding.toLowerCase()}_${randomUUID().replace(/-/g,'')}`;
   const admin=postgres(databaseUrl,{max:1,prepare:false});
   await admin.unsafe(`CREATE DATABASE ${database} TEMPLATE template0 ENCODING '${encoding}' LC_COLLATE 'C' LC_CTYPE 'C'`);
   const url=new URL(databaseUrl);url.pathname=`/${database}`;

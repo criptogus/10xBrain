@@ -1,5 +1,5 @@
 /**
- * `gbrain sources rebind <id> [--yes] [--json]` (GST-3022): the non-destructive door after the checkout's push
+ * `tenxbrain sources rebind <id> [--yes] [--json]` (GST-3022): the non-destructive door after the checkout's push
  * destination changed. An owned-folder source records the branch's push URLs at its first write and keeps its pages
  * database-only while they differ (owned-folder/destination.ts, `remote_changed`). The preview prints the recorded and
  * the current destinations and the apply command; `--yes` records the current ones, so the next sync writes the folder
@@ -14,7 +14,7 @@ import { isOwnedFolderKind, ownedFolderRel } from '../core/owned-folder/paths.ts
 import { resolveOwnedDestination, samePushUrls } from '../core/owned-folder/destination.ts';
 import { readOwnedState, writeOwnedState } from '../core/owned-folder/writer.ts';
 
-const USAGE = 'gbrain sources rebind <id> [--expect <current-push-urls>] [--yes] [--json]';
+const USAGE = 'tenxbrain sources rebind <id> [--expect <current-push-urls>] [--yes] [--json]';
 
 export interface RebindResult { source_id: string; applied: boolean; recorded: string[]; current: string[]; changed: boolean; apply?: string[] }
 
@@ -38,13 +38,13 @@ export async function rebindOwnedSource(engine: BrainEngine, opts: ReturnType<ty
     'SELECT incarnation::text AS incarnation, local_path, config, archived FROM sources WHERE id=$1', [opts.sourceId]);
   if (!src || src.archived || !isOwnedFolderKind(src.config)) {
     throw opError('invalid_params', `${opts.sourceId} is not an active source that keeps its pages in ${ownedFolderRel(opts.sourceId)}/.`,
-      'Name an iMessage source; gbrain sources list prints them.');
+      'Name an iMessage source; tenxbrain sources list prints them.');
   }
   const kind = src.config!.kind as ConnectorKind;
   const owned = await readOwnedState(engine, opts.sourceId, src.incarnation, kind);
   if (!owned) {
     throw opError('invalid_params', `${opts.sourceId} has not written ${ownedFolderRel(opts.sourceId)}/ yet, so there is no destination to re-bind.`,
-      `Run gbrain sync --source ${opts.sourceId}; its first write records the destination.`);
+      `Run tenxbrain sync --source ${opts.sourceId}; its first write records the destination.`);
   }
   const destination = await resolveOwnedDestination(engine, opts.sourceId, null);
   if (destination.record !== 'folder') {
@@ -53,7 +53,7 @@ export async function rebindOwnedSource(engine: BrainEngine, opts: ReturnType<ty
   const current = destination.pushUrls;
   const shown = current.join(',');
   if (opts.expect !== undefined && opts.expect !== shown) {
-    const preview = ['gbrain', 'sources', 'rebind', opts.sourceId];
+    const preview = ['tenxbrain', 'sources', 'rebind', opts.sourceId];
     throw opError('preview_changed', `The checkout now pushes to ${shown || 'no remote'}, not ${opts.expect || 'no remote'} as the preview showed; nothing changed.`,
       `Preview again with ${preview.join(' ')} and apply the command it prints.`,
       { fix: { argv: preview, consent: [], actor: 'agent', requires_exclusive: false, why: 'Shows the recorded and current destinations; changes nothing.' } });
@@ -61,7 +61,7 @@ export async function rebindOwnedSource(engine: BrainEngine, opts: ReturnType<ty
   const changed = !samePushUrls(owned.push_urls, current);
   if (!opts.yes) {
     return { source_id: opts.sourceId, applied: false, recorded: owned.push_urls, current, changed,
-      apply: ['gbrain', 'sources', 'rebind', opts.sourceId, '--expect', shown, '--yes'] };
+      apply: ['tenxbrain', 'sources', 'rebind', opts.sourceId, '--expect', shown, '--yes'] };
   }
   if (changed) await writeOwnedState(engine, opts.sourceId, kind, { ...owned, push_urls: current });
   return { source_id: opts.sourceId, applied: true, recorded: owned.push_urls, current, changed };

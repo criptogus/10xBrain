@@ -116,7 +116,7 @@ function makeDeps(overrides: Partial<NightlyProbeDeps> = {}): NightlyProbeDeps {
 
 describe('runNightlyQualityProbe (DI stub harness)', () => {
   test('disabled config → outcome: disabled, no audit row', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({ isEnabled: async () => false }));
       expect(r.outcome).toBe('disabled');
       expect(r.exit_code).toBe(0);
@@ -127,7 +127,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('enabled + no embedding key → outcome: no_embedding_key with audit row', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({ hasEmbeddingProvider: async () => false }));
       expect(r.outcome).toBe('no_embedding_key');
       const events = await readEvents();
@@ -138,7 +138,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
 
   test('enabled + recent run within 24h → outcome: rate_limited, NO audit row', async () => {
     // Pre-seed a recent audit event by running the probe once first.
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       // First run succeeds.
       await runNightlyQualityProbe(makeDeps());
       // Second run, same hour → rate_limited. A skip is a non-event: the
@@ -154,7 +154,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('enabled + PASS summary → outcome: pass with audit row', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps());
       expect(r.outcome).toBe('pass');
       expect(r.exit_code).toBe(0);
@@ -167,7 +167,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('threads live search-mode/reranker snapshot into LongMemEval', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       let seenSnapshot: Record<string, string> | undefined;
       const r = await runNightlyQualityProbe(makeDeps({
         resolveSearchConfigSnapshot: async () => ({
@@ -192,7 +192,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('enabled + FAIL summary → outcome: fail', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({
         runCrossModalBatch: async () => ({
           exitCode: 1,
@@ -211,7 +211,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('threads the brain-resolved model routes into both adapters (#5872)', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const routes = {
         reader: { model: 'claude-cli:claude-opus-5-5', source: 'tier_config' as const },
         extractor: { model: 'claude-cli:claude-sonnet-5', source: 'tier_config' as const },
@@ -236,7 +236,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('resolveModelRoutes throws → error audit row naming the routes, LongMemEval never starts (#5872)', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       let longMemEvalCalls = 0;
       const r = await runNightlyQualityProbe(makeDeps({
         resolveModelRoutes: async () => { throw new Error('gateway refresh failed'); },
@@ -258,7 +258,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('runLongMemEval throws → outcome: error with audit row', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({
         runLongMemEval: async () => { throw new Error('longmemeval blew up'); },
       }));
@@ -271,7 +271,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('missing fixture → outcome: skipped with reason fixture_unavailable, no model call (#5187)', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       let longMemEvalCalls = 0;
       const r = await runNightlyQualityProbe(makeDeps({
         resolveRepoRoot: async () => '/this/repo/root/does/not/exist',
@@ -284,12 +284,12 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
       expect(events[0].outcome).toBe('skipped');
       expect(events[0].reason).toBe('fixture_unavailable');
       expect(events[0].detail).toContain('the nightly fixture is not readable at /this/repo/root/does/not/exist/test/fixtures/longmemeval-nightly.jsonl');
-      expect(events[0].detail).toContain('gbrain doctor');
+      expect(events[0].detail).toContain('tenxbrain doctor');
     });
   });
 
   test('resolveFixturePath wins over resolveRepoRoot (the embedded fixture, #5187)', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const { NIGHTLY_PROBE_FIXTURES } = await import('../src/core/cycle/nightly-probe-fixtures.ts');
       let seen = '';
       const r = await runNightlyQualityProbe(makeDeps({
@@ -304,7 +304,7 @@ describe('runNightlyQualityProbe (DI stub harness)', () => {
   });
 
   test('audit event records fixture_sha8 on successful runs', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps());
       expect(r.outcome).toBe('pass');
       const events = await readEvents();
@@ -334,7 +334,7 @@ describe('computeNightlyQualityProbeHealthCheck — pure doctor branch coverage'
     expect(check.name).toBe('nightly_quality_probe_health');
     expect(check.status).toBe('ok');
     expect(check.message).toMatch(/disabled \(opt-in\)/);
-    expect(check.message).toMatch(/gbrain config set autopilot\.nightly_quality_probe\.enabled true/);
+    expect(check.message).toMatch(/tenxbrain config set autopilot\.nightly_quality_probe\.enabled true/);
   });
 
   test('latest run skipped (fixture unavailable) → warn with skipped count and reason, never ok (#5187)', async () => {
@@ -425,7 +425,7 @@ describe('computeNightlyQualityProbeHealthCheck — pure doctor branch coverage'
       JSON.stringify({ outcome: 'fail', ts: '2026-07-17T08:00:00Z' }),
       JSON.stringify({ outcome: 'fail', ts: '2026-07-18T08:00:00Z' }),
     ].join('\n') + '\n');
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const events = readRecentQualityProbeEvents(7, now);
       expect(events.map(e => e.ts)).toEqual([
         '2026-07-17T08:00:00Z',
@@ -535,7 +535,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
   test('a FAIL summary on a sound panel writes the judge panel, each failing question and a digest detail', async () => {
     const failures = [[6, 7, 6], [5, 8, 6], [5, 8, 5], [6, 7, 5], [6, 8, 6], [5, 7, 6]]
       .map((scores, i) => directnessFailure(`q${i + 1}`, scores));
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({
         runCrossModalBatch: batchStub({
           pass_count: 4, fail_count: 6, inconclusive_count: 0, error_count: 0, est_cost_usd: 2.8,
@@ -558,7 +558,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
 
   test('a sonnet/opus/sonnet panel turns a FAIL into inconclusive with the remedy (#5506, D12)', async () => {
     const failures = [[6, 7, 6], [5, 8, 6]].map((scores, i) => directnessFailure(`q${i + 1}`, scores));
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({
         runCrossModalBatch: batchStub({
           pass_count: 8, fail_count: 2, inconclusive_count: 0, error_count: 0, est_cost_usd: 2.8,
@@ -573,7 +573,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
       expect(event.failures).toEqual(failures);
       expect(event.detail).toBe(
         `judge panel collapsed: ${SONNET} holds slots A, C, so its votes count more than once. ` +
-        'Set three different judge models: gbrain config set models.eval.cross_modal.slot_a <model> ' +
+        'Set three different judge models: tenxbrain config set models.eval.cross_modal.slot_a <model> ' +
         '(and slot_b, slot_c; one provider is enough). ' +
         'See docs/eval-bench.md#nightly-cross-modal-quality-probe-opt-in-autopilot (batch verdict: fail); ' +
         '2/10 questions did not pass (directness mean_below_7 x2); judges: 2 distinct models from 1 provider',
@@ -582,7 +582,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
   });
 
   test('a PASS from a collapsed panel is inconclusive, never a pass', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({
         runCrossModalBatch: batchStub({
           pass_count: 10, fail_count: 0, inconclusive_count: 0, error_count: 0, est_cost_usd: 1.8,
@@ -600,7 +600,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
   });
 
   test('only one model judged (two slots silent) is inconclusive', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({
         runCrossModalBatch: batchStub({
           pass_count: 10, fail_count: 0, inconclusive_count: 0, error_count: 0, est_cost_usd: 1.8,
@@ -616,7 +616,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
   });
 
   test('a PASS summary on a sound panel records the panel and no failure list or digest', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       await runNightlyQualityProbe(makeDeps({
         runCrossModalBatch: batchStub({
           pass_count: 10, fail_count: 0, inconclusive_count: 0, error_count: 0, est_cost_usd: 1.8,
@@ -637,7 +637,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
       ...Array.from({ length: 11 }, (_, i) => directnessFailure(`q${i + 1}`, [6, 6, 6])),
       { question_id: 'q12', verdict: 'upstream_error', error: 'reader produced no hypothesis' },
     ];
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       await runNightlyQualityProbe(makeDeps({
         runCrossModalBatch: batchStub({
           pass_count: 0, fail_count: 11, inconclusive_count: 0, error_count: 0, est_cost_usd: 2.8,
@@ -692,7 +692,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
   ];
 
   test.each(DIGEST_CASES)('digest: $name', async ({ summary, detail, failures, judgeScoredQuestions }) => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       await runNightlyQualityProbe(makeDeps({
         runCrossModalBatch: batchStub({ inconclusive_count: 0, error_count: 0, est_cost_usd: 2.8, ...summary }, 2),
       }));
@@ -704,7 +704,7 @@ describe('runNightlyQualityProbe: panel, failures and digest on the audit row (#
   });
 
   test('rows written after the routes resolved name the reader and extractor', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       await runNightlyQualityProbe(makeDeps({ resolveModelRoutes: async () => ROUTES }));
       const after = new Date(Date.now() + 25 * 60 * 60 * 1000);
       await runNightlyQualityProbe(makeDeps({
@@ -729,7 +729,7 @@ describe('runNightlyQualityProbe: metered chat spend (#5506)', () => {
   const pricedCost = () => estimateChatCostUsd(PRICED, usage)!;
 
   test('calls in both stages are metered: priced cost summed, unpriced counted apart', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       await runNightlyQualityProbe(makeDeps({
         runLongMemEval: async () => {
           recordChatUsage({ model: PRICED, usage });
@@ -754,7 +754,7 @@ describe('runNightlyQualityProbe: metered chat spend (#5506)', () => {
   });
 
   test('a run whose every call is unpriced records 0 cost and every call as unpriced', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       await runNightlyQualityProbe(makeDeps({
         runLongMemEval: async () => {
           recordChatUsage({ model: UNPRICED, usage });
@@ -770,7 +770,7 @@ describe('runNightlyQualityProbe: metered chat spend (#5506)', () => {
     const phases: Array<[string, string | null]> = [];
     const unregister = registerChatUsageSink(record => { phases.push([record.model, record.phase]); });
     try {
-      await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+      await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
         const deps = (now: Date) => makeDeps({
           now: () => now,
           runLongMemEval: async () => { recordChatUsage({ model: 'acme:reader', usage }); },
@@ -797,7 +797,7 @@ describe('runNightlyQualityProbe: metered chat spend (#5506)', () => {
   });
 
   test('a run that fails part-way records the spend metered up to the failure', async () => {
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const r = await runNightlyQualityProbe(makeDeps({
         runLongMemEval: async () => {
           recordChatUsage({ model: PRICED, usage });
@@ -828,7 +828,7 @@ describe('computeNightlyQualityProbeHealthCheck: judge panel (#5506)', () => {
   const DUPLICATE_NOTE =
     ` ${SONNET} holds more than one slot, so its votes count more than once. ` +
     'Next step: set models.eval.cross_modal.slot_a, slot_b and slot_c to three different models ' +
-    '(gbrain config set models.eval.cross_modal.slot_a <model>; one provider is enough, for example three claude-cli models).';
+    '(tenxbrain config set models.eval.cross_modal.slot_a <model>; one provider is enough, for example three claude-cli models).';
   const NOT_CROSS_MODAL = ' Fewer than 3 providers judged, so the panel is not cross-modal (information only).';
   const PANELS = {
     collapsed: {
@@ -908,7 +908,7 @@ describe('computeNightlyQualityProbeHealthCheck: judge panel (#5506)', () => {
       ts: TS, outcome: 'fail', exit_code: 1, pass_count: 4, fail_count: 6, inconclusive_count: 0,
       error_count: 0, est_cost_usd: 2.8, fixture_sha8: 'abcd1234',
     }) + '\n');
-    await withEnv({ GBRAIN_AUDIT_DIR: auditTmp }, async () => {
+    await withEnv({ TENX_AUDIT_DIR: auditTmp }, async () => {
       const events = readRecentQualityProbeEvents(7, now);
       expect(events).toHaveLength(1);
       expect(computeNightlyQualityProbeHealthCheck(true, events).message).toBe(WARN);

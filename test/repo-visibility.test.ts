@@ -241,7 +241,7 @@ describe('verifyRepoVisibility — verdict matrix', () => {
       env: { GH_TOKEN: 'proxy-injected' },
     });
     expect(v.verdict).toBe('unverifiable');
-    expect(v.detail).toContain('GBRAIN_ALLOW_UNVERIFIED_REMOTE');
+    expect(v.detail).toContain('TENX_ALLOW_UNVERIFIED_REMOTE');
   });
 
   test('ls-remote failure → unverifiable ("a push would fail anyway")', async () => {
@@ -273,7 +273,7 @@ describe('verifyRepoVisibility — verdict matrix', () => {
     });
     expect(v.verdict).toBe('unverifiable');
     expect(v.detail).toContain('HTTP 500');
-    expect(v.detail).toContain('GBRAIN_ALLOW_UNVERIFIED_REMOTE');
+    expect(v.detail).toContain('TENX_ALLOW_UNVERIFIED_REMOTE');
   });
 
   test('rung timeout is recorded and degrades to unverifiable, never hangs', async () => {

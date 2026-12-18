@@ -6,7 +6,7 @@ import { parseReconcileArgs, readReconcileJson, writeReconcilePreview } from '..
 
 const directories: string[] = [];
 function directory() {
-  const path = mkdtempSync(join(tmpdir(), 'gbrain-reconcile-cli-'));
+  const path = mkdtempSync(join(tmpdir(), 'tenxbrain-reconcile-cli-'));
   directories.push(path);
   return path;
 }
@@ -103,8 +103,8 @@ describe('private reconciliation artifact files', () => {
 
   test('refuses artifacts inside a claimed canonical worktree without creating a file', () => {
     const dir = directory();
-    writeFileSync(join(dir, '.gbrain-owner.json'), JSON.stringify({ version: 1, managed: true }));
+    writeFileSync(join(dir, '.tenxbrain-owner.json'), JSON.stringify({ version: 1, managed: true }));
     expect(() => writeReconcilePreview(join(dir, 'preview.json'), {})).toThrow();
-    expect(readdirSync(dir)).toEqual(['.gbrain-owner.json']);
+    expect(readdirSync(dir)).toEqual(['.tenxbrain-owner.json']);
   });
 });

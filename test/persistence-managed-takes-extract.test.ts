@@ -18,17 +18,17 @@ import { isolatedSharedSkillsEngine } from './helpers/shared-skills-engine.ts';
 import { requirePostgresTestDatabase } from './helpers/test-backends.ts';
 
 // Postgres runs through test/e2e/persistence-managed-takes-extract.test.ts.
-const backend = process.env.GBRAIN_TEST_BACKEND === 'postgres' ? 'postgres' : 'pglite';
+const backend = process.env.TENX_TEST_BACKEND === 'postgres' ? 'postgres' : 'pglite';
 let closeEngine: () => Promise<void> = async () => {};
 
 const BODY = 'A durable opinion with enough context to be classified as a stable claim. '.repeat(5);
-const home = mkdtempSync(join(tmpdir(), 'gbrain-managed-takes-extract-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-managed-takes-extract-'));
 const repo = join(home, 'canonical');
 let engine: BrainEngine;
 let chatSlug: string | undefined;
 let editStaleDuringChat = false;
 
-beforeAll(async () => withEnv({ GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_BRAIN_ID: 'host' }, async () => {
+beforeAll(async () => withEnv({ TENX_HOME: home, TENX_SOURCE: undefined, TENX_BRAIN_ID: 'host' }, async () => {
   const fixture = await isolatedSharedSkillsEngine(backend === 'postgres' ? requirePostgresTestDatabase() : undefined);
   engine = fixture.engine; closeEngine = fixture.close;
   mkdirSync(join(repo, 'concepts'), { recursive: true });
@@ -60,13 +60,13 @@ async function seedPage(slug: string, writeFile = true): Promise<void> {
   if (writeFile) writeFileSync(join(repo, `${slug}.md`), serializePageToMarkdown(snapshot.page, snapshot.tags));
 }
 
-afterAll(async () => withEnv({ GBRAIN_HOME: home }, async () => {
+afterAll(async () => withEnv({ TENX_HOME: home }, async () => {
   __setChatTransportForTests(null); resetGateway();
   await disposePersistenceConsumer(engine); await closeEngine();
   rmSync(home, { recursive: true, force: true });
 }));
 
-test(`${backend}: unmanaged from-pages extraction keeps its md-first fence and takes mirror`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: unmanaged from-pages extraction keeps its md-first fence and takes mirror`, async () => withEnv({ TENX_HOME: home }, async () => {
   const slug = 'concepts/unmanaged'; await seedPage(slug);
   const result = await extractTakesFromPages(engine, { bootstrapEnabled: true, sourceIdFilter: 'default' });
   expect(result).toMatchObject({ claims_extracted: 1, pages_skipped: 0 });
@@ -75,7 +75,7 @@ test(`${backend}: unmanaged from-pages extraction keeps its md-first fence and t
     .toEqual([{ claim: 'managed bootstrap claim' }]);
 }));
 
-test(`${backend}: managed extraction journals one atomic page fence and continues after a revision conflict`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: managed extraction journals one atomic page fence and continues after a revision conflict`, async () => withEnv({ TENX_HOME: home }, async () => {
   const staleSlug = 'concepts/stale'; const goodSlug = 'concepts/good';
   const racedSlug = 'concepts/selection-race';
   await engine.putPage(racedSlug, { type: 'concept', title: racedSlug, compiled_truth: 'short', timeline: '', frontmatter: {} });
@@ -112,7 +112,7 @@ test(`${backend}: managed extraction journals one atomic page fence and continue
   expect(chatSlug).toBe(goodSlug);
 }), 120_000);
 
-test(`${backend}: managed extraction classifies the pinned snapshot after a selection race`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: managed extraction classifies the pinned snapshot after a selection race`, async () => withEnv({ TENX_HOME: home }, async () => {
   const slug = 'concepts/selection-race';
   const { operations } = await import('../src/core/operations.ts');
   const putPage = operations.find(operation => operation.name === 'put_page')!;
@@ -151,7 +151,7 @@ test(`${backend}: managed extraction classifies the pinned snapshot after a sele
   }
 }));
 
-test(`${backend}: managed extraction composes from the DB snapshot when the canonical file is stale`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: managed extraction composes from the DB snapshot when the canonical file is stale`, async () => withEnv({ TENX_HOME: home }, async () => {
   const slug = 'concepts/selection-race';
   const { operations } = await import('../src/core/operations.ts');
   const putPage = operations.find(operation => operation.name === 'put_page')!;
@@ -181,9 +181,9 @@ test(`${backend}: managed extraction composes from the DB snapshot when the cano
   }
 }), 120_000);
 
-test(`${backend}: managed duplicate filtering reads the pinned snapshot takes fence`, async () => withEnv({ GBRAIN_HOME: home }, async () => {
+test(`${backend}: managed duplicate filtering reads the pinned snapshot takes fence`, async () => withEnv({ TENX_HOME: home }, async () => {
   const slug = 'concepts/snapshot-duplicate';
-  const compiledTruth = `${BODY}\n\n## Takes\n\n<!--- gbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | managed bootstrap claim | take | system | 0.7 |  | manual |\n<!--- gbrain:takes:end -->`;
+  const compiledTruth = `${BODY}\n\n## Takes\n\n<!--- tenxbrain:takes:begin -->\n| # | claim | kind | who | weight | since | source |\n|---|-------|------|-----|--------|-------|--------|\n| 1 | managed bootstrap claim | take | system | 0.7 |  | manual |\n<!--- tenxbrain:takes:end -->`;
   await engine.transaction(tx => withCoordinatedWrite(tx, ['default'], async () => {
     await tx.putPage(slug, { type: 'concept', title: slug, compiled_truth: compiledTruth, timeline: '', frontmatter: {} }, { sourceId: 'default' });
   }, TEST_WRITE_ATTRIBUTION));

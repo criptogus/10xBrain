@@ -93,7 +93,7 @@ function makeSignedCert(
 }
 
 beforeAll(() => {
-  certDir = mkdtempSync(join(tmpdir(), 'gbrain-pg-tls-hardening-'));
+  certDir = mkdtempSync(join(tmpdir(), 'tenxbrain-pg-tls-hardening-'));
   const caKeyPath = join(certDir, 'ca.key');
   caCertPath = join(certDir, 'ca.crt');
   badPemPath = join(certDir, 'not-a-cert.pem');
@@ -104,14 +104,14 @@ beforeAll(() => {
   const ecCaCertPath = join(certDir, 'ec-ca.crt');
   execFileSync('openssl', [
     'req', '-x509', '-newkey', 'rsa:2048', '-keyout', caKeyPath, '-out', rsaCaCertPath,
-    '-days', '2', '-nodes', '-subj', '/CN=Test GBrain RSA CA',
+    '-days', '2', '-nodes', '-subj', '/CN=Test TenxBrain RSA CA',
   ], { stdio: 'ignore' });
   execFileSync('openssl', [
     'ecparam', '-name', 'prime256v1', '-genkey', '-noout', '-out', ecCaKeyPath,
   ], { stdio: 'ignore' });
   execFileSync('openssl', [
     'req', '-x509', '-new', '-key', ecCaKeyPath, '-out', ecCaCertPath,
-    '-days', '2', '-sha256', '-subj', '/CN=Test GBrain EC CA',
+    '-days', '2', '-sha256', '-subj', '/CN=Test TenxBrain EC CA',
   ], { stdio: 'ignore' });
   caCertPem = Buffer.concat([readFileSync(rsaCaCertPath), Buffer.from('\n'), readFileSync(ecCaCertPath)]);
   writeFileSync(caCertPath, caCertPem);
@@ -777,7 +777,7 @@ describe('GST-5004: SCRAM-SHA-256-PLUS channel binding and downgrade protection'
     }
   });
 
-  test('env opt-outs (PGSSLMINPROTOCOLVERSION, GBRAIN_PG_ALLOW_MD5_AUTH) and db.connect coded refusals work end to end', async () => {
+  test('env opt-outs (PGSSLMINPROTOCOLVERSION, TENX_PG_ALLOW_MD5_AUTH) and db.connect coded refusals work end to end', async () => {
     const tls12Srv = await startFakePgServer({
       tls: { bundle: certs.rsa256!, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' },
       auth: { kind: 'md5' },
@@ -791,14 +791,14 @@ describe('GST-5004: SCRAM-SHA-256-PLUS channel binding and downgrade protection'
       expect((tlsErr as { canonicalCode?: string })?.canonicalCode).toBe('postgres_tls13_unsupported');
 
       // With PGSSLMINPROTOCOLVERSION=TLSv1.2, handshake passes and db.connect surfaces postgres_md5_auth_refused
-      await withEnv({ PGSSLMINPROTOCOLVERSION: 'TLSv1.2', GBRAIN_PG_ALLOW_MD5_AUTH: undefined }, async () => {
+      await withEnv({ PGSSLMINPROTOCOLVERSION: 'TLSv1.2', TENX_PG_ALLOW_MD5_AUTH: undefined }, async () => {
         let md5Err: unknown;
         try { await db.connect({ database_url: url } as never); } catch (e) { md5Err = e; } finally { await db.disconnect().catch(() => {}); }
         expect((md5Err as { canonicalCode?: string })?.canonicalCode).toBe('postgres_md5_auth_refused');
       });
 
       // With both explicit env opt-outs set, connection succeeds
-      await withEnv({ PGSSLMINPROTOCOLVERSION: 'TLSv1.2', GBRAIN_PG_ALLOW_MD5_AUTH: '1' }, async () => {
+      await withEnv({ PGSSLMINPROTOCOLVERSION: 'TLSv1.2', TENX_PG_ALLOW_MD5_AUTH: '1' }, async () => {
         const sql = postgres(url, { max: 1, fetch_types: false, prepare: false, connect_timeout: 5, password: 'test-fixture-value' });
         try {
           expect((await sql.unsafe('SELECT 1')).length).toBe(1);

@@ -32,15 +32,15 @@ let auditDir: string;
 let lockDir: string;
 
 function seedPack(packName: string, format: 'json' | 'yaml', initial?: Partial<SchemaPackManifest>): string {
-  // GBRAIN_HOME=/tmp/x → gbrainPath('schema-packs', 'mine') = /tmp/x/.gbrain/schema-packs/mine
-  const dir = join(tmpDir, '.gbrain', 'schema-packs', packName);
+  // TENX_HOME=/tmp/x → tenxbrainPath('schema-packs', 'mine') = /tmp/x/.tenxbrain/schema-packs/mine
+  const dir = join(tmpDir, '.tenxbrain', 'schema-packs', packName);
   mkdirSync(dir, { recursive: true });
   const manifest: SchemaPackManifest = {
-    api_version: 'gbrain-schema-pack-v1',
+    api_version: 'tenxbrain-schema-pack-v1',
     name: packName,
     version: '1.0.0',
     description: '',
-    gbrain_min_version: '0.38.0',
+    tenxbrain_min_version: '0.38.0',
     extends: null,
     borrow_from: [],
     page_types: [{
@@ -70,9 +70,9 @@ function buildSimpleYaml(m: SchemaPackManifest): string {
 
 beforeEach(() => {
   _resetPackCacheForTests();
-  tmpDir = mkdtempSync(join(tmpdir(), 'gbrain-mutate-test-'));
-  auditDir = mkdtempSync(join(tmpdir(), 'gbrain-mutate-audit-'));
-  lockDir = mkdtempSync(join(tmpdir(), 'gbrain-mutate-locks-'));
+  tmpDir = mkdtempSync(join(tmpdir(), 'tenxbrain-mutate-test-'));
+  auditDir = mkdtempSync(join(tmpdir(), 'tenxbrain-mutate-audit-'));
+  lockDir = mkdtempSync(join(tmpdir(), 'tenxbrain-mutate-locks-'));
 });
 
 afterEach(() => {
@@ -85,35 +85,35 @@ afterEach(() => {
 // ─── BUNDLED-pack guard (D6) ─────────────────────────────────────────────
 
 describe('locateMutablePackFile — bundled guard', () => {
-  it('rejects gbrain-base with PACK_READONLY + fork hint', () => {
-    expect(() => locateMutablePackFile('gbrain-base')).toThrow(SchemaPackMutationError);
-    try { locateMutablePackFile('gbrain-base'); } catch (e) {
+  it('rejects tenxbrain-base with PACK_READONLY + fork hint', () => {
+    expect(() => locateMutablePackFile('tenxbrain-base')).toThrow(SchemaPackMutationError);
+    try { locateMutablePackFile('tenxbrain-base'); } catch (e) {
       const err = e as SchemaPackMutationError;
       expect(err.code).toBe('PACK_READONLY');
-      expect(err.message).toContain('gbrain schema fork');
+      expect(err.message).toContain('tenxbrain schema fork');
     }
   });
 
-  it('rejects gbrain-recommended with PACK_READONLY', () => {
-    try { locateMutablePackFile('gbrain-recommended'); } catch (e) {
+  it('rejects tenxbrain-recommended with PACK_READONLY', () => {
+    try { locateMutablePackFile('tenxbrain-recommended'); } catch (e) {
       expect((e as SchemaPackMutationError).code).toBe('PACK_READONLY');
     }
   });
 
   it('BUNDLED_PACK_NAMES export contains all bundled packs', () => {
-    expect(BUNDLED_PACK_NAMES.has('gbrain-base')).toBe(true);
-    expect(BUNDLED_PACK_NAMES.has('gbrain-recommended')).toBe(true);
-    // v0.42 (T22): gbrain-base-v2 joins the bundled set.
-    expect(BUNDLED_PACK_NAMES.has('gbrain-base-v2')).toBe(true);
+    expect(BUNDLED_PACK_NAMES.has('tenxbrain-base')).toBe(true);
+    expect(BUNDLED_PACK_NAMES.has('tenxbrain-recommended')).toBe(true);
+    // v0.42 (T22): tenxbrain-base-v2 joins the bundled set.
+    expect(BUNDLED_PACK_NAMES.has('tenxbrain-base-v2')).toBe(true);
     // Derived from the single bundled registry — the lens packs (creator,
     // investor, engineer, everything) are read-only too.
-    expect(BUNDLED_PACK_NAMES.has('gbrain-investor')).toBe(true);
+    expect(BUNDLED_PACK_NAMES.has('tenxbrain-investor')).toBe(true);
     expect(BUNDLED_PACK_NAMES.has('company-brain')).toBe(true);
     expect(BUNDLED_PACK_NAMES.size).toBe(8);
   });
 
-  it('rejects gbrain-base-v2 with PACK_READONLY (bundled guard)', () => {
-    try { locateMutablePackFile('gbrain-base-v2'); } catch (e) {
+  it('rejects tenxbrain-base-v2 with PACK_READONLY (bundled guard)', () => {
+    try { locateMutablePackFile('tenxbrain-base-v2'); } catch (e) {
       expect((e as SchemaPackMutationError).code).toBe('PACK_READONLY');
     }
   });
@@ -123,7 +123,7 @@ describe('locateMutablePackFile — bundled guard', () => {
 
 describe('addTypeToPack', () => {
   it('appends a new type to JSON pack and writes atomically', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json');
       const result = await addTypeToPack('mine', {
         name: 'researcher', primitive: 'entity', prefix: 'people/researchers/',
@@ -137,7 +137,7 @@ describe('addTypeToPack', () => {
   });
 
   it('rejects when type already exists', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       await expect(addTypeToPack('mine', {
         name: 'person', primitive: 'entity', prefix: 'people/',
@@ -146,7 +146,7 @@ describe('addTypeToPack', () => {
   });
 
   it('rejects invalid primitive', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       await expect(addTypeToPack('mine', {
         name: 'bad', primitive: 'invalid_primitive' as never, prefix: 'x/',
@@ -155,7 +155,7 @@ describe('addTypeToPack', () => {
   });
 
   it('rejects missing prefix', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       await expect(addTypeToPack('mine', {
         name: 'bad', primitive: 'entity', prefix: '',
@@ -164,7 +164,7 @@ describe('addTypeToPack', () => {
   });
 
   it('rejects invalid slug type name', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       await expect(addTypeToPack('mine', {
         name: 'has spaces', primitive: 'entity', prefix: 'x/',
@@ -177,7 +177,7 @@ describe('addTypeToPack', () => {
 
 describe('removeTypeFromPack', () => {
   it('removes the type when no references exist', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json', {
         page_types: [
           { name: 'person', primitive: 'entity', path_prefixes: ['people/'], aliases: [], extractable: false, expert_routing: false },
@@ -191,7 +191,7 @@ describe('removeTypeFromPack', () => {
   });
 
   it('TYPE_NOT_FOUND when type does not exist', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       await expect(removeTypeFromPack('mine', 'ghost', { lockDir }))
         .rejects.toMatchObject({ code: 'TYPE_NOT_FOUND' });
@@ -199,7 +199,7 @@ describe('removeTypeFromPack', () => {
   });
 
   it('CODEX C14: refuses removal when another type aliases the target', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json', {
         page_types: [
           { name: 'person', primitive: 'entity', path_prefixes: ['people/'], aliases: [], extractable: false, expert_routing: false },
@@ -212,7 +212,7 @@ describe('removeTypeFromPack', () => {
   });
 
   it('CODEX C14: refuses removal when link_type inference references the target', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json', {
         page_types: [
           { name: 'person', primitive: 'entity', path_prefixes: ['people/'], aliases: [], extractable: false, expert_routing: false },
@@ -228,7 +228,7 @@ describe('removeTypeFromPack', () => {
   });
 
   it('CODEX C14: refuses when enrichable_types references the target', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json', {
         page_types: [{ name: 'person', primitive: 'entity', path_prefixes: ['p/'], aliases: [], extractable: false, expert_routing: false }],
         enrichable_types: [{ type: 'person', rubric: 'r' }],
@@ -243,7 +243,7 @@ describe('removeTypeFromPack', () => {
 
 describe('updateTypeOnPack', () => {
   it('patches a single field while leaving others untouched', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json');
       await updateTypeOnPack('mine', { name: 'person', patch: { extractable: true } }, { lockDir });
       const after = loadPackFromFile(path);
@@ -255,7 +255,7 @@ describe('updateTypeOnPack', () => {
   });
 
   it('name field on patch is ignored (name is identity)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json');
       await updateTypeOnPack('mine', { name: 'person', patch: { name: 'renamed', extractable: true } as never }, { lockDir });
       const after = loadPackFromFile(path);
@@ -266,7 +266,7 @@ describe('updateTypeOnPack', () => {
   });
 
   it('TYPE_NOT_FOUND on patch target missing', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       await expect(updateTypeOnPack('mine', { name: 'ghost', patch: { extractable: true } }, { lockDir }))
         .rejects.toMatchObject({ code: 'TYPE_NOT_FOUND' });
@@ -278,7 +278,7 @@ describe('updateTypeOnPack', () => {
 
 describe('addAliasToType', () => {
   it('appends a new alias (alias does NOT shadow another declared type)', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json');
       // Alias 'individual' is NOT another declared type, so alias_shadows_type does not fire.
       // alias_references_undeclared_type is a WARNING (not error), so validation gate passes.
@@ -289,7 +289,7 @@ describe('addAliasToType', () => {
   });
 
   it('idempotent on existing alias', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json', {
         page_types: [
           { name: 'person', primitive: 'entity', path_prefixes: ['p/'], aliases: ['individual'], extractable: false, expert_routing: false },
@@ -304,7 +304,7 @@ describe('addAliasToType', () => {
 
 describe('removeAliasFromType', () => {
   it('removes an existing alias', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json', {
         page_types: [
           { name: 'person', primitive: 'entity', path_prefixes: ['p/'], aliases: ['individual'], extractable: false, expert_routing: false },
@@ -317,7 +317,7 @@ describe('removeAliasFromType', () => {
   });
 
   it('idempotent on missing alias', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       const r1 = await removeAliasFromType('mine', 'person', 'never-was', { lockDir });
       const r2 = await removeAliasFromType('mine', 'person', 'never-was', { lockDir });
@@ -328,7 +328,7 @@ describe('removeAliasFromType', () => {
 
 describe('addPrefixToType / removePrefixFromType', () => {
   it('addPrefix appends', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json');
       await addPrefixToType('mine', 'person', 'people-archive/', { lockDir });
       const after = loadPackFromFile(path);
@@ -337,7 +337,7 @@ describe('addPrefixToType / removePrefixFromType', () => {
   });
 
   it('addPrefix idempotent on existing', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       const r1 = await addPrefixToType('mine', 'person', 'people/', { lockDir });
       const r2 = await addPrefixToType('mine', 'person', 'people/', { lockDir });
@@ -346,7 +346,7 @@ describe('addPrefixToType / removePrefixFromType', () => {
   });
 
   it('removePrefix removes', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json', {
         page_types: [{ name: 'person', primitive: 'entity', path_prefixes: ['people/', 'people-archive/'], aliases: [], extractable: false, expert_routing: false }],
       });
@@ -361,7 +361,7 @@ describe('addPrefixToType / removePrefixFromType', () => {
 
 describe('addLinkTypeToPack / removeLinkTypeFromPack', () => {
   it('addLinkType creates a new link verb', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json', {
         page_types: [
           { name: 'person', primitive: 'entity', path_prefixes: ['p/'], aliases: [], extractable: false, expert_routing: false },
@@ -379,7 +379,7 @@ describe('addLinkTypeToPack / removeLinkTypeFromPack', () => {
   });
 
   it('addLinkType rejects duplicate name', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json', {
         link_types: [{ name: 'attended' }],
       });
@@ -389,7 +389,7 @@ describe('addLinkTypeToPack / removeLinkTypeFromPack', () => {
   });
 
   it('removeLinkType removes when no fm refs exist', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json', { link_types: [{ name: 'attended' }] });
       await removeLinkTypeFromPack('mine', 'attended', { lockDir });
       const after = loadPackFromFile(path);
@@ -398,7 +398,7 @@ describe('addLinkTypeToPack / removeLinkTypeFromPack', () => {
   });
 
   it('removeLinkType refuses when frontmatter_links references it', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json', {
         page_types: [{ name: 'meeting', primitive: 'temporal', path_prefixes: ['m/'], aliases: [], extractable: false, expert_routing: false }],
         link_types: [{ name: 'attended' }],
@@ -414,7 +414,7 @@ describe('addLinkTypeToPack / removeLinkTypeFromPack', () => {
 
 describe('setExtractableOnType / setExpertRoutingOnType', () => {
   it('setExtractable flips the flag', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json');
       await setExtractableOnType('mine', 'person', true, { lockDir });
       expect(loadPackFromFile(path).page_types[0]!.extractable).toBe(true);
@@ -424,7 +424,7 @@ describe('setExtractableOnType / setExpertRoutingOnType', () => {
   });
 
   it('setExpertRouting flips the flag', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json');
       await setExpertRoutingOnType('mine', 'person', true, { lockDir });
       expect(loadPackFromFile(path).page_types[0]!.expert_routing).toBe(true);
@@ -432,7 +432,7 @@ describe('setExtractableOnType / setExpertRoutingOnType', () => {
   });
 
   it('TYPE_NOT_FOUND on missing type', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       await expect(setExtractableOnType('mine', 'ghost', true, { lockDir }))
         .rejects.toMatchObject({ code: 'TYPE_NOT_FOUND' });
@@ -444,18 +444,18 @@ describe('setExtractableOnType / setExpertRoutingOnType', () => {
 
 describe('YAML round-trip', () => {
   it('mutating a YAML pack preserves YAML format and reparses cleanly', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
-      const dir = join(tmpDir, '.gbrain', 'schema-packs', 'yaml-pack');
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
+      const dir = join(tmpDir, '.tenxbrain', 'schema-packs', 'yaml-pack');
       mkdirSync(dir, { recursive: true });
       const path = join(dir, 'pack.yaml');
       // Seed valid YAML (use the manifest validator round-trip).
       // Seed actual block-style YAML (parseYamlMini is hand-rolled and prefers
       // block-style; flow-style JSON-in-YAML isn't fully supported).
-      const yamlBody = `api_version: gbrain-schema-pack-v1
+      const yamlBody = `api_version: tenxbrain-schema-pack-v1
 name: yaml-pack
 version: 1.0.0
 description: ""
-gbrain_min_version: 0.38.0
+tenxbrain_min_version: 0.38.0
 extends: null
 borrow_from: []
 page_types:
@@ -495,8 +495,8 @@ filing_rules: []
 
 describe('writePackManifest emit guard (#6432)', () => {
   const manifest = (): SchemaPackManifest => ({
-    api_version: 'gbrain-schema-pack-v1', name: 'mine', version: '1.0.0', description: 'd',
-    gbrain_min_version: '0.38.0', extends: null, borrow_from: [],
+    api_version: 'tenxbrain-schema-pack-v1', name: 'mine', version: '1.0.0', description: 'd',
+    tenxbrain_min_version: '0.38.0', extends: null, borrow_from: [],
     page_types: [{ name: 'person', primitive: 'entity', path_prefixes: ['people/'], aliases: ['human'], extractable: false, expert_routing: false }],
     link_types: [{ name: 'works_at', inverse: 'employs', inference: { regex: '\\b(works? at)\\b' } }],
     frontmatter_links: [], takes_kinds: ['fact', 'take', 'bet', 'hunch'], enrichable_types: [], filing_rules: [],
@@ -527,7 +527,7 @@ describe('writePackManifest emit guard (#6432)', () => {
   });
 
   it('PACK_TOO_LARGE keeps its typed code through withMutation', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir, GBRAIN_SCHEMA_PACK_MAX_BYTES: '1024' }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir, TENX_SCHEMA_PACK_MAX_BYTES: '1024' }, async () => {
       const path = seedPack('mine', 'yaml');
       writeFileSync(path, readFileSync(path, 'utf-8') + '# ' + 'x'.repeat(2048) + '\n', 'utf-8');
       await expect(addAliasToType('mine', 'person', 'human', { lockDir })).rejects.toMatchObject({ code: 'PACK_TOO_LARGE' });
@@ -539,7 +539,7 @@ describe('writePackManifest emit guard (#6432)', () => {
 
 describe('atomicity invariants', () => {
   it('crash-mid-write does not leave the pack file in a partial state', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       const path = seedPack('mine', 'json');
       const before = readFileSync(path, 'utf-8');
       try {
@@ -555,7 +555,7 @@ describe('atomicity invariants', () => {
   });
 
   it('lock is released after a mutator throws', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       try {
         await addTypeToPack('mine', {
@@ -575,7 +575,7 @@ describe('atomicity invariants', () => {
 
 describe('validation gate (file-plane lint integration)', () => {
   it('refuses mutation that would create prefix collision', async () => {
-    await withEnv({ GBRAIN_HOME: tmpDir, GBRAIN_AUDIT_DIR: auditDir }, async () => {
+    await withEnv({ TENX_HOME: tmpDir, TENX_AUDIT_DIR: auditDir }, async () => {
       seedPack('mine', 'json');
       // Adding a second type with the SAME prefix → prefix_collision (error).
       await expect(addTypeToPack('mine', {

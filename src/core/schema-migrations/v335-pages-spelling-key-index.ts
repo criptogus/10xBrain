@@ -12,10 +12,10 @@ import { serverEncoding, SPELLING_KEY_INDEX, SPELLING_KEY_INDEX_SQL } from '../s
 // that keeps non-ASCII letters (see src/core/slug-spelling-key.ts), so the lookup reads only the matching rows. The
 // reads return the same pages as before. Postgres builds it CONCURRENTLY, after dropping an INVALID leftover of an
 // interrupted build; PGLite builds it inline. schema.sql leaves it out: it replays on every boot, where a plain CREATE
-// INDEX would block page writes. An older gbrain runs against the new index unchanged and just does not use it.
+// INDEX would block page writes. An older tenxbrain runs against the new index unchanged and just does not use it.
 async function buildSpellingIndex(engine: BrainEngine): Promise<void> {
   // The key holds characters only a UTF8 database can represent; on any other encoding the index is not built (the upgrade
-  // goes on, lookups run as they did before it, and gbrain repair slug-spelling refuses there).
+  // goes on, lookups run as they did before it, and tenxbrain repair slug-spelling refuses there).
   if (await serverEncoding(engine) !== 'UTF8') {
     migrationNotice(`  [335] ${SPELLING_KEY_INDEX} skipped: the database encoding is not UTF8\n`);
     return;

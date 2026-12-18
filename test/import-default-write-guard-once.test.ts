@@ -9,7 +9,7 @@
  * memoized per engine (assessDefaultWriteGuardOnce), mirroring the stdio
  * advisory latch in mcp/server.ts.
  *
- * Hermetic PGLite in-memory, non-git temp dirs, isolated GBRAIN_HOME (the
+ * Hermetic PGLite in-memory, non-git temp dirs, isolated TENX_HOME (the
  * import checkpoint lives there). The engine's executeRaw is wrapped to count
  * how many times the guard's aggregate actually ran.
  */
@@ -43,7 +43,7 @@ beforeAll(async () => {
     if (sql.includes('non_default_sources')) aggregateRuns++;
     return realExecuteRaw.call(this, sql, params);
   }) as typeof realExecuteRaw;
-  home = mkdtempSync(join(tmpdir(), 'gbrain-import-guard-once-home-'));
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-import-guard-once-home-'));
   // Second engine for the per-engine memo test; created here so the isolation
   // guard's lifecycle rule (R3/R4: engines live in beforeAll/afterAll) holds.
   other = new PGLiteEngine();
@@ -82,12 +82,12 @@ async function importOnce(dir: string): Promise<void> {
 
 describe('runImport memoizes the default-write guard assessment per engine', () => {
   test('two unscoped imports on a no-guard brain assess once', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-guard-once-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-guard-once-'));
     writeFileSync(join(dir, 'a.md'), '---\ntype: note\ntitle: a\n---\n# a\n\nbody a\n');
     writeFileSync(join(dir, 'b.md'), '---\ntype: note\ntitle: b\n---\n# b\n\nbody b\n');
     try {
       await withEnv(
-        { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined },
+        { TENX_HOME: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined },
         async () => {
           await importOnce(dir);
           expect(aggregateRuns).toBe(1);
@@ -106,11 +106,11 @@ describe('runImport memoizes the default-write guard assessment per engine', () 
   });
 
   test('the memo is per engine: a fresh engine gets its own assessment', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-guard-once-b-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-guard-once-b-'));
     writeFileSync(join(dir, 'c.md'), '---\ntype: note\ntitle: c\n---\n# c\n\nbody c\n');
     try {
       await withEnv(
-        { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined },
+        { TENX_HOME: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined },
         async () => {
           await importOnce(dir);
           const errSpy = spyOn(console, 'error').mockImplementation(() => {});
@@ -190,7 +190,7 @@ describe('assessDefaultWriteGuardOnce does not memoize a failed assessment', () 
     for (let i = 0; i < 12; i++) {
       await engine.putPage(`o/${i}`, { type: 'note', title: `o${i}`, compiled_truth: `other ${i}`, timeline: '' }, { sourceId: 'other' });
     }
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-import-guard-retry-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-import-guard-retry-'));
     writeFileSync(join(dir, 'r.md'), '---\ntype: note\ntitle: r\n---\n# r\n\nbody r\n');
     const wrapped = engine.executeRaw;
     let guardCalls = 0;
@@ -201,7 +201,7 @@ describe('assessDefaultWriteGuardOnce does not memoize a failed assessment', () 
     const stderrLines: string[] = [];
     try {
       await withEnv(
-        { GBRAIN_HOME: home, GBRAIN_SOURCE: undefined, GBRAIN_ALLOW_DEFAULT_WRITE: undefined },
+        { TENX_HOME: home, TENX_SOURCE: undefined, TENX_ALLOW_DEFAULT_WRITE: undefined },
         async () => {
           for (let pass = 0; pass < 2; pass++) {
             const errSpy = spyOn(console, 'error').mockImplementation((...args: unknown[]) => { stderrLines.push(args.map(String).join(' ')); });

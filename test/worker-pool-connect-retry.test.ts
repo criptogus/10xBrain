@@ -50,7 +50,7 @@ const CFG = { database_url: 'postgresql://worker.example.invalid/brain', poolSiz
 const quiet = { baseDelayMs: 1, log: () => {} };
 
 describe('connectWithRetry: retryConnectTimeout decides whether CONNECT_TIMEOUT earns another attempt', () => {
-  const noRetryUnset = <T>(fn: () => Promise<T>) => withEnv({ GBRAIN_NO_RETRY_CONNECT: undefined }, fn);
+  const noRetryUnset = <T>(fn: () => Promise<T>) => withEnv({ TENX_NO_RETRY_CONNECT: undefined }, fn);
 
   test('opted in: a single handshake timeout is retried and the connect succeeds', () => noRetryUnset(async () => {
     const warned: string[] = [];
@@ -85,7 +85,7 @@ describe('connectWithRetry: retryConnectTimeout decides whether CONNECT_TIMEOUT 
     }));
   }
 
-  test('opted in: GBRAIN_NO_RETRY_CONNECT=1 still makes it one attempt', () => withEnv({ GBRAIN_NO_RETRY_CONNECT: '1' }, async () => {
+  test('opted in: TENX_NO_RETRY_CONNECT=1 still makes it one attempt', () => withEnv({ TENX_NO_RETRY_CONNECT: '1' }, async () => {
     const failure = handshakeTimeout();
     const { engine, calls } = scriptedEngine([failure]);
     await expect(connectWithRetry(engine, CFG, { ...quiet, retryConnectTimeout: true })).rejects.toBe(failure);
@@ -114,7 +114,7 @@ describe('a real pool against an endpoint that never answers the handshake', () 
   });
 
   const silentUrl = () => `postgres://worker@127.0.0.1:${(server.address() as AddressInfo).port}/brain?connect_timeout=1`;
-  const attempt = (opts: Parameters<typeof connectWithRetry>[2]) => withEnv({ GBRAIN_NO_RETRY_CONNECT: undefined }, async () => {
+  const attempt = (opts: Parameters<typeof connectWithRetry>[2]) => withEnv({ TENX_NO_RETRY_CONNECT: undefined }, async () => {
     dialed = 0;
     const engine = new PostgresEngine();
     try {
@@ -139,15 +139,15 @@ describe('a real pool against an endpoint that never answers the handshake', () 
 });
 
 describe('both worker-pool call sites retry a starved handshake', () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-worker-pool-retry-'));
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-worker-pool-retry-'));
   const repo = join(home, 'notes');
   let brain: PGLiteEngine;
   let script: Array<Error | undefined> = [];
   let workerConnects = 0;
 
   const inHome = <T>(fn: () => Promise<T>) => withEnv({
-    GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined,
-    GBRAIN_MAX_CONNECTIONS: undefined, GBRAIN_POOL_SIZE: undefined, GBRAIN_NO_RETRY_CONNECT: undefined,
+    TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined,
+    TENX_MAX_CONNECTIONS: undefined, TENX_POOL_SIZE: undefined, TENX_NO_RETRY_CONNECT: undefined,
   }, fn);
   const note = (name: string) =>
     writeFileSync(join(repo, `${name}.md`), `---\ntype: note\ntitle: ${name}\n---\n\nWorker pool fixture ${name}.\n`);
@@ -175,7 +175,7 @@ describe('both worker-pool call sites retry a starved handshake', () => {
     brain = new PGLiteEngine();
     await brain.connect({});
     await brain.initSchema();
-    const configFile = join(home, '.gbrain', 'config.json');
+    const configFile = join(home, '.tenxbrain', 'config.json');
     mkdirSync(dirname(configFile), { recursive: true });
     writeFileSync(configFile, JSON.stringify({ engine: 'postgres', database_url: CFG.database_url }));
     mkdirSync(repo, { recursive: true });

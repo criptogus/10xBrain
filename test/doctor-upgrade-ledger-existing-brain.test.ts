@@ -1,8 +1,8 @@
 /**
- * GBRA-541 4a/4b: the upgrade-migration ledger lives under GBRAIN_HOME, so an empty one is a fresh brain only when the
+ * GBRA-541 4a/4b: the upgrade-migration ledger lives under TENX_HOME, so an empty one is a fresh brain only when the
  * brain's schema is new too. A brain an older release last opened, reopened with an empty ledger, gets doctor's
  * minions_migration warn naming the upgrade migrations; a brain created in this run, or one whose schema is already
- * current (a new or rebuilt GBRAIN_HOME), does not. Real PGLite engines on data dirs, isolated GBRAIN_HOME.
+ * current (a new or rebuilt TENX_HOME), does not. Real PGLite engines on data dirs, isolated TENX_HOME.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { MIGRATION_VERSIONS } from '../src/core/migration-ledger.ts';
 import { LATEST_SCHEMA_VERSION } from '../src/core/schema-migrations/latest.generated.ts';
 import { withEnv } from './helpers/with-env.ts';
 
-const dir = mkdtempSync(join(tmpdir(), 'gbrain-upgrade-ledger-'));
+const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-upgrade-ledger-'));
 const olderDir = join(dir, 'older.pglite');
 const currentDir = join(dir, 'current.pglite');
 
@@ -32,7 +32,7 @@ afterAll(() => { rmSync(dir, { recursive: true, force: true }); });
 
 async function minionsRow(engine: PGLiteEngine) {
   const home = mkdtempSync(join(dir, 'home-'));
-  return withEnv({ GBRAIN_HOME: home, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () =>
+  return withEnv({ TENX_HOME: home, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () =>
     (await buildChecks(engine, ['--fast', '--json'])).find(c => c.name === 'minions_migration'));
 }
 

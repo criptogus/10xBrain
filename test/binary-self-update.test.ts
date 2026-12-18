@@ -20,12 +20,12 @@ import {
 import { withEnv } from './helpers/with-env.ts';
 
 const ASSETS: ReleaseAsset[] = [
-  { name: 'gbrain-darwin-arm64', url: 'https://example.com/darwin-arm64' },
-  { name: 'gbrain-linux-x64', url: 'https://example.com/linux-x64' },
+  { name: 'tenxbrain-darwin-arm64', url: 'https://example.com/darwin-arm64' },
+  { name: 'tenxbrain-linux-x64', url: 'https://example.com/linux-x64' },
 ];
 
 // A builder id that matches EXPECTED_BUILDER_ID_PREFIX (this repo's release workflow).
-const VALID_BUILDER = 'https://github.com/garrytan/gbrain/.github/workflows/release.yml@refs/heads/master';
+const VALID_BUILDER = 'https://github.com/garrytan/tenxbrain/.github/workflows/release.yml@refs/heads/master';
 const FAKE_DIGEST = 'a'.repeat(64);
 const OTHER_DIGEST = 'b'.repeat(64);
 
@@ -49,8 +49,8 @@ function passingIntegrity(assetName: string, digest = FAKE_DIGEST) {
 
 describe('expectedAssetName / resolvePlatformAsset', () => {
   test('maps the two published targets', () => {
-    expect(expectedAssetName('darwin', 'arm64')).toBe('gbrain-darwin-arm64');
-    expect(expectedAssetName('linux', 'x64')).toBe('gbrain-linux-x64');
+    expect(expectedAssetName('darwin', 'arm64')).toBe('tenxbrain-darwin-arm64');
+    expect(expectedAssetName('linux', 'x64')).toBe('tenxbrain-linux-x64');
   });
   test('null for unpublished platform/arch', () => {
     expect(expectedAssetName('darwin', 'x64')).toBeNull();
@@ -66,7 +66,7 @@ describe('expectedAssetName / resolvePlatformAsset', () => {
 });
 
 async function withTmp<T>(fn: (dir: string) => Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'gbrain-binup-'));
+  const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-binup-'));
   try {
     return await fn(dir);
   } finally {
@@ -77,7 +77,7 @@ async function withTmp<T>(fn: (dir: string) => Promise<T>): Promise<T> {
 describe('runBinarySelfUpdate', () => {
   test('happy path: stages, verifies integrity, smokes, atomically replaces the target', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD BINARY');
       const res = await runBinarySelfUpdate(target, {
         platform: 'darwin',
@@ -86,10 +86,10 @@ describe('runBinarySelfUpdate', () => {
         download: async (_url, dest) => writeFileSync(dest, 'NEW BINARY'),
         smoke: () => true,
         checkVersion: () => true, // staged bytes are not a real binary; version bind is covered in e2e
-        ...passingIntegrity('gbrain-darwin-arm64'),
+        ...passingIntegrity('tenxbrain-darwin-arm64'),
       });
       expect(res.ok).toBe(true);
-      expect(res.asset).toBe('gbrain-darwin-arm64');
+      expect(res.asset).toBe('tenxbrain-darwin-arm64');
       expect(res.targetVersion).toBe('9.9.9');
       expect(readFileSync(target, 'utf8')).toBe('NEW BINARY');
     });
@@ -97,7 +97,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('unsupported platform → unsupported_platform, target untouched', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain.exe');
+      const target = join(dir, 'tenxbrain.exe');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'win32',
@@ -112,7 +112,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('fetch failure → fetch_failed, target untouched', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'darwin',
@@ -126,7 +126,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('asset missing from release → no_asset, target untouched', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'linux',
@@ -141,7 +141,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('download throws → download_failed, no staged leftover, target untouched', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'darwin',
@@ -161,7 +161,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('smoke fail → smoke_failed, staged discarded, target untouched', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'darwin',
@@ -169,7 +169,7 @@ describe('runBinarySelfUpdate', () => {
         fetchRelease: async () => ({ tag: 'v9.9.9', assets: ASSETS }),
         download: async (_url, dest) => writeFileSync(dest, 'CORRUPT'),
         smoke: () => false,
-        ...passingIntegrity('gbrain-darwin-arm64'),
+        ...passingIntegrity('tenxbrain-darwin-arm64'),
       });
       expect(res.reason).toBe('smoke_failed');
       expect(readFileSync(target, 'utf8')).toBe('OLD');
@@ -178,7 +178,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('version mismatch (downgrade-replay) → version_mismatch, target untouched, no rename', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'darwin',
@@ -189,7 +189,7 @@ describe('runBinarySelfUpdate', () => {
         download: async (_url, dest) => writeFileSync(dest, 'OLD ATTESTED BINARY'),
         smoke: () => true,
         checkVersion: (_p, expected) => expected === '1.2.3', // staged reports 1.2.3, expected 9.9.9
-        ...passingIntegrity('gbrain-darwin-arm64'),
+        ...passingIntegrity('tenxbrain-darwin-arm64'),
       });
       expect(res.reason).toBe('version_mismatch');
       expect(readFileSync(target, 'utf8')).toBe('OLD');
@@ -201,7 +201,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('tampered binary (digest not attested) → integrity_failed, target untouched, NEVER executed', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       let smokeCalled = false;
       const res = await runBinarySelfUpdate(target, {
@@ -213,7 +213,7 @@ describe('runBinarySelfUpdate', () => {
         computeDigest: () => FAKE_DIGEST,
         // Attestation exists but covers a DIFFERENT digest.
         fetchAttestation: async () => [
-          { subjects: [{ name: 'gbrain-darwin-arm64', sha256: OTHER_DIGEST }], builderId: VALID_BUILDER },
+          { subjects: [{ name: 'tenxbrain-darwin-arm64', sha256: OTHER_DIGEST }], builderId: VALID_BUILDER },
         ],
         smoke: () => {
           smokeCalled = true;
@@ -229,7 +229,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('untrusted builder id → integrity_failed even when digest matches', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'darwin',
@@ -240,7 +240,7 @@ describe('runBinarySelfUpdate', () => {
         computeDigest: () => FAKE_DIGEST,
         fetchAttestation: async () => [
           {
-            subjects: [{ name: 'gbrain-darwin-arm64', sha256: FAKE_DIGEST }],
+            subjects: [{ name: 'tenxbrain-darwin-arm64', sha256: FAKE_DIGEST }],
             builderId: 'https://github.com/evil/fork/.github/workflows/release.yml@refs/heads/master',
           },
         ],
@@ -253,7 +253,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('no attestation available (404/offline/rate-limited) → integrity_unavailable, fail-closed', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       let smokeCalled = false;
       const res = await runBinarySelfUpdate(target, {
@@ -278,7 +278,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('right workflow, wrong ref (dispatch from a non-master branch) → integrity_failed', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'darwin',
@@ -289,10 +289,10 @@ describe('runBinarySelfUpdate', () => {
         computeDigest: () => FAKE_DIGEST,
         fetchAttestation: async () => [
           {
-            subjects: [{ name: 'gbrain-darwin-arm64', sha256: FAKE_DIGEST }],
+            subjects: [{ name: 'tenxbrain-darwin-arm64', sha256: FAKE_DIGEST }],
             // Same repo + workflow, but minted from an arbitrary branch dispatch.
             builderId:
-              'https://github.com/garrytan/gbrain/.github/workflows/release.yml@refs/heads/attacker-branch',
+              'https://github.com/garrytan/tenxbrain/.github/workflows/release.yml@refs/heads/attacker-branch',
           },
         ],
         smoke: () => true,
@@ -304,7 +304,7 @@ describe('runBinarySelfUpdate', () => {
 
   test('attestation names a different asset → integrity_failed', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const res = await runBinarySelfUpdate(target, {
         platform: 'darwin',
@@ -315,7 +315,7 @@ describe('runBinarySelfUpdate', () => {
         computeDigest: () => FAKE_DIGEST,
         // Right digest + builder, but attests the linux asset, not ours.
         fetchAttestation: async () => [
-          { subjects: [{ name: 'gbrain-linux-x64', sha256: FAKE_DIGEST }], builderId: VALID_BUILDER },
+          { subjects: [{ name: 'tenxbrain-linux-x64', sha256: FAKE_DIGEST }], builderId: VALID_BUILDER },
         ],
         smoke: () => true,
       });
@@ -328,8 +328,8 @@ describe('runBinarySelfUpdate', () => {
 describe('runBinarySelfUpdate: compressed archive', () => {
   const WITH_ARCHIVES: ReleaseAsset[] = [
     ...ASSETS,
-    { name: 'gbrain-darwin-arm64.tar.xz', url: 'https://example.com/darwin-arm64.tar.xz' },
-    { name: 'gbrain-linux-x64.tar.xz', url: 'https://example.com/linux-x64.tar.xz' },
+    { name: 'tenxbrain-darwin-arm64.tar.xz', url: 'https://example.com/darwin-arm64.tar.xz' },
+    { name: 'tenxbrain-linux-x64.tar.xz', url: 'https://example.com/linux-x64.tar.xz' },
   ];
   const ARCHIVE_DIGEST = 'c'.repeat(64);
   /** The archive and the raw binary are attested separately; digests are keyed by what was downloaded. */
@@ -338,7 +338,7 @@ describe('runBinarySelfUpdate: compressed archive', () => {
       keyring: LEGACY_UNPINNED_KEYRING,
       computeDigest: (p: string) => (p.endsWith('.tar.xz') ? ARCHIVE_DIGEST : FAKE_DIGEST),
       fetchAttestation: async (digest: string): Promise<ParsedAttestation[]> => [
-        { subjects: [{ name: digest === ARCHIVE_DIGEST ? 'gbrain-linux-x64.tar.xz' : 'gbrain-linux-x64', sha256: digest }], builderId: VALID_BUILDER },
+        { subjects: [{ name: digest === ARCHIVE_DIGEST ? 'tenxbrain-linux-x64.tar.xz' : 'tenxbrain-linux-x64', sha256: digest }], builderId: VALID_BUILDER },
       ],
       download: async (url: string, dest: string) => {
         downloaded.set(url, dest);
@@ -350,14 +350,14 @@ describe('runBinarySelfUpdate: compressed archive', () => {
   }
 
   test('archive names follow the raw asset names', () => {
-    expect(expectedArchiveName('linux', 'x64')).toBe('gbrain-linux-x64.tar.xz');
-    expect(expectedArchiveName('darwin', 'arm64')).toBe('gbrain-darwin-arm64.tar.xz');
+    expect(expectedArchiveName('linux', 'x64')).toBe('tenxbrain-linux-x64.tar.xz');
+    expect(expectedArchiveName('darwin', 'arm64')).toBe('tenxbrain-darwin-arm64.tar.xz');
     expect(expectedArchiveName('linux', 'arm64')).toBeNull();
   });
 
   test('prefers the archive, verifies it, unpacks it and never downloads the raw binary', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const downloaded = new Map<string, string>();
       const res = await runBinarySelfUpdate(target, {
@@ -371,13 +371,13 @@ describe('runBinarySelfUpdate: compressed archive', () => {
       expect(res.ok).toBe(true);
       expect([...downloaded.keys()]).toEqual(['https://example.com/linux-x64.tar.xz']);
       expect(readFileSync(target, 'utf8')).toBe('UNPACKED BINARY');
-      expect(readdirSync(dir).sort()).toEqual([basename(swapLockPathForTarget(target)), 'gbrain'].sort());
+      expect(readdirSync(dir).sort()).toEqual([basename(swapLockPathForTarget(target)), 'tenxbrain'].sort());
     });
   });
 
   test('an archive that fails its attestation is final: no unpack, no raw fallback, target untouched', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const downloaded = new Map<string, string>();
       let unpacked = false;
@@ -388,20 +388,20 @@ describe('runBinarySelfUpdate: compressed archive', () => {
         archiveSupported: () => true,
         extractArchive: () => { unpacked = true; },
         ...archiveAware(downloaded),
-        fetchAttestation: async () => [{ subjects: [{ name: 'gbrain-linux-x64.tar.xz', sha256: OTHER_DIGEST }], builderId: VALID_BUILDER }],
+        fetchAttestation: async () => [{ subjects: [{ name: 'tenxbrain-linux-x64.tar.xz', sha256: OTHER_DIGEST }], builderId: VALID_BUILDER }],
       });
       expect(res.reason).toBe('integrity_failed');
-      expect(res.asset).toBe('gbrain-linux-x64.tar.xz');
+      expect(res.asset).toBe('tenxbrain-linux-x64.tar.xz');
       expect(unpacked).toBe(false);
       expect([...downloaded.keys()]).toEqual(['https://example.com/linux-x64.tar.xz']);
       expect(readFileSync(target, 'utf8')).toBe('OLD');
-      expect(readdirSync(dir)).toEqual(['gbrain']);
+      expect(readdirSync(dir)).toEqual(['tenxbrain']);
     });
   });
 
   test('a failed unpack falls back to the attested raw binary', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const downloaded = new Map<string, string>();
       const res = await runBinarySelfUpdate(target, {
@@ -415,7 +415,7 @@ describe('runBinarySelfUpdate: compressed archive', () => {
       expect(res.ok).toBe(true);
       expect([...downloaded.keys()]).toEqual(['https://example.com/linux-x64.tar.xz', 'https://example.com/linux-x64']);
       expect(readFileSync(target, 'utf8')).toBe('RAW BINARY');
-      expect(readdirSync(dir).sort()).toEqual([basename(swapLockPathForTarget(target)), 'gbrain'].sort());
+      expect(readdirSync(dir).sort()).toEqual([basename(swapLockPathForTarget(target)), 'tenxbrain'].sort());
     });
   });
 
@@ -424,7 +424,7 @@ describe('runBinarySelfUpdate: compressed archive', () => {
   // no_claim=real network (download mocked; unit only)
   test('a failed archive download falls back to the attested raw binary', async () => {
     await withTmp(async (dir) => {
-      const target = join(dir, 'gbrain');
+      const target = join(dir, 'tenxbrain');
       writeFileSync(target, 'OLD');
       const downloaded = new Map<string, string>();
       const aware = archiveAware(downloaded);
@@ -443,14 +443,14 @@ describe('runBinarySelfUpdate: compressed archive', () => {
       expect(res.ok).toBe(true);
       expect([...downloaded.keys()]).toEqual(['https://example.com/linux-x64']);
       expect(readFileSync(target, 'utf8')).toBe('RAW BINARY');
-      expect(readdirSync(dir).sort()).toEqual([basename(swapLockPathForTarget(target)), 'gbrain'].sort());
+      expect(readdirSync(dir).sort()).toEqual([basename(swapLockPathForTarget(target)), 'tenxbrain'].sort());
     });
   });
 
   test('without archive support, or without an archive in the release, only the raw binary is fetched', async () => {
     for (const [assets, supported] of [[WITH_ARCHIVES, false], [ASSETS, true]] as const) {
       await withTmp(async (dir) => {
-        const target = join(dir, 'gbrain');
+        const target = join(dir, 'tenxbrain');
         writeFileSync(target, 'OLD');
         const downloaded = new Map<string, string>();
         const res = await runBinarySelfUpdate(target, {
@@ -466,16 +466,16 @@ describe('runBinarySelfUpdate: compressed archive', () => {
     }
   });
 
-  test('defaultExtractArchive unpacks only the gbrain entry of a real tar.xz', async () => {
+  test('defaultExtractArchive unpacks only the tenxbrain entry of a real tar.xz', async () => {
     if (!Bun.which('tar') || !Bun.which('xz')) return;
     await withTmp(async (dir) => {
       const stage = join(dir, 'stage');
       mkdirSync(stage);
-      writeFileSync(join(stage, 'gbrain'), 'REAL BYTES');
+      writeFileSync(join(stage, 'tenxbrain'), 'REAL BYTES');
       writeFileSync(join(stage, 'extra'), 'IGNORED');
-      chmodSync(join(stage, 'gbrain'), 0o755);
+      chmodSync(join(stage, 'tenxbrain'), 0o755);
       const archive = join(dir, 'a.tar.xz');
-      execFileSync('tar', ['-cJf', archive, '-C', stage, 'gbrain', 'extra']);
+      execFileSync('tar', ['-cJf', archive, '-C', stage, 'tenxbrain', 'extra']);
       const dest = join(dir, 'out');
       defaultExtractArchive(archive, dest);
       expect(readFileSync(dest, 'utf8')).toBe('REAL BYTES');
@@ -489,12 +489,12 @@ describe('runBinarySelfUpdate: compressed archive', () => {
 describe('runBinarySelfUpdate: Homebrew installs', () => {
   test('a binary inside a Cellar keg is refused before any network call, with the brew command', async () => {
     await withTmp(async (dir) => {
-      const keg = join(dir, 'Cellar', 'gbrain', '9.9.9', 'bin');
+      const keg = join(dir, 'Cellar', 'tenxbrain', '9.9.9', 'bin');
       mkdirSync(keg, { recursive: true });
-      writeFileSync(join(keg, 'gbrain'), 'OLD');
+      writeFileSync(join(keg, 'tenxbrain'), 'OLD');
       mkdirSync(join(dir, 'bin'));
-      const link = join(dir, 'bin', 'gbrain');
-      symlinkSync(join(keg, 'gbrain'), link);
+      const link = join(dir, 'bin', 'tenxbrain');
+      symlinkSync(join(keg, 'tenxbrain'), link);
       expect(isHomebrewManaged(link)).toBe(true);
       expect(isHomebrewManaged(join(dir, 'nope'))).toBe(false);
       let fetched = false;
@@ -504,34 +504,34 @@ describe('runBinarySelfUpdate: Homebrew installs', () => {
         fetchRelease: async () => { fetched = true; return null; },
       });
       expect(res.reason).toBe('managed_by_homebrew');
-      expect(res.error).toContain('brew upgrade gbrain && gbrain post-upgrade');
+      expect(res.error).toContain('brew upgrade tenxbrain && tenxbrain post-upgrade');
       expect(fetched).toBe(false);
-      expect(readFileSync(join(keg, 'gbrain'), 'utf8')).toBe('OLD');
+      expect(readFileSync(join(keg, 'tenxbrain'), 'utf8')).toBe('OLD');
     });
   });
 });
 
 describe('verifyIntegrity (unit)', () => {
   const good = (): ParsedAttestation[] => [
-    { subjects: [{ name: 'gbrain-linux-x64', sha256: FAKE_DIGEST }], builderId: VALID_BUILDER },
+    { subjects: [{ name: 'tenxbrain-linux-x64', sha256: FAKE_DIGEST }], builderId: VALID_BUILDER },
   ];
   test('passes on name + digest + builder match', async () => {
-    expect(await verifyIntegrity('/x', 'gbrain-linux-x64', () => FAKE_DIGEST, async () => good())).toBeNull();
+    expect(await verifyIntegrity('/x', 'tenxbrain-linux-x64', () => FAKE_DIGEST, async () => good())).toBeNull();
   });
   test('non-hex digest → integrity_unavailable', async () => {
-    expect(await verifyIntegrity('/x', 'gbrain-linux-x64', () => 'not-a-digest', async () => good())).toBe(
+    expect(await verifyIntegrity('/x', 'tenxbrain-linux-x64', () => 'not-a-digest', async () => good())).toBe(
       'integrity_unavailable',
     );
   });
   test('computeDigest throws → integrity_unavailable', async () => {
     expect(
-      await verifyIntegrity('/x', 'gbrain-linux-x64', () => {
+      await verifyIntegrity('/x', 'tenxbrain-linux-x64', () => {
         throw new Error('nope');
       }, async () => good()),
     ).toBe('integrity_unavailable');
   });
   test('empty attestation array → integrity_unavailable (not failed, not verified)', async () => {
-    expect(await verifyIntegrity('/x', 'gbrain-linux-x64', () => FAKE_DIGEST, async () => [])).toBe(
+    expect(await verifyIntegrity('/x', 'tenxbrain-linux-x64', () => FAKE_DIGEST, async () => [])).toBe(
       'integrity_unavailable',
     );
   });
@@ -552,7 +552,7 @@ describe('defaultFetchAttestation (global fetch stubbed)', () => {
     return { bundle: { dsseEnvelope: { payload: Buffer.from(JSON.stringify(stmt)).toString('base64') } } };
   }
   const VALID_STMT = {
-    subject: [{ name: 'gbrain-linux-x64', digest: { sha256: FAKE_DIGEST } }],
+    subject: [{ name: 'tenxbrain-linux-x64', digest: { sha256: FAKE_DIGEST } }],
     predicate: { runDetails: { builder: { id: VALID_BUILDER } } },
   };
 
@@ -562,7 +562,7 @@ describe('defaultFetchAttestation (global fetch stubbed)', () => {
       const parsed = await defaultFetchAttestation(FAKE_DIGEST);
       expect(parsed).not.toBeNull();
       expect(parsed![0]!.builderId).toBe(VALID_BUILDER);
-      expect(parsed![0]!.subjects).toEqual([{ name: 'gbrain-linux-x64', sha256: FAKE_DIGEST }]);
+      expect(parsed![0]!.subjects).toEqual([{ name: 'tenxbrain-linux-x64', sha256: FAKE_DIGEST }]);
     } finally {
       restoreFetch();
     }
@@ -617,7 +617,7 @@ describe('defaultFetchAttestation: GitHub token and failure detail', () => {
       bundle: {
         dsseEnvelope: {
           payload: Buffer.from(JSON.stringify({
-            subject: [{ name: 'gbrain-darwin-arm64', digest: { sha256: FAKE_DIGEST } }],
+            subject: [{ name: 'tenxbrain-darwin-arm64', digest: { sha256: FAKE_DIGEST } }],
             predicate: { runDetails: { builder: { id: VALID_BUILDER } } },
           })).toString('base64'),
         },
@@ -698,7 +698,7 @@ describe('defaultFetchAttestation: GitHub token and failure detail', () => {
   });
 
   test('Bun\'s verbose fetch logging never prints the token', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-attest-verbose-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-attest-verbose-'));
     try {
       const script = join(dir, 'probe.ts');
       writeFileSync(script, [
@@ -780,14 +780,14 @@ describe('parseAttestationBundle', () => {
     const parsed = parseAttestationBundle(
       bundleFor({
         _type: 'https://in-toto.io/Statement/v1',
-        subject: [{ name: 'gbrain-linux-x64', digest: { sha256: FAKE_DIGEST } }],
+        subject: [{ name: 'tenxbrain-linux-x64', digest: { sha256: FAKE_DIGEST } }],
         predicateType: 'https://slsa.dev/provenance/v1',
         predicate: { runDetails: { builder: { id: VALID_BUILDER } } },
       }),
     );
     expect(parsed).not.toBeNull();
     expect(parsed!.builderId).toBe(VALID_BUILDER);
-    expect(parsed!.subjects).toEqual([{ name: 'gbrain-linux-x64', sha256: FAKE_DIGEST }]);
+    expect(parsed!.subjects).toEqual([{ name: 'tenxbrain-linux-x64', sha256: FAKE_DIGEST }]);
   });
   test('missing payload → null', () => {
     expect(parseAttestationBundle({})).toBeNull();
@@ -807,7 +807,7 @@ describe('parseAttestationBundle', () => {
       parseAttestationBundle(
         bundleFor({
           predicateType: 'https://in-toto.io/attestation/vuln/v0.1',
-          subject: [{ name: 'gbrain-linux-x64', digest: { sha256: FAKE_DIGEST } }],
+          subject: [{ name: 'tenxbrain-linux-x64', digest: { sha256: FAKE_DIGEST } }],
           predicate: { runDetails: { builder: { id: VALID_BUILDER } } },
         }),
       ),

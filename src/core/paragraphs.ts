@@ -1,7 +1,7 @@
 /**
  * Paragraph-level Source citations and value-substitution claims (GST-4444, the zero-LLM part of SoMem).
  *
- * A paragraph is a blank-line separated block of a page body, with headings, HTML comments and gbrain-managed
+ * A paragraph is a blank-line separated block of a page body, with headings, HTML comments and tenxbrain-managed
  * blocks (the facts fence and its siblings) left out, so a fact-row rewrite never moves a paragraph. Its id is a
  * content hash (`p-<12 hex>`): the same text always has the same id on any engine, whatever the page around it
  * does, so `(page, paragraph id, event_ts)` is an immutable citation. An edit to the paragraph makes a new id; the
@@ -52,7 +52,7 @@ export interface TextClaimOpts {
 export const QUOTE_CHARS = 240;
 
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
-const MANAGED_BEGIN = /^<!---?\s*gbrain:([\w-]+):begin\s*-->$/;
+const MANAGED_BEGIN = /^<!---?\s*tenxbrain:([\w-]+):begin\s*-->$/;
 const MAX_CLAIM_CHARS = 8000;
 const HEADING = /^\s{0,3}#{1,6}(\s|$)/;
 const FENCE = /^\s{0,3}(```|~~~)/;
@@ -69,7 +69,7 @@ export const paragraphAnchor = (slug: string, id: string): string => `${slug}#${
 
 /**
  * The body a reader may quote, line numbers kept: protected fences as remote reads hide them (an ambiguous tail hidden
- * whole), then HTML comments and other gbrain managed blocks blanked, an unclosed comment or block hiding the rest.
+ * whole), then HTML comments and other tenxbrain managed blocks blanked, an unclosed comment or block hiding the rest.
  * One forward pass, linear in the body.
  */
 function quotableBody(body: string): string {
@@ -85,7 +85,7 @@ function quotableBody(body: string): string {
     const close = text.indexOf('-->', at + 4);
     if (close < 0) return out + text.slice(i, at);
     const managed = MANAGED_BEGIN.exec(text.slice(at, close + 3));
-    const endMark = managed ? text.indexOf(`gbrain:${managed[1]}:end`, close) : close;
+    const endMark = managed ? text.indexOf(`tenxbrain:${managed[1]}:end`, close) : close;
     const end = endMark < 0 ? -1 : text.indexOf('-->', endMark);
     if (end < 0) return out + text.slice(i, at);
     out += text.slice(i, at) + blankOut(text.slice(at, end + 3));

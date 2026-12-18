@@ -1,6 +1,6 @@
 /**
  * #12034 (P1 runaway-spend, fact-loss, and queue-stall):
- * extract-conversation-facts and gbrain cycle conversation_facts_backfill must
+ * extract-conversation-facts and tenxbrain cycle conversation_facts_backfill must
  * durably persist per-segment extracted facts and resumable segment progress
  * when hitting --max-cost-usd (or walltime/abort) mid-page across inline-body,
  * managed-persistence (keyless/repo-less and Git-backed), and raw-sidecar paths.
@@ -600,7 +600,7 @@ for (const backend of testBackends()) {
 
     test('raw-sidecar page: resumes mid-page across --max-cost-usd and invalidates when sidecar file changes', async () => {
       await withUnmanagedBrain(async (engine) => {
-        const repoDir = mkdtempSync(join(tmpdir(), 'gbrain-sidecar-12034-'));
+        const repoDir = mkdtempSync(join(tmpdir(), 'tenxbrain-sidecar-12034-'));
         tempDirs.push(repoDir);
         const rawDir = join(repoDir, 'raw');
         mkdirSync(rawDir, { recursive: true });
@@ -816,7 +816,7 @@ for (const backend of testBackends()) {
       });
     }, 120_000);
 
-    test('gbrain cycle conversation_facts_backfill: resumes across per-source cost cap and walltime abort', async () => {
+    test('tenxbrain cycle conversation_facts_backfill: resumes across per-source cost cap and walltime abort', async () => {
       await withUnmanagedBrain(async (engine) => {
         const slug = 'conversations/cycle-backfill-long';
         await engine.putPage(slug, {
@@ -1961,7 +1961,7 @@ for (const backend of testBackends()) {
         const purgedFact = 'Acme Example v2 PRG-01 purged-tombstone-claim';
         await engine.executeRaw(
           `INSERT INTO fact_purges (source_id, subject, fact_hash, visibility, request_id)
-           VALUES ('default', '*', gbrain_fact_fingerprint($1), 'private', $2::uuid)`,
+           VALUES ('default', '*', tenxbrain_fact_fingerprint($1), 'private', $2::uuid)`,
           [purgedFact, randomUUID()],
         );
         gen = 'v2'; outTok = 32_000;
@@ -2201,7 +2201,7 @@ for (const backend of testBackends()) {
         await runExtractConversationFactsCore(engine, { sourceId: 'default', slug: sb3Slug, sleepMs: 0, force: true, maxCostUsd: 1.0, noEmbed: true });
         await engine.executeRaw(
           `INSERT INTO fact_purges (source_id, subject, fact_hash, visibility, request_id)
-           VALUES ('default', '*', gbrain_fact_fingerprint($1), 'private', $2::uuid)`,
+           VALUES ('default', '*', tenxbrain_fact_fingerprint($1), 'private', $2::uuid)`,
           ['Acme Example v2 SB3-03 staged-claim', randomUUID()],
         );
         sb3Out = 1_000;
@@ -2452,7 +2452,7 @@ for (const backend of testBackends()) {
         const mConvPage = (await engine.getPage(mConv, { sourceId: 'default' }))!;
         expect(await setRowTier(engine, { table: 'pages', id: mConvPage.id, sourceId: 'default', tier: 'external_untrusted' })).toBe(true);
         await engine.transaction(async (tx) => {
-          await tx.executeRaw("SELECT set_config('gbrain.write_sources', $1, true)", [JSON.stringify(['default'])]);
+          await tx.executeRaw("SELECT set_config('tenxbrain.write_sources', $1, true)", [JSON.stringify(['default'])]);
           await recordRenameAlias(tx, 'default', mOld, mNew);
         });
 

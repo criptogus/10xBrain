@@ -13,19 +13,19 @@
 #
 # Env overrides:
 #   SHARDS=N                     same as --shards
-#   GBRAIN_TEST_SHARD_TIMEOUT    per-shard wallclock cap, seconds (default 3000)
-#   GBRAIN_TEST_SHARD_KILL_AFTER grace after TERM before KILL (default 30)
-#   GBRAIN_TEST_MAX_CONCURRENCY  passed through to bun test (default 4)
-#   GBRAIN_TEST_MEM_PER_FILE_MB  memory budget per concurrent test file used by
+#   TENX_TEST_SHARD_TIMEOUT    per-shard wallclock cap, seconds (default 3000)
+#   TENX_TEST_SHARD_KILL_AFTER grace after TERM before KILL (default 30)
+#   TENX_TEST_MAX_CONCURRENCY  passed through to bun test (default 4)
+#   TENX_TEST_MEM_PER_FILE_MB  memory budget per concurrent test file used by
 #                                the adaptive sizing below (default 1536 — a
 #                                PGLite WASM instance reserves ~1-1.5GB)
-#   GBRAIN_TEST_NO_MEM_ADAPT=1   disable memory-aware concurrency reduction
-#   GBRAIN_TEST_NO_OOM_FALLBACK=1 disable the serial OOM-rescue pass
+#   TENX_TEST_NO_MEM_ADAPT=1   disable memory-aware concurrency reduction
+#   TENX_TEST_NO_OOM_FALLBACK=1 disable the serial OOM-rescue pass
 #
 # Memory safety (two layers; both default-on):
 #   1. ADAPTIVE SIZING — before spawning, total concurrency (shards ×
 #      intra-shard --max-concurrency) is capped to what available memory can
-#      hold at GBRAIN_TEST_MEM_PER_FILE_MB per concurrent file. Concurrent
+#      hold at TENX_TEST_MEM_PER_FILE_MB per concurrent file. Concurrent
 #      Conductor workspaces running their own suites shrink the budget
 #      automatically instead of OOMing each other.
 #   2. SERIAL PHANTOM RESCUE — two phantom classes are re-run serially
@@ -55,12 +55,12 @@ export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="commit.gpgsign" GIT_CONFIG_VALUE_0="
 # #3485: unit tests need no database — strip ambient DB URLs at this wrapper
 # boundary so the bunfig preload guard passes and nothing can reach a real
 # brain. The e2e wrapper (run-e2e.sh) is the only lane that keeps them.
-unset DATABASE_URL GBRAIN_DATABASE_URL
-# An ambient GBRAIN_HOME (a dev shell configured for a real brain) must not
-# reach unit tests either: the gbrain-home-preload respects a pre-set value
+unset DATABASE_URL TENX_DATABASE_URL
+# An ambient TENX_HOME (a dev shell configured for a real brain) must not
+# reach unit tests either: the tenxbrain-home-preload respects a pre-set value
 # (the e2e wrapper needs that), so strip it at this boundary and let the
 # preload allocate per-run scratch instead.
-unset GBRAIN_HOME
+unset TENX_HOME
 
 cd "$(dirname "$0")/.."
 
@@ -72,7 +72,7 @@ cd "$(dirname "$0")/.."
 # script is idempotent (hash short-circuit) and concurrency-safe (mkdir
 # lock, D5.8), and its hash folds handler-migration source (D5.13), so an
 # unconditional call here is cheap and always current. Runs BEFORE the shard
-# fan-out — shards inherit a finished fixture. Opt out: GBRAIN_NO_SNAPSHOT=1
+# fan-out — shards inherit a finished fixture. Opt out: TENX_NO_SNAPSHOT=1
 # (the migration-replay canary tests clear the env themselves regardless).
 # ──────────────────────────────────────────────────────────────────────────
 # detect_cpus / detect_available_mem_mb / ensure_pglite_snapshot live in the
@@ -114,7 +114,7 @@ if [ -z "${SHARDS_OVERRIDE:-}" ] && [ -z "${SHARDS:-}" ] && [ "$N" -gt 4 ]; then
   N=4
 fi
 
-INTRA_CONC="${MAX_CONCURRENCY_OVERRIDE:-${GBRAIN_TEST_MAX_CONCURRENCY:-4}}"
+INTRA_CONC="${MAX_CONCURRENCY_OVERRIDE:-${TENX_TEST_MAX_CONCURRENCY:-4}}"
 # v0.40.10 flake-hardening: bump per-shard cap 600 → 1500 (was 900). At
 # 4-shard default each shard runs 159 files / ~2420 tests with internal
 # wallclock 960-1020s. The 900s value (sized for 8-shard's ~80 files /
@@ -128,9 +128,9 @@ INTRA_CONC="${MAX_CONCURRENCY_OVERRIDE:-${GBRAIN_TEST_MAX_CONCURRENCY:-4}}"
 # ~55%-headroom doctrine over observed wallclock; genuinely hung TESTS still
 # die at bun's per-test timeout, mid-run stalls still hit this cap, and
 # post-completion exit-hangs are classified separately (see the EXIT-HANG
-# block below). Override via GBRAIN_TEST_SHARD_TIMEOUT=N.
-SHARD_TIMEOUT="${GBRAIN_TEST_SHARD_TIMEOUT:-3000}"
-SHARD_KILL_AFTER="${GBRAIN_TEST_SHARD_KILL_AFTER:-30}"
+# block below). Override via TENX_TEST_SHARD_TIMEOUT=N.
+SHARD_TIMEOUT="${TENX_TEST_SHARD_TIMEOUT:-3000}"
+SHARD_KILL_AFTER="${TENX_TEST_SHARD_KILL_AFTER:-30}"
 if ! printf '%s' "$SHARD_KILL_AFTER" | grep -qE '^[0-9]+$' || [ "$SHARD_KILL_AFTER" -lt 1 ]; then
   echo "ERROR: invalid shard kill-after: $SHARD_KILL_AFTER" >&2; exit 2
 fi
@@ -144,11 +144,11 @@ fi
 # ("Out of memory" at PGlite.create). Cap total concurrency to what's
 # actually available, keeping a 4GB reserve for the OS + bun itself.
 # Applies to explicit --shards overrides too (an operator who wants an
-# over-committed run sets GBRAIN_TEST_NO_MEM_ADAPT=1).
+# over-committed run sets TENX_TEST_NO_MEM_ADAPT=1).
 # ──────────────────────────────────────────────────────────────────────────
-MEM_PER_FILE_MB="${GBRAIN_TEST_MEM_PER_FILE_MB:-1536}"
+MEM_PER_FILE_MB="${TENX_TEST_MEM_PER_FILE_MB:-1536}"
 MEM_NOTE=""
-if [ "${GBRAIN_TEST_NO_MEM_ADAPT:-0}" != "1" ]; then
+if [ "${TENX_TEST_NO_MEM_ADAPT:-0}" != "1" ]; then
   AVAIL_MB=$(detect_available_mem_mb)
   if [ "${AVAIL_MB:-0}" -gt 0 ] 2>/dev/null; then
     BUDGET_MB=$((AVAIL_MB - 4096))
@@ -192,9 +192,9 @@ if mkdir -p .context/test-shards 2>/dev/null; then
   FAILURES_LOG=".context/test-failures.log"
   SUMMARY_FILE=".context/test-summary.txt"
 else
-  LOG_DIR="/tmp/gbrain-test-shards-$$"
-  FAILURES_LOG="/tmp/gbrain-test-failures.log"
-  SUMMARY_FILE="/tmp/gbrain-test-summary.txt"
+  LOG_DIR="/tmp/tenxbrain-test-shards-$$"
+  FAILURES_LOG="/tmp/tenxbrain-test-failures.log"
+  SUMMARY_FILE="/tmp/tenxbrain-test-summary.txt"
   mkdir -p "$LOG_DIR" || { echo "ERROR: cannot create log dir" >&2; exit 2; }
 fi
 # Clear from prior run.
@@ -202,12 +202,12 @@ rm -f "$LOG_DIR"/shard-*.log "$LOG_DIR"/shard-*.exit "$LOG_DIR"/shard-*.wedged "
 : > "$FAILURES_LOG"
 : > "$SUMMARY_FILE"
 # Executed-test receipts (X2): on by default for this loop, under
-# .context/test-receipts (cleared per run) unless GBRAIN_TEST_RECEIPT_DIR names
+# .context/test-receipts (cleared per run) unless TENX_TEST_RECEIPT_DIR names
 # another directory. `bun scripts/ci-executed-counts.ts --head-dir <dir>`
 # reads them; the shard and serial runners each write their own.
-if [ "$DRY_RUN" = "0" ] && [ -z "${GBRAIN_TEST_RECEIPT_DIR:-}" ] && [ "$LOG_DIR" = ".context/test-shards" ]; then
+if [ "$DRY_RUN" = "0" ] && [ -z "${TENX_TEST_RECEIPT_DIR:-}" ] && [ "$LOG_DIR" = ".context/test-shards" ]; then
   rm -rf .context/test-receipts
-  GBRAIN_TEST_RECEIPT_DIR=.context/test-receipts
+  TENX_TEST_RECEIPT_DIR=.context/test-receipts
 fi
 receipts_init unit || exit 2
 
@@ -303,12 +303,12 @@ for i in $(seq 1 "$N"); do
     date +%s > "$LOG_DIR/shard-$i.start"
     if [ -n "$TIMEOUT_BIN" ]; then
       "$TIMEOUT_BIN" --signal=TERM --kill-after="${SHARD_KILL_AFTER}s" "${SHARD_TIMEOUT}s" \
-        env SHARD="$i/$N" GBRAIN_TEST_RECEIPT_DIR="$TEST_RECEIPT_DIR" \
+        env SHARD="$i/$N" TENX_TEST_RECEIPT_DIR="$TEST_RECEIPT_DIR" \
         bash scripts/run-unit-shard.sh --max-concurrency="$INTRA_CONC" \
         > "$SHARD_LOG" 2>&1
       rc=$?
     else
-      env SHARD="$i/$N" GBRAIN_TEST_RECEIPT_DIR="$TEST_RECEIPT_DIR" \
+      env SHARD="$i/$N" TENX_TEST_RECEIPT_DIR="$TEST_RECEIPT_DIR" \
         bash scripts/run-unit-shard.sh --max-concurrency="$INTRA_CONC" \
         > "$SHARD_LOG" 2>&1 &
       pid=$!
@@ -404,7 +404,7 @@ bun_summary_count() {
   local label="$1"; local file="$2"
   if [ ! -f "$file" ]; then echo 0; return; fi
   strip_ansi "$file" | awk -v label="$label" '
-    /^__gbrain_unit_shard__ / {
+    /^__tenxbrain_unit_shard__ / {
       for (i = 2; i <= NF; i++) {
         split($i, pair, "=")
         if (pair[1] == label) { aggregate = pair[2]; have_aggregate = 1 }
@@ -679,7 +679,7 @@ for i in $(seq 1 "$N"); do
   TOTAL_SKIP=$((TOTAL_SKIP + skip_count))
 
   shard_oom=0
-  if [ "$rc" != "0" ] && [ "${GBRAIN_TEST_NO_OOM_FALLBACK:-0}" != "1" ] \
+  if [ "$rc" != "0" ] && [ "${TENX_TEST_NO_OOM_FALLBACK:-0}" != "1" ] \
      && [ -f "$SHARD_LOG" ] && oom_signature_in_log "$SHARD_LOG"; then
     shard_oom=1
   fi
@@ -692,7 +692,7 @@ for i in $(seq 1 "$N"); do
   # killed BY the runner at ~SHARD_TIMEOUT and stays red. Externally-killed
   # shards are phantoms: queue for the serial rescue lane like OOM.
   shard_external_kill=0
-  if [ "$shard_oom" = "0" ] && [ "${GBRAIN_TEST_NO_OOM_FALLBACK:-0}" != "1" ] \
+  if [ "$shard_oom" = "0" ] && [ "${TENX_TEST_NO_OOM_FALLBACK:-0}" != "1" ] \
      && { [ "$rc" = "143" ] || [ "$rc" = "137" ]; }; then
     s_start=$(cat "$LOG_DIR/shard-$i.start" 2>/dev/null) || s_start=""
     s_end=$(cat "$LOG_DIR/shard-$i.end" 2>/dev/null) || s_end=""
@@ -730,7 +730,7 @@ for i in $(seq 1 "$N"); do
     # are excluded so they reach the serial rescue queue below instead of
     # being absolved without a re-run.
     grouped_incomplete=0
-    if grep -q '^__gbrain_unit_group_start__ ' "$SHARD_LOG" && ! grep -q '^__gbrain_unit_shard__ .* rc=0$' "$SHARD_LOG"; then
+    if grep -q '^__tenxbrain_unit_group_start__ ' "$SHARD_LOG" && ! grep -q '^__tenxbrain_unit_shard__ .* rc=0$' "$SHARD_LOG"; then
       grouped_incomplete=1
     fi
     if [ "$grouped_incomplete" = "0" ] && [ "$fail_count" = "0" ] && [ "$inline_fails" = "0" ] && [ "$idle_secs" -ge 300 ] \
@@ -838,12 +838,12 @@ SERIAL_FILES_COUNT=0
 SERIAL_FILES_COUNT=$(find test -name '*.serial.test.ts' -not -path 'test/e2e/*' 2>/dev/null | wc -l | tr -d ' ')
 if [ "$SERIAL_FILES_COUNT" -gt 0 ]; then
   echo "════════════ serial pass ($SERIAL_FILES_COUNT files) ════════════"
-  GBRAIN_TEST_RECEIPT_DIR="$TEST_RECEIPT_DIR" bash scripts/run-serial-tests.sh > "$LOG_DIR/serial.log" 2>&1
+  TENX_TEST_RECEIPT_DIR="$TEST_RECEIPT_DIR" bash scripts/run-serial-tests.sh > "$LOG_DIR/serial.log" 2>&1
   SERIAL_RC=$?
   cat "$LOG_DIR/serial.log"
   if [ "$SERIAL_RC" != "0" ]; then
     TOTAL_RC=1
-    if [ "${GBRAIN_TEST_NO_OOM_FALLBACK:-0}" != "1" ] \
+    if [ "${TENX_TEST_NO_OOM_FALLBACK:-0}" != "1" ] \
        && { grep -qE "$OOM_RE" "$LOG_DIR/serial.log" || [ "$EXTERNAL_KILL_ANY" = "1" ]; }; then
       # Serial failures are rescue-eligible ONLY with their own OOM signature
       # or when an externally-killed shard ran earlier in this invocation

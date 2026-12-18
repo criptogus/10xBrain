@@ -13,16 +13,16 @@ export const v016: Migration = {
   // Acquire: INSERT ... ON CONFLICT (id) DO UPDATE ... WHERE ttl_expires_at < NOW()
   //          returning ... — empty RETURNING = lock held by live holder.
   // Refresh: UPDATE ... SET ttl_expires_at = NOW() + interval '30 min'
-  //          WHERE id = 'gbrain-cycle' AND holder_pid = <my pid> — between phases.
-  // Release: DELETE WHERE id = 'gbrain-cycle' AND holder_pid = <my pid>.
+  //          WHERE id = 'tenxbrain-cycle' AND holder_pid = <my pid> — between phases.
+  // Release: DELETE WHERE id = 'tenxbrain-cycle' AND holder_pid = <my pid>.
   sql: `
-      CREATE TABLE IF NOT EXISTS gbrain_cycle_locks (
+      CREATE TABLE IF NOT EXISTS tenxbrain_cycle_locks (
         id TEXT PRIMARY KEY,
         holder_pid INT NOT NULL,
         holder_host TEXT,
         acquired_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         ttl_expires_at TIMESTAMPTZ NOT NULL
       );
-      CREATE INDEX IF NOT EXISTS idx_cycle_locks_ttl ON gbrain_cycle_locks(ttl_expires_at);
+      CREATE INDEX IF NOT EXISTS idx_cycle_locks_ttl ON tenxbrain_cycle_locks(ttl_expires_at);
     `,
 };

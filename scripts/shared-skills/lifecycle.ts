@@ -28,7 +28,7 @@ export async function runLifecycleBenchmark(options: LifecycleOptions) {
   const manifestPath = resolve(options.manifest);
   const sampleDirectory = join(dirname(manifestPath), `${basename(manifestPath, '.json')}.samples`, randomUUID());
   mkdirSync(sampleDirectory, { recursive: true });
-  const scratch = mkdtempSync(join(tmpdir(), 'gbrain-shared-lifecycle-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'tenxbrain-shared-lifecycle-'));
   const requested = { engine: options.engine, sizes: options.sizes, members: options.members, queries: options.queries, runs: options.runs,
     max_writes: options.maxWrites, asset_bytes: options.assetBytes, warm_checks: options.warmChecks };
   const manifest: Record<string, any> = { schema_version: 1, benchmark: 'shared_skill_lifecycle', started_at: new Date().toISOString(),
@@ -49,8 +49,8 @@ export async function runLifecycleBenchmark(options: LifecycleOptions) {
         const ownership = randomUUID(); writeFileSync(join(root, '.lifecycle-owned'), ownership);
         const samplePath = join(sampleDirectory, `size-${size}-run-${run}.json`);
         const logPath = join(sampleDirectory, `size-${size}-run-${run}.log`);
-        const env = { ...childEnvironment(join(root, 'home')), GBRAIN_TEST_LIFECYCLE_OWNERSHIP: ownership,
-          GBRAIN_MODEL_DISCOVERY: 'off', GBRAIN_SKIP_STARTUP_HOOKS: '1', ...(options.engine === 'postgres' ? { DATABASE_URL: options.databaseUrl! } : {}) };
+        const env = { ...childEnvironment(join(root, 'home')), TENX_TEST_LIFECYCLE_OWNERSHIP: ownership,
+          TENX_MODEL_DISCOVERY: 'off', TENX_SKIP_STARTUP_HOOKS: '1', ...(options.engine === 'postgres' ? { DATABASE_URL: options.databaseUrl! } : {}) };
         process.stderr.write(`[shared lifecycle] ${options.engine}: ${size} skills, independent run ${run}/${options.runs}\n`);
         const child = Bun.spawn([process.execPath, '--no-env-file', resolve(import.meta.path), '--worker', `--engine=${options.engine}`, `--size=${size}`,
           `--members=${options.members}`, `--queries=${options.queries}`, `--max-writes=${options.maxWrites}`, `--asset-bytes=${options.assetBytes}`,

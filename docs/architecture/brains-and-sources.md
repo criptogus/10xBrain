@@ -1,6 +1,6 @@
 # Brains and Sources — the mental model
 
-GBrain has two orthogonal axes for organizing knowledge. Users and agents both
+10xBrain has two orthogonal axes for organizing knowledge. Users and agents both
 need to understand both of them, or queries misroute silently.
 
 **TL;DR:**
@@ -23,11 +23,11 @@ Each brain has:
 - Its own separate lifecycle, backup, access control.
 
 Brains are enumerated by:
-- **host** — your default brain, configured in `~/.gbrain/config.json`.
-- **mounts** — additional brains registered in `~/.gbrain/mounts.json` via
-  `gbrain mounts add <id>`.
+- **host** — your default brain, configured in `~/.tenxbrain/config.json`.
+- **mounts** — additional brains registered in `~/.tenxbrain/mounts.json` via
+  `10xbrain mounts add <id>`.
 
-Routing: `--brain <id>`, `GBRAIN_BRAIN_ID`, `.gbrain-mount` dotfile, or
+Routing: `--brain <id>`, `TENX_BRAIN_ID`, `.tenxbrain-mount` dotfile, or
 longest-path match against registered mount paths. Falls back to `host`.
 
 ### Sources (the repo axis)
@@ -38,35 +38,35 @@ carries a `source_id`. Slugs are unique per source, not globally.
 Example: in one brain, the slug `topics/ai` can exist under `source=wiki`
 AND under `source=gstack` — they're different pages.
 
-Routing: `--source <id>`, `GBRAIN_SOURCE`, `.gbrain-source` dotfile, or
+Routing: `--source <id>`, `TENX_SOURCE`, `.tenxbrain-source` dotfile, or
 registered `local_path` match in the `sources` table.
 
 A few commands have their own `--source` option for provenance:
 `timeline-add`, `ontology-add`, `takes add|update|supersede` and the raw-data
 operations. On those, `--source` is the provenance value (a slug, URL or
 source name) and never picks the repo, on a local brain, through a running
-`gbrain serve` or on a thin client. The write goes to the source that
-`GBRAIN_SOURCE`, `.gbrain-source` or the defaults select, and the JSON result
+`10xbrain serve` or on a thin client. The write goes to the source that
+`TENX_SOURCE`, `.tenxbrain-source` or the defaults select, and the JSON result
 names it in `source_id`.
 
 ### Git is the parent of a source with a checkout
 
-Most sources are a Git checkout (`local_path`) plus the pages gbrain derived
+Most sources are a Git checkout (`local_path`) plus the pages 10xbrain derived
 from it. The files are the record people read, review and clone; the
-database is an index that gbrain can rebuild from them. How tightly the
+database is an index that 10xbrain can rebuild from them. How tightly the
 database follows Git depends on the source:
 
 | Source | Where the record is | How the database follows |
 |---|---|---|
 | Checkout, mixed (the default) | The files in Git | Sync imports what is committed (or the working tree when asked). A write publishes the file and its database row together (managed) or the row first (classic), and the Git commit follows later (a background Git effect once Git durability is on). When the two disagree, sync keeps the database version or holds the page for review. |
 | Checkout, strict (`canonical: git`, opt-in per source) | Git commits | Every write is committed to Git before its row. Sync indexes committed blobs only, and Git wins. Private pages, `storage.db_only` directories and ignored paths are declared database-only. |
-| Read-only mirror (`gbrain sources mirror-readonly`) | The upstream repository | Sync imports; gbrain never writes into the checkout. |
+| Read-only mirror (`10xbrain sources mirror-readonly`) | The upstream repository | Sync imports; 10xbrain never writes into the checkout. |
 | No checkout (connector sources, database-only sources) | The database | Nothing to derive from; back up the database. |
 
 Scripts, crons and people that write files in a checkout commit them with
-`gbrain git commit-push -- <paths>`, which takes the same writer lock. To make
+`10xbrain git commit-push -- <paths>`, which takes the same writer lock. To make
 a source strict, or to see how far its database is from Git, read
-[git-canonical sources](../guides/git-canonical.md); `gbrain sources git-gap <id>`
+[git-canonical sources](../guides/git-canonical.md); `10xbrain sources git-gap <id>`
 is the read-only check, and doctor's `db_ahead_of_git` and `git_index_lag`
 report it brain-wide.
 
@@ -78,8 +78,8 @@ report it brain-wide.
 | Query a team-published brain that isn't yours | `--brain` |
 | Isolate a topic so it never leaks into personal search | `--source` with `federated=false` |
 | Share a brain with teammates | `--brain` (mount the team brain) |
-| Add a new repo to your personal brain | `--source` via `gbrain sources add` |
-| Add a team brain | `--brain` via `gbrain mounts add` |
+| Add a new repo to your personal brain | `--source` via `10xbrain sources add` |
+| Add a team brain | `--brain` via `10xbrain mounts add` |
 
 **Rule of thumb:** if the data owner changes, it's a brain boundary. If the
 data owner stays the same but the topic/repo changes, it's a source boundary.
@@ -92,13 +92,13 @@ Simplest case. One brain, one source.
 
 ```
 ┌─────────────────────────────────────────┐
-│  host brain (~/.gbrain)                 │
+│  host brain (~/.tenxbrain)                 │
 │  ├── source: default (federated=true)   │
 │  │   └── all pages                      │
 └─────────────────────────────────────────┘
 ```
 
-`gbrain query "retry budgets"` finds everything. No `--brain`, no `--source`
+`10xbrain query "retry budgets"` finds everything. No `--brain`, no `--source`
 needed.
 
 ---
@@ -111,7 +111,7 @@ inside one brain. Cross-source search is on by default so a query about
 
 ```
 ┌──────────────────────────────────────────────┐
-│  host brain (~/.gbrain)                      │
+│  host brain (~/.tenxbrain)                      │
 │  ├── source: wiki      (federated=true)      │
 │  │   └── personal notes, people, companies   │
 │  ├── source: gstack    (federated=true)      │
@@ -123,7 +123,7 @@ inside one brain. Cross-source search is on by default so a query about
 └──────────────────────────────────────────────┘
 ```
 
-Inside `~/openclaw/` the `.gbrain-source` dotfile pins every command to
+Inside `~/openclaw/` the `.tenxbrain-source` dotfile pins every command to
 `source=openclaw`. Inside `~/gstack/` the dotfile pins to `source=gstack`.
 Everything still targets one DB.
 
@@ -141,7 +141,7 @@ as-is; you mount the team brain alongside it.
 
 ```
 ┌──────────────────────────────────────────────┐
-│  host brain (~/.gbrain)  — YOUR personal DB  │
+│  host brain (~/.tenxbrain)  — YOUR personal DB  │
 │  ├── source: wiki                            │
 │  ├── source: gstack                          │
 │  └── ...                                     │
@@ -155,9 +155,9 @@ as-is; you mount the team brain alongside it.
 └──────────────────────────────────────────────┘
 ```
 
-`gbrain query "X"` (no flags) → runs against host (your personal brain).
-`gbrain query "X" --brain media-team` → runs against the team's DB.
-Inside `~/team-brains/media/` a `.gbrain-mount` dotfile pins brain to
+`10xbrain query "X"` (no flags) → runs against host (your personal brain).
+`10xbrain query "X" --brain media-team` → runs against the team's DB.
+Inside `~/team-brains/media/` a `.tenxbrain-mount` dotfile pins brain to
 `media-team` automatically.
 
 Use this topology when:
@@ -199,9 +199,9 @@ internally however the team owner chose.
 └──────────────────────────────────────────────┘
 ```
 
-Inside each team's checkout, a `.gbrain-mount` dotfile pins the brain. Inside
-a specific subdirectory, a `.gbrain-source` dotfile pins the source. So `cd
-~/team-brains/policy/research && gbrain query "X"` targets
+Inside each team's checkout, a `.tenxbrain-mount` dotfile pins the brain. Inside
+a specific subdirectory, a `.tenxbrain-source` dotfile pins the source. So `cd
+~/team-brains/policy/research && 10xbrain query "X"` targets
 `brain=policy-team, source=research` with zero flags.
 
 Use this topology when:
@@ -221,8 +221,8 @@ sane and access control clean.
 ```
 WHICH BRAIN (DB)?                    WHICH SOURCE (repo in DB)?
  1. --brain <id>                      1. --source <id>
- 2. GBRAIN_BRAIN_ID env               2. GBRAIN_SOURCE env
- 3. .gbrain-mount dotfile             3. .gbrain-source dotfile
+ 2. TENX_BRAIN_ID env               2. TENX_SOURCE env
+ 3. .tenxbrain-mount dotfile             3. .tenxbrain-source dotfile
  4. longest-prefix mount path match   4. longest-prefix source path match
  5. (reserved: brains.default v2)     5. sources.default config
  6. fallback: 'host'                  6. fallback: 'default'
@@ -238,8 +238,8 @@ ARRAY of readable sources that takes precedence over the scalar
 operations layer). Local CLI callers never set it; the scalar chain above
 is the whole story for them.
 
-One guard on tier 2 for the MCP stdio lane: a harness-launched `gbrain serve`
-checks a well-formed `GBRAIN_SOURCE` against the `sources` table at startup
+One guard on tier 2 for the MCP stdio lane: a harness-launched `10xbrain serve`
+checks a well-formed `TENX_SOURCE` against the `sources` table at startup
 and exits with the offending value and the fix when it names no active
 (non-archived) source, instead of serving a scope that holds zero pages while
 every health check stays green. Unset, `__all__`, and malformed values keep
@@ -258,7 +258,7 @@ The CLI env tier fails the same way (`assertSourceExists` in
   (e.g. "what did Team X decide last week?"), the right move is to *query
   the team's brain explicitly* rather than searching host with "team x".
 - Cross-brain federation is YOUR JOB, not the DB's. You have the brain list
-  (`gbrain mounts list`). You decide when to fan out. You synthesize
+  (`10xbrain mounts list`). You decide when to fan out. You synthesize
   findings. You cite `brain:source:slug`.
 - When writing a page, respect the brain boundary. A fact about a team's
   work belongs in the team's brain, not in the user's personal brain. Ask
@@ -267,11 +267,11 @@ The CLI env tier fails the same way (`assertSourceExists` in
 
 ## For users reading this
 
-- **Default path:** set up your personal brain (`gbrain init`), add a source
-  per repo you care about (`gbrain sources add gstack --path ~/gstack`).
+- **Default path:** set up your personal brain (`10xbrain init`), add a source
+  per repo you care about (`10xbrain sources add gstack --path ~/gstack`).
   You'll almost never need `--brain`.
-- **When a team publishes a brain:** `gbrain mounts add <team-id> --path
-  <clone> --db-url <url>` and the `.gbrain-mount` dotfile in that checkout
+- **When a team publishes a brain:** `10xbrain mounts add <team-id> --path
+  <clone> --db-url <url>` and the `.tenxbrain-mount` dotfile in that checkout
   routes queries there automatically.
 - **When you are the CEO-class user with multiple team memberships:** mount
   each team brain. Trust the resolver — inside a team's directory the
@@ -291,10 +291,10 @@ When they ARE the same entity, say so explicitly with the manual-only
 identity ops (no auto-matching, no name-similarity heuristics):
 
 ```
-gbrain entity-identity-link   --entity-id alice-chen --slug people/alice --source-id wiki
-gbrain entity-identity-link   --entity-id alice-chen --slug people/alice-chen --source-id team-brain --canonical
-gbrain entity-identity-list   --entity-id alice-chen
-gbrain entity-identity-unlink --entity-id alice-chen --slug people/alice --source-id wiki
+10xbrain entity-identity-link   --entity-id alice-chen --slug people/alice --source-id wiki
+10xbrain entity-identity-link   --entity-id alice-chen --slug people/alice-chen --source-id team-brain --canonical
+10xbrain entity-identity-list   --entity-id alice-chen
+10xbrain entity-identity-unlink --entity-id alice-chen --slug people/alice --source-id wiki
 ```
 
 Members live in the `entity_identities` table (one identity per page;
@@ -304,11 +304,11 @@ write ops are local-only. Retrieval-side union — `get_links` /
 by the `entity_identity.union` config key (default off) and never widens a
 federated caller's source grant.
 
-`gbrain dedupe` proposes such groups from shared ids and names and links
-one only when you confirm it (`gbrain dedupe confirm <group-id>`; `gbrain
+`10xbrain dedupe` proposes such groups from shared ids and names and links
+one only when you confirm it (`10xbrain dedupe confirm <group-id>`; `10xbrain
 dedupe reject <group-id>` records "different people or companies"). Those rows carry
 `established_by: dedupe:confirm`; the decision behind them lives in
-`.gbrain/identity/<decision-id>.md` in the default source's repository (or
+`.tenxbrain/identity/<decision-id>.md` in the default source's repository (or
 in the `entity_identity_reviews` table when it has none), so a
 rebuilt database keeps it. The file names each member's source and slug, so a
 cross-source decision writes them into the default source's repository; there,
@@ -319,15 +319,15 @@ Companies link without a confirm when the evidence is strong: each sync links
 the cross-source company groups its changed pages belong to when the group is
 `clean`, its pages share a LinkedIn company page or their own site's domain,
 and no two name different countries. Those rows carry `established_by:
-dedupe:auto`, live in the database only (sync and `gbrain dedupe reconcile`
+dedupe:auto`, live in the database only (sync and `10xbrain dedupe reconcile`
 rebuild them from the pages and decisions), and count once like confirmed
 ones. A folder source without git links on each sync too, so a brain with no
-repository links them as it syncs; pages written by `gbrain import`, `put_page` or
+repository links them as it syncs; pages written by `10xbrain import`, `put_page` or
 `capture` link at the next sync or reconcile. A linked page can be moved into another
-group by hand but not unlinked by hand: reject it instead. `gbrain dedupe reject <identity>` removes one and keeps the pair apart;
+group by hand but not unlinked by hand: reject it instead. `10xbrain dedupe reject <identity>` removes one and keeps the pair apart;
 the decision keeps a fingerprint (a hash of each page's name and ids, never
 the values), so a renamed or moved page is still kept apart. People are
-linked automatically only by `gbrain dedupe auto --apply` (a "same" decision
+linked automatically only by `10xbrain dedupe auto --apply` (a "same" decision
 recorded like a confirm, `decided_by: dedupe:auto:<class>`, for the classes
 that passed a labelled sample; two pages of one person in the same source are
 collapsed instead, the newer page pointing at the older one with
@@ -335,7 +335,7 @@ collapsed instead, the newer page pointing at the older one with
 without one; see
 [Duplicate people](../guides/duplicate-people.md#automatic-links)), and contact
 pages by exactly the same email or phone: Apple Contacts on every sync, and Google Contacts after
-`gbrain dedupe link-contacts --source <id> --apply`
+`10xbrain dedupe link-contacts --source <id> --apply`
 ([Google connect](../guides/google-connect.md#link-each-contact-to-its-person-page)).
 
 ## Cross-source link edges
@@ -343,16 +343,16 @@ pages by exactly the same email or phone: Apple Contacts on every sync, and Goog
 Wikilink and markdown-link edges stay inside one source by default. When a
 page in source A links a target that exists only in source B (typically via
 `link_resolution.global_basename`), the edge is NOT written; instead the drop
-is counted so graph sparsity is observable — `gbrain extract links --source db`
-and `gbrain extract --stale` print `Skipped N cross-source candidate(s)` (JSON:
+is counted so graph sparsity is observable — `10xbrain extract links --source db`
+and `10xbrain extract --stale` print `Skipped N cross-source candidate(s)` (JSON:
 `skipped_cross_source`), and the serve sweep records it as `cross_source_link`
 in its skip ledger.
 
 To write those edges, opt in:
 
 ```
-gbrain config set link_resolution.cross_source true   # or env GBRAIN_LINK_RESOLUTION_CROSS_SOURCE=1
-gbrain extract links --source db                      # re-extract once; --stale will not revisit stamped pages
+10xbrain config set link_resolution.cross_source true   # or env TENX_LINK_RESOLUTION_CROSS_SOURCE=1
+10xbrain extract links --source db                      # re-extract once; --stale will not revisit stamped pages
 ```
 
 Without the flag, an isolated (`federated=false`) source only writes edges
@@ -387,7 +387,7 @@ fail-closed and tested:
   grant for a source cannot read its pages, chunks, or edges.
 - **Facts visibility** — facts carry `private`/`world` visibility; remote
   callers see `world` only, except the brain owner's `recall`.
-- **Takes holders** — per-token allow-lists (`gbrain auth permissions <token>
+- **Takes holders** — per-token allow-lists (`10xbrain auth permissions <token>
   set-takes-holders ...`) scope which held takes a remote caller sees.
 - **Write-side slug fences** — a client bound to slug prefixes can only write
   under them, and only a small fenced allow-list of write operations
@@ -407,7 +407,7 @@ is private, an atom whose origin page is private is hidden, and so is a
 synthesized concept built from a private atom or from an atom whose origin is
 private, even after a rename moved that origin. Trusted local CLI callers
 retain access, and so does a credential bound to the brain owner
-(`gbrain access owner set <member>`). Operator settings can opt out of private-page
+(`10xbrain access owner set <member>`). Operator settings can opt out of private-page
 filtering, so source grants remain an independent boundary: keep content in an
 ungranted source when remote callers must have no access to that source.
 Every designation, who reads it and when to use it:

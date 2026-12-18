@@ -40,14 +40,14 @@ export function durableGitRepo(root: string, committed: string[]): void {
   git(root, 'config', 'user.email', 'writer@example.invalid');
   git(root, 'add', ...committed); git(root, 'commit', '-q', '-m', 'Initial');
   const hook = join(root, '.git', 'hooks', 'post-commit');
-  writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\n');
+  writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\n');
   chmodSync(hook, 0o755);
 }
 
 export interface GitFixture { home: string; root: string; requestedRoot: string; remote: string; caseInsensitive: boolean; cleanup: () => void }
 
 function gitFixtureDirs() {
-  const requestedHome = mkdtempSync(join(tmpdir(), 'gbrain-git-publication-'));
+  const requestedHome = mkdtempSync(join(tmpdir(), 'tenxbrain-git-publication-'));
   const home = realpathSync.native(requestedHome);
   const root = join(home, 'worktree'), remote = join(home, 'remote.git');
   mkdirSync(root); mkdirSync(remote);
@@ -57,7 +57,7 @@ function gitFixtureDirs() {
 /** The hook that marks the fixture durability-hardened (and fails loudly if a Git effect ever ran it), plus the Notes directory. */
 function finishGitFixture({ requestedHome, home, root, remote }: ReturnType<typeof gitFixtureDirs>): GitFixture {
   const hook = join(root, '.git', 'hooks', 'post-commit');
-  writeFileSync(hook, '#!/bin/sh\n# gbrain brain-durability post-commit hook (v0.42.44+)\nexit 99\n');
+  writeFileSync(hook, '#!/bin/sh\n# tenxbrain brain-durability post-commit hook (v0.42.44+)\nexit 99\n');
   chmodSync(hook, 0o755);
   mkdirSync(join(root, 'Notes'));
   const caseInsensitive = existsSync(join(root, 'notes'));

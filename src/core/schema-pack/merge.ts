@@ -22,7 +22,7 @@
 //                page_types ordering (inferType path_prefix precedence)
 //   ┌───────────────────────────────────────────────────────────────────┐
 //   │ inferTypeFromPack (markdown.ts) is FIRST-path_prefix-match-wins in  │
-//   │ array order, and gbrain-base orders its types by priority on        │
+//   │ array order, and tenxbrain-base orders its types by priority on        │
 //   │ purpose. So:                                                        │
 //   │   • the BASE (root, extends:null) pack is the ordered foundation —  │
 //   │     it forms the tail, in its declared order.                       │
@@ -31,8 +31,8 @@
 //   │     (child → borrowed → nearest parent … → farthest middle parent), │
 //   │     so a more-derived type's prefix wins. This makes a type's       │
 //   │     priority independent of chain depth: `thesis` (declared by      │
-//   │     gbrain-investor) wins the same whether investor is the active   │
-//   │     pack (2-level) or a middle pack under gbrain-everything.        │
+//   │     tenxbrain-investor) wins the same whether investor is the active   │
+//   │     pack (2-level) or a middle pack under tenxbrain-everything.        │
 //   │   • an OVERRIDE of an existing BASE type keeps the base POSITION    │
 //   │     (only its value changes) so base's curated priority is intact.  │
 //   └───────────────────────────────────────────────────────────────────┘

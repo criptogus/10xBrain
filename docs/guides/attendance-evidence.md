@@ -3,7 +3,7 @@
 Only a link's target can become its attendee. Names or slugs inside the link's
 display label are not additional attendees.
 
-When a schema pack does not override attendance, GBrain records a confirmed
+When a schema pack does not override attendance, 10xBrain records a confirmed
 person's attendance as `person --attended--> meeting`. It requires an explicit
 attendance list, not a person mentioned somewhere in the meeting note.
 
@@ -12,7 +12,7 @@ count people who were only invited or mentioned."*
 
 ## Supported evidence
 
-On a `meeting` page — as well as `transcript`, `conversation`, `call`, `source` pages with `subtype: transcript`/`meeting`/`call` (or under `meetings/`, `transcripts/`, `calls/`), and `note` pages with `legacy_type: meeting`/`transcript`/`call` — GBrain deterministically extracts canonical `person --attended--> origin` links with zero LLM calls from:
+On a `meeting` page — as well as `transcript`, `conversation`, `call`, `source` pages with `subtype: transcript`/`meeting`/`call` (or under `meetings/`, `transcripts/`, `calls/`), and `note` pages with `legacy_type: meeting`/`transcript`/`call` — 10xBrain deterministically extracts canonical `person --attended--> origin` links with zero LLM calls from:
 
 - Structured YAML frontmatter fields `attendees`, `participants`, `people`, and `speakers` (strings, objects with `name`/`slug`/`email`, wikilinks, `Name <email>`, and bare emails).
 - Inline attendee headers (`Attendees:`, `Participants:`, `Present:`, `Speakers:`, plain or bold `**Attendees:**`) and dedicated sections (`## Attendees`, `## Participants`, `## Present`, `## Speakers`), accepting explicit links, neutral org/role qualifiers such as `(Acme)`, and unambiguous plain-text full names or emails.
@@ -48,8 +48,8 @@ without mutating page rows or files on disk, run the dry-run-first chunked
 backfill:
 
 ```bash
-gbrain repair backfill-attended [--source <id>] [--batch-size 100] [--limit <n>] [--after <page-id>]
-gbrain repair backfill-attended [--source <id>] [--batch-size 100] --apply
+10xbrain repair backfill-attended [--source <id>] [--batch-size 100] [--limit <n>] [--after <page-id>]
+10xbrain repair backfill-attended [--source <id>] [--batch-size 100] --apply
 ```
 
 HTML comments and backtick and tilde code fences are excluded even when they contain headings
@@ -64,7 +64,7 @@ can resolve to a person; missing or ambiguous names remain incomplete.
 The existing query surface can read the resulting relationship:
 
 ```bash
-gbrain call query '{"query":"Who attended meetings/planning?","expand":false,"relational":true}'
+10xbrain call query '{"query":"Who attended meetings/planning?","expand":false,"relational":true}'
 ```
 
 The meeting owns the derived claim. Re-extracting the person does not delete
@@ -102,7 +102,7 @@ connector-sourced calendar page, does not satisfy it. This is policy, not a
 missing search step: to make such a page converge, create the person page (or
 an alias-carrying one) in the meeting's source.
 
-Stale extraction (`gbrain extract --stale`, managed or not) marks a page it
+Stale extraction (`10xbrain extract --stale`, managed or not) marks a page it
 skips for unresolved attendance as attendance-blocked at the page revision it
 read. The `links_extraction_lag` doctor check leaves those pages out of its lag
 count and reports them in their own count (`details.attendance_blocked`), so
@@ -120,22 +120,22 @@ sweep reports a link/timeline pass error. Local publication still accepts the
 note but reports an automatic-link error and preserves the prior graph. Repair
 or restore the pack configuration, then retry extraction.
 
-The shipped `gbrain-base` and `company-brain` packs declare `attended` bound
+The shipped `10xbrain-base` and `company-brain` packs declare `attended` bound
 only to the meeting page type and map meeting `attendees` to `attended`. Both
 follow the canonical rules above: frontmatter and body attendance are stored
 person -> meeting, and a person only mentioned in the notes stays a mention.
 This also covers brains with no `schema_pack` configured, which resolve
-`gbrain-base`. A pack whose `attended` rule has a phrase `regex` decides
+`10xbrain-base`. A pack whose `attended` rule has a phrase `regex` decides
 attendance itself; its body links keep that pack's outgoing semantics and
 historical repair reports them as `pack_semantics_preserved`.
 
 Links extracted before this rule (stored meeting -> person, or typed attended
-from a notes mention) re-derive on the next `gbrain extract --stale` sweep,
+from a notes mention) re-derive on the next `10xbrain extract --stale` sweep,
 because the extractor version changed. Frontmatter edges re-derive only when
 frontmatter is included, so run this once per source:
 
 ```bash
-gbrain extract links --source db --include-frontmatter --source-id <id>
+10xbrain extract links --source db --include-frontmatter --source-id <id>
 ```
 
 It replaces each page's own derived links (markdown, wikilink and frontmatter
@@ -159,7 +159,7 @@ indicator on the selected source or `default` refuses preview and apply.
 ```bash
 umask 077
 mkdir -m 700 attendance-review
-gbrain extract links --source db --repair-attendance --source-id notes --json \
+10xbrain extract links --source db --repair-attendance --source-id notes --json \
   > attendance-review/preview.json
 ```
 
@@ -229,7 +229,7 @@ database backup and its recovery procedure, and obtain separate operator
 approval. Copy the exact receipt's `digest` into the following command:
 
 ```bash
-gbrain extract links --source db --repair-attendance --source-id notes \
+10xbrain extract links --source db --repair-attendance --source-id notes \
   --apply-preview attendance-review/preview.json --confirm APPROVED_DIGEST \
   --yes --backup-verified --checkpoint attendance-review/cursor.json
 ```

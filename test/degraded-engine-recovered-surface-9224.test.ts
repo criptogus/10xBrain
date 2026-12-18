@@ -1,5 +1,5 @@
 /**
- * #9224: a status-only `gbrain serve` over PGLite runs on the degraded stand-in, and once the brain opens it
+ * #9224: a status-only `tenxbrain serve` over PGLite runs on the degraded stand-in, and once the brain opens it
  * becomes the persistence owner. Every delegated sync that had pages to write then failed with
  * "Unknown engine kind for db-lock: pglite": recovery re-aligned the stand-in's methods with the live engine
  * but not its getters or fields, so `engine.db` stayed missing and tryAcquireDbLock fell through.
@@ -22,7 +22,7 @@ import { testBackends } from './helpers/test-backends.ts';
 import { isolatedPersistencePostgres } from './helpers/persistence-postgres.ts';
 
 const STAND_IN_KEYS = new Set<PropertyKey>([DEGRADED_STATE, DEGRADED_ON_RECOVER, DEGRADED_LAST_ERROR]);
-const LOCK_ID = 'gbrain-sync';
+const LOCK_ID = 'tenxbrain-sync';
 
 function reachableKeys(engine: object): PropertyKey[] {
   const keys = new Set<PropertyKey>();
@@ -46,7 +46,7 @@ for (const kind of testBackends()) {
       if (kind === 'postgres') ({ engine: live, close } = await isolatedPersistencePostgres(process.env.DATABASE_URL!));
       else { live = new PGLiteEngine(); await live.connect({ engine: 'pglite' } as never); await live.initSchema(); close = () => live.disconnect(); }
       engine = createDegradedEngine({
-        initialError: new Error('This brain is open in another gbrain serve.'),
+        initialError: new Error('This brain is open in another tenxbrain serve.'),
         reconnect: async () => live,
         minIntervalMs: 0,
         kind,
@@ -95,13 +95,13 @@ for (const kind of testBackends()) {
       const lock = await tryAcquireDbLock(engine, LOCK_ID);
       expect(lock).not.toBeNull();
       try {
-        const held = await live.executeRaw<{ holder_pid: number }>('SELECT holder_pid FROM gbrain_cycle_locks WHERE id = $1', [LOCK_ID]);
+        const held = await live.executeRaw<{ holder_pid: number }>('SELECT holder_pid FROM tenxbrain_cycle_locks WHERE id = $1', [LOCK_ID]);
         expect(held.map(row => Number(row.holder_pid))).toEqual([process.pid]);
         expect(await lock!.refresh()).toBe(true);
       } finally {
         await lock?.release();
       }
-      expect(await live.executeRaw('SELECT 1 FROM gbrain_cycle_locks WHERE id = $1', [LOCK_ID])).toEqual([]);
+      expect(await live.executeRaw('SELECT 1 FROM tenxbrain_cycle_locks WHERE id = $1', [LOCK_ID])).toEqual([]);
     });
   });
 }

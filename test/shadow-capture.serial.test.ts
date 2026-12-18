@@ -1,11 +1,11 @@
 /**
- * Shadow capture end to end on a real PGLite brain under a temporary GBRAIN_HOME, through the engine factory.
+ * Shadow capture end to end on a real PGLite brain under a temporary TENX_HOME, through the engine factory.
  *
  * Protects: capture is off by default (the factory returns the bare engine and creates no capture directory);
  * `capture on` makes newly opened engines record real calls into the epoch's owner-only segment files; the
- * GBRAIN_SHADOW_CAPTURE=off kill switch makes the factory return the bare engine; a purge from a process with capture
+ * TENX_SHADOW_CAPTURE=off kill switch makes the factory return the bare engine; a purge from a process with capture
  * off and the kill switch set still deletes the recording at once; capture delete removes recordings and says so.
- * Serial because it sets GBRAIN_HOME.
+ * Serial because it sets TENX_HOME.
  */
 import { describe, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -23,9 +23,9 @@ import { shadowBrainKey, shadowDirFor } from '../src/shadow/state.ts';
 
 describe('shadow capture end to end (real PGLite)', () => {
   test('off by default; on records real calls; the kill switch and a purge with capture off both hold', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-capture-e2e-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-capture-e2e-'));
     try {
-      await withEnv({ GBRAIN_HOME: home, GBRAIN_SHADOW_CHILD: undefined, GBRAIN_SHADOW_CAPTURE: undefined }, async () => {
+      await withEnv({ TENX_HOME: home, TENX_SHADOW_CHILD: undefined, TENX_SHADOW_CAPTURE: undefined }, async () => {
         const config = { engine: 'pglite', database_path: join(home, 'brain.pglite') } as EngineConfig;
         const { saveConfig } = await import('../src/core/config.ts');
         saveConfig(config as never);
@@ -53,7 +53,7 @@ describe('shadow capture end to end (real PGLite)', () => {
         expect(members).toContain('getPage');
         for (const f of segs) expect(statSync(join(dir, f)).mode & 0o777).toBe(0o600);
 
-        await withEnv({ GBRAIN_SHADOW_CAPTURE: 'off' }, async () => {
+        await withEnv({ TENX_SHADOW_CAPTURE: 'off' }, async () => {
           const killed = await createEngine(config);
           await killed.connect(config);
           expect(viewedEngine(killed)).toBe(killed);

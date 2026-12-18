@@ -40,31 +40,31 @@ describe('#6712 PR 2 L4: the fault table and source_changed routing', () => {
       expect(verdict).toMatchObject({ class: 'page', safe_actions: ['none'], needs_human: true });
       expect(verdict.human_reason).not.toContain('Unknown code');
     }
-    expect(classifySyncFault({ code: 'purged_content' }).human_reason).toContain('gbrain pages unpurge');
+    expect(classifySyncFault({ code: 'purged_content' }).human_reason).toContain('tenxbrain pages unpurge');
     expect(classifySyncFault({ code: 'write_gate_rejected' }).human_reason).toContain('write_gate.external_mode');
   });
 
   test('source_changed routes by its recorded reason', () => {
     expect(classifySyncFault({ code: 'source_changed', detail: 'file_database_drift' })).toMatchObject({ class: 'page', safe_actions: ['reconcile'], needs_human: true,
-      human_reason: expect.stringContaining('gbrain repair file-drift') });
+      human_reason: expect.stringContaining('tenxbrain repair file-drift') });
     expect(classifySyncFault({ code: 'source_changed', detail: 'canonical_file_missing' })).toMatchObject({ class: 'page', safe_actions: ['repair'], needs_human: true,
-      human_reason: expect.stringContaining('gbrain repair ghost-pages') });
+      human_reason: expect.stringContaining('tenxbrain repair ghost-pages') });
     for (const detail of ['pending_import', 'raw_file_changed', 'pinned_git_worktree_conflict']) {
       expect(classifySyncFault({ code: 'source_changed', detail })).toMatchObject({ class: 'page', safe_actions: ['retry'], needs_human: false });
     }
     for (const detail of ['source_binding_changed', 'unsafe_file_target']) {
       expect(classifySyncFault({ code: 'source_changed', detail })).toMatchObject({ class: 'systemic', safe_actions: ['none'], needs_human: true,
-        human_reason: expect.stringContaining('gbrain sources writer status') });
+        human_reason: expect.stringContaining('tenxbrain sources writer status') });
     }
     const base = { source_id: 'src', slug: 'notes/a', operation: 'put_page', state: 'conflict', error_code: 'source_changed', recovery: null, blocked_reason: null, compacted: true };
     const drift = classifyTerminal({ ...base, error_detail: { reason: 'file_database_drift' } })!;
     expect(drift).toMatchObject({ category: 'file_conflict', code: 'source_changed', safe_actions: ['reconcile'], needs_human: true });
-    expect(drift.action.argv).toEqual(['gbrain', 'repair', 'file-drift', '--source', 'src', '--slug', 'notes/a', '--prefer', 'database']);
+    expect(drift.action.argv).toEqual(['tenxbrain', 'repair', 'file-drift', '--source', 'src', '--slug', 'notes/a', '--prefer', 'database']);
     const ghost = classifyTerminal({ ...base, error_detail: { reason: 'canonical_file_missing' } })!;
-    expect(ghost.action.argv).toEqual(['gbrain', 'repair', 'ghost-pages', '--source', 'src']);
+    expect(ghost.action.argv).toEqual(['tenxbrain', 'repair', 'ghost-pages', '--source', 'src']);
     const binding = classifyTerminal({ ...base, error_detail: { reason: 'source_binding_changed' } })!;
     expect(binding).toMatchObject({ category: 'diagnosis_required', needs_human: true, human_reason: expect.stringContaining('replaced, archived or re-bound') });
-    expect(binding.action.argv).toEqual(['gbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
+    expect(binding.action.argv).toEqual(['tenxbrain', 'sources', 'writer', 'status', '--source', 'src', '--json']);
     expect(classifyTerminal({ ...base, error_detail: { reason: 'pending_import' } })).toMatchObject({ category: 'sync_fault', safe_actions: ['retry'], needs_human: false });
   });
 });
@@ -228,13 +228,13 @@ describe('#6712 PR 2 L4: ghost pages after a managed sync', () => {
     await disposePersistenceConsumer(engine);
     // GBRA-133 2b.2: the scan runs in the background after a sync (interval 0 here: every sync starts one) and the next
     // sync reports what it found.
-    const clean = await withEnv({ GBRAIN_SYNC_GHOST_INTERVAL_MS: '0' }, async () => { const r = await sync(); await settleSyncGhostScans(engine); return r; });
+    const clean = await withEnv({ TENX_SYNC_GHOST_INTERVAL_MS: '0' }, async () => { const r = await sync(); await settleSyncGhostScans(engine); return r; });
     expect(clean.ghostPages).toBeUndefined();
     unlinkSync(join(root, 'notes/gone.md'));
-    await withEnv({ GBRAIN_SYNC_GHOST_INTERVAL_MS: '0' }, async () => { await sync(); await settleSyncGhostScans(engine); });
+    await withEnv({ TENX_SYNC_GHOST_INTERVAL_MS: '0' }, async () => { await sync(); await settleSyncGhostScans(engine); });
     const result = await sync();
     expect(result.ghostPages).toMatchObject({ count: 1, truncated: false, samples: ['notes/gone'],
-      fix: { argv: ['gbrain', 'repair', 'ghost-pages', '--source', 'default'], actor: 'agent', consent: [] } });
+      fix: { argv: ['tenxbrain', 'repair', 'ghost-pages', '--source', 'default'], actor: 'agent', consent: [] } });
     expect((await engine.executeRaw<{ n: number }>("SELECT count(*)::int AS n FROM pages WHERE source_id='default' AND slug='notes/gone' AND deleted_at IS NULL"))[0]!.n).toBe(1);
     expect(await countSyncGhosts(engine, 'default')).toMatchObject({ count: 1 });
   }, { setup }), 120_000);

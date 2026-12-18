@@ -1,6 +1,6 @@
 /**
  * The fence census members (src/core/engine-sql/fence-census.ts) on the Rust engine
- * (rust/crates/gbrain-store/src/cli_reads/doctor_fence.rs, rust/docs/store/cli-reads-doctor-fence.md).
+ * (rust/crates/tenxbrain-store/src/cli_reads/doctor_fence.rs, rust/docs/store/cli-reads-doctor-fence.md).
  *
  * Every member but the trend and budget ledger reads is served from the store: the sources and pages the census scans, and the census's own
  * `op_checkpoints` rows (the scan record and the candidate parts), which the store writes in its housekeeping key space.

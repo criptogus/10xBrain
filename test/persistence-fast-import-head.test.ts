@@ -310,8 +310,8 @@ for (const backend of testBackends()) {
       expect(privVerdict.kind).toBe('pending_import');
 
       // #2: declared storage.db_only page whose cache file matches DB (untracked / absent in Git HEAD) succeeds with three_way_head_fence ON.
-      writeFileSync(join(root, 'gbrain.yml'), 'storage:\n  db_only:\n    - scratch/\n');
-      git(root, 'add', '--', 'gbrain.yml');
+      writeFileSync(join(root, 'tenxbrain.yml'), 'storage:\n  db_only:\n    - scratch/\n');
+      git(root, 'add', '--', 'tenxbrain.yml');
       git(root, 'commit', '-q', '-m', 'declare db_only prefix');
       const dbOnlySlug = 'scratch/cache-note';
       await submitPageMutation(ctx, {

@@ -1,9 +1,9 @@
 /**
  * #8902: four pushes from an unmanaged checkout publish every local commit the remote lacks, so each scans that range,
- * not only what it just wrote: the access-policy commit, the durability-scaffolding commit, `gbrain sources push` and the
- * first push of `gbrain bootstrap repo`. The policy commit and sources push keep the commit and report the refusal
+ * not only what it just wrote: the access-policy commit, the durability-scaffolding commit, `tenxbrain sources push` and the
+ * first push of `tenxbrain bootstrap repo`. The policy commit and sources push keep the commit and report the refusal
  * (committed_not_pushed, blocked_history; GST-2456); the other two throw it. Real git against local bare remotes (bootstrap's remote must be a GitHub URL,
- * so its gh calls and its push are faked and recorded); synthetic credentials only. HOME, GBRAIN_HOME and the file
+ * so its gh calls and its push are faked and recorded); synthetic credentials only. HOME, TENX_HOME and the file
  * transport switch are process-wide.
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -22,7 +22,7 @@ import { OperationError } from '../src/core/ops/contract.ts';
 import { envForFile } from './helpers/with-env.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
 const T = 60_000;
 const TOKEN = 'ghp_' + 'Qx7v'.repeat(9);
@@ -65,11 +65,11 @@ const blocked = async (p: Promise<WorkspacePushResult>, code = 'publish_secret_f
 };
 
 beforeEach(() => {
-  dir = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-8902-')));
-  saved = { HOME: process.env.HOME, GBRAIN_HOME: process.env.GBRAIN_HOME, GBRAIN_GIT_ALLOW_FILE_TRANSPORT: process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT };
+  dir = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-8902-')));
+  saved = { HOME: process.env.HOME, TENX_HOME: process.env.TENX_HOME, TENX_GIT_ALLOW_FILE_TRANSPORT: process.env.TENX_GIT_ALLOW_FILE_TRANSPORT };
   process.env.HOME = dir;
-  process.env.GBRAIN_HOME = dir;
-  process.env.GBRAIN_GIT_ALLOW_FILE_TRANSPORT = '1';
+  process.env.TENX_HOME = dir;
+  process.env.TENX_GIT_ALLOW_FILE_TRANSPORT = '1';
   remote = join(dir, 'origin.git'); root = join(dir, 'work');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
   execFileSync('git', ['-c', 'protocol.file.allow=always', 'clone', '-q', remote, root], { stdio: 'ignore', env: process.env });
@@ -156,7 +156,7 @@ describe('durability scaffolding commit', () => {
   }, T);
 });
 
-describe('gbrain sources push', () => {
+describe('tenxbrain sources push', () => {
   test('with nothing new to commit, refuses the earlier commits it would push and keeps them local', async () => {
     const head = (removedSecret(), git(root, 'rev-parse', 'HEAD'));
     await blocked(sourcesPush());
@@ -207,7 +207,7 @@ describe('gbrain sources push', () => {
   }, T);
 });
 
-describe('gbrain bootstrap repo, first push after the remote branch is gone', () => {
+describe('tenxbrain bootstrap repo, first push after the remote branch is gone', () => {
   const url = 'https://github.com/alice-example/agent-workspace';
   let pushes: string[][];
   const runner: ExecRunner = async argv => {
@@ -223,7 +223,7 @@ describe('gbrain bootstrap repo, first push after the remote branch is gone', ()
     if (joined.endsWith('remote get-url origin')) return { code: 0, stdout: `${url}\n`, stderr: '' };
     return defaultRunner(argv);
   };
-  const bootstrap = () => createPrivateRepo(root, { runner, gbrainHomeDir: join(dir, 'gbrain-home') });
+  const bootstrap = () => createPrivateRepo(root, { runner, tenxbrainHomeDir: join(dir, 'tenxbrain-home') });
 
   beforeEach(() => {
     pushes = [];
@@ -231,8 +231,8 @@ describe('gbrain bootstrap repo, first push after the remote branch is gone', ()
     writeManifest(root, { format_version: 1, initialized: true, agent_name: 'Example Agent', created_by: '0.0.0-test', created_at: '2026-01-01T00:00:00.000Z', source_id: 'workspace' });
     writeFileSync(join(root, 'GITHUB.md'), `Backed up to **${url}**.\n`);
     git(root, 'add', '-A'); git(root, 'commit', '-qm', 'render');
-    mkdirSync(join(dir, 'gbrain-home', 'bootstrap'), { recursive: true });
-    writeReceipt(join(dir, 'gbrain-home'), { receipt_version: 1, workspace_dir: root, source_id: 'workspace', agent_name: 'Example Agent',
+    mkdirSync(join(dir, 'tenxbrain-home', 'bootstrap'), { recursive: true });
+    writeReceipt(join(dir, 'tenxbrain-home'), { receipt_version: 1, workspace_dir: root, source_id: 'workspace', agent_name: 'Example Agent',
       created_at: '2026-01-01T00:00:00.000Z', created_by: '0.0.0-test', brain_created_by_bootstrap: false, created_paths: [], registrations: [], repo_url: url } as RepoReceipt);
   });
 

@@ -4,7 +4,7 @@
  * Remote callers get lean rows by default (the projection lives in
  * src/core/search/lean-rows.ts). Two host-side escape hatches restore full
  * rows without any change on the client: the `mcp.result_rows: full` host
- * config (every remote caller), and the `X-Gbrain-Client` header gbrain's own
+ * config (every remote caller), and the `X-tenxbrain-Client` header tenxbrain's own
  * thin client sends (src/core/mcp-client.ts), so the CLI's renderers and
  * `--explain` keep every field. A caller can also pass `fields: "full"`.
  *
@@ -14,28 +14,28 @@
  */
 
 import type { BrainEngine } from '../core/engine.ts';
-import type { GBrainConfig } from '../core/config.ts';
+import type { TenxBrainConfig } from '../core/config.ts';
 
 export type ResultRowsMode = 'lean' | 'full';
 
-/** HTTP header gbrain's thin client sends on every request: `gbrain-remote-cli/<version>`. */
-export const GBRAIN_CLIENT_HEADER = 'X-Gbrain-Client';
-export const GBRAIN_THIN_CLIENT_NAME = 'gbrain-remote-cli';
-export const BRIDGE_STDIO_CLIENT_NAME = 'gbrain-stdio-bridge';
+/** HTTP header tenxbrain's thin client sends on every request: `tenxbrain-remote-cli/<version>`. */
+export const TENX_CLIENT_HEADER = 'X-tenxbrain-Client';
+export const TENX_THIN_CLIENT_NAME = 'tenxbrain-remote-cli';
+export const BRIDGE_STDIO_CLIENT_NAME = 'tenxbrain-stdio-bridge';
 export const COMPACT_CATALOG_CAP = 'compact-catalog';
 
 export function parseResultRowsMode(v: unknown): ResultRowsMode | null {
   return v === 'lean' || v === 'full' ? v : null;
 }
 
-/** True when an `X-Gbrain-Client` header value names gbrain's thin client. */
-export function isGbrainThinClient(header: string | null | undefined): boolean {
+/** True when an `X-tenxbrain-Client` header value names tenxbrain's thin client. */
+export function istenxbrainThinClient(header: string | null | undefined): boolean {
   return typeof header === 'string'
-    && (header === GBRAIN_THIN_CLIENT_NAME || header.startsWith(`${GBRAIN_THIN_CLIENT_NAME}/`));
+    && (header === TENX_THIN_CLIENT_NAME || header.startsWith(`${TENX_THIN_CLIENT_NAME}/`));
 }
 
 /**
- * GST-4958: true when `X-Gbrain-Client` identifies a pre-PR `gbrain-stdio-bridge`
+ * GST-4958: true when `X-tenxbrain-Client` identifies a pre-PR `tenxbrain-stdio-bridge`
  * without `+compact-catalog`. Older bridges filter narrow catalogs via `t.name`,
  * so default `request_tools {}` keeps `{name, one_line}[]` for them. Shape only, never authority.
  */
@@ -47,10 +47,10 @@ export function isLegacyBridgeCatalogClient(header: string | null | undefined): 
   return !suffix.split(/[+;,]/).includes(COMPACT_CATALOG_CAP);
 }
 
-/** Shape-only client hints parsed from `X-Gbrain-Client` (never authority). */
+/** Shape-only client hints parsed from `X-tenxbrain-Client` (never authority). */
 export function clientShapeHints(header: string | null | undefined): { thinClient?: true; legacyBridgeCatalog?: true } {
   return {
-    ...(isGbrainThinClient(header) ? { thinClient: true as const } : {}),
+    ...(istenxbrainThinClient(header) ? { thinClient: true as const } : {}),
     ...(isLegacyBridgeCatalogClient(header) ? { legacyBridgeCatalog: true as const } : {}),
   };
 }
@@ -62,7 +62,7 @@ export function clientShapeHints(header: string | null | undefined): { thinClien
  */
 export async function resolveResultRowsMode(
   engine: BrainEngine,
-  config: GBrainConfig | null | undefined,
+  config: TenxBrainConfig | null | undefined,
 ): Promise<ResultRowsMode> {
   try {
     const dbMode = parseResultRowsMode(await engine.getConfig('mcp.result_rows'));
@@ -75,5 +75,5 @@ export async function resolveResultRowsMode(
 
 /** The row shape for one HTTP request: the thin-client header wins, then the host mode. */
 export function resultRowsForRequest(clientHeader: string | null | undefined, hostMode: ResultRowsMode): ResultRowsMode {
-  return isGbrainThinClient(clientHeader) ? 'full' : hostMode;
+  return istenxbrainThinClient(clientHeader) ? 'full' : hostMode;
 }

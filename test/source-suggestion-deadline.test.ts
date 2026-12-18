@@ -3,7 +3,7 @@
  * doctor's read deadline (src/core/statement-deadline.ts).
  *
  * Authoring gate (docs/TESTING.md#authoring-gate):
- *  - Contract: when `--source`, `GBRAIN_SOURCE`, a dotfile or `sources.default` names a source that does not exist,
+ *  - Contract: when `--source`, `TENX_SOURCE`, a dotfile or `sources.default` names a source that does not exist,
  *    resolution throws its "not found" error. Inside a doctor check the suggestion read that error makes is bounded by
  *    the doctor deadline: a connection that stops answering ends the read at the deadline, the connection is discarded,
  *    and the error comes back without a suggestion.
@@ -92,7 +92,7 @@ test('a stalled suggestion read for an unknown --source ends by the doctor deadl
   // The unknown source still gets its "not found" error, without a suggestion.
   expect(outcome).toBeInstanceOf(SourceTargetError);
   expect((outcome as Error).message).toBe(
-    'Source "notes" not found or is archived. Available active sources: run `gbrain sources list` to see registered sources, ' +
+    'Source "notes" not found or is archived. Available active sources: run `tenxbrain sources list` to see registered sources, ' +
       'or create/restore "notes" before retrying.',
   );
   expect(scope.expired).toBe(true);

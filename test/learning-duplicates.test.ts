@@ -1,15 +1,15 @@
 /**
  * Nightly learning PR 3: the ranked duplicate-people list. learning_derive reads the dedupe preview (the function
- * `gbrain dedupe --preview` uses), ranks the person groups by the best owner-contact score among their members and
+ * `tenxbrain dedupe --preview` uses), ranks the person groups by the best owner-contact score among their members and
  * records the top five as duplicate_to_confirm items; learned renders each from the current preview.
  *
  * 1. Protects: a group with a person the owner met this week sorts above a group nobody met, which the preview lists
  *    first; without an owner page the preview's own order stands; at most five groups are open at once; a group
- *    confirmed or rejected through gbrain dedupe leaves the next note; a world-scope token never sees a group with a
+ *    confirmed or rejected through tenxbrain dedupe leaves the next note; a world-scope token never sees a group with a
  *    member page it cannot read, while the owner's token does; a second cycle records nothing twice.
  * 2. Fails when: derive ignores owner contact, keeps more than five groups open, records a group twice, or confirms or
  *    links anything; learned shows a decided group or a group a remote caller cannot fully read.
- * 3. Real seams: PGLite (and Postgres when DATABASE_URL is set) with no git repository, runCycle, gbrain dedupe's CLI
+ * 3. Real seams: PGLite (and Postgres when DATABASE_URL is set) with no git repository, runCycle, tenxbrain dedupe's CLI
  *    module, tokens minted by the token service and verified as serve --http does, dispatched through MCP dispatch.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
@@ -17,7 +17,7 @@ import type { BrainEngine } from '../src/core/engine.ts';
 import { PGLiteEngine } from '../src/core/pglite-engine.ts';
 import { importFromContent } from '../src/core/import-file.ts';
 import { runCycle } from '../src/core/cycle.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { noGrantFederatedScope } from '../src/core/source-resolver.ts';
@@ -47,7 +47,7 @@ for (const backend of testBackends()) {
     let engine: BrainEngine;
     let close: () => Promise<void>;
     const tokens: Record<string, string> = {};
-    const provider = () => new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
+    const provider = () => new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) });
     const parse = (out: { isError?: boolean; content: Array<{ text: string }> }) => {
       const text = out.content.map(c => c.text).join('\n');
       if (out.isError) throw new Error(text);
@@ -128,8 +128,8 @@ for (const backend of testBackends()) {
       const item = dupes(view)[0]!;
       expect(item.family).toBe('question');
       const group = preview.find(g => g.members[0]!.slug === `people/${second}-example`)!;
-      expect(item.commands).toEqual({ confirm: ['gbrain', 'dedupe', 'confirm', group.id], reject: ['gbrain', 'dedupe', 'reject', group.id] });
-      expect(formatLearned(view)).toContain(`gbrain dedupe confirm ${group.id}`);
+      expect(item.commands).toEqual({ confirm: ['tenxbrain', 'dedupe', 'confirm', group.id], reject: ['tenxbrain', 'dedupe', 'reject', group.id] });
+      expect(formatLearned(view)).toContain(`tenxbrain dedupe confirm ${group.id}`);
       expect(await engine.executeRaw('SELECT 1 FROM entity_identities')).toHaveLength(0);
 
       await engine.executeRaw('DELETE FROM learning_items');
@@ -196,7 +196,7 @@ for (const backend of testBackends()) {
       expect(shown.slice(0, 3).map(i => i.id)).toEqual(first.slice(2).map(i => i.id));
     });
 
-    test('a group confirmed or rejected through gbrain dedupe leaves the next note', async () => {
+    test('a group confirmed or rejected through tenxbrain dedupe leaves the next note', async () => {
       for (const name of ['bob', 'carol', 'dave']) await pair(name);
       await derive();
       const before = dupes(await local());
@@ -216,7 +216,7 @@ for (const backend of testBackends()) {
       expect(dupes(await remote('owner')).map(i => slugsOf(i)[0]).sort()).toEqual(all);
       const world = dupes(await remote('unbound'));
       expect(world.map(i => slugsOf(i)[0])).toEqual(['people/bob-example']);
-      expect(world[0]!.commands!.reject.slice(0, 3)).toEqual(['gbrain', 'dedupe', 'reject']);
+      expect(world[0]!.commands!.reject.slice(0, 3)).toEqual(['tenxbrain', 'dedupe', 'reject']);
     });
 
     /** Two thin people the owner met this week, one person nobody met, and the owner's own page. */
@@ -236,11 +236,11 @@ for (const backend of testBackends()) {
       const view = await local();
       expect(view.thin_contacts).toEqual({
         count: 2, text: keylessLine,
-        commands: [['export', 'ANTHROPIC_API_KEY=<your key>'], ['gbrain', 'config', 'set', 'cycle.enrich_thin.enabled', 'true']],
+        commands: [['export', 'ANTHROPIC_API_KEY=<your key>'], ['tenxbrain', 'config', 'set', 'cycle.enrich_thin.enabled', 'true']],
         cost: { usd: 0.02, basis: 'per_page_estimate' },
       });
       expect(formatLearned(view)).toContain(keylessLine);
-      expect(formatLearned(view)).toContain('gbrain config set cycle.enrich_thin.enabled true');
+      expect(formatLearned(view)).toContain('tenxbrain config set cycle.enrich_thin.enabled true');
       expect(await engine.getConfig('enrich_thin.daily_spend')).toBeNull();
       await engine.setConfig('cycle.enrich_thin.max_daily_cost_usd', '0.5');
       await derive();

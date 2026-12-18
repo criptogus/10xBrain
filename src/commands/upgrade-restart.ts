@@ -1,9 +1,9 @@
 /**
  * GBRA-175: the host side of the upgrade restart (src/core/upgrade-restart.ts
- * holds the pure planning and verification). `gbrain upgrade` calls
+ * holds the pure planning and verification). `tenxbrain upgrade` calls
  * `preflightHostRestart` before it installs anything, so a process it could
  * not restart refuses the upgrade instead of leaving two builds running, and
- * the new build runs `gbrain upgrade --restart-only` after the swap, which
+ * the new build runs `tenxbrain upgrade --restart-only` after the swap, which
  * calls `runHostRestart`. `--restart-only` on its own restarts every process
  * onto the build already installed (doctor's `runtime_build_skew` fix);
  * `--dry-run` prints the plan and changes nothing.
@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readlinkSync, realpathSync, statSy
 import { homedir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { spawn, spawnSync } from '../core/spawn.ts';
-import { gbrainPath, isThinClient, loadConfig, toEngineConfig } from '../core/config.ts';
+import { tenxbrainPath, isThinClient, loadConfig, toEngineConfig } from '../core/config.ts';
 import { opError } from '../core/ops/contract.ts';
 import type { Action } from '../core/agent-output.ts';
 import { writeCliError } from '../cli/cli-error.ts';
@@ -30,26 +30,26 @@ import { evaluateQuietHours } from '../core/minions/quiet-hours.ts';
 import { logSelfUpgrade } from '../core/audit/self-upgrade-audit.ts';
 import { isProcessAlive } from '../core/pglite-lock.ts';
 import {
-  classifyGbrainCommand, collectHostProcesses, copyFix, gbrainEntry, launcherName, mismatchedBuilds, PENDING_BUILD, planRestart, runRestartSteps, verifyRestart,
+  classifytenxbrainCommand, collectHostProcesses, copyFix, tenxbrainEntry, launcherName, mismatchedBuilds, PENDING_BUILD, planRestart, runRestartSteps, verifyRestart,
   homeFromPsEnvironment, unitFromCgroup,
   type AutopilotLauncher, type HostProcess, type ServiceUnit, type ProcessSources, type ProcessTableRow, type RestartExecutor, type RestartPlan, type ServiceHandle, type WarmSocketState,
 } from '../core/upgrade-restart.ts';
 
 const DOCS = 'docs/guides/upgrades-auto-update.md#restart';
-const DRY_RUN_VERIFY = ['gbrain', 'upgrade', '--restart-only', '--dry-run', '--json'];
+const DRY_RUN_VERIFY = ['tenxbrain', 'upgrade', '--restart-only', '--dry-run', '--json'];
 const VERIFY_TIMEOUT_MS = 180_000;
 const VERIFY_POLL_MS = 2_000;
-/** #8776: how long verification waits for a launcher to start autopilot again: gbrain's cron line runs every 5 minutes. */
+/** #8776: how long verification waits for a launcher to start autopilot again: tenxbrain's cron line runs every 5 minutes. */
 const HANDOFF_WAIT_MS = 360_000;
 
-const brainHome = () => process.env.GBRAIN_HOME?.trim() || homedir();
+const brainHome = () => process.env.TENX_HOME?.trim() || homedir();
 
-/** The GBRAIN_HOME (else HOME) in a process's environment; undefined when it cannot be read (only Linux exposes it). */
+/** The TENX_HOME (else HOME) in a process's environment; undefined when it cannot be read (only Linux exposes it). */
 function processHome(pid: number): string | null | undefined {
   try {
     const vars = readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0');
     const get = (name: string) => vars.find(v => v.startsWith(`${name}=`))?.slice(name.length + 1).trim() || null;
-    return get('GBRAIN_HOME') ?? get('HOME');
+    return get('TENX_HOME') ?? get('HOME');
   } catch {
     return undefined;
   }
@@ -57,10 +57,10 @@ function processHome(pid: number): string | null | undefined {
 
 /**
  * #9483: the systemd unit a process runs in, from its cgroup; null when none does or it cannot be read (only Linux exposes it).
- * Tests only: GBRAIN_TEST_UPGRADE_CGROUP stands in for every process's cgroup file, so a test never reads the units of the host it runs on.
+ * Tests only: TENX_TEST_UPGRADE_CGROUP stands in for every process's cgroup file, so a test never reads the units of the host it runs on.
  */
 function processUnit(pid: number): ServiceUnit | null {
-  try { return unitFromCgroup(process.env.GBRAIN_TEST_UPGRADE_CGROUP ?? readFileSync(`/proc/${pid}/cgroup`, 'utf8')); } catch { return null; }
+  try { return unitFromCgroup(process.env.TENX_TEST_UPGRADE_CGROUP ?? readFileSync(`/proc/${pid}/cgroup`, 'utf8')); } catch { return null; }
 }
 
 /** #9483: a serve's unit counts only when the unit's main process is the serve or its parent, not a unit it merely started under (a terminal, a CI runner). */
@@ -71,7 +71,7 @@ function unitRunsServe(unit: ServiceUnit, pid: number, ppid: number): boolean {
 }
 
 /**
- * #9725: macOS has no /proc, so a process's GBRAIN_HOME (else HOME) comes from `ps -E`, which appends the environment
+ * #9725: macOS has no /proc, so a process's TENX_HOME (else HOME) comes from `ps -E`, which appends the environment
  * of each process this user may read to its command; pid to home, empty when ps cannot run.
  */
 function darwinProcessHomes(select: string[], commands: Map<number, string>): Map<number, string | null | undefined> {
@@ -123,20 +123,20 @@ function readProcessTable(uid: number | undefined, pids?: number[]): ProcessTabl
     const elapsed = parseEtimeToMs(m[3]!);
     const pid = Number(m[1]);
     const ppid = Number(m[2]);
-    const gbrainHome = processHome(pid);
-    if (gbrainHome == null && process.platform === 'linux' && linuxProcessExited(pid)) return [];
+    const tenxbrainHome = processHome(pid);
+    if (tenxbrainHome == null && process.platform === 'linux' && linuxProcessExited(pid)) return [];
     const cwd = processCwd(pid);
-    const unit = classifyGbrainCommand(m[4]!, { cwd, packageName: packageNameAt }) === 'serve' ? processUnit(pid) : null;
-    return [{ pid, ppid, command: m[4]!, started_ms: elapsed === null ? null : now - elapsed, gbrain_home: gbrainHome, cwd, unit: unit && unitRunsServe(unit, pid, ppid) ? unit : null }];
+    const unit = classifytenxbrainCommand(m[4]!, { cwd, packageName: packageNameAt }) === 'serve' ? processUnit(pid) : null;
+    return [{ pid, ppid, command: m[4]!, started_ms: elapsed === null ? null : now - elapsed, tenxbrain_home: tenxbrainHome, cwd, unit: unit && unitRunsServe(unit, pid, ppid) ? unit : null }];
   });
   if (process.platform !== 'darwin') return rows;
   const homes = darwinProcessHomes(select, new Map(rows.map(row => [row.pid, row.command])));
-  return rows.map(row => ({ ...row, gbrain_home: homes.get(row.pid) }));
+  return rows.map(row => ({ ...row, tenxbrain_home: homes.get(row.pid) }));
 }
 
-/** The gbrain install a command line starts from: the package directory above its entry point and the version it holds now (null for a compiled binary). */
+/** The tenxbrain install a command line starts from: the package directory above its entry point and the version it holds now (null for a compiled binary). */
 function installOf(command: string, cwd?: string | null): { root: string | null; version: string | null } {
-  const entry = gbrainEntry(command, { cwd, packageName: packageNameAt })?.entry;
+  const entry = tenxbrainEntry(command, { cwd, packageName: packageNameAt })?.entry;
   if (!entry) return { root: null, version: null };
   try {
     const found = entry.includes('/') ? (isAbsolute(entry) ? entry : undefined) : (process.env.PATH ?? '').split(delimiter).map(dir => join(dir, entry)).find(path => existsSync(path));
@@ -179,7 +179,7 @@ function readCrontab(): string | null {
 
 /**
  * #8776: what starts autopilot again when it exits, for an autopilot launchd or systemd does not run: this brain's own
- * gbrain cron line (`gbrain autopilot --install` on Linux without a user systemd bus: its wrapper every 5 minutes or more often), else a launcher the operator
+ * tenxbrain cron line (`tenxbrain autopilot --install` on Linux without a user systemd bus: its wrapper every 5 minutes or more often), else a launcher the operator
  * declared with `self_upgrade.autopilot_launcher external`; null when neither, so the upgrade refuses as before.
  * `pid` is the daemon this brain's autopilot lock names, the only one the hand-off may stop.
  */
@@ -191,7 +191,7 @@ export function autopilotLauncher(crontab: () => string | null = readCrontab, de
   return declared === 'external' ? { kind: 'declared', wait_ms: HANDOFF_WAIT_MS, pid: lockPid } : null;
 }
 
-/** #9483: `self_upgrade.serve_launcher external`: a launcher outside gbrain's serve service starts serve again when it exits; null when undeclared. */
+/** #9483: `self_upgrade.serve_launcher external`: a launcher outside tenxbrain's serve service starts serve again when it exits; null when undeclared. */
 export function serveLauncher(declared: string | undefined = loadConfig()?.self_upgrade?.serve_launcher): AutopilotLauncher | null {
   return declared === 'external' ? { kind: 'declared', wait_ms: HANDOFF_WAIT_MS, pid: null } : null;
 }
@@ -256,12 +256,12 @@ async function hostSources(withHeartbeats = true): Promise<{ sources: ProcessSou
 }
 
 /**
- * #10536: how this build runs itself, so a restart step's `gbrain …` starts the installed build even when Bun's bin
+ * #10536: how this build runs itself, so a restart step's `tenxbrain …` starts the installed build even when Bun's bin
  * directory is not on PATH: a compiled binary is its own executable, a package install is Bun running its entry file.
  */
 function selfInvocation(): string[] {
   const entry = process.argv[1];
-  if (!entry) return ['gbrain'];
+  if (!entry) return ['tenxbrain'];
   return /^(\/\$bunfs\/|[A-Za-z]:[\\/]~BUN[\\/])/.test(entry) ? [process.execPath] : [process.execPath, ...process.execArgv, entry];
 }
 
@@ -272,7 +272,7 @@ export function hostExecutor(pidFile: string, timeoutMs = 600_000, self: string[
     run: (argv, env) => new Promise(resolve => {
       let output = '';
       let timedOut = false;
-      const [cmd, ...args] = argv[0] === 'gbrain' ? [...self, ...argv.slice(1)] : argv;
+      const [cmd, ...args] = argv[0] === 'tenxbrain' ? [...self, ...argv.slice(1)] : argv;
       const child = spawn(cmd!, args, { stdio: ['ignore', 'pipe', 'pipe'], env: env ? { ...process.env, ...env } : process.env });
       const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
       child.stdout?.on('data', chunk => { output += chunk; });
@@ -293,8 +293,8 @@ export function hostExecutor(pidFile: string, timeoutMs = 600_000, self: string[
 const terminateIfUnchanged: RestartExecutor['terminate'] = (pid, startedMs, role) => {
   const row = readProcessTable(undefined, [pid])?.find(r => r.pid === pid);
   if (!row) return 'gone';
-  if (classifyGbrainCommand(row.command, { cwd: row.cwd, packageName: packageNameAt }) !== role || startedMs === null || row.started_ms === null || Math.abs(row.started_ms - startedMs) > 2_000) return 'changed';
-  if (role === 'worker' && (!row.gbrain_home || resolve(row.gbrain_home) !== resolve(brainHome()))) return 'changed';
+  if (classifytenxbrainCommand(row.command, { cwd: row.cwd, packageName: packageNameAt }) !== role || startedMs === null || row.started_ms === null || Math.abs(row.started_ms - startedMs) > 2_000) return 'changed';
+  if (role === 'worker' && (!row.tenxbrain_home || resolve(row.tenxbrain_home) !== resolve(brainHome()))) return 'changed';
   try { process.kill(pid, 'SIGTERM'); return 'stopped'; } catch { return 'gone'; }
 };
 
@@ -305,9 +305,9 @@ function describeSteps(plan: RestartPlan): string[] {
   const name = (pid: number) => byPid.has(pid) ? describe(byPid.get(pid)!) : `pid ${pid}`;
   return plan.steps.map(step => step.kind === 'service' ? `${step.pids.map(name).join(', ')}: \`${step.argv.join(' ')}\``
     : step.kind === 'supervisor' ? `${[step.pid, ...step.workers].map(name).join(', ')}: \`${step.stop.join(' ')}\`, then \`${step.start.join(' ')}\``
-    : step.kind === 'replace_copy' ? `${step.pids.map(name).join(', ')} run from the Bun global copy at ${step.root} (${step.from ? `v${step.from}` : 'version unknown'}): replace it with v${step.to} (BUN_INSTALL=${step.bun_install}: bun remove -g gbrain, then bun add -g the tag) before the restarts`
+    : step.kind === 'replace_copy' ? `${step.pids.map(name).join(', ')} run from the Bun global copy at ${step.root} (${step.from ? `v${step.from}` : 'version unknown'}): replace it with v${step.to} (BUN_INSTALL=${step.bun_install}: bun remove -g tenxbrain, then bun add -g the tag) before the restarts`
     : step.kind === 'handoff' ? `${name(step.pid)}: stop it (SIGTERM drains it); ${launcherName(step.launcher, step.role)} starts the installed build again (verified for up to ${Math.round(step.launcher.wait_ms / 60_000)} minutes)`
-    : `${name(step.pid)}: stop it (reconnect gbrain in its harness afterwards)`);
+    : `${name(step.pid)}: stop it (reconnect tenxbrain in its harness afterwards)`);
 }
 
 /** The refusal for a plan with manual steps, or null when every process restarts on its own. */
@@ -317,27 +317,27 @@ export function restartRefusal(plan: RestartPlan, rerunArgv: readonly string[], 
   const first = plan.manual.find(m => m.role !== 'mcp') ?? plan.manual[0]!;
   const fix: Action = onlyMcp
     ? { ask_user: true, argv: [...rerunArgv.filter(a => a !== '--stop-mcp'), '--stop-mcp'], consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS,
-      why: 'Stops each listed MCP server during the restart; its harness starts the installed build when gbrain is reconnected.',
-      user_message: `${plan.manual.length} gbrain MCP server(s) started by agent harnesses run on this host (${plan.manual.map(m => `pid ${m.pid}`).join(', ')}). Upgrading leaves them on the old build unless they stop. May the upgrade stop them? Reconnect gbrain in each harness afterwards.`,
+      why: 'Stops each listed MCP server during the restart; its harness starts the installed build when tenxbrain is reconnected.',
+      user_message: `${plan.manual.length} tenxbrain MCP server(s) started by agent harnesses run on this host (${plan.manual.map(m => `pid ${m.pid}`).join(', ')}). Upgrading leaves them on the old build unless they stop. May the upgrade stop them? Reconnect tenxbrain in each harness afterwards.`,
       verify: { argv: DRY_RUN_VERIFY } }
     : { argv: first.argv, consent: [], actor: 'user', requires_exclusive: false, docs: DOCS, why: first.instruction, verify: { argv: DRY_RUN_VERIFY } };
   return opError('restart_refused',
-    `${plan.manual.length} gbrain process(es) on this host cannot be restarted automatically, so nothing was restarted${installed ? '' : ' and nothing was installed'}: ${plan.manual.map(m => m.instruction).join(' ')}`,
-    `Handle each process as listed, then run \`${rerunArgv.join(' ')}\` again; \`gbrain upgrade --no-restart\` installs without restarting (doctor then reports runtime_build_skew).`,
+    `${plan.manual.length} tenxbrain process(es) on this host cannot be restarted automatically, so nothing was restarted${installed ? '' : ' and nothing was installed'}: ${plan.manual.map(m => m.instruction).join(' ')}`,
+    `Handle each process as listed, then run \`${rerunArgv.join(' ')}\` again; \`tenxbrain upgrade --no-restart\` installs without restarting (doctor then reports runtime_build_skew).`,
     { fix, docs: DOCS });
 }
 
 export interface HostRestartOptions { stopMcp: boolean; json: boolean; rerunArgv: string[] }
 
 /**
- * `gbrain upgrade --restart-only [--dry-run]`. True when this handled the invocation. A `--dry-run` without
+ * `tenxbrain upgrade --restart-only [--dry-run]`. True when this handled the invocation. A `--dry-run` without
  * `--restart-only` is the channel preview (commands/upgrade-channel.ts runUpgradeDryRun), which installs nothing, so it
  * is still never ignored while the upgrade installs for real (#2185).
  */
 export async function handleRestartOnly(args: readonly string[], opts: HostRestartOptions): Promise<boolean> {
   const dryRun = args.includes('--dry-run');
   if (args.includes('--restart-only')) {
-    await runHostRestart({ ...opts, rerunArgv: ['gbrain', 'upgrade', '--restart-only', ...(opts.stopMcp ? ['--stop-mcp'] : [])], dryRun });
+    await runHostRestart({ ...opts, rerunArgv: ['tenxbrain', 'upgrade', '--restart-only', ...(opts.stopMcp ? ['--stop-mcp'] : [])], dryRun });
     return true;
   }
   return false;
@@ -354,17 +354,17 @@ function ownInstallRoot(): string | null {
  * (a Bun global copy is removed and re-added, since a pinned copy keeps its pin through `bun add`), then restart again.
  */
 export function mismatchFix(p: HostProcess, expected: string): Action {
-  const restart: Action = { argv: ['gbrain', 'upgrade', '--restart-only'], consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS,
-    why: 'Restarts every gbrain process onto the installed build and verifies it.', verify: { argv: DRY_RUN_VERIFY } };
+  const restart: Action = { argv: ['tenxbrain', 'upgrade', '--restart-only'], consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS,
+    why: 'Restarts every tenxbrain process onto the installed build and verifies it.', verify: { argv: DRY_RUN_VERIFY } };
   if (!p.install_root) {
     return { argv: DRY_RUN_VERIFY, consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS, verify: { argv: DRY_RUN_VERIFY },
-      why: `${p.role} pid ${p.pid} runs another build from an install that could not be located (a compiled binary): reinstall that binary at v${expected} or start the process from this install, then run gbrain upgrade --restart-only.` };
+      why: `${p.role} pid ${p.pid} runs another build from an install that could not be located (a compiled binary): reinstall that binary at v${expected} or start the process from this install, then run tenxbrain upgrade --restart-only.` };
   }
   const fix = copyFix(p.install_root, p.install_version ?? null, expected);
   const envPrefix = Object.entries(fix.env).map(([k, v]) => `${k}=${v}`);
   const chain = fix.argv.reduceRight<Action>((then, argv) => ({ argv: envPrefix.length ? ['env', ...envPrefix, ...argv] : argv, consent: [], actor: 'user', requires_exclusive: false, docs: DOCS,
     why: `${p.role} pid ${p.pid} came back on another build because it runs from ${p.install_root}: ${fix.instruction}.`, then }), restart);
-  return { ...chain, ask_user: true, user_message: `${p.role} pid ${p.pid} still runs another gbrain build after the restart: it starts from ${p.install_root}, which holds ${p.install_version ? `v${p.install_version}` : 'an unknown version'}. May I ${fix.instruction}, then restart again?` };
+  return { ...chain, ask_user: true, user_message: `${p.role} pid ${p.pid} still runs another tenxbrain build after the restart: it starts from ${p.install_root}, which holds ${p.install_version ? `v${p.install_version}` : 'an unknown version'}. May I ${fix.instruction}, then restart again?` };
 }
 
 /**
@@ -387,7 +387,7 @@ export async function preflightHostRestart(opts: HostRestartOptions): Promise<bo
 }
 
 /**
- * #8776, for doctor's `self_upgrade_health`: the plan the next `gbrain upgrade` makes before it installs (the preflight
+ * #8776, for doctor's `self_upgrade_health`: the plan the next `tenxbrain upgrade` makes before it installs (the preflight
  * plan), from the process table alone (no database connection). Read-only; null when ps cannot run.
  */
 export async function upgradeRestartReadiness(): Promise<RestartPlan | null> {
@@ -398,7 +398,7 @@ export async function upgradeRestartReadiness(): Promise<RestartPlan | null> {
   return planRestart(processes, { expected: PENDING_BUILD, serveService: services.serve, autopilotService: services.autopilot, stopMcp: false, ownInstallRoot: ownInstallRoot(), autopilotLauncher: launcherFor(processes), serveLauncher: serveLauncher(), workerLauncher: workerLauncher() });
 }
 
-/** `gbrain upgrade --restart-only [--stop-mcp] [--dry-run] [--json]`: restart every process onto the installed build and verify. */
+/** `tenxbrain upgrade --restart-only [--stop-mcp] [--dry-run] [--json]`: restart every process onto the installed build and verify. */
 export async function runHostRestart(opts: HostRestartOptions & { dryRun: boolean }): Promise<void> {
   const { sources, notes, close, pidFile } = await hostSources();
   try {
@@ -428,18 +428,18 @@ export async function runHostRestart(opts: HostRestartOptions & { dryRun: boolea
       const failed = results.find(r => !r.ok);
       const mismatch = mismatchedBuilds(plan, verified.processes)[0];
       setCliExitVerdict(writeCliError(opError('restart_unverified',
-        `After the restart this host still runs more than one gbrain build, or a process did not come back: ${verified.problems.join(' ')}`,
-        `${failed ? `${failed.detail}. ` : ''}${mismatch ? 'Move each listed install onto this build as named' : 'Restart what is listed with the command the plan printed'}, then run \`gbrain upgrade --restart-only\` again.`,
-        { docs: DOCS, fix: mismatch ? mismatchFix(mismatch, VERSION) : { argv: DRY_RUN_VERIFY, consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS, why: 'Read-only: lists every gbrain process on this host with its build and the restart each one needs.', verify: { argv: ['gbrain', 'doctor', '--only', 'runtime_build_skew', '--json'] } } }),
+        `After the restart this host still runs more than one tenxbrain build, or a process did not come back: ${verified.problems.join(' ')}`,
+        `${failed ? `${failed.detail}. ` : ''}${mismatch ? 'Move each listed install onto this build as named' : 'Restart what is listed with the command the plan printed'}, then run \`tenxbrain upgrade --restart-only\` again.`,
+        { docs: DOCS, fix: mismatch ? mismatchFix(mismatch, VERSION) : { argv: DRY_RUN_VERIFY, consent: [], actor: 'agent', requires_exclusive: false, docs: DOCS, why: 'Read-only: lists every tenxbrain process on this host with its build and the restart each one needs.', verify: { argv: ['tenxbrain', 'doctor', '--only', 'runtime_build_skew', '--json'] } } }),
         'upgrade', { json: opts.json, extra: opts.json ? { restart: doc } : undefined }));
       return;
     }
     if (opts.json) { console.log(JSON.stringify(doc, null, 2)); return; }
     const running = verified.processes.map(p => `${p.role} pid ${p.pid}`).join(', ');
-    console.log(`Verified: every gbrain process on this host runs v${VERSION}${running ? ` (${running})` : ' (none is running)'}; warm CLI socket: ${verified.warm_socket.state === 'refused' ? `refused for this shell (${verified.warm_socket.reason}${verified.warm_socket.mismatch ? `: ${verified.warm_socket.mismatch}` : ''})` : verified.warm_socket.state}.`);
+    console.log(`Verified: every tenxbrain process on this host runs v${VERSION}${running ? ` (${running})` : ' (none is running)'}; warm CLI socket: ${verified.warm_socket.state === 'refused' ? `refused for this shell (${verified.warm_socket.reason}${verified.warm_socket.mismatch ? `: ${verified.warm_socket.mismatch}` : ''})` : verified.warm_socket.state}.`);
     for (const line of verified.unverified) console.log(`Note: ${line}`);
     const stopped = plan.steps.filter(step => step.kind === 'stop');
-    if (stopped.length) console.log(`Reconnect gbrain in the harness of each stopped MCP server (${stopped.map(s => `pid ${s.pid}`).join(', ')}): Claude Code /mcp, then reconnect; other harnesses: start a new session.`);
+    if (stopped.length) console.log(`Reconnect tenxbrain in the harness of each stopped MCP server (${stopped.map(s => `pid ${s.pid}`).join(', ')}): Claude Code /mcp, then reconnect; other harnesses: start a new session.`);
   } finally {
     await close();
   }
@@ -460,7 +460,7 @@ export function planServeRestart(processes: readonly HostProcess[], serveService
   const plan = planRestart(older, { expected, serveService, autopilotService: null, stopMcp: false, ownInstallRoot: ownRoot, serveLauncher: launcher });
   if (!plan.stale.length) return { outcome: 'current' };
   if (plan.manual.length || plan.steps.some(step => step.kind !== 'service' && !(step.kind === 'handoff' && step.role === 'serve'))) {
-    return { outcome: 'manual', detail: `run \`gbrain upgrade --restart-only\`: ${[...describeSteps(plan), ...plan.manual.map(m => m.instruction)].join(' ')}` };
+    return { outcome: 'manual', detail: `run \`tenxbrain upgrade --restart-only\`: ${[...describeSteps(plan), ...plan.manual.map(m => m.instruction)].join(' ')}` };
   }
   return plan;
 }
@@ -469,20 +469,20 @@ export function planServeRestart(processes: readonly HostProcess[], serveService
  * #7475: the autopilot self-upgrade swaps and relaunches only itself. Once it runs the new build, it calls this to
  * restart the serve the installed serve service runs when that serve is on an older build, and to verify it came
  * back on this one. Serve only: a stale serve the service does not run (started by hand, or from another install)
- * is reported as `manual` and left to doctor's `runtime_build_skew` and `gbrain upgrade --restart-only`.
+ * is reported as `manual` and left to doctor's `runtime_build_skew` and `tenxbrain upgrade --restart-only`.
  */
 export async function restartStaleServeService(): Promise<ServeRestartOutcome> {
   const services = hostServices();
   const launcher = serveLauncher();
   const serveService = services.serve && serveServiceRunsWrapper(process.platform, homedir()) ? services.serve : null;
   if (!services.serve && !launcher) return { outcome: 'no_service' };
-  if (!serveService && !launcher) return { outcome: 'manual', detail: 'the serve service on this host starts another brain\'s serve wrapper (another GBRAIN_HOME), so this autopilot leaves it alone; run `gbrain upgrade --restart-only` with that brain\'s GBRAIN_HOME' };
+  if (!serveService && !launcher) return { outcome: 'manual', detail: 'the serve service on this host starts another brain\'s serve wrapper (another TENX_HOME), so this autopilot leaves it alone; run `tenxbrain upgrade --restart-only` with that brain\'s TENX_HOME' };
   const { sources, close, pidFile } = await hostSources();
   try {
     const collectServe = async () => (await collectHostProcesses(sources)).filter(p => p.role === 'serve');
     const root = ownInstallRoot();
     const onDisk = installedVersion(root);
-    if (onDisk !== VERSION) return { outcome: 'manual', detail: `the install on disk holds ${onDisk ? `v${onDisk}` : 'an unknown build'}, not this autopilot's v${VERSION}; run \`gbrain upgrade --restart-only\`` };
+    if (onDisk !== VERSION) return { outcome: 'manual', detail: `the install on disk holds ${onDisk ? `v${onDisk}` : 'an unknown build'}, not this autopilot's v${VERSION}; run \`tenxbrain upgrade --restart-only\`` };
     let installedMs: number | null = null;
     try { installedMs = statSync(join(root!, 'package.json')).mtimeMs; } catch { /* no install time: a serve with no recorded build stays as it is */ }
     const plan = planServeRestart(await collectServe(), serveService, VERSION, root, installedMs, launcher);
@@ -505,7 +505,7 @@ export async function restartStaleServeService(): Promise<ServeRestartOutcome> {
 export type ServeRestartDeps = { state: { tried: boolean }; restart: () => Promise<ServeRestartOutcome> };
 const SERVE_RESTART_DEPS: ServeRestartDeps = { state: { tried: false }, restart: restartStaleServeService };
 const SERVE_RESTART_TIMEOUT_MS = 120_000;
-const serveRestartMarkerPath = () => gbrainPath('serve-restart-attempt.json');
+const serveRestartMarkerPath = () => tenxbrainPath('serve-restart-attempt.json');
 
 function serveRestartAttemptedOnThisBuild(): boolean {
   try { return (JSON.parse(readFileSync(serveRestartMarkerPath(), 'utf8')) as { version?: unknown }).version === VERSION; } catch { return false; }
@@ -539,7 +539,7 @@ export async function restartServeAfterSelfUpgrade(isIdle: () => Promise<boolean
 
 function printPlan(plan: RestartPlan, warm: WarmSocketState, notes: string[]): void {
   for (const note of notes) console.log(note);
-  if (!plan.stale.length) console.log(`Every gbrain process on this host already runs v${plan.expected}${plan.current.length ? ` (${plan.current.map(describe).join(', ')})` : ' (none is running)'}.`);
+  if (!plan.stale.length) console.log(`Every tenxbrain process on this host already runs v${plan.expected}${plan.current.length ? ` (${plan.current.map(describe).join(', ')})` : ' (none is running)'}.`);
   else {
     console.log(`Restarting onto v${plan.expected}:`);
     for (const line of describeSteps(plan)) console.log(`  ${line}`);

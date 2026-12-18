@@ -10,7 +10,7 @@ import { runValidation } from '../scripts/persistence/validate.ts';
 describe('persistence failure evidence', () => {
   const directories: string[] = [];
   afterEach(() => { for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true }); });
-  const temporary = () => { const directory = mkdtempSync(join(tmpdir(), 'gbrain-diagnostic-test-')); directories.push(directory); return directory; };
+  const temporary = () => { const directory = mkdtempSync(join(tmpdir(), 'tenxbrain-diagnostic-test-')); directories.push(directory); return directory; };
 
   test('receipt diagnostics omit intent, credentials, paths and free-form errors', () => {
     const id = randomUUID(); const now = new Date();
@@ -52,7 +52,7 @@ describe('persistence failure evidence', () => {
     expect(statSync(retainedPath).mode & 0o777).toBe(0o600);
     expect(retained.cleanup.remove_scratch_argv).toEqual(['rm', '-rf', '--', retained.scratch_root]);
     expect(JSON.stringify(manifest)).not.toContain(retained.scratch_root);
-    const name = `gbrain_persistence_test_${randomUUID().replaceAll('-', '')}`;
+    const name = `tenxbrain_persistence_test_${randomUUID().replaceAll('-', '')}`;
     const cleanup = retentionMetadata(retained.scratch_root, [name]);
     expect(cleanup.cleanup.database_commands[0]).toContain('psql "$DATABASE_URL"');
     expect(cleanup.cleanup.database_commands[0]).toContain(name);

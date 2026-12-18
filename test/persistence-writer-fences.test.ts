@@ -22,8 +22,8 @@ import { withEnv } from './helpers/with-env.ts';
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 const sourceId = 'writer-fence-example';
-const home = mkdtempSync(join(tmpdir(), 'gbrain-writer-fences-'));
-const root = join(home, '.gbrain', 'clones', sourceId);
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-writer-fences-'));
+const root = join(home, '.tenxbrain', 'clones', sourceId);
 beforeAll(async () => {
   mkdirSync(root, { recursive: true }); writeFileSync(join(root, 'sentinel.md'), 'canonical sentinel');
   const lite = new PGLiteEngine(); await lite.connect({}); await lite.initSchema(); engines.push(lite);
@@ -49,7 +49,7 @@ afterAll(async () => {
 });
 
 test('unregistered source lifecycle and unsupported legacy writers refuse before deleting, cloning or provider work', async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) {
       // Managed lifecycle operations now exist, including authorized previews.
       // An unregistered caller must still fail before staging or provider work.
@@ -64,7 +64,7 @@ test('unregistered source lifecycle and unsupported legacy writers refuse before
       expect(purge.purged).toEqual([]);
       expect(purge.blocked).toEqual([{ id: `${sourceId}-expired`, reason: 'This installation has no local writer registration.' }]);
       expect(await engine.executeRaw('SELECT id FROM sources WHERE id=$1', [`${sourceId}-expired`])).toHaveLength(1);
-      expect(existsSync(join(home, '.gbrain', 'clones', 'new-source'))).toBe(false);
+      expect(existsSync(join(home, '.tenxbrain', 'clones', 'new-source'))).toBe(false);
       for (const work of [
         () => runGitHubSync(engine, sourceId, {} as never, {} as never),
         () => runGoogleSync(engine, sourceId, {} as never, {} as never),
@@ -93,14 +93,14 @@ test('free-text aliases and sync checkpoints require an authorized publication t
 });
 
 test('durable root records fence new processes, symlink aliases and separate user homes', async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     recordManagedRoots(randomUUID(), [{ local_path: root, source_id: sourceId, topology_generation: 1 }]);
-    const directory = join(home, '.gbrain', 'persistence', 'managed-roots');
+    const directory = join(home, '.tenxbrain', 'persistence', 'managed-roots');
     expect(statSync(directory).mode & 0o777).toBe(0o700);
     expect(statSync(join(directory, readdirSync(directory)[0])).mode & 0o777).toBe(0o600);
-    expect(statSync(join(root, '.gbrain-managed')).mode & 0o777).toBe(0o600);
+    expect(statSync(join(root, '.tenxbrain-managed')).mode & 0o777).toBe(0o600);
     const alias = join(home, 'alias'); symlinkSync(root, alias, 'dir');
-    for (const target of [root, join(home, '.gbrain', 'clones'), join(root, 'new-dir', 'page.md'), join(alias, 'page.md')]) {
+    for (const target of [root, join(home, '.tenxbrain', 'clones'), join(root, 'new-dir', 'page.md'), join(alias, 'page.md')]) {
       expect(() => assertManagedFilesystemWrite(target)).toThrow('managed canonical worktree');
     }
     expect(() => cloneRepo('https://example.com/brain.git', root)).toThrow('managed canonical worktree');
@@ -115,7 +115,7 @@ test('durable root records fence new processes, symlink aliases and separate use
     const script = `import {assertManagedFilesystemWrite} from ${JSON.stringify(resolve('src/core/persistence/filesystem-guard.ts'))}; try { assertManagedFilesystemWrite(process.argv[1]); process.exit(3); } catch(e) { process.exit(e.code==='writer_coordinator_required' ? 0 : 4); }`;
     for (const childHome of [home, join(home, 'second-user')]) {
       const child = Bun.spawn([process.execPath, '-e', script, join(alias, 'new.md')], {
-        env: { ...process.env, GBRAIN_HOME: childHome }, stdout: 'pipe', stderr: 'pipe',
+        env: { ...process.env, TENX_HOME: childHome }, stdout: 'pipe', stderr: 'pipe',
       });
       expect(await child.exited).toBe(0);
     }

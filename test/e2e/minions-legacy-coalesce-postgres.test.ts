@@ -25,9 +25,9 @@ suite('Postgres legacy coalesce rule (#5157)', () => {
     auth: { token: 'test-only', clientId: 'coalesce-test-client', principal: { kind: 'oauth_client', id: 'coalesce-test-client' }, scopes: ['admin'], sourceId: 'default' },
   });
   beforeAll(async () => {
-    sandbox = mkdtempSync(join(tmpdir(), 'gbrain-pg-legacy-coalesce-'));
+    sandbox = mkdtempSync(join(tmpdir(), 'tenxbrain-pg-legacy-coalesce-'));
     root = join(sandbox, 'repo'); mkdirSync(root); execFileSync('git', ['init', '-q', root]);
-    await withEnv({ GBRAIN_HOME: sandbox }, async () => { await setupDB(); await runMigrations(getEngine()); });
+    await withEnv({ TENX_HOME: sandbox }, async () => { await setupDB(); await runMigrations(getEngine()); });
   }, 120_000);
   afterAll(async () => { await teardownDB(); if (sandbox) rmSync(sandbox, { recursive: true, force: true }); });
   beforeEach(async () => {

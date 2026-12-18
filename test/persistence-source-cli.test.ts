@@ -54,28 +54,28 @@ describe('source lifecycle CLI', () => {
   test('usage refusals name their own next step and offer the verb help', async () => {
     expectFunnelSuggestions('src/commands/sources-lifecycle-args.ts', 'invalid', 20);
     const misplaced = envelopeFor(await caught(() => parseSourceLifecycleArgs(['archive', 'example', '--force'])));
-    expect(misplaced).toMatchObject({ code: 'invalid_params', fix: { argv: ['gbrain', 'sources', 'archive', '--help'], next: 'run' } });
+    expect(misplaced).toMatchObject({ code: 'invalid_params', fix: { argv: ['tenxbrain', 'sources', 'archive', '--help'], next: 'run' } });
     expect(misplaced.suggestion).toContain('Remove --force; sources archive accepts');
     const githubOnly = envelopeFor(await caught(() => parseSourceLifecycleArgs(['add', 'example', '--repos', 'acme-example/notes'])));
     expect(githubOnly.suggestion).toContain('Add --kind github for --repos');
   });
 
   test('actual CLI source writes use the resident owner, replay after deletion, and share page request identity', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-source-cli-'));
-    await withEnv({ GBRAIN_HOME: dir, GBRAIN_BRAIN_ID: 'host', GBRAIN_SOURCE: undefined, DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-source-cli-'));
+    await withEnv({ TENX_HOME: dir, TENX_BRAIN_ID: 'host', TENX_SOURCE: undefined, DATABASE_URL: undefined, TENX_DATABASE_URL: undefined }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(dir, 'db') };
       const engine = diskEngine;
       let binding: Awaited<ReturnType<typeof startPersistenceIpcServer>>;
       try {
         await engine.connect(config); await engine.initSchema();
-        mkdirSync(join(dir, '.gbrain'), { recursive: true });
-        writeFileSync(join(dir, '.gbrain', 'config.json'), JSON.stringify(config));
+        mkdirSync(join(dir, '.tenxbrain'), { recursive: true });
+        writeFileSync(join(dir, '.tenxbrain', 'config.json'), JSON.stringify(config));
         const provider = await createPersistenceIpcProvider(engine, config);
         await runPersistenceAdministration(engine, 'writer_activate', { confirm_quiesced: true, ...await reviewedWriterIntent(engine, 'writer_activate') });
         binding = await startPersistenceIpcServer(persistenceSocketPathForConfig(config)!, provider);
         const cli = async (args: string[]) => {
           const child = Bun.spawn([process.execPath, join(import.meta.dir, '../src/cli.ts'), 'sources', ...args, '--json'], {
-            cwd: dir, env: { ...process.env, GBRAIN_NO_BANNER: '1', GBRAIN_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe',
+            cwd: dir, env: { ...process.env, TENX_NO_BANNER: '1', TENX_BACKUP_CHECK: '0' }, stdout: 'pipe', stderr: 'pipe',
           });
           const timeout = setTimeout(() => child.kill('SIGKILL'), 25_000);
           try {

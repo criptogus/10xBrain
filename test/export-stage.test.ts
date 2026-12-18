@@ -34,7 +34,7 @@ test('deep paths use a bounded iterative manifest walk and reserved markers cann
   try {
     stage.add([...Array(100).fill('a'), 'leaf.md'].join('/'), 'file', 'payload');
     expect(stage.db.query("SELECT count(*) AS n FROM paths WHERE kind='file'").get()).toEqual({ n: 1 });
-    expect(() => stage.add('.gbrain-export-status/leaf.md', 'file', 'payload')).toThrow('collision');
+    expect(() => stage.add('.tenxbrain-export-status/leaf.md', 'file', 'payload')).toThrow('collision');
     stage.add('notes/.raw/item.json', 'file', '{}');
     expect(() => stage.add('notes/.raw/item.json/leaf.md', 'file', 'payload')).toThrow('collision');
   } finally { stage.close(); }

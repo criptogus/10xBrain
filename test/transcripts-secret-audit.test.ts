@@ -1,7 +1,7 @@
 /**
  * The installed-base transcript secret audit (#6147) and its doctor check.
  * Pages imported before the labeled-credential detector keep a typed
- * password; `gbrain transcripts audit-secrets` lists them by slug and count
+ * password; `tenxbrain transcripts audit-secrets` lists them by slug and count
  * (never a value) and `transcript_secret_exposure` reads its cached summary.
  *
  * R3/R4: engine in beforeAll, disconnect in afterAll; state reset per test.
@@ -91,7 +91,7 @@ describe('transcript_secret_exposure doctor check', () => {
     await conversation('conversations/sessions/2026-01-02-codex-aaaaaaaaaaaa', `password: ${PW}`);
     const check = await transcriptSecretExposureCheck(ctx());
     expect(check?.status).toBe('warn');
-    expect((check?.fix as { argv: string[] }).argv).toEqual(['gbrain', 'transcripts', 'audit-secrets', '--json']);
+    expect((check?.fix as { argv: string[] }).argv).toEqual(['tenxbrain', 'transcripts', 'audit-secrets', '--json']);
     expect(check?.message).toContain('never been audited');
   });
 

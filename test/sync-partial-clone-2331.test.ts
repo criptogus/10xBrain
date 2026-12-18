@@ -41,9 +41,9 @@ const runNamed = (message: string, shape: RegExp) => { const [command, ...args] 
 /** Upstream with notes under hr/ and a folder-rule file, served bare and cloned blobless with a checkout into `root`. */
 function rulesClone(root: string, versions: string[][]): ReturnType<typeof server> {
   const upstream = join(root, '..', 'upstream');
-  mkdirSync(join(upstream, '.gbrain'), { recursive: true }); mkdirSync(join(upstream, 'hr'), { recursive: true }); git(upstream, 'init', '-q', '-b', 'main');
+  mkdirSync(join(upstream, '.tenxbrain'), { recursive: true }); mkdirSync(join(upstream, 'hr'), { recursive: true }); git(upstream, 'init', '-q', '-b', 'main');
   writeFileSync(join(upstream, 'hr/x.md'), note('x'));
-  for (const ids of versions) { writeFileSync(join(upstream, '.gbrain/access.yml'), ruleFile(ids)); commit(upstream, 'rules ' + ids.join(' ')); }
+  for (const ids of versions) { writeFileSync(join(upstream, '.tenxbrain/access.yml'), ruleFile(ids)); commit(upstream, 'rules ' + ids.join(' ')); }
   const remote = server(upstream);
   execFileSync('git', ['clone', '-q', '--filter=blob:none', remote.url, root]);
   git(root, 'config', 'remote.origin.uploadpack', remote.uploadPack);
@@ -108,7 +108,7 @@ function oldGitBin(root: string): string {
 }
 
 test('older Git size recovery never walks unrelated tree objects', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-old-git-bounded-')), root = join(home, 'repo');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-old-git-bounded-')), root = join(home, 'repo');
   mkdirSync(root);
   try {
     git(root, 'init', '-q');
@@ -126,14 +126,14 @@ test('older Git size recovery never walks unrelated tree objects', async () => {
 });
 
 test('older Git shim delegates through a next-git PATH wrapper without recursion', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-old-git-wrapper-')), root = join(home, 'repo'), wrapper = join(home, 'wrapper');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-old-git-wrapper-')), root = join(home, 'repo'), wrapper = join(home, 'wrapper');
   mkdirSync(root); mkdirSync(wrapper);
   const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   const original = process.env.PATH ?? '';
   // Stop recursion after three calls so a regression fails without exhausting host processes.
   writeFileSync(join(wrapper, 'git'), `#!/bin/sh
-n=\${GBRAIN_WRAPPER_DEPTH:-0}; [ "$n" -lt 3 ] || exit 97
-export GBRAIN_WRAPPER_DEPTH=$((n+1))
+n=\${TENX_WRAPPER_DEPTH:-0}; [ "$n" -lt 3 ] || exit 97
+export TENX_WRAPPER_DEPTH=$((n+1))
 self="\${0%/*}"; rest=""; found=""
 IFS=:
 for part in $PATH; do
@@ -155,7 +155,7 @@ PATH="$rest" exec "$found" "$@"
 });
 
 test('older Git recovers present sizes beside missing blobs without a process per path or a fetch', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-old-git-sizes-')), root = join(home, 'repo');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-old-git-sizes-')), root = join(home, 'repo');
   mkdirSync(root);
   try {
     git(root, 'init', '-q');
@@ -356,19 +356,19 @@ for (const backend of testBackends()) describe('[' + backend + '] managed sync i
       const blocked = await coverage(engine);
       expect(blocked.map(row => [row.prefix, row.reason])).toEqual([['', 'invalid']]);
       expect(blocked[0]!.detail?.problems?.[0]?.message).toContain('partial clone');
-      expect(blocked[0]!.detail?.problems?.[0]?.message).toContain('git -C ' + root + ' log --first-parent -p HEAD -- .gbrain/access.yml');
+      expect(blocked[0]!.detail?.problems?.[0]?.message).toContain('git -C ' + root + ' log --first-parent -p HEAD -- .tenxbrain/access.yml');
       expect(await live(engine)).toEqual(['hr/x']);
       await performManagedSync(engine, OPTS);
       expect(existsSync(remote!.marker)).toBe(false);
-      git(root, 'log', '--first-parent', '-p', 'HEAD', '--', '.gbrain/access.yml');
+      git(root, 'log', '--first-parent', '-p', 'HEAD', '--', '.tenxbrain/access.yml');
       await performManagedSync(engine, OPTS);
       expect(await coverage(engine)).toEqual([]);
     }, root => {
       const upstream = join(root, '..', 'upstream');
-      mkdirSync(join(upstream, '.gbrain'), { recursive: true }); mkdirSync(join(upstream, 'hr'), { recursive: true }); git(upstream, 'init', '-q', '-b', 'main');
+      mkdirSync(join(upstream, '.tenxbrain'), { recursive: true }); mkdirSync(join(upstream, 'hr'), { recursive: true }); git(upstream, 'init', '-q', '-b', 'main');
       const rule = (id: string) => '  - id: ' + id + '\n    prefix: ' + id + '/\n    readable_by: [alice-example]\n';
-      writeFileSync(join(upstream, 'hr/x.md'), note('x')); writeFileSync(join(upstream, '.gbrain/access.yml'), 'version: 1\nrules:\n' + rule('hr')); commit(upstream, 'one');
-      writeFileSync(join(upstream, '.gbrain/access.yml'), 'version: 1\nrules:\n' + rule('hr') + rule('ops')); commit(upstream, 'two');
+      writeFileSync(join(upstream, 'hr/x.md'), note('x')); writeFileSync(join(upstream, '.tenxbrain/access.yml'), 'version: 1\nrules:\n' + rule('hr')); commit(upstream, 'one');
+      writeFileSync(join(upstream, '.tenxbrain/access.yml'), 'version: 1\nrules:\n' + rule('hr') + rule('ops')); commit(upstream, 'two');
       remote = server(upstream);
       execFileSync('git', ['clone', '-q', '--filter=blob:none', remote.url, root]);
       git(root, 'config', 'remote.origin.uploadpack', remote.uploadPack);
@@ -384,20 +384,20 @@ for (const backend of testBackends()) describe('[' + backend + '] managed sync i
       expect(await coverage(engine)).toEqual([]);
       expect(await rules(engine)).toEqual(['hr']);
       const upstream = join(root, '..', 'upstream');
-      writeFileSync(join(upstream, '.gbrain/access.yml'), ruleFile(['hr', 'ops'])); commit(upstream, 'rules hr ops'); git(upstream, 'push', '-q', remote!.url, 'HEAD:main');
+      writeFileSync(join(upstream, '.tenxbrain/access.yml'), ruleFile(['hr', 'ops'])); commit(upstream, 'rules hr ops'); git(upstream, 'push', '-q', remote!.url, 'HEAD:main');
       git(root, 'fetch', '-q', 'origin'); git(root, 'reset', '-q', '--soft', 'origin/main');
       rmSync(remote!.marker, { force: true });
-      expect(() => present(root, 'HEAD:.gbrain/access.yml')).toThrow();
+      expect(() => present(root, 'HEAD:.tenxbrain/access.yml')).toThrow();
       await performManagedSync(engine, OPTS);
       expect(existsSync(remote!.marker)).toBe(false);
       const blocked = await coverage(engine);
       expect(blocked.map(row => [row.prefix, row.reason])).toEqual([['', 'invalid']]);
       const message = blocked[0]!.detail?.problems?.[0]?.message ?? '';
       expect(message).toContain('partial clone');
-      expect(message).toContain('git -C ' + root + ' cat-file -p HEAD:./.gbrain/access.yml');
+      expect(message).toContain('git -C ' + root + ' cat-file -p HEAD:./.tenxbrain/access.yml');
       expect(await rules(engine)).toEqual(['hr']);
       runNamed(message, /git -C \S+ cat-file -p \S+/);
-      expect(present(root, 'HEAD:.gbrain/access.yml')).toBe(true);
+      expect(present(root, 'HEAD:.tenxbrain/access.yml')).toBe(true);
       rmSync(remote!.marker, { force: true });
       await performManagedSync(engine, OPTS);
       expect(existsSync(remote!.marker)).toBe(false);
@@ -410,15 +410,15 @@ for (const backend of testBackends()) describe('[' + backend + '] managed sync i
     let remote: ReturnType<typeof server> | undefined;
     return brain(async ({ engine, root }) => {
       await engine.executeRaw("INSERT INTO access_members (id) VALUES ('alice-example')");
-      expect(() => present(root, 'HEAD~1:.gbrain/access.yml')).toThrow();
+      expect(() => present(root, 'HEAD~1:.tenxbrain/access.yml')).toThrow();
       await performManagedSync(engine, OPTS);
       expect(existsSync(remote!.marker)).toBe(false);
       const blocked = await coverage(engine);
       expect(blocked.map(row => [row.prefix, row.reason])).toEqual([['', 'invalid']]);
       const message = blocked[0]!.detail?.problems?.[0]?.message ?? '';
-      expect(message).toContain('git -C ' + root + ' log --first-parent -p HEAD -- .gbrain/access.yml');
+      expect(message).toContain('git -C ' + root + ' log --first-parent -p HEAD -- .tenxbrain/access.yml');
       runNamed(message, /git -C \S+ log --first-parent -p \S+ -- \S+/);
-      expect(present(root, 'HEAD~1:.gbrain/access.yml')).toBe(true);
+      expect(present(root, 'HEAD~1:.tenxbrain/access.yml')).toBe(true);
       rmSync(remote!.marker, { force: true });
       await performManagedSync(engine, OPTS);
       expect(existsSync(remote!.marker)).toBe(false);

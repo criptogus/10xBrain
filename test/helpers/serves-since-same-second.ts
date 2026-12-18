@@ -3,7 +3,7 @@
  * (test/serves-since-same-second.test.ts) and the Postgres file (test/e2e/serves-since-same-second-postgres.test.ts).
  * An unbound token minted before the brain starts serving several people reads in its grace even when the second
  * member is added within the same second; one minted after it is refused; a whole-second access.serves_since stored
- * by an older gbrain keeps today's whole-second answer.
+ * by an older tenxbrain keeps today's whole-second answer.
  */
 import { expect, test } from 'bun:test';
 import type { BrainEngine } from '../../src/core/engine.ts';
@@ -133,7 +133,7 @@ export function sameSecondTests(open: Open): void {
     } finally { await close(); }
   }, 60_000);
 
-  test('a whole-second serves_since an older gbrain stored keeps the whole-second answer, and v329 leaves it as it is', async () => {
+  test('a whole-second serves_since an older tenxbrain stored keeps the whole-second answer, and v329 leaves it as it is', async () => {
     const { engine, close } = await open();
     try {
       await addMember(engine, 'alice-example');

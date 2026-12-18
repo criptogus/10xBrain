@@ -1,8 +1,8 @@
 /**
- * Guest sources (GBRA-504): the reads and writes behind `gbrain guests init` and
- * `gbrain sources writers`. guest_sources is the authority the trust trigger
+ * Guest sources (GBRA-504): the reads and writes behind `tenxbrain guests init` and
+ * `tenxbrain sources writers`. guest_sources is the authority the trust trigger
  * reads (guests/schema.ts); sources.config carries `guest: true` and
- * `trust_ceiling` for people and `gbrain sources list`, and `federated: true`
+ * `trust_ceiling` for people and `tenxbrain sources list`, and `federated: true`
  * so owner reads that widen to federated sources include it.
  */
 import type { BrainEngine } from '../engine.ts';
@@ -37,8 +37,8 @@ export async function unregisteredClientWriters(engine: Pick<BrainEngine, 'execu
   const unknown = writers.filter(w => { const id = clientId(w); return id !== null && !live.has(id); });
   if (!unknown.length) return null;
   return opError('client_not_found', `No registered OAuth client matches writer ${unknown.join(', ')}; nothing was written.`,
-    'List the clients with gbrain auth clients --json and name each writer as oauth_client:<client id> from that list (register the broker first with gbrain auth register-client).',
-    { fix: { argv: ['gbrain', 'auth', 'clients', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: lists the OAuth clients registered on this brain.' } });
+    'List the clients with tenxbrain auth clients --json and name each writer as oauth_client:<client id> from that list (register the broker first with tenxbrain auth register-client).',
+    { fix: { argv: ['tenxbrain', 'auth', 'clients', '--json'], consent: [], actor: 'agent', requires_exclusive: false, why: 'Read-only: lists the OAuth clients registered on this brain.' } });
 }
 
 export interface GuestSource { source_id: string; writers: string[]; trust_ceiling: string }
@@ -65,7 +65,7 @@ export async function planGuestSource(engine: BrainEngine, sourceId: string, wri
 /** initGuestSource refused: the source is not yet a guest source and already holds pages (deleted ones not yet purged included). */
 export class GuestSourceHoldsPages extends Error {
   constructor(readonly sourceId: string, readonly pages: number) {
-    super(`Source "${sourceId}" already holds ${pages} page(s), counting deleted pages not yet purged (a restore would bring them back). Every page in a guest source reads as an outside guest's words and only listed writers can change it, so gbrain will not make this one a guest source. Pick another name with --source.`);
+    super(`Source "${sourceId}" already holds ${pages} page(s), counting deleted pages not yet purged (a restore would bring them back). Every page in a guest source reads as an outside guest's words and only listed writers can change it, so tenxbrain will not make this one a guest source. Pick another name with --source.`);
   }
 }
 

@@ -125,7 +125,7 @@ describe('engine parity: get_backlinks hidden target equals missing target', () 
   });
 
   async function assertMcpHiddenMatchesMissing(home: string): Promise<void> {
-    await withEnv({ GBRAIN_BACKUP_CHECK: 'off', GBRAIN_NO_ONBOARD_NUDGE: '1', GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_BACKUP_CHECK: 'off', TENX_NO_ONBOARD_NUDGE: '1', TENX_HOME: home }, async () => {
       for (const arm of arms()) {
         __resetFactsDrainNoticesForTests();
         await resetArm(arm);
@@ -143,7 +143,7 @@ describe('engine parity: get_backlinks hidden target equals missing target', () 
   }
 
   test('MCP: the hidden and missing answers are byte-identical on every arm', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-backlinks-hidden-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-backlinks-hidden-'));
     try {
       await assertMcpHiddenMatchesMissing(home);
     } finally {
@@ -154,7 +154,7 @@ describe('engine parity: get_backlinks hidden target equals missing target', () 
   test('MCP: a prior runFactsDrain pendingNotice in the same process does not leak into the first dispatchToolCall', async () => {
     const pgliteArm = arms().find(arm => arm.backend === 'pglite');
     if (!pgliteArm) return;
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-backlinks-hidden-drain-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-backlinks-hidden-drain-'));
     try {
       __resetFactsDrainNoticesForTests();
       await resetArm(pgliteArm);
@@ -167,8 +167,8 @@ describe('engine parity: get_backlinks hidden target equals missing target', () 
         OPENAI_API_KEY: undefined,
         GEMINI_API_KEY: undefined,
         GOOGLE_GENERATIVE_AI_API_KEY: undefined,
-        GBRAIN_MODEL: undefined,
-        GBRAIN_HOME: home,
+        TENX_MODEL: undefined,
+        TENX_HOME: home,
       }, () => {
         configureGateway({ embedding_disabled: true, env: {} } as never);
         return runFactsDrain(pgliteArm.engine, { owner: 'cycle', log: () => {}, yieldMs: 0 });

@@ -14,7 +14,7 @@ import postgres from '#postgres';
 import { hasPendingMigrations, LATEST_VERSION } from '../../src/core/migrate.ts';
 import { PostgresEngine } from '../../src/core/postgres-engine.ts';
 import { createReadOnlyEngine, ReadOnlyEngineViolationError } from '../../src/core/read-only-engine.ts';
-import { makeDoctorHome, runGbrain } from '../helpers/doctor-json-golden.ts';
+import { makeDoctorHome, runtenxbrain } from '../helpers/doctor-json-golden.ts';
 import { LEGACY_EMBEDDING_CONFIG } from '../helpers/legacy-embedding-config.ts';
 import { withEnv } from '../helpers/with-env.ts';
 import { assertSafeE2eDatabaseUrl, hasDatabase } from './helpers.ts';
@@ -22,34 +22,34 @@ import { assertSafeE2eDatabaseUrl, hasDatabase } from './helpers.ts';
 const PENDING = String(LATEST_VERSION - 1);
 
 async function withIsolatedPg(
-  fn: (engine: PostgresEngine, invoke: (...args: string[]) => ReturnType<typeof runGbrain>) => Promise<void>,
+  fn: (engine: PostgresEngine, invoke: (...args: string[]) => ReturnType<typeof runtenxbrain>) => Promise<void>,
 ) {
   const adminUrl = process.env.DATABASE_URL!;
   assertSafeE2eDatabaseUrl(adminUrl);
-  const dbName = `gbrain_test_nowrite_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `tenxbrain_test_nowrite_${randomUUID().replaceAll('-', '')}`;
   const admin = postgres(adminUrl, { max: 1, prepare: false });
   const url = new URL(adminUrl);
   url.pathname = `/${dbName}`;
   const database_url = url.toString();
   const h = makeDoctorHome('nowrite-pg');
   try {
-    mkdirSync(join(h.home, '.gbrain'), { recursive: true });
+    mkdirSync(join(h.home, '.tenxbrain'), { recursive: true });
     writeFileSync(
-      join(h.home, '.gbrain', 'config.json'),
+      join(h.home, '.tenxbrain', 'config.json'),
       JSON.stringify({ engine: 'postgres', database_url, embedding_disabled: true, ...LEGACY_EMBEDDING_CONFIG }),
       { mode: 0o600 },
     );
     const env = {
       DATABASE_URL: database_url,
-      GBRAIN_DATABASE_URL: database_url,
-      GBRAIN_DIRECT_DATABASE_URL: undefined,
-      GBRAIN_NON_INTERACTIVE: '1',
-      GBRAIN_BRAIN_ID: 'host',
+      TENX_DATABASE_URL: database_url,
+      TENX_DIRECT_DATABASE_URL: undefined,
+      TENX_NON_INTERACTIVE: '1',
+      TENX_BRAIN_ID: 'host',
     };
-    const invoke = (...args: string[]) => runGbrain(h, args, env);
+    const invoke = (...args: string[]) => runtenxbrain(h, args, env);
     await admin.unsafe(`CREATE DATABASE ${dbName}`);
     try {
-      await withEnv({ ...env, HOME: h.home, GBRAIN_HOME: h.home }, async () => {
+      await withEnv({ ...env, HOME: h.home, TENX_HOME: h.home }, async () => {
         const engine = new PostgresEngine();
         try {
           await engine.connect({ database_url, poolSize: 2 });

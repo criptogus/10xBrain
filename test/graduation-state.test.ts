@@ -109,7 +109,7 @@ describe('row state machine, connect and admission checks', () => {
     await withGraduationRun(t, run, tx => setTargetState(tx, run, 'copying'));
     await expect(withGraduationRun(t, run, tx => setTargetState(tx, run, 'authoritative'))).rejects.toThrow(/copying -> authoritative/);
     expect(codeOf(await assertGraduationConnectAllowed(t, {}).catch(e => e))).toBe('graduation_in_progress');
-    await expect(assertGraduationConnectAllowed(t, { GBRAIN_GRADUATION_RUN: run })).resolves.toBeUndefined();
+    await expect(assertGraduationConnectAllowed(t, { TENX_GRADUATION_RUN: run })).resolves.toBeUndefined();
     expect(codeOf(await t.transaction(tx => assertGraduationAdmission(tx)).catch(e => e))).toBe('graduation_in_progress');
     await expect(withGraduationRun(t, run, tx => assertGraduationAdmission(tx))).resolves.toBeUndefined();
     await expect(withGraduationRun(t, crypto.randomUUID(), tx => setTargetState(tx, crypto.randomUUID(), 'copying'))).rejects.toThrow(/belongs to graduation run/);
@@ -152,7 +152,7 @@ for (const [label, postgresUrl] of targets) {
       return (await planGraduation(runOpts('', { yes: false, ...extra }))).planHash;
     }
     async function assertGraduated(): Promise<void> {
-      const config = JSON.parse(readFileSync(join(h.gbrainDir, 'config.json'), 'utf8'));
+      const config = JSON.parse(readFileSync(join(h.tenxbrainDir, 'config.json'), 'utf8'));
       expect(config.engine).toBe('postgres');
       expect(config.database_url).toBe(TARGET_URL);
       expect(config.database_path).toBeUndefined();
@@ -164,9 +164,9 @@ for (const [label, postgresUrl] of targets) {
       expect(row?.state).toBe('authoritative');
       expect((await graduationFenceStatus(h.target)).fenced).toBe(0);
       expect((await probeRows(h.target)).map(r => r.v)).toEqual(['alpha', 'beta', 'gamma']);
-      const manifest = readGraduationManifest(join(h.gbrainDir, 'graduation-manifest.json'))!;
+      const manifest = readGraduationManifest(join(h.tenxbrainDir, 'graduation-manifest.json'))!;
       expect(manifest.state).toBe('graduated');
-      expect(statSync(join(h.gbrainDir, 'graduation-manifest.json')).mode & 0o777).toBe(0o600);
+      expect(statSync(join(h.tenxbrainDir, 'graduation-manifest.json')).mode & 0o777).toBe(0o600);
       const mounts = JSON.parse(readFileSync(h.mountsPath, 'utf8'));
       expect(mounts.mounts[0]).toMatchObject({ id: 'team-example', engine: 'postgres', database_url: TARGET_URL });
       expect(mounts.mounts[0].database_path).toBeUndefined();
@@ -195,11 +195,11 @@ for (const [label, postgresUrl] of targets) {
         let observed: { write?: string; exempt?: boolean; respawn?: string } = {};
         const hash = await plan();
         await runGraduation(runOpts(hash, { pauseAt: 'table_copied', pauseHook: async () => {
-          const run = readGraduationManifest(join(h.gbrainDir, 'graduation-manifest.json'))!.runId;
+          const run = readGraduationManifest(join(h.tenxbrainDir, 'graduation-manifest.json'))!.runId;
           observed = {
             ...observed,
             write: await h.target.executeRaw(`INSERT INTO config (key, value) VALUES ('stray', 'x')`).then(() => 'accepted', (e: Error) => e.message.split(':')[0]),
-            exempt: await assertGraduationConnectAllowed(h.target, { GBRAIN_GRADUATION_RUN: run }).then(() => true),
+            exempt: await assertGraduationConnectAllowed(h.target, { TENX_GRADUATION_RUN: run }).then(() => true),
           };
           const marker = readIntentMarker(h.dataDir)!;
           expect(marker.state).toBe('copying');
@@ -219,7 +219,7 @@ for (const [label, postgresUrl] of targets) {
           await expect(runGraduation(runOpts(hash, { pauseAt: seam, pauseHook: crashAt(seam) }))).rejects.toThrow(`simulated crash at ${seam}`);
           const status = await graduationStatus({ deps: h.deps });
           expect(status.liveRun).toBeNull();
-          expect(status.nextArgv).toEqual(['gbrain', 'migrate', '--resume']);
+          expect(status.nextArgv).toEqual(['tenxbrain', 'migrate', '--resume']);
           const row = await readGraduationRow(h.target);
           if (row) expect(row.state === 'authoritative' ? seam : 'non-authoritative').toBe(['authoritative', 'config_flipped', 'registry_rewritten'].includes(seam) ? seam : 'non-authoritative');
           await resumeGraduation({ env: {}, deps: h.deps, handoffTimeoutMs: 1_000 });
@@ -250,7 +250,7 @@ for (const [label, postgresUrl] of targets) {
         mkdirSync(h.dataDir);
         const refused = await refusal(resumeGraduation({ env: {}, deps: h.deps, handoffTimeoutMs: 1_000 }));
         expect(refused.code).toBe('graduation_split_brain');
-        expect(refused.fix?.argv).toEqual(['gbrain', 'migrate', '--resume', '--yes']);
+        expect(refused.fix?.argv).toEqual(['tenxbrain', 'migrate', '--resume', '--yes']);
         expect((await readGraduationRow(h.target))?.state).toBe('verified');
         const status = await graduationStatus({ deps: h.deps });
         expect(status.sourcePath?.state).toBe('split_brain');
@@ -278,7 +278,7 @@ for (const [label, postgresUrl] of targets) {
         const refused = await refusal(runGraduation(runOpts('0000000000000000')));
         expect(refused.code).toBe('preview_changed');
         expect(readIntentMarker(h.dataDir)).toBeNull();
-        expect(readGraduationManifest(join(h.gbrainDir, 'graduation-manifest.json'))?.state).toBe('abandoned');
+        expect(readGraduationManifest(join(h.tenxbrainDir, 'graduation-manifest.json'))?.state).toBe('abandoned');
         const source = await openPglite(h.dataDir);
         try { await source.executeRaw(`INSERT INTO grad_probe VALUES (9, 'still-writable')`); } finally { await source.disconnect(); }
         expect(await readGraduationRow(h.target)).toBeNull();
@@ -313,8 +313,8 @@ for (const [label, postgresUrl] of targets) {
         const stuck = { ...h.deps, drainForGraduation: async () => ({ drained: [], blockers: [{ kind: 'request' as const, id: 'req-1', detail: 'running', needsUser: false }] }) };
         const timeout = await refusal(runGraduation(runOpts(hash, { deps: stuck, drainTimeoutMs: 60_000 })));
         expect(timeout.code).toBe('graduation_drain_timeout');
-        expect(timeout.fix?.argv).toEqual(['gbrain', 'migrate', '--resume', '--drain-timeout', '120']);
-        expect(readGraduationManifest(join(h.gbrainDir, 'graduation-manifest.json'))?.state).toBe('draining');
+        expect(timeout.fix?.argv).toEqual(['tenxbrain', 'migrate', '--resume', '--drain-timeout', '120']);
+        expect(readGraduationManifest(join(h.tenxbrainDir, 'graduation-manifest.json'))?.state).toBe('draining');
         const failing = { ...h.deps, verifyGraduation: async () => ({ ok: false, tables: [], failures: [{ relation: 'grad_probe', kind: 'digest' as const, detail: 'mismatch' }], replay: { status: 'not_available' as const, reason: 'no_caller_input' as const }, doctorFailingChecks: [] }) };
         const failed = await refusal(resumeGraduation({ env: {}, deps: failing, handoffTimeoutMs: 1_000 }));
         expect(failed.code).toBe('graduation_verify_failed');
@@ -332,7 +332,7 @@ for (const [label, postgresUrl] of targets) {
       await h.inHome(async () => {
         const hash = await plan();
         await expect(runGraduation(runOpts(hash, { pauseAt: 'source_cutover', pauseHook: crashAt('source_cutover') }))).rejects.toThrow();
-        const files = [join(h.gbrainDir, 'graduation-manifest.json'), `${h.dataDir}.gbrain-graduation.json`, join(h.gbrainDir, 'config.json')];
+        const files = [join(h.tenxbrainDir, 'graduation-manifest.json'), `${h.dataDir}.tenxbrain-graduation.json`, join(h.tenxbrainDir, 'config.json')];
         const before = files.map(f => [readFileSync(f, 'utf8'), statSync(f).mtimeMs]);
         const status = await graduationStatus({ deps: h.deps });
         expect(status.state).toBe('cutover');

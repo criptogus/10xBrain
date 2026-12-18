@@ -1,5 +1,5 @@
 /**
- * Crash-safe bounded JSONL spool ($GBRAIN_HOME/.gbrain/usage-spool/<harness>/).
+ * Crash-safe bounded JSONL spool ($TENX_HOME/.tenxbrain/usage-spool/<harness>/).
  *
  * Implements the Wave 1B --contract v1 spool layout:
  *   - Active segment: pending.jsonl (rotated at 1 MiB after pruning expired

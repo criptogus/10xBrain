@@ -11,7 +11,7 @@
  * 2. Fails when: a derived page opens once the origin row goes, a file changes beyond its label line, or the remote
  *    stamp is not a maintenance write tied to its delete.
  * 3. Real seams: a claimed worktree with Git and managed persistence (helpers/managed-brain.ts), managed sync, the
- *    `gbrain pages purge-deleted` command entry, MCP dispatch with a minted owner token; PGLite always, Postgres with DATABASE_URL.
+ *    `tenxbrain pages purge-deleted` command entry, MCP dispatch with a minted owner token; PGLite always, Postgres with DATABASE_URL.
  */
 import { describe, expect, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
@@ -31,7 +31,7 @@ import * as preparedMaintenance from '../src/core/persistence/prepared-maintenan
 import { readDerivedOriginParks } from '../src/core/persistence/derived-origin-hold.ts';
 import { _resetCliExitVerdictForTests, currentExitCode } from '../src/core/cli-force-exit.ts';
 import { importFromContent } from '../src/core/import-file.ts';
-import { GBrainOAuthProvider } from '../src/core/oauth-provider.ts';
+import { TenxBrainOAuthProvider } from '../src/core/oauth-provider.ts';
 import { sqlQueryForEngine } from '../src/core/sql-query.ts';
 import { mintLegacyToken } from '../src/core/token-mint.ts';
 import { dispatchToolCall } from '../src/mcp/dispatch.ts';
@@ -100,17 +100,17 @@ async function age(engine: BrainEngine, hours: number): Promise<void> {
 async function cli(engine: BrainEngine, args: string[]): Promise<void> {
   const log = spyOn(console, 'log').mockImplementation(() => {});
   const err = spyOn(console, 'error').mockImplementation(() => {});
-  try { await withEnv({ GBRAIN_CONSENT: undefined }, () => runPages(engine, args)); }
+  try { await withEnv({ TENX_CONSENT: undefined }, () => runPages(engine, args)); }
   finally { log.mockRestore(); err.mockRestore(); }
 }
-/** `gbrain pages <args>` as the CLI runs it: its JSON output and exit verdict. */
+/** `tenxbrain pages <args>` as the CLI runs it: its JSON output and exit verdict. */
 async function cliJson(engine: BrainEngine, args: string[]): Promise<{ out: Record<string, any> | null; exit: number }> {
   _resetCliExitVerdictForTests();
   const prior = process.exitCode;
   const lines: string[] = [];
   const log = spyOn(console, 'log').mockImplementation((...parts: unknown[]) => { lines.push(parts.join(' ')); });
   const err = spyOn(console, 'error').mockImplementation(() => {});
-  try { await withEnv({ GBRAIN_CONSENT: undefined }, () => runPages(engine, args)); }
+  try { await withEnv({ TENX_CONSENT: undefined }, () => runPages(engine, args)); }
   finally { log.mockRestore(); err.mockRestore(); }
   const exit = currentExitCode();
   _resetCliExitVerdictForTests();
@@ -261,7 +261,7 @@ for (const backend of testBackends()) {
       let held: Record<string, any>;
       try { held = await purge(randomUUID()); } finally { failing.mockRestore(); }
       expect(held.purge_held?.code).toBe('derived_origin_parked');
-      expect(held.purge_held.message).toContain(`gbrain delete ${origin} --purge --source-id default`);
+      expect(held.purge_held.message).toContain(`tenxbrain delete ${origin} --purge --source-id default`);
       expect(await tombstones()).toEqual([]);
       expect((await page(engine, origin))?.deleted_at).not.toBeNull();
       const second = randomUUID();
@@ -293,7 +293,7 @@ for (const backend of testBackends()) {
       await expectCarried(engine, root, k, files);
     }, { setup, databaseUrl }), 300_000);
 
-    /** An explicit purge of `k`'s origin held by a forced label failure, as the owner's `gbrain delete --purge` is when a derived page cannot be labelled. */
+    /** An explicit purge of `k`'s origin held by a forced label failure, as the owner's `tenxbrain delete --purge` is when a derived page cannot be labelled. */
     async function heldPurge(engine: BrainEngine, ctx: OperationContext, k: string): Promise<void> {
       const failing = spyOn(preparedMaintenance, 'publishMaintenancePages').mockImplementation(async () => { throw new Error('forced label failure'); });
       let held: Record<string, any>;
@@ -345,7 +345,7 @@ for (const backend of testBackends()) {
       const minted = await mintLegacyToken(engine, { name: 'owner-writer', scopes: ['read', 'write'], takesHolders: ['world'], sourceGrant: ['default'] });
       await bindCredential(engine, { kind: 'token', id: minted.id }, { member: OWNER });
       await setOwner(engine, OWNER);
-      const auth = await new GBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) })
+      const auth = await new TenxBrainOAuthProvider({ sql: sqlQueryForEngine(engine), transaction: fn => engine.transaction(tx => fn(sqlQueryForEngine(tx))) })
         .verifyAccessToken(minted.token) as unknown as AuthInfo;
       const requestId = randomUUID();
       const snapshot = await engine.readPageSnapshot(origin, { sourceId: 'default' });

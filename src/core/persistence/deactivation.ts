@@ -1,5 +1,5 @@
 /**
- * `gbrain sources writer deactivate` (#5455, #5628): a deliberate, state-bound
+ * `tenxbrain sources writer deactivate` (#5455, #5628): a deliberate, state-bound
  * conversion from managed mode back to classic mode. Brain-wide and
  * trusted-local only.
  *
@@ -18,8 +18,8 @@
  * bundle and protocol-floor settings and writer protocol registrations are
  * kept (inert while disabled).
  *
- * Local markers (registry records, `.gbrain-managed`, Git `gbrain-managed.json`,
- * `.gbrain-owner.json` and its reservation) are removed by
+ * Local markers (registry records, `.tenxbrain-managed`, Git `tenxbrain-managed.json`,
+ * `.tenxbrain-owner.json` and its reservation) are removed by
  * `cleanupRetiredManagedMarkers` only when they name this brain and a retired
  * epoch (or, without an epoch, a retired worktree id or root) recorded by a
  * committed deactivation; a newer or unknown one is kept and reported pending.
@@ -106,24 +106,24 @@ export async function deactivationBlockers(engine: BrainEngine): Promise<Deactiv
   const blockers: DeactivationBlocker[] = [];
   const lock = await readWriterAdminLock(engine);
   if (lock.locked) blockers.push({ kind: 'writer_admin_lock', id: 'persistence.writer_admin_lock', detail: `set at ${lock.set_at ?? 'unknown'}`,
-    exit: 'gbrain sources writer unlock' });
+    exit: 'tenxbrain sources writer unlock' });
   const requests = await engine.executeRaw<{ request_id: string; source_id: string; slug: string; operation: string; state: string; recovering: boolean }>(
     `SELECT request_id::text AS request_id, source_id, slug, operation, state, recovery IS NOT NULL AS recovering FROM persistence_requests
      WHERE state IN ('queued','deferred','running','recovering') OR recovery IS NOT NULL ORDER BY sequence LIMIT 50`);
   for (const r of requests) {
     blockers.push({ kind: 'request', id: r.request_id, source_id: r.source_id, detail: `${r.operation} ${r.state}${r.recovering ? ', recovering' : ''} (${r.source_id}:${r.slug})`,
-      exit: r.state === 'queued' && !r.recovering ? `gbrain cancel-write-request ${r.request_id} (MCP: cancel_write_request), or wait for the owner to publish it`
+      exit: r.state === 'queued' && !r.recovering ? `tenxbrain cancel-write-request ${r.request_id} (MCP: cancel_write_request), or wait for the owner to publish it`
         : r.state === 'running' && !r.recovering ? 'wait for the owner to finish publishing it, then rerun deactivate'
-          : `gbrain sync --source ${r.source_id} --no-pull` });
+          : `tenxbrain sync --source ${r.source_id} --no-pull` });
   }
   const topology = await engine.executeRaw<{ id: string; operation: string; source_id: string; request_id: string; admission: boolean; automatic: boolean }>(
     "SELECT id::text AS id, operation, source_id, request_id::text AS request_id, (state='recovering' AND recovery IS NULL) AS admission, COALESCE(outcome->>'expired_only','false')='true' AS automatic FROM persistence_topology_changes WHERE state='recovering' OR recovery IS NOT NULL ORDER BY created_at LIMIT 20");
   for (const t of topology) blockers.push({ kind: 'topology_recovery', id: t.id, source_id: t.source_id,
     detail: !t.admission ? `${t.operation} for ${t.source_id} is recovering`
       : `${t.automatic ? 'automatic expired-archive purge' : t.operation} of ${t.source_id} (request ${t.request_id}) stopped before it finished`,
-    exit: t.admission && t.automatic ? `the next automatic expired-archive purge finishes it, or gbrain sources purge with no source id finishes it now (gbrain sources writer status --source ${t.source_id} --json lists the request), then rerun deactivate`
-      : t.admission ? `ask the user whether to finish it, because finishing deletes the rest of ${t.source_id}'s pages: to finish, rerun the same gbrain sources ${t.operation} command with all its original flags and --request-id ${t.request_id} (an automatic expired-archive purge finishes on its next run); to keep what is left, any other lifecycle change to the source (gbrain sources restore of an archived source, or archive then restore) abandons the request; then rerun deactivate`
-      : `gbrain sources writer status ${t.source_id} --json, then let the owner finish recovery` });
+    exit: t.admission && t.automatic ? `the next automatic expired-archive purge finishes it, or tenxbrain sources purge with no source id finishes it now (tenxbrain sources writer status --source ${t.source_id} --json lists the request), then rerun deactivate`
+      : t.admission ? `ask the user whether to finish it, because finishing deletes the rest of ${t.source_id}'s pages: to finish, rerun the same tenxbrain sources ${t.operation} command with all its original flags and --request-id ${t.request_id} (an automatic expired-archive purge finishes on its next run); to keep what is left, any other lifecycle change to the source (tenxbrain sources restore of an archived source, or archive then restore) abandons the request; then rerun deactivate`
+      : `tenxbrain sources writer status ${t.source_id} --json, then let the owner finish recovery` });
   // GBRA-130 A-15: only work that can still change blocks, as activation checks; terminal failures are failedEffectHistory's.
   const effects = await engine.executeRaw<EffectRow>(`${EFFECT_ROWS} WHERE e.state IN ('queued','running') OR e.recovery IS NOT NULL ORDER BY e.id LIMIT 50`);
   for (const e of effects) {
@@ -131,14 +131,14 @@ export async function deactivationBlockers(engine: BrainEngine): Promise<Deactiv
       exit: e.kind === 'links' || e.kind === 'facts-backstop'
         ? `wait for the owner to drain it (a ${e.kind} effect that keeps failing settles after ${PARK_AFTER_FAILURES} attempts), then rerun deactivate`
         : e.kind === 'embedding' && !e.recovering
-          ? `wait for the owner to drain it, then rerun deactivate; one still queued after an hour is re-queued by gbrain repair embedding-effects --source ${e.source_id}`
+          ? `wait for the owner to drain it, then rerun deactivate; one still queued after an hour is re-queued by tenxbrain repair embedding-effects --source ${e.source_id}`
           : 'wait for the owner to drain it, then rerun deactivate' });
   }
   // Managed connector holds live in the managed checkpoint, which classic mode does not read. Deactivation copies
   // them into each source's classic state file; only a source whose holds have nowhere to go blocks it.
   for (const carry of await planHoldCarry(engine, existingHostIdFor(engine))) {
     if (!holdCarryBlocked(carry)) continue;
-    const resolve = `gbrain sources status ${carry.source_id} names each item's error; fix its cause, then gbrain sources retry-held ${carry.source_id} and gbrain sync --source ${carry.source_id} (a successful re-attempt clears the hold)`;
+    const resolve = `tenxbrain sources status ${carry.source_id} names each item's error; fix its cause, then tenxbrain sources retry-held ${carry.source_id} and tenxbrain sync --source ${carry.source_id} (a successful re-attempt clears the hold)`;
     blockers.push({ kind: 'connector_holds', id: carry.source_id, source_id: carry.source_id,
       detail: carry.owner_host
         ? `${carry.items} held item(s) on a worktree owned by host ${carry.owner_host}; deactivate cannot write that host's classic state`
@@ -150,9 +150,9 @@ export async function deactivationBlockers(engine: BrainEngine): Promise<Deactiv
         : carry.state_file ? `move ${carry.state_file} aside, then rerun deactivate; or ${resolve}` : resolve });
   }
   const leases = await engine.executeRaw<{ id: string; holder_host: string; holder_pid: number }>(
-    `SELECT id, holder_host, holder_pid FROM gbrain_cycle_locks WHERE ttl_expires_at > now() AND ${NOT_PAGE_EMBEDDING_LEASE} ORDER BY id`);
+    `SELECT id, holder_host, holder_pid FROM tenxbrain_cycle_locks WHERE ttl_expires_at > now() AND ${NOT_PAGE_EMBEDDING_LEASE} ORDER BY id`);
   for (const l of leases) blockers.push({ kind: 'lease', id: l.id, detail: `held by host ${l.holder_host}, pid ${l.holder_pid}`,
-    exit: 'wait for that connector sync or maintenance run to finish (gbrain doctor shows live locks), then rerun deactivate' });
+    exit: 'wait for that connector sync or maintenance run to finish (tenxbrain doctor shows live locks), then rerun deactivate' });
   return blockers;
 }
 
@@ -171,11 +171,11 @@ const EFFECT_ROWS = `SELECT e.id::text AS effect_id, e.kind, e.state, COALESCE(e
 export async function failedEffectHistory(engine: BrainEngine): Promise<FailedEffectEntry[]> {
   const rows = await engine.executeRaw<EffectRow>(`${EFFECT_ROWS} WHERE e.state='failed' AND e.recovery IS NULL AND NOT (e.data ? 'settled') ORDER BY e.id LIMIT 50`);
   return rows.map(e => {
-    const retry = `gbrain sources writer retry-effects ${e.source_id} --request-id ${e.request_id} --dry-run`;
+    const retry = `tenxbrain sources writer retry-effects ${e.source_id} --request-id ${e.request_id} --dry-run`;
     const [exit, why] = !e.source_live ? [null, 'its source was archived, replaced or removed, so nothing can run it']
       : e.kind !== 'embedding' || e.error_code === 'targets_parked' ? [retry, 'preview it, fix the recorded cause, then run the command without --dry-run']
-        : e.error_code === EMBEDDING_ZERO_NORM ? [null, 'the provider returns a zero vector for this text, so a retry fails the same way; the page keeps no signature, so gbrain embed --stale retries it under another model']
-          : [`gbrain repair embedding-effects --source ${e.source_id}`, 'preview the bounded retry, then apply it with --apply after the user approves the cost'];
+        : e.error_code === EMBEDDING_ZERO_NORM ? [null, 'the provider returns a zero vector for this text, so a retry fails the same way; the page keeps no signature, so tenxbrain embed --stale retries it under another model']
+          : [`tenxbrain repair embedding-effects --source ${e.source_id}`, 'preview the bounded retry, then apply it with --apply after the user approves the cost'];
     return { effect_id: e.effect_id, kind: e.kind, source_id: e.source_id, request_id: e.request_id, code: e.error_code, exit,
       detail: `${e.kind} effect failed${e.error_code ? ` (${e.error_code})` : ''} for request ${e.request_id}: ${why}` };
   });
@@ -205,10 +205,10 @@ export async function physicalRootBlockers(engine: BrainEngine, mode: 'managed' 
       const detail = error instanceof OperationError ? error.message : String(error);
       blockers.push({ kind: 'physical_root', id: binding.worktree_id, source_id: id, detail: `${binding.local_path}: ${detail}`,
         exit: mode === 'managed'
-          ? `gbrain sources writer status ${id} --json, then (same path, directory recreated) gbrain sources writer transfer prepare ${id} --self-transfer --confirm-relocated-root --admin-intent writer_transfer_prepare --expected-state <admin_state> `
-            + `and gbrain sources writer transfer accept ${id} --path ${binding.local_path} --expected-epoch <owner_epoch> --manifest <digest> --self-transfer --confirm-relocated-root --admin-intent writer_transfer_accept --expected-state <admin_state>; `
-            + 'a checkout moved behind a symlink converges with gbrain sources set-path instead'
-          : `gbrain sources writer status ${id} --json; the reservation beside ${binding.local_path} must name this worktree and its stamp must carry the same token (docs/architecture/topologies.md#recreated-root)` });
+          ? `tenxbrain sources writer status ${id} --json, then (same path, directory recreated) tenxbrain sources writer transfer prepare ${id} --self-transfer --confirm-relocated-root --admin-intent writer_transfer_prepare --expected-state <admin_state> `
+            + `and tenxbrain sources writer transfer accept ${id} --path ${binding.local_path} --expected-epoch <owner_epoch> --manifest <digest> --self-transfer --confirm-relocated-root --admin-intent writer_transfer_accept --expected-state <admin_state>; `
+            + 'a checkout moved behind a symlink converges with tenxbrain sources set-path instead'
+          : `tenxbrain sources writer status ${id} --json; the reservation beside ${binding.local_path} must name this worktree and its stamp must carry the same token (docs/architecture/topologies.md#recreated-root)` });
     }
   }
   return blockers;
@@ -217,7 +217,7 @@ export async function physicalRootBlockers(engine: BrainEngine, mode: 'managed' 
 function blockedError(blockers: DeactivationBlocker[]): OperationError {
   const locked = blockers.find(b => b.kind === 'writer_admin_lock');
   if (locked) return new OperationError('writer_admin_locked', 'Writer administration is locked; deactivation was not applied.',
-    `Run gbrain sources writer unlock on the brain host, deactivate, then gbrain sources writer lock again.`, WRITER_ADMIN_LOCKED_DOCS);
+    `Run tenxbrain sources writer unlock on the brain host, deactivate, then tenxbrain sources writer lock again.`, WRITER_ADMIN_LOCKED_DOCS);
   return new OperationError('writer_not_quiesced', `Deactivation requires a quiesced brain; ${blockers.length} item(s) block it.`,
     blockers.slice(0, 10).map(b => `${b.kind} ${b.id} (${b.detail}): ${b.exit}`).join(' | '), DEACTIVATE_DOCS);
 }
@@ -283,7 +283,7 @@ export async function deactivatePersistence(engine: BrainEngine, opts: { dryRun?
     for (const binding of [...local.values()].sort((a, b) => a!.worktree_id.localeCompare(b!.worktree_id))) {
       const lock = await acquireWorktree(binding!, 0, undefined, undefined, { yieldLanes: true });
       if (!lock) throw new OperationError('writer_lock_unavailable', `A local process holds the canonical worktree lock of source '${binding!.source_id}'.`,
-        'Stop the resident owner on this host (gbrain serve or autopilot), then rerun deactivate.');
+        'Stop the resident owner on this host (tenxbrain serve or autopilot), then rerun deactivate.');
       locks.push(lock);
     }
     report = await engine.transaction(async tx => {
@@ -294,7 +294,7 @@ export async function deactivatePersistence(engine: BrainEngine, opts: { dryRun?
       if (!current.enabled) {
         throw opError('writer_admin_state_changed', 'The brain was deactivated concurrently.',
           'Another process already deactivated managed persistence, so this run changed nothing more. Confirm the state in writer status; no further deactivation is needed.',
-          { fix: readFix('Shows whether managed persistence is enabled, read-only.', { argv: ['gbrain', 'sources', 'writer', 'status', '--json'] }) });
+          { fix: readFix('Shows whether managed persistence is enabled, read-only.', { argv: ['tenxbrain', 'sources', 'writer', 'status', '--json'] }) });
       }
       await tx.executeRaw('SELECT id FROM persistence_worktrees ORDER BY id FOR UPDATE');
       await tx.executeRaw('SELECT id FROM sources ORDER BY id FOR UPDATE');
@@ -408,7 +408,7 @@ export async function cleanupRetiredManagedMarkers(engine: BrainEngine): Promise
     if (bindingsReadError && brain.enabled && files.length > 0) report.pending.push({ path: registry, reason: `bindings_unreadable: ${bindingsReadError.message}` });
     if (report.pending.length) {
       report.state = 'pending';
-      report.rerun = 'gbrain sources writer status (rerun on this host after fixing the named paths)';
+      report.rerun = 'tenxbrain sources writer status (rerun on this host after fixing the named paths)';
     }
     return report;
   }
@@ -507,7 +507,7 @@ export async function cleanupRetiredManagedMarkers(engine: BrainEngine): Promise
     await retireStaleRelocatedRegistryFiles(true);
     if (report.pending.length) {
       report.state = 'pending';
-      report.rerun = 'gbrain sources writer status (rerun on this host after fixing the named paths)';
+      report.rerun = 'tenxbrain sources writer status (rerun on this host after fixing the named paths)';
     }
     return report;
   }
@@ -554,13 +554,13 @@ export async function cleanupRetiredManagedMarkers(engine: BrainEngine): Promise
     visit(physicalRootReservationPath(root), root, ours);
     if (!existsSync(root)) continue;
     const gitMarker = gitManagedMarker(root);
-    for (const marker of [join(root, '.gbrain-managed'), ...(gitMarker ? [gitMarker] : [])]) visit(marker, root, ours);
+    for (const marker of [join(root, '.tenxbrain-managed'), ...(gitMarker ? [gitMarker] : [])]) visit(marker, root, ours);
     visit(join(root, PHYSICAL_ROOT_MARKER), root, ours);
   }
   await refreshManagedFilesystemRoots(engine);
   if (report.pending.length) {
     report.state = 'pending';
-    report.rerun = 'gbrain sources writer status (rerun on this host after fixing the named paths)';
+    report.rerun = 'tenxbrain sources writer status (rerun on this host after fixing the named paths)';
   }
   return report;
 }
@@ -570,9 +570,9 @@ function gitManagedMarker(root: string): string | null {
     const git = join(current, '.git');
     if (existsSync(git)) {
       try {
-        if (lstatSync(git).isDirectory()) return join(git, 'gbrain-managed.json');
+        if (lstatSync(git).isDirectory()) return join(git, 'tenxbrain-managed.json');
         const match = /^gitdir:\s*(.+)\s*$/m.exec(readFileSync(git, 'utf8'));
-        return match ? join(resolve(current, match[1]), 'gbrain-managed.json') : null;
+        return match ? join(resolve(current, match[1]), 'tenxbrain-managed.json') : null;
       } catch { return null; }
     }
     if (dirname(current) === current) return null;

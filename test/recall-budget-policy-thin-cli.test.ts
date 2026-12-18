@@ -40,8 +40,8 @@ async function thinCall(engine: 'postgres' | 'pglite', args: string[], options: 
       result: options.dispatch ? await options.dispatch(body.params?.arguments ?? {})
         : { content: [{ type: 'text', text: JSON.stringify(response) }] } });
   } });
-  const home = mkdtempSync(join(tmpdir(), 'gbrain-recall-thin-cli-'));
-  const brain = join(home, '.gbrain');
+  const home = mkdtempSync(join(tmpdir(), 'tenxbrain-recall-thin-cli-'));
+  const brain = join(home, '.tenxbrain');
   const databasePath = join(brain, 'brain.pglite');
   mkdirSync(brain);
   writeFileSync(join(brain, 'config.json'), JSON.stringify({ engine, database_path: databasePath, remote_mcp: {
@@ -50,7 +50,7 @@ async function thinCall(engine: 'postgres' | 'pglite', args: string[], options: 
   } }));
   try {
     const result = await runCli(['recall', ...args], { home, cwd: home, timeoutMs: 20_000, env: {
-      GBRAIN_SOURCE: options.source, GBRAIN_BRAIN_ID: 'host', GBRAIN_NO_BANNER: '1', GBRAIN_MODEL_DISCOVERY: 'off',
+      TENX_SOURCE: options.source, TENX_BRAIN_ID: 'host', TENX_NO_BANNER: '1', TENX_MODEL_DISCOVERY: 'off',
       ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, VOYAGE_API_KEY: undefined,
     } });
     return { ...result, calls, localStoreCreated: existsSync(databasePath) };

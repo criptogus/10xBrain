@@ -8,8 +8,8 @@ const BARE_VERSION = /^\d+\.\d+\.\d+(?:\.\d+)?$/;
 const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const BRANCH_NAME = /^[\w./-]+$/;
 const ENV_NAME = /^[A-Z0-9_]+$/;
-const DEST_COMMIT_VERSION = /^gbrain v(\d+\.\d+\.\d+(?:\.\d+)?)(?:\s|$)/;
-const TEMPLATE_STAMP = /<!--\s*gbrain-template-stamp:\s*(\d+\.\d+\.\d+(?:\.\d+)?)\s*-->/;
+const DEST_COMMIT_VERSION = /^tenxbrain v(\d+\.\d+\.\d+(?:\.\d+)?)(?:\s|$)/;
+const TEMPLATE_STAMP = /<!--\s*tenxbrain-template-stamp:\s*(\d+\.\d+\.\d+(?:\.\d+)?)\s*-->/;
 const SECONDARY_RATE_LIMIT = /rate limit|abuse detection/i;
 const EMPTY_REPO = /Git Repository is empty/i;
 const REFS = ['latest-stable', 'stable'] as const;
@@ -279,7 +279,7 @@ export function apiDeps(client: GitHubClient, dest?: DestinationBranchTarget): P
         throw new Error(`Conflicting versions on ${dest.label} at ${object.sha}: commit subject ${fromCommit} vs ${manifestPath} ${fromFile}`);
       }
       const version = fromFile ?? fromCommit;
-      if (!version) throw new Error(`Cannot read published gbrain version from ${dest.label} at ${object.sha}`);
+      if (!version) throw new Error(`Cannot read published tenxbrain version from ${dest.label} at ${object.sha}`);
       return { ref: `branch:${dest.label}`, branchRef, rawOid: object.sha, version };
     };
   }
@@ -320,7 +320,7 @@ if (import.meta.main) {
   const sha = flags.get('--sha') ?? '';
   const version = flags.get('--version') ?? '';
   const pointer = flags.get('--pointer') ?? '';
-  const repo = flags.get('--repo') ?? process.env.GITHUB_REPOSITORY ?? 'garrytan/gbrain';
+  const repo = flags.get('--repo') ?? process.env.GITHUB_REPOSITORY ?? 'garrytan/tenxbrain';
   const destRepo = flags.get('--dest-repo');
   const destBranch = flags.get('--dest-branch');
   const destTokenEnv = flags.get('--dest-token-env');

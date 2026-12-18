@@ -64,7 +64,7 @@ for (const backend of testBackends()) {
     const remote = async (query: string) => {
       __resetPrivateVisibilityCacheForTests();
       const auth = { token: 't', clientId: 'retractions-remote', scopes: ['read'], sourceId, allowedSources: [sourceId] };
-      const r = await withEnv({ GBRAIN_BACKUP_CHECK: 'off' }, () => dispatchToolCall(engine, 'query', { query, expand: false, use_cache: false, limit: 50, token_budget: 5500 },
+      const r = await withEnv({ TENX_BACKUP_CHECK: 'off' }, () => dispatchToolCall(engine, 'query', { query, expand: false, use_cache: false, limit: 50, token_budget: 5500 },
         { remote: true, transport: 'stdio', sourceId, auth, config: { engine: engine.kind } as never, logger: { info() {}, warn() {}, error() {} } }));
       return r.content.map(c => (c as { text?: string }).text ?? '').join('\n');
     };

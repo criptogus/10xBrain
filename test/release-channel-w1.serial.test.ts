@@ -6,7 +6,7 @@
  * warm-cache default flip, reversed refresh completion), never downgrading and the known_bad move, the per-channel
  * time-based snooze across alpha releases and a stable rollback, the one-time channel notice, and the check-only and
  * doctor surfaces. Every flow runs on a repo-less brain and on a repo brain: channel state is file-plane under
- * GBRAIN_HOME and never reads the repository.
+ * TENX_HOME and never reads the repository.
  *
  * Serial: stubs globalThis.fetch and process-global env.
  */
@@ -39,8 +39,8 @@ const v = parseSemver(VERSION)!;
 const AHEAD = `${v[0]}.${v[1]}.${v[2] + 5}.0`;
 const AHEAD2 = `${v[0]}.${v[1]}.${v[2] + 9}.0`;
 const BEHIND = `${v[0]}.${v[1]}.${Math.max(0, v[2] - 5)}.0`;
-const SOAK = 'https://github.com/garrytan/gbrain/actions/runs/42';
-const MATRIX = 'https://github.com/garrytan/gbrain/actions/runs/43';
+const SOAK = 'https://github.com/garrytan/tenxbrain/actions/runs/42';
+const MATRIX = 'https://github.com/garrytan/tenxbrain/actions/runs/43';
 const record = (version: string, over: Record<string, unknown> = {}) => JSON.stringify({ schema: 1, channel: 'stable', version, commit: 'a'.repeat(40), tree: 'b'.repeat(40), soak_run: SOAK, known_bad: [], ...over });
 
 const realFetch = globalThis.fetch;
@@ -63,7 +63,7 @@ function serve(routes: { record?: string | null; recordStatus?: number; version?
   }) as typeof fetch;
 }
 
-const dotG = () => join(home, '.gbrain');
+const dotG = () => join(home, '.tenxbrain');
 function writeConfig(extra: Record<string, unknown> = {}, brain: 'repo-less' | 'repo' = 'repo-less'): void {
   mkdirSync(dotG(), { recursive: true });
   const base: Record<string, unknown> = { engine: 'pglite', database_path: join(home, 'brain.pglite') };
@@ -77,11 +77,11 @@ function writeConfig(extra: Record<string, unknown> = {}, brain: 'repo-less' | '
 }
 
 beforeEach(() => {
-  saved = { GBRAIN_HOME: process.env.GBRAIN_HOME, GBRAIN_RELEASE_CHANNEL: process.env.GBRAIN_RELEASE_CHANNEL, GBRAIN_SELF_UPGRADE_MODE: process.env.GBRAIN_SELF_UPGRADE_MODE };
-  home = mkdtempSync(join(tmpdir(), 'gbrain-w1-'));
-  process.env.GBRAIN_HOME = home;
-  delete process.env.GBRAIN_RELEASE_CHANNEL;
-  delete process.env.GBRAIN_SELF_UPGRADE_MODE;
+  saved = { TENX_HOME: process.env.TENX_HOME, TENX_RELEASE_CHANNEL: process.env.TENX_RELEASE_CHANNEL, TENX_SELF_UPGRADE_MODE: process.env.TENX_SELF_UPGRADE_MODE };
+  home = mkdtempSync(join(tmpdir(), 'tenxbrain-w1-'));
+  process.env.TENX_HOME = home;
+  delete process.env.TENX_RELEASE_CHANNEL;
+  delete process.env.TENX_SELF_UPGRADE_MODE;
 });
 
 afterEach(() => {
@@ -100,12 +100,12 @@ describe('evidence record generations', () => {
     expect(requiredEvidenceKeys('0.60.499.0', cut)).toEqual(['soak_run']);
     expect(requiredEvidenceKeys('0.60.500.0', cut)).toEqual(['soak_run', 'matrix_run']);
     expect(parseStableRecord(record('0.60.499.0'), cut)).toMatchObject({ ok: true, record: { matrix_run: null } });
-    expect(parseStableRecord(record('0.60.500.0'), cut)).toEqual({ ok: false, cause: 'the record for 0.60.500.0 lacks the evidence key matrix_run (a run of garrytan/gbrain)' });
+    expect(parseStableRecord(record('0.60.500.0'), cut)).toEqual({ ok: false, cause: 'the record for 0.60.500.0 lacks the evidence key matrix_run (a run of garrytan/tenxbrain)' });
     expect(parseStableRecord(record('0.60.501.0', { matrix_run: MATRIX }), cut)).toMatchObject({ ok: true, record: { matrix_run: MATRIX } });
   });
 
   test('a record is rejected for a missing or foreign soak run, bad commit or tree, bad known_bad, or listing itself as known_bad', () => {
-    for (const over of [{ soak_run: undefined }, { soak_run: 'https://github.com/acme-example/gbrain/actions/runs/1' }, { commit: 'abc' }, { tree: undefined }, { known_bad: 'x' }, { known_bad: ['0.60.900.0'] }, { schema: 2 }]) {
+    for (const over of [{ soak_run: undefined }, { soak_run: 'https://github.com/acme-example/tenxbrain/actions/runs/1' }, { commit: 'abc' }, { tree: undefined }, { known_bad: 'x' }, { known_bad: ['0.60.900.0'] }, { schema: 2 }]) {
       expect(parseStableRecord(record('0.60.900.0', over)).ok).toBe(false);
     }
     expect(parseStableRecord('not json')).toEqual({ ok: false, cause: 'the record is not JSON' });
@@ -173,9 +173,9 @@ for (const brain of ['repo-less', 'repo'] as const) {
       writeUpdateCache({ kind: 'upgrade_available', current: VERSION, latest: AHEAD }, { channel: 'stable', checkedAt: 2_000 });
       writeUpdateCache({ kind: 'upgrade_available', current: VERSION, latest: AHEAD2 }, { channel: 'alpha', checkedAt: 2_000 });
       expect(pendingUpgradeVersion(VERSION)).toBe(AHEAD);
-      process.env.GBRAIN_RELEASE_CHANNEL = 'latest';
+      process.env.TENX_RELEASE_CHANNEL = 'latest';
       expect(pendingUpgradeVersion(VERSION)).toBe(AHEAD2);
-      delete process.env.GBRAIN_RELEASE_CHANNEL;
+      delete process.env.TENX_RELEASE_CHANNEL;
       writeConfig({ self_upgrade: { channel: 'alpha' } }, brain);
       expect(pendingUpgradeVersion(VERSION)).toBe(AHEAD2);
       writeUpdateCache({ kind: 'up_to_date', current: VERSION }, { channel: 'alpha', checkedAt: 1_000 });
@@ -256,7 +256,7 @@ for (const brain of ['repo-less', 'repo'] as const) {
       expect(readSnooze('alpha')).not.toBeNull();
     });
 
-    test('the one-time notice prints once per GBRAIN_HOME on stderr, never as a marker, never under --json or MCP, and not when a channel was chosen', () => {
+    test('the one-time notice prints once per TENX_HOME on stderr, never as a marker, never under --json or MCP, and not when a channel was chosen', () => {
       writeConfig({}, brain);
       const lines: string[] = [];
       const write = (l: string) => { lines.push(l); };
@@ -269,9 +269,9 @@ for (const brain of ['repo-less', 'repo'] as const) {
       expect(maybeEmitChannelNotice({ command: 'search', args: ['search'], cfg: null, write })).toBe(true);
       expect(maybeEmitChannelNotice({ command: 'query', args: ['query'], cfg: null, write })).toBe(false);
       expect(lines).toEqual([`${CHANNEL_NOTICE_TEXT}\n`]);
-      expect(lines[0]).toStartWith('[gbrain notice release_channel] ');
+      expect(lines[0]).toStartWith('[tenxbrain notice release_channel] ');
       expect(lines[0]).toContain('stable channel');
-      expect(lines[0]).toContain('gbrain config set self_upgrade.channel alpha');
+      expect(lines[0]).toContain('tenxbrain config set self_upgrade.channel alpha');
       expect(parseMarker(lines[0]!)).toBeNull();
       expect(lines[0]).not.toContain('UPGRADE_AVAILABLE');
     });
@@ -282,7 +282,7 @@ for (const brain of ['repo-less', 'repo'] as const) {
       console.log = (...a: unknown[]) => { out.push(a.join(' ')); };
       serve({});
       await runSelfUpgrade(['--check-only', '--json']);
-      expect(JSON.parse(out.pop()!)).toMatchObject({ channel: 'stable', channel_source: 'default', update_available: false, error: { code: 'stable_missing', fix: expect.stringContaining('gbrain config set self_upgrade.channel alpha') } });
+      expect(JSON.parse(out.pop()!)).toMatchObject({ channel: 'stable', channel_source: 'default', update_available: false, error: { code: 'stable_missing', fix: expect.stringContaining('tenxbrain config set self_upgrade.channel alpha') } });
       serve({ record: record(BEHIND, { known_bad: [VERSION] }) });
       await runSelfUpgrade(['--check-only', '--json']);
       expect(JSON.parse(out.pop()!)).toMatchObject({ channel: 'stable', update_available: true, latest_version: BEHIND, withdrawn: true });
@@ -312,15 +312,15 @@ for (const brain of ['repo-less', 'repo'] as const) {
     test('doctor names a channel that was set and its source (the default stays mode=notify), and warns with the code when stable failed', async () => {
       writeConfig({}, brain);
       expect(checkSelfUpgradeHealth().message).toBe('mode=notify');
-      process.env.GBRAIN_RELEASE_CHANNEL = 'latest';
+      process.env.TENX_RELEASE_CHANNEL = 'latest';
       expect(checkSelfUpgradeHealth().message).toContain('channel=alpha (env)');
-      delete process.env.GBRAIN_RELEASE_CHANNEL;
+      delete process.env.TENX_RELEASE_CHANNEL;
       serve({});
       await refreshUpdateCache();
       const failing = checkSelfUpgradeHealth();
       expect(failing.status).toBe('warn');
       expect(failing.message).toContain('stable_missing');
-      expect(failing.message).toContain('gbrain config set self_upgrade.channel alpha');
+      expect(failing.message).toContain('tenxbrain config set self_upgrade.channel alpha');
       writeConfig({ self_upgrade: { channel: 'nightly' } }, brain);
       expect(checkSelfUpgradeHealth()).toMatchObject({ status: 'warn', message: expect.stringContaining("self_upgrade.channel is 'nightly'") });
     });

@@ -1,6 +1,6 @@
 /**
  * Background & deterministic lease-expiry, stale-command, handoff-deadline,
- * approval-expiry, and quarantine sweeper for GBrain Agent Relay v2
+ * approval-expiry, and quarantine sweeper for TenxBrain Agent Relay v2
  * (Sections 4.4, 5.4, 6.1).
  *
  * Strictly engine-free; uses RelayV2Store.prepareStatement() so every prepared

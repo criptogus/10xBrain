@@ -19,7 +19,7 @@ const LEGACY_RETAINED = `f.expired_at IS NULL AND f.superseded_by IS NULL
   AND NOT (f.source = ANY($2::text[]))
   AND NOT EXISTS (SELECT 1 FROM fact_withdrawals w WHERE w.source_id=f.source_id
     AND w.visibility=f.visibility AND (w.subject = '*' OR w.subject = f.entity_slug)
-    AND w.fact_hash IN (gbrain_fact_fingerprint(f.fact),gbrain_fact_fingerprint_v1(f.fact)))`;
+    AND w.fact_hash IN (tenxbrain_fact_fingerprint(f.fact),tenxbrain_fact_fingerprint_v1(f.fact)))`;
 
 for (const backend of testBackends()) describe(`fact embedding withdrawal anti-join (${backend})`, () => {
   let engine: BrainEngine;
@@ -47,15 +47,15 @@ for (const backend of testBackends()) describe(`fact embedding withdrawal anti-j
     await engine.executeRaw(`INSERT INTO fact_withdrawals (source_id, visibility, subject, fact_hash)
       SELECT $1, f.visibility, w.subject, w.fp FROM facts f
         CROSS JOIN LATERAL (VALUES
-          (f.fact = 'Claim number 2.', '*', gbrain_fact_fingerprint(f.fact)),
-          (f.fact = 'Claim number 4.', '*', gbrain_fact_fingerprint_v1(f.fact)),
-          (f.fact = 'Claim number 6.', f.entity_slug, gbrain_fact_fingerprint(f.fact)),
-          (f.fact = 'Claim number 8.', 'people/someone-else-example', gbrain_fact_fingerprint(f.fact)),
-          (f.fact = 'Claim number 10.', '*', gbrain_fact_fingerprint_v1(f.fact))
+          (f.fact = 'Claim number 2.', '*', tenxbrain_fact_fingerprint(f.fact)),
+          (f.fact = 'Claim number 4.', '*', tenxbrain_fact_fingerprint_v1(f.fact)),
+          (f.fact = 'Claim number 6.', f.entity_slug, tenxbrain_fact_fingerprint(f.fact)),
+          (f.fact = 'Claim number 8.', 'people/someone-else-example', tenxbrain_fact_fingerprint(f.fact)),
+          (f.fact = 'Claim number 10.', '*', tenxbrain_fact_fingerprint_v1(f.fact))
         ) AS w(hit, subject, fp)
        WHERE f.source_id = $1 AND w.hit`, [SOURCE]);
     await engine.executeRaw(`UPDATE fact_withdrawals SET visibility = 'private' WHERE source_id = $1
-      AND fact_hash = (SELECT gbrain_fact_fingerprint_v1(fact) FROM facts WHERE source_id = $1 AND fact = 'Claim number 10.')`, [SOURCE]);
+      AND fact_hash = (SELECT tenxbrain_fact_fingerprint_v1(fact) FROM facts WHERE source_id = $1 AND fact = 'Claim number 10.')`, [SOURCE]);
     await engine.executeRaw('ANALYZE facts');
     await engine.executeRaw('ANALYZE fact_withdrawals');
   }, 120_000);
@@ -94,6 +94,6 @@ for (const backend of testBackends()) describe(`fact embedding withdrawal anti-j
     });
     const conds = plan.filter(l => l.trim().startsWith('Index Cond:') && l.includes('fact_hash'));
     // Two probes per fingerprint: the keyed subjects, and any non-owned subject for an unbacked entity (withdrawalCoversRowSplitSql).
-    expect(conds.map(l => /fact_hash = gbrain_fact_fingerprint(_v1)?\(f\.fact\)/.test(l))).toEqual([true, true, true, true]);
+    expect(conds.map(l => /fact_hash = tenxbrain_fact_fingerprint(_v1)?\(f\.fact\)/.test(l))).toEqual([true, true, true, true]);
   });
 });

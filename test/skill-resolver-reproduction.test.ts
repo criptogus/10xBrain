@@ -1,16 +1,16 @@
 /**
- * Ranker v2 calibration & determinism regression over the Step 1 gbrain fixture.
+ * Ranker v2 calibration & determinism regression over the Step 1 tenxbrain fixture.
  *
- * 1. Protects: the v2 BM25F ranker (gbrain-skill-lex-v2, non-empty field
+ * 1. Protects: the v2 BM25F ranker (tenxbrain-skill-lex-v2, non-empty field
  *    averages, sub-linear long-field length dampening, triggers/routing/refs
  *    indexed in both D and T variants, and one-way conversational intent
  *    expansions) stays deterministic across builds and preserves high top-5
- *    recall against the Step 1 gbrain fixture (71 skills, 240 test turns).
+ *    recall against the Step 1 tenxbrain fixture (71 skills, 240 test turns).
  * 2. Fails when: a tokenizer, weight, tie-order or variant-selection change
  *    breaks determinism or causes a large recall drop on long multi-sentence
  *    turns.
- * 3. Fixture: test/fixtures/skill-resolver/step1-golden-gbrain.json.gz holds
- *    gbrain's own skills as the eval pinned them (this repository's text,
+ * 3. Fixture: test/fixtures/skill-resolver/step1-golden-tenxbrain.json.gz holds
+ *    tenxbrain's own skills as the eval pinned them (this repository's text,
  *    MIT) and the Step 1 test-split turns (placeholders only), with the v1
  *    prototype's top-5 per turn. No third-party skill text is vendored (F6).
  */
@@ -29,7 +29,7 @@ interface Golden {
   turns: { id: string; text: string }[];
   golden: Record<'D' | 'T', Record<string, string[]>>;
 }
-const G = JSON.parse(gunzipSync(readFileSync(join(import.meta.dir, 'fixtures/skill-resolver/step1-golden-gbrain.json.gz'))).toString('utf8')) as Golden;
+const G = JSON.parse(gunzipSync(readFileSync(join(import.meta.dir, 'fixtures/skill-resolver/step1-golden-tenxbrain.json.gz'))).toString('utf8')) as Golden;
 
 async function topFive(home: string, catalog: string, turns: { id: string; text: string }[]): Promise<Record<string, string[]>> {
   const out: Record<string, string[]> = {};
@@ -40,7 +40,7 @@ async function topFive(home: string, catalog: string, turns: { id: string; text:
   return out;
 }
 
-describe('the v2 product ranker stays deterministic and preserves Step 1 gbrain recall', () => {
+describe('the v2 product ranker stays deterministic and preserves Step 1 tenxbrain recall', () => {
   test('the fixture has no CJK text', () => {
     const cjk = new RegExp(`[${CJK_SLUG_CHARS}]`);
     expect(G.skills.length).toBe(71);
@@ -54,7 +54,7 @@ describe('the v2 product ranker stays deterministic and preserves Step 1 gbrain 
       const home = mkdtempSync(join(tmpdir(), 'skres-repro-'));
       try {
         const skills = G.skills.map(s => ({ ...s, ...(variant === 'D' ? { triggers: [], routing: [] } : {}) }));
-        // Variant T needs a quarter of the catalog to carry triggers; gbrain's own skills all do.
+        // Variant T needs a quarter of the catalog to carry triggers; tenxbrain's own skills all do.
         const f = join(home, 'cat.json');
         writeFileSync(f, JSON.stringify(skills));
         const receipt = await buildSkillIndex({ catalog: 'golden', fromJson: f }, { home });
@@ -77,8 +77,8 @@ describe('the v2 product ranker stays deterministic and preserves Step 1 gbrain 
   }
 });
 
-const EVAL = process.env.GBRAIN_TEST_SKILL_RANKER_EVAL_DIR;
-describe.skipIf(!EVAL)('full Step 1 catalog regression (GBRAIN_TEST_SKILL_RANKER_EVAL_DIR)', () => {
+const EVAL = process.env.TENX_TEST_SKILL_RANKER_EVAL_DIR;
+describe.skipIf(!EVAL)('full Step 1 catalog regression (TENX_TEST_SKILL_RANKER_EVAL_DIR)', () => {
   test('v2 hit@5 stays within 2 hits of the v1 arms-test.json baseline across 250/750/1500 skills', async () => {
     const dir = EVAL!;
     const rl = (p: string) => readFileSync(join(dir, p), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));

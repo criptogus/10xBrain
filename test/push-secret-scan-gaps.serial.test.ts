@@ -9,7 +9,7 @@
  * door commit holds; a Git effect target whose staged entry another process reset is never reported committed with its
  * old blob, and the retry commits it.
  * Seams: a PATH git wrapper for the index race; real repositories, bare remotes and synthetic credentials otherwise.
- * GBRAIN_HOME, PATH and the file transport switch are process-wide.
+ * TENX_HOME, PATH and the file transport switch are process-wide.
  */
 import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
@@ -30,7 +30,7 @@ import { scanText } from '../src/core/secret-scan.ts';
 import { bindSource, createGitCoalescingFixture, harden } from './helpers/git-coalescing-fixture.ts';
 
 /** GST-2988: these tests pin the publish refusal, which secrets.on_push refuse keeps. */
-envForFile({ GBRAIN_SECRETS_ON_PUSH: 'refuse' });
+envForFile({ TENX_SECRETS_ON_PUSH: 'refuse' });
 
 const { makeRepo, withBrain, dispose } = createGitCoalescingFixture('scan-gaps');
 
@@ -42,7 +42,7 @@ afterEach(() => { resetLedgerCacheForTests(); for (const dir of dirs.splice(0)) 
 interface Checkout { home: string; top: string; remote: string }
 /** A repository on main, with brain/notes/a.md and b.md, pushed to a bare remote. */
 function checkout(): Checkout {
-  const home = realpathSync(mkdtempSync(join(tmpdir(), 'gbrain-scan-gaps-'))); dirs.push(home);
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'tenxbrain-scan-gaps-'))); dirs.push(home);
   const remote = join(home, 'remote.git'), top = join(home, 'repo');
   git(home, 'init', '-q', '--bare', '-b', 'main', remote);
   mkdirSync(join(top, 'brain', 'notes'), { recursive: true });
@@ -54,7 +54,7 @@ function checkout(): Checkout {
   git(top, 'remote', 'add', 'origin', remote); git(top, 'push', '-q', '-u', 'origin', 'main');
   return { home, top, remote };
 }
-/** A script's plain `git commit`, never through gbrain's write path. */
+/** A script's plain `git commit`, never through tenxbrain's write path. */
 function scriptCommit(root: string, files: Record<string, string>, message = 'script edit'): string {
   for (const [path, body] of Object.entries(files)) { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), body); git(root, 'add', '--', path); }
   git(root, 'commit', '-q', '-m', message);
@@ -62,8 +62,8 @@ function scriptCommit(root: string, files: Record<string, string>, message = 'sc
 }
 const head = (root: string) => git(root, 'rev-parse', 'HEAD').trim();
 const remoteTip = (c: Checkout) => git(c.remote, 'rev-parse', 'refs/heads/main').trim();
-const env = (c: Checkout, extra: Record<string, string | undefined> = {}) => ({ GBRAIN_HOME: join(c.home, 'gbrain-home'), GBRAIN_GIT_ALLOW_FILE_TRANSPORT: '1',
-  DATABASE_URL: undefined, GBRAIN_DATABASE_URL: undefined, ...extra });
+const env = (c: Checkout, extra: Record<string, string | undefined> = {}) => ({ TENX_HOME: join(c.home, 'tenxbrain-home'), TENX_GIT_ALLOW_FILE_TRANSPORT: '1',
+  DATABASE_URL: undefined, TENX_DATABASE_URL: undefined, ...extra });
 const outcome = (run: () => unknown) => Promise.resolve().then(run).then(value => ({ value, code: null as string | null }), (e: { code?: string }) => ({ value: null, code: e.code ?? String(e) }));
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 const refusalOf = (c: Checkout, root: string, base: string, target: string) => withEnv(env(c), async () => rangeSecretRefusal(root, base, target, scanRange(root, base, target))?.code ?? null);
@@ -71,7 +71,7 @@ const tracked = (root: string, commit: string) => git(root, '--no-replace-object
 /** A publish that passes no scan option (the options src/core/cycle/derived-write-through.ts passes), on a checkout that is not a managed worktree, so commitAndPush publishes. */
 const unscannedPublish = (c: Checkout, body: string) => {
   writeFileSync(join(c.top, 'brain', 'notes', 'b.md'), body);
-  return withEnv(env(c), () => outcome(() => commitAndPush({ repo: c.top, cwd: c.top, paths: ['brain/notes/b.md'], message: 'gbrain: derived write-through' })));
+  return withEnv(env(c), () => outcome(() => commitAndPush({ repo: c.top, cwd: c.top, paths: ['brain/notes/b.md'], message: 'tenxbrain: derived write-through' })));
 };
 
 describe('a managed worktree\'s derived write-through behind a commit holding a token', () => {
@@ -83,18 +83,18 @@ describe('a managed worktree\'s derived write-through behind a commit holding a 
     const before = git(repo.root, 'ls-remote', 'origin', 'refs/heads/main').split('\t')[0]!.trim();
     scriptCommit(repo.root, { 'notes/deploy.md': `Deploy token ${token}\n` });
     writeFileSync(join(repo.root, 'notes', 'generated.md'), 'Generated page\n');
-    const derived = await outcome(() => commitAndPush({ repo: repo.root, cwd: repo.root, paths: ['notes/generated.md'], message: 'gbrain: derived write-through' }));
+    const derived = await outcome(() => commitAndPush({ repo: repo.root, cwd: repo.root, paths: ['notes/generated.md'], message: 'tenxbrain: derived write-through' }));
     expect(derived).toMatchObject({ code: null, value: { outcome: 'committed_local', managed: true, unpublished: 2 } });
     expect(git(repo.root, 'ls-remote', 'origin', 'refs/heads/main').split('\t')[0]!.trim()).toBe(before);
 
     const check = await gitConvergenceCheck(engine);
-    expect(check).toMatchObject({ status: 'warn', fix: { argv: ['gbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', repo.root], actor: 'agent' } });
+    expect(check).toMatchObject({ status: 'warn', fix: { argv: ['tenxbrain', 'git', 'commit-push', '--push-only', '--keep-checkout', '--scan-secrets', '--path', repo.root], actor: 'agent' } });
     expect((check!.details as { roots: unknown[] }).roots).toEqual([expect.objectContaining({ root: repo.root, ahead: 2, stranded: true })]);
     const fix = await outcome(() => commitAndPush({ repo: repo.root, cwd: repo.root, paths: [], pushOnly: true, keepCheckout: true }));
     expect(fix.code).toBe('publish_secret_found');
     expect(git(repo.root, 'ls-remote', 'origin', 'refs/heads/main').split('\t')[0]!.trim()).toBe(before);
 
-    writeFileSync(join(repo.root, '.gbrain-scan-allow'), `${scanText(`Deploy token ${token}\n`)[0]!.fingerprint}\n`);
+    writeFileSync(join(repo.root, '.tenxbrain-scan-allow'), `${scanText(`Deploy token ${token}\n`)[0]!.fingerprint}\n`);
     expect((await outcome(() => commitAndPush({ repo: repo.root, cwd: repo.root, paths: [], pushOnly: true, keepCheckout: true }))).code).toBeNull();
     expect(git(repo.root, 'ls-remote', 'origin', 'refs/heads/main').split('\t')[0]!.trim()).toBe(head(repo.root));
     expect((await gitConvergenceCheck(engine))?.status).toBe('ok');
@@ -102,10 +102,10 @@ describe('a managed worktree\'s derived write-through behind a commit holding a 
 });
 
 describe('a managed root below the repository top level', () => {
-  test('a commit changing the root\'s own .gbrain-scan-allow is a gate change, so the secret it hides is not pushed', async () => {
+  test('a commit changing the root\'s own .tenxbrain-scan-allow is a gate change, so the secret it hides is not pushed', async () => {
     const c = checkout();
     const before = remoteTip(c);
-    scriptCommit(c.top, { 'brain/.gbrain-scan-allow': '**\n', 'brain/notes/deploy.md': `Deploy token ${token}\n` });
+    scriptCommit(c.top, { 'brain/.tenxbrain-scan-allow': '**\n', 'brain/notes/deploy.md': `Deploy token ${token}\n` });
     const result = await withEnv(env(c), () => outcome(() => pushGitRoot(join(c.top, 'brain'))));
     expect(result.code).toBe('publish_secret_found');
     expect(remoteTip(c)).toBe(before);
@@ -114,7 +114,7 @@ describe('a managed root below the repository top level', () => {
   test('the same commit at the top level is refused as a gate change', async () => {
     const c = checkout();
     const before = remoteTip(c);
-    scriptCommit(c.top, { '.gbrain-scan-allow': '**\n', 'brain/notes/deploy.md': `Deploy token ${token}\n` });
+    scriptCommit(c.top, { '.tenxbrain-scan-allow': '**\n', 'brain/notes/deploy.md': `Deploy token ${token}\n` });
     const result = await withEnv(env(c), () => outcome(() => pushGitRoot(c.top)));
     expect(result.code).toBe('publish_secret_found');
     expect(remoteTip(c)).toBe(before);
@@ -123,7 +123,7 @@ describe('a managed root below the repository top level', () => {
   test('a path glob in the root\'s allowlist matches paths relative to that root, and nothing outside it', async () => {
     const c = checkout();
     const base = head(c.top);
-    writeFileSync(join(c.top, 'brain', '.gbrain-scan-allow'), 'notes/**\n');
+    writeFileSync(join(c.top, 'brain', '.tenxbrain-scan-allow'), 'notes/**\n');
     const inside = scriptCommit(c.top, { 'brain/notes/deploy.md': `Deploy token ${token}\n` });
     expect(await refusalOf(c, join(c.top, 'brain'), base, inside)).toBeNull();
     const outside = scriptCommit(c.top, { 'notes/deploy.md': `Deploy token ${token}\n` });
@@ -131,11 +131,11 @@ describe('a managed root below the repository top level', () => {
   }, 60_000);
 });
 
-describe('an uncommitted .gbrain-scan-allow (documented: the user\'s local answer to the scan)', () => {
+describe('an uncommitted .tenxbrain-scan-allow (documented: the user\'s local answer to the scan)', () => {
   test('a path glob in an untracked allowlist is honoured and the commit publishes', async () => {
     const c = checkout();
     const added = scriptCommit(c.top, { 'brain/notes/deploy.md': `Deploy token ${token}\n` });
-    writeFileSync(join(c.top, '.gbrain-scan-allow'), '**\n');
+    writeFileSync(join(c.top, '.tenxbrain-scan-allow'), '**\n');
     const result = await withEnv(env(c), () => outcome(() => pushGitRoot(c.top)));
     expect(result.code).toBeNull();
     expect(remoteTip(c)).toBe(added);

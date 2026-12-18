@@ -68,7 +68,7 @@ const body = conversationBody(1_200_000, { seed: 61 });
 const meeting = (title: string) => `---\ntype: meeting\ntitle: ${title}\ndate: ${today}\n---\n\n${body}\n`;
 const linkedMeeting = (title: string, extra = '') => `---\ntype: meeting\ntitle: ${title}\ndate: ${today}\n---\n\nMet [[people/alice-example]], who works at [[companies/acme-example]].\n\n${body}\n${extra}`;
 const note = (title: string) => `---\ntype: note\ntitle: ${title}\n---\n\nSee [[people/alice-example]].\n\n${body}\n`;
-const home = mkdtempSync(join(tmpdir(), 'gbrain-segmented-derived-'));
+const home = mkdtempSync(join(tmpdir(), 'tenxbrain-segmented-derived-'));
 const engines: BrainEngine[] = [];
 let closePostgres: (() => Promise<void>) | undefined;
 
@@ -78,7 +78,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await withEnv({ GBRAIN_HOME: home }, async () => {
+  await withEnv({ TENX_HOME: home }, async () => {
     for (const engine of engines) { await disposePersistenceConsumer(engine); await engine.disconnect(); }
     await closePostgres?.();
   });
@@ -102,7 +102,7 @@ async function sourceIncarnation(engine: BrainEngine, sourceId = 'default'): Pro
 
 /** One coordinated put_page through admission, preparation and publication; `remote` writes as an OAuth client. */
 async function coordinatedPut(engine: BrainEngine, slug: string, content: string, remote = false) {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
     await registerLocalWriter(engine, 'cli');
     if (remote) {
       await engine.executeRaw(`INSERT INTO oauth_clients(client_id,client_secret_hash,client_name,scope,source_id)
@@ -127,7 +127,7 @@ async function storage(engine: BrainEngine, slug: string): Promise<{ id: number;
 
 /** A trusted local tool call through the MCP dispatcher (admission, preparation, publication). */
 async function localCall(engine: BrainEngine, name: string, params: Record<string, unknown>): Promise<{ isError: boolean; body: Record<string, unknown> }> {
-  return withEnv({ GBRAIN_HOME: home }, async () => {
+  return withEnv({ TENX_HOME: home }, async () => {
     const registration = await registerLocalWriter(engine, 'cli');
     const response = await withVerifiedLocalRegistration(engine, registration, () => dispatchToolCall(engine, name, params,
       { remote: false, config: { engine: engine.kind }, sourceId: 'default', logger: { info() {}, warn() {}, error() {} } } as never));
@@ -211,7 +211,7 @@ describe('page-write effects on segmented pages', () => {
       expect(committed.state).toBe('committed');
       expect((await storage(engine, 'notes/segmented-remote')).body_storage).toBe('segmented');
       // The write queues embedding, facts-backstop and links effects; one pass runs them all.
-      await withEnv({ GBRAIN_HOME: home }, () => runPersistenceEffects(engine, config, { hostId: localHostId(), limit: 10 }));
+      await withEnv({ TENX_HOME: home }, () => runPersistenceEffects(engine, config, { hostId: localHostId(), limit: 10 }));
       const effects = await engine.executeRaw<{ state: string; error_code: string | null; outcome: Record<string, unknown> | null }>(
         "SELECT state, error_code, outcome FROM persistence_effects WHERE request_id=$1::uuid AND kind='links'", [committed.id]);
       expect(effects).toEqual([{ state: 'committed', error_code: null, outcome: { links: 'committed', added: 1, removed: 0, skipped_targets: [] } }]);
@@ -242,7 +242,7 @@ describe('page-write effects on segmented pages', () => {
         await engine.setConfig('facts.extraction_enabled', 'true');
         await importFromContent(engine, 'notes/segmented-absorb', note('Absorb'), { sourceId: 'default', noEmbed: true });
         expect((await storage(engine, 'notes/segmented-absorb')).body_storage).toBe('segmented');
-        const run = () => withEnv({ GBRAIN_HOME: home }, () => makeFactsAbsorbHandler(engine)({ id: 1, name: 'facts-absorb', signal: new AbortController().signal,
+        const run = () => withEnv({ TENX_HOME: home }, () => makeFactsAbsorbHandler(engine)({ id: 1, name: 'facts-absorb', signal: new AbortController().signal,
           data: { slug: 'notes/segmented-absorb', sourceId: 'default', source: 'sync:import' } } as never));
         const first = await run();
         expect(first).not.toHaveProperty('skipped');
@@ -362,7 +362,7 @@ describe('trusted coordinated writes of segmented pages', () => {
       const root = join(home, sourceId);
       mkdirSync(join(root, 'notes'), { recursive: true });
       const linked = (bytes: number) => `---\ntype: note\ntitle: Managed\n---\n\nSee [[people/alice-example]].\n\n${conversationBody(bytes, { seed: 62 })}\n`;
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await engine.putPage('people/alice-example', { type: 'person', title: 'Alice', compiled_truth: 'Alice fixture.', timeline: '', frontmatter: {} }, { sourceId });
         await registerLocalWriter(engine, 'cli');
@@ -394,7 +394,7 @@ describe('trusted coordinated writes of segmented pages', () => {
       mkdirSync(join(root, 'notes'), { recursive: true });
       const dated = (bytes: number, bullets: string[]) =>
         `---\ntype: note\ntitle: Dated\n---\n\n${conversationBody(bytes, { seed: 63 })}\n\n## Timeline\n\n${bullets.join('\n')}\n`;
-      await withEnv({ GBRAIN_HOME: home }, async () => {
+      await withEnv({ TENX_HOME: home }, async () => {
         await engine.executeRaw('INSERT INTO sources(id,name,local_path) VALUES($1,$1,$2)', [sourceId, root]);
         await registerLocalWriter(engine, 'cli');
         await claimWorktree(engine, sourceId, root);

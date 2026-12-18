@@ -1,5 +1,5 @@
 /**
- * #7143: `gbrain doctor --only sync_failures` run on its own must connect the
+ * #7143: `tenxbrain doctor --only sync_failures` run on its own must connect the
  * brain. The check is emitted by a pre-gate entry (stub_guard_24h), and
  * `onlyNeedsEngine` only connects for names past the DB-checks gate or names
  * declared in `engineChecks`, so the standalone run read the local ledger with
@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
-const SKIP = process.env.GBRAIN_TEST_SKIP_SUBPROCESS === '1';
+const SKIP = process.env.TENX_TEST_SKIP_SUBPROCESS === '1';
 
 async function runCli(args: string[], env: Record<string, string>): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(['bun', 'run', `${REPO}/src/cli.ts`, ...args], { cwd: REPO, env: { ...process.env, ...env }, stdout: 'pipe', stderr: 'pipe' });
@@ -30,15 +30,15 @@ async function runCli(args: string[], env: Record<string, string>): Promise<{ ex
 
 describe('doctor --only sync_failures connects the brain (#7143)', () => {
   test.skipIf(SKIP)('a standalone run reads the durable state instead of reporting no database connection', async () => {
-    const home = mkdtempSync(join(tmpdir(), 'gbrain-only-syncfail-'));
+    const home = mkdtempSync(join(tmpdir(), 'tenxbrain-only-syncfail-'));
     try {
-      mkdirSync(join(home, '.gbrain'), { recursive: true });
-      writeFileSync(join(home, '.gbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.gbrain', 'brain.pglite'), embedding_dimensions: 1536 }) + '\n');
+      mkdirSync(join(home, '.tenxbrain'), { recursive: true });
+      writeFileSync(join(home, '.tenxbrain', 'config.json'), JSON.stringify({ engine: 'pglite', database_path: join(home, '.tenxbrain', 'brain.pglite'), embedding_dimensions: 1536 }) + '\n');
       const ledgerDir = join(home, 'sync-failures');
       mkdirSync(ledgerDir, { recursive: true });
       const now = new Date().toISOString();
       writeFileSync(join(ledgerDir, 'sync-failures.jsonl'), JSON.stringify({ source_id: 'default', path: 'notes/alice-example.md', error: 'frontmatter slug does not match the path', code: 'SLUG_MISMATCH', commit: 'abc1234', first_seen: now, ts: now, attempts: 1, state: 'open' }) + '\n');
-      const env = { HOME: home, GBRAIN_HOME: home, GBRAIN_AUDIT_DIR: join(home, 'audit'), GBRAIN_SYNC_FAILURES_DIR: ledgerDir };
+      const env = { HOME: home, TENX_HOME: home, TENX_AUDIT_DIR: join(home, 'audit'), TENX_SYNC_FAILURES_DIR: ledgerDir };
       expect((await runCli(['init', '--migrate-only'], env)).exitCode).toBe(0);
 
       const run = await runCli(['doctor', '--only', 'sync_failures', '--json'], env);

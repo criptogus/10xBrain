@@ -32,16 +32,16 @@ import { detectAddonTarget } from '../src/core/rust-engine/addon-target.ts';
 import { withEnv } from './helpers/with-env.ts';
 
 const TARGET = detectAddonTarget();
-const BUILT = process.env.GBRAIN_RUST_ENGINE_ADDON ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `gbrain_engine.${TARGET ?? 'unsupported'}.node`);
+const BUILT = process.env.TENX_RUST_ENGINE_ADDON ?? join(import.meta.dir, '..', 'rust', 'target', 'addon', `tenxbrain_engine.${TARGET ?? 'unsupported'}.node`);
 const HAVE_ADDON = TARGET !== null && existsSync(BUILT);
-if (!HAVE_ADDON && (process.env.GBRAIN_TEST_REQUIRE_RUST_ADDON === '1' || process.env.GBRAIN_TEST_RUST_ADDON_REQUIRED === '1')) {
+if (!HAVE_ADDON && (process.env.TENX_TEST_REQUIRE_RUST_ADDON === '1' || process.env.TENX_TEST_RUST_ADDON_REQUIRED === '1')) {
   throw new Error(`a Rust addon is required here but ${BUILT} does not exist; run bun run rust:build`);
 }
 const real = HAVE_ADDON ? describe : describe.skip;
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'gbrain-store-admission-')); dirs.push(d); return d; };
+const tmp = (): string => { const d = mkdtempSync(join(tmpdir(), 'tenxbrain-store-admission-')); dirs.push(d); return d; };
 
 const seedRecord = (id: string): SeedRecord => ({
   version: SEED_RECORD_VERSION, seed_id: id, started_at: '2026-11-01T00:00:00.000Z', finished_at: '2026-11-01T00:05:00.000Z', primary_engine: 'pglite',
@@ -472,7 +472,7 @@ describe('the shadow child opens the store only through admission', () => {
         async connect() {
           const release = await admit();
           try {
-            if (++counts.tries === 1) throw Object.assign(new Error('Another gbrain process or engine has this brain open'), { code: 'rust_store_locked' });
+            if (++counts.tries === 1) throw Object.assign(new Error('Another tenxbrain process or engine has this brain open'), { code: 'rust_store_locked' });
             counts.opened++;
           } finally { release(); }
         },
@@ -504,7 +504,7 @@ describe('the shadow child opens the store only through admission', () => {
       input, writeControl: () => undefined, ...BASE, heartbeatMs: 20,
       openEngine: (_addon, _path, admit) => ({
         async connect() {
-          if (++counts.tries === 1) { (await admit())(); throw Object.assign(new Error('Another gbrain process or engine has this brain open'), { code: 'rust_store_locked' }); }
+          if (++counts.tries === 1) { (await admit())(); throw Object.assign(new Error('Another tenxbrain process or engine has this brain open'), { code: 'rust_store_locked' }); }
           await gate; // the retried open: still running when stdin closes
           (await admit())();
           counts.opened++;
@@ -567,7 +567,7 @@ describe('the shadow child opens the store only through admission', () => {
     const done = runShadowChild(dir, {
       input, writeControl: () => { heartbeats++; }, ...BASE, heartbeatMs: 20,
       openEngine: (_addon, _path, admit) => ({
-        async connect() { tries++; (await admit())(); throw Object.assign(new Error('the store is at format 19, which an older gbrain build wrote'), { code: 'format_upgrade_refused' }); },
+        async connect() { tries++; (await admit())(); throw Object.assign(new Error('the store is at format 19, which an older tenxbrain build wrote'), { code: 'format_upgrade_refused' }); },
         async disconnect() {},
       }) as never,
     });
@@ -667,7 +667,7 @@ real('the shadow child with the real addon', () => {
     const dir = tmp();
     writeSeedRecord(dir, seedRecord('old'));
     const input = new PassThrough();
-    const loadAddon = async () => (await import('../src/core/rust-engine/addon-loader.ts')).loadRustEngineAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } });
+    const loadAddon = async () => (await import('../src/core/rust-engine/addon-loader.ts')).loadRustEngineAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } });
     const done = runShadowChild(dir, { input, writeControl: () => {}, heartbeatMs: 60_000, childId: 'c1', loadAddon });
     input.end();
     await done;
@@ -679,7 +679,7 @@ real('the shadow child with the real addon', () => {
   // The store carries its own seed record (the one every follow call checks). seed.json is only a second reading of the same
   // file; it cannot say that the store beside it is the store of that seed.
   describe('a store that is not the store of the seed seed.json names', () => {
-    const loader = () => import('../src/core/rust-engine/addon-loader.ts').then(m => m.loadRustEngineAddon({ env: { GBRAIN_RUST_ENGINE_ADDON: BUILT } }));
+    const loader = () => import('../src/core/rust-engine/addon-loader.ts').then(m => m.loadRustEngineAddon({ env: { TENX_RUST_ENGINE_ADDON: BUILT } }));
 
     /** A store directory the way a restore leaves it: created by the addon, then holding the seed `held` names (none for null). */
     async function storeHolding(dir: string, held: string | null): Promise<void> {
@@ -797,7 +797,7 @@ describe('the first seed takes a real lock where no shadow root exists yet', () 
 
   test('two overlapping first seeds in a home with no shadow root: the second is refused and never opens the brain', async () => {
     const home = tmp();
-    await withEnv({ GBRAIN_HOME: home }, async () => {
+    await withEnv({ TENX_HOME: home }, async () => {
       const config = { engine: 'pglite' as const, database_path: join(home, 'brain.pglite') };
       expect(existsSync(shadowDirFor(shadowBrainKey(config)!))).toBe(false);
       let release!: () => void;

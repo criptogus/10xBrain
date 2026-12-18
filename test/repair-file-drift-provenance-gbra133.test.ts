@@ -1,5 +1,5 @@
 /**
- * GBRA-133: a held `file_gone` file names its provenance, and `gbrain repair file-drift --held --side deleted --state file_gone`
+ * GBRA-133: a held `file_gone` file names its provenance, and `tenxbrain repair file-drift --held --side deleted --state file_gone`
  * selects by it (`--provenance`):
  *   - each previewed page names the newest commit of HEAD's full history that deleted its file (sha, author, date,
  *     subject; a side branch's own deleting commit, not the merge that kept it), `never_committed` when no commit held it,
@@ -45,7 +45,7 @@ const refusal = async (promise: Promise<unknown>) => { try { await promise; } ca
 
 describe('GBRA-133: readDeletionProvenance', () => {
   test('a side branch\'s deleting commit, a merge that dropped a file, a worktree-only deletion, a never-committed file, and an unborn checkout', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'gbrain-provenance-'));
+    const dir = mkdtempSync(join(tmpdir(), 'tenxbrain-provenance-'));
     try {
       const root = join(dir, 'repo'); mkdirSync(join(root, 'notes'), { recursive: true });
       git(root, 'init', '-q', '-b', 'main');

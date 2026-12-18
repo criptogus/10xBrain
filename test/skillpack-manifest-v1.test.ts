@@ -24,7 +24,7 @@ const VALID_MANIFEST: SkillpackManifest = {
   author: 'Garry Tan',
   license: 'MIT',
   homepage: 'https://github.com/garrytan/skillpack-hackathon-evaluation',
-  gbrain_min_version: '0.36.0',
+  tenxbrain_min_version: '0.36.0',
   skills: ['skills/judge-submission'],
 };
 
@@ -55,7 +55,7 @@ describe('validateSkillpackManifest — required fields', () => {
   });
 
   test('rejects unknown api_version', () => {
-    const bad = { ...VALID_MANIFEST, api_version: 'gbrain-skillpack-v99' as 'gbrain-skillpack-v1' };
+    const bad = { ...VALID_MANIFEST, api_version: 'tenxbrain-skillpack-v99' as 'tenxbrain-skillpack-v1' };
     try {
       validateSkillpackManifest(bad);
       throw new Error('should have thrown');
@@ -73,7 +73,7 @@ describe('validateSkillpackManifest — required fields', () => {
       'author',
       'license',
       'homepage',
-      'gbrain_min_version',
+      'tenxbrain_min_version',
       'skills',
     ] as const;
     for (const field of required) {
@@ -145,12 +145,12 @@ describe('validateSkillpackManifest — field shape rules', () => {
     }
   });
 
-  test('rejects gbrain_min_version that is not semver', () => {
+  test('rejects tenxbrain_min_version that is not semver', () => {
     try {
-      validateSkillpackManifest({ ...VALID_MANIFEST, gbrain_min_version: 'latest' });
+      validateSkillpackManifest({ ...VALID_MANIFEST, tenxbrain_min_version: 'latest' });
       throw new Error('should have thrown');
     } catch (err) {
-      expect((err as SkillpackManifestError).detail?.field).toBe('gbrain_min_version');
+      expect((err as SkillpackManifestError).detail?.field).toBe('tenxbrain_min_version');
     }
   });
 
@@ -396,10 +396,10 @@ describe('brain-resident fields (issue #2180)', () => {
     const result = validateSkillpackManifest({
       ...VALID_MANIFEST,
       brain_resident: true,
-      schema_pack: 'gbrain-base',
+      schema_pack: 'tenxbrain-base',
     });
     expect(result.brain_resident).toBe(true);
-    expect(result.schema_pack).toBe('gbrain-base');
+    expect(result.schema_pack).toBe('tenxbrain-base');
   });
 
   test('both absent still valid (backward compatible)', () => {

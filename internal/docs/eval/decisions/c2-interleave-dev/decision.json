@@ -6,13 +6,13 @@
   "verdict_type": "quality",
   "stage": "dev",
   "candidate": {
-    "gbrain": "garrytan/gbrain@91081f319b724bd1ca1a82d4636d0cc7eadae208",
+    "tenxbrain": "garrytan/tenxbrain@91081f319b724bd1ca1a82d4636d0cc7eadae208",
     "config": {
       "facts.candidate_fusion": "interleave"
     }
   },
   "baseline": {
-    "gbrain": "garrytan/gbrain@91081f319b724bd1ca1a82d4636d0cc7eadae208",
+    "tenxbrain": "garrytan/tenxbrain@91081f319b724bd1ca1a82d4636d0cc7eadae208",
     "config": {
       "facts.candidate_fusion": "rrf_free"
     }
